@@ -1,0 +1,36 @@
+{
+  "title": "Fix hosta clump asset validation",
+  "emoji": "🌿",
+  "status": "closed",
+  "description": "Fix hosta clump strict authored validator findings preserving intended plant geometry.",
+  "summary": "Simplified the 1:500 hosta geometry and validated zero authored findings.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:25:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Fix hosta clump strict authored validator findings preserving intended plant geometry."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:27:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Simplified the 1:500 hosta geometry and validated zero authored findings.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🌳️vegetation/hosta-clump/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIX-HOSTA-CLUMP-ASSET-VALIDATION/📝️result.md"
+        }
+      ]
+    }
+  ]
+}

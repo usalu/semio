@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🦀️.rs
+@@ -11,7 +11,7 @@
+ #[path = "🏠️candidate/🦀️.rs"] mod candidate;
+ pub use candidate::CandidateHostPlane;
+ #[path = "🪟️compound/🦀️.rs"] mod compound;
+-pub use compound::{CompoundGeometryInput, CompoundGeometryValidation};
++pub use compound::{CompoundGeometryInput, CompoundGeometryValidation, CompoundProofGeometry, PlanarGeometry};
+ /// 📐️ The authored geometry engine supplies its defining edge sum, normalization and plane tolerance.
+ pub trait OriginalFenestrationPlane:Send+Sync+'static{const TOLERANCE:f64;fn accumulate(sum:&mut[f64;3],a:[f64;3],b:[f64;3]);fn normal(sum:[f64;3])->[f64;3];}
+ /// 📏️ Tests one authored point against the candidate host plane.

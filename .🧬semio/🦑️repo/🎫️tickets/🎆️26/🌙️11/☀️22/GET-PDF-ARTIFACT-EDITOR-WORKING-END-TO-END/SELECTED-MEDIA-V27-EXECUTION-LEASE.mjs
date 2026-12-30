@@ -1,0 +1,37 @@
+// 🔏️ Re-derives the synthetic execution lease descriptor and single-row catalog commitment.
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
+import { encodePackValue, decodePackValue } from "@semio-tech/framework/packs";
+import { mock } from "bun:test";
+
+const file = "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧪️tests/🧫️fixtures/🔏️document-execution-target-lease-v1/🔣️.json";
+const source = await readFile(file, "utf8"), fixture = JSON.parse(source);
+const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+const descriptor = Buffer.from(fixture.descriptorHex, "hex"), decoded = decodePackValue(descriptor);
+const oldDescriptorHash = hash(descriptor), oldGeneration = fixture.plan.catalog.generationId;
+if (decoded.executionProtocol.appChannelVersion !== 26 || !descriptor.equals(Buffer.from(encodePackValue(decoded))) || oldDescriptorHash !== fixture.manifest.descriptor.sha256) throw Error("live lease descriptor does not match the Pack oracle");
+const row = plan => Object.fromEntries(["package", "artifact", "parentDialect", "surface", "browserActor", "grant"].map(key => [key, plan[key]]));
+const schema = await import("@semio-tech/framework/directory/schema");
+const moduleUrl = pathToFileURL(resolve("🌎️hub/🧪️tests/🗺️open-plan-checks/🟦️.ts")).href;
+mock.module("@semio-tech/framework/directory/schema", () => ({ ...schema, DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1: 26 }));
+const old = await import(`${moduleUrl}?selected-media-v26`);
+if (hash(old.documentOpenCatalogEncoding([row(fixture.plan)])) !== oldGeneration) throw Error("live lease catalog does not match its owner oracle");
+decoded.executionProtocol.appChannelVersion = 27;
+const revisedDescriptor = Buffer.from(encodePackValue(decoded)), revisedHash = hash(revisedDescriptor);
+if (revisedDescriptor.length !== descriptor.length || revisedHash === oldDescriptorHash) throw Error("unexpected v27 descriptor extent or hash");
+const revisedPlan = structuredClone(fixture.plan);
+revisedPlan.package.executionProtocol.appChannelVersion = 27;
+revisedPlan.package.descriptorByteSha256 = revisedHash;
+mock.module("@semio-tech/framework/directory/schema", () => ({ ...schema, DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1: 27 }));
+const next = await import(`${moduleUrl}?selected-media-v27`);
+const generation = hash(next.documentOpenCatalogEncoding([row(revisedPlan)]));
+if (generation === oldGeneration || generation === fixture.expected.rotation.generationB) throw Error("v27 generation is not distinct");
+const versions = /("appChannelVersion"\s*:\s*)26\b/g;
+if ([...source.matchAll(versions)].length !== 2 || source.split(oldDescriptorHash).length - 1 !== 8 || source.split(oldGeneration).length - 1 !== 3 || source.split(fixture.descriptorHex).length !== 2) throw Error("lease fixture reference inventory changed");
+const output = source.replace(versions, (_, prefix) => `${prefix}27`).replace(fixture.descriptorHex, revisedDescriptor.toString("hex")).split(oldDescriptorHash).join(revisedHash).split(oldGeneration).join(generation);
+const checked = JSON.parse(output);
+if (hash(Buffer.from(checked.descriptorHex, "hex")) !== checked.manifest.descriptor.sha256 || hash(next.documentOpenCatalogEncoding([row(checked.plan)])) !== checked.manifest.catalog.generationId || checked.expected.rotation.generationA !== generation) throw Error("re-derived lease commitments did not round-trip");
+export const regeneratedFiles = { [file]: { before: source, after: output } };
+console.log("Pack and catalog owner codecs re-derived the synthetic lease commitments; no files changed");

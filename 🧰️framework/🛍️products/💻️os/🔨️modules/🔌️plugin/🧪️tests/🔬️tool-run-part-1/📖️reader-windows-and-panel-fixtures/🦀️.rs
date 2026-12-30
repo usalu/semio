@@ -8,7 +8,7 @@ fn tool_run_panel_offers_the_fixture_ready_tool() {
     for row in fixture()["readyTool"].as_array().expect("ready tool rows") {
         let declared: Vec<&str> = row["declared"].as_array().expect("declared").iter().map(text).collect();
         let mode_tools: Vec<&str> = row["modeTools"].as_array().expect("mode tools").iter().map(text).collect();
-        assert_eq!(semio_plugin_tool_run::tool_run_ready_tool(row["activeUtility"].as_str(), row["activeTool"].as_str(), &mode_tools, &declared), row["expected"].as_str(), "{}", row["id"]);
+        assert_eq!(semio_plugin_tool_run::tool_run_ready_tool(row["activeTool"].as_str(), &mode_tools, &declared), row["expected"].as_str(), "{}", row["id"]);
     }
 }
 
@@ -43,7 +43,7 @@ async fn tool_run_reader_windows_refresh_every_tick_and_read_progress_steps_and_
     pump_until(&mut app, "paused and settled", |app| app.tool_runs.state() == Some(ToolRunState::Paused) && !app.tool_runs.has_pending_work(), &mut caller).await;
     let view = app.tool_runs.original_view_for(None).expect("run view");
     let mut bytes = [0u8; 4];
-    std::io::Read::read_exact(&mut view.payload.and_then(|payload| payload.reader()).expect("the latest tick payload"), &mut bytes).expect("four payload bytes");
+    std::io::Read::read_exact(&mut view.payload.as_ref().and_then(|payload| payload.reader()).expect("the latest tick payload"), &mut bytes).expect("four payload bytes");
     let (payload, completed, total, steps) = (u32::from_le_bytes(bytes), view.progress.completed, view.progress.total, view.progress.steps.len());
     assert_eq!(u64::from(payload), completed, "the payload is the latest tick's: the toy writes its completed units");
     assert!(total.is_some_and(|total| total == number(&expected["target"])));

@@ -1,0 +1,53 @@
+{
+  "schema": "semio.wfc.mobile-switch-observation/v1",
+  "cases": [
+    {
+      "before": 7,
+      "after": 8,
+      "cover": false,
+      "previous": "flower",
+      "current": "room",
+      "expected": true
+    },
+    {
+      "before": 7,
+      "after": 7,
+      "cover": false,
+      "previous": "flower",
+      "current": "room",
+      "expected": false
+    },
+    {
+      "before": 7,
+      "after": 8,
+      "cover": true,
+      "previous": "flower",
+      "current": "room",
+      "expected": false
+    },
+    {
+      "before": 7,
+      "after": 8,
+      "cover": false,
+      "previous": "flower",
+      "current": "flower",
+      "expected": false
+    },
+    {
+      "before": 0,
+      "after": 1,
+      "cover": false,
+      "previous": "flower",
+      "current": "room",
+      "expected": true
+    },
+    {
+      "before": 7,
+      "after": null,
+      "cover": false,
+      "previous": "flower",
+      "current": "room",
+      "expected": false
+    }
+  ]
+}

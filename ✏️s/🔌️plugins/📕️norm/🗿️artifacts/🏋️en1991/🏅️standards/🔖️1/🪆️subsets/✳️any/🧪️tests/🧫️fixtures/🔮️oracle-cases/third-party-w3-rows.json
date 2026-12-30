@@ -222,7 +222,7 @@
         },
         "flux": {
           "value": 50907.13481998313,
-          "unit": "W/m2",
+          "unit": "W/m^2",
           "profile": "eurocode-quantities-v1"
         }
       },
@@ -267,7 +267,7 @@
         },
         "flux": {
           "value": 64932.627550237215,
-          "unit": "W/m2",
+          "unit": "W/m^2",
           "profile": "eurocode-quantities-v1"
         }
       },
@@ -312,7 +312,7 @@
         },
         "flux": {
           "value": 6002.762525988217,
-          "unit": "W/m2",
+          "unit": "W/m^2",
           "profile": "eurocode-quantities-v1"
         }
       },
@@ -501,7 +501,7 @@
       "citation": {
         "standard": "EN 1991-2",
         "edition": "2003",
-        "clause": "EN 1991-2 6.7.1 derailment line loads (design situation I 45 kN/m per the spec line E2.19; situation II as 1.4 alpha q_vk, loaded length 20 m, offset at most 1.5 s of the track gauge s = 1.435 m; every value an unverified registry row)",
+        "clause": "EN 1991-2 6.7.1 derailment line loads (design situations I and II as 1.4 alpha q_vk of LM71, read in print, loaded length 20 m, offset at most 1.5 s of the track gauge s = 1.435 m; every value an unverified registry row)",
         "annex": "en"
       },
       "inputs": {
@@ -509,7 +509,7 @@
       },
       "expected": {
         "q_i": {
-          "value": 45000.0,
+          "value": 112000.0,
           "unit": "N/m",
           "profile": "eurocode-quantities-v1"
         },
@@ -543,7 +543,7 @@
       "citation": {
         "standard": "EN 1991-2",
         "edition": "2003",
-        "clause": "EN 1991-2 6.7.1 derailment line loads (design situation I 45 kN/m per the spec line E2.19; situation II as 1.4 alpha q_vk, loaded length 20 m, offset at most 1.5 s of the track gauge s = 1.435 m; every value an unverified registry row)",
+        "clause": "EN 1991-2 6.7.1 derailment line loads (design situations I and II as 1.4 alpha q_vk of LM71, read in print, loaded length 20 m, offset at most 1.5 s of the track gauge s = 1.435 m; every value an unverified registry row)",
         "annex": "en"
       },
       "inputs": {
@@ -551,7 +551,7 @@
       },
       "expected": {
         "q_i": {
-          "value": 45000.0,
+          "value": 135520.0,
           "unit": "N/m",
           "profile": "eurocode-quantities-v1"
         },
@@ -697,7 +697,7 @@
       "expected": {
         "A_v": {
           "value": 3.0872941525031727,
-          "unit": "m2",
+          "unit": "m^2",
           "profile": "eurocode-quantities-v1"
         }
       },
@@ -728,7 +728,7 @@
       "expected": {
         "A_v": {
           "value": 2.1215242866387767,
-          "unit": "m2",
+          "unit": "m^2",
           "profile": "eurocode-quantities-v1"
         }
       },
@@ -759,7 +759,7 @@
       "expected": {
         "A_v": {
           "value": 5.02517443921499,
-          "unit": "m2",
+          "unit": "m^2",
           "profile": "eurocode-quantities-v1"
         }
       },

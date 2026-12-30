@@ -1,0 +1,154 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🧪️tests/📬️test-body/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🧪️tests/📬️test-body/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🧪️tests/📬️test-body/🟦️.ts	2026-12-22 15:50:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🧪️tests/📬️test-body/🟦️.ts	2026-12-22 15:50:10
+@@ -70,7 +70,7 @@
+  const declarationsSchema=JSON.parse(readFileSync(join(owner,"🧬️schema/📬️target-declarations/🔣️.json"),"utf8"));expect(new Ajv({strict:true}).compile(declarationsSchema)(fixture.targets)).toBe(true);
+   const manifest={package:{name:"owner"},workspace:{}},closure=["/repo/🏃️process/🧪️testing/🦀️cargo/🔣️policy/🟦️.ts"],inference=resolve(library,"🏗️build/🕸️graph/📥️inference"),{targetExecutionKindV1,targetWorkClassV1}=await import(join(inference,"🎯️target-policy/🟨️.mjs"));
+   const ports={existsSync:()=>true,requireCanonicalTestAggregateV1:()=>{},join,resolve,dirname,relative,isAbsolute,readFileSync:()=>""},closureApi=()=>new Proxy({},{get:(_target,name)=>name==="then"?undefined:name==="late"?false:name==="some"?async()=>true:name==="nativeTargetCommandInputs"?async()=>closure:async()=>[]});
+-  const registry={stamps:{inferrerActiveV1:()=>true},bootstrap:{libraryBootstrap:Promise.resolve(),loaded:{inferProjectInputs:()=>({}),targetBuildModes,compactSourceInputs:(inputs:any)=>inputs,cargoLockInput:()=>"{workspaceRoot}/Cargo.lock",cargoManifestInputV1:()=>"owner/Cargo.toml",deduplicateProjectInputs:(inputs:any)=>inputs}},nativeManifests:{nativeDependencyRoots:()=>[],readToml:()=>manifest,cargoSourceInputs:()=>[],cargoSourcesOrRefuseV1:()=>[],goManifest:()=>false},coordinates:{buildPath:(path:string)=>path.replaceAll("\\","/"),LIBRARY_ROOT:"/repo/library",POLICY:{targetDefaults:{},serialTargets:[]},WORKSPACE_POLICY:{namedInputs:{}},PROJECT_BASENAME:"📋️project.json",SOURCE_INPUT_MODULE:"🟦️.ts",SCRIPT_BASENAME:"📜️script.ts",exampleCollectionInputs:()=>[],owned:()=>false,workspaceDataDirectory:()=>"/repo/data"},sourceAnalyses:{readTaxonomyProjectionV1:()=>({}),TAXONOMY:{testDeliveryScopeDirectoryNames:[]},prepareSourceAnalysesV1:()=>({})},scriptInputs:{createScriptInputCache:()=>({}),yieldInferenceV1:async()=>{},targetScriptSources:async()=>({closure}),relativeScriptInputs:()=>[],genericCommandFallbackInputs:()=>[],nativeTargetCommandInputs:async()=>closure,targetScriptClosure:async()=>closure,nativeLockInputs:()=>[],genericTargetCommandInputs:async()=>[],closureApiV1:closureApi,closureHandleOfV1:()=>undefined,registerClosureQueryV1:()=>{}},generatorOutputs:{resolveOutputPath:(path:string)=>path,generatorContractInputs:()=>({inputs:[],dependsOn:[]}),generatorOutputOwners:()=>[],outputRootInputs:()=>[],generatorOutputCouplingInputs:()=>[]},targetPolicy:{targetExecutionKindV1,targetWorkClassV1,withWasmTooling:(targets:any)=>targets,withCacheDecision:(target:any)=>target,cachedOutputsAdmittedV1:(target:any)=>target,targetWithDefaults:(target:any,root:string)=>({...target,options:{cwd:root,...target.options}}),targetPolicy:(_name:string,target:any)=>target,targetExclusionsV1:()=>[],excludedInputConflictV1:()=>undefined},componentTargets:{rootCommandTargets:()=>({}),cargoTargets:async()=>({}),componentBuildTargets:()=>({}),printDocumentTargets:async()=>({})}};
++  const registry={stamps:{inferrerActiveV1:()=>true},bootstrap:{libraryBootstrap:Promise.resolve(),loaded:{inferProjectInputs:()=>({}),targetBuildModes,compactSourceInputs:(inputs:any)=>inputs,cargoLockInput:()=>"{workspaceRoot}/Cargo.lock",cargoManifestInputV1:()=>"owner/Cargo.toml",deduplicateProjectInputs:(inputs:any)=>inputs}},nativeManifests:{nativeDependencyRoots:()=>[],readToml:()=>manifest,cargoSourceInputs:()=>[],cargoSourcesOrRefuseV1:()=>[],goManifest:()=>false},coordinates:{buildPath:(path:string)=>path.replaceAll("\\","/"),LIBRARY_ROOT:"/repo/library",POLICY:{targetDefaults:{},serialTargets:[]},WORKSPACE_POLICY:{namedInputs:{}},PROJECT_BASENAME:"📋️project.json",SOURCE_INPUT_MODULE:"🟦️.ts",SCRIPT_BASENAME:"📜️script.ts",exampleCollectionInputs:()=>[],owned:()=>false,workspaceDataDirectory:()=>"/repo/data"},sourceAnalyses:{readTaxonomyProjectionV1:()=>({}),TAXONOMY:{testDeliveryScopeDirectoryNames:[]},prepareSourceAnalysesV1:()=>({})},scriptInputs:{createScriptInputCache:()=>({}),yieldInferenceV1:async()=>{},targetScriptSources:async()=>({closure}),relativeScriptInputs:()=>[],genericCommandFallbackInputs:()=>[],nativeTargetCommandInputs:async()=>closure,targetScriptClosure:async()=>closure,nativeLockInputs:()=>[],genericTargetCommandInputs:async()=>[],closureApiV1:closureApi,closureHandleOfV1:()=>undefined,registerClosureQueryV1:()=>{}},generatorOutputs:{resolveOutputPath:(path:string)=>path,generatorContractInputs:()=>({inputs:[],dependsOn:[]}),generatorOutputOwners:()=>[],outputRootInputs:()=>[],generatorOutputCouplingInputs:()=>[]},targetPolicy:{targetExecutionKindV1,targetWorkClassV1,withWasmTooling:(targets:any)=>targets,withCacheDecision:(target:any)=>target,cachedOutputsAdmittedV1:(target:any)=>target,targetWithDefaults:(target:any,root:string)=>({...target,options:{cwd:root,...target.options}}),targetPolicy:(_name:string,target:any)=>target,targetExclusionsV1:()=>[],excludedInputConflictV1:()=>undefined},componentTargets:{cargoTargets:async()=>({}),componentBuildTargets:()=>({}),printDocumentTargets:async()=>({})}};
+   const assembly=await loadProductFunctionsV1(join(inference,"🧱️project-assembly/🟨️.mjs"),["wire","projectWithDefaults"],ports);assembly.wire(registry);
+   for(const row of fixture.targets){
+    const result=await assembly.projectWithDefaults({name:"owner",targets:{test:row.target}},"owner","/repo/owner","/repo"),command=result.targets.test.options.command;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/📥️preparation/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/📥️preparation/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/📥️preparation/🟦️.ts	2026-12-22 15:50:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/📥️preparation/🟦️.ts	2026-12-22 15:50:10
+@@ -35,7 +35,7 @@
+   const oracle=await targetPreparationOracleV1(),producer=oracle.revision(),manifests=oracle.strings(await oracle.call("walkCargoTomlControlledV1",[root,control])),contributions=await oracle.call("workspaceCatalogBuildContributionsV1",[root]),catalog=oracle.call("collectPlaygroundCatalog",[manifests,root,contributions]);
+   await control.advance("manifest-catalog");
+   const developmentRoot="🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript",printRoot="🧰️framework/🛍️products/📓️print/📦️packages/🟦️typescript",printProject=JSON.parse(observedFs.readFileSync(join(root,printRoot,"📋️project.json"),"utf8"));
+-  const groups:Record<string,Record<string,unknown>>={root:oracle.rows(oracle.call("rootCommandTargets",[join(root,"📜️script.ts")])),sessions:oracle.rows(await oracle.call("playgroundSessionTargets",[manifests,root,contributions]))};
++  const groups:Record<string,Record<string,unknown>>={sessions:oracle.rows(await oracle.call("playgroundSessionTargets",[manifests,root,contributions]))};
+   await control.advance("sessions");groups.playgrounds=oracle.rows(await oracle.call("playgroundPreparationTargets",[manifests,root,developmentRoot,{},contributions,{preparationControl:control}]));await control.advance("playgrounds");groups.documents=oracle.rows(await oracle.call("printDocumentTargets",[printProject,printRoot,root]));
+   for(const component of oracle.strings(oracle.call("componentCrateRoots",[manifests,root]))){await control.advance("component-sites");groups[`component:${component}`]=oracle.rows(await oracle.call("componentBuildTargets",[component,root]));const sites=oracle.rows(oracle.call("pluginSiteTargetsForCrate",[component,catalog,developmentRoot,root]));if(Object.keys(sites).length)groups[`sites:${component}`]=sites;}
+   if(oracle.revision()!==producer)throw Error("Original target execution producer changed");
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.d.mts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.d.mts	2026-12-22 15:50:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.d.mts	2026-12-22 15:50:10
+@@ -7,4 +7,3 @@
+ export function componentBuildTargets(root: string, workspaceRoot: string): any;
+ export function componentCrateRoots(configFiles: readonly string[], workspaceRoot: string): any;
+ export function withReleasePipelinePreparation(project: any, workspaceRoot: string, contracts: any, componentRoots: any, cache?: Map<string, any>, closures?: Map<string, any>): any;
+-export function rootCommandTargets(script: any): any;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs	2026-12-22 15:50:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs	2026-12-22 15:50:10
+@@ -3,7 +3,6 @@
+ /** 🧩️ Projects Cargo, component, release-pipeline, print and root-command targets. */
+ import managersV1 from "../../../../⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟨️.cjs";
+ const javascriptManagerV1 = managersV1.selectedManagerV1("javascript");
+-import { parserTypescriptV1 } from "../../../🚀️bootstrap/📦️parsers/🟨️.mjs";
+ import { dirname, join, relative } from "node:path";
+ import { observedFs } from "../../../../🏗️build/👁️observation/🟨️.mjs";
+ import { printArtifactNxOutputV1 } from "../../../../../../../📓️print/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+@@ -143,26 +142,4 @@
+     target.dependsOn = [...new Set([...(target.dependsOn ?? []), ...generators])].sort();
+   }
+   return project;
+-}
+-
+-const nativeNamespaces = JSON.parse(readFileSync(new URL("../../../🔌️backends/📋️registry/🔣️.json", import.meta.url), "utf8")).backends.flatMap((row) => (row.nativeCaller ? [row.nativeCaller.namespace] : []));
+-
+-/** 🚪️ Exposes registered workspace command coordinators without inferring forwarding package scripts.
+- * @returns {import("../🟨️.d.mts").GeneratedProjectV1["targets"]} */
+-export function rootCommandTargets(script) {
+-  const ts = parserTypescriptV1();
+-  const source = ts.createSourceFile(script, readFileSync(script, "utf8"), ts.ScriptTarget.Latest, true);
+-  const targets = {};
+-  const inspect = (node) => {
+-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === "register" && ts.isStringLiteral(node.arguments[0])) {
+-      const name = node.arguments[0].text;
+-      if (!["repo", ...nativeNamespaces].includes(name)) targets[name] = executionTargetV1("orchestration", { executor: DEFAULT_EXECUTOR, outputs: [], options: { command: `repo ./📜️script.ts ${name}`, forwardAllArgs: true } });
+-      inspect(node.expression.expression);
+-    }
+-  };
+-  for (const statement of source.statements) {
+-    if (!ts.isVariableStatement(statement)) continue;
+-    for (const declaration of statement.declarationList.declarations) if (declaration.name.getText(source) === "router" && declaration.initializer) inspect(declaration.initializer);
+-  }
+-  return targets;
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🔖️output-stamps/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🔖️output-stamps/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🔖️output-stamps/🔣️.json	2026-12-22 15:50:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🔖️output-stamps/🔣️.json	2026-12-22 15:50:10
+@@ -4,8 +4,7 @@
+    "bun-lock/graph": "2c3461a40af6549bf760752e3e97ec7bcb3c190baea1a53e437d3420cbb6af8a"
+   },
+   "semio.graph-inferrer.component-targets/1": {
+-   "component-targets/crate-roots": "99bcfca61a865fe7ac5bb675250de956e8e0fb175d59adac80bb2fb177154a2c",
+-   "component-targets/root-commands": "e51f6892eadb3a0619f871ef3dce8a571925f23906737642cc1b1f208f06343b"
++   "component-targets/crate-roots": "99bcfca61a865fe7ac5bb675250de956e8e0fb175d59adac80bb2fb177154a2c"
+   },
+   "semio.graph-inferrer.dependency-edges/1": {
+    "dependency-edges/imports": "c0b502d93b10aa3ad507acecf521f77bf034d5e98ad1001a08411bccc52bf98f"
+@@ -787,17 +786,6 @@
+    },
+    "id": "owner-discovery/candidates",
+    "inferrer": "owner-discovery"
+-  },
+-  {
+-   "args": [
+-    "{ws}/📜️script.ts"
+-   ],
+-   "call": "rootCommandTargets",
+-   "files": {
+-    "📜️script.ts": "export const x=1;\n"
+-   },
+-   "id": "component-targets/root-commands",
+-   "inferrer": "component-targets"
+   },
+   {
+    "args": [
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs	2026-12-22 15:50:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs	2026-12-22 15:50:10
+@@ -2,7 +2,7 @@
+ 
+ /** 🏷️ Names this component as its roster entry does. */
+ export const component = "internals";
+-let readBuildProducedCompileOutputV1, cargoSourceSetV1, cargoSourcesOrRefuseV1, sourceAnalysisOwnerIdentityV1, importRevision, validateGeneratorOutputProducersV1, targetScriptSources, playgroundSiteTargetsForAdmissionV1, catalogNativeManifestCandidatesV1, targetWithDefaults, projectAssemblyAuthorityV1, implementationRevision, catalogBuildContributionsV1, workspaceCatalogBuildContributionsV1, walkCargoTomlControlledV1, targetExecutionKindV1, inferenceCandidates, libraryBootstrap, declaredSourceInputs, nativeLockInputs, withWasmTooling, loaded, playgroundSessionTargets, playgroundPreparationTargets, collectPlaygroundCatalog, pluginSiteTargetsForCrate, bunLockGraph, readBunLockGraph, printDocumentTargets, targetPolicy, cacheDecisionV1, withCacheDecision, uncachedDecisionV1, projectWithDefaults, nativeTargetRunsTestsV1, nativeTargetInputsV1, nativeAuthoredInputsV1, matchesUncached, cacheableFamily, mutatingName, liveName, verifyCommand, nativeDependencies, nativeDependencyRoots, nativePreparation, withNativePreparation, withReleasePipelinePreparation, componentCrateRoots, componentBuildTargets, cargoTargets, goDependencies, rustSourceFiles, cargoSourceInputs, createRustSourceCache, relativeScriptInputs, nativeTargetCommandInputs, targetScriptClosure, genericTargetCommandInputs, genericCommandFallbackInputs, generatorContractInputs, outputRootInputs, resolveOutputPath, generatorOutputCouplingInputs, projectInputs, rootCommandTargets, createDependenciesImplementation, createMetadataImplementation, importTargetsFromSource, collectImportEdges, projectFilesToProcess, moduleSourceRecordCacheRootV1, buildTrackedSourceFile, walkCargoToml, targetClassV1, targetExclusionsV1, excludedInputConflictV1, normalizedTargetName, cachedOutputsAdmittedV1;
++let readBuildProducedCompileOutputV1, cargoSourceSetV1, cargoSourcesOrRefuseV1, sourceAnalysisOwnerIdentityV1, importRevision, validateGeneratorOutputProducersV1, targetScriptSources, playgroundSiteTargetsForAdmissionV1, catalogNativeManifestCandidatesV1, targetWithDefaults, projectAssemblyAuthorityV1, implementationRevision, catalogBuildContributionsV1, workspaceCatalogBuildContributionsV1, walkCargoTomlControlledV1, targetExecutionKindV1, inferenceCandidates, libraryBootstrap, declaredSourceInputs, nativeLockInputs, withWasmTooling, loaded, playgroundSessionTargets, playgroundPreparationTargets, collectPlaygroundCatalog, pluginSiteTargetsForCrate, bunLockGraph, readBunLockGraph, printDocumentTargets, targetPolicy, cacheDecisionV1, withCacheDecision, uncachedDecisionV1, projectWithDefaults, nativeTargetRunsTestsV1, nativeTargetInputsV1, nativeAuthoredInputsV1, matchesUncached, cacheableFamily, mutatingName, liveName, verifyCommand, nativeDependencies, nativeDependencyRoots, nativePreparation, withNativePreparation, withReleasePipelinePreparation, componentCrateRoots, componentBuildTargets, cargoTargets, goDependencies, rustSourceFiles, cargoSourceInputs, createRustSourceCache, relativeScriptInputs, nativeTargetCommandInputs, targetScriptClosure, genericTargetCommandInputs, genericCommandFallbackInputs, generatorContractInputs, outputRootInputs, resolveOutputPath, generatorOutputCouplingInputs, projectInputs, createDependenciesImplementation, createMetadataImplementation, importTargetsFromSource, collectImportEdges, projectFilesToProcess, moduleSourceRecordCacheRootV1, buildTrackedSourceFile, walkCargoToml, targetClassV1, targetExclusionsV1, excludedInputConflictV1, normalizedTargetName, cachedOutputsAdmittedV1;
+ export let cacheInternals;
+ 
+ /** 🔌️ Binds this component's dependencies from the revision registry once its needs are wired. */
+@@ -17,8 +17,8 @@
+   ({ implementationRevision } = registry.revision);
+   ({ declaredSourceInputs, projectInputs, projectWithDefaults, nativeTargetRunsTestsV1, nativeTargetInputsV1, nativeAuthoredInputsV1 } = registry.projectAssembly);
+   ({ bunLockGraph, readBunLockGraph } = registry.bunLock);
+-  ({ printDocumentTargets, withReleasePipelinePreparation, componentCrateRoots, componentBuildTargets, cargoTargets, rootCommandTargets } = registry.componentTargets);
++  ({ printDocumentTargets, withReleasePipelinePreparation, componentCrateRoots, componentBuildTargets, cargoTargets } = registry.componentTargets);
+   ({ nativeDependencies, nativeDependencyRoots, nativePreparation, withNativePreparation, goDependencies, rustSourceFiles, cargoSourceInputs, cargoSourceSetV1, cargoSourcesOrRefuseV1 } = registry.nativeManifests);
+   ({ generatorContractInputs, outputRootInputs, resolveOutputPath, generatorOutputCouplingInputs } = registry.generatorOutputs);
+-  cacheInternals = { readBuildProducedCompileOutputV1, cargoSourceSetV1, cargoSourcesOrRefuseV1, sourceAnalysisOwnerIdentityV1, importRevision, validateGeneratorOutputProducersV1, targetScriptSources, playgroundSiteTargetsForAdmissionV1, catalogNativeManifestCandidatesV1, targetWithDefaults, projectAssemblyAuthorityV1, implementationRevision, catalogBuildContributionsV1, workspaceCatalogBuildContributionsV1, walkCargoTomlControlledV1, targetExecutionKindV1, inferenceCandidates, async declaredSourceInputs(...args) { await libraryBootstrap; return declaredSourceInputs(...args); }, nativeLockInputs, withWasmTooling, get runtimeComponentClosure() { return loaded.runtimeComponentClosure; }, async playgroundSessionTargets(...args) { await libraryBootstrap; return playgroundSessionTargets(...args); }, playgroundPreparationTargets, collectPlaygroundCatalog, pluginSiteTargetsForCrate, bunLockGraph, readBunLockGraph, printDocumentTargets, targetPolicy, cacheDecisionV1, withCacheDecision, uncachedDecisionV1, projectWithDefaults, nativeTargetRunsTestsV1, nativeTargetInputsV1, nativeAuthoredInputsV1, matchesUncached, cacheableFamily, mutatingName, liveName, verifyCommand, nativeDependencies, nativeDependencyRoots, nativePreparation, withNativePreparation, withReleasePipelinePreparation, componentCrateRoots, async componentBuildTargets(...args) { await libraryBootstrap; return componentBuildTargets(...args); }, cargoTargets, goDependencies, rustSourceFiles, cargoSourceInputs, createRustSourceCache, relativeScriptInputs, nativeTargetCommandInputs, targetScriptClosure, genericTargetCommandInputs, genericCommandFallbackInputs, generatorContractInputs, outputRootInputs, resolveOutputPath, generatorOutputCouplingInputs, projectInputs, rootCommandTargets, createDependenciesImplementation, createMetadataImplementation, importTargetsFromSource, collectImportEdges, projectFilesToProcess, moduleSourceRecordCacheRootV1, buildTrackedSourceFile, walkCargoToml, targetClassV1, targetExclusionsV1, excludedInputConflictV1, normalizedTargetName, cachedOutputsAdmittedV1 };
++  cacheInternals = { readBuildProducedCompileOutputV1, cargoSourceSetV1, cargoSourcesOrRefuseV1, sourceAnalysisOwnerIdentityV1, importRevision, validateGeneratorOutputProducersV1, targetScriptSources, playgroundSiteTargetsForAdmissionV1, catalogNativeManifestCandidatesV1, targetWithDefaults, projectAssemblyAuthorityV1, implementationRevision, catalogBuildContributionsV1, workspaceCatalogBuildContributionsV1, walkCargoTomlControlledV1, targetExecutionKindV1, inferenceCandidates, async declaredSourceInputs(...args) { await libraryBootstrap; return declaredSourceInputs(...args); }, nativeLockInputs, withWasmTooling, get runtimeComponentClosure() { return loaded.runtimeComponentClosure; }, async playgroundSessionTargets(...args) { await libraryBootstrap; return playgroundSessionTargets(...args); }, playgroundPreparationTargets, collectPlaygroundCatalog, pluginSiteTargetsForCrate, bunLockGraph, readBunLockGraph, printDocumentTargets, targetPolicy, cacheDecisionV1, withCacheDecision, uncachedDecisionV1, projectWithDefaults, nativeTargetRunsTestsV1, nativeTargetInputsV1, nativeAuthoredInputsV1, matchesUncached, cacheableFamily, mutatingName, liveName, verifyCommand, nativeDependencies, nativeDependencyRoots, nativePreparation, withNativePreparation, withReleasePipelinePreparation, componentCrateRoots, async componentBuildTargets(...args) { await libraryBootstrap; return componentBuildTargets(...args); }, cargoTargets, goDependencies, rustSourceFiles, cargoSourceInputs, createRustSourceCache, relativeScriptInputs, nativeTargetCommandInputs, targetScriptClosure, genericTargetCommandInputs, genericCommandFallbackInputs, generatorContractInputs, outputRootInputs, resolveOutputPath, generatorOutputCouplingInputs, projectInputs, createDependenciesImplementation, createMetadataImplementation, importTargetsFromSource, collectImportEdges, projectFilesToProcess, moduleSourceRecordCacheRootV1, buildTrackedSourceFile, walkCargoToml, targetClassV1, targetExclusionsV1, excludedInputConflictV1, normalizedTargetName, cachedOutputsAdmittedV1 };
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs	2026-12-22 15:50:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs	2026-12-22 15:50:10
+@@ -272,7 +272,7 @@
+   return withCacheDecision({ ...policy, outputs: [storeReceiptOutputV1(name)] }, policy.cache ? "deterministic" : "managed-output", policy.cache ? "pure-function-of-inputs" : reason);
+ }
+ 
+-let stampActiveV1, closureApiV1, closureHandleOfV1, registerClosureQueryV1, workspaceDataDirectory, targetScriptSources,libraryBootstrap, nativeDependencyRoots, buildPath, LIBRARY_ROOT, readTaxonomyProjectionV1, readToml, POLICY, WORKSPACE_POLICY, PROJECT_BASENAME, cargoSourceInputs, cargoSourcesOrRefuseV1, createScriptInputCache, loaded, yieldInferenceV1, SOURCE_INPUT_MODULE, TAXONOMY, SCRIPT_BASENAME, goManifest, relativeScriptInputs, resolveOutputPath, exampleCollectionInputs, owned, withWasmTooling, withCacheDecision, cachedOutputsAdmittedV1, rootCommandTargets, cargoTargets, componentBuildTargets, printDocumentTargets, prepareSourceAnalysesV1, generatorContractInputs, generatorOutputOwners, genericCommandFallbackInputs, targetWithDefaults, targetPolicy, targetExecutionKindV1, targetWorkClassV1, targetExclusionsV1, excludedInputConflictV1, nativeTargetCommandInputs, targetScriptClosure, nativeLockInputs, genericTargetCommandInputs, outputRootInputs, generatorOutputCouplingInputs;
++let stampActiveV1, closureApiV1, closureHandleOfV1, registerClosureQueryV1, workspaceDataDirectory, targetScriptSources,libraryBootstrap, nativeDependencyRoots, buildPath, LIBRARY_ROOT, readTaxonomyProjectionV1, readToml, POLICY, WORKSPACE_POLICY, PROJECT_BASENAME, cargoSourceInputs, cargoSourcesOrRefuseV1, createScriptInputCache, loaded, yieldInferenceV1, SOURCE_INPUT_MODULE, TAXONOMY, SCRIPT_BASENAME, goManifest, relativeScriptInputs, resolveOutputPath, exampleCollectionInputs, owned, withWasmTooling, withCacheDecision, cachedOutputsAdmittedV1, cargoTargets, componentBuildTargets, printDocumentTargets, prepareSourceAnalysesV1, generatorContractInputs, generatorOutputOwners, genericCommandFallbackInputs, targetWithDefaults, targetPolicy, targetExecutionKindV1, targetWorkClassV1, targetExclusionsV1, excludedInputConflictV1, nativeTargetCommandInputs, targetScriptClosure, nativeLockInputs, genericTargetCommandInputs, outputRootInputs, generatorOutputCouplingInputs;
+ 
+ /** 🔌️ Binds this component's dependencies from the revision registry once its needs are wired. */
+ export function wire(registry) {
+@@ -286,7 +286,7 @@
+   registerClosureQueryV1("excludedPaths", (value, patterns) => (Array.isArray(value) ? value : value?.closure ?? []).some((path) => typeof path === "string" && patterns.some((pattern) => loaded.buildInputPathMatchesV1(path.replace(WORKSPACE_PLACEHOLDER_V1, ""), pattern))));
+   ({ resolveOutputPath, generatorContractInputs, generatorOutputOwners, outputRootInputs, generatorOutputCouplingInputs } = registry.generatorOutputs);
+   ({ withWasmTooling, withCacheDecision, cachedOutputsAdmittedV1, targetWithDefaults, targetPolicy, targetExecutionKindV1, targetWorkClassV1, targetExclusionsV1, excludedInputConflictV1 } = registry.targetPolicy);
+-  ({ rootCommandTargets, cargoTargets, componentBuildTargets, printDocumentTargets } = registry.componentTargets);
++  ({ cargoTargets, componentBuildTargets, printDocumentTargets } = registry.componentTargets);
+ }
+ 
+ /** 👁️ Projects actual Cargo/Nx compilation and owner generator inputs for live source watching. */
+@@ -390,7 +390,7 @@
+     }
+     return [group.name];
+   };
+-  const declared = withWasmTooling({ ...(root === "." && ownsScript ? rootCommandTargets(join(projectDir, SCRIPT_BASENAME)) : {}), ...await cargoTargets(root, workspaceRoot, commandInputs,scripts), ...json.targets, ...componentBuildTargets(root, workspaceRoot), ...await printDocumentTargets(json, root, workspaceRoot, scripts, internCommandSources) }, ownsScript && json.targets?.wasm ? observedSourceAnalysisV1(prepareSourceAnalysesV1().script,join(projectDir,SCRIPT_BASENAME)).wasm : false);
++  const declared = withWasmTooling({ ...await cargoTargets(root, workspaceRoot, commandInputs,scripts), ...json.targets, ...componentBuildTargets(root, workspaceRoot), ...await printDocumentTargets(json, root, workspaceRoot, scripts, internCommandSources) }, ownsScript && json.targets?.wasm ? observedSourceAnalysisV1(prepareSourceAnalysesV1().script,join(projectDir,SCRIPT_BASENAME)).wasm : false);
+   for (const contract of selectGeneratorContractsV1(contracts, "owned-by", root)) {
+     const name = contract.target.slice(contract.target.lastIndexOf(":") + 1), target = declared[name];
+     if (!target || contract.target !== `${json.name}:${name}`) throw new Error(`Generator target has no project owner: ${contract.target}`);

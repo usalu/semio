@@ -6,16 +6,12 @@
   "additionalProperties": false,
   "required": [
     "activeObjectId",
-    "paintUtility",
     "activePaintLayer",
     "utilityParamsJson",
     "paintColorR",
     "paintColorG",
     "paintColorB",
     "paintColorA",
-    "worldCameraPosition",
-    "worldCameraTarget",
-    "worldCameraFov",
     "engagementInput",
     "showEdges",
     "sunEnabled",
@@ -28,11 +24,6 @@
     "activeObjectId": {
       "type": "string",
       "default": "",
-      "x-semio-state": "config"
-    },
-    "paintUtility": {
-      "type": "string",
-      "default": "brush",
       "x-semio-state": "config"
     },
     "activePaintLayer": {
@@ -72,39 +63,6 @@
       "minimum": 0,
       "maximum": 255,
       "default": 255,
-      "x-semio-state": "config"
-    },
-    "worldCameraPosition": {
-      "type": "array",
-      "items": {
-        "type": "number"
-      },
-      "minItems": 3,
-      "maxItems": 3,
-      "default": [
-        18.0,
-        -18.0,
-        12.0
-      ],
-      "x-semio-state": "config"
-    },
-    "worldCameraTarget": {
-      "type": "array",
-      "items": {
-        "type": "number"
-      },
-      "minItems": 3,
-      "maxItems": 3,
-      "default": [
-        0,
-        0,
-        0
-      ],
-      "x-semio-state": "config"
-    },
-    "worldCameraFov": {
-      "type": "number",
-      "default": 45,
       "x-semio-state": "config"
     },
     "engagementInput": {

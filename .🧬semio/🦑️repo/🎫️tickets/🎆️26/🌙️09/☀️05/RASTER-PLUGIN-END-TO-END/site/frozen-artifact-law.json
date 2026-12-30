@@ -1,0 +1,1 @@
+{"version":1,"cases":[{"id":"exact-component","accept":true},{"id":"missing-receipt","accept":false},{"id":"wrong-raw-component","accept":false},{"id":"changed-module-file","accept":false},{"id":"wrong-source-rows","accept":false},{"id":"unsupported-engine","accept":false},{"id":"already-attached","accept":false}]}

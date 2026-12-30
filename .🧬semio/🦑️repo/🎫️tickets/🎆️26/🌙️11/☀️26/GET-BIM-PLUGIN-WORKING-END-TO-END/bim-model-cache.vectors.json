@@ -1,0 +1,82 @@
+[
+  {
+    "count": 3,
+    "bytes": 8,
+    "operations": [
+      {
+        "key": "a",
+        "bytes": 3
+      },
+      {
+        "key": "b",
+        "bytes": 3
+      },
+      {
+        "key": "a",
+        "present": true
+      },
+      {
+        "key": "c",
+        "bytes": 4
+      },
+      {
+        "key": "b",
+        "present": false
+      },
+      {
+        "key": "a",
+        "present": true
+      },
+      {
+        "key": "c",
+        "present": true
+      },
+      {
+        "key": "a",
+        "bytes": 9
+      },
+      {
+        "key": "a",
+        "present": false
+      },
+      {
+        "key": "c",
+        "present": true
+      },
+      {
+        "key": "d",
+        "bytes": 0
+      },
+      {
+        "key": "e",
+        "bytes": 0
+      },
+      {
+        "key": "f",
+        "bytes": 0
+      },
+      {
+        "key": "c",
+        "present": false
+      },
+      {
+        "key": "d",
+        "present": true
+      }
+    ]
+  },
+  {
+    "count": 0,
+    "bytes": 8,
+    "operations": [
+      {
+        "key": "a",
+        "bytes": 0
+      },
+      {
+        "key": "a",
+        "present": false
+      }
+    ]
+  }
+]

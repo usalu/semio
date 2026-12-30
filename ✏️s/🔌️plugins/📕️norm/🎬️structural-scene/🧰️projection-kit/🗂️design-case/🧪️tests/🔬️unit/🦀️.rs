@@ -31,6 +31,17 @@ fn diagram_has_one_marker_and_table_row_per_check_of_the_case() {
 }
 
 #[test]
+fn a_check_that_compared_nothing_has_a_marker_without_a_ratio_and_a_flag_in_the_table() {
+    let mut report = report();
+    assert_eq!(case_diagram("c1", &LocalizedCopy::new("Tie", "Zugstab"), &report, None).expect("diagram").table_twin.columns.len(), 4);
+    report.checks[0].evidence_only = true;
+    let diagram = case_diagram("c1", &LocalizedCopy::new("Tie", "Zugstab"), &report, None).expect("diagram");
+    assert_eq!(diagram.markers.iter().map(|m| m.utilisation.is_some()).collect::<Vec<_>>(), [false, true]);
+    assert_eq!(diagram.table_twin.columns[4].values, [0.0, 1.0]);
+    assert!(diagram.validate().is_ok(), "{:?}", diagram.validate());
+}
+
+#[test]
 fn diagram_adds_the_section_only_for_positive_sizes() {
     let with = case_diagram("c1", &LocalizedCopy::new("Tie", "Zugstab"), &report(), Some((0.2, 0.4))).expect("diagram");
     assert!(with.series.iter().any(|s| matches!(s, Series::Section { .. })));

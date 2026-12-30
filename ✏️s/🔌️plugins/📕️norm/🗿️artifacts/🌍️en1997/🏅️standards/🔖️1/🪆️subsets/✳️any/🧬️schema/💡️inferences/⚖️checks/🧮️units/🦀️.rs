@@ -12,6 +12,8 @@ type Group = Rows<En1997Snapshot>;
 
 const ROW_COLLECTIONS: [&str; 15] = ["layers", "footings", "piles", "retainingWalls", "slopes", "upliftCases", "anchors", "embeddedWalls", "pileGroups", "labTests", "layerWaters", "cases", "placements", "investigations", "characteristicBases"];
 const LAYERS: [&str; 3] = ["layers", "investigations", "characteristicBases"];
+/// 🤝 What a footing row reads: the ground, and the loads and positions of the other footings, which settle it too.
+const NEIGHBOURS: [&str; 5] = ["layers", "investigations", "characteristicBases", "footings", "placements"];
 const GROUND: [&str; 4] = ["layers", "investigations", "characteristicBases", "footings"];
 
 fn part(rows: Group, name: &'static str) -> Group {
@@ -35,7 +37,7 @@ impl UnitSource for En1997Units {
         rows = part(rows, "investigation-extent");
         rows = group(rows, &d.layers, "layers", |e| e.id.as_str(), CostTier::T0, &LAYERS);
         rows = part(rows, "footing-na");
-        rows = group(rows, &d.footings, "footings", |e| e.id.as_str(), CostTier::T1, &LAYERS);
+        rows = group(rows, &d.footings, "footings", |e| e.id.as_str(), CostTier::T1, &NEIGHBOURS);
         rows = part(rows, "sls-pairs");
         rows = part(rows, "pile-na");
         rows = group(rows, &d.piles, "piles", |e| e.id.as_str(), CostTier::T1, &GROUND);
@@ -43,7 +45,7 @@ impl UnitSource for En1997Units {
         rows = group(rows, &d.retaining_walls, "retainingWalls", |e| e.id.as_str(), CostTier::T0, &GROUND);
         rows = part(rows, "slope-na");
         for (index, slope) in d.slopes.iter().enumerate() {
-            rows = rows.slow("slopes", "slopes", index, &slope.id, CostTier::T2, &GROUND, move |d: &En1997Snapshot, progress, token| {
+            rows = rows.slow("slopes", "slopes", index, &slope.id, CostTier::T2, &LAYERS, move |d: &En1997Snapshot, progress, token| {
                 check_project_scoped(d, Scope::Row("slopes", index), &mut |fraction| {
                     progress.report(fraction);
                     !token.is_cancelled()
@@ -54,7 +56,7 @@ impl UnitSource for En1997Units {
         rows = part(rows, "upl-na");
         rows = group(rows, &d.uplift_cases, "upliftCases", |e| e.id.as_str(), CostTier::T0, &GROUND);
         rows = group(rows, &d.embedded_walls, "embeddedWalls", |e| e.id.as_str(), CostTier::T1, &LAYERS);
-        rows = group(rows, &d.anchors, "anchors", |e| e.id.as_str(), CostTier::T0, &["embeddedWalls"]);
+        rows = group(rows, &d.anchors, "anchors", |e| e.id.as_str(), CostTier::T0, &["embeddedWalls", "layers"]);
         rows = group(rows, &d.pile_groups, "pileGroups", |e| e.id.as_str(), CostTier::T0, &["piles"]);
         rows = group(rows, &d.lab_tests, "labTests", |e| e.id.as_str(), CostTier::T0, &LAYERS);
         rows = group(rows, &d.layer_waters, "layerWaters", |e| e.id.as_str(), CostTier::T0, &LAYERS);

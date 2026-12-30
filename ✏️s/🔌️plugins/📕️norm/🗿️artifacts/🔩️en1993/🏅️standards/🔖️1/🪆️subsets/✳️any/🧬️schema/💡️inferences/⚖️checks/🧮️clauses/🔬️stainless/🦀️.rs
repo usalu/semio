@@ -67,8 +67,9 @@ pub fn chi_torsional_stainless(lambda_t: f64) -> f64 {
     if lambda_t <= l0 { 1.0 } else { chi_general(lambda_t, a, l0, 1.0) }
 }
 
-/// 🔬️ Interaction factor k = 1 + 2 (λ̄ − 0.5) n, bounded by 1.2 ≤ k ≤ 1.2 + 2n with n = N_Ed/(χ N_Rk/γM1).
+/// 🔬️ Interaction factor k = 1 + 2 (λ̄ − 0.5) n, bounded by 1.2 ≤ k ≤ 1.2 + 2n with n = N_Ed/(χ N_Rk/γM1) in compression; without compression (n ≤ 0) both bounds meet at 1.2.
 pub fn k_interaction(lambda: f64, n: f64) -> f64 {
+    let n = n.max(0.0);
     (1.0 + 2.0 * (lambda - 0.5) * n).clamp(1.2, 1.2 + 2.0 * n)
 }
 

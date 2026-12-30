@@ -1,0 +1,686 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 15f9113..cac0afe 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6807,3 +6807,31 @@ fn a_followed_merge_reconciles_the_members_of_the_root_workspace_manifest_and_of
+         assert_eq!(fs::read_to_string(sb.worktree.join(path)).unwrap(), row[expected].as_str().unwrap(), "{name}: {path}");
+     }
+ }
++
++/// 🚷️ No event of another machine reaches `.git`: the checked-out branch, `HEAD`, the refs, the index and the reflog stay as they are.
++#[test]
++fn events_of_another_machine_about_git_data_are_skipped_and_counted() {
++    use semio_framework_replica_journal::{append::append_events, event::{Event, Kind, Operation}};
++    let shared: Value = serde_json::from_str(include_str!("🧫️fixtures/🚷️foreign-git.json")).unwrap();
++    let (store, time) = faulty_world();
++    let sa = timed("a", &store, &time);
++    put(&sa.worktree, "a.txt", "a\n", time.get() / 1_000);
++    git_in(&sa.worktree, &["init", "-q", "-b", "main"]);
++    git_in(&sa.worktree, &["add", "a.txt"]);
++    git_in(&sa.worktree, &["commit", "-q", "-m", "own"]);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    let git = sa.worktree.join(".git");
++    let state = || ["HEAD", "refs/heads/main", "index", "logs/HEAD", "packed-refs"].map(|name| fs::read(git.join(name)).ok());
++    let before = state();
++    let events: Vec<Event> = shared["events"].as_array().unwrap().iter().enumerate().map(|(index, row)| {
++        let operation = match row["operation"].as_str().unwrap() { "delete" => Operation::Delete, _ => Operation::Put { sha256: "ab".repeat(32), bytes: 7, executable: false } };
++        let kind = (!matches!(operation, Operation::Delete)).then_some(Kind::File { executable: None });
++        Event { hlc: format!("{:013}-{index:06}-peer", time.get()), path: row["path"].as_str().unwrap().to_owned(), operation, base: None, kind }
++    }).collect();
++    let never = || false;
++    append_events(&store, "peer", &events, &mut |_| {}, &never).unwrap();
++    for _ in 0..3 { time.set(time.get() + 1_000); settle(&mut [&mut a], 1); }
++    assert_eq!(state(), before);
++    assert!(!git.join("objects").join("aa").join("0123456789abcdef0123456789abcdef012345").exists());
++    assert_eq!(a.open_queue(), 0);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🚷️foreign-git.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🚷️foreign-git.json
+new file mode 100644
+index 0000000..4060237
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/🚷️foreign-git.json
+@@ -0,0 +1,13 @@
++{
++ "description": "EN: events of another machine about data under .git or the stage register, as an existing journal may hold them: none is applied, each is counted. DE: Ereignisse eines anderen Rechners zu Daten unter .git oder zum Stage-Register: keines wird angewendet, jedes wird gezählt.",
++ "local": {"file": "a.txt", "branch": "main"},
++ "events": [
++  {"name": "the checked-out branch", "operation": "put", "path": ".git/refs/heads/main"},
++  {"name": "the checked-out branch deleted", "operation": "delete", "path": ".git/refs/heads/main"},
++  {"name": "a foreign HEAD", "operation": "put", "path": ".git/HEAD"},
++  {"name": "packed refs", "operation": "put", "path": ".git/packed-refs"},
++  {"name": "a loose object", "operation": "put", "path": ".git/objects/aa/0123456789abcdef0123456789abcdef012345"},
++  {"name": "the index", "operation": "put", "path": ".git/index"},
++  {"name": "a reflog", "operation": "put", "path": ".git/logs/HEAD"}
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
+index 0762258..8d9f0ec 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs
+@@ -42,10 +42,6 @@ fn said(say: &Say) -> Value {
+ pub struct Glue {
+     stage: Stage,
+     runner: Process,
+-    signature: Option<String>,
+-    poll_at: u64,
+-    retry_at: u64,
+-    attempts: u64,
+     check_at: u64,
+     heal_at: u64,
+     stage_heal: u64,
+@@ -62,7 +58,7 @@ pub struct Glue {
+ impl Glue {
+     /// 🌿️ A glue that starts its checks one interval after `now`.
+     pub fn new(now: u64) -> Self {
+-        Self { stage: Stage::default(), runner: Process, signature: None, poll_at: 0, retry_at: 0, attempts: 0, check_at: 0, heal_at: now + HEAL_MILLISECONDS, stage_heal: now + STAGE_HEAL_MILLISECONDS, shallow_at: 0, shallow: false, broken: None, heal: None, noted: BTreeSet::new(), full: false, reap_at: 0, reaping: None }
++        Self { stage: Stage::default(), runner: Process, check_at: 0, heal_at: now + HEAL_MILLISECONDS, stage_heal: now + STAGE_HEAL_MILLISECONDS, shallow_at: 0, shallow: false, broken: None, heal: None, noted: BTreeSet::new(), full: false, reap_at: 0, reaping: None }
+     }
+ 
+     /// 🔁️ Whether a repair asks for a full walk; asking again clears the request.
+@@ -73,45 +69,6 @@ impl Glue {
+ 
+     fn forward(host: &Hosted<'_>, emit: &mut dyn FnMut(Value)) { for say in host.said.borrow_mut().drain(..) { emit(said(&say)); } }
+ 
+-    fn publish_stage(&mut self, replica: &mut Replica, emit: &mut dyn FnMut(Value), cancelled: &dyn Fn() -> bool) -> bool {
+-        let modeless = replica.settings.modeless;
+-        let host = Hosted::new(replica);
+-        let settled = (|| {
+-            if !modeless && host.server() {
+-                let attempted = Cell::new(false);
+-                let prepare = |oids: &[String], paths: &[String]| { attempted.set(true); host.prepare_stage_inputs(oids, paths).unwrap_or(false) };
+-                let first = self.stage.publish(&self.runner, &host, Some(&prepare), cancelled);
+-                if !first.waiting { return true; }
+-                if attempted.get() { return false; }
+-            }
+-            !self.stage.publish(&self.runner, &host, None, cancelled).waiting
+-        })();
+-        Self::forward(&host, emit);
+-        settled
+-    }
+-
+-    /// 📮️ Publishes the stage when the index changed, then again with a growing delay until it settled.
+-    pub fn publish(&mut self, replica: &mut Replica, now: u64, emit: &mut dyn FnMut(Value), cancelled: &dyn Fn() -> bool) {
+-        if now < self.poll_at { return; }
+-        self.poll_at = now + crate::pace("hotMilliseconds");
+-        let signature = index_signature(&replica.settings.worktree);
+-        if self.signature.as_deref() != Some(signature.as_str()) { self.signature = Some(signature); self.retry_at = now; self.attempts = 0; }
+-        if now < self.retry_at { return; }
+-        let settled = self.publish_stage(replica, emit, cancelled);
+-        self.attempts += 1;
+-        self.retry_at = if settled { FOREVER } else { now + stage_retry_delay(self.attempts) };
+-    }
+-
+-    /// 🧩️ Applies the stage registers of the archivist once its journal is read to the end.
+-    pub fn apply(&mut self, replica: &mut Replica, emit: &mut dyn FnMut(Value), cancelled: &dyn Fn() -> bool) {
+-        let archivist = format!("{}-server", replica.settings.group);
+-        if replica.capped.contains(&archivist) { return; }
+-        let host = Hosted::new(replica);
+-        let result = self.stage.apply(&self.runner, &host, None, cancelled);
+-        Self::forward(&host, emit);
+-        if result.applied > 0 { self.full = true; }
+-    }
+-
+     fn once(&mut self, key: &str, event: &str, message: &str, variables: &[(&str, String)], emit: &mut dyn FnMut(Value)) {
+         if self.noted.insert(key.to_owned()) { emit(note(event, message, variables)); }
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json
+index cb15e55..e99e3a5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json
+@@ -113,6 +113,10 @@
+    "en": "Applied {applied} change(s), dropped {dropped}.",
+    "de": "{applied} Änderung(en) angewendet, {dropped} verworfen."
+   },
++  "daemon.git-skipped": {
++   "en": "Skipped {count} change(s) to the Git data of another machine; nothing under .git was touched.",
++   "de": "{count} Änderung(en) an den Git-Daten eines anderen Rechners übersprungen; unter .git wurde nichts angefasst."
++  },
+   "daemon.jump": {
+    "en": "Far behind the journal of the store: jumping to the newest snapshot, which saves the replay.",
+    "de": "Weit hinter dem Journal des Speichers: Sprung zum neuesten Schnappschuss, der das Nachspielen spart."
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+index a80bdac..bec2dfe 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -346,6 +346,7 @@ fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, fai
+         if let Some(delay) = walk_follow_delay(verifying, idle, started.elapsed().as_millis() as u64, pace("pollMilliseconds"), pace("walkFollowIdleMaximumMilliseconds")) { *due = wall_ms().saturating_add(delay); }
+         if followed.held > 0 { failures.note("disk-short", now); }
+         if followed.applied + followed.dropped + followed.kept > 0 { changed = true; tree.bump(); emit(notice("applied", "daemon.applied", &[("applied", followed.applied.to_string()), ("dropped", followed.dropped.to_string())])); }
++        if followed.git_skipped > 0 { emit(notice("skipped", "daemon.git-skipped", &[("count", followed.git_skipped.to_string())])); }
+         if followed.applied == 0 || followed.held > 0 || queued == 0 || replica.queue.is_empty() || sliced.elapsed() >= Duration::from_millis(follow_slice_milliseconds(queued, draining)) || cancelled() { break; }
+     }
+     Ok(changed)
+@@ -566,8 +567,6 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
+                 laps.mark("follow");
+                 if watching && now >= clock.git {
+                     let spent = Instant::now();
+-                    git.publish(replica, now, &mut *emit, cancelled);
+-                    git.apply(replica, &mut *emit, cancelled);
+                     git.watch(replica, now, &mut *emit, cancelled);
+                     clock.git = wall_ms() + git_gap(spent.elapsed().as_millis() as u64, pace("gitDutyPercent"), pace("gitMaximumGapMilliseconds"));
+                 }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
+index 2801841..73a0497 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
+@@ -7,6 +7,7 @@ use semio_framework_replica_engine_base::{Error, Known, absolute, mtime_of, wall
+ use semio_framework_replica_engine_follow as follow;
+ use semio_framework_replica_engine_follow::{Budget, Followed, PLAN_PATHS, Step, fault, link, put, release_stale, remove, replacement_held, select_behind, stage_ahead, tend_resolutions};
+ use semio_framework_replica_git::index_realm;
++use semio_framework_replica_boundary::policy::git_private;
+ use semio_framework_replica_journal::{blob::blob_path, event::{Event, Kind, Operation}};
+ use semio_framework_replica_packgate::pack_parts;
+ use serde_json::{Value, json};
+@@ -63,9 +64,7 @@ impl Follow for Replica {
+         if self.receive_only { self.reapply_kept_rows(4096); }
+         if self.rebaseline_active() { self.compare_step(budget.slice.map_or(std::time::Duration::MAX, |slice| slice / 2)); }
+         self.repair_register_gap();
+-        self.at("absorb-loose");
+         let mut followed = Followed::default();
+-        self.absorb_queued_loose(budget.slice.map_or(std::time::Duration::from_secs(2), |slice| slice / 8));
+         let limit = if bounded { budget.paths.min(PLAN_PATHS) } else { usize::MAX };
+         self.at("rank");
+         let mut capped = false;
+@@ -105,7 +104,7 @@ impl Follow for Replica {
+             let Some(entry) = self.manifest.get(&path).cloned() else { continue };
+             handled += 1;
+             if bounded { self.follow_cursor = Some((entry.hlc.clone(), path.clone())); }
+-            if index_realm(&path) { continue; }
++            if index_realm(&path) || git_private(&path) { self.queue.remove(&path); self.dropped.insert(path, entry.hlc); followed.dropped += 1; followed.git_skipped += 1; continue; }
+             let allowed = { let rules = self.rules(); match &entry.operation {
+                 Operation::Delete => true,
+                 Operation::Link { target } => shared(&path, false, &rules) && link_refusal(&path, target).is_none(),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+index a10b418..aead85f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -71,7 +71,7 @@ const STRUCTURAL: [&str; 7] = [".git", ".git/refs", ".git/refs/heads", ".git/ref
+ 
+ /// 📋️ What one follow turn did.
+ #[derive(Debug, Default, PartialEq, Eq)]
+-pub struct Followed { pub applied: u64, pub dropped: u64, pub kept: u64, pub held: u64, pub more: bool }
++pub struct Followed { pub applied: u64, pub dropped: u64, pub kept: u64, pub held: u64, pub git_skipped: u64, pub more: bool }
+ 
+ /// ⏱️ How much one follow turn may do before it hands the thread back: at most `paths` paths and `slice` of wall time, and none once `stop` answers true; `room` answers whether the volume has room for a write of that many bytes, a put that finds no room stays queued (counted as `held`) while smaller ones and deletions go on.
+ pub struct Budget<'a> { pub paths: usize, pub slice: Option<std::time::Duration>, pub stop: &'a dyn Fn() -> bool, pub room: &'a dyn Fn(u64) -> bool }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index 882950e..92e0b61 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -50,7 +50,7 @@ import {looseObjectIdV1} from "./🧷️packgate/🪨️loose/🟦️.ts";
+ import {caseCollisionFindingV1,caseTwinV1,foldedIndexV1,foldPathV1,renameCaseV1} from "./🔠️case-guard/🟦️.ts";
+ import {coverRevertsV1} from "./🧯️delete-breaker/🟦️.ts";
+ import {readDeleteIntentsV1} from "./🧯️delete-breaker/🗑️ledger/🟦️.ts";
+-import {absorbLooseV1,absorbQueuedLooseV1,drainLooseStepV1,looseHeldV1} from "./🪨️loose-drain/🟦️.ts";
++import {absorbLooseV1,drainLooseStepV1,looseHeldV1} from "./🪨️loose-drain/🟦️.ts";
+ import {createSidecarsV1,sidecarGateOpenV1,sidecarProtocolV1,type SidecarSettingsV1} from "./🧷️sidecars/🟦️.ts";
+ import {probeStoreAccessV1,type StoreAccessV1} from "../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts";
+ import {observeTreeMegabytesV1,runHostCommandV1,type HostCommandRunnerV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts";
+@@ -1264,7 +1264,6 @@ function indexHost(replica:ReplicaV1):IndexHostV1{
+  const host:IndexHostV1={
+   worktree:settings.worktree,server:settings.originId===`${settings.groupId}-server`,archivist:`${settings.groupId}-server`,now:settings.now,
+   base:()=>manifest.get(INDEX_BASE_V1),
+-  prepareStageInputs:async(oids,paths,signal)=>(await publishStageInputs(replica,oids,paths,signal)).ready,
+   each:visit=>{const base=book.find(INDEX_BASE_V1);for(const id of book.stageIds())if(id!==base&&manifest.live(id))visit(book.name(id),manifest.entryAt(id));},
+   held:visit=>{for(const id of book.stageIds())if(files.live(id))visit(book.name(id),plain(files.entryAt(id)));},
+   pending:()=>{const found=new Map<string,FleetManifestEntryV1>();for(const id of book.stageIds())if(queue.hasId(id))found.set(book.name(id),manifest.entryAt(id));return found;},
+@@ -2088,49 +2087,8 @@ export async function walkLocalV1(replica:ReplicaV1,signal?:AbortSignal):Promise
+  return {changed,seen,universe,scanned,startedMs,refused};
+ }
+ 
+-/** 🎭️ Publishes the stage, prioritising only incremental updates whose exact loose objects can be published first. */
+-async function publishStage(replica:ReplicaV1,signal?:AbortSignal,prepare?:(oids:readonly string[],paths:readonly string[])=>Promise<boolean>):Promise<boolean>{
+- try{return !(await publishIndexV1(indexHost(replica),signal,prepare)).waiting;}
+- catch(error){if(signal?.aborted)throw error;noteOnce(replica,`error:git:${messageOf(error)}`,{event:"error",stage:"git",message:messageOf(error)});return false;}
+-}
+-
+ const packPrefix=".git/objects/pack/",objectsPrefix=".git/objects/",midxPath=`${packPrefix}multi-pack-index`,packCompanion=/^\.git\/objects\/pack\/(.+)\.(?:idx|rev|mtimes|bitmap|promisor)$/u;
+ 
+-/** 📦️ Publishes the exact loose prerequisites of an incremental author stage before its registers. */
+-async function publishStageInputs(replica:ReplicaV1,oids:readonly string[],stagedPaths:readonly string[],signal:AbortSignal|undefined):Promise<Readonly<{ready:boolean;work?:PublishResultV1}>>{
+- const {worktree,concurrency}=replica.settings;
+- const pathOf=(oid:string)=>objectsPrefix+oid.slice(0,2)+"/"+oid.slice(2);
+- const published=(path:string)=>replica.manifest.get(path)?.operation==="put";
+- const unknown=oids.filter(oid=>!published(pathOf(oid))),loose=new Set<string>();
+- await pool(unknown,concurrency,async oid=>{
+-  try{if((await lstat(absolute(worktree,pathOf(oid)))).isFile())loose.add(oid);}
+-  catch(error){if(!gone(error))throw error;}
+- },signal);
+- const packed=unknown.filter(oid=>!loose.has(oid));
+- const heldPack=(path:string):boolean=>{
+-  const winner=replica.manifest.get(path),held=replica.files.get(path);
+-  return winner?.operation==="put"&&held?.operation==="put"&&winner.sha256===held.sha256&&winner.bytes===held.bytes;
+- };
+- const exact=packed.length===0?undefined:await prepareStagePackedObjectsV1(worktree,packed,heldPack,signal);
+- for(const oid of exact?.loose??[])loose.add(oid);
+- const covered=new Set(exact?.covered),paths=unknown.filter(oid=>loose.has(oid)).map(pathOf);
+- const work=await publishOnceV1(replica,signal,[...paths,...stagedPaths]);
+- return {ready:unknown.every(oid=>covered.has(oid)||published(pathOf(oid))),work};
+-}
+-
+-/** ⚡️ Attempts author-stage publication using only its incremental dependencies. */
+-async function publishPriorityStage(replica:ReplicaV1,signal?:AbortSignal):Promise<Readonly<{settled:boolean;attempted:boolean;work?:PublishResultV1}>>{
+- if(replica.settings.modeless||!indexHost(replica).server)return {settled:false,attempted:false};
+- let attempted=false,work:PublishResultV1|undefined;
+- const settled=await publishStage(replica,signal,async(oids,stagedPaths)=>{
+-  attempted=true;
+-  const result=await publishStageInputs(replica,oids,stagedPaths,signal);
+-  work=result.work;
+-  return result.ready;
+- });
+- return {settled,attempted,...work===undefined?{}:{work}};
+-}
+-
+ /** 📦️ The shared pack files (`*.pack`) that lie in `.git/objects/pack` but that this replica has not published as a put: their index, reverse index and multi-pack-index must not reach the fleet before them, and no object file that an earlier pack held may be deleted for the fleet while one is missing, or a machine that applies the deletes first is left without the objects (the repack incident of 2026-11-14). */
+ async function unpublishedPacks(replica:ReplicaV1):Promise<string[]>{
+  const names=await readdir(absolute(replica.settings.worktree,packPrefix.slice(0,-1))).catch(()=>[] as string[]);
+@@ -2733,18 +2691,12 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+   if(differing>0||replica.queue.size>0){noteOnce(replica,`blocked:rebaseline-compare:${differing}`,{event:"blocked",reason:"rebaseline"});return held();}
+   headCompared.add(replica);
+  }
+- if(!onlyNewPaths&&replica.settings.modeless&&(paths===undefined||paths.includes(".git/index")))await publishStage(replica,signal);
+  const {worktree,concurrency,storeRoot,originId}=replica.settings;
+  const kinds=await phased(replica,"publish:kinds",()=>fleetReadsKindV1(storeRoot,originId));
+  await phased(replica,"publish:ignore",()=>refreshIgnore(replica));
+  if(!await phased(replica,"publish:state",()=>stateReady(replica)))return {scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:durableHint&&paths!==undefined?paths:[]};
+  await phased(replica,"publish:modules",()=>moduleWarmV1(replica));
+  const retireLarge=large?.retireAfter(paths);
+- const stagePriority=!onlyNewPaths&&(paths===undefined||paths.includes(".git/index"))?await publishPriorityStage(replica,signal):undefined,stageWork=stagePriority?.work;
+- const combined=(result:PublishResultV1):PublishResultV1=>stageWork===undefined?result:{
+-  scanned:result.scanned+stageWork.scanned,published:result.published+stageWork.published,deleted:result.deleted+stageWork.deleted,
+-  touched:result.touched+stageWork.touched,bytes:result.bytes+stageWork.bytes,retry:[...new Set([...stageWork.retry,...result.retry])]
+- };
+  let found:ReplicaFoundV1,candidates:string[],scanned:number,requestedDirectories:Set<string>|undefined,deferredPaths:readonly string[]=[];
+  if(paths===undefined){
+   activityV1("walk");
+@@ -2770,7 +2722,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+   found=new ReplicaFoundV1(replica.book);for(const entry of seen.entries)found.push(entry);scanned=found.length;candidates=[...new Set(seen.missing)].filter(path=>{const state=replica.files.get(path);return state!==undefined&&state.operation!=="delete"&&!replica.queue.has(path)&&!(state.operation==="link"&&capable.get(replica)===false);});
+  }
+  if(onlyNewPaths)candidates=[];
+- if(paths===undefined&&!await stormChecked(replica,found,signal))return combined({scanned,published:0,deleted:0,touched:0,bytes:0,retry:[]});
++ if(paths===undefined&&!await stormChecked(replica,found,signal))return {scanned,published:0,deleted:0,touched:0,bytes:0,retry:[]};
+  const deletions:string[]=[],declared=onlyNewPaths?[]:await readDeleteIntentsV1(storeRoot,originId,replica.settings.now()).catch(()=>[]),intents=declared.filter(intent=>(intent.kind??"delete")==="delete"),reverts=declared.filter(intent=>intent.kind==="revert"),covered=(path:string):boolean=>intents.some(intent=>path===intent.prefix||path.startsWith(`${intent.prefix}/`)),reverting=(path:string):boolean=>{
+   if(reverts.length===0)return false;
+   const used=revertBudgets.get(replica)??new Map<string,number>();revertBudgets.set(replica,used);
+@@ -3201,7 +3153,6 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+  if(published>0||deleted>0)replica.activity++;
+  if(published>0)replica.say({event:"published",count:published,bytes});
+  if(deleted>0)replica.say({event:"published",stage:"delete",count:deleted});
+- if(stagePriority!==undefined&&(stagePriority.settled||!stagePriority.attempted||published>0))await publishStage(replica,signal);
+  await phased(replica,"publish:persist",()=>persist(replica,false));
+  if(durableHint&&paths!==undefined){
+   for(const path of paths)if(replica.queue.has(path))retry.push(path);
+@@ -3216,7 +3167,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+  }
+  retireLarge?.();
+  if(rebasing&&paths===undefined&&!onlyNewPaths&&retry.length===0&&replica.queue.size===0)await rebaselineLiftV1(replica,rebased);
+- return combined({scanned,published,deleted,touched,bytes,retry});
++ return {scanned,published,deleted,touched,bytes,retry};
+ }
+ 
+ const retirements=new WeakMap<ReplicaV1,Set<number>>(),realDirectories=new WeakMap<ReplicaV1,Set<string>>();
+@@ -3468,14 +3419,6 @@ export async function applyQueue(replica:ReplicaV1,signal:AbortSignal|undefined,
+  }
+ }
+ 
+-/** 🧩️ Applies author stage registers through their existing Git object and index custody checks. */
+-async function applyStage(replica:ReplicaV1,signal:AbortSignal|undefined,hydrateStageObjects?:()=>Promise<void>):Promise<void>{
+- const head=authorHeads.get(replica);
+- if(head===null||head!==undefined&&behind(replica.cursors[indexHost(replica).archivist],head))return;
+- try{await applyIndexV1(indexHost(replica),signal,hydrateStageObjects);}
+- catch(error){if(signal?.aborted)throw error;noteOnce(replica,`error:git:${messageOf(error)}`,{event:"error",stage:"git",message:messageOf(error)});}
+-}
+-
+ /** 🧬️ Applies the queue in this order: the files of the daemon's own module first (a backlog of ten thousand entries must never hold back the code that repairs the backlog), then the Git stage inputs, then the rest of the worktree. */
+ /** 🔀️ The Git stage apply that runs behind the turn that started it: on a repository of hundreds of thousands of files it takes minutes, and no local edit may wait for it. */
+ const candidateOffsets=new WeakMap<ReplicaV1,number>();
+@@ -3483,17 +3426,14 @@ const candidateOffsets=new WeakMap<ReplicaV1,number>();
+ /** 🔁️ How many vanished-file candidates one publish round checks with `lstat` (a rotating window): a walk that did not see hundreds of thousands of known files does not hold the round for all of them. */
+ export const CANDIDATES_PER_ROUND_V1=2000;
+ 
+-const stageApplies=new WeakMap<ReplicaV1,Promise<void>>(),stageDetached=new WeakSet<ReplicaV1>();
+-
+ async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,stage?:string):Promise<Applied>{
+  const concurrency=replica.settings.concurrency===1?1:Math.max(replica.settings.concurrency,APPLY_CONCURRENCY_V1),waiting=packWaits.get(replica),paused=waiting!==undefined&&replica.settings.now()<waiting.until&&replica.queue.size===waiting.size;
+  let items=replica.queue.snapshot().filter(id=>!(replica.book.hasPrefix(id,indexRealmBytes)&&indexRealmV1(replica.book.name(id)))&&!(paused&&replica.manifest.operationAt(id)==="delete"&&replica.book.hasPrefix(id,objectsBytes)));
+- if(paused&&items.length===0){await applyStage(replica,signal);return {applied:0,dropped:0,kept:[],full:false};}
++ if(paused&&items.length===0){return {applied:0,dropped:0,kept:[],full:false};}
+  if(stage===undefined&&items.length>APPLY_TAKE_V1){
+   items=applyOrderV1(items,id=>replica.book.name(id),replica.manifest.ms,replica.manifest.counter,APPLY_TAKE_V1,id=>replica.book.hasPrefix(id,packBytes)?0:replica.book.hasPrefix(id,objectsBytes)?3:replica.book.hasPrefix(id,gitBytes)?2:undefined);
+  }
+  const taken=items.length;
+- if(stage===undefined)await phased(replica,"apply:absorb",()=>absorbQueuedLooseV1(replica,ABSORB_BUDGET_MILLISECONDS_V1,signal));
+  verifiedDirectories(replica).clear();
+  const kept:string[]=[],appliedPaths:string[]=[];
+  await phased(replica,"apply:resolutions",()=>tendResolutionsV1(replica)).catch(error=>{if(signal?.aborted)throw error;noteOnce(replica,`error:resolve:${messageOf(error)}`,{event:"error",stage:"resolve",message:messageOf(error)});});
+@@ -3567,15 +3507,7 @@ async function applyQueueWork(replica:ReplicaV1,signal:AbortSignal|undefined,sta
+  const largeWork:{id:number;run:(id:number)=>Promise<void>}[]=[];
+  for(const [ids,run] of [[stageInputs.creations,work],[worktree.creations,worktreeWork]] as const){const {small,large}=splitLargeV1(ids,replica.manifest.bytes,APPLY_LARGE_BYTES_V1);ids.length=0;ids.push(...small);for(const id of large)largeWork.push({id,run});}
+  await phased(replica,"apply:stage-inputs",async()=>{await pool(stageInputs.removals,concurrency,work,signal);await pool(stageInputs.creations,concurrency,work,signal);});
+- const stageApply=async():Promise<void>=>{
+-  await phased(replica,"apply:stage",()=>applyStage(replica,signal,otherObjects.length===0?undefined:hydrateOtherObjects));
+-  await phased(replica,"apply:objects",()=>hydrateOtherObjects());
+- };
+- if(stage!==undefined||!stageDetached.has(replica))await stageApply();
+- else if(!stageApplies.has(replica)){
+-  const running=stageApply().catch(error=>{if(!signal?.aborted)noteOnce(replica,`error:stage-apply:${messageOf(error)}`,{event:"error",stage:"git",message:messageOf(error)});}).finally(()=>{stageApplies.delete(replica);replica.activity++;});
+-  stageApplies.set(replica,running);
+- }
++ await phased(replica,"apply:objects",()=>hydrateOtherObjects());
+  await phased(replica,"apply:removals",()=>pool(worktree.removals,concurrency,worktreeWork,signal));
+  const diskGuard=applyGuardOfV1(replica);
+  const guardedWork=async(id:number):Promise<void>=>{
+@@ -4522,10 +4454,9 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
+  const hintCursor:HintReadCursorV1={};
+  let hintBatch:readonly HintReceiptV1[]=[],hintPaths=new Set<string>();
+  const hintEvery=options.hintMilliseconds??hintMilliseconds,hotEvery=options.hotMilliseconds??hotMilliseconds,sweepEvery=options.sweepMilliseconds??sweepMilliseconds,slow=Math.max(settings.pollMilliseconds,Math.min(1000,settings.pollMilliseconds*4));
+- stageDetached.add(replica);
+  let fullDeferrals=0,rounds=0,walk:Promise<void>|undefined,walked:WalkV1|undefined,wake:(()=>void)|undefined,lastTouch=0,full=false,nextWalk=0,outage=false,outageSince=0,recovering=true,watcher:WatchSetV1|undefined,suspended=false,ignoreSeen=replica.ignoreHash,hinting=false,settledAt=-1,failed=0,healthAt=-Infinity,maintainedAt=-Infinity,tendedAt=-Infinity,fsmonitorAt=-Infinity,daemonReapAt=-Infinity,daemonReaping=false,compactionAt=Date.now();
+  undiscoveredOf.add(replica);
+- const stageWatch={signature:undefined as string|undefined,pollAt:0,retryAt:Infinity,attempts:0},memoryState={at:-Infinity,over:false,sampling:false};
++ const memoryState={at:-Infinity,over:false,sampling:false};
+ 
+  let holding:Parameters<typeof activityV1>[0]="idle",pendingSince:number|undefined,flushing=false,completedTurns=0;
+  const act=(name:Parameters<typeof activityV1>[0]):void=>{holding=name;activityV1(name);};
+@@ -4643,7 +4574,6 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
+   if(reason!==null)noteOnce(replica,`git-broken-${reason}`,{event:"blocked",path:".git/HEAD",reason:`git-broken-${reason}`});
+   sound.healAt=now+(options.gitHealMilliseconds??600_000);
+   const queued=await healGitV1(replica,signal,healMetadata);
+-  if(unstaged)await publishIndexV1(indexHost(replica),signal);
+   if(queued>0){replica.say({event:"repaired",stage:"git",count:queued,...reason===null?{}:{reason}});full=true;}
+  };
+  const converge=createConvergeV1({origin:settings.originId,now:settings.now,clear:()=>clearInfoExcludeV1(settings.worktree),publish:record=>writeConvergeV1(settings.storeRoot,settings.worktree,record),say:event=>{replica.say(event);}});
+@@ -4973,21 +4903,6 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
+       }
+      }
+      act("publish");
+-     const stageNow=settings.now();
+-     if(stageNow>=stageWatch.pollAt){
+-      const signature=await named("git:index-signature",()=>indexSignatureV1(settings.worktree));
+-      stageWatch.pollAt=stageNow+hotEvery;
+-      if(signature!==stageWatch.signature){stageWatch.signature=signature;stageWatch.retryAt=stageNow;stageWatch.attempts=0;}
+-      if(stageNow>=stageWatch.retryAt){
+-       let settled=false;
+-       if(await named("git:state-ready",()=>stateReady(replica))){
+-        const priority=await named("git:stage-priority",()=>publishPriorityStage(replica,signal));
+-        if(priority.work!==undefined)retry.push(...priority.work.retry);
+-        settled=priority.settled||!priority.attempted&&await named("git:stage",()=>publishStage(replica,signal));
+-       }
+-       stageWatch.retryAt=settled?Infinity:settings.now()+gitStageRetryDelayV1(++stageWatch.attempts);
+-      }
+-     }
+      await publishWhile(()=>watchGit(signal));
+      if(gitHeal!==undefined){
+       act("git");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts
+index 01cf387..0a5f052 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts
+@@ -207,7 +207,7 @@ test("a file that is rewritten again and again ships a few times and its newest
+  expect(all).toHaveLength(freeChanges+1);
+  expect(all.at(-1)).toMatchObject({bytes:freeChanges+3,sha256:createHash("sha256").update("x".repeat(freeChanges+3)).digest("hex")});
+  for(let save=1;save<=freeChanges+3;save++){clock+=1000;write(who,".git/objects/aa/bb",`o${save}`);await publish(who);}
+- expect((await readEventsV1(store,"a",undefined)).events.filter(event=>event.path===".git/objects/aa/bb")).toHaveLength(freeChanges+3);
++ expect((await readEventsV1(store,"a",undefined)).events.filter(event=>event.path===".git/objects/aa/bb")).toHaveLength(0);
+  await shut(who);
+ });
+ 
+@@ -454,30 +454,18 @@ test("a .gitignore change is honoured by publish and by the next scan",async()=>
+  expect(read(a,"scratch.tmp")).toBe("local only");
+ });
+ 
+-test("a commit replicates, and a gitignored file, a git lock, the index, the config and the reflog stay on the machine that wrote them",async()=>{
+- const {machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
+- write(a,"src/note.txt","edited");
+- write(a,".git/index","staged note");
+- write(a,".git/HEAD","ref: refs/heads/main\n");
+- write(a,".git/refs/heads/main","abc123\n");
+- write(a,".git/objects/ab/cd","blob");
+- write(a,"noise.log","local log");
+- write(a,".git/index.lock","lock");
+- write(a,".git/info/exclude","*.mine\n");
+- write(a,".git/config","[core]\n\tfilemode = true\n");
+- write(a,".git/logs/HEAD","reflog line\n");
+- write(a,".git/hooks/pre-commit","#!/bin/sh\n");
+- expect((await publish(a)).published).toBe(4);
++test("nothing below .git, no gitignored file and no lock leaves the machine that wrote it",async()=>{
++ const {store,machines}=await fleet(["a","b"]),[a,b]=machines as [Machine,Machine];
++ const private_=[".git/index",".git/HEAD",".git/refs/heads/other",".git/objects/ab/cd",".git/index.lock",".git/config",".git/logs/HEAD",".git/hooks/pre-commit"];
++ write(a,"src/note.txt","edited");write(a,"noise.log","local log");
++ expect(Bun.spawnSync(["git","init","-q","-b","main"],{cwd:a.options.worktree}).exitCode).toBe(0);
++ for(const path of private_)write(a,path,"ref: refs/heads/main\n");
++ expect((await publish(a)).published).toBe(1);
+  await follow(b);
+  expect(read(b,"src/note.txt")).toBe("edited");
+- expect(existsSync(at(b,".git/index"))).toBe(false);
+- for(const private_ of [".git/config",".git/logs/HEAD",".git/hooks/pre-commit"])expect(existsSync(at(b,private_))).toBe(false);
+- expect(read(b,".git/HEAD")).toBe("ref: refs/heads/main\n");
+- expect(read(b,".git/refs/heads/main")).toBe("abc123\n");
+- expect(read(b,".git/objects/ab/cd")).toBe("blob");
+- expect(existsSync(at(b,"noise.log"))).toBe(false);
+- expect(existsSync(at(b,".git/index.lock"))).toBe(false);
+- expect(existsSync(at(b,".git/info/exclude"))).toBe(false);
++ for(const path of [...private_,"noise.log"])expect(existsSync(at(b,path))).toBe(false);
++ expect((await readEventsV1(store,"a",undefined)).events.filter(event=>event.path.startsWith(".git/"))).toEqual([]);
++ await shut(a);await shut(b);
+ });
+ 
+ test("a join starts from the newest snapshot, replays the journal after it and refuses an unrelated worktree",async()=>{
+@@ -660,7 +648,7 @@ test("verify leaves the derived git caches the pack gate keeps on a machine out
+  write(b,".git/objects/info/commit-graphs/commit-graph-chain","local chain\n");write(b,".git/objects/info/packs","P pack-local.pack\n");
+  expect(await verifyV1(b.options)).toMatchObject({ok:true,drift:[]});
+  write(b,".git/packed-refs","# stray\n");
+- expect((await verifyV1(b.options)).drift.map(item=>[item.path,item.kind])).toEqual([[".git/packed-refs","extra-local"]]);
++ expect(await verifyV1(b.options)).toMatchObject({ok:true,drift:[]});
+ });
+ 
+ test("verify rehashes the tree against state and store and names every drift",async()=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🛂️policy/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🛂️policy/🦀️.rs
+index aa47e47..55e1e8a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🛂️policy/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🛂️policy/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🛂️ The path policy of the shared worktree: why a path is never shared, the allow-list of the root `.git`, local-only paths and the path budget; twins of `refusePathV1`, `linkRefusalV1`, `gitSharedV1`, `localOnlyPathV1` and `sharedV1`.
++//! 🛂️ The path policy of the shared worktree: why a path is never shared, the privacy of the root `.git`, local-only paths and the path budget; twins of `refusePathV1`, `linkRefusalV1`, `gitSharedV1`, `localOnlyPathV1` and `sharedV1`.
+ //! @see ../🧬️schema/🔣️.json
+ 
+ use crate::{ignore::IgnoreRules, normalize::{is_nfc, nfc}};
+@@ -72,25 +72,8 @@ pub fn link_refusal(path: &str, target: &str) -> Option<Refusal> {
+     None
+ }
+ 
+-static GIT: LazyLock<Vec<String>> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../🧬️schema/🔣️.json")).expect("boundary schema")["definitions"]["GitPolicy"]["const"]["privateRefs"].as_array().expect("private refs").iter().filter_map(|value| value.as_str()).map(str::to_owned).collect());
+-
+-/// 🌿 Tells whether a path inside the root `.git` is shared: `HEAD`, `packed-refs`, everything below `refs` except the checkpoint refs of the schema `GitPolicy.privateRefs` and below `objects` except `tmp_` objects, `objects/info/alternates` and every name ending `.lock`.
+-pub fn git_shared(path: &str) -> bool {
+-    let parts: Vec<&str> = path.split('/').collect();
+-    if parts[0] != ".git" { return false; }
+-    let rest = &parts[1..];
+-    let Some(name) = rest.last() else { return true; };
+-    if name.ends_with(".lock") { return false; }
+-    if rest.len() == 1 && matches!(*name, "HEAD" | "packed-refs") { return true; }
+-    match rest[0] {
+-        "objects" => !name.starts_with("tmp_") && rest.join("/") != "objects/info/alternates",
+-        "refs" => { let rel = rest.join("/"); !GIT.iter().any(|root| rel == *root || rel.strip_prefix(root.as_str()).is_some_and(|tail| tail.starts_with('/'))) }
+-        _ => false,
+-    }
+-}
+-
+-/// 🔒 A path inside the root `.git` that stays on this machine.
+-pub fn git_private(path: &str) -> bool { (path == ".git" || path.starts_with(".git/")) && !git_shared(path) }
++/// 🔒 A path at or inside the root `.git`: it never leaves the machine, is never applied and is never deleted for another machine.
++pub fn git_private(path: &str) -> bool { path == ".git" || path.starts_with(".git/") }
+ 
+ static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../🧬️schema/🔣️.json")).expect("boundary schema")["definitions"]["LocalOnlyPolicy"]["const"].clone());
+ 
+@@ -130,10 +113,10 @@ pub fn local_only_refusal(actor: &str, path: &str, language: Language) -> String
+     match language { Language::Both => format!("{} / {}", fill("en"), fill("de")), Language::En => fill("en"), Language::De => fill("de") }
+ }
+ 
+-/// 🤝️ Tells whether a worktree-relative path is shared: the root `.git` only by its allow-list, a nested `.git`, an ignored path, a local-only path and a refused path stay local.
++/// 🤝️ Tells whether a worktree-relative path is shared: nothing of the root `.git`, a nested `.git`, an ignored path, a local-only path and a refused path stay local.
+ pub fn shared(path: &str, directory: bool, ignore: &dyn IgnoreRules) -> bool {
+     if local_only_path(path) || litter_path(path) { return false; }
+-    if path == ".git" || path.starts_with(".git/") { return git_shared(path) && refuse_path(path).is_none() && !ignore.local(path); }
++    if git_private(path) { return false; }
+     !path.split('/').any(|part| part == ".git") && !ignore.ignores(path, directory) && refuse_path(path).is_none()
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts
+index 965c324..8e1f900 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts
+@@ -241,27 +241,9 @@ export function linkRefusalV1(path:string,target:string):FleetPathRefusalV1|unde
+  return undefined;
+ }
+ 
+-const GIT_SHARED_FILES=new Set(["HEAD","packed-refs"]);
+-const GIT_SHARED_DIRECTORIES=new Set(["refs","objects"]);
+-const GIT_PRIVATE_REFS=schema.definitions.GitPolicy.const.privateRefs;
+-
+-/** 🌿 Tells whether a path inside the root `.git` is shared: the allow-list is `HEAD`, `packed-refs`, everything below `refs` except the checkpoint refs of AI tools (schema `GitPolicy.privateRefs`, `refs/codex` and `refs/copilot`) and everything below `objects` except temporary objects (`tmp_` prefix in `objects`), `objects/info/alternates` and every name ending `.lock`; the `.git` directory itself is shared, every other path (index, config, logs, hooks, info, `shallow`, in-progress operation files, IDE files) stays on the machine: a `shallow` states what the own object store lacks, so a copy elsewhere would cut a full history. A path outside the root `.git` is not decided here and answers false. */
+-export function gitSharedV1(path:string):boolean{
+- const parts=path.split("/");
+- if(parts[0]!==".git")return false;
+- const rest=parts.slice(1),name=rest.at(-1)??"";
+- if(rest.length===0)return true;
+- if(name.endsWith(".lock"))return false;
+- if(rest.length===1&&GIT_SHARED_FILES.has(name))return true;
+- if(!GIT_SHARED_DIRECTORIES.has(rest[0]!))return false;
+- if(rest[0]==="objects")return !name.startsWith("tmp_")&&rest.join("/")!=="objects/info/alternates";
+- const ref=rest.join("/");
+- return !GIT_PRIVATE_REFS.some(root=>ref===root||ref.startsWith(root+"/"));
+-}
+-
+-/** 🔒 A path inside the root `.git` that stays on this machine: the complement of `gitSharedV1`. */
++/** 🔒 A path at or inside the root `.git`: it never leaves the machine, is never applied and is never deleted for another machine. */
+ export function gitPrivateV1(path:string):boolean{
+- return (path===".git"||path.startsWith(".git/"))&&!gitSharedV1(path);
++ return path===".git"||path.startsWith(".git/");
+ }
+ 
+ /** 🏠️ Paths that never leave the machine whatever the root `.gitignore` says (schema `LocalOnlyPolicy`): the ticket output folders `🗑️generated` in either spelling and the sealed daemon state. Only the one local worker named by `owner` clears them. */
+@@ -323,10 +305,10 @@ export function localOnlyRefusalV1(actor:string,path:string,language:"en"|"de"|"
+  return language==="both"?fill(texts.en)+" / "+fill(texts.de):fill(texts[language]);
+ }
+ 
+-/** 🤝 Tells whether a worktree-relative path is shared. The root `.git` replicates regardless of the gitignore, but only the allow-list of `gitSharedV1`. A nested `.git`, an ignored path, a local-only path and a path the policy refuses stay local. */
++/** 🤝 Tells whether a worktree-relative path is shared. Nothing of the root `.git` is shared. A nested `.git`, an ignored path, a local-only path and a path the policy refuses stay local. */
+ export function sharedV1(path:string,isDirectory:boolean,ignore:FleetIgnoreV1):boolean{
+  if(localOnlyPathV1(path)||litterPathV1(path))return false;
+- if(path===".git"||path.startsWith(".git/"))return gitSharedV1(path)&&refusePathV1(path)===undefined&&ignore.local?.(path)!==true;
++ if(gitPrivateV1(path))return false;
+  return !path.split("/").includes(".git")&&!ignore.ignores(path,isDirectory)&&refusePathV1(path)===undefined;
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts
+index ba8fe74..4d340d4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts
+@@ -10,7 +10,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import foldTable from "../🔤️fold/🔣️.json" with {type:"json"};
+ import gitignoreOracle from "ignore";
+-import {absoluteUnitsV1,caseDependentIgnoresV1,compileIgnoreV1,foldNameV1,pathBudgetV1,PATH_LIMIT_UNITS_V1,gitPrivateV1,gitSharedV1,hashFileV1,linkRefusalV1,litterFilesV1,litterPathV1,litterVolumeWarningV1,LITTER_POLICY_V1,localOnlyPathV1,localOnlyRefusalV1,LOCAL_ONLY_POLICY_V1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetPathRefusalV1} from "../🟦️.ts";
++import {absoluteUnitsV1,caseDependentIgnoresV1,compileIgnoreV1,foldNameV1,pathBudgetV1,PATH_LIMIT_UNITS_V1,gitPrivateV1,hashFileV1,linkRefusalV1,litterFilesV1,litterPathV1,litterVolumeWarningV1,LITTER_POLICY_V1,localOnlyPathV1,localOnlyRefusalV1,LOCAL_ONLY_POLICY_V1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetPathRefusalV1} from "../🟦️.ts";
+ 
+ type Group={caseInsensitive?:boolean;name:string;lines?:string[];source?:"repository";cases:{path:string;directory:boolean;ignored:boolean}[]};
+ type PathCase={path:string;times?:number;suffix?:string;refusal:FleetPathRefusalV1|null};
+@@ -116,9 +116,8 @@ describe("path policy vectors",()=>{
+ test("the root .git is shared by allow-list only",()=>{
+  const ignore=compileIgnoreV1("");
+  for(const row of gitCases){
+-  expect(gitSharedV1(row.path),row.path).toBe(row.shared);
+   expect(sharedV1(row.path,false,ignore),row.path).toBe(row.shared&&!row.path.includes("/.git/"));
+-  expect(gitPrivateV1(row.path)).toBe(!row.shared&&(row.path===".git"||row.path.startsWith(".git/")));
++  expect(gitPrivateV1(row.path)).toBe(row.path===".git"||row.path.startsWith(".git/"));
+  }
+ });
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs
+index fe31fd7..05d771c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ Runs the language-agnostic vectors `🧫️fixtures/🔣️.json` and `🧫️fixtures/normalize.json` (both also run against the TypeScript twin), the NFC tables against the reference ICU output, the checked hash under replacement, modification and cancellation, and the scanner on real trees.
+ 
+-use super::{fold::fold_name, hash::{hash_file, hash_file_checked, HashError, CHUNK_BYTES, IDENTITY_BYTES}, ignore::{case_dependent_ignores, Ignore, IgnoreRules}, normalize::{is_nfc, nfc}, policy::{absolute_units, git_private, git_shared, link_refusal, litter_path, local_only_path, local_only_refusal, path_budget, refuse_path, shared, Language, Refusal, PATH_LIMIT_UNITS}, scan::{scan_shared, Kind, ScanError, Walker}};
++use super::{fold::fold_name, hash::{hash_file, hash_file_checked, HashError, CHUNK_BYTES, IDENTITY_BYTES}, ignore::{case_dependent_ignores, Ignore, IgnoreRules}, normalize::{is_nfc, nfc}, policy::{absolute_units, git_private, link_refusal, litter_path, local_only_path, local_only_refusal, path_budget, refuse_path, shared, Language, Refusal, PATH_LIMIT_UNITS}, scan::{scan_shared, Kind, ScanError, Walker}};
+ use serde_json::Value;
+ use std::{cell::{Cell, RefCell}, fs, io::Write, path::{Path, PathBuf}};
+ 
+@@ -133,9 +133,8 @@ fn the_path_policy_vectors_hold() {
+     let ignore = Ignore::compile("", false);
+     for row in fixture()["git"].as_array().unwrap() {
+         let (path, wanted) = (row["path"].as_str().unwrap(), row["shared"].as_bool().unwrap());
+-        assert_eq!(git_shared(path), wanted, "{path}");
+         assert_eq!(shared(path, false, &ignore), wanted && !path.contains("/.git/"), "{path}");
+-        assert_eq!(git_private(path), !wanted && (path == ".git" || path.starts_with(".git/")), "{path}");
++        assert_eq!(git_private(path), path == ".git" || path.starts_with(".git/"), "{path}");
+     }
+     for row in fixture()["localOnly"].as_array().unwrap() {
+         let path = row["path"].as_str().unwrap();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🧫️fixtures/🔣️.json
+index 49f1484..44e6b4a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🧫️fixtures/🔣️.json
+@@ -254,24 +254,24 @@
+   {"path": "a/l", "target": "\\\\server\\share", "refusal": "unsafe-link"}
+  ],
+  "git": [
+-  {"path": ".git", "shared": true},
+-  {"path": ".git/HEAD", "shared": true},
+-  {"path": ".git/packed-refs", "shared": true},
++  {"path": ".git", "shared": false},
++  {"path": ".git/HEAD", "shared": false},
++  {"path": ".git/packed-refs", "shared": false},
+   {"path": ".git/shallow", "shared": false},
+-  {"path": ".git/refs/heads/main", "shared": true},
+-  {"path": ".git/refs/tags/v1", "shared": true},
+-  {"path": ".git/refs/heads/tmp_branch", "shared": true},
+-  {"path": ".git/refs/heads/codex", "shared": true},
+-  {"path": ".git/refs/heads/codex/x", "shared": true},
+-  {"path": ".git/refs/codexa", "shared": true},
++  {"path": ".git/refs/heads/main", "shared": false},
++  {"path": ".git/refs/tags/v1", "shared": false},
++  {"path": ".git/refs/heads/tmp_branch", "shared": false},
++  {"path": ".git/refs/heads/codex", "shared": false},
++  {"path": ".git/refs/heads/codex/x", "shared": false},
++  {"path": ".git/refs/codexa", "shared": false},
+   {"path": ".git/refs/codex", "shared": false},
+   {"path": ".git/refs/codex/turn-diffs/checkpoints/abc", "shared": false},
+   {"path": ".git/refs/copilot/checkpoints/abc", "shared": false},
+-  {"path": ".git/objects/ab/cdef", "shared": true},
+-  {"path": ".git/objects/pack/pack-1.pack", "shared": true},
+-  {"path": ".git/objects/pack/pack-1.idx", "shared": true},
+-  {"path": ".git/objects/info/packs", "shared": true},
+-  {"path": ".git/objects/info/commit-graph", "shared": true},
++  {"path": ".git/objects/ab/cdef", "shared": false},
++  {"path": ".git/objects/pack/pack-1.pack", "shared": false},
++  {"path": ".git/objects/pack/pack-1.idx", "shared": false},
++  {"path": ".git/objects/info/packs", "shared": false},
++  {"path": ".git/objects/info/commit-graph", "shared": false},
+   {"path": ".git/index", "shared": false},
+   {"path": ".git/index.lock", "shared": false},
+   {"path": ".git/config", "shared": false},
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json
+index 6e3eecb..bfdc239 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json
+@@ -439,16 +439,6 @@
+     }
+    }
+   },
+-  "GitPolicy": {
+-   "description": "The private part of the shared allow-list of the root .git: every path at or below one of `privateRefs` (relative to .git) stays on the machine although everything else below `refs` is shared. They are the per-turn checkpoint refs that AI tools write (about 7 500 journal events a day, no other machine reads them).",
+-   "const": {
+-    "version": 1,
+-    "privateRefs": [
+-     "refs/codex",
+-     "refs/copilot"
+-    ]
+-   }
+-  },
+   "LocalOnlyPolicy": {
+    "description": "Paths that never leave the machine whatever the root .gitignore says: a path is local-only when one of its components equals a name below `names` after NFC and after every U+FE0F (emoji variation selector) is dropped, or when it starts with a path of `rooted`. Only the worker named `owner` may delete below such a path, under its own policy; every other deleter is refused and logged. The replica neither publishes nor applies nor deletes there. The rule governs files of the worktree: the stage registers `.cache/f/index-base` and `.cache/f/index/<worktree path>` are the one deliberate exception, because they are virtual journal names that merely reuse the prefix, they are never read from or written to disk, and the stage realm (`indexRealmV1`) publishes them by design so that every machine can fold the shared git index.",
+    "const": {

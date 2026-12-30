@@ -1,0 +1,94 @@
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.json b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.json
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.json	2026-12-22 04:11:49
+@@ -0,0 +1,6 @@
++{
++  "refusal": "original construction refused",
++  "drives": 3,
++  "producerCalls": 0,
++  "transferReady": true
++}
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.schema.json b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.schema.json
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.schema.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.schema.json	2026-12-22 04:11:49
+@@ -0,0 +1,27 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "refusal",
++    "drives",
++    "producerCalls",
++    "transferReady"
++  ],
++  "properties": {
++    "refusal": {
++      "type": "string",
++      "minLength": 1
++    },
++    "drives": {
++      "type": "integer",
++      "minimum": 2
++    },
++    "producerCalls": {
++      "const": 0
++    },
++    "transferReady": {
++      "const": true
++    }
++  }
++}
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.test.ts b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.test.ts
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.test.ts	2026-12-22 04:11:49
+@@ -0,0 +1,6 @@
++import{test,expect}from"bun:test";
++import{Database}from"bun:sqlite";
++import{semioSchemaAjvV1}from"@semio-tech/framework/schema/oracles/validator";
++import law from"./refused-construction.json";
++import schema from"./refused-construction.schema.json";
++test("a refused construction answers every drive with its refusal and never with a wait",()=>{expect(semioSchemaAjvV1({strict:true}).validate(schema,law)).toBe(true);const db=new Database(":memory:");try{expect(db.query("with recursive drive(n,outcome) as (select 1,?1 union all select n+1,?1 from drive where n<?2) select count(*) drives,count(distinct outcome) outcomes,min(outcome) refusal from drive").get(law.refusal,law.drives)).toEqual({drives:law.drives,outcomes:1,refusal:law.refusal});}finally{db.close();}});
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs	2026-12-22 04:11:36
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs	2026-12-22 04:11:49
+@@ -347,3 +347,16 @@
+  bank.run_with_turn(&mut native,|turn,native|{let refused=native.with_original_source_witness(foreign.witness(),|_,_|{called+=1;Ok(())});assert_eq!(refused.is_ok(),law["foreignAccepted"].as_bool().unwrap());let identity=native.with_original_source_witness(turn.witness(),|control,witness|{assert_eq!(control.original_work_source_turn()?,Some(witness.identity()));Ok(witness.identity())})?;assert_eq!(identity,turn.identity());Ok(())}).unwrap();assert_eq!(called,law["foreignCallbacks"].as_u64().unwrap() as usize);
+  let interrupted=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||{let _=bank.run_with_turn(&mut native,|turn,native|native.with_original_source_witness(turn.witness(),|_,_|->Result<(),ValueError>{panic!("original witness loan unwind")}));}));assert!(interrupted.is_err());bank.run_with_turn(&mut native,|turn,native|native.with_original_source_witness(turn.witness(),|_,same|{assert_eq!(same.identity(),turn.identity());Ok(())})).unwrap();assert_eq!(bank.wallet.lock().unwrap().fuel,u128::from(law["stock"]["fuel"].as_u64().unwrap()));
+ }
++
++#[test]
++fn refused_construction_ends_a_post_preserving_drive_with_its_refusal(){
++ let policy:serde_json::Value=serde_json::from_str(include_str!("refused-construction.json")).unwrap();let law=law();let mut bank=Bank::from_stock(&law["stock"],false);let demand=RetirementDemand{copy_bytes:size_of::<u64>(),depth:1,..Default::default()};let message=policy["refusal"].as_str().unwrap();
++ bank.wallet.lock().unwrap().grant_errors.push_back((demand,ValueError::new(ValueRefusalKind::WorkLimit,String::from(message))));
++ let mut semantic=OriginalEffectAuthority::new(Counter{source:bank.source.clone(),value:0});let mut observer=|_|true;let mut control=NativeDecodeControl::new(0,&mut observer);let mut frame=NativeReceivingEffect::<ValueError>::default();
++ for _ in 0..policy["drives"].as_u64().unwrap(){
++  let refusal=bank.run_with_turn(&mut control,|turn,native|{let mut context=turn;native.receive_original_effect_preserving_receipt_with(demand,1,&mut frame,&mut semantic,|_,effect,producer,action,_|producer.drive(&mut context,effect,action))}).err().expect("a refused construction has no Post to wait for");
++  assert_eq!((refusal.kind,refusal.message.as_ref()),(ValueRefusalKind::WorkLimit,message));
++ }
++ assert_eq!(semantic.producer().value,policy["producerCalls"].as_u64().unwrap());assert_eq!(frame.transfer_ready(),policy["transferReady"].as_bool().unwrap());assert!(frame.settled_receipt_binding().is_none());
++ assert!(bank.run(&mut control,|control|Ok(control.finish_receiving(&mut frame))).unwrap().result.is_err());
++}
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🎛️driver/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🎛️driver/🦀️.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🎛️driver/🦀️.rs	2026-12-22 04:11:36
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🎛️driver/🦀️.rs	2026-12-22 04:11:49
+@@ -85,6 +85,7 @@
+     if frame.has_refused_receipt(){frame.finish_child_work_for_payout(self)?}else{frame.finish_accepted_work_for_payout(self)?}
+    }
+   }else if retain_work&&frame.child_work().is_some()&&frame.has_accepted_receipt(){frame.prepare_transfer_retaining_work(self)?}else{frame.prepare_transfer(self)?}
++  if retain_receipt{if let Some(refusal)=frame.refused_construction(){return Err(refusal)}}
+   Ok(NativeReceivingEffectState::Ready{work:frame.claim_child_work()})
+  }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🦀️.rs b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🦀️.rs
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🦀️.rs	2026-12-22 04:11:36
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧳️frame/🦀️.rs	2026-12-22 04:11:49
+@@ -570,6 +570,8 @@
+   if self.work_proof.is_some(){if !self.valid_work_proof(control)?{return Err(Self::invalid("transfer preparation requires a valid work proof"))}if self.work_proof.as_ref().is_some_and(|proof|!proof.is_finished()){control.original_work().finish(&mut self.work_proof,&mut self.work_action)?}}
+   let mut recipient=Self::recipient(control)?;if Some(recipient.identity())!=self.recipient{return Err(Self::invalid("transfer preparation requires the recorded original recipient to match the control's recipient after its work proof is finished"))}if self.action.is_some(){if self.action.as_ref().and_then(|action|action.recorded_accept_status())==Some(semio_framework_value_control_contract::OriginalConstructionAcceptStatus::Accepted){recipient.finish_accepted(&mut self.action)?}else{recipient.finish(&mut self.action)?}}self.settled_progress=progress;self.ready=true;Ok(())
+  }
++ /// 🙅️ Observes the refusal of a settled construction that started no child, so no Post can ever follow it.
++ pub fn refused_construction(&self)->Option<ValueError>{if self.ready&&self.relay.child_ref().is_none(){self.receipt_primary.quote_refusal.clone()}else{None}}
+  /// 🚫️ Lends the settled original refusal while it is still available for paid publication.
+  pub fn has_refused_receipt(&self)->bool{self.phase==NativeReceivingEffectPhase::ReceiptStarted&&self.action.as_ref().and_then(OriginalConstructionAction::recorded_accept_status)==Some(OriginalConstructionAcceptStatus::Refused)}
+  /// 👁️ Reports only the actual accepted receipt still resident in this frame.

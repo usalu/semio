@@ -1,0 +1,184 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "plain",
+      "kind": "file",
+      "body": "hello\n",
+      "mode": 420,
+      "expected": {
+        "operation": "put",
+        "sha256": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03",
+        "bytes": 6,
+        "executable": false
+      }
+    },
+    {
+      "name": "executable",
+      "kind": "file",
+      "body": "script\n",
+      "mode": 493,
+      "expected": {
+        "operation": "put",
+        "sha256": "5708c28ed70f5aeb31081a46b1ff4b62f772a424563ab73c1132ca08a38ca4e7",
+        "bytes": 7,
+        "executable": true
+      }
+    },
+    {
+      "name": "empty-file",
+      "kind": "file",
+      "body": "",
+      "mode": 420,
+      "expected": {
+        "operation": "put",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0,
+        "executable": false
+      }
+    },
+    {
+      "name": "link-relative",
+      "kind": "link",
+      "target": "../private/secret",
+      "expected": {
+        "operation": "link",
+        "target": "../private/secret"
+      }
+    },
+    {
+      "name": "link-absolute",
+      "kind": "link",
+      "target": "/not/followed",
+      "expected": {
+        "operation": "link",
+        "target": "/not/followed"
+      }
+    },
+    {
+      "name": "missing-leaf",
+      "kind": "absent",
+      "expected": null
+    },
+    {
+      "name": "missing-parent",
+      "kind": "missing-parent",
+      "error": true
+    },
+    {
+      "name": "parent-symlink",
+      "kind": "parent-symlink",
+      "error": true
+    },
+    {
+      "name": "directory-leaf",
+      "kind": "directory",
+      "error": true
+    },
+    {
+      "name": "fifo-leaf",
+      "kind": "fifo",
+      "error": true
+    },
+    {
+      "name": "file-size-cap",
+      "kind": "file",
+      "body": "hello\n",
+      "mode": 420,
+      "maxBytes": 5,
+      "error": true
+    },
+    {
+      "name": "link-size-cap",
+      "kind": "link",
+      "target": "abc/def",
+      "maxLinkBytes": 3,
+      "error": true
+    },
+    {
+      "name": "file-replacement",
+      "kind": "file",
+      "body": "hello\n",
+      "mode": 420,
+      "hook": "replace-file",
+      "error": true
+    },
+    {
+      "name": "file-in-place-change",
+      "kind": "file",
+      "body": "hello\n",
+      "mode": 420,
+      "hook": "mutate-file",
+      "error": true
+    },
+    {
+      "name": "parent-replacement",
+      "kind": "file",
+      "body": "hello\n",
+      "mode": 420,
+      "hook": "replace-parent",
+      "error": true
+    },
+    {
+      "name": "link-replacement",
+      "kind": "link",
+      "target": "old-target",
+      "hook": "replace-link",
+      "error": true
+    },
+    {
+      "name": "absence-race",
+      "kind": "absent",
+      "hook": "create-absent",
+      "error": true
+    },
+    {
+      "name": "expired",
+      "kind": "file",
+      "body": "hello\n",
+      "mode": 420,
+      "expired": true,
+      "error": true
+    },
+    {
+      "name": "private-git",
+      "kind": "missing-parent",
+      "path": "dir/.git/config",
+      "error": true
+    },
+    {
+      "name": "private-virtual-git",
+      "kind": "missing-parent",
+      "path": ".cache/f/index/a",
+      "error": true
+    },
+    {
+      "name": "traversal",
+      "kind": "missing-parent",
+      "path": "dir/../outside",
+      "error": true
+    },
+    {
+      "name": "device-component",
+      "kind": "missing-parent",
+      "path": "dir/CON.txt",
+      "error": true
+    },
+    {
+      "name": "nan-deadline",
+      "kind": "file",
+      "body": "hello\n",
+      "mode": 420,
+      "deadlineNaN": true,
+      "error": true
+    },
+    {
+      "name": "infinite-deadline",
+      "kind": "file",
+      "body": "hello\n",
+      "mode": 420,
+      "deadlineInfinity": true,
+      "error": true
+    }
+  ]
+}

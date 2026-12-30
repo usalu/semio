@@ -27,7 +27,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     swatches(d, out);
     let titles = [(CONCRETE_FIELD, "Concrete grade f_ck (MPa)", "Betongüte f_ck (MPa)"), (REINFORCEMENT_FIELD, "Reinforcement grade f_yk (MPa)", "Bewehrungsgüte f_yk (MPa)")];
     for m in &d.members {
-        if !out.wants(&m.id) {
+        if !out.enter("members", &m.id) {
             continue;
         }
         let (Some(pose), Some(concrete), Some(steel)) = (layout.member(&m.id), d.concrete(&m.concrete_grade_id), d.reinforcement(&m.reinforcement_grade_id)) else { continue };

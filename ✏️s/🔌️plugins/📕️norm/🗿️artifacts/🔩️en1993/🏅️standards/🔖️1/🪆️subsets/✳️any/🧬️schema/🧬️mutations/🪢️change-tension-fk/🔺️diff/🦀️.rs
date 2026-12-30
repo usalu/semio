@@ -1,10 +1,10 @@
 //! 🔺️ `change-tension-fk` diff: patches `f_k` of the addressed tension component row.
 
-use crate::change_tension_f_k::ChangeTensionFK;
+use crate::change_tension_f_k::ChangeTensionFk;
 use semio_s_artifact_norm_en1993_diff::{En1993Diff, En1993TensionComponentDelta, En1993TensionComponentPatch};
 use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 
-pub fn diff(payload: &ChangeTensionFK, base: &En1993Snapshot) -> protocol::MutationOutcome<En1993Diff> {
+pub fn diff(payload: &ChangeTensionFk, base: &En1993Snapshot) -> protocol::MutationOutcome<En1993Diff> {
     if !payload.new_f_k.is_finite() {
         return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be finite.", Vec::<String>::new());
     }

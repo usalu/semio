@@ -8,4 +8,4 @@ export interface ChangeDeflectionLimit {
   newDeflectionLimit: number;
 }
 
-export const parseChangeDeflectionLimit: NormWireReader<ChangeDeflectionLimit> = normWireObject<ChangeDeflectionLimit>({ id: normWireRequired(normWireString), newDeflectionLimit: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":100000})) });
+export const parseChangeDeflectionLimit: NormWireReader<ChangeDeflectionLimit> = normWireObject<ChangeDeflectionLimit>({ id: normWireRequired(normWireString), newDeflectionLimit: normWireRequired(normWireRange(normWireNumber, {"maximum":100000,"exclusiveMinimum":0})) });

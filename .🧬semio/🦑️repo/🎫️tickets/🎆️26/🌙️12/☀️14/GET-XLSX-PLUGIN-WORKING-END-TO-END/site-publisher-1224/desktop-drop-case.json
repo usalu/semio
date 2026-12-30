@@ -1,0 +1,9 @@
+{
+  "sourceName": "Desktop-drop.xlsx",
+  "exportName": "Desktop-drop-saved.xlsx",
+  "sheet": "Dropped workbook",
+  "values": {
+    "A1": "from desktop",
+    "B1": 42
+  }
+}

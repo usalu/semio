@@ -22,7 +22,7 @@ fn rows<T>(mut rows: Rowing, items: &[T], tag: &'static str, id: impl Fn(&T) -> 
 }
 
 /// 📖️ What the integrity unit reads: the annex, the id column of every collection (duplicate ids), the collections the reference verdicts walk (sections, materials, placements, outline vertices) and the section and material references of the members; a dimension or load edit of a member leaves it clean.
-const INTEGRITY_READS: [&str; 19] = [
+const INTEGRITY_READS: [&str; 20] = [
     "annex",
     "materials",
     "sections",
@@ -37,6 +37,7 @@ const INTEGRITY_READS: [&str; 19] = [
     "fatigueCategories.*.id",
     "patchLoads.*.id",
     "ringStiffeners.*.id",
+    "fireInsulations.*.id",
     "sheetProfiles.*.id",
     "transverseStiffeners.*.id",
     "coldFormed.*.id",
@@ -76,7 +77,7 @@ impl UnitSource for En1999Units {
         r = rows(r, &d.cold_formed, "coldFormedActions", |e| e.id.as_str(), CostTier::T0, &[]);
         r = rows(r, &d.shells, "shellActions", |e| e.id.as_str(), CostTier::T0, &[]);
         r = part(r, "members-empty", "members");
-        r = rows(r, &d.members, "members", |e| e.id.as_str(), CostTier::T1, &["sections", "materials", "weldRuns", "outlineVertices", "transverseStiffeners"]);
+        r = rows(r, &d.members, "members", |e| e.id.as_str(), CostTier::T1, &["sections", "materials", "weldRuns", "outlineVertices", "transverseStiffeners", "fireScenarios"]);
         r = part(r, "connections-empty", "connections");
         r = rows(r, &d.connections, "connections", |e| e.id.as_str(), CostTier::T1, &["materials", "members"]);
         r = part(r, "fire-empty", "fireScenarios");

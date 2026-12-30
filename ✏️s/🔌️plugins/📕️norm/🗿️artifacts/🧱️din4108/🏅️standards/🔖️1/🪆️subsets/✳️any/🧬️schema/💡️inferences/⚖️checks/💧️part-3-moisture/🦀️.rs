@@ -8,11 +8,8 @@ use crate::*;
 mod annex_a_period;
 pub use annex_a_period::*;
 
-#[path = "📏️material-limits/🦀️.rs"]
-pub mod material_limits;
-
-#[path = "📇️catalogue/🦀️.rs"]
-pub mod catalogue;
+pub use semio_s_artifact_norm_din4108_moisture_catalogue as catalogue;
+pub use catalogue::material_limits;
 
 pub use semio_s_artifact_norm_din4108_construction_rules as construction_cases;
 
@@ -201,6 +198,27 @@ pub fn glaser_evaporated_mass_kg_m2(layers: &[LayerDocument], r_si: f64, r_se: f
         .sum()
 }
 
+/// 💧️ Registry entries behind the period balance of Annex A.
+pub const ANNEX_A_ENTRIES: &[&str] = &[
+    "ndp.din4108-3.annex-a.condensation.duration",
+    "ndp.din4108-3.annex-a.condensation.phi_e",
+    "ndp.din4108-3.annex-a.condensation.phi_i",
+    "ndp.din4108-3.annex-a.condensation.theta_e",
+    "ndp.din4108-3.annex-a.condensation.theta_i",
+    "ndp.din4108-3.annex-a.evaporation.duration",
+    "ndp.din4108-3.annex-a.evaporation.phi",
+    "ndp.din4108-3.annex-a.evaporation.theta",
+    "ndp.din4108-3.delta0",
+    "ndp.din4108-3.mass-limit.general",
+    "ndp.din4108-3.mass-limit.wood-light",
+    "ndp.din4108-3.saturation.ice.a",
+    "ndp.din4108-3.saturation.ice.b",
+    "ndp.din4108-3.saturation.ice.p0",
+    "ndp.din4108-3.saturation.water.a",
+    "ndp.din4108-3.saturation.water.b",
+    "ndp.din4108-3.saturation.water.p0",
+];
+
 /// ✅️ DIN 4108-3 period balance screening for the recorded envelope element.
 pub fn check_period_balance(element: &EnvelopeElement, usage: &str, basis: catalogue::PeriodBasis) -> [CheckResult; 2] {
     use semio_s_plugin_norm_compliance::CheckStatus;
@@ -215,8 +233,12 @@ pub fn check_period_balance(element: &EnvelopeElement, usage: &str, basis: catal
         ClauseId::new("DIN 4108-3", "5.2.2", "A.2.6"),
         subject, loc("Annex A drying capacity", "Verdunstungspotenzial nach Anhang A"),
     ).annex(AnnexChoice::De);
-    if element.layers.is_empty() || matches!(element.kind.as_str(), "window" | "door") {
+    if element.layers.is_empty() || element.kind == "window" {
         let reason = loc("The element has no opaque layer stack.", "Für das Bauteil liegt kein opaker Schichtenaufbau vor.");
+        return [condensed.not_applicable(reason.clone()).build(), drying.not_applicable(reason).build()];
+    }
+    if element.adjacent == "otherHeated" {
+        let reason = loc("Both sides of the element are heated, so no condensation period arises.", "Beide Seiten des Bauteils sind beheizt, daher entsteht keine Tauperiode.");
         return [condensed.not_applicable(reason.clone()).build(), drying.not_applicable(reason).build()];
     }
     if (usage != "residential" && basis.site_scope != Some(true))
@@ -224,51 +246,82 @@ pub fn check_period_balance(element: &EnvelopeElement, usage: &str, basis: catal
         || !matches!(element.kind.as_str(), "wall" | "roof")
     {
         let reason = loc(
-            "Verify the room use and exposure for the period method under §5.2.1. Ground-contact elements require Annex D.",
-            "Raumnutzung und Bauteilrandbedingungen für das Periodenverfahren nach 5.2.1 prüfen. Erdberührte Bauteile erfordern Anhang D.",
+            "The Annex A period method does not cover this element or room use, so moisture protection is not verified. Verify the conditions under §5.2.1. Ground-contact elements require Annex D.",
+            "Das Periodenverfahren nach Anhang A erfasst dieses Bauteil oder diese Raumnutzung nicht, der Feuchteschutz ist daher nicht nachgewiesen. Randbedingungen nach 5.2.1 prüfen. Erdberührte Bauteile erfordern Anhang D.",
         );
-        return [condensed.not_applicable(reason.clone()).build(), drying.not_applicable(reason).build()];
+        return [condensed.status(CheckStatus::UnverifiedBasis).explanation(reason.clone()).build(), drying.status(CheckStatus::UnverifiedBasis).explanation(reason).build()];
     }
     if basis.site_scope == Some(false) {
         let reason = loc(
             "The recorded site elevation or room conditions exclude the Annex A period method. Use Annex D.",
             "Erfasste Standorthöhe oder Raumzustand schließen das Periodenverfahren aus. Anhang D anwenden.",
         );
-        return [condensed.not_applicable(reason.clone()).build(), drying.not_applicable(reason).build()];
+        return [condensed.status(CheckStatus::UnverifiedBasis).explanation(reason.clone()).build(), drying.status(CheckStatus::UnverifiedBasis).explanation(reason).build()];
+    }
+    if let Some(gap) = moisture_gap(element) {
+        return [
+            gap.clone().check(format!("din4108-3.glaser.{}", element.id), "DIN 4108-3:2024-03", ClauseId::new("DIN 4108-3", "5.2.2", "A.2.5"), loc("Annex A condensation screening", "Tauwasser-Vorprüfung nach Anhang A")),
+            gap.check(format!("din4108-3.drying.{}", element.id), "DIN 4108-3:2024-03", ClauseId::new("DIN 4108-3", "5.2.2", "A.2.6"), loc("Annex A drying capacity", "Verdunstungspotenzial nach Anhang A")),
+        ];
     }
     let roof = element.kind == "roof";
     let exposure = if roof { basis.roof_exposure.unwrap_or(AnnexADryingExposure::ShadedOrLightRoof) } else { AnnexADryingExposure::WallOrAtticCeiling };
     let basis_confirmed = basis.site_scope == Some(true) && (!roof || basis.roof_exposure.is_some());
-    let Some(balance) = annex_a_period_balance(&element.layers, exposure) else {
+    let entries = moisture_entries(element);
+    let Some(mut sections) = annex_a_sections(&element.layers) else {
+        let reason = loc(
+            &format!("The layer segments give more than {ANNEX_A_SECTION_LIMIT} sections through the element, so moisture protection is not verified. Verify the least favourable section on its own."),
+            &format!("Die Schichtsegmente ergeben mehr als {ANNEX_A_SECTION_LIMIT} Schnitte durch das Bauteil, der Feuchteschutz ist daher nicht nachgewiesen. Den ungünstigsten Schnitt gesondert nachweisen."),
+        );
+        return [condensed, drying].map(|check| keep_open(check.status(CheckStatus::UnverifiedBasis), reason.clone(), &entries, ZeroMeaning::Missing).build());
+    };
+    if !entries.is_empty() {
+        sections.retain(|section| annex_a_computable(section) && section.iter().all(|layer| layer.segments.is_empty()));
+    }
+    let (governing, drying_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| annex_a_governing_balances(&sections, exposure));
+    let Some(governing) = governing else {
         let reason = loc(
             "Enter finite positive thicknesses, thermal conductivities and vapour resistance values for the layers.",
             "Endliche positive Schichtdicken, Wärmeleitfähigkeiten und Dampfdiffusionswiderstände eingeben.",
         );
-        return [
-            condensed.status(CheckStatus::UnverifiedBasis).explanation(reason.clone()).build(),
-            drying.status(CheckStatus::UnverifiedBasis).explanation(reason).build(),
-        ];
+        return [condensed, drying].map(|check| keep_open(check.status(CheckStatus::UnverifiedBasis), reason.clone(), &entries, ZeroMeaning::Missing).build());
     };
-    let mass = balance.condensed_kg_m2;
-    let capacity = balance.evaporation_capacity_kg_m2;
-    let wet_interfaces = balance.planes.iter().filter(|plane| plane.condensed_kg_m2 > 0.0).count();
-    let mass_limits = material_limits::condensate_limits(mass, basis.materials);
+    let mass = governing.condensation.condensed_kg_m2;
+    let drying_mass = governing.drying.condensed_kg_m2;
+    let capacity = governing.drying.evaporation_capacity_kg_m2;
+    let section_count = governing.section_count;
+    let places = |inside: bool| governing.condensation.planes.iter().filter(|plane| plane.condensed_kg_m2 > 0.0 && plane.inside_a_layer == inside).map(|plane| plane.interface_index).collect::<std::collections::BTreeSet<_>>().len();
+    let (wet_interfaces, wet_layers) = (places(false), places(true));
+    let (within, within_de) = if wet_layers > 0 { (format!(" and inside {wet_layers} layers"), format!(" und innerhalb von {wet_layers} Schichten")) } else { Default::default() };
+    let touched = |plane: &AnnexACondensationPlane| {
+        let inward = if plane.inside_a_layer { plane.interface_index } else { plane.interface_index - 1 };
+        &governing.wettest_stack[inward..=plane.interface_index]
+    };
+    let wet_planes = || governing.condensation.planes.iter().filter(|plane| plane.condensed_kg_m2 > 0.0);
+    let touches_non_absorbent = wet_planes().any(|plane| touched(plane).iter().any(|layer| material_limits::NON_ABSORBENT_MATERIALS.contains(&layer.material_id.as_str())));
+    let wood_entry_too_low = basis.materials.is_some_and(|materials| {
+        governing.wettest_stack.iter().enumerate().any(|(index, layer)| {
+            let water: f64 = wet_planes().filter(|plane| touched(plane).iter().any(|other| std::ptr::eq(other, &governing.wettest_stack[index]))).map(|plane| plane.condensed_kg_m2).sum();
+            water > 0.0 && materials.increase_entered_for(&layer.material_id).is_some_and(|entered| entered < 100.0 * water / (layer.density * layer.thickness_m))
+        })
+    });
+    let (mass_limits, material_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| material_limits::condensate_limits(mass, basis.materials, touches_non_absorbent));
     let condensation_status = match (mass_limits.complies, basis_confirmed) {
-        (Some(true), true) => CheckStatus::Pass,
+        (Some(true), true) if !wood_entry_too_low => CheckStatus::Pass,
         (Some(false), true) => CheckStatus::Fail,
-        (Some(_), false) if mass == 0.0 => CheckStatus::Info,
         _ => CheckStatus::UnverifiedBasis,
     };
     let limit = mass_limits.mass_limit_kg_m2;
-    let mut explanation = format!("Calculated winter condensate {mass:.3} kg/m² at {wet_interfaces} interfaces. The mass limit is {limit:.1} kg/m².");
-    let mut explanation_de = format!("Berechnetes Wintertauwasser {mass:.3} kg/m² an {wet_interfaces} Schichtgrenzen. Der Grenzwert beträgt {limit:.1} kg/m².");
+    let mut explanation = format!("Calculated winter condensate {mass:.3} kg/m² at {wet_interfaces} interfaces{within}. The mass limit is {limit:.1} kg/m².");
+    let mut explanation_de = format!("Berechnetes Wintertauwasser {} kg/m² an {wet_interfaces} Schichtgrenzen{within_de}. Der Grenzwert beträgt {} kg/m².", semio_s_plugin_norm_compliance::german_number(format_args!("{mass:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.1}")));
     if mass > 0.0 {
         match basis.materials {
             Some(materials) => {
+                let (timber, wood) = (semio_s_plugin_norm_compliance::ndp_common(material_limits::TIMBER_INCREASE), semio_s_plugin_norm_compliance::ndp_common(material_limits::WOOD_PRODUCT_INCREASE));
                 let damage = if materials.materials_resist_damage { "verified" } else { "damage or loss of function identified" };
                 let damage_de = if materials.materials_resist_damage { "nachgewiesen" } else { "Schaden oder Funktionsverlust festgestellt" };
-                explanation.push_str(&format!(" Material durability: {damage}. Timber moisture increase {:.2}% (limit 5%), non-exempt wood products {:.2}% (limit 3%).", materials.timber_increase_pp, materials.wood_product_increase_pp));
-                explanation_de.push_str(&format!(" Baustoffbeständigkeit: {damage_de}. Feuchtezunahme Holz {:.2} % (Grenze 5 %), nicht ausgenommene Holzwerkstoffe {:.2} % (Grenze 3 %).", materials.timber_increase_pp, materials.wood_product_increase_pp));
+                explanation.push_str(&format!(" Material durability: {damage}. Timber moisture increase {:.2}% (limit {timber}%), non-exempt wood products {:.2}% (limit {wood}%).", materials.timber_increase_pp, materials.wood_product_increase_pp));
+                explanation_de.push_str(&format!(" Baustoffbeständigkeit: {damage_de}. Feuchtezunahme Holz {} % (Grenze {timber} %), nicht ausgenommene Holzwerkstoffe {} % (Grenze {wood} %).", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", materials.timber_increase_pp)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", materials.wood_product_increase_pp)), timber = semio_s_plugin_norm_compliance::german_number(timber), wood = semio_s_plugin_norm_compliance::german_number(wood)));
             }
             None => {
                 explanation.push_str(" Record capillary absorption, material durability and moisture increases under §5.2.2.");
@@ -276,26 +329,52 @@ pub fn check_period_balance(element: &EnvelopeElement, usage: &str, basis: catal
             }
         }
     }
+    if wood_entry_too_low {
+        explanation.push_str(" The condensate at a wood layer could raise its moisture by more than the increase entered, or its density is missing, so the entry proves nothing.");
+        explanation_de.push_str(" Das Tauwasser an einer Holzschicht könnte deren Feuchte stärker erhöhen als eingegeben, oder ihre Rohdichte fehlt; die Eingabe beweist daher nichts.");
+    }
+    if section_count > 1 {
+        explanation.push_str(&format!(" The {section_count} sections through the layer segments are calculated separately; the one with the most condensate governs."));
+        explanation_de.push_str(&format!(" Die {section_count} Schnitte durch die Schichtsegmente sind einzeln berechnet; maßgebend ist der mit dem meisten Tauwasser."));
+    }
     if !basis_confirmed {
         explanation.push_str(" Verify the site and room conditions and record roof exposure when applicable.");
         explanation_de.push_str(" Standort und Raumzustand prüfen und beim Dach die Randbedingung erfassen.");
     }
-    let condensed = condensed.utilization(Quantity::new(QuantityKind::Mass, mass), Quantity::new(QuantityKind::Mass, limit))
-        .status(condensation_status).explanation(loc(&explanation, &explanation_de));
-    let drying = if mass <= 0.0 {
+    let undecided = |status: CheckStatus| -> &[SubjectRef] { if status == CheckStatus::Fail { &[] } else { &entries } };
+    let condensed = keep_open(
+        condensed.utilization(Quantity::new(QuantityKind::MassPerArea, mass), Quantity::new(QuantityKind::MassPerArea, limit)).status(condensation_status).ndps(ANNEX_A_ENTRIES).ndps(&material_rows),
+        loc(&explanation, &explanation_de),
+        undecided(condensation_status),
+        ZeroMeaning::Missing,
+    );
+    let drying = if mass <= 0.0 && !entries.is_empty() {
+        keep_open(drying, loc("The sections with complete entries produce no condensate.", "Die Schnitte mit vollständigen Eingaben ergeben keinen Tauwasserausfall."), &entries, ZeroMeaning::Missing)
+    } else if mass <= 0.0 {
         drying.not_applicable(loc("The modelled winter period produces no condensate.", "Die modellierte Tauperiode ergibt keinen Tauwasserausfall."))
     } else {
-        let status = match (capacity >= mass, basis_confirmed) {
+        let status = match (capacity >= drying_mass, basis_confirmed) {
             (true, true) => CheckStatus::Pass,
-            (true, false) => CheckStatus::Info,
             (false, true) => CheckStatus::Fail,
-            (false, false) => CheckStatus::UnverifiedBasis,
+            (_, false) => CheckStatus::UnverifiedBasis,
         };
-        drying.utilization(Quantity::new(QuantityKind::Mass, mass), Quantity::new(QuantityKind::Mass, capacity.max(1e-9)))
-            .status(status).explanation(loc(
-                &format!("Potential evaporation {capacity:.3} kg/m² at {} Pa interface saturation, compared with {mass:.3} kg/m² condensed. The standard gives dark unshaded roofs a separate summer pressure.", exposure.pressure_pa()),
-                &format!("Verdunstungspotenzial {capacity:.3} kg/m² bei {} Pa Sättigungsdampfdruck gegenüber {mass:.3} kg/m² Tauwasser. Für unverschattete dunkle Dächer gilt ein eigener Sommerwert.", exposure.pressure_pa()),
-            ))
+        let (governs, governs_de) = if section_count > 1 {
+            (
+                format!(" The {section_count} sections through the layer segments are calculated separately; the one with the least drying reserve governs."),
+                format!(" Die {section_count} Schnitte durch die Schichtsegmente sind einzeln berechnet; maßgebend ist der mit der geringsten Trocknungsreserve."),
+            )
+        } else {
+            (String::new(), String::new())
+        };
+        keep_open(
+            drying.utilization(Quantity::new(QuantityKind::MassPerArea, drying_mass), Quantity::new(QuantityKind::MassPerArea, capacity.max(1e-9))).status(status).ndps(ANNEX_A_ENTRIES).ndps(&drying_rows),
+            loc(
+                &format!("Potential evaporation {capacity:.3} kg/m² at {} Pa interface saturation, compared with {drying_mass:.3} kg/m² condensed. The standard gives dark unshaded roofs a separate summer pressure.{governs}", exposure.pressure_pa()),
+                &format!("Verdunstungspotenzial {} kg/m² bei {} Pa Sättigungsdampfdruck gegenüber {} kg/m² Tauwasser. Für unverschattete dunkle Dächer gilt ein eigener Sommerwert.{governs_de}", semio_s_plugin_norm_compliance::german_number(format_args!("{capacity:.3}")), exposure.pressure_pa(), semio_s_plugin_norm_compliance::german_number(format_args!("{drying_mass:.3}"))),
+            ),
+            undecided(status),
+            ZeroMeaning::Missing,
+        )
     };
     [condensed.build(), drying.build()]
 }

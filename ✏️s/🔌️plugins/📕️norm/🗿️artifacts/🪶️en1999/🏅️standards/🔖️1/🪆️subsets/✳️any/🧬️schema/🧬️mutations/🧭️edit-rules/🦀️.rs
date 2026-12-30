@@ -1,6 +1,6 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the En1999 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, SelectorKey, SetFieldArgument, SetFieldArgumentSource, SetFieldRule};
+use semio_s_plugin_norm_app_surface_live_core::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, SelectorKey, SetFieldArgument, SetFieldArgumentSource, SetFieldRule};
 use crate::En1999Mutation;
 use semio_s_artifact_norm_en1999_model::En1999Snapshot;
 
@@ -70,6 +70,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "connections[].welds.fillerAlloy", kind: "change-conn-welds-filler-alloy", selectors: &[SelectorKey::Id("connectionId")], value: "newWeldsFillerAlloy" },
         SetFieldRule { path: "connections[].welds.length", kind: "change-conn-welds-length", selectors: &[SelectorKey::Id("connectionId")], value: "newWeldsLength" },
         SetFieldRule { path: "connections[].welds.betaW", kind: "change-conn-welds-beta-w", selectors: &[SelectorKey::Id("connectionId")], value: "newWeldsBetaW" },
+        SetFieldRule { path: "connections[].welds.direction", kind: "change-conn-welds-direction", selectors: &[SelectorKey::Id("connectionId")], value: "newWeldsDirection" },
         SetFieldRule { path: "connections[].welds.hazExtent", kind: "change-conn-welds-haz-extent", selectors: &[SelectorKey::Id("connectionId")], value: "newWeldsHazExtent" },
         SetFieldRule { path: "connections[].actions[].kind", kind: "change-conn-action-kind", selectors: &[SelectorKey::Id("connectionId"), SelectorKey::Id("actionId")], value: "newKind" },
         SetFieldRule { path: "connections[].actions[].category", kind: "change-conn-action-category", selectors: &[SelectorKey::Id("connectionId"), SelectorKey::Id("actionId")], value: "newCategory" },

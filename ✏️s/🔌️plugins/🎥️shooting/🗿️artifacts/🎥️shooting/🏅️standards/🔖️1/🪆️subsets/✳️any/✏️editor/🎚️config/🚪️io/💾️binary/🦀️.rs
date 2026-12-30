@@ -150,6 +150,16 @@ pub struct ShootingSection {
 }
 
 impl ShootingSection {
+    /// 🎨 Expands the persisted shorthand fill to the World3d RGB contract.
+    pub fn world3d_fill(&self) -> Option<String> {
+        let fill = self.fill.as_deref()?;
+        if !is_hex_color(fill) { return None; }
+        if fill.len() == 7 { return Some(fill.to_owned()); }
+        let mut expanded = String::from("#");
+        for digit in fill[1..].chars() { expanded.push(digit); expanded.push(digit); }
+        Some(expanded)
+    }
+
     /// 📏️ Checks the finite plane, its non-zero normal, the hatch style and the fill colour.
     pub fn is_valid(&self) -> bool {
         let length: f64 = self.normal.iter().map(|component| component * component).sum();
@@ -163,6 +173,28 @@ impl ShootingSection {
 
 /// ▨️ The persisted hatch styles of a cut face.
 pub const SHOOTING_HATCHES: [&str; 4] = ["none", "solid", "lines", "cross"];
+
+/// 🧩️ One ordered asset selected for a shot, with an optional material-opacity multiplier.
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(test, derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(test, serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct ShootingShotSource {
+    pub asset_id: String,
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f64>,
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+}
+
+/// 📏️ Checks source identity, uniqueness and the opacity multiplier domain.
+pub fn shooting_sources_valid(sources: &[ShootingShotSource]) -> bool {
+    let mut ids = std::collections::BTreeSet::new();
+    sources.len() <= 256 && sources.iter().all(|source| !source.asset_id.is_empty() && ids.insert(source.asset_id.as_str()) && source.opacity.is_none_or(|value| (0.0..=1.0).contains(&value)) && source.role.as_deref().is_none_or(|role| matches!(role, "subject" | "cutter")))
+}
 
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -200,6 +232,10 @@ pub struct ShootingShot {
     #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub scale: Option<f64>,
+    /// 🧩️ An absent selection inherits the active asset; an empty selection draws nothing.
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub sources: Option<Vec<ShootingShotSource>>,
     /// ✂️ The cut of a plan or section drawing; absent draws the whole model.
     #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
@@ -290,6 +326,9 @@ pub struct ShootingLayerMapping {
     #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
     #[value(default, skip_serializing_if = "Option::is_none")]
     pub fill_color: Option<String>,
+    #[cfg_attr(test, serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub opacity: Option<f64>,
     #[cfg_attr(test, serde(default = "default_layer_visible"))]
     #[value(default = "default_layer_visible")]
     pub visible: bool,
@@ -302,7 +341,7 @@ pub const fn default_layer_visible() -> bool {
 impl ShootingLayerMapping {
     /// 🆕️ An entry that selects `source` and changes nothing yet.
     pub fn new(source: impl Into<String>) -> Self {
-        Self { source: source.into(), target: None, color: None, width: None, fill_color: None, visible: default_layer_visible() }
+        Self { source: source.into(), target: None, color: None, width: None, fill_color: None, opacity: None, visible: default_layer_visible() }
     }
 
     /// 🔑️ Fixed-length identity of the selected source layer (FNV-1a 64), used to address one entry from a control.
@@ -317,6 +356,7 @@ impl ShootingLayerMapping {
             && self.target.as_deref().is_none_or(is_layer_name)
             && self.color.iter().chain(self.fill_color.iter()).all(|color| is_hex_color(color))
             && self.width.is_none_or(|width| (0.0..=MAXIMUM_LINE_WIDTH).contains(&width))
+            && self.opacity.is_none_or(|opacity| (0.0..=1.0).contains(&opacity))
     }
 }
 
@@ -712,18 +752,6 @@ use crate::{ShootingAsset, ShootingShot};
 pub use crate::standards::v1::subsets::any::schema::snapshot::ShootingSnapshot;
 
 //#region 🔖️DocumentHelpers
-/// 🔢️ Mints a fresh, process-unique id (`"{prefix}-{n}"`) — shared by every mutation that creates a
-/// new shot/asset/saved-camera record.
-pub fn next_shooting_id(prefix: &str) -> String {
-    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
-    let next = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    format!("{prefix}-{next}")
-}
-
-
-
-
-
 /// 📸️ The active shot — falls back to the first shot when `active_shot_id` names nothing (an empty
 /// document, or a stale id left over after a delete).
 pub fn active_shot(snapshot: &ShootingSnapshot) -> Option<&ShootingShot> {

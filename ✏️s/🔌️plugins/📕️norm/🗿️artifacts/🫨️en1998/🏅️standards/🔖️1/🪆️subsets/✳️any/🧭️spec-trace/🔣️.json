@@ -52,8 +52,10 @@
     "GE-04",
     "GE-05",
     "GE-06",
+    "GE-13",
     "GE-07",
     "GE-08",
+    "GE-14",
     "GE-09",
     "GE-10",
     "GE-11",
@@ -72,6 +74,8 @@
     "BR-02",
     "BR-03",
     "BR-04",
+    "BR-17",
+    "BR-18",
     "BR-05",
     "BR-06",
     "BR-07",
@@ -107,28 +111,92 @@
     "AS-14",
     "AS-15",
     "AS-16",
-    "AS-17"
+    "AS-17",
+    "AS-21",
+    "AS-18",
+    "AS-22",
+    "AS-19",
+    "AS-20"
    ]
   },
   {
-   "id": "silos-tanks-pipelines",
+   "id": "silos",
    "title": {
-    "en": "Silos, tanks and pipelines",
-    "de": "Silos, Tankbauwerke und Rohrleitungen"
+    "en": "Silos",
+    "de": "Silobauwerke"
    },
    "specIds": [
     "ST-01",
-    "ST-02",
-    "ST-03",
-    "ST-04",
-    "ST-05",
-    "ST-06",
-    "ST-07",
-    "ST-08",
     "ST-09",
-    "ST-10",
-    "ST-11",
     "ST-12"
+   ]
+  },
+  {
+   "id": "tank-systems",
+   "title": {
+    "en": "Tank systems",
+    "de": "Tankbauwerke"
+   },
+   "specIds": [
+    "ST-13",
+    "ST-15",
+    "ST-16",
+    "ST-17",
+    "ST-02",
+    "ST-21",
+    "ST-19",
+    "ST-20",
+    "ST-44",
+    "ST-18"
+   ]
+  },
+  {
+   "id": "above-ground-pipelines",
+   "title": {
+    "en": "Above-ground pipelines",
+    "de": "Oberirdische Rohrleitungen"
+   },
+   "specIds": [
+    "ST-31",
+    "ST-29",
+    "ST-39",
+    "ST-24",
+    "ST-30",
+    "ST-28",
+    "ST-26",
+    "ST-23",
+    "ST-27",
+    "ST-22",
+    "ST-25"
+   ]
+  },
+  {
+   "id": "buried-pipelines",
+   "title": {
+    "en": "Buried pipelines",
+    "de": "Erdverlegte Rohrleitungen"
+   },
+   "specIds": [
+    "ST-03",
+    "ST-38",
+    "ST-32",
+    "ST-36",
+    "ST-40",
+    "ST-34",
+    "ST-41",
+    "ST-42",
+    "ST-04",
+    "ST-43",
+    "ST-07",
+    "ST-06",
+    "ST-35",
+    "ST-05",
+    "ST-37",
+    "ST-14",
+    "ST-33",
+    "ST-11",
+    "ST-08",
+    "ST-10"
    ]
   },
   {
@@ -232,7 +300,48 @@
   "TW-05",
   "ST-12",
   "AS-16",
-  "AS-17"
+  "AS-17",
+  "AS-18",
+  "AS-19",
+  "AS-20",
+  "ST-13",
+  "ST-14",
+  "ST-15",
+  "ST-16",
+  "ST-17",
+  "ST-18",
+  "ST-19",
+  "ST-20",
+  "ST-21",
+  "ST-22",
+  "ST-23",
+  "ST-24",
+  "ST-25",
+  "ST-26",
+  "ST-27",
+  "ST-28",
+  "ST-29",
+  "ST-30",
+  "ST-31",
+  "ST-32",
+  "ST-33",
+  "ST-34",
+  "ST-35",
+  "ST-36",
+  "ST-37",
+  "ST-38",
+  "ST-39",
+  "ST-40",
+  "ST-41",
+  "ST-42",
+  "ST-43",
+  "AS-21",
+  "AS-22",
+  "BR-17",
+  "BR-18",
+  "GE-13",
+  "GE-14",
+  "ST-44"
  ],
  "items": [
   {
@@ -317,8 +426,8 @@
     ]
    },
    "description": {
-    "en": "accelerograms[] document entity: usable records, at least 3 (registry), mean zero-period acceleration against a_g S, mean 5 % spectrum against 90 % of the elastic spectrum in 0.2 T1 to 2 T1, scale-factor remedies on every record; spectra by the exact piecewise-linear recursion, checked against scipy lsim; the older kernel part_1::accelerogram_set_acceptance is reused for the mean ratio",
-    "de": "Entität accelerograms[] des Dokuments: verwendbare Aufzeichnungen, mindestens 3 (Register), mittlere Beschleunigung bei Periode null gegenüber a_g S, mittleres 5-%-Spektrum gegenüber 90 % des elastischen Spektrums im Bereich 0,2 T1 bis 2 T1, Skalierungsfaktoren als Abhilfe für jede Aufzeichnung; Spektren über die exakte stückweise lineare Rekursion, geprüft gegen scipy lsim; der ältere Kern part_1::accelerogram_set_acceptance wird für das mittlere Verhältnis wiederverwendet"
+    "en": "accelerogram rows of the document: usable records, at least 3 (registry), mean zero-period acceleration against a_g S, mean 5 % spectrum against 90 % of the elastic spectrum in 0.2 T1 to 2 T1, scale-factor remedies on every record; spectra by the exact piecewise-linear recursion, checked against scipy lsim; the older kernel part_1::accelerogram_set_acceptance is reused for the mean ratio",
+    "de": "Beschleunigungszeitverläufe des Dokuments: verwendbare Aufzeichnungen, mindestens 3 (Register), mittlere Beschleunigung bei Periode null gegenüber a_g S, mittleres 5-%-Spektrum gegenüber 90 % des elastischen Spektrums im Bereich 0,2 T1 bis 2 T1, Skalierungsfaktoren als Abhilfe für jede Aufzeichnung; Spektren über die exakte stückweise lineare Rekursion, geprüft gegen scipy lsim; der ältere Kern part_1::accelerogram_set_acceptance wird für das mittlere Verhältnis wiederverwendet"
    }
   },
   {
@@ -347,8 +456,8 @@
     ]
    },
    "description": {
-    "en": "Seismic mass G_k + ψ_E Q_k with φ and ψ_2 of Table 4.2, entering the base shear check (3.2.4, 4.2.4)",
-    "de": "Seismische Masse G_k + ψ_E Q_k mit φ und ψ_2 nach Tabelle 4.2, die in den Nachweis der Fußquerkraft eingeht (3.2.4, 4.2.4)"
+    "en": "Seismic mass G_k + ψ_E Q_k with φ and ψ_2 of Table 4.2 (φ reduces categories A to C only), entering the base shear check (3.2.4, 4.2.4)",
+    "de": "Seismische Masse G_k + ψ_E Q_k mit φ und ψ_2 nach Tabelle 4.2 (φ mindert nur die Kategorien A bis C), die in den Nachweis der Fußquerkraft eingeht (3.2.4, 4.2.4)"
    }
   },
   {
@@ -360,9 +469,11 @@
     "checks": [
      ".regularity.claim",
      ".regularity.derived",
-     ".planDims",
      ".elevationRegularity.",
-     ".planRegularity"
+     ".planRegularity",
+     ".plan.slenderness",
+     ".plan.envelope",
+     ".elevation.setback"
     ]
    },
    "description": {
@@ -439,12 +550,14 @@
    "clause": "§4.3.3.3, SRSS/CQC",
    "entity": "",
    "realisation": {
-    "kind": "data",
-    "path": "part_1::shear_building_modes and part_1::effective_modal_masses"
+    "kind": "check",
+    "checks": [
+     ".modalMass"
+    ]
    },
    "description": {
-    "en": "Modal response spectrum analysis with effective modal mass of at least 90 % and SRSS or CQC combination, kernel functions blessed by the oracle (4.3.3.3)",
-    "de": "Modalanalyse mit Antwortspektrum mit wirksamer modaler Masse von mindestens 90 % und SRSS- oder CQC-Überlagerung, Kernfunktionen, vom Orakel geprüft (4.3.3.3)"
+    "en": "Modal response spectrum analysis with effective modal mass of at least 90 % and SRSS or CQC combination for a building that declares it (4.3.3.3)",
+    "de": "Modalanalyse mit Antwortspektrum mit wirksamer modaler Masse von mindestens 90 % und SRSS- oder CQC-Überlagerung für ein Gebäude, das sie angibt (4.3.3.3)"
    }
   },
   {
@@ -454,12 +567,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".direction"
+     ".direction",
+     ".unbraced."
     ]
    },
    "description": {
-    "en": "Combination of the horizontal components E_Edx + 0.30 E_Edy and 0.30 E_Edx + E_Edy as an envelope (4.3.3.5.1)",
-    "de": "Überlagerung der Horizontalkomponenten E_Edx + 0,30 E_Edy und 0,30 E_Edx + E_Edy als Einhüllende (4.3.3.5.1)"
+    "en": "Combination of the horizontal components E_Edx + 0.30 E_Edy and 0.30 E_Edx + E_Edy as an envelope (4.3.3.5.1); a building with systems in one direction only stays open",
+    "de": "Überlagerung der Horizontalkomponenten E_Edx + 0,30 E_Edy und 0,30 E_Edx + E_Edy als Einhüllende (4.3.3.5.1); ein Gebäude mit Systemen in nur einer Richtung bleibt offen"
    }
   },
   {
@@ -503,7 +617,7 @@
      ".storeyForces",
      ".ductility",
      ".componentCombination",
-     ".overturning"
+     "en1998.1.*.overturning"
     ]
    },
    "description": {
@@ -537,8 +651,8 @@
     ]
    },
    "description": {
-    "en": "diaphragms[] entity: in-plane shear V_Ed ≤ τ_Rd t D_eff and chord N_Ed ≤ A f_d under γ_d F_i with thickness, strength, opening and chord remedies; buildings without diaphragm rows keep the informative amplified storey force",
-    "de": "Entität diaphragms[]: Scheibenschub in der Ebene V_Ed ≤ τ_Rd t D_eff und Gurtkraft N_Ed ≤ A f_d unter γ_d F_i mit Abhilfen für Dicke, Festigkeit, Öffnung und Gurt; Gebäude ohne Scheibenzeilen behalten die informative vergrößerte Geschosskraft"
+    "en": "diaphragm rows: in-plane shear V_Ed ≤ τ_Rd t D_eff and chord N_Ed ≤ A f_d under γ_d F_i with thickness, strength, opening and chord remedies; buildings without diaphragm rows keep the informative amplified storey force",
+    "de": "Deckenscheiben: Scheibenschub in der Ebene V_Ed ≤ τ_Rd t D_eff und Gurtkraft N_Ed ≤ A f_d unter γ_d F_i mit Abhilfen für Dicke, Festigkeit, Öffnung und Gurt; Gebäude ohne Scheibenzeilen behalten die informative vergrößerte Geschosskraft"
    }
   },
   {
@@ -565,12 +679,13 @@
     "checks": [
      ".capacityDesign.nodes",
      ".rc.",
-     ".region."
+     ".region.",
+     ".capacityDesign.joint."
     ]
    },
    "description": {
-    "en": "strong column weak beam at the nodes and the RC detailing checks; per member the critical region rows (criticalRegions[]) check the critical region length l_cr, the hoop diameter and spacing limits, the spacing of restrained bars, the confinement α·ω_wd ≥ 30 μ_φ ν_d ε_sy,d b_c/b_0 − 0.035 with μ_φ from q0, T1 and T_C, the minimum ω_wd, the normalised axial force ν_d and the total longitudinal ratio ρ_tot of all bars for DCM (5.4.3) and DCH (5.5.3) (constants are unverified registry rows ndp.en1998.en1.rc.*); beam and column shear capacity design and joint shear need member moment inputs",
-    "de": "starke Stütze und schwacher Riegel an den Knoten sowie die Nachweise der Stahlbetonbewehrungsführung; je Bauteil prüfen die Zeilen der kritischen Bereiche (criticalRegions[]) die Länge l_cr, die Grenzen für Bügeldurchmesser und -abstand, den Abstand gehaltener Stäbe, die Umschnürung α·ω_wd ≥ 30 μ_φ ν_d ε_sy,d b_c/b_0 − 0,035 mit μ_φ aus q0, T1 und T_C, das Mindest-ω_wd, die bezogene Normalkraft ν_d und den Gesamtbewehrungsgrad ρ_tot aller Stäbe für DCM (5.4.3) und DCH (5.5.3) (die Konstanten sind ungeprüfte Registerzeilen ndp.en1998.en1.rc.*); Kapazitätsbemessung der Querkraft von Riegel und Stütze sowie Knotenschub benötigen Eingaben der Bauteilmomente"
+    "en": "strong column weak beam at the nodes and the RC detailing checks; per member the critical region rows check the critical region length l_cr, the hoop diameter and spacing limits, the spacing of restrained bars, the confinement α·ω_wd ≥ 30 μ_φ ν_d ε_sy,d b_c/b_0 − 0.035 with μ_φ from q0, T1 and T_C, the minimum ω_wd, the normalised axial force ν_d and the total longitudinal ratio ρ_tot of all bars for DCM (5.4.3) and DCH (5.5.3) (constants are unverified registry rows ndp.en1998.en1.rc.*); beam and column shear capacity design and joint shear need member moment inputs",
+    "de": "starke Stütze und schwacher Riegel an den Knoten sowie die Nachweise der Stahlbetonbewehrungsführung; je Bauteil prüfen die Zeilen der kritischen Bereiche die Länge l_cr, die Grenzen für Bügeldurchmesser und -abstand, den Abstand gehaltener Stäbe, die Umschnürung α·ω_wd ≥ 30 μ_φ ν_d ε_sy,d b_c/b_0 − 0,035 mit μ_φ aus q0, T1 und T_C, das Mindest-ω_wd, die bezogene Normalkraft ν_d und den Gesamtbewehrungsgrad ρ_tot aller Stäbe für DCM (5.4.3) und DCH (5.5.3) (die Konstanten sind ungeprüfte Registerzeilen ndp.en1998.en1.rc.*); Kapazitätsbemessung der Querkraft von Riegel und Stütze sowie Knotenschub benötigen Eingaben der Bauteilmomente"
    }
   },
   {
@@ -613,7 +728,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1998.isolation."
+     "en1998.1.isolation.*"
     ]
    },
    "description": {
@@ -626,10 +741,8 @@
    "clause": "-",
    "entity": "",
    "realisation": {
-    "kind": "check",
-    "checks": [
-     "en1998.1."
-    ]
+    "kind": "data",
+    "path": "inferences::evaluate"
    },
    "description": {
     "en": "Aggregated verdict of every building check of the seismic design",
@@ -710,8 +823,8 @@
     ]
    },
    "description": {
-    "en": "pseudo-static slope stability of the slopes[] entity: simplified Bishop factor F_s >= 1.0 on the shared mechanics slope kernel with the M2 strength factors (ndp.en1997.m2.phi, ndp.en1997.m2.c) under F_H = 0.5 alpha S S_T W and F_V = ±0.5 or 0.33 F_H (registry rows ndp.en1998.en5.slope.* and vertical-force.*), the least factor of the given slip circle and a critical circle grid search; remedies on the friction angle and the slope angle; S_T is an input of the slope (the repository spec gives only the range 1.2 to 1.4)",
-    "de": "pseudostatische Böschungsstandsicherheit der Entität slopes[]: vereinfachter Bishop-Faktor F_s >= 1,0 auf dem gemeinsamen Böschungskern der Mechanik mit den M2-Festigkeitsbeiwerten (ndp.en1997.m2.phi, ndp.en1997.m2.c) unter F_H = 0,5 alpha S S_T W und F_V = ±0,5 oder 0,33 F_H (Registerzeilen ndp.en1998.en5.slope.* und vertical-force.*), der kleinste Faktor aus gegebenem Gleitkreis und einer Gitter-Suche nach dem kritischen Kreis; Abhilfen für den Reibungswinkel und den Böschungswinkel; S_T ist Eingabe der Böschung (die Spezifikation nennt nur den Bereich 1,2 bis 1,4)"
+    "en": "pseudo-static slope stability of the slope rows: simplified Bishop factor F_s >= 1.0 on the shared mechanics slope kernel with the M2 strength factors (ndp.en1997.m2.phi, ndp.en1997.m2.c) under F_H = 0.5 alpha S S_T W and F_V = ±0.5 or 0.33 F_H (registry rows ndp.en1998.en5.slope.* and vertical-force.*), the least factor of the given slip circle and a critical circle grid search; remedies on the friction angle and the slope angle; S_T is an input of the slope (the repository spec gives only the range 1.2 to 1.4)",
+    "de": "pseudostatische Böschungsstandsicherheit der Böschungen: vereinfachter Bishop-Faktor F_s >= 1,0 auf dem gemeinsamen Böschungskern der Mechanik mit den M2-Festigkeitsbeiwerten (ndp.en1997.m2.phi, ndp.en1997.m2.c) unter F_H = 0,5 alpha S S_T W und F_V = ±0,5 oder 0,33 F_H (Registerzeilen ndp.en1998.en5.slope.* und vertical-force.*), der kleinste Faktor aus gegebenem Gleitkreis und einer Gitter-Suche nach dem kritischen Kreis; Abhilfen für den Reibungswinkel und den Böschungswinkel; S_T ist Eingabe der Böschung (die Spezifikation nennt nur den Bereich 1,2 bis 1,4)"
    }
   },
   {
@@ -740,8 +853,8 @@
     ]
    },
    "description": {
-    "en": "foundation sliding: the seismic base shear of the supported building as H_Ed against the computed resistance H_Rd = (V - u) tan delta / gamma_Rd + passive resistance, with V the seismic weight of the supported building, u = pore pressure times the footing area, delta the base friction angle and gamma_Rd = 1.0 (unverified registry row); the passive resistance at the sides is an input; remedies on the passive resistance and on delta",
-    "de": "Gleiten der Gründung: die seismische Fußquerkraft des getragenen Gebäudes als H_Ed gegenüber dem berechneten Widerstand H_Rd = (V - u) tan delta / gamma_Rd + passiver Widerstand, mit V dem seismischen Gewicht des getragenen Gebäudes, u = Porenwasserdruck mal Sohlfläche, delta dem Sohlreibungswinkel und gamma_Rd = 1,0 (ungeprüfte Registerzeile); der passive Widerstand an den Seiten ist Eingabe; Abhilfen für den passiven Widerstand und für delta"
+    "en": "foundation sliding: the larger seismic base shear of the two directions of the supported building times the overstrength factor 1.4 of a dissipative structure (EN 1998-1 4.4.2.6(8), unverified) as H_Ed against the computed resistance H_Rd = (V - u) tan delta / gamma_Rd + passive resistance, with V the permanent weight of the supported building (a relieving variable load is left out), u = pore pressure times the footing area, delta the base friction angle and gamma_Rd = 1.0 (unverified registry row); the passive resistance at the sides is an input; remedies on the passive resistance and on delta",
+    "de": "Gleiten der Gründung: die größere seismische Fußquerkraft der beiden Richtungen des getragenen Gebäudes mal dem Überfestigkeitsbeiwert 1,4 eines dissipativen Tragwerks (EN 1998-1 4.4.2.6(8), nicht geprüft) als H_Ed gegenüber dem berechneten Widerstand H_Rd = (V - u) tan delta / gamma_Rd + passiver Widerstand, mit V dem ständigen Gewicht des getragenen Gebäudes (eine entlastende veränderliche Last entfällt), u = Porenwasserdruck mal Sohlfläche, delta dem Sohlreibungswinkel und gamma_Rd = 1,0 (ungeprüfte Registerzeile); der passive Widerstand an den Seiten ist Eingabe; Abhilfen für den passiven Widerstand und für delta"
    }
   },
   {
@@ -756,8 +869,8 @@
     ]
    },
    "description": {
-    "en": "foundation tie beams between two footings: the tie force N = ±coefficient α S N_Ed with the coefficient 0.3, 0.4 or 0.6 of ground type B, C or D (unverified registry rows ndp.en1998.en5.tie.coefficient.*) and N_Ed the larger supported weight of the two foundations against the steel resistance A_s f_yd, plus the relative displacement of the footings against an admissible displacement; the repository spec gives the displacement limit only as 'd = 0.6 ag S/g ... L' with an elided term, so the limit is an input and not guessed; ground types A and E have no registered coefficient and report not applicable",
-    "de": "Fundamentbalken zwischen zwei Einzelfundamenten: die Zugbandkraft N = ±Beiwert α S N_Ed mit dem Beiwert 0,3, 0,4 oder 0,6 der Baugrundklasse B, C oder D (ungeprüfte Registerzeilen ndp.en1998.en5.tie.coefficient.*) und N_Ed dem größeren getragenen Gewicht der beiden Fundamente gegen den Stahlwiderstand A_s f_yd, dazu die Relativverschiebung der Fundamente gegen eine zulässige Verschiebung; die Spezifikation gibt die Verschiebungsgrenze nur als 'd = 0.6 ag S/g ... L' mit ausgelassenem Term an, die Grenze ist daher eine Eingabe und wird nicht geraten; die Baugrundklassen A und E haben keinen registrierten Beiwert und melden nicht anwendbar"
+    "en": "foundation tie beams between two footings: the tie force N = ±coefficient α S N_Ed with the coefficient 0.3, 0.4 or 0.6 of ground type B, C or D (unverified registry rows ndp.en1998.en5.tie.coefficient.*) and N_Ed the larger supported weight G_k + ψ_2 Q_k of the two foundations against the steel resistance A_s f_yd, plus the relative displacement of the footings against an admissible displacement; the repository spec gives the displacement limit only as 'd = 0.6 ag S/g ... L' with an elided term, so the limit is an input with its source, and the check stays open without one; ground types A and E have no registered coefficient and report not applicable",
+    "de": "Fundamentbalken zwischen zwei Einzelfundamenten: die Zugbandkraft N = ±Beiwert α S N_Ed mit dem Beiwert 0,3, 0,4 oder 0,6 der Baugrundklasse B, C oder D (ungeprüfte Registerzeilen ndp.en1998.en5.tie.coefficient.*) und N_Ed dem größeren getragenen Gewicht G_k + ψ_2 Q_k der beiden Fundamente gegen den Stahlwiderstand A_s f_yd, dazu die Relativverschiebung der Fundamente gegen eine zulässige Verschiebung; die Spezifikation gibt die Verschiebungsgrenze nur als 'd = 0,6 ag S/g ... L' mit ausgelassenem Term an, die Grenze ist daher eine Eingabe mit Quelle, ohne die der Nachweis offen bleibt; die Baugrundklassen A und E haben keinen registrierten Beiwert und melden nicht anwendbar"
    }
   },
   {
@@ -771,8 +884,8 @@
     ]
    },
    "description": {
-    "en": "foundation stiffness ratio k_foundation / k_soil with the rigidity limit 1.5 and the radiation damping credited from it; the Gazetas springs K_x, K_z, K_rx of a circular foundation are not modelled (no foundation radius or shear modulus input)",
-    "de": "Steifigkeitsverhältnis k_Gründung / k_Boden mit der Starrheitsgrenze 1,5 und der daraus angerechneten Abstrahlungsdämpfung; die Gazetas-Federn K_x, K_z, K_rx eines Kreisfundaments sind nicht modelliert (keine Eingabe für Fundamentradius oder Schubmodul)"
+    "en": "foundation stiffness ratio k_foundation / k_soil and the radiation damping that follows from it, for information, because no limit of the ratio is known to the repository; the Gazetas springs K_x, K_z, K_rx of a circular foundation are not modelled (no foundation radius or shear modulus input)",
+    "de": "Steifigkeitsverhältnis k_Gründung / k_Boden und die daraus folgende Abstrahlungsdämpfung zur Information, weil dem Repository keine Grenze des Verhältnisses bekannt ist; die Gazetas-Federn K_x, K_z, K_rx eines Kreisfundaments sind nicht modelliert (keine Eingabe für Fundamentradius oder Schubmodul)"
    }
   },
   {
@@ -845,12 +958,14 @@
    "clause": "3.2",
    "entity": "bridges",
    "realisation": {
-    "kind": "data",
-    "path": "part_2::bridge_vertical_spectrum"
+    "kind": "check",
+    "checks": [
+     "en1998.2.*.vertical"
+    ]
    },
    "description": {
-    "en": "vertical component of the deck: spectrum S_ve(T_v) with a_vg/a_g = 0.7 (registry, unverified) at the vertical period T_v, drawn in the bridge-spectrum diagram with a draggable T_v marker and shown as a vertical-spectrum indicator in the 3D scene; the repository spec names no uplift or hold-down rule for the vertical component, so no check is derived from it",
-    "de": "Vertikalkomponente des Überbaus: Spektrum S_ve(T_v) mit a_vg/a_g = 0,7 (Register, ungeprüft) bei der Vertikalperiode T_v, im Brückenspektrum-Diagramm mit verschiebbarer T_v-Marke gezeichnet und als Vertikalspektrum-Anzeige in der 3D-Szene dargestellt; die Spezifikation des Repositorys nennt keine Abhebe- oder Niederhalteregel für die Vertikalkomponente, daher wird kein Nachweis abgeleitet"
+    "en": "vertical component of the deck: spectrum S_ve(T_v) with a_vg/a_g = 0.7 (registry, unverified) at the vertical period T_v, drawn in the bridge-spectrum diagram with a draggable T_v marker and shown as a vertical-spectrum indicator in the 3D scene; the repository spec names no uplift or hold-down rule for the vertical component, so the row states the share of the deck weight and stays open",
+    "de": "Vertikalkomponente des Überbaus: Spektrum S_ve(T_v) mit a_vg/a_g = 0,7 (Register, ungeprüft) bei der Vertikalperiode T_v, im Brückenspektrum-Diagramm mit verschiebbarer T_v-Marke gezeichnet und als Vertikalspektrum-Anzeige in der 3D-Szene dargestellt; die Spezifikation des Repositorys nennt keine Abhebe- oder Niederhalteregel für die Vertikalkomponente, daher nennt die Zeile den Anteil am Überbaugewicht und bleibt offen"
    }
   },
   {
@@ -860,8 +975,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".pier.",
-     ".behaviour"
+     "en1998.2.*.pier.*.behaviour"
     ]
    },
    "description": {
@@ -891,12 +1005,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".action.stiffness"
+     ".action.stiffness",
+     "en1998.2.*.pier.*.stiffness"
     ]
    },
    "description": {
-    "en": "cracked stiffness of the piers for the design displacement: the share I_eff / I_g of the gross inertia is a required designer input (0 < share <= 1, no value is assumed) that scales the pier stiffness 3 E I_eff / H³ in the spectrum analysis, the demand displacement and the pier-capacity diagram; the check fails for a share outside (0, 1]. The repository spec gives only the garbled line `I_eff = 0.08 … I_g`, not the M_y / φ_y method, so the stiffness is not computed from the section",
-    "de": "gerissene Steifigkeit der Pfeiler für die Bemessungsverschiebung: der Anteil I_eff / I_g des Brutto-Trägheitsmoments ist eine Pflichteingabe des Entwerfers (0 < Anteil <= 1, kein Wert angenommen) und skaliert die Pfeilersteifigkeit 3 E I_eff / H³ in der Spektrenanalyse, der Verschiebung und dem Pfeilerkapazitäts-Diagramm; der Nachweis schlägt außerhalb von (0, 1] fehl. Die Spezifikation des Repositorys nennt nur die unleserliche Zeile `I_eff = 0.08 … I_g`, nicht das M_y / φ_y-Verfahren, daher wird die Steifigkeit nicht aus dem Querschnitt berechnet"
+    "en": "cracked stiffness of the piers for the design displacement: the share I_eff / I_g of the gross inertia is either a required designer input (0 < share <= 1, no value is assumed) or, for a pier with computed stiffness, EI_eff = M_y / φ_y of its fibre section, that scales the pier stiffness 3 E I_eff / H³ in the spectrum analysis, the demand displacement and the pier-capacity diagram; the check fails for a share outside (0, 1] and for a pier section without a yield curvature",
+    "de": "gerissene Steifigkeit der Pfeiler für die Bemessungsverschiebung: der Anteil I_eff / I_g des Brutto-Trägheitsmoments ist entweder eine Pflichteingabe des Entwerfers (0 < Anteil <= 1, kein Wert angenommen) oder, bei einem Pfeiler mit berechneter Steifigkeit, EI_eff = M_y / φ_y seines Fasermodells und skaliert die Pfeilersteifigkeit 3 E I_eff / H³ in der Spektrenanalyse, der Verschiebung und dem Pfeilerkapazitäts-Diagramm; der Nachweis schlägt außerhalb von (0, 1] und bei einem Pfeilerquerschnitt ohne Fließkrümmung fehl"
    }
   },
   {
@@ -906,13 +1021,12 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".pier.",
-     ".combination"
+     "en1998.2.*.pier.*.combination"
     ]
    },
    "description": {
     "en": "combination of the seismic components on the pier base moment: M_Ed = max(M_x + 0.3 M_y, 0.3 M_x + M_y) against M_Rd (factor 0.3 from the registry, unverified); the vertical component E_z of `E_x + 0.3 E_y + 0.3 E_z` is not applied because the model has no pier action from the vertical response",
-    "de": "Kombination der Erdbebenkomponenten am Pfeilerfußmoment: M_Ed = max(M_x + 0,3 M_y, 0,3 M_x + M_y) gegen M_Rd (Faktor 0,3 aus dem Register, ungeprüft); die Vertikalkomponente E_z von `E_x + 0.3 E_y + 0.3 E_z` wird nicht angesetzt, weil das Modell keine Pfeilerwirkung aus der Vertikalantwort enthält"
+    "de": "Kombination der Erdbebenkomponenten am Pfeilerfußmoment: M_Ed = max(M_x + 0,3 M_y, 0,3 M_x + M_y) gegen M_Rd (Faktor 0,3 aus dem Register, ungeprüft); die Vertikalkomponente E_z von `E_x + 0,3 E_y + 0,3 E_z` wird nicht angesetzt, weil das Modell keine Pfeilerwirkung aus der Vertikalantwort enthält"
    }
   },
   {
@@ -922,8 +1036,9 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".pier.",
-     ".flexure"
+     "en1998.2.*.pier.*.flexure",
+     "en1998.2.*.pier.*.shear",
+     "en1998.2.*.pier.shear"
     ]
    },
    "description": {
@@ -938,8 +1053,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".pier.",
-     ".shear"
+     "en1998.2.*.pier.*.shear",
+     "en1998.2.*.pier.shear"
     ]
    },
    "description": {
@@ -954,13 +1069,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".displacement",
-     ".seat"
+     "en1998.2.*.bearing.*.displacement",
+     "en1998.2.*.bearing.*.seat",
+     "en1998.2.*.bearing"
     ]
    },
    "description": {
-    "en": "bearing row: seismic displacement of the bearing against d_Rd and the seat length l_ov = l_m + d_eg + d_Es against the available seat (d_g coefficient and d_eg factor unverified NDPs); seismic links are not modelled",
-    "de": "Lagerzeile: seismische Verschiebung des Lagers gegenüber d_Rd und die Auflagerlänge l_ov = l_m + d_eg + d_Es gegenüber der vorhandenen Auflagerlänge (Koeffizient d_g und Faktor d_eg ungeprüfte NDPs); seismische Verbindungen sind nicht modelliert"
+    "en": "bearing row: seismic displacement of the bearing in its governing direction plus the entered offset displacement against d_Rd and the seat length l_ov = l_m + d_eg + d_Es against the available seat (d_g coefficient and d_eg factor unverified NDPs); seismic links are not modelled",
+    "de": "Lagerzeile: seismische Verschiebung des Lagers in seiner maßgebenden Richtung zuzüglich der eingegebenen Vorverschiebung gegenüber d_Rd und die Auflagerlänge l_ov = l_m + d_eg + d_Es gegenüber der vorhandenen Auflagerlänge (Koeffizient d_g und Faktor d_eg ungeprüfte NDPs); seismische Verbindungen sind nicht modelliert"
    }
   },
   {
@@ -970,12 +1086,12 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1998.isolation."
+     "en1998.2.isolation.*"
     ]
    },
    "description": {
-    "en": "seismic isolation of bridges by the equivalent linear method: bilinear hysteresis of the isolation system (Q_d, K_d, d_y), K_eff = F(d)/d, T_eff = 2 pi sqrt(M/K_eff), xi_eff = E_D/(2 pi K_eff d^2) with E_D = 4 Q_d (d - d_y), eta = sqrt(10/(5 + xi)) >= 0.55 and the design displacement d_cd from K_eff d = M S_e(T_eff, xi_eff) (bisection); checks d_cd against the isolator displacement capacity, T_eff >= 3 T_fixed, T_eff <= 3 s, xi_eff <= 30 % (unverified rows) and the isolation shear K_eff d_cd against V_Rd, each with a solved remedy; diagram: force-displacement loop; 3D: spring support with displacement ghosts; the lateral restoring capability (centring) is not modelled because the spec gives no criterion; oracle: scipy brentq",
-    "de": "Erdbebenisolierung von Brücken nach dem äquivalent linearen Verfahren: bilineare Hysterese des Isolationssystems (Q_d, K_d, d_y), K_eff = F(d)/d, T_eff = 2 pi sqrt(M/K_eff), xi_eff = E_D/(2 pi K_eff d^2) mit E_D = 4 Q_d (d - d_y), eta = sqrt(10/(5 + xi)) >= 0,55 und die Bemessungsverschiebung d_cd aus K_eff d = M S_e(T_eff, xi_eff) (Bisektion); geprüft werden d_cd gegen die Verschiebungskapazität der Isolatoren, T_eff >= 3 T_fest, T_eff <= 3 s, xi_eff <= 30 % (ungeprüfte Zeilen) und die Isolationsquerkraft K_eff d_cd gegen V_Rd, jeweils mit berechneter Abhilfe; Diagramm: Kraft-Verschiebungs-Schleife; 3D: Federlager mit Verschiebungsgeistern; die Rückstellfähigkeit (Zentrierung) ist nicht modelliert, weil die Spezifikation kein Kriterium nennt; Orakel: scipy brentq"
+    "en": "seismic isolation of bridges by the equivalent linear method: bilinear hysteresis of the isolation system (Q_d, K_d, d_y), K_eff = F(d)/d, T_eff = 2 pi sqrt(M/K_eff), xi_eff = E_D/(2 pi K_eff d^2) with E_D = 4 Q_d (d - d_y), eta = sqrt(10/(5 + xi)) >= 0.55 and the design displacement d_cd from K_eff d = M S_e(T_eff, xi_eff) (bisection); checks the factored d_cd plus the entered offset displacement against the isolator displacement capacity, T_eff >= 3 T_fixed, T_eff <= 3 s, xi_eff <= 30 % (unverified rows) and the isolation shear K_eff d_cd against V_Rd, each with a solved remedy; diagram: force-displacement loop; 3D: spring support with displacement ghosts; the lateral restoring capability (centring) is not modelled because the spec gives no criterion; oracle: scipy brentq",
+    "de": "Erdbebenisolierung von Brücken nach dem äquivalent linearen Verfahren: bilineare Hysterese des Isolationssystems (Q_d, K_d, d_y), K_eff = F(d)/d, T_eff = 2 pi sqrt(M/K_eff), xi_eff = E_D/(2 pi K_eff d^2) mit E_D = 4 Q_d (d - d_y), eta = sqrt(10/(5 + xi)) >= 0,55 und die Bemessungsverschiebung d_cd aus K_eff d = M S_e(T_eff, xi_eff) (Bisektion); geprüft werden das mit dem Beiwert erhöhte d_cd zuzüglich der eingegebenen Vorverschiebung gegen die Verschiebungskapazität der Isolatoren, T_eff >= 3 T_fest, T_eff <= 3 s, xi_eff <= 30 % (ungeprüfte Zeilen) und die Isolationsquerkraft K_eff d_cd gegen V_Rd, jeweils mit berechneter Abhilfe; Diagramm: Kraft-Verschiebungs-Schleife; 3D: Federlager mit Verschiebungsgeistern; die Rückstellfähigkeit (Zentrierung) ist nicht modelliert, weil die Spezifikation kein Kriterium nennt; Orakel: scipy brentq"
    }
   },
   {
@@ -985,7 +1101,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".base."
+     "en1998.2.*.base.*"
     ]
    },
    "description": {
@@ -1039,13 +1155,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".analysisMethod",
-     ".capacity"
+     "en1998.3.*.analysisMethod",
+     "en1998.3.*.capacity"
     ]
    },
    "description": {
-    "en": "Knowledge level KL1/KL2/KL3 as typed enum `knowledgeLevel` with the confidence factors CF 1.35/1.20/1.00 of the registry rows ndp.en1998.en3.cf.kl1 to kl3; CF divides the characteristic resistance (capacity check) and the mean strengths of the member, and the analysis methods are gated by the level (KL1 lateral force or modal response spectrum, KL2 and KL3 all; analysis method check)",
-    "de": "Kenntnisstufe KL1/KL2/KL3 als typisierte Aufzählung `knowledgeLevel` mit den Konfidenzfaktoren CF 1,35/1,20/1,00 aus den Registerzeilen ndp.en1998.en3.cf.kl1 bis kl3; CF teilt den charakteristischen Widerstand (Tragfähigkeitsnachweis) und die mittleren Festigkeiten des Bauteils, und die Berechnungsverfahren sind nach der Stufe begrenzt (KL1 Ersatzkraft- oder Antwortspektrenverfahren, KL2 und KL3 alle; Nachweis des Berechnungsverfahrens)"
+    "en": "Knowledge level KL1/KL2/KL3 as a choice with the confidence factors CF 1.35/1.20/1.00 of the registry rows ndp.en1998.en3.cf.kl1 to kl3; CF divides the characteristic resistance (capacity check) and the mean strengths of the member, and the analysis methods are gated by the level (KL1 lateral force or modal response spectrum, KL2 and KL3 all; analysis method check)",
+    "de": "Kenntnisstufe KL1/KL2/KL3 als Auswahl mit den Konfidenzfaktoren CF 1,35/1,20/1,00 aus den Registerzeilen ndp.en1998.en3.cf.kl1 bis kl3; CF teilt den charakteristischen Widerstand (Tragfähigkeitsnachweis) und die mittleren Festigkeiten des Bauteils, und die Berechnungsverfahren sind nach der Stufe begrenzt (KL1 Ersatzkraft- oder Antwortspektrenverfahren, KL2 und KL3 alle; Nachweis des Berechnungsverfahrens)"
    }
   },
   {
@@ -1055,13 +1171,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".limitState",
-     ".capacity"
+     "en1998.3.*.limitState",
+     "en1998.3.*.capacity"
     ]
    },
    "description": {
-    "en": "Limit states NC, SD and DL as typed enum `limitState` with the return periods 2475, 475 and 225 yr of the registry rows ndp.en1998.en3.return-period.* and a_g(T_R) = a_g(475) (T_R/475)^(1/k) with the registry exponent k = 3; the capacity check and the N2 target displacement read a_g per state",
-    "de": "Grenzzustände NC, SD und DL als typisierte Aufzählung `limitState` mit den Wiederkehrperioden 2475, 475 und 225 a aus den Registerzeilen ndp.en1998.en3.return-period.* und a_g(T_R) = a_g(475) (T_R/475)^(1/k) mit dem Registerexponenten k = 3; der Tragfähigkeitsnachweis und die N2-Zielverschiebung lesen a_g je Zustand"
+    "en": "Limit states NC, SD and DL as a choice with the return periods 2475, 475 and 225 yr of the registry rows ndp.en1998.en3.return-period.* and a_g(T_R) = a_g(475) (T_R/475)^(1/k) with the registry exponent k = 3; the capacity check and the N2 target displacement read a_g per state",
+    "de": "Grenzzustände NC, SD und DL als Auswahl mit den Wiederkehrperioden 2475, 475 und 225 a aus den Registerzeilen ndp.en1998.en3.return-period.* und a_g(T_R) = a_g(475) (T_R/475)^(1/k) mit dem Registerexponenten k = 3; der Tragfähigkeitsnachweis und die N2-Zielverschiebung lesen a_g je Zustand"
    }
   },
   {
@@ -1097,7 +1213,7 @@
   },
   {
    "id": "AS-05",
-   "clause": "A.3.2, A.1",
+   "clause": "EN 1998-3:2005+AC:2013 A.3.2, A.1",
    "entity": "assessments",
    "realisation": {
     "kind": "check",
@@ -1107,8 +1223,8 @@
     ]
    },
    "description": {
-    "en": "Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 (L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) with the confinement effectiveness α, NC uses θ_um and SD the registry fraction 0.75 θ_um; the chord rotation check verifies θ_Ed against it (D/C = θ_Ed/θ_Rd)",
-    "de": "Bruch-Sehnendrehwinkel θ_um = (1/γ_el) 0,016 (0,3^ν) [max(0,01; ω')/max(0,01; ω) f_c]^0,225 (L_V/h)^0,35 25^(α ρ_sx f_yw/f_c) 1,25^(100 ρ_d) mit der Umschnürungswirksamkeit α, NC verwendet θ_um und SD den Registeranteil 0,75 θ_um; der Sehnendrehwinkelnachweis prüft θ_Ed dagegen (D/C = θ_Ed/θ_Rd)"
+    "en": "Ultimate chord rotation θ_um = (1/γ_el) 0.016 (0.3^ν) [max(0.01, ω')/max(0.01, ω) f_c]^0.225 min(9, L_V/h)^0.35 25^(α ρ_sx f_yw/f_c) 1.25^(100 ρ_d) with the confinement effectiveness α, NC uses θ_um and SD the registry fraction 0.75 θ_um; the chord rotation check verifies θ_Ed against it (D/C = θ_Ed/θ_Rd)",
+    "de": "Bruch-Sehnendrehwinkel θ_um = (1/γ_el) 0,016 (0,3^ν) [max(0,01; ω')/max(0,01; ω) f_c]^0,225 min(9; L_V/h)^0,35 25^(α ρ_sx f_yw/f_c) 1,25^(100 ρ_d) mit der Umschnürungswirksamkeit α, NC verwendet θ_um und SD den Registeranteil 0,75 θ_um; der Sehnendrehwinkelnachweis prüft θ_Ed dagegen (D/C = θ_Ed/θ_Rd)"
    }
   },
   {
@@ -1122,8 +1238,8 @@
     ]
    },
    "description": {
-    "en": "Cyclic shear capacity V_R = (1/γ_el)[(h − x)/(2 L_V) min(N; 0.55 A_c f_c) + (1 − 0.05 min(5; μ_pl)) (0.16 max(0.5; 100 ρ_tot)(1 − 0.16 min(5; L_V/h)) √f_c A_c + V_w)] degrading with the plastic ductility demand μ_pl = θ_Ed/θ_y − 1 (definition assumed, not a spec value), strengths f_m/(CF γ_m); x is the yield neutral axis depth, ρ_tot counts all longitudinal reinforcement, A_s1 + A_s2 + the input intermediateSteelAreaM2 (side and web bars), over b h, tension gives no axial term (all coefficients unverified registry rows ndp.en1998.en3.shear.*); E_d is the new input shearForceDemandN",
-    "de": "Zyklische Querkrafttragfähigkeit V_R = (1/γ_el)[(h − x)/(2 L_V) min(N; 0,55 A_c f_c) + (1 − 0,05 min(5; μ_pl)) (0,16 max(0,5; 100 ρ_tot)(1 − 0,16 min(5; L_V/h)) √f_c A_c + V_w)], abnehmend mit der plastischen Duktilitätsforderung μ_pl = θ_Ed/θ_y − 1 (Definition angenommen, kein Spezifikationswert), Festigkeiten f_m/(CF γ_m); x ist die Druckzonenhöhe beim Fließen, ρ_tot zählt die gesamte Längsbewehrung, A_s1 + A_s2 + die Eingabe intermediateSteelAreaM2 (Seiten- und Stegstäbe), über b h, Zug liefert keinen Normalkraftanteil (alle Koeffizienten ungeprüfte Registerzeilen ndp.en1998.en3.shear.*); E_d ist die neue Eingabe shearForceDemandN"
+    "en": "Cyclic shear capacity V_R = (1/γ_el)[(h − x)/(2 L_V) min(N; 0.55 A_c f_c) + (1 − 0.05 min(5; μ_pl)) (0.16 max(0.5; 100 ρ_tot)(1 − 0.16 min(5; L_V/h)) √f_c A_c + V_w)] degrading with the plastic ductility demand μ_pl = θ_Ed/θ_y − 1 (definition assumed, not a spec value), strengths f_m/(CF γ_m); x is the yield neutral axis depth, ρ_tot counts all longitudinal reinforcement, A_s1 + A_s2 + the entered intermediate steel area (side and web bars), over b h, tension gives no axial term (all coefficients unverified registry rows ndp.en1998.en3.shear.*); E_d is the entered shear force demand",
+    "de": "Zyklische Querkrafttragfähigkeit V_R = (1/γ_el)[(h − x)/(2 L_V) min(N; 0,55 A_c f_c) + (1 − 0,05 min(5; μ_pl)) (0,16 max(0,5; 100 ρ_tot)(1 − 0,16 min(5; L_V/h)) √f_c A_c + V_w)], abnehmend mit der plastischen Duktilitätsforderung μ_pl = θ_Ed/θ_y − 1 (Definition angenommen, kein Spezifikationswert), Festigkeiten f_m/(CF γ_m); x ist die Druckzonenhöhe beim Fließen, ρ_tot zählt die gesamte Längsbewehrung, A_s1 + A_s2 + die eingegebene mittlere Bewehrungsfläche (Seiten- und Stegstäbe), über b h, Zug liefert keinen Normalkraftanteil (alle Koeffizienten ungeprüfte Registerzeilen ndp.en1998.en3.shear.*); E_d ist die eingegebene Querkraftbeanspruchung"
    }
   },
   {
@@ -1149,12 +1265,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".analysisMethod"
+     "en1998.3.*.analysisMethod",
+     "en1998.3.*.n2.*"
     ]
    },
    "description": {
-    "en": "Analysis methods lateral force, modal response spectrum, nonlinear static (N2 pushover with the equal displacement and short period rules) and nonlinear time history as typed kernel enum part_3_state::AnalysisMethod, gated by the knowledge level (analysis method check warns when the pushover is used at KL1); the N2 target displacement is checked at SD and NC; the nonlinear time history of EN 1998-3 is the accelerograms collection of EN 1998-1 and has no assessment-specific check; the method is the typed enum input `analysisMethod` (`derived` keeps the model-derived choice: pushover when every storey has a shear resistance), and a method the knowledge level does not permit warns with the remedies to raise the level or to choose a permitted method",
-    "de": "Berechnungsverfahren Ersatzkraft, modale Antwortspektren, nichtlinear statisch (N2-Pushover mit den Regeln gleicher Verschiebung und kurzer Perioden) und nichtlineare Zeitverlaufsberechnung als typisierte Kernaufzählung part_3_state::AnalysisMethod, begrenzt nach dem Kenntnisstand (der Nachweis des Berechnungsverfahrens warnt, wenn bei KL1 der Pushover verwendet wird); die N2-Zielverschiebung wird bei SD und NC nachgewiesen; die nichtlineare Zeitverlaufsberechnung ist die Akzelerogramm-Sammlung von EN 1998-1 ohne eigenen Bewertungsnachweis; das Verfahren ist die typisierte Aufzählungseingabe `analysisMethod` (`derived` behält die aus dem Modell abgeleitete Wahl: Pushover, wenn jedes Geschoss einen Schubwiderstand hat), und ein vom Kenntnisstand nicht erlaubtes Verfahren warnt mit den Abhilfen, die Stufe anzuheben oder ein erlaubtes Verfahren zu wählen"
+    "en": "Analysis methods lateral force, modal response spectrum, nonlinear static (N2 pushover with the equal displacement and short period rules) and nonlinear time history as typed kernel enum part_3_state::AnalysisMethod, gated by the knowledge level (analysis method check warns when the pushover is used at KL1); the N2 target displacement is checked at SD and NC; the nonlinear time history of EN 1998-3 is the accelerograms collection of EN 1998-1 and has no assessment-specific check; the method is a choice of the assessment (“derived” keeps the model-derived choice: pushover when every storey has a shear resistance), and a method the knowledge level does not permit warns with the remedies to raise the level or to choose a permitted method",
+    "de": "Berechnungsverfahren Ersatzkraft, modale Antwortspektren, nichtlinear statisch (N2-Pushover mit den Regeln gleicher Verschiebung und kurzer Perioden) und nichtlineare Zeitverlaufsberechnung als typisierte Kernaufzählung part_3_state::AnalysisMethod, begrenzt nach dem Kenntnisstand (der Nachweis des Berechnungsverfahrens warnt, wenn bei KL1 der Pushover verwendet wird); die N2-Zielverschiebung wird bei SD und NC nachgewiesen; die nichtlineare Zeitverlaufsberechnung ist die Akzelerogramm-Sammlung von EN 1998-1 ohne eigenen Bewertungsnachweis; das Verfahren ist eine Auswahl der Bewertung („abgeleitet“ behält die aus dem Modell abgeleitete Wahl: Pushover, wenn jedes Geschoss einen Schubwiderstand hat), und ein vom Kenntnisstand nicht erlaubtes Verfahren warnt mit den Abhilfen, die Stufe anzuheben oder ein erlaubtes Verfahren zu wählen"
    }
   },
   {
@@ -1164,8 +1281,8 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "C98-24 to C98-26 and C98-32 cover specific FRP confinement, effective stress and cyclic hinge contributions; C98-27 and C98-31 estimate circular and rounded-rectangular FRP lap-splice clamping. Total cyclic resistance, achieved deformation capacity, other splice cases, jacket interfaces and the full intervention procedure remain open.",
-     "de": "C98-24 bis C98-26 und C98-32 behandeln einzelne Faserverbund-Umschnürungsdrücke, wirksame Spannungen und zyklische Gelenkanteile; C98-27 und C98-31 schätzen die Faserverbund-Klemmung von Rundstützen und gerundet rechteckigen Stützen. Gesamter zyklischer Widerstand, erreichte Verformungskapazität, andere Stoßfälle, Mantelfugen und das gesamte Ertüchtigungsverfahren stehen aus."
+     "en": "C98-24 to C98-26 and C98-32 cover specific FRP confinement, effective stress and cyclic hinge contributions; C98-27 and C98-31 estimate circular and rounded-rectangular FRP lap-splice clamping. C98-56 checks total cyclic shear for a documented fully wrapped hinge. C98-65 checks near-collapse chord rotation of a wrapped rounded rectangular end with continuous bars. C98-33 reports the plastic-rotation lap factor. C98-66 checks near-collapse chord rotation for a documented wrapped straight end lap. Other splice and deformation cases, jacket interfaces and the full intervention procedure remain open.",
+     "de": "C98-24 bis C98-26 und C98-32 behandeln einzelne Faserverbund-Umschnürungsdrücke, wirksame Spannungen und zyklische Gelenkanteile; C98-27 und C98-31 schätzen die Faserverbund-Klemmung von Rundstützen und gerundet rechteckigen Stützen. C98-56 prüft den gesamten zyklischen Schubwiderstand eines dokumentierten vollständig umwickelten Gelenks. C98-65 prüft die Sehnendrehung im Versagensgrenzzustand eines umwickelten gerundet rechteckigen Endes mit durchlaufender Bewehrung. C98-33 liefert den Stoßfaktor des plastischen Drehanteils. C98-66 prüft die Sehnendrehung im Versagensgrenzzustand an einem dokumentierten umwickelten geraden Endstoß. Weitere Stoß- und Verformungsfälle, Mantelfugen und das vollständige Ertüchtigungsverfahren stehen aus."
     }
    },
    "description": {
@@ -1180,8 +1297,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".limitState",
-     ".capacity"
+     "en1998.3.*.limitState",
+     "en1998.3.*.capacity"
     ]
    },
    "description": {
@@ -1261,8 +1378,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".wall",
-     ".anchor"
+     "en1998.4.*.wall",
+     "en1998.4.*.anchor"
     ]
    },
    "description": {
@@ -1278,12 +1395,13 @@
     "kind": "check",
     "checks": [
      ".pressure",
-     ".slosh"
+     ".slosh",
+     "en1998.4.*.shear"
     ]
    },
    "description": {
-    "en": "rigid circular tank: Housner impulsive and convective masses, the Veletsos wall pressure scaled to them with the hydrostatic pressure, the hoop stress of the shell and the sloshing wave height against the freeboard (coefficient 0.84 unverified NDP); flexible-wall amplification and base uplift are not modelled",
-    "de": "starrer kreisförmiger Tank: impulsive und konvektive Massen nach Housner, der auf sie skalierte Wanddruck nach Veletsos mit hydrostatischem Druck, die Ringspannung der Schale und die Schwappwellenhöhe gegenüber dem Freibord (Koeffizient 0,84 ungeprüfter NDP); Verstärkung bei flexibler Wand und Abheben der Bodenplatte sind nicht modelliert"
+    "en": "rigid circular tank: Housner impulsive and convective masses, the Veletsos wall pressure scaled to them with the hydrostatic pressure, the base shear against V_Rd, the hoop stress of the shell and the sloshing wave height against the freeboard (coefficient 0.84 unverified NDP); flexible-wall amplification and base uplift are not modelled",
+    "de": "starrer kreisförmiger Tank: impulsive und konvektive Massen nach Housner, der auf sie skalierte Wanddruck nach Veletsos mit hydrostatischem Druck, die Fußquerkraft gegenüber V_Rd, die Ringspannung der Schale und die Schwappwellenhöhe gegenüber dem Freibord (Koeffizient 0,84 ungeprüfter NDP); Verstärkung bei flexibler Wand und Abheben der Bodenplatte sind nicht modelliert"
    }
   },
   {
@@ -1293,8 +1411,8 @@
    "realisation": {
     "kind": "not-modelled",
     "reason": {
-     "en": "ST-04 through ST-08 cover wave passage, project limit checks and specified fault-crossing protection extents; ST-10 and ST-11 record alignment, burial and interface-friction evidence. Site response, project-specific capacities and other crossing design measures require additional models.",
-     "de": "ST-04 bis ST-08 erfassen Wellendurchgang, Projektnachweise und Schutzlängen; ST-10 und ST-11 erfassen Nachweise zu Rohrleitungsführung, Verlegetiefe und Grenzflächenreibung. Standortreaktion, projektbezogene Grenzwerte und weitere konstruktive Maßnahmen erfordern zusätzliche Modelle."
+     "en": "Use the site screening to select the assessment route. The checks below cover wave passage, supplied section or joint limits, and selected fault-crossing measures. Deriving site-specific displacement demands and project resistance requires separate engineering models.",
+     "de": "Mit der Standortbewertung den Nachweisweg wählen. Die folgenden Prüfungen erfassen Wellendurchgang, vorgegebene Querschnitts- oder Verbindungsgrenzen und ausgewählte Maßnahmen an Verwerfungsquerungen. Standortspezifische Verschiebungsbeanspruchungen und Projektwiderstände erfordern gesonderte Ingenieurmodelle."
     }
    },
    "description": {
@@ -1426,7 +1544,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".period"
+     "en1998.6.*.period"
     ]
    },
    "description": {
@@ -1441,8 +1559,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".modal.massParticipation",
-     ".modal.overturning"
+     "en1998.6.*.modal.massParticipation",
+     "en1998.6.*.modal.overturning"
     ]
    },
    "description": {
@@ -1457,9 +1575,9 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     ".overturning",
-     ".interaction",
-     ".period"
+     "en1998.6.*.overturning",
+     "en1998.6.*.interaction",
+     "en1998.6.*.period"
     ]
    },
    "description": {
@@ -1515,9 +1633,586 @@
     "entry": "C98-32"
    },
    "description": {
-    "en": "Report corrected effective FRP stress and the confinement parameter for a documented wrapped rounded rectangular section; the total deformation capacity remains open.",
-    "de": "Korrigierte wirksame Faserverbundspannung und Umschnürungsparameter für einen dokumentierten umwickelten gerundet rechteckigen Querschnitt ausweisen; die gesamte Verformungskapazität bleibt offen."
+    "en": "Report corrected effective FRP stress and the confinement parameter for a documented wrapped rounded rectangular section. AS-21 uses those parameters in the scoped chord-rotation check.",
+    "de": "Korrigierte wirksame Faserverbundspannung und Umschnürungsparameter für einen dokumentierten umwickelten gerundet rechteckigen Querschnitt ausweisen. AS-21 verwendet diese Parameter im zugehörigen Sehnendrehnachweis."
+   }
+  },
+  {
+   "id": "AS-18",
+   "clause": "EN 1998-3:2005+AC:2013 A.4.4.4(3)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-33"
+   },
+   "description": {
+    "en": "Estimate the plastic-rotation reduction for documented rectangular FRP-wrapped members with straight end lap-splices. AS-22 uses the factor in the scoped chord-rotation check.",
+    "de": "Den plastischen Drehfaktor für dokumentierte rechteckige Faserverbundbauteile mit geraden Endstößen schätzen. AS-22 verwendet den Faktor für den zugehörigen Sehnendrehnachweis."
+   }
+  },
+  {
+   "id": "AS-19",
+   "clause": "EN 1998-3:2005+AC:2013 A.3.3 and A.4.4.2(9)",
+   "entity": "assessments",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1998.3.*.retrofit.frp-shear.*.verification"
+    ]
+   },
+   "description": {
+    "en": "Verify cyclic shear for a documented fully FRP-wrapped hinge associated with one assessment; this is not a complete retrofit or deformation-capacity assessment.",
+    "de": "Zyklische Querkraft eines dokumentierten vollständig mit FRP umwickelten Gelenks für eine Bewertung nachweisen; dies ist keine vollständige Ertüchtigungs- oder Verformungskapazitätsbewertung."
+   }
+  },
+  {
+   "id": "AS-20",
+   "clause": "EN 1998-3:2005+AC:2013 A.3.3 and A.4.4.2(9)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-56"
+   },
+   "description": {
+    "en": "Document a fully wrapped FRP hinge and associate it with one assessment for the scoped cyclic-shear verification.",
+    "de": "Ein vollständig mit FRP umwickeltes Gelenk dokumentieren und einer Bewertung für den begrenzten zyklischen Querkraftnachweis zuordnen."
+   }
+  },
+  {
+   "id": "ST-13",
+   "clause": "EN 1998-4:2006 §4.5.1.3(3)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-34"
+   },
+   "description": {
+    "en": "Compare the documented elastic force limit of the tank attachment with the matching pipe force amplified by an explicitly selected national γp1. The complete tank and pipe analysis remains external.",
+    "de": "Vergleicht den dokumentierten elastischen Kraftgrenzwert des Tankanschlusses mit der zugehörigen, durch einen ausdrücklich gewählten nationalen γp1 überhöhten Rohrkraft. Die vollständige Tank- und Rohrleitungsanalyse bleibt extern."
+   }
+  },
+  {
+   "id": "ST-14",
+   "clause": "EN 1998-4:2006 §6.6(3) and (4)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-35"
+   },
+   "description": {
+    "en": "Review documented strike-slip elongation direction and the project's smallest practical acute reverse-fault crossing angle; pipeline capacity and detailed ground response remain external.",
+    "de": "Dokumentierte Dehnungsrichtung aus Blattverschiebung und den kleinsten praktisch möglichen spitzen Querungswinkel bei Aufschiebung prüfen; Rohrtragfähigkeit und detaillierte Bodenreaktion bleiben extern."
+   }
+  },
+  {
+   "id": "ST-15",
+   "clause": "EN 1998-4:2006 §4.5.2.3(1) and (2)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-36"
+   },
+   "description": {
+    "en": "Determine the minimum relative displacement from the first pipe anchorage and assess a documented force mode for yielding at the tank connection, with the selected national piping overstrength factor.",
+    "de": "Die Mindestrelativverschiebung vom ersten Rohrfestpunkt ermitteln und für eine dokumentierte Kraftrichtung den Fließbeginn am Tankanschluss mit dem gewählten nationalen Überfestigkeitsbeiwert der Rohrleitung nachweisen."
+   }
+  },
+  {
+   "id": "ST-16",
+   "clause": "EN 1998-4:2006 §4.6.1(1)P–(3)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-37"
+   },
+   "description": {
+    "en": "Check the documented arrangement for tanks requiring leakage control, including individual containment where shared failure has severe consequences, and record the ULS leak-tightness assessment.",
+    "de": "Die dokumentierte Sekundärumschließung für Tanks mit Leckagebegrenzung prüfen, bei schwerwiegenden Folgen eines gemeinsamen Versagens Einzelumschließungen verlangen und den Dichtheitsnachweis im Grenzzustand der Tragfähigkeit erfassen."
+   }
+  },
+  {
+   "id": "ST-17",
+   "clause": "EN 1998-4:2006 §4.6.2(1)P–(3)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-38"
+   },
+   "description": {
+    "en": "Compare calculated wave height with freeboard where required, and record a verified roof-uplift or overflow-spillway design only in the documented lower-consequence scope.",
+    "de": "Die berechnete Wellenhöhe mit dem erforderlichen Freibord vergleichen und einen Dachnachweis für Aufwärtsdruck oder einen Überlaufnachweis nur im dokumentierten Anwendungsbereich geringerer Folgen erfassen."
+   }
+  },
+  {
+   "id": "ST-18",
+   "clause": "EN 1998-4:2006 Annex A.10.2–A.10.3",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-39"
+   },
+   "description": {
+    "en": "Compare vertical membrane compression at a documented cylindrical steel tank shell section with its elastic buckling limit at minimum seismic pressure and its elastic-plastic limit at maximum seismic pressure. Assess the base and governing sections separately.",
+    "de": "Vertikale Membrandruckspannung am dokumentierten zylindrischen Stahltankschnitt mit der elastischen Beulgrenze beim kleinsten seismischen Innendruck und der elastisch-plastischen Grenze beim größten seismischen Innendruck vergleichen. Tankfuß und maßgebende Schnitte getrennt bewerten."
+   }
+  },
+  {
+   "id": "ST-19",
+   "clause": "EN 1998-4:2006 Annex A.9.5 (A.61)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-40"
+   },
+   "description": {
+    "en": "Compare the calculated plastic hinge rotation for a documented partial base separation with the applicable rotation capacity, including the Annex assumptions for 0.20 rad.",
+    "de": "Die berechnete plastische Gelenkrotation bei dokumentiertem teilweisem Abheben mit der maßgebenden Rotationskapazität vergleichen, einschließlich der Voraussetzungen des Anhangs für 0,20 rad."
+   }
+  },
+  {
+   "id": "ST-20",
+   "clause": "EN 1998-4:2006 Annex A.10.1",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-41"
+   },
+   "description": {
+    "en": "Record both seismic stress and strain assessments at the identified wall-to-bottom corner of an anchored or unanchored steel tank, using the documented project acceptance criteria.",
+    "de": "Für den bezeichneten Wand-Boden-Anschluss eines verankerten oder unverankerten Stahltanks die seismische Spannungs- und Dehnungsbewertung anhand dokumentierter projektbezogener Kriterien erfassen."
+   }
+  },
+  {
+   "id": "ST-21",
+   "clause": "EN 1998-4:2006 Annex A.9.4 (A.60)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-42"
+   },
+   "description": {
+    "en": "Estimate the radial membrane stress for documented partial uplift with membrane-dominated behaviour. Route governing plate bending to finite-element analysis.",
+    "de": "Die radiale Membranspannung bei dokumentiertem teilweisem Abheben und überwiegender Membranbeanspruchung schätzen. Maßgebende Plattenbiegung mit der Finite-Elemente-Methode untersuchen."
+   }
+  },
+  {
+   "id": "ST-22",
+   "clause": "EN 1998-4:2006 §5.5(3)–(4) and §5.6(1)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-43"
+   },
+   "description": {
+    "en": "Verify the selected q for a non-isolated welded steel pipeline using the strict radius-to-thickness bands, then amplify the corresponding support force before comparing it with the design resistance.",
+    "de": "Den gewählten Wert q für eine geschweißte Stahlrohrleitung ohne seismische Isolierung mit strengen Radius-Wanddicken-Grenzen prüfen und die zugehörige Auflagerkraft vor dem Vergleich mit dem Bemessungswiderstand überhöhen."
+   }
+  },
+  {
+   "id": "ST-23",
+   "clause": "EN 1998-4:2006 §5.4.2(4)P–(5)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-44"
+   },
+   "description": {
+    "en": "Document separate orthogonal seismic directions and their maximum combined response. Check whether pipeline length or the route requires spatially variable ground motion.",
+    "de": "Getrennte orthogonale Erdbebenrichtungen und ihre maximale kombinierte Antwort dokumentieren. Prüfen, ob Rohrleitungslänge oder Trasse eine räumlich veränderliche Bodenbewegung erfordern."
+   }
+  },
+  {
+   "id": "ST-24",
+   "clause": "EN 1998-4:2006 §5.3.3(1)–(2)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-45"
+   },
+   "description": {
+    "en": "Determine the differential movement for a documented support pair. Use assessed ground movement where required or an applicable structural-response calculation or envelope for supports on different structures.",
+    "de": "Die Relativbewegung für ein dokumentiertes Auflagerpaar bestimmen. Erforderlichenfalls bewertete Baugrundbewegungen oder für Auflager auf unterschiedlichen Tragwerken eine geeignete Antwortberechnung oder Einhüllende verwenden."
+   }
+  },
+  {
+   "id": "ST-25",
+   "clause": "EN 1998-4:2006 §5.6(2)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-46"
+   },
+   "description": {
+    "en": "Verify joint tightness using evidence for the governing combination of axial deformation and rotation at the minimum operating seismic level.",
+    "de": "Dichtheit der Rohrverbindung anhand eines Nachweises für die maßgebende Kombination aus axialer Verformung und Verdrehung beim seismischen Mindestbetriebsniveau prüfen."
+   }
+  },
+  {
+   "id": "ST-26",
+   "clause": "EN 1998-4:2006 §5.4.2(3)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-47"
+   },
+   "description": {
+    "en": "Determine the applied acceleration for the linear-elastic lateral-force method from 1.5 times the peak of the spectrum at the identified support, or retain an independently justified project value.",
+    "de": "Die beim linear-elastischen Ersatzkraftverfahren angesetzte Beschleunigung aus dem 1,5-fachen Spektralhöchstwert am bezeichneten Auflager bestimmen oder einen gesondert begründeten Projektwert erfassen."
+   }
+  },
+  {
+   "id": "ST-27",
+   "clause": "EN 1998-4:2006 §5.4.2(4)P and EN 1998-1:2004 §4.3.3.5.1(2)–(3)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-48"
+   },
+   "description": {
+    "en": "Combine separately assessed effects from two orthogonal seismic directions for the same response component. Calculate SRSS or the governing 100% plus 30% combination.",
+    "de": "Getrennt ermittelte Effekte aus zwei orthogonalen Erdbebenrichtungen für dieselbe Antwortkomponente kombinieren. Die quadratische Summe oder die maßgebende Kombination aus 100 % und 30 % berechnen."
+   }
+  },
+  {
+   "id": "ST-28",
+   "clause": "EN 1998-4:2006 §5.4.1(1)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-49"
+   },
+   "description": {
+    "en": "Review stiffness, damping, mass properties and dynamic degrees of freedom in the pipeline model. Record how applicable foundation, fluid, support, connection and joint effects are represented.",
+    "de": "Steifigkeit, Dämpfung, Masseneigenschaften und dynamische Freiheitsgrade des Rohrleitungsmodells überprüfen. Die Berücksichtigung der einschlägigen Einflüsse von Gründung, Fluid, Tragkonstruktion und Verbindungen dokumentieren."
+   }
+  },
+  {
+   "id": "ST-29",
+   "clause": "EN 1998-4:2006 §5.2.1(1)P and (2)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-50"
+   },
+   "description": {
+    "en": "Review minimum operating system supply separately from global deformation, buckling risk and active equipment loads under the same seismic action.",
+    "de": "Für dieselbe Erdbebeneinwirkung die Versorgung beim Mindestbetriebsniveau getrennt von Gesamtverformung, Stabilitätsgefährdung und Beanspruchung aktiver Betriebsmittel überprüfen."
+   }
+  },
+  {
+   "id": "ST-30",
+   "clause": "EN 1998-4:2006 §5.1(2)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-51"
+   },
+   "description": {
+    "en": "Check piping strain and selected equipment load components from the identified support arrangement against corresponding documented facility-owner or manufacturer limits.",
+    "de": "Dehnung der Rohrleitung und gewählte Belastungskomponenten der Betriebsmittel bei bezeichneter Auflageranordnung mit zugehörigen dokumentierten Grenzen des Anlagenbetreibers oder Herstellers vergleichen."
+   }
+  },
+  {
+   "id": "ST-31",
+   "clause": "EN 1998-4:2006 §5.1(4)P–(5)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-52"
+   },
+   "description": {
+    "en": "Distinguish a single line from a documented redundant network. Consider dependencies on other lines and the actual services affected by failure.",
+    "de": "Eine Einzelleitung von einem dokumentierten redundanten Netz unterscheiden. Abhängigkeiten von anderen Leitungen und die vom Ausfall betroffenen Versorgungsfunktionen berücksichtigen."
+   }
+  },
+  {
+   "id": "ST-32",
+   "clause": "EN 1998-4:2006 §6.3.4(1)P and §6.5.1(1)–(2)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-53"
+   },
+   "description": {
+    "en": "Resolve whether wave passage alone can be considered for the documented buried segment. Identify site-specific models needed for possible concentrated or permanent soil displacement.",
+    "de": "Für den dokumentierten erdverlegten Abschnitt prüfen, ob der Wellendurchgang allein betrachtet werden kann. Standortbezogene Modelle für mögliche konzentrierte oder bleibende Bodenverschiebungen bestimmen."
+   }
+  },
+  {
+   "id": "ST-33",
+   "clause": "EN 1998-4:2006 §6.6(9)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-54"
+   },
+   "description": {
+    "en": "Review whether the selected welded steel pipe alignment develops tension with at most moderate bending, and document the project strain check against wrinkling and local buckling where compression occurs.",
+    "de": "Prüfen, ob die gewählte Trasse geschweißter Stahlrohre Zug mit höchstens mäßiger Biegung entwickelt, und bei Druck den projektbezogenen Dehnungsnachweis gegen Faltenbildung und lokales Beulen dokumentieren."
+   }
+  },
+  {
+   "id": "ST-34",
+   "clause": "EN 1998-4:2006 §6.3.3(1)P and (3)P / Annex B",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-55"
+   },
+   "description": {
+    "en": "Record the geophysical basis for the chosen wave components and apparent propagation speeds. For a documented aligned travelling-wave idealization, derive the peak ground strain and curvature as inputs to the pipe response.",
+    "de": "Geophysikalische Grundlage für gewählte Wellenanteile und scheinbare Ausbreitungsgeschwindigkeiten erfassen. Beim dokumentierten Modell einer entlang der Rohrleitung laufenden Welle maximale Bodendehnung und Krümmung als Eingaben für die Rohrbeanspruchung ermitteln."
+   }
+  },
+  {
+   "id": "ST-35",
+   "clause": "EN 1998-4:2006 §6.3.4(1)P / Annex B.1(5)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-57"
+   },
+   "description": {
+    "en": "For a documented rigid displacement between fault-side soil masses, resolve the supplied displacement vector into signed pipe-axis, horizontal side and upward pipe-normal components before assessing pipe response.",
+    "de": "Bei dokumentiertem starrem Versatz zwischen den Bodenmassen an der Verwerfung den vorgegebenen Verschiebungsvektor in vorzeichenbehaftete axiale, horizontale seitliche und nach oben gerichtete rohrnormale Komponenten zerlegen und dann die Rohrbeanspruchung prüfen."
+   }
+  },
+  {
+   "id": "ST-36",
+   "clause": "EN 1998-4:2006 §6.2.1(1)P and 6.3.1(2)P–(3)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-58"
+   },
+   "description": {
+    "en": "Record the ultimate and damage limitation evidence for the assessed hazard. Use a documented successful ultimate verification for damage limitation only for permanent ground deformation.",
+    "de": "Nachweise der Tragfähigkeit und Schadensbegrenzung für die bewertete Gefährdung erfassen. Nur bei bleibender Bodenverformung einen dokumentierten erfüllten Tragfähigkeitsnachweis für die Schadensbegrenzung heranziehen."
+   }
+  },
+  {
+   "id": "ST-37",
+   "clause": "EN 1998-4:2006 §6.6(1)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-59"
+   },
+   "description": {
+    "en": "Document the selected design at a potentially active fault crossing and its basis in cost, fault activity, rupture consequences, environmental impact and other hazards during service life.",
+    "de": "Gewählte Ausführung für eine Querung einer möglicherweise aktiven Verwerfung anhand der Kosten, Verwerfungsaktivität, Bruchfolgen, Umweltauswirkungen und weiterer Gefährdungen während der Nutzungsdauer dokumentieren."
+   }
+  },
+  {
+   "id": "ST-38",
+   "clause": "EN 1998-4:2006 §6.1(2)–(5)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-60"
+   },
+   "description": {
+    "en": "Classify the assessed single line or network using mechanical dependencies and the affected services. Record the network assessment boundary and its additional reliability basis, allowing function-based groups to share physical assets.",
+    "de": "Bewertete Einzelleitung oder bewertetes Netz nach mechanischen Abhängigkeiten und betroffenen Versorgungsfunktionen einordnen. Bewertungsgrenze und zusätzliche Zuverlässigkeitsgrundlage des Netzes dokumentieren. Funktionsbezogene Gruppen können gemeinsame physische Elemente enthalten."
+   }
+  },
+  {
+   "id": "ST-39",
+   "clause": "EN 1998-4:2006 §5.2.2(1)P–(2)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-61"
+   },
+   "description": {
+    "en": "Document location, population exposure and rupture consequences in the ultimate seismic action basis, including environmental rupture impact in the acceptable-risk basis for sensitive areas.",
+    "de": "Lage, Bevölkerungsexposition und Bruchfolgen in der Grundlage der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit dokumentieren. In umweltsensiblen Gebieten die Bruchauswirkungen in der Grundlage des vertretbaren Risikos berücksichtigen."
+   }
+  },
+  {
+   "id": "ST-40",
+   "clause": "EN 1998-4:2006 §6.2.2(1)P–(2)P and §5.2.2",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-61"
+   },
+   "description": {
+    "en": "Document location, population exposure and rupture consequences in the ultimate seismic action basis, including environmental rupture impact in the acceptable-risk basis for sensitive areas.",
+    "de": "Lage, Bevölkerungsexposition und Bruchfolgen in der Grundlage der Erdbebeneinwirkung für den Grenzzustand der Tragfähigkeit dokumentieren. In umweltsensiblen Gebieten die Bruchauswirkungen in der Grundlage des vertretbaren Risikos berücksichtigen."
+   }
+  },
+  {
+   "id": "ST-41",
+   "clause": "EN 1998-4:2006 §6.4(1)P / Annex B.2(5)–(6)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-62"
+   },
+   "description": {
+    "en": "Use a documented quasi-static axial spring idealization for a long uniform pipe to derive peak axial strain and relative soil slip under a sinusoidal ground displacement, within the project elastic ranges.",
+    "de": "Mit einem dokumentierten quasistatischen Axialfedermodell für ein langes gleichförmiges Rohr maximale Axialdehnung und relative Bodenverschiebung unter sinusförmiger Bodenverschiebung innerhalb der projektbezogenen elastischen Bereiche bestimmen."
+   }
+  },
+  {
+   "id": "ST-42",
+   "clause": "EN 1998-4:2006 §6.4(1)P / Annex B.2(5)–(6)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-63"
+   },
+   "description": {
+    "en": "Use a documented quasi-static transverse spring idealization for a long uniform pipe to derive peak curvature, bending strain and relative soil slip within the project elastic ranges.",
+    "de": "Mit einem dokumentierten quasistatischen Querfedermodell für ein langes gleichförmiges Rohr maximale Krümmung, Biegedehnung und relative Bodenverschiebung innerhalb der projektbezogenen elastischen Bereiche bestimmen."
+   }
+  },
+  {
+   "id": "ST-43",
+   "clause": "EN 1998-4:2006 §6.5.2(2)P",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-64"
+   },
+   "description": {
+    "en": "Compare the combined zero-mean axial and bending strain in welded pipe on stable soil using a documented common wavelength and phase. Check tensile strain, local buckling and documented global buckling for the same design action.",
+    "de": "Kombinierte mittelwertfreie Axial- und Biegedehnung im geschweißten Rohr in stabilem Boden bei dokumentierter gemeinsamer Wellenlänge und Phase vergleichen. Zugdehnung, lokales Knicken und dokumentiertes globales Knicken für dieselbe Bemessungssituation prüfen."
+   }
+  },
+  {
+   "id": "AS-21",
+   "clause": "EN 1998-3:2005+AC:2013 A.4.4.3(6)–(7), A.1",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-65"
+   },
+   "description": {
+    "en": "Verify near-collapse chord rotation of a wrapped rounded rectangular member end with continuous longitudinal reinforcement. Add the corrected FRP confinement increment to A.1 after verifying the unwrapped region at the documented end overstrength.",
+    "de": "Sehnendrehung im Versagensgrenzzustand am umwickelten gerundet rechteckigen Bauteilende mit durchlaufender Längsbewehrung nachweisen. Den korrigierten Umschnürungsanteil nach A.1 nach Prüfung des nicht umwickelten Bereichs bei dokumentierter Endüberfestigkeit berücksichtigen."
+   }
+  },
+  {
+   "id": "AS-22",
+   "clause": "EN 1998-3:2005+AC:2013 A.4.4.4(3), A.3.2.2(4), A.3.2.4(3)",
+   "entity": "CaseRow",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C98-66"
+   },
+   "description": {
+    "en": "Verify near-collapse chord rotation of a documented wrapped straight ribbed end lap. Combine the lap-adjusted yield component with the A.3 plastic component reduced by the FRP lap factor.",
+    "de": "Sehnendrehung im Versagensgrenzzustand an einem dokumentierten umwickelten geraden gerippten Endstoß nachweisen. Die stoßbereinigte Fließdrehung mit dem durch den Faserverbund-Stoßfaktor abgeminderten plastischen Anteil nach A.3 kombinieren."
+   }
+  },
+  {
+   "id": "BR-17",
+   "clause": "EN 1998-2 §5.3",
+   "entity": "bridges",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1998.2.*.totalShear"
+    ]
+   },
+   "description": {
+    "en": "total horizontal seismic force of the bridge: design spectrum at the fundamental period times the seismic mass, with the behaviour factor 1.5, or 1.0 from an isolation period ratio of 3, against the entered resistance V_Rd. The clause has not been compared with the printed standard.",
+    "de": "gesamte horizontale Erdbebenkraft der Brücke: Bemessungsspektrum bei der Grundperiode mal seismischer Masse, mit dem Verhaltensbeiwert 1,5 oder 1,0 ab einem Isolations-Periodenverhältnis von 3, gegenüber dem eingegebenen Widerstand V_Rd. Die Stelle ist nicht mit der gedruckten Norm verglichen."
+   }
+  },
+  {
+   "id": "BR-18",
+   "clause": "EN 1998-2 §7.1",
+   "entity": "bridges",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1998.2.*.periodRatio"
+    ]
+   },
+   "description": {
+    "en": "isolation period ratio T_isol/T_fixed: the entered ratio, from which the behaviour factor of the bridge follows, for information; without it the row stays open. The clause has not been compared with the printed standard.",
+    "de": "Isolations-Periodenverhältnis T_isol/T_fixed: das eingegebene Verhältnis, aus dem der Verhaltensbeiwert der Brücke folgt, zur Information; ohne die Eingabe bleibt die Zeile offen. Die Stelle ist nicht mit der gedruckten Norm verglichen."
+   }
+  },
+  {
+   "id": "GE-13",
+   "clause": "EN 1998-5 §5.4.1.1",
+   "entity": "foundations",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1998.5.*.bearing"
+    ]
+   },
+   "description": {
+    "en": "seismic bearing pressure under a footing: the eccentric pressure of a square footing from the weight of the supported building and the overturning moment times the overstrength factor, against the reduced entered resistance p_Rd. GE-06 covers the failure surface of Annex F. The clause has not been compared with the printed standard.",
+    "de": "seismische Sohldruckspannung unter einem Fundament: die ausmittige Pressung eines quadratischen Fundaments aus dem Gewicht des getragenen Gebäudes und dem mit dem Überfestigkeitsbeiwert erhöhten Kippmoment, gegenüber dem abgeminderten eingegebenen Widerstand p_Rd. GE-06 behandelt die Versagensfläche nach Anhang F. Die Stelle ist nicht mit der gedruckten Norm verglichen."
+   }
+  },
+  {
+   "id": "GE-14",
+   "clause": "EN 1998-5 §5.4.1.2",
+   "entity": "tieBeams",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1998.5.*.foundationAId",
+     "en1998.5.*.foundationBId"
+    ]
+   },
+   "description": {
+    "en": "ends of a foundation tie beam: both ends must name an existing foundation, otherwise the tie force of GE-08 has no basis. The clause has not been compared with the printed standard.",
+    "de": "Enden eines Fundamentbalkens: beide Enden müssen ein vorhandenes Fundament nennen, sonst fehlt der Balkenkraft aus GE-08 die Grundlage. Die Stelle ist nicht mit der gedruckten Norm verglichen."
+   }
+  },
+  {
+   "id": "ST-44",
+   "clause": "EN 1998-4:2006 Annex A.10.2–A.10.3",
+   "entity": "tankShellAssessments",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1998.4.*.shell.*"
+    ]
+   },
+   "description": {
+    "en": "steel tank shell over its full height: elastic buckling and elastic-plastic collapse at every documented section, and whether the sections cover the shell. An incomplete section list stays unverified. ST-18 compares a single section. The clause has not been compared with the printed standard.",
+    "de": "Stahlschale eines Tanks über die ganze Höhe: elastisches Beulen und elastisch-plastisches Versagen an jedem dokumentierten Schnitt und die Abdeckung der Schale durch die Schnitte. Eine unvollständige Schnittliste bleibt ungeprüft. ST-18 vergleicht einen einzelnen Schnitt. Die Stelle ist nicht mit der gedruckten Norm verglichen."
    }
   }
- ]
+ ],
+ "inputChecks": [
+  {
+   "pattern": "en1998.site.deNaConsistencyUnderEn",
+   "reason": {
+    "en": "Compares two entries of the site, the German ground combination and the ground type.",
+    "de": "Vergleicht zwei Eingaben des Standorts, die deutsche Baugrundkombination und die Baugrundklasse."
+   }
+  },
+  {
+   "pattern": "en1998.3.*.supportedBuilding",
+   "reason": {
+    "en": "Tests whether the building named by an assessment exists.",
+    "de": "Prüft, ob das in einer Beurteilung genannte Gebäude vorhanden ist."
+   }
+  },
+  {
+   "pattern": "en1998.5.*.supportedBuilding",
+   "reason": {
+    "en": "Tests whether the building named by a foundation exists.",
+    "de": "Prüft, ob das in einem Fundament genannte Gebäude vorhanden ist."
+   }
+  },
+  {
+   "pattern": "en1998.3.retrofit.frp-shear.association.*.verification",
+   "reason": {
+    "en": "Tests whether a design case for fibre reinforcement belongs to the entered member.",
+    "de": "Prüft, ob ein Bemessungsfall für Faserverstärkung zum eingegebenen Bauteil gehört."
+   }
+  }
+ ],
+ "complete": true
 }

@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "valid",
+      "kind": "valid",
+      "allowed": true
+    },
+    {
+      "id": "wrong-source-snapshot",
+      "kind": "snapshot",
+      "allowed": false
+    },
+    {
+      "id": "short-source-snapshot",
+      "kind": "snapshot-short",
+      "allowed": false
+    },
+    {
+      "id": "inner-argv",
+      "kind": "inner",
+      "allowed": false
+    },
+    {
+      "id": "outer-argv",
+      "kind": "outer",
+      "allowed": false
+    },
+    {
+      "id": "wrong-cwd",
+      "kind": "cwd",
+      "allowed": false
+    },
+    {
+      "id": "missing-terminal",
+      "kind": "terminal",
+      "allowed": false
+    },
+    {
+      "id": "failure-status",
+      "kind": "exit",
+      "allowed": false
+    },
+    {
+      "id": "signalled",
+      "kind": "signal",
+      "allowed": false
+    },
+    {
+      "id": "interrupted",
+      "kind": "interrupted",
+      "allowed": false
+    },
+    {
+      "id": "missing-start",
+      "kind": "start",
+      "allowed": false
+    },
+    {
+      "id": "duplicate-start",
+      "kind": "duplicate",
+      "allowed": false
+    },
+    {
+      "id": "mismatched-id",
+      "kind": "id",
+      "allowed": false
+    },
+    {
+      "id": "failed-end",
+      "kind": "end",
+      "allowed": false
+    },
+    {
+      "id": "record-failed",
+      "kind": "record",
+      "allowed": false
+    },
+    {
+      "id": "command-distorted",
+      "kind": "command",
+      "allowed": false
+    },
+    {
+      "id": "missing-publication",
+      "kind": "publication",
+      "allowed": false
+    },
+    {
+      "id": "wrong-site",
+      "kind": "site",
+      "allowed": false
+    },
+    {
+      "id": "wrong-count",
+      "kind": "count",
+      "allowed": false
+    },
+    {
+      "id": "wrong-bytes",
+      "kind": "bytes",
+      "allowed": false
+    },
+    {
+      "id": "wrong-output",
+      "kind": "out",
+      "allowed": false
+    },
+    {
+      "id": "changed-manifest",
+      "kind": "manifest",
+      "allowed": false
+    },
+    {
+      "id": "unchecked-inventory",
+      "kind": "inventory",
+      "allowed": false
+    },
+    {
+      "id": "outside-run-time",
+      "kind": "time",
+      "allowed": false
+    },
+    {
+      "id": "paired-nested",
+      "kind": "nested",
+      "allowed": true
+    },
+    {
+      "id": "missing-nested-finish",
+      "kind": "nested-missing",
+      "allowed": false
+    },
+    {
+      "id": "duplicate-nested-finish",
+      "kind": "nested-duplicate",
+      "allowed": false
+    },
+    {
+      "kind": "argv-snapshot",
+      "allowed": false
+    },
+    {
+      "kind": "argv-missing",
+      "allowed": false
+    },
+    {
+      "kind": "argv-duplicate",
+      "allowed": false
+    }
+  ]
+}

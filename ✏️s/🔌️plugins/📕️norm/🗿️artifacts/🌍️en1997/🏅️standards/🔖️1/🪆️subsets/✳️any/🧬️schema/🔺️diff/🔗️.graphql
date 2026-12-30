@@ -51,6 +51,8 @@ type En1997AnchorsPatch {
   minFreeLength: JSON
   testFactor: JSON
   tests: En1997AnchorsTestsRows
+  spacing: Float
+  clearSpacing: Boolean
 }
 type En1997AnchorsRemoved {
   id: String!
@@ -113,6 +115,8 @@ type En1997EmbeddedWallsPatch {
   deltaPassiveDeg: JSON
   surcharge: JSON
   undrainedStrength: JSON
+  passiveMobilisation: Float
+  clearPassiveMobilisation: Boolean
 }
 type En1997EmbeddedWallsRemoved {
   id: String!
@@ -144,17 +148,52 @@ type En1997FootingsLoadCasesMoved {
 type En1997FootingsLoadCasesPatch {
   designSituation: JSON
   verticalPermanent: JSON
-  verticalVariable: JSON
   horizontalPermanent: JSON
-  horizontalVariable: JSON
   momentPermanent: JSON
-  momentVariable: JSON
+  variableActions: En1997FootingsLoadCasesVariableActionsRows
   precautionReference: String
   clearPrecautionReference: Boolean
   precautionAssessment: String
   clearPrecautionAssessment: Boolean
-  precautionConclusion: String
+  precautionConclusion: PrecautionConclusion
   clearPrecautionConclusion: Boolean
+  horizontalPermanentLengthwise: Float
+  clearHorizontalPermanentLengthwise: Boolean
+  momentPermanentLengthwise: Float
+  clearMomentPermanentLengthwise: Boolean
+}
+type En1997FootingsLoadCasesVariableActionsInserted {
+  index: Int!
+  row: VariableAction!
+}
+type En1997FootingsLoadCasesVariableActionsModified {
+  id: String!
+  patch: En1997FootingsLoadCasesVariableActionsPatch!
+}
+type En1997FootingsLoadCasesVariableActionsMoved {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1997FootingsLoadCasesVariableActionsPatch {
+  category: JSON
+  vertical: JSON
+  horizontal: JSON
+  moment: JSON
+  horizontalLengthwise: Float
+  clearHorizontalLengthwise: Boolean
+  momentLengthwise: Float
+  clearMomentLengthwise: Boolean
+}
+type En1997FootingsLoadCasesVariableActionsRemoved {
+  id: String!
+  index: Int!
+}
+type En1997FootingsLoadCasesVariableActionsRows {
+  removed: [En1997FootingsLoadCasesVariableActionsRemoved!]!
+  inserted: [En1997FootingsLoadCasesVariableActionsInserted!]!
+  moved: [En1997FootingsLoadCasesVariableActionsMoved!]!
+  modified: [En1997FootingsLoadCasesVariableActionsModified!]!
 }
 type En1997FootingsLoadCasesRemoved {
   id: String!
@@ -386,6 +425,8 @@ type En1997PileGroupsPatch {
   singleResistance: JSON
   shaftCohesionSum: JSON
   baseCohesion: JSON
+  blockBearingFactor: Float
+  clearBlockBearingFactor: Boolean
 }
 type En1997PileGroupsRemoved {
   id: String!
@@ -419,9 +460,7 @@ type En1997PilesPatch {
   unitShaftResistance: JSON
   unitBaseResistance: JSON
   compressionPermanent: JSON
-  compressionVariable: JSON
   tensionPermanent: JSON
-  tensionVariable: JSON
   bendingStiffnessEi: JSON
   horizontalSubgradeModulus: JSON
   lateralHeadLoad: JSON
@@ -437,7 +476,38 @@ type En1997PilesPatch {
   elasticCompression: JSON
   hammerEfficiency: JSON
   concreteClass: JSON
+  variableActions: En1997PilesVariableActionsRows
   testProfiles: En1997PilesTestProfilesRows
+  shaftMobilisationSettlement: Float
+  clearShaftMobilisationSettlement: Boolean
+}
+type En1997PilesVariableActionsInserted {
+  index: Int!
+  row: PileVariableAction!
+}
+type En1997PilesVariableActionsModified {
+  id: String!
+  patch: En1997PilesVariableActionsPatch!
+}
+type En1997PilesVariableActionsMoved {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1997PilesVariableActionsPatch {
+  category: JSON
+  compression: JSON
+  tension: JSON
+}
+type En1997PilesVariableActionsRemoved {
+  id: String!
+  index: Int!
+}
+type En1997PilesVariableActionsRows {
+  removed: [En1997PilesVariableActionsRemoved!]!
+  inserted: [En1997PilesVariableActionsInserted!]!
+  moved: [En1997PilesVariableActionsMoved!]!
+  modified: [En1997PilesVariableActionsModified!]!
 }
 type En1997PilesRemoved {
   id: String!
@@ -509,6 +579,16 @@ type En1997RetainingWallsPatch {
   reinforcementSpacing: JSON
   reinforcementWidth: JSON
   reinforcementFriction: JSON
+  backfillSlopeDeg: Float
+  clearBackfillSlopeDeg: Boolean
+  backBatterDeg: Float
+  clearBackBatterDeg: Boolean
+  baseFrictionDeg: Float
+  clearBaseFrictionDeg: Boolean
+  backfillSaturatedGamma: Float
+  clearBackfillSaturatedGamma: Boolean
+  weightArm: Float
+  clearWeightArm: Boolean
 }
 type En1997RetainingWallsRemoved {
   id: String!
@@ -542,6 +622,8 @@ type En1997SlopesPatch {
   circleCentreZ: JSON
   circleRadius: JSON
   width: JSON
+  crestLoad: Float
+  clearCrestLoad: Boolean
 }
 type En1997SlopesRemoved {
   id: String!
@@ -569,9 +651,36 @@ type En1997UpliftCasesMoved {
 type En1997UpliftCasesPatch {
   permanentStabilizing: JSON
   permanentDestabilizing: JSON
-  variableDestabilizing: JSON
   porePressure: JSON
   totalStress: JSON
+  variableActions: En1997UpliftCasesVariableActionsRows
+}
+type En1997UpliftCasesVariableActionsInserted {
+  index: Int!
+  row: UpliftVariableAction!
+}
+type En1997UpliftCasesVariableActionsModified {
+  id: String!
+  patch: En1997UpliftCasesVariableActionsPatch!
+}
+type En1997UpliftCasesVariableActionsMoved {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1997UpliftCasesVariableActionsPatch {
+  category: JSON
+  destabilizing: JSON
+}
+type En1997UpliftCasesVariableActionsRemoved {
+  id: String!
+  index: Int!
+}
+type En1997UpliftCasesVariableActionsRows {
+  removed: [En1997UpliftCasesVariableActionsRemoved!]!
+  inserted: [En1997UpliftCasesVariableActionsInserted!]!
+  moved: [En1997UpliftCasesVariableActionsMoved!]!
+  modified: [En1997UpliftCasesVariableActionsModified!]!
 }
 type En1997UpliftCasesRemoved {
   id: String!

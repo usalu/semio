@@ -89,11 +89,11 @@ pub fn evaluate(q: &Inputs<'_>) -> Outcome {
     if bending_strain > strain_limit || soil_slip_m > slip_limit {
         return Ok(vec![row("outside-linear-range", CheckStatus::UnverifiedBasis, LocalizedCopy::new(
             format!("The trial response exceeds at least one documented elastic range. Use a qualified response model. Bending strain {bending_strain:.8e} with limit {strain_limit:.8e}, soil slip {soil_slip_m:.8e} m with limit {slip_limit:.8e} m ({reference})."),
-            format!("Die vorläufige Beanspruchung überschreitet mindestens einen dokumentierten elastischen Bereich. Geeignetes Beanspruchungsmodell verwenden. Biegedehnung {bending_strain:.8e} mit Grenze {strain_limit:.8e}, Bodenverschiebung {soil_slip_m:.8e} m mit Grenze {slip_limit:.8e} m ({reference})."),
+            format!("Die vorläufige Beanspruchung überschreitet mindestens einen dokumentierten elastischen Bereich. Geeignetes Beanspruchungsmodell verwenden. Biegedehnung {} mit Grenze {}, Bodenverschiebung {} m mit Grenze {} m ({reference}).", semio_s_plugin_norm_compliance::german_number(format_args!("{bending_strain:.8e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{strain_limit:.8e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{soil_slip_m:.8e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{slip_limit:.8e}"))),
         ))]);
     }
     Ok(vec![row("response", CheckStatus::Info, LocalizedCopy::new(
         format!("Transverse displacement transfer {displacement_fraction:.8e}, peak curvature {curvature_per_m:.8e} m⁻¹, peak bending strain {bending_strain:.8e}, peak relative soil slip {soil_slip_m:.8e} m ({reference})."),
-        format!("Übertragungsfaktor der Querverschiebung {displacement_fraction:.8e}, maximale Krümmung {curvature_per_m:.8e} m⁻¹, maximale Biegedehnung {bending_strain:.8e}, maximale relative Bodenverschiebung {soil_slip_m:.8e} m ({reference})."),
+        format!("Übertragungsfaktor der Querverschiebung {}, maximale Krümmung {} m⁻¹, maximale Biegedehnung {}, maximale relative Bodenverschiebung {} m ({reference}).", semio_s_plugin_norm_compliance::german_number(format_args!("{displacement_fraction:.8e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{curvature_per_m:.8e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{bending_strain:.8e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{soil_slip_m:.8e}"))),
     ))])
 }

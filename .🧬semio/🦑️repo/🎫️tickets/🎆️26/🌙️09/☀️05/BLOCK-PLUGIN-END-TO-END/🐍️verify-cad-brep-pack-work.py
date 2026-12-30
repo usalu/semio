@@ -21,11 +21,12 @@ use std::any::Any;
 impl From<&str> for Fault { fn from(_: &str)->Self{Fault} }
 #[derive(Debug)] pub struct ValueError;
 impl ValueError { pub fn invariant(_: &str)->Self{Self} }
-#[derive(Debug)] pub struct OriginalTurnFailure;
-impl From<Fault> for OriginalTurnFailure {fn from(_:Fault)->Self{Self}}
-impl From<ValueError> for OriginalTurnFailure {fn from(_:ValueError)->Self{Self}}
+#[derive(Debug)]pub enum OriginalTurnPrimary{Fault,Value}impl From<Fault> for OriginalTurnPrimary{fn from(_:Fault)->Self{Self::Fault}}
+#[derive(Debug)]pub struct OriginalTurnFailure{pub effects:RetainedCloneProgress,pub primary:OriginalTurnPrimary,pub receipt_refusal:Option<ValueError>,pub context_refusal:Option<ValueError>,pub work_refusal:Option<ValueError>}
+impl From<Fault> for OriginalTurnFailure {fn from(_:Fault)->Self{Self{effects:Default::default(),primary:OriginalTurnPrimary::Fault,receipt_refusal:None,context_refusal:None,work_refusal:None}}}
+impl From<ValueError> for OriginalTurnFailure {fn from(_:ValueError)->Self{Self{effects:Default::default(),primary:OriginalTurnPrimary::Value,receipt_refusal:None,context_refusal:None,work_refusal:None}}}
 #[derive(Default,Clone,Copy)] pub struct RetirementDemand {pub copy_bytes:usize,pub capacity_bytes:usize,pub release_bytes:usize,pub depth:usize}
-#[derive(Default,Clone,Copy)] pub struct RetainedCloneProgress {pub copied_items:usize,pub copied_bytes:usize,pub retained_capacity_bytes:usize,pub released_bytes:usize}
+#[derive(Default,Clone,Copy,Debug)] pub struct RetainedCloneProgress {pub copied_items:usize,pub copied_bytes:usize,pub retained_capacity_bytes:usize,pub released_bytes:usize}
 pub enum RetainedCloneStep { Complete(RetainedCloneProgress) }
 pub struct RetainedWorkOutcome<T> {pub result:Result<T,ValueError>,pub work:u64}
 pub enum InteractiveJobCloseStep { Pending{progress:RetainedCloneProgress},Complete{progress:RetainedCloneProgress} }
@@ -54,13 +55,13 @@ pub mod os_store {
    pub fn admit(view:View<'_>,epoch:u64,_:usize,_:&mut StepContext<'_>,out:&mut Option<Box<Self>>)->Result<bool,OriginalTurnFailure>{*out=Some(Box::new(Self{source:view.bytes.as_ptr() as usize,epoch,ready:false,empty:false}));Ok(true)}
    pub fn ready(&self)->bool{self.ready} pub fn terminal_is_empty(&self)->bool{self.empty}
    pub fn advance_demands(&self)->Result<RetirementDemand,ValueError>{Ok(Default::default())} pub fn close_demands(&self)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
-   pub fn advance(&mut self,view:View<'_>,epoch:u64,_:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.source!=view.bytes.as_ptr() as usize||self.epoch!=epoch{return Err(OriginalTurnFailure)}self.ready=true;Ok(true)}
+   pub fn advance(&mut self,view:View<'_>,epoch:u64,_:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.source!=view.bytes.as_ptr() as usize||self.epoch!=epoch{return Err(Fault.into())}self.ready=true;Ok(true)}
    pub fn take(&mut self,_:&mut StepContext<'_>,out:&mut Option<OriginalSnapshotPackOutput>)->Result<bool,OriginalTurnFailure>{*out=Some(OriginalSnapshotPackOutput{bytes:vec![1,2,3]});self.ready=false;self.empty=true;Ok(true)}
    pub fn close(&mut self,_:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.empty=true;Ok(true)}
   }
  }
 }
-''' + f'#[path = {json.dumps(str(owner),ensure_ascii=False)}] mod native_brep;\n' + 'mod work {\n' + work.read_text().split('\n',1)[1].replace('#[path = "📦️carrier.rs"]\n', '').replace('pub mod carrier;\n','') + '\n}\n' + r'''
+''' + f'#[path = {json.dumps(str(owner),ensure_ascii=False)}] mod native_brep;\n' + 'mod work {\n' + work.read_text().split('\n',1)[1].replace('#[path = "📦️carrier.rs"]\n', '').replace('pub mod carrier;\n','').replace('#[path = "📤️download.rs"]\npub mod download;\n','').replace('pub use semio_s_artifact_cad_cad_io::brep_selection as selection;\n','').replace('#[path = "🔗️selected-source.rs"]\npub mod selected_source;\n','').replace('#[path = "📦️staging.rs"]\npub mod staging;\n','').replace('#[path = "🧵️job.rs"]\npub mod job;\n','') + '\n}\n' + r'''
 fn main(){
  let case=std::env::args().nth(1).unwrap();let id=if case=="excess-id-characters"{"é".repeat(257)}else if case=="excess-id-bytes"{"a".repeat(1025)}else{String::from("owned-child")};
  let mut roster=vec![snapshot::Child{child_id:id.clone()}];

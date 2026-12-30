@@ -1,0 +1,1 @@
+[{"id":"positive","token":"0.0125","accept":true},{"id":"positive-underflow","token":"1.E-400","accept":true},{"id":"negative-underflow","token":"-1.E-400","accept":false},{"id":"positive-zero","token":"0.","accept":true},{"id":"negative-zero","token":"-0.","accept":true},{"id":"large-precise","token":"123456789012345678901234567890.123456789","accept":true}]

@@ -132,3 +132,12 @@ fn reference_markers_and_the_basis_note_are_read_from_their_ids() {
     assert!(plotted.contains(&"note:a") && !plotted.contains(&BASIS_NOTE_ID));
     assert_eq!(plotted.len() + 1, d.annotations.len());
 }
+
+#[test]
+fn an_empty_or_undefined_interval_limits_nothing() {
+    assert_eq!(Interval::new(1.0, 2.0).clamp(3.0), 2.0);
+    for interval in [Interval::new(2.0, -2.0), Interval::new(f64::NAN, 1.0), Interval::new(0.0, f64::NAN)] {
+        assert_eq!(interval.clamp(3.0), 3.0, "{interval:?}");
+        assert!(!interval.contains(3.0), "{interval:?}");
+    }
+}

@@ -5,8 +5,8 @@ use semio_s_artifact_norm_en1991_diff::{En1991Diff, En1991TieRunDelta, En1991Tie
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
 pub fn diff(payload: &ChangeTieRunPsi, base: &En1991Snapshot) -> protocol::MutationOutcome<En1991Diff> {
-    if !payload.new_psi.is_finite() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be finite.", Vec::<String>::new());
+    if !(payload.new_psi.is_finite() && payload.new_psi >= 0.0) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be at least 0.", Vec::<String>::new());
     }
     let Some(r0) = base.tie_runs.iter().find(|row| row.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Tie run {} does not exist.", payload.id), [payload.id.clone()]);

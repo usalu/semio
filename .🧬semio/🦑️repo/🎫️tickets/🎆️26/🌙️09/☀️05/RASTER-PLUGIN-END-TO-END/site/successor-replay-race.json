@@ -1,0 +1,128 @@
+{
+  "document": "drawing",
+  "first": [
+    1,
+    2,
+    3
+  ],
+  "second": [
+    4,
+    5,
+    6
+  ],
+  "staleHeldExpected": [
+    [
+      1,
+      2,
+      3
+    ]
+  ],
+  "secondCrashExpected": [
+    [
+      1,
+      2,
+      3
+    ],
+    [
+      4,
+      5,
+      6
+    ]
+  ],
+  "archiveCases": [
+    {
+      "name": "unrelated held archive",
+      "covered": [],
+      "remaining": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "exact coverage of second edit",
+      "covered": [
+        1
+      ],
+      "remaining": [
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "name": "exact coverage of both edits",
+      "covered": [
+        0,
+        1
+      ],
+      "remaining": []
+    },
+    {
+      "name": "malformed coverage",
+      "covered": [
+        0,
+        2
+      ],
+      "remaining": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "duplicate coverage indices",
+      "covered": [
+        0,
+        0
+      ],
+      "remaining": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    },
+    {
+      "name": "unordered coverage indices",
+      "covered": [
+        1,
+        0
+      ],
+      "remaining": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ]
+      ]
+    }
+  ]
+}

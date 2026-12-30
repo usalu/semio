@@ -1,0 +1,70 @@
+{
+  "schema": "semio.pdf-split-startup-cases/v1",
+  "cases": [
+    {
+      "id": "descriptor-only-parent",
+      "parent": "ok",
+      "pdf": "ok",
+      "expect": true
+    },
+    {
+      "id": "parent-absent",
+      "parent": "absent",
+      "pdf": "ok",
+      "expect": true
+    },
+    {
+      "id": "parent-failed",
+      "parent": "failed",
+      "pdf": "ok",
+      "expect": false
+    },
+    {
+      "id": "parent-pending",
+      "parent": "pending",
+      "pdf": "ok",
+      "expect": false
+    },
+    {
+      "id": "pdf-missing-core",
+      "parent": "ok",
+      "pdf": "missing-core",
+      "expect": false
+    },
+    {
+      "id": "pdf-head-core",
+      "parent": "ok",
+      "pdf": "head-core",
+      "expect": false
+    },
+    {
+      "id": "pdf-failed-after-success",
+      "parent": "ok",
+      "pdf": "failed-extra",
+      "expect": false
+    },
+    {
+      "id": "observer-dropped",
+      "parent": "ok",
+      "pdf": "ok",
+      "dropped": 1,
+      "expect": false
+    },
+    {
+      "id": "no-worker",
+      "parent": "ok",
+      "pdf": "ok",
+      "workerLanes": 0,
+      "expect": false
+    },
+    {
+      "id": "observer-error",
+      "parent": "ok",
+      "pdf": "ok",
+      "errors": [
+        "bad"
+      ],
+      "expect": false
+    }
+  ]
+}

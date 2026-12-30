@@ -135,3 +135,11 @@ R167 was staged and independently verified at 11:45 UTC (eight files, 6,458,870 
 R168 was staged and independently verified on 29 December at 11:55 UTC (eight files, 6,459,213 bytes, `c10859a864e328c16d262f5d72ef3f056c2e8491b92e9e952ebbf1aced408ca1`). The replacement guard conserves unapplied inspector drafts, polygonal IFC4.3 type geometry renders, and its Chromium native export was byte-identical. [R168 release evidence](ifc-r168-release.md)
 
 R169 was staged and independently verified on 29 December at 12:04 UTC (eight files, 6,460,356 bytes, `505b6cde555215d4c5bb896d218ef1edfea00a3157668e17aeaa3a2f8d507be1`). The type camera fits its geometry and restores the placed camera. The large preview scheduler rejects obsolete publication and stale mesh picks. [R169 release evidence](ifc-r169-release.md)
+
+R170 was staged and independently verified on 29 December at 12:11 UTC (eight files, 6,460,764 bytes, `878c72ec8bda6ac503d7fd94b7bf4b03c2d20cc65cf7847289db38e06d5acaf2`). Browser unload protection now covers unapplied inspector drafts and detaches after reverting or discarding them. [R170 release evidence](ifc-r170-release.md)
+
+R171 was staged and independently verified on 29 December at 12:17 UTC. Fit View and Home preserve orientation while fitting the current bounds, and extruded type geometry previews with an IFC byte-exact Chromium export. [R171 release evidence](ifc-r171-release.md)
+
+R172 was staged and independently verified at 12:22 UTC (eight files, 6,461,694 bytes, `c4b764fec61c7d04a187c77aecef89c7139d9ac91c3f003fe45e8122beb8dcab`). Revolved type geometry uses the declared angle unit, including a full turn in degrees, and exported byte-identical IFC from Chromium. [R172 release evidence](ifc-r172-release.md)
+
+R173 was staged and independently verified on 29 December at 12:28 UTC (eight files, 6,461,902 bytes, `2d3eb0f5926c04f812b5cbcde55bc18b3b8c42b0a8172f85d4499179b325adce`). IFC4.3 faceted BRep type previews include void shells. Chromium rendered the official basin type and exported its exact source. [R173 release evidence](ifc-r173-release.md)

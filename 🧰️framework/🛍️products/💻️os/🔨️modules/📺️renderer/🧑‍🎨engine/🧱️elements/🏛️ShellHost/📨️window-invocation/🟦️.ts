@@ -89,6 +89,11 @@ export function releaseWindowPointersV1(root: Element | null): void {
   }
 }
 
+/** 🪟️ Addresses a typed lifecycle event to one exact pane. */
+export function windowHostEventActionV1(controllerId: string, windowId: string, kind: HostEventKind): ActionDescriptor {
+  return { controllerId, action: HOST_EVENT_ACTION_ID, args: { windowId, kind } };
+}
+
 /** 📨️ Forwards a window pane's focus loss and its lost pointer capture to the program as `hostEvent{windowId, kind}`, so
  * an open gesture there ends without a trace. A focus loss is forwarded only while a gesture can be open: a pointer or key
  * is held down in the pane, a surface in it states a running gesture (`data-gesture-open`), or `gestureMayBeOpen` says so
@@ -96,7 +101,7 @@ export function releaseWindowPointersV1(root: Element | null): void {
  * no blur, and the implicit capture release after the pane's own `pointerup` is no loss — a `pointercancel` or a capture
  * taken away is. */
 export function windowHostEventHandlersV1(controllerId: string, windowId: string, onAction: (action: ActionDescriptor) => unknown, gestureMayBeOpen: () => boolean): Pick<React.ComponentPropsWithoutRef<"div">, "onBlur" | "onPointerDownCapture" | "onPointerUpCapture" | "onPointerCancelCapture" | "onLostPointerCapture" | "onKeyDownCapture" | "onKeyUpCapture"> {
-  const forward = (kind: HostEventKind) => void onAction({ controllerId, action: HOST_EVENT_ACTION_ID, args: { windowId, kind } });
+  const forward = (kind: HostEventKind) => void onAction(windowHostEventActionV1(controllerId, windowId, kind));
   return {
     onBlur: (event) => {
       const target = event.relatedTarget;

@@ -1,0 +1,415 @@
+Restores three lines another machine (g1-m14, 23 Dec 10:41) wrote over from an older version: the two show-mode descriptions (graph/result are not show modes; law: 👁️show-modes.test.ts) and the example options read from examples().
+
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+@@ -395,17 +395,7 @@
+                     ActionArgDef::text("widgetId", LocalizedLabel::native("Export output", "Exportausgabe")),
+                 ])
+                 .command_args("setActiveExample", vec![
+-                    ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), vec![
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_HEX_COLUMN, LocalizedLabel::native("Hexagonal Mushroom Column", "Sechseckige Pilzsäule")),
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_MESH_WORKBENCH, LocalizedLabel::native("Mesh Workbench", "Netzwerkstatt")),
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_RECT_EXTRUDE, LocalizedLabel::native("Rectangle Extrude Volume", "Rechteck-Extrusionsvolumen")),
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_SPHERE_TORUS, LocalizedLabel::native("Sphere Cut With Torus", "Kugel mit Torus geschnitten")),
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_BOX_FILLET, LocalizedLabel::native("Box Fillet Preview", "Kantenrundung Vorschau")),
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_SPHERE_BOX_FUSE, LocalizedLabel::native("Sphere Box Fuse", "Kugel und Quader vereinen")),
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_FACE_SWEEP_EXTRUDE, LocalizedLabel::native("Face Sweep Extrude", "Fläche extrudieren")),
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_RECTANGLE_WIRE, LocalizedLabel::native("Rectangle Wire Preview", "Rechteck-Draht Vorschau")),
+-                        ActionArgOption::new(semio_s_artifact_procedural_3d_model::PROCEDURAL_EXAMPLE_BOX_SHELL, LocalizedLabel::native("Box Shell Preview", "Hohlkörper Vorschau")),
+-                    ]).required(),
++                    ActionArgDef::select("exampleId", LocalizedLabel::native("Example", "Beispiel"), semio_s_artifact_procedural_3d_editor::examples().iter().map(|example| ActionArgOption::new(example.id(), example.label().clone())).collect()).required(),
+                 ])
+                 .utility(UtilityDefinition { group: Some("transform".into()), ..UtilityDefinition::new("move", LocalizedLabel::native("Move", "Verschieben"), "move") })
+                 .utility(UtilityDefinition { group: Some("transform".into()), ..UtilityDefinition::new("rotate", LocalizedLabel::native("Rotate", "Drehen"), "rotate-cw") })
+@@ -522,7 +512,7 @@
+                 .action_describe("addWidget", LocalizedLabel::native("Adds a new widget of the given kind (an input or an operator of the 3D generator graph) to the canvas.", "Fügt der Fläche ein neues Widget der angegebenen Art hinzu (eine Eingabe oder einen Operator des 3D-Generatorgraphen)."))
+                 .action_describe("removeWidget", LocalizedLabel::native("Removes one widget by id from the generator graph together with its connections.", "Entfernt ein Widget anhand seiner Id samt seiner Verbindungen aus dem Generatorgraphen."))
+                 .action_describe("reorganize", LocalizedLabel::native("Lays out every widget of the generator graph automatically from left to right, overwriting their manual positions.", "Ordnet alle Widgets des Generatorgraphen automatisch von links nach rechts an und überschreibt ihre manuellen Positionen."))
+-                .action_describe("setShowMode", LocalizedLabel::native("Sets what the editor shows, such as the generator graph or the generated result; only the view changes.", "Legt fest, was der Editor zeigt, etwa den Generatorgraphen oder das erzeugte Ergebnis; nur die Ansicht ändert sich."))
++                .action_describe("setShowMode", LocalizedLabel::native("Sets how the 3D preview draws the generated result: shaded, shaded + edges, wireframe or points; only the view changes.", "Legt fest, wie die 3D-Vorschau das erzeugte Ergebnis zeichnet: schattiert, schattiert + Kanten, Drahtgitter oder Punkte; nur die Ansicht ändert sich."))
+                 .action_describe("editMeshSelection", LocalizedLabel::native("Edits the faces, edges, or vertices selected in the preview by inserting an adjustable mesh widget; downstream geometry and analysis follow the edit.", "Bearbeitet die in der Vorschau ausgewählten Flächen, Kanten oder Eckpunkte mit einem einstellbaren Netz-Widget; nachgelagerte Geometrie und Analyse folgen der Änderung."))
+                 .action_describe("knifeMeshSelection", LocalizedLabel::native("Cuts one selected mesh face along the line through two points. The cut remains editable and downstream measurements update.", "Schneidet eine ausgewählte Netzfläche entlang der Geraden durch zwei Punkte. Der Schnitt bleibt einstellbar und nachgelagerte Messungen werden aktualisiert."))
+                 .action_describe("setWidgetInput", LocalizedLabel::native("Sets the value of one input of a widget in the generator graph, which regenerates the dependent geometry.", "Setzt den Wert eines Eingangs eines Elements im Generatorgraphen, wodurch die abhängige Geometrie neu erzeugt wird."))
+@@ -547,7 +537,7 @@
+                 .action_describe("exportDocument", LocalizedLabel::native("Writes the generated 3D result in the chosen format to a downloaded file on the user's machine.", "Schreibt das erzeugte 3D-Ergebnis im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."))
+                 .action_describe("cancelExport", LocalizedLabel::native("Stops the STEP file being written; no file is downloaded and the document stays unchanged.", "Bricht das Schreiben der STEP-Datei ab; es wird keine Datei heruntergeladen und das Dokument bleibt unverändert."))
+                 .action_describe("importDocument", LocalizedLabel::native("Takes the picked file: a 3D file joins the generator graph as its content and an import node in one undoable step; a generator document replaces the whole document, which cannot be undone.", "Übernimmt die gewählte Datei: eine 3D-Datei kommt in einem rückgängig machbaren Schritt mit Inhalt und Importknoten zum Generatorgraphen hinzu; ein Generatordokument ersetzt das ganze Dokument, was sich nicht rückgängig machen lässt."))
+-                .action_describe("cycleShowMode", LocalizedLabel::native("Switches the editor to the next show mode in turn (such as graph, result or wireframe); only the view changes.", "Wechselt den Editor reihum in den nächsten Anzeigemodus (etwa Graph, Ergebnis oder Drahtgitter); nur die Ansicht ändert sich."))
++                .action_describe("cycleShowMode", LocalizedLabel::native("Switches the 3D preview to the next show mode in turn (shaded, shaded + edges, wireframe, points); only the view changes.", "Wechselt die 3D-Vorschau reihum in den nächsten Anzeigemodus (schattiert, schattiert + Kanten, Drahtgitter, Punkte); nur die Ansicht ändert sich."))
+                 .action_describe("cycleLodMode", LocalizedLabel::native("Switches the 3D preview to the next level of detail in turn; only the view changes.", "Wechselt die 3D-Vorschau reihum zur nächsten Detailstufe; nur die Ansicht ändert sich."))
+                 .action_audience("nodeGraphEdit", semio_plugin::CapabilityAudience::Input)
+                 .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
+@@ -25,7 +25,7 @@
+       "target": "sequence-runtime",
+       "path": "🧪️tests/🎬️sequence-runtime/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "dbbff774d5abb40300027b8bfe40ce6f24e644036cb9287811f076227a756ee9",
++      "sha256": "9194e53893cf60978a2a8be1d2ef8332a89eca534eca176ad205978438c566bf",
+       "laws": [
+         "run_executes_default_snapshot_and_records_scope",
+         "function_steps_use_data_ports_without_visible_execution_pins",
+@@ -48,7 +48,7 @@
+       "target": "generation3d-example-geometry",
+       "path": "🧪️tests/🧩️generation3d-example-geometry/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🧩️geometry/🦀️.rs",
+-      "sha256": "ca4c154dff409721e14a7f67f005351520c04b01c9eaf699a2f67f6f055877d5",
++      "sha256": "711a51e1e639e39a046add863b3195d7959b7523d2a95a581cf5a2d0394fc130",
+       "tree": true,
+       "laws": [
+         "the_budget_calibration_is_deterministic_and_never_narrows_a_ceiling",
+@@ -76,7 +76,7 @@
+       "target": "generation3d-incremental-eval",
+       "path": "🧪️tests/🔁️generation3d-incremental-eval/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔁️incremental/🦀️.rs",
+-      "sha256": "d8506896e483faf65975cea96f0e53f7609ad9b7f502e5f753e21ad2dff96951",
++      "sha256": "34889821c3460ccb7d9317d67cf559c4b4b74e3b415a7a5188fa726ee05bd20a",
+       "laws": [
+         "an_edit_dirties_its_own_branch_and_leaves_every_other_node_to_free_ride",
+         "a_burst_of_values_costs_one_dirty_branch_per_value_and_never_a_growing_one",
+@@ -92,7 +92,7 @@
+       "target": "sequence-runtime",
+       "path": "🧪️tests/🎬️sequence-runtime/🪟️windows/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📽️main/🎚️config/🧪️tests/🔬️window/🦀️.rs",
+-      "sha256": "fb3a1aaf0b0e401eaa0339db8eb8d98a030b46dfb40b758cf733f4ca88c4013e",
++      "sha256": "61c5293242e52f08da23811155feb886901d3f7e939d9646a0160aca723c28a0",
+       "laws": [
+         "windows::sequence_window_ownership_runtime_isolates_restores_and_resets_exact_windows"
+       ],
+@@ -116,7 +116,7 @@
+       "target": "generation3d-app-laws-viewer-preview-eval",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "06c9946e8bd5418d10117b4551a07ae4942c8f82703e6a6c256bb976f678405c",
++      "sha256": "9208ff21d23ff5170f3fe994ba79229f02dfaab901815013aa4952fe47136733",
+       "laws": [
+         "preview_eval_tests_laws::laws::a_hop_carries_the_window_id_and_kind_it_was_addressed_to",
+         "preview_eval_tests_laws::laws::only_declared_preview_kinds_are_evaluation_windows",
+@@ -136,7 +136,7 @@
+       "target": "generation3d-app-laws-viewer-preview-eval",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🖼️publication-and-cancel-laws/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "266e37a5c58b77550e124d83166c3b09cf4568b7773f972d962f9e138cd27780",
++      "sha256": "351283f4aa0c1c923d581fff57fae062a1a63249f4afa9e4171c87f591fef64e",
+       "laws": [
+         "preview_eval_tests_laws::laws::publication_and_cancel_laws::geometry_inference_dependencies_include_sources_and_wiring_without_presentation",
+         "preview_eval_tests_laws::laws::publication_and_cancel_laws::bounded_cancel_replies_poll_the_same_capability_without_rearming_evaluation",
+@@ -176,7 +176,7 @@
+       "target": "generation3d-app-laws-viewer",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "bc566548f39ac0239ff0167c725cac57ca39563f2d476934a0b23500ea1bbdea",
++      "sha256": "26c3dc7cee062cab7f65d4d4e670020f5ac5a9a3dc4fb83556edf81cd683d7a4",
+       "laws": [
+         "viewer_domain::viewer_laws::create_generation3d_viewer_builds_a_definition_for_the_viewer_role",
+         "viewer_domain::viewer_laws::viewer_dialect_matches_the_artifact_coordinate",
+@@ -193,7 +193,7 @@
+       "target": "generation3d-app-laws-viewer-eval-chain",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️status-contract/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️status-contract/🦀️.rs",
+-      "sha256": "84236efc222d8676115bf09d01e1ad0f837f196cfe28bbca7e03d4c6dc6edf34",
++      "sha256": "ffe7951dec770d0722d4640c3f7ef2bd9f8c3f425f0b6507e1aba235d9a654d5",
+       "laws": [
+         "viewer_generation3d_status_contract_tests_laws::laws::the_viewer_preview_status_obeys_the_shared_contract_in_every_state",
+         "viewer_generation3d_status_contract_tests_laws::laws::the_published_progress_ratio_is_monotone_and_advances_across_one_evaluation",
+@@ -325,7 +325,7 @@
+       "target": "generation3d-app-laws-editor-modes",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "97a2c7a92f9932f90b94a494499631748e7bcea327a586b28a08a2157f82f8ea",
++      "sha256": "1cc01aefa4656c19807c1dfe40dc3374e0adadae4679767a268b02eebba23429",
+       "laws": [
+         "editor_generation3d_panels_inspection_tests_laws::laws::inspector_shows_no_selection_by_default",
+         "editor_generation3d_panels_inspection_tests_laws::laws::inspector_slider_control_rides_on_a_tree_row",
+@@ -356,7 +356,7 @@
+       "target": "generation3d-app-laws-editor-structure",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️fold-contract/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️fold-contract/🦀️.rs",
+-      "sha256": "92a91e8ba706754f0966cfe6f10c01487f408eb2eacc0088a06f6258373f66ef",
++      "sha256": "c0947e7e0bf90ea6c02f90b427bc0a7f0b51a62ec14b8a0e1777b5ae541dd9b8",
+       "laws": [
+         "editor_generation3d_fold_contract_laws::laws::both_durable_lanes_derive_their_footprint_from_the_mutation",
+         "editor_generation3d_fold_contract_laws::laws::interaction_select_publishes_through_the_retained_typed_path"
+@@ -409,7 +409,7 @@
+       "target": "generation3d-app-laws-editor-surface",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "dc5735a53442204e82fc848e496dea54b50613817e4e750acebb31a475164886",
++      "sha256": "3c8e5725dd0da4e9a8d2f95adbd2f47be50da264093c93bd3607ad293a7b7a97",
+       "laws": [
+         "editor_domain::editor_laws::preview_eval_exact_window_transient_isolates_and_resets_in_the_registered_app",
+         "editor_domain::editor_laws::generation_preview_is_one_evaluation_shared_by_two_generation_windows",
+@@ -427,7 +427,7 @@
+       "target": "generation3d-app-laws-editor-surface",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪟️window-and-menu-laws/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "da6a627e06a8eacf2ae4f05254120fd2059439cd77db7b7456ad513835a738ed",
++      "sha256": "775993a74181ecaeb32c883d276eb6c425ed9e22d30756ae4fce51cda0598dee",
+       "laws": [
+         "editor_domain::editor_laws::declared_actions_bridge_to_commands",
+         "editor_domain::editor_laws::node_graph_viewport_decodes_an_absent_viewport_as_identity_and_refuses_a_malformed_one",
+@@ -453,7 +453,7 @@
+       "target": "generation3d-app-laws-editor-unit",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🧮️engine-compute/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "223c41fae2b544de812d99cfc6d109db6878c2c8a2c9377528de2f4770389563",
++      "sha256": "d5773425ad9a3a41d5507d887bc4e6b0c3147199a022df7eb58642d70aefd0c9",
+       "laws": [
+         "editor_domain::editor_laws::preview_payload_has_meshes_and_instances",
+         "editor_domain::editor_laws::document_from_mesh_rejects_empty_or_invalid_geometry",
+@@ -468,7 +468,6 @@
+         "editor_domain::editor_laws::preview_payload_channel_qualifies_ids_across_two_output_channels",
+         "editor_domain::editor_laws::preview_payload_flattens_a_list_channel_into_indexed_instances",
+         "editor_domain::editor_laws::preview_payload_emits_no_instance_for_a_pure_data_channel",
+-        "editor_domain::editor_laws::preview_marks_resolve_node_channel_and_instance_ids",
+         "editor_domain::editor_laws::preview_payload_marks_every_channel_of_a_hovered_node",
+         "editor_domain::editor_laws::preview_payload_marks_only_the_hovered_channel",
+         "editor_domain::editor_laws::graph_marks_project_instance_hover_back_onto_its_node_and_port",
+@@ -527,7 +526,7 @@
+       "target": "generation3d-app-laws-editor-unit-mesh",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🪄️mesh-component-laws/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "7cb130802d630d4aa8b66f2db169a616d03ab662faab8d586db66bbe9cbb8395",
++      "sha256": "e3d487865c71eef56ee88e70a733b8478404c89bfff1fd1310843d2420782b34",
+       "laws": [
+         "editor_domain::editor_laws::mesh_gumball_splices_typed_transforms_and_preserves_analysis_consumers",
+         "editor_domain::editor_laws::mesh_component_edits_insert_typed_widgets_and_update_downstream_analysis",
+@@ -546,7 +545,7 @@
+       "target": "generation3d-app-laws-editor-modes",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🚪️archive-and-brep-laws/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "e8b9abb48db1e139d8811f7e1ac06c19b1a8b022606d1fdcbb5db586962fc4e1",
++      "sha256": "94836815d3e66ad6163ee69f0f3671ff59ccd898fd7a1212845418fc0f8a51c1",
+       "laws": [
+         "editor_domain::editor_laws::a_document_archive_loads_into_a_fresh_instance_through_the_import_door",
+         "editor_domain::editor_laws::a_hub_genesis_pair_is_produced_and_parses_back_without_trapping",
+@@ -559,7 +558,7 @@
+       "target": "generation3d-app-laws-editor-structure",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️tick-addressing/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️tick-addressing/🦀️.rs",
+-      "sha256": "4739ce9d02e7c9de94570fc1a50f7d57919498f1c056e18a11241a9584a28f79",
++      "sha256": "4fde45196c93d04b083816e97e97c1cc579622591cdc2043581e12036c35026f",
+       "laws": [
+         "editor_generation3d_tick_addressing_laws::laws::every_run_hop_names_a_preview_window_that_is_actually_attached",
+         "editor_generation3d_tick_addressing_laws::laws::only_a_preview_addressed_tick_passes_the_retained_preflight",
+@@ -597,7 +596,7 @@
+       "target": "generation3d-app-laws-editor-structure",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎚️slider-values/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🎚️slider-values/🦀️.rs",
+-      "sha256": "b4a826c441d00e435b108a7912c01679b8303a45ecbdcc621f6dbccf4e31c8b4",
++      "sha256": "910d4904e14535cf04a0d652e44cc2eeff5eb880c01557b80ecccb44cc9a09d4",
+       "laws": [
+         "editor_generation3d_slider_values_laws::laws::every_moved_slider_converges_on_the_geometry_its_released_value_makes"
+       ],
+@@ -619,7 +618,7 @@
+       "target": "generation3d-app-laws-editor-modes",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/📝️form/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/📝️form/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "ad2a9dd2c55d2bcf449f058949c98bdb3a582fc0d0efba2d2251c4193f1fb13a",
++      "sha256": "5cd6058f1a316c84979e2e7c91607ebddda48ea4de04f56686b36bbe2de245e4",
+       "laws": [
+         "editor_generation3d_modes_generate_windows_form_tests_laws::laws::generate_form_hints_without_a_selected_generation",
+         "editor_generation3d_modes_generate_windows_form_tests_laws::laws::a_selected_generation_turns_the_form_into_bound_controls",
+@@ -712,7 +711,7 @@
+       "target": "generation3d-app-laws-editor-structure",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎚️set-widget-input/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "81476e339fb99cd6a88901e6e19b0b4ec06fd0dbd4de377eaa120f87e0ec56a6",
++      "sha256": "02deb66d115b03098e9ce4e29f3eb7273be09d493f3aa3513f815f8fe610e68f",
+       "laws": [
+         "editor_generation3d_commands_set_widget_input_tests_laws::laws::widget_input_publication_supports_scalar_events_and_undo_redo",
+         "editor_generation3d_commands_set_widget_input_tests_laws::laws::widget_input_collection_actions_publish_evaluate_and_restore_history",
+@@ -737,7 +736,7 @@
+       "target": "generation3d-app-laws-editor-commands",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✅️flow-eval-resolve/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✅️flow-eval-resolve/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "69f6c84af4482013bafc524bf3225e534fb90aed64c634c7fef4102a7a5567b2",
++      "sha256": "95c34174805cd35e899f3f32f73a12b02062964bbd79bbd8bda13149dc56827a",
+       "laws": [
+         "editor_generation3d_commands_flow_eval_resolve_tests_laws::laws::eval_result_seeds_the_node_cache_and_owes_the_run_one_hop"
+       ],
+@@ -747,7 +746,7 @@
+       "target": "generation3d-app-laws-editor-commands",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✅️flow-eval-resolve/🧪️tests/🔬️budget/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✅️flow-eval-resolve/🧪️tests/🔬️budget/🦀️.rs",
+-      "sha256": "b08bc80074fa861ad86fbdcb6974c54e28103cc3af8f3dccd2d9f37cd25a684b",
++      "sha256": "1eac8da6f0fd121f65a2a1fd6b0cab25e2f3b1fc0c19f8d082e550f5658cb39a",
+       "laws": [
+         "editor_generation3d_commands_flow_eval_resolve_budget_laws::laws::the_evaluate_budget_envelope_obeys_its_fixture_end_to_end",
+         "editor_generation3d_commands_flow_eval_resolve_budget_laws::laws::every_declared_job_phase_tag_projects_to_its_declared_surface_phase",
+@@ -797,7 +796,7 @@
+       "target": "generation3d-app-laws-editor-commands",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/➖️remove-widget/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/➖️remove-widget/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "09ca4b0d22e52d16ceac81e5706598ee84a70edd3ab4bdb8dc7d6fb3616abc9c",
++      "sha256": "70008429572bcebd3595eed1a1403123464bcb1aa77d6e0f5a8cc65094fe375a",
+       "laws": [
+         "editor_generation3d_commands_remove_widget_tests_laws::laws::add_widget_action_appends_widget",
+         "editor_generation3d_commands_remove_widget_tests_laws::laws::patch_flow_widgets_edits_slider_value",
+@@ -810,7 +809,7 @@
+       "target": "generation3d-app-laws-editor-commands",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "7a50bd2cbb1ac8b735ee86546cef0d62d6bd1bc4718a6ab434314f1006cb1efc",
++      "sha256": "0069525c78bf5f2fc07c724a25d4009940bd474e3626ca0f09b139c2f9c9971b",
+       "laws": [
+         "editor_generation3d_commands_add_widget_tests_laws::laws::catalogue_descriptors_survive_action_decode_and_retained_publication",
+         "editor_generation3d_commands_add_widget_tests_laws::laws::rejected_creation_returns_a_fault_and_leaves_the_document_unchanged",
+@@ -866,7 +865,7 @@
+       "target": "generation3d-app-laws-editor-commands",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔓️flow-eval-release/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔓️flow-eval-release/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "840f9d4fe87c809158d4003f96bde4560eb839073883929f1e20faa36a5a6bfa",
++      "sha256": "f97bce4c6731e4a833e38e9005547e5009201cc468ff9866eebd3ec531a22e4d",
+       "laws": [
+         "editor_generation3d_commands_flow_eval_release_tests_laws::laws::the_release_hop_emits_the_declared_kernel_release_through_the_command_row"
+       ],
+@@ -933,7 +932,7 @@
+       "target": "generation3d-app-laws-editor-surface",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔪️knife-mesh-selection/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🔪️knife-mesh-selection/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "912065fdbef5ca4fc41966d1fccea45ccac109679579d221eba5f30231ec612c",
++      "sha256": "726769f6c423596e01e40a6e3835f28d4d78e12d4466ffa2b8b9ee9c051a233a",
+       "laws": [
+         "editor_generation3d_knife_mesh_selection_tests_laws::laws::knife_selection_parameters_match_shared_fixtures",
+         "editor_generation3d_knife_mesh_selection_tests_laws::laws::knife_selection_splices_a_typed_widget_and_preserves_analysis",
+@@ -966,7 +965,7 @@
+       "target": "generation3d-app-laws-editor-surface",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↔️translate-selection/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/↔️translate-selection/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "73b6667257e85e092c04dbd14644c32e562ebf5aaad927c5dea2c6d3f9b60de0",
++      "sha256": "1bcb535ba5ed551efe5c5f380c8b2c88f7846e8ab37a9a60f74c8243202dfb8e",
+       "laws": [
+         "editor_generation3d_commands_translate_selection_tests_laws::laws::translate_selection_persists_transform_into_flow_graph"
+       ],
+@@ -976,7 +975,7 @@
+       "target": "generation3d-app-laws-editor-surface",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🧪️tests/🔬️unit/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️selection/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "bd5299712de2ebf9c940fa6a5f11a55c81b06e17744da8db1c8b229d75914df1",
++      "sha256": "7dae89847413779b11771c854ee66591f54b4f372e86ef528b58343789cb7072",
+       "laws": [
+         "editor_generation3d_selection_tests_laws::laws::mesh_component_vertices_match_evaluated_topology_fixtures",
+         "editor_generation3d_selection_tests_laws::laws::mesh_component_cached_validation_rejects_stale_indices_without_evaluation",
+@@ -997,7 +996,7 @@
+         "kind": "lib",
+         "name": "semio_s_artifact_procedural_3d_viewer"
+       },
+-      "sha256": "648129e1ddd47f2d1a6d101a9120b604841f822f564ed9fde060510e50403164",
++      "sha256": "6065b9e19e96025b5ec7419c666cb5fd8d0e2e53596a801bff2fea610204eea7",
+       "laws": [
+         "unit_tests::every_declared_viewer_action_is_migrated",
+         "unit_tests::every_viewer_tool_id_is_declared_in_all_four_tables",
+@@ -1025,7 +1024,7 @@
+         "kind": "lib",
+         "name": "semio_s_artifact_procedural_3d_editor_panels"
+       },
+-      "sha256": "bc2f06bb648d9336fc899a551c6dde1f21c0001388519e42b145d06e378f550d",
++      "sha256": "3ad160e376fa47c22710572c0477b0facf5978438dacfb17eba9b85fdb649eb8",
+       "laws": [
+         "inspection::tests::inspector_boolean_controls_and_literal_text_have_distinct_accessible_controls",
+         "inspection::tests::inspector_language_neutral_ports_project_editable_and_connected_controls",
+@@ -1046,7 +1045,7 @@
+         "kind": "lib",
+         "name": "semio_s_artifact_procedural_3d_editor_panels"
+       },
+-      "sha256": "ea774910c7f731d808c0a22e5df1c51585ddbbae3865a5c63d9455da14fa351d",
++      "sha256": "a936428fcd366928e2b7a0a2db8a4c3a42e4d97108a89375110ddfcf53fc4478",
+       "laws": [
+         "catalogue::tests::every_catalogue_row_activates_the_exact_drag_descriptor",
+         "catalogue::tests::generation3d_catalogue_exports_only_its_own_codec_roster"
+@@ -1072,7 +1071,7 @@
+         "kind": "test",
+         "name": "editor-routes"
+       },
+-      "sha256": "a4966254f06cfb55c47596ef4e30fc5ebfd4b5d547c24f39637cea7a03055353",
++      "sha256": "44bf6e02f7f58d3d39978bd6b3b5863cc47428a61a7880fc6ba1e39ff7adb6a1",
+       "laws": [
+         "editor_unit_tests::command_ids_are_unique_and_cover_every_row",
+         "editor_unit_tests::contributions_route_declares_a_reachable_wire_ceiling",
+@@ -1084,7 +1083,11 @@
+         "editor_unit_tests::vcs_artifact_app_non_empty_retained_maintenance_swap_publishes_through_the_token",
+         "editor_unit_tests::vcs_artifact_app_maintenance_swap_rejects_the_stale_replacement_and_keeps_the_published_store",
+         "editor_unit_tests::document_io_import_state_values_agree_with_serde_json",
+-        "editor_unit_tests::document_io_import_continuation_restores_original_generation_selection_and_preview"
++        "editor_unit_tests::document_io_import_continuation_restores_original_generation_selection_and_preview",
++        "editor_unit_tests::a_refused_shape_export_tells_its_reason_in_both_languages",
++        "editor_unit_tests::every_command_declares_the_arguments_it_takes",
++        "editor_unit_tests::a_clipboard_paste_lands_in_the_cluster_the_graph_window_has_open",
++        "editor_unit_tests::a_large_clipboard_paste_is_handed_to_the_stepped_route"
+       ]
+     },
+     {
+@@ -1094,10 +1097,11 @@
+         "kind": "test",
+         "name": "editor-routes"
+       },
+-      "sha256": "7b4079c86afb4c46c1bba671ae8c79aa1bd75e52a63626a42d508f293d898c7b",
++      "sha256": "0e4970f516520b357232fef8133970947147bb08e6c0fcdee6a6b1e20c254cd7",
+       "laws": [
+         "editor_work_capacity::generation3d_declares_one_work_capacity_for_extent_footprint_and_preflight",
+-        "editor_work_capacity::every_bounded_retained_route_answers_an_admissible_extent"
++        "editor_work_capacity::every_bounded_retained_route_answers_an_admissible_extent",
++        "editor_work_capacity::a_generation_gesture_answers_the_same_extent_whatever_the_graph_holds"
+       ]
+     },
+     {
+@@ -1107,7 +1111,7 @@
+         "kind": "test",
+         "name": "editor-routes"
+       },
+-      "sha256": "e058431c2297bd544f478bb43885774d8231bff200ad17301e54ae6102d33bf8",
++      "sha256": "2290d9c8ca3450b55c55b493854d8ee694428fe14d0047a8a1573bf3f7732892",
+       "laws": [
+         "flow_window_tests::flow_graph_node_status_is_localized",
+         "flow_window_tests::the_node_graph_canvas_declares_the_activate_binding_the_keyboard_snapshot_states",
+@@ -1122,10 +1126,17 @@
+         "kind": "test",
+         "name": "editor-routes"
+       },
+-      "sha256": "9976256387631335e99751f95ac75987b59f09a20548d4124fd09602eeb1b8b6",
++      "sha256": "53a4e1e5c8675b58becfca2982e063d9416dd29032868e4b3339dceb8c461029",
+       "laws": [
+         "node_graph_edit_tests::a_slider_tick_declares_the_narrow_scope_the_table_states",
+-        "node_graph_edit_tests::every_slider_press_row_is_one_transaction_on_the_released_value"
++        "node_graph_edit_tests::every_slider_press_row_is_one_transaction_on_the_released_value",
++        "node_graph_edit_tests::authoring_rows_edit_and_undo_as_the_fixture_says",
++        "node_graph_edit_tests::group_and_dissolve_return_the_grouped_operators",
++        "node_graph_edit_tests::copy_cut_and_paste_edit_and_undo_as_the_fixture_says",
++        "node_graph_edit_tests::paste_lands_in_the_open_cluster",
++        "node_graph_edit_tests::a_large_paste_is_built_in_steps",
++        "node_graph_edit_tests::a_large_paste_is_paged",
++        "node_graph_edit_tests::a_stepped_paste_beyond_the_work_capacity_lands_as_one_edit"
+       ]
+     },
+     {
+@@ -1135,7 +1146,7 @@
+         "kind": "lib",
+         "name": "semio_s_artifact_procedural_3d_set_widget_input"
+       },
+-      "sha256": "6aa5bb32c9873621b1cd924b910e2280d7b666d9f926a093a6942c9016d1f428",
++      "sha256": "2b93176d1c060bbd6226e464e6f58272f6f61b29459757f109c6449f9f147854",
+       "laws": [
+         "tests::widget_input_is_one_typed_leaf_and_rejects_connected_ports",
+         "tests::widget_input_language_neutral_cases",
+@@ -1206,7 +1217,7 @@
+         "kind": "lib",
+         "name": "semio_s_artifact_procedural_3d_preview_eval"
+       },
+-      "sha256": "93dec5ddef5255f933680b1dd071990218bd28cbb3d2054af08794e64c03aaa2",
++      "sha256": "355bc5117a76d4bc303c60fc0e1594dd313c58aa715d86a0588d840f1996d21d",
+       "laws": [
+         "tests::every_run_effects_row_starts_finalizes_or_leaves_the_run",
+         "tests::every_gesture_rearm_row_owes_one_tick_per_preview_and_at_most_one_start",
+@@ -1221,7 +1232,7 @@
+         "kind": "lib",
+         "name": "semio_s_artifact_procedural_3d_editor_panels"
+       },
+-      "sha256": "440892e41beb5f7782b27061fe299a9bd9ed8ed2f19f8a6ea72513729756bcfc",
++      "sha256": "708f064ba3d2306f0a42806a204ade1956b5eb49843b566ee8617869848fc9f4",
+       "laws": [
+         "artifact::tests::document_rows_are_domain_pick_targets_without_a_per_row_binding",
+         "artifact::tests::an_oversized_document_stamps_every_containers_total",

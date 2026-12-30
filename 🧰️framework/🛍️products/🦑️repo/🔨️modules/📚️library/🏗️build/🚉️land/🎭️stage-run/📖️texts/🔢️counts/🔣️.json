@@ -1,0 +1,28 @@
+{
+  "messages": {
+    "fleet.counted.passed": {
+      "en": "{file}: passed on {worker} in {seconds} s, {passed} passed, {failed} failed, {skipped} skipped, staged text {text}",
+      "de": "{file}: auf {worker} bestanden, {seconds} s, {passed} bestanden, {failed} gescheitert, {skipped} übersprungen, vorbereiteter Text {text}"
+    },
+    "fleet.counted.failed": {
+      "en": "{file}: failed on {worker} in {seconds} s, {passed} passed, {failed} failed, {skipped} skipped, staged text {text}",
+      "de": "{file}: auf {worker} gescheitert, {seconds} s, {passed} bestanden, {failed} gescheitert, {skipped} übersprungen, vorbereiteter Text {text}"
+    },
+    "fleet.nothing": {
+      "en": "{file}: NOTHING SHOWN on {worker} in {seconds} s, all {skipped} cases skipped, staged text {text}",
+      "de": "{file}: NICHTS GEZEIGT auf {worker}, {seconds} s, alle {skipped} Fälle übersprungen, vorbereiteter Text {text}"
+    },
+    "here.counts": {
+      "en": "{file}: ran here, {passed} passed, {failed} failed, {skipped} skipped",
+      "de": "{file}: hier gelaufen, {passed} bestanden, {failed} gescheitert, {skipped} übersprungen"
+    },
+    "here.nothing": {
+      "en": "{file}: NOTHING SHOWN here, all {skipped} cases skipped",
+      "de": "{file}: hier NICHTS GEZEIGT, alle {skipped} Fälle übersprungen"
+    },
+    "verdict.nothing": {
+      "en": "stage {command} is no pass after {seconds} s: a file ran only skipped cases and showed nothing; nothing failed",
+      "de": "stage {command} nach {seconds} s nicht bestanden: eine Datei hat nur übersprungene Fälle und nichts gezeigt; nichts ist fehlgeschlagen"
+    }
+  }
+}

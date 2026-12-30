@@ -1,0 +1,7 @@
+# Hub lock and glTF Draco
+
+The live glTF workspace names `🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/🐉️draco/📦️packages/🦀️rust` as a workspace member and the workspace dependency `semio-s-artifact-stdio-gltf-draco`. Its `Cargo.toml` is absent, and no files were found in that owner. The two retained source snapshots `3fca954095c4` and `5169968ef1e3` checked also lack the manifest.
+
+The actual earlier full Hub lock refresh diagnostic in `🗑️generated/norms-production/refresh-owned-root-fresh-local-cache-retry.log` names the dependency chain `semio-hub-bim-component → semio-hub-bim → semio-s-artifact-bim-model → semio-s-artifact-stdio-gltf-model-snapshot → semio-s-artifact-stdio-gltf-draco`; the Hub workspace explicitly lists the BIM component member. Thus that full-workspace Cargo lock settlement needs the declared path even if no selected Norm root needs it. The earlier exact five-root feature-tree log `🗑️generated/norms-production/norms-release-oracle-feature-tree.log` has no BIM or glTF package names, so it does not establish a Draco dependency in the selected component compilation closure. It predates the new missing manifest and does not prove that the current live lock resolves.
+
+The separate Norm plugin workspace has its own lock but does not contain the five Hub composition component packages. No currently verified alternative closed lock covering those exact Hub roots was found. This audit made no source, manifest, or lock changes and did not launch a Cargo command.

@@ -1,0 +1,71 @@
+{
+  "annex": null,
+  "structureKind": null,
+  "steelFYPa": null,
+  "beams": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "beam-B1",
+        "patch": {
+          "spanM": null,
+          "spacingM": null,
+          "support": null,
+          "construction": null,
+          "steelDesignation": "HEB320",
+          "steelHeightM": 0.32,
+          "steelWidthM": 0.3,
+          "steelTwM": 0.0115,
+          "steelTfM": 0.0205,
+          "steelAM2": 0.0161,
+          "steelWPlYM3": 0.002129,
+          "steelIYM4": 0.0003082,
+          "steelAVM2": 0.0049,
+          "steelRM": 0.027,
+          "slabThicknessM": null,
+          "concreteFCkPa": null,
+          "concreteECmPa": null,
+          "sheetingProfile": null,
+          "sheetingHeightM": null,
+          "sheetingRibWidthM": null,
+          "sheetingThicknessM": null,
+          "sheetingRibsParallelToBeam": null,
+          "transverseAsM2PerM": null,
+          "ltbLengthM": null,
+          "asHoggingM2PerM": null,
+          "barSpacingM": null,
+          "wkLimitM": null,
+          "nCycles": null,
+          "adjacentSpanM": null,
+          "patchBearingLengthM": null,
+          "bridgeLanes": null,
+          "crackedLengthFraction": null,
+          "studTransverseSpacingM": null,
+          "studEdgeDistanceM": null,
+          "transverseAsTopM2PerM": null,
+          "endPlateWidthM": null,
+          "endPlateHeightM": null,
+          "endZoneLengthM": null,
+          "reinforcementProduct": null,
+          "actions": null
+        }
+      }
+    ]
+  },
+  "columns": null,
+  "slabs": null,
+  "placements": null,
+  "studs": null,
+  "fireRating": null,
+  "insulationThicknessM": null,
+  "fatigueDetail": null,
+  "reliabilityClass": null,
+  "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

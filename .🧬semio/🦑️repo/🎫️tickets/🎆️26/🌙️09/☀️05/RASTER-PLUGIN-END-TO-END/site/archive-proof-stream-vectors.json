@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "status": "proposed",
+  "limits": {
+    "appendBytes": 65536,
+    "outputIndicesPerPage": 4096
+  },
+  "cases": [
+    {
+      "id": "one-covered",
+      "frames": [
+        {
+          "ordinal": 0,
+          "hex": "010203",
+          "covered": true
+        }
+      ],
+      "steps": [
+        "begin",
+        "append-0-offset-0-final",
+        "seal",
+        "poll-ready",
+        "read-0",
+        "ack"
+      ],
+      "covered": [
+        0
+      ],
+      "outcome": "ready"
+    },
+    {
+      "id": "mixed-coverage",
+      "frames": [
+        {
+          "ordinal": 0,
+          "hex": "010203",
+          "covered": false
+        },
+        {
+          "ordinal": 1,
+          "hex": "040506",
+          "covered": true
+        }
+      ],
+      "steps": [
+        "begin",
+        "append-0-offset-0-final",
+        "append-1-offset-0-final",
+        "seal",
+        "poll-ready",
+        "read-0",
+        "ack"
+      ],
+      "covered": [
+        1
+      ],
+      "outcome": "ready"
+    },
+    {
+      "id": "split-frame",
+      "frames": [
+        {
+          "ordinal": 0,
+          "hex": "01020304",
+          "covered": true
+        }
+      ],
+      "steps": [
+        "begin",
+        "append-0-offset-0-0102",
+        "append-0-offset-2-0304-final",
+        "seal",
+        "poll-ready",
+        "read-0",
+        "ack"
+      ],
+      "covered": [
+        0
+      ],
+      "outcome": "ready"
+    },
+    {
+      "id": "duplicate-offset",
+      "steps": [
+        "begin",
+        "append-0-offset-0-0102",
+        "append-0-offset-0-0102"
+      ],
+      "covered": [],
+      "outcome": "refuse"
+    },
+    {
+      "id": "skipped-offset",
+      "steps": [
+        "begin",
+        "append-0-offset-1-02"
+      ],
+      "covered": [],
+      "outcome": "refuse"
+    },
+    {
+      "id": "partial-at-seal",
+      "steps": [
+        "begin",
+        "append-0-offset-0-nonfinal",
+        "seal"
+      ],
+      "covered": [],
+      "outcome": "refuse"
+    },
+    {
+      "id": "cancel-before-ready",
+      "steps": [
+        "begin",
+        "append-0-offset-0-final",
+        "cancel",
+        "poll-cancelled",
+        "ack"
+      ],
+      "covered": [],
+      "outcome": "cancelled"
+    },
+    {
+      "id": "stale-generation",
+      "steps": [
+        "begin",
+        "retire-instance",
+        "poll-old-operation"
+      ],
+      "covered": [],
+      "outcome": "refuse"
+    },
+    {
+      "id": "foreign-document",
+      "steps": [
+        "inspect-archive-a",
+        "begin-document-b"
+      ],
+      "covered": [],
+      "outcome": "refuse"
+    },
+    {
+      "id": "unsupported-atomic",
+      "steps": [
+        "begin",
+        "append-atomic-frame",
+        "seal",
+        "poll"
+      ],
+      "covered": [],
+      "outcome": "refuse"
+    },
+    {
+      "id": "over-output-bound",
+      "steps": [
+        "begin",
+        "append-many",
+        "seal",
+        "poll",
+        "read-over-limit"
+      ],
+      "covered": [],
+      "outcome": "refuse"
+    }
+  ]
+}

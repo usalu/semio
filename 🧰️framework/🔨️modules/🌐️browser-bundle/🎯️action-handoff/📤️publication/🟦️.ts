@@ -1,3 +1,4 @@
+import { parseSignedOriginalMediaLoan } from "../🟦️.ts";
 import { boundedServicePayloadV1 } from "../../../💡️inference/🔌️service/🟦️.ts";
 import type { Effect, ServiceOperationPayloadV1 } from "@semio-tech/framework";
 import { wireOptionValue } from "../../../🎭️actor/🖼️wire-turn/🟦️.ts";
@@ -433,5 +434,17 @@ export async function publishBrowserActorHostEffectsV1(value: unknown, current: 
   for (const effect of effects) {
     if (!current()) throw new Error("browser-actor-publication: owner retired");
     await publish(effect);
+  }
+}
+
+/** 🪪️ Checks worker-attested picker custody against its exact decoded effect occurrence. */
+export function verifyBrowserActorPickerCustodyV1(result: import("../🟦️.ts").BrowserActorActionResultV1, effects: ReturnType<typeof decodeBrowserActorHostEffectsV1>): void {
+  for (const custody of result.pickerCustody ?? []) {
+    const effect = effects[custody.effectIndex];
+    if (!effect || !("requestFileOpen" in effect)) throw new Error("picker-custody.effect-mismatch");
+    const args = effect.requestFileOpen.args;
+    if (!args || typeof args !== "object" || Array.isArray(args) || !("originalMedia" in args)) throw new Error("picker-custody.effect-mismatch");
+    const actual = parseSignedOriginalMediaLoan(args.originalMedia, result.scope.documentId);
+    if (JSON.stringify(actual) !== JSON.stringify(custody.issued)) throw new Error("picker-custody.loan-mismatch");
   }
 }

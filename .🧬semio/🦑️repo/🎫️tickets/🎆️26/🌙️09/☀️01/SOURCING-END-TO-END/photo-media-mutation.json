@@ -1,0 +1,38 @@
+{
+  "objectId": "object-a",
+  "imageId": "photo-a",
+  "before": {
+    "media": {
+      "uri": "https://example.test/old.jpg",
+      "mediaType": "image/jpeg"
+    },
+    "width": 640,
+    "height": 480
+  },
+  "after": {
+    "media": {
+      "uri": "blob:abababababababababababababababababababababababababababababababab",
+      "mediaType": "image/png",
+      "byteLength": 12,
+      "sha256": "abababababababababababababababababababababababababababababababab"
+    },
+    "width": 2,
+    "height": 3
+  },
+  "caption": "north",
+  "camera": {
+    "position": [
+      1,
+      2,
+      3
+    ],
+    "rotation": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "verticalFieldOfView": 0.75
+  },
+  "case": "change and inverse preserve independent metadata"
+}

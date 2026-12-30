@@ -1,0 +1,5 @@
+# Pinned Sourcing codec check, 20:40 UTC
+
+Compared the exact held snapshot `/Users/ueli/.l/3f08/c/d1913788427c` against live source by SHA-256, with a bidirectional file roster for Rust, TypeScript, TSX and JSON (excluding tests) under these bounded owners: shared wire-contracts; UI component declarations and field-order catalogue; kernel UI JSON projections; plugin browser-bundle materialization; Sourcing curation; and the mounted Interpreter capture-destination frontend. Both rosters contain 483 files, with no added, removed or changed bytes. The kernel projection and the mounted TS target therefore agree across this cut comparison for the recently added capture-destination path.
+
+This does not compare the entire frontend or prove the binary output, dynamic linked-module graph, generated metadata or every ABI. The observed 2559-versus-2550 module count is not explained by this bounded check; no concrete paired Rust/TS divergence was found in the selected codec surface. No compiler, browser or product edit was used.

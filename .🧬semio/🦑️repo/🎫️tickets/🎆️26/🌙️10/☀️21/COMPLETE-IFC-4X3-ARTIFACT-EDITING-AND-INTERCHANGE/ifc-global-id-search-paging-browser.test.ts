@@ -28,18 +28,24 @@ test("GlobalId duplicates page deterministically through a large population", as
     expect(await page.locator("#name").inputValue()).toBe("Group 319");
     await page.locator("#search-previous").click();
     expect(await entity.inputValue()).toBe("3319");
-    const progress = await page.evaluate(async () => {
+    const evidence = await page.evaluate(async () => {
       const input = document.querySelector<HTMLInputElement>("#entity-search")!;
-      input.value = "0CCCCCCCCCCCCCCCCCCCCC";
-      input.dispatchEvent(new Event("input", {bubbles:true}));
-      const progress = document.querySelector("#search-result")!.textContent;
-      input.value = "0BBBBBBBBBBBBBBBBBBBBB";
-      input.dispatchEvent(new Event("input", {bubbles:true}));
-      await new Promise(resolve => setTimeout(resolve, 50));
-      return { progress, result: document.querySelector("#search-result")!.textContent };
+      const result = document.querySelector("#search-result")!;
+      const query = (value: string) => {
+        input.value = value;
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+        return result.textContent;
+      };
+      const indexed = query("0CCCCCCCCCCCCCCCCCCCCC");
+      const progress = query("Group");
+      const replaced = query("0BBBBBBBBBBBBBBBBBBBBB");
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      return { indexed, progress, replaced, settled: result.textContent };
     });
-    expect(progress.progress).toContain("Searching entities");
-    expect(progress.result).toBe("No matching entities");
+    expect(evidence.indexed).toBe("1–256 / 9680");
+    expect(evidence.progress).toContain("Searching entities");
+    expect(evidence.replaced).toBe("No matching entities");
+    expect(evidence.settled).toBe("No matching entities");
     console.log(JSON.stringify({entities:10004,duplicates:322,searchMs:elapsed}));
   } finally { await browser.close(); await closeStaticSite(server); }
 }, 120000);

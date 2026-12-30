@@ -1,0 +1,5 @@
+# Section fast-path parity vectors
+
+Ticket-only ifc-section-fast.test.ts reads schema-validated neutral vectors and frozen output captured from the pre-change clipSectionTriangle. It checks actual drawPreview faces and direct clipping against the frozen points/UV/errors, plus output depth, paint, target, corner and texture identity. Cases cover retained, culled, both crossing sides, textured retained/crossing, coplanar, degenerate, NaN and finite arithmetic/distance overflow. Additional cases check stable multi-face order, pick-index indices and generator cancellation before paint. Baseline 20261229T132224956Z-4512-betpx0 passes 13 tests / 27 assertions. IFC_SECTION_FAST_OVERLAY=1 imports ticket candidate register() when available. It uses a no-op canvas and is not a browser pixel or compositor check; no candidate green is claimed yet.
+
+Projection-count baseline receipt 20261229T132425979Z-6739-758vl9 passes 14 tests / 29 assertions: 600 retained triangles with three original vertices cause 1,803 projection calls. Overlay mode or IFC_SECTION_FAST_EXPECT_OPTIMIZED=1 requires three calls for the same vector. Candidate remains pending.

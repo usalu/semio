@@ -1,0 +1,334 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts
+@@ -13,6 +13,7 @@
+ import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, publishActivationReceipt, readActivationReceipt, type ActivationReceipt } from "../🟦️.ts";
+ import { browserProductRootsV1, type BrowserProductModeV1 } from "../📂️paths/🟦️.ts";
++import { cacheAreaHomeV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import { activationArtifactDigestV1, activationComponentDigestV1, activationSupportDigestV1 } from "../🔖️identity/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ 
+@@ -20,7 +21,7 @@
+ export const SERVE_INSTANCE_POLICY_V1 = schema.definitions.Policy.const;
+ 
+ /** 🗂️ Where one instance keeps its own state. */
+-export type ServeInstanceLayoutV1 = Readonly<{ owner: string; ownerKey: string; variant: string; profile: BrowserProductModeV1; root: string; lease: string; modules: string; activation: string; extensions: string }>;
++export type ServeInstanceLayoutV1 = Readonly<{ workspace: string; owner: string; ownerKey: string; variant: string; profile: BrowserProductModeV1; root: string; lease: string; modules: string; activation: string; extensions: string }>;
+ /** 🔐️ The lease of one live instance. */
+ export type ServeInstanceLeaseV1 = Readonly<{ version: 1; owner: string; variant: string; profile: BrowserProductModeV1; pid: number; port: number; origin: string; state: "starting" | "serving"; startedAtMs: number }>;
+ /** 🧱️ The roots a Vite config serves from when it runs inside an instance. */
+@@ -54,7 +55,7 @@
+   const ownerKey = serveInstanceOwnerKeyV1(owner), root = join(dirname(browserProductRootsV1(workspace, profile, sourceCut).runtime), SERVE_INSTANCE_POLICY_V1.directory, ownerKey, variant);
+   if (root.length > SERVE_INSTANCE_POLICY_V1.maximumRootLength) throw Error("Serve instance root exceeds its path bound");
+   const at = (name: string) => join(root, name);
+-  return Object.freeze({ owner, ownerKey, variant, profile, root, lease: at(SERVE_INSTANCE_POLICY_V1.lease), modules: at(SERVE_INSTANCE_POLICY_V1.modules), activation: at(SERVE_INSTANCE_POLICY_V1.activation), extensions: at(SERVE_INSTANCE_POLICY_V1.extensions) });
++  return Object.freeze({ workspace, owner, ownerKey, variant, profile, root, lease: at(SERVE_INSTANCE_POLICY_V1.lease), modules: at(SERVE_INSTANCE_POLICY_V1.modules), activation: at(SERVE_INSTANCE_POLICY_V1.activation), extensions: at(SERVE_INSTANCE_POLICY_V1.extensions) });
+ }
+ 
+ /** 🛂️ Admits a lease record, refusing every field outside the schema. */
+@@ -69,9 +70,10 @@
+   try { return parseServeInstanceLeaseV1(JSON.parse(readFileSync(layout.lease, "utf8"))); } catch { return undefined; }
+ }
+ 
+-/** 🔐️ Claims the instance for `lease.pid`: exactly one live process holds an instance; a dead holder's lease is taken over, a live one is returned as `running` so its owner reuses its own server. */
++/** 🔐️ Claims the instance for `lease.pid`: exactly one live process holds an instance; a dead holder's lease is taken over, a live one is returned as `running` so its owner reuses its own server. Refuses while the products image is not attached: a folder made below its mount point lands on the host volume. */
+ export function claimServeInstanceV1(layout: ServeInstanceLayoutV1, lease: ServeInstanceLeaseV1, alive: (pid: number, writtenMs?: number) => boolean = processWriterAliveV1): Readonly<{ role: "holder" }> | Readonly<{ role: "running"; lease: ServeInstanceLeaseV1 }> {
+   const text = JSON.stringify(parseServeInstanceLeaseV1(lease)) + "\n";
++  if (layout.root.startsWith(join(layout.workspace, ".cache") + sep)) cacheAreaHomeV1(layout.workspace, "products");
+   mkdirSync(layout.root, { recursive: true });
+   for (let attempt = 0; attempt < 8; attempt++) {
+     try { writeFileSync(layout.lease, text, { flag: "wx" }); return { role: "holder" }; }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🧪️tests/🟦️.ts
+@@ -5,7 +5,7 @@
+ import { afterAll, describe, expect, test } from "bun:test";
+ import { spawnSync } from "node:child_process";
+ import { createHash, randomUUID } from "node:crypto";
+-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, realpathSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { dirname, join, relative, posix, win32 } from "node:path";
+ import { fileURLToPath } from "node:url";
+@@ -19,12 +19,13 @@
+ import { staticDirMountVitePlugins } from "../../../../../../../🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+ import vectors from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import { nativeDirectoryProtocolV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+ import cutInventory from "./🧫️fixtures/cut-inventory.json" with { type: "json" };
+ import { allocateServeInstancePortV1, claimServeInstanceV1, listServeInstancesV1, parseServeInstanceLeaseV1, publishServeInstanceLeaseV1, readServeInstanceLeaseV1, releaseServeInstanceV1, seedServeInstanceV1, serveInstanceDataDirectoryV1, serveInstanceNeedsLocalDataV1, serveInstanceEnvironmentV1, serveInstanceLayoutV1, serveInstanceOwnerKeyV1, serveInstanceRootsV1, stageServeInstanceComponentV1, type ServeInstanceLayoutV1, type ServeInstanceLeaseV1 } from "../🟦️.ts";
+ 
+-const workspace = findWorkspaceRoot(), here = dirname(fileURLToPath(import.meta.url)), run = randomUUID().slice(0, 8), roots: string[] = [];
++const workspace = findWorkspaceRoot(), here = dirname(fileURLToPath(import.meta.url)), run = randomUUID().slice(0, 8), home = productsWorkspace(true), roots: string[] = [];
+ const longLevel = ["long", "exhaustive"].includes(process.env.SEMIO_TEST_LEVEL ?? "");
+-const layout = (name: string, variant = vectors.isolation.variant): ServeInstanceLayoutV1 => { const value = serveInstanceLayoutV1(workspace, `test-${name}-${run}`, variant, "prototype"); roots.push(value.root); return value; };
++const layout = (name: string, variant = vectors.isolation.variant): ServeInstanceLayoutV1 => { const value = serveInstanceLayoutV1(home, `test-${name}-${run}`, variant, "prototype"); roots.push(value.root); return value; };
+ const lease = (target: ServeInstanceLayoutV1, pid: number, port = 51000): ServeInstanceLeaseV1 => ({ version: 1, owner: target.owner, variant: target.variant, profile: target.profile, pid, port, origin: `http://127.0.0.1:${port}`, state: "starting", startedAtMs: 1 });
+ const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+ 
+@@ -34,8 +35,16 @@
+   return JSON.parse(oracle.stdout);
+ }
+ 
+-afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
++afterAll(() => { for (const root of [...roots, home]) rmSync(root, { recursive: true, force: true }); });
+ 
++/** 🏠️ A private workspace whose products partition looks attached (anchored) or detached, so no test writes into the live cache. */
++function productsWorkspace(attached: boolean): string {
++  const root = realpathSync(mkdtempSync(join(process.platform === "win32" ? tmpdir() : "/tmp", "si-"))), partition = join(root, ".cache", "b", "p");
++  mkdirSync(join(partition, "m"), { recursive: true });
++  if (attached) writeFileSync(join(partition, nativeDirectoryProtocolV1().anchor), "");
++  return root;
++}
++
+ describe("serve instance vectors", () => {
+   test("local data policy keeps owner, variant and profile isolated across platforms", () => {
+     const oracle = pythonOracle().dataPaths;
+@@ -71,10 +80,10 @@
+   test("owners and variants never share a root, and roots stay inside the instances partition", () => {
+     const a = layout("a"), b = layout("b"), c = layout("a", "other");
+     expect(new Set([a.root, b.root, c.root]).size).toBe(3);
+-    expect(serveInstanceRootsV1(workspace, "prototype", serveInstanceEnvironmentV1(a))?.moduleRoot).toBe(a.modules);
+-    expect(serveInstanceRootsV1(workspace, "prototype", {})).toBeUndefined();
+-    expect(() => serveInstanceRootsV1(workspace, "prototype", { SEMIO_DEV_SERVE_INSTANCE_ROOT: tmpdir() })).toThrow();
+-    expect(() => serveInstanceRootsV1(workspace, "prototype", { SEMIO_DEV_SERVE_INSTANCE_ROOT: join(a.root, "..") })).toThrow();
++    expect(serveInstanceRootsV1(home, "prototype", serveInstanceEnvironmentV1(a))?.moduleRoot).toBe(a.modules);
++    expect(serveInstanceRootsV1(home, "prototype", {})).toBeUndefined();
++    expect(() => serveInstanceRootsV1(home, "prototype", { SEMIO_DEV_SERVE_INSTANCE_ROOT: tmpdir() })).toThrow();
++    expect(() => serveInstanceRootsV1(home, "prototype", { SEMIO_DEV_SERVE_INSTANCE_ROOT: join(a.root, "..") })).toThrow();
+   });
+   test("one live holder; its owner reuses it; a dead holder is taken over; only the holder publishes and releases", () => {
+     const a = layout("lease"), live = new Set([10, 20]), alive = (pid: number) => live.has(pid);
+@@ -84,7 +93,7 @@
+     expect(() => publishServeInstanceLeaseV1(a, { ...lease(a, 20), state: "serving" })).toThrow();
+     publishServeInstanceLeaseV1(a, { ...lease(a, 10), state: "serving" });
+     expect(readServeInstanceLeaseV1(a)?.state).toBe("serving");
+-    expect(listServeInstancesV1(workspace, "prototype", alive).some(row => row.owner === a.owner)).toBe(true);
++    expect(listServeInstancesV1(home, "prototype", alive).some(row => row.owner === a.owner)).toBe(true);
+     live.delete(10);
+     expect(claimServeInstanceV1(a, lease(a, 20, 51001), alive).role).toBe("holder");
+     releaseServeInstanceV1(a, 10);
+@@ -92,11 +101,17 @@
+     releaseServeInstanceV1(a, 20);
+     expect(readServeInstanceLeaseV1(a)).toBeUndefined();
+   });
++  test.skipIf(process.platform !== "darwin")("a claim below a detached products image is refused and writes nothing below the mount point", () => {
++    const detached = productsWorkspace(false); roots.push(detached);
++    const target = serveInstanceLayoutV1(detached, `test-detached-${run}`, vectors.isolation.variant, "prototype");
++    expect(() => claimServeInstanceV1(target, lease(target, 10), () => false)).toThrow(expect.objectContaining({ name: "CacheAreaDetachedError" }));
++    expect(readdirSync(join(detached, ".cache", "b", "p", "m"))).toEqual([]);
++  });
+   test("serve inventory remains inside its exact source-cut scope", () => {
+     const cut = (digest: string | null) => digest === null ? undefined : { version: 1 as const, sourceDigest: digest };
+     const owner = `test-cut-${run}`, variant = vectors.isolation.variant;
+     for (const row of cutInventory.instances) {
+-      const owned = serveInstanceLayoutV1(workspace, owner, variant, "prototype", cut(row.digest));
++      const owned = serveInstanceLayoutV1(home, owner, variant, "prototype", cut(row.digest));
+       roots.push(owned.root);
+       expect(claimServeInstanceV1(owned, lease(owned, row.pid), () => false).role).toBe("holder");
+     }
+@@ -106,7 +121,7 @@
+     expect(oracle.status, oracle.stderr).toBe(0);
+     expect(JSON.parse(oracle.stdout)).toEqual(cutInventory.selections.map(row => row.pids));
+     for (const row of cutInventory.selections) {
+-      expect(listServeInstancesV1(workspace, "prototype", alive, cut(row.digest)).filter(value => value.owner === owner).map(value => value.pid)).toEqual(row.pids);
++      expect(listServeInstancesV1(home, "prototype", alive, cut(row.digest)).filter(value => value.owner === owner).map(value => value.pid)).toEqual(row.pids);
+     }
+   });
+   test("operating-system ports are distinct and outside the catalog range", async () => {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
+@@ -1,6 +1,7 @@
+-import {lstatSync,readdirSync,statSync} from "node:fs";
++import {rmdirSync,lstatSync,readdirSync,statSync} from "node:fs";
+ import {homedir} from "node:os";
+-import {isAbsolute,join,resolve} from "node:path";
++import {isAbsolute,join,resolve,relative} from "node:path";
++import {mountStateV1,mountsBelowV1,readMountTableSyncV1,type MountTableV1} from "../../../../../../../🔨️modules/🏃️process/🗻️mount-table/🟦️.ts";
+ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import native from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
+ import {nativeDirectoryProtocolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+@@ -183,6 +184,33 @@
+  const facts=(path:string)=>{try{return statSync(path);}catch{return undefined;}},mount=join(directory,mountDirectory),home=facts(directory);
+  if(home===undefined||facts(join(directory,"image.json"))===undefined||facts(join(directory,nativeDirectoryProtocolV1().anchor))!==undefined||facts(mount)?.dev!==home.dev)return[];
+  return readdirSync(mount).sort();
++}
++
++/** 🧹️ What pruning a detached image left: the strays that stay, what held the whole partition back, and the folders that could not be removed. */
++export type CacheStrayPruneV1=Readonly<{strays:readonly string[];holder?:string;faults:readonly string[]}>;
++
++/** 🕳️ Removes the folders among the strays of a detached image that hold no file at all and have been quiet for `quietMs`, deepest first and only by removing empty folders: such a skeleton hides nothing and would else keep its partition from ever being judged. macOS only, any other platform keeps everything: a container with a bind mount cannot see the host's image in its mount table. Holds the exclusive lease of the image without waiting; a busy lease, a mount point that is no real folder, a mounted or unreadable mount table removes nothing, and a folder is only removed while it is on the volume of the partition folder. */
++export async function pruneEmptyImageStraysV1(directory:string,ports:Readonly<{hold(resource:string):Promise<Readonly<{release():void}>|undefined>;quietMs:number;platform?:string;now?:number;table?():MountTableV1;device?(path:string):number}>):Promise<CacheStrayPruneV1>{
++ const mount=join(directory,mountDirectory),faults:string[]=[],left=(holder?:string):CacheStrayPruneV1=>({strays:cacheImageStraysV1(directory),...holder===undefined?{}:{holder},faults});
++ const folders=cacheImageStraysV1(directory).map(name=>join(mount,name)).filter(path=>lstatSync(path,{throwIfNoEntry:false})?.isDirectory()===true);
++ if((ports.platform??process.platform)!=="darwin"||!folders.length)return left();
++ const resource="native-fixed-image:"+directory,lease=await ports.hold(resource);
++ if(lease===undefined)return left("lease:"+resource);
++ try{
++  if(!lstatSync(mount,{throwIfNoEntry:false})?.isDirectory())return left("link:"+mount);
++  const table=(ports.table??readMountTableSyncV1)(),state=mountStateV1(table,mount),below=mountsBelowV1(table,mount);
++  if(state.kind==="unknown"||below.kind==="unknown")return left("mount:unknown");
++  if(state.kind==="mounted"||below.paths.length>0)return left("mount:"+mount);
++  const device=ports.device??((path:string)=>statSync(path).dev),youngest=(ports.now??Date.now())-ports.quietMs;
++  const attempt=<T>(path:string,step:()=>T):T|undefined=>{try{return step();}catch(error){const code=(error as NodeJS.ErrnoException).code;if(code!=="ENOENT"&&code!=="ENOTEMPTY")faults.push(relative(mount,path)+": "+(code??String(error)));return undefined;}};
++  const prune=(path:string):void=>{
++   const facts=attempt(path,()=>lstatSync(path));if(!facts?.isDirectory())return;
++   for(const entry of attempt(path,()=>readdirSync(path,{withFileTypes:true}))??[])if(entry.isDirectory())prune(join(path,entry.name));
++   if(facts.mtimeMs<=youngest)attempt(path,()=>{if(device(path)===device(directory))rmdirSync(path);});
++  };
++  for(const path of folders)prune(path);
++  return left();
++ }finally{lease.release();}
+ }
+ 
+ /** 🏠️ The home of one declared area for a long-running writer: its directory, its budget in bytes and, on macOS where a partition is an attached image, a refusal while that image is not attached (a write below an unattached mount point lands on the host volume and is hidden when the image attaches later). A missing partition directory is refused the same way: on macOS every partition becomes an image, and a home written before it exists is content the image receiver must refuse. The refusal is a `CacheAreaDetachedError`. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🧿️image-strays.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🧿️image-strays.test.ts
+@@ -1,10 +1,10 @@
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,renameSync,statSync,symlinkSync,utimesSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import fixture from "./🧿️image-strays.json";
+-import {cacheImageStraysV1,cacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import {cacheImageStraysV1,cacheLedgerV1,pruneEmptyImageStraysV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import {cacheRunnerPortsV1,collectCacheV1} from "../🏃️runner/🟦️.ts";
+ 
+ const lay=(directory:string,files:readonly string[]):void=>{for(const file of files){const path=join(directory,...file.split("/"));mkdirSync(file.endsWith("/")?path:dirname(path),{recursive:true});if(!file.endsWith("/"))writeFileSync(path,"x");}};
+@@ -24,7 +24,7 @@
+   const workspace=realpathSync(mkdtempSync(join(tmpdir(),"strays-gc-"))),asked:string[]=[],lines:string[]=[];
+   try{
+    lay(join(workspace,".cache","b","p"),fixture.partitions[0]!.files);
+-   const ports=cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},delegate:async(_owner,id)=>{asked.push(id);return"ok";}});
++   const ports=cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},exclusive:async()=>({release(){}}),delegate:async(_owner,id)=>{asked.push(id);return"ok";}});
+    const result=await collectCacheV1(workspace,cacheLedgerV1(),{dryRun,only:new Set(["bazel-pool","generator-inputs"])},ports,{language:"en",write:line=>{lines.push(line);}});
+    expect(asked).toEqual(["generator-inputs"]);
+    expect(result.failed.map(row=>row.target)).toEqual(dryRun?[]:["bazel-pool"]);
+@@ -32,3 +32,83 @@
+   }finally{rmSync(workspace,{recursive:true,force:true});}
+  }
+ });
++
++const rooted={kind:"read" as const,rows:[{device:"disk",path:"/",type:"apfs"}]};
++const hold=async()=>({release(){}});
++const platform="darwin";
++const skeleton=(body:(base:string)=>Promise<void>):Promise<void>=>{const base=realpathSync(mkdtempSync(join(tmpdir(),"strays-empty-")));lay(base,["image.json",...fixture.skeleton.files]);return body(base).finally(()=>rmSync(base,{recursive:true,force:true}));};
++const present=(base:string):boolean[]=>fixture.skeleton.empty.map(name=>existsSync(join(base,"m",name)));
++
++test("a quiet skeleton below a detached mount point is removed and every entry that holds a file stays, as the python oracle says",()=>skeleton(async base=>{
++ const script="import json,os,sys; m=sys.argv[1]; print(json.dumps(sorted(n for n in os.listdir(m) if not os.path.isdir(os.path.join(m,n)) or any(f for _,_,f in os.walk(os.path.join(m,n))))))";
++ const oracle=spawnSync("python3",["-I","-c",script,join(base,"m")],{encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
++ const result=await pruneEmptyImageStraysV1(base,{platform,hold,quietMs:0,now:Date.now()+1000,table:()=>rooted});
++ expect(result).toEqual({strays:JSON.parse(oracle.stdout),faults:[]});
++ expect(result.strays).toEqual(fixture.skeleton.left);
++ expect(present(base)).toEqual(fixture.skeleton.empty.map(()=>false));
++}));
++
++test("a busy lease, a mounted image, an unknown mount table and a young folder each remove nothing",()=>skeleton(async base=>{
++ const later=Date.now()+1000,kept=fixture.skeleton.empty.map(()=>true),resource="native-fixed-image:"+base;
++ expect((await pruneEmptyImageStraysV1(base,{platform,hold:async()=>undefined,quietMs:0,now:later,table:()=>rooted})).holder).toBe("lease:"+resource);
++ expect((await pruneEmptyImageStraysV1(base,{platform,hold,quietMs:0,now:later,table:()=>({kind:"unknown",reason:"timeout"})})).holder).toBe("mount:unknown");
++ expect((await pruneEmptyImageStraysV1(base,{platform,hold,quietMs:0,now:later,table:()=>({kind:"read",rows:[...rooted.rows,{device:"image",path:join(base,"m"),type:"apfs"}]})})).holder).toBe("mount:"+join(base,"m"));
++ expect((await pruneEmptyImageStraysV1(base,{platform,hold,quietMs:3_600_000,table:()=>rooted})).faults).toEqual([]);
++ expect(present(base)).toEqual(kept);
++}));
++
++test("an image attached between the check and a removal keeps every folder from then on",()=>skeleton(async base=>{
++ let attached=false;
++ const device=(path:string):number=>{const home=statSync(base).dev;if(path===base)return home;const answer=attached?home+1:home;attached=true;return answer;};
++ const folders=():number=>readdirSync(join(base,"m"),{recursive:true,withFileTypes:true}).filter(entry=>entry.isDirectory()).length,before=folders();
++ await pruneEmptyImageStraysV1(base,{platform,hold,quietMs:0,now:Date.now()+1000,table:()=>rooted,device});
++ expect(folders()).toBe(before-1);
++}));
++
++test("a folder that cannot be judged is reported and not swallowed",()=>skeleton(async base=>{
++ const device=(path:string):number=>{if(path===base)return statSync(base).dev;throw Object.assign(Error("unreadable"),{code:"EIO"});};
++ const result=await pruneEmptyImageStraysV1(base,{platform,hold,quietMs:0,now:Date.now()+1000,table:()=>rooted,device});
++ expect(result.faults.length).toBeGreaterThan(0);expect(result.faults.every(fault=>fault.endsWith(": EIO"))).toBe(true);
++}));
++
++test("a mount point that is a link is left alone with everything behind it",()=>skeleton(async base=>{
++ const elsewhere=join(base,"elsewhere");renameSync(join(base,"m"),elsewhere);symlinkSync(elsewhere,join(base,"m"),"junction");
++ const result=await pruneEmptyImageStraysV1(base,{platform,hold,quietMs:0,now:Date.now()+1000,table:()=>rooted});
++ expect(result.holder).toBe("link:"+join(base,"m"));
++ expect(fixture.skeleton.empty.map(name=>existsSync(join(elsewhere,name)))).toEqual(fixture.skeleton.empty.map(()=>true));
++}));
++
++test("on any platform but macOS the strays are returned untouched and no lease is taken",()=>skeleton(async base=>{
++ const before=cacheImageStraysV1(base);
++ for(const other of["linux","win32"])expect(await pruneEmptyImageStraysV1(base,{platform:other,hold:async()=>{throw Error("no lease");},quietMs:0,now:Date.now()+1000,table:()=>rooted})).toEqual({strays:before,faults:[]});
++ expect(present(base)).toEqual(fixture.skeleton.empty.map(()=>true));
++}));
++
++test("the partition that holds the lease directory is never pruned: no area of it is deferred to an owner",async()=>{
++ const ledger=cacheLedgerV1();
++ expect(ledger.areas.filter(area=>area.partition==="leases"&&area.managed&&area.kind!=="partition"&&area.kind!=="control")).toEqual([]);
++ const workspace=realpathSync(mkdtempSync(join(tmpdir(),"strays-leases-"))),taken:string[]=[];
++ try{
++  lay(join(workspace,".cache","b","l"),["image.json","m/data/empty/"]);
++  const ports=cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},exclusive:async resource=>{taken.push(resource);return{release(){}};},delegate:async()=>"ok"});
++  await collectCacheV1(workspace,ledger,{dryRun:false,only:new Set(["leases"])},ports,{language:"en",write:()=>{}});
++  expect(taken.filter(resource=>resource.startsWith("native-fixed-image:"))).toEqual([]);
++  expect(existsSync(join(workspace,".cache","b","l","m","data","empty"))).toBe(true);
++ }finally{rmSync(workspace,{recursive:true,force:true});}
++});
++
++test("a real run judges the areas of a partition whose mount point holds only empty folders; a preview keeps the folders",async()=>{
++ for(const dryRun of[true,false]){
++  const workspace=realpathSync(mkdtempSync(join(tmpdir(),"strays-skeleton-"))),asked:string[]=[];
++  try{
++   lay(join(workspace,".cache","b","p"),["image.json","m/c/two/browser/"]);
++   const past=new Date(Date.now()-86_400_000);for(const path of["m/c/two/browser","m/c/two","m/c"])utimesSync(join(workspace,".cache","b","p",path),past,past);
++   const ports=cacheRunnerPortsV1({signal:new AbortController().signal,progress:async()=>{},exclusive:hold,delegate:async(_owner,id)=>{asked.push(id);return"ok";}});
++   const result=await collectCacheV1(workspace,cacheLedgerV1(),{dryRun,only:new Set(["bazel-pool"])},ports,{language:"en",write:()=>{}});
++   const judged=!dryRun&&process.platform==="darwin";
++   expect(result.failed.map(row=>row.target)).toEqual(dryRun||judged?[]:["bazel-pool"]);
++   expect(asked).toEqual(judged?["bazel-pool"]:[]);
++   expect(existsSync(join(workspace,".cache","b","p","m","c"))).toBe(dryRun||process.platform!=="darwin");
++  }finally{rmSync(workspace,{recursive:true,force:true});}
++ }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🧿️image-strays.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🧿️image-strays.json
+@@ -5,5 +5,10 @@
+   {"name": "a partition without a receipt is a plain folder", "files": ["m/cargo/file"], "strays": []},
+   {"name": "a directory partition owns its folder", "files": ["image.json", "fixed.dir", "m/data/file"], "strays": []},
+   {"name": "a missing mount point holds nothing", "files": ["image.json"], "strays": []}
+- ]
++ ],
++ "skeleton": {
++  "files": ["m/browser/prototype/i/one/", "m/c/two/browser/", "m/kept/empty/", "m/kept/deep/file", "m/plain"],
++  "empty": ["browser", "c", "kept/empty"],
++  "left": ["kept", "plain"]
++ }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -16,7 +16,7 @@
+ import {createNativeDirectorySharedReaderV1,type NativeDirectorySharedReaderV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
+ import ticket from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🧬️schema/📜️ticket/🔣️json/🟦️.ts";
+ import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
+-import {readCacheSupersedeManifestV1,CACHE_ROOT_IDS_V1,cacheRootIdsV1,CACHE_RUNTIME_V1,CACHE_SIZE_FILE_V1,cacheAreaBudgetBytesV1,cacheImageStraysV1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheRootDirectoryV1,cacheStrayNamesV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,cacheRecencyMsV1,formatCacheReasonV1,cacheHeavyUnitV1,planCacheCollectionV1,readCacheSizeLedgerV1,type CacheAreaRowV1,type CacheEntryRowV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CachePartitionRowV1,type CacheRemovalV1,type CacheReportV1,type CacheRootIdV1,type CacheSizeLedgerV1,type CacheSizeRecordV1,type CacheSourceV1,type CacheTargetPlanV1,type CacheTargetV1,type CacheUnitV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import {readCacheSupersedeManifestV1,CACHE_ROOT_IDS_V1,cacheRootIdsV1,CACHE_RUNTIME_V1,CACHE_SIZE_FILE_V1,cacheAreaBudgetBytesV1,cacheImageStraysV1,pruneEmptyImageStraysV1,type CacheStrayPruneV1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheRootDirectoryV1,cacheStrayNamesV1,cacheTextV1,classifyCachePathV1,formatCacheBytesV1,cacheRecencyMsV1,formatCacheReasonV1,cacheHeavyUnitV1,planCacheCollectionV1,readCacheSizeLedgerV1,type CacheAreaRowV1,type CacheEntryRowV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CachePartitionRowV1,type CacheRemovalV1,type CacheReportV1,type CacheRootIdV1,type CacheSizeLedgerV1,type CacheSizeRecordV1,type CacheSourceV1,type CacheTargetPlanV1,type CacheTargetV1,type CacheUnitV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import {formatMachinePlanV1,machinePolicyV1,planMachineBudgetV1,splitMachineBudgetV1,type MachinePlanV1,type MachinePolicyV1,type MachineSourceV1,type MachineUseV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
+ import { SqliteDatabaseV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
+ import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+@@ -673,10 +673,14 @@
+    }
+   }
+   await ports.images?.settle();
+-  const straying=new Map([...new Set(deferred.flatMap(row=>row.partition===undefined?[]:[row.partition]))].map(id=>{const directory=partitions[id as keyof CachePartitionBudgetsV1]?.directory;return[id,directory===undefined?[]:cacheImageStraysV1(join(workspace,directory))] as const;}));
++  const straying=new Map<string,CacheStrayPruneV1>();
++  for(const id of new Set(deferred.flatMap(row=>row.partition===undefined?[]:[row.partition]))){
++   const directory=partitions[id as keyof CachePartitionBudgetsV1]?.directory,path=directory===undefined?undefined:join(workspace,directory);
++   straying.set(id,path===undefined?{strays:[],faults:[]}:request.dryRun?{strays:cacheImageStraysV1(path),faults:[]}:await pruneEmptyImageStraysV1(path,{hold:resource=>ports.exclusive(resource),platform:ports.platform,quietMs:ledger.strays?.quietMs??Number.POSITIVE_INFINITY}));
++  }
+   for(const row of deferred){
+-   const strays=row.partition===undefined?[]:straying.get(row.partition)!;
+-   if(strays.length>0){const message=text("gc.unjudged",{id:row.id,partition:row.partition!,entries:strays.join(", ")});if(request.dryRun)notes[row.slot]=message;else{failed.push({target:row.id,name:row.owner,message});notes[row.slot]="";}continue;}
++   const pruned=row.partition===undefined?undefined:straying.get(row.partition),strays=pruned?.strays??[];
++   if(strays.length>0){const held=pruned!.holder===undefined?[]:[text("gc.held",{path:"partition:"+row.partition,holder:pruned!.holder})],message=[text("gc.unjudged",{id:row.id,partition:row.partition!,entries:[...strays,...pruned!.faults].join(", ")}),...held].join(" ");if(request.dryRun)notes[row.slot]=message;else{failed.push({target:row.id,name:row.owner,message});notes[row.slot]="";}continue;}
+    let answer:string|undefined;const began=Date.now(),first=row.partition===undefined?undefined:refused.get(row.partition);
+     if(first!==undefined){failed.push({target:row.id,name:row.owner,message:first});notes[row.slot]="";continue;}
+    try{answer=ports.delegate?await ports.delegate(row.owner,row.id,request.dryRun,output.language,{machine,selected:request.only!==undefined,exactSelection:request.only?.size===1&&request.only.has(row.id),reclaimBytes:request.reclaimBytes??0,signal:ports.signal}):undefined;}catch(error){if(ports.signal.aborted)throw error;const message=String((error as Error).message??error);failed.push({target:row.id,name:row.owner,message});if(row.partition!==undefined&&/\binvalid caching\.storage\./u.test(message))refused.set(row.partition,message);}finally{seconds[row.id]=(seconds[row.id]??0)+(Date.now()-began)/1000;}

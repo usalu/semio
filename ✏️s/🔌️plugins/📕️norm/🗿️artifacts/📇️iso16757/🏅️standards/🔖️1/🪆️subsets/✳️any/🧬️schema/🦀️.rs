@@ -17,7 +17,7 @@ use framework_schema::ArtifactSchema;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.norm.iso16757")]
+#[artifact_schema(id = "s.norm-product-data.iso16757")]
 pub struct Iso16757Artifact {
     #[state(artifact)]
     pub catalogue: semio_s_artifact_norm_iso16757_model::part_1::Catalogue,
@@ -72,10 +72,10 @@ impl Iso16757Artifact {
 //#endregion 🔖️Conversions
 
 //#region 🔖️Descriptor
-/// 🧬️ Descriptor for `s.norm.iso16757` — twenty handcrafted schema leaves.
+/// 🧬️ Descriptor for `s.norm-product-data.iso16757` — twenty handcrafted schema leaves.
 pub fn iso16757_artifact_schema_descriptor() -> semio_framework_schema_registry::ArtifactSchemaDescriptor {
     semio_framework_schema_registry::ArtifactSchemaDescriptor {
-        id: "s.norm.iso16757",
+        id: "s.norm-product-data.iso16757",
         artifact: semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") },
         snapshot: semio_s_artifact_norm_iso16757_model::SNAPSHOT_LEAVES,
         diff: semio_s_artifact_norm_iso16757_diff::DIFF_LEAVES,

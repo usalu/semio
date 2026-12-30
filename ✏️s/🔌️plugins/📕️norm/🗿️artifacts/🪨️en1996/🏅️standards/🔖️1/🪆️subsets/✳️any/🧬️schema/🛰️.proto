@@ -201,4 +201,5 @@ message ConcentratedLoad {
   double bearing_length_m = 4;
   double distance_a1_m = 5;
   double position_m = 6;
+  string action = 7;
 }

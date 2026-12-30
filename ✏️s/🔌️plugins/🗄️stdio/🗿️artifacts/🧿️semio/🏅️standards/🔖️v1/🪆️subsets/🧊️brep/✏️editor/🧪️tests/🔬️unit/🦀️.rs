@@ -132,7 +132,7 @@ async fn registered_set_vertex_publishes_refuses_a_missing_target_and_undoes_red
     let arguments = |vertex_id: &str, point: [f64; 3]| DslValue::object([("vertexId".into(), DslValue::String(vertex_id.into())), ("point".into(), DslValue::Array(point.into_iter().map(DslValue::float).collect()))]);
 
     let edit = arguments("v1", [3.0, 4.0, 5.0]);
-    semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app, "set-vertex", Some(edit.clone()), &meta, &mut identity, scope.cx(), semio_s_artifact_stdio_contract::testing::mounted_policy().close).await).unwrap();
+    semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app, "set-vertex", Some(edit.clone()), &meta, &mut identity, scope.cx(), semio_s_artifact_stdio_contract::testing::mounted_policy().close).await).unwrap();
     semio_plugin::with_authoring_identity!(|identity| artifact_app_laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_s_artifact_stdio_contract::testing::mounted_policy(), &mut identity, scope.cx()).await).unwrap();
     assert_eq!(app.snapshot().unwrap().vertices[0].point, SemioPoint3 { x: 3.0, y: 4.0, z: 5.0 });
     semio_plugin::with_authoring_identity!(|identity| artifact_app_laws::settle_history_verb(&mut app, "undo", meta.instance_id, semio_s_artifact_stdio_contract::testing::mounted_policy(), &mut identity, scope.cx()).await);
@@ -142,7 +142,7 @@ async fn registered_set_vertex_publishes_refuses_a_missing_target_and_undoes_red
 
     let missing = arguments("missing", [7.0, 8.0, 9.0]);
     let history_before = ::semio_framework_async::poll::resolve_ready(app.history_snapshot()).expect("history before refused edit").upserts.len();
-    semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app, "set-vertex", Some(missing.clone()), &meta, &mut identity, scope.cx(), semio_s_artifact_stdio_contract::testing::mounted_policy().close).await).unwrap();
+    semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app, "set-vertex", Some(missing.clone()), &meta, &mut identity, scope.cx(), semio_s_artifact_stdio_contract::testing::mounted_policy().close).await).unwrap();
     assert!(semio_plugin::with_authoring_identity!(|identity| artifact_app_laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_s_artifact_stdio_contract::testing::mounted_policy(), &mut identity, scope.cx()).await).is_err());
     assert_eq!(app.snapshot().unwrap().vertices[0].point, SemioPoint3 { x: 3.0, y: 4.0, z: 5.0 });
     assert_eq!(::semio_framework_async::poll::resolve_ready(app.history_snapshot()).expect("history after refused edit").upserts.len(), history_before);
@@ -162,7 +162,7 @@ async fn registered_set_vertex_refuses_duplicate_ids_without_history() {
     let meta = artifact_app_laws::meta("local");
     let history_before = ::semio_framework_async::poll::resolve_ready(app.history_snapshot()).expect("initial history").upserts.len();
     let args = DslValue::object([("vertexId".into(), DslValue::String("v1".into())), ("point".into(), DslValue::Array(vec![DslValue::float(1.0), DslValue::float(2.0), DslValue::float(3.0)]))]);
-    semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app, "set-vertex", Some(args.clone()), &meta, &mut identity, scope.cx(), semio_s_artifact_stdio_contract::testing::mounted_policy().close).await).unwrap();
+    semio_plugin::with_authoring_identity!(|identity| semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app, "set-vertex", Some(args.clone()), &meta, &mut identity, scope.cx(), semio_s_artifact_stdio_contract::testing::mounted_policy().close).await).unwrap();
     assert!(semio_plugin::with_authoring_identity!(|identity| artifact_app_laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_s_artifact_stdio_contract::testing::mounted_policy(), &mut identity, scope.cx()).await).is_err());
     assert_eq!(app.snapshot().unwrap(), duplicate);
     assert_eq!(::semio_framework_async::poll::resolve_ready(app.history_snapshot()).expect("history after duplicate refusal").upserts.len(), history_before);

@@ -1,0 +1,25 @@
+{
+  "reservation": {
+    "id": "20261228T040458611Z-2315-12o6zt",
+    "command": "repo capacity run --memory=3500 --cpu=1 -- repo tools exec --light --language=en bun -- ./stage-layout-catalog.ts publish-layout-release-component",
+    "state": "running"
+  },
+  "runs": [
+    {
+      "id": "20261228T040458866Z-2321-z4trz7",
+      "command": "repo tools exec --light --language=en node -- ./finish-layout-replay.mjs",
+      "state": "failed"
+    },
+    {
+      "id": "20261228T041201814Z-25711-4rk014",
+      "command": "repo fleet run test-file fixture.rs",
+      "state": "failed"
+    },
+    {
+      "id": "20261228T041300000Z-28100-aa0001",
+      "command": "repo tools exec --light --language=en bun -- ./stage-layout-catalog.ts publish-layout-release-component",
+      "state": "finished",
+      "exitCode": 0
+    }
+  ]
+}

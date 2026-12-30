@@ -27,14 +27,15 @@ import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "../../..
 import { rebindDocumentV1, type DocumentRebindPortV1 } from "../../🔗️document-rebind/🟦️.ts";
 import { GUEST_WINDOWS_CHECK_MS_V1, GuestRecoveryV1, guestEditGuardV1, guestEditReplaysV1, guestRecoveryTextV1, guestSuccessorsV1, type GuestEditGuardV1, type GuestRecoveryDocumentV1, type GuestRecoveryPortV1, type GuestRecoveryStatusV1 } from "../🟦️.ts";
 
-type GuestDocumentV1 = GuestRecoveryDocumentV1 & Readonly<{ documentId: string; entry: OpenDocumentSession; edits: readonly Uint8Array[] }>;
+type BrowserBindingV1 = Extract<OpenDocumentSession["persistenceBindings"][number], { kind: "browser" }>;
+type GuestDocumentV1 = GuestRecoveryDocumentV1 & Readonly<{ documentId: string; entry: OpenDocumentSession; edits: readonly Uint8Array[]; browserBinding: BrowserBindingV1 | undefined }>;
 
 /** 🪟️ What the shell shows: why editing is paused or that a restart just ended, the program it names, and the ways out. */
-export type GuestRecoveryViewV1 = Readonly<{ phase: GuestEditGuardV1 | "restarted"; unsaved: boolean; appId: string; retry: () => void; copy?: () => Promise<Uint8Array> }>;
+export type GuestRecoveryViewV1 = Readonly<{ phase: GuestEditGuardV1 | "restarted"; unsaved: boolean; appId: string; retry: () => void; copy?: () => Promise<Uint8Array>; storedBackup?: (() => Promise<void>) | null }>;
 
 /** 🚑️ Restarts the session's and the spawned programs' instances when their guest dies or their shard is lost. `holdAutosave` names the program whose own autosave waits, `null` ends the wait: between the start of an instance and the
  * return of its document the shell would take it for a new, unsaved program and attach the start document's folder to it. */
-export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocument: ReturnType<typeof useOpenDocument>["openDocument"], closeDocument: (runtimeKey: string, clientInstanceId?: string) => void, holdAutosave: (program: string | null) => void): GuestRecoveryViewV1 | null {
+export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocument: ReturnType<typeof useOpenDocument>["openDocument"], closeDocument: (runtimeKey: string, clientInstanceId?: string, workerClosed?: boolean, recoveringBinding?: BrowserBindingV1) => void, holdAutosave: (program: string | null) => void): GuestRecoveryViewV1 | null {
   const [statuses, setStatuses] = useState<ReadonlyMap<string, GuestRecoveryStatusV1>>(() => new Map());
   const appIds = useRef(new Map<string, string>());
   const held = useRef(new Set<string>());
@@ -68,10 +69,11 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
       const host = sessionRef.current;
       return host ? hubActorSpawnedEntryV1(parsePanelState(host.viewState)?.spawnedApps ?? [], program(instanceId)) : undefined;
     };
-    const rebindPort: DocumentRebindPortV1<GuestDocumentV1> = {
+    const rebindPort: Omit<DocumentRebindPortV1<GuestDocumentV1>, "open" | "release"> = {
       adopt: () => {},
-      stored: async ({ entry, documentId }) => {
+      stored: async ({ entry, documentId, browserBinding }) => {
         if (entry.scope !== undefined) return true;
+        if (browserBinding?.key !== undefined) return core.documents.browserRecoveryStoredV1(browserBinding.key);
         const folder = entry.persistenceBindings.find((binding) => binding.kind === "folder");
         if (!folder) return false;
         if (isBrowserFolderPathV1(folder.path)) return (await sharedBrowserFolderV1().read(browserDocumentKeyV1(folder.path, documentId))) !== undefined;
@@ -83,15 +85,7 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
           console.error(`[os-shell] ${key} could not be restored from the archive the shell holds`, error);
           return false;
         }),
-      open: async ({ entry }, instanceId, holdsDocument) => {
-        const session = sessionRef.current?.instanceId === instanceId ? sessionRef.current : { ...entry.session, instanceId };
-        return (await ownRef.current.openDocument(entry.openingReference, entry.persistenceBindings, { session, plugin: handle, programHoldsDocument: holdsDocument })) !== null;
-      },
       identity: async (instanceId) => (await handle.readAppDocumentIdentity?.(instanceId))?.parent_document_id ?? null,
-      release: ({ key }) => {
-        const opened = openDocumentSessionsRef.current.get(key);
-        if (opened) ownRef.current.closeDocument(key, opened.clientInstanceId);
-      },
       wait: unthrottledPause,
     };
     return {
@@ -99,14 +93,19 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
         documentsOfInstanceV1(openDocumentSessionsRef.current, releasedDocumentsV1, (entry) => entry.plugin === handle && entry.session.instanceId === instanceId)
           .map(([runtimeKey, entry]) => {
             const edits = entry.scope === undefined ? [...guestEditReplaysV1.edits(documentSharingKeyV1(entry.persistenceBindings ?? [], runtimeKey)), ...(entry.unwritten?.messages() ?? [])] : [];
-            return { key: runtimeKey, documentId: entry.documentId, entry, edits, unsaved: (entry.pendingMutations ?? 0) > 0 && edits.length === 0, archive: entry.heldArchive };
+            const previous = { handle, instanceId, receipt: { runtimeKey, clientInstanceId: entry.clientInstanceId } };
+            const browserBinding = core.documents.browserRecoveryBindingV1(previous, entry.persistenceBindings);
+            return { key: runtimeKey, documentId: entry.documentId, entry, edits, unsaved: (entry.pendingMutations ?? 0) > 0 && edits.length === 0, archive: entry.heldArchive, browserBinding };
           }),
-      close: ({ key, entry, edits }) => {
+      close: ({ key, entry, edits, browserBinding }) => {
         guestEditReplaysV1.keep(documentSharingKeyV1(entry.persistenceBindings ?? [], key), edits);
-        ownRef.current.closeDocument(key, entry.clientInstanceId);
+        ownRef.current.closeDocument(key, entry.clientInstanceId, false, browserBinding);
       },
       create: () => createInstanceUnderActorV1(handle, appId, actor),
-      destroy: (instanceId) => handle.destroyApp(instanceId),
+      destroy: async (instanceId) => {
+        try { await handle.destroyApp(instanceId); }
+        finally { hold(`${handle.pluginId}:${instanceId}`, false); }
+      },
       adopt: (previous, instanceId, reopens) => {
         guestSuccessorsV1.adopted(handle, previous, instanceId);
         const session = sessionRef.current;
@@ -132,15 +131,41 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
         });
       },
       reopen: async (document, instanceId) => {
-        const outcome = await rebindDocumentV1(rebindPort, document, instanceId);
-        if (outcome !== "rebound") {
-          console.error(`[os-shell] ${document.key} could not be bound to the new instance: ${outcome}`);
-          return false;
-        }
+        const { entry, browserBinding, key } = document;
+        const open = async (replacement?: BrowserBindingV1) => {
+          let receipt: Awaited<ReturnType<typeof openDocument>> = null;
+          const release = () => {
+            if (receipt === null) return;
+            const opened = receipt;
+            receipt = null;
+            ownRef.current.closeDocument(opened.runtimeKey, opened.clientInstanceId);
+          };
+          const outcome = await rebindDocumentV1({
+            ...rebindPort,
+            open: async (_subject, _instanceId, holdsDocument) => {
+              const session = sessionRef.current?.instanceId === instanceId ? sessionRef.current : { ...entry.session, instanceId };
+              const bindings = replacement === undefined ? entry.persistenceBindings : entry.persistenceBindings.map(binding => binding === browserBinding ? replacement : binding);
+              receipt = await ownRef.current.openDocument(entry.openingReference, bindings, { session, plugin: handle, programHoldsDocument: holdsDocument });
+              return receipt !== null;
+            },
+            release,
+          }, document, instanceId).catch(error => {
+            release();
+            throw error;
+          });
+          if (outcome === "rebound") return receipt;
+          console.error(`[os-shell] ${key} could not be bound to the new instance: ${outcome}`);
+          return null;
+        };
+        const previous = { handle, instanceId: entry.session.instanceId, receipt: { runtimeKey: key, clientInstanceId: entry.clientInstanceId } };
+        const rebound = browserBinding === undefined
+          ? await open() !== null
+          : await core.documents.adoptRecoveredBrowserDocumentV1(previous, instanceId, browserBinding, open);
+        if (!rebound) return false;
         if (sessionRef.current?.instanceId === instanceId) await refreshUiRef.current?.(sessionRef.current, { kind: "full" });
-        if (document.entry.scope === undefined) hold(`${handle.pluginId}:${instanceId}`, false);
         return true;
       },
+      ready: (instanceId) => hold(`${handle.pluginId}:${instanceId}`, false),
     };
   }, []);
 
@@ -168,6 +193,7 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
           const key = `${gone.pluginId}#${shown.app.id}#${slot}`;
           appIds.current.set(key, shown.app.id);
           guestSuccessorsV1.lost(handle, gone.instanceId);
+          hold(`${gone.pluginId}:${gone.instanceId}`, false);
           releaseWindowPointersV1(scope.rootRef.current);
           closeOverlaysOfLostInstance(gone, shown.app.id);
           core.operationDocumentLoads.retire(gone.pluginId, gone.instanceId);
@@ -177,7 +203,7 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
           void recovery.current?.lost(key, gone.instanceId, portOf(handle, shown.app.id, gone.instanceId));
         }
       }),
-    [portOf],
+    [portOf, hold],
   );
 
   /** 🪟️ The safety net: a shell that shows no window after a restart gets the program's default layout back. */
@@ -216,11 +242,18 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
   const unwritable = documents.find((entry) => entry.status?.writeFailure !== undefined);
   const read = unwritable?.plugin.readAppDocumentArchive;
   const archive = status?.archive ?? unwritable?.heldArchive;
+  const stoppedDocument = status?.phase === "stopped"
+    ? recovery.current?.documents(status.key).find(document => document.archive === status.archive)
+    : undefined;
+  const storedBinding = stoppedDocument?.browserBinding ?? stoppedDocument?.entry.persistenceBindings.find(binding => binding.kind === "browser");
   return {
     phase: guard,
     unsaved: status?.unsaved ?? guard === "unwritable",
     appId: status ? (appIds.current.get(status.key) ?? status.key) : (unwritable?.session.app.id ?? ""),
     retry: () => void (status && recovery.current?.retry(status.key)),
+    ...(storedBinding && stoppedDocument ? {
+      storedBackup: core.documents.storedBackupV1(core.uiLocaleRef.current, storedBinding.key ?? stoppedDocument.documentId) ?? null,
+    } : {}),
     ...(guard === "unwritable" && unwritable && read ? { copy: async () => encodeDocumentArchiveBytes(await read(unwritable.session.instanceId)) } : archive ? { copy: async () => archive } : {}),
   };
 }
@@ -228,11 +261,24 @@ export function useGuestRecovery(core: ShellCoreAfterApplyHostEffects, openDocum
 /** 📣️ The layer over the shell while editing is paused: it takes pointer and keys, says why, and offers the ways out. */
 export function GuestRecoveryNotice({ recovery, locale }: Readonly<{ recovery: GuestRecoveryViewV1 | null; locale: string }>): ReactElement | null {
   const layer = useRef<HTMLDivElement | null>(null);
+  const storedDownloadInFlight = useRef(false);
+  const [preparingStored, setPreparingStored] = useState(false);
   const paused = recovery !== null && recovery.phase !== "restarted";
   useEditorCoverV1(layer, paused);
   if (recovery === null || recovery.phase === "restarted") return null;
   const text = guestRecoveryTextV1(locale);
-  const { copy } = recovery;
+  const { copy, storedBackup } = recovery;
+  const downloadStored = async () => {
+    if (!storedBackup || storedDownloadInFlight.current) return;
+    storedDownloadInFlight.current = true;
+    setPreparingStored(true);
+    try {
+      await storedBackup();
+    } finally {
+      storedDownloadInFlight.current = false;
+      setPreparingStored(false);
+    }
+  };
   return (
     <div ref={layer} tabIndex={-1} data-editor-cover="" data-semio-edit-guard={recovery.phase} className="absolute inset-0 z-50 cursor-not-allowed bg-background/40">
       <NoticeStack orientation="horizontal" role="alert" data-semio-guest-recovery={recovery.phase} className="top-workbench left-1/2 max-w-[90vw] -translate-x-1/2 cursor-auto">
@@ -245,7 +291,12 @@ export function GuestRecoveryNotice({ recovery, locale }: Readonly<{ recovery: G
             {text.retry}
           </Button>
         ) : null}
-        {recovery.phase !== "restarting" && copy ? (
+        {storedBackup ? (
+          <Button icon="download" type="button" variant="outline" id="s-guest-recovery-download-stored" onClick={() => void downloadStored()} disabled={preparingStored} aria-busy={preparingStored}>
+            {preparingStored ? text.preparingStored : text.downloadStored}
+          </Button>
+        ) : null}
+        {storedBackup === undefined && recovery.phase !== "restarting" && copy ? (
           <Button icon="download" type="button" variant="outline" id="s-guest-recovery-save-copy" onClick={() => void copy().then((bytes) => downloadMediaExportBytes(documentArchiveFileNameV1(recovery.appId, new Date()), DOCUMENT_ARCHIVE_MEDIA_TYPE, bytes))}>
             {text.saveCopy}
           </Button>

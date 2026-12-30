@@ -1,3 +1,5 @@
+import{awaitBlockingStdioExitV1}from"../../../🏁️drained-exit/🟦️.ts";
+import type{Readable,Writable}from"node:stream";
 import{spawn}from"node:child_process";
 import terminationSchema from "../../../../../../../../🔨️modules/🏃️process/🪓️termination/🧬️schema/🔣️.json" with {type:"json"};
 import{closeSync,constants as fsConstants,createReadStream,openSync}from"node:fs";
@@ -43,6 +45,6 @@ export function runSealedDoorV1(input:SealedDoorLaunchV1):Promise<number|undefin
   const report=child.stdio[4],reported=new Promise<void>(settle=>{if(!report){settle();return;}for(const event of["close","end","error"])report.once(event,()=>settle());});
   report?.on("data",()=>{ready=true;});
   child.once("error",error=>{unanswered({stage:"spawn",error:error.name+": "+error.message});if(!timedOut||!child.pid)finish(undefined);});
-  child.once("close",(status,signal)=>{if(timedOut){finish(undefined);return;}void new Promise<void>(accept=>{const wait=setTimeout(accept,input.startReportMilliseconds);void reported.then(()=>{clearTimeout(wait);accept();});}).then(()=>{const exit=status??(signal?128+(osConstants.signals[signal]??0):1);const answered=ready||stopped||process.platform==="win32"||status===0||input.reported===false;if(!answered)unanswered({stage:"exited-before-start",exit:status,signal});finish(answered?exit:undefined);});});
+  void awaitBlockingStdioExitV1(child).then(({code:status,signal})=>{(report as Partial<Readable>|null|undefined)?.destroy?.();(feed as Partial<Writable>|null)?.destroy?.();if(timedOut){finish(undefined);return;}void new Promise<void>(accept=>{const wait=setTimeout(accept,input.startReportMilliseconds);void reported.then(()=>{clearTimeout(wait);accept();});}).then(()=>{const exit=status??(signal?128+(osConstants.signals[signal]??0):1);const answered=ready||stopped||process.platform==="win32"||status===0||input.reported===false;if(!answered)unanswered({stage:"exited-before-start",exit:status,signal});finish(answered?exit:undefined);});},()=>{if(timedOut)finish(undefined);});
  });
 }

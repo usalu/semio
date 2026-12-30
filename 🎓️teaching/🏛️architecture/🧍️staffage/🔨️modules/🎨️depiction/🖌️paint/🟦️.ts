@@ -70,3 +70,22 @@ export const cutColour = (theme: Theme, colour: string, ground: boolean): string
 
 /** 🔭️ The colour of an element beyond a cut. */
 export const beyondColour = (theme: Theme, colour: string): string => mix(colour, THEMES[theme].background, BEYOND_PAPER);
+
+/** 📏️ How many pen widths wide a filled shape must be on paper to keep an outline of ink; a narrower one would lose its colour under it. */
+export const NARROW_PENS = 4;
+
+/** 📏️ The mean width of the area rings bound, holes counted out: twice the area over the length of the edge. */
+export function meanWidth(rings: readonly (readonly { readonly x: number; readonly y: number }[])[]): number {
+  let area = 0;
+  let edge = 0;
+  for (const ring of rings)
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [p, q] = [ring[j]!, ring[i]!];
+      area += p.x * q.y - q.x * p.y;
+      edge += Math.hypot(q.x - p.x, q.y - p.y);
+    }
+  return edge > 0 ? Math.abs(area) / edge : 0;
+}
+
+/** 🕳️ The outline of a narrow shape: its own fill, deepened toward the ink of the theme, so it keeps its colour and stands off the paper on either theme. */
+export const narrowTone = (theme: Theme, fill: string): string => mix(fill, THEMES[theme].ink, TONE_DEPTH_MAX);

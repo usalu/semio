@@ -1,0 +1,21 @@
+{
+  "capacity": 2,
+  "maximumText": 120,
+  "events": [
+    {
+      "text": "extension flow-extension-draw.evaluate request 15 rejected stale immutable document root"
+    },
+    {
+      "text": "[actor] [TRACE] turn phase publish"
+    },
+    {
+      "text": "[actor] [TRACE] turn phase render"
+    },
+    {
+      "text": "[actor] [TRACE] turn phase presence-clock"
+    }
+  ],
+  "expected": [
+    "extension flow-extension-draw.evaluate request 15 rejected stale immutable document root"
+  ]
+}

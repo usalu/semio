@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "source": "same",
+      "generation": "same",
+      "lease": "live",
+      "funded": true,
+      "result": "read"
+    },
+    {
+      "source": "equal-copy",
+      "generation": "same",
+      "lease": "live",
+      "funded": true,
+      "result": "changed"
+    },
+    {
+      "source": "same",
+      "generation": "stale",
+      "lease": "live",
+      "funded": true,
+      "result": "stale"
+    },
+    {
+      "source": "same",
+      "generation": "same",
+      "lease": "retired",
+      "funded": true,
+      "result": "retired"
+    },
+    {
+      "source": "same",
+      "generation": "same",
+      "lease": "live",
+      "funded": false,
+      "result": "pending"
+    }
+  ]
+}

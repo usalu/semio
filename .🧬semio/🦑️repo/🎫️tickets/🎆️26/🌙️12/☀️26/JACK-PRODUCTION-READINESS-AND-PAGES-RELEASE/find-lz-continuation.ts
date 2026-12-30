@@ -1,0 +1,1 @@
+import{readdir,readFile}from'node:fs/promises';const t=import.meta.dir;for(const n of await readdir(t)){if(!/\.(ts|mjs)$/.test(n))continue;const s=await readFile(t+'/'+n,'utf8').catch(()=> '');if(s.includes('20261229T120943630Z-58693-tvwdu8')&&!n.startsWith('inspect-'))console.log('FILE',n,s.slice(0,12000));}

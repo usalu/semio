@@ -1,0 +1,5 @@
+# Ninth descriptor admission retry
+
+The active descriptor owner retried after a typed capacity-only failure; it had already readmitted all 968 source units when reported. The native retry owner `🎟️admission/🔁️tempfail/🟦️.ts:38–59` retries only admission or parent-memory tempfail without other compiler errors. Its pause begins at 5 seconds and doubles to at most 30 seconds; it has no total retry limit and retains completed units. The owned admission schema sets a 120-second temporary exit while shared Cargo locks are held and a 2,700-second broker queue bound; these are policy constants, not demonstrated per-invocation options. Waiters beyond the temporary bound receive age priority.
+
+A bounded source search did not establish a supported flag to lengthen compiler or fleet admission; remote-cache timeout settings govern cache calls rather than worker admission. No restart, policy edit or compiler launch was made. Receipts: 20261228T133857968Z-62431-fldwz6 and 20261228T133916135Z-62976-0icb7g.

@@ -1,0 +1,7 @@
+# Remote native PDF test diagnostic
+
+The public test-file dry run maps the exact PDF content-operations Rust file to a native library test of `semio-s-artifact-stdio-pdf-page-editor-tests`. It selects the owning library rather than a single test function. The Fleet test-file route skips the Cargo-build requester lock/closure preparation. A standard request binds the replica cut floor, while source-exact native attestation requires the optional held NativeSource protocol and a supported sender. [Route audit](FLEET-TEST-FILE-ROUTE-1152.md)
+
+Two separate named diagnostics selected live-host candidates with an explicitly declared Darwin ARM64 platform and no local fallback. `g1-m16` at 11:53 UTC and `g1-m02` at 11:55 UTC both returned wire-mode CLI fault `worker-checkout-unavailable` with checkout state `working`, before worker acceptance. Host telemetry alone showed available memory, free disk and an idle execution lane, which does not establish a ready checkout for the test capability. The exact wire-mode request receipts are retained in the ticket generated folder. No native test was started on either worker.
+
+Explicit scoped readiness queries for two workers still failed in the installed native roster accessor at `bounded roster observation`. This is the previously reported Fleet readiness defect. No third test request was submitted. Locally the independent Rel29 release waits outside Cargo under the ordinary capacity and disk policy. [Release status](PDF-RELEASE-READINESS-0704.md)

@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "valid-v2",
+      "mutation": "none",
+      "allowed": true
+    },
+    {
+      "name": "empty-descriptors",
+      "mutation": "zero",
+      "allowed": true
+    },
+    {
+      "name": "opaque-descriptor",
+      "mutation": "opaque",
+      "allowed": true
+    },
+    {
+      "name": "bad-magic",
+      "mutation": "magic",
+      "allowed": false
+    },
+    {
+      "name": "bad-version",
+      "mutation": "version",
+      "allowed": false
+    },
+    {
+      "name": "reserved-bytes",
+      "mutation": "reserved",
+      "allowed": false
+    },
+    {
+      "name": "short-header",
+      "mutation": "short",
+      "allowed": false
+    },
+    {
+      "name": "oversized-sidecar",
+      "mutation": "oversized",
+      "allowed": false
+    },
+    {
+      "name": "too-many-descriptors",
+      "mutation": "table-limit",
+      "allowed": false
+    },
+    {
+      "name": "truncated-table",
+      "mutation": "table-short",
+      "allowed": false
+    },
+    {
+      "name": "payload-inside-table",
+      "mutation": "inside",
+      "allowed": false
+    },
+    {
+      "name": "payload-out-of-bounds",
+      "mutation": "overflow",
+      "allowed": false
+    },
+    {
+      "name": "overlapping-payload",
+      "mutation": "overlap",
+      "allowed": false
+    },
+    {
+      "name": "duplicate-descriptor",
+      "mutation": "duplicate-id",
+      "allowed": false
+    },
+    {
+      "name": "sidecar-missing",
+      "mutation": "missing",
+      "allowed": false
+    },
+    {
+      "name": "companion-missing",
+      "mutation": "missing-peer",
+      "allowed": false
+    },
+    {
+      "name": "symlink-sidecar",
+      "mutation": "symlink",
+      "allowed": false
+    },
+    {
+      "name": "symlink-companion",
+      "mutation": "symlink-peer",
+      "allowed": false
+    },
+    {
+      "name": "unexpected-sidecar",
+      "mutation": "extra",
+      "allowed": false
+    },
+    {
+      "name": "unexpected-file",
+      "mutation": "other",
+      "allowed": false
+    },
+    {
+      "name": "not-preserve",
+      "mutation": "disposition",
+      "allowed": false
+    },
+    {
+      "name": "wrong-origin",
+      "mutation": "origin",
+      "allowed": false
+    },
+    {
+      "name": "wrong-checkpoint",
+      "mutation": "checkpoint",
+      "allowed": false
+    },
+    {
+      "name": "wrong-name",
+      "mutation": "name",
+      "allowed": false
+    },
+    {
+      "name": "wrong-digest",
+      "mutation": "digest",
+      "allowed": false
+    },
+    {
+      "name": "race",
+      "mutation": "race",
+      "allowed": false
+    },
+    {
+      "name": "aggregate-limit",
+      "mutation": "aggregate",
+      "allowed": false
+    },
+    {
+      "name": "mac-os-x-filler",
+      "mutation": "mac-filler",
+      "allowed": true
+    },
+    {
+      "name": "mac-os-x-filler-corrupt",
+      "mutation": "mac-corrupt",
+      "allowed": false
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Register and adjacency interaction recheck
+
+The Spaces register emits editable cells with entity IDs, the current publication revision and shared program/entity picks; the Name and Code commands use the exchange job lane, and quantity uses the document job lane. Generic editable registers similarly bind the row entity ID and revision. The adjacency window emits localized actionable pair tree items with both exact entity IDs; its mutation checks both targets and rejects self-pairs.
+
+The React node-tree owner suppresses disabled record activation, propagates row activation and supplies cell keyboard movement; the shared WGPU accessibility interaction fixture covers actionable tree rows with click, Enter, Space and ignored modified chords. These are source observations, not a new executed Architect browser interaction test. No specific disabled or keyboard mismatch was established in this inspection; avoid changing shared behavior on speculation. The known expensive adjacency conflict computation is separately tracked and not addressed here.

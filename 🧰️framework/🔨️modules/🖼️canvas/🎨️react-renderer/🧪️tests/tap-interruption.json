@@ -1,0 +1,130 @@
+{
+  "cases": [
+    {
+      "name": "two ordinary taps",
+      "events": [
+        [
+          "pointerdown",
+          1,
+          0,
+          20
+        ],
+        [
+          "pointerup",
+          1,
+          20,
+          20
+        ],
+        [
+          "pointerdown",
+          2,
+          80,
+          20
+        ],
+        [
+          "pointerup",
+          2,
+          100,
+          20
+        ]
+      ],
+      "doubleClicks": 1
+    },
+    {
+      "name": "cancelled intervening touch",
+      "events": [
+        [
+          "pointerdown",
+          1,
+          0,
+          20
+        ],
+        [
+          "pointerup",
+          1,
+          20,
+          20
+        ],
+        [
+          "pointerdown",
+          2,
+          40,
+          20
+        ],
+        [
+          "pointercancel",
+          2,
+          60,
+          20
+        ],
+        [
+          "pointerdown",
+          3,
+          80,
+          20
+        ],
+        [
+          "pointerup",
+          3,
+          100,
+          20
+        ]
+      ],
+      "doubleClicks": 0
+    },
+    {
+      "name": "intervening pinch",
+      "events": [
+        [
+          "pointerdown",
+          1,
+          0,
+          20
+        ],
+        [
+          "pointerup",
+          1,
+          20,
+          20
+        ],
+        [
+          "pointerdown",
+          2,
+          40,
+          20
+        ],
+        [
+          "pointerdown",
+          3,
+          50,
+          40
+        ],
+        [
+          "pointerup",
+          2,
+          60,
+          20
+        ],
+        [
+          "pointerup",
+          3,
+          70,
+          40
+        ],
+        [
+          "pointerdown",
+          4,
+          80,
+          20
+        ],
+        [
+          "pointerup",
+          4,
+          100,
+          20
+        ]
+      ],
+      "doubleClicks": 0
+    }
+  ]
+}

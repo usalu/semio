@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Architect saved report page address",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reportId",
+    "reportOrdinal",
+    "sectionOrdinal",
+    "field",
+    "lineOrdinal",
+    "startByte",
+    "endByte",
+    "pageOrdinal",
+    "pageSha256"
+  ],
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "reportOrdinal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "sectionOrdinal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "field": {
+      "enum": [
+        "heading",
+        "body",
+        "bullet"
+      ]
+    },
+    "lineOrdinal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "startByte": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "endByte": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "pageSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "pageOrdinal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "model.glb",
+  "initial": 65536,
+  "updated": 131072,
+  "total": 262145,
+  "locales": [
+    {
+      "locale": "en",
+      "active": "Preparing export",
+      "cancelling": "Cancelling export",
+      "cancel": "Cancel"
+    },
+    {
+      "locale": "de",
+      "active": "Export wird vorbereitet",
+      "cancelling": "Export wird abgebrochen",
+      "cancel": "Abbrechen"
+    }
+  ]
+}

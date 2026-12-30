@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "target",
+    "cases"
+  ],
+  "properties": {
+    "target": {
+      "const": "A1"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "formula1",
+          "draft",
+          "allowBlank",
+          "showError",
+          "errorStyle",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "formula1": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "draft": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "text"
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 255
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "blank"
+                  },
+                  "value": {
+                    "type": "null"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "value"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "number"
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          },
+          "allowBlank": {
+            "type": "boolean"
+          },
+          "showError": {
+            "type": "boolean"
+          },
+          "errorStyle": {
+            "enum": [
+              "stop",
+              "warning"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "accept",
+              "reject",
+              "no-alert",
+              "warning",
+              "indeterminate"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

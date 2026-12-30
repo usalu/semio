@@ -1,0 +1,7 @@
+# Icon preview cache and clipped geometry
+
+The live icon renderer holds a lease on the shared loaded group until SVG or PNG rendering settles. Concurrent focus and formatting changes can reuse the same group. The last lease cancels an unfinished transfer, and successful inactive sources use an eight-entry most-recently-used cache. Eviction drops strong references only after the final render lease. Eviction lets JavaScript collect the detached group while any other reference to shared Three resources stays live.
+
+The new neutral warm-source fixture rerenders the most recently used item after loading a ninth source and checks that the oldest inactive source gets fetched again. The first run exposed a real clipped-polygon RangeError. It called typed-array set on the old storage while evaluating an argument that could grow and replace that storage. Projection now reserves the destination offset first and reads the current storage next. The focused Bun suite passed 46 tests and 363 assertions after the correction on run `20261229T191520276Z-52173-ocx9mb`.
+
+Existing decoder tests independently compare real Meshopt-encoded geometry with an ordinary triangle and exercise embedded BRep drawing. The two-consumer cancellation regression passed with the full focused suite at 47 tests and 370 assertions. It exercises one cancelled consumer, one surviving owner, and a warm redraw using the same transfer. Renderer-dependent KTX2 and a real GPU/browser run remain outstanding.

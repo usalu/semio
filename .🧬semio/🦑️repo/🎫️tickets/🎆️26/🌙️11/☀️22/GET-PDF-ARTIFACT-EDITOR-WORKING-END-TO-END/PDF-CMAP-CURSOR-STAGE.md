@@ -1,0 +1,11 @@
+# Isolated CMap lookup stage
+
+`cmap_cursor.py` is an executable model of the existing ordered ToUnicode mapping lookup over an already framed one-to-four-byte big-endian code. One admitted step inspects at most one mapping; denial and cancellation do not advance. It retains the original mapping object and represents a shifted range as original string plus replacement final scalar, leaving materialization explicit. The input must remain immutable for the cursor lifetime. This is not integrated into the Rust decoder and does not parse a codespace or establish retained-work accounting. 
+
+`cmap-cursor-cases.json` and its schema describe neutral cases; `cmap_cursor_test.py` checks frontier, denial, cancellation, precedence and outputs. No test result or independent library comparison is claimed: the repo tool invocation waited for capacity and was cancelled. Before integration, validate against production Rust and an independent PDF library; implement the codespace and CID frontiers and paid output custody.
+
+The neutral cursor test passed four cases through the repository Node launcher (coordinator run). On a constructed PDF containing a two-byte Identity-H code space and a ToUnicode bfrange mapping 0002–0004 to 007800790041, pypdf and MuPDF both extracted `xyAxyBxyC`, matching the staged cursor. Run 20261228T040703370Z-39759-4li6wt exited 0. The first PDF fixture lacked a font descriptor and MuPDF rejected its font; the corrected run includes one. This tests that range, not overlap precedence, cancellation, or production Rust.
+
+`cmap_lookup_stage.rs` is an unmounted source snippet using the actual PDF schema types. It retains a borrow of the map and returns borrowed whole or prefix-plus-scalar fragments, doing at most one mapping per admitted step. It has not been compiled or integrated, and requires a real work/retention owner and native differential tests before mounting.
+
+The isolated Rust snippet compiled with a local schema-shaped test shim and passed one test covering denial, cancellation, overlapping precedence, terminal replay and missing lookup (run 20261228T040746335Z-41425-nirtr3). This does not compile against the actual crate or prove paid ownership. The generated test binary was removed.

@@ -22,7 +22,9 @@
       ]
     }
   },
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": null,
   "elements": null,
   "heating": null,
@@ -31,6 +33,5 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null,
-  "airTreatmentEvidence": null
+  "climate": null
 }

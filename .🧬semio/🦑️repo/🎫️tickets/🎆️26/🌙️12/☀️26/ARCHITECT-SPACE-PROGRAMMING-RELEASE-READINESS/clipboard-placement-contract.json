@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "editor": "default",
+      "requested": "original",
+      "selected": "selected",
+      "destination": "original",
+      "writes": 1
+    },
+    {
+      "editor": "selection",
+      "requested": "original",
+      "selected": "selected",
+      "destination": "selected",
+      "writes": 1
+    },
+    {
+      "editor": "refuse",
+      "requested": "original",
+      "selected": "missing",
+      "destination": null,
+      "writes": 0
+    }
+  ]
+}

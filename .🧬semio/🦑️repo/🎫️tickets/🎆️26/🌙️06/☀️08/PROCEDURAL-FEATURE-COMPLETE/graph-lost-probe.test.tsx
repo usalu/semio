@@ -1,0 +1,22 @@
+import { createElement } from "react";
+import { fireEvent, render, cleanup } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { GraphSliderOverlays } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🖼️dag-overlays/🟦️.tsx";
+import fixture from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧪️tests/🧫️fixtures/🎚️slider-overlay.json";
+afterEach(cleanup);
+it("cancels a graph slider press on lost capture and on blur", () => {
+  const item = fixture.cases[1]!;
+  const aborts = vi.fn(), releases = vi.fn();
+  const view = render(createElement(GraphSliderOverlays, { scopeId:item.scopeId, stateJson:JSON.stringify({sliders:[item.row]}), logicalW:800, logicalH:600, editable:true, onSliderChange:vi.fn(), onSliderAbort:aborts, onSliderPointerUp:releases }));
+  const slider = view.getByRole("slider", { name:item.row.label });
+  const root = slider.closest('[data-slot="slider"]')!;
+  fireEvent.pointerDown(root, { pointerId:1, clientX:0 });
+  fireEvent.lostPointerCapture(root, { pointerId:1 });
+  fireEvent.pointerCancel(root, { pointerId:1 });
+  expect(aborts).toHaveBeenCalledExactlyOnceWith(item.row.widgetId, "captureLost");
+  expect(releases).toHaveBeenCalledTimes(1);
+  fireEvent.pointerDown(root, { pointerId:2, clientX:0 });
+  fireEvent.pointerCancel(root, { pointerId:2 });
+  expect(aborts).toHaveBeenCalledTimes(2);
+  expect(releases).toHaveBeenCalledTimes(2);
+});

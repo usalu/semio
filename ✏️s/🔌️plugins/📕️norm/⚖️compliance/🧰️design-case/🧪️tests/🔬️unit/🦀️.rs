@@ -9,7 +9,10 @@ static VOCABULARY: &[InputSpec] = &[
     InputSpec::number("n", "Force N", "Kraft N", UnitId::Kilonewton).scope("T-02"),
     InputSpec::number("angle", "Angle", "Winkel", UnitId::Degree).range(0.0, 90.0),
     InputSpec::choice("class", "Class", "Klasse", &[InputChoice::new("C24", "C24", "C24"), InputChoice::new("GL24h", "GL24h", "GL24h")]).example_text("C24"),
+    InputSpec::number("settlement", "Settlement", "Setzung", UnitId::Millimetre).range(0.0, 500.0).needed(),
     InputSpec::text("note", "Note", "Notiz"),
+    InputSpec::number("legs", "Legs", "Beine", UnitId::One).range(1.0, 4.0).whole(),
+    InputSpec::number("braced", "Braced", "Ausgesteift", UnitId::One).range(0.0, 1.0).yes_no(),
 ];
 
 static ENTRIES: [CaseEntry; 2] = [
@@ -122,12 +125,12 @@ fn failing_case_gets_a_linear_sizing_remedy_on_the_first_lever_input() {
 }
 
 #[test]
-fn invalid_inputs_fail_with_remedies_before_the_catalogue_results() {
+fn invalid_inputs_fail_with_remedies_and_an_out_of_range_input_stops_the_calculation() {
     let mut bad = case("T-01", 200.0, 560_000.0);
     bad.values.texts.insert("class".into(), "XX".into());
     bad.values.numbers.insert("angle".into(), 120.0);
     let results = evaluate_case::<Toy>(&bad, AnnexChoice::En);
-    assert_eq!(results.len(), 3);
+    assert_eq!(results.len(), 2);
     let choice = results.iter().find(|r| r.id.ends_with(".class")).expect("choice issue");
     assert_eq!(choice.status, CheckStatus::Fail);
     assert_eq!(choice.remedies[0].bound, RemedyBound::OneOf);
@@ -135,14 +138,81 @@ fn invalid_inputs_fail_with_remedies_before_the_catalogue_results() {
     let range = results.iter().find(|r| r.id.ends_with(".angle")).expect("range issue");
     assert_eq!(range.remedies[0].bound, RemedyBound::AtMost);
     assert!((range.remedies[0].required.value - 90.0).abs() < 1e-12);
-    assert!(results.last().is_some_and(|r| r.id.starts_with("toy.")));
+    assert!(results.iter().all(|r| r.id.starts_with("case.")), "an input outside its range stops the calculation");
+    assert!(range.explanation.en.contains("120") && range.explanation.en.contains("not calculated") && range.explanation.de.contains("nicht berechnet"));
+    bad.values.numbers.insert("angle".into(), 45.0);
+    assert!(evaluate_case::<Toy>(&bad, AnnexChoice::En).last().is_some_and(|r| r.id.starts_with("toy.")));
 }
 
 #[test]
-fn unknown_entry_is_not_applicable() {
+fn an_entered_value_is_open_only_where_zero_has_no_meaning() {
+    let fixture = fixture();
+    let entry = &ENTRIES[0];
+    for row in fixture["values"].as_array().unwrap() {
+        let (key, value) = (row["key"].as_str().unwrap(), row["value"].as_f64().unwrap());
+        let found = match issues::<Toy>(entry, &CaseValues::default().with_number(key, value)).as_slice() {
+            [] => "none",
+            [CaseIssue::Zero { .. }] => "zero",
+            [CaseIssue::OutOfRange { .. }] => "outOfRange",
+            [CaseIssue::Fraction { .. }] => "fraction",
+            [CaseIssue::NotYesNo { .. }] => "notYesNo",
+            other => panic!("{key} = {value}: {other:?}"),
+        };
+        assert_eq!(found, row["issue"].as_str().unwrap(), "{key} = {value}");
+        let mut entered = case("T-01", 200.0, 1.0);
+        entered.values = entered.values.with_number(key, value);
+        let calculated = evaluate_case::<Toy>(&entered, AnnexChoice::En).iter().any(|r| r.id.starts_with("toy."));
+        assert_eq!(calculated, row["calculates"].as_bool().unwrap(), "{key} = {value}");
+    }
+}
+
+#[test]
+fn a_fraction_for_a_count_is_refused_in_both_languages() {
+    let mut entered = case("T-01", 200.0, 1.0);
+    entered.values = entered.values.with_number("legs", 2.9);
+    let found = evaluate_case::<Toy>(&entered, AnnexChoice::En);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].explanation.en, "T-01: “Legs” must be a whole number. The case is not calculated.");
+    assert_eq!(found[0].explanation.de, "T-01: „Beine“ muss eine ganze Zahl sein. Der Fall wird nicht berechnet.");
+    assert_eq!(found[0].remedies.len(), 1);
+}
+
+#[test]
+fn a_half_yes_is_refused_in_both_languages() {
+    let mut entered = case("T-01", 200.0, 1.0);
+    entered.values = entered.values.with_number("braced", 0.5);
+    let found = evaluate_case::<Toy>(&entered, AnnexChoice::En);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].explanation.en, "T-01: “Braced” must be 0 or 1. The case is not calculated.");
+    assert_eq!(found[0].explanation.de, "T-01: „Ausgesteift“ muss 0 oder 1 sein. Der Fall wird nicht berechnet.");
+}
+
+#[test]
+fn a_needed_zero_adds_an_open_row_and_softens_no_failure() {
+    let mut open = case("T-01", 200.0, 1_300_000.0);
+    open.values = open.values.with_number("settlement", 0.0);
+    let results = evaluate_case::<Toy>(&open, AnnexChoice::De);
+    assert_eq!(results.iter().map(|r| r.status).collect::<Vec<_>>(), [CheckStatus::UnverifiedBasis, CheckStatus::Fail]);
+    assert_eq!(results[0].remedies[0].target.path, "cases[id=c1].numbers[id=settlement].value");
+    assert!(!results[0].remedies[0].applicable);
+    assert!(results[0].explanation.en.contains("settlement") && results[0].explanation.de.contains("vergessen"));
+}
+
+#[test]
+fn an_input_target_names_the_row_of_a_missing_input() {
+    let row = |key: &str| spec::<Toy>("T-01", key).expect("row");
+    assert_eq!(input_target("c1", row("n")).path, "cases[id=c1].numbers[id=n].value");
+    assert_eq!(input_target("c1", row("class")).path, "cases[id=c1].texts[id=class].value");
+    assert_eq!(input_target("c1", &InputSpec::vector("profile", "P", "P", UnitId::Metre)).path, "cases[id=c1].numbers[id=profile.0].value");
+}
+
+#[test]
+fn an_unknown_entry_stays_open_and_is_named() {
     let results = evaluate_case::<Toy>(&case("T-99", 200.0, 1.0), AnnexChoice::En);
     assert_eq!(results.len(), 1);
-    assert_eq!(results[0].status, CheckStatus::NotApplicable);
+    assert_eq!(results[0].status, CheckStatus::UnverifiedBasis);
+    assert!(results[0].explanation.en.contains("T-99") && results[0].explanation.de.contains("T-99"));
+    assert_eq!(results[0].remedies[0].target.path, "cases[id=c1].entryId");
 }
 
 #[test]

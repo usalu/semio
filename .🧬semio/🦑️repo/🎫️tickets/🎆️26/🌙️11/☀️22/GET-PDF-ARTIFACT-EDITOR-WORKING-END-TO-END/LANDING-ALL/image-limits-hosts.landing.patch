@@ -1,0 +1,331 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥣️shell-tests-docs-3/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥣️shell-tests-docs-3/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥣️shell-tests-docs-3/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🥣️shell-tests-docs-3/🦀️.rs
+@@ -17,7 +17,7 @@
+ use semio_renderer_wgpu_host_base::action_args_json;
+ use semio_renderer_wgpu_icon_host::icon_export::IconExportFault;
+ use semio_renderer_wgpu_shell_actions::ActionsCtx;
+-use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, file_open_import_actions, import_transfer_notice, parse_file_open_answer};
++use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, file_open_import_actions, import_size_notice, import_transfer_notice, parse_file_open_answer};
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_doc_open::read_picked_file;
+ use semio_renderer_wgpu_shell_dock::{PanelAnchorState, ShellDock};
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/🦀️.rs
+@@ -50,6 +50,9 @@
+     }
+     pub fn instance_id(&self) -> u32 { self.loan.instance_id }
+ 
++    /// 📏️ The largest file the guest issued this loan for.
++    pub fn maximum_bytes(&self) -> u64 { u64::from(self.maximum) }
++
+     /// 🎟️ Compares the full guest-issued loan independent of its file limit.
+     pub fn same_loan(&self, other: &Self) -> bool { self.loan == other.loan }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -167,7 +167,7 @@
+         const app = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.manifest.apps.find((row) => row.id === baseSession.app.id);
+         const told = settledFaultNoticeV1(reason, app, core.uiTerminologyRef.current);
+         core.showTransientNotice(told.text, told.kind === "fatal" ? "error" : told.kind, told.code);
+-      } else if (notice !== null) transfers.notifyDocumentTransfer(notice, pickedName, "error");
++      } else if (notice !== null) transfers.notifyDocumentTransfer(notice, pickedName, "error", request.maximumFileBytes);
+     } finally {
+       held?.settle(inserted);
+     }
+@@ -248,7 +248,7 @@
+   } catch (error) {
+     if (selected === undefined) throw error;
+     if (error instanceof FileOpenSizeRefusalV1) {
+-      transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error");
++      transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", error.maximumBytes);
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+       transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -84,8 +84,8 @@
+     documentTransferTasksRef.current = documentTransferTasksV1([...documentTransfersRef.current.values()].map((entry) => entry.transfer));
+     for (const listener of [...taskManagerListenersRef.current]) listener();
+   };
+-  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity): void => {
+-    showTransientNoticeRef.current(documentTransferNoticeTextV1(notice, file, uiLocaleRef.current), kind, documentTransferNoticeCodeV1(notice));
++  const notifyDocumentTransfer = (notice: DocumentTransferNoticeV1, file: string, kind: Severity, maximumBytes?: number): void => {
++    showTransientNoticeRef.current(documentTransferNoticeTextV1(notice, file, uiLocaleRef.current, maximumBytes), kind, documentTransferNoticeCodeV1(notice));
+   };
+   /** 🧵️ One file moving into a program as a cancellable Tasks-window task (`documentTransfer` lane): `progress` states
+    * `completed` of `total` units (`null` = open-ended), Cancel aborts `signal`, `finish` removes the row. */
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts
+@@ -156,7 +156,7 @@
+     exportMediaFile: (target: ActiveSession, current: () => boolean, actionId: import("../../../🎬️media/📤️file/🟦️.ts").MediaFileExportActionIdV1) => Promise<void>;
+     openNaturalFile: (dropped?: File) => Promise<void>;
+     trackDocumentTransfer: (file: string, pluginId: string) => { readonly signal: AbortSignal; readonly progress: (completed: number, total: number | null) => void; readonly finish: () => void };
+-    notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity) => void;
++    notifyDocumentTransfer: (notice: DocumentTransferNoticeV1, file: string, kind: Severity, maximumBytes?: number) => void;
+   }>;
+   spawnedAppsRef: RefObject<readonly SpawnedAppEntry[]>;
+   refreshSpawnedUi: (spawned: SpawnedAppEntry, viewState: ViewModel, scopeArg?: UiDirtyScope) => Promise<void>;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+@@ -31,6 +31,7 @@
+     progress: Arc<(AtomicU64, AtomicU64)>,
+     observed: (u64, u64),
+     held: bool,
++    oversized: Arc<std::sync::OnceLock<String>>,
+     effects: tokio::sync::mpsc::Receiver<Vec<Effect>>,
+     answer: ShellDetached<Result<bool, String>>,
+ }
+@@ -50,6 +51,7 @@
+     pub controller: String,
+     pub job: String,
+     pub effects: Vec<Effect>,
++    pub oversized: Option<(String, u64)>,
+     pub result: Option<Result<bool, String>>,
+ }
+ 
+@@ -77,10 +79,15 @@
+         let progress = Arc::new((AtomicU64::new(0), AtomicU64::new(0)));
+         let worker_progress = Arc::clone(&progress);
+         let (sender, effects) = tokio::sync::mpsc::channel(1);
++        let oversized = Arc::new(std::sync::OnceLock::new());
++        let worker_oversized = Arc::clone(&oversized);
+         let answer = ShellDetached::spawn(async move {
+             let source = if id.is_some() {
+                 select_original_media(&program, &worker_request, &accept, held, &worker_cancel).await
+-                    .map(|source| source.map(|(file, name, len)| { let media_type = original_media_type(&name); (file, name, media_type, len) }))
++                    .map(|source| source.map(|(file, name, len)| {
++                        if len > worker_request.maximum_bytes() { let _ = worker_oversized.set(name.clone()); }
++                        let media_type = original_media_type(&name); (file, name, media_type, len)
++                    }))
+             } else { Ok(None) };
+             program.deliver_original_media(&worker_request, source, move |effects| {
+                 let sender = sender.clone();
+@@ -91,7 +98,7 @@
+             }).await
+         });
+         self.native_original_media.push(NativeOriginalMediaTask { id, cancel, controller, plugin_id, request,
+-            package, component, progress, observed: (0, 0), held: from_hold, effects, answer });
++            package, component, progress, observed: (0, 0), held: from_hold, oversized, effects, answer });
+     }
+ 
+     /// ⏱️ Releases every ready turn's host effects under its original controller.
+@@ -110,7 +117,8 @@
+             let settled = result.is_some();
+             if settled || task.observed != now || !effects.is_empty() {
+                 receipts.push(NativeOriginalMediaPoll { held: task.held, controller: task.controller.clone(), job: task.request.job(),
+-                    effects: if mounted && unchanged { effects } else { Vec::new() }, result });
++                    effects: if mounted && unchanged { effects } else { Vec::new() },
++                    oversized: task.oversized.get().map(|name| (name.clone(), task.request.maximum_bytes())), result });
+             }
+             task.observed = now;
+             !settled
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -89,6 +89,17 @@
+     .replace("{file}", file)
+ }
+ 
++/// 📏️ The size refusal of one file, naming the limit in MiB with one decimal, floored, as React's `documentTransferNoticeTextV1` does.
++pub fn import_size_notice(file: &str, maximum_bytes: u64, locale: Locale) -> String {
++    let tenths = maximum_bytes.saturating_mul(10) / 1_048_576;
++    let (text, separator) = match locale {
++        Locale::En => ("“{file}” is larger than the {limit} MiB this import accepts.", '.'),
++        Locale::De => ("„{file}“ ist größer als die {limit} MiB, die dieser Import zulässt.", ','),
++    };
++    let limit = if tenths % 10 == 0 { (tenths / 10).to_string() } else { format!("{}{separator}{}", tenths / 10, tenths % 10) };
++    text.replace("{limit}", &limit).replace("{file}", file)
++}
++
+ /// 🛑️ The shell verb a Task Manager row's Cancel sends (`{transfer}` on the `framework` controller).
+ pub const IMPORT_TRANSFER_CANCEL_ACTION: &str = "cancelImportTransfer";
+ 
+@@ -131,9 +142,13 @@
+     /// started or a refusal was told to the person.
+     pub fn begin_import_transfer(&mut self, picked: PickedImport, docs: &DocumentState, chrome: &mut ChromeState, locale: Locale) -> bool {
+         let PickedImport { controller_id, import_action, opened, args, multiple, refusal } = picked;
+-        if let Some(FileOpenRefusal { notice, file }) = refusal {
++        if let Some(FileOpenRefusal { notice, file, maximum_bytes }) = refusal {
+             debug_log(&format!("[TRACE] wgpu-shell file open refused: {notice} file={file}"));
+-            chrome.show_transient_notice(import_transfer_notice(notice, &file, locale), semio_framework::Severity::Error, Some(&format!("shell.documentTransfer.{notice}")));
++            let text = match maximum_bytes.filter(|_| notice == "import-size-limit") {
++                Some(maximum_bytes) => import_size_notice(&file, maximum_bytes, locale),
++                None => import_transfer_notice(notice, &file, locale),
++            };
++            chrome.show_transient_notice(text, semio_framework::Severity::Error, Some(&format!("shell.documentTransfer.{notice}")));
+             return true;
+         }
+         let Some(first_file) = opened.first().map(|file| file.name.clone()) else { return false };
+@@ -260,7 +275,7 @@
+     let mut answer = FileOpenAnswer::default();
+     for path in paths {
+         let name = path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default();
+-        let refuse = |notice: &'static str| FileOpenRefusal { notice, file: name.clone() };
++        let refuse = |notice: &'static str| FileOpenRefusal { notice, file: name.clone(), maximum_bytes: max_file_bytes.map(u64::from) };
+         let bytes = match read_picked_file(&path, max_file_bytes) {
+             Ok(bytes) => bytes,
+             Err(notice) => {
+@@ -293,13 +308,15 @@
+     let request = serde_json::json!({ "op": "request-file-open", "accept": accept, "readAs": read_as, "multiple": multiple, "maxFileBytes": max_file_bytes }).to_string();
+     let failed = |reason: String| {
+         debug_log(&format!("[TRACE] wgpu-shell file picker refused: {reason}"));
+-        FileOpenAnswer { opened: Vec::new(), refusal: Some(FileOpenRefusal { notice: "import-failed", file: accept.to_string() }) }
++        FileOpenAnswer { opened: Vec::new(), refusal: Some(FileOpenRefusal { notice: "import-failed", file: accept.to_string(), maximum_bytes: None }) }
+     };
+     let answer = match host_io_call(&request, None).await {
+         Ok(answer) => answer,
+         Err(error) => return failed(error.to_string()),
+     };
+-    parse_file_open_answer(&answer).unwrap_or_else(|error| failed(error))
++    let mut answered = parse_file_open_answer(&answer).unwrap_or_else(|error| failed(error));
++    if let Some(refusal) = answered.refusal.as_mut() { refusal.maximum_bytes = max_file_bytes.map(u64::from); }
++    answered
+ }
+ 
+ /// 📤️ Reads the page door's answer: a list of picked files, or one refusal naming its notice code and file.
+@@ -324,7 +341,7 @@
+         Answer::Picked(files) => Ok(FileOpenAnswer { opened: files.into_iter().map(|file| OpenedFile { name: file.name, contents: file.contents }).collect(), refusal: None }),
+         Answer::Refused { refusal } => {
+             let notice = if refusal.notice == "import-size-limit" { "import-size-limit" } else { "import-failed" };
+-            Ok(FileOpenAnswer { opened: Vec::new(), refusal: Some(FileOpenRefusal { notice, file: refusal.file }) })
++            Ok(FileOpenAnswer { opened: Vec::new(), refusal: Some(FileOpenRefusal { notice, file: refusal.file, maximum_bytes: None }) })
+         }
+     }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+@@ -160,17 +160,17 @@
+         match picked {
+             Ok(Some(((program, instance), (file, media_type, bytes)))) => self.opening.start_browser_original_media(program, instance, issued, request.controller_id.clone(), request.import_action.clone(), file, media_type, bytes, from_hold),
+             Ok(None) => {}
+-            Err(error) => self.refuse_original_media(&request.controller_id, &request.import_action, String::new(), &error),
++            Err(error) => self.refuse_original_media(&request.controller_id, &request.import_action, String::new(), Some(maximum), &error),
+         }
+         true
+     }
+ 
+     /// 🚫️ Tells the person why a file did not reach the program, through the import refusal notice.
+     #[cfg(target_arch = "wasm32")]
+-    fn refuse_original_media(&mut self, controller_id: &str, import_action: &str, file: String, error: &str) {
++    fn refuse_original_media(&mut self, controller_id: &str, import_action: &str, file: String, maximum_bytes: Option<u64>, error: &str) {
+         let notice = if error.contains("import-size-limit") { "import-size-limit" } else if error.contains("import-empty") { "import-empty" } else { "import-failed" };
+         debug_log(&format!("[TRACE] wgpu-shell original media refused: {error}"));
+-        let refusal = Some(semio_renderer_wgpu_shell_surfaces::FileOpenRefusal { notice, file });
++        let refusal = Some(semio_renderer_wgpu_shell_surfaces::FileOpenRefusal { notice, file, maximum_bytes });
+         let import = semio_renderer_wgpu_shell_surfaces::PickedImport { opened: Vec::new(), refusal, controller_id: controller_id.to_string(), import_action: import_action.to_string(), args: None, multiple: false };
+         self.opening.begin_import_transfer(import, &self.docs, self.chrome, self.prefs.active_locale());
+     }
+@@ -188,7 +188,7 @@
+                 let text = semio_renderer_wgpu_shell_doc_open::import_transfer_notice("import-cancelled", &ended.file, self.prefs.active_locale());
+                 self.chrome.show_transient_notice(text, semio_framework::Severity::Info, Some("shell.documentTransfer.import-cancelled"));
+             }
+-            Err(error) => self.refuse_original_media(&ended.controller_id, &ended.import_action, ended.file, &error),
++            Err(error) => self.refuse_original_media(&ended.controller_id, &ended.import_action, ended.file, None, &error),
+         }
+         1
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+@@ -17,6 +17,12 @@
+                     self.as_session().reread_history_projection().await;
+                     self.settle.owe_refresh(UiDirtyScope::Full);
+                 }
++                Some(Err(_)) if receipt.oversized.is_some() => {
++                    if let Some((file, maximum_bytes)) = &receipt.oversized {
++                        let text = semio_renderer_wgpu_shell_doc_open::import_size_notice(file, *maximum_bytes, self.prefs.active_locale());
++                        self.chrome.show_transient_notice(text, semio_framework::Severity::Error, Some("shell.documentTransfer.import-size-limit"));
++                    }
++                }
+                 Some(Err(error)) => {
+                     if let Some(code) = generic_import_notice("import-failed", &self.chrome.job_faults_told, &receipt.job) {
+                         self.chrome.show_transient_notice(error, semio_framework::Severity::Error, Some(code));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -18,6 +18,7 @@
+ pub struct FileOpenRefusal {
+     pub notice: &'static str,
+     pub file: String,
++    pub maximum_bytes: Option<u64>,
+ }
+ 
+ /// 📤️ What one picker round trip answered: the files, or the refusal that explains why there are none; both empty is a person's cancel.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/📤️wgpu-file-open-import/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/📤️wgpu-file-open-import/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/📤️wgpu-file-open-import/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/📤️wgpu-file-open-import/🦀️.rs
+@@ -210,11 +210,14 @@
+     std::fs::remove_dir_all(&root).ok();
+     let refused = parse_file_open_answer(r#"{"refusal":{"notice":"import-size-limit","file":"big.step"}}"#).expect("a refusal answer");
+     assert!(refused.opened.is_empty());
+-    assert_eq!(refused.refusal, Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into() }));
++    assert_eq!(refused.refusal, Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: None }));
+     let cancelled = parse_file_open_answer("[]").expect("a cancel answer");
+     assert!(cancelled.opened.is_empty() && cancelled.refusal.is_none(), "an empty pick stays a cancel");
+     let picked = parse_file_open_answer(r#"[{"name":"a.step","contents":"x"}]"#).expect("a pick");
+     assert_eq!((picked.opened.len(), picked.refusal), (1, None));
+-    assert_eq!(import_transfer_notice("import-size-limit", "big.step", Locale::En), "“big.step” exceeds the size limit for this import.");
+-    assert_eq!(import_transfer_notice("import-size-limit", "big.step", Locale::De), "„big.step“ überschreitet die Größenbegrenzung für diesen Import.");
++    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-limit-notice-cases.json")).expect("limit notice cases");
++    for case in cases.as_array().expect("case rows") {
++        let locale = if case["locale"] == "de" { Locale::De } else { Locale::En };
++        assert_eq!(import_size_notice(case["file"].as_str().expect("file"), case["maximumBytes"].as_u64().expect("limit"), locale), case["text"].as_str().expect("text"));
++    }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-time-travel/📡️reprojection-blur-import-and-context-menu/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-time-travel/📡️reprojection-blur-import-and-context-menu/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-time-travel/📡️reprojection-blur-import-and-context-menu/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-time-travel/📡️reprojection-blur-import-and-context-menu/🦀️.rs
+@@ -115,9 +115,9 @@
+ /// 🚧️ LAW: a refused pick starts no import and tells the person, in the interface language, which file was refused and why.
+ #[test]
+ fn a_refused_pick_is_told_to_the_person_in_both_languages() {
+-    for (locale, expected) in [(Locale::En, "“big.step” exceeds the size limit for this import."), (Locale::De, "„big.step“ überschreitet die Größenbegrenzung für diesen Import.")] {
++    for (locale, expected) in [(Locale::En, "“big.step” is larger than the 0.5 MiB this import accepts."), (Locale::De, "„big.step“ ist größer als die 0,5 MiB, die dieser Import zulässt.")] {
+         let mut shell = session_shell();
+-        let picked = PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into() }) };
++        let picked = PickedImport { controller_id: "test.controller".into(), import_action: "importFile".into(), args: None, opened: Vec::new(), multiple: false, refusal: Some(FileOpenRefusal { notice: "import-size-limit", file: "big.step".into(), maximum_bytes: Some(524_288) }) };
+         assert!(shell.opening.begin_import_transfer(picked, &shell.docs, &mut shell.chrome, locale));
+         assert!(shell.opening.import_transfers.is_empty(), "a refusal imports nothing");
+         let notice = shell.chrome.transient_notice().expect("told");
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-limit-notice-cases.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-limit-notice-cases.json
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-limit-notice-cases.json
+@@ -0,0 +1,6 @@
++[
++  { "maximumBytes": 524288, "locale": "en", "file": "photo.jpg", "text": "“photo.jpg” is larger than the 0.5 MiB this import accepts." },
++  { "maximumBytes": 524288, "locale": "de", "file": "photo.jpg", "text": "„photo.jpg“ ist größer als die 0,5 MiB, die dieser Import zulässt." },
++  { "maximumBytes": 33554432, "locale": "en", "file": "scan.png", "text": "“scan.png” is larger than the 32 MiB this import accepts." },
++  { "maximumBytes": 33554432, "locale": "de", "file": "scan.png", "text": "„scan.png“ ist größer als die 32 MiB, die dieser Import zulässt." }
++]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-limit-notice.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-limit-notice.test.ts
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-limit-notice.test.ts
+@@ -0,0 +1,9 @@
++import { describe, expect, test } from "vitest";
++import cases from "./original-media-limit-notice-cases.json";
++import { documentTransferNoticeTextV1 } from "../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
++
++describe("original media size refusal", () => {
++  test.each(cases)("names the limit of $maximumBytes bytes in $locale", ({ maximumBytes, locale, file, text }) => {
++    expect(documentTransferNoticeTextV1("import-size-limit", file, locale, maximumBytes)).toBe(text);
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -300,7 +300,7 @@
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+   "import-empty": { en: "“{file}” is empty.", de: "„{file}“ ist leer." },
+-  "import-size-limit": { en: "“{file}” exceeds the size limit for this import.", de: "„{file}“ überschreitet die Größenbegrenzung für diesen Import." },
++  "import-size-limit": { en: "“{file}” is larger than the {limit} MiB this import accepts.", de: "„{file}“ ist größer als die {limit} MiB, die dieser Import zulässt." },
+   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+   imported: { en: "Opened “{file}” as a new document.", de: "„{file}“ als neues Dokument geöffnet." },
+   "load-cancelled": { en: "Loading “{file}” was cancelled; the previous document is unchanged.", de: "Laden von „{file}“ abgebrochen; das bisherige Dokument ist unverändert." },

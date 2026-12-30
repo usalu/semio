@@ -11,14 +11,14 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// repeat. No-operations when the active utility gates this action or a required arg is still unset.
     pub fn execute_staged_action<'a>(&'a mut self, window_id: &'a str, action_id: &'a str) -> ShellTurn<'a, Result<(), String>> {
         shell_turn(async move {
-            let Some(session) = self.docs.input_session(Some(window_id), &self.plugins) else {
+            let Some((session, kind)) = self.dock.mounted_window(self.docs, self.plugins, window_id) else {
                 return Ok(());
             };
             if semio_renderer_wgpu_shell_window_actions::utility_gates_window_action(!self.windows.actions_enabled_for_window(&session.app, window_id), action_id) {
                 return Ok(());
             }
-            let kind = self.dock.window_kind_of(session, window_id).ok_or("unknown action window")?;
-            let Some(action) = window_action_definition(&session.app, &kind.id, action_id) else {
+            let Some(action) = window_action_definition(&session.app, &kind.id, action_id)
+                .filter(|action| action.staging.as_ref().is_none_or(|staging| !staging.requires_fixed_revision())) else {
                 return Ok(());
             };
             let staged = self.commands.staged_map_for(window_id, action_id);

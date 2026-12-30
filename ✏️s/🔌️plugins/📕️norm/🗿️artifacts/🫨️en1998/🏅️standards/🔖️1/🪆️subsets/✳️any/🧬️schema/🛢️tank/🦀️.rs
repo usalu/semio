@@ -82,12 +82,13 @@ pub struct WallPressure {
     pub hydrostatic_pa: f64,
     pub impulsive_pa: f64,
     pub convective_pa: f64,
+    pub vertical_pa: f64,
     pub dynamic_pa: f64,
     pub total_pa: f64,
 }
 
-/// 📊 The wall pressure profile at `points + 1` heights: the impulsive series scaled so that its wall resultant equals the Housner impulsive mass of the base shear check, the convective pressure scaled likewise, both combined by SRSS and added to the hydrostatic pressure.
-pub fn wall_profile(fluid_height_m: f64, radius_m: f64, density: f64, impulsive_acceleration: f64, convective_acceleration: f64, points: usize) -> Vec<WallPressure> {
+/// 📊 The wall pressure profile at `points + 1` heights: the impulsive series scaled so that its wall resultant equals the Housner impulsive mass of the base shear check, the convective pressure scaled likewise and the pressure `ρ a_v (H − z)` of the vertical acceleration of the fluid (EN 1998-4 A.3.3), the three combined by SRSS and added to the hydrostatic pressure.
+pub fn wall_profile(fluid_height_m: f64, radius_m: f64, density: f64, impulsive_acceleration: f64, convective_acceleration: f64, vertical_acceleration: f64, points: usize) -> Vec<WallPressure> {
     if fluid_height_m <= 0.0 || radius_m <= 0.0 {
         return Vec::new();
     }
@@ -100,8 +101,9 @@ pub fn wall_profile(fluid_height_m: f64, radius_m: f64, density: f64, impulsive_
             let hydrostatic = hydrostatic_pa(z, fluid_height_m, density);
             let impulsive = impulsive_scale * impulsive_series_pa(z, fluid_height_m, radius_m, density, impulsive_acceleration, 0.0);
             let convective = convective_scale * convective_pa(z, fluid_height_m, radius_m, density, convective_acceleration, 0.0);
-            let dynamic = part_4::srss(impulsive, convective);
-            WallPressure { z_m: z, hydrostatic_pa: hydrostatic, impulsive_pa: impulsive, convective_pa: convective, dynamic_pa: dynamic, total_pa: hydrostatic + dynamic }
+            let vertical = hydrostatic * vertical_acceleration / GRAVITY;
+            let dynamic = part_4::srss(part_4::srss(impulsive, convective), vertical);
+            WallPressure { z_m: z, hydrostatic_pa: hydrostatic, impulsive_pa: impulsive, convective_pa: convective, vertical_pa: vertical, dynamic_pa: dynamic, total_pa: hydrostatic + dynamic }
         })
         .collect()
 }

@@ -1,0 +1,319 @@
+{
+  "version": 1,
+  "root": "p/pk/ts",
+  "catalogPath": "p/mod/c/cat/cat.json",
+  "targets": {
+    "fonts": {
+      "inputs": [
+        "{workspaceRoot}/p/fonts/**/*"
+      ],
+      "outputs": [
+        "{workspaceRoot}/.cache/b/p/m/print/{options.env.SEMIO_BUILD_MODE}/fonts"
+      ]
+    },
+    "build": {
+      "executor": "repo:script",
+      "dependsOn": [
+        "generate"
+      ]
+    },
+    "build-viz": {
+      "executor": "repo:script"
+    }
+  },
+  "commandInputs": [
+    "p/mod/c/📜️script.ts"
+  ],
+  "directories": [
+    "p/latex",
+    "p/assets"
+  ],
+  "catalog": {
+    "version": 1,
+    "librarySources": [
+      "latex"
+    ],
+    "documents": [
+      {
+        "id": "report",
+        "texPath": "t/report.tex",
+        "collection": "templates",
+        "sources": [
+          "t/report.tex",
+          "assets"
+        ]
+      },
+      {
+        "id": "viz-2",
+        "texPath": "v/2.tex",
+        "collection": "visualizations",
+        "sources": [
+          "v/2.tex"
+        ]
+      }
+    ]
+  },
+  "expectedShared": [
+    "{workspaceRoot}/p/mod/c/📜️script.ts",
+    "{workspaceRoot}/p/fonts/**/*",
+    "{workspaceRoot}/p/mod/c/cat/cat.json",
+    "{workspaceRoot}/p/mod/c/🔧️toolchain/**/*",
+    "{workspaceRoot}/p/mod/c/📚️bundle/🔒️dependencies.json",
+    "{workspaceRoot}/p/latex/**/*",
+    "{workspaceRoot}/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🔣️.json",
+    "{workspaceRoot}/bunfig.toml",
+    {
+      "externalDependencies": [
+        "pdfjs-dist",
+        "sharp"
+      ]
+    },
+    {
+      "runtime": "bun --version"
+    },
+    {
+      "runtime": "node -p \"process.platform.concat(process.arch)\""
+    }
+  ],
+  "expected": {
+    "build-report": {
+      "executor": "repo:script",
+      "cache": true,
+      "outputs": [
+        "{workspaceRoot}/.cache/b/p/m/print/{options.env.SEMIO_BUILD_MODE}/documents/print/report"
+      ],
+      "inputs": [
+        "shared",
+        "{workspaceRoot}/p/t/report.tex",
+        "{workspaceRoot}/p/assets/**/*"
+      ],
+      "dependsOn": [
+        "fonts",
+        "deps-tectonic",
+        "deps-tex",
+        "generate"
+      ],
+      "options": {
+        "cwd": "p/pk/ts",
+        "command": "repo ../../mod/c/📜️script.ts build report",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          }
+        }
+      }
+    },
+    "watch-report": {
+      "executor": "repo:script",
+      "cache": false,
+      "continuous": true,
+      "outputs": [],
+      "dependsOn": [
+        "build-report"
+      ],
+      "options": {
+        "cwd": "p/pk/ts",
+        "command": "repo ../../mod/c/📜️script.ts watch",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          }
+        }
+      }
+    },
+    "build-viz-2": {
+      "executor": "repo:script",
+      "cache": true,
+      "outputs": [
+        "{workspaceRoot}/.cache/b/p/m/print/{options.env.SEMIO_BUILD_MODE}/documents/print/viz-2"
+      ],
+      "inputs": [
+        "shared",
+        "{workspaceRoot}/p/v/2.tex"
+      ],
+      "dependsOn": [
+        "fonts",
+        "deps-tectonic",
+        "deps-tex",
+        "generate"
+      ],
+      "options": {
+        "cwd": "p/pk/ts",
+        "command": "repo ../../mod/c/📜️script.ts build viz-2",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          }
+        }
+      }
+    },
+    "watch-viz-2": {
+      "executor": "repo:script",
+      "cache": false,
+      "continuous": true,
+      "outputs": [],
+      "dependsOn": [
+        "build-viz-2"
+      ],
+      "options": {
+        "cwd": "p/pk/ts",
+        "command": "repo ../../mod/c/📜️script.ts watch",
+        "forwardAllArgs": false
+      },
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          }
+        }
+      }
+    },
+    "build": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [
+        "build-report"
+      ],
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          }
+        }
+      }
+    },
+    "build-viz": {
+      "executor": "repo:script",
+      "cache": false,
+      "outputs": [],
+      "dependsOn": [
+        "build-viz-2"
+      ],
+      "metadata": {
+        "semio": {
+          "execution": {
+            "version": 1,
+            "kind": "source"
+          }
+        }
+      }
+    }
+  },
+  "refused": [
+    {
+      "version": 2,
+      "librarySources": [
+        "latex"
+      ],
+      "documents": [
+        {
+          "id": "report",
+          "texPath": "t/report.tex",
+          "collection": "templates",
+          "sources": [
+            "t/report.tex",
+            "assets"
+          ]
+        },
+        {
+          "id": "viz-2",
+          "texPath": "v/2.tex",
+          "collection": "visualizations",
+          "sources": [
+            "v/2.tex"
+          ]
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "librarySources": [
+        "latex"
+      ],
+      "documents": []
+    },
+    {
+      "version": 1,
+      "librarySources": [
+        "latex"
+      ],
+      "documents": [
+        {
+          "id": "Report",
+          "texPath": "t/report.tex",
+          "collection": "templates",
+          "sources": [
+            "t/report.tex",
+            "assets"
+          ]
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "librarySources": [
+        "latex"
+      ],
+      "documents": [
+        {
+          "id": "report",
+          "texPath": "t/report.tex",
+          "collection": "templates",
+          "sources": [
+            "t/report.tex",
+            "assets"
+          ]
+        },
+        {
+          "id": "report",
+          "texPath": "t/report.tex",
+          "collection": "templates",
+          "sources": [
+            "t/report.tex",
+            "assets"
+          ]
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "librarySources": [
+        "../x"
+      ],
+      "documents": [
+        {
+          "id": "report",
+          "texPath": "t/report.tex",
+          "collection": "templates",
+          "sources": [
+            "t/report.tex",
+            "assets"
+          ]
+        },
+        {
+          "id": "viz-2",
+          "texPath": "v/2.tex",
+          "collection": "visualizations",
+          "sources": [
+            "v/2.tex"
+          ]
+        }
+      ]
+    }
+  ]
+}

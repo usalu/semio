@@ -12,11 +12,12 @@
     13,
     18,
     19,
-    20
+    20,
+    21
   ],
   "maximumCopyBytes": 4096,
   "contract": "semio.energy.original-app-genesis.v1",
-  "creationStages": 20,
+  "creationStages": 21,
   "links": {
     "referencedModel": null,
     "weatherLink": null

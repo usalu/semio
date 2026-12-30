@@ -2,7 +2,7 @@
   "$schema": "../../../🔮️oracles/🏃️harness/🧬️schema/🔣️.json",
   "schemaVersion": 1,
   "artifact": "en1993",
-  "annex": "De",
+  "annex": "de",
   "cases": [
     {
       "id": "en1993.mechanics.section-rectangle",

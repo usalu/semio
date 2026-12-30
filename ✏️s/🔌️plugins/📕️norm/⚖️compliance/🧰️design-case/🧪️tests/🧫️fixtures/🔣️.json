@@ -21,5 +21,26 @@
   "levers": [
     { "current": 200.0, "utilization": 1.3, "required": 260.0 },
     { "current": 150.0, "utilization": 1.0833333333333333, "required": 162.5 }
+  ],
+  "inputs": {
+    "angle": { "min": 0.0, "max": 90.0, "needed": false },
+    "settlement": { "min": 0.0, "max": 500.0, "needed": true },
+    "legs": { "min": 1.0, "max": 4.0, "needed": false, "whole": true },
+    "braced": { "min": 0.0, "max": 1.0, "needed": false, "yesNo": true }
+  },
+  "values": [
+    { "key": "angle", "value": 0.0, "issue": "none", "calculates": true },
+    { "key": "angle", "value": 120.0, "issue": "outOfRange", "calculates": false },
+    { "key": "settlement", "value": 0.0, "issue": "zero", "calculates": true },
+    { "key": "settlement", "value": -0.001, "issue": "outOfRange", "calculates": false },
+    { "key": "settlement", "value": 0.001, "issue": "none", "calculates": true },
+    { "key": "settlement", "value": 500.0, "issue": "none", "calculates": true },
+    { "key": "legs", "value": 2.0, "issue": "none", "calculates": true },
+    { "key": "legs", "value": 2.9, "issue": "fraction", "calculates": false },
+    { "key": "legs", "value": 4.5, "issue": "outOfRange", "calculates": false },
+    { "key": "braced", "value": 0.0, "issue": "none", "calculates": true },
+    { "key": "braced", "value": 1.0, "issue": "none", "calculates": true },
+    { "key": "braced", "value": 0.5, "issue": "notYesNo", "calculates": false },
+    { "key": "braced", "value": 2.0, "issue": "outOfRange", "calculates": false }
   ]
 }

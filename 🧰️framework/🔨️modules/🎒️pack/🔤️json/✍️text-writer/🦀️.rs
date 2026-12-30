@@ -63,7 +63,7 @@ pub fn bounded_json_len(value: &Value, maximum: usize) -> Option<usize> {
 
 pub fn to_string(value: &Value) -> String {
     let mut out = String::new();
-    write_value(value, &mut out);
+    write_value(value, &mut out).expect("String accepts formatted JSON");
     out
 }
 
@@ -73,7 +73,7 @@ pub fn to_string_array<'a>(values: impl IntoIterator<Item = &'a Value>) -> Strin
     out.push('[');
     for (index, value) in values.into_iter().enumerate() {
         if index != 0 { out.push(','); }
-        write_value(value, &mut out);
+        write_value(value, &mut out).expect("String accepts formatted JSON");
     }
     out.push(']');
     out
@@ -81,45 +81,66 @@ pub fn to_string_array<'a>(values: impl IntoIterator<Item = &'a Value>) -> Strin
 
 pub fn to_string_pretty(value: &Value) -> String {
     let mut out = String::new();
-    write_value_pretty(value, &mut out, 0);
+    write_value_pretty(value, &mut out, 0).expect("String accepts formatted JSON");
     out
 }
 
-fn write_indent(out: &mut String, depth: usize) {
-    for _ in 0..depth {
-        out.push_str("  ");
+/// 🚧️ Prints exactly the normal pretty source, stopping before a write would exceed the UTF-8 limit.
+pub fn to_string_pretty_bounded(value: &Value, maximum_bytes: usize) -> Option<String> {
+    let mut out = BoundedText { text: String::new(), remaining: maximum_bytes };
+    write_value_pretty(value, &mut out, 0).ok()?;
+    Some(out.text)
+}
+
+struct BoundedText {
+    text: String,
+    remaining: usize,
+}
+
+impl fmt::Write for BoundedText {
+    fn write_str(&mut self, text: &str) -> fmt::Result {
+        self.remaining = self.remaining.checked_sub(text.len()).ok_or(fmt::Error)?;
+        self.text.push_str(text);
+        Ok(())
     }
 }
 
-fn write_value_pretty(value: &Value, out: &mut String, depth: usize) {
+fn write_indent(out: &mut impl fmt::Write, depth: usize) -> fmt::Result {
+    for _ in 0..depth {
+        out.write_str("  ")?;
+    }
+    Ok(())
+}
+
+fn write_value_pretty(value: &Value, out: &mut impl fmt::Write, depth: usize) -> fmt::Result {
     match value {
         Value::Array(items) if !items.is_empty() => {
-            out.push_str("[\n");
+            out.write_str("[\n")?;
             for (index, item) in items.iter().enumerate() {
                 if index > 0 {
-                    out.push_str(",\n");
+                    out.write_str(",\n")?;
                 }
-                write_indent(out, depth + 1);
-                write_value_pretty(item, out, depth + 1);
+                write_indent(out, depth + 1)?;
+                write_value_pretty(item, out, depth + 1)?;
             }
-            out.push('\n');
-            write_indent(out, depth);
-            out.push(']');
+            out.write_char('\n')?;
+            write_indent(out, depth)?;
+            out.write_char(']')
         }
         Value::Object(object) if !object.is_empty() => {
-            out.push_str("{\n");
+            out.write_str("{\n")?;
             for (index, (key, value)) in object.iter().enumerate() {
                 if index > 0 {
-                    out.push_str(",\n");
+                    out.write_str(",\n")?;
                 }
-                write_indent(out, depth + 1);
-                write_string(key, out);
-                out.push_str(": ");
-                write_value_pretty(value, out, depth + 1);
+                write_indent(out, depth + 1)?;
+                write_string(key, out)?;
+                out.write_str(": ")?;
+                write_value_pretty(value, out, depth + 1)?;
             }
-            out.push('\n');
-            write_indent(out, depth);
-            out.push('}');
+            out.write_char('\n')?;
+            write_indent(out, depth)?;
+            out.write_char('}')
         }
         other => write_value(other, out),
     }
@@ -131,70 +152,61 @@ impl fmt::Display for Value {
     }
 }
 
-fn write_value(value: &Value, out: &mut String) {
+fn write_value(value: &Value, out: &mut impl fmt::Write) -> fmt::Result {
     match value {
-        Value::Null => out.push_str("null"),
-        Value::Bool(true) => out.push_str("true"),
-        Value::Bool(false) => out.push_str("false"),
+        Value::Null => out.write_str("null"),
+        Value::Bool(true) => out.write_str("true"),
+        Value::Bool(false) => out.write_str("false"),
         Value::Number(number) => write_number(*number, out),
         Value::String(text) => write_string(text, out),
         Value::Array(items) => {
-            out.push('[');
+            out.write_char('[')?;
             for (index, item) in items.iter().enumerate() {
                 if index > 0 {
-                    out.push(',');
+                    out.write_char(',')?;
                 }
-                write_value(item, out);
+                write_value(item, out)?;
             }
-            out.push(']');
+            out.write_char(']')
         }
         Value::Object(object) => {
-            out.push('{');
+            out.write_char('{')?;
             for (index, (key, value)) in object.iter().enumerate() {
                 if index > 0 {
-                    out.push(',');
+                    out.write_char(',')?;
                 }
-                write_string(key, out);
-                out.push(':');
-                write_value(value, out);
+                write_string(key, out)?;
+                out.write_char(':')?;
+                write_value(value, out)?;
             }
-            out.push('}');
+            out.write_char('}')
         }
     }
 }
 
-fn write_string(text: &str, out: &mut String) {
-    out.push('"');
+fn write_string(text: &str, out: &mut impl fmt::Write) -> fmt::Result {
+    out.write_char('"')?;
     for ch in text.chars() {
         match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\u{0008}' => out.push_str("\\b"),
-            '\u{000C}' => out.push_str("\\f"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            control if (control as u32) < 0x20 => {
-                use fmt::Write as _;
-                let _ = write!(out, "\\u{:04x}", control as u32);
-            }
-            other => out.push(other),
-        }
+            '"' => out.write_str("\\\""),
+            '\\' => out.write_str("\\\\"),
+            '\u{0008}' => out.write_str("\\b"),
+            '\u{000C}' => out.write_str("\\f"),
+            '\n' => out.write_str("\\n"),
+            '\r' => out.write_str("\\r"),
+            '\t' => out.write_str("\\t"),
+            control if (control as u32) < 0x20 => write!(out, "\\u{:04x}", control as u32),
+            other => out.write_char(other),
+        }?;
     }
-    out.push('"');
+    out.write_char('"')
 }
 
-fn write_number(number: Number, out: &mut String) {
+fn write_number(number: Number, out: &mut impl fmt::Write) -> fmt::Result {
     match number {
-        Number::UInt(value) => {
-            use fmt::Write as _;
-            let _ = write!(out, "{value}");
-        }
-        Number::Int(value) => {
-            use fmt::Write as _;
-            let _ = write!(out, "{value}");
-        }
-        Number::Float(value) => write_float(value, out),
+        Number::UInt(value) => write!(out, "{value}"),
+        Number::Int(value) => write!(out, "{value}"),
+        Number::Float(value) => write_float_to(value, out),
     }
 }
 

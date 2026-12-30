@@ -75,3 +75,8 @@ test("the collectors of the cache host run in child processes too, one per class
  expect(Object.keys(isolated).sort()).toEqual(Object.keys(cacheHostFleetCollectorsV1(join(root,"cas"),root)).sort());
  for(const name of Object.keys(isolated))expect(isolated[name]).not.toBe(cacheHostFleetCollectorsV1(join(root,"cas"),root)[name]);
 });
+
+test("the child learns that nobody asked for the run, and only then",async()=>{
+ const file=entry(dir(),"v",'const collectors={x:async({unattended}:any)=>({bytes:unattended===true?1:0})};'),collector=isolatedFleetCollectorV1({spec:{class:"x",root:"/w"},entry:file,environment:{}}),request={dryRun:false,signal:new AbortController().signal,report:()=>undefined,advance:()=>undefined};
+ expect((await collector({...request,unattended:true})).bytes).toBe(1);expect((await collector(request)).bytes).toBe(0);
+});

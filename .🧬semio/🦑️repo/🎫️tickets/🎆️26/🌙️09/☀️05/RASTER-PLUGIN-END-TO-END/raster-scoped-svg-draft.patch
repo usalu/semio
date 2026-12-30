@@ -1,0 +1,53 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🦀️.rs
+@@ -25,6 +25,12 @@
+ pub use retained_document::{RetainedSvgInput, RetainedSvgStroke, RetainedSvgWriter};
+ 
+ use semio_plugin::ArtifactSerializer;
++
++/// 🎹️ The canonical drawing-to-SVG composer shared by scoped and full registrars.
++pub fn composer_entry() -> &'static semio_plugin::io::ComposerEntry {
++    static ENTRY: std::sync::OnceLock<semio_plugin::io::ComposerEntry> = std::sync::OnceLock::new();
++    ENTRY.get_or_init(semio_plugin::serializer_entry_of::<SemioDrawingToSvg>)
++}
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
+ 
+ /// 📄️ Serializes a SEMIO drawing through its canonical SVG 1.1 writer.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🦀️.rs
+@@ -86,7 +86,10 @@
+ /// 🧾️ This direction's composer rows, built once.
+ pub fn entries() -> &'static [ComposerEntry] {
+     static ENTRIES: std::sync::OnceLock<Vec<ComposerEntry>> = std::sync::OnceLock::new();
+-    ENTRIES.get_or_init(|| vec![serializer_entry_of::<serializers::artifacts::svg::v1_1::any::SemioDrawingToSvg>(), serializer_entry_of::<serializers::artifacts::dxf::v_r12::any::SemioDrawingToDxf>(), serializer_entry_of::<serializers::artifacts::png::v1_2::any::SemioDrawingToPng>()]).as_slice()
++    ENTRIES.get_or_init(|| {
++        let svg = semio_s_artifact_stdio_semio_drawing_svg_export::composer_entry();
++        vec![ComposerEntry { writes: svg.writes, reads: svg.reads, compose: svg.compose }, serializer_entry_of::<serializers::artifacts::dxf::v_r12::any::SemioDrawingToDxf>(), serializer_entry_of::<serializers::artifacts::png::v1_2::any::SemioDrawingToPng>()]
++    }).as_slice()
+ }
+ 
+ /// 🔌️ Registers and declares this direction's composer rows; consumers name it in `register` / `declaration`.
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/📦️packages/🦀️rust/Cargo.toml
+@@ -42,7 +42,7 @@
+ semio-s-artifact-stdio-png = { workspace = true }
+ semio-s-artifact-stdio-semio-base = { workspace = true }
+ semio-s-artifact-stdio-semio-drawing = { workspace = true }
+-semio-s-artifact-stdio-semio-drawing-export = { workspace = true }
++semio-s-artifact-stdio-semio-drawing-svg-export = { workspace = true }
+ semio-s-artifact-stdio-semio-drawing-import = { workspace = true }
+ semio-s-artifact-stdio-semio-image = { workspace = true }
+ semio-s-artifact-stdio-svg = { workspace = true }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🏭️format-bridges/🏛️vector-and-gif-bridge/🦀️.rs
+@@ -30,7 +30,9 @@
+     ONCE.call_once(|| {
+         ensure_stdio_image_and_png_registered();
+         semio_s_artifact_stdio_semio_drawing::io::register();
+-        for conversion in [semio_s_artifact_stdio_semio_drawing_import::CONVERSION, semio_s_artifact_stdio_semio_drawing_export::CONVERSION] { (conversion.register)(); }
++        (semio_s_artifact_stdio_semio_drawing_import::CONVERSION.register)();
++        semio_plugin::io::register_composer_entries(std::slice::from_ref(semio_s_artifact_stdio_semio_drawing_svg_export::composer_entry()))
++            .expect("static Stdio registration must be available and conflict-free");
+     });
+ }
+ 

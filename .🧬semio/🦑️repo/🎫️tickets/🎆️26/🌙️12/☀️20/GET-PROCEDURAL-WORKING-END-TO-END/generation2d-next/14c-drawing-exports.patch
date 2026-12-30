@@ -1,0 +1,107 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🦀️.rs
+@@ -33,6 +33,16 @@
+         }
+     }
+ 
++    /// ⏭️ The delivered handle the next turn renders, once every wire is collected.
++    pub fn next_handle(&self, snapshot: &FlowHostSnapshot) -> Option<&str> {
++        (self.wire >= snapshot.synapses.len()).then(|| self.handles.get(self.rendered).map(String::as_str)).flatten()
++    }
++
++    /// ✂️ How many shapes of the delivered drawings were too large to read from their owner.
++    pub fn omitted(&self) -> usize {
++        self.handles.iter().filter_map(|handle| semio_os_flow::drawing_scene_read(handle)).map(|read| read.omitted).sum()
++    }
++
+     /// ▶️ One turn; `scene` renders a delivered handle. The file arrives with the last turn.
+     pub fn turn(&mut self, format: &ExportFormat, snapshot: &FlowHostSnapshot, channels: &EvalChannels, scene: impl FnOnce(&str) -> String) -> Result<Option<Noticed<ExportedFile>>, String> {
+         if self.wire < snapshot.synapses.len() {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
+@@ -8,6 +8,7 @@
+ use semio_s_artifact_procedural_2d_editor_commands::export_document::ExportDocument;
+ use semio_s_artifact_procedural_2d_svg_publication::formats::{bilingual_line, EXPORT_FORMATS, SVG_EXPORT};
+ use semio_ui_locale::LocalizedLabel;
++use semio_s_artifact_procedural_2d_preview_eval::{scene_read_invocation, PreviewEvalTarget};
+ 
+ use super::{command_work_step_demands, generation2d_bounded_extent, Generation2dCommand, Generation2dConfigMutation, Generation2dMutation, Generation2dPlayApp, Generation2dSnapshot, NoDraftMutation};
+ 
+@@ -67,12 +68,23 @@
+         };
+         match self.export.advance(format, input, &self.instance_owner, cx)? {
+             ExportTurn::Pending { stage, preview } => Ok(ArtifactCommandWorkStep::Progress { stage, preview }),
++            ExportTurn::Read { handle, from } => {
++                let windows = super::generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
++                let (window_id, window_kind_id, _) = windows.iter().find(|(_, _, target)| *target == PreviewEvalTarget::Document).copied().ok_or_else(|| Fault::from("open the preview to export the drawing / Vorschau öffnen, um die Zeichnung zu exportieren"))?;
++                self.consumed = true;
++                semio_os_flow::begin_drawing_scene_read(&handle);
++                let mut emit = Emit::<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>::effect(Effect::Notify { message: "Reading the drawing, the download follows / Zeichnung wird gelesen, der Download folgt".into() });
++                emit.extension_invocations.push(scene_read_invocation(window_id, window_kind_id, &handle, from, Some(format.id)));
++                Ok(ArtifactCommandWorkStep::Complete(emit))
++            }
+             ExportTurn::Output(file) => {
+                 self.consumed = true;
+                 let mut emit = Emit::<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>::effect(Effect::DownloadMediaExport {
+                     filename: format.filename.into(), mime_type: format.mime.into(), data: file.value.data, encoding: file.value.encoding.map(Into::into),
+                 });
+                 emit.effects.extend(bilingual_line(&file.notices).map(|message| Effect::Notify { message }));
++                let omitted = self.export.omitted();
++                emit.effects.extend((omitted > 0).then(|| Effect::Notify { message: format!("{omitted} shapes are missing: the drawing is too large / {omitted} Formen fehlen: die Zeichnung ist zu groß") }));
+                 Ok(ArtifactCommandWorkStep::Complete(emit))
+             }
+         }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️work/🦀️.rs
+@@ -14,6 +14,8 @@
+ 
+ pub(super) enum ExportTurn {
+     Pending { stage: &'static str, preview: &'static [u8] },
++    /// 📨️ A delivered drawing has not been read from the component that owns it: its handle and the bytes held.
++    Read { handle: String, from: usize },
+     Output(Noticed<ExportedFile>),
+ }
+ 
+@@ -47,6 +49,7 @@
+                 _ => Ok(self.stage(wires)),
+             };
+         }
++        let mut unread = None;
+         let Self { lease, steps, .. } = self;
+         let turn = lease.with_channels(input, owner, cx, |channels, cx| {
+             if cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(RetirementDemand { depth: 1, ..Default::default() }) {
+@@ -54,8 +57,21 @@
+             }
+             cx.consume_work(1);
+             cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+-            steps.turn(format, &input.snapshot.host_snapshot, channels, semio_os_flow::render_scene_json).map_err(refusal)
++            if let Some(handle) = steps.next_handle(&input.snapshot.host_snapshot) {
++                match semio_os_flow::drawing_scene_read(handle) {
++                    Some(read) if read.complete() => {}
++                    Some(semio_os_flow::DrawingSceneRead { error: Some(error), .. }) => return Err(refusal(error)),
++                    read => {
++                        unread = Some((handle.to_string(), read.map_or(0, |read| read.text.len())));
++                        return Ok(None);
++                    }
++                }
++            }
++            steps.turn(format, &input.snapshot.host_snapshot, channels, |handle| semio_os_flow::drawing_scene_json(handle).unwrap_or_default()).map_err(refusal)
+         })?;
++        if let Some((handle, from)) = unread {
++            return Ok(ExportTurn::Read { handle, from });
++        }
+         match turn {
+             EvaluationTurn::Failed => Err(refusal(EVALUATION_FAILED)),
+             EvaluationTurn::Ready(Some(file)) => Ok(ExportTurn::Output(file)),
+@@ -63,6 +79,11 @@
+         }
+     }
+ 
++    /// ✂️ The shapes missing from the file because their drawing was too large to read.
++    pub(super) fn omitted(&self) -> usize {
++        self.steps.omitted()
++    }
++
+     pub(super) fn begin_close(&mut self) {
+         self.closing = true;
+     }

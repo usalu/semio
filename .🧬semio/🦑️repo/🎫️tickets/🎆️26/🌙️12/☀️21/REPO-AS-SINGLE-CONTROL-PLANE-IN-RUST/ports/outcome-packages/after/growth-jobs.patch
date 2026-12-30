@@ -1,0 +1,97 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
+index 4d02bbb81cab8a010d9524b8391d481289def83d..3b44f4e77a62f6d8f2541f70a81fa6b54fe5fb8d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🎫️queue/🦀️.rs
+@@ -516,8 +516,12 @@ pub(super) fn decide_in(policy:&Value,host:&Value,ledger:&[Value],waiters:&[Valu
+             if booking>=minimum{admit(&mut state,turn,jobs,"shrunk",booking,max_bypasses);continue;}
+         }
+         if let Some((minimum,replaced))=minimum.zip(replaced).filter(|_|waiter.row.yes("upgrade")&&!rebuild&&booked.is_some()&&!turn.fits(jobs)&&pause.is_none()){
+-            let booking=need.min(held+free_observed).min(free_budget);
+-            if booking>=minimum&&booking>reserved(replaced){admit(&mut state,turn,jobs,"shrunk",booking,max_bypasses);continue;}
++            let room=need.min(held+free_observed).min(free_budget);
++            let (fixed,per_job)=(request.number("fixedMegabytes"),request.number("perJobMegabytes"));
++            let carried=if per_job>0.{((room-fixed)/per_job).floor() as i64}else{jobs};
++            let kept=carried.min(jobs).max(1);
++            let booking=if carried>=1{(fixed+kept as Number*per_job).max(minimum).min(room)}else{room};
++            if booking>=minimum&&booking>reserved(replaced)&&(!waiter.row.yes("grow")||kept==jobs){admit(&mut state,turn,kept,"shrunk",booking,max_bypasses);continue;}
+         }
+         let allotted=|candidate:i64|minimum.is_none_or(|floor|turn.need(candidate)>=floor);
+         let memory_fits=turn.fits(jobs)&&allotted(jobs);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+index 991e7725f1c3f9c1244e72102e41b3d63a1759fb..b16501c180038c4ddc909594caae77507d692f64 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -971,8 +971,8 @@ export function decideHostCapacityV1(policy:HostCapacityPolicyV1,sampled:HostSam
+    if(booking>=minimum){admit(request.minimumJobs,"shrunk",booking);continue;}
+   }
+   if(waiter.upgrade===true&&waiter.rebuild===undefined&&replaced!==undefined&&booked!==undefined&&minimum!==undefined&&!fits(request.minimumJobs)&&pause===undefined){
+-   const booking=Math.min(need(request.minimumJobs),held+freeObserved,freeBudget);
+-   if(booking>=minimum&&booking>replaced.reservedMegabytes){admit(request.minimumJobs,"shrunk",booking);continue;}
++   const room=Math.min(need(request.minimumJobs),held+freeObserved,freeBudget),carried=request.perJobMegabytes>0?Math.floor((room-request.fixedMegabytes)/request.perJobMegabytes):request.minimumJobs,jobs=Math.max(1,Math.min(request.minimumJobs,carried)),booking=carried>=1?Math.min(room,Math.max(minimum,request.fixedMegabytes+jobs*request.perJobMegabytes)):room;
++   if(booking>=minimum&&booking>replaced.reservedMegabytes&&(waiter.grow!==true||jobs===request.minimumJobs)){admit(jobs,"shrunk",booking);continue;}
+   }
+   const allotted=(jobs:number):boolean=>minimum===undefined||need(jobs)>=minimum,memoryFits=fits(request.minimumJobs)&&allotted(request.minimumJobs),shrinkable=minimum!==undefined&&replaced===undefined&&!elastic&&!quiet&&minimum<need(request.minimumJobs),lendable=planLoans&&plan&&waited>=policy.wait.bypassMilliseconds&&soft===undefined?active.reduce((sum,grant)=>sum+(grant.id!==request.id&&!retainsHostReservationV1(grant)&&ramping(grant)?unrealizedOf(grant):0),0):0,ownLent=planLoans&&plan?active.reduce((sum,grant)=>sum+(grant.id!==request.id&&grant.operation==="graph-plan"&&grant.pid===waiter.pid&&grant.quiet!==true?unrealizedOf(grant):0),0):0,room=Math.min(freeObserved,freeBudget)+lendable+ownLent,shrunk=shrinkable&&!memoryFits&&room>=minimum!?Math.min(need(request.minimumJobs),room):0,first=!elastic&&waiter.session!==undefined&&own<ceiling+host.cores&&!sessions.has(waiter.session)&&active.every(grant=>grant.id===request.id||grant.session!==waiter.session);
+   let jobs=0;
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧪️tests/native-cases.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧪️tests/native-cases.json
+index 783cddb09adbff7947b397d1a72cc7fdf0fc556b..b0f442c5106d522a889ccc905fa23fb38bdef74c 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧪️tests/native-cases.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧪️tests/native-cases.json
+@@ -37,6 +37,7 @@
+     {"name":"a compiling grant keeps the idle override from the oldest request","host":{"totalMegabytes":16384,"availableMegabytes":12000,"pressure":"warn"},"grants":[{"id":"cargo-one","operation":"cargo","reservedMegabytes":512,"observedMegabytes":500,"age":7200000}],"requests":[{"id":"native-idle","operation":"cargo","fixedMegabytes":4000,"age":3600000}]},
+     {"name":"an unparented 729 MB growth of a running build is a small request of the idle light lane, the same growth of its live parent is served by the room it fits in","host":{"totalMegabytes":16384,"availableMegabytes":5100},"grants":[{"id":"native-cargo","operation":"cargo-orchestration","retainReservation":true,"reservedMegabytes":2048,"observedMegabytes":2048,"age":900000}],"requests":[{"id":"native-growth-live","operation":"cargo-growth","fixedMegabytes":729,"label":"unit-growth"}]},
+     {"name":"a quiet run-many on a 16 GB host whose full 4287 MB never fits beside the resident services grows to the minimum that fits above the floor","host":{"totalMegabytes":16384,"availableMegabytes":5600},"grants":[{"id":"held","operation":"run-many","retainReservation":true,"quiet":true,"reservedMegabytes":512,"observedMegabytes":400,"age":900000},{"id":"graph-service","operation":"interactive-service","retainReservation":true,"reservedMegabytes":1536,"observedMegabytes":1536,"age":900000},{"id":"status-service","operation":"interactive-service","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":1024,"age":900000},{"id":"cargo-one","operation":"cargo","reservedMegabytes":1024,"observedMegabytes":1024,"age":900000}],"requests":[{"id":"held","operation":"run-many","fixedMegabytes":1536,"perJobMegabytes":2751,"minimumMegabytes":2304,"upgrade":true,"age":1600000}]},
+-    {"name":"a quiet run-many on a 16 GB host whose minimum does not fit above the floor keeps waiting","host":{"totalMegabytes":16384,"availableMegabytes":4200},"grants":[{"id":"held","operation":"run-many","retainReservation":true,"quiet":true,"reservedMegabytes":512,"observedMegabytes":400,"age":900000},{"id":"graph-service","operation":"interactive-service","retainReservation":true,"reservedMegabytes":1536,"observedMegabytes":1536,"age":900000},{"id":"status-service","operation":"interactive-service","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":1024,"age":900000},{"id":"cargo-one","operation":"cargo","reservedMegabytes":1024,"observedMegabytes":1024,"age":900000}],"requests":[{"id":"held","operation":"run-many","fixedMegabytes":1536,"perJobMegabytes":2751,"minimumMegabytes":2304,"upgrade":true,"age":1600000}]}
++    {"name":"a quiet run-many on a 16 GB host whose minimum does not fit above the floor keeps waiting","host":{"totalMegabytes":16384,"availableMegabytes":4200},"grants":[{"id":"held","operation":"run-many","retainReservation":true,"quiet":true,"reservedMegabytes":512,"observedMegabytes":400,"age":900000},{"id":"graph-service","operation":"interactive-service","retainReservation":true,"reservedMegabytes":1536,"observedMegabytes":1536,"age":900000},{"id":"status-service","operation":"interactive-service","retainReservation":true,"reservedMegabytes":1024,"observedMegabytes":1024,"age":900000},{"id":"cargo-one","operation":"cargo","reservedMegabytes":1024,"observedMegabytes":1024,"age":900000}],"requests":[{"id":"held","operation":"run-many","fixedMegabytes":1536,"perJobMegabytes":2751,"minimumMegabytes":2304,"upgrade":true,"age":1600000}]},
++    {"name":"a quiet run whose eight jobs do not fit grows to the jobs the free memory carries, never to eight jobs on the memory of four","host":{"totalMegabytes":16384,"availableMegabytes":9000},"grants":[{"id":"held","operation":"run","retainReservation":true,"quiet":true,"reservedMegabytes":512,"observedMegabytes":400,"age":900000}],"requests":[{"id":"held","operation":"run","fixedMegabytes":2048,"perJobMegabytes":877,"minimumJobs":8,"preferredJobs":8,"minimumMegabytes":2304,"upgrade":true,"age":900000}]}
+   ]
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🟦️.ts
+index a02dfa6b0eb06441ddb2ca8e6085adcc6905fe48..4e91ac0d82d7511f0a59fc1541db5b81de02f838 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🟦️.ts
+@@ -93,6 +93,7 @@ for(const vector of fixture.vectors.filter(row=>row.defect==="D"))test("D: "+vec
+   expect(mine.reservedMegabytes).toBe(vector.expect.reservedMegabytes);
+   expect(mine.reason).toBe("shrunk");
+   expect(mine.reservedMegabytes).toBeGreaterThanOrEqual(vector.waiters[0]!.minimumMegabytes!);
+-  expect(mine.reservedMegabytes).toBeLessThan(vector.waiters[0]!.fixedMegabytes+vector.waiters[0]!.perJobMegabytes);
++  expect(mine.reservedMegabytes).toBeLessThan(vector.waiters[0]!.fixedMegabytes+vector.waiters[0]!.minimumJobs*vector.waiters[0]!.perJobMegabytes);
++  expect(mine.jobs).toBe("jobs" in vector.expect?vector.expect.jobs:1);
+  }
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧫️fixtures/🔣️.json
+index 2eee10d74e8f54890dc0a38fa839a8455ece6544..ce092d1faca0a78f2250f2a137f2edb5c24207ff 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧫️fixtures/🔣️.json
+@@ -91,6 +91,18 @@
+     {"id": "run-many-workspace", "operation": "run-many", "priority": "batch", "fixedMegabytes": 1536, "perJobMegabytes": 2751, "minimumJobs": 1, "preferredJobs": 1, "minimumMegabytes": 2304, "waitedSeconds": 1587, "upgrade": true}
+    ],
+    "expect": {"cargoUnreachable": false, "cargoVerdict": "wait", "admitted": []}
++  },
++  {
++   "name": "run-upgrade-keeps-only-the-jobs-its-free-memory-carries",
++   "defect": "D",
++   "availableMegabytes": 9000,
++   "grants": [
++    {"id": "run-many-workspace", "operation": "run", "reservedMegabytes": 512, "observedMegabytes": 400, "retainReservation": true}
++   ],
++   "waiters": [
++    {"id": "run-many-workspace", "operation": "run", "priority": "batch", "fixedMegabytes": 2048, "perJobMegabytes": 877, "minimumJobs": 8, "preferredJobs": 8, "minimumMegabytes": 2304, "waitedSeconds": 900, "upgrade": true}
++   ],
++   "expect": {"cargoUnreachable": false, "cargoVerdict": "wait", "admitted": ["run-many-workspace"], "reservedMegabytes": 5556, "jobs": 4}
+   }
+  ],
+  "deadlines": [
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧬️schema/🔣️.json
+index c537bc70a3c4fdfad0b4b10d4f4bf66d5771f2fb..f3d48dd1648c6160d1a8b2fd86ea2437b23dfb85 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛟️capacity-starvation/🧬️schema/🔣️.json
+@@ -62,7 +62,8 @@
+             "cargoUnreachable": {"type": "boolean"},
+             "cargoVerdict": {"enum": ["wait", "admit"]},
+             "admitted": {"type": "array", "items": {"type": "string"}},
+-            "reservedMegabytes": {"type": "integer", "minimum": 1}
++            "reservedMegabytes": {"type": "integer", "minimum": 1},
++            "jobs": {"type": "integer", "minimum": 1}
+           }
+         }
+       }

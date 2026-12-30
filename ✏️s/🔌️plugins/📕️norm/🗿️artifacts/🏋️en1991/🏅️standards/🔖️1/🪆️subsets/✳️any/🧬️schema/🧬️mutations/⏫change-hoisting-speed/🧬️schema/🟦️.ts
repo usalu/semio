@@ -7,4 +7,4 @@ export interface ChangeHoistingSpeed {
   newHoistingSpeed: number;
 }
 
-export const parseChangeHoistingSpeed: NormWireReader<ChangeHoistingSpeed> = normWireObject<ChangeHoistingSpeed>({ newHoistingSpeed: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeHoistingSpeed: NormWireReader<ChangeHoistingSpeed> = normWireObject<ChangeHoistingSpeed>({ newHoistingSpeed: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

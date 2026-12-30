@@ -9,7 +9,7 @@ pub use crate::standards::v1::subsets::any::schema::snapshot::ShootingSnapshot;
 pub mod mutations {
     pub use crate::standards::v1::subsets::any::schema::mutations::*;
 }
-pub use semio_s_artifact_shooting_shooting_inferences::{ShootingShot, quat_from_axis_angle, quat_mul, shooting_asset_scale};
+pub use semio_s_artifact_shooting_shooting_inferences::{ShootingShot, ShootingShotSource, shooting_sources_valid, quat_from_axis_angle, quat_mul, shooting_asset_scale};
 pub use semio_s_artifact_shooting_shooting_schema::{ShootingAssetPatch, ShootingAssigned, ShootingDrawingPatch, ShootingShotPatch};
 
 #[path = "."]

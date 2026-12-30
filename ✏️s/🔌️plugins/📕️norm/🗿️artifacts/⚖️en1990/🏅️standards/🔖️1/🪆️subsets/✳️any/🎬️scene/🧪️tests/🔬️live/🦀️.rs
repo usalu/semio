@@ -93,7 +93,7 @@ fn incremental_equals_full_on_random_edit_sequences() {
         let (mut projector, mut held, mut document, mut counter) = (SceneProjector::new(Kit::<En1990Kit>::default()), norm_index::Held::default(), start, 0);
         for step in 0..60 {
             edit(&mut document, &mut rng, &mut counter);
-            let report = inferences::evaluate(&document);
+            let report = super::unit::report_of(&document);
             let combination = (step % 5 == 0).then(|| combinations::columns(&document).last().map(|c| c.id.clone())).flatten();
             let want = full(&document, &report, combination.as_deref());
             let got = incremental(&mut projector, &mut held, &document, &report, combination.as_deref());
@@ -110,7 +110,7 @@ fn an_unrelated_edit_rebuilds_only_the_edited_fragment() {
         member.id = format!("many-{i}");
         document.members.push(member);
     }
-    let report = inferences::evaluate(&document);
+    let report = super::unit::report_of(&document);
     let (mut projector, mut held) = (SceneProjector::new(Kit::<En1990Kit>::default()), norm_index::Held::default());
     incremental(&mut projector, &mut held, &document, &report, None);
     projector.cache_mut().reset_counters();
@@ -138,7 +138,7 @@ fn a_drag_preview_stays_within_the_budget_on_a_large_document() {
         member.id = format!("many-{i}");
         document.members.push(member);
     }
-    let report = inferences::evaluate(&document);
+    let report = super::unit::report_of(&document);
     let (mut projector, mut held) = (SceneProjector::new(Kit::<En1990Kit>::default()), norm_index::Held::default());
     let started = Instant::now();
     incremental(&mut projector, &mut held, &document, &report, None);
@@ -161,7 +161,7 @@ fn a_drag_preview_stays_within_the_budget_on_a_large_document() {
         .map(|_| {
             edit(&mut document, &mut rng, &mut counter);
             let started = Instant::now();
-            let report = inferences::evaluate(&document);
+            let report = super::unit::report_of(&document);
             incremental(&mut projector, &mut held, &document, &report, None);
             started.elapsed().as_secs_f64() * 1e3
         })

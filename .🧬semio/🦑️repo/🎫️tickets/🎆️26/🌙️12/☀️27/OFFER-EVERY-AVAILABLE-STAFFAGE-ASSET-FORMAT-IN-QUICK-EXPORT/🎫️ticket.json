@@ -1,0 +1,84 @@
+{
+  "title": "Offer every available Staffage asset format in quick export",
+  "emoji": "📤",
+  "status": "closed",
+  "description": "Provide the same accessible alternate quick-export menu on asset detail as in the playground. Use the current viewer and format defaults, leave detailed settings intact, and give immediate, accurate availability feedback while DWG is probed. Verify real native browser downloads and responsive keyboard/touch use.",
+  "summary": "Shared quick format menus between asset detail and both Playground views, with immediate availability for formats independent of DWG. Verified PDF, animated FBX and DWG with independent readers. Passed the full React and site suites, verified responsive routes in Chromium, WebKit and Firefox, and byte-checked 5,270 files in the Pages checkout. The Android emulator did not become available.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 06:52:38",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Provide the same accessible alternate quick-export menu on asset detail as in the playground. Use the current viewer and format defaults, leave detailed settings intact, and give immediate, accurate availability feedback while DWG is probed. Verify real native browser downloads and responsive keyboard/touch use."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:33:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Shared quick format menus between asset detail and both Playground views, with immediate availability for formats independent of DWG. Verified PDF, animated FBX and DWG with independent readers. Passed the full React and site suites, verified responsive routes in Chromium, WebKit and Firefox, and byte-checked 5,270 files in the Pages checkout. The Android emulator did not become available.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/⚡️quick/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/📤️export-panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/⚡️quick/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧱️core.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧱️core.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-downloads/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/OFFER-EVERY-AVAILABLE-STAFFAGE-ASSET-FORMAT-IN-QUICK-EXPORT/android-layout.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/OFFER-EVERY-AVAILABLE-STAFFAGE-ASSET-FORMAT-IN-QUICK-EXPORT/browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/OFFER-EVERY-AVAILABLE-STAFFAGE-ASSET-FORMAT-IN-QUICK-EXPORT/quick-export.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/OFFER-EVERY-AVAILABLE-STAFFAGE-ASSET-FORMAT-IN-QUICK-EXPORT/read-quick-dwg.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/OFFER-EVERY-AVAILABLE-STAFFAGE-ASSET-FORMAT-IN-QUICK-EXPORT/release-input.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/OFFER-EVERY-AVAILABLE-STAFFAGE-ASSET-FORMAT-IN-QUICK-EXPORT/responsive-release.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/OFFER-EVERY-AVAILABLE-STAFFAGE-ASSET-FORMAT-IN-QUICK-EXPORT/verification.md"
+        }
+      ]
+    }
+  ]
+}

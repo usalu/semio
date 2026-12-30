@@ -1,0 +1,150 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🧷️composed-checkpoint-commit/🦀️.rs
+@@ -273,7 +273,7 @@
+         assert_ne!(parent_before_load, parent_at_checkpoint);
+ 
+         let load = semio_framework::kernel::Effect::LoadDocument { pack: other.parent_pack.clone(), spr: other.parent_spr.clone() };
+-        let kept = app.child_composition.keep_load_effect(&app.stores, load).await.expect("the load keeps the replaced document");
++        let kept = app.child_composition.keep_load_effect(&app.stores, load, "").await.expect("the load keeps the replaced document");
+         assert_eq!(artifact_app_laws::load_published_documents(&mut *app, std::slice::from_ref(&kept), &mut identity, cx).await.expect("load"), 1);
+         assert_eq!(app.child_composition.archive_member_entries().await.expect("members").len(), 0, "the loaded document has no member");
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
+@@ -149,7 +149,7 @@
+         if let Some(fault) = tool_transaction_shape_fault(verb, transaction.as_ref(), transaction_phase, !child_emits.is_empty(), !artifact_mutations.is_empty(), artifact_mutations.iter().any(Mutation::may_emit_foreign_steps)) {
+             return Err(fault);
+         }
+-        let effects = self.child_composition.keep_load_effects(&*self.stores, effects).await?;
++        let effects = self.child_composition.keep_load_effects(&*self.stores, effects, verb).await?;
+         debug_assert!(extension_invocations.is_empty(), "mint_extension_invocations drains the lane before destructuring");
+ 
+         if !tasks.is_empty() {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+@@ -656,7 +656,7 @@
+             _ => None,
+         }).collect();
+         let replacement = match emit.effects.iter().find(|effect| replaces && matches!(effect, semio_framework::kernel::Effect::LoadDocument { .. })) {
+-            Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) => match self.child_composition.keep_load_effect(&*self.stores, semio_framework::kernel::Effect::LoadDocument { pack: pack.clone(), spr: spr.clone() }).await? {
++            Some(semio_framework::kernel::Effect::LoadDocument { pack, spr }) => match self.child_composition.keep_load_effect(&*self.stores, semio_framework::kernel::Effect::LoadDocument { pack: pack.clone(), spr: spr.clone() }, action_id).await? {
+                 semio_framework::kernel::Effect::LoadDocument { pack, spr } => Some(DslValue::Object(vec![("pack".into(), DslValue::Bytes(pack)), ("spr".into(), DslValue::Bytes(spr))])),
+                 _ => return Err((plugin_sdk_fault("the identity stamp answered something other than a document load")).into()),
+             },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧱️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧱️components/🦀️.rs
+@@ -51,6 +51,9 @@
+     pub child_member_retirement_generation: u64,
+     pub child_member_retirement_cursor: usize,
+     pub followed_parent_generation: u64,
++    /// 📚️ The document incarnation that is nobody's work: the one an instance boots with, or the one the last example
++    /// open produced.
++    pub example_incarnation: std::sync::atomic::AtomicU64,
+     /// ⏳️ The last follow pass waited on child retirements — its own publications were not yet admissible, or the child
+     /// the parent names was still retiring — so the instance stays runnable until a later pass followed the parent.
+     pub child_follow_awaits_retirement: bool,
+@@ -88,6 +91,7 @@
+         std::ptr::addr_of_mut!((*target).child_member_retirement_generation).write(0);
+         std::ptr::addr_of_mut!((*target).child_member_retirement_cursor).write(0);
+         std::ptr::addr_of_mut!((*target).followed_parent_generation).write(0);
++        std::ptr::addr_of_mut!((*target).example_incarnation).write(std::sync::atomic::AtomicU64::new(0));
+         std::ptr::addr_of_mut!((*target).child_follow_awaits_retirement).write(false);
+         std::ptr::addr_of_mut!((*target).pending_child_pins).write(Vec::new());
+         std::ptr::addr_of_mut!((*target).composition).write(composition);
+@@ -107,6 +111,7 @@
+             child_member_retirement_generation: 0,
+             child_member_retirement_cursor: 0,
+             followed_parent_generation: 0,
++            example_incarnation: std::sync::atomic::AtomicU64::new(0),
+             child_follow_awaits_retirement: false,
+             pending_child_pins: Vec::new(),
+             composition,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪆️children/📥️staging/🧵️instance-root/🦀️.rs
+@@ -9,6 +9,7 @@
+ use pack::snapshot::ArtifactPack;
+ use crate::children_components::ChildComposition;
+ use semio_plugin_decl_emission::Emit;
++use semio_plugin_command::CATALOGUE_EXAMPLE_ACTION_ID;
+ use semio_framework::{Fault, FaultCode, FaultFrom, FaultOrigin};
+ use std::future::Future;
+ use store::{MemberFactory, Mutation, ReferenceSpaceMember};
+@@ -30,15 +31,38 @@
+         Ok(protocol::DocumentArchivePack { parent_pack: parent.pack, parent_spr: parent.spr, members })
+     }
+ 
+-    /// 📥️ A command's whole-document load as it leaves this instance: stamped with the store identity and holding the
+-    /// document it replaces as the undo target. A restored archive (an edit-free `spr`) already is both and passes as it is, as
++    /// 🧑️ Whether the document holds anybody's work: any edit in its own ledger (applied, undone or on another alternative),
++    /// an applied or undone edit of a member, a document a load already keeps for it, or content that arrived by any load
++    /// but an example open. A fresh boot and an untouched example hold none.
++    async fn holds_work<A: ArtifactApp>(&self, stores: &InstanceStores<A>) -> bool {
++        let store = &stores.store;
++        if self.document_incarnation != self.example_incarnation.load(std::sync::atomic::Ordering::Relaxed) || store.envelope().vcs.edits.iter().next().is_some() || store::os_store::text_format::kept_load_header(store.envelope().transitions.iter(), false).is_some() {
++            return true;
++        }
++        let (applied_tails, redoable) = self.child_history_tails().await;
++        redoable || !applied_tails.is_empty()
++    }
++
++    /// 📥️ A `verb`'s whole-document load as it leaves this instance: stamped with the store identity and holding the
++    /// document it replaces as the undo target. Opening or switching an example ([`CATALOGUE_EXAMPLE_ACTION_ID`]) over a
++    /// document that holds nobody's work ([`Self::holds_work`]) keeps nothing: the opened document starts a history of its
++    /// own and undo stops at what was opened. A restored archive (an edit-free `spr`) already is both and passes as it is, as
+     /// does every effect that is no document load.
+-    pub async fn keep_load_effect<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effect: Effect) -> Result<Effect, Fault> {
++    pub async fn keep_load_effect<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effect: Effect, verb: &str) -> Result<Effect, Fault> {
+         match &effect {
+-            Effect::LoadDocument { spr, .. } if spr.is_empty() => return Ok(effect),
++            Effect::LoadDocument { spr, .. } if spr.is_empty() => {
++                self.example_incarnation.store(u64::MAX, std::sync::atomic::Ordering::Relaxed);
++                return Ok(effect);
++            }
+             Effect::LoadDocument { .. } => {}
+             _ => return stores.stamp_load_document_identity(effect),
+         }
++        let untouched = verb == CATALOGUE_EXAMPLE_ACTION_ID && !self.holds_work(stores).await;
++        let opened = if verb == CATALOGUE_EXAMPLE_ACTION_ID { self.next_document_incarnation().unwrap_or(u64::MAX) } else { u64::MAX };
++        self.example_incarnation.store(opened, std::sync::atomic::Ordering::Relaxed);
++        if untouched {
++            return stores.stamp_load_document_identity(effect);
++        }
+         let Effect::LoadDocument { pack, spr } = stores.stamp_load_document_identity(effect)? else {
+             return Err(plugin_sdk_fault("the identity stamp answered something other than a document load"));
+         };
+@@ -55,8 +79,8 @@
+ 
+     /// 🫧️ [`Self::keep_load_effect`] for the publication step, which cannot wait: the export is polled once, and one that
+     /// suspends refuses the load with a typed fault.
+-    pub fn keep_load_effect_now<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effect: Effect) -> Result<Effect, Fault> {
+-        let mut kept = std::pin::pin!(self.keep_load_effect(stores, effect));
++    pub fn keep_load_effect_now<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effect: Effect, verb: &str) -> Result<Effect, Fault> {
++        let mut kept = std::pin::pin!(self.keep_load_effect(stores, effect, verb));
+         match kept.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())) {
+             std::task::Poll::Ready(kept) => kept,
+             std::task::Poll::Pending => {
+@@ -77,13 +101,13 @@
+ 
+     /// 🚪️ EVERY document load leaving this instance passes [`Self::keep_load_effect`]: the archive loader refuses a log
+     /// without this store's identity, and a load that kept nothing could not be undone.
+-    pub async fn keep_load_effects<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effects: Vec<Effect>) -> Result<Vec<Effect>, Fault> {
++    pub async fn keep_load_effects<A: ArtifactApp>(&self, stores: &InstanceStores<A>, effects: Vec<Effect>, verb: &str) -> Result<Vec<Effect>, Fault> {
+         if !effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. })) {
+             return Ok(effects);
+         }
+         let mut kept = Vec::with_capacity(effects.len());
+         for effect in effects {
+-            kept.push(self.keep_load_effect(stores, effect).await?);
++            kept.push(self.keep_load_effect(stores, effect, verb).await?);
+         }
+         Ok(kept)
+     }
+@@ -98,7 +122,7 @@
+             if matches!(effect, Effect::LoadOperationDocument { .. }) {
+                 continue;
+             }
+-            kept.push(match self.keep_load_effect(stores, effect).await {
++            kept.push(match self.keep_load_effect(stores, effect, "").await {
+                 Ok(effect) => effect,
+                 Err(fault) => Effect::Notify { message: fault.message },
+             });

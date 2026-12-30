@@ -1,0 +1,6 @@
+{
+  "ChangeWindBridgeParapetHeight": {
+    "id": "wind-bridge-1",
+    "newParapetHeight": -1.0
+  }
+}

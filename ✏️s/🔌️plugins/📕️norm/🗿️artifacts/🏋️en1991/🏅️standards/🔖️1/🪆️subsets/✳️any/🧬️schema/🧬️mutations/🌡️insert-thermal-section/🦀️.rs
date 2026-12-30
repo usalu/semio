@@ -28,10 +28,10 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for InsertThermalSection whe
 
 impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for InsertThermalSection where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::remove_thermal_section::RemoveThermalSection> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::insert_thermal_section::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::insert_thermal_section::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

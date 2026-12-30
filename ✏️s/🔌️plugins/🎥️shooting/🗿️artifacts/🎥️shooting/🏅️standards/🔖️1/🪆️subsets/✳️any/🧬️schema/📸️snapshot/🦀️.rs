@@ -37,6 +37,13 @@ pub struct ShootingSnapshot{
  #[value(default,skip_serializing_if="Option::is_none")]
  pub emblem:Option<ShootingEmblemChild>,
 }
+impl ShootingSnapshot {
+ /// 🧩️ Whether every explicit selection is valid and resolves to this document's assets.
+ pub fn sources_are_valid(&self)->bool{
+  let assets:std::collections::HashSet<&str>=self.assets.iter().map(|asset|asset.id.as_str()).collect();
+  self.shots.iter().all(|shot|shot.sources.as_ref().is_none_or(|sources|crate::shooting_sources_valid(sources)&&sources.iter().all(|source|assets.contains(source.asset_id.as_str()))))
+ }
+}
 impl Default for ShootingSnapshot{
  fn default()->Self{Self{schema:SHOOTING_DOCUMENT_SCHEMA.into(),assets:Vec::new(),saved_cameras:Vec::new(),scene:ShootingSceneLighting::default(),shots:Vec::new(),active_shot_id:String::new(),active_asset_id:String::new(),emblem:None}}
 }

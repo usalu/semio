@@ -1,0 +1,110 @@
+[
+  {
+    "disk": {
+      "enabled": true,
+      "mode": "enforce",
+      "level": "hard"
+    },
+    "canSubmit": false
+  },
+  {
+    "disk": {
+      "enabled": true,
+      "mode": "enforce",
+      "level": "soft"
+    },
+    "canSubmit": true
+  },
+  {
+    "disk": {
+      "enabled": true,
+      "mode": "enforce",
+      "level": "normal"
+    },
+    "canSubmit": true
+  },
+  {
+    "disk": {
+      "enabled": true,
+      "mode": "observe",
+      "level": "hard"
+    },
+    "canSubmit": true
+  },
+  {
+    "disk": {
+      "enabled": false,
+      "mode": "enforce",
+      "level": "hard"
+    },
+    "canSubmit": true
+  },
+  {
+    "disk": null,
+    "canSubmit": true
+  },
+  {
+    "disk": {
+      "enabled": true,
+      "mode": "enforce",
+      "level": "hard",
+      "volume": {
+        "freeBytes": 1000,
+        "freeFiles": 10
+      },
+      "thresholds": {
+        "hardBytes": 1000,
+        "hardFiles": 10
+      }
+    },
+    "canSubmit": true
+  },
+  {
+    "disk": {
+      "enabled": true,
+      "mode": "enforce",
+      "level": "hard",
+      "volume": {
+        "freeBytes": 1001,
+        "freeFiles": 9
+      },
+      "thresholds": {
+        "hardBytes": 1000,
+        "hardFiles": 10
+      }
+    },
+    "canSubmit": false
+  },
+  {
+    "disk": {
+      "enabled": true,
+      "mode": "enforce",
+      "level": "soft",
+      "volume": {
+        "freeBytes": 999,
+        "freeFiles": 100
+      },
+      "thresholds": {
+        "hardBytes": 1000,
+        "hardFiles": 10
+      }
+    },
+    "canSubmit": false
+  },
+  {
+    "disk": {
+      "enabled": true,
+      "mode": "enforce",
+      "level": "soft",
+      "volume": {
+        "freeBytes": 1001,
+        "freeFiles": 100
+      },
+      "thresholds": {
+        "hardBytes": 1000,
+        "hardFiles": 10
+      }
+    },
+    "canSubmit": true
+  }
+]

@@ -7,7 +7,11 @@ use super::tracks::{self, Mode};
 use super::{eigen, handles, norm, SceneInput};
 
 const BUCKLING_SHOWN_FROM: f64 = 0.5;
-const MAX_RESTRAINTS: usize = 12;
+const FLEXURAL: &str = "en1993.6.3.1.nb.";
+const LTB: &str = "en1993.6.3.2.mb.";
+
+/// 🧷️ The most lateral restraints of one member the scene draws; the checks use the spacing, not the drawn restraints.
+const RESTRAINTS_DRAWN: usize = 12;
 
 fn release(member_type: &str) -> EndRelease {
     match member_type.to_ascii_lowercase().as_str() {
@@ -34,27 +38,19 @@ fn overlay_of(kind: DeformationKind, load_factor: Option<f64>, scale: f64, shape
 
 fn shown(input: &SceneInput, member: &super::model::SteelMember, frame: &Frame) -> Shown {
     let d = input.document;
-    let pick = |prefix: &str| input.report.checks.iter().filter(|c| c.subject.entity_id == member.id && c.id.starts_with(prefix) && c.utilization.is_finite()).max_by(|a, b| a.utilization.total_cmp(&b.utilization));
-    let (flexural, ltb, sls) = (pick("en1993.6.3.1.nb."), pick("en1993.6.3.2.mb."), pick("en1993.7.sls."));
-    let to_scene = |c: &norm::CheckResult| match c.status {
-        norm::CheckStatus::Fail => scene::CheckStatus::Fail,
-        norm::CheckStatus::Warning => scene::CheckStatus::Warning,
-        norm::CheckStatus::Pass => scene::CheckStatus::Pass,
-        norm::CheckStatus::NotApplicable => scene::CheckStatus::NotApplicable,
-        norm::CheckStatus::UnverifiedBasis => scene::CheckStatus::Warning,
-        norm::CheckStatus::Info => scene::CheckStatus::NotApplicable,
-    };
+    let pick = |prefix: &str| projection_kit::worst_of_subject(input.report, &member.id, &[prefix]);
+    let (flexural, ltb, sls) = (pick(FLEXURAL), pick(LTB), pick("en1993.7.sls."));
     let modes: Vec<(FailureMode, f64, scene::CheckStatus)> = [(FailureMode::FlexuralBuckling, flexural), (FailureMode::LateralTorsionalBuckling, ltb)]
         .into_iter()
-        .filter_map(|(mode, c)| c.map(|c| (mode, c.utilization, to_scene(c))))
+        .filter_map(|(mode, c)| c.map(|c| (mode, c.utilization, projection_kit::status(c.status))))
         .collect();
     let (Some(section), Some(material)) = (d.sections.iter().find(|s| s.id == member.section_id), d.materials.iter().find(|m| m.id == member.material_id)) else {
         return Shown { overlay: None, shapes: Vec::new(), factor: None, modes };
     };
     let amplitude = eigen::MODE_AMPLITUDE * member.length;
-    let governing = modes.iter().max_by(|a, b| a.1.total_cmp(&b.1)).filter(|m| m.1 >= BUCKLING_SHOWN_FROM).map(|m| m.0);
+    let governing = projection_kit::worst_where(input.report, |c| c.subject.entity_id == member.id && c.utilization >= BUCKLING_SHOWN_FROM && [FLEXURAL, LTB].iter().any(|p| c.id.starts_with(p))).map(|c| if c.id.starts_with(FLEXURAL) { FailureMode::FlexuralBuckling } else { FailureMode::LateralTorsionalBuckling });
     let flex = flexural.and_then(|c| eigen::flexural(member, section, material, frame).map(|e| (largest_value(c, 0).map(|n| e.factor / n), e)));
-    let twist = ltb.and_then(|c| largest_value(c, 0)).and_then(|m| eigen::lateral_torsional(member, section, material, frame, m).map(|e| (Some(e.factor / m), e)));
+    let twist = ltb.and_then(|c| largest_value(c, 0)).and_then(|m| eigen::lateral_torsional_painted(member, section, material, frame).map(|e| (Some(e.factor / m), e)));
     let factor = match governing {
         Some(FailureMode::FlexuralBuckling) => flex.as_ref().and_then(|(a, _)| *a).map(|a| ("N", a)),
         Some(FailureMode::LateralTorsionalBuckling) => twist.as_ref().and_then(|(a, _)| *a).map(|a| ("M", a)),
@@ -86,6 +82,8 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let binding = binding.map(|b| UtilisationBinding { per_station: Some(stations.clone()).filter(|v| !v.is_empty()).or(b.per_station), ..b });
         let name = loc(&member.label, &format!("Bauteil {}", member.label));
         let release = release(member.member_type.as_str());
+        let rest = left_out(restraint_count(member), RESTRAINTS_DRAWN, ("lateral restraints", "seitlichen Halterungen"));
+        let mode = undrawn_mode(member, modes.iter().any(|m| matches!(m.0, FailureMode::LateralTorsionalBuckling)));
         out.push(
             Spec {
                 kind: EntityKind::Member,
@@ -105,7 +103,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding.clone(),
                 name: name.clone(),
-                detail: loc(&format!("{}, {}, {:.2} m", section.designation, member.member_type, member.length), &format!("{}, {}, {:.2} m", section.designation, member.member_type, member.length)),
+                detail: loc(&format!("{}, {}, {:.2} m{}{}", section.designation, super::checks::choice_en(member.member_type), member.length, rest.0, mode.0), &format!("{}, {}, {} m{}{}", section.designation, super::checks::choice_de(member.member_type), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", member.length)), rest.1, mode.1)),
                 layer: LAYER_MEMBERS,
                 handles: handles::ids(d, layout, &member.id),
                 deformation: overlay,
@@ -136,7 +134,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         }
         if let Some((symbol, alpha)) = factor {
             let at = along(&mid, &frame.z, section.h / 2.0 + 0.45);
-            let text = loc(&format!("α_cr = {alpha:.2} ({symbol}_cr)"), &format!("α_cr = {alpha:.2} ({symbol}_cr)"));
+            let text = loc(&format!("α_cr = {alpha:.2} ({symbol}_cr)"), &format!("α_cr = {} ({symbol}_cr)", semio_s_plugin_norm_compliance::german_number(format_args!("{alpha:.2}"))));
             out.annotate(Annotation::Label { id: format!("{}:alpha-cr", member.id), anchor: at.clone(), text, tone: tone_of(&binding) }, &at);
         }
         for (mode, _, _) in modes.iter().filter(|m| matches!(m.2, scene::CheckStatus::Fail | scene::CheckStatus::Warning)) {
@@ -186,17 +184,23 @@ fn supports(member: &super::model::SteelMember, depth: f64, frame: &Frame, out: 
     support_entity(&member.id, "support-b", drop(&end), far, far_name, out);
 }
 
-fn restraints(member: &super::model::SteelMember, section: &super::model::SteelSection, frame: &Frame, out: &mut Out) {
-    let spacing = member.ltb_restraint_spacing;
-    if is_upright(member) || spacing <= 1e-6 || spacing >= member.length - 1e-6 {
-        return;
+/// 🧷️ The lateral restraints between the ends of `member` at its entered spacing.
+fn restraint_count(member: &super::model::SteelMember) -> usize {
+    if is_upright(member) { 0 } else { super::checks::ltb_modes::restraint_count(member) }
+}
+
+/// 🦋️ The sentence about a lateral-torsional mode that is not drawn because the member has too many restraints; empty when it is drawn or no such check exists.
+fn undrawn_mode(member: &super::model::SteelMember, checked: bool) -> (String, String) {
+    use super::checks::ltb_modes::{restraint_count, RESTRAINTS_SOLVED};
+    if !checked || restraint_count(member) <= RESTRAINTS_SOLVED {
+        return (String::new(), String::new());
     }
-    for k in 1..=MAX_RESTRAINTS {
-        let distance = k as f64 * spacing;
-        if distance >= member.length - 1e-6 {
-            break;
-        }
-        let at = along(&along(&frame.origin, &frame.x, distance), &frame.z, section.h / 2.0);
+    (format!("; the lateral-torsional buckling shape is drawn for at most {RESTRAINTS_SOLVED} lateral restraints"), format!("; die Biegedrillknickfigur wird für höchstens {RESTRAINTS_SOLVED} seitliche Halterungen gezeichnet"))
+}
+
+fn restraints(member: &super::model::SteelMember, section: &super::model::SteelSection, frame: &Frame, out: &mut Out) {
+    for k in 1..=restraint_count(member).min(RESTRAINTS_DRAWN) {
+        let at = along(&along(&frame.origin, &frame.x, k as f64 * member.ltb_restraint_spacing), &frame.z, section.h / 2.0);
         support_entity(&member.id, &format!("restraint-{k}"), at, SupportKind::Roller { normal: frame.y.clone() }, loc("Lateral restraint", "Seitliche Halterung"), out);
     }
 }

@@ -13,7 +13,7 @@ pub struct ChangeCraneRunwayLength {
     pub new_crane_runway_length: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCraneRunwayLength where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_crane_runway_length::ChangeCraneRunwayLength> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCraneRunwayLength where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeCraneRunwayLength> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "crane-runway-length",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCraneRunwayLength 
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeCraneRunwayLength where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_crane_runway_length::ChangeCraneRunwayLength> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeCraneRunwayLength where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeCraneRunwayLength> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_crane_runway_length::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_crane_runway_length::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

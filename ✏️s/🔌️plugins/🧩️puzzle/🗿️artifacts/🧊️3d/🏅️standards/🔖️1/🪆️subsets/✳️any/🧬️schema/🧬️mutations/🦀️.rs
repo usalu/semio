@@ -36,7 +36,7 @@ pub use catalog_import::catalog_import_operations;
 #[canonical_json(owner=semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "testing"), derive(serde::Serialize, serde::Deserialize))]
 #[value(tag = "mutation", rename_all = "camelCase")]
-#[cfg_attr(test, serde(tag = "mutation", rename_all = "camelCase"))]
+#[cfg_attr(any(test, feature = "testing"), serde(tag = "mutation", rename_all = "camelCase"))]
 #[mutations(snapshot = Puzzle3dSnapshot, diff = Puzzle3dDiff, schema = "puzzle.puzzle3d", reference = Puzzle3dSnapshot, reference_diff = Puzzle3dDiff)]
 pub enum Puzzle3dMutation {
     CreateObject(CreateObject),

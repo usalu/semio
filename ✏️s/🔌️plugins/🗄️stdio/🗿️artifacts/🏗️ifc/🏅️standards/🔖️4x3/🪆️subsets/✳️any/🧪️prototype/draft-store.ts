@@ -1,4 +1,5 @@
 import schema from './draft-store.schema.json';
+import type { Camera } from './render.ts';
 
 export type StoredIfcDraft = {
   version: 1;
@@ -6,12 +7,14 @@ export type StoredIfcDraft = {
   source: Blob;
   filename: string;
   commands: readonly unknown[];
+  camera?: Camera;
 };
 type ChunkedSource = { encoding: string; type: string; parts: ArrayBuffer[] };
 type IndexedIfcDraft = Omit<StoredIfcDraft, 'source'> & { source: Blob | ChunkedSource };
 
 const storage = schema['x-storage'];
 const keys = schema.required;
+const cameraShape = schema.properties.camera;
 
 function cancelled(signal?: AbortSignal): unknown { return signal?.reason ?? new DOMException('IFC draft operation cancelled', 'AbortError'); }
 function restoreSource(value: unknown): Blob | undefined {
@@ -25,18 +28,36 @@ function restoreSource(value: unknown): Blob | undefined {
   return new Blob(parts, { type });
 }
 
-function requireDraft(value: unknown, capture = false): StoredIfcDraft {
+/** 📷 Captures a finite camera inside the local draft viewport limits. */
+  export function captureDraftCamera(value: unknown): Camera | undefined {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+    const camera = value as Record<keyof Camera, unknown>;
+    const names = Object.keys(camera);
+    if (names.length !== cameraShape.required.length) return;
+    for (const key of cameraShape.required as (keyof Camera)[]) {
+      const current = camera[key], { minimum, maximum } = cameraShape.properties[key];
+      if (!names.includes(key) || typeof current !== 'number' || !Number.isFinite(current) || current < minimum || current > maximum) return;
+    }
+    const { yaw, pitch, zoom, panX, panY } = camera as Camera;
+    return { yaw, pitch, zoom, panX, panY };
+  }
+
+  function requireDraft(value: unknown, capture = false): StoredIfcDraft {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid IFC draft envelope');
   const row = value as Record<string, unknown>;
   const names = Object.keys(row);
-  if (names.length !== keys.length || keys.some(key => !Object.hasOwn(row, key)) ||
+  const hasCamera = Object.hasOwn(row, 'camera');
+  if (names.length !== keys.length + Number(hasCamera) || keys.some(key => !Object.hasOwn(row, key)) ||
       row.version !== schema.properties.version.const || typeof row.edition !== 'string' || !schema.properties.edition.enum.includes(row.edition) ||
       typeof row.filename !== 'string' || row.filename.length < 1 ||
       row.filename.length > schema.properties.filename['x-maxUtf16CodeUnits'] || !Array.isArray(row.commands) ||
       row.commands.length > schema.properties.commands.maxItems) throw new Error('Invalid IFC draft envelope');
   const source = capture ? (row.source instanceof Blob ? row.source : undefined) : restoreSource(row.source);
-  if (!source) throw new Error('Invalid IFC draft envelope');
-  return { version: 1, edition: row.edition as StoredIfcDraft['edition'], source, filename: row.filename, commands: capture ? structuredClone(row.commands) : row.commands };
+  const camera = hasCamera ? captureDraftCamera(row.camera) : undefined;
+    if (!source || (hasCamera && !camera)) throw new Error('Invalid IFC draft envelope');
+    return { version: 1, edition: row.edition as StoredIfcDraft['edition'], source, filename: row.filename, commands: capture ? structuredClone(row.commands) : row.commands,
+      ...(camera ? { camera } : {}),
+    };
 }
 
 /** 🔐 Validates and captures a draft at the IndexedDB boundary. */

@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "contract": "The same sealed cut and canonical Cargo selection must reject before native descriptor work, and remain held through the component.",
+  "cases": [
+    {
+      "name": "source-refusal",
+      "events": [
+        {
+          "kind": "seal",
+          "cut": "A"
+        },
+        {
+          "kind": "source-refused",
+          "cut": "A",
+          "graph": "G"
+        }
+      ],
+      "outcome": "refused",
+      "nativeBuilds": 0,
+      "componentBuilds": 0
+    },
+    {
+      "name": "source-accepted",
+      "events": [
+        {
+          "kind": "seal",
+          "cut": "A"
+        },
+        {
+          "kind": "source-admitted",
+          "cut": "A",
+          "graph": "G"
+        },
+        {
+          "kind": "native-emitter",
+          "cut": "A"
+        },
+        {
+          "kind": "component",
+          "cut": "A",
+          "graph": "G"
+        }
+      ],
+      "outcome": "completed",
+      "nativeBuilds": 1,
+      "componentBuilds": 1
+    },
+    {
+      "name": "cancel-after-admission",
+      "events": [
+        {
+          "kind": "seal",
+          "cut": "A"
+        },
+        {
+          "kind": "source-admitted",
+          "cut": "A",
+          "graph": "G"
+        },
+        {
+          "kind": "cancel",
+          "cut": "A"
+        }
+      ],
+      "outcome": "cancelled",
+      "nativeBuilds": 0,
+      "componentBuilds": 0
+    },
+    {
+      "name": "cached-emitter",
+      "events": [
+        {
+          "kind": "seal",
+          "cut": "A"
+        },
+        {
+          "kind": "source-admitted",
+          "cut": "A",
+          "graph": "G"
+        },
+        {
+          "kind": "component",
+          "cut": "A",
+          "graph": "G"
+        }
+      ],
+      "outcome": "completed",
+      "nativeBuilds": 0,
+      "componentBuilds": 1
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "selection": "energy",
+  "default": "demo",
+  "queries": [
+    { "search": "", "example": "demo" },
+    { "search": "?example=", "example": "demo" },
+    { "search": "?example=other", "example": "other" }
+  ]
+}

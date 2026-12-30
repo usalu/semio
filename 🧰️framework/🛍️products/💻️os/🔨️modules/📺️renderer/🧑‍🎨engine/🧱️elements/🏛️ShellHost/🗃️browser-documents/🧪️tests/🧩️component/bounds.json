@@ -1,0 +1,4 @@
+[
+  {"owner":"browser","locale":"en","limit":"max-h-[40dvh]","axis":"vertical"},
+  {"owner":"local","locale":"de","limit":"max-h-[30vh]","axis":"vertical"}
+]

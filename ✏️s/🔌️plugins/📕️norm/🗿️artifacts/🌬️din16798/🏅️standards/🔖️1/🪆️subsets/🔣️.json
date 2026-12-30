@@ -1,5 +1,5 @@
 {
-  "artifact": "s.norm.din16798",
+  "artifact": "s.norm-energy.din16798",
   "standard": "1",
   "subsets": {
     "*": {
@@ -7,5 +7,5 @@
     }
   },
   "subsetPolicy": "single",
-  "subsetPolicyRationale": "`s.norm.din16798@1` is this plugin's own self-contained DIN EN 16798 indoor-environment document — there is no alternate conformance profile, encoding variant or standard subclass to split against: every mutation (change-annex, change-zone-t-op-summer, insert-zone, change-vent-sfp, remove-vent-system, change-envelope-n50, …) reads and writes the SAME single value model this plugin owns, through the SAME codec/dispatch regardless of which field, record or nested collection it touches. `✳️any` remains this artifact's only real scope."
+  "subsetPolicyRationale": "`s.norm-energy.din16798@1` is this plugin's own self-contained DIN EN 16798 indoor-environment document — there is no alternate conformance profile, encoding variant or standard subclass to split against: every mutation (change-annex, change-zone-t-op-summer, insert-zone, change-vent-sfp, remove-vent-system, change-envelope-n50, …) reads and writes the SAME single value model this plugin owns, through the SAME codec/dispatch regardless of which field, record or nested collection it touches. `✳️any` remains this artifact's only real scope."
 }

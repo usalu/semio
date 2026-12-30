@@ -1,0 +1,355 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🟦️.ts
+@@ -1,15 +1,15 @@
+-import {hostname} from "node:os";
+ import {readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
+ import {join} from "node:path";
+ import {ownProcessIdentityV1,processHolderAliveV1,type ProcessIdentityV1} from "../../../../🔖️identity/🟦️.ts";
++import {readMachineIdV1} from "../../../../🔖️identity/🖥️machine/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+-const declared=schema.properties.policy.properties,policy={ownerFile:declared.ownerFile.const,temporarySuffix:declared.temporarySuffix.const,kept:declared.keptDirectories.const as readonly string[],runPattern:new RegExp(declared.runPattern.const,"u")};
++const declared=schema.properties.policy.properties,policy={ownerFile:declared.ownerFile.const,temporarySuffix:declared.temporarySuffix.const,kept:declared.keptDirectories.const as readonly string[],machinePattern:new RegExp(schema.properties.Owner.properties.machine.pattern,"u"),runPattern:new RegExp(declared.runPattern.const,"u")};
+ 
+-/** 🏷️ Who owns one warm run directory: the owning process by pid and creation time, its host and when the run ended (`endedMs` is absent while it runs).
++/** 🏷️ Who owns one warm run directory: the owning process by pid and creation time, the machine it runs on (absent when the system names none) and when the run ended (`endedMs` is absent while it runs).
+  * @see ./🧬️schema/🔣️.json */
+-export type RunOwnerV1=Readonly<{version:1;pid:number;startMs:number;host:string;endedMs?:number}>;
+-/** 🧭️ What an owner record says of its run: `live` (the owning process still exists on this host and the run did not end), `settled` (the run ended or its process is gone), `unknown` (another host, or a record that cannot be read as one). */
++export type RunOwnerV1=Readonly<{version:2;pid:number;startMs:number;machine?:string;endedMs?:number}>;
++/** 🧭️ What an owner record says of its run: `live` (the owning process still exists on this machine and the run did not end), `settled` (the run ended or its process is gone), `unknown` (another or an unnamed machine, or a record that cannot be read as one). */
+ export type RunOwnerStateV1="live"|"settled"|"unknown";
+ 
+ /** 🔎️ Whether `name` is the name of a warm run directory. */
+@@ -26,20 +26,20 @@
+ }
+ 
+ /** 📝️ Records the calling process (or `identity`) as the owner of the run directory `root`, atomically. */
+-export function writeRunOwnerV1(root:string,identity:ProcessIdentityV1=ownProcessIdentityV1()):void{store(root,{version:1,pid:identity.pid,startMs:identity.startMs,host:hostname()});}
++export function writeRunOwnerV1(root:string,identity:ProcessIdentityV1=ownProcessIdentityV1()):void{store(root,{version:2,pid:identity.pid,startMs:identity.startMs,machine:readMachineIdV1()});}
+ 
+ /** 📖️ The owner record of `root`, `null` when it is absent or not a record. */
+ export function readRunOwnerV1(root:string):RunOwnerV1|null{
+  try{
+   const value=JSON.parse(readFileSync(join(root,policy.ownerFile),"utf8")) as Partial<Record<keyof RunOwnerV1,unknown>>;
+-  const valid=value.version===1&&Number.isSafeInteger(value.pid)&&(value.pid as number)>0&&typeof value.host==="string"&&value.host.length>0&&Number.isSafeInteger(value.startMs)&&(value.startMs as number)>=0&&(value.endedMs===undefined||Number.isSafeInteger(value.endedMs));
++  const valid=value.version===2&&Number.isSafeInteger(value.pid)&&(value.pid as number)>0&&(value.machine===undefined||typeof value.machine==="string"&&policy.machinePattern.test(value.machine))&&Number.isSafeInteger(value.startMs)&&(value.startMs as number)>=0&&(value.endedMs===undefined||Number.isSafeInteger(value.endedMs));
+   return valid?value as RunOwnerV1:null;
+  }catch{return null;}
+ }
+ 
+-/** 🧭️ The state of a run from its owner record: an absent or unreadable record and a record of another host are `unknown`, an ended run or a vanished or reused process is `settled`. */
+-export function runOwnerStateV1(owner:RunOwnerV1|null,host:string=hostname(),alive:(owner:RunOwnerV1)=>boolean=owner=>processHolderAliveV1(owner)):RunOwnerStateV1{
+- if(owner===null||owner.host!==host)return "unknown";
++/** 🧭️ The state of a run from its owner record: an absent or unreadable record and a record of another or an unnamed machine are `unknown`, an ended run or a vanished or reused process is `settled`. */
++export function runOwnerStateV1(owner:RunOwnerV1|null,machine:string|null=readMachineIdV1()??null,alive:(owner:RunOwnerV1)=>boolean=owner=>processHolderAliveV1(owner)):RunOwnerStateV1{
++ if(owner===null||owner.machine===undefined||owner.machine!==machine)return "unknown";
+  return owner.endedMs!==undefined||!alive(owner)?"settled":"live";
+ }
+ 
+@@ -47,7 +47,7 @@
+ export function endRunV1(root:string,nowMs:number=Date.now()):boolean{
+  let clean=true;
+  const owner=readRunOwnerV1(root);
+- try{store(root,{...(owner??{version:1,pid:process.pid,startMs:0,host:hostname()}),endedMs:nowMs});}catch{clean=false;}
++ try{store(root,{...(owner??{version:2,pid:process.pid,startMs:0,machine:readMachineIdV1()}),endedMs:nowMs});}catch{clean=false;}
+  for(const name of removableRunEntriesV1(root))try{rmSync(join(root,name),{recursive:true,force:true,maxRetries:3});}catch{clean=false;}
+  return clean;
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🧪️tests/🟦️.ts
+@@ -1,13 +1,17 @@
+-/** 🏃️ Contract: a warm run records its owner when its directory is born, a run that ends keeps only its report and an ended owner record, and an owner is live only while its own process (by pid and creation time) exists on this host.
++/** 🏃️ Contract: a warm run records its owner when its directory is born, a run that ends keeps only its report and an ended owner record, and an owner is live only while its own process (by pid and creation time) exists on this machine.
+  * @see ../🧬️schema/🔣️.json */
++import Ajv from "ajv";
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+-import {tmpdir} from "node:os";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from "node:fs";
++import {hostname,tmpdir} from "node:os";
+ import {join} from "node:path";
++import {processHolderAliveV1} from "../../../../../🔖️identity/🟦️.ts";
++import {readMachineIdV1} from "../../../../../🔖️identity/🖥️machine/🟦️.ts";
+ import {NATIVE_BUILD_DRIVER_POLICY_V1,nativeBuildGenerationV1} from "../../🟦️.ts";
+-import {endRunV1,readRunOwnerV1,removableRunEntriesV1,runOwnerStateV1,warmRunNameV1,writeRunOwnerV1} from "../🟦️.ts";
++import {endRunV1,readRunOwnerV1,removableRunEntriesV1,runOwnerStateV1,warmRunNameV1,writeRunOwnerV1,type RunOwnerV1} from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
+ 
+ const temporary=():string=>mkdtempSync(join(tmpdir(),"semio-owner-"));
+ 
+@@ -16,7 +20,7 @@
+  try{
+   const generation=nativeBuildGenerationV1("warm",root,{target:join(root,"t"),build:join(root,"b")});
+   expect(warmRunNameV1(join(generation.root).split("/").pop()!)).toBe(true);
+-  expect(readRunOwnerV1(generation.root)).toMatchObject({version:1,pid:process.pid});
++  expect(readRunOwnerV1(generation.root)).toMatchObject({version:2,pid:process.pid,machine:readMachineIdV1()});
+   expect(runOwnerStateV1(readRunOwnerV1(generation.root))).toBe("live");
+   expect(generation.root.startsWith(join(root,NATIVE_BUILD_DRIVER_POLICY_V1.warmRoot))).toBe(true);
+   expect(NATIVE_BUILD_DRIVER_POLICY_V1.warmRunPrefix).toBe(schema.properties.policy.properties.runPattern.const[1]);
+@@ -56,15 +60,29 @@
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
+-test("an owner is live only on its host, while its process exists and until its run ended",()=>{
+- const alive=()=>true,gone=()=>false,owner={version:1,pid:7,startMs:5,host:"here"} as const;
+- expect(runOwnerStateV1(owner,"here",alive)).toBe("live");
+- expect(runOwnerStateV1(owner,"here",gone)).toBe("settled");
+- expect(runOwnerStateV1({...owner,endedMs:9},"here",alive)).toBe("settled");
+- expect(runOwnerStateV1(owner,"elsewhere",alive)).toBe("unknown");
+- expect(runOwnerStateV1(null,"here",alive)).toBe("unknown");
++test("every fixture record is schema-valid and has its declared state",()=>{
++ const validate=new Ajv({strict:false}).compile(schema.properties.Owner);
++ for(const row of fixture.cases){
++  expect({name:row.name,valid:validate(row.owner)}).toEqual({name:row.name,valid:true});
++  const state=runOwnerStateV1(row.owner as RunOwnerV1,row.machine,owner=>processHolderAliveV1(owner,()=>row.processStart as number|"gone"|"unknown"));
++  expect({name:row.name,state}).toEqual({name:row.name,state:row.expected});
++ }
++ expect(runOwnerStateV1(null)).toBe("unknown");
+ });
+ 
++test("a written record names the machine and no network name, and a record that names a host is no record",()=>{
++ const root=temporary();
++ try{
++  writeRunOwnerV1(root);
++  const text=readFileSync(join(root,"owner.json"),"utf8");
++  expect(Object.keys(JSON.parse(text)).sort()).toEqual(["machine","pid","startMs","version"]);
++  expect(text).not.toContain(hostname());
++  writeFileSync(join(root,"owner.json"),JSON.stringify({version:1,pid:process.pid,startMs:1,host:hostname()}));
++  expect(readRunOwnerV1(root)).toBeNull();
++  expect(runOwnerStateV1(readRunOwnerV1(root))).toBe("unknown");
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
+ test("the real process table tells this process from a finished one",()=>{
+  const root=temporary(),child=spawnSync(process.execPath,["-e",""]);
+  try{
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🧬️schema/🔣️.json
+@@ -1,7 +1,7 @@
+ {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Warm component run owner",
+- "description": "A warm native build run lives in its own directory `components/runs/w<random>` (about a gibibyte of stage work, logs and sources). The run records its owner in `owner.json` the moment the directory exists and marks it ended when the run ends, whatever way (success, failure, cancellation); ending a run removes everything but the report folder, whose path the outcome and every failure message name. A run that dies without ending leaves its owner record behind, which tells the collector of the cache gc that nothing writes there any more. / Ein warmer nativer Build-Lauf lebt in einem eigenen Verzeichnis `components/runs/w<zufall>` (etwa ein Gibibyte Stufenarbeit, Protokolle und Quellen). Der Lauf hält seinen Besitzer in `owner.json` fest, sobald das Verzeichnis existiert, und markiert es als beendet, wenn der Lauf endet, gleich wie (Erfolg, Fehler, Abbruch); das Beenden entfernt alles außer dem Berichtsordner, dessen Pfad das Ergebnis und jede Fehlermeldung nennt. Ein Lauf, der ohne Ende stirbt, hinterlässt seinen Besitzereintrag, der dem Sammler des Cache-gc sagt, dass dort nichts mehr schreibt.",
++ "description": "A warm native build run lives in its own directory `components/runs/w<random>` (about a gibibyte of stage work, logs and sources). The run records its owner in `owner.json` (its process by pid and creation time and its machine by the identifier of the operating system, never by a network name, which may change between two boots) the moment the directory exists and marks it ended when the run ends, whatever way (success, failure, cancellation); ending a run removes everything but the report folder, whose path the outcome and every failure message name. A run that dies without ending leaves its owner record behind, which tells the collector of the cache gc that nothing writes there any more. / Ein warmer nativer Build-Lauf lebt in einem eigenen Verzeichnis `components/runs/w<zufall>` (etwa ein Gibibyte Stufenarbeit, Protokolle und Quellen). Der Lauf hält seinen Besitzer (seinen Prozess mit pid und Erzeugungszeit und seinen Rechner mit der Kennung des Betriebssystems, nie mit einem Netzwerknamen, der sich zwischen zwei Starts ändern kann) in `owner.json` fest, sobald das Verzeichnis existiert, und markiert es als beendet, wenn der Lauf endet, gleich wie (Erfolg, Fehler, Abbruch); das Beenden entfernt alles außer dem Berichtsordner, dessen Pfad das Ergebnis und jede Fehlermeldung nennt. Ein Lauf, der ohne Ende stirbt, hinterlässt seinen Besitzereintrag, der dem Sammler des Cache-gc sagt, dass dort nichts mehr schreibt.",
+  "type": "object",
+  "required": [
+   "policy",
+@@ -39,13 +39,12 @@
+    "required": [
+     "version",
+     "pid",
+-    "startMs",
+-    "host"
++    "startMs"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "version": {
+-     "const": 1
++     "const": 2
+     },
+     "pid": {
+      "type": "integer",
+@@ -56,9 +55,10 @@
+      "minimum": 0,
+      "description": "The creation time of the owning process, which tells it from a later process that reuses its pid."
+     },
+-    "host": {
++    "machine": {
+      "type": "string",
+-     "minLength": 1
++     "pattern": "^[0-9a-f]{32}$",
++     "description": "The machine identity (see the machine identity schema), absent when the system names none."
+     },
+     "endedMs": {
+      "type": "integer",
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/reclaim-ladder.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/💾️storage-gate/🧪️tests/reclaim-ladder.test.ts
+@@ -3,10 +3,11 @@
+ import { expect, test } from "bun:test";
+ import { Database } from "bun:sqlite";
+ import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+-import { hostname, tmpdir } from "node:os";
++import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { admitPassStorageV1, NativeBuildStorageShortfallV1 } from "../🟦️.ts";
+ import { retireStaleRunsV1, staleRunActionsV1 } from "../🧹️stale-runs/🟦️.ts";
++import { readMachineIdV1 } from "../../../../../🔖️identity/🖥️machine/🟦️.ts";
+ import { writeRunOwnerV1 } from "../../🏃️run-owner/🟦️.ts";
+ import fixtures from "./🧫️fixtures/reclaim-ladder.json" with { type: "json" };
+ 
+@@ -69,8 +70,8 @@
+       const path = join(root, name);
+       for (const folder of ["w", "l", "r"]) { mkdirSync(join(path, folder), { recursive: true }); writeFileSync(join(path, folder, "x"), "x".repeat(4096)); }
+       if (owner === "live") writeRunOwnerV1(path);
+-      if (owner === "foreign") writeFileSync(join(path, "owner.json"), JSON.stringify({ version: 1, pid: 1, startMs: 0, host: "other-host" }));
+-      if (owner === "ended") writeFileSync(join(path, "owner.json"), JSON.stringify({ version: 1, pid: 1, startMs: 0, host: hostname(), endedMs: 1 }));
++      if (owner === "foreign") writeFileSync(join(path, "owner.json"), JSON.stringify({ version: 2, pid: 1, startMs: 0, machine: "f".repeat(32) }));
++      if (owner === "ended") writeFileSync(join(path, "owner.json"), JSON.stringify({ version: 2, pid: 1, startMs: 0, machine: readMachineIdV1(), endedMs: 1 }));
+       return path;
+     };
+     const stale = make("wStale1", "none"), live = make("wLive01", "live"), current = make("wCurr01", "none"), ended = make("wEnded1", "ended"), young = make("wYoung1", "none"), foreign = make("wForeig", "foreign");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️component-runs/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️component-runs/🟦️.ts
+@@ -11,7 +11,7 @@
+ export type ComponentRunFactV1=Readonly<{name:string;ageMs:number;state:RunOwnerStateV1;trimmable:boolean}>;
+ export type ComponentRunsVerdictV1=Readonly<{retire:readonly string[];trim:readonly string[];keep:Readonly<Record<string,ComponentRunReasonV1>>}>;
+ 
+-/** 🏃️ Decides what happens to each run directory of `components/runs`: a name that is no run stays, a live owner keeps its run whatever its age, a directory written within the declared age stays, a settled (ended or dead) run with content beyond its report is trimmed to the report, a settled run with only its report and an ownerless run (no readable record, or of another host) are removed once the retention passed without a write; at most the declared number is handled per run (oldest names first, the rest is deferred). Pure.
++/** 🏃️ Decides what happens to each run directory of `components/runs`: a name that is no run stays, a live owner keeps its run whatever its age, a directory written within the declared age stays, a settled (ended or dead) run with content beyond its report is trimmed to the report, a settled run with only its report and an ownerless run (no readable record, or of another machine) are removed once the retention passed without a write; at most the declared number is handled per run (oldest names first, the rest is deferred). Pure.
+  * @see ./🧬️schema/🔣️.json */
+ export function retiredComponentRunsV1(facts:Readonly<{present:readonly ComponentRunFactV1[]}>):ComponentRunsVerdictV1{
+  const keep:Record<string,ComponentRunReasonV1>={},retire:string[]=[],trim:string[]=[];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️component-runs/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️component-runs/🧪️tests/🟦️.ts
+@@ -31,7 +31,7 @@
+  if(options.owner==="live")writeRunOwnerV1(path);
+  if(options.owner==="dead"){const child=spawnSync(process.execPath,["-e",""]);writeRunOwnerV1(path,{pid:child.pid??2147483646,startMs:now-DAY});}
+  if(options.owner==="ended"){writeRunOwnerV1(path);endRunV1(path,now);}
+- if(options.owner==="remote")writeFileSync(join(path,"owner.json"),JSON.stringify({version:1,pid:process.pid,startMs:1,host:"another-host-"+now}));
++ if(options.owner==="remote")writeFileSync(join(path,"owner.json"),JSON.stringify({version:2,pid:process.pid,startMs:1,machine:"f".repeat(32)}));
+  const past=(now-options.ageMs)/1000;
+  for(const entry of [join(path,"w","k","component.wasm"),join(path,"w","k"),join(path,"w"),join(path,"l","cargo.log"),join(path,"l"),join(path,"r","report.md"),join(path,"r"),join(path,"owner.json"),path])if(existsSync(entry))utimesSync(entry,past,past);
+  return path;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️component-runs/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️component-runs/🧬️schema/🔣️.json
+@@ -1,7 +1,7 @@
+ {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Retired component runs",
+- "description": "Every warm native build run owns the directory `components/runs/w<random>` (about a gibibyte) and records its owner in `owner.json` (see the run owner schema); a run removes its own work when it ends, so a directory with heavy content whose owner is gone is a run that died. The gc takes the verdict from the owner record, never from guessing: a live owner (this host, process exists, run not ended) keeps the directory whatever its age; a directory written within the declared age stays; a dead or ended run is trimmed to its report folder at once and removed whole once the report outlived the retention; a directory without a readable owner record (or of another host) is removed once nothing wrote below it for the retention; a name that is no run stays. At most the declared number is handled per run, the rest is deferred. / Jeder warme native Build-Lauf besitzt das Verzeichnis `components/runs/w<zufall>` (etwa ein Gibibyte) und hält seinen Besitzer in `owner.json` fest (siehe Schema des Laufbesitzers); ein Lauf entfernt seine Arbeit selbst, wenn er endet, ein Verzeichnis mit schwerem Inhalt und verschwundenem Besitzer ist also ein gestorbener Lauf. Der gc nimmt das Urteil aus dem Besitzereintrag, nie aus Raten: ein lebender Besitzer (dieser Rechner, Prozess existiert, Lauf nicht beendet) behält das Verzeichnis gleich welchen Alters; ein Verzeichnis, in das innerhalb des festgelegten Alters geschrieben wurde, bleibt; ein toter oder beendeter Lauf wird sofort auf seinen Berichtsordner gekürzt und ganz entfernt, sobald der Bericht die Aufbewahrung überlebt hat; ein Verzeichnis ohne lesbaren Besitzereintrag (oder eines anderen Rechners) wird entfernt, sobald die Aufbewahrung lang nichts darunter geschrieben wurde; ein Name, der kein Lauf ist, bleibt. Höchstens die festgelegte Zahl wird je Lauf behandelt, der Rest wird aufgeschoben.",
++ "description": "Every warm native build run owns the directory `components/runs/w<random>` (about a gibibyte) and records its owner in `owner.json` (see the run owner schema); a run removes its own work when it ends, so a directory with heavy content whose owner is gone is a run that died. The gc takes the verdict from the owner record, never from guessing: a live owner (this machine, process exists, run not ended) keeps the directory whatever its age; a directory written within the declared age stays; a dead or ended run is trimmed to its report folder at once and removed whole once the report outlived the retention; a directory without a readable owner record (or of another machine) is removed once nothing wrote below it for the retention; a name that is no run stays. At most the declared number is handled per run, the rest is deferred. / Jeder warme native Build-Lauf besitzt das Verzeichnis `components/runs/w<zufall>` (etwa ein Gibibyte) und hält seinen Besitzer in `owner.json` fest (siehe Schema des Laufbesitzers); ein Lauf entfernt seine Arbeit selbst, wenn er endet, ein Verzeichnis mit schwerem Inhalt und verschwundenem Besitzer ist also ein gestorbener Lauf. Der gc nimmt das Urteil aus dem Besitzereintrag, nie aus Raten: ein lebender Besitzer (dieser Rechner, Prozess existiert, Lauf nicht beendet) behält das Verzeichnis gleich welchen Alters; ein Verzeichnis, in das innerhalb des festgelegten Alters geschrieben wurde, bleibt; ein toter oder beendeter Lauf wird sofort auf seinen Berichtsordner gekürzt und ganz entfernt, sobald der Bericht die Aufbewahrung überlebt hat; ein Verzeichnis ohne lesbaren Besitzereintrag (oder eines anderen Rechners) wird entfernt, sobald die Aufbewahrung lang nichts darunter geschrieben wurde; ein Name, der kein Lauf ist, bleibt. Höchstens die festgelegte Zahl wird je Lauf behandelt, der Rest wird aufgeschoben.",
+  "type": "object",
+  "required": [
+   "policy"
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🖥️machine/🟦️.ts
+@@ -0,0 +1,39 @@
++import {execFileSync} from "node:child_process";
++import {randomBytes} from "node:crypto";
++import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
++import {homedir} from "node:os";
++import {dirname,join} from "node:path";
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++
++const policy=schema.definitions.Policy.const,pattern=new RegExp(schema.definitions.MachineId.pattern,"u");
++
++/** 🔌️ Where the identifier of a machine is read from; the running system unless a test simulates another. */
++export type MachineIdSourcesV1=Readonly<{platform:NodeJS.Platform;home:string;read:(path:string)=>string|undefined;run:(file:string,args:readonly string[])=>string|undefined;create:(path:string,text:string)=>void}>;
++
++const system:MachineIdSourcesV1={
++ platform:process.platform,
++ home:homedir(),
++ read:path=>{try{return readFileSync(path,"utf8");}catch{return undefined;}},
++ run:(file,args)=>{try{return execFileSync(file,[...args],{encoding:"utf8",windowsHide:true,timeout:policy.readTimeoutMilliseconds,stdio:["ignore","pipe","ignore"]});}catch{return undefined;}},
++ create:(path,text)=>{try{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,text,{flag:"wx"});}catch{}},
++};
++
++const identifier=(text:string|undefined):string|undefined=>{const value=text?.trim().toLowerCase().replaceAll("-","");return value!==undefined&&pattern.test(value)?value:undefined;};
++
++/** 🖥️ The identifier of a machine from its sources, `undefined` when it cannot be read. Only a system without an identifier of its own (neither macOS nor Windows, no machine-id file) gets one written into the home of the account, so a failed read never renames a machine that has one.
++ * @see ./🧬️schema/🔣️.json */
++export function machineIdV1(sources:MachineIdSourcesV1):string|undefined{
++ if(sources.platform==="darwin"||sources.platform==="win32"){
++  const command=policy[sources.platform],output=sources.run(command.file,command.arguments);
++  return identifier(output===undefined?undefined:new RegExp(command.pattern,"u").exec(output)?.[1]);
++ }
++ for(const file of policy.files){const found=identifier(sources.read(file));if(found!==undefined)return found;}
++ const path=join(sources.home,...policy.homeFile);
++ if(sources.read(path)===undefined)sources.create(path,randomBytes(16).toString("hex")+"\n");
++ return identifier(sources.read(path));
++}
++
++let own:string|undefined;
++
++/** 🪪️ The identifier of this machine, read once per process after the first success. */
++export function readMachineIdV1():string|undefined{return own??=machineIdV1(system);}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🖥️machine/🧬️schema/🔣️.json
+@@ -0,0 +1,17 @@
++{
++ "$schema": "https://json-schema.org/draft/2020-12/schema",
++ "title": "How a machine is named: the identity its operating system gives the installation",
++ "description": "A network name is not a machine identity: DHCP renames a host between two boots. A record that must tell its own machine from another names it by the identifier of the operating system, in 32 lower-case hex digits: macOS IOPlatformUUID, Windows MachineGuid, Linux /etc/machine-id (or the D-Bus one). A Linux without either (a minimal container) gets a random identifier written once into the home of the account. Where the identifier cannot be read there is none, and a reader then proves nothing about the machine of a record. / Ein Netzwerkname ist keine Maschinenidentität: DHCP benennt einen Rechner zwischen zwei Starts um. Ein Eintrag, der den eigenen Rechner von einem anderen unterscheiden muss, nennt ihn mit der Kennung des Betriebssystems in 32 kleinen Hex-Ziffern: macOS IOPlatformUUID, Windows MachineGuid, Linux /etc/machine-id (oder die von D-Bus). Ein Linux ohne beides (ein schlanker Container) erhält eine zufällige Kennung, einmal in das Heimatverzeichnis des Kontos geschrieben. Ist die Kennung nicht lesbar, gibt es keine, und ein Leser beweist dann nichts über den Rechner eines Eintrags.",
++ "definitions": {
++  "Policy": {
++   "const": {
++    "darwin": {"file": "/usr/sbin/ioreg", "arguments": ["-rd1", "-c", "IOPlatformExpertDevice"], "pattern": "\"IOPlatformUUID\"\\s*=\\s*\"([^\"]+)\""},
++    "win32": {"file": "reg.exe", "arguments": ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid", "/reg:64"], "pattern": "MachineGuid\\s+REG_SZ\\s+(\\S+)"},
++    "files": ["/etc/machine-id", "/var/lib/dbus/machine-id"],
++    "homeFile": [".semio", "machine-id"],
++    "readTimeoutMilliseconds": 15000
++   }
++  },
++  "MachineId": {"type": "string", "pattern": "^[0-9a-f]{32}$"}
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🖥️machine/🧪️tests/🟦️.ts
+@@ -0,0 +1,32 @@
++/** 🖥️ Contract: a machine is named by the identifier of its operating system, never by its network name, and every platform source equals the fixture and an independent reading of the running system.
++ * @see ../🧬️schema/🔣️.json */
++import Ajv from "ajv";
++import {expect,test} from "bun:test";
++import {machineIdV1,readMachineIdV1} from "../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
++
++const validate=new Ajv({strict:false}).compile(schema.definitions.MachineId);
++
++test("every platform source of the fixture gives its declared identity",()=>{
++ for(const row of fixture.cases){
++  const files=new Map(Object.entries(row.files as Record<string,string>)),created:string[]=[];
++  const found=machineIdV1({platform:row.platform as NodeJS.Platform,home:fixture.home,read:path=>files.get(path.replaceAll("\\","/")),run:()=>row.output??undefined,create:(path,text)=>{created.push(path);files.set(path.replaceAll("\\","/"),text);}});
++  expect({name:row.name,creates:created.length>0}).toEqual({name:row.name,creates:row.creates});
++  if(row.expected==="created")expect(validate(found)).toBe(true);
++  else expect({name:row.name,found:found??null}).toEqual({name:row.name,found:row.expected});
++ }
++});
++
++test.if(process.platform==="darwin")("the identity of this Mac equals the one gethostuuid gives",async()=>{
++ const {dlopen,FFIType,ptr}=await import("bun:ffi");
++ const library=dlopen("/usr/lib/libSystem.B.dylib",{gethostuuid:{args:[FFIType.ptr,FFIType.ptr],returns:FFIType.i32}}),id=new Uint8Array(16),wait=new BigInt64Array([5n,0n]);
++ expect(library.symbols.gethostuuid(ptr(id),ptr(wait))).toBe(0);
++ expect(readMachineIdV1()).toBe(Buffer.from(id).toString("hex"));
++ library.close();
++});
++
++test("the running system answers a stable schema-valid identity",()=>{
++ expect(validate(readMachineIdV1())).toBe(true);
++ expect(readMachineIdV1()).toBe(readMachineIdV1()!);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🖥️machine/🧪️tests/🔣️.json
+@@ -0,0 +1,13 @@
++{
++ "home": "/home/dev",
++ "cases": [
++  {"name": "macOS names the platform UUID", "platform": "darwin", "files": {}, "output": "+-o Mac  <class IOPlatformExpertDevice>\n    {\n      \"IOPlatformUUID\" = \"0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9\"\n    }\n", "expected": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "creates": false},
++  {"name": "macOS without an answer has no identity and writes none", "platform": "darwin", "files": {}, "output": null, "expected": null, "creates": false},
++  {"name": "Windows names the machine GUID", "platform": "win32", "files": {}, "output": "\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Cryptography\r\n    MachineGuid    REG_SZ    0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9\r\n\r\n", "expected": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "creates": false},
++  {"name": "Windows without an answer has no identity and writes none", "platform": "win32", "files": {}, "output": null, "expected": null, "creates": false},
++  {"name": "Linux reads machine-id", "platform": "linux", "files": {"/etc/machine-id": "0a1b2c3d4e5f60718293a4b5c6d7e8f9\n"}, "output": null, "expected": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "creates": false},
++  {"name": "an empty machine-id falls through to the D-Bus one", "platform": "linux", "files": {"/etc/machine-id": "", "/var/lib/dbus/machine-id": "11111111111111111111111111111111\n"}, "output": null, "expected": "11111111111111111111111111111111", "creates": false},
++  {"name": "a container keeps the identity its account already has", "platform": "linux", "files": {"/home/dev/.semio/machine-id": "22222222222222222222222222222222\n"}, "output": null, "expected": "22222222222222222222222222222222", "creates": false},
++  {"name": "a container without any identity gets one once", "platform": "linux", "files": {}, "output": null, "expected": "created", "creates": true}
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🏃️run-owner/🧪️tests/🔣️.json
+@@ -0,0 +1,12 @@
++{
++ "cases": [
++  {"name": "the same machine under a changed network name still judges its live run live", "owner": {"version": 2, "pid": 4242, "startMs": 1798000000000, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"}, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "processStart": 1798000000000, "expected": "live"},
++  {"name": "a run of an earlier boot of this machine, its pid free, is settled", "owner": {"version": 2, "pid": 4242, "startMs": 1798000000000, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"}, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "processStart": "gone", "expected": "settled"},
++  {"name": "a reused pid is settled", "owner": {"version": 2, "pid": 4242, "startMs": 1798000000000, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"}, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "processStart": 1798000600000, "expected": "settled"},
++  {"name": "an unreadable process table never settles a run", "owner": {"version": 2, "pid": 4242, "startMs": 1798000000000, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"}, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "processStart": "unknown", "expected": "live"},
++  {"name": "an ended run of this machine is settled", "owner": {"version": 2, "pid": 4242, "startMs": 1798000000000, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "endedMs": 1798000000001}, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "processStart": 1798000000000, "expected": "settled"},
++  {"name": "a run of another machine is unknown although no such process is here", "owner": {"version": 2, "pid": 4242, "startMs": 1798000000000, "machine": "ffffffffffffffffffffffffffffffff"}, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "processStart": "gone", "expected": "unknown"},
++  {"name": "a reader without a machine identity proves nothing", "owner": {"version": 2, "pid": 4242, "startMs": 1798000000000, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"}, "machine": null, "processStart": "gone", "expected": "unknown"},
++  {"name": "a record that names no machine is unknown", "owner": {"version": 2, "pid": 4242, "startMs": 1798000000000}, "machine": "0a1b2c3d4e5f60718293a4b5c6d7e8f9", "processStart": "gone", "expected": "unknown"}
++ ]
++}

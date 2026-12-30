@@ -1,0 +1,7 @@
+# Mounted worker session admission diagnostic
+
+The frozen `87acdb56a751` component build reported E0599 twice in `🧵️instance/👷️jobs/📥️staging/🧾️typed-operations/🦀️.rs:85,95`: the `session_admission_wait` method was absent from `MountedTypedCommandFullOperation`. The current caller had the same calls, and no such method was defined in the live plugin sources.
+
+The full-operation owner now exposes the existing `session_rejected` source’s admission demand and phase pair only while admission is pending, excluding terminal, cancellation and earlier producer work. These are the same source APIs already used by `worker_step_demands`. The owner Rust delimiter parser accepted the changed source. A focused Rust probe generated from the actual method was prepared, but its rustc command waited for the shared capacity gate and was cancelled to avoid competing with the active descriptor build; no compile or runtime pass is claimed. Its reproducible input is `session-admission-probe.ts` in this ticket. The active source cut predates the fix.
+
+The native source owner traversal after the repair measured the retained-command operation library at 8 authored files and 250,240 bytes (11,904 below its 262,144-byte limit), with 1,992 active lines without features and 2,080 with `artifact-app-testing`, both below 4,000. The latter variant also reaches 1,679 bytes of embedded fixture data. The retained reproducible input is `retained-command-source-closure.ts`; no Cargo build was launched.

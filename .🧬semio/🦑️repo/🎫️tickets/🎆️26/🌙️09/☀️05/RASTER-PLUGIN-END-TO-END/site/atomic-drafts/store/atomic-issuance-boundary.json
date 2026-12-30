@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "grouped-matching",
+      "candidateCase": "same-order",
+      "group": true,
+      "witness": true,
+      "expected": "group-refused"
+    },
+    {
+      "id": "ungrouped-matching",
+      "candidateCase": "same-order",
+      "group": false,
+      "witness": true,
+      "expected": "parent-only"
+    },
+    {
+      "id": "first-only-same-other-differs",
+      "candidateCase": "different-byte",
+      "group": false,
+      "witness": true,
+      "expected": "parent-only"
+    },
+    {
+      "id": "reordered-first-is-present",
+      "candidateCase": "reordered",
+      "group": false,
+      "witness": true,
+      "expected": "parent-only"
+    },
+    {
+      "id": "stale-ledger",
+      "candidateCase": "changed-revision",
+      "group": false,
+      "witness": true,
+      "expected": "stale"
+    },
+    {
+      "id": "missing-witness",
+      "candidateCase": "same-order",
+      "group": false,
+      "witness": false,
+      "expected": "parent-only"
+    }
+  ]
+}

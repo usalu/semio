@@ -149,3 +149,7 @@ impl<A:ArtifactApp> Drop for OriginalTypingDispatch<A>{fn drop(&mut self){assert
 #[cfg(test)]
 #[path="🧪️tests/🦀️.rs"]
 mod tests;
+
+#[path = "🏷️tag/🦀️.rs"]
+mod tag;
+pub use tag::capture_original_tool_tag;

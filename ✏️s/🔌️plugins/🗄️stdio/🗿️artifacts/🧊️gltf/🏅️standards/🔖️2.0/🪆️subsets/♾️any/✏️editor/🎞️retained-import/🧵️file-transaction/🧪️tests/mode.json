@@ -1,0 +1,105 @@
+{
+  "cases": [
+    {
+      "name": "omitted",
+      "first": {},
+      "expected": "open"
+    },
+    {
+      "name": "open",
+      "first": {
+        "mode": "open"
+      },
+      "expected": "open"
+    },
+    {
+      "name": "other-default",
+      "first": {
+        "mode": "future",
+        "id": "node:1",
+        "slot": ""
+      },
+      "expected": "open"
+    },
+    {
+      "name": "add",
+      "first": {
+        "mode": "add",
+        "id": "node:3",
+        "slot": "normal"
+      },
+      "expected": "add"
+    },
+    {
+      "name": "image",
+      "first": {
+        "mode": "image",
+        "id": "material:7",
+        "slot": "baseColor"
+      },
+      "expected": "image"
+    },
+    {
+      "name": "mode-mismatch",
+      "first": {
+        "mode": "add",
+        "id": "node:3"
+      },
+      "second": {
+        "mode": "open",
+        "id": "node:3"
+      },
+      "error": true
+    },
+    {
+      "name": "id-mismatch",
+      "first": {
+        "mode": "image",
+        "id": "image:1",
+        "slot": "normal"
+      },
+      "second": {
+        "mode": "image",
+        "id": "image:2",
+        "slot": "normal"
+      },
+      "error": true
+    },
+    {
+      "name": "slot-mismatch",
+      "first": {
+        "mode": "image",
+        "id": "material:1",
+        "slot": "normal"
+      },
+      "second": {
+        "mode": "image",
+        "id": "material:1",
+        "slot": "occlusion"
+      },
+      "error": true
+    },
+    {
+      "name": "sequence-mismatch",
+      "first": {
+        "mode": "add"
+      },
+      "second": {
+        "mode": "add",
+        "sequence": "43"
+      },
+      "error": true
+    },
+    {
+      "name": "foreign-owner",
+      "first": {
+        "mode": "add"
+      },
+      "second": {
+        "mode": "add"
+      },
+      "foreign": true,
+      "error": true
+    }
+  ]
+}

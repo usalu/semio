@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "native current and bound",
+      "mode": "native",
+      "cachedOk": true,
+      "due": true,
+      "authorityCurrent": true,
+      "digestMatches": true,
+      "binaryMatches": true,
+      "expected": "restart"
+    },
+    {
+      "name": "native revoked during delay",
+      "mode": "native",
+      "cachedOk": true,
+      "due": true,
+      "authorityCurrent": false,
+      "digestMatches": true,
+      "binaryMatches": true,
+      "expected": "pending"
+    },
+    {
+      "name": "native expired before consume",
+      "mode": "native",
+      "cachedOk": true,
+      "due": true,
+      "authorityCurrent": false,
+      "digestMatches": true,
+      "binaryMatches": true,
+      "expected": "pending"
+    },
+    {
+      "name": "cut changed while queued",
+      "mode": "native",
+      "cachedOk": true,
+      "due": true,
+      "authorityCurrent": false,
+      "digestMatches": true,
+      "binaryMatches": true,
+      "expected": "pending"
+    },
+    {
+      "name": "binary changed while queued",
+      "mode": "native",
+      "cachedOk": true,
+      "due": true,
+      "authorityCurrent": true,
+      "digestMatches": true,
+      "binaryMatches": false,
+      "expected": "pending"
+    },
+    {
+      "name": "requested digest changed",
+      "mode": "native",
+      "cachedOk": true,
+      "due": true,
+      "authorityCurrent": true,
+      "digestMatches": false,
+      "binaryMatches": true,
+      "expected": "pending"
+    },
+    {
+      "name": "native authority unavailable",
+      "mode": "native",
+      "cachedOk": true,
+      "due": true,
+      "authorityCurrent": false,
+      "digestMatches": true,
+      "binaryMatches": true,
+      "expected": "pending"
+    },
+    {
+      "name": "not yet due",
+      "mode": "native",
+      "cachedOk": true,
+      "due": false,
+      "authorityCurrent": true,
+      "digestMatches": true,
+      "binaryMatches": true,
+      "expected": "idle"
+    },
+    {
+      "name": "no cached success",
+      "mode": "native",
+      "cachedOk": false,
+      "due": true,
+      "authorityCurrent": true,
+      "digestMatches": true,
+      "binaryMatches": true,
+      "expected": "idle"
+    },
+    {
+      "name": "legacy unchanged",
+      "mode": "legacy",
+      "cachedOk": true,
+      "due": true,
+      "authorityCurrent": false,
+      "digestMatches": true,
+      "binaryMatches": true,
+      "expected": "restart"
+    }
+  ]
+}

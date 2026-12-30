@@ -1,0 +1,55 @@
+{
+  "description": {
+    "en": "What the EN 1997 combination cannot reach in the shared combination vectors, with the value it gives instead.",
+    "de": "Was die Kombination von EN 1997 in den gemeinsamen Kombinationsvektoren nicht erreicht, mit dem Wert, den sie stattdessen liefert."
+  },
+  "situations": [
+    {
+      "situation": "frequent",
+      "reason": {
+        "en": "The document uses only the combination value ψ0; serviceability uses the characteristic combination.",
+        "de": "Das Dokument nutzt nur den Kombinationsbeiwert ψ0; die Gebrauchstauglichkeit nutzt die charakteristische Kombination."
+      }
+    },
+    {
+      "situation": "quasiPermanent",
+      "reason": {
+        "en": "The document uses only the combination value ψ0; serviceability uses the characteristic combination.",
+        "de": "Das Dokument nutzt nur den Kombinationsbeiwert ψ0; die Gebrauchstauglichkeit nutzt die charakteristische Kombination."
+      }
+    },
+    {
+      "situation": "seismic",
+      "reason": {
+        "en": "A load case has no seismic situation; the seismic wall check builds its forces from the ground acceleration.",
+        "de": "Ein Lastfall hat keine Erdbebensituation; der Erdbebennachweis der Wand bildet seine Kräfte aus der Bodenbeschleunigung."
+      }
+    }
+  ],
+  "targets": [
+    {
+      "case": "column-impact",
+      "situation": "accidental",
+      "target": "N-base",
+      "side": "max",
+      "own": 700,
+      "hand": "500 + 200",
+      "reason": {
+        "en": "The accidental combination takes the leading action in full and the others with ψ0 instead of ψ1 or ψ2, an upper bound of EN 1990 eq. 6.11b.",
+        "de": "Die außergewöhnliche Kombination setzt die führende Einwirkung voll und die anderen mit ψ0 statt ψ1 oder ψ2 an, eine obere Schranke von EN 1990 Gl. 6.11b."
+      }
+    },
+    {
+      "case": "column-impact",
+      "situation": "accidental",
+      "target": "M-base",
+      "side": "max",
+      "own": 92,
+      "hand": "80 + 0.6*20",
+      "reason": {
+        "en": "The accidental combination takes the leading action in full and the others with ψ0 instead of ψ1 or ψ2, an upper bound of EN 1990 eq. 6.11b.",
+        "de": "Die außergewöhnliche Kombination setzt die führende Einwirkung voll und die anderen mit ψ0 statt ψ1 oder ψ2 an, eine obere Schranke von EN 1990 Gl. 6.11b."
+      }
+    }
+  ]
+}

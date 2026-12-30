@@ -348,8 +348,76 @@ fn actual_archive_preserves_prior_index_and_quota_across_members() {
             let mut ready = false;
             for _ in 0..100_000 { ready = session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.handoff_snapshot(&source, 0, cx)).unwrap(); if ready { break; } }
             assert!(ready);
+            {
+                let snapshot = package.retirement.original_slot_mut().unwrap().as_mut().unwrap();
+                let key = row["members"][0]["path"].as_str().unwrap().as_bytes().to_vec();
+                let other = key.clone();
+                assert!(collection_effect(&mut session, |effect| snapshot.begin_lookup(&key, effect)));
+                assert!(collection_effect(&mut session, |effect| { assert!(snapshot.advance_lookup(&other, effect).is_err()); Ok(Some(RetainedCloneProgress::default())) }));
+                assert!(collection_effect(&mut session, |effect| snapshot.cancel_lookup(effect)));
+                assert!(collection_effect(&mut session, |effect| snapshot.begin_lookup(&key, effect)));
+                for _ in 0..100_000 { if snapshot.lookup_done() { break; } collection_effect(&mut session, |effect| snapshot.advance_lookup(&key, effect).map(Some)); }
+                assert!(snapshot.lookup_done());
+                assert!(collection_effect(&mut session, |effect| snapshot.finish_lookup(effect).map(|result| result.map(|(progress, ordinal)| { assert_eq!(ordinal, Some(1)); progress }))));
+            }
+            assert!(session.caller.turn_with_decoder(Default::default(), &mut session.decoder, |cx| package.select_root(&source, 0, cx)).unwrap().is_none());
+            assert!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.select_root(&source, 1, cx)).is_err());
+            let root_fixture = &row["rootSelection"];
+            let cancel = root_fixture["cancel"].as_bool().unwrap();
+            let winner = root_fixture["winner"].as_u64().map(|value| value as usize);
+            if cancel {
+                for _ in 0..100_000 {
+                    if package.root.has_pending_name_byte() { break; }
+                    assert!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.select_root(&source, 0, cx)).unwrap().is_none());
+                }
+                assert!(package.root.has_pending_name_byte());
+                assert!(package.retirement.original().is_none());
+            }
+            let mut selected = None;
+            for _ in 0..100_000 {
+                selected = if cancel {
+                    session.caller.retirement_turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.root_turn(&source, 0, true, cx)).unwrap()
+                } else {
+                    session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.select_root(&source, 0, cx)).unwrap()
+                };
+                if selected.is_some() { break; }
+            }
+            assert_eq!(selected, Some(winner));
+            assert_eq!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.select_root(&source, 0, cx)).unwrap(), selected);
+            if let Some(member) = winner {
+                let expected = row["members"][member - 1]["content"].as_str().unwrap().as_bytes();
+                let range = 0..expected.len();
+                assert!(!session.caller.turn_with_decoder(Default::default(), &mut session.decoder, |cx| package.begin_root_wire(&source, 0, range.clone(), cx)).unwrap());
+                assert!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.begin_root_wire(&source, 1, range.clone(), cx)).is_err());
+                assert!(!session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.begin_root_wire(&source, 0, range.clone(), cx)).unwrap());
+                assert!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.begin_root_wire(&source, 0, range, cx)).unwrap());
+                session.caller.bind_source_epoch(8);
+                assert!(!session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.advance_root_wire(&source, 0, cx)).unwrap());
+                session.caller.bind_source_epoch(7);
+                assert!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.advance_root_wire(&source, 0, cx)).is_err());
+                session.caller.bind_source_epoch(8);
+                let no_capacity = semio_framework_value::RetainedCloneGrant { maximum_capacity_bytes: 0, ..original_grant() };
+                for _ in 0..8 {
+                    assert!(!session.caller.turn_with_decoder(no_capacity, &mut session.decoder, |cx| package.advance_root_wire(&source, 0, cx)).unwrap());
+                }
+                assert!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.root_wire(&source, 0, cx)).unwrap().is_none());
+                let mut ready = false;
+                for _ in 0..1024 {
+                    ready = session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.advance_root_wire(&source, 0, cx)).unwrap();
+                    if ready { break; }
+                }
+                assert!(ready);
+                assert!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.root_wire(&source, 1, cx)).is_err());
+                let wire = session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.root_wire(&source, 0, cx)).unwrap().unwrap();
+                assert_eq!(wire, expected);
+                let document: serde_json::Value = serde_json::from_slice(wire).unwrap();
+                assert_eq!(document["asset"]["version"], "2.0");
+                assert_eq!(document["buffers"][0]["uri"], row["members"][1]["path"]);
+            }
             let snapshot = package.retirement.original().unwrap(); assert!(snapshot.is_usable()); assert_eq!(snapshot.member_count(), 3); assert_eq!(snapshot.total_bytes(), row["totalBytes"].as_u64().unwrap() as usize);
             let unicode = row["name"].as_str() == Some("unicode-page-split");
+            assert!(session.caller.turn_with_decoder(Default::default(), &mut session.decoder, |cx| package.lend_member(&source, 0, 1, 1, cx)).unwrap().is_none());
+            assert!(session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.lend_member(&source, 1, 1, 1, cx)).is_err());
             {
                 let length = row["members"][0]["content"].as_str().unwrap().len();
                 let mut peek = session.caller.turn_with_decoder(original_grant(), &mut session.decoder, |cx| package.lend_member(&source, 0, 1, length, cx)).unwrap().unwrap();

@@ -1,0 +1,24 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "source",
+      "post",
+      "allowed"
+    ],
+    "properties": {
+      "source": {
+        "type": "boolean"
+      },
+      "post": {
+        "type": "boolean"
+      },
+      "allowed": {
+        "type": "boolean"
+      }
+    }
+  }
+}

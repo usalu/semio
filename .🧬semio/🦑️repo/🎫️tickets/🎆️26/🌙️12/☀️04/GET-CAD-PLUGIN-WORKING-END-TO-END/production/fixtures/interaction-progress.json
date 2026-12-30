@@ -1,0 +1,6 @@
+[
+  {"running":null,"sets":[[],[]],"loaded":[0,0],"taken":[0,0],"expected":["loading",0,0]},
+  {"running":null,"sets":[["a","b"],["c"]],"loaded":[1,1],"taken":[1,1],"expected":["loading",2,3]},
+  {"running":null,"sets":[["a","b"],["c"]],"loaded":[1,0],"taken":[1,1],"expected":null},
+  {"running":[5,8],"sets":[["a"],["b"]],"loaded":[0,0],"taken":[0,0],"expected":["kernel",5,8]}
+]

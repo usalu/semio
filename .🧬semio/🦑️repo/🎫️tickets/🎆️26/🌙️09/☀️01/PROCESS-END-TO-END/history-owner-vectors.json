@@ -1,0 +1,26 @@
+[
+  {
+    "name": "undo",
+    "scope": "history",
+    "version": 1,
+    "expected": "undo"
+  },
+  {
+    "name": "redo",
+    "scope": "history",
+    "version": 1,
+    "expected": "redo"
+  },
+  {
+    "name": "undo",
+    "scope": "history",
+    "version": 2,
+    "expected": null
+  },
+  {
+    "name": "undo",
+    "scope": "other",
+    "version": 1,
+    "expected": null
+  }
+]

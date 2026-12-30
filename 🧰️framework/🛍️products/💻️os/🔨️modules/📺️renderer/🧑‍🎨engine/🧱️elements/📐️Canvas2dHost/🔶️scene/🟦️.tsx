@@ -8,7 +8,8 @@ import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "../../⚛️react-port/🟦️.ts";
 import { CanvasOriginalPortContext } from "../📦️original-port/🟦️.ts";
 import { measureWindowChromeInsets, useCanvasAppearanceSync, useLabel, useShellScopeOptional } from "@semio-tech/ui-react";
-import type { WasmCanvasSession } from "@semio-tech/framework/canvas/react-renderer";
+import type { WasmCanvasSession, WasmCanvasViewport } from "@semio-tech/framework/canvas/react-renderer";
+import { useCanvasViewportPublication } from "../📏️viewport-publication/🟦️.ts";
 import { WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { useMapContextMenuSpecs, useShellContextMenuFallback, type SurfaceContextMenuResult } from "../../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
 import { useLocalPresenceActorIdV1, usePresenceRuntimeKeyV1 } from "../../👕️canvas-presence/🟦️.tsx";
@@ -32,8 +33,17 @@ function publishesNothing(outcome: unknown): boolean {
   return kind === "refused" || (kind === "applied" && commit === undefined);
 }
 
+/** ⎋️ Consumes Escape only when the addressed session cancels an active gesture. */
+export function cancelCapturedCanvasGestureV1(session: { cancelGesture(): boolean } | null | undefined, cancelled: (() => void) | undefined, event: KeyboardEvent): boolean {
+  if (!session?.cancelGesture()) return false;
+  cancelled?.();
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  return true;
+}
+
 /** 🔷 Owns a Canvas2dHost scene and reconciles its published camera with local gestures. */
-export function useSceneState({ node, onAction }: { readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode; readonly onAction: (action: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDFE6\uFE0F").ActionDescriptor, lifecycle?: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ActionDispatchLifecycleV1) => void | Promise<unknown> }) {
+export function useSceneState({ node, onAction, onGestureCancelled }: { readonly onGestureCancelled?: () => void; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode; readonly onAction: (action: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDFE6\uFE0F").ActionDescriptor, lifecycle?: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ActionDispatchLifecycleV1) => void | Promise<unknown> }) {
   const scene = node.canvas2d;
   const cameraSync = useContext(Canvas2dCameraSyncContext);
   const windowInput = useContext(Canvas2dWindowInputContext);
@@ -73,6 +83,12 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   const dragOverStateRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const [contextMenu, setContextMenu] = useState<(SurfaceContextMenuResult & { readonly x: number; readonly y: number }) | null>(null);
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
+  const publishViewport = useCanvasViewportPublication(windowInstanceId, node.controllerId, hasScene && windowInput?.viewport === true, onAction);
+  const onCanvasResize = useCallback((viewport: WasmCanvasViewport) => {
+    const { width, height } = viewport;
+    setViewportSize(previous => previous.width === width && previous.height === height ? previous : { width, height });
+    publishViewport(viewport);
+  }, [publishViewport]);
   const [presenceCamera, setPresenceCamera] = useState<CanvasCamera>(sceneCamera);
   const presenceRuntimeKey = usePresenceRuntimeKeyV1();
   const presenceWindowId = windowInstanceId ?? node.surfaceId ?? "canvas";
@@ -270,11 +286,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
     const onKeyDown = (event: KeyboardEvent) => {
       if (!editorOwnsEscape(containerRef.current, event)) return;
       const session = demandingSessionRef.current ?? sessionRef.current;
-      if (session?.cancelGesture()) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        return;
-      }
+      if (cancelCapturedCanvasGestureV1(session, onGestureCancelled, event)) return;
       if (escapeToDraftRef.current && event.target instanceof Node && containerRef.current?.contains(event.target)) session?.cancelDraft();
     };
     window.addEventListener("keydown", onKeyDown, true);
@@ -339,5 +351,5 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
   }, [dispatch, documentSwitchesV1, cameraRef]);
   /** 🗺️ Centres the view on a drawing point the way a gesture does, for the navigator map. */
   const moveView = useCallback((x: number, y: number) => (demandingSessionRef.current ?? sessionRef.current)?.moveCamera({ ...cameraRef.current, x, y }), [cameraRef]);
-  return { gestureOwner: shellScope?.rootRef ?? containerRef, sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
+  return { gestureOwner: shellScope?.rootRef ?? containerRef, sessionRef, moveView, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, onCanvasResize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, readUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu };
 }

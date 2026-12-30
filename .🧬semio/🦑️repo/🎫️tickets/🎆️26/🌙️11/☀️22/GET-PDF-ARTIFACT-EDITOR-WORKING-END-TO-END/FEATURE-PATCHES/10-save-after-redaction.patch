@@ -1,0 +1,438 @@
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️cleaned-save.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️cleaned-save.rs
+new file mode 100644
+index 0000000..44f85e0
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️cleaned-save.rs
+@@ -0,0 +1,47 @@
++//! 🧼️ Saving a cleaned document writes a whole new file without the removed text, and removing signatures never leaves a Save without an answer; lopdf reads the results.
++
++use super::*;
++use semio_s_artifact_stdio_pdf_page_editor_authoring::rewritten_whole;
++use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base as oracle;
++use crate::standards::v1_7::subsets::base::{io::import::original_custody, schema::snapshot::signature};
++use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::{diff::PdfPathSegment, mutations::{PdfMutation, RemoveDictEntry}};
++use semio_s_artifact_stdio_pdf_io_export::standards::v1_7::subsets::base::io::mutation_bridge::apply_pdf_mutation;
++
++const LAW: &str = include_str!("../../../../🧪️tests/🧫️fixtures/📄️cleaned-save/🔣️.json");
++
++#[test]
++fn a_cleaned_document_saves_a_whole_new_file_without_the_removed_text() {
++    let law: serde_json::Value = serde_json::from_str(LAW).unwrap();
++    let removed = law["removed"].as_str().unwrap();
++    let contains = |bytes: &[u8]| bytes.windows(removed.len()).any(|window| window == removed.as_bytes());
++    let input = page_append::document(&law, false, false);
++    assert!(contains(&input));
++    let mut edited = decode_pdf(&input).unwrap();
++    edited.pages[law["cleanedPage"].as_u64().unwrap() as usize].content.clear();
++    let rewritten = rewritten_whole(&edited).unwrap();
++    let digest = objects_digest(&rewritten.objects);
++    let held = original_custody::find(&digest, "cleaned-document").expect("the rewritten file is the base of the next Save");
++    assert_eq!(refusal(&rewritten, None, Some("cleaned-document")), None, "Save asks nothing after a removal");
++    let saved = drive_save(&rewritten, BROWSER_TURN, None, Some(OriginalBase { source: held, objects: digest })).bytes;
++    assert!(!saved.starts_with(&input), "the opened file is never appended to");
++    assert!(!contains(&saved));
++    assert!(oracle::reference_streams_contain(&input, removed).unwrap());
++    assert!(!oracle::reference_streams_contain(&saved, removed).unwrap(), "no unused stream keeps the removed text");
++    let texts = oracle::reference_page_texts(&saved).unwrap();
++    assert!(texts.iter().all(|text| !text.contains(removed)), "{texts:?}");
++    assert!(texts.iter().any(|text| text.contains(law["kept"].as_str().unwrap())), "{texts:?}");
++}
++
++#[test]
++fn a_save_after_removing_signatures_asks_once_and_then_writes() {
++    let input: &[u8] = include_bytes!("../../../../🧪️tests/🧫️fixtures/🔏️signed-save/approval.pdf");
++    let mut unsigned = decode_pdf(input).unwrap();
++    for entry in signature::unsigned_entries(&unsigned.objects) {
++        let path = entry.path.into_iter().map(|step| match step { signature::SignatureStep::Key(key) => PdfPathSegment::DictKey { key }, signature::SignatureStep::Index(index) => PdfPathSegment::ArrayIndex { index } }).collect();
++        let _ = apply_pdf_mutation(&mut unsigned, &PdfMutation::RemoveDictEntry(RemoveDictEntry { id: entry.object, path, key: entry.key }));
++    }
++    assert!(signature::inspect(&unsigned.objects).is_none());
++    let first = refusal(&unsigned, None, Some("unsigned-copy")).map(|cause| cause.code());
++    assert!(first.is_some_and(|code| code.starts_with("stdio.pdf.save-rewrites-")), "{first:?}");
++    assert_eq!(refusal(&unsigned, None, Some("unsigned-copy")), None);
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️page-append.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️page-append.rs
+index 0c98398..980cad5 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️page-append.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️page-append.rs
+@@ -11,7 +11,7 @@ use serde_json::Value;
+ const LAW: &str = include_str!("../../../../🧪️tests/🧫️fixtures/📄️page-append/🔣️.json");
+ 
+ /// 🏗️ The fixture document as bytes: one marker text per page, a flat or a two-level page tree, an outline, named destinations and page labels.
+-fn document(law: &Value, nested: bool, tagged: bool) -> Vec<u8> {
++pub(super) fn document(law: &Value, nested: bool, tagged: bool) -> Vec<u8> {
+     let markers: Vec<&str> = law["document"]["pages"].as_array().unwrap().iter().map(|page| page.as_str().unwrap()).collect();
+     let count = markers.len();
+     let (font, resources, nodes) = (3, 4, if nested { count.div_ceil(2) } else { 0 });
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/🦀️.rs
+index 2b9b670..1b54d66 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/🦀️.rs
+@@ -1343,3 +1343,4 @@ fn an_appended_save_refuses_inline_jbig2_globals() {
+ 
+ #[path = "📄️page-append.rs"]
+ mod page_append;
++mod cleaned_save;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+index bc0e774..53aa392 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+@@ -86,7 +86,7 @@ fn ink_of(extra: &str) -> Result<(Vec<Vec<f64>>, PdfRect), Fault> {
+ }
+ 
+ /// 📌 Creates one annotation (note, highlight, underline, strike-out, ink or link) at the end of the page's annotation list; see [`InsertAnnotation`].
+-/// 🧼️ The cleaned snapshot as a freshly written file reads back: typed content only, so no object, revision or byte of the former graph survives.
++/// 🧼️ The cleaned snapshot as a freshly written file reads back: typed content only, so no object, revision or byte of the former graph survives. That file is retained as the base of the next Save.
+ pub fn rewritten_whole(cleaned: &PdfSnapshot) -> Result<PdfSnapshot, Fault> {
+     let refused = |reason: String| refuse(PdfFault::RedactRewrite, reason);
+     let mut staged = cleaned.clone();
+@@ -94,7 +94,7 @@ pub fn rewritten_whole(cleaned: &PdfSnapshot) -> Result<PdfSnapshot, Fault> {
+     staged.admitted_stream_roles.clear();
+     staged.encryption = None;
+     let bytes = encode_pdf_forgetting(&staged, &EncodeOptions::export()).map_err(|error| refused(error.to_string()))?;
+-    let mut rewritten = decode_pdf(&bytes).map_err(|error| refused(error.to_string()))?;
++    let mut rewritten = decode_natural_pdf(&bytes).map_err(|error| refused(format!("{error:?}")))?;
+     rewritten.encryption = cleaned.encryption.clone();
+     Ok(rewritten)
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs
+index e638113..4130f1d 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs
+@@ -901,6 +901,12 @@ pub fn reference_page_fonts(input: &[u8]) -> Result<Vec<Vec<(String, String, Opt
+ /// 📄️ Counts pages through the independent native PDF reader.
+ pub fn reference_page_count(input:&[u8])->Result<usize,String> {Ok(lopdf::Document::load_mem(input).map_err(|error|error.to_string())?.get_pages().len())}
+ 
++/// 🕳️ Whether any stream the independent reader decodes, reachable or not, holds `needle`.
++pub fn reference_streams_contain(input: &[u8], needle: &str) -> Result<bool, String> {
++    let document = lopdf::Document::load_mem(input).map_err(|error| error.to_string())?;
++    Ok(document.objects.values().filter_map(|object| object.as_stream().ok()).any(|stream| stream.decompressed_content().unwrap_or_else(|_| stream.content.clone()).windows(needle.len()).any(|window| window == needle.as_bytes())))
++}
++
+ /// 📝️ Every page's shown text as the independent reader extracts it.
+ pub fn reference_page_texts(input: &[u8]) -> Result<Vec<String>, String> {
+     let document = lopdf::Document::load_mem(input).map_err(|error| error.to_string())?;
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📄️cleaned-save/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📄️cleaned-save/🔣️.json
+new file mode 100644
+index 0000000..7a18112
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📄️cleaned-save/🔣️.json
+@@ -0,0 +1 @@
++{"document": {"pages": ["Alpha secret body", "Beta body"], "outline": [["Beta", 1]], "named": [["beta", 1]], "labels": [[0, "D", 1]]}, "cleanedPage": 0, "removed": "Alpha secret body", "kept": "Beta body"}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+index 8a99aa5..333d7ca 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -4,7 +4,7 @@ import { NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Sever
+ import { decodePackValue } from "@semio-tech/framework/packs";
+ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+-import { saveNewestRevisionV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
++import { SAVE_STALLED_MESSAGE, saveNewestRevisionV1, settleWithinSilenceV1 } from "../../../🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts";
+ import { DOCUMENT_ARCHIVE_FILE_EXTENSION, DOCUMENT_ARCHIVE_MEDIA_TYPE, documentArchiveFileNameV1, beginDocumentTransferV1, naturalFileSaveNameV1, naturalFileFormatV1, naturalMediaDescriptorMatchesV1, openNaturalFileWithSecretV1, documentTransferNoticeTextV1, documentTransferNoticeCodeV1, type DocumentTransferNoticeV1 } from "../../../🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts";
+ import { naturalFileMediaInputV1, withOpenSecretBlobV1, withOpenSecretV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { naturalFileOpenRouteV1 } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/natural-source-exchange.ts";
+@@ -419,7 +419,8 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+       if (task.signal.aborted) throw task.signal.reason;
+       task.progress(0, 1);
+       const sessions = () => [...core.openDocumentSessionsRef.current.entries()].filter(([, entry]) => entry.plugin === owned.handle && entry.session.instanceId === owned.target.instanceId && entry.session.app.id === owned.target.app.id);
+-      const settled = await saveNewestRevisionV1(async (): Promise<DocumentTransferNoticeV1 | undefined> => {
++      const settled = await settleWithinSilenceV1((silence) => saveNewestRevisionV1(async (): Promise<DocumentTransferNoticeV1 | undefined> => {
++        silence.step("attach");
+         let detachedDocumentId: string | null = null;
+         if (sessions().length === 0) {
+           const identity = await owned.handle.readAppDocumentIdentity(owned.target.instanceId);
+@@ -435,12 +436,14 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+           };
+           await keepOrReattachProgramDocument({ handle: owned.handle, app: owned.target.app }, owned.target.instanceId, file, task, hostOwner, held);
+         }
++        silence.step("drain");
+         await core.documentAttachmentLane(owned.handle, owned.target.instanceId).drain();
+         if (task.signal.aborted) throw task.signal.reason;
+         const pending = saveBlock();
+         if (pending !== undefined) return pending;
+         const detached = detachedDocumentId === null ? null : await readDetachedDocumentArchiveV1(owned.handle, owned.target.instanceId, detachedDocumentId);
+         if (detachedDocumentId !== null && detached === null) throw new Error("natural-file.archive-owner-changed");
++        silence.step("persist");
+         const attached = detached === null ? await persistAttachedProgramDocument(owned, task.signal, () => saveBlock() === undefined, () => ({ sealed: core.sealedInstancesRef.current.sealed(handle, target.pluginId, target.instanceId), operationActive: core.pluginOpInFlightRef.current.has(target.pluginId), historyActive: programTimeTravelActiveV1(core.historyStore.get(), target) })) : null;
+         const expected = detached ?? attached!.expected;
+         const heldArchive = attached?.heldArchive ?? ((): boolean => saveBlock() === undefined && core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle));
+@@ -459,9 +462,10 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         const releaseResources = scheduler?.deferResourceContinuations(resourceBodies);
+         try {
+           await deliverNaturalMediaFileV1(declaration === null ? null : () =>
+-            downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory, beforeDelivery: verifyDelivery }),
++            downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: (completed, total) => { silence.step("export"); task.progress(completed, total); }, sinkFactory: (name, mediaType) => silence.hold(Promise.resolve(shellSegmentedDownloadSinkFactory(name, mediaType))), beforeDelivery: verifyDelivery }),
+           verifyDelivery, async () => {
+             if (exportMedia === undefined) throw new Error("natural-file.exporter-unavailable");
++            silence.step("reference-export");
+             const artifact = await exportMedia(owned.target.instanceId, NATURAL_FILE_PORT_ID);
+             if (artifact === null || task.signal.aborted) throw task.signal.reason ?? new Error("natural-file.export-empty");
+             await verifyDelivery();
+@@ -471,11 +475,15 @@ export function buildScopeState({ core }: { readonly core: ShellCoreAfterThemeDr
+         } finally {
+           releaseResources?.();
+         }
+-      }, { signal: task.signal, onRetry: () => task.progress(0, 1) });
++      }, { signal: task.signal, onRetry: () => task.progress(0, 1) }), { signal: task.signal, stalled: task.cancel });
+       if (settled !== undefined) return notifyDocumentTransfer(settled, file, "info");
+       task.progress(1, 1);
+       notifyDocumentTransfer("file-saved", file, "info");
+     } catch (error) {
++      if (error instanceof Error && error.message.startsWith(SAVE_STALLED_MESSAGE)) {
++        console.error(`[os-shell] ${documentTransferNoticeCodeV1("file-save-stalled")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
++        return notifyDocumentTransfer("file-save-stalled", file, "error");
++      }
+       const blocked = saveBlock();
+       if (blocked !== undefined) return notifyDocumentTransfer(blocked, file, "info");
+       console.error(`[os-shell] ${documentTransferNoticeCodeV1("file-save-failed")} ${owned.target.pluginId}#${owned.target.instanceId}`, error);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts
+index 24a40c7..bfc26c8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts
+@@ -2,6 +2,48 @@
+ export const SAVED_REVISION_CHANGED_MESSAGE = "natural-file.saved-revision-changed";
+ export const SAVE_REVISION_ATTEMPT_LIMIT = 6;
+ 
++/** ⏳️ A save that goes this long without reaching its next step or delivering bytes is stopped and reported. */
++export const SAVE_STALLED_MESSAGE = "natural-file.save-stalled";
++export const SAVE_SILENCE_LIMIT_MS = 75_000;
++
++export type SaveSilenceV1 = Readonly<{ step: (name: string) => void; hold: <T>(wait: Promise<T>) => Promise<T> }>;
++
++/** ⏳️ Settles with `work`, or fails once it has been silent for the limit, naming its last step; `step` restarts the wait and `hold` suspends it while a person decides. Cancellation settles at once even when `work` never does. */
++export function settleWithinSilenceV1<T>(work: (silence: SaveSilenceV1) => Promise<T>, options: Readonly<{ signal: AbortSignal; limitMs?: number; stalled: () => void }>): Promise<T> {
++  return new Promise<T>((resolve, reject) => {
++    if (options.signal.aborted) return reject(options.signal.reason);
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    let last = "start", held = 0, settled = false;
++    const end = (): boolean => {
++      if (settled) return false;
++      settled = true;
++      clearTimeout(timer);
++      options.signal.removeEventListener("abort", aborted);
++      return true;
++    };
++    const aborted = (): void => { if (end()) reject(options.signal.reason); };
++    const arm = (): void => {
++      clearTimeout(timer);
++      if (settled || held > 0) return;
++      timer = setTimeout(() => {
++        if (!end()) return;
++        options.stalled();
++        reject(new Error(`${SAVE_STALLED_MESSAGE}:${last}`));
++      }, options.limitMs ?? SAVE_SILENCE_LIMIT_MS);
++    };
++    options.signal.addEventListener("abort", aborted, { once: true });
++    arm();
++    work({
++      step: (name) => { last = name; arm(); },
++      hold: async (wait) => {
++        held += 1;
++        arm();
++        try { return await wait; } finally { held -= 1; arm(); }
++      },
++    }).then((value) => { if (end()) resolve(value); }, (error: unknown) => { if (end()) reject(error); });
++  });
++}
++
+ /** 🔁️ True for the error a save raises when the document changed between persisting and verifying (or delivering) its archive. */
+ export function isSavedRevisionChanged(error: unknown): boolean {
+   return error instanceof Error && error.message === SAVED_REVISION_CHANGED_MESSAGE;
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧪️natural-save-silence/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧪️natural-save-silence/🟦️.ts
+new file mode 100644
+index 0000000..c6d6747
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧪️natural-save-silence/🟦️.ts
+@@ -0,0 +1,46 @@
++// #region 🧲️Header
++/** ⏳️ A natural save ends with an outcome: it finishes, is cancelled, or is stopped after silence. */
++// #endregion 🧲️Header
++
++// #region 🔌️Adapters
++import { describe, expect, it, vi } from "vitest";
++import Ajv from "ajv";
++import { settleWithinSilenceV1 } from "../../💾️natural-save-settle/🟦️.ts";
++import corpus from "../🧫️fixtures/🧫️natural-save-silence/🔣️.json";
++import schema from "../🧫️fixtures/🧫️natural-save-silence/📐️.json";
++// #endregion 🔌️Adapters
++
++//#region 🧪️Laws
++type Event = readonly [kind: "step" | "wait" | "hold" | "cancel", ms: number, step?: string];
++const rows = corpus.rows as unknown as readonly { readonly name: string; readonly events: readonly Event[]; readonly outcome: string }[];
++const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
++
++describe("⏳️ natural save silence", () => {
++  it("admits the corpus through its schema (Ajv, third party)", () => {
++    const validate = new Ajv({ strict: false }).compile(schema);
++    expect(validate(corpus), JSON.stringify(validate.errors)).toBe(true);
++  });
++
++  for (const row of rows) {
++    it(row.name, async () => {
++      vi.useFakeTimers();
++      try {
++        const controller = new AbortController();
++        const outcome = settleWithinSilenceV1(async (silence) => {
++          for (const [kind, ms, step] of row.events) {
++            if (kind === "cancel") { setTimeout(() => controller.abort(new Error("cancelled")), ms); await new Promise(() => {}); }
++            if (kind === "step") silence.step(step!);
++            if (kind === "hold") await silence.hold(pause(ms));
++            else await pause(ms);
++          }
++          return "value";
++        }, { signal: controller.signal, limitMs: corpus.limitMs, stalled: () => controller.abort(new Error("stalled")) }).then((value) => value, (error: unknown) => (error as Error).message);
++        await vi.advanceTimersByTimeAsync(1000);
++        expect(await outcome).toBe(row.outcome);
++      } finally {
++        vi.useRealTimers();
++      }
++    });
++  }
++});
++//#endregion 🧪️Laws
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️natural-save-silence/📐️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️natural-save-silence/📐️.json
+new file mode 100644
+index 0000000..6682dc9
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️natural-save-silence/📐️.json
+@@ -0,0 +1,47 @@
++{
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "limitMs",
++    "rows"
++  ],
++  "properties": {
++    "limitMs": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "rows": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "events",
++          "outcome"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "outcome": {
++            "type": "string"
++          },
++          "events": {
++            "type": "array",
++            "items": {
++              "type": "array",
++              "minItems": 2,
++              "items": {
++                "type": [
++                  "string",
++                  "integer"
++                ]
++              }
++            }
++          }
++        }
++      }
++    }
++  }
++}
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️natural-save-silence/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️natural-save-silence/🔣️.json
+new file mode 100644
+index 0000000..705049f
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🧫️fixtures/🧫️natural-save-silence/🔣️.json
+@@ -0,0 +1,66 @@
++{
++  "limitMs": 60,
++  "rows": [
++    {
++      "name": "a save that keeps moving finishes however long it takes",
++      "events": [
++        [
++          "step",
++          50,
++          "attach"
++        ],
++        [
++          "step",
++          50,
++          "persist"
++        ],
++        [
++          "step",
++          50,
++          "export"
++        ]
++      ],
++      "outcome": "value"
++    },
++    {
++      "name": "a silent save ends and names its last step",
++      "events": [
++        [
++          "step",
++          10,
++          "persist"
++        ],
++        [
++          "wait",
++          100
++        ]
++      ],
++      "outcome": "natural-file.save-stalled:persist"
++    },
++    {
++      "name": "a person choosing the target is not silence",
++      "events": [
++        [
++          "step",
++          10,
++          "export"
++        ],
++        [
++          "hold",
++          500
++        ]
++      ],
++      "outcome": "value"
++    },
++    {
++      "name": "cancelling settles a save that never does",
++      "events": [
++        [
++          "cancel",
++          10
++        ]
++      ],
++      "outcome": "cancelled"
++    }
++  ]
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+index bd75f87..2501efb 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -255,6 +255,7 @@ export type DocumentTransferNoticeV1 =
+   | "export-cancelled"
+   | "file-saved"
+   | "file-save-failed"
++  | "file-save-stalled"
+   | "file-save-cancelled"
+   | "file-save-history-active"
+   | "file-opened"
+@@ -286,6 +287,7 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
+   "export-failed": { en: "The document could not be exported.", de: "Das Dokument konnte nicht exportiert werden." },
+   "file-saved": { en: "Saved “{file}”.", de: "„{file}“ gespeichert." },
+   "file-save-failed": { en: "The file could not be saved.", de: "Die Datei konnte nicht gespeichert werden." },
++  "file-save-stalled": { en: "Saving “{file}” stopped making progress and was ended; nothing was downloaded. Try again, or reload the page.", de: "Das Speichern von „{file}“ kam nicht mehr voran und wurde beendet; es wurde nichts heruntergeladen. Versuche es erneut oder lade die Seite neu." },
+   "file-save-cancelled": { en: "Saving “{file}” was cancelled.", de: "Das Speichern von „{file}“ wurde abgebrochen." },
+   "file-save-history-active": { en: "Finish the history edit before saving the file.", de: "Schließe die Verlaufsbearbeitung ab, bevor du die Datei speicherst." },
+   "file-opened": { en: "Opened “{file}”.", de: "„{file}“ geöffnet." },

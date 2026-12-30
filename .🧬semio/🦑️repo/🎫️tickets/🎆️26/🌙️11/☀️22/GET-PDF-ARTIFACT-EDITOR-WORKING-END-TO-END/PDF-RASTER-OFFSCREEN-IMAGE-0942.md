@@ -1,0 +1,5 @@
+# Skip decoding images outside the page raster
+
+PageRaster now checks the transformed PNG image bounds against its pixel frame and the intersection of the available clip bounds before decoding base64 or PNG pixels. Invisible, empty, non-finite, zero-opacity and non-invertible placements skip source decoding. The existing pixel coverage, sampling and blending still apply to intersecting images. The bounds check is conservative for irregular clip shapes. The source layer may already have been materialized before it reaches PageRaster.
+
+The neutral fixture includes full exclusion, a touching edge, multiple accepted and disjoint clip bounds, partial subpixel coverage, zero opacity and zero size. The exact Rust admission logic and independent SQLite overlap result agreed for all ten vectors. The old source had no predecode viewport check in 20261228T094204838Z-4785-cyfp0f. The new extracted check passed in 20261228T094236800Z-7644-q133qz. The full raster crate and candidate browser still need verification. This change does not add support for host-decoded JPEGs in native PNG export or imply that remaining renderer work is bounded.

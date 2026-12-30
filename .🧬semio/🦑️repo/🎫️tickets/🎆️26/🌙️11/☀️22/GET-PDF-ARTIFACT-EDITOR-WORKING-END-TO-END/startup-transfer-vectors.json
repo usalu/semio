@@ -1,0 +1,111 @@
+{
+  "queries": [["","none"],["?h=abcdef0123456789abcdef0123456789","component"],["?h=ABCDEF0123456789ABCDEF0123456789","other"],["?h=abcdef0123456789abcdef0123456789&v=2","other"],["?%68=abcdef0123456789abcdef0123456789","other"],["?h=bcdef0123456789abcdef0123456789","other"],["?v=build_12.ab-CD","version"],["?v=build%2D12","other"],["?v=","other"],["?v=a&v=b","other"]],
+  "rows": [
+    {
+      "path": "/",
+      "target": "page",
+      "status": 200,
+      "wireBytes": 180,
+      "cached": false,
+      "done": "complete"
+    },
+    {
+      "path": "/renderer.js",
+      "target": "page",
+      "status": 200,
+      "wireBytes": 950,
+      "cached": false,
+      "done": "complete"
+    },
+    {
+      "path": "/pdf.core.wasm.gz.bin",
+      "target": "worker",
+      "status": 200,
+      "wireBytes": 4070,
+      "cached": false,
+      "done": "complete"
+    },
+    {
+      "path": "/renderer.js",
+      "target": "worker",
+      "status": 200,
+      "wireBytes": 950,
+      "cached": false,
+      "done": "complete"
+    },
+    {
+      "path": "/font.woff2",
+      "target": "page",
+      "status": 200,
+      "wireBytes": 0,
+      "cached": true,
+      "done": "complete"
+    },
+    {
+      "path": "/missing.js",
+      "target": "worker",
+      "status": 404,
+      "wireBytes": 89,
+      "cached": false,
+      "done": "complete"
+    },
+    {
+      "path": "/slow.js",
+      "target": "page",
+      "status": 200,
+      "wireBytes": 0,
+      "cached": false,
+      "done": "pending"
+    },
+    {
+      "path": "/cancel.js",
+      "target": "worker",
+      "status": 0,
+      "wireBytes": 0,
+      "cached": false,
+      "done": "failed"
+    },
+    {
+      "path": "/redirect.js",
+      "target": "worker",
+      "status": 302,
+      "wireBytes": 74,
+      "cached": false,
+      "done": "redirected"
+    }
+  ],
+  "totals": {
+    "complete": 6,
+    "pending": 1,
+    "failed": 1,
+    "redirected": 1,
+    "cached": 1,
+    "fetched": 5,
+    "wireBytes": 6239,
+    "pageWireBytes": 1130,
+    "workerWireBytes": 5109,
+    "errorResponses": 1
+  },
+  "largest": [
+    [
+      "/pdf.core.wasm.gz.bin",
+      4070,
+      1
+    ],
+    [
+      "/renderer.js",
+      1900,
+      2
+    ],
+    [
+      "/",
+      180,
+      1
+    ],
+    [
+      "/missing.js",
+      89,
+      1
+    ]
+  ]
+}

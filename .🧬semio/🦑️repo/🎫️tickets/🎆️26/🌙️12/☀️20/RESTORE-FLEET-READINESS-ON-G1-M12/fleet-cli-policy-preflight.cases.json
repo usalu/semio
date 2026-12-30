@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "paired policies",
+      "mode": "paired",
+      "expected": "pass"
+    },
+    {
+      "name": "roster missing deadline",
+      "mode": "stale-roster",
+      "expected": "embedded-policy-mismatch"
+    },
+    {
+      "name": "readiness missing origin budget",
+      "mode": "stale-worker",
+      "expected": "embedded-policy-mismatch"
+    },
+    {
+      "name": "mixed readiness instances",
+      "mode": "duplicate-worker",
+      "expected": "embedded-policy-mismatch"
+    },
+    {
+      "name": "readiness absent",
+      "mode": "no-worker",
+      "expected": "no-embedded-policy"
+    },
+    {
+      "name": "incorrect binary receipt",
+      "mode": "wrong-digest",
+      "expected": "binary-digest-mismatch"
+    }
+  ]
+}

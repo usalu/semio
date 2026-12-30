@@ -1,0 +1,31 @@
+#[test]
+fn native_policy_comparison_requires_exact_owner_evidence_and_independent_identity() {
+    let binary = "a".repeat(64);
+    let cut = "b".repeat(64);
+    let source = "c".repeat(64);
+    let policies = json!({"roster": "d".repeat(64), "workerObservation": "e".repeat(64),
+        "workerFleet": "e".repeat(64), "workerSummary": "e".repeat(64)});
+    let report = json!({"version": 1, "ok": true, "digest": &source,
+        "nativeReadinessPolicy": {"version": 1, "policies": &policies}});
+    let expected = json!({"version": 1, "binarySha256": &binary, "sourceCutSha256": &cut,
+        "nativeSourceDigest": &source, "policies": &policies});
+    assert!(native_policy_matches(&report, &expected, &binary, &cut));
+    assert!(!native_policy_matches(&report, &expected, &"f".repeat(64), &cut));
+    assert!(!native_policy_matches(&report, &expected, &binary, &"f".repeat(64)));
+    assert!(!native_policy_matches(&report, &Value::Null, &binary, &cut));
+    for owner in ["roster", "workerObservation", "workerFleet", "workerSummary"] {
+        let mut wrong = report.clone();
+        wrong["nativeReadinessPolicy"]["policies"][owner] = json!("f".repeat(64));
+        assert!(!native_policy_matches(&wrong, &expected, &binary, &cut));
+        wrong["nativeReadinessPolicy"]["policies"].as_object_mut().unwrap().remove(owner);
+        assert!(!native_policy_matches(&wrong, &expected, &binary, &cut));
+    }
+    let mut stale = report.clone();
+    stale["digest"] = json!("f".repeat(64));
+    assert!(!native_policy_matches(&stale, &expected, &binary, &cut));
+    stale["nativeReadinessPolicy"] = json!(1);
+    assert!(!native_policy_matches(&stale, &expected, &binary, &cut));
+    let mut extra = report.clone();
+    extra["nativeReadinessPolicy"]["policies"]["uncoveredReader"] = json!("e".repeat(64));
+    assert!(!native_policy_matches(&extra, &expected, &binary, &cut));
+}

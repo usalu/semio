@@ -1,3 +1,14 @@
+fn paint_press_id<'a>(action: &str, args: &'a Value) -> &'a str {
+    let contract: Value = serde_json::from_str(include_str!("press.json")).unwrap();
+    assert!(contract["actions"].as_array().unwrap().iter().any(|name| name == action));
+    for field in contract["absent"].as_array().unwrap() {
+        assert!(args.get(field.as_str().unwrap()).is_none());
+    }
+    let id = args[contract["identity"].as_str().unwrap()].as_str().unwrap();
+    assert!(!id.is_empty());
+    id
+}
+
 /// 🪣️ Host retirement, fill and stroke laws: phase four binding retirement, the bucket fill region click and the long and mask stroke publications.
 
 /// 🪟️ The retained paint binds exact editor tokens, and document retirement preserves sibling hosts.
@@ -52,7 +63,7 @@ fn paint2d_bucket_press_publishes_one_fill_region_click_in_layer_pixels() {
     assert_eq!(actions[0].action, "fillRegion");
     let args: Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(actions[0].args.as_ref().expect("the click carries arguments"))).unwrap();
     assert_eq!(args.as_object().map(|object| object.len()), Some(5), "exactly surfaceId, layerId, x, y and press: {args}");
-    assert!(args["press"].is_string());
+    paint_press_id("fillRegion", &args);
     assert_eq!((args["surfaceId"].as_str(), args["layerId"].as_str(), args["x"].as_f64(), args["y"].as_f64()), (Some(surface_id), Some("base"), Some(32.0), Some(32.0)));
     assert!(with_raster_host_mut(surface_id, |host| host.paint_edit().is_none()).unwrap());
     assert!(drain(&mut input).is_empty());
@@ -84,7 +95,8 @@ fn paint2d_long_stroke_streams_ticks_then_commits_under_one_press() {
     actions.extend(drain(&mut input));
     let strokes: Vec<Value> = actions.iter().filter(|action| action.action == "paintStroke").map(|action| serde_json::from_str(&semio_framework_pack_json::to_json_string(action.args.as_ref().expect("a stroke carries arguments"))).unwrap()).collect();
     assert_eq!(strokes.iter().map(|args| args["phase"].as_str()).collect::<Vec<_>>(), [Some("stream"), Some("stream"), Some("commit")]);
-    assert!(strokes.iter().all(|args| args["gesture"].is_string() && args["gesture"] == strokes[0]["gesture"] && args["layerId"] == "base" && args["tool"] == "brush"));
+    let id = paint_press_id("paintStroke", &strokes[0]);
+    assert!(strokes.iter().all(|args| paint_press_id("paintStroke", args) == id && args["layerId"] == "base" && args["tool"] == "brush"));
     let xs: Vec<f64> = strokes.iter().flat_map(|args| args["xs"].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect::<Vec<_>>()).collect();
     assert_eq!(xs.len(), 42, "every sample once");
     assert!(xs.windows(2).all(|pair| pair[1] > pair[0]), "in drawing order");
@@ -103,6 +115,7 @@ fn paint2d_mask_stroke_publishes_one_paint_stroke_at_the_shared_target(){
         let mut input=InputState::<ActionDescriptor>::default();assert!(paint2d_pointer_button_into(&scene, "law-window",bounds,x as f32,y as f32,true,0,false,false,&mut input).unwrap());assert!(paint2d_pointer_button_into(&scene, "law-window",bounds,x as f32,y as f32,false,0,false,false,&mut input).unwrap());
         let actions=drain(&mut input);assert_eq!(actions.len(),1);assert_eq!(actions[0].action,"paintStroke");
         let args:Value=serde_json::from_str(&semio_framework_pack_json::to_json_string(actions[0].args.as_ref().expect("the stroke carries arguments"))).unwrap();
+        paint_press_id("paintStroke", &args);
         assert_eq!(args["layerId"],"p");assert_eq!(args["tool"],"brush");assert!(args.get("operation").is_none()&&args.get("expectedMask").is_none());
         for (index,axis) in ["xs","ys"].into_iter().enumerate(){assert_eq!(args[axis][0].as_f64(),case["pixelPoint"][index].as_f64());}assert!(with_raster_host_mut(&surface_id,|host|host.paint_edit().is_none()).unwrap());drop_engine_surface(&surface_id);
     }

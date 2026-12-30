@@ -1,0 +1,642 @@
+{
+  "owner": {
+    "actor_id": "note-actor",
+    "activation_generation": "7",
+    "app_instance_id": 5,
+    "parent_document_id": "note-a",
+    "base_revision": "9",
+    "operation_id": "19",
+    "generation": "4"
+  },
+  "cases": [
+    {
+      "name": "admission is not terminal",
+      "events": [
+        {
+          "op": "admit",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        }
+      ],
+      "expected": [
+        "pending"
+      ]
+    },
+    {
+      "name": "paid both components remains observable until ack",
+      "events": [
+        {
+          "op": "admit",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "output-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "snapshot-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "ack",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        }
+      ],
+      "expected": [
+        "pending",
+        "closed",
+        "closed",
+        "acknowledged",
+        "unknown"
+      ]
+    },
+    {
+      "name": "foreign generation cannot observe or release",
+      "events": [
+        {
+          "op": "admit",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "output-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "snapshot-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "5"
+          }
+        },
+        {
+          "op": "ack",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "5"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        }
+      ],
+      "expected": [
+        "foreign",
+        "foreign",
+        "closed"
+      ]
+    },
+    {
+      "name": "denied receipt capacity retains ownership",
+      "events": [
+        {
+          "op": "admit-denied",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "admit",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "output-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "snapshot-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        }
+      ],
+      "expected": [
+        "unknown",
+        "closed"
+      ]
+    },
+    {
+      "name": "sink closure is separately required",
+      "events": [
+        {
+          "op": "admit",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "output-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "snapshot-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "sink-abort",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "finish",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "finish",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        }
+      ],
+      "expected": [
+        "closed",
+        "finished",
+        "finished"
+      ]
+    },
+    {
+      "name": "sink failure cannot finish task",
+      "events": [
+        {
+          "op": "admit",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "output-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "snapshot-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "sink-fail",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "finish",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        }
+      ],
+      "expected": [
+        "unconfirmed"
+      ]
+    },
+    {
+      "name": "foreign activation cannot observe or release",
+      "events": [
+        {
+          "op": "admit",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "output-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "snapshot-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "8",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "ack",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "8",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        }
+      ],
+      "expected": [
+        "foreign",
+        "foreign",
+        "closed"
+      ]
+    },
+    {
+      "name": "duplicate acknowledgement is idempotent while its reservation remains",
+      "events": [
+        {
+          "op": "admit",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "output-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "snapshot-paid",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "ack",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "ack",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        },
+        {
+          "op": "observe",
+          "handle": {
+            "actor_id": "note-actor",
+            "activation_generation": "7",
+            "app_instance_id": 5,
+            "parent_document_id": "note-a",
+            "base_revision": "9",
+            "operation_id": "19",
+            "generation": "4"
+          }
+        }
+      ],
+      "expected": [
+        "acknowledged",
+        "acknowledged",
+        "unknown"
+      ]
+    }
+  ]
+}

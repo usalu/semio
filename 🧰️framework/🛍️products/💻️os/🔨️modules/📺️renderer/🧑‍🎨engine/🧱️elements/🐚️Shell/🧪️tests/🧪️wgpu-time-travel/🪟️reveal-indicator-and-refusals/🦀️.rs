@@ -77,7 +77,7 @@ fn queued_publications(_instance_id: u32) -> Vec<OperationPublication> {
 
 /// 🎞️ A UI-progress publication that carries a history patch and no scope.
 fn progress_patch(patch: HistoryPatch) -> OperationPublication {
-    OperationPublication { operation: None, completed: false, ui_scope: UiDirtyScope::None, history_patch: Some(patch), fault: None, resync: false, requested_effects: Vec::new() }
+    OperationPublication { operation: None, completed: false, ui_scope: UiDirtyScope::None, history_patch: Some(patch), fault: None, resync: false, requested_effects: Vec::new(), #[cfg(not(target_arch = "wasm32"))] retained_handoffs: Vec::new() }
 }
 
 /// 🏛️ The host fixture shell with its guest program's publication lane under the law's hand and nothing owed.

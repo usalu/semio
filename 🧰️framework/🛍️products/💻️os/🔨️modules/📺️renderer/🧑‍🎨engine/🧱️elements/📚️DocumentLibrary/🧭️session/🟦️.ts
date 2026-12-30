@@ -1,6 +1,70 @@
 import { BROWSER_STORE_POLICY_V1, type BrowserEntryV1 } from "../../../../../🏪️store/🌐️browser-store/🟦️.ts";
 
 export const BROWSER_LAST_DOCUMENT_KEY_V1 = `${BROWSER_STORE_POLICY_V1.name}:last`;
+type LastDocumentStorageV1 = () => Pick<Storage, "getItem" | "setItem" | "removeItem"> | undefined;
+
+/** 🧭️ Reads the optional last drawing, including a tab-only hint retained for recovery. */
+export function readLastDocumentV1(local: LastDocumentStorageV1, session?: LastDocumentStorageV1): string | null {
+  for (const storage of [session, local]) {
+    try { const value = storage?.()?.getItem(BROWSER_LAST_DOCUMENT_KEY_V1); if (value != null) return value; } catch {}
+  }
+  return null;
+}
+
+/** 💾️ Remembers a drawing without making its opening depend on browser preference storage. */
+export function writeLastDocumentV1(local: LastDocumentStorageV1, id: string, session?: LastDocumentStorageV1): boolean {
+  try {
+    const storage = local();
+    if (storage !== undefined) {
+      storage.setItem(BROWSER_LAST_DOCUMENT_KEY_V1, id);
+      try { session?.()?.removeItem(BROWSER_LAST_DOCUMENT_KEY_V1); } catch { try { session?.()?.setItem(BROWSER_LAST_DOCUMENT_KEY_V1, id); } catch {} }
+      return readLastDocumentV1(local, session) === id;
+    }
+  } catch {}
+  try { const storage = session?.(); if (storage !== undefined) { storage.setItem(BROWSER_LAST_DOCUMENT_KEY_V1, id); return readLastDocumentV1(local, session) === id; } } catch {}
+  return false;
+}
+
+const RECOVERY_INTENT_KEY_V1 = `${BROWSER_LAST_DOCUMENT_KEY_V1}:recovery`;
+const VOLATILE_STORAGE_V1 = Symbol.for("semio.storage.volatile");
+
+/** 🧪️ Checks that this tab can retain and remove a recovery hint without installing a target. */
+export function recoveryIntentAvailableV1(session: LastDocumentStorageV1): boolean {
+  const key = `${RECOVERY_INTENT_KEY_V1}:probe`;
+  try {
+    const storage = session();
+    if (!storage || (storage as { readonly [key: symbol]: unknown })[VOLATILE_STORAGE_V1] === true) return false;
+    try {
+      storage.setItem(key, "1");
+      if (storage.getItem(key) !== "1") return false;
+      storage.removeItem(key);
+      return storage.getItem(key) === null;
+    } finally { try { storage.removeItem(key); } catch {} }
+  } catch { return false; }
+}
+
+/** 🛟️ Keeps a one-use recovery target in this tab, independent of the shared recent drawing. */
+export function rememberRecoveryIntentV1(session: LastDocumentStorageV1, id: string): boolean {
+  try {
+    const storage = session();
+    if (!storage || !id || (storage as { readonly [key: symbol]: unknown })[VOLATILE_STORAGE_V1] === true) return false;
+    storage.removeItem(RECOVERY_INTENT_KEY_V1);
+    if (storage.getItem(RECOVERY_INTENT_KEY_V1) !== null) return false;
+    storage.setItem(RECOVERY_INTENT_KEY_V1, id);
+    return storage.getItem(RECOVERY_INTENT_KEY_V1) === id;
+  } catch { return false; }
+}
+
+/** 🎟️ Takes the target once; an inaccessible or unremovable hint cannot direct startup. */
+export function takeRecoveryIntentV1(session: LastDocumentStorageV1, expected?: string): string | null {
+  try {
+    const storage = session(), id = storage?.getItem(RECOVERY_INTENT_KEY_V1);
+    if (!storage || !id || (storage as { readonly [key: symbol]: unknown })[VOLATILE_STORAGE_V1] === true || (expected !== undefined && id !== expected)) return null;
+    storage.removeItem(RECOVERY_INTENT_KEY_V1);
+    return storage.getItem(RECOVERY_INTENT_KEY_V1) === null ? id : null;
+  } catch { return null; }
+}
+
 export type BrowserDocumentRoleV1 = "editor" | "viewer";
 
 /** 🧭️ The document a page starts with, decided before any program runs: the last opened one, else the most recently changed, else `null` for a new one. */
@@ -141,14 +205,18 @@ export function openingOverV1(port: Readonly<{ answered: Promise<unknown>; shown
 }
 
 /** 🔭️ A tab that only shows a document follows the tab that edits it: once the stored drawing stopped changing for `quiet`, it is shown anew. Answers how to stop following. */
-export function followNewerV1(port: Readonly<{ id: string; subscribe(listener: (change: Readonly<{ id: string; revision: number | null }>) => void): () => void; show(): void; quiet: number; delay(run: () => void, milliseconds: number): () => void }>): () => void {
-  let cancel: (() => void) | undefined;
-  const stop = port.subscribe((change) => {
-    if (change.id !== port.id || change.revision === null) return;
+export function followNewerV1(port: Readonly<{ id: string; opened: number; subscribe(listener: (change: Readonly<{ id: string; revision: number | null }>) => void): () => void; head(): Promise<number | null>; show(): void; quiet: number; delay(run: () => void, milliseconds: number): () => void }>): () => void {
+  let cancel: (() => void) | undefined, live = true, latest = port.opened;
+  const notice = (revision: number | null) => {
+    if (!live || revision === null || revision <= latest) return;
+    latest = revision;
     cancel?.();
-    cancel = port.delay(port.show, port.quiet);
-  });
+    cancel = port.delay(() => { cancel = undefined; if (live) port.show(); }, port.quiet);
+  };
+  const stop = port.subscribe((change) => { if (change.id === port.id) notice(change.revision); });
+  void port.head().then(notice, (error: unknown) => { if (live) console.error("[os-shell] the viewer could not read the stored revision", error); });
   return () => {
+    live = false;
     cancel?.();
     stop();
   };

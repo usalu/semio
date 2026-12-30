@@ -1,0 +1,5 @@
+# Vite input generation custody
+
+The Vite build owner now accepts the optional issued artifact-input scope and forwards it into the existing artifact reader inside the compiler capacity and additional-input scopes. The reader retains file digests for a scoped group and invokes the scope around the actual group task, allowing the site generation collector to verify its exact retained generations before and after the build body. The scope must accept one task and await it; an empty scoped group is refused. Unscoped callers keep their previous artifact reader and empty-input storage behavior.
+
+The neutral fixture exercises the actual extracted input owner under injected ports with SQLite expectations for scoped, ordinary and empty cases. It also checks missing, duplicate and early-returning scopes, and verifies forwarding and capacity ordering in the real Vite build source. Together with the existing Vite input suite, 7 tests passed (`20261228T121856623Z-64202-k0ubth`). No actual Vite build or semantic typecheck was run; the fixture uses controlled external effects.

@@ -22,3 +22,5 @@ cd ~/Documents/semio && find . \( -name .git -o -name .cache -o -name node_modul
 7. **m04 (Linux):** it refuses our key. Please do NOT restart it; tell us who can sit down at it.
 
 **A yes or no we need, no walk:** may the healers of other machines be paused? Either for the twelve endangered machines, or only for the one machine that is being changed (both variants: `rollout-plan-sync-program.md`).
+
+**g1-m04 and g1-m13, when they come back (29 December, 14:20):** both are off. m04 holds the old state of several plugins and has already put it over newer work once (norm, 20 December, 11:33 to 13:07). If it starts with the old sync program it may do so again. So: when either Mac is switched on, tell the main session first, before the sync there has run for a minute. m13 has work nobody has a copy of; my watcher fetches it at its first answer.

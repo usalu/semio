@@ -20,3 +20,35 @@ test("duplicate registrations retain ownership until the last release",()=>{
  const root=document.createElement("div");document.body.append(root);const first=registerShellActivityRoot(root),second=registerShellActivityRoot(root);
  try{first();first();expect(activeShellRoot()).toBe(root);second();expect(activeShellRoot()).toBeNull();}finally{first();second();root.remove();}
 });
+
+test("keeps activity and floating layers in the owning document", () => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const page = frame.contentDocument!;
+  const roots = { main: document.createElement("section"), one: page.createElement("section"), two: page.createElement("section") };
+  document.body.append(roots.main);
+  page.body.append(roots.one, roots.two);
+  const releases = Object.entries(roots).map(([id, root]) => {
+    root.id = id;
+    root.innerHTML = "<button data-layer></button>";
+    return registerShellActivityRoot(root);
+  });
+  try {
+    for (const row of fixture.pages) {
+      const root = roots[row.target as keyof typeof roots];
+      root.firstChild!.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      expect(shellInputRootV1(document)).toBe(roots.main);
+      expect(shellInputRootV1(page)?.id).toBe(row.frame);
+      expect(shellInputRootV1(page.defaultView)?.id).toBe(row.frame);
+      expect(shellInputLayersV1(page.body, "[data-layer]").map(layer => layer.parentElement?.id)).toEqual([row.frame]);
+      expect(shellOwnsInputV1(roots.main, page.body)).toBe(false);
+      expect(shellOwnsInputV1(root, root.firstChild)).toBe(true);
+    }
+    releases[2]!();
+    expect(shellInputRootV1(page)).toBe(roots.one);
+  } finally {
+    releases.forEach(release => release());
+    frame.remove();
+    roots.main.remove();
+  }
+});

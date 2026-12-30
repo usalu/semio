@@ -4,10 +4,57 @@
   "title": "ChangeZoneOccupancyProfile",
   "type": "object",
   "additionalProperties": false,
-  "required": ["mutation", "zoneId", "newOccupancyProfile"],
+  "required": [
+    "mutation",
+    "zoneId",
+    "newOccupancyProfile"
+  ],
   "properties": {
-    "mutation": { "const": "changeZoneOccupancyProfile" },
-    "zoneId": { "type": "string" },
-    "newOccupancyProfile": { "oneOf": [{ "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/OccupancyProfile" }, { "type": "null" }] }
+    "mutation": {
+      "const": "changeZoneOccupancyProfile"
+    },
+    "zoneId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Thermal zone",
+          "de": "Thermische Zone"
+        },
+        "description": {
+          "en": "The zone this mutation addresses.",
+          "de": "Das Objekt (Zone), das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "zone"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newOccupancyProfile": {
+      "oneOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/OccupancyProfile"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Occupancy profile",
+          "de": "Nutzungszeitprofil"
+        },
+        "description": {
+          "en": "Named occupancy schedule of DIN V 18599-10; empty keeps the entered occupancy.",
+          "de": "Benanntes Nutzungszeitprofil nach DIN V 18599-10; leer gilt die eingegebene Belegung."
+        },
+        "group": "zone",
+        "order": 20
+      }
+    }
   }
 }

@@ -1,6 +1,7 @@
 //! 🏷️ DIN V 18599 FieldSpec lookup — SI display units + en/de labels (longest-prefix + `[]` wildcards).
 
-use semio_s_plugin_norm_app_surface::{lookup_norm_field_meta, NormFieldChoice, FieldSpec, UnitId};
+use semio_s_artifact_norm_din18599_model::{HORIZONTAL_IRRADIANCE_LIMITS_W_M2, OUTDOOR_TEMPERATURE_LIMITS_C};
+use semio_s_plugin_norm_app_surface::{lookup_norm_field_meta, ClauseRef, FieldLabel, FieldRange, FieldSpec, NormFieldChoice, UnitId};
 
 const fn choice(value: &'static str, label_en: &'static str, label_de: &'static str) -> NormFieldChoice {
     NormFieldChoice { value, label_en, label_de }
@@ -15,6 +16,10 @@ const ATTACHMENT: &[NormFieldChoice] = &[
     choice("SemiDetached", "Semi-detached", "Doppelhaushälfte"),
     choice("EndTerrace", "End of terrace", "Reihenendhaus"),
     choice("MidTerrace", "Mid-terrace", "Reihenmittelhaus"),
+];
+const CONSTRUCTION_STATE: &[NormFieldChoice] = &[
+    choice("NewBuilding", "New building", "Neubau"),
+    choice("ExistingBuilding", "Existing building", "Bestandsgebäude"),
 ];
 const USE_CLASS: &[NormFieldChoice] = &[
     choice("Residential", "Residential · dwelling profile unspecified", "Wohnen · Wohngebäudeprofil offen"),
@@ -135,7 +140,19 @@ const THERMAL_MASS_CLASS: &[NormFieldChoice] = &[
     choice("Heavy", "Heavy (130 Wh/(m²·K))", "Schwer (130 Wh/(m²·K))"),
     choice("Custom", "Custom value", "Benutzerdefinierter Wert"),
 ];
-const BOOL_YES_NO: &[NormFieldChoice] = &[choice("true", "Yes", "Ja"), choice("false", "No", "Nein")];
+
+/// 📅️ One month of a climate list: its label, limits and step, with the Potsdam reference value beside the input.
+const fn month(label: FieldLabel, reference: FieldLabel, unit: UnitId, limits: (f64, f64), step: f64) -> FieldSpec {
+    FieldSpec { label, help: Some(reference), clause: Some(ClauseRef { family: "DIN V 18599-10:2018-09", part: "10", section: "7.1, Table E.6" }), range: Some(FieldRange::new(limits.0, limits.1)), step: Some(step), precision: 2, ..FieldSpec::quantity("", "", unit) }
+}
+
+const fn outdoor_temperature(en: &'static str, de: &'static str, reference_en: &'static str, reference_de: &'static str) -> FieldSpec {
+    month(FieldLabel::new(en, de), FieldLabel::new(reference_en, reference_de), UnitId::Celsius, OUTDOOR_TEMPERATURE_LIMITS_C, 0.1)
+}
+
+const fn horizontal_irradiance(en: &'static str, de: &'static str, reference_en: &'static str, reference_de: &'static str) -> FieldSpec {
+    month(FieldLabel::new(en, de), FieldLabel::new(reference_en, reference_de), UnitId::WattPerSquareMetre, HORIZONTAL_IRRADIANCE_LIMITS_W_M2, 1.0)
+}
 
 const TABLE: &[(&str, FieldSpec)] = &[
     ("buildingCategory", FieldSpec::choice("Building category", "Gebäudekategorie", BUILDING_CATEGORY)),
@@ -147,6 +164,18 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("gegQpFactor", FieldSpec::new("GEG QP factor", "GEG-QP-Faktor")),
     ("deltaUWbWM2k", FieldSpec::quantity("Thermal-bridge surcharge ΔU_WB", "Wärmebrückenzuschlag ΔU_WB", UnitId::WattPerSquareMetreKelvin)),
     ("automationClass", FieldSpec::choice("Automation class", "Automationsklasse", AUTOMATION)),
+    ("constructionState", FieldSpec::choice("Construction state", "Bauzustand", CONSTRUCTION_STATE)),
+    ("airTreatmentEvidence", FieldSpec::new("Air-treatment evidence", "Luftaufbereitungsnachweis")),
+    ("airTreatmentEvidence.period", FieldSpec::new("Period", "Zeitraum")),
+    ("airTreatmentEvidence.process", FieldSpec::new("Process", "Prozess")),
+    ("airTreatmentEvidence.indicatorKwhPerM3H", FieldSpec::new("Energy indicator (kWh/(m³/h))", "Energiekennwert (kWh/(m³/h))")),
+    ("airTreatmentEvidence.airflowM3H", FieldSpec::new("Supply airflow (m³/h)", "Zuluftvolumenstrom (m³/h)")),
+    ("airTreatmentEvidence.indicatorReference", FieldSpec::new("Indicator source", "Kennwertquelle")),
+    ("airTreatmentEvidence.airflowReference", FieldSpec::new("Airflow source", "Volumenstromquelle")),
+    ("thermalBridgeCorrection", FieldSpec::new("Thermal-bridge correction", "Wärmebrückenkorrektur")),
+    ("thermalBridgeCorrection.category", FieldSpec::new("Category", "Kategorie")),
+    ("thermalBridgeCorrection.coverageConfirmed", FieldSpec::new("Coverage confirmed", "Abdeckung bestätigt")),
+    ("thermalBridgeCorrection.bridges", FieldSpec::new("Corrected thermal bridges", "Korrigierte Wärmebrücken")),
     ("heating", FieldSpec::new("Heating system", "Heizungsanlage")),
     ("heating.generationEfficiency", FieldSpec::new("Heating generation efficiency", "Heizung Erzeugerwirkungsgrad")),
     ("heating.distributionEfficiency", FieldSpec::new("Heating distribution efficiency", "Heizung Verteilwirkungsgrad")),
@@ -176,10 +205,52 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("renewables.pvMonthly.meanPeakPowerKw", FieldSpec::new("PV mean peak power (kW)", "Mittlere PV-Peakleistung (kW)")),
     ("renewables.pvMonthly.performanceFactor", FieldSpec::new("PV system performance factor", "PV-Systemleistungsfaktor")),
     ("renewables.pvMonthly.planeIrradiationKwhM2", FieldSpec::new("Monthly irradiation on the module plane (kWh/m²)", "Monatliche Bestrahlung in Modulebene (kWh/m²)")),
+    ("renewables.windProduction", FieldSpec::new("Wind production evidence", "Nachweis des Windstromertrags")),
+    ("renewables.windProduction.nearBuilding", FieldSpec::new("Building-associated turbine", "Gebäudenahe Anlage")),
+    ("renewables.windProduction.hubHeightM", FieldSpec::new("Hub height (m)", "Nabenhöhe (m)")),
+    ("renewables.windProduction.heightExponent", FieldSpec::new("Terrain height exponent", "Geländeabhängiger Höhenexponent")),
+    ("renewables.windProduction.ratedPowerKw", FieldSpec::new("Rated net power (kW)", "Nettonennleistung (kW)")),
+    ("renewables.windProduction.windSpeedAt10mMps", FieldSpec::new("Monthly mean wind speed at 10 m (m/s)", "Monatsmittel der Windgeschwindigkeit in 10 m Höhe (m/s)")),
+    ("renewables.windProduction.windSource", FieldSpec::new("Wind data reference", "Winddatennachweis")),
+    ("renewables.windProduction.powerSource", FieldSpec::new("Power-curve reference", "Kennliniennachweis")),
+    ("renewables.windProduction.powerClasses", FieldSpec::new("Net power classes", "Netto-Leistungsklassen")),
+    ("renewables.heatLedCogeneration", FieldSpec::new("Annual cogeneration evidence", "Jährlicher KWK-Nachweis")),
+    ("renewables.heatLedCogeneration.heatLed", FieldSpec::new("Heat-led operation", "Wärmegeführter Betrieb")),
+    ("renewables.heatLedCogeneration.annualDeliveredHeatKwh", FieldSpec::new("Annual delivered heat (kWh/a)", "Gelieferte Jahreswärme (kWh/a)")),
+    ("renewables.heatLedCogeneration.networkEfficiency", FieldSpec::new("Network efficiency", "Nutzungsgrad des Wärmenetzes")),
+    ("renewables.heatLedCogeneration.cogenerationHeatShare", FieldSpec::new("Cogeneration heat share", "KWK-Anteil an der Wärme")),
+    ("renewables.heatLedCogeneration.electricityToHeatRatio", FieldSpec::new("Electricity-to-heat ratio", "Stromkennzahl")),
+    ("renewables.heatLedCogeneration.cogenerationTotalEfficiency", FieldSpec::new("Total cogeneration efficiency", "Gesamtnutzungsgrad der KWK-Anlage")),
+    ("renewables.heatLedCogeneration.peakHeatEfficiency", FieldSpec::new("Peak heat generator efficiency", "Nutzungsgrad des Spitzenlasterzeugers")),
+    ("renewables.heatLedCogeneration.reference", FieldSpec::new("Design reference", "Planungsnachweis")),
     ("renewables.solarThermalKwhA", FieldSpec::quantity("Solar thermal yield", "Solarthermie-Ertrag", UnitId::KilowattHourPerYear)),
     ("climate", FieldSpec::new("Monthly climate", "Monatsklima")),
     ("climate.thetaEC", FieldSpec::quantity("Monthly mean outdoor temperature θ_e", "Monatsmittelwert der Außentemperatur θ_e", UnitId::Celsius)),
+    ("climate.thetaEC[0]", outdoor_temperature("January θ_e", "Januar θ_e", "Potsdam reference climate: 1 °C", "Potsdamer Referenzklima: 1 °C")),
+    ("climate.thetaEC[1]", outdoor_temperature("February θ_e", "Februar θ_e", "Potsdam reference climate: 1.9 °C", "Potsdamer Referenzklima: 1,9 °C")),
+    ("climate.thetaEC[2]", outdoor_temperature("March θ_e", "März θ_e", "Potsdam reference climate: 4.7 °C", "Potsdamer Referenzklima: 4,7 °C")),
+    ("climate.thetaEC[3]", outdoor_temperature("April θ_e", "April θ_e", "Potsdam reference climate: 9.2 °C", "Potsdamer Referenzklima: 9,2 °C")),
+    ("climate.thetaEC[4]", outdoor_temperature("May θ_e", "Mai θ_e", "Potsdam reference climate: 14.1 °C", "Potsdamer Referenzklima: 14,1 °C")),
+    ("climate.thetaEC[5]", outdoor_temperature("June θ_e", "Juni θ_e", "Potsdam reference climate: 16.7 °C", "Potsdamer Referenzklima: 16,7 °C")),
+    ("climate.thetaEC[6]", outdoor_temperature("July θ_e", "Juli θ_e", "Potsdam reference climate: 19 °C", "Potsdamer Referenzklima: 19 °C")),
+    ("climate.thetaEC[7]", outdoor_temperature("August θ_e", "August θ_e", "Potsdam reference climate: 18.6 °C", "Potsdamer Referenzklima: 18,6 °C")),
+    ("climate.thetaEC[8]", outdoor_temperature("September θ_e", "September θ_e", "Potsdam reference climate: 14.3 °C", "Potsdamer Referenzklima: 14,3 °C")),
+    ("climate.thetaEC[9]", outdoor_temperature("October θ_e", "Oktober θ_e", "Potsdam reference climate: 9.5 °C", "Potsdamer Referenzklima: 9,5 °C")),
+    ("climate.thetaEC[10]", outdoor_temperature("November θ_e", "November θ_e", "Potsdam reference climate: 4.1 °C", "Potsdamer Referenzklima: 4,1 °C")),
+    ("climate.thetaEC[11]", outdoor_temperature("December θ_e", "Dezember θ_e", "Potsdam reference climate: 0.9 °C", "Potsdamer Referenzklima: 0,9 °C")),
     ("climate.gHWM2", FieldSpec::quantity("Monthly mean global irradiance on the horizontal", "Monatsmittelwert der Globalstrahlung auf die Horizontale", UnitId::WattPerSquareMetre)),
+    ("climate.gHWM2[0]", horizontal_irradiance("January G_h", "Januar G_h", "Potsdam reference climate: 29 W/m²", "Potsdamer Referenzklima: 29 W/m²")),
+    ("climate.gHWM2[1]", horizontal_irradiance("February G_h", "Februar G_h", "Potsdam reference climate: 44 W/m²", "Potsdamer Referenzklima: 44 W/m²")),
+    ("climate.gHWM2[2]", horizontal_irradiance("March G_h", "März G_h", "Potsdam reference climate: 97 W/m²", "Potsdamer Referenzklima: 97 W/m²")),
+    ("climate.gHWM2[3]", horizontal_irradiance("April G_h", "April G_h", "Potsdam reference climate: 189 W/m²", "Potsdamer Referenzklima: 189 W/m²")),
+    ("climate.gHWM2[4]", horizontal_irradiance("May G_h", "Mai G_h", "Potsdam reference climate: 221 W/m²", "Potsdamer Referenzklima: 221 W/m²")),
+    ("climate.gHWM2[5]", horizontal_irradiance("June G_h", "Juni G_h", "Potsdam reference climate: 241 W/m²", "Potsdamer Referenzklima: 241 W/m²")),
+    ("climate.gHWM2[6]", horizontal_irradiance("July G_h", "Juli G_h", "Potsdam reference climate: 210 W/m²", "Potsdamer Referenzklima: 210 W/m²")),
+    ("climate.gHWM2[7]", horizontal_irradiance("August G_h", "August G_h", "Potsdam reference climate: 180 W/m²", "Potsdamer Referenzklima: 180 W/m²")),
+    ("climate.gHWM2[8]", horizontal_irradiance("September G_h", "September G_h", "Potsdam reference climate: 127 W/m²", "Potsdamer Referenzklima: 127 W/m²")),
+    ("climate.gHWM2[9]", horizontal_irradiance("October G_h", "Oktober G_h", "Potsdam reference climate: 77 W/m²", "Potsdamer Referenzklima: 77 W/m²")),
+    ("climate.gHWM2[10]", horizontal_irradiance("November G_h", "November G_h", "Potsdam reference climate: 31 W/m²", "Potsdamer Referenzklima: 31 W/m²")),
+    ("climate.gHWM2[11]", horizontal_irradiance("December G_h", "Dezember G_h", "Potsdam reference climate: 17 W/m²", "Potsdamer Referenzklima: 17 W/m²")),
     ("climateTable", FieldSpec::new("Climate table", "Klimatabelle")),
     ("climateTable.childId", FieldSpec::new("Climate table id", "Klimatabellen-ID")),
     ("climateTable.target", FieldSpec::new("Climate table target", "Klimatabellen-Ziel")),
@@ -198,6 +269,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("elements[].tiltDeg", FieldSpec::quantity("Tilt", "Neigung", UnitId::Degree)),
     ("elements[].gValue", FieldSpec::new("g-value", "g-Wert")),
     ("elements[].fc", FieldSpec::new("Shading factor Fc", "Abminderungsfaktor Fc")),
+    ("elements[].transparentAreaRatio", FieldSpec::new("Transparent area ratio", "Transparenter Flächenanteil")),
     ("elements[].adjacency", FieldSpec::choice("Adjacency", "Angrenzung", ADJACENCY)),
     ("elements[].labelEn", FieldSpec::new("Label (EN)", "Bezeichnung (EN)")),
     ("elements[].labelDe", FieldSpec::new("Label (DE)", "Bezeichnung (DE)")),
@@ -206,6 +278,20 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("zones[].usageProfile", FieldSpec::choice("Usage profile", "Nutzungsprofil", USAGE_PROFILE)),
     ("zones[].fanSchedule", FieldSpec::choice("Ventilation operating schedule", "Lüftungsbetriebszeit", FAN_SCHEDULE)),
     ("zones[].occupancyProfile", FieldSpec::choice("Occupancy profile", "Nutzungszeitprofil", OCCUPANCY_PROFILE)),
+    ("zones[].facadeDaylight", FieldSpec::new("Façade daylight evidence", "Fassaden-Tageslichtnachweis")),
+    ("zones[].facadeDaylight.roomDepthM", FieldSpec::new("Room depth (m)", "Raumtiefe (m)")),
+    ("zones[].facadeDaylight.roomWidthM", FieldSpec::new("Room width (m)", "Raumbreite (m)")),
+    ("zones[].facadeDaylight.openingWidthM", FieldSpec::new("Opening width (m)", "Öffnungsbreite (m)")),
+    ("zones[].facadeDaylight.lintelHeightM", FieldSpec::new("Lintel height (m)", "Sturzhöhe (m)")),
+    ("zones[].facadeDaylight.workPlaneHeightM", FieldSpec::new("Work-plane height (m)", "Höhe der Nutzebene (m)")),
+    ("zones[].facadeDaylight.allowExtendedDepth", FieldSpec::new("Allow extended daylight depth", "Erweiterte Tageslichttiefe zulassen")),
+    ("zones[].facadeDaylight.reference", FieldSpec::new("Measurement reference", "Messnachweis")),
+    ("zones[].lightingRoomIndex", FieldSpec::new("Artificial-light room geometry", "Kunstlicht-Raumgeometrie")),
+    ("zones[].lightingRoomIndex.roomLengthM", FieldSpec::new("Room length (m)", "Raumlänge (m)")),
+    ("zones[].lightingRoomIndex.roomWidthM", FieldSpec::new("Room width (m)", "Raumbreite (m)")),
+    ("zones[].lightingRoomIndex.luminaireHeightM", FieldSpec::new("Luminaire-plane height (m)", "Höhe der Leuchtenebene (m)")),
+    ("zones[].lightingRoomIndex.workPlaneHeightM", FieldSpec::new("Work-plane height (m)", "Höhe der Nutzebene (m)")),
+    ("zones[].lightingRoomIndex.reference", FieldSpec::new("Measurement reference", "Messnachweis")),
     ("zones[].areaM2", FieldSpec::quantity("Zone area", "Zonenfläche", UnitId::SquareMetre)),
     ("zones[].volumeM3", FieldSpec::quantity("Zone volume", "Zonenvolumen", UnitId::CubicMetre)),
     ("zones[].thetaIHeatC", FieldSpec::quantity("Indoor heating setpoint", "Heizsolltemperatur", UnitId::Celsius)),
@@ -233,9 +319,9 @@ pub fn din18599_field_meta(path: &str) -> Option<FieldSpec> {
     semio_s_plugin_norm_app_surface::admit_list_meta(
         semio_s_plugin_norm_app_surface::admit_field_meta(
         describe_din18599_field(path),
-        semio_s_artifact_norm_din18599_mutations::EDIT_RULES.can_set_field(path),
+        semio_s_artifact_norm_din18599_mutations::can_set_field(path),
         ),
         semio_s_artifact_norm_din18599_mutations::EDIT_RULES.can_insert_item(path),
-        semio_s_artifact_norm_din18599_mutations::EDIT_RULES.can_remove_item(path, semio_s_artifact_norm_din18599_mutations::ID_REMOVALS.iter().map(|rule| rule.path)),
+        semio_s_artifact_norm_din18599_mutations::can_remove_item(path),
     )
 }

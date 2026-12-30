@@ -2,7 +2,7 @@
 //! transform/UV-unwrap operation runs here). The app-wide paint tools also accept gestures from the UV
 //! window.
 
-use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
+use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, ModelCamera};
 use semio_s_artifact_lowpoly_lowpoly_engine::LowpolyDocument;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
 use semio_s_artifact_lowpoly_lowpoly_view::{document_object_row_id, document_target_row_id, is_paint_tool, LowpolyView, LowpolyWorldSelection, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN};
@@ -18,11 +18,8 @@ use semio_plugin::{scene_surface, world3d_scene, InteractionRef, PluginAssemblyE
 pub const LOWPOLY_PLAY_WINDOW_MAIN: &str = "lowpoly-main";
 pub const LOWPOLY_PLAY_BODY_MAIN: &str = "lowpoly.play.main";
 const LOWPOLY_PLAY_SURFACE_MAIN: &str = "lowpoly.play.main";
-/// 🧰️ The transform gumball utility a Model window falls back to when the host hasn't set an active utility.
-pub const LOWPOLY_TRANSFORM_UTILITY_DEFAULT: &str = "move";
-
 /// 📇️ Every action this window scopes — the canvas paint gestures it shares with the UV window; the whole-artifact verbs are commands.
-pub const LOWPOLY_MAIN_ACTIONS: &[&str] = &["paintFill", "fillBucket", "worldPointerDown", "worldPointerMove", "worldPointerUp", "canvasEscape"];
+pub const LOWPOLY_MAIN_ACTIONS: &[&str] = &["paintFill", "fillBucket", "worldPointerDown", "worldPointerMove", "worldPointerUp", "worldPointerCancel", "canvasEscape"];
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -69,7 +66,7 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels) -> Vec<Wi
 /// now threads the live `InteractionView`, so the scene carries what `World3dHost` needs to pick and
 /// paint the mesh domain — `targets`/`selectionMode` (the granularity the next pick addresses),
 /// `componentIds` on the active object, the selected object `ids`, and the gumball anchor.
-fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, active_control: &str, selection: &LowpolyWorldSelection) -> String {
+fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, active_control: &str, selection: &LowpolyWorldSelection, camera: &ModelCamera) -> String {
     let config = view.config;
     let paint = is_paint_tool(active_control);
     let interaction_mode = if paint { "paint" } else { "model" };
@@ -120,10 +117,9 @@ fn world_selection_json_for(view: LowpolyView<'_>, loaded: &LowpolyDocument, act
     if let Some(operation) = &operation {
         entries.push(("engagementGesture".to_string(), semio_framework_value::DslValue::Bool(true)));
         if operation.kind.granularity().is_none() || operation.selection.count > 0 {
-            let view = params.get(framing::CAMERA_VIEW_PARAM).and_then(|value| value.as_str()).unwrap_or_default();
-            let (right, up) = framing::screen_axes(config.world_camera_position, config.world_camera_target, view);
+            let (right, up) = framing::screen_axes(camera.position, camera.target, &camera.view);
             let plane = semio_framework_value::DslValue::object([
-                ("origin".to_string(), semio_framework_value::ToValue::to_value(&config.world_camera_target)),
+                ("origin".to_string(), semio_framework_value::ToValue::to_value(&camera.target)),
                 ("xAxis".to_string(), semio_framework_value::ToValue::to_value(&right)),
                 ("yAxis".to_string(), semio_framework_value::ToValue::to_value(&up)),
             ]);
@@ -366,20 +362,16 @@ fn world_instances_json(view: LowpolyView<'_>) -> String {
     semio_framework_pack_json::to_json_string(&instances)
 }
 
-pub fn render(view: LowpolyView<'_>, loaded: Option<&LowpolyDocument>, active_control: &str, selection: &LowpolyWorldSelection, labels: &LowpolyLabels, preview_lines: Option<String>) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+pub fn render(view: LowpolyView<'_>, loaded: Option<&LowpolyDocument>, active_control: &str, selection: &LowpolyWorldSelection, labels: &LowpolyLabels, preview_lines: Option<String>, camera: &ModelCamera) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     let config = view.config;
     match loaded {
         Some(loaded) => {
             let params = semio_s_artifact_lowpoly_lowpoly_view::utility_params_value(config);
-            let camera_json = |view: &str, projection: &str| {
-                let text = |key: &str| params.get(key).and_then(|value| value.as_str()).unwrap_or_default().to_string();
-                framing::camera_json(config.world_camera_position, config.world_camera_target, config.world_camera_fov, &text(view), &text(projection))
-            };
             let mut scene = world3d_scene(
-                camera_json(framing::CAMERA_VIEW_PARAM, framing::CAMERA_PROJECTION_PARAM),
+                framing::camera_json(camera.position, camera.target, camera.fov, &camera.view, &camera.projection),
                 meshes_json(view.snapshot, matches!(shading(&params).as_str(), "solid" | "orientation")).map_err(|error| PluginAssemblyError::new("lowpoly.render", error.to_string()))?,
                 world_instances_json(view),
-                world_selection_json_for(view, loaded, active_control, selection),
+                world_selection_json_for(view, loaded, active_control, selection, camera),
                 &semio_s_artifact_lowpoly_lowpoly_config::lowpoly_sun_config(config),
             );
             scene.engagement_preview_json = preview_lines;
@@ -406,7 +398,7 @@ mod tests {
         let config = LowpolyConfig::default();
         for mode in ["vertex", "edge", "face"] {
             let selection = LowpolyWorldSelection { granularity: mode.into(), active_object_id: object_id.clone(), component_ids: vec![0], ..Default::default() };
-            let json = world_selection_json_for(LowpolyView { snapshot, config: &config }, &doc, "move", &selection);
+            let json = world_selection_json_for(LowpolyView { snapshot, config: &config }, &doc, "move", &selection, &ModelCamera::default());
             let value: serde_json::Value = serde_json::from_str(&json).unwrap();
             assert_eq!(value["ids"], serde_json::json!([]));
             assert_eq!(value["gumballSelectionIds"], serde_json::json!([document_target_row_id(&object_id, mode, 0)]));

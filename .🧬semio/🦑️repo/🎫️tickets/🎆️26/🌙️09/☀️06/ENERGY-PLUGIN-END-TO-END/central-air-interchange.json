@@ -1,0 +1,12 @@
+{
+  "energyplusCoverage": {
+    "type": "object",
+    "properties": {
+      "air_system_designs": {"type": "array", "maxItems": 0}
+    }
+  },
+  "cases": [
+    {"fixture": "🌬️central-air/🔣️.json", "energyplus": false},
+    {"fixture": "🏛️bestest-600/🔋️model.json", "energyplus": true}
+  ]
+}

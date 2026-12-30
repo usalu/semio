@@ -13,7 +13,7 @@ pub struct ChangeStageActivity {
     pub new_activity: String,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStageActivity where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_stage_activity::ChangeStageActivity> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStageActivity where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeStageActivity> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "stage-activity",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeStageActivity wher
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeStageActivity where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_stage_activity::ChangeStageActivity> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeStageActivity where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeStageActivity> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_stage_activity::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_stage_activity::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

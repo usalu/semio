@@ -2,6 +2,7 @@
  * @see ../../🟦️.ts
  * @see ../../../../../../../../../../🔨️modules/⏳️async/🔔️event-wait/🟦️.ts */
 import {afterAll,expect,test} from "bun:test";
+import {createHash} from "node:crypto";
 import {existsSync,mkdtempSync,realpathSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -59,3 +60,37 @@ test("a response after cancellation does not mark the fleet reachable",async()=>
  const vector=(await import("./🔣️late.json",{with:{type:"json"}})).default,stop=new AbortController(),settings=settingsOf(),client=createFleetClientV1(settings,{fetch:(async()=>{stop.abort();return new Response(null,{status:vector.status});}) as typeof fetch});
  expect(await client.hasResult("a".repeat(64),stop.signal)).toBeUndefined();expect(existsSync(join(settings.stateDirectory,vector.marker))).toBe(false);
 });
+
+test("fleet HTTP bounds stalled and late bodies even when transport ignores abort", async()=>{
+ const rows=(await import("./🔣️http-bound.json",{with:{type:"json"}})).default;
+ const hash=createHash("sha256").update("ok").digest("hex");
+ for(const [index,row] of rows.entries()){
+  let cancelled=0,answered=false,receivedAbort=false,turns=0,timer:ReturnType<typeof setTimeout>|undefined;
+  const settings={...settingsOf("1"),stateDirectory:join(root,String(index))}, {controller,listening}=countedController();
+  const client=createFleetClientV1(settings,{fetch:(async(url:RequestInfo|URL,init?:RequestInit)=>{
+   if(String(url).endsWith("/healthz"))return new Response(null,{status:200});
+   turns++;
+   init!.signal!.addEventListener("abort",()=>{receivedAbort=true;},{once:true});
+   const body=new ReadableStream<Uint8Array>({
+    start(stream){if(row.transport==="complete"){stream.enqueue(new TextEncoder().encode("ok"));stream.close();}},
+    cancel(){cancelled++;return Promise.reject(Error("late cancellation diagnostic"));},
+   });
+   if(row.transport==="late"||row.transport==="late-fault")await new Promise<void>(done=>setTimeout(done,150));
+   answered=true;
+   if(row.transport==="late-fault")throw Error("late transport diagnostic");
+   return new Response(body,{status:200});
+  }) as typeof fetch});
+  if(row.stop==="parent")timer=setTimeout(()=>controller.abort(Error("parent cancelled")),20);
+  try{
+   const pending=client.getBlob(hash,2,controller.signal);
+   const answer=await Promise.race([pending,new Promise<"watchdog">(done=>{const guard=setTimeout(()=>done("watchdog"),1600);void pending.then(()=>clearTimeout(guard),()=>clearTimeout(guard));})]);
+   expect(answer,row.transport).not.toBe("watchdog");
+   expect(answer instanceof Uint8Array?new TextDecoder().decode(answer):null,row.transport).toBe(row.result);
+   expect(listening(),row.transport).toBe(0);
+   if(row.transport.startsWith("late")){expect(answered,row.transport).toBe(false);await new Promise(done=>setTimeout(done,170));}
+   expect(cancelled,row.transport).toBe(row.cancelledBodies);
+   expect(receivedAbort,row.transport).toBe(true);
+   expect(turns,row.transport).toBe(1);
+  }finally{if(timer!==undefined)clearTimeout(timer);}
+ }
+},10000);

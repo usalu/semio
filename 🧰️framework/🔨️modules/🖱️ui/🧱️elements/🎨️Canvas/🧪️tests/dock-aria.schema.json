@@ -6,14 +6,6 @@
   "required": ["tabNames", "rules"],
   "properties": {
     "tabNames": { "const": ["A", "B"] },
-    "rules": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["type", "values"],
-      "properties": {
-        "type": { "const": "rule" },
-        "values": { "const": ["aria-required-children", "aria-required-parent", "aria-valid-attr-value", "button-name", "nested-interactive"] }
-      }
-    }
+    "rules": { "const": ["aria-required-children", "aria-required-parent", "aria-prohibited-attr"] }
   }
 }

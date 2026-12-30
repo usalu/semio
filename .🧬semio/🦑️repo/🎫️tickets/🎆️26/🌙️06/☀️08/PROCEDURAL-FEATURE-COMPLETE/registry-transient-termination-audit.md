@@ -1,0 +1,7 @@
+# Descriptor registry transient and termination
+
+Run `20261227T065620714Z-47950-rn5lg0` reports exit 143 after 3,534,134 ms. The log shows the watchdog warning after two minutes without output explicitly says nothing has been cancelled, followed by scheduler completion and more workspace-selection progress. No observed record identifies the signal sender or proves a one-hour timeout, warden termination, or watchdog termination.
+
+The transient line is printed by `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/📥️dependencies/🟢️ready/💾️storage/🟦️.ts` in `captureTransientFetchedV1` when `captureFetchedV1` returns no receipt. That function can decline for lock discovery, bounds, lock classification, registry view, or receipt validation as well as missing archives, so the wording alone does not identify a missing package or fatal error. Its first appearance was followed by planning and scheduler compilation.
+
+`withRepositoryCargoRegistryReadyOnceV1` treats this as a miss, then enters the sanctioned compiler workspace write custody and exclusive fetch lease, checks source integrity, runs its owned fleet-aware Cargo fetch callback, and tries to capture an owned ready/fetched receipt before lending the registry reader. Normal retry already exercises this recovery. If that path emits a concrete Cargo failure, diagnose its named package and source under the same retained capture; do not infer a hydration requirement solely from the transient line. No builds, cache mutations, or duplicate producers were started in this audit.

@@ -1,0 +1,79 @@
+[
+  {
+    "kind": "ready",
+    "events": [
+      "state",
+      "observe",
+      "pins",
+      "request",
+      "publish",
+      "receipt"
+    ],
+    "ok": true
+  },
+  {
+    "kind": "waiting",
+    "events": [
+      "state",
+      "wait",
+      "state",
+      "observe",
+      "pins",
+      "request",
+      "publish",
+      "receipt"
+    ],
+    "ok": true
+  },
+  {
+    "kind": "parent-failed",
+    "events": [
+      "state"
+    ],
+    "ok": false
+  },
+  {
+    "kind": "pin-failed",
+    "events": [
+      "state",
+      "observe",
+      "pins"
+    ],
+    "ok": false
+  },
+  {
+    "kind": "request-changed",
+    "events": [
+      "state",
+      "observe",
+      "pins",
+      "request"
+    ],
+    "ok": false
+  },
+  {
+    "kind": "publish-failed",
+    "events": [
+      "state",
+      "observe",
+      "pins",
+      "request",
+      "publish"
+    ],
+    "ok": false
+  },
+  {
+    "kind": "aborted",
+    "events": [],
+    "ok": false
+  },
+  {
+    "kind": "abort-after-pins",
+    "events": [
+      "state",
+      "observe",
+      "pins"
+    ],
+    "ok": false
+  }
+]

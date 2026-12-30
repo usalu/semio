@@ -1,0 +1,171 @@
+{
+ "factor": 2,
+ "cases": [
+  {
+   "name": "the run of 30 December on a small worker",
+   "stage": "dependencies",
+   "floor": 2338,
+   "runs": [
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "growthMegabytes": 11
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "growthMegabytes": 34
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "growthMegabytes": null
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "interrupted",
+     "growthMegabytes": 3747,
+     "stopBy": {
+      "reason": "cancel"
+     }
+    }
+   ],
+   "expected": 7494
+  },
+  {
+   "name": "a second, shorter try does not lower it",
+   "stage": "dependencies",
+   "floor": 2338,
+   "runs": [
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "growthMegabytes": null
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "interrupted",
+     "growthMegabytes": 3747,
+     "stopBy": {
+      "reason": "cancel"
+     }
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "interrupted",
+     "growthMegabytes": 1900,
+     "stopBy": {
+      "reason": "cancel"
+     }
+    }
+   ],
+   "expected": 7494
+  },
+  {
+   "name": "a small growth still keeps the floor of the guard free",
+   "stage": "dependencies",
+   "floor": 2338,
+   "runs": [
+    {
+     "stage": "dependencies",
+     "outcome": "interrupted",
+     "growthMegabytes": 500,
+     "stopBy": {
+      "reason": "cancel"
+     }
+    }
+   ],
+   "expected": 2838
+  },
+  {
+   "name": "a success forgets it",
+   "stage": "dependencies",
+   "floor": 2338,
+   "runs": [
+    {
+     "stage": "dependencies",
+     "outcome": "interrupted",
+     "growthMegabytes": 3747,
+     "stopBy": {
+      "reason": "cancel"
+     }
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "ok",
+     "growthMegabytes": null
+    }
+   ],
+   "expected": null
+  },
+  {
+   "name": "another stage teaches nothing",
+   "stage": "dependencies",
+   "floor": 2338,
+   "runs": [
+    {
+     "stage": "workspace",
+     "outcome": "interrupted",
+     "growthMegabytes": 3747,
+     "stopBy": {
+      "reason": "cancel"
+     }
+    }
+   ],
+   "expected": null
+  },
+  {
+   "name": "a stop for memory says nothing about the disk",
+   "stage": "dependencies",
+   "floor": 2338,
+   "runs": [
+    {
+     "stage": "dependencies",
+     "outcome": "interrupted",
+     "growthMegabytes": 2622
+    }
+   ],
+   "expected": null
+  },
+  {
+   "name": "a stop for a stall says nothing about the disk",
+   "stage": "dependencies",
+   "floor": 2338,
+   "runs": [
+    {
+     "stage": "dependencies",
+     "outcome": "stalled",
+     "growthMegabytes": 2966,
+     "stopBy": {
+      "reason": "stall"
+     }
+    }
+   ],
+   "expected": null
+  },
+  {
+   "name": "an unmeasured or empty growth says nothing",
+   "stage": "dependencies",
+   "floor": 2338,
+   "runs": [
+    {
+     "stage": "dependencies",
+     "outcome": "interrupted",
+     "growthMegabytes": null,
+     "stopBy": {
+      "reason": "cancel"
+     }
+    },
+    {
+     "stage": "dependencies",
+     "outcome": "interrupted",
+     "growthMegabytes": 0,
+     "stopBy": {
+      "reason": "cancel"
+     }
+    }
+   ],
+   "expected": null
+  }
+ ]
+}

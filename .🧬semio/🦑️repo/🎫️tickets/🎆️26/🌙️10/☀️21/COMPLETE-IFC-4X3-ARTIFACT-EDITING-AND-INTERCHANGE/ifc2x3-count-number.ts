@@ -1,0 +1,7 @@
+export type CountNumber=Readonly<{kind:"integer";token:string}|{kind:"real";token:string;negative:boolean;coefficient:string;exponent:number}>;
+/** 🔢 Preserve the exchange primitive and exact decimal value of a bounded IFC NUMBER. */
+export function parseCountNumber(input:string):CountNumber{
+ if(typeof input!=="string"||input.length<1||input.length>128)throw Error("ifc.count.input");
+ const integer=/^([+-]?)([0-9]+)$/.exec(input);if(integer){const digits=integer[2]!.replace(/^0+/,"")||"0";return Object.freeze({kind:"integer",token:(integer[1]==="-"&&digits!=="0"?"-":"")+digits})}
+ const real=/^([+-]?)([0-9]+)\.([0-9]*)(?:[eE]([+-]?[0-9]+))?$/.exec(input);if(!real)throw Error("ifc.count.input");const power=real[4]===undefined?0:Number(real[4]);if(!Number.isSafeInteger(power)||Math.abs(power)>4096)throw Error("ifc.count.range");let coefficient=(real[2]!+real[3]!).replace(/^0+/,"");const negative=real[1]==="-";if(!coefficient)return Object.freeze({kind:"real",token:(negative?"-":"")+"0.E0",negative,coefficient:"0",exponent:0});let exponent=power-real[3]!.length;while(coefficient.endsWith("0")){coefficient=coefficient.slice(0,-1);exponent++}if(!Number.isSafeInteger(exponent)||Math.abs(exponent)>4096)throw Error("ifc.count.range");const token=(negative?"-":"")+coefficient+".E"+exponent;if(!Number.isFinite(Number(token)))throw Error("ifc.count.range");return Object.freeze({kind:"real",token,negative,coefficient,exponent});
+}

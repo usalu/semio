@@ -1,0 +1,14 @@
+[
+  {
+    "index": 0,
+    "expectedVisits": 1
+  },
+  {
+    "index": 3,
+    "expectedVisits": 4
+  },
+  {
+    "index": 999,
+    "expectedVisits": 1000
+  }
+]

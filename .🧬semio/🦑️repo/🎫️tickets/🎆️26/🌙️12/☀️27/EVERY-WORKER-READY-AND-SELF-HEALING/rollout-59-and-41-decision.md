@@ -1,5 +1,7 @@
 # Decision: start program 59 and mesh program 41
 
+> **30 December, 06:35: no machine is copied completely in the strict sense.** Left out are files over 1 MB, ticket folders, folders unchanged for 14 days and edits of equal size older than 72 hours; the newest edits may have gaps too (`young-copy.py`), `slow-copy.py` makes them again. The full looks stand. No reset, restart or healer change rests on a copy named here alone.
+
 > **29 December, 00:20: do not say yes to anything here yet, not even to step 1.** Ten machines (m01, m02, m03, m06, m11, m12, m13, m15, m17, m20) only receive and have not sent their own changes, some since 21 December. Step 1 restarts every daemon, and a restart can make them send days of old work over newer texts. First that work is saved. The same holds for every new native binary: its source asks for the missing permission again and again and would start the sending even without a restart.
 
 28 December 2026, 23:15. Details: `rollout-59-and-41.md` in the ticket FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS.

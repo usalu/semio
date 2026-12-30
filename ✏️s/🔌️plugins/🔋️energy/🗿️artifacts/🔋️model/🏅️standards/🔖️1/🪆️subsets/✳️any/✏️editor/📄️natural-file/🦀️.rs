@@ -5,6 +5,7 @@ use semio_framework::Severity;
 use semio_plugin::{MediaError, NaturalFileCodec, NaturalFileNotice, NaturalFileStream, NATURAL_FILE_PORT};
 use semio_s_artifact_energy_model_import::{any::{deserialize_bytes, ImportError}, idf::IdfImportError};
 use semio_ui_locale::LocalizedLabel;
+use super::{CENTRAL_AIR_EXPORT_CODE, CENTRAL_AIR_EXPORT_DE, CENTRAL_AIR_EXPORT_EN};
 
 /// 🪪️ The natural file declaration: IDF is what Save writes and the format the shell routes `.idf` files by.
 pub const CODEC: NaturalFileCodec = NaturalFileCodec { format_kind: "s.stdio.idf@25.2", extension: ".idf", media_type: "text/plain", binary: true };
@@ -31,6 +32,7 @@ pub fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
             ("energy.export.not-utf8", LocalizedLabel::native("Nothing was exported: the written text is not UTF-8.", "Nichts wurde exportiert: Der geschriebene Text ist kein UTF-8.")),
             ("energy.export.model", LocalizedLabel::native("Nothing was exported: the model cannot be read.", "Nichts wurde exportiert: Das Modell kann nicht gelesen werden.")),
             ("energy.export.refused", LocalizedLabel::native("Nothing was exported: the file cannot be written as {format}.", "Nichts wurde exportiert: Die Datei kann nicht als {format} geschrieben werden.")),
+            (CENTRAL_AIR_EXPORT_CODE, LocalizedLabel::native(CENTRAL_AIR_EXPORT_EN, CENTRAL_AIR_EXPORT_DE)),
             ("energy.export.no-run", LocalizedLabel::native("There are no simulation results yet. Run the simulation first.", "Es gibt noch keine Simulationsergebnisse. Zuerst die Simulation ausführen.")),
             ("energy.export.format", LocalizedLabel::native("Unknown file format: {format}.", "Unbekanntes Dateiformat: {format}.")),
         ]

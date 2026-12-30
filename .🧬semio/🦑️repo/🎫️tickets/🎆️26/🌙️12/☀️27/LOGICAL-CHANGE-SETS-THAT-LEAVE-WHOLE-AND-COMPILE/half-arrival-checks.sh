@@ -1,0 +1,2 @@
+cd /Users/ueli/Documents/semio
+nice -n 10 repo --language=en stage test /Users/ueli/.local/share/semio/half-arrival-stage -- "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🛬️arrival/🧩️half/🧪️tests/🟦️.test.ts" "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🛬️arrival/🧪️tests/🟦️.test.ts" "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🧩️change-group/🛬️arrival/🧪️tests/🗄️hub-only.test.ts"; echo "TEST EXIT $?"

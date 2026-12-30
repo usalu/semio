@@ -1,0 +1,12 @@
+{
+  "partSize": [10, 10, 10],
+  "containerSize": [100, 100, 100],
+  "pin": [10, 10, 5],
+  "drag": [30, 10, 5],
+  "initialPartQuantity": 2,
+  "increasedPartQuantity": 3,
+  "initialStockQuantity": 1,
+  "increasedStockQuantity": 2,
+  "partMapping": [1],
+  "stockMapping": [1]
+}

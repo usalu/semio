@@ -1,0 +1,36 @@
+{
+  "title": "Audit cold Staffage model critical path",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Read-only profile of sealed direct model startup: measure the critical chain, especially selected volume response to first ready, and identify an independently actionable cross-platform optimization. Do not edit runtime.",
+  "summary": "Profiled two exact cold model runs, identified repeated posed-vertex camera bounds as the largest named sampled hotspot, and documented a scoped initial-fit optimization plus independent rendition-transfer observation. No runtime edits.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 07:44:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Read-only profile of sealed direct model startup: measure the critical chain, especially selected volume response to first ready, and identify an independently actionable cross-platform optimization. Do not edit runtime."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:49:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Profiled two exact cold model runs, identified repeated posed-vertex camera bounds as the largest named sampled hotspot, and documented a scoped initial-fit optimization plus independent rendition-transfer observation. No runtime edits.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/AUDIT-COLD-STAFFAGE-MODEL-CRITICAL-PATH/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/AUDIT-COLD-STAFFAGE-MODEL-CRITICAL-PATH/profile.cjs"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "label": "legacy scope uses the launching workspace",
+    "origin": null,
+    "cut": false,
+    "pin": false,
+    "accepted": true
+  },
+  {
+    "label": "explicit managed origin for a pinned compact release",
+    "origin": "overlay",
+    "cut": true,
+    "pin": true,
+    "accepted": true
+  },
+  {
+    "label": "explicit managed origin without a native cut",
+    "origin": "overlay",
+    "cut": false,
+    "pin": true,
+    "accepted": false
+  },
+  {
+    "label": "explicit managed origin without a candidate pin",
+    "origin": "overlay",
+    "cut": true,
+    "pin": false,
+    "accepted": false
+  },
+  {
+    "label": "relative managed origin",
+    "origin": "relative",
+    "cut": true,
+    "pin": true,
+    "accepted": false
+  }
+]

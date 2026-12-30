@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "budgets": [0, 1, 8],
+  "supportedBlends": [
+    ["norm","normal"],["mul ","multiply"],["scrn","screen"],["over","overlay"],
+    ["dark","darken"],["lite","lighten"],["div ","colorDodge"],["idiv","colorBurn"],
+    ["hLit","hardLight"],["sLit","softLight"],["diff","difference"],["smud","exclusion"],
+    ["hue ","hue"],["sat ","saturation"],["colr","color"],["lum ","luminosity"]
+  ],
+  "cases": [
+    {"id":"pixel-offset","kind":"pixel","rect":[0,-1,2,1],"opacity":128,"flags":2,"blend":"norm","expect":{"visible":false,"alphaLocked":false,"locked":false,"mode":"normal","x":0,"y":1,"losses":[]}},
+    {"id":"pixel-alpha-lock","kind":"pixel","flags":1,"blocks":[{"key":"lspf","data":[0,0,0,1]}],"expect":{"visible":true,"alphaLocked":true,"locked":false,"mode":"normal","losses":[]}},
+    {"id":"all-locked","kind":"pixel","blocks":[{"key":"lspf","data":[128,0,0,0]}],"expect":{"visible":true,"alphaLocked":false,"locked":true,"mode":"normal","losses":[]}},
+    {"id":"clipping","kind":"pixel","clipping":true,"expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","losses":[]}},
+    {"id":"partial-protection","kind":"pixel","blocks":[{"key":"lspf","data":[0,0,0,2]}],"expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","losses":["partial-protection"]}},
+    {"id":"group-alpha-lock","kind":"group","flags":1,"expect":{"visible":true,"alphaLocked":null,"locked":false,"mode":"normal","losses":["alpha-lock-unrepresented"]}},
+    {"id":"pass-through","kind":"group","blend":"pass","expect":{"visible":true,"alphaLocked":null,"locked":false,"mode":"normal","losses":["pass-through"]}},
+    {"id":"unknown-blend","kind":"pixel","blend":"zzzz","expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","losses":["blend-unsupported"]}},
+    {"id":"known-unsupported-blend","kind":"pixel","blend":"diss","expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","losses":["blend-unsupported"]}},
+    {"id":"canvas-origin","kind":"pixel","rect":[2,3,6,9],"canvas":[-5,-6],"expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","x":1,"y":-2,"losses":[]}},
+    {"id":"mask-outside","kind":"pixel","mask":{"flags":2,"outside":255},"planes":[-2],"expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","maskEnabled":false,"outside":255,"losses":["mask-not-projected"]}},
+    {"id":"mask-refinement","kind":"pixel","mask":{"flags":16,"outside":0,"parameters":[1]},"planes":[-2,-3],"expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","maskEnabled":true,"outside":0,"losses":["mask-not-projected","mask-refinement"]}},
+    {"id":"mask-plane-missing","kind":"pixel","mask":{"flags":0,"outside":255},"expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","maskEnabled":true,"outside":255,"losses":["mask-not-projected","mask-plane-missing"]}},
+    {"id":"opaque-metadata","kind":"pixel","flags":8,"blocks":[{"key":"zzzz","data":[1]}],"expect":{"visible":true,"alphaLocked":false,"locked":false,"mode":"normal","losses":["layer-flags","opaque-block"]}},
+    {"id":"short-protection","kind":"pixel","blocks":[{"key":"lspf","data":[0,0,1]}],"error":"malformed"},
+    {"id":"duplicate-protection","kind":"pixel","blocks":[{"key":"lspf","data":[0,0,0,0]},{"key":"lspf","data":[0,0,0,0]}],"error":"malformed"},
+    {"id":"orphan-mask-channel","kind":"pixel","planes":[-2],"error":"malformed"},
+    {"id":"duplicate-mask-channel","kind":"pixel","mask":{"flags":0,"outside":0},"planes":[-2,-2],"error":"malformed"},
+    {"id":"plane-bound","kind":"pixel","maximumPlanes":0,"planes":[0],"error":"limit"},
+    {"id":"inverted-rect","kind":"pixel","rect":[2,0,1,1],"error":"malformed"},
+    {"id":"block-bound","kind":"pixel","maximumBlocks":0,"blocks":[{"key":"zzzz","data":[]}],"error":"limit"},
+    {"id":"cancel-before-completion","kind":"pixel","blocks":[{"key":"zzzz","data":[]}],"cancelAfter":0,"error":"cancelled"},
+    {"id":"cancel-mid-scan","kind":"pixel","blocks":[{"key":"zzzz","data":[]},{"key":"yyyy","data":[]}],"cancelAfter":1,"error":"cancelled"}
+  ]
+}

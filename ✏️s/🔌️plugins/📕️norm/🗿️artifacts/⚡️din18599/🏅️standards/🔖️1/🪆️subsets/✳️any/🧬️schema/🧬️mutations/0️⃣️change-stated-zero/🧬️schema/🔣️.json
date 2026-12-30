@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-stated-zero/schema.json",
+  "title": "ChangeStatedZero",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "path",
+    "newReason"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeStatedZero"
+    },
+    "path": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Entry",
+          "de": "Eintrag"
+        },
+        "description": {
+          "en": "Value path of the entry whose 0 is meant, e.g. dhw.storageLossKwhA.",
+          "de": "Wertpfad des Eintrags, dessen 0 gemeint ist, z. B. dhw.storageLossKwhA."
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newReason": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Reason",
+          "de": "Begründung"
+        },
+        "description": {
+          "en": "Where the 0 comes from, e.g. a plan or a photo showing no storage tank.",
+          "de": "Woher die 0 kommt, z. B. ein Plan oder ein Foto ohne Speicher."
+        },
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

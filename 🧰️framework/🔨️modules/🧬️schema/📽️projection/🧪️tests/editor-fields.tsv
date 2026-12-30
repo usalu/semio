@@ -1,2 +1,3 @@
 ActionDefinition	repeatMerges	optional	boolean
 AppDefinition	utilityGroups	required	{ [key in string]?: LocalizedLabel }
+CommandDefinition	requiredHostIngress	optional	HostIngress

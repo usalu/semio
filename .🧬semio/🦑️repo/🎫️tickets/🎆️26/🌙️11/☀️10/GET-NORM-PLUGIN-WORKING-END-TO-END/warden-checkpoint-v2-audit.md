@@ -1,0 +1,15 @@
+# Warden Checkpoint V2 Mismatch
+
+The failed native child reported a missing `createPressureCheckpointsV2`. The current live warden loop imports and invokes that symbol with the sampled process rows; the current live checkpoint owner exports only `pressureCheckpointV1` and `createPressureCheckpointsV1`. This is a real current source mismatch, not solely evidence of a stale sealed child.
+
+The loop, closed schema and surviving tests describe a substantive V2 format including bounded process identity and ancestry ownership, sampled memory categories, and single-census operation. Switching the caller to V1 would discard those authored semantics. The focused existing tests fail before running (`20261220T154046013Z-53955-it8oj6`): `memory.test.ts` cannot import `pressureCheckpointV2`, and `ownership.test.ts` cannot find `ownership.json`; `windows-ownership.json` is also absent. The owner and both fixtures need coherent restoration before those tests can verify behavior.
+
+No V2 owner was found in the bounded `.l/3f08/s` held source roots or the searched ticket and implementation source paths. An attempted wider local snapshot search was stopped after it failed to return promptly. Runtime confirmed it was not editing these files. No production source, running warden, grant, or compiler was changed. The live mismatch remains open pending an authoritative coherent owner and fixtures or a separately scoped reconstruction.
+
+## Reconstruction
+
+The coordinator authorized reconstructing V2 from the current schema, caller and independently authored laws. Read-only `git show` of the tracked owner returned the same V1-only file, with no V2 source to restore. The V2 owner now emits bounded same-census identity links, explicitly unknown ancestry and resident totals, while retaining the existing bounded/coalescing V1 writer. A Windows census projection now preserves its independently observed working set and birth epoch. The partial handover schema was restored to its existing four closed claim and handshake shapes; its actual handshake implementation remains unchanged. Missing POSIX and Windows neutral ownership fixtures were authored for the surviving SQLite oracle tests.
+
+The V2 ownership, memory, actual single-census Darwin and Windows warden loop, and handover tests passed 26 tests and 167 assertions (`20261220T154531261Z-59562-6cf5wf`); an added test rejects attribution when the process was born during the sample interval. The independent Python/SQLite memory oracle passed (`20261220T154541384Z-59891-pq4486`). The existing V1 writer tests passed eight tests and 63 assertions (`20261220T154459413Z-58842-wj04v3`). The real warden loop imports successfully (`20261220T154549065Z-60089-pwhbr0`). These focused tests are not a full native DIN or Base verdict. No running warden was stopped and no extra compiler was launched.
+
+The ownership fixture was expanded to cover a stale grant, missing birth, duplicate PID and cyclic or inconsistent ancestry. Its SQLite-oracle and actual-loop suite passed six tests and 55 assertions (`20261220T154637215Z-61126-749ao5`).

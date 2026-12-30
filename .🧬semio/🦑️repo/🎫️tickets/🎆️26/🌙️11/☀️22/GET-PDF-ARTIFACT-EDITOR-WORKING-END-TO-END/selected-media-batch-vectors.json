@@ -1,0 +1,175 @@
+{
+  "cases": [
+    {
+      "id": "three-pages",
+      "op": "offer",
+      "lengths": [
+        4096,
+        4096,
+        4096
+      ],
+      "terminal": false,
+      "expected": "offer"
+    },
+    {
+      "id": "empty-terminal",
+      "op": "offer",
+      "lengths": [],
+      "terminal": true,
+      "expected": "offer"
+    },
+    {
+      "id": "empty-nonterminal",
+      "op": "offer",
+      "lengths": [],
+      "terminal": false,
+      "expected": "reject"
+    },
+    {
+      "id": "four-pages",
+      "op": "offer",
+      "lengths": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "terminal": false,
+      "expected": "reject"
+    },
+    {
+      "id": "oversize-page",
+      "op": "offer",
+      "lengths": [
+        4097
+      ],
+      "terminal": false,
+      "expected": "reject"
+    },
+    {
+      "id": "discontinuous-offset",
+      "op": "offer",
+      "lengths": [
+        5,
+        5
+      ],
+      "offsets": [
+        0,
+        6
+      ],
+      "terminal": false,
+      "expected": "reject"
+    },
+    {
+      "id": "early-terminal",
+      "op": "offer",
+      "lengths": [
+        5,
+        5
+      ],
+      "terminal": true,
+      "terminalAt": 0,
+      "expected": "reject"
+    },
+    {
+      "id": "wrong-child",
+      "op": "offer",
+      "lengths": [
+        5
+      ],
+      "terminal": false,
+      "child": "foreign",
+      "expected": "reject"
+    },
+    {
+      "id": "wrong-generation",
+      "op": "offer",
+      "lengths": [
+        5
+      ],
+      "terminal": false,
+      "generation": 2,
+      "expected": "reject"
+    },
+    {
+      "id": "wrong-sequence",
+      "op": "offer",
+      "lengths": [
+        5
+      ],
+      "terminal": false,
+      "sequence": 2,
+      "expected": "reject"
+    },
+    {
+      "id": "unacked-blocks-next",
+      "op": "offer",
+      "lengths": [
+        5
+      ],
+      "terminal": false,
+      "outstanding": true,
+      "expected": "reject"
+    },
+    {
+      "id": "matching-ack",
+      "op": "ack",
+      "outstanding": true,
+      "batch": 1,
+      "expected": "ack"
+    },
+    {
+      "id": "short-ack",
+      "op": "ack",
+      "outstanding": true,
+      "batch": 1,
+      "ackBytes": 10,
+      "expected": "reject"
+    },
+    {
+      "id": "foreign-ack",
+      "op": "ack",
+      "outstanding": true,
+      "batch": 2,
+      "expected": "reject"
+    },
+    {
+      "id": "replay-ack",
+      "op": "ack",
+      "outstanding": false,
+      "batch": 1,
+      "expected": "reject"
+    },
+    {
+      "id": "cancel-live",
+      "op": "cancel",
+      "outstanding": true,
+      "expected": "cleanup"
+    },
+    {
+      "id": "cancel-wrong-child",
+      "op": "cancel",
+      "outstanding": true,
+      "child": "foreign",
+      "expected": "reject"
+    },
+    {
+      "id": "partial-failure",
+      "op": "fail",
+      "outstanding": false,
+      "expected": "cleanup"
+    },
+    {
+      "id": "cleanup-confirmed",
+      "op": "confirm",
+      "cleaning": true,
+      "expected": "closed"
+    },
+    {
+      "id": "cleanup-unconfirmed",
+      "op": "confirm",
+      "cleaning": false,
+      "expected": "reject"
+    }
+  ]
+}

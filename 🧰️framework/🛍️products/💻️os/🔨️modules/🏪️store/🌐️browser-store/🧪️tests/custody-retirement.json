@@ -1,0 +1,8 @@
+[
+  {"name":"complete recovery","state":"pending","receipt":{"released":2,"retained":0},"cancel":null,"calls":["current","retire","retiring","acknowledge","finish"],"error":null},
+  {"name":"partially released holder","state":"pending","receipt":{"released":1,"retained":1},"cancel":null,"calls":["current","retire","retiring","acknowledge"],"error":"browser-custody.incomplete-acknowledgement"},
+  {"name":"invalid receipt","state":"retiring","receipt":{"released":-1,"retained":0},"cancel":null,"calls":["current","retiring","acknowledge"],"error":"browser-custody.incomplete-acknowledgement"},
+  {"name":"cancellation during release","state":"retiring","receipt":{"released":1,"retained":0},"cancel":"acknowledge","calls":["current","retiring","acknowledge"],"error":"fixture aborted"},
+  {"name":"cancellation before work","state":"pending","receipt":{"released":0,"retained":0},"cancel":"before","calls":[],"error":"fixture aborted"},
+  {"name":"active holder stays pinned","state":"active","receipt":{"released":0,"retained":0},"cancel":null,"calls":["current"],"error":null}
+]

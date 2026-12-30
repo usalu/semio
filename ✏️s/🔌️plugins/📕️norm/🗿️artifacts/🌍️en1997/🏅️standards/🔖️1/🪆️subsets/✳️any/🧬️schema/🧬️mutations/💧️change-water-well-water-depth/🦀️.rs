@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeWaterWellWaterDept
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Water depth in the well of the layer water", "Schichtwasser: Wassertiefe im Brunnen ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Water level in the well below ground of the layer water", "Schichtwasser: Wasserspiegel im Brunnen unter Gelände ändern")
     }
 }
 

@@ -1,0 +1,6 @@
+{
+  "name": "a concurrent image is retained by the duplicate",
+  "initial": "h1",
+  "added": "h2",
+  "copyName": "Copy"
+}

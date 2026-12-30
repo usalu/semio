@@ -1,0 +1,370 @@
+{
+  "": [
+    "affected",
+    "agents",
+    "analyze",
+    "auth",
+    "autofix",
+    "bench",
+    "benchmark",
+    "blocker",
+    "build",
+    "bundle",
+    "cache",
+    "capacity",
+    "cargo",
+    "checkpoint",
+    "claim",
+    "clean",
+    "commit",
+    "completion",
+    "components",
+    "concurrency",
+    "configure",
+    "conformance",
+    "contributor",
+    "cpp",
+    "dashboard",
+    "definition",
+    "dependencies",
+    "doctor",
+    "draft",
+    "entity-emojis",
+    "examples",
+    "exec",
+    "export",
+    "extract",
+    "file",
+    "fleet",
+    "folder",
+    "format",
+    "generate",
+    "goal",
+    "graph",
+    "graphql",
+    "hook",
+    "incremental",
+    "inputs",
+    "integrate",
+    "interaction",
+    "land",
+    "leases",
+    "limits",
+    "lint",
+    "list",
+    "loc",
+    "mcp",
+    "mermaid",
+    "micro-commit",
+    "move",
+    "new",
+    "os",
+    "preflight",
+    "prelaunch",
+    "publish",
+    "query",
+    "release",
+    "remote-cache",
+    "remote-execution",
+    "rename",
+    "replica",
+    "reset",
+    "run",
+    "run-many",
+    "run-record",
+    "scale-fixture",
+    "scheduler",
+    "schema",
+    "search",
+    "section",
+    "semio",
+    "serve",
+    "service",
+    "session",
+    "setup",
+    "show",
+    "stage",
+    "statute",
+    "stdio",
+    "sync",
+    "technology",
+    "test",
+    "test-file",
+    "test-rust",
+    "ticket",
+    "todo",
+    "tools",
+    "tree",
+    "typecheck",
+    "units",
+    "update",
+    "watch"
+  ],
+  "auth": [
+    "status",
+    "whoami"
+  ],
+  "bench": [
+    "acceptance",
+    "compare",
+    "latency",
+    "list",
+    "run"
+  ],
+  "blocker": [
+    "confirm",
+    "list",
+    "report",
+    "resolve",
+    "show",
+    "triage"
+  ],
+  "bundle": [
+    "list",
+    "tree"
+  ],
+  "cache": [
+    "cas",
+    "clear",
+    "dedupe",
+    "gc",
+    "status",
+    "verify"
+  ],
+  "capacity": [
+    "run",
+    "status"
+  ],
+  "cargo": [
+    "build",
+    "check"
+  ],
+  "checkpoint": [
+    "list"
+  ],
+  "claim": [
+    "add",
+    "list",
+    "release",
+    "who"
+  ],
+  "concurrency": [
+    "list",
+    "plan",
+    "run"
+  ],
+  "conformance": [
+    "list",
+    "plan",
+    "run"
+  ],
+  "contributor": [
+    "add",
+    "list",
+    "remove"
+  ],
+  "definition": [
+    "list"
+  ],
+  "dependencies": [
+    "ensure",
+    "lock",
+    "sync"
+  ],
+  "draft": [
+    "create",
+    "delete",
+    "list"
+  ],
+  "file": [
+    "create",
+    "delete",
+    "list",
+    "move"
+  ],
+  "fleet": [
+    "broken",
+    "collect",
+    "hostname",
+    "mesh",
+    "run",
+    "schedule",
+    "status",
+    "why-not-ready"
+  ],
+  "fleet broken": [
+    "sweep"
+  ],
+  "fleet hostname": [
+    "apply"
+  ],
+  "fleet mesh": [
+    "call",
+    "probe",
+    "reach"
+  ],
+  "folder": [
+    "create",
+    "delete",
+    "list",
+    "move"
+  ],
+  "goal": [
+    "change",
+    "close",
+    "list",
+    "open",
+    "reopen",
+    "tree"
+  ],
+  "incremental": [
+    "discard",
+    "list",
+    "plan",
+    "prepare",
+    "run"
+  ],
+  "interaction": [
+    "list",
+    "tree"
+  ],
+  "leases": [
+    "status"
+  ],
+  "mermaid": [
+    "loc-by-contributors",
+    "loc-by-language",
+    "loc-by-technologies-bundles-folders-files"
+  ],
+  "remote-cache": [
+    "evidence",
+    "gc",
+    "rotate",
+    "serve",
+    "status"
+  ],
+  "remote-execution": [
+    "cancel",
+    "serve",
+    "status",
+    "workers"
+  ],
+  "replica": [
+    "compact",
+    "compaction",
+    "confirm",
+    "conflicts",
+    "intend",
+    "join",
+    "quarantine",
+    "relocate",
+    "restore",
+    "run",
+    "seed",
+    "self-check",
+    "snapshot",
+    "status",
+    "undo",
+    "verify"
+  ],
+  "run-record": [
+    "show"
+  ],
+  "scheduler": [
+    "cancel",
+    "prioritize",
+    "run",
+    "status"
+  ],
+  "section": [
+    "create",
+    "delete",
+    "extract",
+    "integrate",
+    "list",
+    "move"
+  ],
+  "serve": [
+    "list",
+    "logs",
+    "start",
+    "status",
+    "stop",
+    "wait"
+  ],
+  "service": [
+    "host"
+  ],
+  "service host": [
+    "run",
+    "start",
+    "status",
+    "stop"
+  ],
+  "session": [
+    "close",
+    "list",
+    "open",
+    "status"
+  ],
+  "show": [
+    "project",
+    "projects",
+    "targets"
+  ],
+  "stage": [
+    "cargo",
+    "lock",
+    "test",
+    "typecheck"
+  ],
+  "statute": [
+    "list",
+    "tree"
+  ],
+  "sync": [
+    "github",
+    "management"
+  ],
+  "technology": [
+    "generate",
+    "list",
+    "tree"
+  ],
+  "ticket": [
+    "change",
+    "close",
+    "files",
+    "list",
+    "open",
+    "purge-artifacts",
+    "reopen",
+    "show"
+  ],
+  "todo": [
+    "change",
+    "create",
+    "delete",
+    "list",
+    "search",
+    "watch"
+  ],
+  "tools": [
+    "exec",
+    "list",
+    "setup",
+    "verify"
+  ],
+  "tree": [
+    "goal",
+    "monorepo",
+    "statute",
+    "territory"
+  ],
+  "units": [
+    "emit",
+    "exec",
+    "plan",
+    "run"
+  ]
+}

@@ -19,7 +19,7 @@ pub fn handle(
     payload: &ExportPuzzleCatalog, doc: &ArtifactView<'_, Block5dSnapshot>, cfg: &ConfigView<'_, Block5dConfig>,
 ) -> Result<Emit<Block5dMutation, Block5dConfigMutation>, Fault> {
     if payload.retained_zip_transport.is_some() { return Err(Fault::from("retained-catalog-requires-retained-work")); }
-    super::export_snapshot::handle(&super::export_snapshot::ExportSnapshot { format: "puzzle-catalog".into() }, doc, cfg)
+    super::export_snapshot::handle(&super::export_snapshot::ExportSnapshot { format: "puzzle-catalog".into(), retained_zip_transport: None }, doc, cfg)
 }
 
 /// 📦️ Prepares a revision-bound host-resolved catalog when the exact retained transport is selected.

@@ -1,0 +1,489 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🔄️sync-and-overlay/🦀️.rs	2026-12-23 21:27:16
+@@ -105,6 +105,47 @@
+     World3dCameraFitStep::Pending
+ }
+ 
++/// 🔍️ Frames the selected instances, or every instance when none is selected or `selection_only` is off, at once: the
++/// on-demand twin of React's `worldFrameBoundsV1`. The camera counts as moved by the user and owes its publication.
++/// `false` when nothing drawn has an extent.
++pub fn frame_world3d_view(state: &mut World3dState, selection_only: bool) -> bool {
++    let selection_only = selection_only && state.scene.draws.iter().any(|draw| draw.instances.iter().any(|instance| instance.selected));
++    let mut bounds = World3dCameraBoundsCursor::new(state.camera.fit_applied_key.unwrap_or_default(), state.scene.draw_generation, state.scene.geometry_generation);
++    for draw in &state.scene.draws {
++        let Some((minimum, maximum)) = state.scene.meshes.get(&draw.mesh_key).copied().and_then(|mesh| mesh.aabb().ok()) else { continue };
++        for instance in &draw.instances {
++            if (selection_only && !instance.selected) || state.selection.provisional_instance_ids.contains(&instance.id) {
++                continue;
++            }
++            for corner in 0..8 {
++                let point = instance.model.transform_point(Vec3::new(
++                    if corner & 1 == 0 { minimum[0] } else { maximum[0] },
++                    if corner & 2 == 0 { minimum[1] } else { maximum[1] },
++                    if corner & 4 == 0 { minimum[2] } else { maximum[2] },
++                ));
++                if point.x.is_finite() && point.y.is_finite() && point.z.is_finite() {
++                    bounds.expand(point);
++                }
++            }
++        }
++    }
++    if !bounds.any {
++        return false;
++    }
++    let start = world_navigation_snapshot(&state.camera);
++    let request = World3dCameraFitRequest { revision: 0, padding: ui_scene::math::WORLD_FRAME_BOUNDS_MARGIN, bounds: None };
++    if apply_world3d_camera_fit(&mut state.session, &mut state.camera, &mut state.scene, bounds.key, request, bounds.minimum, bounds.maximum) != World3dCameraFitStep::Applied {
++        return false;
++    }
++    if !state.camera.camera_sync.navigating {
++        state.camera.camera_sync.start = Some(start);
++        state.camera.camera_sync.navigating = true;
++    }
++    state.camera.camera_user_moved = true;
++    state.camera.camera_sync.owed = true;
++    true
++}
++
+ /// 🌉️ One budgeted turn of the mesh-wire → snapshot bridge. Drives the staged payload through
+ /// parse → retained attribute candidates → per-mesh publication → snapshot page admission, then hands the sealed lease to
+ /// [`sync_world3d_state`], which feeds it to the very same apply ladder a typed producer's own
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🦀️.rs	2026-12-23 21:27:16
+@@ -5,12 +5,12 @@
+ #![cfg(any(test, not(all(target_arch = "wasm32", target_env = "p2"))))]
+ 
+ use semio_os_infinite_world_model::{WorldMeshRefusal, WorldMeshRefusalReason, WORLD_DYNAMIC_MESH_CAPACITY, tool_run_trace, World3dBuildContext, World3dScalarFieldStatus, WORLD_INTERACTION_TOPOLOGY_BYTE_CAPACITY, world_reference_width, world_scene_raster_pool, WorldDrawRebuildDescriptor, WorldDynamicFault, WorldInteractionState, WorldReferenceRecord, WorldSessionState};
+-use semio_os_infinite_world_components::{world3d_transform_gumball_is_active, World3dCameraBoundsCursor, World3dCameraFitOwner, World3dPreparedStatus, World3dSnapshotApplyCursor, WorldCameraState, WorldFaceOverlayMeshCursor, WorldFaceOverlayMeshStep, WorldFaceOverlayPhase, WorldGumballState, WorldOverlayState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState, WorldTraceState};
++use semio_os_infinite_world_components::{world3d_transform_gumball_is_active, World3dCameraBoundsCursor, World3dCameraFitOwner, World3dCameraFitRequest, World3dPreparedStatus, World3dSnapshotApplyCursor, WorldCameraState, WorldFaceOverlayMeshCursor, WorldFaceOverlayMeshStep, WorldFaceOverlayPhase, WorldGumballState, WorldOverlayState, WorldPlaceholderKind, WorldPlaceholderMeshCursor, WorldPlaceholderOwner, WorldSceneState, WorldSelectionState, WorldTraceState};
+ use semio_os_infinite_world_cursors::{live_world3d_mesh_version, render_pick_viewport, world_merge_mode, world_pick_rect, WorldInteractionAuthorityStep};
+ use semio_os_infinite_world_scene::{apply_terrain_style_if_changed, CELEBRATE_CONIC_SPIN_SECONDS, environment_light_dir, environment_scene_material, GUMBALL_PLANE_MESH, instance_chunk_visible, mesh_style_paint, MeshStyleKind, offer_missing_mesh_fetches, parse_color, publish_world3d_mesh_lease, reserve_world3d_asset_request, resolve_mesh_style, retain_ensured_world_draws, retain_ensured_world_material_draws, retire_world_mesh, scene_lod, sync_mesh_pool, sync_world3d_brush_mesh_feedback, update_visible_chunks, world3d_scene_digest, world3d_style_paint, world_instance_style, WORLD_LOD_EPSILON, WorldAssetRequestKind, WorldAssetsState, WorldTerrainState};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ use semio_os_infinite_world_scene::{environment_scene_shadow, sort_world3d_translucent_material_draws, world3d_shadow_role, World3dShadowGeometry, World3dShadowProfile};
+-use semio_os_infinite_world_bridge::{advance_world3d_view_revision, append_component_overlays, append_component_vertex_spheres, append_engagement_preview_lines, append_gumball_geometry, append_pick_target_hover_lines, append_world_reference_outline, apply_world3d_camera_fit, apply_world3d_pick_filter, begin_world3d_draw_rebuild, close_world3d_draw_rebuild_step, component_mode_active, face_component_mode_active, orbit_camera_action, publish_world3d_scene_bridge_snapshot, reference_underlay_upload, scene_mesh_awaits_its_asset, stage_world3d_scene_bridge, step_world3d_mesh_close, step_world3d_scene_bridge_close, sync_world3d_projection_content_frame, sync_world3d_scene_document_lanes, sync_world3d_scene_fit, sync_world3d_scene_selection, VERTEX_MARKER_MESH, world3d_apply_scalar_field_colors, WORLD3D_BRIDGE_MESH_WRITES_PER_STEP, world3d_camera_fit_key, world3d_camera_fit_work_pending, world3d_draw_rebuild_admit_draw, world3d_draw_rebuild_admit_instance, world3d_draw_rebuild_admit_retained_instance, world3d_draw_rebuild_seal, world3d_draw_rebuild_terminal_is_empty, WORLD3D_RENDERED_OUTLINE_SCALE, world3d_scalar_field_fits, world3d_scene_bridge_has_pages, world3d_scene_instance_interactions_are_bounded, world3d_sub_element_paint_native, world3d_tone_rgba, World3dCameraFitStep, World3dSceneBridgePhase, World3dSceneBridgeStep, World3dSceneCameraRecord, World3dSceneInstanceEntry, World3dSceneMeshEntry, World3dSnapshotApplyStep, world_raster_upload, world_reference_plane_size, world_reference_raster_ready, world_reference_visual, WorldBridgeState, WorldMeshDigestCursor, WorldRetirementState};
++use semio_os_infinite_world_bridge::{advance_world3d_view_revision, append_component_overlays, append_component_vertex_spheres, append_engagement_preview_lines, append_gumball_geometry, append_pick_target_hover_lines, append_world_reference_outline, apply_world3d_camera_fit, apply_world3d_pick_filter, begin_world3d_draw_rebuild, close_world3d_draw_rebuild_step, component_mode_active, face_component_mode_active, orbit_camera_action, publish_world3d_scene_bridge_snapshot, reference_underlay_upload, scene_mesh_awaits_its_asset, stage_world3d_scene_bridge, step_world3d_mesh_close, step_world3d_scene_bridge_close, sync_world3d_projection_content_frame, sync_world3d_scene_document_lanes, sync_world3d_scene_fit, sync_world3d_scene_selection, VERTEX_MARKER_MESH, world3d_apply_scalar_field_colors, WORLD3D_BRIDGE_MESH_WRITES_PER_STEP, world3d_camera_fit_key, world3d_camera_fit_work_pending, world3d_draw_rebuild_admit_draw, world3d_draw_rebuild_admit_instance, world3d_draw_rebuild_admit_retained_instance, world3d_draw_rebuild_seal, world3d_draw_rebuild_terminal_is_empty, WORLD3D_RENDERED_OUTLINE_SCALE, world3d_scalar_field_fits, world3d_scene_bridge_has_pages, world3d_scene_instance_interactions_are_bounded, world3d_sub_element_paint_native, world3d_tone_rgba, World3dCameraFitStep, World3dSceneBridgePhase, World3dSceneBridgeStep, World3dSceneCameraRecord, World3dSceneInstanceEntry, World3dSceneMeshEntry, World3dSnapshotApplyStep, world_raster_upload, world_reference_plane_size, world_reference_raster_ready, world_navigation_snapshot, world_reference_visual, WorldBridgeState, WorldMeshDigestCursor, WorldRetirementState};
+ #[cfg(any(test, feature = "testkit"))]
+ use semio_os_infinite_world_bridge::{gumball_commit_action, is_click_gesture, pick_gumball_handle_at, reset_gumball_preview};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🌉️scene-bridge-and-camera-laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🌉️scene-bridge-and-camera-laws/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🌉️scene-bridge-and-camera-laws/🦀️.rs	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🌉️scene-bridge-and-camera-laws/🦀️.rs	2026-12-23 21:27:16
+@@ -95,6 +95,30 @@
+     }
+ }
+ 
++/// 🔍️ Framing on demand: an empty selection frames everything, a selection frames itself, and the moved camera owes its publication.
++#[test]
++fn framing_on_demand_follows_the_selection_and_falls_back_to_everything() {
++    let _gate = semio_os_infinite_world_host::world_test_gate();
++    let fixture = camera_framing_fixture();
++    let viewport = Rect::new(0.0, 0.0, fixture["viewport"][0].as_f64().unwrap() as f32, fixture["viewport"][1].as_f64().unwrap() as f32);
++    let mut state = World3dState::new("surface-frame".into(), "controller".into());
++    assert!(!frame_world3d_view(&mut state, false), "nothing drawn, nothing framed");
++    drive_scene_bridge(&mut state, &camera_framing_scene(&fixture, "perspective", true, None), viewport);
++    let framed = |state: &World3dState| [state.camera.orbit.target.x, state.camera.orbit.target.y, state.camera.orbit.target.z, state.camera.orbit.distance];
++    assert!(frame_world3d_view(&mut state, false));
++    let everything = framed(&state);
++    assert!(state.camera.camera_user_moved && state.camera.camera_sync.owed);
++    assert!(frame_world3d_view(&mut state, true));
++    assert_eq!(framed(&state), everything, "an empty selection frames everything");
++    for draw in &mut state.scene.draws {
++        for (index, instance) in draw.instances.iter_mut().enumerate() {
++            instance.selected = index == 0;
++        }
++    }
++    assert!(frame_world3d_view(&mut state, true));
++    assert!(framed(&state)[3] < everything[3], "one of several instances frames closer");
++}
++
+ /// ⏰️ Two resident panes that first measured an empty generation sleep without polling, then
+ /// both re-arm when their actual draw generations seal and keep the renderer awake until every
+ /// transformed corner has been consumed.
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🦀️.rs	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🎛️host/🧪️tests/🔭️unit-2/🦀️.rs	2026-12-23 21:27:16
+@@ -13,7 +13,7 @@
+ use semio_os_infinite_world_interaction::{apply_decoded_mesh_paint_image, apply_world_action_preview, begin_world3d_interaction_close, close_world3d_interaction_step, enqueue_world3d_event, publish_world3d_plan_step, resolve_world_context_menu_target, step_world3d_draw_rebuild, step_world3d_terrain, store_mesh, sync_terrain_state, world3d_interaction_terminal_is_empty, world_merge_code};
+ #[cfg(any(test, feature = "testkit"))]
+ use semio_os_infinite_world_interaction::{marquee_select_action, pick_hover_action, pick_instance_at, pick_select_action, resolved_item_id};
+-use semio_os_infinite_world_host::{apply_runtime_draw_flags, step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_world3d_scene_bridge, step_world3d_snapshot, sync_world3d_state, world3d_cursor_work_pending, world3d_dynamic_retirement_terminal_is_empty, world3d_tool_run_trace_cursors, World3dState};
++use semio_os_infinite_world_host::{apply_runtime_draw_flags, frame_world3d_view, step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_world3d_scene_bridge, step_world3d_snapshot, sync_world3d_state, world3d_cursor_work_pending, world3d_dynamic_retirement_terminal_is_empty, world3d_tool_run_trace_cursors, World3dState};
+ #[cfg(any(test, feature = "testkit"))]
+ use semio_os_infinite_world_host::handle_world3d_pointer_button;
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🦀️.rs	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🌍️world/🦀️.rs	2026-12-23 21:27:16
+@@ -13,6 +13,6 @@
+ #[cfg(not(all(target_arch="wasm32",target_env="p2")))]
+ pub use semio_os_infinite_world_bridge::{world3d_close_native_mesh_step, world3d_return_native_mesh_gpu_step};
+ pub use semio_os_infinite_world_interaction::{apply_decoded_reference_raster, enqueue_world3d_event, enqueue_world3d_events, step_world3d_draw_rebuild, step_world3d_terrain, world3d_cancel_owed, world3d_cancel_relocate_drag, world3d_gumball_key, world3d_gumball_readout, world3d_keyboard_navigation, world3d_catalogue_drop_origin, world3d_clear_catalogue_drop_preview, world3d_context_menu_surface, world3d_hover_clear_is_owed, world3d_hover_is_published, world3d_interaction_front_generation, world3d_open_vortex_suggestions, WORLD3D_SUGGESTIONS_HOLD_MS, WORLD3D_SUGGESTIONS_HOLD_SLOP_PX, world3d_pending_camera_settle, world3d_update_catalogue_drop_preview};
+-pub use semio_os_infinite_world_host::{step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_world3d_scene_bridge, step_world3d_snapshot, world3d_cursor_work_pending, world3d_dynamic_retirement_terminal_is_empty, world3d_modelling_accessibility, world3d_tool_run_trace_cursors, World3dState};
++pub use semio_os_infinite_world_host::{frame_world3d_view, step_world3d_camera_fit, step_world3d_dynamic_retirement, step_world3d_interaction, step_world3d_scene_bridge, step_world3d_snapshot, world3d_cursor_work_pending, world3d_dynamic_retirement_terminal_is_empty, world3d_modelling_accessibility, world3d_tool_run_trace_cursors, World3dState};
+ #[cfg(not(all(target_arch = "wasm32", target_env = "p2")))]
+ pub use semio_os_infinite_world_host::render_world_3d;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/⌨️keyboard/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/⌨️keyboard/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/⌨️keyboard/🟦️.ts	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/⌨️keyboard/🟦️.ts	2026-12-23 21:27:16
+@@ -28,8 +28,15 @@
+ 
+ export type WorldKeyboardCameraV1 = { readonly position: readonly [number, number, number]; readonly target: readonly [number, number, number]; readonly up?: readonly [number, number, number] };
+ 
+-/** 🧭️ What one key of a focused world surface does to the camera, in the drag pixels of the wgpu twin `world3d_keyboard_navigation`: arrows orbit by 15°, Shift and arrows pan by a tenth of the distance, `+` and `-` zoom by 1.2. */
+-export function worldKeyboardNavigationV1(key: string, shift: boolean): { readonly orbit: readonly [number, number] } | { readonly pan: readonly [number, number] } | { readonly zoom: number } | null {
++/** 🔍️ The view fit one physical key asks for: Shift+1 everything, Shift+2 the selection. By key code, because a layout may type `+` or `"` there; the wgpu twin matches the shifted symbols. */
++export function worldKeyboardViewFitV1(code: string, shift: boolean): "all" | "selection" | null {
++  if (!shift) return null;
++  return code === "Digit1" ? "all" : code === "Digit2" ? "selection" : null;
++}
++
++/** 🧭️ What one key of a focused world surface does to the camera, in the drag pixels of the wgpu twin `world3d_keyboard_navigation`: arrows orbit by 15°, Shift and arrows pan by a tenth of the distance, `+` and `-` zoom by 1.2; a view-fit chord is not a camera step. */
++export function worldKeyboardNavigationV1(key: string, shift: boolean, code = ""): { readonly orbit: readonly [number, number] } | { readonly pan: readonly [number, number] } | { readonly zoom: number } | null {
++  if (worldKeyboardViewFitV1(code, shift)) return null;
+   if (key === "+" || key === "=") return { zoom: 1 / 1.2 };
+   if (key === "-") return { zoom: 1.2 };
+   const side = key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
+@@ -39,8 +46,8 @@
+ }
+ 
+ /** 🎥️ The camera after one navigation key, orbiting about the target with Z up; `null` when the key is not one. */
+-export function worldKeyboardCameraV1(camera: WorldKeyboardCameraV1, key: string, shift: boolean): { readonly position: [number, number, number]; readonly target: [number, number, number] } | null {
+-  const step = worldKeyboardNavigationV1(key, shift);
++export function worldKeyboardCameraV1(camera: WorldKeyboardCameraV1, key: string, shift: boolean, code = ""): { readonly position: [number, number, number]; readonly target: [number, number, number] } | null {
++  const step = worldKeyboardNavigationV1(key, shift, code);
+   if (!step) return null;
+   const offset = [0, 1, 2].map((at) => camera.position[at]! - camera.target[at]!) as [number, number, number];
+   const distance = Math.hypot(...offset) || 1;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx	2026-12-23 21:27:16
+@@ -1,18 +1,21 @@
+-/** 🎥️ Answers Shift+1 and Shift+2 inside the world canvas and flies the orbit camera to the asked bounds. */
+-import { useEffect, useRef, type RefObject } from "../../⚛️react-port/🟦️.ts";
+-import { Box3, Group, Vector3 } from "@semio-tech/ui-react";
++/** 🎥️ Answers Shift+1, Shift+2 and the frame buttons of the world canvas and flies the orbit camera to the asked bounds. */
++import { useEffect, useRef, type MutableRefObject, type RefObject } from "../../⚛️react-port/🟦️.ts";
++import { Box3, Group, sharedBorderlessBoxProps, Surface, Vector3 } from "@semio-tech/ui-react";
+ import { useFrame, useThree } from "../🎨️mesh-render/🟦️.tsx";
+ import { usePrefersReducedMotion } from "../⏯️tool-run-trace/🟦️.tsx";
+ import { canvasFitKeyScopeV1 } from "../../📐️Canvas2dHost/🧭️navigation/🟦️.ts";
+ import { fitCameraFromBounds, world3dBoundsRadius, WORLD3D_FRAME_BOUNDS_MARGIN, type WorldInstanceRecord, type WorldMeshRecord, type WorldParsedCameraState } from "../🔭️scene-schema/🟦️.ts";
+-import { worldFitBoundsV1, worldViewFitShareV1, type WorldBoundsV1 } from "./🟦️.ts";
++import { worldFrameBoundsV1, worldViewFitLabelsV1, worldViewFitShareV1, type WorldBoundsV1 } from "./🟦️.ts";
+ import type { WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
+ 
+ type Flight = { startedAt: number; readonly from: WorldCameraState; readonly to: WorldCameraState };
+ 
+-export function WorldViewFit({ hostRef, groupRef, instances, meshes, selectedIds, camera, onFitted }: {
++export type WorldViewFitScopeV1 = "all" | "selection";
++
++export function WorldViewFit({ hostRef, groupRef, frameRef, instances, meshes, selectedIds, camera, onFitted }: {
+   readonly hostRef: RefObject<HTMLDivElement | null>;
+   readonly groupRef: RefObject<Group | null>;
++  readonly frameRef: MutableRefObject<((scope: WorldViewFitScopeV1) => boolean) | null>;
+   readonly instances: readonly WorldInstanceRecord[];
+   readonly meshes: readonly WorldMeshRecord[];
+   readonly selectedIds: readonly string[];
+@@ -25,16 +28,13 @@
+   const latest = useRef({ instances, meshes, selectedIds, camera });
+   latest.current = { instances, meshes, selectedIds, camera };
+   useEffect(() => {
+-    const onKey = (event: KeyboardEvent) => {
+-      const scope = canvasFitKeyScopeV1(event, hostRef.current);
+-      if (!scope) return;
++    const frame = (scope: WorldViewFitScopeV1): boolean => {
+       const now = latest.current;
+       const selected = new Set([...now.selectedIds, ...now.instances.filter((instance) => instance.selected).map((instance) => instance.id)]);
+-      let bounds: WorldBoundsV1 | null = worldFitBoundsV1(now.instances, now.meshes, scope === "selection" ? selected : null);
+-      const drawn = scope === "all" && groupRef.current ? new Box3().setFromObject(groupRef.current) : null;
+-      if (drawn && !drawn.isEmpty()) bounds = [[drawn.min.x, drawn.min.y, drawn.min.z], [drawn.max.x, drawn.max.y, drawn.max.z]];
+-      if (!bounds) return;
+-      event.preventDefault();
++      const box = groupRef.current ? new Box3().setFromObject(groupRef.current) : null;
++      const drawn: WorldBoundsV1 | null = box && !box.isEmpty() ? [[box.min.x, box.min.y, box.min.z], [box.max.x, box.max.y, box.max.z]] : null;
++      const bounds = worldFrameBoundsV1(now.instances, now.meshes, scope === "selection" ? selected : null, drawn);
++      if (!bounds) return false;
+       const [minimum, maximum] = bounds;
+       const center: [number, number, number] = [(minimum[0] + maximum[0]) / 2, (minimum[1] + maximum[1]) / 2, (minimum[2] + maximum[2]) / 2];
+       const orbit = controls as { target: Vector3 } | null;
+@@ -42,10 +42,19 @@
+       const fitted = fitCameraFromBounds(center, Math.max(world3dBoundsRadius(minimum, maximum), 0.5), { ...now.camera, ...from }, WORLD3D_FRAME_BOUNDS_MARGIN, (rig as { aspect?: number }).aspect ?? 1);
+       flight.current = { startedAt: performance.now(), from, to: { ...now.camera, position: fitted.position, target: fitted.target, zoom: fitted.zoom } };
+       invalidate();
++      return true;
+     };
++    const onKey = (event: KeyboardEvent) => {
++      const scope = canvasFitKeyScopeV1(event, hostRef.current);
++      if (scope && frame(scope)) event.preventDefault();
++    };
++    frameRef.current = frame;
+     document.addEventListener("keydown", onKey);
+-    return () => document.removeEventListener("keydown", onKey);
+-  }, [controls, groupRef, hostRef, invalidate, rig]);
++    return () => {
++      frameRef.current = null;
++      document.removeEventListener("keydown", onKey);
++    };
++  }, [controls, frameRef, groupRef, hostRef, invalidate, rig]);
+   useFrame(() => {
+     const current = flight.current;
+     if (!current) return;
+@@ -64,4 +73,19 @@
+     onFitted(current.to);
+   });
+   return null;
++}
++
++/** 🔘️ The visible frame-all and frame-selection buttons of a world view; their presses never reach the canvas. */
++export function WorldViewFitControls({ locale, onFrame }: { readonly locale: string | undefined; readonly onFrame: (scope: WorldViewFitScopeV1) => void }) {
++  const labels = worldViewFitLabelsV1(locale);
++  if (!labels) return null;
++  return (
++    <Surface level="chip" role="group" aria-label={labels.group} data-slot="world-view-fit-controls" className="pointer-events-auto flex items-center gap-single px-single py-half text-xs" onPointerDown={(event) => event.stopPropagation()} onPointerUp={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
++      {([["all", labels.all, "Shift+1"], ["selection", labels.selection, "Shift+2"]] as const).map(([scope, label, keys]) => (
++        <button key={scope} {...sharedBorderlessBoxProps} type="button" data-slot={`world-view-fit-${scope}`} aria-keyshortcuts={keys} title={`${label} (${keys})`} className="border px-half py-0 text-xs" onClick={() => onFrame(scope)}>
++          {label}
++        </button>
++      ))}
++    </Surface>
++  );
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🟦️.ts	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🟦️.ts	2026-12-23 21:27:16
+@@ -34,6 +34,22 @@
+   return minimum[0] <= maximum[0] ? [minimum, maximum] : null;
+ }
+ 
++/** 🖼️ The box a frame request flies to: the selected instances', else (no selection, or one without an instance here) the drawn box or else every instance's. */
++export function worldFrameBoundsV1(instances: readonly WorldInstanceRecord[], meshes: readonly WorldMeshRecord[], selected: ReadonlySet<string> | null, drawn: WorldBoundsV1 | null): WorldBoundsV1 | null {
++  return (selected?.size ? worldFitBoundsV1(instances, meshes, selected) : null) ?? drawn ?? worldFitBoundsV1(instances, meshes, null);
++}
++
++const VIEW_FIT_LABELS = {
++  en: { group: "Frame view", all: "Frame all", selection: "Frame selection" },
++  de: { group: "Ansicht einpassen", all: "Alles einpassen", selection: "Auswahl einpassen" },
++} as const;
++
++/** 🗣️ The frame controls' labels in the reader's language; `null` for a language without them. */
++export function worldViewFitLabelsV1(locale: string | undefined): (typeof VIEW_FIT_LABELS)[keyof typeof VIEW_FIT_LABELS] | null {
++  const language = locale?.toLowerCase().split(/[-_]/)[0];
++  return language === "en" || language === "de" ? VIEW_FIT_LABELS[language] : null;
++}
++
+ /** 🛫️ The eased share of a flight that has run `elapsed` ms; `1` at once under reduced motion. */
+ export function worldViewFitShareV1(elapsed: number, reducedMotion: boolean): number {
+   const share = reducedMotion ? 1 : Math.min(Math.max(elapsed / WORLD_VIEW_FIT_MS, 0), 1);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx	2026-12-23 21:27:16
+@@ -40,7 +40,7 @@
+ 
+ import { isTransparentWorldBackground, WORLD3D_FRAME_BOUNDS_MARGIN, world3dCameraDomJson, world3dSunDomJson } from "./🔭️scene-schema/🟦️.ts";
+ import { WorldAcceptedFrameDiagnostics, WorldAutoFit, WorldProjectionContentFrame } from "./🎨️mesh-render/🟦️.tsx";
+-import { WorldViewFit } from "./🔍️view-fit/🎥️flight.tsx";
++import { WorldViewFit, WorldViewFitControls, type WorldViewFitScopeV1 } from "./🔍️view-fit/🎥️flight.tsx";
+ import { BrushMeshRegistrar, SourceLayerReporter } from "./🧩️glb-surface/🟦️.tsx";
+ import { type SourceLayerList } from "@semio-tech/ui-react";
+ import { world3dLeftPressOrbits, resolveWorldContextMenuTarget, world3dContextMenuSurfaceV1, WORLD3D_SUGGESTIONS_LABELS_V1, WORLD3D_SUGGESTIONS_LONG_PRESS_V1, world3dSuggestionsAltHeld, world3dSuggestionsGestureArmed, world3dSuggestionsGestureTarget, world3dSuggestionsKeyChord, world3dSuggestionsGestureConsumesContextMenu, worldInstancePickBlocked, worldSurfaceGuestSelectionDomV1, worldSurfaceSelectionDomV1 } from "./🔗️instance-selection/🟦️.ts";
+@@ -134,6 +134,7 @@
+   const [batchStatusStore] = useState(createWorldBatchStatusStore);
+   const [gumballReadoutStore] = useState(createWorldGumballReadoutStore);
+   const lastPickedGranularityRef = useRef<string | null>(null);
++  const frameViewRef = useRef<((scope: WorldViewFitScopeV1) => boolean) | null>(null);
+   const [terrainStatusStore] = useState(createTerrainStatusStore);
+   const [terrainMeasureStore] = useState(createTerrainMeasureStore);
+   const terrainMeasure = interaction.activeUtility === "terrainMeasure" ? terrainMeasureStore : undefined;
+@@ -241,10 +242,10 @@
+       role="group"
+       aria-label={viewportLabel}
+       aria-description={localizedLabelTextV1(WORLD3D_SUGGESTIONS_LABELS_V1.hint, suggestionsLocale)}
+-      aria-keyshortcuts="ContextMenu Shift+F10 ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown + -"
++      aria-keyshortcuts="ContextMenu Shift+F10 ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown + - Shift+1 Shift+2"
+       onKeyDown={(event) => {
+         if (event.target === event.currentTarget && !event.ctrlKey && !event.metaKey && !event.altKey && !event.defaultPrevented) {
+-          const moved = worldKeyboardCameraV1(cameraState as WorldKeyboardCameraV1, event.key, event.shiftKey);
++          const moved = worldKeyboardCameraV1(cameraState as WorldKeyboardCameraV1, event.key, event.shiftKey, event.code);
+           if (moved) {
+             event.preventDefault();
+             event.stopPropagation();
+@@ -330,6 +331,7 @@
+               style={chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset })}
+             >
+               {world3dEngagedEverywhere(selection) ? <p role="note" data-slot="world-navigation-hint" className={`${glassClass} max-w-xs px-single py-1 text-right text-xs`}>{world3dArmedNavigationHint(shellScope?.i18n.language)}</p> : null}
++              <WorldViewFitControls locale={shellScope?.i18n.language ?? suggestionsLocale} onFrame={(scope) => frameViewRef.current?.(scope)} />
+               <WorldSurfaceStatusPane visuals={meshVisuals} locale={shellScope?.i18n.language} glassClass={glassClass} />
+               <WorldComputeStatusPane status={computeStatus} glassClass={glassClass} locale={shellScope?.i18n.language} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
+             </div>
+@@ -433,7 +435,7 @@
+               />
+             ) : null}
+             <CameraRefBridge cameraRef={cameraRef} />
+-            <WorldViewFit hostRef={hostRef} groupRef={instancesGroupRef} instances={instances} meshes={meshes} selectedIds={selection.ids ?? []} camera={cameraState} onFitted={handleCameraChange} />
++            <WorldViewFit hostRef={hostRef} groupRef={instancesGroupRef} frameRef={frameViewRef} instances={instances} meshes={meshes} selectedIds={selection.ids ?? []} camera={cameraState} onFitted={handleCameraChange} />
+             <RaycasterPickTuning />
+             <WorldVortexHitStamp vortices={previewVortices} hostRef={hostRef} />
+             <WorldGumballHitStamp target={selection.gumballTarget} active={Boolean(selection.gumballActive) && isWorldTransformGumballMode(selection.transformMode)} hostRef={hostRef} />
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🔍️view-fit/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🔍️view-fit/🟦️.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🔍️view-fit/🟦️.test.ts	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🔍️view-fit/🟦️.test.ts	2026-12-23 21:27:16
+@@ -1,7 +1,7 @@
+ /** 🔍️ The fit bounds, checked against three's own matrix transform, and the flight's timing. */
+ import { expect, test } from "bun:test";
+ import { Box3, Matrix4, Quaternion, Vector3 } from "three";
+-import { worldFitBoundsV1, worldViewFitShareV1, WORLD_VIEW_FIT_MS } from "../../🔍️view-fit/🟦️.ts";
++import { worldFitBoundsV1, worldFrameBoundsV1, worldViewFitLabelsV1, worldViewFitShareV1, WORLD_VIEW_FIT_MS } from "../../🔍️view-fit/🟦️.ts";
+ import fixture from "../../🧫️fixtures/🔍️view-fit.json";
+ 
+ for (const { name, ids } of fixture.cases) test(name, () => {
+@@ -17,6 +17,23 @@
+   if (box.isEmpty()) return expect(bounds).toBeNull();
+   const expected = [box.min.toArray(), box.max.toArray()].flat();
+   bounds!.flat().forEach((value, at) => expect(value).toBeCloseTo(expected[at]!, 9));
++});
++
++for (const { name, selected, frames } of fixture.frames) test(name, () => {
++  const box = new Box3();
++  for (const instance of fixture.instances) {
++    if ((instance as { provisional?: boolean }).provisional || (frames && !(frames as string[]).includes(instance.id))) continue;
++    const matrix = new Matrix4().compose(new Vector3(...instance.position), new Quaternion(...((instance as { rotation?: number[] }).rotation ?? [0, 0, 0, 1])), new Vector3(...((instance as { scale?: number[] }).scale ?? [1, 1, 1])));
++    const vertices = fixture.meshes.find((mesh) => mesh.id === (instance as { meshId?: string }).meshId)?.data.positions ?? [0, 0, 0];
++    for (let at = 0; at < vertices.length; at += 3) box.expandByPoint(new Vector3(vertices[at], vertices[at + 1], vertices[at + 2]).applyMatrix4(matrix));
++  }
++  const bounds = worldFrameBoundsV1(fixture.instances as never, fixture.meshes as never, selected && new Set<string>(selected), null);
++  const expected = [box.min.toArray(), box.max.toArray()].flat();
++  bounds!.flat().forEach((value, at) => expect(value).toBeCloseTo(expected[at]!, 9));
++});
++
++test("the frame controls are labelled in English and German only", () => {
++  for (const [locale, labels] of Object.entries(fixture.labels)) expect(worldViewFitLabelsV1(locale)).toEqual(labels as never);
+ });
+ 
+ test("the flight is brief and skipped under reduced motion", () => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧭️keyboard-camera/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧭️keyboard-camera/🟦️.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧭️keyboard-camera/🟦️.test.ts	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧭️keyboard-camera/🟦️.test.ts	2026-12-23 21:27:16
+@@ -1,7 +1,7 @@
+ /** 🧭️ The keyboard camera on the fixture the wgpu world's intents read too, with three.js spherical coordinates as the oracle. */
+ import { expect, test } from "bun:test";
+ import { Spherical, Vector3 } from "three";
+-import { worldKeyboardCameraV1, worldKeyboardNavigationV1 } from "../../⌨️keyboard/🟦️.ts";
++import { worldKeyboardCameraV1, worldKeyboardNavigationV1, worldKeyboardViewFitV1 } from "../../⌨️keyboard/🟦️.ts";
+ import fixture from "../../🧫️fixtures/🧭️keyboard-camera.json";
+ 
+ const camera = fixture.camera as unknown as { position: [number, number, number]; target: [number, number, number] };
+@@ -23,4 +23,11 @@
+ 
+ test("other keys are left to the application", () => {
+   for (const key of fixture.ignored) expect(worldKeyboardNavigationV1(key, false)).toBeNull();
++});
++
++test("Shift+1 and Shift+2 frame the view on every layout and never move the camera", () => {
++  for (const row of fixture.viewFit) {
++    expect(worldKeyboardViewFitV1(row.code, row.shift)).toBe(row.scope as never);
++    if (row.scope) expect(worldKeyboardCameraV1(camera, row.key, row.shift, row.code)).toBeNull();
++  }
+ });
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🔍️view-fit.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🔍️view-fit.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🔍️view-fit.json	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🔍️view-fit.json	2026-12-23 21:27:16
+@@ -94,5 +94,46 @@
+         "zzz"
+       ]
+     }
+-  ]
++  ],
++  "frames": [
++    {
++      "name": "frame all",
++      "selected": null,
++      "frames": null
++    },
++    {
++      "name": "frame the selection",
++      "selected": [
++        "b"
++      ],
++      "frames": [
++        "b"
++      ]
++    },
++    {
++      "name": "an empty selection frames everything",
++      "selected": [],
++      "frames": null
++    },
++    {
++      "name": "a selection of no instance here frames everything",
++      "selected": [
++        "zzz"
++      ],
++      "frames": null
++    }
++  ],
++  "labels": {
++    "en": {
++      "group": "Frame view",
++      "all": "Frame all",
++      "selection": "Frame selection"
++    },
++    "de-CH": {
++      "group": "Ansicht einpassen",
++      "all": "Alles einpassen",
++      "selection": "Auswahl einpassen"
++    },
++    "fr": null
++  }
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🧭️keyboard-camera.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🧭️keyboard-camera.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🧭️keyboard-camera.json	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧫️fixtures/🧭️keyboard-camera.json	2026-12-23 21:27:16
+@@ -16,5 +16,13 @@
+     { "key": "+", "shift": false, "yaw": 0, "pitch": 0, "distance": 4.166666666666667, "target": [0, 0, 0] },
+     { "key": "-", "shift": false, "yaw": 0, "pitch": 0, "distance": 6, "target": [0, 0, 0] }
+   ],
+-  "ignored": ["a", "Enter", "Tab"]
++  "ignored": ["a", "Enter", "Tab"],
++  "viewFit": [
++    { "code": "Digit1", "key": "!", "shift": true, "scope": "all" },
++    { "code": "Digit1", "key": "+", "shift": true, "scope": "all" },
++    { "code": "Digit2", "key": "@", "shift": true, "scope": "selection" },
++    { "code": "Digit2", "key": "\"", "shift": true, "scope": "selection" },
++    { "code": "Digit1", "key": "1", "shift": false, "scope": null },
++    { "code": "Equal", "key": "+", "shift": true, "scope": null }
++  ]
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/⌨️keyboard/🦀️.rs	2026-12-23 21:27:16
+@@ -676,6 +676,10 @@
+                     self.settle.owe_settle();
+                     return Ok(());
+                 }
++                if self.surfaces.frame_world3d_view_at((input.pointer_x, input.pointer_y), self.windows.active_window_id.as_deref(), selection_only) {
++                    self.settle.owe_settle();
++                    return Ok(());
++                }
+             }
+         }
+         if input.focused_id.is_none() && self.input.overlay_state == OverlayState::None && self.sync.sync_card_kind.is_none() && self.dock.dock_drag.is_none() && !(modifiers.ctrl || modifiers.meta || modifiers.alt) {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧱️chrome-paint-and-navbar/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧱️chrome-paint-and-navbar/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧱️chrome-paint-and-navbar/🦀️.rs	2026-12-23 21:27:15
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧱️chrome-paint-and-navbar/🦀️.rs	2026-12-23 21:27:16
+@@ -122,6 +122,14 @@
+         self.world3d_states.get_mut(&host_id)
+     }
+ 
++    /// 🔍️ Frames the world under `point`, else the focused window's: everything, or the selection (everything when nothing is selected).
++    pub fn frame_world3d_view_at(&mut self, point: (f32, f32), focused_window: Option<&str>, selection_only: bool) -> bool {
++        if let Some(state) = self.world3d_states.values_mut().find(|state| state.session.bounds.contains(point.0, point.1)) {
++            return infinite_world::world::frame_world3d_view(state, selection_only);
++        }
++        focused_window.and_then(|window_id| self.world3d_state_for_window_mut(window_id)).is_some_and(|state| infinite_world::world::frame_world3d_view(state, selection_only))
++    }
++
+     pub fn engine_host_id_for_window(&self, window_id: &str) -> Option<&str> {
+         self.world3d_host_id_for_window(window_id)
+             .or_else(|| self.node_graph_states.iter().find_map(|(host_id, surface)| (surface.window_id == window_id).then_some(host_id.as_str())))

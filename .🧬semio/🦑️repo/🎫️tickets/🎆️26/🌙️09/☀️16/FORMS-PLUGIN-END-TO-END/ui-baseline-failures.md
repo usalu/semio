@@ -1,0 +1,7 @@
+# UI baseline failure audit
+
+The ticket Vitest config `forms-prelink-ui-vitest.config.mts` runs jsdom without setup files. Four Panel cases fail at `PanelTabBar/🟦️.tsx:581` because jsdom lacks `scrollIntoView`. The repository-owned UI setup `🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧹️react-environment/🟦️.ts:16–18` supplies this and also supplies pointer and resize shims. The failed run reported zero setup time; rerun through the owned setup before attributing these failures to production behavior.
+
+The fractional-host fixture expects 391, the centered toggle's right edge. Current `chrome-safe-area/🟦️.tsx:380` uses the full unfolded priority pane rectangle, whose right edge is 550. The same obstacle expression exists in Git HEAD, so the observed 550 is explained by that existing code path and is not attributable to the three added leading-clear exports. Whether the test or behavior is authoritative needs owner review.
+
+The Tree row test expects a reorder to start on the row without arming a handle. Current `🌳️Tree/🪢️views/🟦️.tsx:76,107` selects sort and passes handle initiation; `🍃️item/🟦️.tsx:198` keeps sort rows non-draggable until armed. Thus the null selector is consistent with current behavior. Git HEAD's view uses conditional surface reorder, and its item expression permits surface regardless of role; the current local code differs at both boundaries. This audit does not decide the intended interaction or revert concurrent rules. Receipts `20261227T044807321Z-34856-c2x8q2`, `20261227T044820646Z-35753-slurii`, `20261227T044833865Z-36440-dw3upu`.

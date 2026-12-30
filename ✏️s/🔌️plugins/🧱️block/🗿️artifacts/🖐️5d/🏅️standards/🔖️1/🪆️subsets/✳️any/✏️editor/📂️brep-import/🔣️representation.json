@@ -1,0 +1,6 @@
+{
+  "priorIds": ["representation-1", "representation-4", "custom"],
+  "expectedId": "representation-5",
+  "name": "BRep",
+  "dataUrl": "data:model/gltf-binary;base64,AAAA"
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/insert-vent-system/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/insert-vent-system/schema.json",
   "title": "InsertVentSystem",
   "type": "object",
   "additionalProperties": false,
@@ -32,7 +32,7 @@
       }
     },
     "vent": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/VentSystemDocument",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/VentSystemDocument",
       "x-semio-ui": {
         "role": "value",
         "label": {

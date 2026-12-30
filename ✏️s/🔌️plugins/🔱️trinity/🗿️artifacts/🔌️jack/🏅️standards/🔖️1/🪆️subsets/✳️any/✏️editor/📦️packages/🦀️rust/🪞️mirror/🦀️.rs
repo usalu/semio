@@ -92,36 +92,21 @@ pub mod editor {
         pub use semio_s_artifact_trinity_jack_model::editor::jack::terminology;
         #[path = "."]
         pub mod commands {
+            #[path = "../../../🎮️commands/🗂️transfer/🦀️.rs"]
+            mod transfer;
+            pub use transfer::{load_document_json, set_active_example, graph_files};
             #[path = "."]
             pub mod query {
                 #[path = "../../../🎮️commands/▶️run-query/🦀️.rs"]
                 mod component;
                 pub use component::*;
             }
-            #[path = "."]
-            pub mod load_document_json {
-                #[path = "../../../🎮️commands/📄️load-document-json/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::delete_selection;
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::patch_nodes;
-            #[path = "."]
-            pub mod set_active_example {
-                #[path = "../../../🎮️commands/🎯️set-active-example/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::format_document;
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::set_viewport;
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::text_edit;
             pub use semio_s_artifact_trinity_jack_executor::editor::jack::commands::set_lod_mode;
-            #[path = "."]
-            pub mod graph_files {
-                #[path = "../../../🎮️commands/📤️graph/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
         }
         #[path = "."]
         pub mod modes {
@@ -156,24 +141,9 @@ pub mod editor {
         }
         #[path = "."]
         pub mod panels {
-            #[path = "."]
-            pub mod document {
-                #[path = "../../../📌️panels/🗿️artifact/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod catalogue {
-                #[path = "../../../📌️panels/📚️catalogue/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
-            #[path = "."]
-            pub mod inspection {
-                #[path = "../../../📌️panels/🔍️inspection/🦀️.rs"]
-                mod component;
-                pub use component::*;
-            }
+            #[path = "../../../📌️panels/🦀️.rs"]
+            mod family;
+            pub use family::{document, catalogue, inspection};
         }
     }
 }

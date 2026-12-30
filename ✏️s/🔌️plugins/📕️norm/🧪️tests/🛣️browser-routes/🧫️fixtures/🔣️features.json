@@ -1,0 +1,241 @@
+{
+ "rows": [
+  {
+   "id": "din4108",
+   "example": "demo",
+   "field": {
+    "path": "elements[id=wall-north].layers[id=eps].thicknessM",
+    "old": 0.14,
+    "new": 0.005
+   },
+   "source": "📏️change-layer-thickness",
+   "infer": {
+    "check": "din4108-2.frsi.wall-north",
+    "status": "fail",
+    "utilisation": 1.04178981
+   }
+  },
+  {
+   "id": "din16798",
+   "example": "compliant-office",
+   "field": {
+    "path": "zones[id=zone-office].occupants",
+    "old": 20,
+    "new": 24
+   },
+   "source": "👥️change-zone-occupants",
+   "infer": {
+    "check": "din16798-1.vent.zone-office",
+    "status": "fail",
+    "utilisation": 1.1
+   }
+  },
+  {
+   "id": "din18599",
+   "example": "demo",
+   "field": {
+    "path": "deltaUWbWM2k",
+    "old": 0.03,
+    "new": 0.15
+   },
+   "source": "🌉change-delta-u-wb",
+   "infer": {
+    "check": "din18599.geg.ht-prime",
+    "status": "fail",
+    "utilisation": 1.04874277
+   }
+  },
+  {
+   "id": "en1990",
+   "example": "accidental-seismic-compliant",
+   "field": {
+    "path": "permanents[id=G-sup].gk",
+    "old": 80000,
+    "new": 160000
+   },
+   "source": "⚓️change-permanent-gk",
+   "infer": {
+    "check": "en1990.str.beam-B1.6.10",
+    "status": "fail",
+    "utilisation": 1.096
+   }
+  },
+  {
+   "id": "en1991",
+   "example": "multi-fail-noncompliant",
+   "field": {
+    "path": "floors[id=office-l1].assumedQk",
+    "old": 1000,
+    "new": 3000
+   },
+   "source": "🏢change-floor-assumed-qk",
+   "infer": {
+    "check": "en1991.1-1.imposed.office-l1",
+    "status": "unverifiedBasis",
+    "utilisation": 0.3611111111111111
+   }
+  },
+  {
+   "id": "en1992",
+   "example": "liquid-retaining-fem-anchor",
+   "field": {
+    "path": "members[id=wall-W1].longitudinal[id=vert].count",
+    "old": 6,
+    "new": 8
+   },
+   "source": "#️⃣change-bar-layer-count",
+   "infer": {
+    "check": "en1992.7.3.crack.wall-W1",
+    "status": "unverifiedBasis",
+    "utilisation": 0.502744623
+   }
+  },
+  {
+   "id": "en1993",
+   "example": "high-strength-connection",
+   "field": {
+    "path": "materials[id=mat-s460].eModulus",
+    "old": 210000000000,
+    "new": 420000000000
+   },
+   "source": "⚗️change-material-e-modulus",
+   "infer": {
+    "check": "en1993.6.3.1.nb",
+    "status": "fail",
+    "utilisation": 2.16595903
+   }
+  },
+  {
+   "id": "en1994",
+   "example": "composite-floor-beam",
+   "field": {
+    "path": "beams[id=beam-B1].spanM",
+    "old": 8,
+    "new": 10
+   },
+   "source": "📏️change-beam-span-m",
+   "infer": {
+    "check": "en1994.7.3.1.deflection.beam-B1",
+    "status": "unverifiedBasis",
+    "utilisation": 0.655428161
+   }
+  },
+  {
+   "id": "en1995",
+   "example": "glulam-floor-beam",
+   "field": {
+    "path": "connections[id=conn-C1].diameterM",
+    "old": 0.012,
+    "new": 0.016
+   },
+   "source": "↔️change-connection-diameter",
+   "infer": {
+    "check": "en1995.8.spacing.a3t.conn-C1",
+    "status": "fail",
+    "utilisation": 1.16666667,
+    "title": {
+     "en": "End distance a₃,t",
+     "de": "Hirnholzabstand a₃,t"
+    }
+   }
+  },
+  {
+   "id": "en1996",
+   "example": "loadbearing-wall",
+   "field": {
+    "path": "walls[id=wall-north].loadCases[id=ulsinz].slabSpanM",
+    "old": 4.5,
+    "new": 5
+   },
+   "source": "↔️change-slab-span",
+   "infer": {
+    "check": "en1996.3.simplified.wall-north",
+    "status": "unverifiedBasis",
+    "utilisation": 0.0523803985
+   }
+  },
+  {
+   "id": "en1997",
+   "example": "compliant",
+   "field": {
+    "path": "slopes[id=slope-S1].angleDeg",
+    "old": 25,
+    "new": 30
+   },
+   "source": "⛰️change-slope-angle",
+   "infer": {
+    "check": "en1997.11.bishop.slope-S1",
+    "status": "fail",
+    "utilisation": 1.15177204
+   }
+  },
+  {
+   "id": "en1998",
+   "example": "seismic-multipart",
+   "field": {
+    "path": "silos[id=si-1].contentQkN",
+    "old": 4000000,
+    "new": 11000000
+   },
+   "source": "✏️change-silo-content-qk-n",
+   "infer": {
+    "check": "en1998.4.si-1.wall",
+    "status": "fail",
+    "utilisation": 1.14472477
+   }
+  },
+  {
+   "id": "en1999",
+   "example": "aluminium-roof-purlin",
+   "field": {
+    "path": "members[id=purlin-1].length",
+    "old": 5,
+    "new": 6
+   },
+   "source": "🏗️change-member-length",
+   "infer": {
+    "check": "en1999.7.2.defl.purlin-1",
+    "status": "unverifiedBasis",
+    "utilisation": 1.33084537
+   }
+  },
+  {
+   "id": "iso16757",
+   "example": "demo",
+   "field": {
+    "path": "scriptLimits.maxRecursion",
+    "old": 64,
+    "new": 1200
+   },
+   "source": "🚦️change-script-limits",
+   "infer": {
+    "check": "iso16757.5.8.scriptLimits.capacity",
+    "status": "unverifiedBasis",
+    "utilisation": null,
+    "title": {
+     "en": "Script execution capacity",
+     "de": "Skriptausführungskapazität"
+    }
+   }
+  },
+  {
+   "id": "vdi3805",
+   "example": "demo",
+   "field": {
+    "path": "catalog.products[id=VLV-50-001].configuration.attributes.kvsM3S",
+    "old": 0.00125,
+    "new": 0.0025
+   },
+   "source": "🎛️change-product-configuration",
+   "infer": {
+    "check": "vdi3805.2.curve.kvsMatch.VLV-50-001.curve-kvs",
+    "status": "unverifiedBasis",
+    "utilisation": 1.9,
+    "title": {
+     "en": "kvs curve endpoint",
+     "de": "kvs-Kennlinienendpunkt"
+    }
+   }
+  }
+ ]
+}

@@ -36,12 +36,16 @@ ui_scene = { path = "../../../../../../../../../../../../../🔨️modules/🖱�
 usvg = "0.45.1"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+semio-framework-value.workspace = true
 semio-framework-async = { workspace = true, features = ["entrypoint"] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 semio-framework-async = { workspace = true }
 
 [dev-dependencies]
-semio-framework-value = { path = "../../../../../../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
 semio-ui-scene-mesh = { path = "../../../../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📐️math/🕸️mesh/📦️packages/🦀️rust" }
 semio-ui-scene-pass = { path = "../../../../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📐️math/🎞️pass/📦️packages/🦀️rust" }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+semio-framework-value-derive.workspace = true
+semio-renderer-projected-linework = { path = "../../../../../../📐️projection/📦️packages/🦀️rust", features = ["triangle-cut"] }

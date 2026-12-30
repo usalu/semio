@@ -1,0 +1,5 @@
+# Carried resolver audit, 01:00
+
+`🌐️remote-execution/🚀️offload/🛰️remote-operation/🧪️tests/🟦️.ts:63` enumerates the declared fleet operation table, including cargo carried/build/check but no staged lock resolver. `🧳️carried-source/🟦️.ts` constructs all carried Cargo executions with `--locked`; its typed operation supports check/build, not Cargo workspace update. It therefore cannot produce the missing cumulative lock outputs.
+
+`🧳️carried-source/📥️receive/🟦️.ts` validates the canonical manifest, pack hashes and each materialized file hash in a leased lane. This proves fidelity to a supplied manifest, not independently that the supplied source is the complete reviewed ai closure, or that its unresolved lock files are the resulting native locks. An exact-source preview would need those independent source and final lock witnesses; a successful partial/old-lock check is not release evidence. No currently supported exact remote ai resolver or independently verified locked preview was established. No remote action, source upload, stage or process mutation was performed.

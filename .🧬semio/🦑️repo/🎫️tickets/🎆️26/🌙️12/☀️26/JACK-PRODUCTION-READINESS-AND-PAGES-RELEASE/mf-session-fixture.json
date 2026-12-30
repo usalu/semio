@@ -1,0 +1,30 @@
+[
+  {
+    "name": "same",
+    "producer": {
+      "rows": [
+        "trinity"
+      ]
+    },
+    "held": {
+      "rows": [
+        "trinity"
+      ]
+    },
+    "allowed": true
+  },
+  {
+    "name": "different",
+    "producer": {
+      "rows": [
+        "trinity"
+      ]
+    },
+    "held": {
+      "rows": [
+        "other"
+      ]
+    },
+    "allowed": false
+  }
+]

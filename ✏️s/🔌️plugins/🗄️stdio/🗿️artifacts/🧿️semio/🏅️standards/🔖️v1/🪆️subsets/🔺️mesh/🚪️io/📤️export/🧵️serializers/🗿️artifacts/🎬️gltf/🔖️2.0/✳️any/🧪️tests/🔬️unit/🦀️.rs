@@ -83,3 +83,22 @@ async fn material_texture_refs_resolve_actual_image_sources_and_refuse_dangling_
     external.document.images[0].uri = Some("unresolved.png".into());
     assert!(::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&external)).is_err());
 }
+
+
+#[semio_framework_async_macros::async_test]
+async fn current_gltf_round_trip_loses_sampler_and_alternate_uv_binding() {
+    let base: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️fixtures/📸️snapshot/🎨️material-textures/🔣️.json")).unwrap();
+    let case: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🧪️tests/🧫️fixtures/📸️snapshot/🎨️material-textures/sampling-loss.json")).unwrap();
+    let mut document = base["gltf"].clone();
+    document["samplers"] = serde_json::json!([{ "wrapS": case["input"]["wrapS"], "wrapT": case["input"]["wrapT"] }]);
+    document["textures"][0]["sampler"] = serde_json::json!(0);
+    document["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["texCoord"] = case["input"]["texCoord"].clone();
+    let source = GltfSnapshot { schema: STDIO_GLTF_DOCUMENT_SCHEMA.into(), document: semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(), buffers: Vec::new(), source_form: GltfSourceForm::Json };
+    assert_eq!(source.document.samplers[0].wrap_s, case["input"]["wrapS"].as_u64().unwrap());
+    assert_eq!(source.document.materials[0].pbr_metallic_roughness.as_ref().unwrap().base_color_texture.as_ref().unwrap().tex_coord, 1);
+    let mesh = ::semio_framework_async::poll::resolve_ready(SemioMeshFromGltf::deserialize(&source)).unwrap();
+    let output = ::semio_framework_async::poll::resolve_ready(SemioMeshToGltf::serialize(&mesh)).unwrap();
+    let binding = output.document.materials[0].pbr_metallic_roughness.as_ref().unwrap().base_color_texture.as_ref().unwrap();
+    assert_eq!(output.document.textures[binding.index].sampler, None);
+    assert_eq!(binding.tex_coord as u64, case["currentOutput"]["texCoord"].as_u64().unwrap());
+}

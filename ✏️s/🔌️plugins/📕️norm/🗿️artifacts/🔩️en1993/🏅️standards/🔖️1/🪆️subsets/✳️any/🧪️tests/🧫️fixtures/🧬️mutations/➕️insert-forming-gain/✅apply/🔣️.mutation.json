@@ -3,7 +3,7 @@
     "index": 1,
     "formingGain": {
       "id": "forming-gain-2",
-      "memberId": "cold-1",
+      "memberId": "cold",
       "forming": "RollForming",
       "ultimateStrength": 360000000.0,
       "grossArea": 0.0006,

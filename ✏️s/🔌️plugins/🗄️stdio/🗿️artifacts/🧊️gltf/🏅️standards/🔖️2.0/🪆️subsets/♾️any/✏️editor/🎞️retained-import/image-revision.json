@@ -1,0 +1,88 @@
+{
+  "base": {
+    "snapshot": 101,
+    "owner": 102,
+    "generation": 7,
+    "operation": 8,
+    "app": 9,
+    "parent": [
+      103,
+      4
+    ],
+    "seed": [
+      104,
+      5
+    ],
+    "revision": 11,
+    "images": [
+      105,
+      2
+    ],
+    "views": [
+      106,
+      3
+    ],
+    "descriptors": [
+      107,
+      1
+    ],
+    "buffers": [
+      108,
+      1
+    ]
+  },
+  "cases": [
+    {
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "change": "owner",
+      "accepted": false
+    },
+    {
+      "change": "snapshot",
+      "accepted": false
+    },
+    {
+      "change": "revision",
+      "accepted": false
+    },
+    {
+      "change": "generation",
+      "accepted": false
+    },
+    {
+      "change": "operation",
+      "accepted": false
+    },
+    {
+      "change": "app",
+      "accepted": false
+    },
+    {
+      "change": "parent",
+      "accepted": false
+    },
+    {
+      "change": "seed",
+      "accepted": false
+    },
+    {
+      "change": "images",
+      "accepted": false
+    },
+    {
+      "change": "views",
+      "accepted": false
+    },
+    {
+      "change": "descriptors",
+      "accepted": false
+    },
+    {
+      "change": "buffers",
+      "accepted": false
+    }
+  ]
+}

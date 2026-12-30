@@ -1,0 +1,7 @@
+# Stock availability intent original-source binding
+
+The retained importer already authenticates the original CSV and stock leases while admitting an availability intent, but `StockAvailabilityIntentOwner::get` previously checked only the *supplied* handoff and leases. It did not retain the CSV or row that admitted its own intent. A second valid handoff for a distinct, byte-equal admitted CSV source and the same stock could therefore borrow the first intent.
+
+Both intent admission paths now capture the exact CSV and stock reference identities, source data row, and matched stock ordinal/version/availability under their paid turn; `get` requires that same origin, identity handoff and lookup as well as both live leases. The quote includes the extra fixed-size origin state. This preserves post-record access and does not create or publish a mutation.
+
+The existing production pair law now obtains a second original source from equal CSV bytes, independently binds, reads, classifies, matches and hands off its identity, checks the language-neutral same/distinct expectations, and retires its leases. It runs for the ordinary and zero-availability vectors. The two fixture-based independent checks passed under Bun using d3-dsv for CSV and lodash identity comparison. The actual Rust law is authored but unrun because the native build lane is occupied; no browser action or native build was started.

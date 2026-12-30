@@ -41,6 +41,10 @@ impl semio_s_plugin_norm_compliance::NormFamily for En1994Family {
         <En1994Family as semio_s_plugin_norm_compliance::IncrementalNormFamily>::evaluate_incrementally(document)
     }
 
+    fn complete_preview(document: &En1994Snapshot, preview: &mut En1994Snapshot) {
+        semio_s_artifact_norm_en1994_mutations::complete_sections(document, preview);
+    }
+
     fn live_report(document: &En1994Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest) -> std::sync::Arc<semio_s_plugin_norm_compliance::CheckReport> {
         semio_s_artifact_norm_en1994_inferences::live::report(document, request)
     }

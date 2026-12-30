@@ -1,0 +1,7 @@
+# Draco geometry cache key
+
+The viewport caches geometry bodies by `GltfRenderMesh.key`. The scene key already included the Draco compressed bufferView and accessor declarations but omitted the extension semantic-to-unique-attribute-ID mapping. Two documents with identical compressed bytes and accessor shapes could therefore use the same key even when their POSITION data differs, displaying the earlier geometry.
+
+The key now includes each decoder-admitted Draco semantic and its unsigned unique ID. It uses the same accepted fields as `draco_ids`; existing document and content custody remain unchanged. `draco-render-key.json` selects two POSITION IDs from an existing neutral Draco plane fixture and records the exact bounds for each. The native regression `draco_render_key_tracks_semantic_attribute_ids` checks that both render bodies and their keys differ.
+
+In run `20261230T010953724Z-96332-z6ffjo`, the independent glTF Transform and Draco decoder read both mappings from identical bytes, reproduced the fixture bounds, and returned distinct 147-component position arrays; Khronos accepted both documents. Rust syntax checks passed for the two changed files in `20261230T010953725Z-96334-3wajat`. Model WASI source advisory was 2513/4000 active lines, 11/32 files and 135428/262144 bytes in `20261230T010953725Z-96333-e9pthj`. No native compile or test was started, so typechecking and execution of the native regression remain pending.

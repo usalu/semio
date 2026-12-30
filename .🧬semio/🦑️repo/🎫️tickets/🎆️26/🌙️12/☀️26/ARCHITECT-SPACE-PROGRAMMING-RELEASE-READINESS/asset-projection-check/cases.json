@@ -1,0 +1,32 @@
+[
+  {
+    "path": "👆️cursor/normal.svg",
+    "programming": true,
+    "play": true
+  },
+  {
+    "path": "🥽️mesh/🤖️generated/shape.glb",
+    "programming": true,
+    "play": true
+  },
+  {
+    "path": "🥽️mesh/source.3dm",
+    "programming": false,
+    "play": true
+  },
+  {
+    "path": "📦️packages/🟦️typescript/package.json",
+    "programming": false,
+    "play": true
+  },
+  {
+    "path": "🔤️fonts/a.woff2",
+    "programming": true,
+    "play": true
+  },
+  {
+    "path": "🧪️tests/asset.svg",
+    "programming": false,
+    "play": false
+  }
+]

@@ -48,13 +48,30 @@ fn round_trip(base: &En1990Snapshot, mutation: &En1990Mutation) -> En1990Snapsho
     forward
 }
 
+/// 🧫️ One committed vector mutation per leaf kind (`🧪️tests/🧫️fixtures/🧬️mutations/<kind>/✅apply`) with its wire tag.
+fn committed_vector_mutations() -> Vec<(String, En1990Mutation)> {
+    let root = semio_framework_test_fixtures::fixture_path!("../../../../🧪️tests/🧫️fixtures/🧬️mutations");
+    let mut kinds: Vec<_> = std::fs::read_dir(&root).expect("committed vector directory").map(|entry| entry.expect("vector kind").path()).collect();
+    kinds.sort();
+    kinds
+        .iter()
+        .map(|kind| {
+            let text = std::fs::read_to_string(kind.join("✅apply/🔣️.mutation.json")).expect("committed apply vector");
+            let tag = serde_json::from_str::<serde_json::Value>(&text).expect("vector json")["mutation"].as_str().expect("wire tag").to_owned();
+            (tag, crate::text::decode_en1990_mutation_json(&text).expect("committed vector decodes"))
+        })
+        .collect()
+}
+
 #[semio_framework_async_macros::async_test]
 async fn every_variant_registers_an_approved_semantic_descriptor() {
-    for mutation in every_mutation() {
-        let descriptor = <En1990Mutation as protocol::SemanticMutation<En1990Snapshot>>::semantics(&mutation);
+    let vectors = committed_vector_mutations();
+    let covered: std::collections::BTreeSet<_> = vectors.iter().map(|(tag, _)| tag).collect();
+    for mutation in every_mutation().iter().chain(vectors.iter().map(|(_, mutation)| mutation)) {
+        let descriptor = <En1990Mutation as protocol::SemanticMutation<En1990Snapshot>>::semantics(mutation);
         assert!(protocol::is_approved_verb(descriptor.verb), "unapproved verb {:?} on {mutation:?}", descriptor.verb);
     }
-    assert_eq!(<En1990Mutation as protocol::SemanticMutation<En1990Snapshot>>::kinds().len(), every_mutation().len());
+    assert_eq!(<En1990Mutation as protocol::SemanticMutation<En1990Snapshot>>::kinds().len(), covered.len(), "kinds() registers exactly one descriptor per dispatch variant");
 }
 
 #[semio_framework_async_macros::async_test]

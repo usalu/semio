@@ -1,0 +1,92 @@
+[
+  {
+    "name": "sealed filenames",
+    "paths": [
+      ".nojekyll",
+      "site-release.json",
+      "🧶️bundles/✍️editor/renderer.js"
+    ],
+    "valid": true
+  },
+  {
+    "name": "shared exact directory",
+    "paths": [
+      "Assets/one",
+      "Assets/two"
+    ],
+    "valid": true
+  },
+  {
+    "name": "traversal segment",
+    "paths": [
+      "Assets/../one"
+    ],
+    "valid": false
+  },
+  {
+    "name": "case-only file collision",
+    "paths": [
+      "Assets/One",
+      "Assets/one"
+    ],
+    "valid": false
+  },
+  {
+    "name": "case-only parent collision",
+    "paths": [
+      "Assets/one",
+      "assets/two"
+    ],
+    "valid": false
+  },
+  {
+    "name": "canonical name collision",
+    "paths": [
+      "Assets/é.txt",
+      "Assets/é.txt"
+    ],
+    "valid": false
+  },
+  {
+    "name": "reserved device with extension",
+    "paths": [
+      "Assets/nuL.tar.gz"
+    ],
+    "valid": false
+  },
+  {
+    "name": "reserved superscript device",
+    "paths": [
+      "Assets/LPT²"
+    ],
+    "valid": false
+  },
+  {
+    "name": "trailing punctuation",
+    "paths": [
+      "Assets/ignored."
+    ],
+    "valid": false
+  },
+  {
+    "name": "reserved punctuation",
+    "paths": [
+      "Assets/bad?name"
+    ],
+    "valid": false
+  },
+  {
+    "name": "below limit with supplementary characters",
+    "paths": [
+      "🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁"
+    ],
+    "valid": true
+  },
+  {
+    "name": "above limit with supplementary characters",
+    "paths": [
+      "🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁🥁"
+    ],
+    "valid": false
+  }
+]

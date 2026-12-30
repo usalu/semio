@@ -1,0 +1,7 @@
+# Detail timeline event target verification
+
+The interaction audit reproduced two Walking Commuter walk-cycle event buttons at 0.150 s with identical 44 px rectangles at a 320 px viewport. Only the upper button could receive a touch. The timeline now places original, individually named event buttons in measured, nonoverlapping lanes, keeping their actual timeline positions and seek times. It recomputes when the track or target dimensions change; before measurement it uses a conservative layout.
+
+The language-independent feature specifies coincident and nearby events, reflow, individual selection and time preservation. Focused React tests passed 16/16, including an independent interval-geometry check and callbacks confirming that each of the two authored events seeks exactly 0.150 s and retains focus. A real Chromium and WebKit prototype probe exercises 320, 768 and 1440 px, checks all event rectangles for overlap, individually selects both named events by pointer/touch and keyboard, checks seeking, and resizes from 1440 to 320 px. The standalone probe is `events-browser.cjs` and accepts the origin as its first argument.
+
+The other scene-export worker independently reported a clean React typecheck after resolving concurrent test typing errors. The exact sealed candidate at `http://127.0.0.1:18794` (entry `BbADiBka`) passed the same six Chromium and WebKit browser cases at all three widths.

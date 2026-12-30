@@ -1,0 +1,211 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
+@@ -112,13 +112,13 @@ export function implementationModeV1(environment:Readonly<Record<string,string|u
+ }
+ 
+ /** 🗂️ The layout of one entry of the store. */
+-export interface SealedEntryV1{readonly entry:string;readonly source:string;readonly store:string;readonly directory:string;readonly pointer:string;readonly blocked:string;readonly checked:string;readonly lock:string;snapshot(digest:string):string;receipt(digest:string):string;loader(digest:string):string}
++export interface SealedEntryV1{readonly root:string;readonly entry:string;readonly source:string;readonly store:string;readonly directory:string;readonly pointer:string;readonly blocked:string;readonly checked:string;readonly lock:string;snapshot(digest:string):string;receipt(digest:string):string;loader(digest:string):string}
+ /** 🔑️ The directory name of an entry: the first 16 hexadecimal digits of the digest of its repository path. */
+ export const sealedEntryKeyV1=(entry:string):string=>sealedHashV1(entry).slice(0,16);
+ /** 🗺️ Resolves the store of a workspace (outside every checkout copy: it lives in the repository cache root) and the layout of one entry in it. */
+ export function sealedEntryOfV1(workspace:string,entry:string,policy:SealedPolicyV1=sealedPolicyV1,source:string=workspace):SealedEntryV1{
+  const directory=join(sealedStoreDirectoryV1(workspace,policy),sealedEntryKeyV1(entry));
+- return Object.freeze({entry,source:resolve(source),store:sealedStoreDirectoryV1(workspace,policy),directory,pointer:join(directory,"current.json"),blocked:join(directory,"blocked.json"),checked:join(directory,"checked.json"),lock:join(directory,"lock.sqlite"),snapshot:(digest:string)=>join(directory,digest+".json"),receipt:(digest:string)=>join(directory,digest+".seal.json"),loader:(digest:string)=>join(directory,digest+".loader.js")});
++ return Object.freeze({root:resolve(workspace),entry,source:resolve(source),store:sealedStoreDirectoryV1(workspace,policy),directory,pointer:join(directory,"current.json"),blocked:join(directory,"blocked.json"),checked:join(directory,"checked.json"),lock:join(directory,"lock.sqlite"),snapshot:(digest:string)=>join(directory,digest+".json"),receipt:(digest:string)=>join(directory,digest+".seal.json"),loader:(digest:string)=>join(directory,digest+".loader.js")});
+ }
+ /** 📁️ The directory that holds every entry of the store of one source namespace. A declared snapshot root reaches the cache of the live checkout through a link, so its pointers and partition groups stand in their own folder: two source trees never replace each other's current snapshot.
+  * @see ./🧪️tests/🧭️source-namespace/🟦️.test.ts */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+@@ -408,9 +408,10 @@ function promotionLockHeldV1(lock:string):boolean{
+  catch(error){return /lock|busy/iu.test(String((error as Error).message));}
+  finally{try{database?.close();}catch{}}
+ }
+-/** 🧹️ Removes what no pointer needs any more from one entry: every snapshot and receipt that is neither current nor one of the kept previous ones, once it has been quiet for the declared time; then, over the whole store, the oldest unprotected snapshots until the store fits its budget. */
+-export function collectSealedStoreV1(workspace:string,entry:SealedEntryV1,pointer:SealedPointerV1,now:number,policy:SealedPolicyV1=sealedPolicyV1):Readonly<{removed:number;bytes:number}>{
+- try{return withPartitionRootsV1(workspace,policy,roots=>{
++/** 🧹️ Removes what no pointer needs any more from one entry: every snapshot and receipt that is neither current nor one of the kept previous ones, once it has been quiet for the declared time; then, over the whole store, the oldest unprotected snapshots until the store fits its budget. The store and its partition roots are the ones `entry` belongs to (`entry.store`, `entry.root`), never those of the captured source: an isolated capture collects its own private store.
++ * @see ../🧪️tests/🗂️store/collector-owner.json */
++export function collectSealedStoreV1(entry:SealedEntryV1,pointer:SealedPointerV1,now:number,policy:SealedPolicyV1=sealedPolicyV1):Readonly<{removed:number;bytes:number}>{
++ try{return withPartitionRootsV1(entry.root,policy,roots=>{
+  const leased=liveStageLeasesV1(entry.directory,now,policy),keep=new Set([pointer.digest,...pointer.previous,...leased.digests,...roots.filter(row=>row.entry===entry.entry).map(row=>row.digest)]);let removed=0,bytes=0;
+  const sweep=(directory:string,protectedDigests:ReadonlySet<string>,age:number,budget?:{over:number})=>{
+   let names:string[];try{names=readdirSync(directory);}catch{return;}
+@@ -423,8 +424,8 @@ export function collectSealedStoreV1(workspace:string,entry:SealedEntryV1,pointe
+  {const gone=collectAbandonedSealedSnapshotsV1(entry.directory,now,policy.quietMilliseconds);removed+=gone.removed;bytes+=gone.bytes;}
+  const loaders=new Set([...leased.loaders,...[...keep].flatMap(digest=>{const receipt=readSealedReceiptV1(entry,digest);return receipt?[receipt.loader]:[];}),...roots.filter(row=>row.entry===entry.entry).map(row=>row.loader)]);
+  try{for(const name of readdirSync(entry.directory)){const match=/^([0-9a-f]{64})\.loader\.js$/u.exec(name);if(!match||loaders.has(match[1]!))continue;const file=join(entry.directory,name);try{if(now-statSync(file).mtimeMs>=policy.quietMilliseconds){rmSync(file,{force:true});removed++;}}catch{}}}catch{}
+- const store=join(resolve(workspace),...policy.cacheDirectory.split("/"));let total=0;const owners:{directory:string;keep:Set<string>}[]=[];
+- try{for(const name of readdirSync(store)){const directory=join(store,name);let current:SealedPointerV1|undefined;try{current=sealedPointerOfV1(JSON.parse(readFileSync(join(directory,"current.json"),"utf8")));}catch{}try{for(const file of readdirSync(directory))total+=statSync(join(directory,file)).size;}catch{continue;}if(directory!==entry.directory&&(current===undefined||promotionLockHeldV1(join(directory,"lock.sqlite"))))continue;const protectedRoots=roots.filter(row=>sealedEntryOfV1(workspace,row.entry,policy).directory===directory).map(row=>row.digest);owners.push({directory,keep:new Set([...(current?[current.digest,...current.previous]:[]),...liveStageLeasesV1(directory,now,policy).digests,...protectedRoots])});}}catch{}
++ const store=entry.store;let total=0;const owners:{directory:string;keep:Set<string>}[]=[];
++ try{for(const name of readdirSync(store)){const directory=join(store,name);let current:SealedPointerV1|undefined;try{current=sealedPointerOfV1(JSON.parse(readFileSync(join(directory,"current.json"),"utf8")));}catch{}try{for(const file of readdirSync(directory))total+=statSync(join(directory,file)).size;}catch{continue;}if(directory!==entry.directory&&(current===undefined||promotionLockHeldV1(join(directory,"lock.sqlite"))))continue;const protectedRoots=roots.filter(row=>sealedEntryOfV1(entry.root,row.entry,policy).directory===directory).map(row=>row.digest);owners.push({directory,keep:new Set([...(current?[current.digest,...current.previous]:[]),...liveStageLeasesV1(directory,now,policy).digests,...protectedRoots])});}}catch{}
+  if(total>policy.maximumBytes){const budget={over:total-policy.maximumBytes};for(const owner of owners)if(budget.over>0)sweep(owner.directory,owner.keep,0,budget);}
+  const swept=collectNamedContentsV1(store,now,policy);removed+=swept.removed;bytes+=swept.bytes;
+  return Object.freeze({removed,bytes});});}catch(error){const code=(error as{code?:string;errcode?:number}).code,n=(error as{errcode?:number}).errcode;if(code==="SQLITE_BUSY"||code==="SQLITE_LOCKED"||n!==undefined&&[5,6].includes(n&255))return Object.freeze({removed:0,bytes:0});throw error;}
+@@ -651,7 +652,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
+   if(!same)try{appendFileSync(eventLog(entry),JSON.stringify({atMs:now(),digest,pid:dependencies.pid??process.pid,...receipt.changes})+"\n");}catch{}
+   rmSync(entry.blocked,{force:true});
+   await step("gc");
+-  collectSealedStoreV1(workspace,entry,pointer,now(),policy);
++  collectSealedStoreV1(entry,pointer,now(),policy);
+   if(!same)say("promoted",{digest:shortDigest(digest),entry:sealedRelativeV1(workspace,entry.entry).split("/").slice(-2).join("/"),files:pointer.files,seconds:Math.round((now()-started)/100)/10});
+   return Object.freeze({status:same?"refreshed":"promoted",pointer,text,loader:loaderText,rows:[],captures,notices});
+  })();if(done!==promotionRetryV1)return done;}});
+@@ -696,7 +697,7 @@ export async function commitStagedSealedV1<T extends SealedStagedV1>(workspace:s
+   try{appendFileSync(eventLog(entry),JSON.stringify({atMs:now(),digest:pointer.digest,pid:dependencies.pid??process.pid,...(staged.changes??{}),tested:dependencies.tested??null})+"\n");}catch{}
+   rmSync(entry.blocked,{force:true});
+   await step("gc");
+-  collectSealedStoreV1(workspace,entry,pointer,now(),policy);
++  collectSealedStoreV1(entry,pointer,now(),policy);
+   const line=sealedTextV1(languages,"promoted",{digest:pointer.digest.slice(0,12),entry:sealedRelativeV1(workspace,entry.entry).split("/").slice(-2).join("/"),files:pointer.files,seconds:0},policy);
+   dependencies.write?.(line+"\n");
+   return Object.freeze({...staged,status:"promoted" as const,pointer,notices:[...staged.notices,line]});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/🟦️.ts
+@@ -1,5 +1,7 @@
+ import{capturedLoaderPrefixV1}from"../../../📥️source/🔏️closure/🍞️bun/🚚️launch/🟨️.mjs";
+ /** 🗂️ Contract: the sealed store keeps a half-finished edit of the live tree away from every command. A snapshot is promoted only after every file parses and the candidate boots in a loader; a failure names the file in English and German and the last good snapshot keeps running; the same broken tree is never captured twice; a touched but unchanged tree is not drift; an older snapshot returns without a second validation; garbage collection keeps the current snapshot and the declared previous ones. The digest of a stored snapshot is the one the loader checks, and the stored text runs in the real loader. */
++import collectorOwner from"./collector-owner.json"with{type:"json"};
++import{createHash}from"node:crypto";
+ import{afterAll,expect,test}from"bun:test";
+ import{spawn}from"node:child_process";
+ import{existsSync,mkdirSync,readFileSync,readdirSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+@@ -156,7 +158,7 @@ test("an older digest returns without a second validation, and collection keeps
+  const pointer=readSealedPointerV1(w.entry)!;
+  expect(new Set(files.map(name=>name.slice(0,64)))).toEqual(new Set([pointer.digest,...pointer.previous]));
+  expect(pointer.previous).toHaveLength(1);
+- expect(collectSealedStoreV1(w.root,w.entry,pointer,Date.now(),policy).removed).toBe(0);
++ expect(collectSealedStoreV1(w.entry,pointer,Date.now(),policy).removed).toBe(0);
+  const tight:SealedPolicyV1={...policy,maximumBytes:1};
+  expect(tight.maximumBytes).toBe(1);
+ });
+@@ -177,7 +179,7 @@ test("a promotion writes each content once; the collection takes the contents on
+  expect(collectNamedContentsV1(w.entry.store,later,quiet).removed).toBe(0);expect(store.has(only[0]!)).toBe(true);
+  release();expect(store.has(only[0]!)).toBe(true);
+  rmSync(join(w.entry.store,"contents","collected.json"),{force:true});
+- collectSealedStoreV1(w.root,w.entry,second,later,quiet);
++ collectSealedStoreV1(w.entry,second,later,quiet);
+  expect(existsSync(w.entry.snapshot(first.digest))).toBe(false);expect(store.has(only[0]!)).toBe(false);expect(new Set(store.list())).toEqual(contentsOf(second.digest));
+ });
+ 
+@@ -233,7 +235,7 @@ test("the store is a declared ledger area with the policy's budget, and collecti
+  const hex=(character:string)=>character.repeat(64),first=make("aaaa",[hex("1"),hex("2"),hex("3")],hex("3")),second=make("bbbb",[hex("4"),hex("5")],hex("5"));
+  const policy:SealedPolicyV1={...testPolicyV1,quietMilliseconds:60_000,maximumBytes:3000},entry=sealedEntryOfV1(w.root,"e/aaaa",policy);
+  const pointer={version:1 as const,entry:"e/aaaa",digest:hex("3"),loader:"b".repeat(64),bytes:10,files:1,promotedAtMs:1,previous:[]};
+- const removed=collectSealedStoreV1(w.root,{...entry,directory:first,pointer:join(first,"current.json")},pointer,Date.now(),policy);
++ const removed=collectSealedStoreV1({...entry,directory:first,pointer:join(first,"current.json")},pointer,Date.now(),policy);
+  expect(removed.removed).toBeGreaterThan(0);
+  const left=(directory:string)=>readdirSync(directory).filter(name=>/^[0-9a-f]{64}\.json$/u.test(name)).map(name=>name[0]).sort();
+  expect(left(first)).toContain("3");expect(left(second)).toContain("5");
+@@ -497,3 +499,17 @@ test("a summary promotion judges a stored snapshot by its identity and never rea
+  rmSync(w.entry.snapshot(changed.pointer.digest),{force:true});
+  expect((await w.run({load,summary:true})).status).not.toBe("fresh");
+ });
++
++test("the collection takes its folder from the store the entry belongs to: collecting an isolated store leaves the checkout's contents untouched",()=>{
++ const stores=Object.fromEntries(collectorOwner.stores.map(name=>[name,mkdtempSync(join(tmpdir(),"collector-"+name+"-"))])),sha=(name:string)=>createHash("sha256").update(collectorOwner.contents[name as keyof typeof collectorOwner.contents]).digest("hex");
++ try{
++  const held=Object.fromEntries(collectorOwner.stores.map(name=>{const entry=sealedEntryOfV1(stores[name]!,collectorOwner.entry,testPolicyV1),contents=new ContentStoreV1(entry.store),text=JSON.stringify({files:[{sha256:sha("named")}]}),digest=createHash("sha256").update(text).digest("hex");
++   mkdirSync(entry.directory,{recursive:true});writeFileSync(entry.snapshot(digest),text);
++   const pointer={version:1 as const,entry:collectorOwner.entry,digest,loader:"b".repeat(64),bytes:text.length,files:1,promotedAtMs:1,previous:[]};writeFileSync(entry.pointer,JSON.stringify(pointer));
++   for(const [key,body] of Object.entries(collectorOwner.contents)){contents.put(sha(key),Buffer.from(body));const old=new Date(Date.now()-3_600_000);utimesSync(join(entry.store,"contents",sha(key).slice(0,2),sha(key)),old,old);}
++   return[name,{entry,pointer,contents}];}));
++  const own=held[collectorOwner.collected]!;
++  collectSealedStoreV1(own.entry,own.pointer,Date.now(),{...testPolicyV1,quietMilliseconds:0});
++  for(const name of collectorOwner.stores)expect(new Set(held[name]!.contents.list()),name).toEqual(new Set(collectorOwner.afterwards[name as keyof typeof collectorOwner.afterwards].map(sha)));
++ }finally{for(const root of Object.values(stores))rmSync(root,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔒️sweep/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔒️sweep/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔒️sweep/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔒️sweep/🟦️.ts
+@@ -19,6 +19,6 @@ test("global sweep skips a separately locked publisher and unknown owners, then
+  writeFileSync(join(peers.staged!.entry.directory,digest("c")+"."+process.pid+".stage.json"),JSON.stringify({version:1,digest:digest("c"),loader:digest("b"),basedOn:digest("a"),pid:process.pid,atMs:Date.now()}));
+  const python=testPythonV1();if(!python)throw Error("Python SQLite oracle required");
+  const child=spawn(python,["-u","-c","import sqlite3,sys; c=sqlite3.connect(sys.argv[1],timeout=0); c.execute(\"BEGIN EXCLUSIVE\"); print(\"locked\",flush=True); sys.stdin.readline(); c.rollback(); c.close()",peers.busy!.entry.lock],{stdio:["pipe","pipe","pipe"]});
+- try{const [ready]=await once(child.stdout!,"data");expect(String(ready).trim()).toBe("locked");const run=()=>collectSealedStoreV1(root,own.entry,own.pointer,Date.now(),policy);run();for(const row of fixture.cases)expect(existsSync(peers[row.id]!.candidate),row.id).toBe(row.afterFirst);const ended=once(child,"exit");child.stdin!.end("release\n");await ended;run();for(const row of fixture.cases)expect(existsSync(peers[row.id]!.candidate),row.id).toBe(row.afterRelease);}
++ try{const [ready]=await once(child.stdout!,"data");expect(String(ready).trim()).toBe("locked");const run=()=>collectSealedStoreV1(own.entry,own.pointer,Date.now(),policy);run();for(const row of fixture.cases)expect(existsSync(peers[row.id]!.candidate),row.id).toBe(row.afterFirst);const ended=once(child,"exit");child.stdin!.end("release\n");await ended;run();for(const row of fixture.cases)expect(existsSync(peers[row.id]!.candidate),row.id).toBe(row.afterRelease);}
+  finally{if(child.exitCode===null)child.kill();rmSync(root,{recursive:true,force:true});}
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔀️partition/📌️retention.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔀️partition/📌️retention.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔀️partition/📌️retention.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔀️partition/📌️retention.ts
+@@ -17,12 +17,12 @@ test("the neutral retention cases retain current, previous and active reader roo
+ test("a failed promotion preserves the paired version and a live reader protects it through collection",()=>{
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"pair-")),policy={...sealedPolicyV1,quietMilliseconds:0,maximumBytes:1,keepPrevious:0};
+  const install=(name:string,label:string,shared:string)=>{const entry=sealedEntryOfV1(root,name,policy),text=JSON.stringify({name,label}),loader="loader "+label,digest=sealedHashV1(text),loaderHash=sealedHashV1(loader),value={version:1 as const,entry:name,digest,loader:loaderHash,bytes:Buffer.byteLength(text),files:1,promotedAtMs:1,previous:[]},tree={files:[["shared",shared.repeat(64),"stamp"]],directories:[],listings:[],absent:[]};writeSealedFileV1(entry.snapshot(digest),text);writeSealedFileV1(entry.loader(loaderHash),loader);writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:2,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree}));writeSealedFileV1(entry.pointer,JSON.stringify(value));return value;};
+- try{const doorA=install("door","A","a"),kernelA=install("kernel","A","a"),old=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(doorA,[kernelA]),policy);expect(old.committed).toBe(true);const doorB=install("door","B","b"),blocked=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(doorB,[kernelA]),policy);expect(blocked.committed).toBe(false);expect(blocked.group.door.digest).toBe(doorA.digest);const kernelB=install("kernel","B","b"),next=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(doorB,[kernelB]),policy);expect(next.committed).toBe(true);expect(readPartitionPinV1(root,old.token,policy)?.door.digest).toBe(doorA.digest);collectSealedStoreV1(root,sealedEntryOfV1(root,"door",policy),doorB,Date.now(),policy);expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(doorA.digest))).toBe(true);expect(existsSync(sealedEntryOfV1(root,"door",policy).loader(doorA.loader))).toBe(true);expect(existsSync(sealedEntryOfV1(root,"kernel",policy).snapshot(kernelA.digest))).toBe(true);expect(withPartitionRootsV1(root,policy,roots=>roots.some(row=>row.digest===doorA.digest))).toBe(true);releasePartitionPinV1(root,old.token,policy);releasePartitionPinV1(root,blocked.token,policy);releasePartitionPinV1(root,next.token,policy);collectSealedStoreV1(root,sealedEntryOfV1(root,"door",policy),doorB,Date.now(),policy);expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(doorA.digest))).toBe(false);expect(existsSync(sealedEntryOfV1(root,"door",policy).loader(doorA.loader))).toBe(false);}finally{rmSync(root,{recursive:true,force:true});}
++ try{const doorA=install("door","A","a"),kernelA=install("kernel","A","a"),old=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(doorA,[kernelA]),policy);expect(old.committed).toBe(true);const doorB=install("door","B","b"),blocked=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(doorB,[kernelA]),policy);expect(blocked.committed).toBe(false);expect(blocked.group.door.digest).toBe(doorA.digest);const kernelB=install("kernel","B","b"),next=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(doorB,[kernelB]),policy);expect(next.committed).toBe(true);expect(readPartitionPinV1(root,old.token,policy)?.door.digest).toBe(doorA.digest);collectSealedStoreV1(sealedEntryOfV1(root,"door",policy),doorB,Date.now(),policy);expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(doorA.digest))).toBe(true);expect(existsSync(sealedEntryOfV1(root,"door",policy).loader(doorA.loader))).toBe(true);expect(existsSync(sealedEntryOfV1(root,"kernel",policy).snapshot(kernelA.digest))).toBe(true);expect(withPartitionRootsV1(root,policy,roots=>roots.some(row=>row.digest===doorA.digest))).toBe(true);releasePartitionPinV1(root,old.token,policy);releasePartitionPinV1(root,blocked.token,policy);releasePartitionPinV1(root,next.token,policy);collectSealedStoreV1(sealedEntryOfV1(root,"door",policy),doorB,Date.now(),policy);expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(doorA.digest))).toBe(false);expect(existsSync(sealedEntryOfV1(root,"door",policy).loader(doorA.loader))).toBe(false);}finally{rmSync(root,{recursive:true,force:true});}
+ });
+ test("a receiving process independently retains the handed-off snapshot",async()=>{
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"pair-child-")),policy={...sealedPolicyV1,quietMilliseconds:0,maximumBytes:1,keepPrevious:0};
+  const install=(name:string,label:string)=>{const entry=sealedEntryOfV1(root,name,policy),text=name+label,loader="loader",digest=sealedHashV1(text),loaderHash=sealedHashV1(loader),value={version:1 as const,entry:name,digest,loader:loaderHash,bytes:Buffer.byteLength(text),files:1,promotedAtMs:1,previous:[]};writeSealedFileV1(entry.snapshot(digest),text);writeSealedFileV1(entry.loader(loaderHash),loader);writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:2,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree:{files:[],directories:[],listings:[],absent:[]}}));writeSealedFileV1(entry.pointer,JSON.stringify(value));return value;};
+- let child:ReturnType<typeof spawn>|undefined;try{const a=install("door","a"),b=install("kernel","a"),original=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(a,[b]),policy);child=spawn(process.execPath,[fileURLToPath(new URL("./📌️child.ts",import.meta.url)),root,original.token],{stdio:["pipe","pipe","inherit"]});const [bytes]=await once(child.stdout!,"data"),token=String(bytes).trim();expect(token).toBeTruthy();releasePartitionPinV1(root,original.token,policy);const nextDoor=install("door","b"),nextKernel=install("kernel","b"),next=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(nextDoor,[nextKernel]),policy);releasePartitionPinV1(root,next.token,policy);collectSealedStoreV1(root,sealedEntryOfV1(root,"door",policy),nextDoor,Date.now(),policy);expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(a.digest))).toBe(true);const exited=once(child,"exit");child.kill();await exited;collectSealedStoreV1(root,sealedEntryOfV1(root,"door",policy),nextDoor,Date.now(),policy);expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(a.digest))).toBe(false);}finally{child?.kill();rmSync(root,{recursive:true,force:true});}
++ let child:ReturnType<typeof spawn>|undefined;try{const a=install("door","a"),b=install("kernel","a"),original=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(a,[b]),policy);child=spawn(process.execPath,[fileURLToPath(new URL("./📌️child.ts",import.meta.url)),root,original.token],{stdio:["pipe","pipe","inherit"]});const [bytes]=await once(child.stdout!,"data"),token=String(bytes).trim();expect(token).toBeTruthy();releasePartitionPinV1(root,original.token,policy);const nextDoor=install("door","b"),nextKernel=install("kernel","b"),next=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(nextDoor,[nextKernel]),policy);releasePartitionPinV1(root,next.token,policy);collectSealedStoreV1(sealedEntryOfV1(root,"door",policy),nextDoor,Date.now(),policy);expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(a.digest))).toBe(true);const exited=once(child,"exit");child.kill();await exited;collectSealedStoreV1(sealedEntryOfV1(root,"door",policy),nextDoor,Date.now(),policy);expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(a.digest))).toBe(false);}finally{child?.kill();rmSync(root,{recursive:true,force:true});}
+ },30000);
+ test("a door and a kernel captured from different states of the moving tree are not one usable group until both are captured from the same state",()=>{
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"pair-moving-")),policy={...sealedPolicyV1,quietMilliseconds:0,keepPrevious:0};
+@@ -34,7 +34,7 @@ import {partitionGroupDigestV1,repinPartitionGroupV1} from "../../🔀️partiti
+ const leaseWorld=(prefix:string)=>{
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),prefix)),policy={...sealedPolicyV1,quietMilliseconds:0,maximumBytes:1,keepPrevious:0};
+  const install=(name:string,label:string)=>{const entry=sealedEntryOfV1(root,name,policy),text=name+label,loader="loader",digest=sealedHashV1(text),loaderHash=sealedHashV1(loader),value={version:1 as const,entry:name,digest,loader:loaderHash,bytes:Buffer.byteLength(text),files:1,promotedAtMs:1,previous:[]};writeSealedFileV1(entry.snapshot(digest),text);writeSealedFileV1(entry.loader(loaderHash),loader);writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:2,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree:{files:[],directories:[],listings:[],absent:[]}}));writeSealedFileV1(entry.pointer,JSON.stringify(value));return value;};
+- const collect=(door:ReturnType<typeof install>)=>collectSealedStoreV1(root,sealedEntryOfV1(root,"door",policy),door,Date.now(),policy);
++ const collect=(door:ReturnType<typeof install>)=>collectSealedStoreV1(sealedEntryOfV1(root,"door",policy),door,Date.now(),policy);
+  return {root,policy,install,collect,snapshot:(value:ReturnType<typeof install>)=>existsSync(sealedEntryOfV1(root,value.entry,policy).snapshot(value.digest))};
+ };
+ test("a pin is a lease held by every live process that inherited it and an orphan is reclaimed",async()=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📍️establish/🧪️tests/🫴️lifetime.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📍️establish/🧪️tests/🫴️lifetime.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📍️establish/🧪️tests/🫴️lifetime.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📍️establish/🧪️tests/🫴️lifetime.ts
+@@ -22,11 +22,11 @@ test("a command that inherited a pin holds a lease of its own, so the snapshots
+   expect(pinnedCommandEnvironmentV1(environment,resolution,root).SEMIO_SEALED_PARTITION_PIN).toBe(resolution.lease);
+   releasePartitionPinV1(root,original.token,policy);
+   const nextDoor=install("door","b"),next=acquirePartitionGroupV1(root,"door",["kernel"],partitionGroupV1(nextDoor,[install("kernel","b")]),policy);releasePartitionPinV1(root,next.token,policy);
+-  collectSealedStoreV1(root,sealedEntryOfV1(root,"door",policy),nextDoor,Date.now(),policy);
++  collectSealedStoreV1(sealedEntryOfV1(root,"door",policy),nextDoor,Date.now(),policy);
+   expect(readPartitionPinV1(root,resolution.lease!,policy)).toEqual(resolution.group);
+   for(const value of[door,kernel])expect(existsSync(sealedEntryOfV1(root,value.entry,policy).snapshot(value.digest)),value.entry).toBe(true);
+   releasePartitionPinV1(root,resolution.lease!,policy);
+-  collectSealedStoreV1(root,sealedEntryOfV1(root,"door",policy),nextDoor,Date.now(),policy);
++  collectSealedStoreV1(sealedEntryOfV1(root,"door",policy),nextDoor,Date.now(),policy);
+   expect(existsSync(sealedEntryOfV1(root,"door",policy).snapshot(door.digest))).toBe(false);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+@@ -58,7 +58,7 @@ test("a pin is resolved in the store that holds it, also by a command that works
+   expect("refusal"in child).toBe(false);if("refusal"in child)return;
+   releasePartitionPinV1(snapshot,sender.token,policy);
+   const late=adoptPartitionPinV1(snapshot,child.lease!,policy);
+-  collectSealedStoreV1(snapshot,sealedEntryOfV1(snapshot,"door",policy),door,Date.now(),policy);
++  collectSealedStoreV1(sealedEntryOfV1(snapshot,"door",policy),door,Date.now(),policy);
+   expect(readPartitionPinV1(snapshot,late,policy)).toEqual(child.group);
+   for(const value of[door,kernel])expect(existsSync(sealedEntryOfV1(snapshot,value.entry,policy).snapshot(value.digest)),value.entry).toBe(true);
+  }finally{rmSync(live,{recursive:true,force:true});rmSync(snapshot,{recursive:true,force:true});}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/collector-owner.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/collector-owner.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🗂️store/collector-owner.json
+@@ -0,0 +1,21 @@
++{
++ "entry": "door",
++ "stores": [
++  "checkout",
++  "isolated"
++ ],
++ "collected": "isolated",
++ "contents": {
++  "named": "const named=1;\n",
++  "unnamed": "const unnamed=1;\n"
++ },
++ "afterwards": {
++  "checkout": [
++   "named",
++   "unnamed"
++  ],
++  "isolated": [
++   "named"
++  ]
++ }
++}

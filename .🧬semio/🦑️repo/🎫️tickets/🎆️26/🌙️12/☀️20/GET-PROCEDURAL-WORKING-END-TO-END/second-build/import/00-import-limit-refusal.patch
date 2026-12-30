@@ -1,0 +1,148 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -43,7 +43,10 @@
+     /// 📢️ The localized notices of the editor's own refusal codes (design §20.12): the preview evaluation's and the document-level
+     /// ones.
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+-        static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| semio_s_artifact_procedural_2d_preview_eval::preview_eval_fault_notices().iter().chain(semio_s_artifact_procedural_2d_model::generation2d_document_fault_notices()).cloned().collect());
++        static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| semio_s_artifact_procedural_2d_preview_eval::preview_eval_fault_notices().iter().chain(semio_s_artifact_procedural_2d_model::generation2d_document_fault_notices()).cloned().chain([("generation2d.import.size", LocalizedLabel::native(
++            "This drawing is too large to import. The file may be at most about 6 MB, and one import holds at most 96 KiB of drawing data, 30 KiB for a single shape. Simplify paths, remove detail or split the drawing into several files and import them one after another.",
++            "Diese Zeichnung ist zu groß für den Import. Die Datei darf höchstens etwa 6 MB groß sein, und ein Import fasst höchstens 96 KiB Zeichnungsdaten, davon 30 KiB für eine einzelne Form. Vereinfache Pfade, entferne Details oder teile die Zeichnung in mehrere Dateien und importiere sie nacheinander.",
++        ))]).collect());
+         NOTICES.as_slice()
+     }
+ 
+@@ -218,6 +221,10 @@
+         if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&action) { GENERATION2D_DRAWING_IMPORT_STAGING_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+     }
+ 
++    fn import_size_code(action: &str) -> Option<&'static str> {
++        GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&action).then_some("generation2d.import.size")
++    }
++
+     fn command_id(command: &Generation2dCommand) -> &'static str {
+         command.command_id()
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@ -573,6 +573,10 @@
+     /// 📏️ The most bytes one staged file import of `action` may reassemble; an app raises or lowers it per action.
+     fn import_maximum_bytes(_action: &str) -> usize {
+         semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES
++    }
++    /// 🚫️ This app's own fault code for a file above [`Self::import_maximum_bytes`], told with the app's notice; `None` keeps the framework's `file-import.size`.
++    fn import_size_code(_action: &str) -> Option<&'static str> {
++        None
+     }
+     /// 📋️ The `MediaType` this app copies fragments as and accepts pastes of by default — `None` (the
+     /// default) means this app doesn't participate in the clipboard mechanism, and `VcsArtifactApp`'s
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@ -309,6 +309,9 @@
+     fn import_maximum_bytes(action: &str) -> usize {
+         E::import_maximum_bytes(action)
+     }
++    fn import_size_code(action: &str) -> Option<&'static str> {
++        E::import_size_code(action)
++    }
+     async fn clipboard_media_type() -> Option<MediaType> {
+         E::clipboard_media_type()
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@ -428,6 +428,10 @@
+     /// 📏️ The most bytes one staged file import of `action` may reassemble; an app raises or lowers it per action.
+     fn import_maximum_bytes(_action: &str) -> usize {
+         semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES
++    }
++    /// 🚫️ This app's own fault code for a file above [`Self::import_maximum_bytes`], told with the app's notice; `None` keeps the framework's `file-import.size`.
++    fn import_size_code(_action: &str) -> Option<&'static str> {
++        None
+     }
+     fn clipboard_media_type() -> Option<MediaType> {
+         None
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+@@ -27,6 +27,14 @@
+ use std::future::Future;
+ use semio_plugin_job::reserved_jobs::{HISTORY_ACTION_IDS, is_framework_reserved_action_id};
+ use semio_plugin_instance_extension::InstanceExtension;
++
++/// 🚫️ The fault of a refused import chunk: the app's own code for a file above its bound, else the framework's.
++fn import_staging_fault<A: ArtifactApp>(action: &str, refusal: semio_framework::kernel::ImportStagingRefusal) -> Fault {
++    let own = matches!(refusal, semio_framework::kernel::ImportStagingRefusal::Size { .. }).then(|| A::import_size_code(action)).flatten();
++    let origin = if own.is_some() { FaultOrigin::App } else { FaultOrigin::Framework };
++    let fault = Fault::new(origin, FaultCode::new(own.unwrap_or_else(|| refusal.code())), refusal.message());
++    refusal.params().into_iter().fold(fault, |fault, (name, value)| fault.with_param(name, value))
++}
+ 
+ fn retained_action_v1<'a>(requested: &str, retained: &'a Option<String>) -> Option<&'a str> {
+     retained.as_deref().filter(|action| *action == requested)
+@@ -281,7 +289,7 @@
+             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.unknown-key"), format!("UI dispatch rejected unknown action key '{action}' before command construction")).into());
+         };
+         if A::original_host_configuration(action).is_some(){return self.drive_original_host_configuration(action,kind,source,source_meta,identity,cx).await}
+-        if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args,A::import_maximum_bytes(action)).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
++        if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args,A::import_maximum_bytes(action)).map_err(|refusal| import_staging_fault::<A>(action, refusal))? {
+             semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
+             semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
+             semio_framework::kernel::ImportArguments::NotAnImport => (),
+@@ -388,7 +396,7 @@
+         }
+         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original command metadata source is absent"))?;
+         if source.assembled.is_none() {
+-            match self.ingest.import_staging.admit_args(source.args.as_ref(),A::import_maximum_bytes(command_id)).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
++            match self.ingest.import_staging.admit_args(source.args.as_ref(),A::import_maximum_bytes(command_id)).map_err(|refusal| import_staging_fault::<A>(command_id, refusal))? {
+                 semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(command_id, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
+                 semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
+                 semio_framework::kernel::ImportArguments::NotAnImport => (),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
+@@ -4,7 +4,6 @@
+ 
+ /// 📨️ The request id of the stepped paste `paste_emit` dispatches.
+ const PASTE_DISPATCH_REQUEST: u64 = 106;
+-use semio_plugin::file_transfer::ONE_REQUEST_IMPORT_BYTES;
+ 
+ //#region 🔖️Generation3dPlayApp
+ 
+@@ -108,7 +107,10 @@
+     /// preview evaluation's and the document-level ones.
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+         static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+-            semio_s_artifact_procedural_3d_transforms::gumball_fault_notices().iter().chain(add_widget::source_fault_notices()).chain(semio_s_artifact_procedural_3d_preview_eval::preview_eval_fault_notices()).chain(semio_s_artifact_procedural_3d_model::generation3d_document_fault_notices()).cloned().collect()
++            semio_s_artifact_procedural_3d_transforms::gumball_fault_notices().iter().chain(add_widget::source_fault_notices()).chain(semio_s_artifact_procedural_3d_preview_eval::preview_eval_fault_notices()).chain(semio_s_artifact_procedural_3d_model::generation3d_document_fault_notices()).cloned().chain([(import_document::GENERATION3D_IMPORT_CAPACITY_CODE, LocalizedLabel::native(
++                "This file is too large to import. A 3D model may take at most 30 KiB as model text: roughly 20 KB of binary STL (some 400 triangles) or a STEP file of about 30 KB. A .generation3d document or a texture may be at most 48 KB. Reduce the triangle count or export a smaller part, then import again.",
++                "Diese Datei ist zu groß für den Import. Ein 3D-Modell darf höchstens 30 KiB Modelltext ergeben: ungefähr 20 KB binäres STL (rund 400 Dreiecke) oder eine STEP-Datei von etwa 30 KB. Ein .generation3d-Dokument oder eine Textur darf höchstens 48 KB groß sein. Verringere die Dreieckszahl oder exportiere einen kleineren Teil und importiere erneut.",
++            ))]).collect()
+         });
+         NOTICES.as_slice()
+     }
+@@ -296,9 +298,13 @@
+     }
+ 
+     fn import_maximum_bytes(action: &str) -> usize {
+-        if action == import_document_request::GENERATION3D_IMPORT_ACTION { ONE_REQUEST_IMPORT_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
++        if action == import_document_request::GENERATION3D_IMPORT_ACTION { import_document::GENERATION3D_IMPORT_TOTAL_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+     }
+ 
++    fn import_size_code(action: &str) -> Option<&'static str> {
++        (action == import_document_request::GENERATION3D_IMPORT_ACTION).then_some(import_document::GENERATION3D_IMPORT_CAPACITY_CODE)
++    }
++
+     fn command_id(command: &Generation3dCommand) -> &'static str {
+         command.command_id()
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -340,7 +340,9 @@
+     assert_eq!(GENERATION3D_IMPORT_TOTAL_BYTES, GENERATION3D_ARTIFACT_STORE_MAXIMUM_BYTES, "the import budget is one Artifact-lane edit, never a literal");
+     assert_eq!(GENERATION3D_DOCUMENT_IO_RAW_BYTES, ONE_REQUEST_COMMAND_BYTES);
+     assert!(ONE_REQUEST_IMPORT_BYTES < GENERATION3D_DOCUMENT_IO_RAW_BYTES, "the staged file plus its envelope has to fit the route's body");
+-    assert_eq!(<Generation3dPlayApp as ArtifactEditor>::import_maximum_bytes("importDocument"), ONE_REQUEST_IMPORT_BYTES);
++    assert_eq!(<Generation3dPlayApp as ArtifactEditor>::import_maximum_bytes("importDocument"), GENERATION3D_IMPORT_TOTAL_BYTES);
++    let code = <Generation3dPlayApp as ArtifactEditor>::import_size_code("importDocument").expect("a file above the bound is told by this app");
++    assert!(<Generation3dPlayApp as ArtifactEditor>::fault_notices().iter().any(|(known, _)| *known == code), "the refusal has its own notice");
+     assert_eq!(generation3d_document_io_contract().max_raw_wire_bytes, GENERATION3D_DOCUMENT_IO_RAW_BYTES, "the registered contract and the factory-side cap are one bound");
+     assert!(GENERATION3D_IMPORT_TOTAL_BYTES < GENERATION3D_DOCUMENT_IO_RAW_BYTES, "one whole import plus its envelope has to fit the route's body");
+     assert!(GENERATION3D_IMPORT_TOTAL_BYTES <= semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES, "the framework staging reassembles every import this route admits");

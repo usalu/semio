@@ -1,0 +1,11 @@
+# Runnable proof receipt
+
+The full candidate acceptance now writes `runnable-poc.json` in its unique release report directory after the English first-visit case creates and evaluates a primitive, captures a screenshot, closes the browser context, and writes its case report. The receipt contains the canonical candidate path, release, manifest SHA-256, case, language, report and screenshot paths, selected browser channel and completion time. Both immediately before and immediately after preparing the receipt the manifest is hashed again. It is installed atomically. Failed cases, page errors, request failures, missing screenshots and changed manifests produce no proof. A later failed case does not remove a previously written proof.
+
+The writer receives its binding only from `acceptCandidate`, after the candidate receipt and component files have been admitted. Origin-only and dry-run invocations have no binding. Candidate mode continues to reject `--only`, `--locale` and `--dry-run`, and the existing bilingual accepted receipt and promotion require all cases to pass.
+
+- Missing writer reproduced by 20261227T044745023Z-33879-g0npzm. The final focused fixture passed nine conditions and 13 assertions in 20261227T044839495Z-36708-bynj2m, including proof persistence after a later failure. An independent SQLite implementation matched the nine gate results in 20261227T044839493Z-36710-fl6wj2.
+- The full harness still passes its Chrome stand-in dry run (20261227T044839502Z-36709-us8qrv). Candidate narrowing attempts were rejected in 20261227T044859081Z-37657-ew3ffi, 20261227T044859085Z-37656-ifj6js, and 20261227T044859085Z-37655-3zgk9b.
+- The real Flow candidate has not yet been built, so no genuine runnable proof is asserted.
+
+The first-visit receipt now includes `screenshotSha256` so the PNG can be checked against the exact captured bytes independently of the evolving full-suite report. The focused test failed before the field was added and passed afterward (two tests, 20 assertions, `20261227T110042486Z-85630-pwgwuc` and `20261227T110108041Z-86406-upvip1`). Node independently produced the same digest for the neutral image fixture (`20261227T110108035Z-86405-o0hfqj`). The actual application screenshot is still pending.

@@ -22,16 +22,51 @@ const INPUTS: &[InputSpec] = &[
     InputSpec::choice(KEYS[6], "Inspection finding", "Prüfbefund", CHOICES).scope(ENTRY),
 ];
 
-fn working_clearance(detail: &str, plan: &str, product: &str, available: f64, required: f64) -> Option<bool> {
-    let source_present = [detail, plan, product].iter().all(|source| !source.trim().is_empty());
-    (source_present && available.is_finite() && available >= 0.0 && required.is_finite() && required > 0.0).then_some(available >= required)
+/// 🩹️ Inspection finding for the installed connection around a penetration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PenetrationSeal {
+    Complete,
+    Incomplete,
+    Unknown,
 }
 
-fn installed_seal(detail: &str, inspection: &str, finding: &str) -> Option<bool> {
-    match (detail.trim().is_empty(), inspection.trim().is_empty(), finding) {
-        (false, false, "complete") => Some(true),
-        (false, false, "incomplete") => Some(false),
-        _ => None,
+impl PenetrationSeal {
+    fn parse(value: &str) -> Option<Self> {
+        match value {
+            "complete" => Some(Self::Complete),
+            "incomplete" => Some(Self::Incomplete),
+            "unknown" => Some(Self::Unknown),
+            _ => None,
+        }
+    }
+}
+
+/// 🔌️ Planning and inspection evidence for one penetration of an airtight sheet.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct PenetrationEvidence<'a> {
+    detail: &'a str,
+    plan: Option<&'a str>,
+    product: Option<&'a str>,
+    available_mm: Option<f64>,
+    required_mm: Option<f64>,
+    inspection: Option<&'a str>,
+    seal: Option<PenetrationSeal>,
+}
+
+fn working_clearance(evidence: PenetrationEvidence<'_>) -> Option<(f64, f64, bool)> {
+    let (available, required) = (evidence.available_mm?, evidence.required_mm?);
+    let source_present = [evidence.detail, evidence.plan?, evidence.product?].iter().all(|source| !source.trim().is_empty());
+    (source_present && available.is_finite() && available >= 0.0 && required.is_finite() && required > 0.0).then_some((available, required, available >= required))
+}
+
+fn installed_seal(evidence: PenetrationEvidence<'_>) -> Option<bool> {
+    if evidence.detail.trim().is_empty() || evidence.inspection?.trim().is_empty() {
+        return None;
+    }
+    match evidence.seal? {
+        PenetrationSeal::Complete => Some(true),
+        PenetrationSeal::Incomplete => Some(false),
+        PenetrationSeal::Unknown => None,
     }
 }
 
@@ -49,25 +84,33 @@ impl CaseCatalogue for PenetrationCases {
     fn vocabulary() -> &'static [InputSpec] { INPUTS }
 
     fn evaluate(_: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
-        let text = |index: usize| case.values.texts.get(KEYS[index]).map_or("", String::as_str);
-        let number = |index: usize| case.values.numbers.get(KEYS[index]).copied().unwrap_or(f64::NAN);
+        let text = |index: usize| case.values.texts.get(KEYS[index]).map(String::as_str);
+        let number = |index: usize| case.values.numbers.get(KEYS[index]).copied();
+        let evidence = PenetrationEvidence {
+            detail: text(0).unwrap_or_default(),
+            plan: text(1),
+            product: text(2),
+            available_mm: number(3),
+            required_mm: number(4),
+            inspection: text(5),
+            seal: text(6).and_then(PenetrationSeal::parse),
+        };
         let check = |suffix: &str, title: LocalizedCopy| CheckResult::assess(
             format!("din4108-7.penetration.{}.{suffix}", case.id), STANDARD, ClauseId::new("DIN 4108-7", "7", "9.2.4"),
             SubjectRef::new(&case.id, format!("cases[id={}].{}", case.id, KEYS[0]), title.clone()), title,
         ).annex(annex);
-        let available = number(3);
-        let required = number(4);
-        let planned = working_clearance(text(0), text(1), text(2), available, required);
+        let planned = working_clearance(evidence);
         let mut plan = check("clearance", LocalizedCopy::new("Penetration working clearance", "Arbeitsabstand an der Durchdringung"));
-        if planned.is_some() {
+        if let Some((available, required, _)) = planned {
             plan = plan.minimum(Quantity::new(QuantityKind::Length, available / 1000.0), Quantity::new(QuantityKind::Length, required / 1000.0));
         }
+        let planned = planned.map(|(_, _, sufficient)| sufficient);
         let plan = plan.status(status(planned)).explanation(match planned {
             Some(true) => LocalizedCopy::new("The documented minimum clearance meets the value required by the recorded installation method.", "Der dokumentierte kleinste Abstand erreicht den nach dem erfassten Einbauverfahren erforderlichen Wert."),
             Some(false) => LocalizedCopy::new("The documented minimum clearance falls below the requirement of the recorded installation method.", "Der dokumentierte kleinste Abstand unterschreitet die Vorgabe des erfassten Einbauverfahrens."),
             None => LocalizedCopy::new("Identify the penetration, drawing or survey and installation basis. Enter the available and required clearance.", "Durchdringung, Zeichnung oder Aufmaß und Einbaugrundlage angeben. Verfügbaren und erforderlichen Abstand erfassen."),
         });
-        let installed = installed_seal(text(0), text(5), text(6));
+        let installed = installed_seal(evidence);
         let installation = check("seal", LocalizedCopy::new("Installed penetration seal", "Ausgeführte Abdichtung der Durchdringung")).status(status(installed)).explanation(match installed {
             Some(true) => LocalizedCopy::new("The inspection documents an airtight connection around the penetration.", "Die Prüfung dokumentiert einen umlaufend luftdichten Anschluss an der Durchdringung."),
             Some(false) => LocalizedCopy::new("The inspection documents an interrupted or leaking connection.", "Die Prüfung dokumentiert einen unterbrochenen oder undichten Anschluss."),

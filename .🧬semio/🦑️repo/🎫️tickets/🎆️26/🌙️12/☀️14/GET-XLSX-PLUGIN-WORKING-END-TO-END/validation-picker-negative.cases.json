@@ -1,0 +1,32 @@
+[
+  {
+    "id": "signed-generation",
+    "generation": "+7",
+    "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "accepted": false
+  },
+  {
+    "id": "zero-padded-generation",
+    "generation": "07",
+    "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "accepted": false
+  },
+  {
+    "id": "oversized-generation",
+    "generation": "18446744073709551616",
+    "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "accepted": false
+  },
+  {
+    "id": "upper-hex-revision",
+    "generation": "7",
+    "revision": "ABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD",
+    "accepted": false
+  },
+  {
+    "id": "valid",
+    "generation": "7",
+    "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "accepted": true
+  }
+]

@@ -1,0 +1,9 @@
+case,budget,work,status
+empty-1,1,0,ok
+one-1,1,1,ok
+two-1,1,1:1,ok
+two-1,2,2,ok
+limit-1,1,1:1,limit
+name-short-1,1,1,truncated
+body-short-2,1,1,truncated
+limit-before-malformed-2,1,1:1,limit

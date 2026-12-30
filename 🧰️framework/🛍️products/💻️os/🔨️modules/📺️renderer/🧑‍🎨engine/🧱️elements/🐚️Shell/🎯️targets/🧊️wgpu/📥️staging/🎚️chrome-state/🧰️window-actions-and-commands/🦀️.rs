@@ -76,6 +76,55 @@ pub fn keybinding_override<'a>(overrides: &'a HashMap<String, String>, control_i
     overrides.get(control_id).map(String::as_str).filter(|keys| keys.split(',').any(|chord| !chord.trim().is_empty()))
 }
 
+/// ⏪️ The History binding, including an explicit empty override that unbinds the action.
+pub fn history_effective_keys<'a>(overrides: &'a HashMap<String, String>, action: &str, declared: &'a str) -> &'a str {
+    overrides.get(action).map(String::as_str).unwrap_or(declared)
+}
+
+/// ♿️ The platform-resolved ARIA alternatives for an effective History binding.
+pub fn history_shortcut_aria(keys: &str, apple: bool) -> Option<String> {
+    let alternatives: Vec<String> = keys.split(',').filter_map(|chord| {
+        let (mut ctrl, mut meta, mut shift, mut alt) = (false, false, false, false);
+        let mut key = String::new();
+        for token in chord.split('+').map(|part| part.trim().to_ascii_lowercase()) {
+            match token.as_str() {
+                "" => {}
+                "mod" => if apple { meta = true } else { ctrl = true },
+                "ctrl" | "control" => ctrl = true,
+                "cmd" | "meta" | "super" | "win" => meta = true,
+                "shift" => shift = true,
+                "alt" | "option" => alt = true,
+                _ => key = token,
+            }
+        }
+        if key.is_empty() { return None; }
+        let key = match key.as_str() {
+            "esc" => "Escape".to_string(),
+            "return" => "Enter".to_string(),
+            "del" => "Delete".to_string(),
+            "left" => "ArrowLeft".to_string(),
+            "right" => "ArrowRight".to_string(),
+            "up" => "ArrowUp".to_string(),
+            "down" => "ArrowDown".to_string(),
+            "pageup" => "PageUp".to_string(),
+            "pagedown" => "PageDown".to_string(),
+            _ if key.len() == 1 => key.to_ascii_uppercase(),
+            _ => {
+                let mut chars = key.chars();
+                chars.next().map(|first| first.to_ascii_uppercase().to_string() + chars.as_str()).unwrap_or_default()
+            }
+        };
+        let mut parts = Vec::new();
+        if ctrl { parts.push("Control"); }
+        if meta { parts.push("Meta"); }
+        if shift { parts.push("Shift"); }
+        if alt { parts.push("Alt"); }
+        parts.push(&key);
+        Some(parts.join("+"))
+    }).collect();
+    (!alternatives.is_empty()).then(|| alternatives.join(" "))
+}
+
 /// 🎚️ The chords one OS or plugin command answers on `platform`: the user's override for its id wins over the registry's platform-scoped defaults, exactly like an app action id in React's composed map.
 pub fn command_active_chords(definition: &semio_framework::manifest::CommandDefinition, platform: semio_framework::manifest::Platform, overrides: &HashMap<String, String>) -> Vec<String> {
     match keybinding_override(overrides, &definition.id) {

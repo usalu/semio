@@ -1,0 +1,9 @@
+# ÖNORM Angebots-LV validation and transfer
+
+The ONLV bid reader recognizes the standard Angebots-LV phase and returns its self-contained tender, bidder name, and optional bidder number and file creation date. It reuses the native position reader's exact address traversal for flat and grouped ONLV. Every offered position requires a stable code, explicit quantity, unit, unit price, and line total. The transfer compares the original request's project reference, requesting party, currency, position codes, quantities, units and supplied technical descriptions. Standard unit aliases and outer whitespace normalize before comparison. Prices transfer by code even when position order differs, and the original Tender metadata and IDs stay with the result.
+
+The validator checks quoted cents, allocated price components, group amounts, VAT and gross totals against the position data. A single supported VAT rate may fill a zero-rate request. Multiple VAT allocations, discounts, adjustable price indexation, alternatives, partial bids, optional priced positions, and stale or missing quoted amounts require manual handling. Offer evidence stays in the parsing realm, so the bid worker validates and applies a document before transferring a result to the UI.
+
+Four focused tests passed, including genuine writer-generated flat and grouped round trips. Both bid fixtures passed xmllint validation against Austrian Standards' ONLV 2021 schema. An independent ElementTree and Decimal oracle checked line prices, VAT and gross totals for both fixtures. The independently generated flat and grouped request/bid pairs also transferred two and three original quoted positions respectively. Strict TypeScript checking passed for the new reader.
+
+- [Official Austrian Standards ONLV schema download](https://www.austrian-standards.at/de/produkte-loesungen/service-extras/download-library/supplements-oenorm-a-2063)

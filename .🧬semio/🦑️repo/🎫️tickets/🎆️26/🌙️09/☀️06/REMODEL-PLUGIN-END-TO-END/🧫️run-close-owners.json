@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "owner": "writer",
+      "transferred": false,
+      "remnant": false,
+      "closing": true,
+      "terminal": false
+    },
+    {
+      "owner": "base_tracks",
+      "transferred": false,
+      "remnant": false,
+      "closing": true,
+      "terminal": false
+    },
+    {
+      "owner": "stream_ids",
+      "transferred": false,
+      "remnant": false,
+      "closing": true,
+      "terminal": false
+    },
+    {
+      "owner": "frame_notes",
+      "transferred": false,
+      "remnant": false,
+      "closing": true,
+      "terminal": false
+    },
+    {
+      "owner": "empty",
+      "transferred": true,
+      "remnant": false,
+      "closing": true,
+      "terminal": true
+    },
+    {
+      "owner": "empty",
+      "transferred": true,
+      "remnant": true,
+      "closing": true,
+      "terminal": false
+    },
+    {
+      "owner": "empty",
+      "transferred": true,
+      "remnant": false,
+      "closing": false,
+      "terminal": false
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import swapSchema from "../../../../../../../../../🔨️modules/🏃️process
 import {freeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {repositoryHostFloorBytesV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
 import {pruneLaneUnitsV1} from "../../🧹️gc/🪦️lane-units/🟦️.ts";
-import {crateKeyV1,enterLaneV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,removeLaneV1,renewLaneHoldV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
+import {crateKeyV1,enterLaneV1,laneHoldUntilMsV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,removeLaneV1,renewLaneHoldV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
 import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
 
 const rules=UNIT_CACHE_POLICY_V1.pool,layout=UNIT_CACHE_POLICY_V1.layout;
@@ -97,7 +97,7 @@ export function readPoolV1(root:string,nowMs:number):PoolLaneV1[]{
  return laneIdsV1(root).filter(id=>!rules.reserved.includes(id)).map(id=>{
   const paths=lanePathsV1(root,id),lastUsedMs=laneUsedMsV1(root,id),flavour=readLaneV1(root,id)?.flavour,origin=readLaneV1(root,id)?.origin;
   const record=readLaneV1(root,id),owner=record?.session===undefined||record.agent===undefined?undefined:poolOwnerKeyV1({session:record.session,agent:record.agent});
-  const holdUntilMs=readLaneV1(root,id)?.holdUntilMs,held=holdUntilMs!==undefined&&nowMs<holdUntilMs&&!id.startsWith(rules.product.prefix);
+  const holdUntilMs=laneHoldUntilMsV1(root,id,nowMs),held=holdUntilMs!==undefined&&nowMs<holdUntilMs&&!id.startsWith(rules.product.prefix);
   return Object.freeze({id,product:id.startsWith(rules.product.prefix),...owner===undefined?{}:{owner},retained:laneRetainedV1(id,lastUsedMs,nowMs,holdUntilMs),held,recent:laneRecentV1(flavour,lastUsedMs,nowMs),...flavour===undefined?{}:{flavour},...origin===undefined?{}:{origin},claimed:claimHeldV1(locks,"lane-"+id)||laneLiveV1(paths,nowMs),lastUsedMs,...record?.workspace===undefined?{}:{workspace:record.workspace},crateKey:record?.crateKey??"",bytes:(size=>size?size.bytes-size.incrementalBytes:null)(readLaneSizeV1(root,id))});
  });
 }

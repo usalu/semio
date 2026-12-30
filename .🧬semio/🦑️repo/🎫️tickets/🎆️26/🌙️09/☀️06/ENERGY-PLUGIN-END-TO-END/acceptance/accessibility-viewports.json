@@ -1,0 +1,123 @@
+{
+  "desktop": {
+    "width": 1600,
+    "height": 1000
+  },
+  "phone": {
+    "width": 390,
+    "height": 844
+  },
+  "languages": [
+    {
+      "language": "en",
+      "locale": "en-GB",
+      "file": "File",
+      "compact": "Menu"
+    },
+    {
+      "language": "de",
+      "locale": "de-DE",
+      "file": "Datei",
+      "compact": "Menü"
+    }
+  ],
+  "geometry": [
+    {
+      "name": "inside scroll region",
+      "clip": {
+        "left": 10,
+        "top": 30,
+        "width": 300,
+        "height": 250
+      },
+      "action": {
+        "left": 20,
+        "top": 40,
+        "width": 260,
+        "height": 44
+      },
+      "visible": true
+    },
+    {
+      "name": "clipped right edge",
+      "clip": {
+        "left": 10,
+        "top": 30,
+        "width": 300,
+        "height": 250
+      },
+      "action": {
+        "left": 20,
+        "top": 40,
+        "width": 300,
+        "height": 44
+      },
+      "visible": false
+    },
+    {
+      "name": "clipped bottom edge",
+      "clip": {
+        "left": 10,
+        "top": 30,
+        "width": 300,
+        "height": 250
+      },
+      "action": {
+        "left": 20,
+        "top": 260,
+        "width": 260,
+        "height": 44
+      },
+      "visible": false
+    },
+    {
+      "name": "past viewport edge",
+      "clip": {
+        "left": 0,
+        "top": 0,
+        "width": 500,
+        "height": 700
+      },
+      "action": {
+        "left": 370,
+        "top": 40,
+        "width": 30,
+        "height": 44
+      },
+      "visible": false
+    },
+    {
+      "name": "empty action",
+      "clip": {
+        "left": 10,
+        "top": 30,
+        "width": 300,
+        "height": 250
+      },
+      "action": {
+        "left": 20,
+        "top": 40,
+        "width": 0,
+        "height": 44
+      },
+      "visible": false
+    },
+    {
+      "name": "clipped text content",
+      "clip": {
+        "left": 10,
+        "top": 30,
+        "width": 300,
+        "height": 250
+      },
+      "action": {
+        "left": 20,
+        "top": 40,
+        "width": 260,
+        "height": 44
+      },
+      "contentWidth": 320,
+      "visible": false
+    }
+  ]
+}

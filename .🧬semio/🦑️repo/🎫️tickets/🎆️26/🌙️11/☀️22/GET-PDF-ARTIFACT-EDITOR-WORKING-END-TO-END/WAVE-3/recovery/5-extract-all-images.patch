@@ -1,0 +1,263 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+@@ -101,7 +101,7 @@
+         "fill-form-field" => (None, object_id()?, text_arg(args, "text"), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "create-form-field" => (page_number()?, object_id()?, text_arg(args, "text"), text_arg(args, "extra"), opt_num(args, "x", -1.0), opt_num(args, "y", -1.0), opt_num(args, "width", 0.0), opt_num(args, "height", 0.0), 0.0, 0.0, 0.0),
+         "protect-document" | "remove-protection" => (None, String::new(), String::new(), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+-        "export-document" => (opt_page(args, "page"), text_arg(args, "object"), String::new(), text_arg(args, "extra"), opt_num(args, "x", 0.0), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
++        "export-document" => (opt_page(args, "page"), text_arg(args, "object"), text_arg(args, "text"), text_arg(args, "extra"), opt_num(args, "x", 0.0), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "print-document" => (opt_page(args, "page"), String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "replace-page" | "merge-document" => (page_number()?, String::new(), text_arg(args, "payload"), text_arg(args, "extra"), 0.0, 0.0, opt_num(args, "width", 0.0), opt_num(args, "height", 0.0), 0.0, 0.0, 0.0),
+         "replace-page-pick" | "merge-pick" => (page_number()?, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_plugin::ArtifactApp;
+ 
+ //#region 📤️Export
+-pub const EXPORT_FORMATS: [&str; 3] = ["text", "svg", "png"];
++pub const EXPORT_FORMATS: [&str; 4] = ["text", "svg", "png", "images"];
+ /// 📏️ The resolutions a PNG export offers, in pixels per inch; the second is the default.
+ pub const EXPORT_RESOLUTIONS: [u32; 3] = [72, 150, 300];
+ /// 🧱️ The most pixels one exported picture may have.
+@@ -272,17 +272,90 @@
+     Ok((value.get("object").and_then(Value::as_str).unwrap_or("").to_owned(), pages, resolution))
+ }
+ 
+-/// 🧵️ The retained export command: text and SVG settle in one step, pictures report progress and stop between steps when cancelled.
++/// 🗃️ Every image of the chosen pages, those inside form XObjects included, one file each: a step collects one page or writes one image.
++pub struct ImageExport {
++    pages: std::collections::VecDeque<usize>,
++    found: std::collections::VecDeque<PageObject>,
++    seen: std::collections::BTreeSet<String>,
++    effects: Vec<semio_plugin::Effect>,
++    skipped: usize,
++    german: bool,
++}
++
++impl ImageExport {
++    pub fn new(snapshot: &PdfSnapshot, pages: &[usize], german: bool) -> Self {
++        let pages = if pages.is_empty() { (0..snapshot.pages.len()).collect() } else { pages.iter().copied().collect() };
++        Self { pages, found: Default::default(), seen: Default::default(), effects: Vec::new(), skipped: 0, german }
++    }
++
++    fn collect<'a>(&mut self, snapshot: &'a PdfSnapshot, objects: Vec<PageObject>, metrics: &mut FontMeasurements<'a>, depth: usize) {
++        for object in objects {
++            match object.kind {
++                ObjectKind::Image if snapshot.image(&object.text).is_some() => {
++                    if self.seen.insert(object.text.clone()) { self.found.push_back(object); }
++                }
++                ObjectKind::Image if depth == 0 => self.found.push_back(object),
++                ObjectKind::Form if depth < 24 => {
++                    if let Some(form) = snapshot.form(&object.text) {
++                        let inner = form_objects(snapshot, form, &object, object.ctm, metrics);
++                        self.collect(snapshot, inner, metrics, depth + 1);
++                    }
++                }
++                _ => {}
++            }
++        }
++    }
++
++    /// ⏭️ One step; the downloads and a notice of what could not be written once every image is done.
++    pub fn advance(&mut self, snapshot: &PdfSnapshot) -> Option<Vec<semio_plugin::Effect>> {
++        if let Some(index) = self.pages.pop_front() {
++            if let Some(page) = snapshot.pages.get(index) {
++                let mut metrics = FontMeasurements::new(snapshot);
++                let objects = page_objects(snapshot, index, page, &mut metrics);
++                self.collect(snapshot, objects, &mut metrics, 0);
++            }
++            return None;
++        }
++        if let Some(object) = self.found.pop_front() {
++            let stem = format!("image-{}-page-{}", self.effects.len() + 1, page_number(object.page));
++            match image_effect(snapshot, &object, &stem) {
++                Ok(effect) => self.effects.push(effect),
++                Err(_) => self.skipped += 1,
++            }
++            return None;
++        }
++        let written = self.effects.len();
++        let message = match (written, self.skipped, self.german) {
++            (0, 0, false) => "There is no image to extract.".to_string(),
++            (0, 0, true) => "Es gibt kein Bild zum Extrahieren.".to_string(),
++            (_, 0, false) => format!("Images extracted: {written}"),
++            (_, 0, true) => format!("Extrahierte Bilder: {written}"),
++            (_, skipped, false) => format!("Images extracted: {written}; could not be extracted: {skipped}"),
++            (_, skipped, true) => format!("Extrahierte Bilder: {written}; nicht extrahierbar: {skipped}"),
++        };
++        let mut effects = std::mem::take(&mut self.effects);
++        effects.push(semio_plugin::Effect::Notify { message });
++        Some(effects)
++    }
++}
++
++/// 🗣️ Whether an export command asks for German notices.
++pub fn export_in_german(payload: &str) -> bool {
++    serde_json::from_str::<Value>(payload).is_ok_and(|value| value.get("text").and_then(Value::as_str) == Some("de"))
++}
++
++/// 🧵️ The retained export command: text and SVG settle in one step, pictures and images report progress and stop between steps when cancelled.
+ pub struct ExportWork<A: ArtifactApp> {
+     tool: &'static str,
+     payload: fn(&A::Command) -> Option<&str>,
+     maximum_items: usize,
+     pictures: Option<PngExport>,
++    images: Option<ImageExport>,
+ }
+ 
+ impl<A: ArtifactApp> ExportWork<A> {
+     pub fn new(tool: &'static str, payload: fn(&A::Command) -> Option<&str>, maximum_items: usize) -> Self {
+-        Self { tool, payload, maximum_items, pictures: None }
++        Self { tool, payload, maximum_items, pictures: None, images: None }
+     }
+ }
+ 
+@@ -301,8 +374,18 @@
+         if cx.fuel_remaining() < 1 { return Ok(ArtifactCommandWorkStep::Pending { stage: "export-yield", preview: b"" }); }
+         cx.consume_fuel(1);
+         let snapshot = input.snapshot;
++        if let Some(images) = self.images.as_mut() {
++            return Ok(match images.advance(snapshot) {
++                Some(effects) => ArtifactCommandWorkStep::Complete(semio_plugin::Emit { effects, ..Default::default() }),
++                None => ArtifactCommandWorkStep::Progress { stage: "export-images", preview: b"" },
++            });
++        }
+         if self.pictures.is_none() {
+             let (format, pages, resolution) = export_request(snapshot, payload)?;
++            if format == "images" {
++                self.images = Some(ImageExport::new(snapshot, &pages, export_in_german(payload)));
++                return Ok(ArtifactCommandWorkStep::Progress { stage: "export-images", preview: b"" });
++            }
+             if format != "png" {
+                 return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { effects: export_effects(snapshot, &format, &pages, resolution)?, ..Default::default() }));
+             }
+@@ -345,7 +428,13 @@
+                 if let Some(effects) = export.advance(snapshot, usize::MAX)? { return Ok(effects); }
+             }
+         }
+-        other => Err(fault(format!("unknown export format '{other}'; text, svg and png are offered"))),
++        "images" => {
++            let mut export = ImageExport::new(snapshot, chosen, false);
++            loop {
++                if let Some(effects) = export.advance(snapshot) { return Ok(effects); }
++            }
++        }
++        other => Err(fault(format!("unknown export format '{other}'; text, svg, png and images are offered"))),
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
+@@ -91,9 +91,15 @@
+     png_data_url(&raster)
+ }
+ 
+-/// 💾️ The download of one placed image: the original JPEG bytes when it is stored DCT coded, else its samples as a full-size PNG.
++/// 💾️ The download of one placed image under its resource name.
+ pub fn image_download(snapshot: &PdfSnapshot, object_id: &str) -> Result<semio_plugin::Effect, Fault> {
+     let object = find_object(snapshot, object_id).filter(|object| object.kind == ObjectKind::Image).ok_or_else(|| fault(format!("pdf object '{object_id}' is not an image")))?;
++    let name: String = object.text.chars().filter(|character| character.is_ascii_alphanumeric()).collect();
++    image_effect(snapshot, &object, if name.is_empty() { "image" } else { &name })
++}
++
++/// 🗃️ The download of an image object as `stem` plus its extension: the original JPEG bytes when it is stored DCT coded, else its samples as a full-size PNG.
++pub fn image_effect(snapshot: &PdfSnapshot, object: &PageObject, stem: &str) -> Result<semio_plugin::Effect, Fault> {
+     let unavailable = || fault("this image cannot be exported");
+     let resources = NativePdfArtifactResources::from_objects(&snapshot.objects);
+     let xobject = snapshot.image(&object.text);
+@@ -126,9 +132,7 @@
+             (semio_framework_pixels::encode_png(&raster).map_err(|_| unavailable())?, "png", "image/png")
+         }
+     };
+-    let name: String = object.text.chars().filter(|character| character.is_ascii_alphanumeric()).collect();
+-    let name = if name.is_empty() { "image".to_string() } else { name };
+-    Ok(semio_plugin::Effect::DownloadMediaExport { filename: format!("{name}.{extension}"), mime_type: mime_type.into(), data: semio_framework_io_base64::base64_standard_encode(bytes), encoding: Some("base64".into()) })
++    Ok(semio_plugin::Effect::DownloadMediaExport { filename: format!("{stem}.{extension}"), mime_type: mime_type.into(), data: semio_framework_io_base64::base64_standard_encode(bytes), encoding: Some("base64".into()) })
+ }
+ 
+ /// 🔗️ A raster as an inline PNG source.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs
+@@ -178,6 +178,7 @@
+         output("pdf-export-png", say("Export this page as PNG (text as bars)", "Diese Seite als PNG exportieren (Text als Balken)"), "export-document", "png", 150.0, ""),
+         output("pdf-export-png-print", say("Export this page as PNG at 300 ppi", "Diese Seite als PNG mit 300 ppi exportieren"), "export-document", "png", 300.0, ""),
+         output("pdf-export-svg", say("Export this page as SVG", "Diese Seite als SVG exportieren"), "export-document", "svg", 0.0, ""),
++        output("pdf-export-images", say("Extract all images of the document", "Alle Bilder des Dokuments extrahieren"), "export-document", say("images-en", "images-de"), 0.0, &every),
+         output("pdf-export-text", say("Export the document as text", "Dokument als Text exportieren"), "export-document", "text", 0.0, &every),
+         output("pdf-print", say("Print the document", "Dokument drucken"), "print-document", "", 0.0, &every),
+     ]);
+@@ -253,9 +254,16 @@
+ 
+ /// 🖱️ Builds an [`ActionRow`] whose activation fires its action with its argument map.
+ pub fn action_row(row: &ActionRow, controller_id: &str) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+-    let object = if row.kind.is_empty() { row.object.as_str() } else { row.kind };
++    let (kind, language) = match row.kind.split_once('-') {
++        Some(("images", language)) => ("images", Some(language)),
++        _ => (row.kind, None),
++    };
++    let object = if kind.is_empty() { row.object.as_str() } else { kind };
+     let field = if row.action == "delete" { "delete" } else { "" };
+     let mut arguments = object_args(row.page, object, field, &row.numbers)?;
++    if let Some(language) = language {
++        arguments = insert_named_text_arg(arguments, "text", language)?;
++    }
+     if !row.extra.is_empty() {
+         arguments = insert_named_text_arg(arguments, "extra", &row.extra)?;
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -541,3 +541,36 @@
+     assert_eq!(moved["viewMemory"]["calls"], serde_json::json!([{ "action": "go-to-page", "args": { "page": 2, "extra": "1.5" } }]));
+     assert!(presentation_layer(&ViewState::default(), Locale::De).is_none());
+ }
++
++/// 🗃️ LAW: extracting all images writes one file per placed image with the embedded JPEG bytes unchanged, which lopdf reads back from the saved document.
++#[test]
++fn extracting_all_images_writes_every_embedded_jpeg_unchanged() {
++    let fixture = fixture();
++    let [x, y, width, height] = four(&fixture["box"]);
++    let cases = &fixture["jpegs"].as_array().unwrap()[..2];
++    let mut snapshot = blank();
++    snapshot.pages.push(PdfPage::new(200.0, 300.0));
++    for (page, case) in cases.iter().enumerate() {
++        let mutations = place_jpeg(&snapshot, ImagePlacement::Insert { page, matrix: [width, 0.0, 0.0, height, x, y] }, &jpeg_bytes(case)).unwrap();
++        commit(&mut snapshot, &mutations);
++    }
++    let mut export = ImageExport::new(&snapshot, &[], true);
++    let mut steps = 0;
++    let effects = loop {
++        steps += 1;
++        if let Some(effects) = export.advance(&snapshot) { break effects; }
++    };
++    assert_eq!(steps, 2 + 2 + 1, "one step per page, one per image, one to finish");
++    let (written, _) = reopened(&snapshot);
++    let embedded = reference_encoded_stream_bodies(&written).unwrap();
++    let [first, second, semio_plugin::Effect::Notify { message }] = effects.as_slice() else { panic!("two downloads and a notice") };
++    assert_eq!(message, "Extrahierte Bilder: 2");
++    for (page, (effect, case)) in [first, second].into_iter().zip(cases).enumerate() {
++        let semio_plugin::Effect::DownloadMediaExport { filename, data, .. } = effect else { panic!("no download") };
++        assert_eq!(filename, &format!("image-{}-page-{}.jpg", page + 1, page + 1));
++        assert_eq!(data.as_str(), case["bytes"].as_str().unwrap());
++        assert!(embedded.iter().any(|(_, body)| *body == jpeg_bytes(case)));
++    }
++    let empty = export_effects(&blank(), "images", &[], None).unwrap();
++    assert!(matches!(empty.as_slice(), [semio_plugin::Effect::Notify { .. }]));
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -118,12 +118,13 @@
+ 
+ /// 📤️ The fields of the export form: format, resolution of a picture, and the pages (a selection wins over the page number; neither means every page).
+ fn export_args() -> Vec<ActionArgDef> {
+-    let formats = [("text", "Text", "Text"), ("svg", "SVG", "SVG"), ("png", "PNG (text drawn as bars)", "PNG (Text als Balken)")].map(|(value, en, de)| semio_plugin::ActionArgOption::new(value, LocalizedLabel::native(en, de))).to_vec();
++    let formats = [("text", "Text", "Text"), ("svg", "SVG", "SVG"), ("png", "PNG (text drawn as bars)", "PNG (Text als Balken)"), ("images", "All images", "Alle Bilder")].map(|(value, en, de)| semio_plugin::ActionArgOption::new(value, LocalizedLabel::native(en, de))).to_vec();
+     vec![
+         ActionArgDef::select("object", LocalizedLabel::native("Format", "Format"), formats).default_value(&"png"),
+         ActionArgDef::number("x", LocalizedLabel::native("PNG resolution (72, 150 or 300 ppi)", "PNG-Auflösung (72, 150 oder 300 ppi)")),
+         ActionArgDef::text("extra", LocalizedLabel::native("Pages (e.g. 1,3-5)", "Seiten (z. B. 1,3-5)")).min_length(0),
+         ActionArgDef::number("page", LocalizedLabel::native("Page number", "Seitenzahl")),
++        ActionArgDef::text("text", LocalizedLabel::native("Notice language", "Sprache der Meldung")).min_length(0),
+     ]
+ }
+ 

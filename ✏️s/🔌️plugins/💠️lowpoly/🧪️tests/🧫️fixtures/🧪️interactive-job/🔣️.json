@@ -272,10 +272,12 @@
       "toolId": "paintLayer",
       "classification": "migrated",
       "lanes": [
-        "artifact"
+        "artifact",
+        "config"
       ],
       "preparation": [
-        "Artifact"
+        "Artifact",
+        "Config"
       ],
       "blocker": null
     },
@@ -370,18 +372,22 @@
       "toolId": "importPaintTexture",
       "classification": "migrated",
       "lanes": [
-        "host-only"
+        "artifact"
       ],
-      "preparation": [],
+      "preparation": [
+        "Artifact"
+      ],
       "blocker": null
     },
     {
       "toolId": "importMeshFile",
       "classification": "migrated",
       "lanes": [
-        "host-only"
+        "artifact"
       ],
-      "preparation": [],
+      "preparation": [
+        "Artifact"
+      ],
       "blocker": null
     },
     {
@@ -766,6 +772,17 @@
     },
     {
       "toolId": "worldPointerUp",
+      "classification": "migrated",
+      "lanes": [
+        "config"
+      ],
+      "preparation": [
+        "Config"
+      ],
+      "blocker": null
+    },
+    {
+      "toolId": "worldPointerCancel",
       "classification": "migrated",
       "lanes": [
         "config"

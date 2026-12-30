@@ -155,6 +155,7 @@ type En1999ConnectionsPatch {
   weldsThroat: JSON
   weldsLength: JSON
   weldsBetaW: JSON
+  weldsDirection: WeldDirection
   weldsHazExtent: JSON
   actions: En1999ConnectionsActionsRows
   loadEccentricity: JSON

@@ -1,0 +1,68 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧱️attestation-support/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧱️attestation-support/🟦️.ts
+@@ -6,7 +6,7 @@
+ export type FailureSummaryV1=Readonly<{kind:string;count:number;lastMs:number}>;
+ 
+ const sourceNames=new Set(["🟦️.ts","📜️script.ts"]),testsDirectory="🧪️tests";
+-const specifier=/\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']|\bimport\s*["']([^"']+)["']/gu;
++const specifier=/\bfrom\s*["']([^"']+)["']|\bimport\s*\((?:\s|\/\*[\s\S]*?\*\/)*["']([^"']+)["']|\bimport\s*["']([^"']+)["']/gu;
+ const staticSpecifier=/^[ \t]*(?:import|export)(?:\s+(?!type\b)|\s*(?=[{*]))[^"';]*?\bfrom\s*["']([^"']+)["']|^[ \t]*import\s*["']([^"']+)["']/gmu;
+ const commentBlock=/^[ \t]*\/\*[\s\S]*?\*\//gmu,commentLine=/^[ \t]*\/\/.*$/gmu;
+ const readSpecifier=/\bnew\s+URL\(\s*["'](\.{1,2}\/[^"'`$]+)["']\s*[,)]/gu;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🐍️.py
+@@ -15,7 +15,7 @@
+     if span<=0: return 0
+     return int.from_bytes(hashlib.sha256((origin+"\0"+digest).encode("utf-8")).digest()[:4],"big")%span
+ 
+-SPECIFIER=re.compile(r"\bfrom\s*[\"']([^\"']+)[\"']|\bimport\s*\(\s*[\"']([^\"']+)[\"']|\bimport\s*[\"']([^\"']+)[\"']")
++SPECIFIER=re.compile(r"\bfrom\s*[\"']([^\"']+)[\"']|\bimport\s*\((?:\s|/\*[\s\S]*?\*/)*[\"']([^\"']+)[\"']|\bimport\s*[\"']([^\"']+)[\"']")
+ 
+ def closure(root,entries):
+     own=set(entries); seen=set(); extra=[]; queue=[os.path.normpath(os.path.join(root,*e.split("/"))) for e in entries]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🦀️.rs
+@@ -62,6 +62,14 @@
+ }
+ 
+ fn starts(text: &[char], at: usize, name: &str) -> bool { name.chars().enumerate().all(|(offset, letter)| text.get(at + offset) == Some(&letter)) }
++
++/// 🫧️ The position after the spaces and block comments at `at`, such as the bundler hint inside `import(/* @vite-ignore */ "./x.ts")`.
++fn skip_gap(text: &[char], mut at: usize) -> usize {
++    loop {
++        at = skip_space(text, at);
++        match starts(text, at, "/*").then(|| find_from(text, at + 2, "*/")).flatten() { Some(close) => at = close + 2, None => return at }
++    }
++}
+ 
+ /// 🕸️ The specifiers of the `from "x"`, `import("x")` and `import "x"` forms of a source, in order, as the regular expression of the twin finds them.
+ pub fn specifiers(source: &str) -> Vec<String> {
+@@ -71,7 +79,7 @@
+         let boundary = at == 0 || !word(text[at - 1]);
+         let matched = if !boundary { None } else if starts(&text, at, "from") { quoted(&text, skip_space(&text, at + 4)) } else if starts(&text, at, "import") {
+             let after = skip_space(&text, at + 6);
+-            if text.get(after) == Some(&'(') { quoted(&text, skip_space(&text, after + 1)) } else { quoted(&text, after) }
++            if text.get(after) == Some(&'(') { quoted(&text, skip_gap(&text, after + 1)) } else { quoted(&text, after) }
+         } else { None };
+         match matched { Some((name, end)) => { found.push(name); at = end; } None => at += 1 }
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🦀️.rs
+@@ -51,6 +51,7 @@
+     assert_eq!(sources, vec!["a/🟦️.ts".to_owned()]);
+     assert_eq!(crate::code::import_closure(&module, &sources).unwrap(), vec!["../shared/lib.ts", "a/commented", "a/late.mjs", "a/s.json", "a/side.js"]);
+     assert_eq!(crate::code::specifiers("x from \"./a\"; xfrom \"./no\"; import(\"./b\") import './c'"), vec!["./a", "./b", "./c"]);
++    assert_eq!(crate::code::specifiers("import(/* @vite-ignore */ \"./d\"); import(\n/* a */ /* b */ './e')"), vec!["./d", "./e"]);
+     let _ = fs::remove_dir_all(&root);
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json
+@@ -150,6 +150,7 @@
+   }
+  ],
+  "roleClosure": [
++  {"name": "a dynamic import with a bundler hint comment is followed", "files": [{"path": "s/🟦️.ts", "text": "export const lazy=()=>import(/* @vite-ignore */ \"./hinted.ts\");\nexport const two=()=>import(\n /* a */ /* b */ \"./twice.ts\");\n"}, {"path": "s/hinted.ts", "text": "export const h=1;\n"}, {"path": "s/twice.ts", "text": "export const t=1;\n"}], "entries": ["s/🟦️.ts"], "extensions": [".json", ".mjs", ".js", ".ts"], "expected": {"files": ["s/hinted.ts", "s/twice.ts", "s/🟦️.ts"], "holes": []}},
+   {
+    "name": "a role closure follows static, dynamic and type imports and literal reads, JSON included",
+    "files": [

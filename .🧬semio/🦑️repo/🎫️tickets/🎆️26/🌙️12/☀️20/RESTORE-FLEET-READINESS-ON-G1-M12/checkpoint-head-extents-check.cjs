@@ -1,0 +1,10 @@
+const fs=require('fs');const path=require('path');const crypto=require('crypto');const Ajv=require('ajv');
+const root=process.argv[2];if(!root)throw Error('synthetic scratch path required');
+const doc=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'))),schema=JSON.parse(fs.readFileSync(path.join(__dirname,'recovery-checkpoint.schema.json')));
+const valid=new Ajv({allErrors:true,strict:false}).compile(schema);if(!valid(doc))throw Error(JSON.stringify(valid.errors));
+const origin=doc.heads['g1-m10'],dir=path.join(root,'exact-empty-and-head','v1','origins','g1-m10'),raw=fs.readFileSync(path.join(dir,'head.json'));
+if(crypto.createHash('sha256').update(raw).digest('hex')!==origin.sha256)throw Error('head sha');
+const parsed=JSON.parse(raw),line=fs.readFileSync(path.join(dir,'segments','000000000031.jsonl'));
+if(parsed.bytes!==origin.bytes||parsed.events!==origin.events||line.length!==origin.bytes||line.at(-1)!==10||line.filter(x=>x===10).length!==origin.events||crypto.createHash('sha256').update(line).digest('hex')!==origin.segmentSha256)throw Error('extent');
+const empty=path.join(root,'exact-empty-and-head','v1','origins','g1-m12');if(fs.existsSync(path.join(empty,'head.json'))||fs.existsSync(path.join(empty,'segments')))throw Error('empty residue');
+console.log('AJV and independent synthetic raw-head SHA and extent passed');

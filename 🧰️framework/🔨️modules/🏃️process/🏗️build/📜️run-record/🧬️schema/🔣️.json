@@ -130,6 +130,10 @@
             "en": "rustc",
             "de": "rustc"
           },
+          "compiler-admission": {
+            "en": "compiler admission",
+            "de": "Compiler-Zulassung"
+          },
           "tsc": {
             "en": "TypeScript",
             "de": "TypeScript"
@@ -144,6 +148,14 @@
           }
         },
         "patterns": [
+          {
+            "kind": "compiler-admission",
+            "starts": "[unit-cache] [admission-tempfail] NOT RUN "
+          },
+          {
+            "kind": "compiler-admission",
+            "starts": "[admission-tempfail] NOT RUN "
+          },
           {
             "kind": "cargo",
             "starts": "error[E"
@@ -183,6 +195,28 @@
           }
         ],
         "tasks": [
+          {
+            "kinds": [
+              "cargo"
+            ],
+            "scope": "same",
+            "starts": "[",
+            "regex": "^\\[[^\\]\\r\\n]+\\] [A-Za-z0-9][A-Za-z0-9_-]*@[0-9][^\\s]* [A-Za-z0-9_]+: error\\[E[0-9]+\\]:",
+            "after": "] ",
+            "until": "@"
+          },
+          {
+            "kinds": [
+              "compiler-admission"
+            ],
+            "scope": "same",
+            "contains": [
+              "parent memory wait limit reached for ",
+              ", not a compile error"
+            ],
+            "after": "parent memory wait limit reached for ",
+            "until": ","
+          },
           {
             "kinds": [
               "cargo"

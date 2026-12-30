@@ -84,8 +84,8 @@ fn build_config_store_owners(grant: RetainedCloneGrant) -> Option<Result<(store:
         V::mounted_jobs_terminal_is_empty(instance_id)
     }
 
-    fn mounted_job_prepare_snapshot_read(operation: semio_plugin_decl_views::AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &semio_plugin_window_config::WindowConfigOwnerRegistry, view: Option<&semio_framework::ViewModel>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_plugin_decl_views::MountedSnapshotReadPreparation {
-            V::mounted_job_prepare_snapshot_read(operation, snapshot, windows, view, grant)
+    fn mounted_job_prepare_snapshot_read(operation: semio_plugin_decl_views::AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &semio_plugin_window_config::WindowConfigOwnerRegistry, window_transients: &semio_plugin_window_transient::window_transient::WindowTransientOwnerRegistry, view: Option<&semio_framework::ViewModel>, grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_plugin_decl_views::MountedSnapshotReadPreparation {
+            V::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant)
     }
 
     fn register_window_transient_owners(registry: &mut semio_plugin_window_transient::window_transient::WindowTransientOwnerRegistry) -> Result<(), semio_framework::Fault> {

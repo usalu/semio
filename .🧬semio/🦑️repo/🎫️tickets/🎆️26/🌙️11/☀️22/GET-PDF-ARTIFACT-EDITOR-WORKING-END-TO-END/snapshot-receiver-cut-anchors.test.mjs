@@ -1,0 +1,11 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+const base='✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/';
+const read=p=>readFileSync(base+p,'utf8');
+const root=read('🧬️schema/📸️snapshot/🦀️.rs'), paged=read('🚪️io/💾️binary/📸️snapshot/🪪️paged.rs'), original=read('🚪️io/💾️binary/📸️snapshot/🫴️original.rs'), codec=read('🚪️io/💾️binary/📸️snapshot/🦀️.rs'), manifest=read('🧬️schema/📸️snapshot/📦️packages/🦀️rust/Cargo.toml');
+const one=(source,part)=>assert.equal(source.split(part).length-1,1,part);
+test('snapshot identity and 32-field receive owner stay together',()=>{one(root,'pub struct PdfSnapshot {');one(root,'semio_framework_value::NativeReceive');one(root,'semio_framework_value::RetireOwned');one(root,'semio_framework_value::RetainedClone');one(root,'const SNAPSHOT_KEYS: [&str; 32]');});
+test('validator uses only two snapshot fields and has paid close',()=>{one(paged,'impl SnapshotValidation<PdfSnapshot> for PdfPagedRoleValidation');assert.deepEqual([...new Set([...paged.matchAll(/(?<![\w.])(?:snapshot|value)\.([a-z_]+)/g)].map(x=>x[1]))].sort(),['admitted_stream_roles','objects']);one(paged,'self.coverage.close_one(effect)');one(paged,'self.coverage.advance(&value.objects,&role.identity,&role.dependencies,effect)');});
+test('record source owner is distinct from snapshot-specific binder',()=>{one(original,'pub struct PdfRecordSource(RecordValue)');one(original,'pub struct PdfRecordOrigin;');one(original,'impl NativeValueSource for PdfRecordSource');one(original,'impl DslOwnedReceivingField for PdfSnapshot');one(original,'impl DslOwnedReceivingRecord for PdfSnapshot');one(original,'#[derive(semio_framework_value::RetireOwned)]');});
+test('original carrier and its paid factory are mounted in snapshot owner',()=>{one(codec,'StatefulSnapshotRecordReceiving::<Self,super::paged::PdfPagedRoleValidation>::admit_box');one(codec,'impl pack::snapshot::ArtifactPack for PdfSnapshot');one(codec,'impl ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot for PdfSnapshot');one(manifest,'name = \"semio-s-artifact-stdio-pdf-snapshot-2\"'.replaceAll('\\',''));});

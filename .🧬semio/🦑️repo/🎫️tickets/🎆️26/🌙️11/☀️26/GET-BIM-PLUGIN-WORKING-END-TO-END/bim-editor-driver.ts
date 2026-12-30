@@ -37,7 +37,7 @@ export type Driver = ReturnType<typeof createDriver>;
 /** 🚀️ Starts the repository's browser with one page of the editor's size, with the message probe installed. */
 export async function launchEditorPage(language: Language = "en"): Promise<{ browser: { close(): Promise<void> }; page: Page; errors: string[]; heard: Heard }> {
   const workspace = process.cwd();
-  const load = (path: string) => import(pathToFileURL(resolve(workspace, path)).href);
+  const load = (path: string) => import(pathToFileURL(resolve(process.env.BIM_SOURCE_ROOT ?? workspace, path)).href);
   const { repoPlaywrightBrowsersPath } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts");
   process.env.PLAYWRIGHT_BROWSERS_PATH = repoPlaywrightBrowsersPath(workspace);
   const { browserLaunchOptionsV1, launchBrowserV1 } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts");
@@ -73,12 +73,14 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   const doubleClick = async (point: Point) => { effort.clicks += 2; await page.mouse.dblclick(point[0], point[1]); };
   const rightClick = async (point: Point) => { effort.clicks += 1; await page.mouse.click(point[0], point[1], { button: "right" }); };
   const hover = async (point: Point) => { await page.mouse.move(point[0], point[1], { steps: 4 }); await settle(500); };
-  const drag = async (from: Point, to: Point) => {
+  const drag = async (from: Point, to: Point, beforeRelease?: () => Promise<void>) => {
     effort.clicks += 1;
     await page.mouse.move(from[0], from[1]);
     await page.mouse.down();
-    await page.mouse.move(to[0], to[1], { steps: 8 });
-    await page.mouse.up();
+    try {
+      await page.mouse.move(to[0], to[1], { steps: 8 });
+      await beforeRelease?.();
+    } finally { await page.mouse.up(); }
     await settle(1200);
   };
   const rightDrag = async (from: Point, to: Point) => {
@@ -105,7 +107,8 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   const type = async (text: string) => { effort.keys += text.length; await page.keyboard.type(text, pace > 1 ? { delay: 60 * pace } : undefined); if (pace > 1) await settle(300); };
   const undo = async (times = 1) => { for (let index = 0; index < times; index += 1) await press("ControlOrMeta+z"); await settle(1500); };
   const visible = (locator: Locator): Promise<boolean> => locator.first().isVisible().catch(() => false);
-  const surface = (window: Window): Locator => page.locator(`[data-surface-id^="window:"][data-surface-id$='"${WINDOWS[window]}"]']`).first();
+  /** 🪟️ A window's surface, by the id of the current build or of the published one the upgrade starts from. */
+  const surface = (window: Window): Locator => page.locator(`[data-surface-id="window:${WINDOWS[window]}"], [data-surface-id^="window:"][data-surface-id$='"${WINDOWS[window]}"]']`).first();
   const frame = (window: Window): Locator => surface(window).locator("xpath=ancestor::*[@data-slot='window']");
   const node = (key: string): Locator => page.locator(`[data-ui-node-key="${key}"], [id$="/${key}"]`).first();
   const byId = (id: string): Locator => page.locator(`[id="${id}"]`).first();
@@ -134,12 +137,20 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   /** 🔢️ The number of elements by kind from the summary in Properties, which shows only while nothing is selected; a selection (a new element is selected) is dropped first, outside the author's effort. */
   const counts = async (): Promise<Counts> => {
     await idle();
+    if (process.env.BIM_COUNTS === "export") return exportedCounts();
     await properties();
     await settle();
     const summary = page.locator('[data-ui-node-key^="bim-properties.summary."], [id*="/bim-properties.summary."]').first();
     if (!(await visible(summary))) { const held = effort; effort = { ...effort }; await page.mouse.click(...(await within("plan", 0.96, 0.2))); await settle(1000); effort = held; }
     const rows: (readonly [string, string])[] = await page.locator('[data-ui-node-key^="bim-properties.summary."], [id*="/bim-properties.summary."]').evaluateAll((elements: HTMLElement[]) => elements.map((element) => [(element.getAttribute("data-ui-node-key") ?? element.id).split("bim-properties.summary.")[1]!.split("/")[0]!, element.innerText] as const));
     return Object.fromEntries(rows.filter(([kind]) => kind !== "empty" && kind !== "schema").map(([kind, text]) => [kind.split(".")[0]!, shownNumber(text.split("\n").at(-1) ?? "") ?? 0]));
+  };
+  /** 🔢️ The number of elements by kind read from a JSON export (`BIM_COUNTS=export`), for where the Properties summary cannot be reached, as while a library row is selected. */
+  const exportedCounts = async (): Promise<Counts> => {
+    const model: Record<string, unknown> = JSON.parse((await download("counts.json", () => action("plan", "exportModel", { format: "json" }))).toString("utf8"));
+    await idle();
+    const kind = (key: string): string => key.replace(/_/gu, "-").replace(/(x|ch|sh)es$/u, "$1").replace(/ies$/u, "y").replace(/s$/u, "");
+    return Object.fromEntries(Object.entries(model).filter(([, value]) => typeof value === "object" && value !== null && !Array.isArray(value)).map(([key, value]) => [kind(key), Object.keys(value as object).length]).filter(([, count]) => (count as number) > 0));
   };
   const inferred = async (key: string): Promise<number | null> => {
     const row = node(`bim-properties.inferred.${key}`);
@@ -190,7 +201,7 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
       if (!(await input.count())) { note(`${id} has no visible field for ${argument}`); continue; }
       await click(input);
       await settle(400);
-      const option = page.getByRole("option", { name: value, exact: true }).first();
+      const option = page.locator(`[role="option"][data-value="${value}"]`).or(page.getByRole("option", { name: value, exact: true })).first();
       const choice = (await input.getAttribute("role")) === "combobox";
       if (choice ? await option.waitFor({ state: "visible", timeout: 3000 }).then(() => true, () => false) : await option.count()) await click(option);
       else if (choice || await visible(page.getByRole("listbox").first())) { await press("Escape"); throw new Error(`${id} offers no ${value} for ${argument}`); }
@@ -212,19 +223,36 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   const focus = async (window: Window) => {
     await show(window);
     await idle();
-    await click(await within(window, ...(window === "world" ? [0.12, 0.3] as const : [0.96, 0.2] as const)));
+    const point: Point = window === "world" ? [0.12, 0.3] : [0.96, 0.2];
+    await click(await within(window, ...point));
     await settle(800);
   };
+  /** ⌨️ The entry line is mounted by the first key typed while a tool runs; where it is not, the window's search toggle reaches it. */
   const enter = async (line: string, window: Window = "plan") => {
     const field = page.locator(`[id="${WINDOWS[window]}.entry"]:visible`).first();
-    for (let tries = 0; tries < 4; tries += 1) {
+    let rest = line;
+    if (!(await visible(field))) {
+      await type(line.slice(0, 1));
+      if (await field.waitFor({ state: "visible", timeout: 2500 }).then(() => true, () => false)) {
+        rest = line.slice(1);
+        await settle(300);
+        if (!(await visible(field))) note("the entry line vanished while the line was typed");
+        else if (!(await field.inputValue()).startsWith(line.slice(0, 1))) {
+          note("the entry line opened without the key that opened it");
+          console.log(`[driver] the entry line opened without the key that opened it (typing ${JSON.stringify(line)})`);
+          await press("ControlOrMeta+a");
+          rest = line;
+        }
+      }
+    }
+    for (let tries = 0; rest === line && !(await field.evaluate((element: HTMLElement) => element === document.activeElement, undefined, { timeout: 500 }).catch(() => false)) && tries < 4; tries += 1) {
       await field.waitFor({ state: "visible", timeout: 1500 }).catch(() => undefined);
       if (!(await visible(field))) { await click(byId(`framework.window.${camel[window]}.search.toggle`)); await settle(500); }
       effort.clicks += 1;
       if (await field.click({ timeout: 2500 }).then(() => true, () => false)) break;
       if (tries === 3) throw new Error("the entry field cannot be reached");
     }
-    await type(line);
+    await type(rest);
     await press("Enter");
     await settle();
   };
@@ -247,9 +275,9 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
     await page.mouse.move(...(await within(window, 0.01, 0.99)));
     return underPointer(window);
   };
-  const compare = async (before: Buffer, after: Buffer, dark = false): Promise<{ share: number; box: Box | null }> => {
+  const compare = async (before: Buffer, after: Buffer, dark = false, least = 96): Promise<{ share: number; box: Box | null }> => {
     if (before.equals(after)) return { share: 0, box: null };
-    return page.evaluate(async ([first, second, dark]: string[]) => {
+    return page.evaluate(async ([first, second, dark, least]: string[]) => {
       const pixels = async (data: string) => {
         const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
         const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
@@ -261,9 +289,9 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
       const rows = new Uint32Array(right.height), columns = new Uint32Array(right.width);
       for (let y = 0; y < right.height; y += 1) for (let x = 0; x < right.width; x += 1) {
         const index = (y * right.width + x) * 4;
-        if (Math.abs(right.data[index]! - left.data[index]!) + Math.abs(right.data[index + 1]! - left.data[index + 1]!) + Math.abs(right.data[index + 2]! - left.data[index + 2]!) < 96) continue;
+        if (Math.abs(right.data[index]! - left.data[index]!) + Math.abs(right.data[index + 1]! - left.data[index + 1]!) + Math.abs(right.data[index + 2]! - left.data[index + 2]!) < Number(least)) continue;
         if (y < right.height * 0.12 || y > right.height * 0.92 || x < 4 || x > right.width - 5) continue;
-        if (dark && right.data[index]! + right.data[index + 1]! + right.data[index + 2]! > 120) continue;
+        if (dark && right.data[index]! + right.data[index + 1]! + right.data[index + 2]! > 490) continue;
         differing += 1;
         rows[y]! += 1; columns[x]! += 1;
         minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
@@ -274,9 +302,10 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
         [minY, maxY, minX, maxX] = across.length && down.length ? [across[0]!, across.at(-1)!, down[0]!, down.at(-1)!] : [Infinity, -1, Infinity, -1];
       }
       return { share: differing / (right.width * right.height), box: maxX < 0 ? null : { left: minX / right.width, top: minY / right.height, width: (maxX - minX) / right.width, height: (maxY - minY) / right.height } };
-    }, [before.toString("base64"), after.toString("base64"), dark ? "1" : ""]);
+    }, [before.toString("base64"), after.toString("base64"), dark ? "1" : "", String(least)]);
   };
-  const same = async (before: Buffer, after: Buffer) => (await compare(before, after)).share <= SAME;
+  /** 🖼️ `least` is the colour distance that counts as another pixel; thin pale linework (dimensions, detail lines) needs a smaller one than walls. */
+  const same = async (before: Buffer, after: Buffer, least = 96) => (await compare(before, after, false, least)).share <= SAME;
   const changes = async (before: Buffer, window: Window, what: string, look: (window: Window) => Promise<Buffer> = picture): Promise<Buffer> => {
     const after = await look(window);
     expect(!(await same(before, after)), `${what}: the ${window} window did not change`);
@@ -285,10 +314,20 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
   const restores = async (before: Buffer, window: Window, what: string) => {
     expect(await same(before, await picture(window)), `${what}: the ${window} window does not show what it showed before`);
   };
+  /** 🧹️ What an export leaves over the windows, closed as a person closes it: the notice about what the format drops, then the command form. */
+  const tidy = async () => {
+    await settle(400);
+    const close = page.getByText(/^(Close|Schließen)$/u).locator("visible=true").first();
+    if (await visible(close)) await close.click({ timeout: 2000 }).catch(() => undefined);
+    const open = page.locator('[id$=".exportModel-execute"], [id$=".exportSheets-execute"]').locator("visible=true").first();
+    if (await visible(open)) await page.locator('[id="framework.category.command"]').first().click({ timeout: 2000 }).catch(() => undefined);
+    for (const window of Object.keys(WINDOWS) as Window[]) if (await visible(frame(window).locator('[data-slot="window-action-pane"]'))) await byId(`framework.window.${camel[window]}.engagement.toggle`).click({ timeout: 2000 }).catch(() => undefined);
+  };
   const download = async (name: string, run: () => Promise<void>): Promise<Buffer> => {
     const [file] = await Promise.all([page.waitForEvent("download", { timeout: 150000 }), run()]);
     const path = join(out, name);
     await file.saveAs(path);
+    await tidy();
     return readFile(path);
   };
   const chooseFile = async (path: string, run: () => Promise<void>) => {
@@ -336,9 +375,17 @@ export function createDriver(page: Page, url: string, out: string, language: Lan
     const shown = async (): Promise<string> => ((await visible(title)) ? title.innerText().catch(() => "") : "");
     const reopened = await shown();
     await click(byId("ui.menuBar.file"));
-    await click(page.getByRole("menuitem", { name: /(^|\s)(New|Neu)(\s|$)/u }).first());
-    for (let tries = 0; tries < 150 && ["", reopened].includes(await shown()); tries += 1) await page.waitForTimeout(400);
-    await settle(1000);
+    await click(page.getByRole("menuitem", { name: /(^|\s)(New|Neu)…/u }).first());
+    const template = page.locator('[id="command.os.os.newDocument.arg.template.input"]').first();
+    if (await template.waitFor({ state: "visible", timeout: 5000 }).then(() => true, () => false)) {
+      await click(template);
+      await click(page.locator('[role="option"][data-value="blank"]').first());
+      await click(page.locator('[id="command-os.os.newDocument-execute"]').first());
+    }
+    const demo = page.getByRole("combobox").filter({ hasText: /Demo House|Demo-Haus/u });
+    for (let tries = 0; tries < 150 && (["", reopened].includes(await shown()) && (await demo.count()) > 0); tries += 1) await page.waitForTimeout(400);
+    await settle(3000);
+    if (await demo.count()) throw new Error("File > New left the Demo House open");
     toPage = null;
     await show("plan");
   };

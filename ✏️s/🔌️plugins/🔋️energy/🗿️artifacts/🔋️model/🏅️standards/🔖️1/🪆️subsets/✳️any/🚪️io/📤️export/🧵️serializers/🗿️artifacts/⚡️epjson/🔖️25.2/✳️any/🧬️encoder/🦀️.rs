@@ -390,6 +390,20 @@ fn encode_shading(model: &Model, document: &mut Object) {
 
 /// 🚫️ Reports every entity of a collection the written object subset has no counterpart for.
 fn report_unwritten(model: &Model, diagnostics: &mut Vec<Notice>) {
+    for design in &model.air_system_designs {
+        diagnostics.push(notice(
+            "epjson.air-system-design-unsupported", "AirSystemDesign", &design.id.0.to_string(),
+            "has no equivalent in this EnergyPlus export. Save the Energy model as JSON to keep its central-air design",
+            "hat in diesem EnergyPlus-Export keine Entsprechung. Speichern Sie das Energiemodell als JSON, um die zentrale Lüftungsauslegung zu behalten",
+        ));
+    }
+    for ventilation in &model.mechanical_ventilations {
+        diagnostics.push(notice(
+            "epjson.mechanical-ventilation-unsupported", "MechanicalVentilation", &ventilation.id.0.to_string(),
+            "has no equivalent in this EnergyPlus export. Save the Energy model as JSON to keep its ventilation settings",
+            "hat in diesem EnergyPlus-Export keine Entsprechung. Speichern Sie das Energiemodell als JSON, um die Lüftungseinstellungen zu behalten",
+        ));
+    }
     let mut unwritten = |kind: &str, names: Vec<String>| {
         for name in names {
             diagnostics.push(notice("epjson.entity.not-written", kind, &name, "is not written to the EnergyPlus file", "wird nicht in die EnergyPlus-Datei geschrieben"));
@@ -407,7 +421,6 @@ fn report_unwritten(model: &Model, diagnostics: &mut Vec<Notice>) {
     unwritten("AirLoop", model.air_loops.iter().map(|row| entity_name("AirLoop", row.id, &row.name)).collect());
     unwritten("PlantLoop", model.plant_loops.iter().map(|row| entity_name("PlantLoop", row.id, &row.name)).collect());
     unwritten("OutdoorAirSystem", model.outdoor_air_systems.iter().map(|row| id(row.id)).collect());
-    unwritten("MechanicalVentilation", model.mechanical_ventilations.iter().map(|row| id(row.id)).collect());
     unwritten("SpaceList", model.space_lists.iter().map(|row| entity_name("SpaceList", row.id, &row.name)).collect());
     unwritten("ThermalEnclosure", model.thermal_enclosures.iter().map(|row| entity_name("ThermalEnclosure", row.id, &row.name)).collect());
     unwritten("AirflowNetwork", model.airflow_network.iter().map(|_| "1".to_string()).collect());

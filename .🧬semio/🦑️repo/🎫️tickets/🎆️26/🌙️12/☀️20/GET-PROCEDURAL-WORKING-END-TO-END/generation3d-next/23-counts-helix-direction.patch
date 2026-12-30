@@ -1,0 +1,434 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-22 23:45:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-22 23:45:53
+@@ -398,7 +398,7 @@
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+             BrepOperation::LinearPattern { shape, direction, spacing, count } => {
+-                require_direction("linear pattern direction", *direction)?;
++                let direction = if *count == 1 { [0.0; 3] } else { require_direction("linear pattern direction", *direction).map(|()| *direction)? };
+                 let mut transforms = Vec::with_capacity(pattern_instances(*count)? - 1);
+                 for i in 1..*count {
+                     let offset = [direction[0] * spacing * i as f64, direction[1] * spacing * i as f64, direction[2] * spacing * i as f64];
+@@ -419,8 +419,8 @@
+                 self.plan_pattern(shape, transforms)
+             }
+             BrepOperation::GridPattern { shape, dir_x, dir_y, spacing_x, spacing_y, count_x, count_y } => {
+-                require_direction("grid pattern direction x", *dir_x)?;
+-                require_direction("grid pattern direction y", *dir_y)?;
++                let dir_x = if *count_x == 1 { [0.0; 3] } else { require_direction("grid pattern direction x", *dir_x).map(|()| *dir_x)? };
++                let dir_y = if *count_y == 1 { [0.0; 3] } else { require_direction("grid pattern direction y", *dir_y).map(|()| *dir_y)? };
+                 pattern_instances(count_x.checked_mul(*count_y).unwrap_or(usize::MAX))?;
+                 let mut transforms = Vec::new();
+                 for i in 0..*count_x {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-22 23:45:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-22 23:45:53
+@@ -1,10 +1,10 @@
+ //! 🧱️ Primitive and curve constructors: the revision bookkeeping and the synchronous primitive, curve, wire and surface constructors of the session. See [`super`].
+ 
+ use super::*;
+-use semio_framework_3d_brep_construction::primitives::{PrimitiveAdjustment, PrimitiveRefusal};
++use semio_framework_3d_brep_construction::primitives::{PrimitiveAdjustment, PrimitiveRefusal, MAXIMUM_POLYGON_SIDES};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::curve_ops::{eval_nurbs_curve3, parameterize, periodic_parameters, COINCIDENT_POINTS};
+-use semio_framework_3d_brep_curve::helix::helix_nurbs;
++use semio_framework_3d_brep_curve::helix::{helix_nurbs, helix_nurbs_coarsest};
+ use semio_framework_3d_brep_sweep::loft_ring;
+ 
+ /// 🚫️ A constructor refusal as the engine reports invalid input.
+@@ -100,9 +100,15 @@
+         Ok(self.native.register_wire(wire))
+     }
+     pub fn regular_polygon_wire_sync(&mut self, radius: f64, sides: usize) -> Result<GeometryHandle, BrepError> {
++        self.regular_polygon_wire_fit_sync(radius, sides).map(|(handle, _)| handle)
++    }
++    /// 🛑️ [`Self::regular_polygon_wire_sync`] together with what was adjusted: more than [`MAXIMUM_POLYGON_SIDES`] sides are
++    /// capped there.
++    pub fn regular_polygon_wire_fit_sync(&mut self, radius: f64, sides: usize) -> Result<(GeometryHandle, Vec<PrimitiveAdjustment>), BrepError> {
++        let used = sides.min(MAXIMUM_POLYGON_SIDES);
+         let mut rec = OpRecorder::new();
+-        let wire = make_regular_polygon_wire(&mut self.native.body, radius, sides, &mut rec).map_err(|error| map_err(&error))?;
+-        Ok(self.native.register_wire(wire))
++        let wire = make_regular_polygon_wire(&mut self.native.body, radius, used, &mut rec).map_err(|error| map_err(&error))?;
++        Ok((self.native.register_wire(wire), (used < sides).then_some(PrimitiveAdjustment::PolygonSidesCapped { sides: used }).into_iter().collect()))
+     }
+     pub fn interpolate_curve_sync(&mut self, points: &[EVec3], degree: usize) -> Result<GeometryHandle, BrepError> {
+         self.interpolate_curve_fit_sync(points, degree).map(|(handle, _)| handle)
+@@ -220,8 +226,13 @@
+         let (nurbs, error) = approximate_curve_with_count(&controls, degree, control_points).ok_or_else(|| BrepError::InvalidInput("approximate_curve: degenerate input or infeasible control-point count".into()))?;
+         Ok((self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }), error))
+     }
+-    /// 🌀️ The helix as a quintic B-spline within [`semio_framework_3d_brep_curve::helix::HELIX_TOLERANCE`].
++    /// 🌀️ [`Self::helix_curve_fit_sync`] without the report of what was adjusted.
+     pub fn helix_curve_sync(&mut self, origin: EVec3, axis: EVec3, radius: f64, pitch: f64, turns: f64) -> Result<GeometryHandle, BrepError> {
++        self.helix_curve_fit_sync(origin, axis, radius, pitch, turns).map(|(handle, _)| handle)
++    }
++    /// 🌀️ The helix as a quintic B-spline within [`semio_framework_3d_brep_curve::helix::HELIX_TOLERANCE`]. A flat helix of
++    /// more than one turn becomes one full turn; one with too many turns for that tolerance is fitted as closely as it can be.
++    pub fn helix_curve_fit_sync(&mut self, origin: EVec3, axis: EVec3, radius: f64, pitch: f64, turns: f64) -> Result<(GeometryHandle, Vec<PrimitiveAdjustment>), BrepError> {
+         if !origin.iter().chain(&axis).chain([&radius, &pitch, &turns]).all(|value| value.is_finite()) {
+             return Err(refused(PrimitiveRefusal::PointNotFinite));
+         }
+@@ -229,12 +240,22 @@
+         if turns.abs() <= 1e-12 {
+             return Err(refused(PrimitiveRefusal::HelixTurns));
+         }
++        let mut adjustments = Vec::new();
++        let mut used = turns;
+         if pitch.abs() <= Tol::DEFAULT.value() && turns.abs() > 1.0 + 1e-12 {
+-            return Err(refused(PrimitiveRefusal::HelixOverlaps));
++            used = turns.signum();
++            adjustments.push(PrimitiveAdjustment::FlatHelixSingleTurn);
+         }
+         let frame = Frame3::from_normal(pnt(origin), vec3(axis)).ok_or_else(|| refused(PrimitiveRefusal::HelixAxis))?;
+-        let nurbs = helix_nurbs(&frame, radius, pitch, turns).ok_or_else(|| refused(PrimitiveRefusal::HelixTooLong))?;
+-        Ok(self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }))
++        let nurbs = match helix_nurbs(&frame, radius, pitch, used) {
++            Some(nurbs) => nurbs,
++            None => {
++                let (nurbs, tolerance) = helix_nurbs_coarsest(&frame, radius, pitch, used).ok_or_else(|| refused(PrimitiveRefusal::HelixTooLong))?;
++                adjustments.push(PrimitiveAdjustment::HelixCoarsened { tolerance });
++                nurbs
++            }
++        };
++        Ok((self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }), adjustments))
+     }
+     pub fn plane_surface_sync(&mut self, origin: EVec3, normal: EVec3) -> Result<GeometryHandle, BrepError> {
+         let frame = Frame3::from_normal(pnt(origin), vec3(normal)).ok_or_else(|| BrepError::InvalidInput("bad plane".into()))?;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:45:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:45:53
+@@ -1,6 +1,6 @@
+ /** 🔬️ three.js reproduces the analytic fixture of the primitive and curve constructors, including the quintic helix spline. */
+ import { expect, test } from "bun:test";
+-import { LineCurve3, Plane, QuadraticBezierCurve3, Triangle, Vector3, Vector4 } from "three";
++import { EllipseCurve, LineCurve3, Plane, QuadraticBezierCurve3, Triangle, Vector3, Vector4 } from "three";
+ import { NURBSCurve } from "three/addons/curves/NURBSCurve.js";
+ import fixture from "../🧫️fixtures/🔣️.json";
+ 
+@@ -106,3 +106,26 @@
+     expect(length).toBeCloseTo(row.length!, 7);
+   });
+ }
++
++for (const row of fixture.adjustments.filter((row) => row.operator === "polygon")) {
++  test(`three.js measures the ${row.name}`, () => {
++    const corners = new EllipseCurve(0, 0, row.inputs.radius!, row.inputs.radius!).getPoints(row.usedSides!);
++    expect(corners.slice(1).reduce((sum, corner, index) => sum + corner.distanceTo(corners[index]!), 0)).toBeCloseTo(row.length!, 7);
++  });
++}
++
++for (const row of fixture.adjustments.filter((row) => row.operator === "helix")) {
++  test(`three.js measures the ${row.name}`, () => {
++    expect(new EllipseCurve(0, 0, row.inputs.radius!, row.inputs.radius!).getLength()).toBeCloseTo(row.length!, 3);
++  });
++}
++
++test("three.js places the samples of the coarse helix and confirms its tolerance", () => {
++  const row = fixture.coarseHelix;
++  const sweep = row.turns * 2 * Math.PI;
++  expect(row.radius * (sweep / row.spans) ** 6 / 46080).toBeCloseTo(row.tolerance, 15);
++  for (const [fraction, expected] of row.samples as [number, number[]][]) {
++    const at = new Vector3(0, row.radius, 0).applyAxisAngle(new Vector3(0, 0, 1), sweep * fraction);
++    expect(at.setZ(row.pitch * row.turns * fraction).distanceTo(vector(expected))).toBeLessThan(1e-9);
++  }
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:45:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:45:53
+@@ -125,6 +125,8 @@
+             "planarFace" => kernel.planar_face_from_points_fit_sync(&points(&inputs["points"])),
+             "polyline" => kernel.polyline_wire_fit_sync(&points(&inputs["points"])),
+             "smooth" => kernel.smooth_curve_fit_sync(&points(&inputs["points"]), false).map(|(handle, _, adjustments)| (handle, adjustments)),
++            "polygon" => kernel.regular_polygon_wire_fit_sync(number(&inputs["radius"]), count(&inputs["sides"])),
++            "helix" => kernel.helix_curve_fit_sync([0.0; 3], [0.0, 0.0, 1.0], number(&inputs["radius"]), number(&inputs["pitch"]), number(&inputs["turns"])),
+             other => panic!("unknown operator {other}"),
+         }
+         .unwrap_or_else(|error| panic!("{case}: {error}"));
+@@ -148,5 +150,33 @@
+             let measured = kernel.length_sync(&shape).unwrap();
+             assert!((measured - length).abs() <= 1e-6 * length, "{case}: length {measured}");
+         }
++    }
++}
++
++#[test]
++fn a_helix_of_too_many_turns_states_the_tolerance_it_keeps() {
++    let fixture = fixture();
++    let case = &fixture["coarseHelix"];
++    let turns = number(&case["turns"]);
++    let mut kernel = Brep::new();
++    let (curve, adjustments) = kernel.helix_curve_fit_sync([0.0; 3], [0.0, 0.0, 1.0], number(&case["radius"]), number(&case["pitch"]), turns).unwrap();
++    let [PrimitiveAdjustment::HelixCoarsened { tolerance }] = adjustments[..] else { panic!("{adjustments:?}") };
++    assert!((tolerance - number(&case["tolerance"])).abs() < 1e-12, "{tolerance}");
++    for sample in case["samples"].as_array().unwrap() {
++        let actual = kernel.curve_point_sync(&curve, turns * std::f64::consts::TAU * number(&sample[0])).unwrap();
++        let expected = point(&sample[1]);
++        assert!((0..3).all(|axis| (actual[axis] - expected[axis]).abs() <= tolerance + 1e-9), "{sample}: {actual:?}");
++    }
++}
++
++#[test]
++fn a_pattern_ignores_the_direction_it_does_not_step_along() {
++    for case in fixture()["unusedDirections"].as_array().unwrap() {
++        let mut kernel = Brep::new();
++        let solid = kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap();
++        let (x, y, columns, rows) = (point(&case["dirX"]), point(&case["dirY"]), count(&case["countX"]), count(&case["countY"]));
++        let pattern = kernel.grid_pattern_sync(&solid, x, y, (1.0, 1.0), columns, rows).unwrap();
++        assert!((kernel.volume_sync(&pattern).unwrap() - number(&case["volume"])).abs() < 1e-6, "{case}");
++        assert!(SolidPatternRecipe::grid(x, y, 1.0, 1.0, columns, rows).is_ok(), "{case}");
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 23:45:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 23:45:53
+@@ -561,21 +561,6 @@
+    "code": "curve.size-not-positive"
+   },
+   {
+-   "name": "flat helix over two turns",
+-   "operator": "helix",
+-   "inputs": {
+-    "axis": [
+-     0,
+-     0,
+-     1
+-    ],
+-    "radius": 1,
+-    "pitch": 0,
+-    "turns": 2
+-   },
+-   "code": "curve.helix-overlaps"
+-  },
+-  {
+    "name": "face from five points far off their plane",
+    "operator": "planarFace",
+    "inputs": {
+@@ -979,6 +964,128 @@
+     "curve.repeated-points-merged"
+    ],
+    "length": 2.0
++  },
++  {
++   "name": "polygon of more sides than the limit",
++   "operator": "polygon",
++   "inputs": {
++    "radius": 2,
++    "sides": 70000
++   },
++   "codes": [
++    "curve.polygon-sides-capped"
++   ],
++   "usedSides": 65536,
++   "length": 12.566370609546365
++  },
++  {
++   "name": "flat helix over two and a half turns",
++   "operator": "helix",
++   "inputs": {
++    "radius": 1,
++    "pitch": 0,
++    "turns": 2.5
++   },
++   "codes": [
++    "curve.helix-single-turn"
++   ],
++   "length": 6.283185307179586
++  },
++  {
++   "name": "flat helix clockwise over three turns",
++   "operator": "helix",
++   "inputs": {
++    "radius": 2,
++    "pitch": 0,
++    "turns": -3
++   },
++   "codes": [
++    "curve.helix-single-turn"
++   ],
++   "length": 12.566370614359172
++  }
++ ],
++ "coarseHelix": {
++  "radius": 1,
++  "pitch": 0.01,
++  "turns": 5000,
++  "spans": 65536,
++  "tolerance": 2.633341491366365e-07,
++  "samples": [
++   [
++    0,
++    [
++     -0.0,
++     1.0,
++     0.0
++    ]
++   ],
++   [
++    2.5e-05,
++    [
++     -0.7071067811865476,
++     0.7071067811865475,
++     0.00125
++    ]
++   ],
++   [
++    0.1234,
++    [
++     3.429679536700104e-13,
++     1.0,
++     6.17
++    ]
++   ],
++   [
++    0.5,
++    [
++     2.428411769784245e-13,
++     1.0,
++     25.0
++    ]
++   ],
++   [
++    1,
++    [
++     4.85682353956849e-13,
++     1.0,
++     50.0
++    ]
++   ]
++  ]
++ },
++ "unusedDirections": [
++  {
++   "name": "one row without a second direction",
++   "dirX": [
++    2,
++    0,
++    0
++   ],
++   "dirY": [
++    0,
++    0,
++    0
++   ],
++   "countX": 3,
++   "countY": 1,
++   "volume": 3
++  },
++  {
++   "name": "one column without a first direction",
++   "dirX": [
++    0,
++    0,
++    0
++   ],
++   "dirY": [
++    0,
++    2,
++    0
++   ],
++   "countX": 1,
++   "countY": 2,
++   "volume": 2
+   }
+  ]
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🌀️helix/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🌀️helix/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🌀️helix/🦀️.rs	2026-12-22 23:45:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/🌀️helix/🦀️.rs	2026-12-22 23:45:53
+@@ -28,10 +28,24 @@
+ /// 🌀️ The helix about `frame.z` starting on `frame.x`, advancing `pitch` per turn; negative `turns` run
+ /// clockwise and against the pitch direction. The parameter is the travelled angle in `[0, |turns|·2π]`.
+ pub fn helix_nurbs(frame: &Frame3, radius: f64, pitch: f64, turns: f64) -> Option<NurbsCurve3> {
++    helix_spline(frame, radius, pitch, turns, helix_span_count(radius, turns)?)
++}
++
++/// 🪢️ The helix of [`helix_nurbs`] in [`HELIX_MAXIMUM_SPANS`] spans, for one that needs more, together with the largest
++/// distance it may then have from the true helix; `None` for unusable dimensions or spans above a quarter turn.
++pub fn helix_nurbs_coarsest(frame: &Frame3, radius: f64, pitch: f64, turns: f64) -> Option<(NurbsCurve3, f64)> {
++    let span = turns.abs() * std::f64::consts::TAU / HELIX_MAXIMUM_SPANS as f64;
++    if !(radius.is_finite() && radius > 0.0 && span > 0.0 && span <= std::f64::consts::FRAC_PI_2) {
++        return None;
++    }
++    Some((helix_spline(frame, radius, pitch, turns, HELIX_MAXIMUM_SPANS)?, radius * span.powi(6) / 46_080.0))
++}
++
++/// 🧵️ The quintic Hermite spline of the helix over `spans` equal angles.
++fn helix_spline(frame: &Frame3, radius: f64, pitch: f64, turns: f64, spans: usize) -> Option<NurbsCurve3> {
+     if !pitch.is_finite() {
+         return None;
+     }
+-    let spans = helix_span_count(radius, turns)?;
+     let sweep = turns * std::f64::consts::TAU;
+     let step = sweep / spans as f64;
+     let rise = pitch / std::f64::consts::TAU;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📐️pattern-placement/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📐️pattern-placement/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📐️pattern-placement/🦀️.rs	2026-12-22 23:45:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📐️pattern-placement/🦀️.rs	2026-12-22 23:45:53
+@@ -36,7 +36,7 @@
+     pub fn grid(x: [f64; 3], y: [f64; 3], sx: f64, sy: f64, nx: usize, ny: usize) -> Result<Self, ValueError> {
+         let row = Vec3::from_array(x) * sx;
+         let column = Vec3::from_array(y) * sy;
+-        if Vec3::from_array(x).norm() <= Tol::DEFAULT.value() || (ny > 1 && Vec3::from_array(y).norm() <= Tol::DEFAULT.value()) { return Err(invalid()); }
++        if (nx > 1 && Vec3::from_array(x).norm() <= Tol::DEFAULT.value()) || (ny > 1 && Vec3::from_array(y).norm() <= Tol::DEFAULT.value()) { return Err(invalid()); }
+         if !row.to_array().into_iter().chain(column.to_array()).all(f64::is_finite) { return Err(invalid()); }
+         let columns = ny.max(1);
+         Self::checked(Layout::Grid { row, column, columns }, nx.max(1).saturating_mul(columns))
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-22 23:45:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-22 23:45:53
+@@ -16,7 +16,6 @@
+     SplineControls,
+     HelixAxis,
+     HelixTurns,
+-    HelixOverlaps,
+     HelixTooLong,
+     FaceDegenerate,
+     FaceNotPlanar,
+@@ -37,7 +36,6 @@
+             Self::SplineControls => "curve.spline-controls",
+             Self::HelixAxis => "curve.helix-axis",
+             Self::HelixTurns => "curve.helix-turns",
+-            Self::HelixOverlaps => "curve.helix-overlaps",
+             Self::HelixTooLong => "curve.helix-too-long",
+             Self::FaceDegenerate => "surface.face-degenerate",
+             Self::FaceNotPlanar => "surface.face-not-planar",
+@@ -58,7 +56,6 @@
+             Self::SplineControls => ("The control point count must exceed the degree and must not exceed the number of points", "Die Anzahl der Kontrollpunkte muss größer als der Grad sein und darf die Anzahl der Punkte nicht übersteigen"),
+             Self::HelixAxis => ("The helix axis must not be the zero vector", "Die Achse der Schraubenlinie darf nicht der Nullvektor sein"),
+             Self::HelixTurns => ("The number of turns must not be zero", "Die Windungszahl darf nicht null sein"),
+-            Self::HelixOverlaps => ("A helix without pitch overlaps itself after one turn", "Eine Schraubenlinie ohne Steigung überdeckt sich nach einer Windung selbst"),
+             Self::HelixTooLong => ("The helix has too many turns for its radius", "Die Schraubenlinie hat für ihren Radius zu viele Windungen"),
+             Self::FaceDegenerate => ("The boundary encloses no area", "Die Begrenzung umschließt keine Fläche"),
+             Self::FaceNotPlanar => ("The boundary points do not lie in one plane", "Die Begrenzungspunkte liegen nicht in einer Ebene"),
+@@ -75,6 +72,9 @@
+     ProfileTurnedToPath,
+     PointsFlattened { deviation: f64 },
+     FaceBilinear { deviation: f64 },
++    PolygonSidesCapped { sides: usize },
++    FlatHelixSingleTurn,
++    HelixCoarsened { tolerance: f64 },
+ }
+ 
+ impl PrimitiveAdjustment {
+@@ -86,6 +86,9 @@
+             Self::ProfileTurnedToPath => "sweep.profile-turned-to-path",
+             Self::PointsFlattened { .. } => "surface.points-flattened",
+             Self::FaceBilinear { .. } => "surface.face-bilinear",
++            Self::PolygonSidesCapped { .. } => "curve.polygon-sides-capped",
++            Self::FlatHelixSingleTurn => "curve.helix-single-turn",
++            Self::HelixCoarsened { .. } => "curve.helix-coarsened",
+         }
+     }
+ 
+@@ -97,6 +100,9 @@
+             Self::ProfileTurnedToPath => ("The path starts in the profile plane: the profile was turned perpendicular to the path".into(), "Der Pfad beginnt in der Profilebene: Das Profil wurde senkrecht zum Pfad gedreht".into()),
+             Self::PointsFlattened { deviation } => (format!("The points were moved onto their best-fit plane, by at most {deviation:.3e}"), format!("Die Punkte wurden auf ihre Ausgleichsebene verschoben, höchstens um {deviation:.3e}")),
+             Self::FaceBilinear { deviation } => (format!("The four points are not in one plane (largest distance {deviation:.3e}): a bilinear face through them was built"), format!("Die vier Punkte liegen nicht in einer Ebene (größter Abstand {deviation:.3e}): Eine bilineare Fläche durch sie wurde erzeugt")),
++            Self::PolygonSidesCapped { sides } => (format!("Too many sides: {sides} were used"), format!("Zu viele Seiten: {sides} wurden verwendet")),
++            Self::FlatHelixSingleTurn => ("A helix without pitch overlaps itself after one turn: one full turn was built".into(), "Eine Schraubenlinie ohne Steigung überdeckt sich nach einer Windung selbst: Eine volle Windung wurde erzeugt".into()),
++            Self::HelixCoarsened { tolerance } => (format!("The helix has many turns: it follows the true helix within {tolerance:.3e}"), format!("Die Schraubenlinie hat viele Windungen: Sie folgt der wahren Schraubenlinie auf {tolerance:.3e} genau")),
+         }
+     }
+ }

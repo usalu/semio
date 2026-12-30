@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "wasmHex",
+    "sectionIds",
+    "definedFunctions",
+    "negative"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "wasmHex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]+$"
+    },
+    "sectionIds": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 13
+      }
+    },
+    "definedFunctions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "negative": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "source",
+          "wire",
+          "gzip",
+          "receipt",
+          "truncated",
+          "code-count"
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 6,
+      "maxItems": 6
+    }
+  }
+}

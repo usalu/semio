@@ -1,0 +1,29 @@
+// HELD DRAFT. The named adapter hooks and their selectors are unverified.
+// Do not add to the release launcher until the packed editor and independent DWG fixture exist.
+import {expect, test} from "bun:test";
+import fixture from "./dwg-keyboard-delete-fixture.json" with {type:"json"};
+import {openFixture, selectTargetWithKeyboard, selectedIds, savedEntityIds, deleteKey, cancelConfirmation, confirmDeletion, history, closeFixture} from "./dwg-keyboard-delete-adapter.pending";
+
+for (const language of fixture.locales) {
+  test(`keyboard deletion and history: ${language.locale}`, async () => {
+    const editor = await openFixture(language, fixture.entities);
+    try {
+      expect(await savedEntityIds(editor)).toEqual(fixture.expected.initial);
+      await selectTargetWithKeyboard(editor, "target");
+      expect(await selectedIds(editor)).toEqual(fixture.expected.selected);
+      await deleteKey(editor);
+      await cancelConfirmation(editor);
+      expect(await selectedIds(editor)).toEqual(fixture.expected.selected);
+      expect(await savedEntityIds(editor)).toEqual(fixture.expected.cancel);
+      await deleteKey(editor);
+      await confirmDeletion(editor);
+      expect(await selectedIds(editor)).toEqual([]);
+      expect(await savedEntityIds(editor)).toEqual(fixture.expected.deleted);
+      await history(editor, "undo");
+      expect(await savedEntityIds(editor)).toEqual(fixture.expected.undo);
+      await history(editor, "redo");
+      expect(await savedEntityIds(editor)).toEqual(fixture.expected.redo);
+      expect((await selectedIds(editor)).every(id => fixture.expected.redo.includes(id))).toBe(true);
+    } finally { await closeFixture(editor); }
+  });
+}

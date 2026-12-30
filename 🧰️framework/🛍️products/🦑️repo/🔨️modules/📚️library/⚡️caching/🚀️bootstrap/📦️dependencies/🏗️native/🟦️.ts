@@ -1,3 +1,4 @@
+import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 import { currentCargoToolInstallEnvironmentV1 } from "./🎟️capacity/🟦️.ts";
 import {withRepositoryToolingStoreV1} from "../../../💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
 import {requireNativeStorageReservationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
@@ -11,8 +12,9 @@ import { OwnedCommandFailure } from "../../../../../../../../🔨️modules/🏃
 import { Script, createIssuedResourceControlV1, requireIssuedResourceControlInvocationV1, scriptInvocationEnvironment, type ScriptInvocation } from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import { discoverCargoWorkspaces } from "../../../../🗂️workspaces/🦀️cargo/🟦️.ts";
-import { cargoSyncManifestsV1 } from "../../../../🗂️workspaces/🦀️cargo/🔒️sync/🟦️.ts";
+import { cargoSyncManifestsV1, selectedCargoSyncManifestV1 } from "../../../../🗂️workspaces/🦀️cargo/🔒️sync/🟦️.ts";
 import { withRepositoryCargoPreparationV1 } from "../../../📦️artifacts/📋️native-orchestration/📥️invocation/🛠️preparation/🟦️.ts";
+import { withRepositoryLockedCargoFetchV1 } from "../../../../🏃️process/🦀️cargo/📥️dependencies/🟦️.ts";
 import { repoToolCacheEnv } from "../../../../🏃️process/🌿️environment/🟦️.ts";
 import { cargoToolCommandV1, requireWasmBindgenLocksV1, wasmBindgenVersion, wasmBindgenCommandMatchesV1 } from "../../../🦀️cargo/🕸️wasm-bindgen/🟦️.ts";
 import { selectPackageManagerV1 } from "../🔌️managers/📚️catalog/🟦️.ts";
@@ -120,17 +122,30 @@ export async function prepareDependencies(kind: string, workspace: string, invoc
   } else throw refuseCachingV1("invalid","bootstrap.unknown-dependency-environment",{kind:String(kind)});
 }
 
+/** 🎯️ Parses the exact native dependency entry without a lock-refresh mode. */
+export function nativeDependencyArgsV1(args:readonly string[]):boolean{
+ return args.length===1&&nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0])||args.length===3&&args[0]==="cargo"&&args[1]==="--cargo-manifest"&&validateJsonSchemaSubset(nativeSchema.$defs.NativeScopedCargo,{kind:args[0],manifest:args[2]}).length===0;
+}
+
 /** 🔌️ Receives the original native caller for the selected dependency environment. */
 export class NativeDependenciesScript extends Script {
  async run(args:string[]):Promise<void>{
-  if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw refuseCachingV1("failed","bootstrap.native-dependency-synchronization-requires-one-environme");
+  if(!nativeDependencyArgsV1(args))throw refuseCachingV1("failed","bootstrap.native-dependency-synchronization-requires-one-environme");
   return this.runWithControl(args,createIssuedResourceControlV1(this.invocation,"native:dependencies-entry",0));
  }
  /** 🎟️ Synchronizes dependencies under the caller's existing phase and cancellation. */
  async runWithControl(args:string[],control:ResourceLeaseControl):Promise<void>{
-  if(args.length!==1||!nativeSchema.$defs.NativeDependencyKind.enum.some(value=>value===args[0]))throw refuseCachingV1("failed","bootstrap.native-dependency-synchronization-requires-one-environme");
+  if(!nativeDependencyArgsV1(args))throw refuseCachingV1("failed","bootstrap.native-dependency-synchronization-requires-one-environme");
   requireIssuedResourceControlInvocationV1(control,this.invocation);
-  try{await withRepositoryCargoPreparationV1(this.repoRoot,this.repoRoot,this.invocation,control,scriptInvocationEnvironment(this.invocation,process.env),async(environment,phase,_store,_control,install)=>{
+  try{await withRepositoryCargoPreparationV1(this.repoRoot,this.repoRoot,this.invocation,control,scriptInvocationEnvironment(this.invocation,process.env),async(environment,phase,store,_control,install)=>{
+   if(args.length===3){
+    await phase.advance("cargo:select-workspace");
+    const roster=cargoSyncManifestsV1(this.repoRoot),manifest=selectedCargoSyncManifestV1(this.repoRoot,args[2]!,roster);
+    await phase.advance("cargo:fetch-locked");
+    const selected=resolve(this.repoRoot,manifest),cargoArgs=["fetch","--locked","--manifest-path",selected];
+    await withRepositoryLockedCargoFetchV1({workspace:this.repoRoot,cwd:this.repoRoot,manifest:selected,args:cargoArgs,network:phase.authority.network,invocation:this.invocation,control:phase.leaseControl,storage:store.storage,environment,consumption:{kind:"resolution"}},async()=>{selectedCargoSyncManifestV1(this.repoRoot,manifest,roster);});
+    return;
+   }
    const kind=args[0]!,installsCargoTools=kind==="wasm"||kind==="trunk"||kind==="browser-wasm";
    const runner:DependencyToolRunner=installsCargoTools?(...request)=>{
     if(request[0]==="cargo"&&request[1][0]==="install")return install(()=>runNativeDependencyToolV1(...request));

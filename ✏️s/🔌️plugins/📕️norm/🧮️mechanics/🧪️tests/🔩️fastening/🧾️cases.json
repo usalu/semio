@@ -7,6 +7,8 @@
 {"id":"steel-tension","kind":"steel","a_s":245,"f_uk":900,"f_yk":700,"expect_n_rk_s":220500.0,"expect_gamma_n":1.5,"expect_gamma_v":1.5},
 {"id":"steel-mild","kind":"steel","a_s":245,"f_uk":500,"f_yk":400,"expect_n_rk_s":122500.0,"expect_gamma_n":1.5,"expect_gamma_v":1.25},
 {"id":"edge-single","kind":"edge","f_ck":30,"k9":1.7,"d_nom":20,"h_ef":100,"c1":100,"h":200,"expect_v_rk_c":17541.57081526433},
+{"id":"edge-angle-45","kind":"edge","f_ck":30,"k9":1.7,"d_nom":20,"h_ef":100,"c1":100,"h":200,"alpha_v_deg":45,"expect_v_rk_c":22188.52700534881},
+{"id":"edge-angle-90","kind":"edge","f_ck":30,"k9":1.7,"d_nom":20,"h_ef":100,"c1":100,"h":200,"alpha_v_deg":90,"expect_v_rk_c":35083.14163052866},
 {"id":"pryout","kind":"pryout","n_rk_c":48750,"h_ef":100,"expect_v_rk_cp":97500.0},
 {"id":"interaction","kind":"interaction","n_ed":30,"n_rd":60,"v_ed":20,"v_rd":50,"exponent":1.5,"expect_value":0.6065356034067442}
 ]}

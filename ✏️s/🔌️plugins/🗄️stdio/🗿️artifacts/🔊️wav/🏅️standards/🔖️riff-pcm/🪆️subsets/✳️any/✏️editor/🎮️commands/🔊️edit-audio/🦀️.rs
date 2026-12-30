@@ -810,7 +810,7 @@ mod tests {
                 ArtifactCommandWorkStep::Progress { stage: "wav-audio-format", .. } => format_steps += 1,
                 ArtifactCommandWorkStep::Progress { .. } => {}
                 ArtifactCommandWorkStep::Complete(emit) => break emit,
-                ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("unexpected format edit step"),
+                ArtifactCommandWorkStep::Pending { .. } | ArtifactCommandWorkStep::CompleteGenesis | ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("unexpected format edit step"),
             }
         };
         assert!(format_steps >= 3, "reserve plus two byte pages are observable progress");

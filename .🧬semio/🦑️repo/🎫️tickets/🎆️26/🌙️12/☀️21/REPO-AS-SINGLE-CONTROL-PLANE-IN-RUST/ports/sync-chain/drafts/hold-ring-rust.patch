@@ -1,0 +1,90 @@
+--- hr-base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ hr/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -289,6 +289,7 @@
+         ordered.retain(|path| !stalled.contains(path.as_str()));
+         ordered.sort_by_key(|path| !self.new_path(path));
+         let mut metas: Vec<Option<fs::Metadata>> = Vec::with_capacity(ordered.len());
++        let mut rings_before = Vec::new();
+         for path in &ordered {
+             metas.push(match fs::symlink_metadata(absolute(&self.settings.worktree, path)) { Ok(meta) => Some(meta), Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => None, Err(error) => return Err(error.into()) });
+         }
+@@ -466,7 +467,12 @@
+             }
+             if exec && !executable && !self.settings.modeless { restore_executable(&target); }
+             if let Some(Known { entry: Entry { operation: Operation::Put { sha256: held, .. }, .. }, .. }) = current.as_ref() {
+-                if *held != sha256 { let held = held.clone(); self.rings.of(path, &held); self.rings.of(path, &sha256); }
++                if *held != sha256 {
++                    let held = held.clone();
++                    rings_before.push((path.clone(), self.rings.get(path).cloned()));
++                    self.rings.of(path, &held);
++                    self.rings.of(path, &sha256);
++                }
+             }
+             if follow::holds::conflicted(&self.settings.worktree, path) { continue; }
+             let hlc = self.mint()?;
+@@ -821,6 +827,8 @@
+             report.retry.push(due.path);
+         }
+         history::keep_reassertions(&self.settings.worktree, &reasserts, &report.retry);
++        let withheld: std::collections::HashSet<&str> = report.retry.iter().map(String::as_str).collect();
++        for (path, before) in rings_before { if withheld.contains(path.as_str()) { self.rings.restore(&path, before); } }
+         let mut gate = std::mem::take(&mut self.gate);
+         let admitted = { let files = &self.files; gate.admit_own(&self.settings, &mut deletions, &|prefix| gate::tracked_below(files, prefix), &|| files.values().filter(|known| !matches!(known.entry.operation, Operation::Delete)).count() as u64) };
+         self.paused = admitted.paused;
+--- hr-base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️engine-ring/🦀️.rs
++++ hr/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️engine-ring/🦀️.rs
+@@ -42,6 +42,11 @@
+     self.map.get_mut(path).expect("ring state")
+ }
+ 
++    /// ↩️ Puts the ring of a path back as `get` saw it: content that did not go out replaced nothing.
++    pub fn restore(&mut self, path: &str, before: Option<RingState>) {
++        match before { Some(state) => { self.map.insert(path.to_owned(), state); } None => { self.map.remove(path); } }
++    }
++
+     /// 🗃️ The ring of a path, if one was seen.
+     pub fn get(&self, path: &str) -> Option<&RingState> { self.map.get(path) }
+ 
+--- hr-base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ hr/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6954,6 +6954,40 @@
+     c.publish_paths(&["z.ts".to_owned()]).unwrap();
+     assert_eq!(sent_of(&store, "c", "z.ts").len(), 1, "the released change goes out");
+     assert!(loses(&sc.worktree), "now the head lost, and the ledger says so");
++}
++
++#[test]
++fn a_held_round_that_waits_through_more_publishes_leaves_the_ring_alone_and_goes_out_whole_after_its_release() {
++    use semio_framework_replica_tiers::{ForeignHolds, HoldDecision, HoldRequest};
++    let (store, time) = faulty_world();
++    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
++    let (mut a, mut c) = (Replica::open(sa.clone()).unwrap(), Replica::open(sc.clone()).unwrap());
++    let names: Vec<String> = (0..20).map(|index| format!("w{index}.ts")).collect();
++    for name in &names { put(&sa.worktree, name, "one\n", time.get() / 1_000 - 5_000); }
++    a.publish_all().unwrap();
++    time.set(time.get() + 1_000);
++    settle(&mut [&mut c], 3);
++    time.set(time.get() + 10_000);
++    for name in &names { put(&sc.worktree, name, "mine\n", time.get() / 1_000); }
++    let gates = sc.worktree.join(".cache").join("f").join("gates");
++    ForeignHolds { latest_ms: time.get(), published: (0..20).map(|index| (format!("other/{index}"), time.get())).collect(), ..ForeignHolds::default() }.save(&gates).unwrap();
++    let rings = |c: &Replica| names.iter().map(|name| c.rings.get(name).map(|state| (state.head.clone(), state.ring.clone()))).collect::<Vec<_>>();
++    let before = rings(&c);
++    for _ in 0..6 {
++        c.publish_paths(&names).unwrap();
++        assert!(names.iter().all(|name| sent_of(&store, "c", name).is_empty()), "the round is held");
++        assert_eq!(rings(&c), before, "a held change replaced nothing");
++        time.set(time.get() + 1_000);
++    }
++    let mut state = ForeignHolds::load(&gates, time.get());
++    let mut request = HoldRequest { id: state.holds[0].id.clone(), ..HoldRequest::default() };
++    let HoldDecision::Preview(preview) = state.decide(&request, &sc.origin, time.get()) else { panic!("a preview before the yes") };
++    (request.yes, request.why) = (Some(preview.digest), "checked".to_owned());
++    assert!(matches!(state.decide(&request, &sc.origin, time.get()), HoldDecision::Released(_)));
++    state.save(&gates).unwrap();
++    time.set(time.get() + 1_000);
++    c.publish_paths(&names).unwrap();
++    assert!(names.iter().all(|name| sent_of(&store, "c", name).len() == 1), "the released round goes out whole");
+ }
+ 
+ #[test]

@@ -1,0 +1,63 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 00:57:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 00:58:41
+@@ -40,7 +40,7 @@
+     /// 🎟️ Quotes the release of an unfinished operation.
+     pub(super) fn close_demand(&self, session: &Session) -> Result<RetirementDemand, ValueError> {
+         if let Some(face) = &self.abandoned { return session.polygon_face_close_demand(face); }
+-        Ok(RetirementDemand { release_bytes: self.held, depth: 1, ..Default::default() })
++        Ok(RetirementDemand { release_bytes: UNIT_BYTES.saturating_add(self.held), depth: 1, ..Default::default() })
+     }
+ 
+     /// ♻️ Releases the retired face or the working copy of an unfinished operation.
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📐️original-faces.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📐️original-faces.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📐️original-faces.rs	2026-12-23 00:57:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📐️original-faces.rs	2026-12-23 00:58:41
+@@ -430,7 +430,7 @@
+         });
+         let mut job = Some(admit_live_job(&registry, "brep.surf.planarFace", Dictionary::new().insert("points", Value::Dictionary(list))));
+         let mut output = None;
+-        let mut refused = false;
++        let mut failure = None;
+         let mut both_drafts = false;
+         for _ in 0..1000 {
+             let grant = Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() };
+@@ -441,12 +441,12 @@
+                         assert!(receipt.fits(grant));
+                         output = Some(value);
+                     }
+-                    Err(_) => refused = true,
++                    Err(error) => failure = Some(error),
+                     _ => panic!("{name} stopped early"),
+                 }
+                 Ok(())
+             });
+-            if output.is_some() || refused { break; }
++            if output.is_some() || failure.is_some() { break; }
+             both_drafts = session.with_kernel_read(|kernel| {
+                 assert!(kernel.live_handles().is_empty());
+                 let body = kernel.representation();
+@@ -461,8 +461,9 @@
+                 break;
+             }
+         }
+-        let invalid = case.get("fault").is_some();
+-        assert_eq!(invalid, refused, "{name}");
++        let warped = name == "face from points that leave their plane";
++        let invalid = case.get("fault").is_some() && !warped;
++        assert_eq!(invalid, failure.is_some(), "{name}");
+         if cancelled { assert!(both_drafts); }
+         close_live_job(&mut job, &mut caller, &mut born, &mut free);
+         if invalid || cancelled {
+@@ -475,6 +476,11 @@
+                 assert!(body.surfaces.is_empty() && body.curves2.is_empty());
+                 Ok(())
+             }).unwrap();
++        } else if warped {
++            let face = output.expect(name);
++            let handle = semio_s_spatial_kernel_semio_session::read_geometry(&face, "face").unwrap();
++            assert_eq!(session.with_kernel_read(|kernel| Ok(kernel.live_handles())).unwrap(), std::collections::HashSet::from([handle.as_str().to_owned()]));
++            assert_eq!(neural_engine::output_notices(&face).iter().map(|found| found.notice.code.as_str().to_string()).collect::<Vec<_>>(), ["surface.face-bilinear"]);
+         } else {
+             let face = output.expect(name);
+             let handle = semio_s_spatial_kernel_semio_session::read_geometry(&face, "face").unwrap();

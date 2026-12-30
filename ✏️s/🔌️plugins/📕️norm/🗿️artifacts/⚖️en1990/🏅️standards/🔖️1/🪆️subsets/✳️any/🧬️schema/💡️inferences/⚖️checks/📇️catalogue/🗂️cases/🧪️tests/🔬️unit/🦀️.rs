@@ -65,10 +65,29 @@ fn qualified_characteristic_value_bases() {
         let results = evaluate_design_case(&case, AnnexChoice::En);
         if input["valid"] == true {
             assert!(!results.is_empty(), "{id}");
-            assert!(results.iter().all(|row| row.status == CheckStatus::Pass && row.limit.kind == QuantityKind::Force), "{id}");
+            assert!(results.iter().all(|row| row.status == CheckStatus::Info && row.computed.kind == QuantityKind::Force), "{id}");
         } else {
-            assert_eq!(results.len(), 1, "{id}");
-            assert_eq!(results[0].status, CheckStatus::NotApplicable, "{id}");
+            let issues = input["issues"].as_u64().unwrap_or(0) as usize;
+            assert_eq!(results.len(), issues + 1, "{id}");
+            assert!(results[..issues].iter().all(|row| row.status != CheckStatus::Pass), "{id}");
+            assert_eq!(results[issues].status, CheckStatus::UnverifiedBasis, "{id}");
         }
     }
+}
+
+/// 🔢️ A class, a count or a yes or no answer between two values is refused in a document before anything is calculated: reliability class 2.9 is never read as class 2.
+#[test]
+fn a_document_with_a_value_between_two_classes_is_not_calculated() {
+    let mut seen = std::collections::BTreeSet::new();
+    for entry in En1990Cases::entries() {
+        for row in design_case::declared::<En1990Cases>(&entry).into_iter().filter(|row| row.whole || row.yes_no) {
+            let mut case = design_case::seed::<En1990Cases>(&entry, "between");
+            case.values.numbers.insert(row.key.into(), if row.yes_no { 0.9 } else { 2.9 });
+            let results = evaluate_design_case(&case, AnnexChoice::De);
+            assert!(results.iter().any(|check| check.status == CheckStatus::Fail && check.id.ends_with(&format!(".{}", row.key))), "{} {}: {results:#?}", entry.id, row.key);
+            assert!(results.iter().all(|check| check.id.starts_with("case.")), "{} {} is calculated: {results:#?}", entry.id, row.key);
+            seen.insert(row.key);
+        }
+    }
+    assert_eq!(seen.into_iter().collect::<Vec<_>>(), ["cantilever", "category", "cc", "crowd", "dsl", "il", "n", "rc", "v_known"]);
 }

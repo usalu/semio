@@ -1,0 +1,9 @@
+{
+  "marker": "test-file.result ",
+  "attempts": 3,
+  "environment": ["SEMIO_BUILD_MODE", "SEMIO_TEST_LEVEL", "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "CARGO_BUILD_TARGET"],
+  "packagesSegment": "📦️packages",
+  "messages": {
+    "takingOver": { "en": "[test-file] the joined run proved nothing; running the file here", "de": "[test-file] der mitverfolgte Lauf hat nichts belegt; die Datei läuft jetzt hier" }
+  }
+}

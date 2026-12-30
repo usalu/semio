@@ -1,0 +1,1302 @@
+diff -ruN a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/unverified-basis-audit-test.py b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/unverified-basis-audit-test.py
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/unverified-basis-audit-test.py	1970-01-01 01:00:00
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/unverified-basis-audit-test.py	2026-12-22 06:02:49
+@@ -0,0 +1,54 @@
++"""🧪️ The audit follows citations into helpers and reports what it cannot follow as undecided. `python3 -I unverified-basis-audit-test.py`."""
++
++import json
++import pathlib
++import subprocess
++import sys
++import tempfile
++import unittest
++
++SCRIPT = pathlib.Path(__file__).resolve().parent / "unverified-basis-audit.py"
++RUST = '''
++const GAMMA: &str = "ndp.en0001.gamma";
++fn utilization_check(id: String, factors: &[&str]) -> CheckResult {
++    CheckResult::assess(id).ndps(factors).build()
++}
++fn info_check(id: String) -> CheckResult {
++    CheckResult::assess(id).ndp_reads().build()
++}
++fn bending(out: &mut Vec<CheckResult>) {
++    out.push(utilization_check("en0001.6.1.bending".into(), &[GAMMA]));
++}
++fn shear(out: &mut Vec<CheckResult>, factors: &[&str]) {
++    out.push(utilization_check("en0001.6.2.shear".into(), factors));
++}
++fn note(out: &mut Vec<CheckResult>) {
++    out.push(info_check("en0001.6.3.note".into()));
++}
++fn plain(out: &mut Vec<CheckResult>) {
++    out.push(CheckResult::assess("en0001.6.4.plain").build());
++}
++'''
++CHECKS = {"bending": "en0001.6.1.bending", "shear": "en0001.6.2.shear", "note": "en0001.6.3.note", "plain": "en0001.6.4.plain", "unknown": "en0001.9.9.unknown"}
++
++
++class Audit(unittest.TestCase):
++    def test_helpers_are_followed_and_the_unknown_is_never_clean(self):
++        with tempfile.TemporaryDirectory() as directory:
++            norm = pathlib.Path(directory) / "✏️s/🔌️plugins/📕️norm"
++            registry = norm / "⚖️compliance/📜️annex-and-tables/🔖️ndp"
++            tests = norm / "🗿️artifacts/en0001/✳️any/🧪️tests/outcome"
++            registry.mkdir(parents=True)
++            tests.mkdir(parents=True)
++            (registry / "🔣️.json").write_text(json.dumps({"entries": [{"id": "ndp.en0001.gamma", "status": "unverified"}]}), encoding="utf8")
++            (norm / "🗿️artifacts/en0001/🦀️.rs").write_text(RUST, encoding="utf8")
++            rows = "".join(f"| {name} | norm://none.json | {check} | pass |\n" for name, check in CHECKS.items())
++            (tests / "🥒️.feature").write_text(f'When the check "<check>" is evaluated\n| id | fixture | check | status |\n{rows}', encoding="utf8")
++            found = json.loads(subprocess.run([sys.executable, "-I", str(SCRIPT), directory], capture_output=True, check=True, encoding="utf8").stdout)["en0001"]
++        self.assertEqual([row["row"] for row in found["passRowsCitingUnverified"]], ["bending"])
++        self.assertEqual(sorted(found["passRowsUndecided"]), ["note", "shear", "unknown"])
++        self.assertEqual(found["passRows"], len(CHECKS))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff -ruN a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/unverified-basis-audit.py b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/unverified-basis-audit.py
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/unverified-basis-audit.py	2026-12-22 05:59:34
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️10/GET-NORM-PLUGIN-WORKING-END-TO-END/unverified-basis-audit.py	2026-12-22 06:02:25
+@@ -1,6 +1,6 @@
+ """🕵️ Reads the Rust norm checks and compares, per function, the registry values they read with the values they cite; then matches the outcome rows and Rust unit tests that expect `Pass` against the cited unverified values (shared fault 9).
+ 
+-A static reading, not a run: the lists are candidates. Only citations written as literals or constants count; checks that cite through `ndp_reads()` or a computed list are reported as undecided, and reads hidden in called helpers are not followed. `python3 -I unverified-basis-audit.py [REPOSITORY]` prints JSON.
++A static reading, not a run: the lists are candidates. Citations count when written as literals or constants, in the check itself, in the arguments it passes to a citing helper (`utilization_check`, `assess_covers`, `head`, `info_check`, …) or inside that helper. A check whose helper cites the read log (`ndp_reads()`) or a list the reading cannot resolve is undecided, never counted as clean. Citations appended to a finished result are listed under `citedAfterBuild`. Helpers are matched by name within one artifact; helpers of the shared crates are not followed. A row whose id no builder names, or only as a stem, is undecided, as is a check whose id stands away from the call that cites for it. `python3 -I unverified-basis-audit.py [REPOSITORY]` prints JSON.
+ """
+ 
+ import collections
+@@ -57,6 +57,52 @@
+     return len(text)
+ 
+ 
++CITATION = r"(?:\.ndps?|\.build_citing)\s*\(|\bndps\s*:\s*"
++
++
++def argument_of(body, match):
++    """📎️ The text a citation or a call hands over, from its opening bracket."""
++    return body[match.end() - 1 : call_end(body, match.end() - 1)] if match.group().endswith("(") else body[match.end() : body.find("]", match.end()) + 1]
++
++
++def helpers_of(every, ids_in):
++    """🤝️ The functions without a check id of their own that build or cite for their callers: name to the ids they cite themselves, whether they cite what the caller passes, whether they cite the read log and whether they build a result."""
++    bodies = collections.defaultdict(str)
++    for name, body, _ in every:
++        if not CHECK_ID.search(body) and not re.fullmatch(r"new|default|build|from|fmt|map|push|assess|ndps?|build_citing|ndp_reads|" + READERS[4:-4], name):
++            bodies[name] += body[body.find("{") :]
++    helpers = {}
++    for name, body in bodies.items():
++        entry = {"ids": set(), "passed": False, "log": ".ndp_reads()" in body, "builds": "CheckResult::assess" in body}
++        for m in re.finditer(CITATION, body):
++            argument = argument_of(body, m)
++            ids = ids_in(argument)
++            entry["ids"] |= ids
++            entry["passed"] |= not ids and argument not in ("()", "(&[])", "&[]")
++        helpers[name] = entry
++    changed = True
++    while changed:
++        changed = False
++        for name, body in bodies.items():
++            entry = helpers[name]
++            for other, _ in calls(body, helpers):
++                if other == name:
++                    continue
++                before = (len(entry["ids"]), entry["passed"], entry["log"], entry["builds"])
++                entry["ids"] |= helpers[other]["ids"]
++                for key in ("passed", "log", "builds"):
++                    entry[key] |= helpers[other][key]
++                changed |= before != (len(entry["ids"]), entry["passed"], entry["log"], entry["builds"])
++    return {name: entry for name, entry in helpers.items() if entry["builds"] or entry["ids"] or entry["passed"] or entry["log"]}
++
++
++def calls(body, helpers):
++    """📞️ The `(name, span)` of every call of a helper in `body`: free, path and `self.` calls."""
++    for m in re.finditer(r"(?<![\w.])(?:self\.|\w+::)*(\w+)\s*\(", body):
++        if m.group(1) in helpers and not body[: m.start()].endswith("fn "):
++            yield m.group(1), (m.start(), call_end(body, m.end() - 1))
++
++
+ def analyse(artifact):
+     files = [p for p in artifact.rglob("🦀️.rs") if "target" not in p.parts]
+     sources = [p for p in files if not any("🧪️" in part or "🧫️" in part for part in p.parts)]
+@@ -104,39 +150,69 @@
+         return reads | used, ids_in(rest), ".ndp_reads()" in body
+     def explicit(text):
+         found, dynamic = set(), ".ndp_reads()" in text
+-        for m in re.finditer(r"(?:\.ndps?|\.build_citing)\s*\(|\bndps\s*:\s*", text):
+-            argument = text[m.end() - 1 : call_end(text, m.end() - 1)] if m.group().endswith("(") else text[m.end() : text.find("]", m.end()) + 1]
++        for m in re.finditer(CITATION, text):
++            argument = argument_of(text, m)
+             ids = ids_in(argument)
+             found |= ids
+             dynamic = dynamic or not ids and argument not in ("()", "(&[])", "&[]")
+         return found, dynamic
+     builders, uncited, checks = [], [], {}
++    helpers = helpers_of(every, ids_in)
++    after = sorted({"%s::%s" % (path.parent.name, name) for name, body, path in every if re.search(r"\.ndps\.(?:push|extend)\s*\(|\.ndps\s*=[^=]", body)})
++    def bound(body, argument):
++        """🔗️ The ids of the local lists an argument names."""
++        found = set()
++        for local in set(re.findall(r"(?<![\w.:])([a-z_]\w*)\b(?!\s*[(:!.])", argument)):
++            for m in re.finditer(r"(?:\blet\s+(?:mut\s+)?%s\b[^;]*|\b%s\.(?:push|extend)\s*\([^;]*);" % (local, local), body):
++                found |= ids_in(m.group())
++        return found
++    def followed(body, start, stop):
++        """🧭️ The ids the helpers called for the check at `body[start:stop]` cite, and whether part of them stays unknown."""
++        found, unknown = set(), False
++        for name, (a, b) in calls(body, helpers):
++            if not (a <= start < b or start <= a < stop):
++                continue
++            helper, argument = helpers[name], body[a:b]
++            found |= helper["ids"]
++            if helper["passed"]:
++                passed = ids_in(argument) | bound(body, argument)
++                found |= passed
++                unknown |= not ids_in(argument) and not re.search(r"&\[\s*\]", argument)
++            if helper["log"]:
++                found |= single(body[start:stop])
++                unknown = True
++        return found, unknown
+     def single(body):
+         text = "".join(body[m.start() : call_end(body, m.end() - 1)] + " " for m in re.finditer(READERS + r"\s*\(", body))
+         return ids_in(text, False) | {i for field, ids in fields.items() if re.search(r"\." + field + r"\b(?!\s*\()", body) for i in ids}
+     for name, body, path in every:
+         marks = [m for m in CHECK_ID.finditer(body) if len(re.sub(r"\{[^}]*\}", "", m.group(1)).split(".", 1)[1]) >= 3]
+-        if not marks or not re.search(r"CheckResult::assess|\.build(?:_citing)?\(|\bassess\w*\(|\bhead\(", body):
++        building = any(helpers[other]["builds"] for other, _ in calls(body, helpers))
++        if not marks or not (building or re.search(r"CheckResult::assess|\.build(?:_citing)?\(|\bassess\w*\(|\bhead\(", body)):
+             continue
+         where = "%s::%s" % (path.parent.name, name)
+         reads, cites, _ = direct(body)
+         _, dynamic = explicit(body)
+-        missing = sorted((reads - cites) & ANY)
+-        if missing and not dynamic and "CheckResult::assess" in body:
++        handed, hidden = followed(body, 0, len(body))
++        missing = sorted((reads - cites - handed) & ANY)
++        if missing and not dynamic and not hidden and ("CheckResult::assess" in body or building):
+             uncited.append({"function": where, "file": str(path.relative_to(ROOT)), "checks": sorted({m.group(1) for m in marks})[:6], "readNotCited": missing})
+         for index, mark in enumerate(marks):
+             segment = body[mark.start() : marks[index + 1].start() if index + 1 < len(marks) else len(body)]
+             own, open_ended = explicit(segment)
++            handed, hidden = followed(body, mark.start(), mark.start() + len(segment))
++            unattributed = not own and not handed and not any(mark.start() <= a < mark.start() + len(segment) for _, (a, _) in calls(body, helpers)) and not re.search(CITATION, segment)
++            own, open_ended = own | handed, open_ended or hidden or unattributed and bool(explicit(body)[0] or followed(body, 0, len(body))[0])
+             entry = checks.setdefault(mark.group(1), [set(), False])
+             entry[0] |= own | (single(body) if ".ndp_reads()" in body else set())
+             entry[1] = entry[1] or open_ended or dynamic
+             pattern = re.sub(r"\\\{[^}]*\\\}", "[^\"]+?", re.escape(mark.group(1)))
+             builders.append((re.compile(pattern + "$"), mark.group(1), own, where, open_ended or dynamic))
+-    return files, builders, uncited, checks
++    return files, builders, uncited, checks, after
+ 
+ 
+ def matching(builders, check):
+-    """🎯️ The builders of the most specific id pattern that names `check`, else those of the family below it."""
++    """🎯️ The builders of the most specific id pattern that names `check`, else those of the family below it, else those of the longest stem the check appends to."""
+     size = lambda b: len(re.sub(r"\{[^}]*\}", "", b[1]))
+     exact = [b for b in builders if b[0].match(check)]
+     if exact:
+@@ -144,7 +220,12 @@
+         return "exact", [b for b in exact if size(b) == best]
+     parts = lambda b: re.sub(r"\{[^}]*\}", "{}", b[1]).split(".")
+     below = lambda b: any(re.fullmatch(re.escape(".".join(parts(b)[:k])).replace(r"\{\}", "[^.]+"), check) for k in range(2, len(parts(b))))
+-    return "family", [b for b in builders if below(b)]
++    family = [b for b in builders if below(b)]
++    if family:
++        return "family", family
++    stems = [b for b in builders if re.match(b[0].pattern[:-1] + r"\.", check)]
++    longest = max(map(size, stems), default=0)
++    return "stem", [b for b in stems if size(b) == longest]
+ 
+ 
+ def annex_of(path):
+@@ -182,11 +263,12 @@
+             kind, found = matching(builders, row["check"])
+             if not found:
+                 unresolved.append(row["check"])
++                open_rows.append(row["id"])
+                 continue
+             if kind == "family":
+                 families.append("%s %s" % (row["id"], row["check"]))
+             open_ids = sorted(set().union(*(b[2] for b in found)) & (UNVERIFIED.get(annex) or ANY))
+-            if not open_ids and any(b[4] for b in found):
++            if not open_ids and (kind == "stem" or any(b[4] for b in found)):
+                 open_rows.append(row["id"])
+             if open_ids:
+                 out.append({"row": row["id"], "check": row["check"], "kind": kind, "annex": annex, "unverified": open_ids, "function": sorted({b[3] for b in found})[:3]})
+@@ -218,11 +300,11 @@
+     if not artifact.is_dir():
+         continue
+     name = re.sub(r"^[^a-z0-9]+", "", artifact.name)
+-    files, builders, uncited, checks = analyse(artifact)
++    files, builders, uncited, checks, after = analyse(artifact)
+     found, total, unresolved, open_rows, families = rows(artifact, builders)
+     state = collections.Counter()
+     for keys, dynamic in checks.values():
+         blocked = {annex: bool(keys & UNVERIFIED[annex]) for annex in ("En", "De")}
+         state["blocked" if all(blocked.values()) else "blockedInOneAnnex" if any(blocked.values()) else "undecided" if dynamic else "canPass"] += 1
+-    result[name] = {"checkStates": state, "keys": collections.Counter(k for keys, _ in checks.values() for k in keys & ANY), "checkIds": len({b[1] for b in builders}), "readNotCited": uncited, "passRows": total, "passRowsCitingUnverified": found, "unresolvedPassChecks": unresolved, "passRowsUndecided": open_rows, "passRowsNamingAFamily": families, "testsAssertingPass": tests(files, builders)}
++    result[name] = {"checkStates": state, "keys": collections.Counter(k for keys, _ in checks.values() for k in keys & ANY), "checkIds": len({b[1] for b in builders}), "readNotCited": uncited, "passRows": total, "passRowsCitingUnverified": found, "unresolvedPassChecks": unresolved, "passRowsUndecided": open_rows, "passRowsNamingAFamily": families, "testsAssertingPass": tests(files, builders), "citedAfterBuild": after}
+ json.dump(result, sys.stdout, ensure_ascii=False, indent=1)
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-22 05:59:34
+@@ -16,6 +16,60 @@
+     Info,
+ }
+ 
++/// 📖️ The schema of the verdict order: its `enum` names the statuses from most to least severe.
++const VERDICT_ORDER: &str = include_str!("../🚦️verdict-order/🧬️schema/🔣️.json");
++
++/// 🔢️ The rank of the status called `name` in [`VERDICT_ORDER`], read at compile time: the higher, the more severe.
++const fn severity_of(name: &str) -> u8 {
++    let (schema, name, key) = (VERDICT_ORDER.as_bytes(), name.as_bytes(), b"\"enum\"");
++    let (mut at, mut matched) = (0, 0);
++    while matched < key.len() {
++        matched = if schema[at] == key[matched] { matched + 1 } else if schema[at] == key[0] { 1 } else { 0 };
++        at += 1;
++    }
++    let (mut count, mut found) = (0u8, u8::MAX);
++    while schema[at] != b']' {
++        if schema[at] == b'"' {
++            at += 1;
++            let mut length = 0;
++            while schema[at + length] != b'"' {
++                length += 1;
++            }
++            let mut same = 0;
++            while same < length && same < name.len() && schema[at + same] == name[same] {
++                same += 1;
++            }
++            if same == length && same == name.len() {
++                found = count;
++            }
++            count += 1;
++            at += length;
++        }
++        at += 1;
++    }
++    assert!(found != u8::MAX, "the verdict order misses a check status");
++    count - 1 - found
++}
++
++impl CheckStatus {
++    /// 🚦️ The rank of this status in the verdict order: a group of checks shows the status of its highest ranked member.
++    pub const fn severity(self) -> u8 {
++        match self {
++            Self::Pass => const { severity_of("pass") },
++            Self::Warning => const { severity_of("warning") },
++            Self::Fail => const { severity_of("fail") },
++            Self::NotApplicable => const { severity_of("notApplicable") },
++            Self::UnverifiedBasis => const { severity_of("unverifiedBasis") },
++            Self::Info => const { severity_of("info") },
++        }
++    }
++}
++
++/// 👑️ The check that stands for a group: the most severe status, then the highest utilisation, then the first given.
++pub fn governing_check<'a>(checks: impl IntoIterator<Item = &'a CheckResult>) -> Option<&'a CheckResult> {
++    checks.into_iter().reduce(|best, check| if check.verdict_cmp(best).is_gt() { check } else { best })
++}
++
+ /// 🧮️ Utilisation reported for a demand against a vanishing or non-finite capacity; keeps wire JSON finite.
+ pub const UTILIZATION_CAP: f64 = 1.0e6;
+ 
+@@ -286,6 +340,11 @@
+ }
+ 
+ impl CheckResult {
++    /// ⚖️ Orders two checks by verdict: [`CheckStatus::severity`], then utilisation; the greater one governs.
++    pub fn verdict_cmp(&self, other: &Self) -> std::cmp::Ordering {
++        self.status.severity().cmp(&other.status.severity()).then(self.utilization.total_cmp(&other.utilization))
++    }
++
+     /// 📍️ Largest station utilisation, when stations are present.
+     pub fn max_station_utilization(&self) -> Option<f64> {
+         self.stations.iter().map(|s| s.utilization).reduce(f64::max)
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🐍️.py	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🐍️.py	2026-12-22 05:59:34
+@@ -0,0 +1,27 @@
++"""🚦️ The verdict order of compliance checks, Python twin of `CheckStatus::severity` and `governing_check`."""
++
++import json
++import pathlib
++from typing import Any, Iterable, List, Optional, Tuple
++
++SCHEMA = pathlib.Path(__file__).resolve().parent / "🧬️schema" / "🔣️.json"
++
++
++def verdict_order() -> List[str]:
++    """📖️ The committed statuses from most to least severe."""
++    return json.loads(SCHEMA.read_text(encoding="utf8"))["enum"]
++
++
++def severity(status: str) -> int:
++    """🚦️ The rank of a status: the higher, the more severe; an unknown status is an error."""
++    order = verdict_order()
++    return len(order) - 1 - order.index(status)
++
++
++def governing(items: Iterable[Any], verdict) -> Optional[Any]:
++    """👑️ The item that stands for the group: most severe status, then highest utilisation, then the first; `verdict` reads `(status, utilisation)` of an item."""
++    def rank(item: Any) -> Tuple[int, float]:
++        status, utilisation = verdict(item)
++        return severity(status), utilisation
++
++    return max(items, key=rank, default=None)
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🟦️.ts b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🟦️.ts	2026-12-22 05:59:34
+@@ -0,0 +1,23 @@
++/** 🚦️ The verdict order of compliance checks, TypeScript twin of `CheckStatus::severity` and `governing_check`. */
++import order from "./🧬️schema/🔣️.json";
++
++export type VerdictStatus = "fail" | "warning" | "unverifiedBasis" | "pass" | "info" | "notApplicable";
++export type Verdict = { status: VerdictStatus; utilisation: number };
++
++export const verdictOrder = order.enum as readonly VerdictStatus[];
++
++/** 🚦️ The rank of a status: the higher, the more severe; an unknown status is an error. */
++export function severity(status: VerdictStatus): number {
++  const index = verdictOrder.indexOf(status);
++  if (index < 0) throw new Error(`unknown check status ${status}`);
++  return verdictOrder.length - 1 - index;
++}
++
++/** 👑️ The item that stands for the group: most severe status, then highest utilisation, then the first. */
++export function governing<T>(items: readonly T[], verdict: (item: T) => Verdict): T | undefined {
++  return items.reduce<T | undefined>((best, item) => {
++    if (best === undefined) return item;
++    const [a, b] = [verdict(item), verdict(best)];
++    return (severity(a.status) - severity(b.status) || a.utilisation - b.utilisation) > 0 ? item : best;
++  }, undefined);
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🐍️.py	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🐍️.py	2026-12-22 05:59:34
+@@ -0,0 +1,44 @@
++"""🧪️ The verdict order over the committed vectors; `numpy.lexsort` is the independent third-party ranking.
++
++Run: `.venv/bin/python -I <this file>`.
++"""
++
++import importlib.util
++import json
++import pathlib
++import unittest
++
++import jsonschema
++import numpy
++
++HERE = pathlib.Path(__file__).resolve().parent
++spec = importlib.util.spec_from_file_location("verdict_order", HERE.parent / "🐍️.py")
++verdicts = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(verdicts)
++CASES = json.loads((HERE.parent / "🧫️fixtures" / "⚖️governing" / "🔣️.json").read_text(encoding="utf8"))["cases"]
++
++
++class Governing(unittest.TestCase):
++    def test_every_status_of_the_vectors_is_in_the_schema(self):
++        schema = json.loads(verdicts.SCHEMA.read_text(encoding="utf8"))
++        for case in CASES:
++            for check in case["checks"]:
++                jsonschema.validate(check["status"], schema)
++
++    def test_the_governing_check_agrees_with_numpy_lexsort(self):
++        for case in CASES:
++            checks = case["checks"]
++            best = verdicts.governing(checks, lambda check: (check["status"], check["utilisation"]))
++            self.assertEqual(best["id"] if best else None, case["governing"], case["id"])
++            if checks:
++                keys = (numpy.arange(len(checks)), [-check["utilisation"] for check in checks], [-verdicts.severity(check["status"]) for check in checks])
++                self.assertEqual(checks[int(numpy.lexsort(keys)[0])]["id"], case["governing"], case["id"])
++
++    def test_a_group_passes_only_without_a_worse_member(self):
++        self.assertEqual(sorted(verdicts.verdict_order(), key=verdicts.severity, reverse=True), verdicts.verdict_order())
++        with self.assertRaises(ValueError):
++            verdicts.severity("passed")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🟦️.test.ts b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🟦️.test.ts
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🟦️.test.ts	2026-12-22 05:59:34
+@@ -0,0 +1,17 @@
++/** 🧪️ The TypeScript verdict order over the same vectors as the Rust and Python twins. */
++import { describe, expect, test } from "bun:test";
++import vectors from "../🧫️fixtures/⚖️governing/🔣️.json";
++import { governing, severity, verdictOrder, type Verdict } from "../🟦️";
++
++describe("verdict order", () => {
++  for (const item of vectors.cases) {
++    test(item.id, () => {
++      const best = governing(item.checks as (Verdict & { id: string })[], (check) => check);
++      expect(best?.id ?? null).toBe(item.governing);
++    });
++  }
++  test("the schema order is the severity order", () => {
++    expect([...verdictOrder].sort((a, b) => severity(b) - severity(a))).toEqual([...verdictOrder]);
++    expect(() => severity("passed" as never)).toThrow();
++  });
++});
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧫️fixtures/⚖️governing/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧫️fixtures/⚖️governing/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧫️fixtures/⚖️governing/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧫️fixtures/⚖️governing/🔣️.json	2026-12-22 05:59:34
+@@ -0,0 +1,111 @@
++{
++  "description": "👑️ Language-neutral vectors of the governing check: `governing` is the id of the check that stands for the group.",
++  "cases": [
++    {
++      "id": "fail-without-high-utilisation",
++      "checks": [
++        {
++          "id": "pass",
++          "status": "pass",
++          "utilisation": 0.95
++        },
++        {
++          "id": "unverified",
++          "status": "unverifiedBasis",
++          "utilisation": 0.4
++        },
++        {
++          "id": "fail",
++          "status": "fail",
++          "utilisation": 0.2
++        }
++      ],
++      "governing": "fail"
++    },
++    {
++      "id": "unverified-over-a-higher-pass",
++      "checks": [
++        {
++          "id": "pass",
++          "status": "pass",
++          "utilisation": 0.95
++        },
++        {
++          "id": "unverified",
++          "status": "unverifiedBasis",
++          "utilisation": 0.4
++        }
++      ],
++      "governing": "unverified"
++    },
++    {
++      "id": "warning-over-unverified",
++      "checks": [
++        {
++          "id": "unverified",
++          "status": "unverifiedBasis",
++          "utilisation": 0.99
++        },
++        {
++          "id": "warning",
++          "status": "warning",
++          "utilisation": 0.96
++        }
++      ],
++      "governing": "warning"
++    },
++    {
++      "id": "utilisation-decides-within-a-status",
++      "checks": [
++        {
++          "id": "low",
++          "status": "pass",
++          "utilisation": 0.2
++        },
++        {
++          "id": "high",
++          "status": "pass",
++          "utilisation": 0.7
++        }
++      ],
++      "governing": "high"
++    },
++    {
++      "id": "first-wins-a-tie",
++      "checks": [
++        {
++          "id": "first",
++          "status": "unverifiedBasis",
++          "utilisation": 0.5
++        },
++        {
++          "id": "second",
++          "status": "unverifiedBasis",
++          "utilisation": 0.5
++        }
++      ],
++      "governing": "first"
++    },
++    {
++      "id": "info-over-not-applicable",
++      "checks": [
++        {
++          "id": "idle",
++          "status": "notApplicable",
++          "utilisation": 0.0
++        },
++        {
++          "id": "note",
++          "status": "info",
++          "utilisation": 0.0
++        }
++      ],
++      "governing": "note"
++    },
++    {
++      "id": "nothing-governs-nothing",
++      "checks": [],
++      "governing": null
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧬️schema/🔣️.json	2026-12-22 05:59:34
+@@ -0,0 +1,7 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "verdictOrder",
++  "description": "🚦️ The statuses of a compliance check from most to least severe: the one order every view, oracle and twin ranks checks by. A group of checks takes the status of its most severe member, so it passes only when no member ranks above a pass; among equal statuses the higher utilisation governs, then the first in report order.",
++  "type": "string",
++  "enum": ["fail", "warning", "unverifiedBasis", "pass", "info", "notApplicable"]
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
+@@ -743,3 +743,26 @@
+         assert_eq!(Owners::ROWS.owner_ids(&document()).len(), 4);
+     }
+ }
++
++#[test]
++fn the_governing_check_follows_the_verdict_vectors() {
++    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../🚦️verdict-order/🧫️fixtures/⚖️governing/🔣️.json")).expect("vectors");
++    let status = |name: &str| match name {
++        "fail" => CheckStatus::Fail,
++        "warning" => CheckStatus::Warning,
++        "unverifiedBasis" => CheckStatus::UnverifiedBasis,
++        "pass" => CheckStatus::Pass,
++        "info" => CheckStatus::Info,
++        "notApplicable" => CheckStatus::NotApplicable,
++        other => panic!("unknown status {other}"),
++    };
++    for case in vectors["cases"].as_array().expect("cases") {
++        let checks: Vec<CheckResult> = case["checks"].as_array().expect("checks").iter().map(|row| {
++            let mut check = CheckResult::assess(row["id"].as_str().expect("id"), "p", ClauseId::new("EN", "1", "1"), subject(), title()).build();
++            check.status = status(row["status"].as_str().expect("status"));
++            check.utilization = row["utilisation"].as_f64().expect("utilisation");
++            check
++        }).collect();
++        assert_eq!(governing_check(&checks).map(|check| check.id.as_str()), case["governing"].as_str(), "{}", case["id"]);
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🛰️live-scene/🦀️.rs	2026-12-22 05:59:34
+@@ -16,7 +16,7 @@
+             "" => &mut evaluation.global,
+             id => evaluation.entities.entry(id.to_owned()).or_default(),
+         };
+-        slot.checks.push(CheckSample { check_id: check.id.clone(), utilisation: check.utilization.max(0.0), status: scene_status(check.status) });
++        slot.checks.push(CheckSample { check_id: check.id.clone(), utilisation: check.utilization.max(0.0), status: scene_status(check.status), severity: check.status.severity() });
+         let stations = station_values(check);
+         if !stations.is_empty() && slot.stations.as_ref().is_none_or(|known| known.len() < stations.len()) {
+             slot.stations = Some(stations);
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs	2026-12-22 05:59:34
+@@ -68,6 +68,7 @@
+     pub check_id: String,
+     pub utilisation: f64,
+     pub status: CheckStatus,
++    pub severity: u8,
+ }
+ 
+ /// 🌡️ Evaluation state of one entity.
+@@ -105,7 +106,7 @@
+     /// 🏆️ The governing check: the most severe status, then the highest utilisation; the first wins ties.
+     pub fn worst(&self) -> Option<&CheckSample> {
+         self.checks.iter().fold(None, |best: Option<&CheckSample>, c| match best {
+-            Some(b) if b.status.severity().cmp(&c.status.severity()).then(b.utilisation.total_cmp(&c.utilisation)).is_ge() => Some(b),
++            Some(b) if b.severity.cmp(&c.severity).then(b.utilisation.total_cmp(&c.utilisation)).is_ge() => Some(b),
+             _ => Some(c),
+         })
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧪️tests/🦀️.rs	2026-12-22 05:59:34
+@@ -68,7 +68,7 @@
+ #[test]
+ fn worst_check_wins_and_stale_marks_the_style() {
+     let ev = EntityEvaluation {
+-        checks: vec![CheckSample { check_id: "a".into(), utilisation: 0.4, status: CheckStatus::Pass }, CheckSample { check_id: "b".into(), utilisation: 1.2, status: CheckStatus::Fail }, CheckSample { check_id: "c".into(), utilisation: 1.2, status: CheckStatus::Fail }],
++        checks: vec![CheckSample { check_id: "a".into(), utilisation: 0.4, status: CheckStatus::Pass, severity: CheckStatus::Pass.severity() }, CheckSample { check_id: "b".into(), utilisation: 1.2, status: CheckStatus::Fail, severity: CheckStatus::Fail.severity() }, CheckSample { check_id: "c".into(), utilisation: 1.2, status: CheckStatus::Fail, severity: CheckStatus::Fail.severity() }],
+         stale: true,
+         stations: None,
+     };
+@@ -295,4 +295,13 @@
+     assert!(description::german_scene_leaks(&scene).is_empty());
+     scene.description = LocalizedCopy::new("The scene is not valid", "The scene is not valid for the check");
+     assert_eq!(description::german_scene_leaks(&scene).len(), 1);
++}
++
++#[test]
++fn a_failing_or_unverified_sample_governs_a_higher_pass() {
++    let sample = |id: &str, utilisation, status: norm::CheckStatus, scene| CheckSample { check_id: id.into(), utilisation, status: scene, severity: status.severity() };
++    let mut evaluation = EntityEvaluation { checks: vec![sample("pass", 0.95, norm::CheckStatus::Pass, CheckStatus::Pass), sample("unverified", 0.4, norm::CheckStatus::UnverifiedBasis, CheckStatus::Warning)], stale: false, stations: None };
++    assert_eq!(evaluation.worst().map(|sample| sample.check_id.as_str()), Some("unverified"));
++    evaluation.checks.push(sample("fail", 0.2, norm::CheckStatus::Fail, CheckStatus::Fail));
++    assert_eq!(evaluation.worst().map(|sample| sample.check_id.as_str()), Some("fail"));
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🧫️fixtures/🎭️mock-projection/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🧫️fixtures/🎭️mock-projection/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🧫️fixtures/🎭️mock-projection/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🧫️fixtures/🎭️mock-projection/🦀️.rs	2026-12-22 05:59:34
+@@ -150,7 +150,7 @@
+     let mut e = Evaluation { report_seq: 1, ..Evaluation::default() };
+     for (id, u) in utils {
+         let status = if *u > 1.0 { CheckStatus::Fail } else { CheckStatus::Pass };
+-        e.entities.insert((*id).into(), EntityEvaluation { checks: vec![CheckSample { check_id: format!("{id}.c1"), utilisation: *u, status }], stale: false, stations: None });
++        e.entities.insert((*id).into(), EntityEvaluation { checks: vec![CheckSample { check_id: format!("{id}.c1"), utilisation: *u, status, severity: status.severity() }], stale: false, stations: None });
+     }
+     e
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🎨️appearance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🎨️appearance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🎨️appearance/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🎨️appearance/🦀️.rs	2026-12-22 05:59:34
+@@ -192,14 +192,15 @@
+ }
+ 
+ impl CheckStatus {
+-    /// 🚦️ Rank of a status; a group of checks shows the status of its highest ranked member, so it passes only when no member ranks above a pass.
+-    pub fn severity(self) -> u8 {
++    /// 🚦️ The verdict rank of the compliance status this scene status stands for.
++    pub const fn severity(self) -> u8 {
+         match self {
+-            Self::Fail => 3,
+-            Self::Warning => 2,
+-            Self::Pass => 1,
+-            Self::NotApplicable => 0,
++            Self::Fail => norm::CheckStatus::Fail,
++            Self::Warning => norm::CheckStatus::Warning,
++            Self::Pass => norm::CheckStatus::Pass,
++            Self::NotApplicable => norm::CheckStatus::NotApplicable,
+         }
++        .severity()
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-22 05:59:34
+@@ -13,23 +13,23 @@
+     }
+ }
+ 
+-/// 📶️ The governing applicable check among those accepted by `keep`: the most severe status, then the largest finite utilisation, so an unverified basis is never hidden behind a pass with a higher ratio.
++/// 📶️ The governing applicable check with a finite utilisation among those accepted by `keep`, by [`norm::governing_check`].
+ pub fn worst_where(report: &CheckReport, keep: impl Fn(&CheckResult) -> bool) -> Option<&CheckResult> {
+-    report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite() && keep(c)).max_by(|a, b| status(a.status).severity().cmp(&status(b.status).severity()).then(a.utilization.total_cmp(&b.utilization)))
++    norm::governing_check(report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite() && keep(c)))
+ }
+ 
+ pub fn binding_of_check(c: &CheckResult) -> UtilisationBinding {
+     UtilisationBinding { check_id: c.id.clone(), ratio: c.utilization.max(0.0), status: status(c.status), per_station: Some(station_values(c)).filter(|v| !v.is_empty()), stale: false }
+ }
+ 
+-/// 🌡️ `base` re-aimed at one sample of its own check: `ratio` replaces the governing ratio and the status follows the shared colour-map thresholds (warning from 0.9, failure above 1.0), so a part of the entity is toned by its own value on the CVD-safe utilisation ramps instead of the governing one.
++/// 🌡️ `base` re-aimed at one sample of its own check: `ratio` replaces the governing ratio, so a part of the entity is toned by its own value (failure beyond the limit, warning from 0.9). A part is a pass only when its check is one: under a check that warns, rests on an unverified basis or fails, a part within its limit is a warning.
+ pub fn binding_at_ratio(base: &UtilisationBinding, ratio: f64) -> UtilisationBinding {
+     let ratio = if ratio.is_finite() { ratio.max(0.0) } else { 0.0 };
+     let status = match base.status {
+         CheckStatus::NotApplicable => CheckStatus::NotApplicable,
+-        _ if ratio > 1.0 => CheckStatus::Fail,
+-        _ if ratio >= 0.9 => CheckStatus::Warning,
+-        _ => CheckStatus::Pass,
++        _ if !norm::within_limit(ratio) => CheckStatus::Fail,
++        CheckStatus::Pass if ratio < 0.9 => CheckStatus::Pass,
++        _ => CheckStatus::Warning,
+     };
+     UtilisationBinding { check_id: base.check_id.clone(), ratio, status, per_station: None, stale: base.stale }
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs	2026-12-22 05:59:34
+@@ -11,14 +11,6 @@
+ /// 🏷️ The id of the global badge label that sums up the document-level checks.
+ pub const GLOBAL_BADGE: &str = "global-checks";
+ 
+-fn rank(check: &CheckResult) -> (u8, f64) {
+-    (scene_status(check.status).severity(), check.utilization)
+-}
+-
+-fn governs(known: &CheckResult, check: &CheckResult) -> bool {
+-    rank(known).0.cmp(&rank(check).0).then(rank(known).1.total_cmp(&rank(check).1)).is_lt()
+-}
+-
+ fn counts(check: &CheckResult) -> bool {
+     !matches!(check.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info) && check.utilization.is_finite()
+ }
+@@ -33,7 +25,7 @@
+     let mut worst: BTreeMap<&str, &CheckResult> = BTreeMap::new();
+     for check in report.checks.iter().filter(|c| counts(c)) {
+         let Some(owner) = owner_of(&check.subject.entity_id).filter(|owner| !owner.is_empty()) else { continue };
+-        if worst.get(owner).is_none_or(|known| governs(known, check)) {
++        if worst.get(owner).is_none_or(|known| check.verdict_cmp(known).is_gt()) {
+             worst.insert(owner, check);
+         }
+     }
+@@ -42,7 +34,7 @@
+ 
+ /// 🌡️ The governing check accepted by `keep`, ordered by severity and then utilisation.
+ pub fn governing_where(report: &CheckReport, keep: impl Fn(&CheckResult) -> bool) -> Option<&CheckResult> {
+-    report.checks.iter().filter(|c| counts(c) && keep(c)).fold(None, |worst, check| if worst.is_none_or(|known| governs(known, check)) { Some(check) } else { worst })
++    norm::governing_check(report.checks.iter().filter(|c| counts(c) && keep(c)))
+ }
+ 
+ /// 🏛️ The governing check among the document-level checks, filed under no entity.
+@@ -118,9 +110,9 @@
+         return None;
+     }
+     let worst = rows.iter().filter(|c| c.status != norm::CheckStatus::Info && c.utilization.is_finite()).map(|c| if c.status == norm::CheckStatus::Fail { c.utilization.max(1.0) } else { c.utilization }).fold(0.0, f64::max);
+-    let tone = match rows.iter().map(|c| scene_status(c.status).severity()).max() {
+-        Some(3) => Tone::Error,
+-        Some(2) => Tone::Warning,
++    let tone = match rows.iter().map(|c| scene_status(c.status)).max_by_key(|status| status.severity()) {
++        Some(CheckStatus::Fail) => Tone::Error,
++        Some(CheckStatus::Warning) => Tone::Warning,
+         _ => Tone::Info,
+     };
+     let count = rows.len();
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🦀️.rs	2026-12-22 05:59:34
+@@ -6,16 +6,6 @@
+ use norm::design_case::{self, CaseCatalogue, CaseRow};
+ use norm::{CheckReport, CheckResult, CheckStatus as Status, UnitId};
+ 
+-fn tone_of(check: &CheckResult) -> Tone {
+-    if check.status == Status::Fail || check.utilization > 1.0 {
+-        Tone::Error
+-    } else if check.utilization > 0.8 || check.status == Status::Warning {
+-        Tone::Warning
+-    } else {
+-        Tone::Info
+-    }
+-}
+-
+ /// 📐️ Rectangular section of `width_m × height_m` for a case that declares geometry.
+ pub fn case_section(width_m: f64, height_m: f64) -> SectionShape {
+     SectionShape::parametric(ProfileKind::Rect, &[("h", height_m), ("b", width_m)])
+@@ -31,7 +21,7 @@
+     let top = rows.iter().map(|c| c.utilization).fold(1.2_f64, f64::max) * 1.1;
+     let at = |index: usize, check: &CheckResult| Vec2::new(index as f64 + 1.0, check.utilization);
+     let mut series = vec![
+-        Series::Scatter { id: "utilisation".into(), label: LocalizedCopy::new("Utilisation per check", "Ausnutzung je Nachweis"), points: rows.iter().enumerate().map(|(i, c)| ScatterPoint { at: at(i, c), tone: tone_of(c), label: Some(LocalizedCopy::new(&c.title.en, &c.title.de)) }).collect() },
++        Series::Scatter { id: "utilisation".into(), label: LocalizedCopy::new("Utilisation per check", "Ausnutzung je Nachweis"), points: rows.iter().enumerate().map(|(i, c)| ScatterPoint { at: at(i, c), tone: verdict_tone(c.status, c.utilization), label: Some(LocalizedCopy::new(&c.title.en, &c.title.de)) }).collect() },
+         Series::Limit { id: "limit".into(), label: LocalizedCopy::new("Limit 100 %", "Grenze 100 %"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
+     ];
+     if let Some((width, height)) = section.filter(|(w, h)| *w > 0.0 && *h > 0.0) {
+@@ -40,7 +30,7 @@
+     let markers = rows
+         .iter()
+         .enumerate()
+-        .map(|(i, c)| Marker { id: format!("check-{}", i + 1), at: at(i, c), shape: MarkerShape::Circle, tone: tone_of(c), label: LocalizedCopy::new(&c.title.en, &c.title.de), utilisation: Some(c.utilization), bound_check: Some(c.id.clone()), binding: None })
++        .map(|(i, c)| Marker { id: format!("check-{}", i + 1), at: at(i, c), shape: MarkerShape::Circle, tone: verdict_tone(c.status, c.utilization), label: LocalizedCopy::new(&c.title.en, &c.title.de), utilisation: Some(c.utilization), bound_check: Some(c.id.clone()), binding: None })
+         .collect();
+     Some(Diagram2d {
+         id: format!("case:{case_id}"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
+@@ -476,3 +476,40 @@
+     assert_eq!(std::fs::read_to_string(&path).expect("kept"), "{\"a\":1}\n");
+     std::fs::remove_dir_all(&dir).expect("cleanup");
+ }
++
++/// 🚦️ A report of one passing check at 0.95, one unverified at 0.4 and, on request, one failing at 0.2.
++fn mixed_report(failing: bool) -> norm::CheckReport {
++    let mut report = norm::CheckReport::default();
++    for (id, status, utilisation) in [("m.pass", norm::CheckStatus::Pass, 0.95), ("m.unverified", norm::CheckStatus::UnverifiedBasis, 0.4), ("m.fail", norm::CheckStatus::Fail, 0.2)].into_iter().take(if failing { 3 } else { 2 }) {
++        let mut check = member_check();
++        (check.id, check.status, check.utilization) = (id.into(), status, utilisation);
++        report.checks.push(check);
++    }
++    report
++}
++
++#[test]
++fn the_governing_binding_is_the_worst_status_not_the_highest_ratio() {
++    assert_eq!(worst_where(&mixed_report(true), |_| true).map(|check| check.id.as_str()), Some("m.fail"));
++    assert_eq!(worst_where(&mixed_report(false), |_| true).map(|check| check.id.as_str()), Some("m.unverified"));
++    assert_eq!(binding_where(&mixed_report(false), |_| true).map(|binding| binding.status), Some(CheckStatus::Warning));
++}
++
++#[test]
++fn a_part_is_a_pass_only_when_its_check_is_one() {
++    let mut check = member_check();
++    for (status, expected) in [(norm::CheckStatus::Pass, CheckStatus::Pass), (norm::CheckStatus::UnverifiedBasis, CheckStatus::Warning), (norm::CheckStatus::Warning, CheckStatus::Warning), (norm::CheckStatus::Fail, CheckStatus::Warning), (norm::CheckStatus::NotApplicable, CheckStatus::NotApplicable)] {
++        check.status = status;
++        assert_eq!(binding_at_ratio(&binding_of_check(&check), 0.5).status, expected, "{status:?}");
++    }
++    check.status = norm::CheckStatus::UnverifiedBasis;
++    assert_eq!(binding_at_ratio(&binding_of_check(&check), 1.2).status, CheckStatus::Fail);
++}
++
++#[test]
++fn an_unverified_check_never_tones_like_a_pass() {
++    assert_eq!(verdict_tone(norm::CheckStatus::UnverifiedBasis, 0.4), Tone::Warning);
++    assert_eq!(verdict_tone(norm::CheckStatus::Fail, 0.2), Tone::Error);
++    assert_eq!(part_tone(norm::CheckStatus::Fail, 0.2), Tone::Warning);
++    assert_eq!(verdict_tone(norm::CheckStatus::Pass, 0.4), Tone::Info);
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧱️foundation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧱️foundation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧱️foundation/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧱️foundation/🦀️.rs	2026-12-22 05:59:34
+@@ -16,6 +16,19 @@
+     if !norm::within_limit(ratio) { Tone::Error } else if ratio > 0.8 { Tone::Warning } else { Tone::Info }
+ }
+ 
++/// 🎨️ The tone of a part with its own `ratio` under a check of `status`: it never takes over the failure of another part, and it is no pass unless the check passes.
++pub fn part_tone(status: norm::CheckStatus, ratio: f64) -> Tone {
++    match utilisation_tone(ratio) {
++        Tone::Info if status.severity() > norm::CheckStatus::Pass.severity() => Tone::Warning,
++        tone => tone,
++    }
++}
++
++/// 🎨️ The tone of a whole check: error when it fails, else [`part_tone`] of its governing ratio.
++pub fn verdict_tone(status: norm::CheckStatus, ratio: f64) -> Tone {
++    if status == norm::CheckStatus::Fail { Tone::Error } else { part_tone(status, ratio) }
++}
++
+ /// 🎨️ The one scene status of a utilisation ratio, decided by the shared [`norm::within_limit`]: fail beyond the limit, warning above `near`, pass otherwise.
+ pub fn utilisation_status(ratio: f64, near: f64) -> CheckStatus {
+     if !norm::within_limit(ratio) { CheckStatus::Fail } else if ratio > near { CheckStatus::Warning } else { CheckStatus::Pass }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🪟️window/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🪟️window/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🪟️window/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🪟️window/🦀️.rs	2026-12-22 05:59:34
+@@ -10,9 +10,9 @@
+     pub label_de: &'static str,
+ }
+ 
+-/// 🎯️ The id of the governing check of an entity, the applicable check of the highest utilisation; the outliner select action and the context menu focus action both point at it, so every window resolves it against its own report order.
++/// 🎯️ The id of the governing applicable check of an entity; the outliner select action and the context menu focus action both point at it, so every window resolves it against its own report order.
+ pub fn governing_check_id(report: &CheckReport, entity_id: &str) -> Option<String> {
+-    report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && !entity_id.is_empty() && check.subject.entity_id == entity_id).max_by(|a, b| a.utilization.total_cmp(&b.utilization)).map(|check| check.id.clone())
++    semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && !entity_id.is_empty() && check.subject.entity_id == entity_id)).map(|check| check.id.clone())
+ }
+ 
+ fn worst_check_id(report: &CheckReport, row: &EntityRow<'_>) -> Option<String> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs	2026-12-22 05:59:34
+@@ -42,15 +42,6 @@
+     }
+ }
+ 
+-fn severity(status: CheckStatus) -> u8 {
+-    match status {
+-        CheckStatus::Fail => 3,
+-        CheckStatus::Warning | CheckStatus::UnverifiedBasis => 2,
+-        CheckStatus::Pass => 1,
+-        CheckStatus::NotApplicable | CheckStatus::Info => 0,
+-    }
+-}
+-
+ fn remedy_for<'a>(check: &'a CheckResult, path: &str) -> Option<(usize, &'a semio_s_plugin_norm_compliance::Remedy)> {
+     check.remedies.iter().enumerate().find(|(_, remedy)| remedy.target.path == path)
+ }
+@@ -63,11 +54,7 @@
+ /// ✅️ The worst check whose subject is exactly `path` or whose remedy targets it; remedies are only offered for failing or warning checks.
+ pub fn field_feedback(report: &CheckReport, path: &str, locale: Locale) -> Option<FieldFeedback> {
+     let protocol = protocol_locale(locale);
+-    report
+-        .checks
+-        .iter()
+-        .filter(|check| check.subject.path == path || remedy_for(check, path).is_some())
+-        .max_by(|a, b| (severity(a.status), a.utilization).partial_cmp(&(severity(b.status), b.utilization)).unwrap_or(std::cmp::Ordering::Equal))
++    semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.subject.path == path || remedy_for(check, path).is_some()))
+         .map(|check| FieldFeedback {
+             check_id: check.id.clone(),
+             status: check.status,
+@@ -91,7 +78,7 @@
+     for check in related {
+         feedback.checks += 1;
+         feedback.utilization = feedback.utilization.max(check.utilization);
+-        if severity(check.status) > severity(feedback.status) {
++        if check.status.severity() > feedback.status.severity() {
+             feedback.status = check.status;
+         }
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎹️view-steps/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎹️view-steps/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎹️view-steps/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎹️view-steps/🦀️.rs	2026-12-22 05:59:34
+@@ -14,7 +14,7 @@
+     plan_checks(report, &ChecksViewState::default(), Locale::En).into_iter().flat_map(|group| group.rows).collect()
+ }
+ 
+-/// 🔢️ The events one step intent makes: `Check` walks the checks in the order of the default checks list (worst entity first), `Governing` from the highest utilisation down (not applicable last), both wrapping and starting from the check the view selected; `Combination` selects the next keyframe of the scene's combination track (track, value and index), nothing when the scene has none. The scene is only projected for a combination step.
++/// 🔢️ The events one step intent makes: `Check` walks the checks in the order of the default checks list (worst entity first), `Governing` from the governing check down (verdict severity, then utilisation; not applicable last), both wrapping and starting from the check the view selected; `Combination` selects the next keyframe of the scene's combination track (track, value and index), nothing when the scene has none. The scene is only projected for a combination step.
+ pub fn resolve_view_step(step: ViewStep, forward: bool, report: &CheckReport, scene: impl FnOnce() -> StructuralScene, view: &ViewLane) -> Vec<LaneEvent> {
+     let current = view.check.map(|index| index as usize);
+     let check = |index: Option<usize>| index.map(|index| vec![LaneEvent::ViewCheck(Some(index as u32))]).unwrap_or_default();
+@@ -25,8 +25,8 @@
+             check(step_index(order.len(), at, forward).map(|position| order[position]))
+         }
+         ViewStep::Governing => {
+-            let utilisations: Vec<Option<f64>> = report.checks.iter().map(|check| (check.status != CheckStatus::NotApplicable).then_some(check.utilization)).collect();
+-            check(step_governing(&utilisations, current, forward))
++            let verdicts: Vec<Option<(u8, f64)>> = report.checks.iter().map(|check| (check.status != CheckStatus::NotApplicable).then_some((check.status.severity(), check.utilization))).collect();
++            check(step_governing(&verdicts, current, forward))
+         }
+         ViewStep::Combination => {
+             let scene = scene();
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔗️check-entity-link/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔗️check-entity-link/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔗️check-entity-link/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔗️check-entity-link/🦀️.rs	2026-12-22 05:59:34
+@@ -104,7 +104,7 @@
+         }
+     };
+     let rows: Vec<usize> = plan_checks(report, state, locale).into_iter().flat_map(|group| group.rows).filter(|index| owns(*index)).collect();
+-    let scroll_to = rows.iter().copied().filter(|index| !matches!(report.checks[*index].status, CheckStatus::NotApplicable | CheckStatus::Info)).max_by(|a, b| report.checks[*a].utilization.total_cmp(&report.checks[*b].utilization)).or(rows.first().copied());
++    let scroll_to = rows.iter().copied().filter(|index| !matches!(report.checks[*index].status, CheckStatus::NotApplicable | CheckStatus::Info)).reduce(|best, index| if report.checks[index].verdict_cmp(&report.checks[best]).is_gt() { index } else { best }).or(rows.first().copied());
+     EntityChecks { scroll_to, rows }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs	2026-12-22 05:59:34
+@@ -120,14 +120,6 @@
+ /// 🧪️ The verification-case catalogue of an artifact: every entry matching `query` evaluated once on its example inputs (`annex`), as id, clause, part, title, worst status, utilization and the governing explanation in `locale`; the table of the catalogue window shows what each normative case verifies without opening a design case.
+ pub fn verification_catalogue_table<C: CaseCatalogue>(family: &str, annex: semio_s_plugin_norm_compliance::AnnexChoice, query: &str, locale: Locale) -> CatalogueTable {
+     let column = |id, label_en, label_de| CatalogueColumn { id, label_en, label_de, unit: None };
+-    let rank = |status: CheckStatus| match status {
+-        CheckStatus::Fail => 5,
+-        CheckStatus::Warning => 4,
+-        CheckStatus::UnverifiedBasis => 3,
+-        CheckStatus::Pass => 2,
+-        CheckStatus::Info => 1,
+-        CheckStatus::NotApplicable => 0,
+-    };
+     CatalogueTable {
+         id: "verification-cases",
+         title_en: "Verification cases",
+@@ -146,7 +138,7 @@
+             .iter()
+             .map(|entry| {
+                 let results = design_case::evaluate_case::<C>(&design_case::seed::<C>(entry, entry.id), annex);
+-                let governing = results.iter().max_by(|a, b| rank(a.status).cmp(&rank(b.status)).then(a.utilization.total_cmp(&b.utilization)));
++                let governing = semio_s_plugin_norm_compliance::governing_check(&results);
+                 let cells = match governing {
+                     Some(result) => vec![
+                         CatalogueCell::text(entry.id),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs	2026-12-22 05:59:34
+@@ -106,17 +106,9 @@
+     tree_item_desc(id, norm_ui_label(label)?, Some(utilisation.map_or(text.clone(), |ratio| format!("{text} · {}", diagrams2d::format_percent(ratio, locale)))))
+ }
+ 
+-/// 🚦️ The worst check of the entity `entity_id` whose id starts with `prefix` (failure before warning before unverified basis before pass); `None` when the report holds none.
++/// 🚦️ The governing check of the entity `entity_id` whose id starts with `prefix`; `None` when the report holds none.
+ pub fn signature_worst_check<'a>(report: &'a CheckReport, entity_id: &str, prefix: &str) -> Option<&'a CheckResult> {
+-    let rank = |status: CheckStatus| match status {
+-        CheckStatus::Fail => 5,
+-        CheckStatus::Warning => 4,
+-        CheckStatus::UnverifiedBasis => 3,
+-        CheckStatus::Pass => 2,
+-        CheckStatus::Info => 1,
+-        CheckStatus::NotApplicable => 0,
+-    };
+-    report.checks.iter().filter(|check| check.subject.entity_id == entity_id && check.id.starts_with(prefix)).max_by(|a, b| rank(a.status).cmp(&rank(b.status)).then(a.utilization.total_cmp(&b.utilization)))
++    semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.subject.entity_id == entity_id && check.id.starts_with(prefix)))
+ }
+ 
+ /// 🆔️ The entity id a selected scene id belongs to: the part before the first `:`, so `beam-B1:notch` selects `beam-B1`.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🦀️.rs	2026-12-22 05:59:34
+@@ -27,14 +27,16 @@
+     }
+ }
+ 
+-/// 🎯️ The owner of the highest utilisation among the applicable checks with a subject; a tie goes to the first such check in report order, so the choice is deterministic.
++/// 🎯️ The owner of the governing check among the applicable checks with a subject, by [`governing_check`](semio_s_plugin_norm_compliance::governing_check).
+ pub fn worst_owner(report: &CheckReport) -> Option<String> {
+-    report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty()).reduce(|best, check| if check.utilization.total_cmp(&best.utilization).is_gt() { check } else { best }).map(|check| check.subject.entity_id.clone())
++    semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty())).map(|check| check.subject.entity_id.clone())
+ }
+ 
+-/// 🎯️ The applicable check of an entity with the highest utilisation.
++/// 🎯️ The position of the governing applicable check of an entity.
+ pub(crate) fn governing(report: &CheckReport, entity: &str) -> Option<usize> {
+-    report.checks.iter().enumerate().filter(|(_, check)| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty() && semio_s_plugin_norm_structural_scene::projection_kit::base_id(&check.subject.entity_id) == semio_s_plugin_norm_structural_scene::projection_kit::base_id(entity)).max_by(|a, b| a.1.utilization.total_cmp(&b.1.utilization)).map(|(index, _)| index)
++    let base = semio_s_plugin_norm_structural_scene::projection_kit::base_id;
++    let found = semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty() && base(&check.subject.entity_id) == base(entity)))?;
++    report.checks.iter().position(|check| std::ptr::eq(check, found))
+ }
+ 
+ /// 🔖️ The position of the check with `id` in `report`, the consumer's own order; `None` for no id or an id the report does not hold.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪄️selection-mirror/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
+@@ -141,3 +141,17 @@
+         assert_eq!(paint.owner(), request.owner());
+     }
+ }
++
++#[test]
++fn picking_and_focusing_open_the_worst_status_not_the_highest_ratio() {
++    let mut report = CheckReport::default();
++    report.push(check("m.pass", "m", "members[id=m].a", 0.95));
++    report.push(check("m.unverified", "m", "members[id=m].b", 0.4));
++    report.push(check("n.fail", "n", "members[id=n].a", 0.2));
++    report.checks[1].status = CheckStatus::UnverifiedBasis;
++    report.checks[2].status = CheckStatus::Fail;
++    assert_eq!(worst_owner(&report).as_deref(), Some("n"));
++    assert_eq!(governing(&report, "m"), Some(1));
++    assert_eq!(NormSelection::resolve(&report, None, &[address("member", "m")]).check, Some(1));
++    assert_eq!(governing_check_id(&report, "m").as_deref(), Some("m.unverified"));
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/⌨️focus-order/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/⌨️focus-order/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/⌨️focus-order/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/⌨️focus-order/🦀️.rs	2026-12-22 05:59:34
+@@ -293,11 +293,11 @@
+     })
+ }
+ 
+-/// 🎯️ The check a governing-check key moves to: checks are walked from the highest utilisation down, forward goes to the next lower one and wraps; `None` utilisations (not applicable) come last. Returns the index into `utilisations`; with no current check it starts at the governing (forward) or the least utilised (backward) one.
+-pub fn step_governing(utilisations: &[Option<f64>], current: Option<usize>, forward: bool) -> Option<usize> {
+-    let mut order: Vec<usize> = (0..utilisations.len()).collect();
+-    order.sort_by(|a, b| match (utilisations[*a], utilisations[*b]) {
+-        (Some(x), Some(y)) => y.total_cmp(&x),
++/// 🎯️ The check a governing-check key moves to: checks are walked from the governing one down (verdict severity, then utilisation), forward goes to the next lesser one and wraps; `None` verdicts (not applicable) come last. Returns the index into `verdicts` of `(severity, utilisation)`; with no current check it starts at the governing (forward) or the last (backward) one.
++pub fn step_governing(verdicts: &[Option<(u8, f64)>], current: Option<usize>, forward: bool) -> Option<usize> {
++    let mut order: Vec<usize> = (0..verdicts.len()).collect();
++    order.sort_by(|a, b| match (verdicts[*a], verdicts[*b]) {
++        (Some(x), Some(y)) => y.0.cmp(&x.0).then(y.1.total_cmp(&x.1)),
+         (Some(_), None) => std::cmp::Ordering::Less,
+         (None, Some(_)) => std::cmp::Ordering::Greater,
+         (None, None) => std::cmp::Ordering::Equal,
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs	2026-12-22 05:59:34
+@@ -362,7 +362,7 @@
+     assert_eq!(step_index(3, None, false), Some(2));
+     assert_eq!(step_index(3, Some(9), true), Some(0));
+     assert_eq!(step_index(0, None, true), None);
+-    let utilisations = [Some(0.4), None, Some(1.2), Some(0.9)];
++    let utilisations = [Some((1, 0.4)), None, Some((2, 1.2)), Some((1, 0.9))];
+     assert_eq!(step_governing(&utilisations, None, true), Some(2));
+     assert_eq!(step_governing(&utilisations, Some(2), true), Some(3));
+     assert_eq!(step_governing(&utilisations, Some(3), true), Some(0));
+@@ -370,6 +370,9 @@
+     assert_eq!(step_governing(&utilisations, Some(1), true), Some(2));
+     assert_eq!(step_governing(&utilisations, Some(2), false), Some(1));
+     assert_eq!(step_governing(&[], None, true), None);
++    let mixed = [(semio_s_plugin_norm_compliance::CheckStatus::Pass, 0.95), (semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis, 0.4), (semio_s_plugin_norm_compliance::CheckStatus::Fail, 0.2)].map(|(status, ratio)| Some((status.severity(), ratio)));
++    assert_eq!(step_governing(&mixed, None, true), Some(2));
++    assert_eq!(step_governing(&mixed, Some(2), true), Some(1));
+     for action in [ShortcutAction::NextCombination, ShortcutAction::PreviousGoverningCheck] {
+         assert!(shortcut_action_id(&action).starts_with("norm.shortcut."));
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-22 05:59:34
+@@ -198,7 +198,7 @@
+         let (a, b) = (&report.checks[*left], &report.checks[*right]);
+         match sort {
+             ChecksSort::ReportOrder => left.cmp(right),
+-            ChecksSort::WorstFirst => (b.status != CheckStatus::NotApplicable).cmp(&(a.status != CheckStatus::NotApplicable)).then(b.utilization.total_cmp(&a.utilization)).then(left.cmp(right)),
++            ChecksSort::WorstFirst => b.verdict_cmp(a).then(left.cmp(right)),
+             ChecksSort::ClauseOrder => clause_order(&a.clause, &b.clause).then(left.cmp(right)),
+             ChecksSort::Title => a.title.resolve(&protocol).to_lowercase().cmp(&b.title.resolve(&protocol).to_lowercase()).then(left.cmp(right)),
+         }
+@@ -239,7 +239,7 @@
+         group.rows.sort_by(&order);
+     }
+     match state.sort {
+-        ChecksSort::WorstFirst => groups.sort_by(|a, b| b.worst.total_cmp(&a.worst)),
++        ChecksSort::WorstFirst => groups.sort_by(|a, b| report.checks[b.rows[0]].verdict_cmp(&report.checks[a.rows[0]])),
+         ChecksSort::Title => groups.sort_by_key(|group| group.label.to_lowercase()),
+         ChecksSort::ReportOrder | ChecksSort::ClauseOrder => {}
+     }
+@@ -571,7 +571,7 @@
+     if report.checks.is_empty() {
+         return Ok(tree);
+     }
+-    let overall = if report.summary.complies { CheckStatus::Pass } else { CheckStatus::Fail };
++    let overall = semio_s_plugin_norm_compliance::governing_check(&report.checks).map_or(CheckStatus::NotApplicable, |check| check.status);
+     ui::column().try_children([utilisation_progress_node(overall, report.summary.worst_utilization, locale)?, tree]).map_err(|_| row_error("ui.node.children"))?.try_build().map_err(|_| row_error("ui.node.build"))
+ }
+ //#endregion 🔖️Rows
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-22 05:59:34
+@@ -317,3 +317,13 @@
+         assert_eq!((part_text(part, Locale::En), part_text(part, Locale::De)), (en.to_string(), de.to_string()), "{part}");
+     }
+ }
++
++#[test]
++fn worst_first_puts_the_status_before_the_ratio() {
++    let mut report = CheckReport::default();
++    report.push(check("pass", "ULS", "6.2.9", "B1", 0.95, CheckStatus::Pass));
++    report.push(check("unverified", "ULS", "6.2.10", "B2", 0.4, CheckStatus::UnverifiedBasis));
++    report.push(check("fail", "ULS", "7.2", "B3", 0.2, CheckStatus::Fail));
++    let keys: Vec<String> = plan_checks(&report, &ChecksViewState::default(), Locale::En).into_iter().map(|group| group.key).collect();
++    assert_eq!(keys, ["B3", "B2", "B1"]);
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs	2026-12-22 05:59:34
+@@ -145,7 +145,7 @@
+     let mut mesh_ids: BTreeSet<String> = BTreeSet::new();
+     let mut instances: Vec<Value> = Vec::new();
+     let selected_util = scene.entities.iter().position(|e| selected.contains(&e.entity.id) && e.utilisation.is_some());
+-    let worst_util = scene.entities.iter().enumerate().filter(|(i, e)| placed.contains_key(i) && e.utilisation.is_some()).max_by(|a, b| a.1.utilisation.as_ref().map_or(0.0, |u| u.ratio).total_cmp(&b.1.utilisation.as_ref().map_or(0.0, |u| u.ratio))).map(|(i, _)| i);
++    let worst_util = scene.entities.iter().enumerate().filter(|(i, e)| placed.contains_key(i) && e.utilisation.is_some()).max_by(|a, b| { let rank = |e: &SceneEntity| e.utilisation.as_ref().map_or((0, 0.0), |u| (u.status.severity(), u.ratio)); let (a, b) = (rank(a.1), rank(b.1)); a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)) }).map(|(i, _)| i);
+     let with_fields = |i: &usize| placed.contains_key(i) && fields::resolve(&scene.entities[*i], &selection).is_some();
+     let selected_field = (0..scene.entities.len()).find(|i| with_fields(i) && selected.contains(&scene.entities[*i].entity.id));
+     let any_field = (0..scene.entities.len()).find(with_fields);
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/📷️camera/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/📷️camera/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/📷️camera/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/📷️camera/🦀️.rs	2026-12-22 05:59:34
+@@ -54,9 +54,9 @@
+     bounds_of(&points).map_or_else(|| preset_pose(scene, preset), |b| fit(&b, preset))
+ }
+ 
+-/// 🚨️ Entity with the highest utilisation ratio, if any entity carries one.
++/// 🚨️ Entity with the most severe scene status, then the highest utilisation ratio, if any entity carries one.
+ pub fn worst_entity(scene: &StructuralScene) -> Option<&str> {
+-    scene.entities.iter().filter_map(|e| e.utilisation.as_ref().map(|u| (e.entity.id.as_str(), u.ratio))).max_by(|a, b| a.1.total_cmp(&b.1)).map(|(id, _)| id)
++    scene.entities.iter().filter_map(|e| e.utilisation.as_ref().map(|u| (e.entity.id.as_str(), u))).max_by(|a, b| a.1.status.severity().cmp(&b.1.status.severity()).then(a.1.ratio.total_cmp(&b.1.ratio))).map(|(id, _)| id)
+ }
+ 
+ pub fn fit_worst(scene: &StructuralScene, preset: CameraPreset) -> CameraPose {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
+@@ -792,3 +792,9 @@
+         assert_eq!(title.en, title.de);
+     }
+ }
++
++#[test]
++fn the_camera_frames_the_worst_status_not_the_highest_ratio() {
++    let scene = scene_of(vec![beam("pass", 4.0, Some((0.95, CheckStatus::Pass))), beam("unverified", 3.0, Some((0.4, CheckStatus::Warning))), beam("fail", 2.0, Some((0.2, CheckStatus::Fail)))]);
++    assert_eq!(worst_entity(&scene), Some("fail"));
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🐍️.py b/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🐍️.py	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🐍️.py	2026-12-22 05:59:34
+@@ -21,6 +21,7 @@
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ GRAMMAR_PATH = os.path.join(HERE, "🧬️schema", "🔣️.json")
++VERDICT_ORDER_PATH = os.path.join(HERE, "..", "..", "⚖️compliance", "🚦️verdict-order", "🐍️.py")
+ 
+ 
+ def grammar() -> Dict[str, Any]:
+@@ -216,9 +217,8 @@
+ 
+ 
+ def verdict_order() -> List[str]:
+-    """🚦️ The committed check statuses from most to least severe."""
+-    with open(GRAMMAR_PATH, encoding="utf8") as handle:
+-        return json.load(handle)["verdictOrder"]
++    """🚦️ The statuses from most to least severe, as the norm compliance core owns them."""
++    return load_module("norm_verdict_order", VERDICT_ORDER_PATH).verdict_order()
+ 
+ 
+ def check_outcome(rows: Dict[str, Tuple[str, float]], check: str) -> Dict[str, Any]:
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🦀️.rs	2026-12-22 05:59:34
+@@ -10,6 +10,7 @@
+ use std::collections::BTreeMap;
+ 
+ const GRAMMAR: &str = include_str!("🧬️schema/🔣️.json");
++const VERDICT_ORDER: &str = include_str!("../../⚖️compliance/🚦️verdict-order/🧬️schema/🔣️.json");
+ 
+ /// 📖️ The committed step grammar as `(family, [(keyword, template)])`.
+ pub fn grammar() -> Result<Vec<(String, Vec<String>)>, String> {
+@@ -248,8 +249,8 @@
+ 
+ /// 🚦️ The committed check statuses from most to least severe.
+ pub fn verdict_order() -> Result<Vec<String>, String> {
+-    let document = parse_json(GRAMMAR)?;
+-    Ok(document.array("verdictOrder").iter().filter_map(|status| if let Json::String(name) = status { Some(name.clone()) } else { None }).collect())
++    let document = parse_json(VERDICT_ORDER)?;
++    Ok(document.array("enum").iter().filter_map(|status| if let Json::String(name) = status { Some(name.clone()) } else { None }).collect())
+ }
+ 
+ /// 🎯️ The `(status, utilisation)` of `check` among `rows` of `(id, status, utilisation)`: the exact id, else the family of every id below it (`<check>.<suffix>`), judged by its most severe member of [`verdict_order`] and by the maximum utilisation of the members that are assessed (neither `info` nor `notApplicable`); the twin of `check_outcome` in `🐍️.py`.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🧬️schema/🔣️.json	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps/🧬️schema/🔣️.json	2026-12-22 05:59:34
+@@ -5,29 +5,12 @@
+   "type": "object",
+   "required": [
+     "schemaVersion",
+-    "verdictOrder",
+     "families"
+   ],
+   "properties": {
+     "schemaVersion": {
+       "const": 1
+     },
+-    "verdictOrder": {
+-      "description": "🚦️ Check statuses from most to least severe; a family of checks takes the status of its most severe member, so it passes only when at least one member passes and none is worse, and an empty family has no verdict. The order of the product's governing check (`signature_worst_check`).",
+-      "type": "array",
+-      "items": {
+-        "enum": [
+-          "fail",
+-          "warning",
+-          "unverifiedBasis",
+-          "pass",
+-          "info",
+-          "notApplicable"
+-        ]
+-      },
+-      "uniqueItems": true,
+-      "minItems": 6
+-    },
+     "families": {
+       "type": "object",
+       "additionalProperties": {
+@@ -67,14 +50,6 @@
+     }
+   },
+   "schemaVersion": 1,
+-  "verdictOrder": [
+-    "fail",
+-    "warning",
+-    "unverifiedBasis",
+-    "pass",
+-    "info",
+-    "notApplicable"
+-  ],
+   "families": {
+     "catalogue-fixture-case": {
+       "law": "A committed catalogue case is evaluated by both implementations; every value the oracle names is compared by the feature's profile.",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:59:34
+@@ -620,7 +620,7 @@
+     }
+     let binding = scene::projection_kit::binding_at_ratio(triangles[0].utilisation.as_ref().unwrap(), 1.2);
+     assert_eq!((binding.ratio, binding.status), (1.2, scene::CheckStatus::Fail));
+-    assert_eq!(scene::projection_kit::binding_at_ratio(&binding, 0.5).status, scene::CheckStatus::Pass);
++    assert_eq!(scene::projection_kit::binding_at_ratio(&binding, 0.5).status, scene::CheckStatus::Warning, "no part of a failing check is a pass");
+     assert_eq!(scene::projection_kit::binding_at_ratio(&binding, 0.95).status, scene::CheckStatus::Warning);
+ }
+ 

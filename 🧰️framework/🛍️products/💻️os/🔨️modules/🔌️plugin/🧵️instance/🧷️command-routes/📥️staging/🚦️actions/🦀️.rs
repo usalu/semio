@@ -3,7 +3,7 @@
 //! 🚦️ Action and command dispatch, the addressed action preview and the agent lane preview.
 use semio_plugin_decl_emission::{ActionMeta, ChildEmit, Emit};
 use semio_plugin_command::command_admission::AdmittedToolCommand;
-use semio_plugin_job::{AgentLaneCarriage, AgentLanePublication, EmitWire, agent_lane_carriage, agent_lane_no_effect_fault, agent_lane_uncarried_fault, agent_lane_view_only_fault, artifact_owned_tool_birth_grant};
+use semio_plugin_job::{AgentLaneCarriage, AgentLanePublication, EmitWire, agent_lane_carriage, agent_lane_no_effect_fault, agent_lane_uncarried_fault, agent_lane_view_only_fault};
 use semio_framework::{ActionKind, AppRole, Fault, FaultCode, FaultFrom, FaultOrigin, REVERT_TO_COMMAND_ACTION_ID, SET_ACTIVE_TOOL_ACTION_ID, SET_ACTIVE_UTILITY_ACTION_ID};
 #[cfg(any(test, feature = "artifact-app-testing"))]
 use std::sync::Arc;
@@ -15,7 +15,7 @@ use semio_plugin_decl_media::ArtifactOutputChunks;
 const TYPING_UNITS_PER_TURN:usize=128;
 const TYPED_UNITS_PER_TURN:usize=128;
 use semio_plugin_store_lifecycle::store_lifecycle::ArtifactOwnedDisposer;
-use semio_plugin_decl_app::tool_contract::{ArtifactOwnedToolJobContext, ArtifactOwnedToolJobInputs, ArtifactOwnedToolJobRequest, ArtifactOwnedToolJobSnapshots, ArtifactToolCompletion};
+use semio_plugin_decl_app::tool_contract::{ArtifactOwnedToolJobContext, ArtifactOwnedToolJobInputs, ArtifactOwnedToolJobRequest, ArtifactOwnedToolJobSnapshots, ArtifactToolCompletion, artifact_owned_tool_job_context_identity_digest};
 use semio_plugin_decl_tool_records::ArtifactToolRawInput;
 use pack::snapshot::ArtifactPack;
 use semio_plugin_decl_views::ArtifactView;
@@ -505,6 +505,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
     /// kind must own the verb; `"*"` addresses the app registry directly, exactly as
     /// `dispatch_action` does for every verb the shell sends.
     pub async fn preview_addressed_action(&mut self, invocation: &ManifestActionInvocation, meta: &ActionMeta, cx:&mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>,semio_framework_job::OriginalTurnFailure> {
+        if self.close_interrupted_agent_preview(cx)? { return Ok(None) }
         if self.host_events.resumes.in_flight(){return Ok(None)}
         let address=&invocation.address;
         let owner_app_id = self.app.instance_id().await;
@@ -534,17 +535,20 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         validate_ui_dispatch_classification("action", &address.action_id, definition.semantics.execution.interactive_job)?;
         if self.tools.agent_lane_preview.as_ref().is_none_or(|state|state.starting){
             if !self.admit_agent_lane_preview_key(meta,cx)?{return Ok(None)}
-            if !self.ingress.action_source_capture_ready(&address.action_id, cx){return Ok(None)}
-            let mut original_args=if self.ingress.action_source_pending(){None}else{let mut arguments=invocation.arguments.clone();arguments.insert("windowId".into(),DslValue::String(address.window_instance_id.clone()));self.fill_agent_revisions(address,&mut arguments).await?;
-            Some(DslValue::Object(arguments.into_iter().collect()))};
-            let mut original_fault=None;
-            let Some(slot)=self.ingress.stage_action_source(&address.action_id,&mut original_args,&mut original_fault,cx)?else{return Ok(None)};
-            let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{return Ok(None)};
-            let prepared=self.prepare_original_action_source(&address.action_id,&mut source,cx).await;
-            let terminal=!matches!(&prepared,Ok(false));
-            self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
-            if terminal{self.ingress.pending_action_ingress_identity=None;}
-            if !prepared?{return Ok(None)}
+            if !self.original_typed_command.input_ready() {
+                if !self.ingress.action_source_capture_ready(&address.action_id, cx){return Ok(None)}
+                let mut original_args=if self.ingress.action_source_pending(){None}else{let mut arguments=invocation.arguments.clone();arguments.insert("windowId".into(),DslValue::String(address.window_instance_id.clone()));self.fill_agent_revisions(address,&mut arguments).await?;
+                Some(DslValue::Object(arguments.into_iter().collect()))};
+                let mut original_fault=None;
+                let Some(slot)=self.ingress.stage_action_source(&address.action_id,&mut original_args,&mut original_fault,cx)?else{return Ok(None)};
+                let Some(mut source)=self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)?else{return Ok(None)};
+                let prepared=self.prepare_original_action_source(&address.action_id,&mut source,cx).await;
+                let terminal=!matches!(&prepared,Ok(false));
+                self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(std::mem::ManuallyDrop::into_inner(source),terminal);
+                if terminal{self.ingress.pending_action_ingress_identity=None;}
+                if !prepared?{return Ok(None)}
+                return Ok(None);
+            }
             self.begin_agent_lane_preview(meta, cx).await?;
             return Ok(None)
         }
@@ -553,6 +557,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
 
     /// ⌨️ Previews the declared app or mode command through its original typed producer.
     pub async fn preview_addressed_command(&mut self, invocation: &semio_framework::manifest::CommandInvocation, meta: &ActionMeta, cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<InvocationResult>, semio_framework_job::OriginalTurnFailure> {
+        if self.close_interrupted_agent_preview(cx)? { return Ok(None) }
         if self.host_events.resumes.in_flight(){return Ok(None)}
         let address = &invocation.address;
         let command_id = address.command_id.as_str();
@@ -570,16 +575,20 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let kind = definition.kind;
         validate_ui_dispatch_classification("command", command_id, definition.semantics.execution.interactive_job)?;
         if self.tools.agent_lane_preview.as_ref().is_none_or(|state| state.starting) {
-            if !self.admit_agent_lane_preview_key(meta, cx)? || !self.ingress.action_source_capture_ready(command_id, cx) { return Ok(None) }
-            let mut args = if self.ingress.action_source_pending() { None } else { Some(DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect())) };
-            let mut fault = None;
-            let Some(slot) = self.ingress.stage_action_source(command_id, &mut args, &mut fault, cx)? else { return Ok(None) };
-            let Some(mut source) = self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)? else { return Ok(None) };
-            let prepared = self.prepare_original_action_source(command_id, &mut source, cx).await;
-            let terminal = !matches!(&prepared, Ok(false));
-            self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(ManuallyDrop::into_inner(source), terminal);
-            if terminal { self.ingress.pending_action_ingress_identity = None; }
-            if !prepared? { return Ok(None) }
+            if !self.admit_agent_lane_preview_key(meta, cx)? { return Ok(None) }
+            if !self.original_typed_command.input_ready() {
+                if !self.ingress.action_source_capture_ready(command_id, cx) { return Ok(None) }
+                let mut args = if self.ingress.action_source_pending() { None } else { Some(DslValue::Object(invocation.arguments.iter().map(|(key, value)| (key.clone(), value.clone())).collect())) };
+                let mut fault = None;
+                let Some(slot) = self.ingress.stage_action_source(command_id, &mut args, &mut fault, cx)? else { return Ok(None) };
+                let Some(mut source) = self.ingress.action_ingress_sources.get_mut(slot).unwrap().loan_source(cx)? else { return Ok(None) };
+                let prepared = self.prepare_original_action_source(command_id, &mut source, cx).await;
+                let terminal = !matches!(&prepared, Ok(false));
+                self.ingress.action_ingress_sources.get_mut(slot).unwrap().return_source(ManuallyDrop::into_inner(source), terminal);
+                if terminal { self.ingress.pending_action_ingress_identity = None; }
+                if !prepared? { return Ok(None) }
+                return Ok(None);
+            }
             self.begin_agent_lane_preview(meta, cx).await?;
             return Ok(None)
         }
@@ -763,6 +772,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         if !self.original_typed_command.input_ready() {
             return Err(plugin_sdk_fault("preview requires its original typed command and admission").into());
         }
+        self.original_typed_command.validate(cx)?;
         let admission = self.original_typed_command.admission.as_ref().unwrap();
         self.media.require_complete_tool_operation_pipeline(admission)?;
         let verb = admission.verb.clone();
@@ -770,41 +780,118 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
         let contract = admission.proof.contract();
         let payload_schema_id = admission.proof.schema_id();
         let decoded_items = admission.decoded_items;
+        if self.original_typed_command.preview_context.is_some() {
+            ArtifactOwnedContextHandle::stage_original_step(
+                &mut self.original_typed_command.preview_context,
+                &mut self.original_typed_command.preview_sealed_context,
+                cx,
+            )?;
+            return Ok(());
+        }
+        let placement_bytes = size_of::<Option<ArtifactOwnedToolJobContext<A>>>() + size_of::<Option<[u64; 4]>>();
+        if self.original_typed_command.preview_sealed_context.is_none()
+            && (cx.should_yield() || cx.fuel_remaining() == 0
+                || !cx.retained_work_can_enter(semio_framework_value::RetirementDemand { copy_bytes: placement_bytes, depth: 1, ..Default::default() }))
+        {
+            return Ok(());
+        }
+        for store in [0, 2, 3, 4] {
+            if !self.ingest.snapshot_read_headroom(&mut *self.stores, &mut *self.interaction, store, cx)? {
+                return Ok(());
+            }
+        }
         let (mut dispatch, source) = self.dispatch_with_original_typed_command();
         let roots = dispatch.capture_typed_command_roots(source.command.as_deref().unwrap(), meta).await?;
-        let state=self.tools.agent_lane_preview.as_ref().ok_or_else(||plugin_sdk_fault("original preview admission source is absent"))?;
-        let key=state.key.as_ref().ok_or_else(||plugin_sdk_fault("original preview operation key is absent"))?;
-        if !state.starting||state.lease.is_none()||key.base_revision!=roots.base_revision||key.generation!=roots.generation{return Err(plugin_sdk_fault("original preview roots no longer match their admitted operation key").into())}
-        let operation_id=key.operation_id;
-        let seed_handle = artifact_handle_of(&format!("{}/{}/{verb}/{}", meta.instance_id, self.tools.tool_controller_id(), roots.base_revision.0)).await;
-        let operation = semio_framework_job::Operation::new(operation_id, roots.base_revision, roots.generation, (seed_handle.0 as u64) ^ ((seed_handle.0 >> 64) as u64));
-        let completion = ArtifactToolCompletion::<A>::new();
-        let presence_local = self.stores.presence_store.local_read().map_err(Fault::from)?;
-        let mut original = Some(
-            ArtifactOwnedToolJobContext::new(
-                meta.instance_id,
-                meta.view_state.clone(),
-                roots.canonical_base_revision,
-                roots.draft_generation,
-                roots.transient_generation,
+        let state = self.tools.agent_lane_preview.as_ref().ok_or_else(|| plugin_sdk_fault("original preview admission source is absent"))?;
+        let key = state.key.as_ref().ok_or_else(|| plugin_sdk_fault("original preview operation key is absent"))?;
+        if !state.starting || state.lease.is_none() || key.base_revision != roots.base_revision || key.generation != roots.generation {
+            return Err(plugin_sdk_fault("original preview roots no longer match their admitted operation key").into());
+        }
+        let window_config = roots.window_config_authority.as_ref().map(|authority| &authority.snapshot);
+        let window_transient = roots.window_transient_authority.as_ref().map(|authority| &authority.snapshot);
+        let frontier = [roots.config_generation, roots.draft_generation, roots.presence_generation, roots.transient_generation];
+        if let Some(context) = self.original_typed_command.preview_sealed_context.as_mut() {
+            let identity = artifact_owned_tool_job_context_identity_digest(
+                meta.instance_id, meta.view_state.as_deref(), roots.canonical_base_revision,
+                roots.draft_generation, roots.transient_generation, roots.children.identity_digest(),
+                (window_config, window_transient),
+            );
+            if self.original_typed_command.preview_frontier != Some(frontier)
+                || context.identity_digest() != identity
+                || context.window_config.as_ref().map(|window| window.authority()) != window_config.map(|window| window.authority())
+            {
+                return Err(plugin_sdk_fault("original preview roots changed before producer admission").into());
+            }
+            if !context.advance_admission(cx)? {
+                return Ok(());
+            }
+        } else {
+            let mut capture_grant = cx.retained_grant();
+            if cx.should_yield() || cx.fuel_remaining() == 0 || capture_grant.maximum_items == 0
+                || capture_grant.maximum_copy_bytes < placement_bytes || capture_grant.maximum_depth == 0
+            {
+                return Ok(());
+            }
+            capture_grant.maximum_items -= 1;
+            capture_grant.maximum_copy_bytes -= placement_bytes;
+            let window_config = window_config.map(|snapshot| snapshot.try_duplicate()).transpose().map_err(FaultFrom::into_fault)?;
+            let window_transient = window_transient.map(|snapshot| snapshot.try_duplicate()).transpose().map_err(FaultFrom::into_fault)?;
+            let presence_local = self.stores.presence_store.local_read().map_err(Fault::from)?;
+            let capture_fuel = cx.fuel_remaining() - 1;
+            let deadline = cx.original_absolute_deadline_us();
+            let window_id = meta.view_state.as_deref().and_then(|view| view.window_id.as_deref());
+            let expects_tool_run = self.tool_runs.original_view_for(window_id).is_some();
+            let mut tool_run = None;
+            let captured = cx.with_original_work_loan(capture_fuel, deadline, |cx| {
+                cx.with_retained_loan(capture_grant, |cx| {
+                    tool_run = self.tool_runs.capture_original_view_for(window_id, cx)?;
+                    Ok(())
+                })
+            });
+            if tool_run.is_none() && (expects_tool_run || captured.is_err()) {
+                return captured;
+            }
+            let context = ArtifactOwnedToolJobContext::new(
+                meta.instance_id, meta.view_state.clone(), roots.canonical_base_revision,
+                roots.draft_generation, roots.transient_generation,
                 ArtifactOwnedToolJobSnapshots {
-                    children: std::sync::Arc::clone(&roots.children),
-                    draft: std::sync::Arc::clone(&roots.draft_snapshot),
-                    transient: std::sync::Arc::clone(&roots.transient),
-                    window_config: roots.window_config_authority.as_ref().map(|authority| authority.snapshot.try_duplicate()).transpose().map_err(|error| error.into_fault())?,
-                    window_transient: roots.window_transient_authority.as_ref().map(|authority| authority.snapshot.try_duplicate()).transpose().map_err(|error| error.into_fault())?,
+                    children: roots.children, draft: roots.draft_snapshot, transient: roots.transient,
+                    window_config, window_transient,
                 },
             )
             .with_source_issuers(&self.stores.draft_store, &self.stores.transient_store)
-            .with_presence(presence_local, std::sync::Arc::clone(&roots.presence_peers), self.stores.presence_store.peer_retirement_factory())
-            .with_original_tool_run(self.tool_runs.capture_original_view_for(meta.view_state.as_deref().and_then(|view|view.window_id.as_deref()),cx)?)
-            .with_provisional(self.tool_machines.provisional_values(), self.tool_machines.provisional_generation()));
-        let (context, birth) = ArtifactOwnedContextHandle::admit(original.take().expect("original context awaits its admission"), artifact_owned_tool_birth_grant(), cx);
-        cx.consume_retained(birth)?;
-        let context = context.admitted().map_err(|error| error.into_fault())?;
+            .with_presence(presence_local, roots.presence_peers, self.stores.presence_store.peer_retirement_factory())
+            .with_original_tool_run(tool_run)
+            .with_provisional(self.tool_machines.provisional_values(), self.tool_machines.provisional_generation());
+            *self.original_typed_command.preview_context = Some(context);
+            self.original_typed_command.preview_frontier = Some(frontier);
+            let receipt = cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: placement_bytes, ..Default::default() });
+            cx.consume_fuel(1);
+            captured?;
+            receipt?;
+            return Ok(());
+        }
+
+        let handoff_bytes = self.original_typed_command.preview_handoff_copy_bytes()
+            + size_of::<Option<ArtifactOwnedToolJobRequest<A>>>()
+            + size_of::<Option<ArtifactToolCompletion<A>>>()
+            + size_of::<semio_framework_job_worker_authority::BatchDriveConfig>()
+            + size_of::<(usize, bool)>();
+        let grant = cx.retained_grant();
+        if cx.should_yield() || cx.fuel_remaining() == 0
+            || !cx.retained_work_can_enter(semio_framework_value::RetirementDemand { copy_bytes: handoff_bytes, depth: 1, ..Default::default() })
+        {
+            return Ok(());
+        }
+        let seed_handle = artifact_handle_of(&format!("{}/{}/{verb}/{}", meta.instance_id, self.tools.tool_controller_id(), roots.base_revision.0)).await;
+        let operation = semio_framework_job::Operation::new(key.operation_id, roots.base_revision, roots.generation, (seed_handle.0 as u64) ^ ((seed_handle.0 >> 64) as u64));
+        let completion = ArtifactToolCompletion::<A>::new();
         let snapshot_read = self.stores.store.snapshot_read().map_err(FaultFrom::into_fault)?;
-        let window_config = roots.window_config_authority.as_ref().map(|authority| authority.snapshot.try_duplicate()).transpose().map_err(|error| error.into_fault())?;
+        let window_config = window_config.map(|snapshot| snapshot.try_duplicate()).transpose().map_err(FaultFrom::into_fault)?;
+        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: handoff_bytes, ..Default::default() })?;
+        cx.consume_fuel(1);
         let (command, raw_wire) = self.original_typed_command.take_preview_input();
+        let context = self.original_typed_command.preview_sealed_context.take().expect("preview keeps its sealed context until request handoff");
         let request = ArtifactOwnedToolJobRequest::new(ArtifactOwnedToolJobInputs {
             picker_custody:false,
             source_binding: semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),
@@ -834,9 +921,40 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             output_chunks: ArtifactOutputChunks::new(contract.max_output_bytes),
             completion: completion.clone(),
         });
-        let config=semio_framework_job_worker_authority::BatchDriveConfig{retained:cx.retained_grant(),site:"plugin_agent_lane_preview",stage:semio_framework_job::InteractiveStage::InteractiveStep,fuel_per_step:contract.max_work_units_per_step,step_budget_us:u64::from(contract.max_step_micros)};
+        let config=semio_framework_job_worker_authority::BatchDriveConfig{retained:grant,site:"plugin_agent_lane_preview",stage:semio_framework_job::InteractiveStage::InteractiveStep,fuel_per_step:contract.max_work_units_per_step,step_budget_us:u64::from(contract.max_step_micros)};
         let state=self.tools.agent_lane_preview.as_mut().expect("original preview lease remains received");state.producer_request=Some(request);state.completion=Some(completion);state.config=config;state.maximum_bytes=contract.max_output_bytes;state.starting=false;
         Ok(())
+    }
+
+    fn close_interrupted_agent_preview(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        let Some(state) = self.tools.agent_lane_preview.as_ref() else { return Ok(false) };
+        let entering_close = !state.closing && cx.is_cancelled();
+        if !state.closing && !entering_close {
+            return Ok(false);
+        }
+        cx.with_original_retirement(|cx| {
+            if entering_close {
+                let copy_bytes = size_of::<(bool, bool)>();
+                if cx.retirement_should_yield()
+                    || cx.fuel_remaining() == 0
+                    || !cx.retained_work_can_enter(semio_framework_value::RetirementDemand { copy_bytes, depth: 1, ..Default::default() })
+                {
+                    return Ok(true);
+                }
+                cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() })?;
+                cx.consume_fuel(1);
+                self.tools.agent_lane_preview.as_mut().expect("preview cancellation owns its admitted lane").closing = true;
+                self.original_typed_command.abandon();
+                return Ok(true);
+            }
+            if self.original_typed_command.pending() {
+                self.original_typed_command.close_step(cx)?;
+            } else {
+                let grant = cx.retained_grant();
+                self.tools.close_agent_lane_preview(cx, grant)?;
+            }
+            Ok(true)
+        })
     }
 
     /// 📨️ Both declared invocation types preview their genuine producer without applying its operations.
@@ -849,6 +967,9 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
             )
         })?.bind_context(meta.view_state.as_deref())?;
         let meta = ActionMeta { actor: meta.actor.clone(), instance_id: meta.instance_id, view_state: request.view_state.map(std::sync::Arc::new), expected_document_revision: meta.expected_document_revision };
+        if cx.is_cancelled() && self.close_interrupted_agent_preview(cx)? {
+            return Ok(None);
+        }
         let outcome = match self.original_typed_command.refused_turn(cx) {
             Some(turn) => turn,
             None => {
@@ -856,6 +977,11 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
                     semio_framework::kernel::PureInvocation::Command(invocation) => self.preview_addressed_command(&invocation, &meta, cx).await,
                     semio_framework::kernel::PureInvocation::Action(invocation) => self.preview_addressed_action(&invocation, &meta, cx).await,
                 };
+                if turn.is_err() {
+                    if let Some(state) = self.tools.agent_lane_preview.as_mut() {
+                        state.closing = true;
+                    }
+                }
                 self.original_typed_command.settle_refusal(turn)
             }
         };

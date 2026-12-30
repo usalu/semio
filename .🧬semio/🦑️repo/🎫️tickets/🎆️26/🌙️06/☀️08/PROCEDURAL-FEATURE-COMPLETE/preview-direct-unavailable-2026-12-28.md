@@ -1,0 +1,5 @@
+# Fresh direct unavailable route
+
+The managed --direct-unavailable proof serves the exact staged /poc/ files and opens /poc/?locale=de#/generation2d in a fresh Chromium context. An initialization script replaces navigator.storage.persist before app code, counting calls without asking the browser for durable storage. The proof requires the installed manifest to exclude generation2d, the localized unavailable message, zero persist calls, and no requested Wasm or renderer/plugin/extension module paths after network idle; it records all page request paths and uses distinct proof filenames.
+
+Installed build 32881608bf746245 passed rather than reproducing the anticipated failure: zero persistence calls and no native asset requests, receipt 20261228T140037579Z-1527-414ykf. The proof is one fresh Chromium direct-route scenario, not a claim about every later transition or browser. Run the same managed run-preview-browser.ts --direct-unavailable <staged-root> for the next candidate. No product file or build was changed.

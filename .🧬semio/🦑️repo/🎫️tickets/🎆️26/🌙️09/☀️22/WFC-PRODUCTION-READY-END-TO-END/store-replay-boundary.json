@@ -1,0 +1,29 @@
+{
+  "maxSourceBytes": 262144,
+  "maxSourceFiles": 32,
+  "maxActiveLines": 4000,
+  "cases": [
+    {
+      "owner": "⚙️engine",
+      "feature": true,
+      "ownsCensus": false
+    },
+    {
+      "owner": "⚙️engine/🔭️derived-replay",
+      "feature": true,
+      "ownsCensus": true
+    },
+    {
+      "owner": "⚙️engine",
+      "feature": false,
+      "ownsCensus": false
+    },
+    {
+      "owner": "⚙️engine/🔭️derived-replay",
+      "feature": false,
+      "ownsCensus": false
+    }
+  ],
+  "feature": "replay-census",
+  "dependency": "semio-os-store-engine-derived"
+}

@@ -8,25 +8,33 @@ export type SupersedeChoiceV1 = "save" | "continue" | "cancel";
 export type SupersedeSaveV1 = "saved" | "failed" | "too-large";
 
 /** 🙋️ The question on screen: `failed` says why the last attempt to save did not succeed. */
-export type SupersedePromptV1 = Readonly<{ name: string | null; failed: Exclude<SupersedeSaveV1, "saved"> | null; answer(choice: SupersedeChoiceV1): void; saveFile?(): Promise<boolean> }>;
+export type SupersedePromptV1 = Readonly<{ name: string | null; failed: Exclude<SupersedeSaveV1, "saved"> | null; saving?: boolean; answer(choice: SupersedeChoiceV1): void; saveFile?(signal: AbortSignal): Promise<boolean> }>;
 
 /** ⏱️ How long a replacement waits for the library to confirm the shown document before it asks. */
 export const SUPERSEDE_STORE_PATIENCE_MS_V1 = 10_000;
 
 /** 📚️ The replacement decision where the browser library keeps documents: the document stays in the list, so nothing is asked while it is stored or can be stored now. Only where
  * storing fails is the person asked, with staying, trying again and a file. */
-export function librarySupersedeTargetV1(ports: Readonly<{ alive(): boolean; stored(): boolean; store(): Promise<void>; wait(milliseconds: number): Promise<unknown>; saveFile(): Promise<boolean> }>): SupersedeTargetV1 {
-  const confirmed = async (): Promise<boolean> => {
+export function librarySupersedeTargetV1(ports: Readonly<{ alive(): boolean; stored(): boolean; store(): Promise<void>; wait(milliseconds: number): Promise<unknown>; saveFile(signal: AbortSignal): Promise<boolean> }>): SupersedeTargetV1 {
+  const confirmed = async (signal?: AbortSignal): Promise<boolean> => {
+    if (signal?.aborted) return false;
     if (ports.stored()) return true;
     await ports.store().catch((error: unknown) => console.error("[os-shell] the document could not be stored before another takes its place", error));
-    for (let waited = 0; waited < SUPERSEDE_STORE_PATIENCE_MS_V1 && !ports.stored(); waited += 100) await ports.wait(100);
-    return ports.stored();
+    for (let waited = 0; waited < SUPERSEDE_STORE_PATIENCE_MS_V1 && !ports.stored() && !signal?.aborted; waited += 100) {
+      await new Promise<void>((resolve, reject) => {
+        const done = () => { signal?.removeEventListener("abort", done); resolve(); };
+        signal?.addEventListener("abort", done, { once: true });
+        if (signal?.aborted) done();
+        else ports.wait(100).then(done, error => { signal?.removeEventListener("abort", done); reject(error); });
+      });
+    }
+    return !signal?.aborted && ports.stored();
   };
-  return Object.freeze({ name: null, alive: ports.alive, current: ports.alive, atRisk: async () => !(await confirmed()), save: async () => ((await confirmed()) ? "saved" : "failed"), saveFile: ports.saveFile });
+  return Object.freeze({ name: null, alive: ports.alive, current: ports.alive, atRisk: async () => !(await confirmed()), save: async (signal?: AbortSignal) => ((await confirmed(signal)) ? "saved" : "failed"), saveFile: ports.saveFile });
 }
 
 /** 🎯️ The exact owner offered by the shell for one replacement decision. */
-export type SupersedeTargetV1 = Readonly<{ name: string | null; alive(): boolean; current(): boolean | Promise<boolean>; atRisk(): Promise<boolean>; save(signal?: AbortSignal): Promise<SupersedeSaveV1>; saveFile?(): Promise<boolean> }>;
+export type SupersedeTargetV1 = Readonly<{ name: string | null; alive(): boolean; current(): boolean | Promise<boolean>; atRisk(): Promise<boolean>; save(signal?: AbortSignal): Promise<SupersedeSaveV1>; saveFile?(signal: AbortSignal): Promise<boolean> }>;
 
 /** 🔌️ Captures the owner once; no target means there is no document to protect. */
 export type SupersedePortsV1 = Readonly<{ capture(): SupersedeTargetV1 | null | Promise<SupersedeTargetV1 | null> }>;
@@ -102,10 +110,15 @@ export class SupersedeGateV1 {
           if (active()) this.show({ name: this.documentName(target!.name), failed, answer, ...(target!.saveFile === undefined ? {} : { saveFile: target!.saveFile }) });
           else cancel();
         });
-        if (this.asking === request) this.show(null);
+        if (this.asking === request && (choice !== "save" || target.saveFile === undefined)) this.show(null);
         if (choice === "cancel" || !await current() || !alive()) return false;
         if (choice === "continue") return true;
         request.saving = true;
+        const hideSaving = () => { if (this.asking === request) this.show(null); };
+        if (target.saveFile !== undefined) {
+          signal.addEventListener("abort", hideSaving, { once: true });
+          this.show({ name: this.documentName(target.name), failed, saving: true, answer: choice => { if (choice === "cancel") cancelRequest(); }, saveFile: target.saveFile });
+        }
         try {
           const saved = await target.save(signal);
           if (!await current() || !alive()) return false;
@@ -115,12 +128,14 @@ export class SupersedeGateV1 {
           if (!await current() || !alive()) return false;
           failed = "failed";
         } finally {
+          signal.removeEventListener("abort", hideSaving);
+          if (target.saveFile !== undefined) hideSaving();
           request.saving = false;
         }
       }
     } finally {
       externalSignal?.removeEventListener("abort", cancelRequest);
-      if (this.asking === request) this.asking = null;
+      if (this.asking === request) { if (this.prompt?.saveFile !== undefined) this.show(null); this.asking = null; }
     }
   }
 
@@ -140,8 +155,8 @@ export function supersedeGateV1(shell: object): SupersedeGateV1 {
 }
 
 /** 📄️ Whether File ▸ New may replace the shown document: the gate agrees and the shell still shows the instance the person asked to replace. */
-export async function supersededForNewDocumentV1(gate: SupersedeGateV1, shown: () => number | undefined, asked: number): Promise<boolean> {
-  return (await gate.allow()) && shown() === asked;
+export async function supersededForNewDocumentV1(gate: SupersedeGateV1, shown: () => number | undefined, asked: number, signal?: AbortSignal): Promise<boolean> {
+  return (await gate.allow(signal)) && shown() === asked;
 }
 
 export const SUPERSEDE_LABELS_V1 = {

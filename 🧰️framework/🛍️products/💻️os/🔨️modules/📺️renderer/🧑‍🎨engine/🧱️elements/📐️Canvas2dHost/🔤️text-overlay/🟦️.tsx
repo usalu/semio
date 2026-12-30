@@ -44,7 +44,7 @@ const points = (piece: readonly (readonly [number, number])[]): string => piece.
 function pressedRange(value: string, offset: number, presses: number): [number, number] {
   if (presses > 2) {
     const end = value.indexOf("\n", offset);
-    return [value.lastIndexOf("\n", offset - 1) + 1, end < 0 ? value.length : end];
+    return [offset === 0 ? 0 : value.lastIndexOf("\n", offset - 1) + 1, end < 0 ? value.length : end];
   }
   for (const part of new Intl.Segmenter(undefined, { granularity: "word" }).segment(value)) {
     if (offset < part.index + part.segment.length) return [part.index, part.index + part.segment.length];
@@ -53,15 +53,17 @@ function pressedRange(value: string, offset: number, presses: number): [number, 
 }
 
 /** 🖊️ Mounts the field while the scene publishes an edit; Escape, mod+Enter, leaving the field and a press outside it all end the session. */
-export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewportHeight, surface, onDispatch, takeTyped }: {
+export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewportHeight, surface, onDispatch, prepareTyped, takeTyped }: {
   readonly layersJson: string | undefined;
   readonly camera: { readonly x: number; readonly y: number; readonly zoom: number };
   readonly viewportWidth: number;
   readonly viewportHeight: number;
   readonly surface: { readonly current: HTMLElement | null };
   readonly onDispatch: (action: string, args: Record<string, unknown>) => void;
+  /** 🎯️ Whether the delayed editor still owns the pending text and focus. */
+  readonly prepareTyped?: () => boolean;
   /** ⌨️ Hands over what was typed before this editor arrived. */
-  readonly takeTyped?: () => string;
+  readonly takeTyped?: (accept?: (typed: string) => boolean) => string;
 }) {
   const published = useMemo(() => parseCanvas2dTextOverlay(layersJson), [layersJson]);
   const session = useRef(new TextOverlaySession());
@@ -70,6 +72,8 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
   const [shown, setShown] = useState<TextOverlay | null>(null);
   const [selection, setSelection] = useState<readonly [number, number, boolean]>([0, 0, false]);
   const drag = useRef<number | null>(null);
+  const activePointer = useRef<number | null>(null);
+  const composing = useRef(false);
   const hit = useRef<SVGGElement>(null);
   const goal = useRef<number | null>(null);
   const send = useRef((_events: readonly TextOverlayEvent[]) => {});
@@ -113,18 +117,26 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
 
   useEffect(() => {
     if (!shown?.id) return;
-    const typed = takeTyped?.() ?? "";
-    field.current?.focus({ preventScroll: true });
-    if (shown.live) field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
-    else field.current?.select();
-    const element = field.current;
-    if (element && typed) {
-      element.setRangeText(typed, element.selectionStart, element.selectionEnd, "end");
-      send.current(session.current.input(element.value));
+    if (prepareTyped?.() ?? true) {
+      field.current?.focus({ preventScroll: true });
+      if (shown.live) field.current?.setSelectionRange(field.current.value.length, field.current.value.length);
+      else field.current?.select();
+      const element = field.current;
+      const typed = takeTyped?.((value) => {
+        if (!element) return false;
+        const next = element.value.slice(0, element.selectionStart) + value + element.value.slice(element.selectionEnd);
+        if (textOverlayAdmits(shown.limit, next)) return true;
+        send.current(session.current.refuse());
+        return false;
+      }) ?? "";
+      if (element && typed) {
+        element.setRangeText(typed, element.selectionStart, element.selectionEnd, "end");
+        send.current(session.current.input(element.value));
+      }
     }
     read();
     const onPointerDown = (event: PointerEvent) => {
-      if (event.target === field.current || (event.target instanceof Node && hit.current?.contains(event.target))) return;
+      if (event.target === field.current || (event.target instanceof Node && (hit.current?.contains(event.target) || surface.current?.querySelector("[data-text-ahead-frame]")?.contains(event.target)))) return;
       if (event.target instanceof Node && surface.current?.contains(event.target)) {
         event.preventDefault();
         event.stopPropagation();
@@ -149,6 +161,8 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
     return () => element.removeEventListener("wheel", forward);
   }, [shown?.id, surface]);
 
+  useEffect(() => { activePointer.current = null; drag.current = null; composing.current = false; }, [shown?.id]);
+
   const lit = useCaretBlink(`${shown?.id}:${selection.join(":")}`);
 
   if (!shown) return null;
@@ -163,11 +177,11 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
   const caret = textOverlayCaretSegment(lines, head);
   const box = curved ? { left: caret?.[0][0] ?? 0, top: caret?.[0][1] ?? 0, width: 1, height: shown.style.fontSize } : { ...linesBox(lines, shown.style.fontSize), top: 0 };
   const scale = Math.hypot(a, b) || 1;
-  const offsetUnder = (event: { readonly clientX: number; readonly clientY: number }): number => {
+  const offsetUnder = (event: { readonly clientX: number; readonly clientY: number }, cluster = false): number => {
     const rect = surface.current?.getBoundingClientRect();
     const x = event.clientX - (rect?.left ?? 0) - e, y = event.clientY - (rect?.top ?? 0) - f;
     const determinant = a * d - b * c || 1;
-    return textOverlayOffsetAt(lines, [(d * x - c * y) / determinant, (a * y - b * x) / determinant]);
+    return textOverlayOffsetAt(lines, [(d * x - c * y) / determinant, (a * y - b * x) / determinant], cluster);
   };
   const press = (event: ReactMouseEvent) => {
     const element = field.current;
@@ -175,7 +189,7 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
     event.preventDefault();
     element.focus({ preventScroll: true });
     goal.current = null;
-    const offset = offsetUnder(event);
+    const offset = offsetUnder(event, event.detail > 1);
     if (event.detail > 1) {
       drag.current = null;
       select(...pressedRange(element.value, offset, event.detail));
@@ -217,7 +231,12 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
   const moveByLine = (event: { readonly key: string; readonly shiftKey: boolean; readonly metaKey: boolean; readonly ctrlKey: boolean; readonly altKey: boolean; preventDefault: () => void }) => {
     const element = field.current;
     const last = lines[lines.length - 1];
-    if (!element || event.metaKey || event.ctrlKey || event.altKey || last?.stops[last.stops.length - 1]?.offset !== element.value.length) return;
+    if (!element) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) goal.current = null;
+      return;
+    }
+    if (last?.stops[last.stops.length - 1]?.offset !== element.value.length) return;
     const from = element.selectionDirection === "backward" ? element.selectionStart : element.selectionEnd;
     const anchor = element.selectionDirection === "backward" ? element.selectionEnd : element.selectionStart;
     let to: number;
@@ -225,6 +244,7 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
       goal.current ??= textOverlayCaret(lines, from)?.x ?? 0;
       to = textOverlayVertical(lines, from, event.key === "ArrowUp" ? -1 : 1, goal.current);
     } else if (event.key === "Home" || event.key === "End") {
+      goal.current = null;
       to = textOverlayLineBounds(lines, textOverlayLine(lines, from))[event.key === "Home" ? 0 : 1];
     } else {
       goal.current = null;
@@ -241,7 +261,21 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
         {!curved && <rect x={box.left} y={0} width={box.width} height={box.height} fill="none" stroke="Highlight" strokeWidth={1 / scale} />}
         {textOverlaySelectionPieces(lines, start, stop).map((piece, index) => <polygon key={index} data-selection="" points={points(piece)} fill="Highlight" fillOpacity={0.35} />)}
         {caret && lit && start === stop && <line data-caret="" x1={caret[0][0]} y1={caret[0][1]} x2={caret[1][0]} y2={caret[1][1]} stroke={color} strokeWidth={1.5 / scale} />}
-        {curved && <g ref={hit} data-text-hit="" fill="transparent" stroke="transparent" strokeWidth={shown.style.fontSize / 2} style={{ pointerEvents: "all", cursor: "text" }} onMouseDown={press} onMouseMove={pull} onMouseUp={release}>
+        {curved && <g ref={hit} data-text-hit="" fill="transparent" stroke="transparent" strokeWidth={shown.style.fontSize / 2} style={{ pointerEvents: "all", cursor: "text", touchAction: "none" }} onMouseDown={press} onMouseMove={pull} onMouseUp={release}
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse" || activePointer.current !== null || event.button !== 0) return;
+            activePointer.current = event.pointerId;
+            press(event);
+            try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch {}
+          }}
+          onPointerMove={(event) => { if (activePointer.current === event.pointerId) pull(event); }}
+          onPointerUp={(event) => {
+            if (activePointer.current !== event.pointerId) return;
+            if (drag.current !== null) select(drag.current, offsetUnder(event));
+            activePointer.current = null;release();
+          }}
+          onPointerCancel={(event) => { if (activePointer.current === event.pointerId) { activePointer.current = null;release(); } }}
+          onLostPointerCapture={(event) => { if (activePointer.current === event.pointerId) { activePointer.current = null;release(); } }}>
           {textOverlaySelectionPieces(lines, 0, Number.MAX_SAFE_INTEGER).map((piece, index) => <polygon key={index} points={points(piece)} />)}
         </g>}
       </svg>
@@ -275,18 +309,19 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
           cursor: "text",
         }}
         onInput={(event) => {
-          const composing = (event.nativeEvent as InputEvent).isComposing;
-          if (composing && !textOverlayAdmits(shown.limit, event.currentTarget.value)) return;
+          const inComposition = composing.current || (event.nativeEvent as InputEvent).isComposing;
+          if (inComposition && !textOverlayAdmits(shown.limit, event.currentTarget.value)) return;
           report(event.currentTarget);
         }}
-        onCompositionEnd={(event) => report(event.currentTarget)}
+        onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={(event) => { composing.current = false; report(event.currentTarget); }}
         onPaste={(event) => admit(event, event.clipboardData)}
         onDrop={(event) => admit(event, event.dataTransfer)}
         onSelect={read}
         onKeyUp={read}
         onKeyDown={(event) => {
           event.stopPropagation();
-          if (event.nativeEvent.isComposing) return;
+          if (composing.current || event.nativeEvent.isComposing) return;
           if (event.key === "Escape") {
             event.preventDefault();
             end.current(session.current.escape());
@@ -311,6 +346,7 @@ export function Canvas2dTextOverlay({ layersJson, camera, viewportWidth, viewpor
         onMouseMove={pull}
         onMouseUp={release}
         onBlur={(event) => {
+          if (event.relatedTarget instanceof Node && surface.current?.querySelector("[data-text-ahead-frame]")?.contains(event.relatedTarget)) return;
           if (document.activeElement !== event.currentTarget) end.current(session.current.commit());
         }}
         onContextMenu={(event) => event.stopPropagation()}

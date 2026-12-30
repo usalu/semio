@@ -1,0 +1,12 @@
+[
+  {
+    "route": "inline",
+    "old": "old/α",
+    "next": "new/β"
+  },
+  {
+    "route": "catalog",
+    "old": "old/α",
+    "next": "new/β"
+  }
+]

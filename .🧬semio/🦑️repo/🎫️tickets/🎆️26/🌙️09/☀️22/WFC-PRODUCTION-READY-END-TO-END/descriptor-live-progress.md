@@ -1,0 +1,3 @@
+# Descriptor live progress sample
+
+For run 20261227T010911823Z-86607-sax67u, `repo run-record show` reported running and unverified. `repo leases status` showed its descendant holding the exclusive hub Cargo preparation lease for approximately 16 seconds and marked progressing; the same sample reported zero lease waiters and zero deadlock cycles. The root run grant was 2,216 MB reserved and 3,047 MB observed. A separate command waited for memory, but this sample did not identify a wait on the descriptor run. Disk was at soft pressure with 25.75 GiB free. This is a point-in-time observation, not a completion guarantee. No settings or live work were changed.

@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "id": "current-owned",
+      "planRevision": "a",
+      "currentRevision": "a",
+      "roots": [
+        "mesh"
+      ],
+      "requested": [
+        "mesh"
+      ],
+      "afterRevision": "a",
+      "expected": "download"
+    },
+    {
+      "id": "missing",
+      "planRevision": "a",
+      "currentRevision": "a",
+      "roots": [],
+      "requested": [
+        "mesh"
+      ],
+      "afterRevision": "a",
+      "expected": "refuse"
+    },
+    {
+      "id": "sibling",
+      "planRevision": "a",
+      "currentRevision": "a",
+      "roots": [
+        "sibling"
+      ],
+      "requested": [
+        "mesh"
+      ],
+      "afterRevision": "a",
+      "expected": "refuse"
+    },
+    {
+      "id": "stale-pose-static-root",
+      "planRevision": "a",
+      "currentRevision": "b",
+      "roots": [
+        "mesh"
+      ],
+      "requested": [
+        "mesh"
+      ],
+      "afterRevision": "b",
+      "expected": "refuse"
+    },
+    {
+      "id": "changed-during-write",
+      "planRevision": "a",
+      "currentRevision": "a",
+      "roots": [
+        "mesh"
+      ],
+      "requested": [
+        "mesh"
+      ],
+      "afterRevision": "b",
+      "expected": "refuse"
+    },
+    {
+      "id": "multiple-owned",
+      "planRevision": "a",
+      "currentRevision": "a",
+      "roots": [
+        "mesh",
+        "second"
+      ],
+      "requested": [
+        "mesh",
+        "second"
+      ],
+      "afterRevision": "a",
+      "expected": "download"
+    },
+    {
+      "id": "second-unowned",
+      "planRevision": "a",
+      "currentRevision": "a",
+      "roots": [
+        "mesh"
+      ],
+      "requested": [
+        "mesh",
+        "second"
+      ],
+      "afterRevision": "a",
+      "expected": "refuse"
+    },
+    {
+      "id": "cancelled",
+      "planRevision": "a",
+      "currentRevision": "a",
+      "roots": [
+        "mesh"
+      ],
+      "requested": [
+        "mesh"
+      ],
+      "afterRevision": "a",
+      "cancelled": true,
+      "expected": "refuse"
+    }
+  ]
+}

@@ -9,8 +9,6 @@
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
-extern crate semio_framework_schema as framework_schema;
-extern crate semio_framework_value_derive as value_derive;
 
 use crate::windows::{diagrams, viewport};
 use semio_s_plugin_norm_app_surface::{StandardWindow, StandardWindows};
@@ -56,8 +54,8 @@ impl ArtifactViewer for En1991Viewer {
     type ConfigMutation = NoConfigMutation;
     type Presence = NoPresence;
     type PresenceMutation = NoPresenceMutation;
-    type Transient = crate::lanes::NormLaneTransient;
-    type TransientMutation = crate::lanes::NormLaneTransientMutation;
+    type Transient = lanes::NormLaneTransient;
+    type TransientMutation = lanes::NormLaneTransientMutation;
     type Command = En1991ViewCommand;
 
     const DIALECT: Dialect = EN1991_DIALECT;
@@ -105,7 +103,7 @@ impl ArtifactViewer for En1991Viewer {
         semio_s_plugin_norm_app_surface::viewer_ephemeral::<Self>(command, doc, transient)
     }
 
-    fn reference_birth()->Option<fn()->Result<En1991Snapshot,semio_plugin::Fault>>{Some(||{
+    fn reference_birth()->Option<fn()->Result<En1991Snapshot,Fault>>{Some(||{
         Ok(En1991Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De))
     })}
 
@@ -139,7 +137,7 @@ impl ArtifactViewer for En1991Viewer {
         match body_key {
             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if StandardWindows::viewer("en1991").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1991_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1991_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+            key if StandardWindows::viewer("en1991").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1991_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1991_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1991_field_meta)).map(semio_plugin::built_to_component_tree),
             key if handcrafted::is_body(key) => {
                 let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1991_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1991_inferences::live::progress(request.owner()));
                 handcrafted::render(key, &handcrafted::Cx { controller: None, locale: view_state.locale }, doc.snapshot, &report, &semio_plugin::TreeWindows::for_body(view_state, key)).map(semio_plugin::built_to_component_tree)
@@ -191,6 +189,8 @@ mod handcrafted_tests;
 //#endregion 🧪️Tests
 
 //#region 🪢️Mounts
+#[path = "../✏️editor/🏷️field-meta/🦀️.rs"]
+pub mod field_meta;
 #[path = "."]
 pub mod config {
     #[path = "🎚️config/🧬️schema/🦀️.rs"]

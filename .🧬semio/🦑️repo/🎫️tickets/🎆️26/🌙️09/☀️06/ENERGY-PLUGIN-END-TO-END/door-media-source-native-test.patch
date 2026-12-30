@@ -1,0 +1,80 @@
+--- a/🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/🪜️staging/🧪️tests/handback.rs
++++ b/🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/🪜️staging/🧪️tests/handback.rs
+@@ -378,3 +378,77 @@
+     let mut close=ControlledRetirement::new(authority).map_err(|(e,_)|e).unwrap();
+     for _ in 0..100_000{if close.terminal_is_empty(){break}let copy=close.next_copy_byte_demand().unwrap();let loan=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:close.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:close.next_release_byte_demand().unwrap(),maximum_depth:close.next_depth_demand().unwrap()};drive_reply(loan,64,|r|r.as_ref().map_or_else(|e:&semio_framework_value::OriginalRetirementFailure|e.retained_progress(),|s:&RetainedCloneStep|s.progress()),|effect,reply,recover|if recover{close.recover_step_into(4096,effect,reply)}else{close.step_into(4096,effect,reply)}).result.unwrap();}assert!(close.terminal_is_empty());
+ }
++
++#[test]
++fn duplicated_read_stages_and_returns_without_replacing_request_authority() {
++    let registry = SnapshotReadRegistryHandle::new();
++    let root = Arc::new(String::from("neutral"));
++    let original = ErasedSnapshotRead::new_captured(root.clone(), registry.try_issue(root.clone()).unwrap(), 9, [3; 32]).try_into_typed::<String>().ok().unwrap();
++    let original_id = original.lease_identity().unwrap();
++    let mut duplicate = None;
++    let denied = original.duplicate_original(&mut duplicate, RetainedCloneGrant::default());
++    assert_eq!(denied.work, 0);
++    assert!(duplicate.is_none());
++    let paid = original.duplicate_original(&mut duplicate, grant());
++    assert_eq!(paid.work, 1);
++    assert!(paid.result.is_ok());
++    let duplicate = duplicate.unwrap();
++    let duplicate_id = duplicate.lease_identity().unwrap();
++    assert_ne!((original_id.1, original_id.2), (duplicate_id.1, duplicate_id.2));
++    assert!(std::ptr::eq(original.get(), duplicate.get()));
++    let mut stage = SnapshotReadSourceStaging::default();
++    stage.begin(duplicate).ok().unwrap();
++    let mut source = None;
++    for _ in 0..256 { if stage.terminal_is_empty() { break; } turn(|effect| stage.step(&mut source, effect)); }
++    assert!(stage.terminal_is_empty());
++    let source = source.as_mut().unwrap();
++    assert!(std::ptr::eq(source.borrow().get(), root.as_ref()));
++    let mut returned = None;
++    for _ in 0..256 {
++        if source.terminal_is_empty() { break; }
++        let work = source.next_take_work_demand(4096).unwrap();
++        drive_reply(grant(), work, |r| r.as_ref().map_or_else(|e: &semio_framework_value::OriginalRetirementFailure| e.retained_progress(), |s: &RetainedCloneStep| s.progress()), |effect, reply, recover| {
++            if recover { source.recover_take_authority_into(&mut returned, 4096, effect, reply) } else { source.take_authority_into(&mut returned, 4096, effect, reply) }
++        }).result.unwrap();
++    }
++    assert!(source.terminal_is_empty());
++    let duplicate = returned.unwrap();
++    assert_eq!(duplicate.lease_identity(), Some(duplicate_id));
++    assert_eq!(original.lease_identity(), Some(original_id));
++    assert!(duplicate.return_to_registry());
++    assert!(original.return_to_registry());
++    for id in [duplicate_id, original_id] {
++        if let Ok(value) = registry.try_take(id.1, id.2) { drop(value); }
++    }
++    assert!(registry.terminal_is_empty());
++}
++
++#[test]
++fn cancelled_duplicate_admission_returns_the_same_read() {
++    let registry = SnapshotReadRegistryHandle::new();
++    let root = Arc::new(String::from("neutral"));
++    let original = ErasedSnapshotRead::new_captured(root.clone(), registry.try_issue(root.clone()).unwrap(), 9, [3; 32]).try_into_typed::<String>().ok().unwrap();
++    let original_id = original.lease_identity().unwrap();
++    let mut duplicate = None;
++    original.duplicate_original(&mut duplicate, grant()).result.unwrap();
++    let duplicate = duplicate.unwrap();
++    let duplicate_id = duplicate.lease_identity().unwrap();
++    let mut stage = SnapshotReadSourceStaging::default();
++    stage.begin(duplicate).ok().unwrap();
++    let mut source = None;
++    turn(|effect| stage.step(&mut source, effect));
++    let mut returned = None;
++    for _ in 0..256 {
++        if stage.terminal_is_empty() { break; }
++        turn(|effect| stage.close_step(&mut returned, &mut source, effect));
++    }
++    assert!(stage.terminal_is_empty());
++    assert!(source.is_none());
++    let duplicate = returned.unwrap();
++    assert_eq!(duplicate.lease_identity(), Some(duplicate_id));
++    assert_eq!(original.lease_identity(), Some(original_id));
++    assert!(duplicate.return_to_registry());
++    assert!(original.return_to_registry());
++    for id in [duplicate_id, original_id] { if let Ok(value) = registry.try_take(id.1, id.2) { drop(value); } }
++    assert!(registry.terminal_is_empty());
++}

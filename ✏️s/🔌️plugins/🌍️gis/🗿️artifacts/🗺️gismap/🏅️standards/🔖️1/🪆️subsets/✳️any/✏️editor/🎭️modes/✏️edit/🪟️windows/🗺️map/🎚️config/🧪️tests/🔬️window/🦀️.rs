@@ -184,6 +184,24 @@ fn gis_map_window_ownership_runtime_isolates_renders_and_reopens_two_map_windows
                 {
                     return Err("GIS Map render did not consume all isolated exact-window fields".into());
                 }
+                let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🗺️map/🎚️config/🧪️tests/🧫️fixtures/🔬️window/🔣️.json")).map_err(|error| error.to_string())?;
+                for case in fixture["utilityCases"].as_array().ok_or("missing utility cases")? {
+                    let mut host = view.clone();
+                    host.focused_window_id = case["focusedWindowId"].as_str().map(str::to_owned);
+                    host.active_utility_id = case["activeUtilityId"].as_str().map(str::to_owned);
+                    for (id, utility) in case["utilities"].as_object().ok_or("missing utilities")? {
+                        host.active_utility_by_window_id.insert(id.clone(), utility.as_str().map(str::to_owned));
+                    }
+                    for expected in case["expected"].as_array().ok_or("missing expected windows")? {
+                        let id = expected["windowId"].as_str().ok_or("missing window ID")?;
+                        let addressed = host.for_window_instance(id).ok_or("missing window instance")?;
+                        let scene = render(&mut app, &addressed, scope.cx()).await?;
+                        let descriptor: serde_json::Value = serde_json::from_str(&scene.map_descriptor_json).map_err(|error| error.to_string())?;
+                        if descriptor["editing"]["tool"] != expected["tool"] || scene.selection_method != expected["selectionMethod"].as_str().ok_or("missing selection method")? {
+                            return Err(format!("GIS Map utility leaked across window {id}"));
+                        }
+                    }
+                }
                 let left_measures = measures(&mut app, &left).await;
                 let right_measures = measures(&mut app, &right).await;
                 if select_value(&left_measures, "gis2d-play-window.render-mode").as_deref() != Some("vector")

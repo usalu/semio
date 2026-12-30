@@ -1,0 +1,727 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts
+@@ -20,6 +20,187 @@
+   return stampExtensionSession(EXTENSION_CLAIMS_CAPABILITY, `{"handles":[]}`, session);
+ }
+ 
++//#region 🚚️BinaryLane
++/** 📏️ Lane ceilings and the reserved probe, twins of `🦀️.rs`. A leaf is one content tree leaf, the largest block the lane moves at once. */
++export const EXTENSION_LANE_REQUEST_BODY_BYTES = 61_440;
++export const EXTENSION_LANE_HEADER_BYTES = 65_536 - EXTENSION_LANE_REQUEST_BODY_BYTES - 4;
++export const EXTENSION_LANE_LEAF_BYTES = 65_536;
++export const EXTENSION_LANE_DELIVERY_BYTES = 1_048_576;
++export const EXTENSION_LANE_PROBE_CAPABILITY = "extension.lane.probe";
++
++/** 📦️ Frames a request: header length (`u32` little endian), header JSON, body. */
++export function encodeExtensionLaneFrame(header: string, body: Uint8Array): Uint8Array {
++  const text = new TextEncoder().encode(header);
++  if (text.byteLength > EXTENSION_LANE_HEADER_BYTES || body.byteLength > EXTENSION_LANE_REQUEST_BODY_BYTES) throw new Error("extension.lane-frame");
++  const frame = new Uint8Array(4 + text.byteLength + body.byteLength);
++  new DataView(frame.buffer).setUint32(0, text.byteLength, true);
++  frame.set(text, 4);
++  frame.set(body, 4 + text.byteLength);
++  return frame;
++}
++
++/** 📭️ Header and body view of a request frame; throws for a truncated, oversized or non UTF-8 one. */
++export function decodeExtensionLaneFrame(frame: Uint8Array): { readonly header: string; readonly body: Uint8Array } {
++  const length = frame.byteLength < 4 ? -1 : new DataView(frame.buffer, frame.byteOffset, 4).getUint32(0, true);
++  if (length < 0 || length > EXTENSION_LANE_HEADER_BYTES || 4 + length > frame.byteLength || frame.byteLength - 4 - length > EXTENSION_LANE_REQUEST_BODY_BYTES) throw new Error("extension.lane-frame");
++  return { header: new TextDecoder("utf-8", { fatal: true }).decode(frame.subarray(4, 4 + length)), body: frame.subarray(4 + length) };
++}
++
++/** 🚪️ The raw-bytes door of one extension, as a loaded program's `invoke` offers it: one request frame in, one leaf out. */
++export type ExtensionLaneInvokeV1 = (capability: string, request: Uint8Array, context: { readonly signal?: AbortSignal }) => Promise<Uint8Array>;
++
++/** 🤝️ Leaves one delivery holds: what the requester asks for, at least one and at most the host ceiling. */
++export function extensionLaneDeliveryLeaves(ceilingBytes: number): number {
++  return Math.min(Math.max(Math.floor(ceilingBytes / EXTENSION_LANE_LEAF_BYTES), 1), EXTENSION_LANE_DELIVERY_BYTES / EXTENSION_LANE_LEAF_BYTES);
++}
++
++/** 🚛️ One delivery: leaves in order, never joined; `end` once a short or empty leaf closed the answer. */
++export interface ExtensionLaneDeliveryV1 {
++  readonly leaves: readonly Uint8Array[];
++  readonly nextLeaf: number;
++  readonly end: boolean;
++}
++
++/** 🧺️ Collects one delivery, one call per leaf, and stops between leaves once `signal` aborts. `frame` builds the request asking for a leaf. */
++export async function collectExtensionLaneDelivery(invoke: ExtensionLaneInvokeV1, capability: string, frame: (leaf: number) => Uint8Array, firstLeaf: number, ceilingBytes: number, context: { readonly signal?: AbortSignal } = {}): Promise<ExtensionLaneDeliveryV1> {
++  const limit = extensionLaneDeliveryLeaves(ceilingBytes);
++  const leaves: Uint8Array[] = [];
++  let end = false;
++  while (!end && leaves.length < limit) {
++    context.signal?.throwIfAborted();
++    const leaf = await invoke(capability, frame(firstLeaf + leaves.length), context);
++    context.signal?.throwIfAborted();
++    if (leaf.byteLength > EXTENSION_LANE_LEAF_BYTES) throw new Error("extension.lane-leaf");
++    if (leaf.byteLength > 0) leaves.push(leaf);
++    end = leaf.byteLength < EXTENSION_LANE_LEAF_BYTES;
++  }
++  return { leaves, nextLeaf: firstLeaf + leaves.length, end };
++}
++
++/** 🎯️ What the lane must reach before content references are fed through it. */
++export const EXTENSION_LANE_TARGETS = Object.freeze({ minimumMegabytesPerSecond: 20, maximumProgressGapMs: 250, maximumCancelMs: 100 });
++
++/** ⚗️ The leaves per delivery a measurement compares. */
++export const EXTENSION_LANE_MEASURED_LEAVES: readonly number[] = Object.freeze([1, 4, 16]);
++
++/** 🚛️ The numbers of one delivery size; `failures` is empty exactly when every target is met. */
++export interface ExtensionLaneDeliveryReportV1 {
++  readonly leaves: number;
++  readonly megabytesPerSecond: number;
++  readonly worstProgressGapMs: number;
++  readonly worstCallMs: number;
++  readonly worstCancelMs: number;
++  readonly failures: readonly string[];
++}
++
++/** 🧾️ One measurement run. `ceilingBytes` is the largest measured delivery that met every target, 0 when none did. */
++export interface ExtensionLaneReportV1 {
++  readonly inMegabytesPerSecond: number;
++  readonly meanLeafCallMs: number;
++  readonly deliveries: readonly ExtensionLaneDeliveryReportV1[];
++  readonly ceilingBytes: number;
++  readonly failures: readonly string[];
++}
++
++export interface ExtensionLaneMeasureOptionsV1 {
++  readonly inBytes?: number;
++  readonly outBytes?: number;
++  readonly inFlight?: number;
++  readonly cancelTrials?: number;
++  readonly now?: () => number;
++  readonly defer?: (run: () => void, ms: number) => void;
++  readonly onProgress?: (direction: "in" | "out", bytes: number, total: number) => void;
++}
++
++/** ⏱️ Feeds `inBytes` in, then for each measured delivery size reads `outBytes` back and aborts `cancelTrials` deliveries through the probe. MB is 10⁶ bytes. */
++export async function measureExtensionLane(invoke: ExtensionLaneInvokeV1, options: ExtensionLaneMeasureOptionsV1 = {}): Promise<ExtensionLaneReportV1> {
++  const { inBytes = 100_000_000, outBytes = 100_000_000, inFlight = 4, cancelTrials = 20, now = () => performance.now(), defer = (run: () => void, ms: number) => void setTimeout(run, ms), onProgress } = options;
++  const { minimumMegabytesPerSecond, maximumProgressGapMs, maximumCancelMs } = EXTENSION_LANE_TARGETS;
++  const megabytesPerSecond = (bytes: number, since: number) => bytes / 1000 / Math.max(now() - since, Number.EPSILON);
++  const request = (answerBytes: number, leaf: number, body: Uint8Array) => encodeExtensionLaneFrame(`{"answerBytes":${answerBytes},"leaf":${leaf}}`, body);
++  const send = async (body: Uint8Array) => {
++    const answer = await invoke(EXTENSION_LANE_PROBE_CAPABILITY, request(0, 0, body), {});
++    if (answer.byteLength !== 4 || new DataView(answer.buffer, answer.byteOffset, 4).getUint32(0, true) !== body.byteLength) throw new Error("extension.lane-probe-mismatch");
++  };
++  const empty = new Uint8Array(0);
++  await send(empty);
++  const chunk = new Uint8Array(EXTENSION_LANE_REQUEST_BODY_BYTES).fill(167);
++  const inStarted = now();
++  let claimed = 0;
++  let sent = 0;
++  const lane = async () => {
++    while (claimed < inBytes) {
++      const size = Math.min(chunk.byteLength, inBytes - claimed);
++      claimed += size;
++      await send(chunk.subarray(0, size));
++      sent += size;
++      onProgress?.("in", sent, inBytes);
++    }
++  };
++  await Promise.all(Array.from({ length: inFlight }, lane));
++  const inMegabytesPerSecond = megabytesPerSecond(inBytes, inStarted);
++  const deliveries: ExtensionLaneDeliveryReportV1[] = [];
++  let calls = 0;
++  let callMs = 0;
++  for (const leaves of EXTENSION_LANE_MEASURED_LEAVES) {
++    const ceiling = leaves * EXTENSION_LANE_LEAF_BYTES;
++    let worstCallMs = 0;
++    const timed: ExtensionLaneInvokeV1 = async (capability, frame, context) => {
++      const started = now();
++      const leaf = await invoke(capability, frame, context);
++      const took = now() - started;
++      worstCallMs = Math.max(worstCallMs, took);
++      calls += 1;
++      callMs += took;
++      return leaf;
++    };
++    const deliver = async (bytes: number, signal?: AbortSignal) => {
++      const delivery = await collectExtensionLaneDelivery(timed, EXTENSION_LANE_PROBE_CAPABILITY, (leaf) => request(bytes, leaf, empty), 0, ceiling, { signal });
++      if (delivery.leaves.reduce((total, leaf) => total + leaf.byteLength, 0) !== bytes) throw new Error("extension.lane-probe-mismatch");
++    };
++    let worstProgressGapMs = 0;
++    const started = now();
++    let last = started;
++    for (let done = 0; done < outBytes; ) {
++      const size = Math.min(ceiling, outBytes - done);
++      await deliver(size);
++      const at = now();
++      worstProgressGapMs = Math.max(worstProgressGapMs, at - last);
++      last = at;
++      done += size;
++      onProgress?.("out", done, outBytes);
++    }
++    const throughput = megabytesPerSecond(outBytes, started);
++    const full = now();
++    await deliver(ceiling);
++    const deliveryMs = now() - full;
++    let worstCancelMs = 0;
++    let landed = 0;
++    for (let trial = 0; trial < cancelTrials; trial += 1) {
++      const controller = new AbortController();
++      let aborted: number | undefined;
++      const call = deliver(ceiling, controller.signal);
++      defer(() => { aborted = now(); controller.abort(); }, (deliveryMs * trial) / cancelTrials);
++      await call.catch((error: unknown) => { if (!controller.signal.aborted) throw error; });
++      if (aborted !== undefined) {
++        landed += 1;
++        worstCancelMs = Math.max(worstCancelMs, now() - aborted);
++      }
++    }
++    const failures = [
++      ...(throughput >= minimumMegabytesPerSecond ? [] : ["out-throughput"]),
++      ...(worstProgressGapMs <= maximumProgressGapMs ? [] : ["progress-gap"]),
++      ...(worstCancelMs <= maximumCancelMs ? [] : ["cancel-latency"]),
++      ...(cancelTrials === 0 || landed > 0 ? [] : ["cancel-unexercised"]),
++    ];
++    deliveries.push({ leaves, megabytesPerSecond: throughput, worstProgressGapMs, worstCallMs, worstCancelMs, failures });
++  }
++  const ceilingBytes = Math.max(0, ...deliveries.filter((delivery) => delivery.failures.length === 0).map((delivery) => delivery.leaves * EXTENSION_LANE_LEAF_BYTES));
++  const failures = [...(inMegabytesPerSecond >= minimumMegabytesPerSecond ? [] : ["in-throughput"]), ...(ceilingBytes > 0 ? [] : ["no-delivery-size-passes"])];
++  return { inMegabytesPerSecond, meanLeafCallMs: callMs / Math.max(calls, 1), deliveries, ceilingBytes, failures };
++}
++//#endregion 🚚️BinaryLane
++
+ /** 📨️ Sends one request to one extension; the answer is dropped. */
+ export type ExtensionDeliveryV1 = (capability: string, request: string) => Promise<unknown>;
+ 
+--- a/🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🦀️.rs
+@@ -72,6 +72,100 @@
+ }
+ //#endregion 🧭️PureRouting
+ 
++//#region 🚚️BinaryLane
++/// 📏️ The largest body one lane request carries: with its header it fills one contiguous guest request.
++pub const EXTENSION_LANE_REQUEST_BODY_BYTES: usize = 61_440;
++/// 📏️ The largest lane header, so a full frame never exceeds [`EXTENSION_REQUEST_CEILING_BYTES`].
++pub const EXTENSION_LANE_HEADER_BYTES: usize = EXTENSION_REQUEST_CEILING_BYTES - EXTENSION_LANE_REQUEST_BODY_BYTES - 4;
++/// 📏️ One content tree leaf, the largest answer one lane call carries.
++pub const EXTENSION_LANE_LEAF_BYTES: usize = 65_536;
++/// 📏️ The host ceiling of one delivery.
++pub const EXTENSION_LANE_DELIVERY_BYTES: usize = 1_048_576;
++/// 📡️ Reserved capability every extension answers with the leaf asked for, so the lane can be measured.
++pub const EXTENSION_LANE_PROBE_CAPABILITY: &str = "extension.lane.probe";
++
++/// 📦️ Frames a request: header length (`u32` little endian), header JSON, body. `None` past either ceiling.
++pub fn encode_extension_lane_frame(header: &str, body: &[u8]) -> Option<Vec<u8>> {
++    if header.len() > EXTENSION_LANE_HEADER_BYTES || body.len() > EXTENSION_LANE_REQUEST_BODY_BYTES {
++        return None;
++    }
++    let mut frame = Vec::with_capacity(4 + header.len() + body.len());
++    frame.extend_from_slice(&u32::try_from(header.len()).ok()?.to_le_bytes());
++    frame.extend_from_slice(header.as_bytes());
++    frame.extend_from_slice(body);
++    Some(frame)
++}
++
++/// 📭️ Borrows header and body of a request frame; `None` for a truncated, oversized or non UTF-8 one.
++pub fn decode_extension_lane_frame(frame: &[u8]) -> Option<(&str, &[u8])> {
++    let length = usize::try_from(u32::from_le_bytes(frame.get(..4)?.try_into().ok()?)).ok()?;
++    if length > EXTENSION_LANE_HEADER_BYTES {
++        return None;
++    }
++    let header = std::str::from_utf8(frame.get(4..4 + length)?).ok()?;
++    let body = &frame[4 + length..];
++    (body.len() <= EXTENSION_LANE_REQUEST_BODY_BYTES).then_some((header, body))
++}
++
++/// 🤝️ Leaves one delivery holds: what the requester asks for, at least one and at most the host ceiling.
++pub fn extension_lane_delivery_leaves(ceiling_bytes: usize) -> usize {
++    (ceiling_bytes / EXTENSION_LANE_LEAF_BYTES).clamp(1, EXTENSION_LANE_DELIVERY_BYTES / EXTENSION_LANE_LEAF_BYTES)
++}
++
++/// 🚛️ One delivery being collected: leaves in order, never joined, one call per leaf.
++#[derive(Debug)]
++pub struct ExtensionLaneDelivery {
++    leaves: Vec<Vec<u8>>,
++    first_leaf: u64,
++    limit: usize,
++    end: bool,
++}
++
++impl ExtensionLaneDelivery {
++    /// 🆕️ A delivery starting at `first_leaf` under the negotiated ceiling.
++    pub fn new(first_leaf: u64, ceiling_bytes: usize) -> Self {
++        Self { leaves: Vec::new(), first_leaf, limit: extension_lane_delivery_leaves(ceiling_bytes), end: false }
++    }
++
++    /// 🔎️ The leaf to ask for next; `None` once the delivery is full or the answer ended.
++    pub fn wanted(&self) -> Option<u64> {
++        (!self.end && self.leaves.len() < self.limit).then(|| self.next_leaf())
++    }
++
++    /// ➕️ Takes the answered leaf; a short or empty one ends the answer.
++    pub fn accept(&mut self, leaf: Vec<u8>) {
++        self.end = leaf.len() < EXTENSION_LANE_LEAF_BYTES;
++        if !leaf.is_empty() {
++            self.leaves.push(leaf);
++        }
++    }
++
++    /// ⏭️ Where the following delivery starts.
++    pub fn next_leaf(&self) -> u64 {
++        self.first_leaf + self.leaves.len() as u64
++    }
++
++    /// 🏁️ Whether the answer ended within this delivery.
++    pub fn is_end(&self) -> bool {
++        self.end
++    }
++
++    /// 🍃️ The collected leaves.
++    pub fn into_leaves(self) -> Vec<Vec<u8>> {
++        self.leaves
++    }
++}
++
++/// ⚖️ The lane twin of [`settle_extension_answer`]: the answer stays raw bytes and is at most one leaf.
++pub fn settle_extension_lane_answer(answer: ExtensionAnswer, extension_id: &str, capability: &str, instance: u32, decode_fault: impl Fn(&[u8]) -> Option<Fault>) -> Result<Vec<u8>, Fault> {
++    match answer {
++        ExtensionAnswer::Ok(bytes) if bytes.len() <= EXTENSION_LANE_LEAF_BYTES => Ok(bytes),
++        ExtensionAnswer::Ok(bytes) => Err(extension_fault("extension.lane-leaf", format!("{capability} answer of {} B from {extension_id} exceeds one {EXTENSION_LANE_LEAF_BYTES}-byte leaf", bytes.len()), extension_id, Some(instance))),
++        other => settle_extension_answer(other, extension_id, capability, instance, decode_fault).map(String::into_bytes),
++    }
++}
++//#endregion 🚚️BinaryLane
++
+ //#region 🎟️SessionClaims
+ /// 🎟️ Reserved capability through which a requester states every handle its session still holds; an empty list ends the session.
+ pub const EXTENSION_CLAIMS_CAPABILITY: &str = "extension.claims";
+@@ -157,6 +251,47 @@
+     }
+ 
+     #[test]
++    fn lane_frames_and_limits_follow_the_shared_fixture() {
++        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️binary-lane.json")).unwrap();
++        let bytes = |hex: &str| (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap()).collect::<Vec<u8>>();
++        let limit = |name: &str| fixture["limits"][name].as_u64().unwrap() as usize;
++        assert_eq!((limit("requestBodyBytes"), limit("headerBytes")), (EXTENSION_LANE_REQUEST_BODY_BYTES, EXTENSION_LANE_HEADER_BYTES));
++        assert_eq!((limit("leafBytes"), limit("deliveryBytes")), (EXTENSION_LANE_LEAF_BYTES, EXTENSION_LANE_DELIVERY_BYTES));
++        assert_eq!(fixture["probeCapability"].as_str(), Some(EXTENSION_LANE_PROBE_CAPABILITY));
++        for row in fixture["frames"].as_array().unwrap() {
++            let (header, body, frame) = (row["header"].as_str().unwrap(), bytes(row["body"].as_str().unwrap()), bytes(row["frame"].as_str().unwrap()));
++            assert_eq!(encode_extension_lane_frame(header, &body).unwrap(), frame);
++            assert_eq!(decode_extension_lane_frame(&frame), Some((header, body.as_slice())));
++        }
++        for row in fixture["malformed"].as_array().unwrap() {
++            assert_eq!(decode_extension_lane_frame(&bytes(row.as_str().unwrap())), None, "{row}");
++        }
++        let full = vec![255; EXTENSION_LANE_REQUEST_BODY_BYTES];
++        let header = "h".repeat(EXTENSION_LANE_HEADER_BYTES);
++        assert_eq!(encode_extension_lane_frame(&header, &full).unwrap().len(), EXTENSION_REQUEST_CEILING_BYTES);
++        assert_eq!(encode_extension_lane_frame("", &vec![0; EXTENSION_LANE_REQUEST_BODY_BYTES + 1]), None);
++        let settle = |length: usize| settle_extension_lane_answer(ExtensionAnswer::Ok(vec![255; length]), "x", "lane", 1, |_| None);
++        assert_eq!(settle(EXTENSION_LANE_LEAF_BYTES).unwrap().len(), EXTENSION_LANE_LEAF_BYTES);
++        assert_eq!(settle(EXTENSION_LANE_LEAF_BYTES + 1).unwrap_err().code.0, "extension.lane-leaf");
++    }
++
++    #[test]
++    fn lane_deliveries_follow_the_shared_fixture() {
++        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/🔣️binary-lane.json")).unwrap();
++        for row in fixture["deliveries"].as_array().unwrap() {
++            let number = |name: &str| row[name].as_u64().unwrap();
++            let total = number("totalBytes") as usize;
++            let mut delivery = ExtensionLaneDelivery::new(number("firstLeaf"), number("ceilingBytes") as usize);
++            while let Some(leaf) = delivery.wanted() {
++                delivery.accept(vec![167; total.saturating_sub(leaf as usize * EXTENSION_LANE_LEAF_BYTES).min(EXTENSION_LANE_LEAF_BYTES)]);
++            }
++            assert_eq!((delivery.next_leaf(), delivery.is_end()), (number("nextLeaf"), row["end"].as_bool().unwrap()), "{row}");
++            let lengths: Vec<u64> = delivery.into_leaves().iter().map(|leaf| leaf.len() as u64).collect();
++            assert_eq!(lengths, row["leafBytes"].as_array().unwrap().iter().map(|length| length.as_u64().unwrap()).collect::<Vec<_>>(), "{row}");
++        }
++    }
++
++    #[test]
+     fn session_stamps_and_targets_follow_the_shared_fixture() {
+         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔣️extension-claims.json")).unwrap();
+         assert_eq!(fixture["capability"].as_str(), Some(EXTENSION_CLAIMS_CAPABILITY));
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🧪️tests/🧫️fixtures/🔣️binary-lane.json
+@@ -0,0 +1,57 @@
++{
++  "limits": {
++    "requestBodyBytes": 61440,
++    "headerBytes": 4092,
++    "leafBytes": 65536,
++    "deliveryBytes": 1048576
++  },
++  "targets": {
++    "minimumMegabytesPerSecond": 20,
++    "maximumProgressGapMs": 250,
++    "maximumCancelMs": 100
++  },
++  "probeCapability": "extension.lane.probe",
++  "measuredLeaves": [1, 4, 16],
++  "probeRequest": {
++    "answerBytes": 200000,
++    "leaf": 3
++  },
++  "frames": [
++    {
++      "header": "",
++      "body": "",
++      "frame": "00000000"
++    },
++    {
++      "header": "{}",
++      "body": "",
++      "frame": "020000007b7d"
++    },
++    {
++      "header": "{\"answerBytes\":16,\"leaf\":0}",
++      "body": "010203",
++      "frame": "1b0000007b22616e737765724279746573223a31362c226c656166223a307d010203"
++    },
++    {
++      "header": "{\"name\":\"Würfel\"}",
++      "body": "00ff80c3",
++      "frame": "120000007b226e616d65223a2257c3bc7266656c227d00ff80c3"
++    }
++  ],
++  "malformed": [
++    "",
++    "000000",
++    "020000007b",
++    "fd0f0000",
++    "01000000ff"
++  ],
++  "deliveries": [
++    {"totalBytes": 0, "firstLeaf": 0, "ceilingBytes": 1048576, "leafBytes": [], "nextLeaf": 0, "end": true},
++    {"totalBytes": 3, "firstLeaf": 0, "ceilingBytes": 1048576, "leafBytes": [3], "nextLeaf": 1, "end": true},
++    {"totalBytes": 131072, "firstLeaf": 0, "ceilingBytes": 1048576, "leafBytes": [65536, 65536], "nextLeaf": 2, "end": true},
++    {"totalBytes": 200000, "firstLeaf": 0, "ceilingBytes": 131072, "leafBytes": [65536, 65536], "nextLeaf": 2, "end": false},
++    {"totalBytes": 200000, "firstLeaf": 2, "ceilingBytes": 1048576, "leafBytes": [65536, 3392], "nextLeaf": 4, "end": true},
++    {"totalBytes": 200000, "firstLeaf": 0, "ceilingBytes": 1, "leafBytes": [65536], "nextLeaf": 1, "end": false},
++    {"totalBytes": 2000000, "firstLeaf": 0, "ceilingBytes": 4194304, "leafBytes": [65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536, 65536], "nextLeaf": 16, "end": false}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🧬️schema/🔣️.json
+@@ -0,0 +1,36 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/framework/kernel/extension-routing/schema.json",
++  "title": "ExtensionBinaryLane",
++  "description": "A lane request is one frame: a u32 little endian header length, that many bytes of UTF-8 JSON header, then the raw body. A lane answer is one raw content tree leaf per call; the host collects leaves into deliveries. This schema fixes the limits, the probe header, the shared frame rows and the delivery rows.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["limits", "targets", "probeCapability", "measuredLeaves", "probeRequest", "frames", "malformed", "deliveries"],
++  "properties": {
++    "limits": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["requestBodyBytes", "headerBytes", "leafBytes", "deliveryBytes"],
++      "properties": { "requestBodyBytes": { "const": 61440 }, "headerBytes": { "const": 4092 }, "leafBytes": { "const": 65536 }, "deliveryBytes": { "const": 1048576 } }
++    },
++    "targets": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["minimumMegabytesPerSecond", "maximumProgressGapMs", "maximumCancelMs"],
++      "properties": { "minimumMegabytesPerSecond": { "type": "number" }, "maximumProgressGapMs": { "type": "number" }, "maximumCancelMs": { "type": "number" } }
++    },
++    "probeCapability": { "const": "extension.lane.probe" },
++    "measuredLeaves": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 16 } },
++    "probeRequest": { "type": "object", "additionalProperties": false, "required": ["answerBytes", "leaf"], "properties": { "answerBytes": { "$ref": "#/definitions/count" }, "leaf": { "$ref": "#/definitions/count" } } },
++    "frames": {
++      "type": "array",
++      "items": { "type": "object", "additionalProperties": false, "required": ["header", "body", "frame"], "properties": { "header": { "type": "string" }, "body": { "$ref": "#/definitions/hex" }, "frame": { "$ref": "#/definitions/hex" } } }
++    },
++    "malformed": { "type": "array", "items": { "$ref": "#/definitions/hex" } },
++    "deliveries": {
++      "type": "array",
++      "items": { "type": "object", "additionalProperties": false, "required": ["totalBytes", "firstLeaf", "ceilingBytes", "leafBytes", "nextLeaf", "end"], "properties": { "totalBytes": { "$ref": "#/definitions/count" }, "firstLeaf": { "$ref": "#/definitions/count" }, "ceilingBytes": { "$ref": "#/definitions/count" }, "leafBytes": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 65536 } }, "nextLeaf": { "$ref": "#/definitions/count" }, "end": { "type": "boolean" } } }
++    }
++  },
++  "definitions": { "hex": { "type": "string", "pattern": "^([0-9a-f]{2})*$" }, "count": { "type": "integer", "minimum": 0 } }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -134,6 +134,7 @@
+   engineSuite("🗣️dialog-origin"),
+   engineSuite("🛡️runtime-admission"),
+   engineSuite("🪝️extension-invocation"),
++  engineSuite("🚚️extension-lane"),
+   engineSuite("🔁️refresh-coalescing"),
+   engineSuite("🗃️shell-store-reducer"),
+   engineSuite("🪦️sealed-chrome-target"),
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚚️extension-lane/🟦️.ts
+@@ -0,0 +1,100 @@
++/** 🚚️ Raw-bytes extension lane: framing against Node's `Buffer`, limits against Ajv, deliveries of content tree leaves, and the measurement harness over a simulated clock. */
++import Ajv from "ajv";
++import { describe, expect, it } from "vitest";
++import { blake3Hex } from "../../../../../../../🔨️modules/🔏️hash/🟦️.ts";
++import { BYTE_CHUNK_BYTES, byteLink, byteLinks } from "../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++import { collectExtensionLaneDelivery, decodeExtensionLaneFrame, encodeExtensionLaneFrame, EXTENSION_LANE_DELIVERY_BYTES, EXTENSION_LANE_HEADER_BYTES, EXTENSION_LANE_LEAF_BYTES, EXTENSION_LANE_MEASURED_LEAVES, EXTENSION_LANE_PROBE_CAPABILITY, EXTENSION_LANE_REQUEST_BODY_BYTES, EXTENSION_LANE_TARGETS, measureExtensionLane, type ExtensionLaneInvokeV1 } from "../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
++import fixture from "../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🧪️tests/🧫️fixtures/🔣️binary-lane.json";
++import schema from "../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🧬️schema/🔣️.json";
++
++const bytes = (hex: string) => new Uint8Array(Buffer.from(hex, "hex"));
++const probeLeaf = (total: number, leaf: number) => new Uint8Array(Math.max(Math.min(total - leaf * EXTENSION_LANE_LEAF_BYTES, EXTENSION_LANE_LEAF_BYTES), 0)).fill(167);
++const header = (request: Uint8Array) => JSON.parse(decodeExtensionLaneFrame(request).header) as { answerBytes: number; leaf: number };
++
++function loopback(msPerCall: number) {
++  let clock = 0;
++  let pendingAbort: (() => void) | undefined;
++  const invoke: ExtensionLaneInvokeV1 = async (capability, request) => {
++    expect(capability).toBe(EXTENSION_LANE_PROBE_CAPABILITY);
++    expect(request.byteLength).toBeLessThanOrEqual(65_536);
++    const { answerBytes, leaf } = header(request);
++    await Promise.resolve();
++    pendingAbort?.();
++    pendingAbort = undefined;
++    clock += msPerCall;
++    if (answerBytes > 0) return probeLeaf(answerBytes, leaf);
++    const received = new Uint8Array(4);
++    new DataView(received.buffer).setUint32(0, decodeExtensionLaneFrame(request).body.byteLength, true);
++    return received;
++  };
++  return { invoke, now: () => clock, defer: (run: () => void) => { pendingAbort = run; } };
++}
++
++describe("extension binary lane", () => {
++  it("shares limits, targets and request frames with Rust", () => {
++    expect(new Ajv().validate(schema, fixture)).toBe(true);
++    expect(fixture.limits).toEqual({ requestBodyBytes: EXTENSION_LANE_REQUEST_BODY_BYTES, headerBytes: EXTENSION_LANE_HEADER_BYTES, leafBytes: EXTENSION_LANE_LEAF_BYTES, deliveryBytes: EXTENSION_LANE_DELIVERY_BYTES });
++    expect(EXTENSION_LANE_LEAF_BYTES).toBe(BYTE_CHUNK_BYTES);
++    expect(fixture.targets).toEqual(EXTENSION_LANE_TARGETS);
++    expect(fixture.measuredLeaves).toEqual(EXTENSION_LANE_MEASURED_LEAVES);
++    for (const row of fixture.frames) {
++      const length = Buffer.alloc(4);
++      length.writeUInt32LE(Buffer.byteLength(row.header));
++      expect(Buffer.concat([length, Buffer.from(row.header), Buffer.from(row.body, "hex")]).toString("hex")).toBe(row.frame);
++      expect(Buffer.from(encodeExtensionLaneFrame(row.header, bytes(row.body))).toString("hex")).toBe(row.frame);
++      const decoded = decodeExtensionLaneFrame(bytes(row.frame));
++      expect([decoded.header, Buffer.from(decoded.body).toString("hex")]).toEqual([row.header, row.body]);
++    }
++    for (const row of fixture.malformed) expect(() => decodeExtensionLaneFrame(bytes(row))).toThrow();
++    expect(() => encodeExtensionLaneFrame("", new Uint8Array(EXTENSION_LANE_REQUEST_BODY_BYTES + 1))).toThrow("extension.lane-frame");
++  });
++
++  it("collects the shared delivery rows and stops between leaves when cancelled", async () => {
++    const serve = (total: number): ExtensionLaneInvokeV1 => async (_capability, request) => probeLeaf(total, header(request).leaf);
++    const frame = (leaf: number) => encodeExtensionLaneFrame(`{"answerBytes":0,"leaf":${leaf}}`, new Uint8Array(0));
++    for (const row of fixture.deliveries) {
++      const delivery = await collectExtensionLaneDelivery(serve(row.totalBytes), "lane", frame, row.firstLeaf, row.ceilingBytes);
++      expect([delivery.leaves.map((leaf) => leaf.byteLength), delivery.nextLeaf, delivery.end]).toEqual([row.leafBytes, row.nextLeaf, row.end]);
++    }
++    const controller = new AbortController();
++    const asked: number[] = [];
++    const cancelling: ExtensionLaneInvokeV1 = async (_capability, request) => {
++      asked.push(header(request).leaf);
++      if (asked.length === 2) controller.abort();
++      return probeLeaf(1_000_000, header(request).leaf);
++    };
++    await expect(collectExtensionLaneDelivery(cancelling, "lane", frame, 0, EXTENSION_LANE_DELIVERY_BYTES, { signal: controller.signal })).rejects.toThrow();
++    expect(asked).toEqual([0, 1]);
++    const oversized: ExtensionLaneInvokeV1 = async () => new Uint8Array(EXTENSION_LANE_LEAF_BYTES + 1);
++    await expect(collectExtensionLaneDelivery(oversized, "lane", frame, 0, 1)).rejects.toThrow("extension.lane-leaf");
++  });
++
++  it("delivers the chunks of a byte tree", async () => {
++    const file = Uint8Array.from({ length: 200_000 }, (_, at) => at % 251);
++    const chunks = Array.from({ length: Math.ceil(file.byteLength / BYTE_CHUNK_BYTES) }, (_, at) => file.subarray(at * BYTE_CHUNK_BYTES, (at + 1) * BYTE_CHUNK_BYTES));
++    const node = Uint8Array.from(Buffer.concat(chunks.map((chunk) => Buffer.from(blake3Hex(chunk), "hex"))));
++    const links = byteLinks(byteLink({ root: blake3Hex(node), byteSize: file.byteLength })!, node)!;
++    const blobs = new Map(chunks.map((chunk) => [blake3Hex(chunk), chunk]));
++    const invoke: ExtensionLaneInvokeV1 = async (_capability, request) => {
++      const link = links[header(request).leaf];
++      return link ? blobs.get(link.hash)! : new Uint8Array(0);
++    };
++    const delivery = await collectExtensionLaneDelivery(invoke, "lane", (leaf) => encodeExtensionLaneFrame(`{"leaf":${leaf}}`, new Uint8Array(0)), 0, EXTENSION_LANE_DELIVERY_BYTES);
++    expect(Buffer.concat(delivery.leaves).equals(Buffer.from(file))).toBe(true);
++    expect(delivery.leaves.map((leaf, at) => byteLinks(links[at]!, leaf))).toEqual(links.map(() => []));
++  });
++
++  it("compares delivery sizes and names every missed target of a slow lane", async () => {
++    const sizes = { inBytes: 200_000, outBytes: 3_000_000, inFlight: 1, cancelTrials: 3 };
++    const fastLane = loopback(1);
++    const fast = await measureExtensionLane(fastLane.invoke, { ...sizes, now: fastLane.now, defer: fastLane.defer });
++    expect(fast.failures).toEqual([]);
++    expect(fast.deliveries.map((delivery) => [delivery.leaves, delivery.failures])).toEqual([[1, []], [4, []], [16, []]]);
++    expect(fast.ceilingBytes).toBe(EXTENSION_LANE_DELIVERY_BYTES);
++    const slowLane = loopback(400);
++    const slow = await measureExtensionLane(slowLane.invoke, { ...sizes, now: slowLane.now, defer: slowLane.defer });
++    expect(slow.failures).toEqual(["in-throughput", "no-delivery-size-passes"]);
++    for (const delivery of slow.deliveries) expect(delivery.failures).toEqual(["out-throughput", "progress-gap", "cancel-latency"]);
++    expect(slow.meanLeafCallMs).toBe(400);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+@@ -274,6 +274,12 @@
+     #[cfg(not(target_arch = "wasm32"))]
+     pub async fn dispatch_invoke_extension(&self, instance_id: u32, extension_id: &str, capability: &str, request_json: &str, req: u64) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
+         extension_invoke::dispatch_native(self, instance_id, extension_id, capability, request_json, req).await
++    }
++
++    /// 🚚️ One delivery over the raw-bytes lane to an extension of this program: `frame` builds the request for a leaf, `cancelled` is read between leaves.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub async fn invoke_extension_lane(&self, instance_id: u32, extension_id: &str, capability: &str, delivery: semio_framework::kernel::extension_routing::ExtensionLaneDelivery, frame: impl Fn(u64) -> Vec<u8>, cancelled: impl Fn() -> bool) -> Result<semio_framework::kernel::extension_routing::ExtensionLaneDelivery, semio_framework::kernel::Fault> {
++        extension_invoke::invoke_lane(self, instance_id, extension_id, capability, delivery, frame, cancelled).await
+     }
+ 
+     /// 📨️ Sends one inbound `Event::Request` (from the shell instance `origin`) to this extension's live `instance` and reads the actor's `Effect::Respond` for it out of the same exchange; a refused or failed exchange is `Failed`.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🔀️extension-invoke/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🔀️extension-invoke/🦀️.rs
+@@ -5,7 +5,7 @@
+ 
+ use semio_framework::kernel::extension_routing::{extension_session, stamp_extension_session, ExtensionSessions, EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES};
+ #[cfg(not(target_arch = "wasm32"))]
+-use semio_framework::kernel::extension_routing::{extension_release_request, EXTENSION_CLAIMS_CAPABILITY};
++use semio_framework::kernel::extension_routing::{extension_release_request, settle_extension_lane_answer, ExtensionLaneDelivery, EXTENSION_CLAIMS_CAPABILITY};
+ 
+ /// 🗺️ The extensions each requester session reached, and the closed sessions still owed to them.
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -80,10 +80,32 @@
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+ async fn invoke_answer(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, request_json: &str) -> Result<String, Fault> {
++    let answer = exchange(requester, instance_id, extension_id, capability, request_json.as_bytes().to_vec()).await?;
++    settle_extension_answer(answer, extension_id, capability, instance_id, |bytes| wasm_program_exchange::fault_from_pack(bytes))
++}
++
++/// 🚚️ Fills one delivery, one exchange per leaf, straight to the host; no requester turn and no JSON.
++#[cfg(not(target_arch = "wasm32"))]
++pub(super) async fn invoke_lane(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, mut delivery: ExtensionLaneDelivery, frame: impl Fn(u64) -> Vec<u8>, cancelled: impl Fn() -> bool) -> Result<ExtensionLaneDelivery, Fault> {
++    let stopped = || extension_fault("extension.request-cancelled", format!("{capability} delivery from {extension_id} was cancelled"), extension_id, Some(instance_id));
++    while let Some(leaf) = delivery.wanted() {
++        if cancelled() {
++            return Err(stopped());
++        }
++        let answer = exchange(requester, instance_id, extension_id, capability, frame(leaf)).await?;
++        delivery.accept(settle_extension_lane_answer(answer, extension_id, capability, instance_id, |bytes| wasm_program_exchange::fault_from_pack(bytes))?);
++    }
++    if cancelled() {
++        return Err(stopped());
++    }
++    Ok(delivery)
++}
++
++#[cfg(not(target_arch = "wasm32"))]
++async fn exchange(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, payload: Vec<u8>) -> Result<ExtensionAnswer, Fault> {
+     let target = extension_splice::extension_invoke_target(extension_id);
+-    let route = route_extension_invoke(target.as_ref().map(|target| ExtensionTarget { host: target.host.as_deref(), instance: target.instance }), &requester.plugin_id, instance_id, extension_id, capability, request_json.len())?;
++    let route = route_extension_invoke(target.as_ref().map(|target| ExtensionTarget { host: target.host.as_deref(), instance: target.instance }), &requester.plugin_id, instance_id, extension_id, capability, payload.len())?;
+     let target = target.expect("a routed extension has a target");
+-    let payload = request_json.as_bytes().to_vec();
+     let sequence = || semio_framework::kernel::RequestId(INBOUND_REQUEST_SEQUENCE.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+     let activate = || async {
+         let host = target.host.as_deref().unwrap_or(&requester.plugin_id);
+@@ -101,7 +123,7 @@
+             answer = target.entry.answer_extension_request(fresh, instance_id, sequence(), capability, payload).await;
+         }
+     }
+-    settle_extension_answer(answer, extension_id, capability, instance_id, |bytes| wasm_program_exchange::fault_from_pack(bytes))
++    Ok(answer)
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
+@@ -10,7 +10,7 @@
+ import { resolveManifestLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { beginCancellableExtensionRequest } from "../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
+ import { type PluginExtensionCompletion, serializePerActor } from "../../🔌️PluginRuntime/🟦️.tsx";
+-import { EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES, extensionSession, hostExtensionSessions, stampExtensionSession } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
++import { EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES, extensionSession, hostExtensionSessions, measureExtensionLane, stampExtensionSession } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
+ import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
+ import { hopTrace, type HopTraceDetail } from "@semio-tech/framework-trace";
+ import { commandStallBandTextV1, commandStallHeldSecondsV1, type CommandStallV1 } from "../../🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
+@@ -219,6 +219,10 @@
+   }
+   const extensionEntry = extensionProgramForV1(plugins, requestingPlugin, extensionId);
+   const invoke = extensionEntry?.handle.invoke;
++  if (extensionEntry && invoke && runtimeDiagnosticsEnabled()) {
++    (globalThis as { semioMeasureExtensionLane?: () => ReturnType<typeof measureExtensionLane> }).semioMeasureExtensionLane = () =>
++      measureExtensionLane((name, request, context) => invoke.call(extensionEntry.handle, name, request, { originInstanceId: requester.instanceId, signal: context.signal }), { onProgress: (direction, bytes, total) => console.debug(`[lane] ${direction} ${bytes}/${total}`) });
++  }
+   if (extensionEntry && invoke && EXTENSION_SESSION_CAPABILITIES.includes(capability)) {
+     hostExtensionSessions.note(session, extensionId, (name, request) => invoke.call(extensionEntry.handle, name, request, { originInstanceId: requester.instanceId }));
+   }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/🛬️lifted/🏃️runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/🛬️lifted/🏃️runtime/🦀️.rs
+@@ -317,8 +317,39 @@
+         let retained_progress=RetainedCloneProgress{copied_items:1,..Default::default()};cx.consume_retained(retained_progress).map_err(|error|FaultFrom::to_fault(&error))?;
+         return Ok(ExtensionInvokeStep{payload:Some(Vec::new()),retained_progress,refusal:None});
+     }
++    if capability == semio_framework::kernel::extension_routing::EXTENSION_LANE_PROBE_CAPABILITY {
++        return extension_lane_probe(request, cx);
++    }
+     EXTENSION_BUNDLE.with(|slot| slot.try_borrow_mut().map_err(|_| plugin_internal_fault("extension invocation authority is busy"))?.invoke(capability, request, cx))
+ }
++/// 📡️ One leaf per call for `{"answerBytes":n,"leaf":k}`: leaf `k` of `n` bytes, or for `n` = 0 the received body length (`u32` little endian). Charged to the turn grant; a grant that cannot carry it is named in a typed fault.
++fn extension_lane_probe(request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<ExtensionInvokeStep, Fault> {
++    use semio_framework::kernel::extension_routing::{decode_extension_lane_frame, EXTENSION_LANE_LEAF_BYTES};
++    if cx.should_yield() || cx.is_cancelled() {
++        return Ok(ExtensionInvokeStep { payload: None, retained_progress: Default::default(), refusal: None });
++    }
++    let malformed = || Fault::new(FaultOrigin::Framework, FaultCode::new("extension.lane-frame"), "the lane probe takes one frame with an answerBytes and leaf header");
++    let (header, body) = decode_extension_lane_frame(request).ok_or_else(malformed)?;
++    let header = serde_json::from_str::<Value>(header).map_err(|_| malformed())?;
++    let (wanted, leaf) = header["answerBytes"].as_u64().zip(header["leaf"].as_u64()).ok_or_else(malformed)?;
++    let bytes = if wanted == 0 { 4 } else { wanted.saturating_sub(leaf.saturating_mul(EXTENSION_LANE_LEAF_BYTES as u64)).min(EXTENSION_LANE_LEAF_BYTES as u64) as usize };
++    let grant = cx.retained_grant();
++    let mut retained_progress = RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() };
++    if !retained_progress.fits(grant) {
++        return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("extension.lane-grant"), format!("a lane leaf of {bytes} B exceeds the turn grant of {} copy B and {} capacity B", grant.maximum_copy_bytes, grant.maximum_capacity_bytes)));
++    }
++    let mut payload = Vec::new();
++    payload.try_reserve_exact(bytes).map_err(|_| Fault::new(FaultOrigin::Framework, FaultCode::new("extension.lane-memory"), format!("the guest refused a lane leaf of {bytes} B")))?;
++    if wanted == 0 {
++        payload.extend_from_slice(&(body.len() as u32).to_le_bytes());
++    } else {
++        payload.resize(bytes, 167);
++    }
++    retained_progress.retained_capacity_bytes = payload.capacity();
++    cx.consume_retained(retained_progress).map_err(|error| FaultFrom::to_fault(&error))?;
++    cx.consume_fuel(1);
++    Ok(ExtensionInvokeStep { payload: Some(payload), retained_progress, refusal: None })
++}
+ /// 🧷️ Supplies the current extension's retained inference context to the standard gateway.
+ #[doc(hidden)]
+ pub fn cancel_extension_inference(cancellation_id: &str) -> bool {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/🧪️tests/📨️invoke/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/🧪️tests/📨️invoke/🦀️.rs
+@@ -100,3 +100,27 @@
+   assert_eq!(born,freed);let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(close));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
+  }
+ }
++
++/// 🚚️ The reserved probe answers one leaf per call under a sufficient grant and names a grant that cannot carry it.
++#[test]
++fn original_extension_lane_probe_answers_one_leaf_and_names_a_short_grant(){
++ use semio_framework::kernel::extension_routing::{encode_extension_lane_frame,EXTENSION_LANE_LEAF_BYTES,EXTENSION_LANE_PROBE_CAPABILITY};
++ use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation};
++ let stock=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:1<<22,maximum_capacity_bytes:1<<22,maximum_release_bytes:1<<22,maximum_depth:8};
++ let request=|header:&str|encode_extension_lane_frame(header,&[1,2,3]).unwrap();
++ let mut caller=OriginalJobFixtureCaller::admit(OperationId(71),Generation(3),stock,||Some(1000),1_000_000,100);
++ caller.turn(stock,|cx|{
++  let first=request(r#"{"answerBytes":200000,"leaf":0}"#);
++  let short=cx.with_retained_loan(RetainedCloneGrant{maximum_capacity_bytes:8,..stock},|same|Ok(matches!(semio_framework_async::poll::resolve_ready(semio_plugin_extension::extension_runtime_lift::extension_invoke(EXTENSION_LANE_PROBE_CAPABILITY,&first,same)),Err(fault) if fault.code.0=="extension.lane-grant")));
++  assert!(short?);
++  for(header,bytes)in[(r#"{"answerBytes":200000,"leaf":0}"#,EXTENSION_LANE_LEAF_BYTES),(r#"{"answerBytes":200000,"leaf":3}"#,3392),(r#"{"answerBytes":200000,"leaf":4}"#,0),(r#"{"answerBytes":0,"leaf":0}"#,4)]{
++   let reply=semio_framework_async::poll::resolve_ready(semio_plugin_extension::extension_runtime_lift::extension_invoke(EXTENSION_LANE_PROBE_CAPABILITY,&request(header),cx))?;
++   let leaf=reply.payload.expect("one turn answers one leaf");
++   assert_eq!(leaf.len(),bytes,"{header}");
++   assert_eq!(reply.retained_progress.retained_capacity_bytes,leaf.capacity());
++   if header.starts_with(r#"{"answerBytes":0"#){assert_eq!(leaf,3u32.to_le_bytes());}
++  }
++  Ok(())
++ }).unwrap();
++ caller.retire(stock);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
+@@ -2,6 +2,7 @@
+   "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+   "root": "🧰️framework/🔨️modules/🎠️kernel",
+   "documents": {
++    "https://json.schemas.assets.semio-tech.com/framework/kernel/extension-routing/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/framework-notices/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️framework-notices/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/history-notices/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-notices/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/history-patch/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-patch/🔣️.json",

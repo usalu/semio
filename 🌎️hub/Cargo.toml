@@ -3,6 +3,7 @@ cargo-features = ["trim-paths"]
 [workspace]
 resolver = "2"
 members = [
+    "🧩️compositions/🔊️acoustic/🧩️component/📦️packages/🦀️rust",
     "🏗️bootstrap/⚙️runtime/📦️packages/🦀️rust",
     "🏗️bootstrap/📒️ledgers/📦️packages/🦀️rust",
     "🏗️bootstrap/📨️document-routes/📦️packages/🦀️rust",
@@ -132,21 +133,27 @@ members = [
     "🧩️compositions/📐️cad/🗃️apps/✏️cad-editor/📦️packages/🦀️rust",
     "🧩️compositions/📐️cad/🗃️apps/👁️cad-viewer/📦️packages/🦀️rust",
     "🧩️compositions/📐️cad/🧩️component/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🗃️apps/🌬️din16798/👁️viewer/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/✏️editor/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/👁️viewer/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🗃️apps/📇️iso16757/✏️editor/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🗃️apps/📇️iso16757/👁️viewer/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/✏️editor/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🧩️component/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🗃️apps/🌍️en1997/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🗃️apps/🌍️en1997/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🗃️apps/🫨️en1998/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🗃️apps/🫨️en1998/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🗃️apps/🏭️vdi3805/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🗃️apps/🏭️vdi3805/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🗃️apps/📇️iso16757/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🗃️apps/📇️iso16757/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/✏️editor/🪪️registration/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/⚡️din18599/👁️viewer/🪪️registration/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/🌬️din16798/👁️viewer/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/🧱️din4108/✏️editor/📦️packages/🦀️rust",
+    "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🗃️apps/🏛️en1992/✏️editor/📦️packages/🦀️rust",
@@ -159,12 +166,8 @@ members = [
     "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/✏️editor/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/👁️viewer/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/✏️editor/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/✏️editor/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/👁️viewer/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/✏️editor/📦️packages/🦀️rust",
-    "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/👁️viewer/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/📦️packages/🦀️rust",
     "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪨️en1996/✏️editor/📦️packages/🦀️rust",
@@ -419,6 +422,8 @@ edition = "2021"
 rust-version = "1.95"
 
 [workspace.dependencies]
+semio-hub-sourcing-editor-app = { path = "🧩️compositions/🪵️sourcing/🗃️apps/✏️sourcing-editor/📦️packages/🦀️rust" }
+semio-hub-sourcing-viewer-app = { path = "🧩️compositions/🪵️sourcing/🗃️apps/👁️sourcing-viewer/📦️packages/🦀️rust" }
 semio-hub-nest = { path = "🧩️compositions/🪺️nest/📦️packages/🦀️rust" }
 semio-hub-nest-apps = { path = "🧩️compositions/🪺️nest/🗃️apps/📦️packages/🦀️rust" }
 semio-hub-nest-nest2d-registration = { path = "🧩️compositions/🪺️nest/🗃️apps/◻️2d/📦️packages/🦀️rust" }
@@ -477,24 +482,24 @@ semio-hub-norm-eurocode-en1990-editor = { path = "🧩️compositions/📕️nor
 semio-hub-norm-eurocode-en1990-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/⚖️en1990/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-en1991-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/✏️editor/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-en1991-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🏋️en1991/👁️viewer/📦️packages/🦀️rust" }
-semio-hub-norm-eurocode-en1997-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/✏️editor/📦️packages/🦀️rust" }
-semio-hub-norm-eurocode-en1997-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🌍️en1997/👁️viewer/📦️packages/🦀️rust" }
-semio-hub-norm-eurocode-en1998-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/✏️editor/📦️packages/🦀️rust" }
-semio-hub-norm-eurocode-en1998-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🗃️apps/🫨️en1998/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-ground-en1997-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🗃️apps/🌍️en1997/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-ground-en1997-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🗃️apps/🌍️en1997/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-ground-en1998-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🗃️apps/🫨️en1998/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-ground-en1998-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🗃️apps/🫨️en1998/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-materials-en1995-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪵️en1995/✏️editor/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-materials-en1995-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪵️en1995/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-materials-en1996-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪨️en1996/✏️editor/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-materials-en1996-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪨️en1996/👁️viewer/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-materials-en1999-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪶️en1999/✏️editor/📦️packages/🦀️rust" }
 semio-hub-norm-eurocode-materials-en1999-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🗃️apps/🪶️en1999/👁️viewer/📦️packages/🦀️rust" }
-semio-hub-norm-din4108-editor = { path = "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/✏️editor/📦️packages/🦀️rust" }
-semio-hub-norm-din4108-viewer = { path = "🧩️compositions/📕️norm/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust" }
-semio-hub-norm-din16798-editor = { path = "🧩️compositions/📕️norm/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust" }
-semio-hub-norm-din16798-viewer = { path = "🧩️compositions/📕️norm/🗃️apps/🌬️din16798/👁️viewer/📦️packages/🦀️rust" }
-semio-hub-norm-iso16757-editor = { path = "🧩️compositions/📕️norm/🗃️apps/📇️iso16757/✏️editor/📦️packages/🦀️rust" }
-semio-hub-norm-iso16757-viewer = { path = "🧩️compositions/📕️norm/🗃️apps/📇️iso16757/👁️viewer/📦️packages/🦀️rust" }
-semio-hub-norm-vdi3805-editor = { path = "🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/✏️editor/📦️packages/🦀️rust" }
-semio-hub-norm-vdi3805-viewer = { path = "🧩️compositions/📕️norm/🗃️apps/🏭️vdi3805/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-energy-din4108-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/🧱️din4108/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-energy-din4108-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/🧱️din4108/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-energy-din16798-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/🌬️din16798/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-energy-din16798-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📒️energy/🗃️apps/🌬️din16798/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-product-data-iso16757-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🗃️apps/📇️iso16757/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-product-data-iso16757-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🗃️apps/📇️iso16757/👁️viewer/📦️packages/🦀️rust" }
+semio-hub-norm-product-data-vdi3805-editor = { path = "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🗃️apps/🏭️vdi3805/✏️editor/📦️packages/🦀️rust" }
+semio-hub-norm-product-data-vdi3805-viewer = { path = "🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🗃️apps/🏭️vdi3805/👁️viewer/📦️packages/🦀️rust" }
 semio-plugin-instance-construction = { path = "../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧱️construction/📦️packages/🦀️rust" }
 semio-hub-raster-editor-app = { path = "🧩️compositions/🖨️raster/🗃️apps/✏️raster-editor/📦️packages/🦀️rust" }
 semio-hub-raster-viewer-app = { path = "🧩️compositions/🖨️raster/🗃️apps/👁️raster-viewer/📦️packages/🦀️rust" }

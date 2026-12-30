@@ -85,7 +85,22 @@ impl DagHost {
         self.graph.unscope_hits();
         if let Some((anchor, edges)) = wiring {
             if self.graph.engine.edges.len() == edges {
-                self.pointer.pending_wire_drop = self.wire_drop_at(anchor, world.x, world.y, sx, sy);
+                let mut drop = self.wire_drop_at(anchor, world.x, world.y, sx, sy);
+                if let (Some(wire), Some(insert)) = (&drop, &self.pointer.drop_rows.insert_wired) {
+                    let port = match wire.direction {
+                        DagPortSide::Output => &insert.input_port,
+                        DagPortSide::Input => &insert.output_port,
+                    };
+                    if let Some(port) = port.as_ref().filter(|id| !id.is_empty()) {
+                        self.graph.push_graph_edit(DagGraphEdit::InsertWired {
+                            neuron_kind: insert.neuron_kind.clone(), x: wire.x, y: wire.y,
+                            node_id: wire.node.clone(), port_id: wire.port.clone(),
+                            direction: wire.direction, new_port_id: port.clone(),
+                        });
+                        drop = None;
+                    }
+                }
+                self.pointer.pending_wire_drop = drop;
             }
         }
         process_engine_events(&mut self.viewport, &mut self.graph);
@@ -95,6 +110,35 @@ impl DagHost {
             self.drop_selection_onto_free_space();
         }
         self.graph.sync_camera_from_engine();
+    }
+
+    /// 🛍️ Journals a declared palette insertion in graph coordinates.
+    pub fn drop_palette_item(&mut self, payload: &str, sx: f64, sy: f64) -> bool {
+        if !self.pointer.drop_rows.insert { return false; }
+        let parsed = semio_framework_pack_json::parse(payload, JsonMemberPolicy::Reject).ok();
+        let (kind, neuron_kind) = match parsed.as_ref() {
+            Some(row @ Value::Object(_)) => (
+                row.get("kind").and_then(Value::as_str).unwrap_or_default(),
+                row.get("neuronKind").and_then(Value::as_str).unwrap_or_default(),
+            ),
+            _ => (payload.trim(), ""),
+        };
+        if kind.is_empty() { return false; }
+        let world = screen_to_world_point(&self.viewport, &self.graph, sx, sy);
+        self.graph.push_graph_edit(DagGraphEdit::Insert {
+            kind: kind.into(), neuron_kind: neuron_kind.into(), x: world.x, y: world.y,
+        });
+        true
+    }
+
+    /// 🗑️ Requests deletion without mutating the graph before the app acknowledges it.
+    pub fn delete_selection_row(&mut self) -> bool {
+        if !self.pointer.drop_rows.delete { return false; }
+        let node_ids = self.graph.selected_node_ids();
+        let synapse_ids = self.graph.selected_edge_ids();
+        if node_ids.is_empty() && synapse_ids.is_empty() { return false; }
+        self.graph.push_graph_edit(DagGraphEdit::Delete { node_ids, synapse_ids });
+        true
     }
 
     /// 🪢️ Takes the wire last released where there was nothing.

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "gitignore": "ignored/\n*.gen.ts\n!keep.gen.ts\n",
+  "nested": { "src/.gitignore": "b.rs\n" },
+  "files": ["a.ts", "a-b/x.go", "a/y.py", "UPPER.TS", "a.gen.ts", "keep.gen.ts", "notes.txt", "LICENSE.md", "Form.Designer.cs", "src/b.rs", "src/deep/c.py", "src/empty/readme.txt", "src/dist/d.ts", "src/codegen/e.ts", "assets/repo/f.ts", "ignored/g.ts", "node_modules/h.ts", ".hidden/i.ts", "only/below/j.cs"],
+  "rootOnly": ["src/b.rs"],
+  "excluded": [".gitignore", "src/.gitignore", "notes.txt", "LICENSE.md", "Form.Designer.cs", "src/empty/readme.txt", "src/dist/d.ts", "src/codegen/e.ts", "assets/repo/f.ts", "node_modules/h.ts", ".hidden/i.ts"],
+  "added": "src/deep/new.rs",
+  "scopes": ["", "src", "src/deep", "ignored", "missing"],
+  "cursors": ["", "a-b/x.go", "a/y.py", "src", "src/b.rs", "zzz"]
+}

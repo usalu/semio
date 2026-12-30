@@ -26,8 +26,13 @@ test("an explicit local IFC draft restores model bytes and redo history after re
       await page.waitForFunction(() => document.querySelector("#draft-status")?.textContent === "Local draft saved");
     };
     const resumeDraft = async () => {
-      await page.reload();
-      expect(await page.locator("#language").inputValue()).toBe("");
+      await page.evaluate(() => { (window as any).__draftReloadWitness = true; });
+      const dialogs: string[] = [];
+      const onDialog = async (dialog: import("playwright").Dialog) => { dialogs.push(dialog.type()); await dialog.accept(); };
+      page.on("dialog", onDialog);
+      try { await page.reload(); } finally { page.off("dialog", onDialog); }
+      expect(dialogs).toEqual([]);
+      expect(await page.evaluate(() => (window as any).__draftReloadWitness)).toBeUndefined();
       await selectLanguage();
       await restoreProbeDraft(page);
     };
@@ -54,6 +59,8 @@ test("an explicit local IFC draft restores model bytes and redo history after re
 
     const earlier = editions.find(edition => edition.schema === "IFC2X3")!;
     await page.locator("#file").setInputFiles(earlier.fixture);
+    if (await page.locator("#replace-model").isVisible()) await page.locator("#replace-model-confirm").click();
+    await page.waitForFunction(schema => document.querySelector("h1")?.textContent === schema && !(document.querySelector<HTMLSelectElement>("#entity")?.disabled), earlier.schema);
     await page.locator("#entity").selectOption(earlier.entityId);
     await page.locator("#name").fill(vector.earlierEdit);
     await page.locator("#apply").click();

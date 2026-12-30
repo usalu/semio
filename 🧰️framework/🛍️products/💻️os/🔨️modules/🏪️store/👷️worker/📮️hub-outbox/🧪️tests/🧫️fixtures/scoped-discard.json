@@ -1,0 +1,21 @@
+{
+  "scope": {
+    "user": "local-user",
+    "document": "energy-model"
+  },
+  "otherScopes": [
+    {
+      "user": "local-user",
+      "document": "another-model"
+    },
+    {
+      "user": "other-user",
+      "document": "energy-model"
+    }
+  ],
+  "retained": [
+    "sibling-writer-edit",
+    "other-document-edit",
+    "other-user-edit"
+  ]
+}

@@ -32,3 +32,9 @@ test("EN1992 every populated and absent semantic family has independent exact ce
   for(const short of[{maxRows:rows-1,maxValueBytes:bytes},{maxRows:rows,maxValueBytes:bytes-1}]){await expect(project(source,short)).rejects.toThrow();await expect(restore(database,short)).rejects.toThrow();}
  }
 });
+
+/** 🚦️ An independent SQLite engine refuses an unknown word in every choice column. */
+test("EN1992 every choice column is closed in the database itself",async()=>{
+ const engine=sql(await exportSqliteDatabase(await project(snapshot())));
+ try{for(const[table,column]of fixture.choiceColumns)expect(()=>engine.query("UPDATE "+table+" SET "+column+"='unknown'").run(),table+"."+column).toThrow("CHECK constraint failed");}finally{engine.close()}
+});

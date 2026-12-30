@@ -1,4 +1,5 @@
 import {dirname} from "node:path";
+import type {CapacitySettleV1} from "./🏁️settle/🟦️.ts";
 import {awaitBlockingStdioExitV1,spawnBlockingStdioV1} from "./🌊️relay/🟦️.ts";
 import {describeForeignHostGrantV1,formatHostCapacityV1,hostWaitForCyclesV1,idleHostGrantReportV1,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,hostEnvironmentPriorityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import type {HostCapacityPortsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
@@ -17,7 +18,7 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 import {LANGUAGE_PROTOCOL_V1,chooseLanguageV1,type OsLanguageListV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 
 /** 🔌️ What the capacity command touches: the result writer, environment, directory and policy; tests replace them. The waiting lines of `capacity run` always go to the diagnostic stream. */
-export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;workspace?:string|null;killJournalDirectory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void;waitForDisk?:(signal:AbortSignal)=>Promise<void>;osLanguages?:OsLanguageListV1}>;
+export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;workspace?:string|null;killJournalDirectory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void;settle?:CapacitySettleV1;waitForDisk?:(signal:AbortSignal)=>Promise<void>;osLanguages?:OsLanguageListV1}>;
 
 const flag=(head:readonly string[],name:string):string|undefined=>{
  for(let index=0;index<head.length;index++){const argument=head[index]!;if(argument===`--${name}`)return head[index+1];if(argument.startsWith(`--${name}=`))return argument.slice(name.length+3);}
@@ -127,6 +128,11 @@ export async function prepareCapacityRunV1(head:readonly string[],command:readon
 /** 🔁️ The line a preempted run prints so that the caller runs the same command again with its original submission time and keeps its place in the line. */
 export function retryAdviceV1(submittedMs:number):string{return `capacity-retry --queued-since=${submittedMs} / erneut mit --queued-since=${submittedMs} starten, die Warteposition bleibt erhalten`;}
 
+/** 🏁️ The exit status of a run: once a stop was asked for, the stop decides it (130 for SIGINT, else 143) whatever status the child ends with, so a stopped step whose child ends normally never reads as a success; else the status of the child, or the one of the signal that ended it. The twin of `Settlement::Stopped` of the native run.
+ * @see ../🧪️tests/🛑️cancellation/🟦️.ts
+ * @see ../../../../../../../🔨️modules/🏃️process/🪓️termination/🎟️admitted/🦀️.rs */
+export const stoppedRunExitV1=(stopped:"SIGINT"|"SIGTERM"|undefined,code:number|null,by:NodeJS.Signals|null):number=>stopped!==undefined?stopped==="SIGINT"?130:143:code??(by===null?1:by==="SIGINT"?130:143);
+
 /** ▶️ Runs any command under an in-process capacity grant of a directory the TS gate owns; a directory with the native physical store is served by the `repo` binary (`🏃️run/supervisor.rs`) and refused here by `requireDirectoryCapacityWriterV1`. */
 async function run(head:readonly string[],command:readonly string[],context:CapacityCommandContextV1,policy:HostCapacityPolicyV1,directory:string,signal?:AbortSignal,prepared?:Awaited<ReturnType<typeof prepareCapacityRunV1>>):Promise<number>{
  if(command.length===0)throw refuseBuildV1("failed","host-capacity.capacity-run-requires-a-command-after");
@@ -139,7 +145,7 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
   try{if(context.waitForDisk)await context.waitForDisk(waitSignal);else await(await import("../💽️disk/🟦️.ts")).waitForHeavyCommandDiskV1(context.environment,command,{write:writeDiagnosticLineV1,signal:waitSignal,capacityDirectory:directory});}
   catch(error){if(waitSignal.aborted)return 130;throw error;}
   const session=currentAgentSessionV1({environment:context.environment});
-  return await withHostCapacityV1({...context,write:writeDiagnosticLineV1,directory,policy,request:sized,control,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{
+  return await withHostCapacityV1({...context,step:"run",write:writeDiagnosticLineV1,directory,policy,request:sized,control,session:{address:agentSessionAddressV1(session),weight:session.budget.weight}},async handle=>{
    const environment={...context.environment,...handle.environment,...handle.plan.jobs>0&&sized.perJobMegabytes>0?{SEMIO_BUILD_PARALLEL:String(handle.jobs)}:{}};
    if(memory!==undefined){
     const grant=handle.bypassed?undefined:readLiveHostCapacityReservationV1({...environment,SEMIO_HOST_CAPACITY_DIRECTORY:directory},policy);
@@ -149,6 +155,7 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
    }
    waitSignal.throwIfAborted();waiting.dispose();
    context.onChildStart?.();
+   context.settle?.started();
    const child=spawnBlockingStdioV1(command[0]!,command.slice(1),{windowsHide:true,env:environment,...context.cwd===undefined?{}:{cwd:context.cwd}});
    let stopping:Readonly<{signal:"SIGINT"|"SIGTERM";done:Promise<void>}>|undefined;
    let preempted=false;
@@ -162,9 +169,10 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
    signal?.addEventListener("abort",cancel,{once:true});if(signal?.aborted)cancel();
    try{
     const {code,signal:by}=await awaitBlockingStdioExitV1(child);
-    const interrupt=by==="SIGINT"||by==="SIGKILL"&&stopping?.signal==="SIGINT";
     if(preempted)writeDiagnosticLineV1(retryAdviceV1(submittedMs));
-    return preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:code??(by===null?1:interrupt?130:143);
+    const status=preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:stoppedRunExitV1(stopping?.signal,code,by);
+    context.settle?.exited(status);
+    return status;
    }finally{
     try{await stopping?.done;}
     finally{signal?.removeEventListener("abort",cancel);if(deferred!==undefined)clearImmediate(deferred);for(const [name,handler] of handlers)process.removeListener(name,handler);}
@@ -190,7 +198,7 @@ async function runShared(args:readonly string[],head:readonly string[],command:r
   }
   return await runSingleFlightCommandV1({args:["capacity",...args],cwd:context.cwd??process.cwd(),environment:context.environment,write:writeDiagnosticLineV1,signal:controller.signal,...estimate?{estimate}:{},...context.onChildStart?{onAttached:context.onChildStart}:{},...context.store===undefined?{}:{store:context.store},
    fingerprintCapacity:(input,read)=>withCommandFingerprintCapacityV1({...context,...input,policy,directory},read),
-   run:scheduled=>run(head,command,context,policy,directory,scheduled.signal,prepared)});}
+   run:async scheduled=>{const status=await run(head,command,context,policy,directory,scheduled.signal,prepared);context.settle?.recording(status);return status;}});}
  catch(error){if(controller.signal.aborted)return 130;throw error;}
  finally{process.off("SIGINT",forward);process.off("SIGTERM",forward);}
 }
@@ -223,6 +231,10 @@ export async function runCapacityCommandV1(args:readonly string[],given:Capacity
  const context=choice.source===LANGUAGE_PROTOCOL_V1.flag?{...given,environment:{...given.environment,[LANGUAGE_PROTOCOL_V1.explicitVariable]:choice.language}}:given,policy=context.policy??BUILD_HOST_CAPACITY_POLICY_V1,directory=context.directory??hostCapacityDirectoryV1(context.environment);
  if(args[0]==="status")return status(head,context,policy,directory);
  if(args[0]==="serve"||args[0]==="rebuild")return control(args[0],context,directory);
- if(args[0]==="run")return context.directory!==undefined&&context.store===undefined?run(head,tail,context,policy,directory):runShared(args,head,tail,context,policy,directory);
+ if(args[0]==="run"){
+  const status=await(context.directory!==undefined&&context.store===undefined?run(head,tail,context,policy,directory):runShared(args,head,tail,context,policy,directory));
+  context.settle?.returned(status);
+  return status;
+ }
  throw refuseBuildV1("invalid","host-capacity.expected-repo-capacity-status-run");
 }

@@ -1,0 +1,26 @@
+[
+ {
+  "healthy": true,
+  "retirement": "held",
+  "adopt": false,
+  "state": "waiting"
+ },
+ {
+  "healthy": true,
+  "retirement": "held",
+  "adopt": true,
+  "state": "running"
+ },
+ {
+  "healthy": false,
+  "retirement": "held",
+  "adopt": true,
+  "state": "running"
+ },
+ {
+  "healthy": true,
+  "retirement": "record",
+  "adopt": true,
+  "state": "running"
+ }
+]

@@ -13,7 +13,7 @@ pub struct ChangeLaneLm1Lane {
     pub new_lm1_lane: u8,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLaneLm1Lane where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_lane_lm1_lane::ChangeLaneLm1Lane> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLaneLm1Lane where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeLaneLm1Lane> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "lane-lm1-lane",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLaneLm1Lane where 
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeLaneLm1Lane where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_lane_lm1_lane::ChangeLaneLm1Lane> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeLaneLm1Lane where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeLaneLm1Lane> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_lane_lm1_lane::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_lane_lm1_lane::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

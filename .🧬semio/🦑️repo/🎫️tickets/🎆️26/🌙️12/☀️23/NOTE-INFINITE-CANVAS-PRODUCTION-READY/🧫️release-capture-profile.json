@@ -1,0 +1,123 @@
+{
+  "cases": [
+    [
+      "explicit release",
+      [
+        "build",
+        "--profile",
+        "release"
+      ],
+      "release",
+      true
+    ],
+    [
+      "inline release",
+      [
+        "build",
+        "--profile=release"
+      ],
+      "release",
+      true
+    ],
+    [
+      "release switch",
+      [
+        "build",
+        "--release"
+      ],
+      "release",
+      true
+    ],
+    [
+      "explicit prototype",
+      [
+        "build",
+        "--profile",
+        "prototype"
+      ],
+      "prototype",
+      true
+    ],
+    [
+      "tuned dev",
+      [
+        "build",
+        "--config",
+        "profile.dev.strip=\"symbols\"",
+        "--config=profile.dev.opt-level=\"s\"",
+        "--config",
+        "profile.dev.debug=0"
+      ],
+      "prototype",
+      true
+    ],
+    [
+      "partial dev",
+      [
+        "build",
+        "--config",
+        "profile.dev.strip=\"symbols\"",
+        "--config=profile.dev.opt-level=\"s\""
+      ],
+      "prototype",
+      false
+    ],
+    [
+      "plain dev",
+      [
+        "build"
+      ],
+      "prototype",
+      false
+    ],
+    [
+      "prototype as release",
+      [
+        "build",
+        "--profile",
+        "prototype"
+      ],
+      "release",
+      false
+    ],
+    [
+      "release as prototype",
+      [
+        "build",
+        "--release"
+      ],
+      "prototype",
+      false
+    ]
+  ],
+  "registryHomes": [
+    [
+      "/home/user/.cargo/registry/src/index/pkg/Cargo.toml",
+      "/home/user/.cargo"
+    ],
+    [
+      "C:\\Users\\dev\\.cargo\\registry\\src\\index\\pkg\\Cargo.toml",
+      "C:\\Users\\dev\\.cargo"
+    ],
+    [
+      "\\\\buildhost\\share\\.cargo\\registry\\src\\index\\pkg\\Cargo.toml",
+      "\\\\buildhost\\share\\.cargo"
+    ],
+    [
+      "/registry/src/idx/pkg/Cargo.toml",
+      "/"
+    ],
+    [
+      "C:\\registry\\src\\idx\\pkg\\Cargo.toml",
+      "C:\\"
+    ],
+    [
+      "/repo/local/pkg/Cargo.toml",
+      null
+    ],
+    [
+      "/home/.cargo/registry/src/index/pkg/src/lib.rs",
+      null
+    ]
+  ]
+}

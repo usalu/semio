@@ -17,35 +17,36 @@ pub(super) fn check_heated_volume(doc: &Din18599Snapshot, report: &mut CheckRepo
         )
         .annex(annex)
         .explanation(copy(
-            &format!("V_e = {v_e:.1} m³; ΣV_zone = {v_net:.1} m³; A/V_e = {:.3} m⁻¹; DIN V 18599-1 expects V ≈ 0.80·V_e.", derived.a_over_v_e),
-            &format!("V_e = {v_e:.1} m³; ΣV_zone = {v_net:.1} m³; A/V_e = {:.3} m⁻¹; DIN V 18599-1 erwartet V ≈ 0,80·V_e.", derived.a_over_v_e),
+            &format!("V_e = {v_e:.1} m³; ΣV_zone = {v_net:.1} m³; A/V_e = {:.3} m⁻¹. The plausibility estimate is V ≈ 0.80·V_e.", derived.a_over_v_e),
+            &format!("V_e = {} m³; ΣV_zone = {} m³; A/V_e = {} m⁻¹. Als Plausibilitätsansatz gilt V ≈ 0,80·V_e.", semio_s_plugin_norm_compliance::german_number(format_args!("{v_e:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{v_net:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", derived.a_over_v_e))),
         ));
         if v_net > v_e + 1e-6 {
             b = b
                 .utilization(Quantity::new(QuantityKind::Volume, v_net), Quantity::new(QuantityKind::Volume, v_e))
+                .status(CheckStatus::Fail)
+                .explanation(copy(
+                    &format!("The entries contradict each other: ΣV_zone = {v_net:.1} m³ is larger than V_e = {v_e:.1} m³, which contains the zones."),
+                    &format!("Die Eingaben widersprechen sich: ΣV_zone = {} m³ ist größer als V_e = {} m³, das die Zonen enthält.", semio_s_plugin_norm_compliance::german_number(format_args!("{v_net:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{v_e:.1}"))),
+                ))
                 .remedy(Remedy::at_least(
                     SubjectRef::new("", "heatedVolumeM3", copy("Heated gross volume V_e", "Beheiztes Bruttovolumen V_e")),
                     Quantity::new(QuantityKind::Volume, v_e),
                     Quantity::new(QuantityKind::Volume, v_net),
                     copy(
                         &format!("Raise V_e to at least {v_net:.1} m³ so gross volume covers Σ zone net volumes."),
-                        &format!("V_e auf mindestens {v_net:.1} m³ anheben, damit das Bruttovolumen Σ Nettovolumina abdeckt."),
+                        &format!("V_e auf mindestens {} m³ anheben, damit das Bruttovolumen Σ Nettovolumina abdeckt.", semio_s_plugin_norm_compliance::german_number(format_args!("{v_net:.1}"))),
                     ),
                 ));
         } else if v_net + 1e-6 < v_net_min {
             b = b
-                .utilization(Quantity::new(QuantityKind::Volume, v_net), Quantity::new(QuantityKind::Volume, v_net_min))
-                .remedy(Remedy::at_most(
-                    SubjectRef::new("", "heatedVolumeM3", copy("Heated gross volume V_e", "Beheiztes Bruttovolumen V_e")),
-                    Quantity::new(QuantityKind::Volume, v_e),
-                    Quantity::new(QuantityKind::Volume, v_net / DIN_V_18599_1_NET_TO_GROSS_VOLUME_RATIO),
-                    copy(
-                        &format!("Lower V_e toward {:.1} m³ so ΣV_zone / V_e ≥ 0.80 (DIN V 18599-1).", v_net / DIN_V_18599_1_NET_TO_GROSS_VOLUME_RATIO),
-                        &format!("V_e Richtung {:.1} m³ senken, damit ΣV_zone / V_e ≥ 0,80 (DIN V 18599-1).", v_net / DIN_V_18599_1_NET_TO_GROSS_VOLUME_RATIO),
-                    ),
+                .informative(Quantity::new(QuantityKind::Volume, v_net))
+                .status(CheckStatus::UnverifiedBasis)
+                .explanation(copy(
+                    &format!("ΣV_zone = {v_net:.1} m³ is below this model's own plausibility value of 80 % of V_e = {v_e:.1} m³. Check for missing zones or an overstated gross volume; the balance covers the recorded zones only."),
+                    &format!("ΣV_zone = {} m³ liegt unter dem eigenen Plausibilitätswert dieses Modells von 80 % von V_e = {} m³. Fehlende Zonen oder ein zu großes Bruttovolumen prüfen; die Bilanz erfasst nur die angegebenen Zonen.", semio_s_plugin_norm_compliance::german_number(format_args!("{v_net:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{v_e:.1}"))),
                 ));
         } else {
-            b = b.utilization(Quantity::new(QuantityKind::Volume, v_net), Quantity::new(QuantityKind::Volume, v_e));
+            b = b.informative(Quantity::new(QuantityKind::Volume, v_net));
         }
         report.push(b.build());
     }
@@ -53,7 +54,7 @@ pub(super) fn check_heated_volume(doc: &Din18599Snapshot, report: &mut CheckRepo
 
 /// 🌦 Assesses both the active reference-climate basis and its independently derived child handle.
 pub(super) fn check_climate_table(doc: &Din18599Snapshot, report: &mut CheckReport, annex: AnnexChoice) {
-    use crate::reference_climate::{classify, ReferenceClimateBasis};
+    use crate::reference_climate::{classify, month_names, ReferenceClimateBasis};
     let basis = classify(&doc.climate);
     let assessment = CheckResult::assess(
         "din18599.10.climate-reference-basis",
@@ -62,15 +63,18 @@ pub(super) fn check_climate_table(doc: &Din18599Snapshot, report: &mut CheckRepo
         SubjectRef::new("", "climate", copy("Monthly climate data", "Monatliche Klimadaten")),
         copy("Potsdam reference climate basis", "Potsdamer Referenzklima"),
     ).annex(annex);
-    let assessment = match basis {
+    let assessment = match &basis {
         ReferenceClimateBasis::Reference => assessment.status(CheckStatus::Info).explanation(copy(
             "All twelve outdoor temperatures and horizontal irradiance values match the model's Potsdam reference series.",
             "Alle zwölf Außenlufttemperaturen und horizontalen Strahlungswerte stimmen mit der Potsdamer Bezugsreihe des Modells überein.",
         )),
-        ReferenceClimateBasis::Project { temperature_months, irradiance_months } => assessment.status(CheckStatus::UnverifiedBasis).explanation(copy(
-            &format!("The project climate differs from the Potsdam reference in {temperature_months} temperature months and {irradiance_months} irradiance months. The energy comparison uses the entered project climate."),
-            &format!("Das Projektklima weicht in {temperature_months} Temperaturmonaten und {irradiance_months} Strahlungsmonaten von der Potsdamer Bezugsreihe ab. Der Energievergleich verwendet das erfasste Projektklima."),
-        )),
+        ReferenceClimateBasis::Project { temperature_months, irradiance_months } => {
+            let (temperature, irradiance) = (month_names(temperature_months), month_names(irradiance_months));
+            assessment.status(CheckStatus::UnverifiedBasis).explanation(copy(
+                &format!("The project climate differs from the Potsdam reference. Outdoor temperature: {}. Irradiance: {}. The energy comparison uses the entered project climate.", temperature.0, irradiance.0),
+                &format!("Das Projektklima weicht von der Potsdamer Bezugsreihe ab. Außentemperatur: {}. Strahlung: {}. Der Energievergleich verwendet das erfasste Projektklima.", temperature.1, irradiance.1),
+            ))
+        }
         ReferenceClimateBasis::Invalid => assessment.status(CheckStatus::UnverifiedBasis).explanation(copy(
             "Record finite outdoor temperatures at or above absolute zero and finite nonnegative horizontal irradiance for every month.",
             "Für jeden Monat endliche Außenlufttemperaturen ab dem absoluten Nullpunkt und endliche nichtnegative horizontale Strahlungswerte erfassen.",
@@ -100,9 +104,9 @@ pub(super) fn check_climate_table(doc: &Din18599Snapshot, report: &mut CheckRepo
         &format!("Klimatabelle '{child_id}' → {}@{}/{}.", target.dialect.artifact_kind, target.dialect.standard, target.dialect.subset),
     ));
     let composition = if doc.climate_table == derived {
-        composition.utilization(dimensionless(1.0), dimensionless(1.0))
+        composition.evidence_only(CheckStatus::Info)
     } else {
-        composition.utilization(dimensionless(0.0), dimensionless(1.0)).remedy(Remedy::one_of(
+        composition.evidence_only(CheckStatus::Fail).remedy(Remedy::one_of(
             SubjectRef::new("", "climateTable.childId", copy("Climate table id", "Klimatabellen-ID")),
             vec![derived.child_id],
             copy(
@@ -126,21 +130,30 @@ pub(super) fn check_net_floor_area(doc: &Din18599Snapshot, report: &mut CheckRep
             SubjectRef::new("", "netFloorAreaM2", copy("Net floor area A_N", "Nettogrundfläche A_N")),
             copy("Net floor area vs zone areas", "Nettogrundfläche gegenüber Zonenflächen"),
         )
-        .utilization(Quantity::new(QuantityKind::Area, a_zones), Quantity::new(QuantityKind::Area, a_n.max(1e-9)))
+        .informative(Quantity::new(QuantityKind::Area, a_zones))
         .annex(annex)
         .explanation(copy(
             &format!("Net floor area A_N = {a_n:.1} m²; sum of zone areas ΣA_zone = {a_zones:.1} m²."),
-            &format!("Nettogrundfläche A_N = {a_n:.1} m²; Summe der Zonenflächen ΣA_zone = {a_zones:.1} m²."),
+            &format!("Nettogrundfläche A_N = {} m²; Summe der Zonenflächen ΣA_zone = {} m².", semio_s_plugin_norm_compliance::german_number(format_args!("{a_n:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{a_zones:.1}"))),
         ));
-        if a_zones > a_n {
-            b = b.remedy(Remedy::at_least(
+        if a_zones > a_n + 1e-6 {
+            b = b.utilization(Quantity::new(QuantityKind::Area, a_zones), Quantity::new(QuantityKind::Area, a_n)).status(CheckStatus::Fail).explanation(copy(
+                &format!("The entries contradict each other: ΣA_zone = {a_zones:.1} m² is larger than A_N = {a_n:.1} m², which contains the zones."),
+                &format!("Die Eingaben widersprechen sich: ΣA_zone = {} m² ist größer als A_N = {} m², das die Zonen enthält.", semio_s_plugin_norm_compliance::german_number(format_args!("{a_zones:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{a_n:.1}"))),
+            )).remedy(Remedy::at_least(
                 SubjectRef::new("", "netFloorAreaM2", copy("Net floor area A_N", "Nettogrundfläche A_N")),
                 Quantity::new(QuantityKind::Area, a_n),
                 Quantity::new(QuantityKind::Area, a_zones),
                 copy(
                     &format!("Set A_N to {a_zones:.1} m² to match Σ zone areas."),
-                    &format!("A_N auf {a_zones:.1} m² setzen, damit Σ Zonenflächen übereinstimmt."),
+                    &format!("A_N auf {} m² setzen, damit Σ Zonenflächen übereinstimmt.", semio_s_plugin_norm_compliance::german_number(format_args!("{a_zones:.1}"))),
                 ),
+            ));
+        }
+        if a_zones + 0.05 < a_n {
+            b = b.status(CheckStatus::UnverifiedBasis).explanation(copy(
+                &format!("ΣA_zone = {a_zones:.1} m² covers less than A_N = {a_n:.1} m². Hot water uses A_N while gains and lighting use the zone areas; record the missing zones or correct A_N."),
+                &format!("ΣA_zone = {} m² deckt A_N = {} m² nicht ab. Trinkwarmwasser nutzt A_N, Wärmegewinne und Beleuchtung nutzen die Zonenflächen; fehlende Zonen erfassen oder A_N berichtigen.", semio_s_plugin_norm_compliance::german_number(format_args!("{a_zones:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{a_n:.1}"))),
             ));
         }
         report.push(b.build());
@@ -163,14 +176,16 @@ pub(super) fn check_element_zone_linkage(doc: &Din18599Snapshot, report: &mut Ch
             )
             .annex(annex)
             .explanation(copy(
-                &format!("Element {} assigned to zone '{}'.", el.label_en, el.zone_id),
-                &format!("Bauteil {} der Zone '{}' zugeordnet.", el.label_de, el.zone_id),
+                &if ok { format!("Element {} assigned to zone '{}'.", el.label_en, el.zone_id) } else { format!("Element {} names zone '{}', which does not exist. The balance leaves this element out.", el.label_en, el.zone_id) },
+                &if ok { format!("Bauteil {} der Zone '{}' zugeordnet.", el.label_de, el.zone_id) } else { format!("Bauteil {} nennt die Zone '{}', die es nicht gibt. Die Bilanz lässt dieses Bauteil aus.", el.label_de, el.zone_id) },
             ));
             if ok {
-                b = b.utilization(dimensionless(1.0), dimensionless(1.0));
+                b = b.evidence_only(CheckStatus::Info);
+            } else if zone_ids.is_empty() {
+                b = b.evidence_only(CheckStatus::UnverifiedBasis);
             } else {
                 b = b
-                    .utilization(dimensionless(0.0), dimensionless(1.0))
+                    .evidence_only(CheckStatus::Fail)
                     .remedy(Remedy::one_of(
                         SubjectRef::new(&el.id, &path, copy("Element zone", "Bauteilzone")),
                         zone_ids.clone(),

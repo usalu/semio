@@ -1,0 +1,14 @@
+[
+  [
+    "const propertyBoolean = element<HTMLSelectElement>(\"property-boolean\");",
+    "const propertyBoolean = element<HTMLSelectElement>(\"property-boolean\");\nconst propertyUnknown = element<HTMLOptionElement>(\"property-unknown\");"
+  ],
+  [
+    "  const logicalUnknown=element<HTMLOptionElement>(\"property-unknown\");logicalUnknown.hidden=property?.type!==\"IFCLOGICAL\";logicalUnknown.disabled=property?.type!==\"IFCLOGICAL\";",
+    "  const logical = property?.type === \"IFCLOGICAL\";\n  propertyUnknown.hidden = !logical;\n  propertyUnknown.disabled = !logical;"
+  ],
+  [
+    "  element(\"property-unknown\").textContent = text.propertyUnknown;",
+    "  propertyUnknown.textContent = text.propertyUnknown;"
+  ]
+]

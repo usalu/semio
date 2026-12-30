@@ -5,7 +5,7 @@ import { runProbe } from "@semio-tech/process/execution";
 import { runRepositoryTestCommand } from "@semio-tech/process/test-execution";
 import { BundleScript } from "@semio-tech/process/routing";
 import { provisionedToolPathV1, pythonEnvironmentOfProjectV1 } from "@semio-tech/process/toolchains";
-import { ensureOracleTool, oracleEnvironment, oracleManifest, oracleToolDirectory } from "../🛠️toolchain/🟦️.ts";
+import { ensureOracleTool, oracleBinaryRelativePathV1, oracleEnvironment, oracleManifest, oraclePlatformKey, oracleToolDirectory } from "../🛠️toolchain/🟦️.ts";
 
 const PYTHON_OWNER = "✏️s/🔌️plugins/🔋️energy/🔮️oracles/🏃️execution";
 
@@ -37,12 +37,13 @@ export class SetupScript extends BundleScript {
 export class StatusScript extends BundleScript {
   async run(): Promise<void> {
     const manifest = oracleManifest(this.repoRoot);
+    const platform = oraclePlatformKey();
     for (const tool of manifest.tools) {
       const directory = oracleToolDirectory(this.repoRoot, tool);
       console.log(`[oracle] ${tool.tool} ${tool.version} -> ${directory}${existsSync(directory) ? "" : " (missing — run setup)"}`);
-      for (const [name, relative] of Object.entries(tool.binaries)) {
-        const path = join(directory, relative);
-        const probe = name === "openstudio" || name === "energyplus" ? runProbe(path, ["--version"]) : null;
+      for (const name of Object.keys(tool.binaries)) {
+        const path = join(directory, oracleBinaryRelativePathV1(tool, name, platform));
+        const probe = tool.executableBinaries.includes(name) ? runProbe(path, ["--version"]) : null;
         console.log(`[oracle]   ${name}: ${path}${existsSync(path) ? "" : " (missing)"}${probe ? ` -> ${probe.stdout.trim() || probe.stderr.trim()}` : ""}`);
       }
     }

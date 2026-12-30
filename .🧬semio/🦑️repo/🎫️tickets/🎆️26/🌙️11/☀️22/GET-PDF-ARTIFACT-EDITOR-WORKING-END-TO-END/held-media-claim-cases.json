@@ -1,0 +1,29 @@
+[
+  [
+    "same controller late request",
+    "pdf.editor",
+    "pdf.editor",
+    "import-local-image",
+    "import-local-image",
+    "second.png",
+    null
+  ],
+  [
+    "different controller stale request",
+    "pdf.previous",
+    "pdf.editor",
+    "import-local-image",
+    "import-local-image",
+    null,
+    null
+  ],
+  [
+    "different delivery stale request",
+    "pdf.editor",
+    "pdf.editor",
+    "other-delivery",
+    "import-local-image",
+    null,
+    null
+  ]
+]

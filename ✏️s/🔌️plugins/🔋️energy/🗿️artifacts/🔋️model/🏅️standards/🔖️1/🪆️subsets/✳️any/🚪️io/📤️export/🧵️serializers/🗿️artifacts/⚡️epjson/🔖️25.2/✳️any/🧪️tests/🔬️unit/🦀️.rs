@@ -225,3 +225,55 @@ async fn a_time_series_schedule_is_reported_rather_than_dropped() {
     let (_, diagnostics) = encode_model_with_diagnostics(&model);
     assert!(diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.schedule.time-series-unsupported"), "expected a structured refusal, got {diagnostics:?}");
 }
+
+#[test]
+fn strict_exports_refuse_unrepresented_central_air_before_writing() {
+    use crate::model::{AirSystemDesign, ModelAirLoop};
+    use crate::schedule::ScheduleId;
+    let rows = semio_framework_pack_json::parse(include_str!("central-air-refusal.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut model=case("600");
+        if row.get("loop").and_then(Value::as_bool)==Some(true) {
+            model.air_loops.push(ModelAirLoop{id:EntityId(400),name:"Central".into(),supply_node_id:1,return_node_id:2,design_supply_air_flow_m3_s:0.5,terminal_zone_ids:vec![model.zones[0].id]});
+        }
+        if row.get("design").and_then(Value::as_bool)==Some(true) {
+            model.air_system_designs.push(AirSystemDesign{id:EntityId(401),air_loop_id:EntityId(400),availability_schedule_id:ScheduleId(1),setpoint_manager_id:EntityId(402),minimum_supply_temperature_c:12.0,maximum_supply_temperature_c:36.0,fan_pressure_pa:300.0,fan_efficiency:0.6,heating:None,cooling:None,economizer:None,heat_recovery_effectiveness:None,terminals:Vec::new()});
+        }
+        let rejected=row.get("refuse").and_then(Value::as_bool).unwrap();
+        let json=semio_framework_pack_json::to_json_string(&model);
+        let epjson=epjson_from_model_json(&json);
+        let idf=crate::idf::idf_from_model_json(&json);
+        assert_eq!(epjson.is_err(),rejected,"{row:?}");assert_eq!(idf.is_err(),rejected,"{row:?}");
+        let snapshot=EnergyModelSnapshot::from_model(&model).unwrap();
+        assert_eq!(serialize_bytes_noticed(&snapshot).is_err(),rejected,"{row:?}");
+        assert_eq!(crate::idf::serialize_bytes(&snapshot).is_err(),rejected,"{row:?}");
+        if rejected {
+            for message in [epjson.unwrap_err(),idf.unwrap_err()] {
+                assert!(message.contains("central air") && message.contains("zentrale"),"{message}");
+            }
+            let (_,diagnostics)=encode_model_with_diagnostics(&model);
+            assert!(diagnostics.iter().any(|d| d.code.as_str()=="epjson.air-system-design-unsupported" || d.code.as_str()=="epjson.entity.not-written"));
+        }
+    }
+}
+
+#[test]
+fn strict_exports_refuse_unrepresented_mechanical_ventilation() {
+    let rows = semio_framework_pack_json::parse(include_str!("../../../../../../../🧫️fixtures/night-ventilation-refusal.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for row in rows.as_array().unwrap() {
+        let name = row.get("case").and_then(Value::as_str).unwrap();
+        let rejected = row.get("refuse").and_then(Value::as_bool).unwrap();
+        let model = case(name);
+        let (_, diagnostics) = encode_model_with_diagnostics(&model);
+        let has_refusal = diagnostics.iter().any(|diagnostic| diagnostic.code.as_str() == "epjson.mechanical-ventilation-unsupported");
+        assert_eq!(has_refusal, rejected, "BESTEST {name}");
+
+        let json = semio_framework_pack_json::to_json_string(&model);
+        assert_eq!(epjson_from_model_json(&json).is_err(), rejected, "BESTEST {name}");
+        assert_eq!(crate::idf::idf_from_model_json(&json).is_err(), rejected, "BESTEST {name}");
+
+        let snapshot = EnergyModelSnapshot::from_model(&model).unwrap();
+        assert_eq!(serialize_bytes_noticed(&snapshot).is_err(), rejected, "BESTEST {name}");
+        assert_eq!(crate::idf::serialize_bytes(&snapshot).is_err(), rejected, "BESTEST {name}");
+    }
+}

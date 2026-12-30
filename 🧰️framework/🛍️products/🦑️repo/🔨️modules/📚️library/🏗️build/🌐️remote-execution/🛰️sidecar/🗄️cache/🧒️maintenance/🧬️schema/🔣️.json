@@ -45,6 +45,11 @@
      "type": "integer",
      "description": "retire-units only: the interval check of the pass (0 lifts it)"
     },
+    "unusedMilliseconds": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "retire-units only: how long an unused entry stays while the store that also serves the fleet is squeezed; without it the periods of the cache policy hold"
+    },
     "targetFreeBytes": {
      "type": "integer",
      "description": "relieve-volume only: the free bytes the partition of root should hold again"

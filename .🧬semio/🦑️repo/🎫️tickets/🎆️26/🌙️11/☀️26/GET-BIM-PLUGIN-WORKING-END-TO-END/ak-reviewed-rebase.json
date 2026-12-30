@@ -1,0 +1,43 @@
+{
+  "sources": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts": {
+      "prior": "57035e03cf116495fbbee2b4165795e74c827f866c2a9b1288fa634b9cc9001d",
+      "priorAfter": "a3e55acb7f7f328c905dbbe62ca650fc7eacfd7ed31100e2b8a95e7397e3f048",
+      "live": "4b1d4d00f29e910b9d1d682a6b248cf4c247d5d0cedfc4bc99136b6e012244b1",
+      "after": "dafcf98e23599bf3ecb37138c66215e38c7fd86de2f819a4f8757f98d578d2fd",
+      "patch": "ak-react-config.diff",
+      "patchSha256": "3c672e9de020d9bcf0cab2b47710567208e0e4e92ca286284aa8ae116f10e70c"
+    },
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs": {
+      "prior": "5669d232464c9f336482c6cedf8f7d2ab73913efa3eb9fe68cd56f0a17c248db",
+      "priorAfter": "1e4972ff0274efc7b69ee2f899c460bb4f9000f290c55f0d0c589c23ca7b0b41",
+      "live": "b48fea88bf5f377c92d72e717a03be6e418e7371380146f78625f6a1bd6507d3",
+      "after": "19087d074275bb3ba608f8364b6e2a6607d0cd4eb749ffa01b7503a59e6b1182",
+      "patch": "ak-plugin-facade.diff",
+      "patchSha256": "238a016e47634f3517104aad77d1bd8c9df3512bfa23b79a554a69f7d7a1b182"
+    },
+    "📋️build-owners.json": {
+      "prior": "becc347636473896aea89514355898ce162b6948df18fdc7947e0e710ce08549",
+      "priorAfter": "740f2e38adbe87ed52873401c169835a131cb477542fc129f57c6be475897f15",
+      "live": "d4bad0bdeaa1025959cbc50d6365f7a701d36e846bcd081c796c0f6c08daa5e0",
+      "after": "97a5ccd22fb968ae01a420a0b7d8f3e1f6288caba20c5b8ad936deffa0d0192d",
+      "mode": "owner-union"
+    }
+  },
+  "locks": {
+    "✏️s/Cargo.lock": {
+      "prior": "805d23d4b5b59f8c67c0511221b442cbdd64787ade371a17268ce418e7621de4",
+      "live": "8f004ad1ed3b346714313b8fd68651e1351a31ac27ec781775b9e0be17495747"
+    },
+    "🌎️hub/Cargo.lock": {
+      "prior": "fa9ea6c22ef5c17b6d23d6edbdffa2446d41cde3067e35c38c3f03bd2cd6782f",
+      "live": "0b13724fb7ace6365cd485e90e4374bb84cc50fb14c1560f5f9f9cd4974a2560"
+    }
+  },
+  "prerequisites": {
+    "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs": {
+      "prior": "adbfe5b0da69818463468864f5ae5d5a78e48afb721452cc98496621cc1604ef",
+      "live": "f86aed5e18c3b8097154570842978239edea4e85173c1c425c8a56c150cfc966"
+    }
+  }
+}

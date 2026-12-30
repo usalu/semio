@@ -7,4 +7,4 @@ export interface ChangeFireCompartmentArea {
   newFireCompartmentArea: number;
 }
 
-export const parseChangeFireCompartmentArea: NormWireReader<ChangeFireCompartmentArea> = normWireObject<ChangeFireCompartmentArea>({ newFireCompartmentArea: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeFireCompartmentArea: NormWireReader<ChangeFireCompartmentArea> = normWireObject<ChangeFireCompartmentArea>({ newFireCompartmentArea: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

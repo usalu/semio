@@ -1,0 +1,43 @@
+{
+  "encoding": "retained-byte-range-v1",
+  "plan": {
+    "version": 1,
+    "revision": "0ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff00ff0",
+    "url": "semio-blob:0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f:801336b",
+    "offset": "65537",
+    "length": "7"
+  },
+  "expected": {
+    "from": 65537,
+    "to": 65544
+  },
+  "delivery": {
+    "sourceBytes": 190000,
+    "from": 32768,
+    "length": 148000,
+    "windows": [32768, 65536, 49696],
+    "progress": [0, 32768, 98304, 148000],
+    "leafReads": [1, 1, 1],
+    "boundary": { "from": 65535, "length": 2, "windows": [2], "progress": [0, 2], "leafReads": [1, 1] }
+  },
+  "invalid": [
+    {
+      "offset": "01"
+    },
+    {
+      "length": "0"
+    },
+    {
+      "revision": "f"
+    },
+    {
+      "url": "https://example.test/a"
+    },
+    {
+      "offset": "18446744073709551615"
+    },
+    {
+      "offset": "801334"
+    }
+  ]
+}

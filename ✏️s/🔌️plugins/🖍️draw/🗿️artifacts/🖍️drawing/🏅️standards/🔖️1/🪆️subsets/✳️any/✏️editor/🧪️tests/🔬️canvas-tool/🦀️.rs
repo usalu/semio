@@ -55,7 +55,7 @@ fn lasso_samples_yield_and_select_the_polygon_instead_of_its_rectangle() {
     let mut session= admitted_session("selectLasso","");
     session.window_config.viewport=store::Viewport2d { x:0.0,y:0.0,zoom:1.0 };
     session.press(pointer("selectLasso",[0.0,0.0])).unwrap();
-    let movement=CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false,  x:50.0,y:60.0,width:100.0,height:100.0,samples:vec![[60.0,50.0],[50.0,60.0]] };
+    let movement=CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false,  x:50.0,y:60.0,width:100.0,height:100.0,samples:vec![[60.0,50.0],[50.0,60.0]] };
     assert!(session.advance_lasso_move(&movement).unwrap().is_none());
     assert_eq!(session.tool.context().points.len(),2);
     assert!(session.advance_lasso_move(&movement).unwrap().is_some());
@@ -208,7 +208,7 @@ fn a_pen_draft_commits_one_path_layer_as_one_transaction() {
     let DrawingMutation::CreateLayer(created) = &emit.artifact_mutations[0] else { panic!("creation") };
     let DrawingLayerNode::Path(path) = &*created.layer else { panic!("a pen draft is a path") };
     assert_eq!(path.segments, vec![PathSegment::Move { to: [0.0,0.0] }, PathSegment::Line { to: [10.0,0.0] }, PathSegment::Line { to: [10.0,10.0] }].into());
-    assert!(!emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), "the pen stays active after its path");
+    assert!(!emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { .. })), "the pen stays active after its path");
     assert!(session.tool.at_rest());
     let mut single = admitted_session("pen", "");
     single.press(pointer("pen",[0.0,0.0])).unwrap();
@@ -1043,7 +1043,7 @@ fn pencil_ends_snap_to_objects_unless_ctrl_is_held() {
 #[test]
 fn freehand_tools_stay_active_after_every_stroke() {
     let document = DrawingSnapshot::default();
-    let switches = |emit: &Emit<DrawingMutation, NoConfigMutation>| emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. }));
+    let switches = |emit: &Emit<DrawingMutation, NoConfigMutation>| emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { .. }));
     for utility in ["pencil", "brush"] {
         let mut session = admitted_session(utility, "stay-seed");
         session.window_config.keep_tool_active = false;
@@ -1075,7 +1075,7 @@ fn a_creation_returns_to_select_unless_the_tool_is_kept_active() {
         let mut session = admitted_session("shapeStar", "keep-seed");
         session.window_config.keep_tool_active = keep;
         let emit = drag(&mut session, &DrawingSnapshot::default(), "shapeStar", [10.0, 20.0], [90.0, 100.0], false, false).expect("the drag commits");
-        assert_eq!(emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })), !keep, "{keep}");
+        assert_eq!(emit.effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { .. })), !keep, "{keep}");
         assert!(!emit.effects.is_empty(), "{keep}: the created layer is still selected");
     }
 }

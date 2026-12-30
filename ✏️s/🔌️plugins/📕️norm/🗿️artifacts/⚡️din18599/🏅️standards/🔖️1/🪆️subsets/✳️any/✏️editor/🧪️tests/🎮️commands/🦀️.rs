@@ -5,8 +5,8 @@ pub use semio_s_artifact_norm_din18599_editor::*;
 use semio_s_artifact_norm_din18599_editor::commands::selected_check;
 use semio_plugin::PluginApp;
 
-//#region ðï¸CommandSurface
-/// 🎯️ One value per `Din18599Command` row â the whole-command-surface laws below iterate it, so a new row
+//#region 🔖️CommandSurface
+/// 🎯️ One value per `Din18599Command` row — the whole-command-surface laws below iterate it, so a new row
 /// that is not listed here fails `command_ids_cover_every_row`.
 fn every_command() -> Vec<Din18599Command> {
     vec![
@@ -25,7 +25,7 @@ async fn command_ids_cover_every_row_and_are_unique() {
     assert_eq!(ids, vec!["setSelectedCheckId"]);
 }
 
-/// 🧷️ The permanent wire guard: every row round-trips textâbinary and prints under its own declared
+/// 🧷️ The permanent wire guard: every row round-trips text↔binary and prints under its own declared
 /// kebab wire keyword (which is deliberately NOT the camelCase `command_id`).
 #[semio_framework_async_macros::async_test]
 async fn every_command_round_trips_text_and_binary_under_its_declared_wire_keyword() {
@@ -38,9 +38,9 @@ async fn every_command_round_trips_text_and_binary_under_its_declared_wire_keywo
 }
 
 /// 🧷️ Pins the exact pre-migration bytes for the rows whose shape the `app_commands!` decomposition
-/// could have silently rewritten â the fieldless `Evaluate` (was a unit variant) and both `Option`
+/// could have silently rewritten — the fieldless `Evaluate` (was a unit variant) and both `Option`
 /// cases of `SetSelectedCheckId`. Hex copied verbatim from the ticket's
-/// `ð§ªï¸wire-baseline-before.txt`; these bytes are identical for all fifteen norm apps because none
+/// `🧪️wire-baseline-before.txt`; these bytes are identical for all fifteen norm apps because none
 /// of the three payload shapes involves the per-standard `Din18599Snapshot`.
 #[semio_framework_async_macros::async_test]
 async fn optional_field_rows_keep_their_pre_migration_bytes() {
@@ -48,7 +48,7 @@ async fn optional_field_rows_keep_their_pre_migration_bytes() {
     assert_eq!(hex(&Din18599Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })), "01000102633201000600");
     assert_eq!(hex(&Din18599Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: None })), "01000000");
 }
-//#endregion ðï¸CommandSurface
+//#endregion 🔖️CommandSurface
 
 #[path = "../../🎮️commands/☑️selected-check/🧪️tests/🔬️unit/🦀️.rs"]
 mod selected_check_tests;

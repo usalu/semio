@@ -1,0 +1,41 @@
+[
+  {
+    "css": "/* @import \"x\"; */ a{content:\"@import x\"}",
+    "hasImport": false,
+    "atRules": []
+  },
+  {
+    "css": "a{--token:@import; background:url(data:image/svg+xml,@import)}",
+    "hasImport": false,
+    "atRules": []
+  },
+  {
+    "css": "@import \"missing.css\";",
+    "hasImport": true,
+    "atRules": [
+      "import"
+    ]
+  },
+  {
+    "css": "@IMPORT url(missing.css);",
+    "hasImport": true,
+    "atRules": [
+      "IMPORT"
+    ]
+  },
+  {
+    "css": "@imported x;",
+    "hasImport": false,
+    "atRules": [
+      "imported"
+    ]
+  },
+  {
+    "css": "@media screen { @import \"missing.css\"; }",
+    "hasImport": true,
+    "atRules": [
+      "media",
+      "import"
+    ]
+  }
+]

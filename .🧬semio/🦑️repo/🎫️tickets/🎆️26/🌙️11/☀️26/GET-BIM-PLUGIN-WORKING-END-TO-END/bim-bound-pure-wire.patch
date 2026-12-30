@@ -1,0 +1,455 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🦀️.rs
+@@ -5,6 +5,9 @@
+ #[path="🔗️pure-wire/🦀️.rs"]
+ mod pure_wire;
+ pub use pure_wire::OriginalPureWireLease;
++#[path="🔗️bound-pure-wire/🦀️.rs"]
++mod bound_pure_wire;
++pub use bound_pure_wire::{BoundOriginalPureWire, OriginalPureWirePreclaim};
+ 
+ //#region 🔖️PagedAppCommandDecode
+ #[derive(Debug)]
+@@ -67,7 +70,8 @@
+ }
+ 
+ pub struct DecodedAppCommandOwner {
+-    pub(in super::super) command: Option<AppCommand>,
++    pure_wire_identity: Option<u64>,
++    command: Option<AppCommand>,
+     pub(super) close_stage: u8,
+     pub(super) archive_close: Option<PagedDocumentArchiveDecode>,
+     pub(super) original_close:Option<semio_framework_value::retirement::controlled::ControlledRetirement<AppCommand>>,
+@@ -79,11 +83,11 @@
+ 
+ impl DecodedAppCommandOwner {
+     pub fn new(command: AppCommand) -> Self {
+-        Self { command: Some(command), close_stage: 0, archive_close: None,original_close:None,archive_parent_pages:None,archive_parent_close:None }
++        Self { pure_wire_identity: None, command: Some(command), close_stage: 0, archive_close: None,original_close:None,archive_parent_pages:None,archive_parent_close:None }
+     }
+ 
+     pub fn original_command(&self) -> Option<&AppCommand> { self.command.as_ref() }
+-    pub fn original_command_mut(&mut self) -> Option<&mut AppCommand> { self.command.as_mut() }
++    pub fn original_command_mut(&mut self) -> Option<&mut AppCommand> { if self.pure_wire_identity.is_some() { None } else { self.command.as_mut() } }
+ 
+     /// 📦️ Borrows the original paged parent owner for its exact archive-load handoff.
+     pub fn archive_parent_pages_mut(&mut self) -> Option<&mut semio_os_channel_archive_ingress::DocumentArchiveParentPages> {
+@@ -92,7 +96,7 @@
+ 
+     pub fn close_original_step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         use semio_framework_value::{RetainedCloneProgress as P,retirement::{RetireOwned,controlled::ControlledRetirement},retained_clone::retained_clone_grant_admits};
+-        let grant=cx.retained_grant();if cx.retirement_should_yield(){return Ok(false)}
++        let grant=cx.retained_grant();if cx.retirement_should_yield()||self.pure_wire_identity.is_some(){return Ok(false)}
+         if self.archive_close.is_some(){return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"command retirement cannot combine two active frontiers").into())}
+         if self.archive_parent_pages.is_some() && self.archive_parent_close.is_none(){
+             let bytes=size_of::<Option<semio_os_channel_archive_ingress::DocumentArchiveParentPages>>()+size_of::<Option<ControlledRetirement<semio_os_channel_archive_ingress::DocumentArchiveParentPages>>>();
+@@ -117,11 +121,11 @@
+     }
+ 
+     pub fn take_for_dispatch(&mut self) -> Option<AppCommand> {
+-        self.command.take()
++        if self.pure_wire_identity.is_some() { None } else { self.command.take() }
+     }
+ 
+     pub fn close_step(&mut self, maximum_bytes: usize) -> (bool, usize, usize) {
+-        if self.archive_parent_pages.is_some() || self.archive_parent_close.is_some() { return (false,0,0) }
++        if self.pure_wire_identity.is_some() || self.archive_parent_pages.is_some() || self.archive_parent_close.is_some() { return (false,0,0) }
+         if self.original_close.is_some(){return (false,0,0)}
+         let Some(command) = self.command.as_mut() else {
+             return (true, 0, 0);
+@@ -226,7 +230,7 @@
+     }
+ 
+     pub fn terminal_is_empty(&self) -> bool {
+-        self.command.is_none()&&self.original_close.is_none()&&self.archive_close.is_none()&&self.archive_parent_pages.is_none()&&self.archive_parent_close.is_none()
++        self.pure_wire_identity.is_none()&&self.command.is_none()&&self.original_close.is_none()&&self.archive_close.is_none()&&self.archive_parent_pages.is_none()&&self.archive_parent_close.is_none()
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
+@@ -77,7 +77,7 @@
+ #[path = "🧩️command-decode/🦀️.rs"]
+ mod command_decode;
+ use command_decode::TRANSACTION_PREPARED_OPS_MAXIMUM;
+-pub use command_decode::{DecodedAppCommandOwner, OriginalPureWireLease, PagedAppCommandDecodeCursor};
++pub use command_decode::{BoundOriginalPureWire, DecodedAppCommandOwner, OriginalPureWireLease, OriginalPureWirePreclaim, PagedAppCommandDecodeCursor};
+ 
+ #[path = "📨️app-command/🦀️.rs"]
+ mod app_command;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+@@ -83,7 +83,7 @@
+ };
+ pub use crate::channel::{decode_document_files, encode_document_files, ChunkedReadJoin, ChunkedReadRefusal, ChunkedValue, CHUNKED_READ_BYTES, CHUNKED_READ_IDLE_COMMANDS, CHUNKED_READ_TOTAL_MAX_BYTES};
+ pub use crate::channel::{
+-    admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, DecodedAppCommandOwner, OriginalPureWireLease, DocumentArchiveArtifactRef,
++    admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, BoundOriginalPureWire, DecodedAppCommandOwner, OriginalPureWireLease, OriginalPureWirePreclaim, DocumentArchiveArtifactRef,
+     AppDocumentIdentity, DocumentArchiveLoadHost, DocumentArchiveLoadOutcome, DocumentArchiveLoadRefusal, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveLoadStep, DocumentArchiveOwnerRef, DocumentArchivePack, document_archive_extent, record_document_archive_extent, grow_document_archive_extent, limit_document_archive_extent, document_archive_full_percent, admit_document_archive_growth, MediaExportHandleWire, MediaExportStateWire, OwnedDocumentMemberPackEntry, PagedAppCommandDecodeCursor, PresenceCommandCursor, WindowConfigPackEntry, CHANNEL_VERSION, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,
+ };
+ pub use crate::command::{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🦀️.rs
+@@ -182,6 +182,9 @@
+ #[derive(semio_framework_value::RetireOwned)]
+ #[value(crate="::semio_framework_value")]
+ pub struct OriginalCommandExchangeState{
++ pub pure_wire:Option<protocol::BoundOriginalPureWire>,
++ pub pure_wire_preclaim:Option<protocol::OriginalPureWirePreclaim>,
++ pub pure_wire_closing:bool,
+  pub frames:Vec<protocol::AppFrame>,pub effects:Vec<Vec<u8>>,pub events:Vec<Vec<u8>>,
+  pub frame_bytes:Vec<Vec<u8>>,pub pending_effects:Option<Vec<Effect>>,
+  pub dispatch:Option<protocol::AppCommand>,
+@@ -193,6 +196,21 @@
+  pub commit_witness:bool,pub window_selection:bool,pub picker_custody:bool,pub applied:bool,pub mutated:bool,pub started_operation:Option<u64>,pub effects_done:bool,pub typed_done:bool,pub snapshots_done:bool,
+ }
+ impl OriginalCommandExchangeState{
++ pub fn admit_decoded_pure_wire(&mut self,owner:&mut protocol::DecodedAppCommandOwner,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
++  if self.pure_wire_closing{return Err(ValueError::invariant("pure wire admission is closing").into())}
++  if self.pure_wire_preclaim.is_none(){owner.reserve_original_pure_wire(&mut self.pure_wire_preclaim,cx)?;return Ok(false)}
++  owner.admit_original_pure_wire(self.pure_wire_preclaim.as_mut().expect("pure wire preclaim"),&mut self.pure_wire,cx)
++ }
++ /// ♻️ Returns the native receiving continuation before enclosing exchange retirement.
++ pub fn retire_pure_wire_admission(&mut self,owner:&mut protocol::DecodedAppCommandOwner,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
++  if let Some(claim)=self.pure_wire_preclaim.as_ref(){claim.validate_retirement(owner,cx)?;}
++  if !self.pure_wire_closing{
++   let p=RetainedCloneProgress{copied_items:1,copied_bytes:std::mem::size_of::<bool>(),..Default::default()};
++   if cx.retirement_should_yield()||cx.fuel_remaining()==0||cx.retained_grant().maximum_depth==0||!p.fits(cx.retained_grant()){return Ok(false)}
++   cx.consume_retained(p)?;cx.consume_fuel(1);self.pure_wire_closing=true;return Ok(false)
++  }
++  match self.pure_wire_preclaim.as_mut(){Some(claim)=>claim.retire_step(owner,cx),None=>Ok(true)}
++ }
+  pub fn admit_mounted_origin(&mut self,cursor:&semio_framework::kernel::CommandPageCursor,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+   let origin=MountedCommandOrigin{owner:cursor.owner,generation:cursor.generation,command_index:cursor.command_index,instance:cursor.instance,sequence:cursor.seq};
+   if let Some(existing)=self.mounted_origin{return if existing==origin{Ok(true)}else{Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"mounted command exchange origin changed").into())}}
+@@ -200,7 +218,7 @@
+   if cx.should_yield()||cx.is_cancelled()||cx.fuel_remaining()==0||cx.retained_grant().maximum_depth==0||!progress.fits(cx.retained_grant()){return Ok(false)}
+   cx.retained_progress().checked_add(progress)?;self.mounted_origin=Some(origin);cx.consume_retained(progress)?;cx.consume_fuel(1);Ok(true)
+  }
+- pub const fn empty()->Self{Self{frames:Vec::new(),effects:Vec::new(),events:Vec::new(),frame_bytes:Vec::new(),pending_effects:None,dispatch:None,manifest:None,preview:None,refused:None,configuration:None,archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty(),projection_page:Vec::new(),media_artifact:None,media_input:None,media_archive:None,typed_output:None,typed_leftover:None,mounted_origin:None,commit_witness:false,window_selection:false,picker_custody:false,applied:false,mutated:false,started_operation:None,effects_done:false,typed_done:false,snapshots_done:false}}
++ pub fn empty()->Self{Self{pure_wire:None,pure_wire_preclaim:None,pure_wire_closing:false,frames:Vec::new(),effects:Vec::new(),events:Vec::new(),frame_bytes:Vec::new(),pending_effects:None,dispatch:None,manifest:None,preview:None,refused:None,configuration:None,archive_admission:semio_plugin_document_media::OriginalDocumentArchiveAdmission::empty(),projection_page:Vec::new(),media_artifact:None,media_input:None,media_archive:None,typed_output:None,typed_leftover:None,mounted_origin:None,commit_witness:false,window_selection:false,picker_custody:false,applied:false,mutated:false,started_operation:None,effects_done:false,typed_done:false,snapshots_done:false}}
+ }
+ #[doc(hidden)]
+ pub enum OriginalCommandIngressRetirement{Refused{owner:PluginCommandIngress,failure:semio_framework_job::OriginalTurnFailure},Pending(PluginCommandIngress),Failed(semio_framework_job::OriginalTurnFailure),Closed}
+@@ -360,3 +378,7 @@
+ #[cfg(all(test, not(feature = "manifest-laws")))]
+ #[path = "🧪️tests/🧭️mounted-origin/🦀️.rs"]
+ mod mounted_origin_tests;
++
++#[cfg(test)]
++#[path="🧪️tests/🧷️pure-wire/🦀️.rs"]
++mod pure_wire_handoff_tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🔗️bound-pure-wire/🦀️.rs
+@@ -0,0 +1,130 @@
++//! 🧷️ Donates the actual decoded PureCommand buffer into its original exchange owner.
++use super::{AppCommand, DecodedAppCommandOwner, OriginalPureWireLease};
++use semio_framework_job::{OriginalConstructionAdmission, OriginalConstructionDemand, OriginalConstructionFailure, OriginalSourceBinding, OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedCloneProgress, RetainedWorkOutcome, ValueError, ValueRefusalKind};
++use semio_framework_value::retained_clone::NativeAllocationIdentity;
++use std::mem::size_of;
++
++#[derive(Clone, Copy)]
++struct BoundIdentity { source: OriginalSourceBinding, decoder: (NativeAllocationIdentity, u64), owner: u64 }
++semio_framework_value::artifact_retire_leaf!(BoundIdentity);
++
++/// 🪪️ A shared immutable wire bound to its actual decoded owner and receiving recipient.
++#[derive(semio_framework_value::RetireOwned)]
++#[value(crate="::semio_framework_value")]
++pub struct BoundOriginalPureWire { lease: OriginalPureWireLease, identity: BoundIdentity }
++impl BoundOriginalPureWire {
++    pub fn bytes(&self) -> &[u8] { self.lease.bytes() }
++    fn validate(&self, owner: &DecodedAppCommandOwner, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        if !self.identity.source.matches(cx) || cx.native_receiving_identity() != Some(self.identity.decoder) || owner.pure_wire_identity != Some(self.identity.owner) || !matches!(owner.command.as_ref(), Some(AppCommand::PureCommand { .. })) {
++            return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "pure wire changed its original owner, source or recipient").into());
++        }
++        Ok(())
++    }
++}
++
++/// 🪪️ The original owner preclaim also owns the only construction and recovery frame.
++pub struct OriginalPureWirePreclaim {
++    source: OriginalSourceBinding,
++    owner: u64,
++    admission: OriginalConstructionAdmission,
++    failure: Option<OriginalConstructionFailure>,
++    closing: bool,
++    released: bool,
++}
++type PureWirePreclaimFields = (OriginalSourceBinding, (u64, (OriginalConstructionAdmission, (Option<OriginalConstructionFailure>, (bool, bool)))));
++impl semio_framework_value::retirement::RetireOwned for OriginalPureWirePreclaim {
++    type RetirementCursor = <PureWirePreclaimFields as semio_framework_value::retirement::RetireOwned>::RetirementCursor;
++    fn retirement_ready(&self) -> bool { self.released && self.admission.terminal_is_empty() && semio_framework_value::retirement::RetireOwned::retirement_ready(&self.failure) }
++    fn retirement_seed(self) -> Self::RetirementCursor {
++        semio_framework_value::retirement::RetireOwned::retirement_seed((self.source, (self.owner, (self.admission, (self.failure, (self.closing, self.released))))))
++    }
++    fn controlled_retirement_supported() -> bool { <PureWirePreclaimFields as semio_framework_value::retirement::RetireOwned>::controlled_retirement_supported() }
++}
++impl OriginalPureWirePreclaim {
++    fn validate_source(&self, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        if !self.source.matches(cx) { return Err(ValueError::invariant("pure wire changed its original source").into()); }
++        Ok(())
++    }
++    fn validate_owner(&self, owner: &DecodedAppCommandOwner, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        self.validate_source(cx)?;
++        if owner.pure_wire_identity != Some(self.owner) || !matches!(owner.command.as_ref(), Some(AppCommand::PureCommand { .. })) {
++            return Err(ValueError::invariant("pure wire changed its decoded owner").into());
++        }
++        Ok(())
++    }
++    pub fn validate_retirement(&self, owner: &DecodedAppCommandOwner, cx: &StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        self.validate_source(cx)?;
++        if !self.released { self.validate_owner(owner, cx)?; }
++        Ok(())
++    }
++    /// ♻️ Returns the exact native continuation and then releases its decoded-owner lock.
++    pub fn retire_step(&mut self, owner: &mut DecodedAppCommandOwner, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.validate_source(cx)?;
++        if self.released { return Ok(true); }
++        self.validate_owner(owner, cx)?;
++        if !self.closing {
++            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<bool>(), ..Default::default() };
++            if cx.retirement_should_yield() || cx.fuel_remaining() == 0 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++            cx.consume_retained(progress)?; cx.consume_fuel(1); self.closing = true; return Ok(false)
++        }
++        if self.admission.failure_untaken() { self.admission.take_failure_into_step(&mut self.failure, cx)?; return Ok(false); }
++        if !self.admission.terminal_is_empty() { self.admission.retire_interrupted_step(cx)?; return Ok(false); }
++        let progress = RetainedCloneProgress { copied_items: 2, copied_bytes: size_of::<Option<u64>>() + size_of::<bool>(), ..Default::default() };
++        if cx.retirement_should_yield() || cx.fuel_remaining() < 2 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        cx.consume_retained(progress)?; cx.consume_fuel(2); owner.pure_wire_identity = None; self.released = true;
++        Ok(true)
++    }
++}
++
++impl DecodedAppCommandOwner {
++    /// 🎟️ Reserves this exact owner and caller before the construction can span turns.
++    pub fn reserve_original_pure_wire(&mut self, output: &mut Option<OriginalPureWirePreclaim>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        if let Some(claim) = output.as_ref() { claim.validate_owner(self, cx)?; return Ok(true); }
++        if self.pure_wire_identity.is_some() || !matches!(self.command.as_ref(), Some(AppCommand::PureCommand { .. })) {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "decoded owner cannot issue this pure wire").into());
++        }
++        cx.original_source_parent()?.validate_borrowed_context(cx)?;
++        let bytes = size_of::<Option<u64>>() + size_of::<Option<OriginalPureWirePreclaim>>();
++        let work = u64::try_from(bytes).ok().and_then(|value| value.checked_add(2)).ok_or_else(|| ValueError::invariant("pure wire preclaim work overflow"))?;
++        let progress = RetainedCloneProgress { copied_items: 2, copied_bytes: bytes, ..Default::default() };
++        if cx.is_cancelled() || cx.should_yield() || cx.fuel_remaining() < work || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) { return Ok(false); }
++        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
++        let owner = NEXT.fetch_update(std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed, |value| value.checked_add(1)).map_err(|_| ValueError::literal(ValueRefusalKind::OwnershipLimit, "pure wire owner identities exhausted"))?;
++        let source = OriginalSourceBinding::borrow(cx);
++        cx.consume_retained(progress)?; cx.consume_fuel(work);
++        self.pure_wire_identity = Some(owner);
++        *output = Some(OriginalPureWirePreclaim { source, owner, admission: Default::default(), failure: None, closing: false, released: false });
++        Ok(true)
++    }
++
++    /// 📥️ Moves this exact preclaimed PureCommand Vec into an exchange slot through native construction.
++    pub fn admit_original_pure_wire(&mut self, claim: &mut OriginalPureWirePreclaim, output: &mut Option<BoundOriginalPureWire>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        if claim.closing || claim.released { return Err(ValueError::invariant("pure wire admission is closing").into()); }
++        claim.validate_owner(self, cx)?;
++        if let Some(wire) = output.as_ref() { wire.validate(self, cx)?; }
++        let source = claim.source; let owner = claim.owner;
++        let quote = OriginalPureWireLease::admission_demand()?;
++        let copy = quote.copy_bytes.checked_add(2 * size_of::<Vec<u8>>()).ok_or_else(|| ValueError::invariant("pure wire admission quote overflow"))?;
++        let demand = OriginalConstructionDemand { items: 2, copy_bytes: copy, capacity_bytes: quote.capacity_bytes, release_bytes: quote.release_bytes, depth: quote.depth };
++        let work = OriginalPureWireLease::admission_work_demand().checked_add(1).ok_or_else(|| ValueError::invariant("pure wire admission work overflow"))?;
++        semio_framework_job::admit_original_construction_settled(cx, &mut claim.admission, output, demand, work, |scope, actual| {
++            let Some(recipient) = scope.retirement_recipient_identity() else { return RetainedWorkOutcome { result: Err(ValueError::invariant("pure wire requires the native recipient")), work: 0 }; };
++            let decoder = (scope.ledger_identity(), recipient);
++            let Some(AppCommand::PureCommand { command, .. }) = self.command.as_mut() else { return RetainedWorkOutcome { result: Err(ValueError::literal(ValueRefusalKind::InvalidValue, "decoded owner is not a PureCommand")), work: 0 }; };
++            let original = std::mem::take(command);
++            let turn = OriginalPureWireLease::admit(original, false, scope.retained_grant(), actual);
++            match turn.result {
++                Ok((lease, progress)) => {
++                    let progress = RetainedCloneProgress { copied_items: progress.copied_items + 1, copied_bytes: progress.copied_bytes + size_of::<Vec<u8>>(), ..progress };
++                    RetainedWorkOutcome { result: Ok((BoundOriginalPureWire { lease, identity: BoundIdentity { source, decoder, owner } }, progress)), work: turn.work + 1 }
++                }
++                Err((error, original)) => {
++                    *command = original;
++                    let progress = RetainedCloneProgress { copied_items: 2, copied_bytes: 2 * size_of::<Vec<u8>>(), ..Default::default() };
++                    RetainedWorkOutcome { result: Err(error.with_retained_progress(progress)), work: turn.work + 2 }
++                }
++            }
++        })
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🧪️tests/🧷️pure-wire/🦀️.rs
+@@ -0,0 +1,98 @@
++//! 🧪️ The decoded owner donates only its own pure wire under the native recipient.
++use super::*;
++use semio_framework_job::{Generation, OperationId, OriginalJobDecodeOwner, OriginalJobFixtureCaller};
++use semio_framework_value::{RetainedCloneGrant, retirement::controlled::ControlledRetirement};
++fn clock() -> Option<u64> { Some(1) }
++fn grant() -> RetainedCloneGrant { RetainedCloneGrant { maximum_items: 1_000_000, maximum_copy_bytes: 64 * 1024 * 1024, maximum_capacity_bytes: 16 * 1024 * 1024, maximum_release_bytes: 16 * 1024 * 1024, maximum_depth: 4096 } }
++fn observed_turn<T>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,grant:RetainedCloneGrant,run:impl FnOnce(&mut semio_framework_job::StepContext<'_>)->Result<T,semio_framework_job::OriginalTurnFailure>)->T{
++ let (result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(grant,decoder,run));
++ let receipt=caller.receipt();assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));result.unwrap()
++}
++fn close_exchange(owner:&mut ControlledRetirement<OriginalCommandExchangeState>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
++ let grant=cx.retained_grant();
++ let Some((poll,performed))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))? else{return Ok(())};
++ let turn=semio_framework_value::RetirementPollExit::settled(poll).map_err(|_|ValueError::invariant("exchange retirement remained pending"))?;
++ if performed>turn.work{return Err(ValueError::invariant("exchange retirement work mismatch").into())}
++ semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(())
++}
++#[test]
++fn actual_pure_wire_is_donated_and_bound_to_its_native_recipient() {
++ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️.json")).unwrap();
++ let bytes:Vec<u8>=law["bytes"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap() as u8).collect();
++ let mut owner=protocol::DecodedAppCommandOwner::new(protocol::AppCommand::PureCommand{seq:1,command:bytes.clone(),head:Vec::new()});
++ let pointer=match owner.original_command().unwrap(){protocol::AppCommand::PureCommand{command,..}=>command.as_ptr(),_=>unreachable!()};
++ let mut other=protocol::DecodedAppCommandOwner::new(protocol::AppCommand::PureCommand{seq:1,command:bytes.clone(),head:Vec::new()});
++ let mut invalid=protocol::DecodedAppCommandOwner::new(protocol::AppCommand::ReadDocument{seq:1});
++ let mut state=OriginalCommandExchangeState::empty();let stock=grant();
++ let mut caller=OriginalJobFixtureCaller::admit(OperationId(2027),Generation(1),stock,clock,600000000,10000000);
++ caller.retain_dispatch().unwrap();let mut decoder=OriginalJobDecodeOwner::empty();
++ let denied=RetainedCloneGrant{maximum_items:0,..stock};
++ observed_turn(&mut caller,&mut decoder,denied,|cx|{assert!(!state.admit_decoded_pure_wire(&mut owner,cx)?);Ok(())});
++ assert!(state.pure_wire.is_none());
++ observed_turn(&mut caller,&mut decoder,stock,|cx|{assert!(!state.admit_decoded_pure_wire(&mut owner,cx)?);Ok(())});
++ assert!(state.pure_wire_preclaim.is_some());assert!(owner.original_command_mut().is_none()); assert!(owner.take_for_dispatch().is_none());
++ observed_turn(&mut caller,&mut decoder,stock,|cx|{assert!(state.admit_decoded_pure_wire(&mut other,cx).is_err());Ok(())});
++ for index in 0..100000 {if observed_turn(&mut caller,&mut decoder,stock,|cx|state.admit_decoded_pure_wire(&mut owner,cx)){break}assert!(index<99999);}
++ let wire=state.pure_wire.as_ref().unwrap();assert_eq!(wire.bytes(),bytes.as_slice());assert_eq!(wire.bytes().as_ptr(),pointer);
++ observed_turn(&mut caller,&mut decoder,stock,|cx|{assert!(state.admit_decoded_pure_wire(&mut other,cx).is_err());Ok(())});
++ observed_turn(&mut caller,&mut decoder,stock,|cx|{assert!(state.admit_decoded_pure_wire(&mut invalid,cx).is_err());Ok(())});
++ let mut foreign=caller.admitted_decoder();
++ observed_turn(&mut caller,&mut foreign,stock,|cx|{assert!(state.admit_decoded_pure_wire(&mut owner,cx).is_err());Ok(())});
++ let mut foreign_caller=OriginalJobFixtureCaller::admit(OperationId(9999),Generation(1),stock,clock,600000000,10000000);
++ foreign_caller.retain_dispatch().unwrap();let mut foreign_source_decoder=foreign_caller.admitted_decoder();
++ observed_turn(&mut foreign_caller,&mut foreign_source_decoder,stock,|cx|{assert!(state.admit_decoded_pure_wire(&mut owner,cx).is_err());Ok(())});
++ while !foreign_source_decoder.terminal_is_empty(){foreign_caller.turn(stock,|cx|cx.with_original_retirement(|cx|foreign_source_decoder.close_on_source(cx))).unwrap();}
++ foreign_caller.retire(stock);
++ caller.cancel().cancel_now();
++ observed_turn(&mut caller,&mut decoder,denied,|cx|cx.with_original_retirement(|cx|{assert!(!state.retire_pure_wire_admission(&mut owner,cx)?);Ok(())}));
++ for index in 0..100000 {if observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|state.retire_pure_wire_admission(&mut owner,cx))){break}assert!(index<99999);}
++ let mut state=ControlledRetirement::new(state).unwrap_or_else(|_|panic!("exchange retirement"));
++ for index in 0..100000 {if state.terminal_is_empty(){break}observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|close_exchange(&mut state,cx)));assert!(index<99999);}
++ assert!(state.terminal_is_empty());
++ for item in [&mut owner,&mut other,&mut invalid] {for index in 0..100000 {if observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|item.close_original_step(cx))){break}assert!(index<99999);}}
++ for decoder in [&mut decoder,&mut foreign] {while !decoder.terminal_is_empty(){caller.turn(stock,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();}}
++ caller.retire(stock);
++}
++
++#[test]
++fn interrupted_pure_wire_admission_retains_the_original_until_paid_close() {
++ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️.json")).unwrap();
++ for cut in law["cancelAfter"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap() as usize) {
++  let mut owner=protocol::DecodedAppCommandOwner::new(protocol::AppCommand::PureCommand{seq:2,command:vec![5;4096],head:Vec::new()});
++  let mut state=OriginalCommandExchangeState::empty();let stock=grant();
++  let mut caller=OriginalJobFixtureCaller::admit(OperationId(2028),Generation(1),stock,clock,600000000,10000000);
++  caller.retain_dispatch().unwrap();let mut decoder=OriginalJobDecodeOwner::empty();
++  for _ in 0..cut {observed_turn(&mut caller,&mut decoder,stock,|cx|state.admit_decoded_pure_wire(&mut owner,cx));}
++  caller.cancel().cancel_now();
++  let denied=RetainedCloneGrant{maximum_items:0,..stock};
++  observed_turn(&mut caller,&mut decoder,denied,|cx|cx.with_original_retirement(|cx|{assert!(!state.retire_pure_wire_admission(&mut owner,cx)?);Ok(())}));
++  for index in 0..100000 {if observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|state.retire_pure_wire_admission(&mut owner,cx))){break}assert!(index<99999);}
++  let mut state=ControlledRetirement::new(state).unwrap_or_else(|_|panic!("exchange retirement"));
++  for index in 0..100000 {if state.terminal_is_empty(){break}observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|close_exchange(&mut state,cx)));assert!(index<99999);}
++  assert!(state.terminal_is_empty());
++  for index in 0..100000 {if observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))){break}assert!(index<99999);}
++  while !decoder.terminal_is_empty(){caller.turn(stock,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();}
++  caller.retire(stock);
++ }
++}
++
++#[test]
++fn non_pure_owner_is_refused_before_native_construction() {
++ let mut owner=protocol::DecodedAppCommandOwner::new(protocol::AppCommand::ReadDocument{seq:3});
++ let mut state=OriginalCommandExchangeState::empty();let stock=grant();
++ let mut caller=OriginalJobFixtureCaller::admit(OperationId(2029),Generation(1),stock,clock,600000000,10000000);
++ caller.retain_dispatch().unwrap();let mut decoder=OriginalJobDecodeOwner::empty();let mut failed=false;
++ for index in 0..100000 {
++  let (result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(stock,&mut decoder,|cx|state.admit_decoded_pure_wire(&mut owner,cx)));
++  let receipt=caller.receipt();assert_eq!((heap.requested_bytes,heap.released_bytes),(receipt.retained_capacity_bytes,receipt.released_bytes));
++  if result.is_err(){failed=true;break}assert!(index<99999);
++ }
++ assert!(failed);assert!(state.pure_wire.is_none());
++ for index in 0..100000 {if observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|state.retire_pure_wire_admission(&mut owner,cx))){break}assert!(index<99999);}
++ assert!(state.pure_wire_preclaim.is_none());
++ let mut state=ControlledRetirement::new(state).unwrap_or_else(|_|panic!("exchange retirement"));
++ for index in 0..100000 {if state.terminal_is_empty(){break}observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|close_exchange(&mut state,cx)));assert!(index<99999);}
++ for index in 0..100000 {if observed_turn(&mut caller,&mut decoder,stock,|cx|cx.with_original_retirement(|cx|owner.close_original_step(cx))){break}assert!(index<99999);}
++ while !decoder.terminal_is_empty(){caller.turn(stock,|cx|cx.with_original_retirement(|cx|decoder.close_on_source(cx))).unwrap();}
++ caller.retire(stock);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🧪️tests/🧷️pure-wire/🧫️.json
+@@ -0,0 +1,20 @@
++{
++  "bytes": [
++    1,
++    2,
++    3,
++    4
++  ],
++  "sameOwner": true,
++  "substituteOwner": false,
++  "foreignRecipient": false,
++  "deniedMovesBuffer": false,
++  "cancelAfter": [
++    0,
++    1,
++    3,
++    7
++  ],
++  "nonPureOwner": false,
++  "foreignSource": false
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📥️ingress/🧪️tests/🧷️pure-wire/🧫️.schema.json
+@@ -0,0 +1,54 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "Bound original pure wire fixture",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "bytes",
++    "sameOwner",
++    "substituteOwner",
++    "foreignRecipient",
++    "deniedMovesBuffer",
++    "cancelAfter",
++    "nonPureOwner",
++    "foreignSource"
++  ],
++  "properties": {
++    "bytes": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "integer",
++        "minimum": 0,
++        "maximum": 255
++      }
++    },
++    "sameOwner": {
++      "const": true
++    },
++    "substituteOwner": {
++      "const": false
++    },
++    "foreignRecipient": {
++      "const": false
++    },
++    "deniedMovesBuffer": {
++      "const": false
++    },
++    "cancelAfter": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "integer",
++        "minimum": 0,
++        "maximum": 100
++      }
++    },
++    "nonPureOwner": {
++      "const": false
++    },
++    "foreignSource": {
++      "const": false
++    }
++  }
++}

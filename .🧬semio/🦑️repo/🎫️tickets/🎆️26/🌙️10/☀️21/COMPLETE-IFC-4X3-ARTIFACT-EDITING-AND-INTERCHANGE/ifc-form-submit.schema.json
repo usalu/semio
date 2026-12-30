@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "forms"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "forms": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "const": "propertyCreateForm"
+        },
+        {
+          "const": "openingForm"
+        }
+      ],
+      "items": false,
+      "minItems": 2
+    }
+  }
+}

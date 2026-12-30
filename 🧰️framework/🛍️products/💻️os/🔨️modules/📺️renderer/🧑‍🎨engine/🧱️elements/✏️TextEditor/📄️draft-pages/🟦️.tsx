@@ -1,5 +1,5 @@
 import { SharedBorderRow, SharedBorderRowField } from "@semio-tech/ui-react";
-import { useMemo, useState } from "../../⚛️react-port/🟦️.ts";
+import { useLayoutEffect, useMemo, useState } from "../../⚛️react-port/🟦️.ts";
 
 export const DRAFT_PAGE_UNITS = 16_384;
 export interface PagedDraftProps {
@@ -37,6 +37,7 @@ export function PagedDraft({ value, onChange, readOnly, label, pageLabel, previo
   const ranges = useMemo(() => draftPageRanges(value), [value]);
   const [selected, setSelected] = useState(0);
   const page = Math.min(selected, ranges.length - 1);
+  useLayoutEffect(() => { if (selected !== page) setSelected(page); }, [page, selected]);
   const [start, end] = ranges[page]!;
   const text = value.slice(start, end);
   const replace = (next: string) => onChange(replaceDraftPage(value, [start, end], next));
@@ -51,7 +52,7 @@ export function PagedDraft({ value, onChange, readOnly, label, pageLabel, previo
       </SharedBorderRowField>
       <button data-shared-border-cell="" type="button" className="min-h-8 min-w-8 shrink-0 disabled:opacity-50" aria-label={nextLabel} disabled={page + 1 === ranges.length} onClick={() => setSelected(page + 1)}>›</button>
     </SharedBorderRow>
-    <textarea data-shared-border-cell="" className="min-h-0 w-full min-w-0 flex-1 resize-none overflow-auto bg-transparent font-mono text-xs text-foreground" wrap="off" style={{ fieldSizing: "fixed" }} value={text} readOnly={readOnly} spellCheck={false} autoCorrect="off" autoCapitalize="off" aria-label={label} aria-describedby={descriptionId} aria-invalid={invalid || undefined}
+    <textarea data-text-editor-input="" data-shared-border-cell="" className="min-h-0 w-full min-w-0 flex-1 resize-none overflow-auto bg-transparent font-mono text-xs text-foreground" wrap="off" style={{ fieldSizing: "fixed" }} value={text} readOnly={readOnly} spellCheck={false} autoCorrect="off" autoCapitalize="off" aria-label={label} aria-describedby={descriptionId} aria-invalid={invalid || undefined}
       onChange={(event) => { if (!readOnly) replace(event.currentTarget.value); }}
       onPaste={(event) => { if (readOnly) return; const pasted = event.clipboardData.getData("text/plain"); if (pasted.length <= DRAFT_PAGE_UNITS) return; event.preventDefault(); const target = event.currentTarget; replace(text.slice(0, target.selectionStart) + pasted + text.slice(target.selectionEnd)); }} />
   </SharedBorderRow>;

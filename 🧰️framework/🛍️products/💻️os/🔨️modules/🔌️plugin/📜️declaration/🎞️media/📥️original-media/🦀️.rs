@@ -35,3 +35,20 @@ pub mod runtime;
 #[path = "📨️issue.rs"]
 pub mod issue;
 pub use semio_framework_replication_command_ingress::ORIGINAL_MEDIA_COMMAND_KIND;
+
+/// 🧾 Applies a picker step under its original work and retention receipt.
+pub fn with_picker_original_effect(
+    cx: &mut semio_framework_job::StepContext<'_>,
+    run: impl FnOnce(&mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneProgress, semio_framework_value::ValueError>,
+) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+    let grant = cx.retained_grant();
+    let Some((result, work)) = cx.with_original_source_effect(grant, |_, effect| run(effect))? else {
+        return Ok(());
+    };
+    cx.consume_work(work);
+    match result {
+        Ok(progress) => cx.consume_retained(progress)?,
+        Err(error) => return Err(semio_framework_job::OriginalTurnFailure::debit_original(error, cx)),
+    }
+    Ok(())
+}

@@ -92,14 +92,14 @@ fn pressure(input: &SceneInput, layout: &Layout, panel: &PlatedPanel, out: &mut 
             role: MaterialRole::Load { kind: LoadKind::Variable },
             binding: binding(input.report, &[panel.id.as_str()]),
             name: loc(&format!("Lateral pressure on {}", panel.id), &format!("Querdruck auf {}", panel.id)),
-            detail: loc(&text, &text),
+            detail: loc(&text, &semio_s_plugin_norm_compliance::german_number(&text)),
             layer: LAYER_LOADS,
             handles: handles::ids(input.document, layout, &panel.id),
             deformation: None,
         },
         &ring,
     );
-    out.annotate(Annotation::Label { id: format!("{}:pressure-label", panel.id), anchor: centre.clone(), text: loc(&text, &text), tone: tone_of(&binding(input.report, &[panel.id.as_str()])) }, &centre);
+    out.annotate(Annotation::Label { id: format!("{}:pressure-label", panel.id), anchor: centre.clone(), text: loc(&text, &semio_s_plugin_norm_compliance::german_number(&text)), tone: tone_of(&binding(input.report, &[panel.id.as_str()])) }, &centre);
 }
 
 /// 🌊️ Deflection of the simply supported panel under its uniform lateral pressure (Navier double series, odd terms), sampled on a regular grid in plane coordinates about the panel centre; `scale` magnifies the largest deflection to a twentieth of the shorter edge. `None` without pressure.

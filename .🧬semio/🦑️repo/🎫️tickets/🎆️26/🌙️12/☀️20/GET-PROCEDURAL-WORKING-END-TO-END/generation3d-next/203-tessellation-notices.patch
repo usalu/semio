@@ -1,0 +1,571 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs	2026-12-23 22:10:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-document/🦀️.rs	2026-12-23 22:10:00
+@@ -108,6 +108,7 @@
+     pub phase: u64,
+     pub cancelled: bool,
+     pub refusal: String,
++    pub notice: String,
+ }
+ 
+ /// 📤️ Continues a running export, reports a cancelled one, or hands the shell the download through the shared door.
+@@ -124,7 +125,8 @@
+     }
+     let export = document_io::component_export(&payload.format, &payload.data)
+         .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_EXPORT), error.to_string()))?;
+-    let effects = vec![Effect::DownloadMediaExport { filename: export.filename, mime_type: export.mime_type, data: export.data, encoding: export.encoding }];
++    let mut effects = vec![Effect::DownloadMediaExport { filename: export.filename, mime_type: export.mime_type, data: export.data, encoding: export.encoding }];
++    effects.extend((!payload.notice.is_empty()).then(|| Effect::Notify { message: payload.notice.clone() }));
+     Ok(Emit { effects, ..Default::default() })
+ }
+ /// 📨️ The command module of the component's answer.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 21:33:29
+@@ -337,6 +337,7 @@
+                 phase: field("phase").and_then(semio_framework_value::DslValue::as_u64).unwrap_or(0),
+                 cancelled: field("cancelled").and_then(semio_framework_value::DslValue::as_bool).unwrap_or(false),
+                 refusal: original_fault.take().map(|fault| fault.message.to_string()).unwrap_or_default(),
++                notice: semio_s_artifact_procedural_3d_preview_eval::export_shapes_adjustments(args.get("output")),
+             }))
+         }
+         "cancelExport" => Ok(Generation3dCommand::CancelExport(export_document::CancelExport {})),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs	2026-12-23 22:10:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎮️commands/📤️export-document/🦀️.rs	2026-12-23 22:10:00
+@@ -70,6 +70,7 @@
+     pub phase: u64,
+     pub cancelled: bool,
+     pub refusal: String,
++    pub notice: String,
+ }
+ 
+ /// 📤️ Continues a running export, reports a cancelled one, or downloads the written file through the shared door.
+@@ -83,7 +84,8 @@
+     }
+     let export = document_io::component_export(&payload.format, &payload.data)
+         .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_EXPORT), error.to_string()))?;
+-    let effects = vec![Effect::DownloadMediaExport { filename: export.filename, mime_type: export.mime_type, data: export.data, encoding: export.encoding }];
++    let mut effects = vec![Effect::DownloadMediaExport { filename: export.filename, mime_type: export.mime_type, data: export.data, encoding: export.encoding }];
++    effects.extend((!payload.notice.is_empty()).then(|| Effect::Notify { message: payload.notice.clone() }));
+     Ok((effects, None))
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs	2026-12-23 21:33:29
+@@ -274,6 +274,7 @@
+                     phase: field("phase").and_then(semio_framework_value::DslValue::as_u64).unwrap_or(0),
+                     cancelled: field("cancelled").and_then(semio_framework_value::DslValue::as_bool).unwrap_or(false),
+                     refusal: original_fault.take().map(|fault| fault.message.to_string()).unwrap_or_default(),
++                    notice: semio_s_artifact_procedural_3d_preview_eval::export_shapes_adjustments(args.get("output")),
+                 }))
+             }
+             "cancelExport" => Ok(Generation3dViewCommand::CancelExport(export_document::CancelExport {})),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs	2026-12-23 21:33:29
+@@ -284,6 +284,16 @@
+     Some(Effect::Notify { message: message.into() })
+ }
+ 
++/// 📣️ What the written file had to adjust, as one line naming both languages; empty without notices.
++pub fn export_shapes_adjustments(answer: Option<&semio_framework_value::DslValue>) -> String {
++    use semio_framework_diagnostic::notice::{notice_line, read_notices, NOTICES_KEY};
++    let found = answer.and_then(|answer| answer.get(NOTICES_KEY)).map(read_notices).unwrap_or_default();
++    match (notice_line(&found, "en"), notice_line(&found, "de")) {
++        (Some(english), Some(german)) => format!("en: {english} | de: {german}"),
++        _ => String::new(),
++    }
++}
++
+ /// 🚫️ The notice of a refused export; a reason written as `English | German` keeps each language to its side.
+ pub fn export_shapes_refusal(reason: &str) -> Effect {
+     let (english, german) = reason.split_once(" | ").unwrap_or((reason, reason));
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 21:33:29
+@@ -332,7 +332,11 @@
+                 let format = if matches!(self, Self::ExportObj) { MeshTextFormat::Obj } else { MeshTextFormat::Stl };
+                 let source = geometry_handle(input, "geometry")?;
+                 let tolerance = number(input, "deflection", "value")?;
+-                return session.plan_mesh_export(source, tolerance, format).map(|job| GeometryOutput::MeshExport(Box::new(job)));
++                let job = session.plan_mesh_export(source, tolerance, format)?;
++                if job.at_segment_budget() {
++                    return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "certified mesh export cannot reach this deflection"));
++                }
++                return Ok(GeometryOutput::MeshExport(Box::new(job)));
+             }
+             Self::Vertex => return session.plan_vertex_publication(point(input, "point")?).map(|vertex| GeometryOutput::Vertex(vertex, "vertex")),
+             Self::CurveCurve | Self::CurveSurface => {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📤️shape-export/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📤️shape-export/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📤️shape-export/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📤️shape-export/🦀️.rs	2026-12-23 21:33:29
+@@ -24,6 +24,7 @@
+     deflection: f64,
+     done: usize,
+     stage: Stage,
++    notices: Vec<neural_engine::Notice>,
+ }
+ 
+ impl ShapeExport {
+@@ -34,7 +35,7 @@
+             "glb" => "glb",
+             _ => return None,
+         };
+-        Some(Self { shapes, format, deflection, done: 0, stage: Stage::Planned })
++        Some(Self { shapes, format, deflection, done: 0, stage: Stage::Planned, notices: Vec::new() })
+     }
+ 
+     /// 🧾️ The admitted format.
+@@ -42,6 +43,11 @@
+         self.format
+     }
+ 
++    /// 📣️ What the written mesh had to adjust, complete once the file is answered.
++    pub fn notices(&self) -> &[neural_engine::Notice] {
++        &self.notices
++    }
++
+     /// 👣️ One turn; answers the file and whether it is base64, once.
+     pub fn step(&mut self, kernel: &Brep) -> Result<Option<(String, bool)>, String> {
+         self.done += 1;
+@@ -58,6 +64,7 @@
+             Stage::Tessellating(export) => {
+                 if let Some(mesh) = kernel.step_mesh_tessellation(export).map_err(|error| error.to_string())? {
+                     let bytes = GlbExporter.export(&mesh).map_err(|error| error.to_string())?;
++                    self.notices = export.adjustments().into_iter().map(|adjustment| adjustment.notice()).collect();
+                     self.stage = Stage::Encoding { bytes, encoded: String::new() };
+                 }
+                 Ok(None)
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📂️exchange/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📂️exchange/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📂️exchange/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📂️exchange/🦀️.rs	2026-12-23 21:33:29
+@@ -2,7 +2,7 @@
+ //!
+ //! The six exchange formats and DWG run here alone: the direct path drains the same stages the retained path steps.
+ 
+-use neural_engine::{Dictionary, EvalError};
++use neural_engine::{Dictionary, EvalError, Notice};
+ use semio_framework_3d_brep_engine::{Brep, GeometryHandle, SteppedMeshExport, SteppedMeshImport};
+ use semio_framework_mesh_engine::io::binary::BinaryStlWriter;
+ use semio_framework_mesh_engine::io::text::ObjTextWriter;
+@@ -75,6 +75,7 @@
+     deflection: f64,
+     meshing: Meshing,
+     encoding: Encoding,
++    notices: Vec<Notice>,
+ }
+ 
+ impl Stages for MeshText {
+@@ -83,7 +84,7 @@
+             let done = encoded.len() / 4 * 3;
+             let end = bytes.len().min(done + BASE64_BYTES);
+             encoded.push_str(&encode_base64(&bytes[done..end]));
+-            return Ok((end == bytes.len()).then(|| object([(*channel, text(std::mem::take(encoded)))])));
++            return Ok((end == bytes.len()).then(|| noticed(object([(*channel, text(std::mem::take(encoded)))]), &self.notices)));
+         }
+         let mesh = match &mut self.meshing {
+             Meshing::Planned => {
+@@ -92,6 +93,7 @@
+             }
+             Meshing::Tessellating(export) => {
+                 if let Some(mesh) = kernel.step_mesh_tessellation(export).map_err(|error| map_kernel_error(&error))? {
++                    self.notices = export.adjustments().into_iter().map(|adjustment| adjustment.notice()).collect();
+                     self.meshing = Meshing::Encoding(mesh);
+                 }
+                 return Ok(None);
+@@ -109,7 +111,7 @@
+                 }
+                 Ok(None)
+             }
+-            Encoding::Obj { writer, document } => Ok(writer.step(mesh, "mesh", document, RECORDS).then(|| object([("obj", text(std::mem::take(document)))]))),
++            Encoding::Obj { writer, document } => Ok(writer.step(mesh, "mesh", document, RECORDS).then(|| noticed(object([("obj", text(std::mem::take(document)))]), &self.notices))),
+             Encoding::Dwg => {
+                 let bytes = semio_s_artifact_stdio_semio_brep_export::dwg::encode(mesh).map_err(|error| map_kernel_error(&error))?;
+                 self.encoding = Encoding::Base64 { channel: "dwg", bytes, encoded: String::new() };
+@@ -132,7 +134,7 @@
+ fn mesh_text(input: &Dictionary, encoding: Encoding) -> Result<Box<dyn Stages>, EvalError> {
+     let shape = read_geometry(input, "geometry")?;
+     let deflection = read_channel_number(input, "deflection")?;
+-    Ok(Box::new(MeshText { shape, deflection, meshing: Meshing::Planned, encoding }))
++    Ok(Box::new(MeshText { shape, deflection, meshing: Meshing::Planned, encoding, notices: Vec::new() }))
+ }
+ 
+ fn export_stl(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs	2026-12-23 21:33:29
+@@ -107,6 +107,7 @@
+     pub preparation: Option<MeshPreparation>,
+     pub retirement: Option<MeshRetirement>,
+     pub decimation:Option<(f32,usize,usize)>,
++    pub tessellated:Option<semio_framework_3d_brep_tessellation::TessellationReport>,
+     pub pending_output:Option<Dictionary>,
+     pub value_retirement:neural_engine::ValueRetirement,
+     pub receipt:RetainedCloneProgress,
+@@ -337,6 +338,7 @@
+     pub json_only:bool,
+     pub obj_only:bool,
+     pub decimation:Option<MeshDecimation>,
++    pub tessellated:Option<semio_framework_3d_brep_tessellation::TessellationReport>,
+     pub obj_channels:semio_framework_3d::mesh::MeshObjChannels,
+     pub binary: Option<BinaryMeshFormat>,
+     pub binary_writer: Option<BinaryMeshWriter>,
+@@ -370,7 +372,7 @@
+     pub fn new(mesh: HalfedgeMesh) -> Result<Self, EvalError> {
+         if mesh.vertex_count() < 3 || mesh.face_count() == 0 { return Err(invalid("mesh operation produced empty geometry")); }
+         if mesh.vertex_count() > LIMIT || mesh.face_count() > LIMIT || mesh.halfedge_count() > LIMIT * 6 { return Err(invalid("result exceeds mesh capacity (100000 vertices, 100000 faces, 600000 corners)")); }
+-        Ok(Self {json_only:false,obj_only:false,decimation:None,obj_channels:Default::default(),binary:None,binary_writer:None,tessellation: Some(MeshTessellationJob::with_preview_capacity(mesh,64_000_000)), encoder: None, phase: 0, vertex: 0, face: 0, start: EdgeId(0), next: EdgeId(0), flipped: false, corners: Vec::new(), halfedges: Vec::new(), edge_remap: HashMap::new(),serialized_corners:Vec::new(),serialized_edges:Vec::new(),corner_remapped:false,edge_remapped:false,metadata:Default::default(), surface_group: 0, surface_written: false, corner_base: 0, preview_data: None, cursor: 0, data: "{\"vertices\":[".into(), bytes: Vec::new(), preview: String::new() })
++        Ok(Self {json_only:false,obj_only:false,decimation:None,tessellated:None,obj_channels:Default::default(),binary:None,binary_writer:None,tessellation: Some(MeshTessellationJob::with_preview_capacity(mesh,64_000_000)), encoder: None, phase: 0, vertex: 0, face: 0, start: EdgeId(0), next: EdgeId(0), flipped: false, corners: Vec::new(), halfedges: Vec::new(), edge_remap: HashMap::new(),serialized_corners:Vec::new(),serialized_edges:Vec::new(),corner_remapped:false,edge_remapped:false,metadata:Default::default(), surface_group: 0, surface_written: false, corner_base: 0, preview_data: None, cursor: 0, data: "{\"vertices\":[".into(), bytes: Vec::new(), preview: String::new() })
+     }
+     pub fn phase(&self) -> &'static str { ["mesh-output-vertices", "mesh-output-face-corners", "mesh-output-face-json", "mesh-output-tessellate", "mesh-output-edge-identities", "mesh-output-pack", "mesh-output-base64", "mesh-output-done","mesh-output-metadata","mesh-output-json-done","mesh-output-obj-uv-scan","mesh-output-obj-uv","mesh-output-surface","mesh-output-binary","mesh-output-binary-write","mesh-output-obj-attributes","mesh-output-obj-normal"][self.phase as usize] }
+     pub fn estimate(&self) -> usize { let mesh = self.tessellation.as_ref().unwrap().source(); mesh.vertex_count().saturating_add(mesh.face_count().saturating_mul(4)).saturating_add(mesh.halfedge_count().saturating_mul(24)).saturating_add(1) }
+@@ -442,8 +444,8 @@
+             7 => {
+                 let mesh = Dictionary::with_schema("mesh").insert("data", Value::Atom(Atom::String(std::mem::take(&mut self.data)))).insert("preview", Value::Atom(Atom::String(std::mem::take(&mut self.preview))));
+                 let output=channel_output("meshOut",mesh);
+-                let Some(report)=self.decimation else {return Ok(Some(output));};
+-                let notices:Vec<neural_engine::Notice>=report.notice().into_iter().collect();
++                let mut notices:Vec<neural_engine::Notice>=self.tessellated.iter().flat_map(|report|report.adjustments()).map(|adjustment|adjustment.notice()).collect();
++                notices.extend(self.decimation.and_then(|report|report.notice()));
+                 return Ok(Some(neural_engine::with_notices(output,&notices)));
+             }
+             8 => { self.advance_metadata()?; }
+@@ -543,7 +545,7 @@
+             "importStl" => MeshSourcePreparation::Binary(BinaryMeshSource::new(BinaryMeshFormat::Stl)),
+             "importGlb" => MeshSourcePreparation::Binary(BinaryMeshSource::new(BinaryMeshFormat::Glb)),
+             _ => MeshSourcePreparation::Polygon(PolygonSourcePreparation::new()),
+-        }),reconstruction:None,next:None,input_retirement:Default::default(),retire_input:false}),retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false})
++        }),reconstruction:None,next:None,input_retirement:Default::default(),retire_input:false}),retirement:None,decimation:None,tessellated:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false})
+     }
+     pub fn source_text<'a>(operation:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {if uses_source_text(operation) {return input.get("data").and_then(Value::as_dictionary).and_then(|text|text.get("value")).and_then(Value::as_atom).and_then(Atom::as_str).ok_or_else(||invalid("data must be text"));}Self::named_mesh_text("mesh",input)}
+     fn named_mesh_text<'a>(channel:&str,input:&'a Dictionary)->Result<&'a str,EvalError> {
+@@ -722,7 +724,7 @@
+         }
+     }
+     pub fn to_brep(session:Session,mesh:HalfedgeMesh,tolerance:f64)->Result<Self,EvalError> {
+-        Ok(Self {job:None,surface:None,brep_job:None,preparation:None,retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,import:Some(MeshImportState {session:Some(session),tessellation:Some(MeshTessellationJob::with_preview_capacity(mesh,64_000_000)),cursor:None,tolerance,source_retirement:None,transfer_retirement:None,fault:None}),modeling_base:0,output:None,cancelled:false,progress:neural_engine::OperatorProgress {units_done:0,units_total:1,phase:"mesh-to-brep-tessellate"}})
++        Ok(Self {job:None,surface:None,brep_job:None,preparation:None,retirement:None,decimation:None,tessellated:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,import:Some(MeshImportState {session:Some(session),tessellation:Some(MeshTessellationJob::with_preview_capacity(mesh,64_000_000)),cursor:None,tolerance,source_retirement:None,transfer_retirement:None,fault:None}),modeling_base:0,output:None,cancelled:false,progress:neural_engine::OperatorProgress {units_done:0,units_total:1,phase:"mesh-to-brep-tessellate"}})
+     }
+     pub fn step_import(&mut self,budget:usize,grant:RetainedCloneGrant,cx:&mut semio_framework_job::StepContext<'_>)->Result<neural_engine::OperatorJobStep,EvalError> {
+         if grant.maximum_items==0 || grant.maximum_depth==0 {return Ok(neural_engine::OperatorJobStep::Working(self.progress));}
+@@ -772,14 +774,14 @@
+     }
+     pub fn from_brep(session:Session,shape:GeometryHandle,deflection:f64)->Result<Self,EvalError> {
+         let job=session.with_kernel_read(|kernel|kernel.tessellate_job_sync(&shape,deflection).map_err(|error|map_kernel_error(&error)))?;
+-        let progress=job.progress();Ok(Self {job:None,surface:None,brep_job:Some((session,shape,job)),import:None,preparation:None,retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,cancelled:false,progress:neural_engine::OperatorProgress {units_done:progress.units_done,units_total:progress.units_total,phase:progress.phase.tag()}})
++        let progress=job.progress();Ok(Self {job:None,surface:None,brep_job:Some((session,shape,job)),import:None,preparation:None,retirement:None,decimation:None,tessellated:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,cancelled:false,progress:neural_engine::OperatorProgress {units_done:progress.units_done,units_total:progress.units_total,phase:progress.phase.tag()}})
+     }
+     pub fn modeling_progress(&self,progress:MeshModelingProgress)->neural_engine::OperatorProgress {let mut progress=operator_progress(progress);progress.units_done=progress.units_done.saturating_add(self.modeling_base);progress.units_total=progress.units_total.saturating_add(self.modeling_base);progress}
+     pub fn analysis(mesh:HalfedgeMesh)->Result<Self,EvalError> {
+         Ok(Self::with_output(MeshJobOutput::Analysis(MeshAnalysisState::new(mesh)?)))
+     }
+     fn with_output(output: MeshJobOutput) -> Self {
+-        Self { job: None, surface: None, brep_job: None, import: None, preparation: None, retirement: None, decimation: None,pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None, fault: None, modeling_base: 0, progress: neural_engine::OperatorProgress { units_done: 0, units_total: output.estimate(), phase: output.phase() }, output: Some(output), cancelled: false }
++        Self { job: None, surface: None, brep_job: None, import: None, preparation: None, retirement: None, decimation: None,tessellated:None,pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None, fault: None, modeling_base: 0, progress: neural_engine::OperatorProgress { units_done: 0, units_total: output.estimate(), phase: output.phase() }, output: Some(output), cancelled: false }
+     }
+     pub fn obj(mesh:HalfedgeMesh)->Result<Self,EvalError> {let mut job=Self::output(mesh)?;let Some(MeshJobOutput::Mesh(output))=&mut job.output else {unreachable!()};output.obj_only=true;output.data="# kernel_3d_mesh OBJ export\n".into();Ok(job)}
+     pub fn binary(mesh: HalfedgeMesh, format: BinaryMeshFormat) -> Result<Self, EvalError> {
+@@ -819,7 +821,7 @@
+             let (done,cancelled,progress)=match step {TessellationStep::Working(progress)=>(false,false,progress),TessellationStep::Done(progress)=>(true,false,progress),TessellationStep::Cancelled(progress)=>(false,true,progress)};
+             self.progress=neural_engine::OperatorProgress {units_done:progress.units_done,units_total:progress.units_total,phase:progress.phase.tag()};
+             if cancelled {self.cancel();return Ok(neural_engine::OperatorJobStep::Working(self.progress));}
+-            if done {let (session,shape,mut job)=self.brep_job.take().unwrap();let (mut mesh,_)=job.take_mesh().ok_or_else(||invalid("BRep tessellation completed without geometry"))?;let next=HalfedgeMesh::indexed_triangle_job(std::mem::take(&mut mesh.position),std::mem::take(&mut mesh.index),std::mem::take(&mut mesh.normal));self.retirement=Some(MeshRetirement::Kernel(MeshKernelRetirement::new(session,shape,job,Some(mesh))));let job=next.map_err(mesh_error)?;self.modeling_base=self.progress.units_done;self.progress=self.modeling_progress(job.progress());self.job=Some(job);}
++            if done {let (session,shape,mut job)=self.brep_job.take().unwrap();let (mut mesh,report)=job.take_mesh().ok_or_else(||invalid("BRep tessellation completed without geometry"))?;self.tessellated=Some(report);let next=HalfedgeMesh::indexed_triangle_job(std::mem::take(&mut mesh.position),std::mem::take(&mut mesh.index),std::mem::take(&mut mesh.normal));self.retirement=Some(MeshRetirement::Kernel(MeshKernelRetirement::new(session,shape,job,Some(mesh))));let job=next.map_err(mesh_error)?;self.modeling_base=self.progress.units_done;self.progress=self.modeling_progress(job.progress());self.job=Some(job);}
+             return Ok(neural_engine::OperatorJobStep::Working(self.progress));
+         }
+         if self.surface.is_some() {return self.advance_surface(budget);}
+@@ -839,7 +841,7 @@
+                 let progress=job.progress();self.progress=neural_engine::OperatorProgress {units_done:progress.units_done.saturating_add(self.modeling_base),units_total:progress.units_total.saturating_add(self.modeling_base),phase:progress.phase};
+                 self.retirement=Some(MeshRetirement::Modeling(self.job.take().unwrap()));
+                 let decimation=self.decimation.map(|(requested_ratio,initial_vertices,initial_faces)|MeshDecimation{requested_ratio,initial_vertices,initial_faces,vertices:mesh.vertex_count(),faces:mesh.face_count()});
+-                let mut state=MeshOutputState::new(mesh)?;state.decimation=decimation;self.output = Some(MeshJobOutput::Mesh(state));
++                let mut state=MeshOutputState::new(mesh)?;state.decimation=decimation;state.tessellated=self.tessellated;self.output = Some(MeshJobOutput::Mesh(state));
+                 self.progress.units_total = self.progress.units_done.saturating_add(self.output.as_ref().unwrap().estimate());
+                 self.progress.phase = self.output.as_ref().unwrap().phase();
+                 return Ok(neural_engine::OperatorJobStep::Working(self.progress));
+@@ -1051,7 +1053,7 @@
+             "torus" => Some(HalfedgeMesh::torus_primitive_job(positive(input,"major")?, positive(input,"minor")?, count(input,"segments",3,1024)?, count(input,"rings",3,1024)?)),
+             "uvSphere" => Some(HalfedgeMesh::uv_sphere_primitive_job(positive(input,"radius")?, count(input,"segments",3,1024)?, count(input,"rings",2,1024)?)),
+             "sphere"=>Some(HalfedgeMesh::sphere_primitive_job(positive(input,"radius")?,count(input,"subdivisions",0,5)?)),_=>None,
+-        };if let Some(job)=primitive {let job=job.map_err(mesh_error)?;let progress=operator_progress(job.progress());return Ok(Some(MeshOperatorJob {job:Some(job),surface:None,brep_job:None,import:None,preparation:None,retirement:None,decimation:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false}));}
++        };if let Some(job)=primitive {let job=job.map_err(mesh_error)?;let progress=operator_progress(job.progress());return Ok(Some(MeshOperatorJob {job:Some(job),surface:None,brep_job:None,import:None,preparation:None,retirement:None,decimation:None,tessellated:None,pending_output:None,value_retirement:Default::default(),receipt:Default::default(),pending_input:None,fault:None,modeling_base:0,output:None,progress,cancelled:false}));}
+         if self.0=="fromBrep" {return Ok(Some(MeshOperatorJob::from_brep(self.1.clone(),read_geometry(input,"geometry")?,positive(input,"deflection")? as f64)?));}
+         if matches!(self.0,"combine"|"intersect"|"difference"|"union"|"toBrep"|"analyze"|"exportObj"|"exportJson"|"exportStl"|"exportGlb"|"inspectVertex"|"inspectEdge"|"inspectFace"|"setShading"|"recomputeNormals"|"markSeams"|"unwrapUv") {return Ok(Some(MeshOperatorJob::preparation(self.0,self.1.clone(),input)?));}
+         if !matches!(self.0, "bevel" | "decimate" | "mirror" | "mergeVertices" | "mergeCoplanar" | "dissolveEdges" | "dissolveVertices" | "bridge" | "extrudeBoundary" | "weld" | "subdivide" | "loopCut" | "knifeCut" | "extrude" | "inset" | "orient" | "fillHoles" | "transform" | "translate" | "rotate" | "scale" | "translateComponents" | "rotateComponents" | "scaleComponents" | "moveVertices" | "triangulate" | "snapVertices" | "moveProportional" | "deleteFaces" | "flip") {
+@@ -1130,7 +1132,7 @@
+             }.map_err(mesh_error)?;
+             let progress = operator_progress(job.progress());
+             return Ok(Self { job: None, surface: Some(job), brep_job: None, import: None, preparation: None, retirement: None,
+-                decimation: None,pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None,
++                decimation: None,tessellated:None,pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None,
+                 fault: None, modeling_base: 0, output: None, progress, cancelled: false });
+         }
+         let source_vertices=mesh.vertex_count();let source_corners=mesh.halfedge_count();let source_faces=mesh.face_count();
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 21:33:29
+@@ -281,7 +281,7 @@
+                 if self.writing.len() >= SHAPE_EXPORTS_MAXIMUM {
+                     return Err(export_fault("too many exports are running, cancel them first | zu viele Exporte laufen, bitte zuerst abbrechen"));
+                 }
+-                let deflection = value.get("deflection").and_then(DslValue::as_f64).filter(|deflection| deflection.is_finite() && *deflection > 0.0).unwrap_or(0.01);
++                let deflection = value.get("deflection").and_then(DslValue::as_f64).filter(|deflection| deflection.is_finite()).unwrap_or(0.01);
+                 let export = super::shape_export::ShapeExport::new(handles, &format, deflection).ok_or_else(|| export_fault("a shape export writes STEP or GLB | ein Formexport schreibt STEP oder GLB"))?;
+                 let DslValue::Object(mut entries) = value else { return Err(export_fault("an export request is an object | eine Exportanfrage ist ein Objekt")) };
+                 self.issued = self.issued.saturating_add(1);
+@@ -309,8 +309,9 @@
+                 };
+                 cx.consume_fuel(1);
+                 if let Some((data, binary)) = written {
+-                    let format = self.writing.remove(index).export.format();
+-                    let answer = encode_answer(vec![("data".into(), DslValue::String(data)), ("binary".into(), DslValue::Bool(binary)), ("format".into(), DslValue::String(format.into()))]);
++                    let export = self.writing.remove(index).export;
++                    let file = DslValue::Object(vec![("data".into(), DslValue::String(data)), ("binary".into(), DslValue::Bool(binary)), ("format".into(), DslValue::String(export.format().into()))]);
++                    let answer = semio_plugin::plugin_app_close_prelude::store::pack_rt::encode_wire_value(&super::staged::noticed(file, export.notices()));
+                     if answer.len() > EXPORT_SHAPES_MAXIMUM_BYTES {
+                         return Err(semio_plugin::file_transfer::size_refusal("brep.export.size", answer.len(), EXPORT_SHAPES_MAXIMUM_BYTES));
+                     }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️tessellation-notices.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️tessellation-notices.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️tessellation-notices.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️tessellation-notices.rs	2026-12-23 21:34:17
+@@ -0,0 +1,123 @@
++//! 📣️ What tessellation adjusted reaches the user of every mesh export and of `fromBrep`, identically on the direct and the retained path.
++
++use neural_engine::{Atom,Dictionary,Value,OperatorJob,OperatorPlanCursor,OperatorPlanStep,OperatorPlanAdmission,Registry};
++use semio_s_spatial_kernel_semio_session::{read_geometry,read_text,Session,SessionCapture};
++use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation,StepContext,OriginalTurnFailure,close_original_effect_step};
++use semio_framework_value::{RetainedCloneGrant as Grant,RetainedCloneProgress as Progress,RetainedCloneStep as Step,RetirementDemand,RetainedWorkPoll};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++
++include!("🧰️original-support.rs");
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🔣️tessellation-notices.json")).unwrap()
++}
++
++fn retained(registry: &Registry, operator: &str, input: Dictionary) -> neural_engine::ColdOwner<Dictionary> {
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97203), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let (mut born, mut free) = (0, 0);
++    let mut input = Some(input);
++    let mut plan = OperatorPlanCursor::new();
++    let mut job = loop {
++        match registry.dispatch_job(operator, &mut input, &mut plan, stock()).unwrap() {
++            OperatorPlanStep::Working => {}
++            OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => break Some(job),
++            _ => panic!("{operator} must admit a funded job"),
++        }
++    };
++    let mut output = None;
++    for _ in 0..20000 {
++        caller.turn(stock(), |cx| {
++            let work = job.as_ref().unwrap().next_step_work_demand(cx.retained_grant().maximum_copy_bytes).unwrap_or(1).max(1);
++            cx.with_original_retirement(|cx| cx.with_original_work_loan(work, 1500, |cx| {
++                if let neural_engine::OperatorJobStep::Done(value) = job.as_mut().unwrap().step(cx).unwrap().0 { output = Some(value); }
++                Ok(())
++            }))
++        }).unwrap();
++        if output.is_some() { break; }
++    }
++    close_live_job(&mut job, &mut caller, &mut born, &mut free);
++    caller.retire(stock());
++    neural_engine::ColdOwner::new(output.unwrap_or_else(|| panic!("{operator} must complete")))
++}
++
++/// 📏️ Distinct vertices on the base circle of the exported cylinder.
++fn rim_segments(obj: &str, radius: f64) -> usize {
++    let vertices: Vec<[f64; 3]> = obj.lines().filter_map(|line| line.strip_prefix("v ")).map(|line| {
++        let mut values = line.split_whitespace().map(|value| value.parse().unwrap());
++        std::array::from_fn(|_| values.next().unwrap())
++    }).collect();
++    let base = vertices.iter().map(|vertex| vertex[2]).fold(f64::INFINITY, f64::min);
++    vertices.iter().filter(|vertex| (vertex[2] - base).abs() < 1e-4 && (vertex[0].hypot(vertex[1]) - radius).abs() < 1e-3)
++        .map(|vertex| ((vertex[0] * 1000.0).round() as i64, (vertex[1] * 1000.0).round() as i64))
++        .collect::<std::collections::BTreeSet<_>>().len()
++}
++
++fn assert_notice(found: &[(String, String, String, Option<f64>)], expected: &serde_json::Value, used: f64, name: &str) {
++    if expected["notice"].is_null() {
++        assert!(found.is_empty(), "{name}: {found:?}");
++        return;
++    }
++    let [(code, english, german, Some(reported))] = found else { panic!("{name}: {found:?}") };
++    assert_eq!(code, expected["notice"]["code"].as_str().unwrap(), "{name}");
++    assert!((reported - used).abs() <= used * 0.01, "{name}: {reported}");
++    let text = |locale: &str| expected["notice"][locale].as_str().unwrap().replace("{used}", &reported.to_string());
++    assert_eq!((english, german), (&text("en"), &text("de")), "{name}");
++}
++
++fn rows<'a>(notices: impl Iterator<Item = &'a neural_engine::Notice>) -> Vec<(String, String, String, Option<f64>)> {
++    notices.map(|notice| {
++        let used = notice.params.0.iter().find(|(name, _)| name.to_string() == "used").map(|(_, value)| value.to_string().parse().unwrap());
++        (notice.code.as_str().to_string(), notice.text.en.to_string(), notice.text.de.to_string(), used)
++    }).collect()
++}
++
++#[test]
++fn mesh_exports_report_the_deflection_on_the_direct_and_the_retained_path() {
++    let fixture = fixture();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let radius = fixture["cylinder"]["radius"].as_f64().unwrap();
++    let cylinder = registry.dispatch_cold("brep.prim3d.cylinder", Dictionary::new().insert("radius", number(radius)).insert("height", number(fixture["cylinder"]["height"].as_f64().unwrap()))).unwrap();
++    let solid = cylinder.get("solid").unwrap().clone();
++    for case in fixture["exports"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let used = case["used"].as_f64().unwrap();
++        let segments = case["segments"].as_u64().unwrap() as usize;
++        assert!(radius * (1.0 - (std::f64::consts::PI / segments as f64).cos()) <= used * (1.0 + 1e-6), "{name}");
++        for (operator, channel) in [("brep.io.exportObj", "obj"), ("brep.io.exportStl", "stl")] {
++            let input = || Dictionary::new().insert("geometry", solid.clone()).insert("deflection", number(case["deflection"].as_f64().unwrap()));
++            let direct = registry.dispatch_cold(operator, input()).unwrap();
++            let stepped = retained(&registry, operator, input());
++            for output in [&direct, &stepped] {
++                let found = rows(neural_engine::output_notices(output).iter().map(|found| &found.notice));
++                assert_notice(&found, case, used, name);
++            }
++            if case["sameMesh"].as_bool().unwrap() {
++                assert_eq!(read_text(&direct, channel).unwrap(), read_text(&stepped, channel).unwrap(), "{name}: {operator}");
++            }
++            if channel == "obj" {
++                assert_eq!(rim_segments(&read_text(&direct, channel).unwrap(), radius), segments, "{name}");
++            }
++        }
++        let handle = read_geometry(&cylinder, "solid").unwrap();
++        let mut glb = semio_s_plugin_flow_brep::ShapeExport::new(vec![handle], "glb", case["deflection"].as_f64().unwrap()).unwrap();
++        while session.with_kernel_read(|kernel| Ok(glb.step(kernel))).unwrap().unwrap().is_none() {}
++        assert_notice(&rows(glb.notices().iter()), case, used, name);
++    }
++}
++
++#[test]
++fn from_brep_reports_a_deflection_it_could_not_reach() {
++    let fixture = fixture();
++    let case = &fixture["fromBrep"];
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let sphere = registry.dispatch_cold("brep.prim3d.sphere", Dictionary::new().insert("radius", number(case["radius"].as_f64().unwrap()))).unwrap();
++    let deflection = case["deflection"].as_f64().unwrap();
++    let mesh = registry.dispatch_cold("brep.mesh.fromBrep", Dictionary::new().insert("geometry", sphere.get("solid").unwrap().clone()).insert("deflection", number(deflection))).unwrap();
++    let found = neural_engine::output_notices(&mesh);
++    assert_eq!(found.len(), 1);
++    assert_eq!(found[0].notice.code.as_str(), case["code"].as_str().unwrap());
++    let achieved: f64 = found[0].notice.params.0.iter().find(|(name, _)| name.to_string() == "achieved").unwrap().1.to_string().parse().unwrap();
++    assert!(achieved > deflection);
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:32:59
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:33:29
+@@ -102,6 +102,10 @@
+ path = "../../🛤️original-straight-sweeps.rs"
+ 
+ [[test]]
++name = "tessellation-notices"
++path = "../../📣️tessellation-notices.rs"
++
++[[test]]
+ name = "retained-notices"
+ path = "../../📣️retained-notices.rs"
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️tessellation-notices.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️tessellation-notices.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️tessellation-notices.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️tessellation-notices.json	2026-12-23 21:34:08
+@@ -0,0 +1,10 @@
++{
++  "description": "Mesh exports of a cylinder and a mesh of a sphere. A full circle of radius r at deflection d has n = ceil(2 pi / min(2 acos(1 - d / r), 1.4)) chords of height r (1 - cos(pi / n)). A deflection that is not positive becomes a thousandth of the largest extent. sameMesh marks the deflections the certified preview cannot serve, where both paths write the same file.",
++  "cylinder": { "radius": 10, "height": 5 },
++  "exports": [
++    { "name": "no deflection takes the default", "deflection": 0, "used": 0.02, "segments": 50, "sameMesh": true, "notice": { "code": "tessellation.default-deflection", "en": "The deflection was not positive: {used} was used", "de": "Die Abweichung war nicht positiv: {used} wurde verwendet" } },
++    { "name": "a deflection finer than the certified preview is met", "deflection": 0.001, "used": 0.001, "segments": 223, "sameMesh": true, "notice": null },
++    { "name": "an ordinary deflection is met", "deflection": 0.5, "used": 0.5, "segments": 10, "sameMesh": false, "notice": null }
++  ],
++  "fromBrep": { "radius": 1, "deflection": 1e-6, "code": "tessellation.deflection-not-reached" }
++}
+diff -ruN a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📤️mesh-export/🦀️.rs b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📤️mesh-export/🦀️.rs
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📤️mesh-export/🦀️.rs	2026-12-23 21:32:59
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📤️mesh-export/🦀️.rs	2026-12-23 21:33:29
+@@ -37,6 +37,8 @@
+     pub fn phase(&self) -> &'static str {
+         if self.writer.is_some() { "mesh-export-encoding" } else { "mesh-export-tessellation" }
+     }
++    /// 🧢️ Whether the certified preview cannot vouch for the requested deflection, so the general tessellator must export.
++    pub fn at_segment_budget(&self) -> bool { matches!(&self.preview, Preview::Primitive(preview) if preview.at_segment_budget()) }
+     pub fn ready(&self) -> bool { self.writer.as_ref().is_some_and(MeshTextExport::ready) }
+     pub fn take_output(&mut self) -> Option<String> { self.writer.as_mut()?.take_output() }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🖼️primitive-preview/🕳️bore-sampling/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🖼️primitive-preview/🕳️bore-sampling/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🖼️primitive-preview/🕳️bore-sampling/🦀️.rs	2026-12-23 21:32:59
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🖼️primitive-preview/🕳️bore-sampling/🦀️.rs	2026-12-23 21:33:29
+@@ -2,7 +2,7 @@
+ 
+ use super::{BorePreviewSource, MAX_SEGMENTS, NativeVec3, Pnt3, TAU, ValueError, Vertex, invalid_preview, segment_count};
+ 
+-const SECTIONS: usize = 5;
++pub(super) const SECTIONS: usize = 5;
+ 
+ #[derive(Clone, Copy)]
+ pub(super) struct BoreSampling {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🖼️primitive-preview/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🖼️primitive-preview/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🖼️primitive-preview/🦀️.rs	2026-12-23 21:32:59
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🖼️primitive-preview/🦀️.rs	2026-12-23 21:33:29
+@@ -289,6 +289,12 @@
+ 
+     pub fn is_rounded_box(&self)->bool{self.primitive.rounded.is_some()}
+ 
++    /// 🧢️ Whether the segment budget may have left the chords coarser than the requested tolerance.
++    pub fn at_segment_budget(&self)->bool{
++        let flat=self.is_analytic_primitive()&&matches!(self.primitive.solid,SolidPrimitive::Box{..});
++        !flat&&self.segments.max(self.tube_segments)>=MAX_SEGMENTS-bore_sampling::SECTIONS
++    }
++
+     /// 🟠️ Admits the rounded box with one consistent sampling density for its shared arcs.
+     pub fn new_rounded_box(source:SolidId,shape:RoundedBox,label:u64,tolerance:f64)->Result<Self,ValueError>{
+         if label.checked_add((shape.vertex_count()+shape.edge_count()+shape.face_count()-1) as u64).is_none(){return Err(invalid_preview());}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🚚️stepped-mesh-exchange/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🚚️stepped-mesh-exchange/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🚚️stepped-mesh-exchange/🦀️.rs	2026-12-23 21:32:59
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🚚️stepped-mesh-exchange/🦀️.rs	2026-12-23 21:33:29
+@@ -3,7 +3,7 @@
+ 
+ use super::*;
+ use semio_framework_3d_brep_mesh_io::{mesh_from_mesh_data, mesh_to_mesh_data, triangle_mesh_from_transfer, TriangleMesh, TriangleRead};
+-use semio_framework_3d_brep_tessellation::{TessellationInput, TessellationStep};
++use semio_framework_3d_brep_tessellation::{TessellationAdjustment, TessellationInput, TessellationReport, TessellationStep};
+ use semio_framework_mesh_engine::MeshData;
+ 
+ const IMPORT_RECORDS: usize = 1024;
+@@ -13,9 +13,15 @@
+ pub struct SteppedMeshExport {
+     solids: Vec<SolidId>,
+     job: TessellationJob,
++    report: TessellationReport,
+ }
+ 
+ impl SteppedMeshExport {
++    /// 🔧️ What the finished mesh had to adjust; empty until [`BrepSession::step_mesh_tessellation`] answered it.
++    pub fn adjustments(&self) -> Vec<TessellationAdjustment> {
++        self.report.adjustments()
++    }
++
+     /// 📈️ Tessellation units still known to be ahead.
+     pub fn remaining(&self) -> usize {
+         let progress = self.job.progress();
+@@ -83,7 +89,7 @@
+         if solids.is_empty() {
+             return Err(map_err(&KernelError::InvalidInput("nothing to export / nichts zu exportieren".into())));
+         }
+-        Ok(SteppedMeshExport { solids, job: TessellationJob::new(deflection) })
++        Ok(SteppedMeshExport { solids, job: TessellationJob::new(deflection), report: TessellationReport::default() })
+     }
+ 
+     /// 👣️ Tessellates one more face or edge; answers the mesh once.
+@@ -92,7 +98,8 @@
+             TessellationStep::Working(_) => Ok(None),
+             TessellationStep::Cancelled(_) => Err(map_err(&KernelError::InvalidInput("tessellation cancelled".into()))),
+             TessellationStep::Done(_) => {
+-                let (transfer, _) = export.job.take_mesh().ok_or_else(|| map_err(&KernelError::InvalidInput("tessellation produced no mesh".into())))?;
++                let (transfer, report) = export.job.take_mesh().ok_or_else(|| map_err(&KernelError::InvalidInput("tessellation produced no mesh".into())))?;
++                export.report = report;
+                 Ok(Some(mesh_to_mesh_data(&triangle_mesh_from_transfer(&transfer))))
+             }
+         }

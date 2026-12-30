@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { GUEST_CRASH_LIMIT_V1, GUEST_CRASH_WINDOW_MS_V1, GuestEditReplaysV1, GuestRecoveryV1, GuestUnwrittenEditsV1, guestEditGuardV1, guestRecoveryTextV1, type GuestRecoveryDocumentV1, type GuestRecoveryPortV1, type GuestRecoveryStatusV1 } from "../🟦️.ts";
 import schema from "../🧬️schema/🔣️.json";
 import fixture from "../🧫️fixtures/⏱️crash-timelines/🔣️.json";
+import partialReopen from "../🧫️fixtures/⏱️crash-timelines/partial-reopen.json";
 
 type Document = GuestRecoveryDocumentV1 & { readonly id: string };
 
@@ -20,6 +21,7 @@ const harness = (documents: readonly Document[] = [named({ id: "house", unsaved:
     destroy: async (id) => void log.push(`destroy ${id}`),
     adopt: (previous, id) => void log.push(`adopt ${previous}>${id}`),
     reopen: async (document, id) => { log.push(`reopen ${document.id} ${id}`); open.push(document); return true; },
+    ready: () => {},
     ...overrides,
   };
   const recovery = new GuestRecoveryV1<Document>((status) => statuses.push(status), () => clock.ms);
@@ -41,6 +43,14 @@ describe("guest recovery", () => {
       await recovery.lost("bim#editor", 1, port);
       expect(told).toEqual([documents.length > 0]);
     }
+  });
+
+  it("releases the new instance for editing only after all documents reopen", async () => {
+    const documents = partialReopen.documents.map(entry => named({ id: entry.key, unsaved: entry.unsaved }));
+    const { port, recovery, log } = harness(documents);
+    port.ready = id => void log.push(`ready ${id}`);
+    await recovery.lost("shooting#editor", 1, port);
+    expect(log.slice(-3)).toEqual([...partialReopen.expectedRetry.map(key => `reopen ${key} 2`), "ready 2"]);
   });
 
   it("follows the shared crash timelines, and SQLite counts the same crashes within the window", async () => {
@@ -75,6 +85,71 @@ describe("guest recovery", () => {
     await recovery.lost("bim#editor#session", 2, bare);
     expect(statuses.at(-1)).toMatchObject({ phase: "stopped", archive });
     expect(recovery.documents("bim#editor#session")[0]?.archive).toEqual(archive);
+  });
+
+  it("retries every document after the successor stops partway through reopening", async () => {
+    using oracle = new DatabaseSync(":memory:");
+    oracle.exec("CREATE TABLE documents (key TEXT PRIMARY KEY, ordinal INTEGER)");
+    const documents = partialReopen.documents.map((entry, ordinal) => {
+      oracle.prepare("INSERT INTO documents VALUES (?, ?)").run(entry.key, ordinal);
+      return named({ id: entry.key, unsaved: entry.unsaved, archive: Uint8Array.from(entry.archive) });
+    });
+    const { port, recovery, statuses } = harness(documents);
+    let reopenStarted!: () => void;
+    let finishReopen!: (success: boolean) => void;
+    const reopening = new Promise<void>(resolve => { reopenStarted = resolve; });
+    const paused = new Promise<boolean>(resolve => { finishReopen = resolve; });
+    const first = recovery.lost("shooting#editor", 1, {
+      ...port,
+      reopen: async (document, instance) => {
+        if (partialReopen.reopenedBeforeLoss.includes(document.key)) return port.reopen(document, instance);
+        reopenStarted();
+        return paused;
+      },
+    });
+    await reopening;
+    try {
+      await recovery.lost("shooting#editor", 2, port);
+      expect(statuses.at(-1)).toMatchObject({ phase: "stopped", unsaved: true });
+      expect(recovery.documents("shooting#editor")).toEqual(documents);
+      const retried: string[] = [];
+      const reopen = port.reopen;
+      port.reopen = async (document, instance) => { retried.push(document.key); return reopen(document, instance); };
+      await recovery.retry("shooting#editor");
+      const expected = oracle.prepare("SELECT key FROM documents ORDER BY ordinal").all().map(row => row.key);
+      expect(expected).toEqual(partialReopen.expectedRetry);
+      expect(retried).toEqual(expected);
+    } finally {
+      finishReopen(false);
+      await first;
+    }
+  });
+
+  it("retires a successor that refuses a document after reopening another", async () => {
+    using oracle = new DatabaseSync(":memory:");
+    oracle.exec("CREATE TABLE remaining_writers (key TEXT PRIMARY KEY)");
+    const documents = partialReopen.documents.map(entry => named({
+      id: entry.key, unsaved: entry.unsaved, archive: Uint8Array.from(entry.archive),
+    }));
+    const { port, recovery, log, statuses } = harness(documents);
+    const reopened = port.reopen;
+    const close = port.close;
+    port.reopen = async (document, instance) => {
+      if (instance === 2 && !partialReopen.reopenedBeforeLoss.includes(document.key)) return false;
+      oracle.prepare("INSERT INTO remaining_writers VALUES (?)").run(document.key);
+      return reopened(document, instance);
+    };
+    port.close = document => {
+      oracle.prepare("DELETE FROM remaining_writers WHERE key = ?").run(document.key);
+      close(document);
+    };
+    await recovery.lost("shooting#editor", 1, port);
+    expect(statuses.at(-1)).toMatchObject({ phase: "stopped", unsaved: true });
+    expect(log.slice(-2)).toEqual(partialReopen.expectedFailedReopenCleanup);
+    expect(oracle.prepare("SELECT key FROM remaining_writers").all()).toEqual([]);
+    await recovery.retry("shooting#editor");
+    const stillOpen = oracle.prepare("SELECT key FROM remaining_writers ORDER BY rowid").all().map(row => row.key);
+    expect(stillOpen).toEqual(partialReopen.expectedRetry);
   });
 
   it("counts and restarts a second program beside the main one on its own", async () => {
@@ -115,11 +190,18 @@ describe("guest recovery", () => {
     let release!: (id: number) => void;
     const { log, port, recovery, phases } = harness([], { create: () => new Promise<number>((resolve) => { release = resolve; }) });
     const first = recovery.lost("bim#editor", 1, port);
-    await recovery.lost("bim#editor", 1, port);
+    await recovery.lost("bim#editor", 1, { ...port, destroy: async id => void log.push(`unexpected destroy ${id}`) });
     release(2);
     await first;
     expect(log).toEqual(["destroy 2"]);
     expect(phases()).toEqual(["restarting", "stopped"]);
+  });
+
+  it("does not revive a document the healthy successor has since closed", async () => {
+    const { port, recovery } = harness();
+    await recovery.lost("shooting#editor", 1, port);
+    await recovery.lost("shooting#editor", 2, { ...port, documents: () => [] });
+    expect(recovery.documents("shooting#editor")).toEqual([]);
   });
 
   it("keeps an edit until the journal wrote it", () => {

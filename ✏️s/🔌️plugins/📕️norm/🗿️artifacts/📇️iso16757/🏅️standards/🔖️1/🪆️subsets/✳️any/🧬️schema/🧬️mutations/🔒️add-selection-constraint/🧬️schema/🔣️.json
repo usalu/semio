@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/add-selection-constraint/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/add-selection-constraint/schema.json",
   "title": "AddSelectionConstraint",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,7 @@
   ],
   "properties": {
     "constraint": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/SelectionConstraint",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/SelectionConstraint",
       "x-semio-ui": {
         "role": "value",
         "label": {

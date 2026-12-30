@@ -1,0 +1,12 @@
+{
+  "files": {
+    "index.html": "<!doctype html><title>PDF preview</title>",
+    "assets/a b.js": "export const ready = true;",
+    "assets/café.js": "export const locale = 'de';",
+    ".nojekyll": ""
+  },
+  "excluded": {
+    "README.md": "Checkout notes",
+    "local-draft.txt": "A local draft"
+  }
+}

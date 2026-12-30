@@ -1,0 +1,404 @@
+{
+  "defaults": {
+    "rows": 2,
+    "columns": 2,
+    "rowSpacing": 10,
+    "columnSpacing": 10,
+    "count": 6,
+    "angle": 360
+  },
+  "cases": [
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":2,\"columns\":2,\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "ok",
+      "added": 3,
+      "copies": [
+        {
+          "translate": [
+            20,
+            0
+          ]
+        },
+        {
+          "translate": [
+            0,
+            10
+          ]
+        },
+        {
+          "translate": [
+            20,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "route": "named",
+      "action": "array-polar",
+      "payload": "{\"count\":2,\"angle\":360}",
+      "expect": "ok",
+      "added": 1,
+      "copies": [
+        {
+          "rotateDegrees": 180
+        }
+      ]
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":2.9,\"columns\":2,\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":2,\"columns\":\"2.9\",\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":0,\"columns\":2,\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":2,\"columns\":-1,\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":4294967296,\"columns\":2,\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":\"NaN\",\"columns\":2,\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":2,\"columns\":\"Infinity\",\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":\"x\",\"columns\":2,\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":null,\"columns\":2,\"rowSpacing\":10,\"columnSpacing\":20}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-polar",
+      "payload": "{\"count\":2.9,\"angle\":360}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-polar",
+      "payload": "{\"count\":1,\"angle\":360}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-polar",
+      "payload": "{\"count\":-1,\"angle\":360}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-polar",
+      "payload": "{\"count\":4294967296,\"angle\":360}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-polar",
+      "payload": "{\"count\":\"-Infinity\",\"angle\":360}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-polar",
+      "payload": "{\"count\":\"oops\",\"angle\":360}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array\"}",
+      "expect": "ok",
+      "added": 3
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array 2 2\"}",
+      "expect": "ok",
+      "added": 3
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array 2 2 10 20\"}",
+      "expect": "ok",
+      "added": 3,
+      "copies": [
+        {
+          "translate": [
+            20,
+            0
+          ]
+        },
+        {
+          "translate": [
+            0,
+            10
+          ]
+        },
+        {
+          "translate": [
+            20,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array 2\"}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array 2 2 10\"}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array 2.9 2\"}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array 2 0\"}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array NaN 2\"}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array 2 2 nope 20\"}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"arraypolar\"}",
+      "expect": "ok",
+      "added": 5
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"arraypolar 2\"}",
+      "expect": "ok",
+      "added": 1,
+      "copies": [
+        {
+          "rotateDegrees": 180
+        }
+      ]
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"arraypolar 2 360\"}",
+      "expect": "ok",
+      "added": 1,
+      "copies": [
+        {
+          "rotateDegrees": 180
+        }
+      ]
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"arraypolar 1\"}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"arraypolar 2.9\"}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"arraypolar Infinity\"}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"arraypolar 2 bad\"}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"rows\",\"value\":2}",
+      "expect": "ok",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"columns\",\"value\":\"2\"}",
+      "expect": "ok",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"count\",\"value\":2}",
+      "expect": "ok",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"rows\",\"value\":\"\"}",
+      "expect": "noop",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"count\",\"value\":\"  \"}",
+      "expect": "noop",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"rows\",\"value\":2.9}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"columns\",\"value\":0}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"count\",\"value\":1}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"count\",\"value\":4294967296}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"rows\",\"value\":\"NaN\"}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "option",
+      "action": "set-tool-option",
+      "payload": "{\"name\":\"count\",\"value\":\"Infinity\"}",
+      "expect": "input",
+      "added": 0
+    },
+    {
+      "route": "named",
+      "action": "array-rectangular",
+      "payload": "{\"rows\":1,\"columns\":2}",
+      "expect": "ok",
+      "added": 1,
+      "copies": [
+        {
+          "translate": [
+            10,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"array 1 1\"}",
+      "expect": "range",
+      "added": 0
+    },
+    {
+      "route": "typed",
+      "action": "enter-input",
+      "payload": "{\"text\":\"arraypolar 2 720\"}",
+      "expect": "range",
+      "added": 0
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "order": [
+    "bun",
+    "node",
+    "rustup",
+    "rust",
+    "node-native-core",
+    "go",
+    "uv",
+    "python",
+    "python-oracle",
+    "micromamba",
+    "dotnet",
+    "cmake",
+    "ninja",
+    "openssh",
+    "wasm-opt",
+    "tectonic",
+    "wasm-pack",
+    "wasm-bindgen",
+    "trunk",
+    "cargo-nextest",
+    "cargo-llvm-cov",
+    "chromium",
+    "bazel",
+    "claude-desktop",
+    "claude-cli",
+    "codex-app",
+    "codex-cli",
+    "antigravity-app",
+    "antigravity-cli",
+    "cursor-app",
+    "cursor-cli"
+  ],
+  "omitted": {
+    "linux": [
+      "micromamba",
+      "openssh",
+      "claude-desktop",
+      "codex-app"
+    ],
+    "darwin": [
+      "openssh"
+    ],
+    "win32": [
+      "micromamba"
+    ]
+  }
+}

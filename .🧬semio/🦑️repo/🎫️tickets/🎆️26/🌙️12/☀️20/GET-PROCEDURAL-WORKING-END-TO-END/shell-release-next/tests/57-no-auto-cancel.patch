@@ -1,0 +1,149 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🧪️tests/🔌️extension-usability/🔣️.json
+@@ -0,0 +1,105 @@
++{
++  "outcomes": [
++    {
++      "id": "answered",
++      "throws": null,
++      "listed": []
++    },
++    {
++      "id": "refused-continuation",
++      "throws": {
++        "fault": "flowEvaluation.literal"
++      },
++      "listed": []
++    },
++    {
++      "id": "capacity",
++      "throws": {
++        "fault": "interactive-job.queue-full"
++      },
++      "listed": []
++    },
++    {
++      "id": "stale",
++      "throws": {
++        "fault": "interactive-job.stale"
++      },
++      "listed": []
++    },
++    {
++      "id": "bad-input",
++      "throws": {
++        "fault": "extension.request-too-large"
++      },
++      "listed": []
++    },
++    {
++      "id": "cancelled",
++      "throws": {
++        "fault": "extension.request-cancelled"
++      },
++      "listed": []
++    },
++    {
++      "id": "trapped-or-shard-lost",
++      "throws": {
++        "error": "shard 1 worker crashed"
++      },
++      "listed": [
++        "extension.worker-lost"
++      ]
++    },
++    {
++      "id": "failed-to-load",
++      "throws": {
++        "error": "module import failed"
++      },
++      "listed": [
++        "extension.invoke-failed"
++      ]
++    },
++    {
++      "id": "unanswered",
++      "throws": {
++        "fault": "extension.request-unanswered"
++      },
++      "listed": [
++        "extension.request-unanswered"
++      ]
++    },
++    {
++      "id": "not-installed",
++      "throws": "missing",
++      "listed": [
++        "extension.missing"
++      ]
++    }
++  ],
++  "starts": [
++    [
++      "idle",
++      "running",
++      true
++    ],
++    [
++      "cancelled",
++      "running",
++      true
++    ],
++    [
++      "running",
++      "running",
++      false
++    ],
++    [
++      "running",
++      "idle",
++      false
++    ],
++    [
++      null,
++      "running",
++      false
++    ]
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🧪️tests/🔌️extension-usability/🟦️.test.ts
+@@ -0,0 +1,38 @@
++/** 🔌️ LAW: only an extension that is itself unusable is listed as failed; a refusal of one request leaves nothing listed, nothing
++ * ever cancels the evaluation for it, and a listed failure leaves at the next answer or the next evaluation start. Corpus `🔣️.json`. */
++import { expect, test } from "vitest";
++import { SemioFaultError } from "@semio-tech/framework";
++import { graphFailures, resolveExtensionFailuresV1, startsEvaluationV1 } from "../../🟦️.ts";
++import { runInvokeExtensionEffect } from "../../../../🏛️ShellHost/🔌️extension-runtime/🟦️.ts";
++import law from "./🔣️.json";
++
++const request = (throws: (typeof law.outcomes)[number]["throws"], req: bigint) => {
++  const requester = { handle: { captureExtensionCompletion: (instanceId: number) => ({ instanceId, req, assertActive: () => {}, complete: async () => ({ requestedEffects: [] }) }) } };
++  const extension = {
++    handle: {
++      invoke: async () => {
++        if (throws === null) return new Uint8Array();
++        if (typeof throws === "object" && "fault" in throws) throw new SemioFaultError({ origin: "plugin", code: throws.fault!, severity: "error", message: "refused", scope: {}, retryable: false });
++        throw new Error((throws as { readonly error: string }).error);
++      },
++    },
++  };
++  return runInvokeExtensionEffect(requester as never, (throws === "missing" ? undefined : extension) as never, 1, "draw", "evaluate", "{}", req);
++};
++
++for (const [index, row] of law.outcomes.entries())
++  test(row.id, async () => {
++    resolveExtensionFailuresV1();
++    await request(row.throws, BigInt(index + 1));
++    expect(graphFailures().failures.map((failure) => failure.code)).toEqual(row.listed);
++  });
++
++test("a listed failure leaves at the next answer and at the next evaluation start", async () => {
++  await request({ error: "module import failed" } as never, 90n);
++  await request(null, 91n);
++  expect(graphFailures().failures).toEqual([]);
++  await request({ error: "module import failed" } as never, 92n);
++  for (const [before, now, starts] of law.starts) expect(startsEvaluationV1((before ?? undefined) as never, now as never)).toBe(starts);
++  resolveExtensionFailuresV1();
++  expect(graphFailures().failures).toEqual([]);
++});

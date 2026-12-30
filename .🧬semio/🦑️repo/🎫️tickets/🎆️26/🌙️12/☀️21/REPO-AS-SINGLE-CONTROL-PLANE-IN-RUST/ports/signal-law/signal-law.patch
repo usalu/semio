@@ -1,0 +1,484 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json
+@@ -6,7 +6,7 @@
+   "definitions": {
+     "Policy": {"const": {"version": 1, "minimumPid": 2, "signals": ["SIGSTOP", "SIGCONT", "SIGTERM", "SIGKILL", "SIGINT"], "maximumTargets": {"SIGSTOP": 256, "SIGCONT": 1024, "SIGTERM": 1024, "SIGKILL": 1024, "SIGINT": 1024}}},
+     "Codes": {"const": ["signal-unknown", "platform", "table-unreadable", "root-reserved", "root-missing", "root-identity", "root-ancestor", "root-uid", "pid-reserved", "target-missing", "identity", "uid", "outside-tree", "self", "ancestor", "group-reserved", "group-own", "group-escapes", "group-not-leader", "cap", "send-failed"]},
+-    "Law": {"const": {"tokens": ["SIGSTOP|SIGCONT", "[\"' ]-(?:STOP|CONT|s STOP)\\b"], "senders": ["process\\.kill\\(", "[^a-zA-Z_.]kill\\(", "killpg", "\\.kill\\(", "/bin/kill", "Command::new\\(\"kill\"\\)", "spawn\\(\"kill\"", "pkill", "killall"], "commentPrefixes": ["//", "*", "/*"], "primitive": "/🚦️guard/"}},
++    "Law": {"const": {"tokens": ["SIGSTOP|SIGCONT", "[\"' ]-(?:STOP|CONT|s STOP)\\b"], "senders": ["process\\.kill\\((?!\\s*process\\.pid\\b)(?!(?:[^(),]|\\([^()]*\\))*,\\s*0\\s*\\))", "killpg\\s*\\(", "(?<![\\w.])(?<!fn )(?<!function )kill\\((?!(?:[^(),]|\\([^()]*\\))*,\\s*0\\s*\\))", "os\\.kill\\((?!(?:[^(),]|\\([^()]*\\))*,\\s*0\\s*\\))", "[\\\"']taskkill(?:\\.exe)?[\\\"']", "(?<![\\w.\\-/])kill\\s+(?!-0\\b)(?:-s\\s+\\w+\\s+|-[A-Z0-9]+\\s+)?(?:--\\s+)?\\\"?-?\\$", "/bin/kill", "(?:Command::new|spawn|spawnSync|execFileSync|exec\\.Command)\\(\\s*\\[?[\\\"']kill[\\\"']", "[\\\"'](?:pkill|killall)[\\\"']|(?<![\\w.\\-])(?:pkill|killall)\\s+-"], "handleSenders": ["(?<!process)\\.kill\\((?!\\s*\\)|\\s*[\\\"'](?:SIGTERM|SIGKILL|SIGINT)[\\\"']\\s*\\))"], "commentPrefixes": ["//", "*", "/*", "#"], "primitive": "/🚦️guard/", "roots": ["🧰️framework", "✏️s", "🌎️hub", "🎓️teaching", "🏢️semio-tech", "♻️mit-bestand", ".storybook"], "skipped": ["node_modules", "target", "dist", ".cache", ".git", ".nx", ".venv", "__pycache__", ".pytest_cache", "🧪️tests", "🗑️generated", ".🧬semio", "build", "obj", "bin", ".next", ".gradle"], "extensions": ["ts", "tsx", "mjs", "js", "cjs", "rs", "sh", "py", "go", "cs"]}},
+     "Texts": {
+       "const": {
+         "en": {"refused": "Signal {signal} to {target} refused ({code}): {reason}"},
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🔣️.json
+@@ -0,0 +1,92 @@
++{
++ "version": 1,
++ "maximum": {"senders": 203, "stops": 4},
++ "reasons": {"own-door": {"en": "Applies the guard's rule inside its own file or crate, where the guard cannot be imported.", "de": "Wendet die Regel der Wache in der eigenen Datei oder im eigenen Crate an, wo die Wache nicht importiert werden kann."}, "own-child": {"en": "Signals only a child it started itself and still holds.", "de": "Signalisiert nur ein selbst gestartetes Kind, das es noch hält."}, "not-moved": {"en": "Not yet moved behind the guard; its target rule has not been reviewed for this list.", "de": "Noch nicht hinter die Wache verlegt; seine Zielregel wurde für diese Liste nicht geprüft."}},
++ "exceptions": [
++  {"path": "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎨️visuals/🧍️staffage/🐍️.py", "senders": 5, "reason": "not-moved"},
++  {"path": "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/🎬️clip/⚙️runtime/🐍️.py", "senders": 2, "reason": "not-moved"},
++  {"path": "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts", "senders": 2, "reason": "own-child"},
++  {"path": "🧰️framework/🔨️modules/⚙️runtime/📋️contract/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💿️disk-probe/🟦️.ts", "senders": 4, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🦀️.rs", "senders": 2, "stops": true, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🤝️recovery/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🩻️system-daemons/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs", "senders": 5, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟨️.mjs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/📁️files/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/👷️parent/📜️script.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs", "senders": 3, "reason": "own-door"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts", "senders": 1, "reason": "own-door"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🤝️ask-first/🦀️.rs", "senders": 2, "reason": "own-door"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs", "senders": 4, "reason": "own-door"},
++  {"path": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️session/🦀️.rs", "senders": 4, "reason": "own-door"},
++  {"path": "🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🦀️.rs", "senders": 5, "stops": true, "reason": "not-moved"},
++  {"path": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/📋️native-read/🚰️pipe.rs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚖️parity/🌐️server-pool/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/🎮️control/🦀️.rs", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📚️inventory/🌱️catalog-refresh/🦀️.rs", "senders": 1, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/⛔️hook-blocked-tools/🐹️.go", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/🧵️executor/🐹️.go", "senders": 3, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/👶️child/🦀️.rs", "senders": 2, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏃️contract-capture/🟦️.ts", "senders": 3, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts", "senders": 4, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts", "senders": 6, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧯️surface/🟨️.mjs", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🏦️headroom/🎟️lease/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎚️test-policy/🖥️os/🦀️.rs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts", "senders": 3, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts", "senders": 4, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts", "senders": 9, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪓️deadline/🧵️thread/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏊️delegate/🟨️.mjs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs", "senders": 2, "reason": "own-door"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs", "senders": 3, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛑️stop/🦀️.rs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📐️conformance/🏃️runner/🟦️.ts", "senders": 2, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🏃️run/🟦️.ts", "senders": 2, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🏃️execution/🏭️runner/🍞️bun/🟦️.ts", "senders": 3, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🟦️.ts", "senders": 3, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🪦️reaper/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs", "senders": 4, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🕸️call/🦀️.rs", "senders": 1, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs", "senders": 4, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛰️serve/🥾️supervisor/🟦️.ts", "senders": 3, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts", "senders": 1, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🟦️.ts", "senders": 4, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏟️fleet-rehearsal/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts", "senders": 4, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🔌️tools/🦀️.rs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏃️process/🦀️.rs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🟨️.mjs", "senders": 2, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🟦️.ts", "senders": 3, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🦀️.rs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🪟️windows/Machines.cs", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚒️edit-health/📡️compiler-memory/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts", "senders": 5, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh", "senders": 12, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs", "senders": 5, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs", "senders": 1, "stops": true, "reason": "own-door"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs", "senders": 2, "reason": "own-door"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs", "senders": 9, "stops": true, "reason": "own-door"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🐕️watchdog/🐚️.sh", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts", "senders": 2, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🎯️acceptance/📋️orchestration/🚦️goal-gate/🟦️.ts", "senders": 1, "reason": "own-child"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🪝️hooks/📦️packages/🐹️go/🛡️blocking/🐹️.go", "senders": 1, "reason": "not-moved"},
++  {"path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🪝️hooks/🛡️tool-policy/🦀️.rs", "senders": 1, "reason": "not-moved"}
++ ]
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🧫️fixtures/🔣️.json
+@@ -1,16 +1,30 @@
+ {
+  "samples": [
+-  {"name": "kill of every process", "text": "process.kill(-1, \"SIGSTOP\");", "flagged": true},
+-  {"name": "group stop of a worker", "text": "process.kill(-worker.pid, signalName); // SIGSTOP", "flagged": true},
+-  {"name": "continue of a stopped agent", "text": "try{process.kill(pid,\"SIGCONT\");}catch{}", "flagged": true},
+-  {"name": "shell stop", "text": "Command::new(\"/bin/kill\").args([\"-STOP\", &pid])", "flagged": true},
+-  {"name": "libc continue", "text": "libc::kill(member.pid, libc::SIGCONT);", "flagged": true},
+-  {"name": "pkill with stop", "text": "spawn(\"pkill\", [\"-STOP\", \"-P\", pid])", "flagged": true},
+-  {"name": "liveness probe only", "text": "try{process.kill(pid,0);return true;}catch{return false;}", "flagged": false},
+-  {"name": "kill without any stop or continue", "text": "child.kill(\"SIGKILL\");", "flagged": false},
+-  {"name": "stop named in a rust doc comment", "text": "/// a hung child, e.g. `SIGSTOP`\nlet _ = child.kill();", "flagged": false},
+-  {"name": "stop named in a block comment", "text": "/** the warden suspends trees with SIGSTOP */\nprocess.kill(pid, 0);", "flagged": false},
+-  {"name": "stop named in a line comment", "text": "  // SIGCONT resumes\n  child.kill();", "flagged": false},
+-  {"name": "stop only as a name", "text": "const signals = [\"SIGSTOP\", \"SIGCONT\"];", "flagged": false}
++  {"name": "kill of every process", "text": "process.kill(-1, \"SIGSTOP\");", "flagged": true, "senders": 1},
++  {"name": "group stop of a worker", "text": "process.kill(-worker.pid, signalName); // SIGSTOP", "flagged": true, "senders": 1},
++  {"name": "continue of a stopped agent", "text": "try{process.kill(pid,\"SIGCONT\");}catch{}", "flagged": true, "senders": 1},
++  {"name": "shell stop", "text": "Command::new(\"/bin/kill\").args([\"-STOP\", &pid])", "flagged": true, "senders": 1},
++  {"name": "libc continue", "text": "libc::kill(member.pid, libc::SIGCONT);", "flagged": true, "senders": 1},
++  {"name": "pkill with stop", "text": "spawn(\"pkill\", [\"-STOP\", \"-P\", pid])", "flagged": true, "senders": 1},
++  {"name": "liveness probe only", "text": "try{process.kill(pid,0);return true;}catch{return false;}", "flagged": false, "senders": 0},
++  {"name": "kill without any stop or continue", "text": "child.kill(\"SIGKILL\");", "flagged": false, "senders": 0},
++  {"name": "stop named in a rust doc comment", "text": "/// a hung child, e.g. `SIGSTOP`\nlet _ = child.kill();", "flagged": false, "senders": 0},
++  {"name": "stop named in a block comment", "text": "/** the warden suspends trees with SIGSTOP */\nprocess.kill(pid, 0);", "flagged": false, "senders": 0},
++  {"name": "stop named in a line comment", "text": "  // SIGCONT resumes\n  child.kill();", "flagged": false, "senders": 0},
++  {"name": "stop only as a name", "text": "const signals = [\"SIGSTOP\", \"SIGCONT\"];", "flagged": false, "senders": 0},
++  {"name": "a signal to a group", "text": "try{process.kill(-child.pid!,signal);}catch{}", "flagged": false, "senders": 1},
++  {"name": "an existence probe of a parsed pid", "text": "process.kill(Number(manifest.pid), 0);", "flagged": false, "senders": 0},
++  {"name": "a signal to itself", "text": "process.kill(process.pid,\"SIGTERM\");", "flagged": false, "senders": 0},
++  {"name": "killpg", "text": "unsafe { libc::killpg(leader, signal) };", "flagged": false, "senders": 1},
++  {"name": "a negative pid in Rust", "text": "unsafe { kill(-group, TERM); }", "flagged": false, "senders": 1},
++  {"name": "a raw probe in Rust", "text": "unsafe { kill(pid, 0) == 0 }", "flagged": false, "senders": 0},
++  {"name": "a declaration is no sender", "text": "fn kill(pid: i32, signal: i32) -> i32;", "flagged": false, "senders": 0},
++  {"name": "Python", "text": "os.killpg(pgid, signal.SIGKILL)", "flagged": false, "senders": 1},
++  {"name": "taskkill", "text": "spawn(\"taskkill\",[\"/PID\",String(pid)]);", "flagged": false, "senders": 1},
++  {"name": "a shell signal", "text": "kill -TERM \"$1\" 2>/dev/null", "flagged": false, "senders": 1},
++  {"name": "a shell probe", "text": "kill -0 \"$child\" 2>/dev/null", "flagged": false, "senders": 0},
++  {"name": "an own child handle ends", "text": "const s=\"SIGSTOP\";child.kill(\"SIGTERM\");", "flagged": false, "senders": 0},
++  {"name": "a handle that may stop", "text": "const s=\"SIGSTOP\";child.kill(s);", "flagged": true, "senders": 0},
++  {"name": "two on one line", "text": "try{process.kill(-pid,name);}catch{process.kill(pid,name);}", "flagged": false, "senders": 2}
+  ]
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🐍️.py
+@@ -1,18 +1,27 @@
+ #!/usr/bin/env python3
+-"""Independent oracle of the stop-sender law: a source is flagged when a code line (not a comment) names a stop or continue signal and the text holds a process signal sender. Usage: oracle.py <schema.json> samples <fixture.json> | oracle.py <schema.json> scan < NUL-separated paths"""
+-import json,re,sys
+-law=json.load(open(sys.argv[1],encoding="utf8"))["definitions"]["Law"]["const"]
+-tokens=[re.compile(t) for t in law["tokens"]];senders=[re.compile(t) for t in law["senders"]]
+-def flagged(text):
+-    code="\n".join(l for l in text.split("\n") if not any(l.strip().startswith(p) for p in law["commentPrefixes"]))
+-    return any(t.search(code) for t in tokens) and any(s.search(text) for s in senders)
+-if sys.argv[2]=="samples":
+-    print(json.dumps([flagged(s["text"]) for s in json.load(open(sys.argv[3],encoding="utf8"))["samples"]]))
+-else:
+-    out=[]
+-    for path in sys.stdin.buffer.read().decode("utf8").split("\0"):
+-        if not path:continue
+-        try:
+-            if flagged(open(path,encoding="utf8").read()):out.append(path)
+-        except (OSError,UnicodeDecodeError):pass
+-    print(json.dumps(out,ensure_ascii=False))
++"""Independent oracle of the signal-sender law: reads a JSON list of sources on stdin and answers `[senders, stops]` for each. Usage: oracle.py <schema.json>"""
++import json
++import re
++import sys
++
++law = json.load(open(sys.argv[1], encoding="utf-8"))["definitions"]["Law"]["const"]
++senders, handles, tokens = ([re.compile(text) for text in law[key]] for key in ("senders", "handleSenders", "tokens"))
++
++
++def judge(source):
++    lines = [line for line in source.split("\n") if not line.strip().startswith(tuple(law["commentPrefixes"]))]
++    total = 0
++    for line in lines:
++        covered = set()
++        for pattern in senders:
++            for match in pattern.finditer(line):
++                span = set(range(match.start(), match.end()))
++                if not span & covered:
++                    covered |= span
++                    total += 1
++    code = "\n".join(lines)
++    stops = any(token.search(code) for token in tokens) and (total > 0 or any(handle.search(code) for handle in handles))
++    return [total, stops]
++
++
++sys.stdout.write(json.dumps([judge(source) for source in json.load(sys.stdin)]))
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🟦️.ts
+@@ -1,31 +1,52 @@
+-/** 🔭️ Contract: no source file that names a stop or continue signal also sends a process signal unless it is the signal guard itself or listed in `files.txt` (the senders not yet moved behind the guard, only a shrinking list: a new raw sender of `SIGSTOP` or `SIGCONT`, the signals that froze a worker on 2026-12-15, fails here). Files are read from the live worktree (`SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT`, the sealed snapshot holds only the files a run imports), tracked or new. The Python oracle scans the same files and decides the same samples.
+- * @see ../../🧬️schema/🔣️.json
+- * @see ./files.txt */
++/** 🔭️ Contract: no product source sends a signal or runs `taskkill` except through the signal guard or as a named exception with a reason, and a file that names a stop or continue signal and sends is marked so. The exceptions in `./🔣️.json` count the senders of each file and may only shrink: a new sender, a listed one that is gone and a raised `maximum` all show here. Every file is read once; both implementations judge the same sources; no git is needed.
++ * @see ../../🧬️schema/🔣️.json `Law` */
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {readFileSync} from "node:fs";
+-import {dirname,join} from "node:path";
++import {readdir,readFile} from "node:fs/promises";
++import {dirname,join,resolve} from "node:path";
+ import {fileURLToPath} from "node:url";
+ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
++import listing from "./🔣️.json" with {type:"json"};
++import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ 
+-const law=schema.definitions.Law.const,here=dirname(fileURLToPath(import.meta.url)),oracle=join(here,"🐍️.py"),schemaFile=join(here,"../../🧬️schema/🔣️.json");
+-const tokens=law.tokens.map(text=>new RegExp(text,"u")),senders=law.senders.map(text=>new RegExp(text,"u"));
+-const flagged=(text:string):boolean=>{const code=text.split("\n").filter(line=>!law.commentPrefixes.some(prefix=>line.trim().startsWith(prefix))).join("\n");return tokens.some(token=>token.test(code))&&senders.some(sender=>sender.test(text));};
+-const root=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT||spawnSync("git",["rev-parse","--show-toplevel"],{encoding:"utf8"}).stdout.trim();
+-const tracked=spawnSync("git",["-c","core.quotepath=off","ls-files","-z","--cached","--others","--exclude-standard","--","*.ts","*.mjs","*.rs","*.sh","*.py",":!:*/🧪️tests/*",":!:.🧬semio/*",`:!:*${law.primitive}*`],{cwd:root,encoding:"utf8",maxBuffer:1<<28}).stdout.split("\0").filter(Boolean);
++const law=schema.definitions.Law.const,here=dirname(fileURLToPath(import.meta.url)),root=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT||resolve(here,"../../../../../../..");
++const [senders,handles,tokens]=[law.senders,law.handleSenders,law.tokens].map((list,index)=>list.map(text=>new RegExp(text,index===0?"g":""))) as [RegExp[],RegExp[],RegExp[]];
++const judge=(source:string):[number,boolean]=>{
++ const lines=source.split("\n").filter(line=>!law.commentPrefixes.some(prefix=>line.trim().startsWith(prefix))),code=lines.join("\n");let total=0;
++ for(const line of lines){const spans:[number,number][]=[];for(const pattern of senders)for(const match of line.matchAll(pattern))if(!spans.some(([from,to])=>match.index<to&&from<match.index+match[0].length))spans.push([match.index,match.index+match[0].length]);total+=spans.length;}
++ return[total,tokens.some(token=>token.test(code))&&(total>0||handles.some(handle=>handle.test(code)))];
++};
++const oracle=(sources:readonly string[]):[number,boolean][]=>{
++ const run=spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY||"python3",["-I",join(here,"🐍️.py"),join(here,"../../🧬️schema/🔣️.json")],{input:JSON.stringify(sources),encoding:"utf8",maxBuffer:1<<28});
++ expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as [number,boolean][];
++};
++const wanted=(name:string):boolean=>law.extensions.some(extension=>name.endsWith(`.${extension}`));
++const sourcesOf=async():Promise<string[]>=>{
++ const skipped=new Set(law.skipped),files=(await readdir(root,{withFileTypes:true})).filter(entry=>entry.isFile()&&wanted(entry.name)).map(entry=>entry.name);
++ const walk=async(directory:string):Promise<void>=>{
++  const entries=await readdir(join(root,directory),{withFileTypes:true}).catch(()=>[]);
++  await Promise.all(entries.map(entry=>{const path=`${directory}/${entry.name}`;if(entry.isDirectory())return skipped.has(entry.name)?undefined:walk(path);if(wanted(entry.name))files.push(path);return undefined;}));
++ };
++ await Promise.all(law.roots.map(walk));
++ return files.filter(path=>!`/${path}`.includes(law.primitive)).sort();
++};
++const candidates=async(paths:readonly string[]):Promise<{path:string;source:string}[]>=>{
++ const found:{path:string;source:string}[]=[];let next=0;
++ await Promise.all(Array.from({length:64},async()=>{while(next<paths.length){const path=paths[next++]!,bytes=await readFile(join(root,path)).catch(()=>undefined);if(bytes?.includes("kill"))found.push({path,source:bytes.toString("utf8")});}}));
++ return found.sort((left,right)=>left.path<right.path?-1:left.path>right.path?1:0);
++};
+ 
+-test("the samples are flagged as the fixture says by both implementations",()=>{
+- const samples=(JSON.parse(readFileSync(join(here,"🧫️fixtures/🔣️.json"),"utf8")) as {samples:{name:string;text:string;flagged:boolean}[]}).samples;
+- for(const sample of samples)expect(flagged(sample.text),sample.name).toBe(sample.flagged);
+- const run=spawnSync("python3",["-I",oracle,schemaFile,"samples",join(here,"🧫️fixtures/🔣️.json")],{encoding:"utf8"});
+- expect(run.status,run.stderr).toBe(0);expect(JSON.parse(run.stdout)).toEqual(samples.map(sample=>sample.flagged));
++test("both implementations judge the samples as written",()=>{
++ const expected=fixture.samples.map(sample=>[sample.senders,sample.flagged]);
++ expect(fixture.samples.map(sample=>judge(sample.text))).toEqual(expected as [number,boolean][]);
++ expect(oracle(fixture.samples.map(sample=>sample.text))).toEqual(expected as [number,boolean][]);
+ });
+ 
+-test("no tracked source sends a stop or continue signal outside the guard and the shrinking list",()=>{
+- const listed=new Set(readFileSync(join(here,"files.txt"),"utf8").split("\n").filter(Boolean));
+- const found=tracked.filter(file=>{try{return flagged(readFileSync(join(root,file),"utf8"));}catch{return false;}});
+- expect(found.filter(file=>!listed.has(file))).toEqual([]);
+- expect([...listed].filter(file=>!found.includes(file)),"remove migrated files from files.txt").toEqual([]);
+- const run=spawnSync("python3",["-I",oracle,schemaFile,"scan"],{cwd:root,input:tracked.join("\0"),encoding:"utf8",maxBuffer:1<<28});
+- expect(run.status,run.stderr).toBe(0);expect((JSON.parse(run.stdout) as string[]).sort()).toEqual([...found].sort());
+-});
++test("every sender of the tree is a named exception and the list only shrinks",async()=>{
++ const files=await candidates(await sourcesOf()),judged=files.map(file=>judge(file.source));
++ expect(oracle(files.map(file=>file.source))).toEqual(judged);
++ const found=Object.fromEntries(files.flatMap((file,index)=>{const [total,stops]=judged[index]!;return total>0||stops?[[file.path,{senders:total,stops}] as const]:[];}));
++ expect(found).toEqual(Object.fromEntries(listing.exceptions.map(row=>[row.path,{senders:row.senders,stops:"stops" in row&&row.stops===true}])));
++ expect({senders:listing.exceptions.reduce((total,row)=>total+row.senders,0),stops:listing.exceptions.filter(row=>"stops" in row).length},"lower `maximum` with the rows; never raise it").toEqual(listing.maximum);
++ for(const row of listing.exceptions)expect(Object.keys(listing.reasons),row.path).toContain(row.reason);
++},30_000);
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/files.txt
++++ /dev/null
+@@ -1,3 +0,0 @@
+-🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🦀️.rs
+-🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/files.txt
++++ /dev/null
+@@ -1,176 +0,0 @@
+-🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/💾️disk-store/🟦️.ts
+-🌎️hub/📦️packages/🟦️typescript/📜️script.ts
+-🌎️hub/🔐️auth/📤️credential-delivery/🟦️.ts
+-🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts
+-🌎️hub/🤝️integration-harness/🟦️.ts
+-🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📜️script.ts
+-🎓️teaching/🛂️proctor/🏗️bootstrap/🟦️.ts
+-🧪️tests/🧱️checked-in-asset-contracts/🟦️.ts
+-🧰️framework/🔨️modules/⚙️runtime/🍞️bun/🧩️tooling/🟦️.ts
+-🧰️framework/🔨️modules/⚙️runtime/📋️contract/🟦️.ts
+-🧰️framework/🔨️modules/⚙️runtime/🪶️portable/🚀️spawn/🟦️.ts
+-🧰️framework/🔨️modules/🎭️actor/🌿️kernel-extension-activation/🦀️.rs
+-🧰️framework/🔨️modules/🎭️actor/🚚️shard-transport-and-kernel-types/🦀️.rs
+-🧰️framework/🔨️modules/🎭️actor/🧬️typegen/🏃️execution/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/👻️orphan/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🦀️.rs
+-🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🔖️identity/🟨️.mjs
+-🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
+-🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/📁️root/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/📁️files/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/👷️parent/📜️script.ts
+-🧰️framework/🔨️modules/🏃️process/🧪️testing/🦀️cargo/🎯️exact/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🧹️scratch/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs
+-🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
+-🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️reaper/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🦀️.rs
+-🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🦀️.rs
+-🧰️framework/🔨️modules/📐️geometry/🦴️skeleton/🦀️.rs
+-🧰️framework/🔨️modules/🖌️raster/🎥️video/🖋️svg-export/🟦️.ts
+-🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🦀️.rs
+-🧰️framework/🔨️modules/🖱️ui/⌨️tui/🚇️pty/🪟️windows-impl/🏃️pty-process-impl/🦀️.rs
+-🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧊️compiled-components/🦀️.rs
+-🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🚪️gateway/🟦️.ts
+-🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🛰️rendezvous/🦀️.rs
+-🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🟦️.ts
+-🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts
+-🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/🚚️process-transport/🦀️.rs
+-🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/🛰️shard-transports-and-test-doubles/🦀️.rs
+-🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/🚦️io-driver/🔁️task-operation-futures/🦀️.rs
+-🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚖️parity/🌐️server-pool/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🌐️download/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🎒️fleet-archive/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/🌐️open/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/kernel.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🔐️digest/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏃️contract-capture/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔁️verification/📋️orchestration/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🕸️graph/🔏️seal/📥️membership/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📥️admission/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🐕️stall/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧯️surface/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/📦️install/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏗️buildscript/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏛️seal/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/✅️verify/🔷️typescript-project/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧪️test/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/⚙️runtime/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧶️nx/🧰️scratch/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🌡️load/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📋️registry/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🏃️runner/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔬️stall/🌳️tree/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🏃️wrapper/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🏭️plan-producer/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪓️deadline/🧵️thread/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🧱️hermetic/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏊️delegate/🏭️executor/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏊️delegate/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📜️journal/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔄️reload/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔭️watch/🌐️hub/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🔭️watch/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/💥️broken/🏃️sweep/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/⌨️command/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/⏲️latency/🏃️runner/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🔁️preview/🏃️runner/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🕸️fanout/🏃️runner/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🛰️fleet/🏃️runner/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📐️conformance/🏃️runner/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🏃️run/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📜️manifest/🚪️worker/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/directory.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔒️leases/🎫️ticket-build/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🏃️execution/🏭️runner/🍞️bun/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/📜️script.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🐕️watchdog/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🪦️reaper/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🏊️pool/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🪆️heavy-questions/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧾️owner-records/🛡️bounded-read/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/💾️store/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🔒️writer/🚦️queue/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🚦️queue/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🪟️overlay/🎰️slots/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/⌨️command/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🐕️watchdog/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️watchdog/🗄️store/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🏟️fleet-rehearsal/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏃️process/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📌️runtime-pin/⌨️command/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️script.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️consolidate/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🎯️acceptance/📋️orchestration/🚦️goal-gate/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🎯️acceptance/📋️orchestration/🟦️.ts
+-🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/🦀️.rs
+-🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/📋️native-read/🚰️pipe.rs
+-🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🪟️windows-read/🚰️pipe.rs
+-🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🪟️windows-read/🛬️port.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗄️stdio/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️cpp/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/👁️watch/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/🚪️cargo-gate/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧹️code-style/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎚️test-policy/🖥️os/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🔒️lock/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️authoring/🎮️command/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧱️prerequisites/🟦️.ts
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧰️schema-commands/🦀️.rs
+-🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🔌️tools/🦀️.rs
+\ No newline at end of file
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/🟦️.ts
++++ /dev/null
+@@ -1,19 +0,0 @@
+-/** 🔭️ Contract: a source file that signals a process (`process.kill(`, `kill(`, `killpg`, `.kill(`) is listed in `files.txt`, the senders not yet moved behind the signal guard (`../../🚦️guard/🟦️.ts`), the recorder of [[ownedKillRecorderV1]] or `record_kill`; the list only shrinks, so a new raw sender fails here. `git grep` is the independent oracle of the scan.
+- * @see ./files.txt */
+-import {expect,test} from "bun:test";
+-import {spawnSync} from "node:child_process";
+-import {readFileSync} from "node:fs";
+-import {dirname,join} from "node:path";
+-import {fileURLToPath} from "node:url";
+-
+-const pattern=/process\.kill\(|[^a-zA-Z_.]kill\(|killpg|\.kill\(/u,root=spawnSync("git",["rev-parse","--show-toplevel"],{encoding:"utf8"}).stdout.trim();
+-const tracked=spawnSync("git",["ls-files","-z","--","*.ts","*.mjs","*.rs",":!:*/🧪️tests/*",":!:*/🚦️guard/*",":!:.🧬semio/*"],{cwd:root,encoding:"utf8",maxBuffer:1<<28}).stdout.split("\0").filter(Boolean);
+-const listed=new Set(readFileSync(join(dirname(fileURLToPath(import.meta.url)),"files.txt"),"utf8").split("\n").filter(Boolean));
+-
+-test("no source file signals a process unless it is listed as not yet recorded",()=>{
+- const found=tracked.filter(file=>{try{return pattern.test(readFileSync(join(root,file),"utf8"));}catch{return false;}});
+- expect(found.filter(file=>!listed.has(file))).toEqual([]);
+- const oracle=spawnSync("git",["grep","-lE","process\\.kill\\(|[^a-zA-Z_.]kill\\(|killpg|\\.kill\\(","--","*.ts","*.mjs","*.rs",":!:*/🧪️tests/*",":!:*/🚦️guard/*",":!:.🧬semio/*"],{cwd:root,encoding:"utf8",maxBuffer:1<<28}).stdout.split("\n").filter(Boolean);
+- expect(oracle.filter(file=>!listed.has(file))).toEqual([]);
+- expect([...listed].filter(file=>!found.includes(file)),"remove migrated files from files.txt").toEqual([]);
+-});

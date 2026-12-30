@@ -226,7 +226,49 @@ fn the_flat_slab_palette_example_is_the_model_document_and_the_oracle_fixture_an
     assert!(report.checks.iter().any(|check| check.id.starts_with("en1992.9.4.3.studs.")));
 }
 
+/// 🏗️ The scaled document of the latency bench, checked for content in every build: it reaches the size of the bench, the live scene holds the same entities as the one projected from scratch, and a handle with a free range commits an edit.
+#[test]
+fn the_scaled_bench_document_projects_alike_live_and_in_full_and_commits_a_drag() {
+    use semio_s_plugin_norm_app_surface::direct_manipulation::writes_for;
+    use semio_s_plugin_norm_app_surface::{instance_request, latency_bench, live_set_fields, viewport3d::picking::granularity, NormLiveEditor};
+    let document = latency_bench::scaled::<crate::En1992PlayApp>(&En1992Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
+    let report = report_of(&document);
+    let ids = |scene: &semio_s_plugin_norm_structural_scene::StructuralScene| scene.entities.iter().map(|entity| (granularity(entity.entity.kind), entity.entity.id.clone())).collect::<BTreeSet<_>>();
+    let live = crate::modes::edit::windows::viewport::scene_of(&document, &report);
+    assert_eq!(ids(&live), ids(&crate::modes::edit::windows::viewport::full_scene_of(&document, &report)));
+    let entities = <crate::En1992PlayApp as NormLiveEditor>::live_entities(&document, &instance_request());
+    assert!(entities.len() >= latency_bench::MIN_ENTITIES, "{} entities", entities.len());
+    let (entity, handle, lo, hi) = entities
+        .iter()
+        .find_map(|entity| {
+            <crate::En1992PlayApp as NormLiveEditor>::live_handles(&document, std::slice::from_ref(entity), &instance_request()).into_iter().find_map(|handle| {
+                let (lo, hi) = handle.limits.as_ref().map_or((0.0, 1.0), |limits| (limits.clamp(-1.0e9), limits.clamp(1.0e9)));
+                (writes_for(&handle, lo) != writes_for(&handle, hi)).then_some((entity, handle, lo, hi))
+            })
+        })
+        .expect("a handle with a free range");
+    let commits = |s: f64, origin: f64| {
+        let gesture = format!(r#"{{"entity":{{"kind":"{}","id":"{}"}},"handle":"{}","s":{s},"origin":{origin},"phase":"commit"}}"#, granularity(entity.kind), entity.id, handle.id);
+        !live_set_fields::<crate::En1992PlayApp>(&document, "[]", Some(&gesture), None, &instance_request()).expect("the drag commits").artifact_mutations.is_empty()
+    };
+    assert!(commits(hi, lo) || commits(lo, hi), "a drag of {} edits the document", handle.id);
+}
+
 /// 🪟️ The request of the window of the running test.
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+}
+
+/// 🎬️ Every example of the example menu opens through the reference codec `setActiveExample` uses, holds content and survives being printed and read again.
+#[test]
+fn every_example_of_the_menu_opens_through_the_loader_of_the_app() {
+    use semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot;
+    let parse = En1992Snapshot::reference_snapshot_codec().and_then(|codec| codec.parse_dsl).expect("the snapshot declares its reference DSL parser");
+    let examples = semio_s_artifact_norm_en1992_editor::En1992PlayApp::examples();
+    assert!(examples.iter().any(|example| example.id() == "compliant-office-frame"), "the example the web site opens is in the menu");
+    for example in examples {
+        let document = parse(&example.document_json()).unwrap_or_else(|error| panic!("{}: {error}", example.id()));
+        assert!(!document.members.is_empty() || !document.cases.is_empty(), "{}", example.id());
+        assert_eq!(parse(&encode_en1992_dsl(&document)).unwrap_or_else(|error| panic!("{} printed: {error}", example.id())), document, "{}", example.id());
+    }
 }

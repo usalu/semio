@@ -448,7 +448,7 @@
           }
         },
         "evicted": {
-          "description": "Entries and bytes the server's retention removed since it started (age, budget, stale against the synchronized tree, dangling).",
+          "description": "Entries and bytes the server's retention removed since it started (age, budget, stale against the synchronized tree, dangling, ended output).",
           "type": "object",
           "additionalProperties": false,
           "required": ["entries", "bytes"],
@@ -688,17 +688,18 @@
       "properties": { "entries": { "type": "integer", "minimum": 0 }, "bytes": { "type": "integer", "minimum": 0 } }
     },
     "Removed": {
-      "description": "What a collection removes, or would remove, by reason: dangling (unusable action results), stale (stale against the synchronized tree, or unreached, and the grace passed), age (idle for too long, entries that declared nothing) and budget (least valuable beyond the bound).",
+      "description": "What a collection removes, or would remove, by reason: dangling (unusable action results), stale (stale against the synchronized tree, or unreached, and the grace passed), age (idle for too long, entries that declared nothing), budget (least valuable beyond the bound) and ended-output (pieces of the live output of commands that ended).",
       "type": "object",
       "additionalProperties": false,
-      "required": ["entries", "bytes", "dangling", "stale", "age", "budget"],
+      "required": ["entries", "bytes", "dangling", "stale", "age", "budget", "ended-output"],
       "properties": {
         "entries": { "type": "integer", "minimum": 0 },
         "bytes": { "type": "integer", "minimum": 0 },
         "dangling": { "type": "integer", "minimum": 0 },
         "stale": { "type": "integer", "minimum": 0 },
         "age": { "type": "integer", "minimum": 0 },
-        "budget": { "type": "integer", "minimum": 0 }
+        "budget": { "type": "integer", "minimum": 0 },
+        "ended-output": { "type": "integer", "minimum": 0 }
       }
     },
     "CollectionReport": {

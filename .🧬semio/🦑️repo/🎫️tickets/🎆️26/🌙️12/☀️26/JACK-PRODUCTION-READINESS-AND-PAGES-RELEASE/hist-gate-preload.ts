@@ -1,0 +1,3 @@
+import {plugin} from "bun";import {resolve,dirname} from "node:path";
+const original=resolve(import.meta.dirname,"../../../../../../..","🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts"),candidate=resolve(import.meta.dirname,"🗑️generated/hist/gate.ts");
+plugin({name:"historical-gate-candidate",setup(build){build.onLoad({filter:/🦀️rust-change\/🚦️gate\/🟦️\.ts$/u},async args=>{if(args.path!==original)return;return {contents:await Bun.file(candidate).text(),loader:"ts",resolveDir:dirname(original)}})}});

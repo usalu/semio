@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/change-isolation-system-offset-m/schema.json",
+  "title": "ChangeIsolationSystemOffsetM",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newOffsetDisplacementM"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeIsolationSystemOffsetM"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "IsolationSystem",
+          "de": "Isolationssystem"
+        },
+        "description": {
+          "en": "The isolationSystem this mutation addresses, by id.",
+          "de": "Das adressierte Element (Isolationssystem), per Kennung."
+        },
+        "ref": {
+          "kind": "isolationSystem"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newOffsetDisplacementM": {
+      "type": "number",
+      "x-semio-ui": {
+        "label": {
+          "en": "Offset displacement (permanent and half the thermal share) (0 = none)",
+          "de": "Vorverschiebung (ständiger und halber thermischer Anteil) (0 = keine)"
+        },
+        "role": "value",
+        "group": "value",
+        "order": 20,
+        "widget": "stepper",
+        "step": 0.01,
+        "precision": 3
+      }
+    }
+  }
+}

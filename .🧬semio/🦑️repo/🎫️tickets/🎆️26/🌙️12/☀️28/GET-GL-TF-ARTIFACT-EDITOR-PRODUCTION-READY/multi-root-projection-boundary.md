@@ -1,0 +1,7 @@
+# Multi-root retained metadata text projection
+
+The test-mounted alias cursor has a paid text-carrier view. It checks the original retained source and quotes the extra scalar lookup before borrowing the authored Pack text field. A neutral case selects three separately owned roots through the document catalogue: asset extensions, primitive extras and document extensions. The case retains duplicate extension names, walks siblings and ancestors through paid retreat, rejects one-short work and closes each root owner. This is a leaf proof of string carriers; it is not a general JSON traversal, multi-root index, snapshot Pack encoder, encoded-genesis handoff, or production mount.
+
+The independent `multi-root-projection-oracle.mjs` validated the fixture with Ajv and checked its paths, values and duplicate-key order using jsonc-parser (run `20261230T041110732Z-20944-uizbf9`). Rust syntax parsed (run `20261230T041131040Z-31492-851hat`). No native compilation or execution was started here: the prior request was denied admission under critical memory pressure and the coordinator owns the matched watcher. These results do not prove Rust types, funded accounting or Pack bytes.
+
+Native selector: `semio-s-artifact-stdio-gltf-model-snapshot-root::standards::v2_0::subsets::any::io::snapshot_codecs::pack_codec::borrowed_project::json_path::tests::multi_root_aliases_project_original_pack_text_through_sibling_retreat`.

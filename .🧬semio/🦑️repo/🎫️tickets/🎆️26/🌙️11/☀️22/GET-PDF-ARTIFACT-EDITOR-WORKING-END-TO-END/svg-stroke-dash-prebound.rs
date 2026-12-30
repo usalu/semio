@@ -1,0 +1,1 @@
+format!(" stroke-dasharray=\"{}\" stroke-dashoffset=\"{}\"", dash.iter().map(|value| number(value).to_string()).collect::<Vec<_>>().join(" "), number(&stroke["dashOffset"]))

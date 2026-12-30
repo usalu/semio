@@ -1,0 +1,7 @@
+[
+  {"utility":"pan","generation":0,"live":null,"windowPending":false,"toolPending":true,"pending":false},
+  {"utility":"pan","generation":1,"live":null,"windowPending":false,"toolPending":true,"pending":true},
+  {"utility":null,"generation":1,"live":"zoom","windowPending":false,"toolPending":true,"pending":false},
+  {"utility":"pan","generation":1,"live":"zoom","windowPending":true,"toolPending":false,"pending":true},
+  {"utility":null,"generation":0,"live":null,"windowPending":false,"toolPending":false,"pending":false}
+]

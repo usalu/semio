@@ -1,0 +1,30 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { strict as assert } from "node:assert";
+import Parser from "web-tree-sitter";
+import Ajv from "ajv";
+const root = "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/";
+const paths = ["🧰️props/🦀️.rs", "🌰️kernel/🌬️air-loop/🦀️.rs", "🌰️kernel/🌬️air-timestep/🦀️.rs", "🌰️kernel/🌬️air-loop/🧪️tests/🔬️unit/🦀️.rs", "🌰️kernel/🧪️tests/🔬️unit/🦀️.rs"];
+const source = paths.map(p => readFileSync(root+p,"utf8"));
+const rows = JSON.parse(readFileSync(root+"🌰️kernel/🌬️air-loop/🧪️tests/🧫️fixtures/standard-density.json","utf8"));
+const schema = JSON.parse(readFileSync(root+"🌰️kernel/🌬️air-loop/🧪️tests/🧫️fixtures/standard-density.schema.json","utf8"));
+assert.ok(new Ajv().validate(schema,rows), "standard density schema");
+const old = JSON.parse(readFileSync(root+"🌰️kernel/🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json","utf8"));
+assert.ok(old.steps.every((step:any) => step.input.standard_air_density_kg_m3 === 1.2));
+const density = (z:number) => 101325*Math.pow(1-2.25577e-5*z,5.2559)/(287.055*293.15);
+for (const row of rows.cases) {
+  const pressure = 101325*Math.pow(1-2.25577e-5*row.elevation_m,5.2559);
+  const value = density(row.elevation_m);
+  assert.ok(Math.abs(pressure-row.standard_pressure_pa)<1e-8);
+  assert.ok(Math.abs(value-row.density_kg_m3)<1e-12);
+  assert.ok(Math.abs(value*row.flow_m3_s-row.mass_kg_s)<1e-12);
+}
+for (const row of rows.energyplus_25_2) assert.ok(Math.abs(density(row.elevation_m)-row.density_kg_m3)<rows.energyplus_density_tolerance_kg_m3);
+assert.ok(!source[1].includes("RHO_AIR_REF"));
+assert.equal((source[1].match(/input\.standard_air_density_kg_m3/g)||[]).length,5);
+assert.ok(source[2].includes("standard_air_density_at_elevation(model.site.elevation_m)"));
+assert.ok(source[2].includes("pressure_pa:self.step_weather.pressure_pa"));
+await Parser.init(); const parser = new Parser();
+parser.setLanguage(await Parser.Language.load(fileURLToPath(import.meta.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm"))));
+for (let i=0;i<paths.length;i++) assert.equal(parser.parse(source[i]).rootNode.hasError(),false,paths[i]);
+console.log(`Checked ${rows.cases.length} site vectors, ${rows.energyplus_25_2.length} recorded EnergyPlus outputs and ${paths.length} Rust syntax trees`);

@@ -31,6 +31,7 @@
     },
     "newChordWebThickness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Chord outline web thickness t_w",

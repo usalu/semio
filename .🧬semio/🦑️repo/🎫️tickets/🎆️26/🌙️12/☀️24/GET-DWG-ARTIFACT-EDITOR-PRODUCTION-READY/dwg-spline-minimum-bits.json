@@ -1,0 +1,44 @@
+[
+  {
+    "knots": 0,
+    "points": 0,
+    "weighted": false,
+    "available": 0,
+    "admit": true
+  },
+  {
+    "knots": 2,
+    "points": 1,
+    "weighted": false,
+    "available": 10,
+    "admit": true
+  },
+  {
+    "knots": 2,
+    "points": 1,
+    "weighted": false,
+    "available": 9,
+    "admit": false
+  },
+  {
+    "knots": 0,
+    "points": 1,
+    "weighted": true,
+    "available": 7,
+    "admit": false
+  },
+  {
+    "knots": 0,
+    "points": 1,
+    "weighted": true,
+    "available": 8,
+    "admit": true
+  },
+  {
+    "knots": 0,
+    "points": 1048576,
+    "weighted": false,
+    "available": 16,
+    "admit": false
+  }
+]

@@ -1,0 +1,79 @@
+[
+  {
+    "id": "current-admission",
+    "phase": "admit",
+    "ownerWindow": "w1",
+    "eventWindow": "w1",
+    "ownerChain": "c1",
+    "eventChain": "c1",
+    "ownerSource": "s1",
+    "eventSource": "s1",
+    "allowed": true
+  },
+  {
+    "id": "source-changed-before-admission",
+    "phase": "admit",
+    "ownerWindow": "w1",
+    "eventWindow": "w1",
+    "ownerChain": "c1",
+    "eventChain": "c1",
+    "ownerSource": "s1",
+    "eventSource": "s2",
+    "allowed": false
+  },
+  {
+    "id": "current-reply",
+    "phase": "settle",
+    "ownerWindow": "w1",
+    "eventWindow": "w1",
+    "ownerChain": "c2",
+    "eventChain": "c2",
+    "ownerSource": "s2",
+    "eventSource": "s2",
+    "allowed": true
+  },
+  {
+    "id": "old-reply-after-replacement",
+    "phase": "settle",
+    "ownerWindow": "w1",
+    "eventWindow": "w1",
+    "ownerChain": "c2",
+    "eventChain": "c1",
+    "ownerSource": "s2",
+    "eventSource": "s1",
+    "allowed": false
+  },
+  {
+    "id": "same-source-new-chain",
+    "phase": "settle",
+    "ownerWindow": "w1",
+    "eventWindow": "w1",
+    "ownerChain": "c2",
+    "eventChain": "c1",
+    "ownerSource": "s1",
+    "eventSource": "s1",
+    "allowed": false
+  },
+  {
+    "id": "other-window",
+    "phase": "settle",
+    "ownerWindow": "w2",
+    "eventWindow": "w1",
+    "ownerChain": "c1",
+    "eventChain": "c1",
+    "ownerSource": "s1",
+    "eventSource": "s1",
+    "allowed": false
+  },
+  {
+    "id": "unknown-source",
+    "phase": "admit",
+    "ownerWindow": "w1",
+    "eventWindow": "w1",
+    "ownerChain": "c1",
+    "eventChain": "c1",
+    "ownerSource": null,
+    "eventSource": null,
+    "allowed": false
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "old page opens at first frame",
+    "start": 100000,
+    "timeout": 30,
+    "readyFrame": 1,
+    "expected": 100010
+  },
+  {
+    "name": "old page never becomes ready",
+    "start": 100000,
+    "timeout": 30,
+    "readyFrame": null,
+    "expected": null
+  },
+  {
+    "name": "ready at deadline is too late",
+    "start": 100000,
+    "timeout": 30,
+    "readyFrame": 3,
+    "expected": null
+  },
+  {
+    "name": "new page opens at second frame",
+    "start": 0,
+    "timeout": 30,
+    "readyFrame": 2,
+    "expected": 20
+  }
+]

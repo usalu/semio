@@ -20,6 +20,7 @@ use semio_framework::FaultCode;
 use semio_framework::FaultOrigin;
 use semio_plugin_window_config::WindowConfigOwner;
 use semio_plugin_window_config::WindowConfigSnapshot;
+use semio_plugin_window_transient::window_transient::WindowTransientSnapshot;
 use semio_framework::Fault;
 /// 🧬️ SEMANTIC-UI-CONTRACT-AND-RENDERER-FAMILY (`sdk-flip`, 26/08/20): the choke point. Every
 /// UI-bearing plugin in the fleet imports its UI vocabulary through THIS block, so flipping it

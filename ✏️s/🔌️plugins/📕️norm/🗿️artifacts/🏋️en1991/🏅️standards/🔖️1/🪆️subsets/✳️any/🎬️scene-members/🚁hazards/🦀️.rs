@@ -4,7 +4,6 @@
 use super::collections::{stage_row_y, stage_slots};
 use super::layout::stack_level;
 use super::kit::*;
-use super::model::En1991Snapshot;
 use super::norm;
 use super::scene::*;
 use super::{handles, Ctx};
@@ -53,7 +52,7 @@ fn point(out: &mut Out, report: &norm::CheckReport, id: &str, collection: &str, 
 }
 
 /// 🚁 Helicopter landings: the pad square on the roof level and the landing force pressing down at its centre.
-pub fn helicopters(ctx: &Ctx, out: &mut Out) {
+pub fn helicopters(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for row in &d.helicopter_landings {
@@ -70,7 +69,7 @@ pub fn helicopters(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🪢 Ties: the tie as a tension line along x at the first floor with the provided force per metre.
-pub fn ties(ctx: &Ctx, out: &mut Out) {
+pub fn ties(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for row in &d.tie_runs {
@@ -88,7 +87,7 @@ pub fn ties(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🧱️ Construction loads: one area load per row layered on the strip of its stage.
-pub fn construction_loads(ctx: &Ctx, out: &mut Out) {
+pub fn construction_loads(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     let (slots, y0) = (stage_slots(d), stage_row_y(d));
@@ -109,7 +108,7 @@ pub fn construction_loads(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🪨 Falling loads: the arrest force at the point of impact, the mass block at its drop height on a fall path above the impact zone, bound drop height and stopping distance dimensions.
-pub fn falling_loads(ctx: &Ctx, out: &mut Out) {
+pub fn falling_loads(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for row in &d.falling_loads {
@@ -139,7 +138,7 @@ pub fn falling_loads(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 📐 Execution imperfections: the true member axis with the equivalent horizontal force at its top, the nominal axis and the exaggerated sway and bow shapes with their drawing factor.
-pub fn imperfections(ctx: &Ctx, out: &mut Out) {
+pub fn imperfections(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for row in &d.execution_imperfections {
@@ -161,7 +160,7 @@ pub fn imperfections(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🚆 Derailment cases: the track with its rails at the entered distance, the derailed vehicle position, the design forces F_dx and F_dy at 1.8 m on the structure and the bound distance.
-pub fn derailments(ctx: &Ctx, out: &mut Out) {
+pub fn derailments(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for row in &d.derailment_cases {

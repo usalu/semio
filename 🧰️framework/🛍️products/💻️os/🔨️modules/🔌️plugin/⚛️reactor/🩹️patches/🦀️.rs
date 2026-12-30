@@ -30,7 +30,7 @@ pub use tracker_drive_and_work_predicates::{has_work, next_generation};
 
 #[path = "📬️ready-patches-and-publication-acks/🦀️.rs"]
 mod ready_patches_and_publication_acks;
-pub use ready_patches_and_publication_acks::ready_output_is_admissible;
+pub use ready_patches_and_publication_acks::{ready_output_is_admissible, PublishedAckVerdict};
 
 #[path = "🔚️instance-close-and-terminals/🦀️.rs"]
 mod instance_close_and_terminals;

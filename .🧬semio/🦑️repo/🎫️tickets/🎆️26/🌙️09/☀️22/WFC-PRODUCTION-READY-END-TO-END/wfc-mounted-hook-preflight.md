@@ -1,0 +1,5 @@
+# Mounted ArtifactApp hook source preflight
+
+`mounted-hook-source-check.py` enumerates direct `A::mounted_*` and `A::take_mounted_*` calls in non-test plugin Rust sources, checks the named `ArtifactApp` hooks, compares normalized hook signatures to `ArtifactEditor` and its `EditorApp` implementation, and verifies forwarding to `E`. Live contains 14 distinct hooks across 28 call sites and passes (`20261229T212155611Z-82599-di09gj`); held d280 fails specifically on the already diagnosed panel getter and taker (`20261229T212200614Z-83457-cdjr4o`). The hooks cover maintenance, close, snapshot preparation, retry and refresh.
+
+A focused source review of the actual generic owners and argument expressions covered render projections, render surface, instance app, maintenance ladder and close ladder (`20261229T212213227Z-85998-izvjln`). No additional definite missing hook or call-arity discrepancy was established. This is a lexical signature/source check, not a Rust AST, typecheck, macro expansion, full workspace census, behavior test or proof of type compatibility at every call. No product file was changed, and no compiler was started.

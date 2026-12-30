@@ -1,0 +1,142 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Held natural source publication recovery cases; not an authority credential",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/case"
+      }
+    }
+  },
+  "definitions": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plugin",
+        "app",
+        "document",
+        "format",
+        "revision"
+      ],
+      "properties": {
+        "plugin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "app": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "maxLength": 20
+        }
+      }
+    },
+    "bytes": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{2})+$",
+      "maxLength": 256
+    },
+    "packet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operation",
+        "holder",
+        "identity",
+        "sourceHex",
+        "archiveHex"
+      ],
+      "properties": {
+        "operation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "holder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identity": {
+          "$ref": "#/definitions/identity"
+        },
+        "sourceHex": {
+          "$ref": "#/definitions/bytes"
+        },
+        "archiveHex": {
+          "$ref": "#/definitions/bytes"
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "state",
+        "issuer",
+        "holderPresent",
+        "committed",
+        "reopened",
+        "deliveryIdentity",
+        "expected"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "committed",
+            "prepared",
+            "cancelled"
+          ]
+        },
+        "issuer": {
+          "enum": [
+            "verified",
+            "foreign",
+            "absent"
+          ]
+        },
+        "holderPresent": {
+          "type": "boolean"
+        },
+        "committed": {
+          "$ref": "#/definitions/packet"
+        },
+        "reopened": {
+          "$ref": "#/definitions/packet"
+        },
+        "deliveryIdentity": {
+          "$ref": "#/definitions/identity"
+        },
+        "expected": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

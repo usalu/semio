@@ -6,21 +6,16 @@ pub(super) fn wind(c: &Case) -> R {
     let internal = match c.s("tank_wind_enclosure")? {
         "open_tank" | "open_basin" => -0.6,
         "small_vents" => -0.4,
-        enclosure => return Err(format!("unknown structure {enclosure}")),
+        enclosure => return Err(Refusal::not_offered("tank_wind_enclosure", enclosure)),
     };
-    let external = c.n("tank_wind_cpe")?;
-    let external_q = c.n("tank_wind_qe")?;
-    let internal_q = c.n("tank_wind_qi")?;
-    for (key, q) in [("tank_wind_qe", external_q), ("tank_wind_qi", internal_q)] {
-        if !q.is_finite() || q < 0.0 {
-            return Err(format!("input {key} must not be negative"));
-        }
-    }
+    let external = c.finite("tank_wind_cpe")?;
+    let external_q = c.non_negative("tank_wind_qe")?;
+    let internal_q = c.non_negative("tank_wind_qi")?;
     let external_wind = external_q * external;
     let internal_wind = internal_q * internal;
     let net_wind = external_wind - internal_wind;
     if !net_wind.is_finite() {
-        return Err("w_net must be finite".into());
+        return Err(overflow(&["tank_wind_cpe", "tank_wind_qe", "tank_wind_qi"]));
     }
     Ok(vec![
         Outcome::info("c_pi", "Internal wind pressure coefficient c_pi", "Innendruckbeiwert für Wind c_pi", QuantityKind::Dimensionless, internal),
@@ -36,16 +31,16 @@ pub(super) fn specified_pressure(c: &Case) -> R {
     let (en, de) = match c.s("tank_pressure_situation")? {
         "operation" => ("Operating pressures, B.2.2(1).", "Betriebsdrücke, B.2.2(1)."),
         "test" => ("Test pressures, B.2.2(2).", "Prüfdrücke, B.2.2(2)."),
-        situation => return Err(format!("unknown situation {situation}")),
+        situation => return Err(Refusal::not_offered("tank_pressure_situation", situation)),
     };
-    let min = c.n("tank_pressure_min")?;
-    let max = c.n("tank_pressure_max")?;
+    let min = c.finite("tank_pressure_min")?;
+    let max = c.finite("tank_pressure_max")?;
     let range = max - min;
     if !range.is_finite() {
-        return Err("p_max − p_min must be finite".into());
+        return Err(overflow(&["tank_pressure_min", "tank_pressure_max"]));
     }
     if min > max {
-        return Err("tank_pressure_min must not exceed tank_pressure_max".into());
+        return Err(Refusal::new("input.inconsistent", &["tank_pressure_min", "tank_pressure_max"], "The minimum pressure must not be higher than the maximum pressure", "Der minimale Druck darf nicht höher als der maximale sein"));
     }
     Ok(vec![
         Outcome::info("min_pressure", "Minimum internal gauge pressure", "Minimaler innerer Relativdruck", QuantityKind::Pressure, min).steps(en).steps_de(de),

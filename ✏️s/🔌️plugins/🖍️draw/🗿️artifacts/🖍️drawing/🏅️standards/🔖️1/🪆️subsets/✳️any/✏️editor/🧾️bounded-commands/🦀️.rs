@@ -45,6 +45,7 @@ pub const DRAWING_BOUNDED_TOOL_IDS: &[&str] = &[
     "setCamera",
     "setCameraZoom",
     "engagementInput",
+    "canvasViewport",
     "editFill",
     "editPath",
     "copyStyle",
@@ -122,6 +123,7 @@ const DRAWING_BOUNDED_PUBLICATION_CONTRACTS: &[semio_plugin::ArtifactToolPublica
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setCameraZoom", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "engagementInput", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
+    semio_plugin::ArtifactToolPublicationContract { tool_id: "canvasViewport", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowTransient] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setSnapObjects", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "setSnapGrid", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
     semio_plugin::ArtifactToolPublicationContract { tool_id: "zoomIn", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
@@ -203,6 +205,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
     ) -> Option<usize> {
         if self.completed || command.command_id() != self.tool_id || drawing_bounded_extent(command, snapshot, interaction) != Some(1) { return None; }
         match command {
+            DrawingCommand::CanvasViewport(_) => DrawingGestureWindows::canvas_window_id(context?.view_state.as_deref()?).map(|_| 1),
             DrawingCommand::SetCamera(_) | DrawingCommand::SetCameraZoom(_) | DrawingCommand::SetSnapObjects(_) | DrawingCommand::SetSnapGrid(_) | DrawingCommand::ZoomIn(_) | DrawingCommand::ZoomOut(_) | DrawingCommand::ZoomActual(_) | DrawingCommand::FitArtboard(_) | DrawingCommand::FitDrawing(_) | DrawingCommand::FitSelection(_) | DrawingCommand::SetGridVisible(_) | DrawingCommand::SetRulersVisible(_) | DrawingCommand::SetGridSpacing(_) | DrawingCommand::SetToolOption(_) | DrawingCommand::SetKeepToolActive(_) | DrawingCommand::EngagementInput(_) | DrawingCommand::EditText(_) | DrawingCommand::TextEditInput(_) | DrawingCommand::TextEditCommit(_) | DrawingCommand::TextEditCancel(_) => context?.view_state.as_deref().map(|_| 1),
             _ => Some(1),
         }
@@ -217,10 +220,32 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         let original: Result<_, Fault> = (|| {
         use semio_plugin::retained_command::ArtifactCommandWorkStep;
         if self.completed || input.command.command_id() != self.tool_id { return Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-window-work-terminal")); }
+        if let DrawingCommand::CanvasViewport(payload) = input.command {
+            let view = input.context.and_then(|context| context.view_state.as_deref())
+                .filter(|view| DrawingGestureWindows::canvas_window_id(view).is_some())
+                .ok_or_else(|| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.internal.invariant"), "drawing-canvas-window-required"))?;
+            let measurement = payload.measurement()?;
+            let snapshot = input.context.and_then(|context| context.window_transient.as_ref());
+            let mut transient = canvas_window::transient::from_snapshot(snapshot);
+            let result = if payload.sequence <= transient.viewport_sequence {
+                ArtifactCommandWorkStep::Complete(Emit { ui_scope: semio_framework::kernel::UiDirtyScope::None, ..Default::default() })
+            } else {
+                transient.viewport_measurement = measurement;
+                transient.viewport_sequence = payload.sequence;
+                let mutation = canvas_window::transient::addressed(view, transient)?;
+                ArtifactCommandWorkStep::CompleteWithEphemeral {
+                    emit: Emit::default(),
+                    ephemeral: semio_plugin::EphemeralEmit { window_transient: vec![mutation], ..Default::default() },
+                }
+            };
+            self.completed = true;
+            return Ok(result);
+        }
         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
         let cfg = ConfigView { snapshot: input.config, window: input.context.and_then(|context| context.window_config.as_ref()) };
         let active_utility = input.context.and_then(|context| context.view_state.as_deref()).map_or(DRAWING_DEFAULT_UTILITY, drawing_active_utility);
         let mut session = DrawingSession::new(active_utility, &input.operation.authoring_seed);
+        session.window_id = input.context.and_then(|context| context.view_state.as_deref()).and_then(DrawingGestureWindows::canvas_window_id).map(str::to_string);
         session.identity_cancel=Some(cx.cancel_token());
         if let Some(view) = input.context.and_then(|context| context.view_state.as_deref()) { session.labels = semio_plugin::resolve_labels::<semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels>(view); }
         session.interaction.ids = input.interaction.selection.get(DRAWING_INTERACTION_DOMAIN).map(|selection| selection.ids.clone()).unwrap_or_default();
@@ -229,9 +254,9 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
         session.window_config = canvas_window::config::from_snapshot(input.context.and_then(|context| context.window_config.as_ref()));
         session.window_transient = canvas_window::transient::from_snapshot(input.context.and_then(|context| context.window_transient.as_ref()));
         let held_press = input.command.command_id().starts_with("nudgeSelection");
-        if held_press { session.held_nudge = semio_s_artifact_draw_drawing_editor_tool::held_nudge(input.operation.app_instance_id, &input.snapshot.id.to_string_owner()).map(|(held, _)| held); }
+        if held_press { session.held_nudge = semio_s_artifact_draw_drawing_editor_tool::held_nudge(input.operation.app_instance_id, session.window_id.as_deref(), &input.snapshot.id.to_string_owner()).map(|(held, _)| held); }
         let editing_key = input.command.command_id() == "deleteSelection" || input.command.command_id().starts_with("nudgeSelection");
-        let keys_taken = editing_key && (!session.window_transient.text_edit.is_empty() || semio_s_artifact_draw_drawing_editor_tool::draft_is_open(input.operation.app_instance_id, active_utility));
+        let keys_taken = editing_key && (!session.window_transient.text_edit.is_empty() || semio_s_artifact_draw_drawing_editor_tool::draft_is_open(input.operation.app_instance_id, session.window_id.as_deref(), &input.snapshot.id.to_string_owner(), active_utility));
         let mut emit = Emit::default();
         let mut transient = None;
         match input.command {
@@ -302,7 +327,7 @@ impl semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp
             }
             _ => emit = input.command.dispatch(&doc, &cfg, &mut session)?,
         }
-        if held_press { semio_s_artifact_draw_drawing_editor_tool::keep_held_nudge(input.operation.app_instance_id, &input.snapshot.id.to_string_owner(), session.held_nudge.take()); }
+        if held_press { semio_s_artifact_draw_drawing_editor_tool::keep_held_nudge(input.operation.app_instance_id, session.window_id.as_deref(), &input.snapshot.id.to_string_owner(), session.held_nudge.take()); }
         semio_s_artifact_draw_drawing_mutations::admit_growth(input.snapshot, &emit.artifact_mutations)?;
         cx.consume_fuel(session.identity_checkpoints.min(cx.fuel_remaining()));
         session.identity_cancel=None;

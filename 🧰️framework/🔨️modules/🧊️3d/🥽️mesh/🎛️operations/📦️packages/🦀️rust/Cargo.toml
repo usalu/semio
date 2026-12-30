@@ -25,3 +25,11 @@ semio-framework-3d-mesh-contract = { path = "../../../🧬️contract/📦️pac
 semio-framework-3d-mesh-document = { path = "../../../📄️document/📦️packages/🦀️rust" }
 semio-framework-3d-mesh-operations-kernel = { path = "../../🫀️kernel/📦️packages/🦀️rust" }
 semio-framework-value.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+semio-framework-3d-mesh-reconstruction = { path = "../../../🛠️modeling/🔁️reconstruction/📦️packages/🦀️rust" }
+
+[[test]]
+name = "mesh_operations"
+path = "../../🔗️assembly/🦀️.rs"

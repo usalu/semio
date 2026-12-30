@@ -29,7 +29,9 @@
       "hourlyComfort": null,
       "localThermalComfort": null,
       "ventilationEffectiveness": 0.8,
-      "ventilationEffectivenessReference": null
+      "ventilationEffectivenessReference": null,
+      "localAirTemperatureC": null,
+      "mechanicalCooling": "unknown"
     }
   ],
   "ventSystems": [

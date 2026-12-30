@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm_eurocode.en1998;
+package semio.s.norm_eurocode_ground.en1998;
 message En1998Mutation {
   oneof kind {
     ChangeAnnex change_annex = 1;
@@ -73,303 +73,320 @@ message En1998Mutation {
     ChangeBridgePeriodRatio change_bridge_period_ratio = 69;
     ChangeBridgeFundamentalPeriodS change_bridge_fundamental_period_s = 70;
     ChangeBridgeBearingDRdM change_bridge_bearing_d_rd_m = 71;
-    ChangeBridgePermanentGkN change_bridge_permanent_gk_n = 72;
-    ChangeBridgeCorrelatedOccupancy change_bridge_correlated_occupancy = 73;
+    ChangeBridgeBearingOffsetM change_bridge_bearing_offset_m = 72;
+    ChangeBridgePermanentGkN change_bridge_permanent_gk_n = 73;
     ChangeAssessmentKnowledgeLevel change_assessment_knowledge_level = 74;
     ChangeAssessmentLimitState change_assessment_limit_state = 75;
     ChangeAssessmentAnalysisMethod change_assessment_analysis_method = 76;
     ChangeAssessmentSupportedBuildingId change_assessment_supported_building_id = 77;
-    ChangeAssessmentGammaEl change_assessment_gamma_el = 78;
-    ChangeTowerHeightM change_tower_height_m = 79;
-    ChangeTowerIsChimney change_tower_is_chimney = 80;
-    ChangeTowerQNominal change_tower_q_nominal = 81;
-    ChangeTowerPermanentGkN change_tower_permanent_gk_n = 82;
-    ChangeTowerCorrelatedOccupancy change_tower_correlated_occupancy = 83;
-    ChangeSiloHeightM change_silo_height_m = 84;
-    ChangeSiloRadiusM change_silo_radius_m = 85;
-    ChangeSiloPermanentGkN change_silo_permanent_gk_n = 86;
-    ChangeSiloContentQkN change_silo_content_qk_n = 87;
-    ChangeSiloContentCategory change_silo_content_category = 88;
-    ChangeSiloFillingRatio change_silo_filling_ratio = 89;
-    ChangeSiloNRdN change_silo_n_rd_n = 90;
-    ChangeSiloVRdN change_silo_v_rd_n = 91;
-    ChangeSiloQNominal change_silo_q_nominal = 92;
-    ChangeTankHeightM change_tank_height_m = 93;
-    ChangeTankRadiusM change_tank_radius_m = 94;
-    ChangeTankPermanentGkN change_tank_permanent_gk_n = 95;
-    ChangeTankContentQkN change_tank_content_qk_n = 96;
-    ChangeTankContentCategory change_tank_content_category = 97;
-    ChangeTankFillingRatio change_tank_filling_ratio = 98;
-    ChangeTankVRdN change_tank_v_rd_n = 99;
-    ChangeFoundationSupportedBuildingId change_foundation_supported_building_id = 100;
-    ChangeTieBeamFoundationBId change_tie_beam_foundation_b_id = 101;
-    ChangeTieBeamFoundationAId change_tie_beam_foundation_a_id = 102;
-    ChangeSeismicSlopeGoverningLayerId change_seismic_slope_governing_layer_id = 103;
-    ChangeFoundationAreaM2 change_foundation_area_m2 = 104;
-    ChangeFoundationPRdPa change_foundation_p_rd_pa = 105;
-    ChangeFoundationPassiveResistanceN change_foundation_passive_resistance_n = 106;
-    ChangeFoundationKFoundation change_foundation_k_foundation = 107;
-    ChangeFoundationKSoil change_foundation_k_soil = 108;
-    ChangeRetainingWallHeightM change_retaining_wall_height_m = 109;
-    ChangeRetainingWallPhiDeg change_retaining_wall_phi_deg = 110;
-    ChangeRetainingWallSoilGamma change_retaining_wall_soil_gamma = 111;
-    ChangeRetainingWallR change_retaining_wall_r = 112;
-    ChangeRetainingWallHRdNPerM change_retaining_wall_h_rd_n_per_m = 113;
-    ChangeSiteVS30MS change_site_v_s30_m_s = 114;
-    ChangeSiteNSpt change_site_n_spt = 115;
-    ChangeSiteCUKpa change_site_c_u_kpa = 116;
-    ChangeSiteSoftClayThicknessM change_site_soft_clay_thickness_m = 117;
-    ChangeSiteSoftClayPi change_site_soft_clay_pi = 118;
-    ChangeSiteLiquefiableLayer change_site_liquefiable_layer = 119;
-    ChangeSiteAlluviumThicknessM change_site_alluvium_thickness_m = 120;
-    ChangeSiteAlluviumVSMS change_site_alluvium_v_s_m_s = 121;
-    ChangeSiteBelowAlluviumVSMS change_site_below_alluvium_v_s_m_s = 122;
-    ChangeBuildingSetbackRatio change_building_setback_ratio = 123;
-    ChangeBuildingStoreyStiffnessRatio change_building_storey_stiffness_ratio = 124;
-    ChangeBuildingStoreyStiffnessBasis change_building_storey_stiffness_basis = 125;
-    ChangeBuildingPlanEnvGapRatio change_building_plan_env_gap_ratio = 126;
-    ChangeBuildingJointGapM change_building_joint_gap_m = 127;
-    ChangeBuildingNsWeightN change_building_ns_weight_n = 128;
-    ChangeBuildingNsHeightM change_building_ns_height_m = 129;
-    ChangeBuildingNsPeriodS change_building_ns_period_s = 130;
-    ChangeBuildingNsQ change_building_ns_q = 131;
-    ChangeBuildingNsResistanceN change_building_ns_resistance_n = 132;
-    ChangeBuildingColMomentSumNm change_building_col_moment_sum_nm = 133;
-    ChangeBuildingBeamMomentSumNm change_building_beam_moment_sum_nm = 134;
-    ChangeMemberFastenerDiameterMm change_member_fastener_diameter_mm = 135;
-    ChangeMemberTimberThicknessMm change_member_timber_thickness_mm = 136;
-    ChangeMemberWallThicknessM change_member_wall_thickness_m = 137;
-    ChangeMemberEffectiveStiffnessRatio change_member_effective_stiffness_ratio = 138;
-    ChangeMemberEffectiveStiffnessBasis change_member_effective_stiffness_basis = 139;
-    ChangeMemberWallPoissonRatio change_member_wall_poisson_ratio = 140;
-    ChangeMemberWallStartXM change_member_wall_start_x_m = 141;
-    ChangeMemberWallStartYM change_member_wall_start_y_m = 142;
-    ChangeMemberWallLengthM change_member_wall_length_m = 143;
-    ChangeMemberWallDirectionRad change_member_wall_direction_rad = 144;
-    ChangeMemberWallStoreyId change_member_wall_storey_id = 145;
-    ChangeMemberWallEffHeightM change_member_wall_eff_height_m = 146;
-    ChangeBridgePierHeightM change_bridge_pier_height_m = 147;
-    ChangeBridgePierMomentRdNm change_bridge_pier_moment_rd_nm = 148;
-    ChangeBridgePierShearRdN change_bridge_pier_shear_rd_n = 149;
-    ChangeBridgeImportanceClass change_bridge_importance_class = 150;
-    ChangeBridgeVerticalPeriodS change_bridge_vertical_period_s = 151;
-    ChangeBridgePierCrackedInertiaRatio change_bridge_pier_cracked_inertia_ratio = 152;
-    ChangeBridgeDeckLengthM change_bridge_deck_length_m = 153;
-    ChangeBridgeDeckEiNm2 change_bridge_deck_ei_nm2 = 154;
-    ChangeAssessmentChordDemandRad change_assessment_chord_demand_rad = 155;
-    ChangeAssessmentChordYieldRad change_assessment_chord_yield_rad = 156;
-    ChangeAssessmentChordUltRad change_assessment_chord_ult_rad = 157;
-    ChangeTowerEiNm2 change_tower_ei_nm2 = 158;
-    ChangeFoundationLiqN160 change_foundation_liq_n160 = 159;
-    ChangeFoundationLiqFinesPercent change_foundation_liq_fines_percent = 160;
-    ChangeFoundationLiqDepthM change_foundation_liq_depth_m = 161;
-    ChangeFoundationLiqWaterDepthM change_foundation_liq_water_depth_m = 162;
-    ChangeFoundationLiqUnitWtNM3 change_foundation_liq_unit_wt_n_m3 = 163;
-    ChangeFoundationLiqMagnitude change_foundation_liq_magnitude = 164;
-    ChangeAssessmentSectionDepthM change_assessment_section_depth_m = 165;
-    ChangeAssessmentSectionWidthM change_assessment_section_width_m = 166;
-    ChangeAssessmentEffDepthM change_assessment_eff_depth_m = 167;
-    ChangeAssessmentShearSpanM change_assessment_shear_span_m = 168;
-    ChangeAssessmentAxialForceN change_assessment_axial_force_n = 169;
-    ChangeAssessmentShearForceDemandN change_assessment_shear_force_demand_n = 170;
-    ChangeAssessmentAs1AreaM2 change_assessment_as1_area_m2 = 171;
-    ChangeAssessmentAs2AreaM2 change_assessment_as2_area_m2 = 172;
-    ChangeAssessmentBarDiameterMm change_assessment_bar_diameter_mm = 173;
-    ChangeAssessmentSteelYieldMpa change_assessment_steel_yield_mpa = 174;
-    ChangeAssessmentFcMpa change_assessment_fc_mpa = 175;
-    ChangeAssessmentStrpLegAreaM2 change_assessment_strp_leg_area_m2 = 176;
-    ChangeAssessmentStrpSpacingM change_assessment_strp_spacing_m = 177;
-    ChangeAssessmentStrpYieldMpa change_assessment_strp_yield_mpa = 178;
-    ChangeAssessmentCoreWidthM change_assessment_core_width_m = 179;
-    ChangeAssessmentCoreDepthM change_assessment_core_depth_m = 180;
-    ChangeAssessmentMidSteelAreaM2 change_assessment_mid_steel_area_m2 = 181;
-    ChangeAssessmentRbarCount change_assessment_rbar_count = 182;
-    ChangeAssessmentRbarSpacingM change_assessment_rbar_spacing_m = 183;
-    ChangeAssessmentDiagReinfRatio change_assessment_diag_reinf_ratio = 184;
-    ChangeAssessmentShearCrack change_assessment_shear_crack = 185;
-    ChangeFoundationLiqLayerM change_foundation_liq_layer_m = 186;
-    ChangeFoundationFootingWidthM change_foundation_footing_width_m = 187;
-    ChangeFoundationBearAxialN change_foundation_bear_axial_n = 188;
-    ChangeFoundationBearShearN change_foundation_bear_shear_n = 189;
-    ChangeFoundationBearMomentNm change_foundation_bear_moment_nm = 190;
-    ChangeFoundationBearingNMaxN change_foundation_bearing_n_max_n = 191;
-    ChangeFoundationSoilPhiDeg change_foundation_soil_phi_deg = 192;
-    ChangeFoundationPileDiameterM change_foundation_pile_diameter_m = 193;
-    ChangeFoundationPileLengthM change_foundation_pile_length_m = 194;
-    ChangeFoundationPileModulusPa change_foundation_pile_modulus_pa = 195;
-    ChangeFoundationPileKsNM3 change_foundation_pile_ks_n_m3 = 196;
-    ChangeFoundationPileHeadShearN change_foundation_pile_head_shear_n = 197;
-    ChangeFoundationPileAxialLoadN change_foundation_pile_axial_load_n = 198;
-    ChangeFoundationPileHeadFixed change_foundation_pile_head_fixed = 199;
-    ChangeFoundationPileIfaceM change_foundation_pile_iface_m = 200;
-    ChangeFoundationPileUpVsMS change_foundation_pile_up_vs_m_s = 201;
-    ChangeFoundationPileLowVsMS change_foundation_pile_low_vs_m_s = 202;
-    ChangeFoundationPileMomentRdNm change_foundation_pile_moment_rd_nm = 203;
-    ChangeStoreyVariableCategory change_storey_variable_category = 204;
-    ChangeStoreyVariableQkN change_storey_variable_qk_n = 205;
-    ChangeBridgeVariableCategory change_bridge_variable_category = 206;
-    ChangeBridgeVariableQkN change_bridge_variable_qk_n = 207;
-    ChangeTowerVariableCategory change_tower_variable_category = 208;
-    ChangeTowerVariableQkN change_tower_variable_qk_n = 209;
-    InsertStoreyVariable insert_storey_variable = 210;
-    RemoveStoreyVariable remove_storey_variable = 211;
-    InsertBridgeVariable insert_bridge_variable = 212;
-    RemoveBridgeVariable remove_bridge_variable = 213;
-    InsertTowerVariable insert_tower_variable = 214;
-    RemoveTowerVariable remove_tower_variable = 215;
-    ChangeSoilLayerFoundationId change_soil_layer_foundation_id = 216;
-    ChangeSoilLayerThicknessM change_soil_layer_thickness_m = 217;
-    ChangeSoilUnitWtNM3 change_soil_unit_wt_n_m3 = 218;
-    ChangeSoilLayerVsMS change_soil_layer_vs_m_s = 219;
-    ChangeSoilLayerN160 change_soil_layer_n160 = 220;
-    ChangeSoilLayerFinesPercent change_soil_layer_fines_percent = 221;
-    InsertSoilLayer insert_soil_layer = 222;
-    RemoveSoilLayer remove_soil_layer = 223;
-    ChangePlacementX change_placement_x = 224;
-    ChangePlacementY change_placement_y = 225;
-    ChangePlacementZ change_placement_z = 226;
-    ChangePlacementYaw change_placement_yaw = 227;
-    InsertPlacement insert_placement = 228;
-    RemovePlacement remove_placement = 229;
-    ChangeBuildingOtBaseXM change_building_ot_base_x_m = 230;
-    ChangeBuildingOtBaseYM change_building_ot_base_y_m = 231;
-    ChangeBuildingTiedownNm change_building_tiedown_nm = 232;
-    ChangeDiaphragmBuildingId change_diaphragm_building_id = 233;
-    ChangeDiaphragmStoreyId change_diaphragm_storey_id = 234;
-    ChangeDiaphragmMaterial change_diaphragm_material = 235;
-    ChangeDiaphragmThicknessM change_diaphragm_thickness_m = 236;
-    ChangeDiaphragmSpanM change_diaphragm_span_m = 237;
-    ChangeDiaphragmDepthM change_diaphragm_depth_m = 238;
-    ChangeDiaphragmOpeningWidthM change_diaphragm_opening_width_m = 239;
-    ChangeDiaphragmShearStrMpa change_diaphragm_shear_str_mpa = 240;
-    ChangeDiaphragmChordAreaM2 change_diaphragm_chord_area_m2 = 241;
-    ChangeDiaphragmChordStrMpa change_diaphragm_chord_str_mpa = 242;
-    ChangeDiaphragmGammaD change_diaphragm_gamma_d = 243;
-    ChangeAccelerogramBuildingId change_accelerogram_building_id = 244;
-    ChangeAccelerogramLabel change_accelerogram_label = 245;
-    ChangeAccelerogramSamples change_accelerogram_samples = 246;
-    ChangeAccelerogramDtS change_accelerogram_dt_s = 247;
-    ChangeAccelerogramScaleFactor change_accelerogram_scale_factor = 248;
-    InsertDiaphragm insert_diaphragm = 249;
-    RemoveDiaphragm remove_diaphragm = 250;
-    InsertAccelerogram insert_accelerogram = 251;
-    RemoveAccelerogram remove_accelerogram = 252;
-    ChangeTowerBaseRotStiffNm change_tower_base_rot_stiff_nm = 253;
-    ChangeTankShellTM change_tank_shell_t_m = 254;
-    ChangeTankShellStrMpa change_tank_shell_str_mpa = 255;
-    ChangePierBridgeId change_pier_bridge_id = 256;
-    ChangePierStiffnessBasis change_pier_stiffness_basis = 257;
-    ChangePierXM change_pier_x_m = 258;
-    ChangePierHeightM change_pier_height_m = 259;
-    ChangePierSectionBM change_pier_section_b_m = 260;
-    ChangePierSectionHM change_pier_section_h_m = 261;
-    ChangePierModulusMpa change_pier_modulus_mpa = 262;
-    ChangePierMomentRdNm change_pier_moment_rd_nm = 263;
-    ChangePierShearRdN change_pier_shear_rd_n = 264;
-    ChangePierReinforcementRatio change_pier_reinforcement_ratio = 265;
-    ChangePierCoverM change_pier_cover_m = 266;
-    ChangePierConcreteFckMpa change_pier_concrete_fck_mpa = 267;
-    ChangePierSteelFykMpa change_pier_steel_fyk_mpa = 268;
-    ChangePierAxialLoadN change_pier_axial_load_n = 269;
-    ChangeBearingBridgeId change_bearing_bridge_id = 270;
-    ChangeJointBuildingId change_joint_building_id = 271;
-    ChangeJointStoreyId change_joint_storey_id = 272;
-    ChangeJointColumnId change_joint_column_id = 273;
-    ChangeJointBeamId change_joint_beam_id = 274;
-    ChangeBearingPierId change_bearing_pier_id = 275;
-    ChangeBearingDevice change_bearing_device = 276;
-    ChangeBearingXM change_bearing_x_m = 277;
-    ChangeJointXM change_joint_x_m = 278;
-    ChangeJointYM change_joint_y_m = 279;
-    ChangeBearingStiffnessNPerM change_bearing_stiffness_n_per_m = 280;
-    ChangeBearingDRdM change_bearing_d_rd_m = 281;
-    ChangeBearingSeatLengthM change_bearing_seat_length_m = 282;
-    ChangeJointColumnMomentRdNm change_joint_column_moment_rd_nm = 283;
-    ChangeJointBeamMomentRdNm change_joint_beam_moment_rd_nm = 284;
-    ChangeBearingMinSupportM change_bearing_min_support_m = 285;
-    InsertPier insert_pier = 286;
-    RemovePier remove_pier = 287;
-    InsertBearing insert_bearing = 288;
-    InsertJoint insert_joint = 289;
-    InsertTieBeam insert_tie_beam = 290;
-    InsertSeismicSlope insert_seismic_slope = 291;
-    RemoveBearing remove_bearing = 292;
-    RemoveJoint remove_joint = 293;
-    RemoveTieBeam remove_tie_beam = 294;
-    RemoveSeismicSlope remove_seismic_slope = 295;
-    InsertMember insert_member = 296;
-    RemoveMember remove_member = 297;
-    InsertStorey insert_storey = 298;
-    RemoveStorey remove_storey = 299;
-    InsertSystem insert_system = 300;
-    RemoveSystem remove_system = 301;
-    ChangeJointColMomentRdNm change_joint_col_moment_rd_nm = 302;
-    ChangeRetainingWallWaterHeightM change_retaining_wall_water_height_m = 303;
-    ChangeRetainingWallSaturatedGamma change_retaining_wall_saturated_gamma = 304;
-    ChangeRetainingWallPermeabilityMS change_retaining_wall_permeability_m_s = 305;
-    ChangeFoundationBaseFrictionDeg change_foundation_base_friction_deg = 306;
-    ChangeFoundationBasePorePressurePa change_foundation_base_pore_pressure_pa = 307;
-    ChangeSeismicSlopeAngle change_seismic_slope_angle = 308;
-    ChangeSeismicSlopeCircleCentreX change_seismic_slope_circle_centre_x = 309;
-    ChangeSeismicSlopeCircleCentreZ change_seismic_slope_circle_centre_z = 310;
-    ChangeSeismicSlopeCircleRadius change_seismic_slope_circle_radius = 311;
-    ChangeSeismicSlopeCohesion change_seismic_slope_cohesion = 312;
-    ChangeSeismicSlopeFrictionAngle change_seismic_slope_friction_angle = 313;
-    ChangeSeismicSlopeHeight change_seismic_slope_height = 314;
-    ChangeSeismicSlopeTopographicFactor change_seismic_slope_topographic_factor = 315;
-    ChangeTieBeamDepth change_tie_beam_depth = 316;
-    ChangeTieBeamDisplacementLimit change_tie_beam_displacement_limit = 317;
-    ChangeTieBeamRelativeDisplacement change_tie_beam_relative_displacement = 318;
-    ChangeTieBeamSpan change_tie_beam_span = 319;
-    InsertIsolationSystem insert_isolation_system = 320;
-    RemoveIsolationSystem remove_isolation_system = 321;
-    ChangeIsolationSystemBridgeId change_isolation_system_bridge_id = 322;
-    ChangeIsolationSystemBuildingId change_isolation_system_building_id = 323;
-    ChangeIsolationSystemStrengthN change_isolation_system_strength_n = 324;
-    ChangeIsolationSystemStiffnessNPerM change_isolation_system_stiffness_n_per_m = 325;
-    ChangeIsolationSystemYieldDisplacementM change_isolation_system_yield_displacement_m = 326;
-    ChangeIsolationSystemCapacityM change_isolation_system_capacity_m = 327;
-    InsertPierBase insert_pier_base = 328;
-    RemovePierBase remove_pier_base = 329;
-    ChangePierBaseBridgeId change_pier_base_bridge_id = 330;
-    ChangePierBasePierId change_pier_base_pier_id = 331;
-    ChangePierBaseRadiusM change_pier_base_radius_m = 332;
-    ChangePierBaseSoilVsMS change_pier_base_soil_vs_m_s = 333;
-    ChangePierBaseSoilUnitWeightNM3 change_pier_base_soil_unit_weight_n_m3 = 334;
-    ChangePierBasePoissonRatio change_pier_base_poisson_ratio = 335;
-    InsertCriticalRegion insert_critical_region = 336;
-    RemoveCriticalRegion remove_critical_region = 337;
-    ChangeCriticalRegionBuildingId change_critical_region_building_id = 338;
-    ChangeCriticalRegionMemberId change_critical_region_member_id = 339;
-    ChangeCriticalRegionSectionWidthM change_critical_region_section_width_m = 340;
-    ChangeCriticalRegionSectionDepthM change_critical_region_section_depth_m = 341;
-    ChangeCriticalRegionClearLengthM change_critical_region_clear_length_m = 342;
-    ChangeCriticalRegionHoopedLengthM change_critical_region_hooped_length_m = 343;
-    ChangeCriticalRegionCoreWidthM change_critical_region_core_width_m = 344;
-    ChangeCriticalRegionCoreDepthM change_critical_region_core_depth_m = 345;
-    ChangeCriticalRegionAxialForceN change_critical_region_axial_force_n = 346;
-    ChangeCriticalRegionConcreteDesignStrengthMpa change_critical_region_concrete_design_strength_mpa = 347;
-    ChangeCriticalRegionSteelDesignYieldMpa change_critical_region_steel_design_yield_mpa = 348;
-    ChangeCriticalRegionHoopDesignYieldMpa change_critical_region_hoop_design_yield_mpa = 349;
-    ChangeCriticalRegionLongitudinalSteelAreaM2 change_critical_region_longitudinal_steel_area_m2 = 350;
-    ChangeCriticalRegionLongitudinalBarDiameterM change_critical_region_longitudinal_bar_diameter_m = 351;
-    ChangeCriticalRegionLongitudinalBarMaxDiameterM change_critical_region_longitudinal_bar_max_diameter_m = 352;
-    ChangeCriticalRegionHoopDiameterM change_critical_region_hoop_diameter_m = 353;
-    ChangeCriticalRegionHoopSpacingM change_critical_region_hoop_spacing_m = 354;
-    ChangeCriticalRegionHoopLegsX change_critical_region_hoop_legs_x = 355;
-    ChangeCriticalRegionHoopLegsY change_critical_region_hoop_legs_y = 356;
-    ChangeCriticalRegionRestrainedBarCount change_critical_region_restrained_bar_count = 357;
-    ChangeCriticalRegionRestrainedBarSpacingM change_critical_region_restrained_bar_spacing_m = 358;
-    ChangeTieBeamSteelArea change_tie_beam_steel_area = 359;
-    ChangeTieBeamSteelDesignStrength change_tie_beam_steel_design_strength = 360;
-    ChangeTieBeamWidth change_tie_beam_width = 361;
-    InsertCase insert_case = 362;
-    RemoveCase remove_case = 363;
-    ChangeCaseNumber change_case_number = 364;
-    ChangeCaseText change_case_text = 365;
-    ChangeCaseLabelEn change_case_label_en = 366;
-    ChangeCaseLabelDe change_case_label_de = 367;
-    ChangeCaseEntryId change_case_entry_id = 368;
+    ChangeAssessmentRetrofitSource change_assessment_retrofit_source = 78;
+    ChangeAssessmentGammaEl change_assessment_gamma_el = 79;
+    ChangeTowerHeightM change_tower_height_m = 80;
+    ChangeTowerIsChimney change_tower_is_chimney = 81;
+    ChangeTowerQNominal change_tower_q_nominal = 82;
+    ChangeTowerPermanentGkN change_tower_permanent_gk_n = 83;
+    ChangeTowerCorrelatedOccupancy change_tower_correlated_occupancy = 84;
+    ChangeSiloHeightM change_silo_height_m = 85;
+    ChangeSiloRadiusM change_silo_radius_m = 86;
+    ChangeSiloPermanentGkN change_silo_permanent_gk_n = 87;
+    ChangeSiloContentQkN change_silo_content_qk_n = 88;
+    ChangeSiloContentCategory change_silo_content_category = 89;
+    ChangeSiloFillingRatio change_silo_filling_ratio = 90;
+    ChangeSiloNRdN change_silo_n_rd_n = 91;
+    ChangeSiloVRdN change_silo_v_rd_n = 92;
+    ChangeSiloQNominal change_silo_q_nominal = 93;
+    ChangeTankHeightM change_tank_height_m = 94;
+    ChangeTankRadiusM change_tank_radius_m = 95;
+    ChangeTankPermanentGkN change_tank_permanent_gk_n = 96;
+    ChangeTankContentQkN change_tank_content_qk_n = 97;
+    ChangeTankContentCategory change_tank_content_category = 98;
+    ChangeTankFillingRatio change_tank_filling_ratio = 99;
+    ChangeTankVRdN change_tank_v_rd_n = 100;
+    ChangeFoundationSupportedBuildingId change_foundation_supported_building_id = 101;
+    ChangeTieBeamFoundationBId change_tie_beam_foundation_b_id = 102;
+    ChangeTieBeamFoundationAId change_tie_beam_foundation_a_id = 103;
+    ChangeTieBeamDisplacementLimitSource change_tie_beam_displacement_limit_source = 104;
+    ChangeSeismicSlopeGoverningLayerId change_seismic_slope_governing_layer_id = 105;
+    ChangeFoundationAreaM2 change_foundation_area_m2 = 106;
+    ChangeFoundationPRdPa change_foundation_p_rd_pa = 107;
+    ChangeFoundationPassiveResistanceN change_foundation_passive_resistance_n = 108;
+    ChangeFoundationKFoundation change_foundation_k_foundation = 109;
+    ChangeFoundationKSoil change_foundation_k_soil = 110;
+    ChangeRetainingWallHeightM change_retaining_wall_height_m = 111;
+    ChangeRetainingWallPhiDeg change_retaining_wall_phi_deg = 112;
+    ChangeRetainingWallSoilGamma change_retaining_wall_soil_gamma = 113;
+    ChangeRetainingWallR change_retaining_wall_r = 114;
+    ChangeRetainingWallHRdNPerM change_retaining_wall_h_rd_n_per_m = 115;
+    ChangeSiteVS30MS change_site_v_s30_m_s = 116;
+    ChangeSiteNSpt change_site_n_spt = 117;
+    ChangeSiteCUKpa change_site_c_u_kpa = 118;
+    ChangeSiteSoftClayThicknessM change_site_soft_clay_thickness_m = 119;
+    ChangeSiteSoftClayPi change_site_soft_clay_pi = 120;
+    ChangeSiteLiquefiableLayer change_site_liquefiable_layer = 121;
+    ChangeSiteAlluviumThicknessM change_site_alluvium_thickness_m = 122;
+    ChangeSiteAlluviumVSMS change_site_alluvium_v_s_m_s = 123;
+    ChangeSiteBelowAlluviumVSMS change_site_below_alluvium_v_s_m_s = 124;
+    ChangeBuildingSetbackRatio change_building_setback_ratio = 125;
+    ChangeBuildingStoreyStiffnessRatio change_building_storey_stiffness_ratio = 126;
+    ChangeBuildingStoreyStiffnessBasis change_building_storey_stiffness_basis = 127;
+    ChangeBuildingAnalysisMethod change_building_analysis_method = 128;
+    ChangeBuildingStructuralModel change_building_structural_model = 129;
+    ChangeBuildingPlanEnvGapRatio change_building_plan_env_gap_ratio = 130;
+    ChangeBuildingJointGapM change_building_joint_gap_m = 131;
+    ChangeBuildingNsWeightN change_building_ns_weight_n = 132;
+    ChangeBuildingNsHeightM change_building_ns_height_m = 133;
+    ChangeBuildingNsPeriodS change_building_ns_period_s = 134;
+    ChangeBuildingNsQ change_building_ns_q = 135;
+    ChangeBuildingNsGammaA change_building_ns_gamma_a = 136;
+    ChangeBuildingNsResistanceN change_building_ns_resistance_n = 137;
+    ChangeBuildingColMomentSumNm change_building_col_moment_sum_nm = 138;
+    ChangeBuildingBeamMomentSumNm change_building_beam_moment_sum_nm = 139;
+    ChangeMemberFastenerDiameterMm change_member_fastener_diameter_mm = 140;
+    ChangeMemberTimberThicknessMm change_member_timber_thickness_mm = 141;
+    ChangeMemberWallThicknessM change_member_wall_thickness_m = 142;
+    ChangeMemberEffectiveStiffnessRatio change_member_effective_stiffness_ratio = 143;
+    ChangeMemberEffectiveStiffnessBasis change_member_effective_stiffness_basis = 144;
+    ChangeMemberWallPoissonRatio change_member_wall_poisson_ratio = 145;
+    ChangeMemberWallStartXM change_member_wall_start_x_m = 146;
+    ChangeMemberWallStartYM change_member_wall_start_y_m = 147;
+    ChangeMemberWallLengthM change_member_wall_length_m = 148;
+    ChangeMemberWallDirectionRad change_member_wall_direction_rad = 149;
+    ChangeMemberWallStoreyId change_member_wall_storey_id = 150;
+    ChangeMemberWallEffHeightM change_member_wall_eff_height_m = 151;
+    ChangeBridgePierHeightM change_bridge_pier_height_m = 152;
+    ChangeBridgePierMomentRdNm change_bridge_pier_moment_rd_nm = 153;
+    ChangeBridgePierShearRdN change_bridge_pier_shear_rd_n = 154;
+    ChangeBridgeImportanceClass change_bridge_importance_class = 155;
+    ChangeBridgeVerticalPeriodS change_bridge_vertical_period_s = 156;
+    ChangeBridgePierCrackedInertiaRatio change_bridge_pier_cracked_inertia_ratio = 157;
+    ChangeBridgeDeckLengthM change_bridge_deck_length_m = 158;
+    ChangeBridgeDeckEiNm2 change_bridge_deck_ei_nm2 = 159;
+    ChangeAssessmentChordDemandRad change_assessment_chord_demand_rad = 160;
+    ChangeAssessmentChordYieldRad change_assessment_chord_yield_rad = 161;
+    ChangeAssessmentRetrofitYieldRad change_assessment_retrofit_yield_rad = 162;
+    ChangeAssessmentChordUltRad change_assessment_chord_ult_rad = 163;
+    ChangeAssessmentRetrofitUltRad change_assessment_retrofit_ult_rad = 164;
+    ChangeTowerEiNm2 change_tower_ei_nm2 = 165;
+    ChangeFoundationLiqN160 change_foundation_liq_n160 = 166;
+    ChangeFoundationLiqFinesPercent change_foundation_liq_fines_percent = 167;
+    ChangeFoundationLiqDepthM change_foundation_liq_depth_m = 168;
+    ChangeFoundationLiqWaterDepthM change_foundation_liq_water_depth_m = 169;
+    ChangeFoundationLiqUnitWtNM3 change_foundation_liq_unit_wt_n_m3 = 170;
+    ChangeFoundationLiqMagnitude change_foundation_liq_magnitude = 171;
+    ChangeAssessmentSectionDepthM change_assessment_section_depth_m = 172;
+    ChangeAssessmentSectionWidthM change_assessment_section_width_m = 173;
+    ChangeAssessmentEffDepthM change_assessment_eff_depth_m = 174;
+    ChangeAssessmentShearSpanM change_assessment_shear_span_m = 175;
+    ChangeAssessmentAxialForceN change_assessment_axial_force_n = 176;
+    ChangeAssessmentShearForceDemandN change_assessment_shear_force_demand_n = 177;
+    ChangeAssessmentAs1AreaM2 change_assessment_as1_area_m2 = 178;
+    ChangeAssessmentAs2AreaM2 change_assessment_as2_area_m2 = 179;
+    ChangeAssessmentBarDiameterMm change_assessment_bar_diameter_mm = 180;
+    ChangeAssessmentSteelYieldMpa change_assessment_steel_yield_mpa = 181;
+    ChangeAssessmentFcMpa change_assessment_fc_mpa = 182;
+    ChangeAssessmentStrpLegAreaM2 change_assessment_strp_leg_area_m2 = 183;
+    ChangeAssessmentStrpSpacingM change_assessment_strp_spacing_m = 184;
+    ChangeAssessmentStrpYieldMpa change_assessment_strp_yield_mpa = 185;
+    ChangeAssessmentCoreWidthM change_assessment_core_width_m = 186;
+    ChangeAssessmentCoreDepthM change_assessment_core_depth_m = 187;
+    ChangeAssessmentMidSteelAreaM2 change_assessment_mid_steel_area_m2 = 188;
+    ChangeAssessmentRbarCount change_assessment_rbar_count = 189;
+    ChangeAssessmentRbarSpacingM change_assessment_rbar_spacing_m = 190;
+    ChangeAssessmentDiagReinfRatio change_assessment_diag_reinf_ratio = 191;
+    ChangeAssessmentShearCrack change_assessment_shear_crack = 192;
+    ChangeFoundationLiqLayerM change_foundation_liq_layer_m = 193;
+    ChangeFoundationFootingWidthM change_foundation_footing_width_m = 194;
+    ChangeFoundationBearAxialN change_foundation_bear_axial_n = 195;
+    ChangeFoundationBearShearN change_foundation_bear_shear_n = 196;
+    ChangeFoundationBearMomentNm change_foundation_bear_moment_nm = 197;
+    ChangeFoundationBearingNMaxN change_foundation_bearing_n_max_n = 198;
+    ChangeFoundationSoilPhiDeg change_foundation_soil_phi_deg = 199;
+    ChangeFoundationPileDiameterM change_foundation_pile_diameter_m = 200;
+    ChangeFoundationPileLengthM change_foundation_pile_length_m = 201;
+    ChangeFoundationPileModulusPa change_foundation_pile_modulus_pa = 202;
+    ChangeFoundationPileKsNM3 change_foundation_pile_ks_n_m3 = 203;
+    ChangeFoundationPileHeadShearN change_foundation_pile_head_shear_n = 204;
+    ChangeFoundationPileAxialLoadN change_foundation_pile_axial_load_n = 205;
+    ChangeFoundationPileHeadFixed change_foundation_pile_head_fixed = 206;
+    ChangeFoundationPileIfaceM change_foundation_pile_iface_m = 207;
+    ChangeFoundationPileUpVsMS change_foundation_pile_up_vs_m_s = 208;
+    ChangeFoundationPileLowVsMS change_foundation_pile_low_vs_m_s = 209;
+    ChangeFoundationPileMomentRdNm change_foundation_pile_moment_rd_nm = 210;
+    ChangeStoreyVariableCategory change_storey_variable_category = 211;
+    ChangeStoreyVariableQkN change_storey_variable_qk_n = 212;
+    ChangeBridgeVariableCategory change_bridge_variable_category = 213;
+    ChangeBridgeVariableQkN change_bridge_variable_qk_n = 214;
+    ChangeTowerVariableCategory change_tower_variable_category = 215;
+    ChangeTowerVariableQkN change_tower_variable_qk_n = 216;
+    InsertStoreyVariable insert_storey_variable = 217;
+    RemoveStoreyVariable remove_storey_variable = 218;
+    InsertBridgeVariable insert_bridge_variable = 219;
+    RemoveBridgeVariable remove_bridge_variable = 220;
+    InsertTowerVariable insert_tower_variable = 221;
+    RemoveTowerVariable remove_tower_variable = 222;
+    ChangeSoilLayerFoundationId change_soil_layer_foundation_id = 223;
+    ChangeSoilLayerThicknessM change_soil_layer_thickness_m = 224;
+    ChangeSoilUnitWtNM3 change_soil_unit_wt_n_m3 = 225;
+    ChangeSoilLayerVsMS change_soil_layer_vs_m_s = 226;
+    ChangeSoilLayerN160 change_soil_layer_n160 = 227;
+    ChangeSoilLayerFinesPercent change_soil_layer_fines_percent = 228;
+    InsertSoilLayer insert_soil_layer = 229;
+    RemoveSoilLayer remove_soil_layer = 230;
+    ChangePlacementX change_placement_x = 231;
+    ChangePlacementY change_placement_y = 232;
+    ChangePlacementZ change_placement_z = 233;
+    ChangePlacementYaw change_placement_yaw = 234;
+    InsertPlacement insert_placement = 235;
+    RemovePlacement remove_placement = 236;
+    ChangeBuildingOtBaseXM change_building_ot_base_x_m = 237;
+    ChangeBuildingOtBaseYM change_building_ot_base_y_m = 238;
+    ChangeBuildingTiedownNm change_building_tiedown_nm = 239;
+    ChangeDiaphragmBuildingId change_diaphragm_building_id = 240;
+    ChangeDiaphragmStoreyId change_diaphragm_storey_id = 241;
+    ChangeDiaphragmMaterial change_diaphragm_material = 242;
+    ChangeDiaphragmThicknessM change_diaphragm_thickness_m = 243;
+    ChangeDiaphragmSpanM change_diaphragm_span_m = 244;
+    ChangeDiaphragmDepthM change_diaphragm_depth_m = 245;
+    ChangeDiaphragmOpeningWidthM change_diaphragm_opening_width_m = 246;
+    ChangeDiaphragmShearStrMpa change_diaphragm_shear_str_mpa = 247;
+    ChangeDiaphragmChordAreaM2 change_diaphragm_chord_area_m2 = 248;
+    ChangeDiaphragmChordStrMpa change_diaphragm_chord_str_mpa = 249;
+    ChangeDiaphragmGammaD change_diaphragm_gamma_d = 250;
+    ChangeAccelerogramBuildingId change_accelerogram_building_id = 251;
+    ChangeAccelerogramLabel change_accelerogram_label = 252;
+    ChangeAccelerogramSamples change_accelerogram_samples = 253;
+    ChangeAccelerogramDtS change_accelerogram_dt_s = 254;
+    ChangeAccelerogramScaleFactor change_accelerogram_scale_factor = 255;
+    InsertDiaphragm insert_diaphragm = 256;
+    RemoveDiaphragm remove_diaphragm = 257;
+    InsertAccelerogram insert_accelerogram = 258;
+    RemoveAccelerogram remove_accelerogram = 259;
+    ChangeTowerBaseRotStiffNm change_tower_base_rot_stiff_nm = 260;
+    ChangeTankShellTM change_tank_shell_t_m = 261;
+    ChangeTankShellStrMpa change_tank_shell_str_mpa = 262;
+    ChangePierBridgeId change_pier_bridge_id = 263;
+    ChangePierStiffnessBasis change_pier_stiffness_basis = 264;
+    ChangePierXM change_pier_x_m = 265;
+    ChangePierHeightM change_pier_height_m = 266;
+    ChangePierSectionBM change_pier_section_b_m = 267;
+    ChangePierSectionHM change_pier_section_h_m = 268;
+    ChangePierModulusMpa change_pier_modulus_mpa = 269;
+    ChangePierMomentRdNm change_pier_moment_rd_nm = 270;
+    ChangePierShearRdN change_pier_shear_rd_n = 271;
+    ChangePierReinforcementRatio change_pier_reinforcement_ratio = 272;
+    ChangePierCoverM change_pier_cover_m = 273;
+    ChangePierConcreteFckMpa change_pier_concrete_fck_mpa = 274;
+    ChangePierSteelFykMpa change_pier_steel_fyk_mpa = 275;
+    ChangePierAxialLoadN change_pier_axial_load_n = 276;
+    ChangeBearingBridgeId change_bearing_bridge_id = 277;
+    ChangeJointBuildingId change_joint_building_id = 278;
+    ChangeJointStoreyId change_joint_storey_id = 279;
+    ChangeJointColumnId change_joint_column_id = 280;
+    ChangeJointBeamId change_joint_beam_id = 281;
+    ChangeBearingPierId change_bearing_pier_id = 282;
+    ChangeBearingDevice change_bearing_device = 283;
+    ChangeBearingXM change_bearing_x_m = 284;
+    ChangeJointXM change_joint_x_m = 285;
+    ChangeJointYM change_joint_y_m = 286;
+    ChangeBearingStiffnessNPerM change_bearing_stiffness_n_per_m = 287;
+    ChangeBearingDRdM change_bearing_d_rd_m = 288;
+    ChangeBearingOffsetM change_bearing_offset_m = 289;
+    ChangeBearingSeatLengthM change_bearing_seat_length_m = 290;
+    ChangeJointColumnMomentRdNm change_joint_column_moment_rd_nm = 291;
+    ChangeJointBeamMomentRdNm change_joint_beam_moment_rd_nm = 292;
+    ChangeBearingMinSupportM change_bearing_min_support_m = 293;
+    InsertPier insert_pier = 294;
+    RemovePier remove_pier = 295;
+    InsertBearing insert_bearing = 296;
+    InsertJoint insert_joint = 297;
+    InsertTieBeam insert_tie_beam = 298;
+    InsertSeismicSlope insert_seismic_slope = 299;
+    RemoveBearing remove_bearing = 300;
+    RemoveJoint remove_joint = 301;
+    RemoveTieBeam remove_tie_beam = 302;
+    RemoveSeismicSlope remove_seismic_slope = 303;
+    InsertMember insert_member = 304;
+    RemoveMember remove_member = 305;
+    InsertStorey insert_storey = 306;
+    RemoveStorey remove_storey = 307;
+    InsertSystem insert_system = 308;
+    RemoveSystem remove_system = 309;
+    ChangeJointColMomentRdNm change_joint_col_moment_rd_nm = 310;
+    ChangeRetainingWallWaterHeightM change_retaining_wall_water_height_m = 311;
+    ChangeRetainingWallSaturatedGamma change_retaining_wall_saturated_gamma = 312;
+    ChangeRetainingWallPermeabilityMS change_retaining_wall_permeability_m_s = 313;
+    ChangeFoundationBaseFrictionDeg change_foundation_base_friction_deg = 314;
+    ChangeFoundationBasePorePressurePa change_foundation_base_pore_pressure_pa = 315;
+    ChangeSeismicSlopeAngle change_seismic_slope_angle = 316;
+    ChangeSeismicSlopeCircleCentreX change_seismic_slope_circle_centre_x = 317;
+    ChangeSeismicSlopeCircleCentreZ change_seismic_slope_circle_centre_z = 318;
+    ChangeSeismicSlopeCircleRadius change_seismic_slope_circle_radius = 319;
+    ChangeSeismicSlopeCohesion change_seismic_slope_cohesion = 320;
+    ChangeSeismicSlopeFrictionAngle change_seismic_slope_friction_angle = 321;
+    ChangeSeismicSlopeHeight change_seismic_slope_height = 322;
+    ChangeSeismicSlopeTopographicFactor change_seismic_slope_topographic_factor = 323;
+    ChangeTieBeamDepth change_tie_beam_depth = 324;
+    ChangeTieBeamDisplacementLimit change_tie_beam_displacement_limit = 325;
+    ChangeTieBeamRelativeDisplacement change_tie_beam_relative_displacement = 326;
+    ChangeTieBeamSpan change_tie_beam_span = 327;
+    InsertIsolationSystem insert_isolation_system = 328;
+    RemoveIsolationSystem remove_isolation_system = 329;
+    ChangeIsolationSystemBridgeId change_isolation_system_bridge_id = 330;
+    ChangeIsolationSystemBuildingId change_isolation_system_building_id = 331;
+    ChangeIsolationSystemStrengthN change_isolation_system_strength_n = 332;
+    ChangeIsolationSystemStiffnessNPerM change_isolation_system_stiffness_n_per_m = 333;
+    ChangeIsolationSystemYieldDisplacementM change_isolation_system_yield_displacement_m = 334;
+    ChangeIsolationSystemCapacityM change_isolation_system_capacity_m = 335;
+    ChangeIsolationSystemOffsetM change_isolation_system_offset_m = 336;
+    InsertPierBase insert_pier_base = 337;
+    RemovePierBase remove_pier_base = 338;
+    ChangePierBaseBridgeId change_pier_base_bridge_id = 339;
+    ChangePierBasePierId change_pier_base_pier_id = 340;
+    ChangePierBaseRadiusM change_pier_base_radius_m = 341;
+    ChangePierBaseSoilVsMS change_pier_base_soil_vs_m_s = 342;
+    ChangePierBaseSoilUnitWeightNM3 change_pier_base_soil_unit_weight_n_m3 = 343;
+    ChangePierBasePoissonRatio change_pier_base_poisson_ratio = 344;
+    InsertCriticalRegion insert_critical_region = 345;
+    RemoveCriticalRegion remove_critical_region = 346;
+    ChangeCriticalRegionBuildingId change_critical_region_building_id = 347;
+    ChangeCriticalRegionMemberId change_critical_region_member_id = 348;
+    ChangeCriticalRegionSectionWidthM change_critical_region_section_width_m = 349;
+    ChangeCriticalRegionSectionDepthM change_critical_region_section_depth_m = 350;
+    ChangeCriticalRegionClearLengthM change_critical_region_clear_length_m = 351;
+    ChangeCriticalRegionHoopedLengthM change_critical_region_hooped_length_m = 352;
+    ChangeCriticalRegionCoreWidthM change_critical_region_core_width_m = 353;
+    ChangeCriticalRegionCoreDepthM change_critical_region_core_depth_m = 354;
+    ChangeCriticalRegionAxialForceN change_critical_region_axial_force_n = 355;
+    ChangeCriticalRegionConcreteDesignStrengthMpa change_critical_region_concrete_design_strength_mpa = 356;
+    ChangeCriticalRegionSteelDesignYieldMpa change_critical_region_steel_design_yield_mpa = 357;
+    ChangeCriticalRegionHoopDesignYieldMpa change_critical_region_hoop_design_yield_mpa = 358;
+    ChangeCriticalRegionLongitudinalSteelAreaM2 change_critical_region_longitudinal_steel_area_m2 = 359;
+    ChangeCriticalRegionLongitudinalBarDiameterM change_critical_region_longitudinal_bar_diameter_m = 360;
+    ChangeCriticalRegionLongitudinalBarMaxDiameterM change_critical_region_longitudinal_bar_max_diameter_m = 361;
+    ChangeCriticalRegionHoopDiameterM change_critical_region_hoop_diameter_m = 362;
+    ChangeCriticalRegionHoopSpacingM change_critical_region_hoop_spacing_m = 363;
+    ChangeCriticalRegionHoopLegsX change_critical_region_hoop_legs_x = 364;
+    ChangeCriticalRegionHoopLegsY change_critical_region_hoop_legs_y = 365;
+    ChangeCriticalRegionRestrainedBarCount change_critical_region_restrained_bar_count = 366;
+    ChangeCriticalRegionRestrainedBarSpacingM change_critical_region_restrained_bar_spacing_m = 367;
+    ChangeTieBeamSteelArea change_tie_beam_steel_area = 368;
+    ChangeTieBeamSteelDesignStrength change_tie_beam_steel_design_strength = 369;
+    ChangeTieBeamWidth change_tie_beam_width = 370;
+    InsertCase insert_case = 371;
+    RemoveCase remove_case = 372;
+    ChangeCaseNumber change_case_number = 373;
+    ChangeCaseText change_case_text = 374;
+    ChangeCaseLabelEn change_case_label_en = 375;
+    ChangeCaseLabelDe change_case_label_de = 376;
+    ChangeCaseEntryId change_case_entry_id = 377;
+    DocumentTankShellSection document_tank_shell_section = 378;
+    OpenTankShellAssessment open_tank_shell_assessment = 379;
+    RecordTankShellBasis record_tank_shell_basis = 380;
+    RecordTankShellRosterEvidence record_tank_shell_roster_evidence = 381;
+    WithdrawTankShellAssessment withdraw_tank_shell_assessment = 382;
+    WithdrawTankShellSection withdraw_tank_shell_section = 383;
+    ChangeStatedZero change_stated_zero = 384;
+    RemoveStatedZero remove_stated_zero = 385;
   }
 }
 message ChangeAnnex {
@@ -669,13 +686,13 @@ message ChangeBridgeBearingDRdM {
   string id = 1;
   double new_bearing_d_rd_m = 2;
 }
+message ChangeBridgeBearingOffsetM {
+  string id = 1;
+  double new_bearing_offset_displacement_m = 2;
+}
 message ChangeBridgePermanentGkN {
   string id = 1;
   double new_permanent_gk_n = 2;
-}
-message ChangeBridgeCorrelatedOccupancy {
-  string id = 1;
-  bool new_correlated_occupancy = 2;
 }
 message ChangeAssessmentKnowledgeLevel {
   string id = 1;
@@ -692,6 +709,10 @@ message ChangeAssessmentAnalysisMethod {
 message ChangeAssessmentSupportedBuildingId {
   string id = 1;
   string new_supported_building_id = 2;
+}
+message ChangeAssessmentRetrofitSource {
+  string id = 1;
+  string new_retrofit_capacity_source = 2;
 }
 message ChangeAssessmentGammaEl {
   string id = 1;
@@ -793,6 +814,10 @@ message ChangeTieBeamFoundationAId {
   string id = 1;
   string new_foundation_a_id = 2;
 }
+message ChangeTieBeamDisplacementLimitSource {
+  string id = 1;
+  string new_displacement_limit_source = 2;
+}
 message ChangeSeismicSlopeGoverningLayerId {
   string id = 1;
   string new_governing_layer_id = 2;
@@ -876,6 +901,14 @@ message ChangeBuildingStoreyStiffnessBasis {
   string id = 1;
   string new_storey_stiffness_basis = 2;
 }
+message ChangeBuildingAnalysisMethod {
+  string id = 1;
+  string new_analysis_method = 2;
+}
+message ChangeBuildingStructuralModel {
+  string id = 1;
+  string new_structural_model = 2;
+}
 message ChangeBuildingPlanEnvGapRatio {
   string id = 1;
   double new_plan_envelope_gap_ratio = 2;
@@ -899,6 +932,10 @@ message ChangeBuildingNsPeriodS {
 message ChangeBuildingNsQ {
   string id = 1;
   double new_nonstructural_q = 2;
+}
+message ChangeBuildingNsGammaA {
+  string id = 1;
+  double new_nonstructural_gamma_a = 2;
 }
 message ChangeBuildingNsResistanceN {
   string id = 1;
@@ -1012,9 +1049,17 @@ message ChangeAssessmentChordYieldRad {
   string id = 1;
   double new_chord_rotation_yield_rad = 2;
 }
+message ChangeAssessmentRetrofitYieldRad {
+  string id = 1;
+  double new_retrofit_chord_rotation_yield_rad = 2;
+}
 message ChangeAssessmentChordUltRad {
   string id = 1;
   double new_chord_rotation_ultimate_rad = 2;
+}
+message ChangeAssessmentRetrofitUltRad {
+  string id = 1;
+  double new_retrofit_chord_rotation_ultimate_rad = 2;
 }
 message ChangeTowerEiNm2 {
   string id = 1;
@@ -1521,6 +1566,10 @@ message ChangeBearingDRdM {
   string id = 1;
   double new_d_rd_m = 2;
 }
+message ChangeBearingOffsetM {
+  string id = 1;
+  double new_offset_displacement_m = 2;
+}
 message ChangeBearingSeatLengthM {
   string id = 1;
   double new_seat_length_m = 2;
@@ -1702,6 +1751,10 @@ message ChangeIsolationSystemCapacityM {
   string id = 1;
   double new_capacity_m = 2;
 }
+message ChangeIsolationSystemOffsetM {
+  string id = 1;
+  double new_offset_displacement_m = 2;
+}
 message InsertPierBase {
   optional uint64 index = 1;
   En1998PierBase pier_base = 2;
@@ -1864,4 +1917,37 @@ message ChangeCaseLabelDe {
 message ChangeCaseEntryId {
   string case_id = 1;
   string new_value = 2;
+}
+message DocumentTankShellSection {
+  string assessment_id = 1;
+  optional uint64 index = 2;
+  En1998TankShellSection section = 3;
+}
+message OpenTankShellAssessment {
+  optional uint64 index = 1;
+  bytes assessment = 2;
+}
+message RecordTankShellBasis {
+  string assessment_id = 1;
+  string tank_id = 2;
+  string scope = 3;
+  double height_m = 4;
+}
+message RecordTankShellRosterEvidence {
+  string assessment_id = 1;
+  string source = 2;
+}
+message WithdrawTankShellAssessment {
+  string assessment_id = 1;
+}
+message WithdrawTankShellSection {
+  string assessment_id = 1;
+  string section_id = 2;
+}
+message ChangeStatedZero {
+  string path = 1;
+  string new_reason = 2;
+}
+message RemoveStatedZero {
+  string path = 1;
 }

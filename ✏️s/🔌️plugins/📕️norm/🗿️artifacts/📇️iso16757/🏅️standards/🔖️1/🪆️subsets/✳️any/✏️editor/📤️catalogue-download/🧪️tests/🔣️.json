@@ -1,0 +1,8 @@
+[
+  { "id": "reference catalogue", "edit": "none", "result": "download" },
+  { "id": "reversed rows", "edit": "reverse", "result": "download" },
+  { "id": "cancelled while writing", "edit": "none", "cancelAfterTurns": 1, "result": "cancelled" },
+  { "id": "document changed", "edit": "none", "foreignRevision": true, "result": "norm.iso16757.export-document-changed" },
+  { "id": "duplicate class", "edit": "duplicateClass", "result": "norm.iso16757.ifc-class-id" },
+  { "id": "manufacturer name too long", "edit": "longManufacturer", "result": "norm.iso16757.ifc-limit-manufacturer-name" }
+]

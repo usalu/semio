@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-remote-cache-evidence"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-repo-remote-cache-status = { path = "../../../📊️status/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status-reader-context = { path = "../../../../🚢️fleet-status/📥️readers/🔌️context/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status-reader-fleet = { path = "../../../../🚢️fleet-status/📥️readers/🌍️fleet/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

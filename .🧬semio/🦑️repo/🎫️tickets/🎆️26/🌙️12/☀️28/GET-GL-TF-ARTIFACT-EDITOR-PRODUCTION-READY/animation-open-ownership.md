@@ -1,0 +1,9 @@
+# Animation and file camera when opening a glTF
+
+Opening or reopening a file used to preserve playback if it reused the previous animation or camera ID. Those identifiers are positional in the glTF rig lane and routinely repeat between unrelated documents. The mounted toolbar reproduced an old timeline time of 2.966666666667 seconds after both a different Open and a byte-identical reopen.
+
+A successful replacement now advances local playback ownership independently of camera framing. The viewport combines the document identity and playback generation and gives the rig stage its own keyed lifetime. Releasing the old stage restores the navigation camera and controls. The new stage starts paused at time zero with Free view. Rig updates within the same opened scene preserve the existing time and selected file camera.
+
+Both mounted regressions failed before the change and passed afterwards. The full mounted timeline and opening suite passed 17 cases, and the adjacent rig stage and transport suite passed 21 cases with 233 assertions. The mounted test uses a real Three.js scene and cameras and exercises the actual toolbar, stage, clock handoff and camera restoration. An initial run encountered a transient shared drawing import while another source update was in flight. All final mounted suites reached execution.
+
+The packed smoke starts playback through an authored camera, opens another GLB with the same positional IDs, and requires a paused timeline at zero and the Free view camera. Khronos validated both independent GLB fixtures, and glTF Transform confirmed their animation durations and camera names. Strict TypeScript and four Rust syntax checks passed. The native import fixture also asserts that a successful Open advances playback ownership when the document has no model bounds. The native and packed-browser cases still need execution.

@@ -31,6 +31,7 @@
     },
     "newAlphaMicro": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Thermal expansion coefficient alpha_T [1e-6/K]",

@@ -16,7 +16,7 @@
       ],
       "license": "AGPL-3.0-only",
       "testOnly": true,
-      "rationale": "🐍️ No third-party library in any ecosystem reads or writes `s.norm-eurocode.en1997` — checked against PyPI, which serves no `en1997`, `eurocode`, `vdi3805` or `iso16757` distribution, and whose nearest real packages (`structuralcodes`, `concreteproperties`, `anastruct`) implement design-code formulae and speak no interchange format — so this subset's reference is a SECOND IMPLEMENTATION rather than a third-party distribution. That is why `package` is empty: the entry links no external library and contributes nothing to the dependency ratchet. The implementation is the shared norm reference engine `✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py` fed by `../🧪️tests/🌍️mutate-en1997-1/🐍️.py`, all 20 kinds of `En1998Mutation` written in Python from `26/08/12/SEMANTIC-MUTATIONS-OVERHAUL`'s `📓️taxonomy.md` (verb table, the `new_<field>` naming mechanic, the addressing convention) and `📓️derivation-rules.md` (shape rules), plus this manifest's own catalog for the closed list of kinds. It imports nothing from the Rust it judges and transliterates none of it — the field a `new*` argument names is resolved by normalised spelling against the document's own keys, exactly as the naming mechanic states. Its reading is pinned by reaching every committed handcrafted `(before, mutation, after, outcome)` vector and by re-emitting the committed `.dsl.semio` artifact byte for byte, neither of which a misreading could do.\n\nUNDER PROTOCOL V2 this registration is classified `cross-semio-implementation` — a required SUPPLEMENTAL oracle that does not discharge `en1997-1-mutate`'s external-oracle requirement for its 20-kind mutation vocabulary; a qualifying third-party reference (`third-party-library` / `third-party-cli` / `standards-reference-tool`) is still owed.\n\n[2026-09-02, D1 — SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION] Promoted from cross-semio-implementation to verified-native-second-implementation: this artifact is semio-native (isSemioNativeArtifact), this reference's own third-party survey above (kept verbatim) already names what was checked and declined, its python implementation differs from the Rust subject, and it covers 100% of this manifest's 1 capability/capabilities with 23 committed fixture vector(s). See .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️02/SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION/📓️d1-native-oracle-discharge.md.",
+      "rationale": "🐍️ No third-party library in any ecosystem reads or writes `s.norm-eurocode-ground.en1997` — checked against PyPI, which serves no `en1997`, `eurocode`, `vdi3805` or `iso16757` distribution, and whose nearest real packages (`structuralcodes`, `concreteproperties`, `anastruct`) implement design-code formulae and speak no interchange format — so this subset's reference is a SECOND IMPLEMENTATION rather than a third-party distribution. That is why `package` is empty: the entry links no external library and contributes nothing to the dependency ratchet. The implementation is the shared norm reference engine `✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py` fed by `../🧪️tests/🌍️mutate-en1997-1/🐍️.py`, all 20 kinds of `En1998Mutation` written in Python from `26/08/12/SEMANTIC-MUTATIONS-OVERHAUL`'s `📓️taxonomy.md` (verb table, the `new_<field>` naming mechanic, the addressing convention) and `📓️derivation-rules.md` (shape rules), plus this manifest's own catalog for the closed list of kinds. It imports nothing from the Rust it judges and transliterates none of it — the field a `new*` argument names is resolved by normalised spelling against the document's own keys, exactly as the naming mechanic states. Its reading is pinned by reaching every committed handcrafted `(before, mutation, after, outcome)` vector and by re-emitting the committed `.dsl.semio` artifact byte for byte, neither of which a misreading could do.\n\nUNDER PROTOCOL V2 this registration is classified `cross-semio-implementation` — a required SUPPLEMENTAL oracle that does not discharge `en1997-1-mutate`'s external-oracle requirement for its 20-kind mutation vocabulary; a qualifying third-party reference (`third-party-library` / `third-party-cli` / `standards-reference-tool`) is still owed.\n\n[2026-09-02, D1 — SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION] Promoted from cross-semio-implementation to verified-native-second-implementation: this artifact is semio-native (isSemioNativeArtifact), this reference's own third-party survey above (kept verbatim) already names what was checked and declined, its python implementation differs from the Rust subject, and it covers 100% of this manifest's 1 capability/capabilities with 23 committed fixture vector(s). See .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️02/SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION/📓️d1-native-oracle-discharge.md.",
       "kind": "verified-native-second-implementation",
       "engine": {
         "family": "none",
@@ -26,7 +26,7 @@
       "productionReachable": false,
       "networkDuringExecution": false,
       "nativeSecondImplementation": {
-        "format": "s.norm-eurocode.en1997",
+        "format": "s.norm-eurocode-ground.en1997",
         "noThirdPartySurvey": {
           "ecosystemsSearched": [
             "python/pypi"
@@ -265,6 +265,28 @@
       "engine": {
         "family": "none",
         "implementation": "in-repository independent formulation with scipy.stats quantile",
+        "version": "0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
+    },
+    {
+      "id": "en1997-1-layered-slip-body",
+      "kind": "cross-semio-implementation",
+      "ecosystem": "python",
+      "package": "",
+      "capabilities": [
+        "en1997-1-layered-slip-body"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "rationale": "⛰️ Independent formulation of the slope check in layered ground (EN 1997-1 11.5): the simplified Bishop factor of one circle as an integral with scipy `quad` and `fixed_point`, without slices, and the moment of the two end faces of the extruded body with scipy `dblquad` (the registry entry `en1997-1-scipy` covers that library). It shares no formula code with the Rust kernel or with the compliance oracle; only the ground derived from soundings is read through the check-outcome oracle. The extruded body is an own simplification and not stated in EN 1997-1, so the oracle confirms the arithmetic and not the method. Reference values are blessed from this oracle only, never from the Rust.",
+      "engine": {
+        "family": "none",
+        "implementation": "in-repository independent formulation with scipy quadrature",
         "version": "0"
       },
       "productionReachable": false,
@@ -989,9 +1011,20 @@
           ]
         },
         {
-          "mutationId": "change-load-case-vertical-var",
-          "sourceMutationDirectoryName": "🏛️change-load-case-vertical-var",
-          "mutationDirectoryName": "🏛️change-load-case-vertical-var",
+          "mutationId": "change-variable-action-category",
+          "sourceMutationDirectoryName": "🏛️change-variable-action-category",
+          "mutationDirectoryName": "🏛️change-variable-action-category",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-variable-action-vertical",
+          "sourceMutationDirectoryName": "🏛️change-variable-action-vertical",
+          "mutationDirectoryName": "🏛️change-variable-action-vertical",
           "scenarios": [
             {
               "id": "apply",
@@ -1011,9 +1044,9 @@
           ]
         },
         {
-          "mutationId": "change-load-case-horiz-variable",
-          "sourceMutationDirectoryName": "🏛️change-load-case-horiz-variable",
-          "mutationDirectoryName": "🏛️change-load-case-horiz-variable",
+          "mutationId": "change-variable-action-horizontal",
+          "sourceMutationDirectoryName": "🏛️change-variable-action-horizontal",
+          "mutationDirectoryName": "🏛️change-variable-action-horizontal",
           "scenarios": [
             {
               "id": "apply",
@@ -1033,9 +1066,9 @@
           ]
         },
         {
-          "mutationId": "change-load-case-moment-variable",
-          "sourceMutationDirectoryName": "🏛️change-load-case-moment-variable",
-          "mutationDirectoryName": "🏛️change-load-case-moment-variable",
+          "mutationId": "change-variable-action-moment",
+          "sourceMutationDirectoryName": "🏛️change-variable-action-moment",
+          "mutationDirectoryName": "🏛️change-variable-action-moment",
           "scenarios": [
             {
               "id": "apply",
@@ -1121,9 +1154,20 @@
           ]
         },
         {
-          "mutationId": "change-pile-compression-variable",
-          "sourceMutationDirectoryName": "🔄️change-pile-compression-variable",
-          "mutationDirectoryName": "🔄️change-pile-compression-variable",
+          "mutationId": "change-pile-action-category",
+          "sourceMutationDirectoryName": "🔄️change-pile-action-category",
+          "mutationDirectoryName": "🔄️change-pile-action-category",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-pile-action-compression",
+          "sourceMutationDirectoryName": "🔄️change-pile-action-compression",
+          "mutationDirectoryName": "🔄️change-pile-action-compression",
           "scenarios": [
             {
               "id": "apply",
@@ -1143,9 +1187,9 @@
           ]
         },
         {
-          "mutationId": "change-pile-tension-variable",
-          "sourceMutationDirectoryName": "🔄️change-pile-tension-variable",
-          "mutationDirectoryName": "🔄️change-pile-tension-variable",
+          "mutationId": "change-pile-action-tension",
+          "sourceMutationDirectoryName": "🔄️change-pile-action-tension",
+          "mutationDirectoryName": "🔄️change-pile-action-tension",
           "scenarios": [
             {
               "id": "apply",
@@ -1407,9 +1451,20 @@
           ]
         },
         {
-          "mutationId": "change-uplift-var-destabilizing",
-          "sourceMutationDirectoryName": "⬆️change-uplift-var-destabilizing",
-          "mutationDirectoryName": "⬆️change-uplift-var-destabilizing",
+          "mutationId": "change-uplift-action-category",
+          "sourceMutationDirectoryName": "⬆️change-uplift-action-category",
+          "mutationDirectoryName": "⬆️change-uplift-action-category",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-uplift-action-destabilizing",
+          "sourceMutationDirectoryName": "⬆️change-uplift-action-destabilizing",
+          "mutationDirectoryName": "⬆️change-uplift-action-destabilizing",
           "scenarios": [
             {
               "id": "apply",
@@ -1990,6 +2045,28 @@
           ]
         },
         {
+          "mutationId": "insert-variable-action",
+          "sourceMutationDirectoryName": "➕️insert-variable-action",
+          "mutationDirectoryName": "➕️insert-variable-action",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "remove-variable-action",
+          "sourceMutationDirectoryName": "➖️remove-variable-action",
+          "mutationDirectoryName": "➖️remove-variable-action",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "insert-test-profile",
           "sourceMutationDirectoryName": "➕️insert-test-profile",
           "mutationDirectoryName": "➕️insert-test-profile",
@@ -2004,6 +2081,50 @@
           "mutationId": "remove-test-profile",
           "sourceMutationDirectoryName": "➖️remove-test-profile",
           "mutationDirectoryName": "➖️remove-test-profile",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "insert-pile-action",
+          "sourceMutationDirectoryName": "➕️insert-pile-action",
+          "mutationDirectoryName": "➕️insert-pile-action",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "remove-pile-action",
+          "sourceMutationDirectoryName": "➖️remove-pile-action",
+          "mutationDirectoryName": "➖️remove-pile-action",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "insert-uplift-action",
+          "sourceMutationDirectoryName": "➕️insert-uplift-action",
+          "mutationDirectoryName": "➕️insert-uplift-action",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "remove-uplift-action",
+          "sourceMutationDirectoryName": "➖️remove-uplift-action",
+          "mutationDirectoryName": "➖️remove-uplift-action",
           "scenarios": [
             {
               "id": "apply",
@@ -2670,6 +2791,94 @@
               "directoryName": "✅apply"
             }
           ]
+        },
+        {
+          "mutationId": "change-wall-ground",
+          "sourceMutationDirectoryName": "🗄️change-wall-ground",
+          "mutationDirectoryName": "🗄️change-wall-ground",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-slope-crest-load",
+          "sourceMutationDirectoryName": "⛰️change-slope-crest-load",
+          "mutationDirectoryName": "⛰️change-slope-crest-load",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-load-case-lengthwise",
+          "sourceMutationDirectoryName": "🏛️change-load-case-lengthwise",
+          "mutationDirectoryName": "🏛️change-load-case-lengthwise",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-variable-action-lengthwise",
+          "sourceMutationDirectoryName": "🏛️change-variable-action-lengthwise",
+          "mutationDirectoryName": "🏛️change-variable-action-lengthwise",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-pile-group-block-factor",
+          "sourceMutationDirectoryName": "🏗️change-pile-group-block-factor",
+          "mutationDirectoryName": "🏗️change-pile-group-block-factor",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-pile-shaft-mobilisation",
+          "sourceMutationDirectoryName": "🔄️change-pile-shaft-mobilisation",
+          "mutationDirectoryName": "🔄️change-pile-shaft-mobilisation",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-emb-wall-mobilisation",
+          "sourceMutationDirectoryName": "🧱️change-emb-wall-mobilisation",
+          "mutationDirectoryName": "🧱️change-emb-wall-mobilisation",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-anchor-spacing",
+          "sourceMutationDirectoryName": "⚓️change-anchor-spacing",
+          "mutationDirectoryName": "⚓️change-anchor-spacing",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -2729,11 +2938,12 @@
         "change-footing-interface",
         "change-load-case-design-situation",
         "change-load-case-vertical-perm",
-        "change-load-case-vertical-var",
+        "change-variable-action-category",
+        "change-variable-action-vertical",
         "change-load-case-horiz-permanent",
-        "change-load-case-horiz-variable",
+        "change-variable-action-horizontal",
         "change-load-case-moment-permanent",
-        "change-load-case-moment-variable",
+        "change-variable-action-moment",
         "change-load-case-precautions",
         "change-pile-pile-type",
         "change-pile-diameter",
@@ -2741,9 +2951,10 @@
         "change-pile-unit-shaft-resistance",
         "change-pile-unit-base-resistance",
         "change-pile-compression-permanent",
-        "change-pile-compression-variable",
+        "change-pile-action-category",
+        "change-pile-action-compression",
         "change-pile-tension-permanent",
-        "change-pile-tension-variable",
+        "change-pile-action-tension",
         "change-profile-shaft-resistance",
         "change-profile-base-resistance",
         "change-wall-height",
@@ -2767,7 +2978,8 @@
         "change-slope-circle-radius",
         "change-uplift-perm-stabilizing",
         "change-uplift-perm-destabilizing",
-        "change-uplift-var-destabilizing",
+        "change-uplift-action-category",
+        "change-uplift-action-destabilizing",
         "change-uplift-pore-pressure",
         "change-uplift-total-stress",
         "change-anchor-wall-id",
@@ -2820,8 +3032,14 @@
         "change-structure-id",
         "insert-load-case",
         "remove-load-case",
+        "insert-variable-action",
+        "remove-variable-action",
         "insert-test-profile",
         "remove-test-profile",
+        "insert-pile-action",
+        "remove-pile-action",
+        "insert-uplift-action",
+        "remove-uplift-action",
         "insert-anchor-test",
         "remove-anchor-test",
         "insert-lab-point",
@@ -2881,14 +3099,22 @@
         "change-characteristic-basis-layer-id",
         "change-characteristic-basis-parameter",
         "change-characteristic-basis-basis",
-        "change-layer-cpt-nkt"
+        "change-layer-cpt-nkt",
+        "change-wall-ground",
+        "change-slope-crest-load",
+        "change-load-case-lengthwise",
+        "change-variable-action-lengthwise",
+        "change-pile-group-block-factor",
+        "change-pile-shaft-mobilisation",
+        "change-emb-wall-mobilisation",
+        "change-anchor-spacing"
       ]
     }
   ],
   "mutationManifests": [
     {
       "schema": "semio.repository-test.mutation-manifest/v2",
-      "artifact": "s.norm-eurocode.en1997",
+      "artifact": "s.norm-eurocode-ground.en1997",
       "standard": "1",
       "subset": "any",
       "standardDirectoryName": "🔖️1",
@@ -2981,8 +3207,7 @@
           "payloadSchema": "🧬️.schema.json",
           "outcomes": [
             "applied",
-            "no-op",
-            "rejected"
+            "no-op"
           ],
           "productionDispatch": {
             "operation": "change-groundwater-level",
@@ -4035,7 +4260,7 @@
           ]
         },
         {
-          "id": "change-load-case-vertical-var",
+          "id": "change-variable-action-category",
           "capability": "en1997-1-mutate",
           "payloadSchema": "🧬️.schema.json",
           "outcomes": [
@@ -4044,9 +4269,30 @@
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-load-case-vertical-var",
+            "operation": "change-variable-action-category",
             "bridgeVersion": 1,
-            "variant": "ChangeLoadCaseVerticalVar"
+            "variant": "ChangeVariableActionCategory"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-variable-action-vertical",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-variable-action-vertical",
+            "bridgeVersion": 1,
+            "variant": "ChangeVariableActionVertical"
           },
           "oracleRequirements": [
             {
@@ -4077,7 +4323,7 @@
           ]
         },
         {
-          "id": "change-load-case-horiz-variable",
+          "id": "change-variable-action-horizontal",
           "capability": "en1997-1-mutate",
           "payloadSchema": "🧬️.schema.json",
           "outcomes": [
@@ -4086,9 +4332,9 @@
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-load-case-horiz-variable",
+            "operation": "change-variable-action-horizontal",
             "bridgeVersion": 1,
-            "variant": "ChangeLoadCaseHorizVariable"
+            "variant": "ChangeVariableActionHorizontal"
           },
           "oracleRequirements": [
             {
@@ -4119,7 +4365,7 @@
           ]
         },
         {
-          "id": "change-load-case-moment-variable",
+          "id": "change-variable-action-moment",
           "capability": "en1997-1-mutate",
           "payloadSchema": "🧬️.schema.json",
           "outcomes": [
@@ -4128,9 +4374,9 @@
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-load-case-moment-variable",
+            "operation": "change-variable-action-moment",
             "bridgeVersion": 1,
-            "variant": "ChangeLoadCaseMomentVariable"
+            "variant": "ChangeVariableActionMoment"
           },
           "oracleRequirements": [
             {
@@ -4287,7 +4533,7 @@
           ]
         },
         {
-          "id": "change-pile-compression-variable",
+          "id": "change-pile-action-category",
           "capability": "en1997-1-mutate",
           "payloadSchema": "🧬️.schema.json",
           "outcomes": [
@@ -4296,9 +4542,30 @@
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-pile-compression-variable",
+            "operation": "change-pile-action-category",
             "bridgeVersion": 1,
-            "variant": "ChangePileCompressionVariable"
+            "variant": "ChangePileActionCategory"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-pile-action-compression",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-pile-action-compression",
+            "bridgeVersion": 1,
+            "variant": "ChangePileActionCompression"
           },
           "oracleRequirements": [
             {
@@ -4329,7 +4596,7 @@
           ]
         },
         {
-          "id": "change-pile-tension-variable",
+          "id": "change-pile-action-tension",
           "capability": "en1997-1-mutate",
           "payloadSchema": "🧬️.schema.json",
           "outcomes": [
@@ -4338,9 +4605,9 @@
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-pile-tension-variable",
+            "operation": "change-pile-action-tension",
             "bridgeVersion": 1,
-            "variant": "ChangePileTensionVariable"
+            "variant": "ChangePileActionTension"
           },
           "oracleRequirements": [
             {
@@ -4833,7 +5100,7 @@
           ]
         },
         {
-          "id": "change-uplift-var-destabilizing",
+          "id": "change-uplift-action-category",
           "capability": "en1997-1-mutate",
           "payloadSchema": "🧬️.schema.json",
           "outcomes": [
@@ -4842,9 +5109,30 @@
             "rejected"
           ],
           "productionDispatch": {
-            "operation": "change-uplift-var-destabilizing",
+            "operation": "change-uplift-action-category",
             "bridgeVersion": 1,
-            "variant": "ChangeUpliftVarDestabilizing"
+            "variant": "ChangeUpliftActionCategory"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-uplift-action-destabilizing",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-uplift-action-destabilizing",
+            "bridgeVersion": 1,
+            "variant": "ChangeUpliftActionDestabilizing"
           },
           "oracleRequirements": [
             {
@@ -5943,6 +6231,46 @@
           ]
         },
         {
+          "id": "insert-variable-action",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "insert-variable-action",
+            "bridgeVersion": 1,
+            "variant": "InsertVariableAction"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "remove-variable-action",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "remove-variable-action",
+            "bridgeVersion": 1,
+            "variant": "RemoveVariableAction"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "insert-test-profile",
           "capability": "en1997-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -5974,6 +6302,86 @@
             "operation": "remove-test-profile",
             "bridgeVersion": 1,
             "variant": "RemoveTestProfile"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "insert-pile-action",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "insert-pile-action",
+            "bridgeVersion": 1,
+            "variant": "InsertPileAction"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "remove-pile-action",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "remove-pile-action",
+            "bridgeVersion": 1,
+            "variant": "RemovePileAction"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "insert-uplift-action",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "insert-uplift-action",
+            "bridgeVersion": 1,
+            "variant": "InsertUpliftAction"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "remove-uplift-action",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "remove-uplift-action",
+            "bridgeVersion": 1,
+            "variant": "RemoveUpliftAction"
           },
           "oracleRequirements": [
             {
@@ -7219,6 +7627,174 @@
             "operation": "change-layer-cpt-nkt",
             "bridgeVersion": 1,
             "variant": "ChangeLayerCptNkt"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-wall-ground",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-wall-ground",
+            "bridgeVersion": 1,
+            "variant": "ChangeWallGround"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-slope-crest-load",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-slope-crest-load",
+            "bridgeVersion": 1,
+            "variant": "ChangeSlopeCrestLoad"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-load-case-lengthwise",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-load-case-lengthwise",
+            "bridgeVersion": 1,
+            "variant": "ChangeLoadCaseLengthwise"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-variable-action-lengthwise",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-variable-action-lengthwise",
+            "bridgeVersion": 1,
+            "variant": "ChangeVariableActionLengthwise"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-pile-group-block-factor",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-pile-group-block-factor",
+            "bridgeVersion": 1,
+            "variant": "ChangePileGroupBlockFactor"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-pile-shaft-mobilisation",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-pile-shaft-mobilisation",
+            "bridgeVersion": 1,
+            "variant": "ChangePileShaftMobilisation"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-emb-wall-mobilisation",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-emb-wall-mobilisation",
+            "bridgeVersion": 1,
+            "variant": "ChangeEmbWallMobilisation"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1997-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-anchor-spacing",
+          "capability": "en1997-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-anchor-spacing",
+            "bridgeVersion": 1,
+            "variant": "ChangeAnchorSpacing"
           },
           "oracleRequirements": [
             {

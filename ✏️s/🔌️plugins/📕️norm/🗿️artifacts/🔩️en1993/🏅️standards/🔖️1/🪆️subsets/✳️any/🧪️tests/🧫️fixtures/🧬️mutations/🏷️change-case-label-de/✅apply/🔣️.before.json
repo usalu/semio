@@ -81,6 +81,12 @@
       "name": "SLS characteristic",
       "kind": "Imposed",
       "category": "office"
+    },
+    {
+      "id": "g-permanent",
+      "name": "Permanent G",
+      "kind": "Permanent",
+      "category": "self"
     }
   ],
   "memberActions": [
@@ -246,6 +252,7 @@
   "bucklingLengths": [],
   "formingGains": [],
   "materialDuctility": [],
+  "fastenedJoints": [],
   "cases": [
     {
       "id": "case-angle",
@@ -265,6 +272,5 @@
         }
       ]
     }
-  ],
-  "fastenedJoints": []
+  ]
 }

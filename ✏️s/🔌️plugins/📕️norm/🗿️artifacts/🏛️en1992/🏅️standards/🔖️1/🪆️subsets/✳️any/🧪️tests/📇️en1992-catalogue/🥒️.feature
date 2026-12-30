@@ -42,8 +42,8 @@ Feature: EN 1992 verification catalogue worked examples
       | t-02-long-bending-de | T-02  | De    | fck=30;b=400;h=600;t_ed=35000000;cot_theta=1.5;c=30;phi_l=20;asl_provided=1000;asl_bending=700;tension_share=0.5 | util_long | 1.0414063 | 0.00001 |
       | st-01-cracked-de | ST-01 | De    | fck=30;strut_force=300000;b=300;w=100;kind:cracked | util | 0.8912656 | 0.00001 |
       | st-03-cct-de | ST-03 | De    | fck=30;sigma_c=12;node:CCT | util | 1.0695187 | 0.00001 |
-      | t-04-util-max-de   | T-04  | De    | fck=30;b=300;h=500;t_ed=20000000;cot_theta=1;bw=300;d=450;asl=1257;v_ed=150000 | util_max | 0.3933 | 0.002 |
-      | t-04-t-rd-max-de   | T-04  | De    | fck=30;b=300;h=500;t_ed=20000000;cot_theta=1;bw=300;d=450;asl=1257;v_ed=150000 | t_rd_max | 100154.11 | 0.0001 |
+      | t-04-util-max-de   | T-04  | De    | fck=30;b=300;h=500;t_ed=20000000;cot_theta=1;bw=300;d=450;asl=1257;v_ed=150000 | util_max | 0.47893 | 0.002 |
+      | t-04-t-rd-max-de   | T-04  | De    | fck=30;b=300;h=500;t_ed=20000000;cot_theta=1;bw=300;d=450;asl=1257;v_ed=150000 | t_rd_max | 70107.88 | 0.0001 |
       | a-10-e2-de         | A-10  | De    | fck=30;b=400;h=400;n_ed=1200000;l0=6000;as=1600;is=160;phi_ef=1.2 | e2 | 0.05517953 | 0.00001 |
       | dt-09-scl-max-de  | DT-09 | De    | ac=90000;phi=20                                         | scl_max    | 0.24         | 0.000001  |
       | pr-05-relax-c2-de  | PR-05 | De    | ep=195000;ecm=33000;phi=2;ap=1000;ac=150000;ic=3.1e9;zcp=100;eps_cs=0.0003;sigma_c_qp=8;sigma_pi=1300;fpk=1860;t_hours=500000;relax_class=2;rho1000=2.5 | relax      | 50475245.25  | 0.0001    |
@@ -53,26 +53,26 @@ Feature: EN 1992 verification catalogue worked examples
       | m-02-fcm-de | M-02 | De | fck=30 | fcm | 38000000 | 0.000001 |
       | m-02-fctm-de | M-02 | De | fck=30 | fctm | 2900000 | 0.000001 |
       | m-02-ecm-de | M-02 | De | fck=30 | ecm | 33000000000 | 0.000001 |
-      | m-08-sigma-inclined-de | M-08 | De | fyk=500;es=200000;k=1.08;eps_uk=50;eps=3 | sigma_s | 435453542.2644 | 0.00001 |
+      | m-08-sigma-inclined-de | M-08 | De | fyk=500;es=200000;k=1.08;eps_uk=50;eps=3 | sigma_s | 435383399.2095 | 0.00001 |
       | m-08-eps-ud-de | M-08 | De | fyk=500;es=200000;k=1.08;eps_uk=50;eps=3 | eps_ud | 45 | 0.000001 |
       | b-01-fbd-good-de | B-01 | De | fck=30;phi=20;bond:good | fbd | 2550000 | 0.000001 |
       | b-01-fbd-poor-de | B-01 | De | fck=30;phi=20;bond:poor | fbd | 1785000 | 0.000001 |
       | a-16-sigma-limit-de | A-16 | De | ap=1000;fpk=1860;fp01k=1640;pm0=1200000 | sigma_pm0_max | 1394000000 | 0.000001 |
       | a-16-util-de | A-16 | De | ap=1000;fpk=1860;fp01k=1640;pm0=1200000 | util | 0.8608321 | 0.00001 |
-      | dt-14-peripheral-de | DT-14 | De | li=6;tie:peripheral;as_provided=150 | f_tie | 60000 | 0.000001 |
-      | dt-14-peripheral-util-de | DT-14 | De | li=6;tie:peripheral;as_provided=150 | util | 0.8 | 0.000001 |
+      | dt-14-peripheral-de | DT-14 | De | li=6;tie:peripheral;as_provided=150 | f_tie | 70000 | 0.000001 |
+      | dt-14-peripheral-util-de | DT-14 | De | li=6;tie:peripheral;as_provided=150 | util | 0.9333333 | 0.000001 |
       | dt-14-internal-de | DT-14 | De | li=6;width_m=8;tie:internal | f_tie | 160000 | 0.000001 |
       | dt-14-column-de | DT-14 | De | li=6;wall_length_m=5;tie:column | f_tie | 750000 | 0.000001 |
       | m-03-cube-30       | M-03  | De    | fck=30                                             | fck_cube      | 37000000       | 1e-06     |
       | m-03-cube-interp   | M-03  | De    | fck=32                                             | fck_cube      | 40200000       | 1e-06     |
       | m-09-elastic       | M-09  | De    | fp01k=1500;fpk=1700;eps=5                          | sigma_p       | 975000000      | 1e-06     |
-      | m-09-hardening     | M-09  | De    | fp01k=1500;fpk=1700;eps=15                         | sigma_p       | 1412934240     | 1e-06     |
+      | m-09-hardening     | M-09  | De    | fp01k=1500;fpk=1700;eps=15                         | sigma_p       | 1397399625.546     | 1e-06     |
       | m-09-fpd           | M-09  | De    | fp01k=1500;fpk=1700;eps=5                          | fpd           | 1304347830     | 1e-06     |
       | m-14-mcr           | M-14  | De    | fck=30;b=300;h=600                                 | mcr           | 52136.4268     | 0.005     |
       | m-14-mcr-p         | M-14  | De    | fck=30;b=300;h=600;p=500000;e_p=150                | mcr_p         | 177136.427     | 0.005     |
-      | d-02-pass          | D-02  | De    | fck=30;classes:XC1,XC4                             | fck_min       | 25             | 1e-06     |
-      | d-02-frost-air     | D-02  | De    | fck=30;classes:XF2,XC1;air_entrained=1             | fck_min       | 25             | 1e-06     |
-      | d-02-frost-noair   | D-02  | De    | fck=30;classes:XF2,XC1                             | fck_min       | 35             | 1e-06     |
+      | d-02-pass          | D-02  | De    | fck=30;classes:XC1,XC4                             | fck_min@cap   | 25             | 1e-06     |
+      | d-02-frost-air     | D-02  | De    | fck=30;classes:XF2,XC1;air_entrained=1             | fck_min@cap   | 25             | 1e-06     |
+      | d-02-frost-noair   | D-02  | De    | fck=30;classes:XF2,XC1                             | fck_min@cap   | 35             | 1e-06     |
       | p-01-u0            | P-01  | De    | c1=400;c2=400;d=210                                | u0            | 1.6            | 1e-06     |
       | p-01-u1            | P-01  | De    | c1=400;c2=400;d=210                                | u1            | 4.23893776     | 5e-05     |
       | p-01-u1-circ       | P-01  | De    | c1=500;d=210;circular=1                            | u1            | 4.20973405     | 5e-05     |

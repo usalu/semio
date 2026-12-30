@@ -1,0 +1,102 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "description": "EN: When a host service that was started with a pinned tool set gives way to the newest published one: never while it runs the same service code, never while a client is connected or a plan runs, never without room for a second service (`successorMegabytes` available), never for a set that does not load here. `alsoServiceCode`: the clean-up of the store and the cache endpoint run in the same process, so they count as service code beside `HostPolicy.serviceRevisionFiles` (same rules: a name ending in `/` bounds the imports that are followed). DE: Wann ein Dienst, der mit einem festgehaltenen Werkzeugsatz gestartet wurde, dem neuesten veröffentlichten weicht: nie bei gleichem Dienstcode, nie solange ein Client verbunden ist oder ein Plan läuft, nie ohne Platz für einen zweiten Dienst (`successorMegabytes` verfügbar), nie für einen Satz, der hier nicht lädt. `alsoServiceCode`: der Aufräumer des Speichers und der Cache-Endpunkt laufen im selben Prozess, zählen also neben `HostPolicy.serviceRevisionFiles` als Dienstcode.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "successorCommand": [
+     "service",
+     "host",
+     "start"
+    ],
+    "alsoServiceCode": [
+     "🧭️invocation/🔄️reload/📌️pinned/🟦️.ts",
+     "🗄️cas/🚦️guard/🟦️.ts",
+     "🗄️cas/",
+     "🌐️remote-cache/🏠️hosted/🟦️.ts",
+     "🌐️remote-cache/"
+    ],
+    "waiting": {
+     "en": "waits until no client is connected and no plan runs",
+     "de": "wartet, bis kein Client verbunden ist und kein Plan läuft"
+    },
+    "incomplete": {
+     "en": "the published set is not complete yet",
+     "de": "der veröffentlichte Satz ist noch nicht vollständig"
+    },
+    "successorMegabytes": 768,
+    "crowded": {
+     "en": "no room for a second service beside this one",
+     "de": "kein Platz für einen zweiten Dienst neben diesem"
+    },
+    "unusable": {
+     "en": "the published set does not load here",
+     "de": "der veröffentlichte Satz lädt hier nicht"
+    }
+   }
+  },
+  "Facts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "running",
+    "next",
+    "failing",
+    "idle",
+    "room"
+   ],
+   "properties": {
+    "running": {
+     "$ref": "#/definitions/Side"
+    },
+    "next": {
+     "anyOf": [
+      {
+       "$ref": "#/definitions/Side"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "failing": {
+     "type": "boolean"
+    },
+    "idle": {
+     "type": "boolean"
+    },
+    "room": {
+     "type": "boolean"
+    }
+   }
+  },
+  "Side": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "snapshot",
+    "revision"
+   ],
+   "properties": {
+    "snapshot": {
+     "type": "string"
+    },
+    "revision": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "Verdict": {
+   "enum": [
+    "same",
+    "incomplete",
+    "waiting",
+    "crowded",
+    "renew"
+   ]
+  }
+ }
+}

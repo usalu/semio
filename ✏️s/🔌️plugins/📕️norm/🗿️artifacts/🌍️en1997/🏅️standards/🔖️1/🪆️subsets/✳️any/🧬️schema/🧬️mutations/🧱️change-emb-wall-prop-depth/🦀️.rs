@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallPropDepth w
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Prop depth below top of the embedded wall", "Eingespannte Wand: Tiefe der Stützung unter Oberkante ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Prop depth below top of the embedded wall", "Eingebettete Wand: Tiefe der Stützung unter Oberkante ändern")
     }
 }
 

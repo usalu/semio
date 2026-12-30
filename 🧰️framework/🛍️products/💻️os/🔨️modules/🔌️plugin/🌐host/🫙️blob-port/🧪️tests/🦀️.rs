@@ -85,6 +85,50 @@ fn a_cancelled_transfer_closes_without_the_hosts_answer() {
 }
 
 #[test]
+fn closing_with_a_bounded_grant_withdraws_only_the_original_blob() {
+    let law = law();
+    let scenario = &law["queuedCancellation"];
+    let blob = |key| &law["blobs"][scenario[key].as_u64().unwrap() as usize];
+    let input = |key| {
+        let row = blob(key);
+        noise(row["seed"].as_u64().unwrap() as u32, row["length"].as_u64().unwrap() as usize)
+    };
+    let registry = RequestRegistry::new();
+    let host = Host::new(registry.for_instance(8));
+    let other_host = Host::new(registry.for_instance(9));
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(904), Generation(1), GRANT, semio_framework_job::logical_now_us, u64::MAX, 100_000);
+    let mut other_caller = OriginalJobFixtureCaller::admit(OperationId(905), Generation(1), GRANT, semio_framework_job::logical_now_us, u64::MAX, 100_000);
+    let (mut cancelled, mut surviving) = (BlobTransfer::default(), BlobTransfer::default());
+    let cancelled_bytes = input("cancelledBlob");
+    let surviving_bytes = input("survivingBlob");
+    let mut cancelled_input = Some(cancelled_bytes);
+    let mut surviving_input = Some(surviving_bytes.clone());
+    assert!(caller.turn(GRANT, |cx| cancelled.send(&host, BlobOrder::Write { media_type: media_type(), bytes: &mut cancelled_input }, cx)).unwrap());
+    assert!(other_caller.turn(GRANT, |cx| surviving.send(&other_host, BlobOrder::Write { media_type: media_type(), bytes: &mut surviving_input }, cx)).unwrap());
+
+    assert!(caller.turn(GRANT, |cx| cancelled.close(&other_host, cx)).is_err());
+    assert!(other_caller.turn(GRANT, |cx| cancelled.close(&host, cx)).is_err());
+    let denied = RetainedCloneGrant { maximum_copy_bytes: 0, ..GRANT };
+    assert!(!caller.turn(denied, |cx| cancelled.close(&host, cx)).unwrap());
+    assert!(cancelled.waiting());
+
+    let one = RetainedCloneGrant { maximum_items: 1, ..GRANT };
+    assert!(!caller.turn(one, |cx| cancelled.close(&host, cx)).unwrap());
+    let effects = registry.drain();
+    let [Effect::BlobWrite { req, bytes, .. }] = effects.as_slice() else { panic!("only the surviving blob is dispatched") };
+    assert_eq!(bytes, &surviving_bytes);
+    let address = blob("survivingBlob")["address"].as_str().unwrap();
+    registry.resolve(*req, Ok(address.as_bytes().to_vec()));
+    settle_and_close(&mut surviving, &other_host, &mut other_caller, address.as_bytes());
+
+    let idle = (0..TURNS).any(|_| caller.turn(one, |cx| cancelled.close(&host, cx)).unwrap());
+    assert!(idle);
+    assert!(cancelled.reply().is_none() && registry.drain().is_empty());
+    caller.retire(GRANT);
+    other_caller.retire(GRANT);
+}
+
+#[test]
 fn a_load_is_armed_once_per_revision_until_retried() {
     let mut demand = BlobDemand::default();
     for step in law()["latch"].as_array().unwrap() {
@@ -93,4 +137,35 @@ fn a_load_is_armed_once_per_revision_until_retried() {
             _ => assert_eq!(demand.arm([step["revision"].as_u64().unwrap() as u8; 32], step["missing"].as_bool().unwrap()), step["dispatch"].as_bool().unwrap()),
         }
     }
+}
+
+#[test]
+fn current_byte_range_request_uses_exact_operation_and_abandons_queued_effect() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../🧵️instance/🔌️plugin-app-impl/🧪️current-byte-range.json")).unwrap();
+    let row = &law["request"];
+    let operation = row["operation"].as_str().unwrap().parse().unwrap();
+    let generation = row["generation"].as_str().unwrap().parse().unwrap();
+    let revision: [u8; 32] = row["revision"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect::<Vec<_>>().try_into().unwrap();
+    let offset = row["offset"].as_str().unwrap().parse().unwrap();
+    let length = row["length"].as_u64().unwrap() as u32;
+    let url = row["url"].as_str().unwrap();
+    let registry = RequestRegistry::new(); let host = Host::new(registry.for_instance(7));
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(901), Generation(1), GRANT, semio_framework_job::logical_now_us, u64::MAX, 100_000);
+    for queued in [true, false] {
+        let mut transfer = BlobTransfer::default();
+        let mut request = Some(CurrentByteRangeRequest { operation, generation, revision, url: url.into(), offset, length });
+        assert!(caller.turn(GRANT, |cx| transfer.send(&host, BlobOrder::CurrentRange { request: &mut request }, cx)).unwrap());
+        assert!(request.is_none() && transfer.waiting());
+        let sent = (!queued).then(|| registry.drain());
+        if let Some([Effect::CurrentByteRange { req, operation: actual_operation, generation: actual_generation, revision: actual_revision, url: actual_url, offset: actual_offset, length: actual_length }]) = sent.as_deref() {
+            assert_eq!((*actual_operation, *actual_generation, *actual_revision, actual_url.as_str(), *actual_offset, *actual_length), (operation, generation, revision, url, offset, length));
+            registry.resolve(*req, Ok(vec![9; length as usize]));
+            settle_and_close(&mut transfer, &host, &mut caller, &vec![9; length as usize]);
+        } else {
+            assert!(queued);
+            assert!((0..TURNS).any(|_| caller.turn(GRANT, |cx| transfer.close(&host, cx)).unwrap()));
+            assert!(registry.drain().is_empty());
+        }
+    }
+    caller.retire(GRANT);
 }

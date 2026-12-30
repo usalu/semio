@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "memoryMegabytes": 3072,
+        "variants": ["din4108", "din16798", "din18599", "en1990", "en1991", "en1992", "en1993", "en1994", "en1995", "en1996", "en1997", "en1998", "en1999", "iso16757", "vdi3805"],
+        "renderedChecksVariants": ["din4108", "iso16757"],
+        "cacheReuseVariant": "din4108",
+        "locales": [
+          { "locale": "en-US", "heading": "Every norm", "skip": "Skip" },
+          { "locale": "de-DE", "heading": "Alle Normen", "skip": "Überspringen" }
+        ]
+      }
+    },
+    "CacheReuse": {
+      "type": "object",
+      "required": ["release", "coldVersions", "warmRequests"],
+      "properties": {
+        "release": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "coldVersions": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" } },
+        "warmRequests": { "const": 0 }
+      }
+    }
+  }
+}

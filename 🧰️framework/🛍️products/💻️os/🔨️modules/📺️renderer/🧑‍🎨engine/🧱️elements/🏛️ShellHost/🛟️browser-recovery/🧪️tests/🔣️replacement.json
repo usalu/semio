@@ -1,0 +1,9 @@
+{
+  "source": "entry-1",
+  "name": "House",
+  "schema": "drawing",
+  "replacement": "fresh-0",
+  "opened": "state that opened",
+  "newest": "newest state",
+  "expectedIds": ["entry-1", "fresh-0"]
+}

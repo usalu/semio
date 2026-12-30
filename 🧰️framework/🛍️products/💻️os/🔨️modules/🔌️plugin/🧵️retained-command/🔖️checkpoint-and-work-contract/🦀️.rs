@@ -79,6 +79,19 @@ pub type ArtifactCommandReducer<A> = fn(
     &AppOperationContext,
 ) -> Result<Emit<<A as ArtifactApp>::Mutation, <A as ArtifactApp>::ConfigMutation, <A as ArtifactApp>::DraftMutation>, Fault>;
 
+/// 🛑️ A bounded reducer that can observe its original job cancellation.
+pub type ControlledArtifactCommandReducer<A> = fn(
+    &<A as ArtifactApp>::Command,
+    &<A as ArtifactApp>::Snapshot,
+    &<A as ArtifactApp>::Config,
+    &HistoryView,
+    &protocol::InteractionState,
+    &InteractionHoverState,
+    Option<&ArtifactOwnedToolJobContext<A>>,
+    &AppOperationContext,
+    &mut dyn FnMut() -> bool,
+) -> Result<Emit<<A as ArtifactApp>::Mutation, <A as ArtifactApp>::ConfigMutation, <A as ArtifactApp>::DraftMutation>, Fault>;
+
 pub type ArtifactCommandExtent<A> = fn(&<A as ArtifactApp>::Command, &<A as ArtifactApp>::Snapshot, &protocol::InteractionState) -> Option<usize>;
 
 /// 🌱️ Restricted per-turn access to the mounted original genesis completion.
@@ -273,7 +286,8 @@ impl<A: ArtifactApp> ArtifactCommandWork<A> for Box<dyn ArtifactCommandWork<A>> 
 
 pub struct BoundedArtifactCommandWork<A: ArtifactApp> {
     pub tool_id: &'static str,
-    pub reducer: ArtifactCommandReducer<A>,
+    pub reducer: Option<ArtifactCommandReducer<A>>,
+    controlled: Option<ControlledArtifactCommandReducer<A>>,
     pub extent: ArtifactCommandExtent<A>,
     pub consumed: bool,
     require_current_snapshot: bool,
@@ -281,7 +295,12 @@ pub struct BoundedArtifactCommandWork<A: ArtifactApp> {
 
 impl<A: ArtifactApp> BoundedArtifactCommandWork<A> {
     pub fn new(tool_id: &'static str, reducer: ArtifactCommandReducer<A>, extent: ArtifactCommandExtent<A>) -> Self {
-        Self { tool_id, reducer, extent, consumed: false, require_current_snapshot: false }
+        Self { tool_id, reducer: Some(reducer), controlled: None, extent, consumed: false, require_current_snapshot: false }
+    }
+
+    /// 🛑️ Builds bounded work whose reducer observes the original cancellation token.
+    pub fn new_controlled(tool_id: &'static str, reducer: ControlledArtifactCommandReducer<A>, extent: ArtifactCommandExtent<A>) -> Self {
+        Self { tool_id, reducer: None, controlled: Some(reducer), extent, consumed: false, require_current_snapshot: false }
     }
 
     /// 🔐️ Fences reducer side effects to the exact original Store snapshot.
@@ -320,16 +339,18 @@ impl<A: ArtifactApp> ArtifactCommandWork<A> for BoundedArtifactCommandWork<A> {
             cx.consume_fuel(1);
             input.snapshot_read.validate_current(input.snapshot, cx)?;
         }
-        let original: Result<_, Fault> = (|| {
-        let ArtifactCommandInputs { snapshot_owner: _, snapshot_read: _, command, snapshot, config, history, interaction, hover, context, operation } = *input;
-        if self.consumed {
-            return Err(Fault::from("retained-command-bounded-work-repeated"));
-        }
+        if cx.is_cancelled() { return Ok(ArtifactCommandWorkStep::Pending { stage: "bounded-cancelled", preview: &[] }); }
+        if self.consumed { return Err(Fault::from("retained-command-bounded-work-repeated").into()); }
         self.consumed = true;
-        (self.reducer)(command, snapshot, config, history, interaction, hover, context, operation).map(ArtifactCommandWorkStep::Complete)
-    
-        })();
-        original.map_err(semio_framework_job::OriginalTurnFailure::from)
+        let ArtifactCommandInputs { snapshot_owner: _, snapshot_read: _, command, snapshot, config, history, interaction, hover, context, operation } = *input;
+        let original = if let Some(reducer) = self.controlled {
+            let mut active = || !cx.is_cancelled();
+            reducer(command, snapshot, config, history, interaction, hover, context, operation, &mut active)
+        } else {
+            (self.reducer.expect("bounded reducer is present"))(command, snapshot, config, history, interaction, hover, context, operation)
+        };
+        if cx.is_cancelled() { return Ok(ArtifactCommandWorkStep::Pending { stage: "bounded-cancelled", preview: &[] }); }
+        original.map(ArtifactCommandWorkStep::Complete).map_err(semio_framework_job::OriginalTurnFailure::from)
     }
 }
 //#endregion 🔖️Work

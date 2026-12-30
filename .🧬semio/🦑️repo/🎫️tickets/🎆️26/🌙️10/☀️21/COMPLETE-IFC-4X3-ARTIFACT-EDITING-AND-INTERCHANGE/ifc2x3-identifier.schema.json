@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC2x3 private Identifier native edit witness",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixtureSha256",
+    "product",
+    "relation",
+    "set",
+    "property",
+    "before",
+    "edited",
+    "invalid",
+    "maxCodeUnits"
+  ],
+  "properties": {
+    "fixtureSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "product": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "relation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "set": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "property": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "before": {
+      "type": "string"
+    },
+    "edited": {
+      "type": "string"
+    },
+    "invalid": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "maxCodeUnits": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

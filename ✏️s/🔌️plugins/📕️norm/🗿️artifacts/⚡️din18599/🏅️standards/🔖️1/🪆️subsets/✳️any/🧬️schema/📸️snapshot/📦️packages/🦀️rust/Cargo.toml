@@ -38,7 +38,7 @@ semio-s-artifact-stdio-semio-table-model = { workspace = true }
 semio-s-artifact-stdio-semio-table-member = { workspace = true }
 semio-framework-job = { workspace = true }
 semio-s-artifact-stdio-semio-value-model = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 
 [features]
 test-support = ["dep:serde", "semio-s-plugin-norm-compliance/compliance-testing"]

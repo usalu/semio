@@ -1,0 +1,17 @@
+[
+  {
+    "name": "good",
+    "old": true,
+    "current": true
+  },
+  {
+    "name": "bad",
+    "old": true,
+    "current": false
+  },
+  {
+    "name": "swapped",
+    "old": true,
+    "current": false
+  }
+]

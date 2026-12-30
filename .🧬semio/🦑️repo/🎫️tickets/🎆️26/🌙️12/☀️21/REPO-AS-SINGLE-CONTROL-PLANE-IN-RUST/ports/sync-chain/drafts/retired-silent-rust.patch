@@ -1,0 +1,626 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs	2026-12-23 07:39:28
+@@ -1,10 +1,10 @@
+ //! 🌱️ `repo replica seed` and `repo replica join`: seed the store from the first machine and join a machine to an existing store, on the engine of the Rust daemon, with the machine identity written to `.cache/f/machine.json`. Twins of the `seed` and `join` operations of `../../../../../🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts`; `relocate` joins the new tree through `join_in`.
+ //! @see ../../../../../🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+ 
+-use semio_framework_repo_cli_replica_verbs::{identity::{engine, identify, locked, write_machine, Identity}, notice_languages, parse, status::bytes_text, Context, Voice};
++use semio_framework_repo_cli_replica_verbs::{identity::{engine, held, identify, locked, settings, write_machine, Identity}, notice_languages, parse, status::bytes_text, Context, Voice};
+ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_engine_base::{absolute, wall};
+-use semio_framework_replica_engine_refresh::{follow::Follow, publish::Publish};
++use semio_framework_replica_engine_refresh::{follow::Follow, publish::{rejoin_lifted, Publish}};
+ use semio_framework_replica_git::{heal::git_broken, runner::Process};
+ use std::fs;
+ 
+@@ -43,6 +43,7 @@
+     let store = semio_framework_replica_journal::store::store_paths(&identity.store).root;
+     if !store.is_dir() { return Err(format!("Replica store not found: {}", store.display())); }
+     write_machine(identity)?;
++    if rejoin_lifted(&settings(identity)) && held(identity) { return Ok(Ok(Joined { files: 0, adopted: 0, queued: 0, differing: 0 })); }
+     let cancelled = context.cancelled;
+     let fresh = !["state.ckp", "state.wal"].iter().any(|name| identity.worktree.join(".cache").join("f").join(name).exists());
+     let outcome = locked(context, identity, |replica| {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs	2026-12-23 07:39:28
+@@ -12,7 +12,7 @@
+ use semio_framework_replica_daemon::{healer, summary};
+ use semio_framework_replica_engine::REFOLD_FILE;
+ use semio_framework_replica_engine_drift::{read_repair, Cycle, RepairState, DRIFT_FILE};
+-use semio_framework_replica_tiers::{CatchUp, drift_audit_bound, drift_audit_overdue, foreign_hold_policy, ForeignHolds};
++use semio_framework_replica_tiers::{publish_closed, REBASELINE_FILE, RESYNCED_FILE, CatchUp, drift_audit_bound, drift_audit_overdue, foreign_hold_policy, ForeignHolds};
+ use semio_framework_replica_engine_persist::load_state;
+ use semio_framework_replica_git::{heal::behind_upstream, runner::Process};
+ use std::fs;
+@@ -189,7 +189,7 @@
+         voice.say(context, "status.refusals", &[("count", recent.len().to_string()), ("total", number(&report["refusedPaths"]["total"])), ("reasons", reasons.iter().map(|(reason, count)| format!("{reason} {count}")).collect::<Vec<_>>().join(", "))])?;
+         for item in recent.iter().rev().take(5) { voice.say(context, "status.refusals.item", &[("reason", text(&item["reason"])), ("path", text(&item["path"]))])?; }
+     }
+-    if report["retired"].is_object() { let reason = text(&report["retired"]["reason"]); voice.say(context, "status.retired", &[("origin", text(&report["originId"])), ("by", text(&report["retired"]["by"])), ("reason", if reason.is_empty() { "-".to_owned() } else { reason })])?; }
++    if report["retired"].is_object() { let reason = text(&report["retired"]["reason"]); voice.say(context, if report["retired"]["retired"] == true { "status.retired" } else { "status.retired.lifted" }, &[("origin", text(&report["originId"])), ("by", text(&report["retired"]["by"])), ("reason", if reason.is_empty() { "-".to_owned() } else { reason }), ("waiting", number(&report["retired"]["waiting"]))])?; }
+     if !daemon["busySeconds"].is_null() { voice.say(context, "status.daemon.busy", &[("seconds", number(&daemon["busySeconds"]))])?; }
+     if daemon["memory"].is_object() {
+         let memory = &daemon["memory"];
+@@ -269,11 +269,13 @@
+     let health = health::read(&local).map(|mut record| { if let Some(object) = record.as_object_mut() { object.remove("version"); object.remove("pid"); } record });
+     let reachable = health.as_ref().filter(|_| running && own).and_then(|record| record["store"].as_str()).map(|state| state == "ok");
+     let found = facts::gather(worktree, &reading.summary, &gathered);
+-    let state = if parsed.flags.contains("--deep") { load_state(worktree).ok().flatten() } else { None };
++    let closed = found.retired.is_object() && publish_closed(found.retired["hlc"].as_str().zip(found.retired["retired"].as_bool()), json_of(&worktree.join(RESYNCED_FILE))["hlc"].as_str(), worktree.join(REBASELINE_FILE).exists());
++    let state = if closed || parsed.flags.contains("--deep") { load_state(worktree).ok().flatten() } else { None };
+     let outgoing = state.as_ref().and_then(|state| facts::outgoing(worktree, state, context.cancelled));
+-    if parsed.flags.contains("--deep") && (context.cancelled)() { return Ok(130); }
++    if (closed || parsed.flags.contains("--deep")) && (context.cancelled)() { return Ok(130); }
++    let retired = if closed { json!({"by": found.retired["by"], "reason": found.retired["reason"], "wallMs": found.retired["wallMs"], "retired": found.retired["retired"], "waiting": outgoing.unwrap_or(0)}) } else { Value::Null };
+     let mut report = json!({"version": 1, "source": "native", "originId": origin, "groupId": group, "storeRoot": store, "reachable": reachable, "sync": sync_of(&local), "daemon": daemon,
+-        "files": found.files, "queue": {"incoming": found.incoming, "outgoing": outgoing}, "disk": found.disk, "lost": found.lost, "refused": null, "refusedPaths": found.refused_paths, "behind": behind_upstream(&Process, worktree, context.cancelled), "origins": found.origins, "latency": found.latency, "retired": found.retired, "store": found.store,
++        "files": found.files, "queue": {"incoming": found.incoming, "outgoing": outgoing}, "disk": found.disk, "lost": found.lost, "refused": null, "refusedPaths": found.refused_paths, "behind": behind_upstream(&Process, worktree, context.cancelled), "origins": found.origins, "latency": found.latency, "retired": retired, "store": found.store,
+         "health": health, "converge": json_of(&local.converge), "record": json_of(&local.directory.join("replica-status.json"))});
+     report["summary"] = json!({"source": reading.source, "ageSeconds": reading.age_seconds, "storeAgeSeconds": reading.store_age_seconds, "storeStale": reading.store_stale});
+     report["healer"] = healer::view(healer::read(worktree).as_ref(), sync_of(&local), now);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs	2026-12-23 07:39:28
+@@ -4,7 +4,7 @@
+ use crate::{both, locate, Arguments, Context};
+ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_engine_base::Settings;
+-use semio_framework_replica_lock::{acquire, paths, wall_ms, Refusal};
++use semio_framework_replica_lock::{acquire, paths, read::{beat_pid, read_lock}, wall_ms, Refusal};
+ use serde_json::{json, Value};
+ use std::{collections::hash_map::RandomState, fs, hash::{BuildHasher, Hasher}, path::PathBuf, rc::Rc};
+ 
+@@ -44,6 +44,12 @@
+ 
+ pub fn settings(identity: &Identity) -> Settings {
+     Settings { worktree: identity.worktree.clone(), store: identity.store.clone(), origin: identity.origin.clone(), group: identity.group.clone(), key: Some(identity.key.clone()), modeless: cfg!(windows), now: Rc::new(wall_ms), kill: None }
++}
++
++/// 🔒️ Whether a live process holds the replica of `identity`.
++pub fn held(identity: &Identity) -> bool {
++    let (local, now) = (paths(&identity.worktree), wall_ms());
++    read_lock(&local.lock, now, &|| beat_pid(&local, now)).ok().flatten().is_some_and(|held| !held.stale)
+ }
+ 
+ pub fn engine(error: impl std::fmt::Debug) -> String { format!("{error:?}") }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs	2026-12-23 07:39:28
+@@ -819,12 +819,17 @@
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub enum PublishObservation { Unreadable, Missing, Attested(Option<u64>) }
+ 
+-/// 🚷️ The verdict on one put of an origin against its retirement record (schema `RetiredPutCase`): refused (`retired`) when the record is in force and the hlc of the put is later than the hlc of the record, admitted otherwise (`new-path` when the path had no head and no tombstone at the hlc of the put, else `ok`); a refused put never enters the fold, so it can neither become the head nor wedge the path.
+-pub fn retired_put_verdict(retirement: Option<(&str, bool)>, hlc: &str, path_had_head: bool) -> PublishGate {
++/// 🚷️ The verdict on one put, delete or link of an origin against its retirement record (schema `RetiredEventCase`): refused (`retired`) when the record is in force and the hlc of the event is later than the hlc of the record; a refused event never enters the fold.
++pub fn retired_event_verdict(retirement: Option<(&str, bool)>, hlc: &str) -> PublishGate {
+     match retirement {
+-        Some((since, true)) if hlc > since => if path_had_head { PublishGate { admit: false, reason: "retired" } } else { PublishGate { admit: true, reason: "new-path" } },
++        Some((since, true)) if hlc > since => PublishGate { admit: false, reason: "retired" },
+         _ => PublishGate { admit: true, reason: "ok" },
+     }
++}
++
++/// 🤐️ Whether a replica publishes nothing at all because of its own retirement record (schema `PublishClosedCase`, twin of `publishClosedV1`): while the record is in force, and after a lift until a person joined again receive-only.
++pub fn publish_closed(retirement: Option<(&str, bool)>, resynced: Option<&str>, rebaselining: bool) -> bool {
++    retirement.is_some_and(|(_, retired)| retired || !rebaselining && lift_resync_verdict(retirement, resynced) == "resync")
+ }
+ 
+ /// ♻️ A number of the schema `RetirementPolicy`.
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs	2026-12-23 07:39:28
+@@ -462,11 +462,19 @@
+ }
+ 
+ #[test]
+-fn retired_puts_follow_the_shared_vectors() {
+-    for row in fixture()["retiredPuts"].as_array().unwrap() {
++fn retired_events_follow_the_shared_vectors() {
++    for row in fixture()["retiredEvents"].as_array().unwrap() {
+         let record = row["retirement"].as_object().map(|each| (each["hlc"].as_str().unwrap(), each["retired"].as_bool().unwrap()));
+-        let verdict = retired_put_verdict(record, row["hlc"].as_str().unwrap(), row["pathHadHead"].as_bool().unwrap());
++        let verdict = retired_event_verdict(record, row["hlc"].as_str().unwrap());
+         assert_eq!((verdict.admit, verdict.reason), (row["admit"].as_bool().unwrap(), row["reason"].as_str().unwrap()), "{}", row["name"]);
++    }
++}
++
++#[test]
++fn publishing_is_closed_as_the_shared_vectors_say() {
++    for row in fixture()["publishClosed"].as_array().unwrap() {
++        let record = row["retirement"].as_object().map(|each| (each["hlc"].as_str().unwrap(), each["retired"].as_bool().unwrap()));
++        assert_eq!(publish_closed(record, row["resynced"].as_str(), row["rebaselining"].as_bool().unwrap()), row["closed"].as_bool().unwrap(), "{}", row["name"]);
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 07:39:28
+@@ -5,7 +5,7 @@
+ use semio_framework_replica_engine_drift::{change_repair, read_repair, DiskReads, Incomplete, Mode, ReadPort, RepairState, Scan, Work};
+ use semio_framework_replica_boundary::{hash::hash_file, ignore::Ignore, policy::{machine_local, refuse_path}};
+ use semio_framework_replica_journal::{event::{Entry, Event, Kind, Operation}, hlc::{self, Clock}, store::{list_origins, store_paths}, Error as JournalError};
+-use semio_framework_replica_tiers::{CatchUp, CatchUpJournal, stale_hold_release_verdict, stale_writer_holds, stale_writer_grace_seconds, breach_authority_verdict, automatic_order, rebaseline_discard_verdict, rebaseline_edit_verdict, register_lag_verdict, publish_ground_verdict, PUBLISH_GROUND_RETRY_MILLISECONDS, REGISTER_LAG_CHECK_MILLISECONDS, REBASELINE_FILE, fallback_code, held_stays_held, ring_holds, JUMP_MEMO, RING_MEMO, minimum_publish_code, publish_check_seconds, new_path_put_verdict, probation_put_verdict, publish_gate_verdict, retired_put_verdict, EchoRecord, PublishGate, PublishObservation};
++use semio_framework_replica_tiers::{CatchUp, CatchUpJournal, stale_hold_release_verdict, stale_writer_holds, stale_writer_grace_seconds, breach_authority_verdict, automatic_order, rebaseline_discard_verdict, rebaseline_edit_verdict, register_lag_verdict, publish_ground_verdict, PUBLISH_GROUND_RETRY_MILLISECONDS, REGISTER_LAG_CHECK_MILLISECONDS, REBASELINE_FILE, fallback_code, held_stays_held, ring_holds, JUMP_MEMO, RING_MEMO, minimum_publish_code, publish_check_seconds, new_path_put_verdict, probation_put_verdict, publish_gate_verdict, retired_event_verdict, EchoRecord, PublishGate, PublishObservation};
+ use semio_framework_watch_policy::ChurnGate;
+ use serde_json::{json, Value};
+ 
+@@ -55,6 +55,15 @@
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum DriftStart { Begun, Busy }
+ 
++/// 🧭️ Writes the rebaseline marker of the worktree of `settings` atomically, with what asked for it.
++pub fn mark_rebaseline_at(settings: &Settings, why: Value) {
++    let marker = absolute(&settings.worktree, REBASELINE_FILE);
++    let temp = marker.with_extension("json.tmp");
++    let mut value = serde_json::json!({"version": 1, "sequence": 0, "atMs": wall(settings)});
++    if let (Some(target), Some(extra)) = (value.as_object_mut(), why.as_object()) { for (key, item) in extra { target.insert(key.clone(), item.clone()); } }
++    if marker.parent().is_some_and(|parent| fs::create_dir_all(parent).is_ok()) && fs::write(&temp, value.to_string()).is_ok() { let _ = fs::rename(&temp, &marker); }
++}
++
+ /// 🪞️ One replica: its files, the manifest folded from every origin, the read cursors and the clock.
+ pub struct Replica {
+     pub settings: Settings,
+@@ -112,7 +121,6 @@
+     pub echo_restores: HashSet<String>,
+     pub kept_edits: HashMap<String, u64>,
+     pub kept_marks: HashMap<String, (u64, Option<String>)>,
+-    pub held_edits: HashSet<String>,
+     pub publish_gates: HashMap<String, (u64, PublishGate, Option<u64>)>,
+     /// 🔓️ The last `HELD_LINE_DEPTH` contents of each (origin, path) that the publish gate saw, held or not: a put whose base and head both lie in the line continues the own line of the origin (`held_stays_held` `chain`); bounded by `HELD_LINES` paths.
+     pub held_lines: HashMap<(String, String), Vec<String>>,
+@@ -235,7 +243,7 @@
+         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
+         let (now, started_ms) = (settings.now.clone(), (settings.now)());
+         let saved = read_repair(&settings.worktree, &settings.origin).unwrap_or_default();
+-        let mut replica = Self { drift_stop: saved.stopped, stop_news: None, repair_work: None, repair_copy: None, sweep_copy: None, catch_up: None, awake: None, save_in_parts: false, saving: None, saved_ticket: 0, clearing: None, refold_save: None, repair_reads: std::sync::Arc::new(DiskReads), sweep_scan: None, unexplained: saved.unexplained, accepted_lines: saved.accepted, before: None, drift_refold: false, content_hash: None, files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, local_skipped: 0, replay_budget: None, history_wait: None, history: Default::default(), history_blobs: HashMap::new(), waiting: Default::default(), undiscovered: false, pending_shown: String::new(), probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), prestaged: HashMap::new(), compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
++        let mut replica = Self { drift_stop: saved.stopped, stop_news: None, repair_work: None, repair_copy: None, sweep_copy: None, catch_up: None, awake: None, save_in_parts: false, saving: None, saved_ticket: 0, clearing: None, refold_save: None, repair_reads: std::sync::Arc::new(DiskReads), sweep_scan: None, unexplained: saved.unexplained, accepted_lines: saved.accepted, before: None, drift_refold: false, content_hash: None, files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, local_skipped: 0, replay_budget: None, history_wait: None, history: Default::default(), history_blobs: HashMap::new(), waiting: Default::default(), undiscovered: false, pending_shown: String::new(), probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), prestaged: HashMap::new(), compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
+         let loaded = restored.is_some();
+         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
+@@ -537,13 +545,7 @@
+     fn kept_rows(&self) -> usize { self.files.iter().filter(|(path, known)| known.mtime_ms == 0.0 && known.seen_ms.is_none() && matches!(known.entry.operation, Operation::Put { .. })).count() }
+ 
+     /// 🧭️ Writes the rebaseline marker with what asked for it (twin of `markRebaselineV1`): from now on the replica runs receive-only until it caught up and compared every head with the tree.
+-    pub fn mark_rebaseline(&self, why: Value) {
+-        let marker = absolute(&self.settings.worktree, REBASELINE_FILE);
+-        let temp = marker.with_extension("json.tmp");
+-        let mut value = serde_json::json!({"version": 1, "sequence": 0, "atMs": wall(&self.settings)});
+-        if let (Some(target), Some(extra)) = (value.as_object_mut(), why.as_object()) { for (key, item) in extra { target.insert(key.clone(), item.clone()); } }
+-        if marker.parent().is_some_and(|parent| fs::create_dir_all(parent).is_ok()) && fs::write(&temp, value.to_string()).is_ok() { let _ = fs::rename(&temp, &marker); }
+-    }
++    pub fn mark_rebaseline(&self, why: Value) { mark_rebaseline_at(&self.settings, why) }
+ 
+ 
+     /// 🚨️ The probation breaches this replica may write as retirement records now (`confirm_breaches`, schema `BreachAuthorityCase`): none while it is retired, incomplete or not caught up with every origin head (a fresh joiner judges a put against the part of the fleet it folded so far: g1-m20 retired g1-m14 on 14 Dec 17:44 with a head it did not have yet); once it is, each pending breach is judged again against the head it now has and only a put that is still neither the head nor its fast-forward is written.
+@@ -561,15 +563,12 @@
+         confirmed
+     }
+ 
+-    /// 🚷️ Drops what `origin` published after its own retirement (`retired_put_verdict`, first puts of new paths stay) and, on probation, every put or delete that is neither identical to the head nor its fast-forward (`probation_put_verdict`), audits it in `.cache/f/held-stale.jsonl`, queues `probation_breaches` and notes one finding; twin of `refuseRetiredPuts`, see `ProbationPutCase` in the tiers schema.
++    /// 🚷️ Drops the puts, deletes and links that `origin` published after its own retirement (`retired_event_verdict`) and, on probation, every put or delete that is neither identical to the head nor its fast-forward (`probation_put_verdict`), audits them in `.cache/f/held-stale.jsonl`, queues `probation_breaches` and notes one finding; twin of `refuseRetiredPuts`, see `ProbationPutCase` in the tiers schema.
+     fn refuse_retired_puts(&mut self, origin: &str, events: Vec<Event>) -> Vec<Event> {
+-        if !events.iter().any(|event| matches!(event.operation, Operation::Put { .. } | Operation::Delete)) { return events; }
++        if events.is_empty() { return events; }
+         let now = wall(&self.settings);
+-        if !self.retirements.get(origin).is_some_and(|(at, _)| now.saturating_sub(*at) < 5_000) {
+-            let found = self.read_retirement(origin);
+-            self.retirements.insert(origin.to_owned(), (now, found));
+-        }
+-        let record = self.retirements[origin].1.clone();
++        let record = self.read_retirement(origin);
++        self.retirements.insert(origin.to_owned(), (now, record.clone()));
+         let Some((since, retired, until)) = record else { self.faults.resolve_retired_puts(origin); return events };
+         let probation = !retired && until.is_some_and(|until| now < until);
+         if !retired && !probation { self.faults.resolve_retired_puts(origin); return events; }
+@@ -580,12 +579,12 @@
+             let sha256 = match &event.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None };
+             let deleting = matches!(event.operation, Operation::Delete);
+             let admitted = match (&sha256, probation) {
+-                (Some(_), false) => retired_put_verdict(Some((since.as_str(), true)), &event.hlc, seen.contains_key(&event.path) || self.manifest.contains_key(&event.path)).admit,
++                (_, false) => retired_event_verdict(Some((since.as_str(), true)), &event.hlc).admit,
+                 (_, true) if (sha256.is_some() || deleting) => { let held = self.base_is_held(&event.path, event.base.as_deref()); let first = probation_put_verdict(Some((since.as_str(), false, until)), now, &event.hlc, head.as_deref(), sha256.as_deref(), event.base.as_deref(), held, false).admit; first || (event.base.is_some() && probation_put_verdict(Some((since.as_str(), false, until)), now, &event.hlc, head.as_deref(), sha256.as_deref(), event.base.as_deref(), held, self.publisher_guarded(origin)).admit) },
+                 _ => true,
+             };
+             if admitted { seen.insert(event.path.clone(), sha256); kept.push(event); continue; }
+-            self.audit_held(json!({"version": 1, "wallMs": now, "origin": origin, "hlc": event.hlc, "path": event.path, "operation": if deleting { "delete" } else { "put" }, "sha256": sha256, "base": event.base, "head": head, "reason": if probation { "probation" } else { "retired-origin" }}));
++            self.audit_held(json!({"version": 1, "wallMs": now, "origin": origin, "hlc": event.hlc, "path": event.path, "operation": match &event.operation { Operation::Put { .. } => "put", Operation::Delete => "delete", Operation::Link { .. } => "link" }, "sha256": sha256, "base": event.base, "head": head, "reason": if probation { "probation" } else { "retired-origin" }}));
+             if first.is_none() { first = Some((event.path.clone(), event.hlc.clone(), sha256.clone(), event.base.clone())); }
+             self.judged.keep(&event.path, &event.hlc, true);
+             dropped += 1;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 07:39:28
+@@ -918,11 +918,7 @@
+     time.set(time.get() + 1_000);
+     settle(&mut [&mut a, &mut b], 2);
+     assert_eq!((read(&sa), read(&sb)), ("before".to_owned(), "before".to_owned()));
+-    assert_eq!(fs::read_to_string(sb.worktree.join("n.txt")).unwrap(), "first put of a new path");
+-    stale_event_at(&store, "m05", "n.txt", time.get() + 1, "modified after its first put", Some(&sha_of("first put of a new path")));
+-    time.set(time.get() + 1_000);
+-    settle(&mut [&mut a, &mut b], 2);
+-    assert_eq!(fs::read_to_string(sb.worktree.join("n.txt")).unwrap(), "first put of a new path");
++    assert!(!sb.worktree.join("n.txt").exists(), "a retired origin publishes nothing, a first put included");
+     assert!(b.manifest.get("v.txt").is_some_and(|entry| matches!(&entry.operation, Operation::Put { sha256, .. } if *sha256 == sha_of("before"))));
+     let audit = fs::read_to_string(sb.worktree.join(".cache").join("f").join("held-stale.jsonl")).unwrap();
+     assert!(audit.lines().any(|line| line.contains("retired-origin") && line.contains(&sha_of("stale"))));
+@@ -1723,6 +1719,8 @@
+     retire_origin(&store, "b", time.get(), true);
+     time.set(time.get() + 6_000);
+     let lifted = retire_origin(&store, "b", time.get(), false);
++    assert_eq!(b.publish_all().unwrap().published, 0, "a lift alone opens nothing");
++    b.mark_rebaseline(serde_json::json!({"by": "lift", "hlc": lifted}));
+     let before = b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count();
+     let mut published = 0;
+     let marker = sb.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
+@@ -1766,8 +1764,8 @@
+     if retired_first { b.follow_once().unwrap(); }
+     time.set(time.get() + 5_000);
+     put(&sb.worktree, "plants/ash.json", edit, seconds + 5);
+-    if b.receive_only { b.publish_new_paths(&["plants/ash.json".to_owned()]).unwrap(); } else { b.publish_all().unwrap(); }
+-    assert_eq!(published_by(&store, "b", edit), !retired_first, "the edit is published exactly when the retirement was not yet seen");
++    b.publish_all().unwrap();
++    assert!(!published_by(&store, "b", edit), "a retired origin publishes nothing, whether it saw its retirement or not");
+     time.set(time.get() + 5_000);
+     put(&sa.worktree, "plants/ash.json", "\"stale regress of a\"", seconds + 10);
+     a.publish_all().unwrap();
+@@ -1779,7 +1777,7 @@
+ }
+ 
+ #[test]
+-fn a_retired_origins_edit_made_before_it_saw_its_retirement_is_published_and_one_made_after_never_is_and_survives() {
++fn a_retired_origin_publishes_nothing_whether_it_saw_its_retirement_or_not_and_the_seen_edit_survives() {
+     retired_edit(false);
+     retired_edit(true);
+ }
+@@ -2154,13 +2152,12 @@
+     time.set(now + 6_000);
+     b.judge_loaded_manifest().unwrap();
+     assert!(b.proof_active() && b.publish_blocked(), "a retired replica waits for its proof");
+-    assert_eq!(b.publish_new_paths(&doomed).unwrap().published, 0, "no lost path goes out as a new path");
+-    assert_eq!(b.publish_paths(&doomed).unwrap().published, 0);
++    assert_eq!(b.publish_paths(&doomed).unwrap().published, 0, "no lost path goes out");
+     assert_eq!(events(&sa.store, "b"), before, "nothing was written to the journal of the retired replica");
+     let mut turns = 0;
+-    while (b.proof_active() || b.refold_active()) && turns < 200 { time.set(time.get() + 30_000); b.follow_once().unwrap(); assert_eq!(b.publish_new_paths(&doomed).unwrap().published, 0, "nothing goes out while the proof or the refold runs"); turns += 1; }
++    while (b.proof_active() || b.refold_active()) && turns < 200 { time.set(time.get() + 30_000); b.follow_once().unwrap(); assert_eq!(b.publish_paths(&doomed).unwrap().published, 0, "nothing goes out while the proof or the refold runs"); turns += 1; }
+     assert!(!b.proof_active() && !b.refold_active(), "the proof and the refold ended");
+-    assert_eq!(b.publish_new_paths(&doomed).unwrap().published, 0, "after the proof the paths are known heads with the same content");
++    assert_eq!(b.publish_paths(&doomed).unwrap().published, 0, "after the proof the paths are known heads with the same content");
+     assert_eq!(events(&sb.store, "b"), before);
+ }
+ 
+@@ -2176,7 +2173,7 @@
+     assert!(b.publish_blocked());
+     let fresh = "d1/brand-new.txt".to_owned();
+     put(&b.settings.worktree, &fresh, "new", now / 1_000);
+-    assert_eq!(b.publish_new_paths(&[fresh.clone()]).unwrap().published, 0);
++    assert_eq!(b.publish_paths(&[fresh.clone()]).unwrap().published, 0);
+     assert_eq!(b.publish_all().unwrap().published, 0);
+ }
+ 
+@@ -2625,7 +2622,8 @@
+     }
+     time.set(time.get() + 61_000);
+     assert!(!b.sync_complete(), "a marker and a gap: not complete");
+-    retire_origin(&store, "b", time.get(), false);
++    let lifted = retire_origin(&store, "b", time.get(), false);
++    b.mark_rebaseline(serde_json::json!({"by": "lift", "hlc": lifted}));
+     put(&sb.worktree, "new.txt", "fresh", seconds + 7);
+     let before = b.manifest.values().filter(|entry| entry.hlc.ends_with("-b")).count();
+     let mut published = 0;
+@@ -3410,7 +3408,7 @@
+ }
+ 
+ #[test]
+-fn a_retired_sender_publishes_only_the_first_put_of_paths_without_head_or_tombstone() {
++fn a_retired_replica_publishes_nothing_until_it_joined_again_receive_only() {
+     let (store, time) = faulty_world();
+     let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+     let seconds = time.get() / 1_000;
+@@ -3419,23 +3417,27 @@
+     a.publish_all().unwrap();
+     let mut b = Replica::open(sb.clone()).unwrap();
+     settle(&mut [&mut a, &mut b], 2);
+-    time.set(time.get() + 2_000);
++    retire_origin(&store, "a", time.get(), true);
++    time.set(time.get() + 6_000);
+     let seconds = time.get() / 1_000;
+     put(&sa.worktree, "v.txt", "modified while retired", seconds);
+-    put(&sa.worktree, "fresh/n.txt", "new while retired", seconds);
+-    let paths = vec!["v.txt".to_owned(), "fresh/n.txt".to_owned()];
+-    assert!(a.new_path("fresh/n.txt") && !a.new_path("v.txt"));
+-    let report = a.publish_new_paths(&paths).unwrap();
+-    assert_eq!(report.published, 1);
+-    assert_eq!(a.held_edits, ["v.txt".to_owned()].into_iter().collect());
++    put(&sa.worktree, "parked.txt", "new while retired", seconds);
++    assert_eq!(a.publish_all().unwrap().published, 0);
++    time.set(time.get() + 2_000);
++    let lifted = retire_origin(&store, "a", time.get(), false);
++    time.set(time.get() + 6_000);
++    assert_eq!(a.publish_all().unwrap().published, 0, "a lift alone opens nothing");
++    a.mark_rebaseline(serde_json::json!({"by": "lift", "hlc": lifted}));
++    let marker = sa.worktree.join(".cache").join("f").join("boot").join("rebaseline.json");
++    let mut published = 0;
++    for _ in 0..10 { a.follow_once().unwrap(); published += a.publish_all().unwrap().published; if !marker.exists() { break; } }
++    assert!(!marker.exists(), "the receive-only pass ended");
++    published += a.publish_all().unwrap().published;
++    assert_eq!(published, 0, "what the journals do not have is not published");
+     b.follow_once().unwrap();
+-    assert_eq!(fs::read_to_string(sb.worktree.join("fresh").join("n.txt")).unwrap(), "new while retired");
++    assert!(!sb.worktree.join("parked.txt").exists());
+     assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "one");
+-    time.set(time.get() + 2_000);
+-    let seconds = time.get() / 1_000;
+-    put(&sa.worktree, "fresh/n.txt", "modified after its first put", seconds);
+-    assert_eq!(a.publish_new_paths(&paths).unwrap().published, 0);
+-    assert_eq!(a.publish_paths(&paths).unwrap().published, 2);
++    assert!(lost(&sa.worktree).iter().any(|name| name.ends_with("parked.txt")), "its copy is kept under lost/");
+ }
+ 
+ #[test]
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json	2026-12-23 07:39:28
+@@ -62,8 +62,8 @@
+    "de": "Die Replikation wurde fortgesetzt ({cause}): Dateien, die älter als dieser Zeitpunkt sind und frühere Flottenstände wiederholen, werden als veraltet zurückgehalten."
+   },
+   "daemon.retired": {
+-   "en": "This origin is retired: the daemon only receives and publishes new paths.",
+-   "de": "Dieser Ursprung ist stillgelegt: der Daemon empfängt nur und veröffentlicht nur neue Pfade."
++   "en": "This origin is retired: the daemon only receives and publishes nothing.",
++   "de": "Dieser Ursprung ist stillgelegt: der Daemon empfängt nur und veröffentlicht nichts."
+   },
+   "daemon.unretired": {
+    "en": "This origin is no longer retired.",
+@@ -104,10 +104,6 @@
+   "daemon.slow-turn": {
+    "en": "A loop turn took {milliseconds} ms: {phases}.",
+    "de": "Ein Schleifendurchlauf dauerte {milliseconds} ms: {phases}."
+-  },
+-  "daemon.retired-unpublished": {
+-   "en": "{count} local edit(s) of existing paths are NOT published while this origin is retired and exist on this disk only (first: {path}); peer content of these paths replaces them unless the origin is lifted.",
+-   "de": "{count} lokale Änderung(en) bestehender Pfade werden NICHT veröffentlicht, solange dieser Ursprung stillgelegt ist, und liegen nur auf dieser Platte (erste: {path}); Inhalt der Peers für diese Pfade ersetzt sie, solange der Ursprung nicht freigegeben ist."
+   },
+   "daemon.authority.progress": {
+    "en": "Answering the stale puts of other machines with the authoritative content: {done} republished, {waiting} waiting.",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 07:39:28
+@@ -299,17 +299,6 @@
+ /// 🛡️ How long the attestation round of the loop thread waits after it cost `cost` milliseconds: `attestMilliseconds` at least, and long enough that the round takes at most `attestDutyPercent` of the turns, but never longer than `attestMaximumMilliseconds` (below the age at which the duties thread attests `sync: false`). A round that costs seconds on a table of hundreds of thousands of rows must not take the time the apply of the queue needs (m06: 7 s of every 12 s).
+ pub(crate) fn attest_gap_of(cost: u64) -> u64 { pace("attestMilliseconds").max(cost.saturating_mul(100 / pace("attestDutyPercent") - 1).min(pace("attestMaximumMilliseconds"))) }
+ 
+-/// 🛬️ One follow turn of the daemon: applies the queue in slices of `followSliceMilliseconds` while the disk allows it; a retired origin runs only this turn, so its tree keeps up with the fleet while it publishes nothing. Returns whether the tree changed.
+-/// 🚶️ One bounded step of the walk of a retired replica: publishes the new paths from `cursor` on in steps of `step` paths and stops once `more` answers false (asked after at least one step), so the follow of the same turn keeps at least half of it; the loop passes the spending of `walkTurnMilliseconds`, a test passes a count of steps. Returns where it stopped, how many it published and the error that ended it.
+-pub(crate) fn walk_turn(replica: &mut Replica, paths: &[String], cursor: usize, more: &mut dyn FnMut() -> bool, step: usize) -> (usize, u64, Option<EngineError>) {
+-    let (mut end, mut published) = (cursor, 0u64);
+-    while end < paths.len() && (end == cursor || more()) {
+-        let next = (end + step.max(1)).min(paths.len());
+-        match replica.publish_new_paths(&paths[end..next]) { Ok(done) => { published += done.published; end = next; } Err(error) => return (end, published, Some(error)) }
+-    }
+-    (end, published, None)
+-}
+-
+ /// 🚰️ Whether the replica drains (`queued` counts the open queue only: the unappliable ones wait for something else, so counting them kept every receive-only replica draining and its lift of the rebaseline held back forever): it is receive-only with paths still to apply or a compare still running, or at least `catchUpQueue` paths wait. A draining replica spends its turn on the apply (`drainFollowSliceMilliseconds`), publishes nothing that cannot be published yet and runs the watch and git duties only every `drainDutyMilliseconds` (vectors `🧪️tests/drain-policy.json`).
+ pub(crate) fn drains(receive_only: bool, rebasing: bool, queued: usize) -> bool { (receive_only && (queued > 0 || rebasing)) || queued as u64 >= pace("catchUpQueue") }
+ 
+@@ -376,6 +365,7 @@
+     (verifying && idle).then_some(poll.max(cost.min(cap)))
+ }
+ 
++/// 🛬️ One follow turn of the daemon: applies the queue in slices of `followSliceMilliseconds` while the disk allows it; a retired origin runs only this turn, so its tree keeps up with the fleet while it publishes nothing. Returns whether the tree changed.
+ fn follow_slice(replica: &mut Replica, disk: &std::cell::RefCell<DiskGuard>, failures: &mut Failures, tree: &mut epoch::Epoch, due: &mut u64, now: u64, draining: bool, verifying: bool, cancelled: &dyn Fn() -> bool, emit: &mut dyn FnMut(Value)) -> Result<bool, EngineError> {
+     let (sliced, mut changed) = (Instant::now(), false);
+     while now >= *due {
+@@ -487,30 +477,6 @@
+             match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, false, cancelled, &mut *emit) {
+                 Ok(changed) => { failures.streak = 0; if changed { dirty = true; busy = true; } }
+                 Err(error) => { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
+-            }
+-            phase.mark("walk");
+-            let slice = Instant::now();
+-            if walk.is_none() && now >= clock.walk { walk = Some(WalkRun { walker: Walker::new(), paths: Vec::new(), scanned: false, cursor: 0, spent: 0, published: 0, deleted: 0, held: false, started: now, uninterrupted: working }); clock.walk = u64::MAX; }
+-            if let Some(run) = walk.as_mut() {
+-                if !run.scanned {
+-                    if let Some(paths) = replica.walk_step(&mut run.walker, cancelled, Duration::from_millis(pace("walkSliceMilliseconds"))) { run.paths = paths; run.scanned = true; }
+-                } else if run.cursor < run.paths.len() {
+-                    replica.sampling = false;
+-                    let (end, published, failed) = walk_turn(replica, &run.paths, run.cursor, &mut || slice.elapsed() < Duration::from_millis(pace("walkTurnMilliseconds")), pace("walkStepChunk") as usize);
+-                    replica.sampling = true;
+-                    run.published += published;
+-                    run.cursor = end;
+-                    if let Some(error) = failed { failures.note(kind_of(&error), now); emit(notice("error", "daemon.error", &[("reason", text_of(&error))])); }
+-                }
+-                run.spent += slice.elapsed().as_millis() as u64;
+-                if run.scanned && run.cursor >= run.paths.len() {
+-                    let run = walk.take().unwrap();
+-                    clock.walk = wall_ms() + walk_every.max(run.spent * (100 / pace("walkDutyPercent") - 1));
+-                    let held = std::mem::take(&mut replica.held_edits);
+-                    if let Some(first) = held.iter().next() { emit(notice("blocked", "daemon.retired-unpublished", &[("count", held.len().to_string()), ("path", first.clone())])); }
+-                    if run.published > 0 { dirty = true; tree.bump(); emit(notice("published", "daemon.published", &[("published", run.published.to_string()), ("deleted", "0".to_owned()), ("waited", "0".to_owned())])); }
+-                }
+-                busy = true;
+             }
+         }
+         if working {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs	2026-12-23 07:39:28
+@@ -426,41 +426,6 @@
+     assert!(record["step"] == "refresh-fold" && record["done"] == 7 && record["total"] == 40, "the beat names the step and the progress: {record}");
+ }
+ 
+-#[test]
+-fn a_long_walk_of_a_retired_replica_leaves_follow_at_least_half_of_every_turn_and_the_waiting_rows_arrive() {
+-    use semio_framework_replica_engine_follow::Budget;
+-    let _serial = serial();
+-    let store = temp("wkstore");
+-    let (a, b) = (temp("wka"), temp("wkb"));
+-    let settings = |worktree: &Path, origin: &str| semio_framework_replica_engine_base::Settings { worktree: worktree.to_owned(), store: store.clone(), origin: origin.into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
+-    for index in 0..300 { let file = a.join(format!("rows/f{index}.txt")); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, format!("row {index}")).unwrap(); }
+-    let mut writer = semio_framework_replica_engine::Replica::open(settings(&a, "walk-a")).unwrap();
+-    assert_eq!(writer.publish_all().unwrap().published, 300);
+-    for index in 0..1500 { let file = b.join(format!("local/l{index}.dat")); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, vec![index as u8; 512]).unwrap(); }
+-    let mut replica = semio_framework_replica_engine::Replica::open(settings(&b, "walk-b")).unwrap();
+-    let paths: Vec<String> = (0..1500).map(|index| format!("local/l{index}.dat")).collect();
+-    let (stop, room) = (|| false, |_: u64| true);
+-    let (mut cursor, mut turns, mut applied) = (0usize, 0u32, 0u64);
+-    let steps_a_turn = 4usize;
+-    let step = 16usize;
+-    while replica.open_queue() > 0 || cursor < paths.len() {
+-        let followed = replica.follow_within(&Budget { paths: usize::MAX - 1, slice: Some(Duration::from_millis(30)), stop: &stop, room: &room }).unwrap();
+-        applied += followed.applied;
+-        turns += 1;
+-        if cursor >= paths.len() { continue; }
+-        let mut steps = 1usize;
+-        let (end, published, error) = super::walk_turn(&mut replica, &paths, cursor, &mut || { let more = steps < steps_a_turn; steps += 1; more }, step);
+-        assert!(error.is_none());
+-        assert!(end - cursor <= steps_a_turn * step, "a walk turn walked {} paths: no more than {steps_a_turn} steps of {step}", end - cursor);
+-        assert!(end > cursor && published <= (end - cursor) as u64, "a walk turn always makes progress");
+-        cursor = end;
+-        assert!(turns < 2000, "the rows did not arrive in bounded turns");
+-    }
+-    assert_eq!(applied, 300);
+-    assert!(turns >= (paths.len() / (steps_a_turn * step)) as u32, "the walk was cut into turns of at most {} paths, took {turns}", steps_a_turn * step);
+-    for index in 0..300 { assert_eq!(fs::read_to_string(b.join(format!("rows/f{index}.txt"))).unwrap(), format!("row {index}")); }
+-}
+-
+ /// 🚰️ A row without a manifest entry cannot be applied: it may neither keep a receive-only replica draining nor hold its publish, because the lift of the rebaseline runs inside that publish.
+ #[test]
+ fn unappliable_rows_neither_drain_nor_hold_the_rebaseline_lift() {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧾️summary/🦀️.rs	2026-12-23 07:39:28
+@@ -99,7 +99,7 @@
+         let sizes = segments_of(&directory);
+         (count, segments, bytes) = (count + 1, segments + sizes.len() as u64, bytes + sizes.values().sum::<u64>());
+         let retirement = json_of(&paths.origins.join(&name).join("retired.json")).filter(|record| record["retired"] == true);
+-        if name == origin { if let Some(record) = &retirement { retired = json!({"by": record["by"], "reason": record["reason"], "wallMs": record["wallMs"]}); } }
++        if name == origin { if let Some(record) = json_of(&paths.origins.join(&name).join("retired.json")) { retired = json!({"by": record["by"], "reason": record["reason"], "wallMs": record["wallMs"], "hlc": record["hlc"], "retired": record["retired"]}); } }
+         let Ok(Some(head)) = read_head(store, &name) else { continue };
+         let (events, behind, rejoin) = if name == origin || retirement.is_some() { (0, 0, false) } else { lag(&directory, &sizes, cursors.get(&name).copied(), head.segment, head.bytes, head.events) };
+         origins.push(json!({"origin": name, "behindEvents": events, "behindBytes": behind, "lastHlc": head.hlc, "ageSeconds": parse_hlc(&head.hlc).ok().map(|parsed| now.saturating_sub(parsed.ms) / 1000), "rejoinRequired": rejoin, "retired": retirement.is_some()}));
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs	2026-12-23 07:39:28
+@@ -18,6 +18,7 @@
+     fn reassert_authority(&mut self, requests: &[Request]) -> Result<Outcome, Error> {
+         let mut outcome = Outcome::default();
+         if requests.is_empty() { return Ok(outcome); }
++        if self.closed() { outcome.skipped.insert("retired", requests.len() as u64); return Ok(outcome); }
+         if self.publish_blocked() || self.publish_ground() != "ok" || self.rebaseline_active() { outcome.retry = requests.to_vec(); return Ok(outcome); }
+         let (mut events, mut updates): (Vec<Event>, Vec<(String, Known)>) = (Vec::new(), Vec::new());
+         for request in requests {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs	2026-12-23 07:39:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs	2026-12-23 07:39:28
+@@ -3,9 +3,10 @@
+ 
+ use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_apply::{durable, merge::{merge_file, Outcome as Merged, Reason}};
+-use semio_framework_replica_boundary::{case::fold_path, hash::hash_file, policy::{link_refusal, machine_local, shared}};
++use semio_framework_replica_boundary::{case::fold_path, hash::hash_file, policy::{link_refusal, shared}};
+ use semio_framework_replica_engine::{hlc_age_seconds, hlc_origin, never, Replica, Report};
+-use semio_framework_replica_engine_base::{Error, Known, absolute, executable_of, mtime_of, policy, wall};
++use semio_framework_replica_engine::mark_rebaseline_at;
++use semio_framework_replica_engine_base::{Settings, Error, Known, absolute, executable_of, mtime_of, policy, wall};
+ use semio_framework_replica_engine_compare as compare;
+ use semio_framework_replica_engine_follow as follow;
+ use semio_framework_replica_engine_gate as gate;
+@@ -17,7 +18,7 @@
+ use semio_framework_replica_journal::{blob::blob_path, faults, hlc, lineage, append::append_events_marked, blob::{StoreOptions, note_refused_path, store_blob}, event::{Entry, Event, Kind, Operation}, store::{ensure_directory, store_paths}};
+ use semio_framework_replica_conflicts as conflicts;
+ use semio_framework_replica_git::{committed::{committed_blobs, Committed}, history_paths, runner::Process};
+-use semio_framework_replica_tiers::{EchoVerdict, OWN_RECORD_FRESH_MILLISECONDS, ancestry_policy, blind_put_policy, applied_run_continuous, kept_burst, kept_burst_policy, kept_reapply, put_base_verdict, kept_reapply_mode, kept_clash_older_policy, kept_clash_verdict, blind_put_verdict, content_first_seen, git_blob_id, replay_verdict, file_before_apply, kept_edit_verdict, publish_base_verdict, REBASELINE_FILE, RESYNCED_FILE, echo_revert_verdict, echo_revert_window_seconds, jump_leftover, lift_resync_verdict, rebaseline_verdict, ring_holds, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, stale_writer_grace_seconds, stale_writer_holds, unproven_revert_is_stale};
++use semio_framework_replica_tiers::{EchoVerdict, OWN_RECORD_FRESH_MILLISECONDS, ancestry_policy, blind_put_policy, applied_run_continuous, kept_burst, kept_burst_policy, kept_reapply, put_base_verdict, kept_reapply_mode, kept_clash_older_policy, kept_clash_verdict, blind_put_verdict, content_first_seen, git_blob_id, replay_verdict, file_before_apply, kept_edit_verdict, publish_base_verdict, REBASELINE_FILE, RESYNCED_FILE, echo_revert_verdict, echo_revert_window_seconds, jump_leftover, lift_resync_verdict, publish_closed, rebaseline_verdict, ring_holds, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, stale_writer_grace_seconds, stale_writer_holds, unproven_revert_is_stale};
+ use semio_framework_watch_policy::Admit;
+ use serde_json::{Value, json};
+ use std::{fs, io, collections::{BTreeMap, HashMap, HashSet}, path::Path};
+@@ -33,15 +34,12 @@
+     fn publish_all(&mut self) -> Result<Report, Error>;
+     /// 📤️ Publishes the given paths: a changed file or link becomes a put or link event, a vanished one a delete event; an unchanged one is skipped, a file whose bytes did not change but whose stamp did is only touched.
+     fn publish_paths(&mut self, paths: &[String]) -> Result<Report, Error>;
+-    /// 🌱️ What a retired origin still publishes (twin of `publishNewPathsV1`; `held_edits` collects the paths it leaves unpublished because their file differs from what it applied, for the daemon to report once per walk): the first put of every given path this replica knows no head or tombstone of, nothing else (no modification, no delete, no reasserted path). A first put cannot overwrite anything and so cannot be stale, while the tree of a retired origin may be older than the fleet in every path it has a head of; the receivers admit exactly these puts (`retired_put_verdict`, reason `new-path`).
+-    fn publish_new_paths(&mut self, paths: &[String]) -> Result<Report, Error>;
+ }
+ 
+ impl Publish for Replica {
+     fn publish_all(&mut self) -> Result<Report, Error> {
+         if self.publish_blocked() { return Ok(Report::default()); }
+         let paths = self.walk_paths(&|| false);
+-        self.lift_resync();
+         let rebasing = self.rebaseline_active();
+         let report = self.publish_paths(&paths)?;
+         if rebasing && report.retry.iter().all(|path| self.unappliable(path)) && self.open_queue() == 0 && self.compare_done() && self.rebaseline_active() { self.rebaseline_lift(); }
+@@ -52,14 +50,19 @@
+         self.watch_unpublished(paths, &report);
+         Ok(report)
+     }
+-    fn publish_new_paths(&mut self, paths: &[String]) -> Result<Report, Error> {
+-        let fresh: Vec<String> = paths.iter().filter(|path| self.new_path(path)).cloned().collect();
+-        let held: Vec<String> = paths.iter().filter(|path| !self.new_path(path) && !machine_local(path) && fs::symlink_metadata(self.settings.worktree.join(path.as_str())).is_ok_and(|meta| meta.is_file() && !self.unchanged(path, &meta))).cloned().collect();
+-        self.held_edits.extend(held);
+-        self.publish_paths(&fresh)
+-    }
+ }
+ 
++/// 🔓️ The receive-only join after a lift that a person asks for with `replica join` (twin of `rejoinLiftedV1`): writes the rebaseline marker with the hlc of the lifted record. A lift alone, also one the fleet made by itself, opens nothing. `false` when there is nothing to open.
++pub fn rejoin_lifted(settings: &Settings) -> bool {
++    let file = settings.store.join("v1").join("origins").join(&settings.origin).join("retired.json");
++    let Some(record) = fs::read_to_string(file).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).filter(|record| record["originId"] == settings.origin.as_str()) else { return false };
++    let Some((hlc, retired)) = record["hlc"].as_str().zip(record["retired"].as_bool()) else { return false };
++    let done = fs::read_to_string(absolute(&settings.worktree, RESYNCED_FILE)).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["hlc"].as_str().map(str::to_owned));
++    if retired || lift_resync_verdict(Some((hlc, retired)), done.as_deref()) != "resync" { return false; }
++    mark_rebaseline_at(settings, serde_json::json!({"by": "lift", "hlc": hlc}));
++    true
++}
++
+ pub(crate) trait PublishSteps {
+     fn publish_pass(&mut self, paths: &[String]) -> Result<Report, Error>;
+     /// 📮️ Keeps `.cache/f/publish-pending.json`, which `status` reads: what the publisher is still deciding on, since when, and how far the history set is; names the files a set left without after the limit (twin of `showPendingV1`).
+@@ -72,8 +75,8 @@
+     /// 🧳️ Whether publishers may mark events with a change set now: every live other origin advertises protocol 4 (twin of `fleetReadsSetsV1`). The answer is kept for 30 seconds; a grouping replica advertises protocol 4 itself.
+     fn fleet_reads_sets(&self) -> bool;
+     fn joining_marker(marker_text: Option<&str>) -> bool;
+-    /// 🔁️ The resync after a lift (twin of `liftResyncV1`): when the own retirement record is lifted (with probation or by `retire --undo`) and not resynced for yet (`lift_resync_verdict`), the rebaseline marker is written with the hlc of the record before anything is published, so the first publish after a lift is the receive-only pass. A record in force is never served from memory, a lifted one or none for `OWN_RECORD_FRESH_MILLISECONDS`.
+-    fn lift_resync(&mut self);
++    /// 🤐️ Whether this replica publishes nothing because of its own retirement record (`publish_closed`). A record in force is never served from memory, a lifted one or none for `OWN_RECORD_FRESH_MILLISECONDS`. Only `replica join` opens a lifted replica again.
++    fn closed(&mut self) -> bool;
+     fn manifest_queued(&self, path: &str) -> bool;
+     fn mint(&mut self) -> Result<String, Error>;
+     /// 🧓️ Raises the `stale-base-write` finding of one held write and logs it as one line of `.cache/f/lost/stale-writes.jsonl` (path, the loser digest with this origin, the head digest with the origin of its hlc), the record the stale-write blocker reporter folds per path; a failing append never fails the publish.
+@@ -280,7 +283,7 @@
+     fn publish_pass(&mut self, paths: &[String]) -> Result<Report, Error> {
+         if self.publish_blocked() { return Ok(Report::default()); }
+         if self.behind() { return Ok(Report { retry: paths.to_vec(), ..Report::default() }); }
+-        self.lift_resync();
++        if self.closed() { (self.lag_marked, self.head_compared) = (false, false); return Ok(Report::default()); }
+         if !self.rebaseline_active() && self.register_lag() {
+             if self.lag_marked { return Ok(Report { retry: paths.to_vec(), ..Report::default() }); }
+             self.lag_marked = true;
+@@ -976,8 +979,7 @@
+         answer
+     }
+     fn joining_marker(marker_text: Option<&str>) -> bool { marker_text.and_then(|text| serde_json::from_str::<Value>(text).ok()).is_some_and(|value| value["by"] == "join") }
+-    fn lift_resync(&mut self) {
+-        if self.rebaseline_active() { return; }
++    fn closed(&mut self) -> bool {
+         let own = self.settings.origin.clone();
+         let now = wall(&self.settings);
+         let fresh = self.retirements.get(&own).is_some_and(|(at, record)| now.saturating_sub(*at) < OWN_RECORD_FRESH_MILLISECONDS && !record.as_ref().is_some_and(|(_, retired, _)| *retired));
+@@ -985,10 +987,9 @@
+             let found = self.read_retirement(&own);
+             self.retirements.insert(own.clone(), (now, found));
+         }
+-        let Some((hlc, retired, _)) = self.retirements[&own].1.clone() else { return };
++        let Some((hlc, retired, _)) = self.retirements[&own].1.clone() else { return false };
+         let done = fs::read_to_string(absolute(&self.settings.worktree, RESYNCED_FILE)).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["hlc"].as_str().map(str::to_owned));
+-        if lift_resync_verdict(Some((hlc.as_str(), retired)), done.as_deref()) != "resync" { return; }
+-        self.mark_rebaseline(serde_json::json!({"by": "lift", "hlc": hlc}));
++        publish_closed(Some((hlc.as_str(), retired)), done.as_deref(), self.rebaseline_active())
+     }
+     fn manifest_queued(&self, path: &str) -> bool {
+         self.manifest.get(path).is_some_and(|entry| self.files.get(path).is_none_or(|known| known.entry.hlc != entry.hlc))

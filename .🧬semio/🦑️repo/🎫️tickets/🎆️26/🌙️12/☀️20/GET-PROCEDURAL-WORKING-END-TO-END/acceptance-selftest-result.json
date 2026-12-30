@@ -1,0 +1,849 @@
+{
+ "build": "b5e7ab5c24a384c1",
+ "site": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/GET-PROCEDURAL-WORKING-END-TO-END/🗑️generated/site-trial-next",
+ "checks": {
+  "2d.1.desk-dark-en": {
+   "result": "fail",
+   "note": "the evaluation did not finish with geometry",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 10
+  },
+  "2d.2.desk-dark-en": {
+   "result": "pass",
+   "note": "switched to de and kept",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 12
+  },
+  "2d.3.desk-dark-en": {
+   "result": "fail",
+   "note": "the preview reports no geometry",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 10
+  },
+  "2d.4.desk-dark-en": {
+   "result": "fail",
+   "note": "the evaluation did not finish with geometry",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 9
+  },
+  "2d.5.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.6.desk-dark-en": {
+   "result": "fail",
+   "note": "neither drag nor double-click adds the node",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 12
+  },
+  "2d.7.desk-dark-en": {
+   "result": "pass",
+   "note": "disconnected in the form and restored (pointer drag between ports not driven: ports have no DOM position)",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 8
+  },
+  "2d.8.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 9
+  },
+  "2d.9.desk-dark-en": {
+   "result": "pass",
+   "note": "added node removed (no slider to drive)",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 10
+  },
+  "2d.10.desk-dark-en": {
+   "result": "pass",
+   "note": "node removed and back",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.11.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.12.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.13.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.14.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 8
+  },
+  "2d.15.desk-dark-en": {
+   "result": "fail",
+   "note": "a click on the drawing selects and marks nothing",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.16.desk-dark-en": {
+   "result": "pass",
+   "note": "p50 17 ms, p95 17 ms, max 33 ms, 119 frames",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 9
+  },
+  "2d.17.desk-dark-en": {
+   "result": "pass",
+   "note": "zoomed",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.18.desk-dark-en": {
+   "result": "fail",
+   "note": "Shift+1 does not bring the drawing back",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 8
+  },
+  "2d.19.desk-dark-en": {
+   "result": "fail",
+   "note": "choosing another show mode changes nothing in the preview",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 9
+  },
+  "2d.20.desk-dark-en": {
+   "result": "fail",
+   "note": "no file was downloaded; the editor says: The graph cannot be shown.",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 67
+  },
+  "2d.21.desk-dark-en": {
+   "result": "fail",
+   "note": "the format list offers none of /PDF|PNG/i (only SVG Drawing)",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.22.desk-dark-en": {
+   "result": "fail",
+   "note": "the format list offers none of /DXF|DWG/i (only SVG Drawing)",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.23.desk-dark-en": {
+   "result": "fail",
+   "note": "the format list offers none of /JSON|Text|TXT/i (only SVG Drawing)",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.24.desk-dark-en": {
+   "result": "fail",
+   "note": "the import adds no source node",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 36
+  },
+  "2d.25.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.26.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.27.desk-dark-en": {
+   "result": "not testable",
+   "note": "no list of browser documents is reachable from this editor",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 6
+  },
+  "2d.28.desk-dark-en": {
+   "result": "pass",
+   "note": "message: “broken.svg” is not a document archive.Close",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.29.desk-dark-en": {
+   "result": "pass",
+   "note": "both schemes, header follows",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 9
+  },
+  "2d.30.desk-dark-en": {
+   "result": "pass",
+   "note": "graph 792x770, preview 648x770",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.L1.desk-dark-en": {
+   "result": "not testable",
+   "note": "no node problem list appeared",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 3
+  },
+  "2d.L2.desk-dark-en": {
+   "result": "fail",
+   "note": "the notice is in the lower half",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 3
+  },
+  "2d.L3.desk-dark-en": {
+   "result": "not testable",
+   "note": "the 2D preview has no compute badge",
+   "errors": [],
+   "seconds": 0
+  },
+  "2d.L4.desk-dark-en": {
+   "result": "not testable",
+   "note": "no run with actions is listed",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 9
+  },
+  "2d.L5.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "3d.1.desk-dark-en": {
+   "result": "fail",
+   "note": "the evaluation did not finish with geometry",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation progress refresh failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation completion effects failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving rec",
+    "refresh-owed host effects failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "scheduled dispatch of \"toolRunStart\" failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient"
+   ],
+   "seconds": 13
+  },
+  "3d.2.desk-dark-en": {
+   "result": "pass",
+   "note": "switched to de and kept",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 16
+  },
+  "3d.3.desk-dark-en": {
+   "result": "fail",
+   "note": "the preview reports no geometry",
+   "errors": [
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 15
+  },
+  "3d.4.desk-dark-en": {
+   "result": "fail",
+   "note": "the evaluation did not finish with geometry",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "[os-shell] tree window refresh failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation progress refresh failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation completion effects failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal"
+   ],
+   "seconds": 14
+  },
+  "3d.5.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 10
+  },
+  "3d.6.desk-dark-en": {
+   "result": "fail",
+   "note": "neither drag nor double-click adds the node",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "[os-shell] extension flow-extension-brep.evaluate request 2 failed after its dispatch Error: actor-poll.terminal",
+    "scheduled dispatch of \"flowEvalTick\" failed Error: actor-poll.terminal",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "[os-shell] panel reveal refresh failed Error: actor-poll.terminal"
+   ],
+   "seconds": 17
+  },
+  "3d.7.desk-dark-en": {
+   "result": "fail",
+   "note": "disconnect removes no wire",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "scheduled dispatch of \"flowEvalTick\" failed Error: original-turn.native-return-refused: semantic: InvariantViolated: preview response wire lost its original owner",
+    "scheduled dispatch of \"flowEvalRelease\" failed Error: actor-poll.terminal",
+    "scheduled dispatch of \"flowEvalTick\" failed Error: actor-poll.terminal",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal"
+   ],
+   "seconds": 28
+  },
+  "3d.8.desk-dark-en": {
+   "result": "fail",
+   "note": "Enter on a node in the outline selects nothing",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "[os-shell] extension flow-extension-brep.evaluate request 2 failed after its dispatch Error: actor-poll.terminal",
+    "scheduled dispatch of \"flowEvalTick\" failed Error: actor-poll.terminal",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: actor-poll.terminal"
+   ],
+   "seconds": 10
+  },
+  "3d.9.desk-dark-en": {
+   "result": "fail",
+   "note": "Add Widget adds no node",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "undeclared refusal actor.poll.failed: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient []",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: actor-poll.terminal"
+   ],
+   "seconds": 30
+  },
+  "3d.10.desk-dark-en": {
+   "result": "fail",
+   "note": "locator.click: Timeout 15000ms exceeded.",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "undeclared refusal actor.poll.failed: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient []",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: actor-poll.terminal",
+    "refresh-owed host effects failed Error: actor-poll.terminal"
+   ],
+   "seconds": 24
+  },
+  "3d.11.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 10
+  },
+  "3d.12.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 10
+  },
+  "3d.13.desk-dark-en": {
+   "result": "fail",
+   "note": "locator.boundingBox: Timeout 15000ms exceeded.",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: actor-poll.terminal",
+    "refresh-owed host effects failed Error: actor-poll.terminal",
+    "scheduled dispatch of \"toolRunStart\" failed Error: actor-poll.terminal"
+   ],
+   "seconds": 25
+  },
+  "3d.14.desk-dark-en": {
+   "result": "pass",
+   "note": "turned",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 11
+  },
+  "3d.15.desk-dark-en": {
+   "result": "fail",
+   "note": "locator.boundingBox: Timeout 15000ms exceeded.",
+   "errors": [
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "[semio-plugin panic] panicked at /semio/module/🪟️window-kits/../🖱️context-menu/🦀️.rs:65:21:",
+    "Menu::action: unknown action id \"importDocumentRequest\"",
+    "[os-shell] extension flow-extension-brep.evaluate request 2 failed after its dispatch Error: plugin.guest-panic: Menu::action: unknown action id \"importDocumentRequest\" (reactor.poll at /semio/module/",
+    "typed-operation progress refresh failed Error: plugin.guest-panic: Menu::action: unknown action id \"importDocumentRequest\" (reactor.poll at /semio/module/🪟️window-kits/../🖱️context-menu/🦀️.rs:65:21",
+    "typed-operation completion effects failed Error: plugin.guest-panic: Menu::action: unknown action id \"importDocumentRequest\" (reactor.poll at /semio/module/🪟️window-kits/../🖱️context-menu/🦀️.rs:65:",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: plugin.guest-panic: Menu::action: unknown action id \"importDocumentRequest\" (reactor.poll at /semio/module/"
+   ],
+   "seconds": 27
+  },
+  "3d.16.desk-dark-en": {
+   "result": "fail",
+   "note": "locator.boundingBox: Timeout 15000ms exceeded.",
+   "errors": [
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "[semio-plugin panic] panicked at /semio/module/🪟️window-kits/../🖱️context-menu/🦀️.rs:65:21:",
+    "Menu::action: unknown action id \"importDocumentRequest\"",
+    "[os-shell] extension flow-extension-brep.evaluate request 2 failed after its dispatch Error: plugin.guest-panic: Menu::action: unknown action id \"importDocumentRequest\" (reactor.poll at /semio/module/",
+    "typed-operation progress refresh failed Error: plugin.guest-panic: Menu::action: unknown action id \"importDocumentRequest\" (reactor.poll at /semio/module/🪟️window-kits/../🖱️context-menu/🦀️.rs:65:21",
+    "typed-operation completion effects failed Error: plugin.guest-panic: Menu::action: unknown action id \"importDocumentRequest\" (reactor.poll at /semio/module/🪟️window-kits/../🖱️context-menu/🦀️.rs:65:",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: plugin.guest-panic: Menu::action: unknown action id \"importDocumentRequest\" (reactor.poll at /semio/module/"
+   ],
+   "seconds": 30
+  },
+  "3d.17.desk-dark-en": {
+   "result": "fail",
+   "note": "locator.boundingBox: Timeout 15000ms exceeded.",
+   "errors": [
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: actor-poll.terminal",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal"
+   ],
+   "seconds": 28
+  },
+  "3d.18.desk-dark-en": {
+   "result": "pass",
+   "note": "sun toggled",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "undeclared refusal actor.poll.failed: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient []",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: actor-poll.terminal"
+   ],
+   "seconds": 12
+  },
+  "3d.19.desk-dark-en": {
+   "result": "fail",
+   "note": "no file was downloaded; the editor says: The graph cannot be shown.",
+   "errors": [
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "Command execution failed Error: original-turn.native-return-refused: semantic: InvariantViolated: preview response wire lost its original owner",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-brep.evaluate request 2 failed after its dispatch Error: actor-poll.terminal"
+   ],
+   "seconds": 70
+  },
+  "3d.20.desk-dark-en": {
+   "result": "fail",
+   "note": "no file was downloaded; the editor says: The graph cannot be shown.",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "Command execution failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: actor-poll.terminal",
+    "refresh-owed host effects failed Error: actor-poll.terminal"
+   ],
+   "seconds": 69
+  },
+  "3d.21.desk-dark-en": {
+   "result": "fail",
+   "note": "no file was downloaded; the editor says: The graph cannot be shown.",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "Command execution failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: actor-poll.terminal"
+   ],
+   "seconds": 70
+  },
+  "3d.22.desk-dark-en": {
+   "result": "fail",
+   "note": "no file was downloaded; the editor says: The graph cannot be shown.",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "Command execution failed Error: original-turn.native-return-refused: semantic: InvariantViolated: preview response wire lost its original owner",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: actor-poll.terminal",
+    "refresh-owed host effects failed Error: actor-poll.terminal"
+   ],
+   "seconds": 69
+  },
+  "3d.23.desk-dark-en": {
+   "result": "fail",
+   "note": "the format list offers none of /3MF/i (only STL Mesh, OBJ Mesh, PLY Mesh, glTF Mesh, LAS Point Cloud, DWG Drawing, Semio Text (whole artifact))",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 9
+  },
+  "3d.24.desk-dark-en": {
+   "result": "fail",
+   "note": "the import adds no source node",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "[os-shell] tree window refresh failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation progress refresh failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation completion effects failed Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal"
+   ],
+   "seconds": 39
+  },
+  "3d.25.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "undeclared refusal actor.poll.failed: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient []",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: actor-poll.terminal",
+    "refresh-owed host effects failed Error: actor-poll.terminal"
+   ],
+   "seconds": 9
+  },
+  "3d.26.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "undeclared refusal actor.poll.failed: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete original source and receiving recipient []",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: actor-poll.terminal",
+    "refresh-owed host effects failed Error: actor-poll.terminal"
+   ],
+   "seconds": 9
+  },
+  "3d.27.desk-dark-en": {
+   "result": "not testable",
+   "note": "no list of browser documents is reachable from this editor",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 8
+  },
+  "3d.28.desk-dark-en": {
+   "result": "pass",
+   "note": "message: The graph cannot be shown.\nNodes could not be computed because an extension failed to load or run (flow-extension-math)\n",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "scheduled dispatch of \"flowEvalTick\" failed Error: original-turn.native-return-refused: semantic: InvariantViolated: preview response wire lost its original owner",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: actor-poll.terminal"
+   ],
+   "seconds": 9
+  },
+  "3d.29.desk-dark-en": {
+   "result": "pass",
+   "note": "both schemes, header follows",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] contributions re-arm of \"procedural\" #1 failed Error: actor-poll.terminal",
+    "refresh-owed host effects failed Error: actor-poll.terminal",
+    "scheduled dispatch of \"toolRunStart\" failed Error: actor-poll.terminal"
+   ],
+   "seconds": 11
+  },
+  "3d.30.desk-dark-en": {
+   "result": "pass",
+   "note": "graph 979x770, preview 461x602",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "scheduled dispatch of \"flowEvalTick\" failed SemioFaultError: OwnershipLimit: original latch backing must be admitted before mutation"
+   ],
+   "seconds": 11
+  },
+  "3d.L1.desk-dark-en": {
+   "result": "not testable",
+   "note": "no node problem list appeared",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 5
+  },
+  "3d.L2.desk-dark-en": {
+   "result": "fail",
+   "note": "the notice is in the lower half",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 6
+  },
+  "3d.L3.desk-dark-en": {
+   "result": "pass",
+   "note": "clear",
+   "errors": [
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "[os-shell] extension flow-extension-brep.evaluate request 2 failed after its dispatch Error: actor-poll.terminal",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: actor-poll.terminal",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal"
+   ],
+   "seconds": 11
+  },
+  "3d.L4.desk-dark-en": {
+   "result": "fail",
+   "note": "the tool runs panel opened by itself",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 10
+  },
+  "3d.L5.desk-dark-en": {
+   "result": "fail",
+   "note": "the graph cannot be shown, so nothing can be selected",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []"
+   ],
+   "seconds": 10
+  },
+  "2d.2.phone-light-de": {
+   "result": "pass",
+   "note": "switched to en and kept",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 13
+  },
+  "2d.6.phone-light-de": {
+   "result": "fail",
+   "note": "neither drag nor double-click adds the node",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 14
+  },
+  "2d.19.phone-light-de": {
+   "result": "not testable",
+   "note": "the catalogue lists no show mode",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 14
+  },
+  "2d.29.phone-light-de": {
+   "result": "pass",
+   "note": "both schemes, header follows",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 8
+  },
+  "2d.30.phone-light-de": {
+   "result": "pass",
+   "note": "graph 375x633, preview 375x633",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "3d.13.phone-light-de": {
+   "result": "fail",
+   "note": "locator.boundingBox: Timeout 15000ms exceeded.",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: preview response wire lost its original owner",
+    "typed-operation progress refresh failed Error: actor-poll.terminal",
+    "typed-operation completion effects failed Error: actor-poll.terminal",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: actor-poll.terminal",
+    "[os-shell] extension flow-extension-brep.evaluate request 2 failed after its dispatch Error: actor-poll.terminal"
+   ],
+   "seconds": 25
+  },
+  "3d.L2.phone-light-de": {
+   "result": "fail",
+   "note": "the notice is in the lower half",
+   "errors": [
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "2d.9.phone-light-de": {
+   "result": "pass",
+   "note": "added node removed (no slider to drive)",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 9
+  },
+  "2d.20.phone-light-de": {
+   "result": "fail",
+   "note": "no file was downloaded; the editor says: nothing",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 67
+  },
+  "2d.28.phone-light-de": {
+   "result": "pass",
+   "note": "message: „broken.svg“ ist kein Dokumentarchiv.Schließen",
+   "errors": [
+    "[flow] session unavailable on window:generation2d-main Error: Flow Wasm source is required"
+   ],
+   "seconds": 7
+  },
+  "3d.L4.phone-light-de": {
+   "result": "pass",
+   "note": "all inside",
+   "errors": [
+    "[flow] session unavailable on window:procedural-main Error: Flow Wasm source is required",
+    "undeclared refusal interactive-job.worker-continuation: OwnershipLimit: original latch backing must be admitted before mutation []",
+    "[actor] original-turn.semantic InvariantViolated: typed command requires its complete original source and receiving recipient",
+    "[os-shell] extension flow-extension-math.evaluate request 1 failed after its dispatch Error: original-turn.native-return-refused: semantic: InvariantViolated: typed command requires its complete origi",
+    "[os-shell] extension flow-extension-brep.evaluate request 2 failed after its dispatch Error: actor-poll.terminal",
+    "[os-shell] panel reveal refresh failed Error: actor-poll.terminal",
+    "[os-shell] tree window refresh failed Error: actor-poll.terminal"
+   ],
+   "seconds": 11
+  }
+ },
+ "measures": {
+  "2d.desk-dark-en": {
+   "cold start to finished preview": "not finished (the evaluation did not finish with geometry)",
+   "warm start to finished preview": "not finished (the evaluation did not finish with geometry)",
+   "preview pan": "p50 17 ms, p95 17 ms, max 17 ms, 118 frames",
+   "preview zoom": "p50 17 ms, p95 17 ms, max 17 ms, 90 frames",
+   "graph pan": "p50 17 ms, p95 17 ms, max 17 ms, 89 frames",
+   "graph zoom": "p50 17 ms, p95 17 ms, max 17 ms, 60 frames",
+   "idle CPU over 10 s": "0 % of one core"
+  },
+  "3d.desk-dark-en": {
+   "cold start to finished preview": "not finished (the evaluation did not finish with geometry)",
+   "warm start to finished preview": "not finished (the evaluation did not finish with geometry)",
+   "preview pan": "p50 17 ms, p95 17 ms, max 17 ms, 41 frames",
+   "preview zoom": "p50 17 ms, p95 17 ms, max 17 ms, 82 frames",
+   "graph pan/zoom": "not measured (locator.boundingBox: Timeout 15000ms exceeded.\nCall log:\n  -)",
+   "idle CPU over 10 s": "0 % of one core"
+  }
+ }
+}

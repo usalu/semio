@@ -1,0 +1,9 @@
+# Mounted Archive Context Review
+
+Both live EnvelopeJobs archive call sites use the new arity: direct members pass None and mounted publication passes the five-field original authority. The envelope retains and compares that authority; both replacement ladder checks compare it with the linked archive. No stale call to this changed method was found.
+
+Archive transfer and receipt use the StepContext passed through the mounted publication pump. The selector only restricts Source for witness/ack admissions, and OriginalSourceBinding does not contain the optional native receiving identity. Source inspection therefore does not prove that the correct decoder is present on every selectable archive publication turn: a same-Source wrong/missing decoder should be tested followed by the true original decoder, including terminal receipt. No native test was run and no production file was edited in this review.
+
+The production retained actor context attaches its persistent decoder in actor/retained-turn/context borrow_context_with_delivery_and_failure; the plugin OriginalFixtureCaller attaches its own decoder to a refreshed context. Attaching is not sufficient to guarantee a native receiving identity: OriginalJobDecodeOwner::receiving_identity maps its optional receipt, which can still be absent. The generic context is born without an attached decoder.
+
+For an already-bound archive, a selector may compare the stored full authority with the current source and decoder before removing the operation, yield without consuming when different, and continue sibling work. First binding still requires an authenticated decoder at the original picker admission or other proven source-owned seam; PickerPublication currently stores only a Source. Native identity fixtures must distinguish absent, initialized original and initialized foreign decoders, and verify recovery on the original turn.

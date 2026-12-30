@@ -1,7 +1,8 @@
 /** 🖊️ SVG path geometry reaches the platform Path2D without flattening arcs. */
 import { afterEach, expect, it, vi } from "vitest";
 import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
-import { buildScenePath } from "../../🎨️paint/🟦️.ts";
+import frames from "./repaint.json";
+import { drawSceneNode, buildScenePath } from "../../🎨️paint/🟦️.ts";
 import fixture from "../🧫️fixtures/🖊️path/🔣️.json";
 
 class PathCapture {
@@ -29,6 +30,28 @@ it("preserves the circular midpoint through the independent Three.js SVG parser"
   const midpoint = oracle.paths[0]!.subPaths[0]!.getPoint(0.5);
   expect(midpoint.x).toBeCloseTo(Math.sqrt(50), 12);
   expect(midpoint.y).toBeCloseTo(Math.sqrt(50), 12);
+});
+
+it("shares an immutable scene path between a clip and its paint across redraws", () => {
+  vi.stubGlobal("Path2D", PathCapture);
+  const seen = new Set<PathCapture>();
+  const context = { save() {}, restore() {}, transform: vi.fn(), fill: vi.fn(), clip: vi.fn() };
+  for (const frame of frames) {
+    const source = fixture.cases[frame.geometry]!;
+    const segments = source.segments as PathSegment[];
+    const transform = [1, 0, 0, 1, frame.offset, 0];
+    drawSceneNode(context as unknown as CanvasRenderingContext2D, {
+      segments, transform, clipPaths: [{ segments }], opacity: frame.opacity, fill: { kind: "solid", color: [1, 0, 0, 1] },
+    }, new Map());
+    const path = context.fill.mock.lastCall![0] as PathCapture;
+    seen.add(path);
+    expect(context.transform.mock.lastCall).toEqual(transform);
+    expect(context.clip.mock.lastCall![0]).toBe(path);
+    expect(seen.size).toBe(frame.paths);
+    const parse = (d: string) => new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}"/></svg>`).paths[0]!.subPaths[0]!.getPoints(8);
+    expect(parse(path.svg!)).toEqual(parse(source.svg));
+    expect(buildScenePath(segments)).not.toBe(path);
+  }
 });
 
 it("does not construct a path for an empty scene", () => {

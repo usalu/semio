@@ -1,0 +1,3 @@
+# Fleet preflight for the continued Architect release
+
+Worker host telemetry reported memory and spare execution slots while the active native build waited for grant growth. The independent readiness route refused the inspected alternatives. g1-server appeared in host telemetry with 15.3 GiB available but was absent from the fleet worker lookup. Other candidates reported launcher-held, dependency lock drift, frozen native source/generation rejection, or dependency-image capacity. The current descriptor already has 131 fleet cache reuses and continues to make local progress with its native route. No worker was pinned and no foreign process was interrupted.

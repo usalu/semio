@@ -1,0 +1,4 @@
+const fs=require('node:fs'),path=require('node:path').posix,uri=require('fast-uri');
+const cases=JSON.parse(fs.readFileSync(process.argv[2],'utf8')).cases;
+for(const c of cases){if(c.archive){if(!/\.zip$/i.test(c.name))throw Error(c.name);continue}const n=c.name.replaceAll('\\','/');if(n.startsWith('/')||n.includes(':')||n.includes('\0')){if(!c.unsafe)throw Error(c.name);continue}const absolute=path.resolve('/__package__',n);const third=uri.resolve('https://example.test/__package__/',n);if(third!=='https://example.test'+absolute)throw Error('URI oracle disagrees: '+c.name);const unsafe=absolute!='/__package__'&&!absolute.startsWith('/__package__/');if(c.unsafe){if(!unsafe)throw Error(c.name)}else{const result=absolute==='/__package__'?'':absolute.slice('/__package__/'.length);if(result!==c.key)throw Error(`${c.name}: ${result}`)}}
+console.log(`fast-uri and Node path oracles: ${cases.length} direct cases passed`);

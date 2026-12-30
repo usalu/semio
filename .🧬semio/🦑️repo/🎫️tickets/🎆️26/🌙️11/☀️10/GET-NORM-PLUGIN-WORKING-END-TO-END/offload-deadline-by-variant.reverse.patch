@@ -1,0 +1,1286 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+@@ -4,18 +4,6 @@
+   "title": "Rustc offload",
+   "description": "A machine hands rustc units of the fleet's unit cache to any ready machine of the fleet (distribute), or to one named machine (pin): the policy (thresholds, timeouts, virtual paths, platform properties), the manifest of one offloaded action, the events and the bilingual texts.",
+   "definitions": {
+-    "CostRecord": {
+-      "description": "The file c/<crate>.cost of the unit cache root: compile times per variant of the crate.",
+-      "type": "object",
+-      "additionalProperties": {
+-        "type": "object",
+-        "additionalProperties": false,
+-        "properties": {
+-          "ms": { "type": "number", "minimum": 0 },
+-          "hit": { "type": "number", "minimum": 0 }
+-        }
+-      }
+-    },
+     "UploadStage": {"type": "string", "enum": ["prepare", "missing", "write"]},
+     "CacheHealthHttp": {
+       "type": "object",
+@@ -80,6 +68,7 @@
+         "local-slot",
+         "local-slot.fleet-idle",
+         "local-slot.fleet-busy",
++        "unmeasured",
+         "final-wait",
+         "pin-failed",
+         "beyond-host-local",
+@@ -162,6 +151,7 @@
+             "fanOutJobs",
+             "roundTripMilliseconds",
+             "overheadHalfLifeMilliseconds",
++            "unmeasuredWaitMilliseconds",
+             "fleetIdleOverheadPercent",
+             "saturationLoadPerCore",
+             "maximumInputFiles",
+@@ -199,6 +189,10 @@
+               "type": "integer",
+               "minimum": 1
+             },
++            "unmeasuredWaitMilliseconds": {
++              "type": "integer",
++              "minimum": 0
++            },
+             "saturationLoadPerCore": {"type": "number", "minimum": 0, "description": "EN: Load average per core of this machine from which it counts as saturated: while an idle machine of the fleet exists, every unit that is not an expensive final goes there (unmeasured and cheap ones too), because compiling it here would only wait for the CPU. DE: Lastmittel je Kern dieser Maschine, ab dem sie als gesaettigt gilt: solange eine freie Maschine der Flotte existiert, geht jede Einheit, die kein teures Final ist, dorthin (auch unvermessene und billige), weil das Uebersetzen hier nur auf die CPU warten wuerde."},
+             "fleetIdleOverheadPercent": {
+               "type": "integer",
+@@ -508,7 +502,7 @@
+           }
+         },
+         "cost": {
+-          "description": "How a local compile moves the recorded local cost of a unit, which feeds the offload deadline and the worth of a round trip. The record is the cost of a calm compile: the observation is the run after memory admission (never the wait for it), and a run whose CPU time over its wall time is below minimumUtilisation (the compiler was starved of memory, swapped or waited for cores) only upper-bounds the cost, so it moves the record by contendedRaiseWeight when it is above it (0: never raises) and by contendedLowerWeight when it is below it; a unit without a record learns from a starved run only when learnContendedFirst. A calm run moves the record by calmWeight of the difference. The record is kept per variant of a crate (kind test, build or check, and profile); an unrecorded variant takes the largest known time of the crate. A remote run that passes its deadline raises the expected time of its variant to at least that limit until a compile measures it again.",
++          "description": "How a local compile moves the recorded local cost of a unit, which feeds the offload deadline and the worth of a round trip. The record is the cost of a calm compile: the observation is the run after memory admission (never the wait for it), and a run whose CPU time over its wall time is below minimumUtilisation (the compiler was starved of memory, swapped or waited for cores) only upper-bounds the cost, so it moves the record by contendedRaiseWeight when it is above it (0: never raises) and by contendedLowerWeight when it is below it; a unit without a record learns from a starved run only when learnContendedFirst. A calm run moves the record by calmWeight of the difference.",
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+@@ -1145,6 +1139,7 @@
+       "fanOutJobs": 12,
+       "roundTripMilliseconds": 8000,
+       "overheadHalfLifeMilliseconds": 600000,
++      "unmeasuredWaitMilliseconds": 15000,
+       "fleetIdleOverheadPercent": 40,
+       "saturationLoadPerCore": 1,
+       "queueThresholdMilliseconds": 1500,
+@@ -1541,6 +1536,7 @@
+       "reason.local-slot.fleet-idle": "a compile slot of this machine is free while an idle machine of the fleet was available",
+       "reason.local-slot.fleet-busy": "a compile slot of this machine is free and no machine of the fleet was idle",
+       "reason.fleet-idle": "a free compile slot here does not keep a unit that is worth a round trip from an idle machine of the fleet: it goes there",
++      "reason.unmeasured": "its local cost is not measured yet, so it compiles here first",
+       "reason.final-wait": "it is expensive but no other machine had the memory for it in time",
+       "reason.beyond-host-local": "it is beyond the memory a compile unit may use on this machine and no larger machine claimed it in time, so it compiles here alone",
+       "beyondHost.waiting": "Unit {crate} needs more memory than this machine carries and waits for a larger one: {queued} waiting in the queue, running on {holders}, typically {typical} s, {remaining} s left until it compiles here instead.",
+@@ -1605,6 +1601,7 @@
+       "reason.local-slot.fleet-idle": "ein Kompilierplatz dieser Maschine ist frei, obwohl eine freie Maschine der Flotte verfuegbar war",
+       "reason.local-slot.fleet-busy": "ein Kompilierplatz dieser Maschine ist frei und keine Maschine der Flotte war frei",
+       "reason.fleet-idle": "ein freier Compile-Slot hier haelt eine Einheit, die einen Hin und Zurueck wert ist, nicht von einer freien Maschine der Flotte ab: sie geht dorthin",
++      "reason.unmeasured": "ihre lokalen Kosten sind noch nicht gemessen, daher wird sie zuerst hier kompiliert",
+       "reason.final-wait": "sie ist teuer, aber keine andere Maschine hatte rechtzeitig den Speicher dafür",
+       "reason.beyond-host-local": "sie liegt über dem Speicher, den eine Kompiliereinheit auf dieser Maschine nutzen darf, und keine größere Maschine hat sie rechtzeitig übernommen, daher wird sie hier allein gebaut",
+       "beyondHost.waiting": "Einheit {crate} braucht mehr Speicher als diese Maschine hat und wartet auf eine größere: {queued} in der Warteschlange, es laufen {holders}, üblich {typical} s, noch {remaining} s, dann wird sie hier gebaut.",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
+@@ -119,25 +119,6 @@
+  return Math.round(before+(contended?observed>=before?cost.contendedRaiseWeight:cost.contendedLowerWeight:cost.calmWeight)*(observed-before));
+ }
+ 
+-/** 🗃️ What is recorded for one variant of a crate (see `unitCostVariantV1`): the measured compile time `ms` and the deadline limit `hit` that no compile here has answered yet. */
+-export type OffloadCostEntryV1=Readonly<{ms?:number;hit?:number}>;
+-
+-/** 🧾️ The expected compile time of a crate as `variant`: what is recorded for that variant, else the largest value recorded for any variant of the crate, `undefined` when the crate has none. A deadline hit counts as a lower bound.
+- * @see ../🧪️tests/🧮️unit-cost/🐍️.py */
+-export function offloadCostEstimateV1(entries:Readonly<Record<string,OffloadCostEntryV1>>,variant?:string):number|undefined{
+- const own=variant===undefined?undefined:entries[variant],values=(own===undefined?Object.values(entries):[own]).flatMap(entry=>[entry.ms,entry.hit]).filter((value):value is number=>value!==undefined);
+- return values.length===0?undefined:Math.max(...values);
+-}
+-
+-/** ✍️ The entry after one compile: `offloadCostRecordV1` of its measured time, except that the first measurement after a deadline hit replaces the record instead of averaging with it; `undefined` when the run teaches nothing (the entry stays). */
+-export function offloadCostAfterRunV1(entry:OffloadCostEntryV1|undefined,ranMilliseconds:number,measure?:OffloadRunMeasureV1):OffloadCostEntryV1|undefined{
+- const next=offloadCostRecordV1(entry?.hit===undefined?entry?.ms:undefined,ranMilliseconds,measure);
+- return next===undefined?undefined:{ms:next};
+-}
+-
+-/** ⌛️ The entry after a remote run passed its deadline of `limitMilliseconds`: the expected time is at least that limit, so the next deadline is longer, up to the caps of `offloadDeadlineMillisecondsV1`. */
+-export const offloadCostAfterHitV1=(entry:OffloadCostEntryV1|undefined,limitMilliseconds:number):OffloadCostEntryV1=>({...entry,hit:Math.max(entry?.hit??0,limitMilliseconds)});
+-
+ /** 💾️ The megabytes that placement reserves for a unit: the predicted peak of a wasm linked unit (the measured peaks of the release's component finals are 0.4 to 6.5 GiB; this is the cold bound that the family estimate replaces once enough crates were measured), 0 for every other unit (the static part: whether the unit is a linked wasm unit; the size a unit is placed with is `offloadUnitPeakMegabytesV1`). */
+ export const offloadPeakMegabytesV1=(types:readonly string[],target:string|undefined):number=>offloadWasmTargetV1(target)&&types.some(type=>OFFLOAD_POLICY_V1.wasm.crateTypes.includes(type))?OFFLOAD_POLICY_V1.wasm.peakMegabytes:0;
+ 
+@@ -210,7 +191,7 @@
+ }
+ 
+ /** 🧭️ Why a unit stays here or its offload failed. */
+-export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled"|"deadline"|"silent"|"requeue"|"operation-lost"|"breaker-open"|"unreadable-result";
++export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"unmeasured"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled"|"deadline"|"silent"|"requeue"|"operation-lost"|"breaker-open"|"unreadable-result";
+ 
+ type Environment=Readonly<Record<string,string|undefined>>;
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts
+@@ -37,10 +37,6 @@
+ /** 🗝️ The name under which the peak evidence of `crate` compiled with this profile is kept: the profile key before the crate, so the crate suffix of a family (`_component`) still ends it. */
+ export const unitPeakKeyV1=(crate:string,profile:string|readonly string[]):string=>`${typeof profile==="string"?profile:unitProfileKeyV1(profile)}_${crate}`;
+ 
+-/** 🏷️ The variant under which the compile time of a unit is recorded: `test` for a `--test` executable, `build` when it links, else `check`, followed by its profile key, so no kind of compile predicts another one's time.
+- * @see ../🧪️tests/🧮️unit-cost/🟦️.ts */
+-export const unitCostVariantV1=(args:readonly string[]):string=>`${args.includes("--test")?"test":offloadEmitKindsV1(args).includes("link")?"build":"check"}-${unitProfileKeyV1(args)}`;
+-
+ /** 🎚️ The rustc arguments that one resolved Cargo profile (the settings of the profile policy: opt-level, debug, codegen units and lto, where `false` passes no lto flag) puts on a compile for `target`, so a caller that knows the profile but no command line (the component pass) gets the very key of {@link unitProfileKeyV1}. */
+ export const unitProfileArgumentsV1=(settings:Readonly<{optLevel:string;debug:number;codegenUnits:number;lto:string|false;target:string}>):readonly string[]=>Object.freeze(["-C","opt-level="+settings.optLevel,"-C","debuginfo="+String(settings.debug),"-C","codegen-units="+String(settings.codegenUnits),...settings.lto===false?[]:["-C","lto="+settings.lto],"--target",settings.target]);
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts
+@@ -8,7 +8,7 @@
+ import {claimHeldV1,processAliveV1} from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts";
+ import {readRemoteExecutionPolicyV1,remoteExecutionPlatformMatchesV1,type RemoteExecutionLinkedFinalV1} from "../../🟦️.ts";
+ import {unitPeakKeyV1} from "../🪪️profile/🟦️.ts";
+-import {OFFLOAD_POLICY_V1,offloadExpenseV1,offloadFamilyCrateV1,offloadFamilyMillisecondsV1,offloadFamilyPeakMegabytesV1,offloadLearnPeakMegabytesV1,offloadCostAfterHitV1,offloadCostAfterRunV1,offloadCostEstimateV1,offloadStatusMillisecondsV1,type OffloadCostEntryV1,type OffloadRunMeasureV1,offloadModeV1,offloadPeakMegabytesV1,offloadUnitPeakMegabytesV1,type OffloadExpenseV1} from "../📐️policy/🟦️.ts";
++import {OFFLOAD_POLICY_V1,offloadExpenseV1,offloadFamilyCrateV1,offloadFamilyMillisecondsV1,offloadFamilyPeakMegabytesV1,offloadLearnPeakMegabytesV1,offloadCostRecordV1,offloadStatusMillisecondsV1,type OffloadRunMeasureV1,offloadModeV1,offloadPeakMegabytesV1,offloadUnitPeakMegabytesV1,type OffloadExpenseV1} from "../📐️policy/🟦️.ts";
+ import {parseProcessIdentityV1,processIdentityForPidV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import {followAbort,sleepUnlessAborted,withDeadline} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+@@ -221,23 +221,14 @@
+ }
+ 
+ const costPath=(root:string,crate:string)=>join(root,"c",crate.replace(/[^A-Za-z0-9_-]/gu,"_").slice(0,120));
+-const recordPath=(root:string,crate:string)=>costPath(root,crate)+".cost";
+-const readCostEntriesV1=(root:string,crate:string):Readonly<Record<string,OffloadCostEntryV1>>=>{
+- try{
+-  const value=JSON.parse(readFileSync(recordPath(root,crate),"utf8")) as unknown,valid=(time:unknown)=>time===undefined||typeof time==="number"&&Number.isFinite(time)&&time>=0;
+-  return value!==null&&typeof value==="object"&&!Array.isArray(value)?Object.fromEntries(Object.entries(value as Record<string,OffloadCostEntryV1|null>).filter((row):row is [string,OffloadCostEntryV1]=>row[1]!==null&&typeof row[1]==="object"&&valid(row[1].ms)&&valid(row[1].hit))):{};
+- }catch{return {};}
+-};
+-const updateCostEntryV1=(root:string,crate:string,variant:string,next:(entry:OffloadCostEntryV1|undefined)=>OffloadCostEntryV1|undefined):void=>{
+- try{const entries=readCostEntriesV1(root,crate),entry=next(entries[variant]);if(entry===undefined)return;const path=recordPath(root,crate),temporary=path+"."+randomBytes(3).toString("hex");mkdirSync(join(root,"c"),{recursive:true});writeFileSync(temporary,JSON.stringify({...entries,[variant]:entry}));renameSync(temporary,path);}catch{}
+-};
+-/** 🧮️ What compiling a unit of this crate as `variant` is expected to take here, in milliseconds (`offloadCostEstimateV1`: an unrecorded or unnamed variant takes the largest known time of the crate); `undefined` when nothing was recorded. Cheap: one small file per crate (`<crate>.cost`) beside the unit cache. */
+-export function readUnitCostV1(root:string,crate:string,variant?:string):number|undefined{return offloadCostEstimateV1(readCostEntriesV1(root,crate),variant);}
+-/** 🖊️ Records a compile of a unit as `variant` by `offloadCostAfterRunV1`: the cost moves toward the run after memory admission, a starved run never raises it. `ranMilliseconds` is the whole compiler call, `measure` what the broker measured of the admitted run. */
+-export function writeUnitCostV1(root:string,crate:string,variant:string,ranMilliseconds:number,measure?:OffloadRunMeasureV1):void{updateCostEntryV1(root,crate,variant,entry=>offloadCostAfterRunV1(entry,ranMilliseconds,measure));}
+-/** ⌛️ Records that a remote run of this variant passed its deadline (`offloadCostAfterHitV1`). */
+-export function noteUnitDeadlineHitV1(root:string,crate:string,variant:string,limitMilliseconds:number):void{updateCostEntryV1(root,crate,variant,entry=>offloadCostAfterHitV1(entry,limitMilliseconds));}
+-
++/** 🧮️ What compiling a unit of this crate took here the last time (an average of the recorded local compiles), in milliseconds; `undefined` when none was recorded. Cheap: one small file per crate beside the unit cache. */
++export function readUnitCostV1(root:string,crate:string):number|undefined{
++ try{const value=Number(readFileSync(costPath(root,crate),"utf8"));return Number.isFinite(value)&&value>=0?value:undefined;}catch{return undefined;}
++}
++/** 🖊️ Records a local compile of a unit by `offloadCostRecordV1`: the cost moves toward the run after memory admission, a starved run never raises it. `ranMilliseconds` is the whole compiler call, `measure` what the broker measured of the admitted run. */
++export function writeUnitCostV1(root:string,crate:string,ranMilliseconds:number,measure?:OffloadRunMeasureV1):void{
++ try{const next=offloadCostRecordV1(readUnitCostV1(root,crate),ranMilliseconds,measure);if(next===undefined)return;const path=costPath(root,crate),temporary=path+"."+randomBytes(3).toString("hex");mkdirSync(join(root,"c"),{recursive:true});writeFileSync(temporary,String(next));renameSync(temporary,path);}catch{}
++}
+ /** 🧵️ The thread count a unit's peak is declared at: a linked unit (a component final) runs with the fair share of codegen threads a worker grants it when its memory allows (`worker.codegen.fairShareThreads`), every other unit with one. */
+ export const offloadDeclaredThreadsV1=(linked:boolean):number=>linked?readRemoteExecutionPolicyV1().worker.codegen.fairShareThreads:1;
+ 
+@@ -282,13 +273,13 @@
+ export function readFamilyCostV1(root:string):number|undefined{
+  try{
+   const samples:number[]=[];
+-  for(const name of readdirSync(join(root,"c")))if(name.endsWith(".cost")&&offloadFamilyCrateV1(name.slice(0,-5))){const value=readUnitCostV1(root,name.slice(0,-5));if(value!==undefined)samples.push(value);}
++  for(const name of readdirSync(join(root,"c")))if(offloadFamilyCrateV1(name)){const value=readUnitCostV1(root,name);if(value!==undefined)samples.push(value);}
+   return offloadFamilyMillisecondsV1(samples);
+  }catch{return undefined;}
+ }
+ /** 💎️ What placement and the expensive-unit rule know about a unit of this crate before it compiles: the megabytes it is placed with (`peak`: the learned peak, else for a linked wasm unit the family estimate, else the unknown default) and whether it is expensive (`expense`, see `offloadExpenseV1`). The one reading of the cost folder that the placement of the unit and the gate share. With a `profile` key (`unitProfileKeyV1`) the peak evidence is the one of that compile profile only, never that of a crate compiled with other flags. */
+-export function readUnitExpenseV1(root:string,crate:string,types:readonly string[],target:string|undefined,profile?:string,variant?:string):Readonly<{peak:number;expense:OffloadExpenseV1}>{
+- const linked=offloadPeakMegabytesV1(types,target)>0,learned=readUnitPeakV1(root,profile===undefined?crate:unitPeakKeyV1(crate,profile),offloadDeclaredThreadsV1(linked)),recorded=readUnitCostV1(root,crate,variant),family=recorded===undefined&&linked?readFamilyCostV1(root):undefined;
++export function readUnitExpenseV1(root:string,crate:string,types:readonly string[],target:string|undefined,profile?:string):Readonly<{peak:number;expense:OffloadExpenseV1}>{
++ const linked=offloadPeakMegabytesV1(types,target)>0,learned=readUnitPeakV1(root,profile===undefined?crate:unitPeakKeyV1(crate,profile),offloadDeclaredThreadsV1(linked)),recorded=readUnitCostV1(root,crate),family=recorded===undefined&&linked?readFamilyCostV1(root):undefined;
+  const peak=offloadUnitPeakMegabytesV1(learned,types,target,learned===undefined&&linked?readFamilyPeakV1(root,profile):undefined);
+  return Object.freeze({peak,expense:offloadExpenseV1({...recorded===undefined?{}:{recordedMilliseconds:recorded},...family===undefined?{}:{familyMilliseconds:family},...learned===undefined?{}:{learnedMegabytes:learned},placedMegabytes:peak,linked})});
+ }
+@@ -324,8 +315,8 @@
+ /** 🎯️ The answer of the round trip test. */
+ export type OffloadWorthV1="worth"|"cheap"|"unmeasured";
+ /** 🎯️ Whether a unit is worth a round trip: `worth` when its recorded local compile time (`readUnitCostV1`, the run of the compiler without any wait for a slot, times the load per core of this host when that is above one: a saturated host compiles slower than recorded) is not below the expected overhead of a round trip (`readOffloadOverheadV1`), `cheap` when it is, `unmeasured` when none was recorded (the unit compiles here first, which teaches the cost). */
+-export function worthARoundTripV1(root:string,crate:string,loadPerCore:number=0,nowMs:number=Date.now(),overheadPercent:number=100,variant?:string):OffloadWorthV1{
+- const cost=readUnitCostV1(root,crate,variant);return cost===undefined?"unmeasured":cost*Math.max(1,loadPerCore)*100>=readOffloadOverheadV1(root,nowMs)*overheadPercent?"worth":"cheap";
++export function worthARoundTripV1(root:string,crate:string,loadPerCore:number=0,nowMs:number=Date.now(),overheadPercent:number=100):OffloadWorthV1{
++ const cost=readUnitCostV1(root,crate);return cost===undefined?"unmeasured":cost*Math.max(1,loadPerCore)*100>=readOffloadOverheadV1(root,nowMs)*overheadPercent?"worth":"cheap";
+ }
+ /** 🧮️ The overhead one offloaded unit paid beyond its own compile: the whole round trip minus the worker's compile time minus the time it queued at the fleet (waiting for a worker is the fleet's load, not the price of a round trip, and counting it made the threshold grow with every busy hour until nothing was worth a trip). */
+ export const offloadOverheadSampleV1=(row:Readonly<{totalMilliseconds:number;executeMilliseconds:number;queuedMilliseconds:number}>):number=>Math.max(0,row.totalMilliseconds-row.executeMilliseconds-row.queuedMilliseconds);
+@@ -343,7 +334,7 @@
+  }
+ }
+ 
+-/** 🧭️ The signals one unit's offload decision reads, each asked only when the cheaper ones before it did not decide: an expensive unit (`expensive`, see `offloadExpenseV1`) asks only for a worker with room (`workerFits`, which waits at most the given milliseconds), a free compile slot of this machine taken at once (`localSlot(0)`, the caller keeps it and compiles in it, unless the host or the build's own admission broker would make the unit wait: a memory-pressured or overloaded machine offers a unit worth a round trip although a slot is free), the round trip test (`worth`: a unit cheaper than the overhead of a round trip stays unless the host warden holds every start here (`held`); a unit without a recorded cost that finds no free slot is offered at once), the door's verdict on the whole build (`SEMIO_OFFLOAD_PRESSURE=door`), the unit-cache slot queue, the host-capacity verdict (`held`: the host warden holds every unit this machine would start, which even a unit cheaper than a round trip cannot wait out) and the build's own admission broker (`wait` when the unit would queue behind the memory budget or a frozen broker, `unknown` when no broker answers). */
++/** 🧭️ The signals one unit's offload decision reads, each asked only when the cheaper ones before it did not decide: an expensive unit (`expensive`, see `offloadExpenseV1`) asks only for a worker with room (`workerFits`, which waits at most the given milliseconds), a free compile slot of this machine taken at once (`localSlot(0)`, the caller keeps it and compiles in it, unless the host or the build's own admission broker would make the unit wait: a memory-pressured or overloaded machine offers a unit worth a round trip although a slot is free), the round trip test (`worth`: a unit cheaper than the overhead of a round trip stays unless the host warden holds every start here (`held`); a unit without a recorded cost waits up to `unmeasuredWaitMilliseconds` for a slot here, so it is measured, and goes away only when none became free), the door's verdict on the whole build (`SEMIO_OFFLOAD_PRESSURE=door`), the unit-cache slot queue, the host-capacity verdict (`held`: the host warden holds every unit this machine would start, which even a unit cheaper than a round trip cannot wait out) and the build's own admission broker (`wait` when the unit would queue behind the memory budget or a frozen broker, `unknown` when no broker answers). */
+ /** 📏️ Bounds an explicit native final reservation without recording it as a measurement. */
+ export function finalPreviewMegabytesV1(finals:boolean,eligible:boolean,wait:boolean,bytes:number|undefined):number|undefined {
+  if(!finals||!eligible||!wait||bytes===undefined||!Number.isSafeInteger(bytes)||bytes<=0)return undefined;
+@@ -351,8 +342,8 @@
+ }
+ 
+ export type OffloadGateInputV1=Readonly<{mode:"distribute"|"pin"|"never";door:boolean;fleetRequired?:boolean;priorityFinal?:()=>Promise<boolean>;expensive:()=>boolean;workerFits:(waitMilliseconds:number)=>Promise<boolean>;fleetFirst?:()=>Promise<Readonly<{place:"remote"|"local"}>|undefined>;fleetIdle?:()=>Promise<boolean>;localSlot:(waitMilliseconds:number)=>Promise<boolean>;worth:()=>OffloadWorthV1;worthWhenIdle?:()=>OffloadWorthV1;saturated?:()=>boolean;beyondHost?:()=>boolean;slotQueueMilliseconds:()=>number;host:()=>Promise<"admit"|"wait"|"held">;broker:()=>Promise<"admit"|"wait"|"unknown">}>;
+-/** 🧭️ Why a unit is offered to the fleet or stays: the first signal that decides (`final`: an expensive unit and a worker has room for it, whatever this machine's slots are; `final-wait`: an expensive unit but no worker had room in time, it compiles here; `final-beyond-host`: an expensive unit that no worker had room for in time and that is known to need more than this machine can carry (`beyondHost`), it queues on the fleet for a bigger machine instead of compiling here; `fleet-first`: the fleet has idle slots beyond the units already in flight there and this machine is contended (memory, load per core) or the build is large, see `fleetFirstPlacementV1`, offered without queueing, decided before any local slot is looked at, on every machine; `fleet-idle`: this machine is saturated (load per core or slot queue) and an idle machine of the fleet takes the unit, offered without queueing; `local-slot`: a compile slot here was free, local first; `headroom`: every slot here is busy, the unit goes where another machine has room). */
+-export type OffloadGateReasonV1="never"|"pin"|"fleet-required"|"final"|"final-wait"|"final-beyond-host"|"local-slot"|"fleet-first"|"fleet-idle"|"saturated"|"cheap"|"door"|"slot-queue"|"host-wait"|"broker-wait"|"headroom";
++/** 🧭️ Why a unit is offered to the fleet or stays: the first signal that decides (`final`: an expensive unit and a worker has room for it, whatever this machine's slots are; `final-wait`: an expensive unit but no worker had room in time, it compiles here; `final-beyond-host`: an expensive unit that no worker had room for in time and that is known to need more than this machine can carry (`beyondHost`), it queues on the fleet for a bigger machine instead of compiling here; `fleet-first`: the fleet has idle slots beyond the units already in flight there and this machine is contended (memory, load per core) or the build is large, see `fleetFirstPlacementV1`, offered without queueing, decided before any local slot is looked at, on every machine; `fleet-idle`: this machine is saturated (load per core or slot queue) and an idle machine of the fleet takes the unit, offered without queueing; `local-slot`: a compile slot here was free, local first; `unmeasured`: its cost is unknown and a slot came free soon; `headroom`: every slot here is busy, the unit goes where another machine has room). */
++export type OffloadGateReasonV1="never"|"pin"|"fleet-required"|"final"|"final-wait"|"final-beyond-host"|"local-slot"|"fleet-first"|"fleet-idle"|"saturated"|"cheap"|"unmeasured"|"door"|"slot-queue"|"host-wait"|"broker-wait"|"headroom";
+ /** 🚪️ Whether a unit is offered to the fleet, and whether it queues there. Local first, except for expensive units: an expensive unit (a linked component final: 10 to 60 minutes, up to 6.5 GB) goes to a worker that has the room for it even while a slot here is free (it frees this machine for the next unit and runs with the worker's own cores), queued there for a short while if another unit took the room first, and compiles here when no worker has room within `finals.waitMilliseconds`; a cheaper unit that is worth a round trip (its recorded cost, scaled by the load per core, reaches the measured overhead; `worthWhenIdle` lowers that bar to `limits.fleetIdleOverheadPercent` of it, so cheap units that need a round trip no longer keep an idle fleet waiting) goes to an idle worker of the fleet even while a compile slot here is free (`fleet-idle`: local slots never starve an idle fleet), an unmeasured unit goes to an idle worker as well (its cost is learned from the worker's run, so a cold build needs no local compile to teach it), a cheap unit finds a free compile slot here and compiles at once, but never waits for one while a worker of the fleet is idle (`fleet-idle`: no free slot and an idle worker take it to the fleet); a unit that is cheap or unmeasured and finds a free compile slot while no worker is idle compiles here at once; `saturated`: this machine's load per core reached `limits.saturationLoadPerCore` and an idle machine of the fleet takes the unit whatever its cost (unmeasured and cheap units too: compiling here would only wait for the CPU); every `local-slot` answer names the state of the fleet it did not use (`fleet`: `idle` or `busy`) so the refusals can be counted by it. `pin` offers every unit and queues it on the named machine. `distribute` offers a unit that would wait here and is worth a round trip: where this machine is saturated (the door refused the build, a slot queue, the host or the build's memory budget would make the unit wait) the unit queues on the fleet because waiting here would be no better; where the wait is short, the fleet takes it only if another machine has headroom now, else it compiles here. Unknown signals count as calm. */
+ export async function offloadGateV1(input:OffloadGateInputV1):Promise<Readonly<{offload:boolean;queue:boolean;reason:OffloadGateReasonV1;fleet?:"idle"|"busy"}>>{
+  if(input.mode==="never")return{offload:false,queue:false,reason:"never"};
+@@ -378,6 +369,7 @@
+  else if(input.fleetIdle!==undefined&&(idle??=await input.fleetIdle()))return{offload:true,queue:false,reason:"fleet-idle"};
+  const worth=input.worth();
+  if(worth==="cheap"&&(hostVerdict??=await input.host())!=="held")return{offload:false,queue:false,reason:"cheap"};
++ if(hostVerdict===undefined&&worth==="unmeasured"&&await input.localSlot(limits.unmeasuredWaitMilliseconds))return{offload:false,queue:false,reason:"unmeasured"};
+  if(input.door)return{offload:true,queue:true,reason:"door"};
+  if(input.slotQueueMilliseconds()>=limits.queueThresholdMilliseconds)return{offload:true,queue:true,reason:"slot-queue"};
+  if((hostVerdict??=await input.host())!=="admit")return{offload:true,queue:true,reason:"host-wait"};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🥇️fleet-first/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🥇️fleet-first/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🥇️fleet-first/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🥇️fleet-first/🟦️.ts
+@@ -81,13 +81,13 @@
+ }
+ 
+ /** 🥇️ The fleet-first placement of one compile unit of this machine, on any machine (a worker that builds for another machine asks the same question): reads whether the unit was received, the build's unit count, this machine's memory and load per core, the units already in flight, the scheduler's workers (not this machine, not draining, with headroom, advertising the rustc offload format and the known linker) and the unit's recorded cost and peak, and asks `fleetFirstPlacementV1`; `undefined` when the rule is off or the fleet does not answer (the unit then follows the ordinary gate). Never throws. */
+-export async function fleetFirstUnitV1(input:Readonly<{environment:Readonly<Record<string,string|undefined>>;root:string;crate:string;variant?:string;peakMegabytes:number;loadPerCore?:number;ports?:OffloadAdmissionPortsV1}>):Promise<FleetFirstPlacementV1|undefined>{
++export async function fleetFirstUnitV1(input:Readonly<{environment:Readonly<Record<string,string|undefined>>;root:string;crate:string;peakMegabytes:number;loadPerCore?:number;ports?:OffloadAdmissionPortsV1}>):Promise<FleetFirstPlacementV1|undefined>{
+  if(!fleetFirstEnabledV1(input.environment))return undefined;
+  try{
+   if(fleetFirstReceivedV1(input.environment))return fleetFirstPlacementV1({received:true,peakMegabytes:input.peakMegabytes,overheadMilliseconds:0,workers:[]});
+   const buildUnits=noteBuildUnitV1(input.root,(input.ports?.now??Date.now)()),fleet=await fleetWorkersV1(input.environment,input.root,input.ports);
+   if(fleet===undefined)return undefined;
+-  const memory=await localMemoryV1(input.root,input.ports),cost=readUnitCostV1(input.root,input.crate,input.variant),linker=readOffloadLinkerV1(input.root),property=OFFLOAD_POLICY_V1.property;
++  const memory=await localMemoryV1(input.root,input.ports),cost=readUnitCostV1(input.root,input.crate),linker=readOffloadLinkerV1(input.root),property=OFFLOAD_POLICY_V1.property;
+   const required=[{name:property.format,value:property.formatValue},...linker===undefined?[]:[{name:property.linker,value:linker}]];
+   const workers=fleet.workers.filter(worker=>worker.origin!==fleet.own&&!worker.draining&&worker.headroom!==false&&remoteExecutionPlatformMatchesV1(required,worker.properties)).map(worker=>({origin:worker.origin,idleSlots:Math.max(0,Math.min(worker.concurrency,worker.concurrency-worker.running)),concurrency:worker.concurrency}));
+   return fleetFirstPlacementV1({...memory===undefined?{}:memory,loadPerCore:input.loadPerCore??loadavg()[0]!/Math.max(1,availableParallelism()),peakMegabytes:input.peakMegabytes,...buildUnits===undefined?{}:{buildUnits},inFlight:fleetFirstInFlightV1(input.root),...cost===undefined?{}:{costMilliseconds:cost},overheadMilliseconds:readOffloadOverheadV1(input.root),workers});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/⏱️remote-cost/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/⏱️remote-cost/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/⏱️remote-cost/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/⏱️remote-cost/🟦️.ts
+@@ -2,9 +2,9 @@
+ import {remoteWorkerDurationV1} from "../🪪️profile/🟦️.ts";
+ 
+ /** 📖️ Reads a remote native final worker-phase sample. */
+-export const readRemoteFinalCostV1=(root:string,key:string):number|undefined=>readUnitCostV1(root,key,"final");
++export const readRemoteFinalCostV1=(root:string,key:string):number|undefined=>readUnitCostV1(root,key);
+ 
+ /** 💾️ Records a valid uncached worker phase under its remote-only key. */
+ export function recordRemoteFinalCostV1(root:string,key:string|undefined,phases:Parameters<typeof remoteWorkerDurationV1>[0],cached:boolean):void{
+- const duration=remoteWorkerDurationV1(phases,cached);if(key!==undefined&&duration!==undefined)writeUnitCostV1(root,key,"final",duration);
++ const duration=remoteWorkerDurationV1(phases,cached);if(key!==undefined&&duration!==undefined)writeUnitCostV1(root,key,duration);
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts
+@@ -17,12 +17,12 @@
+ /** 📣️ The stage an offloaded action reached, for progress. */
+ export type OffloadStageV1=typeof STAGES[number];
+ /** 🏁️ How one remote execution ended: a result, or a reason to stay local. */
+-export type OffloadExecutionV1=Readonly<{kind:"done";actionResult:ProtobufMessageV1;cached:boolean;origin:string}>|Readonly<{kind:"declined";reason:OffloadReasonV1;detail:string;transient?:true;retryAfterMilliseconds?:number;phase?:OffloadFailurePhaseV1;deadlineMilliseconds?:number}>;
++export type OffloadExecutionV1=Readonly<{kind:"done";actionResult:ProtobufMessageV1;cached:boolean;origin:string}>|Readonly<{kind:"declined";reason:OffloadReasonV1;detail:string;transient?:true;retryAfterMilliseconds?:number;phase?:OffloadFailurePhaseV1}>;
+ 
+ /** ⏳️ How long the client waits for one action overall, from submitting to the answer: the time the action itself may run (`actionSeconds`) plus a small margin (`executeMarginMilliseconds`); the wait is derived from the action timeout and can never outlast it by more than the margin. */
+ export function offloadExecuteBudgetMillisecondsV1(actionSeconds:number=timeouts.actionSeconds):number{return actionSeconds*1000+timeouts.executeMarginMilliseconds;}
+ 
+-const declined=(reason:OffloadReasonV1,detail:string,transient=false,retryAfterMilliseconds?:number,deadlineMilliseconds?:number):OffloadExecutionV1=>({kind:"declined",reason,detail,...(transient?{transient:true as const}:{}),...(retryAfterMilliseconds===undefined?{}:{retryAfterMilliseconds}),...(deadlineMilliseconds===undefined?{}:{deadlineMilliseconds})});
++const declined=(reason:OffloadReasonV1,detail:string,transient=false,retryAfterMilliseconds?:number):OffloadExecutionV1=>({kind:"declined",reason,detail,...(transient?{transient:true as const}:{}),...(retryAfterMilliseconds===undefined?{}:{retryAfterMilliseconds})});
+ /** 🔌️ Submits an action once with `semio-offload=if-idle` semantics and waits for it under per-phase timeouts: connecting, being prepared by the scheduler (it checks the whole input tree, which grows with the unit; this never counts against the wait for a machine), being taken by an idle machine, running. The wait for the answer never outlasts three limits: the overall wait (`executeMilliseconds`), the deadline of the unit (`deadlineMilliseconds`, counted from the moment it executes and never restarted when the scheduler hands it to another machine) and the requeue of the operation (its worker dropped it and no other machine took it within `requeueMilliseconds`, see the policy: the unit compiles here at once) and the silence of the server: the server repeats its operation every few seconds (`keepAliveSeconds`), so a stream that stays silent for `silenceMilliseconds` is closed and the client re-attaches to the operation by name (`WaitExecution`) on a new connection, as often as the server answers that attach and the other limits hold; a call the transport loses (the server restarts: connection refused or reset, the stream ends without an answer) is never the end of the wait: the client reconnects with jittered back-off and re-attaches to the same operation by name (`WaitExecution`), for as long as the outage lasts at most `rideThroughMilliseconds` (counted from the first lost call, reset by every row heard) and the three limits above hold; an operation the server does not know after it is back (up to three times in a row) is submitted again (the scheduler joins the identical action in flight, restores it from its journal, or answers a finished one from the action cache, so the unit never runs twice); an attach that stays silent ends the wait; a `FAILED_PRECONDITION` that names missing blobs (a blob the store collected between the existence check and the fetch) is answered by `repair`, which sends exactly those blobs again, and the same action runs once more, at most `repairRounds` times (`limits.repairRounds`), before the unit is declined as `incomplete-inputs`. A refusal for lack of an idle machine, a timeout, a lost operation or any fault is a decline the caller answers by compiling here; a cancelled `signal` closes the call, which cancels the remote action. */
+ export async function executeOffloadV1(input:Readonly<{endpoint:string;token:string|undefined;sign?:(method:string,content:string)=>Record<string,string>;instance:string;action:OffloadDigestV1;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;queueMilliseconds?:number;preparationMilliseconds?:number;executeMilliseconds?:number;connectMilliseconds?:number;deadlineMilliseconds?:number;requeueMilliseconds?:number;silenceMilliseconds?:number;reattachMilliseconds?:number;rideThroughMilliseconds?:number;retrySilentAttach?:boolean;submission?:"once";repair?:(missing:readonly OffloadDigestV1[],signal:AbortSignal)=>Promise<Readonly<{blobs:number;bytes:number}>|undefined>;repairRounds?:number;onRepair?:(row:Readonly<{round:number;named:number;blobs:number;bytes:number}>)=>void;pause?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<OffloadExecutionV1>{
+  const single=input.submission==="once";
+@@ -136,7 +136,7 @@
+   return{kind:"done",actionResult:result,cached,origin:cached?`${worker||"fleet"} (cache)`:worker||"fleet"};
+  }catch(error){
+   if(input.signal?.aborted)return declined("cancelled","");
+-  if(expired){const late=(phase==="execute"||phase==="requeue")&&deadlineAt!==undefined&&Date.now()>=deadlineAt-50;return late?declined("infrastructure",`deadline ${input.deadlineMilliseconds} ms`,false,undefined,input.deadlineMilliseconds):declined(phase==="execute"?"infrastructure":"queue-timeout",phase);}
++  if(expired){const late=(phase==="execute"||phase==="requeue")&&deadlineAt!==undefined&&Date.now()>=deadlineAt-50;return declined(phase==="execute"||late?"infrastructure":"queue-timeout",late?`deadline ${input.deadlineMilliseconds} ms`:phase);}
+   if(error instanceof GrpcErrorV1){
+    if(error.code===GRPC_CODES_V1.NOT_FOUND)return declined("infrastructure","operation lost");
+    const verdict=classifyOffloadStatusV1({code:error.code,message:error.message});return declined(verdict.reason,`${error.code} ${error.message}`,verdict.transient);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
+@@ -19,18 +19,18 @@
+ import {countOffloadMemoisedV1,planOffloadMemoisedV1,recallOffloadVerdictV1} from "./🧠️verdicts/🟦️.ts";
+ import {awaitBeyondHostV1} from "./🚛️beyond-host/🟦️.ts";
+ export {expectedLocalWaitMillisecondsV1} from "./🚛️beyond-host/🟦️.ts";
+-import {unitCostVariantV1,unitNativeFinalCostKeyV1,unitNativeRemoteCostKeyV1,unitPeakKeyV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
++import {unitNativeFinalCostKeyV1,unitNativeRemoteCostKeyV1,unitPeakKeyV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
+ import {readRemoteFinalCostV1,recordRemoteFinalCostV1} from "./⏱️remote-cost/🟦️.ts";
+-import {noteUnitDeadlineHitV1,eligibleFleetWorkersV1,workspaceRootFromV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,offloadOverheadSampleV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitCostV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
++import {eligibleFleetWorkersV1,workspaceRootFromV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,offloadOverheadSampleV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitCostV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
+ import type {FleetQueueWaitV1,FleetWorkerV1} from "./🚦️admission/🟦️.ts";
+ import {offloadLinkerIdentityV1,offloadSdkIdentityV1,offloadSysrootV1,rustcVersionTextV1} from "./🧰️toolchain/🟦️.ts";
+ import {COMMAND_POLICY_V1,commandProgramV1,commandTextsV1,commandToolPeakMegabytesV1,commandToolPropertyV1,commandToolSourceV1} from "./🧰️command/📐️policy/🟦️.ts";
+ import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ 
+ export {offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextsV1,offloadResubmitQueuedV1,OFFLOAD_POLICY_V1} from "./📐️policy/🟦️.ts";
+-export {localUnitPeakMegabytesV1,localUnitAdmissionV1,sharedUnitAdmissionV1,slotQueueMillisecondsV1,worthARoundTripV1,offloadOverheadSampleV1,readOffloadOverheadV1,writeOffloadOverheadV1,readUnitCostV1,writeUnitCostV1,noteUnitDeadlineHitV1,offloadDeclaredThreadsV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1,readFamilyPeakV1,readFamilyCostV1,readUnitExpenseV1,awaitFleetFitV1,fleetIdleSlotsV1,fleetIdleMemoV1,offloadFanOutJobsV1,offloadGateV1,finalPreviewMegabytesV1,fleetQueueV1} from "./🚦️admission/🟦️.ts";
++export {localUnitPeakMegabytesV1,localUnitAdmissionV1,sharedUnitAdmissionV1,slotQueueMillisecondsV1,worthARoundTripV1,offloadOverheadSampleV1,readOffloadOverheadV1,writeOffloadOverheadV1,readUnitCostV1,writeUnitCostV1,offloadDeclaredThreadsV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1,readFamilyPeakV1,readFamilyCostV1,readUnitExpenseV1,awaitFleetFitV1,fleetIdleSlotsV1,fleetIdleMemoV1,offloadFanOutJobsV1,offloadGateV1,finalPreviewMegabytesV1,fleetQueueV1} from "./🚦️admission/🟦️.ts";
+ export {beginFleetFirstUnitV1,fleetFirstUnitV1} from "./🥇️fleet-first/🟦️.ts";
+-export {unitCostVariantV1,unitPeakKeyV1,unitProfileArgumentsV1,unitProfileIdentityV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
++export {unitPeakKeyV1,unitProfileArgumentsV1,unitProfileIdentityV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
+ export {detectWorkerRustcV1} from "./🧰️toolchain/🟦️.ts";
+ export {COMMAND_POLICY_V1,commandProgramV1,commandToolKeyV1,commandToolPropertyV1} from "./🧰️command/📐️policy/🟦️.ts";
+ 
+@@ -276,7 +276,7 @@
+  let installed=false;
+  try{
+   const cancelled=input.signal??new AbortController().signal;
+-  const variant=unitCostVariantV1(input.args),localCost=readUnitCostV1(input.root,input.crate,variant);
++  const localCost=readUnitCostV1(input.root,input.crate);
+   const offerBudget=offloadOfferBudgetV1(localCost,pin!==undefined||input.beyondHost!==undefined);
+   const prepare=async(signal:AbortSignal)=>{
+    const text=rustcVersionTextV1(input.root,input.compiler,environment),toolchainParsed=text===undefined?undefined:parseRustcIdentityV1(text);
+@@ -297,7 +297,7 @@
+    if(sdk===undefined&&offloadLinksNativelyV1(offloadCrateTypesOfV1(plan.arguments),plan.target)&&process.platform==="darwin")return {outcome:local("not-portable","the SDK of this link is unknown")};
+    const sysroot=linked?offloadSysrootV1(input.root,input.compiler,environment):undefined,linker=sysroot===undefined?undefined:offloadLinkerIdentityV1(sysroot,input.root);
+    if(linked&&linker===undefined)return {outcome:local("not-portable","the linkers of this compiler are unknown")};
+-   const profile=unitProfileKeyV1(input.args),evidence=unitPeakKeyV1(input.crate,profile),learned=readUnitPeakV1(input.root,evidence,offloadDeclaredThreadsV1(linked)),peak=input.peakMegabytes??readUnitExpenseV1(input.root,input.crate,types,plan.target,profile,variant).peak,platform=offloadPlatformV1(remoteExecutionHostPropertiesV1(),toolchain,plan.target,(workspace===undefined?undefined:remoteExecutionOriginV1(workspace,environment)),peak,{queue,...pin===undefined?{}:{pin},...input.avoid===undefined||input.avoid.length===0?{}:{avoid:input.avoid},...sdk===undefined?{}:{sdk},...linker===undefined?{}:{linker}});
++   const profile=unitProfileKeyV1(input.args),evidence=unitPeakKeyV1(input.crate,profile),learned=readUnitPeakV1(input.root,evidence,offloadDeclaredThreadsV1(linked)),peak=input.peakMegabytes??readUnitExpenseV1(input.root,input.crate,types,plan.target,profile).peak,platform=offloadPlatformV1(remoteExecutionHostPropertiesV1(),toolchain,plan.target,(workspace===undefined?undefined:remoteExecutionOriginV1(workspace,environment)),peak,{queue,...pin===undefined?{}:{pin},...input.avoid===undefined||input.avoid.length===0?{}:{avoid:input.avoid},...sdk===undefined?{}:{sdk},...linker===undefined?{}:{linker}});
+    const fleet=ports?.workers??(ports?.endpoint!==undefined?undefined:await fleetWorkersV1(environment,input.root));
+    if(fleet!==undefined){const fit=eligibleFleetWorkersV1(fleet,remoteExecutionMatchPropertiesV1(platform));if(fit.eligible===0)return {outcome:local("no-compatible-worker",`none of ${fit.total} workers advertises ${fit.unmet.length>0?fit.unmet.join(", "):"all of it together"}`)};}
+    const waitMs=input.queueMilliseconds??(pin!==undefined?policy.timeouts.pinQueueMilliseconds:queue?offloadQueueWaitMillisecondsV1(fleet?.queueWait):0);
+@@ -329,7 +329,6 @@
+   finally{void built.release();}
+   if(execution.kind==="declined"){
+    if(!queue&&!linked&&(execution.reason==="no-idle-machine"||execution.reason==="queue-timeout"||execution.reason==="worker-policy"))writeOffloadMemoV1(input.root,"declined",{atMs:Date.now(),reason:execution.reason,detail:execution.detail.slice(0,120)});
+-   if(execution.deadlineMilliseconds!==undefined)noteUnitDeadlineHitV1(input.root,remoteCostKey??input.crate,remoteCostKey===undefined?variant:"final",execution.deadlineMilliseconds);
+    return settle(local(execution.reason,execution.detail));
+   }
+   const fetched=linked?outageTolerantRemoteExecutionContentV1(content,outage):content;
+@@ -355,7 +354,7 @@
+   if(input.acceptOutputs&&!input.acceptOutputs([...outputs.directory.keys()],stdout,stderr))return settle(local("infrastructure","incomplete remote output"));
+   if(outputs.peakMegabytes!==undefined)writeUnitPeakV1(input.root,evidence,outputs.peakMegabytes,outputs.threads??1);
+   if(phases!==undefined)writeOffloadOverheadV1(input.root,offloadOverheadSampleV1({totalMilliseconds:Date.now()-started,executeMilliseconds:phases.executeMilliseconds,queuedMilliseconds}));
+-  if(phases!==undefined&&phases.executeMilliseconds>0){writeUnitCostV1(input.root,input.crate,variant,phases.executeMilliseconds);if(finalCostKey!==undefined)writeUnitCostV1(input.root,finalCostKey,"final",phases.executeMilliseconds);}
++  if(phases!==undefined&&phases.executeMilliseconds>0){writeUnitCostV1(input.root,input.crate,phases.executeMilliseconds);if(finalCostKey!==undefined)writeUnitCostV1(input.root,finalCostKey,phases.executeMilliseconds);}
+   const outDir=resolve(cwd,plan.outDir),marker=root_===undefined?undefined:Buffer.from(root_);
+   try{
+    await writeOffloadOutputsV1(fetched,instance,outputs,outDir,(name,bytes)=>{
+@@ -421,11 +420,10 @@
+    if(stage==="QUEUED"||stage==="EXECUTING")emitOffloadProgressV1(input.root,commandTextsV1(stage==="QUEUED"?"stage.queued":"stage.executing",{crate:input.label}));
+    try{input.onStage?.(stage);}catch{}
+   };
+-  try{execution=await executeOffloadV1({deadlineMilliseconds:offloadDeadlineMillisecondsV1(input.predictedMilliseconds??readUnitCostV1(input.root,input.label,"command"),peak>0),executeMilliseconds:offloadExecuteBudgetMillisecondsV1(seconds),endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method,body)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,body)}),instance,action:built.digest,signal:cancelled,onStage:staged,repair:(missing,signal)=>built.repair(missing,signal),onRepair:row=>emitOffloadReuploadV1(input.root,input.lane,input.label,input.key,started,row),rideThroughMilliseconds:peak>0?Math.max(policy.timeouts.rideThroughMilliseconds,readRemoteExecutionPolicyV1().worker.outage.seconds*1000):policy.timeouts.rideThroughMilliseconds});}
++  try{execution=await executeOffloadV1({deadlineMilliseconds:offloadDeadlineMillisecondsV1(input.predictedMilliseconds??readUnitCostV1(input.root,input.label),peak>0),executeMilliseconds:offloadExecuteBudgetMillisecondsV1(seconds),endpoint,token:executionToken,...(workspace===undefined||executionToken!==undefined?{}:{sign:(method,body)=>fleetHeadersV1(workspace,"submit","execution","POST",`http://x/${method}`,body)}),instance,action:built.digest,signal:cancelled,onStage:staged,repair:(missing,signal)=>built.repair(missing,signal),onRepair:row=>emitOffloadReuploadV1(input.root,input.lane,input.label,input.key,started,row),rideThroughMilliseconds:peak>0?Math.max(policy.timeouts.rideThroughMilliseconds,readRemoteExecutionPolicyV1().worker.outage.seconds*1000):policy.timeouts.rideThroughMilliseconds});}
+   finally{void built.release();}
+   if(execution.kind==="declined"){
+    if(peak<=0&&(execution.reason==="no-idle-machine"||execution.reason==="queue-timeout"||execution.reason==="worker-policy"))writeOffloadMemoV1(input.root,"declined",{atMs:Date.now(),reason:execution.reason,detail:execution.detail.slice(0,120)});
+-   if(execution.deadlineMilliseconds!==undefined)noteUnitDeadlineHitV1(input.root,input.label,"command",execution.deadlineMilliseconds);
+    return settle(local(execution.reason,execution.detail));
+   }
+   return await withDeadline(COMMAND_POLICY_V1.timeouts.downloadMilliseconds,cancelled,async downloading=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🔣️.json
+@@ -16,27 +16,5 @@
+   {"name": "utilisation exactly at the minimum is calm", "before": 1000, "ranMilliseconds": 9000, "provenance": {"wallMilliseconds": 3000, "userMilliseconds": 1000, "systemMilliseconds": 500}, "expected": 2000},
+   {"name": "just below the minimum is contended", "before": 1000, "ranMilliseconds": 9000, "provenance": {"wallMilliseconds": 3000, "userMilliseconds": 1000, "systemMilliseconds": 499}, "expected": 1000},
+   {"name": "an instant run has no utilisation and is calm", "before": 1000, "ranMilliseconds": 50, "provenance": {"wallMilliseconds": 0, "userMilliseconds": 0, "systemMilliseconds": 0}, "expected": 500}
+- ],
+- "estimates": [
+-  {"name": "a variant with a record is predicted by it alone", "entries": {"build-a": {"ms": 50000}, "check-a": {"ms": 2000}}, "variant": "check-a", "expected": 2000},
+-  {"name": "an unrecorded variant takes the largest known time, never the smallest", "entries": {"check-a": {"ms": 2000}, "build-a": {"ms": 50000}}, "variant": "test-a", "expected": 50000},
+-  {"name": "a caller that names no variant takes the largest known time", "entries": {"check-a": {"ms": 2000}, "build-a": {"ms": 50000}}, "variant": null, "expected": 50000},
+-  {"name": "a crate without a record has no estimate", "entries": {}, "variant": "build-a", "expected": null},
+-  {"name": "a deadline hit is a lower bound of its variant", "entries": {"build-a": {"ms": 3000, "hit": 30000}}, "variant": "build-a", "expected": 30000},
+-  {"name": "a record above the hit limit stays", "entries": {"build-a": {"ms": 90000, "hit": 30000}}, "variant": "build-a", "expected": 90000},
+-  {"name": "a variant known only by its hit", "entries": {"build-a": {"hit": 90000}}, "variant": "build-a", "expected": 90000}
+- ],
+- "steps": [
+-  {"name": "a calm compile after a check does not average with it", "before": {"check-a": {"ms": 2000}}, "events": [{"run": 50000, "variant": "build-a"}], "expected": {"check-a": {"ms": 2000}, "build-a": {"ms": 50000}}},
+-  {"name": "a second calm compile moves the variant halfway", "before": {"build-a": {"ms": 40000}}, "events": [{"run": 50000, "variant": "build-a"}], "expected": {"build-a": {"ms": 45000}}},
+-  {"name": "a hit raises the expected time to the limit", "before": {"build-a": {"ms": 3000}}, "events": [{"hit": 30000, "variant": "build-a"}], "expected": {"build-a": {"ms": 3000, "hit": 30000}}},
+-  {"name": "a later shorter limit never lowers the hit", "before": {"build-a": {"hit": 60000}}, "events": [{"hit": 30000, "variant": "build-a"}], "expected": {"build-a": {"hit": 60000}}},
+-  {"name": "the first compile after a hit records its real time", "before": {"build-a": {"ms": 3000, "hit": 30000}}, "events": [{"run": 52000, "variant": "build-a"}], "expected": {"build-a": {"ms": 52000}}},
+-  {"name": "a starved compile after a hit teaches nothing and keeps the longer deadline", "before": {"build-a": {"ms": 3000, "hit": 30000}}, "events": [{"run": 400000, "variant": "build-a", "provenance": {"wallMilliseconds": 400000, "userMilliseconds": 1000, "systemMilliseconds": 1000}}], "expected": {"build-a": {"ms": 3000, "hit": 30000}}}
+- ],
+- "bounds": {"unlinkedMilliseconds": 900000, "linkedMilliseconds": 1200000},
+- "chains": [
+-  {"name": "each hit doubles the next deadline up to the bound of an unlinked unit", "linked": false, "start": 30000, "deadlines": [30000, 60000, 120000, 240000, 480000, 900000, 900000]},
+-  {"name": "and up to the bound of a linked unit", "linked": true, "start": 1200000, "deadlines": [1200000, 1200000]}
+  ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🟦️.ts
+@@ -4,12 +4,11 @@
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {fileURLToPath} from "node:url";
+-import {offloadCostAfterHitV1,offloadCostAfterRunV1,offloadCostEstimateV1,offloadCostRecordV1,offloadDeadlineMillisecondsV1,OFFLOAD_POLICY_V1,type OffloadCostEntryV1} from "../../📐️policy/🟦️.ts";
+-import {noteUnitDeadlineHitV1,readUnitCostV1,writeUnitCostV1} from "../../🚦️admission/🟦️.ts";
+-import {unitCostVariantV1} from "../../🪪️profile/🟦️.ts";
++import {offloadCostRecordV1,OFFLOAD_POLICY_V1} from "../../📐️policy/🟦️.ts";
++import {readUnitCostV1,writeUnitCostV1} from "../../🚦️admission/🟦️.ts";
+ 
+ type Provenance={wallMilliseconds:number;userMilliseconds:number;systemMilliseconds:number}|null;
+-const vectors=JSON.parse(readFileSync(fileURLToPath(new URL("./🔣️.json",import.meta.url)),"utf8")) as {policy:unknown;cases:{name:string;before:number|null;ranMilliseconds:number;provenance:Provenance;expected:number|null}[];estimates:{name:string;entries:Record<string,OffloadCostEntryV1>;variant:string|null;expected:number|null}[];steps:{name:string;before:Record<string,OffloadCostEntryV1>;events:{variant:string;run?:number;hit?:number;provenance?:Provenance}[];expected:Record<string,OffloadCostEntryV1>}[];chains:{name:string;linked:boolean;start:number;deadlines:number[]}[]};
++const vectors=JSON.parse(readFileSync(fileURLToPath(new URL("./🔣️.json",import.meta.url)),"utf8")) as {policy:unknown;cases:{name:string;before:number|null;ranMilliseconds:number;provenance:Provenance;expected:number|null}[]};
+ const measured=(row:Provenance)=>row===null?undefined:{wallMs:row.wallMilliseconds,userMs:row.userMilliseconds,sysMs:row.systemMilliseconds};
+ 
+ test("the authored cost policy is the one the vectors are written against",()=>{
+@@ -21,7 +20,7 @@
+ });
+ 
+ test("the independent python oracle computes the same records",()=>{
+- const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{encoding:"utf8",input:JSON.stringify({...vectors,deadline:OFFLOAD_POLICY_V1.deadline})});
++ const oracle=spawnSync("python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{encoding:"utf8",input:JSON.stringify(vectors)});
+  expect(oracle.stderr+oracle.stdout).toBe("ok\n");
+  expect(oracle.status).toBe(0);
+ });
+@@ -29,52 +28,11 @@
+ test("the record file moves with calm compiles and ignores a starved one",()=>{
+  const root=mkdtempSync(join(tmpdir(),"unit-cost-"));
+  try{
+-  writeUnitCostV1(root,"hub","build",496697,measured({wallMilliseconds:496697,userMilliseconds:480000,systemMilliseconds:16000}));
++  writeUnitCostV1(root,"hub",496697,measured({wallMilliseconds:496697,userMilliseconds:480000,systemMilliseconds:16000}));
+   expect(readUnitCostV1(root,"hub")).toBe(496697);
+-  writeUnitCostV1(root,"hub","build",2822325,measured({wallMilliseconds:2700000,userMilliseconds:500000,systemMilliseconds:100000}));
++  writeUnitCostV1(root,"hub",2822325,measured({wallMilliseconds:2700000,userMilliseconds:500000,systemMilliseconds:100000}));
+   expect(readUnitCostV1(root,"hub"),"the memory-starved compile of hub-15 is not averaged in").toBe(496697);
+-  writeUnitCostV1(root,"fresh","build",2822325,measured({wallMilliseconds:2700000,userMilliseconds:500000,systemMilliseconds:100000}));
++  writeUnitCostV1(root,"fresh",2822325,measured({wallMilliseconds:2700000,userMilliseconds:500000,systemMilliseconds:100000}));
+   expect(readUnitCostV1(root,"fresh")).toBeUndefined();
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+-
+-test("an estimate is the variant's own record, else the largest one of the crate",()=>{
+- for(const row of vectors.estimates)expect(offloadCostEstimateV1(row.entries,row.variant??undefined)??null,row.name).toBe(row.expected);
+-});
+-
+-test("compiles and deadline hits move the entry of their variant only",()=>{
+- for(const row of vectors.steps){
+-  let entries=row.before;
+-  for(const event of row.events){
+-   const entry=event.hit===undefined?offloadCostAfterRunV1(entries[event.variant],event.run!,measured(event.provenance??null)):offloadCostAfterHitV1(entries[event.variant],event.hit);
+-   if(entry!==undefined)entries={...entries,[event.variant]:entry};
+-  }
+-  expect(entries,row.name).toEqual(row.expected);
+- }
+-});
+-
+-test("a deadline hit makes the next deadline longer, up to the stated bound",()=>{
+- for(const row of vectors.chains){
+-  let limit=row.start;const got=[limit];
+-  while(got.length<row.deadlines.length){limit=offloadDeadlineMillisecondsV1(offloadCostAfterHitV1(undefined,limit).hit,row.linked);got.push(limit);}
+-  expect(got,row.name).toEqual(row.deadlines);
+- }
+-});
+-
+-test("the record file keeps variants apart, answers an unknown one with the largest and takes the real time after a hit",()=>{
+- const root=mkdtempSync(join(tmpdir(),"unit-cost-variant-")),line=(...extra:string[])=>unitCostVariantV1(["--crate-name","x","-C","opt-level=0",...extra]);
+- const check=line("--emit=dep-info,metadata"),build=line("--emit=dep-info,metadata,link"),harness=line("--emit=dep-info,link","--test");
+- try{
+-  expect(new Set([check,build,harness]).size).toBe(3);
+-  expect([check,build,harness].map(variant=>variant.split("-")[0])).toEqual(["check","build","test"]);
+-  writeUnitCostV1(root,"kernel",check,2500);
+-  writeUnitCostV1(root,"kernel",build,4000);
+-  expect(readUnitCostV1(root,"kernel",harness)).toBe(4000);
+-  noteUnitDeadlineHitV1(root,"kernel",harness,30000);
+-  expect(readUnitCostV1(root,"kernel",harness)).toBe(30000);
+-  expect(readUnitCostV1(root,"kernel",check)).toBe(2500);
+-  writeUnitCostV1(root,"kernel",harness,52000);
+-  expect(readUnitCostV1(root,"kernel",harness)).toBe(52000);
+-  expect(offloadDeadlineMillisecondsV1(readUnitCostV1(root,"kernel",harness),false)).toBe(104000);
+- }finally{rmSync(root,{recursive:true,force:true});}
+-});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🧮️unit-cost/🐍️.py
+@@ -16,45 +16,4 @@
+         got=weigh(before,observed,p["contendedRaiseWeight"] if observed>=before else p["contendedLowerWeight"])
+     if got!=row["expected"]:
+         print("mismatch",row["name"],got);sys.exit(1)
+-def estimate(entries,variant):
+-    chosen=[entries[variant]] if variant in entries else list(entries.values())
+-    return max((value for entry in chosen for value in entry.values()),default=None)
+-def apply(entries,event):
+-    entry=dict(entries.get(event["variant"],{}))
+-    if "hit" in event:
+-        entry["hit"]=max(entry.get("hit",0),event["hit"])
+-    else:
+-        prov=event.get("provenance")
+-        observed=event["run"] if prov is None else prov["wallMilliseconds"]
+-        starved=prov is not None and observed>0 and (prov["userMilliseconds"]+prov["systemMilliseconds"])/observed<p["minimumUtilisation"]
+-        before=None if "hit" in entry else entry.get("ms")
+-        if before is None:
+-            if starved and not p["learnContendedFirst"]:
+-                return entries
+-            entry={"ms":observed}
+-        else:
+-            entry={"ms":weigh(before,observed,p["calmWeight"] if not starved else p["contendedRaiseWeight"] if observed>=before else p["contendedLowerWeight"])}
+-    return {**entries,event["variant"]:entry}
+-for row in data["estimates"]:
+-    got=estimate(row["entries"],row["variant"])
+-    if got!=row["expected"]:
+-        print("mismatch",row["name"],got);sys.exit(1)
+-for row in data["steps"]:
+-    got=row["before"]
+-    for event in row["events"]:
+-        got=apply(got,event)
+-    if got!=row["expected"]:
+-        print("mismatch",row["name"],got);sys.exit(1)
+-deadline=data["deadline"]
+-for row in data["chains"]:
+-    cap=deadline["linkedCapMilliseconds" if row["linked"] else "capMilliseconds"]
+-    if cap!=data["bounds"]["linkedMilliseconds" if row["linked"] else "unlinkedMilliseconds"]:
+-        print("mismatch bound",row["name"]);sys.exit(1)
+-    limit=row["start"]
+-    got=[limit]
+-    while len(got)<len(row["deadlines"]):
+-        limit=min(cap,max(deadline["floorMilliseconds"],math.ceil(limit*deadline["factor"])))
+-        got.append(limit)
+-    if got!=row["deadlines"]:
+-        print("mismatch",row["name"],got);sys.exit(1)
+ print("ok")
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️cost-scope/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️cost-scope/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️cost-scope/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️cost-scope/🟦️.test.ts
+@@ -15,10 +15,10 @@
+  try{
+   for(const row of cases)expect(unitNativeFinalCostKeyV1("same",row.args,row.primary)!==undefined).toBe(row.scoped);
+   const key=unitNativeFinalCostKeyV1("same",cases[0]!.args,true)!;
+-  writeUnitCostV1(root,"same","build",1349);
++  writeUnitCostV1(root,"same",1349);
+   expect(readUnitCostV1(root,key)).toBeUndefined();
+   expect(offloadDeadlineMillisecondsV1(readUnitCostV1(root,key),true)).toBe(1200000);
+-  writeUnitCostV1(root,key,"build",45000);
++  writeUnitCostV1(root,key,45000);
+   expect(readUnitCostV1(root,"same")).toBe(1349);
+   expect(offloadDeadlineMillisecondsV1(readUnitCostV1(root,key),true)).toBe(90000);
+  }finally{rmSync(root,{recursive:true,force:true});}
+@@ -29,7 +29,7 @@
+  try{
+   const args=cases[0]!.args,local=unitNativeFinalCostKeyV1("same",args,true)!,remote=unitNativeRemoteCostKeyV1("same",args,true)!;
+   expect(remote).not.toBe(local);
+-  writeUnitCostV1(root,local,"build",6058);
++  writeUnitCostV1(root,local,6058);
+   for(const row of remoteCases){
+    const phases=row.worker===null?undefined:{workerMilliseconds:row.worker,fetchMilliseconds:row.fetch!,executeMilliseconds:row.run!,uploadMilliseconds:row.upload!};
+    const sample=remoteWorkerDurationV1(phases,row.cached);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts
+@@ -16,9 +16,6 @@
+ import {spawnSync} from "node:child_process";
+ import {encodeProtobufV1,REAPI_V1} from "../../../📡️wire/📦️protobuf/🟦️.ts";
+ import {fileURLToPath} from "node:url";
+-import {readUnitCostV1,writeUnitCostV1} from "../../🚦️admission/🟦️.ts";
+-import {unitCostVariantV1} from "../../🪪️profile/🟦️.ts";
+-import type {RemoteExecutionContentV1} from "../../../🗄️content/🟦️.ts";
+ import {CAS_POLICY_V1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
+ 
+ const timeouts=OFFLOAD_POLICY_V1.timeouts;
+@@ -107,7 +104,7 @@
+  try{
+   checkout.crate("sample","pub fn sample() {}");
+   mkdirSync(join(checkout.base,"c"),{recursive:true});
+-  writeFileSync(join(checkout.base,"c","sample.cost"),JSON.stringify({"build-sample":{ms:1000}}));
++  writeFileSync(join(checkout.base,"c","sample"),"1000");
+   const environment=testRustEnvironmentV1({...checkout.environment("sample"),SEMIO_REMOTE_EXECUTION_ENDPOINT:"grpc://127.0.0.1:1",SEMIO_REMOTE_CACHE_ENDPOINT:store.url.origin,SEMIO_REMOTE_CACHE_INSTANCE:"main"});
+   const outcome=await offloadRustcUnitV1({args:checkout.arguments("sample"),environment,cwd:checkout.root,root:checkout.base,crate:"sample",key:"a".repeat(64),compiler:["rustc"]});
+   expect(outcome).toMatchObject({kind:"local",reason:"infrastructure",detail:"offer preparation"});
+@@ -229,7 +226,7 @@
+  const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){for(;;){yield operation("EXECUTING");await Bun.sleep(40);}}});
+  try{
+   const started=Date.now(),outcome=await executeOffloadV1(input(endpoint,{deadlineMilliseconds:400,silenceMilliseconds:5000,executeMilliseconds:600000}));
+-  expect(outcome).toMatchObject({kind:"declined",reason:"infrastructure",detail:"deadline 400 ms",deadlineMilliseconds:400});expect(Date.now()-started).toBeLessThan(4000);
++  expect(outcome).toMatchObject({kind:"declined",reason:"infrastructure",detail:"deadline 400 ms"});expect(Date.now()-started).toBeLessThan(4000);
+  }finally{await server.stop();}
+ });
+ 
+@@ -364,17 +361,3 @@
+   expect(outcome.kind).toBe("declined");if(outcome.kind==="declined")expect(outcome.reason).toBe("incomplete-inputs");
+  }finally{await cluster.stop();rmSync(work,{recursive:true,force:true});}
+ },120000);
+-
+-test("a unit whose remote run passes its deadline records that limit for its variant, so the next deadline is longer",async()=>{
+- const checkout=createTestCheckoutV1("deadline-hit");checkout.crate("late","pub fn late(){}");
+- const args=checkout.arguments("late"),variant=unitCostVariantV1(args),root=realpathSync(mkdtempSync(join(tmpdir(),"offload-deadline-hit-")));
+- const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){for(;;){yield operation("EXECUTING");await Bun.sleep(2000);}}});
+- try{
+-  writeUnitCostV1(root,"late",variant,1);
+-  const content={missing:async()=>[],release:async()=>{}} as unknown as RemoteExecutionContentV1;
+-  const outcome=await offloadRustcUnitV1({args,environment:{...checkout.environment("late"),...testRustEnvironmentV1()},cwd:checkout.root,root,crate:"late",key:"a".repeat(64),compiler:["rustc"],ports:{content,endpoint,token:"t",instance:"main"}});
+-  expect(outcome).toMatchObject({kind:"local",reason:"infrastructure",detail:`deadline ${OFFLOAD_POLICY_V1.deadline.floorMilliseconds} ms`});
+-  expect(readUnitCostV1(root,"late",variant)).toBe(OFFLOAD_POLICY_V1.deadline.floorMilliseconds);
+-  expect(offloadDeadlineMillisecondsV1(readUnitCostV1(root,"late",variant),false)).toBe(OFFLOAD_POLICY_V1.deadline.floorMilliseconds*OFFLOAD_POLICY_V1.deadline.factor);
+- }finally{await server.stop();rmSync(root,{recursive:true,force:true});}
+-},90000);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🟦️.ts
+@@ -527,12 +527,12 @@
+  expect(await offloadFanOutJobsV1({...scheduler,SEMIO_OFFLOAD:"pin:g1-m06"},quiet),"a pinned build queues on one machine whatever this one is doing").toBe(Math.min(OFFLOAD_POLICY_V1.limits.fanOutJobs,availableParallelism()));
+ });
+ 
+-test("a unit whose recorded local cost is below a round trip is not worth a round trip; costly units go, unmeasured ones take a free slot here or are offered at once; the workspace root is found from any directory below it",()=>{
++test("a unit whose recorded local cost is below a round trip is not worth a round trip; costly units go, unmeasured ones compile here first; the workspace root is found from any directory below it",()=>{
+  const root=realpathSync(mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"cost-")));
+  expect(readUnitCostV1(root,"tiny")).toBeUndefined();expect(worthARoundTripV1(root,"tiny"),"no record: the first compile teaches the cost").toBe("unmeasured");
+- writeUnitCostV1(root,"tiny","build",300);expect(readUnitCostV1(root,"tiny")).toBe(300);expect(worthARoundTripV1(root,"tiny")).toBe("cheap");
+- writeUnitCostV1(root,"tiny","build",9300);expect(readUnitCostV1(root,"tiny"),"halfway to the new measurement").toBe(4800);expect(worthARoundTripV1(root,"tiny")).toBe("cheap");writeUnitCostV1(root,"tiny","build",14800);expect(readUnitCostV1(root,"tiny")).toBe(9800);expect(worthARoundTripV1(root,"tiny")).toBe("worth");
+- writeUnitCostV1(root,"a/b c","build",OFFLOAD_POLICY_V1.limits.roundTripMilliseconds);expect(worthARoundTripV1(root,"a/b c")).toBe("worth");
++ writeUnitCostV1(root,"tiny",300);expect(readUnitCostV1(root,"tiny")).toBe(300);expect(worthARoundTripV1(root,"tiny")).toBe("cheap");
++ writeUnitCostV1(root,"tiny",9300);expect(readUnitCostV1(root,"tiny"),"halfway to the new measurement").toBe(4800);expect(worthARoundTripV1(root,"tiny")).toBe("cheap");writeUnitCostV1(root,"tiny",14800);expect(readUnitCostV1(root,"tiny")).toBe(9800);expect(worthARoundTripV1(root,"tiny")).toBe("worth");
++ writeUnitCostV1(root,"a/b c",OFFLOAD_POLICY_V1.limits.roundTripMilliseconds);expect(worthARoundTripV1(root,"a/b c")).toBe("worth");
+  const checkout=join(root,"ws"),below=join(checkout,"x","y");mkdirSync(join(checkout,".cache","f"),{recursive:true});mkdirSync(below,{recursive:true});writeFileSync(join(checkout,".cache","f","machine.json"),"{}");
+  expect(workspaceRootFromV1(below)).toBe(checkout);expect(workspaceRootFromV1(parse(root).root)).toBeUndefined();
+  rmSync(root,{recursive:true,force:true});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🥇️fleet-first/🟦️.ts
+@@ -78,7 +78,7 @@
+   expect(await ask([worker("g1-m01")],{[first.receivedEnvironment]:first.received})).toMatchObject({place:"local",reason:"received"});
+   expect(await ask([worker("g1-m01")],{[first.environment]:first.off})).toBeUndefined();
+   expect(await ask([worker("g1-m01")],{SEMIO_REMOTE_EXECUTION_SCHEDULER:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:""}),"no scheduler published: the ordinary gate decides").toBeUndefined();
+-  writeUnitCostV1(root,"cheap","build",100);
++  writeUnitCostV1(root,"cheap",100);
+   expect((await ask([worker("g1-m01")],{},"cheap"))?.reason,"a recorded cost below the round trip stays").toBe("cheap");
+   const release=beginFleetFirstUnitV1(root);
+   expect((await ask([worker("g1-m01",{concurrency:1})]))?.reason,"the unit in flight takes the only idle slot").toBe("no-headroom");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🌐️cluster/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🌐️cluster/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🌐️cluster/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🌐️cluster/🟦️.ts
+@@ -122,7 +122,7 @@
+   expect(callsOf(join(rootDoor,"rustc-calls.log")),"no local compiler "+JSON.stringify(events(rootDoor))).toBe(0);
+   expect(events(rootDoor).map(row=>row.kind)).toEqual(["offload-run"]);
+  }finally{process.chdir(previous);}
+- const quiet=checkoutWith("calm-door","pub fn c()->u32{b::b()+12}\n"),rootQuiet=join(scratch,"unit-calm-door");mkdirSync(rootQuiet,{recursive:true});writeUnitCostV1(rootQuiet,"c","build",10);
++ const quiet=checkoutWith("calm-door","pub fn c()->u32{b::b()+12}\n"),rootQuiet=join(scratch,"unit-calm-door");mkdirSync(rootQuiet,{recursive:true});writeUnitCostV1(rootQuiet,"c",10);
+  process.chdir(quiet.root);
+  try{
+   const status=await wrapRustcV1(["rustc",...quiet.arguments("c",["b"])],environmentOf(quiet,"c",rootQuiet,{SEMIO_OFFLOAD:"distribute"}),quiet.root,{admission:{probe:calm}});
+@@ -153,7 +153,7 @@
+  const previous=process.cwd();process.chdir(checkout.root);
+  try{expect(await wrapRustcV1(["rustc",...checkout.arguments("c",["b"])],environmentOf(checkout,"c",root,{SEMIO_OFFLOAD:"distribute"}),checkout.root,{admission:{probe,policy}})).toBe(0);}finally{process.chdir(previous);}
+  expect(callsOf(join(root,"rustc-calls.log")),JSON.stringify(events(root))).toBe(0);expect(events(root).map(row=>row.kind)).toEqual(["offload-run"]);
+- const cheap=join(scratch,"unit-cheap");mkdirSync(cheap,{recursive:true});writeUnitCostV1(cheap,"c","build",10);
++ const cheap=join(scratch,"unit-cheap");mkdirSync(cheap,{recursive:true});writeUnitCostV1(cheap,"c",10);
+  const small=checkoutWith("cheap","pub fn c()->u32{b::b()+4}\n");
+  const stayed=await runWrapper(small,"c",["b"],cheap,{SEMIO_OFFLOAD:"distribute"});
+  expect(stayed.status).toBe(0);expect(callsOf(join(cheap,"rustc-calls.log"))).toBe(1);expect(events(cheap)).toEqual([]);
+@@ -168,7 +168,7 @@
+  const root=join(scratch,"unit-first");mkdirSync(root,{recursive:true});
+  const slow=join(root,"slow-rustc.sh"),log=join(root,"rustc-calls.log");
+  writeFileSync(slow,`#!/bin/sh\ncase " $* " in *" --crate-name "*) echo "$*" | sed 's/.*--crate-name \\([a-z]*\\).*/\\1/' >> '${log}';; esac\ncase " $* " in *" --crate-name c "*) sleep 8;; esac\nexec rustc "$@"\n`);chmodSync(slow,0o755);
+- writeUnitCostV1(root,"c","build",60000);writeUnitCostV1(root,"d","build",60000);writeUnitCostV1(root,"e","build",10);
++ writeUnitCostV1(root,"c",60000);writeUnitCostV1(root,"d",60000);writeUnitCostV1(root,"e",10);
+  const extra={SEMIO_OFFLOAD:"distribute",SEMIO_UNIT_CACHE_INNER:JSON.stringify([slow]),SEMIO_UNIT_CACHE_SLOTS:"1",SEMIO_UNIT_CACHE_LIGHT_SLOTS:"4"};
+  const local=runWrapper(checkout,"c",["b"],root,extra),localStarted=Date.now();
+  await eventuallyV1(async()=>existsSync(log)&&readFileSync(log,"utf8").includes("c"),30000,"unit c holds the only local slot");
+@@ -189,7 +189,7 @@
+ test("an expensive unit goes to a worker that has room although a local slot is free, and a cheap unit takes the free slot and compiles here",async()=>{
+  const checkout=checkoutWith("expensive","pub fn c()->u32{b::b()+30}\n");checkout.crate("d","pub fn d()->u32{b::b()+31}\n");
+  const root=join(scratch,"unit-expensive");mkdirSync(root,{recursive:true});
+- writeUnitCostV1(root,"c","build",OFFLOAD_POLICY_V1.finals.minimumMilliseconds);writeUnitCostV1(root,"d","build",10);
++ writeUnitCostV1(root,"c",OFFLOAD_POLICY_V1.finals.minimumMilliseconds);writeUnitCostV1(root,"d",10);
+  const extra={SEMIO_OFFLOAD:"distribute",SEMIO_UNIT_CACHE_SLOTS:"4",SEMIO_UNIT_CACHE_LIGHT_SLOTS:"4",SEMIO_REMOTE_EXECUTION_SCHEDULER:cluster.server.workerUrl,SEMIO_WORKSPACE_ROOT:root,SEMIO_FLEET_ORIGIN:"requester"};
+  const expensive=await runWrapper(checkout,"c",["b"],root,extra);
+  expect(expensive.status,expensive.stderr+JSON.stringify(events(root))).toBe(0);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🏁️finals/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🏁️finals/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🏁️finals/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🏁️finals/🟦️.ts
+@@ -15,9 +15,9 @@
+ const LINKED = { types: ["cdylib"], target: "wasm32-wasip2" }, PLAIN = { types: ["lib"], target: undefined };
+ function materialize(state: State): string {
+   const root = fresh();
+-  state.familyCosts.forEach((value, index) => writeUnitCostV1(root, `family_${index}_component`, "build", value));
++  state.familyCosts.forEach((value, index) => writeUnitCostV1(root, `family_${index}_component`, value));
+   state.familyPeaks.forEach((value, index) => writeUnitPeakV1(root, `peak_${index}_component`, value, offloadDeclaredThreadsV1(true)));
+-  if (state.cost !== null) writeUnitCostV1(root, "subject", "build", state.cost);
++  if (state.cost !== null) writeUnitCostV1(root, "subject", state.cost);
+   if (state.learned !== null) writeUnitPeakV1(root, "subject", state.learned, offloadDeclaredThreadsV1(state.linked));
+   return root;
+ }
+@@ -54,9 +54,9 @@
+ 
+ test("the family compile time reads only the crates of the family and needs the minimum number of them", () => {
+   const root = fresh();
+-  writeUnitCostV1(root, "a_component", "build", 1000); writeUnitCostV1(root, "b_component", "build", 2000); writeUnitCostV1(root, "plain", "build", 99999999);
++  writeUnitCostV1(root, "a_component", 1000); writeUnitCostV1(root, "b_component", 2000); writeUnitCostV1(root, "plain", 99999999);
+   expect(readFamilyCostV1(root)).toBeUndefined();
+-  writeUnitCostV1(root, "c_component", "build", 3000);
++  writeUnitCostV1(root, "c_component", 3000);
+   expect(readFamilyCostV1(root)).toBe(2800);
+   expect(offloadExpenseV1({ linked: true, placedMegabytes: 100 }).source).toBe("seed");
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🟦️.ts
+@@ -17,6 +17,7 @@
+ 
+ test("the offload gate follows the language-neutral vectors, asking only the signals it needs, local first", async () => {
+   expect(vectors.queueThresholdMilliseconds).toBe(OFFLOAD_POLICY_V1.limits.queueThresholdMilliseconds);
++  expect(vectors.unmeasuredWaitMilliseconds).toBe(OFFLOAD_POLICY_V1.limits.unmeasuredWaitMilliseconds);
+   expect(vectors.finalsWaitMilliseconds).toBe(OFFLOAD_POLICY_V1.finals.waitMilliseconds);
+   expect(vectors.fleetIdleOverheadPercent).toBe(OFFLOAD_POLICY_V1.limits.fleetIdleOverheadPercent);
+   expect(vectors.saturationLoadPerCore).toBe(OFFLOAD_POLICY_V1.limits.saturationLoadPerCore);
+@@ -26,7 +27,7 @@
+       mode: row.mode as "distribute" | "pin" | "never", door: row.door, fleetRequired: row.fleetRequired,
+       expensive: () => { asked.push("expensive"); return row.expensive; },
+       workerFits: async (waitMilliseconds) => { asked.push("fits"); expect(waitMilliseconds, row.name).toBe(vectors.finalsWaitMilliseconds); return row.fits; },
+-      localSlot: async (waitMilliseconds) => { asked.push("slot-now"); expect(waitMilliseconds, row.name).toBe(0); return row.slotNow; },
++      localSlot: async (waitMilliseconds) => { asked.push(waitMilliseconds === 0 ? "slot-now" : "slot-wait"); if (waitMilliseconds > 0) expect(waitMilliseconds, row.name).toBe(vectors.unmeasuredWaitMilliseconds); return waitMilliseconds === 0 ? row.slotNow : row.slotWait; },
+       beyondHost: () => { asked.push("beyond-host"); return row.beyondHost === true; },
+       worth: () => { asked.push("worth"); return row.worth as "worth" | "cheap" | "unmeasured"; },
+       ...row.worthIdle === undefined ? {} : { worthWhenIdle: () => { asked.push("worth-idle"); return row.worthIdle as "worth" | "cheap" | "unmeasured"; } },
+@@ -46,7 +47,7 @@
+   for (const row of vectors.worthCases) {
+     expect(row.floor, row.name).toBe(OFFLOAD_POLICY_V1.limits.roundTripMilliseconds);
+     const root = fresh();
+-    if (row.cost !== null) writeUnitCostV1(root, "unit", "build", row.cost);
++    if (row.cost !== null) writeUnitCostV1(root, "unit", row.cost);
+     if (row.overhead !== null) writeOffloadOverheadV1(root, row.overhead);
+     expect(worthARoundTripV1(root, "unit", (row as { loadPerCore?: number }).loadPerCore, undefined, (row as { overheadPercent?: number }).overheadPercent), row.name).toBe(row.worth as never);
+   }
+@@ -66,10 +67,10 @@
+ 
+ test("the offload gate agrees with an independent model over every combination of its signals", async () => {
+   const rows: Record<string, unknown>[] = [];
+-  for (const mode of ["never", "pin", "distribute"]) for (const expensive of [false, true]) for (const fits of [false, true]) for (const beyondHost of [false, true]) for (const slotNow of [false, true]) for (const door of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1499, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait", "unknown"]) rows.push({ mode, expensive, fits, beyondHost, slotNow, door, worth, slotQueueMilliseconds, host, broker });
++  for (const mode of ["never", "pin", "distribute"]) for (const expensive of [false, true]) for (const fits of [false, true]) for (const beyondHost of [false, true]) for (const slotNow of [false, true]) for (const slotWait of [false, true]) for (const door of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1499, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait", "unknown"]) rows.push({ mode, expensive, fits, beyondHost, slotNow, slotWait, door, worth, slotQueueMilliseconds, host, broker });
+   rows.push(...vectors.cases.filter(row=>row.fleetRequired));
+-  for (const slotNow of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait"]) for (const fleetIdle of [false, true]) for (const worthIdle of [undefined, "worth", "cheap"]) rows.push({ mode: "distribute", expensive: false, fits: false, beyondHost: false, slotNow, door: false, worth, slotQueueMilliseconds, host, broker, fleetIdle, worthIdle });
+-  for (const fleetFirst of [false, true]) for (const expensive of [false, true]) for (const fits of [false, true]) for (const slotNow of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const host of ["admit", "held"]) for (const fleetIdle of [undefined, false, true]) rows.push({ mode: "distribute", expensive, fits, beyondHost: false, slotNow, door: false, worth, slotQueueMilliseconds: 0, host, broker: "admit", fleetFirst, fleetIdle });
++  for (const slotNow of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const slotQueueMilliseconds of [0, 1500]) for (const host of ["admit", "wait", "held"]) for (const broker of ["admit", "wait"]) for (const fleetIdle of [false, true]) for (const worthIdle of [undefined, "worth", "cheap"]) rows.push({ mode: "distribute", expensive: false, fits: false, beyondHost: false, slotNow, slotWait: false, door: false, worth, slotQueueMilliseconds, host, broker, fleetIdle, worthIdle });
++  for (const fleetFirst of [false, true]) for (const expensive of [false, true]) for (const fits of [false, true]) for (const slotNow of [false, true]) for (const worth of ["worth", "cheap", "unmeasured"]) for (const host of ["admit", "held"]) for (const fleetIdle of [undefined, false, true]) rows.push({ mode: "distribute", expensive, fits, beyondHost: false, slotNow, slotWait: false, door: false, worth, slotQueueMilliseconds: 0, host, broker: "admit", fleetFirst, fleetIdle });
+   const worthRows = vectors.worthCases.map(row => ({ cost: row.cost, overhead: row.overhead ?? row.floor, loadPerCore: (row as { loadPerCore?: number }).loadPerCore ?? 0, overheadPercent: (row as { overheadPercent?: number }).overheadPercent ?? 100 }));
+   const result = spawnSync(testPythonV1() ?? "python3", ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url))], { input: JSON.stringify({ threshold: OFFLOAD_POLICY_V1.limits.queueThresholdMilliseconds, rows, worthRows, overheadRows: vectors.overheadCases, connectRows: vectors.connectCases, connectMilliseconds: vectors.connectMilliseconds, connectMaximumMilliseconds: vectors.connectMaximumMilliseconds, statusRows: vectors.statusCases, statusMilliseconds: vectors.statusMilliseconds, statusMaximumMilliseconds: vectors.statusMaximumMilliseconds, probeRows: vectors.probeCases, probeMilliseconds: vectors.probeMilliseconds, probeMaximumMilliseconds: vectors.probeMaximumMilliseconds, queueRows: vectors.queueCases, queueMilliseconds: vectors.queueMilliseconds, queueMaximumMilliseconds: vectors.queueMaximumMilliseconds }), encoding: "utf8", maxBuffer: 1 << 26 });
+   expect(result.status, result.stderr).toBe(0);
+@@ -96,7 +97,7 @@
+   for (const row of vectors.connectCases) expect(offloadConnectMillisecondsV1(row.loadPerCore ?? Number.NaN), row.name).toBe(row.connect);
+   expect(model.length).toBe(rows.length);
+   for (const [index, row] of rows.entries()) {
+-    const answer = await offloadGateV1({ mode: row.mode as never, door: row.door as boolean, fleetRequired: row.fleetRequired === true, expensive: () => row.expensive as boolean, workerFits: async () => row.fits as boolean, localSlot: async () => row.slotNow as boolean, worth: () => row.worth as never, ...row.worthIdle === undefined ? {} : { worthWhenIdle: () => row.worthIdle as never }, beyondHost: () => row.beyondHost === true, ...row.fleetFirst === undefined ? {} : { fleetFirst: async () => ({ place: row.fleetFirst ? "remote" as const : "local" as const }) }, ...row.fleetIdle === undefined ? {} : { fleetIdle: async () => row.fleetIdle as boolean }, slotQueueMilliseconds: () => row.slotQueueMilliseconds as number, host: async () => row.host as never, broker: async () => row.broker as never });
++    const answer = await offloadGateV1({ mode: row.mode as never, door: row.door as boolean, fleetRequired: row.fleetRequired === true, expensive: () => row.expensive as boolean, workerFits: async () => row.fits as boolean, localSlot: async (wait) => wait === 0 ? row.slotNow as boolean : row.slotWait as boolean, worth: () => row.worth as never, ...row.worthIdle === undefined ? {} : { worthWhenIdle: () => row.worthIdle as never }, beyondHost: () => row.beyondHost === true, ...row.fleetFirst === undefined ? {} : { fleetFirst: async () => ({ place: row.fleetFirst ? "remote" as const : "local" as const }) }, ...row.fleetIdle === undefined ? {} : { fleetIdle: async () => row.fleetIdle as boolean }, slotQueueMilliseconds: () => row.slotQueueMilliseconds as number, host: async () => row.host as never, broker: async () => row.broker as never });
+     expect<unknown>([answer.offload, answer.queue, answer.reason, ...answer.fleet === undefined ? [] : [answer.fleet]], JSON.stringify(row)).toEqual(model[index]!.filter(part => part !== null));
+   }
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🔣️.json
+@@ -1,13 +1,15 @@
+ {
+-  "version": 11,
+-  "description": "Language-neutral vectors of the offload gate: whether a unit is offered to the fleet and whether it queues there (`queue`) or is declined at once when no machine has headroom. Local first, except for an expensive unit: signals are asked in order (mode, `expensive` unit (a linked component final or any unit whose predicted local cost reaches the declared thresholds), `fits` = a worker has room for it within `finalsWaitMilliseconds`, a free local slot taken at once `slot-now`, the round trip test `worth`, door, slot queue, host, broker); `asked` lists the ones a correct gate reads. `worth` is `worth` (recorded local cost not below the expected round trip overhead), `cheap` (below it) or `unmeasured` (no record).",
++  "version": 10,
++  "description": "Language-neutral vectors of the offload gate: whether a unit is offered to the fleet and whether it queues there (`queue`) or is declined at once when no machine has headroom. Local first, except for an expensive unit: signals are asked in order (mode, `expensive` unit (a linked component final or any unit whose predicted local cost reaches the declared thresholds), `fits` = a worker has room for it within `finalsWaitMilliseconds`, a free local slot taken at once `slot-now`, the round trip test `worth`, a local slot that frees within `unmeasuredWaitMilliseconds` for an unmeasured unit `slot-wait`, door, slot queue, host, broker); `asked` lists the ones a correct gate reads. `worth` is `worth` (recorded local cost not below the expected round trip overhead), `cheap` (below it) or `unmeasured` (no record).",
+   "queueThresholdMilliseconds": 1500,
++  "unmeasuredWaitMilliseconds": 15000,
+   "finalsWaitMilliseconds": 30000,
+   "cases": [
+     {
+       "name": "never stays local without asking",
+       "mode": "never",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": true,
+@@ -25,6 +27,7 @@
+       "mode": "distribute",
+       "fleetRequired": true,
+       "slotNow": true,
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -42,6 +45,7 @@
+       "mode": "never",
+       "fleetRequired": true,
+       "slotNow": true,
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -58,6 +62,7 @@
+       "name": "pin offers and queues every unit without asking, even a cheap one on a calm machine with a free slot",
+       "mode": "pin",
+       "slotNow": true,
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -76,6 +81,7 @@
+       "expensive": true,
+       "fits": true,
+       "slotNow": true,
++      "slotWait": true,
+       "door": false,
+       "worth": "worth",
+       "slotQueueMilliseconds": 0,
+@@ -96,6 +102,7 @@
+       "expensive": true,
+       "fits": true,
+       "slotNow": false,
++      "slotWait": false,
+       "door": false,
+       "worth": "cheap",
+       "slotQueueMilliseconds": 0,
+@@ -116,6 +123,7 @@
+       "expensive": true,
+       "fits": false,
+       "slotNow": true,
++      "slotWait": true,
+       "door": true,
+       "worth": "worth",
+       "slotQueueMilliseconds": 9999,
+@@ -137,6 +145,7 @@
+       "fits": false,
+       "beyondHost": true,
+       "slotNow": true,
++      "slotWait": true,
+       "door": false,
+       "worth": "worth",
+       "slotQueueMilliseconds": 0,
+@@ -158,6 +167,7 @@
+       "fits": true,
+       "beyondHost": true,
+       "slotNow": true,
++      "slotWait": true,
+       "door": false,
+       "worth": "worth",
+       "slotQueueMilliseconds": 0,
+@@ -180,6 +190,7 @@
+       "fits": false,
+       "beyondHost": true,
+       "slotNow": true,
++      "slotWait": true,
+       "door": false,
+       "worth": "worth",
+       "slotQueueMilliseconds": 0,
+@@ -201,6 +212,7 @@
+       "expensive": true,
+       "fits": true,
+       "slotNow": false,
++      "slotWait": false,
+       "door": false,
+       "worth": "worth",
+       "slotQueueMilliseconds": 0,
+@@ -217,6 +229,7 @@
+       "expensive": true,
+       "fits": false,
+       "slotNow": true,
++      "slotWait": true,
+       "door": false,
+       "worth": "worth",
+       "slotQueueMilliseconds": 0,
+@@ -231,6 +244,7 @@
+       "name": "a free local slot takes the unit at once while the host and the build's broker are calm, however saturated the rest is and however worthy the unit is",
+       "mode": "distribute",
+       "slotNow": true,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": true,
+@@ -252,6 +266,7 @@
+       "name": "a free local slot does not keep a unit the build's own broker would hold back (memory margin, running units not yet resident) although the host admits it: the broker's verdict is asked once and the unit is offered",
+       "mode": "distribute",
+       "slotNow": true,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -275,6 +290,7 @@
+       "name": "a free local slot takes an unmeasured unit, so it is measured",
+       "mode": "distribute",
+       "slotNow": true,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -296,6 +312,7 @@
+       "name": "a free local slot does not keep a worthy unit when the host would make it wait (memory pressure, load): it is offered and queues",
+       "mode": "distribute",
+       "slotNow": true,
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -318,6 +335,7 @@
+       "name": "a pressured host still keeps a unit cheaper than the round trip here",
+       "mode": "distribute",
+       "slotNow": true,
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -339,6 +357,7 @@
+       "name": "a host warden at guard or danger holds every start here: a free slot does not keep the unit and a cheap unit does not wait it out, it is offered and queues",
+       "mode": "distribute",
+       "slotNow": true,
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -361,6 +380,7 @@
+       "name": "a held host takes a cheap unit to the fleet also while every local slot is busy with units the warden holds back",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -383,6 +403,7 @@
+       "name": "a pressured host does not wait for a slot to measure an unmeasured unit: it goes to the fleet",
+       "mode": "distribute",
+       "slotNow": true,
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -405,6 +426,7 @@
+       "name": "every local slot busy, a unit cheaper than the round trip overhead waits here for its slot",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": true,
+@@ -423,9 +445,10 @@
+       ]
+     },
+     {
+-      "name": "every local slot busy, an unmeasured unit does not wait for a slot: a refused build queues it on the fleet at once",
++      "name": "every local slot busy, an unmeasured unit waits for a slot here and is measured when one frees in time",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": true,
+@@ -433,19 +456,21 @@
+       "slotQueueMilliseconds": 9999,
+       "host": "wait",
+       "broker": "wait",
+-      "offload": true,
+-      "queue": true,
+-      "reason": "door",
++      "offload": false,
++      "queue": false,
++      "reason": "unmeasured",
+       "asked": [
+         "expensive",
+         "slot-now",
+-        "worth"
++        "worth",
++        "slot-wait"
+       ]
+     },
+     {
+-      "name": "every local slot busy, an unmeasured unit is offered at once where another machine has headroom",
++      "name": "every local slot busy for the whole wait, an unmeasured unit goes where another machine has headroom",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -460,6 +485,7 @@
+         "expensive",
+         "slot-now",
+         "worth",
++        "slot-wait",
+         "slot",
+         "host",
+         "broker"
+@@ -469,6 +495,7 @@
+       "name": "the door that refused the build offers a worthy unit that would wait here and queues it on the fleet",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": true,
+@@ -489,6 +516,7 @@
+       "name": "a slot queue past the threshold offers and queues",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -510,6 +538,7 @@
+       "name": "a slot queue below the threshold does not make this machine saturated: the unit goes where another machine has headroom, without queueing",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -533,6 +562,7 @@
+       "name": "the host would make the unit wait: offers and queues",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -555,6 +585,7 @@
+       "name": "the build's own memory budget would make the unit wait while the host is calm: offers and queues",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -578,6 +609,7 @@
+       "name": "a broker that does not answer counts as calm: offered without queueing",
+       "mode": "distribute",
+       "slotNow": false,
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -599,6 +631,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -620,6 +653,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -645,6 +679,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -666,6 +701,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -687,6 +723,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -712,6 +749,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -733,6 +771,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -758,6 +797,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -783,6 +823,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -806,6 +847,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -833,6 +875,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -860,6 +903,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -883,6 +927,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -905,6 +950,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -932,6 +978,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -959,6 +1006,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -981,6 +1029,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -1003,6 +1052,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -1027,6 +1077,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": true,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -1048,6 +1099,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -1070,6 +1122,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -1091,6 +1144,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": false,
+       "fits": false,
+       "door": false,
+@@ -1118,6 +1172,7 @@
+     },
+     {
+       "mode": "distribute",
++      "slotWait": false,
+       "expensive": true,
+       "fits": true,
+       "door": false,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🚪️gate/🐍️.py
+@@ -13,6 +13,7 @@
+     if row["slotNow"] and row["host"] == "admit" and row["broker"] != "wait": return (False, False, "local-slot", None if row.get("fleetIdle") is None else "idle" if row["fleetIdle"] else "busy")
+     if not row["slotNow"] and row.get("fleetIdle"): return (True, False, "fleet-idle")
+     if row["worth"] == "cheap" and row["host"] != "held": return (False, False, "cheap")
++    if row["worth"] == "unmeasured" and not row["slotNow"] and row["slotWait"]: return (False, False, "unmeasured")
+     if row["door"]: return (True, True, "door")
+     if row["slotQueueMilliseconds"] >= threshold: return (True, True, "slot-queue")
+     if row["host"] != "admit": return (True, True, "host-wait")
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+@@ -351,8 +351,8 @@
+    const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts"),admission=await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts");
+    const sampling=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts");
+    let workerUnavailable=false,previewPeak: number | undefined;
+-   const profile=offload.unitProfileKeyV1(args),evidence=offload.unitPeakKeyV1(crate,profile),variant=offload.unitCostVariantV1(args),spend=offload.readUnitExpenseV1(settings.root,crate,unit.crateTypes,unit.target,profile,variant),beyondKind=()=>{const serial=environment.SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL==="1"&&settings.inner.length===2&&unit.crateTypes.includes("cdylib")&&(args.some(argument=>argument.startsWith("-Z"))||Number(environment.SEMIO_COMPILER_PARALLELISM)>0),learned=offload.localUnitPeakMegabytesV1(offload.readUnitPeaksV1(settings.root,evidence),{linked:unit.crateTypes.includes("cdylib"),serial});return admission.unitBeyondHostKindV1(admission.ADMISSION_POLICY_V1.unitCeiling,{crate,target:unit.target??"host",lto:facts?.lto},learned,Math.round(totalmem()/1048576),admission.localHoldableMegabytesV1(Math.round(totalmem()/1048576)));},beyondHost=()=>beyondKind()!==undefined,gate=await offload.offloadGateV1({mode:offloadGateModeV1(mode),fleetRequired:environment[admission.ADMISSION_POLICY_V1.placementEnvironment]==="fleet-only",door:environment.SEMIO_OFFLOAD_PRESSURE==="door",priorityFinal:async()=>{if(mode!=="finals"||facts===undefined||!admission.strictNativeLinkV1(facts))return false;const preview=await brokerHeadroomV1(environment,facts,forecastKey());previewPeak=offload.finalPreviewMegabytesV1(true,true,preview?.wait===true,preview?.predictedBytes);return previewPeak!==undefined;},expensive:()=>spend.expense.expensive,workerFits:waitMilliseconds=>offload.awaitFleetFitV1(environment,{peakMegabytes:Math.max(spend.peak,previewPeak??0),signal:controller.signal,waitMilliseconds,pollMilliseconds:offload.OFFLOAD_POLICY_V1.finals.pollMilliseconds,onUnavailable:()=>{workerUnavailable=true;}}),localSlot:async waitMilliseconds=>{if(settings.slots<1||!unit.source.endsWith(".rs"))return false;if(held!==undefined)return true;try{held=waitMilliseconds>0?await acquireSlotV1(settings.root,settings.slots,{since:started,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(waitMilliseconds)])}):tryAcquireSlotV1(settings.root,settings.slots);}catch{held=undefined;}return held!==undefined;},worth:()=>offload.worthARoundTripV1(settings.root,crate,loadavg()[0]!/Math.max(1,availableParallelism()),Date.now(),100,variant),worthWhenIdle:()=>offload.worthARoundTripV1(settings.root,crate,loadavg()[0]!/Math.max(1,availableParallelism()),Date.now(),offload.OFFLOAD_POLICY_V1.limits.fleetIdleOverheadPercent,variant),fleetFirst:()=>offload.fleetFirstUnitV1({environment,root:settings.root,crate,variant,peakMegabytes:spend.peak}),fleetIdle:async()=>((await offload.fleetIdleMemoV1(settings.root,Date.now(),()=>offload.fleetIdleSlotsV1(environment)))??0)>=1,saturated:()=>loadavg()[0]!/Math.max(1,availableParallelism())>=offload.OFFLOAD_POLICY_V1.limits.saturationLoadPerCore,beyondHost:()=>beyondHost(),slotQueueMilliseconds:()=>offload.slotQueueMillisecondsV1(settings.root,settings.slots),host:async()=>{const admitted=await offload.sharedUnitAdmissionV1(settings.root,ports.admission);return admitted.reason==="warden"?"held":admitted.verdict;},broker:async()=>{const wait=facts?await brokerWouldWaitV1(environment,facts,forecastKey()):undefined;return wait===undefined?"unknown":wait?"wait":"admit";}});
+-   if(!gate.offload){placement(controller.signal.aborted?"gate:cancelled":gate.reason==="final-wait"&&workerUnavailable?"gate:fleet-unavailable":"gate:"+gate.reason);offload.declineOffloadV1(settings.root,environment,{crate,key,reason:gate.reason==="local-slot"||gate.reason==="final-wait"?gate.reason:"cheap",...gate.reason==="local-slot"&&gate.fleet!==undefined?{detail:"fleet-"+gate.fleet}:{},silent:true});return undefined;}
++   const profile=offload.unitProfileKeyV1(args),evidence=offload.unitPeakKeyV1(crate,profile),spend=offload.readUnitExpenseV1(settings.root,crate,unit.crateTypes,unit.target,profile),beyondKind=()=>{const serial=environment.SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL==="1"&&settings.inner.length===2&&unit.crateTypes.includes("cdylib")&&(args.some(argument=>argument.startsWith("-Z"))||Number(environment.SEMIO_COMPILER_PARALLELISM)>0),learned=offload.localUnitPeakMegabytesV1(offload.readUnitPeaksV1(settings.root,evidence),{linked:unit.crateTypes.includes("cdylib"),serial});return admission.unitBeyondHostKindV1(admission.ADMISSION_POLICY_V1.unitCeiling,{crate,target:unit.target??"host",lto:facts?.lto},learned,Math.round(totalmem()/1048576),admission.localHoldableMegabytesV1(Math.round(totalmem()/1048576)));},beyondHost=()=>beyondKind()!==undefined,gate=await offload.offloadGateV1({mode:offloadGateModeV1(mode),fleetRequired:environment[admission.ADMISSION_POLICY_V1.placementEnvironment]==="fleet-only",door:environment.SEMIO_OFFLOAD_PRESSURE==="door",priorityFinal:async()=>{if(mode!=="finals"||facts===undefined||!admission.strictNativeLinkV1(facts))return false;const preview=await brokerHeadroomV1(environment,facts,forecastKey());previewPeak=offload.finalPreviewMegabytesV1(true,true,preview?.wait===true,preview?.predictedBytes);return previewPeak!==undefined;},expensive:()=>spend.expense.expensive,workerFits:waitMilliseconds=>offload.awaitFleetFitV1(environment,{peakMegabytes:Math.max(spend.peak,previewPeak??0),signal:controller.signal,waitMilliseconds,pollMilliseconds:offload.OFFLOAD_POLICY_V1.finals.pollMilliseconds,onUnavailable:()=>{workerUnavailable=true;}}),localSlot:async waitMilliseconds=>{if(settings.slots<1||!unit.source.endsWith(".rs"))return false;if(held!==undefined)return true;try{held=waitMilliseconds>0?await acquireSlotV1(settings.root,settings.slots,{since:started,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(waitMilliseconds)])}):tryAcquireSlotV1(settings.root,settings.slots);}catch{held=undefined;}return held!==undefined;},worth:()=>offload.worthARoundTripV1(settings.root,crate,loadavg()[0]!/Math.max(1,availableParallelism())),worthWhenIdle:()=>offload.worthARoundTripV1(settings.root,crate,loadavg()[0]!/Math.max(1,availableParallelism()),Date.now(),offload.OFFLOAD_POLICY_V1.limits.fleetIdleOverheadPercent),fleetFirst:()=>offload.fleetFirstUnitV1({environment,root:settings.root,crate,peakMegabytes:spend.peak}),fleetIdle:async()=>((await offload.fleetIdleMemoV1(settings.root,Date.now(),()=>offload.fleetIdleSlotsV1(environment)))??0)>=1,saturated:()=>loadavg()[0]!/Math.max(1,availableParallelism())>=offload.OFFLOAD_POLICY_V1.limits.saturationLoadPerCore,beyondHost:()=>beyondHost(),slotQueueMilliseconds:()=>offload.slotQueueMillisecondsV1(settings.root,settings.slots),host:async()=>{const admitted=await offload.sharedUnitAdmissionV1(settings.root,ports.admission);return admitted.reason==="warden"?"held":admitted.verdict;},broker:async()=>{const wait=facts?await brokerWouldWaitV1(environment,facts,forecastKey()):undefined;return wait===undefined?"unknown":wait?"wait":"admit";}});
++   if(!gate.offload){placement(controller.signal.aborted?"gate:cancelled":gate.reason==="final-wait"&&workerUnavailable?"gate:fleet-unavailable":"gate:"+gate.reason);offload.declineOffloadV1(settings.root,environment,{crate,key,reason:gate.reason==="local-slot"||gate.reason==="unmeasured"||gate.reason==="final-wait"?gate.reason:"cheap",...gate.reason==="local-slot"&&gate.fleet!==undefined?{detail:"fleet-"+gate.fleet}:{},silent:true});return undefined;}
+    let light:ClaimV1|undefined;
+    if(settings.lightSlots>0){try{light=await acquireLightSlotV1(settings.root,settings.lightSlots,{signal:controller.signal,maximumWaitMilliseconds:policy.slot.lightMaximumWaitMilliseconds,onWait:waited=>event("slot-wait",null,0,waited)});}catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("lightTimeout",{crate,bound:Math.round(policy.slot.lightMaximumWaitMilliseconds/1000)},language)).join(" / ")+"\n");event("slot-wait",null,0,error.waitedMs,"timeout: compiled here without an offload slot");countFallbackV1(settings.root,"light-timeout");placement("offer:light-timeout");return undefined;}}
+    const released=gate.reason==="fleet-first"?offload.beginFleetFirstUnitV1(settings.root):undefined;
+@@ -464,7 +464,7 @@
+    const incrementalBuild=ranMs!==undefined&&incrementalSession();
+    const verifiedInput=verifiedOutputs&&outputs.length>0&&lacking.length===0&&gap.length===0&&localInputKey===forecastKey()?localInputKey:undefined;
+    const provenance=facts&&ranMs!==undefined?await recallProvenanceV1(environment,facts,verifiedInput):undefined;
+-   if(ranMs!==undefined){const took=ranMs,measure=provenance===undefined?undefined:{wallMs:provenance.wallMs,userMs:provenance.userMs,sysMs:provenance.sysMs};void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts").then(async module=>{const profile=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts"),key=profile.unitNativeFinalCostKeyV1(crate,args,environment.CARGO_PRIMARY_PACKAGE!==undefined);module.writeUnitCostV1(settings.root,crate,profile.unitCostVariantV1(args),took,measure);if(key!==undefined)module.writeUnitCostV1(settings.root,key,"final",took,measure);}).catch(()=>undefined);}
++   if(ranMs!==undefined){const took=ranMs,measure=provenance===undefined?undefined:{wallMs:provenance.wallMs,userMs:provenance.userMs,sysMs:provenance.sysMs};void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts").then(module=>{module.writeUnitCostV1(settings.root,crate,took,measure);void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts").then(profile=>{const key=profile.unitNativeFinalCostKeyV1(crate,args,environment.CARGO_PRIMARY_PACKAGE!==undefined);if(key!==undefined)module.writeUnitCostV1(settings.root,key,took,measure);}).catch(()=>undefined);}).catch(()=>undefined);}
+    if(provenance!==undefined&&provenance.peakRssBytes>0)void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts").then(module=>{module.writeUnitPeakV1(settings.root,module.unitPeakKeyV1(crate,module.unitProfileKeyV1(args)),provenance.peakRssBytes/1048576,1);}).catch(()=>undefined);
+    const publish=(spill=false)=>publishUnitV1(settings.root,{key,crate,cwd,outDir,...environment.OUT_DIR?{generated:environment.OUT_DIR}:{},laneRoot:settings.laneRoot,roots,outputs,expected,stdout:outcome.stdout,stderr:outcome.stderr,stampDirectory:settings.stamps,extra,provenance:provenance??null,retention:{workspace:workspaceOf,externs:[...keyInput.externs.map(row=>row.sha256),...rawExterns],units:[...producers,...[buildRunKeyV1(environment.OUT_DIR)].filter((name):name is string=>name!==undefined)],toolchain:keyInput.toolchain},...(basics?{slot:basics.slot}:{}),...(incrementalBuild?{session:true}:{}),...(spill?{spill:true}:{})});
+    let entry:ReturnType<typeof publishUnitV1>;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
+@@ -343,8 +343,8 @@
+    const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts"),admission=await import("../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts");
+    const sampling=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts");
+    let workerUnavailable=false,previewPeak: number | undefined;
+-   const profile=offload.unitProfileKeyV1(args),evidence=offload.unitPeakKeyV1(crate,profile),variant=offload.unitCostVariantV1(args),spend=offload.readUnitExpenseV1(settings.root,crate,unit.crateTypes,unit.target,profile,variant),beyondKind=()=>{const serial=environment.SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL==="1"&&settings.inner.length===2&&unit.crateTypes.includes("cdylib")&&(args.some(argument=>argument.startsWith("-Z"))||Number(environment.SEMIO_COMPILER_PARALLELISM)>0),learned=offload.localUnitPeakMegabytesV1(offload.readUnitPeaksV1(settings.root,evidence),{linked:unit.crateTypes.includes("cdylib"),serial});return admission.unitBeyondHostKindV1(admission.ADMISSION_POLICY_V1.unitCeiling,{crate,target:unit.target??"host",lto:facts?.lto},learned,Math.round(totalmem()/1048576),admission.localHoldableMegabytesV1(Math.round(totalmem()/1048576)));},beyondHost=()=>beyondKind()!==undefined,gate=await offload.offloadGateV1({mode:offloadGateModeV1(mode),fleetRequired:environment[admission.ADMISSION_POLICY_V1.placementEnvironment]==="fleet-only",door:environment.SEMIO_OFFLOAD_PRESSURE==="door",priorityFinal:async()=>{if(mode!=="finals"||facts===undefined||!admission.strictNativeLinkV1(facts))return false;const preview=await brokerHeadroomV1(environment,facts,forecastKey());previewPeak=offload.finalPreviewMegabytesV1(true,true,preview?.wait===true,preview?.predictedBytes);return previewPeak!==undefined;},expensive:()=>spend.expense.expensive,workerFits:waitMilliseconds=>offload.awaitFleetFitV1(environment,{peakMegabytes:Math.max(spend.peak,previewPeak??0),signal:controller.signal,waitMilliseconds,pollMilliseconds:offload.OFFLOAD_POLICY_V1.finals.pollMilliseconds,onUnavailable:()=>{workerUnavailable=true;}}),localSlot:async waitMilliseconds=>{if(settings.slots<1||!unit.source.endsWith(".rs"))return false;if(held!==undefined)return true;try{held=waitMilliseconds>0?await acquireSlotV1(settings.root,settings.slots,{since:started,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(waitMilliseconds)])}):tryAcquireSlotV1(settings.root,settings.slots);}catch{held=undefined;}return held!==undefined;},worth:()=>offload.worthARoundTripV1(settings.root,crate,loadavg()[0]!/Math.max(1,availableParallelism()),Date.now(),100,variant),worthWhenIdle:()=>offload.worthARoundTripV1(settings.root,crate,loadavg()[0]!/Math.max(1,availableParallelism()),Date.now(),offload.OFFLOAD_POLICY_V1.limits.fleetIdleOverheadPercent,variant),fleetFirst:()=>offload.fleetFirstUnitV1({environment,root:settings.root,crate,variant,peakMegabytes:spend.peak}),fleetIdle:async()=>((await offload.fleetIdleMemoV1(settings.root,Date.now(),()=>offload.fleetIdleSlotsV1(environment)))??0)>=1,saturated:()=>loadavg()[0]!/Math.max(1,availableParallelism())>=offload.OFFLOAD_POLICY_V1.limits.saturationLoadPerCore,beyondHost:()=>beyondHost(),slotQueueMilliseconds:()=>offload.slotQueueMillisecondsV1(settings.root,settings.slots),host:async()=>{const admitted=await offload.sharedUnitAdmissionV1(settings.root,ports.admission);return admitted.reason==="warden"?"held":admitted.verdict;},broker:async()=>{const wait=facts?await brokerWouldWaitV1(environment,facts,forecastKey()):undefined;return wait===undefined?"unknown":wait?"wait":"admit";}});
+-   if(!gate.offload){placement(controller.signal.aborted?"gate:cancelled":gate.reason==="final-wait"&&workerUnavailable?"gate:fleet-unavailable":"gate:"+gate.reason);offload.declineOffloadV1(settings.root,environment,{crate,key,reason:gate.reason==="local-slot"||gate.reason==="final-wait"?gate.reason:"cheap",...gate.reason==="local-slot"&&gate.fleet!==undefined?{detail:"fleet-"+gate.fleet}:{},silent:true});return undefined;}
++   const profile=offload.unitProfileKeyV1(args),evidence=offload.unitPeakKeyV1(crate,profile),spend=offload.readUnitExpenseV1(settings.root,crate,unit.crateTypes,unit.target,profile),beyondKind=()=>{const serial=environment.SEMIO_UNIT_CACHE_SERIAL_LOCAL_FINAL==="1"&&settings.inner.length===2&&unit.crateTypes.includes("cdylib")&&(args.some(argument=>argument.startsWith("-Z"))||Number(environment.SEMIO_COMPILER_PARALLELISM)>0),learned=offload.localUnitPeakMegabytesV1(offload.readUnitPeaksV1(settings.root,evidence),{linked:unit.crateTypes.includes("cdylib"),serial});return admission.unitBeyondHostKindV1(admission.ADMISSION_POLICY_V1.unitCeiling,{crate,target:unit.target??"host",lto:facts?.lto},learned,Math.round(totalmem()/1048576),admission.localHoldableMegabytesV1(Math.round(totalmem()/1048576)));},beyondHost=()=>beyondKind()!==undefined,gate=await offload.offloadGateV1({mode:offloadGateModeV1(mode),fleetRequired:environment[admission.ADMISSION_POLICY_V1.placementEnvironment]==="fleet-only",door:environment.SEMIO_OFFLOAD_PRESSURE==="door",priorityFinal:async()=>{if(mode!=="finals"||facts===undefined||!admission.strictNativeLinkV1(facts))return false;const preview=await brokerHeadroomV1(environment,facts,forecastKey());previewPeak=offload.finalPreviewMegabytesV1(true,true,preview?.wait===true,preview?.predictedBytes);return previewPeak!==undefined;},expensive:()=>spend.expense.expensive,workerFits:waitMilliseconds=>offload.awaitFleetFitV1(environment,{peakMegabytes:Math.max(spend.peak,previewPeak??0),signal:controller.signal,waitMilliseconds,pollMilliseconds:offload.OFFLOAD_POLICY_V1.finals.pollMilliseconds,onUnavailable:()=>{workerUnavailable=true;}}),localSlot:async waitMilliseconds=>{if(settings.slots<1||!unit.source.endsWith(".rs"))return false;if(held!==undefined)return true;try{held=waitMilliseconds>0?await acquireSlotV1(settings.root,settings.slots,{since:started,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(waitMilliseconds)])}):tryAcquireSlotV1(settings.root,settings.slots);}catch{held=undefined;}return held!==undefined;},worth:()=>offload.worthARoundTripV1(settings.root,crate,loadavg()[0]!/Math.max(1,availableParallelism())),worthWhenIdle:()=>offload.worthARoundTripV1(settings.root,crate,loadavg()[0]!/Math.max(1,availableParallelism()),Date.now(),offload.OFFLOAD_POLICY_V1.limits.fleetIdleOverheadPercent),fleetFirst:()=>offload.fleetFirstUnitV1({environment,root:settings.root,crate,peakMegabytes:spend.peak}),fleetIdle:async()=>((await offload.fleetIdleMemoV1(settings.root,Date.now(),()=>offload.fleetIdleSlotsV1(environment)))??0)>=1,saturated:()=>loadavg()[0]!/Math.max(1,availableParallelism())>=offload.OFFLOAD_POLICY_V1.limits.saturationLoadPerCore,beyondHost:()=>beyondHost(),slotQueueMilliseconds:()=>offload.slotQueueMillisecondsV1(settings.root,settings.slots),host:async()=>{const admitted=await offload.sharedUnitAdmissionV1(settings.root,ports.admission);return admitted.reason==="warden"?"held":admitted.verdict;},broker:async()=>{const wait=facts?await brokerWouldWaitV1(environment,facts,forecastKey()):undefined;return wait===undefined?"unknown":wait?"wait":"admit";}});
++   if(!gate.offload){placement(controller.signal.aborted?"gate:cancelled":gate.reason==="final-wait"&&workerUnavailable?"gate:fleet-unavailable":"gate:"+gate.reason);offload.declineOffloadV1(settings.root,environment,{crate,key,reason:gate.reason==="local-slot"||gate.reason==="unmeasured"||gate.reason==="final-wait"?gate.reason:"cheap",...gate.reason==="local-slot"&&gate.fleet!==undefined?{detail:"fleet-"+gate.fleet}:{},silent:true});return undefined;}
+    let light:ClaimV1|undefined;
+    if(settings.lightSlots>0){try{light=await acquireLightSlotV1(settings.root,settings.lightSlots,{signal:controller.signal,maximumWaitMilliseconds:policy.slot.lightMaximumWaitMilliseconds,onWait:waited=>event("slot-wait",null,0,waited)});}catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("lightTimeout",{crate,bound:Math.round(policy.slot.lightMaximumWaitMilliseconds/1000)},language)).join(" / ")+"\n");event("slot-wait",null,0,error.waitedMs,"timeout: compiled here without an offload slot");countFallbackV1(settings.root,"light-timeout");placement("offer:light-timeout");return undefined;}}
+    const released=gate.reason==="fleet-first"?offload.beginFleetFirstUnitV1(settings.root):undefined;
+@@ -464,7 +464,7 @@
+    const incrementalBuild=ranMs!==undefined&&incrementalSession();
+    const verifiedInput=verifiedOutputs&&outputs.length>0&&lacking.length===0&&gap.length===0&&localInputKey===forecastKey()?localInputKey:undefined;
+    const provenance=facts&&ranMs!==undefined?await recallProvenanceV1(environment,facts,verifiedInput):undefined;
+-   if(ranMs!==undefined){const took=ranMs,measure=provenance===undefined?undefined:{wallMs:provenance.wallMs,userMs:provenance.userMs,sysMs:provenance.sysMs};void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts").then(async module=>{const profile=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts"),key=profile.unitNativeFinalCostKeyV1(crate,args,environment.CARGO_PRIMARY_PACKAGE!==undefined);module.writeUnitCostV1(settings.root,crate,profile.unitCostVariantV1(args),took,measure);if(key!==undefined)module.writeUnitCostV1(settings.root,key,"final",took,measure);}).catch(()=>undefined);}
++   if(ranMs!==undefined){const took=ranMs,measure=provenance===undefined?undefined:{wallMs:provenance.wallMs,userMs:provenance.userMs,sysMs:provenance.sysMs};void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts").then(module=>{module.writeUnitCostV1(settings.root,crate,took,measure);void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🪪️profile/🟦️.ts").then(profile=>{const key=profile.unitNativeFinalCostKeyV1(crate,args,environment.CARGO_PRIMARY_PACKAGE!==undefined);if(key!==undefined)module.writeUnitCostV1(settings.root,key,took,measure);}).catch(()=>undefined);}).catch(()=>undefined);}
+    if(provenance!==undefined&&provenance.peakRssBytes>0)void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts").then(module=>{module.writeUnitPeakV1(settings.root,module.unitPeakKeyV1(crate,module.unitProfileKeyV1(args)),provenance.peakRssBytes/1048576,1);}).catch(()=>undefined);
+    const publish=(spill=false)=>publishUnitV1(settings.root,{key,crate,cwd,outDir,...environment.OUT_DIR?{generated:environment.OUT_DIR}:{},laneRoot:settings.laneRoot,roots,outputs,expected,stdout:outcome.stdout,stderr:outcome.stderr,stampDirectory:settings.stamps,extra,provenance:provenance??null,retention:{workspace:workspaceOf,externs:[...keyInput.externs.map(row=>row.sha256),...rawExterns],units:[...producers,...[buildRunKeyV1(environment.OUT_DIR)].filter((name):name is string=>name!==undefined)],toolchain:keyInput.toolchain},...(basics?{slot:basics.slot}:{}),...(incrementalBuild?{session:true}:{}),...(spill?{spill:true}:{})});
+    let entry:ReturnType<typeof publishUnitV1>;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🕵️leaks/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🕵️leaks/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🕵️leaks/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🕵️leaks/🟦️.ts
+@@ -139,7 +139,7 @@
+ 
+ 
+ test("final-only expensive component reports the worker-fit gate before local compilation",async()=>{
+- const offload=await import("../../../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts"),previous=process.env.SEMIO_CAS_ROOT,root=join(base,"finals-gate"),cwd=join(root,"checkout"),cache=join(root,"cache");process.env.SEMIO_CAS_ROOT=join(root,"cas");offload.writeUnitCostV1(cache,"finalunit","build",offload.OFFLOAD_POLICY_V1.finals.minimumMilliseconds);let diagnostic="";const write=process.stderr.write;
++ const offload=await import("../../../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts"),previous=process.env.SEMIO_CAS_ROOT,root=join(base,"finals-gate"),cwd=join(root,"checkout"),cache=join(root,"cache");process.env.SEMIO_CAS_ROOT=join(root,"cas");offload.writeUnitCostV1(cache,"finalunit",offload.OFFLOAD_POLICY_V1.finals.minimumMilliseconds);let diagnostic="";const write=process.stderr.write;
+  try{process.stderr.write=((chunk:unknown)=>{diagnostic+=String(chunk);return true;}) as typeof process.stderr.write;const result=await compile(cwd,cache,"first","finalunit",{CARGO_PRIMARY_PACKAGE:"1",SEMIO_OFFLOAD:"finals",SEMIO_REMOTE_EXECUTION_SCHEDULER:"",SEMIO_REMOTE_EXECUTION_ENDPOINT:"",SEMIO_REMOTE_CACHE_ENDPOINT:""},true);expect(result.result.outcome).toBe("miss");}finally{process.stderr.write=write;if(previous===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=previous;}
+  const lines=diagnostic.split("\n").filter(line=>line.startsWith("[unit-cache] final-placement "));expect(lines).toHaveLength(1);expect(JSON.parse(lines[0]!.slice(lines[0]!.indexOf("{")))).toMatchObject({crate:"finalunit",primary:true,linked:true,outcome:"gate:fleet-unavailable"});
+ },20000);

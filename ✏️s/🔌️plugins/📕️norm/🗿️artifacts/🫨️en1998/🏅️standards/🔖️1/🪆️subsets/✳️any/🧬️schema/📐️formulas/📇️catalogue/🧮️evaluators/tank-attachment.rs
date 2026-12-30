@@ -1,9 +1,9 @@
 //! 🛢️ EN 1998-4:2006 §4.5.1.3(3) tank attachment elastic limit.
 
-/// ⚖️ Compare a matched force and elastic limit using the explicitly selected factor.
+/// ⚖️ Compare a matched force and elastic limit using the explicitly selected factor; a factor below 1 would reduce the action instead of amplifying it and gives no verdict.
 pub fn elastic_limit(confirmed: bool, source: &str, factor: Option<f64>, action: Option<f64>, limit: Option<f64>) -> Option<(f64, f64)> {
     if !confirmed || source.trim().is_empty() { return None; }
-    let factor = factor.filter(|v| v.is_finite() && *v > 0.0)?;
+    let factor = factor.filter(|v| v.is_finite() && *v >= 1.0)?;
     let action = action.filter(|v| v.is_finite() && *v >= 0.0)?;
     let limit = limit.filter(|v| v.is_finite() && *v > 0.0)?;
     let demand = factor * action;
@@ -42,7 +42,7 @@ mod tests {
         }
         assert_eq!(elastic_limit(false, "source", Some(1.3), Some(1.0), Some(2.0)), None);
         assert_eq!(elastic_limit(true, " ", Some(1.3), Some(1.0), Some(2.0)), None);
-        for bad in [f64::NAN, f64::INFINITY, -1.0] { assert_eq!(elastic_limit(true, "source", Some(bad), Some(1.0), Some(2.0)), None); }
+        for bad in [f64::NAN, f64::INFINITY, -1.0, 0.0, 0.99] { assert_eq!(elastic_limit(true, "source", Some(bad), Some(1.0), Some(2.0)), None); }
         assert_eq!(elastic_limit(true, "source", Some(1.3), Some(f64::MAX), Some(2.0)), None);
         assert_eq!(elastic_limit(true, "source", Some(1.3), Some(1.0), Some(0.0)), None);
     }

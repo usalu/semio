@@ -1,0 +1,66 @@
+[
+  {
+    "name": "commits Unicode as the active object",
+    "editing": "p2:t4",
+    "object": "p2:t4",
+    "stored": "alt",
+    "input": "Grüße",
+    "expected": [
+      3,
+      "p2:t4",
+      "Grüße"
+    ]
+  },
+  {
+    "name": "an empty edit can clear text",
+    "editing": "p2:t4",
+    "object": "p2:t4",
+    "stored": "old",
+    "input": "",
+    "expected": [
+      3,
+      "p2:t4",
+      ""
+    ]
+  },
+  {
+    "name": "a missing text value cannot clear text",
+    "editing": "p2:t4",
+    "object": "p2:t4",
+    "stored": "old",
+    "input": null,
+    "expected": null
+  },
+  {
+    "name": "a numeric payload is refused",
+    "editing": "p2:t4",
+    "object": "p2:t4",
+    "stored": "old",
+    "input": 42,
+    "expected": null
+  },
+  {
+    "name": "a draft from another object is ignored",
+    "editing": "p2:t4",
+    "object": "p3:t1",
+    "stored": "old",
+    "input": "new",
+    "expected": null
+  },
+  {
+    "name": "unchanged text emits no mutation",
+    "editing": "p2:t4",
+    "object": "p2:t4",
+    "stored": "same",
+    "input": "same",
+    "expected": null
+  },
+  {
+    "name": "a vanished object emits no mutation",
+    "editing": "p2:t4",
+    "object": "p2:t4",
+    "stored": null,
+    "input": "new",
+    "expected": null
+  }
+]

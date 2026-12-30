@@ -1,0 +1,134 @@
+{
+  "title": "Staffage model startup audit",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Trace model first-frame startup and progressive quality options",
+  "summary": "Compared three cold candidate model runs to baseline and checked packed manifest requests before readiness.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:55:11",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Trace model first-frame startup and progressive quality options"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:56:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Traced model first-frame preparation of all scales and modes; documented exact-quality progressive boundary and measurement limitations.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-MODEL-STARTUP-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 05:12:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Trace staged cold model route request critical path"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:15:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Measured staged cold model route waterfall and identified per-scale asset transfer split opportunity.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-MODEL-STARTUP-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-MODEL-STARTUP-AUDIT/server.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-MODEL-STARTUP-AUDIT/waterfall.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 05:17:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Trace independent model-scale payload build, runtime, worker and export boundaries"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:19:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Mapped per-scale build/runtime/worker/export boundaries and compared direct-detail manifest deferral.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-MODEL-STARTUP-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 05:44:38",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Capture three cold staged model baseline runs"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:46:46",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Captured three sequential cold staged model baseline runs and manifest bundle evidence.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-MODEL-STARTUP-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 05:54:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Prepare exact candidate three-run cold comparison and manifest request evidence"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:00:02",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Compared three cold candidate model runs to baseline and checked packed manifest requests before readiness.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-MODEL-STARTUP-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-MODEL-STARTUP-AUDIT/compare.cjs"
+        }
+      ]
+    }
+  ]
+}

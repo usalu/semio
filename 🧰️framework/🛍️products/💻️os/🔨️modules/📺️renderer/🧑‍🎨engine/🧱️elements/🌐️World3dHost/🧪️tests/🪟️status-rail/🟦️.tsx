@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, within, waitFor } from "@testing-library/react";
 import { dirname, resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { compile } from "@tailwindcss/node";
@@ -8,7 +8,8 @@ import { BufferGeometry } from "three";
 import { launchChromium } from "../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️";
 import { createWorldMeshLoading } from "../../⏳️mesh-loading/🟦️.ts";
 import { WorldStatusRail } from "../../🪟️status-rail/🟦️.tsx";
-import { WorldMeshLoadingPane } from "../../⏳️mesh-loading/🟦️.tsx";
+import { WorldMeshAsset, WorldMeshLoadingContext, WorldMeshLoadingPane } from "../../⏳️mesh-loading/🟦️.tsx";
+import { WorldMeshHttpStatusError } from "../../🌐️http-mesh-transfer/🟦️.ts";
 import { WorldComputeStatusPane } from "../../🎯️marquee-and-bridges/🟦️.tsx";
 import { World3dRenderQualityChoice } from "../../🎚️render-quality/🎛️control/🟦️.tsx";
 import { SurfaceControlStack } from "../../../🛠️ShellHelpers/🎛️surface-controls/🟦️.tsx";
@@ -21,6 +22,27 @@ vi.mock("../../../🗺️WorldTerrainLayer/🗺️overlays/🪧️badge/🟦️.
   TerrainBadge: ({ name }: { name: string }) => <output>{name}</output>,
 }));
 afterEach(cleanup);
+
+it("keeps an HTTP refusal out of the mesh child and retries only its source", async () => {
+  const loading = createWorldMeshLoading();
+  const requests: string[] = [], resets: string[] = [];
+  const attempts: Array<ReturnType<typeof Promise.withResolvers<unknown>>> = [];
+  const open = (url: string) => { requests.push(url); const attempt = Promise.withResolvers<unknown>(); attempts.push(attempt); return { ready: attempt.promise, release() {} }; };
+  const view = render(<WorldMeshLoadingContext.Provider value={loading}>
+    <WorldMeshAsset url="mesh-a" resetCache={url => resets.push(url)} openSource={open}><span>mesh child</span></WorldMeshAsset>
+    <WorldMeshLoadingPane loading={loading} locale="en" />
+  </WorldMeshLoadingContext.Provider>);
+  expect(view.queryByText("mesh child")).toBeNull();
+  await act(async () => attempts[0]!.reject(new WorldMeshHttpStatusError(404)));
+  await waitFor(() => expect(within(view.container).getByText("Mesh loading failed")).toBeTruthy());
+  expect(view.queryByText("mesh child")).toBeNull();
+  fireEvent.click(within(view.container).getByRole("button", { name: "Retry mesh loading" }));
+  expect(resets).toEqual(["mesh-a"]);
+  await waitFor(() => expect(attempts).toHaveLength(2));
+  await act(async () => attempts[1]!.resolve(undefined));
+  await waitFor(() => expect(view.getByText("mesh child")).toBeTruthy());
+  expect(requests).toEqual(["mesh-a", "mesh-a"]);
+});
 
 it("labels simultaneous contour layers in their own editor language", () => {
   const geometry = new BufferGeometry();
@@ -44,7 +66,7 @@ function panel(locale: string, actions: string[], floating = false) {
   </WorldStatusRail>;
   if (floating) return <section className="absolute inset-0">{feedback}</section>;
   return <section className="absolute inset-0">
-    <SurfaceControlStack reserveDock><WorldTerrainHud feedback={feedback} locale={locale} anchor={<div>XYZ</div>}>
+    <SurfaceControlStack><WorldTerrainHud feedback={feedback} locale={locale} anchor={<div>XYZ</div>}>
       <World3dRenderQualityChoice id={locale} level="auto" tier="medium" locale={locale} onLevel={() => {}} />
     </WorldTerrainHud></SurfaceControlStack>
   </section>;
@@ -100,12 +122,13 @@ it("joins progress rows and preserves scroll and touch targets beside the terrai
         return {
           count: rows.length, joined: rows.every((r, i) => !i || Math.abs(r.top - rows[i-1]!.bottom) < 1),
           controls: labels.length === 4 && labels.every((r, i) => !i || Math.abs(r.top - labels[i-1]!.bottom) < 1),
+          bounds: [box.top, box.bottom, fold.top, fold.bottom, innerHeight, rail.scrollWidth, rail.clientWidth],
           bounded: box.top >= 0 && box.bottom <= fold.top + 0.5 && fold.bottom <= innerHeight && rail.scrollWidth <= rail.clientWidth,
           reachable: last.bottom <= box.bottom + 1 && last.top >= box.top - 1,
           minimum: Math.min(...buttons.map(b => Math.min(b.offsetHeight, b.offsetWidth)), ...labels.map(r => r.height)),
         };
       });
-      expect(measured).toMatchObject({ count: cases.rows, joined: true, controls: true, bounded: true, reachable: true });
+      expect(measured, JSON.stringify({ width, height, measured })).toMatchObject({ count: cases.rows, joined: true, controls: true, bounded: true, reachable: true });
       expect(measured.minimum).toBeGreaterThanOrEqual(target);
       await page.locator(".semio-scope").evaluate((root, html) => { root.innerHTML = html; }, floating.container.innerHTML);
       const box = await page.locator('[data-slot="world-view-overlay-rail"]').boundingBox();

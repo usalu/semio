@@ -1,0 +1,21 @@
+{
+  "donors": [
+    {"length": 0, "capacity": 4096, "queued": 0, "maximum": 8192, "produced": 0, "complete": false, "accept": false},
+    {"length": 1, "capacity": 4096, "queued": 0, "maximum": 8192, "produced": 1, "complete": false, "accept": false},
+    {"length": 4095, "capacity": 4096, "queued": 0, "maximum": 8192, "produced": 4095, "complete": true, "accept": true},
+    {"length": 4096, "capacity": 4096, "queued": 0, "maximum": 8192, "produced": 4096, "complete": false, "accept": true},
+    {"length": 4096, "capacity": 4096, "queued": 0, "maximum": 8192, "produced": 4100, "complete": true, "accept": true},
+    {"length": 1, "capacity": 4096, "queued": 4096, "maximum": 8192, "produced": 4097, "complete": true, "accept": true},
+    {"length": 1, "capacity": 4096, "queued": 4096, "maximum": 8192, "produced": 4098, "complete": true, "accept": false},
+    {"length": 4097, "capacity": 4097, "queued": 0, "maximum": 8192, "produced": 4097, "complete": true, "accept": false},
+    {"length": 4096, "capacity": 4097, "queued": 0, "maximum": 8192, "produced": 4096, "complete": true, "accept": false},
+    {"length": 4096, "capacity": 4096, "queued": 4096, "maximum": 8191, "produced": 8192, "complete": true, "accept": false}
+  ],
+  "seals": [
+    {"queued": 0, "produced": 0, "complete": true, "pending": false, "accept": false},
+    {"queued": 4096, "produced": 4096, "complete": false, "pending": false, "accept": false},
+    {"queued": 4096, "produced": 4100, "complete": true, "pending": false, "accept": false},
+    {"queued": 4096, "produced": 4096, "complete": true, "pending": true, "accept": false},
+    {"queued": 4096, "produced": 4096, "complete": true, "pending": false, "accept": true}
+  ]
+}

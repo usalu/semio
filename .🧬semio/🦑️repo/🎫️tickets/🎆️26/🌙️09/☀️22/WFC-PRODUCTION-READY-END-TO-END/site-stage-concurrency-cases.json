@@ -1,0 +1,32 @@
+[
+  {
+    "id": "unchanged",
+    "change": "none",
+    "expected": true
+  },
+  {
+    "id": "changed-copied",
+    "change": "copied",
+    "expected": false
+  },
+  {
+    "id": "changed-future",
+    "change": "future",
+    "expected": false
+  },
+  {
+    "id": "changed-both",
+    "change": "both",
+    "expected": false
+  },
+  {
+    "id": "added",
+    "change": "add",
+    "expected": false
+  },
+  {
+    "id": "removed",
+    "change": "remove",
+    "expected": false
+  }
+]

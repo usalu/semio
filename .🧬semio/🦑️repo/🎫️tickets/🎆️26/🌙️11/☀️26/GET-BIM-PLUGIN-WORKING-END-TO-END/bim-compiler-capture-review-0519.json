@@ -1,0 +1,25 @@
+{
+  "schema": "semio.bim.compiler-capture-followup/v1",
+  "changes": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts",
+      "before": "2893f736da066c051ec341d057c9cc1def2269e77835de4de98ad6dd4c9783f3",
+      "after": "7f7a4fd6624ccaf971b3b9af0d84daafe38760a35bcde8a3294cebdb781f8e79"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️compiler-proof.ts",
+      "before": null,
+      "after": "70fb9028b0e050b762a1c133e6cc586efb8fb1e1bbd5e1c8e201e9f9f44a09eb"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🧾️bim-evidence/🟦️.ts",
+      "before": null,
+      "after": "cdff3cc02a4905d3a7bce9dce3c946c876b0a53c4057e8410cea22c1b8897e3c"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🧾️bim-evidence/🧬️schema/🔣️.json",
+      "before": null,
+      "after": "9b820afc54ee0d222d4b98203f841a58023731c27541bf22d82b88a46ade2e7e"
+    }
+  ]
+}

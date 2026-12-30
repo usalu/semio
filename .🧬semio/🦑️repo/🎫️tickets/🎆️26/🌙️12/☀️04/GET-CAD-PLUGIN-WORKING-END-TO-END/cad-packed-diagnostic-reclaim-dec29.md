@@ -1,0 +1,16 @@
+# Historical packed CAD diagnostic recovery
+
+Two abandoned private packaging diagnostics qualify for targeted reclaim. They are superseded by later CAD packages and have no references by directory or release ID in the ticket's executable acceptance inputs. Their historical results and exact package identities are recorded in the ticket. Each root has an empty installer `.git` marker. The fresh open-file check found no holders, and neither tree contains symlinks or multiply linked regular files.
+
+| Private stage | Release | Root device and inode | Root mtime and ctime in ns | Verified receipt files | Allocated bytes | Receipt SHA-256 |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| `/Users/ueli/.sbc/rc12-qual` | `574c15f61399` | 16777229, 440984649 | 1798351002850709395 | 1,522 | 117,297,152 | `8822edc6c3becfe50db0748a4a68d46ab958be8173554e56d011a1df3a7f4982` |
+| `/Users/ueli/.sbc/d28-catalog-ui-qual` | `2990e2c7b441` | 16777229, 459042389 | 1798425086804524361 | 1,524 | 117,878,784 | `e9f1ba2bc74dfd355f6379ad89e82e041d461e0f25266f12b27356d4e37d5b81` |
+
+The local SHA-256 verification matched each receipt-owned entry. Independent decompression verified that the 340,901,764-byte native core of `rc12-qual` is exactly the core of retained `rc11-qual`, SHA-256 `f8f176a94207a2bd979cd1e6a1576adaa9d08df89eafccb1ef38a434b0405ffd`. The 340,933,536-byte core of `d28-catalog-ui-qual` is exactly the native core retained in both `d28-local-ui-qual` and `rc13-qual`, SHA-256 `f55fec47c591c9fbd797a1618a8b1992c9334073c1d70254196127739f199388`. The two private renderer packages have different release-specific bytes from the retained stages. [Per-file receipt verification](/Users/ueli/Documents/semio/.cache/f/runs/20261229T120341742Z-1160-fxc65i/output.log) · [Native core and ownership verification](/Users/ueli/Documents/semio/.cache/f/runs/20261229T120437308Z-4002-1zvyby/output.log)
+
+The RC12 package was an intermediate browser and publication witness and its exact camera, browser, index, manifest and core evidence survives in the ticket. The December 28 catalogue stage was the earlier camera diagnostic that reproduced the wheel discrepancy. The later camera stage settled that regression, and the original measurements and exact digests survive in the ticket. [RC12 evidence](cad-input-qualification-dec26.md) · [Camera evidence](cad-camera-scene-updates-dec28.md)
+
+The two directories have a combined nominal allocation of 235,175,936 bytes. About 26.2 MB of their receipt-owned content hashes occur only in those directories among the packed stages inventoried. Neither number establishes APFS extent ownership or reliable bytes returned to the device. Actual reclaim must be measured after any guarded cleanup. Refresh open-file checks, directory identities and receipt hashes immediately before removal. No deletion was performed.
+
+Preserve `nqual-dec26` because its selected release was an input to an exact Chrome update rehearsal. Preserve `d28-runtime-ui-qual`, the latest private diagnostic, the protected packed copies, the support instances, the real Pages checkout and the older browser update fixtures. Both `rc9-qual` and `rc10-qual` appear to be the remaining copies of their distinct native cores.

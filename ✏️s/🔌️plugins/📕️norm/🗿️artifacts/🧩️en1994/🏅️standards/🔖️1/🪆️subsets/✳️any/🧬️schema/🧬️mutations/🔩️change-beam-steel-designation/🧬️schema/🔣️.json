@@ -4,6 +4,9 @@
   "title": "ChangeBeamSteelDesignation",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "bounded": 10
+  },
   "required": [
     "id",
     "newDesignation"

@@ -1,0 +1,7 @@
+# Energy editor natural file test ownership
+
+Four existing natural file contract tests now belong to the separate Cargo integration target `natural_file_law`. They retain their assertions and call the existing public `ArtifactEditor` and editor-definition APIs; the private import-notice and media-port tests stay with the unit tests. The fixture paths remain valid from the new sibling directory. No production API or source limit changed.
+
+The compiler source-closure preflight for the integration target passed: 3,064 authored bytes, one source file, 43 active lines, and 21,670 embedded bytes (run `20261228T103649377Z-39266-ptp4l6`). The independent Smol TOML ownership check passed, verifying the target, the four unique test names and both fixture paths (run `20261228T103706626Z-40054-i723or`).
+
+The ordinary editor test closure remains over the limit: 399,637 bytes, 28 files, 5,546 active lines against 262,144 bytes, 32 files, and 4,000 lines (run `20261228T103636068Z-38832-rsxnjf`). This run also scanned dependencies under the test cfg and reports unrelated test-closure breaches and missing inputs, so it is not proof of the complete Cargo graph's admission. The current count follows the prior authoring extraction as well as this change; the moved test bodies themselves comprise 2,862 bytes. Substantial further partitioning of private reducer, dispatch, and helper ownership remains necessary. The natural-file target and ordinary native tests have not been compiled or run on this saturated host.

@@ -14,7 +14,7 @@ async function host() {
   const React = await import("../../../../⚛️react-port/🟦️.ts");
   const { act } = await import("react");
   const { useCanvasTypeAheadV1, CANVAS_TYPE_AHEAD_MILLISECONDS } = await import("../../🟦️.tsx");
-  const labels = { name: "Drawing", kept: "kept", retry: "retry", copy: "copy" };
+  const labels = { name: "Drawing", kept: "kept", tooLong: "too long", late: "late", retry: "retry", copy: "copy", discard: "discard" };
   function Host() {
     const surface = React.useRef<HTMLDivElement>(null);
     const typeAhead = useCanvasTypeAheadV1({ surface, camera: { current: { x: 0, y: 0, zoom: 1 } } as never, ahead: { release: true, boxes: [] }, editing: false, labels });

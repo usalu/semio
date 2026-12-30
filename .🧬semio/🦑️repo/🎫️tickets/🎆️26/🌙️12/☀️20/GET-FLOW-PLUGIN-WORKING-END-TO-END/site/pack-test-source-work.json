@@ -1,0 +1,14 @@
+[
+  {
+    "depth": 0,
+    "expected": 16
+  },
+  {
+    "depth": 1,
+    "expected": 32
+  },
+  {
+    "depth": 7,
+    "expected": 128
+  }
+]

@@ -1,0 +1,85 @@
+[
+  {
+    "commands": [
+      {
+        "id": "setContributions",
+        "args": [
+          {
+            "id": "pageCount"
+          }
+        ]
+      },
+      {
+        "id": "installWorkshopCatalog",
+        "args": [
+          {
+            "id": "entries"
+          }
+        ]
+      }
+    ],
+    "command": {
+      "id": "installWorkshopCatalog"
+    },
+    "json": "[{\"pluginId\":\"source\",\"topicContribution\":{\"topic\":\"process.machines\"}}]",
+    "arguments": {
+      "entries": [
+        {
+          "pluginId": "source",
+          "topicContribution": {
+            "topic": "process.machines"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "commands": [
+      {
+        "id": "installWorkshopCatalog"
+      }
+    ],
+    "command": null
+  },
+  {
+    "commands": [
+      {
+        "id": "setContributions",
+        "args": [
+          {
+            "id": "pageCount"
+          }
+        ]
+      }
+    ],
+    "command": {
+      "id": "setContributions",
+      "pageRun": true
+    },
+    "json": "[]",
+    "arguments": {
+      "json": "[]",
+      "page": 0,
+      "pageCount": 1
+    }
+  },
+  {
+    "commands": [
+      {
+        "id": "setContributions"
+      }
+    ],
+    "command": {
+      "id": "setContributions",
+      "pageRun": false
+    },
+    "json": "[]",
+    "arguments": {
+      "json": "[]"
+    }
+  },
+  {
+    "commands": [],
+    "command": null
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "689b055db9560394ea5d43be8f2c7896aca31a40e11c601d5d3f376a600fbf8f",
+    "after": "4f799c0b5f8a7e7ce5eff247e514b745418af0b128262eecc6047caa1c793113",
+    "bytes": 43335
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/type-label-proof.ts",
+    "before": null,
+    "after": "479e29ac44eadf44b283339bf979a75a25008435ff411a1ea4d5396d3cf8f429",
+    "bytes": 6414
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "83bff7397d2a36a2067ed1ef7d3e481c016aef59a75f2216b00c67ca85263960",
+    "after": "89df2fbee69c9af86a784dcc72ce46ba52fbd0196c5543e2e348e8bcef7d0c11",
+    "bytes": 373556
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts",
+    "before": "ad27e03059032308a798c78fce935ecb2dca24573c38d3fb181e18058a082c00",
+    "after": "088add7f7832df45826abbd616d0f1034ab529673cc8884b8d557be509bfbd0d",
+    "bytes": 9107
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+    "before": "a9affe9670b08e065a2b7f0d0c7a13704259d7aca053eaa2f3b26fc40d3ecc18",
+    "after": "4a91f45ccb3a077d0bb4387ceac38c74b6808b2b5d71f1c812ff945c868aa525",
+    "bytes": 40081
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "a2cfbea27dd5e870bc4a1c18efdd74f586a44c6d5e733889ab8e142f3e8c7974",
+    "after": "630880c436839719d94705d3edb9394f01bb8cc79a2fca7af2797166a8d0ba9f",
+    "bytes": 42506
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "e18ac58fc35f06d05097720eb3615cd89905afe631c7fbdfc2ecdfca013b4002",
+    "after": "f31ec900196040ae993124830007e862160de72704f5de0b39f1b551a0b4e1cc",
+    "bytes": 36995
+  }
+]

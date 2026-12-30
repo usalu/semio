@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixture",
+    "occurrence",
+    "relation",
+    "usage",
+    "set",
+    "member",
+    "profile",
+    "profileName"
+  ],
+  "properties": {
+    "fixture": {
+      "type": "string"
+    },
+    "occurrence": {
+      "type": "integer"
+    },
+    "relation": {
+      "type": "integer"
+    },
+    "usage": {
+      "type": "integer"
+    },
+    "set": {
+      "type": "integer"
+    },
+    "member": {
+      "type": "integer"
+    },
+    "profile": {
+      "type": "integer"
+    },
+    "profileName": {
+      "type": "string"
+    }
+  }
+}

@@ -5,14 +5,16 @@ use infinite_world::world::{RetainedSource, WORLD_ASSET_RESPONSE_BYTE_CAPACITY};
 
 use crate::asset::{IconExportAssetFault, IconExportAssetRequest};
 
-const REQUEST_BYTE_CAPACITY: usize = 16 * 1024;
+pub(super) const REQUEST_BYTE_CAPACITY: usize = 16 * 1024;
 const INLINE_SOURCE_BYTE_CAPACITY: usize = WORLD_ASSET_RESPONSE_BYTE_CAPACITY.div_ceil(3) * 4 + 256;
 const INLINE_HANDLE: &str = "asset:inline:mesh:icon-render-subject";
 
 #[derive(serde::Deserialize)]
 struct IconAssetUrl<'a> {
     #[serde(borrow, rename = "assetUrl")]
-    url: Cow<'a, str>,
+    url: Option<Cow<'a, str>>,
+    #[serde(default)]
+    sources: Option<serde::de::IgnoredAny>,
 }
 
 pub struct IconExportAssetInput {
@@ -27,7 +29,9 @@ impl IconExportAssetInput {
         if request.len() > REQUEST_BYTE_CAPACITY + INLINE_SOURCE_BYTE_CAPACITY {
             return Err("icon request exceeded its settings and source budgets".into());
         }
-        let IconAssetUrl { url } = serde_json::from_str(request.as_str()).map_err(|error| error.to_string())?;
+        let IconAssetUrl { url, sources } = serde_json::from_str(request.as_str()).map_err(|error| error.to_string())?;
+        if sources.is_some() { return Err("native icon assemblies are not yet supported".into()) }
+        let url = url.ok_or("icon export asset URL was missing")?;
         let (settings, url, source) = if !url.starts_with("data:") {
             if request.len() > REQUEST_BYTE_CAPACITY {
                 return Err("icon request settings exceeded their byte budget".into());

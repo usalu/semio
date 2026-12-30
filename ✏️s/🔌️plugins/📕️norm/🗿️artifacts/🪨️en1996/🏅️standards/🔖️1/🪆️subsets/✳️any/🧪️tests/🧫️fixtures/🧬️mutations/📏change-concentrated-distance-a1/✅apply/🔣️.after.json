@@ -38,7 +38,7 @@
       "reinforced": false,
       "asVerticalM2": 0.0,
       "asHorizontalM2": 0.0,
-      "fYdPa": 0.0,
+      "fYdPa": 435000000.0,
       "fireReiMin": 90,
       "exposure": "Mx1",
       "mu": 0.4,
@@ -65,7 +65,8 @@
               "bearingAreaM2": 0.04,
               "bearingLengthM": 0.2,
               "distanceA1M": 0.5,
-              "positionM": 1.0
+              "positionM": 1.0,
+              "action": "Permanent"
             }
           ]
         }

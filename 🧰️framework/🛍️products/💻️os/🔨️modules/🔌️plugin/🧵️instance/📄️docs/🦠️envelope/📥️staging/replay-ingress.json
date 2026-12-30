@@ -1,0 +1,7 @@
+{
+  "bytes": "accepted original replay frame",
+  "single_item_admission": {
+    "maximum_items": 1,
+    "expected_ready": true
+  }
+}

@@ -1,0 +1,17 @@
+--- a/🧰️framework/📦️packages/🟦️typescript/⏯️tool-run/🟦️.ts
++++ b/🧰️framework/📦️packages/🟦️typescript/⏯️tool-run/🟦️.ts
+@@ -1,3 +1,3 @@
+ /** ⏯️ SDK entry `@semio-tech/framework/tool-run`: explicit public surface of the framework module that plugins build on. */
+-export { TOOL_RUN_ABORT_ACTION_ID, TOOL_RUN_PAUSE_ACTION_ID, TOOL_RUN_RESUME_ACTION_ID, TOOL_RUN_VERDICTS, ToolRunTraceStore, decodeToolRunTraceDelta, encodeToolRunTraceDelta, toolRunHexToBytes, toolRunIdentityFromJson, toolRunPanelGroupRun, toolRunPanelNewRuns, toolRunTraceDeltaFromJson, toolRunTraceOpFromJson } from "@semio-tech/framework-tool-run-ts";
++export { TOOL_RUN_ABORT_ACTION_ID, TOOL_RUN_PAUSE_ACTION_ID, TOOL_RUN_RESUME_ACTION_ID, TOOL_RUN_START_ACTION_ID, TOOL_RUN_VERDICTS, ToolRunTraceStore, decodeToolRunTraceDelta, encodeToolRunTraceDelta, toolRunHexToBytes, toolRunIdentityFromJson, toolRunPanelGroupRun, toolRunPanelNewRuns, toolRunTraceDeltaFromJson, toolRunTraceOpFromJson } from "@semio-tech/framework-tool-run-ts";
+ export type { ToolRunTraceCursor, ToolRunTraceDelta, ToolRunTraceOp, ToolRunTraceSubject, ToolRunVerdict } from "@semio-tech/framework-tool-run-ts";
+--- a/🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🟦️typescript/🟦️.ts
++++ b/🧰️framework/🔨️modules/⏯️tool-run/📦️packages/🟦️typescript/🟦️.ts
+@@ -4,6 +4,6 @@
+ export { decodeToolRunTraceDelta, encodeToolRunTraceDelta } from "../../🔤️codec/🟦️.ts";
+ export { toolRunHexToBytes, toolRunIdentityFromJson, toolRunTraceDeltaFromJson, toolRunTraceOpFromJson } from "../../🧾️json/🟦️.ts";
+ export { toolRunPanelGroupRun, toolRunPanelNewRuns } from "../../🪧️panel/🟦️.ts";
+-export { TOOL_RUN_ABORT_ACTION_ID, TOOL_RUN_PAUSE_ACTION_ID, TOOL_RUN_RESUME_ACTION_ID } from "../../🏷️actions-labels/🟦️.ts";
++export { TOOL_RUN_ABORT_ACTION_ID, TOOL_RUN_PAUSE_ACTION_ID, TOOL_RUN_RESUME_ACTION_ID, TOOL_RUN_START_ACTION_ID } from "../../🏷️actions-labels/🟦️.ts";
+ export type { ToolRunVerdict } from "../../📊️progress/🟦️.ts";
+ export type { ToolRunTraceCursor, ToolRunTraceDelta, ToolRunTraceOp, ToolRunTraceSubject } from "../../🗄️trace-store/🟦️.ts";

@@ -1,0 +1,5 @@
+{
+  "mutation": "changeStatedZero",
+  "path": "site.sApR",
+  "newReason": "Seismic zone map of DIN EN 1998-1/NA: the site lies in zone 0"
+}

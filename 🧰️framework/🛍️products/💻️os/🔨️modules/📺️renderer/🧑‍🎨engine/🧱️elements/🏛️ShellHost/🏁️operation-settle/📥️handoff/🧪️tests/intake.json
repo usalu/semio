@@ -1,0 +1,31 @@
+{
+  "name": "mesh.glb",
+  "completed": 3,
+  "total": 8,
+  "documentLoadEnds": [
+    "cancel",
+    "finish",
+    "handoff",
+    "move-away",
+    "foreign"
+  ],
+  "encoding": {
+    "bytes": 1572887,
+    "yieldBytes": 1572864,
+    "labels": {
+      "en": {
+        "preparing": "Preparing file contents",
+        "encoding": "Encoding file"
+      },
+      "de": {
+        "preparing": "Dateiinhalt wird vorbereitet",
+        "encoding": "Datei wird kodiert"
+      }
+    }
+  },
+  "discovery": {
+    "name": "workspace",
+    "count": 3,
+    "status": "Scanning folder (3 files found)"
+  }
+}

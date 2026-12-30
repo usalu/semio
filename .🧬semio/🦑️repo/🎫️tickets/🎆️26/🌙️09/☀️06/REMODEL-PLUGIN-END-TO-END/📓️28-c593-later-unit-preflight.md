@@ -1,0 +1,7 @@
+# Captured later-unit source preflight
+
+The active attempt stopped at source unit 392/549. The lane metadata identifies the selected crate as `semio-plugin-describe`; the logged inventory does not enumerate its remaining exact units. The admission owner obtains its actual compiler graph and cfg during its paid invocation, and no completed authoritative later-unit roster was located in the inspected lane.
+
+The ticket script `📜️audit-c593-source.ts` runs the existing Rust source-closure classifier directly against c593 OS and Remodel library manifest entries with a macOS arm64 cfg and no feature flags, without compiling. This is exploratory: it does not establish exact selected units, feature cfg, generated-input accounting or all per-unit policies. It reproduces channel at 4,088. The Remodel mesh directory spans four separate crates: mesh 2,124, atlas 881, repair 2,640, surface 1,107 active lines, each against its 4,000 authored cap under this cfg.
+
+Three WGPU-only renderer packages classify above 4,000 (program bridge 4,125, shell actions 5,167, shell document open 4,126). A fourth WGPU package could not classify because c593 lacks a referenced `peer-tools.rs`. None of the four occurs in the conservative dependency-name closure of `semio-plugin-describe` in c593 Cargo.lock; this does not assert anything about a future native-WGPU build. No additional definite blocker for this descriptor attempt was established. The exact unit graph and features are required before treating classifier totals as an admission result.

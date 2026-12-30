@@ -27,7 +27,7 @@ pub fn generation3d_render_body(
     hover_groups: &mut Option<semio_s_artifact_procedural_3d_preview_eval::PreviewHoverGroups>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
     let labels = generation3d_labels(view_state);
-    let active_utility = view_state.active_utility_id.as_deref().unwrap_or("move");
+    let active_utility = view_state.window_utility(None).unwrap_or("move");
     let selected_generation_id = config.selected_generation_id.as_deref();
     if semio_framework_job::runtime_diagnostics_enabled() {
     }

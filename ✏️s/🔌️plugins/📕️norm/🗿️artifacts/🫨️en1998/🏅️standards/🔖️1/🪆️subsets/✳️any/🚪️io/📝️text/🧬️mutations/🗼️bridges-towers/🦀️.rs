@@ -11,8 +11,8 @@ use semio_s_artifact_norm_en1998_mut_bridges_towers::remove_bridge::RemoveBridge
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_period_ratio::ChangeBridgePeriodRatio;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_fundamental_period_s::ChangeBridgeFundamentalPeriodS;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_bearing_d_rd_m::ChangeBridgeBearingDRdM;
+use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_bearing_offset_m::ChangeBridgeBearingOffsetM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_permanent_gk_n::ChangeBridgePermanentGkN;
-use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bridge_correlated_occupancy::ChangeBridgeCorrelatedOccupancy;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_height_m::ChangeTowerHeightM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_is_chimney::ChangeTowerIsChimney;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_tower_q_nominal::ChangeTowerQNominal;
@@ -56,6 +56,7 @@ use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_device::Chan
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_x_m::ChangeBearingXM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_stiffness_n_per_m::ChangeBearingStiffnessNPerM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_d_rd_m::ChangeBearingDRdM;
+use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_offset_m::ChangeBearingOffsetM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_seat_length_m::ChangeBearingSeatLengthM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::change_bearing_min_support_m::ChangeBearingMinSupportM;
 use semio_s_artifact_norm_en1998_mut_bridges_towers::insert_pier::InsertPier;
@@ -152,6 +153,17 @@ pub fn parse_change_bridge_bearing_d_rd_m(args: &Args) -> Result<ChangeBridgeBea
     Ok(ChangeBridgeBearingDRdM { id: dec_json(&arg("id")?)?, new_bearing_d_rd_m: dec_json(&arg("new-bearing-d-rd-m")?)? })
 }
 
+/// ✍️ Prints `change-bridge-bearing-offset-m` as an op-text line.
+pub fn print_change_bridge_bearing_offset_m(p: &ChangeBridgeBearingOffsetM) -> String {
+    format!("change-bridge-bearing-offset-m id={} new-bearing-offset-displacement-m={}", enc_json(&p.id), enc_json(&p.new_bearing_offset_displacement_m))
+}
+
+/// 📖 Parses the arguments of `change-bridge-bearing-offset-m`.
+pub fn parse_change_bridge_bearing_offset_m(args: &Args) -> Result<ChangeBridgeBearingOffsetM, String> {
+    let arg = |k: &str| required(args, "change-bridge-bearing-offset-m", k);
+    Ok(ChangeBridgeBearingOffsetM { id: dec_json(&arg("id")?)?, new_bearing_offset_displacement_m: dec_json(&arg("new-bearing-offset-displacement-m")?)? })
+}
+
 /// ✍️ Prints `change-bridge-permanent-gk-n` as an op-text line.
 pub fn print_change_bridge_permanent_gk_n(p: &ChangeBridgePermanentGkN) -> String {
     format!("change-bridge-permanent-gk-n id={} new-permanent-gk-n={}", enc_json(&p.id), enc_json(&p.new_permanent_gk_n))
@@ -161,17 +173,6 @@ pub fn print_change_bridge_permanent_gk_n(p: &ChangeBridgePermanentGkN) -> Strin
 pub fn parse_change_bridge_permanent_gk_n(args: &Args) -> Result<ChangeBridgePermanentGkN, String> {
     let arg = |k: &str| required(args, "change-bridge-permanent-gk-n", k);
     Ok(ChangeBridgePermanentGkN { id: dec_json(&arg("id")?)?, new_permanent_gk_n: dec_json(&arg("new-permanent-gk-n")?)? })
-}
-
-/// ✍️ Prints `change-bridge-correlated-occupancy` as an op-text line.
-pub fn print_change_bridge_correlated_occupancy(p: &ChangeBridgeCorrelatedOccupancy) -> String {
-    format!("change-bridge-correlated-occupancy id={} new-correlated-occupancy={}", enc_json(&p.id), enc_json(&p.new_correlated_occupancy))
-}
-
-/// 📖 Parses the arguments of `change-bridge-correlated-occupancy`.
-pub fn parse_change_bridge_correlated_occupancy(args: &Args) -> Result<ChangeBridgeCorrelatedOccupancy, String> {
-    let arg = |k: &str| required(args, "change-bridge-correlated-occupancy", k);
-    Ok(ChangeBridgeCorrelatedOccupancy { id: dec_json(&arg("id")?)?, new_correlated_occupancy: dec_json(&arg("new-correlated-occupancy")?)? })
 }
 
 /// ✍️ Prints `change-tower-height-m` as an op-text line.
@@ -645,6 +646,17 @@ pub fn print_change_bearing_d_rd_m(p: &ChangeBearingDRdM) -> String {
 pub fn parse_change_bearing_d_rd_m(args: &Args) -> Result<ChangeBearingDRdM, String> {
     let arg = |k: &str| required(args, "change-bearing-d-rd-m", k);
     Ok(ChangeBearingDRdM { id: dec_json(&arg("id")?)?, new_d_rd_m: dec_json(&arg("new-d-rd-m")?)? })
+}
+
+/// ✍️ Prints `change-bearing-offset-m` as an op-text line.
+pub fn print_change_bearing_offset_m(p: &ChangeBearingOffsetM) -> String {
+    format!("change-bearing-offset-m id={} new-offset-displacement-m={}", enc_json(&p.id), enc_json(&p.new_offset_displacement_m))
+}
+
+/// 📖 Parses the arguments of `change-bearing-offset-m`.
+pub fn parse_change_bearing_offset_m(args: &Args) -> Result<ChangeBearingOffsetM, String> {
+    let arg = |k: &str| required(args, "change-bearing-offset-m", k);
+    Ok(ChangeBearingOffsetM { id: dec_json(&arg("id")?)?, new_offset_displacement_m: dec_json(&arg("new-offset-displacement-m")?)? })
 }
 
 /// ✍️ Prints `change-bearing-seat-length-m` as an op-text line.

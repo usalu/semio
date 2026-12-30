@@ -1,0 +1,26 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+    "before": "2951110df14a607cdb9b558da26418f85d3d7601a01a20e36bbab4e9a0d1898f",
+    "after": "1e453aa20b657b68da84ec24346c131f7c88851133b9b39d15ddb682d37cc3dd",
+    "bytes": 44582
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/layer_usage_2x3.ts",
+    "before": null,
+    "after": "6a5f363223b4e6d7685ce876965ba57f2537ebe521b537e46ccd5505f2f32eb5",
+    "bytes": 9580
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "7ac8867afd96600e85e70e621504e2a15279b3475c0ab77f1e0f6987a17332cc",
+    "after": "d4f026959426c7a9fa725f4013f437c07a1ba9465730012cde3b80021c626ac5",
+    "bytes": 50699
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "6c966af912ca09b47af3634801da78b20b7d49bbce262d517c912ed10217f4ce",
+    "after": "ecbdb318164d00186175d6439836ebe056009035625ca3a0710ced665c368d52",
+    "bytes": 48588
+  }
+]

@@ -1,0 +1,5 @@
+[
+  { "name": "committed", "status": "landed", "landings": true, "valid": true },
+  { "name": "checked only", "status": "landed", "landings": false, "valid": false },
+  { "name": "refused", "status": "refused", "landings": false, "valid": false }
+]

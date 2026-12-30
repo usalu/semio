@@ -1,0 +1,647 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
+@@ -115,19 +115,22 @@
+     let sun = config.sun();
+     let status_json = preview_window_status_json(Some(session), run, preview_status, &PreviewStatusDebug { meshes_json: &meshes_json, instances_json: &instances_json }, None);
+     let _ = GENERATION_3D_PLAY_APP_ID;
+-    let surface = semio_s_procedural_core_semantic_ui::accessible_scene_surface(
++    let surface = semio_s_procedural_core_semantic_ui::accessible_mesh_scene_surface(
+         GENERATION_3D_PLAY_SURFACE_PREVIEW,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d,
+-        &semio_ui_declaration::ui::World3dScene {
++        semio_ui_declaration::ui::World3dScene {
+             status_json,
+             fit_json: Some(fit_json),
+             domain_id: Some(if marks.components.active() { semio_s_artifact_procedural_3d_editor_selection::DOMAIN } else { GENERATION_3D_INTERACTION_DOMAIN }.into()),
+             domain_granularity_id: Some(if marks.components.active() { marks.components.granularity.as_str() } else { GENERATION_3D_INTERACTION_GRANULARITY }.into()),
+             ..world3d_scene(preview_camera_json(config), meshes_json, instances_json, selection_json, &sun)
+         },
++        &payload.mesh_lane,
++        &payload.mesh_content,
+         labels.preview_canvas.as_str(),
+         labels.preview_canvas_hint.as_str(),
+         semio_ui_contract::Liveness::Polite,
++        windows.scene_resources().as_ref(),
+     )?;
+     let rows = semio_s_artifact_procedural_3d_preview_eval::preview_value_rows(&evaluation);
+     let component_output = marks.component_hover().map(|target| graph_port_id(target.widget, &target.channel(), false));
+@@ -351,6 +354,9 @@
+     pub component_pivot: Option<[f64; 3]>,
+     pub bounds: Option<PreviewBounds>,
+     pub meshes_json: String,
++    /// 🧊️ `meshes_json` by content hash, with the contents it names.
++    pub mesh_lane: String,
++    pub mesh_content: semio_plugin::SceneContent,
+     pub instances_json: String,
+     pub selected_ids: Vec<String>,
+     pub hovered_id: Option<String>,
+@@ -363,7 +369,7 @@
+ /// straight into a `World3dScene` and compares them against `"[]"`.
+ impl Default for PreviewPayload {
+     fn default() -> Self {
+-        Self { components: selection::ComponentSelection::default(), component_pivot: None, bounds: None, meshes_json: "[]".into(), instances_json: "[]".into(), selected_ids: Vec::new(), hovered_id: None, hovered_ids: Vec::new(), hover_source_window: None, hover_groups: Default::default() }
++        Self { components: selection::ComponentSelection::default(), component_pivot: None, bounds: None, meshes_json: "[]".into(), mesh_lane: "[]".into(), mesh_content: Default::default(), instances_json: "[]".into(), selected_ids: Vec::new(), hovered_id: None, hovered_ids: Vec::new(), hover_source_window: None, hover_groups: Default::default() }
+     }
+ }
+ 
+@@ -450,7 +456,7 @@
+     let hover_groups = if component_mode { Default::default() } else {
+         semio_s_artifact_procedural_3d_preview_eval::attach_preview_hover_targets(&mut instances, GENERATION_3D_INTERACTION_GRANULARITY, &table.hover_aliases, table.hover_revision)
+     };
+-    PreviewPayload { components: marks.preview_components(), component_pivot, bounds: table.bounds, meshes_json: table.meshes_json.clone(), instances_json: semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(instances)), selected_ids, hovered_id, hovered_ids, hover_source_window, hover_groups }
++    PreviewPayload { components: marks.preview_components(), component_pivot, bounds: table.bounds, meshes_json: table.meshes_json.clone(), mesh_lane: table.lane_json.clone(), mesh_content: table.content.clone(), instances_json: semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(instances)), selected_ids, hovered_id, hovered_ids, hover_source_window, hover_groups }
+ }
+ //#endregion 🔖️PreviewPipeline
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs
+@@ -113,19 +113,22 @@
+     let sun = cfg.sun();
+     let selection_json = preview_selection_json(cfg, active_utility, &payload);
+     let _ = GENERATION_3D_PLAY_APP_ID;
+-    let surface = semio_s_procedural_core_semantic_ui::accessible_scene_surface(
++    let surface = semio_s_procedural_core_semantic_ui::accessible_mesh_scene_surface(
+         GENERATION_3D_PLAY_SURFACE_GENERATE_PREVIEW,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d,
+-        &semio_ui_declaration::ui::World3dScene {
++        semio_ui_declaration::ui::World3dScene {
+             status_json,
+             fit_json: Some(fit_json),
+             domain_id: Some(GENERATION_3D_INTERACTION_DOMAIN.into()),
+             domain_granularity_id: Some(GENERATION_3D_INTERACTION_GRANULARITY.into()),
+             ..world3d_scene(preview_camera_json(cfg), payload.meshes_json, payload.instances_json, selection_json, &sun)
+         },
++        &payload.mesh_lane,
++        &payload.mesh_content,
+         labels.preview_canvas.as_str(),
+         labels.preview_canvas_hint.as_str(),
+         semio_ui_contract::Liveness::Polite,
++        windows.scene_resources().as_ref(),
+     )?;
+     let rows = semio_s_artifact_procedural_3d_preview_eval::preview_value_rows(&evaluation);
+     let hover = semio_s_artifact_procedural_3d_preview_eval::PreviewChannelHover::new(host_snapshot, &marks.hovered, None);
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🦀️.rs
+@@ -162,6 +162,9 @@
+ pub struct ViewPreviewPayload {
+     pub bounds: Option<preview_eval::PreviewBounds>,
+     pub meshes_json: String,
++    /// 🧊️ `meshes_json` by content hash, with the contents it names.
++    pub mesh_lane: String,
++    pub mesh_content: semio_plugin::SceneContent,
+     pub instances_json: String,
+     pub selected_ids: Vec<String>,
+     pub hovered_id: Option<String>,
+@@ -172,7 +175,7 @@
+ 
+ impl Default for ViewPreviewPayload {
+     fn default() -> Self {
+-        Self { bounds: None, meshes_json: "[]".into(), instances_json: "[]".into(), selected_ids: Vec::new(), hovered_id: None, hovered_ids: Vec::new(), hover_source_window: None, hover_groups: Default::default() }
++        Self { bounds: None, meshes_json: "[]".into(), mesh_lane: "[]".into(), mesh_content: Default::default(), instances_json: "[]".into(), selected_ids: Vec::new(), hovered_id: None, hovered_ids: Vec::new(), hover_source_window: None, hover_groups: Default::default() }
+     }
+ }
+ 
+@@ -221,7 +224,7 @@
+         }
+     }
+     let hover_groups = preview_eval::attach_preview_hover_targets(&mut instances, GENERATION3D_VIEW_INTERACTION_GRANULARITY, &table.hover_aliases, table.hover_revision);
+-    ViewPreviewPayload { bounds: table.bounds, meshes_json: table.meshes_json.clone(), instances_json: semio_framework_pack_json::to_string(&Value::Array(instances)), selected_ids, hovered_id: hovered_ids.first().cloned(), hovered_ids, hover_source_window, hover_groups }
++    ViewPreviewPayload { bounds: table.bounds, meshes_json: table.meshes_json.clone(), mesh_lane: table.lane_json.clone(), mesh_content: table.content.clone(), instances_json: semio_framework_pack_json::to_string(&Value::Array(instances)), selected_ids, hovered_id: hovered_ids.first().cloned(), hovered_ids, hover_source_window, hover_groups }
+ }
+ 
+ /// 🧮️ `[f64; 3]` -> a `pack::json` array, for the position/scale fields above.
+@@ -266,10 +269,10 @@
+     );
+     let fit_json = preview_eval::preview_fit_json(&document.host_snapshot, payload.bounds);
+     let sun = config.sun();
+-    let surface = semio_s_procedural_core_semantic_ui::accessible_scene_surface(
++    let surface = semio_s_procedural_core_semantic_ui::accessible_mesh_scene_surface(
+         SURFACE_ID,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::World3d,
+-        &semio_ui_declaration::ui::World3dScene {
++        semio_ui_declaration::ui::World3dScene {
+             status_json,
+             fit_json: Some(fit_json),
+             domain_id: Some(GENERATION3D_VIEW_INTERACTION_DOMAIN.into()),
+@@ -282,9 +285,12 @@
+                 &sun,
+             )
+         },
++        &payload.mesh_lane,
++        &payload.mesh_content,
+         labels.preview_canvas.as_str(),
+         labels.preview_canvas_hint.as_str(),
+         semio_ui_contract::Liveness::Polite,
++        windows.scene_resources().as_ref(),
+     )?;
+     let rows = preview_eval::preview_value_rows(&evaluation);
+     let graph_ids: Vec<_> = marks.hovered.iter().cloned().collect();
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🖼️semantic-ui/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🖼️semantic-ui/🦀️.rs
+@@ -83,6 +83,28 @@
+     Ok(node)
+ }
+ 
++/// 🧊️ [`accessible_scene_surface`] whose meshes travel once: a receiver that pages scene resources gets `lane`, which names each mesh by content hash, and asks only for the contents it does not hold; any other receiver gets the scene as given.
++#[allow(clippy::too_many_arguments)]
++pub fn accessible_mesh_scene_surface(
++    id: &str,
++    kind: SurfaceKind,
++    mut scene: semio_ui_declaration::ui::World3dScene,
++    lane: &str,
++    content: &semio_plugin::SceneContent,
++    label: &str,
++    description: &str,
++    live: Liveness,
++    requests: Option<&semio_plugin::WindowResourceRequests<'_>>,
++) -> UiAssemblyResult<BuiltNode> {
++    let Some(requests) = requests else { return accessible_scene_surface(id, kind, &scene, label, description, live) };
++    scene.meshes_json = lane.to_owned();
++    let pages = semio_plugin::prepare_scene_pages_with_content(id, scene, content.clone(), requests.window_id)?;
++    let mut node = semio_plugin::scene_surface_from_pages(id, kind, &pages, label, None, requests)?;
++    node.accessibility.description = Some(Label(UiText::clipped(description)));
++    node.accessibility.live = live;
++    Ok(node)
++}
++
+ /// ⏎️ Gives a scene surface the `Trigger::Activate` binding its `role="application"` promises.
+ ///
+ /// A canvas that announces itself as an application is telling assistive technology "I handle my own
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🦀️.rs
+@@ -59,3 +59,21 @@
+  for turn in 0..1000{assert!(turn<999);match owner.next_demands(64){Ok(d)=>{run(&mut original,grant(d,64),1,u64::MAX,|cx|owner.step(cx)).unwrap();},Err(error)=>{assert_eq!(error.kind,ValueRefusalKind::InvalidValue);refused=true;break}}}
+  assert!(refused&&!owner.ready());close(&mut owner,&mut original,64);original.retire(STOCK);
+ }
++
++#[test]
++fn the_text_channel_form_carries_every_numeric_array_as_base64_and_reads_back(){
++ use pack::value::{FromValue,ToValue};
++ let root=semio_framework_test_fixtures::fixture_path!("../../..");
++ let fixture:serde_json::Value=serde_json::from_slice(&std::fs::read(root.join("🌲️canonical/📥️decode/🧪️tests/🧫️fixtures/🔣️wire-text.json")).unwrap()).unwrap();
++ let oracle:MeshData=serde_json::from_value(fixture["mesh"].clone()).unwrap();
++ let wire=oracle.wire_value();
++ assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&wire)).unwrap(),fixture["text"]);
++ assert_eq!(MeshData::from_value(wire).unwrap(),oracle);
++ for row in fixture["refused"].as_array().unwrap(){
++  let DslValue::Object(mut members)=oracle.wire_value()else{panic!("wire value is an object")};
++  let member=row["member"].as_str().unwrap();
++  members.iter_mut().find(|(name,_)|name==member).unwrap().1=DslValue::String(row["text"].as_str().unwrap().to_owned());
++  assert!(MeshData::from_value(DslValue::Object(members)).is_err(),"{row}");
++ }
++ assert_eq!(MeshData::from_value(oracle.to_value()).unwrap(),oracle);
++}
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🧫️fixtures/🔣️wire-text.json
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🧫️fixtures/🔣️wire-text.json
+@@ -0,0 +1,116 @@
++{
++  "mesh": {
++    "positions": [
++      0,
++      0,
++      0,
++      1.5,
++      0,
++      0,
++      0,
++      -2.25,
++      0
++    ],
++    "normals": [
++      0,
++      0,
++      1,
++      0,
++      0,
++      1,
++      0,
++      0,
++      1
++    ],
++    "colors": [
++      1,
++      0,
++      0,
++      1,
++      0,
++      1,
++      0,
++      1,
++      0,
++      0,
++      1,
++      1
++    ],
++    "indices": [
++      0,
++      1,
++      2
++    ],
++    "uvs": [
++      0,
++      0,
++      1,
++      0,
++      0,
++      1
++    ],
++    "faceIds": [
++      70000
++    ],
++    "vertexIds": [
++      0,
++      1,
++      4294967295
++    ],
++    "edgePositions": [
++      0,
++      0,
++      0,
++      1.5,
++      0,
++      0,
++      1.5,
++      0,
++      0,
++      0,
++      -2.25,
++      0
++    ],
++    "edgeIds": [
++      0,
++      1
++    ],
++    "edgeUvs": [
++      0,
++      0,
++      1,
++      0
++    ],
++    "edgeIsSeam": [
++      0,
++      1
++    ]
++  },
++  "text": {
++    "positions": "AAAAAAAAAAAAAAAAAADAPwAAAAAAAAAAAAAAAAAAEMAAAAAA",
++    "normals": "AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/",
++    "colors": "AACAPwAAAAAAAAAAAACAPwAAAAAAAIA/AAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/",
++    "indices": "AAAAAAEAAAACAAAA",
++    "uvs": "AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/",
++    "faceIds": "cBEBAA==",
++    "vertexIds": "AAAAAAEAAAD/////",
++    "edgePositions": "AAAAAAAAAAAAAAAAAADAPwAAAAAAAAAAAADAPwAAAAAAAAAAAAAAAAAAEMAAAAAA",
++    "edgeIds": "AAAAAAEAAAA=",
++    "edgeUvs": "AAAAAAAAAAAAAIA/AAAAAA==",
++    "edgeIsSeam": "AAE="
++  },
++  "refused": [
++    {
++      "member": "positions",
++      "text": "AAAAAAA="
++    },
++    {
++      "member": "positions",
++      "text": "AADAfw=="
++    },
++    {
++      "member": "indices",
++      "text": "not base64"
++    }
++  ]
++}
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🦀️.rs
+@@ -35,6 +35,17 @@
+ /// 🧱️ Borrows numeric elements as bytes: every [`Wire`] type is plain initialised memory and `u8` has no alignment demand.
+ fn wire_slice<T:Wire>(values:&[T])->&[u8]{unsafe{std::slice::from_raw_parts(values.as_ptr().cast::<u8>(),std::mem::size_of_val(values))}}
+ impl MeshData {
++ /// 🔤️ The text-channel form: the canonical members with every numeric array as the base64 of its [`Self::wire_bytes`], so no element is written or parsed as a number.
++ pub fn wire_value(&self)->pack::value::DslValue{
++  use pack::value::{DslValue,ToValue};
++  let mut fields=Vec::new();
++  for ordinal in 0..16{
++   let Some((key,_))=self.canonical_member(ordinal)else{break};
++   let value=match self.wire_bytes(ordinal){Some(bytes)=>DslValue::String(semio_framework_value::base64_standard_encode(bytes)),None=>match key{"paintTextureBase64"=>self.paint_texture_base64.to_value(),"attributes"=>self.attributes.to_value(),"materials"=>self.materials.to_value(),"textures"=>self.textures.to_value(),_=>self.component_references.to_value()}};
++   fields.push((key.to_owned(),value));
++  }
++  DslValue::Object(fields)
++ }
+  /// 🚚️ The binary wire form of the numeric array at one canonical member ordinal, borrowed without conversion; `None` for any other member.
+  pub fn wire_bytes(&self,ordinal:usize)->Option<&[u8]>{
+   Some(match self.canonical_member(ordinal)?.0{"positions"=>wire_slice(&self.positions),"normals"=>wire_slice(&self.normals),"colors"=>wire_slice(&self.colors),"indices"=>wire_slice(&self.indices),"uvs"=>wire_slice(&self.uvs),"faceIds"=>wire_slice(&self.face_ids),"vertexIds"=>wire_slice(&self.vertex_ids),"edgePositions"=>wire_slice(&self.edge_positions),"edgeIds"=>wire_slice(&self.edge_ids),"edgeUvs"=>wire_slice(&self.edge_uvs),"edgeIsSeam"=>wire_slice(&self.edge_is_seam),_=>return None})
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/🔤️wire-text/🔣️.json
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/🔤️wire-text/🔣️.json
+@@ -0,0 +1,113 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://semio.tech/schemas/mesh/canonical/wire-text/v1",
++  "title": "MeshWireText",
++  "description": "The text-channel form of a canonical mesh: every numeric array is the base64 of its little-endian wire bytes; other members keep their canonical form.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mesh",
++    "text",
++    "refused"
++  ],
++  "properties": {
++    "mesh": {
++      "type": "object"
++    },
++    "text": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "positions",
++        "normals",
++        "colors",
++        "indices",
++        "uvs",
++        "faceIds",
++        "vertexIds",
++        "edgePositions",
++        "edgeIds",
++        "edgeUvs",
++        "edgeIsSeam"
++      ],
++      "properties": {
++        "positions": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "normals": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "colors": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "indices": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "uvs": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "faceIds": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "vertexIds": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "edgePositions": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "edgeIds": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "edgeUvs": {
++          "type": "string",
++          "contentEncoding": "base64"
++        },
++        "edgeIsSeam": {
++          "type": "string",
++          "contentEncoding": "base64"
++        }
++      }
++    },
++    "refused": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "member",
++          "text"
++        ],
++        "properties": {
++          "member": {
++            "enum": [
++              "positions",
++              "normals",
++              "colors",
++              "indices",
++              "uvs",
++              "faceIds",
++              "vertexIds",
++              "edgePositions",
++              "edgeIds",
++              "edgeUvs",
++              "edgeIsSeam"
++            ]
++          },
++          "text": {
++            "type": "string"
++          }
++        }
++      }
++    }
++  }
++}
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/📋️model/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/📋️model/🦀️.rs
+@@ -275,14 +275,21 @@
+     }
+ }
+ 
++/// 🔤️ An element of a numeric mesh array read back from its little-endian bytes; `None` for bytes that end inside a value or hold a non-finite float.
++trait Element:Sized{fn elements(bytes:&[u8])->Option<Vec<Self>>;}
++impl Element for f32{fn elements(bytes:&[u8])->Option<Vec<Self>>{if bytes.len()%4!=0{return None}bytes.chunks_exact(4).map(|word|Some(f32::from_le_bytes([word[0],word[1],word[2],word[3]])).filter(|value|value.is_finite())).collect()}}
++impl Element for u32{fn elements(bytes:&[u8])->Option<Vec<Self>>{(bytes.len()%4==0).then(||bytes.chunks_exact(4).map(|word|u32::from_le_bytes([word[0],word[1],word[2],word[3]])).collect())}}
++impl Element for u8{fn elements(bytes:&[u8])->Option<Vec<Self>>{Some(bytes.to_vec())}}
++
+ /// 🔀️ Admits canonical mesh members and validates component references.
+ impl pack::value::FromValue for MeshData {
+     fn from_value(value: pack::value::DslValue) -> Result<Self, pack::value::ValueError> {
+         use pack::value::FromValue;
+         let entries = value.into_object()?;
+         let field = |key: &str| entries.iter().find(|(k, _)| *k == key).map(|(_, v)| v.clone());
+-        fn decode_vec<T: FromValue>(field: Option<pack::value::DslValue>, key: &str) -> Result<Vec<T>, pack::value::ValueError> {
++        fn decode_vec<T: FromValue + Element>(field: Option<pack::value::DslValue>, key: &str) -> Result<Vec<T>, pack::value::ValueError> {
+             match field {
++                Some(pack::value::DslValue::String(text)) => semio_framework_value::base64_standard_decode(&text).ok().and_then(|bytes| T::elements(&bytes)).ok_or_else(|| pack::value::ValueError::new(pack::value::ValueRefusalKind::InvalidValue, "mesh array text is not base64 of little-endian elements".to_string()).under(key)),
+                 Some(value) => Vec::<T>::from_value(value).map_err(|error| error.under(key)),
+                 None => Ok(Vec::new()),
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🗃️table/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🗃️table/🦀️.rs
+@@ -83,6 +83,9 @@
+ pub struct PreviewMeshTable {
+     pub bounds: Option<PreviewBounds>,
+     pub meshes_json: String,
++    /// 🧊️ The same meshes for a receiver of scene content: each entry names its data by content hash, so an unchanged mesh is not sent again.
++    pub lane_json: String,
++    pub content: semio_plugin::SceneContent,
+     pub placements: BTreeMap<String, PreviewMeshPlacement>,
+     pub hover_aliases: HashMap<String, String>,
+     pub hover_revision: u64,
+@@ -98,6 +101,8 @@
+     use semio_framework_pack_json::{Object, Value};
+     let mut bounds = PreviewMeshBounds::default();
+     let mut meshes = Vec::new();
++    let mut lane = Vec::new();
++    let mut content = semio_plugin::SceneContent::default();
+     let mut mesh_ids = PreviewMeshIds::default();
+     let mut placements = BTreeMap::new();
+     for ((instance, item), resolution) in items.iter().zip(resolved) {
+@@ -120,6 +125,12 @@
+             mesh.insert("id", Value::String(mesh_id.clone()));
+             mesh.insert("role", Value::String(preview_mesh_role(inline, &data).into()));
+             bounds.include(&data);
++            let mut entry = mesh.clone();
++            match content.insert(semio_framework_pack_json::to_json_string(&data.wire_value()).into()) {
++                Ok(reference) => entry.insert("content", Value::String(reference)),
++                Err(_) => entry.insert("data", Value::from(data.clone())),
++            };
++            lane.push(Value::Object(entry));
+             mesh.insert("data", Value::from(data));
+             meshes.push(Value::Object(mesh));
+             mesh_ids.insert(source_handle, inline, mesh_id.clone());
+@@ -133,6 +144,8 @@
+     PreviewMeshTable {
+         bounds: bounds.finish(),
+         meshes_json: semio_framework_pack_json::to_string(&Value::Array(meshes)),
++        lane_json: semio_framework_pack_json::to_string(&Value::Array(lane)),
++        content,
+         placements,
+         hover_aliases: mesh_ids.into_hover_aliases(),
+         hover_revision: PREVIEW_HOVER_REVISION.fetch_add(1, Ordering::Relaxed),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🚚️mesh-wire/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🚚️mesh-wire/🟦️.ts
+@@ -0,0 +1,37 @@
++/** 🚚️ Reads the text-channel form of a scene mesh, where every numeric array is the base64 of its little-endian elements. @see 🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/📨️wire/🔣️.json */
++import { type WorldMeshData } from "../../🔭️scene-schema/🟦️.ts";
++
++const ELEMENTS = {
++  positions: "f32",
++  normals: "f32",
++  colors: "f32",
++  indices: "u32",
++  uvs: "f32",
++  faceIds: "u32",
++  vertexIds: "u32",
++  edgePositions: "f32",
++  edgeIds: "u32",
++  edgeUvs: "f32",
++  edgeIsSeam: "u8",
++} as const;
++
++function elements(text: string, element: "f32" | "u32" | "u8", member: string): number[] {
++  const binary = atob(text);
++  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
++  if (element === "u8") return Array.from(bytes);
++  if (bytes.length % 4 !== 0) throw new Error(`${member} ends inside a value`);
++  const view = new DataView(bytes.buffer);
++  return Array.from({ length: bytes.length / 4 }, (_unused, index) => {
++    const value = element === "f32" ? view.getFloat32(index * 4, true) : view.getUint32(index * 4, true);
++    if (!Number.isFinite(value)) throw new Error(`${member} holds a non-finite value`);
++    return value;
++  });
++}
++
++/** 🧊️ `data` with every text array read back into numbers; `data` itself when none is text. */
++export function meshDataFromWire(data: WorldMeshData): WorldMeshData {
++  const source = data as unknown as Readonly<Record<string, unknown>>;
++  const packed = Object.entries(ELEMENTS).filter(([member]) => typeof source[member] === "string");
++  if (packed.length === 0) return data;
++  return { ...source, ...Object.fromEntries(packed.map(([member, element]) => [member, elements(source[member] as string, element, member)])) } as unknown as WorldMeshData;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🧱️mesh-parsing-and-residency/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🧱️mesh-parsing-and-residency/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🧱️ Mesh parsing and residency: the kind geometry, the mesh record resolution and JSON array splitting, the residency stepping and the surface sample accessors. */
+ import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, SphereGeometry, TorusGeometry } from "@semio-tech/ui-react";
+ import { type WorldMeshAttribute, type WorldMeshData, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
++import { meshDataFromWire } from "../🚚️mesh-wire/🟦️.ts";
+ 
+ //#region 🔖️World3dHost
+ //#region WorldSceneParsing
+@@ -56,8 +57,12 @@
+ }
+ 
+ function resolveMeshRecord(record: WorldMeshRecord, contents?: ReadonlyMap<string, unknown>): WorldMeshRecord {
+-  if (!record.data && record.content) return { ...record, data: contents?.get(record.content) as WorldMeshData | undefined };
+-  return record.data || !record.kind ? record : { ...record, data: meshDataFromKind(record.kind) };
++  const carried = record.data ?? (record.content ? contents?.get(record.content) as WorldMeshData | undefined : undefined);
++  if (carried) {
++    const data = meshDataFromWire(carried);
++    return data === record.data ? record : { ...record, data };
++  }
++  return record.content || !record.kind ? record : { ...record, data: meshDataFromKind(record.kind) };
+ }
+ 
+ function parseMeshes(meshesJson: string, contents?: ReadonlyMap<string, unknown>): WorldMeshRecord[] {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚚️mesh-wire/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚚️mesh-wire/🟦️.test.ts
+@@ -0,0 +1,28 @@
++import { test, expect } from "vitest";
++import { readFileSync } from "node:fs";
++import Ajv from "ajv";
++import { meshDataFromWire } from "../../🎨️mesh-render/🚚️mesh-wire/🟦️.ts";
++
++const fixture = JSON.parse(readFileSync(new URL("../../../../../../../../../🔨️modules/🏗️mesh-engine/🌲️canonical/📥️decode/🧪️tests/🧫️fixtures/🔣️wire-text.json", import.meta.url), "utf8"));
++const schema = JSON.parse(readFileSync(new URL("../../../../../../../../../🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/🔤️wire-text/🔣️.json", import.meta.url), "utf8"));
++
++test("the world host reads the text arrays Node Buffer wrote", () => {
++  expect(new Ajv({ strict: false }).compile({ ...schema, $schema: undefined })(fixture)).toBe(true);
++  for (const [member, text] of Object.entries(fixture.text as Record<string, string>)) {
++    const values: number[] = fixture.mesh[member];
++    const width = member === "edgeIsSeam" ? 1 : 4;
++    const bytes = Buffer.alloc(values.length * width);
++    values.forEach((value, index) => {
++      if (width === 1) bytes.writeUInt8(value, index);
++      else if (member === "indices" || member.endsWith("Ids")) bytes.writeUInt32LE(value, index * 4);
++      else bytes.writeFloatLE(value, index * 4);
++    });
++    expect(bytes.toString("base64"), member).toBe(text);
++  }
++  expect(meshDataFromWire(fixture.text)).toEqual(fixture.mesh);
++  expect(meshDataFromWire(fixture.mesh)).toBe(fixture.mesh);
++});
++
++test("a text array that is no whole finite value is refused", () => {
++  for (const row of fixture.refused) expect(() => meshDataFromWire({ ...fixture.text, [row.member]: row.text })).toThrow();
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🦀️.rs
+@@ -353,7 +353,7 @@
+ const CONTENT_MEMBER: &str = "\"content\":\"";
+ 
+ /// 🧩️ The content-addressed texts a scene's meshes lane names as `"content":"<reference>"`, each held once and shared by reference with the caller. A reference is one `<digest>.<bytes>` key, or several joined by `+` for a text beyond one resource.
+-#[derive(Clone, Debug, Default)]
++#[derive(Clone, Debug, Default, PartialEq)]
+ pub struct SceneContent {
+     references: std::collections::BTreeMap<String, std::sync::Arc<str>>,
+     resources: std::collections::BTreeMap<String, (std::sync::Arc<str>, std::ops::Range<usize>)>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌳️tree/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window-kits/🌳️tree/🦀️.rs
+@@ -537,6 +537,11 @@
+         joined
+     }
+ 
++    /// 🚚️ The scene page receiver of this body, when its host advertised one.
++    pub fn scene_resources(&self) -> Option<semio_plugin_window_transient::WindowResourceRequests<'_>> {
++        self.resource_scope.as_ref().and_then(|(view, body_key)| semio_plugin_window_transient::WindowResourceRequests::scene(view, body_key))
++    }
++
+     /// 🖼️ Builds one image child through its body-owned source route and charges its whole subtree.
+     pub fn retained_image(&self, key: &str, source: &str, alt: Label) -> UiAssemblyResult<Option<BuiltNode>> {
+         use semio_plugin_window_transient::{image_with_source, paged_text_carrier_nodes, WindowResourceRequests};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🏗️mesh-engine.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🏗️mesh-engine.json
+@@ -4,6 +4,7 @@
+   "documents": {
+     "https://semio.tech/schemas/mesh/canonical/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/🔣️.json",
+     "https://semio.tech/schemas/mesh/canonical/wire/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/📨️wire/🔣️.json",
++    "https://semio.tech/schemas/mesh/canonical/wire-text/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🌲️canonical/🧬️schema/🔤️wire-text/🔣️.json",
+     "semio.mesh.component-reference-table/v1": "🧰️framework/🔨️modules/🏗️mesh-engine/🎯️component-references/🧬️schema/🔣️.json",
+     "semio:flow:mesh:inspection": "🧰️framework/🔨️modules/🏗️mesh-engine/🥽️polygon/🧬️schema/🔎️inspection/🔣️.json",
+     "semio:mesh:polygon": "🧰️framework/🔨️modules/🏗️mesh-engine/🧬️schema/🥽️polygon/🔣️.json"

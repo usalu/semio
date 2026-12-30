@@ -21,6 +21,11 @@ pub fn l_eff_column_flange_single(m: f64, e: f64) -> LEff {
     LEff { cp: 2.0 * PI * m, nc: 4.0 * m + 1.25 * e }
 }
 
+/// 🔗️ Column flange row adjacent to a stiffener, individually (Table 6.5) with α from Figure 6.11.
+pub fn l_eff_column_flange_stiffened_adjacent(m: f64, alpha: f64) -> LEff {
+    LEff { cp: 2.0 * PI * m, nc: alpha * m }
+}
+
 /// 🔗️ Unstiffened column flange, inner row as part of a group.
 pub fn l_eff_column_flange_inner_group(p: f64) -> LEff {
     LEff { cp: 2.0 * p, nc: p }
@@ -78,7 +83,7 @@ pub enum Mode1Method {
     Two,
 }
 
-/// 🔗️ T-stub flange in tension (Table 6.2): L_b* = 8.8 m³ A_s n_b/(Σ l_eff,1 t_f³), prying forces develop when L_b ≤ L_b*, absent for L_b > L_b*, then F_T,1-2 = 2 M_pl,1/m and mode 3.
+/// 🔗️ T-stub flange in tension (Table 6.2): L_b* = 8.8 m³ A_s n_b/(Σ l_eff,1 t_f³) with the number of bolt ROWS n_b (two bolts each), prying forces develop when L_b ≤ L_b*, absent for L_b > L_b*, then F_T,1-2 = 2 M_pl,1/m and mode 3.
 pub fn t_stub_modes(l1: f64, l2: f64, tf: f64, fy: f64, m: f64, n: f64, ew: f64, sum_ft_rd: f64, a_s: f64, n_b: f64, lb: f64, method: Mode1Method, gm0: f64) -> TStubModes {
     let mp1 = 0.25 * l1 * tf * tf * fy / gm0;
     let mp2 = 0.25 * l2 * tf * tf * fy / gm0;
@@ -165,6 +170,17 @@ pub fn distribute_rows(iso: &[f64], group: &dyn Fn(usize, usize) -> f64, cap: f6
     f
 }
 
+/// 🔗️ Limits the rows below a row that carries more than 1.9 F_t,Rd (`strong[x]`: 1.9 times the tension resistance of one bolt of row x) to the linear course from the centre of compression, F_tr,Rd ≤ F_tx,Rd h_r/h_x (§6.2.7.2(9)).
+pub fn limit_rows_below(forces: &mut [f64], levers: &[f64], strong: &[f64]) {
+    for r in 1..forces.len() {
+        for x in 0..r {
+            if forces[x] > strong[x] && levers[x] > 0.0 {
+                forces[r] = forces[r].min(forces[x] * levers[r] / levers[x]);
+            }
+        }
+    }
+}
+
 /// 🔗️ M_j,Rd = Σ h_r F_tr,Rd.
 pub fn m_j_rd_rows(levers: &[f64], f: &[f64]) -> f64 {
     levers.iter().zip(f).map(|(h, f)| h * f).sum()
@@ -227,10 +243,13 @@ pub fn m_phi_curve(s_ini: f64, m_j_rd: f64, psi: f64, n: usize) -> Vec<(f64, f64
     (0..=n).map(|i| m_j_rd * i as f64 / n as f64).map(|m| (m / s_j(s_ini, mu_stiffness(m, m_j_rd, psi)), m)).collect()
 }
 
+/// 🔗️ Least K_b/K_c of the storeys of an unbraced frame whose joints may be classified as rigid (EN 1993-1-8 5.2.2.5).
+pub const RIGID_FRAME_RATIO: f64 = 0.1;
+
 /// 🔗️ Stiffness classification with frame type: rigid S ≥ k_b E I_b/L_b (k_b = 8 braced, 25 unbraced if K_b/K_c ≥ 0.1, else semi-rigid), pinned S ≤ 0.5 E I_b/L_b.
 pub fn classify_stiffness_frame(s_ini: f64, e: f64, ib: f64, lb: f64, braced: bool, kb_over_kc: f64) -> &'static str {
     let kb = if braced { 8.0 } else { 25.0 };
-    if s_ini <= 0.5 * e * ib / lb { "nominally-pinned" } else if s_ini >= kb * e * ib / lb && (braced || kb_over_kc >= 0.1) { "rigid" } else { "semi-rigid" }
+    if s_ini <= 0.5 * e * ib / lb { "nominally-pinned" } else if s_ini >= kb * e * ib / lb && (braced || kb_over_kc >= RIGID_FRAME_RATIO) { "rigid" } else { "semi-rigid" }
 }
 
 /// 🔗️ Strength classification (§5.2.3): full if M_j,Rd ≥ M_b,pl,Rd (or 2 M_c,pl,Rd below the top storey), pinned if ≤ 0.25 of that.
@@ -345,6 +364,8 @@ pub struct RowGeom {
     pub mx: f64,
     pub ex: f64,
     pub alpha: f64,
+    /// 🔗️ α of the column flange for a row adjacent to a column stiffener (Table 6.5); 0 for an unstiffened row.
+    pub column_alpha: f64,
     pub pitch: f64,
     pub bolts: f64,
     pub d: f64,
@@ -433,7 +454,8 @@ fn lever_m(r: &RowGeom) -> f64 {
     if r.kind == RowKind::Extended { r.mx } else { r.m }
 }
 
-fn group_lengths(c: &ColumnSide, rows: &[RowGeom], first: usize, last: usize) -> (LEff, LEff) {
+/// 🔗️ Effective lengths of the column flange and end plate for the rows `first..=last` acting as a group (Tables 6.4 to 6.6).
+pub fn group_lengths(c: &ColumnSide, rows: &[RowGeom], first: usize, last: usize) -> (LEff, LEff) {
     let m_c = m_rolled(c.w, c.twc, c.rc);
     let (mut column, mut plate) = (LEff { cp: 0.0, nc: 0.0 }, LEff { cp: 0.0, nc: 0.0 });
     for index in first..=last {
@@ -441,9 +463,14 @@ fn group_lengths(c: &ColumnSide, rows: &[RowGeom], first: usize, last: usize) ->
         let pitch = if index == first { rows[(index + 1).min(last)].pitch } else { r.pitch };
         let (pc, pp) = if index == first || index == last {
             let plate_row = if index == first && r.kind == RowKind::FirstBelow { l_eff_end_plate_first_below_group(r.m, r.e, pitch, r.alpha) } else { l_eff_column_flange_end_group(lever_m(r), r.e, pitch) };
-            (l_eff_column_flange_end_group(m_c, c.e, pitch), plate_row)
+            let column_row = if index == first && rows[first].column_alpha > 0.0 { l_eff_end_plate_first_below_group(m_c, c.e, pitch, rows[first].column_alpha) } else { l_eff_column_flange_end_group(m_c, c.e, pitch) };
+            (column_row, plate_row)
         } else {
-            (l_eff_column_flange_inner_group(r.pitch), l_eff_end_plate_inner(r.m, r.alpha))
+            {
+                // 🔗️ The inner row takes the mean of its two neighbouring pitches, so the group length depends on the span of the group and not on how its pitches split.
+                let p = 0.5 * (r.pitch + rows[index + 1].pitch);
+                (l_eff_column_flange_inner_group(p), l_eff_column_flange_inner_group(p))
+            }
         };
         column.cp += pc.cp;
         column.nc += pc.nc;
@@ -451,6 +478,23 @@ fn group_lengths(c: &ColumnSide, rows: &[RowGeom], first: usize, last: usize) ->
         plate.nc += pp.nc;
     }
     (column, plate)
+}
+
+/// 🔗️ Resistance of the rows `first..=last` acting as a group: the group T-stubs of the column flange and end plate, the column web in tension and the beam web in tension; infinite when the rows are not all marked as grouped.
+pub fn group_resistance(c: &ColumnSide, p: &PlateSide, rows: &[RowGeom], first: usize, last: usize, gm0: f64) -> f64 {
+    let m_c = m_rolled(c.w, c.twc, c.rc);
+    if (first + 1..=last).any(|i| !rows[i].group) {
+        return f64::INFINITY;
+    }
+    let (lcg, lpg) = group_lengths(c, rows, first, last);
+    let (in_group, a_s, lb) = ((last - first + 1) as f64, rows[first].a_s, rows[first].lb);
+    let sum_ft: f64 = rows[first..=last].iter().map(|r| r.bolts * r.ft_rd_bolt).sum();
+    let ew = 0.25 * 1.6 * rows[first].d;
+    let col = t_stub_modes(lcg.l1(), lcg.l2(), c.tfc, c.fy, m_c, n_prying(c.e, m_c), ew, sum_ft, a_s, in_group, lb, Mode1Method::Two, gm0);
+    let m_use = lever_m(&rows[first]);
+    let plate = t_stub_modes(lpg.l1(), lpg.l2(), p.tp, p.fy, m_use, n_prying(prying_edge(&rows[first]), m_use), ew, sum_ft, a_s, in_group, lb, Mode1Method::Two, gm0);
+    let b_eff_t = if col.mode == 1 { lcg.l1() } else { lcg.l2() };
+    col.ft_rd.min(plate.ft_rd).min(ft_wc_rd(omega_table_6_3(c.beta, b_eff_t, c.twc, c.avc), b_eff_t, c.twc, c.fy, gm0)).min(beam_web_tension(p, if plate.mode == 1 { lpg.l1() } else { lpg.l2() }, gm0))
 }
 
 /// 🔗️ Component method of an end plate joint (EN 1993-1-8 6.2.6, 6.2.7, 6.3): per row the column flange and end plate T-stubs and the column web in tension, the group effect of consecutive grouped rows, the plastic distribution of the row forces below the compression caps F_c,wc,Rd, V_wp,Rd/β and the beam resistance, then M_j,Rd and S_j,ini.
@@ -464,14 +508,15 @@ pub fn component_rows(c: &ColumnSide, p: &PlateSide, rows: &[RowGeom], f_beam: f
     let mut levers = Vec::new();
     let mut k_rows = Vec::new();
     for r in rows {
+        let lc = if r.column_alpha > 0.0 { l_eff_column_flange_stiffened_adjacent(m_c, r.column_alpha) } else { l_eff_column_flange_single(m_c, c.e) };
         let ew = 0.25 * 1.6 * r.d;
         let sum_ft = r.bolts * r.ft_rd_bolt;
-        let col = t_stub_modes(lc.l1(), lc.l2(), c.tfc, c.fy, m_c, n_prying(c.e, m_c), ew, sum_ft, r.a_s, r.bolts, r.lb, Mode1Method::Two, gm0);
+        let col = t_stub_modes(lc.l1(), lc.l2(), c.tfc, c.fy, m_c, n_prying(c.e, m_c), ew, sum_ft, r.a_s, 1.0, r.lb, Mode1Method::Two, gm0);
         let b_eff_t = if col.mode == 1 { lc.l1() } else { lc.l2() };
         let f_web = ft_wc_rd(omega_table_6_3(c.beta, b_eff_t, c.twc, c.avc), b_eff_t, c.twc, c.fy, gm0);
         let leff = plate_leff(c, p, r);
         let m_use = lever_m(r);
-        let stub = t_stub_modes(leff.l1(), leff.l2(), p.tp, p.fy, m_use, n_prying(prying_edge(r), m_use), ew, sum_ft, r.a_s, r.bolts, r.lb, Mode1Method::Two, gm0);
+        let stub = t_stub_modes(leff.l1(), leff.l2(), p.tp, p.fy, m_use, n_prying(prying_edge(r), m_use), ew, sum_ft, r.a_s, 1.0, r.lb, Mode1Method::Two, gm0);
         let f_beam_web = beam_web_tension(p, if stub.mode == 1 { leff.l1() } else { leff.l2() }, gm0);
         let f_iso = col.ft_rd.min(stub.ft_rd).min(f_web).min(f_beam_web);
         let governing = if f_iso == stub.ft_rd { RowComponent::EndPlateBending } else if f_iso == col.ft_rd { RowComponent::ColumnFlangeBending } else if f_iso == f_beam_web { RowComponent::BeamWebTension } else { RowComponent::ColumnWebTension };
@@ -481,22 +526,11 @@ pub fn component_rows(c: &ColumnSide, p: &PlateSide, rows: &[RowGeom], f_beam: f
         out.push(RowResult { f_column_flange: col.ft_rd, f_end_plate: stub.ft_rd, f_web_tension: f_web, f_beam_web, f_iso, f_rd: f_iso, mode_column: col.mode, mode_plate: stub.mode, governing, k_eff: *k_rows.last().unwrap() });
     }
     let iso: Vec<f64> = out.iter().map(|r| r.f_iso).collect();
-    let group = |first: usize, last: usize| {
-        if (first + 1..=last).any(|i| !rows[i].group) {
-            return f64::INFINITY;
-        }
-        let (lcg, lpg) = group_lengths(c, rows, first, last);
-        let (bolts, a_s, lb) = (rows[first..=last].iter().map(|r| r.bolts).sum::<f64>(), rows[first].a_s, rows[first].lb);
-        let sum_ft: f64 = rows[first..=last].iter().map(|r| r.bolts * r.ft_rd_bolt).sum();
-        let ew = 0.25 * 1.6 * rows[first].d;
-        let col = t_stub_modes(lcg.l1(), lcg.l2(), c.tfc, c.fy, m_c, n_prying(c.e, m_c), ew, sum_ft, a_s, bolts, lb, Mode1Method::Two, gm0);
-        let m_use = lever_m(&rows[first]);
-        let plate = t_stub_modes(lpg.l1(), lpg.l2(), p.tp, p.fy, m_use, n_prying(prying_edge(&rows[first]), m_use), ew, sum_ft, a_s, bolts, lb, Mode1Method::Two, gm0);
-        let b_eff_t = if col.mode == 1 { lcg.l1() } else { lcg.l2() };
-        col.ft_rd.min(plate.ft_rd).min(ft_wc_rd(omega_table_6_3(c.beta, b_eff_t, c.twc, c.avc), b_eff_t, c.twc, c.fy, gm0)).min(beam_web_tension(p, if plate.mode == 1 { lpg.l1() } else { lpg.l2() }, gm0))
-    };
+    let group = |first: usize, last: usize| group_resistance(c, p, rows, first, last, gm0);
     let cap = fc_wc.min(v_wp).min(f_beam);
-    let forces = distribute_rows(&iso, &group, cap);
+    let mut forces = distribute_rows(&iso, &group, cap);
+    let strong: Vec<f64> = rows.iter().map(|r| 1.9 * r.ft_rd_bolt).collect();
+    limit_rows_below(&mut forces, &levers, &strong);
     for (row, force) in out.iter_mut().zip(&forces) {
         row.f_rd = *force;
     }

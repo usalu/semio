@@ -1,0 +1,7 @@
+# Graph Requester Lifetime
+
+The failed graph service from a canceled Play cut was reused by a new client and reported HostCapacityRefused, abandoned. The subsequent live host was observed carrying the earlier caller's SEMIO_HOST_CAPACITY_REQUESTER. Captured utility receipt df194c4d63cf already stamps the ordinary graph-plan reservation with the live service identity, so that single path does not explain the error. The separately funded independent worker admission copied the inherited requester directly. A real independent-worker admission with a terminated requester reproduced the exact refusal before the fix. The async failure stack does not prove which call produced the original production refusal.
+
+Independent worker admission now uses the existing own-process requester identity; detached service startup also strips the inherited requester. Typed abandoned-capacity refusals, including bounded wrapped causes, are treated as retryable graph handovers and do not poison the deterministic-failure streak. The old requester-gone test was updated to check current stamping behavior. The same real independent handoff passed with the exited requester after the fix.
+
+The combined graph requester, detached host and independent capacity suites passed 12 tests and 83 assertions in 20261220T133704717Z-82656-00de8n. The earlier red test was 20261220T133512081Z-79560-e18n9j. The ongoing held Play run was not stopped or changed.

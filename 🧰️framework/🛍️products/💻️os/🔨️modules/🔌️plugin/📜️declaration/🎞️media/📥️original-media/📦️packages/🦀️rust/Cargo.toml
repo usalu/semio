@@ -1,0 +1,34 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-plugin-decl-media-ingress"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "Original picked-file ingress for plugin media commands"
+
+[package.metadata.semio]
+role = "framework"
+id = "plugin-decl-media-ingress"
+
+[package.metadata.semio.rust-source-boundary]
+maxSourceBytes = 262144
+maxSourceFiles = 32
+maxActiveLines = 4000
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[dependencies]
+semio-framework = { workspace = true }
+semio-framework-hash = { workspace = true }
+semio-framework-job = { workspace = true }
+semio-framework-replication-command-ingress = { path = "../../../../../../../../../🔨️modules/📡️replication/📡️wire/🎮️command/📥️ingress/📦️packages/🦀️rust" }
+semio-framework-value = { workspace = true }
+semio-framework-value-persistent = { path = "../../../../../../../../../🔨️modules/🌱️value/📋️list/🔗️persistent/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-framework-job = { workspace = true, features = ["testkit"] }
+serde_json = "1.0.140"

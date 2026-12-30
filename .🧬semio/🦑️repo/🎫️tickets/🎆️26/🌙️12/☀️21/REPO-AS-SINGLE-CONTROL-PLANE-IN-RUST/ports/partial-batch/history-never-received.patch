@@ -1,0 +1,80 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🦀️.rs	2026-12-22 13:48:09
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🗂️history-paths/🦀️.rs	2026-12-22 13:48:09
+@@ -45,7 +45,7 @@
+ }
+ 
+ /// 🏗️ One computation in the background.
+-struct Job { tip: String, done: Arc<AtomicUsize>, total: Arc<AtomicUsize>, cancel: Arc<AtomicBool>, result: mpsc::Receiver<Option<Set>> }
++struct Job { done: Arc<AtomicUsize>, total: Arc<AtomicUsize>, cancel: Arc<AtomicBool>, result: mpsc::Receiver<Option<Set>> }
+ 
+ /// 🗂️ The history set of one worktree and the computation that brings it to the current tip.
+ #[derive(Default)]
+@@ -62,23 +62,18 @@
+     /// 💥️ Whether the last computation failed.
+     pub fn failed(&self) -> bool { self.failed }
+ 
+-    /// 📚️ The set of the current tip: at once when it is stored, else computed in the background and waited for at most `wait`. `Err(Error)` while it is not there, `Err(NoGit)` without a repository.
++    /// 📚️ The set of the current tip: at once when it is stored, else computed in the background and waited for at most `wait` (zero takes a finished result and never blocks). A running computation is finished although the tip moved meanwhile and is then extended, so frequent commits cannot starve it. `Err(Error)` while it is not there, `Err(NoGit)` without a repository.
+     pub fn current(&mut self, runner: impl Runner + Send + 'static, worktree: &Path, file: &Path, refs: &[String], wait: Duration) -> Result<Arc<Set>, Committed> {
+         let Some(tip) = tip_of(&runner, worktree, refs)? else { return Ok(Arc::new(Set { tip: String::new(), keys: HashSet::new() })) };
+         if self.ready.is_none() { self.ready = Set::load(file).map(Arc::new); }
+         if let Some(set) = self.ready.as_ref().filter(|set| set.tip == tip) { return Ok(set.clone()); }
+-        if self.job.as_ref().is_none_or(|job| job.tip != tip) {
+-            if let Some(old) = self.job.take() { old.cancel.store(true, Ordering::Relaxed); }
+-            self.job = Some(spawn(runner, worktree.to_owned(), file.to_owned(), self.ready.clone(), tip.clone()));
+-        }
+-        let job = self.job.as_ref().expect("job");
+-        let answer = if wait.is_zero() { Err(RecvTimeoutError::Timeout) } else { job.result.recv_timeout(wait) };
+-        match answer {
++        let job = self.job.get_or_insert_with(|| spawn(runner, worktree.to_owned(), file.to_owned(), self.ready.clone(), tip.clone()));
++        match job.result.recv_timeout(wait) {
+             Err(RecvTimeoutError::Timeout) => Err(Committed::Error),
+             Ok(Some(set)) => {
+                 let set = Arc::new(set);
+                 (self.ready, self.job, self.failed) = (Some(set.clone()), None, false);
+-                Ok(set)
++                if set.tip == tip { Ok(set) } else { Err(Committed::Error) }
+             }
+             _ => {
+                 (self.job, self.failed) = (None, true);
+@@ -107,7 +102,7 @@
+ fn spawn(runner: impl Runner + Send + 'static, worktree: PathBuf, file: PathBuf, known: Option<Arc<Set>>, tip: String) -> Job {
+     let (sender, result) = mpsc::channel();
+     let (done, total, cancel) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)), Arc::new(AtomicBool::new(false)));
+-    let job = Job { tip: tip.clone(), done: done.clone(), total: total.clone(), cancel: cancel.clone(), result };
++    let job = Job { done: done.clone(), total: total.clone(), cancel: cancel.clone(), result };
+     std::thread::spawn(move || {
+         let stop = || cancel.load(Ordering::Relaxed);
+         let ask = |args: &[&str], stdin: Option<&[u8]>| -> Option<Outcome> { runner.run(&worktree, args, &quiet(stdin), &stop).filter(|outcome| outcome.code == 0 && !stop()) };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-22 13:48:09
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-22 13:48:09
+@@ -5468,6 +5468,29 @@
+     assert!(!sa.worktree.join(".cache").join("f").join("publish-pending.json").exists());
+ }
+ 
++/// 🗂️ A daemon never waits for the history: a round takes the result when it is there, also after the tip moved.
++#[test]
++fn a_publisher_that_never_waits_still_gets_the_history_set_after_new_commits() {
++    let (store, time) = faulty_world();
++    let sa = timed("a", &store, &time);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.history_wait = Some(std::time::Duration::ZERO);
++    git_in(&sa.worktree, &["init", "-q"]);
++    for (round, name) in ["one.ts", "two.ts", "three.ts"].into_iter().enumerate() {
++        time.set(time.get() + 5_000);
++        put(&sa.worktree, name, "new\n", time.get() / 1_000);
++        let mut waiting = vec![name.to_owned()];
++        for _ in 0..500 {
++            waiting = a.publish_paths(&waiting).unwrap().retry;
++            if waiting.is_empty() { break; }
++            std::thread::sleep(std::time::Duration::from_millis(20));
++        }
++        assert!(waiting.is_empty(), "{name} of round {round} leaves");
++        git_in(&sa.worktree, &["add", name]);
++        git_in(&sa.worktree, &["commit", "-q", "-m", name]);
++    }
++}
++
+ /// 🧩️ The shared change-set cases.
+ #[test]
+ fn the_change_set_rule_follows_the_shared_cases() {

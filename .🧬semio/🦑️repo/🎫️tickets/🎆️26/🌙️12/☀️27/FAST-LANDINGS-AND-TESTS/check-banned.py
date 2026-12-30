@@ -6,7 +6,7 @@ R='/Users/ueli/Documents/semio/';TOP='🧰️framework';TYPECHECK=re.compile(r'\
 def banned_rows(text):
     return sorted(set(re.findall(r'`([^`\n]*🧪️tests[^`\n]*)`',text)))
 def repo_files():
-    return subprocess.run(['git','-c','core.quotepath=off','ls-files','--',TOP],cwd=R,capture_output=True,text=True,check=True).stdout.split('\n')
+    return subprocess.run(['git','-c','core.fsmonitor=false','-c','core.quotepath=off','ls-files','--',TOP],cwd=R,capture_output=True,text=True,check=True).stdout.split('\n')
 def real_paths(rows,files):
     out={}
     for row in rows:

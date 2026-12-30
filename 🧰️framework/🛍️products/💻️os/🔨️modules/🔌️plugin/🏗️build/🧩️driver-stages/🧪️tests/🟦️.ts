@@ -89,7 +89,8 @@ test("a requested prototype snapshot uses the same proved source root as a relea
   expect(rooted).toContain('declared !== repoRoot && requested !== undefined && requested !== declared');
   expect(rooted).toContain('const root = requested ??');
   expect(rooted).toContain('checkoutSnapshotOfV1(requested, repoRoot)');
-  expect(rooted).toContain('lstatSync(requested).isDirectory()');
+  expect(rooted).toContain('snapshot = lstatSync(requested)');
+  expect(rooted).toContain('if (!snapshot.isDirectory())');
   const capture = rooted.indexOf("captureRepositoryComponentSnapshotV1(");
   const proof = rooted.indexOf("requireCheckoutSnapshotRootV1(root, repoRoot)");
   const run = rooted.indexOf("return await run(root,proof.digest)");
@@ -100,7 +101,7 @@ test("a requested prototype snapshot uses the same proved source root as a relea
   expect(run).toBeGreaterThan(proof);
 });
 
-test("pre-capture component preparation uses the issued original and the normal owner recipe",()=>{const entry=body("prepareComponentCutCandidatesV1");expect(entry).toContain("requireIssuedResourceControlInvocationV1(control,invocation)");expect(entry).toContain("sameCallerCheckoutV1(authority.original,repoRoot)");expect(entry).toContain("componentPassPlanV1(repoRoot,pluginIds,mode)");expect(entry).toContain("await prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control)");});
+test("pre-capture component preparation uses the issued original and the normal owner recipe",()=>{const entry=body("prepareComponentCutCandidatesV1");expect(entry).toContain("requireIssuedResourceControlInvocationV1(control,invocation)");expect(entry).toContain("sameCallerCheckoutV1(authority.original,repoRoot)");expect(entry).toContain("componentPassPlanV1(repoRoot,pluginIds,mode)");expect(entry).toContain("await prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control,componentDescriptorCargoOwnersV1(repoRoot,mode,true))");});
 
 test("prepared component builds plan from the held cut and lend proof to both publication stages",()=>{const entry=body("buildComponentClosureV1"),authority=readFileSync(new URL("../📸️plan/🧭️authority/🟦️.ts",import.meta.url),"utf8");expect(entry).toContain("requireComponentSourcePlanV1");expect(authority).toContain("requirePreparedComponentCutPlanV1(value.preparedCut,invocation,control,pluginIds)");expect(entry).toContain("preparedCut:options.preparedCut");expect(driver).toContain("preparedCut:options.preparedCut");expect(driver).toContain("sourceRoot,options.preparedCut");});
 
@@ -126,7 +127,7 @@ test("describe forwards the retained snapshot to the proved write-mode driver",(
  expect(entry).toContain('describeMode:"write"');
  expect(entry).toContain("componentsDescribePlanV1(");expect(readFileSync(new URL("../📸️plan/🧭️closure/🟦️.ts",import.meta.url),"utf8")).toContain("snapshotSources:snapshotSources===true?true as const:snapshotRoot");
  expect(entry).toContain("snapshotSettle:componentSnapshotLockSettlementV1(");
- expect(body("buildComponentClosureV1")).toContain("componentSnapshotLockSettlementV1(repoRoot,pluginIds,mode,livePlan)");
+ expect(body("buildComponentClosureV1")).toContain("componentSnapshotLockSettlementV1(repoRoot,pluginIds,mode,livePlan,owners.map(row=>relative(repoRoot,row.manifest).split(sep).join(\"/\")))");
  const rooted=driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]!;
  for(const proof of ["requested !== declared","checkoutSnapshotOfV1(requested, repoRoot)","holdCheckoutSnapshotV1(repoRoot, basename(root))","requireCheckoutSnapshotRootV1(root, repoRoot)"])expect(rooted).toContain(proof);
 });
@@ -158,11 +159,12 @@ test("selected and uncertain lock plans retain the admitted Cargo resolver",asyn
 test("the component capture owns the Cargo registry before running staged Cargo",async()=>{
  const signature="async function captureRepositoryComponentSnapshotV1",start=driver.indexOf(signature),end=driver.indexOf("\n/** ",start);
  const code=new Bun.Transpiler({loader:"ts"}).transformSync(driver.slice(start,end));
- const names=["scriptInvocationEnvironment","withRepositoryCompilerStoreV1","readNativeStorageReservationPolicyV1","requireNativeStoragePathV1","acquireQueuedResourceLease","randomBytes","captureCheckoutSnapshotV1","withCompilerWorkspaceSharedWriteV1","stagedCargoLockEnsurerV1","captureOwnedCommandResultV1","settleSnapshotCargoLocksV1"];
+ const names=["holdOwnedRunSourceV1","scriptInvocationEnvironment","withRepositoryCompilerStoreV1","readNativeStorageReservationPolicyV1","requireNativeStoragePathV1","acquireQueuedResourceLease","randomBytes","captureCheckoutSnapshotV1","withCompilerWorkspaceSharedWriteV1","stagedCargoLockEnsurerV1","captureOwnedCommandResultV1","settleSnapshotCargoLocksV1"];
  const root="/live",stage="/stage",home="/rust/Cargo",signal=new AbortController().signal,control={signal},writer={signal};
  for(const {fails} of lockAdmission.filter(row=>row.scope==="selected")){
   const calls:string[]=[];
   const run=new Function(...names,code+";return captureRepositoryComponentSnapshotV1")(
+   async()=>undefined,
    (_inv:unknown,env:unknown)=>env,
    async(workspace:string,_mode:unknown,original:unknown,_env:unknown,body:Function)=>{expect(workspace).toBe(root);expect(original).toBe(control);calls.push("store");return body({environment:{CARGO_HOME:home},storage:{backing:{root:"/rust"}},control},control);},
    ()=>({leaseDirectory:"/leases"}),
@@ -209,8 +211,8 @@ test("the actual prototype runtime gate uses the declared or requested source",a
  const rows=JSON.parse(readFileSync(new URL("./🔣️source-gate.json",import.meta.url),"utf8"));
  expect(new Ajv({strict:true,allowUnionTypes:true}).compile({type:"array",items:{type:"object",additionalProperties:false,required:["name","declared","requested","expected","proof","settles"],properties:{name:{type:"string"},declared:{type:"string"},requested:{type:["string","boolean","null"]},expected:{type:"string"},proof:{type:"boolean"},settles:{type:"boolean"}}}})(rows)).toBe(true);
  const source="async function runRepositoryComponentDriverV1"+driver.split("async function runRepositoryComponentDriverV1")[1]!.split("\n}\n")[0]+"\n}";
- const code=new Bun.Transpiler({loader:"ts"}).transformSync(source), names=["readNativeCallerAuthorityV1","runRepositoryComponentDriverRootedV1","checkoutSnapshotOfV1","lstatSync","captureRepositoryComponentSnapshotV1","holdCheckoutSnapshotV1","basename","requireCheckoutSnapshotRootV1","isConcurrentEditV1","forgetCheckoutSnapshotStepV1","snapshotStepOwnerV1","withPreparedPlaygroundProductsV1"];
- for(const row of rows){const seen:string[]=[],settle=()=>async()=>{seen.push("settle");return [];},run=new Function(...names,code+";return runRepositoryComponentDriverV1")(()=>({sourceRoot:row.declared}),async(_workspace:string,root:string)=>{seen.push("run:"+root);return root;},()=>true,()=>({isDirectory:()=>true}),async(_workspace:string,_mode:unknown,_options:unknown,_request:unknown,reconcile?:typeof settle)=>{await reconcile?.()();return "/snapshot";},async()=>{seen.push("hold");},(path:string)=>path,async()=>{seen.push("proof");return {digest:"digest"};},()=>false,async()=>{},()=>({step:undefined,owner:undefined}),async(_root:unknown,_invocation:unknown,_control:unknown,build:()=>Promise<unknown>)=>build());
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(source), names=["createCompilerRoomBuildV1","readNativeCallerAuthorityV1","runRepositoryComponentDriverRootedV1","checkoutSnapshotOfV1","lstatSync","captureRepositoryComponentSnapshotV1","holdCheckoutSnapshotV1","basename","requireCheckoutSnapshotRootV1","isConcurrentEditV1","forgetCheckoutSnapshotStepV1","snapshotStepOwnerV1","withPreparedPlaygroundProductsV1"];
+ for(const row of rows){const seen:string[]=[],settle=()=>async()=>{seen.push("settle");return [];},run=new Function(...names,code+";return runRepositoryComponentDriverV1")(()=>({}),()=>({sourceRoot:row.declared}),async(_workspace:string,root:string)=>{seen.push("run:"+root);return root;},()=>true,()=>({isDirectory:()=>true}),async(_workspace:string,_mode:unknown,_options:unknown,_request:unknown,reconcile?:typeof settle)=>{await reconcile?.()();return "/snapshot";},async()=>{seen.push("hold");},(path:string)=>path,async()=>{seen.push("proof");return {digest:"digest"};},()=>false,async()=>{},()=>({step:undefined,owner:undefined}),async(_root:unknown,_invocation:unknown,_control:unknown,build:()=>Promise<unknown>)=>build());
   expect(await run("/live","prototype",{}, {invocation:{capabilities:{}},environment:{},control:{},log:()=>{},snapshotSettle:settle,...(row.requested===null?{}:{snapshotSources:row.requested})})).toBe(row.expected);
   expect(seen.includes("proof")).toBe(row.proof);expect(seen.includes("settle")).toBe(row.settles);expect(seen.at(-1)).toBe("run:"+row.expected);
  }

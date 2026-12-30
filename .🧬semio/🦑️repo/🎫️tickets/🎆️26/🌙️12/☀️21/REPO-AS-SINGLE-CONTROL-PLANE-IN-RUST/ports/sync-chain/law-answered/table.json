@@ -1,0 +1,5365 @@
+{
+ "version": 2,
+ "policy": {
+  "past": 16,
+  "contents": 256
+ },
+ "cases": [
+  {
+   "name": "two edits of one version: the later is the head, the loser is asked (2 machines)",
+   "machines": [
+    "a",
+    "b"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000011000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000010000-000000-a",
+      "theirs": "1790000011000-000000-b"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "keep-local over exactly the version shown ends it on both sides (2 machines)",
+   "machines": [
+    "a",
+    "b"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "take-theirs publishes nothing and closes the question (2 machines)",
+   "machines": [
+    "a",
+    "b"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [
+    {
+     "machine": "a",
+     "path": "f",
+     "over": "1790000011000-000000-b"
+    }
+   ],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000011000-000000-b"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "two answers at once: the later is the head, only the earlier answerer is asked (2 machines)",
+   "machines": [
+    "a",
+    "b"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000021000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000020000-000000-a",
+      "theirs": "1790000021000-000000-b"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "after two answers at once the asked side keeps its own: ended (2 machines)",
+   "machines": [
+    "a",
+    "b"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    },
+    {
+     "hlc": "1790000030000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000021000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000030000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "after two answers at once the asked side takes the other: ended (2 machines)",
+   "machines": [
+    "a",
+    "b"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    }
+   ],
+   "took": [
+    {
+     "machine": "a",
+     "path": "f",
+     "over": "1790000021000-000000-b"
+    }
+   ],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000021000-000000-b"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "two edits of one version: the later is the head, the loser is asked (3 machines)",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000011000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000010000-000000-a",
+      "theirs": "1790000011000-000000-b"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "keep-local over exactly the version shown ends it on both sides (3 machines)",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "take-theirs publishes nothing and closes the question (3 machines)",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [
+    {
+     "machine": "a",
+     "path": "f",
+     "over": "1790000011000-000000-b"
+    }
+   ],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000011000-000000-b"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "two answers at once: the later is the head, only the earlier answerer is asked (3 machines)",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000021000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000020000-000000-a",
+      "theirs": "1790000021000-000000-b"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "after two answers at once the asked side keeps its own: ended (3 machines)",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    },
+    {
+     "hlc": "1790000030000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000021000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000030000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "after two answers at once the asked side takes the other: ended (3 machines)",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    }
+   ],
+   "took": [
+    {
+     "machine": "a",
+     "path": "f",
+     "over": "1790000021000-000000-b"
+    }
+   ],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000021000-000000-b"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "answers on two machines cross twice",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    },
+    {
+     "hlc": "1790000030000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000021000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000031000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000020000-000000-a",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000031000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000030000-000000-a",
+      "theirs": "1790000031000-000000-b"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "a kept content that the path held before counts",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "an answer crosses an answer of a third machine",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000022000-000000-c",
+     "operation": "put",
+     "path": "f",
+     "sha256": "C",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000022000-000000-c"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000020000-000000-a",
+      "theirs": "1790000022000-000000-c"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "a kept deletion is an answer",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "delete",
+     "path": "f",
+     "sha256": null,
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "a deletion answer crosses a put answer",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "delete",
+     "path": "f",
+     "sha256": null,
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000021000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000020000-000000-a",
+      "theirs": "1790000021000-000000-b"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "an answered put restores an old content over a delete",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "delete",
+     "path": "f",
+     "sha256": null,
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": "1790000011000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "an answer about a file the fleet had no version of (over null)",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "mine",
+     "base": null,
+     "over": null,
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "over null while another machine published meanwhile",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000010000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "theirs",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "mine",
+     "base": null,
+     "over": null,
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "b",
+      "path": "f",
+      "mine": "1790000010000-000000-b",
+      "theirs": "1790000020000-000000-a"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "22 December: the old file of a machine that knew no version",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000010000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000010000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "22 December: the old file written over the old version",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000012000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v2",
+     "base": "v1",
+     "over": "1790000010000-000000-a"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000012000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000012000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "condition C: a register row that only took over the head's hash writes over null, so the old file is held",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000012000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v2",
+     "base": "v1",
+     "over": "1790000010000-000000-a"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000012000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000012000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "22 December: many old files, no answer",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "f0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "f1",
+     "base": "f0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "f0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000001000-000000-o",
+     "operation": "put",
+     "path": "g",
+     "sha256": "g0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000011000-000000-a",
+     "operation": "put",
+     "path": "g",
+     "sha256": "g1",
+     "base": "g0",
+     "over": "1790000001000-000000-o"
+    },
+    {
+     "hlc": "1790000501000-000000-d",
+     "operation": "put",
+     "path": "g",
+     "sha256": "g0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000002000-000000-o",
+     "operation": "put",
+     "path": "h",
+     "sha256": "h0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000012000-000000-a",
+     "operation": "put",
+     "path": "h",
+     "sha256": "h1",
+     "base": "h0",
+     "over": "1790000002000-000000-o"
+    },
+    {
+     "hlc": "1790000502000-000000-d",
+     "operation": "put",
+     "path": "h",
+     "sha256": "h0",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000010000-000000-a",
+     "g": "1790000011000-000000-a",
+     "h": "1790000012000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000010000-000000-a"
+     },
+     {
+      "machine": "d",
+      "path": "g",
+      "mine": "1790000501000-000000-d",
+      "theirs": "1790000011000-000000-a"
+     },
+     {
+      "machine": "d",
+      "path": "h",
+      "mine": "1790000502000-000000-d",
+      "theirs": "1790000012000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d",
+     "1790000501000-000000-d",
+     "1790000502000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "an edit on a long superseded version counts and the covered machine is asked",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790005000000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "D",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790005000000-000000-d"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000010000-000000-a",
+      "theirs": "1790005000000-000000-d"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "an edit on a just superseded version counts and the covered machine is asked",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "D",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000011000-000000-d"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000010000-000000-a",
+      "theirs": "1790000011000-000000-d"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "a blind put of an old content over a delete is held",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "delete",
+     "path": "f",
+     "sha256": null,
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000010000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000010000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "an old content written over the head is a revert",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": "v1",
+     "over": "1790000010000-000000-a"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000500000-000000-b"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "sixteen versions back is held",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000001000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000002000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v2",
+     "base": "v1",
+     "over": "1790000001000-000000-a"
+    },
+    {
+     "hlc": "1790000003000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v3",
+     "base": "v2",
+     "over": "1790000002000-000000-a"
+    },
+    {
+     "hlc": "1790000004000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v4",
+     "base": "v3",
+     "over": "1790000003000-000000-a"
+    },
+    {
+     "hlc": "1790000005000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v5",
+     "base": "v4",
+     "over": "1790000004000-000000-a"
+    },
+    {
+     "hlc": "1790000006000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v6",
+     "base": "v5",
+     "over": "1790000005000-000000-a"
+    },
+    {
+     "hlc": "1790000007000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v7",
+     "base": "v6",
+     "over": "1790000006000-000000-a"
+    },
+    {
+     "hlc": "1790000008000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v8",
+     "base": "v7",
+     "over": "1790000007000-000000-a"
+    },
+    {
+     "hlc": "1790000009000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v9",
+     "base": "v8",
+     "over": "1790000008000-000000-a"
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v10",
+     "base": "v9",
+     "over": "1790000009000-000000-a"
+    },
+    {
+     "hlc": "1790000011000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v11",
+     "base": "v10",
+     "over": "1790000010000-000000-a"
+    },
+    {
+     "hlc": "1790000012000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v12",
+     "base": "v11",
+     "over": "1790000011000-000000-a"
+    },
+    {
+     "hlc": "1790000013000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v13",
+     "base": "v12",
+     "over": "1790000012000-000000-a"
+    },
+    {
+     "hlc": "1790000014000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v14",
+     "base": "v13",
+     "over": "1790000013000-000000-a"
+    },
+    {
+     "hlc": "1790000015000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v15",
+     "base": "v14",
+     "over": "1790000014000-000000-a"
+    },
+    {
+     "hlc": "1790000016000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v16",
+     "base": "v15",
+     "over": "1790000015000-000000-a"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000016000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000016000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "point 5: a content more than 16 versions back is held",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000001000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000002000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v2",
+     "base": "v1",
+     "over": "1790000001000-000000-a"
+    },
+    {
+     "hlc": "1790000003000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v3",
+     "base": "v2",
+     "over": "1790000002000-000000-a"
+    },
+    {
+     "hlc": "1790000004000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v4",
+     "base": "v3",
+     "over": "1790000003000-000000-a"
+    },
+    {
+     "hlc": "1790000005000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v5",
+     "base": "v4",
+     "over": "1790000004000-000000-a"
+    },
+    {
+     "hlc": "1790000006000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v6",
+     "base": "v5",
+     "over": "1790000005000-000000-a"
+    },
+    {
+     "hlc": "1790000007000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v7",
+     "base": "v6",
+     "over": "1790000006000-000000-a"
+    },
+    {
+     "hlc": "1790000008000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v8",
+     "base": "v7",
+     "over": "1790000007000-000000-a"
+    },
+    {
+     "hlc": "1790000009000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v9",
+     "base": "v8",
+     "over": "1790000008000-000000-a"
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v10",
+     "base": "v9",
+     "over": "1790000009000-000000-a"
+    },
+    {
+     "hlc": "1790000011000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v11",
+     "base": "v10",
+     "over": "1790000010000-000000-a"
+    },
+    {
+     "hlc": "1790000012000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v12",
+     "base": "v11",
+     "over": "1790000011000-000000-a"
+    },
+    {
+     "hlc": "1790000013000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v13",
+     "base": "v12",
+     "over": "1790000012000-000000-a"
+    },
+    {
+     "hlc": "1790000014000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v14",
+     "base": "v13",
+     "over": "1790000013000-000000-a"
+    },
+    {
+     "hlc": "1790000015000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v15",
+     "base": "v14",
+     "over": "1790000014000-000000-a"
+    },
+    {
+     "hlc": "1790000016000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v16",
+     "base": "v15",
+     "over": "1790000015000-000000-a"
+    },
+    {
+     "hlc": "1790000017000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v17",
+     "base": "v16",
+     "over": "1790000016000-000000-a"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000017000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000017000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "a content more than 256 versions back counts and the covered machine is asked",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000001000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000002000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v2",
+     "base": "v1",
+     "over": "1790000001000-000000-a"
+    },
+    {
+     "hlc": "1790000003000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v3",
+     "base": "v2",
+     "over": "1790000002000-000000-a"
+    },
+    {
+     "hlc": "1790000004000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v4",
+     "base": "v3",
+     "over": "1790000003000-000000-a"
+    },
+    {
+     "hlc": "1790000005000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v5",
+     "base": "v4",
+     "over": "1790000004000-000000-a"
+    },
+    {
+     "hlc": "1790000006000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v6",
+     "base": "v5",
+     "over": "1790000005000-000000-a"
+    },
+    {
+     "hlc": "1790000007000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v7",
+     "base": "v6",
+     "over": "1790000006000-000000-a"
+    },
+    {
+     "hlc": "1790000008000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v8",
+     "base": "v7",
+     "over": "1790000007000-000000-a"
+    },
+    {
+     "hlc": "1790000009000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v9",
+     "base": "v8",
+     "over": "1790000008000-000000-a"
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v10",
+     "base": "v9",
+     "over": "1790000009000-000000-a"
+    },
+    {
+     "hlc": "1790000011000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v11",
+     "base": "v10",
+     "over": "1790000010000-000000-a"
+    },
+    {
+     "hlc": "1790000012000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v12",
+     "base": "v11",
+     "over": "1790000011000-000000-a"
+    },
+    {
+     "hlc": "1790000013000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v13",
+     "base": "v12",
+     "over": "1790000012000-000000-a"
+    },
+    {
+     "hlc": "1790000014000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v14",
+     "base": "v13",
+     "over": "1790000013000-000000-a"
+    },
+    {
+     "hlc": "1790000015000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v15",
+     "base": "v14",
+     "over": "1790000014000-000000-a"
+    },
+    {
+     "hlc": "1790000016000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v16",
+     "base": "v15",
+     "over": "1790000015000-000000-a"
+    },
+    {
+     "hlc": "1790000017000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v17",
+     "base": "v16",
+     "over": "1790000016000-000000-a"
+    },
+    {
+     "hlc": "1790000018000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v18",
+     "base": "v17",
+     "over": "1790000017000-000000-a"
+    },
+    {
+     "hlc": "1790000019000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v19",
+     "base": "v18",
+     "over": "1790000018000-000000-a"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v20",
+     "base": "v19",
+     "over": "1790000019000-000000-a"
+    },
+    {
+     "hlc": "1790000021000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v21",
+     "base": "v20",
+     "over": "1790000020000-000000-a"
+    },
+    {
+     "hlc": "1790000022000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v22",
+     "base": "v21",
+     "over": "1790000021000-000000-a"
+    },
+    {
+     "hlc": "1790000023000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v23",
+     "base": "v22",
+     "over": "1790000022000-000000-a"
+    },
+    {
+     "hlc": "1790000024000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v24",
+     "base": "v23",
+     "over": "1790000023000-000000-a"
+    },
+    {
+     "hlc": "1790000025000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v25",
+     "base": "v24",
+     "over": "1790000024000-000000-a"
+    },
+    {
+     "hlc": "1790000026000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v26",
+     "base": "v25",
+     "over": "1790000025000-000000-a"
+    },
+    {
+     "hlc": "1790000027000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v27",
+     "base": "v26",
+     "over": "1790000026000-000000-a"
+    },
+    {
+     "hlc": "1790000028000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v28",
+     "base": "v27",
+     "over": "1790000027000-000000-a"
+    },
+    {
+     "hlc": "1790000029000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v29",
+     "base": "v28",
+     "over": "1790000028000-000000-a"
+    },
+    {
+     "hlc": "1790000030000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v30",
+     "base": "v29",
+     "over": "1790000029000-000000-a"
+    },
+    {
+     "hlc": "1790000031000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v31",
+     "base": "v30",
+     "over": "1790000030000-000000-a"
+    },
+    {
+     "hlc": "1790000032000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v32",
+     "base": "v31",
+     "over": "1790000031000-000000-a"
+    },
+    {
+     "hlc": "1790000033000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v33",
+     "base": "v32",
+     "over": "1790000032000-000000-a"
+    },
+    {
+     "hlc": "1790000034000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v34",
+     "base": "v33",
+     "over": "1790000033000-000000-a"
+    },
+    {
+     "hlc": "1790000035000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v35",
+     "base": "v34",
+     "over": "1790000034000-000000-a"
+    },
+    {
+     "hlc": "1790000036000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v36",
+     "base": "v35",
+     "over": "1790000035000-000000-a"
+    },
+    {
+     "hlc": "1790000037000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v37",
+     "base": "v36",
+     "over": "1790000036000-000000-a"
+    },
+    {
+     "hlc": "1790000038000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v38",
+     "base": "v37",
+     "over": "1790000037000-000000-a"
+    },
+    {
+     "hlc": "1790000039000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v39",
+     "base": "v38",
+     "over": "1790000038000-000000-a"
+    },
+    {
+     "hlc": "1790000040000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v40",
+     "base": "v39",
+     "over": "1790000039000-000000-a"
+    },
+    {
+     "hlc": "1790000041000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v41",
+     "base": "v40",
+     "over": "1790000040000-000000-a"
+    },
+    {
+     "hlc": "1790000042000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v42",
+     "base": "v41",
+     "over": "1790000041000-000000-a"
+    },
+    {
+     "hlc": "1790000043000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v43",
+     "base": "v42",
+     "over": "1790000042000-000000-a"
+    },
+    {
+     "hlc": "1790000044000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v44",
+     "base": "v43",
+     "over": "1790000043000-000000-a"
+    },
+    {
+     "hlc": "1790000045000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v45",
+     "base": "v44",
+     "over": "1790000044000-000000-a"
+    },
+    {
+     "hlc": "1790000046000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v46",
+     "base": "v45",
+     "over": "1790000045000-000000-a"
+    },
+    {
+     "hlc": "1790000047000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v47",
+     "base": "v46",
+     "over": "1790000046000-000000-a"
+    },
+    {
+     "hlc": "1790000048000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v48",
+     "base": "v47",
+     "over": "1790000047000-000000-a"
+    },
+    {
+     "hlc": "1790000049000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v49",
+     "base": "v48",
+     "over": "1790000048000-000000-a"
+    },
+    {
+     "hlc": "1790000050000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v50",
+     "base": "v49",
+     "over": "1790000049000-000000-a"
+    },
+    {
+     "hlc": "1790000051000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v51",
+     "base": "v50",
+     "over": "1790000050000-000000-a"
+    },
+    {
+     "hlc": "1790000052000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v52",
+     "base": "v51",
+     "over": "1790000051000-000000-a"
+    },
+    {
+     "hlc": "1790000053000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v53",
+     "base": "v52",
+     "over": "1790000052000-000000-a"
+    },
+    {
+     "hlc": "1790000054000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v54",
+     "base": "v53",
+     "over": "1790000053000-000000-a"
+    },
+    {
+     "hlc": "1790000055000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v55",
+     "base": "v54",
+     "over": "1790000054000-000000-a"
+    },
+    {
+     "hlc": "1790000056000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v56",
+     "base": "v55",
+     "over": "1790000055000-000000-a"
+    },
+    {
+     "hlc": "1790000057000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v57",
+     "base": "v56",
+     "over": "1790000056000-000000-a"
+    },
+    {
+     "hlc": "1790000058000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v58",
+     "base": "v57",
+     "over": "1790000057000-000000-a"
+    },
+    {
+     "hlc": "1790000059000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v59",
+     "base": "v58",
+     "over": "1790000058000-000000-a"
+    },
+    {
+     "hlc": "1790000060000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v60",
+     "base": "v59",
+     "over": "1790000059000-000000-a"
+    },
+    {
+     "hlc": "1790000061000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v61",
+     "base": "v60",
+     "over": "1790000060000-000000-a"
+    },
+    {
+     "hlc": "1790000062000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v62",
+     "base": "v61",
+     "over": "1790000061000-000000-a"
+    },
+    {
+     "hlc": "1790000063000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v63",
+     "base": "v62",
+     "over": "1790000062000-000000-a"
+    },
+    {
+     "hlc": "1790000064000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v64",
+     "base": "v63",
+     "over": "1790000063000-000000-a"
+    },
+    {
+     "hlc": "1790000065000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v65",
+     "base": "v64",
+     "over": "1790000064000-000000-a"
+    },
+    {
+     "hlc": "1790000066000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v66",
+     "base": "v65",
+     "over": "1790000065000-000000-a"
+    },
+    {
+     "hlc": "1790000067000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v67",
+     "base": "v66",
+     "over": "1790000066000-000000-a"
+    },
+    {
+     "hlc": "1790000068000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v68",
+     "base": "v67",
+     "over": "1790000067000-000000-a"
+    },
+    {
+     "hlc": "1790000069000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v69",
+     "base": "v68",
+     "over": "1790000068000-000000-a"
+    },
+    {
+     "hlc": "1790000070000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v70",
+     "base": "v69",
+     "over": "1790000069000-000000-a"
+    },
+    {
+     "hlc": "1790000071000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v71",
+     "base": "v70",
+     "over": "1790000070000-000000-a"
+    },
+    {
+     "hlc": "1790000072000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v72",
+     "base": "v71",
+     "over": "1790000071000-000000-a"
+    },
+    {
+     "hlc": "1790000073000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v73",
+     "base": "v72",
+     "over": "1790000072000-000000-a"
+    },
+    {
+     "hlc": "1790000074000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v74",
+     "base": "v73",
+     "over": "1790000073000-000000-a"
+    },
+    {
+     "hlc": "1790000075000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v75",
+     "base": "v74",
+     "over": "1790000074000-000000-a"
+    },
+    {
+     "hlc": "1790000076000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v76",
+     "base": "v75",
+     "over": "1790000075000-000000-a"
+    },
+    {
+     "hlc": "1790000077000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v77",
+     "base": "v76",
+     "over": "1790000076000-000000-a"
+    },
+    {
+     "hlc": "1790000078000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v78",
+     "base": "v77",
+     "over": "1790000077000-000000-a"
+    },
+    {
+     "hlc": "1790000079000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v79",
+     "base": "v78",
+     "over": "1790000078000-000000-a"
+    },
+    {
+     "hlc": "1790000080000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v80",
+     "base": "v79",
+     "over": "1790000079000-000000-a"
+    },
+    {
+     "hlc": "1790000081000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v81",
+     "base": "v80",
+     "over": "1790000080000-000000-a"
+    },
+    {
+     "hlc": "1790000082000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v82",
+     "base": "v81",
+     "over": "1790000081000-000000-a"
+    },
+    {
+     "hlc": "1790000083000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v83",
+     "base": "v82",
+     "over": "1790000082000-000000-a"
+    },
+    {
+     "hlc": "1790000084000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v84",
+     "base": "v83",
+     "over": "1790000083000-000000-a"
+    },
+    {
+     "hlc": "1790000085000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v85",
+     "base": "v84",
+     "over": "1790000084000-000000-a"
+    },
+    {
+     "hlc": "1790000086000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v86",
+     "base": "v85",
+     "over": "1790000085000-000000-a"
+    },
+    {
+     "hlc": "1790000087000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v87",
+     "base": "v86",
+     "over": "1790000086000-000000-a"
+    },
+    {
+     "hlc": "1790000088000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v88",
+     "base": "v87",
+     "over": "1790000087000-000000-a"
+    },
+    {
+     "hlc": "1790000089000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v89",
+     "base": "v88",
+     "over": "1790000088000-000000-a"
+    },
+    {
+     "hlc": "1790000090000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v90",
+     "base": "v89",
+     "over": "1790000089000-000000-a"
+    },
+    {
+     "hlc": "1790000091000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v91",
+     "base": "v90",
+     "over": "1790000090000-000000-a"
+    },
+    {
+     "hlc": "1790000092000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v92",
+     "base": "v91",
+     "over": "1790000091000-000000-a"
+    },
+    {
+     "hlc": "1790000093000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v93",
+     "base": "v92",
+     "over": "1790000092000-000000-a"
+    },
+    {
+     "hlc": "1790000094000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v94",
+     "base": "v93",
+     "over": "1790000093000-000000-a"
+    },
+    {
+     "hlc": "1790000095000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v95",
+     "base": "v94",
+     "over": "1790000094000-000000-a"
+    },
+    {
+     "hlc": "1790000096000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v96",
+     "base": "v95",
+     "over": "1790000095000-000000-a"
+    },
+    {
+     "hlc": "1790000097000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v97",
+     "base": "v96",
+     "over": "1790000096000-000000-a"
+    },
+    {
+     "hlc": "1790000098000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v98",
+     "base": "v97",
+     "over": "1790000097000-000000-a"
+    },
+    {
+     "hlc": "1790000099000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v99",
+     "base": "v98",
+     "over": "1790000098000-000000-a"
+    },
+    {
+     "hlc": "1790000100000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v100",
+     "base": "v99",
+     "over": "1790000099000-000000-a"
+    },
+    {
+     "hlc": "1790000101000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v101",
+     "base": "v100",
+     "over": "1790000100000-000000-a"
+    },
+    {
+     "hlc": "1790000102000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v102",
+     "base": "v101",
+     "over": "1790000101000-000000-a"
+    },
+    {
+     "hlc": "1790000103000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v103",
+     "base": "v102",
+     "over": "1790000102000-000000-a"
+    },
+    {
+     "hlc": "1790000104000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v104",
+     "base": "v103",
+     "over": "1790000103000-000000-a"
+    },
+    {
+     "hlc": "1790000105000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v105",
+     "base": "v104",
+     "over": "1790000104000-000000-a"
+    },
+    {
+     "hlc": "1790000106000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v106",
+     "base": "v105",
+     "over": "1790000105000-000000-a"
+    },
+    {
+     "hlc": "1790000107000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v107",
+     "base": "v106",
+     "over": "1790000106000-000000-a"
+    },
+    {
+     "hlc": "1790000108000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v108",
+     "base": "v107",
+     "over": "1790000107000-000000-a"
+    },
+    {
+     "hlc": "1790000109000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v109",
+     "base": "v108",
+     "over": "1790000108000-000000-a"
+    },
+    {
+     "hlc": "1790000110000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v110",
+     "base": "v109",
+     "over": "1790000109000-000000-a"
+    },
+    {
+     "hlc": "1790000111000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v111",
+     "base": "v110",
+     "over": "1790000110000-000000-a"
+    },
+    {
+     "hlc": "1790000112000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v112",
+     "base": "v111",
+     "over": "1790000111000-000000-a"
+    },
+    {
+     "hlc": "1790000113000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v113",
+     "base": "v112",
+     "over": "1790000112000-000000-a"
+    },
+    {
+     "hlc": "1790000114000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v114",
+     "base": "v113",
+     "over": "1790000113000-000000-a"
+    },
+    {
+     "hlc": "1790000115000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v115",
+     "base": "v114",
+     "over": "1790000114000-000000-a"
+    },
+    {
+     "hlc": "1790000116000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v116",
+     "base": "v115",
+     "over": "1790000115000-000000-a"
+    },
+    {
+     "hlc": "1790000117000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v117",
+     "base": "v116",
+     "over": "1790000116000-000000-a"
+    },
+    {
+     "hlc": "1790000118000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v118",
+     "base": "v117",
+     "over": "1790000117000-000000-a"
+    },
+    {
+     "hlc": "1790000119000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v119",
+     "base": "v118",
+     "over": "1790000118000-000000-a"
+    },
+    {
+     "hlc": "1790000120000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v120",
+     "base": "v119",
+     "over": "1790000119000-000000-a"
+    },
+    {
+     "hlc": "1790000121000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v121",
+     "base": "v120",
+     "over": "1790000120000-000000-a"
+    },
+    {
+     "hlc": "1790000122000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v122",
+     "base": "v121",
+     "over": "1790000121000-000000-a"
+    },
+    {
+     "hlc": "1790000123000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v123",
+     "base": "v122",
+     "over": "1790000122000-000000-a"
+    },
+    {
+     "hlc": "1790000124000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v124",
+     "base": "v123",
+     "over": "1790000123000-000000-a"
+    },
+    {
+     "hlc": "1790000125000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v125",
+     "base": "v124",
+     "over": "1790000124000-000000-a"
+    },
+    {
+     "hlc": "1790000126000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v126",
+     "base": "v125",
+     "over": "1790000125000-000000-a"
+    },
+    {
+     "hlc": "1790000127000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v127",
+     "base": "v126",
+     "over": "1790000126000-000000-a"
+    },
+    {
+     "hlc": "1790000128000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v128",
+     "base": "v127",
+     "over": "1790000127000-000000-a"
+    },
+    {
+     "hlc": "1790000129000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v129",
+     "base": "v128",
+     "over": "1790000128000-000000-a"
+    },
+    {
+     "hlc": "1790000130000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v130",
+     "base": "v129",
+     "over": "1790000129000-000000-a"
+    },
+    {
+     "hlc": "1790000131000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v131",
+     "base": "v130",
+     "over": "1790000130000-000000-a"
+    },
+    {
+     "hlc": "1790000132000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v132",
+     "base": "v131",
+     "over": "1790000131000-000000-a"
+    },
+    {
+     "hlc": "1790000133000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v133",
+     "base": "v132",
+     "over": "1790000132000-000000-a"
+    },
+    {
+     "hlc": "1790000134000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v134",
+     "base": "v133",
+     "over": "1790000133000-000000-a"
+    },
+    {
+     "hlc": "1790000135000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v135",
+     "base": "v134",
+     "over": "1790000134000-000000-a"
+    },
+    {
+     "hlc": "1790000136000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v136",
+     "base": "v135",
+     "over": "1790000135000-000000-a"
+    },
+    {
+     "hlc": "1790000137000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v137",
+     "base": "v136",
+     "over": "1790000136000-000000-a"
+    },
+    {
+     "hlc": "1790000138000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v138",
+     "base": "v137",
+     "over": "1790000137000-000000-a"
+    },
+    {
+     "hlc": "1790000139000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v139",
+     "base": "v138",
+     "over": "1790000138000-000000-a"
+    },
+    {
+     "hlc": "1790000140000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v140",
+     "base": "v139",
+     "over": "1790000139000-000000-a"
+    },
+    {
+     "hlc": "1790000141000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v141",
+     "base": "v140",
+     "over": "1790000140000-000000-a"
+    },
+    {
+     "hlc": "1790000142000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v142",
+     "base": "v141",
+     "over": "1790000141000-000000-a"
+    },
+    {
+     "hlc": "1790000143000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v143",
+     "base": "v142",
+     "over": "1790000142000-000000-a"
+    },
+    {
+     "hlc": "1790000144000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v144",
+     "base": "v143",
+     "over": "1790000143000-000000-a"
+    },
+    {
+     "hlc": "1790000145000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v145",
+     "base": "v144",
+     "over": "1790000144000-000000-a"
+    },
+    {
+     "hlc": "1790000146000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v146",
+     "base": "v145",
+     "over": "1790000145000-000000-a"
+    },
+    {
+     "hlc": "1790000147000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v147",
+     "base": "v146",
+     "over": "1790000146000-000000-a"
+    },
+    {
+     "hlc": "1790000148000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v148",
+     "base": "v147",
+     "over": "1790000147000-000000-a"
+    },
+    {
+     "hlc": "1790000149000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v149",
+     "base": "v148",
+     "over": "1790000148000-000000-a"
+    },
+    {
+     "hlc": "1790000150000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v150",
+     "base": "v149",
+     "over": "1790000149000-000000-a"
+    },
+    {
+     "hlc": "1790000151000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v151",
+     "base": "v150",
+     "over": "1790000150000-000000-a"
+    },
+    {
+     "hlc": "1790000152000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v152",
+     "base": "v151",
+     "over": "1790000151000-000000-a"
+    },
+    {
+     "hlc": "1790000153000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v153",
+     "base": "v152",
+     "over": "1790000152000-000000-a"
+    },
+    {
+     "hlc": "1790000154000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v154",
+     "base": "v153",
+     "over": "1790000153000-000000-a"
+    },
+    {
+     "hlc": "1790000155000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v155",
+     "base": "v154",
+     "over": "1790000154000-000000-a"
+    },
+    {
+     "hlc": "1790000156000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v156",
+     "base": "v155",
+     "over": "1790000155000-000000-a"
+    },
+    {
+     "hlc": "1790000157000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v157",
+     "base": "v156",
+     "over": "1790000156000-000000-a"
+    },
+    {
+     "hlc": "1790000158000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v158",
+     "base": "v157",
+     "over": "1790000157000-000000-a"
+    },
+    {
+     "hlc": "1790000159000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v159",
+     "base": "v158",
+     "over": "1790000158000-000000-a"
+    },
+    {
+     "hlc": "1790000160000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v160",
+     "base": "v159",
+     "over": "1790000159000-000000-a"
+    },
+    {
+     "hlc": "1790000161000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v161",
+     "base": "v160",
+     "over": "1790000160000-000000-a"
+    },
+    {
+     "hlc": "1790000162000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v162",
+     "base": "v161",
+     "over": "1790000161000-000000-a"
+    },
+    {
+     "hlc": "1790000163000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v163",
+     "base": "v162",
+     "over": "1790000162000-000000-a"
+    },
+    {
+     "hlc": "1790000164000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v164",
+     "base": "v163",
+     "over": "1790000163000-000000-a"
+    },
+    {
+     "hlc": "1790000165000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v165",
+     "base": "v164",
+     "over": "1790000164000-000000-a"
+    },
+    {
+     "hlc": "1790000166000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v166",
+     "base": "v165",
+     "over": "1790000165000-000000-a"
+    },
+    {
+     "hlc": "1790000167000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v167",
+     "base": "v166",
+     "over": "1790000166000-000000-a"
+    },
+    {
+     "hlc": "1790000168000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v168",
+     "base": "v167",
+     "over": "1790000167000-000000-a"
+    },
+    {
+     "hlc": "1790000169000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v169",
+     "base": "v168",
+     "over": "1790000168000-000000-a"
+    },
+    {
+     "hlc": "1790000170000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v170",
+     "base": "v169",
+     "over": "1790000169000-000000-a"
+    },
+    {
+     "hlc": "1790000171000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v171",
+     "base": "v170",
+     "over": "1790000170000-000000-a"
+    },
+    {
+     "hlc": "1790000172000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v172",
+     "base": "v171",
+     "over": "1790000171000-000000-a"
+    },
+    {
+     "hlc": "1790000173000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v173",
+     "base": "v172",
+     "over": "1790000172000-000000-a"
+    },
+    {
+     "hlc": "1790000174000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v174",
+     "base": "v173",
+     "over": "1790000173000-000000-a"
+    },
+    {
+     "hlc": "1790000175000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v175",
+     "base": "v174",
+     "over": "1790000174000-000000-a"
+    },
+    {
+     "hlc": "1790000176000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v176",
+     "base": "v175",
+     "over": "1790000175000-000000-a"
+    },
+    {
+     "hlc": "1790000177000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v177",
+     "base": "v176",
+     "over": "1790000176000-000000-a"
+    },
+    {
+     "hlc": "1790000178000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v178",
+     "base": "v177",
+     "over": "1790000177000-000000-a"
+    },
+    {
+     "hlc": "1790000179000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v179",
+     "base": "v178",
+     "over": "1790000178000-000000-a"
+    },
+    {
+     "hlc": "1790000180000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v180",
+     "base": "v179",
+     "over": "1790000179000-000000-a"
+    },
+    {
+     "hlc": "1790000181000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v181",
+     "base": "v180",
+     "over": "1790000180000-000000-a"
+    },
+    {
+     "hlc": "1790000182000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v182",
+     "base": "v181",
+     "over": "1790000181000-000000-a"
+    },
+    {
+     "hlc": "1790000183000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v183",
+     "base": "v182",
+     "over": "1790000182000-000000-a"
+    },
+    {
+     "hlc": "1790000184000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v184",
+     "base": "v183",
+     "over": "1790000183000-000000-a"
+    },
+    {
+     "hlc": "1790000185000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v185",
+     "base": "v184",
+     "over": "1790000184000-000000-a"
+    },
+    {
+     "hlc": "1790000186000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v186",
+     "base": "v185",
+     "over": "1790000185000-000000-a"
+    },
+    {
+     "hlc": "1790000187000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v187",
+     "base": "v186",
+     "over": "1790000186000-000000-a"
+    },
+    {
+     "hlc": "1790000188000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v188",
+     "base": "v187",
+     "over": "1790000187000-000000-a"
+    },
+    {
+     "hlc": "1790000189000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v189",
+     "base": "v188",
+     "over": "1790000188000-000000-a"
+    },
+    {
+     "hlc": "1790000190000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v190",
+     "base": "v189",
+     "over": "1790000189000-000000-a"
+    },
+    {
+     "hlc": "1790000191000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v191",
+     "base": "v190",
+     "over": "1790000190000-000000-a"
+    },
+    {
+     "hlc": "1790000192000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v192",
+     "base": "v191",
+     "over": "1790000191000-000000-a"
+    },
+    {
+     "hlc": "1790000193000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v193",
+     "base": "v192",
+     "over": "1790000192000-000000-a"
+    },
+    {
+     "hlc": "1790000194000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v194",
+     "base": "v193",
+     "over": "1790000193000-000000-a"
+    },
+    {
+     "hlc": "1790000195000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v195",
+     "base": "v194",
+     "over": "1790000194000-000000-a"
+    },
+    {
+     "hlc": "1790000196000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v196",
+     "base": "v195",
+     "over": "1790000195000-000000-a"
+    },
+    {
+     "hlc": "1790000197000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v197",
+     "base": "v196",
+     "over": "1790000196000-000000-a"
+    },
+    {
+     "hlc": "1790000198000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v198",
+     "base": "v197",
+     "over": "1790000197000-000000-a"
+    },
+    {
+     "hlc": "1790000199000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v199",
+     "base": "v198",
+     "over": "1790000198000-000000-a"
+    },
+    {
+     "hlc": "1790000200000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v200",
+     "base": "v199",
+     "over": "1790000199000-000000-a"
+    },
+    {
+     "hlc": "1790000201000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v201",
+     "base": "v200",
+     "over": "1790000200000-000000-a"
+    },
+    {
+     "hlc": "1790000202000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v202",
+     "base": "v201",
+     "over": "1790000201000-000000-a"
+    },
+    {
+     "hlc": "1790000203000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v203",
+     "base": "v202",
+     "over": "1790000202000-000000-a"
+    },
+    {
+     "hlc": "1790000204000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v204",
+     "base": "v203",
+     "over": "1790000203000-000000-a"
+    },
+    {
+     "hlc": "1790000205000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v205",
+     "base": "v204",
+     "over": "1790000204000-000000-a"
+    },
+    {
+     "hlc": "1790000206000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v206",
+     "base": "v205",
+     "over": "1790000205000-000000-a"
+    },
+    {
+     "hlc": "1790000207000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v207",
+     "base": "v206",
+     "over": "1790000206000-000000-a"
+    },
+    {
+     "hlc": "1790000208000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v208",
+     "base": "v207",
+     "over": "1790000207000-000000-a"
+    },
+    {
+     "hlc": "1790000209000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v209",
+     "base": "v208",
+     "over": "1790000208000-000000-a"
+    },
+    {
+     "hlc": "1790000210000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v210",
+     "base": "v209",
+     "over": "1790000209000-000000-a"
+    },
+    {
+     "hlc": "1790000211000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v211",
+     "base": "v210",
+     "over": "1790000210000-000000-a"
+    },
+    {
+     "hlc": "1790000212000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v212",
+     "base": "v211",
+     "over": "1790000211000-000000-a"
+    },
+    {
+     "hlc": "1790000213000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v213",
+     "base": "v212",
+     "over": "1790000212000-000000-a"
+    },
+    {
+     "hlc": "1790000214000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v214",
+     "base": "v213",
+     "over": "1790000213000-000000-a"
+    },
+    {
+     "hlc": "1790000215000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v215",
+     "base": "v214",
+     "over": "1790000214000-000000-a"
+    },
+    {
+     "hlc": "1790000216000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v216",
+     "base": "v215",
+     "over": "1790000215000-000000-a"
+    },
+    {
+     "hlc": "1790000217000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v217",
+     "base": "v216",
+     "over": "1790000216000-000000-a"
+    },
+    {
+     "hlc": "1790000218000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v218",
+     "base": "v217",
+     "over": "1790000217000-000000-a"
+    },
+    {
+     "hlc": "1790000219000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v219",
+     "base": "v218",
+     "over": "1790000218000-000000-a"
+    },
+    {
+     "hlc": "1790000220000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v220",
+     "base": "v219",
+     "over": "1790000219000-000000-a"
+    },
+    {
+     "hlc": "1790000221000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v221",
+     "base": "v220",
+     "over": "1790000220000-000000-a"
+    },
+    {
+     "hlc": "1790000222000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v222",
+     "base": "v221",
+     "over": "1790000221000-000000-a"
+    },
+    {
+     "hlc": "1790000223000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v223",
+     "base": "v222",
+     "over": "1790000222000-000000-a"
+    },
+    {
+     "hlc": "1790000224000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v224",
+     "base": "v223",
+     "over": "1790000223000-000000-a"
+    },
+    {
+     "hlc": "1790000225000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v225",
+     "base": "v224",
+     "over": "1790000224000-000000-a"
+    },
+    {
+     "hlc": "1790000226000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v226",
+     "base": "v225",
+     "over": "1790000225000-000000-a"
+    },
+    {
+     "hlc": "1790000227000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v227",
+     "base": "v226",
+     "over": "1790000226000-000000-a"
+    },
+    {
+     "hlc": "1790000228000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v228",
+     "base": "v227",
+     "over": "1790000227000-000000-a"
+    },
+    {
+     "hlc": "1790000229000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v229",
+     "base": "v228",
+     "over": "1790000228000-000000-a"
+    },
+    {
+     "hlc": "1790000230000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v230",
+     "base": "v229",
+     "over": "1790000229000-000000-a"
+    },
+    {
+     "hlc": "1790000231000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v231",
+     "base": "v230",
+     "over": "1790000230000-000000-a"
+    },
+    {
+     "hlc": "1790000232000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v232",
+     "base": "v231",
+     "over": "1790000231000-000000-a"
+    },
+    {
+     "hlc": "1790000233000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v233",
+     "base": "v232",
+     "over": "1790000232000-000000-a"
+    },
+    {
+     "hlc": "1790000234000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v234",
+     "base": "v233",
+     "over": "1790000233000-000000-a"
+    },
+    {
+     "hlc": "1790000235000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v235",
+     "base": "v234",
+     "over": "1790000234000-000000-a"
+    },
+    {
+     "hlc": "1790000236000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v236",
+     "base": "v235",
+     "over": "1790000235000-000000-a"
+    },
+    {
+     "hlc": "1790000237000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v237",
+     "base": "v236",
+     "over": "1790000236000-000000-a"
+    },
+    {
+     "hlc": "1790000238000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v238",
+     "base": "v237",
+     "over": "1790000237000-000000-a"
+    },
+    {
+     "hlc": "1790000239000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v239",
+     "base": "v238",
+     "over": "1790000238000-000000-a"
+    },
+    {
+     "hlc": "1790000240000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v240",
+     "base": "v239",
+     "over": "1790000239000-000000-a"
+    },
+    {
+     "hlc": "1790000241000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v241",
+     "base": "v240",
+     "over": "1790000240000-000000-a"
+    },
+    {
+     "hlc": "1790000242000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v242",
+     "base": "v241",
+     "over": "1790000241000-000000-a"
+    },
+    {
+     "hlc": "1790000243000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v243",
+     "base": "v242",
+     "over": "1790000242000-000000-a"
+    },
+    {
+     "hlc": "1790000244000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v244",
+     "base": "v243",
+     "over": "1790000243000-000000-a"
+    },
+    {
+     "hlc": "1790000245000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v245",
+     "base": "v244",
+     "over": "1790000244000-000000-a"
+    },
+    {
+     "hlc": "1790000246000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v246",
+     "base": "v245",
+     "over": "1790000245000-000000-a"
+    },
+    {
+     "hlc": "1790000247000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v247",
+     "base": "v246",
+     "over": "1790000246000-000000-a"
+    },
+    {
+     "hlc": "1790000248000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v248",
+     "base": "v247",
+     "over": "1790000247000-000000-a"
+    },
+    {
+     "hlc": "1790000249000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v249",
+     "base": "v248",
+     "over": "1790000248000-000000-a"
+    },
+    {
+     "hlc": "1790000250000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v250",
+     "base": "v249",
+     "over": "1790000249000-000000-a"
+    },
+    {
+     "hlc": "1790000251000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v251",
+     "base": "v250",
+     "over": "1790000250000-000000-a"
+    },
+    {
+     "hlc": "1790000252000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v252",
+     "base": "v251",
+     "over": "1790000251000-000000-a"
+    },
+    {
+     "hlc": "1790000253000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v253",
+     "base": "v252",
+     "over": "1790000252000-000000-a"
+    },
+    {
+     "hlc": "1790000254000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v254",
+     "base": "v253",
+     "over": "1790000253000-000000-a"
+    },
+    {
+     "hlc": "1790000255000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v255",
+     "base": "v254",
+     "over": "1790000254000-000000-a"
+    },
+    {
+     "hlc": "1790000256000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v256",
+     "base": "v255",
+     "over": "1790000255000-000000-a"
+    },
+    {
+     "hlc": "1790000257000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v257",
+     "base": "v256",
+     "over": "1790000256000-000000-a"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000500000-000000-d"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000257000-000000-a",
+      "theirs": "1790000500000-000000-d"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "point 1: a version that arrives late takes no head back",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000600000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "E",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000660000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "H",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000660000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000600000-000000-a",
+      "theirs": "1790000660000-000000-b"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "point 2: take-theirs stays closed when the other side edits on",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000040000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B2",
+     "base": "B",
+     "over": "1790000011000-000000-b"
+    }
+   ],
+   "took": [
+    {
+     "machine": "a",
+     "path": "f",
+     "over": "1790000011000-000000-b"
+    }
+   ],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000040000-000000-b"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "point 3: a held version asks no more after its machine published over the head",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000600000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "D",
+     "base": "v1",
+     "over": "1790000010000-000000-a"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000600000-000000-d"
+    },
+    "questions": [],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "point 4: over null does not bring a deleted path back",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "delete",
+     "path": "f",
+     "sha256": null,
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000010000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000010000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   }
+  },
+  {
+   "name": "point 4: written over the deletion it does",
+   "machines": [
+    "a",
+    "b",
+    "d"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "delete",
+     "path": "f",
+     "sha256": null,
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": "1790000010000-000000-a"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000500000-000000-d"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "case A: the same new bytes from two machines do not hold each other",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "Z",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "W",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000012000-000000-c",
+     "operation": "put",
+     "path": "f",
+     "sha256": "Z",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000012000-000000-c"
+    },
+    "questions": [
+     {
+      "machine": "b",
+      "path": "f",
+      "mine": "1790000011000-000000-b",
+      "theirs": "1790000012000-000000-c"
+     }
+    ],
+    "held": []
+   }
+  },
+  {
+   "name": "accepted exception 2: three creations without knowing each other, two with the same bytes, the first late",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "Z",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "W",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000012000-000000-c",
+     "operation": "put",
+     "path": "f",
+     "sha256": "Z",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000011000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000010000-000000-a",
+      "theirs": "1790000011000-000000-b"
+     },
+     {
+      "machine": "c",
+      "path": "f",
+      "mine": "1790000012000-000000-c",
+      "theirs": "1790000011000-000000-b"
+     }
+    ],
+    "held": [
+     "1790000012000-000000-c"
+    ]
+   }
+  },
+  {
+   "name": "accepted exception 1: a revert is held when another version arrives late between",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-c",
+     "operation": "put",
+     "path": "f",
+     "sha256": "W",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": "v1",
+     "over": "1790000010000-000000-a"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000011000-000000-c"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000010000-000000-a",
+      "theirs": "1790000011000-000000-c"
+     },
+     {
+      "machine": "b",
+      "path": "f",
+      "mine": "1790000500000-000000-b",
+      "theirs": "1790000011000-000000-c"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-b"
+    ]
+   }
+  },
+  {
+   "name": "case B: a later writer who saw the same content has seen it",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000012000-000000-c",
+     "operation": "put",
+     "path": "f",
+     "sha256": "C",
+     "base": "A",
+     "over": "1790000011000-000000-b"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000012000-000000-c"
+    },
+    "questions": [],
+    "held": []
+   }
+  },
+  {
+   "name": "snapshot between the two answers: the cold machine and a jumping answerer agree",
+   "machines": [
+    "a",
+    "b",
+    "s"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000021000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000020000-000000-a",
+      "theirs": "1790000021000-000000-b"
+     }
+    ],
+    "held": []
+   },
+   "snapshot": {
+    "folds": [
+     "1790000000000-000000-o",
+     "1790000010000-000000-a",
+     "1790000011000-000000-b",
+     "1790000020000-000000-a"
+    ],
+    "machines": [
+     "a",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "snapshot after both answers: a jumping answerer that lost still asks",
+   "machines": [
+    "a",
+    "b",
+    "s"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    },
+    {
+     "hlc": "1790000021000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "A",
+     "over": "1790000010000-000000-a",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000021000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000020000-000000-a",
+      "theirs": "1790000021000-000000-b"
+     }
+    ],
+    "held": []
+   },
+   "snapshot": {
+    "folds": [
+     "1790000000000-000000-o",
+     "1790000010000-000000-a",
+     "1790000011000-000000-b",
+     "1790000020000-000000-a",
+     "1790000021000-000000-b"
+    ],
+    "machines": [
+     "a",
+     "b",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "snapshot after both answers: a jumping answerer that was seen is not asked",
+   "machines": [
+    "a",
+    "b",
+    "s"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "B",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000020000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "A",
+     "base": "B",
+     "over": "1790000011000-000000-b",
+     "answer": true
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-a"
+    },
+    "questions": [],
+    "held": []
+   },
+   "snapshot": {
+    "folds": [
+     "1790000000000-000000-o",
+     "1790000010000-000000-a",
+     "1790000011000-000000-b",
+     "1790000020000-000000-a"
+    ],
+    "machines": [
+     "a",
+     "b",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "snapshot before the old file arrives: the cold machine holds it too",
+   "machines": [
+    "a",
+    "b",
+    "d",
+    "s"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000010000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000500000-000000-d",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000010000-000000-a"
+    },
+    "questions": [
+     {
+      "machine": "d",
+      "path": "f",
+      "mine": "1790000500000-000000-d",
+      "theirs": "1790000010000-000000-a"
+     }
+    ],
+    "held": [
+     "1790000500000-000000-d"
+    ]
+   },
+   "snapshot": {
+    "folds": [
+     "1790000000000-000000-o",
+     "1790000010000-000000-a"
+    ],
+    "machines": [
+     "d",
+     "s"
+    ]
+   }
+  },
+  {
+   "name": "snapshot that is no hlc prefix: the late version is judged inside the window",
+   "machines": [
+    "a",
+    "b",
+    "c"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000600000-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "E",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000660000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "H",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000660000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000600000-000000-a",
+      "theirs": "1790000660000-000000-b"
+     }
+    ],
+    "held": []
+   },
+   "snapshot": {
+    "folds": [
+     "1790000000000-000000-o",
+     "1790000660000-000000-b"
+    ],
+    "machines": [
+     "c"
+    ]
+   }
+  },
+  {
+   "name": "case D: a jumping machine without a settled mark for its old version asks",
+   "machines": [
+    "a",
+    "b"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000000500-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "mine",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000001000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "mine",
+     "over": "1790000000500-000000-a"
+    },
+    {
+     "hlc": "1790000002000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v2",
+     "base": "v1",
+     "over": "1790000001000-000000-b"
+    },
+    {
+     "hlc": "1790000003000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v3",
+     "base": "v2",
+     "over": "1790000002000-000000-b"
+    },
+    {
+     "hlc": "1790000004000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v4",
+     "base": "v3",
+     "over": "1790000003000-000000-b"
+    },
+    {
+     "hlc": "1790000005000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v5",
+     "base": "v4",
+     "over": "1790000004000-000000-b"
+    },
+    {
+     "hlc": "1790000006000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v6",
+     "base": "v5",
+     "over": "1790000005000-000000-b"
+    },
+    {
+     "hlc": "1790000007000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v7",
+     "base": "v6",
+     "over": "1790000006000-000000-b"
+    },
+    {
+     "hlc": "1790000008000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v8",
+     "base": "v7",
+     "over": "1790000007000-000000-b"
+    },
+    {
+     "hlc": "1790000009000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v9",
+     "base": "v8",
+     "over": "1790000008000-000000-b"
+    },
+    {
+     "hlc": "1790000010000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v10",
+     "base": "v9",
+     "over": "1790000009000-000000-b"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v11",
+     "base": "v10",
+     "over": "1790000010000-000000-b"
+    },
+    {
+     "hlc": "1790000012000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v12",
+     "base": "v11",
+     "over": "1790000011000-000000-b"
+    },
+    {
+     "hlc": "1790000013000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v13",
+     "base": "v12",
+     "over": "1790000012000-000000-b"
+    },
+    {
+     "hlc": "1790000014000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v14",
+     "base": "v13",
+     "over": "1790000013000-000000-b"
+    },
+    {
+     "hlc": "1790000015000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v15",
+     "base": "v14",
+     "over": "1790000014000-000000-b"
+    },
+    {
+     "hlc": "1790000016000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v16",
+     "base": "v15",
+     "over": "1790000015000-000000-b"
+    },
+    {
+     "hlc": "1790000017000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v17",
+     "base": "v16",
+     "over": "1790000016000-000000-b"
+    },
+    {
+     "hlc": "1790000018000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v18",
+     "base": "v17",
+     "over": "1790000017000-000000-b"
+    },
+    {
+     "hlc": "1790000019000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v19",
+     "base": "v18",
+     "over": "1790000018000-000000-b"
+    },
+    {
+     "hlc": "1790000020000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v20",
+     "base": "v19",
+     "over": "1790000019000-000000-b"
+    }
+   ],
+   "took": [],
+   "settled": [],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-b"
+    },
+    "questions": [
+     {
+      "machine": "a",
+      "path": "f",
+      "mine": "1790000000500-000000-a",
+      "theirs": "1790000020000-000000-b"
+     }
+    ],
+    "held": []
+   },
+   "snapshot": {
+    "folds": [
+     "1790000000000-000000-o",
+     "1790000000500-000000-a",
+     "1790000001000-000000-b",
+     "1790000002000-000000-b",
+     "1790000003000-000000-b",
+     "1790000004000-000000-b",
+     "1790000005000-000000-b",
+     "1790000006000-000000-b",
+     "1790000007000-000000-b",
+     "1790000008000-000000-b",
+     "1790000009000-000000-b",
+     "1790000010000-000000-b",
+     "1790000011000-000000-b",
+     "1790000012000-000000-b",
+     "1790000013000-000000-b",
+     "1790000014000-000000-b",
+     "1790000015000-000000-b",
+     "1790000016000-000000-b",
+     "1790000017000-000000-b",
+     "1790000018000-000000-b",
+     "1790000019000-000000-b",
+     "1790000020000-000000-b"
+    ],
+    "machines": [
+     "a"
+    ]
+   }
+  },
+  {
+   "name": "case D: a jumping machine that marked its old version settled does not ask",
+   "machines": [
+    "a",
+    "b"
+   ],
+   "events": [
+    {
+     "hlc": "1790000000000-000000-o",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v0",
+     "base": null,
+     "over": null
+    },
+    {
+     "hlc": "1790000000500-000000-a",
+     "operation": "put",
+     "path": "f",
+     "sha256": "mine",
+     "base": "v0",
+     "over": "1790000000000-000000-o"
+    },
+    {
+     "hlc": "1790000001000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v1",
+     "base": "mine",
+     "over": "1790000000500-000000-a"
+    },
+    {
+     "hlc": "1790000002000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v2",
+     "base": "v1",
+     "over": "1790000001000-000000-b"
+    },
+    {
+     "hlc": "1790000003000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v3",
+     "base": "v2",
+     "over": "1790000002000-000000-b"
+    },
+    {
+     "hlc": "1790000004000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v4",
+     "base": "v3",
+     "over": "1790000003000-000000-b"
+    },
+    {
+     "hlc": "1790000005000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v5",
+     "base": "v4",
+     "over": "1790000004000-000000-b"
+    },
+    {
+     "hlc": "1790000006000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v6",
+     "base": "v5",
+     "over": "1790000005000-000000-b"
+    },
+    {
+     "hlc": "1790000007000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v7",
+     "base": "v6",
+     "over": "1790000006000-000000-b"
+    },
+    {
+     "hlc": "1790000008000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v8",
+     "base": "v7",
+     "over": "1790000007000-000000-b"
+    },
+    {
+     "hlc": "1790000009000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v9",
+     "base": "v8",
+     "over": "1790000008000-000000-b"
+    },
+    {
+     "hlc": "1790000010000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v10",
+     "base": "v9",
+     "over": "1790000009000-000000-b"
+    },
+    {
+     "hlc": "1790000011000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v11",
+     "base": "v10",
+     "over": "1790000010000-000000-b"
+    },
+    {
+     "hlc": "1790000012000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v12",
+     "base": "v11",
+     "over": "1790000011000-000000-b"
+    },
+    {
+     "hlc": "1790000013000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v13",
+     "base": "v12",
+     "over": "1790000012000-000000-b"
+    },
+    {
+     "hlc": "1790000014000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v14",
+     "base": "v13",
+     "over": "1790000013000-000000-b"
+    },
+    {
+     "hlc": "1790000015000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v15",
+     "base": "v14",
+     "over": "1790000014000-000000-b"
+    },
+    {
+     "hlc": "1790000016000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v16",
+     "base": "v15",
+     "over": "1790000015000-000000-b"
+    },
+    {
+     "hlc": "1790000017000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v17",
+     "base": "v16",
+     "over": "1790000016000-000000-b"
+    },
+    {
+     "hlc": "1790000018000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v18",
+     "base": "v17",
+     "over": "1790000017000-000000-b"
+    },
+    {
+     "hlc": "1790000019000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v19",
+     "base": "v18",
+     "over": "1790000018000-000000-b"
+    },
+    {
+     "hlc": "1790000020000-000000-b",
+     "operation": "put",
+     "path": "f",
+     "sha256": "v20",
+     "base": "v19",
+     "over": "1790000019000-000000-b"
+    }
+   ],
+   "took": [],
+   "settled": [
+    "1790000000500-000000-a"
+   ],
+   "expect": {
+    "heads": {
+     "f": "1790000020000-000000-b"
+    },
+    "questions": [],
+    "held": []
+   },
+   "snapshot": {
+    "folds": [
+     "1790000000000-000000-o",
+     "1790000000500-000000-a",
+     "1790000001000-000000-b",
+     "1790000002000-000000-b",
+     "1790000003000-000000-b",
+     "1790000004000-000000-b",
+     "1790000005000-000000-b",
+     "1790000006000-000000-b",
+     "1790000007000-000000-b",
+     "1790000008000-000000-b",
+     "1790000009000-000000-b",
+     "1790000010000-000000-b",
+     "1790000011000-000000-b",
+     "1790000012000-000000-b",
+     "1790000013000-000000-b",
+     "1790000014000-000000-b",
+     "1790000015000-000000-b",
+     "1790000016000-000000-b",
+     "1790000017000-000000-b",
+     "1790000018000-000000-b",
+     "1790000019000-000000-b",
+     "1790000020000-000000-b"
+    ],
+    "machines": [
+     "a"
+    ]
+   }
+  }
+ ]
+}

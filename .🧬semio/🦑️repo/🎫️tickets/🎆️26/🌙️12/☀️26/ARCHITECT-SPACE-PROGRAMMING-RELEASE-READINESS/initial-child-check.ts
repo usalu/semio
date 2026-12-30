@@ -1,0 +1,1 @@
+const {testInitialChildIdentityFixture}=await import(process.cwd()+"/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🪪️initial-child-identity/🟦️.ts");testInitialChildIdentityFixture();console.log("initial child identity neutral suite passed");

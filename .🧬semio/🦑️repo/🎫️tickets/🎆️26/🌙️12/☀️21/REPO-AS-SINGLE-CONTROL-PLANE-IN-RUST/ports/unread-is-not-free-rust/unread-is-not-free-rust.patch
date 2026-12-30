@@ -1,0 +1,139 @@
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🦀️.rs
+@@ -179,15 +179,16 @@
+ }
+ 
+ /// 🧲️ Reduces the parsed `hdiutil info -plist` to rows; backing files go through `real`.
+-pub fn rows_of_info(document: &Json, real: &dyn Fn(&str) -> String) -> Vec<Row> {
+-    at(document, &["images"]).as_array().iter().filter_map(|row| {
++pub fn rows_of_info(document: &Json, real: &dyn Fn(&str) -> String) -> Option<Vec<Row>> {
++    let Json::Arr(images) = at(document, &["images"]) else { return None };
++    Some(images.iter().filter_map(|row| {
+         let path = at(row, &["image-path"]).as_str().filter(|path| !path.is_empty())?;
+         let entities = at(row, &["system-entities"]).as_array();
+         let mut devices: Vec<String> = Vec::new();
+         for entity in entities { if let Some(device) = at(entity, &["dev-entry"]).as_str() { let whole = whole_disk(device).unwrap_or_else(|| device.to_owned()); if !devices.contains(&whole) { devices.push(whole); } } }
+         let mounts = entities.iter().filter_map(|entity| at(entity, &["mount-point"]).as_str().map(str::to_owned)).collect();
+         Some(Row { image: real(path), devices, mounts })
+-    }).collect()
++    }).collect())
+ }
+ 
+ /// 🔎️ Resolves a path through links, or lexically when it does not exist.
+@@ -236,7 +237,7 @@
+ pub fn list_images(ports: &dyn Ports, real: &dyn Fn(&str) -> String) -> Option<Vec<Row>> {
+     let ran = ports.run(program(), &words(at(definition("Protocol"), &["listArguments"])));
+     if ran.status != Some(0) { return None; }
+-    Some(rows_of_info(&parse_plist(&ran.stdout)?, real))
++    rows_of_info(&parse_plist(&ran.stdout)?, real)
+ }
+ 
+ fn holders(ports: &dyn Ports, mounts: &[String]) -> census::Answer {
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🦀️.rs
+@@ -34,7 +34,8 @@
+ fn the_plist_reader_equals_the_shared_rows() {
+     for case in vectors().get("plists").unwrap().as_array() {
+         let document = parse_plist(&text(case, "text").unwrap()).expect("plist");
+-        assert_eq!(rows_of_info(&document, &real), rows(case.get("rows").unwrap()), "{}", text(case, "name").unwrap());
++        let expected = case.get("rows").unwrap();
++        assert_eq!(rows_of_info(&document, &real), (*expected != Json::Null).then(|| rows(expected)), "{}", text(case, "name").unwrap());
+     }
+ }
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🦀️.rs
+@@ -214,20 +214,21 @@
+     Some(Invocation { program: program.to_owned(), args, limit: Duration::from_millis(number(&["listingMilliseconds"])), maximum_bytes: number(&["listingMaximumBytes"]) })
+ }
+ 
+-/// ⚖️ One finished listing: unknown unless it ran to an answered status.
+-pub fn judge_listing(run: Run) -> Listing {
++/// ⚖️ One finished listing: unknown unless it ran to an answered status, and for a listing of the whole machine also when it is empty.
++pub fn judge_listing(name: &str, run: Run) -> Listing {
+     let unknown = |reason, detail: &str| Listing::Unknown { reason, detail: detail.trim().to_owned() };
+     if run.missing { return unknown(Reason::NoProgram, ""); }
+     if run.timed_out { return unknown(Reason::Timeout, ""); }
+     let answered = run.status.is_some_and(|status| constant("Policy", &["answeredStatuses"]).as_array().iter().any(|row| row.as_f64() == Some(f64::from(status))));
+     if !answered { return unknown(Reason::Failed, &run.stderr); }
++    if run.stdout.is_empty() && constant("Policy", &["wholeListings"]).as_array().iter().any(|row| row.as_str() == Some(name)) { return unknown(Reason::Failed, &run.stderr); }
+     Listing::Listed { stdout: run.stdout, stderr: run.stderr }
+ }
+ 
+ /// 🔭️ Lists within the listing's own time limit.
+ pub fn list(name: &str, values: &[(&str, &str)], cancelled: &dyn Fn() -> bool) -> Listing {
+     match listing_invocation(name, values, std::env::consts::OS) {
+-        Some(invocation) => judge_listing(execute(&invocation, cancelled)),
++        Some(invocation) => judge_listing(name, execute(&invocation, cancelled)),
+         None => Listing::Unknown { reason: Reason::NoCensus, detail: String::new() },
+     }
+ }
+@@ -238,7 +239,9 @@
+     use std::os::unix::fs::MetadataExt;
+     let entries = fs::read_dir(table).map_err(|error| (Reason::NoCensus, error.to_string()))?;
+     let mut found = Vec::new();
+-    for entry in entries.flatten().filter(|entry| entry.file_name().to_string_lossy().bytes().all(|byte| byte.is_ascii_digit())) {
++    for entry in entries {
++        let entry = entry.map_err(|error| (Reason::Unreadable, error.to_string()))?;
++        if !entry.file_name().to_string_lossy().bytes().all(|byte| byte.is_ascii_digit()) { continue; }
+         let process = entry.path();
+         let read = (|| -> std::io::Result<Vec<PathBuf>> {
+             let mut paths = vec![fs::read_link(process.join("cwd"))?];
+@@ -256,7 +259,8 @@
+             Ok(paths) => found.extend(paths),
+             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+             Err(error) => {
+-                if fs::metadata(&process).is_ok_and(|facts| facts.uid() == uid) { return Err((Reason::Unreadable, format!("{}: {error}", process.display()))); }
++                let left_out = match fs::metadata(&process) { Ok(facts) => facts.uid() != uid, Err(gone) => gone.kind() == std::io::ErrorKind::NotFound };
++                if !left_out { return Err((Reason::Unreadable, format!("{}: {error}", process.display()))); }
+             }
+         }
+     }
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🦀️.rs
+@@ -51,7 +51,7 @@
+ fn a_listing_is_unknown_unless_it_ran_and_covers_only_what_it_read() {
+     for row in vectors().get("listings").expect("listings").as_array() {
+         let run = row.get("run").expect("run");
+-        let listing = judge_listing(Run { status: run.get("status").and_then(Json::as_f64).map(|status| status as i32), stdout: word(run, "stdout"), stderr: word(run, "stderr"), ..Run::default() });
++        let listing = judge_listing(&word(row, "listing"), Run { status: run.get("status").and_then(Json::as_f64).map(|status| status as i32), stdout: word(run, "stdout"), stderr: word(run, "stderr"), ..Run::default() });
+         let covers = listing.covers(&words(row.get("paths")), &|path| Some(path.to_owned()));
+         assert_eq!((matches!(listing, Listing::Listed { .. }), covers), (row.get("listed").and_then(Json::as_bool) == Some(true), row.get("covers").and_then(Json::as_bool) == Some(true)), "{}", word(row, "name"));
+     }
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🔣️.json
+@@ -414,6 +414,34 @@
+    "listed": true,
+    "covers": false,
+    "listing": "files-of"
++  },
++  {
++   "name": "an empty listing of the whole machine with status one is unknown",
++   "listing": "open",
++   "run": {
++    "status": 1,
++    "stdout": "",
++    "stderr": ""
++   },
++   "paths": [
++    "/x/a"
++   ],
++   "listed": false,
++   "covers": false
++  },
++  {
++   "name": "an empty listing of one port with status one found nothing",
++   "listing": "listeners",
++   "run": {
++    "status": 1,
++    "stdout": "",
++    "stderr": ""
++   },
++   "paths": [
++    "/x/a"
++   ],
++   "listed": true,
++   "covers": true
+   }
+  ],
+  "proc": [

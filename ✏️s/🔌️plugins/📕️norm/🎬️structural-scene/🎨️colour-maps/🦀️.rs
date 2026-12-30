@@ -85,7 +85,7 @@ impl ResultField {
     pub fn of(kind: QuantityKind) -> Option<Self> {
         match kind {
             QuantityKind::Stress => Some(Self::Stress),
-            QuantityKind::Temperature => Some(Self::Temperature),
+            QuantityKind::Temperature | QuantityKind::TemperatureDifference => Some(Self::Temperature),
             QuantityKind::Pressure => Some(Self::Pressure),
             QuantityKind::VentilationRate => Some(Self::Airflow),
             QuantityKind::HeatTransferCoefficient | QuantityKind::Power => Some(Self::HeatFlow),

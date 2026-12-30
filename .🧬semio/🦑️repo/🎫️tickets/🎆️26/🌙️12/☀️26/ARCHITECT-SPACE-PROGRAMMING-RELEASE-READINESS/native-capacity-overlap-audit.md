@@ -1,0 +1,5 @@
+# Nested compiler process accounting
+
+The active Architect build reported parent PID 33243 and a separate unadmitted Cargo grant for PID 40505. The process table confirms Cargo is a direct child (`20261228T045230769Z-68623-rh2zr2`). The managed ledger showed positive committed and credited charges on both grants and zero unrealized charge on both. The sampler scopes each grant to its descendants, with an exception for authoritative graph-plan attachments. The charge model deduplicates identical root identity and scope. The distinct parent and child grant identities therefore leave overlapping observed trees in the managed budget accounting.
+
+The sampled Architect queue was bound by the machine-available constraint. The overlapping grants had zero unrealized charge, so the duplicate committed charge does not explain that sampled wait. On a budget-bound decision it can reduce headroom. There is no basis to cancel a live grant or lower the machine floor to address it. Borrowing and attached roots need one authoritative owner across current process ancestry, with exact identity fencing for PID reuse and retirement.

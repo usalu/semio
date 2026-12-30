@@ -1,6 +1,7 @@
 import { editorMenuKey } from "../../⌨️editor-input/menu.ts";
 /** 🌳️ The accessible selection outline of a scene as a multi-select listbox, with live announcements. */
-import { SharedBorderRow, windowChromeScrollClearanceVar } from "@semio-tech/ui-react";
+import { SharedBorderRow, useTranslation, windowChromeScrollClearanceVar } from "@semio-tech/ui-react";
+import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { canvas2dLayerRecords } from "@semio-tech/framework";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "../../⚛️react-port/🟦️.ts";
 
@@ -123,6 +124,8 @@ export function SelectionOutlineV1({ outline, onAction, onLeave }: SelectionOutl
 function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlineActionsV1 & { readonly outline: CanvasOutlineV1 }) {
   const [held, setHeld] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
+  const [multiple, setMultiple] = useState(false);
+  const locale = useTranslation().i18n.language ?? "";
   const id = useId();
   const list = useRef<HTMLUListElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -142,8 +145,9 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
   }, [menuReady]);
   const earlier = outlinePageStep(outline, true), later = outlinePageStep(outline, false);
   const hasPager = Boolean(outline.page.earlier && outline.page.later && (earlier || later));
+  const canOpen = hasPager || outline.rows.length > 1;
   const panelPosition = "absolute left-0 z-40 max-w-[min(100%,24rem)] bg-background text-xs";
-  const closedClass = hasPager ? panelPosition : "sr-only";
+  const closedClass = canOpen ? panelPosition : "sr-only";
   const applyStep = (step: CanvasOutlineStepV1) => {
     setHeld(step.activeId);
     if (step.select) void onAction("interactionSelect", canvasOutlineSelectArgsV1(outline, step.select));
@@ -175,8 +179,8 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
     <SharedBorderRow
       data-canvas-outline=""
       orientation={focused ? "vertical" : "horizontal"}
-      framed={focused || hasPager}
-      style={focused || hasPager ? { top: `var(${windowChromeScrollClearanceVar}, 0px)` } : undefined}
+      framed={focused || canOpen}
+      style={focused || canOpen ? { top: `var(${windowChromeScrollClearanceVar}, 0px)` } : undefined}
       className={focused ? `${panelPosition} max-h-[60%] overflow-hidden` : closedClass}
       onFocus={(event) => { if (event.nativeEvent.target !== trigger.current) setFocused(true); }}
       onBlur={(event) => {
@@ -218,9 +222,11 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
             aria-setsize={outline.total}
             data-active={row.id === active || undefined}
             className="min-h-medium shrink-0 cursor-pointer px-single py-1 pointer-coarse:min-h-11 aria-selected:underline data-[active]:outline-1 data-[active]:outline-solid"
+            onPointerDown={() => list.current?.focus({ preventScroll: true })}
             onClick={() => {
+              list.current?.focus({ preventScroll: true });
               setHeld(row.id);
-              void onAction("interactionSelect", canvasOutlineSelectArgsV1(outline, { id: row.id, merge: "replace" }));
+              void onAction("interactionSelect", canvasOutlineSelectArgsV1(outline, { id: row.id, merge: multiple ? "invertive" : "replace" }));
             }}
           >
             {row.selected ? "✓ " : ""}
@@ -228,10 +234,11 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
           </li>
         ))}
       </SharedBorderRow>
-      {focused && hasPager ? (
+      {focused && canOpen ? (
         <SharedBorderRow framed={false} data-shared-border-cell="" wrap className="shrink-0">
-          <button type="button" aria-controls={id} disabled={!earlier} onClick={() => takePage(earlier)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.earlier}</button>
-          <button type="button" aria-controls={id} disabled={!later} onClick={() => takePage(later)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.later}</button>
+          <button type="button" aria-controls={id} aria-pressed={multiple} onClick={() => setMultiple(value => !value)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted aria-pressed:bg-muted pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{localizedLabelTextV1({ en: "Select multiple", de: "Mehrere auswählen" }, locale)}</button>
+          {hasPager ? <><button type="button" aria-controls={id} disabled={!earlier} onClick={() => takePage(earlier)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.earlier}</button>
+          <button type="button" aria-controls={id} disabled={!later} onClick={() => takePage(later)} data-shared-border-cell="" className="min-h-medium min-w-0 flex-1 px-single py-1 hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11 [overflow-wrap:anywhere]">{outline.page.later}</button></> : null}
         </SharedBorderRow>
       ) : null}
       {focused && outline.hint ? (
@@ -244,7 +251,7 @@ function SelectionOutlinePanelV1({ outline, onAction, onLeave }: SelectionOutlin
       <span role="status" aria-live="polite" className="sr-only">
         {outline.summary}
       </span>
-      {!focused && hasPager ? (
+      {!focused && canOpen ? (
         <button ref={trigger} type="button" aria-controls={id} aria-expanded={false} onClick={() => list.current?.focus({ preventScroll: true })} data-shared-border-cell="" className="min-h-medium px-single py-single pointer-coarse:min-h-11 [overflow-wrap:anywhere]">
           {outline.label}
         </button>

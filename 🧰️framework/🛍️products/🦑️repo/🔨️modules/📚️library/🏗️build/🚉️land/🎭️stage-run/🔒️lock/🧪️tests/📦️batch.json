@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "dependent-workspaces",
+      "inputs": [
+        [
+          "✏️s/ws/util/Cargo.toml"
+        ],
+        [
+          "✏️s/ws/app/Cargo.toml",
+          "✏️s/other/Cargo.toml"
+        ]
+      ],
+      "locks": [
+        "✏️s/ws/Cargo.lock",
+        "✏️s/other/Cargo.lock"
+      ],
+      "closure": "7ae39176888f9da6a8a157108782758c6947c05d9f05fc4bb59257994b2ca5af"
+    }
+  ]
+}

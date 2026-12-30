@@ -45,9 +45,9 @@ export function ownerPoolOverdueV1(input:Readonly<{startedMs:number;now:number}>
  return input.now-input.startedMs>policy.childLifetimeMilliseconds+policy.childOverdueMilliseconds;
 }
 
-/** 📣️ The megabytes the pool leaves free above its own floor while the scheduler wants this machine: one remote unit (`remoteUnitMegabytes`) plus what the capacity gate keeps and the pool's floor does not (its higher floor and its charge for compressed and swapped pages).
+/** 📣️ The megabytes the pool leaves free above its own floor while the scheduler wants this machine: one remote unit (`remoteUnitMegabytes`), or one operation of a person or a check (`namedOperationMegabytes`) while the demand names this machine (`named`), plus what the capacity gate keeps and the pool's floor does not (its higher floor and its charge for compressed and swapped pages).
  * @see ../🧪️tests/📣️demand-room/🟦️.ts */
-export function ownerPoolDemandMegabytesV1(input:Readonly<{totalMegabytes:number;gateFloorMegabytes:number;chargeMegabytes:number}>,policy:typeof P=P):number{
+export function ownerPoolDemandMegabytesV1(input:Readonly<{totalMegabytes:number;gateFloorMegabytes:number;chargeMegabytes:number;named?:boolean}>,policy:typeof P=P):number{
  const floor=Math.max(policy.floorMinimumMegabytes,Math.min(policy.floorMaximumMegabytes,Math.floor(input.totalMegabytes*policy.floorShareBasisPoints/10000)));
- return policy.remoteUnitMegabytes+Math.max(0,Math.ceil(input.gateFloorMegabytes+input.chargeMegabytes-floor));
+ return (input.named===true?policy.namedOperationMegabytes:policy.remoteUnitMegabytes)+Math.max(0,Math.ceil(input.gateFloorMegabytes+input.chargeMegabytes-floor));
 }

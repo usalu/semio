@@ -453,12 +453,24 @@ fn affine_multiplies_identity() {
     assert_eq!(moved, [4.0, 6.0]);
 }
 
+/// 🧭️ Follow viewport and transform groups while requiring exactly one painted path.
+pub(super) fn single_path(tree: &usvg::Tree) -> &usvg::Path {
+    let mut group = tree.root();
+    loop {
+        match group.children() {
+            [usvg::Node::Path(path)] => return path,
+            [usvg::Node::Group(child)] => group = child,
+            _ => panic!("expected exactly one SVG path"),
+        }
+    }
+}
+
 #[test]
 fn svg_export_preserves_small_and_large_polyline_bytes() {
     fn oracle_segments(svg: &str) -> usize {
         let visible = svg.replace("fill=\"none\"", "fill=\"none\" stroke=\"black\"");
         let tree = usvg::Tree::from_str(&visible, &usvg::Options::default()).unwrap();
-        tree.root().children().iter().map(|node| match node { usvg::Node::Path(path) => path.data().segments().count(), _ => 0 }).sum()
+        single_path(&tree).data().segments().count()
     }
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/svg-export.json")).unwrap();
     let points: Vec<[f64; 2]> = serde_json::from_value(fixture["points"].clone()).unwrap();

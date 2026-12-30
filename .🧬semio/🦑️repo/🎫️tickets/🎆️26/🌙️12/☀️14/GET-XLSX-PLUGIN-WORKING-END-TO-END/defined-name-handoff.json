@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "right grid issued and current",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 1
+      },
+      "accepted": true
+    },
+    {
+      "name": "foreign instance",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 8,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "stale source",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "navigator origin cannot impersonate grid",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "navigator",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "wrong window config",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-left",
+        "matchingNames": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "target absent",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "duplicate window identity",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "target kind is not grid",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.tree"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 1
+      },
+      "accepted": false
+    },
+    {
+      "name": "name missing",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 0
+      },
+      "accepted": false
+    },
+    {
+      "name": "same-scope duplicate name",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": "grid-right",
+        "matchingNames": 2
+      },
+      "accepted": false
+    },
+    {
+      "name": "unscoped config is allowed",
+      "intent": {
+        "version": 1,
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "window": "grid-right",
+        "name": "SharedScope",
+        "scope": {
+          "kind": "worksheet",
+          "index": 1
+        }
+      },
+      "host": {
+        "instance": 7,
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "originWindow": "grid-right",
+        "windows": [
+          {
+            "id": "grid-left",
+            "kind": "framework.window.table"
+          },
+          {
+            "id": "grid-right",
+            "kind": "framework.window.table"
+          }
+        ],
+        "configWindow": null,
+        "matchingNames": 1
+      },
+      "accepted": true
+    }
+  ]
+}

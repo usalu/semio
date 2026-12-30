@@ -120,7 +120,7 @@ pub const DERAILMENT_CASES: &[Gauge<DerailmentCase>] = &[
     gauge!("y", "y", |r| r.y, "m", 0.5, -OPEN, OPEN, "Track position y", "Gleisposition y"),
 ];
 
-pub type Site = crate::model::En1991Snapshot;
+pub type Site = model::En1991Snapshot;
 
 pub const SITE: &[Gauge<Site>] = &[
     gauge!("en-sk", "enSk", |r| r.en_sk, "Pa", 100.0, 0.0, STRESS, "Characteristic ground snow load s_k", "Charakteristische Schneelast s_k am Boden"),
@@ -137,7 +137,7 @@ pub const THERMAL: &[Gauge<Site>] = &[
     gauge!("t-min", "tMin", |r| r.t_min, "degC", 0.5, -OPEN, OPEN, "Minimum shade air temperature", "Minimale Lufttemperatur im Schatten"),
     gauge!("t0", "t0", |r| r.t_0, "degC", 0.5, -OPEN, OPEN, "Initial temperature T_0", "Ausgangstemperatur T_0"),
     code!("bridge-type", "thermalBridgeType", |r| f64::from(r.thermal_bridge_type), "Bridge deck type code", "Brückenüberbauart"),
-    gauge!("delta-t-m", "deltaTM", |r| r.delta_t_m, "K", 0.5, -OPEN, OPEN, "Linear temperature difference ΔT_M", "Lineare Temperaturdifferenz ΔT_M"),
+    gauge!("delta-t-m", "deltaTM", |r| r.delta_t_m, "K", 0.5, -OPEN, OPEN, "Linear temperature difference ΔT_M (0 = none)", "Lineare Temperaturdifferenz ΔT_M (0 = keine)"),
     gauge!("assumed-delta-t", "assumedDeltaT", |r| r.assumed_delta_t, "K", 0.5, 0.0, OPEN, "Assumed temperature difference", "Angenommene Temperaturdifferenz"),
 ];
 
@@ -146,6 +146,7 @@ pub const FIRE: &[Gauge<Site>] = &[
     gauge!("assumed-gas-temperature", "assumedGasTemperature", |r| r.assumed_gas_temperature, "K", 10.0, 0.0, OPEN, "Assumed gas temperature θ_g", "Angenommene Gastemperatur θ_g"),
     gauge!("assumed-h-net", "assumedHNet", |r| r.assumed_h_net, "W/m2", 1000.0, 0.0, OPEN, "Assumed net heat flux", "Angenommener Nettowärmestrom"),
     gauge!("compartment-area", "fireCompartmentArea", |r| r.fire_compartment_area, "m2", 1.0, 0.0, OPEN, "Fire compartment floor area", "Brandabschnittsfläche"),
+    gauge!("enclosing-area", "fireEnclosingArea", |r| r.fire_enclosing_area, "m2", 1.0, 0.0, OPEN, "Enclosing area A_t (0 = not entered)", "Hüllfläche A_t (0 = nicht eingegeben)"),
     gauge!("load-density-qf", "fireLoadDensityQf", |r| r.fire_load_density_qf, "J/m2", 1.0e6, 0.0, OPEN, "Specified fire load density q_f,k", "Vorgegebene Brandlastdichte q_f,k"),
     gauge!("assumed-qf-d", "assumedQfD", |r| r.assumed_qf_d, "J/m2", 1.0e6, 0.0, OPEN, "Assumed design fire load q_f,d", "Angenommene Bemessungsbrandlastdichte q_f,d"),
 ];

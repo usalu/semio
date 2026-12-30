@@ -1,5 +1,6 @@
 //! 🔍️ Publication-checked product and variant Type 5 evidence entry on the property sheet.
 
+use crate::drafts::{DraftCause, DraftFault, entries};
 use semio_framework_pack_json::to_json_string;
 use semio_plugin::app::{TextDraftView, TextWindowKit};
 use semio_plugin::{BuiltNode, UiAssemblyResult, UiPublicationRevision};
@@ -14,7 +15,7 @@ use semio_ui_locale::Locale;
 const LABELS_EN: [&str; 4] = ["Geometry ID", "Recognition", "Assessor", "Assessed at (UTC)"];
 const LABELS_DE: [&str; 4] = ["Geometrie-ID", "Erkennung", "Prüfperson", "Beurteilt am (UTC)"];
 
-pub(crate) fn render(tree: BuiltNode, doc: &Iso16757Snapshot, picked: &[String], locale: Locale, revision: UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
+pub fn render(tree: BuiltNode, doc: &Iso16757Snapshot, picked: &[String], locale: Locale, revision: UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
     let focus = crate::handcrafted::projection::focus_from_picks(doc, picked);
     let Some(product) = doc.catalogue.products.iter().find(|product| Some(product.id.as_str()) == focus.product.as_deref()) else { return Ok(tree) };
     let variant = crate::handcrafted::projection::picked_type5_variant(doc, picked).map(|(_, variant)| variant);
@@ -73,7 +74,7 @@ pub(crate) fn render(tree: BuiltNode, doc: &Iso16757Snapshot, picked: &[String],
         "Beim Speichern eines Erkennungsergebnisses wird die aktuelle Form neu als beurteilt dokumentiert.",
         locale,
     ))?;
-    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, guidance, attestation, editor])
+    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, crate::keyed("iso16757-type5.guidance", guidance)?, crate::keyed("iso16757-type5.attestation", attestation)?, editor])
 }
 
 fn draft_text(evidence: Option<&Type5Evidence>, locale: Locale) -> String {
@@ -89,7 +90,8 @@ fn draft_text(evidence: Option<&Type5Evidence>, locale: Locale) -> String {
     labels.into_iter().zip(values).map(|(label, value)| format!("{label} = {value}")).collect::<Vec<_>>().join("\n")
 }
 
-pub(crate) fn resolve_draft(doc: &Iso16757Snapshot, path: &str, text: &str) -> Option<(String, String)> {
+/// 🎯️ The product a draft path belongs to and the path of its evidence; `None` when the product or variant is gone.
+fn target_of<'a>(doc: &Iso16757Snapshot, path: &'a str) -> Option<(&'a str, String)> {
     let (product_id, target) = path.strip_prefix("catalogue.products[id=")?.strip_suffix(".type5Draft")?.split_once(']')?;
     if !editable_target(product_id) {
         return None;
@@ -101,48 +103,44 @@ pub(crate) fn resolve_draft(doc: &Iso16757Snapshot, path: &str, text: &str) -> O
             return None;
         }
     }
-    let path = path.strip_suffix("Draft")?.to_owned();
-    let mut values = [""; 4];
-    let mut lines = text.lines();
-    for (index, value) in values.iter_mut().enumerate() {
-        let (label, text) = lines.next()?.split_once('=')?;
-        if label.trim() != LABELS_EN[index] && label.trim() != LABELS_DE[index] {
-            return None;
-        }
-        *value = text.trim();
-    }
-    if lines.next().is_some() {
-        return None;
-    }
-    let [geometry, recognition, assessor, time] = values;
+    Some((product_id, path.strip_suffix("Draft")?.to_owned()))
+}
+
+/// 🎯️ The field a draft writes and its evidence as JSON, or the first cause that refuses it.
+pub fn resolve_draft(doc: &Iso16757Snapshot, path: &str, text: &str) -> Result<(String, String), DraftFault> {
+    let (product_id, path) = target_of(doc, path).ok_or_else(|| DraftFault::whole(DraftCause::TargetMissing, path))?;
+    let [geometry, recognition, assessor, time] = entries(text, &LABELS_EN, &LABELS_DE)?;
     if geometry.is_empty() {
-        return (recognition.is_empty() && assessor.is_empty() && time.is_empty()).then_some((path, "null".into()));
+        return if recognition.is_empty() && assessor.is_empty() && time.is_empty() { Ok((path, "null".into())) } else { Err(DraftFault::at(DraftCause::GeometryId, 1, geometry)) };
     }
     let result = match recognition.to_lowercase().as_str() {
         "" => None,
         "recognized" | "erkannt" => Some(RecognitionResult::Recognized),
         "not recognized" | "nicht erkannt" => Some(RecognitionResult::NotRecognized),
-        _ => return None,
+        _ => return Err(DraftFault::at(DraftCause::Recognition, 2, recognition)),
     };
     let recognition = if let Some(result) = result {
-        if assessor.is_empty() || !valid_type5_assessed_at(time) {
-            return None;
+        if assessor.is_empty() {
+            return Err(DraftFault::at(DraftCause::Assessor, 3, assessor));
+        }
+        if !valid_type5_assessed_at(time) {
+            return Err(DraftFault::at(DraftCause::AssessedAt, 4, time));
         }
         Some(RecognitionAssessment {
             result,
-            assessed_class_id: crate::handcrafted::projection::class_of(doc, product_id)?,
-            assessed_geometry_fingerprint: shape_fingerprint(&doc.geometry, geometry, 10_000, |_| true).ok()?,
+            assessed_class_id: crate::handcrafted::projection::class_of(doc, product_id).ok_or_else(|| DraftFault::whole(DraftCause::ClassMissing, product_id))?,
+            assessed_geometry_fingerprint: shape_fingerprint(&doc.geometry, geometry, 10_000, |_| true).map_err(|error| DraftFault::shape(&error, geometry, 1))?,
             assessor: assessor.into(),
             assessed_at: time.into(),
         })
     } else {
         if !assessor.is_empty() || !time.is_empty() {
-            return None;
+            return Err(DraftFault::at(DraftCause::ResultMissing, 2, recognition));
         }
         None
     };
     let evidence = Type5Evidence { geometry_id: geometry.into(), recognition };
-    Some((path, to_json_string(&evidence)))
+    Ok((path, to_json_string(&evidence)))
 }
 
 fn editable_target(id: &str) -> bool {
@@ -183,8 +181,8 @@ mod tests {
         let recorded = evidence.recognition.unwrap();
         assert_eq!(recorded.assessed_class_id, crate::handcrafted::projection::class_of(&document, &product.id).unwrap());
         assert_eq!(recorded.assessed_geometry_fingerprint, shape_fingerprint(&document.geometry, &geometry, 64, |_| true).unwrap());
-        assert!(resolve_draft(&document, &path, &draft.replace("2026-12-10", "2026-02-29")).is_none());
+        assert!(resolve_draft(&document, &path, &draft.replace("2026-12-10", "2026-02-29")).is_err());
         let clear = draft_text(None, Locale::En);
-        assert_eq!(resolve_draft(&document, &path, &clear), Some((target, "null".into())));
+        assert_eq!(resolve_draft(&document, &path, &clear), Ok((target, "null".into())));
     }
 }

@@ -1,0 +1,1585 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️page/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️page/🦀️.rs
+@@ -26,12 +26,16 @@
+     Radial { circle: [f64; 3], stops: Vec<(f64, [f64; 4])> },
+ }
+ 
++/// 📐️ The miter limit of a stroke that states none, as SVG and the preview paint it.
++const SVG_MITER_LIMIT: f64 = 4.0;
++
+ /// 🖌️ A visible stroke.
+ pub struct PageStroke {
+     pub color: [f64; 4],
+     pub width: f64,
+     pub cap: &'static str,
+     pub join: &'static str,
++    pub miter_limit: f64,
+     pub dash: Vec<f64>,
+ }
+ 
+@@ -43,6 +47,7 @@
+     pub stroke: Option<PageStroke>,
+     pub opacity: f64,
+     pub clip: Option<Vec<PathSegment>>,
++    pub evenodd: bool,
+ }
+ 
+ /// 📄️ The items of every delivered drawing in paint order and the extent they cover.
+@@ -214,7 +219,7 @@
+     }))
+ }
+ 
+-fn stroke(value: &Value) -> Result<Option<PageStroke>, String> {
++fn stroke(value: &Value, miter_limit: f64) -> Result<Option<PageStroke>, String> {
+     let width = number(value, "width")?;
+     let cap = match text(value, "cap")? {
+         "butt" => "butt",
+@@ -235,18 +240,20 @@
+     if dash.iter().all(|length| *length == 0.0) {
+         dash.clear();
+     }
+-    Ok((width > 0.0).then_some(PageStroke { color: color(value.get("color"))?, width, cap, join, dash }))
++    Ok((width > 0.0).then_some(PageStroke { color: color(value.get("color"))?, width, cap, join, miter_limit, dash }))
+ }
+ 
+ fn item(entry: &Value, notices: &mut Vec<Notice>) -> Result<PageItem, String> {
+     let present = |key: &str| entry.get(key).filter(|value| !value.is_null());
++    let miter_limit = if entry.get("miterLimit").is_some() { number(entry, "miterLimit")?.max(1.0) } else { SVG_MITER_LIMIT };
+     Ok(PageItem {
+         transform: numbers(entry.get("transform"), "transform")?,
+         shape: shape(entry.get("node").ok_or("a scene node has no shape / ein Szenenknoten hat keine Form")?, notices)?,
+         fill: present("fill").map(fill).transpose()?.flatten(),
+-        stroke: present("stroke").map(stroke).transpose()?.flatten(),
++        stroke: present("stroke").map(|value| stroke(value, miter_limit)).transpose()?.flatten(),
+         opacity: if entry.get("opacity").is_some() { number(entry, "opacity")?.clamp(0.0, 1.0) } else { 1.0 },
+         clip: present("clip").map(|clip| segments(Some(clip))).transpose()?,
++        evenodd: entry.get("fillRule").and_then(Value::as_str) == Some("evenodd"),
+     })
+ }
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
+@@ -14,9 +14,6 @@
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::PathSegment;
+ 
+-/// 📏️ The miter limit of the preview's canvas; SVG's own default is 4.
+-const CANVAS_MITER_LIMIT: u8 = 10;
+-
+ pub fn register() {}
+ 
+ /// ✍️ The incremental SVG writer: one turn frames the page, then one turn per item.
+@@ -106,6 +103,9 @@
+ }
+ 
+ fn write_paint(element: &mut String, body: &mut String, definitions: &mut usize, item: &PageItem) {
++    if item.evenodd && !matches!(item.shape, PageShape::Text { .. }) {
++        attribute(element, "fill-rule", "evenodd");
++    }
+     match &item.fill {
+         None => attribute(element, "fill", "none"),
+         Some(PageFill::Solid(color)) => {
+@@ -124,14 +124,14 @@
+             alpha(element, "fill-opacity", item.opacity);
+         }
+     }
+-    if let Some(PageStroke { color, width, cap, join, dash }) = &item.stroke {
++    if let Some(PageStroke { color, width, cap, join, miter_limit, dash }) = &item.stroke {
+         attribute(element, "stroke", hex(*color));
+         alpha(element, "stroke-opacity", color[3] * item.opacity);
+         attribute(element, "stroke-width", width);
+         attribute(element, "stroke-linecap", cap);
+         attribute(element, "stroke-linejoin", join);
+         if *join == "miter" {
+-            attribute(element, "stroke-miterlimit", CANVAS_MITER_LIMIT);
++            attribute(element, "stroke-miterlimit", miter_limit);
+         }
+         if !dash.is_empty() {
+             attribute(element, "stroke-dasharray", dash.iter().map(f64::to_string).collect::<Vec<_>>().join(","));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -193,9 +193,6 @@
+ //#endregion 🚪️IoRegistry
+ 
+ //#region 🖍️EvaluatedDrawing
+-/// 📐️ The miter limit of the preview's canvas; SVG's own default is 4.
+-const CANVAS_MITER_LIMIT: f64 = 10.0;
+-
+ /// 🖍️ Kernel scenes as one `s.stdio.semio` drawing — what the stdio drawing codecs write.
+ pub fn semio_drawing_from_scenes(scenes_json: &[String]) -> Result<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, String> {
+     let mut page = crate::export::page::Page::default();
+@@ -206,19 +203,19 @@
+ }
+ 
+ /// 📄️ The page as one `s.stdio.semio` drawing, with every transform applied to path geometry and kept on text, and what
+-/// had to be adjusted. Gradients, clips, dashes, caps and joins stay in each node's style.
++/// had to be adjusted. Gradients, clips, fill rules, dashes, caps and joins stay in each node's style.
+ pub fn drawing_of_page(page: crate::export::page::Page) -> Result<semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>, String> {
+     use crate::export::page::{ellipse_outline, PageFill, PageItem, PageShape, PageStroke};
+     use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint2, SemioPoint3, SemioRgba, SemioTransform};
+     use semio_s_artifact_stdio_semio_drawing::io::refusal::{note_loss, DrawingLossCode, Noticed};
+     use semio_s_artifact_stdio_semio_drawing::schema::geometry::transformed_segments;
+-    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawGradient, DrawGradientKind, DrawGradientStop, DrawLayer, DrawLineCap, DrawLineJoin, DrawNode, DrawPaint, DrawStyle, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, SemioDrawingSnapshot};
++    use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawFillRule, DrawGradient, DrawGradientKind, DrawGradientStop, DrawLayer, DrawLineCap, DrawLineJoin, DrawNode, DrawPaint, DrawStyle, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, SemioDrawingSnapshot};
+     let frame = page.frame()?;
+     let mut notices = page.notices;
+     let rgba = |[r, g, b, a]: [f64; 4], opacity: f64| SemioRgba { r: r as f32, g: g as f32, b: b as f32, a: (a * opacity) as f32 };
+     let mut styles = Vec::new();
+     let mut children = Vec::new();
+-    for PageItem { transform: matrix, shape, fill, stroke, opacity, clip } in page.items {
++    for PageItem { transform: matrix, shape, fill, stroke, opacity, clip, evenodd } in page.items {
+         let name = format!("node-{}", styles.len());
+         let [a, b, c, d, e, f] = matrix;
+         let affine = DrawingTextAffine { a, b, c, d, e, f };
+@@ -241,7 +238,7 @@
+         };
+         let (stroke, stroke_width) = match stroke {
+             None => (None, None),
+-            Some(PageStroke { color, width, cap, join, dash }) => {
++            Some(PageStroke { color, width, cap, join, miter_limit, dash }) => {
+                 let conformal = (a.hypot(b) - c.hypot(d)).abs() <= 1e-9 && (a * c + b * d).abs() <= 1e-9;
+                 if !text && !conformal {
+                     note_loss(&mut notices, DrawingLossCode::StrokeUnevenScale, &name);
+@@ -256,11 +253,12 @@
+                     "bevel" => Some(DrawLineJoin::Bevel),
+                     _ => None,
+                 };
+-                paint.miter_limit = paint.join.is_none().then_some(CANVAS_MITER_LIMIT);
++                paint.miter_limit = paint.join.is_none().then_some(miter_limit);
+                 paint.dash = dash.into_iter().map(|length| length * scale).collect();
+                 (Some(rgba(color, opacity)), Some(width * scale))
+             }
+         };
++        paint.fill_rule = (evenodd && !text).then_some(DrawFillRule::Evenodd);
+         if let Some(clip) = clip {
+             paint.clip = if baked { transformed_segments(&clip, &matrix) } else { clip };
+             if paint.clip.is_empty() {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🖼️svg-page/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🖼️svg-page/🔣️.json
+@@ -269,7 +269,7 @@
+         20,
+         20
+       ],
+-      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" height=\"40\" viewBox=\"0 0 50 40\"><g transform=\"matrix(1,0,0,1,20,20)\"><path d=\"M 0 0 L 10 0\" fill=\"none\" stroke=\"#000000\" stroke-width=\"40\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" stroke-miterlimit=\"10\"/></g></svg>"
++      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"50\" height=\"40\" viewBox=\"0 0 50 40\"><g transform=\"matrix(1,0,0,1,20,20)\"><path d=\"M 0 0 L 10 0\" fill=\"none\" stroke=\"#000000\" stroke-width=\"40\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\" stroke-miterlimit=\"4\"/></g></svg>"
+     },
+     {
+       "name": "gradient stop offsets never decrease and stay inside the gradient",
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations/🔣️.json
+@@ -1182,6 +1182,10 @@
+       "dash": {
+         "en": "Dash pattern",
+         "de": "Strichmuster"
++      },
++      "miterLimit": {
++        "en": "Miter limit",
++        "de": "Gehrungsgrenze"
+       },
+       "draw.drawing": {
+         "en": "Drawing",
+@@ -1243,6 +1247,44 @@
+       "de": "Stil"
+     }
+   },
++  "draw.style.fillRule": {
++    "name": {
++      "en": "Fill Rule",
++      "de": "Füllregel"
++    },
++    "summary": {
++      "en": "Chooses whether crossed or nested outlines leave holes",
++      "de": "Legt fest, ob gekreuzte oder verschachtelte Umrisse Löcher lassen"
++    },
++    "channels": {
++      "drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      },
++      "rule": {
++        "en": "Rule",
++        "de": "Regel"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Style",
++      "de": "Stil"
++    },
++    "choices": {
++      "nonzero": {
++        "en": "Non-zero",
++        "de": "Nicht null"
++      },
++      "evenodd": {
++        "en": "Even-odd",
++        "de": "Gerade-ungerade"
++      }
++    }
++  },
+   "draw.gradient.linear": {
+     "name": {
+       "en": "Linear Gradient",
+@@ -2072,6 +2114,54 @@
+       "b": {
+         "en": "Second drawing",
+         "de": "Zweite Zeichnung"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Boolean",
++      "de": "Boolesch"
++    }
++  },
++  "draw.bool.unionAll": {
++    "name": {
++      "en": "Union All",
++      "de": "Alle vereinen"
++    },
++    "summary": {
++      "en": "Area covered by any of the drawings",
++      "de": "Fläche, die irgendeine der Zeichnungen bedeckt"
++    },
++    "channels": {
++      "drawings": {
++        "en": "Drawings",
++        "de": "Zeichnungen"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Boolean",
++      "de": "Boolesch"
++    }
++  },
++  "draw.bool.differenceAll": {
++    "name": {
++      "en": "Difference All",
++      "de": "Alle abziehen"
++    },
++    "summary": {
++      "en": "First drawing without all the others",
++      "de": "Erste Zeichnung ohne alle anderen"
++    },
++    "channels": {
++      "drawings": {
++        "en": "Drawings",
++        "de": "Zeichnungen"
+       },
+       "draw.drawing": {
+         "en": "Drawing",
+@@ -2083,6 +2173,30 @@
+       "de": "Boolesch"
+     }
+   },
++  "draw.bool.intersectionAll": {
++    "name": {
++      "en": "Intersection All",
++      "de": "Alle schneiden"
++    },
++    "summary": {
++      "en": "Area covered by every drawing",
++      "de": "Fläche, die jede Zeichnung bedeckt"
++    },
++    "channels": {
++      "drawings": {
++        "en": "Drawings",
++        "de": "Zeichnungen"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Boolean",
++      "de": "Boolesch"
++    }
++  },
+   "draw.clip.apply": {
+     "name": {
+       "en": "Clip",
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🎨️style/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🎨️style/🦀️.rs
+@@ -1,9 +1,9 @@
+-//! 🎨️ Style operators: fill, stroke, opacity and gradients.
++//! 🎨️ Style operators: fill, fill rule, stroke, opacity and gradients.
+ 
+ use super::values::*;
+ use flow_extension_sdk::authoring::{read_items, read_number};
+-use flow_extension_sdk::{immediate_operator, DrawingHandle, DrawingKernel, DrawingStore, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
+-use neural_engine::{Dictionary, EvalError};
++use flow_extension_sdk::{immediate_operator, DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
++use neural_engine::{with_notices, Dictionary, EvalError, Notice};
+ 
+ fn restyle(input: &Dictionary, apply: impl FnOnce(&mut DrawingStore, &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError>) -> Result<Dictionary, EvalError> {
+     let source = drawing(input, "drawing")?;
+@@ -22,7 +22,15 @@
+ );
+ 
+ immediate_operator!(
+-    /// 🖌️ Outline with width, cap, join and dash pattern.
++    /// 🕳️ Which points the outlines paint: every wound area, or only those crossed an odd number of times.
++    StyleFillRule, |input| {
++        let rule = if optional(input, "rule").is_some() { choice(input, "rule", &[("nonzero", FillRule::Nonzero), ("evenodd", FillRule::Evenodd)])? } else { FillRule::Evenodd };
++        restyle(input, |store, handle| store.set_fill_rule(handle, rule))
++    }
++);
++
++immediate_operator!(
++    /// 🖌️ Outline with width, cap, join, miter limit and dash pattern.
+     StyleStroke, |input| {
+         let color = color(input, "color", "color", [0.0, 0.0, 0.0, 1.0])?;
+         let width = if optional(input, "width").is_some() { size(input, "width")? } else { 1.0 };
+@@ -38,18 +46,25 @@
+         if dash.len() > 64 || (!dash.is_empty() && dash.iter().all(|length| *length == 0.0)) {
+             return Err(refuse("dash needs at most 64 lengths with at least one above zero", "dash braucht höchstens 64 Längen, mindestens eine davon über null"));
+         }
+-        restyle(input, |store, handle| store.set_stroke(handle, StrokeStyle { color, width, cap, join, dash }))
++        let stated = if optional(input, "miterLimit").is_some() { read_number(input, "miterLimit")? } else { 4.0 };
++        let limit = stated.max(1.0);
++        let adjusted = (limit != stated).then(|| Notice::new("draw.stroke.miter-limited", &[("miterLimit", stated.to_string())], "A miter limit is at least 1; 1 is used.", "Eine Gehrungsgrenze ist mindestens 1; es wird 1 verwendet."));
++        let output = restyle(input, |store, handle| {
++            let stroked = store.set_stroke(handle, StrokeStyle { color, width, cap, join, dash })?;
++            store.set_miter_limit(&stroked, (limit != 4.0).then_some(limit))
++        })?;
++        Ok(with_notices(output, adjusted.as_slice()))
+     }
+ );
+ 
+ immediate_operator!(
+     /// 🫥️ Opacity of the whole drawing.
+     StyleOpacity, |input| {
+-        let opacity = read_number(input, "opacity")?;
+-        if !(0.0..=1.0).contains(&opacity) {
+-            return Err(refuse("opacity must be between 0 and 1", "opacity muss zwischen 0 und 1 liegen"));
+-        }
+-        restyle(input, |store, handle| store.set_opacity(handle, opacity))
++        let stated = read_number(input, "opacity")?;
++        let opacity = stated.clamp(0.0, 1.0);
++        let adjusted = (opacity != stated).then(|| Notice::new("draw.style.opacity-limited", &[("opacity", stated.to_string())], "Opacity lies between 0 and 1; the nearest of the two is used.", "Die Deckkraft liegt zwischen 0 und 1; der nächstliegende der beiden Werte wird verwendet."));
++        let output = restyle(input, |store, handle| store.set_opacity(handle, opacity))?;
++        Ok(with_notices(output, adjusted.as_slice()))
+     }
+ );
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📐️geometry/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 📐️ Pure planar geometry of the draw operators: segment builders, flattening, measurement and path editing.
+ //! @see https://www.w3.org/TR/SVG11/implnote.html#ArcImplementationNotes
+ 
+-use flow_extension_sdk::{Affine2D, DrawingNode, DrawingScene};
++use flow_extension_sdk::{Affine2D, DrawingNode, DrawingScene, FillRule};
+ use semio_framework_2d::{PathSegment, Vec2};
+ use std::f64::consts::{FRAC_PI_2, TAU};
+ 
+@@ -347,6 +347,7 @@
+ pub struct Leaf {
+     pub segments: Vec<PathSegment>,
+     pub text: bool,
++    pub rule: FillRule,
+ }
+ 
+ /// 🔤️ Box of a text node around its baseline origin, from the font-independent fallback extent.
+@@ -374,7 +375,7 @@
+                 }
+                 DrawingNode::Group { .. } => (Vec::new(), false),
+             };
+-            Leaf { segments: transform(&local, node.transform), text }
++            Leaf { segments: transform(&local, node.transform), text, rule: node.fill_rule.unwrap_or_default() }
+         })
+         .collect()
+ }
+@@ -403,8 +404,8 @@
+     flats.iter().filter(|flat| flat.closed).map(|flat| signed_area(&flat.points)).sum::<f64>().abs()
+ }
+ 
+-/// 🎯️ Whether a point lies inside (non-zero winding) or on the boundary of the closed contours of one shape.
+-pub fn contains(flats: &[Flat], point: Vec2) -> bool {
++/// 🎯️ Whether a point lies inside, by the shape's fill rule, or on the boundary of its closed contours.
++pub fn contains(flats: &[Flat], point: Vec2, rule: FillRule) -> bool {
+     let mut winding = 0i32;
+     for flat in flats.iter().filter(|flat| flat.closed) {
+         for (a, b) in flat.walk() {
+@@ -419,7 +420,10 @@
+             }
+         }
+     }
+-    winding != 0
++    match rule {
++        FillRule::Nonzero => winding != 0,
++        FillRule::Evenodd => winding % 2 != 0,
++    }
+ }
+ 
+ /// 📍️ Point and unit tangent at a distance along flattened contours.
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs
+@@ -295,9 +295,17 @@
+ const BOOLEAN_SLICE: usize = 4096;
+ 
+ fn boolean(input: &Dictionary, operation: &'static str, tick: Tick) -> Result<Work, EvalError> {
+-    let (a, b) = (drawing(input, "a")?.handle, drawing(input, "b")?.handle);
+-    Ok(Box::pin(async move {
+-        let mut job = with_kernel(|store| store.boolean_job(&[a, b], operation).map_err(kernel))?;
++    Ok(combined(vec![drawing(input, "a")?.handle, drawing(input, "b")?.handle], operation, tick))
++}
++
++/// 🧮️ The boolean over a whole list, folded from its first drawing on.
++fn boolean_all(input: &Dictionary, operation: &'static str, tick: Tick) -> Result<Work, EvalError> {
++    Ok(combined(drawings(input, "drawings")?.into_iter().map(|source| source.handle).collect(), operation, tick))
++}
++
++fn combined(handles: Vec<DrawingHandle>, operation: &'static str, tick: Tick) -> Work {
++    Box::pin(async move {
++        let mut job = with_kernel(|store| store.boolean_job(&handles, operation).map_err(kernel))?;
+         tick.turn().await;
+         while !job.advance(BOOLEAN_SLICE).map_err(kernel)?.done {
+             tick.turn().await;
+@@ -308,7 +316,7 @@
+             let adjusted = empty.then(|| Notice::new("draw.boolean.empty", &[("operation", operation.to_string())], "The result is empty: the drawings leave no area.", "Das Ergebnis ist leer: Die Zeichnungen lassen keine Fläche übrig."));
+             Ok(with_notices(emit(store, &handle, None)?, adjusted.as_slice()))
+         })
+-    }))
++    })
+ }
+ 
+ staged_operator!(
+@@ -331,6 +339,21 @@
+     BoolXor, |input, tick| boolean(input, "xor", tick)
+ );
+ 
++staged_operator!(
++    /// 🫂️ Area covered by any of the drawings.
++    BoolUnionAll, |input, tick| boolean_all(input, "union", tick)
++);
++
++staged_operator!(
++    /// 🧀️ Area of the first drawing without all the others.
++    BoolDifferenceAll, |input, tick| boolean_all(input, "difference", tick)
++);
++
++staged_operator!(
++    /// 🎱️ Area covered by every drawing.
++    BoolIntersectionAll, |input, tick| boolean_all(input, "intersection", tick)
++);
++
+ immediate_operator!(
+     /// ✂️ Shows only what lies inside the clip drawing.
+     ClipApply, |input| {
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔍️inspect/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔍️inspect/🦀️.rs
+@@ -3,7 +3,7 @@
+ use super::geometry::{self, Flat};
+ use super::values::*;
+ use flow_extension_sdk::authoring::{boolean, number, outputs, text};
+-use flow_extension_sdk::{export_pdf_json, immediate_operator, DrawingKernel};
++use flow_extension_sdk::{export_pdf_json, immediate_operator, DrawingKernel, FillRule};
+ use neural_engine::{Dictionary, EvalError};
+ 
+ type Shapes = Vec<(Vec<Flat>, bool)>;
+@@ -17,6 +17,21 @@
+     shapes.into_iter().filter(|(_, text)| !text).map(|(flats, _)| flats).collect()
+ }
+ 
++/// 🫧️ The outlines of each shape with its fill rule; even-odd outlines are rewound to nonzero ones when `rewound`.
++fn filled(input: &Dictionary, rewound: bool) -> Result<Vec<(Vec<Flat>, FillRule)>, EvalError> {
++    let source = drawing(input, "drawing")?;
++    with_kernel(|store| {
++        leaves(store, &source.handle)?
++            .into_iter()
++            .filter(|leaf| !leaf.text)
++            .map(|leaf| match leaf.rule {
++                FillRule::Evenodd if rewound => Ok((flat(&store.nonzero_outlines(&leaf.segments, leaf.rule).map_err(kernel)?)?, FillRule::Nonzero)),
++                rule => Ok((flat(&leaf.segments)?, rule)),
++            })
++            .collect()
++    })
++}
++
+ immediate_operator!(
+     /// 📦️ Bounding box of a drawing.
+     InspectBounds, |input| {
+@@ -30,7 +45,7 @@
+ immediate_operator!(
+     /// ⬛️ Enclosed area, summed over the shapes of a drawing.
+     InspectArea, |input| {
+-        let area: f64 = outlines(shapes(input)?).iter().map(|flats| geometry::area(flats)).sum();
++        let area: f64 = filled(input, true)?.iter().map(|(flats, _)| geometry::area(flats)).sum();
+         Ok(outputs([("area", number(area)?)]))
+     }
+ );
+@@ -47,7 +62,7 @@
+     /// 🎯️ Whether a point lies in a drawing.
+     InspectContains, |input| {
+         let at = point_of(optional(input, "point").ok_or_else(|| EvalError::MissingInput("point".into()))?, "point")?;
+-        Ok(outputs([("inside", boolean(outlines(shapes(input)?).iter().any(|flats| geometry::contains(flats, at))))]))
++        Ok(outputs([("inside", boolean(filled(input, false)?.iter().any(|(flats, rule)| geometry::contains(flats, at, *rule))))]))
+     }
+ );
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs
+@@ -4,7 +4,7 @@
+ use super::staged::{staged_operator, Tick, Work};
+ use super::values::*;
+ use flow_extension_sdk::authoring::{number, outputs, read_boolean, read_number, read_text};
+-use flow_extension_sdk::{immediate_operator, DrawingKernel, DrawingStore, SceneNode};
++use flow_extension_sdk::{immediate_operator, DrawingKernel, DrawingStore, FillRule, SceneNode};
+ use neural_engine::{with_notices, Dictionary, EvalError, Notice};
+ use semio_framework_2d::booleans::BooleanOperation;
+ use semio_framework_2d::regions::{OffsetJoin, Region, RegionJob, RegionStep};
+@@ -195,6 +195,12 @@
+     if let Some(stroke) = style.stroke.clone() {
+         handle = store.set_stroke(&handle, stroke).map_err(kernel)?;
+     }
++    if let Some(rule) = style.fill_rule {
++        handle = store.set_fill_rule(&handle, rule).map_err(kernel)?;
++    }
++    if style.miter_limit.is_some() {
++        handle = store.set_miter_limit(&handle, style.miter_limit).map_err(kernel)?;
++    }
+     if style.opacity != 1.0 {
+         handle = store.set_opacity(&handle, style.opacity).map_err(kernel)?;
+     }
+@@ -240,6 +246,15 @@
+         return Ok(Vec::new());
+     }
+     arranged(RegionJob::boolean(BooleanOperation::Union, regions, &[]), tick).await
++}
++
++/// 🕳️ Regions merged by even-odd fill: every further ring toggles what it covers.
++async fn crossed(regions: &[Region], tick: &Tick) -> Result<Vec<Region>, EvalError> {
++    let mut covered = Vec::new();
++    for region in regions {
++        covered = arranged(RegionJob::boolean(BooleanOperation::Xor, &covered, std::slice::from_ref(region)), tick).await?;
++    }
++    Ok(covered)
+ }
+ 
+ async fn grown(regions: &[Region], by: f64, tick: &Tick) -> Result<Vec<Region>, EvalError> {
+@@ -263,7 +278,10 @@
+                 rings.push(Region { outer, holes: Vec::new() });
+             }
+         }
+-        areas.extend(merged(&rings, tick).await?);
++        areas.extend(match leaf.rule {
++            FillRule::Nonzero => merged(&rings, tick).await?,
++            FillRule::Evenodd => crossed(&rings, tick).await?,
++        });
+         tick.turn().await;
+     }
+     let areas = merged(&areas, tick).await?;
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
+@@ -99,6 +99,8 @@
+         "join" => ("JN", "Join", "LineJoin"),
+         "dash" => ("DH", "Dash", "DashPattern"),
+         "opacity" => ("OP", "Opac", "Opacity"),
++        "miterLimit" => ("ML", "Mitr", "MiterLimit"),
++        "rule" => ("FR", "Rule", "FillRule"),
+         "dx" => ("DX", "DX", "DeltaX"),
+         "dy" => ("DY", "DY", "DeltaY"),
+         "sx" => ("SX", "SX", "ScaleX"),
+@@ -253,8 +255,9 @@
+         row(PathAt, ["draw.path.at", "Point At", "At", "emoji:📍️", "Paths", "Point, tangent and length at a fraction of a path"], vec![drawing("drawing"), number("t", 0.5)], vec![result("point", &["point"]), result("tangent", &["vector"]), result("direction", &["number"]), result("length", &["number"])]),
+         row(PathDivide, ["draw.path.divide", "Divide Path", "Div", "emoji:➗️", "Paths", "Points that divide a path into equal parts"], vec![drawing("drawing"), number("count", 4.0)], vec![list_result("points", "point"), list_result("tangents", "vector"), result("spacing", &["number"])]),
+         row(StyleFill, ["draw.style.fill", "Fill", "Fil", "emoji:🪣️", "Style", "Solid fill"], [vec![drawing("drawing"), color_value("color")], rgba("color", [1.0, 1.0, 1.0, 1.0]).into()].concat(), made("FilledDrawing")),
+-        row(StyleStroke, ["draw.style.stroke", "Stroke", "Str", "emoji:🖌️", "Style", "Outline with width, dash, cap and join"], [vec![drawing("drawing"), number("width", 1.0), color_value("color")], rgba("color", [0.0, 0.0, 0.0, 1.0]).into(), vec![word("cap", "butt"), word("join", "miter"), items("dash", &["number"])]].concat(), made("StrokedDrawing")),
++        row(StyleStroke, ["draw.style.stroke", "Stroke", "Str", "emoji:🖌️", "Style", "Outline with width, dash, cap and join"], [vec![drawing("drawing"), number("width", 1.0), color_value("color")], rgba("color", [0.0, 0.0, 0.0, 1.0]).into(), vec![word("cap", "butt"), word("join", "miter"), items("dash", &["number"]), number("miterLimit", 4.0)]].concat(), made("StrokedDrawing")),
+         row(StyleOpacity, ["draw.style.opacity", "Opacity", "Opa", "emoji:🫥️", "Style", "Makes a drawing see-through"], vec![drawing("drawing"), number("opacity", 0.5)], made("FadedDrawing")),
++        row(StyleFillRule, ["draw.style.fillRule", "Fill Rule", "FRul", "emoji:🕳️", "Style", "Chooses whether crossed or nested outlines leave holes"], vec![drawing("drawing"), word("rule", "evenodd")], made("RuledDrawing")),
+         row(GradientLinear, ["draw.gradient.linear", "Linear Gradient", "Lgr", "emoji:🌈️", "Gradient", "Fill blending along a line"], [vec![drawing("drawing"), number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 0.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("GradientDrawing")),
+         row(GradientRadial, ["draw.gradient.radial", "Radial Gradient", "Rgr", "emoji:🎯️", "Gradient", "Fill blending outwards from a center"], [vec![drawing("drawing"), number("cx", 0.0), number("cy", 0.0), number("r", 10.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("RadialDrawing")),
+         row(XformTranslate, ["draw.xform.translate", "Translate", "Trn", "emoji:🚚️", "Transform", "Moves a drawing"], vec![drawing("drawing"), number("dx", 0.0), number("dy", 0.0)], made("TranslatedDrawing")),
+@@ -276,6 +279,9 @@
+         row(BoolDifference, ["draw.bool.difference", "Difference", "Dif", "emoji:➖️", "Boolean", "First drawing without the second"], vec![drawing("a"), drawing("b")], made("DifferenceDrawing")),
+         row(BoolIntersection, ["draw.bool.intersection", "Intersection", "Int", "emoji:🔘️", "Boolean", "Area covered by both drawings"], vec![drawing("a"), drawing("b")], made("IntersectionDrawing")),
+         row(BoolXor, ["draw.bool.xor", "Exclusive Or", "Xor", "emoji:☯️", "Boolean", "Area covered by exactly one drawing"], vec![drawing("a"), drawing("b")], made("XorDrawing")),
++        row(BoolUnionAll, ["draw.bool.unionAll", "Union All", "UniA", "emoji:🫂️", "Boolean", "Area covered by any of the drawings"], vec![items("drawings", &["draw.drawing"])], made("UnitedDrawing")),
++        row(BoolDifferenceAll, ["draw.bool.differenceAll", "Difference All", "DifA", "emoji:🧀️", "Boolean", "First drawing without all the others"], vec![items("drawings", &["draw.drawing"])], made("SubtractedDrawing")),
++        row(BoolIntersectionAll, ["draw.bool.intersectionAll", "Intersection All", "IntA", "emoji:🎱️", "Boolean", "Area covered by every drawing"], vec![items("drawings", &["draw.drawing"])], made("CommonDrawing")),
+         row(ClipApply, ["draw.clip.apply", "Clip", "Clp", "emoji:✂️", "Clip", "Shows only what lies inside the clip shape"], vec![drawing("target"), drawing("clip")], made("ClippedDrawing")),
+         row(DrawText, ["draw.text", "Text", "Txt", "emoji:🔤️", "Text", "Text label, also on several lines"], vec![number("x", 0.0), number("y", 0.0), word("text", "Text"), number("size", 16.0), word("family", "Anta"), word("align", "left"), number("angle", 0.0)], made("TextDrawing")),
+         row(TextSize, ["draw.text.size", "Text Size", "TSiz", "emoji:📐️", "Text", "Measured width and height of a text"], vec![word("text", "Text"), number("size", 16.0)], vec![result("width", &["number"]), result("height", &["number"]), result("lines", &["number"])]),
+@@ -309,7 +315,8 @@
+ const FAMILIES: [&str; 4] = ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"];
+ 
+ /// 🕹️ The word inputs of the operators that accept a fixed set of choices.
+-const CHOICES: [(&str, &str, &[&str]); 8] = [
++const CHOICES: [(&str, &str, &[&str]); 9] = [
++    ("draw.style.fillRule", "rule", &["nonzero", "evenodd"]),
+     ("draw.style.stroke", "cap", &["butt", "round", "square"]),
+     ("draw.style.stroke", "join", &["miter", "round", "bevel"]),
+     ("draw.arrange.align", "horizontal", &["none", "left", "center", "right"]),
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️oracle/🟦️.ts
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️oracle/🟦️.ts
+@@ -6,7 +6,7 @@
+ 
+ type Point = [number, number]
+ type Contour = { points: Point[]; closed: boolean }
+-type Shape = { contours: Contour[]; text?: boolean }
++type Shape = { contours: Contour[]; text?: boolean; rule?: string }
+ type Inputs = Record<string, any>
+ type Case = { op: string; input: Inputs; expect?: Record<string, any>; refuses?: string }
+ 
+@@ -65,7 +65,7 @@
+ const contourLength = (c: Contour) => (c.closed ? polygonLength(c.points) : c.points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - c.points[i][0], p[1] - c.points[i][1]), 0))
+ const outlines = (shapes: Shape[]) => shapes.filter((s) => !s.text)
+ const length = (shapes: Shape[]) => outlines(shapes).flatMap((s) => s.contours).reduce((sum, c) => sum + contourLength(c), 0)
+-const area = (shapes: Shape[]) => outlines(shapes).reduce((sum, s) => sum + Math.abs(s.contours.filter((c) => c.closed && c.points.length > 2).reduce((a, c) => a + polygonArea(c.points), 0)), 0)
++const area = (shapes: Shape[]) => outlines(shapes).flatMap((s) => (s.rule === "evenodd" ? clip("union", [s], []) : [s])).reduce((sum, s) => sum + Math.abs(s.contours.filter((c) => c.closed && c.points.length > 2).reduce((a, c) => a + polygonArea(c.points), 0)), 0)
+ const sampleAt = (shapes: Shape[], distance: number): { point: Point; tangent: Point } => {
+   const edges = shapes[0].contours.flatMap((c) => c.points.slice(0, c.closed ? c.points.length : -1).map((a, i) => [a, c.points[(i + 1) % c.points.length]] as const))
+   let rest = distance
+@@ -81,7 +81,10 @@
+ }
+ 
+ const clip = (operation: "union" | "difference" | "intersection" | "xor", a: Shape[], b: Shape[]): Shape[] => {
+-  const geometry = (s: Shape[]) => s.flatMap((x) => x.contours.map((c) => [c.points])) as never[]
++  const geometry = (s: Shape[]) => s.flatMap((x) => {
++    const [head, ...tail] = x.contours.map((c) => [c.points])
++    return x.rule === "evenodd" ? polygonClipping.xor(head as never, ...(tail as never[])) : [head, ...tail]
++  }) as never[]
+   const [first, ...more] = geometry(a)
+   const result =
+     operation === "union" ? polygonClipping.union(first, ...more, ...geometry(b))
+@@ -138,6 +141,7 @@
+ }
+ 
+ const nested = (value: any): Shape[] => build(value.$draw.slice(5), value.input ?? {})
++const clipped = (value: any): Shape[] => (value.$draw === "draw.clip.apply" ? clip("intersection", nested(value.input.target), nested(value.input.clip)).map((s) => ({ ...s, rule: "evenodd" })) : nested(value))
+ 
+ const isAnchor = (c: Contour | undefined) => !!c && !c.closed && c.points.length === 2 && c.points[0][0] === c.points[1][0] && c.points[0][1] === c.points[1][1]
+ 
+@@ -228,6 +232,11 @@
+       return [shape(i.closed ? closed(points) : open(points))]
+     }
+     case "path.svg":
++      if (/^M[\dMLZ .-]*$/.test(i.data))
++        return [shape(...(i.data as string).split("M").slice(1).map((part) => {
++          const n = part.match(/-?[\d.]+/g)!.map(Number)
++          return closed(Array.from({ length: n.length / 2 }, (_, k) => [n[2 * k], n[2 * k + 1]] as Point))
++        }))]
+       return i.data.startsWith("M")
+         ? [shape(closed(bezier([[0, 0], [0, 10], [10, 10], [10, 0]])))]
+         : [shape(closed([[0, 0], ...arc([5, 0], 5, 5, 0, Math.PI)]))]
+@@ -262,6 +271,8 @@
+       const deviation = Math.abs((e[0] - a[0]) * (a[1] - b[1]) - (a[0] - b[0]) * (e[1] - a[1])) / Math.hypot(e[0] - a[0], e[1] - a[1])
+       return [shape(open(deviation > i.tolerance ? points : [a, e]))]
+     }
++    case "style.fillRule":
++      return source().map((s) => ({ ...s, rule: i.rule ?? "evenodd" }))
+     case "style.fill":
+     case "style.stroke":
+     case "style.opacity":
+@@ -337,13 +348,19 @@
+       return list().map((s, k) => ({ s, layer: layers[k] ?? 0 })).sort((a, b) => a.layer - b.layer).flatMap((entry) => entry.s)
+     }
+     case "bool.union":
+-      return clip("union", nested(i.a), nested(i.b))
++      return clip("union", clipped(i.a), clipped(i.b))
+     case "bool.difference":
+       return clip("difference", nested(i.a), nested(i.b))
+     case "bool.intersection":
+       return clip("intersection", nested(i.a), nested(i.b))
+     case "bool.xor":
+       return clip("xor", nested(i.a), nested(i.b))
++    case "bool.unionAll":
++    case "bool.differenceAll":
++    case "bool.intersectionAll": {
++      const [first, ...rest] = list()
++      return clip(op.slice(5, -3) as "union", first, rest.flat())
++    }
+     case "text": {
+       const lines: string[] = i.align === "left" ? [i.text] : i.text.split("\n")
+       const anchor = { left: 0, center: 0.5, right: 1 }[i.align as "left"]
+@@ -369,6 +386,9 @@
+       boxes: () => shapes.map((s) => bounds([s])),
+       start: () => outlines(shapes)[0].contours[0].points[0],
+       clipped: () => bounds(nested(i.clip)),
++      ...(op === "style.opacity" ? { opacity: () => Math.min(1, Math.max(0, i.opacity ?? 0.5)) } : {}),
++      fillRule: () => i.rule ?? "evenodd",
++      miterLimit: () => Math.max(1, i.miterLimit),
+     }
+     return Object.fromEntries(Object.keys(wanted).filter((fact) => fact in facts).map((fact) => [fact, facts[fact]()]))
+   }
+@@ -415,7 +435,10 @@
+         const b = c.points[(k + 1) % c.points.length]
+         return Math.abs(Math.hypot(point[0] - a[0], point[1] - a[1]) + Math.hypot(b[0] - point[0], b[1] - point[1]) - Math.hypot(b[0] - a[0], b[1] - a[1])) < 1e-9
+       })
+-      return shapes.some((s) => s.contours.some(onEdge) || s.contours.filter((c) => polygonContains(c.points, point)).length % 2 === 1)
++      return shapes.some((s) => {
++        const around = s.contours.filter((c) => polygonContains(c.points, point))
++        return s.contours.some(onEdge) || (s.rule === "evenodd" ? around.length % 2 === 1 : around.reduce((sum, c) => sum + Math.sign(polygonArea(c.points)), 0) !== 0)
++      })
+     }
+     case "inspect.points points":
+       return i.drawing.$draw === "draw.shape.circle" ? [[0, -5], [5, 0], [0, 5], [-5, 0]] : shapes[0].contours[0].points
+@@ -435,6 +458,8 @@
+ /** 📣️ Whether the operator had to change the request to answer it. */
+ function adjusted(op: string, input: Inputs): boolean {
+   if (op === "path.at") return input.t < 0 || input.t > 1
++  if (op === "style.opacity") return input.opacity < 0 || input.opacity > 1
++  if (op === "style.stroke") return input.miterLimit < 1
+   return build(op, input).every((s) => s.contours.length === 0)
+ }
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,5 +1,5 @@
+ use super::*;
+-use flow_extension_sdk::{boolean_segments_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json, retain_drawing_handles, with_drawing_kernel, DrawingHandle, DrawingKernel, DrawingStore, FillStyle, LineCap, LineJoin, StrokeStyle};
++use flow_extension_sdk::{boolean_segments_json, dispose_drawing, export_pdf_json, export_svg_json, render_scene_json, retain_drawing_handles, with_drawing_kernel, DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, LineCap, LineJoin, StrokeStyle};
+ use neural_engine::{output_notices, ColdOwner, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorPlanCursor, OperatorPlanStep};
+ use semio_framework_job::{close_original_source_effect_step, Generation, OperationId, OriginalJobFixtureCaller};
+ use semio_framework_pack_json::{object, parse, JsonMemberPolicy, Value as Json};
+@@ -106,6 +106,8 @@
+     let all: Vec<geometry::Flat> = flats.iter().flat_map(|(flats, _)| flats.clone()).collect();
+     let start = outlines().flat_map(|flats| flats.first()).filter_map(|flat| flat.points.first()).next().copied().unwrap_or_default();
+     let (fill, stroke) = style_of(scene.nodes.first().and_then(|node| node.fill.as_ref()), scene.nodes.first().and_then(|node| node.stroke.as_ref()));
++    let rule = scene.nodes.first().and_then(|node| node.fill_rule).map_or(Json::Null, |rule| Json::from(match rule { FillRule::Nonzero => "nonzero", FillRule::Evenodd => "evenodd" }));
++    let miter = scene.nodes.first().and_then(|node| node.miter_limit).map_or(Json::Null, number_of);
+     let clipped = scene.nodes.first().and_then(|node| node.clip.as_ref()).map_or(Json::Null, |clip| box_of(&values::flat(clip).expect("flat clip")));
+     record([
+         ("kind", Json::from(text("kind"))),
+@@ -121,6 +123,8 @@
+         ("fill", fill),
+         ("stroke", stroke),
+         ("clipped", clipped),
++        ("fillRule", rule),
++        ("miterLimit", miter),
+     ])
+ }
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🔣️.json
+@@ -102,7 +102,8 @@
+ {"op": "draw.style.stroke", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "cap": "x"}, "refuses": "cap must be one of", "refusesDe": "cap muss eines von"},
+ {"op": "draw.style.opacity", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"opacity": 0.5}}},
+ {"op": "draw.style.opacity", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "opacity": 0}, "expect": {"draw.drawing": {"opacity": 0}}},
+-{"op": "draw.style.opacity", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "opacity": 2}, "refuses": "between 0 and 1", "refusesDe": "zwischen 0 und 1"},
++{"op": "draw.style.opacity", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "opacity": 2}, "expect": {"draw.drawing": {"opacity": 1}, "notices": ["draw.style.opacity-limited"]}},
++{"op": "draw.style.opacity", "input": {"drawing": null}, "refuses": "drawing"},
+ {"op": "draw.gradient.linear", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"draw.drawing": {"fill": {"kind": "linearGradient", "x2": 10}}}},
+ {"op": "draw.gradient.linear", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "startColor": {"$schema": "color", "red": 0, "green": 0, "blue": 1, "alpha": 0}}, "expect": {"draw.drawing": {"fill": {"kind": "linearGradient", "stops": [{"offset": 0, "color": [0, 0, 1, 0]}, {"offset": 1, "color": [0, 0, 1, 1]}]}}}},
+ {"op": "draw.gradient.linear", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "startR": -1}, "refuses": "between 0 and 1", "refusesDe": "zwischen 0 und 1"},
+@@ -208,5 +209,26 @@
+ {"op": "draw.export.svg", "input": {"drawing": null}, "refuses": "drawing"},
+ {"op": "draw.export.pdf", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}}, "expect": {"pdf": {"startsWith": "JVBERi0xLjQ"}}},
+ {"op": "draw.export.pdf", "input": {"drawing": {"$draw": "draw.group.merge", "input": {"a": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "b": {"$draw": "draw.shape.ring", "input": {}}}}}, "expect": {"pdf": {"startsWith": "JVBERi0xLjQ"}}},
+-{"op": "draw.export.pdf", "input": {"drawing": null}, "refuses": "drawing"}
++{"op": "draw.export.pdf", "input": {"drawing": null}, "refuses": "drawing"},
++{"op": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}}, "expect": {"draw.drawing": {"fillRule": "evenodd", "bounds": [0, 0, 10, 10]}}},
++{"op": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}, "rule": "nonzero"}, "expect": {"draw.drawing": {"fillRule": "nonzero"}}},
++{"op": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}, "rule": "x"}, "refuses": "rule must be one of", "refusesDe": "rule muss eines von"},
++{"op": "draw.inspect.area", "input": {"drawing": {"$draw": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}, "rule": "evenodd"}}}, "expect": {"area": 64}},
++{"op": "draw.inspect.contains", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}, "point": {"x": 5, "y": 5}}, "expect": {"inside": true}},
++{"op": "draw.inspect.contains", "input": {"drawing": {"$draw": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}, "rule": "evenodd"}}, "point": {"x": 5, "y": 5}}, "expect": {"inside": false}},
++{"op": "draw.bool.union", "input": {"a": {"$draw": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}, "rule": "evenodd"}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 20, "y": 0, "width": 1, "height": 1}}}, "expect": {"draw.drawing": {"area": 65}}},
++{"op": "draw.bool.union", "input": {"a": {"$draw": "draw.clip.apply", "input": {"target": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "clip": {"$draw": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}, "rule": "evenodd"}}}}, "b": {"$draw": "draw.shape.rect", "input": {"x": 20, "y": 0, "width": 1, "height": 1}}}, "expect": {"draw.drawing": {"area": 65}}},
++{"op": "draw.style.stroke", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "miterLimit": 10}, "expect": {"draw.drawing": {"miterLimit": 10}, "notices": []}},
++{"op": "draw.style.stroke", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "miterLimit": 0.5}, "expect": {"draw.drawing": {"miterLimit": 1}, "notices": ["draw.stroke.miter-limited"]}},
++{"op": "draw.bool.unionAll", "input": {"drawings": [{"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 5, "width": 10, "height": 10}}]}, "expect": {"draw.drawing": {"area": 200, "bounds": [0, 0, 15, 15]}, "notices": []}},
++{"op": "draw.bool.unionAll", "input": {"drawings": [{"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}]}, "expect": {"draw.drawing": {"area": 100, "bounds": [0, 0, 10, 10]}}},
++{"op": "draw.bool.unionAll", "input": {"drawings": []}, "refuses": "between 1 and 1000", "refusesDe": "1 bis 1000"},
++{"op": "draw.bool.differenceAll", "input": {"drawings": [{"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 5, "width": 10, "height": 10}}]}, "expect": {"draw.drawing": {"area": 25, "bounds": [0, 0, 5, 5]}, "notices": []}},
++{"op": "draw.bool.differenceAll", "input": {"drawings": [{"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}]}, "expect": {"draw.drawing": {"area": 0, "contours": 0}, "notices": ["draw.boolean.empty"]}},
++{"op": "draw.bool.differenceAll", "input": {"drawings": []}, "refuses": "between 1 and 1000", "refusesDe": "1 bis 1000"},
++{"op": "draw.bool.intersectionAll", "input": {"drawings": [{"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 5, "width": 10, "height": 10}}]}, "expect": {"draw.drawing": {"area": 25, "bounds": [5, 5, 5, 5]}, "notices": []}},
++{"op": "draw.bool.intersectionAll", "input": {"drawings": [{"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 50, "y": 0, "width": 10, "height": 10}}]}, "expect": {"draw.drawing": {"area": 0, "contours": 0}, "notices": ["draw.boolean.empty"]}},
++{"op": "draw.bool.intersectionAll", "input": {"drawings": []}, "refuses": "between 1 and 1000", "refusesDe": "1 bis 1000"},
++{"op": "draw.export.svg", "input": {"drawing": {"$draw": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}}}}, "expect": {"svg": {"contains": "fill-rule=\"evenodd\""}}},
++{"op": "draw.export.svg", "input": {"drawing": {"$draw": "draw.style.stroke", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "miterLimit": 10}}}, "expect": {"svg": {"contains": "stroke-miterlimit=\"10\""}}}
+ ]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
+@@ -14,7 +14,7 @@
+ extern crate semio_os_kernel as store;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawPaint, DrawStyle, PathSegment, SemioDrawingSnapshot};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawFillRule, DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawPaint, DrawStyle, PathSegment, SemioDrawingSnapshot};
+ use semio_s_artifact_stdio_semio_drawing::io::refusal::{note_loss, sanitize_drawing, DrawingExportRefusal, DrawingLossCode, Notice, Noticed};
+ use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_svg::{
+@@ -119,6 +119,9 @@
+     if let Some(join) = paint.join {
+         attributes.push(attribute("stroke-linejoin", match join { DrawLineJoin::Miter => "miter", DrawLineJoin::Round => "round", DrawLineJoin::Bevel => "bevel" }));
+     }
++    if paint.fill_rule == Some(DrawFillRule::Evenodd) {
++        attributes.push(attribute("fill-rule", "evenodd"));
++    }
+     if let Some(limit) = paint.miter_limit {
+         attributes.push(attribute("stroke-miterlimit", limit));
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📖️pdf/🔖️1.7/✳️any/🦀️.rs
+@@ -25,7 +25,7 @@
+ use semio_s_artifact_stdio_semio_drawing::io::refusal::{note_loss, DrawingLossCode, Notice, Noticed};
+ use semio_framework_2d::text::DrawingSourceTextMetadata;
+ use semio_s_artifact_stdio_semio_drawing::schema::geometry::{arc_to_cubics, semio_transform_affine};
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawFillRule, DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
+ use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_pdf_lower::standards::v1_7::subsets::base::schema::snapshot::{PdfColorSpace, PdfExtGState, PdfFont, PdfFunction, PdfLineCap, PdfLineJoin, PdfOp, PdfPage, PdfShading, PdfShadingKind, PdfTextString};
+ use semio_s_artifact_stdio_pdf_lower::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
+@@ -36,6 +36,11 @@
+ const SEARCH_FONT: &str = "Helvetica";
+ const INVISIBLE: u32 = 3;
+ 
++/// 🕳️ Whether a style fills by the even-odd rule.
++fn evenodd(style: Option<&DrawStyle>) -> bool {
++    style.and_then(|style| style.paint.as_ref()).is_some_and(|paint| paint.fill_rule == Some(DrawFillRule::Evenodd))
++}
++
+ struct Painter<'a> {
+     styles: &'a [DrawStyle],
+     ops: Vec<PdfOp>,
+@@ -188,7 +193,7 @@
+         self.shadings.push(PdfShading { id: name.clone(), color_space: PdfColorSpace::DeviceRgb, kind, background: None, bbox: None, anti_alias: false, extra: Vec::new() });
+         self.ops.push(PdfOp::Save);
+         self.path(segments);
+-        self.ops.extend([PdfOp::Clip, PdfOp::EndPath]);
++        self.ops.extend([if evenodd(Some(style)) { PdfOp::ClipEvenOdd } else { PdfOp::Clip }, PdfOp::EndPath]);
+         let alpha = (alpha * f64::from(style.opacity.unwrap_or(1.0))).clamp(0.0, 1.0);
+         if let Some(state) = self.alpha_state(alpha, 1.0) {
+             self.ops.push(PdfOp::SetExtGState { name: state });
+@@ -213,7 +218,9 @@
+             let drew = self.path(segments);
+             self.ops.push(match (drew, fill, stroke) {
+                 (false, _, _) => PdfOp::EndPath,
++                (true, true, true) if evenodd(style) => PdfOp::FillStrokeEvenOdd,
+                 (true, true, true) => PdfOp::FillStroke,
++                (true, true, false) if evenodd(style) => PdfOp::FillEvenOdd,
+                 (true, true, false) => PdfOp::Fill,
+                 (true, false, _) => PdfOp::Stroke,
+             });
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🦀️.rs
+@@ -23,7 +23,7 @@
+ 
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+ #[cfg(test)] use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint2, SemioTransform};
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawStyle, SemioDrawingSnapshot};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawFillRule, DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawStyle, SemioDrawingSnapshot};
+ use semio_s_artifact_stdio_semio_drawing::io::refusal::{note_loss, DrawingLossCode, Notice, Noticed};
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::PathSegment;
+ use semio_s_artifact_stdio_semio_drawing::schema::geometry::{Affine, compose_affine, dashed_runs, distance, flatten, semio_transform_affine, transform_point};
+@@ -128,7 +128,7 @@
+     }
+ 
+     /// 🧮️ Visits the winding coverage of every touched pixel and clears the accumulation.
+-    fn resolve(&mut self, mut visit: impl FnMut(usize, usize, f32)) {
++    fn resolve(&mut self, rule: DrawFillRule, mut visit: impl FnMut(usize, usize, f32)) {
+         let stride = self.width + 2;
+         let Some([first_row, last_row, first_column, last_column]) = self.dirty.take() else { return };
+         for row in first_row..=last_row {
+@@ -137,7 +137,11 @@
+                 winding += self.accumulation[row * stride + column];
+                 self.accumulation[row * stride + column] = 0.0;
+                 if column < self.width {
+-                    visit(column, row, winding.abs().min(1.0));
++                    let covered = match rule {
++                        DrawFillRule::Nonzero => winding.abs().min(1.0),
++                        DrawFillRule::Evenodd => 1.0 - (winding.abs() % 2.0 - 1.0).abs(),
++                    };
++                    visit(column, row, covered);
+                 }
+             }
+         }
+@@ -147,14 +151,14 @@
+     fn coverage(&mut self) -> Vec<f32> {
+         let mut mask = vec![0.0; self.width * self.height];
+         let width = self.width;
+-        self.resolve(|column, row, coverage| mask[row * width + column] = coverage);
++        self.resolve(DrawFillRule::Nonzero, |column, row, coverage| mask[row * width + column] = coverage);
+         mask
+     }
+ 
+-    fn composite(&mut self, shade: &Shade, mask: Option<&[f32]>) {
++    fn composite(&mut self, shade: &Shade, mask: Option<&[f32]>, rule: DrawFillRule) {
+         let width = self.width;
+         let mut pixels = std::mem::take(&mut self.premultiplied);
+-        self.resolve(|column, row, coverage| {
++        self.resolve(rule, |column, row, coverage| {
+             let index = row * width + column;
+             let coverage = coverage * mask.map_or(1.0, |mask| mask[index]);
+             if coverage <= 0.0 {
+@@ -403,7 +407,7 @@
+         for subpath in &subpaths {
+             outline(canvas, &subpath.points, matrix);
+         }
+-        canvas.composite(&shade, mask.as_deref());
++        canvas.composite(&shade, mask.as_deref(), paint.and_then(|paint| paint.fill_rule).unwrap_or_default());
+     }
+     if let Some(stroke) = stroke.filter(|_| width > 0.0) {
+         let pen = Pen {
+@@ -422,7 +426,7 @@
+                 }
+             }
+         }
+-        canvas.composite(&Shade::Solid(premultiplied_paint(&stroke, opacity)), mask.as_deref());
++        canvas.composite(&Shade::Solid(premultiplied_paint(&stroke, opacity)), mask.as_deref(), DrawFillRule::Nonzero);
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
+@@ -38,7 +38,7 @@
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioQuaternion;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawLineCap, DrawLineJoin, DrawPaint, DrawStyle, PathSegment, SemioDrawingSnapshot, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawFillRule, DrawLayer, DrawNode, DrawLineCap, DrawLineJoin, DrawPaint, DrawStyle, PathSegment, SemioDrawingSnapshot, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
+ use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_svg::{
+     schema::snapshot::{ transform_ops_to_matrix, CommonAttrs, Matrix2D, PathCommand, SvgElement, ViewBox},
+@@ -204,7 +204,7 @@
+     color.map(|color| SemioRgba { a: color.a * opacity.clamp(0.0, 1.0), ..color })
+ }
+ 
+-/// 🖌️ The caps, joins, miter limit and dashes of an element, stated as attributes or style properties.
++/// 🖌️ The caps, joins, miter limit, fill rule and dashes of an element, stated as attributes or style properties.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn stroke_paint(common: &CommonAttrs) -> Option<DrawPaint> {
+     let property = |name: &str| common.presentation.extra_style.iter().find(|(key, _)| key == name).map(|(_, value)| value.as_str()).or_else(|| common.extra_attrs.iter().find(|attr| attr.name == name).map(|attr| attr.value.as_str())).map(str::trim);
+@@ -212,6 +212,7 @@
+         cap: property("stroke-linecap").and_then(|cap| match cap { "butt" => Some(DrawLineCap::Butt), "round" => Some(DrawLineCap::Round), "square" => Some(DrawLineCap::Square), _ => None }),
+         join: property("stroke-linejoin").and_then(|join| match join { "miter" => Some(DrawLineJoin::Miter), "round" => Some(DrawLineJoin::Round), "bevel" => Some(DrawLineJoin::Bevel), _ => None }),
+         miter_limit: property("stroke-miterlimit").and_then(|limit| limit.parse::<f64>().ok()).filter(|limit| limit.is_finite() && *limit >= 1.0),
++        fill_rule: property("fill-rule").and_then(|rule| (rule == "evenodd").then_some(DrawFillRule::Evenodd)),
+         dash: property("stroke-dasharray").and_then(|dash| dash.split([',', ' ']).filter(|part| !part.is_empty()).map(|part| part.parse::<f64>().ok().filter(|length| length.is_finite() && *length >= 0.0)).collect::<Option<Vec<_>>>()).filter(|dash| dash.iter().any(|length| *length > 0.0)).unwrap_or_default(),
+         ..DrawPaint::default()
+     };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🔗️.graphql
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🔗️.graphql
+@@ -56,6 +56,7 @@
+ 
+ enum DrawLineCap { butt round square }
+ enum DrawLineJoin { miter round bevel }
++enum DrawFillRule { nonzero evenodd }
+ enum DrawGradientKind { linear radial }
+ 
+ type DrawAffine { a: Float! b: Float! c: Float! d: Float! e: Float! f: Float! }
+@@ -73,6 +74,7 @@
+   cap: DrawLineCap
+   join: DrawLineJoin
+   miterLimit: Float
++  fillRule: DrawFillRule
+   dash: [Float!]
+   clip: [PathSegment!]
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🔣️.json
+@@ -819,6 +819,18 @@
+             "label": {
+               "en": "Line join",
+               "de": "Linienverbindung"
++            }
++          }
++        },
++        "fillRule": {
++          "enum": [
++            "nonzero",
++            "evenodd"
++          ],
++          "x-semio-ui": {
++            "label": {
++              "en": "Fill rule",
++              "de": "Füllregel"
+             }
+           }
+         },
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🛰️.proto
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🛰️.proto
+@@ -68,6 +68,7 @@
+   optional double miter_limit = 4; // miterLimit
+   repeated double dash = 5;
+   repeated PathSegment clip = 6;
++  optional string fill_rule = 7; // fillRule: nonzero | evenodd
+ }
+ 
+ message DrawStyle {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🟦️.ts
+@@ -9,12 +9,13 @@
+ export type DrawNode={kind:"path";segments:PathSegment[];style?:string}|{kind:"text";value:string;at:SemioPoint2;style?:string;metadata?:DrawingSourceTextMetadata}|{kind:"group";transform:SemioTransform;children:DrawNode[]}|{kind:"image";at:SemioPoint2;width:Binary64;height:Binary64;mime:string;bytes:Uint8Array};
+ export type DrawLineCap="butt"|"round"|"square";
+ export type DrawLineJoin="miter"|"round"|"bevel";
++export type DrawFillRule="nonzero"|"evenodd";
+ export type DrawPaintPoint={x:number;y:number};
+ export type DrawPaintSegment={kind:"moveTo"|"lineTo";to:DrawPaintPoint}|{kind:"cubicTo";c1:DrawPaintPoint;c2:DrawPaintPoint;to:DrawPaintPoint}|{kind:"quadTo";c:DrawPaintPoint;to:DrawPaintPoint}|{kind:"arcTo";rx:number;ry:number;xRotation:number;largeArc:boolean;sweep:boolean;to:DrawPaintPoint}|{kind:"close"};
+ export type DrawGradientStop={offset:number;color:{r:number;g:number;b:number;a:number}};
+ export type DrawGradient={kind:"linear"|"radial";start:DrawPaintPoint;end:DrawPaintPoint;radius:number;stops:DrawGradientStop[];transform?:{a:number;b:number;c:number;d:number;e:number;f:number}};
+ /** 🖌️ Paint beyond solid colours and width, carried as plain JSON numbers exactly as its stored JSON value. */
+-export type DrawPaint={gradient?:DrawGradient;cap?:DrawLineCap;join?:DrawLineJoin;miterLimit?:number;dash?:number[];clip?:DrawPaintSegment[]};
++export type DrawPaint={gradient?:DrawGradient;cap?:DrawLineCap;join?:DrawLineJoin;miterLimit?:number;fillRule?:DrawFillRule;dash?:number[];clip?:DrawPaintSegment[]};
+ export interface DrawStyle{name:string;fill?:SemioRgba;stroke?:SemioRgba;strokeWidth?:Binary64;opacity?:Binary32;paint?:DrawPaint}
+ export interface DrawLayer{id:string;name:string;visible:boolean;root:DrawNode}
+ export interface DrawCanvas{width:Binary64;height:Binary64;background?:SemioRgba}
+@@ -93,8 +94,8 @@
+   const channels=(v:unknown,where:string)=>{const r=object(v,where,["r","g","b","a"]);return{r:number(r.r,where+".r"),g:number(r.g,where+".g"),b:number(r.b,where+".b"),a:number(r.a,where+".a")};};
+   const segment=(v:unknown,where:string):DrawPaintSegment=>{const r=stdioSemioV1DrawingSnapshotGuardObject(v,where),kind=stdioSemioV1DrawingSnapshotGuardMember(r.kind,where+".kind",["moveTo","lineTo","cubicTo","quadTo","arcTo","close"] as const);exactFields(r,where,segmentFields[kind]!);switch(kind){case"moveTo":case"lineTo":return{kind,to:point(r.to,where+".to")};case"cubicTo":return{kind,c1:point(r.c1,where+".c1"),c2:point(r.c2,where+".c2"),to:point(r.to,where+".to")};case"quadTo":return{kind,c:point(r.c,where+".c"),to:point(r.to,where+".to")};case"arcTo":return{kind,rx:number(r.rx,where+".rx"),ry:number(r.ry,where+".ry"),xRotation:number(r.xRotation,where+".xRotation"),largeArc:stdioSemioV1DrawingSnapshotGuardBoolean(r.largeArc,where+".largeArc"),sweep:stdioSemioV1DrawingSnapshotGuardBoolean(r.sweep,where+".sweep"),to:point(r.to,where+".to")};default:return{kind};}};
+   const gradient=(v:unknown,where:string):DrawGradient=>{const r=object(v,where,["kind","start","end","radius","stops","transform"]),m=r.transform===undefined?undefined:object(r.transform,where+".transform",["a","b","c","d","e","f"]);return{kind:stdioSemioV1DrawingSnapshotGuardMember(r.kind,where+".kind",["linear","radial"] as const),start:point(r.start,where+".start"),end:point(r.end,where+".end"),radius:number(r.radius,where+".radius"),stops:r.stops===undefined?[]:list(r.stops,where+".stops").map((stop,i)=>{const s=object(stop,where+".stops["+i+"]",["offset","color"]);return{offset:number(s.offset,where+".offset"),color:channels(s.color,where+".color")};}),...(m===undefined?{}:{transform:{a:number(m.a,where),b:number(m.b,where),c:number(m.c,where),d:number(m.d,where),e:number(m.e,where),f:number(m.f,where)}})};};
+-  const r=object(value,at,["gradient","cap","join","miterLimit","dash","clip"]);
+-  return{...(r.gradient===undefined?{}:{gradient:gradient(r.gradient,at+".gradient")}),...(r.cap===undefined?{}:{cap:stdioSemioV1DrawingSnapshotGuardMember(r.cap,at+".cap",["butt","round","square"] as const)}),...(r.join===undefined?{}:{join:stdioSemioV1DrawingSnapshotGuardMember(r.join,at+".join",["miter","round","bevel"] as const)}),...(r.miterLimit===undefined?{}:{miterLimit:number(r.miterLimit,at+".miterLimit")}),...(r.dash===undefined?{}:{dash:list(r.dash,at+".dash").map((d,i)=>number(d,at+".dash["+i+"]"))}),...(r.clip===undefined?{}:{clip:list(r.clip,at+".clip").map((s,i)=>segment(s,at+".clip["+i+"]"))})};
++  const r=object(value,at,["gradient","cap","join","miterLimit","fillRule","dash","clip"]);
++  return{...(r.gradient===undefined?{}:{gradient:gradient(r.gradient,at+".gradient")}),...(r.cap===undefined?{}:{cap:stdioSemioV1DrawingSnapshotGuardMember(r.cap,at+".cap",["butt","round","square"] as const)}),...(r.join===undefined?{}:{join:stdioSemioV1DrawingSnapshotGuardMember(r.join,at+".join",["miter","round","bevel"] as const)}),...(r.miterLimit===undefined?{}:{miterLimit:number(r.miterLimit,at+".miterLimit")}),...(r.fillRule===undefined?{}:{fillRule:stdioSemioV1DrawingSnapshotGuardMember(r.fillRule,at+".fillRule",["nonzero","evenodd"] as const)}),...(r.dash===undefined?{}:{dash:list(r.dash,at+".dash").map((d,i)=>number(d,at+".dash["+i+"]"))}),...(r.clip===undefined?{}:{clip:list(r.clip,at+".clip").map((s,i)=>segment(s,at+".clip["+i+"]"))})};
+ }
+ export function parseDrawCanvas(value:unknown,at="$"):DrawCanvas{const r=stdioSemioV1DrawingSnapshotGuardObject(value,at);exactFields(r,at,["width","height","background"]);return{width:parseBinary64(r.width),height:parseBinary64(r.height),background:r.background===undefined?undefined:parseSemioRgba(r.background)};}
+ export function parseDrawLayer(value: unknown, at = "$"): DrawLayer {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/📸️snapshot/🦀️.rs
+@@ -110,6 +110,16 @@
+     Miter,
+     Round,
+     Bevel,
++}
++
++/// 🕳️ Which points a closed outline fills (SVG `fill-rule`); absent means nonzero.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive, semio_framework_dsl_record_derive::DslScalar, semio_framework_dsl_record_derive::DslReceiving)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub enum DrawFillRule {
++    #[default]
++    Nonzero,
++    Evenodd,
+ }
+ 
+ /// 🌈️ The geometry of a gradient: along the line `start`-`end`, or out from `start` to `radius`.
+@@ -162,6 +172,8 @@
+     pub join: Option<DrawLineJoin>,
+     #[value(default, skip_serializing_if = "Option::is_none")]
+     pub miter_limit: Option<f64>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub fill_rule: Option<DrawFillRule>,
+     #[value(default, skip_serializing_if = "Vec::is_empty")]
+     pub dash: Vec<f64>,
+     #[value(default, skip_serializing_if = "Vec::is_empty")]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🧬️schema/🛰️.proto
+@@ -25,6 +25,7 @@
+   optional double miter_limit = 4; // miterLimit
+   repeated double dash = 5;
+   repeated PathSegment clip = 6;
++  optional string fill_rule = 7; // fillRule: nonzero | evenodd
+ }
+ 
+ message DrawStyle {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs
+@@ -43,7 +43,7 @@
+     DrawingHandle, DrawingKernel, DrawingKind, DrawingNode, DrawingPackRead, DrawingReadState, DrawingReadStep,
+     DrawingScene, DrawingStore, DrawingTextDecimal, DrawingTextRead, DrawingTextSource, DrawingTextTransfer,
+     DrawingTextTransferOutput, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step,
+-    drawing_text_take, encode_rectangle_projection, export_pdf_json, export_svg_json, FillStyle, GradientStop,
++    drawing_text_take, encode_rectangle_projection, export_pdf_json, export_svg_json, FillRule, FillStyle, GradientStop,
+     LineCap, LineJoin, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY, render_scene_json,
+     retain_drawing_handles, begin_drawing_claim, claim_drawing_handles, SceneNode, StrokeStyle, TextSceneView, with_drawing_kernel,
+ };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧪️tests/🦀️.rs
+@@ -13,7 +13,7 @@
+         kind: DrawingKind::Text,
+         node: DrawingNode::Text { x: 10.0, y: 20.0, content, size: 14.0, family: DrawingFontFamily::NotoEmoji },
+         transform: Affine2D([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]),
+-        fill: None, stroke: None, clip: None, opacity: 1.0,
++        fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None,
+     };
+     let mut store = DrawingStore::new();
+     let handle = store.derive_node(node).unwrap();
+@@ -30,7 +30,7 @@
+ fn text_read_hands_back_original_lease_and_rejects_stale_store() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+     let mut store = DrawingStore::new();
+-    let handle = store.derive_node(StoredNode { kind: DrawingKind::Text, node: DrawingNode::Text { x: 10.0, y: 20.0, content: fixture["text"]["content"].as_str().unwrap().into(), size: 14.0, family: DrawingFontFamily::NotoEmoji }, transform: Affine2D([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]), fill: None, stroke: None, clip: None, opacity: 1.0 }).unwrap();
++    let handle = store.derive_node(StoredNode { kind: DrawingKind::Text, node: DrawingNode::Text { x: 10.0, y: 20.0, content: fixture["text"]["content"].as_str().unwrap().into(), size: 14.0, family: DrawingFontFamily::NotoEmoji }, transform: Affine2D([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]), fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None }).unwrap();
+     let key: [u8; 64] = handle.as_str().as_bytes().try_into().unwrap();
+     let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65536, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 256 };
+     let mut bank = EffectBank::new(Wallet::new(grant, 1_000_000));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🦀️.rs
+@@ -93,7 +93,7 @@
+ /// 🖼️ Projects an authored rectangle node, or `None` when any style or placement is not portable.
+ pub(in crate::store_and_geometry) fn rectangle_view(node: &StoredNode) -> Option<RectangleView> {
+     let DrawingNode::Rect { x, y, width, height } = &node.node else { return None };
+-    (node.transform == Affine2D::identity() && node.clip.is_none() && node.opacity == 1.0).then_some(())?;
++    (node.transform == Affine2D::identity() && node.clip.is_none() && node.opacity == 1.0 && node.fill_rule.is_none() && node.miter_limit.is_none()).then_some(())?;
+     Some(RectangleView { x: *x, y: *y, width: *width, height: *height, fill: portable_fill(&node.fill)?, stroke: portable_stroke(&node.stroke)? })
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔣️rectangle-pack/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔣️rectangle-pack/🦀️.rs
+@@ -51,7 +51,7 @@
+             return Err(ValueError::invariant("rectangle encoding work was refused after preflight"));
+         }
+         let [x, y, width, height] = self.rect;
+-        let node = StoredNode { kind: DrawingKind::Rect, node: DrawingNode::Rect { x, y, width, height }, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0 };
++        let node = StoredNode { kind: DrawingKind::Rect, node: DrawingNode::Rect { x, y, width, height }, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None };
+         let mut output = Buffer { bytes: &mut self.bytes, len: 0 };
+         serde_json::to_writer(&mut output, &node).map_err(|_| ValueError::invariant("rectangle pack exceeded fixed wire bound"))?;
+         self.len = output.len;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🗄️store-and-geometry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🗄️store-and-geometry/🦀️.rs
+@@ -15,11 +15,13 @@
+     stroke: Option<StrokeStyle>,
+     opacity: f64,
+     clip: Option<Vec<semio_framework_2d::PathSegment>>,
++    fill_rule: Option<FillRule>,
++    miter_limit: Option<f64>,
+ }
+ 
+ impl Default for Inherited {
+     fn default() -> Self {
+-        Self { fill: None, stroke: None, opacity: 1.0, clip: None }
++        Self { fill: None, stroke: None, opacity: 1.0, clip: None, fill_rule: None, miter_limit: None }
+     }
+ }
+ 
+@@ -104,7 +106,7 @@
+     }
+ 
+     pub(super) fn register(&mut self, kind: DrawingKind, node: DrawingNode) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+-        self.derive_node(StoredNode { kind, node, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0 })
++        self.derive_node(StoredNode { kind, node, transform: Affine2D::identity(), fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None })
+     }
+ 
+     pub(super) fn fork(&mut self, source: &DrawingHandle) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+@@ -218,12 +220,12 @@
+         if clip.as_ref().is_some_and(Vec::is_empty) {
+             return Ok(());
+         }
+-        let style = Inherited { fill: entry.fill.or_else(|| inherited.fill.clone()), stroke: entry.stroke.or_else(|| inherited.stroke.clone()), opacity: inherited.opacity * entry.opacity, clip };
++        let style = Inherited { fill: entry.fill.or_else(|| inherited.fill.clone()), stroke: entry.stroke.or_else(|| inherited.stroke.clone()), opacity: inherited.opacity * entry.opacity, clip, fill_rule: entry.fill_rule.or(inherited.fill_rule), miter_limit: entry.miter_limit.or(inherited.miter_limit) };
+         match entry.node {
+             DrawingNode::Group { children } => children.iter().try_for_each(|child| self.flatten_handle(&DrawingHandle(child.clone()), transform, &style, depth + 1, visits, out)),
+             node => {
+                 let fill = style.fill.or_else(|| matches!(node, DrawingNode::Text { .. }).then(|| FillStyle::Solid { color: [0.0, 0.0, 0.0, 1.0] }));
+-                out.push(SceneNode { transform, node, fill, stroke: style.stroke, opacity: style.opacity, clip: style.clip });
++                out.push(SceneNode { transform, node, fill, stroke: style.stroke, opacity: style.opacity, clip: style.clip, fill_rule: style.fill_rule, miter_limit: style.miter_limit });
+                 Ok(())
+             }
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🦀️.rs
+@@ -28,7 +28,7 @@
+ #[path = "🧭️kernel-types-and-path-segments/🦀️.rs"]
+ mod kernel_types_and_path_segments;
+ pub use kernel_types_and_path_segments::{
+-    Affine2D, DrawingFontFamily, DrawingHandle, DrawingKind, DrawingNode, DrawingScene, FillStyle, GradientStop,
++    Affine2D, DrawingFontFamily, DrawingHandle, DrawingKind, DrawingNode, DrawingScene, FillRule, FillStyle, GradientStop,
+     LineCap, LineJoin, SceneNode, StrokeStyle,
+ };
+ use kernel_types_and_path_segments::{optional_path_segments, PathSegmentJson};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🔬️drawing-kernel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🔬️drawing-kernel/🦀️.rs
+@@ -470,7 +470,7 @@
+ 
+     let segments_fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap();
+     let segments = serde_json::from_value::<Vec<PathSegmentJson>>(segments_fixture["segments"].clone()).unwrap().into_iter().map(Into::into).collect();
+-    let scene = DrawingScene { width: 512.0, height: 512.0, nodes: vec![SceneNode { transform: Affine2D::identity(), node: DrawingNode::Path { segments }, fill: None, stroke: None, opacity: 1.0, clip: None }] };
++    let scene = DrawingScene { width: 512.0, height: 512.0, nodes: vec![SceneNode { transform: Affine2D::identity(), node: DrawingNode::Path { segments }, fill: None, stroke: None, opacity: 1.0, clip: None, fill_rule: None, miter_limit: None }] };
+     let svg = serialize_svg(&scene);
+     assert_eq!(svg, fixture["allSegmentsSvg"].as_str().unwrap());
+     assert!(oracle_segments(&svg) >= 6);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧭️kernel-types-and-path-segments/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧭️kernel-types-and-path-segments/🦀️.rs
+@@ -88,6 +88,18 @@
+     Miter,
+     Round,
+     Bevel,
++}
++
++/// 🕳️ Which points a closed outline paints (SVG `fill-rule`); absent means nonzero.
++///
++/// @see https://www.w3.org/TR/SVG11/painting.html#FillRuleProperty
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, ToValue, FromValue)]
++#[serde(rename_all = "camelCase")]
++#[value(rename_all = "camelCase")]
++pub enum FillRule {
++    #[default]
++    Nonzero,
++    Evenodd,
+ }
+ 
+ /// 📐️ Affine 2D transform `[a,b,c,d,e,f]` mapping `(x,y)` to `(a*x+c*y+e, b*x+d*y+f)`.
+@@ -199,6 +211,10 @@
+     pub opacity: f64,
+     #[serde(default, skip_serializing_if = "Option::is_none", with = "optional_path_segments")]
+     pub clip: Option<Vec<semio_framework_2d::PathSegment>>,
++    #[serde(default, rename = "fillRule", skip_serializing_if = "Option::is_none")]
++    pub fill_rule: Option<FillRule>,
++    #[serde(default, rename = "miterLimit", skip_serializing_if = "Option::is_none")]
++    pub miter_limit: Option<f64>,
+ }
+ 
+ fn default_opacity() -> f64 {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧰️kernel-trait-and-engine/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧰️kernel-trait-and-engine/🦀️.rs
+@@ -120,6 +120,10 @@
+     #[serde(default, with = "optional_path_segments")]
+     pub(super) clip: Option<Vec<semio_framework_2d::PathSegment>>,
+     pub(super) opacity: f64,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub(super) fill_rule: Option<FillRule>,
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub(super) miter_limit: Option<f64>,
+ }
+ 
+ impl StoredNode {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧱️kernel-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧱️kernel-impl/🦀️.rs
+@@ -191,6 +191,22 @@
+         DrawingBoolean::new(handles.iter().map(|handle| self.operand(handle)).collect::<Result<Vec<_>, _>>()?, operation)
+     }
+ 
++    /// 🕳️ Sets which points of the outlines are inside, for painting, clipping and booleans.
++    pub fn set_fill_rule(&mut self, handle: &DrawingHandle, rule: FillRule) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
++        self.with_mutated(handle, |entry| entry.fill_rule = Some(rule))
++    }
++
++    /// 📐️ Sets how long a miter join may grow in stroke widths before it is bevelled; `None` is the SVG default of 4.
++    pub fn set_miter_limit(&mut self, handle: &DrawingHandle, limit: Option<f64>) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
++        limit.into_iter().try_for_each(|limit| refusal::positive("miterLimit", limit))?;
++        self.with_mutated(handle, |entry| entry.miter_limit = limit)
++    }
++
++    /// 🧽️ The nonzero outlines of the area that segments paint under a fill rule.
++    pub fn nonzero_outlines(&self, segments: &[semio_framework_2d::PathSegment], rule: FillRule) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
++        boolean_operands(vec![ruled(operand(segments.to_vec(), Affine2D::identity()), Some(rule))], "union")
++    }
++
+     /// 🎁️ Stores the result of a finished [`DrawingBoolean`] as a path drawing.
+     pub fn finish_boolean(&mut self, boolean: &DrawingBoolean) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+         self.register(DrawingKind::Path, DrawingNode::Path { segments: boolean.segments()?.to_vec() })
+@@ -210,7 +226,7 @@
+                 if matches!(leaf.node, DrawingNode::Text { .. }) {
+                     return Err(DrawingRefusal::TextOutline.into());
+                 }
+-                let shape = operand(DrawingStore::node_to_segments(&leaf.node), leaf.transform);
++                let shape = ruled(operand(DrawingStore::node_to_segments(&leaf.node), leaf.transform), leaf.fill_rule);
+                 match leaf.clip {
+                     Some(clip) => Ok(operand(boolean_operands(vec![shape, operand(clip, leaf.transform)], "intersection")?, Affine2D::identity())),
+                     None => Ok(shape),
+@@ -232,8 +248,12 @@
+ 
+     /// 🔲️ The area a drawing covers, as one path in its parent space.
+     fn region(&self, handle: &DrawingHandle) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
+-        let operand = self.operand(handle)?;
+-        Ok(transform_segments(&operand.segments, Affine2D(operand.transform)))
++        let shape = self.operand(handle)?;
++        let shape = match shape.fill_rule {
++            semio_framework_2d::booleans::BooleanFillRule::Evenodd => operand(boolean_operands(vec![shape], "union")?, Affine2D::identity()),
++            _ => shape,
++        };
++        Ok(transform_segments(&shape.segments, Affine2D(shape.transform)))
+     }
+ }
+ // #endregion 🔖️KernelImpl
+@@ -249,6 +269,15 @@
+     PathBooleanOperand { segments, transform: transform.0, tolerance: (diagonal * 5e-4).clamp(1e-6, BOOLEAN_TOLERANCE), fill_rule: semio_framework_2d::booleans::BooleanFillRule::Nonzero }
+ }
+ 
++/// 🕳️ An operand under the fill rule of its drawing.
++fn ruled(operand: PathBooleanOperand, rule: Option<FillRule>) -> PathBooleanOperand {
++    use semio_framework_2d::booleans::BooleanFillRule;
++    match rule {
++        Some(FillRule::Evenodd) => PathBooleanOperand { fill_rule: BooleanFillRule::Evenodd, ..operand },
++        _ => operand,
++    }
++}
++
+ /// 🤝️ The overlap of two paths of one local space, flattened finely enough for a placement stretching by `stretch`.
+ pub(super) fn intersect_paths(a: Vec<semio_framework_2d::PathSegment>, b: Vec<semio_framework_2d::PathSegment>, stretch: f64) -> Result<Vec<semio_framework_2d::PathSegment>, semio_framework_2d::DrawingError> {
+     let operands = [a, b].map(|segments| {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧾️svg-and-pdf-export/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧾️svg-and-pdf-export/🦀️.rs
+@@ -19,6 +19,11 @@
+ }
+ // #endregion 🔖️Style
+ 
++/// 🕳️ Whether a node paints by the even-odd rule.
++fn evenodd(node: &SceneNode) -> bool {
++    node.fill_rule == Some(FillRule::Evenodd)
++}
++
+ // #region 🔖️Svg
+ fn color_css(color: [f64; 4]) -> String {
+     let [r, g, b] = [0, 1, 2].map(|channel| (color[channel] * 255.0).round().clamp(0.0, 255.0) as u8);
+@@ -86,6 +91,9 @@
+     let cap = match stroke.cap { LineCap::Butt => "butt", LineCap::Round => "round", LineCap::Square => "square" };
+     let join = match stroke.join { LineJoin::Miter => "miter", LineJoin::Round => "round", LineJoin::Bevel => "bevel" };
+     let _ = write!(out, r#" stroke="{}" stroke-width="{}" stroke-linecap="{cap}" stroke-linejoin="{join}""#, color_css(stroke.color), stroke.width);
++    if let Some(limit) = node.miter_limit {
++        let _ = write!(out, r#" stroke-miterlimit="{limit}""#);
++    }
+     if let Some(dash) = painted_dash(stroke) {
+         let _ = write!(out, r#" stroke-dasharray="{dash}""#);
+     }
+@@ -139,6 +147,9 @@
+         let [a, b, c, d, e, f] = node.transform.0;
+         let mut attributes = String::new();
+         svg_stroke(&mut attributes, node);
++        if evenodd(node) && !matches!(node.node, DrawingNode::Text { .. }) {
++            attributes.push_str(r#" fill-rule="evenodd""#);
++        }
+         if node.opacity != 1.0 {
+             let _ = write!(attributes, r#" opacity="{}""#, node.opacity);
+         }
+@@ -267,10 +278,10 @@
+     out.push_str("ET\n");
+ }
+ 
+-fn pdf_stroke_state(out: &mut String, stroke: &StrokeStyle) {
++fn pdf_stroke_state(out: &mut String, stroke: &StrokeStyle, miter_limit: Option<f64>) {
+     let cap = match stroke.cap { LineCap::Butt => 0, LineCap::Round => 1, LineCap::Square => 2 };
+     let join = match stroke.join { LineJoin::Miter => 0, LineJoin::Round => 1, LineJoin::Bevel => 2 };
+-    let _ = writeln!(out, "{} RG\n{} w\n{cap} J\n{join} j\n4 M", components(stroke.color, 0..3), stroke.width);
++    let _ = writeln!(out, "{} RG\n{} w\n{cap} J\n{join} j\n{} M", components(stroke.color, 0..3), stroke.width, miter_limit.unwrap_or(4.0));
+     if let Some(dash) = painted_dash(stroke) {
+         let _ = writeln!(out, "[{dash}] 0 d");
+     }
+@@ -342,14 +353,14 @@
+                     Some((x, y, content, size)) => pdf_text(out, x, y, content, size, 7),
+                     None => {
+                         pdf_path(out, &segments);
+-                        out.push_str("W n\n");
++                        out.push_str(if evenodd(node) { "W* n\n" } else { "W n\n" });
+                     }
+                 }
+                 let _ = write!(self.shadings, " /S{index} {}", pdf_shading(gradient, "DeviceRGB", 0..3));
+                 let _ = writeln!(out, "/S{index} sh\nQ");
+                 if let Some(stroke) = stroke {
+                     self.alpha(out, format_args!("H{index}"), 1.0, stroke_alpha);
+-                    pdf_stroke_state(out, stroke);
++                    pdf_stroke_state(out, stroke, node.miter_limit);
+                     match text {
+                         Some((x, y, content, size)) => pdf_text(out, x, y, content, size, 1),
+                         None => {
+@@ -369,13 +380,13 @@
+                     let _ = writeln!(out, "{} rg", components(color, 0..3));
+                 }
+                 if let Some(stroke) = stroke {
+-                    pdf_stroke_state(out, stroke);
++                    pdf_stroke_state(out, stroke, node.miter_limit);
+                 }
+                 match text {
+                     Some((x, y, content, size)) => pdf_text(out, x, y, content, size, match (color, stroke) { (Some(_), Some(_)) => 2, (None, _) => 1, _ => 0 }),
+                     None => {
+                         pdf_path(out, &segments);
+-                        out.push_str(match (color, stroke) { (Some(_), Some(_)) => "B\n", (Some(_), None) => "f\n", _ => "S\n" });
++                        out.push_str(match (color, stroke) { (Some(_), Some(_)) if evenodd(node) => "B*\n", (Some(_), Some(_)) => "B\n", (Some(_), None) if evenodd(node) => "f*\n", (Some(_), None) => "f\n", _ => "S\n" });
+                     }
+                 }
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs
+@@ -146,7 +146,7 @@
+                 Some(lengths) => lengths.as_array()?.iter().map(|length| finite(length).filter(|length| *length >= 0.0)).collect::<Option<Vec<_>>>()?,
+                 None => Vec::new(),
+             };
+-            Value::Object([("cap".into(), cap.into()), ("join".into(), join.into()), ("color".into(), values(&rgba(stroke.get("color")?)?)), ("width".into(), width.into()), ("dash".into(), values(&dash))].into_iter().collect())
++            Value::Object([("cap".into(), cap.into()), ("join".into(), join.into()), ("color".into(), values(&rgba(stroke.get("color")?)?)), ("width".into(), width.into()), ("dash".into(), values(&dash)), ("miterLimit".into(), Value::from(4.0))].into_iter().collect())
+         }
+     };
+     let opacity = unit(field("opacity")?)?;
+@@ -201,8 +201,16 @@
+         .collect()
+ }
+ 
+-/// 🧱️ One canvas layer per flattened kernel scene node, painted by the kernel's nonzero rule inside the node's clip; a node
+-/// whose clip cannot be placed stays hidden.
++/// 📐️ The stroke of a scene node with its miter limit: SVG's 4 unless stated, never the canvas default of 10.
++fn preview_stroke(node: &semio_framework_pack_json::Value) -> semio_framework_pack_json::Value {
++    use semio_framework_pack_json::Value;
++    let Some(mut stroke) = node.get("stroke").and_then(Value::as_object).cloned() else { return Value::Null };
++    stroke.insert("miterLimit", node.get("miterLimit").cloned().unwrap_or_else(|| Value::from(4.0)));
++    Value::Object(stroke)
++}
++
++/// 🧱️ One canvas layer per flattened kernel scene node, painted by the node's fill rule and miter limit inside its clip; a
++/// node whose clip cannot be placed stays hidden.
+ fn scene_layers_from_nodes(nodes: &[semio_framework_pack_json::Value], handle: &str, prefix: &str) -> Vec<semio_framework_pack_json::Value> {
+     nodes
+         .iter()
+@@ -216,12 +224,12 @@
+             object.insert("transform", semio_framework_pack_json::Value::from(transform));
+             object.insert("segments", semio_framework_pack_json::Value::from(path_segments_from_node(node_body)));
+             object.insert("fill", node.get("fill").cloned().unwrap_or(semio_framework_pack_json::Value::Null));
+-            object.insert("stroke", node.get("stroke").cloned().unwrap_or(semio_framework_pack_json::Value::Null));
++            object.insert("stroke", preview_stroke(node));
+             object.insert("opacity", semio_framework_pack_json::Value::from(node.get("opacity").and_then(|entry| entry.as_f64()).unwrap_or(1.0)));
+             object.insert("blendMode", semio_framework_pack_json::Value::from("normal"));
+             object.insert("visible", semio_framework_pack_json::Value::from(true));
+             object.insert("needsKernel", semio_framework_pack_json::Value::from(false));
+-            object.insert("fillRule", semio_framework_pack_json::Value::from("nonzero"));
++            object.insert("fillRule", semio_framework_pack_json::Value::from(node.get("fillRule").and_then(|rule| rule.as_str()).unwrap_or("nonzero")));
+             if let Some(clip) = node.get("clip").and_then(|clip| clip.as_array()) {
+                 let mut path = semio_framework_pack_json::Object::new();
+                 path.insert("segments", semio_framework_pack_json::Value::from(placed_clip(clip, matrix)?));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🖼️scene-layers.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🖼️scene-layers.test.ts
+@@ -36,7 +36,7 @@
+   const text = row.node.node.kind === "text";
+   const calls = painted({ ...row.layer, clipPaths: row.layer.clipPaths ?? undefined, ...(text ? { x: 2, y: 8, text: { content: "A", size: 12, fontFamily: "Anta" } } : { segments: row.node.node.segments }) });
+   expect(calls.filter(([name]) => name === "clip").map((call) => call[2])).toEqual(clip ? ["nonzero"] : []);
+-  expect(calls.filter(([name]) => name === "fill").map((call) => call[2])).toEqual(!text && row.layer.fill ? ["nonzero"] : []);
++  expect(calls.filter(([name]) => name === "fill").map((call) => call[2])).toEqual(!text && row.layer.fill ? [row.layer.fillRule] : []);
+   expect(calls.some(([name]) => name === "fillText")).toBe(text && row.layer.fill !== null);
+   expect(calls.some(([name]) => name === "strokeText")).toBe(text && row.layer.stroke !== null);
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🧫️fixtures/🖼️scene-layers/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🧫️fixtures/🖼️scene-layers/🔣️.json
+@@ -300,7 +300,8 @@
+           "dash": [
+             3,
+             1
+-          ]
++          ],
++          "miterLimit": 4
+         },
+         "opacity": 0.25,
+         "fillRule": "nonzero",
+@@ -358,10 +359,109 @@
+           "dash": [
+             3,
+             1
+-          ]
++          ],
++          "miterLimit": 4
+         },
+         "opacity": 1,
+         "fillRule": "nonzero",
++        "clipPaths": null
++      }
++    },
++    {
++      "name": "evenodd-and-miter-limit-survive",
++      "node": {
++        "node": {
++          "kind": "path",
++          "segments": [
++            {
++              "kind": "move",
++              "to": [
++                0,
++                0
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                4,
++                0
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                4,
++                4
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                0,
++                4
++              ]
++            },
++            {
++              "kind": "close"
++            }
++          ]
++        },
++        "transform": [
++          1,
++          0,
++          0,
++          1,
++          0,
++          0
++        ],
++        "fill": {
++          "kind": "solid",
++          "color": [
++            1,
++            0,
++            0,
++            1
++          ]
++        },
++        "opacity": 1,
++        "fillRule": "evenodd",
++        "miterLimit": 10,
++        "stroke": {
++          "color": [
++            0,
++            0,
++            1,
++            1
++          ],
++          "width": 2,
++          "cap": "butt",
++          "join": "miter"
++        }
++      },
++      "layer": {
++        "fill": {
++          "kind": "solid",
++          "color": [
++            1,
++            0,
++            0,
++            1
++          ]
++        },
++        "stroke": {
++          "color": [
++            0,
++            0,
++            1,
++            1
++          ],
++          "width": 2,
++          "cap": "butt",
++          "join": "miter",
++          "miterLimit": 10
++        },
++        "opacity": 1,
++        "fillRule": "evenodd",
+         "clipPaths": null
+       }
+     }
+@@ -422,7 +522,8 @@
+             1
+           ],
+           "width": 2,
+-          "dash": []
++          "dash": [],
++          "miterLimit": 4
+         },
+         "opacity": 0.5
+       }
+@@ -469,7 +570,8 @@
+             1
+           ],
+           "width": 2,
+-          "dash": []
++          "dash": [],
++          "miterLimit": 4
+         },
+         "opacity": 0.5
+       }

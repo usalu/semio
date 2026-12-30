@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "exact binary success",
+      "source": "AAEC/w==",
+      "steps": [
+        "open",
+        "write",
+        "prepare",
+        "commit",
+        "focus-return"
+      ],
+      "expected": {
+        "bytes": "AAEC/w==",
+        "status": "delivered",
+        "progress": 4,
+        "cleanup": "none",
+        "focus": "trigger"
+      }
+    },
+    {
+      "name": "empty file success",
+      "source": "",
+      "steps": [
+        "open",
+        "write",
+        "prepare",
+        "commit",
+        "focus-return"
+      ],
+      "expected": {
+        "bytes": "",
+        "status": "delivered",
+        "progress": 0,
+        "cleanup": "none",
+        "focus": "trigger"
+      }
+    },
+    {
+      "name": "cancel after page then cleanup",
+      "source": "AAEC/w==",
+      "steps": [
+        "open",
+        "write",
+        "cancel",
+        "cleanup-ok",
+        "focus-return"
+      ],
+      "expected": {
+        "bytes": null,
+        "status": "cancelled",
+        "progress": 4,
+        "cleanup": "closed",
+        "focus": "trigger"
+      }
+    },
+    {
+      "name": "cleanup failure remains observable",
+      "source": "AAEC/w==",
+      "steps": [
+        "open",
+        "write",
+        "cancel",
+        "cleanup-fail",
+        "focus-away"
+      ],
+      "expected": {
+        "bytes": null,
+        "status": "unconfirmed",
+        "progress": 4,
+        "cleanup": "pending",
+        "focus": "other"
+      }
+    },
+    {
+      "name": "retry exact owner after cleanup failure",
+      "source": "AAEC/w==",
+      "steps": [
+        "open",
+        "write",
+        "cancel",
+        "cleanup-fail",
+        "cleanup-ok",
+        "cleanup-ok",
+        "focus-return"
+      ],
+      "expected": {
+        "bytes": null,
+        "status": "cancelled",
+        "progress": 4,
+        "cleanup": "closed",
+        "focus": "trigger"
+      }
+    },
+    {
+      "name": "stale owner rejects final publish",
+      "source": "AAEC/w==",
+      "steps": [
+        "open",
+        "write",
+        "prepare",
+        "replace-owner",
+        "commit",
+        "cleanup-ok",
+        "focus-away"
+      ],
+      "expected": {
+        "bytes": null,
+        "status": "cancelled",
+        "progress": 4,
+        "cleanup": "closed",
+        "focus": "other"
+      }
+    }
+  ]
+}

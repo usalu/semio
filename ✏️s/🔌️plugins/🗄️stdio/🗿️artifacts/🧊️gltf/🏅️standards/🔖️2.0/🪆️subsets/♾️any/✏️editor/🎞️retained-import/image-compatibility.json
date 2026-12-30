@@ -1,0 +1,11 @@
+{"cases":[
+ {"name":"empty","image":0,"webp":false,"textures":[],"compatible":true},
+ {"name":"png-core","image":0,"webp":false,"textures":[{"source":0}],"compatible":true},
+ {"name":"webp-core","image":0,"webp":true,"textures":[{"source":0}],"compatible":false},
+ {"name":"webp-extension","image":0,"webp":true,"textures":[{"extensions":{"EXT_texture_webp":{"source":0}}}],"compatible":true},
+ {"name":"png-extension","image":0,"webp":false,"textures":[{"extensions":{"EXT_texture_webp":{"source":0}}}],"compatible":false},
+ {"name":"other-image","image":0,"webp":false,"textures":[{"extensions":{"EXT_texture_webp":{"source":1}}}],"compatible":true},
+ {"name":"fractional","image":0,"webp":false,"textures":[{"extensions":{"EXT_texture_webp":{"source":0.5}}}],"compatible":true},
+ {"name":"other-members","image":2,"webp":false,"textures":[{"extensions":{"other":{},"EXT_texture_webp":{"other":0,"source":2}}}],"compatible":false},
+ {"name":"late-match","image":0,"webp":true,"textures":[{}, {"source":1}, {"source":0}],"compatible":false}
+]}

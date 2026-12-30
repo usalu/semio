@@ -1,0 +1,5 @@
+# Pages component receipt binding
+
+The release preflight now parses each of the 13 component receipts with the repository's canonical component receipt reader. The exact packed semantic descriptor must be listed in the static inventory and match the receipt's SHA-256. The static inventory still covers the generated JS and transpiled browser Wasm. The receipt's original component Wasm digest names the producer's input, so it cannot identify a transpiled core.
+
+The previous gate admitted a substituted descriptor pack. The neutral fixture reproduced that false acceptance. It now accepts the complete synthetic catalogue and rejects a substituted pack and malformed receipt in addition to the wrong role, channel and component cases. The Pages catalogue, decoder, cancellation and staging test files passed together (four of four). The retained Pages checkout still rejects at its channel mismatch (25 versus 28). Its main packed descriptor SHA-256 was separately confirmed against its retained receipt to check the artifact layout assumption. No Pages files or proof receipts were overwritten.

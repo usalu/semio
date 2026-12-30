@@ -1,0 +1,7 @@
+# Nx collection inventory evidence
+
+Replacement run `20261230T043222095Z-58444-qkfm9y` records exit 1 for `repo run workspace:components --output=stream -- describe --all --profile prototype --snapshot-sources`; its local run receipt marks stdout and stderr partial because they were inherited. Its retained output contains only the owned-command failure and does not contain reference `0a8cbb2b`, file counts, or a category breakdown. The earlier original run's local output was no longer present at this read. The reported 217,810 files and 937 changed are snapshot observations, not the byte count of the failing inventory.
+
+The exact error originates in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📥️admission/🟦️.ts`: `gitCollectionManifests` collects each child stdout in buffers and kills/rejects when its bytes exceed 64 MiB. It first runs `git rev-parse --show-toplevel`, then `git ls-files -z --cached` before structural untracked discovery and manifest filtering. The observed message alone does not identify which read exceeded the bound or expose pathname/category totals. The bounded check occurs before manifest selection, so selected-manifest count cannot be inferred from it.
+
+No inventory scan, planner, build, source edit, or cache operation was performed. No supported remedy was established from these observations; the independent owner is investigating the implementation.

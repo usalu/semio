@@ -76,7 +76,7 @@ async fn insert_then_remove_cancels_and_a_patch_on_an_inserted_row_folds_into_it
     assert_eq!(applied.beams[1].span_m, 41.0);
     let rows = sum.beams.expect("beams");
     assert_eq!(rows.inserted.len(), 1);
-    assert_eq!(rows.modified.len(), 1, "the patch of an inserted row stays its own modified entry");
+    assert_eq!((rows.inserted[0].row.span_m, rows.modified.len()), (41.0, 0), "the patch of an inserted row folds into it");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -181,8 +181,7 @@ async fn nested_action_rows_obey_the_absorb_laws() {
     folded.absorb(retouch.clone());
     let lane = folded.beams.as_ref().expect("beams").modified[0].patch.actions.as_ref().expect("actions");
     assert_eq!(lane.inserted.len(), 1);
-    assert_eq!(lane.modified.len(), 1);
-    assert_eq!(lane.modified[0].patch.kind, Some(semio_s_artifact_norm_en1994_model::ActionKind::Imposed));
+    assert_eq!((lane.inserted[0].row.kind, lane.modified.len()), (semio_s_artifact_norm_en1994_model::ActionKind::Imposed, 0), "the patch of an inserted action folds into it");
     protocol::os_spr::protocol_laws::assert_mutation_diff_absorb_law(&base, insert, retouch).await;
     let first = base.beams[0].actions[0].id.clone();
     let remove = beam_actions(&base, En1994BeamsActionsRows { removed: vec![En1994BeamsActionsRemoved { id: first.clone(), index: 0 }], ..Default::default() });

@@ -168,27 +168,30 @@ pub struct ChecksWindowSpec {
     pub controller_id: Option<&'static str>,
     pub interaction_domain: Option<&'static str>,
     pub actions: ChecksActions,
+    /// 🏷️ The artifact's field metadata, by which a remedy names a choice as the Properties select does.
+    pub field_meta: Option<crate::NormFieldMetaFn>,
 }
 //#endregion 🔖️ViewState
 
 //#region 🔖️Plan
-/// 🗂️ One group of the planned list: its checks (indices into the report) and rollup.
+/// 🗂️ One group of the planned list: its checks (indices into the report) and rollup; `worst` is `None` when no check of the group compared anything.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChecksGroup {
     pub key: String,
     pub label: String,
     pub entity_id: Option<String>,
     pub rows: Vec<usize>,
-    pub worst: f64,
-    pub counts: [u32; 4],
+    pub worst: Option<f64>,
+    pub counts: [u32; 5],
 }
 
 fn status_slot(status: CheckStatus) -> usize {
     match status {
         CheckStatus::Pass => 0,
-        CheckStatus::Warning | CheckStatus::UnverifiedBasis => 1,
+        CheckStatus::Warning => 1,
         CheckStatus::Fail => 2,
         CheckStatus::NotApplicable | CheckStatus::Info => 3,
+        CheckStatus::UnverifiedBasis => 4,
     }
 }
 
@@ -198,7 +201,7 @@ fn check_order(report: &CheckReport, sort: ChecksSort, locale: Locale) -> impl F
         let (a, b) = (&report.checks[*left], &report.checks[*right]);
         match sort {
             ChecksSort::ReportOrder => left.cmp(right),
-            ChecksSort::WorstFirst => (b.status != CheckStatus::NotApplicable).cmp(&(a.status != CheckStatus::NotApplicable)).then(b.utilization.total_cmp(&a.utilization)).then(left.cmp(right)),
+            ChecksSort::WorstFirst => b.verdict_cmp(a).then(left.cmp(right)),
             ChecksSort::ClauseOrder => clause_order(&a.clause, &b.clause).then(left.cmp(right)),
             ChecksSort::Title => a.title.resolve(&protocol).to_lowercase().cmp(&b.title.resolve(&protocol).to_lowercase()).then(left.cmp(right)),
         }
@@ -223,15 +226,15 @@ pub fn plan_checks(report: &CheckReport, state: &ChecksViewState, locale: Locale
         let position = match groups.iter().position(|group| group.key == key) {
             Some(position) => position,
             None => {
-                groups.push(ChecksGroup { key, label, entity_id, rows: Vec::new(), worst: 0.0, counts: [0; 4] });
+                groups.push(ChecksGroup { key, label, entity_id, rows: Vec::new(), worst: None, counts: [0; 5] });
                 groups.len() - 1
             }
         };
         let group = &mut groups[position];
         group.rows.push(index);
         group.counts[status_slot(check.status)] += 1;
-        if check.status != CheckStatus::NotApplicable {
-            group.worst = group.worst.max(check.utilization);
+        if let Some(ratio) = check.rated_utilisation() {
+            group.worst = Some(group.worst.map_or(ratio, |worst| worst.max(ratio)));
         }
     }
     let order = check_order(report, state.sort, locale);
@@ -239,7 +242,7 @@ pub fn plan_checks(report: &CheckReport, state: &ChecksViewState, locale: Locale
         group.rows.sort_by(&order);
     }
     match state.sort {
-        ChecksSort::WorstFirst => groups.sort_by(|a, b| b.worst.total_cmp(&a.worst)),
+        ChecksSort::WorstFirst => groups.sort_by(|a, b| report.checks[b.rows[0]].verdict_cmp(&report.checks[a.rows[0]])),
         ChecksSort::Title => groups.sort_by_key(|group| group.label.to_lowercase()),
         ChecksSort::ReportOrder | ChecksSort::ClauseOrder => {}
     }
@@ -273,18 +276,27 @@ pub fn status_glyph_text(status: CheckStatus, locale: Locale) -> String {
 /// 🗣️ The facts a screen reader speaks for a check row, the one source of [`check_accessible_name`] and of the row node of the screen-reader contract.
 pub fn check_row_facts(check: &CheckResult, locale: Locale) -> crate::accessibility::screen_reader::CheckRowFacts {
     use semio_s_plugin_norm_structural_scene::{CheckStatus as SceneStatus, LocalizedCopy as SceneCopy};
+    use crate::accessibility::screen_reader::{CheckRating, CheckRowFacts};
     let status = match check.status {
         CheckStatus::Pass => SceneStatus::Pass,
         CheckStatus::Warning | CheckStatus::UnverifiedBasis => SceneStatus::Warning,
         CheckStatus::Fail => SceneStatus::Fail,
         CheckStatus::NotApplicable | CheckStatus::Info => SceneStatus::NotApplicable,
     };
-    crate::accessibility::screen_reader::CheckRowFacts {
+    let rating = match (check.rated_utilisation(), check.status) {
+        (Some(ratio), _) => CheckRating::Compared(ratio, status),
+        (None, CheckStatus::Pass | CheckStatus::Fail | CheckStatus::NotApplicable) => CheckRating::Verdict(status),
+        (None, _) => CheckRating::NotCompared,
+    };
+    let quantities = match rating {
+        CheckRating::Compared(..) => format!("{} {} {} {}", quantity_text(&check.computed, locale), chrome("of", "von", locale), quantity_text(&check.limit, locale), chrome("limit", "Grenzwert", locale)),
+        _ => String::new(),
+    };
+    CheckRowFacts {
         title: SceneCopy::new(check.title.en.as_str(), check.title.de.as_str()),
         subject: SceneCopy::new(check.subject.label.en.as_str(), check.subject.label.de.as_str()),
-        status,
-        utilisation: check.utilization,
-        quantities: format!("{} {} {} {}", quantity_text(&check.computed, locale), chrome("of", "von", locale), quantity_text(&check.limit, locale), chrome("limit", "Grenzwert", locale)),
+        rating,
+        quantities,
         clause: clause_text(&check.clause, locale),
     }
 }
@@ -324,13 +336,17 @@ fn part_text(part: &str, locale: Locale) -> String {
 fn check_row_label(check: &CheckResult, locale: Locale) -> String {
     let protocol = protocol_locale(locale);
     let band = UtilisationBand::from_status(check.status);
-    let percent = if band == UtilisationBand::NotApplicable { "—".to_string() } else { utilisation_percent_text(check.utilization, locale) };
-    format!("{} {:>6} {}  {}", band.glyph(), percent, utilisation_bar_text(check.status, check.utilization), check.title.resolve(&protocol))
+    let (percent, bar) = rated_texts(check, locale);
+    format!("{} {:>6} {}  {}", band.glyph(), percent, bar, check.title.resolve(&protocol))
 }
 
 fn check_row_description(check: &CheckResult, locale: Locale) -> String {
     let protocol = protocol_locale(locale);
-    format!("{} · {} · {} / {}", check.subject.label.resolve(&protocol), clause_text(&check.clause, locale), quantity_text(&check.computed, locale), quantity_text(&check.limit, locale))
+    let said = match check.rated_utilisation() {
+        Some(_) => format!("{} / {}", quantity_text(&check.computed, locale), quantity_text(&check.limit, locale)),
+        None => check.explanation.resolve(&protocol).to_string(),
+    };
+    format!("{} · {} · {said}", check.subject.label.resolve(&protocol), clause_text(&check.clause, locale))
 }
 //#endregion 🔖️Text
 
@@ -351,19 +367,20 @@ fn explanation_row(id: String, label: ui::Label, explanation: &str) -> UiAssembl
 /// 🧾️ Detail rows of one check shared by the window's expanded rows and the inspection panel: explanation, quantities, utilisation, clause and remedy chips.
 pub fn check_detail_rows(id: &str, check: &CheckResult, locale: Locale, spec: &ChecksWindowSpec) -> UiAssemblyResult<Vec<BuiltNode>> {
     let protocol = protocol_locale(locale);
+    let (percent, bar) = rated_texts(check, locale);
     let mut rows = vec![
         tree_item_desc(format!("{id}.status"), norm_ui_label(chrome("Status", "Status", locale))?, Some(status_glyph_text(check.status, locale)))?,
         explanation_row(format!("{id}.explanation"), norm_ui_label(chrome("Explanation", "Erläuterung", locale))?, check.explanation.resolve(&protocol).as_ref())?,
         tree_item_desc(format!("{id}.computed"), norm_ui_label(chrome("Computed", "Berechnet", locale))?, Some(quantity_text(&check.computed, locale)))?,
         tree_item_desc(format!("{id}.limit"), norm_ui_label(chrome("Limit", "Grenzwert", locale))?, Some(quantity_text(&check.limit, locale)))?,
-        tree_item_desc(format!("{id}.utilization"), norm_ui_label(chrome("Utilization", "Ausnutzung", locale))?, Some(format!("{} {}", utilisation_percent_text(check.utilization, locale), utilisation_bar_text(check.status, check.utilization))))?,
+        tree_item_desc(format!("{id}.utilization"), norm_ui_label(chrome("Utilization", "Ausnutzung", locale))?, Some(format!("{percent} {bar}")))?,
     ];
     if spec.actions.clause_links {
         rows.push(clause_link_row(format!("{id}.clause"), &check.clause, locale, spec.controller_id)?);
     } else {
         rows.push(tree_item_desc(format!("{id}.clause"), norm_ui_label(chrome("Clause", "Klausel", locale))?, Some(clause_text(&check.clause, locale)))?);
     }
-    rows.extend(remedy_chip_rows(id, check, locale, spec.controller_id.filter(|controller| !controller.ends_with("#viewer")))?);
+    rows.extend(remedy_chip_rows(id, check, locale, spec.controller_id.filter(|controller| !controller.ends_with("#viewer")), spec.field_meta)?);
     Ok(rows)
 }
 
@@ -374,7 +391,7 @@ fn check_row(check: &CheckResult, index: usize, state: &ChecksViewState, locale:
     let mut builder = ui::tree_item(norm_ui_label(check_row_label(check, locale))?)
         .try_id(&id)
         .map_err(|_| row_error("ui.node.id"))?
-        .description(ui_text(check_row_description(check, locale))?)
+        .description(semio_ui_contract::UiText::clipped(&check_row_description(check, locale)))
         .tone(band.tone())
         .selected(state.selected == Some(index))
         .dimmed(state.pending.is_some())
@@ -388,7 +405,14 @@ fn check_row(check: &CheckResult, index: usize, state: &ChecksViewState, locale:
     }
     if matches!(check.status, CheckStatus::Fail | CheckStatus::Warning) {
         let mut children: UiFixedList<_> = UiFixedList::default();
-        for row in check_detail_rows(&id, check, locale, spec)? {
+        let mut details = check_detail_rows(&id, check, locale, spec)?;
+        if details.len() > semio_ui_contract::UI_FIXED_LIST_ITEMS {
+            let hidden = details.split_off(semio_ui_contract::UI_FIXED_LIST_ITEMS - 1);
+            let label = format!("… {} {}", hidden.len(), chrome("more rows", "weitere Zeilen", locale));
+            hidden.into_iter().for_each(semio_plugin::retire_unplaced);
+            details.push(tree_item_desc(format!("{id}.more"), norm_ui_label(label)?, None)?);
+        }
+        for row in details {
             children.try_push(row).map_err(|_| row_error("ui.fixed-capacity"))?;
         }
         builder = builder.default_open(true).try_children(children).map_err(|_| row_error("ui.node.children"))?;
@@ -396,11 +420,23 @@ fn check_row(check: &CheckResult, index: usize, state: &ChecksViewState, locale:
     builder.try_build().map_err(|_| row_error("ui.node.build"))
 }
 
+/// ⚖️ The glyph of a rollup: a failure decides, then an open row, then a warning; the tick needs at least one row that passed, and a rollup in which nothing passed is empty, never fulfilled.
+fn rollup_glyph(pass: u32, warning: u32, fail: u32, open: u32) -> char {
+    match (fail, open, warning, pass) {
+        (1.., ..) => '✗',
+        (_, 1.., ..) => '?',
+        (_, _, 1.., _) => '⚠',
+        (_, _, _, 1..) => '✓',
+        _ => '∅',
+    }
+}
+
 fn group_row(group: &ChecksGroup, group_index: usize, state: &ChecksViewState, locale: Locale, spec: &ChecksWindowSpec) -> UiAssemblyResult<BuiltNode> {
-    let worst = if group.counts[3] as usize == group.rows.len() { chrome("—", "—", locale) } else { utilisation_percent_text(group.worst, locale) };
-    let verdict = if group.counts[2] > 0 { '✗' } else if group.counts[1] > 0 { '⚠' } else { '✓' };
+    let worst = rated_percent_text(group.worst, locale);
+    let [pass, warning, fail, idle, open] = group.counts;
+    let verdict = rollup_glyph(pass, warning, fail, open);
     let label = format!("{verdict} {} — {} {} · u {worst}", group.label, group.rows.len(), chrome("checks", "Nachweise", locale));
-    let description = format!("✓{} ⚠{} ✗{} ∅{}", group.counts[0], group.counts[1], group.counts[2], group.counts[3]);
+    let description = format!("✓{pass} ⚠{warning} ✗{fail} ?{open} ∅{idle}");
     let selectable = spec.interaction_domain.is_some() && spec.controller_id.is_some_and(|controller| !controller.ends_with("#viewer")) && state.grouping == ChecksGrouping::Entity;
     let id = match (&group.entity_id, selectable) {
         (Some(entity_id), true) => entity_id.clone(),
@@ -437,7 +473,7 @@ enum ChecksListRow<'a> {
 }
 
 enum ChecksSummaryRow {
-    Verdict,
+    Verdict { running: bool },
     Part(usize),
     Pending(ChecksPending),
     SelectedEvaluation(u64),
@@ -446,7 +482,7 @@ enum ChecksSummaryRow {
 }
 
 fn summary_rows(report: &CheckReport, state: &ChecksViewState, locale: Locale, spec: &ChecksWindowSpec) -> Vec<ChecksSummaryRow> {
-    let mut rows = vec![ChecksSummaryRow::Verdict];
+    let mut rows = vec![ChecksSummaryRow::Verdict { running: state.pending.is_some() }];
     if let Some(pending) = state.pending {
         rows.push(ChecksSummaryRow::Pending(pending));
         if let (Some(controller), true) = (spec.controller_id, spec.actions.cancel_evaluation) {
@@ -463,25 +499,32 @@ fn summary_rows(report: &CheckReport, state: &ChecksViewState, locale: Locale, s
     rows
 }
 
+/// 📶️ The `worst` ratio of the summary or of one part, `None` when none of its `checks` compared anything.
+fn compared_worst<'a>(checks: impl IntoIterator<Item = &'a CheckResult>, worst: f64) -> Option<f64> {
+    checks.into_iter().any(|check| check.rated_utilisation().is_some()).then_some(worst)
+}
+
 fn summary_row(report: &CheckReport, row: &ChecksSummaryRow, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let summary = &report.summary;
     match row {
-        ChecksSummaryRow::Verdict => {
+        ChecksSummaryRow::Verdict { running } => {
             let verdict = match (summary.fail, summary.unverified) {
+                (0, 0) if *running => chrome("? Not all checks computed yet", "? Noch nicht alle Nachweise berechnet", locale),
+                (0, 0) if summary.pass + summary.warning == 0 => chrome("∅ Nothing checked", "∅ Kein Nachweis geführt", locale),
                 (0, 0) => chrome("✓ Complies", "✓ Erfüllt", locale),
                 (0, _) => chrome("? Compliance unverified", "? Konformität ungeprüft", locale),
                 _ => chrome("✗ Does not comply", "✗ Nicht erfüllt", locale),
             };
-            let description = format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", summary.pass, summary.warning, summary.fail, summary.unverified, summary.not_applicable, utilisation_percent_text(summary.worst_utilization, locale));
+            let description = format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", summary.pass, summary.warning, summary.fail, summary.unverified, summary.not_applicable, rated_percent_text(compared_worst(&report.checks, summary.worst_utilization), locale));
             tree_item_desc("norm-checks.summary.verdict", norm_ui_label(verdict)?, Some(description))
         }
         ChecksSummaryRow::Part(index) => {
             let part = &summary.parts[*index];
-            let state_glyph = match (part.fail, part.unverified) { (0, 0) => '✓', (0, _) => '?', _ => '✗' };
+            let state_glyph = rollup_glyph(part.pass, part.warning, part.fail, part.unverified);
             tree_item_desc(
                 format!("norm-checks.summary.part-{index}"),
                 norm_ui_label(format!("{state_glyph} {}", part_text(&part.part, locale)))?,
-                Some(format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", part.pass, part.warning, part.fail, part.unverified, part.not_applicable, utilisation_percent_text(part.worst_utilization, locale))),
+                Some(format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", part.pass, part.warning, part.fail, part.unverified, part.not_applicable, rated_percent_text(compared_worst(report.checks.iter().filter(|check| check.part == part.part), part.worst_utilization), locale))),
             )
         }
         ChecksSummaryRow::Pending(pending) => tree_item_desc("norm-checks.summary.pending", norm_ui_label(chrome("Evaluating…", "Berechnung läuft…", locale))?, Some(format!("{} / {}", pending.completed, pending.total))),
@@ -507,8 +550,8 @@ fn view_control_rows(rows: &mut Vec<ChecksSummaryRow>, state: &ChecksViewState, 
     for (name_en, name_de, sort) in [("worst first", "Schlechteste zuerst", ChecksSort::WorstFirst), ("report order", "Berichtsreihenfolge", ChecksSort::ReportOrder), ("clause", "Klausel", ChecksSort::ClauseOrder), ("title", "Titel", ChecksSort::Title)] {
         push(format!("norm-checks.control.sort-{}", name_en.replace(' ', "-")), format!("{} {}: {}", mark(state.sort == sort), chrome("Sort", "Sortieren", locale), chrome(name_en, name_de, locale)), ChecksViewState { sort, ..state.clone() });
     }
-    let toggles: [(&str, &str, &str, bool); 4] = [("pass", "Bestanden", "pass", state.filter.pass), ("warning", "Warnung", "warning", state.filter.warning), ("fail", "Nicht bestanden", "fail", state.filter.fail), ("not applicable", "Nicht anwendbar", "na", state.filter.not_applicable)];
-    for (slot, (name_en, name_de, id, on)) in toggles.into_iter().enumerate() {
+    let toggles: [(CheckStatus, &str, bool); 4] = [(CheckStatus::Pass, "pass", state.filter.pass), (CheckStatus::Warning, "warning", state.filter.warning), (CheckStatus::Fail, "fail", state.filter.fail), (CheckStatus::NotApplicable, "na", state.filter.not_applicable)];
+    for (slot, (status, id, on)) in toggles.into_iter().enumerate() {
         let mut next = state.clone();
         match slot {
             0 => next.filter.pass = !on,
@@ -516,7 +559,7 @@ fn view_control_rows(rows: &mut Vec<ChecksSummaryRow>, state: &ChecksViewState, 
             2 => next.filter.fail = !on,
             _ => next.filter.not_applicable = !on,
         }
-        push(format!("norm-checks.control.show-{id}"), format!("{} {}: {}", mark(on), chrome("Show", "Anzeigen", locale), chrome(name_en, name_de, locale)), next);
+        push(format!("norm-checks.control.show-{id}"), format!("{} {}: {}", mark(on), chrome("Show", "Anzeigen", locale), status_label(status, locale)), next);
     }
 }
 
@@ -571,7 +614,7 @@ pub fn render_checks_with(report: &CheckReport, state: &ChecksViewState, spec: &
     if report.checks.is_empty() {
         return Ok(tree);
     }
-    let overall = if report.summary.complies { CheckStatus::Pass } else { CheckStatus::Fail };
-    ui::column().try_children([utilisation_progress_node(overall, report.summary.worst_utilization, locale)?, tree]).map_err(|_| row_error("ui.node.children"))?.try_build().map_err(|_| row_error("ui.node.build"))
+    let overall = semio_s_plugin_norm_compliance::governing_check(&report.checks).map_or(CheckStatus::NotApplicable, |check| check.status);
+    ui::column().try_children([utilisation_progress_node(overall, compared_worst(&report.checks, report.summary.worst_utilization), locale)?, tree]).map_err(|_| row_error("ui.node.children"))?.try_build().map_err(|_| row_error("ui.node.build"))
 }
 //#endregion 🔖️Rows

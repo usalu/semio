@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-unoccupied-ventilation/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-unoccupied-ventilation/schema.json",
   "title": "ChangeZoneUnoccupiedVentilation",
   "type": "object",
   "additionalProperties": false,
@@ -30,7 +30,7 @@
       }
     },
     "newUnoccupiedVentilation": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/$defs/UnoccupiedVentilation",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/UnoccupiedVentilation",
       "x-semio-ui": {
         "role": "value",
         "label": {

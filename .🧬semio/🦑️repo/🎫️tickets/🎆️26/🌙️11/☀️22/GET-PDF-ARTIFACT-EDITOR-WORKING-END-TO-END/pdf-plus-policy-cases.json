@@ -1,0 +1,145 @@
+[
+  {
+    "id": "us-equal",
+    "chord": "mod+=",
+    "key": "=",
+    "shift": false,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": true
+  },
+  {
+    "id": "de-plus",
+    "chord": "mod+plus",
+    "key": "+",
+    "shift": false,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": true
+  },
+  {
+    "id": "numpad-plus",
+    "chord": "mod+plus",
+    "key": "+",
+    "shift": false,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": true
+  },
+  {
+    "id": "us-shifted-plus",
+    "chord": "mod+shift+plus",
+    "key": "+",
+    "shift": true,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": true
+  },
+  {
+    "id": "plus-without-mod",
+    "chord": "mod+plus",
+    "key": "+",
+    "shift": false,
+    "ctrl": false,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": false
+  },
+  {
+    "id": "plus-unexpected-shift",
+    "chord": "mod+plus",
+    "key": "+",
+    "shift": true,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": false
+  },
+  {
+    "id": "shifted-plus-no-shift",
+    "chord": "mod+shift+plus",
+    "key": "+",
+    "shift": false,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": false
+  },
+  {
+    "id": "shifted-other",
+    "chord": "mod+shift+plus",
+    "key": "=",
+    "shift": true,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": false
+  },
+  {
+    "id": "plus-alt",
+    "chord": "mod+plus",
+    "key": "+",
+    "shift": false,
+    "ctrl": true,
+    "meta": false,
+    "alt": true,
+    "editable": false,
+    "match": false
+  },
+  {
+    "id": "plus-dual-accelerator",
+    "chord": "mod+plus",
+    "key": "+",
+    "shift": false,
+    "ctrl": true,
+    "meta": true,
+    "alt": false,
+    "editable": false,
+    "match": false
+  },
+  {
+    "id": "ordinary-letter",
+    "chord": "mod+z",
+    "key": "z",
+    "shift": false,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": true
+  },
+  {
+    "id": "ordinary-letter-shift",
+    "chord": "mod+z",
+    "key": "z",
+    "shift": true,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": false,
+    "match": false
+  },
+  {
+    "id": "editable",
+    "chord": "mod+plus",
+    "key": "+",
+    "shift": false,
+    "ctrl": true,
+    "meta": false,
+    "alt": false,
+    "editable": true,
+    "match": false
+  }
+]

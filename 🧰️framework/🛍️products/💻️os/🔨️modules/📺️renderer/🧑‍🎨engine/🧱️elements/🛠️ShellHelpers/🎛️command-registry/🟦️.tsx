@@ -86,7 +86,7 @@ import { staticSiteV1 } from "../🧊️static-site/🟦️.ts";
 import { toggleMenuBar } from "../../🍔️MenuBar/👁️visibility/🟦️.ts";
 import { FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID } from "../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
 import { windowMeasuresToTreeItems } from "../🪟️window-panes/🎚️window-measures/🟦️.tsx";
-import { actionRequiresStagedForm, stagedArgTreeItem, stagedSubmitKeyV1 } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
+import { actionRequiresStagedForm, stagedArgIssueRows, stagedArgTreeItem, stagedSubmitKeyV1 } from "../🪟️window-panes/📝️staged-args/🟦️.tsx";
 
 //#region ShellHelpers
 //#region 🎛️CommandRegistry
@@ -531,7 +531,7 @@ export function buildCommandCategoryTree(
       id: `command.category.${expanded.definition.category}.form`,
       label: expanded.definition.label,
       defaultOpen: true,
-      items: [...(request === undefined ? [] : [{ id: `command.${expandedElementKey}.presentValues`, label: "", control: <PresentValuesNoticeV1 request={request} /> }]), ...expanded.definition.args.filter((def) => def.presentation?.kind !== "hidden").map((def, position) => {
+      items: [...(request === undefined ? [] : [{ id: `command.${expandedElementKey}.presentValues`, label: "", control: <PresentValuesNoticeV1 request={request} /> }]), ...stagedArgIssueRows(`command.${expandedElementKey}.form.issues`, expanded.definition.args, waiting === undefined ? missing : []), ...expanded.definition.args.filter((def) => def.presentation?.kind !== "hidden").map((def, position) => {
         const item = stagedArgTreeItem(
           `command.${expandedElementKey}.arg.${def.id}`,
           def, effective[def.id], (value) => onStageArg(expandedKey, def.id, value),

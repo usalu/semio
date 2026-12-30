@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "reuse": [
+    {
+      "id": "bounded-untextured",
+      "work": 10,
+      "textured": false,
+      "expectedCalls": 1
+    },
+    {
+      "id": "threshold",
+      "work": 16000,
+      "textured": false,
+      "expectedCalls": 1
+    },
+    {
+      "id": "oversize",
+      "work": 16001,
+      "textured": false,
+      "expectedCalls": 2
+    },
+    {
+      "id": "textured",
+      "work": 10,
+      "textured": true,
+      "expectedCalls": 2
+    }
+  ]
+}

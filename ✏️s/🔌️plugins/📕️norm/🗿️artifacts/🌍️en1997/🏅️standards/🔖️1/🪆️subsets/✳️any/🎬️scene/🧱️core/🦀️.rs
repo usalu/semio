@@ -168,16 +168,16 @@ pub fn live_scene_of(document: &En1997Snapshot, report: &CheckReport) -> Structu
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     let counts = (d.layers.len(), d.footings.len(), d.piles.len() + d.pile_groups.len(), d.retaining_walls.len() + d.embedded_walls.len(), d.slopes.len());
     LocalizedCopy::new(
-        format!("EN 1997 ground model with {} layers, {} footings, {} pile groups, {} walls and {} slopes; worst utilisation {:.0} %.", counts.0, counts.1, counts.2, counts.3, counts.4, worst * 100.0),
-        format!("EN-1997-Baugrundmodell mit {} Schichten, {} Fundamenten, {} Pfahlgruppen, {} Wänden und {} Böschungen; größte Ausnutzung {:.0} %.", counts.0, counts.1, counts.2, counts.3, counts.4, worst * 100.0),
+        format!("EN 1997 ground model. Layers: {}, footings: {}, piles and pile groups: {}, walls: {}, slopes: {}; worst utilisation {worst}.", counts.0, counts.1, counts.2, counts.3, counts.4),
+        format!("EN-1997-Baugrundmodell. Schichten: {}, Fundamente: {}, Pfähle und Pfahlgruppen: {}, Wände: {}, Böschungen: {}; größte Ausnutzung {worst}.", counts.0, counts.1, counts.2, counts.3, counts.4),
     )
 }
 

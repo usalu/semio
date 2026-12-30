@@ -55,8 +55,22 @@ import {en1994SnapshotToSqliteDatabase as normSemanticProject,en1994SnapshotFrom
 import {exportSqliteDatabase as normSemanticExport,importSqliteDatabase as normSemanticImport} from "@semio-tech/framework/io/sqlite-snapshot";
 import {independentSqliteExtent as normIndependentExtent} from "@semio-tech/framework/io/sqlite-snapshot/testing/semantic-extent";
 test("EN1994 complete independent cells preserve copied limits and required empty metadata",async()=>{
- expect(normSemanticContract["schemaBytes"]).toEqual(12632);expect(normSemanticContract["tableWidths"]).toEqual({"en1994_beam":68,"en1994_beam_action":22,"en1994_beam_sheeting":13,"en1994_beam_steel":30,"en1994_case":7,"en1994_case_number":7,"en1994_case_text":5,"en1994_column":55,"en1994_column_action":13,"en1994_document":12,"en1994_placement":16,"en1994_slab":23,"en1994_slab_action":25,"en1994_slab_sheeting":13,"en1994_stud":17});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":13,"valueBytes":2478},{"id":"emptyCollections","rows":1,"valueBytes":82}]);
+ expect(normSemanticContract["schemaBytes"]).toEqual(20185);expect(normSemanticContract["tableWidths"]).toEqual({"en1994_beam":68,"en1994_beam_action":22,"en1994_beam_sheeting":13,"en1994_beam_steel":30,"en1994_case":7,"en1994_case_number":7,"en1994_case_text":5,"en1994_column":55,"en1994_column_action":13,"en1994_document":12,"en1994_placement":16,"en1994_slab":23,"en1994_slab_action":25,"en1994_slab_sheeting":13,"en1994_stud":17});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":13,"valueBytes":2478},{"id":"emptyCollections","rows":1,"valueBytes":82}]);
  for(const item of normSemanticContract.cases){const source=ownedFixture();if(item.id==="emptyCollections"){source.beams=[];source.columns=[];source.slabs=[];source.placements=[];source.studs=[];source.cases=[];}const database=await normSemanticProject(source),bytes=await normSemanticExport(database);expect(normIndependentExtent(bytes)).toEqual({rows:item.rows,valueBytes:item.valueBytes,schemaBytes:normSemanticContract.schemaBytes,tableWidths:normSemanticContract.tableWidths});const limits={maxRows:item.rows,maxValueBytes:item.valueBytes,maxSchemaBytes:normSemanticContract.schemaBytes,maxTables:15,maxColumns:68};expect(await normSemanticProject(source,limits)).toEqual(database);expect(await normSemanticRestore(await normSemanticImport(bytes),limits)).toEqual(source);
   for(const short of[{...limits,maxRows:item.rows-1},{...limits,maxValueBytes:item.valueBytes-1},{...limits,maxSchemaBytes:limits.maxSchemaBytes-1},{...limits,maxTables:10},{...limits,maxColumns:66}]){await expect(normSemanticProject(source,short)).rejects.toThrow();await expect(normSemanticRestore(database,short)).rejects.toThrow();}
  }
+});
+
+/** 🚦️ Every text column whose unknown word the reader refuses is a choice column, and an independent SQLite engine refuses that word itself. */
+test("EN1994 every choice column is closed in the database itself",async()=>{
+ const one=binary64(1),source:En1994SqliteSnapshot={...ownedFixture(),placements:[{id:"p",x:one,y:one,z:one,yaw:one}],studs:[{id:"s",beamId:"b",xM:one,diameterM:one,heightM:one,fUPa:one}],cases:[{id:"c",labelEn:"en",labelDe:"de",entryId:"C94-01",numbers:[{id:"n",value:one}],texts:[{id:"t",value:"text"}]}]};
+ const bytes=await exportSqliteDatabase(await en1994SnapshotToSqliteDatabase(source)),refused:string[][]=[],engine=Database.deserialize(bytes);
+ try{
+  for(const {name} of engine.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY rowid").all() as {name:string}[])for(const column of engine.query("PRAGMA table_info("+name+")").all() as {name:string;type:string}[]){
+   if(column.type!=="TEXT"||column.name.endsWith("_ieee754_class"))continue;
+   const db=Database.deserialize(bytes);try{db.run("PRAGMA ignore_check_constraints=ON");expect(db.run("UPDATE "+name+" SET "+column.name+"='unknown'").changes,name).toBeGreaterThan(0);const edited=await importSqliteDatabase(new Uint8Array(db.serialize()));await en1994SnapshotFromSqliteDatabase(edited).catch(()=>refused.push([name,column.name]))}finally{db.close()}
+  }
+  expect(refused).toEqual(choices.columns);
+  for(const [table,column] of choices.columns)expect(()=>engine.run("UPDATE "+table+" SET "+column+"='unknown'"),table+"."+column).toThrow("CHECK constraint failed");
+ }finally{engine.close()}
 });

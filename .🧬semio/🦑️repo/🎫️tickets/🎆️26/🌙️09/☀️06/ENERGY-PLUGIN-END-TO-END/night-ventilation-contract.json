@@ -1,0 +1,54 @@
+{
+  "case": "650/950",
+  "model": {
+    "zone_id": 1,
+    "schedule_id": 7,
+    "design_flow_m3_s": 0.4731,
+    "fan_total_efficiency": 1.0,
+    "fan_delta_pressure_pa": 0.0,
+    "independent_infiltration_ach": 0.5,
+    "hourly_schedule": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "epjson": {
+    "ZoneVentilation:DesignFlowRate": {
+      "MechanicalVentilation 64": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone 1",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Intake",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0
+      }
+    }
+  }
+}

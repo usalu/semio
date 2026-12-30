@@ -166,6 +166,7 @@ mod subject {
             "tw_freq" => cantilever_frequency(30000.0, 2.1e5 * 5.0e9, 100.0),
             "tw_cycles" => vortex_cycles(50.0, 1.0e6, 5.0, 8.0),
             "tw_ovalling" => ovalling_frequency(3.0, 500.0, 6.0, 210000.0, 7.85e-9),
+            "sh_thin_ratio" => semio_s_artifact_norm_en1993_checks::clauses::shell_stability::thin_shell_ratio(8.0, 3000.0),
             "ct_ph" => janssen_ph(gamma, kk, mu, area, circumference, depth),
             "ct_nx" => janssen_nx(gamma, kk, mu, area, circumference, depth),
             "ct_pv" => janssen_pv(gamma, kk, mu, area, circumference, depth),

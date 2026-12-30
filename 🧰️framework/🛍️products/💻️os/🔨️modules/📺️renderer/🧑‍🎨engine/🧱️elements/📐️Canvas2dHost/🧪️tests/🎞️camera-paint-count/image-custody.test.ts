@@ -1,6 +1,9 @@
+import { readFile } from "node:fs/promises";
+import { URL } from "node:url";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "./image-custody.json";
+import baselineDecodes from "./raster-baseline-decodes.json";
 
 const requestAnimationFrame = globalThis.requestAnimationFrame;
 const cancelAnimationFrame = globalThis.cancelAnimationFrame;
@@ -44,9 +47,9 @@ test("the active scene retains one decode per source and abandons superseded ima
     }
   }
   globalThis.Image = ControlledImage as unknown as typeof Image;
+  let json = "[]";
+  const session = new JsonLayersCanvasSession(() => json, { x: 0, y: 0, zoom: 1 }, () => {});
   try {
-    let json = "[]";
-    const session = new JsonLayersCanvasSession(() => json, { x: 0, y: 0, zoom: 1 }, () => {});
     const preload = Reflect.get(session, "preloadImages").bind(session) as () => void;
     const cache = Reflect.get(session, "imageCache") as ReadonlyMap<string, HTMLImageElement>;
     for (const step of fixture.steps) {
@@ -64,6 +67,7 @@ test("the active scene retains one decode per source and abandons superseded ima
       expect([...cache.keys()]).toEqual(step.paintable);
     }
   } finally {
+    session.detachGpu();
     globalThis.Image = OriginalImage;
   }
 });
@@ -84,7 +88,8 @@ test("the mounted Canvas2d session preloads and paints the asset selected by its
   }
   globalThis.Image = DecodedImage as unknown as typeof Image;
   try {
-    const fixture = await Bun.file(new URL("./raster-lane.tsv", import.meta.url)).text();
+    const rasterLane = "./raster-lane.tsv";
+    const fixture = await readFile(new URL(rasterLane, import.meta.url), "utf8");
     for (const row of fixture.trimEnd().split("\n")) {
       const [name, lane, assetId, src, expected] = row.split("\t");
       const image = assetId === "-" ? { src } : { assetId, src };
@@ -144,5 +149,190 @@ test("canvas attachment, first paint and detach do not wait for a later decode",
   } finally {
     for (const finish of finishDecode.values()) finish();
     globalThis.Image = OriginalImage;
+  }
+});
+
+test("current raster-lane images recover from one decode failure without retrying removed or persistently broken sources", async () => {
+  const { recover, broken, removed, replacement, unaffected, delay } = fixture.retry;
+  const nativeImage = globalThis.Image;
+  const starts = new Map<string, number>();
+  const painted: string[] = [];
+  class RetriableImage {
+    src = "";
+    complete = true;
+    naturalWidth = 1;
+    decode(): Promise<void> {
+      const count = (starts.get(this.src) ?? 0) + 1;
+      starts.set(this.src, count);
+      const rejected = this.src === broken || this.src === removed || (this.src === recover && count === 1);
+      return rejected ? Promise.reject(new Error("preview decode failed")) : Promise.resolve();
+    }
+    removeAttribute() {}
+  }
+  globalThis.Image = RetriableImage as unknown as typeof Image;
+  let lane = JSON.stringify([["recover", recover], ["broken", broken], ["removed", removed], ["unaffected", unaffected]]);
+  const picture = JSON.stringify(["recover", "broken", "removed", "unaffected"].map(assetId => ({ image: { assetId } })));
+  const session = new JsonLayersCanvasSession(
+    () => picture, { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, () => lane,
+  );
+  try {
+    await session.attachCanvas(recordingCanvas(painted), 100, 100, 1);
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    expect(painted).toContain(unaffected);
+    expect(starts.get(recover)).toBe(1);
+    lane = JSON.stringify([["recover", recover], ["broken", broken], ["removed", replacement], ["unaffected", unaffected]]);
+    session.syncLayersJson();
+    await new Promise<void>(resolve => setTimeout(resolve, delay));
+    expect(starts.get(recover)).toBe(2);
+    expect(painted).toContain(recover);
+    expect(starts.get(removed)).toBe(1);
+    expect(painted).not.toContain(removed);
+    expect(painted).toContain(replacement);
+    expect(starts.get(broken)).toBe(2);
+    expect(painted).not.toContain(broken);
+    session.syncLayersJson();
+    await new Promise<void>(resolve => setTimeout(resolve, delay));
+    expect(starts.get(broken)).toBe(2);
+    expect(starts.get(unaffected)).toBe(1);
+  } finally {
+    session.detachGpu();
+    globalThis.Image = nativeImage;
+  }
+});
+
+test("raster quality replacement keeps only the same owner's decoded asset until the new decode", async () => {
+ const cases = (await import("./raster-upgrade.json")).default;
+ const nativeImage = globalThis.Image;
+ const decoders = new Map<string, () => void>();
+ class DeferredImage {
+  src = ""; decoding = ""; complete = true; naturalWidth = 1;
+  decode(): Promise<void> { return new Promise(resolve => decoders.set(this.src, resolve)); }
+  removeAttribute() {}
+ }
+ globalThis.Image = DeferredImage as unknown as typeof Image;
+ try {
+  for (const row of cases) {
+   const painted:string[]=[]; let owner:string|null=row.first, source="preview";
+   const layers=()=>JSON.stringify([...(owner===null?[]:[{role:"meta",rasterOwner:owner}]),{image:row.kind==="asset"?{assetId:"picture"}:{src:source}}]);
+   const lane=()=>JSON.stringify([["picture",source]]);
+   const session=new JsonLayersCanvasSession(layers,{x:0,y:0,zoom:1},()=>{},undefined,undefined,undefined,undefined,undefined,lane);
+   await session.attachCanvas(recordingCanvas(painted),100,100,1);
+   decoders.get("preview")!(); await Promise.resolve(); session.renderFrame();
+   expect(painted,row.name).toContain("preview"); painted.length=0;
+   owner=row.next;source="detail";
+   if (row.first !== row.next) { session.renderFrame(); expect(painted,row.name).toEqual([]); }
+   session.syncLayersJson();
+   expect(painted,row.name).toEqual(row.expected);
+   decoders.get("detail")!();await Promise.resolve();session.renderFrame();
+   expect(painted.at(-1),row.name).toBe("detail");
+   const cache=Reflect.get(session,"imageCache") as Map<string,HTMLImageElement>;
+   expect(cache.has("preview"),row.name).toBe(false);
+   session.detachGpu();expect(cache.size,row.name).toBe(0);decoders.clear();
+  }
+ } finally { globalThis.Image=nativeImage; }
+});
+
+test("a refused quality decode keeps its owned preview only while the asset remains",async()=>{
+ const nativeImage=globalThis.Image,painted:string[]=[];let source="preview",shown=true;
+ class ImageWithFailure {src="";decoding="";complete=true;naturalWidth=1;decode():Promise<void>{return this.src==="preview"?Promise.resolve():Promise.reject(new Error("unavailable"));}removeAttribute(){}}
+ globalThis.Image=ImageWithFailure as unknown as typeof Image;
+ const layers=()=>JSON.stringify([{role:"meta",rasterOwner:"drawing"},...(shown?[{image:{assetId:"picture"}}]:[])]);
+ const session=new JsonLayersCanvasSession(layers,{x:0,y:0,zoom:1},()=>{},undefined,undefined,undefined,undefined,undefined,()=>JSON.stringify([["picture",source]]));
+ try {
+  await session.attachCanvas(recordingCanvas(painted),100,100,1);await Promise.resolve();session.renderFrame();
+  source="broken";session.syncLayersJson();await new Promise<void>(resolve=>setTimeout(resolve,150));session.renderFrame();
+  expect(painted.at(-1)).toBe("preview");
+  const cache=Reflect.get(session,"imageCache") as Map<string,HTMLImageElement>;expect(cache.has("preview")).toBe(true);
+  shown=false;painted.length=0;session.syncLayersJson();expect(painted).toEqual([]);expect(cache.has("preview")).toBe(false);
+ } finally {session.detachGpu();globalThis.Image=nativeImage;}
+});
+
+test("initial raster decodes register paintable previews without rescanning the scene", async () => {
+  const priorImage = globalThis.Image;
+  const completes = new Map<string, () => void>();
+  const painted: string[] = [];
+  class RasterImage {
+    src = "";
+    complete = true;
+    naturalWidth = 1;
+    naturalHeight = 1;
+    decode(): Promise<void> {
+      return new Promise(resolve => completes.set(this.src, resolve));
+    }
+    removeAttribute(name: string): void { if (name === "src") this.src = ""; }
+  }
+  globalThis.Image = RasterImage as unknown as typeof Image;
+  const { owner, assets, expectedSceneSweeps } = baselineDecodes;
+  const layers = JSON.stringify([
+    { id: "meta:utility", role: "meta", rasterOwner: owner },
+    ...assets.map(assetId => ({ image: { assetId, width: 10, height: 10 } })),
+  ]);
+  let lane = JSON.stringify(assets.map(asset => [asset, asset]));
+  const session = new JsonLayersCanvasSession(
+    () => layers, { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, () => lane,
+  );
+  let sceneSweeps = 0;
+  const original = Reflect.get(session, "preloadImages").bind(session) as () => void;
+  Reflect.set(session, "preloadImages", () => { sceneSweeps++; original(); });
+  try {
+    await session.attachCanvas(recordingCanvas(painted), 100, 100, 1);
+    expect([...completes.keys()]).toEqual(assets);
+    for (const complete of completes.values()) complete();
+    await Promise.resolve();
+    await new Promise<void>(resolve => setTimeout(resolve, 0));
+    expect(new Set(painted)).toEqual(new Set(assets));
+    expect(sceneSweeps).toBe(expectedSceneSweeps);
+
+    lane = JSON.stringify(assets.map(asset => [asset, asset + "-sharp"]));
+    painted.length = 0;
+    session.syncLayersJson();
+    expect(painted).toEqual(assets);
+  } finally {
+    session.detachGpu();
+    globalThis.Image = priorImage;
+  }
+});
+
+
+test("complete mixed raster tiers keep each asset while the other decodes", async () => {
+  const { default: mixed } = await import("./raster-mixed.json");
+  const nativeImage = globalThis.Image;
+  const decoders = new Map<string, () => void>();
+  const started: string[] = [];
+  const painted: string[] = [];
+  class DeferredImage {
+    src = ""; decoding = ""; complete = true; naturalWidth = 1;
+    decode(): Promise<void> { started.push(this.src); return new Promise(resolve => decoders.set(this.src, resolve)); }
+    removeAttribute() {}
+  }
+  globalThis.Image = DeferredImage as unknown as typeof Image;
+  const layers = JSON.stringify([{ role: "meta", rasterOwner: mixed.owner }, ...mixed.assets.map(assetId => ({ image: { assetId } }))]);
+  let lane = JSON.stringify(mixed.stages[0]!.lane);
+  const session = new JsonLayersCanvasSession(() => layers, { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, () => lane);
+  const frame = () => { painted.length = 0; session.renderFrame(); return [...painted]; };
+  try {
+    await session.attachCanvas(recordingCanvas(painted), 100, 100, 1);
+    for (const [, source] of mixed.stages[0]!.lane) { expect(decoders.has(source!)).toBe(true); decoders.get(source!)!(); }
+    await Promise.resolve();
+    expect(frame()).toEqual(mixed.stages[0]!.ready);
+    for (const stage of mixed.stages.slice(1)) {
+      lane = JSON.stringify(stage.lane);
+      session.syncLayersJson();
+      expect(frame()).toEqual(stage.held);
+      const changed = stage.ready.filter((source, index) => source !== stage.held[index]);
+      for (const source of changed) expect(decoders.has(source)).toBe(true);
+      if ("intermediate" in stage) {
+        decoders.get(changed[1]!)!();
+        await Promise.resolve();
+        expect(frame()).toEqual(stage.intermediate);
+        decoders.get(changed[0]!)!();
+      } else decoders.get(changed[0]!)!();
+      await Promise.resolve();
+      expect(frame()).toEqual(stage.ready);
+    }
+    expect(started).toEqual(["first-base", "second-base", "first-detail", "first-base", "second-detail"]);
+  } finally {
+    session.detachGpu();
+    globalThis.Image = nativeImage;
   }
 });

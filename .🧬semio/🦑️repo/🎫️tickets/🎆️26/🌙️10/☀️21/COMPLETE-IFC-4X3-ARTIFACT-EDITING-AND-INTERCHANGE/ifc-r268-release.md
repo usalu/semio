@@ -1,0 +1,7 @@
+# R268 standalone IFC editor release
+
+R268 is staged in the Pages checkout. The eight-file inventory totals 6,627,955 bytes with SHA-256 `16c3e165aa809a1bc98cbf9f38b67a21f05a6051f2bd39c8d997db4d41e13897`. The user retains commit and push.
+
+Fit now includes authored grids visible alongside bodies while using the preview's existing coordinate frame. It reuses cached per-grid extents and skips hidden or excluded grids. Normal Fit clipped authored endpoints in the original fixture before the change (`20261229T230307226Z-56922-6h6vfy`). R268 framed all 20 endpoints with visible margins and passed the grid-only, mixed, mobile camera, section, and isolation cases (8 tests and 63 assertions, `20261229T230445610Z-61484-r8wmhl`). Firefox 162.0.1 independently rendered all 10 axes and exported the exact original grid IFC (`20261229T230515807Z-62768-i29o4o`). WebIFC and Three.js independently validated the original coordinates and axis readings (`20261229T215416941Z-61509-3c2o4s`).
+
+Strict candidate and ordinary validation passed (`20261229T230425684Z-60546-476fmh`, `20261229T230522786Z-63117-5416at`). Two independent bundles authenticated (`20261229T230433424Z-60919-3jjbk0`). The guarded source plan `55234160497a77b3f6976604fce371d53cb69fa86e6e6ed1ce7c187e3862a79f` applied successfully (`20261229T230515791Z-62767-v0po72`), and the ordinary build matched all authenticated bytes (`20261229T230532019Z-63413-8gsceb`). Checkout staging and independent comparison passed (`20261229T230537535Z-63676-s9vp56`, `20261229T230541254Z-63806-6kiqmb`).

@@ -43,6 +43,9 @@ fn forces_of(document: &model::En1993Snapshot, actions: &[model::ForceAction], k
     actions.iter().filter(|a| document.load_cases.iter().any(|lc| lc.id == a.load_case_id && (kinds.is_empty() || kinds.contains(&lc.kind)))).map(|a| a.force.abs()).sum()
 }
 
+/// 🪜️ The most panel marks of one built-up member the scene draws.
+const PANEL_MARKS_DRAWN: usize = 39;
+
 pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let d = input.document;
     for (index, row) in d.member_actions.iter().enumerate() {
@@ -61,7 +64,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let end = along(&along(&f.origin, &f.x, pose.length), &f.y, shift);
         let mid = along(&along(&along(&f.origin, &f.x, pose.length / 2.0), &f.z, section.h / 2.0), &f.y, shift);
         let case_ref = case_ref(&case.id, kind);
-        let tag = |en: &str, de: &str, value: String| loc(&format!("{en} {value} ({})", case.name), &format!("{de} {value} ({})", case.name));
+        let tag = |en: &str, de: &str, value: String| loc(&format!("{en} {value} ({})", case.name), &format!("{de} {} ({})", semio_s_plugin_norm_compliance::german_number(&value), case.name));
         if a.n.abs() > 1e-9 {
             let direction = mul(&f.x, if a.n > 0.0 { -1.0 } else { 1.0 });
             case_glyph(format!("{}:n", row.id), LoadGlyph::Point { at: end.clone(), direction, magnitude: Quantity::new(QuantityKind::Force, a.n.abs()), case: case_ref.clone() }, kind, tag("N_Ed", "N_Ed", format!("{:.1} kN", a.n / 1e3)), end.clone(), handles::ids(d, layout, &format!("{}:n", row.id)), &case.id, out);
@@ -86,7 +89,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let half = 0.2 * silo.radius;
         let x = o.x + silo.radius;
         let ring = vec![v3(x, o.y - half, o.z), v3(x, o.y + half, o.z), v3(x, o.y + half, o.z + silo.depth), v3(x, o.y - half, o.z + silo.depth)];
-        let zone = PressureZone { polygon: Polygon3 { outer: Ring3 { points: ring }, holes: Vec::new() }, value: Quantity::new(QuantityKind::Pressure, pressure), label: loc(&format!("Janssen p_h = {:.1} kPa", pressure / 1e3), &format!("Janssen p_h = {:.1} kPa", pressure / 1e3)) };
+        let zone = PressureZone { polygon: Polygon3 { outer: Ring3 { points: ring }, holes: Vec::new() }, value: Quantity::new(QuantityKind::Pressure, pressure), label: loc(&format!("Janssen p_h = {:.1} kPa", pressure / 1e3), &format!("Janssen p_h = {} kPa", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", pressure / 1e3)))) };
         glyph(
             format!("{}:janssen", silo.id),
             "siloShells",
@@ -131,7 +134,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         gripped_glyph(
             fire.id.clone(),
             "fireExposures",
-            LoadGlyph::Thermal { target: entity_ref(EntityKind::Member, &fire.member_id, "members"), delta_t: Quantity::new(QuantityKind::Temperature, (fire.design_temperature - 20.0).max(0.0)), case: case_ref(&fire.id, LoadKind::Accidental) },
+            LoadGlyph::Thermal { target: entity_ref(EntityKind::Member, &fire.member_id, "members"), delta_t: Quantity::new(QuantityKind::TemperatureDifference, (checks::fire_steel_temperature(d, fire) - 20.0).max(0.0)), case: case_ref(&fire.id, LoadKind::Accidental) },
             LoadKind::Accidental,
             binding(input.report, &[fire.id.as_str()]),
             loc(&format!("Fire {} on {}", fire.rating.as_str().to_uppercase(), fire.member_id), &format!("Brand {} an {}", fire.rating.as_str().to_uppercase(), fire.member_id)),
@@ -158,14 +161,14 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding.clone(),
                 name: loc(&format!("Storey {}", storey.id), &format!("Geschoss {}", storey.id)),
-                detail: loc(&label, &label),
+                detail: loc(&label, &semio_s_plugin_norm_compliance::german_number(&label)),
                 layer: LAYER_ANNOTATIONS,
                 handles: Vec::new(),
                 deformation: None,
             },
             &[top.clone()],
         );
-        out.annotate(Annotation::Label { id: format!("{}:label", storey.id), anchor: top.clone(), text: loc(&label, &label), tone: tone_of(&binding) }, &top);
+        out.annotate(Annotation::Label { id: format!("{}:label", storey.id), anchor: top.clone(), text: loc(&label, &semio_s_plugin_norm_compliance::german_number(&label)), tone: tone_of(&binding) }, &top);
         if storey.horizontal_load > 0.0 {
             glyph(
                 format!("{}:sway", storey.id),
@@ -204,7 +207,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                     geometry: Geometry::Support(SupportGeometry { kind, at: at.clone(), frame: f.clone() }),
                     role: MaterialRole::Steel,
                     binding: binding.clone(),
-                    name: loc(&format!("Support {tag} of {}", restraint.member_id), &format!("Lager {tag} von {}", restraint.member_id)),
+                    name: loc(&format!("Support {tag} of {}", restraint.member_id), &format!("{} von {}", match tag { "start" => "Lager am Anfang", "end" => "Lager am Ende", _ => "Zwischenhalterung" }, restraint.member_id)),
                     detail: loc(&restraint.label, &restraint.label),
                     layer: LAYER_ANNOTATIONS,
                     handles: Vec::new(),
@@ -226,7 +229,10 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let f = &pose.frame;
         let binding = binding(input.report, &[built.id.as_str()]);
         let at = along(&along(&f.origin, &f.x, pose.length / 2.0), &f.y, built.chord_distance / 2.0 + 0.1);
-        let text = format!("{} h₀ = {:.0} mm, a = {:.0} mm", built.kind, built.chord_distance * 1e3, built.panel_spacing * 1e3);
+        let size = format!("h₀ = {:.0} mm, a = {:.0} mm", built.chord_distance * 1e3, built.panel_spacing * 1e3);
+        let (text, text_de) = (format!("{}, {size}", checks::choice_en(built.kind)), format!("{}, {size}", checks::choice_de(built.kind)));
+        let marks = ((pose.length / built.panel_spacing.max(0.05)).floor() as usize).saturating_sub(1);
+        let rest = left_out(marks, PANEL_MARKS_DRAWN, ("panel marks", "Feldmarken"));
         out.push(
             Spec {
                 kind: EntityKind::Group,
@@ -236,16 +242,15 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding.clone(),
                 name: loc(&format!("Built-up member {}", built.id), &format!("Mehrteiliger Stab {}", built.id)),
-                detail: loc(&text, &text),
+                detail: loc(&format!("{text}{}", rest.0), &format!("{text_de}{}", rest.1)),
                 layer: LAYER_ANNOTATIONS,
                 handles: Vec::new(),
                 deformation: None,
             },
             &[at.clone()],
         );
-        out.annotate(Annotation::Label { id: format!("{}:label", built.id), anchor: at.clone(), text: loc(&text, &text), tone: tone_of(&binding) }, &at);
-        let n = (pose.length / built.panel_spacing.max(0.05)).floor() as usize;
-        for i in 1..n.min(40) {
+        out.annotate(Annotation::Label { id: format!("{}:label", built.id), anchor: at.clone(), text: loc(&text, &text_de), tone: tone_of(&binding) }, &at);
+        for i in 1..=marks.min(PANEL_MARKS_DRAWN) {
             let x = along(&f.origin, &f.x, i as f64 * built.panel_spacing);
             out.annotate(Annotation::Label { id: format!("{}:panel-{i}", built.id), anchor: x.clone(), text: loc("|", "|"), tone: tone_of(&binding) }, &x);
         }
@@ -268,14 +273,14 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding.clone(),
                 name: loc(&format!("Weld group {}", weld.id), &format!("Schweißnahtgruppe {}", weld.id)),
-                detail: loc(&text, &text),
+                detail: loc(&text, &semio_s_plugin_norm_compliance::german_number(&text)),
                 layer: LAYER_ANNOTATIONS,
                 handles: Vec::new(),
                 deformation: None,
             },
             &[end.clone()],
         );
-        out.annotate(Annotation::Label { id: format!("{}:label", weld.id), anchor: end.clone(), text: loc(&text, &text), tone: tone_of(&binding) }, &end);
+        out.annotate(Annotation::Label { id: format!("{}:label", weld.id), anchor: end.clone(), text: loc(&text, &semio_s_plugin_norm_compliance::german_number(&text)), tone: tone_of(&binding) }, &end);
         if weld.shear_force != 0.0 {
             glyph(format!("{}:force", weld.id), "weldGroups", LoadGlyph::Point { at: along(&end, &f.y, weld.eccentricity), direction: mul(&Vec3::Z, -1.0), magnitude: Quantity::new(QuantityKind::Force, weld.shear_force.abs()), case: case_ref("weld-group", LoadKind::Variable) }, LoadKind::Variable, binding, loc(&format!("Weld group force on {}", weld.id), &format!("Kraft auf Schweißnahtgruppe {}", weld.id)), end.clone(), out);
         }
@@ -298,14 +303,14 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Steel,
                 binding: binding.clone(),
                 name: loc(&format!("Hollow section joint {}", joint.id), &format!("Hohlprofilknoten {}", joint.id)),
-                detail: loc(&text, &text),
+                detail: loc(&text, &semio_s_plugin_norm_compliance::german_number(&text)),
                 layer: LAYER_ANNOTATIONS,
                 handles: Vec::new(),
                 deformation: None,
             },
             &[at.clone()],
         );
-        out.annotate(Annotation::Label { id: format!("{}:label", joint.id), anchor: at.clone(), text: loc(&text, &text), tone: tone_of(&binding) }, &at);
+        out.annotate(Annotation::Label { id: format!("{}:label", joint.id), anchor: at.clone(), text: loc(&text, &semio_s_plugin_norm_compliance::german_number(&text)), tone: tone_of(&binding) }, &at);
         for (tag, angle, force) in [("1", joint.brace1_angle, joint.brace1_force), ("2", joint.brace2_angle, joint.brace2_force)] {
             if force == 0.0 {
                 continue;

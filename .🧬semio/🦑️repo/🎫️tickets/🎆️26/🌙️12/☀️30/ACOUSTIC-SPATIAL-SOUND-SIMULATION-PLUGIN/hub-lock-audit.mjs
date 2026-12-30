@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+const workspace = "🌎️hub";
+const process = Bun.spawn(["repo","tools","exec","--light","cargo","--","metadata","--offline","--no-deps","--format-version","1","--manifest-path",workspace+"/Cargo.toml"], { stdout:"pipe", stderr:"pipe" });
+const [out, error, status] = await Promise.all([new Response(process.stdout).text(),new Response(process.stderr).text(),process.exited]);
+assert.equal(status,0,error || out.slice(-1500));
+const metadata=JSON.parse(out.split("\n").find((line)=>line.startsWith('{"packages":')));
+const lock=Bun.TOML.parse(await Bun.file(workspace+"/Cargo.lock").text());
+const pins=new Map(lock.package.filter((pkg)=>!pkg.source).map((pkg)=>[pkg.name+"@"+pkg.version,pkg]));
+const missing=metadata.packages.filter((pkg)=>!pins.has(pkg.name+"@"+pkg.version));
+assert.deepEqual(missing.map((pkg)=>pkg.name),[]);
+const component=metadata.packages.find((pkg)=>pkg.name==="semio-hub-acoustic-component");
+assert.ok(component);
+const pinned = new Set(pins.get(component.name+"@"+component.version).dependencies.map((d)=>d.split(" ")[0]));
+assert.deepEqual(new Set(component.dependencies.map((d)=>d.name)),pinned);
+console.log("Cargo resolved",metadata.workspace_members.length,"Hub members with local lock entries and matching Acoustic dependency edges.");

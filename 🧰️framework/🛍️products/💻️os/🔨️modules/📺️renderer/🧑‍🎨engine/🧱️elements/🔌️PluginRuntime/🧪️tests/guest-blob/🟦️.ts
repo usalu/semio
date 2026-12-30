@@ -6,6 +6,7 @@ import { blake3 } from "@noble/hashes/blake3.js";
 import { browserBlobStore } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 import { IndexedDbDouble } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import fixture from "../../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/🧪️tests/🧫️fixtures/🔣️.json";
+import cancellationFixture from "../../../../../../🔌️plugin/🌐host/📮️requests/🧪️tests/🔬️unit/retained.json";
 import { answerGuestBlob, GUEST_BLOB_MAXIMUM_BYTES, type GuestBlobEffect } from "../../🛰️runtime-singletons/guest-blob-effect.ts";
 
 const noise = (seed: number, length: number) => {
@@ -50,4 +51,25 @@ test("a guest load refuses an oversized or unauthenticated result from a missing
   expect("fault" in await answerGuestBlob(store, "guest:actor", load(hash), async () => oversized)).toBe(true);
   const small = noise(12, 12);
   expect("fault" in await answerGuestBlob(store, "guest:actor", load(hash), async () => small)).toBe(true);
+});
+
+test("a withdrawn queued blob leaves the other instance's request readable", async () => {
+  const { instance, otherInstance, payloadBytes } = cancellationFixture.cancelExact;
+  const store = browserBlobStore({ factory: new IndexedDbDouble().factory });
+  const queued = new Uint8Array(payloadBytes).fill(7);
+  const surviving = Uint8Array.of(otherInstance);
+  const address = (bytes: Uint8Array) => Buffer.from(blake3(bytes)).toString("hex");
+  await answerGuestBlob(store, `guest:${otherInstance}`, write(surviving));
+
+  const cancellation = new AbortController();
+  const dispatch = Promise.resolve().then(() => {
+    if (!cancellation.signal.aborted) return answerGuestBlob(store, `guest:${instance}`, write(queued));
+  });
+  cancellation.abort();
+  expect(await dispatch).toBeUndefined();
+
+  const other = await answerGuestBlob(store, `guest:${otherInstance}`, load(address(surviving)));
+  expect("ok" in other && Array.from(other.ok)).toEqual(Array.from(surviving));
+  const missing = await answerGuestBlob(store, `guest:${instance}`, load(address(queued)), async () => undefined);
+  expect("fault" in missing).toBe(true);
 });

@@ -2,5 +2,9 @@
   "down": 7,
   "foreign": 8,
   "release": 7,
-  "cancel": 9
+  "cancel": 9,
+  "coalesced": {
+    "parent": [40, 35, 0.6],
+    "points": [[26, 31, 0.2], [35, 38, 0.7], [39, 36, 0.55]]
+  }
 }

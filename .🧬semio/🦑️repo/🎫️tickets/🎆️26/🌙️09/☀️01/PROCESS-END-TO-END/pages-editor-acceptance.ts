@@ -36,6 +36,42 @@ async function selectDrillSize(page: Page): Promise<Locator> {
   return drillSize;
 }
 
+/** 🛟 Commits a drill edit and captures the document that owns its mesh. */
+export async function keepDrillEditForWorkshopRetry(page: Page): Promise<{ assertIdentity(): Promise<void>; assertEdit(): Promise<void> }> {
+  const parent = page.locator('[data-surface-window-kind-id="process-workpiece"]:visible').first();
+  const mesh = await verifyWorkpiece(page, "process-workpiece");
+  const original = await mesh.getAttribute("data-meshes-json");
+  const instance = await parent.getAttribute("data-surface-session-instance-id");
+  assert.ok(instance && original, "No active Process document or workpiece to check");
+  const drillSize = await selectDrillSize(page);
+  const number = Number(await drillSize.inputValue());
+  const updated = number * 1.25;
+  assert.ok(Number.isFinite(updated) && updated !== number, "Expected editable nonzero drill size");
+  await drillSize.fill(String(updated));
+  await drillSize.press("Tab");
+  await page.waitForFunction(({ instance, original }) => {
+    const surfaces = document.querySelectorAll<HTMLElement>('[data-surface-window-kind-id="process-workpiece"]');
+    return Array.from(surfaces).some(surface => {
+      if (!surface.getClientRects().length || surface.dataset.surfaceSessionInstanceId !== instance) return false;
+      const mesh = surface.querySelector("[data-meshes-json]")?.getAttribute("data-meshes-json");
+      return mesh != null && mesh !== original;
+    });
+  }, { instance, original }, { timeout: 30_000 });
+  const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+  const assertIdentity = async () => {
+    assert.equal(await page.evaluate(() => performance.timeOrigin), timeOrigin, "Workshop retry reloaded the page");
+    assert.equal(await parent.getAttribute("data-surface-session-instance-id"), instance, "Workshop retry replaced the open document");
+  };
+  return {
+    assertIdentity,
+    async assertEdit() {
+      await assertIdentity();
+      const size = await selectDrillSize(page);
+      assert.ok(Math.abs(Number(await size.inputValue()) - updated) < 1e-8, "Workshop retry discarded the committed drill edit");
+    },
+  };
+}
+
 export async function verifyDrillSizeEdit(page: Page, verifyArchive = false): Promise<void> {
   const drillSize = await selectDrillSize(page);
   const mesh = await verifyWorkpiece(page, "process-workpiece");

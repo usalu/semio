@@ -1,0 +1,11 @@
+# Jack release candidate with current source proof
+
+The `lh` stage combines held publication, session projection identity, cancellation-safe output handoff, and the reconciled currently authored source proof. It preserves the adjacent distribution change that forwards `omitUndeclaredGraph` to artifact selection. The composition checked that this was the only change from the distribution base before merging it onto the tested publisher. The earlier temporary host-capacity patch was left out after the shared owner delivered the repaired live module and independent test.
+
+The composition has 67 staged files, 42 bases and five deletions. The longest staged path is 249 UTF-16 units. Manifest SHA-256 `a5bf5b6e8aba415c3f5c08d87a7ed4d69a344489278e79252176957818a30b4b`, Repo composition run `20261228T050756285Z-62590-b4z74v`.
+
+The managed overlay run `20261228T050825499Z-63855-80i5q0` held and checked all staged paths before and after the tests. It passed 75 tests across 18 files with 300 assertions. Its independent direct production proof used a real managed fixture checkout and verified exact snapshot identity, an unrelated Hub Cargo.lock change that preserves reachable resolution, refusal of reachable lock and live source drift, refusal of a nonrelease model, and rejection of an escaped callback. The first live probe had reproduced the callback escaping after release in `20261228T050343056Z-48643-vqqmrw`.
+
+The source proofs and test fixtures use distinct checkout and component provenance digests. A fresh Trinity descriptor, release browser build and three-browser performance and interaction checks remain necessary. [Publication lifetime](site-output-lifetime-stage.md) [Reconciled source proof](local-site-proof-reconciliation.md) [Production gates](production-gates.md)
+
+The managed overlay was rechecked while pinning every write and deletion in `20261228T051116909Z-72735-64lm70`. The bound candidate `lj` in `20261228T051120871Z-72849-0ucdqk` carries only the 66 pending writes and five deletions, with content-addressed base bytes and a 249-character maximum. The already-live framework lock was recognized by exact hash. Continuation `20261228T051239841Z-76726-rx4q10` waits for the verified Bun lock refresh and preview landing before preparing the latest exact remainder and invoking Repo land.

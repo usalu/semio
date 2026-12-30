@@ -1,0 +1,5 @@
+# Structured host oracle
+
+`structured-oracle.json` specifies filtering order, required string fields, topic/app matching, deduplication, exclusion, module bound including excluded IDs, escaping, invalid entry and the two-byte empty-array output floor. `structured-oracle.cjs` uses installed Ajv to validate entry shape and Node JSON to evaluate the fixture. A separately executed Python standard JSON calculation produced the same selected IDs. Both passed. These checks are independent of the Rust implementation and have not yet been wired to its output, so they do not prove implementation conformance. The fixture checks the empty-array byte floor only; complete-versus-truncated candidate overflow and input/depth/item/string limits still require executable Rust tests.
+
+Rust-runtime tests remain necessary for exact allocation and retirement receipts, bound operation/decoder identity, admission starvation and resumption, no-publication on cancellation, partial owner cleanup, and retained catalog transfer. The host structured module was still absent at this check.

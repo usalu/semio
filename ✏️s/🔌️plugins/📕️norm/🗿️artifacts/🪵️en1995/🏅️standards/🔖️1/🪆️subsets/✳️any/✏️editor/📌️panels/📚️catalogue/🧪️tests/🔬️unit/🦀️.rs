@@ -20,6 +20,7 @@ async fn renders_this_standards_catalogue_headline() {
 }
 
 fn projected(locale: Locale) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let node = render(semio_s_artifact_norm_en1995_examples::examples(), locale, "norm.catalogue", &semio_plugin::TreeWindows::unhosted(), None).expect("catalogue");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project")
 }
@@ -50,7 +51,7 @@ fn strength_class_table_lists_every_tabulated_class_with_values() {
     assert_eq!(gl28h.cells[8], CatalogueCell::number(425.0, 0));
     let fasteners = tables.iter().find(|t| t.id == "fastener-types").expect("fastener table");
     let nail = fasteners.rows.iter().find(|r| r.id == "nail").expect("nail row");
-    assert_eq!(nail.cells[3..], [CatalogueCell::number(5.0, 0), CatalogueCell::number(10.0, 0), CatalogueCell::number(5.0, 0)]);
+    assert_eq!(nail.cells[3..], [CatalogueCell::number(12.0, 0), CatalogueCell::number(15.0, 0), CatalogueCell::number(5.0, 0)]);
     let k_mod = tables.iter().find(|t| t.id == "k-mod").expect("k_mod table");
     assert_eq!(k_mod.rows.len(), 3);
     assert_eq!(k_mod.rows[2].cells[1], CatalogueCell::number(0.5, 2));
@@ -73,7 +74,7 @@ fn reference_tables_are_localized_in_english_and_german() {
         assert!(en_cells.contains(&CatalogueCell::text(text)), "English tables must contain {text}");
         assert!(!de_cells.contains(&CatalogueCell::text(text)), "German tables must not leak {text}");
     }
-    for text in ["Brettschichtholz (EN 14080)", "Brücke — Träger nach EN 1995-2", "Stabdübel"] {
+    for text in ["Brettschichtholz (EN 14080)", "Brücke — Träger nach EN 1995-2", "Stabdübel", "0,082·(1 − 0,01·d)·ρ_k"] {
         assert!(de_cells.contains(&CatalogueCell::text(text)), "German tables must contain {text}");
     }
 }

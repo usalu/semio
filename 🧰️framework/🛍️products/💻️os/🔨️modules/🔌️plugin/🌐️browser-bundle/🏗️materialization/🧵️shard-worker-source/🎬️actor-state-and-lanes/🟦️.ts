@@ -4,7 +4,7 @@ import { SEGMENTED_DOWNLOAD_CHUNK_BYTES, SHARD_PROGRESS_HEARTBEAT_INTERVAL_MS, S
 /** 🗂 Returns the worker text of the actor tables, the pacing constants, the lane ordering and the frame interpretation. */
 export function shardWorkerActorStateSource(): string {
   return `const actors = new Map(); // actorId -> { api, moduleUrl }
-const activatingActors = new Set();
+const activatingActors = new Map();
 let lastActivationGeneration = 0n;
 const inFlightTurnActors = new Set();
 // 🚦️ One crossing at a time per actor: a later turn, frame or codec message WAITS behind the running one (FIFO) instead of being refused, because prototype turns last seconds and

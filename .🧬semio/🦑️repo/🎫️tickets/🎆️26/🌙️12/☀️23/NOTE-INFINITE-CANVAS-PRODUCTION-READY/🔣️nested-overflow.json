@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "id": "both",
+      "owners": [
+        "outer",
+        "inner"
+      ],
+      "removed": null,
+      "remaining": [
+        "outer",
+        "inner"
+      ]
+    },
+    {
+      "id": "remove-outer",
+      "owners": [
+        "outer",
+        "inner"
+      ],
+      "removed": "outer",
+      "remaining": [
+        "inner"
+      ]
+    },
+    {
+      "id": "remove-inner",
+      "owners": [
+        "outer",
+        "inner"
+      ],
+      "removed": "inner",
+      "remaining": [
+        "outer"
+      ]
+    }
+  ]
+}

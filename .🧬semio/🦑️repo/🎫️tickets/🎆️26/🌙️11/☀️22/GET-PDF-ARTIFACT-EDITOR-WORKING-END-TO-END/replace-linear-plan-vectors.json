@@ -1,0 +1,715 @@
+{
+  "cases": [
+    {
+      "name": "adjacent replacements retain cursor",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1"
+        },
+        {
+          "at": 2,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L2"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tm",
+        "TJ",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 0
+    },
+    {
+      "name": "later restyled quote remains barrier",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "quote",
+          "text": "b"
+        },
+        {
+          "k": "Tj",
+          "text": "c"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1"
+        },
+        {
+          "at": 2,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F1",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L2",
+          "fontMutation": "embed"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "T*",
+        "Tf",
+        "Tj",
+        "Tf",
+        "Tm",
+        "TJ",
+        "Tj",
+        "ET"
+      ],
+      "resources": [
+        "embed"
+      ],
+      "refused": 0
+    },
+    {
+      "name": "spaced quote preserves spacing and line",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "double",
+          "text": "b",
+          "word": 2,
+          "char": 3
+        },
+        {
+          "k": "Tj",
+          "text": "c"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1"
+        },
+        {
+          "at": 2,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F1",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L2"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tw",
+        "Tc",
+        "T*",
+        "Tf",
+        "Tj",
+        "Tf",
+        "Tm",
+        "TJ",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 0
+    },
+    {
+      "name": "same font leaves quote combined",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "quote",
+          "text": "b"
+        },
+        {
+          "k": "Tj",
+          "text": "c"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1"
+        },
+        {
+          "at": 2,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L2"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "quote",
+        "Tm",
+        "TJ",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 0
+    },
+    {
+      "name": "directional array becomes plain show",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "TJ",
+          "text": "b"
+        },
+        {
+          "k": "Tj",
+          "text": "c"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1"
+        },
+        {
+          "at": 2,
+          "text": "אב",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L2",
+          "directional": true
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tm",
+        "TJ",
+        "Tj",
+        "Tm",
+        "TJ",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 0
+    },
+    {
+      "name": "color and font states are skipped while seeking",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "color"
+        },
+        {
+          "k": "Tf"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1"
+        },
+        {
+          "at": 4,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L4"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tm",
+        "TJ",
+        "color",
+        "Tf",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 0
+    },
+    {
+      "name": "text move is a barrier",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "Td"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1"
+        },
+        {
+          "at": 3,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L3"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Td",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 0
+    },
+    {
+      "name": "existing TD lookahead is not a barrier",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "TD"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1"
+        },
+        {
+          "at": 3,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L3"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tm",
+        "TJ",
+        "TD",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 0
+    },
+    {
+      "name": "singular restoration refuses without partial paint",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "Tj",
+          "text": "c"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1",
+          "fontMutation": "first"
+        },
+        {
+          "at": 2,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L2",
+          "singular": true,
+          "fontMutation": "discard"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tm",
+        "TJ",
+        "Tj",
+        "Tj",
+        "ET"
+      ],
+      "resources": [
+        "first"
+      ],
+      "refused": 1
+    },
+    {
+      "name": "font failure is not committed",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1",
+          "fontMutation": "kept"
+        },
+        {
+          "at": 2,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L2",
+          "fontMutation": "not-kept",
+          "failFont": true
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tm",
+        "TJ",
+        "Tj",
+        "ET"
+      ],
+      "resources": [
+        "kept"
+      ],
+      "refused": 1
+    },
+    {
+      "name": "font staging follows descending source index",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L1",
+          "fontMutation": "early"
+        },
+        {
+          "at": 2,
+          "text": "B",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 12,
+          "line": "L2",
+          "fontMutation": "late"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tm",
+        "TJ",
+        "Tj",
+        "ET"
+      ],
+      "resources": [
+        "late",
+        "early"
+      ],
+      "refused": 0
+    },
+    {
+      "name": "zero advance restores matrix only",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 100,
+          "advance": 0,
+          "line": "L1"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tm",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 0
+    },
+    {
+      "name": "zero scale with nonzero advance refuses",
+      "ops": [
+        {
+          "k": "BT"
+        },
+        {
+          "k": "Tj",
+          "text": "a"
+        },
+        {
+          "k": "Tj",
+          "text": "b"
+        },
+        {
+          "k": "ET"
+        }
+      ],
+      "edits": [
+        {
+          "at": 1,
+          "text": "A",
+          "oldFont": "F0",
+          "font": "F0",
+          "size": 10,
+          "scale": 0,
+          "advance": 12,
+          "line": "L1",
+          "fontMutation": "not-kept"
+        }
+      ],
+      "kinds": [
+        "BT",
+        "Tj",
+        "Tj",
+        "ET"
+      ],
+      "resources": [],
+      "refused": 1
+    }
+  ]
+}

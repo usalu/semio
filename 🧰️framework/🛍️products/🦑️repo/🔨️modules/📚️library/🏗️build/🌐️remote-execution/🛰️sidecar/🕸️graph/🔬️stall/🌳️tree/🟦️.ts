@@ -1,13 +1,19 @@
+import farm from"./🏊️farm-worker/🔣️.json"with{type:"json"};
 import type{WantedServerPolicyV1}from"../../../../../🪪️graph-state/🙋️wanted/🛠️server/🟦️.ts";
 
 /** 🌳️ One process of the table: `ps -axo pid=,ppid=,etime=,pcpu=,rss=,state=,command=`. */
 export type ReadProcessRowV1=Readonly<{pid:number;parentPid:number;elapsedSeconds:number;cpu:number;rssMegabytes:number;state:string;command:string}>;
 
 /** 🌳️ What the tree of a read does, summed (and, per process, the size the sum used): running, idle (no CPU for a minute) and paging (uninterruptible) processes, resident and physical memory, the largest process. */
-export type ReadTreeSummaryV1=Readonly<{processes:number;running:number;idle:number;paging:number;rssMegabytes:number;footprintMegabytes:number|undefined;largest:Readonly<{pid:number;megabytes:number}>|undefined;members:readonly Readonly<{pid:number;parentPid:number;megabytes:number}>[]}>;
+export type ReadTreeSummaryV1=Readonly<{processes:number;running:number;idle:number;paging:number;rssMegabytes:number;footprintMegabytes:number|undefined;largest:Readonly<{pid:number;megabytes:number}>|undefined;members:readonly Readonly<{pid:number;parentPid:number;megabytes:number;worker?:true}>[]}>;
 
 const ROW=/^\s*(\d+)\s+(\d+)\s+(?:(?:(\d+)-)?(?:(\d+):)?)(\d+):(\d+)\s+([\d.]+)\s+(\d+)\s+(\S+)\s+(.*)$/u;
 const IDLE_SECONDS=60;
+const FARM_WORKER=new RegExp(farm.pattern,"u");
+
+/** 👷️ Whether a command line is one of a graph farm worker, the only processes of a read that may be ended on their own because the farm sends their jobs again; anything else, a command line that cannot be read included, is none.
+ * @see ./🏊️farm-worker/🔣️.json */
+export const isGraphFarmWorkerV1=(command:string):boolean=>FARM_WORKER.test(command);
 
 /** 🌳️ The rows of the table text; lines that are not rows are ignored. */
 export function parseProcessTableV1(text:string):readonly ReadProcessRowV1[]{
@@ -31,7 +37,7 @@ export function readTreeRowsV1(rows:readonly ReadProcessRowV1[],rootPid:number):
 
 /** 🌳️ Sums the tree; `footprints` (megabytes per pid, where the system can say) beat the resident size, which leaves out what the system compressed or swapped. */
 export function summarizeReadTreeV1(rows:readonly ReadProcessRowV1[],footprints:ReadonlyMap<number,number>|undefined):ReadTreeSummaryV1{
- let running=0,idle=0,paging=0,rss=0,footprint=0,measured=false,largest:{pid:number;megabytes:number}|undefined;const members:{pid:number;parentPid:number;megabytes:number}[]=[];
+ let running=0,idle=0,paging=0,rss=0,footprint=0,measured=false,largest:{pid:number;megabytes:number}|undefined;const members:{pid:number;parentPid:number;megabytes:number;worker?:true}[]=[];
  for(const row of rows){
   rss+=row.rssMegabytes;
   if(row.state.startsWith("U"))paging++;
@@ -39,7 +45,7 @@ export function summarizeReadTreeV1(rows:readonly ReadProcessRowV1[],footprints:
   else if(row.cpu<0.5&&row.elapsedSeconds>=IDLE_SECONDS)idle++;
   const own=footprints?.get(row.pid);
   if(own!==undefined){measured=true;footprint+=own;}
-  const size=own??row.rssMegabytes;members.push({pid:row.pid,parentPid:row.parentPid,megabytes:size});
+  const size=own??row.rssMegabytes;members.push({pid:row.pid,parentPid:row.parentPid,megabytes:size,...isGraphFarmWorkerV1(row.command)?{worker:true as const}:{}});
   if(largest===undefined||size>largest.megabytes)largest={pid:row.pid,megabytes:size};
  }
  return{processes:rows.length,running,idle,paging,rssMegabytes:rss,footprintMegabytes:measured?footprint:undefined,largest,members};
@@ -66,7 +72,7 @@ const capture=async(command:readonly string[],milliseconds:number):Promise<strin
 /** 🌳️ The process table of the machine (nothing where the system has no `ps`). */
 export async function readProcessTableV1(platform:string=process.platform):Promise<readonly ReadProcessRowV1[]>{
  if(platform==="win32")return[];
- return parseProcessTableV1(await capture(["ps","-axo","pid=,ppid=,etime=,pcpu=,rss=,state=,command="],10_000));
+ return parseProcessTableV1(await capture(["ps","-axwwo","pid=,ppid=,etime=,pcpu=,rss=,state=,command="],10_000));
 }
 
 /** 🌳️ The physical footprints of `pids` where the system says them (macOS `footprint`); an empty map elsewhere. */
@@ -110,10 +116,8 @@ export function readMemoryActionV1(input:Readonly<{sample:ReadMemorySampleV1;sil
  return sample.parentMegabytes>=policy.memoryOverrunFactor*sample.parentGrantMegabytes?answer("stop","parent-over-grant"):answer("none","within-grant");
 }
 
-/** 🧯️ The sample {@link readMemoryActionV1} judges, from the tree of a read and the host view: the largest process of the tree is the one that reads (the parent), its descendants are the farm children, everything else of the tree counts with the parent; the grant of the read is the one the gate booked for `rootPid`, the granted sum every grant of a process of the tree. Without a host view the pressure is normal and nothing is judged. */
+/** 🧯️ The sample {@link readMemoryActionV1} judges, from the tree of a read and the host view: the farm children are the processes whose command names a graph farm worker, everything else of the tree counts with the parent (never "whatever runs below the largest process": while a command replaces itself the largest one is its small supervisor, and the replacement below it would be ended as a surplus child); the grant of the read is the one the gate booked for `rootPid`, the granted sum every grant of a process of the tree. Without a host view the pressure is normal and nothing is judged. */
 export function readMemorySampleV1(tree:ReadTreeSummaryV1,rootPid:number,view:Readonly<{host:Readonly<{pressure:string;availableMegabytes:number;totalMegabytes?:number;swapUsedMegabytes?:number|null;swapOutMegabytesPerSecond?:number|null}>;grants:readonly Readonly<{pid:number;reservedMegabytes:number}>[];waiters?:readonly Readonly<{request:Readonly<{priority:string}>}>[]}>|undefined):ReadMemorySampleV1{
- const pids=new Set(tree.members.map(member=>member.pid)),reader=tree.largest?.pid??rootPid,below=new Set<number>([reader]);
- for(let grown=true;grown;){grown=false;for(const member of tree.members)if(!below.has(member.pid)&&below.has(member.parentPid)){below.add(member.pid);grown=true;}}
- const children=tree.members.filter(member=>member.pid!==reader&&below.has(member.pid)).map(member=>({pid:member.pid,megabytes:member.megabytes})),total=tree.members.reduce((sum,member)=>sum+member.megabytes,0);
+ const pids=new Set(tree.members.map(member=>member.pid)),children=tree.members.filter(member=>member.worker===true).map(member=>({pid:member.pid,megabytes:member.megabytes})),total=tree.members.reduce((sum,member)=>sum+member.megabytes,0);
  return{pressure:view?.host.pressure??"normal",availableMegabytes:view?.host.availableMegabytes??Number.MAX_SAFE_INTEGER,parentMegabytes:total-children.reduce((sum,child)=>sum+child.megabytes,0),parentGrantMegabytes:view?.grants.find(grant=>grant.pid===rootPid)?.reservedMegabytes,grantedMegabytes:view?.grants.filter(grant=>pids.has(grant.pid)).reduce((sum,grant)=>sum+grant.reservedMegabytes,0)??0,children,...view===undefined?{}:{totalMegabytes:view.host.totalMegabytes,swapUsedMegabytes:view.host.swapUsedMegabytes,swapOutMegabytesPerSecond:view.host.swapOutMegabytesPerSecond,foregroundWaiting:view.waiters?.filter(waiter=>waiter.request.priority=="top"||waiter.request.priority=="interactive").length}};
 }

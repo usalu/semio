@@ -79,7 +79,10 @@
           "overturningBaseYM": null,
           "tieDownMomentNm": null,
           "storeyStiffnessBasis": null,
-          "storeyStiffnessRatio": null
+          "storeyStiffnessRatio": null,
+          "nonstructuralGammaA": null,
+          "analysisMethod": null,
+          "structuralModel": null
         }
       }
     ]
@@ -199,6 +202,12 @@
     "modified": []
   },
   "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "tankShellAssessments": {
     "removed": [],
     "inserted": [],
     "moved": [],

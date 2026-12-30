@@ -1,0 +1,45 @@
+--- /dev/null
++++ b/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧪️tests/⚖️assembly-law/🦀️.rs
+@@ -0,0 +1,29 @@
++//! ⚖️ The assembled PDF plugin describes every app it ships: assembly succeeds, each document app opens a declared kind
++//! and every action set validates.
++
++use semio_plugin::plugin_runtime::{install_plugin_bundle_result, PluginRuntime};
++
++/// ⚖️ Describes the plugin natively, which runs the same assembly the descriptor emitter runs in the component.
++#[test]
++fn the_assembled_plugin_describes_every_app() {
++    let runtime = PluginRuntime::<semio_hub_stdio_pdf::StdioPdfApps>::new(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT).expect("mounted owner policy");
++    install_plugin_bundle_result(&runtime, semio_hub_stdio_pdf::plugin());
++    let bytes = semio_framework_async::poll::resolve_ready(semio_plugin::describe::describe_plugin(&runtime));
++    let value = semio_os_kernel::pack_rt::decode_wire_value(&bytes).expect("descriptor bytes");
++    let descriptor: semio_framework::PackageDescriptor = semio_framework_value_intrinsic::FromValue::from_value(value).expect("package descriptor");
++    let manifest = &descriptor.manifest;
++    assert_ne!(manifest.plugin_id, "assembly-failed", "{:?}", manifest.label);
++    assert_eq!(manifest.apps.len(), 20);
++    for app in manifest.apps.iter().filter(|app| !app.io.artifact.id.is_empty()) {
++        let schema = app
++            .artifact_kinds
++            .iter()
++            .chain(manifest.artifact_kinds.iter())
++            .map(|kind| (kind.id.as_str(), kind.schema.as_str()))
++            .chain(manifest.hosted_artifact_kinds.iter().map(|kind| (kind.id.as_str(), kind.schema.as_str())))
++            .find(|(id, _)| *id == app.io.artifact.id.as_str())
++            .map(|(_, schema)| schema);
++        assert_eq!(schema, Some(app.io.artifact_schema.as_str()), "kind identity of {}", app.id);
++    }
++    assert_eq!(manifest.validate_action_sets().map_err(|fault| fault.to_string()), Ok(()));
++}
+--- a/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/📦️packages/🦀️rust/Cargo.toml
++++ b/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/📦️packages/🦀️rust/Cargo.toml
+@@ -43,6 +43,10 @@
+ name = "committed_descriptor"
+ path = "../../🧪️tests/🛂️committed-descriptor/🦀️.rs"
+ 
++[[test]]
++name = "assembly_law"
++path = "../../🧪️tests/⚖️assembly-law/🦀️.rs"
++
+ [package.metadata.semio.preparation]
+ script = "../../../../📦️packages/🦀️rust/🛠️prepare/📜️script.ts"
+ command = ["composition", "prepare"]

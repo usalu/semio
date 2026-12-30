@@ -1,0 +1,46 @@
+# Visible capture differences
+
+These observations compare current source metadata with the original capture. The retained clone hash and later source hash differ for each listed item. Current metadata can change again; this does not establish semantic reconciliation.
+
+- `.🧬semio/🦑️repo/🚧️blockers/g1-m12.jsonl`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `✏️s/Cargo.lock`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/✒️writer/🏭️bridge/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🎞️animate/🏭️bridge/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🎥️shooting/🏭️bridge/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/📏️layout/🏭️bridge/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🔱️trinity/🏭️bridge/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📜️docx/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🧩️puzzle/🏭️bridge/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🖐️5d/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🧑‍💻dev/🧩️composition/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock`: changed metadata; fields: ino, size, mtime_ns, ctime_ns.
+- `🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/download-claims.ts`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🗃️state/🟦️.ts`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/IMAGE-HANDOFF-MOUNTED-0157.md`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/PAGES-RELEASE-2026-12-26.md`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/offline-browser-owner.mjs`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/custody-fast-test.py`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/custody-plan.md`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/RESTORE-FLEET-READINESS-ON-G1-M12/fleet-integration-2026-12-27.md`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY/📓️claimed-download-contract.md`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY/📓️export-cancellation-journey.md`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🔣️.json`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🟦️.ts`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔎️ink-find/🦀️.rs`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/✒️ink-canvas-model-state/🔎️ink-find-matcher/🦀️.rs`: changed metadata; fields: size, mtime_ns, ctime_ns.
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/🔎️ink-find/📄️text-search.ts`: changed metadata; fields: size, mtime_ns, ctime_ns.

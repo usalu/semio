@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "viewport": {"width": 390, "height": 844},
+  "maxTabs": 256,
+  "languages": ["en", "de"],
+  "fixture": {
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🧗️wall-depth/🧗️wall-depth.ifc",
+    "sha256": "de6799dc91d9618672dcfddf3e6b005bf7bf39ad50f18b5f8123b562fd0de935",
+    "expectedWalls": 8
+  },
+  "texts": {
+    "en": {"open": "Open File…", "dialog": "Open with"},
+    "de": {"open": "Datei öffnen…", "dialog": "Öffnen mit"}
+  },
+  "audit": [
+    {"scrollWidth": 390, "clientWidth": 390, "focused": true, "visible": true, "unobscured": true, "expected": true},
+    {"scrollWidth": 400, "clientWidth": 390, "focused": true, "visible": true, "unobscured": true, "expected": false},
+    {"scrollWidth": 390, "clientWidth": 390, "focused": true, "visible": false, "unobscured": true, "expected": false},
+    {"scrollWidth": 390, "clientWidth": 390, "focused": true, "visible": true, "unobscured": false, "expected": false}
+  ]
+}

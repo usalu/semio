@@ -12,7 +12,7 @@ import{moveRelayoutTreeV1,REPOSITORY_RELAYOUT_ASIDE_V1,RepositoryRelayoutSpaceEr
 import{claimHeldV1,sleepV1,tryClaimV1}from"../../../🔒️lock/🟦️.ts";
 import{LANE_PLACEMENT_POLICY_V1,laneAsideActionV1,laneBirthCapacityV1,lanePlacementTextV1,laneRelocationPickV1}from"../📍️placement/🟦️.ts";
 import{UNIT_CACHE_POLICY_V1}from"../../../🔏️key/🟦️.ts";
-import{laneAffinityV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRetainedV1,laneUsedMsV1,readLaneSizeV1,readLaneV1,readLanePeaksV1}from"../../🟦️.ts";
+import{laneAffinityV1,laneHoldUntilMsV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRetainedV1,laneUsedMsV1,readLaneSizeV1,readLaneV1,readLanePeaksV1}from"../../🟦️.ts";
 
 const layout=UNIT_CACHE_POLICY_V1.layout;
 /** 🧩️ What a lane image needs from its world: the partition directory of the image, the shard rule, the platform, the free bytes of the host volume, the free bytes it must keep (`hostFreeFloorBytes`, the machine budget's floor), the largest lane measured so far (`measuredNeedBytes`, what an existing image is stretched to), the sizes of the lanes measured so far (`laneSizes`: a new image is sized from their high percentile instead of the declared need, so a host with less room than the declared need still births one), what an image holds and its host has free (`measure`), the most the declared capacities of the lane images may add up to (`budgetBytes`, the compiler store's share of the machine budget under its host share), what all images of all roots declare in all against the host-wide ceiling (`hostCommitment`, the commitment budget every birth and growth is admitted against), the lifecycle of one shard and the lock that serialises births. */
@@ -198,7 +198,7 @@ export function laneImageCommitmentDetailV1(ports:Pick<LaneImagePortsV1,"directo
 export async function reclaimIdleLaneImageCommitmentV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number):Promise<readonly string[]>{
  if(ports===undefined||!ports.rule.enabled||ports.hostCommitment===undefined)return[];
  const retired:string[]=[],locks=join(root,layout.locks);
- const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,readLaneV1(root,id)?.holdUntilMs);
+ const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,laneHoldUntilMsV1(root,id,nowMs));
  const records=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].filter(record=>record.root===0&&!UNIT_CACHE_POLICY_V1.pool.reserved.includes(record.key)).sort((a,b)=>Number(retained(a.key))-Number(retained(b.key))||laneUsedMsV1(root,a.key)-laneUsedMsV1(root,b.key));
  for(const record of records){
   if(laneImageHostRoomBytesV1(ports)===undefined)break;
@@ -217,7 +217,7 @@ export async function reclaimIdleLaneImageCommitmentV1(root:string,ports:LaneIma
 export async function reclaimIdleLaneImagesForHostFreeV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,wantBytes:number):Promise<readonly string[]>{
  if(ports===undefined||!ports.rule.enabled)return[];
  const retired:string[]=[],locks=join(root,layout.locks),floor=nativeImageHostFloorBytesV1(ports.rule.volumeBytes);
- const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,readLaneV1(root,id)?.holdUntilMs);
+ const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,laneHoldUntilMsV1(root,id,nowMs));
  const records=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].filter(record=>record.root===0&&!UNIT_CACHE_POLICY_V1.pool.reserved.includes(record.key)).sort((a,b)=>Number(retained(a.key))-Number(retained(b.key))||b.capacityBytes-a.capacityBytes||(a.key<b.key?-1:1));
  for(const record of records){
   if(ports.hostFreeBytes()-floor>=wantBytes)break;
@@ -282,7 +282,7 @@ export async function reclaimLeakedLaneImagesV1(root:string,ports:LaneImageRecla
 export async function retireClampedLaneImagesV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,world:LaneImageWorldV1=REAL_WORLD):Promise<readonly string[]>{
  if(ports===undefined||!ports.rule.enabled||ports.measure===undefined||world.available===undefined)return[];
  const retired:string[]=[],locks=join(root,layout.locks);
- const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,readLaneV1(root,id)?.holdUntilMs);
+ const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,laneHoldUntilMsV1(root,id,nowMs));
  const records=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].sort((a,b)=>Number(retained(a.key))-Number(retained(b.key))||laneUsedMsV1(root,a.key)-laneUsedMsV1(root,b.key));
  for(const record of records){
   if(record.root!==0||UNIT_CACHE_POLICY_V1.pool.reserved.includes(record.key))continue;

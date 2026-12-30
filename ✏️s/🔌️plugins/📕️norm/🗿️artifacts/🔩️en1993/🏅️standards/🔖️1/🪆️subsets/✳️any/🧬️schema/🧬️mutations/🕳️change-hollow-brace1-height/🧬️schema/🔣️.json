@@ -31,6 +31,7 @@
     },
     "newBrace1Height": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Brace 1 height h_1",

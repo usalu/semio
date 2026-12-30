@@ -1,0 +1,32 @@
+[
+  {
+    "id": "geometry",
+    "source": "<svg viewBox=\"0 0 4 3\"><path d=\"M0 0h4v3H0z\"/></svg>",
+    "valid": true
+  },
+  {
+    "id": "themes",
+    "source": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 3\" fill=\"none\" stroke=\"currentColor\"><rect x=\"0\" y=\"0\" width=\"4\" height=\"3\" fill=\"var(--base)\"/></svg>",
+    "valid": true
+  },
+  {
+    "id": "script",
+    "source": "<svg viewBox=\"0 0 4 3\"><script/></svg>",
+    "valid": false
+  },
+  {
+    "id": "event",
+    "source": "<svg viewBox=\"0 0 4 3\"><path d=\"M0 0\" onclick=\"alert(1)\"/></svg>",
+    "valid": false
+  },
+  {
+    "id": "foreign-paint",
+    "source": "<svg viewBox=\"0 0 4 3\"><path d=\"M0 0\" fill=\"url(https://example.test/x)\"/></svg>",
+    "valid": false
+  },
+  {
+    "id": "foreign-object",
+    "source": "<svg viewBox=\"0 0 4 3\"><foreignObject/></svg>",
+    "valid": false
+  }
+]

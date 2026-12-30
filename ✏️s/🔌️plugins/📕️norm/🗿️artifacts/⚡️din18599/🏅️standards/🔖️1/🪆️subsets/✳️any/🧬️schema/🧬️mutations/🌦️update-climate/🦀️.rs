@@ -1,9 +1,8 @@
 //! 🐘 `update-climate` payload — replaces the Din18599 document's parent-owned `climate` facet
 //! (monthly external temperature + solar irradiance profile); the derived `climateTable` child follows. Per `📓️derivation-rules.md` rule 1's
 //! `update-<facet>` exception: `MonthlyClimate`'s two twelve-month arrays (`theta_e_c`, `g_h_w_m2`)
-//! are entered together as one climate dataset (e.g. loaded from a reference climate zone via
-//! `MonthlyClimate::german_reference`), never meaningfully edited one month/array at a time from this
-//! app's own input surface — an inseparable ≥2-field facet, not independently-set scalars.
+//! form one climate dataset. Typing one month in the editor raises this kind with that value changed and
+//! the other 23 kept, so two people editing two months of one list at the same time keep only the later edit.
 
 use semio_s_artifact_norm_din18599_diff::Din18599Diff;
 

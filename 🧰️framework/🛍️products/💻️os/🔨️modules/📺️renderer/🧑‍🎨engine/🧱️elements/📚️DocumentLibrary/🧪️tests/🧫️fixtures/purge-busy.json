@@ -1,0 +1,10 @@
+[
+  {
+    "busy": true,
+    "afterEscape": "document"
+  },
+  {
+    "busy": false,
+    "afterEscape": null
+  }
+]

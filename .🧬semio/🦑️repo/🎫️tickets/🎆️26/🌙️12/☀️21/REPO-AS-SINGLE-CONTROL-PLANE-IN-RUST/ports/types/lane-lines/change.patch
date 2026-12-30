@@ -1,0 +1,31 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
+@@ -673,7 +673,7 @@
+ 
+ /// 💬️ The report in `en`, `de` or both: a line per lane that gave bytes, the held names and the summary.
+ pub fn render(report: &Report, language: &str) -> String {
+-    let values = |extra: &[(&'static str, String)]| -> Vec<(&'static str, String)> { let mut all = vec![("area", area().to_owned()), ("units", report.removed.to_string()), ("sessions", report.sessions.to_string()), ("lanes", report.lanes.len().to_string()), ("freed", size(report.freed_bytes)), ("kept", report.kept.to_string()), ("held", report.held.to_string())]; all.extend(extra.iter().cloned()); all };
++    let values = |extra: &[(&'static str, String)]| -> Vec<(&'static str, String)> { let mut all = extra.to_vec(); all.extend([("area", area().to_owned()), ("units", report.removed.to_string()), ("sessions", report.sessions.to_string()), ("lanes", report.lanes.len().to_string()), ("freed", size(report.freed_bytes)), ("kept", report.kept.to_string()), ("held", report.held.to_string())]); all };
+     let mut lines: Vec<String> = report.lanes.iter().map(|(lane, (units, bytes))| say("lane", language, &values(&[("lane", lane.clone()), ("units", units.to_string()), ("freed", size(*bytes))]))).collect();
+     lines.extend(report.held_names.iter().map(|name| say("held", language, &values(&[("lane", name.clone())]))));
+     let key = if report.cancelled { "cancelled" } else if report.removed + report.sessions == 0 { "nothing" } else if report.dry_run { "planned" } else { "applied" };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
+@@ -25,6 +25,17 @@
+ 
+ /// 📜️ Every name the collector's sources read (found by the oracle of `🐍️policy.py`) exists with the type it is read as in the policy this test binary embeds, so a stale or incomplete policy fails here and not in a collection.
+ #[test]
++fn every_lane_line_shows_its_own_numbers() {
++    let mut report = Report { removed: 5, freed_bytes: 5 << 20, ..Report::default() };
++    report.lanes.insert("a".to_owned(), (2, 2 << 20));
++    report.lanes.insert("b".to_owned(), (3, 3 << 20));
++    let lines: Vec<String> = render(&report, "en").lines().map(str::to_owned).collect();
++    assert!(lines[0].ends_with(&format!("lane a: 2 unit hash(es), {}", size(2 << 20))), "{lines:?}");
++    assert!(lines[1].ends_with(&format!("lane b: 3 unit hash(es), {}", size(3 << 20))), "{lines:?}");
++    assert!(lines[2].contains("removed 5 stale unit hash(es)") && lines[2].contains("2 lane(s)"), "{lines:?}");
++}
++
++#[test]
+ fn every_policy_name_the_collector_reads_exists_with_its_type() {
+     let _serial = serial();
+     let answer = Command::new("python3").arg("-I").arg(here().join("🧪️tests/🐍️policy.py")).output().expect("python3");

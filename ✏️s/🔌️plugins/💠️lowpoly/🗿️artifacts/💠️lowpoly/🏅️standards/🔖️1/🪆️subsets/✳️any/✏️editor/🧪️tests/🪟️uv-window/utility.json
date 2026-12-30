@@ -1,0 +1,11 @@
+{
+  "key": "uvChecker",
+  "value": true,
+  "sceneLayer": "uv-checker-light",
+  "sliderKey": "uvMoveU",
+  "sliderValue": 0.25,
+  "authorKey": "uvMargin",
+  "authorValue": 7.0,
+  "otherSliderValue": 0.5,
+  "faceId": "lowpoly-document.obj-1.face.0"
+}

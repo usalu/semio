@@ -1,0 +1,34 @@
+{
+  "inputs": [
+    {
+      "html": "<p>No table</p>",
+      "value": null
+    },
+    {
+      "html": "<table><tr><th>Kind</th><th>Count</th></tr><tr><td>Oak<br>reclaimed</td><td>2</td></tr></table>",
+      "value": [
+        [
+          "Kind",
+          "Count"
+        ],
+        [
+          "Oak\nreclaimed",
+          "2"
+        ]
+      ]
+    },
+    {
+      "html": "<table><tr><td>A</td><td></td></tr><tr><td>\"quoted\"</td><td>&nbsp;</td></tr></table>",
+      "value": [
+        [
+          "A",
+          ""
+        ],
+        [
+          "\"quoted\"",
+          " "
+        ]
+      ]
+    }
+  ]
+}

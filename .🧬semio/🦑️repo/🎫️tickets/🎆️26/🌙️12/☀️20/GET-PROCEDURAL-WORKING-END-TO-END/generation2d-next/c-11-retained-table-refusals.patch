@@ -1,0 +1,57 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🌉️apply/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🌉️apply/🦀️.rs
+@@ -122,6 +122,9 @@
+         Generation2dMutation::MoveWidget(payload) => {
+             if !payload.layout.x.is_finite() || !payload.layout.y.is_finite() {
+                 return Err("generation2d-replay.layout-nonfinite");
++            }
++            if !snapshot.host_snapshot.widgets.iter().any(|entry| semio_s_artifact_procedural_2d_model::widget_id(entry) == payload.id) {
++                return Err("generation2d-replay.widget-missing");
+             }
+             snapshot
+                 .host_snapshot
+@@ -134,6 +137,9 @@
+             if !payload.camera.x.is_finite() || !payload.camera.y.is_finite() || !payload.camera.zoom.is_finite() {
+                 return Err("generation2d-replay.camera-nonfinite");
+             }
++            if snapshot.host_snapshot.camera == payload.camera {
++                return Ok(None);
++            }
+             Some(Generation2dReplayDisplaced::Camera(std::mem::replace(&mut snapshot.host_snapshot.camera, semio_framework_artifact_flow_flow::CameraJson { x: payload.camera.x, y: payload.camera.y, zoom: payload.camera.zoom })))
+         }
+         Generation2dMutation::ChangeSchema(payload) => Some(Generation2dReplayDisplaced::Text(std::mem::replace(&mut snapshot.host_snapshot.schema, generation2d_copy_string(&payload.schema)?))),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📁️cases.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📁️cases.json
+@@ -310,6 +310,32 @@
+           }
+         ]
+       }
++    },
++    {
++      "name": "Placing A Missing Widget Is Refused",
++      "mutation": {
++        "MoveWidget": {
++          "id": "zz",
++          "layout": {
++            "x": 3,
++            "y": 4
++          }
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Camera Signed Zero Keeps The Held Bits",
++      "mutation": {
++        "UpdateCamera": {
++          "camera": {
++            "x": -0.0,
++            "y": 0,
++            "zoom": 1
++          }
++        }
++      },
++      "after": {}
+     }
+   ]
+ }

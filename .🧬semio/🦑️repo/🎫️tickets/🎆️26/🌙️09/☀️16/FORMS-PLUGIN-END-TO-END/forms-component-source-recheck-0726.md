@@ -1,0 +1,5 @@
+# Forms component source check, 07:26 UTC
+
+The existing path audit started at 🌎️hub/🧩️compositions/📋️forms/🧩️component/📦️packages/🦀️rust/Cargo.toml reports 679 conservatively reachable normal/build local manifests and no missing paths, or 1,069 including dev and no missing paths (20261227T072615864Z-69058-q0mg3g). This static walk includes target and optional dependencies without resolving feature selection.
+
+The owned Rust source reader was applied to the library roots of all 679 manifests using a wasm32-wasip2 non-test cfg (20261227T072634772Z-69618-lbpbth). It reported no unresolved module/path. One source-reader refusal, generated-needs-compiler, occurred for XLSX calculation/🎛️functions/🦀️.rs; the reader has no compiler authority for generated input. Its selection in the actual Forms build was not established, and the refusal does not establish a missing source. Feature cfg, target selection, generated compiler resources, host build scripts and proc macros, and Rust typechecking remain outside this static check. No Cargo build or component edit was made.

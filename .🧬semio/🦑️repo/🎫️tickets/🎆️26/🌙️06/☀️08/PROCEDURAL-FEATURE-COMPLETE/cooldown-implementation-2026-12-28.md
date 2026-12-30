@@ -1,0 +1,13 @@
+# Admission overhead cooldown repair
+
+The focused live broker test initially failed before assertions because the cooldown module was missing (run `20261228T032528580Z-23470-ibg3y5`). Immediately before creation the module was absent. The new cooldown reuses only a real timeout for an optional overhead growth request, for the configured retry interval, with the same allowance and a no-smaller ask. It retries when a valid live growth-room observation crosses from insufficient to sufficient, and when either observation is unknown. Strict native and Wasm links retain their regular growth path. Growth always returns to the existing host decision and acquisition port; the cooldown grants no capacity. The shared room formula remains the original capacity decision arithmetic.
+
+The language-neutral fixture includes expiry boundary, negative elapsed time, reduced ask, changed allowance, unknown capacity, threshold crossing, below-threshold noise and already-sufficient capacity. The Bun suite compares those vectors to independent SQLite expressions and exercises actual broker sockets, including the retry interval and headroom improvement. After the final readability change, run `20261228T032712986Z-26879-6tbsdh` passed 19 tests and 61 assertions. Its fixture deliberately references a missing synthetic source path, resulting in a nonfatal closure-size warning.
+
+The exact earlier direct procedural site-owner import succeeded in run `20261228T032734652Z-27595-r2bp4o` (exit 0). This confirms import resolution only, not a site build or release. No static TypeScript compiler or native build was started under the active instruction to avoid compiler runs; Bun execution is not a static typecheck.
+
+Changed: admission `🟦️.ts`, `🏔️ceiling/🟦️.ts`, new `⏱️overhead-cooldown/🟦️.ts`, and the `🧪️tests/🔁️overhead-livelock` JSON and TypeScript fixture.
+
+## Policy correction
+
+The schema declares `widthRetryMilliseconds` (15,000 ms) for overhead cooldown; `retryWaitMilliseconds` (30,000 ms) belongs to the separate exact component-parent fair-queue retry. The earlier cooldown caller incorrectly used the latter. The broker now passes the width field. The neutral retry fixture sets width to 100 ms and the unrelated retry field to 1,000 ms, so the expired case distinguishes them: run `20261228T035436238Z-86396-oi8mku` failed before the caller correction, and `20261228T035447847Z-86908-wczyhx` passed 19 tests and 61 assertions afterward. The schema now also states that insufficient-to-sufficient measured room crossing and unknown observations prompt another ask. Existing exact-parent retry logic was not altered. The direct live site-owner import succeeded (`20261228T035452846Z-87136-94br03`). No native build or static typecheck was run.

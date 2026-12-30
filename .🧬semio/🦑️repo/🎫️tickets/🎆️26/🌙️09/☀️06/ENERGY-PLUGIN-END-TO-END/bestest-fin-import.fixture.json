@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "symmetric",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": true
+    },
+    {
+      "id": "default-tilts",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0
+        }
+      ],
+      "width": 3,
+      "accepted": true
+    },
+    {
+      "id": "no-fin",
+      "fins": [],
+      "width": null,
+      "accepted": true
+    },
+    {
+      "id": "duplicate",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        },
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "left-above",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 1,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "right-below",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 1,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "tilt",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 80
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "bad-tilt",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": "bad",
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "asymmetric",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.5,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "missing-depth",
+      "fins": [
+        {
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "negative-depth",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": -1,
+          "right_depth_as_fraction_of_window_door_width": -1,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "overflow",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 1e+308,
+          "right_depth_as_fraction_of_window_door_width": 1e+308,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    },
+    {
+      "id": "missing-width",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": 0,
+          "right_extension_from_window_door": 0,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": null,
+      "accepted": false
+    },
+    {
+      "id": "negative-symmetric-offset",
+      "fins": [
+        {
+          "left_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "right_depth_as_fraction_of_window_door_width": 0.3333333333333333,
+          "left_extension_from_window_door": -0.2,
+          "right_extension_from_window_door": -0.2,
+          "left_distance_above_top_of_window": 0,
+          "left_distance_below_bottom_of_window": 0,
+          "right_distance_above_top_of_window": 0,
+          "right_distance_below_bottom_of_window": 0,
+          "left_tilt_angle_from_window_door": 90,
+          "right_tilt_angle_from_window_door": 90
+        }
+      ],
+      "width": 3,
+      "accepted": false
+    }
+  ]
+}

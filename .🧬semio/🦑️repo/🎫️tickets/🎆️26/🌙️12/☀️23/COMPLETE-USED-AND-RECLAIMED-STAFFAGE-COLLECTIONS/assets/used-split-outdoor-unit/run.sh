@@ -1,0 +1,11 @@
+#!/bin/sh
+# 🏃 Regenerates the candidate and runs one tool of the tool ticket through the slot limiter: run.sh <tool.ts> [args...]
+R=/Users/ueli/Documents/semio
+K=/private/tmp/K
+T="$R/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️14/PERFECT-HANDCRAFTED-3D-MODELS-PER-SCALE-AND-MODE-FOR-EVERY-STAFFAGE"
+BUN=$(ls ~/Library/Caches/semio/runtimes/bun/*/bun | head -1)
+C="$K/assets/used-split-outdoor-unit/🔣️.json"
+python3 "$K/assets/used-split-outdoor-unit/author-used-split-outdoor-unit.py" >/dev/null || exit 1
+cd "$T" || exit 1
+TOOL="$1"; shift
+python3 "$K/slot.py" "$BUN" "$TOOL" --file "$C" "$@"

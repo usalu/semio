@@ -103,7 +103,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             thickness: cf.thickness * OVERLAY_FRACTION,
             binding: cf_binding.clone(),
             name: loc(&format!("Bearing patch of {}", cf.id), &format!("Lasteinleitungsfläche von {}", cf.id)),
-            detail: loc(&format!("l_a = {:.0} mm, F_Ed = {:.1} kN", la * 1e3, cf.support_reaction / 1e3), &format!("l_a = {:.0} mm, F_Ed = {:.1} kN", la * 1e3, cf.support_reaction / 1e3)),
+            detail: loc(&format!("l_a = {:.0} mm, F_Ed = {:.1} kN", la * 1e3, cf.support_reaction / 1e3), &format!("l_a = {:.0} mm, F_Ed = {} kN", la * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", cf.support_reaction / 1e3)))),
         }
         .push(out, &[o.clone()]);
         let zone = along(&o, &Vec3::X, la / 2.0);
@@ -177,14 +177,6 @@ fn closed(points: &[(f64, f64)]) -> Vec<Vec2> {
     ring
 }
 
-fn worst_of(report: &CheckReport, entity: &str) -> f64 {
-    report.checks.iter().filter(|c| c.subject.entity_id == entity && c.utilization.is_finite()).map(|c| c.utilization).fold(0.0, f64::max)
-}
-
-fn tone(ratio: f64) -> Tone {
-    super::scene::utilisation_tone(ratio)
-}
-
 fn zone(id: &str, label: LocalizedCopy, ring: &[(f64, f64)], tone: Tone, opacity: f64, hatch: Option<Hatch>) -> Series {
     Series::Polygon { id: id.into(), label, ring: xy(ring), fill: Fill { tone, opacity }, hatch }
 }
@@ -192,7 +184,7 @@ fn zone(id: &str, label: LocalizedCopy, ring: &[(f64, f64)], tone: Tone, opacity
 fn effective_width_sketch(report: &CheckReport, p: &PlatedPanel) -> Option<Diagram2d> {
     let (rho, b_eff, edge) = panel_effective_width(p)?;
     let (a, b, lost) = (p.a.max(p.b), p.b, p.b - b_eff);
-    let ratio = worst_of(report, &p.id);
+    let shown_tone = governed_tone(projection_kit::worst_of_subject(report, &p.id, &[]), 0.0);
     let half = b / 2.0;
     let series = vec![
         Series::Polyline { id: "gross".into(), label: loc("Gross panel", "Brutto-Beulfeld"), points: closed(&[(0.0, 0.0), (a, 0.0), (a, b), (0.0, b)]), style: stroke(Tone::Neutral, 1.5, Dash::Solid) },
@@ -203,11 +195,11 @@ fn effective_width_sketch(report: &CheckReport, p: &PlatedPanel) -> Option<Diagr
     Some(Diagram2d {
         id: format!("effective-width:{}", p.id),
         title: loc(&format!("Effective width sketch – {}", p.id), &format!("Skizze der mittragenden Breite – {}", p.id)),
-        description: loc(&format!("Plan of the panel in uniform compression (ψ = 1): ρ = {rho:.3}, b_eff = {:.0} mm of b = {:.0} mm, two effective zones of {:.0} mm at the edges (EN 1993-1-5 4.4, Table 4.1).", b_eff * 1e3, b * 1e3, edge * 1e3), &format!("Draufsicht des Beulfelds unter gleichmäßigem Druck (ψ = 1): ρ = {rho:.3}, b_eff = {:.0} mm von b = {:.0} mm, zwei mittragende Zonen von {:.0} mm an den Rändern (EN 1993-1-5 4.4, Tabelle 4.1).", b_eff * 1e3, b * 1e3, edge * 1e3)),
+        description: loc(&format!("Plan of the panel in uniform compression (ψ = 1): ρ = {rho:.3}, b_eff = {:.0} mm of b = {:.0} mm, two effective zones of {:.0} mm at the edges (EN 1993-1-5 4.4, Table 4.1).", b_eff * 1e3, b * 1e3, edge * 1e3), &format!("Draufsicht des Beulfelds unter gleichmäßigem Druck (ψ = 1): ρ = {}, b_eff = {:.0} mm von b = {:.0} mm, zwei mittragende Zonen von {:.0} mm an den Rändern (EN 1993-1-5 4.4, Tabelle 4.1).", semio_s_plugin_norm_compliance::german_number(format_args!("{rho:.3}")), b_eff * 1e3, b * 1e3, edge * 1e3)),
         axes: vec![axis("Panel length a", "Feldlänge a", QuantityKind::Length, "m", AxisScale::Linear, Some((-0.1 * a, 1.1 * a))), axis("Panel width b", "Feldbreite b", QuantityKind::Length, "m", AxisScale::Linear, Some((-0.1 * b, 1.1 * b)))],
         series,
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "b-eff".into(), at: Vec2::new(a / 2.0, half), text: loc(&format!("ρ = {rho:.3}, b_eff = {:.0} mm", b_eff * 1e3), &format!("ρ = {rho:.3}, b_eff = {:.0} mm", b_eff * 1e3)), tone: tone(ratio) }],
+        annotations: vec![DiagramNote { id: "b-eff".into(), at: Vec2::new(a / 2.0, half), text: loc(&format!("ρ = {rho:.3}, b_eff = {:.0} mm", b_eff * 1e3), &format!("ρ = {}, b_eff = {:.0} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{rho:.3}")), b_eff * 1e3)), tone: shown_tone }],
         focus: Some(EntityRef::new(EntityKind::Plate, &p.id, format!("platedPanels[id={}]", p.id))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Width b", "Breite b", "mm", vec![b * 1e3]), column("Thickness t", "Dicke t", "mm", vec![p.thickness * 1e3]), column("Reduction ρ", "Abminderung ρ", "1", vec![rho]), column("Effective width b_eff", "Mittragende Breite b_eff", "mm", vec![b_eff * 1e3]), column("Edge zone b_e1 = b_e2", "Randzone b_e1 = b_e2", "mm", vec![edge * 1e3]), column("Ineffective width", "Nicht mittragende Breite", "mm", vec![lost * 1e3])] },
@@ -215,12 +207,12 @@ fn effective_width_sketch(report: &CheckReport, p: &PlatedPanel) -> Option<Diagr
 }
 
 fn gusset_sketch(report: &CheckReport, j: &SteelJoint) -> Option<Diagram2d> {
-    let (first, last) = whitmore(j)?;
+    let (first, last) = whitmore(j).filter(|_| super::checks::model_range::joint_holds(j))?;
     let (rows, per_row) = (j.bolt_rows.max(1), j.bolts_per_row.max(1));
     let top = j.pitch * (rows - 1) as f64 / 2.0;
     let across = (j.gauge * (per_row - 1) as f64 + 2.0 * j.edge_distance).max(last);
     let down = j.pitch * (rows - 1) as f64 + 2.0 * j.end_distance;
-    let ratio = worst_of(report, &j.id);
+    let shown_tone = governed_tone(projection_kit::worst_of_subject(report, &j.id, &[]), 0.0);
     let bolts: Vec<(f64, f64)> = (0..rows).flat_map(|r| (0..per_row).map(move |c| (j.gauge * (c as f64 - (per_row - 1) as f64 / 2.0), top - j.pitch * r as f64))).collect();
     let extent = across.max(down) * 0.65;
     Some(Diagram2d {
@@ -234,7 +226,7 @@ fn gusset_sketch(report: &CheckReport, j: &SteelJoint) -> Option<Diagram2d> {
             Series::Scatter { id: "bolts".into(), label: loc("Bolts", "Schrauben"), points: bolts.iter().map(|(x, y)| ScatterPoint { at: Vec2::new(*x, *y), tone: Tone::Neutral, label: None }).collect() },
         ],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "width".into(), at: Vec2::new(0.0, -top - 0.6 * j.end_distance), text: loc(&format!("b_W = {:.0} mm", last * 1e3), &format!("b_W = {:.0} mm", last * 1e3)), tone: tone(ratio) }],
+        annotations: vec![DiagramNote { id: "width".into(), at: Vec2::new(0.0, -top - 0.6 * j.end_distance), text: loc(&format!("b_W = {:.0} mm", last * 1e3), &format!("b_W = {:.0} mm", last * 1e3)), tone: shown_tone }],
         focus: Some(EntityRef::new(EntityKind::Group, &j.id, format!("joints[id={}]", j.id))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Bolt y", "Schraube y", "mm", bolts.iter().map(|b| b.0 * 1e3).collect()), column("Bolt z", "Schraube z", "mm", bolts.iter().map(|b| b.1 * 1e3).collect())] },
@@ -243,20 +235,20 @@ fn gusset_sketch(report: &CheckReport, j: &SteelJoint) -> Option<Diagram2d> {
 
 fn haunch_sketch(report: &CheckReport, j: &SteelJoint, beam_depth: f64) -> Option<Diagram2d> {
     let (length, depth) = haunch(j, beam_depth)?;
-    let ratio = worst_of(report, &j.id);
+    let shown_tone = governed_tone(projection_kit::worst_of_subject(report, &j.id, &[]), 0.0);
     let run = 2.0 * length;
     let extent = run.max(beam_depth + depth);
     Some(Diagram2d {
         id: format!("haunch:{}", j.id),
         title: loc(&format!("Eaves haunch – {}", j.id), &format!("Traufvoute – {}", j.id)),
-        description: loc(&format!("Beam and haunch at the column face: {:.0} mm long ({:.0} % of the {:.1} m span) and {:.0} mm deep (drawing rule, no haunch geometry is stored).", length * 1e3, HAUNCH_SPAN_FRACTION * 100.0, j.beam_span, depth * 1e3), &format!("Riegel und Voute am Stützenanschnitt: {:.0} mm lang ({:.0} % der Spannweite {:.1} m) und {:.0} mm hoch (Zeichenregel, keine Voutengeometrie gespeichert).", length * 1e3, HAUNCH_SPAN_FRACTION * 100.0, j.beam_span, depth * 1e3)),
+        description: loc(&format!("Beam and haunch at the column face: {:.0} mm long ({:.0} % of the {:.1} m span) and {:.0} mm deep (drawing rule, no haunch geometry is stored).", length * 1e3, HAUNCH_SPAN_FRACTION * 100.0, j.beam_span, depth * 1e3), &format!("Riegel und Voute am Stützenanschnitt: {:.0} mm lang ({:.0} % der Spannweite {} m) und {:.0} mm hoch (Zeichenregel, keine Voutengeometrie gespeichert).", length * 1e3, HAUNCH_SPAN_FRACTION * 100.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", j.beam_span)), depth * 1e3)),
         axes: vec![axis("Along the beam", "Entlang des Riegels", QuantityKind::Length, "m", AxisScale::Linear, Some((-run, 0.1 * run))), axis("Height", "Höhe", QuantityKind::Length, "m", AxisScale::Linear, Some((-extent, 0.5 * extent)))],
         series: vec![
             zone("beam", loc("Beam", "Riegel"), &[(-run, 0.0), (0.0, 0.0), (0.0, -beam_depth), (-run, -beam_depth)], Tone::Neutral, 0.2, None),
             zone("haunch", loc("Haunch", "Voute"), &[(-length, -beam_depth), (0.0, -beam_depth), (0.0, -beam_depth - depth)], Tone::Info, 0.3, Some(Hatch::Diagonal)),
         ],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "size".into(), at: Vec2::new(-length / 2.0, -beam_depth - depth / 3.0), text: loc(&format!("{:.0} × {:.0} mm", length * 1e3, depth * 1e3), &format!("{:.0} × {:.0} mm", length * 1e3, depth * 1e3)), tone: tone(ratio) }],
+        annotations: vec![DiagramNote { id: "size".into(), at: Vec2::new(-length / 2.0, -beam_depth - depth / 3.0), text: loc(&format!("{:.0} × {:.0} mm", length * 1e3, depth * 1e3), &format!("{:.0} × {:.0} mm", length * 1e3, depth * 1e3)), tone: shown_tone }],
         focus: Some(EntityRef::new(EntityKind::Group, &j.id, format!("joints[id={}]", j.id))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Span", "Spannweite", "m", vec![j.beam_span]), column("Haunch length", "Voutenlänge", "mm", vec![length * 1e3]), column("Haunch depth", "Vouteneinhöhe", "mm", vec![depth * 1e3]), column("Depth at the column face", "Höhe am Stützenanschnitt", "mm", vec![(beam_depth + depth) * 1e3])] },
@@ -266,14 +258,16 @@ fn haunch_sketch(report: &CheckReport, j: &SteelJoint, beam_depth: f64) -> Optio
 /// 🧊 The block of a bolted plate that tears out along the outer bolt lines (EN 1993-1-8 3.10.2): two shear faces, the tension face at the free end and the bolt grid.
 fn block_tearing_sketch(report: &CheckReport, j: &SteelJoint) -> Option<Diagram2d> {
     let (rows, per_row) = (j.bolt_rows.max(1), j.bolts_per_row.max(1));
-    if j.kind != semio_s_artifact_norm_en1993_model::JointKind::Bolted || j.pitch <= 1e-6 || j.end_distance <= 1e-6 {
+    if j.kind != semio_s_artifact_norm_en1993_model::JointKind::Bolted || j.pitch <= 1e-6 || j.end_distance <= 1e-6 || !super::checks::model_range::joint_holds(j) {
         return None;
     }
     let width = j.gauge * (per_row - 1) as f64;
     let length = j.pitch * (rows - 1) as f64 + j.end_distance;
     let (plate_w, plate_l) = (width + 2.0 * j.edge_distance, length + j.end_distance);
     let bolts: Vec<(f64, f64)> = (0..rows).flat_map(|r| (0..per_row).map(move |c| (j.gauge * (c as f64 - (per_row - 1) as f64 / 2.0), -j.pitch * r as f64))).collect();
-    let ratio = report.checks.iter().find(|c| c.id == format!("en1993.1-8.3.10.block.{}", j.id)).map_or(worst_of(report, &j.id), |c| c.utilization);
+    let check = projection_kit::check_with(report, &format!("en1993.1-8.3.10.block.{}", j.id)).or_else(|| projection_kit::worst_of_subject(report, &j.id, &[]));
+    let ratio = check.map_or(0.0, |c| c.utilization);
+    let shown_tone = governed_tone(check, 0.0);
     let extent = plate_w.max(plate_l) * 0.65;
     let (half, bottom) = (width / 2.0, -length);
     Some(Diagram2d {
@@ -281,19 +275,19 @@ fn block_tearing_sketch(report: &CheckReport, j: &SteelJoint) -> Option<Diagram2
         title: loc(&format!("Block tearing – {}", j.id), &format!("Blockversagen – {}", j.id)),
         description: loc(
             &format!("Plate, bolt grid and the block around the outer bolt lines: two shear faces of {:.0} mm along the load and a tension face of {:.0} mm at the free end (EN 1993-1-8 3.10.2, concentric loading); utilisation {:.2}.", length * 1e3, width * 1e3, ratio),
-            &format!("Blech, Schraubenbild und der Block um die äußeren Schraubenlinien: zwei Schubflächen von {:.0} mm in Lastrichtung und eine Zugfläche von {:.0} mm am freien Ende (EN 1993-1-8 3.10.2, zentrische Belastung); Ausnutzung {:.2}.", length * 1e3, width * 1e3, ratio),
+            &format!("Blech, Schraubenbild und der Block um die äußeren Schraubenlinien: zwei Schubflächen von {:.0} mm in Lastrichtung und eine Zugfläche von {:.0} mm am freien Ende (EN 1993-1-8 3.10.2, zentrische Belastung); Ausnutzung {}.", length * 1e3, width * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", ratio))),
         ),
         axes: vec![axis("Across y", "Quer y", QuantityKind::Length, "m", AxisScale::Linear, Some((-extent, extent))), axis("Along the load z", "In Lastrichtung z", QuantityKind::Length, "m", AxisScale::Linear, Some((-extent - plate_l / 2.0, extent - plate_l / 2.0)))],
         series: vec![
             Series::Polyline { id: "plate".into(), label: loc("Plate", "Blech"), points: closed(&[(-plate_w / 2.0, j.end_distance), (plate_w / 2.0, j.end_distance), (plate_w / 2.0, bottom - j.end_distance), (-plate_w / 2.0, bottom - j.end_distance)]), style: stroke(Tone::Neutral, 1.5, Dash::Solid) },
-            zone("block", loc("Torn-out block", "Ausreißender Block"), &[(-half, 0.0), (half, 0.0), (half, bottom), (-half, bottom)], tone(ratio), 0.25, Some(Hatch::Diagonal)),
+            zone("block", loc("Torn-out block", "Ausreißender Block"), &[(-half, 0.0), (half, 0.0), (half, bottom), (-half, bottom)], shown_tone, 0.25, Some(Hatch::Diagonal)),
             Series::Polyline { id: "shear-1".into(), label: loc("Shear face A_nv", "Schubfläche A_nv"), points: xy(&[(-half, 0.0), (-half, bottom)]), style: stroke(Tone::Warning, 2.5, Dash::Solid) },
             Series::Polyline { id: "shear-2".into(), label: loc("Shear face A_nv", "Schubfläche A_nv"), points: xy(&[(half, 0.0), (half, bottom)]), style: stroke(Tone::Warning, 2.5, Dash::Solid) },
             Series::Polyline { id: "tension".into(), label: loc("Tension face A_nt", "Zugfläche A_nt"), points: xy(&[(-half, bottom), (half, bottom)]), style: stroke(Tone::Error, 2.5, Dash::Solid) },
             Series::Scatter { id: "bolts".into(), label: loc("Bolts", "Schrauben"), points: bolts.iter().map(|(x, y)| ScatterPoint { at: Vec2::new(*x, *y), tone: Tone::Neutral, label: None }).collect() },
         ],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "ratio".into(), at: Vec2::new(0.0, j.end_distance * 0.5), text: loc(&format!("V_Ed/V_eff,Rd = {ratio:.2}"), &format!("V_Ed/V_eff,Rd = {ratio:.2}")), tone: tone(ratio) }],
+        annotations: vec![DiagramNote { id: "ratio".into(), at: Vec2::new(0.0, j.end_distance * 0.5), text: loc(&format!("V_Ed/V_eff,Rd = {ratio:.2}"), &format!("V_Ed/V_eff,Rd = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{ratio:.2}")))), tone: shown_tone }],
         focus: Some(EntityRef::new(EntityKind::Group, &j.id, format!("joints[id={}]", j.id))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Bolt y", "Schraube y", "mm", bolts.iter().map(|b| b.0 * 1e3).collect()), column("Bolt z", "Schraube z", "mm", bolts.iter().map(|b| b.1 * 1e3).collect())] },

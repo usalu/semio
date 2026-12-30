@@ -10,13 +10,13 @@ import corpus from "./🔣️.json" with { type: "json" };
 const owner = documentsForShellV1({});
 
 const calls: unknown[] = [];
-const app = (role: "editor" | "viewer") => ({ id: `s.draw.drawing@1/*#${role}`, io: { artifactSchema: "s.draw.drawing", ports: [] }, commands: [{ args: [{ id: corpus.kept.declaringArgument }] }] });
+const app = (role: "editor" | "viewer") => ({ id: `s.draw.drawing@1/*#${role}`, io: { artifactSchema: "s.draw.drawing", ports: [] }, commands: [{ args: [{ id: corpus.kept.declaringArgument, schema: { max: 750_000 } }] }] });
 const apps = [app("editor"), app("viewer")];
 let retainedDrawing = corpus.replacement.before;
 let next = 0, delayed = false, finishLoad: (() => void) | undefined, aborted = false;
 let pendingStart: Promise<unknown> | undefined;
 let currentFiles: string[] | null = [];
-let refusedAfterLoad = false;
+let refusedAfterLoad = false, archiveRefused = false;
 const handle = {
   createApp: async (id: string) => { calls.push(["create", id.split("#")[1]]); return ++next; },
   destroyApp: async (instance: number) => { calls.push(["destroy", instance]); },
@@ -24,7 +24,10 @@ const handle = {
     calls.push(["load", new TextDecoder().decode(archive.parent_pack)]);
     if (delayed) { signal?.addEventListener("abort", () => { aborted = true; }, { once: true }); progress?.({ completed: 2, total: 5 }); await new Promise<void>(resolve => { finishLoad = resolve; }); }
   },
-  readAppDocumentArchive: async () => ({ parent_pack: new TextEncoder().encode(retainedDrawing), parent_spr: new Uint8Array(), members: [] }),
+  readAppDocumentArchive: async () => {
+    if (archiveRefused) throw new Error("browser-fixture.archive-refused");
+    return { parent_pack: new TextEncoder().encode(retainedDrawing), parent_spr: new Uint8Array(), members: [] };
+  },
   readAppDocumentIdentity: async () => ({ parent_document_id: "program-document" }),
   readDecodedState: async (_instance: number, query: { part: string }) => {
     if (query.part !== "current-byte-references-v1" || currentFiles === null) throw new Error(corpus.kept.refusal);
@@ -70,10 +73,10 @@ async function replaceShown() {
   const replace = async () => {
     const outcome = await replaceBrowserDocumentV1(corpus.replacement.name, async () => {
       retainedDrawing = corpus.replacement.after;
-      if (refusedAfterLoad) currentFiles = null;
+      if (refusedAfterLoad) archiveRefused = true;
       bind();
       return "applied";
-    }, result => result === "applied");
+    }, result => result === "applied", { locale: "de-CH" });
     return { outcome, hostRenders, newKey: documentLibraryViewV1.snapshot().activeId !== visit.key };
   };
   return { replace, shown: () => documentLibraryViewV1.snapshot().activeId!, instance: next };
@@ -105,11 +108,59 @@ Object.assign(window, { harness: {
   },
   replaceUnkept: async () => {
     const shown = await replaceShown();
+    const previous = shown.shown();
     refusedAfterLoad = true;
     const failed = await shown.replace().then(() => false, () => true);
-    return { failed, abandoned: programContentAbandonedV1(handle, shown.instance) };
+    const retry = owner.documentLibraryViewV1.snapshot().retryStore;
+    archiveRefused = false;
+    retry?.();
+    for (let attempt = 0; owner.documentLibraryViewV1.snapshot().retryStore && attempt < 100; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    const library = browserLibraryV1(await createBrowserStoreV1(await openIndexedRecordStoreV1()), browserLibraryBlobsV1(archiveByteFileStoreV1()));
+    const recovered = shown.shown();
+    const saved = new TextDecoder().decode(await library.file(recovered));
+    return { failed, pendingRecovery: retry !== undefined, recovered: recovered !== previous && saved.includes(corpus.replacement.after), abandoned: programContentAbandonedV1(handle, shown.instance) };
   },
   beginDelayed: () => { delayed = true; pendingStart = start(owner); },
+  recoverOwner: async () => {
+    const visit = await start(owner);
+    if (!("key" in visit)) throw new Error("Missing startup document");
+    for (let attempt = 0; owner.documentLibraryViewV1.snapshot().activeId !== visit.key && attempt < 100; attempt++) await new Promise(resolve => setTimeout(resolve, 20));
+    const previous = { handle: handle as never, instanceId: next, receipt: { runtimeKey: "r", clientInstanceId: "c" } };
+    const binding = owner.browserDocumentWritersV1.binding(visit.key, previous);
+    const tab = await owner.browserDocumentTabV1();
+    const epoch = tab.epoch(visit.key);
+    let instance = next + 1;
+    const closed: unknown[] = [];
+    const renderHost = () => owner.documentLibraryViewV1.bind({
+      instance: () => instance,
+      primaryApp: () => apps[0],
+      programs: () => apps.map(app => ({ handle, app })),
+      currentProgram: (program: unknown, chosen: unknown, id: number) => program === handle && chosen === apps[0] && id === instance,
+      close: (receipt: unknown) => { closed.push(receipt); },
+    } as unknown as ShellDocumentHostV1);
+    renderHost();
+    const selected = owner.browserRecoveryBindingV1(previous, [binding]) === binding;
+    const staleReceipt = { runtimeKey: "r", clientInstanceId: "stale" };
+    const staleRejected = !await owner.adoptRecoveredBrowserDocumentV1(previous, instance, binding, async () => { instance++; return staleReceipt; });
+    instance--;
+    const receipt = { runtimeKey: "r", clientInstanceId: "successor" };
+    let replacement: typeof binding | undefined;
+    const adopted = await owner.adoptRecoveredBrowserDocumentV1(previous, instance, binding, async fresh => { replacement = fresh; renderHost(); return receipt; });
+    const successor = { handle: handle as never, instanceId: instance, receipt };
+    await owner.releaseBrowserDocumentBindingV1(binding);
+    const sibling = await start(documentsForShellV1({}));
+    return {
+      staleRejected, staleClosed: closed.length === 1 && closed[0] === staleReceipt, selected, adopted,
+      sameDocument: owner.documentLibraryViewV1.snapshot().activeId === visit.key && (await handle.readAppDocumentIdentity()).parent_document_id === visit.documentId && "key" in sibling && sibling.key === visit.key && sibling.documentId === visit.documentId,
+      exactBinding: replacement !== binding && owner.browserDocumentWritersV1.binding(visit.key, successor) === replacement,
+      exactReceipt: replacement !== undefined && owner.browserRecoveryBindingV1(successor, [replacement]) === replacement,
+      sameEpoch: epoch !== undefined && tab.epoch(visit.key) === epoch && replacement?.epoch === epoch,
+      oldIgnored: owner.browserRecoveryBindingV1(previous, [binding]) === undefined,
+      siblingRole: "role" in sibling ? sibling.role : null,
+    };
+  },
   finishDelayed: async () => { finishLoad?.(); return { result: await pendingStart, aborted, calls, view: owner.documentLibraryViewV1.snapshot() }; },
   sibling: async () => {
     const viewer = documentsForShellV1({});

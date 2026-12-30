@@ -1,0 +1,68 @@
+{
+  "message": {
+    "type": "semio.rest",
+    "reconnected": true
+  },
+  "cases": [
+    {
+      "outcome": "network",
+      "online": 2,
+      "transfers": 2,
+      "notices": [
+        "semio.rest-stopped",
+        "semio.ready"
+      ]
+    },
+    {
+      "outcome": "http",
+      "online": 1,
+      "transfers": 2,
+      "notices": [
+        "semio.rest-stopped",
+        "semio.ready"
+      ]
+    },
+    {
+      "outcome": "network",
+      "online": 0,
+      "transfers": 1,
+      "notices": [
+        "semio.rest-stopped"
+      ]
+    },
+    {
+      "outcome": "ready",
+      "online": 1,
+      "transfers": 1,
+      "notices": [
+        "semio.ready"
+      ]
+    },
+    {
+      "outcome": "stale",
+      "online": 2,
+      "transfers": 1,
+      "notices": [
+        "semio.rest-stopped",
+        "semio.stale"
+      ]
+    },
+    {
+      "outcome": "idle",
+      "online": 1,
+      "transfers": 2,
+      "notices": [
+        "semio.rest-stopped",
+        "semio.ready"
+      ]
+    },
+    {
+      "outcome": "idle",
+      "online": 0,
+      "transfers": 1,
+      "notices": [
+        "semio.rest-stopped"
+      ]
+    }
+  ]
+}

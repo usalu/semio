@@ -1,0 +1,171 @@
+{
+  "topic": "sourcing.module",
+  "owner": "sourcing-curation",
+  "authored": [
+    "beams",
+    "slabs",
+    "windows",
+    "reuse"
+  ],
+  "cases": [
+    {
+      "name": "owned definition with authored compact and foreign owner",
+      "pack": [
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "appId": "sourcing-curation",
+              "moduleId": "beams"
+            }
+          }
+        },
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "appId": "sourcing-curation",
+              "moduleId": "new-module",
+              "definitionJson": "{}"
+            }
+          }
+        },
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "appId": "other-app",
+              "moduleId": "bad id"
+            }
+          }
+        }
+      ],
+      "expected": [
+        {
+          "moduleId": "new-module",
+          "definition": "{}"
+        }
+      ]
+    },
+    {
+      "name": "foreign compact ignored",
+      "pack": [
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "appId": "other-app",
+              "moduleId": "foreign"
+            }
+          }
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "empty replacement",
+      "pack": [],
+      "expected": []
+    },
+    {
+      "name": "matching duplicate refused",
+      "pack": [
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "appId": "sourcing-curation",
+              "moduleId": "duplicate",
+              "definitionJson": "{}"
+            }
+          }
+        },
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "appId": "sourcing-curation",
+              "moduleId": "duplicate",
+              "definitionJson": "{}"
+            }
+          }
+        }
+      ],
+      "error": "contribution-delivery.duplicate-module"
+    },
+    {
+      "name": "matching malformed module refused",
+      "pack": [
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "appId": "sourcing-curation",
+              "moduleId": "Bad ID",
+              "definitionJson": "{}"
+            }
+          }
+        }
+      ],
+      "error": "contribution-delivery.module-id"
+    },
+    {
+      "name": "matching compact refused",
+      "pack": [
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "appId": "sourcing-curation",
+              "moduleId": "unbundled"
+            }
+          }
+        }
+      ],
+      "error": "contribution-delivery.compact-unavailable"
+    },
+    {
+      "name": "missing owner refused",
+      "pack": [
+        {
+          "topicContribution": {
+            "topic": "sourcing.module",
+            "payload": {
+              "moduleId": "missing",
+              "definitionJson": "{}"
+            }
+          }
+        }
+      ],
+      "error": "contribution-delivery.owner"
+    },
+    {
+      "name": "unrelated topic ignored",
+      "pack": [
+        {
+          "topicContribution": {
+            "topic": "other.topic",
+            "payload": null
+          }
+        }
+      ],
+      "expected": []
+    },
+    {
+      "name": "missing payload refused",
+      "pack": [
+        {
+          "topicContribution": {
+            "topic": "sourcing.module"
+          }
+        }
+      ],
+      "error": "contribution-delivery.owner"
+    }
+  ],
+  "mountedApps": [
+    "s.sourcing.curation@1/*#editor",
+    "s.sourcing.curation@1/*#viewer"
+  ],
+  "foreignApp": "s.other@1/*#editor"
+}

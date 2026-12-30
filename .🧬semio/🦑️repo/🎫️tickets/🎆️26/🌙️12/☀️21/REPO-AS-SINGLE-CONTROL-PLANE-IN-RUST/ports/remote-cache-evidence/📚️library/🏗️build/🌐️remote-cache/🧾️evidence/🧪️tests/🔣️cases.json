@@ -1,0 +1,108 @@
+{
+ "arguments": [
+  {
+   "words": [],
+   "native": true,
+   "language": null
+  },
+  {
+   "words": [
+    "list"
+   ],
+   "native": true,
+   "language": null
+  },
+  {
+   "words": [
+    "--language",
+    "de"
+   ],
+   "native": true,
+   "language": "de"
+  },
+  {
+   "words": [
+    "list",
+    "--language=en"
+   ],
+   "native": true,
+   "language": "en"
+  },
+  {
+   "words": [
+    "show",
+    "1"
+   ],
+   "native": false,
+   "language": null
+  },
+  {
+   "words": [
+    "list",
+    "list"
+   ],
+   "native": false,
+   "language": null
+  },
+  {
+   "words": [
+    "--language",
+    "fr"
+   ],
+   "native": false,
+   "language": null
+  },
+  {
+   "words": [
+    "--language=de",
+    "--language=en"
+   ],
+   "native": false,
+   "language": null
+  },
+  {
+   "words": [
+    "--json"
+   ],
+   "native": false,
+   "language": null
+  }
+ ],
+ "answers": [
+  {
+   "name": "no evidence",
+   "body": "{\"evidence\":[]}",
+   "output": "{\n  \"version\": 1,\n  \"action\": \"list\",\n  \"evidence\": []\n}\n"
+  },
+  {
+   "name": "two entries keep the order of the server, of the list and of the members",
+   "body": "{\"evidence\":[{\"id\":\"1\",\"atMs\":1766400000123,\"outcome\":\"refused\",\"sort\":\"cargo-unit\",\"namespace\":\"main\",\"key\":\"k-ü\",\"keptOrigin\":\"g1-a\",\"refusedOrigin\":\"g1-b\",\"differing\":[\"out/lib.rlib\"],\"files\":[{\"name\":\"kept.ac\",\"side\":\"kept\",\"path\":\"\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":12,\"stored\":true},{\"name\":\"0.bin\",\"side\":\"refused\",\"path\":\"out/lib.rlib\",\"sha256\":\"\",\"bytes\":0,\"stored\":false}]},{\"files\":[{\"name\":\"kept.ac\",\"side\":\"kept\",\"path\":\"\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":12,\"stored\":true},{\"name\":\"0.bin\",\"side\":\"refused\",\"path\":\"out/lib.rlib\",\"sha256\":\"\",\"bytes\":0,\"stored\":false}],\"differing\":[\"out/lib.rlib\"],\"refusedOrigin\":\"g1-b\",\"keptOrigin\":\"g1-a\",\"key\":\"k-ü\",\"namespace\":\"main\",\"sort\":\"cargo-unit\",\"outcome\":\"refused\",\"atMs\":1766400000123,\"id\":\"2\"}]}",
+   "output": "{\n  \"version\": 1,\n  \"action\": \"list\",\n  \"evidence\": [\n    {\n      \"id\": \"1\",\n      \"atMs\": 1766400000123,\n      \"outcome\": \"refused\",\n      \"sort\": \"cargo-unit\",\n      \"namespace\": \"main\",\n      \"key\": \"k-ü\",\n      \"keptOrigin\": \"g1-a\",\n      \"refusedOrigin\": \"g1-b\",\n      \"differing\": [\n        \"out/lib.rlib\"\n      ],\n      \"files\": [\n        {\n          \"name\": \"kept.ac\",\n          \"side\": \"kept\",\n          \"path\": \"\",\n          \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n          \"bytes\": 12,\n          \"stored\": true\n        },\n        {\n          \"name\": \"0.bin\",\n          \"side\": \"refused\",\n          \"path\": \"out/lib.rlib\",\n          \"sha256\": \"\",\n          \"bytes\": 0,\n          \"stored\": false\n        }\n      ]\n    },\n    {\n      \"files\": [\n        {\n          \"name\": \"kept.ac\",\n          \"side\": \"kept\",\n          \"path\": \"\",\n          \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n          \"bytes\": 12,\n          \"stored\": true\n        },\n        {\n          \"name\": \"0.bin\",\n          \"side\": \"refused\",\n          \"path\": \"out/lib.rlib\",\n          \"sha256\": \"\",\n          \"bytes\": 0,\n          \"stored\": false\n        }\n      ],\n      \"differing\": [\n        \"out/lib.rlib\"\n      ],\n      \"refusedOrigin\": \"g1-b\",\n      \"keptOrigin\": \"g1-a\",\n      \"key\": \"k-ü\",\n      \"namespace\": \"main\",\n      \"sort\": \"cargo-unit\",\n      \"outcome\": \"refused\",\n      \"atMs\": 1766400000123,\n      \"id\": \"2\"\n    }\n  ]\n}\n"
+  },
+  {
+   "name": "members beside the list are not printed",
+   "body": "{\"version\":7,\"evidence\":[],\"other\":true}",
+   "output": "{\n  \"version\": 1,\n  \"action\": \"list\",\n  \"evidence\": []\n}\n"
+  },
+  {
+   "name": "an entry with an unknown member is refused",
+   "body": "{\"evidence\":[{\"id\":\"3\",\"atMs\":1766400000123,\"outcome\":\"refused\",\"sort\":\"cargo-unit\",\"namespace\":\"main\",\"key\":\"k-ü\",\"keptOrigin\":\"g1-a\",\"refusedOrigin\":\"g1-b\",\"differing\":[\"out/lib.rlib\"],\"files\":[{\"name\":\"kept.ac\",\"side\":\"kept\",\"path\":\"\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":12,\"stored\":true},{\"name\":\"0.bin\",\"side\":\"refused\",\"path\":\"out/lib.rlib\",\"sha256\":\"\",\"bytes\":0,\"stored\":false}],\"secret\":\"x\"}]}",
+   "output": null
+  },
+  {
+   "name": "an entry with an unknown outcome is refused",
+   "body": "{\"evidence\":[{\"id\":\"4\",\"atMs\":1766400000123,\"outcome\":\"kept\",\"sort\":\"cargo-unit\",\"namespace\":\"main\",\"key\":\"k-ü\",\"keptOrigin\":\"g1-a\",\"refusedOrigin\":\"g1-b\",\"differing\":[\"out/lib.rlib\"],\"files\":[{\"name\":\"kept.ac\",\"side\":\"kept\",\"path\":\"\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":12,\"stored\":true},{\"name\":\"0.bin\",\"side\":\"refused\",\"path\":\"out/lib.rlib\",\"sha256\":\"\",\"bytes\":0,\"stored\":false}]}]}",
+   "output": null
+  },
+  {
+   "name": "an answer without a list is refused",
+   "body": "{}",
+   "output": null
+  },
+  {
+   "name": "an answer that is no JSON is refused",
+   "body": "Unauthorized\n",
+   "output": null
+  }
+ ]
+}

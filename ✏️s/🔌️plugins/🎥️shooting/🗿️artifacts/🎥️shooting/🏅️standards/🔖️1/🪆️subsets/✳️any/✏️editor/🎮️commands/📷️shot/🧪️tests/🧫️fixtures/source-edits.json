@@ -1,0 +1,18 @@
+[
+  {"field":"sourceMode","value":"selection","sources":[{"assetId":"base"}]},
+  {"field":"source:enabled:other","value":"true","sources":[{"assetId":"base"},{"assetId":"other"}]},
+  {"field":"source:opacity:other","value":"0.5","sources":[{"assetId":"base"},{"assetId":"other","opacity":0.5}]},
+  {"field":"source:opacity:other","value":"-0.1","refused":true},
+  {"field":"source:role:other","value":"cutter","sources":[{"assetId":"base"},{"assetId":"other","opacity":0.5,"role":"cutter"}]},
+  {"field":"source:role:other","value":"difference","refused":true},
+  {"field":"source:order:other","value":"1","sources":[{"assetId":"other","opacity":0.5,"role":"cutter"},{"assetId":"base"}]},
+  {"field":"source:order:other","value":"1","noop":true},
+  {"field":"source:order:base","value":"0","refused":true},
+  {"field":"source:order:base","value":"3","refused":true},
+  {"field":"source:order:base","value":"1.5","refused":true},
+  {"field":"source:order:base","value":"1","sources":[{"assetId":"base"},{"assetId":"other","opacity":0.5,"role":"cutter"}]},
+  {"field":"source:enabled:missing","value":"true","refused":true},
+  {"field":"source:enabled:base","value":"false","sources":[{"assetId":"other","opacity":0.5,"role":"cutter"}]},
+  {"field":"source:enabled:other","value":"false","sources":[]},
+  {"field":"sourceMode","value":"active"}
+]

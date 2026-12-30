@@ -1,0 +1,306 @@
+{
+  "version": 1,
+  "budgetMegabytes": 1536,
+  "profile": "release+lto-off+cgu-16",
+  "cases": [
+    {
+      "name": "observed unknown SIGTERM",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3628433408,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": 3461,
+      "threads": 1
+    },
+    {
+      "name": "SIGKILL and monotone maximum",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 137,
+          "signal": "SIGKILL",
+          "cause": "unknown",
+          "peakBytes": 2097152000,
+          "threads": 1,
+          "crate": "semio_hub_stdio_bim"
+        },
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3145728000,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        },
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 104857600,
+          "threads": 1,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": 3000,
+      "threads": 1
+    },
+    {
+      "name": "wrong profile",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-64",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3628433408,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "user cancellation",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "user",
+          "peakBytes": 3628433408,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "stall supervisor",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 137,
+          "signal": "SIGKILL",
+          "cause": "stall",
+          "peakBytes": 3628433408,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "not started or capacity refusal",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": false,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3628433408,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        },
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 75,
+          "signal": null,
+          "cause": "capacity",
+          "peakBytes": 3628433408,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "non signal or zero peak",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 1,
+          "signal": null,
+          "cause": "unknown",
+          "peakBytes": 3628433408,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        },
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 0,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "at budget",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 1610612736,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": 1536,
+      "threads": null
+    },
+    {
+      "name": "wrong crate",
+      "samples": [
+        {
+          "crate": "other",
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3628433408,
+          "threads": 0
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "mismatched signal",
+      "samples": [
+        {
+          "crate": "semio_hub_stdio_bim",
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 137,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3628433408,
+          "threads": 0
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "fractional measurement",
+      "samples": [
+        {
+          "crate": "semio_hub_stdio_bim",
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 100.5,
+          "threads": 0
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "invalid thread count",
+      "samples": [
+        {
+          "crate": "semio_hub_stdio_bim",
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3628433408,
+          "threads": 65
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "malformed started flag",
+      "samples": [
+        {
+          "crate": "semio_hub_stdio_bim",
+          "profile": "release+lto-off+cgu-16",
+          "started": "yes",
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3628433408,
+          "threads": 0
+        }
+      ],
+      "risk": null,
+      "threads": null
+    },
+    {
+      "name": "monotone maximum reversed",
+      "samples": [
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 104857600,
+          "threads": 1,
+          "crate": "semio_hub_stdio_bim"
+        },
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 143,
+          "signal": "SIGTERM",
+          "cause": "unknown",
+          "peakBytes": 3145728000,
+          "threads": 0,
+          "crate": "semio_hub_stdio_bim"
+        },
+        {
+          "profile": "release+lto-off+cgu-16",
+          "started": true,
+          "status": 137,
+          "signal": "SIGKILL",
+          "cause": "unknown",
+          "peakBytes": 2097152000,
+          "threads": 1,
+          "crate": "semio_hub_stdio_bim"
+        }
+      ],
+      "risk": 3000,
+      "threads": 1
+    }
+  ],
+  "crate": "semio_hub_stdio_bim"
+}

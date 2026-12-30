@@ -5,7 +5,7 @@ use super::*;
 use crate::norm::design_case::DesignCase;
 
 pub(super) fn tone_of(check: Option<&crate::norm::CheckResult>) -> Tone {
-    check.map_or(Tone::Neutral, |k| utilisation_tone(k.utilization))
+    check.map_or(Tone::Neutral, |k| scene::verdict_tone(k.status, k.utilization))
 }
 
 pub(super) fn limit(id: &str, en: &str, de: &str, x: (f64, f64), y: f64) -> Series {
@@ -32,7 +32,7 @@ fn taper(document: &En1995Snapshot, report: &CheckReport, c: &CaseRow) -> Option
 }
 
 fn notch(document: &En1995Snapshot, report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
-    let p = t::notch_probe(&t::case_input(document.annex, &DesignCase::from(c))).ok()?;
+    let p = t::notch_probe(&t::case_input(document.annex, &DesignCase::from(c))).ok().filter(|p| p.h > 0.0)?;
     let (lo, hi) = (0.3, 1.0);
     let kv = curves::sample(|a| p.kv(a), lo, hi, SAMPLES);
     let alpha = (p.hef / p.h).clamp(lo, hi);
@@ -55,7 +55,7 @@ fn racking(report: &CheckReport, c: &CaseRow, input: &t::Case) -> Option<Diagram
     if bi <= 0.0 || h <= 0.0 || s <= 0.0 {
         return None;
     }
-    let factor = t::racking_factor(input) * val(c, "n_panels").unwrap_or(1.0);
+    let factor = t::racking_factor(input).ok()? * val(c, "n_panels")?;
     let resistance = |b: f64| factor * t::wall_panel_racking(ff, b, h, s);
     let hi = (2.0 * h).max(1.5 * bi);
     let curve = curves::sample(resistance, 0.05 * hi, hi, SAMPLES);
@@ -112,7 +112,7 @@ fn bracing(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
 }
 
 fn wheel_spread(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
-    let (q, a, h, f_c90) = (val(c, "wheel_n")?, val(c, "contact_mm")?, val(c, "h")?, val(c, "f_c_90_d").unwrap_or(1.0));
+    let (q, a, h, f_c90) = (val(c, "wheel_n")?, val(c, "contact_mm")?, val(c, "deck_depth")?, val(c, "f_c_90_d")?);
     if a <= 0.0 || h <= 0.0 {
         return None;
     }
@@ -120,7 +120,7 @@ fn wheel_spread(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
     let curve = curves::sample(stress, 0.25 * h, 2.0 * h, SAMPLES);
     let spread = curves::sample(|x| a + 2.0 * x, 0.25 * h, 2.0 * h, SAMPLES);
     let check = worst(report, &c.id, "en1995.t-122.wheel_spread");
-    let m = marker("marker-h", Vec2::new(h, stress(h)), tone_of(check), format!("h = {h:.0} mm, b_ef = {:.0} mm, σ = {:.2} N/mm²", a + 2.0 * h, stress(h)), check.map(|k| k.utilization), check.map(|k| k.id.clone()), Some(binding(case_binding(c, "h"), "mm", Affine::IDENTITY, 5.0)));
+    let m = marker("marker-h", Vec2::new(h, stress(h)), tone_of(check), format!("h = {h:.0} mm, b_ef = {:.0} mm, σ = {:.2} N/mm²", a + 2.0 * h, stress(h)), check.map(|k| k.utilization), check.map(|k| k.id.clone()), Some(binding(case_binding(c, "deck_depth"), "mm", Affine::IDENTITY, 5.0)));
     let series = vec![polyline("wheel-stress", "σ = Q / (b_ef a)", "σ = Q / (b_ef a)", curve.clone(), stroke(Tone::Info, 2.0, Dash::Solid)), limit("strength", "f_c,90,d", "f_c,90,d", (0.25 * h, 2.0 * h), f_c90)];
     let twin = vec![column("Deck depth h", "Deckenhöhe h", "mm", curve.iter().map(|q| q[0]).collect()), column("Effective width b_ef (unverified)", "Wirksame Breite b_ef (ungeprüft)", "mm", spread.iter().map(|q| q[1]).collect()), column("Wheel stress", "Radlastspannung", "N/mm²", curve.iter().map(|q| q[1]).collect())];
     Some(diagram(c, "case-wheel-spread", ("Deck: wheel load spread over the depth", "Deck: Radlastverteilung über der Höhe"), ("Wheel load spread b_ef = a + 2h and the bearing stress under the contact area over the deck depth (b_ef unverified, the Annex A.2 formula is not in the specs); the marker drags the depth.", "Radlastverteilung b_ef = a + 2h und Pressung unter der Aufstandsfläche über der Deckenhöhe (b_ef ungeprüft, die Formel aus Anhang A.2 liegt nicht in den Spezifikationen vor); der Marker ändert die Höhe."), vec![axis("Deck depth h", "Deckenhöhe h", QuantityKind::Length, "mm", Some((0.25 * h, 2.0 * h)), TickRule::Auto), axis("Wheel stress", "Radlastspannung", QuantityKind::Stress, "N/mm²", None, TickRule::Auto)], series, vec![m], twin))

@@ -1,0 +1,2 @@
+import { resolve } from "node:path";
+export default { cacheDir: resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/vitest-world-hover"), test: { environment: "jsdom", include: [resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/hover-capability.test.ts"), resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🎯️gumball-cumulative/🟦️.ts")], maxWorkers: 1 } };

@@ -1,0 +1,8 @@
+[
+  {"name":"authoritative mutation is kept","history":"mutation","end":"current","expected":"kept","reads":1},
+  {"name":"failed history is conservatively kept","history":"failure","end":"current","expected":"kept","reads":1},
+  {"name":"empty history does not keep","history":"empty","end":"current","expected":"no-op","reads":1},
+  {"name":"unapplied mutation does not keep","history":"unapplied","end":"current","expected":"no-op","reads":1},
+  {"name":"cancellation while reading refuses","history":"mutation","end":"abort","expected":"refused","reads":1},
+  {"name":"owner change while reading refuses","history":"mutation","end":"owner-changed","expected":"refused","reads":1}
+]

@@ -1,0 +1,1179 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
+index 7953469..51bdc7f 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
+@@ -34,6 +34,8 @@ pub fn native_work(tool: &'static str) -> Box<dyn ArtifactCommandWork<App>> {
+                 Ok((target(*page, *operator, [*x, *y, *width, *height]), guard.as_str())),
+             _ => Err(Fault::from("PDF image picker command mismatch")),
+         }))
++    } else if tool == "export-document" {
++        Box::new(crate::editor::page::ExportWork::<App>::new(tool, |command| match command { Command::Native(Pdf17EditorCommand::PageEdit { payload, .. }) => Some(payload.as_str()), _ => None }, <Pdf17Editor as semio_s_artifact_stdio_contract::editing::BoundedNativeEditingEditor>::NATIVE_MAXIMUM_WORK_ITEMS))
+     } else if let Some(removal) = crate::editor::page::REMOVAL_TOOLS.iter().find(|candidate| **candidate == tool) {
+         Box::new(crate::editor::page::RemovalWork::<App>::new(removal, |command| match command { Command::Native(Pdf17EditorCommand::PageEdit { payload, .. }) => Some(payload.as_str()), _ => None }, <Pdf17Editor as semio_s_artifact_stdio_contract::editing::BoundedNativeEditingEditor>::NATIVE_MAXIMUM_WORK_ITEMS))
+     } else if let Some(authoring) = semio_s_artifact_stdio_pdf_page_editor_authoring::TOOLS.iter().find(|candidate| **candidate == tool) {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
+index efb9e91..1eaf2ef 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
+@@ -1,8 +1,11 @@
+ //! 📤️ PDF page editor export: chosen pages or the whole document as plain text, as SVG drawn from the canvas layers, or as PNG pictures from the page raster, offered as downloads; printing hands the SVG pages to the host.
+-//! The page raster draws text as bars, so only text and SVG carry the words.
++//! A PNG export is drawn a few canvas layers per step, so it shows progress and can be cancelled.
+ 
+ use super::*;
+ use semio_framework_io_base64::{base64_standard_encode_controlled, Base64Control};
++use semio_plugin::__job::{OriginalTurnFailure, StepContext};
++use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
++use semio_plugin::ArtifactApp;
+ 
+ //#region 📤️Export
+ pub const EXPORT_FORMATS: [&str; 3] = ["text", "svg", "png"];
+@@ -10,6 +13,8 @@ pub const EXPORT_FORMATS: [&str; 3] = ["text", "svg", "png"];
+ pub const EXPORT_RESOLUTIONS: [u32; 3] = [72, 150, 300];
+ /// 🧱️ The most pixels one exported picture may have.
+ const PNG_PIXEL_LIMIT: f64 = 40_000_000.0;
++/// 🍰️ Pixels one export step visits before it yields.
++const PNG_STEP_PIXELS: usize = 2_000_000;
+ /// 🖨️ The host command that prints SVG pages.
+ pub const PRINT_COMMAND_ID: &str = "os.print-document";
+ 
+@@ -127,18 +132,13 @@ fn svg_layer(layer: &Value, definitions: &mut String, next: &mut usize) -> Strin
+     }
+     let matrix = layer["transform"].as_array().filter(|matrix| matrix.len() == 6).map(|matrix| matrix.iter().map(number).collect::<Vec<_>>());
+     let transform = matrix.as_ref().map(|matrix| format!(" transform=\"matrix({})\"", matrix.iter().map(f64::to_string).collect::<Vec<_>>().join(" "))).unwrap_or_default();
+-    let opacity = layer["opacity"].as_f64().map(|opacity| format!(" opacity=\"{opacity}\"")).unwrap_or_default();
++    let mut opacity = layer["opacity"].as_f64().map(|opacity| format!(" opacity=\"{opacity}\"")).unwrap_or_default();
++    if layer["blendMode"] == "multiply" { opacity.push_str(" style=\"mix-blend-mode:multiply\""); }
+     let mut drawn = if layer["segments"].is_array() {
+         let rule = if layer["fillRule"] == "nonzero" { "nonzero" } else { "evenodd" };
+         format!("<path d=\"{}\" fill-rule=\"{rule}\"{paint}{transform}{opacity}/>", path_data(&layer["segments"]))
+-    } else if let Some(content) = layer["text"]["content"].as_str() {
+-        let size = number(&layer["text"]["size"]);
+-        let family = match layer["text"]["fontFamily"].as_str() { Some("Share Tech Mono") => "monospace", Some("Kelly Slab") => "serif", _ => "sans-serif" };
+-        let stretch = match &matrix {
+-            Some(matrix) if matrix[1].abs() < 1e-9 && matrix[0] > 0.0 && number(&layer["width"]) > 1.0 => format!(" textLength=\"{}\" lengthAdjust=\"spacingAndGlyphs\"", number(&layer["width"]) / matrix[0]),
+-            _ => String::new(),
+-        };
+-        format!("<text x=\"{}\" y=\"{}\" font-family=\"{family}\" font-size=\"{size}\"{stretch}{paint}{transform}{opacity} xml:space=\"preserve\">{}</text>", number(&layer["x"]), number(&layer["y"]) + size, escaped(content))
++    } else if layer["text"].is_object() {
++        format!("<path d=\"{}\" fill-rule=\"nonzero\"{paint}{transform}{opacity}/>", path_data(&Value::Array(glyph_segments(layer))))
+     } else if let Some(source) = layer["image"]["src"].as_str() {
+         format!("<image href=\"{}\" x=\"0\" y=\"0\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\"{transform}{opacity}/>", escaped(source), number(&layer["width"]), number(&layer["height"]))
+     } else {
+@@ -186,16 +186,133 @@ pub fn export_svg(snapshot: &PdfSnapshot, pages: std::ops::Range<usize>, locale:
+     Ok(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}pt\" height=\"{height}pt\" viewBox=\"0 {top} {width} {height}\"><defs>{definitions}</defs>{body}</svg>"))
+ }
+ 
+-/// 📸️ Page `page` as a PNG at `resolution` pixels per inch, drawn by the page raster.
++/// 🖼️ One page being drawn: its raster and the layers still to lay on it.
++struct PageDraft {
++    raster: PageRaster,
++    layers: Vec<Value>,
++    drawn: usize,
++}
++
++/// 📸️ A PNG export in progress: one picture per chosen page, a bounded number of pixels per step.
++pub struct PngExport {
++    pages: Vec<usize>,
++    resolution: u32,
++    next: usize,
++    draft: Option<PageDraft>,
++    effects: Vec<semio_plugin::Effect>,
++}
++
++impl PngExport {
++    /// 🧾️ Refuses an unoffered resolution and a page too large for a picture before anything is drawn.
++    pub fn new(snapshot: &PdfSnapshot, pages: Vec<usize>, resolution: Option<u32>) -> Result<Self, Fault> {
++        let resolution = resolution.unwrap_or(EXPORT_RESOLUTIONS[1]);
++        if !EXPORT_RESOLUTIONS.contains(&resolution) {
++            return Err(fault(format!("a picture has {EXPORT_RESOLUTIONS:?} pixels per inch, not {resolution}")));
++        }
++        let viewports: Vec<_> = page_viewports(snapshot).collect();
++        let scale = f64::from(resolution) / 72.0;
++        for &page in &pages {
++            let frame = viewports.get(page).ok_or_else(|| fault("there is no page to export"))?.clip_rect();
++            if frame[2] * scale * frame[3] * scale > PNG_PIXEL_LIMIT {
++                return Err(fault(format!("page {} is too large for a picture at {resolution} pixels per inch", page_number(page))));
++            }
++        }
++        Ok(Self { pages, resolution, next: 0, draft: None, effects: Vec::new() })
++    }
++
++    /// 📊️ Pictures finished and pictures asked for.
++    pub fn progress(&self) -> (usize, usize) { (self.next, self.pages.len()) }
++
++    /// 👣️ Draws until about `pixels` pixels were visited or a page is finished; returns the downloads once every page is.
++    pub fn advance(&mut self, snapshot: &PdfSnapshot, pixels: usize) -> Result<Option<Vec<semio_plugin::Effect>>, Fault> {
++        let Some(&page) = self.pages.get(self.next) else { return Ok(Some(std::mem::take(&mut self.effects))) };
++        let Some(draft) = &mut self.draft else {
++            let (viewport, painted) = painted_pages(snapshot, &[page], "").into_iter().next().ok_or_else(|| fault("there is no page to export"))?;
++            let frame = viewport.clip_rect();
++            let raster = PageRaster::new(frame, frame[2].max(frame[3]) * f64::from(self.resolution) / 72.0, None, true);
++            self.draft = Some(PageDraft { raster, layers: painted.objects.iter().flat_map(|object| object.layers.iter().cloned()).collect(), drawn: 0 });
++            return Ok(None);
++        };
++        let mut visited = 0;
++        while draft.drawn < draft.layers.len() && visited < pixels {
++            visited += draft.raster.draw(&draft.layers[draft.drawn]).max(1);
++            draft.drawn += 1;
++        }
++        if draft.drawn < draft.layers.len() { return Ok(None); }
++        let Some(draft) = self.draft.take() else { return Ok(None) };
++        let picture = semio_framework_pixels::encode_png(&draft.raster.finish(1.0)).map_err(|error| fault(error.to_string()))?;
++        self.effects.push(download(format!("page-{}.png", page_number(page)), "image/png", &picture)?);
++        self.next += 1;
++        Ok((self.next == self.pages.len()).then(|| std::mem::take(&mut self.effects)))
++    }
++}
++
++/// 📸️ Page `page` as a PNG at `resolution` pixels per inch.
+ pub fn export_png(snapshot: &PdfSnapshot, page: usize, resolution: u32) -> Result<Vec<u8>, Fault> {
+-    let (viewport, painted) = painted_pages(snapshot, &[page], "").into_iter().next().ok_or_else(|| fault("there is no page to export"))?;
+-    let frame = viewport.clip_rect();
+-    let scale = f64::from(resolution) / 72.0;
+-    if frame[2] * scale * frame[3] * scale > PNG_PIXEL_LIMIT {
+-        return Err(fault(format!("page {} is too large for a picture at {resolution} pixels per inch", page_number(page))));
++    let mut export = PngExport::new(snapshot, vec![page], Some(resolution))?;
++    let effects = loop {
++        if let Some(effects) = export.advance(snapshot, usize::MAX)? { break effects; }
++    };
++    let Some(semio_plugin::Effect::DownloadMediaExport { data, .. }) = effects.into_iter().next() else { return Err(fault("there is no page to export")) };
++    semio_framework_io_base64::base64_standard_decode(&data).map_err(|error| fault(error.to_string()))
++}
++
++/// 📄️ What an export command asks for: its format, the chosen pages (none means all) and the resolution.
++pub fn export_request(snapshot: &PdfSnapshot, payload: &str) -> Result<(String, Vec<usize>, Option<u32>), Fault> {
++    let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
++    let selection = value.get("extra").and_then(Value::as_str).unwrap_or("");
++    let pages = match value.get("page").and_then(Value::as_u64) {
++        _ if !selection.is_empty() => parse_page_selection(selection, snapshot.pages.len())?,
++        Some(number) => vec![resolve_page(snapshot.pages.len(), number)?],
++        None => Vec::new(),
++    };
++    let resolution = value.get("x").and_then(Value::as_f64).filter(|resolution| *resolution > 0.0).map(|resolution| resolution as u32);
++    Ok((value.get("object").and_then(Value::as_str).unwrap_or("").to_owned(), pages, resolution))
++}
++
++/// 🧵️ The retained export command: text and SVG settle in one step, pictures report progress and stop between steps when cancelled.
++pub struct ExportWork<A: ArtifactApp> {
++    tool: &'static str,
++    payload: fn(&A::Command) -> Option<&str>,
++    maximum_items: usize,
++    pictures: Option<PngExport>,
++}
++
++impl<A: ArtifactApp> ExportWork<A> {
++    pub fn new(tool: &'static str, payload: fn(&A::Command) -> Option<&str>, maximum_items: usize) -> Self {
++        Self { tool, payload, maximum_items, pictures: None }
++    }
++}
++
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ArtifactCommandWork<A> for ExportWork<A> {
++    fn tool_id(&self) -> &'static str { self.tool }
++
++    fn extent(&self, command: &A::Command, _snapshot: &PdfSnapshot, _interaction: &semio_plugin::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
++        (self.payload)(command).map(|_| self.maximum_items)
++    }
++
++    fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
++        if cx.is_cancelled() { return Err(Fault::from("pdf-export-cancelled").into()); }
++        let Some(payload) = (self.payload)(input.command) else { return Err(Fault::from("pdf-export-command-mismatch").into()) };
++        if cx.fuel_remaining() < 1 { return Ok(ArtifactCommandWorkStep::Pending { stage: "export-yield", preview: b"" }); }
++        cx.consume_fuel(1);
++        let snapshot = input.snapshot;
++        if self.pictures.is_none() {
++            let (format, pages, resolution) = export_request(snapshot, payload)?;
++            if format != "png" {
++                return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { effects: export_effects(snapshot, &format, &pages, resolution)?, ..Default::default() }));
++            }
++            let pages = if pages.is_empty() { (0..snapshot.pages.len()).collect() } else { pages };
++            self.pictures = Some(PngExport::new(snapshot, pages, resolution)?);
++        }
++        let pictures = self.pictures.as_mut().ok_or_else(|| Fault::from("pdf-export-state"))?;
++        Ok(match pictures.advance(snapshot, PNG_STEP_PIXELS)? {
++            Some(effects) => ArtifactCommandWorkStep::Complete(semio_plugin::Emit { effects, ..Default::default() }),
++            None => ArtifactCommandWorkStep::Progress { stage: "export-png", preview: b"" },
++        })
+     }
+-    let raster = page_raster(painted.objects.iter().flat_map(|object| &object.layers), frame, frame[2].max(frame[3]) * scale, None, 1.0);
+-    semio_framework_pixels::encode_png(&raster).map_err(|error| fault(error.to_string()))
+ }
+ 
+ fn download(filename: String, mime: &str, body: &[u8]) -> Result<semio_plugin::Effect, Fault> {
+@@ -221,11 +338,10 @@ pub fn export_effects(snapshot: &PdfSnapshot, format: &str, pages: &[usize], res
+         "svg" if pages.is_empty() => Ok(vec![download("document.svg".to_string(), "image/svg+xml", export_svg(snapshot, 0..snapshot.pages.len(), Locale::En)?.as_bytes())?]),
+         "svg" => chosen.iter().map(|&page| download(format!("{}.svg", stem(page)), "image/svg+xml", export_svg(snapshot, page..page + 1, Locale::En)?.as_bytes())).collect(),
+         "png" => {
+-            let resolution = resolution.unwrap_or(EXPORT_RESOLUTIONS[1]);
+-            if !EXPORT_RESOLUTIONS.contains(&resolution) {
+-                return Err(fault(format!("a picture has {EXPORT_RESOLUTIONS:?} pixels per inch, not {resolution}")));
++            let mut export = PngExport::new(snapshot, chosen.to_vec(), resolution)?;
++            loop {
++                if let Some(effects) = export.advance(snapshot, usize::MAX)? { return Ok(effects); }
+             }
+-            chosen.iter().map(|&page| download(format!("{}.png", stem(page)), "image/png", &export_png(snapshot, page, resolution)?)).collect()
+         }
+         other => Err(fault(format!("unknown export format '{other}'; text, svg and png are offered"))),
+     }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖼️page-picture/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖼️page-picture/🦀️.rs
+index f04bcbb..fb7e4be 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖼️page-picture/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖼️page-picture/🦀️.rs
+@@ -1,17 +1,21 @@
+-//! 🖼️ Page pictures: a raster of one page drawn from its canvas layers, small for the page strip and at a chosen resolution for PNG export. Text shows as bars, gradients as their mean colour, and dashes, blend modes and groups are left out.
++//! 🖼️ Page pictures: a raster of one page drawn from its canvas layers. The page strip draws text as word bars; a PNG export draws every glyph outline, taking a bundled face where the document embeds none. Gradients, dashes, caps, joins and multiply blending follow the layers.
+ //! [Scanline coverage](https://www.w3.org/TR/SVG2/painting.html#FillRuleProperty)
+ 
+ use super::*;
++use semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts::truetype::{TrueTypeFont, TrueTypeOutlineSegment};
++use std::sync::OnceLock;
+ 
+ //#region 🖼️PagePicture
+ /// 🧮️ Coverage rows per pixel.
+ const SUBROWS: usize = 4;
+ /// 🪜️ Straight pieces one curve is drawn with.
+-const CURVE_PIECES: usize = 6;
++const CURVE_PIECES: usize = 8;
+ /// 🧢️ Layers one picture draws at most; the rest of a denser page stays blank.
+ const LAYER_LIMIT: usize = 20_000;
+ /// 🎚️ Colour steps per channel; fewer distinct colours keep the PNG small.
+ const COLOR_STEP: f64 = 8.0;
++/// 🧵️ Dashes one contour is cut into at most.
++const DASH_LIMIT: usize = 4096;
+ const BORDER: [f64; 3] = [0.75, 0.75, 0.78];
+ 
+ type Point = (f64, f64);
+@@ -24,13 +28,37 @@ fn numbers<const N: usize>(value: &Value) -> Option<[f64; N]> {
+     Some(found)
+ }
+ 
+-fn color(paint: &Value) -> Option<[f64; 4]> {
+-    let read = |value: &Value| numbers::<3>(value).map(|[r, g, b]| [r, g, b, value[3].as_f64().unwrap_or(1.0)]);
+-    if let Some(stops) = paint["stops"].as_array().filter(|stops| !stops.is_empty()) {
+-        let colors: Vec<_> = stops.iter().filter_map(|stop| read(&stop["color"])).collect();
+-        return (!colors.is_empty()).then(|| std::array::from_fn(|channel| colors.iter().map(|color| color[channel]).sum::<f64>() / colors.len() as f64));
++fn color(value: &Value) -> Option<[f64; 4]> {
++    numbers::<3>(value).map(|[r, g, b]| [r, g, b, value[3].as_f64().unwrap_or(1.0)])
++}
++
++/// 🌈️ The colour stops of a gradient paint, ascending by offset.
++fn stops(paint: &Value) -> Vec<(f64, [f64; 4])> {
++    paint["stops"].as_array().into_iter().flatten().filter_map(|stop| Some((stop["offset"].as_f64()?, color(&stop["color"])?))).collect()
++}
++
++/// 🌈️ The colour at `offset` of a padded gradient.
++fn along(stops: &[(f64, [f64; 4])], offset: f64) -> [f64; 4] {
++    let after = stops.partition_point(|(at, _)| *at <= offset);
++    match (after.checked_sub(1).map(|before| stops[before]), stops.get(after)) {
++        (Some((from, low)), Some((to, high))) if *to > from => std::array::from_fn(|channel| low[channel] + (high[channel] - low[channel]) * (offset - from) / (to - from)),
++        (Some((_, low)), _) => low,
++        (None, Some((_, high))) => *high,
++        (None, None) => [0.0; 4],
++    }
++}
++
++/// 🪜️ The points of one Bézier curve from `from` through `controls` to `to`, the start left out.
++fn flatten(contour: &mut Contour, from: Point, controls: &[Point], to: Point, place: &dyn Fn(f64, f64) -> Point) {
++    let pieces = if controls.is_empty() { 1 } else { CURVE_PIECES };
++    for piece in 1..=pieces {
++        let t = piece as f64 / pieces as f64;
++        let mut points: Vec<Point> = std::iter::once(from).chain(controls.iter().copied()).chain(std::iter::once(to)).collect();
++        while points.len() > 1 {
++            points = points.windows(2).map(|pair| (pair[0].0 + (pair[1].0 - pair[0].0) * t, pair[0].1 + (pair[1].1 - pair[0].1) * t)).collect();
++        }
++        contour.push(place(points[0].0, points[0].1));
+     }
+-    read(&paint["color"])
+ }
+ 
+ /// 🪜️ The contours of a segment list, curves flattened.
+@@ -41,44 +69,179 @@ fn contours(segments: &Value, place: &dyn Fn(f64, f64) -> Point) -> Vec<Contour>
+         let point = |key: &str| numbers::<2>(&segment[key]).map(|[x, y]| (x, y));
+         let kind = segment["kind"].as_str().unwrap_or_default();
+         if kind == "close" {
+-            if let Some(first) = found.last().and_then(|contour| contour.first()).copied() {
+-                if let Some(contour) = found.last_mut() { contour.push(first); }
++            if let Some(contour) = found.last_mut() {
++                if let Some(first) = contour.first().copied() { contour.push(first); }
+             }
+             continue;
+         }
+         let Some(to) = point("to") else { continue };
+         if kind == "move" || found.is_empty() {
+             found.push(vec![place(to.0, to.1)]);
+-            at = to;
+-            continue;
+-        }
+-        let controls: Vec<Point> = ["ctrl1", "ctrl2"].iter().filter_map(|key| point(key)).collect();
+-        let pieces = if controls.is_empty() { 1 } else { CURVE_PIECES };
+-        let contour = found.last_mut().expect("an open contour");
+-        for piece in 1..=pieces {
+-            let t = piece as f64 / pieces as f64;
+-            let mut points: Vec<Point> = std::iter::once(at).chain(controls.iter().copied()).chain(std::iter::once(to)).collect();
+-            while points.len() > 1 {
+-                points = points.windows(2).map(|pair| (pair[0].0 + (pair[1].0 - pair[0].0) * t, pair[0].1 + (pair[1].1 - pair[0].1) * t)).collect();
+-            }
+-            contour.push(place(points[0].0, points[0].1));
++        } else {
++            let controls: Vec<Point> = ["ctrl1", "ctrl2"].iter().filter_map(|key| point(key)).collect();
++            flatten(found.last_mut().expect("an open contour"), at, &controls, to, place);
+         }
+         at = to;
+     }
+     found
+ }
+ 
+-/// 🧱️ The outline of a stroked contour, one equally wound quad per piece.
+-fn outline(contours: &[Contour], width: f64) -> Vec<Contour> {
+-    let half = (width / 2.0).max(0.25);
+-    contours.iter().flat_map(|contour| contour.windows(2)).filter_map(|pair| {
+-        let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
+-        let length = (x1 - x0).hypot(y1 - y0);
+-        (length > 0.0).then(|| {
+-            let (nx, ny) = ((y0 - y1) / length * half, (x1 - x0) / length * half);
+-            vec![(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]
+-        })
+-    }).collect()
++/// 🖊️ How a stroke is drawn, every length in pixels.
++struct Pen {
++    half: f64,
++    cap: String,
++    join: String,
++    miter_limit: f64,
++    dash: Vec<f64>,
++    phase: f64,
++}
++
++impl Pen {
++    fn of(stroke: &Value, unit: f64) -> Self {
++        let mut dash: Vec<f64> = stroke["dash"].as_array().into_iter().flatten().filter_map(Value::as_f64).map(|length| (length * unit).max(0.0)).collect();
++        if dash.iter().sum::<f64>() < 0.5 { dash.clear(); }
++        if dash.len() % 2 == 1 { dash.extend_from_within(..); }
++        Self {
++            half: (stroke["width"].as_f64().unwrap_or(1.0) * unit / 2.0).max(0.25),
++            cap: stroke["cap"].as_str().unwrap_or("butt").to_owned(),
++            join: stroke["join"].as_str().unwrap_or("miter").to_owned(),
++            miter_limit: stroke["miterLimit"].as_f64().unwrap_or(10.0),
++            dash,
++            phase: stroke["dashOffset"].as_f64().unwrap_or(0.0) * unit,
++        }
++    }
++
++    /// ✂️ The painted runs of a contour after the dash pattern.
++    fn runs(&self, contour: &[Point]) -> Vec<Contour> {
++        if self.dash.is_empty() { return vec![contour.to_vec()]; }
++        let total: f64 = self.dash.iter().sum();
++        let (mut index, mut left) = (0, self.phase.rem_euclid(total));
++        while left >= self.dash[index] {
++            left -= self.dash[index];
++            index = (index + 1) % self.dash.len();
++        }
++        left = self.dash[index] - left;
++        let mut runs: Vec<Contour> = Vec::new();
++        let mut open = false;
++        for pair in contour.windows(2) {
++            let ((x0, y0), (x1, y1)) = (pair[0], pair[1]);
++            let length = (x1 - x0).hypot(y1 - y0);
++            if length <= 0.0 { continue; }
++            let point = |at: f64| (x0 + (x1 - x0) * at / length, y0 + (y1 - y0) * at / length);
++            let mut at = 0.0;
++            while at < length && runs.len() < DASH_LIMIT {
++                let step = left.min(length - at);
++                if index % 2 == 0 {
++                    if !open { runs.push(vec![point(at)]); open = true; }
++                    if let Some(run) = runs.last_mut() { run.push(point(at + step)); }
++                }
++                at += step;
++                left -= step;
++                if left <= 1e-9 {
++                    index = (index + 1) % self.dash.len();
++                    left = self.dash[index];
++                    open = false;
++                }
++            }
++        }
++        runs
++    }
++
++    /// 🧱️ The outline of the stroked contours as equally wound polygons: a quad per piece, then joins and caps.
++    fn outline(&self, contours: &[Contour]) -> Vec<Contour> {
++        let mut found = Vec::new();
++        for contour in contours {
++            let closed = contour.len() > 2 && contour.first() == contour.last();
++            for run in self.runs(contour) {
++                let mut points = run;
++                points.dedup_by(|a, b| (a.0 - b.0).hypot(a.1 - b.1) < 1e-6);
++                if points.len() < 2 { continue; }
++                let directions: Vec<Point> = points.windows(2).map(|pair| {
++                    let length = (pair[1].0 - pair[0].0).hypot(pair[1].1 - pair[0].1);
++                    ((pair[1].0 - pair[0].0) / length, (pair[1].1 - pair[0].1) / length)
++                }).collect();
++                for (pair, (dx, dy)) in points.windows(2).zip(&directions) {
++                    let (nx, ny) = (-dy * self.half, dx * self.half);
++                    found.push(wound(vec![(pair[0].0 + nx, pair[0].1 + ny), (pair[1].0 + nx, pair[1].1 + ny), (pair[1].0 - nx, pair[1].1 - ny), (pair[0].0 - nx, pair[0].1 - ny)]));
++                }
++                let around = closed && self.dash.is_empty();
++                for (index, pair) in directions.windows(2).enumerate() { self.joint(&mut found, points[index + 1], pair[0], pair[1]); }
++                if around {
++                    self.joint(&mut found, points[0], directions[directions.len() - 1], directions[0]);
++                } else {
++                    let (first, last) = (directions[0], directions[directions.len() - 1]);
++                    self.end(&mut found, points[0], (-first.0, -first.1));
++                    self.end(&mut found, points[points.len() - 1], last);
++                }
++            }
++        }
++        found
++    }
++
++    fn joint(&self, found: &mut Vec<Contour>, at: Point, from: Point, to: Point) {
++        let cross = from.0 * to.1 - from.1 * to.0;
++        if cross.abs() < 1e-9 && from.0 * to.0 + from.1 * to.1 > 0.0 { return; }
++        if self.join == "round" { found.push(disk(at, self.half)); return; }
++        let side = if cross > 0.0 { -self.half } else { self.half };
++        let a = (at.0 - from.1 * side, at.1 + from.0 * side);
++        let b = (at.0 - to.1 * side, at.1 + to.0 * side);
++        let cosine = (from.0 * to.0 + from.1 * to.1).clamp(-1.0, 1.0);
++        let ratio = (2.0 / (1.0 + cosine)).sqrt();
++        if self.join == "miter" && ratio.is_finite() && ratio <= self.miter_limit && cross.abs() > 1e-9 {
++            let t = ((b.0 - a.0) * to.1 - (b.1 - a.1) * to.0) / cross;
++            found.push(wound(vec![at, a, (a.0 + from.0 * t, a.1 + from.1 * t), b]));
++        } else {
++            found.push(wound(vec![at, a, b]));
++        }
++    }
++
++    fn end(&self, found: &mut Vec<Contour>, at: Point, out: Point) {
++        match self.cap.as_str() {
++            "round" => found.push(disk(at, self.half)),
++            "square" => {
++                let (nx, ny) = (-out.1 * self.half, out.0 * self.half);
++                let tip = (at.0 + out.0 * self.half, at.1 + out.1 * self.half);
++                found.push(wound(vec![(at.0 + nx, at.1 + ny), (tip.0 + nx, tip.1 + ny), (tip.0 - nx, tip.1 - ny), (at.0 - nx, at.1 - ny)]));
++            }
++            _ => {}
++        }
++    }
++}
++
++/// 🔁️ The polygon wound so that overlapping pieces add up under the nonzero rule.
++fn wound(mut polygon: Contour) -> Contour {
++    let area: f64 = (0..polygon.len()).map(|index| {
++        let ((x0, y0), (x1, y1)) = (polygon[index], polygon[(index + 1) % polygon.len()]);
++        x0 * y1 - x1 * y0
++    }).sum();
++    if area < 0.0 { polygon.reverse(); }
++    polygon
++}
++
++fn disk((x, y): Point, radius: f64) -> Contour {
++    let sides = ((radius * 3.0) as usize).clamp(8, 48);
++    wound((0..sides).map(|side| {
++        let (sine, cosine) = (side as f64 / sides as f64 * std::f64::consts::TAU).sin_cos();
++        (x + radius * cosine, y + radius * sine)
++    }).collect())
++}
++
++/// 🎭️ The coverage of the pixels inside one rectangle of the picture; every other pixel has none.
++struct Mask {
++    left: usize,
++    top: usize,
++    width: usize,
++    height: usize,
++    values: Vec<f64>,
++}
++
++impl Mask {
++    fn at(&self, x: usize, y: usize) -> f64 {
++        match (x.checked_sub(self.left), y.checked_sub(self.top)) {
++            (Some(column), Some(row)) if column < self.width && row < self.height => self.values[row * self.width + column],
++            _ => 0.0,
++        }
++    }
+ }
+ 
+ struct Picture {
+@@ -88,57 +251,71 @@ struct Picture {
+ }
+ 
+ impl Picture {
+-    /// 📐️ How much of each pixel the contours cover.
+-    fn coverage(&self, contours: &[Contour], even_odd: bool) -> Vec<f64> {
+-        let rows = self.height * SUBROWS;
++    /// 📐️ How much of each pixel the contours cover, computed over their own bounds.
++    fn coverage(&self, contours: &[Contour], even_odd: bool) -> Mask {
++        let (mut low, mut high) = ((f64::INFINITY, f64::INFINITY), (f64::NEG_INFINITY, f64::NEG_INFINITY));
++        for (x, y) in contours.iter().flatten() {
++            low = (low.0.min(*x), low.1.min(*y));
++            high = (high.0.max(*x), high.1.max(*y));
++        }
++        let clamp = |value: f64, limit: usize| if value.is_finite() { value.clamp(0.0, limit as f64) as usize } else { 0 };
++        let (left, top) = (clamp(low.0.floor(), self.width), clamp(low.1.floor(), self.height));
++        let (width, height) = (clamp(high.0.ceil(), self.width).saturating_sub(left), clamp(high.1.ceil(), self.height).saturating_sub(top));
++        let mut mask = Mask { left, top, width, height, values: vec![0.0; width * height] };
++        if width == 0 || height == 0 { return mask; }
++        let rows = height * SUBROWS;
+         let mut crossings: Vec<Vec<(f64, i32)>> = vec![Vec::new(); rows];
+         for contour in contours {
+             for index in 0..contour.len() {
+                 let ((x0, y0), (x1, y1)) = (contour[index], contour[(index + 1) % contour.len()]);
+                 if y0 == y1 { continue; }
+-                let (top, bottom, winding) = if y0 < y1 { (y0, y1, 1) } else { (y1, y0, -1) };
+-                let row_of = |y: f64| (y * SUBROWS as f64 - 0.5).ceil().clamp(0.0, rows as f64) as usize;
+-                for (row, found) in crossings.iter_mut().enumerate().take(row_of(bottom)).skip(row_of(top)) {
+-                    let y = (row as f64 + 0.5) / SUBROWS as f64;
+-                    found.push((x0 + (y - y0) / (y1 - y0) * (x1 - x0), winding));
++                let (upper, lower, winding) = if y0 < y1 { (y0, y1, 1) } else { (y1, y0, -1) };
++                let row_of = |y: f64| ((y - top as f64) * SUBROWS as f64 - 0.5).ceil().clamp(0.0, rows as f64) as usize;
++                for (row, found) in crossings.iter_mut().enumerate().take(row_of(lower)).skip(row_of(upper)) {
++                    let y = top as f64 + (row as f64 + 0.5) / SUBROWS as f64;
++                    found.push((x0 + (y - y0) / (y1 - y0) * (x1 - x0) - left as f64, winding));
+                 }
+             }
+         }
+-        let mut coverage = vec![0.0; self.width * self.height];
+         for (row, found) in crossings.iter_mut().enumerate() {
+             found.sort_by(|a, b| a.0.total_cmp(&b.0));
+-            let line = &mut coverage[row / SUBROWS * self.width..][..self.width];
++            let line = &mut mask.values[row / SUBROWS * width..][..width];
+             let mut winding = 0;
+             for pair in found.windows(2) {
+                 winding += pair[0].1;
+                 if if even_odd { winding % 2 == 0 } else { winding == 0 } { continue; }
+-                let (left, right) = (pair[0].0.clamp(0.0, self.width as f64), pair[1].0.clamp(0.0, self.width as f64));
+-                for (column, covered) in line.iter_mut().enumerate().take(right.ceil() as usize).skip(left.floor() as usize) {
+-                    *covered += (right.min(column as f64 + 1.0) - left.max(column as f64)).max(0.0) / SUBROWS as f64;
++                let (from, to) = (pair[0].0.clamp(0.0, width as f64), pair[1].0.clamp(0.0, width as f64));
++                for (column, covered) in line.iter_mut().enumerate().take(to.ceil() as usize).skip(from.floor() as usize) {
++                    *covered += (to.min(column as f64 + 1.0) - from.max(column as f64)).max(0.0) / SUBROWS as f64;
+                 }
+             }
+         }
+-        coverage
++        mask
+     }
+ 
+-    fn blend(&mut self, coverage: &[f64], clip: Option<&[f64]>, paint: impl Fn(usize) -> Option<[f64; 4]>) {
+-        let first = coverage.iter().position(|covered| *covered > 0.0).unwrap_or(coverage.len());
+-        let last = coverage.iter().rposition(|covered| *covered > 0.0).map_or(first, |last| last + 1);
+-        for (index, covered) in coverage.iter().enumerate().take(last).skip(first).filter(|(_, covered)| **covered > 0.0) {
+-            let Some([r, g, b, a]) = paint(index) else { continue };
+-            let alpha = (covered.min(1.0) * a * clip.map_or(1.0, |clip| clip[index])).clamp(0.0, 1.0);
+-            for (channel, value) in self.pixels[index].iter_mut().zip([r, g, b]) { *channel += (value - *channel) * alpha; }
++    /// 🎨️ Lays `paint` over the covered pixels, multiplied with what is there when `multiply`.
++    fn blend(&mut self, mask: &Mask, clips: &[Mask], multiply: bool, paint: impl Fn(usize, usize) -> Option<[f64; 4]>) {
++        for (index, covered) in mask.values.iter().enumerate().filter(|(_, covered)| **covered > 0.0) {
++            let (x, y) = (mask.left + index % mask.width, mask.top + index / mask.width);
++            let clipped = clips.iter().fold(1.0, |share, clip| share * clip.at(x, y).min(1.0));
++            if clipped <= 0.0 { continue; }
++            let Some([r, g, b, a]) = paint(x, y) else { continue };
++            let alpha = (covered.min(1.0) * a * clipped).clamp(0.0, 1.0);
++            for (channel, value) in self.pixels[y * self.width + x].iter_mut().zip([r, g, b]) {
++                let over = if multiply { *channel * value } else { value };
++                *channel += (over - *channel) * alpha;
++            }
+         }
+     }
+ }
+ 
+-/// ✂️ The coverage every clip of `layer` leaves; `None` when nothing clips it.
+-fn clipping(picture: &Picture, layer: &Value, place: &dyn Fn(f64, f64) -> Point) -> Option<Vec<f64>> {
+-    let mut masks: Vec<Vec<f64>> = Vec::new();
++/// ✂️ The coverage each clip of `layer` leaves.
++fn clipping(picture: &Picture, layer: &Value, place: &dyn Fn(f64, f64) -> Point) -> Vec<Mask> {
++    let mut masks = Vec::new();
+     if let Some([x, y, width, height]) = numbers::<4>(&layer["clipRect"]) {
+         let corners = vec![place(x, y), place(x + width, y), place(x + width, y + height), place(x, y + height)];
+-        let inside = |(x, y): Point, far: bool| if far { x >= picture.width as f64 - 0.01 && y >= picture.height as f64 - 0.01 } else { x <= 0.01 && y <= 0.01 };
+-        if !(inside(corners[0], false) && inside(corners[2], true)) { masks.push(picture.coverage(&[corners], false)); }
++        let around = corners[0].0 <= 0.01 && corners[0].1 <= 0.01 && corners[2].0 >= picture.width as f64 - 0.01 && corners[2].1 >= picture.height as f64 - 0.01;
++        if !around { masks.push(picture.coverage(&[corners], false)); }
+     }
+     for polygon in layer["clipPolygons"].as_array().into_iter().flatten() {
+         let corners = polygon.as_array().into_iter().flatten().filter_map(|point| numbers::<2>(point).map(|[x, y]| place(x, y))).collect();
+@@ -147,22 +324,31 @@ fn clipping(picture: &Picture, layer: &Value, place: &dyn Fn(f64, f64) -> Point)
+     for path in layer["clipPaths"].as_array().into_iter().flatten() {
+         masks.push(picture.coverage(&contours(&path["segments"], place), path["fillRule"] == "evenodd"));
+     }
+-    masks.into_iter().reduce(|mut left, right| {
+-        left.iter_mut().zip(right).for_each(|(left, right)| *left *= right);
+-        left
+-    })
++    masks
++}
++
++/// 🔤️ The bundled faces that stand in for the families of text layers: sans, mono, serif.
++fn substitutes() -> &'static [Option<TrueTypeFont>; 3] {
++    static FACES: OnceLock<[Option<TrueTypeFont>; 3]> = OnceLock::new();
++    FACES.get_or_init(|| [semio_font_anta_latin_regular::OUTLINE, semio_font_share_tech_mono_latin_regular::OUTLINE, semio_font_kelly_slab_latin_regular::OUTLINE].map(|data| TrueTypeFont::parse(data).ok()))
++}
++
++/// 📏️ The baseline start, the size and the length in layer units a text layer is set on.
++fn text_line(layer: &Value, matrix: [f64; 6]) -> Option<(f64, f64, f64, f64)> {
++    let size = layer["text"]["size"].as_f64().filter(|size| *size > 0.0)?;
++    let [a, b, ..] = matrix;
++    let length = a.hypot(b);
++    if length <= 0.0 { return None; }
++    let extent = if a.abs() >= b.abs() { layer["width"].as_f64().unwrap_or(0.0) * length / a.abs() } else { layer["height"].as_f64().unwrap_or(0.0) * length / b.abs() };
++    Some((layer["x"].as_f64().unwrap_or(0.0), layer["y"].as_f64().unwrap_or(0.0) + size, size, extent / length))
+ }
+ 
+ /// 🔤️ One bar per word of a text layer, as wide as the word's share of the line.
+ fn word_bars(layer: &Value, local: &dyn Fn(f64, f64) -> Point, matrix: [f64; 6]) -> Vec<Contour> {
+-    let (content, size) = (layer["text"]["content"].as_str().unwrap_or_default(), layer["text"]["size"].as_f64().unwrap_or(0.0));
+-    let [a, b, ..] = matrix;
+-    let along = a.hypot(b);
++    let content = layer["text"]["content"].as_str().unwrap_or_default();
+     let count = content.chars().count();
+-    if count == 0 || along <= 0.0 { return Vec::new(); }
+-    let extent = if a.abs() >= b.abs() { layer["width"].as_f64().unwrap_or(0.0) * along / a.abs() } else { layer["height"].as_f64().unwrap_or(0.0) * along / b.abs() };
+-    let advance = extent / along / count as f64;
+-    let (x, baseline) = (layer["x"].as_f64().unwrap_or(0.0), layer["y"].as_f64().unwrap_or(0.0) + size);
++    let Some((x, baseline, size, extent)) = text_line(layer, matrix).filter(|_| count > 0) else { return Vec::new() };
++    let advance = extent / count as f64;
+     let mut at = 0;
+     content.split_inclusive(char::is_whitespace).filter_map(|word| {
+         let start = x + at as f64 * advance;
+@@ -172,6 +358,37 @@ fn word_bars(layer: &Value, local: &dyn Fn(f64, f64) -> Point, matrix: [f64; 6])
+     }).collect()
+ }
+ 
++/// ✒️ A text layer's glyph outlines as path segments in layer units, in the face standing in for its family and stretched to the line's length.
++pub fn glyph_segments(layer: &Value) -> Vec<Value> {
++    let content = layer["text"]["content"].as_str().unwrap_or_default();
++    let matrix = numbers::<6>(&layer["transform"]).unwrap_or(PDF_IDENTITY_MATRIX);
++    let face = match layer["text"]["fontFamily"].as_str() { Some("Share Tech Mono") => 1, Some("Kelly Slab") => 2, _ => 0 };
++    let (Some((x, baseline, size, extent)), Some(font)) = (text_line(layer, matrix), substitutes()[face].as_ref().or(substitutes()[0].as_ref())) else { return Vec::new() };
++    let glyphs: Vec<Option<u16>> = content.chars().map(|character| font.unicode_map.get(&u32::from(character)).copied()).collect();
++    let advance = |glyph: Option<u16>| glyph.map_or(500.0, |glyph| font.advance_1000(glyph)) * size / 1000.0;
++    let natural: f64 = glyphs.iter().map(|glyph| advance(*glyph)).sum();
++    if natural <= 0.0 { return Vec::new(); }
++    let stretch = if extent > 0.0 { extent / natural } else { 1.0 };
++    let unit = size / f64::from(font.units_per_em.max(1));
++    let mut found = Vec::new();
++    let mut pen = x;
++    for glyph in glyphs {
++        let place = |[px, py]: [f64; 2]| [pen + px * unit * stretch, baseline - py * unit];
++        for segment in glyph.and_then(|glyph| font.glyph_outline(glyph)).unwrap_or_default() {
++            use TrueTypeOutlineSegment::*;
++            found.push(match segment {
++                MoveTo(to) => json!({ "kind": "move", "to": place(to) }),
++                LineTo(to) => json!({ "kind": "line", "to": place(to) }),
++                QuadraticTo { control, to } => json!({ "kind": "cubic", "ctrl1": place(control), "to": place(to) }),
++                CubicTo { first, second, to } => json!({ "kind": "cubic", "ctrl1": place(first), "ctrl2": place(second), "to": place(to) }),
++                Close => json!({ "kind": "close" }),
++            });
++        }
++        pen += advance(glyph) * stretch;
++    }
++    found
++}
++
+ fn image_source(layer: &Value) -> Option<semio_framework_pixels::RasterImage> {
+     let encoded = layer["image"]["src"].as_str()?.strip_prefix("data:image/png;base64,")?;
+     semio_framework_pixels::decode_png(&semio_framework_io_base64::base64_standard_decode(encoded).ok()?).ok()
+@@ -179,50 +396,92 @@ fn image_source(layer: &Value) -> Option<semio_framework_pixels::RasterImage> {
+ 
+ /// 🖼️ Draws the canvas `layers` of the page at `frame` into a PNG source whose longest side is `edge` pixels.
+ pub fn page_picture<'a>(layers: impl IntoIterator<Item = &'a Value>, frame: [f64; 4], edge: f64) -> Option<String> {
+-    png_data_url(&page_raster(layers.into_iter().take(LAYER_LIMIT), frame, edge, Some(BORDER), COLOR_STEP))
+-}
+-
+-/// 🎨️ The raster of the canvas `layers` of the page at `frame` whose longest side is `edge` pixels, with an optional one-pixel `border` and `step` colour levels per channel apart.
+-pub fn page_raster<'a>(layers: impl IntoIterator<Item = &'a Value>, frame: [f64; 4], edge: f64, border: Option<[f64; 3]>, step: f64) -> semio_framework_pixels::RasterImage {
+-    let [left, top, page_width, page_height] = frame;
+-    let scale = edge / page_width.max(page_height).max(1.0);
+-    let (width, height) = ((page_width * scale).round().max(1.0), (page_height * scale).round().max(1.0));
+-    let (scale_x, scale_y) = (width / page_width.max(f64::MIN_POSITIVE), height / page_height.max(f64::MIN_POSITIVE));
+-    let place = move |x: f64, y: f64| ((x - left) * scale_x, (y - top) * scale_y);
+-    let mut picture = Picture { width: width as usize, height: height as usize, pixels: vec![[1.0; 3]; width as usize * height as usize] };
+-    for layer in layers {
++    let mut raster = PageRaster::new(frame, edge, Some(BORDER), false);
++    for layer in layers.into_iter().take(LAYER_LIMIT) { raster.draw(layer); }
++    png_data_url(&raster.finish(COLOR_STEP))
++}
++
++/// 🎨️ One page picture drawn layer by layer, so a caller can stop between layers.
++pub struct PageRaster {
++    picture: Picture,
++    left: f64,
++    top: f64,
++    scale: f64,
++    scale_x: f64,
++    scale_y: f64,
++    border: Option<[f64; 3]>,
++    glyphs: bool,
++}
++
++impl PageRaster {
++    /// 📐️ A blank page at `frame` whose longest side is `edge` pixels, with an optional one-pixel `border`; `glyphs` draws text as outlines instead of word bars.
++    pub fn new(frame: [f64; 4], edge: f64, border: Option<[f64; 3]>, glyphs: bool) -> Self {
++        let [left, top, page_width, page_height] = frame;
++        let scale = edge / page_width.max(page_height).max(1.0);
++        let (width, height) = ((page_width * scale).round().max(1.0), (page_height * scale).round().max(1.0));
++        let (scale_x, scale_y) = (width / page_width.max(f64::MIN_POSITIVE), height / page_height.max(f64::MIN_POSITIVE));
++        let picture = Picture { width: width as usize, height: height as usize, pixels: vec![[1.0; 3]; width as usize * height as usize] };
++        Self { picture, left, top, scale, scale_x, scale_y, border, glyphs }
++    }
++
++    /// 🖌️ Draws one canvas layer and returns the pixels it visited.
++    pub fn draw(&mut self, layer: &Value) -> usize {
++        let (left, top, scale_x, scale_y) = (self.left, self.top, self.scale_x, self.scale_y);
++        let place = move |x: f64, y: f64| ((x - left) * scale_x, (y - top) * scale_y);
+         let matrix = numbers::<6>(&layer["transform"]).unwrap_or(PDF_IDENTITY_MATRIX);
+         let local = |x: f64, y: f64| { let (x, y) = apply(matrix, x, y); place(x, y) };
++        let inverse = invert(matrix);
++        let source = move |x: usize, y: usize, dx: f64, dy: f64| inverse.map(|inverse| apply(inverse, (x as f64 + dx) / scale_x + left, (y as f64 + dy) / scale_y + top));
+         let opacity = layer["opacity"].as_f64().unwrap_or(1.0);
+-        let clip = clipping(&picture, layer, &place);
+-        let faded = |[r, g, b, a]: [f64; 4]| Some([r, g, b, a * opacity]);
+-        let (fill, stroke) = (color(&layer["fill"]).and_then(faded), color(&layer["stroke"]).and_then(faded));
++        let multiply = layer["blendMode"] == "multiply";
++        let clips = clipping(&self.picture, layer, &place);
++        let faded = |[r, g, b, a]: [f64; 4]| [r, g, b, a * opacity];
++        let (fill, stroke) = (color(&layer["fill"]["color"]).map(faded), color(&layer["stroke"]["color"]).map(faded));
++        let gradient = stops(&layer["fill"]);
++        let mut visited = 0;
++        let mut lay = |picture: &mut Picture, mask: Mask, paint: &dyn Fn(usize, usize) -> Option<[f64; 4]>| {
++            visited += mask.values.len();
++            picture.blend(&mask, &clips, multiply, paint);
++        };
+         if layer["segments"].is_array() {
+             let shape = contours(&layer["segments"], &local);
+-            if let Some(fill) = fill {
+-                let covered = picture.coverage(&shape, layer["fillRule"] != "nonzero");
+-                picture.blend(&covered, clip.as_deref(), |_| Some(fill));
++            let even_odd = layer["fillRule"] != "nonzero";
++            if !gradient.is_empty() {
++                let [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map(|key| layer["fill"][key].as_f64().unwrap_or(0.0));
++                let span = (x2 - x1).powi(2) + (y2 - y1).powi(2);
++                let mask = self.picture.coverage(&shape, even_odd);
++                lay(&mut self.picture, mask, &|x, y| {
++                    let (u, v) = source(x, y, 0.5, 0.5)?;
++                    let offset = if span > 0.0 { ((u - x1) * (x2 - x1) + (v - y1) * (y2 - y1)) / span } else { 1.0 };
++                    Some(faded(along(&gradient, offset.clamp(0.0, 1.0))))
++                });
++            } else if let Some(fill) = fill {
++                let mask = self.picture.coverage(&shape, even_odd);
++                lay(&mut self.picture, mask, &|_, _| Some(fill));
+             }
+             if let Some(stroke) = stroke {
+-                let unit = (matrix[0] * matrix[3] - matrix[1] * matrix[2]).abs().sqrt() * scale;
+-                let covered = picture.coverage(&outline(&shape, layer["stroke"]["width"].as_f64().unwrap_or(1.0) * unit), false);
+-                picture.blend(&covered, clip.as_deref(), |_| Some(stroke));
++                let unit = (matrix[0] * matrix[3] - matrix[1] * matrix[2]).abs().sqrt() * self.scale;
++                let mask = self.picture.coverage(&Pen::of(&layer["stroke"], unit).outline(&shape), false);
++                lay(&mut self.picture, mask, &|_, _| Some(stroke));
+             }
+         }
+         if let Some([r, g, b, a]) = fill.or(stroke).filter(|_| layer["text"].is_object()) {
+-            let covered = picture.coverage(&word_bars(layer, &local, matrix), false);
+-            picture.blend(&covered, clip.as_deref(), |_| Some([r, g, b, a * 0.6]));
++            if self.glyphs {
++                let mask = self.picture.coverage(&contours(&Value::Array(glyph_segments(layer)), &local), false);
++                lay(&mut self.picture, mask, &|_, _| Some([r, g, b, a]));
++            } else {
++                let mask = self.picture.coverage(&word_bars(layer, &local, matrix), false);
++                lay(&mut self.picture, mask, &|_, _| Some([r, g, b, a * 0.6]));
++            }
+         }
+-        let Some(image) = image_source(layer) else { continue };
+         let (image_width, image_height) = (layer["width"].as_f64().unwrap_or(0.0), layer["height"].as_f64().unwrap_or(0.0));
+-        let Some(inverse) = invert(matrix).filter(|_| image_width > 0.0 && image_height > 0.0) else { continue };
+-        let covered = picture.coverage(&[vec![local(0.0, 0.0), local(image_width, 0.0), local(image_width, image_height), local(0.0, image_height)]], false);
+-        let columns = picture.width;
+-        picture.blend(&covered, clip.as_deref(), |index| {
++        let Some(image) = image_source(layer).filter(|_| image_width > 0.0 && image_height > 0.0 && inverse.is_some()) else { return visited };
++        let mask = self.picture.coverage(&[vec![local(0.0, 0.0), local(image_width, 0.0), local(image_width, image_height), local(0.0, image_height)]], false);
++        lay(&mut self.picture, mask, &|x, y| {
+             let mut sum = [0.0; 4];
+             let samples = [0.125, 0.375, 0.625, 0.875];
+             for (offset_x, offset_y) in samples.iter().flat_map(|y| samples.iter().map(move |x| (x, y))) {
+-                let (u, v) = apply(inverse, ((index % columns) as f64 + offset_x) / scale_x + left, ((index / columns) as f64 + offset_y) / scale_y + top);
++                let (u, v) = source(x, y, *offset_x, *offset_y)?;
+                 let between = |share: f64, count: u32| {
+                     let at = (share * f64::from(count) - 0.5).clamp(0.0, f64::from(count - 1));
+                     let low = at.floor() as usize;
+@@ -240,14 +499,20 @@ pub fn page_raster<'a>(layers: impl IntoIterator<Item = &'a Value>, frame: [f64;
+             }
+             (sum[3] > 0.0).then(|| [sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3], sum[3] / 16.0 * opacity])
+         });
++        visited
+     }
+-    let mut raster = semio_framework_pixels::RasterImage::new(picture.width as u32, picture.height as u32);
+-    for (index, (rgba, pixel)) in raster.pixels.chunks_exact_mut(4).zip(&picture.pixels).enumerate() {
+-        let (column, row) = (index % picture.width, index / picture.width);
+-        let framed = column == 0 || row == 0 || column + 1 == picture.width || row + 1 == picture.height;
+-        for (byte, value) in rgba.iter_mut().zip(border.filter(|_| framed).unwrap_or(*pixel)) { *byte = ((value * 255.0 / step).round() * step).clamp(0.0, 255.0) as u8; }
+-        rgba[3] = 255;
++
++    /// 🏁️ The finished picture with `step` colour levels per channel apart.
++    pub fn finish(self, step: f64) -> semio_framework_pixels::RasterImage {
++        let picture = self.picture;
++        let mut raster = semio_framework_pixels::RasterImage::new(picture.width as u32, picture.height as u32);
++        for (index, (rgba, pixel)) in raster.pixels.chunks_exact_mut(4).zip(&picture.pixels).enumerate() {
++            let (column, row) = (index % picture.width, index / picture.width);
++            let framed = column == 0 || row == 0 || column + 1 == picture.width || row + 1 == picture.height;
++            for (byte, value) in rgba.iter_mut().zip(self.border.filter(|_| framed).unwrap_or(*pixel)) { *byte = ((value * 255.0 / step).round() * step).clamp(0.0, 255.0) as u8; }
++            rgba[3] = 255;
++        }
++        raster
+     }
+-    raster
+ }
+ //#endregion 🖼️PagePicture
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/📦️packages/🦀️rust/Cargo.toml
+index a1c5ef3..78321a8 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/📦️packages/🦀️rust/Cargo.toml
+@@ -15,6 +15,9 @@ workspace = true
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-font-anta-latin-regular = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/📦️packages/🦀️rust" }
++semio-font-kelly-slab-latin-regular = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️assets/🔤️fonts/🧱️kelly-slab/🏛️latin/📖️regular/📦️packages/🦀️rust" }
++semio-font-share-tech-mono-latin-regular = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️assets/🔤️fonts/⌨️share-tech-mono/🏛️latin/📖️regular/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+ semio-framework-pixels = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust" }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🦀️.rs
+index 99a1271..ba09211 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🦀️.rs
+@@ -278,3 +278,64 @@ fn every_page_paints_its_ink_inside_its_view_box() {
+         assert!(ink.iter().zip(&expected).all(|(edge, expected)| (i64::from(*edge) - expected).abs() <= 1), "page {index}: ink at {ink:?}, on the PDF page at {expected:?}");
+     }
+ }
++
++/// 🎨️ Gradients, dashes, caps, joins and multiply blending land where an independent renderer puts them.
++#[test]
++fn page_raster_layers_match_the_reference_renderer() {
++    let case: Value = serde_json::from_str(include_str!("🧪️page-raster.json")).unwrap();
++    let size = case["size"].as_u64().unwrap() as u32;
++    let mut raster = PageRaster::new([0.0, 0.0, f64::from(size), f64::from(size)], f64::from(size), None, true);
++    for layer in case["layers"].as_array().unwrap() {
++        raster.draw(layer);
++    }
++    let drawn = raster.finish(1.0);
++    let tree = resvg::usvg::Tree::from_str(case["svg"].as_str().unwrap(), &resvg::usvg::Options::default()).unwrap();
++    let mut reference = resvg::tiny_skia::Pixmap::new(size, size).unwrap();
++    reference.fill(resvg::tiny_skia::Color::WHITE);
++    resvg::render(&tree, resvg::tiny_skia::Transform::identity(), &mut reference.as_mut());
++    let difference: u64 = drawn.pixels.chunks_exact(4).zip(reference.pixels()).map(|(pixel, expected)| {
++        u64::from(pixel[0].abs_diff(expected.red())) + u64::from(pixel[1].abs_diff(expected.green())) + u64::from(pixel[2].abs_diff(expected.blue()))
++    }).sum();
++    let mean = difference as f64 / f64::from(size * size * 3);
++    assert!(mean <= case["meanTolerance"].as_f64().unwrap(), "mean difference {mean}");
++}
++
++fn png_ink(bytes: &[u8]) -> Option<[u32; 4]> {
++    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().unwrap();
++    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
++    let info = reader.next_frame(&mut pixels).unwrap();
++    pixels.chunks_exact(info.color_type.samples()).enumerate().filter(|(_, pixel)| pixel[0] < 160).map(|(index, _)| (index as u32 % info.width, index as u32 / info.width)).fold(None, |bounds, (x, y)| {
++        let [left, top, right, bottom] = bounds.unwrap_or([x, y, x, y]);
++        Some([left.min(x), top.min(y), right.max(x), bottom.max(y)])
++    })
++}
++
++/// 🔤️ A picture draws glyph outlines where CoreGraphics paints the page's words, not word bars.
++#[test]
++fn page_pictures_paint_glyphs_where_the_page_paints_them() {
++    let case = &fixture()["ink"];
++    let words = strings(&case["words"]);
++    let snapshot = document(&words.iter().map(String::as_str).collect::<Vec<_>>());
++    for index in 0..words.len() {
++        let ink = png_ink(&export_png(&snapshot, index, 72).unwrap()).unwrap_or_else(|| panic!("page {index} is blank"));
++        let expected: Vec<i64> = case["boxes"][index].as_array().unwrap().iter().map(|edge| edge.as_i64().unwrap()).collect();
++        assert!(ink.iter().zip(&expected).all(|(edge, expected)| (i64::from(*edge) - expected).abs() <= 2), "page {index}: ink at {ink:?}, on the PDF page at {expected:?}");
++    }
++}
++
++/// 📊️ An export advances in steps, reports the pictures finished and ends with every download.
++#[test]
++fn a_picture_export_advances_in_steps() {
++    let snapshot = document(&["One", "Two", "Three"]);
++    let mut export = PngExport::new(&snapshot, vec![0, 1, 2], Some(72)).unwrap();
++    let (mut steps, mut seen) = (0, Vec::new());
++    let effects = loop {
++        steps += 1;
++        seen.push(export.progress().0);
++        if let Some(effects) = export.advance(&snapshot, 1).unwrap() {
++            break effects;
++        }
++    };
++    assert_eq!(effects.len(), 3);
++    assert!(steps >= 6 && seen.windows(2).all(|pair| pair[0] <= pair[1]) && seen.contains(&2), "{steps} steps: {seen:?}");
++}
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🧪️page-raster.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🧪️page-raster.json
+new file mode 100644
+index 0000000..a0fc8b7
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🧪️page-raster.json
+@@ -0,0 +1,263 @@
++{
++ "size": 100,
++ "meanTolerance": 2.0,
++ "layers": [
++  {
++   "segments": [
++    {
++     "kind": "move",
++     "to": [
++      10,
++      8
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      90,
++      8
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      90,
++      26
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      10,
++      26
++     ]
++    },
++    {
++     "kind": "close"
++    }
++   ],
++   "fill": {
++    "kind": "linearGradient",
++    "x1": 10,
++    "y1": 0,
++    "x2": 90,
++    "y2": 0,
++    "stops": [
++     {
++      "offset": 0,
++      "color": [
++       1,
++       0,
++       0,
++       1
++      ]
++     },
++     {
++      "offset": 0.5,
++      "color": [
++       0,
++       1,
++       0,
++       1
++      ]
++     },
++     {
++      "offset": 1,
++      "color": [
++       0,
++       0,
++       1,
++       1
++      ]
++     }
++    ]
++   }
++  },
++  {
++   "segments": [
++    {
++     "kind": "move",
++     "to": [
++      10,
++      38
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      90,
++      38
++     ]
++    }
++   ],
++   "stroke": {
++    "color": [
++     0,
++     0,
++     0,
++     1
++    ],
++    "width": 6,
++    "dash": [
++     12,
++     6
++    ],
++    "dashOffset": 3,
++    "cap": "butt",
++    "join": "miter",
++    "miterLimit": 10
++   }
++  },
++  {
++   "segments": [
++    {
++     "kind": "move",
++     "to": [
++      10,
++      70
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      30,
++      50
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      50,
++      70
++     ]
++    }
++   ],
++   "stroke": {
++    "color": [
++     0.8,
++     0,
++     0,
++     1
++    ],
++    "width": 8,
++    "cap": "square",
++    "join": "miter",
++    "miterLimit": 10
++   }
++  },
++  {
++   "segments": [
++    {
++     "kind": "move",
++     "to": [
++      60,
++      70
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      75,
++      50
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      90,
++      70
++     ]
++    }
++   ],
++   "stroke": {
++    "color": [
++     0,
++     0.4,
++     0.8,
++     1
++    ],
++    "width": 8,
++    "cap": "round",
++    "join": "round"
++   }
++  },
++  {
++   "segments": [
++    {
++     "kind": "move",
++     "to": [
++      20,
++      32
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      50,
++      32
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      50,
++      62
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      20,
++      62
++     ]
++    },
++    {
++     "kind": "close"
++    }
++   ],
++   "fill": {
++    "color": [
++     1,
++     1,
++     0,
++     1
++    ]
++   },
++   "blendMode": "multiply"
++  },
++  {
++   "segments": [
++    {
++     "kind": "move",
++     "to": [
++      10,
++      85
++     ]
++    },
++    {
++     "kind": "line",
++     "to": [
++      90,
++      85
++     ]
++    }
++   ],
++   "stroke": {
++    "color": [
++     0.2,
++     0.2,
++     0.2,
++     1
++    ],
++    "width": 4,
++    "dash": [
++     1,
++     7
++    ],
++    "cap": "round",
++    "join": "miter"
++   }
++  }
++ ],
++ "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\"><defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"10\" y1=\"0\" x2=\"90\" y2=\"0\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"0.5\" stop-color=\"#00ff00\"/><stop offset=\"1\" stop-color=\"#0000ff\"/></linearGradient></defs><rect x=\"10\" y=\"8\" width=\"80\" height=\"18\" fill=\"url(#g)\"/><path d=\"M10 38H90\" stroke=\"#000\" stroke-width=\"6\" stroke-dasharray=\"12 6\" stroke-dashoffset=\"3\" fill=\"none\"/><path d=\"M10 70L30 50L50 70\" stroke=\"#cc0000\" stroke-width=\"8\" stroke-linecap=\"square\" stroke-miterlimit=\"10\" fill=\"none\"/><path d=\"M60 70L75 50L90 70\" stroke=\"#0066cc\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"/><rect x=\"20\" y=\"32\" width=\"30\" height=\"30\" fill=\"#ffff00\" style=\"mix-blend-mode:multiply\"/><path d=\"M10 85H90\" stroke=\"#333333\" stroke-width=\"4\" stroke-dasharray=\"1 7\" stroke-linecap=\"round\" fill=\"none\"/></svg>"
++}
+\ No newline at end of file

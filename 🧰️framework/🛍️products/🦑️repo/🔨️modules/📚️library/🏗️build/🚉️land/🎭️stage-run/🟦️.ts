@@ -1,12 +1,14 @@
 import {landAffectedLimitV1,landHubTestsV1,landTestPlanV1,landWriteOmittedV1} from "../🧮️test-parts/🟦️.ts";
 import {stageOverlayLockV1} from "./🧹️retention/🟦️.ts";
 export {stageOverlayLockV1} from "./🧹️retention/🟦️.ts";
-import {createHash} from "node:crypto";
+import {STAGE_RUN_PROTOCOL_V1,stageOverlayNameV1} from "./🏷️identity/🟦️.ts";
+export {STAGE_RUN_PROTOCOL_V1,stageOverlayNameV1} from "./🏷️identity/🟦️.ts";
 import {constants,copyFileSync,existsSync,lstatSync,mkdirSync,realpathSync,renameSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
 import {basename,dirname,join,resolve} from "node:path";
 import {landCacheDirectoryV1,landBaseProblemsV1,landChangesetV1,landPathV1,readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
+import {stageBatchInputsV1,stageClosedLockInputsV1,type StageClosedLockSelectionV1} from "./🧺️batch-input/🟦️.ts";
 import {landOverlayBaseV1} from "../🏠️overlay-base/🟦️.ts";
-import {landBuildOverlayV1,landCloneTreeV1,landOverlayMarkerV1,landRemoveOverlayV1,landUpdateTreeV1} from "../🪟️overlay/🟦️.ts";
+import {landBuildOverlayV1,landCloneTreeV1,landOverlayMarkerV1,landRemoveOverlayV1,landReplaceOverlayFileV1,landUpdateTreeV1} from "../🪟️overlay/🟦️.ts";
 import {readPatchStageV1} from "./🩹️patch/🟦️.ts";
 import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
 import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageBreatheV1,stagePlanSyncV1,stageSyncPaceV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncHooksV1,type StageSyncJournalV1,type StageSyncManifestV1,type StageSyncPlanV1} from "./🔁️change-sync/🟦️.ts";
@@ -17,8 +19,7 @@ import {stageImagesHeldV1} from "./💿️images/🟦️.ts";
 import {landCloseRecordV1,landGateListingV1,landMarkGatesV1,landOverlayTimeV1} from "../🪟️overlay/🔄️refresh/🟦️.ts";
 import {landTextV1} from "../📖️texts/🟦️.ts";
 import {OMITTED_FOLDERS_FILE_V1,OMITTED_FOLDERS_V1,omittedBelowV1,omittedFailuresV1,omittedMirrorsV1,omittedNamedPathsV1,omittedOutputFoldersV1,omittedRecordFolderV1,type OmittedFoldersV1} from "../../🫥️omitted/🟦️.ts";
-import {landBannedOnWorkerV1,landIncompleteTestLinesV1,landAffectedTestsV1,landCheckedScriptsV1,landDeclaredTestsV1,landTypecheckV1,landTestsV1,type LandGatePortsV1,type LandTestOutcomeV1} from "../🔬️gates/🟦️.ts";
-import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+import {landNothingShownV1,type LandTestCountsV1,landBannedOnWorkerV1,landIncompleteTestLinesV1,landAffectedTestsV1,landCheckedScriptsV1,landDeclaredTestsV1,landTypecheckV1,landTestsV1,type LandGatePortsV1,type LandTestOutcomeV1} from "../🔬️gates/🟦️.ts";
 import {machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {refuseStageRunV1,stageRunReasonV1,stageRunTextV1,type StageRunTextKeyV1} from "./📖️texts/🟦️.ts";
 import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
@@ -27,25 +28,16 @@ import {landRemoteFleetV1,type LandRemotePortV1} from "../🛰️remote/🟦️.
 import {stagedTextDigestV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/🧾️text/🟦️.ts";
 import {stageFleetOffersV1,STAGE_FLEET_POLICY_V1,type StageFleetOffersV1,type StageFleetPolicyV1,type StageFleetVerdictV1} from "./🛰️fleet/🟦️.ts";
 
-/** 🏷️ The declared protocol of a stage overlay (`./🧬️schema/🔣️.json`). */
-export const STAGE_RUN_PROTOCOL_V1=Object.freeze({...schema.definitions.Protocol.const});
 /** 🔤️ The language of the texts of a run. */
 export type StageRunLanguageV1="en"|"de";
 /** 🎬️ The commands of `repo stage`. */
 export type StageRunCommandV1="test"|"typecheck"|"lock"|"cargo"|"quickcheck";
 /** 🧾️ The verdict of a run: a result of the land check, named by the command that ran. */
-export type StageRunResultV1=Readonly<{version:1;command:StageRunCommandV1;stage:string;overlay:string;status:"passed"|"failed"|"unverified"|"cancelled"|"banned";seconds:number;lines:readonly string[]}>;
+export type StageRunResultV1=Readonly<{version:1;command:StageRunCommandV1;stage:string;stages?:readonly string[];overlay:string;status:"passed"|"failed"|"unverified"|"cancelled"|"banned"|"nothing";seconds:number;lines:readonly string[]}>;
 /** 🔌️ The seams of a run; tests replace them, the defaults are the land gates. */
 export type StageRunPortsV1=Readonly<Pick<LandGatePortsV1,"tests"|"typecheck"|"affected">&{remote?:LandRemotePortV1|null;fleet?:StageFleetPolicyV1;build?:typeof landBuildOverlayV1;policy?:LandPolicyV1;overlayBase?:string;rule?:typeof STAGE_RUN_PROTOCOL_V1;journal?:StageSyncJournalV1|null;now?:()=>number;pool?:StagePoolPolicyV1&Readonly<{images?:import("./💿️images/🟦️.ts").StageImagesPortsV1;count?:number}>;omitted?:OmittedFoldersV1;cloneTree?:CloneTreeV1}>;
 /** 🎛️ What one run needs besides its ports. */
 export type StageRunRequestV1=Readonly<{root:string;directory:string;files:readonly string[];language:StageRunLanguageV1;environment:NodeJS.ProcessEnv;cwd?:string;notice?:(line:string)=>void;signal?:AbortSignal;resync?:boolean}>;
-
-/** 🏷️ The name of the throw-away overlay of one patch stage (and the lane label of agent sessions): the lane (letters, digits and `._-`, at most 16 characters) and the first 6 hex of the SHA-256 of the absolute stage folder.
- * @see ./🧪️tests/🐍️overlay-path.py the Python oracle of the mapping */
-export function stageOverlayNameV1(directory:string,lane:string,rule:typeof STAGE_RUN_PROTOCOL_V1=STAGE_RUN_PROTOCOL_V1):string{
- const label=lane.replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"").slice(0,rule.maximumLabelCharacters)||rule.fallbackLabel;
- return rule.prefix+label+"-"+createHash("sha256").update(directory,"utf8").digest("hex").slice(0,rule.hashCharacters);
-}
 
 /** 🗂️ The overlay folder of a patch stage below the overlay base of its checkout; refused when the path outgrows the declared maximum. */
 export function stageOverlayPathV1(base:string,directory:string,lane:string,rule:typeof STAGE_RUN_PROTOCOL_V1=STAGE_RUN_PROTOCOL_V1):string{
@@ -95,7 +87,7 @@ function stageRealFoldersV1(root:string,overlay:string,changeset:LandChangesetV1
    await after();
    for(const entry of changeset.entries)if(inside(entry.path)){
     const path=join(overlay,entry.path);
-    if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});rmSync(path,{force:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});
+    if(entry.op==="write")landReplaceOverlayFileV1(path,changeset.bytes.get(entry.path)!);else rmSync(path,{force:true});
    }
   }finally{if(identity!==undefined)rmSync(keep,{recursive:true,force:true});}
   rmSync(keep,{recursive:true,force:true});
@@ -158,10 +150,11 @@ async function stageRecoverRecordV1(root:string,overlay:string,held:StageSyncMan
 
 /** 🧱️ Takes an overlay of the pool, brings it up to date with live plus stage and hands it to `body` under the overlay lock: the rows of the change journal since the last complete sync, or a walk when the journal cannot vouch; what the last run wrote or staged is taken back first and proven against the live tree. An overlay whose build never finished is set aside, never repaired; the marker, written when a build is complete, means finished, and the state after the run is judged by the record, which stays open with `gated`: the next run lists what changed since then. So the lock is free as soon as the body ends or calls `release` (after which it must not touch the overlay), and a killed body costs no rebuild.
  * @see ./🎰️pool/🟦️.ts */
-export async function withStageOverlayV1<T>(request:StageRunRequestV1,ports:StageRunPortsV1,body:(overlay:string,changeset:LandChangesetV1,policy:LandPolicyV1,release:()=>Promise<void>)=>Promise<T>):Promise<T>{
+export async function withStageOverlayV1<T>(request:StageRunRequestV1,ports:StageRunPortsV1,body:(overlay:string,changeset:LandChangesetV1,policy:LandPolicyV1,release:()=>Promise<void>)=>Promise<T>,batch?:readonly string[]|StageClosedLockSelectionV1):Promise<T>{
  const policy=ports.policy??readLandPolicyV1(),notice=request.notice??(()=>{}),text=(key:StageRunTextKeyV1,values:Record<string,string|number>={})=>stageRunTextV1(request.language,key,values),now=ports.now??Date.now;
  if(!existsSync(request.directory)||!statSync(request.directory).isDirectory())throw refuseStageRunV1("missing","stage.missing",{directory:request.directory});
- const directory=realpathSync(request.directory),changeset=landChangesetV1(directory,policy);
+ const directory=realpathSync(request.directory),changeset=batch===undefined?landChangesetV1(directory,policy):
+  "directories" in batch?await stageClosedLockInputsV1(request.root,batch,policy,request.signal):stageBatchInputsV1(request.root,batch,policy).changeset;
  if(ports.overlayBase===undefined)machineStateUnindexedV1(landOverlayBaseV1(request.root,request.environment));
  const base=ports.overlayBase??landOverlayBaseV1(request.root,request.environment),rule=STAGE_RUN_PROTOCOL_V1,pool=ports.pool??STAGE_POOL_POLICY_V1,omitted=ports.omitted??OMITTED_FOLDERS_V1,maximum=(ports.rule??rule).maximumOverlayCharacters;
  const longest=join(base,pool.prefix+"0");
@@ -237,7 +230,7 @@ export async function withStageOverlayV1<T>(request:StageRunRequestV1,ports:Stag
    if(answer?.exact){
     const rows=answer.rows.filter(row=>row[2]!==""&&!wanted.has(row[2]));
     for(const top of new Set(rows.map(row=>row[2].split("/")[0]!)))if(existsSync(join(overlay,top)))await stageSyncRowsV1(request.root,overlay,top,rows,rule.realFolders.includes(top)?plan.linked:()=>false,cancelFault,request.signal,hooks);
-    for(const entry of changeset.entries){const path=join(overlay,entry.path);if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});rmSync(path,{force:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});}
+    for(const entry of changeset.entries){const path=join(overlay,entry.path);if(entry.op==="write")landReplaceOverlayFileV1(path,changeset.bytes.get(entry.path)!);else rmSync(path,{force:true});}
     const skipped=(path:string):boolean=>omit(path)||wanted.has(path)||path.split("/").includes("node_modules")||!tops.has(path.split("/")[0]!);
     differing=await stageCloneProofV1(request.root,overlay,index.tracked,rows.map(row=>row[2]),skipped,since,pace,cancelFault,request.signal);
     plan=Object.freeze({...plan,cursor:answer.cursor});
@@ -324,11 +317,18 @@ export const stageOmittedHintsV1=(lines:readonly string[],language:StageRunLangu
 
 const seconds=(begin:number,now:()=>number):number=>Math.round((now()-begin)/100)/10;
 
+/** 🔢️ Counted cases as the lines show them; `?` for a count nobody gave. */
+const countedV1=(counts:LandTestCountsV1|undefined):Record<string,string|number>=>({passed:counts?.passed??"?",failed:counts?.failed??"?",skipped:counts?.skipped??"?"});
+/** 🕳️ The one count the sentences of a file that showed nothing name. */
+const skippedV1=(counts:LandTestCountsV1|undefined):Record<string,number>=>({skipped:counts?.skipped??0});
+/** 🗣️ The line of a verdict a worker gave: green, red, or that skipped cases alone show nothing. */
+const stageVerdictLineV1=(language:StageRunLanguageV1,verdict:StageFleetVerdictV1,staged:string):string=>stageRunTextV1(language,!verdict.passed?"fleet.counted.failed":landNothingShownV1(verdict.counts)?"fleet.nothing":"fleet.counted.passed",{file:verdict.file,worker:verdict.worker,seconds:verdict.seconds,text:staged,...verdict.passed&&landNothingShownV1(verdict.counts)?skippedV1(verdict.counts):countedV1(verdict.counts)});
+
 /** 📨️ Offers the files to the fleet; nothing when this run has no fleet (`remote: null`, or a replaced test runner without a fleet of its own). */
 function stageOffersV1(request:StageRunRequestV1,ports:StageRunPortsV1,changeset:LandChangesetV1,files:readonly string[],policy:LandPolicyV1):StageFleetOffersV1|undefined{
  const port=ports.remote===undefined?ports.tests===undefined?landRemoteFleetV1(request.root,request.environment,{},policy):undefined:ports.remote??undefined;
- if(port===undefined||!files.length)return undefined;
- const staged=stagedTextDigestV1(changeset.entries).slice(0,12),notice=request.notice??(()=>{}),told=(verdict:StageFleetVerdictV1):void=>notice(stageRunTextV1(request.language,verdict.passed?"fleet.passed":"fleet.failed",{file:verdict.file,worker:verdict.worker,seconds:verdict.seconds,text:staged}));
+ if(port===undefined||!files.length||ports.remote===undefined&&request.environment[policy.gates.remote.variable]==="never")return undefined;
+ const staged=stagedTextDigestV1(changeset.entries).slice(0,12),notice=request.notice??(()=>{}),told=(verdict:StageFleetVerdictV1):void=>notice(stageVerdictLineV1(request.language,verdict,staged));
  const allowed=files.filter(file=>!landBannedOnWorkerV1(realpathSync(request.root),realpathSync(request.root),[file],request.language));
  if(!allowed.length)return undefined;
  notice(stageRunTextV1(request.language,"fleet.offered",{count:allowed.length}));
@@ -347,13 +347,13 @@ export async function stageTestV1(request:StageRunRequestV1,ports:StageRunPortsV
  if(!existsSync(request.directory)||!statSync(request.directory).isDirectory())throw refuseStageRunV1("missing","stage.missing",{directory:request.directory});
  const early=landChangesetV1(realpathSync(request.directory),ports.policy??readLandPolicyV1()),named=stageNamedV1(request,early,ports.policy??readLandPolicyV1());
  let offers=named===undefined?undefined:stageOffersV1(request,ports,early,named,ports.policy??readLandPolicyV1());
- const staged=stagedTextDigestV1(early.entries).slice(0,12),answered=(verdict:StageFleetVerdictV1):readonly string[]=>[text(verdict.passed?"fleet.passed":"fleet.failed",{file:verdict.file,worker:verdict.worker,seconds:verdict.seconds,text:staged}),...verdict.passed?[]:verdict.lines];
+ const staged=stagedTextDigestV1(early.entries).slice(0,12),answered=(verdict:StageFleetVerdictV1):readonly string[]=>[stageVerdictLineV1(request.language,verdict,staged),...verdict.passed?[]:verdict.lines];
  try{
  if(offers!==undefined&&named!==undefined){
   await offers.settled();
   if(named.every(file=>offers!.verdicts.has(file))){
    const rows=named.map(file=>offers!.verdicts.get(file)!);
-   return {version:1,command:"test",stage:request.directory,overlay:"",status:request.signal?.aborted?"cancelled":rows.every(row=>row.passed)?"passed":"failed",seconds:seconds(begin,now),lines:rows.flatMap(answered)} as StageRunResultV1;
+   return {version:1,command:"test",stage:request.directory,overlay:"",status:request.signal?.aborted?"cancelled":!rows.every(row=>row.passed)?"failed":rows.some(row=>landNothingShownV1(row.counts))?"nothing":"passed",seconds:seconds(begin,now),lines:rows.flatMap(answered)} as StageRunResultV1;
   }
   if(!request.signal?.aborted)notice(text("fleet.here",{count:named.filter(file=>!offers!.verdicts.has(file)).length}));
  }
@@ -372,20 +372,22 @@ export async function stageTestV1(request:StageRunRequestV1,ports:StageRunPortsV
   for(const [why,left] of [["limit",omitted],["no-worker",unplaced]] as const)if(left.length){const line=text(why==="limit"?"progress.omitted":"progress.unplaced",{count:left.length,list:landWriteOmittedV1(landCacheDirectoryV1(request.root,request.environment,policy),changeset.stage.id,left,why)});lines.push(line);notice(line);}
   offers??=stageOffersV1(request,ports,changeset,files,policy);
   notice(text("progress.tests",{count:files.length}));
-  let failed=false,unverified=unselected!==undefined,banned=false;
+  let failed=false,unverified=unselected!==undefined,banned=false,nothing=false;
   for(const [index,file] of files.entries()){
    if(request.signal?.aborted)break;
    const there=offers?.take(file);
-   if(there!==undefined){lines.push(...answered(there));failed||=!there.passed;continue;}
+   if(there!==undefined){lines.push(...answered(there));failed||=!there.passed;nothing||=landNothingShownV1(there.counts);continue;}
    notice(text("progress.test",{index:index+1,count:files.length,file}));
    const outcome:LandTestOutcomeV1=await run({overlay,machineRoot:realpathSync(request.root),state,language:request.language,notice,files:[file],...request.signal?{signal:request.signal}:{}});
    lines.push(...landIncompleteTestLinesV1(request.language,outcome.notVerified??[],[],outcome.expired??[]),...outcome.lines);
+   if(outcome.counts!==undefined)lines.push(text(landNothingShownV1(outcome.counts)?"here.nothing":"here.counts",{file,...landNothingShownV1(outcome.counts)?skippedV1(outcome.counts):countedV1(outcome.counts)}));
+   nothing||=landNothingShownV1(outcome.counts);
    const incomplete=outcome.unverified===true||Boolean(outcome.notVerified?.some(row=>!row.banned))||Boolean(outcome.expired?.length);
    banned ||= Boolean(outcome.notVerified?.some(row=>row.banned));
    unverified ||= incomplete;
    failed ||= Boolean(outcome.failures?.length)||(!outcome.passed&&!incomplete);
   }
-  const status=request.signal?.aborted?"cancelled":failed?"failed":unverified?"unverified":banned?"banned":"passed";
+  const status=request.signal?.aborted?"cancelled":failed?"failed":unverified?"unverified":banned?"banned":nothing?"nothing":"passed";
   return {version:1,command:"test",stage:request.directory,overlay,status,seconds:seconds(begin,now),lines:[...lines,...stageOmittedHintsV1(lines,request.language)]} as StageRunResultV1;
  });
  }finally{offers?.close();}

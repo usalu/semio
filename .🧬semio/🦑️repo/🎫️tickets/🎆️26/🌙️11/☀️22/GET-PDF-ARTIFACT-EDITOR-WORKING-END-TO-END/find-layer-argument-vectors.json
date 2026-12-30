@@ -1,0 +1,128 @@
+[
+  {
+    "name": "large toggled layer set",
+    "layers": [
+      "group-000",
+      "group-001",
+      "group-002",
+      "group-003",
+      "group-004",
+      "group-005",
+      "group-006",
+      "group-007",
+      "group-008",
+      "group-009",
+      "group-010",
+      "group-011",
+      "group-012",
+      "group-013",
+      "group-014",
+      "group-015",
+      "group-016",
+      "group-017",
+      "group-018",
+      "group-019",
+      "group-020",
+      "group-021",
+      "group-022",
+      "group-023",
+      "group-024",
+      "group-025",
+      "group-026",
+      "group-027",
+      "group-028",
+      "group-029",
+      "group-030",
+      "group-031",
+      "group-032",
+      "group-033",
+      "group-034",
+      "group-035",
+      "group-036",
+      "group-037",
+      "group-038",
+      "group-039",
+      "group-040",
+      "group-041",
+      "group-042",
+      "group-043",
+      "group-044",
+      "group-045",
+      "group-046",
+      "group-047",
+      "group-048",
+      "group-049",
+      "group-050",
+      "group-051",
+      "group-052",
+      "group-053",
+      "group-054",
+      "group-055",
+      "group-056",
+      "group-057",
+      "group-058",
+      "group-059",
+      "group-060",
+      "group-061",
+      "group-062",
+      "group-063",
+      "group-064",
+      "group-065",
+      "group-066",
+      "group-067",
+      "group-068",
+      "group-069",
+      "group-070",
+      "group-071"
+    ],
+    "expected": "group-000\ngroup-001\ngroup-002\ngroup-003\ngroup-004\ngroup-005\ngroup-006\ngroup-007\ngroup-008\ngroup-009\ngroup-010\ngroup-011\ngroup-012\ngroup-013\ngroup-014\ngroup-015\ngroup-016\ngroup-017\ngroup-018\ngroup-019\ngroup-020\ngroup-021\ngroup-022\ngroup-023\ngroup-024\ngroup-025\ngroup-026\ngroup-027\ngroup-028\ngroup-029\ngroup-030\ngroup-031\ngroup-032\ngroup-033\ngroup-034\ngroup-035\ngroup-036\ngroup-037\ngroup-038\ngroup-039\ngroup-040\ngroup-041\ngroup-042\ngroup-043\ngroup-044\ngroup-045\ngroup-046\ngroup-047\ngroup-048\ngroup-049\ngroup-050\ngroup-051\ngroup-052\ngroup-053\ngroup-054\ngroup-055\ngroup-056\ngroup-057\ngroup-058\ngroup-059\ngroup-060\ngroup-061\ngroup-062\ngroup-063\ngroup-064\ngroup-065\ngroup-066\ngroup-067\ngroup-068\ngroup-069\ngroup-070\ngroup-071"
+  },
+  {
+    "name": "empty layer set",
+    "layers": [],
+    "expected": ""
+  },
+  {
+    "name": "ordered Unicode layer ids",
+    "layers": [
+      "Ω-2",
+      "Ö-1"
+    ],
+    "expected": "Ω-2\nÖ-1"
+  },
+  {
+    "name": "mixed list refuses",
+    "layers": [
+      "group-1",
+      7
+    ],
+    "expected": null
+  },
+  {
+    "name": "scalar layer set refuses",
+    "layers": "group-1",
+    "expected": null
+  },
+  {
+    "name": "embedded newline refuses",
+    "layers": [
+      "a\nb"
+    ],
+    "expected": null
+  },
+  {
+    "name": "embedded carriage return refuses",
+    "layers": [
+      "a\rb"
+    ],
+    "expected": null
+  },
+  {
+    "name": "empty id refuses",
+    "layers": [
+      "",
+      "group-2"
+    ],
+    "expected": null
+  }
+]

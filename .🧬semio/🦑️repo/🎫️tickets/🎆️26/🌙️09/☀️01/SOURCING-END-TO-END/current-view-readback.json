@@ -1,0 +1,48 @@
+{
+  "objectId": "é",
+  "imageId": "photo",
+  "sha256": "abababababababababababababababababababababababababababababababab",
+  "byteLength": 12,
+  "width": 2,
+  "height": 3,
+  "revision": "000000000000002a",
+  "request": "2:é5:photoabababababababababababababababababababababababababababababababab000000000000000c0000000200000003",
+  "cases": [
+    {
+      "uri": "blob:abababababababababababababababababababababababababababababababab",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "mediaType": "image/png",
+      "byteLength": 12,
+      "width": 2,
+      "height": 3,
+      "match": true
+    },
+    {
+      "uri": "blob:abababababababababababababababababababababababababababababababab",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "mediaType": "image/png",
+      "byteLength": 12,
+      "width": 2,
+      "height": 4,
+      "match": false
+    },
+    {
+      "uri": "blob:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "mediaType": "image/png",
+      "byteLength": 12,
+      "width": 2,
+      "height": 3,
+      "match": false
+    },
+    {
+      "uri": "blob:abababababababababababababababababababababababababababababababab",
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "mediaType": "image/jpeg",
+      "byteLength": 12,
+      "width": 2,
+      "height": 3,
+      "match": false
+    }
+  ]
+}

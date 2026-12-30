@@ -1,0 +1,67 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+index 0621b4c..611ba87 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🦀️.rs
+@@ -58,10 +58,14 @@ fn archive_retirement_failure(error:semio_framework_value::OriginalRetirementFai
+ /// ⏱️ The shortest time one ladder call keeps taking hydration steps; a longer turn scales it.
+ pub const HYDRATION_BATCH_SLICE_US: u64 = 8_000;
+ 
++/// 🧱️ The most Work one ladder call spends before it hands the turn back. The slice grows with the host's deadline and a step may
++/// consume no item, so without this bound one call can spend the whole turn's fuel and block its page for seconds.
++pub const HYDRATION_BATCH_WORK: u64 = 1 << 14;
++
+ /// 🚜️ Whether a ladder call takes another hydration step: a step is far cheaper than the guest turns around one call, so steps run until the turn
+-/// yields or is cancelled, the grant ends or the pass slice is spent. Without a clock a call takes one step.
+-pub fn hydration_batch_open(stop: bool, items_left: usize, elapsed_us: Option<u64>, slice_us: u64) -> bool {
+-    !stop && items_left > 0 && elapsed_us.is_some_and(|elapsed| elapsed < slice_us)
++/// yields or is cancelled, the grant ends, or the pass's work or slice is spent. Without a clock a call takes one step.
++pub fn hydration_batch_open(stop: bool, items_left: usize, work_spent: u64, elapsed_us: Option<u64>, slice_us: u64) -> bool {
++    !stop && items_left > 0 && work_spent < HYDRATION_BATCH_WORK && elapsed_us.is_some_and(|elapsed| elapsed < slice_us)
+ }
+ 
+ /// 📇️ Checks the history head against the saved history bytes and decodes its snapshot, one step each. An absent or stale
+@@ -417,6 +421,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
+                 }
+                 let before=cx.retained_progress();
+                 let started=cx.now_us();
++                let call_work=cx.original_work_units_spent();
+                 let slice=semio_framework_trace::scaled_step_budget_us(HYDRATION_BATCH_SLICE_US,cx.deadline_us().saturating_sub(started.unwrap_or_default()));
+                 let (envelope, spent, item) = loop {
+                     let owner=active.hydration.as_mut().ok_or_else(||semio_framework_value::ValueError::invariant("recursive document parent hydration is not retained"))?;
+@@ -441,7 +446,7 @@ impl<A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static> Envelope
+                                 return Err(document_load_fault(DOCUMENT_LOAD_FAILED_CODE, format!("document archive parent hydration stood still for 30 s in {:?} while its turns spent fuel: {}", owner.phase, owner.diagnostic())).with_retained_progress(spent).into());
+                             }
+                             if moved { active.note_hydration_work(); }
+-                            if hydration_batch_open(cx.should_yield()||cx.is_cancelled(),semio_plugin_reactor_app::remaining_plugin_turn_grant(grant,spent).maximum_items,started.zip(cx.now_us()).map(|(start,now)|now.saturating_sub(start)),slice) {
++                            if hydration_batch_open(cx.should_yield()||cx.is_cancelled(),semio_plugin_reactor_app::remaining_plugin_turn_grant(grant,spent).maximum_items,u64::try_from(cx.original_work_units_spent().saturating_sub(call_work)).unwrap_or(u64::MAX),started.zip(cx.now_us()).map(|(start,now)|now.saturating_sub(start)),slice) {
+                                 continue;
+                             }
+                             return Ok(PluginLifecycleStep::Progress(item));
+@@ -675,7 +680,7 @@ mod hydration_batch_tests {
+     fn a_ladder_call_batches_steps_as_the_shared_cases_say() {
+         let cases: semio_framework_value::serde_json::Value = semio_framework_value::serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/hydration-batch.json")).expect("corpus");
+         for case in cases.as_array().expect("cases") {
+-            let open = super::hydration_batch_open(case["stop"].as_bool().expect("stop"), case["items"].as_u64().expect("items") as usize, case["elapsed"].as_u64(), case["slice"].as_u64().expect("slice"));
++            let open = super::hydration_batch_open(case["stop"].as_bool().expect("stop"), case["items"].as_u64().expect("items") as usize, case["work"].as_u64().expect("work"), case["elapsed"].as_u64(), case["slice"].as_u64().expect("slice"));
+             assert_eq!(open, case["open"].as_bool().expect("open"), "{}", case["id"]);
+         }
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪️tests/🧫️fixtures/hydration-batch.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪️tests/🧫️fixtures/hydration-batch.json
+index 9f9c3ba..5e34f9b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪️tests/🧫️fixtures/hydration-batch.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🪜️maintenance-ladder/🧪️tests/🧫️fixtures/hydration-batch.json
+@@ -1,7 +1,9 @@
+ [
+-  { "id": "inside-the-slice", "stop": false, "items": 4000, "elapsed": 10, "slice": 8000, "open": true },
+-  { "id": "the-slice-is-spent", "stop": false, "items": 4000, "elapsed": 8000, "slice": 8000, "open": false },
+-  { "id": "the-turn-yields-or-is-cancelled", "stop": true, "items": 4000, "elapsed": 10, "slice": 8000, "open": false },
+-  { "id": "the-grant-ended", "stop": false, "items": 0, "elapsed": 10, "slice": 8000, "open": false },
+-  { "id": "without-a-clock-one-step", "stop": false, "items": 4000, "elapsed": null, "slice": 8000, "open": false }
++  { "id": "inside-the-slice", "stop": false, "items": 4000, "work": 0, "elapsed": 10, "slice": 8000, "open": true },
++  { "id": "the-slice-is-spent", "stop": false, "items": 4000, "work": 0, "elapsed": 8000, "slice": 8000, "open": false },
++  { "id": "below-the-work-bound", "stop": false, "items": 4000, "work": 16383, "elapsed": 10, "slice": 8000, "open": true },
++  { "id": "the-work-bound-is-spent-before-the-slice", "stop": false, "items": 4000, "work": 16384, "elapsed": 10, "slice": 8000, "open": false },
++  { "id": "the-turn-yields-or-is-cancelled", "stop": true, "items": 4000, "work": 0, "elapsed": 10, "slice": 8000, "open": false },
++  { "id": "the-grant-ended", "stop": false, "items": 0, "work": 0, "elapsed": 10, "slice": 8000, "open": false },
++  { "id": "without-a-clock-one-step", "stop": false, "items": 4000, "work": 0, "elapsed": null, "slice": 8000, "open": false }
+ ]

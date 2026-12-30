@@ -6,15 +6,15 @@ use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 use semio_s_plugin_norm_app_surface::{action_args_map, chrome, render_text, ui_value_text};
 use semio_ui_locale::Locale;
 
-pub(crate) fn resolve_path(doc: &Iso16757Snapshot, path: &str) -> Option<String> {
+pub fn resolve_path(doc: &Iso16757Snapshot, path: &str) -> Option<String> {
     let id = path.strip_prefix("geometry.objects.")?.strip_suffix(".symbolicDraft")?;
     if !crate::handcrafted::projection::selector_safe(id) || !doc.geometry.objects.contains_key(id) { return None; }
     Some(format!("geometry.objects.{id}.symbolic"))
 }
 
-pub(crate) fn render(tree: BuiltNode, doc: &Iso16757Snapshot, picked: &[String], locale: Locale, revision: UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
+pub fn render(tree: BuiltNode, doc: &Iso16757Snapshot, picked: &[String], locale: Locale, revision: UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
     let focus = crate::handcrafted::projection::focus_from_picks(doc, picked);
-    let Some(id) = focus.product.as_deref().and_then(|product| crate::handcrafted::projection::geometry_of(doc, product)) else { return Ok(tree) };
+    let Some(id) = focus.geometry else { return Ok(tree) };
     if !crate::handcrafted::projection::selector_safe(&id) { return Ok(tree); }
     let Some(object) = doc.geometry.objects.get(&id) else { return Ok(tree) };
     let args = action_args_map(vec![("path", ui_value_text(&format!("geometry.objects.{id}.symbolicDraft"))?)])?;
@@ -36,7 +36,7 @@ pub(crate) fn render(tree: BuiltNode, doc: &Iso16757Snapshot, picked: &[String],
         "Import or edit a geometry node as JSON. For a one-metre rectangle on the XY plane use {\"node\":\"primitive\",\"kind\":\"box\",\"parameters\":{\"width\":1,\"height\":1,\"depth\":0}}. Enter null to remove it. The geometry check assesses supported static symbols separately.",
         "Einen Geometrieknoten als JSON importieren oder bearbeiten. Für ein ein Meter großes Rechteck in der XY-Ebene {\"node\":\"primitive\",\"kind\":\"box\",\"parameters\":{\"width\":1,\"height\":1,\"depth\":0}} verwenden. Zum Entfernen null eingeben. Die Geometrieprüfung beurteilt unterstützte statische Sinnbilder gesondert.", locale,
     ))?;
-    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, guidance, editor])
+    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, crate::keyed("iso16757-symbolic.guidance", guidance)?, editor])
 }
 
 #[cfg(test)]

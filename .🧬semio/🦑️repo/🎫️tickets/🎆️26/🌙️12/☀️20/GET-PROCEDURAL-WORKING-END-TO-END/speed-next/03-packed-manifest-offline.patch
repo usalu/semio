@@ -1,0 +1,85 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts
+@@ -24,7 +24,13 @@
+   async function readManifest(coreUrl: string) {
+     const url = new URL("/" + policy.manifestFile, coreUrl);
+     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+-    const response = await fetch(url.href, { cache: "no-cache" });
++    const kept = typeof caches === "undefined" ? null : await caches.open(policy.cachePrefix + "manifest").catch(() => null);
++    const response = await fetch(url.href, { cache: "no-cache" }).catch(async (error) => {
++      const held = await kept?.match(url.href);
++      if (held) return held;
++      throw error;
++    });
++    if (response.status === 200 || response.status === 404) await kept?.put(url.href, response.clone()).catch(() => undefined);
+     if (response.status === 404 || !(response.headers.get("content-type") ?? "").includes("json")) return null;
+     if (!response.ok) throw fault("network", policy.manifestFile);
+     const value = await response.json();
+@@ -189,7 +195,7 @@
+ 
+   async function prune(files: readonly PackedFileV1[]) {
+     if (typeof caches === "undefined") return;
+-    const kept = new Set(files.map((file) => policy.cachePrefix + file.sha256));
++    const kept = new Set(["manifest", ...files.map((file) => file.sha256)].map((name) => policy.cachePrefix + name));
+     for (const name of await caches.keys()) if (name.startsWith(policy.cachePrefix) && !kept.has(name)) await caches.delete(name);
+   }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧪️tests/🟦️.ts
+@@ -60,12 +60,16 @@
+ }
+ 
+ function memoryCaches() {
+-  const stores = new Map<string, Map<string, Uint8Array>>();
++  const stores = new Map<string, Map<string, Uint8Array>>(), missing = new Set<string>();
+   const open = async (name: string) => {
+     const store = stores.get(name) ?? stores.set(name, new Map()).get(name)!;
+     return {
+-      match: async (url: string) => (store.has(url) ? new Response(store.get(url)!.slice()) : undefined),
+-      put: async (url: string, response: Response) => void store.set(url, new Uint8Array(await response.arrayBuffer())),
++      match: async (url: string) => (store.has(url) ? new Response(store.get(url)!.slice(), { status: missing.has(url) ? 404 : 200, headers: url.endsWith(".json") ? { "Content-Type": "application/json" } : {} }) : undefined),
++      put: async (url: string, response: Response) => {
++        if (response.status === 404) missing.add(url);
++        else missing.delete(url);
++        store.set(url, new Uint8Array(await response.arrayBuffer()));
++      },
+       delete: async (url: string) => store.delete(url),
+     };
+   };
+@@ -138,7 +142,7 @@
+     assert.equal(events.at(-1)!.loadedBytes, events.at(-1)!.totalBytes);
+     assert.equal(events.at(-1)!.unpackedBytes, paddedModule().length);
+     assert.ok(events.some((event) => event.stage === "preparing"));
+-    assert.equal((await caches.keys()).length, 1);
++    assert.equal((await caches.keys()).length, 2);
+     assert.ok(!caches.stores.has(policy.cachePrefix + "old"));
+     server.requests.length = 0;
+     const second = create(quick);
+@@ -154,6 +158,27 @@
+   }
+ });
+ 
++test("a visit without a connection reuses the last manifest answer, listed or absent", async () => {
++  for (const packed of [false, true]) {
++    const root = await site(), server = await serve(root), caches = memoryCaches();
++    Object.assign(globalThis, { caches });
++    const compile = (response: Response) => WebAssembly.compileStreaming(response);
++    try {
++      if (packed) await packStaticSite(root, { partBytes: fixture.partBytes, minimumPackedBytes: fixture.minimumPackedBytes });
++      const online = createPackedCoreLoaderV1(quick);
++      await online.load(server.core, compile);
++      online.close();
++      await server.close();
++      const offline = createPackedCoreLoaderV1(quick), module = await offline.load(server.core, compile);
++      assert.equal(module && (await compiled(module)), packed ? fixture.result : null);
++      offline.close();
++    } finally {
++      Reflect.deleteProperty(globalThis, "caches");
++      await rm(root, { recursive: true, force: true });
++    }
++  }
++});
++
+ test("missing, damaged and truncated parts and a cancel end with their own code and event", async () => {
+   for (const fault of [...fixture.faults, { damage: "none", code: "cancelled" }]) {
+     const root = await site(), server = await serve(root), events: PackedLoadEvent[] = [];

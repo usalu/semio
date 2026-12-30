@@ -1,0 +1,33 @@
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {plugin} from "bun";
+export const app=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts");
+export const html=resolve(dirname(app),"index.html");
+const beforeHtml=readFileSync(html,"utf8");
+if(createHash("sha256").update(beforeHtml).digest("hex")!=="d352dd1e7d52ddeb168e01dcefc000ffe6425a82f29a12e3724bd01f60c2cf72")throw Error("R167 html preimage changed");
+const before=readFileSync(app,"utf8");
+if(createHash("sha256").update(before).digest("hex")!=="18f3ebcf6744b16a52384646034e6f6edffaec96aa7a195d4f4c33b87818fb23")throw Error("R167 app preimage changed");
+export function applyReplacement(input:string):string {let s=input;const rep=(a:string,b:string)=>{if(s.split(a).length!==2)throw Error("replacement anchor: "+a.slice(0,100));s=s.replace(a,b);};
+rep("draftReplace: \"Replace the current open model? Unsaved edits will be lost.\"","draftReplacementLimit: \"Input is too large to safely replace the model; shorten or apply it first.\", draftReplace: \"Replace the current open model? Unsaved edits will be lost.\"");
+rep("draftReplace: \"Das geöffnete Modell ersetzen? Ungespeicherte Änderungen gehen verloren.\"","draftReplacementLimit: \"Die Eingabe ist zu groß, um das Modell sicher zu ersetzen; kürzen oder übernehmen Sie sie zuerst.\", draftReplace: \"Das geöffnete Modell ersetzen? Ungespeicherte Änderungen gehen verloren.\"");
+rep("let pendingReplacement: { current: Model; edit: object; textEpoch: number; read: (control: OperationControl) => Promise<OpenInput | undefined>; origin: HTMLElement } | undefined;","let pendingReplacement: { current: Model; edit: object; textEpoch: number; draftEpoch:number; draft:DiagnosticDraftSnapshot; documentText:string; selected:string; view:Preview|undefined; generation:number; language:Locale; read: (control: OperationControl) => Promise<OpenInput | undefined>; origin: HTMLElement } | undefined;");
+rep("if (pending && model === pending.current && editIdentity === pending.edit && textDraftEpoch === pending.textEpoch && !draftChooser.open) void openSource(pending.read);","const draft=captureDiagnosticDraft();\n  if (pending && model === pending.current && editIdentity === pending.edit && textDraftEpoch === pending.textEpoch && diagnosticDraftEpoch===pending.draftEpoch && !!draft && sameDiagnosticDraft(pending.draft,draft) && documentName.value===pending.documentText && entity.value===pending.selected && (pending.current.typePreview?.view??placedPreview(pending.current))===pending.view && pickGeneration===pending.generation && locale===pending.language && !diagnosticDialog.open && !draftChooser.open && !recoveryPanel.isOpen() && (!operation||operation.kind===\"opening\"&&operation.controller.signal.aborted)) void openSource(pending.read);\n  else if(pending?.origin.isConnected)pending.origin.focus();");
+rep("if (!model || (!acceptedEdits && !hasPendingTextEdit())) { void openSource(read); return; }\n pendingReplacement = { current: model, edit: editIdentity, textEpoch: textDraftEpoch, read, origin };","if (!model) { void openSource(read); return; }\n  if (!acceptedEdits && !hasPendingTextEdit() && !diagnosticDraftPending(model)) { void openSource(read); return; }\n  const draft=captureDiagnosticDraft(),documentText=documentName.value;\n  if(!draft||documentText.length>diagnosticDraftLimit){setStatus(\"draftReplacementLimit\");return;}\n  pendingReplacement = { current: model, edit: editIdentity, textEpoch: textDraftEpoch, draftEpoch:diagnosticDraftEpoch,draft,documentText,selected:entity.value,view:model.typePreview?.view??placedPreview(model),generation:pickGeneration,language:locale,read,origin };");
+rep("  draftChooser.close();\n  void openSource(async control => {\n    const draft = await readDraft(binding.documentId, revision, captureIfcDraft, control.signal, ifcDraftStorageEncoding);\n    if (!draft) throw new Error(\"Missing local draft revision\");\n    return { original: draft.source, filename: draft.filename, draft, binding };\n  });","  draftChooser.close();\n  requestReplacement(async control => {\n    const draft = await readDraft(binding.documentId, revision, captureIfcDraft, control.signal, ifcDraftStorageEncoding);\n    if (!draft) throw new Error(\"Missing local draft revision\");\n    return { original: draft.source, filename: draft.filename, draft, binding };\n  },draftResume);");
+rep("language.onchange = () => {\n  const selected = language.value;","language.onchange = () => {\n  if(replaceModel.open){language.value=locale??\"\";return;}\n  const selected = language.value;");
+rep("draftOpen.onclick = () => {\n  if (!model) { openSelectedDraft(); return; }\n  draftReplaceConfirmation.hidden = false;\n  chooserControls();\n  draftReplaceAccept.focus();\n};\ndraftReplaceCancel.onclick = () => { draftReplaceConfirmation.hidden = true; chooserControls(); draftOpen.focus(); };\ndraftReplaceAccept.onclick = openSelectedDraft;","draftOpen.onclick = openSelectedDraft;");
+rep("const draftReplaceConfirmation = element(\"draft-replace-confirmation\");\nconst draftReplaceAccept = element<HTMLButtonElement>(\"draft-replace-accept\");\nconst draftReplaceCancel = element<HTMLButtonElement>(\"draft-replace-cancel\");\n","");
+rep("  element(\"draft-replace-message\").textContent = text.draftReplace;\n  draftReplaceAccept.textContent = text.draftReplaceAccept;\n  draftReplaceCancel.textContent = text.draftReplaceCancel;\n","");
+rep("  const confirming = !draftReplaceConfirmation.hidden;\n","");
+const confirmingCount=s.split(" || confirming").length-1;if(confirmingCount!==7)throw Error("chooser confirming anchors");s=s.replaceAll(" || confirming","");
+rep("  draftReplaceConfirmation.hidden = true;\n","");
+return s;}
+export function applyReplacementHtml(input:string):string{const before=`              <div id="draft-replace-confirmation" hidden>
+                <p id="draft-replace-message"></p>
+                <button id="draft-replace-accept" type="button"></button>
+                <button id="draft-replace-cancel" type="button"></button>
+              </div>
+`;if(input.split(before).length!==2)throw Error("replacement html anchor");return input.replace(before,"");}
+export const updates=new Map([[app,applyReplacement(before)],[html,applyReplacementHtml(beforeHtml)]]);
+export function register(){plugin({name:"replacement-r167",setup(build){build.onLoad({filter:/app[.]ts$/},args=>args.path===app?{contents:updates.get(app)!,loader:"ts",resolveDir:dirname(app)}:undefined);}});}

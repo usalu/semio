@@ -1,0 +1,42 @@
+path	decision	reason
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/Cargo.lock	theirs	manifests: dsl-record-receiving-owned needs value-native-decoding-loan, live-editor does not depend on dsl-record; both lines corrected in ours
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/README.md	ours	theirs lists evaluated checks as missing and has outdated example names; corrected from the call sites
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📈️diagrams/🧪️tests/🔬️unit/🦀️.rs	ours	tests the diagram of the selected check after the evaluation has settled; theirs is the older test
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧰️context/🦀️.rs	ours	theirs plus is_pending and render_settled, which the diagrams test uses
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🌀️eigen-modes/🦀️.rs	ours	lost version of 11 December: a paint never solves an eigenvalue problem; the solve moved to checks::ltb_modes
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🔩️joint-rows/🦀️.rs	ours	theirs plus ownership of the joint rows
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🔩️members/🦀️.rs	ours	belongs to the painted mode in eigen-modes
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🧰️kit/🦀️.rs	ours	theirs plus member and section of a joint row; the dropped material-to-members lines are redundant: every row that names a material is already in its fingerprint
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	ours	theirs plus inline full projection and mode stamps
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️live/🦀️.rs	ours	theirs plus the laws for pending modes and material edits
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	ours	mat-s355 belongs to the subjects of member-b1 (kit dependents); exact bolt ids instead of a count; fabrication set
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧫️fixtures/🏛️scene/🔣️.json	ours	German names "Bauteil ..." as in the member view; fat-1 is a warning because its gamma_Mf is an unverified parameter; mode digits from the unit solve (last places, Rust run pending)
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖐️signature/🧪️tests/🔬️unit/🦀️.rs	ours	renders through the component tree and retires it; theirs uses the debug form
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🕸️frame-eigen/🐍️.py	ours	8 elements per bar, as in the Rust solver
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🔩️mutate-en1993-1/🦀️.rs	ours	theirs calls expect on a closure and cannot compile
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🕸️frame-eigen/🥒️.feature	ours	8 elements per bar, as in the Rust solver
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/➕️insert-case/✅apply/🔣️.mutation.json	ours	schema and Rust use the externally tagged form; theirs has the old mutation key
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/➖️remove-case/✅apply/🔣️.mutation.json	ours	schema and Rust use the externally tagged form; theirs has the old mutation key
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🏷️change-case-label-de/✅apply/🔣️.mutation.json	ours	schema and Rust use the externally tagged form; theirs has the old mutation key
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🏷️change-case-label-en/✅apply/🔣️.mutation.json	ours	schema and Rust use the externally tagged form; theirs has the old mutation key
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/📇️change-case-entry-id/✅apply/🔣️.mutation.json	ours	schema and Rust use the externally tagged form; theirs has the old mutation key
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔢️change-case-number/✅apply/🔣️.mutation.json	ours	schema and Rust use the externally tagged form; theirs has the old mutation key
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔤️change-case-text/✅apply/🔣️.mutation.json	ours	schema and Rust use the externally tagged form; theirs has the old mutation key
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔩️change-joint-weld-force-longitudinal/✅apply/🔣️.diff.json	ours	theirs lacks weldForceLongitudinal, the field the mutation sets, so its diff changes nothing
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔩️change-joint-weld-force-transverse/✅apply/🔣️.diff.json	ours	theirs lacks weldForceTransverse, the field the mutation sets, so its diff changes nothing
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️change-panel-design-temperature/✅apply/🔣️.diff.json	ours	theirs lacks designTemperature, the field the mutation sets, so its diff changes nothing
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🔩️joint-row-model/🦀️.rs	ours	theirs plus column_alpha, a field of RowGeom
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️special-checks/🕸️frame-checks/🦀️.rs	ours	8 elements per bar in the explanation (EN and DE)
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕸️frame-eigen/🦀️.rs	ours	8 elements per bar; theirs assigns strings to enum fields and cannot compile
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs	ours	mounts ltb_modes, which is on disk
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️clauses/🔗️joint-components/🦀️.rs	ours	theirs plus stiffened column flange and group_resistance, which the clause tests call
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️clauses/🧪️tests/🔬️unit/🦀️.rs	ours	closed formula instead of a rounded literal; interpolates between history points
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️units/🦀️.rs	ours	theirs plus the mode units; cases kept
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql	ours	generated from the schema; Case types are external references and defined in the root twin
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto	ours	generated from the schema; Case types are external references and defined in the root twin
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	ours	same Case types, in generated order and form
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql	ours	generated from the schema; Case delta types are external references
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto	ours	field numbers in schema order: cases is first in the diff
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	ours	same Case types, in generated order and form
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	ours	theirs lacks the seven case mutations
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	ours	same seven case mutations, field numbers in schema order

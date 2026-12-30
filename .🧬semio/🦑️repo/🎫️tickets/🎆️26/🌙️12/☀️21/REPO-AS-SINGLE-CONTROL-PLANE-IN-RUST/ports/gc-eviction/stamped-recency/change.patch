@@ -1,0 +1,81 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+@@ -277,7 +277,8 @@
+       "collect": {
+         "unusedAgeMs": 604800000,
+         "quietMs": 3600000,
+-        "custody": "quiet"
++        "custody": "quiet",
++        "recency": "stamped"
+       },
+       "writers": [
+         "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
+@@ -297,6 +297,10 @@
+             "snapshot",
+             "mounts"
+           ]
++        },
++        "recency": {
++          "description": "The readers of a unit renew its modification time themselves, so its age says when it was last used even where access times do not advance. Without it a quota may only tighten an area on a volume whose access times move. / Die Leser einer Einheit erneuern deren Änderungszeit selbst, ihr Alter sagt also auch dort die letzte Nutzung, wo Zugriffszeiten nicht fortschreiten. Ohne die Angabe darf eine Quote einen Bereich nur auf einem Volume mit fortschreitenden Zugriffszeiten enger fassen.",
++          "const": "stamped"
+         },
+         "stages": {
+           "description": "The stage overlays inside the units of the area are collected one by one: a free, unowned one goes once unused; the budget never takes a younger one, so quietMs equals unusedAgeMs. / Die Stage-Overlays in den Einheiten des Bereichs werden einzeln gesammelt: ein freies, niemandem gehörendes geht, sobald es ungenutzt ist; das Budget nimmt nie ein jüngeres, daher ist quietMs gleich unusedAgeMs.",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
+@@ -26,7 +26,7 @@
+ /** 💰️ One declared budget: explicit bytes, a share of the partition, or whatever its siblings leave. */
+ export type CacheBudgetV1=Readonly<{bytes:number}>|Readonly<{basisPoints:number}>|Readonly<{remainder:true}>;
+ /** 🧹️ How an area is collected: how long it may stay unused, how long a unit must be quiet, what proves a unit is in use (`pid`: the unit name carries the process id, `(?<pid>…)` in `units`, and a live process holds it), whether a unit is a child (default) or a grandchild of the area directory, and which children of the directory are units at all (`units`, a nested area may then share its directory with the homes of other areas). */
+-export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";heavyBytes?:number;stages?:true;guard?:"snapshot"|"mounts";lease?:string;supersede?:Readonly<{manifest:string;newestUsedWithinMs:number}>;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
++export type CacheCollectV1=Readonly<{unusedAgeMs:number|null;quietMs:number;custody:"quiet"|"sqlite"|"lease"|"pid";heavyBytes?:number;stages?:true;guard?:"snapshot"|"mounts";recency?:"stamped";lease?:string;supersede?:Readonly<{manifest:string;newestUsedWithinMs:number}>;depth?:1|2;units?:string;pressure?:"reclaimable"|"pinned";admission?:"evict"}>;
+ /** 🚰️ The free space below which an owner is asked to reclaim in the background, and the free space it reclaims up to. */
+ export type CacheReclaimV1=Readonly<{softAvailableBytes:number;targetAvailableBytes:number}>;
+ /** 📐️ The same thresholds relative to the volume of an image, for images whose size differs per machine: a share of the volume in basis points, raised to a floor that never exceeds one and a half times the share, so a small image can always satisfy it and soft stays below target. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -452,7 +452,7 @@
+  return existsSync(join(unit,RUN_OWNER_FILE_V1))&&runOwnerStateV1(readRunOwnerV1(unit),host,alive)!=="settled"?"run:"+basename(unit):undefined;
+ }
+ 
+-type Resolved=Readonly<{target:CacheTargetV1;supersede?:string;base:string;prefix:string[];unusedAgeMs:number|null;loose?:boolean;custody?:"quiet"|"sqlite"|"lease"|"pid";guard?:"snapshot"|"mounts";units?:RegExp;release?:()=>void;holds?:(path:string)=>Promise<string|undefined>;claim?:(path:string)=>(()=>void)|undefined}>;
++type Resolved=Readonly<{target:CacheTargetV1;supersede?:string;base:string;prefix:string[];unusedAgeMs:number|null;loose?:boolean;custody?:"quiet"|"sqlite"|"lease"|"pid";stamped?:boolean;guard?:"snapshot"|"mounts";units?:RegExp;release?:()=>void;holds?:(path:string)=>Promise<string|undefined>;claim?:(path:string)=>(()=>void)|undefined}>;
+ 
+ function insideBase(base:string,path:string):boolean{const distance=relative(base,path);return distance!==""&&!distance.startsWith(".."+sep)&&distance!==".."&&!isAbsolute(distance);}
+ 
+@@ -596,7 +596,7 @@
+     if(ports.signal.aborted||!cacheLeaseRefusedV1(error))throw error;
+     notes.push(text("gc.held",{path:area.id,holder:"image:"+(area.partition??area.id)}));continue;
+    }
+-   resolved.push({target:{id:area.id,kind:"area",budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions),unusedAgeMs:area.collect.unusedAgeMs,quietMs:area.collect.quietMs,...area.collect.heavyBytes!==undefined&&request.pressureLevel!==undefined?{heavyBytes:area.collect.heavyBytes}:{},...heldBy?{heldBy}:{},...area.collect.pressure==="pinned"?{pinned:true as const}:{},...area.collect.supersede?{newestUsedWithinMs:area.collect.supersede.newestUsedWithinMs}:{},units},base,prefix:[],unusedAgeMs:area.collect.unusedAgeMs,loose:area.kind==="tree"||area.kind==="control",custody:area.collect.custody,...area.collect.guard?{guard:area.collect.guard}:{},...matcher?{units:matcher}:{},...area.collect.supersede?{supersede:area.collect.supersede.manifest}:{},...lease?{release:()=>lease.release()}:{}});
++   resolved.push({target:{id:area.id,kind:"area",budgetBytes:cacheAreaBudgetBytesV1(ledger,area,partitions),unusedAgeMs:area.collect.unusedAgeMs,quietMs:area.collect.quietMs,...area.collect.heavyBytes!==undefined&&request.pressureLevel!==undefined?{heavyBytes:area.collect.heavyBytes}:{},...heldBy?{heldBy}:{},...area.collect.pressure==="pinned"?{pinned:true as const}:{},...area.collect.supersede?{newestUsedWithinMs:area.collect.supersede.newestUsedWithinMs}:{},units},base,prefix:[],unusedAgeMs:area.collect.unusedAgeMs,loose:area.kind==="tree"||area.kind==="control",stamped:area.collect.recency==="stamped",custody:area.collect.custody,...area.collect.guard?{guard:area.collect.guard}:{},...matcher?{units:matcher}:{},...area.collect.supersede?{supersede:area.collect.supersede.manifest}:{},...lease?{release:()=>lease.release()}:{}});
+    if(heldBy)notes.push(text("gc.held",{path:area.id,holder:heldBy}));
+     seconds[area.id]=(Date.now()-began)/1000;
+   }
+@@ -663,7 +663,7 @@
+       const share=split.get(target.id),row=resolved.find(candidate=>candidate.target===target);
+       if(share===undefined||row===undefined||share>=(target.budgetBytes??Infinity)){tightened.push(share===undefined?target:{...target,budgetBytes:Math.min(target.budgetBytes??Infinity,share)});continue;}
+       if(row.custody!=="quiet"){tightened.push({...target,budgetBytes:share});continue;}
+-      if(!await cacheImageReaderOfV1(ports.images,row.base).run(()=>(ports.atimeReliable??cacheAtimeReliableV1)(row.base))){tightened.push(target);notes.push(text("machine.gc.atime",{id:target.id}));continue;}
++      if(row.stamped!==true&&!await cacheImageReaderOfV1(ports.images,row.base).run(()=>(ports.atimeReliable??cacheAtimeReliableV1)(row.base))){tightened.push(target);notes.push(text("machine.gc.atime",{id:target.id}));continue;}
+       tightened.push({...target,budgetBytes:share,quietMs:Math.max(target.quietMs,runtime.quotaQuietMs)});
+      }
+      targets=tightened;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/💰️budget/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/💰️budget/🟦️.ts
+@@ -148,3 +148,13 @@
+  expect(readdirSync(directory),"the probe leaves nothing behind").toEqual([]);
+  expect(await cacheAtimeReliableV1(join(directory,"missing"))).toBe(false);
+ });
++
++test("an area whose readers renew their units is tightened to its quota share although access times do not advance",async()=>{
++ rmSync(join(workspace,"r/cache/other"),{recursive:true,force:true});
++ for(const name of ["l0","l1","l2"])unit("r/cache/other/"+name+"/blob.bin",(10+Number(name.slice(1)))*DAY);
++ unit("r/cache/other/young/blob.bin",DAY);
++ const stamped={...ledger,areas:ledger.areas.map(area=>area.id==="other"?{...area,collect:{...area.collect!,recency:"stamped" as const}}:area)};
++ const result=await collectCacheV1(workspace,stamped,{dryRun:true,only:new Set(["other"]),machine:{totalBytes:UNIT,source:"default" as const,policy}},ports(false),quiet(),partitions);
++ expect(result.removed.map(row=>row.name).sort()).toEqual(["l0","l1","l2"]);
++ expect(readCacheLedgerV1(JSON.parse(JSON.stringify(stamped)),partitions).areas.find(area=>area.id==="other")!.collect!.recency).toBe("stamped");
++});

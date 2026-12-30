@@ -1,0 +1,42 @@
+[
+  {
+    "actual": "pdf.semio-tech.com",
+    "managed": "pdf.semio-tech.com",
+    "accept": true
+  },
+  {
+    "actual": "pdf.semio-tech.com\n",
+    "managed": "pdf.semio-tech.com",
+    "accept": true
+  },
+  {
+    "actual": "pdf.semio-tech.com\r\n",
+    "managed": "pdf.semio-tech.com\n",
+    "accept": true
+  },
+  {
+    "actual": "pdf.semio-tech.com",
+    "managed": "pdf.semio-tech.com\r\n",
+    "accept": true
+  },
+  {
+    "actual": "pdf.semio-tech.com\n\n",
+    "managed": "pdf.semio-tech.com",
+    "accept": false
+  },
+  {
+    "actual": "pdf.semio-tech.com",
+    "managed": "pdf.semio-tech.com ",
+    "accept": false
+  },
+  {
+    "actual": "different.example",
+    "managed": "different.example",
+    "accept": false
+  },
+  {
+    "actual": "different.example",
+    "managed": "pdf.semio-tech.com",
+    "accept": false
+  }
+]

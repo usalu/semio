@@ -1,0 +1,30 @@
+[
+  {
+    "name": "complete",
+    "receipt": "finished",
+    "exitCode": 0,
+    "childExit": 0,
+    "valid": true
+  },
+  {
+    "name": "running",
+    "receipt": "running",
+    "exitCode": null,
+    "childExit": 0,
+    "valid": false
+  },
+  {
+    "name": "failed receipt",
+    "receipt": "failed",
+    "exitCode": 1,
+    "childExit": 0,
+    "valid": false
+  },
+  {
+    "name": "failed child",
+    "receipt": "finished",
+    "exitCode": 0,
+    "childExit": 1,
+    "valid": false
+  }
+]

@@ -1,0 +1,192 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 04:26:30
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 04:26:30
+@@ -2391,8 +2391,8 @@
+             Ok(result) => result,
+             Err(error) => {
+                 self.receipt = error.retained_progress();
+-                self.refused = !matches!(error.kind, ValueRefusalKind::Canceled | ValueRefusalKind::AllocationFailed | ValueRefusalKind::InvariantViolated);
+                 cx.consume_retained(self.receipt)?;
++                self.refused = matches!(error.kind, ValueRefusalKind::InvalidValue | ValueRefusalKind::UnsupportedOwner | ValueRefusalKind::OwnershipLimit);
+                 return Err(error.into());
+             }
+         };
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:26:30
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:26:30
+@@ -172,14 +172,11 @@
+     (@plan $name:ident $retained:ident) => { retained_geometry_job!($retained); };
+     (@plan $name:ident) => {
+         fn step_plan(&self, input: Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (EvalError, Dictionary)> {
+-            let operator = Box::new(Self(self.0.capture()));
+-            match direct_route::plan(stringify!($name)) {
+-                Some(plan) => {
+-                    neural_engine::Operator::retire_cold(operator);
+-                    neural_engine::admit_direct(Box::new(staged::Staged::new(&self.0, plan)), input, grant)
+-                }
+-                None => neural_engine::admit_direct(operator, input, grant),
+-            }
++            let route = match direct_route::plan(stringify!($name)) {
++                Some(plan) => neural_engine::DirectRoute::Stepped(Box::new(staged::Staged::new(&self.0, plan))),
++                None => neural_engine::DirectRoute::Whole(Box::new(Self(self.0.capture()))),
++            };
++            neural_engine::admit_route(route, input, grant)
+         }
+ 
+         fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<Session>()) }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:26:30
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:26:30
+@@ -98,10 +98,15 @@
+         _ => panic!("{operator} must have a retained route"),
+     }).unwrap_or_else(|| panic!("{operator} never admitted")));
+     let mut ended = None;
++    let mut reached = 0;
+     for _ in 0..200000 {
+         caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
+             match job.as_mut().unwrap().step(cx) {
+                 Ok((OperatorJobStep::Done(output), _)) => ended = Some(Ok(output)),
++                Ok((OperatorJobStep::Working(progress), _)) => {
++                    assert!(progress.units_done >= reached, "{operator}: progress went back from {reached} to {}", progress.units_done);
++                    reached = progress.units_done;
++                }
+                 Ok(_) => {}
+                 Err(OperatorWorkFailure::Evaluation { primary, .. }) => ended = Some(Err(primary.to_string())),
+                 Err(failure) => ended = Some(Err(format!("{failure:?}"))),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs	2026-12-23 04:26:29
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs	2026-12-23 04:26:30
+@@ -286,7 +286,7 @@
+                 let recipe = curve.affine_conic_recipe(map).ok_or_else(|| ValueError::literal(
+                     ValueRefusalKind::InvalidValue, "transformed conic requires a finite rational interval"))?;
+                 if recipe.control_count() > 400_001 {
+-                    return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "transformed conic exceeds the original arc storage limit"));
++                    return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "transformed conic exceeds the original arc storage limit"));
+                 }
+                 let label = self.body.new_label();
+                 return Ok(AnalyticPublication {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 04:26:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 04:26:30
+@@ -28,13 +28,18 @@
+ 
+ /// ☝️ Admits an operator without a certified route as one announced call of its `evaluate`.
+ pub fn admit_direct(operator: Box<dyn Operator>, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
+-    let receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: direct_route_bytes(size_of_val(&*operator)), ..Default::default() };
++    admit_route(DirectRoute::Whole(operator), input, grant)
++}
++
++/// 🛣️ Admits an operator without a certified route: its direct route, announced one turn ahead.
++pub fn admit_route(route: DirectRoute, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
++    let receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: direct_route_bytes(route.operator_bytes()), ..Default::default() };
+     if grant.maximum_depth == 0 || !receipt.fits(grant) {
+-        operator.retire_cold();
++        route.retire_cold();
+         return Err(unfunded(input));
+     }
+     let mut job = DirectJob::new(Phase::Announce);
+-    job.route = Some(DirectRoute::Whole(operator));
++    job.route = Some(route);
+     job.input = Some(input);
+     Ok((OperatorPlanAdmission::Job(Box::new(job)), receipt))
+ }
+@@ -110,6 +115,12 @@
+     fn operator_bytes(&self) -> usize {
+         size_of_val(self.operator())
+     }
++
++    fn retire_cold(self) {
++        match self {
++            Self::Whole(operator) | Self::Stepped(operator) => operator.retire_cold(),
++        }
++    }
+ }
+ 
+ #[derive(Clone, Copy, PartialEq, Eq)]
+@@ -118,6 +129,7 @@
+     Retiring,
+     Announce,
+     Call,
++    Spent,
+     Plan,
+     Stepped,
+ }
+@@ -195,6 +207,7 @@
+             Err(failure) => {
+                 self.receipt = failure.retained_progress();
+                 let Some(input) = special.surrender_input() else { return Err(failure) };
++                self.units = special.progress().units_done;
+                 self.input = Some(input);
+                 self.phase = Phase::Retiring;
+                 self.working()
+@@ -220,6 +233,7 @@
+     fn call(&mut self, cx: &mut StepContext<'_>) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
+         let (Some(route), Some(input)) = (&self.route, &self.input) else { return Err(ValueError::invariant("direct call lost its owners").into()) };
+         cx.consume_fuel(1);
++        self.phase = Phase::Spent;
+         match route.operator().evaluate(input) {
+             Ok(output) => {
+                 self.done = true;
+@@ -351,6 +365,7 @@
+             }
+             Phase::Call if grant.maximum_copy_bytes >= CALL_BYTES && grant.maximum_capacity_bytes >= CALL_BYTES => return self.call(cx),
+             Phase::Call => {}
++            Phase::Spent => return Err(ValueError::invariant("the direct call already ran").into()),
+             Phase::Plan => {
+                 let demand = self.step_demand(grant.maximum_copy_bytes)?;
+                 if grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_capacity_bytes >= demand.capacity_bytes && grant.maximum_depth >= demand.depth {
+@@ -359,10 +374,13 @@
+             }
+             Phase::Stepped => {
+                 let job = self.steps.as_mut().ok_or_else(|| ValueError::invariant("direct steps are absent"))?;
+-                let (step, receipt) = job.step(cx)?;
++                let (step, receipt) = job.step(cx).inspect_err(|failure| self.receipt = failure.retained_progress())?;
+                 self.receipt = receipt;
+                 self.done = matches!(step, OperatorJobStep::Done(_));
+-                return Ok((step, receipt));
++                return Ok(match step {
++                    OperatorJobStep::Working(_) => (OperatorJobStep::Working(self.progress()), receipt),
++                    step => (step, receipt),
++                });
+             }
+         }
+         self.working()
+@@ -404,8 +422,12 @@
+ 
+     fn progress(&self) -> OperatorProgress {
+         match (self.phase, &self.special, &self.steps) {
+-            (Phase::Certified, Some(job), _) | (Phase::Stepped, _, Some(job)) => job.progress(),
+-            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if self.phase == Phase::Call { "whole-call" } else { "direct-route" } },
++            (Phase::Certified, Some(job), _) => job.progress(),
++            (Phase::Stepped, _, Some(job)) => {
++                let steps = job.progress();
++                OperatorProgress { units_done: self.units.saturating_add(steps.units_done), units_total: self.units.saturating_add(steps.units_total), phase: steps.phase }
++            }
++            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if matches!(self.phase, Phase::Call | Phase::Spent) { "whole-call" } else { "direct-route" } },
+         }
+     }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs	2026-12-23 04:26:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs	2026-12-23 04:26:30
+@@ -12,7 +12,7 @@
+ pub use output::OperatorFinishCursor;
+ #[path = "🛟️direct/🦀️.rs"]
+ mod direct;
+-pub use direct::{DirectRoute, admit_direct, admit_with_direct_route, direct_route_bytes, immediate_operators};
++pub use direct::{DirectRoute, admit_direct, admit_route, admit_with_direct_route, direct_route_bytes, immediate_operators};
+ #[path = "🗺️mapping/🦀️.rs"]
+ mod mapping;
+ pub use mapping::MAXIMUM_MAPPED_DEPTH;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs	2026-12-23 04:26:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs	2026-12-23 04:26:30
+@@ -13,7 +13,7 @@
+ use semio_framework_value::ValueType;
+ 
+ pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation, ItemNotice, NOTICES_KEY, Notice, NoticeText, Noticed, output_notice_line, output_notices, with_notices, without_notices};
+-pub use semio_os_kernel_neural_engine_registry::{DirectRoute, admit_direct, admit_with_direct_route, direct_route_bytes, immediate_operators, OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
++pub use semio_os_kernel_neural_engine_registry::{DirectRoute, admit_direct, admit_route, admit_with_direct_route, direct_route_bytes, immediate_operators, OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
+ pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, LevelPick, LevelRecord, LevelRecorder, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
+ pub use semio_os_kernel_neural_engine_registry as registry;
+ pub use semio_os_kernel_neural_engine_budgeted as evaluation;

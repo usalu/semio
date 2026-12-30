@@ -2,42 +2,15 @@
 
 use semio_s_artifact_norm_en1995_model::{TimberProduct, TimberProperties};
 pub use semio_s_plugin_norm_mechanics::BeamSupports;
-use semio_s_plugin_norm_compliance::{ndp_common, ndp_number, ndp_number_opt, AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
+use semio_s_plugin_norm_compliance::{ndp_common, ndp_number, ndp_number_opt, record_ndp_reads, AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Refusal, SubjectRef};
+
+/// 🇩🇪️ A number as German text writes it.
+pub fn decimal_comma(value: f64) -> String {
+    value.to_string().replace('.', ",")
+}
 
 fn loc(en: &str, de: &str) -> LocalizedCopy {
     LocalizedCopy::new(en, de)
-}
-
-/// ⏱ Load-duration class — Instantaneous is shortest (EN 1995-1-1 3.1.3 (2)).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum LoadDuration {
-    Permanent,
-    Long,
-    Medium,
-    Short,
-    Instantaneous,
-}
-
-/// 🔁 The kernel duration class of the persisted load-duration class.
-pub fn load_duration_of(class: semio_s_artifact_norm_en1995_model::LoadDurationClass) -> LoadDuration {
-    match class {
-        semio_s_artifact_norm_en1995_model::LoadDurationClass::Permanent => LoadDuration::Permanent,
-        semio_s_artifact_norm_en1995_model::LoadDurationClass::Long => LoadDuration::Long,
-        semio_s_artifact_norm_en1995_model::LoadDurationClass::Medium => LoadDuration::Medium,
-        semio_s_artifact_norm_en1995_model::LoadDurationClass::Short => LoadDuration::Short,
-        semio_s_artifact_norm_en1995_model::LoadDurationClass::Instantaneous => LoadDuration::Instantaneous,
-    }
-}
-
-/// 🔤 Duration class from its spelling (catalogue inputs); unknown spellings read as medium.
-pub fn parse_load_duration(s: &str) -> LoadDuration {
-    match s.trim().to_ascii_lowercase().as_str() {
-        "permanent" | "perm" => LoadDuration::Permanent,
-        "long" => LoadDuration::Long,
-        "short" => LoadDuration::Short,
-        "instantaneous" | "inst" => LoadDuration::Instantaneous,
-        _ => LoadDuration::Medium,
-    }
 }
 
 /// ✂️ k_cr of EN 1995-1-1 6.1.7 (2): 1.0 for LVL/CLT, 0.67 (EN) or min(1, 2.5/f_v,k) (NA-DE) for solid timber and glulam; `f_v_k_pa` in Pa.
@@ -52,9 +25,7 @@ pub fn k_cr_value(annex: AnnexChoice, product: TimberProduct, f_v_k_pa: f64) -> 
     }
 }
 
-#[path = "📚️strength-tables/🦀️.rs"]
-mod strength_tables;
-pub use strength_tables::*;
+pub use semio_s_artifact_norm_en1995_strength_tables::*;
 
 #[path = "📇️catalogue/🦀️.rs"]
 mod catalogue;
@@ -85,10 +56,10 @@ mod fire;
 mod bridges;
 
 pub use components::{bracing_qd, clt_gamma, gamma_beam, is_mineral_part, joint_profile, ultimate_slip_modulus, FibreStress, JointProfile, racking_factor, wall_panel_racking, GammaOut, Part};
-pub use connections::{case_modes, embedment_fh, embedment_probe, EmbedmentProbe, kser_value, Modes, modes_steel_timber, modes_tt_double, modes_tt_single, n_ef_value, rope_share, rope_share_of, screw_withdrawal, screw_withdrawal_n, spacing_table, splitting_f90_rk, yield_moment};
-pub use serviceability::{creep_deflection, deflection_case, deflection_probe, DeflectionProbe, creep_factor, deflection_tapered_udl, floor_strip_deflection, floor_f1, floor_plate_f1, floor_plate_mode, floor_plate_peak_acceleration, unit_point_deflection, velocity_response};
-pub use stability::{column_probe, kc_factor, kcrit_factor, lef_ltb, ltb_probe, BucklingAxis, ColumnProbe, LtbProbe, sigma_m_crit_exact, sigma_m_crit_simplified};
-pub use bridges::{bridge_f1, crowd_acceleration, crowd_psi, miner_damage, single_pedestrian_acceleration};
-pub use cross_sections::{bearing_length_ef, k_c90_factor, k_cr_factor, HOLE_LIMIT_RATIO};
-pub use varying_sections::{apex_kl, apex_kp, apex_kr, km_alpha, notch_ft90, notch_kv, moment_shape, moment_signed, notch_probe, taper_probe, MomentLine, NotchProbe, TaperProbe, TaperSection, NOTCH_NA_MIN_RATIO};
-pub use fire::{protected_probe, ProtectedProbe, charring_rates, cladding_times, clt_char_depth, clt_residual_parts, clt_residual_stress, d_ef_mm, reduced_properties, Reduced};
+pub use connections::{case_modes, mode_de, embedment_fh, embedment_probe, EmbedmentProbe, kser_value, Modes, modes_steel_timber, modes_tt_double, modes_tt_single, n_ef_value, needs_predrilling, short_nail, PREDRILL, SHORT_NAIL, rope_share, rope_share_of, screw_withdrawal, screw_withdrawal_n, spacing_table, splitting_f90_rk, yield_moment};
+pub use serviceability::{creep_deflection, deflection_case, deflection_probe, DeflectionProbe, creep_factor, deflection_tapered_udl, floor_damping, floor_strip_deflection, floor_f1, floor_plate_f1, floor_plate_mode, floor_plate_peak_acceleration, unit_point_deflection, velocity_base, velocity_response};
+pub use stability::{column_probe, kc_factor, kcrit_factor, lef_ltb, ltb_probe, BucklingAxis, ColumnProbe, LtbProbe, shear_modulus_05, sigma_m_crit_exact, sigma_m_crit_simplified};
+pub use bridges::{bridge_f1, crowd_acceleration, crowd_psi, miner_damage, sn_curve, crowd_share, default_damping, fatigue_crowd_share, miner_limit, group_acceleration, PEDESTRIAN_GROUP, single_pedestrian_acceleration};
+pub use cross_sections::{bearing_length_ef, k_c90_factor, k_cr_factor, hole_limit_ratio, point_load_share};
+pub use varying_sections::{apex_kl, apex_curvature, apex_kp, apex_kp_design, apex_kp_falls, apex_kr, km_alpha, notch_ft90, notch_kv, moment_shape, moment_signed, notch_probe, taper_probe, MomentLine, NotchProbe, TaperProbe, TaperSection, notch_na_max_distance_ratio, notch_na_min_ratio, TAPER_MODEL_DEG};
+pub use fire::{protected_probe, ProtectedProbe, basic_insulation, charring_rates, cladding_times, clt_char_depth, clt_residual_parts, clt_residual_stress, d_ef_mm, reduced_properties, Reduced};

@@ -103,7 +103,7 @@ export type Path3 =
   | { kind: "arc"; data: Arc }
   | { kind: "spline"; data: Spline3 };
 
-export type QuantityKind = "dimensionless" | "length" | "area" | "volume" | "mass" | "time" | "temperature" | "angle" | "force" | "moment" | "pressure" | "stress" | "energy" | "acceleration" | "frequency" | "forcePerLength" | "stiffness" | "velocity" | "ventilationRate" | "heatTransferCoefficient" | "power";
+export type QuantityKind = "dimensionless" | "length" | "area" | "volume" | "mass" | "time" | "temperature" | "angle" | "force" | "moment" | "pressure" | "stress" | "energy" | "acceleration" | "frequency" | "forcePerLength" | "stiffness" | "velocity" | "ventilationRate" | "heatTransferCoefficient" | "power" | "temperatureDifference";
 
 export interface Rgb {
   r: number;
@@ -122,7 +122,7 @@ export interface Appearance {
 
 export interface UtilisationBinding {
   checkId: string;
-  ratio: number;
+  ratio: number | null;
   status: CheckStatus;
   perStation: StationValue[] | null;
   stale: boolean;

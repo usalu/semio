@@ -1,0 +1,24 @@
+import { protect } from "./protection.ts";
+import { cleanup, fireEvent, render, screen, waitFor } from "@semio-tech/ui-react/test";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, expect, it } from "vitest";
+import { DocumentLibraryV1, type DocumentLibraryPropsV1 } from "../../🟦️.tsx";
+import cases from "../🧫️fixtures/rename-row-navigation.json";
+afterEach(cleanup);
+it.each(cases)("moves $from to the matching control on a row being renamed", async ({ from, to }) => {
+  const entries = [{ id: "0", name: "House", changedAt: 0 }, { id: "1", name: "Garden", changedAt: 0 }];
+  const library = { list: async (options?: { deleted?: boolean }) => options?.deleted ? [] : entries, subscribe: () => () => {}, thumbnail: async () => null } as unknown as DocumentLibraryPropsV1["library"];
+  const { container } = render(<DocumentLibraryV1 library={library} locale="en" activeId={null} heldElsewhere={async () => new Set()} protect={protect} open={async () => {}} create={async () => {}} openArchive={async () => {}} />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "Rename “House”" })).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Rename “House”" }));
+  const input = screen.getByRole("textbox") as HTMLInputElement;
+  fireEvent.change(input, { target: { value: "House draft" } });
+  const origin = container.querySelector<HTMLElement>('[data-semio-focus="' + from + ':1"]')!;
+  origin.focus();
+  fireEvent.keyDown(origin, { key: "ArrowUp" });
+  using db = new DatabaseSync(":memory:");
+  const oracle = db.prepare("select case when ? = 'open' then 'name' else ? || ':0' end as target").get(from, from) as { target: string };
+  expect(oracle.target).toBe(to);
+  expect(document.activeElement).toBe(container.querySelector('[data-semio-focus="' + to + '"]'));
+  expect(input.value).toBe("House draft");
+});

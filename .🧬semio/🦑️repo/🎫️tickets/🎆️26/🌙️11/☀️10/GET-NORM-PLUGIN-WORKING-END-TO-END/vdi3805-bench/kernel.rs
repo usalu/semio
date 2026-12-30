@@ -1,0 +1,1 @@
+pub trait Inference<S>:Sized{fn infer(s:&S)->Result<Self,semio_framework_value::ValueError>;} pub struct InferenceFieldSpec{pub id:&'static str,pub reads:&'static [&'static str]} pub trait InferenceSpec<S>{fn inference_schema_id()->&'static str;fn schema_version()->u32;fn fields()->&'static [InferenceFieldSpec];}

@@ -1,0 +1,12 @@
+{
+  "owners": [
+    { "name": "semio-hub-norm-product-data-component", "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🧩️component/📦️packages/🦀️rust/Cargo.toml" },
+    { "name": "semio-hub-norm-energy-component", "manifest": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/📦️packages/🦀️rust/Cargo.toml" }
+  ],
+  "cases": [
+    { "members": [1, 0], "accepted": true },
+    { "members": [1], "accepted": false },
+    { "members": [1, 1], "accepted": false },
+    { "members": [0, 1], "replaceManifest": "hub/unrelated/Cargo.toml", "accepted": false }
+  ]
+}

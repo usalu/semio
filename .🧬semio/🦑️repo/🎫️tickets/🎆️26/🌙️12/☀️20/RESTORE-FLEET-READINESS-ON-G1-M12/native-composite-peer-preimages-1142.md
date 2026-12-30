@@ -1,0 +1,9 @@
+# Composite native patch against observed peer versions
+
+The 16-file [native attestation composite](native-attestation-integration-1127.md) has two targets in the 2,545-path protected inventory. They are `Cargo.lock` and the Rust readiness observer. The exact local preimages matched the patch. The previously observed peer versions of both paths differ from the local originals.
+
+Four peer payloads were reread from the mounted content store under its descriptor-relative guards. All matched their exact recorded size and full SHA-256. Three observations concern `Cargo.lock`: the historical g1-server snapshot and subsequent raw g1-m07 and g1-m16 events. They contain 174, 179 and 180 lock entries that differ from the current local lock. All four package entries changed by the draft had identical starting content across the local and three observed peer locks. The unmodified draft patch refused exact context on all three peer locks and the server's 17,254-byte readiness observer. Runs `20261227T114140799Z-38081-28wbj0` and `20261227T114209964Z-40281-efijm9`.
+
+An in-memory rehearsal added the four intended dependencies to the corresponding lock tables for each peer version. Independent TOML parsing verified the complete projected table inventory and exact expected semantics. Each run preserved the original bytes of the other 2,166 or 2,167 package tables. The observer had seven peer edit ranges and two draft edit ranges with no overlap. Applying the peer and draft changes in either order produced the same SHA-256 `d30db5f6a936bf0c0890491ee4cb0b1cea1f3b4d460b12f9c240da19a28653e6`. Run `20261227T114228298Z-41932-0fxad8`.
+
+The rehearsal selected no current winner, wrote no combined source, and changed neither the local checkout nor the remote store. Reconciliation still needs the file versions chosen by the authenticated fleet cut, including the other composite targets, before it can establish a deployment source.

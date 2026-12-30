@@ -1,0 +1,50 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-panel.ts",
+    "before": "d467403e0ea5d79f8be27abd0297439e12c03a94b3cd4677b5012e3ca290bc01",
+    "after": "c1afcdf1ac2aae98239703a70c9aedd4fefe55c0efef42f96eb98971cb7c0530",
+    "bytes": 18075
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-inspector.ts",
+    "before": "d0c544ccf67ee407d017dbe683f09bf606dfddb3e15d1c02e11f30ae8ecf6cd9",
+    "after": "0e5618d6716b27b883457d207adde808f448310436ce57dbf05b378f496c2467",
+    "bytes": 15236
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "5c06fae50e4807597c2ff674eaa242fb485bc11955e0bb1e010c0e8a6ef278a7",
+    "after": "081bbbb96a4153e8b533181400470df8def10b4a25207b62be76dcee69445f86",
+    "bytes": 50722
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/layer-usage-proof.ts",
+    "before": "3d8f1e4408d94b06eb73ba6cbceb08155ddbd1dc04d06e479f1c0c05dcffe4e2",
+    "after": "cc12a1275cad83aa861d29fe84a0f7eeb0f59a2792499a021cac7beb3c542e71",
+    "bytes": 5874
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/type-layer-proof.ts",
+    "before": null,
+    "after": "53f5afde6821d944e0f04dc2d02febfc93d736183eac9c3afbb0295db4404c8f",
+    "bytes": 4442
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "d4f026959426c7a9fa725f4013f437c07a1ba9465730012cde3b80021c626ac5",
+    "after": "9086f6df72d33529bcaeb93d0cae3d24f313b8a3a24f42063112b63b4041e663",
+    "bytes": 53013
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "ecbdb318164d00186175d6439836ebe056009035625ca3a0710ced665c368d52",
+    "after": "6d9bb8c9c7cee31bae2a6cc628b09dbe193e8eb0f58912f75f666f9bffcc4625",
+    "bytes": 49198
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "0654888511e9d73525cc4c95d4054118b0b02cb473df6659f4f4904cab19428b",
+    "after": "159994921e85db70c0e65d49aefd76a013ff35286e82842c5d34daec77340d5c",
+    "bytes": 386131
+  }
+]

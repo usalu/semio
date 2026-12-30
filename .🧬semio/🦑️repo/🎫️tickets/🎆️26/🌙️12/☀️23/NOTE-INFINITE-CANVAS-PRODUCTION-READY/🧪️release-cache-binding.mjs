@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { staticOfflineWorkerV1 } from "../../../../../../../\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f4bb}\uFE0Fos/\u{1f528}\uFE0Fmodules/\u{1f4fa}\uFE0Frenderer/\u{1f310}\uFE0Fstatic-offline/\u{1f7e6}\uFE0F.mjs";
+import { compileShardCore } from "../../../../../../../\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f4bb}\uFE0Fos/\u{1f528}\uFE0Fmodules/\u{1f50c}\uFE0Fplugin/\u{1f310}\uFE0Fbrowser-bundle/\u{1f3d7}\uFE0Fmaterialization/\u{1f9f5}\uFE0Fshard-worker-source/\u{1f50c}\uFE0Factor-loading-and-replies/\u{1f9ca}\uFE0Fcore-cache/\u{1f7e6}\uFE0F.ts";
+const origin="https://note.invalid",path="/plugin/bridge.js",old="release A",fresh="release B";
+const asset=(path,text)=>({path,bytes:Buffer.byteLength(text),sha256:createHash("sha256").update(text).digest("hex")});
+const handlers=new Map(),scope={location:{origin},addEventListener:(name,fn)=>handlers.set(name,fn)};
+const caches={open:async()=>({match:async()=>new Response(old)})};
+new Function("self","caches","fetch",staticOfflineWorkerV1([asset("/index.html",old),asset(path,old)],"release-A"))(scope,caches,async()=>new Response(fresh));
+let response;handlers.get("fetch")({request:new Request(origin+path),respondWith:value=>{response=value;}});
+assert.equal(await (await response).text(),fresh);
+const wasm=Uint8Array.from([0,97,115,109,1,0,0,0]),h="0".repeat(32),digest=createHash("sha256").update(wasm).digest("hex");assert.notEqual(digest.slice(0,32),h);
+const fakeCache={match:async()=>undefined,put:async()=>{},keys:async()=>[],delete:async()=>false};
+assert(await compileShardCore(origin+"/core.wasm?h="+h,origin,async()=>new Response(wasm,{headers:{"Content-Type":"application/wasm","Content-Length":"8"}}),async()=>fakeCache) instanceof WebAssembly.Module);
+console.log(JSON.stringify({offlineServe:"mismatched network accepted",core:"valid wasm accepted under unrelated query label",digest}));

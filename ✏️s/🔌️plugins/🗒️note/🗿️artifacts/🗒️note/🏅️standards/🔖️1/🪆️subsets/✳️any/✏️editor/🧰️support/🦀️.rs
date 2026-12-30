@@ -44,12 +44,24 @@ pub fn note_utility(id: &str, label: LocalizedLabel, icon: &str, group: &str, ca
     UtilityDefinition { group: Some(group.into()), category: Some(category), ..UtilityDefinition::new(id, label, icon) }
 }
 
-/// 🧰️ The utility armed for the window being rendered or dispatched: the React host arms utilities per
-/// window instance (`active_utility_by_window_id`) and mirrors only the shell's ACTIVE window into the flat
-/// `active_utility_id`, so a pane that is not the active window read `None` and ran every pencil drag as a
-/// `selectDirect` pick (ticket 26/09/17/NOTE-PLUGIN-END-TO-END; draw's `drawing_active_utility` precedent).
-pub fn note_active_utility(view: &semio_plugin::ViewModel) -> &str {
+/// 🛠️ App tools offered by the Note editor.
+pub const NOTE_AUTHORING_TOOLS: [(&str, &str, &str, &str); 7] = [
+    ("text", "Text", "Text", "type"),
+    ("image", "Image", "Bild", "image"),
+    ("table", "Table", "Tabelle", "table-2"),
+    ("math", "Math", "Mathe", "sigma"),
+    ("pencil", "Pencil", "Stift", "pencil"),
+    ("eraserStroke", "Stroke Eraser", "Strich-Radiergummi", "eraser"),
+    ("eraserPoint", "Point Eraser", "Punkt-Radiergummi", "eraser"),
+];
+
+/// 🎚️ Resolves the ink input for this canvas or the inspection panel following focus.
+pub fn note_canvas_input(view: &semio_plugin::ViewModel) -> &str {
+    if view.window_id.is_some() {
+        return view.window_input().unwrap_or("selectDirect");
+    }
     view.contextual_utility()
+        .or_else(|| view.active_tool_id.as_deref().filter(|tool| !tool.is_empty()))
         .unwrap_or("selectDirect")
 }
 

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "original",
+    "bound": "a/a",
+    "turn": "a/a",
+    "action": "advance",
+    "changed": 1
+  },
+  {
+    "id": "missing",
+    "bound": "a/a",
+    "turn": null,
+    "action": "wait",
+    "changed": 0
+  },
+  {
+    "id": "foreign",
+    "bound": "a/a",
+    "turn": "b/b",
+    "action": "wait",
+    "changed": 0
+  },
+  {
+    "id": "recovered",
+    "bound": "a/a",
+    "turn": "a/a",
+    "action": "advance",
+    "changed": 1
+  }
+]

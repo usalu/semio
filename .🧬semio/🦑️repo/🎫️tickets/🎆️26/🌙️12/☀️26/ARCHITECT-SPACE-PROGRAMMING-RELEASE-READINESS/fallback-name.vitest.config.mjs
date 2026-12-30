@@ -1,0 +1,1 @@
+export default { root: process.cwd(), test: { environment: "jsdom", include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/✏️TextEditor/🧪️tests/♿️fallback-name/🟦️.tsx"], maxWorkers: 1, fileParallelism: false } };

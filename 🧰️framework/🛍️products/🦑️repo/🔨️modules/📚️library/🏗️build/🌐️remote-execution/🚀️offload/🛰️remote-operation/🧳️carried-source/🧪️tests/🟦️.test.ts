@@ -9,7 +9,8 @@ import{expect,test}from"bun:test";
 import remote from"../../🧬️schema/🔣️.json"with{type:"json"};
 import type{RemoteExecutionContentV1}from"../../../../🗄️content/🟦️.ts";
 import{remoteRunArgumentsV1}from"../../⌨️command/🟦️.ts";
-import{remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1}from"../../📐️policy/🟦️.ts";
+import{remoteBudgetV1,remoteOperationProblemV1,remoteOperationTableV1,resolveRemoteOperationV1}from"../../📐️policy/🟦️.ts";
+import{remoteRequestMemoryMegabytesV1}from"../../📏️measured/🟦️.ts";
 import{createRemoteOperationsV1}from"../../👷️worker/🟦️.ts";
 import{checkoutRunEnvironmentV1}from"../../../🔬️checkout-test/👷️worker/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
@@ -17,6 +18,7 @@ import{carriedCargoArgumentsV1,carriedManifestTextV1,carriedPacksV1,carriedRowsT
 import{keepCarriedSourceV1,renewCarriedSourceV1,sendCarriedSourceV1}from"../📤️send/🟦️.ts";
 import{receiveCarriedSourceV1}from"../📥️receive/🟦️.ts";
 import vectors from"./🔣️.json"with{type:"json"};
+import cargoRequest from"../../../../../⌨️command/🦀️cargo/📥️request/🧬️schema/🔣️.json"with{type:"json"};
 
 const sha=(data:string|Uint8Array)=>createHash("sha256").update(data).digest("hex"),signal=new AbortController().signal;
 const rows=sortCarriedRowsV1(vectors.files.map(file=>({...file,sha256:sha(file.path)})));
@@ -39,6 +41,27 @@ test("rows, packs and command lines equal the independent oracle",()=>{
  expect(sha(carriedRowsTextV1(rows))).toBe(vectors.digest);
  for(const row of vectors.packs)expect(carriedPacksV1(rows,row).map(pack=>[pack.files,pack.content])).toEqual(row.expected);
  for(const row of vectors.commands)expect(carriedCargoArgumentsV1(row.arguments as never,"/lane/t")).toEqual(row.expected);
+});
+
+test("a carried run never builds in a lane that another source left behind",()=>{
+ for(const row of vectors.commands){const words=carriedCargoArgumentsV1(row.arguments as never,"/lane/t"),own=words.slice(0,words.indexOf("--"));expect(own.filter(word=>word===cargoRequest.definitions.Configuration.const.options.freshLane)).toHaveLength(1);expect(own).toContain("--store=shared");}
+});
+
+test("a check with one compiler books less, on both sides alike; every other call keeps the declared memory",()=>{
+ const table=remoteOperationTableV1(),declared=schema.registration.spec.memoryMegabytes,less=1536;
+ for(const [extra,megabytes] of [[{action:"check",parallelism:"1"},less],[{action:"check",parallelism:"2"},declared],[{action:"check"},declared],[{action:"build",parallelism:"1"},declared],[{action:"test",parallelism:"1"},declared]] as const){
+  const values={configuration:"prototype",packages:"semio-a",lib:true,workspace:["."],...extra},resolved=resolveRemoteOperationV1(table,"cargo carried",values),asked=remoteRequestMemoryMegabytesV1("/none",table.get("cargo carried")!,values);
+  expect(asked,JSON.stringify(extra)).toBe(megabytes);
+  expect(resolved.ok).toBe(true);
+  if(resolved.ok){
+   expect(remoteBudgetV1(resolved.row,{seconds:60,memoryMegabytes:asked}).memoryMegabytes,JSON.stringify(extra)).toBe(megabytes);
+   expect(remoteBudgetV1(resolved.row,{seconds:60,memoryMegabytes:1}).memoryMegabytes).toBe(megabytes);
+   expect(remoteBudgetV1(resolved.row,{seconds:60,memoryMegabytes:3000}).memoryMegabytes).toBe(3000);
+  }
+ }
+ const parsed=remoteRunArgumentsV1(["run","--on=any","cargo","carried","--source=/copy","--action=check","--configuration=prototype","--parallelism=1","--packages=semio-a","--lib","🌎️hub"]) as {target:{headroomMegabytes:number}};
+ expect(parsed.target.headroomMegabytes).toBe(less);
+ expect(table.get("cargo carried")!.spec.memoryMegabytes).toBe(declared);
 });
 
 test("one changed path moves only the packs around it",()=>{

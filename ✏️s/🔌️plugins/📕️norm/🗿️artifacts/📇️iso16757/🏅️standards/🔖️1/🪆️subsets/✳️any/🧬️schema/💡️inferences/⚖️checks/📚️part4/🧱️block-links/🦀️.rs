@@ -8,6 +8,7 @@ use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus};
 pub(super) enum Verdict { Valid, Invalid, Unknown }
 
 pub(super) fn endpoint(dict: &Dictionary, id: &str, budget: &mut usize) -> Option<SubjectKind> {
+    if id.trim().is_empty() { return None; }
     let mut result = None;
     for item in &dict.subjects {
         *budget = budget.checked_sub(1)?;
@@ -37,12 +38,11 @@ pub(super) fn check_block_links(doc: &Iso16757Snapshot, report: &mut CheckReport
         if relation.kind != RelationshipKind::HasBlock { continue; }
         let verdict = block_link(&doc.dictionary, relation, &mut budget);
         let (status, explanation) = match verdict {
-            Verdict::Valid => (CheckStatus::Pass, copy("The recorded hasBlock endpoints are a product or catalogue subject and a block subject. Other dictionary requirements are assessed separately.", "Die erfassten hasBlock-Endpunkte sind ein Produkt- oder Katalogsubjekt und ein Blocksubjekt. Weitere Wörterbuchanforderungen werden gesondert beurteilt.")),
-            Verdict::Invalid => (CheckStatus::Fail, copy("A recorded hasBlock endpoint has an incompatible modeled subject kind. The source must be a product or catalogue subject and the target a block subject.", "Ein erfasster hasBlock-Endpunkt hat eine unvereinbare modellierte Subjektart. Die Quelle muss ein Produkt- oder Katalogsubjekt und das Ziel ein Blocksubjekt sein.")),
-            Verdict::Unknown => (CheckStatus::UnverifiedBasis, copy("The hasBlock endpoints cannot be established from unique, explicitly mapped subjects within the review budget.", "Die hasBlock-Endpunkte lassen sich nicht anhand eindeutiger, ausdrücklich zugeordneter Subjekte innerhalb des Prüfbudgets bestimmen.")),
+            Verdict::Valid => (CheckStatus::Pass, copy("The endpoints of the recorded 'Has block' relationship are a product or catalogue subject and a block subject. Other dictionary requirements are assessed separately.", "Die Endpunkte der erfassten Beziehung 'Hat Block' sind ein Produkt- oder Katalogsubjekt und ein Blocksubjekt. Weitere Wörterbuchanforderungen werden gesondert beurteilt.")),
+            Verdict::Invalid => (CheckStatus::Fail, copy("An endpoint of the recorded 'Has block' relationship has an incompatible modeled subject kind. The source must be a product or catalogue subject and the target a block subject.", "Ein Endpunkt der erfassten Beziehung 'Hat Block' hat eine unvereinbare modellierte Subjektart. Die Quelle muss ein Produkt- oder Katalogsubjekt und das Ziel ein Blocksubjekt sein.")),
+            Verdict::Unknown => (CheckStatus::UnverifiedBasis, copy("The endpoints of the 'Has block' relationship cannot be established from unique, explicitly mapped subjects within the review budget.", "Die Endpunkte der Beziehung 'Hat Block' lassen sich nicht anhand eindeutiger, ausdrücklich zugeordneter Subjekte innerhalb des Prüfbudgets bestimmen.")),
         };
         report.push(assess(format!("iso16757.4.4.3.blockLink.{}", relation.id), "4", "4.4.3", subject(&relation.id, format!("dictionary.relationships[id={}]", relation.id), &relation.id, &relation.id), copy("Dictionary block relationship", "Wörterbuch-Blockbeziehung"), explanation, status, q_dim(0.0), q_dim(0.0), Vec::new()));
-        if budget == 0 { break; }
     }
 }
 

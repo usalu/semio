@@ -34,7 +34,8 @@ pub(super) fn control_perimeter(position: semio_s_artifact_norm_en1992_model::Co
     let (cx, cy) = match position {
         semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => (span - c1 / 2.0, 0.0),
         semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => (span - c1 / 2.0, span / 2.0 - c2 / 2.0),
-        _ => (span / 2.0, 0.0),
+        semio_s_artifact_norm_en1992_model::ColumnPosition::Interior => (span / 2.0, 0.0),
+        semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => return Vec::new(),
     };
     let (hw, hd, k) = (c1 / 2.0, c2 / 2.0, 2.0 * d);
     let corners = [(cx + hw, cy + hd, 0.0), (cx - hw, cy + hd, FRAC_PI_2), (cx - hw, cy - hd, 2.0 * FRAC_PI_2), (cx + hw, cy - hd, 3.0 * FRAC_PI_2)];
@@ -48,7 +49,7 @@ pub(super) fn control_perimeter(position: semio_s_artifact_norm_en1992_model::Co
     let ring = match position {
         semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => clip(&ring, |q| span - q.0),
         semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => clip(&clip(&ring, |q| span - q.0), |q| span / 2.0 - q.1),
-        _ => ring,
+        semio_s_artifact_norm_en1992_model::ColumnPosition::Interior | semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => ring,
     };
     ring.into_iter().filter(|&(x, y)| !wedges.iter().any(|w| w.contains((x - cx, y - cy)))).map(|(x, y)| PerimeterPoint { x, y, lever: ((x - cx) / (hw + k).max(1e-9)).clamp(-1.0, 1.0) }).collect()
 }

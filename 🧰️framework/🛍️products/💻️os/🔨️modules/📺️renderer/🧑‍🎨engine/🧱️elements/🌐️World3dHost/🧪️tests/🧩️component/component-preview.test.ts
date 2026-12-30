@@ -1,3 +1,4 @@
+import { presentComponentSample } from "./present-component-sample.ts";
 import { expect, test } from "bun:test";
 import { BufferAttribute, BufferGeometry, Group, Mesh, Quaternion, Vector3 } from "three";
 import { bindWorldComponentVertices, createWorldComponentPreview } from "../../🧱️instance-layers/🧬️component-preview/🟦️.ts";
@@ -13,10 +14,10 @@ test("component preview moves all selected samples without changing shared geome
   root.add(edited);
   const preview = createWorldComponentPreview(fixture.selected);
   const [dx, dy, dz] = fixture.translation;
-  preview.update(root, { kind: "translate", dx: dx!, dy: dy!, dz: dz! }, [0, 0, 0]);
+  presentComponentSample(preview, root, { kind: "translate", dx: dx!, dy: dy!, dz: dz! }, [0, 0, 0]);
   expect(Array.from(edited.geometry.getAttribute("position").array)).toEqual(fixture.expected);
   expect(Array.from(other.geometry.getAttribute("position").array)).toEqual(fixture.positions);
-  preview.update(root, null, [0, 0, 0]);
+  presentComponentSample(preview, root, null, [0, 0, 0]);
   expect(Array.from(edited.geometry.getAttribute("position").array)).toEqual(fixture.positions);
   preview.dispose();
   expect(edited.geometry).toBe(geometry);
@@ -36,7 +37,7 @@ test("component preview applies absolute world rotation around the pivot", () =>
   const rotation = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2);
   const expected = originalWorld.clone().applyQuaternion(rotation);
   const preview = createWorldComponentPreview([7]);
-  preview.update(root, { kind: "rotate", qx: rotation.x, qy: rotation.y, qz: rotation.z, qw: rotation.w }, [0, 0, 0]);
+  presentComponentSample(preview, root, { kind: "rotate", qx: rotation.x, qy: rotation.y, qz: rotation.z, qw: rotation.w }, [0, 0, 0]);
   const actual = new Vector3().fromBufferAttribute(mesh.geometry.getAttribute("position"), 0).applyMatrix4(mesh.matrixWorld);
   expect(actual.distanceTo(expected)).toBeLessThan(1e-6);
   preview.dispose();

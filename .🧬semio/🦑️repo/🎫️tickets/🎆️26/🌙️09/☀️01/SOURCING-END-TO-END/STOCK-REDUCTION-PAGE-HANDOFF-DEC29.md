@@ -1,0 +1,9 @@
+# Stock reduction page handoff
+
+Source preflight verified `ArtifactOriginalOperationBytes` is exported by operation-wire, the outer Store's explicit `prepared_operation_wire` list, and kernel `os_store`; its admitted paged writer consumes a real `RetainedOwnedProjection`, reports `RetainedCloneStep`, and closes via its own effect. `StockReductionPages` holds the pair root while that writer and its leaf return, then forwards the root close/control/recovery. The prior worksheet's note that no consumer handoff exists is superseded below.
+
+The operation writer now quotes the actual paged-list lookup depth and work and reads one occupied source byte under a retained effect. A held stock quote moves only its complete matching page owner and exact pair-root alias into `StockReductionPageHandoff`; insufficient grant or foreign pair leaves both input and output slots untouched. The handoff preserves that same writer and root while its cursor advances one byte per funded turn, and closes the real writer/pages before its original root. This is a byte-consumer owner, not mutation publication, archive reservation or an end-to-end importer.
+
+The authored real pair law covers foreign and denied handoff, denied read, full real ordinal byte parity against `OpBinary::encode_op`, shared-root close after consumption, and early cancellation of the other fixture. The independent language-neutral three-case Buffer/lodash oracle passed nine assertions; it checks expected transfer/identity behavior, not Rust. No native compile or law was run. Sole-owner original-control delivery, pending recovery and any consumer publication remain unverified.
+
+A coarse non-test operation-wire walk reports 17 files, 205,327 bytes and 1,904 physical lines below its declared 32-file, 262,144-byte and 4,000-active-line boundary; this is not the governed boundary check.

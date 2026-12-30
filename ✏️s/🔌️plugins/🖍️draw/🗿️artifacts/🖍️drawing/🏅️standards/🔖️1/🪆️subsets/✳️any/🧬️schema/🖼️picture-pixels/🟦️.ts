@@ -204,6 +204,7 @@ export function cachedPicture(key:Uint8Array,longestSide?:number):PixelImage|und
 }
 
 function keep(key:Uint8Array,longestSide:number|undefined,image:PixelImage):void{
+ if(image.pixels.length>CACHE_BYTES)return;
  const entry=entryKey(key,longestSide);
  cache.delete(entry);
  cache.set(entry,image);
@@ -235,7 +236,7 @@ const nothing=():RetainedCloneProgress=>({copiedItems:0,copiedBytes:0,retainedCa
  */
 export class AssetPixelsJob{
  private readonly key:Uint8Array;private readonly longestSide:number|undefined;private readonly orientation:Orientation;
- private png:PngDecodeJob|undefined;private jpeg:JpegDecodeJob|undefined;private image:PixelImage|undefined;private output:PixelImage|undefined;
+ private png:PngDecodeJob|undefined;private jpeg:JpegDecodeJob|undefined;private image:PixelImage|undefined;private output:PixelImage|undefined;private resultImage:PixelImage|undefined;
  private extent={width:0,height:0};private at=0;private phase=0;private cancelled=false;
  constructor(asset:DrawingImageAsset,longestSide?:number){
   const data=pictureOriginal(asset),info=probePicture(data);
@@ -311,7 +312,7 @@ export class AssetPixelsJob{
    for(let channel=0;channel<3;channel++)output.pixels[this.at*4+channel]=alpha===0?0:Math.floor((sum[channel]!+Math.floor(alpha/2))/alpha);
    output.pixels[this.at*4+3]=Math.floor((alpha+Math.floor(count/2))/count);
   }
-  if(++this.at===output.width*output.height){keep(this.key,this.longestSide,output);this.image=undefined;this.output=undefined;this.phase=4;}
+  if(++this.at===output.width*output.height){keep(this.key,this.longestSide,output);this.resultImage=output;this.image=undefined;this.output=undefined;this.phase=4;}
  }
  /** 👣️ Runs as many units as the grant admits. */
  advance(grant:RetainedCloneGrant):{progress:PixelsProgress;receipt:RetainedCloneProgress}{
@@ -327,7 +328,7 @@ export class AssetPixelsJob{
   return {progress:{completed:this.at,total:this.extent.width*this.extent.height,done:this.phase===4},receipt};
  }
  /** 🏁️ The upright pixels once the job is done. */
- result():PixelImage|undefined{return this.phase===4?cachedPicture(this.key,this.longestSide):undefined;}
+ result():PixelImage|undefined{return this.phase===4?this.resultImage:undefined;}
  /** 🛑️ Drops the retained decoder and pixels; a later advance is refused. */
- cancel():void{this.cancelled=true;this.jpeg?.cancel();this.png?.cancel();this.jpeg=undefined;this.png=undefined;this.image=undefined;this.output=undefined;}
+ cancel():void{this.cancelled=true;this.jpeg?.cancel();this.png?.cancel();this.jpeg=undefined;this.png=undefined;this.image=undefined;this.output=undefined;this.resultImage=undefined;}
 }

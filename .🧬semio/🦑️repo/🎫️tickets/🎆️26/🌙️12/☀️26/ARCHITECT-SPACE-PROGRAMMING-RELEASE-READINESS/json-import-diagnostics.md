@@ -1,0 +1,3 @@
+# JSON import diagnostics
+
+The browser JSON merge path treated a present non-array register as an empty register and silently reported zero changes; it also ignored non-string schema discriminators. It now emits an existing localized BadValue diagnostic for each malformed register and refuses a non-string schema. The caller retains the original document and receives the diagnostic through the existing import notice. A neutral fixture covers null, string, number, object and empty arrays plus invalid schema types. Ajv validated the expected types against the canonical schema (one Bun test, nine assertions, run 20261226T220018899Z-6605-1jrbo0). A Rust test exercises the actual importer and unchanged snapshot; it was not run because native Cargo was excluded.

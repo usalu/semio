@@ -1,0 +1,20 @@
+{
+  "html": "<div>Hello <strong>bold</strong> <a href=\"https://example.org/\">link</a><script>bad()</script></div>",
+  "text": "Hello bold link",
+  "runs": [
+    {
+      "text": "Hello "
+    },
+    {
+      "text": "bold",
+      "bold": true
+    },
+    {
+      "text": " "
+    },
+    {
+      "text": "link",
+      "link": "https://example.org/"
+    }
+  ]
+}

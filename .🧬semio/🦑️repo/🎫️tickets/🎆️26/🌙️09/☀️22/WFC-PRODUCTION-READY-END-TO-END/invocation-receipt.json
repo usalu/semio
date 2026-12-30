@@ -1,0 +1,15 @@
+{
+  "sequence": 71,
+  "cases": [
+    {
+      "id": "synchronous-noop",
+      "frame": true,
+      "accepted": true
+    },
+    {
+      "id": "missing-frame",
+      "frame": false,
+      "accepted": false
+    }
+  ]
+}

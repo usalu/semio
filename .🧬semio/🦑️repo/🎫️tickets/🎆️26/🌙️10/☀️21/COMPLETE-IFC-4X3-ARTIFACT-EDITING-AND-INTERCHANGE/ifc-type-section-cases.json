@@ -1,0 +1,46 @@
+{
+  "placed": {
+    "bounds": {
+      "min": [
+        -10,
+        -20,
+        -30
+      ],
+      "max": [
+        10,
+        20,
+        30
+      ]
+    },
+    "axis": "z",
+    "side": "negative",
+    "offset": 4
+  },
+  "type": {
+    "bounds": {
+      "min": [
+        2,
+        5,
+        8
+      ],
+      "max": [
+        6,
+        9,
+        12
+      ]
+    },
+    "axis": "x",
+    "side": "positive",
+    "offset": 4
+  },
+  "inside": [
+    5,
+    7,
+    10
+  ],
+  "outside": [
+    3,
+    7,
+    10
+  ]
+}

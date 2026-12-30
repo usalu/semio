@@ -1,0 +1,98 @@
+[
+  {
+    "name": "cube-square",
+    "kind": "placed",
+    "width": 1000,
+    "height": 1000,
+    "yaw": 0.7,
+    "pitch": 0.5,
+    "min": [
+      -10,
+      -10,
+      -10
+    ],
+    "max": [
+      10,
+      10,
+      10
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 10
+  },
+  {
+    "name": "cube-portrait",
+    "kind": "visibility",
+    "width": 500,
+    "height": 1000,
+    "yaw": 0,
+    "pitch": 0,
+    "min": [
+      -10,
+      -10,
+      -10
+    ],
+    "max": [
+      10,
+      10,
+      10
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 10
+  },
+  {
+    "name": "cube-landscape",
+    "kind": "isolation",
+    "width": 1200,
+    "height": 500,
+    "yaw": 1.5707963267948966,
+    "pitch": 0,
+    "min": [
+      -10,
+      -10,
+      -10
+    ],
+    "max": [
+      10,
+      10,
+      10
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 10
+  },
+  {
+    "name": "type-offset",
+    "kind": "type",
+    "width": 1000,
+    "height": 800,
+    "yaw": 0.7,
+    "pitch": 0.5,
+    "min": [
+      12,
+      15,
+      4
+    ],
+    "max": [
+      20,
+      25,
+      12
+    ],
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "radius": 20
+  }
+]

@@ -1,0 +1,5 @@
+{
+  "mutation": "changeEmbWallMobilisation",
+  "id": "ewall-E1",
+  "passiveMobilisation": 0.6
+}

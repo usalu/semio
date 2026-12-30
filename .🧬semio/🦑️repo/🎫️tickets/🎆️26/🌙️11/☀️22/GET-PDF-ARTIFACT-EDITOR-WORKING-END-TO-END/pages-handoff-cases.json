@@ -1,0 +1,75 @@
+{
+  "entry": "<script type='module' src='./bundle%20entry.js?v=1#boot'></script><link rel='stylesheet' href='/styles.css'><link rel='icon' href='https://example.com/favicon.ico'>",
+  "assets": {
+    "bundle entry.js": "export const version = 1",
+    "styles.css": ":root { color-scheme: light dark }"
+  },
+  "preserved": {
+    "README.md": "# Site",
+    "keep.txt": "user file",
+    ".github/workflows/pages.yml": "name: Pages"
+  },
+  "broken": {
+    "entry": "<script type='module' src='./missing.js'></script>",
+    "path": "missing.js"
+  },
+  "replacement": {
+    "entry": "<script type='module' src='./next.js'></script>",
+    "assets": {
+      "next.js": "export const version = 2"
+    }
+  },
+  "portablePaths": {
+    "valid": [
+      "assets/LPT0.js",
+      "assets/COM10.woff2",
+      "assets/Site.ts",
+      "assets/café.js"
+    ],
+    "reserved": [
+      "assets/CON.txt",
+      "assets/COM¹.js",
+      "AUX/data.css",
+      "assets/PRN .txt",
+      "data/NUL",
+      "CONOUT$.dat"
+    ],
+    "collisions": [
+      [
+        "Assets/item.js",
+        "assets/other.js"
+      ],
+      [
+        "assets/café.js",
+        "assets/café.js"
+      ],
+      [
+        "assets/shell.js",
+        "assets/SHELL.js"
+      ]
+    ],
+    "oversized": {
+      "component": "📖",
+      "repeat": 65
+    }
+  },
+  "retention": {
+    "releases": [
+      { "index.html": "<script src='/🧶️bundles/app-AAAAAAAA.js'></script>", "🧶️bundles/app-AAAAAAAA.js": "one", "🧶️bundles/✍️editor/engine-AAAAAAAA.wasm": "engine one", "🧶️bundles/shared-SSSSSSSS.css": "shared", "plain.js": "one" },
+      { "index.html": "<script src='/🧶️bundles/app-BBBBBBBB.js'></script>", "🧶️bundles/app-BBBBBBBB.js": "two", "🧶️bundles/shared-SSSSSSSS.css": "shared" },
+      { "index.html": "<script src='/🧶️bundles/app-CCCCCCCC.js'></script>", "🧶️bundles/app-CCCCCCCC.js": "three", "🧶️bundles/shared-SSSSSSSS.css": "shared" }
+    ],
+    "steps": [
+      { "release": 0, "bundles": ["app-AAAAAAAA.js", "shared-SSSSSSSS.css", "✍️editor/engine-AAAAAAAA.wasm"], "retained": [] },
+      { "release": 1, "bundles": ["app-AAAAAAAA.js", "app-BBBBBBBB.js", "shared-SSSSSSSS.css", "✍️editor/engine-AAAAAAAA.wasm"], "retained": ["app-AAAAAAAA.js", "✍️editor/engine-AAAAAAAA.wasm"] },
+      { "release": 1, "bundles": ["app-AAAAAAAA.js", "app-BBBBBBBB.js", "shared-SSSSSSSS.css", "✍️editor/engine-AAAAAAAA.wasm"], "retained": ["app-AAAAAAAA.js", "✍️editor/engine-AAAAAAAA.wasm"] },
+      { "release": 2, "bundles": ["app-BBBBBBBB.js", "app-CCCCCCCC.js", "shared-SSSSSSSS.css"], "retained": ["app-BBBBBBBB.js"] },
+      { "release": 1, "bundles": ["app-BBBBBBBB.js", "app-CCCCCCCC.js", "shared-SSSSSSSS.css"], "retained": ["app-CCCCCCCC.js"] }
+    ]
+  },
+  "domain": {
+    "original": "pdf.semio-tech.com\n",
+    "normalized": "pdf.semio-tech.com",
+    "different": "different.semio-tech.com"
+  }
+}

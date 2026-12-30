@@ -1,0 +1,5 @@
+# BRep spline preview frozen error
+
+The frozen `150b2e7cf007` spline preview destructures `bezier_spans_within` as `(mut segment, s0, s1)`, producing the reported E0308/E0599/E0369 errors. The current live peer-authored source already uses `(s0, s1, mut segment)`, matching the current `curve_ops::bezier_spans_within` return type `Vec<(f64, f64, RationalBezier3)>`. It retains the start and end subdivisions and bounded flattening. `Curve3::to_nurbs` clones the original knots, controls and weights for the Nurbs variant, preserving native normalized parameter coordinates. No product file was edited in this audit.
+
+Neutral `wfc-brep-span-fixture.json` and `wfc-brep-span-check.py` use independent exact rational arithmetic to check the trim-ratio examples and check the live source/API tuple declarations. Run `20261228T132724612Z-73919-0yojcv` passed. This is static and arithmetic evidence, not Rust compilation, full rational-curve behavior, or a fresh-cut acceptance. The old held snapshot still fails and a fresh managed cut must include the live repair.

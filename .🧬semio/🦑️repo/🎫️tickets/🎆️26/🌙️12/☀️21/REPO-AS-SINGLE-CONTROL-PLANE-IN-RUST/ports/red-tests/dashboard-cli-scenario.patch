@@ -1,0 +1,102 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/🧪️tests/🔬️unit/🦀️.rs
+index b93d42a..51fb548 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/🧪️tests/🔬️unit/🦀️.rs
+@@ -89,9 +89,97 @@ fn every_scenario_of_the_cli_feature_is_proved_by_a_test() {
+         ("A command id or a group id names the live session", &["a_handle_is_a_session_id_a_group_a_command_or_a_unique_part_and_never_a_position"]),
+         ("A position in a listing is no handle", &["a_handle_is_a_session_id_a_group_a_command_or_a_unique_part_and_never_a_position"]),
+         ("Running the same command again reuses the live task", &["a_running_task_is_the_launch_asked_for_when_command_words_and_chosen_parameters_agree"]),
++        ("A finished task is run attached to its exit code and stays addressable by command", &["a_finished_task_runs_attached_to_its_exit_code_and_stays_addressable_by_command"]),
+     ]);
+ }
+ 
++const VERB: &str = "SEMIO_CLI_TEST_VERB";
++const WORKSPACE: &str = "SEMIO_CLI_TEST_WORKSPACE";
++
++/// 🎬️ Runs one verb as a process of its own when another test asks for it, so that its streams and exit code are those a developer sees.
++#[test]
++fn a_verb_process_of_the_cli_tests() {
++    let Ok(line) = std::env::var(VERB) else { return };
++    let root = PathBuf::from(std::env::var(WORKSPACE).unwrap());
++    let words = words(&line);
++    let (name, argv) = words.split_first().unwrap();
++    let code = match name.as_str() {
++        "run" => run(&root, argv, &voice()),
++        "logs" => logs(&root, argv, &voice()),
++        "open" => open(&root, argv, &voice()),
++        "tasks" => tasks(&root, argv, &voice()),
++        other => act(&root, other, argv, &voice()),
++    };
++    std::io::stdout().flush().unwrap();
++    std::process::exit(code);
++}
++
++fn verb(root: &Path, line: &str) -> (Option<i32>, String, String) {
++    let output = std::process::Command::new(std::env::current_exe().unwrap()).args(["--exact", "tests::a_verb_process_of_the_cli_tests", "--nocapture", "--quiet"]).env(VERB, line).env(WORKSPACE, root).output().unwrap();
++    (output.status.code(), String::from_utf8_lossy(&output.stdout).into_owned(), String::from_utf8_lossy(&output.stderr).into_owned())
++}
++
++/// 🏠️ A temporary workspace with the given tools, served by a daemon on a thread of the test until it is dropped.
++struct Served { root: PathBuf, running: std::sync::Arc<AtomicBool>, thread: Option<std::thread::JoinHandle<std::io::Result<()>>> }
++
++impl Served {
++    fn start(tools: serde_json::Value) -> Self {
++        let root = std::path::absolute(std::env::var("SEMIO_TEST_ARTIFACT_DIR").expect("caller-owned test artifacts")).unwrap().join(format!("cl-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
++        std::fs::create_dir_all(&root).unwrap();
++        let root = ipc::canonical_path(&root);
++        std::fs::write(root.join("package.json"), serde_json::json!({"name":"journey"}).to_string()).unwrap();
++        std::fs::write(root.join("📋️project.json"), serde_json::json!({"name":"w","targets":{},"metadata":{"semio":{"dashboard":{"tools":tools}}}}).to_string()).unwrap();
++        let running = std::sync::Arc::new(AtomicBool::new(true));
++        let (served, flag) = (root.clone(), running.clone());
++        let thread = std::thread::spawn(move || dashboard_daemon::lifecycle::serve(&served, &flag));
++        let deadline = Instant::now() + Duration::from_secs(10);
++        while Connection::connect(&root).is_err() {
++            assert!(!thread.is_finished() && Instant::now() < deadline, "the daemon did not come up");
++            std::thread::sleep(Duration::from_millis(20));
++        }
++        Self { root, running, thread: Some(thread) }
++    }
++}
++
++impl Drop for Served {
++    fn drop(&mut self) {
++        self.running.store(false, std::sync::atomic::Ordering::SeqCst);
++        if let Some(thread) = self.thread.take() { let _ = thread.join(); }
++        let _ = std::fs::remove_dir_all(&self.root);
++    }
++}
++
++#[test]
++fn a_finished_task_runs_attached_to_its_exit_code_and_stays_addressable_by_command() {
++    let program = "require('fs').appendFileSync('runs','x');console.log('hello from the cli');process.exit(7)";
++    let served = Served::start(serde_json::json!([{"id":"hello","command":["node","-e",program]}]));
++    let runs = || std::fs::read_to_string(served.root.join("runs")).unwrap_or_default();
++
++    let (code, out, err) = verb(&served.root, "run tool:w/hello");
++    assert_eq!(code, Some(7), "the exit code is the command's: {err}");
++    assert!(out.contains("hello from the cli"), "its output is printed: {out}");
++    assert_eq!(runs(), "x");
++
++    let (code, out, err) = verb(&served.root, "logs tool:w/hello");
++    assert_eq!(code, Some(0), "{err}");
++    assert!(out.contains("hello from the cli"), "{out}");
++
++    let (code, _, err) = verb(&served.root, "open tool:w/hello --print");
++    assert_eq!(code, Some(2), "{err}");
++    assert!(err.contains("has no ready address"), "{err}");
++
++    let (code, out, err) = verb(&served.root, "restart tool:w/hello");
++    assert_eq!(code, Some(0), "an ended task is restarted by its command id: {err}");
++    let handle = out.lines().find_map(|line| line.split_once('\t')).map(|(handle, _)| handle.to_string()).expect("the restarted task is printed");
++    let deadline = Instant::now() + Duration::from_secs(10);
++    while runs() != "xx" && Instant::now() < deadline { std::thread::sleep(Duration::from_millis(20)); }
++    assert_eq!(runs(), "xx", "the command ran a second time");
++
++    let (code, out, err) = verb(&served.root, "tasks");
++    assert_eq!(code, Some(0), "{err}");
++    assert!(out.lines().any(|line| line.starts_with(&format!("{handle}\t"))), "{out}");
++}
++
+ fn session(id: &str, command: &str, status: SessionStatus, started: u64, group: Option<&str>) -> SessionInfo {
+     SessionInfo { session_id: id.into(), status, started_ms: started, group: group.map(str::to_string), command: SessionCommand { command_id: command.into(), ..Default::default() }, ..Default::default() }
+ }

@@ -1,0 +1,72 @@
+[
+  {
+    "case": "authored",
+    "source": "original",
+    "body": "original",
+    "tag": 2,
+    "spec": "authored",
+    "complete": true,
+    "open": true,
+    "expected": true
+  },
+  {
+    "case": "foreign original",
+    "source": "foreign",
+    "body": "original",
+    "tag": 2,
+    "spec": "authored",
+    "complete": true,
+    "open": true,
+    "expected": false
+  },
+  {
+    "case": "foreign body",
+    "source": "original",
+    "body": "foreign",
+    "tag": 2,
+    "spec": "authored",
+    "complete": true,
+    "open": true,
+    "expected": false
+  },
+  {
+    "case": "changed ordinal",
+    "source": "original",
+    "body": "original",
+    "tag": 3,
+    "spec": "authored",
+    "complete": true,
+    "open": true,
+    "expected": false
+  },
+  {
+    "case": "changed specification",
+    "source": "original",
+    "body": "original",
+    "tag": 2,
+    "spec": "foreign",
+    "complete": true,
+    "open": true,
+    "expected": false
+  },
+  {
+    "case": "incomplete",
+    "source": "original",
+    "body": "original",
+    "tag": 2,
+    "spec": "authored",
+    "complete": false,
+    "open": true,
+    "expected": false
+  },
+  {
+    "case": "closed",
+    "source": "original",
+    "body": "original",
+    "tag": 2,
+    "spec": "authored",
+    "complete": true,
+    "open": false,
+    "expected": false
+  }
+]

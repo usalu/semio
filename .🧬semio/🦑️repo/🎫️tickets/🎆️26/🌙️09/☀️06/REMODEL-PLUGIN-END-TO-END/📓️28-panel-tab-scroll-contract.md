@@ -1,0 +1,5 @@
+# Panel tab scroll contract
+
+The strict diagnostics were two callers passing an explicit selected tab to the focus-only `revealScrollFocus`. JavaScript ignored that second argument, so an active but unfocused tab could remain clipped after selection or resizing. The shared viewport geometry now exposes `revealScrollTarget` for an explicit descendant; `revealScrollFocus` retains its existing focus-only behavior through it. Both PanelTabBar callers use the explicit target. The helper stays confined to the given viewport and respects its scroll padding.
+
+The existing overflow fixture still expected a removed select menu; it now verifies the current scroll arrow and actual tab selection. Two DOM cases independently place the active tab outside the viewport, checking selection and resize both reveal it without stealing focus. The selection case failed before the production change. Overflow and wrapped tab suites passed 13/13. A managed standalone strict TypeScript check of PanelTabBar and its dependencies passed with ES2023, DOM and bundler resolution. No broad graph or browser was run.

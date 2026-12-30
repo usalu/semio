@@ -1,0 +1,17 @@
+const assert = require("node:assert/strict");
+const Ajv = require("ajv");
+const base = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🧫️fixtures/";
+const law = require(base + "🚦️two-callers/🔣️.json").sameKey;
+const source = require(base + "♻️evaluation-capacity/🔣️.json");
+const schema = { type: "object", required: ["neuronId","operatorId","inputJson","dependencyJson","nodeHash","resume","windowId","windowKindId","operatorVersion","roundUnits"], properties: { neuronId:{type:"string",minLength:1}, operatorId:{type:"string",minLength:1}, inputJson:{type:"string"}, dependencyJson:{type:"string"}, nodeHash:{type:"integer",minimum:0}, resume:{type:"boolean"}, windowId:{type:"string",minLength:1}, windowKindId:{type:"string",minLength:1}, operatorVersion:{type:"string"}, extensionId:{type:"string"}, roundUnits:{type:"integer",minimum:1} }, additionalProperties:false };
+const initial = { neuronId:"stepped", operatorId:source.operatorId, inputJson:JSON.stringify(source.output), dependencyJson:"", nodeHash:source.coldNodeHash, resume:false, windowId:law.windowA, windowKindId:law.windowKindId, operatorVersion:law.operatorVersion, extensionId:"test", roundUnits:law.roundUnits };
+const second = {...initial, windowId:law.windowB};
+const compact = {...initial, resume:true, inputJson:"", dependencyJson:""};
+const validate = new Ajv({allErrors:true}).compile(schema);
+for (const value of [initial, second, compact]) assert.equal(validate(value), true, JSON.stringify(validate.errors));
+assert.notEqual(initial.windowId, second.windowId);
+assert.equal(initial.nodeHash, second.nodeHash);
+assert.equal(initial.operatorId, second.operatorId);
+assert.notEqual(initial.nodeHash, law.missingHash);
+assert.ok(law.operatorSteps > 1 && law.maximumRounds > law.operatorSteps);
+console.log("AJV accepted initial and compact wire fixtures; equal job key, distinct windows.");

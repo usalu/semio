@@ -1,0 +1,79 @@
+[
+  {
+    "origin": false,
+    "state": null,
+    "target": null,
+    "committed": false,
+    "decision": "closed"
+  },
+  {
+    "origin": false,
+    "state": "running",
+    "target": null,
+    "committed": false,
+    "decision": "refused"
+  },
+  {
+    "origin": true,
+    "state": "pending",
+    "target": null,
+    "committed": false,
+    "decision": "request"
+  },
+  {
+    "origin": true,
+    "state": "running",
+    "target": null,
+    "committed": false,
+    "decision": "request"
+  },
+  {
+    "origin": true,
+    "state": "running",
+    "target": "cancelled",
+    "committed": false,
+    "decision": "retire"
+  },
+  {
+    "origin": true,
+    "state": "cancelled",
+    "target": null,
+    "committed": false,
+    "decision": "retire"
+  },
+  {
+    "origin": true,
+    "state": "running",
+    "target": null,
+    "committed": true,
+    "decision": "refused"
+  },
+  {
+    "origin": true,
+    "state": "ready",
+    "target": null,
+    "committed": false,
+    "decision": "refused"
+  },
+  {
+    "origin": true,
+    "state": "fault",
+    "target": null,
+    "committed": false,
+    "decision": "refused"
+  },
+  {
+    "origin": true,
+    "state": "running",
+    "target": "fault",
+    "committed": false,
+    "decision": "refused"
+  },
+  {
+    "origin": true,
+    "state": "cancelled",
+    "target": "ready",
+    "committed": false,
+    "decision": "refused"
+  }
+]

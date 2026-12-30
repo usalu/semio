@@ -1,0 +1,47 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
+index 10a94d3396f8e68b7ad39fb3e2860fe80cd8d822..1e355efbc58a0faaef73b102e402e2c713bcc2d2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
+@@ -229,7 +229,7 @@ export async function connectHostV1({implementation,identify,environment=process
+   if(!owner)return;
+   const existing=await attach(initial,false);if(existing)return existing;
+   owner.verify();onProgress({phase:"start",done:0,total:1,message:say("host-start",{})});signal?.throwIfAborted();owner.verify();
+-  started=true;const waiting=startingServiceV1(runtime.directory,runtime.tag,{maximumAge:2*policy.startCeilingMilliseconds});handle=waiting??await spawnService({runtime,implementation,environment});mine=waiting===undefined;
++  started=true;const waiting=startingServiceV1(runtime.exits,runtime.tag,{maximumAge:2*policy.startCeilingMilliseconds});handle=waiting??await spawnService({runtime,implementation,environment});mine=waiting===undefined;
+  };
+  const older=async(due,early=false)=>{
+   const lane=due?1:0;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🤝️handover/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🤝️handover/🟦️.ts
+index a64059c2ceea376c00a0885a871d63ae4f5f78ab..94a6236cbe1cf80f80c0c17e290e3117ce010e06 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🤝️handover/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🤝️handover/🟦️.ts
+@@ -99,9 +99,9 @@ test("startup follows a verified sealed successor or recomputes the original liv
+ test("a client following a replaced generation joins a sealed successor instead of refusing, and the end text of a hand-over is whole",async()=>{
+  const {successorSpawnV1}=await import("../../../🧭️invocation/🛰️plan/🟦️.ts"),{serviceEndMessageV1}=await import("../../🚪️client/🪦️service-end/🟨️.mjs"),{default:Ajv}=await import("ajv"),{Database}=await import("bun:sqlite"),cases=(await import("./📡️follow.json")).default,schema=(await import("./📡️follow-schema.json")).default;
+  expect(new Ajv().validate(schema,cases)).toBe(true);const db=new Database(":memory:"),oracle=db.query("SELECT CASE WHEN ? THEN 1 WHEN ? THEN 1 ELSE 0 END AS alive");
+- const grace=60000,original="a".repeat(64),successor="b".repeat(64),runtime={directory:"/d",tag:"t"};
++ const grace=60000,original="a".repeat(64),successor="b".repeat(64),runtime={exits:"/d/exits",tag:"t"};
+  for(const row of cases){
+-  const spawned:string[]=[],clock={at:1000},spawn=successorSpawnV1({original,sealed:row.sealed,spawn:(options:{implementation:string})=>{spawned.push(options.implementation);return"spawned";},starting:()=>(row as {startRow?:boolean}).startRow?{alive:()=>true}:undefined,graceMilliseconds:grace,now:()=>clock.at});
++  const spawned:string[]=[],clock={at:1000},spawn=successorSpawnV1({original,sealed:row.sealed,spawn:(options:{implementation:string})=>{spawned.push(options.implementation);return"spawned";},starting:rows=>rows===runtime.exits&&(row as {startRow?:boolean}).startRow?{alive:()=>true}:undefined,graceMilliseconds:grace,now:()=>clock.at});
+   const asked=row.asked==="original"?original:successor,handle=spawn({implementation:asked,runtime});
+   if(row.action==="spawn"){expect(handle,row.name).toBe("spawned");expect(spawned,row.name).toEqual([asked]);continue;}
+   expect(spawned,row.name).toEqual([]);clock.at+=(row as {elapsed:number}).elapsed;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🛰️plan/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🛰️plan/🟦️.ts
+index a04783b1dd50cf2282630c9f308b98da241ac0d7..3b2e751ab02f98bfa8519f7be55a0b7090106a66 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🛰️plan/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🛰️plan/🟦️.ts
+@@ -139,11 +139,11 @@ const SEALED_DIGEST_V1=/^[0-9a-f]{64}$/u;
+ 
+ /** 🤝️ What a client does when the service it asks for is not the one it started with: the original implementation is started as asked; a successor of a live tree is started by the same command, which runs the current files and so the successor itself; a successor of a sealed door cannot be started by a client that runs the old seal, so the client joins it instead: it waits as for a service another client started (the lock and the start rows serialise the starters, and a client of the new seal starts it), for `graceMilliseconds` or as long as a start row of the successor names a living process, and then reports the service as lost so the start is tried again, never a refusal for a race.
+  * @see ../../🏡️resident/🧪️tests/🤝️handover/📡️follow.json, ../../🏡️resident/🧾️exit-log/🟨️.mjs `startingServiceV1` */
+-export function successorSpawnV1({original,sealed,spawn,starting,graceMilliseconds,now=Date.now}:Readonly<{original:string;sealed:boolean;spawn:(options:any)=>any;starting:(directory:string,tag:string,options:{maximumAge:number})=>{alive:()=>boolean}|undefined;graceMilliseconds:number;now?:()=>number}>):(options:{implementation:string;runtime?:{directory:string;tag:string};[key:string]:unknown})=>any{
++export function successorSpawnV1({original,sealed,spawn,starting,graceMilliseconds,now=Date.now}:Readonly<{original:string;sealed:boolean;spawn:(options:any)=>any;starting:(directory:string,tag:string,options:{maximumAge:number})=>{alive:()=>boolean}|undefined;graceMilliseconds:number;now?:()=>number}>):(options:{implementation:string;runtime?:{exits:string;tag:string};[key:string]:unknown})=>any{
+  return options=>{
+   if(options.implementation===original||!sealed)return spawn(options);
+   const began=now(),runtime=options.runtime;
+-  return{alive:()=>now()-began<graceMilliseconds||(runtime!==undefined&&starting(runtime.directory,runtime.tag,{maximumAge:2*graceMilliseconds})?.alive()===true)};
++  return{alive:()=>now()-began<graceMilliseconds||(runtime!==undefined&&starting(runtime.exits,runtime.tag,{maximumAge:2*graceMilliseconds})?.alive()===true)};
+  };
+ }
+ 

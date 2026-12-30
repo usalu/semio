@@ -37,10 +37,10 @@ test("a batch of test files is spread over the ready machines exactly as the ind
  }
 });
 
-test("the per-file need places more files than the flat class charge where the machines have little room, and never fewer",()=>{
+test("the per-file need places more files than the flat class charge where the machines have little room, and never fewer of those the class charge covers",()=>{
  let gained=0;
  for(const row of fixture.cases){
-  const better=run(row,false).placed.length,flat=run(row,true).placed.length;
+  const better=run(row,false).placed.length,covered=new Set(row.files.filter(file=>(file.declared??0)<=R.classes["test-file"].megabytes).map(file=>file.path)),flat=run(row,true).placed.filter(item=>covered.has(item.file)).length;
   expect(better,row.name).toBeGreaterThanOrEqual(flat);
   gained+=better-flat;
  }

@@ -1,0 +1,15 @@
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs
+@@ -31,6 +31,12 @@
+ #[path="🏗️construction/🦀️.rs"]
+ mod construction;
+ pub use construction::{SessionConstructionCursor,SessionConstructionStep};
++#[path="🏗️box-session/🦀️.rs"]
++mod box_session;
++pub use box_session::{BoxSessionSource,BoxSessionTopology};
++#[path="🏗️box-publication/🦀️.rs"]
++mod box_publication;
++pub use box_publication::BoxSessionPublication;
+ #[path="♻️retention/🦀️.rs"]
+ mod retained_membership;
+ use retained_membership::SessionRetention;

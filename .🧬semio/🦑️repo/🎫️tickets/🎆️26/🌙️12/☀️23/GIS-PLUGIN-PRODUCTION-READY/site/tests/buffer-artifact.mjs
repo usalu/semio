@@ -16,7 +16,19 @@ const page = await context.newPage();
 page.setDefaultTimeout(15000);
 const canvas = page.locator("[data-surface-id=\"gis2d.play.composite\"] canvas[role=application]:visible");
 const selectAll = async (expected) => {
-  if (await canvas.count() !== 1) throw new Error("Expected one visible Editor map canvas");
+  const deadline = Date.now() + 15000;
+  let count;
+  while ((count = await canvas.count()) !== 1 && Date.now() < deadline) await page.waitForTimeout(100);
+  if (count !== 1) {
+    const evidence = await page.evaluate(() => ({
+      canvases: [...document.querySelectorAll("canvas")].map((node) => {
+        const rect = node.getBoundingClientRect(), surface = node.closest("[data-surface-id]");
+        return { role: node.getAttribute("role"), label: node.getAttribute("aria-label"), surface: surface?.getAttribute("data-surface-id"), rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }, visibility: getComputedStyle(node).visibility, display: getComputedStyle(node).display };
+      }),
+      status: [...document.querySelectorAll("[role=status],[role=alert]")].map((node) => node.textContent.trim()).filter(Boolean),
+    }));
+    throw new Error(`Expected one visible Editor map canvas; found ${count}: ${JSON.stringify(evidence)}`);
+  }
   await canvas.focus();
   if (!await canvas.evaluate((node) => document.activeElement === node)) throw new Error("Editor map did not receive focus");
   await page.keyboard.press("ControlOrMeta+a");

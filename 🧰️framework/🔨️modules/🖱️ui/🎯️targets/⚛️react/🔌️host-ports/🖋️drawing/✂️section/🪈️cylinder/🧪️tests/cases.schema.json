@@ -1,0 +1,43 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "origin",
+      "normal",
+      "accepted",
+      "minimumCorners"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "origin": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "number"
+        }
+      },
+      "normal": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "number"
+        }
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "minimumCorners": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  }
+}

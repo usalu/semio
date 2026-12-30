@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/set-portable-weather/schema.json",
+  "title": "SetPortableWeather",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "weatherLink",
+    "portableWeather"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "setPortableWeather"
+    },
+    "weatherLink": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/framework/schema/artifact-reference/link/schema.json"
+        }
+      ]
+    },
+    "portableWeather": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/snapshot/portable-weather/schema.json"
+        }
+      ]
+    }
+  },
+  "x-semio-energy-operation": {
+    "category": "compound-weather",
+    "labels": {
+      "en": "Set portable weather",
+      "de": "Portables Wetter setzen"
+    },
+    "semantics": {
+      "verb": "set",
+      "entity": "portable-weather",
+      "kind": "set-portable-weather",
+      "record": "SetPortableWeather"
+    },
+    "diagnostics": {
+      "invalid": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "The weather link and any retained capture must have complete identities."
+      },
+      "unchanged": {
+        "level": "warning",
+        "code": "mutation.no-op",
+        "message": "The weather selection and capture are already unchanged."
+      }
+    }
+  }
+}

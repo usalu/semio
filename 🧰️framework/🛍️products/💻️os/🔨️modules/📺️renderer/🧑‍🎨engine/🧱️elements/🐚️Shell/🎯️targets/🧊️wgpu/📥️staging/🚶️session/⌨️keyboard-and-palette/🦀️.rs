@@ -196,6 +196,7 @@ impl<'ctx> SessionCtx<'ctx> {
         self.windows.window_icon_overrides.remove(window_id);
         self.windows.window_title_overrides.remove(window_id);
         self.windows.action_panel_expanded.remove(window_id);
+        self.windows.window_control_mounts.retire(window_id);
         self.commands.search_possibles_open.remove(window_id);
         self.commands.search_highlight.remove(window_id);
         self.windows.measures_folded.remove(window_id);
@@ -232,6 +233,7 @@ impl<'ctx> SessionCtx<'ctx> {
         if !semio_renderer_wgpu_ui_engine::retained_ui_engine::request_ui_document_close(window_id) {
             return false;
         }
+        self.docs.revoke_native_window_scope(window_id);
         if !self.dock.dock.close_window(window_id) {
             return false;
         }
@@ -285,6 +287,33 @@ impl<'ctx> SessionCtx<'ctx> {
     }
 
     pub fn close_dock_window_and_arm(&mut self, window_id: &str, control_id: &str) -> bool {
+        if let Some(close) = self.capture_dock_window_close(window_id, control_id) {
+            return self.settle.reserve_window_close(close);
+        }
+        self.commit_dock_window_close(window_id, control_id)
+    }
+
+    /// 🎟️ Captures the live guest before committing a physical or authored layout close.
+    pub fn capture_dock_window_close(&self, window_id: &str, control_id: &str) -> Option<semio_renderer_wgpu_shell_surfaces::DeferredWindowClose> {
+        let window_kind_id = self.dock.dock.window_kind_id(window_id)?;
+        let session = self.docs.input_session(Some(window_id), self.plugins)?;
+        self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id)?;
+        let owner = (session.plugin_id.clone(), session.instance_id, session.app.id.clone());
+        Some(semio_renderer_wgpu_shell_surfaces::DeferredWindowClose {
+            window_id: window_id.into(), window_kind_id: window_kind_id.into(), owner, control_id: control_id.into(),
+        })
+    }
+
+    /// 🎯️ The queued close must still address the pane and guest that accepted it.
+    pub fn dock_window_retirement_event(&self, close: &semio_renderer_wgpu_shell_surfaces::DeferredWindowClose) -> Option<ActionDescriptor> {
+        if self.dock.dock.window_kind_id(&close.window_id) != Some(close.window_kind_id.as_str()) { return None; }
+        let session = self.docs.input_session(Some(&close.window_id), self.plugins)?;
+        if session.plugin_id != close.owner.0 || session.instance_id != close.owner.1 || session.app.id != close.owner.2 { return None; }
+        Some(semio_renderer_wgpu_shell_windows::window_host_event_action(&session.app.controller_id, &close.window_id, semio_framework::HOST_EVENT_KIND_RETIRING))
+    }
+
+    /// 🧹️ Removes the pane after its guest retirement event has completed.
+    pub fn commit_dock_window_close(&mut self, window_id: &str, control_id: &str) -> bool {
         if !self.close_dock_window(window_id) {
             return false;
         }

@@ -198,5 +198,7 @@
     "en1998.2.**",
     "en1998.2.bridge",
     false
-  ]
+  ],
+  [".pdelta.", "en1998.1.bldg.pdelta.s1", true],
+  [".pdelta.", "en1998.1.bldg.pdelta", false]
 ]

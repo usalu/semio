@@ -5,6 +5,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "bun:test";
+import { Document, NodeIO, TextureInfo } from "@gltf-transform/core";
+import { EXTMeshGPUInstancing, KHRLightsPunctual, KHRMaterialsVariants, KHRTextureTransform, type InstancedMesh, type Light, type MappingList, type Transform } from "@gltf-transform/extensions";
+import indexedExtensions from "./indexed-extensions.json";
 import { Box3, BoxGeometry, Group, Mesh, MeshStandardMaterial, type Object3D, PlaneGeometry, Quaternion, Vector3 } from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -12,7 +15,9 @@ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { applyDownloadMediaExportEffect } from "../../🟦️.ts";
-import { decodeMeshPartsV1, MESH_PARTS_MEDIA_TYPE, type MeshFormatV1, type MeshPartV1, MeshPartFaultV1, writeMeshPartsV1 } from "../🟦️.ts";
+import { decodeMeshPartsV1, type MeshFormatV1, type MeshPartV1, writeMeshPartsV1 } from "../🟦️.ts";
+import { modelGltfFileSetStepsV1 } from "../../../../../🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
+import { MESH_PARTS_MEDIA_TYPE, MeshPartFaultV1 } from "../📋️contract.ts";
 
 type Row = Omit<MeshPartV1, "url"> & { source: string };
 const fixture = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "🔣️.json"), "utf8")) as {
@@ -27,6 +32,7 @@ Object.assign(globalThis, {
 
 const glb = async (object: Object3D) => new Uint8Array((await new GLTFExporter().parseAsync(object, { binary: true })) as ArrayBuffer);
 const scene = async (bytes: ArrayBuffer | string) => (await new GLTFLoader().parseAsync(bytes, "")).scene;
+const authoredTextureFile = new URL("../../../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-texture.json", import.meta.url);
 const sources = new Map<string, Uint8Array>();
 for (const [name, { box }] of Object.entries(fixture.parts)) sources.set(name, await glb(new Mesh(new BoxGeometry(...box).translate(box[0] / 2, box[1] / 2, box[2] / 2), new MeshStandardMaterial({ name: `${name}-surface` }))));
 const read = async (url: string) => {
@@ -102,8 +108,90 @@ describe("mesh parts", () => {
 
   it("hands a single unposed GLB over byte for byte", async () => {
     const file = await writeMeshPartsV1(planned("glb", fixture.cases[0]!.parts), { read, ...control() });
-    expect(new Uint8Array(await file.arrayBuffer())).toEqual(sources.get("box")!);
+    expect(new Uint8Array(await file.arrayBuffer())).toEqual(Uint8Array.from(sources.get("box")!));
   });
+
+  it("exports the held textured GLB exactly with its authored sampler and UVs", async () => {
+    const fixture = JSON.parse(readFileSync(authoredTextureFile, "utf8"));
+    const document = structuredClone(fixture.document);
+    document.samplers = [{ wrapS: 33071, wrapT: 33071 }];
+    document.textures[0].sampler = 0;
+    const steps = modelGltfFileSetStepsV1([{ name: "model.gltf", bytes: new TextEncoder().encode(JSON.stringify(document)) }, ...fixture.resources.map((resource: { path: string; bytes: number[] }) => ({ name: resource.path, bytes: Uint8Array.from(resource.bytes) }))], 1_000_000);
+    let next = steps.next();
+    while (!next.done) next = steps.next();
+    const original = next.value, calls: string[] = [];
+    const rows: Row[] = [{ name: "textured", source: "held-reference", translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] }];
+    const file = await writeMeshPartsV1(planned("glb", rows), { ...control(), read: async (url) => { calls.push(url); return original; } });
+    const output = new Uint8Array(await file.arrayBuffer());
+    expect(calls).toEqual(["held-reference"]);
+    expect(output).toEqual(original);
+    const view = new DataView(output.buffer), length = view.getUint32(12, true);
+    const exported = JSON.parse(new TextDecoder().decode(output.subarray(20, 20 + length)));
+    expect(exported.samplers[exported.textures[0].sampler]).toEqual({ wrapS: 33071, wrapT: 33071 });
+    expect(exported.meshes[0].primitives[0].attributes.TEXCOORD_0).toBe(document.meshes[0].primitives[0].attributes.TEXCOORD_0);
+  });
+
+  for (const format of ["glb", "gltf"] as const) {
+    it(`preserves each part's instances, lights, material variants and metadata as ${format}`, async () => {
+      const io = new NodeIO().registerExtensions([EXTMeshGPUInstancing, KHRLightsPunctual, KHRMaterialsVariants, KHRTextureTransform]);
+      const textureFixture = JSON.parse(readFileSync(authoredTextureFile, "utf8")) as { resources: { path: string; bytes: number[] }[] };
+      const png = Uint8Array.from(textureFixture.resources.find(({ path }) => path.endsWith(".png"))!.bytes);
+      const inputs = new Map<string, Uint8Array>();
+      const rows: Row[] = [];
+      for (const [index, input] of indexedExtensions.parts.entries()) {
+        const { name, instances, intensity, wrap, offset, variant, metadataIndex } = input;
+        const doc = new Document();
+        const buffer = doc.createBuffer();
+        const accessor = (type: "VEC2" | "VEC3", values: number[]) =>
+          doc.createAccessor().setType(type).setArray(Float32Array.from(values)).setBuffer(buffer);
+        const wrapMode = Object.values(TextureInfo.WrapMode).find(mode => mode === wrap);
+        if (wrapMode === undefined || offset.length !== 2) throw new Error("invalid indexed material fixture");
+        const transform = doc.createExtension(KHRTextureTransform).createTransform().setOffset([offset[0]!, offset[1]!]);
+        const image = doc.createTexture(name).setMimeType("image/png").setImage(png);
+        const material = doc.createMaterial(name).setBaseColorTexture(image).setExtras({ applicationTexture: { index: metadataIndex } });
+        material.getBaseColorTextureInfo()!.setTexCoord(1).setWrapS(wrapMode).setExtension(KHRTextureTransform.EXTENSION_NAME, transform);
+        const variants = doc.createExtension(KHRMaterialsVariants);
+        const alternate = doc.createMaterial(`${name} alternate`);
+        const mapping = variants.createMapping().setMaterial(alternate).addVariant(variants.createVariant(variant));
+        const primitive = doc.createPrimitive().setMaterial(material)
+          .setAttribute("POSITION", accessor("VEC3", [0, 0, 0, 1, 0, 0, 0, 1, 0]))
+          .setAttribute("TEXCOORD_0", accessor("VEC2", indexedExtensions.primaryUv))
+          .setAttribute("TEXCOORD_1", accessor("VEC2", indexedExtensions.materialUv))
+          .setExtension(KHRMaterialsVariants.EXTENSION_NAME, variants.createMappingList().addMapping(mapping));
+        const instanced = doc.createExtension(EXTMeshGPUInstancing).setRequired(true).createInstancedMesh()
+          .setAttribute("TRANSLATION", accessor("VEC3", instances.flat()));
+        const mesh = doc.createNode(`${name} mesh`).setMesh(doc.createMesh().addPrimitive(primitive))
+          .setExtension(EXTMeshGPUInstancing.EXTENSION_NAME, instanced);
+        const light = doc.createExtension(KHRLightsPunctual).createLight(`${name} lamp`).setType("point").setIntensity(intensity);
+        const lamp = doc.createNode(`${name} lamp`).setExtension(KHRLightsPunctual.EXTENSION_NAME, light);
+        doc.createScene().addChild(mesh).addChild(lamp);
+        inputs.set(name, await io.writeBinary(doc));
+        rows.push({ name, source: name, translation: [index + 1, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] });
+      }
+      const file = await writeMeshPartsV1(planned(format, rows), { ...control(), read: async url => inputs.get(url)! });
+      const result = format === "glb" ? await io.readBinary(new Uint8Array(await file.arrayBuffer()))
+        : await io.readJSON({ json: JSON.parse(await file.text()), resources: {} });
+      for (const { name, instances, intensity, wrap, offset, variant, metadataIndex } of indexedExtensions.parts) {
+        const nodes = result.getRoot().listNodes();
+        const mesh = nodes.find(node => node.getName() === `${name} mesh`)!;
+        const lamp = nodes.find(node => node.getName() === `${name} lamp`)!;
+        const actualInstances = mesh.getExtension<InstancedMesh>(EXTMeshGPUInstancing.EXTENSION_NAME)!;
+        expect([...actualInstances.getAttribute("TRANSLATION")!.getArray()!]).toEqual(instances.flat());
+        expect(lamp.getExtension<Light>(KHRLightsPunctual.EXTENSION_NAME)!.getIntensity()).toBe(intensity);
+        const primitive = mesh.getMesh()!.listPrimitives()[0]!;
+        const mapping = primitive.getExtension<MappingList>(KHRMaterialsVariants.EXTENSION_NAME)!.listMappings()[0]!;
+        expect(mapping.listVariants()[0]?.getName()).toBe(variant);
+        expect(mapping.getMaterial()?.getName()).toBe(`${name} alternate`);
+        expect([...primitive.getAttribute("TEXCOORD_1")!.getArray()!]).toEqual(indexedExtensions.materialUv);
+        const material = primitive.getMaterial()!;
+        expect(material.getExtras()).toEqual({ applicationTexture: { index: metadataIndex } });
+        const info = material.getBaseColorTextureInfo()!;
+        expect(info.getTexCoord()).toBe(1);
+        expect(Number(info.getWrapS())).toBe(wrap);
+        expect(Array.from(info.getExtension<Transform>(KHRTextureTransform.EXTENSION_NAME)!.getOffset())).toEqual(offset);
+      }
+    });
+  }
 
   it("paints a black unauthored material as the theme surface, lit from above, outlined and smoothed on a transparent ground", async () => {
     sources.set("unpainted", await glb(new Mesh(new BoxGeometry(4, 4, 4), new MeshStandardMaterial({ color: 0x000000, metalness: 1, roughness: 1 }))));

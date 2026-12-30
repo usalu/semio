@@ -38,9 +38,28 @@ import { usePreviewChannel, type PreviewChannel } from "../../../🛠️ShellHel
 import {createMemoryStoragePort} from "@semio-tech/framework";
 import {createShellScope, ShellScopeProvider, disposeShellI18nInstance} from "@semio-tech/ui-react";
 import { base64UrlEncode } from "@semio-tech/framework/io/base64";
+import { WorldMeshAsset, WorldMeshLoadingContext } from "../../⏳️mesh-loading/🟦️.tsx";
+import { createWorldMeshLoading } from "../../⏳️mesh-loading/🟦️.ts";
+import { WorldMeshHttpStatusError } from "../../🌐️http-mesh-transfer/🟦️.ts";
 import { encodeToolRunTraceDelta, toolRunIdentityFromJson, toolRunTraceOpFromJson, ToolRunTraceStore, type ToolRunTraceCursor, type ToolRunTraceSubject } from "@semio-tech/framework/tool-run";
 
 const recorded = vi.hoisted(() => ({ instanced: [] as { mesh: InstancedMesh; live: boolean }[], geometries: [] as BufferGeometry[], dashed: 0, frames: [] as ((state: unknown, delta: number) => void)[], camera: null as PerspectiveCamera | null, canvas: null as EventTarget | null, revealOnHover: false, gumball: null as UnifiedGumballProps | null, onCamera: undefined as ((pose: WorldCameraState) => void) | undefined }));
+
+it("keeps a failed HTTP source out of the mesh child and retries it", async () => {
+  const loading = createWorldMeshLoading(), attempts: Array<ReturnType<typeof Promise.withResolvers<unknown>>> = [], resets: string[] = [];
+  const open = () => { const attempt = Promise.withResolvers<unknown>(); attempts.push(attempt); return { ready: attempt.promise, release() {} }; };
+  const view = render(<WorldMeshLoadingContext.Provider value={loading}><WorldMeshAsset url="mesh-a" resetCache={url => resets.push(url)} openSource={open}><span>mesh child</span></WorldMeshAsset></WorldMeshLoadingContext.Provider>);
+  expect(view.container.textContent).not.toContain("mesh child");
+  await act(async () => attempts[0]!.reject(new WorldMeshHttpStatusError(404)));
+  await vi.waitFor(() => expect(loading.getSnapshot().failed).toBe(1));
+  expect(view.container.textContent).not.toContain("mesh child");
+  await act(async () => loading.retryFailed());
+  expect(resets).toEqual(["mesh-a"]);
+  await vi.waitFor(() => expect(attempts).toHaveLength(2));
+  await act(async () => attempts[1]!.resolve(undefined));
+  await vi.waitFor(() => expect(view.container.textContent).toContain("mesh child"));
+  view.unmount();
+});
 
 vi.mock("@semio-tech/ui-react", async (importOriginal) => {
   const actual = (await importOriginal()) as typeof import("@semio-tech/ui-react");
@@ -207,6 +226,7 @@ describe("🎬️ world 3d host tool run trace mount", () => {
   });
 
   it("keeps passive scenes navigable without publishing hover or selection", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as ReturnType<HTMLCanvasElement["getContext"]>);
     const law = (await import("../🧫️fixtures/👁️passive-world.json")).default;
     expect(new Ajv2020().validate({ type: "object", required: ["selection", "expectedActions"], properties: { selection: { type: "object", required: ["interactive"], properties: { interactive: { const: false } } }, expectedActions: { type: "array", maxItems: 0 } } }, law)).toBe(true);
     const actions: { action: string; args?: Record<string, unknown> }[] = [];
@@ -228,8 +248,71 @@ describe("🎬️ world 3d host tool run trace mount", () => {
         recorded.onCamera!(cameraSyncFixture.pose as unknown as WorldCameraState);
       });
       expect(JSON.parse(world.getAttribute("data-viewport-camera-json")!).position).toEqual(cameraSyncFixture.pose.position);
+      const target = new Vector3().fromArray(cameraSyncFixture.pose.target);
+      const expectedOrbit = new Vector3().fromArray(cameraSyncFixture.pose.position).sub(target)
+        .applyAxisAngle(new Vector3(0, 0, 1), law.keyboard.orbitDegrees * Math.PI / 180).add(target);
+      act(() => { world.dispatchEvent(new KeyboardEvent("keydown", { key: law.keyboard.key, bubbles: true, cancelable: true })); });
+      const position = JSON.parse(world.getAttribute("data-viewport-camera-json")!).position;
+      expect(position).toEqual(expectedOrbit.toArray().map(value => Number(value.toFixed(law.keyboard.cameraDecimals))));
       expect(actions).toEqual(law.expectedActions);
     } finally { view.unmount(); }
+  });
+
+  it("discards a pending keyboard move when the world becomes passive", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as ReturnType<HTMLCanvasElement["getContext"]>);
+    const law = (await import("../🧫️fixtures/👁️passive-world.json")).default;
+    const actions: string[] = [];
+    const onAction = async ({ action }: { action: string }) => { actions.push(action); };
+    const scene = (interactive: boolean) => sceneNode(null, {
+      selectionJson: JSON.stringify({ ...law.selection, interactive }),
+      referencesJson: "[]",
+    }, onAction);
+    const view = render(scene(true));
+    try {
+      const world = view.container.querySelector(".semio-world-3d-host")!;
+      const camera = world.getAttribute("data-viewport-camera-json");
+      const press = () => world.dispatchEvent(new KeyboardEvent("keydown", { key: law.keyboard.key, bubbles: true, cancelable: true }));
+      act(() => { press(); });
+      expect(world.getAttribute("data-viewport-camera-json")).toEqual(camera);
+      expect(actions).toEqual([]);
+      view.rerender(scene(false));
+      act(() => { press(); });
+      expect(world.getAttribute("data-viewport-camera-json")).not.toEqual(camera);
+      expect(actions).toEqual(law.expectedActions);
+    } finally { view.unmount(); }
+  });
+
+  it("orbits with the advertised keyboard controls while a tool owns the whole viewport", async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as ReturnType<HTMLCanvasElement["getContext"]>);
+    const law = (await import("../🧫️fixtures/👁️passive-world.json")).default;
+    const actions: string[] = [];
+    for (const { locale, keyboard, other } of law.armedNavigation.languages) {
+      if (locale !== "en" && locale !== "de") throw new Error(`Unsupported fixture language ${locale}`);
+      const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale });
+      const node = sceneNode(null, { selectionJson: JSON.stringify(law.armedNavigation.selection), referencesJson: "[]" },
+        async ({ action }) => { actions.push(action); });
+      const view = render(<ShellScopeProvider scope={scope}>{node}</ShellScopeProvider>);
+      try {
+        const world = view.container.querySelector(".semio-world-3d-host")!;
+        const camera = JSON.parse(world.getAttribute("data-viewport-camera-json")!);
+        const target = new Vector3().fromArray(camera.target);
+        const expected = new Vector3().fromArray(camera.position).sub(target)
+          .applyAxisAngle(new Vector3(0, 0, 1), law.keyboard.orbitDegrees * Math.PI / 180).add(target);
+        act(() => {
+          world.dispatchEvent(new KeyboardEvent("keydown", { key: law.keyboard.key, bubbles: true, cancelable: true }));
+        });
+        const position = JSON.parse(world.getAttribute("data-viewport-camera-json")!).position;
+        expect(position).toEqual(expected.toArray().map(value => Number(value.toFixed(law.keyboard.cameraDecimals))));
+        const description = world.getAttribute("aria-description");
+        expect(description).toContain(keyboard);
+        expect(description).not.toContain(other);
+        expect(view.container.querySelector('[data-slot="world-navigation-hint"]')?.textContent).toContain(keyboard);
+        expect(actions.filter(action => action === "translateSelection")).toEqual([]);
+      } finally {
+        view.unmount();
+        disposeShellI18nInstance(scope.i18n);
+      }
+    }
   });
 
   it.each(cameraSyncFixture.cases)("keeps the camera local and syncs only to declared poses for $app.id", ({ app, publications }) => {
@@ -955,7 +1038,8 @@ describe("world compute explicit locale", () => {
       expect(mounted.getByText(row.phase)).toBeTruthy();
       expect(mounted.getByText(computeLocaleFixture.progress)).toBeTruthy();
       const rail = status?.closest('[data-slot="world-view-overlay-rail"]');
-      expect(rail?.hasAttribute("data-shared-border-frame")).toBe(true);
+      expect(rail?.getAttribute("data-shared-border-scroll")).toBe("vertical");
+      expect(rail?.parentElement?.hasAttribute("data-shared-border-frame")).toBe(true);
       expect(status?.hasAttribute("data-shared-border-cell")).toBe(true);
       const button = mounted.getByRole("button", {name:row.cancel});
       button.focus();
@@ -1146,6 +1230,7 @@ it("world context menus hide old actions while a newer selection request is pend
   const request = vi.fn<NonNullable<ComponentSceneHostProps["requestContextMenu"]>>(() => new Promise<Reply>(resolve => pending.push(resolve)));
   const node = (id: string) => sceneNode(null, { selectionJson: JSON.stringify({ ids: [id], hoveredId: id }) }, undefined, request);
   const view = render(node("first"));
+  try {
   const host = view.container.querySelector(".semio-world-3d-host")!;
   const click = () => host.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2, clientX: 150, clientY: 150 }));
   act(click);
@@ -1165,6 +1250,7 @@ it("world context menus hide old actions while a newer selection request is pend
   await act(async () => pending[2]!([{ id: "third", label: "Third action", action: "deleteSelection" }]));
   expect(document.body.textContent).toContain("Fourth action");
   expect(document.body.textContent).not.toContain("Third action");
+  } finally { view.unmount(); }
 });
 
 it("clears the face hover of batched instances once the pointer is over a face that takes nothing", async () => {
@@ -1516,7 +1602,7 @@ it.each(itemMenuFixture.cases)("context menu of $name", async (row) => {
     expect(picks.map((action) => action.action)).toEqual(row.action ? [row.action] : []);
     const surface = request.mock.calls[0]![0].surface!;
     expect(surface.hits).toEqual(row.hit ? [{ domain: row.hit[0], id: row.hit[1] }] : []);
-    expect(surface.selection.flatMap((group) => group.ids)).toEqual(row.held);
+    expect(surface.selection?.flatMap((group) => group.ids) ?? []).toEqual(row.held);
   } finally {
     view.unmount();
   }
@@ -1544,7 +1630,7 @@ it("context menu of the menu key and of a long press follows the same rule", asy
     await act(async () => { host.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", bubbles: true, cancelable: true })); });
     await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
     expect(request.mock.calls[0]![0].surface!.hits).toEqual([]);
-    expect(request.mock.calls[0]![0].surface!.selection.flatMap((group) => group.ids)).toEqual(["vortex:v1"]);
+    expect(request.mock.calls[0]![0].surface!.selection?.flatMap((group) => group.ids) ?? []).toEqual(["vortex:v1"]);
     const projected = new three.Vector3(...(scene.markers[0]!.position as [number, number, number])).project(recorded.camera!);
     const touch = new MouseEvent("pointerdown", { bubbles: true, button: 0, clientX: (projected.x * 0.5 + 0.5) * 800, clientY: (-projected.y * 0.5 + 0.5) * 800 });
     Object.defineProperties(touch, { pointerType: { value: "touch" }, pointerId: { value: 9 }, isPrimary: { value: true } });
@@ -1673,7 +1759,7 @@ it("menu event order: the menu key after hovering a connection point opens the s
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
     expect(actions.filter((action) => action.action === "openVortexSuggestions")).toEqual([]);
     await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
-    expect(request.mock.calls[0]![0].surface!.selection.flatMap((group) => group.ids)).toEqual(["vortex:v0", "vortex:v1"]);
+    expect(request.mock.calls[0]![0].surface!.selection?.flatMap((group) => group.ids) ?? []).toEqual(["vortex:v0", "vortex:v1"]);
   } finally {
     view.unmount();
   }
@@ -1681,7 +1767,11 @@ it("menu event order: the menu key after hovering a connection point opens the s
 
 /** 🖱️ Ctrl with the primary button on a connection point: on Apple platforms exactly a right click, elsewhere a toggle. */
 it.each(contextPressFixture.panes)("menu event order: ctrl click on a $domain marker on $platform", async (row) => {
-  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue(row.platform);
+  const { platform: operatingSystem } = row;
+  if (operatingSystem !== "MacIntel" && operatingSystem !== "Win32" && operatingSystem !== "Linux x86_64") {
+    throw new Error(`Unsupported fixture platform ${operatingSystem}`);
+  }
+  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue(operatingSystem);
   const actions: { action: string; args?: Record<string, unknown> }[] = [];
   const law = menuOrderFixture;
   const { view, host, request } = mountItemScene(row.domain, actions, {
@@ -1716,7 +1806,7 @@ it.each(contextPressFixture.panes)("menu event order: ctrl click on a $domain ma
     } else {
       expect(picks).toEqual([]);
       expect(request).toHaveBeenCalledTimes(1);
-      expect(request.mock.calls[0]![0].surface!.selection.flatMap((group) => group.ids)).toEqual([`${row.domain}:v0`, `${row.domain}:v1`]);
+      expect(request.mock.calls[0]![0].surface!.selection?.flatMap((group) => group.ids) ?? []).toEqual([`${row.domain}:v0`, `${row.domain}:v1`]);
     }
   } finally {
     view.unmount();

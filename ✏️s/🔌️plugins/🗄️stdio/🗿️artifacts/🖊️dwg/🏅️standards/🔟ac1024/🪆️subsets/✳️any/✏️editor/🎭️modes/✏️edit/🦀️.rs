@@ -11,7 +11,7 @@ pub const DWG_AC1024_EDIT_MODE_ID: &str = "edit";
 //#region 🔖️Definition
 /// 🧱️ Stitched into the editor manifest by the surface root's `create_*_editor`.
 pub fn definition() -> ModeDefinition {
-    ModeDefinition { id: DWG_AC1024_EDIT_MODE_ID.into(), label: LocalizedLabel::native("Edit", "Bearbeiten"), icon_id: "pencil".into(), tools: Vec::new(), layout_id: None, commands: Vec::new() }
+    ModeDefinition { id: DWG_AC1024_EDIT_MODE_ID.into(), label: LocalizedLabel::native("Edit", "Bearbeiten"), icon_id: "pencil".into(), tools: crate::editor::dwg_ac1024::interaction::TOOLS.iter().copied().filter(|id| crate::editor::dwg_ac1024::commands::is_app_tool(id)).map(semio_plugin::ToolRef::from).collect(), layout_id: None, commands: Vec::new() }
 }
 
 /// 🪟️ Canvas with a tabbed side stack.

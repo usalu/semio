@@ -2,7 +2,7 @@
 
 use super::present_json;
 use super::source_form_and_json::GltfJson;
-use semio_framework_value::{DslValue, FromValue, ValueError, ValueRefusalKind};
+use semio_framework_value::{DslValue, FromValue, NativeEncodeControl, ToValue, ValueError, ValueRefusalKind};
 #[cfg(any(test, feature = "testing"))]
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +51,7 @@ pub struct GltfPerspective {
 
 /// 🔀️ A camera is EITHER `perspective` OR `orthographic` (§5.10) -- modeled as a tagged union on
 /// the sibling `type` string field.
-#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, PartialEq, semio_framework_value::CanonicalJsonTree)]
+#[derive(semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, Clone, Debug, PartialEq, value_derive::ToValue, semio_framework_value::CanonicalJsonTree)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[derive(semio_framework_value::NativeReceive)]
 #[value(tag = "type", rename_all = "camelCase")]
@@ -75,16 +75,6 @@ pub struct GltfCamera {
     pub extensions: Option<GltfJson>,
     #[value(native_receive_with = "super::presence::GltfJsonPresence")]
     pub extras: Option<GltfJson>,
-}
-
-/// 🌉️ Writes the selected projection beside its `type` discriminator in the same camera record.
-impl semio_framework_value::ToValue for GltfCameraProjection {
-    fn to_value(&self) -> semio_framework_value::DslValue {
-        match self {
-            Self::Perspective(perspective) => semio_framework_value::DslValue::object([("type".to_string(), semio_framework_value::DslValue::String("perspective".to_string())), ("perspective".to_string(), semio_framework_value::ToValue::to_value(perspective))]),
-            Self::Orthographic(orthographic) => semio_framework_value::DslValue::object([("type".to_string(), semio_framework_value::DslValue::String("orthographic".to_string())), ("orthographic".to_string(), semio_framework_value::ToValue::to_value(orthographic))]),
-        }
-    }
 }
 
 fn take_field(entries: &mut [(String, DslValue)], name: &str) -> Option<DslValue> {
@@ -116,25 +106,41 @@ impl FromValue for GltfCameraProjection {
     }
 }
 
-/// 🌉️ Hand-written `ToValue`/`FromValue` for `GltfCamera` — flattens `projection`'s own
-/// `type`+sibling-key entries alongside `name`/`extensions`/`extras`, mirroring the hand-rolled
-/// test-only IO Serde oracle.
-impl semio_framework_value::ToValue for GltfCamera {
-    fn to_value(&self) -> semio_framework_value::DslValue {
-        let mut entries = match semio_framework_value::ToValue::to_value(&self.projection) {
-            semio_framework_value::DslValue::Object(entries) => entries,
-            other => vec![("projection".to_string(), other)],
+impl GltfCamera {
+    fn optional_fields(&self) -> impl Iterator<Item = (&'static str, &dyn ToValue)> {
+        [
+            self.name.as_ref().map(|value| ("name", value as &dyn ToValue)),
+            self.extensions.as_ref().map(|value| ("extensions", value as &dyn ToValue)),
+            self.extras.as_ref().map(|value| ("extras", value as &dyn ToValue)),
+        ].into_iter().flatten()
+    }
+}
+
+impl ToValue for GltfCamera {
+    fn to_value(&self) -> DslValue {
+        let mut entries = match self.projection.to_value() {
+            DslValue::Object(entries) => entries,
+            other => vec![("projection".to_owned(), other)],
         };
-        if let Some(name) = &self.name {
-            entries.push(("name".to_string(), semio_framework_value::ToValue::to_value(name)));
-        }
-        if let Some(extensions) = &self.extensions {
-            entries.push(("extensions".to_string(), semio_framework_value::ToValue::to_value(extensions)));
-        }
-        if let Some(extras) = &self.extras {
-            entries.push(("extras".to_string(), semio_framework_value::ToValue::to_value(extras)));
-        }
-        semio_framework_value::DslValue::Object(entries)
+        entries.extend(self.optional_fields().map(|(key, value)| (key.to_owned(), value.to_value())));
+        DslValue::Object(entries)
+    }
+
+    fn to_value_controlled(&self, control: &mut NativeEncodeControl<'_>) -> Result<DslValue, ValueError> {
+        control.scoped_depth(64, |control| control.scoped_stage(|control| {
+            let count = self.optional_fields().count();
+            control.begin_stage(1 + count)?;
+            let mut entries = DslValue::object_encoding_controlled(2 + count, control)?;
+            let projection = self.projection.to_value_controlled(control)?;
+            DslValue::flatten_encoding_controlled(entries.get_mut(), projection, control)?;
+            control.step()?;
+            for (key, value) in self.optional_fields() {
+                let value = value.to_value_controlled(control)?;
+                DslValue::push_encoding_controlled(entries.get_mut(), key, value, control)?;
+                control.step()?;
+            }
+            Ok(DslValue::Object(entries.take()))
+        }))
     }
 }
 

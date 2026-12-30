@@ -4,15 +4,19 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "webpLengthDelta",
     "cases"
   ],
   "properties": {
+    "webpLengthDelta": { "const": 1 },
     "cases": {
       "type": "array",
       "minItems": 5,
       "items": {
         "type": "object",
         "additionalProperties": false,
+        "if": { "properties": { "accepted": { "const": true } } },
+        "then": { "required": ["width", "height", "media_type"] },
         "required": [
           "name",
           "hex",
@@ -27,6 +31,9 @@
             "type": "string",
             "pattern": "^(?:[0-9a-f]{2})+$"
           },
+          "width": { "type": "integer", "minimum": 1 },
+          "height": { "type": "integer", "minimum": 1 },
+          "media_type": { "enum": ["image/png", "image/jpeg", "image/gif", "image/webp"] },
           "accepted": {
             "type": "boolean"
           }

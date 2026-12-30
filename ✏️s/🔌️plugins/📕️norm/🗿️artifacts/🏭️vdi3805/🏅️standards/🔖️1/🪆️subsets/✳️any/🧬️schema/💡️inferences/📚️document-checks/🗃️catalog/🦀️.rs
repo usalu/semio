@@ -14,6 +14,10 @@ use correction_date_and_strict_mode_checks::{check_correction_date, check_strict
 mod product_and_index_checks;
 use product_and_index_checks::{check_unique_product_ids, check_products};
 
+#[path = "0️⃣️stated-zero-checks/🦀️.rs"]
+mod stated_zero_checks;
+use stated_zero_checks::check_stated_zeros;
+
 pub(super) fn check_catalog_integrity(document: &Vdi3805Snapshot) -> Vec<CheckResult> {
     let mut out = Vec::new();
     let product_ids: BTreeSet<_> = document.catalog.products.iter().map(|p| p.id.clone()).collect();
@@ -55,6 +59,7 @@ pub(super) fn check_catalog_integrity(document: &Vdi3805Snapshot) -> Vec<CheckRe
     check_extension_fields(document, &mut out);
     check_correction_date(document, &mut out);
     check_strict_mode(document, &mut out);
+    check_stated_zeros(document, &mut out);
     check_unique_product_ids(document, &mut out, &product_ids);
     check_products(document, &mut out, &product_ids);
     check_catalog_file_header(document, &mut out);

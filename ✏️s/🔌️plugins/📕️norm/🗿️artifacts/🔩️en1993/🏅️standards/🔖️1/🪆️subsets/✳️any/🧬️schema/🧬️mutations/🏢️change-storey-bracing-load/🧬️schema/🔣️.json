@@ -31,6 +31,7 @@
     },
     "newBracingLoad": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Sum of axial forces ΣN_Ed (bracing)",

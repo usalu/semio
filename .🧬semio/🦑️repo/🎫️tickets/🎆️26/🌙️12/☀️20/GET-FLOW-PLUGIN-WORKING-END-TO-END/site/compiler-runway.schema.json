@@ -1,0 +1,60 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "typed",
+      "observed",
+      "settled",
+      "sameSource",
+      "samePass",
+      "sameTool",
+      "parentValid",
+      "bookingLive",
+      "cancelled",
+      "revoked",
+      "expected"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "typed": {
+        "type": "boolean"
+      },
+      "observed": {
+        "type": "boolean"
+      },
+      "settled": {
+        "type": "boolean"
+      },
+      "sameSource": {
+        "type": "boolean"
+      },
+      "samePass": {
+        "type": "boolean"
+      },
+      "sameTool": {
+        "type": "boolean"
+      },
+      "parentValid": {
+        "type": "boolean"
+      },
+      "bookingLive": {
+        "type": "boolean"
+      },
+      "cancelled": {
+        "type": "boolean"
+      },
+      "revoked": {
+        "type": "boolean"
+      },
+      "expected": {
+        "type": "boolean"
+      }
+    }
+  }
+}

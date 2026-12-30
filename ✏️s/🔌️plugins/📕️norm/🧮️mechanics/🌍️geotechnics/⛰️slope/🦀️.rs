@@ -1,4 +1,4 @@
-//! ⛰️ Slope stability of a circular slip surface by slices: simplified Bishop, ordinary (Fellenius) and simplified Janbu, with the pseudo-static seismic forces of EN 1998-5 §4.1.3.3 (`F_H = k_h W`, `F_V = ±r F_H`) acting at the centroid of every slice as additional slice forces. Without seismic forces the factors are those of the static methods.
+//! ⛰️ Slope stability of a circular slip surface by slices: simplified Bishop, ordinary (Fellenius) and simplified Janbu, with the pseudo-static seismic forces of EN 1998-5 §4.1.3.3 (`F_H = k_h W`, `F_V = ±r F_H`) acting at the centroid of every slice as additional slice forces. Without seismic forces the factors are those of the static methods. Water ponded above the ground acts normal to it: its weight on the slice and its horizontal thrust towards the crest.
 
 fn rad(deg: f64) -> f64 {
     deg.to_radians()
@@ -19,7 +19,7 @@ pub struct Circle {
     pub q: f64,
 }
 
-/// 📤️ One slice of a circle (read-only record): width, weight, base angle (positive where the base falls towards the toe), pore force, centre abscissa, base ordinate and height at the centre, and the edge abscissae with base and ground ordinates.
+/// 📤️ One slice of a circle (read-only record): width, weight, base angle (positive where the base falls towards the toe), pore force, centre abscissa, base ordinate and height at the centre, the edge abscissae with base and ground ordinates, and the horizontal thrust of ponded water on its ground face (positive towards the crest) with the ordinate of its line of action.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Slice {
     pub b: f64,
@@ -33,6 +33,25 @@ pub struct Slice {
     pub x1: f64,
     pub base: [f64; 2],
     pub top: [f64; 2],
+    pub thrust: f64,
+    pub thrust_y: f64,
+}
+
+impl Slice {
+    /// 📐️ Static driving moment about the centre at height `yc` per radius `r`: `W sin α` less the moment of the ponded-water thrust, which holds the slope back.
+    pub fn driving(&self, yc: f64, r: f64) -> f64 {
+        self.w * self.alpha.sin() - self.thrust * (yc - self.thrust_y) / r
+    }
+}
+
+/// 💧 Horizontal thrust of free water up to `level` on a ground face that falls from `top[0]` to `top[1]`, per metre of slope, with the ordinate of its line of action: the integral of `γ_w (level − y)` over the submerged height of the face.
+pub fn ponded_thrust(level: f64, top: [f64; 2]) -> (f64, f64) {
+    let (deep, shallow) = ((level - top[1]).max(0.0), (level - top[0]).max(0.0));
+    if deep <= shallow {
+        return (0.0, 0.0);
+    }
+    let squares = deep * deep - shallow * shallow;
+    (0.5 * 9_810.0 * squares, level - 2.0 / 3.0 * (deep.powi(3) - shallow.powi(3)) / squares)
 }
 
 /// 🌋 Pseudo-static seismic forces of a slice of weight `W`: horizontal `F_H = horizontal · W` towards the toe and vertical `F_V = ±vertical · F_H` (both signs are examined, the smaller factor governs).
@@ -104,7 +123,9 @@ pub fn slices(s: &Circle, n: usize) -> Option<Vec<Slice>> {
         let ponded = (s.gwl_level - yg).max(0.0);
         let weight = s.gamma * (height - wet) * b + s.gamma_sat * wet * b + 9_810.0 * ponded * b + s.q * b;
         let u = if s.ru > 0.0 { s.ru * s.gamma * height * b } else { 9_810.0 * (s.gwl_level - yb).max(0.0) * b };
-        out.push(Slice { b, w: weight, alpha: ((s.xc - x) / s.r).asin(), u, x, yb, h: height, x0, x1, base: [edge(x0), edge(x1)], top: [ground.at(x0), ground.at(x1)] });
+        let top = [ground.at(x0), ground.at(x1)];
+        let (thrust, thrust_y) = ponded_thrust(s.gwl_level, top);
+        out.push(Slice { b, w: weight, alpha: ((s.xc - x) / s.r).asin(), u, x, yb, h: height, x0, x1, base: [edge(x0), edge(x1)], top, thrust, thrust_y });
     }
     Some(out)
 }
@@ -134,7 +155,7 @@ pub fn bishop_with(s: &Circle, tan_phi: f64, c: f64, n: usize, p: &Pseudostatic)
     let sl = slices(s, n)?;
     worst(p, |sign| {
         let forces: Vec<(f64, f64)> = sl.iter().map(|k| p.forces(k.w, sign)).collect();
-        let drive: f64 = sl.iter().zip(&forces).map(|(k, (fh, fv))| (k.w + fv) * k.alpha.sin() + lever(s, k, *fh)).sum();
+        let drive: f64 = sl.iter().zip(&forces).map(|(k, (fh, fv))| k.driving(s.yc, s.r) + fv * k.alpha.sin() + lever(s, k, *fh)).sum();
         if drive <= 0.0 {
             return None;
         }
@@ -142,18 +163,18 @@ pub fn bishop_with(s: &Circle, tan_phi: f64, c: f64, n: usize, p: &Pseudostatic)
     })
 }
 
-/// 📐️ Ordinary (Fellenius) factor of safety under the pseudo-static forces `p`: the base normal force is `(W + F_V) cos α − F_H sin α − u/cos α`.
+/// 📐️ Ordinary (Fellenius) factor of safety under the pseudo-static forces `p`: the base normal force is `(W + F_V) cos α − (F_H − T) sin α − u/cos α` with the ponded-water thrust T.
 pub fn fellenius_with(s: &Circle, tan_phi: f64, c: f64, n: usize, p: &Pseudostatic) -> Option<f64> {
     let sl = slices(s, n)?;
     worst(p, |sign| {
         let forces: Vec<(f64, f64)> = sl.iter().map(|k| p.forces(k.w, sign)).collect();
-        let drive: f64 = sl.iter().zip(&forces).map(|(k, (fh, fv))| (k.w + fv) * k.alpha.sin() + lever(s, k, *fh)).sum();
-        let resist: f64 = sl.iter().zip(&forces).map(|(k, (fh, fv))| c * k.b / k.alpha.cos() + ((k.w + fv) * k.alpha.cos() - fh * k.alpha.sin() - k.u / k.alpha.cos()).max(0.0) * tan_phi).sum();
+        let drive: f64 = sl.iter().zip(&forces).map(|(k, (fh, fv))| k.driving(s.yc, s.r) + fv * k.alpha.sin() + lever(s, k, *fh)).sum();
+        let resist: f64 = sl.iter().zip(&forces).map(|(k, (fh, fv))| c * k.b / k.alpha.cos() + ((k.w + fv) * k.alpha.cos() - (fh - k.thrust) * k.alpha.sin() - k.u / k.alpha.cos()).max(0.0) * tan_phi).sum();
         (drive > 0.0).then(|| resist / drive)
     })
 }
 
-/// 📐️ Janbu simplified factor with the correction f0 = 1 + b1·(d/L − 1.4·(d/L)²) under the pseudo-static forces `p`: the horizontal equilibrium sums `(W + F_V) tan α + F_H`.
+/// 📐️ Janbu simplified factor with the correction f0 = 1 + b1·(d/L − 1.4·(d/L)²) under the pseudo-static forces `p`: the horizontal equilibrium sums `(W + F_V) tan α + F_H − T` with the ponded-water thrust T.
 pub fn janbu_with(s: &Circle, tan_phi: f64, c: f64, n: usize, p: &Pseudostatic) -> Option<f64> {
     let sl = slices(s, n)?;
     let ground = Ground::of(s);
@@ -164,7 +185,7 @@ pub fn janbu_with(s: &Circle, tan_phi: f64, c: f64, n: usize, p: &Pseudostatic) 
     let f0 = 1.0 + b1 * (ratio - 1.4 * ratio * ratio);
     worst(p, |sign| {
         let forces: Vec<(f64, f64)> = sl.iter().map(|k| p.forces(k.w, sign)).collect();
-        let drive: f64 = sl.iter().zip(&forces).map(|(k, (fh, fv))| (k.w + fv) * k.alpha.tan() + fh).sum();
+        let drive: f64 = sl.iter().zip(&forces).map(|(k, (fh, fv))| (k.w + fv) * k.alpha.tan() + fh - k.thrust).sum();
         if drive <= 0.0 {
             return None;
         }

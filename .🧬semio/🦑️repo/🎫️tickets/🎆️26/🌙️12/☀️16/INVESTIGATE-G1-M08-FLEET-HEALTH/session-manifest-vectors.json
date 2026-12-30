@@ -1,0 +1,8 @@
+{
+  "role": "tool",
+  "name": "semio-framework-repo-cli-session-command",
+  "description": "The native agent-session commands over the process-owned agent-session registry.",
+  "workspaceVersion": true,
+  "workspaceEdition": true,
+  "serdeJsonWorkspace": true
+}

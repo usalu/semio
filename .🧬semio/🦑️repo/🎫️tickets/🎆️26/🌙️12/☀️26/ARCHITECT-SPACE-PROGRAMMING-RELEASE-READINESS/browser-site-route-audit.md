@@ -1,0 +1,5 @@
+# Browser site route
+
+The shared browser birth schema names a fixed-release `browser-site` request, but the live dev command router and its command registry have no browser-site case. No executable owner or Play cohort publication is connected to that declaration. It is not a usable graphless release route.
+
+The closest direct mounted command is `repo dev browser-build architect release`. Its `BuildScript` validates the Original profile and workspace, reads an already supplied catalog, links the selected React entry and builds a Vite artifact using staged component/session and engine assets. It assumes prerequisites are already staged and does not produce the Play Pages cohort. A separate local-site subclass holds a verified local session, but is wired through the generated graph target. The established Programming Play standalone path drives its release pipeline, publishes its Pages cohort and verifies it; this audit found no existing graphless command with equivalent output and custody. No work was launched.

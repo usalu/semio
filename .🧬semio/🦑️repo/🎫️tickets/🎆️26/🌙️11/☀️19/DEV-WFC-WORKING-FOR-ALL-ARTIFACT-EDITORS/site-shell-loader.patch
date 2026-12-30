@@ -1,0 +1,66 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts
+@@ -16,6 +16,7 @@
+   const running = new Set<AbortController>();
+   let channel: BroadcastChannel | undefined;
+   let manifest: Promise<{ url: URL; files: readonly PackedFileV1[] } | null> | undefined;
++  let unread = false;
+ 
+   function fault(code: PackedLoadCode, part?: string, cause?: unknown) {
+     return Object.assign(new Error("packed-core." + code + (part ? ": " + part : ""), { cause }), { code, part });
+@@ -24,10 +25,10 @@
+   async function readManifest(coreUrl: string) {
+     const url = new URL("/" + policy.manifestFile, coreUrl);
+     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+-    const response = await fetch(url.href, { cache: "no-cache" });
++    const response = await fetch(url.href, { cache: "no-cache" }).catch((error) => { throw fault("network", policy.manifestFile, error); });
+     if (response.status === 404 || !(response.headers.get("content-type") ?? "").includes("json")) return null;
+     if (!response.ok) throw fault("network", policy.manifestFile);
+-    const value = await response.json();
++    const value = await response.json().catch((error) => { throw fault("corrupt", policy.manifestFile, error); });
+     if (value?.schema !== policy.manifestSchema || !Array.isArray(value.files)) throw fault("corrupt", policy.manifestFile);
+     return { url, files: value.files as readonly PackedFileV1[] };
+   }
+@@ -193,10 +194,21 @@
+     for (const name of await caches.keys()) if (name.startsWith(policy.cachePrefix) && !kept.has(name)) await caches.delete(name);
+   }
+ 
++  function manifestEvent(stage: PackedLoadStage, code?: PackedLoadCode) {
++    listen();
++    channel?.postMessage({ kind: "load", file: policy.manifestFile, stage, loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0, code, part: policy.manifestFile } satisfies PackedLoadEvent);
++  }
++
+   return {
+     async load<Module>(coreUrl: string, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>): Promise<Module | null> {
+       manifest ??= readManifest(coreUrl);
+-      const listed = await manifest.catch((error) => { manifest = undefined; throw error; });
++      const listed = await manifest.catch((error: { code?: PackedLoadCode }) => {
++        manifest = undefined;
++        unread = true;
++        manifestEvent("failed", error.code);
++        throw error;
++      });
++      if (unread) { unread = false; manifestEvent("ready"); }
+       if (!listed) return null;
+       const path = decodeURIComponent(new URL(coreUrl).pathname), entry = listed.files.find((file) => "/" + file.path === path);
+       if (!entry) return null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts
+@@ -42,7 +42,8 @@
+     bar.setAttribute("aria-labelledby", title.id);
+     bar.style.width = "100%";
+     button.type = "button";
+-    button.style.font = "inherit";
++    for (const line of [status, detail]) line.style.margin = "0.5rem 0";
++    button.style.cssText = "font:inherit;color:inherit;background:none;border:1px solid currentColor;padding:0.5rem 1rem;min-height:2.75rem;cursor:pointer";
+     return { root, title, status, bar, detail, button };
+   };
+ 
+@@ -101,6 +102,7 @@
+  * Self-contained on purpose: a page embeds this function's source as a classic script, so it speaks even where no module loads. */
+ export function showUnsupportedBrowserV1(view: Window & typeof globalThis, messages: Readonly<Record<string, string>>, support: BrowserSupportV1): boolean {
+   if (support !== "none") return false;
++  view.document.documentElement.setAttribute("data-semio-browser-support", "none");
+   function show() {
+     var page = view.document;
+     if (page.querySelector("[data-semio=unsupported-browser]")) return;

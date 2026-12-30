@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "description": "What starting one `repo` command may cost, per command class, in a made-up checkout of an enrolled machine whose fleet store does not exist. Counts are those of the `repo` process alone, taken by the preloaded tracer; time is the best of `runs` untraced starts.",
+ "runs": 3,
+ "copied": [
+  "🧰️framework/🔨️modules/⚙️runtime/🗣️language/🔣️.json",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🗂️registry/🔣️.json",
+  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts"
+ ],
+ "files": {
+  "CLAUDE.md": "",
+  "MODULE.bazel": "",
+  "package.json": "{\"name\":\"start-budget\",\"workspaces\":[]}\n",
+  "📋️project.json": "{\"name\":\"start-budget\"}\n",
+  ".git/HEAD": "ref: refs/heads/main\n"
+ },
+ "decoy": {"folders": 20, "files": 20},
+ "environment": {"SEMIO_LANGUAGE": "en", "SEMIO_REPO_SELF_REINSTALL": "off", "CARGO_NET_OFFLINE": "true"},
+ "programs": ["ps", "hostname", "sysctl", "vm_stat"],
+ "classes": {
+  "without-tree": {"opened": 8, "touched": 16, "processes": 0, "connections": 0, "store": 0, "milliseconds": 3000},
+  "local-state": {"opened": 64, "touched": 200, "processes": 2, "connections": 0, "store": 8, "milliseconds": 5000},
+  "graph": {"opened": 32, "touched": 48, "processes": 0, "connections": 0, "store": 2, "milliseconds": 5000}
+ },
+ "rows": [
+  {"id": "help", "class": "without-tree", "arguments": ["--help"], "answers": true},
+  {"id": "command-help", "class": "without-tree", "arguments": ["run", "--help"], "answers": true},
+  {"id": "inputs-help", "class": "without-tree", "arguments": ["inputs", "--help"], "answers": true},
+  {"id": "version", "class": "without-tree", "arguments": ["--version"], "answers": true},
+  {"id": "leases-status", "class": "local-state", "arguments": ["leases", "status", "--json"], "answers": true},
+  {"id": "capacity-status", "class": "local-state", "arguments": ["capacity", "status", "--json"], "answers": true},
+  {"id": "fleet-status", "class": "local-state", "arguments": ["fleet", "status", "--json"], "answers": true},
+  {"id": "claim-list", "class": "local-state", "arguments": ["claim", "list", "--json"], "answers": true},
+  {"id": "claim-who", "class": "local-state", "arguments": ["claim", "who", "CLAUDE.md"], "answers": true},
+  {"id": "session-list", "class": "local-state", "arguments": ["session", "list", "--json"], "answers": true},
+  {"id": "scheduler-status", "class": "local-state", "arguments": ["scheduler", "status", "--json"], "answers": true},
+  {"id": "cache-status", "class": "local-state", "arguments": ["cache", "status", "--json"], "answers": true},
+  {"id": "ticket-list", "class": "local-state", "arguments": ["ticket", "list"], "answers": true},
+  {"id": "goal-list", "class": "local-state", "arguments": ["goal", "list"], "answers": true},
+  {"id": "blocker-list", "class": "local-state", "arguments": ["blocker", "list"], "answers": true},
+  {"id": "graph-unsealed", "class": "graph", "arguments": ["graph", "--graph-policy=current"], "answers": false},
+  {"id": "projects-unsealed", "class": "graph", "arguments": ["show", "projects", "--graph-policy=current", "--json"], "answers": false},
+  {"id": "inputs-unsealed", "class": "graph", "arguments": ["inputs", "app:build", "--graph-policy=current"], "answers": false}
+ ]
+}

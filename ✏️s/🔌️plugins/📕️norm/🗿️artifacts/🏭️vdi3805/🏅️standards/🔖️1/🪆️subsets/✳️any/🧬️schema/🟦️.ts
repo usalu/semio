@@ -1,7 +1,7 @@
 /** 🧬️ `Vdi3805Artifact` wire twin: the artifact document across its state lanes, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `📇️registry/🧬️contract/🏭️generator/🟦️.ts`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireArray, normWireBoolean, normWireDefault, normWireInteger, normWireLiteral, normWireMap, normWireNullable, normWireNumber, normWireObject, normWireRange, type NormWireReader, normWireRef, normWireRequired, normWireString, normWireTagged } from "@semio-tech/norm-js/registry/contract";
+import { normWireArray, normWireBoolean, normWireDefault, normWireInteger, normWireLiteral, normWireMap, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWirePattern, normWireRange, type NormWireReader, normWireRef, normWireRequired, normWireString, normWireTagged } from "@semio-tech/norm-js/registry/contract";
 
 export interface Vdi3805Artifact {
   /** @state artifact */
@@ -16,7 +16,10 @@ export interface Vdi3805Artifact {
   geometry: { [key: string]: ParametricGeometry };
   /** @state artifact */
   curves: { [key: string]: CharacteristicCurve };
+  /** @state artifact */
   limits: SecurityLimits;
+  /** @state artifact */
+  statedZeros?: StatedZero[];
 }
 
 export interface LocalizedText {
@@ -30,7 +33,7 @@ export interface BuildingSystemNumber {
   sequence: number;
 }
 
-export interface ExtensionFields {
+export interface ExtensionBag {
   fields: { [key: string]: string };
 }
 
@@ -41,16 +44,16 @@ export interface ManufacturerFile {
   created: string;
   charset: string;
   recordCount: number;
-  extensions: ExtensionFields;
+  extensions: ExtensionBag;
 }
 
 export interface NativeRecord {
   family: string;
   fields: string[];
-  extensions: ExtensionFields;
+  extensions: ExtensionBag;
 }
 
-export type SheetAttributes = { kind: "valveHeating"; dn: number; kvsM3S: number; pressureClass: string; connectionType: string; authorityMin: number; authorityMax: number; } | { kind: "radiator"; standardOutputW: number; heatExponentN: number; lengthM: number; heightM: number; depthM: number; connectionType: string; } | ({ kind: "pumpHeating"; dnSuction: number; dnDischarge: number; nominalFlowM3S: number; nominalHeadM: number; motorPowerW: number; hydraulicEfficiency: number; qhCurveRef: string | null; }) | { kind: "heatGenerator"; nominalHeatOutputW: number; fuelType: string; flowTempMaxC: number; returnTempMinC: number; } | { kind: "generic"; };
+export type SheetAttributes = { kind: "valveHeating"; dn: number; kvsM3S: number; pressureClass: string; connectionType: string; authorityMin: number; authorityMax: number; } | { kind: "radiator"; standardOutputW: number; heatExponentN: number; lengthM: number; heightM: number; depthM: number; connectionType: string; } | ({ kind: "pumpHeating"; dnSuction: number; dnDischarge: number; nominalFlowM3S: number; nominalHeadM: number; motorPowerW: number; hydraulicEfficiency: number; qhCurveRef: string | null; }) | { kind: "heatGenerator"; nominalHeatOutputW: number; fuelType: string; flowTempMaxC: number; returnTempMinC: number; } | { kind: "generic"; entries?: GenericAttribute[]; };
 
 export interface Configuration {
   id: string;
@@ -65,7 +68,7 @@ export interface ProductIdentity {
   articleNumber: string;
 }
 
-export interface Product {
+export interface CatalogueProduct {
   id: string;
   identity: ProductIdentity;
   title: LocalizedText[];
@@ -74,13 +77,13 @@ export interface Product {
   configuration: Configuration;
   accessories: AccessoryLink[];
   components: CompositionLink[];
-  extensions: ExtensionFields;
+  extensions: ExtensionBag;
 }
 
 export interface ManufacturerCatalog {
   file: ManufacturerFile;
-  products: Product[];
-  extensions: ExtensionFields;
+  products: CatalogueProduct[];
+  extensions: ExtensionBag;
 }
 
 export interface EditionId {
@@ -97,7 +100,7 @@ export interface BoundingBox {
   maxZ: number;
 }
 
-export interface GeometryConnection {
+export interface ConnectionPoint {
   id: string;
   medium: string;
   position: number[];
@@ -108,7 +111,7 @@ export interface GeometryConnection {
 export interface ParametricGeometry {
   id: string;
   bbox: BoundingBox;
-  connections: GeometryConnection[];
+  connections: ConnectionPoint[];
   parameters: { [key: string]: number };
 }
 
@@ -159,35 +162,41 @@ export interface GenericAttributes {
   entries: GenericAttribute[];
 }
 
-export type VdiQuantityKind = "dimensionless" | "length" | "area" | "volume" | "mass" | "time" | "temperature" | "force" | "pressure" | "stress" | "moment" | "energy" | "power" | "thermalConductivity" | "thermalResistance" | "heatTransferCoefficient" | "airPermeability" | "ventilationRate" | "acceleration" | "velocity";
+export type VdiQuantityKind = "dimensionless" | "length" | "area" | "volume" | "mass" | "time" | "temperature" | "force" | "pressure" | "stress" | "moment" | "energy" | "energyPerArea" | "powerPerPerson" | "power" | "fanPower" | "thermalConductivity" | "thermalResistance" | "heatTransferCoefficient" | "airPermeability" | "ventilationRate" | "acceleration" | "velocity" | "massPerArea";
 
-export const parseVdi3805Artifact: NormWireReader<Vdi3805Artifact> = normWireObject<Vdi3805Artifact>({ catalog: normWireRequired(normWireRef(() => parseManufacturerCatalog)), editionProfile: normWireRequired(normWireMap(normWireLiteral("legacy", "current"))), correctionAsOf: normWireRequired(normWireRef(() => parseEditionId)), strictMode: normWireRequired(normWireBoolean), geometry: normWireRequired(normWireMap(normWireRef(() => parseParametricGeometry))), curves: normWireRequired(normWireMap(normWireRef(() => parseCharacteristicCurve))), limits: normWireRequired(normWireRef(() => parseSecurityLimits)) });
+export interface StatedZero {
+  path: string;
+  reason: string;
+}
+
+export const parseVdi3805Artifact: NormWireReader<Vdi3805Artifact> = normWireObject<Vdi3805Artifact>({ catalog: normWireRequired(normWireRef(() => parseManufacturerCatalog)), editionProfile: normWireRequired(normWireMap(normWireLiteral("legacy", "current"))), correctionAsOf: normWireRequired(normWireRef(() => parseEditionId)), strictMode: normWireRequired(normWireBoolean), geometry: normWireRequired(normWireMap(normWireRef(() => parseParametricGeometry))), curves: normWireRequired(normWireMap(normWireRef(() => parseCharacteristicCurve))), limits: normWireRequired(normWireRef(() => parseSecurityLimits)), statedZeros: normWireOptional(normWireArray(normWireRef(() => parseStatedZero))) });
 export const parseLocalizedText: NormWireReader<LocalizedText> = normWireObject<LocalizedText>({ locale: normWireRequired(normWireString), text: normWireRequired(normWireString) });
 export const parseBuildingSystemNumber: NormWireReader<BuildingSystemNumber> = normWireObject<BuildingSystemNumber>({ systemCode: normWireRequired(normWireString), subsystem: normWireRequired(normWireString), sequence: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
-export const parseExtensionFields: NormWireReader<ExtensionFields> = normWireObject<ExtensionFields>({ fields: normWireRequired(normWireMap(normWireString)) });
-export const parseManufacturerFile: NormWireReader<ManufacturerFile> = normWireObject<ManufacturerFile>({ headerVersion: normWireRequired(normWireString), manufacturer: normWireRequired(normWireString), buildingSystemNumber: normWireRequired(normWireRef(() => parseBuildingSystemNumber)), created: normWireRequired(normWireString), charset: normWireRequired(normWireString), recordCount: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), extensions: normWireRequired(normWireRef(() => parseExtensionFields)) });
-export const parseNativeRecord: NormWireReader<NativeRecord> = normWireObject<NativeRecord>({ family: normWireRequired(normWireString), fields: normWireRequired(normWireArray(normWireString)), extensions: normWireRequired(normWireRef(() => parseExtensionFields)) });
+export const parseExtensionBag: NormWireReader<ExtensionBag> = normWireObject<ExtensionBag>({ fields: normWireRequired(normWireMap(normWireString)) });
+export const parseManufacturerFile: NormWireReader<ManufacturerFile> = normWireObject<ManufacturerFile>({ headerVersion: normWireRequired(normWireString), manufacturer: normWireRequired(normWireString), buildingSystemNumber: normWireRequired(normWireRef(() => parseBuildingSystemNumber)), created: normWireRequired(normWireString), charset: normWireRequired(normWireString), recordCount: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), extensions: normWireRequired(normWireRef(() => parseExtensionBag)) });
+export const parseNativeRecord: NormWireReader<NativeRecord> = normWireObject<NativeRecord>({ family: normWireRequired(normWireString), fields: normWireRequired(normWireArray(normWireString)), extensions: normWireRequired(normWireRef(() => parseExtensionBag)) });
 export const parseSheetAttributes: NormWireReader<SheetAttributes> = normWireTagged<SheetAttributes, "kind">("kind", {
   "valveHeating": normWireObject<{ kind: "valveHeating"; dn: number; kvsM3S: number; pressureClass: string; connectionType: string; authorityMin: number; authorityMax: number; }>({ kind: normWireRequired(normWireLiteral("valveHeating")), dn: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":65535})), kvsM3S: normWireRequired(normWireNumber), pressureClass: normWireRequired(normWireString), connectionType: normWireRequired(normWireString), authorityMin: normWireRequired(normWireNumber), authorityMax: normWireRequired(normWireNumber) }, false),
   "radiator": normWireObject<{ kind: "radiator"; standardOutputW: number; heatExponentN: number; lengthM: number; heightM: number; depthM: number; connectionType: string; }>({ kind: normWireRequired(normWireLiteral("radiator")), standardOutputW: normWireRequired(normWireNumber), heatExponentN: normWireRequired(normWireNumber), lengthM: normWireRequired(normWireNumber), heightM: normWireRequired(normWireNumber), depthM: normWireRequired(normWireNumber), connectionType: normWireRequired(normWireString) }, false),
   "pumpHeating": normWireObject<{ kind: "pumpHeating"; dnSuction: number; dnDischarge: number; nominalFlowM3S: number; nominalHeadM: number; motorPowerW: number; hydraulicEfficiency: number; qhCurveRef: string | null; }>({ kind: normWireRequired(normWireLiteral("pumpHeating")), dnSuction: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":65535})), dnDischarge: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":65535})), nominalFlowM3S: normWireRequired(normWireNumber), nominalHeadM: normWireRequired(normWireNumber), motorPowerW: normWireRequired(normWireNumber), hydraulicEfficiency: normWireRequired(normWireNumber), qhCurveRef: normWireDefault(normWireNullable(normWireString), () => null) }, false),
   "heatGenerator": normWireObject<{ kind: "heatGenerator"; nominalHeatOutputW: number; fuelType: string; flowTempMaxC: number; returnTempMinC: number; }>({ kind: normWireRequired(normWireLiteral("heatGenerator")), nominalHeatOutputW: normWireRequired(normWireNumber), fuelType: normWireRequired(normWireString), flowTempMaxC: normWireRequired(normWireNumber), returnTempMinC: normWireRequired(normWireNumber) }, false),
-  "generic": normWireObject<{ kind: "generic"; }>({ kind: normWireRequired(normWireLiteral("generic")) }, false),
+  "generic": normWireObject<{ kind: "generic"; entries?: GenericAttribute[]; }>({ kind: normWireRequired(normWireLiteral("generic")), entries: normWireOptional(normWireArray(normWireRef(() => parseGenericAttribute))) }),
 });
 export const parseConfiguration: NormWireReader<Configuration> = normWireObject<Configuration>({ id: normWireRequired(normWireString), attributes: normWireRequired(normWireRef(() => parseSheetAttributes)), geometryRef: normWireDefault(normWireNullable(normWireString), () => null), functionRefs: normWireRequired(normWireArray(normWireString)) });
 export const parseProductIdentity: NormWireReader<ProductIdentity> = normWireObject<ProductIdentity>({ manufacturerCode: normWireRequired(normWireString), productGroup: normWireRequired(normWireString), articleNumber: normWireRequired(normWireString) });
-export const parseProduct: NormWireReader<Product> = normWireObject<Product>({ id: normWireRequired(normWireString), identity: normWireRequired(normWireRef(() => parseProductIdentity)), title: normWireRequired(normWireArray(normWireRef(() => parseLocalizedText))), sheet: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":65535})), records: normWireRequired(normWireArray(normWireRef(() => parseNativeRecord))), configuration: normWireRequired(normWireRef(() => parseConfiguration)), accessories: normWireRequired(normWireArray(normWireRef(() => parseAccessoryLink))), components: normWireRequired(normWireArray(normWireRef(() => parseCompositionLink))), extensions: normWireRequired(normWireRef(() => parseExtensionFields)) });
-export const parseManufacturerCatalog: NormWireReader<ManufacturerCatalog> = normWireObject<ManufacturerCatalog>({ file: normWireRequired(normWireRef(() => parseManufacturerFile)), products: normWireRequired(normWireArray(normWireRef(() => parseProduct))), extensions: normWireRequired(normWireRef(() => parseExtensionFields)) });
+export const parseCatalogueProduct: NormWireReader<CatalogueProduct> = normWireObject<CatalogueProduct>({ id: normWireRequired(normWireString), identity: normWireRequired(normWireRef(() => parseProductIdentity)), title: normWireRequired(normWireArray(normWireRef(() => parseLocalizedText))), sheet: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":65535})), records: normWireRequired(normWireArray(normWireRef(() => parseNativeRecord))), configuration: normWireRequired(normWireRef(() => parseConfiguration)), accessories: normWireRequired(normWireArray(normWireRef(() => parseAccessoryLink))), components: normWireRequired(normWireArray(normWireRef(() => parseCompositionLink))), extensions: normWireRequired(normWireRef(() => parseExtensionBag)) });
+export const parseManufacturerCatalog: NormWireReader<ManufacturerCatalog> = normWireObject<ManufacturerCatalog>({ file: normWireRequired(normWireRef(() => parseManufacturerFile)), products: normWireRequired(normWireArray(normWireRef(() => parseCatalogueProduct))), extensions: normWireRequired(normWireRef(() => parseExtensionBag)) });
 export const parseEditionId: NormWireReader<EditionId> = normWireObject<EditionId>({ year: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":65535})), month: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":255})) });
 export const parseBoundingBox: NormWireReader<BoundingBox> = normWireObject<BoundingBox>({ minX: normWireRequired(normWireNumber), minY: normWireRequired(normWireNumber), minZ: normWireRequired(normWireNumber), maxX: normWireRequired(normWireNumber), maxY: normWireRequired(normWireNumber), maxZ: normWireRequired(normWireNumber) });
-export const parseGeometryConnection: NormWireReader<GeometryConnection> = normWireObject<GeometryConnection>({ id: normWireRequired(normWireString), medium: normWireRequired(normWireString), position: normWireRequired(normWireArray(normWireNumber, 3, 3)), direction: normWireRequired(normWireArray(normWireNumber, 3, 3)), diameterMm: normWireDefault(normWireNullable(normWireNumber), () => null) });
-export const parseParametricGeometry: NormWireReader<ParametricGeometry> = normWireObject<ParametricGeometry>({ id: normWireRequired(normWireString), bbox: normWireRequired(normWireRef(() => parseBoundingBox)), connections: normWireRequired(normWireArray(normWireRef(() => parseGeometryConnection))), parameters: normWireRequired(normWireMap(normWireNumber)) });
+export const parseConnectionPoint: NormWireReader<ConnectionPoint> = normWireObject<ConnectionPoint>({ id: normWireRequired(normWireString), medium: normWireRequired(normWireString), position: normWireRequired(normWireArray(normWireNumber, 3, 3)), direction: normWireRequired(normWireArray(normWireNumber, 3, 3)), diameterMm: normWireDefault(normWireNullable(normWireNumber), () => null) });
+export const parseParametricGeometry: NormWireReader<ParametricGeometry> = normWireObject<ParametricGeometry>({ id: normWireRequired(normWirePattern(normWireString, "^[^.\\]=]+$")), bbox: normWireRequired(normWireRef(() => parseBoundingBox)), connections: normWireRequired(normWireArray(normWireRef(() => parseConnectionPoint))), parameters: normWireRequired(normWireMap(normWireNumber)) });
 export const parseCurvePoint: NormWireReader<CurvePoint> = normWireObject<CurvePoint>({ x: normWireRequired(normWireNumber), y: normWireRequired(normWireNumber) });
-export const parseCharacteristicCurve: NormWireReader<CharacteristicCurve> = normWireObject<CharacteristicCurve>({ id: normWireRequired(normWireString), xUnit: normWireRequired(normWireRef(() => parseVdiUnit)), yUnit: normWireRequired(normWireRef(() => parseVdiUnit)), points: normWireRequired(normWireArray(normWireRef(() => parseCurvePoint))) });
+export const parseCharacteristicCurve: NormWireReader<CharacteristicCurve> = normWireObject<CharacteristicCurve>({ id: normWireRequired(normWirePattern(normWireString, "^[^.\\]=]+$")), xUnit: normWireRequired(normWireRef(() => parseVdiUnit)), yUnit: normWireRequired(normWireRef(() => parseVdiUnit)), points: normWireRequired(normWireArray(normWireRef(() => parseCurvePoint))) });
 export const parseSecurityLimits: NormWireReader<SecurityLimits> = normWireObject<SecurityLimits>({ maxFileBytes: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), maxRecords: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), maxFieldLength: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), maxNestingDepth: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
 export const parseVdiUnit: NormWireReader<VdiUnit> = normWireObject<VdiUnit>({ symbol: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseVdiQuantityKind)), delta: normWireRequired(normWireBoolean), siFactor: normWireRequired(normWireNumber) });
 export const parseAccessoryLink: NormWireReader<AccessoryLink> = normWireObject<AccessoryLink>({ accessoryId: normWireRequired(normWireString), required: normWireRequired(normWireBoolean), quantity: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseCompositionLink: NormWireReader<CompositionLink> = normWireObject<CompositionLink>({ componentId: normWireRequired(normWireString), quantity: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });
 export const parseGenericAttribute: NormWireReader<GenericAttribute> = normWireObject<GenericAttribute>({ key: normWireRequired(normWireString), value: normWireRequired(normWireString), unit: normWireDefault(normWireNullable(normWireString), () => null) });
 export const parseGenericAttributes: NormWireReader<GenericAttributes> = normWireObject<GenericAttributes>({ entries: normWireRequired(normWireArray(normWireRef(() => parseGenericAttribute))) });
-export const parseVdiQuantityKind: NormWireReader<VdiQuantityKind> = normWireLiteral("dimensionless", "length", "area", "volume", "mass", "time", "temperature", "force", "pressure", "stress", "moment", "energy", "power", "thermalConductivity", "thermalResistance", "heatTransferCoefficient", "airPermeability", "ventilationRate", "acceleration", "velocity");
+export const parseVdiQuantityKind: NormWireReader<VdiQuantityKind> = normWireLiteral("dimensionless", "length", "area", "volume", "mass", "time", "temperature", "force", "pressure", "stress", "moment", "energy", "energyPerArea", "powerPerPerson", "power", "fanPower", "thermalConductivity", "thermalResistance", "heatTransferCoefficient", "airPermeability", "ventilationRate", "acceleration", "velocity", "massPerArea");
+export const parseStatedZero: NormWireReader<StatedZero> = normWireObject<StatedZero>({ path: normWireRequired(normWireString), reason: normWireRequired(normWireString) });

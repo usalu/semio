@@ -1,0 +1,53 @@
+{
+  "original": [
+    240,
+    120
+  ],
+  "proxy": [
+    24,
+    12
+  ],
+  "pagePoints": [
+    48,
+    24
+  ],
+  "dpi": 300,
+  "pdfRaster": [
+    200,
+    100
+  ],
+  "pageRaster": [
+    200,
+    100
+  ],
+  "stripeWidth": 2,
+  "rawContrastMinimum": 90,
+  "proxyContrastMaximum": 45,
+  "warningCode": "layout.export.original-unavailable",
+  "cases": [
+    {
+      "id": "original-present",
+      "read": "available",
+      "source": "original",
+      "warning": null
+    },
+    {
+      "id": "original-missing",
+      "read": "missing",
+      "source": "proxy",
+      "warning": "layout.export.original-unavailable"
+    },
+    {
+      "id": "original-cancelled",
+      "read": "cancelled",
+      "source": null,
+      "warning": null
+    },
+    {
+      "id": "original-digest-refused",
+      "read": "wrong-digest",
+      "source": null,
+      "warning": null
+    }
+  ]
+}

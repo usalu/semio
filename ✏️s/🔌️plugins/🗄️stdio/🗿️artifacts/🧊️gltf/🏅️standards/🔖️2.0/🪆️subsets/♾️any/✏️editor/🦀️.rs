@@ -9,7 +9,6 @@ use crate::viewer::gltf::surface::config::{GltfViewConfig, GltfViewConfigMutatio
 use crate::viewer::gltf::surface::{cache, lineage, panels, viewport, DOMAIN};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
 use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::GltfMutation;
-use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations as kinds;
 use semio_plugin::app::InteractionView;
 use semio_plugin::retained_command::{ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload, BoundedArtifactCommandWork};
 use semio_plugin::AppOperationContext;
@@ -75,37 +74,42 @@ impl protocol::OpBinary for GltfAnyEditCommand {
 
 const GLTF_ANY_DOCUMENT_SCHEMA_EXAMPLE_CONTRACT: ArtifactToolPublicationContract = ArtifactToolPublicationContract { tool_id: semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID, lanes: &[ArtifactToolPublicationLane::Config] };
 
+const fn artifact_publication(tool_id: &'static str) -> ArtifactToolPublicationContract { ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Artifact] } }
+const fn artifact_interaction_publication(tool_id: &'static str) -> ArtifactToolPublicationContract { ArtifactToolPublicationContract { tool_id, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] } }
+
 const GLTF_ANY_PUBLICATION_CONTRACTS: &[ArtifactToolPublicationContract] = &[
     GLTF_ANY_DOCUMENT_SCHEMA_EXAMPLE_CONTRACT,
-    ArtifactToolPublicationContract { tool_id: "gltfRenameEntity", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfSetTransform", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "translateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "rotateSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "scaleSelection", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    artifact_publication("gltfRenameEntity"),
+    artifact_publication("gltfSetTransform"),
+    artifact_publication("translateSelection"),
+    artifact_publication("rotateSelection"),
+    artifact_publication("scaleSelection"),
     ArtifactToolPublicationContract { tool_id: "gltfDeleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfDuplicateSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfGroupSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
-    ArtifactToolPublicationContract { tool_id: "gltfReparentNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfSetDefaultScene", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfAddScene", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
+    artifact_publication("gltfReparentNode"),
+    artifact_publication("gltfSetDefaultScene"),
+    artifact_interaction_publication("gltfAddScene"),
     ArtifactToolPublicationContract { tool_id: "gltfAddNode", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfAddShape", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
     ArtifactToolPublicationContract { tool_id: "gltfAddLight", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
-    ArtifactToolPublicationContract { tool_id: "gltfAddTranslationAnimation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
-    ArtifactToolPublicationContract { tool_id: "gltfAddRotationAnimation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
-    ArtifactToolPublicationContract { tool_id: "gltfAddScaleAnimation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
-    ArtifactToolPublicationContract { tool_id: "gltfAppendTranslationTrack", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfAppendRotationTrack", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfAppendScaleTrack", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfDeleteAnimation", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
+    artifact_interaction_publication("gltfAddTranslationAnimation"),
+    artifact_interaction_publication("gltfAddRotationAnimation"),
+    artifact_interaction_publication("gltfAddScaleAnimation"),
+    artifact_interaction_publication("gltfAddWeightsAnimation"),
+    artifact_publication("gltfAppendTranslationTrack"),
+    artifact_publication("gltfAppendRotationTrack"),
+    artifact_publication("gltfAppendScaleTrack"),
+    artifact_publication("gltfAppendWeightsTrack"),
+    artifact_interaction_publication("gltfDeleteAnimation"),
     ArtifactToolPublicationContract { tool_id: "gltfAddCamera", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config, ArtifactToolPublicationLane::Interaction] },
-    ArtifactToolPublicationContract { tool_id: "gltfAddMaterial", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
-    ArtifactToolPublicationContract { tool_id: "gltfDuplicateMaterial", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
-    ArtifactToolPublicationContract { tool_id: "gltfAssignMaterial", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfSetMaterial", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfSetTexture", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfSetProperty", lanes: &[ArtifactToolPublicationLane::Artifact] },
-    ArtifactToolPublicationContract { tool_id: "gltfCleanUnused", lanes: &[ArtifactToolPublicationLane::Artifact] },
+    artifact_interaction_publication("gltfAddMaterial"),
+    artifact_interaction_publication("gltfDuplicateMaterial"),
+    artifact_publication("gltfAssignMaterial"),
+    artifact_publication("gltfSetMaterial"),
+    artifact_publication("gltfSetTexture"),
+    artifact_publication("gltfSetProperty"),
+    artifact_publication("gltfCleanUnused"),
     ArtifactToolPublicationContract { tool_id: commands::SPLICE_SOURCE_ID, lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
     ArtifactToolPublicationContract { tool_id: "importAbort", lanes: &[ArtifactToolPublicationLane::HostOnly] },
     ArtifactToolPublicationContract { tool_id: "gltfOpenFiles", lanes: &[ArtifactToolPublicationLane::HostOnly] },
@@ -149,9 +153,11 @@ const GLTF_ANY_RETAINED_TOOL_IDS: &[&str] = &[
     "gltfAddTranslationAnimation",
     "gltfAddRotationAnimation",
     "gltfAddScaleAnimation",
+    "gltfAddWeightsAnimation",
     "gltfAppendTranslationTrack",
     "gltfAppendRotationTrack",
     "gltfAppendScaleTrack",
+    "gltfAppendWeightsTrack",
     "gltfDeleteAnimation",
     "gltfAddMaterial",
     "gltfDuplicateMaterial",
@@ -177,61 +183,31 @@ const GLTF_ANY_RETAINED_TOOL_IDS: &[&str] = &[
     "gltfExportPicture",
     "setCamera",
 ];
-const GLTF_ANY_DOCUMENT_SCHEMA_COMMAND_TOOL_IDS: &[&str] = &[
-    semio_s_artifact_stdio_contract::SET_ACTIVE_EXAMPLE_ACTION_ID,
-    editing::SET_SNAPSHOT_VALUE_ACTION_ID,
-    editing::INSERT_SNAPSHOT_VALUE_ACTION_ID,
-    editing::REMOVE_SNAPSHOT_VALUE_ACTION_ID,
-    editing::MOVE_SNAPSHOT_VALUE_ACTION_ID,
-    editing::RENAME_SNAPSHOT_KEY_ACTION_ID,
-    editing::REPLACE_SNAPSHOT_SOURCE_ACTION_ID,
-    GLTF_ANY_IMPORT_TOOL_ID,
-    "gltfRenameEntity",
-    "gltfSetTransform",
-    "translateSelection",
-    "rotateSelection",
-    "scaleSelection",
-    "gltfDeleteSelection",
-    "gltfDuplicateSelection",
-    "gltfGroupSelection",
-    "gltfReparentNode",
-    "gltfSetDefaultScene",
-    "gltfAddScene",
-    "gltfAddNode",
-    "gltfAddShape",
-    "gltfAddLight",
-    "gltfAddCamera",
-    "gltfAddTranslationAnimation",
-    "gltfAddRotationAnimation",
-    "gltfAddScaleAnimation",
-    "gltfAppendTranslationTrack",
-    "gltfAppendRotationTrack",
-    "gltfAppendScaleTrack",
-    "gltfDeleteAnimation",
-    "gltfAddMaterial",
-    "gltfDuplicateMaterial",
-    "gltfAssignMaterial",
-    "gltfSetMaterial",
-    "gltfSetTexture",
-    "gltfSetProperty",
-    "gltfCleanUnused",
-    commands::SPLICE_SOURCE_ID,
-    "importAbort",
-    "gltfOpenFiles",
-    "gltfExportFile",
-    "gltfToggleHidden",
-    "gltfShowAll",
-    "gltfToggleIsolate",
-    "gltfToggleFold",
-    "gltfCollapseAll",
-    "gltfExpandAll",
-    "gltfSetViewOption",
-    "gltfSearch",
-    "gltfFrameSelection",
-    "gltfViewPreset",
-    "gltfExportPicture",
-    "setCamera",
-];
+const fn gltf_document_tool_ids() -> [&'static str; GLTF_ANY_RETAINED_TOOL_IDS.len() + 7] {
+    let extra = [
+        editing::SET_SNAPSHOT_VALUE_ACTION_ID,
+        editing::INSERT_SNAPSHOT_VALUE_ACTION_ID,
+        editing::REMOVE_SNAPSHOT_VALUE_ACTION_ID,
+        editing::MOVE_SNAPSHOT_VALUE_ACTION_ID,
+        editing::RENAME_SNAPSHOT_KEY_ACTION_ID,
+        editing::REPLACE_SNAPSHOT_SOURCE_ACTION_ID,
+        GLTF_ANY_IMPORT_TOOL_ID,
+    ];
+    let mut ids = [""; GLTF_ANY_RETAINED_TOOL_IDS.len() + 7];
+    ids[0] = GLTF_ANY_RETAINED_TOOL_IDS[0];
+    let mut index = 0;
+    while index < extra.len() {
+        ids[index + 1] = extra[index];
+        index += 1;
+    }
+    index = 1;
+    while index < GLTF_ANY_RETAINED_TOOL_IDS.len() {
+        ids[index + extra.len()] = GLTF_ANY_RETAINED_TOOL_IDS[index];
+        index += 1;
+    }
+    ids
+}
+const GLTF_ANY_DOCUMENT_SCHEMA_COMMAND_TOOL_IDS: &[&str] = &gltf_document_tool_ids();
 const GLTF_ANY_DOCUMENT_SCHEMA_EXAMPLE_SCHEMA: &str = "stdio.gltf.tool-command.v1";
 const GLTF_ANY_DOCUMENT_SCHEMA_EXAMPLE_BYTES: usize = semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM;
 
@@ -278,9 +254,14 @@ fn gltf_any_editor_retained_extent(command: &GltfAnyEditCommand, _snapshot: &Glt
     (!matches!(command, GltfAnyEditCommand::EditSnapshot { .. })).then_some(1)
 }
 
-fn gltf_any_editor_run(tool: &str, args: &semio_framework_value::DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], instance: u32, document_id: &str) -> Result<Emit<GltfMutation, GltfViewConfigMutation, NoDraftMutation>, Fault> {
+fn gltf_any_editor_run(tool: &str, args: &semio_framework_value::DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], operation: Option<&AppOperationContext>, document_id: &str) -> Result<Emit<GltfMutation, GltfViewConfigMutation, NoDraftMutation>, Fault> {
+    let instance = operation.map_or(0, |operation| operation.app_instance_id);
     let plan = match tool {
-        GLTF_ANY_IMPORT_TOOL_ID => commands::plan_import(args, snapshot, config, instance, document_id)?,
+        GLTF_ANY_IMPORT_TOOL_ID => {
+            commands::import::verify_picture_owner(args, operation)?;
+            commands::plan_import(args, snapshot, config, instance, document_id)?
+        }
+        "gltfOpenFiles" => commands::Plan { effects: vec![commands::import::request(args, operation)], ..Default::default() },
         commands::SPLICE_SOURCE_ID => {
             let spliced = spliced_source_snapshot(args, snapshot)?;
             commands::Plan { effects: vec![semio_s_artifact_stdio_contract::load_example_effect(&spliced, GLTF_ANY_DOCUMENT_SCHEMA)], config: commands::import::fresh_view(Some(config), document_id, Some(&spliced)), ..Default::default() }
@@ -306,18 +287,37 @@ fn gltf_any_editor_run(tool: &str, args: &semio_framework_value::DslValue, snaps
     Ok(Emit { artifact_mutations: plan.mutations, config_mutations: plan.config, effects: plan.effects, interaction_writes: plan.select.map(commands::selection_write).into_iter().collect(), ..Default::default() })
 }
 
+/// 📏️ Rejects sources already known to exceed the text limit without building a snapshot value.
+fn gltf_source_preflight(snapshot: &GltfSnapshot) -> bool {
+    let limit = editing::SNAPSHOT_SOURCE_TEXT_MAXIMUM_BYTES;
+    let buffers = snapshot.buffers.iter().try_fold(0usize, |total, buffer| total.checked_add(buffer.len()).filter(|size| *size < limit / 2));
+    let document = &snapshot.document;
+    let strings = document.nodes.iter().filter_map(|node| node.name.as_ref())
+        .chain(document.images.iter().filter_map(|image| image.uri.as_ref()))
+        .chain(document.buffers.iter().filter_map(|buffer| buffer.uri.as_ref()));
+    buffers.is_some() && strings.map(String::len).try_fold(0usize, |total, bytes| total.checked_add(bytes).filter(|size| *size <= limit)).is_some()
+}
+
+/// 📐 The authoritative pretty source shared by the Source window and its Apply command.
+fn gltf_source_text(snapshot: &GltfSnapshot) -> Option<String> {
+    if !gltf_source_preflight(snapshot) { return None; }
+    editing::snapshot_edit_source_bounded(snapshot, editing::SNAPSHOT_SOURCE_TEXT_MAXIMUM_BYTES)
+}
+
 /// ✂️ The document the Source window's change ranges describe.
 fn spliced_source_snapshot(args: &semio_framework_value::DslValue, snapshot: &GltfSnapshot) -> Result<GltfSnapshot, Fault> {
     let changes = args.get("splices").and_then(semio_framework_value::DslValue::as_str).ok_or_else(|| refuse("the source changes do not fit the document"))?;
-    let source = editing::snapshot_source_with_changes(&editing::snapshot_edit_source(snapshot), changes).ok_or_else(|| refuse("the source changes do not fit the document"))?;
-    editing::snapshot_from_edit_source::<GltfSnapshot>(&source).map_err(editing::snapshot_edit_fault)
+    let before = gltf_source_text(snapshot).ok_or_else(|| refuse("the document is too large to edit as text"))?;
+    let source = editing::snapshot_source_with_changes(&before, changes).ok_or_else(|| refuse("the source changes do not fit the document"))?;
+    let edited = editing::snapshot_from_edit_source::<GltfSnapshot>(&source).map_err(editing::snapshot_edit_fault)?;
+    semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::validate_document(&edited.document).map_err(|error| refuse(&error))?;
+    Ok(edited)
 }
 
 /// 📜️ The Source window: the document as text, or why it is too large to edit as text.
 fn gltf_source_window(doc: &ArtifactView<'_, GltfSnapshot>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
-    let fits = doc.snapshot.buffers.iter().map(Vec::len).sum::<usize>() < editing::SNAPSHOT_SOURCE_TEXT_MAXIMUM_BYTES / 2;
     let requests = semio_plugin::WindowResourceRequests::scene(view_state, editing::SNAPSHOT_SOURCE_BODY_KEY);
-    editing::render_snapshot_source_changes(fits.then(|| editing::snapshot_edit_source(doc.snapshot)), commands::SPLICE_SOURCE_ID, semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?, view_state.locale, requests.as_ref())
+    editing::render_snapshot_source_changes(gltf_source_text(doc.snapshot), commands::SPLICE_SOURCE_ID, semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc)?, view_state.locale, requests.as_ref())
 }
 
 fn gltf_any_editor_retained_reduce(
@@ -329,6 +329,7 @@ fn gltf_any_editor_retained_reduce(
     _hover: &semio_plugin::app::InteractionHoverState,
     _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<GltfAnyEditor>>>,
     operation: &AppOperationContext,
+    keep_going: &mut dyn FnMut() -> bool,
 ) -> Result<Emit<GltfMutation, GltfViewConfigMutation, NoDraftMutation>, Fault> {
     match command {
         GltfAnyEditCommand::SetActiveExample { example_id } => {
@@ -339,7 +340,12 @@ fn gltf_any_editor_retained_reduce(
                 ..Default::default()
             })
         }
-        GltfAnyEditCommand::Run { tool, args } => gltf_any_editor_run(tool, args, snapshot, config, interaction.selection.get(DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice()), operation.app_instance_id, &operation.parent_document_id),
+        GltfAnyEditCommand::Run { tool, args } if tool == GLTF_ANY_IMPORT_TOOL_ID => {
+            commands::import::verify_picture_owner(args, Some(operation))?;
+            let plan = commands::import::receive_controlled(args, snapshot, operation.app_instance_id, config, &operation.parent_document_id, keep_going)?;
+            Ok(Emit { artifact_mutations: plan.mutations, config_mutations: plan.config, effects: plan.effects, interaction_writes: plan.select.map(commands::selection_write).into_iter().collect(), ..Default::default() })
+        }
+        GltfAnyEditCommand::Run { tool, args } => gltf_any_editor_run(tool, args, snapshot, config, interaction.selection.get(DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice()), Some(operation), &operation.parent_document_id),
         GltfAnyEditCommand::EditSnapshot { .. } => Err(refuse("unknown command")),
     }
 }
@@ -483,7 +489,7 @@ impl ArtifactEditor for GltfAnyEditor {
         if gltf_any_editor_command_id(&original.command) != original.tool_id {
             return Err(semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "stdio-example-tool-mismatch").into());
         }
-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, gltf_any_editor_command_id, gltf_any_editor_maximum_raw_bytes(&original.command), 1, false, |request| BoundedArtifactCommandWork::new(gltf_any_editor_command_id(&request.command), gltf_any_editor_retained_reduce, gltf_any_editor_retained_extent))
+        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, gltf_any_editor_command_id, gltf_any_editor_maximum_raw_bytes(&original.command), 1, false, |request| BoundedArtifactCommandWork::new_controlled(gltf_any_editor_command_id(&request.command), gltf_any_editor_retained_reduce, gltf_any_editor_retained_extent))
     }
 
     semio_s_artifact_stdio_contract::snapshot_editing_publication_authority!();
@@ -526,7 +532,7 @@ impl ArtifactEditor for GltfAnyEditor {
                     ..Default::default()
                 })
             }
-            GltfAnyEditCommand::Run { tool, args } => gltf_any_editor_run(tool, args, doc.snapshot, cfg.snapshot, interaction.selection(DOMAIN).ids.as_slice(), doc.operation_optional().map_or(0, |operation| operation.app_instance_id), document_id),
+            GltfAnyEditCommand::Run { tool, args } => gltf_any_editor_run(tool, args, doc.snapshot, cfg.snapshot, interaction.selection(DOMAIN).ids.as_slice(), doc.operation_optional(), document_id),
         }
     }
 
@@ -552,8 +558,7 @@ impl ArtifactEditor for GltfAnyEditor {
     }
 
     fn config_following_edit<'a>(snapshot: &Self::Snapshot, mutations: &mut dyn Iterator<Item = &'a Self::Mutation>, config: &Self::Config, document_id: &str) -> Vec<Self::ConfigMutation> {
-        let shifts: Vec<lineage::Shift> = mutations.filter_map(node_shift).collect();
-        lineage::follow(config, document_id, snapshot.document.nodes.len(), &shifts).map(GltfViewConfigMutation::Nodes).into_iter().collect()
+        lineage::follow_edits(snapshot, mutations, config, document_id)
     }
 
     fn clipboard_media_type() -> Option<semio_plugin::MediaType> {
@@ -611,8 +616,8 @@ fn gltf_any_editor_render(body_key: &str, doc: &ArtifactView<'_, GltfSnapshot>, 
     let locale = view_state.locale;
     let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
     match body_key {
-        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, view_state.active_utility_id.as_deref(), true, view_state, main::SURFACE_ID, main::BODY_KEY),
-        main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, doc.parent_document_id().unwrap_or_default(), config, selected, &windows, locale, controller, true),
+        main::BODY_KEY => viewport::render(doc.snapshot, cache::revision(doc), doc.parent_document_id(), config, selected, hovered, view_state.window_utility(None), true, view_state, main::SURFACE_ID, main::BODY_KEY),
+        main::OUTLINER_BODY_KEY => panels::outliner(doc.snapshot, doc.parent_document_id().unwrap_or_default(), config, &windows, locale, controller, true),
         main::FINDINGS_BODY_KEY => panels::findings(doc.snapshot, cache::revision(doc), &windows, locale, controller),
         main::INSPECTOR_BODY_KEY => inspection::render(doc.snapshot, selected, &windows, locale, controller),
         editing::ARTIFACT_TREE_BODY_KEY => editing::render_artifact_tree_snapshot(doc, view_state, controller),
@@ -631,17 +636,6 @@ fn snapshot_view_changes(event: &editing::SnapshotEditEvent, config: &GltfViewCo
         return Vec::new();
     }
     commands::import::fresh_view(Some(config), document_id, None)
-}
-
-/// 🔀️ How `mutation` renumbers the nodes of a document.
-fn node_shift(mutation: &GltfMutation) -> Option<lineage::Shift> {
-    match mutation {
-        GltfMutation::CreateNode(kinds::create_node::CreateNodeMutation::Apply(payload)) => Some(lineage::Shift::Created(payload.position)),
-        GltfMutation::DeleteNode(kinds::delete_node::DeleteNodeMutation::Apply(payload)) => Some(lineage::Shift::Deleted(payload.index)),
-        GltfMutation::MoveNode(kinds::move_node::MoveNodeMutation::Apply(payload)) => Some(lineage::Shift::Moved(payload.index, payload.position)),
-        GltfMutation::ReorderNodes(kinds::reorder_nodes::ReorderNodesMutation::Apply(payload)) => Some(lineage::Shift::Reordered(payload.order.clone())),
-        _ => None,
-    }
 }
 
 impl editing::SnapshotEditingEditor for GltfAnyEditor {

@@ -119,7 +119,7 @@ pub fn map_tool(active_utility_id: Option<&str>) -> (&'static str, &'static str)
 /// (highlight) and its hover popup. A `TiledMapHost` feature pick therefore round-trips:
 /// `interactionSelect` → framework interaction store → this render → highlighted feature.
 pub fn render(document: &GisMapSnapshot, cfg: &MapWindowConfig, interaction: &Gis2dInteractionSnapshot, view: &semio_plugin::ViewModel) -> UiAssemblyResult<BuiltNode> {
-    let (tool, selection_method) = map_tool(view.active_utility_id.as_deref());
+    let (tool, selection_method) = map_tool(view.window_utility(None));
     let mut scene = TiledMapScene::base(gis_map_editing_descriptor_json(document, tool, &cfg.layer_order, !cfg.free_placement), cfg.camera_json.clone());
     scene.render_mode = cfg.render_mode.clone();
     scene.vector_style = cfg.vector_style.clone();

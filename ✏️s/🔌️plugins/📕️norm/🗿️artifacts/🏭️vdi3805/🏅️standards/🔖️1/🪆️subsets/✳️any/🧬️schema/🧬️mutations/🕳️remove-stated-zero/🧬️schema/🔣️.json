@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/remove-stated-zero/schema.json",
+  "title": "RemoveStatedZero",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "path"
+  ],
+  "properties": {
+    "path": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Entry",
+          "de": "Eintrag"
+        },
+        "description": {
+          "en": "Value path of the entry whose 0 is meant, e.g. curves[id=curve-kvs].points.",
+          "de": "Wertpfad des Eintrags, dessen 0 gemeint ist, z. B. curves[id=curve-kvs].points."
+        },
+        "group": "target",
+        "order": 10
+      }
+    }
+  }
+}

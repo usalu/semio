@@ -1,0 +1,37 @@
+{
+  "width": 340,
+  "height": 240,
+  "previewPixels": 65536,
+  "layer": {
+    "id": "filtered-line",
+    "kind": "line",
+    "x0": 10,
+    "y0": 10,
+    "x1": 330,
+    "y1": 230,
+    "groups": [
+      {
+        "id": "filtered",
+        "opacity": 1,
+        "blendMode": "normal",
+        "effect": {
+          "blur": 1
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "an attached view finishes the exact refinement",
+      "detach": false,
+      "exactWrites": 1,
+      "frames": 1
+    },
+    {
+      "name": "a detached view retires the scheduled refinement",
+      "detach": true,
+      "exactWrites": 0,
+      "frames": 0
+    }
+  ]
+}

@@ -63,3 +63,11 @@ export interface ChangeSurfaceMultiplier {
   readonly id: number;
   readonly newMultiplier: number;
 }
+
+/** 🪟️ One atomic host and hosted aperture replacement. */
+export interface ReplaceSurfaceWithApertures {
+  readonly mutation: "replaceSurfaceWithApertures";
+  readonly id: number;
+  readonly newVerticesM: readonly (readonly [number, number, number])[];
+  readonly apertures: readonly { readonly id: number; readonly newVerticesM: readonly (readonly [number, number, number])[] }[];
+}

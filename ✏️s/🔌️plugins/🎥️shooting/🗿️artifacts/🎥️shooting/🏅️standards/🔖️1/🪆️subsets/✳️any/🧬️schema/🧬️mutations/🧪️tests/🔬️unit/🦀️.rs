@@ -12,7 +12,7 @@ fn sample_asset(id: &str) -> ShootingAsset {
 }
 
 fn sample_shot(id: &str) -> ShootingShot {
-    ShootingShot { id: id.into(), label: format!("Shot {id}"), width: 256, height: 256, format: "png".into(), shape: "rectangle".into(), background: None, camera_id: None, drawing: None, auto_fit: None, resolution: None, scale: None, section: None }
+    ShootingShot { id: id.into(), label: format!("Shot {id}"), width: 256, height: 256, format: "png".into(), shape: "rectangle".into(), background: None, camera_id: None, drawing: None, auto_fit: None, resolution: None, scale: None, sources: None, section: None }
 }
 
 fn round_trip(snapshot: &ShootingSnapshot, operation: &ShootingMutation) -> ShootingSnapshot {
@@ -46,13 +46,36 @@ fn representative_snapshot() -> ShootingSnapshot {
             material: crate::ShootingMaterial { color: "#abcdef".into(), metalness: 0.3, roughness: 0.7, emissive: "#123456".into(), emissive_intensity: 0.1, stroke: "#000000".into() },
         },
         shots: vec![
-            ShootingShot { id: "s1".into(), label: "Overview".into(), width: 256, height: 256, format: "svg".into(), shape: "rectangle".into(), background: Some("#ffffff".into()), camera_id: Some("cam1".into()), drawing: None, auto_fit: None, resolution: None, scale: None, section: None },
-            ShootingShot { id: "s2".into(), label: "Detail".into(), width: 512, height: 512, format: "png".into(), shape: "ellipse".into(), background: None, camera_id: None, drawing: None, auto_fit: None, resolution: None, scale: None, section: None },
+            ShootingShot { id: "s1".into(), label: "Overview".into(), width: 256, height: 256, format: "svg".into(), shape: "rectangle".into(), background: Some("#ffffff".into()), camera_id: Some("cam1".into()), drawing: None, auto_fit: None, resolution: None, scale: None, sources: None, section: None },
+            ShootingShot { id: "s2".into(), label: "Detail".into(), width: 512, height: 512, format: "png".into(), shape: "ellipse".into(), background: None, camera_id: None, drawing: None, auto_fit: None, resolution: None, scale: None, sources: None, section: None },
         ],
         active_shot_id: "s1".into(),
         active_asset_id: "a1".into(),
         emblem: Some(crate::shooting_emblem_child_handle(&crate::shooting_emblem_image_from_bytes(vec![137, 80, 78, 71]))),
     }
+}
+
+#[test]
+fn shot_sources_preserve_order_and_undo_asset_removal() {
+    use crate::standards::v1::subsets::any::schema::mutations::{delete_asset::DeleteAsset, set_shot_sources::SetShotSources};
+    let base = representative_snapshot();
+    let selected = vec![crate::ShootingShotSource { asset_id: "a2".into(), opacity: Some(0.375), role: Some("cutter".into()) }, crate::ShootingShotSource { asset_id: "a1".into(), opacity: None, role: None }];
+    use protocol::{OpBinary, OpText};
+    let event = ShootingMutation::SetShotSources(SetShotSources { id: "s1".into(), sources: Some(selected.clone()) });
+    assert_eq!(ShootingMutation::parse_op(&event.print_op()).unwrap(), event);
+    assert_eq!(ShootingMutation::decode_op(&event.encode_op().unwrap()).unwrap(), event);
+    assert!(ShootingMutation::parse_op(r#"{"mutation":"setShotSources","id":"s1","sources":[{"assetId":"a1","opacity":null}]}"#).is_err());
+    assert!(ShootingMutation::parse_op(r#"{"mutation":"setShotSources","id":"s1","sources":[{"assetId":"a1","role":null}]}"#).is_err());
+    assert!(ShootingMutation::parse_op(r#"{"mutation":"setShotSources","id":"s1","sources":[{"assetId":"a1"}]}"#).is_ok());
+    assert!(ShootingMutation::parse_op(r#"{"mutation":"setShotSources","id":"s1","sources":null}"#).is_ok());
+    let forward = round_trip(&base, &event);
+    assert_eq!(forward.shots[0].sources, Some(selected));
+    let deleted = round_trip(&forward, &ShootingMutation::DeleteAsset(DeleteAsset { id: "a2".into() }));
+    assert_eq!(deleted.shots[0].sources.as_ref().unwrap().iter().map(|source| source.asset_id.as_str()).collect::<Vec<_>>(), ["a1"]);
+    let empty = round_trip(&base, &ShootingMutation::SetShotSources(SetShotSources { id: "s1".into(), sources: Some(vec![]) }));
+    assert_eq!(empty.shots[0].sources, Some(vec![]));
+    let invalid = ShootingMutation::SetShotSources(SetShotSources { id: "s1".into(), sources: Some(vec![crate::ShootingShotSource { asset_id: "missing".into(), opacity: None, role: None }]) });
+    assert!(store::apply_mutation(&base, &invalid).is_err());
 }
 
 //#region 📦assets

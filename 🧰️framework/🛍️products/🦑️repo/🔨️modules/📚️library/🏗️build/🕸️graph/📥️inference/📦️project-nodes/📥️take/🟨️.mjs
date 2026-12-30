@@ -364,7 +364,7 @@ export async function takeClaimedV1({ name, stem, claims, look, signal, sleep = 
  * @see ./🧪️tests/📣️published/🟦️.ts */
 export function fleetGlobalsKeyV1(globals) { return createHash("sha256").update(JSON.stringify(globals)).digest("hex").slice(0, 8); }
 
-/** 📣️ The names of the owners that the pools of the fleet say they stored, of the waves whose globals are `globals` (every wave when none are given): every pool child appends the name to `pool-published-<wave>.txt` below its origin in the shared store, so a reader finds them with one directory read per origin and looks at those first instead of rotating through thousands of owners. Files older than `publishedMaximumAgeMilliseconds` and everything unreadable count for nothing. Every probe is asynchronous with at most `publishedScanConcurrency` in flight: the store holds thousands of these files and a synchronous scan of them held the main thread of a read for seconds per scan on a loaded worker (W14).
+/** 📣️ The names of the owners that the pools of the fleet say they stored, of the waves whose globals are `globals` (every wave when none are given): every pool child appends the name to `pool-published-<wave>.txt` below its origin in the shared store, so a reader finds them with one directory read per origin and looks at those first instead of rotating through thousands of owners. Files older than `publishedMaximumAgeMilliseconds` and everything unreadable count for nothing. Every probe is asynchronous with at most `publishedScanConcurrency` in flight: the store holds thousands of these files and a synchronous scan of them held the main thread of a read for seconds per scan on a loaded worker (W14). The names come newest first: the last line of every file, then the one before it, a newer file first.
  * @see ./🧪️tests/📣️published/🟦️.ts */
 export async function fleetPublishedNamesV1(store, now = Date.now(), policy = TAKE_POLICY_V1, globals) {
   const names = new Set();
@@ -373,21 +373,30 @@ export async function fleetPublishedNamesV1(store, now = Date.now(), policy = TA
   let origins = [];
   try { origins = await readdirAsync(base); } catch { return names; }
   const files = (await Promise.all(origins.map(async origin => { try { return (await readdirAsync(join(base, origin))).filter(file => { const found = /^pool-published-[0-9a-f]+(?:-([0-9a-f]{8}))?\.txt$/u.exec(file); return found !== null && (key === undefined || found[1] === key); }).map(file => join(base, origin, file)); } catch { return []; } }))).flat();
+  const rows = [];
   let next = 0;
-  const lane = async () => { while (next < files.length) { const file = files[next++]; try { if (now - (await statAsync(file)).mtimeMs > policy.publishedMaximumAgeMilliseconds) continue; for (const line of (await readFileAsync(file, "utf8")).split("\n")) if (line !== "") names.add(line); } catch {} } };
+  const lane = async () => { while (next < files.length) { const file = files[next++]; try { const written = (await statAsync(file)).mtimeMs; if (now - written > policy.publishedMaximumAgeMilliseconds) continue; const lines = (await readFileAsync(file, "utf8")).split("\n").filter(line => line !== ""); lines.forEach((name, at) => rows.push({ name, behind: lines.length - at, written })); } catch {} } };
   await Promise.all(Array.from({ length: Math.min(policy.publishedScanConcurrency, files.length) }, lane));
+  for (const row of rows.sort((a, b) => a.behind - b.behind || b.written - a.written)) names.add(row.name);
   return names;
 }
 
-/** 🔁️ Looks again at the cache for the owners that are still missing, with a growing pause: `queue()` names the owners not started yet (a batch of at most `pollBatch` of them is looked at, rotating, so every owner gets its turn), `attempt(name)` answers like in {@link takePassV1}; a record that appeared is reported to `arrived(name, outcome)` and resets the pause. With `hotOnly` only the owners the fleet lists are looked at, every `pollFirstMilliseconds`, and nothing is rotated through. Stops when `stop()` is true or `signal` aborts; answers how many looks it made and how many records arrived. */
+/** 🔁️ Looks again at the cache for the owners that are still missing, with a growing pause: `queue()` names the owners not started yet (a batch of at most `pollBatch` of them is looked at, rotating, so every owner gets its turn), `attempt(name)` answers like in {@link takePassV1}; a record that appeared is reported to `arrived(name, outcome)` and resets the pause. The owners the fleet lists come first, in its order, those that never missed before the others. With `hotOnly` only they are looked at, every `pollFirstMilliseconds`, as many at once as `concurrency`, and nothing is rotated through. Stops when `stop()` is true or `signal` aborts; answers how many looks it made and how many records arrived. */
 export async function takePollV1({ queue, attempt, arrived, stop, signal, hot, hotOnly = false, now = Date.now, concurrency, sleep = takeDelayV1, policy = TAKE_POLICY_V1 }) {
   let round = 0, offset = 0, looks = 0, found = 0;
-  const missedAt = new Map();
+  const missedAt = new Map(), misses = new Map(), longest = policy.adoptStaleMilliseconds ?? 0;
+  const pauseOf = (name, outcome) => {
+    if (outcome === "stale") return longest;
+    if (outcome !== "miss" || !hotOnly) return 0;
+    const missed = (misses.get(name) ?? 0) + 1;
+    misses.set(name, missed);
+    return Math.min(longest, policy.hotRetryMilliseconds * (2 ** Math.min(missed - 1, 20) - 1));
+  };
   while (stop() !== true && signal?.aborted !== true) {
-    const listed = () => { const published = hot?.(); return published === undefined || published.size === 0 ? [] : queue().filter(name => published.has(name) && now() - (missedAt.get(name) ?? -Infinity) >= policy.hotRetryMilliseconds); };
+    const listed = () => { const published = hot?.(); if (published === undefined || published.size === 0) return []; const open = new Set(queue()), at = now(); return [...published].filter(name => open.has(name) && at - (missedAt.get(name) ?? -Infinity) >= policy.hotRetryMilliseconds).sort((a, b) => (misses.get(a) ?? 0) - (misses.get(b) ?? 0)); };
     await sleep(hotOnly || listed().length > 0 ? policy.pollFirstMilliseconds : takePollWaitV1(round, policy), signal);
     if (stop() === true || signal?.aborted === true) break;
-    const names = queue(), first = listed(), batch = first.slice(0, policy.pollBatch);
+    const names = queue(), first = listed(), batch = first.slice(0, hotOnly ? Math.min(policy.pollBatch, concurrency ?? policy.pollBatch) : policy.pollBatch);
     if (names.length === 0 || hotOnly && batch.length === 0) { round++; continue; }
     if (batch.length === 0) {
       offset %= names.length;
@@ -404,7 +413,7 @@ export async function takePollV1({ queue, attempt, arrived, stop, signal, hot, h
         try { outcome = await attempt(name, signal); } catch { continue; }
         if (signal?.aborted) return;
         if (outcome === "present" || outcome === "fetched") { hit++; found++; await arrived(name, outcome); }
-        else missedAt.set(name, outcome === "stale" ? now() + (policy.adoptStaleMilliseconds ?? 0) : now());
+        else missedAt.set(name, now() + pauseOf(name, outcome));
       }
     }));
     round = hit > 0 ? 0 : round + 1;
@@ -513,7 +522,7 @@ export async function takeBeforeInferV1({ name, listed, taken, look, counters })
 export async function takeFetchFirstV1({ lanes, heavy = [], concurrency = TAKE_POLICY_V1.concurrency, fetchConcurrency = concurrency, fetches = () => false, attempt, adoptAttempt = attempt, signal, mark = () => {}, hot, queue, arrived, stop = () => false, now, sleep, policy = TAKE_POLICY_V1 }) {
   const abandoned = { count: 0 }, bound = { lookMaximumMilliseconds: policy.lookMaximumMilliseconds, abandoned, abandonedMaximum: policy.abandonedLooksMaximum };
   const adopting = new AbortController(), abort = signal === undefined ? adopting.signal : AbortSignal.any([signal, adopting.signal]);
-  const adopt = takePollV1({ hot, hotOnly: true, queue, attempt: adoptAttempt, arrived, stop, signal: abort, now, sleep, concurrency: Math.min(policy.adoptConcurrency, concurrency), policy: { ...policy, hotRetryMilliseconds: policy.adoptRetryMilliseconds } }).catch(() => Object.freeze({ looks: 0, found: 0 }));
+  const adopt = takePollV1({ hot, hotOnly: true, queue, attempt: adoptAttempt, arrived, stop, signal: abort, now, sleep, concurrency: Math.min(policy.adoptConcurrency, Math.max(concurrency, fetchConcurrency)), policy: { ...policy, hotRetryMilliseconds: policy.adoptRetryMilliseconds } }).catch(() => Object.freeze({ looks: 0, found: 0 }));
   try {
     await Promise.all(lanes.map(lane => takePassV1({ names: lane, concurrency: fetches(lane) ? fetchConcurrency : concurrency, attempt, signal, mark, ...bound })));
     await takePassV1({ names: heavy, concurrency: 1, attempt, signal, mark, ...bound });

@@ -28,6 +28,8 @@ fn cancellation_control<'a>(value: &'a Value, action: &str, args: &Value) -> Opt
 
 async fn tick(app: &mut context::LowpolyApp) {
     semio_framework_async::yield_once().await;
+    let grant = app.1.cx().original_turn_ceiling().0;
+    artifact_app_laws::fixture_renew_turn(app.1.cx(), artifact_app_laws::OriginalFixtureCaller::turn_fuel(), grant).expect("renew the progress turn");
     app.0.maintenance_step(app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.maintenance).unwrap();
     app.0.advance_typed_operation_publication(&mut artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
 }
@@ -42,11 +44,12 @@ async fn visible_operation_cancel_rejects_stale_generation_and_preserves_documen
     let edits_before = context::committed_edits(&mut app).await;
     let meta = context::action_meta();
     let args = semio_framework_value::DslValue::from(&fixture["arguments"]);
-    artifact_app_laws::dispatch_fixture_action(&mut app.0, fixture["action"].as_str().unwrap(), Some(args), &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
+    artifact_app_laws::dispatch_fixture_app_command(&mut app.0, fixture["command"].as_str().unwrap(), Some(args), &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
     assert!(app.has_pending_typed_operations());
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    let mut turns = 0;
     let binding = loop {
-        assert!(std::time::Instant::now() < deadline, "operation never exposed retained progress");
+        assert!(turns < artifact_app_laws::OriginalFixtureCaller::maximum_turns(), "operation never exposed retained progress");
+        turns += 1;
         let tree: Value = serde_json::from_str(&context::render(&mut app, fixture["body"].as_str().unwrap()).await).unwrap();
         if let Some(binding) = cancellation_binding(&tree, fixture["cancelAction"].as_str().unwrap()) { break binding; }
         assert_eq!(app.snapshot().unwrap(), before, "operation published before visible cancellation boundary");
@@ -70,20 +73,9 @@ async fn visible_operation_cancel_rejects_stale_generation_and_preserves_documen
     assert_eq!(app.snapshot().unwrap(), before);
     assert_eq!(context::committed_edits(&mut app).await, edits_before);
     artifact_app_laws::dispatch_fixture_action(&mut app.0, fixture["cancelAction"].as_str().unwrap(), Some(semio_framework_value::DslValue::from(&exact)), &meta, &mut artifact_app_laws::fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.unwrap();
-    let mut terminal = false;
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
-    while app.has_pending_typed_operations() {
-        assert!(std::time::Instant::now() < deadline, "cancelled operation did not retire");
-        tick(&mut app).await;
-        while let Some((lane, _)) = context::take_result_page(&mut app) {
-            assert_ne!(lane, TypedOperationResultLane::Fault, "user cancellation is a terminal outcome");
-            terminal |= lane == TypedOperationResultLane::Terminal;
-        }
-        while app.take_typed_operation_effect().is_some() {}
-        while app.take_typed_operation_event().is_some() {}
-        while app.take_typed_operation_ui_scope().is_some() {}
-        while app.take_typed_operation_completion().await.unwrap().is_some() {}
-    }
+    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    let receipt = artifact_app_laws::settle_registered_typed_operation(&mut app.0, context::INSTANCE, policy, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("cancelled operation retires without a fault");
+    let terminal = receipt.lanes.contains(&TypedOperationResultLane::Terminal);
     let retired: Value = serde_json::from_str(&context::render(&mut app, fixture["body"].as_str().unwrap()).await).unwrap();
     let mut late_completion = false;
     for _ in 0..fixture["lateTurns"].as_u64().unwrap() {

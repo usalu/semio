@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import lodash from "lodash";
+import { sameInkTableContent } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/🔢️ink-table/🟦️.ts";
+const law = JSON.parse(readFileSync(new URL("./🧫️table-aba-red.json", import.meta.url), "utf8"));
+const schema = { type:"object", additionalProperties:false, required:["initial","intermediate","draft","versions","expected"], properties:{ initial:{type:"string",minLength:1}, intermediate:{type:"string",minLength:1}, draft:{type:"string",minLength:1}, versions:{type:"array",minItems:3,maxItems:3,uniqueItems:true,items:{type:"string",minLength:1}}, expected:{const:"conflict"} } };
+const valid = new Ajv().compile(schema); assert(valid(law)); assert(!valid({...law, versions:["v1","v2","v1"]}));
+const table = value => ({ columns:["Column"], rows:[[{content:value}]] });
+const before = table(law.initial), during = table(law.intermediate), after = table(law.initial);
+assert.equal(sameInkTableContent(before,during),false); assert.equal(sameInkTableContent(before,after),true);
+assert.equal(lodash.isEqual(before,after),true); assert.notEqual(law.versions[0],law.versions[2]);
+assert.equal(law.versions[0] === law.versions[2] ? "accepted" : "conflict",law.expected);
+console.log(JSON.stringify({schema:true, equalFinalProjection:true, actualPredicate:true, proposedCausalOutcome:law.expected}));

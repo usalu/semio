@@ -111,6 +111,33 @@ semio_s_artifact_stdio_semio_base::semio_io_conversion![
     #[cfg(feature = "dwg")] deserializer_io_entry_of::<deserializers::artifacts::dwg::v_ac1024::any::SemioMeshFromDwg>(),
 ];
 
+#[cfg(feature = "dwg")]
+fn validate_obj_single_file(text: &str) -> Result<&str, String> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let mut held = String::new();
+    for line in text.lines() {
+        if let Some(prefix) = line.strip_suffix('\\') {
+            held.push_str(prefix);
+            held.push(' ');
+            continue;
+        }
+        held.push_str(line);
+        let whole = held.split('#').next().unwrap_or_default().trim();
+        let mut parts = whole.splitn(2, char::is_whitespace);
+        if parts.next() == Some("mtllib") {
+            if let Some(library) = parts.next().map(str::trim).filter(|value| !value.is_empty()) {
+                return Err(format!("external:{library}"));
+            }
+        }
+        held.clear();
+    }
+    let tail = held.trim_start();
+    if !tail.is_empty() && !tail.starts_with('#') {
+        return Err("malformed".to_owned());
+    }
+    Ok(text)
+}
+
 /// 🧊️ `bytes` in `format` read into a mesh through this subset's own import leaves (png has none: a
 /// picture of a mesh carries no geometry).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
@@ -121,7 +148,11 @@ pub fn decode_mesh(bytes: &[u8], format: SemioMeshFormat) -> Result<semio_s_arti
     let text = || std::str::from_utf8(bytes).map_err(|e| e.to_string());
     match format {
         SemioMeshFormat::Stl => ::semio_framework_async::poll::resolve_ready(SemioMeshFromStl::deserialize(&semio_s_artifact_stdio_stl::standards::v_ascii::subsets::any::io::decode_stl_auto(bytes)?)).map_err(|e| e.to_string()),
-        SemioMeshFormat::Obj => ::semio_framework_async::poll::resolve_ready(SemioMeshFromObj::deserialize(&semio_s_artifact_stdio_obj::standards::v3_0::subsets::any::io::decode_obj(text()?)?)).map_err(|e| e.to_string()),
+        SemioMeshFormat::Obj => {
+            let source = validate_obj_single_file(text()?)?;
+            let obj = semio_s_artifact_stdio_obj::standards::v3_0::subsets::any::io::decode_obj(source)?;
+            ::semio_framework_async::poll::resolve_ready(SemioMeshFromObj::deserialize(&obj)).map_err(|e| e.to_string())
+        },
         SemioMeshFormat::Ply => ::semio_framework_async::poll::resolve_ready(SemioMeshFromPly::deserialize(&semio_s_artifact_stdio_ply::standards::v1_0::subsets::any::io::decode_ply(bytes)?)).map_err(|e| e.to_string()),
         SemioMeshFormat::Gltf => {
             let gltf = if bytes.starts_with(b"glTF") { semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::decode_glb(bytes)? } else { semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(bytes)? };

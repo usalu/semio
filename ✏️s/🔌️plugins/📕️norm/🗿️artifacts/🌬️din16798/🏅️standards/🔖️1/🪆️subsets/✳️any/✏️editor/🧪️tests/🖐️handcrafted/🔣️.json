@@ -8,6 +8,18 @@
     { "id": "zone-office", "name": "Design studio", "en": "Design studio", "de": "Design studio" },
     { "id": "other", "name": "Open office", "en": "Open office", "de": "Open office" }
   ],
+  "longLists": {
+    "lists": [
+      { "role": "room-table", "category": "I", "path": "zones", "list": "{body}.category.I", "entry": "{body}.room." },
+      { "role": "room-table", "category": "II", "path": "zones", "list": "{body}.category.II", "entry": "{body}.room." },
+      { "role": "room-table", "category": "III", "path": "zones", "list": "{body}.category.III", "entry": "{body}.room." },
+      { "role": "room-table", "category": "IV", "path": "zones", "list": "{body}.category.IV", "entry": "{body}.room." }
+    ],
+    "alternative": { "rooms": 40, "en": "and 2 more in the list below", "de": "und 2 weitere in der Liste unten" }
+  },
+  "shortenedLists": {
+    "comfort-chart": { "en": "Verifications shown: {shown} of {total}, all of them in the checks list", "de": "Gezeigte Nachweise: {shown} von {total}, alle in der Nachweisliste" }
+  },
   "editor": {
     "modes": [
       { "id": "rooms", "label": { "en": "Rooms", "de": "Räume" }, "windows": ["room-table", "viewport", "properties", "outliner", "checks"], "signature": ["room-table"] },

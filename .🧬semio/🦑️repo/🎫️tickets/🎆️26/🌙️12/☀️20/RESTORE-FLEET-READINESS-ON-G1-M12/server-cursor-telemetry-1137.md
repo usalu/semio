@@ -1,0 +1,9 @@
+# Server cursor telemetry and unresolved origins
+
+At 11:36–11:37 UTC, bounded no-follow reads of the g1-server `attest.json` and `heads.json` showed 24 cursor names. Both carried the 23 names in g1-m12's deliberate hold, plus a zero-position `w1` cursor. Eleven of the 23 shared cursor positions differed. Both server files and the local telemetry reported g1-m09 at segment 0, byte 0, and g1-m12 at segment 110, byte 119,298. The server files exposed no signature field. These replica-reader observations leave the originating journals and roster disposition unverified.
+
+The repository writes these records as per-origin self-report and bounded manifest summaries. Neither publication call signs a fleet-wide cut. The current g1-m09 origin directory contains only its registration. An exact g1-m09 origin head and the separately probed top-level head filename were absent. The `w1` origin directory and probed top-level head filename were also absent. `w1` occurs in authored shared-worktree test fixtures. The fixture spelling alone does not establish how the cursor arrived on g1-server. The issuer must resolve whether the additional cursor is in scope and independently establish the g1-m09 disposition before signing. Neither zero position licenses skipping an origin.
+
+The host still reports the held index SHA-256 `a0678d9b43b83a00eba0799cd0db4b4f96d2516c581201dc51b85549846cff72` and recovery marker SHA-256 `245e95ff89821e0b32d518e0f872e295a5ad441d6d84a2d440c8ed7b2df4d5a0`. The usual merge, rebase, sequencer and Git lock markers were absent. No origin, Git ref, or sync state was changed in these reads.
+
+Run IDs `20261227T113532801Z-5551-r310sc`, `20261227T113628665Z-9773-zbzovd`, `20261227T113645972Z-11436-5wt3ab`, `20261227T113657569Z-12238-svjwhr`, `20261227T113709954Z-13446-j5ssw6`, and `20261227T113722191Z-14675-xbt1p5`.

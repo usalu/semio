@@ -1,0 +1,35 @@
+Run 20261230T105100412Z-26929-agq40w: output and log are kept on this machine in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105100412Z-26929-agq40w / Lauf 20261230T105100412Z-26929-agq40w: Ausgabe und Protokoll liegen auf dieser Maschine in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105100412Z-26929-agq40w
+[capacity] admitted command: 1 job(s), 512 MB reserved (9590 MB available, 4096 MB floor)
+[capacity] admitted command: 1 job(s), 512 MB reserved (8837 MB available, 4096 MB floor)
+{
+ "sources": 10856,
+ "read": 12473,
+ "seconds": 77,
+ "peakMB": 361,
+ "declarationMB": 11.3,
+ "slowestFileMs": 1588,
+ "failed": 0,
+ "filesWithOpenTypes": 1073,
+ "openTypes": 2664,
+ "openInSample": 893,
+ "sample": 3739,
+ "codes": {
+  "9007": 483,
+  "9008": 63,
+  "9010": 1133,
+  "9011": 163,
+  "9012": 31,
+  "9013": 155,
+  "9016": 557,
+  "9037": 25
+ },
+ "closure": {
+  "median": 14,
+  "p90": 135,
+  "p99": 329,
+  "highest": 571,
+  "over1000": 0,
+  "over438": 7
+ }
+}
+Run 20261230T105100412Z-26929-agq40w ended with exit code 0: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105100412Z-26929-agq40w / Lauf 20261230T105100412Z-26929-agq40w endete mit Exit-Code 0: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105100412Z-26929-agq40w

@@ -473,8 +473,9 @@ pub fn chrome_band_layout(message: &str, separator: &str, buttons: &[&str], floo
     let button_w = |label: &str| (glyph_w(label) + pad * 2.0).max(target);
     let available = (width * 0.9).min(max_w).max(1.0);
     let row_h = (small * 1.6 + pad * 2.0).max(target + pad);
-    let buttons_w: f32 = buttons.iter().map(|label| button_w(*label) + gap).sum();
-    let single_w = pad * 2.0 + glyph_w(message) + gap + buttons_w;
+    let buttons_w: f32 = buttons.iter().map(|label| button_w(label)).sum();
+    let message_gap = if buttons.is_empty() { 0.0 } else { gap };
+    let single_w = pad * 2.0 + glyph_w(message) + message_gap + buttons_w;
     if single_w <= available {
         let band = Rect::new(((width - single_w) * 0.5).max(0.0), (floor - row_h).max(0.0), single_w, row_h);
         let mut right = band.x + band.w - pad;
@@ -483,13 +484,11 @@ pub fn chrome_band_layout(message: &str, separator: &str, buttons: &[&str], floo
             .rev()
             .map(|label| {
                 right -= button_w(*label);
-                let rect = Rect::new(right, band.y + pad * 0.5, button_w(*label), band.h - pad);
-                right -= gap;
-                rect
+                Rect::new(right, band.y + pad * 0.5, button_w(label), band.h - pad)
             })
             .collect();
         rects.reverse();
-        let line = ChromeBandLine { text: message.to_string(), rect: Rect::new(band.x + pad, band.y, (right - band.x - pad).max(1.0), band.h) };
+        let line = ChromeBandLine { text: message.to_string(), rect: Rect::new(band.x + pad, band.y, (right - band.x - pad - message_gap).max(1.0), band.h) };
         return ChromeBandLayout { band, lines: vec![line], buttons: rects };
     }
     let inner = (available - pad * 2.0).max(1.0);
@@ -504,16 +503,16 @@ pub fn chrome_band_layout(message: &str, separator: &str, buttons: &[&str], floo
             (x, row) = (0.0, row + 1);
         }
         placed.push((x, row, w));
-        x += w + gap;
+        x += w;
     }
     let rows = placed.last().map_or(0, |(_, row, _)| row + 1);
     let lines_h = wrapped.len() as f32 * line_h;
-    let buttons_h = rows as f32 * button_h + rows.saturating_sub(1) as f32 * gap * 0.5;
+    let buttons_h = rows as f32 * button_h;
     let band_h = pad + lines_h + if rows > 0 { gap * 0.5 + buttons_h } else { 0.0 };
     let band = Rect::new(((width - available) * 0.5).max(0.0), (floor - band_h).max(0.0), available, band_h);
     let lines = wrapped.into_iter().enumerate().map(|(index, text)| ChromeBandLine { text, rect: Rect::new(band.x + pad, band.y + pad * 0.5 + index as f32 * line_h, inner, line_h) }).collect();
     let top = band.y + pad * 0.5 + lines_h + gap * 0.5;
-    let buttons = placed.into_iter().map(|(x, row, w)| Rect::new(band.x + pad + x, top + row as f32 * (button_h + gap * 0.5), w, button_h)).collect();
+    let buttons = placed.into_iter().map(|(x, row, w)| Rect::new(band.x + pad + x, top + row as f32 * button_h, w, button_h)).collect();
     ChromeBandLayout { band, lines, buttons }
 }
 

@@ -2,58 +2,28 @@
 
 use super::*;
 
-/// 🗓 Checks the correction date range and its chronology against the file creation date.
+/// 🗓 States the correction date. A month between 1990 and 2100 is a rule of this program; how it relates to the file date is not judged, see [`date_rules`].
 pub(super) fn check_correction_date(document: &Vdi3805Snapshot, out: &mut Vec<CheckResult>) {
-    let year = document.correction_as_of.year;
-    let month = document.correction_as_of.month;
-    let range_ok = (1990..=2100).contains(&year) && (1..=12).contains(&month);
-    let created = document.catalog.file.created.as_str();
-    let created_key = {
-        let parts: Vec<_> = created.split('-').collect();
-        match (parts.first().and_then(|y| y.parse::<u16>().ok()), parts.get(1).and_then(|m| m.parse::<u8>().ok())) {
-            (Some(y), Some(m)) => Some((y as u32) * 100 + m as u32),
-            _ => None,
-        }
-    };
-    let corr_key = (year as u32) * 100 + month as u32;
-    let chronology_ok = created_key.map(|c| c <= corr_key).unwrap_or(false);
-    let date_ok = range_ok && chronology_ok;
-    let mut corr = CheckResult::assess(
-        "vdi3805.1.correctionAsOf",
-        part_label(1),
-        clause("1", "4.3"),
-        subject_dataset(),
-        copy("Correction date", "Korrekturdatum"),
-    )
-    .annex(ANNEX)
-    .utilization(
-        Quantity::new(QuantityKind::Dimensionless, created_key.unwrap_or(u32::MAX) as f64),
-        Quantity::new(QuantityKind::Dimensionless, corr_key as f64),
-    );
-    if date_ok {
-        corr = corr.status(CheckStatus::Pass).explanation(copy(
-            format!("created `{created}` is on or before correctionAsOf {year:04}-{month:02}."),
-            format!("created `{created}` liegt auf oder vor correctionAsOf {year:04}-{month:02}."),
-        ));
-    } else {
-        let remedy_year = created_key.map(|c| (c / 100) as f64).unwrap_or(2024.0);
-        corr = corr
-            .status(CheckStatus::Fail)
-            .explanation(copy(
-                format!("correctionAsOf {year:04}-{month:02} must be a valid stamp on or after created `{created}`."),
-                format!("correctionAsOf {year:04}-{month:02} muss ein gültiger Stempel auf oder nach created `{created}` sein."),
-            ))
-            .remedy(Remedy::at_least(
-                SubjectRef::new("", "correctionAsOf.year", copy("Correction year", "Korrekturjahr")),
-                Quantity::new(QuantityKind::Dimensionless, year as f64),
-                Quantity::new(QuantityKind::Dimensionless, remedy_year),
-                copy(
-                    "Raise correctionAsOf.year/month so the stamp is on or after catalog.file.created.",
-                    "correctionAsOf.year/month so anheben, dass der Stempel auf oder nach catalog.file.created liegt.",
-                ),
-            ));
+    let (year, month) = (document.correction_as_of.year, document.correction_as_of.month);
+    let check = CheckResult::assess("vdi3805.1.correctionAsOf", part_label(1), clause("1", "4.3"), subject_dataset(), copy("Correction date", "Berichtigungsstand")).annex(ANNEX);
+    if (1990..=2100).contains(&year) && (1..=12).contains(&month) {
+        out.push(check.evidence_only(CheckStatus::Info).explanation(date_rules(document)).build());
+        return;
     }
-    out.push(corr.build());
+    let target = |leaf: &str, en: &str, de: &str| SubjectRef::new("", format!("correctionAsOf{leaf}"), copy(en, de));
+    let writes = file_month(&document.catalog.file.created)
+        .into_iter()
+        .flat_map(|(to_year, to_month)| {
+            [
+                Write { target: target(".year", "Correction year", "Berichtigungsjahr"), kind: QuantityKind::Dimensionless, current: f64::from(year), required: f64::from(to_year) },
+                Write { target: target(".month", "Correction month", "Berichtigungsmonat"), kind: QuantityKind::Dimensionless, current: f64::from(month), required: f64::from(to_month) },
+            ]
+        })
+        .filter(|write| write.current != write.required)
+        .collect();
+    let check = check.status(CheckStatus::Fail).explanation(copy(format!("The correction date {year:04}-{month:02} is not a month between 1990 and 2100."), format!("Der Berichtigungsstand {year:04}-{month:02} ist kein Monat zwischen 1990 und 2100.")));
+    let check = remedied(check, joint(target("", "Correction date", "Berichtigungsstand"), writes, copy("Set the correction date to the month of the file.", "Berichtigungsstand auf den Monat der Datei setzen.")));
+    out.push(unsourced(check.build(), "the range of the correction date", "den Bereich des Berichtigungsstands"));
 }
 
 /// 🔒 Checks the charset and the header version of the strict mode.
@@ -70,26 +40,23 @@ pub(super) fn check_strict_mode(document: &Vdi3805Snapshot, out: &mut Vec<CheckR
             copy("Strict evaluation mode", "Strenger Auswertungsmodus"),
         )
         .annex(ANNEX)
+        .minimum(Quantity::new(QuantityKind::Dimensionless, f64::from(u8::from(charset_ok) + u8::from(hv_ok))), Quantity::new(QuantityKind::Dimensionless, 2.0))
         .status(if strict_ok { CheckStatus::Pass } else { CheckStatus::Fail });
         if strict_ok {
             strict_c = strict_c.explanation(copy(
-                "strictMode requires UTF-8 charset and headerVersion 3805 — both present.",
-                "strictMode erfordert charset UTF-8 und headerVersion 3805 — beides vorhanden.",
+                "The strict mode needs the charset UTF-8 and the header version 3805; both are present.",
+                "Der strenge Modus braucht den Zeichensatz UTF-8 und die Kopfversion 3805; beides ist vorhanden.",
             ));
         } else {
-            strict_c = strict_c
-                .explanation(copy(
-                    "strictMode requires charset UTF-8 and headerVersion 3805.",
-                    "strictMode erfordert charset UTF-8 und headerVersion 3805.",
-                ))
-                .remedy(Remedy::exactly(
-                    SubjectRef::new("", "catalog.file.charset", copy("Charset", "Zeichensatz")),
-                    Quantity::new(QuantityKind::Dimensionless, 0.0),
-                    Quantity::new(QuantityKind::Dimensionless, 1.0),
-                    copy("Set catalog.file.charset to UTF-8 while strictMode is enabled.", "catalog.file.charset auf UTF-8 setzen, solange strictMode aktiv ist."),
-                ));
+            strict_c = strict_c.explanation(copy("The strict mode needs the charset UTF-8 and the header version 3805.", "Der strenge Modus braucht den Zeichensatz UTF-8 und die Kopfversion 3805."));
+            if !charset_ok {
+                strict_c = strict_c.remedy(Remedy::one_of(SubjectRef::new("", "catalog.file.charset", copy("Charset", "Zeichensatz")), codes(&["UTF-8"]), copy("Set the charset to UTF-8.", "Zeichensatz auf UTF-8 setzen.")));
+            }
+            if !hv_ok {
+                strict_c = strict_c.remedy(Remedy::one_of(SubjectRef::new("", "catalog.file.headerVersion", copy("Header version", "Kopfversion")), codes(&["3805"]), copy("Set the header version to 3805.", "Kopfversion auf 3805 setzen.")));
+            }
         }
-        out.push(strict_c.build());
+        out.push(unsourced(strict_c.build(), "the charset and the header version of the strict mode", "Zeichensatz und Kopfversion des strengen Modus"));
     } else {
         out.push(
             CheckResult::assess(
@@ -101,8 +68,8 @@ pub(super) fn check_strict_mode(document: &Vdi3805Snapshot, out: &mut Vec<CheckR
             )
             .annex(ANNEX)
             .not_applicable(copy(
-                "strictMode is off — charset/header strict gate does not apply.",
-                "strictMode ist aus — strenge charset/header-Prüfung gilt nicht.",
+                "The strict mode is off, so its charset and header rules do not apply.",
+                "Der strenge Modus ist aus; seine Zeichensatz- und Kopfregeln gelten nicht.",
             ))
             .build(),
         );

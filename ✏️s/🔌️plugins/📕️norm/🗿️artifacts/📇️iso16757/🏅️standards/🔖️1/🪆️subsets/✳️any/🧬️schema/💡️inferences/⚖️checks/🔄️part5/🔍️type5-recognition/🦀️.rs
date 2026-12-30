@@ -4,18 +4,19 @@ use semio_s_artifact_norm_iso16757_checks_common::{assess, copy, q_dim, subject}
 use semio_s_artifact_norm_iso16757_model::{
     Iso16757Snapshot,
     part_1::{Catalogue, RecognitionResult, Type5Evidence, valid_type5_assessed_at},
-    part_2::{GeometryCatalogue, ShapeFingerprintError, shape_fingerprint},
+    part_2::{GeometryCatalogue, ShapeFingerprintError, shape_fingerprint, solid::{MAX_CATALOGUE_NODES, MAX_SHAPE_NODES}},
 };
 use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus, LocalizedCopy};
 use std::collections::HashMap;
 
 pub(super) fn check_type5_recognition(doc: &Iso16757Snapshot, report: &mut CheckReport) {
     let mut fingerprints = HashMap::new();
+    let mut remaining = MAX_CATALOGUE_NODES;
     for product in &doc.catalogue.products {
         let class = product_class(&doc.catalogue, &product.series_id);
         let product_path = format!("catalogue.products[id={}]", product.id);
         let mut record = |key: String, path: String, evidence| {
-            let (status, explanation) = recognition_evidence(&doc.geometry, class, evidence, &mut fingerprints);
+            let (status, explanation) = recognition_evidence(&doc.geometry, class, evidence, &mut fingerprints, &mut remaining);
             report.push(assess(
                 format!("iso16757.5.type5.recognition.{key}"), "5", "5.4",
                 subject(&key, path, &key, &key),
@@ -43,6 +44,7 @@ fn recognition_evidence<'a>(
     class: Option<&str>,
     evidence: Option<&'a Type5Evidence>,
     fingerprints: &mut HashMap<&'a str, Result<String, ShapeFingerprintError>>,
+    remaining: &mut usize,
 ) -> (CheckStatus, LocalizedCopy) {
     let unverified = |en, de| (CheckStatus::UnverifiedBasis, copy(en, de));
     let Some(evidence) = evidence else {
@@ -60,7 +62,7 @@ fn recognition_evidence<'a>(
     if assessment.assessed_class_id != class {
         return unverified("The recorded assessment concerns a different product class.", "Die aufgezeichnete Beurteilung betrifft eine andere Produktklasse.");
     }
-    let fingerprint = fingerprints.entry(&evidence.geometry_id).or_insert_with(|| shape_fingerprint(geometry, &evidence.geometry_id, 10_000, |_| true));
+    let fingerprint = fingerprints.entry(&evidence.geometry_id).or_insert_with(|| shape_fingerprint(geometry, &evidence.geometry_id, (*remaining).min(MAX_SHAPE_NODES), |_| { *remaining -= 1; true }));
     match fingerprint {
         Err(_) => unverified("The assessed shape cannot be resolved as finite static geometry.", "Die beurteilte Form kann nicht als endliche statische Geometrie aufgelöst werden."),
         Ok(current) if *current != assessment.assessed_geometry_fingerprint => unverified("The shape or a referenced shape changed after the assessment.", "Die Form oder eine referenzierte Form wurde nach der Beurteilung geändert."),
@@ -92,7 +94,7 @@ mod tests {
         view.parameter_bindings = Default::default();
         view.shape = Some(GeometryNode::Reference { geometry_id: id.clone() });
         document.geometry.objects.get_mut(&id).unwrap().parameter_bindings = Default::default();
-        document.geometry.objects.insert(view.id.clone(), view);
+        document.geometry.objects.cold_insert(view.id.clone(), view);
         let fingerprint = shape_fingerprint(&document.geometry, "type5-view", 64, |_| true).unwrap();
         let class = product_class(&document.catalogue, &document.catalogue.products[0].series_id).unwrap().to_owned();
         let product = &mut document.catalogue.products[0];

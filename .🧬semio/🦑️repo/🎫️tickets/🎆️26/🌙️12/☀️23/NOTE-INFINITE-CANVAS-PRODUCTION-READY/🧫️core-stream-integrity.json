@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "raw": "AGFzbQEAAAA=",
+  "compressed": "H4sIAAAAAAAAE2NILM5lZGBgAADOM0scCAAAAA==",
+  "rawSha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+  "compressedSha256": "be3f52341d6072fc8a88473a8486c035d7c73c32b5fb22884cbcc19a46097986",
+  "chunkBytes": 3,
+  "cases": [
+    {
+      "name": "valid",
+      "input": "valid",
+      "expected": "published"
+    },
+    {
+      "name": "wrong-valid-label",
+      "input": "wrong-label",
+      "expected": "rejected"
+    },
+    {
+      "name": "wrong-compressed-label",
+      "input": "wrong-compressed-label",
+      "expected": "rejected"
+    },
+    {
+      "name": "truncated",
+      "input": "truncated",
+      "expected": "rejected"
+    },
+    {
+      "name": "malformed-gzip",
+      "input": "malformed",
+      "expected": "rejected"
+    },
+    {
+      "name": "decoded-overrun",
+      "input": "decoded-overrun",
+      "expected": "rejected"
+    },
+    {
+      "name": "compressed-overrun",
+      "input": "compressed-overrun",
+      "expected": "rejected"
+    },
+    {
+      "name": "source-error",
+      "input": "source-error",
+      "expected": "rejected"
+    },
+    {
+      "name": "cancel",
+      "input": "cancel",
+      "expected": "rejected"
+    },
+    {
+      "name": "cancel-cleanup-failure",
+      "input": "cancel-cleanup-failure",
+      "expected": "rejected"
+    }
+  ]
+}

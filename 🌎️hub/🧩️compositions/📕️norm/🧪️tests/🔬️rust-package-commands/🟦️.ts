@@ -3,21 +3,15 @@ import Ajv from "ajv";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { runCmd } from "@semio-tech/process/execution";
+import roster from "../../🧩️composition/🔣️.json" with { type: "json" };
 import { SHIPPED_COMPONENT_MAX_BYTES, SHIPPED_COMPONENT_PROFILE, componentDeliverableV1 } from "@semio-tech/framework-plugin/describe/component-receipt";
 
 const NORM_COMPONENT_BUDGET_BYTES = 200 * 1024 * 1024;
 const PLUGIN_OWNER = "✏️s/🔌️plugins/📕️norm";
-/** 📕️ The five plugins that split the fifteen norm families, each with its hub-relative root and shipped component crate. */
-const NORM_PLUGINS = [
-  { id: "norm", root: ".", component: "semio-hub-norm-component" },
-  { id: "norm-energy", root: "🧩️extensions/📒️energy", component: "semio-hub-norm-energy-component" },
-  { id: "norm-eurocode", root: "🧩️extensions/📗️eurocode", component: "semio-hub-norm-eurocode-component" },
-  { id: "norm-eurocode-structural", root: "🧩️extensions/📓️eurocode-structural", component: "semio-hub-norm-eurocode-structural-component" },
-  { id: "norm-eurocode-materials", root: "🧩️extensions/📙️eurocode-materials", component: "semio-hub-norm-eurocode-materials-component" },
-] as const;
-/** 🏷️ The plugin that owns the artifact identity `s.<owner>.<family>` of a norm family: the plugin whose component declares it. */
-const artifactOwner = (family: string): string =>
-  family === "din18599" ? "norm-energy" : ["en1990", "en1991", "en1997", "en1998"].includes(family) ? "norm-eurocode" : ["en1992", "en1993", "en1994"].includes(family) ? "norm-eurocode-structural" : ["en1995", "en1996", "en1999"].includes(family) ? "norm-eurocode-materials" : "norm";
+/** 📕️ The authored norm plugins, each with its hub-relative root and shipped component crate. */
+const NORM_PLUGINS = roster.owners.map(({ id, root, families }) => ({ id, root, families, component: `semio-hub-${id}-component` }));
+/** 🏷️ The plugin that owns the artifact identity `s.<owner>.<family>` of a norm family. */
+const artifactOwner = (family: string): string | undefined => NORM_PLUGINS.find((plugin) => plugin.families.includes(family))?.id;
 type WasmSection = { readonly id: number; readonly name: string; readonly bytes: number; readonly body: number };
 type NormComponentCensus = { readonly total: number; readonly module: number; readonly name: number; readonly code: number; readonly data: number };
 type MutationLeafSelector = { readonly kind: "id" | "index" | "implied"; readonly key: string | null };
@@ -89,17 +83,50 @@ export function editRules(mutationsRoot: string, repoRoot: string): Map<string, 
 function filesBelow(root: string): string[] {
   return readdirSync(root, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? filesBelow(join(root, entry.name)) : [join(root, entry.name)]);
 }
-function taxonomy(repoRoot: string): MutationLeafTaxonomy {
+/** 🧩️ Per payload type the verb, entity, kind and record that a `macro_rules!` implementing `MutationKind` under `mutationsRoot` receives at its invocations. */
+export function macroSemantics(mutationsRoot: string): Map<string, readonly string[]> {
+  const semantics = new Map<string, readonly string[]>();
+  for (const file of filesBelow(mutationsRoot).filter((path) => path.endsWith(".rs") && !path.replaceAll("\\", "/").includes("/🧪️tests/"))) {
+    const rust = readFileSync(file, "utf8");
+    for (const macro of rust.matchAll(/^macro_rules!\s+(\w+)\s*\{\s*\(([^)]*)\)\s*=>(.*?)^\}/gms)) {
+      const body = macro[3]!;
+      if (!body.includes("protocol::MutationKind<")) continue;
+      const parameters = [...macro[2]!.matchAll(/\$(\w+):/g)].map((found) => found[1]!);
+      const target = body.match(/protocol::MutationKind<[^>]*>\s+for\s+\$(\w+)/)?.[1];
+      const descriptor = body.match(/SemanticDescriptor\s*\{\s*verb:\s*([^,]+),\s*entity:\s*([^,]+),\s*kind:\s*([^,]+),\s*record:\s*([^,}]+?)\s*,?\s*\}/);
+      if (!target || !descriptor) throw new Error(`mutation macro ${macro[1]} is unreadable: ${file}`);
+      for (const invocation of rust.matchAll(new RegExp(`^${macro[1]}!\\s*\\((.*)\\);\\s*$`, "gm"))) {
+        const values = [...invocation[1]!.matchAll(/"(?:[^"\\]|\\.)*"|[^,\s][^,]*/g)].map((found) => found[0].trim());
+        const bound = (name: string): string | undefined => values[parameters.indexOf(name)];
+        const read = (part: string): string | undefined => {
+          const text = part.trim(), name = text.match(/^(?:stringify!\(\s*)?\$(\w+)\s*\)?$/)?.[1];
+          return (name ? bound(name) : text)?.replace(/^"(.*)"$/, "$1");
+        };
+        const type = bound(target), parts = descriptor.slice(1, 5).map(read);
+        if (!type || values.length !== parameters.length || parts.some((part) => !part)) throw new Error(`mutation macro invocation is unreadable: ${file}: ${invocation[0]}`);
+        semantics.set(type, parts as string[]);
+      }
+    }
+  }
+  return semantics;
+}
+export function taxonomy(repoRoot: string): MutationLeafTaxonomy {
   const artifactsRoot = join(repoRoot, PLUGIN_OWNER, "🗿️artifacts");
   const rows: MutationLeafTaxonomyRow[] = [];
   const rulesByRoot = new Map<string, Map<string, MutationLeafEdit[]>>();
+  const macrosByRoot = new Map<string, Map<string, readonly string[]>>();
   for (const source of filesBelow(artifactsRoot)) {
     const normalizedSource = source.replaceAll("\\", "/");
     if (!normalizedSource.endsWith("/🦀️.rs") || !normalizedSource.includes("/🧬️schema/🧬️mutations/")) continue;
     const rust = readFileSync(source, "utf8");
-    if (!/\bimpl(?:<[^>]*>)?\s+protocol::MutationKind</.test(rust)) continue;
+    const written = /\bimpl(?:<[^>]*>)?\s+protocol::MutationKind</.test(rust);
+    if (!written && !rust.includes("#[mutation_leaf(contract = ::protocol)]")) continue;
     const type = rust.match(/pub struct\s+([A-Za-z0-9_]+)/)?.[1];
-    const semantics = rust.match(/const SEMANTICS:\s*protocol::SemanticDescriptor\s*=\s*protocol::SemanticDescriptor\s*\{\s*verb:\s*"([^"]+)",\s*entity:\s*"([^"]+)",\s*kind:\s*"([^"]+)",\s*record:\s*"([^"]+)",?\s*\}/s);
+    const declared = rust.match(/const SEMANTICS:\s*protocol::SemanticDescriptor\s*=\s*protocol::SemanticDescriptor\s*\{\s*verb:\s*"([^"]+)",\s*entity:\s*"([^"]+)",\s*kind:\s*"([^"]+)",\s*record:\s*"([^"]+)",?\s*\}/s);
+    const owningRoot = normalizedSource.slice(0, normalizedSource.lastIndexOf("/🧬️mutations/") + "/🧬️mutations".length);
+    if (!written && !macrosByRoot.has(owningRoot)) macrosByRoot.set(owningRoot, macroSemantics(owningRoot));
+    const expanded = written || !type ? undefined : macrosByRoot.get(owningRoot)!.get(type);
+    const semantics = written ? declared : expanded && ["", ...expanded];
     if (!type || !semantics) throw new Error(`mutation leaf metadata is unreadable: ${source}`);
     const segments = normalizedSource.split("/");
     const artifactIndex = segments.indexOf("🗿️artifacts");
@@ -438,6 +465,7 @@ export function runMutationLeafTaxonomyCheckScript(context: Readonly<{ root: str
   if (!validate(fixture)) throw new Error(`norm mutation-leaf taxonomy violates its schema: ${JSON.stringify(validate.errors)}`);
   if (!validateUniqueTaxonomy(fixture)) throw new Error("norm mutation-leaf taxonomy contains a duplicate source or aggregate variant");
   if (JSON.stringify(actual) !== JSON.stringify(fixture)) throw new Error("norm mutation-leaf taxonomy is stale; run the registered generate target");
+  runCmd(process.execPath, ["test", join(context.root, "..", "..", "🧪️tests", "🔬️mutation-leaf-taxonomy", "🟦️.ts")], { cwd: context.repoRoot });
   const missingEdit: { rows: { edits: Record<string, unknown>[] }[] } = JSON.parse(JSON.stringify(fixture));
   const edit = missingEdit.rows.find((row) => row.edits.length > 0)!.edits[0]!;
   delete edit.source;

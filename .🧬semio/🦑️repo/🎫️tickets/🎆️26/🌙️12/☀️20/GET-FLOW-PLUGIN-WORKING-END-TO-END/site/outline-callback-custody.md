@@ -1,0 +1,7 @@
+# Outline callback custody
+
+The old goal-gap audit’s German palette and action-list entries are already implemented: the built-in translation JSON is consumed by catalogue rendering, and the add-widget action lists the built-in kinds, artifact operators and function calls. No duplicate implementation was made.
+
+The real React outline had a separate stale callback defect. Memoized unchanged rows kept a local ref updated only when the row rendered; the comparator deliberately skipped rendering when only owner callbacks changed. After a rerender with an unchanged scene, clicking a row invoked the previous focus/edit owner. The new regression uses the existing language-neutral scene fixture and React Testing Library’s real DOM events to change the callbacks without changing the scene. The old implementation failed by calling the first focus owner (run `20261227T144446994Z-90841-u8sf3r`).
+
+The outline now holds one shared callback ref updated in its committed layout effect, which memoized rows dereference at interaction time. The fixture regression passes, as does the full focused outline suite (8 tests, `20261227T144538381Z-92528-908oos`). The 2,000-node Graphlib-backed scale suite passes all four cases, including its unchanged-row render-count check (`20261227T144550968Z-93028-xhwka1`). A stale problem-button test selector was corrected to the actual existing markup. No Rust build or browser candidate acceptance was run.

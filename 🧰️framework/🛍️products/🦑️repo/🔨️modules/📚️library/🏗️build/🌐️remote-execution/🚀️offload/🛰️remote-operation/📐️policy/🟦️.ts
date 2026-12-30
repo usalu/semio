@@ -122,6 +122,13 @@ const WORD=/^@?[A-Za-z0-9][A-Za-z0-9._:@/+-]{0,199}$/u;
 /** 🧱️ The outcome of resolving a request against the catalogue: the command line after `repo` (`argv`), the positional words (`words`) and the record, or a typed fault. Pure, never a shell string: every word is a declared flag with a validated value or a validated word. */
 export type RemoteResolutionV1=Readonly<{ok:true;row:RemoteOperationRowV1;argv:readonly string[];words:readonly string[]}>|Readonly<{ok:false;fault:RemoteFaultV1}>;
 
+/** 🪶️ The memory of a carried Cargo call that needs less than its registration declares (`policy.lighter` of the carried source, with the reason): every argument it names has exactly the named value; `undefined` for every other call. The requester and the worker read it from the same place, so both book the same.
+ * @see ../🧳️carried-source/🧬️schema/🔣️.json */
+export function remoteLighterMemoryMegabytesV1(id:string,values:Readonly<Record<string,RemoteArgumentValueV1>>):number|undefined{
+ const lighter=carried.policy.lighter;
+ return id===carried.registration.id&&Object.entries(lighter.arguments).every(([name,value])=>values[name]===value)?lighter.memoryMegabytes:undefined;
+}
+
 /** 🛡️ Authorises and builds one operation: refused unless the table marks the id allowed, every argument must be declared and typed as declared (flag true, choice from its values, token matching its pattern, words, checkout-relative paths or names within their counts), nothing else is accepted. */
 export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperationRowV1>,id:string,args:Readonly<Record<string,RemoteArgumentValueV1>>):RemoteResolutionV1{
  const row=table.get(id),limits=REMOTE_OPERATION_POLICY_V1.limits;
@@ -152,8 +159,8 @@ export function resolveRemoteOperationV1(table:ReadonlyMap<string,RemoteOperatio
  }
  const distinct=new Set(positional);
  const exact=id==="test-file"&&args.json===true&&Object.keys(args).length===2&&distinct.size===positional.length?REMOTE_OPERATION_POLICY_V1.exactTestBudgets.find(item=>item.paths.length===distinct.size&&item.paths.every(path=>distinct.has(path))):undefined;
- const funded=exact===undefined?row:{...row,spec:{...row.spec,seconds:Math.max(row.spec.seconds,Math.min(exact.seconds,REMOTE_OPERATION_POLICY_V1.budget.maximumSeconds))}};
- return{ok:true,row:funded,argv:[...row.prefix,...flags,...paths?["--"]:[],...positional],words:positional};
+ const funded=exact===undefined?row:{...row,spec:{...row.spec,seconds:Math.max(row.spec.seconds,Math.min(exact.seconds,REMOTE_OPERATION_POLICY_V1.budget.maximumSeconds))}},lighter=remoteLighterMemoryMegabytesV1(id,args);
+ return{ok:true,row:lighter===undefined?funded:{...funded,spec:{...funded.spec,memoryMegabytes:lighter}},argv:[...row.prefix,...flags,...paths?["--"]:[],...positional],words:positional};
 }
 
 /** 🧱️ How an operation is budgeted by the learned peak of the workspace it names, `undefined` for every other operation.

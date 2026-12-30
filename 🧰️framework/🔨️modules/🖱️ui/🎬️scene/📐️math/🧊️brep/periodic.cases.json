@@ -1,0 +1,31 @@
+[
+  {
+    "shape": "cylinder",
+    "edges": 3,
+    "seams": [
+      "5"
+    ]
+  },
+  {
+    "shape": "cone",
+    "edges": 2,
+    "seams": [
+      "4"
+    ]
+  },
+  {
+    "shape": "torus",
+    "edges": 2,
+    "seams": [
+      "3",
+      "2"
+    ]
+  },
+  {
+    "shape": "sphere",
+    "edges": 1,
+    "seams": [
+      "3"
+    ]
+  }
+]

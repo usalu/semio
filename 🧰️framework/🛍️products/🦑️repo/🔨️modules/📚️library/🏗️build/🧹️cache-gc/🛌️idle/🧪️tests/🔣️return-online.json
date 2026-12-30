@@ -1,0 +1,10 @@
+[
+ {"skipped":null,"returned":false},
+ {"skipped":"lease-timeout","returned":true},
+ {"skipped":"lease-timeout","returned":false},
+ {"skipped":"compiler-active","returned":true},
+ {"skipped":"compiler-active","returned":false},
+ {"skipped":"not-due","returned":true},
+ {"skipped":"retirement-pending","returned":true},
+ {"skipped":"reclaim-failed","returned":true}
+]

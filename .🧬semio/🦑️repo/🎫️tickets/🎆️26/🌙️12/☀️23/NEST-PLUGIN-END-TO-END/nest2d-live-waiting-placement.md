@@ -1,0 +1,5 @@
+# 2D placement with a live solver
+
+Keyboard PlacePart and parts-table CanvasDrop previously chose available copies and snapping obstacles from the committed snapshot alone. A copy already visible only in the solver preview could therefore be treated as waiting and replaced by an explicit placement. Both paths now use the same preview-merged snapshot shown to the user for availability and snapping. Their emitted ChangePlacement still expects the copy to be absent in the authored head, so a peer insertion conflicts at publication.
+
+The language-neutral fixture and dispatch regression cover implicit choice of a genuinely waiting copy and explicit rejection of a solver-visible copy for keyboard and drag placement. An independent JavaScript fixture calculation confirmed the expected remaining copy. Native crate, mounted UI, and concurrent solver/Store tests were not run. Solver-only Unplace remains a separate unresolved behavior: the persisted model does not currently represent an explicit exclusion of an unplaced copy from the solver.

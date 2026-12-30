@@ -11,7 +11,8 @@ export function historyShortcutAriaV1(verb: "undo" | "redo", overrides: Readonly
   return ariaKeyshortcutsText(effectiveChordsV1(HISTORY_VERB_CHORDS_V1[verb], verb, overrides).join(","), platform);
 }
 
-export function historyActionVerbV1(record: UiNodeRecord, controllerId: string | undefined): "undo" | "redo" | undefined {
+/** 🧭️ Resolves history controls before the tree chooses a row activation target. */
+export function historyActionVerbV1(record: Pick<UiNodeRecord, "component" | "bindings">, controllerId?: string | null): "undo" | "redo" | undefined {
   if (!controllerId || record.component.type !== "button") return undefined;
   const bindings = (record.bindings ?? []).filter(binding => binding.trigger === "activate");
   const action = bindings.length === 1 ? bindings[0]?.action : undefined;

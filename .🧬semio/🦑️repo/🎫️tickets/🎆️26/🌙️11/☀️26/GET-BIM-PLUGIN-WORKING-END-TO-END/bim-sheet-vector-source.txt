@@ -1,0 +1,90 @@
+//! 🖇️ Bounded projection of the vector references visible in a sheet's placed views.
+
+use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::sheet_layout::{PlacedViewport, SheetLayout};
+use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::UnderlayContent;
+use semio_s_artifact_bim_model_snapshot::standards::v1::subsets::any::schema::snapshot::ModelSnapshot;
+use semio_s_artifact_bim_model_svg::standards::v1::subsets::any::io::export::underlays;
+use std::collections::BTreeMap;
+
+/// 🖋️ One reference stroke in paper millimetres, with the original closed-path semantics.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct VectorStroke {
+    pub points: Vec<[f64; 2]>,
+    pub closed: bool,
+    pub colour: Option<[f64; 3]>,
+    pub dashed: bool,
+}
+
+/// 🧵️ A sheet projection whose source chunks are decoded incrementally.
+#[derive(Default, semio_framework_value::RetireOwned)]
+pub struct SheetVectors {
+    viewport: usize,
+    reference: usize,
+    chunk: usize,
+    blocks: underlays::Blocks,
+    strokes: BTreeMap<String, Vec<VectorStroke>>,
+    pictures: bool,
+}
+
+impl SheetVectors {
+    /// 📐️ The printable reference strokes underneath a placed view.
+    pub fn strokes(&self, viewport: &str) -> &[VectorStroke] {
+        self.strokes.get(viewport).map_or(&[], Vec::as_slice)
+    }
+
+    /// 🖼️ Whether at least one raster reference is visible on the paper.
+    pub fn has_pictures(&self) -> bool {
+        self.pictures
+    }
+
+    /// ▶️ Reads at most the requested number of reference chunks or viewport transitions.
+    pub fn advance(&mut self, model: &ModelSnapshot, sheet: &SheetLayout, mut budget: usize) -> Result<bool, String> {
+        if model.underlays.is_empty() {
+            return Ok(true);
+        }
+        while budget > 0 {
+            let Some(viewport) = sheet.viewports.get(self.viewport) else { return Ok(true) };
+            let shown = viewport.drawn_view().map_or_else(Vec::new, |view| underlays::shown_in(model, view));
+            if let Some(reference) = shown.get(self.reference) {
+                if self.advance_reference(model, viewport, reference)? {
+                    self.reference += 1;
+                    self.chunk = 0;
+                    self.blocks.clear();
+                }
+            } else {
+                self.viewport += 1;
+                self.reference = 0;
+            }
+            budget -= 1;
+        }
+        Ok(self.viewport >= sheet.viewports.len())
+    }
+
+    fn advance_reference(&mut self, model: &ModelSnapshot, viewport: &PlacedViewport, reference: &underlays::Placed<'_>) -> Result<bool, String> {
+        let map = |x, y| viewport.map.point(&viewport.window, x, y);
+        let UnderlayContent::Drawing { step, styles, chunks, .. } = reference.content else {
+            if let UnderlayContent::Picture { width, height, .. } = reference.content {
+                self.pictures |= underlays::corners(reference, *width, *height, &viewport.window, &map).is_some();
+            }
+            return Ok(true);
+        };
+        let Some(key) = chunks.get(self.chunk) else { return Ok(true) };
+        let (of_layers, hidden) = (underlays::layer_styles(reference), underlays::hidden_layers(reference));
+        let reach = underlays::Reach::new(&reference.placement, &viewport.window, &map);
+        let scale = underlays::per_unit(reference, &map);
+        let strokes = self.strokes.entry(viewport.viewport.clone()).or_default();
+        underlays::read_chunk(&mut self.blocks, underlays::chunk(model, key)?, *step, &of_layers, &hidden, &mut |line| {
+            if !reach.meets(line.points) {
+                return;
+            }
+            let paint = underlays::paint(styles.get(line.style as usize), reference.underlay.opacity, scale, line.text);
+            let points = line.points.iter().map(|point| {
+                let (x, y) = underlays::on_paper(&reference.placement, *point, &map);
+                [x, y]
+            }).collect();
+            strokes.push(VectorStroke { points, closed: line.closed, colour: paint.colour, dashed: !paint.dashes.is_empty() });
+        }).map_err(|error| format!("the underlay chunk '{key}' does not decode: {error}"))?;
+        self.chunk += 1;
+        Ok(self.chunk == chunks.len())
+    }
+}

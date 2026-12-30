@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Build Scheduler Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-build-scheduler` (🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: E0433 cannot find `capture_text` in `crate` (../../../../../🪓️termination/🎟️admitted/🧪️tests/🦀️.rs:63). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml --jobs 4 -p semio-build-scheduler`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 06:07:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "prompt": "`semio-build-scheduler` (🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: E0433 cannot find `capture_text` in `crate` (../../../../../🪓️termination/🎟️admitted/🧪️tests/🦀️.rs:63). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml --jobs 4 -p semio-build-scheduler`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

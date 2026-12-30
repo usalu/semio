@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "name": "cancelled",
+      "cancel": true,
+      "items": 1,
+      "depth": 1,
+      "work": true,
+      "result": "blocked",
+      "headlessProofRequired": false
+    },
+    {
+      "name": "zero-items",
+      "cancel": false,
+      "items": 0,
+      "depth": 1,
+      "work": true,
+      "result": "blocked",
+      "headlessProofRequired": false
+    },
+    {
+      "name": "zero-depth",
+      "cancel": false,
+      "items": 1,
+      "depth": 0,
+      "work": true,
+      "result": "blocked",
+      "headlessProofRequired": false
+    },
+    {
+      "name": "denied-work",
+      "cancel": false,
+      "items": 1,
+      "depth": 1,
+      "work": false,
+      "result": "refused",
+      "headlessProofRequired": false
+    },
+    {
+      "name": "accepted-zero-copy",
+      "cancel": false,
+      "items": 1,
+      "depth": 1,
+      "work": true,
+      "result": "moved-without-proof",
+      "headlessProofRequired": true
+    }
+  ]
+}

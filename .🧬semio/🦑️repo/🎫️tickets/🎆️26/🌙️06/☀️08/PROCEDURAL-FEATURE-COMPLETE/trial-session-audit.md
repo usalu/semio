@@ -1,0 +1,9 @@
+# Trial navigation and restoration
+
+The site router reads the editor from the URL hash; the stored preference is language and appearance, while the editor shell and any document restoration are reached only through the download gate. A concrete bypass existed because the gate trusted the listing to identify itself as trial: a stale production listing could be accepted by a trial page and yield uncached success. Its inspection path could also announce a mismatched listing to the cache worker before checking availability.
+
+A trial assembly now assigns an identity to the page and listing and embeds the admitted variants, host and app channel in the page. A trial listing must match all of them and contain the selected nonempty startup paths with valid file records. Inspection and opening reject an invalid listing before opening cache storage or announcing a worker. Normal non-trial behavior is unchanged. The identity also prevents a cached trial page from accepting another same-channel trial build.
+
+Seven language-neutral cases covering matching data, stale production, wrong app channel, unadmitted variants, unavailable content, malformed paths and another trial identity matched an independent Ajv schema and the implementation; rejection before uncached mounting passed. A matching listing and startup files restored using a simulated service-worker cache; a wrong identity was rejected before cache opening or worker announcement. Real Vite configuration exported the expected identity and app channel. Bun syntax parsing passed the touched TypeScript. These are bounded checks, not a real browser offline navigation, full Vite bundle, or current-tree typecheck/test-suite pass.
+
+An eighth neutral case checks a traversal path; the implementation and independent Ajv validation both reject it. This check is restricted to trial listings.

@@ -4,6 +4,7 @@
 import schema from "../🧬️schema/🔣️.json" with { type: "json" };
 import texts from "./📖️texts/🔣️.json" with { type: "json" };
 import type { PackedLoadEvent } from "../📥️loader/🟦️.ts";
+import { isPackedDeferredLoadEvent, type PackedDeferredLoadCommand, type PackedDeferredLoadEvent } from "../📨️protocol/🟦️.ts";
 
 type Language = keyof typeof texts;
 type TextKey = keyof (typeof texts)["en"];
@@ -33,7 +34,9 @@ export function watchPackedLoadsV1(page: Document, reload: () => void = () => pa
   if (active) return active;
   const channel = new BroadcastChannel(schema.$defs.PackedSitePolicyV1.const.channel + ":" + scope);
   const files = new Map<string, PackedLoadEvent>();
+  const operations = new Map<string, { event: PackedDeferredLoadEvent; terminal: boolean; commandedAttempt: number | null; commandedAction?: "retry" | "cancel"; view?: ReturnType<typeof openDeferred> }>();
   let notice: { root: HTMLElement; title: HTMLElement; status: HTMLElement; bar: HTMLProgressElement; detail: HTMLElement; button: HTMLButtonElement } | undefined;
+  let container: HTMLElement | undefined, titleSequence = 0;
 
   const say = (key: TextKey, values: (language: Language) => Record<string, string> = () => ({})) =>
     languages(page).map((language) => texts[language][key].replace(/\{(\w+)\}/gu, (_match, name: string) => values(language)[name] ?? "")).join(" / ");
@@ -41,17 +44,82 @@ export function watchPackedLoadsV1(page: Document, reload: () => void = () => pa
 
   const open = () => {
     const make = <K extends keyof HTMLElementTagNameMap>(tag: K, parent: HTMLElement) => parent.appendChild(page.createElement(tag));
-    const root = page.body.appendChild(page.createElement("section"));
+    if (!container) {
+      container = page.body.appendChild(page.createElement("div"));
+      container.style.cssText = "position:fixed;inset-inline:0;bottom:1rem;z-index:2147483647;display:flex;flex-direction:column;gap:0.5rem;pointer-events:none";
+    }
+    const root = container.appendChild(page.createElement("section"));
     root.dataset.semio = "packed-load";
-    root.style.cssText = "position:fixed;inset-inline:0;bottom:1rem;margin-inline:auto;width:min(32rem,calc(100% - 2rem));box-sizing:border-box;padding:1rem;z-index:2147483647;color-scheme:light dark;background:var(--semio-load-background,Canvas);color:var(--semio-load-foreground,CanvasText);border:1px solid var(--semio-load-border,CanvasText);border-radius:var(--semio-load-radius,0.5rem);font:var(--semio-load-font,1rem system-ui,sans-serif)";
+    root.style.cssText = "pointer-events:auto;margin-inline:auto;width:min(32rem,calc(100% - 2rem));box-sizing:border-box;padding:1rem;color-scheme:light dark;background:var(--semio-load-background,Canvas);color:var(--semio-load-foreground,CanvasText);border:1px solid var(--semio-load-border,CanvasText);border-radius:var(--semio-load-radius,0.5rem);font:var(--semio-load-font,1rem system-ui,sans-serif)";
     const title = make("strong", root), status = make("p", root), bar = make("progress", root), detail = make("p", root), button = make("button", root);
-    title.id = "semio-packed-load-title";
+    title.id = `semio-packed-load-title-${++titleSequence}`;
     root.setAttribute("aria-labelledby", title.id);
     bar.setAttribute("aria-labelledby", title.id);
     bar.style.width = "100%";
     button.type = "button";
     button.style.font = "inherit";
     return { root, title, status, bar, detail, button };
+  };
+
+  const openDeferred = (id: string) => {
+    const previousFocus = page.activeElement as HTMLElement | null, view = open();
+    view.root.dataset.packedOperation = id;
+    view.button.dataset.action = "retry";
+    const cancel = view.root.appendChild(page.createElement("button"));
+    cancel.type = "button";
+    cancel.dataset.action = "cancel";
+    cancel.style.font = "inherit";
+    return { ...view, cancel, previousFocus };
+  };
+
+  const closeDeferred = (view: ReturnType<typeof openDeferred>) => {
+    const focused = view.root.contains(page.activeElement);
+    view.root.remove();
+    if (focused && view.previousFocus?.isConnected) view.previousFocus.focus();
+  };
+
+  const renderDeferred = (state: { event: PackedDeferredLoadEvent; terminal: boolean; commandedAttempt: number | null; commandedAction?: "retry" | "cancel"; view?: ReturnType<typeof openDeferred> }) => {
+    const event = state.event;
+    if (event.stage === "failed") {
+      const view = state.view ??= openDeferred(event.operationId);
+      set(view.title, say("title"));
+      view.status.setAttribute("role", "alert");
+      set(view.status, say(event.code, () => ({ part: event.part ?? "" })));
+      view.bar.hidden = view.detail.hidden = view.cancel.hidden = true;
+      view.button.hidden = false;
+      view.button.dataset.action = "dismiss";
+      view.button.removeAttribute("aria-disabled");
+      set(view.button, say("dismiss"));
+      if (page.activeElement === view.cancel) view.button.focus();
+      view.button.onclick = () => { closeDeferred(view); state.view = undefined; };
+      return;
+    }
+    if (state.terminal) { if (state.view) closeDeferred(state.view); state.view = undefined; return; }
+    const view = state.view ??= openDeferred(event.operationId), paused = event.stage === "paused", busy = state.commandedAttempt === event.attempt;
+    const size = (bytes: number, language: Language) => new Intl.NumberFormat(language, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 }).format(bytes / 1e6);
+    set(view.title, say("title"));
+    view.status.setAttribute("role", paused && !busy ? "alert" : "status");
+    set(view.status, busy ? say("waiting") : paused ? say(event.code, () => ({ part: event.part ?? "" })) : say(event.stage as "loading" | "unpacking" | "preparing"));
+    view.bar.hidden = view.detail.hidden = paused;
+    view.bar.max = event.sizeBytes + event.totalBytes;
+    if (event.stage === "preparing") view.bar.removeAttribute("value"); else view.bar.value = event.loadedBytes + event.unpackedBytes;
+    set(view.detail, say("progress", language => ({ loaded: size(event.loadedBytes, language), total: size(event.totalBytes, language), unpacked: size(event.unpackedBytes, language), size: size(event.sizeBytes, language) })));
+    if (!paused && page.activeElement === view.button) view.cancel.focus();
+    view.button.hidden = !paused && !busy;
+    view.button.dataset.action = busy ? "dismiss" : "retry";
+    set(view.button, say(busy ? "dismiss" : "retry"));
+    set(view.cancel, say("cancel"));
+    view.button.setAttribute("aria-disabled", "false");
+    view.cancel.setAttribute("aria-disabled", String(busy && state.commandedAction === "cancel"));
+    const command = (action: PackedDeferredLoadCommand["action"]) => {
+      if (state.terminal || action === "retry" && (state.event.stage !== "paused" || busy) || action === "cancel" && busy && state.commandedAction === "cancel") return;
+      state.commandedAttempt = state.event.attempt;
+      state.commandedAction = action;
+      channel.postMessage({ kind: "deferred-load-command", operationId: state.event.operationId, attempt: state.event.attempt, action } satisfies PackedDeferredLoadCommand);
+      renderDeferred(state);
+    };
+    view.button.onclick = busy ? () => { closeDeferred(view); state.view = undefined; } : () => command("retry");
+    view.cancel.onclick = () => command("cancel");
   };
 
   const render = () => {
@@ -75,12 +143,23 @@ export function watchPackedLoadsV1(page: Document, reload: () => void = () => pa
     button.onclick = stopped ? reload : () => channel.postMessage({ kind: "cancel" });
   };
 
-  channel.onmessage = (event: MessageEvent<PackedLoadEvent>) => {
-    if (event.data?.kind !== "load") return;
-    files.set(event.data.file, event.data);
+  channel.onmessage = (event: MessageEvent<unknown>) => {
+    if (isPackedDeferredLoadEvent(event.data)) {
+      const next = event.data, current = operations.get(next.operationId);
+      if (current && (current.terminal || next.attempt < current.event.attempt || next.attempt === current.event.attempt && next.revision <= current.event.revision)) return;
+      const state = current ?? { event: next, terminal: false, commandedAttempt: null };
+      state.event = next;
+      state.terminal = next.stage === "ready" || next.stage === "cancelled" || next.stage === "failed";
+      operations.set(next.operationId, state);
+      renderDeferred(state);
+      return;
+    }
+    const data = event.data as PackedLoadEvent;
+    if (data?.kind !== "load") return;
+    files.set(data.file, data);
     render();
   };
-  const stop = () => { channel.close(); notice?.root.remove(); watched.delete(page); };
+  const stop = () => { channel.close(); for (const state of operations.values()) if (state.view) closeDeferred(state.view); operations.clear(); container?.remove(); watched.delete(page); };
   watched.set(page, stop);
   return stop;
 }

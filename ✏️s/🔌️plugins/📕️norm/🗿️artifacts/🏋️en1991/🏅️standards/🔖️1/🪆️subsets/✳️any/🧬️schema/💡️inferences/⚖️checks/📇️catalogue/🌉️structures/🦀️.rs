@@ -1,6 +1,7 @@
 //! 🌉️ EN 1991-2, 1991-3 and 1991-4 catalogue entries for traffic loads on bridges, crane actions and silo and tank loads.
 
 use super::*;
+use std::ops::Bound;
 
 #[path = "🚆️.rs"]
 mod fatigue;
@@ -15,38 +16,43 @@ mod tank_actions;
 #[path = "💨️.rs"]
 mod rail_aerodynamics;
 
+/// 🛣️ The carriageway width of the case and its notional lanes, refused beyond the widest carriageway of our model.
+fn notional_deck(c: &Case) -> Result<(f64, (u8, f64, f64)), Refusal> {
+    let w = c.within("width", (Bound::Excluded(0.0), Bound::Included(part_2::WIDEST_CARRIAGEWAY_M)))?;
+    Ok((w, part_2::notional_lanes(w)))
+}
+
 fn e2_01(c: &Case) -> R {
-    let w = c.pos("width")?;
-    let (n, wl, rem) = part_2::notional_lanes(w);
+    let (w, (n, wl, rem)) = notional_deck(c)?;
     Ok(vec![
         Outcome::info("n_lanes", "Number of notional lanes n₁", "Anzahl ideeller Fahrstreifen n₁", QuantityKind::Dimensionless, f64::from(n)).steps(format!("w = {w} m → n₁ = {n}.")),
         Outcome::info("w_lane", "Lane width w_l", "Fahrstreifenbreite w_l", QuantityKind::Length, wl).steps(format!("w_l = {wl:.3} m.")),
-        Outcome::info("w_rem", "Remaining area width", "Breite der Restfläche", QuantityKind::Length, rem).steps(format!("Remaining = {rem:.3} m.")),
+        Outcome::info("w_rem", "Remaining area width", "Breite der Restfläche", QuantityKind::Length, rem).steps(format!("Remaining = {rem:.3} m.")).steps_de(format!("Restbreite = {} m.", german_number(format_args!("{:.3}", rem)))),
     ])
 }
 
 fn e2_02(c: &Case) -> R {
-    let w = c.pos("width")?;
-    let (n, wl, rem) = part_2::notional_lanes(w);
+    let (_, (n, wl, rem)) = notional_deck(c)?;
     let tandems: f64 = (1..=n).map(|l| part_2::lm1_tandem_n(c.annex, l)).sum();
-    let mut out = vec![Outcome::info("tandems", "Sum of tandem systems", "Summe der Tandemsysteme", QuantityKind::Force, 2.0 * tandems).steps(format!("2·ΣQ_ik = {:.1} kN over {n} lanes.", 2.0 * tandems / 1000.0)).steps_de(format!("2·ΣQ_ik = {:.1} kN über {n} Fahrstreifen.", 2.0 * tandems / 1000.0)).basis(&["ndp.en1991.e2.na-factors"])];
+    let mut out = vec![Outcome::info("tandems", "Sum of tandem systems", "Summe der Tandemsysteme", QuantityKind::Force, 2.0 * tandems).steps(format!("2·ΣQ_ik = {:.1} kN over {n} lanes.", 2.0 * tandems / 1000.0)).steps_de(format!("2·ΣQ_ik = {} kN über {n} Fahrstreifen.", german_number(format_args!("{:.1}", 2.0 * tandems / 1000.0)))).basis(&["ndp.en1991.e2.na-factors"])];
     for lane in 1..=n { out.push(Outcome::info(&format!("udl_{lane}"), &format!("UDL of lane {lane}"), &format!("Gleichlast Fahrstreifen {lane}"), QuantityKind::Force, part_2::lm1_udl_pa(c.annex, lane) * wl).steps(format!("q_ik·w_l = {:.3} kN/m.", part_2::lm1_udl_pa(c.annex, lane) * wl / 1000.0)).basis(&["ndp.en1991.e2.na-factors"])); }
     out.push(Outcome::info("udl_rest", "UDL of the remaining area", "Gleichlast der Restfläche", QuantityKind::Force, part_2::remaining_area_udl_pa(c.annex) * rem).steps(format!("q_r·w_r = {:.3} kN/m.", part_2::remaining_area_udl_pa(c.annex) * rem / 1000.0)).basis(&["ndp.en1991.e2.na-factors"]));
     Ok(out)
 }
 
 fn e2_03(c: &Case) -> R {
-    let q = c.o("axle", part_2::lm2_axle_n(c.annex));
-    let (a, b) = (c.o("a", 0.35), c.o("b", 0.60));
+    let q = c.pos("axle")?;
+    let (a, b) = (c.pos("a")?, c.pos("b")?);
     let wheel = q / 2.0;
     Ok(vec![
         Outcome::info("axle", "LM2 axle load", "LM2-Achslast", QuantityKind::Force, q).steps(format!("β_Q·400 kN = {:.1} kN.", q / 1000.0)).basis(&["ndp.en1991.e2.na-factors"]),
-        Outcome::info("wheel_pressure", "LM2 wheel contact pressure", "LM2 Radaufstandspressung", QuantityKind::Pressure, part_2::wheel_pressure_pa(wheel, a, b)).steps(format!("{:.1} kN on {a}×{b} m.", wheel / 1000.0)),
+        Outcome::info("wheel_pressure", "LM2 wheel contact pressure", "LM2 Radaufstandspressung", QuantityKind::Pressure, part_2::wheel_pressure_pa(wheel, a, b)).steps(format!("{:.1} kN on {a}×{b} m.", wheel / 1000.0)).steps_de(format!("{} kN auf {}×{} m.", german_number(format_args!("{:.1}", wheel / 1000.0)), german_number(a), german_number(b))),
     ])
 }
 
 fn e2_04(c: &Case) -> R {
-    let (n, axle) = (c.pos("axles")?, c.pos("axle_load")?);
+    let (n, axle) = (f64::from(c.whole("axles")?), c.pos("axle_load")?);
+    c.within("axles", 1.0..=f64::from(u8::MAX))?;
     Ok(vec![Outcome::info("total", "Total weight of the special vehicle", "Gesamtgewicht des Sonderfahrzeugs", QuantityKind::Force, n * axle).steps(format!("{n:.0} axle lines · {:.0} kN = {:.0} kN, spacing 1.5 m.", axle / 1000.0, n * axle / 1000.0)).steps_de(format!("{n:.0} Achslinien · {:.0} kN = {:.0} kN, Abstand 1,5 m.", axle / 1000.0, n * axle / 1000.0)).basis(&["ndp.en1991.e2.na-factors"])])
 }
 
@@ -54,10 +60,10 @@ fn e2_05(_c: &Case) -> R { Ok(vec![Outcome::info("q_fk", "Crowd loading q_fk", "
 
 fn e2_06(c: &Case) -> R {
     let (a, b, load) = (c.pos("a")?, c.pos("b")?, c.pos("load")?);
-    let spread = c.o("pavement", 0.0) + c.o("slab_thickness", 0.0) / 2.0;
+    let spread = c.n("pavement")? + c.n("slab_thickness")? / 2.0;
     let (sa, sb) = (a + 2.0 * spread, b + 2.0 * spread);
     Ok(vec![
-        Outcome::info("footprint", "Dispersed footprint at mid-plane", "Ausgebreitete Aufstandsfläche in Plattenmitte", QuantityKind::Area, sa * sb).steps(format!("{sa:.3}×{sb:.3} m after 45° dispersal through {spread:.3} m.")).steps_de(format!("{sa:.3}×{sb:.3} m nach 45°-Ausbreitung über {spread:.3} m.")),
+        Outcome::info("footprint", "Dispersed footprint at mid-plane", "Ausgebreitete Aufstandsfläche in Plattenmitte", QuantityKind::Area, sa * sb).steps(format!("{sa:.3}×{sb:.3} m after 45° dispersal through {spread:.3} m.")).steps_de(format!("{}×{} m nach 45°-Ausbreitung über {} m.", german_number(format_args!("{sa:.3}")), german_number(format_args!("{sb:.3}")), german_number(format_args!("{spread:.3}")))),
         Outcome::info("pressure", "Dispersed pressure", "Ausgebreitete Pressung", QuantityKind::Pressure, part_2::wheel_pressure_pa(load, sa, sb)).steps(format!("p = {:.2} kN/m².", part_2::wheel_pressure_pa(load, sa, sb) / 1000.0)),
     ])
 }
@@ -65,7 +71,7 @@ fn e2_06(c: &Case) -> R {
 fn e2_07(c: &Case) -> R {
     let l = c.pos("loaded_length")?;
     let q = part_2::braking_force_kn(c.annex, l, 3.0) * 1000.0;
-    Ok(vec![Outcome::info("Q_lk", "Braking force Q_lk", "Bremskraft Q_lk", QuantityKind::Force, q).steps(format!("Q_lk = 0.6·2·Q_1k + 0.1·q_1k·w_1·L within 180 to 900 kN = {:.1} kN.", q / 1000.0)).steps_de(format!("Q_lk = 0,6·2·Q_1k + 0,1·q_1k·w_1·L innerhalb 180 bis 900 kN = {:.1} kN.", q / 1000.0)).basis(&["ndp.en1991.e2.na-factors"])])
+    Ok(vec![Outcome::info("Q_lk", "Braking force Q_lk", "Bremskraft Q_lk", QuantityKind::Force, q).steps(format!("Q_lk = 0.6·2·Q_1k + 0.1·q_1k·w_1·L within 180 to 900 kN = {:.1} kN.", q / 1000.0)).steps_de(format!("Q_lk = 0,6·2·Q_1k + 0,1·q_1k·w_1·L innerhalb 180 bis 900 kN = {} kN.", german_number(format_args!("{:.1}", q / 1000.0)))).basis(&["ndp.en1991.e2.na-factors"])])
 }
 
 fn e2_08(c: &Case) -> R {
@@ -76,30 +82,30 @@ fn e2_08(c: &Case) -> R {
 
 fn e2_09(c: &Case) -> R {
     let g = c.s("group")?;
-    let m = part_2::group_members(g).ok_or_else(|| format!("unknown load group {g}; admissible: {}", part_2::GROUPS.join(", ")))?;
+    let m = part_2::group_members(g).ok_or_else(|| Refusal::not_offered("group", g))?;
     let flag = |b: bool| if b { 1.0 } else { 0.0 };
     let mut out = vec![
-        Outcome::info("lm1", "LM1 included", "LM1 enthalten", QuantityKind::Dimensionless, flag(m.lm1)).steps(format!("Group {g}.")),
-        Outcome::info("lm2", "LM2 included", "LM2 enthalten", QuantityKind::Dimensionless, flag(m.lm2)).steps(format!("Group {g}.")),
-        Outcome::info("lm3", "LM3 included", "LM3 enthalten", QuantityKind::Dimensionless, flag(m.lm3)).steps(format!("Group {g}.")),
-        Outcome::info("lm4", "LM4 included", "LM4 enthalten", QuantityKind::Dimensionless, flag(m.lm4)).steps(format!("Group {g}.")),
+        Outcome::info("lm1", "LM1 included", "LM1 enthalten", QuantityKind::Dimensionless, flag(m.lm1)).steps(format!("Group {g}.")).steps_de(format!("Gruppe {g}.")),
+        Outcome::info("lm2", "LM2 included", "LM2 enthalten", QuantityKind::Dimensionless, flag(m.lm2)).steps(format!("Group {g}.")).steps_de(format!("Gruppe {g}.")),
+        Outcome::info("lm3", "LM3 included", "LM3 enthalten", QuantityKind::Dimensionless, flag(m.lm3)).steps(format!("Group {g}.")).steps_de(format!("Gruppe {g}.")),
+        Outcome::info("lm4", "LM4 included", "LM4 enthalten", QuantityKind::Dimensionless, flag(m.lm4)).steps(format!("Group {g}.")).steps_de(format!("Gruppe {g}.")),
     ];
     if m.footway { out.push(Outcome::info("footway", "Footway load of the group", "Gehweglast der Gruppe", QuantityKind::Pressure, if g == "gr1a" { part_2::footway_reduced_pa() } else { part_2::footway_pa(c.annex) }).steps("Reduced to 3 kN/m² in gr1a, 5 kN/m² otherwise.").steps_de("Auf 3 kN/m² in gr1a reduziert, sonst 5 kN/m².").basis(&["ndp.en1991.e2.na-factors"])); }
     Ok(out)
 }
 
 fn e2_10(c: &Case) -> R {
-    let lane = c.n("lane")? as u8;
-    if !(1..=3).contains(&lane) { return Err("input lane must be 1, 2 or 3".into()); }
+    let lane = c.whole("lane")?;
+    if !(1..=3).contains(&lane) { return Err(Refusal::not_offered("lane", lane)); }
     Ok(vec![
         Outcome::info("flm1_tandem", "FLM1 tandem 0.7·Q_ik", "FLM1 Tandem 0,7·Q_ik", QuantityKind::Force, 0.7 * part_2::lm1_tandem_n(c.annex, lane)).steps("0.7 Q_ik per axle group.").steps_de("0,7 Q_ik je Achsgruppe.").basis(&["ndp.en1991.e2.na-factors"]),
         Outcome::info("flm1_udl", "FLM1 UDL 0.3·q_ik", "FLM1 Gleichlast 0,3·q_ik", QuantityKind::Pressure, 0.3 * part_2::lm1_udl_pa(c.annex, lane)).steps("0.3 q_ik.").basis(&["ndp.en1991.e2.na-factors"]),
-        Outcome::info("flm3_total", "FLM3 vehicle weight 4 × 120 kN", "FLM3 Fahrzeuggewicht 4 × 120 kN", QuantityKind::Force, 480_000.0).steps("Axle spacing 1.2, 6.0, 1.2 m, track 2.0 m.").steps_de("Achsabstand 1,2, 6,0, 1,2 m, Spurweite 2,0 m.").basis(&["ndp.en1991.e2.na-factors"]),
+        Outcome::info("flm3_total", "FLM3 vehicle weight 4 × 120 kN", "FLM3 Fahrzeuggewicht 4 × 120 kN", QuantityKind::Force, 480_000.0).steps("Axle spacing 1.2, 6.0, 1.2 m, track 2.0 m.").steps_de("Achsabstand 1,2; 6,0; 1,2 m, Spurweite 2,0 m.").basis(&["ndp.en1991.e2.na-factors"]),
     ])
 }
 
 fn e2_11(c: &Case) -> R {
-    let (fx, fy) = match c.s("member")? { "deck" => (500.0, 250.0), "pier" => (1000.0, 500.0), other => return Err(format!("unknown member {other}; admissible: deck, pier")) };
+    let (fx, fy) = match c.s("member")? { "deck" => (500.0, 250.0), "pier" => (1000.0, 500.0), other => return Err(Refusal::not_offered("member", other)) };
     Ok(vec![
         Outcome::info("F_dx", "Collision force F_d,x", "Anprallkraft F_d,x", QuantityKind::Force, fx * 1000.0).steps(format!("{fx} kN.")).basis(&["ndp.en1991.e17.impact"]),
         Outcome::info("F_dy", "Collision force F_d,y", "Anprallkraft F_d,y", QuantityKind::Force, fy * 1000.0).steps(format!("{fy} kN.")).basis(&["ndp.en1991.e17.impact"]),
@@ -111,7 +117,7 @@ fn e2_12(c: &Case) -> R {
     let q = part_2::footbridge_load_kn_m2(l) * 1000.0;
     let total = q * l * w;
     Ok(vec![
-        Outcome::info("q_fk", "Uniform load q_fk", "Gleichmäßige Last q_fk", QuantityKind::Pressure, q).steps(format!("q_fk = 2 + 120/(L+30) within 2.5 to 5.0 = {:.4} kN/m².", q / 1000.0)).steps_de(format!("q_fk = 2 + 120/(L+30) innerhalb 2,5 bis 5,0 = {:.4} kN/m².", q / 1000.0)),
+        Outcome::info("q_fk", "Uniform load q_fk", "Gleichmäßige Last q_fk", QuantityKind::Pressure, q).steps(format!("q_fk = 2 + 120/(L+30) within 2.5 to 5.0 = {:.4} kN/m².", q / 1000.0)).steps_de(format!("q_fk = 2 + 120/(L+30) innerhalb 2,5 bis 5,0 = {} kN/m².", german_number(format_args!("{:.4}", q / 1000.0)))),
         Outcome::info("Q_flk", "Horizontal force Q_flk = 10 % of the vertical load", "Horizontalkraft Q_flk = 10 % der Vertikallast", QuantityKind::Force, 0.1 * total).steps(format!("{:.2} kN.", 0.1 * total / 1000.0)).basis(&["ndp.en1991.e2.na-factors"]),
     ])
 }
@@ -123,26 +129,33 @@ fn e2_13(c: &Case) -> R {
         "vertical" => (&["ndp.en1991.2.footbridge-band-vertical-max"][..], 0.0, read("ndp.en1991.2.footbridge-band-vertical-max")),
         "horizontal" => (&["ndp.en1991.2.footbridge-band-horizontal-max"][..], 0.0, read("ndp.en1991.2.footbridge-band-horizontal-max")),
         "jogging" => (&["ndp.en1991.2.footbridge-band-jogging-min", "ndp.en1991.2.footbridge-band-jogging-max"][..], read("ndp.en1991.2.footbridge-band-jogging-min"), read("ndp.en1991.2.footbridge-band-jogging-max")),
-        other => return Err(format!("unknown direction {other}; admissible: vertical, horizontal, jogging")),
+        other => return Err(Refusal::not_offered("direction", other)),
     };
-    Ok(vec![Outcome::warn("resonance", "Natural frequency inside the band needing the comfort check (EN 1990 A2.4.3.2: vertical < 5 Hz, horizontal < 2.5 Hz)", "Eigenfrequenz im Band der Komfortnachweispflicht (EN 1990 A2.4.3.2)", QuantityKind::Dimensionless, if (lo..=hi).contains(&f) { 2.0 } else { 0.0 }, 1.0).steps(format!("f = {f} Hz against the band {lo} to {hi} Hz.")).steps_de(format!("f = {f} Hz gegenüber dem Band {lo} bis {hi} Hz.")).basis(ids)])
+    let inside = (lo..=hi).contains(&f);
+    Ok(vec![Outcome::info("resonance", "Natural frequency against the band needing the comfort check (EN 1990 A2.4.3.2)", "Eigenfrequenz gegenüber dem Band der Komfortnachweispflicht (EN 1990 A2.4.3.2)", QuantityKind::Dimensionless, f).steps(format!("f = {f} Hz lies {} the band {lo} to {hi} Hz: the comfort check is {}required.", if inside { "inside" } else { "outside" }, if inside { "" } else { "not " })).steps_de(format!("f = {} Hz liegt {} des Bands {} bis {} Hz: der Komfortnachweis ist {}erforderlich.", german_number(f), if inside { "innerhalb" } else { "außerhalb" }, german_number(lo), german_number(hi), if inside { "" } else { "nicht " })).basis(ids)])
 }
 
+/// 🔢 Classification factors α of the rail load models.
+const CLASSIFICATION_FACTORS: [f64; 8] = [0.75, 0.83, 0.91, 1.0, 1.1, 1.21, 1.33, 1.46];
+
 fn e2_14(c: &Case) -> R {
-    let alpha = c.o("alpha", 1.0);
-    if ![0.75, 0.83, 0.91, 1.0, 1.1, 1.21, 1.33, 1.46].iter().any(|a| (a - alpha).abs() < 1e-9) { return Err("classification factor alpha must be one of 0.75, 0.83, 0.91, 1.00, 1.10, 1.21, 1.33, 1.46".into()); }
+    let alpha = c.pos("alpha")?;
+    if !CLASSIFICATION_FACTORS.iter().any(|a| (a - alpha).abs() < 1e-9) {
+        let known = CLASSIFICATION_FACTORS.map(|a| format!("{a:.2}"));
+        return Err(Refusal::new("en1991.rail.classification-factor", &["alpha"], format!("The classification factor α must be one of these values: {}", known.join(", ")), format!("Der Klassifizierungsbeiwert α muss einer dieser Werte sein: {}", known.map(german_number).join("; "))));
+    }
     Ok(vec![
-        Outcome::info("axle", "LM71 axle load α·250 kN", "LM71 Achslast α·250 kN", QuantityKind::Force, alpha * 250_000.0).steps(format!("4 axles at 1.6 m, α = {alpha}.")).steps_de(format!("4 Achsen im Abstand 1,6 m, α = {alpha}.")).basis(&["ndp.en1991.e2.rail"]),
+        Outcome::info("axle", "LM71 axle load α·250 kN", "LM71 Achslast α·250 kN", QuantityKind::Force, alpha * 250_000.0).steps(format!("4 axles at 1.6 m, α = {alpha}.")).steps_de(format!("4 Achsen im Abstand 1,6 m, α = {}.", german_number(alpha))).basis(&["ndp.en1991.e2.rail"]),
         Outcome::info("udl", "LM71 UDL α·80 kN/m", "LM71 Gleichlast α·80 kN/m", QuantityKind::Force, alpha * 80_000.0).steps("Starting 0.8 m beyond the end axles.").steps_de("Beginn 0,8 m hinter den Endachsen.").basis(&["ndp.en1991.e2.rail"]),
     ])
 }
 
 fn e2_15(c: &Case) -> R {
     let kind = c.s("model")?;
-    let (q, l, gap) = match kind { "sw0" => (133.0, 15.0, 5.3), "sw2" => (150.0, 25.0, 7.0), other => return Err(format!("unknown model {other}; admissible: sw0, sw2")) };
-    let alpha = c.o("alpha", 1.0);
+    let (q, l, gap) = match kind { "sw0" => (133.0, 15.0, 5.3), "sw2" => (150.0, 25.0, 7.0), other => return Err(Refusal::not_offered("model", other)) };
+    let alpha = if kind == "sw2" { c.pos("alpha").map(|_| 1.0)? } else { c.pos("alpha")? };
     Ok(vec![
-        Outcome::info("udl", "SW UDL", "SW Gleichlast", QuantityKind::Force, alpha * q * 1000.0).steps(format!("{} kN/m over {l} m, gap {gap} m.", alpha * q)).steps_de(format!("{} kN/m über {l} m, Lücke {gap} m.", alpha * q)).basis(&["ndp.en1991.e2.rail"]),
+        Outcome::info("udl", "SW UDL", "SW Gleichlast", QuantityKind::Force, alpha * q * 1000.0).steps(format!("{} kN/m over {l} m, gap {gap} m.", alpha * q)).steps_de(format!("{} kN/m über {} m, Lücke {} m.", german_number(alpha * q), german_number(l), german_number(gap))).basis(&["ndp.en1991.e2.rail"]),
         Outcome::info("total", "Load of one loaded length", "Last einer Belastungslänge", QuantityKind::Force, alpha * q * l * 1000.0).steps(format!("{:.0} kN.", alpha * q * l)).basis(&["ndp.en1991.e2.rail"]),
     ])
 }
@@ -163,8 +176,8 @@ fn e2_17(c: &Case) -> R {
         Outcome::info("f", "Reduction factor f", "Abminderungsfaktor f", QuantityKind::Dimensionless, f).steps(format!("f = {f:.6}.")).basis(&["ndp.en1991.e2.rail"]),
         Outcome::info("Q_tk", "Centrifugal force Q_tk", "Fliehkraft Q_tk", QuantityKind::Force, q).steps(format!("Q_tk = v²/(127r)·f·Q_vk = {:.3} kN.", q / 1000.0)).basis(&["ndp.en1991.e2.rail"]),
     ];
-    if let Some(l) = c.opt("loaded_length") {
-        if l <= 0.0 { return Err("loaded_length must be positive".into()); }
+    if c.opt("loaded_length").is_some() {
+        let l = c.pos("loaded_length")?;
         let (traction, braking) = ((33_000.0 * l).min(1_000_000.0), (20_000.0 * l).min(6_000_000.0));
         out.push(Outcome::info("traction", "Traction force Q_lak = 33 kN/m·L ≤ 1000 kN", "Anfahrkraft Q_lak = 33 kN/m·L ≤ 1000 kN", QuantityKind::Force, traction).steps(format!("{:.0} kN.", traction / 1000.0)).basis(&["ndp.en1991.e2.rail"]));
         out.push(Outcome::info("braking", "Braking force Q_lbk = 20 kN/m·L ≤ 6000 kN", "Bremskraft Q_lbk = 20 kN/m·L ≤ 6000 kN", QuantityKind::Force, braking).steps(format!("{:.0} kN.", braking / 1000.0)).basis(&["ndp.en1991.e2.rail"]));
@@ -174,39 +187,44 @@ fn e2_17(c: &Case) -> R {
 
 fn e3_01(c: &Case) -> R {
     let class = c.s("hoist_class")?;
-    let phi2 = part_3::phi_2(class, c.o("v_h", 0.0)).ok_or_else(|| format!("unknown hoist class {class}; admissible: HC1, HC2, HC3, HC4"))?;
+    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| Refusal::not_offered("hoist_class", class))?;
     let mut out = vec![
         Outcome::info("phi_1_up", "φ₁ unfavourable", "φ₁ ungünstig", QuantityKind::Dimensionless, 1.1).steps("φ₁ = 1 ± 0.1.").basis(&["ndp.en1991.e3.cranes"]),
         Outcome::info("phi_1_down", "φ₁ favourable", "φ₁ günstig", QuantityKind::Dimensionless, 0.9).steps("φ₁ = 1 ± 0.1.").basis(&["ndp.en1991.e3.cranes"]),
         Outcome::info("phi_2", "φ₂ = φ₂,min + β₂ v_h", "φ₂ = φ₂,min + β₂ v_h", QuantityKind::Dimensionless, phi2).steps(format!("{class}: φ₂ = {phi2:.5}.")).basis(&["ndp.en1991.e3.cranes"]),
         Outcome::info("phi_5", "φ₅", "φ₅", QuantityKind::Dimensionless, part_3::phi_5()).steps("φ₅ = 1.5.").basis(&["ndp.en1991.e3.cranes"]),
     ];
-    if let Some(dm) = c.opt("dm_over_m") { let b3 = c.n("beta_3")?; let p3 = part_3::phi_3(dm, b3); out.push(Outcome::info("phi_3", "φ₃ = 1 − Δm/m (1 + β₃)", "φ₃ = 1 − Δm/m (1 + β₃)", QuantityKind::Dimensionless, p3).steps(format!("φ₃ = {p3:.4}.")).basis(&["ndp.en1991.e3.cranes"])); }
+    if let Some([dm, b3]) = c.together(["dm_over_m", "beta_3"])? { let p3 = part_3::phi_3(dm, b3); out.push(Outcome::info("phi_3", "φ₃ = 1 − Δm/m (1 + β₃)", "φ₃ = 1 − Δm/m (1 + β₃)", QuantityKind::Dimensionless, p3).steps(format!("φ₃ = {p3:.4}.")).basis(&["ndp.en1991.e3.cranes"])); }
     Ok(out)
 }
 
 fn e3_02(c: &Case) -> R {
-    let (qc, qh, nw) = (c.n("q_c")?, c.n("q_h")?, c.pos("wheels")?);
-    if qc < 0.0 || qh < 0.0 || nw.fract() != 0.0 {
-        return Err("Crane loads must be nonnegative and the number of wheels must be a whole number".into());
-    }
+    let (qc, qh, nw) = (c.non_negative("q_c")?, c.non_negative("q_h")?, c.pos("wheels")?);
+    if nw.fract() != 0.0 { return Err(Refusal::whole_number("wheels")); }
     let class = c.s("hoist_class")?;
-    let phi2 = part_3::phi_2(class, c.o("v_h", 0.0)).ok_or_else(|| format!("unknown hoist class {class}"))?;
-    let q = (c.o("phi_1", 1.1) * qc + phi2 * qh) / nw;
-    Ok(vec![Outcome::info("Q_r_max", "Maximum wheel load of load group 1", "Maximale Radlast Lastgruppe 1", QuantityKind::Force, q).steps(format!("Q_r = (φ₁Q_c + φ₂Q_H)/n = {:.3} kN.", q / 1000.0)).basis(&["ndp.en1991.e3.cranes"])])
+    let phi2 = part_3::phi_2(class, c.n("v_h")?).ok_or_else(|| Refusal::not_offered("hoist_class", class))?;
+    let q = (c.pos("phi_1")? * qc + phi2 * qh) / nw;
+    Ok(vec![Outcome::info("Q_r_max", "Mean wheel load of load group 1", "Mittlere Radlast Lastgruppe 1", QuantityKind::Force, q).steps(format!("Q_r = (φ₁Q_c + φ₂Q_H)/n = {:.3} kN with the crab at mid-span; with the crab at one runway beam the wheels on that beam carry more.", q / 1000.0)).steps_de(format!("Q_r = (φ₁Q_c + φ₂Q_H)/n = {} kN mit der Katze in Feldmitte; steht sie an einem Kranbahnträger, tragen die Räder auf diesem mehr.", german_number(format_args!("{:.3}", q / 1000.0)))).basis(&["ndp.en1991.e3.cranes"])])
 }
 
 fn e3_03(c: &Case) -> R {
     let mut out = Vec::new();
-    if let (Some(sq), Some(nr)) = (c.opt("sum_q_r"), c.opt("runway_beams")) {
+    if let Some([sq, nr]) = c.together(["sum_q_r", "runway_beams"])? {
         let k = part_3::drive_friction_mu() * sq;
         out.push(Outcome::info("K", "Drive force K = μ ΣQ_r", "Antriebskraft K = μ ΣQ_r", QuantityKind::Force, k).steps(format!("K = {:.2} kN.", k / 1000.0)).basis(&["ndp.en1991.e3.cranes"]));
         out.push(Outcome::info("H_L", "Longitudinal force H_L = φ₅ K/n_r", "Längskraft H_L = φ₅ K/n_r", QuantityKind::Force, part_3::phi_5() * k / nr).steps(format!("H_L = {:.2} kN.", part_3::phi_5() * k / nr / 1000.0)).basis(&["ndp.en1991.e3.cranes"]));
     }
-    if let (Some(xi), Some(m), Some(a)) = (c.opt("xi"), c.opt("m_drive"), c.opt("a")) { out.push(Outcome::info("H_T", "Transverse force H_T = ξ M/a", "Querkraft H_T = ξ M/a", QuantityKind::Force, xi * m / a).steps(format!("H_T = {:.2} kN.", xi * m / a / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
+    if let Some([xi, m, a]) = c.together(["xi", "m_drive", "a"])? { out.push(Outcome::info("H_T", "Transverse force H_T = ξ M/a", "Querkraft H_T = ξ M/a", QuantityKind::Force, xi * m / a).steps(format!("H_T = {:.2} kN.", xi * m / a / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
     if let Some(alpha) = c.opt("skew_rad") { out.push(Outcome::info("f_skew", "Skewing factor f", "Schiefstellungsfaktor f", QuantityKind::Dimensionless, part_3::skew_factor(alpha)).steps(format!("f = 0.3(1 − e^(−250α)) = {:.6}.", part_3::skew_factor(alpha))).basis(&["ndp.en1991.e3.cranes"])); }
-    if let (Some(p7), Some(v1), Some(mc), Some(sb)) = (c.opt("phi_7"), c.opt("v_1"), c.opt("m_c"), c.opt("s_b")) { let h = part_3::buffer_force_n(p7, v1, mc, sb); out.push(Outcome::info("H_B", "Buffer force H_B", "Pufferkraft H_B", QuantityKind::Force, h).steps(format!("H_B = φ₇ v₁ √(m_c S_B) = {:.1} kN.", h / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
-    if out.is_empty() { return Err("missing inputs: give sum_q_r and runway_beams, or xi, m_drive and a, or skew_rad, or phi_7, v_1, m_c and s_b".into()); }
+    if let Some([p7, v1, mc, sb]) = c.together(["phi_7", "v_1", "m_c", "s_b"])? { let h = part_3::buffer_force_n(p7, v1, mc, sb); out.push(Outcome::info("H_B", "Buffer force H_B", "Pufferkraft H_B", QuantityKind::Force, h).steps(format!("H_B = φ₇ v₁ √(m_c S_B) = {:.1} kN.", h / 1000.0)).basis(&["ndp.en1991.e3.cranes"])); }
+    if out.is_empty() {
+        return Err(Refusal::new(
+            "input.missing-any",
+            &["sum_q_r", "runway_beams", "xi", "m_drive", "a", "skew_rad", "phi_7", "v_1", "m_c", "s_b"],
+            "Enter the values of at least one force: drive force (wheel loads and number of runway beams), transverse force (factor ξ, moment M and distance a), skewing (skew angle) or buffer force (factor φ₇, impact speed, crab mass and spring stiffness)",
+            "Die Werte mindestens einer Kraft eingeben: Antriebskraft (Radlasten und Anzahl der Kranbahnträger), Querkraft (Beiwert ξ, Moment M und Abstand a), Schräglauf (Schräglaufwinkel) oder Pufferkraft (Beiwert φ₇, Anprallgeschwindigkeit, Katzmasse und Federsteifigkeit)",
+        ));
+    }
     Ok(out)
 }
 
@@ -214,7 +232,7 @@ fn e3_04(c: &Case) -> R {
     let qh = c.pos("q_h")?;
     Ok(vec![
         Outcome::info("static", "Static test load 1.25·Q_H", "Statische Prüflast 1,25·Q_H", QuantityKind::Force, 1.25 * qh).steps(format!("{:.2} kN.", 1.25 * qh / 1000.0)).basis(&["ndp.en1991.e3.cranes"]),
-        Outcome::info("dynamic", "Dynamic test load 1.1·Q_H", "Dynamische Prüflast 1,1·Q_H", QuantityKind::Force, 1.1 * qh).steps(format!("{:.2} kN.", 1.1 * qh / 1000.0)).basis(&["ndp.en1991.e3.cranes"]),
+        Outcome::info("dynamic", "Dynamic test load 1.1·Q_H", "Dynamische Prüflast 1,1·Q_H", QuantityKind::Force, 1.1 * qh).steps(format!("{:.2} kN, to be multiplied by φ₆ = 0.5·(1 + φ₂).", 1.1 * qh / 1000.0)).steps_de(format!("{} kN, noch mit φ₆ = 0,5·(1 + φ₂) zu multiplizieren.", german_number(format_args!("{:.2}", 1.1 * qh / 1000.0)))).basis(&["ndp.en1991.e3.cranes"]),
     ])
 }
 
@@ -224,20 +242,17 @@ fn e3_05(c: &Case) -> R {
 }
 
 fn e3_07(c: &Case) -> R {
-    let (mass, eccentricity, rpm) = (c.pos("mass")?, c.n("eccentricity")?, c.pos("rpm")?);
-    if !eccentricity.is_finite() || eccentricity < 0.0 {
-        return Err("input eccentricity must not be negative".into());
-    }
+    let (mass, eccentricity, rpm) = (c.pos("mass")?, c.non_negative("eccentricity")?, c.pos("rpm")?);
     let force = part_3::machine_dynamic_force_n(mass, eccentricity, rpm / 60.0);
     if !force.is_finite() {
-        return Err("F_s must be finite".into());
+        return Err(overflow(&["mass", "eccentricity", "rpm"]));
     }
     Ok(vec![Outcome::info("F_dyn", "Rotor free force m e ω²", "Freie Rotorkraft m e ω²", QuantityKind::Force, force)
         .steps(format!("Equation 3.1: F_s = {:.3} kN.", force / 1000.0))
-        .steps_de(format!("Gleichung 3.1: F_s = {:.3} kN.", force / 1000.0))])
+        .steps_de(format!("Gleichung 3.1: F_s = {} kN.", german_number(format_args!("{:.3}", force / 1000.0))))])
 }
 
-fn silo_inputs(c: &Case) -> Result<(f64, f64, f64, f64, f64), String> {
+fn silo_inputs(c: &Case) -> Result<(f64, f64, f64, f64, f64), Refusal> {
     let gamma = c.pos("gamma")?;
     let mu = match c.opt("mu") { Some(m) => m, None => (0.75 * c.pos("phi")?).to_radians().tan() };
     let k = match c.opt("k") { Some(k) => k, None => 1.1 * (1.0 - c.pos("phi")?.to_radians().sin()) };
@@ -247,14 +262,15 @@ fn silo_inputs(c: &Case) -> Result<(f64, f64, f64, f64, f64), String> {
 
 fn e4_01(c: &Case) -> R {
     let mut out = Vec::new();
-    if let Some(cap) = c.opt("capacity_t") { out.push(Outcome::info("aac", "Action assessment class", "Auswirkungsklasse", QuantityKind::Dimensionless, f64::from(part_4::action_assessment_class(cap))).steps(format!("{cap} t → AAC {}.", part_4::action_assessment_class(cap))).basis(&["ndp.en1991.e4.silo", "ndp.en1991.4.aac-class1-below", "ndp.en1991.4.aac-class3-above"])); }
-    if let (Some(hc), Some(dc)) = (c.opt("hc"), c.opt("dc")) {
+    if let Some(cap) = c.opt("capacity_t") { out.push(Outcome::info("aac", "Action assessment class", "Auswirkungsklasse", QuantityKind::Dimensionless, f64::from(part_4::action_assessment_class(cap))).steps(format!("{cap} t → AAC {}.", part_4::action_assessment_class(cap))).steps_de(format!("{} t → Auswirkungsklasse {}.", german_number(cap), part_4::action_assessment_class(cap))).basis(&["ndp.en1991.e4.silo", "ndp.en1991.4.aac-class1-below", "ndp.en1991.4.aac-class3-above"])); }
+    if c.opt("gamma").is_some() { c.n("hc")?; }
+    if let Some([hc, dc]) = c.together(["hc", "dc"])? {
         let r = hc / dc;
-        let class = part_4::slenderness_class(r);
-        out.push(Outcome::info("slenderness", "Slenderness h_c/d_c", "Schlankheit h_c/d_c", QuantityKind::Dimensionless, r).steps(format!("h_c/d_c = {r:.4}: {class}.")).basis(&["ndp.en1991.e4.silo"]));
+        let (class, bounds) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_4::slenderness_class(r));
+        out.push(Outcome::info("slenderness", "Slenderness h_c/d_c", "Schlankheit h_c/d_c", QuantityKind::Dimensionless, r).steps(format!("h_c/d_c = {r:.4}: {class}.")).steps_de(format!("h_c/d_c = {}: {}.", german_number(format_args!("{r:.4}")), part_4::slenderness_de(class))).basis(&[&["ndp.en1991.e4.silo"][..], &bounds[..]].concat()));
         if let Some(g) = c.opt("gamma") { let mass = part_4::silo_mass_t(g, dc, hc); out.push(Outcome::info("mass", "Mass held", "Gelagerte Masse", QuantityKind::Mass, mass * 1000.0).steps(format!("m = π/4 d² h γ/g = {mass:.2} t."))); }
     }
-    if out.is_empty() { return Err("missing input capacity_t or hc and dc".into()); }
+    if out.is_empty() { return Err(Refusal::new("input.missing-any", &["capacity_t", "hc", "dc"], "Enter the silo capacity, or the silo height and diameter", "Siloinhalt angeben oder Silohöhe und Silodurchmesser")); }
     Ok(out)
 }
 
@@ -270,7 +286,7 @@ fn e4_02(c: &Case) -> R {
 
 fn e4_03(c: &Case) -> R {
     let (gamma, mu, k, a, z) = silo_inputs(c)?;
-    if z < 0.0 { return Err("input z must not be negative".into()); }
+    c.non_negative("z")?;
     let z_o = part_4::janssen_z_o_m(a, mu, k);
     let p_ho = part_4::janssen_p_ho_pa(gamma, a, mu);
     let y = 1.0 - (-z / z_o).exp();
@@ -284,21 +300,31 @@ fn e4_03(c: &Case) -> R {
         Outcome::info("p_hf", "Horizontal pressure p_hf", "Horizontaldruck p_hf", QuantityKind::Pressure, p_hf).steps(format!("p_hf = {:.4} kN/m².", p_hf / 1000.0)),
         Outcome::info("p_wf", "Wall friction p_wf = μ p_hf", "Wandreibung p_wf = μ p_hf", QuantityKind::Pressure, mu * p_hf).steps(format!("p_wf = {:.4} kN/m².", mu * p_hf / 1000.0)),
         Outcome::info("p_vf", "Vertical pressure p_vf = p_hf/K", "Vertikaldruck p_vf = p_hf/K", QuantityKind::Pressure, p_hf / k).steps(format!("p_vf = {:.4} kN/m².", p_hf / k / 1000.0)),
-        Outcome::info("p_hf_max", "Maximum horizontal pressure (K_u = 1.2 K, μ_l = μ/1.15)", "Maximaler Horizontaldruck (K_u = 1,2 K, μ_l = μ/1,15)", QuantityKind::Pressure, part_4::horizontal_max_pa(gamma, a, mu, k, z)).steps("Upper characteristic values of the lateral pressure ratio and the wall friction.").steps_de("Obere charakteristische Werte des Horizontaldruckverhältnisses und der Wandreibung.").basis(&["ndp.en1991.e4.silo"]),
-        Outcome::info("p_wf_max", "Maximum wall friction (K_l = K/1.2, μ_u = 1.15 μ)", "Maximale Wandreibung (K_l = K/1,2, μ_u = 1,15 μ)", QuantityKind::Pressure, part_4::wall_friction_max_pa(gamma, a, mu, k, z)).steps("Lower K with upper wall friction.").steps_de("Unteres K mit oberer Wandreibung.").basis(&["ndp.en1991.e4.silo"]),
+        Outcome::info("p_hf_max", "Maximum horizontal pressure (K_u = 1.31 K, μ_l = μ/1.28)", "Maximaler Horizontaldruck (K_u = 1,31 K, μ_l = μ/1,28)", QuantityKind::Pressure, part_4::horizontal_max_pa(gamma, a, mu, k, z)).steps("Upper characteristic values of the lateral pressure ratio and the wall friction.").steps_de("Obere charakteristische Werte des Horizontaldruckverhältnisses und der Wandreibung.").basis(&["ndp.en1991.e4.silo"]),
+        Outcome::info("p_wf_max", "Maximum wall friction (K_u = 1.31 K, μ_u = 1.28 μ)", "Maximale Wandreibung (K_u = 1,31 K, μ_u = 1,28 μ)", QuantityKind::Pressure, part_4::wall_friction_max_pa(gamma, a, mu, k, z)).steps("Upper characteristic values of the lateral pressure ratio and the wall friction.").steps_de("Obere charakteristische Werte des Horizontaldruckverhältnisses und der Wandreibung.").basis(&["ndp.en1991.e4.silo"]),
         Outcome::info("N_wf", "Wall friction per perimeter length", "Wandreibungskraft je Umfangslänge", QuantityKind::Force, friction).steps(format!("N_wf = μ p_ho (z − z_o(1 − e^(−z/z_o))) = {:.4} kN/m.", friction / 1000.0)),
+        Outcome::info("N_wf_max", "Largest wall friction per perimeter length (K_u = 1.31 K, μ_u = 1.28 μ)", "Größte Wandreibungskraft je Umfangslänge (K_u = 1,31 K, μ_u = 1,28 μ)", QuantityKind::Force, part_4::wall_friction_force_max_n_m(gamma, a, mu, k, z)).steps("Upper K with upper wall friction; governs the compression of the wall.").steps_de("Oberes K mit oberer Wandreibung; maßgebend für den Druck in der Wand.").basis(&["ndp.en1991.e4.silo"]),
     ])
+}
+
+fn patch_outcomes(p_hf: f64, p_he: f64) -> Vec<Outcome> {
+    let c_op = part_4::widest_solid().c_op;
+    let (filling, discharge) = (part_4::filling_patch_factor(f64::INFINITY, 0.0, c_op) * p_hf, part_4::discharge_patch_factor(f64::INFINITY, 0.0, c_op) * p_he);
+    vec![
+        Outcome::info("p_pf", "Filling patch pressure p_pf = 0.21 C_op p_hf,max (slender silo, central filling, C_op = 1)", "Patch-Druck beim Füllen p_pf = 0,21 C_op p_hf,max (schlankes Silo, mittige Füllung, C_op = 1)", QuantityKind::Pressure, filling).steps(format!("p_pf = {:.4} kN/m².", filling / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
+        Outcome::info("p_pe", "Discharge patch pressure p_pe = 0.42 C_op p_he (slender silo, central discharge, C_op = 1)", "Patch-Druck beim Entleeren p_pe = 0,42 C_op p_he (schlankes Silo, mittige Entleerung, C_op = 1)", QuantityKind::Pressure, discharge).steps(format!("p_pe = {:.4} kN/m².", discharge / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
+    ]
 }
 
 fn e4_04(c: &Case) -> R {
     let (gamma, mu, k, a, z) = silo_inputs(c)?;
-    let p_hf = part_4::janssen_horizontal_pa(gamma, a, mu, k, z);
-    let (ch, cw) = (c.o("c_h", part_4::discharge_c_h()), c.o("c_w", part_4::discharge_c_w()));
+    let (p_hf, p_wf) = (part_4::horizontal_max_pa(gamma, a, mu, k, z), part_4::wall_friction_max_pa(gamma, a, mu, k, z));
+    let (ch, cw) = (c.pos("c_h")?, c.pos("c_w")?);
     let mut out = vec![
-        Outcome::info("p_he", "Discharge horizontal pressure p_he = C_h p_hf", "Entleerungs-Horizontaldruck p_he = C_h p_hf", QuantityKind::Pressure, ch * p_hf).steps(format!("C_h = {ch}: {:.4} kN/m².", ch * p_hf / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
-        Outcome::info("p_we", "Discharge wall friction p_we = C_w p_wf", "Entleerungs-Wandreibung p_we = C_w p_wf", QuantityKind::Pressure, cw * mu * p_hf).steps(format!("C_w = {cw}: {:.4} kN/m².", cw * mu * p_hf / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
-        Outcome::info("p_pf", "Patch pressure p_pf", "Patch-Druck p_pf", QuantityKind::Pressure, part_4::patch_factor() * p_hf).steps(format!("p_pf = 0.2 p_hf = {:.4} kN/m².", part_4::patch_factor() * p_hf / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
+        Outcome::info("p_he", "Discharge horizontal pressure p_he = C_h p_hf,max", "Entleerungs-Horizontaldruck p_he = C_h p_hf,max", QuantityKind::Pressure, ch * p_hf).steps(format!("C_h = {ch}: {:.4} kN/m².", ch * p_hf / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
+        Outcome::info("p_we", "Discharge wall friction p_we = C_w p_wf,max", "Entleerungs-Wandreibung p_we = C_w p_wf,max", QuantityKind::Pressure, cw * p_wf).steps(format!("C_w = {cw}: {:.4} kN/m².", cw * p_wf / 1000.0)).basis(&["ndp.en1991.e4.silo"]),
     ];
+    out.extend(patch_outcomes(p_hf, ch * p_hf));
     if let Some(dc) = c.opt("dc") { out.push(Outcome::info("patch_width", "Patch width π d_c/16", "Patch-Breite π d_c/16", QuantityKind::Length, std::f64::consts::PI * dc / 16.0).steps(format!("s = {:.3} m.", std::f64::consts::PI * dc / 16.0)).basis(&["ndp.en1991.e4.silo"])); }
     Ok(out)
 }
@@ -306,7 +332,7 @@ fn e4_04(c: &Case) -> R {
 fn e4_05(c: &Case) -> R {
     let (gamma, mu, k, a, z) = silo_inputs(c)?;
     let p_hf = part_4::horizontal_max_pa(gamma, a, mu, k, z);
-    let mut out = vec![Outcome::info("p_pf", "Patch pressure p_pf = 0.2 p_hf,max", "Patch-Druck p_pf = 0,2 p_hf,max", QuantityKind::Pressure, part_4::patch_factor() * p_hf).steps(format!("p_pf = {:.4} kN/m².", part_4::patch_factor() * p_hf / 1000.0)).basis(&["ndp.en1991.e4.silo"])];
+    let mut out = patch_outcomes(p_hf, part_4::discharge_c_h() * p_hf);
     if let Some(dc) = c.opt("dc") { out.push(Outcome::info("patch_width", "Patch width π d_c/16", "Patch-Breite π d_c/16", QuantityKind::Length, std::f64::consts::PI * dc / 16.0).steps(format!("s = {:.3} m.", std::f64::consts::PI * dc / 16.0)).basis(&["ndp.en1991.e4.silo"])); }
     Ok(out)
 }

@@ -1,0 +1,6 @@
+{
+  "ChangeSelfWeightAssumedGk": {
+    "id": "slab-rc",
+    "newAssumedGk": -1.0
+  }
+}

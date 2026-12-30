@@ -52,16 +52,16 @@
             "de": "Einfeldträger"
           },
           "Continuous": {
-            "en": "Continuous",
-            "de": "Durchlaufträger"
+            "en": "End span of a continuous member",
+            "de": "Endfeld eines Durchlaufträgers"
           },
           "Cantilever": {
             "en": "Cantilever",
             "de": "Kragarm"
           },
           "Fixed": {
-            "en": "Fixed at both ends",
-            "de": "Beidseitig eingespannt"
+            "en": "Inner span or fixed at both ends",
+            "de": "Innenfeld oder beidseitig eingespannt"
           }
         }
       },

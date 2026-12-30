@@ -1,0 +1,69 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🦀️.rs
+@@
+ pub use refusal::*;
+ 
++#[path = "🚪️door/🦀️.rs"]
++mod door;
++pub use door::*;
++
+ #[path = "🧬️model-aggregate-and-fixtures/🦀️.rs"]
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🧬️model-aggregate-and-fixtures/🦀️.rs
+@@
+     pub fenestrations: Vec<Fenestration>,
++    #[serde(default)]
++    #[value(default)]
++    pub doors: Vec<Door>,
+@@
+-        for pv in &self.pv_systems {
++        for refusal in self.door_refusals() {
++            diag.push(Error::severe(format!("{} on object {}", refusal.rule.id(), refusal.entity)));
++        }
++
++        for pv in &self.pv_systems {
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🚫️refusal/🦀️.rs
+@@
+     FenestrationPolygon,
++    DuplicateDoor,
++    DoorHost,
++    DoorProperties,
++    DoorConstruction,
++    DoorPolygon,
++    OpeningArea,
++    OpeningPair,
+ }
+@@
+-    pub const ALL: [Self; 23] = [Self::CapacityExceeded, Self::DuplicateZone, Self::NoZones, Self::DuplicateMaterial, Self::DuplicateConstruction, Self::DuplicateSurface, Self::ZoneVolume, Self::MaterialProperties, Self::ConstructionEmpty, Self::ConstructionUnknownLayer, Self::SurfaceInvalid, Self::InterzoneMissing, Self::FenestrationHost, Self::ZoneReference, Self::PvThermal, Self::GlazingProperties, Self::GasProperties, Self::FenestrationProperties, Self::FenestrationGlazing, Self::ScheduleReference, Self::GlazingStack, Self::DuplicateZoneName, Self::FenestrationPolygon];
++    pub const ALL: [Self; 30] = [Self::CapacityExceeded, Self::DuplicateZone, Self::NoZones, Self::DuplicateMaterial, Self::DuplicateConstruction, Self::DuplicateSurface, Self::ZoneVolume, Self::MaterialProperties, Self::ConstructionEmpty, Self::ConstructionUnknownLayer, Self::SurfaceInvalid, Self::InterzoneMissing, Self::FenestrationHost, Self::ZoneReference, Self::PvThermal, Self::GlazingProperties, Self::GasProperties, Self::FenestrationProperties, Self::FenestrationGlazing, Self::ScheduleReference, Self::GlazingStack, Self::DuplicateZoneName, Self::FenestrationPolygon, Self::DuplicateDoor, Self::DoorHost, Self::DoorProperties, Self::DoorConstruction, Self::DoorPolygon, Self::OpeningArea, Self::OpeningPair];
+@@
+             Self::FenestrationPolygon => "fenestrationPolygon",
++            Self::DuplicateDoor => "duplicateDoor",
++            Self::DoorHost => "doorHost",
++            Self::DoorProperties => "doorProperties",
++            Self::DoorConstruction => "doorConstruction",
++            Self::DoorPolygon => "doorPolygon",
++            Self::OpeningArea => "openingArea",
++            Self::OpeningPair => "openingPair",
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🦀️.rs
+@@
+-    pub const ALL: [Self; 46] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen, Self::Variant, Self::ParametricHold, Self::AirDesignInvalid];
++    pub const ALL: [Self; 53] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen, Self::Variant, Self::ParametricHold, Self::AirDesignInvalid, Self::ModelRefused(ModelRule::DuplicateDoor), Self::ModelRefused(ModelRule::DoorHost), Self::ModelRefused(ModelRule::DoorProperties), Self::ModelRefused(ModelRule::DoorConstruction), Self::ModelRefused(ModelRule::DoorPolygon), Self::ModelRefused(ModelRule::OpeningArea), Self::ModelRefused(ModelRule::OpeningPair)];
+@@
+                 ModelRule::FenestrationPolygon => "modelFenestrationPolygon",
++                ModelRule::DuplicateDoor => "modelDuplicateDoor",
++                ModelRule::DoorHost => "modelDoorHost",
++                ModelRule::DoorProperties => "modelDoorProperties",
++                ModelRule::DoorConstruction => "modelDoorConstruction",
++                ModelRule::DoorPolygon => "modelDoorPolygon",
++                ModelRule::OpeningArea => "modelOpeningArea",
++                ModelRule::OpeningPair => "modelOpeningPair",
+@@
+                 ModelRule::FenestrationPolygon => LocalizedLabel::native("The outline of window {0} is not a polygon in the plane of its surface", "Der Umriss von Fenster {0} ist kein Vieleck in der Ebene seiner Fläche"),
++                ModelRule::DuplicateDoor => LocalizedLabel::native("Door {0} shares an opening or surface ID", "Tür {0} hat dieselbe ID wie eine Öffnung oder Fläche"),
++                ModelRule::DoorHost => LocalizedLabel::native("Door {0} has no host surface", "Tür {0} hat keine Trägerfläche"),
++                ModelRule::DoorProperties => LocalizedLabel::native("Door {0} needs a positive area and height and a nonnegative sill height", "Tür {0} braucht eine positive Fläche und Höhe sowie eine nichtnegative Schwellenhöhe"),
++                ModelRule::DoorConstruction => LocalizedLabel::native("Door {0} needs a valid opaque or glazed construction", "Tür {0} braucht einen gültigen opaken oder verglasten Aufbau"),
++                ModelRule::DoorPolygon => LocalizedLabel::native("The outline of door {0} must lie in the plane of its host surface", "Der Umriss von Tür {0} muss in der Ebene ihrer Trägerfläche liegen"),
++                ModelRule::OpeningArea => LocalizedLabel::native("The openings on surface {0} exceed its area", "Die Öffnungen auf Fläche {0} überschreiten deren Fläche"),
++                ModelRule::OpeningPair => LocalizedLabel::native("Paired surface {0} can carry openings on one side only", "Flächenpaar {0} darf nur auf einer Seite Öffnungen tragen"),
+*** End Patch

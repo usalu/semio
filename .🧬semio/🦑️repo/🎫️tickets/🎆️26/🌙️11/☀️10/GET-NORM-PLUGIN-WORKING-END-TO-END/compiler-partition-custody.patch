@@ -1,0 +1,259 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🦀️.rs
+@@ -35,8 +35,8 @@ struct Contract {
+ 
+ pub use semio_framework_native_storage_contract::definitions as storage_definitions;
+ 
+-static CONTRACT: LazyLock<Contract> = LazyLock::new(|| {
+-    let definitions = storage_definitions();
++/// 🧩️ The event schema of the plain storage journal: the funding branches of the authored protocol and the definitions they refer to.
++fn event_schema(definitions: &JsonValue) -> JsonValue {
+     let mut allocation = definitions["Allocation"].clone();
+     let properties = allocation.as_object_mut().unwrap().get_mut("properties").unwrap().as_object_mut().unwrap();
+     for field in ADVANCED { assert!(properties.remove(field).is_some()); }
+@@ -54,7 +54,14 @@ static CONTRACT: LazyLock<Contract> = LazyLock::new(|| {
+     let subset = schema.as_object_mut().unwrap().get_mut("definitions").unwrap().as_object_mut().unwrap();
+     subset.insert("Allocation", allocation);
+     subset.insert("State", definitions["State"].clone());
++    subset.insert("ChildGeometry", definitions["ChildGeometry"].clone());
+     subset.insert("Event", event);
++    schema
++}
++
++static CONTRACT: LazyLock<Contract> = LazyLock::new(|| {
++    let definitions = storage_definitions();
++    let schema = event_schema(&definitions);
+     let mut receipt = decode(RECEIPT_SCHEMA, RECEIPT_SCHEMA.len(), &|| false).expect("cache charge schema");
+     receipt.as_object_mut().unwrap().remove("definitions");
+     let bound = &definitions["CleanupProtocol"]["const"]["journalMaximumBytes"];
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🧪️tests/📖️recovered/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🧪️tests/📖️recovered/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🧪️tests/📖️recovered/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🧪️tests/📖️recovered/🦀️.rs
+@@ -299,3 +299,23 @@ fn products_journal_accepts_only_exact_completed_state_release() {
+         }
+     }
+ }
++
++#[test]
++fn the_plain_event_schema_defines_every_definition_it_refers_to() {
++    fn refs(value: &semio_framework_schema_validator::JsonValue, found: &mut std::collections::BTreeSet<String>) {
++        use semio_framework_schema_validator::JsonValue::{Array, Object, String};
++        match value {
++            Array(rows) => for row in rows { refs(row, found) },
++            Object(fields) => for (name, field) in fields.iter() {
++                match field { String(path) if name == "$ref" => { found.insert(path.clone()); } _ => refs(field, found) }
++            },
++            _ => {}
++        }
++    }
++    let schema = crate::reservation::event_schema(&crate::reservation::storage_definitions());
++    let mut found = std::collections::BTreeSet::new();
++    refs(&schema, &mut found);
++    let missing: Vec<_> = found.iter().filter(|path| path.strip_prefix("#/definitions/").is_none_or(|name| schema["definitions"].get(name).is_none())).collect();
++    assert!(!found.is_empty() && missing.is_empty(), "{missing:?}");
++    assert!(!crate::reservation::mapping_resource_prefix().is_empty());
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+@@ -472,6 +472,7 @@ pub(super) fn with_compiler_custody(root: &Path, body: impl FnOnce(CompilerCusto
+                 ended.get().unwrap_or(2)
+             }
+             (Err(error), Some(body)) if !stop() && native_fallback::applies(true, &error.reason(), &|key| std::env::var(key).ok()) => {
++                if let Some(refusal) = native_fallback::image_refusal(&machine_state_placement::path(root, [".cache", "b", "r"], &|key| std::env::var(key).ok()), &error.reason()) { eprintln!("{refusal}"); return 2; }
+                 if let Some(refusal) = native_fallback::root_refusal(root).filter(|_| machine_state_placement::path(root, [".cache", "b", "r"], &|key| std::env::var(key).ok()).starts_with(root)) { eprintln!("{refusal}"); return 2; }
+                 eprintln!("{}", native_fallback::notice());
+                 body(CompilerCustody { root: None, native: true, stop: &stop })
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🛟️native-fallback/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🛟️native-fallback/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🛟️native-fallback/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🛟️native-fallback/🦀️.rs
+@@ -29,6 +29,16 @@ pub(super) fn root_refusal(root: &std::path::Path) -> Option<String> {
+     Some(format!("{} / {}", fill("en"), fill("de")))
+ }
+ 
++/// 🕳️ The bilingual refusal of a fallback on a host whose compiler partition image exists: the packages and lanes lie inside it, so its mount point is never used as a plain store, whatever refused custody. `None` without an image (this host never had a partition).
++/// @see ./🧪️tests/🔣️.json `images`
++pub(super) fn image_refusal(partition: &std::path::Path, reason: &str) -> Option<String> {
++    let image = partition.join("fixed.dmg");
++    if !image.is_file() { return None; }
++    let template = &protocol()["rust"]["imageRefusal"];
++    let fill = |language: &str| template[language].as_str().unwrap_or_default().replace("{image}", &image.to_string_lossy()).replace("{mount}", &partition.join("m").to_string_lossy()).replace("{reason}", reason);
++    Some(format!("{} / {}", fill("en"), fill("de")))
++}
++
+ /// 📣️ The bilingual notice that names the fallback before the session starts.
+ pub(super) fn notice() -> String {
+     let text = &protocol()["rust"]["sessionNotice"];
+@@ -58,6 +68,20 @@ mod tests {
+         assert!(text.contains("37 characters") && text.contains("37 Zeichen") && text.contains("at most 36") && text.contains("höchstens 36"));
+     }
+ 
++    #[test]
++    fn a_partition_with_an_image_is_refused_and_never_used_as_a_plain_store() {
++        for (index, row) in rows()["images"].as_array().unwrap().iter().enumerate() {
++            let partition = std::env::temp_dir().join(format!("semio-image-{}-{index}", std::process::id()));
++            let _ = std::fs::remove_dir_all(&partition);
++            std::fs::create_dir_all(partition.join("m")).unwrap();
++            if row["image"].as_bool().unwrap() { std::fs::write(partition.join("fixed.dmg"), b"image").unwrap(); }
++            let refusal = image_refusal(&partition, "store-Unavailable:identity");
++            assert_eq!(refusal.is_some(), row["refused"].as_bool().unwrap(), "{}", row["name"]);
++            if let Some(text) = refusal { assert!(text.contains("fixed.dmg") && text.contains("store-Unavailable:identity") && text.contains(" / ") && !text.contains('{'), "{text}"); }
++            std::fs::remove_dir_all(&partition).unwrap();
++        }
++    }
++
+     #[test]
+     fn the_notice_is_bilingual() {
+         let text = notice();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🛟️native-fallback/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🛟️native-fallback/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🛟️native-fallback/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🛟️native-fallback/🧪️tests/🔣️.json
+@@ -123,5 +123,9 @@
+       "environment": {},
+       "fallback": false
+     }
++  ],
++  "images": [
++    {"name": "never provisioned", "image": false, "refused": false},
++    {"name": "image present, whatever refused custody", "image": true, "refused": true}
+   ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🛟️native-fallback/🧬️schema/🔣️.json
+@@ -58,6 +58,10 @@
+             "en": "The checkout root {root} has {characters} characters; the in-checkout fallback lane of this host allows at most {limit}, because longer roots push generated Cargo files past 256 characters. Move the checkout to a shorter path or provision the case-sensitive compiler partition.",
+             "de": "Das Checkout-Wurzelverzeichnis {root} hat {characters} Zeichen; die Fallback-Lane im Checkout erlaubt auf diesem Rechner höchstens {limit}, weil längere Wurzeln erzeugte Cargo-Dateien über 256 Zeichen treiben. Das Checkout in einen kürzeren Pfad verschieben oder die schreibungsunterscheidende Compiler-Partition einrichten."
+           },
++          "imageRefusal": {
++            "en": "The compiler partition image {image} exists but custody of it was refused ({reason}), so nothing was run: the carried packages and the build lanes lie inside it. Check that its volume is mounted at {mount} (`diskutil list` names it, then `diskutil mount -mountPoint {mount} <volume>`).",
++            "de": "Das Image der Compiler-Partition {image} ist vorhanden, aber die Obhut darüber wurde verweigert ({reason}), darum wurde nichts ausgeführt: Die mitgeführten Pakete und die Build-Lanes liegen darin. Prüfen, ob das Volume unter {mount} eingehängt ist (`diskutil list` nennt es, dann `diskutil mount -mountPoint {mount} <volume>`)."
++          },
+           "absentReasons": [
+             "store-Unsupported",
+             "store-Unavailable:identity",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🦀️.rs
+@@ -16,6 +16,18 @@ static LIMITS: LazyLock<Limits> = LazyLock::new(|| {
+     Limits { bytes: limit("maximumOutputBytes"), #[cfg(target_os = "macos")] lines: limit("maximumOutputLines"), #[cfg(target_os = "macos")] inventory_ms: bounds["maximumInventoryMilliseconds"].as_u64().expect("inventory time bound"), images: limit("maximumObservedImages"), entities: limit("maximumObservedEntities") }
+ });
+ 
++/// 🛤️ The folder beside a partition image that holds the images of its own lanes, named by the authored shard protocol.
++static LANES: LazyLock<String> = LazyLock::new(|| {
++    let source = include_str!("../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json");
++    let schema = parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len()), &|| false).expect("image shard schema");
++    schema["definitions"]["Protocol"]["const"]["directory"].as_str().expect("lane image folder").to_owned()
++});
++
++/// 🧩️ Whether `file` is `<lanes>/<id>/<image>`: a lane of this partition, mounted below its own volume and no foreign mount.
++fn lane_image(lanes: &std::path::Path, file: &str) -> bool {
++    std::path::Path::new(file).strip_prefix(lanes).is_ok_and(|rest| rest.components().count() == 2 && rest.ends_with("fixed.dmg"))
++}
++
+ #[cfg(any(test,target_os = "macos"))]
+ fn inventory_window(now:std::time::Instant,lifetime:Option<std::time::Instant>,milliseconds:u64)->Option<std::time::Instant>{
+     let end=now.checked_add(std::time::Duration::from_millis(milliseconds))?;
+@@ -67,6 +79,7 @@ impl MountedGraphRoster {
+         let mut found = false;
+         let mut descendants = BTreeMap::new();
+         let prefix = format!("{root}/");
++        let lanes = std::path::Path::new(backing).with_file_name(&*LANES);
+         for image in rows {
+             if cancelled() { return Err(Cancelled); }
+             let entities = image["system-entities"].as_array().filter(|entities| entities.len() <= LIMITS.entities).ok_or(Unavailable)?;
+@@ -74,7 +87,7 @@ impl MountedGraphRoster {
+                 if cancelled() { return Err(Cancelled); }
+                 if entity.as_object().is_none() { return Err(Unavailable); }
+                 let Some(path) = entity["mount-point"].as_str() else { continue; };
+-                if path != root && !path.starts_with(&prefix) { continue; }
++                if path != root && (!path.starts_with(&prefix) || image["image-path"].as_str().is_some_and(|file| lane_image(&lanes, file))) { continue; }
+                 let file = image["image-path"].as_str().filter(|name| canonical_absolute(name)).ok_or(Unavailable)?;
+                 let disk = entity["dev-entry"].as_str().filter(|name| disk_device(name)).ok_or(Unavailable)?;
+                 if !canonical_absolute(path) { return Err(Unavailable); }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🧪️tests/inventory.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🧪️tests/inventory.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🧪️tests/inventory.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/🧪️tests/inventory.json
+@@ -237,7 +237,10 @@
+         }
+       ],
+       "accept": false
+-    }
++    },
++    {"id": "own-lane", "images": [{"image-path": "/g/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk13"}, {"dev-entry": "/dev/disk13s1", "mount-point": "/g/m"}]}, {"image-path": "/g/s/p871e8/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk19s1", "mount-point": "/g/m/u/l/p871e8"}]}], "accept": true, "descendants": []},
++    {"id": "lane-of-another-partition", "images": [{"image-path": "/g/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk13"}, {"dev-entry": "/dev/disk13s1", "mount-point": "/g/m"}]}, {"image-path": "/h/s/p871e8/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk19s1", "mount-point": "/g/m/u/l/p871e8"}]}], "accept": true, "descendants": [{"root": "/g/m/u/l/p871e8", "image": "/h/s/p871e8/fixed.dmg", "device": "/dev/disk19s1"}]},
++    {"id": "image-deeper-than-a-lane", "images": [{"image-path": "/g/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk13"}, {"dev-entry": "/dev/disk13s1", "mount-point": "/g/m"}]}, {"image-path": "/g/s/p871e8/x/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk19s1", "mount-point": "/g/m/x"}]}], "accept": true, "descendants": [{"root": "/g/m/x", "image": "/g/s/p871e8/x/fixed.dmg", "device": "/dev/disk19s1"}]}
+   ],
+   "descendantBoundary": [
+     {
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts
+@@ -7,6 +7,7 @@ import imageSchema from"../../🧬️schema/🔣️.json" with { type: "json" };
+ import{attachNativeImageV1,type NativeImageAttachPortsV1}from"../🔗️attach/🟦️.ts";
+ import{admitNativeImageAttachRunnerV1}from"../🚪️attach-admission/🟦️.ts";
+ import{nativeImageInformationV1}from"../📥️information/🟦️.ts";
++import{nativeImageAttachProgramV1}from"../👤️owners/🟦️.ts";
+ import{invalidateNativeImageRosterV1}from"../📡️roster/🟦️.ts";
+ import{nativeImageHdiutilProgramV1}from"../🛠️hdiutil/🟦️.ts";
+ import{nativeImageHolderCountV1}from"../🔁️detach/🟦️.ts";
+@@ -133,6 +134,9 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
+    return null;
+   },
+   async detach(device:string,phase?:"cleanup"){
++   const held=mounted,volumeHeld=mountedDevice;
++   const restore=async()=>{if(await find(phase)===device&&mounted===undefined&&held!==undefined&&volumeHeld!==undefined)await runner(phase)(nativeImageAttachProgramV1,["mount","nobrowse","-mountPoint",held,volumeHeld]);};
++   const attempt=async()=>{
+    const through=async(force:"never"|"direct")=>{const request={image:options.image,device,deviceAttachedByCaller:true,force} as const;requireImageDetachedV1(await detachDiskImageAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>runner(phase)(program,args))}),request);};
+    try{await through("never");}
+    catch(error){
+@@ -157,6 +161,9 @@ export function createNativeImageDarwinReclaimPortV1(given:Readonly<{image:strin
+     }
+    }
+    guardDetachedNativeImageMountV1(options.mountPoint);
++   };
++   try{await attempt();}
++   catch(error){try{await restore();}catch(remount){throw new AggregateError([error,remount],"Native image detach and remount failed",{cause:error});}throw error;}
+   },
+   async attach(phase?:"cleanup"){const target=options.mountPoint??(scratch=mkdtempSync(join(tmpdir(),protocol.scratchPrefix)));try{await attachNativeImageV1(admitNativeImageAttachRunnerV1(runner(phase),{signal:options.signal??neverCancelled}),target,options.image,options.attachPorts);}catch(error){failedAttach=true;throw error;}},
+   allocatedBytes(){return lstatSync(options.image).blocks*512;},
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/strict-detach.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/strict-detach.ts
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/strict-detach.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/strict-detach.ts
+@@ -32,3 +32,18 @@ test("an ambiguous strict parent detach reconciles the canonical mount and prese
+   else expect(error).toBe(original);
+  }
+ });
++
++test("an aborted detach mounts the volume it unmounted again",async()=>{
++ const rows=JSON.parse(readFileSync(new URL("./remount.json",import.meta.url),"utf8"));
++ using oracle=new Database(":memory:");
++ const query=oracle.query("SELECT $unmounts AS remounts");
++ for(const row of rows){
++  const seen:string[]=[];let mounted=true;
++  const port=createNativeImageDarwinReclaimPortV1({image:"/i/fixed.dmg",cwd:"/",strictNonforced:true,run:async(_program,args)=>{seen.push(args.join(" "));if(args[0]==="info")return `<?xml version="1.0"?><plist version="1.0"><dict><key>images</key><array><dict><key>image-path</key><string>/i/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk9</string></dict>${mounted?"<dict><key>dev-entry</key><string>/dev/disk9s1</string><key>mount-point</key><string>/m</string></dict>":""}</array></dict></array></dict></plist>`;if(args[0]==="detach"){mounted=!row.unmounts;throw Error("Resource busy");}return "";}});
++  expect(await port.attachedDevice()).toBe("/dev/disk9");
++  await expect(port.detach("/dev/disk9")).rejects.toThrow("busy");
++  const mounts=seen.filter(line=>line.startsWith("mount "));
++  expect(mounts.length).toBe((query.get({$unmounts:+row.unmounts}) as {remounts:number}).remounts);
++  expect(mounts[0]??null).toBe(row.remount);
++ }
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/remount.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/remount.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🧪️tests/remount.json
+@@ -0,0 +1,12 @@
++[
++ {
++  "name": "busy detach leaves the volume mounted",
++  "unmounts": false,
++  "remount": null
++ },
++ {
++  "name": "aborted detach unmounted the volume but left the image attached",
++  "unmounts": true,
++  "remount": "mount nobrowse -mountPoint /m /dev/disk9s1"
++ }
++]

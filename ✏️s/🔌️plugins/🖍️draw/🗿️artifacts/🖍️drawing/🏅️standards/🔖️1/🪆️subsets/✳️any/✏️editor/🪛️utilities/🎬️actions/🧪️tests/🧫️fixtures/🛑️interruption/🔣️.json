@@ -1,102 +1,110 @@
 {
- "documentAction": "addLayer",
- "layerKind": "shape:ellipse",
- "cases": [
-  {
-   "utility": "selectDirect",
-   "press": [
-    420,
-    320
-   ],
-   "move": [
-    450,
-    340
-   ],
-   "preview": "transform"
-  },
-  {
-   "utility": "selectDirect",
-   "press": [
-    600,
-    450
-   ],
-   "move": [
-    630,
-    470
-   ],
-   "preview": "overlay:marquee"
-  },
-  {
-   "utility": "selectLasso",
-   "press": [
-    600,
-    450
-   ],
-   "move": [
-    630,
-    470
-   ],
-   "preview": "overlay:marquee"
-  },
-  {
-   "utility": "pen",
-   "press": [
-    600,
-    450
-   ],
-   "move": [
-    630,
-    470
-   ],
-   "preview": "overlay:preview"
-  },
-  {
-   "utility": "shapeRect",
-   "press": [
-    600,
-    450
-   ],
-   "move": [
-    630,
-    470
-   ],
-   "preview": "overlay:preview"
-  },
-  {
-   "utility": "shapeEllipse",
-   "press": [
-    600,
-    450
-   ],
-   "move": [
-    630,
-    470
-   ],
-   "preview": "overlay:preview"
-  },
-  {
-   "utility": "shapeLine",
-   "press": [
-    600,
-    450
-   ],
-   "move": [
-    630,
-    470
-   ],
-   "preview": "overlay:preview"
-  },
-  {
-   "utility": "shapePolygon",
-   "press": [
-    600,
-    450
-   ],
-   "move": [
-    630,
-    470
-   ],
-   "preview": "overlay:preview"
-  }
- ]
+  "documentAction": "addLayer",
+  "layerKind": "shape:ellipse",
+  "cases": [
+    {
+      "press": [
+        420,
+        320
+      ],
+      "move": [
+        450,
+        340
+      ],
+      "preview": "transform",
+      "input": "selectDirect",
+      "owner": "utility"
+    },
+    {
+      "press": [
+        600,
+        450
+      ],
+      "move": [
+        630,
+        470
+      ],
+      "preview": "overlay:marquee",
+      "input": "selectDirect",
+      "owner": "utility"
+    },
+    {
+      "press": [
+        600,
+        450
+      ],
+      "move": [
+        630,
+        470
+      ],
+      "preview": "overlay:marquee",
+      "input": "selectLasso",
+      "owner": "utility"
+    },
+    {
+      "press": [
+        600,
+        450
+      ],
+      "move": [
+        630,
+        470
+      ],
+      "preview": "overlay:preview",
+      "input": "pen",
+      "owner": "tool"
+    },
+    {
+      "press": [
+        600,
+        450
+      ],
+      "move": [
+        630,
+        470
+      ],
+      "preview": "overlay:preview",
+      "input": "shapeRect",
+      "owner": "tool"
+    },
+    {
+      "press": [
+        600,
+        450
+      ],
+      "move": [
+        630,
+        470
+      ],
+      "preview": "overlay:preview",
+      "input": "shapeEllipse",
+      "owner": "tool"
+    },
+    {
+      "press": [
+        600,
+        450
+      ],
+      "move": [
+        630,
+        470
+      ],
+      "preview": "overlay:preview",
+      "input": "shapeLine",
+      "owner": "tool"
+    },
+    {
+      "press": [
+        600,
+        450
+      ],
+      "move": [
+        630,
+        470
+      ],
+      "preview": "overlay:preview",
+      "input": "shapePolygon",
+      "owner": "tool"
+    }
+  ]
 }

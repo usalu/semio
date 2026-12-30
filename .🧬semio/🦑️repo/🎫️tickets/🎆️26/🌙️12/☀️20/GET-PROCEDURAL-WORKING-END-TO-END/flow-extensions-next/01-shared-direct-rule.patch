@@ -1,0 +1,177 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗃️operators/✍️authoring/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗃️operators/✍️authoring/🦀️.rs
+@@ -5,11 +5,11 @@
+ 
+ #[doc(hidden)]
+ pub mod support {
+-    pub use neural_engine::{Dictionary, EvalError, Operator, OperatorPlanAdmission};
++    pub use neural_engine::{admit_direct, direct_route_bytes, Dictionary, EvalError, Operator, OperatorPlanAdmission};
+     pub use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, ValueError};
+ }
+ 
+-/// ⚡️ Declares an operator that evaluates in one short call; an operator whose work grows with its input beyond a few milliseconds implements `Operator` with a job instead.
++/// ⚡️ Declares an operator whose evaluation is one short call, admitted as an announced, cancellable job so none answers inside the turn that asked; an operator whose work grows with its input beyond a few milliseconds implements `Operator` with a stepped job instead.
+ #[macro_export]
+ macro_rules! immediate_operator {
+     ($(#[$meta:meta])* $name:ident, |$input:ident| $body:expr) => {
+@@ -20,10 +20,10 @@
+                 $body
+             }
+             fn step_plan(&self, input: $crate::authoring::support::Dictionary, grant: $crate::authoring::support::RetainedCloneGrant) -> Result<($crate::authoring::support::OperatorPlanAdmission, $crate::authoring::support::RetainedCloneProgress), ($crate::authoring::support::EvalError, $crate::authoring::support::Dictionary)> {
+-                $crate::authoring::support::OperatorPlanAdmission::immediate(input, grant)
++                $crate::authoring::support::admit_direct(Box::new($name), input, grant)
+             }
+             fn next_plan_copy_byte_demand(&self, _: &$crate::authoring::support::Dictionary) -> Result<usize, $crate::authoring::support::ValueError> { Ok(0) }
+-            fn next_plan_capacity_byte_demand(&self, _: &$crate::authoring::support::Dictionary, _: usize) -> Result<usize, $crate::authoring::support::ValueError> { Ok(0) }
++            fn next_plan_capacity_byte_demand(&self, _: &$crate::authoring::support::Dictionary, _: usize) -> Result<usize, $crate::authoring::support::ValueError> { Ok($crate::authoring::support::direct_route_bytes(size_of::<Self>())) }
+             fn next_plan_release_byte_demand(&self, _: &$crate::authoring::support::Dictionary) -> Result<usize, $crate::authoring::support::ValueError> { Ok(0) }
+             fn next_plan_depth_demand(&self, _: &$crate::authoring::support::Dictionary) -> Result<usize, $crate::authoring::support::ValueError> { Ok(1) }
+         }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/⏱️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/⏱️work/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! ⏱️ Execution of the text operators: every operator is one resumable future that runs to the end at cold boundaries and as a retained [`OperatorJob`] with progress and cancellation when its input is long.
++//! ⏱️ Execution of the text operators: every operator is one resumable future that runs to the end at cold boundaries and as a retained [`OperatorJob`] with progress and cancellation; none answers inside the planning turn.
+ 
+ use flow_extension_sdk::authoring::{atom_of, read_boolean, read_integer, read_text};
+ use neural_engine::retirement::RetainedDictionaryInput;
+@@ -13,8 +13,6 @@
+ 
+ /// 📏️ Units of work between two suspensions.
+ const SLICE: usize = 4096;
+-/// 🪶️ Heaviest work that still answers in the planning turn.
+-const IMMEDIATE: usize = 4 * SLICE;
+ /// 🧯️ Longest refusal text, the byte allowance a compute turn has to admit.
+ const REFUSAL_BYTES: usize = 256;
+ /// 📃️ Most items one list output holds.
+@@ -27,7 +25,6 @@
+ 
+ /// 🧭️ What an operator computes once its inputs are read.
+ pub struct Work {
+-    weight: usize,
+     future: Pin<Box<dyn Future<Output = Result<Outputs, EvalError>> + Send>>,
+ }
+ 
+@@ -35,7 +32,7 @@
+     /// 🏁️ Wraps the computation; `weight` estimates its units of work.
+     pub fn new(tick: &Tick, weight: usize, future: impl Future<Output = Result<Outputs, EvalError>> + Send + 'static) -> Result<Self, EvalError> {
+         tick.0.total.store(weight, Relaxed);
+-        Ok(Self { weight, future: Box::pin(future) })
++        Ok(Self { future: Box::pin(future) })
+     }
+ }
+ 
+@@ -98,9 +95,6 @@
+             Ok(work) => work,
+             Err(error) => return Err((error, input)),
+         };
+-        if work.weight <= IMMEDIATE {
+-            return OperatorPlanAdmission::immediate(input, grant);
+-        }
+         let receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: size_of::<TextJob>(), ..Default::default() };
+         if !receipt.fits(grant) {
+             return Err((ValueError::literal(ValueRefusalKind::OwnershipLimit, "text plan allocation was not admitted").into(), input));
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/🛠️operator/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/🛠️operator/🦀️.rs
+@@ -318,13 +318,13 @@
+     }
+ 
+     fn step_plan(&self, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
+-        OperatorPlanAdmission::immediate(input, grant)
++        neural_engine::admit_direct(Box::new(Runner(self.0)), input, grant)
+     }
+     fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, ValueError> {
+         Ok(0)
+     }
+     fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, ValueError> {
+-        Ok(0)
++        Ok(neural_engine::direct_route_bytes(size_of::<Self>()))
+     }
+     fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, ValueError> {
+         Ok(0)
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧮️math/🧪️tests/🔬️unit/🦀️.rs
+@@ -153,3 +153,9 @@
+ 
+ #[path = "⏱️retained.rs"]
+ mod retained_math;
++
++#[test]
++fn no_operator_answers_inside_the_turn_that_asked() {
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🧠️logic/🧪️tests/🔬️unit/🦀️.rs
+@@ -227,3 +227,9 @@
+     let stock = caller.stock();
+     caller.retire(stock);
+ }
++
++#[test]
++fn no_operator_answers_inside_the_turn_that_asked() {
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🔤️primitive/🧪️tests/🔬️unit/🦀️.rs
+@@ -143,3 +143,9 @@
+     let output = parse(&evaluate_json(&registry(), "primitive.text", "{\"value\":\"hi\"}"));
+     assert_eq!(output.get("text").and_then(|text| text.get("value")).and_then(Json::as_str), Some("hi"));
+ }
++
++#[test]
++fn no_operator_answers_inside_the_turn_that_asked() {
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📃️list/🧪️tests/🔬️unit/🦀️.rs
+@@ -375,4 +375,10 @@
+             println!("TIMING {id} | {size} | {:.3} | {steps} | {:.3}", total.as_secs_f64() * 1e3, longest.as_secs_f64() * 1e3);
+         }
+     }
++}
++
++#[test]
++fn no_operator_answers_inside_the_turn_that_asked() {
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📖️dictionary/🧪️tests/🔬️unit/🦀️.rs
+@@ -309,4 +309,10 @@
+     let manifest = extension_manifest_json();
+     let registry = registry();
+     assert!(registry.operator_infos().all(|info| manifest.contains(&info.id)));
++}
++
++#[test]
++fn no_operator_answers_inside_the_turn_that_asked() {
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📝️text/🧪️tests/🔬️unit/🦀️.rs
+@@ -226,3 +226,9 @@
+     let stock = caller.stock();
+     caller.retire(stock);
+ }
++
++#[test]
++fn no_operator_answers_inside_the_turn_that_asked() {
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🏗️bim/🧪️tests/🔬️unit/🦀️.rs
+@@ -201,3 +201,9 @@
+     original_caller.host_turn(|cx| semio_plugin::plugin_runtime::extension_dispose_cold(cx)).unwrap();
+     original_caller.retire_host().expect("original extension fixture source close");
+ }
++
++#[test]
++fn no_operator_answers_inside_the_turn_that_asked() {
++    let registry = neural_engine::ColdOwner::new(module_registry());
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
++}

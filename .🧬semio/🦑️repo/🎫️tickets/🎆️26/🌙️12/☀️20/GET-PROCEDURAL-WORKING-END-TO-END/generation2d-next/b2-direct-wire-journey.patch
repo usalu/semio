@@ -1,0 +1,185 @@
+diff -ruN tree/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json b2/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json
+--- tree/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json	2026-12-23 05:35:26
++++ b2/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json	2026-12-23 05:41:22
+@@ -554,6 +554,21 @@
+       ]
+     },
+     {
++      "id": "preview-direct-wire",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-direct-wire/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw",
++        "🌎️hub/🧩️compositions/🌀️procedural",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🔬️canvas",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🧮️operators"
++      ]
++    },
++    {
+       "id": "preview-list-2",
+       "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-list-2/🟦️.ts",
+       "touches": [
+diff -ruN tree/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-direct-wire/🟦️.ts b2/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-direct-wire/🟦️.ts
+--- tree/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-direct-wire/🟦️.ts	1970-01-01 01:00:00
++++ b2/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/👁️preview-direct-wire/🟦️.ts	2026-12-23 05:41:22
+@@ -0,0 +1,8 @@
++/** 🧭️ The `preview-direct-wire` journey of generation2d: the preview of Rect wired straight into the list input of Align, in English and German.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import { operatorVerifiersV1 } from "../🧮️operators/🟦️.ts";
++
++const verifiers = operatorVerifiersV1();
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🔣️.json", "preview-direct-wire", test, verifiers);
+diff -ruN tree/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧮️matrix/🔣️.json b2/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧮️matrix/🔣️.json
+--- tree/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧮️matrix/🔣️.json	2026-12-23 05:40:43
++++ b2/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧮️matrix/🔣️.json	2026-12-23 05:41:22
+@@ -6954,6 +6954,125 @@
+       ]
+     },
+     {
++      "id": "preview-direct-wire",
++      "description": {
++        "en": "Wire one drawing straight into the list input of Align and preview it",
++        "de": "Eine Zeichnung direkt an den Listeneingang von Ausrichten anschließen und in der Vorschau zeigen"
++      },
++      "budgetMs": 2000,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "ui:ui.common.noExample"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.catalogue"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Shapes"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "procedural2d-play-catalogue.draw/Arrange"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.shape.rect].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.shape.rect"
++            }
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "draw-words:[draw.arrange.align].name",
++            "within": {
++              "role": "treeitem",
++              "rowKey": "procedural2d-play-catalogue.neuron.draw.arrange.align"
++            }
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connectPorts"
++          }
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourceNode"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.sourcePort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetNode"
++          },
++          "key": "End"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "combobox",
++            "name": "ui:ui.nodeGraph.targetPort"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "name": "ui:ui.nodeGraph.connect"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "op-arrange-align"
++        }
++      ]
++    },
++    {
+       "id": "preview-list-2",
+       "description": {
+         "en": "The preview of Rect, Pack, Layer Order, Union All built from an empty document",
+diff -ruN tree/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/generation2d.json b2/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/generation2d.json
+--- tree/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/generation2d.json	2026-12-23 05:35:26
++++ b2/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/generation2d.json	2026-12-23 05:41:22
+@@ -40,6 +40,7 @@
+         "preview-two-5",
+         "preview-two-6",
+         "preview-list-1",
++        "preview-direct-wire",
+         "preview-list-2",
+         "preview-list-3",
+         "preview-group-name",
+@@ -88,6 +89,7 @@
+         "preview-two-5",
+         "preview-two-6",
+         "preview-list-1",
++        "preview-direct-wire",
+         "preview-list-2",
+         "preview-list-3",
+         "preview-group-name",

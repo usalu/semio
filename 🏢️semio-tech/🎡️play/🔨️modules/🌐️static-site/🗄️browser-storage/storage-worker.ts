@@ -5,6 +5,7 @@ import texts from "./texts.json";
 import { PLUGIN_MODULE_STORE_V1 } from "@semio-tech/framework/plugin-module/hub-source/schema";
 import { serveStoredPluginModuleFileV1 } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/🗄️store/🟦️.ts";
 import { PLUGIN_WORKER_CAPABILITY_V1 } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/👷️capability/🟦️.ts";
+import { listBrowserBackupEntriesV1, readBrowserBackupBytesV1 } from "../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🛟️backup/🟦️.ts";
 type Stored = { readonly bytes: ArrayBuffer; readonly changedAtMs: number; readonly mediaType?: string; readonly version?: number };
 const worker = globalThis as unknown as { addEventListener(type: string, handler: (event: any) => void): void; clients: { claim(): Promise<void>; matchAll(options: {type: "all"; includeUncontrolled: true}): Promise<readonly {id: string}[]> }; location: Location; navigator?: { languages?: readonly string[] } };
 const documents = "documents", pictures = "pictures", observations = "observations", noStore = { "cache-control": "no-store" };
@@ -110,24 +111,39 @@ const savedPath = "/semio-documents", rawPath = `${savedPath}/raw`;
 const keys = async () => { const db = await database(); return new Promise<string[]>((resolve, reject) => { const request = db.transaction(documents).objectStore(documents).getAllKeys(); request.onsuccess = () => resolve(request.result as string[]); request.onerror = () => reject(request.error); }); };
 const escaped = (text: string) => text.replace(/[&<>"']/gu, character => `&#${character.charCodeAt(0)};`);
 
+const archiveResponse = (request: Request, documentId: string | null, bytes: ArrayBuffer | Uint8Array<ArrayBuffer> | null) => {
+  if (bytes === null) return new Response(null, {status: 404, headers: noStore});
+  const name = `${(documentId ?? "document").replace(/[^A-Za-z0-9._-]+/gu, "-")}.semio-archive`;
+  return new Response(request.method === "HEAD" ? null : bytes, {status: 200, headers: {...noStore, "content-type": "application/vnd.semio.document-archive", "content-disposition": `attachment; filename="${name}"`, "content-length": String(bytes.byteLength)}});
+};
+
 async function savedRequest(request: Request, url: URL): Promise<Response> {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("method not allowed", { status: 405 });
   if (url.pathname === rawPath) {
-    const uri = url.searchParams.get("uri"), documentId = url.searchParams.get("documentId"), kept = uri ? await read(documents, JSON.stringify([uri, documentId])) : undefined;
-    if (!kept) return new Response("", { status: 404 });
-    const name = `${(documentId ?? "document").replace(/[^A-Za-z0-9._-]+/gu, "-")}.semio-archive`;
-    return new Response(kept.bytes, { status: 200, headers: { ...noStore, "content-type": "application/vnd.semio.document-archive", "content-disposition": `attachment; filename="${name}"` } });
+    const uri = url.searchParams.get("uri"), documentId = url.searchParams.get("documentId");
+    if (url.searchParams.get("store") === "browser") {
+      try { return archiveResponse(request, documentId, documentId ? await readBrowserBackupBytesV1(documentId) : null); }
+      catch { return refuse(503, "browser-documents.unavailable"); }
+    }
+    const kept = uri ? await read(documents, JSON.stringify([uri, documentId])) : undefined;
+    return archiveResponse(request, documentId, kept?.bytes ?? null);
   }
-  const stored = await keys();
-  if (request.method === "HEAD") return new Response(null, { status: stored.length ? 200 : 204, headers: noStore });
+  const [stored, library] = await Promise.all([keys(), listBrowserBackupEntriesV1().catch(() => null)]);
+  if (request.method === "HEAD") return new Response(null, { status: stored.length || library?.length ? 200 : library === null ? 503 : 204, headers: noStore });
   const wanted = (worker.navigator?.languages ?? []).map(language => language.slice(0, 2).toLowerCase()).find(language => language === "en" || language === "de") as "en" | "de" | undefined;
   const languages = wanted ? [wanted] : ["en", "de"] as const, copy = texts.download, joined = (text: Record<"en" | "de", string>) => escaped(languages.map(language => text[language]).join(" · "));
-  const rows = await Promise.all(stored.map(async key => {
-    const [uri, documentId] = JSON.parse(key) as [string, string | null], kept = (await read(documents, key))!;
-    const query = new URLSearchParams(documentId === null ? { uri } : { uri, documentId });
-    return `<li><a href="${escaped(`${rawPath}?${query}`)}" download>${joined(copy.item)}: ${escaped(documentId ?? uri)}</a> <time>${new Date(kept.changedAtMs).toISOString()}</time> (${kept.bytes.byteLength} B)</li>`;
-  }));
-  const page = `<!doctype html><html${wanted ? ` lang="${wanted}"` : ""}><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${joined(copy.title)}</title><main><h1>${joined(copy.title)}</h1>${languages.map(language => `<p lang="${language}">${escaped(copy.explain[language])}</p>`).join("")}${rows.length ? `<ul>${rows.join("")}</ul>` : `<p>${joined(copy.none)}</p>`}</main></html>`;
+  const row = (query: URLSearchParams, name: string, changedAtMs: number, bytes: number) => {
+    const date = new Date(changedAtMs), time = Number.isFinite(date.getTime()) ? ` <time>${date.toISOString()}</time>` : "";
+    return `<li><a href="${escaped(`${rawPath}?${query}`)}" download>${joined(copy.item)}: ${escaped(name)}</a>${time} (${bytes} B)</li>`;
+  };
+  const rows = (library ?? []).map(entry => row(new URLSearchParams({store: "browser", documentId: entry.id}), entry.name || entry.id, entry.changedAtMs, entry.bytes));
+  rows.push(...await Promise.all(stored.map(async key => {
+    const [uri, documentId] = JSON.parse(key) as [string, string | null], kept = await read(documents, key);
+    return kept ? row(new URLSearchParams(documentId === null ? { uri } : { uri, documentId }), documentId ?? uri, kept.changedAtMs, kept.bytes.byteLength) : "";
+  })));
+  const existing = rows.filter(Boolean);
+  const notice = library === null ? `<div role="alert">${languages.map(language => `<p lang="${language}">${escaped(copy.unavailable[language])}</p>`).join("")}</div>` : "";
+  const page = `<!doctype html><html${wanted ? ` lang="${wanted}"` : ""}><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><title>${joined(copy.title)}</title><main><h1>${joined(copy.title)}</h1>${languages.map(language => `<p lang="${language}">${escaped(copy.explain[language])}</p>`).join("")}${notice}${existing.length ? `<ul>${existing.join("")}</ul>` : library === null ? "" : `<p>${joined(copy.none)}</p>`}</main></html>`;
   return new Response(page, { status: 200, headers: { ...noStore, "content-type": "text/html; charset=utf-8" } });
 }
 

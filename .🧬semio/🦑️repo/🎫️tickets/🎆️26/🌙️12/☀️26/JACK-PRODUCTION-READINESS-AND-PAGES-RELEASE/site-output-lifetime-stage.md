@@ -1,0 +1,5 @@
+# Site output acceptance lifetime
+
+The lg stage changes the accepted-output gate over exact lf helper and fixture bytes. It closes acceptance on observed build settlement, rejects late and duplicate calls without starting another consumer, handles rejected accepted promises immediately, and drains accepted work even on build failure. A build error takes precedence when both build and consumer fail. Existing missing-output cancellation behavior remains for signals and exit codes 130 and 143. Draining prevents the outer operation from returning while accepted work is in flight; it cannot recover a lease already released early by a build port that violated its await contract.
+
+Repo light red run 20261228T045838952Z-2358-ad8z3a reproduced the late side effect and unhandled/undrained rejection. Green run 20261228T045943041Z-13234-4tpr29 passed five tests with 34 assertions, including late calls during drain, swallowed duplicate, skipped-await success and failure, build failure and cancellation. The staged helper SHA-256 is c1e964749fad0a9a0a6abdcf59aac75d7783023c2e5e550d629fec36cd15fd38; maximum stage path is 241 UTF-16 units. No native build or mount was run.

@@ -1,0 +1,5 @@
+# Nest mutation authority audit
+
+The frozen 548d report identifies six `MutationLeaf` expansions in the 2D linear-result file sharing a missing descriptor; the release owner is repairing that authority. A current-source scan found 54 Rust files with `MutationLeaf` derives (26 2D, 28 3D). All other adjacent descriptors and each descriptor’s referenced payload schema were present and parseable. The 2D and 3D presence files contain manually authored descriptors rather than these derives, so were not counted as missing descriptors.
+
+The derive defaults an absent `x-semio-inverse-rows` to one. Both ChangeCopyStates versions declare one and their cold inverse paths return one reversed batch. Both move-placements inverses can return two rows and declare two; 3D `restore_rows` creates at most one batch, so its unplace inverse remains within the default one. The scanned explicit per-target fields, where present, were checked against Rust field names. These are source-level checks, not a full retained-inverse law, compiler or end-to-end proof; other delegated inverse and payload semantics were not exhaustively executed.

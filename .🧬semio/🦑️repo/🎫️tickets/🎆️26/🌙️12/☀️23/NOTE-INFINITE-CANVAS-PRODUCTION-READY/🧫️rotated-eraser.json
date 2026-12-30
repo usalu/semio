@@ -1,0 +1,1 @@
+[{"id":"drawn","rotation":90,"point":[50.5,40],"expectedHit":true},{"id":"old-position","rotation":90,"point":[10,0],"expectedHit":false},{"id":"plain","rotation":0,"point":[10,0],"expectedHit":true}]

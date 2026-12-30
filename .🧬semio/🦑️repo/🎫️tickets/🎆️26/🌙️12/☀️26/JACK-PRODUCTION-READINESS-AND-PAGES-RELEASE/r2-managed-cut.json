@@ -1,0 +1,6 @@
+[
+  { "branch": "adopt", "same": true, "valid": true },
+  { "branch": "adopt", "same": false, "valid": false },
+  { "branch": "replace", "same": false, "valid": true },
+  { "branch": "replace", "same": true, "valid": false }
+]

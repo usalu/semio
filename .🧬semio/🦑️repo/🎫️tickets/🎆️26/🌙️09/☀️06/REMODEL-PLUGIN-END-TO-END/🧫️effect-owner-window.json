@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "live",
+      "window": true,
+      "actor": true,
+      "plugin": true,
+      "identity": true,
+      "expected": true
+    },
+    {
+      "id": "window-retired",
+      "window": false,
+      "actor": true,
+      "plugin": true,
+      "identity": true,
+      "expected": false
+    },
+    {
+      "id": "actor-retired",
+      "window": true,
+      "actor": false,
+      "plugin": true,
+      "identity": true,
+      "expected": false
+    },
+    {
+      "id": "plugin-replaced",
+      "window": true,
+      "actor": true,
+      "plugin": false,
+      "identity": true,
+      "expected": false
+    },
+    {
+      "id": "origin-retired",
+      "window": true,
+      "actor": true,
+      "plugin": true,
+      "identity": false,
+      "expected": false
+    },
+    {
+      "id": "no-window-scope",
+      "window": null,
+      "actor": true,
+      "plugin": true,
+      "identity": true,
+      "expected": true
+    }
+  ]
+}

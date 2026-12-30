@@ -1,0 +1,219 @@
+{
+  "targets": [
+    {
+      "id": "111",
+      "start": [
+        0,
+        0,
+        0
+      ],
+      "end": [
+        230,
+        0,
+        0
+      ],
+      "world": [
+        [
+          -17,
+          16,
+          0
+        ],
+        [
+          6,
+          16,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "112",
+      "start": [
+        115,
+        -50,
+        0
+      ],
+      "end": [
+        115,
+        50,
+        0
+      ],
+      "world": [
+        [
+          -5.5,
+          11,
+          0
+        ],
+        [
+          -5.5,
+          21,
+          0
+        ]
+      ]
+    },
+    {
+      "id": "211",
+      "start": [
+        115,
+        -50,
+        0
+      ],
+      "end": [
+        115,
+        50,
+        0
+      ],
+      "world": [
+        [
+          -5.5,
+          11,
+          4
+        ],
+        [
+          -5.5,
+          21,
+          4
+        ]
+      ]
+    },
+    {
+      "id": "222",
+      "start": [
+        0,
+        0,
+        1
+      ],
+      "end": [
+        0,
+        0,
+        -1
+      ],
+      "world": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          -1
+        ]
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "first endpoint",
+      "lines": [
+        0
+      ],
+      "cursor": [
+        2,
+        1
+      ],
+      "expected": [
+        -17,
+        16,
+        0
+      ]
+    },
+    {
+      "name": "last endpoint",
+      "lines": [
+        0
+      ],
+      "cursor": [
+        228,
+        0
+      ],
+      "expected": [
+        6,
+        16,
+        0
+      ]
+    },
+    {
+      "name": "interior",
+      "lines": [
+        0
+      ],
+      "cursor": [
+        115,
+        3
+      ],
+      "expected": [
+        -5.5,
+        16,
+        0
+      ],
+      "projection": true
+    },
+    {
+      "name": "other line",
+      "lines": [
+        1
+      ],
+      "cursor": [
+        116,
+        -25
+      ],
+      "expected": [
+        -5.5,
+        13.5,
+        0
+      ],
+      "projection": true
+    },
+    {
+      "name": "same world crossing",
+      "lines": [
+        0,
+        1
+      ],
+      "cursor": [
+        115,
+        0
+      ],
+      "expected": [
+        -5.5,
+        16,
+        0
+      ],
+      "projection": true
+    },
+    {
+      "name": "overlapping elevations",
+      "lines": [
+        1,
+        2
+      ],
+      "cursor": [
+        115,
+        0
+      ],
+      "expected": null
+    },
+    {
+      "name": "outside tolerance",
+      "lines": [
+        0
+      ],
+      "cursor": [
+        115,
+        7
+      ],
+      "expected": null
+    },
+    {
+      "name": "end-on line",
+      "lines": [
+        3
+      ],
+      "cursor": [
+        0,
+        0
+      ],
+      "expected": null
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Graph engine pending status
+
+The existing graph session-load owner now exposes pending only while the graph engine promise is unresolved. The visual surface shows a pointer-transparent accessible status in English or German; unsupported languages show both labels. The status disappears on a session or failure, and the prior failure/retry and scene retirement logic is unchanged. The separate accessible graph outline remains available.
+
+The authored neutral fixture covers both labels and the unsupported-locale fallback. The real asynchronous load owner and outline test passed 7 tests / 50 assertions (20261228T105304399Z-96957-z74ugx), including pending-to-ready, pending-to-failure, retry and scene refusal. The actual WasmGraphSurface was mounted with a controlled engine promise and canvas host mock; both locales and both outcomes passed (20261228T105237470Z-90989-srmcqx). The independent SQLite oracle verifies the neutral labels and unsupported-language combination. Controlled failure logs are expected. No browser build or real Wasm load was run.

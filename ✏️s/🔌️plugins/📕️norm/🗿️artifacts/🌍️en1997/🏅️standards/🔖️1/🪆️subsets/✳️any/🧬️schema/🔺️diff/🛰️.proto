@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm_eurocode.en1997;
+package semio.s.norm_eurocode_ground.en1997;
 message En1997Diff {
   // @state artifact
   optional string structure_id = 1;
@@ -73,6 +73,8 @@ message En1997AnchorsPatch {
   optional double min_free_length = 11;
   optional double test_factor = 12;
   optional En1997AnchorsTestsRows tests = 13;
+  optional double spacing = 14;
+  optional bool clear_spacing = 15;
 }
 message En1997AnchorsRemoved {
   string id = 1;
@@ -135,6 +137,8 @@ message En1997EmbeddedWallsPatch {
   optional double delta_passive_deg = 9;
   optional double surcharge = 10;
   optional double undrained_strength = 11;
+  optional double passive_mobilisation = 12;
+  optional bool clear_passive_mobilisation = 13;
 }
 message En1997EmbeddedWallsRemoved {
   string id = 1;
@@ -166,17 +170,52 @@ message En1997FootingsLoadCasesMoved {
 message En1997FootingsLoadCasesPatch {
   optional string design_situation = 1;
   optional double vertical_permanent = 2;
-  optional double vertical_variable = 3;
-  optional double horizontal_permanent = 4;
-  optional double horizontal_variable = 5;
-  optional double moment_permanent = 6;
-  optional double moment_variable = 7;
-  optional string precaution_reference = 8;
-  optional bool clear_precaution_reference = 9;
-  optional string precaution_assessment = 10;
-  optional bool clear_precaution_assessment = 11;
-  optional string precaution_conclusion = 12;
-  optional bool clear_precaution_conclusion = 13;
+  optional double horizontal_permanent = 3;
+  optional double moment_permanent = 4;
+  optional En1997FootingsLoadCasesVariableActionsRows variable_actions = 5;
+  optional string precaution_reference = 6;
+  optional bool clear_precaution_reference = 7;
+  optional string precaution_assessment = 8;
+  optional bool clear_precaution_assessment = 9;
+  optional PrecautionConclusion precaution_conclusion = 10;
+  optional bool clear_precaution_conclusion = 11;
+  optional double horizontal_permanent_lengthwise = 12;
+  optional bool clear_horizontal_permanent_lengthwise = 13;
+  optional double moment_permanent_lengthwise = 14;
+  optional bool clear_moment_permanent_lengthwise = 15;
+}
+message En1997FootingsLoadCasesVariableActionsInserted {
+  uint64 index = 1;
+  VariableAction row = 2;
+}
+message En1997FootingsLoadCasesVariableActionsModified {
+  string id = 1;
+  En1997FootingsLoadCasesVariableActionsPatch patch = 2;
+}
+message En1997FootingsLoadCasesVariableActionsMoved {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1997FootingsLoadCasesVariableActionsPatch {
+  optional string category = 1;
+  optional double vertical = 2;
+  optional double horizontal = 3;
+  optional double moment = 4;
+  optional double horizontal_lengthwise = 5;
+  optional bool clear_horizontal_lengthwise = 6;
+  optional double moment_lengthwise = 7;
+  optional bool clear_moment_lengthwise = 8;
+}
+message En1997FootingsLoadCasesVariableActionsRemoved {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1997FootingsLoadCasesVariableActionsRows {
+  repeated En1997FootingsLoadCasesVariableActionsRemoved removed = 1;
+  repeated En1997FootingsLoadCasesVariableActionsInserted inserted = 2;
+  repeated En1997FootingsLoadCasesVariableActionsMoved moved = 3;
+  repeated En1997FootingsLoadCasesVariableActionsModified modified = 4;
 }
 message En1997FootingsLoadCasesRemoved {
   string id = 1;
@@ -408,6 +447,8 @@ message En1997PileGroupsPatch {
   optional double single_resistance = 8;
   optional double shaft_cohesion_sum = 9;
   optional double base_cohesion = 10;
+  optional double block_bearing_factor = 11;
+  optional bool clear_block_bearing_factor = 12;
 }
 message En1997PileGroupsRemoved {
   string id = 1;
@@ -441,25 +482,54 @@ message En1997PilesPatch {
   optional double unit_shaft_resistance = 6;
   optional double unit_base_resistance = 7;
   optional double compression_permanent = 8;
-  optional double compression_variable = 9;
-  optional double tension_permanent = 10;
-  optional double tension_variable = 11;
-  optional double bending_stiffness_ei = 12;
-  optional double horizontal_subgrade_modulus = 13;
-  optional double lateral_head_load = 14;
-  optional double elastic_modulus = 15;
-  optional double settling_thickness = 16;
-  optional double negative_friction_beta = 17;
-  optional double dynamic_test_count = 18;
-  optional double dynamic_resistance_mean = 19;
-  optional double dynamic_resistance_min = 20;
-  optional double hammer_weight = 21;
-  optional double drop_height = 22;
-  optional double set_per_blow = 23;
-  optional double elastic_compression = 24;
-  optional double hammer_efficiency = 25;
-  optional string concrete_class = 26;
-  optional En1997PilesTestProfilesRows test_profiles = 27;
+  optional double tension_permanent = 9;
+  optional double bending_stiffness_ei = 10;
+  optional double horizontal_subgrade_modulus = 11;
+  optional double lateral_head_load = 12;
+  optional double elastic_modulus = 13;
+  optional double settling_thickness = 14;
+  optional double negative_friction_beta = 15;
+  optional double dynamic_test_count = 16;
+  optional double dynamic_resistance_mean = 17;
+  optional double dynamic_resistance_min = 18;
+  optional double hammer_weight = 19;
+  optional double drop_height = 20;
+  optional double set_per_blow = 21;
+  optional double elastic_compression = 22;
+  optional double hammer_efficiency = 23;
+  optional string concrete_class = 24;
+  optional En1997PilesVariableActionsRows variable_actions = 25;
+  optional En1997PilesTestProfilesRows test_profiles = 26;
+  optional double shaft_mobilisation_settlement = 27;
+  optional bool clear_shaft_mobilisation_settlement = 28;
+}
+message En1997PilesVariableActionsInserted {
+  uint64 index = 1;
+  PileVariableAction row = 2;
+}
+message En1997PilesVariableActionsModified {
+  string id = 1;
+  En1997PilesVariableActionsPatch patch = 2;
+}
+message En1997PilesVariableActionsMoved {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1997PilesVariableActionsPatch {
+  optional string category = 1;
+  optional double compression = 2;
+  optional double tension = 3;
+}
+message En1997PilesVariableActionsRemoved {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1997PilesVariableActionsRows {
+  repeated En1997PilesVariableActionsRemoved removed = 1;
+  repeated En1997PilesVariableActionsInserted inserted = 2;
+  repeated En1997PilesVariableActionsMoved moved = 3;
+  repeated En1997PilesVariableActionsModified modified = 4;
 }
 message En1997PilesRemoved {
   string id = 1;
@@ -531,6 +601,16 @@ message En1997RetainingWallsPatch {
   optional double reinforcement_spacing = 17;
   optional double reinforcement_width = 18;
   optional double reinforcement_friction = 19;
+  optional double backfill_slope_deg = 20;
+  optional bool clear_backfill_slope_deg = 21;
+  optional double back_batter_deg = 22;
+  optional bool clear_back_batter_deg = 23;
+  optional double base_friction_deg = 24;
+  optional bool clear_base_friction_deg = 25;
+  optional double backfill_saturated_gamma = 26;
+  optional bool clear_backfill_saturated_gamma = 27;
+  optional double weight_arm = 28;
+  optional bool clear_weight_arm = 29;
 }
 message En1997RetainingWallsRemoved {
   string id = 1;
@@ -564,6 +644,8 @@ message En1997SlopesPatch {
   optional double circle_centre_z = 6;
   optional double circle_radius = 7;
   optional double width = 8;
+  optional double crest_load = 9;
+  optional bool clear_crest_load = 10;
 }
 message En1997SlopesRemoved {
   string id = 1;
@@ -591,9 +673,36 @@ message En1997UpliftCasesMoved {
 message En1997UpliftCasesPatch {
   optional double permanent_stabilizing = 1;
   optional double permanent_destabilizing = 2;
-  optional double variable_destabilizing = 3;
-  optional double pore_pressure = 4;
-  optional double total_stress = 5;
+  optional double pore_pressure = 3;
+  optional double total_stress = 4;
+  optional En1997UpliftCasesVariableActionsRows variable_actions = 5;
+}
+message En1997UpliftCasesVariableActionsInserted {
+  uint64 index = 1;
+  UpliftVariableAction row = 2;
+}
+message En1997UpliftCasesVariableActionsModified {
+  string id = 1;
+  En1997UpliftCasesVariableActionsPatch patch = 2;
+}
+message En1997UpliftCasesVariableActionsMoved {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1997UpliftCasesVariableActionsPatch {
+  optional string category = 1;
+  optional double destabilizing = 2;
+}
+message En1997UpliftCasesVariableActionsRemoved {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1997UpliftCasesVariableActionsRows {
+  repeated En1997UpliftCasesVariableActionsRemoved removed = 1;
+  repeated En1997UpliftCasesVariableActionsInserted inserted = 2;
+  repeated En1997UpliftCasesVariableActionsMoved moved = 3;
+  repeated En1997UpliftCasesVariableActionsModified modified = 4;
 }
 message En1997UpliftCasesRemoved {
   string id = 1;

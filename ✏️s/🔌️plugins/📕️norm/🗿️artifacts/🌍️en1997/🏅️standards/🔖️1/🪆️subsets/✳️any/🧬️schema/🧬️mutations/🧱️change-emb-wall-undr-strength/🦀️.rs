@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallUndrStrengt
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Undrained strength c_u (0 = drained) of the embedded wall", "Eingespannte Wand: Undränierte Scherfestigkeit c_u (0 = dräniert) ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Undrained strength c_u (0 = drained) of the embedded wall", "Eingebettete Wand: Undränierte Scherfestigkeit c_u (0 = dräniert) ändern")
     }
 }
 

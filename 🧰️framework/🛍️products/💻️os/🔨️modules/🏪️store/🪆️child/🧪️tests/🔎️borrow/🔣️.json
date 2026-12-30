@@ -1,0 +1,6 @@
+{
+  "contract": "artifact-child-borrowed-owner-v1",
+  "absent": false,
+  "value": 42,
+  "wrongType": false
+}

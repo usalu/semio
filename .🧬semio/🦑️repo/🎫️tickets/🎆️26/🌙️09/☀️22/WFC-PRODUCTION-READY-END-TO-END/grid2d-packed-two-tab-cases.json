@@ -1,0 +1,173 @@
+{
+  "schema": "semio.wfc.two-tab/v1",
+  "tileId": "two-tab-neutral",
+  "cases": [
+    {
+      "id": "handover-exact",
+      "firstBefore": "editor",
+      "secondBefore": "viewer",
+      "firstAfter": "viewer",
+      "secondAfter": "editor",
+      "before": {
+        "tiles": [],
+        "pinned": []
+      },
+      "edited": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": [
+          {
+            "x": 0,
+            "y": 0,
+            "tileId": "two-tab-neutral"
+          }
+        ]
+      },
+      "reopened": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": [
+          {
+            "x": 0,
+            "y": 0,
+            "tileId": "two-tab-neutral"
+          }
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "both-writers",
+      "firstBefore": "editor",
+      "secondBefore": "editor",
+      "firstAfter": "viewer",
+      "secondAfter": "editor",
+      "before": {
+        "tiles": [],
+        "pinned": []
+      },
+      "edited": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": [
+          {
+            "x": 0,
+            "y": 0,
+            "tileId": "two-tab-neutral"
+          }
+        ]
+      },
+      "reopened": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": [
+          {
+            "x": 0,
+            "y": 0,
+            "tileId": "two-tab-neutral"
+          }
+        ]
+      },
+      "ok": false
+    },
+    {
+      "id": "lost-pin",
+      "firstBefore": "editor",
+      "secondBefore": "viewer",
+      "firstAfter": "viewer",
+      "secondAfter": "editor",
+      "before": {
+        "tiles": [],
+        "pinned": []
+      },
+      "edited": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": [
+          {
+            "x": 0,
+            "y": 0,
+            "tileId": "two-tab-neutral"
+          }
+        ]
+      },
+      "reopened": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": []
+      },
+      "ok": false
+    },
+    {
+      "id": "preexisting-tile",
+      "firstBefore": "editor",
+      "secondBefore": "viewer",
+      "firstAfter": "viewer",
+      "secondAfter": "editor",
+      "before": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": []
+      },
+      "edited": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": [
+          {
+            "x": 0,
+            "y": 0,
+            "tileId": "two-tab-neutral"
+          }
+        ]
+      },
+      "reopened": {
+        "tiles": [
+          {
+            "id": "two-tab-neutral",
+            "weight": 1
+          }
+        ],
+        "pinned": [
+          {
+            "x": 0,
+            "y": 0,
+            "tileId": "two-tab-neutral"
+          }
+        ]
+      },
+      "ok": false
+    }
+  ]
+}

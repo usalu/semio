@@ -30,6 +30,7 @@ import {
 } from "../../🧱️elements/🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
 import type { LoadedProgramState } from "../../🧱️elements/🐚️Shell/📦️program-sessions/🟦️.ts";
 import { loadedWgpuHandles } from "../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts";
+import cancellation from "../../🧵️request-activation/🧪️tests/🔣️.json";
 import { createRequestActor } from "../../🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts";
 
 import inboundRequestFixture from "@semio-tech/framework-plugin/reactor/testing/fixtures/inbound-request.json";
@@ -228,6 +229,34 @@ describe("extension invocation across the door", () => {
     else expect(decodeFaultFromWire(Array.from(outcome.fault!), decodePackValue)?.message).toBe("extension.evaluate.bad-request");
   });
 
+  it("retires only the outgoing calls owned by the closing window", async () => {
+    const { abortedInstance, otherInstance } = cancellation.scope;
+    const pending = Promise.withResolvers<Uint8Array>();
+    const signals = new Map<number, AbortSignal>();
+    const extensionId = "test-window-retirement";
+    loadedWgpuHandles.set(extensionId, { invoke: (_name: string, _request: string, context: { originInstanceId: number; signal: AbortSignal }) => {
+      signals.set(context.originInstanceId, context.signal);
+      return pending.promise;
+    } } as never);
+    try {
+      const actor = createRequestActor({
+        state: {} as never, pluginId: "requester", requestActorId: "requester#request-2", registry: {} as never,
+        captureExtensionCompletion: vi.fn(() => ({ assertActive: vi.fn(), complete: vi.fn() })) as never,
+      });
+      const calls = [abortedInstance, otherInstance].map(id => actor.dispatchInvokeExtension(id, extensionId, "evaluate", "{}", BigInt(id)));
+      actor.retireInvocations(abortedInstance);
+      expect(signals.get(abortedInstance)?.aborted).toBe(true);
+      expect(signals.get(otherInstance)?.aborted).toBe(false);
+      pending.resolve(new Uint8Array());
+      await Promise.all(calls);
+      actor.retireInvocations(otherInstance);
+      expect(signals.get(otherInstance)?.aborted).toBe(false);
+    } finally {
+      pending.resolve(new Uint8Array());
+      loadedWgpuHandles.delete(extensionId);
+    }
+  });
+
   it("carries a packed WGPU extension response directly to the requester", async () => {
     const row = extensionInvocationWireFixture.rows.find((row) => row.name === "ok")!;
     const extensionId = "test-packed-wgpu-extension";
@@ -238,7 +267,7 @@ describe("extension invocation across the door", () => {
     loadedWgpuHandles.set(extensionId, { invoke } as never);
     try {
       const actor = createRequestActor({
-        state: {} as never, pluginId: "requester", registry: {} as never,
+        state: {} as never, pluginId: "requester", requestActorId: "requester#request-1", registry: {} as never,
         captureExtensionCompletion: (instanceId, req) => ({ instanceId, req, assertActive: () => {}, complete }),
       });
       await expect(actor.dispatchInvokeExtension(1, extensionId, extensionInvocationWireFixture.capability, row.requestJson, 21n)).resolves.toBe(response);
@@ -255,7 +284,7 @@ describe("a surface cancel aborts the in-flight extension request", () => {
   it("refuses a cancelled request before activating the extension guest", async () => {
     const activate = vi.fn();
     const actor = createRequestActor({
-      state: { requestActor: null, inboundRequestSeq: 0n } as never, pluginId: "flow-extension-brep",
+      state: { inboundRequestSeq: 0n } as never, pluginId: "flow-extension-brep", requestActorId: "flow-extension-brep#request-1",
       registry: { activate } as never, captureExtensionCompletion: vi.fn(),
     });
     await expect(actor.invoke("evaluate", "{}", { signal: AbortSignal.abort() })).rejects.toBeInstanceOf(SemioFaultError);

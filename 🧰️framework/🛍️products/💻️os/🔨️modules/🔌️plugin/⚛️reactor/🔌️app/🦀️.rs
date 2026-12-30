@@ -530,6 +530,15 @@ pub trait PluginApp: Send + 'static {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "document archive copying is unavailable for this app").into())
     }
 
+    /// 🧾️ Advances one replay coverage command against the app's mounted archive owner.
+    fn replay_coverage_turn(
+        &mut self,
+        _request: protocol::channel::replay_coverage_wire::Command<'_>,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<Option<protocol::channel::replay_coverage_wire::Reply<'static>>, semio_framework_job::OriginalTurnFailure> {
+        Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "document replay coverage is unavailable for this app").into())
+    }
+
     /// 🎟️ Transfers one recursive archive owner into a fixed operation slot before decode.
     fn begin_document_archive_load(&mut self, _operation:u64, _archive:&mut protocol::DocumentArchivePack, _admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission, _cx:&mut semio_framework_job::StepContext<'_>) -> Result<bool,semio_framework_job::OriginalTurnFailure> {
         Err(document_load_fault(DOCUMENT_LOAD_UNAVAILABLE_CODE, "recursive document archive loading is unavailable for this app").into())

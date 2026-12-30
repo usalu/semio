@@ -1,0 +1,661 @@
+[
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 31
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 47
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 74
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 408
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 670
+   }
+  ],
+  "old": "missing input {key}",
+  "code": "input.missing",
+  "keys": [
+   "{key}"
+  ],
+  "en": "The input “{label}” is missing",
+  "de": "Die Eingabe „{label}“ fehlt",
+  "call": "Refusal::missing(key)"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 48,
+  "old": "missing inputs: {}",
+  "code": "input.missing",
+  "keys": [
+   "{missing}"
+  ],
+  "en": "These inputs are missing: {label}",
+  "de": "Diese Eingaben fehlen: {label}",
+  "call": "Refusal::new(\"input.missing\", &missing, …)",
+  "note": "`missing` is the list of all missing keys"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 71,
+  "old": "input {key} must be a whole number",
+  "code": "input.whole-number",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be a whole number",
+  "de": "„{label}“ muss eine ganze Zahl sein"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 105
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 116
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 723
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 730
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 753
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 759
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 759
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 808
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 915
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 921
+   }
+  ],
+  "old": "missing input actions",
+  "code": "input.missing",
+  "keys": [
+   "actions"
+  ],
+  "en": "The input “{label}” is missing",
+  "de": "Die Eingabe „{label}“ fehlt",
+  "call": "Refusal::missing(\"actions\")"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 266,
+  "old": "unknown catalogue entry {entry_id}",
+  "code": "catalogue.unknown-entry",
+  "keys": [],
+  "en": "The design check {entry_id} does not exist",
+  "de": "Den Bemessungsnachweis {entry_id} gibt es nicht",
+  "note": "no entry, so no labels"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 398,
+  "old": "{name} must be a positive finite number",
+  "code": "input.out-of-range",
+  "keys": [
+   "{name}"
+  ],
+  "en": "“{label}” must be greater than 0{unit}",
+  "de": "„{label}“ muss größer als 0{unit} sein",
+  "call": "Refusal::out_of_range(name, (Bound::Excluded(0.0), Bound::Unbounded))"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 408,
+  "old": "{key} must be {} or {last}",
+  "code": "input.not-offered",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{value}” is not offered for “{label}”{offers}",
+  "de": "„{value}“ wird für „{label}“ nicht angeboten{offers}",
+  "call": "Refusal::not_offered(key, value)",
+  "note": "the helpers `not_among`, `not_offered` and `offered` go; the text inputs `use`, `situations`, `material` and `analysis` have no choices in the vocabulary, see the hand table"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 416,
+  "old": "{name} must be within {lo}..{hi}",
+  "code": "input.out-of-range",
+  "keys": [
+   "{name}"
+  ],
+  "en": "“{label}” must be at least {lo}{unit} and at most {hi}{unit}",
+  "de": "„{label}“ muss mindestens {lo}{unit} und höchstens {hi}{unit} sein",
+  "call": "Refusal::out_of_range(name, lo..=hi)"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 420,
+  "old": "input {name} must not be negative",
+  "code": "input.out-of-range",
+  "keys": [
+   "{name}"
+  ],
+  "en": "“{label}” must be at least 0{unit}",
+  "de": "„{label}“ muss mindestens 0{unit} sein",
+  "call": "Refusal::out_of_range(name, 0.0..)"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 480,
+  "old": "missing input situations",
+  "code": "input.missing",
+  "keys": [
+   "situations"
+  ],
+  "en": "The input “{label}” is missing",
+  "de": "Die Eingabe „{label}“ fehlt",
+  "call": "Refusal::missing(\"situations\")"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 501,
+  "old": "{key} must be finite",
+  "code": "input.not-finite",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be a finite number",
+  "de": "„{label}“ muss eine endliche Zahl sein"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 513,
+  "old": "Enter a nonnegative coefficient of variation with a defined mean",
+  "code": "value.mean-zero",
+  "keys": [
+   "g_mean"
+  ],
+  "en": "With a mean value of 0, a coefficient of variation gives no scatter; enter a mean value other than 0",
+  "de": "Bei einem Mittelwert von 0 ergibt ein Variationskoeffizient keine Streuung; einen Mittelwert ungleich 0 eingeben"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 521,
+  "old": "Enter finite characteristic bounds in ascending order",
+  "code": "value.bounds-order",
+  "keys": [
+   "g_prescribed_lower",
+   "g_prescribed_upper"
+  ],
+  "en": "The lower characteristic value must not be greater than the upper one",
+  "de": "Der untere charakteristische Wert darf nicht größer als der obere sein",
+  "note": "only for prescribed bounds; an infinite result of the normal distribution is `Refusal::inconsistent(&[\"g_mean\", \"v_g\"])`"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 539,
+  "old": "Enter a positive annual-maximum mean, a nonnegative variation and a fractile probability between zero and one",
+  "code": "input.out-of-range",
+  "keys": [
+   "q_probability"
+  ],
+  "en": "“{label}” must be greater than 0 and less than 1",
+  "de": "„{label}“ muss größer als 0 und kleiner als 1 sein",
+  "call": "Refusal::out_of_range(\"q_probability\", (Bound::Excluded(0.0), Bound::Excluded(1.0)))",
+  "note": "mean and variation are checked before"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 543,
+  "old": "q_mean must be finite",
+  "code": "input.inconsistent",
+  "keys": [
+   "q_mean",
+   "q_cov"
+  ],
+  "en": "These inputs do not fit together: {label}",
+  "de": "Diese Eingaben passen nicht zusammen: {label}",
+  "call": "Refusal::inconsistent(&[\"q_mean\", \"q_cov\"])",
+  "note": "only when the result overflows"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 551,
+  "old": "missing inputs: g_value_basis or q_value_basis",
+  "code": "choice.no-action",
+  "keys": [
+   "g_value_basis",
+   "q_value_basis"
+  ],
+  "en": "Both are set to “no action”; choose a basis for at least one: {label}",
+  "de": "Beide stehen auf „keine Einwirkung“; für mindestens eine eine Grundlage wählen: {label}"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 558
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 818
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 843
+   }
+  ],
+  "old": "unknown ψ category {category}",
+  "code": "value.psi-category",
+  "keys": [
+   "category"
+  ],
+  "en": "The action category “{category}” is not in the ψ tables",
+  "de": "Die Einwirkungskategorie „{category}“ steht nicht in den ψ-Tabellen"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 559,
+  "old": "missing input category",
+  "code": "input.missing-any",
+  "keys": [
+   "category",
+   "psi0",
+   "psi1",
+   "psi2"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "call": "Refusal::missing_any(&[\"category\", \"psi0\", \"psi1\", \"psi2\"])"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 580,
+  "old": "missing inputs: gamma_m or material",
+  "code": "input.missing-any",
+  "keys": [
+   "gamma_m",
+   "material"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "call": "Refusal::missing_any(&[\"gamma_m\", \"material\"])"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 581,
+  "old": "missing input gamma_m",
+  "code": "input.missing",
+  "keys": [
+   "gamma_m"
+  ],
+  "en": "For another material, enter the partial factor: {label}",
+  "de": "Für einen anderen Werkstoff den Teilsicherheitsbeiwert eingeben: {label}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 665,
+  "old": "row {row:?} needs first:second",
+  "code": "series.row-form",
+  "keys": [
+   "{key}"
+  ],
+  "en": "Row “{row}” must have the form {form}, with two numbers",
+  "de": "Zeile „{row}“ muss die Form {form} mit zwei Zahlen haben",
+  "note": "`form` is `range:cycles` for `spectrum` and `r_e:r_t` for `pairs`, passed by the caller"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 666,
+  "old": "bad first value in {row:?}",
+  "code": "series.row-form",
+  "keys": [
+   "{key}"
+  ],
+  "en": "Row “{row}” must have the form {form}, with two numbers",
+  "de": "Zeile „{row}“ muss die Form {form} mit zwei Zahlen haben"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 666,
+  "old": "bad second value in {row:?}",
+  "code": "series.row-form",
+  "keys": [
+   "{key}"
+  ],
+  "en": "Row “{row}” must have the form {form}, with two numbers",
+  "de": "Zeile „{row}“ muss die Form {form} mit zwei Zahlen haben"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 781,
+  "old": "no accidental action (class A)",
+  "code": "value.action-class",
+  "keys": [
+   "actions"
+  ],
+  "en": "The accidental combination needs an accidental action (class A)",
+  "de": "Die außergewöhnliche Kombination braucht eine außergewöhnliche Einwirkung (Klasse A)"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 792,
+  "old": "no seismic action (class E)",
+  "code": "value.action-class",
+  "keys": [
+   "actions"
+  ],
+  "en": "The seismic combination needs a seismic action (class E)",
+  "de": "Die Erdbebenkombination braucht eine Erdbebeneinwirkung (Klasse E)"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 847,
+  "old": "category {category} belongs to Table {}, not Annex {prefix}",
+  "code": "value.category-annex",
+  "keys": [
+   "category"
+  ],
+  "en": "The action category “{category}” belongs to Table {table}, not to Annex {prefix}",
+  "de": "Die Einwirkungskategorie „{category}“ gehört zu Tabelle {table}, nicht zu Anhang {prefix}",
+  "note": "`table` is `entry.table`"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 960,
+  "old": "missing inputs: acc_v, acc_h, deck_acc, twist or deflection",
+  "code": "input.missing-any",
+  "keys": [
+   "acc_v",
+   "acc_h",
+   "deck_acc",
+   "twist",
+   "deflection"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "call": "Refusal::missing_any(&[\"acc_v\", \"acc_h\", \"deck_acc\", \"twist\", \"deflection\"])"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 1000,
+  "old": "{mean} must be finite",
+  "code": "input.not-finite",
+  "keys": [
+   "{mean}"
+  ],
+  "en": "“{label}” must be a finite number",
+  "de": "„{label}“ muss eine endliche Zahl sein"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 1010
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 1048
+   }
+  ],
+  "old": "FORM did not converge in {} iterations (indeterminate, no verdict)",
+  "code": "form.not-converged",
+  "keys": [
+   "r_mean",
+   "r_sd",
+   "e_mean",
+   "e_sd"
+  ],
+  "en": "The reliability analysis finds no design point within {iterations} iterations; check the mean values and standard deviations",
+  "de": "Die Zuverlässigkeitsanalyse findet in {iterations} Iterationen keinen Bemessungspunkt; Mittelwerte und Standardabweichungen prüfen",
+  "note": "with a second action also `e2_mean` and `e2_sd`; no single input is wrong, all of them decide the result; `iterations` is `form.iterations`"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 1101,
+  "old": "input n must be a whole number",
+  "code": "input.whole-number",
+  "keys": [
+   "n"
+  ],
+  "en": "“{label}” must be a whole number",
+  "de": "„{label}“ muss eine ganze Zahl sein"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 1104
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 1129
+   }
+  ],
+  "old": "input n must be at least 1",
+  "code": "input.out-of-range",
+  "keys": [
+   "n"
+  ],
+  "en": "“{label}” must be at least 1",
+  "de": "„{label}“ muss mindestens 1 sein",
+  "call": "Refusal::out_of_range(\"n\", 1.0..)",
+  "note": "limit from the first column of Table D1 (`FRACTILE_NODES[0].1`)"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 1111,
+  "old": "n must be at least 1 (V known) or 3 (V unknown)",
+  "code": "value.test-count",
+  "keys": [
+   "n"
+  ],
+  "en": "Without a known coefficient of variation, Table D1 needs at least 3 tests",
+  "de": "Ohne bekannten Variationskoeffizienten braucht Tabelle D1 mindestens 3 Versuche",
+  "note": "the limit 3 is typed in `k_n`; give it a constant and use it here"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 34,
+  "old": "{kind}: mean and a positive standard deviation are required",
+  "code": "value.distribution-moments",
+  "keys": [],
+  "en": "A distribution needs a finite mean value and a standard deviation greater than 0",
+  "de": "Eine Verteilung braucht einen endlichen Mittelwert und eine Standardabweichung größer als 0",
+  "note": "document analyses only; the design case names mean or standard deviation before"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 41,
+  "old": "mean must be a positive finite number",
+  "code": "value.distribution-moments",
+  "keys": [],
+  "en": "This distribution needs a mean value greater than 0",
+  "de": "Diese Verteilung braucht einen Mittelwert größer als 0",
+  "note": "document analyses only"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 42,
+  "old": "unknown distribution {other}",
+  "code": "value.distribution",
+  "keys": [],
+  "en": "The distribution “{other}” does not exist; choose normal, lognormal, Gumbel or Weibull",
+  "de": "Die Verteilung „{other}“ gibt es nicht; Normal-, Lognormal-, Gumbel- oder Weibull-Verteilung wählen",
+  "note": "document analyses only"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 336,
+  "old": "the standard evaluation needs at least 3 positive (r_e, r_t) pairs, V_rt ≥ 0 and a positive g_rt(X_m)",
+  "code": "series.test-pairs",
+  "keys": [
+   "pairs"
+  ],
+  "en": "The standard evaluation needs at least 3 pairs r_e:r_t with values greater than 0",
+  "de": "Die Standardauswertung braucht mindestens 3 Paare r_e:r_t mit Werten größer als 0",
+  "note": "split the condition: V_rt below 0 is `out_of_range(\"v_rt\", 0.0..)`, g_rt(X_m) not above 0 is `out_of_range(\"g_rt_mean\", (Bound::Excluded(0.0), Bound::Unbounded))`; the design case checks both before"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 344,
+  "old": "Table D1 has no k_n for n = {n} with V_X unknown",
+  "code": "value.test-count",
+  "keys": [
+   "pairs"
+  ],
+  "en": "Table D1 has no factor k_n for {n} tests with an unknown coefficient of variation",
+  "de": "Tabelle D1 enthält keinen Beiwert k_n für {n} Versuche bei unbekanntem Variationskoeffizienten"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 345,
+  "old": "Table D1 has no k_n for n = ∞ with V_X unknown",
+  "code": "value.test-count",
+  "keys": [
+   "pairs"
+  ],
+  "en": "Table D1 has no limit value of the factor k_n",
+  "de": "Tabelle D1 enthält keinen Grenzwert des Beiwerts k_n",
+  "note": "cannot happen while the registry holds the row"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 355,
+  "old": "spectrum bin (Δσ = {range}, n = {cycles}, Δσ_C = {category}) needs finite non-negative Δσ and n and a positive Δσ_C",
+  "code": "series.spectrum-bin",
+  "keys": [],
+  "en": "Every spectrum bin needs a stress range and a number of cycles of at least 0 and a detail category greater than 0",
+  "de": "Jede Kollektivklasse braucht eine Spannungsschwingbreite und eine Lastspielzahl von mindestens 0 und einen Kerbfall größer als 0",
+  "note": "document analyses only; the row names the bin"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 407,
+  "old": "FORM did not converge in 100 iterations",
+  "code": "form.not-converged",
+  "keys": [],
+  "en": "The reliability analysis finds no design point within 100 iterations; check the mean values and standard deviations",
+  "de": "Die Zuverlässigkeitsanalyse findet in 100 Iterationen keinen Bemessungspunkt; Mittelwerte und Standardabweichungen prüfen",
+  "note": "document analyses only; take the number from `form.iterations`"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 415,
+  "old": "FORM did not converge in {} iterations",
+  "code": "form.not-converged",
+  "keys": [],
+  "en": "The reliability analysis finds no design point within {iterations} iterations; check the mean values and standard deviations",
+  "de": "Die Zuverlässigkeitsanalyse findet in {iterations} Iterationen keinen Bemessungspunkt; Mittelwerte und Standardabweichungen prüfen",
+  "note": "document analyses only; `iterations` is `form.iterations`"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 461,
+  "old": "test statistics need a positive mean, a non-negative standard deviation and V_X and a positive η_d",
+  "code": "value.test-statistics",
+  "keys": [],
+  "en": "The test evaluation needs a mean value and a conversion factor η_d greater than 0, and a standard deviation and a coefficient of variation of at least 0",
+  "de": "Die Versuchsauswertung braucht einen Mittelwert und einen Umrechnungsfaktor η_d größer als 0 sowie eine Standardabweichung und einen Variationskoeffizienten von mindestens 0",
+  "note": "document analyses only"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 464,
+  "old": "Table D1 has no k_n for n = {sample_size} with V_X {}",
+  "code": "value.test-count",
+  "keys": [],
+  "en": "Table D1 has no factor k_n for {sample_size} tests; without a known coefficient of variation at least 3 are needed",
+  "de": "Tabelle D1 enthält keinen Beiwert k_n für {sample_size} Versuche; ohne bekannten Variationskoeffizienten sind mindestens 3 nötig",
+  "note": "document analyses only; the inner literals \"known\" and \"unknown\" go"
+ },
+ {
+  "file": "⚖️checks/📈️reliability-math/🦀️.rs",
+  "line": 472,
+  "old": "unknown test distribution {other}",
+  "code": "value.distribution",
+  "keys": [],
+  "en": "The distribution “{other}” does not exist; choose normal or lognormal",
+  "de": "Die Verteilung „{other}“ gibt es nicht; Normal- oder Lognormalverteilung wählen",
+  "note": "document analyses only"
+ },
+ {
+  "file": "⚖️checks/🧮️combination-generator/🦀️.rs",
+  "line": 96,
+  "old": "action row {row:?} needs id|class|value",
+  "code": "series.action-row",
+  "keys": [
+   "actions"
+  ],
+  "en": "Row “{row}” of the actions must have the form id|class|value, with the class G, P, Q, A or E and a number as value",
+  "de": "Zeile „{row}“ der Einwirkungen muss die Form id|class|value haben, mit der Klasse G, P, Q, A oder E und einer Zahl als Wert"
+ },
+ {
+  "file": "⚖️checks/🧮️combination-generator/🦀️.rs",
+  "line": 98,
+  "old": "unknown action class {:?} in {row:?}",
+  "code": "series.action-row",
+  "keys": [
+   "actions"
+  ],
+  "en": "Row “{row}” of the actions must have the form id|class|value, with the class G, P, Q, A or E and a number as value",
+  "de": "Zeile „{row}“ der Einwirkungen muss die Form id|class|value haben, mit der Klasse G, P, Q, A oder E und einer Zahl als Wert"
+ },
+ {
+  "file": "⚖️checks/🧮️combination-generator/🦀️.rs",
+  "line": 99,
+  "old": "bad action value {:?} in {row:?}",
+  "code": "series.action-row",
+  "keys": [
+   "actions"
+  ],
+  "en": "Row “{row}” of the actions must have the form id|class|value, with the class G, P, Q, A or E and a number as value",
+  "de": "Zeile „{row}“ der Einwirkungen muss die Form id|class|value haben, mit der Klasse G, P, Q, A oder E und einer Zahl als Wert"
+ },
+ {
+  "file": "⚖️checks/🧮️combination-generator/🦀️.rs",
+  "line": 261,
+  "old": "variable action {} has unknown ψ category {:?}",
+  "code": "value.psi-category",
+  "keys": [
+   "actions"
+  ],
+  "en": "The variable action “{id}” has the category “{category}”, which is not in the ψ tables",
+  "de": "Die veränderliche Einwirkung „{id}“ hat die Kategorie „{category}“, die nicht in den ψ-Tabellen steht",
+  "note": "`id` is `action.id`, `category` is `action.category`"
+ },
+ {
+  "file": "💡️inferences/📊️annex-analyses/🦀️.rs",
+  "line": 344,
+  "old": "pair {row} needs r_e:r_t",
+  "code": "series.row-form",
+  "keys": [
+   "pairs"
+  ],
+  "en": "Test pair “{row}” must have the form r_e:r_t, with two numbers",
+  "de": "Versuchspaar „{row}“ muss die Form r_e:r_t mit zwei Zahlen haben",
+  "note": "the two `map_err(|e| e.to_string())` on the next line show the English error of the number parser; give them the same refusal"
+ }
+]

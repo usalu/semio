@@ -1,0 +1,83 @@
+[
+  {
+    "name": "input",
+    "tag": "input",
+    "type": "text",
+    "value": "Renovated Wall",
+    "result": "ok"
+  },
+  {
+    "name": "textarea",
+    "tag": "textarea",
+    "type": "",
+    "value": "First\nSecond",
+    "result": "ok"
+  },
+  {
+    "name": "empty",
+    "tag": "input",
+    "type": "text",
+    "value": "",
+    "result": "ok"
+  },
+  {
+    "name": "limit",
+    "tag": "input",
+    "type": "text",
+    "repeat": 8192,
+    "result": "ok"
+  },
+  {
+    "name": "above-limit",
+    "tag": "input",
+    "type": "text",
+    "repeat": 8193,
+    "result": "reject"
+  },
+  {
+    "name": "password",
+    "tag": "input",
+    "type": "password",
+    "value": "secret",
+    "result": "reject"
+  },
+  {
+    "name": "number",
+    "tag": "input",
+    "type": "number",
+    "value": "42",
+    "result": "reject"
+  },
+  {
+    "name": "disabled",
+    "tag": "input",
+    "type": "text",
+    "value": "new",
+    "disabled": true,
+    "result": "reject"
+  },
+  {
+    "name": "readonly",
+    "tag": "input",
+    "type": "text",
+    "value": "new",
+    "readonly": true,
+    "result": "reject"
+  },
+  {
+    "name": "multiple",
+    "tag": "input",
+    "type": "text",
+    "value": "new",
+    "multiple": true,
+    "result": "reject"
+  },
+  {
+    "name": "oversize-read",
+    "tag": "input",
+    "type": "text",
+    "value": "new",
+    "initialRepeat": 8193,
+    "result": "read-reject"
+  }
+]

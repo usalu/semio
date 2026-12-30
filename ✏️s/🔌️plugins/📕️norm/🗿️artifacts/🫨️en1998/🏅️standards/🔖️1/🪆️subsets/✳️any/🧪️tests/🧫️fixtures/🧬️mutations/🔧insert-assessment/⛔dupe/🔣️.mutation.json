@@ -32,6 +32,9 @@
     "shearCrackingBeforeYield": 0.0,
     "shearForceDemandN": 0.0,
     "intermediateSteelAreaM2": 0.0,
-    "analysisMethod": "derived"
+    "analysisMethod": "derived",
+    "retrofitChordRotationYieldRad": 0.0,
+    "retrofitChordRotationUltimateRad": 0.0,
+    "retrofitCapacitySource": ""
   }
 }

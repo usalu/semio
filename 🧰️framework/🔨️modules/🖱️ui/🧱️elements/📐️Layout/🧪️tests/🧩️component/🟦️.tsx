@@ -357,15 +357,21 @@ describe("Layout scroll canvas", () => {
         }
         await scrollport.focus();
         expect(await scrollport.evaluate((port) => document.activeElement === port && port.tabIndex === 0), row.id).toBe(true);
-        await page.keyboard.press("PageDown");
-        await expect.poll(async () => (await read()).top, { message: row.id }).toBeGreaterThan(0);
-        await page.keyboard.press("Home");
-        await expect.poll(async () => (await read()).top, { message: row.id }).toBe(0);
+        const scroll = async (send: () => Promise<void>) => {
+          await scrollport.evaluate(port => {
+            delete port.dataset.settled;
+            port.addEventListener("scrollend", () => { port.dataset.settled = "true"; }, { once: true });
+          });
+          await send();
+          await page.locator('[data-slot="layout-scrollport"][data-settled="true"]').waitFor({ state: "attached", timeout: 5000 });
+          return read();
+        };
+        expect((await scroll(() => page.keyboard.press("PageDown"))).top, row.id).toBeGreaterThan(0);
+        expect((await scroll(() => page.keyboard.press("Home"))).top, row.id).toBe(0);
 
         await page.mouse.move(row.width / 2, row.height / 2);
-        await page.mouse.wheel(0, Math.floor(initial.range / 2));
-        await expect.poll(async () => (await read()).top, { message: row.id }).toBeGreaterThan(0);
-        const middle = await read();
+        const middle = await scroll(() => page.mouse.wheel(0, Math.floor(initial.range / 2)));
+        expect(middle.top, row.id).toBeGreaterThan(0);
         expect(middle.navbar.top, row.id).toBeCloseTo(initial.navbar.top);
         expect(middle.footer.bottom, row.id).toBeCloseTo(initial.footer.bottom);
         expect(middle.navbarAboveCanvas, row.id).toBe(true);

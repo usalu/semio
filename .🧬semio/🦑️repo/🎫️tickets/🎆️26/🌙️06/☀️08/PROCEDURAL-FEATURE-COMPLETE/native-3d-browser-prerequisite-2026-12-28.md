@@ -1,0 +1,7 @@
+# Synthetic 3D browser prerequisite
+
+The prepared `poc-3d-smoke.mjs` launches default headless Playwright Chromium with `--enable-unsafe-webgpu --enable-unsafe-swiftshader --use-angle=swiftshader`. The React World3d scene requires WebGL2; Flow can separately attempt WebGPU for acceleration and has a replay fallback. The flags intentionally allow a software backend, so this check cannot establish a hardware GPU.
+
+The ticket-local `gpu-prerequisite-probe.mjs` uses the existing `run-preview-browser.ts --gpu-probe` root-owned route, which received a 1,024 MB capacity grant (5,275 MB available, 2,457 MB floor). This was a real Chromium launch, not an app build: headless Chromium 156.0.8078.4 on macOS, with the exact smoke flags and loopback secure context. Its 1×1 Canvas 2D and WebGL2 clear/readback were both exactly RGBA [51, 102, 153, 255], and WebGL error was 0. WebGL reports WebGL 2.0 (OpenGL ES 3.0 Chromium) and renderer `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)`. Optional WebGPU was exposed and returned an adapter, vendor google and architecture swiftshader. The probe exited zero, with the browser and server closed.
+
+This only establishes the local browser's synthetic software graphics prerequisites at that moment. It does not show a hardware backend, mount any native Procedural product, exercise a guest, or prove the prepared 3D app smoke. No native compiler or app build was launched.

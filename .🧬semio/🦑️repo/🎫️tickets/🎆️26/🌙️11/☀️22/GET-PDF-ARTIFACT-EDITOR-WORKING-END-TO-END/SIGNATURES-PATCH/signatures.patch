@@ -1,0 +1,127 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/Cargo.toml
+@@ -63,6 +63,7 @@
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧩️lifter-and-document/📜️page-content/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧱️lifter/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🎞️paint-codecs/📦️packages/🦀️rust",
++    "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔏️signature/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/💧️stream/📦️packages/🦀️rust",
+     "🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔗️xref/💧️stream/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/📦️packages/🦀️rust/Cargo.toml
+@@ -42,6 +42,8 @@
+ semio-s-artifact-stdio-pdf-snapshot-2 = { path = "../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-page-editor-edits = { path = "../../../🖱️object-edits/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-pdf-page-editor-interaction = { path = "../../../🖐️manipulation/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-pdf-io-export = { path = "../../../../../🚪️io/📤️export/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-pdf-signature = { path = "../../../../../🔨️modules/🔏️signature/📦️packages/🦀️rust" }
+ semio-ui-contract = { workspace = true }
+ semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+ serde = { workspace = true, features = ["derive"] }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
+@@ -13,6 +13,10 @@
+ pub const ATTACHMENTS_BODY_KEY: &str = "pdf.attachments";
+ const OUTLINE_MAXIMUM_ENTRIES: usize = 4096;
+ 
++#[path = "../🔏️signatures/🦀️.rs"]
++mod signatures;
++pub use self::signatures::*;
++
+ fn panel_definition(id: &str, label: LocalizedLabel, icon: &str) -> WindowKindDefinition {
+     WindowKindDefinition {
+         initial_utility_id: None,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -312,7 +312,7 @@
+     };
+     WindowLayout {
+         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![
+-            stack(0.2, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID]),
++            stack(0.2, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID, SIGNATURES_WINDOW_KIND_ID]),
+             WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.58), children: vec![stack(0.2, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.8, &[main_window_kind_id])] },
+             stack(0.22, &[INSPECTOR_WINDOW_KIND_ID, TEXT_LAYER_WINDOW_KIND_ID, COMMENTS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]),
+         ] },
+@@ -330,7 +330,7 @@
+     let layout = WindowLayout {
+         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![
+             WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.66), children: vec![stack(0.12, &[VIEW_CONTROLS_WINDOW_KIND_ID]), stack(0.88, &[main_window_kind_id])] },
+-            stack(0.34, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID, INSPECTOR_WINDOW_KIND_ID, TEXT_LAYER_WINDOW_KIND_ID, COMMENTS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]),
++            stack(0.34, &[THUMBNAILS_WINDOW_KIND_ID, OUTLINE_WINDOW_KIND_ID, LAYERS_WINDOW_KIND_ID, ATTACHMENTS_WINDOW_KIND_ID, SIGNATURES_WINDOW_KIND_ID, INSPECTOR_WINDOW_KIND_ID, TEXT_LAYER_WINDOW_KIND_ID, COMMENTS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_DETAILS_WINDOW_KIND_ID, semio_s_artifact_stdio_contract::editing::SNAPSHOT_SOURCE_WINDOW_KIND_ID]),
+         ] },
+     };
+     semio_plugin::create_named_layout("pdf-tablet", "Tablet", layout, "builtin", None, None)
+@@ -338,7 +338,7 @@
+ 
+ /// 🗂️ Declares the outline, layers and attachments windows.
+ pub fn navigation_windows_with(builder: semio_plugin::app::EditorBuilder) -> semio_plugin::app::EditorBuilder {
+-    builder.window_kind_def(outline_window_definition()).window_kind_def(layers_window_definition()).window_kind_def(attachments_window_definition())
++    builder.window_kind_def(outline_window_definition()).window_kind_def(layers_window_definition()).window_kind_def(attachments_window_definition()).window_kind_def(signatures_window_definition())
+ }
+ 
+ /// 🪜️ One windowed, labelled section of the object window.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+@@ -584,6 +584,7 @@
+         page::COMMENTS_BODY_KEY => page::render_comments(snapshot, controller, transient.map_or(0, |transient| view_state(transient).page), locale),
+         page::OUTLINE_BODY_KEY => page::render_outline(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, transient.map_or(0, |transient| view_state(transient).page), true, locale),
+         page::LAYERS_BODY_KEY => page::render_layers(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, &transient.map(view_state).unwrap_or_default().layers, true, locale),
++        page::SIGNATURES_BODY_KEY => page::render_signatures(snapshot, locale),
+         page::ATTACHMENTS_BODY_KEY => page::render_attachments(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, true, locale),
+         page::INSPECTOR_BODY_KEY => revision().and_then(|revision| page::render_inspector(snapshot, (!selected.is_empty()).then(|| selected.join(",")).as_deref(), &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, revision, locale)),
+         _ => return None,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs
+@@ -259,6 +259,7 @@
+         page::TEXT_LAYER_BODY_KEY => page::render_text_layer_reporting(snapshot, controller, view.page, None, &view.layers, locale, page::selection_report(snapshot, &page::PageSheet::of(snapshot, &view), &view, locale)),
+         page::OUTLINE_BODY_KEY => page::render_outline(snapshot, &windows, controller, view.page, false, locale),
+         page::LAYERS_BODY_KEY => page::render_layers(snapshot, &windows, controller, &view.layers, false, locale),
++        page::SIGNATURES_BODY_KEY => page::render_signatures(snapshot, locale),
+         page::ATTACHMENTS_BODY_KEY => page::render_attachments(snapshot, &windows, controller, false, locale),
+         _ => return None,
+     };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/👁️viewer/🦀️.rs
+@@ -156,6 +156,7 @@
+     let builder = builder.window_kind_def(page::outline_window_definition());
+     let builder = builder.window_kind_def(page::layers_window_definition());
+     let builder = builder.window_kind_def(page::attachments_window_definition());
++    let builder = builder.window_kind_def(page::signatures_window_definition());
+     let builder = builder.default_layout(view::layout()).named_layout(view::tablet_layout());
+     let mut definition = builder.build_definition();
+     page::install_object_interaction(&mut definition);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🗃️original-custody/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🗃️original-custody/🦀️.rs
+@@ -228,6 +228,11 @@
+     custody().find(objects, document)
+ }
+ 
++/// 🔎️ The file most recently opened or saved whose retained graph has this digest, from memory.
++pub fn latest(objects: &[u8; 32]) -> Option<Arc<RetainedOriginal>> {
++    custody().entries.iter().rev().find(|entry| entry.objects == *objects).map(|entry| entry.saved.clone())
++}
++
+ /// ♻️ Makes the saved file the next Save's base for `document`.
+ pub fn rebase(document: &str, saved: RetainedOriginal, signed: bool) {
+     custody().keep(document, saved, signed);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/👁️viewer/🎭️modes/👁️view/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/👁️viewer/🎭️modes/👁️view/🦀️.rs
+@@ -27,7 +27,7 @@
+     };
+     WindowLayout {
+         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![
+-            stack(0.2, &["pdf.thumbnails", "pdf.outline", "pdf.layers", "pdf.attachments"]),
++            stack(0.2, &["pdf.thumbnails", "pdf.outline", "pdf.layers", "pdf.attachments", "pdf.signatures"]),
+             WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.62), children: vec![stack(0.2, &["pdf.view"]), stack(0.8, &["pdf.page"])] },
+             stack(0.18, &["pdf.text-layer"]),
+         ] },
+@@ -45,7 +45,7 @@
+     let layout = WindowLayout {
+         root: WindowLayoutNode::Split { axis: Axis::Horizontal, size: None, children: vec![
+             WindowLayoutNode::Split { axis: Axis::Vertical, size: Some(0.66), children: vec![stack(0.12, &["pdf.view"]), stack(0.88, &["pdf.page"])] },
+-            stack(0.34, &["pdf.thumbnails", "pdf.outline", "pdf.layers", "pdf.attachments", "pdf.text-layer"]),
++            stack(0.34, &["pdf.thumbnails", "pdf.outline", "pdf.layers", "pdf.attachments", "pdf.signatures", "pdf.text-layer"]),
+         ] },
+     };
+     create_named_layout("pdf-viewer-tablet", "Tablet", layout, "builtin", None, None)

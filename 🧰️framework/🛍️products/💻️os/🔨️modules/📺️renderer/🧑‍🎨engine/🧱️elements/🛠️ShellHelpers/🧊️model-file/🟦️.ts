@@ -3,6 +3,7 @@
  * @see ../🗂️byte-file-import/🟦️.ts */
 import type { AppDefinition } from "@semio-tech/framework";
 import { ModelFault, modelGlbStepsV1, modelGltfFileSetStepsV1, type Steps } from "./🔄️conversion/🟦️.ts";
+import { readBlobBytesBoundedV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 
 export const MODEL_FILE_GLB_ARG = "fileModelAsGlb";
 /** 🧺️ A command that accepts one normalized GLB made from a selected glTF file set. */
@@ -11,9 +12,11 @@ export const MODEL_FILE_SET_GLB_ARG = "fileModelSetAsGlb";
 export const MODEL_FILE_REFUSED_SCHEME = "semio-refused:";
 const GLB_MEDIA_TYPE = "model/gltf-binary";
 const SLICE_MILLISECONDS = 16;
-const MAXIMUM_GLTF_SET_BYTES = 8 * 1024 * 1024;
+export const MAXIMUM_GLTF_SET_BYTES = 8 * 1024 * 1024;
+const MAXIMUM_MODEL_SELECTION_FILES = 64;
+const GLTF_COMPANION_EXTENSIONS = [".bin", ".png", ".jpg", ".jpeg"];
 
-type DeclaredCommand = Readonly<{ id: string; args?: readonly Readonly<{ id: string }>[] }>;
+type DeclaredCommand = Readonly<{ id: string; args?: readonly Readonly<{ id: string; presentation?: Readonly<{ kind?: string }> }>[] }>;
 type Control = Readonly<{ signal: AbortSignal; progress: (completed: number, total: number) => void }>;
 /** 📦️ A selected file as the import reads it: the file to read in its place, or why nothing is read. The command is told the
  * picked `name` either way. */
@@ -33,6 +36,31 @@ export function modelFileSetAsGlbV1(app: AppDefinition | undefined, action: stri
   return command?.args?.some((arg) => arg.id === MODEL_FILE_SET_GLB_ARG) === true;
 }
 
+/** 🧺️ Widens only a bounded, declared browser model chooser to explicitly selected glTF companions. */
+export function modelFileSetPickerV1(app: AppDefinition | undefined, action: string, request: Readonly<{ accept: string; readAs?: string; multiple: boolean; maxFileBytes?: number; referenceAbove?: number }>): Readonly<{ accept: string; multiple: boolean }> {
+  const unchanged = { accept: request.accept, multiple: request.multiple };
+  if (request.readAs !== "dataUrl" || !Number.isSafeInteger(request.maxFileBytes) || request.maxFileBytes! < 1 || !Number.isFinite(request.referenceAbove) || request.referenceAbove! < 0) return unchanged;
+  const tokens = request.accept.split(",").map(value => value.trim().toLowerCase());
+  if (!tokens.includes(".gltf")) return unchanged;
+  if (!declaresModelFileSetV1(app, action)) return unchanged;
+  const extra = GLTF_COMPANION_EXTENSIONS.filter(extension => !tokens.includes(extension));
+  return { accept: [request.accept, ...extra].join(","), multiple: true };
+}
+
+/** 🪪️ Checks that the command uniquely declares the hidden glTF file-set capability. */
+export function declaresModelFileSetV1(app: AppDefinition | undefined, action: string): boolean {
+  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
+  const matches = [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])].filter(command => command.id === action);
+  const markers = matches.length === 1 ? matches[0]!.args?.filter(arg => arg.id === MODEL_FILE_SET_GLB_ARG) ?? [] : [];
+  return markers.length === 1 && markers[0]!.presentation?.kind === "hidden";
+}
+
+/** 🧩️ Whether the selected name has a supported glTF companion extension. */
+export function isModelFileSetCompanionV1(file: Pick<File, "name">): boolean {
+  const name = file.name.toLowerCase();
+  return GLTF_COMPANION_EXTENSIONS.some(extension => name.endsWith(extension));
+}
+
 async function sliced<Result>(steps: Steps<Result>, control: Control): Promise<Result> {
   let since = performance.now();
   for (let step = steps.next(); ; step = steps.next()) {
@@ -50,10 +78,11 @@ export async function normalizedOriginalModelV1(file: File, maximumBytes: number
   if (file.size === 0) throw new ModelFault("empty");
   if (file.size > maximumBytes) throw new ModelFault("too-large");
   control.signal.throwIfAborted();
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const bytes = await readBlobBytesBoundedV1(file, { signal: control.signal, maximumBytes, chunkBytes: 256 * 1024, progress: (completed, total) => control.progress(completed, total * 2) });
   control.signal.throwIfAborted();
-  const glb = await sliced(modelGlbStepsV1(file.name, file.type, bytes, maximumBytes), control);
+  const glb = await sliced(modelGlbStepsV1(file.name, file.type, bytes, maximumBytes), { signal: control.signal, progress: (completed, total) => control.progress(total + completed, total * 2) });
   control.signal.throwIfAborted();
+  control.progress(1, 1);
   return new File([glb === bytes ? file : glb], file.name, { type: GLB_MEDIA_TYPE });
 }
 
@@ -61,16 +90,33 @@ export async function normalizedOriginalModelV1(file: File, maximumBytes: number
  * a smaller one is only replaced when its GLB is kept beside the document, and else left for the command to read. */
 async function modelFileV1(file: File, above: number, maximumBytes: number, control: Control): Promise<ModelFileV1> {
   const name = file.name, kept = { name, file };
-  if (file.size > maximumBytes) return kept;
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  control.signal.throwIfAborted();
+  if (file.size > maximumBytes) {
+    control.progress(1, 1);
+    return kept;
+  }
+  const bytes = await readBlobBytesBoundedV1(file, {
+    signal: control.signal,
+    maximumBytes,
+    chunkBytes: 256 * 1024,
+    progress: (completed, total) => control.progress(completed, total * 2),
+  });
   control.signal.throwIfAborted();
   try {
-    const glb = await sliced(modelGlbStepsV1(name, file.type, bytes, maximumBytes), control);
+    const glb = await sliced(modelGlbStepsV1(name, file.type, bytes, maximumBytes), {
+      signal: control.signal,
+      progress: (completed, total) => control.progress(total + completed, total * 2),
+    });
+    control.signal.throwIfAborted();
+    control.progress(1, 1);
     if (file.size <= above && glb.length <= above) return kept;
     return { name, file: glb === bytes ? file : new File([glb], `${name.replace(/\.[^.]*$/, "")}.glb`, { type: GLB_MEDIA_TYPE }) };
   } catch (error) {
     if (!(error instanceof ModelFault)) throw error;
-    return file.size <= above ? kept : { name, refusal: MODEL_FILE_REFUSED_SCHEME + error.statement };
+    control.signal.throwIfAborted();
+    control.progress(1, 1);
+    if (file.size <= above && error.fault !== "external" && error.fault !== "too-large") return kept;
+    return { name, refusal: MODEL_FILE_REFUSED_SCHEME + error.statement };
   }
 }
 
@@ -85,18 +131,27 @@ export async function modelFilesV1(files: readonly File[], above: number, maximu
 
 /** 🧺️ Resolves an explicitly selected companion set at its primary model's position among standalone models. */
 export async function modelSelectionV1(files: readonly File[], above: number, maximumBytes: number, control: Control): Promise<readonly ModelFileV1[]> {
-  const companions = new Set(files.filter((file) => /\.(?:bin|png|jpe?g)$/iu.test(file.name)));
-  if (companions.size === 0) return modelFilesV1(files, above, maximumBytes, control);
+  const first = files[0];
+  if (!first) return [];
   control.signal.throwIfAborted();
+  const oversized = [{ name: first.name, refusal: MODEL_FILE_REFUSED_SCHEME + "too-large" }];
+  if (files.length > MAXIMUM_MODEL_SELECTION_FILES || (files.length > 1 && files.reduce((total, file) => total + file.size, 0) > maximumBytes)) return oversized;
+
+  const companions = new Set(files.filter(isModelFileSetCompanionV1));
   const models = files.filter((file) => !companions.has(file));
-  const primaries = models.filter((file) => /\.gltf$/iu.test(file.name));
-  if (primaries.length !== 1) return [{ name: primaries[0]?.name ?? files[0]!.name, refusal: MODEL_FILE_REFUSED_SCHEME + "malformed" }];
+  const primaries = companions.size === 0 ? [] : models.filter((file) => /\.gltf$/iu.test(file.name));
+  if (companions.size > 0 && primaries.length !== 1) return [{ name: primaries[0]?.name ?? first.name, refusal: MODEL_FILE_REFUSED_SCHEME + "malformed" }];
   const output: ModelFileV1[] = [];
+  let normalizedBytes = 0;
   for (const [index, file] of models.entries()) {
     control.signal.throwIfAborted();
     const progress: Control = { signal: control.signal, progress: (completed, total) => control.progress(index * total + completed, models.length * total) };
-    if (file === primaries[0]) output.push(...await modelFileSetV1([file, ...companions], maximumBytes, progress));
-    else output.push(await modelFileV1(file, above, maximumBytes, progress));
+    const result = file === primaries[0]
+      ? (await modelFileSetV1([file, ...companions], maximumBytes, progress))[0]!
+      : await modelFileV1(file, above, maximumBytes, progress);
+    if ("file" in result) normalizedBytes += result.file.size;
+    if (files.length > 1 && normalizedBytes > maximumBytes) return oversized;
+    output.push(result);
     control.progress(index + 1, models.length);
   }
   return output;
@@ -109,16 +164,19 @@ export async function modelFileSetV1(files: readonly File[], maximumBytes: numbe
   const name = primary[0]?.name ?? files[0]?.name ?? "model.gltf";
   try {
     if (primary.length !== 1) throw new ModelFault("malformed");
-    if (files.length > 64 || files.reduce((total, file) => total + file.size + file.name.length, 0) > maximumBytes) throw new ModelFault("too-large");
+    if (files.length > MAXIMUM_MODEL_SELECTION_FILES || files.reduce((total, file) => total + file.size + file.name.length, 0) > maximumBytes) throw new ModelFault("too-large");
     const resources: { name: string; bytes: Uint8Array }[] = [];
-    for (const [index, file] of files.entries()) {
+    const totalBytes = Math.max(1, files.reduce((total, file) => total + file.size, 0));
+    let readBytes = 0;
+    for (const file of files) {
       control.signal.throwIfAborted();
-      resources.push({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) });
-      control.signal.throwIfAborted();
-      control.progress(index + 1, files.length * 2);
+      const bytes = await readBlobBytesBoundedV1(file, { signal: control.signal, maximumBytes, chunkBytes: 256 * 1024, progress: (completed) => control.progress(readBytes + completed, totalBytes * 2) });
+      resources.push({ name: file.name, bytes });
+      readBytes += file.size;
     }
-    const glb = await sliced(modelGltfFileSetStepsV1(resources, maximumBytes), { signal: control.signal, progress: (completed, total) => control.progress(files.length * total + completed * files.length, files.length * total * 2) });
+    const glb = await sliced(modelGltfFileSetStepsV1(resources, maximumBytes), { signal: control.signal, progress: (completed, total) => control.progress(total + completed, total * 2) });
     control.signal.throwIfAborted();
+    control.progress(1, 1);
     return [{ name, file: new File([glb], `${name.replace(/\.gltf$/iu, "")}.glb`, { type: GLB_MEDIA_TYPE }) }];
   } catch (error) {
     if (!(error instanceof ModelFault)) throw error;

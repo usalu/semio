@@ -1,0 +1,7 @@
+# Draw duplicate cancellation through archive custody
+
+The document library now passes AbortSignal through reference loading, the blob holder, and the duplicate transaction. The shell uses the existing signal-aware blob-store adapter. Before commit, a cancelled copy retires its own pending generation and releases that generation’s holder while still holding destination custody. The source and its holder stay intact. After a successful commit, the store returns the copy even if the user cancelled while waiting for confirmation. The UI displays and focuses that committed copy. Other library mutations keep their existing non-cancellable controls.
+
+The language-neutral fixture covers cancellation before reservation, during blob holding, during a transaction read, after queueing the catalogue publication write, and after commit. It uses the actual memory-record transaction and custody logic, including checks for a missing partial copy and event, unchanged source holder, and no pending journal for the cancelled destination. The mounted boundary cases exercise the UI with controlled delays. The complete storage suite passed 105 tests across 13 files; the mounted six-file integration passed 80 tests. Strict TypeScript on the BrowserStore, library, recovery and IndexedDB dependency closure produced zero diagnostics.
+
+The browser-based IndexedDB suite is queued and has no browser result. The production descriptor and Vite jobs remain in host-memory admission with no fresh source-bound receipt. The Pages checkout still contains the prior preview.

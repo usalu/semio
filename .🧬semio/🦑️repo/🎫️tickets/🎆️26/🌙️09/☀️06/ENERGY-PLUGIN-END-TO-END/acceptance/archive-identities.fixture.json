@@ -1,0 +1,7 @@
+{
+  "origin": "https://example.test",
+  "id": "same-id",
+  "uri": "folder://archive/a",
+  "legacy": "/semio-documents/raw?uri=folder%3A%2F%2Farchive%2Fa&documentId=same-id",
+  "browser": "/semio-documents/raw?store=browser&documentId=same-id"
+}

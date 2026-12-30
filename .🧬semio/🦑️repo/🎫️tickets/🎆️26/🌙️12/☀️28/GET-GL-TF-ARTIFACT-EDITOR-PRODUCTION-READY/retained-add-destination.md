@@ -1,0 +1,9 @@
+# Retained Add: destination election
+
+The existing composite Add checks references first, decodes every source buffer view (including meshopt), appends aligned binary data to the first exactly resident target buffer, emits buffer and view mutations, remaps references and joins scene roots. It rejects a target with descriptors but no exactly resident body and creates buffer zero only when both target descriptor and body arrays are empty. No view work occurs for sources without views.
+
+The shared composite `BinaryDestination` now performs that exact election one descriptor per step and the existing synchronous `Binary::new` consumes it, so there is one destination policy. A test-mounted editor owner retains only scalar state, binds the original Source and snapshot allocation, pays a fixed frame and one unit of fuel per step, and supports denial, cancellation, foreign snapshot rejection and funded close. This owner is a prerequisite only: FileWork Add remains gated and the planner has not been wired. Its future caller must invoke the election only when the source has views and preserve reference validation order.
+
+The neutral fixture covers eight empty, orphan, missing, exact, short, long, first-resident and multiple-resident layouts. A standalone third-party AJV schema check and independent JavaScript election passed all eight cases. Five affected Rust files parse, but the Rust lifecycle law has not been compiled or run. The default mutation crate WASI preflight is advisory: 13 files, 167,003 bytes, 2,615/4,000 active lines. The `testing` feature only exports the shared cursor to dependent tests and adds no production dependency. No native build or test was started.
+
+Next stages require bounded reference validation, paid compressed view reading and alignment, owned mutation construction, scene/node ordering and exact publication/undo custody. This destination result is not sufficient to publish Add.

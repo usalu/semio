@@ -1,0 +1,10 @@
+import { relative, resolve } from "node:path";
+import fs, { writeFileSync } from "node:fs";
+import { linkDistributionEntry } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🔗️linkage/🟦️.ts";
+const workspace = resolve(import.meta.dir, "../../../../../../..");
+const rendererRoot = resolve(workspace, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev");
+const started = performance.now();
+const { modules, problems } = await linkDistributionEntry({ workspace, entry: resolve(workspace, "✏️s/🧑‍💻dev/🎭️variants/🏛️architect/🚀️entry/🟦️.ts"), rendererRoot, renderer: "react", signal: new AbortController().signal, progress: (count) => { if (count % 1000 === 0) console.log("linking", count); } });
+console.log(modules, "modules,", problems.length, "problems,", Math.round(performance.now() - started), "ms");
+for (const problem of problems) console.log(problem);
+process.exit(problems.length ? 1 : 0);

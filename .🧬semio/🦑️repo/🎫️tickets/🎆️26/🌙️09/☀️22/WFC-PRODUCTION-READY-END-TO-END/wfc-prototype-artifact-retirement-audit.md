@@ -1,0 +1,5 @@
+# Prototype browser artifact retirement check
+
+The scoped release browser group resolves `builtPluginModulesRootIn(workspace,"release")`, holds the release model, browser artifact, receipt and support artifacts, and verifies their identities and bytes. This establishes that this release consumer selects the release root, not the ordinary prototype root; it does not establish that no other process or probe holds the prototype artifact. Its age and stale source do not confer retirement authority.
+
+The repository exposes the internal lease-aware `retireArtifactDirectoriesV1`, but the inspected cache collector using it owns compiler `published/<key>/<mode>` and pinned copies, not the ordinary `.cache/b/p/m/browser/prototype/modules/🀄️wfc` publication. No public exact scoped browser-artifact retirement command or matching collector was located in the bounded source inspection. Consequently no safe owner-supported exact command is established; do not call an internal API ad hoc or manually remove the directory. No mutation was performed.

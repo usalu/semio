@@ -14,7 +14,7 @@ fn list_order(report: &CheckReport) -> Vec<usize> {
     plan_checks(report, &ChecksViewState::default(), Locale::En).into_iter().flat_map(|group| group.rows).collect()
 }
 
-/// 🔢️ The events one step intent makes: `Check` walks the checks in the order of the default checks list (worst entity first), `Governing` from the highest utilisation down (not applicable last), both wrapping and starting from the check the view selected; `Combination` selects the next keyframe of the scene's combination track (track, value and index), nothing when the scene has none. The scene is only projected for a combination step.
+/// 🔢️ The events one step intent makes: `Check` walks the checks in the order of the default checks list (worst entity first), `Governing` from the governing check down (verdict severity, then utilisation; not applicable last), both wrapping and starting from the check the view selected; `Combination` selects the next keyframe of the scene's combination track (track, value and index), nothing when the scene has none. The scene is only projected for a combination step.
 pub fn resolve_view_step(step: ViewStep, forward: bool, report: &CheckReport, scene: impl FnOnce() -> StructuralScene, view: &ViewLane) -> Vec<LaneEvent> {
     let current = view.check.map(|index| index as usize);
     let check = |index: Option<usize>| index.map(|index| vec![LaneEvent::ViewCheck(Some(index as u32))]).unwrap_or_default();
@@ -25,8 +25,8 @@ pub fn resolve_view_step(step: ViewStep, forward: bool, report: &CheckReport, sc
             check(step_index(order.len(), at, forward).map(|position| order[position]))
         }
         ViewStep::Governing => {
-            let utilisations: Vec<Option<f64>> = report.checks.iter().map(|check| (check.status != CheckStatus::NotApplicable).then_some(check.utilization)).collect();
-            check(step_governing(&utilisations, current, forward))
+            let verdicts: Vec<Option<(u8, f64)>> = report.checks.iter().map(|check| (check.status != CheckStatus::NotApplicable).then_some((check.status.severity(), check.utilization))).collect();
+            check(step_governing(&verdicts, current, forward))
         }
         ViewStep::Combination => {
             let scene = scene();

@@ -30,6 +30,7 @@
       "bridgeA": 0.0,
       "bridgeB": 0.0,
       "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
       "actions": [
         {
           "id": "g",
@@ -80,16 +81,20 @@
       "steelPlateThicknessM": 0.0,
       "shearPlanes": 1,
       "fUK": 400000000.0,
+      "loadDirection": "notEntered",
+      "loadAngleRad": 0.0,
       "actions": [
         {
           "id": "g",
           "kind": "permanent",
+          "category": "notImposed",
           "loadDuration": "permanent",
           "fKN": 8000.0
         },
         {
           "id": "q",
           "kind": "imposed",
+          "category": "a",
           "loadDuration": "medium",
           "fKN": 10000.0
         }
@@ -219,6 +224,10 @@
           "value": 400.0
         },
         {
+          "id": "length",
+          "value": 3000.0
+        },
+        {
           "id": "volume",
           "value": 400000000.0
         }
@@ -253,6 +262,10 @@
         {
           "id": "duration",
           "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -263,6 +276,10 @@
       "entryId": "T-10",
       "numbers": [
         {
+          "id": "area_net",
+          "value": 80000.0
+        },
+        {
           "id": "b",
           "value": 200.0
         },
@@ -271,14 +288,30 @@
           "value": 400.0
         },
         {
+          "id": "length",
+          "value": 3000.0
+        },
+        {
           "id": "n_t",
           "value": 150000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -289,14 +322,30 @@
       "entryId": "T-11",
       "numbers": [
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "sigma_t_90",
           "value": 0.3
+        },
+        {
+          "id": "volume",
+          "value": 10000000.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -317,12 +366,24 @@
         {
           "id": "n_c",
           "value": 400000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -332,6 +393,14 @@
       "labelDe": "Druck quer zur Faser",
       "entryId": "T-13",
       "numbers": [
+        {
+          "id": "a_left",
+          "value": 1000.0
+        },
+        {
+          "id": "a_right",
+          "value": 1000.0
+        },
         {
           "id": "b",
           "value": 100.0
@@ -347,12 +416,28 @@
         {
           "id": "l",
           "value": 100.0
+        },
+        {
+          "id": "l1",
+          "value": 1000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "C24"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         },
         {
           "id": "support",
@@ -381,12 +466,24 @@
         {
           "id": "m_z",
           "value": 1000000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "C24"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -409,6 +506,10 @@
           "value": 400.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "v",
           "value": 40000.0
         },
@@ -421,6 +522,14 @@
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -443,6 +552,10 @@
           "value": 3000000.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "tau_v",
           "value": 1.0
         }
@@ -451,6 +564,18 @@
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "shape",
+          "value": "rect"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -469,6 +594,10 @@
           "value": 400.0
         },
         {
+          "id": "length",
+          "value": 3000.0
+        },
+        {
           "id": "m_y",
           "value": 40000000.0
         },
@@ -483,12 +612,24 @@
         {
           "id": "n_t",
           "value": 80000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -515,14 +656,30 @@
           "value": 18.0
         },
         {
+          "id": "length",
+          "value": 3000.0
+        },
+        {
           "id": "n_t",
           "value": 150000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -537,6 +694,10 @@
           "value": 200.0
         },
         {
+          "id": "distributing",
+          "value": 1.0
+        },
+        {
           "id": "h",
           "value": 400.0
         },
@@ -549,6 +710,10 @@
           "value": 5.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "spacing_m",
           "value": 0.6
         }
@@ -557,6 +722,14 @@
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -566,6 +739,10 @@
       "labelDe": "Fußgängeranregung von Fußgängerbrücken",
       "entryId": "T-66",
       "numbers": [
+        {
+          "id": "a_limit",
+          "value": 0.7
+        },
         {
           "id": "ei_nm2",
           "value": 850000000.0
@@ -587,7 +764,16 @@
           "value": 0.015
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "comfort",
+          "value": "normal"
+        },
+        {
+          "id": "crowd_model",
+          "value": "en1995-2"
+        }
+      ]
     },
     {
       "id": "case-t-120",
@@ -606,6 +792,10 @@
         {
           "id": "mass_kg_m",
           "value": 220.0
+        },
+        {
+          "id": "n_peds",
+          "value": 0.0
         },
         {
           "id": "span_m",
@@ -660,6 +850,10 @@
         {
           "id": "sn_b",
           "value": 4.0
+        },
+        {
+          "id": "years",
+          "value": 1.0
         }
       ],
       "texts": []
@@ -749,27 +943,72 @@
       "entryId": "T-124",
       "numbers": [
         {
+          "id": "a_limit",
+          "value": 0.7
+        },
+        {
           "id": "ds1",
           "value": 10.0
+        },
+        {
+          "id": "ds_cut",
+          "value": 0.0
         },
         {
           "id": "ei_nm2",
           "value": 850000000.0
         },
         {
+          "id": "loss",
+          "value": 0.55
+        },
+        {
           "id": "mass_kg_m",
           "value": 800.0
+        },
+        {
+          "id": "mu",
+          "value": 0.3
         },
         {
           "id": "n1",
           "value": 1000000.0
         },
         {
+          "id": "n_peds",
+          "value": 0.0
+        },
+        {
+          "id": "sn_a",
+          "value": 15.0
+        },
+        {
+          "id": "sn_b",
+          "value": 4.0
+        },
+        {
           "id": "span_m",
           "value": 30.0
+        },
+        {
+          "id": "years",
+          "value": 1.0
+        },
+        {
+          "id": "zeta",
+          "value": 0.015
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "comfort",
+          "value": "normal"
+        },
+        {
+          "id": "crowd_model",
+          "value": "en1995-2"
+        }
+      ]
     },
     {
       "id": "case-t-30",
@@ -790,12 +1029,20 @@
           "value": 500.0
         },
         {
+          "id": "l",
+          "value": 6000.0
+        },
+        {
           "id": "m_d",
           "value": 60000000.0
         },
         {
-          "id": "l",
-          "value": 6000
+          "id": "point_share",
+          "value": 0.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
@@ -804,12 +1051,20 @@
           "value": "GL28h"
         },
         {
-          "id": "side",
-          "value": "compression"
+          "id": "duration",
+          "value": "medium"
         },
         {
           "id": "load_case",
           "value": "udl_ss"
+        },
+        {
+          "id": "side",
+          "value": "compression"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -840,6 +1095,10 @@
           "value": 12000.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "t_lam",
           "value": 33.0
         }
@@ -848,6 +1107,14 @@
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -882,6 +1149,10 @@
           "value": 12000.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "tau_d",
           "value": 0.8
         },
@@ -896,8 +1167,16 @@
           "value": "GL24h"
         },
         {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
           "id": "shape",
-          "value": "rect"
+          "value": "double_tapered"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -908,8 +1187,16 @@
       "entryId": "T-33",
       "numbers": [
         {
+          "id": "alpha_ap_deg",
+          "value": 0.0
+        },
+        {
           "id": "b",
           "value": 200.0
+        },
+        {
+          "id": "gamma_m_conn",
+          "value": 1.3
         },
         {
           "id": "h_ap",
@@ -930,12 +1217,24 @@
         {
           "id": "r_in",
           "value": 12000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -958,6 +1257,14 @@
           "value": 180.0
         },
         {
+          "id": "incl",
+          "value": 0.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "v_d",
           "value": 20000.0
         },
@@ -972,8 +1279,16 @@
           "value": "C24"
         },
         {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
           "id": "side",
           "value": "support"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -983,6 +1298,10 @@
       "labelDe": "Verstärkte Ausklinkung",
       "entryId": "T-46",
       "numbers": [
+        {
+          "id": "gamma_m_conn",
+          "value": 1.3
+        },
         {
           "id": "h",
           "value": 400.0
@@ -1000,6 +1319,10 @@
           "value": 40000.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "v_d",
           "value": 40000.0
         }
@@ -1008,6 +1331,14 @@
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -1017,6 +1348,10 @@
       "labelDe": "Lochleibungsfestigkeit und Fließmoment",
       "entryId": "T-70",
       "numbers": [
+        {
+          "id": "alpha_deg",
+          "value": 0.0
+        },
         {
           "id": "d",
           "value": 12.0
@@ -1052,12 +1387,28 @@
       "entryId": "T-71",
       "numbers": [
         {
+          "id": "alpha1_deg",
+          "value": 0.0
+        },
+        {
+          "id": "alpha2_deg",
+          "value": 0.0
+        },
+        {
           "id": "d",
           "value": 12.0
         },
         {
+          "id": "f_ax_rk",
+          "value": 0.0
+        },
+        {
           "id": "f_u",
           "value": 400.0
+        },
+        {
+          "id": "n_ef",
+          "value": 1.0
         },
         {
           "id": "sc",
@@ -1088,6 +1439,18 @@
         {
           "id": "kind",
           "value": "nail"
+        },
+        {
+          "id": "panel",
+          "value": "timber"
+        },
+        {
+          "id": "panel_2",
+          "value": "timber"
+        },
+        {
+          "id": "wood",
+          "value": "softwood"
         }
       ]
     },
@@ -1097,6 +1460,14 @@
       "labelDe": "Holz-Holz zweischnittig (Johansen)",
       "entryId": "T-72",
       "numbers": [
+        {
+          "id": "alpha1_deg",
+          "value": 0.0
+        },
+        {
+          "id": "alpha2_deg",
+          "value": 0.0
+        },
         {
           "id": "d",
           "value": 12.0
@@ -1112,6 +1483,10 @@
         {
           "id": "f_u",
           "value": 400.0
+        },
+        {
+          "id": "n_ef",
+          "value": 1.0
         },
         {
           "id": "sc",
@@ -1142,6 +1517,18 @@
         {
           "id": "kind",
           "value": "nail"
+        },
+        {
+          "id": "panel",
+          "value": "timber"
+        },
+        {
+          "id": "panel_2",
+          "value": "timber"
+        },
+        {
+          "id": "wood",
+          "value": "softwood"
         }
       ]
     },
@@ -1151,6 +1538,10 @@
       "labelDe": "Stahl-Holz (Johansen)",
       "entryId": "T-73",
       "numbers": [
+        {
+          "id": "alpha1_deg",
+          "value": 0.0
+        },
         {
           "id": "d",
           "value": 12.0
@@ -1168,15 +1559,15 @@
           "value": 400.0
         },
         {
+          "id": "n_ef",
+          "value": 1.0
+        },
+        {
           "id": "sc",
           "value": 1.0
         },
         {
           "id": "t1",
-          "value": 60.0
-        },
-        {
-          "id": "t2",
           "value": 60.0
         },
         {
@@ -1200,6 +1591,14 @@
         {
           "id": "kind",
           "value": "nail"
+        },
+        {
+          "id": "panel",
+          "value": "timber"
+        },
+        {
+          "id": "wood",
+          "value": "softwood"
         }
       ]
     },
@@ -1295,11 +1694,19 @@
         },
         {
           "id": "d",
-          "value": 12.0
+          "value": 4.0
+        },
+        {
+          "id": "d_head",
+          "value": 8.0
         },
         {
           "id": "f_ax_ed",
-          "value": 3000.0
+          "value": 300.0
+        },
+        {
+          "id": "f_head_k",
+          "value": 8.0
         },
         {
           "id": "kmod",
@@ -1318,8 +1725,12 @@
           "value": 380.0
         },
         {
+          "id": "t_head_side",
+          "value": 0.0
+        },
+        {
           "id": "t_pen",
-          "value": 60.0
+          "value": 50.0
         }
       ],
       "texts": [
@@ -1394,6 +1805,10 @@
           "value": 200.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "w",
           "value": 1.0
         }
@@ -1402,6 +1817,10 @@
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
         }
       ]
     },
@@ -1436,8 +1855,16 @@
           "value": 20000.0
         },
         {
+          "id": "f_u_bolt",
+          "value": 800.0
+        },
+        {
           "id": "f_u_plate",
           "value": 360.0
+        },
+        {
+          "id": "n_bolts",
+          "value": 1.0
         },
         {
           "id": "t_plate",
@@ -1452,6 +1879,10 @@
       "labelDe": "Ring- und Scheibendübel",
       "entryId": "T-80",
       "numbers": [
+        {
+          "id": "a3t",
+          "value": 97.5
+        },
         {
           "id": "alpha_deg",
           "value": 0.0
@@ -1475,9 +1906,22 @@
         {
           "id": "rho_k",
           "value": 380.0
+        },
+        {
+          "id": "t_a1",
+          "value": 45.0
+        },
+        {
+          "id": "t_a2",
+          "value": 75.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "members",
+          "value": "timber"
+        }
+      ]
     },
     {
       "id": "case-t-81",
@@ -1598,6 +2042,10 @@
           "value": 5000.0
         },
         {
+          "id": "limit_divisor",
+          "value": 300.0
+        },
+        {
           "id": "load_g",
           "value": 1.5
         },
@@ -1636,6 +2084,14 @@
           "value": 5000.0
         },
         {
+          "id": "limit_fin_divisor",
+          "value": 150.0
+        },
+        {
+          "id": "limit_net_divisor",
+          "value": 200.0
+        },
+        {
           "id": "load_g",
           "value": 1.5
         },
@@ -1653,6 +2109,10 @@
         },
         {
           "id": "w_c",
+          "value": 0.0
+        },
+        {
+          "id": "w_q2",
           "value": 0.0
         }
       ],
@@ -1728,6 +2188,10 @@
         {
           "id": "l",
           "value": 5000.0
+        },
+        {
+          "id": "limit_divisor",
+          "value": 300.0
         },
         {
           "id": "load_g",
@@ -1858,14 +2322,34 @@
           "value": 3000.0
         },
         {
+          "id": "m_y",
+          "value": 0.0
+        },
+        {
+          "id": "m_z",
+          "value": 0.0
+        },
+        {
           "id": "n_c",
           "value": 30000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "C24"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -1902,12 +2386,24 @@
         {
           "id": "n_c",
           "value": 100000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -1936,6 +2432,14 @@
         {
           "id": "m_y",
           "value": 30000000.0
+        },
+        {
+          "id": "restrained",
+          "value": 0.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
@@ -1944,12 +2448,20 @@
           "value": "GL24h"
         },
         {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
           "id": "load_case",
           "value": "udl_ss"
         },
         {
           "id": "load_pos",
           "value": "centroid"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -1990,12 +2502,36 @@
         {
           "id": "n_c",
           "value": 100000.0
+        },
+        {
+          "id": "restrained",
+          "value": 0.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "load_case",
+          "value": "udl"
+        },
+        {
+          "id": "load_pos",
+          "value": "centroid"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -2024,12 +2560,24 @@
         {
           "id": "n_c",
           "value": 100000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -2124,6 +2672,22 @@
           "value": 200.0
         },
         {
+          "id": "face_bottom",
+          "value": 1.0
+        },
+        {
+          "id": "face_left",
+          "value": 1.0
+        },
+        {
+          "id": "face_right",
+          "value": 1.0
+        },
+        {
+          "id": "face_top",
+          "value": 0.0
+        },
+        {
           "id": "h",
           "value": 400.0
         },
@@ -2194,6 +2758,18 @@
         {
           "id": "k_fire",
           "value": 0.05
+        },
+        {
+          "id": "k_flux",
+          "value": 1.5
+        },
+        {
+          "id": "n_ef",
+          "value": 1.0
+        },
+        {
+          "id": "shear_planes",
+          "value": 1.0
         },
         {
           "id": "t_req",
@@ -2404,12 +2980,20 @@
           "value": 5000.0
         },
         {
+          "id": "limit_divisor",
+          "value": 300.0
+        },
+        {
           "id": "m_d",
           "value": 8000000.0
         },
         {
           "id": "s1",
           "value": 100.0
+        },
+        {
+          "id": "v_d",
+          "value": 0.0
         }
       ],
       "texts": []
@@ -2423,6 +3007,10 @@
         {
           "id": "b_f",
           "value": 100.0
+        },
+        {
+          "id": "b_glue",
+          "value": 40.0
         },
         {
           "id": "b_w",
@@ -2441,6 +3029,10 @@
           "value": 1.0
         },
         {
+          "id": "f_v_web_d",
+          "value": 2.153846153846154
+        },
+        {
           "id": "h_f",
           "value": 40.0
         },
@@ -2453,6 +3045,10 @@
           "value": 20000000.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "v_d",
           "value": 15000.0
         }
@@ -2461,6 +3057,14 @@
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -2505,12 +3109,28 @@
         {
           "id": "outstand",
           "value": 300.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL24h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "flange_side",
+          "value": "compression"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -2547,6 +3167,10 @@
         {
           "id": "n_parts",
           "value": 2.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
@@ -2555,8 +3179,16 @@
           "value": "GL24h"
         },
         {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
           "id": "joint",
           "value": "nailed"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -2587,12 +3219,32 @@
           "value": 400.0
         },
         {
+          "id": "k_d",
+          "value": 1.0
+        },
+        {
+          "id": "k_n",
+          "value": 1.0
+        },
+        {
+          "id": "k_op",
+          "value": 1.0
+        },
+        {
+          "id": "k_q",
+          "value": 1.0
+        },
+        {
           "id": "l_dia",
           "value": 12000.0
         },
         {
           "id": "n_panels",
           "value": 3.0
+        },
+        {
+          "id": "q_v",
+          "value": 0.0
         },
         {
           "id": "q_v_rd",
@@ -2621,22 +3273,6 @@
       "entryId": "T-95",
       "numbers": [
         {
-          "id": "l_m",
-          "value": 6.0
-        },
-        {
-          "id": "n_braced",
-          "value": 4.0
-        },
-        {
-          "id": "n_d",
-          "value": 5000.0
-        },
-        {
-          "id": "q_rd",
-          "value": 1500.0
-        },
-        {
           "id": "bays",
           "value": 6.0
         },
@@ -2653,6 +3289,22 @@
           "value": 900.0
         },
         {
+          "id": "l_m",
+          "value": 6.0
+        },
+        {
+          "id": "n_braced",
+          "value": 4.0
+        },
+        {
+          "id": "n_d",
+          "value": 5000.0
+        },
+        {
+          "id": "q_rd",
+          "value": 1500.0
+        },
+        {
           "id": "span",
           "value": 6000.0
         },
@@ -2667,12 +3319,12 @@
       ],
       "texts": [
         {
-          "id": "product",
-          "value": "solid"
-        },
-        {
           "id": "kind",
           "value": "warren"
+        },
+        {
+          "id": "product",
+          "value": "solid"
         }
       ]
     },
@@ -2682,6 +3334,14 @@
       "labelDe": "Aussteifungssysteme und Halterungen",
       "entryId": "T-96",
       "numbers": [
+        {
+          "id": "brace_b",
+          "value": 60.0
+        },
+        {
+          "id": "brace_h",
+          "value": 120.0
+        },
         {
           "id": "f_rd",
           "value": 2000.0
@@ -2695,28 +3355,20 @@
           "value": 6.0
         },
         {
-          "id": "n_braced",
-          "value": 4.0
-        },
-        {
-          "id": "n_d",
-          "value": 5000.0
-        },
-        {
-          "id": "brace_b",
-          "value": 60.0
-        },
-        {
-          "id": "brace_h",
-          "value": 120.0
-        },
-        {
           "id": "member_b",
           "value": 100.0
         },
         {
           "id": "member_h",
           "value": 200.0
+        },
+        {
+          "id": "n_braced",
+          "value": 4.0
+        },
+        {
+          "id": "n_d",
+          "value": 5000.0
         },
         {
           "id": "spacing",
@@ -2737,12 +3389,28 @@
       "entryId": "T-97",
       "numbers": [
         {
+          "id": "f_r_k",
+          "value": 1.0
+        },
+        {
+          "id": "f_v_clt_k",
+          "value": 5.0
+        },
+        {
           "id": "g_r",
           "value": 50.0
         },
         {
           "id": "l",
           "value": 4000.0
+        },
+        {
+          "id": "limit_divisor",
+          "value": 300.0
+        },
+        {
+          "id": "m_d",
+          "value": 10000.0
         },
         {
           "id": "n_layers",
@@ -2761,6 +3429,10 @@
           "value": 1.0
         },
         {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
           "id": "t1",
           "value": 30.0
         },
@@ -2773,10 +3445,6 @@
           "value": 30.0
         },
         {
-          "id": "m_d",
-          "value": 10000.0
-        },
-        {
           "id": "v_d",
           "value": 10.0
         }
@@ -2785,6 +3453,10 @@
         {
           "id": "class",
           "value": "CLT100"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
         }
       ]
     },

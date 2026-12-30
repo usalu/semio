@@ -14,8 +14,7 @@ extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActivePaintLayerEdit, SetPaintColorEdit, SetUtilityParamsEdit};
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::lowpoly_fit_leaves, editor::lowpoly::session::lowpoly_tool_emit, editor::lowpoly::session::paint_uv_from_command, editor::lowpoly::session::LowpolyScratch};
-use semio_framework_tool_machine::GesturePhase;
-use semio_s_artifact_lowpoly_lowpoly_view::{is_paint_tool, resolve_active_object_id, utility_param_bool, utility_param_f32, utility_params_value};
+use semio_s_artifact_lowpoly_lowpoly_view::{resolve_active_object_id, utility_param_bool, utility_param_f32, utility_params_value};
 use semio_s_artifact_lowpoly_lowpoly_model::PixelRun;
 use semio_s_artifact_lowpoly_lowpoly_mut_paint::{apply_paint_stroke::ApplyPaintStroke, edit_paint_layer::EditPaintLayer};
 use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
@@ -133,14 +132,6 @@ impl FillSteps {
     }
 }
 
-/// 🛠️ `config` with the app-wide paint tool selected in view state.
-pub fn armed_config<'a>(config: &'a LowpolyConfig, tool: Option<&str>) -> std::borrow::Cow<'a, LowpolyConfig> {
-    match tool {
-        Some(tool) if is_paint_tool(tool) && tool != config.paint_utility => std::borrow::Cow::Owned(LowpolyConfig { paint_utility: tool.to_string(), ..config.clone() }),
-        _ => std::borrow::Cow::Borrowed(config),
-    }
-}
-
 /// 🔍️ The brush size `steps` key presses from `size`: each a quarter larger or smaller, at least one pixel, within 1 to 128.
 pub fn stepped_brush_size(size: f32, steps: i32) -> f32 {
     (0..steps.unsigned_abs().min(64)).fold(size.round().clamp(1.0, 128.0), |size, _| {
@@ -184,14 +175,14 @@ pub fn anchor_edit(config: &LowpolyConfig, object_id: &str, point: [f32; 2]) -> 
 }
 
 /// 🧮️ The tick of `points` (UV, v up) on `object_id` under `config`'s paint utility, brush and active layer.
-pub fn lowpoly_paint_tick(projection: &LowpolySnapshot, config: &LowpolyConfig, object_id: &str, points: &[(f32, f32)]) -> Result<LowpolyPaintTick,Fault> {
+pub fn lowpoly_paint_tick(projection: &LowpolySnapshot, config: &LowpolyConfig, tool: &str, object_id: &str, points: &[(f32, f32)]) -> Result<LowpolyPaintTick,Fault> {
     let unit = |value: f32| if value.is_finite() { value.clamp(0.0, 1.0) } else { 0.5 };
     let Some(object) = projection.objects.iter().find(|object| object.id == object_id) else { return Ok(LowpolyPaintTick::Nothing) };
     let Some(&(u, v)) = points.first() else { return Ok(LowpolyPaintTick::Nothing) };
     let layer_index = config.active_paint_layer as usize;
     let color = [config.paint_color_r, config.paint_color_g, config.paint_color_b, config.paint_color_a];
     for layer in &object.paint_layers { layer.validate_pixels().map_err(|error|Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("lowpoly.paint.invalid-texture"),error.to_string()))?; }
-    Ok(match config.paint_utility.as_str() {
+    Ok(match tool {
         "eyedropper" => {
             let sampled = sample_pixel_from(&composite_layer_pixels(&object.paint_layers, object.texture_side()).map_err(|error|Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("lowpoly.paint.invalid-texture"),error.to_string()))?, unit(u), unit(v)).map_err(|error|Fault::new(semio_plugin::FaultOrigin::App,semio_plugin::FaultCode::new("lowpoly.paint.invalid-texture"),error.to_string()))?;
             LowpolyPaintTick::Sample(LowpolyConfigMutation::SetPaintColor(SetPaintColorEdit { r: sampled[0], g: sampled[1], b: sampled[2], a: sampled[3] }))
@@ -203,7 +194,7 @@ pub fn lowpoly_paint_tick(projection: &LowpolySnapshot, config: &LowpolyConfig, 
             fill_layer(&mut filled, object, config, [unit(u), unit(v)], color)?;
             fill_leaf(object_id, layer_index, &layer.id, &base, &filled).map_or(LowpolyPaintTick::Nothing, LowpolyPaintTick::Leaf)
         }
-        utility => {
+        utility @ ("brush" | "eraser") => {
             if layer_index >= object.paint_layers.len() {
                 return Ok(LowpolyPaintTick::Nothing);
             }
@@ -228,6 +219,7 @@ pub fn lowpoly_paint_tick(projection: &LowpolySnapshot, config: &LowpolyConfig, 
                 LowpolyPaintTick::Leaf(LowpolyMutation::ApplyPaintStroke(stroke))
             }
         }
+        _ => LowpolyPaintTick::Nothing,
     })
 }
 
@@ -239,24 +231,6 @@ fn paint_points(u: Option<f32>, v: Option<f32>, x: Option<f32>, y: Option<f32>, 
     } else {
         sampled
     }
-}
-
-/// 🛠️ The unmounted route of a paint verb (no retained context, so no persisted gesture): a one-shot or a commit at
-/// rest is ONE tool transaction of its tick; a streamed phase needs the retained route's transient.
-fn paint_once(verb: &str, phase: Option<&str>, reason: Option<&str>, object_id: Option<&str>, points: &[(f32, f32)], doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-    if !matches!(GesturePhase::parse(phase, reason), Some(GesturePhase::Once | GesturePhase::Commit)) {
-        return Err(Fault::from("lowpoly.paint.transient-context-required"));
-    }
-    let object_id = object_id.map_or_else(|| resolve_active_object_id(doc.snapshot, cfg.snapshot), str::to_string);
-    let mut tick = lowpoly_paint_tick(doc.snapshot, cfg.snapshot, &object_id, points)?;
-    if let LowpolyPaintTick::Leaf(LowpolyMutation::ApplyPaintStroke(stroke)) = &mut tick {
-        stroke.surface = matches!(verb, "paintAt" | "paintStroke");
-    }
-    Ok(match tick {
-        LowpolyPaintTick::Leaf(leaf) => lowpoly_tool_emit(verb, doc, vec![leaf])?,
-        LowpolyPaintTick::Sample(mutation) => Emit::config(vec![mutation]),
-        LowpolyPaintTick::Nothing => Emit::default(),
-    })
 }
 
 
@@ -287,9 +261,6 @@ pub mod paint_at {
         }
     }
 
-    pub fn handle(payload: &PaintAt, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        paint_once("paintAt", payload.phase.as_deref(), payload.reason.as_deref(), payload.object_id.as_deref(), &payload.points(), doc, cfg)
-    }
 }
 //#endregion 🔖️PaintAt
 
@@ -316,9 +287,6 @@ pub mod paint_stroke {
         }
     }
 
-    pub fn handle(payload: &PaintStroke, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        paint_once("paintStroke", payload.phase.as_deref(), payload.reason.as_deref(), payload.object_id.as_deref(), &payload.points(), doc, cfg)
-    }
 }
 //#endregion 🔖️PaintStroke
 
@@ -345,9 +313,9 @@ pub mod canvas_pointer_down {
         }
 
         /// 📏️ The press dab, or with Shift the line to it from the anchor of the object the press paints.
-        pub fn line_points(&self, snapshot: &LowpolySnapshot, config: &LowpolyConfig) -> Vec<(f32, f32)> {
+        pub fn line_points(&self, snapshot: &LowpolySnapshot, config: &LowpolyConfig, tool: &str) -> Vec<(f32, f32)> {
             let points = self.points();
-            let drawing = self.shift == Some(true) && matches!(config.paint_utility.as_str(), "brush" | "eraser");
+            let drawing = self.shift == Some(true) && matches!(tool, "brush" | "eraser");
             let object_id = self.object_id.clone().unwrap_or_else(|| resolve_active_object_id(snapshot, config));
             match (points.first(), brush_anchor(config, &object_id).filter(|_| drawing)) {
                 (Some(to), Some(from)) => straight_line(from, *to),
@@ -356,9 +324,6 @@ pub mod canvas_pointer_down {
         }
     }
 
-    pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        paint_once("canvasPointerDown", None, None, payload.object_id.as_deref(), &payload.points(), doc, cfg)
-    }
 }
 //#endregion 🔖️CanvasPointerDown
 
@@ -384,9 +349,6 @@ pub mod canvas_pointer_move {
         }
     }
 
-    pub fn handle(_payload: &CanvasPointerMove, _doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        Ok(Emit::default())
-    }
 }
 //#endregion 🔖️CanvasPointerMove
 
@@ -409,9 +371,6 @@ pub mod canvas_pointer_up {
         }
     }
 
-    pub fn handle(_payload: &CanvasPointerUp, _doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        Ok(Emit::default())
-    }
 }
 //#endregion 🔖️CanvasPointerUp
 

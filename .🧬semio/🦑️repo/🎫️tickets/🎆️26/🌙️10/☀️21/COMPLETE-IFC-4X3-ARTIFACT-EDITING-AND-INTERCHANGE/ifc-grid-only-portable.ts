@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,relative,resolve} from "node:path";
+import {gridOnly,identifyGridLines} from "./ifc-grid-only-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts");
+export const scope="ifc-standalone-grid-only";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const before=readFileSync(app,"utf8");
+assert.equal(hash(before),"47de5296cef84979294135bd9f665d249c256fffdaa0e72d6efa72bfe634fdfc");
+const axis=join(root,"axis-preview.ts"),axisBefore=readFileSync(axis,"utf8");
+const updated=gridOnly(before),axisUpdated=identifyGridLines(axisBefore);
+export const updates=new Map([[app,updated],[axis,axisUpdated]]);
+export const plan=[{path:app,before,updated},{path:axis,before:axisBefore,updated:axisUpdated}].map(({path,before,updated})=>({file:relative(process.cwd(),path).replaceAll("\\","/"),before:hash(before),after:hash(updated),bytes:Buffer.byteLength(updated)}));

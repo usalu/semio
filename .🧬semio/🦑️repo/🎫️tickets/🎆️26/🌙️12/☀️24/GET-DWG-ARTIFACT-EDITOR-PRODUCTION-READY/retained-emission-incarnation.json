@@ -1,0 +1,42 @@
+{
+  "constructors": [
+    "admit_original_reserved",
+    "admit_original_emission"
+  ],
+  "fields": [
+    "genesis_committed_incarnation",
+    "archive_committed_incarnation"
+  ],
+  "cases": [
+    {
+      "genesis": null,
+      "archive": null,
+      "published": false,
+      "receipt": null
+    },
+    {
+      "genesis": 7,
+      "archive": null,
+      "published": true,
+      "receipt": 7
+    },
+    {
+      "genesis": null,
+      "archive": 7,
+      "published": true,
+      "receipt": 7
+    },
+    {
+      "genesis": 7,
+      "archive": 7,
+      "published": true,
+      "receipt": null
+    },
+    {
+      "genesis": 7,
+      "archive": null,
+      "published": false,
+      "receipt": null
+    }
+  ]
+}

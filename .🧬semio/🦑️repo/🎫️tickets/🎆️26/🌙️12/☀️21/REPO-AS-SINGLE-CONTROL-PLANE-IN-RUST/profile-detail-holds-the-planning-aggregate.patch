@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⏱️profile/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⏱️profile/🧬️schema/🔣️.json
+@@ -39,7 +39,7 @@
+         "maximumRows": 4096,
+         "maximumDepth": 64,
+         "maximumPhase": 128,
+-        "maximumDetail": 256
++        "maximumDetail": 512
+       }
+     },
+     "Milliseconds": {

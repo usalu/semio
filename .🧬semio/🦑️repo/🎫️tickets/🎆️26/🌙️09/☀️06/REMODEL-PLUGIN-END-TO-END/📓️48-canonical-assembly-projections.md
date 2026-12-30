@@ -1,0 +1,7 @@
+# Canonical assembly projections
+
+The artifact JSON schema now defines RemodelingComponentAssembly, RemodelingComponent and RemodelingComponentInstance using the existing canonical RemodelingMeshChild and Binary64Transport definitions. The TypeScript snapshot schema has matching types, record specifications and a structural parser; GraphQL and proto declare the same values. No assembly field was added to the snapshot. Semantic checks (valid durable child ownership, unique IDs and finite normalized transforms) remain in the Rust assembly validator, not the structural TypeScript parser.
+
+🧪️canonical-assembly-schema.mjs validated the shared real-reference fixture against the authoritative artifact JSON schema with Ajv and checked that a missing mesh is rejected. It failed before the new schema definition and passed afterward. A TypeScript fixture law was authored and the existing Rust law uses the same durable fixture, but neither native nor TypeScript tests were run in this turn.
+
+This closes a type/codec projection gap only. It does not save assemblies in Store. The snapshot and artifact mirror, SQLite projection and readback, native/DSL/Pack serialization, durable child lifetime accounting, sparse/retained diffs, reversible edits, example adoption, and save/reopen need one coordinated change before persistence can be claimed. Model/Viewer and exports must then use those owned definitions.

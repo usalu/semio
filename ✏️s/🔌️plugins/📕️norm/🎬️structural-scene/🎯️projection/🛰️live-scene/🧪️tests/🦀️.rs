@@ -26,9 +26,21 @@ fn ids(delta: &SceneDelta) -> std::collections::BTreeSet<String> {
 fn a_report_maps_onto_the_subject_entities() {
     let evaluation = evaluation_of(&report(&[("m0", 0.64), ("m1", 1.2)]), 7);
     assert_eq!(evaluation.report_seq, 7);
-    assert_eq!(evaluation.of("m0").worst().map(|sample| (sample.check_id.as_str(), sample.utilisation, sample.status)), Some(("m0.bending", 0.64, CheckStatus::Pass)));
+    assert_eq!(evaluation.of("m0").worst().map(|sample| (sample.check_id.as_str(), sample.utilisation, sample.status)), Some(("m0.bending", Some(0.64), CheckStatus::Pass)));
     assert_eq!(evaluation.of("m1").worst().map(|sample| sample.status), Some(CheckStatus::Fail));
     assert!(evaluation.of("m2").checks.is_empty());
+}
+
+#[test]
+fn an_entity_has_no_ratio_when_nothing_was_compared_and_keeps_a_compared_zero() {
+    let mut open = check("m0", 0.0);
+    open.evidence_only = true;
+    let mut compared = report(&[("m1", 0.0)]);
+    compared.push(open);
+    let evaluation = evaluation_of(&compared, 1);
+    assert_eq!(evaluation.of("m0").worst().map(|sample| sample.utilisation), Some(None));
+    assert_eq!(evaluation.of("m0").reported_utilisation(), None);
+    assert_eq!(evaluation.of("m1").reported_utilisation(), Some(0.0));
 }
 
 #[test]

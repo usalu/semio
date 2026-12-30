@@ -1,0 +1,39 @@
+{
+  "manufacturerFile": null,
+  "products": null,
+  "catalogExtensions": null,
+  "editionProfile": null,
+  "correctionAsOf": null,
+  "strictMode": null,
+  "geometry": null,
+  "curves": {
+    "added": [],
+    "removed": [],
+    "modified": [
+      {
+        "key": "curve-kvs",
+        "points": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 50.0,
+            "y": 2.25
+          },
+          {
+            "x": 100.0,
+            "y": 4.5
+          }
+        ]
+      }
+    ]
+  },
+  "limits": null,
+  "statedZeros": {
+    "stated": [],
+    "withdrawn": [
+      "curves[id=curve-kvs].points"
+    ]
+  }
+}

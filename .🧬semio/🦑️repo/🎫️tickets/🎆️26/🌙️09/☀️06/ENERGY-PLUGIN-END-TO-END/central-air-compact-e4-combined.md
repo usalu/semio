@@ -1,0 +1,22 @@
+# Detached Compact and central-air integration on e4eedb829d55
+
+The exact complete-day Compact subset, central-air import and epJSON export, and existing gbXML test isolation are composed in memory against `/Users/ueli/.l/3f08/c/e4eedb829d55`. Apply the following detached patches **in this order** for review or source analysis:
+
+1. `central-air-native-assembly.patch`
+2. `gbxml-test-isolation-draft.patch`
+3. `central-air-export-live-draft.patch`
+4. `compact-exact-detached.patch`
+5. `compact-identity-isolation.patch`
+6. `central-air-compact-joint-tests.patch`
+
+All six apply without product writes. The first four parsed cleanly but exceeded import cfg(test) admission by eight active lines (4008/4000, `20261230T032414245Z-20209-03adot`). The fifth moves the complete pre-existing public schedule-identity test file, including its original scenarios and the new 17 Compact vectors, into an explicit `schedule-identity` integration target; it changes the imports to the same public `import_bytes` API and preserves both literal fixtures. No policy limit or test assertion was removed. The resulting full library cfg(test) closure passes at 24 files, 230486 bytes and 3959/4000 lines; export passes at 30/32 files, 222227 bytes and 2881 lines (`20261230T032839179Z-69464-84lbqw`). The new schedule integration target independently passes admission at one file, 47 lines and two embedded fixtures (`20261230T032535267Z-35838-crbo8n`). The final central-air integration target including cross-owner tests passes at one file, 128 lines and two embedded fixtures (`20261230T032856682Z-72875-1v1qe9`). Production import/export/editor-file-transfer owners passed (`20261230T032548349Z-38302-y47ptj`); the final sixth patch modifies only the integration target.
+
+## Shared schedule and notice ownership
+
+The exact Compact owner first counts case-insensitive names and numeric identities across constants and Compact rows, then filters ambiguity before exact-subset admission and ID assignment. The central-air reader independently requires its availability, setpoint and always-on records to be actual constants; it rejects a graph whose availability is an otherwise valid Compact profile. It also rejects a Compact/constant numeric-ID collision. On failed graph admission no air rows or graph notices are committed or suppressed. On successful graph admission, its notice cleanup targets only exact owned unsupported graph objects and the corresponding ADU reference; it does not remove a separate `epjson.schedule.unsupported-compact` warning.
+
+`central-air-compact-joint-tests.patch` adds source-bound public-import checks for those relationships: a valid Compact used as air availability, an explicit `Schedule 11`/`schedule 011` collision, and an unrelated rejected Compact warning surviving successful graph commit. The tests are **drafts and have not been run as Rust**. An independent Python/SQLite prototype verified the three graph/notice laws (`20261230T032806358Z-63335-bt1ooe`); its exact Compact 17-case SQLite profiles passed, and Ajv independently validated the 17-case fixture plus four malformed structures (`20261230T032559700Z-40631-aticin`). The separate air raw oracle passed 23 cases (`20261230T032559684Z-40628-u0jbuo`), and inverse export passed 17 cases, six staged refusals and 24 nonfinite values (`20261230T032559699Z-40629-71x551`). These are independent models of the contract, not execution of the Rust importer.
+
+The exact Compact subset is intentionally narrow: one whole-year `Through: 12/31`, `For: AllDays`, optional `Interpolate: No`, whole-hour ordered intervals ending at 24:00. Seasonal, weekday, special-day, subhour and interpolated definitions are refused rather than silently rounded or zero-filled. IDF central-air export stays explicitly refused in both public IDF paths; the epJSON output remains strict. See `compact-exact-detached.md` and `central-air-e4-capture-readiness.md` for physical and identity limits.
+
+Native typecheck and execution remain mandatory: run managed focused `schedule-identity`, `central-air-import`, other original epJSON/gbXML integration targets and export/IDF/editor tests after capacity is available. Then compare actual Rust-produced epJSON with the raw graph oracle and EnergyPlus conversion/simulation, verify actual cross-owner warnings and no-download browser behavior, and retest the complete component. The running unmodified e4 host/guest build does not validate these overlays. No Cargo, browser or live Rust mutation was performed here.

@@ -155,7 +155,7 @@ mod interaction_options;
 pub use interaction_options::World3dPickGranularity;
 pub use interaction_options::{
     World3dHighlight, World3dModellingOptions, World3dPickTargets, World3dSection,
-    World3dSectionCap, World3dSubElementStyle,
+    World3dSectionCap, World3dCapColor, World3dSubElementStyle,
 };
 
 #[path = "🧭️overlay-projection/🦀️.rs"]

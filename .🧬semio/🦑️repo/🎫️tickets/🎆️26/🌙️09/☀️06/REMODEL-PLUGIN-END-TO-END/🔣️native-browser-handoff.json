@@ -1,0 +1,113 @@
+{
+  "record": {
+    "version": 1,
+    "owner": "os-dev:local-site-candidate:remodel:react",
+    "variant": "remodel",
+    "path": "/candidate",
+    "receiptSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "nativeCores": [
+      {
+        "pluginId": "remodel",
+        "file": "semio_hub_remodel_component.core.wasm",
+        "path": "/native/semio_hub_remodel_component.core.wasm",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 124
+      }
+    ]
+  },
+  "cases": [
+    {
+      "label": "exact",
+      "accepted": true
+    },
+    {
+      "label": "wrong owner",
+      "record": {
+        "owner": "foreign"
+      },
+      "accepted": false
+    },
+    {
+      "label": "wrong variant",
+      "record": {
+        "variant": "puzzle"
+      },
+      "accepted": false
+    },
+    {
+      "label": "wrong receipt hash",
+      "record": {
+        "receiptSha256": "bad"
+      },
+      "accepted": false
+    },
+    {
+      "label": "wrong companion",
+      "companion": "/wrong",
+      "accepted": false
+    },
+    {
+      "label": "duplicate candidate",
+      "copies": 2,
+      "accepted": false
+    },
+    {
+      "label": "missing Remodel core",
+      "cores": [],
+      "accepted": false
+    },
+    {
+      "label": "duplicate Remodel core",
+      "cores": [
+        {
+          "pluginId": "remodel",
+          "file": "semio_hub_remodel_component.core.wasm",
+          "path": "/native/semio_hub_remodel_component.core.wasm",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 124
+        },
+        {
+          "pluginId": "remodel",
+          "file": "semio_hub_remodel_component.core.wasm",
+          "path": "/native/semio_hub_remodel_component.core.wasm",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 124
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "label": "relative core path",
+      "cores": [
+        {
+          "pluginId": "remodel",
+          "file": "semio_hub_remodel_component.core.wasm",
+          "path": "semio_hub_remodel_component.core.wasm",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 124
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "label": "empty core",
+      "cores": [
+        {
+          "pluginId": "remodel",
+          "file": "semio_hub_remodel_component.core.wasm",
+          "path": "/native/semio_hub_remodel_component.core.wasm",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 0
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "label": "boolean version",
+      "record": {
+        "version": true
+      },
+      "accepted": false
+    }
+  ]
+}

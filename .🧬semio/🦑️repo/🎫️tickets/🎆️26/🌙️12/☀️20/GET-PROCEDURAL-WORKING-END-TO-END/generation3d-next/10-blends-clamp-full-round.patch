@@ -1,0 +1,826 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-law/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-law/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-law/🟦️.test.ts	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-law/🟦️.test.ts	2026-12-22 23:45:30
+@@ -73,6 +73,45 @@
+   }
+ });
+ 
++test("Manifold verifies every adjusted blend volume", () => {
++  for (const row of law.adjusted) {
++    const size = row.solid.size as Vec3;
++    const used = row.used as Operation;
++    let solid = Manifold.cube(size);
++    if (row.edges === "all" && used.kind === "fillet") {
++      const radius = used.radius!;
++      const balls = [0, 1, 2, 3, 4, 5, 6, 7].map((corner) => {
++        const ball = Manifold.sphere(radius, SEGMENTS);
++        const moved = ball.translate(size.map((length, axis) => (corner & (1 << axis) ? length - radius : radius)) as Vec3);
++        ball.delete();
++        return moved;
++      });
++      solid.delete();
++      solid = Manifold.hull(balls);
++      for (const ball of balls) ball.delete();
++    } else {
++      for (const edge of row.edges as { midpoint: Vec3 }[]) {
++        const tool = cutter(size, edge.midpoint, used);
++        const next = solid.subtract(tool);
++        solid.delete();
++        tool.delete();
++        solid = next;
++      }
++    }
++    expect(Math.abs(solid.volume() - row.volume) / row.volume, `${row.id}: ${solid.volume()} vs ${row.volume}`).toBeLessThan(1e-4);
++    solid.delete();
++  }
++});
++
++test("Every adjustment carries English and German text", () => {
++  for (const row of law.adjusted)
++    for (const line of row.adjustments) {
++      const [english, german] = line.slice(line.indexOf(": ") + 2).split(" / ");
++      expect(english?.length ?? 0, row.id).toBeGreaterThan(0);
++      expect(german?.length ?? 0, row.id).toBeGreaterThan(0);
++    }
++});
++
+ test("The variable section touches every rolling ball without entering one", () => {
+   for (const [start, end, length] of [[0.1, 0.5, 2], [0.2, 0.6, 2], [0.2, 0.6, 1]] as const) {
+     const slope = (end - start) / length;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-law/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-law/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-law/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-law/🦀️.rs	2026-12-22 23:46:00
+@@ -3,7 +3,9 @@
+ 
+ use super::super::*;
+ use super::*;
+-use semio_framework_3d_brep_offset::blend::BlendRefusal;
++use semio_framework_3d_brep_construction::staged::drive_solid;
++use semio_framework_3d_brep_offset::blend::{BlendJob, BlendRefusal};
++use semio_framework_3d_brep_representation::topology::EntityRef;
+ use serde_json::Value;
+ 
+ const LAW: &str = include_str!("../🧫️fixtures/🎨️blend-law/🔣️.json");
+@@ -62,35 +64,39 @@
+         .collect()
+ }
+ 
+-/// 🎨️ Runs a row's blend on its selected edges.
+-fn blend(kernel: &mut Brep, row: &Value) -> Result<GeometryHandle, BrepError> {
++/// 🎨️ Runs a row's blend on its selected edges and returns what it says it adjusted.
++fn blend(kernel: &mut Brep, row: &Value) -> Result<(GeometryHandle, Vec<String>), BrepError> {
+     let shape = solid(kernel, &row["solid"]);
+     let selected = edges(kernel, &shape, &row["edges"]);
+     let operation = &row["operation"];
+-    match operation["kind"].as_str().unwrap() {
+-        "fillet" => kernel.fillet_edges_sync(&shape, &selected, number(&operation["radius"])),
+-        "filletVariable" => kernel.fillet_variable_sync(&shape, &selected, number(&operation["radiusStart"]), number(&operation["radiusEnd"])),
+-        _ => {
+-            let solid = kernel.native.solid_id(&shape)?;
+-            let ids = kernel.scoped_solid_edges(solid, &selected)?;
+-            let x = kernel.extraction(&[&shape])?;
+-            let stage = semio_framework_3d_brep_offset::blend::BlendJob::chamfer(&x.body, x.solid(solid)?, &x.edges(&ids)?, number(&operation["first"]), number(&operation["second"])).map_err(|error| map_err(&error))?;
+-            let job = Brep::admit(Planned { extraction: x, stage: Box::new(stage) }, false);
+-            Ok(kernel.finish_operation_job_sync(job)?.remove(0))
+-        }
++    let solid = kernel.native.solid_id(&shape)?;
++    let ids = kernel.scoped_solid_edges(solid, &selected)?;
++    let mut x = kernel.extraction(&[&shape])?;
++    let (solid, ids) = (x.solid(solid)?, x.edges(&ids)?);
++    let mut job = match operation["kind"].as_str().unwrap() {
++        "fillet" => BlendJob::fillet(&x.body, solid, &ids, number(&operation["radius"])),
++        "filletVariable" => BlendJob::variable_fillet(&x.body, solid, &ids, number(&operation["radiusStart"]), number(&operation["radiusEnd"])),
++        _ => BlendJob::chamfer(&x.body, solid, &ids, number(&operation["first"]), number(&operation["second"])),
+     }
++    .map_err(|error| map_err(&error))?;
++    let out = drive_solid(&mut job, &mut x.body, &mut OpRecorder::new()).map_err(|error| map_err(&error))?;
++    let map = kernel.native.body.absorb(&x.body, &[EntityRef::Solid(out)], x.base);
++    Ok((kernel.native.register_solid(map.solids[&out]), job.adjustments().iter().map(ToString::to_string).collect()))
+ }
+ 
+ #[test]
+ fn every_accepted_blend_has_its_analytic_volume() {
+-    for row in law()["accepted"].as_array().unwrap() {
++    let law = law();
++    for row in law["accepted"].as_array().unwrap().iter().chain(law["adjusted"].as_array().unwrap()) {
+         let mut kernel = Brep::new();
+-        let out = blend(&mut kernel, row).unwrap_or_else(|error| panic!("{}: {error}", row["id"]));
++        let (out, adjustments) = blend(&mut kernel, row).unwrap_or_else(|error| panic!("{}: {error}", row["id"]));
+         let expected = number(&row["volume"]);
+         let volume = kernel.volume_sync(&out).unwrap();
+         assert!((volume - expected).abs() < 1e-3 * expected, "{}: {volume} vs {expected}", row["id"]);
+         let report: Value = serde_json::from_str(&kernel.validate_sync(&out).unwrap()).unwrap();
+         assert_eq!(report["ok"].as_bool(), Some(true), "{}: {report}", row["id"]);
++        let expected: Vec<&str> = row["adjustments"].as_array().map_or_else(Vec::new, |lines| lines.iter().map(|line| line.as_str().unwrap()).collect());
++        assert_eq!(adjustments, expected, "{}", row["id"]);
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-law/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-law/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-law/🔣️.json	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-law/🔣️.json	2026-12-22 23:45:30
+@@ -10,15 +10,19 @@
+     {"id": "fillet-blind-bored-plate", "solid": {"size": [4, 3, 1], "bores": [{"center": [2, 1.5], "radius": 0.5, "from": -1, "to": 0.6}]}, "edges": [{"midpoint": [0, 0, 0.5]}, {"midpoint": [0, 3, 0.5]}, {"midpoint": [4, 0, 0.5]}, {"midpoint": [4, 3, 0.5]}], "operation": {"kind": "fillet", "radius": 0.3}, "volume": 11.451504440784614},
+     {"id": "variable-through-bored-plate", "solid": {"size": [4, 3, 1], "bores": [{"center": [2, 1.5], "radius": 0.5, "from": -1, "to": 2}]}, "edges": [{"midpoint": [0, 0, 0.5]}], "operation": {"kind": "filletVariable", "radiusStart": 0.2, "radiusEnd": 0.6}, "volume": 11.179220231677057},
+     {"id": "fillet-clear-of-corner-bore", "solid": {"size": [4, 3, 1], "bores": [{"center": [0.6, 0.6], "radius": 0.3, "from": -1, "to": 2}]}, "edges": [{"midpoint": [0, 0, 0.5]}], "operation": {"kind": "fillet", "radius": 0.3}, "volume": 11.697942495882689},
+-    {"id": "fillet-top-edge-clear-of-blind-bore", "solid": {"size": [4, 3, 1], "bores": [{"center": [0.4, 1.5], "radius": 0.2, "from": -1, "to": 0.9}]}, "edges": [{"midpoint": [0, 1.5, 1]}], "operation": {"kind": "fillet", "radius": 0.15}, "volume": 11.872417040500094}
++    {"id": "fillet-top-edge-clear-of-blind-bore", "solid": {"size": [4, 3, 1], "bores": [{"center": [0.4, 1.5], "radius": 0.2, "from": -1, "to": 0.9}]}, "edges": [{"midpoint": [0, 1.5, 1]}], "operation": {"kind": "fillet", "radius": 0.15}, "volume": 11.872417040500094},
++    {"id": "fillet-full-round-side", "solid": {"size": [2, 2, 0.5], "bores": []}, "edges": [{"midpoint": [1, 0, 0]}, {"midpoint": [1, 0, 0.5]}], "operation": {"kind": "fillet", "radius": 0.25}, "volume": 1.946349540849362}
+   ],
++  "adjusted": [
++    {"id": "fillet-all-thin-plate", "solid": {"size": [2, 2, 0.5], "bores": []}, "edges": "all", "operation": {"kind": "fillet", "radius": 0.4}, "used": {"kind": "fillet", "radius": 0.25}, "volume": 1.7794984694978735, "adjustments": ["blend.amount-clamped: The radius or distance 0.4 does not fit: 0.25, the largest that fits, was used (edges: 12) / Der Radius oder Abstand 0.4 passt nicht: 0.25, der größtmögliche Wert, wurde verwendet (Kanten: 12)"]},
++    {"id": "fillet-all-cube-to-sphere", "solid": {"size": [2, 2, 2], "bores": []}, "edges": "all", "operation": {"kind": "fillet", "radius": 1.5}, "used": {"kind": "fillet", "radius": 1}, "volume": 4.1887902047863905, "adjustments": ["blend.amount-clamped: The radius or distance 1.5 does not fit: 1, the largest that fits, was used (edges: 12) / Der Radius oder Abstand 1.5 passt nicht: 1, der größtmögliche Wert, wurde verwendet (Kanten: 12)"]},
++    {"id": "chamfers-cross-on-face", "solid": {"size": [2, 3, 2], "bores": []}, "edges": [{"midpoint": [0, 1.5, 2]}, {"midpoint": [2, 1.5, 2]}], "operation": {"kind": "chamfer", "first": 1.2, "second": 1.2}, "used": {"kind": "chamfer", "first": 1, "second": 1}, "volume": 9, "adjustments": ["blend.amount-clamped: The radius or distance 1.2 does not fit: 1, the largest that fits, was used (edges: 2) / Der Radius oder Abstand 1.2 passt nicht: 1, der größtmögliche Wert, wurde verwendet (Kanten: 2)"]},
++    {"id": "chamfer-second-distance-past-face", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "chamfer", "first": 0.2, "second": 5}, "used": {"kind": "chamfer", "first": 0.08, "second": 2}, "volume": 7.84, "adjustments": ["blend.amount-clamped: The radius or distance 0.2 and 5 does not fit: 0.08 and 2, the largest that fits, was used (edges: 1) / Der Radius oder Abstand 0.2 und 5 passt nicht: 0.08 und 2, der größtmögliche Wert, wurde verwendet (Kanten: 1)"]}
++  ],
+   "refused": [
+     {"id": "fillet-into-through-bore", "solid": {"size": [4, 3, 1], "bores": [{"center": [0.6, 0.6], "radius": 0.3, "from": -1, "to": 2}]}, "edges": [{"midpoint": [0, 0, 0.5]}], "operation": {"kind": "fillet", "radius": 1.0}, "refusal": "blend.hole-in-blend-region"},
+     {"id": "fillet-into-blind-bore", "solid": {"size": [4, 3, 1], "bores": [{"center": [0.4, 1.5], "radius": 0.2, "from": -1, "to": 0.9}]}, "edges": [{"midpoint": [0, 1.5, 1]}], "operation": {"kind": "fillet", "radius": 0.7}, "refusal": "blend.hole-in-blend-region"},
+     {"id": "fillet-hole-rim", "solid": {"size": [4, 3, 1], "bores": [{"center": [2, 1.5], "radius": 0.5, "from": -1, "to": 2}]}, "edges": [{"rimAt": 1}], "operation": {"kind": "fillet", "radius": 0.1}, "refusal": "blend.hole-rim-unsupported"},
+-    {"id": "fillet-wider-than-face", "solid": {"size": [2, 2, 0.5], "bores": []}, "edges": "all", "operation": {"kind": "fillet", "radius": 0.4}, "refusal": "blend.blends-overlap"},
+-    {"id": "chamfers-cross-on-face", "solid": {"size": [2, 3, 2], "bores": []}, "edges": [{"midpoint": [0, 1.5, 2]}, {"midpoint": [2, 1.5, 2]}], "operation": {"kind": "chamfer", "first": 1.2, "second": 1.2}, "refusal": "blend.blends-overlap"},
+-    {"id": "chamfer-second-distance-past-face", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "chamfer", "first": 0.2, "second": 5}, "refusal": "blend.blends-overlap"},
+     {"id": "chamfer-first-distance-nan", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "chamfer", "first": "nan", "second": 0.1}, "refusal": "blend.amount-not-positive"},
+     {"id": "chamfer-second-distance-negative", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "chamfer", "first": 0.1, "second": -0.1}, "refusal": "blend.amount-not-positive"},
+     {"id": "variable-end-radius-nan", "solid": {"size": [2, 2, 2], "bores": []}, "edges": [{"midpoint": [0, 0, 1]}], "operation": {"kind": "filletVariable", "radiusStart": 0.1, "radiusEnd": "nan"}, "refusal": "blend.amount-not-positive"},
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-22 23:46:00
+@@ -14,14 +14,64 @@
+ }
+ 
+ /// 🎨️ Everything the assembly mints, keyed so both faces of a shared edge reach the same entity.
++/// Vertices and edges are welded by position, so faces a blend consumes leave no doubled or
++/// zero-length entity behind; a flag says an edge runs against the curve that asked for it.
++#[derive(Default)]
+ pub(super) struct Minted {
+-    pub(super) vertices: BTreeMap<VertexId, VertexId>,
++    vertices: Vec<(Pnt3, VertexId)>,
++    welded: Vec<EdgeId>,
+     pub(super) edges: BTreeMap<EdgeId, EdgeId>,
+     pub(super) ranges: BTreeMap<EdgeId, (f64, f64)>,
+-    pub(super) tangency: BTreeMap<(EdgeId, usize), EdgeId>,
+-    pub(super) ends: BTreeMap<(EdgeId, usize), EdgeId>,
++    pub(super) tangency: BTreeMap<(EdgeId, usize), (EdgeId, bool)>,
++    pub(super) ends: BTreeMap<(EdgeId, usize), (EdgeId, bool)>,
+ }
+ 
++/// 🎨️ A curve's midpoint and travel direction over `range`.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn middle(curve: &Curve3, range: (f64, f64)) -> (Pnt3, Vec3) {
++    let t = 0.5 * (range.0 + range.1);
++    (curve.eval(t), curve.d1(t) * (range.1 - range.0).signum())
++}
++
++impl Minted {
++    /// 🎨️ The result vertex at `point`, minted on first use.
++    pub(super) fn vertex(&mut self, body: &mut Body, point: Pnt3, rec: &mut OpRecorder) -> VertexId {
++        if let Some((_, id)) = self.vertices.iter().find(|(at, _)| at.distance(point) <= WELD) {
++            return *id;
++        }
++        let id = make_vertex(body, point, Tol::DEFAULT, rec);
++        self.vertices.push((point, id));
++        id
++    }
++
++    /// 🎨️ The result edge running over `range` of `curve`: `None` when it has vanished, the edge
++    /// already there when one coincides with it.
++    pub(super) fn edge(&mut self, body: &mut Body, curve: &Curve3, stored: Option<Curve3Id>, range: (f64, f64), [v0, v1]: [VertexId; 2], rec: &mut OpRecorder) -> Option<(EdgeId, bool)> {
++        let (point, tangent) = middle(curve, range);
++        if v0 == v1 && body.vertices.get(v0).is_some_and(|v| v.position.distance(point) <= WELD) {
++            return None;
++        }
++        for &id in &self.welded {
++            let Some(edge) = body.edges.get(id) else { continue };
++            if (edge.v0, edge.v1) != (v0, v1) && (edge.v0, edge.v1) != (v1, v0) {
++                continue;
++            }
++            let Some(other) = body.curves3.get(edge.curve) else { continue };
++            let (there, along) = middle(other, edge.range);
++            if there.distance(point) <= WELD {
++                return Some((id, along.dot(tangent) < 0.0));
++            }
++        }
++        let curve_id = match stored {
++            Some(id) => id,
++            None => body.curves3.insert(curve.clone()),
++        };
++        let id = make_edge(body, curve_id, range, v0, v1, Tol::DEFAULT, rec);
++        self.welded.push(id);
++        Some((id, false))
++    }
++}
++
+ /// 🎨️ Shifts each member's p-curve by whole periods so the ring is CONTINUOUS in the face's own
+ /// `(u, v)`, chaining every member's start onto its predecessor's end.
+ ///
+@@ -118,12 +168,14 @@
+     pub(super) minted: Minted,
+     pub(super) faces: Vec<FaceId>,
+     plan: Plan,
++    adjustments: Vec<BlendAdjustment>,
+ }
+ 
+ impl BlendJob {
+     /// 🎨️ Plans a constant-radius fillet of `edges` of `solid` after validating the request.
+     pub fn fillet(body: &Body, solid: SolidId, edges: &[EdgeId], radius: f64) -> Result<Self, KernelError> {
+-        validate_blend_request(body, solid, edges, radius)?;
++        require_amounts(&[radius])?;
++        validate_blend_request(body, solid, edges)?;
+         Self::plan(body, solid, edges, BlendSpec::Fillet(radius))
+     }
+ 
+@@ -131,7 +183,7 @@
+     /// sharing a vertex have no exact corner and are refused.
+     pub fn variable_fillet(body: &Body, solid: SolidId, edges: &[EdgeId], r0: f64, r1: f64) -> Result<Self, KernelError> {
+         require_amounts(&[r0, r1])?;
+-        validate_blend_request(body, solid, edges, r0.max(r1))?;
++        validate_blend_request(body, solid, edges)?;
+         let mut reached = BTreeSet::new();
+         for edge in edges.iter().collect::<BTreeSet<_>>() {
+             let ent = body.edges.get(*edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
+@@ -146,7 +198,7 @@
+     /// 🎨️ Plans an asymmetric chamfer of `edges` of `solid` after validating the request.
+     pub fn chamfer(body: &Body, solid: SolidId, edges: &[EdgeId], d1: f64, d2: f64) -> Result<Self, KernelError> {
+         require_amounts(&[d1, d2])?;
+-        validate_blend_request(body, solid, edges, d1.min(d2))?;
++        validate_blend_request(body, solid, edges)?;
+         Self::plan(body, solid, edges, BlendSpec::Chamfer(d1, d2))
+     }
+ 
+@@ -177,11 +229,76 @@
+             ("corner-faces", incident.len()),
+             ("assemble", 1),
+         ]);
+-        let minted = Minted { vertices: BTreeMap::new(), edges: BTreeMap::new(), ranges: BTreeMap::new(), tangency: BTreeMap::new(), ends: BTreeMap::new() };
+-        Ok(Self { spec, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan })
++        let minted = Minted::default();
++        Ok(Self { spec, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments: Vec::new() })
+     }
+-}
+ 
++    /// 🔧️ What the job changed so far; final once it is done.
++    pub fn adjustments(&self) -> &[BlendAdjustment] {
++        &self.adjustments
++    }
++
++    /// 🎨️ Builds the patch of one selected edge.
++    fn patch(&mut self, body: &Body, edge: EdgeId) -> Result<(), KernelError> {
++        self.patches.insert(edge, build_patch(body, edge, &self.solid_faces, self.spec)?);
++        Ok(())
++    }
++
++    /// 🎨️ Classifies the corner at one reached vertex.
++    fn corner(&mut self, body: &Body, index: usize) -> Result<(), KernelError> {
++        let (vertex, here) = &self.incident[index];
++        self.corners.insert(*vertex, build_corner(body, *vertex, here, &self.patches, &self.solid_faces, self.spec)?);
++        Ok(())
++    }
++
++    /// 📏️ The factor on the amounts at which the tightest straight edge just vanishes, when one is
++    /// shorter than nothing: every length here is linear in the amounts.
++    fn excess(&self, body: &Body) -> Result<Option<f64>, KernelError> {
++        let position = |vertex: VertexId| body.vertices.get(vertex).map(|v| v.position).ok_or_else(|| KernelError::MissingEntity("vertex".into()));
++        let mut lengths = Vec::new();
++        for (&edge, patch) in self.patches.iter().filter(|(_, patch)| !patch.closed) {
++            let [start, end] = patch.end_vertex;
++            let along = position(end)? - position(start)?;
++            for i in 0..2 {
++                if let Curve3::Line { dir, .. } = patch.tangency(i) {
++                    let at = |vertex: VertexId| self.corners[&vertex].runs[&(edge, patch.faces[i])];
++                    lengths.push((along.norm(), (at(end) - at(start)) * dir.dot(along).signum() * dir.norm()));
++                }
++            }
++        }
++        for &edge in &self.carried {
++            let ent = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
++            let Some(Curve3::Line { dir, .. }) = body.curves3.get(ent.curve) else { continue };
++            if !self.corners.contains_key(&ent.v0) && !self.corners.contains_key(&ent.v1) {
++                continue;
++            }
++            let params = carried_params(body, edge, &self.corners, &self.solid_faces)?;
++            let span = ent.range.1 - ent.range.0;
++            lengths.push((span.abs() * dir.norm(), (params[1] - params[0]) * span.signum() * dir.norm()));
++        }
++        Ok(lengths.into_iter().filter(|(full, left)| *left < WELD && full - left > WELD).map(|(full, left)| full / (full - left)).reduce(f64::min))
++    }
++
++    /// 📏️ Reduces amounts that run past an edge or a face to the largest that fits.
++    fn fit(&mut self, body: &Body) -> Result<(), KernelError> {
++        let requested = self.spec.amounts();
++        for _ in 0..4 {
++            let Some(factor) = self.excess(body)?.filter(|factor| (factor - 1.0).abs() > 1e-12) else { break };
++            self.spec = self.spec.scaled(factor);
++            for index in 0..self.selected.len() {
++                self.patch(body, self.selected[index])?;
++            }
++            for index in 0..self.incident.len() {
++                self.corner(body, index)?;
++            }
++        }
++        let used = self.spec.amounts();
++        if (0..2).any(|i| requested[i] - used[i] > 1e-6 * requested[i]) {
++            self.adjustments.push(BlendAdjustment::AmountClamped { requested, used, edges: self.selected.len() });
++        }
++        Ok(())
++    }
++
+ impl StagedOperation for BlendJob {
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
+@@ -190,13 +307,12 @@
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("blend job already finished".into()))?;
+         match unit.phase {
+-            PATCHES => {
+-                let edge = self.selected[unit.index];
+-                self.patches.insert(edge, build_patch(body, edge, &self.solid_faces, self.spec)?);
+-            }
++            PATCHES => self.patch(body, self.selected[unit.index])?,
+             CORNERS => {
+-                let (vertex, here) = &self.incident[unit.index];
+-                self.corners.insert(*vertex, build_corner(body, *vertex, here, &self.patches, &self.solid_faces, self.spec)?);
++                self.corner(body, unit.index)?;
++                if unit.index + 1 == self.incident.len() {
++                    self.fit(body)?;
++                }
+             }
+             TRIM => {
+                 let edge = self.selected[unit.index];
+@@ -209,7 +325,7 @@
+                 let corner = self.corners.get_mut(&self.incident[unit.index].0).expect("corner built before minting");
+                 let points: Vec<(FaceId, Pnt3)> = corner.points.iter().map(|(f, p)| (*f, *p)).collect();
+                 for (face, point) in points {
+-                    let id = make_vertex(body, point, Tol::DEFAULT, rec);
++                    let id = self.minted.vertex(body, point, rec);
+                     corner.verts.insert(face, id);
+                 }
+             }
+@@ -218,30 +334,31 @@
+                 let edge = self.selected[unit.index];
+                 let patch = &self.patches[&edge];
+                 for i in 0..2 {
+-                    let curve_id = body.curves3.insert(patch.tangency(i));
+                     let v0 = self.corners[&patch.end_vertex[0]].verts[&patch.faces[i]];
+                     let v1 = self.corners[&patch.end_vertex[1]].verts[&patch.faces[i]];
+-                    let fresh = make_edge(body, curve_id, patch.run[i], v0, v1, Tol::DEFAULT, rec);
+-                    self.minted.tangency.insert((edge, i), fresh);
++                    if let Some(fresh) = self.minted.edge(body, &patch.tangency(i), None, patch.run[i], [v0, v1], rec) {
++                        self.minted.tangency.insert((edge, i), fresh);
++                    }
+                 }
+                 for slot in 0..2 {
+                     if patch.closed && slot == 1 {
+-                        let seam = self.minted.ends[&(edge, 0)];
+-                        self.minted.ends.insert((edge, 1), seam);
++                        if let Some(&seam) = self.minted.ends.get(&(edge, 0)) {
++                            self.minted.ends.insert((edge, 1), seam);
++                        }
+                         continue;
+                     }
+                     let (curve, range) = patch.end_curve(slot);
+-                    let curve_id = body.curves3.insert(curve);
+                     let v0 = self.corners[&patch.end_vertex[slot]].verts[&patch.faces[0]];
+                     let v1 = self.corners[&patch.end_vertex[slot]].verts[&patch.faces[1]];
+-                    let fresh = make_edge(body, curve_id, range, v0, v1, Tol::DEFAULT, rec);
+-                    self.minted.ends.insert((edge, slot), fresh);
++                    if let Some(fresh) = self.minted.edge(body, &curve, None, range, [v0, v1], rec) {
++                        self.minted.ends.insert((edge, slot), fresh);
++                    }
+                 }
+             }
+-            FACES => self.faces.push(rebuild_face(body, self.face_order[unit.index], &self.patches, &self.corners, &self.minted, rec)?),
++            FACES => self.faces.extend(rebuild_face(body, self.face_order[unit.index], &self.patches, &self.corners, &self.minted, rec)?),
+             PATCH_FACES => {
+                 let edge = self.selected[unit.index];
+-                self.faces.push(build_patch_face(body, edge, &self.patches[&edge], &self.minted, rec)?);
++                self.faces.extend(build_patch_face(body, edge, &self.patches[&edge], &self.minted, rec)?);
+             }
+             CORNER_FACES => {
+                 let vertex = self.incident[unit.index].0;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/✅️blend-validation-and-geometry/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/✅️blend-validation-and-geometry/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/✅️blend-validation-and-geometry/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/✅️blend-validation-and-geometry/🦀️.rs	2026-12-22 23:45:30
+@@ -39,41 +39,15 @@
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn min_adjacent_edge_length(body: &Body, edge: EdgeId) -> Result<f64, KernelError> {
+-    let ent = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
+-    let mut min_len = f64::INFINITY;
+-    for vid in [ent.v0, ent.v1] {
+-        for adj in body.vertex_edges(vid) {
+-            if adj == edge {
+-                continue;
+-            }
+-            let len = edge_length(body, adj)?;
+-            if len > 0.0 {
+-                min_len = min_len.min(len);
+-            }
+-        }
+-    }
+-    if !min_len.is_finite() {
+-        return Err(KernelError::InvalidInput("edge has no measurable adjacent edges".into()));
+-    }
+-    Ok(min_len)
+-}
+-
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn validate_blend_request(body: &Body, solid: SolidId, edges: &[EdgeId], amount: f64) -> Result<(), KernelError> {
++pub(super) fn validate_blend_request(body: &Body, solid: SolidId, edges: &[EdgeId]) -> Result<(), KernelError> {
+     require_solid(body, solid)?;
+     if edges.is_empty() {
+         return Err(KernelError::InvalidInput("blend requires at least one edge".into()));
+     }
+-    require_amounts(&[amount])?;
+     let solid_edges = solid_edge_set(body, solid);
+     for &edge in edges {
+         if !solid_edges.contains(&edge) {
+             return Err(KernelError::MissingEntity(format!("edge {edge:?} is not on solid")));
+-        }
+-        let min_adj = min_adjacent_edge_length(body, edge)?;
+-        if amount >= min_adj {
+-            return Err(KernelError::InvalidInput(format!("blend amount {amount} must be smaller than min adjacent edge length {min_adj}")));
+         }
+     }
+     Ok(())
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs	2026-12-22 23:45:30
+@@ -21,7 +21,7 @@
+     let along = position(ends[1])? - position(ends[0])?;
+     for i in 0..2 {
+         if let Curve3::Line { dir, .. } = patch.tangency(i) {
+-            if (at(&ends, 1, i) - at(&ends, 0, i)) * dir.dot(along).signum() <= 1e-9 {
++            if (at(&ends, 1, i) - at(&ends, 0, i)) * dir.dot(along).signum() < -WELD {
+                 return Err(BlendRefusal::BlendsOverlap.into());
+             }
+         }
+@@ -32,7 +32,7 @@
+     let mut run = [(0.0, 0.0); 2];
+     for (i, entry) in run.iter_mut().enumerate() {
+         let (lo, hi) = (at(&ends, 0, i), at(&ends, 1, i));
+-        if hi - lo <= 1e-9 {
++        if hi - lo < -WELD {
+             return Err(BlendRefusal::BlendsOverlap.into());
+         }
+         *entry = (lo, hi);
+@@ -67,38 +67,48 @@
+     })
+ }
+ 
++/// 🎨️ The parameters an unblended edge keeps once the corners at its ends have pulled them back.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub(super) fn carried_params(body: &Body, edge: EdgeId, corners: &BTreeMap<VertexId, Corner>, solid_faces: &BTreeSet<FaceId>) -> Result<[f64; 2], KernelError> {
++    let ent = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
++    let curve = body.curves3.get(ent.curve).ok_or_else(|| KernelError::MissingEntity("curve".into()))?;
++    let mut params = [ent.range.0, ent.range.1];
++    for (slot, original) in [ent.v0, ent.v1].into_iter().enumerate() {
++        if let Some(corner) = corners.get(&original) {
++            let point = corner.points[&blended_face_of(body, edge, corner, solid_faces)?];
++            params[slot] = curve_param_at(curve, point, ent.range).ok_or_else(|| KernelError::Operation("blend: a shortened endpoint is not on its own edge".into()))?;
++        }
++    }
++    Ok(params)
++}
++
+ /// 🎨️ Carries one unblended edge over into the result, shortened wherever a corner pulled one of
+-/// its ends back, with fresh vertices so the input solid stays intact.
++/// its ends back, with fresh vertices so the input solid stays intact. An edge shortened to nothing
++/// is left out.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub(super) fn mint_carried_edge(body: &mut Body, edge: EdgeId, corners: &BTreeMap<VertexId, Corner>, solid_faces: &BTreeSet<FaceId>, minted: &mut Minted, rec: &mut OpRecorder) -> Result<(), KernelError> {
+-    let ent = body.edges.get(edge).unwrap().clone();
+-    let curve = body.curves3.get(ent.curve).unwrap().clone();
++    let ent = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?.clone();
++    let curve = body.curves3.get(ent.curve).ok_or_else(|| KernelError::MissingEntity("curve".into()))?.clone();
++    let params = carried_params(body, edge, corners, solid_faces)?;
+     let originals = [ent.v0, ent.v1];
+-    let mut params = [ent.range.0, ent.range.1];
+     let mut verts = originals;
+     for slot in 0..2 {
+         if let Some(corner) = corners.get(&originals[slot]) {
+-            let face = blended_face_of(body, edge, corner, solid_faces)?;
+-            let point = corner.points[&face];
+-            params[slot] = curve_param_at(&curve, point, ent.range).ok_or_else(|| KernelError::Operation("blend: a shortened endpoint is not on its own edge".into()))?;
+-            verts[slot] = corner.verts[&face];
++            verts[slot] = corner.verts[&blended_face_of(body, edge, corner, solid_faces)?];
+             continue;
+         }
+-        if !minted.vertices.contains_key(&originals[slot]) {
+-            let position = body.vertices.get(originals[slot]).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
+-            let fresh = make_vertex(body, position, Tol::DEFAULT, rec);
+-            minted.vertices.insert(originals[slot], fresh);
+-        }
+-        verts[slot] = minted.vertices[&originals[slot]];
++        let position = body.vertices.get(originals[slot]).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
++        verts[slot] = minted.vertex(body, position, rec);
+     }
+     let span = ent.range.1 - ent.range.0;
+-    if originals.iter().any(|vertex| corners.contains_key(vertex)) && (params[1] - params[0]) * span <= 1e-9 * span.abs() {
++    if originals.iter().any(|vertex| corners.contains_key(vertex)) && (params[1] - params[0]) * span.signum() < -WELD {
+         return Err(BlendRefusal::BlendsOverlap.into());
+     }
+     let range = (params[0], params[1]);
+-    let fresh = make_edge(body, ent.curve, range, verts[0], verts[1], Tol::DEFAULT, rec);
+-    minted.edges.insert(edge, fresh);
+-    minted.ranges.insert(edge, range);
++    if let Some((fresh, _)) = minted.edge(body, &curve, Some(ent.curve), range, verts, rec) {
++        minted.edges.insert(edge, fresh);
++        minted.ranges.insert(edge, range);
++    }
+     Ok(())
+ }
+ 
+@@ -117,15 +127,32 @@
+ /// other edge is carried over (its p-curve reused verbatim, its parameter range remapped where a
+ /// corner shortened it), and a partially blended vertex splices in the blend's end curve.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn rebuild_face(body: &mut Body, face: FaceId, patches: &BTreeMap<EdgeId, Patch>, corners: &BTreeMap<VertexId, Corner>, minted: &Minted, rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
++pub(super) fn rebuild_face(body: &mut Body, face: FaceId, patches: &BTreeMap<EdgeId, Patch>, corners: &BTreeMap<VertexId, Corner>, minted: &Minted, rec: &mut OpRecorder) -> Result<Option<FaceId>, KernelError> {
+     let fd = body.faces.get(face).ok_or_else(|| KernelError::MissingEntity("face".into()))?.clone();
+     let surface = body.surfaces.get(fd.surface).unwrap().clone();
+     let outer = fd.outer.ok_or_else(|| KernelError::Operation("blend: face has no outer loop".into()))?;
+     let mut members = rebuild_ring(body, face, &surface, outer, patches, corners, minted)?;
+     let mut holes = fd.inners.iter().map(|&ring| rebuild_ring(body, face, &surface, ring, patches, corners, minted)).collect::<Result<Vec<_>, _>>()?;
+-    Ok(attach_with_pcurves(body, fd.surface, &mut members, &mut holes, fd.flipped, rec))
++    if vanished(&members) {
++        return Ok(None);
++    }
++    Ok(Some(attach_with_pcurves(body, fd.surface, &mut members, &mut holes, fd.flipped, rec)))
+ }
+ 
++/// 🎨️ Whether a face's outer ring encloses nothing: no edge left, or one edge there and back.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn vanished(members: &[Member]) -> bool {
++    members.is_empty() || (members.len() == 2 && members[0].edge == members[1].edge)
++}
++
++/// 🎨️ A face's use of a minted blend edge, with the p-curve of that edge's own curve.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn blend_member(body: &Body, surface: &Surface, (edge, reversed): (EdgeId, bool), forward: bool) -> Result<Member, KernelError> {
++    let ent = body.edges.get(edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
++    let curve = body.curves3.get(ent.curve).ok_or_else(|| KernelError::MissingEntity("curve".into()))?;
++    Ok(Member { edge, forward: forward != reversed, pcurve: blend_pcurve(surface, curve, ent.range)?, prange: ent.range })
++}
++
+ /// 🎨️ The members of one boundary ring of `face` after surgery — its outer loop or a hole's.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn rebuild_ring(body: &Body, face: FaceId, surface: &Surface, ring: LoopId, patches: &BTreeMap<EdgeId, Patch>, corners: &BTreeMap<VertexId, Corner>, minted: &Minted) -> Result<Vec<Member>, KernelError> {
+@@ -136,11 +163,10 @@
+         let end_vertex = body.coedge_endpoints(cid).map(|(_, b)| b).ok_or_else(|| KernelError::Operation("blend: broken coedge".into()))?;
+         if let Some(patch) = patches.get(&coedge.edge) {
+             let i = patch.faces.iter().position(|f| *f == face).ok_or_else(|| KernelError::Operation("blend: a patch does not know its own face".into()))?;
+-            let curve = patch.tangency(i);
+-            let pcurve = blend_pcurve(surface, &curve, patch.run[i])?;
+-            members.push(Member { edge: minted.tangency[&(patch.edge, i)], forward: !patch_tangency_forward(patch, i), pcurve, prange: patch.run[i] });
+-        } else {
+-            let range = minted.ranges[&coedge.edge];
++            if let Some(&fresh) = minted.tangency.get(&(patch.edge, i)) {
++                members.push(blend_member(body, surface, fresh, !patch_tangency_forward(patch, i))?);
++            }
++        } else if let Some(&range) = minted.ranges.get(&coedge.edge) {
+             let original = body.edges.get(coedge.edge).map(|e| e.range).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
+             let pcurve_id = coedge.pcurve.ok_or_else(|| KernelError::Operation("blend: the input solid has a coedge without a p-curve".into()))?;
+             let pcurve = body.curves2.get(pcurve_id).ok_or_else(|| KernelError::MissingEntity("pcurve".into()))?.clone();
+@@ -150,9 +176,9 @@
+             if corner.cap == Some(face) {
+                 let patch = &patches[&corner.corner_edges[0]];
+                 let slot = usize::from(patch.end_vertex[1] == end_vertex);
+-                let (curve, range) = patch.end_curve(slot);
+-                let pcurve = blend_pcurve(surface, &curve, range)?;
+-                members.push(Member { edge: minted.ends[&(patch.edge, slot)], forward: !patch_end_forward(patch, slot), pcurve, prange: range });
++                if let Some(&fresh) = minted.ends.get(&(patch.edge, slot)) {
++                    members.push(blend_member(body, surface, fresh, !patch_end_forward(patch, slot))?);
++                }
+             }
+         }
+     }
+@@ -187,21 +213,22 @@
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn build_patch_face(body: &mut Body, edge: EdgeId, patch: &Patch, minted: &Minted, rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
++pub(super) fn build_patch_face(body: &mut Body, edge: EdgeId, patch: &Patch, minted: &Minted, rec: &mut OpRecorder) -> Result<Option<FaceId>, KernelError> {
+     let surface = patch.surface.clone();
+-    let surface_id = body.surfaces.insert(surface.clone());
+-    let tangency = |i: usize| (minted.tangency[&(edge, i)], patch_tangency_forward(patch, i), patch.tangency(i), patch.run[i]);
+-    let end = |slot: usize| {
+-        let (curve, range) = patch.end_curve(slot);
+-        (minted.ends[&(edge, slot)], patch_end_forward(patch, slot), curve, range)
+-    };
++    let tangency = |i: usize| (minted.tangency.get(&(edge, i)), patch_tangency_forward(patch, i));
++    let end = |slot: usize| (minted.ends.get(&(edge, slot)), patch_end_forward(patch, slot));
+     let entries = if patch.ring_is_ccw() { [tangency(0), end(1), tangency(1), end(0)] } else { [end(0), tangency(1), end(1), tangency(0)] };
+     let mut members = Vec::with_capacity(4);
+-    for (edge_id, forward, curve, range) in entries {
+-        let pcurve = blend_pcurve(&surface, &curve, range)?;
+-        members.push(Member { edge: edge_id, forward, pcurve, prange: range });
++    for (fresh, forward) in entries {
++        if let Some(&fresh) = fresh {
++            members.push(blend_member(body, &surface, fresh, forward)?);
++        }
+     }
+-    Ok(attach_with_pcurves(body, surface_id, &mut members, &mut [], false, rec))
++    if vanished(&members) {
++        return Ok(None);
++    }
++    let surface_id = body.surfaces.insert(surface);
++    Ok(Some(attach_with_pcurves(body, surface_id, &mut members, &mut [], false, rec)))
+ }
+ 
+ /// 🎨️ Builds the corner face from the three end curves meeting at a fully blended vertex, chaining
+@@ -211,31 +238,26 @@
+ pub(super) fn build_corner_face(body: &mut Body, vertex: VertexId, corner: &Corner, patches: &BTreeMap<EdgeId, Patch>, minted: &Minted, rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
+     let surface = corner.corner_surface.clone().expect("corner face has a surface");
+     let surface_id = body.surfaces.insert(surface.clone());
+-    let mut pending: Vec<(EdgeId, bool, Curve3, (f64, f64), VertexId, VertexId)> = Vec::new();
++    let mut pending: Vec<(Member, VertexId, VertexId)> = Vec::new();
+     for &edge in &corner.corner_edges {
+         let patch = &patches[&edge];
+         let slot = usize::from(patch.end_vertex[1] == vertex);
+-        let id = minted.ends[&(edge, slot)];
+-        let forward = !patch_end_forward(patch, slot);
+-        let ent = body.edges.get(id).unwrap();
+-        let (from, to) = if forward { (ent.v0, ent.v1) } else { (ent.v1, ent.v0) };
+-        let (curve, range) = patch.end_curve(slot);
+-        pending.push((id, forward, curve, range, from, to));
++        let Some(&fresh) = minted.ends.get(&(edge, slot)) else { continue };
++        let member = blend_member(body, &surface, fresh, !patch_end_forward(patch, slot))?;
++        let ent = body.edges.get(member.edge).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
++        let (from, to) = if member.forward { (ent.v0, ent.v1) } else { (ent.v1, ent.v0) };
++        pending.push((member, from, to));
+     }
+     let mut ordered = vec![pending.remove(0)];
+     while !pending.is_empty() {
+-        let tail = ordered.last().unwrap().5;
+-        let index = pending.iter().position(|entry| entry.4 == tail).ok_or_else(|| KernelError::Operation("blend: the corner's end curves do not form a ring".into()))?;
++        let tail = ordered.last().unwrap().2;
++        let index = pending.iter().position(|entry| entry.1 == tail).ok_or_else(|| KernelError::Operation("blend: the corner's end curves do not form a ring".into()))?;
+         ordered.push(pending.remove(index));
+     }
+-    if ordered.first().unwrap().4 != ordered.last().unwrap().5 {
++    if ordered.first().unwrap().1 != ordered.last().unwrap().2 {
+         return Err(KernelError::Operation("blend: the corner ring does not close".into()));
+     }
+-    let mut members = Vec::with_capacity(ordered.len());
+-    for (id, forward, curve, range, _, _) in ordered {
+-        let pcurve = blend_pcurve(&surface, &curve, range)?;
+-        members.push(Member { edge: id, forward, pcurve, prange: range });
+-    }
++    let mut members: Vec<Member> = ordered.into_iter().map(|(member, _, _)| member).collect();
+     Ok(attach_with_pcurves(body, surface_id, &mut members, &mut [], false, rec))
+ }
+ // #endregion 🔖️Surgery
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🕳️hole-clearance/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🕳️hole-clearance/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🕳️hole-clearance/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🕳️hole-clearance/🦀️.rs	2026-12-22 23:45:30
+@@ -82,7 +82,7 @@
+         }
+         holes.push((body.curves3.get(edge.curve).ok_or_else(|| KernelError::MissingEntity("curve".into()))?, edge.range));
+     }
+-    if holes.is_empty() {
++    if holes.is_empty() || (!patch.closed && (patch.run[0].1 - patch.run[0].0).abs() <= WELD) {
+         return Ok(());
+     }
+     let clear = if patch.closed {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-22 23:45:30
+@@ -2,6 +2,50 @@
+ 
+ use super::*;
+ 
++/// 🔧️ What a blend changed so that the request still has a result.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum BlendAdjustment {
++    AmountClamped { requested: [f64; 2], used: [f64; 2], edges: usize },
++}
++
++impl BlendAdjustment {
++    /// 🔖️ Stable language-neutral identifier.
++    pub const fn code(self) -> &'static str {
++        match self {
++            Self::AmountClamped { .. } => "blend.amount-clamped",
++        }
++    }
++
++    /// 🌍️ What was adjusted, in English and German.
++    pub fn text(self) -> (String, String) {
++        match self {
++            Self::AmountClamped { requested, used, edges } => (
++                format!("The radius or distance {} does not fit: {}, the largest that fits, was used (edges: {edges})", amounts(requested, "and"), amounts(used, "and")),
++                format!("Der Radius oder Abstand {} passt nicht: {}, der größtmögliche Wert, wurde verwendet (Kanten: {edges})", amounts(requested, "und"), amounts(used, "und")),
++            ),
++        }
++    }
++}
++
++impl std::fmt::Display for BlendAdjustment {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        let (english, german) = self.text();
++        write!(formatter, "{}: {english} / {german}", self.code())
++    }
++}
++
++/// 🔢️ A length as a report shows it, free of rounding noise.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn amount(value: f64) -> String {
++    format!("{}", (value * 1e9).round() / 1e9)
++}
++
++/// 🔢️ One amount, or both when they differ.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn amounts([first, second]: [f64; 2], and: &str) -> String {
++    if first == second { amount(first) } else { format!("{} {and} {}", amount(first), amount(second)) }
++}
++
+ /// 🚫️ Why a fillet or chamfer was refused.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum BlendRefusal {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-22 23:45:30
+@@ -19,6 +19,10 @@
+ //! graph that feeds one solid into several blend nodes keeps working and `validate_body` stays
+ //! silent over the whole body.
+ //!
++//! A radius or distance that reaches past a face consumes it (a full round): vanished edges and faces
++//! are left out and coinciding edges become one. A larger amount is reduced to the largest that fits
++//! and reported as a [`BlendAdjustment`].
++//!
+ //! Holes and pockets (faces with inner loops) are carried over unchanged when they stay clear of every
+ //! blended region ([`hole_clearance`]); their own rims are not blended.
+ //!
+@@ -37,8 +41,7 @@
+ use {semio_framework_3d_brep_construction::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+ use crate::exact_pcurve;
+ use semio_framework_3d_brep_construction::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
+-use semio_framework_3d_brep_queries::mass_properties::edge_length;
+-use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
++use semio_framework_3d_brep_representation::arena::{ArenaId, CoedgeId, Curve3Id, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::curve_ops::{interpolate_curve, ParamMethod};
+ use semio_framework_3d_brep_curve::{Curve2, Curve3};
+@@ -62,10 +65,12 @@
+ /// 🎨️ Direction/parallelism threshold for the analytic preconditions (parallel axes, perpendicular
+ /// normals, degenerate dihedrals).
+ const DIR_EPS: f64 = 1e-9;
++/// 🎨️ Points this close are one vertex of the result, and a blended edge no longer than this has vanished.
++const WELD: f64 = 1e-7;
+ 
+ #[path = "🚫️refusal/🦀️.rs"]
+ mod refusal;
+-pub use refusal::BlendRefusal;
++pub use refusal::{BlendAdjustment, BlendRefusal};
+ 
+ #[path = "✅️blend-validation-and-geometry/🦀️.rs"]
+ mod blend_validation_and_geometry;
+@@ -92,7 +97,7 @@
+ 
+ #[path = "🔪️face-surgery/🦀️.rs"]
+ mod face_surgery;
+-use face_surgery::{build_corner_face, build_patch_face, mint_carried_edge, rebuild_face, trim_patch};
++use face_surgery::{build_corner_face, build_patch_face, carried_params, mint_carried_edge, rebuild_face, trim_patch};
+ 
+ #[path = "🕳️hole-clearance/🦀️.rs"]
+ mod hole_clearance;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:45:30
+@@ -2,7 +2,7 @@
+ use std::f64::consts::PI;
+ 
+ use semio_framework_3d_brep_construction::primitives::{make_box, make_cylinder};
+-use semio_framework_3d_brep_queries::mass_properties::{solid_signed_volume, solid_surface_area, solid_volume};
++use semio_framework_3d_brep_queries::mass_properties::{edge_length, solid_signed_volume, solid_surface_area, solid_volume};
+ use semio_framework_3d_brep_validation::validate_body;
+ 
+ /// 🧪 Chord tolerance for a solid whose boundary is a FULL circle: the mass-properties integrator
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-22 23:46:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-22 23:45:30
+@@ -15,6 +15,23 @@
+ }
+ 
+ impl BlendSpec {
++    /// 🎨️ The two amounts of the spec, a fillet's radius twice.
++    pub(super) fn amounts(&self) -> [f64; 2] {
++        match *self {
++            BlendSpec::Fillet(r) => [r, r],
++            BlendSpec::VariableFillet(a, b) | BlendSpec::Chamfer(a, b) => [a, b],
++        }
++    }
++
++    /// 🎨️ The same blend with every amount multiplied by `factor`.
++    pub(super) fn scaled(&self, factor: f64) -> Self {
++        match *self {
++            BlendSpec::Fillet(r) => BlendSpec::Fillet(r * factor),
++            BlendSpec::VariableFillet(a, b) => BlendSpec::VariableFillet(a * factor, b * factor),
++            BlendSpec::Chamfer(a, b) => BlendSpec::Chamfer(a * factor, b * factor),
++        }
++    }
++
+     pub(super) fn fillet_radius(&self) -> Option<f64> {
+         match self {
+             BlendSpec::Fillet(r) => Some(*r),

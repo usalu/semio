@@ -1,0 +1,6 @@
+[
+  { "move": "surface", "opened": 0 },
+  { "move": "other", "opened": 1 },
+  { "move": "owner", "opened": 0 },
+  { "move": "none", "opened": 1 }
+]

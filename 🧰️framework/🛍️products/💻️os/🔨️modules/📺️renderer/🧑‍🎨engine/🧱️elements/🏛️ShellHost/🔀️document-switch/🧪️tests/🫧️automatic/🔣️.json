@@ -1,6 +1,7 @@
 {
   "inputs": [
     { "kind": "blur", "action": "hostEvent", "args": { "kind": "blur" }, "admission": "drop" },
+    { "kind": "mounted board blur during undo", "action": "hostEvent", "args": { "windowId": "block2d-board", "kind": "blur" }, "admission": "drop" },
     { "kind": "lost capture", "action": "hostEvent", "args": { "kind": "captureLost" }, "admission": "drop" },
     { "kind": "a retiring pane", "action": "hostEvent", "args": { "kind": "retiring" }, "admission": "drop" },
     { "kind": "pointer leave", "action": "worldSurfaceLeave", "args": {}, "admission": "drop" },

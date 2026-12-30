@@ -1,5 +1,6 @@
 //! 🎛️ Typed controls of the norm inspector: unit tables, locale-aware number parsing and one control per field kind. See [`super`].
 
+use super::scalar_text;
 use crate::*;
 
 //#region 📏️Units
@@ -193,10 +194,21 @@ impl FieldView {
 
     /// 🎛️ The fixed arguments of [`Self::verb`]; the control adds the new `value`. A bulk edit names the collection, the row ids (one per line) and the field, which the command bridge expands to one write per row.
     pub fn args(&self) -> UiAssemblyResult<UiValue> {
-        match &self.bulk {
-            None => set_args(&self.path),
-            Some(target) => action_args_map(vec![("collection", ui_value_text(&target.collection)?), ("ids", ui_value_text(target.ids.join("\n"))?), ("field", ui_value_text(&target.field)?)]),
-        }
+        action_args_map(self.fixed_args()?)
+    }
+
+    /// 🎯️ [`Self::args`] with the picked `value`, for a row that commits on a click instead of a control that adds its own value.
+    pub fn args_with(&self, value: &str) -> UiAssemblyResult<UiValue> {
+        let mut args = self.fixed_args()?;
+        args.push(("value", ui_value_text(value)?));
+        action_args_map(args)
+    }
+
+    fn fixed_args(&self) -> UiAssemblyResult<Vec<(&'static str, UiValue)>> {
+        Ok(match &self.bulk {
+            None => vec![("path", ui_value_text(&self.path)?)],
+            Some(target) => vec![("collection", ui_value_text(&target.collection)?), ("ids", ui_value_text(target.ids.join("\n"))?), ("field", ui_value_text(&target.field)?)],
+        })
     }
 
     /// 🚧️ Localized refusal naming the hard range in display units.
@@ -245,10 +257,6 @@ fn finish<B: HasBase + Into<BuiltNode>>(builder: B, name: &str) -> UiAssemblyRes
     Ok(built(builder))
 }
 
-fn set_args(path: &str) -> UiAssemblyResult<UiValue> {
-    action_args_map(vec![("path", ui_value_text(path)?)])
-}
-
 fn number_input(field: &FieldView, si: Option<f64>, unit: &UnitDisplay, row_id: &str, controller_id: &'static str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let mut input = ui::input(InputKind::Number).try_id(format!("{row_id}.input")).map_err(|_| ui_error("ui.node.id"))?.display_factor(unit.factor).precision(field.precision).placeholder(norm_ui_label(chrome("empty", "leer", locale))?);
     if let Some(step) = field.step {
@@ -291,27 +299,73 @@ fn slider(field: &FieldView, si: f64, unit: &UnitDisplay, row_id: &str, controll
     finish(bind_change(slider, controller_id, field.verb(), field.args()?)?, &field.labelled()).map(Some)
 }
 
-fn select_of(value: &str, options: &[FieldOption], row_id: &str, name: &str, field: &FieldView, controller_id: &'static str) -> UiAssemblyResult<BuiltNode> {
-    let mut select = ui::select(ui_text(value)?).try_id(format!("{row_id}.select")).map_err(|_| ui_error("ui.node.id"))?;
-    let mut seen = false;
-    for option in options.iter().take(31) {
-        seen |= option.value == value;
-        select = select.try_item(ui_text(&option.value)?, norm_ui_label(&option.label)?).map_err(|_| ui_error("ui.select.item"))?;
+/// 🔽️ The entries a select shows for `options` and the options it has no room for: a select is a fixed list of [`REFERENCE_SELECT_ITEMS_MAX`](semio_plugin::REFERENCE_SELECT_ITEMS_MAX) entries on the wire, and the stored value keeps one of them even when no option names it.
+pub fn select_entries<'a>(options: &'a [FieldOption], current: &'a str) -> (Vec<(&'a str, &'a str)>, usize) {
+    let entry = |option: &'a FieldOption| (option.value.as_str(), option.label.as_str());
+    let mut entries: Vec<(&str, &str)> = options.iter().take(semio_plugin::REFERENCE_SELECT_ITEMS_MAX).map(entry).collect();
+    if !current.is_empty() && entries.iter().all(|(value, _)| *value != current) {
+        entries.truncate(semio_plugin::REFERENCE_SELECT_ITEMS_MAX - 1);
+        entries.push(options.iter().find(|option| option.value == current).map_or((current, current), entry));
     }
-    if !seen && !value.is_empty() {
-        select = select.try_item(ui_text(value)?, norm_ui_label(value)?).map_err(|_| ui_error("ui.select.item"))?;
+    let missing = options.iter().filter(|option| entries.iter().all(|(value, _)| *value != option.value)).count();
+    (entries, missing)
+}
+
+/// 🔑️ The key of the list a picker opens when a select has no room for its options.
+pub fn choice_list_key(row_id: &str) -> String {
+    format!("{row_id}.choices")
+}
+
+/// 🪟️ Whether the host can open the list of the row `row_id` from where the render stands: it addresses a list by its window path, which a view context carries up to [`VIEW_CONTEXT_IDENTIFIER_CHARS`](semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS) characters.
+fn list_opens(row_id: &str, windows: &TreeWindows<'_>) -> bool {
+    windows.path_of(&choice_list_key(row_id)).chars().count() <= semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS
+}
+
+/// 📜️ Whether the picker of `field` is a windowed list of tree rows instead of a select, so its row carries it as a child row.
+pub fn opens_choice_list(field: &FieldView, value: &semio_framework_value::DslValue, row_id: &str, windows: &TreeWindows<'_>) -> bool {
+    let (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }) = &field.control else { return false };
+    !field.read_only && select_entries(options, &scalar_text(value)).1 > 0 && list_opens(row_id, windows)
+}
+
+/// 🎚️ The control of a picker: a select while every option fits it, otherwise the framework's windowed list over all of them. A list the host cannot address stays a select, followed by a row that says how many options are missing.
+fn picker(current: &str, options: &[FieldOption], row_id: &str, field: &FieldView, controller_id: &'static str, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<Vec<BuiltNode>> {
+    let name = field.labelled();
+    let (entries, missing) = select_entries(options, current);
+    if missing > 0 && list_opens(row_id, windows) {
+        let label = norm_ui_label(format!("{name} · {} {}", options.len(), chrome("choices", "Auswahlmöglichkeiten", locale)))?;
+        let rows: Vec<(String, String)> = options.iter().map(|option| (option.value.clone(), option.label.clone())).collect();
+        return Ok(vec![semio_plugin::reference_picker_item(windows, &choice_list_key(row_id), label, current, &rows, |value| norm_action(controller_id, field.verb(), Some(field.args_with(value)?)))?]);
     }
-    finish(bind_change(select, controller_id, field.verb(), field.args()?)?, name)
+    let mut select = ui::select(ui_text(current)?).try_id(format!("{row_id}.select")).map_err(|_| ui_error("ui.node.id"))?;
+    for (value, label) in entries {
+        select = select.try_item(ui_text(value)?, norm_ui_label(label)?).map_err(|_| ui_error("ui.select.item"))?;
+    }
+    let mut nodes = vec![finish(bind_change(select, controller_id, field.verb(), field.args()?)?, &name)?];
+    if missing > 0 {
+        let label = format!("{}: {missing}", chrome("Choices not shown", "Nicht gezeigte Auswahlmöglichkeiten", locale));
+        let reason = chrome("The ids of the enclosing rows are too long to open the full list. Shorten them to reach every choice.", "Die Kennungen der umgebenden Zeilen sind zu lang, um die ganze Liste zu öffnen. Kürzere Kennungen machen jede Auswahl erreichbar.", locale);
+        nodes.push(tree_item_desc(format!("{row_id}.missing"), norm_ui_label(label)?, Some(reason))?);
+    }
+    Ok(nodes)
+}
+
+/// 🔤️ The label a picker shows for the current `value`, whether the leaf stores text, a number or a yes/no value; `None` for an unset leaf, a value no option names and every other control.
+pub fn picked_label(field: &FieldView, value: &semio_framework_value::DslValue) -> Option<String> {
+    let (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }) = &field.control else { return None };
+    let token = scalar_text(value);
+    options.iter().find(|option| !token.is_empty() && option.value == token).map(|option| option.label.clone())
 }
 
 fn readonly_value(field: &FieldView, value: &semio_framework_value::DslValue, locale: Locale) -> String {
     use semio_framework_value::DslValue;
+    if let Some(label) = picked_label(field, value) {
+        return label;
+    }
     match (&field.control, value) {
         (_, DslValue::Null) if field.bulk.is_some() => mixed_label(matches!(locale, Locale::De)).to_owned(),
         (_, DslValue::Null) => chrome("empty", "leer", locale),
         (FieldControl::Quantity { unit }, DslValue::Number(number)) => format_quantity_text(number.as_f64(), unit, field.precision, locale),
         (FieldControl::Int, DslValue::Number(number)) => format_number(number.as_f64(), 0, locale),
-        (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }, DslValue::String(raw)) => options.iter().find(|option| option.value == *raw).map(|option| option.label.clone()).unwrap_or_else(|| raw.clone()),
         (_, DslValue::String(raw)) => raw.clone(),
         (_, DslValue::Bool(on)) => if *on { chrome("Yes", "Ja", locale) } else { chrome("No", "Nein", locale) },
         (_, DslValue::Number(number)) => format_number(number.as_f64(), field.precision, locale),
@@ -319,8 +373,8 @@ fn readonly_value(field: &FieldView, value: &semio_framework_value::DslValue, lo
     }
 }
 
-/// 🎛️ The controls of one field row for its current document value (several for a slider-backed quantity).
-pub fn field_controls(field: &FieldView, value: &semio_framework_value::DslValue, row_id: &str, controller_id: &'static str, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
+/// 🎛️ The controls of one field row for its current document value (several for a slider-backed quantity); `windows` are the tree windows of the body the row stands in, which a long picker opens its list through.
+pub fn field_controls(field: &FieldView, value: &semio_framework_value::DslValue, row_id: &str, controller_id: &'static str, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<Vec<BuiltNode>> {
     use semio_framework_value::DslValue;
     if field.read_only {
         return Ok(vec![tree_item_desc(format!("{row_id}.readonly"), norm_ui_label(chrome("Read only", "Schreibgeschützt", locale))?, Some(readonly_value(field, value, locale)))?]);
@@ -355,8 +409,7 @@ pub fn field_controls(field: &FieldView, value: &semio_framework_value::DslValue
             nodes.push(finish(bind_change(toggle, controller_id, field.verb(), field.args()?)?, &name)?);
         }
         (FieldControl::Choice(options), value) | (FieldControl::EntityRef { options, .. }, value) => {
-            let current = if let DslValue::String(raw) = value { raw.as_str() } else { "" };
-            nodes.push(select_of(current, options, row_id, &name, field, controller_id)?);
+            nodes.extend(picker(&scalar_text(value), options, row_id, field, controller_id, locale, windows)?);
         }
         (FieldControl::Text, value) => {
             let current = if let DslValue::String(raw) = value { raw.as_str() } else { "" };

@@ -1,0 +1,7 @@
+# Component commit receipt
+
+The authored shared schema is `🧰️framework/🔨️modules/🖱️ui/🎬️scene/🧬️schema/🤝️component-commit-receipt/🔣️.json`, with neutral changed/unchanged/removed and stale-gesture cases in `🧪️tests/🎯️component-receipt/🔣️.json`. The sequence is a window-session gesture sequence, not a document or GPU version. All owner, transaction, mesh and document identities are opaque strings. The 1,024 member maximum matches the native world interaction object capacity.
+
+The standalone React classifier verifies the exact owner, gesture and sequence; complete unique per-instance source membership; valid changed or unchanged result identities; and the observed committed document plus each resulting mesh revision. A different gesture is stale; a removed or inconsistent member refuses the group; an unobserved document or result remains pending. It is not connected to the existing visual barrier and cannot activate grouped interaction. The eventual producer must emit the receipt only after the actual transaction commit, including explicit unchanged members; cancellation/refusal and the receipt ownership lifecycle remain to be integrated across native and React.
+
+Focused Bun tests validate the fixture with independent Ajv and exercise the real classifier. The missing-reader run failed 20261229T135729382Z-76842-g215j2; a malformed-member regression failed 20261229T135810915Z-80907-zzhefa and passed with all six cases in 20261229T135833101Z-83088-msk3tc. No native producer, GPU integration, or browser acceptance was run.

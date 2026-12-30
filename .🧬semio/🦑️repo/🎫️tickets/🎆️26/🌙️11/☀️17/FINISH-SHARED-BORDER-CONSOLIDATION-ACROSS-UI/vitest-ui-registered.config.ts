@@ -9,6 +9,7 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: [resolve(root, "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧹️react-environment/🟦️.ts")],
     include: [
+    "🎯️targets/⚛️react/bars.test.tsx",
     "keyboard.test.tsx",
     "🎨️styling/🧪️tests/🌈️computed-color-mix/🟦️.ts",
     "🎨️styling/🧪️tests/🧪️generated-freshness/🟦️.ts",

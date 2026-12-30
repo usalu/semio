@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-materials/en1995/mutation/change-panel-load-duration/schema.json",
+  "title": "ChangePanelLoadDuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "panelId",
+    "newValue"
+  ],
+  "properties": {
+    "panelId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Panel",
+          "de": "Tafel"
+        },
+        "description": {
+          "en": "The panel this mutation addresses.",
+          "de": "Das Element, das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "panel"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newValue": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-materials/en1995/snapshot.json#/$defs/LoadDurationClass",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Load-duration class",
+          "de": "Klasse der Lasteinwirkungsdauer"
+        },
+        "description": {
+          "en": "Class of the action of shortest duration in the design load q_d (EN 1995-1-1 3.1.3(2)): permanent, long, medium, short or instantaneous (Table 2.1).",
+          "de": "Klasse der Einwirkung kürzester Dauer in der Bemessungslast q_d (EN 1995-1-1 3.1.3(2)): permanent (ständig), long (lang), medium (mittel), short (kurz) oder instantaneous (sehr kurz) nach EN 1995-1-1 Tabelle 2.1."
+        },
+        "group": "fields",
+        "order": 20
+      }
+    }
+  }
+}

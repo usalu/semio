@@ -24,8 +24,8 @@
           "de": "Luftkreislauf"
         },
         "description": {
-          "en": "The air loop this mutation changes, by id.",
-          "de": "Luftkreislauf, den diese Mutation ändert, per ID."
+          "en": "The air loop this mutation changes, by id. Remove the central-air design before changing this setting.",
+          "de": "Luftkreislauf, den diese Mutation ändert, per ID. Entfernen Sie vor dieser Änderung die zentrale Lüftungsauslegung."
         },
         "ref": {
           "kind": "airLoop"
@@ -88,7 +88,13 @@
         "level": "warning",
         "code": "mutation.no-op",
         "message": "The air loop already carries this design supply air flow value."
+      },
+      "referenced": {
+        "level": "error",
+        "code": "mutation.target-referenced",
+        "message": "Remove the central-air design before changing this setting."
       }
-    }
+    },
+    "guardAirDesign": "loop-id"
   }
 }

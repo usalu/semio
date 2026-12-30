@@ -1,0 +1,79 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🧪️tests/🟦️.ts
+@@ -17,7 +17,7 @@
+ import {findWorkspaceRoot,type ScriptInvocation} from "../../../../../../🧭️routing/🟦️.ts";
+ import {validateJsonSchemaSubset} from "../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ 
+-function maintenanceMethods(){const methods:ts.ArrowFunction[]=[];for(const path of["../../../🧱️fixed/🟦️.ts"]){const file=ts.createSourceFile(path,readFileSync(new URL(path,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);const visit=(node:ts.Node)=>{if(ts.isPropertyAssignment(node)&&node.name.getText(file)==="withExclusiveMaintenance"&&ts.isArrowFunction(node.initializer))methods.push(node.initializer);ts.forEachChild(node,visit);};visit(file);}return methods;}
++function maintenanceMethods(){const methods:ts.ArrowFunction[]=[];for(const path of["../../../🍎️image/🟦️.ts","../../../🧹️cleanup/🎛️command/🟦️.ts","../../../🧱️fixed/🟦️.ts"]){const file=ts.createSourceFile(path,readFileSync(new URL(path,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);const visit=(node:ts.Node)=>{if(ts.isPropertyAssignment(node)&&node.name.getText(file)==="withExclusiveMaintenance"&&ts.isArrowFunction(node.initializer))methods.push(node.initializer);ts.forEachChild(node,visit);};visit(file);}return methods;}
+ 
+ test("closed maintenance results agree with independent Ajv and SQLite lifetime outcomes",()=>{
+  const validate=new Ajv({strict:true}).compile(schema.definitions.ImageMaintenanceResult),db=new Database(":memory:");
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📎️existing/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📎️existing/🟦️.ts
+@@ -93,4 +93,4 @@
+ registerIsolatedBuildTestV1(import.meta.path,"existing-only fixed open never creates an absent backing",{bodyMilliseconds:30000,scope:{kind:"body"}},checkpoint=>withBuildTestInvocationV1(async original=>{
+  const scratch=realpathSync(mkdtempSync(join(hermeticScratchRootV1("native-build")!,"ea-"))),directory=join(scratch,"missing"),leaseDirectory=join(scratch,"l");mkdirSync(leaseDirectory);
+  try{const control=createIssuedResourceControlV1(original,"cache:existing-absent",20000);try{await openExistingNativeFixedPlatformV1({directory,leaseDirectory,filesystemBytes:fixture.filesystemBytes,maximumPhysicalBytes:fixture.maximumPhysicalBytes,control});}catch(error){expect(existsSync(directory)).toBe(false);checkpoint();throw error;}throw Error("Absent backing was accepted");}finally{rmSync(scratch,{recursive:true,force:true});}
+-}),/Existing published fixed backing required/u);
++}),/Existing active directory partition required/u);
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📥️release/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📥️release/🟦️.ts
+@@ -8,7 +8,7 @@
+ import corpus from "./🔣️.json";
+ test("persistent Native receiver release retains undefined and frozen primary failures",async()=>{
+  const text=readFileSync(new URL("../../../🎛️command/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("receiver.ts",text,ts.ScriptTarget.Latest,true),entry=tree.statements.find((row):row is ts.FunctionDeclaration=>ts.isFunctionDeclaration(row)&&row.name?.text==="openPersistentNativeImageBodyV1"),releaseDeclaration=tree.statements.find((row):row is ts.FunctionDeclaration=>ts.isFunctionDeclaration(row)&&row.name?.text==="releaseFailedPersistentReader");if(!entry?.body||!releaseDeclaration)throw Error("Actual canonical persistent receiver required");const operations:ts.CallExpression[]=[];const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="withIssuedResourceOperationV1")operations.push(node);ts.forEachChild(node,visit);};visit(entry);expect(operations).toHaveLength(1);const operation=operations[0]!,callback=operation.arguments[1]!;expect(operation.arguments[0]!.getText(tree)).toBe("workControl");expect(ts.isArrowFunction(callback)&&callback.modifiers?.some(row=>row.kind===ts.SyntaxKind.AsyncKeyword)).toBe(true);const platform=entry.body.statements.find((row):row is ts.IfStatement=>ts.isIfStatement(row)&&row.expression.getText(tree)==='process.platform!=="darwin"');expect(platform).toBeDefined();expect(platform!.getStart(tree)).toBeLessThan(operation.getStart(tree));expect(platform!.thenStatement.getText(tree)).toContain("macOS persistent Native receiver unavailable on this platform");const source=ts.transpileModule("const persistentOpenOperationV1="+callback.getText(tree)+";\n"+releaseDeclaration.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.None}}).outputText,validate=new Ajv({strict:true}).compile(schema),db=new Database(":memory:");
+- try{for(const row of corpus.cases){expect(validate(row)).toBe(true);const primary=row.primary==="undefined"?undefined:Object.freeze(Error("opening-primary")),release=Error("release-secondary"),control=Object.freeze({name:"modeled Source completion port"}),options=Object.freeze({directory:"/owned",leaseDirectory:"/leases",control}),receiver={options,openLifetime:()=>async()=>{},incomingControl:control,role:"mounted",stage:"reserved",parents:new Map(),observations:0};let observations=0,releases=0;const guard={release:()=>{releases++;throw release;}},bindings={Object,process,join,options,receiver,directory:options.directory,workControl:control,preparationControl:undefined,existingOnly:undefined,nativeImageRootV1:(path:string)=>join(path,"m"),requireNativeImageEnvelopeV1:()=>{},requireArtifactDescriptorClosureV1:()=>{},requireIssuedResourceControlRefinementV1:()=>{},requireMaterializedPathV1:(path:string)=>path,persistentReceivers:new Set([receiver]),receiverSchema:{definitions:{Protocol:{const:{maximumReceivers:32}}}},persistentParents:()=>new Map(),withIssuedResourceOperationV1:async(_control:unknown,body:()=>Promise<unknown>)=>body(),persistentGuard:async(_receiver:unknown,mode:string)=>row.location==="cleanup"&&mode==="shared"?{release:()=>{releases++;}}:guard,inspectPersistentReceiver:async()=>{observations++;if(row.location==="cleanup"&&observations===1)return"absent";throw primary;},withAcceptedPhysicalCleanupV1:async(_control:unknown,_request:unknown,body:(cleanup:object,control:object)=>Promise<unknown>)=>body({},control),beginAcceptedPhysicalCleanupV1:async()=>{},recordPersistentReleaseFailure:()=>{},acceptResourceLeaseCleanupV1:()=>({}),holdsExclusiveInTaskV1:()=>false,requireResourceLeaseWriterProofV1:()=>{},captureResourceLeaseWriterProofV1:()=>({}),resourceLeasePathV1:(directory:string,resource:string)=>join(directory,resource),closeNativeImageBorrowerV1:async()=>{},owners:new WeakMap()};const open=new Function(...Object.keys(bindings),source+";return persistentOpenOperationV1;")(...Object.values(bindings));let caught=false,actual:unknown;try{await open();}catch(error){caught=true;actual=error;}expect(caught).toBe(true);expect(actual).toBe(primary);expect(releases).toBeGreaterThan(0);const oracle=db.query("SELECT ?1='primary' AS preserved").get(row.expected)as {preserved:number};expect(Boolean(oracle.preserved)).toBe(true);expect(actual).toBe(primary);}}
++ try{for(const row of corpus.cases){expect(validate(row)).toBe(true);const primary=row.primary==="undefined"?undefined:Object.freeze(Error("opening-primary")),release=Error("release-secondary"),control=Object.freeze({name:"modeled Source completion port"}),options=Object.freeze({directory:"/owned",leaseDirectory:"/leases",control}),receiver={options,openLifetime:()=>async()=>{},incomingControl:control,role:"mounted",stage:"reserved",parents:new Map(),observations:0};let observations=0,releases=0;const guard={release:()=>{releases++;throw release;}},bindings={Object,process,join,options,receiver,discardSupersededFundedRetirementV1:()=>{},requirePersistentFundedRetirementSettledV1:()=>{},directory:options.directory,workControl:control,preparationControl:undefined,existingOnly:undefined,nativeImageRootV1:(path:string)=>join(path,"m"),requireNativeImageEnvelopeV1:()=>{},requireArtifactDescriptorClosureV1:()=>{},requireIssuedResourceControlRefinementV1:()=>{},requireMaterializedPathV1:(path:string)=>path,persistentReceivers:new Set([receiver]),receiverSchema:{definitions:{Protocol:{const:{maximumReceivers:32}}}},persistentParents:()=>new Map(),withIssuedResourceOperationV1:async(_control:unknown,body:()=>Promise<unknown>)=>body(),persistentGuard:async(_receiver:unknown,mode:string)=>row.location==="cleanup"&&mode==="shared"?{release:()=>{releases++;}}:guard,inspectPersistentReceiver:async()=>{observations++;if(row.location==="cleanup"&&observations===1)return"absent";throw primary;},withAcceptedPhysicalCleanupV1:async(_control:unknown,_request:unknown,body:(cleanup:object,control:object)=>Promise<unknown>)=>body({},control),beginAcceptedPhysicalCleanupV1:async()=>{},recordPersistentReleaseFailure:()=>{},acceptResourceLeaseCleanupV1:()=>({}),holdsExclusiveInTaskV1:()=>false,requireResourceLeaseWriterProofV1:()=>{},captureResourceLeaseWriterProofV1:()=>({}),resourceLeasePathV1:(directory:string,resource:string)=>join(directory,resource),closeNativeImageBorrowerV1:async()=>{},owners:new WeakMap()};const open=new Function(...Object.keys(bindings),source+";return persistentOpenOperationV1;")(...Object.values(bindings));let caught=false,actual:unknown;try{await open();}catch(error){caught=true;actual=error;}expect(caught).toBe(true);expect(actual).toBe(primary);expect(releases).toBeGreaterThan(0);const oracle=db.query("SELECT ?1='primary' AS preserved").get(row.expected)as {preserved:number};expect(Boolean(oracle.preserved)).toBe(true);expect(actual).toBe(primary);}}
+  finally{db.close();}
+ });
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧪️tests/⚖️laws/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧪️tests/⚖️laws/🟦️.ts
+@@ -6,7 +6,7 @@
+ 
+ const storageRoot=resolve(import.meta.dir,"../../.."),processRoot=resolve(storageRoot,"../../.."),composition="🔌️backends/🧩️builtin";
+ const walk=(directory:string):string[]=>readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{if(entry.name==="node_modules")return[];const path=join(directory,entry.name);return entry.isDirectory()?walk(path):[path];});
+-const isTest=(path:string)=>path.includes(sep+"🧪️tests"+sep);
++const isTest=(path:string)=>path.includes(sep+"🧪️tests"+sep)||path.endsWith(".test.ts");
+ const code=(path:string)=>/\.(ts|mjs)$/u.test(path)&&!isTest(path);
+ const storageFiles=walk(storageRoot).filter(code).map(path=>relative(storageRoot,path));
+ const ownerOf=(path:string):string=>{let best:{id:string;length:number}|undefined;for(const row of nativeStorageBackendsV1)for(const module of row.modules)if((path===module||path.startsWith(module+"/"))&&(!best||module.length>best.length))best={id:row.id,length:module.length};return best?.id??"neutral";};
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧪️tests/⚖️laws/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧪️tests/⚖️laws/🧫️fixtures/🔣️.json
+@@ -13,14 +13,9 @@
+     "🌐️platform/🥾️boot/🩹️recovery/🩺️heal/🟦️.ts -> mounted-image: 🍎️image/🛠️hdiutil/🟦️.ts",
+     "🌐️platform/🥾️boot/🩹️recovery/🩺️heal/🟦️.ts -> mounted-image: 🧹️cleanup/🎛️command/🧬️schema/🔣️.json",
+     "📤️publication/🌐️platform/🟦️.ts -> directory-partition: 🧱️fixed/🧬️schema/🔣️.json",
+-    "📤️publication/🌐️platform/🟦️.ts -> mounted-image: 🍎️image/🤫️silence/🟦️.ts",
+-    "📤️publication/🌐️platform/🟦️.ts -> mounted-image: 🍎️image/🤫️silence/🧬️schema/🔣️.json",
+     "📤️publication/🌐️platform/🟦️.ts -> mounted-image: 📤️publication/📚️witness/🍎️events/🟦️.ts",
+     "📤️publication/🎛️owner/🟦️.ts -> directory-partition: 📤️publication/🧱️fixed/🟦️.ts",
+     "📤️publication/🎛️owner/🟦️.ts -> directory-partition: 🧱️fixed/🧬️schema/🔣️.json",
+-    "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 🍎️image/👤️owners/🟦️.ts",
+-    "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 🍎️image/📥️information/🟦️.ts",
+-    "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 🍎️image/🛠️hdiutil/🧾️command/🟦️.ts",
+     "📤️publication/🎛️owner/🟦️.ts -> mounted-image: 📤️publication/📚️witness/🍎️events/🟦️.ts",
+     "📤️publication/📚️witness/🟦️.ts -> mounted-image: 📤️publication/📚️witness/🍎️events/🟦️.ts",
+     "🧹️cleanup/♻️retirement/💾️durability/🟦️.ts -> directory-partition: 📁️directory/🟦️.ts",
+@@ -37,7 +32,7 @@
+     "🧹️cleanup/🎛️command/🟦️.ts -> 🧱️fixed/🟦️.ts"
+   ],
+   "hdiutilLiteralsOutsideStorage": [
+-    "🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts",
+-    "🧪️testing/🏖️sandbox/🖼️images/🟦️.ts"
++    "💿️image-detach/🟨️.mjs",
++    "💿️image-detach/🧬️schema/🔣️.json"
+   ]
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📎️existing/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/📥️receiver/🧪️tests/📎️existing/🔣️.json
+@@ -8,7 +8,7 @@
+   "negative": [
+     {
+       "kind": "absent",
+-      "failure": "Existing Native image required"
++      "failure": "storage\\.existing-native-image-absent"
+     },
+     {
+       "kind": "busy",

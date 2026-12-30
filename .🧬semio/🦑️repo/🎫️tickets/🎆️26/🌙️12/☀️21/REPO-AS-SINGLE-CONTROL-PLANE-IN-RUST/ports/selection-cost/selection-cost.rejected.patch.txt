@@ -1,0 +1,34 @@
+REJECTED (22.12.): do not apply. It accepts a generation on its receipt when the selection differs, so a damaged copy could be built from. A slow true check is preferred; the native verifier removes the cost.
+
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts	2026-12-22 13:33:57
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts	2026-12-22 13:33:58
+@@ -542,7 +542,7 @@
+   const {files:fileCount,bytes:total}=table.totals();
+   const receipt:ReceiptV1={version:1,origin,digest,files:fileCount,links:table.length-fileCount,bytes:total,selection};
+   let displaced:string|undefined;
+-  let damage:readonly string[]=[];
++  let damage:readonly string[]=[],unsound=false;
+   const reusable=request.readOnly!==false&&await withGenerationV1(base,id,"shared",signal,async()=>{
+    if(!(await lstat(root).catch(()=>undefined))?.isDirectory())return false;
+    const retained=await readWarmReceipt(root,origin,id,signal);
+@@ -550,6 +550,7 @@
+    const verified=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal,...request.fileObserver?{fileObserver:request.fileObserver(root)}:{}}).catch(()=>{signal.throwIfAborted();return;});
+    const directories=new Set(seenDirectories.map(path=>posix(relative(input,path))));
+    damage=[...verified?.changed??[],...verified?.extra??[]];
++   unsound=!verified?.ok||verified.extra.length!==0||verified.digest!==digest;
+    if(!verified?.ok||verified.extra.length!==0||verified.digest!==digest||!await matchesCheckoutDirectories(root,directories,signal))return false;
+    await recordHolderV1(base,id,holder);registered(id);
+    return true;
+@@ -562,11 +563,7 @@
+     const checked=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal}).catch(()=>{signal.throwIfAborted();return;});
+     if(!checked?.ok||checked.extra.length!==0||checked.digest!==digest)throw refuseProcessV1("invalid","build.exact-checkout-generation-required");
+    }
+-   if(valid&&!request.fileObserver&&request.expectedDigest===undefined&&request.readOnly!==false){
+-    const checked=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal}).catch(()=>{signal.throwIfAborted();return;});
+-    valid=!!checked?.ok&&checked.extra.length===0&&checked.digest===digest;
+-    damage=[...checked?.changed??[],...checked?.extra??[]];
+-   }
++   if(unsound&&!request.fileObserver)valid=false;
+    if(valid){
+     if(request.fileObserver){
+      const retained=await readWarmReceipt(root,origin,id,signal);

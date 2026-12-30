@@ -1,0 +1,12 @@
+[
+  {"case":"foreign-document","proof":true,"ids":[],"remaining":[1,2],"operation":56,"reads":0},
+  {"case":"foreign-instance","proof":true,"ids":[],"remaining":[1,2],"operation":57,"reads":0},
+  {"case":"matching","proof":true,"ids":["one"],"remaining":[2],"operation":49,"reads":2},
+  {"case":"switch-during-disposal","proof":true,"ids":[],"remaining":[2],"operation":50,"reads":2},
+  {"case":"replay-only","proof":false,"ids":[],"remaining":[2],"operation":51,"reads":1},
+  {"case":"switched","proof":true,"ids":[],"remaining":[1,2],"operation":52,"reads":1},
+  {"case":"replaced","proof":true,"ids":[],"remaining":[1,2],"operation":53,"reads":1},
+  {"case":"cancelled","proof":true,"ids":[],"remaining":[1,2],"operation":54,"reads":1},
+  {"case":"failed","proof":true,"ids":[],"remaining":[1,2],"operation":55,"reads":1},
+  {"case":"invalid-operation","proof":true,"ids":[],"remaining":[1,2],"operation":1.5,"reads":0}
+]

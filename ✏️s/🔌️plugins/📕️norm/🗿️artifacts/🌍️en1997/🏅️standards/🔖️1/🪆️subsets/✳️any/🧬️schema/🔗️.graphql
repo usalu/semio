@@ -54,14 +54,20 @@ type SpreadFoundation {
   embedment: Float!
   baseInclinationDeg: Float!
   settlementLimit: Float!
-  loadCases: [FoundationLoadCase!]!
   baseInterfaceFrictionDeg: Float
   baseInterfaceReference: String
+  loadCases: [FoundationLoadCase!]!
 }
 enum PileType {
   bored
   driven
   cfa
+}
+type PileVariableAction {
+  id: String!
+  category: VariableActionCategory!
+  compression: Float!
+  tension: Float!
 }
 type Pile {
   id: String!
@@ -73,9 +79,8 @@ type Pile {
   unitShaftResistance: Float!
   unitBaseResistance: Float!
   compressionPermanent: Float!
-  compressionVariable: Float!
   tensionPermanent: Float!
-  tensionVariable: Float!
+  variableActions: [PileVariableAction!]!
   bendingStiffnessEi: Float!
   horizontalSubgradeModulus: Float!
   lateralHeadLoad: Float!
@@ -92,6 +97,7 @@ type Pile {
   hammerEfficiency: Float!
   concreteClass: PileConcreteClass!
   testProfiles: [PileTestProfile!]!
+  shaftMobilisationSettlement: Float
 }
 enum PileConcreteClass {
   notGiven
@@ -136,6 +142,11 @@ type RetainingWall {
   reinforcementSpacing: Float!
   reinforcementWidth: Float!
   reinforcementFriction: Float!
+  backfillSlopeDeg: Float
+  backBatterDeg: Float
+  baseFrictionDeg: Float
+  backfillSaturatedGamma: Float
+  weightArm: Float
 }
 type Slope {
   id: String!
@@ -147,12 +158,18 @@ type Slope {
   circleCentreZ: Float!
   circleRadius: Float!
   width: Float!
+  crestLoad: Float
+}
+type UpliftVariableAction {
+  id: String!
+  category: VariableActionCategory!
+  destabilizing: Float!
 }
 type UpliftCase {
   id: String!
   permanentStabilizing: Float!
   permanentDestabilizing: Float!
-  variableDestabilizing: Float!
+  variableActions: [UpliftVariableAction!]!
   porePressure: Float!
   totalStress: Float!
 }
@@ -175,6 +192,7 @@ type Anchor {
   minFreeLength: Float!
   testFactor: Float!
   tests: [AnchorTest!]!
+  spacing: Float
 }
 enum EmbeddedWallKind {
   freeEarth
@@ -193,6 +211,7 @@ type EmbeddedWall {
   deltaPassiveDeg: Float!
   surcharge: Float!
   undrainedStrength: Float!
+  passiveMobilisation: Float
 }
 type PileGroup {
   id: String!
@@ -206,6 +225,7 @@ type PileGroup {
   singleResistance: Float!
   shaftCohesionSum: Float!
   baseCohesion: Float!
+  blockBearingFactor: Float
 }
 enum LabTestKind {
   oedometer
@@ -281,15 +301,51 @@ enum SituationChoice {
   transient
   accidental
 }
+enum VariableActionCategory {
+  residential
+  office
+  congregation
+  retail
+  storage
+  trafficLight
+  trafficHeavy
+  roof
+  snow
+  snowHigh
+  wind
+  temperature
+  roadTraffic
+  footbridgeCrowd
+  railTraffic
+  windBridge
+  temperatureBridge
+  other
+}
+type VariableAction {
+  id: String!
+  category: VariableActionCategory!
+  vertical: Float!
+  horizontal: Float!
+  moment: Float!
+  horizontalLengthwise: Float
+  momentLengthwise: Float
+}
+enum PrecautionConclusion {
+  adequate
+  inadequate
+}
 type FoundationLoadCase {
   id: String!
   designSituation: SituationChoice!
   verticalPermanent: Float!
-  verticalVariable: Float!
   horizontalPermanent: Float!
-  horizontalVariable: Float!
   momentPermanent: Float!
-  momentVariable: Float!
+  variableActions: [VariableAction!]!
+  precautionReference: String
+  precautionAssessment: String
+  precautionConclusion: PrecautionConclusion
+  horizontalPermanentLengthwise: Float
+  momentPermanentLengthwise: Float
 }
 enum InvestigationKind {
   borehole

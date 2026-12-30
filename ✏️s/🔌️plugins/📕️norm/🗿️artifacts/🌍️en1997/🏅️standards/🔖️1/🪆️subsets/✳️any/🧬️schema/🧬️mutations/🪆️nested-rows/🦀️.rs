@@ -1,4 +1,4 @@
-//! 🪆 EN 1997 nested row mutation leaves: insert and remove of loadCases, testProfiles, tests and points.
+//! 🪆 EN 1997 nested row mutation leaves: insert and remove of loadCases, variableActions, testProfiles, tests and points.
 
 #![allow(async_fn_in_trait)]
 
@@ -13,10 +13,22 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod insert_load_case;
 #[path = "../➖️remove-load-case/🦀️.rs"]
 pub mod remove_load_case;
+#[path = "../➕️insert-variable-action/🦀️.rs"]
+pub mod insert_variable_action;
+#[path = "../➖️remove-variable-action/🦀️.rs"]
+pub mod remove_variable_action;
 #[path = "../➕️insert-test-profile/🦀️.rs"]
 pub mod insert_test_profile;
 #[path = "../➖️remove-test-profile/🦀️.rs"]
 pub mod remove_test_profile;
+#[path = "../➕️insert-pile-action/🦀️.rs"]
+pub mod insert_pile_action;
+#[path = "../➖️remove-pile-action/🦀️.rs"]
+pub mod remove_pile_action;
+#[path = "../➕️insert-uplift-action/🦀️.rs"]
+pub mod insert_uplift_action;
+#[path = "../➖️remove-uplift-action/🦀️.rs"]
+pub mod remove_uplift_action;
 //#endregion 🪢️Mounts
 
 pub use semio_s_artifact_norm_en1997_mut_nested_rows_more::{insert_anchor_test, remove_anchor_test, insert_lab_point, remove_lab_point, insert_ground_investigation_reading, remove_ground_investigation_reading};
@@ -36,7 +48,13 @@ use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 pub enum NestedRowsMutation {
     InsertLoadCase(insert_load_case::InsertLoadCase),
     RemoveLoadCase(remove_load_case::RemoveLoadCase),
+    InsertVariableAction(insert_variable_action::InsertVariableAction),
+    RemoveVariableAction(remove_variable_action::RemoveVariableAction),
     InsertTestProfile(insert_test_profile::InsertTestProfile),
     RemoveTestProfile(remove_test_profile::RemoveTestProfile),
+    InsertPileAction(insert_pile_action::InsertPileAction),
+    RemovePileAction(remove_pile_action::RemovePileAction),
+    InsertUpliftAction(insert_uplift_action::InsertUpliftAction),
+    RemoveUpliftAction(remove_uplift_action::RemoveUpliftAction),
 }
 //#endregion 🔖️Group

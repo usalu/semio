@@ -24,6 +24,7 @@ use crate::Vdi3805Mutation;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_geometry_connection::AddGeometryConnection;
 use semio_s_artifact_norm_vdi3805_mut_file::change_correction_as_of::ChangeCorrectionAsOf;
 use semio_s_artifact_norm_vdi3805_mut_file::change_edition_profile::ChangeEditionProfile;
+use semio_s_artifact_norm_vdi3805_mut_file::{change_stated_zero::ChangeStatedZero, remove_stated_zero::RemoveStatedZero};
 use semio_s_artifact_norm_vdi3805_mut_file::change_strict_mode::ChangeStrictMode;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_curve::AddCurve;
 use semio_s_artifact_norm_vdi3805_mut_geometry::add_geometry::AddGeometry;
@@ -41,6 +42,8 @@ use semio_s_artifact_norm_vdi3805_mut_products::change_product_records::ChangePr
 use semio_s_artifact_norm_vdi3805_mut_geometry::resize_geometry::ResizeGeometry;
 use semio_s_artifact_norm_vdi3805_mut_file::change_manufacturer_file::ChangeManufacturerFile;
 use semio_s_artifact_norm_vdi3805_mut_file::change_limits::ChangeLimits;
+use semio_s_artifact_norm_vdi3805_mut_file::change_catalog_extensions::ChangeCatalogExtensions;
+use semio_s_artifact_norm_vdi3805_mut_products::change_record_extensions::ChangeRecordExtensions;
 
 fn read_str_bin(reader: &mut store::ByteReader<'_>) -> Result<String, String> {
     let len = reader.read_varint_u64().map_err(|e| e.to_string())? as usize;
@@ -126,6 +129,14 @@ const TAG_DELETE_CURVE: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "remove
 
 const TAG_REPLACE_CURVE_POINTS: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-curve-points");
 
+const TAG_CHANGE_CATALOG_EXTENSIONS: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-catalog-extensions");
+
+const TAG_CHANGE_RECORD_EXTENSIONS: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-record-extensions");
+
+const TAG_CHANGE_STATED_ZERO: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "change-stated-zero");
+
+const TAG_REMOVE_STATED_ZERO: u8 = dsl::protocol_record::tag_u8(WIRE_PROTOCOL, "remove-stated-zero");
+
 const WIRE_PROTOCOL: &str = include_str!("📡️.protocol.semio");
 impl protocol::OpBinary for Vdi3805Mutation {
     fn encode_op(&self) -> Result<Vec<u8>, protocol::ProtocolError> {
@@ -150,6 +161,10 @@ impl protocol::OpBinary for Vdi3805Mutation {
             Vdi3805Mutation::AddCurve(_) => TAG_CREATE_CURVE,
             Vdi3805Mutation::RemoveCurve(_) => TAG_DELETE_CURVE,
             Vdi3805Mutation::ChangeCurvePoints(_) => TAG_REPLACE_CURVE_POINTS,
+            Vdi3805Mutation::ChangeCatalogExtensions(_) => TAG_CHANGE_CATALOG_EXTENSIONS,
+            Vdi3805Mutation::ChangeRecordExtensions(_) => TAG_CHANGE_RECORD_EXTENSIONS,
+            Vdi3805Mutation::ChangeStatedZero(_) => TAG_CHANGE_STATED_ZERO,
+            Vdi3805Mutation::RemoveStatedZero(_) => TAG_REMOVE_STATED_ZERO,
         };
         let mut out = vec![store::pack_rt::OP_BINARY_FORMAT, tag];
         match self {
@@ -199,6 +214,17 @@ impl protocol::OpBinary for Vdi3805Mutation {
                 write_str_bin(&mut out, &p.id);
                 write_json_bin(&mut out, &p.new_parameters);
             }
+            Vdi3805Mutation::ChangeCatalogExtensions(p) => write_json_bin(&mut out, &p.new_extensions),
+            Vdi3805Mutation::ChangeRecordExtensions(p) => {
+                write_str_bin(&mut out, &p.id);
+                store::pack_rt::write_varint_u64(&mut out, p.record_index as u64);
+                write_json_bin(&mut out, &p.new_extensions);
+            }
+            Vdi3805Mutation::ChangeStatedZero(p) => {
+                write_str_bin(&mut out, &p.path);
+                write_str_bin(&mut out, &p.new_reason);
+            }
+            Vdi3805Mutation::RemoveStatedZero(p) => write_str_bin(&mut out, &p.path),
             Vdi3805Mutation::AddCurve(p) => write_json_bin(&mut out, &p.curve),
             Vdi3805Mutation::RemoveCurve(p) => write_str_bin(&mut out, &p.id),
             Vdi3805Mutation::ChangeCurvePoints(p) => {
@@ -247,6 +273,19 @@ impl protocol::OpBinary for Vdi3805Mutation {
                 let new_fields = read_json_bin(&mut reader).map_err(|e| malformed("new_fields", reader.position(), e))?;
                 Ok(Vdi3805Mutation::ChangeProductRecords(ChangeProductRecords { id, record_index, new_fields }))
             }
+            TAG_CHANGE_CATALOG_EXTENSIONS => Ok(Vdi3805Mutation::ChangeCatalogExtensions(ChangeCatalogExtensions { new_extensions: read_json_bin(&mut reader).map_err(|e| malformed("new_extensions", reader.position(), e))? })),
+            TAG_CHANGE_RECORD_EXTENSIONS => {
+                let id = read_str_bin(&mut reader).map_err(|e| malformed("id", reader.position(), e))?;
+                let record_index = usize::try_from(reader.read_varint_u64().map_err(|e| malformed("record_index", reader.position(), e.to_string()))?).map_err(|e| malformed("record_index", reader.position(), e.to_string()))?;
+                let new_extensions = read_json_bin(&mut reader).map_err(|e| malformed("new_extensions", reader.position(), e))?;
+                Ok(Vdi3805Mutation::ChangeRecordExtensions(ChangeRecordExtensions { id, record_index, new_extensions }))
+            }
+            TAG_CHANGE_STATED_ZERO => {
+                let path = read_str_bin(&mut reader).map_err(|e| malformed("path", reader.position(), e))?;
+                let new_reason = read_str_bin(&mut reader).map_err(|e| malformed("new_reason", reader.position(), e))?;
+                Ok(Vdi3805Mutation::ChangeStatedZero(ChangeStatedZero { path, new_reason }))
+            }
+            TAG_REMOVE_STATED_ZERO => Ok(Vdi3805Mutation::RemoveStatedZero(RemoveStatedZero { path: read_str_bin(&mut reader).map_err(|e| malformed("path", reader.position(), e))? })),
             TAG_CREATE_GEOMETRY => Ok(Vdi3805Mutation::AddGeometry(AddGeometry { geometry: read_json_bin(&mut reader).map_err(|e| malformed("geometry", reader.position(), e))? })),
             TAG_DELETE_GEOMETRY => Ok(Vdi3805Mutation::RemoveGeometry(RemoveGeometry { id: read_str_bin(&mut reader).map_err(|e| malformed("id", reader.position(), e))? })),
             TAG_RESIZE_GEOMETRY => {

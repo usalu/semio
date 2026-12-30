@@ -1,0 +1,418 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs	2026-12-23 21:16:04
+@@ -1,11 +1,11 @@
+-//! 🫧️ The blob side of one hub document socket, without IO: what to ask and send so that the hub holds every image an
+-//! edit names, and what to ask so that this device holds every image another replica's edit names. Both walk the tile
+-//! trees, move in bounded turns and resume by asking again. TypeScript twin `👷️worker/🫧️blob-transfer`, shared scenario
+-//! `🧪️tests/🧫️fixtures`.
++//! 🫧️ The blob side of one hub document socket, without IO: what to ask and send so that the hub holds every image and
++//! byte file an edit names, and what to ask so that this device holds what another replica's edit names. Both walk the
++//! tile and byte trees, move in bounded turns and resume by asking again. TypeScript twin `👷️worker/🫧️blob-transfer`,
++//! shared scenario `🧪️tests/🧫️fixtures`.
+ 
+ use semio_framework_pixels_tiles::{blob_links, image_link, unwrap_blob, wrap_blob, TileBlobKind, TileEncoding, TileLink, TiledImageRef};
+ use semio_framework_value_derive::{FromValue, ToValue};
+-use semio_os_spr::{BlobAddress, BlobEncoding, BlobReply, BlobRequest, ImageReference, MutationEnvelope, StoredReference, BLOB_GET_MAXIMUM, BLOB_QUERY_MAXIMUM, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
++use semio_os_spr::{byte_link, byte_links, BlobAddress, BlobEncoding, BlobReply, BlobRequest, ByteTreeKind, ByteTreeLink, ImageReference, MutationEnvelope, StoredReference, BLOB_GET_MAXIMUM, BLOB_QUERY_MAXIMUM, ENVELOPE_REFERENCES_MAXIMUM_BYTES};
+ use std::collections::{HashMap, HashSet, VecDeque};
+ 
+ /// 🚦️ Blobs sent and not yet answered at once.
+@@ -36,7 +36,7 @@
+     Malformed(BlobAddress),
+     /// 🙅️ The hub refused a blob with this code.
+     Refused(BlobAddress, String),
+-    /// 🔤️ A line of image references that cannot be read; it is never read as naming no images.
++    /// 🔤️ A line of stored references that cannot be read; it is never read as naming nothing.
+     Unreadable,
+ }
+ 
+@@ -60,24 +60,72 @@
+     sorted.chunks(REFERENCES_PER_LINE).filter_map(|chunk| StoredReference::line(&chunk.iter().copied().map(StoredReference::Image).collect::<Vec<_>>())).collect()
+ }
+ 
+-/// 👁️ The images every line names, byte files left out; one line that is not canonical refuses them all.
+-pub fn parse_image_reference_lines(lines: &[String]) -> Result<Vec<ImageReference>, BlobTransferFault> {
+-    lines.iter().try_fold(Vec::new(), |mut references, line| {
+-        let stored = StoredReference::parse(line).ok_or(BlobTransferFault::Unreadable)?;
+-        references.extend(stored.into_iter().filter_map(|reference| match reference {
+-            StoredReference::Image(image) => Some(image),
+-            StoredReference::Bytes(_) => None,
+-        }));
+-        Ok(references)
++/// 🔗️ One blob a reference line leads to: a blob of an image tree or of a byte file.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum BlobLink {
++    Image(TileLink),
++    Bytes(ByteTreeLink),
++}
++
++impl From<TileLink> for BlobLink {
++    fn from(link: TileLink) -> Self {
++        Self::Image(link)
++    }
++}
++
++impl From<ByteTreeLink> for BlobLink {
++    fn from(link: ByteTreeLink) -> Self {
++        Self::Bytes(link)
++    }
++}
++
++impl BlobLink {
++    /// 🔏️ The address of the blob.
++    pub fn hash(&self) -> BlobAddress {
++        match self {
++            Self::Image(link) => link.hash,
++            Self::Bytes(link) => link.hash,
++        }
++    }
++
++    /// 🍃️ Whether the blob names no other, so that a walk need not read it.
++    pub fn is_leaf(&self) -> bool {
++        matches!(self, Self::Image(TileLink { kind: TileBlobKind::Tile { .. }, .. }) | Self::Bytes(ByteTreeLink { kind: ByteTreeKind::Chunk { .. }, .. }))
++    }
++
++    /// 🚶️ Checks that `bytes` are this blob and names the blobs they name, in tree order.
++    pub fn children(&self, bytes: &[u8]) -> Result<Vec<BlobLink>, BlobTransferFault> {
++        match self {
++            Self::Image(link) => blob_links(link, bytes).map(|links| links.into_iter().map(Self::Image).collect()).map_err(|_| BlobTransferFault::Malformed(link.hash)),
++            Self::Bytes(link) => byte_links(link, bytes).map(|links| links.into_iter().map(Self::Bytes).collect()).map_err(|_| BlobTransferFault::Malformed(link.hash)),
++        }
++    }
++}
++
++fn stored_link(reference: StoredReference) -> Result<BlobLink, BlobTransferFault> {
++    match reference {
++        StoredReference::Image(image) => Ok(BlobLink::Image(image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root }))),
++        StoredReference::Bytes(file) => byte_link(&file).map(BlobLink::Bytes).map_err(|_| BlobTransferFault::Unreadable),
++    }
++}
++
++/// 👁️ The roots of everything the lines name; one line that is not canonical refuses them all.
++pub fn reference_line_links(lines: &[String]) -> Result<Vec<BlobLink>, BlobTransferFault> {
++    lines.iter().try_fold(Vec::new(), |mut links, line| {
++        for reference in StoredReference::parse(line).ok_or(BlobTransferFault::Unreadable)? {
++            links.push(stored_link(reference)?);
++        }
++        Ok(links)
+     })
+ }
+ 
+-/// 🖼️ The roots of the images `envelopes` name; a line that cannot be read refuses them all.
+-pub fn envelope_image_links<'a>(envelopes: impl IntoIterator<Item = &'a MutationEnvelope>) -> Result<Vec<TileLink>, BlobTransferFault> {
++/// 🗂️ The roots of the images and byte files `envelopes` name; a line that cannot be read refuses them all.
++pub fn envelope_blob_links<'a>(envelopes: impl IntoIterator<Item = &'a MutationEnvelope>) -> Result<Vec<BlobLink>, BlobTransferFault> {
+     let mut links = Vec::new();
+     for envelope in envelopes {
+-        let references = envelope.image_references().ok_or(BlobTransferFault::Unreadable)?;
+-        links.extend(references.into_iter().map(|image| image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })));
++        for reference in envelope.stored_references().ok_or(BlobTransferFault::Unreadable)? {
++            links.push(stored_link(reference)?);
++        }
+     }
+     Ok(links)
+ }
+@@ -94,8 +142,8 @@
+ /// 📤️ Brings the blobs behind the added roots to the hub.
+ #[derive(Debug, Default)]
+ pub struct BlobUpload {
+-    walk: Vec<TileLink>,
+-    seen: HashSet<TileLink>,
++    walk: Vec<BlobLink>,
++    seen: HashSet<BlobLink>,
+     named: HashSet<BlobAddress>,
+     unasked: VecDeque<BlobAddress>,
+     asked: Option<(u64, Vec<BlobAddress>)>,
+@@ -107,10 +155,10 @@
+ }
+ 
+ impl BlobUpload {
+-    /// ➕️ Names images. A finished upload that hears of a new one forgets what it did, so the hub is asked again;
+-    /// naming only known ones again changes nothing.
+-    pub fn add(&mut self, links: impl IntoIterator<Item = TileLink>) {
+-        let links: Vec<TileLink> = links.into_iter().collect();
++    /// ➕️ Names images and byte files. A finished upload that hears of a new one forgets what it did, so the hub is asked
++    /// again; naming only known ones again changes nothing.
++    pub fn add<L: Into<BlobLink>>(&mut self, links: impl IntoIterator<Item = L>) {
++        let links: Vec<BlobLink> = links.into_iter().map(Into::into).collect();
+         if self.complete() && links.iter().any(|link| !self.seen.contains(link)) {
+             self.reset();
+         }
+@@ -145,16 +193,10 @@
+     pub fn advance(&mut self, load: &mut dyn FnMut(&BlobAddress) -> Option<Vec<u8>>) -> Result<Vec<BlobRequest>, BlobTransferFault> {
+         for _ in 0..BLOB_WALK_TURN {
+             let Some(link) = self.walk.last().copied() else { break };
+-            let children = match link.kind {
+-                TileBlobKind::Tile { .. } => Vec::new(),
+-                _ => {
+-                    let bytes = load(&link.hash).ok_or(BlobTransferFault::Missing(link.hash))?;
+-                    blob_links(&link, &bytes).map_err(|_| BlobTransferFault::Malformed(link.hash))?
+-                }
+-            };
++            let children = if link.is_leaf() { Vec::new() } else { link.children(&load(&link.hash()).ok_or(BlobTransferFault::Missing(link.hash()))?)? };
+             self.walk.pop();
+-            if self.named.insert(link.hash) {
+-                self.unasked.push_back(link.hash);
++            if self.named.insert(link.hash()) {
++                self.unasked.push_back(link.hash());
+             }
+             for child in children {
+                 if self.seen.insert(child) {
+@@ -232,17 +274,17 @@
+ /// 📥️ Brings the blobs behind the added roots to this device.
+ #[derive(Debug, Default)]
+ pub struct BlobFetch {
+-    queue: VecDeque<(BlobAddress, Option<TileLink>)>,
+-    seen: HashSet<(BlobAddress, Option<TileLink>)>,
+-    flying: HashMap<BlobAddress, Vec<Option<TileLink>>>,
++    queue: VecDeque<(BlobAddress, Option<BlobLink>)>,
++    seen: HashSet<(BlobAddress, Option<BlobLink>)>,
++    flying: HashMap<BlobAddress, Vec<Option<BlobLink>>>,
+     absent: usize,
+ }
+ 
+ impl BlobFetch {
+-    /// ➕️ Names images to hold.
+-    pub fn add(&mut self, links: impl IntoIterator<Item = TileLink>) {
+-        for link in links {
+-            self.push(link.hash, Some(link));
++    /// ➕️ Names images and byte files to hold.
++    pub fn add<L: Into<BlobLink>>(&mut self, links: impl IntoIterator<Item = L>) {
++        for link in links.into_iter().map(Into::into) {
++            self.push(link.hash(), Some(link));
+         }
+     }
+ 
+@@ -254,7 +296,7 @@
+         }
+     }
+ 
+-    fn push(&mut self, hash: BlobAddress, link: Option<TileLink>) {
++    fn push(&mut self, hash: BlobAddress, link: Option<BlobLink>) {
+         if self.seen.insert((hash, link)) {
+             self.queue.push_back((hash, link));
+         }
+@@ -279,10 +321,10 @@
+         self.absent
+     }
+ 
+-    fn expand(&mut self, link: Option<TileLink>, hash: BlobAddress, bytes: &[u8]) -> Result<(), BlobTransferFault> {
+-        if let Some(link) = link.or_else(|| root_link(hash, bytes)) {
+-            for child in blob_links(&link, bytes).map_err(|_| BlobTransferFault::Malformed(hash))? {
+-                self.push(child.hash, Some(child));
++    fn expand(&mut self, link: Option<BlobLink>, hash: BlobAddress, bytes: &[u8]) -> Result<(), BlobTransferFault> {
++        if let Some(link) = link.or_else(|| root_link(hash, bytes).map(BlobLink::Image)) {
++            for child in link.children(bytes)? {
++                self.push(child.hash(), Some(child));
+             }
+         }
+         Ok(())
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs	2026-12-23 21:16:04
+@@ -93,7 +93,7 @@
+ 
+ #[path = "🫧️blob-transfer/🦀️.rs"]
+ mod blob_transfer;
+-pub use blob_transfer::{envelope_image_links, image_reference_lines, parse_image_reference_lines, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, BLOB_UPLOAD_WINDOW, BLOB_WALK_TURN};
++pub use blob_transfer::{envelope_blob_links, image_reference_lines, reference_line_links, BlobFetch, BlobLink, BlobTransferFault, BlobUpload, BlobUploadStatus, BLOB_UPLOAD_WINDOW, BLOB_WALK_TURN};
+ 
+ #[path = "🏠️artifact-host-state-and-core/🦀️.rs"]
+ mod artifact_host_state_and_core;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs	2026-12-23 21:16:04
+@@ -1,6 +1,6 @@
+ //! 🎭️ The native document actor: one finite-turn actor per open document on the process WorkerPool, its runner, and the native `ArtifactHost` that owns them.
+ 
+-use semio_os_store_sync::{withhold_unshareable, withhold_unshareable_edit, envelope_image_links, parse_image_reference_lines, BlobFetch, BlobTransferFault, BlobUpload, BlobUploadStatus, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, stamp_session, transition_refusal, withdrawal_closure, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
++use semio_os_store_sync::{withhold_unshareable, withhold_unshareable_edit, envelope_blob_links, reference_line_links, BlobFetch, BlobLink, BlobTransferFault, BlobUpload, BlobUploadStatus, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, stamp_session, transition_refusal, withdrawal_closure, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
+ use semio_os_spr::{AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, OpBinary, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_text_io::ArtifactPackFiles;
+ use semio_os_store_backbone::{BackboneMessage, ChannelBackbone, ChannelBackboneRemote};
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs	2026-12-23 21:16:04
+@@ -1,5 +1,5 @@
+-//! 🫧️ The images of one hub document: an edit that names images waits in the outbox until the hub holds their blobs, and
+-//! the images of other replicas' edits are fetched to this device. See [`super`].
++//! 🫧️ The images and byte files of one hub document: an edit that names them waits in the outbox until the hub holds
++//! their blobs, and what other replicas' edits name is fetched to this device. See [`super`].
+ 
+ use super::*;
+ use semio_framework_blob_folder::BlobFolder;
+@@ -10,12 +10,12 @@
+ 
+ impl ArtifactActor {
+     //#region 🔖️Blobs
+-    /// ⏸️ Whether `envelopes` must wait: an earlier batch waits, one that names images is unanswered, or the hub is not
++    /// ⏸️ Whether `envelopes` must wait: an earlier batch waits, one that names blobs is unanswered, or the hub is not
+     /// known to hold what they name. Nothing that depends on a waiting edit overtakes it.
+     pub(super) fn holds_back(&self, envelopes: &[MutationEnvelope]) -> bool {
+         self.held_back
+             || self.pending_batches.values().flatten().any(|envelope| envelope.references.is_some())
+-            || envelope_image_links(envelopes).map_or(true, |links| links.iter().any(|link| !self.held_roots.contains(&link.hash)))
++            || envelope_blob_links(envelopes).map_or(true, |links| links.iter().any(|link| !self.held_roots.contains(&link.hash())))
+     }
+ 
+     /// 📊️ The upload the waiting edits need, `None` while none waits for blobs.
+@@ -49,7 +49,7 @@
+     async fn fail_blob_upload(&mut self, fault: &str) {
+         if self.upload_fault.is_none() {
+             self.upload_fault = Some(fault.to_string());
+-            self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Warning, code: semio_framework_diagnostic::FaultCode::new(fault), message: "the images of an edit could not be uploaded; the edit is kept".into(), target: vec![self.document_id.clone()], op_index: None }));
++            self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Warning, code: semio_framework_diagnostic::FaultCode::new(fault), message: "the files of an edit could not be uploaded; the edit is kept".into(), target: vec![self.document_id.clone()], op_index: None }));
+         }
+         self.emit_status_if_changed().await;
+     }
+@@ -80,8 +80,8 @@
+         if !self.held_back {
+             return;
+         }
+-        let waiting: Vec<_> = match envelope_image_links(&self.outbox) {
+-            Ok(links) => links.into_iter().filter(|link| !self.held_roots.contains(&link.hash)).collect(),
++        let waiting: Vec<_> = match envelope_blob_links(&self.outbox) {
++            Ok(links) => links.into_iter().filter(|link| !self.held_roots.contains(&link.hash())).collect(),
+             Err(fault) => return self.fail_blob_upload(fault.code()).await,
+         };
+         if !waiting.is_empty() {
+@@ -105,7 +105,7 @@
+                 }
+                 return;
+             }
+-            self.held_roots.extend(waiting.iter().map(|link| link.hash));
++            self.held_roots.extend(waiting.iter().map(BlobLink::hash));
+         }
+         if self.pending_batches.values().flatten().any(|envelope| envelope.references.is_some()) {
+             return;
+@@ -117,14 +117,14 @@
+ 
+     /// 📥️ Fetches what another replica's edits name; a line that cannot be read is reported.
+     pub(super) fn fetch_images(&mut self, envelopes: &[MutationEnvelope]) {
+-        match envelope_image_links(envelopes) {
++        match envelope_blob_links(envelopes) {
+             Ok(links) => self.fetch.add(links),
+             Err(fault) => self.report_blob_fetch(fault),
+         }
+     }
+ 
+     fn report_blob_fetch(&mut self, fault: BlobTransferFault) {
+-        self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Warning, code: semio_framework_diagnostic::FaultCode::new(fault.code()), message: "an image could not be fetched".into(), target: vec![self.document_id.clone()], op_index: None }));
++        self.emit(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Warning, code: semio_framework_diagnostic::FaultCode::new(fault.code()), message: "a file of an edit could not be fetched".into(), target: vec![self.document_id.clone()], op_index: None }));
+     }
+ 
+     /// 📬️ One blob reply of the hub. Fetched blobs go to the folder binding, else to the guests' staging folder.
+@@ -160,8 +160,8 @@
+     /// 📭️ A batch the hub refused because it lacks blobs is never withdrawn: it goes back to the front of the outbox, its
+     /// blobs are asked about again and it is sent once the hub holds them.
+     pub(super) async fn resend_after_missing_blobs(&mut self, sent: Vec<MutationEnvelope>) {
+-        for link in envelope_image_links(&sent).unwrap_or_default() {
+-            self.held_roots.remove(&link.hash);
++        for link in envelope_blob_links(&sent).unwrap_or_default() {
++            self.held_roots.remove(&link.hash());
+         }
+         self.forget_stored_payloads();
+         let later = std::mem::take(&mut self.outbox);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📁️actor-folder-persistence-and-watcher/🦀️.rs	2026-12-23 21:16:04
+@@ -1,7 +1,6 @@
+ //! 📁️ Actor folder persistence and watcher: the archive, genesis, operation, retraction and spr persistence, the external change handling and the folder endpoint and watcher builders. See [`super`].
+ 
+ use super::*;
+-use semio_framework_pixels_tiles::{blob_links, image_link, TileLink, TiledImageRef};
+ 
+ /// 🔎️ What a re-read folder holds relative to the archive this actor last read or wrote.
+ pub(super) enum FolderProbe {
+@@ -373,11 +372,11 @@
+ 
+ impl ArtifactActor {
+     //#region 🔖️Images
+-    /// 🚪️ Admits operations this replica authored: the images they name are remembered, so that a folder binding runs
++    /// 🚪️ Admits operations this replica authored: the images and byte files they name are remembered, so that a folder binding runs
+     /// [`Self::secure_images`] before its log names them. A batch whose reference line cannot be read is refused and
+     /// withdrawn: nothing of it is written or sent.
+     pub(super) async fn admit_authored_images(&mut self, envelopes: &[MutationEnvelope]) -> bool {
+-        let Some(images) = envelopes.iter().map(MutationEnvelope::image_references).collect::<Option<Vec<_>>>() else {
++        let Ok(links) = envelope_blob_links(envelopes) else {
+             self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneMalformed, "the change names images that cannot be read", CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), ..CommandRejectionDetail::default() }));
+             if let Some(refusal) = self.withdraw_refused(envelopes, "local.backbone-malformed").await {
+                 self.emit(ArtifactEvent::Conflict(refusal));
+@@ -385,7 +384,7 @@
+             return false;
+         };
+         if self.folder.is_some() {
+-            self.unsecured_images.extend(images.into_iter().flatten());
++            self.unsecured_links.extend(links);
+         }
+         true
+     }
+@@ -393,10 +392,10 @@
+     /// 🗃️ Remembers the images a whole document archive names. A line that cannot be read is reported and answers
+     /// `false`: that archive is not written.
+     pub(super) async fn remember_archive_images(&mut self, lines: &[String]) -> bool {
+-        match parse_image_reference_lines(lines) {
+-            Ok(images) => {
++        match reference_line_links(lines) {
++            Ok(links) => {
+                 if self.folder.is_some() {
+-                    self.unsecured_images.extend(images);
++                    self.unsecured_links.extend(links);
+                 }
+                 true
+             }
+@@ -409,20 +408,20 @@
+         }
+     }
+ 
+-    /// 🔐️ Makes the trees of the remembered images durable in the folder's blob directory, copied from the guest staging
++    /// 🔐️ Makes the trees of the remembered images and byte files durable in the folder's blob directory, copied from the guest staging
+     /// folder. `false` keeps them remembered and the log unwritten; the folder retry asks again. It is not cancellable, like
+     /// the archive write it precedes: closing a document must not drop an edit.
+     fn secure_images(&mut self) -> bool {
+-        if self.unsecured_images.is_empty() {
++        if self.unsecured_links.is_empty() {
+             return true;
+         }
+         let Some(blobs) = self.blobs.as_ref() else { return true };
+-        let roots: Vec<_> = self.unsecured_images.iter().map(|image| image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root })).map(|link| (link.hash, link.kind)).collect();
+-        let children = |hash, kind, bytes: &[u8]| blob_links(&TileLink { hash, kind }, bytes).ok().map(|links| links.into_iter().map(|link| (link.hash, link.kind)).collect());
++        let roots: Vec<_> = self.unsecured_links.iter().map(|link| (link.hash(), *link)).collect();
++        let children = |_: semio_framework_blob_folder::BlobAddress, link: BlobLink, bytes: &[u8]| -> Option<Vec<(semio_framework_blob_folder::BlobAddress, BlobLink)>> { link.children(bytes).ok().map(|links| links.into_iter().map(|child| (child.hash(), child)).collect()) };
+         let sources: Vec<_> = self.blob_staging.iter().collect();
+         match blobs.secure(&sources, &roots, &children, &|| false, &mut |_| {}, &mut self.secured_blobs) {
+             Ok(()) => {
+-                self.unsecured_images.clear();
++                self.unsecured_links.clear();
+                 true
+             }
+             Err(error) => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs	2026-12-23 21:20:35
+@@ -185,9 +185,9 @@
+     pub(super) local_only: Vec<MutationEnvelope>,
+     pub(super) held_roots: HashSet<semio_framework_blob_folder::BlobAddress>,
+     pub(super) missing_retries: u32,
+-    /// 🖼️ Images this replica authored that the folder log may not name before their trees are durable beside it.
+-    pub(super) unsecured_images: Vec<semio_framework_replication_mutation::ImageReference>,
+-    pub(super) secured_blobs: HashSet<(semio_framework_blob_folder::BlobAddress, semio_framework_pixels_tiles::TileBlobKind)>,
++    /// 🗃️ Images and byte files this replica authored that the folder log may not name before their trees are durable beside it.
++    pub(super) unsecured_links: Vec<BlobLink>,
++    pub(super) secured_blobs: HashSet<(semio_framework_blob_folder::BlobAddress, BlobLink)>,
+     /// 🫥️ Large payloads that travel as blobs beside the socket.
+     pub(super) payloads: super::PayloadTransfers,
+     pub watch_external: bool,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs	2026-12-23 21:16:04
+@@ -56,7 +56,7 @@
+             folder_watch_path,
+             blobs,
+             blob_staging: semio_framework_blob_folder::guest_staging(),
+-            unsecured_images: Vec::new(),
++            unsecured_links: Vec::new(),
+             secured_blobs: HashSet::new(),
+             upload: BlobUpload::default(),
+             upload_paused: false,

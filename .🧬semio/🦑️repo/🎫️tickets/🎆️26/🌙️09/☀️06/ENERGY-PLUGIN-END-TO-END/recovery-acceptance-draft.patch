@@ -1,0 +1,149 @@
+===================================================================
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/acceptance/recovery.ts	
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/acceptance/recovery.ts	
+@@ -1,58 +1,93 @@
+-/** 🚑️ A site recovers from its own stored document: after an edit and a reload, and after its stored files were cut short, the editor starts again, does not
+- * loop over crashes and says what it could not open.
+- * usage: repo tools exec --light bun -- <this file> <exported folder> <work folder> ; exit 1 with a failed check. */
+-import {join, resolve} from "node:path";
++/** 🚑️ Corrupt only this test's persisted document, then prove bounded recovery and a separate usable document. */
++import {strict as assert} from "node:assert";
++import {createHash} from "node:crypto";
++import {resolve} from "node:path";
+ import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
+-import {ready, type Context} from "./lib.ts";
++import {ready, until} from "./lib.ts";
+ import {control, deselect} from "./model.ts";
+ import {args, chromium, siteContext} from "./site-context.ts";
+ 
+-const [folder, work] = process.argv.slice(2, 4).map(path => resolve(path)), failed = {count: 0};
+-const {server, url} = await serveStaticSite(folder!), browser = await chromium.launch({headless: true, args});
+-const page = await (await browser.newContext({viewport: {width: 1600, height: 1000}, locale: "en-GB"})).newPage();
+-const context = siteContext(page, url + "?plugin=energy", work!, "recovery", failed);
+-const STOPPED = /editor keeps stopping|Editor stoppt wiederholt|A document does not open|Ein Dokument lässt sich nicht öffnen/iu;
+-const settled = async (context: Context, name: string) => {
+-  context.errors.length = 0;
+-  const started = await ready(context);
+-  await context.page.waitForTimeout(15_000);
+-  const text = await context.page.evaluate(() => document.body.innerText);
+-  context.check(`${name}: starts`, started);
+-  context.check(`${name}: no crash notice`, !STOPPED.test(text), text.match(new RegExp(`[^\\n]*(?:${STOPPED.source})[^\\n]*`, "iu"))?.[0] ?? "");
+-  context.check(`${name}: no dead actor`, !context.errors.some(error => /actor-instance-lost|guest-panic|actor-poll\.terminal/u.test(error)), context.errors.find(error => /panic|faulted|refus/iu.test(error))?.slice(0, 300) ?? "");
+-  await context.shot(name);
++const [folder, work] = process.argv.slice(2, 4).map(path => resolve(path));
++assert.ok(folder && work, "Expected an exported site and a work directory");
++const failed = {count: 0};
++const {server, url} = await serveStaticSite(folder);
++const browser = await chromium.launch({headless: true, args});
++const profile = await browser.newContext({viewport: {width: 1600, height: 1000}, locale: "en-GB"});
++const page = await profile.newPage();
++const context = siteContext(page, url + "?plugin=energy", work, "recovery", failed);
++const refusal = /the saved document could not be opened|the saved copy cannot be read|that document could not be opened|das gespeicherte dokument konnte nicht geöffnet|die gespeicherte fassung kann nicht gelesen/iu;
++const keyOf = (response: any): string | null => {
++  const request = response.request(), address = new URL(request.url());
++  if (address.origin !== new URL(url).origin || address.pathname !== "/semio-backbone" || !address.searchParams.get("uri")) return null;
++  return JSON.stringify([address.searchParams.get("uri"), address.searchParams.get("documentId")]);
+ };
+-const stored = () => page.evaluate(async () => {
+-  const database: IDBDatabase = await new Promise(done => {const open = indexedDB.open("semio-site"); open.onsuccess = () => done(open.result);});
+-  const request = database.transaction("documents").objectStore("documents").getAll();
+-  const rows: any[] = await new Promise(done => {request.onsuccess = () => done(request.result);});
+-  database.close();
+-  return rows.map(row => row.bytes.byteLength as number);
+-});
+-const cut = () => page.evaluate(async () => {
+-  const database: IDBDatabase = await new Promise(done => {const open = indexedDB.open("semio-site"); open.onsuccess = () => done(open.result);});
+-  await new Promise<void>(done => {
+-    const transaction = database.transaction("documents", "readwrite"), cursor = transaction.objectStore("documents").openCursor();
+-    cursor.onsuccess = () => {const at = cursor.result; if (!at) return; at.update({...at.value, bytes: at.value.bytes.slice(0, at.value.bytes.byteLength >> 1)}); at.continue();};
+-    transaction.oncomplete = () => done();
++const write = (filter: (key: string) => boolean) => page.waitForResponse((response: any) => {
++  const key = keyOf(response); return response.request().method() === "PUT" && response.status() === 200 && key !== null && filter(key);
++}, {timeout: 60_000});
++const latitude = async () => {await deselect(context); const field = await control(context, "site.latitude.input"); assert.ok(field, "Site latitude field missing"); return field;};
++const setLatitude = async (value: string, filter: (key: string) => boolean) => {
++  const field = await latitude(), saved = write(filter);
++  await field.fill(value); await field.press("Enter");
++  const response = await saved, key = keyOf(response); assert.ok(key);
++  assert.ok(await until(async () => (await (await latitude()).inputValue()) === value, 30_000, 150), `Edit ${value} was not visible`);
++  return key;
++};
++const inspect = (storage: any, action: {key: string; cut: boolean; expectedVersion?: number; expectedLength?: number}) => storage.evaluate(async ({key, cut, expectedVersion, expectedLength}: any) => {
++  const db = await new Promise<IDBDatabase>((resolve, reject) => {
++    const request = indexedDB.open("semio-site");
++    request.onupgradeneeded = () => {request.transaction?.abort(); reject(new Error("Missing document database"));};
++    request.onerror = () => reject(request.error); request.onsuccess = () => resolve(request.result);
+   });
+-  database.close();
+-});
+-
+-await page.goto(context.url);
+-await settled(context, "first visit");
+-await deselect(context).catch(() => {});
+-const field = await control(context, "site.latitude.input").catch(() => null);
+-if (context.check("a field can be edited", field)) {await field.fill("48"); await field.press("Enter"); await page.waitForTimeout(8000);}
+-await page.reload();
+-await settled(context, "after an edit and a reload");
+-const sizes = await stored();
+-if (context.check("a document is stored", sizes.length, JSON.stringify(sizes))) {
+-  await cut();
+-  await page.reload();
+-  await settled(context, "after the stored files were cut short");
+-}
+-await browser.close();
+-server.close();
+-console.log(`[recovery] ${failed.count} failed checks`);
+-process.exit(failed.count ? 1 : 0);
++  try {
++    const row = await new Promise<{bytes: ArrayBuffer; length: number; version: number; changedAtMs: number}>((resolve, reject) => {
++      const tx = db.transaction("documents", cut ? "readwrite" : "readonly"), store = tx.objectStore("documents"), request = store.get(key);
++      let result: {bytes: ArrayBuffer; length: number; version: number; changedAtMs: number};
++      request.onsuccess = () => {
++        const row = request.result;
++        if (!row || !(row.bytes instanceof ArrayBuffer) || row.bytes.byteLength < 2 || (expectedVersion !== undefined && row.version !== expectedVersion) || (expectedLength !== undefined && row.bytes.byteLength !== expectedLength)) {tx.abort(); return;}
++        result = {bytes: row.bytes, length: row.bytes.byteLength, version: row.version, changedAtMs: row.changedAtMs};
++        if (cut) store.put({...row, bytes: row.bytes.slice(0, Math.floor(row.bytes.byteLength / 2))}, key);
++      };
++      tx.oncomplete = () => resolve(result); tx.onerror = tx.onabort = () => reject(tx.error ?? new Error("Document changed or missing"));
++    });
++    const sha256 = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", row.bytes)), value => value.toString(16).padStart(2, "0")).join("");
++    return {length: row.length, version: row.version, changedAtMs: row.changedAtMs, sha256};
++  } finally {db.close();}
++}, action);
++try {
++  await page.goto(context.url);
++  assert.ok(await ready(context), "Initial editor did not start");
++  const original = await setLatitude("48.125", () => true);
++  await page.reload(); assert.ok(await ready(context), "Reload after edit failed");
++  assert.ok(await until(async () => (await (await latitude()).inputValue()) === "48.125", 30_000, 150), "The exact edit did not survive reload");
++  await page.goto("about:blank");
++  const storage = await profile.newPage(); await storage.goto(new URL("/semio-documents", url).href);
++  const before = await inspect(storage, {key: original, cut: false});
++  await inspect(storage, {key: original, cut: true, expectedVersion: before.version, expectedLength: before.length});
++  const truncated = await inspect(storage, {key: original, cut: false});
++  assert.equal(truncated.length, Math.floor(before.length / 2)); assert.equal(truncated.version, before.version); assert.equal(truncated.changedAtMs, before.changedAtMs);
++  await storage.close();
++  const fetched = page.waitForResponse((response: any) => response.request().method() === "GET" && response.status() === 200 && keyOf(response) === original, {timeout: 180_000});
++  await page.goto(context.url);
++  const corrupted = await fetched, bytes = await corrupted.body();
++  assert.equal(bytes.length, truncated.length, "The editor did not receive the truncated row");
++  assert.equal(createHash("sha256").update(bytes).digest("hex"), truncated.sha256, "The editor received different bytes");
++  const outcome = await until(async () => {
++    const text = await page.locator("body").innerText().catch(() => "");
++    if (refusal.test(text)) return "refused";
++    if (await page.locator("html[data-semio-os-ready] [data-surface-id]").count() === 0) return null;
++    const field = await control(context, "site.latitude.input");
++    return field && (await field.inputValue().catch(() => "")) === "48.125" ? "recovered-edit" : null;
++  }, 180_000, 200);
++  assert.ok(outcome, "Neither a document refusal nor recovery of its edit was observed");
++  const newWrite = write(key => key !== original); await page.keyboard.press("Alt+n");
++  const newKey = keyOf(await newWrite); assert.ok(newKey && newKey !== original, "New document did not get independent storage");
++  assert.equal(await setLatitude("37.625", key => key === newKey), newKey);
++  await page.reload(); assert.ok(await ready(context), "New document did not reopen");
++  assert.ok(await until(async () => (await (await latitude()).inputValue()) === "37.625", 30_000, 150), "New document edit did not survive reopen");
++  const verify = await profile.newPage(); await verify.goto(new URL("/semio-documents", url).href);
++  const after = await inspect(verify, {key: original, cut: false});
++  assert.deepEqual(after, truncated, "Creating the new document changed the corrupted row");
++  assert.ok(!context.errors.some(error => /actor-instance-lost|guest-panic|actor-poll\.terminal/iu.test(error)), "An actor crashed during recovery");
++  console.log(`PASS ${outcome.value}: exact corrupted row and separate document create/open/edit`);
++} finally {await browser.close(); await new Promise<void>((done, reject) => server.close(error => error ? reject(error) : done()));}

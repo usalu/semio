@@ -1,0 +1,18 @@
+{
+  "tree": {
+    "array": [
+      false,
+      null,
+      4,
+      -1.25,
+      {
+        "empty": [],
+        "text": "Bau 🧱\n\t\"\\\u0001"
+      }
+    ],
+    "name": "Wand",
+    "empty": {}
+  },
+  "longText": "Bau 🧱",
+  "repetitions": 8192
+}

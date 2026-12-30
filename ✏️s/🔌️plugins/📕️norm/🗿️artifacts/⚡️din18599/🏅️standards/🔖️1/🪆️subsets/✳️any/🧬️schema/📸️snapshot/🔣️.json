@@ -13,8 +13,8 @@
     "heatedVolumeM3",
     "gegQpFactor",
     "deltaUWbWM2k",
-    "thermalBridgeCorrection",
     "automationClass",
+    "constructionState",
     "zones",
     "elements",
     "heating",
@@ -24,7 +24,8 @@
     "lighting",
     "renewables",
     "climate",
-    "climateTable"
+    "climateTable",
+    "thermalBridgeCorrection"
   ],
   "properties": {
     "buildingCategory": {
@@ -40,19 +41,26 @@
       "$ref": "#/$defs/CalculationMethod"
     },
     "netFloorAreaM2": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
     },
     "heatedVolumeM3": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
     },
     "gegQpFactor": {
-      "type": "number"
+      "type": "number",
+      "exclusiveMinimum": 0
     },
     "deltaUWbWM2k": {
-      "type": "number"
+      "type": "number",
+      "minimum": 0
     },
     "automationClass": {
       "$ref": "#/$defs/AutomationClass"
+    },
+    "constructionState": {
+      "$ref": "#/$defs/ConstructionState"
     },
     "zones": {
       "type": "array",
@@ -67,281 +75,25 @@
       }
     },
     "heating": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "generationEfficiency",
-        "distributionEfficiency",
-        "storageEfficiency",
-        "transferEfficiency",
-        "energyCarrier"
-      ],
-      "properties": {
-        "generationEfficiency": {
-          "type": "number"
-        },
-        "distributionEfficiency": {
-          "type": "number"
-        },
-        "storageEfficiency": {
-          "type": "number"
-        },
-        "transferEfficiency": {
-          "type": "number"
-        },
-        "energyCarrier": {
-          "type": "string"
-        }
-      }
+      "$ref": "#/$defs/HeatingSystem"
     },
     "dhw": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "specificDemandKwhPersonA",
-        "storageLossKwhA",
-        "distributionLossKwhA",
-        "energyCarrier",
-        "dwellingCount"
-      ],
-      "properties": {
-        "specificDemandKwhPersonA": {
-          "type": "number"
-        },
-        "storageLossKwhA": {
-          "type": "number"
-        },
-        "distributionLossKwhA": {
-          "type": "number"
-        },
-        "energyCarrier": {
-          "type": "string"
-        },
-        "dwellingCount": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 4294967295
-        }
-      }
+      "$ref": "#/$defs/DhwSystem"
     },
     "ventilation": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "airflowM3H",
-        "heatRecoveryEta",
-        "fanPowerW"
-      ],
-      "properties": {
-        "airflowM3H": {
-          "type": "number"
-        },
-        "heatRecoveryEta": {
-          "type": "number"
-        },
-        "fanPowerW": {
-          "type": "number"
-        }
-      }
+      "$ref": "#/$defs/VentilationSystem"
     },
     "cooling": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "plant"
-      ],
-      "properties": {
-        "plant": {
-          "anyOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "eer",
-                "energyCarrier"
-              ],
-              "properties": {
-                "eer": {
-                  "type": "number"
-                },
-                "energyCarrier": {
-                  "type": "string"
-                }
-              }
-            }
-          ]
-        }
-      }
+      "$ref": "#/$defs/CoolingSystem"
     },
     "lighting": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "controlFactor"
-      ],
-      "properties": {
-        "controlFactor": {
-          "type": "number"
-        }
-      }
+      "$ref": "#/$defs/LightingSystem"
     },
     "renewables": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "pvAreaM2",
-        "pvEfficiency",
-        "solarThermalKwhA"
-      ],
-      "properties": {
-        "pvAreaM2": {
-          "type": "number"
-        },
-        "pvEfficiency": {
-          "type": "number"
-        },
-        "solarThermalKwhA": {
-          "type": "number"
-        },
-        "pvMonthly": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/PvMonthlyEvidence"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "heatLedCogeneration": {"oneOf":[{"type":"object","additionalProperties":false,"required":["heatLed","annualDeliveredHeatKwh","networkEfficiency","cogenerationHeatShare","electricityToHeatRatio","cogenerationTotalEfficiency","peakHeatEfficiency","reference"],"properties":{"heatLed":{"type":"boolean"},"annualDeliveredHeatKwh":{"type":"number"},"networkEfficiency":{"type":"number"},"cogenerationHeatShare":{"type":"number"},"electricityToHeatRatio":{"type":"number"},"cogenerationTotalEfficiency":{"type":"number"},"peakHeatEfficiency":{"type":"number"},"reference":{"type":"string"}}},{"type":"null"}],"default":null},
-        "windProduction": {
-          "oneOf": [
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "nearBuilding",
-                "hubHeightM",
-                "heightExponent",
-                "ratedPowerKw",
-                "windSpeedAt10mMps",
-                "windSource",
-                "powerSource",
-                "powerClasses"
-              ],
-              "properties": {
-                "nearBuilding": {
-                  "type": "boolean"
-                },
-                "hubHeightM": {
-                  "type": "number"
-                },
-                "heightExponent": {
-                  "type": "number"
-                },
-                "ratedPowerKw": {
-                  "type": "number"
-                },
-                "windSpeedAt10mMps": {
-                  "type": "array",
-                  "minItems": 12,
-                  "maxItems": 12,
-                  "items": {
-                    "type": "number"
-                  }
-                },
-                "windSource": {
-                  "type": "string"
-                },
-                "powerSource": {
-                  "type": "string"
-                },
-                "powerClasses": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "upperMps",
-                      "netPowerKw"
-                    ],
-                    "properties": {
-                      "upperMps": {
-                        "type": [
-                          "number",
-                          "null"
-                        ]
-                      },
-                      "netPowerKw": {
-                        "type": "number"
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        }
-      }
+      "$ref": "#/$defs/Renewables"
     },
     "climate": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "thetaEC",
-        "gHWM2"
-      ],
-      "properties": {
-        "thetaEC": {
-          "type": "array",
-          "items": {
-            "type": "number"
-          },
-          "minItems": 12,
-          "maxItems": 12,
-          "x-semio-ui": {
-            "label": {
-              "en": "Monthly mean outdoor temperature θ_e",
-              "de": "Monatsmittelwert der Außentemperatur θ_e"
-            },
-            "description": {
-              "en": "Twelve values, January to December.",
-              "de": "Zwölf Werte, Januar bis Dezember."
-            },
-            "unit": "°C",
-            "step": 0.1
-          }
-        },
-        "gHWM2": {
-          "type": "array",
-          "items": {
-            "type": "number",
-            "minimum": 0
-          },
-          "minItems": 12,
-          "maxItems": 12,
-          "x-semio-ui": {
-            "label": {
-              "en": "Monthly mean global irradiance on the horizontal",
-              "de": "Monatsmittelwert der Globalstrahlung auf die Horizontale"
-            },
-            "description": {
-              "en": "Twelve values, January to December.",
-              "de": "Zwölf Werte, Januar bis Dezember."
-            },
-            "unit": "W/m²",
-            "step": 1
-          }
-        }
-      },
+      "$ref": "#/$defs/MonthlyClimate",
       "x-semio-formats": [
         "🔣️jsonschema"
       ]
@@ -396,59 +148,7 @@
     "thermalBridgeCorrection": {
       "anyOf": [
         {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "category",
-            "coverageConfirmed",
-            "bridges"
-          ],
-          "properties": {
-            "category": {
-              "type": "string",
-              "enum": [
-                "A",
-                "B"
-              ]
-            },
-            "coverageConfirmed": {
-              "type": "boolean"
-            },
-            "bridges": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "id",
-                  "source",
-                  "lengthM",
-                  "actualPsiWMk",
-                  "referencePsiWMk"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "source": {
-                    "type": "string"
-                  },
-                  "lengthM": {
-                    "type": "number"
-                  },
-                  "actualPsiWMk": {
-                    "type": "number"
-                  },
-                  "referencePsiWMk": {
-                    "type": [
-                      "number",
-                      "null"
-                    ]
-                  }
-                }
-              }
-            }
-          }
+          "$ref": "#/$defs/ThermalBridgeCorrectionEvidence"
         },
         {
           "type": "null"
@@ -458,80 +158,444 @@
     "airTreatmentEvidence": {
       "anyOf": [
         {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "period",
-            "process",
-            "indicatorKwhPerM3H",
-            "airflowM3H",
-            "indicatorReference",
-            "airflowReference",
-            "scope"
-          ],
-          "properties": {
-            "period": {
-              "enum": [
-                "annual",
-                "01",
-                "02",
-                "03",
-                "04",
-                "05",
-                "06",
-                "07",
-                "08",
-                "09",
-                "10",
-                "11",
-                "12"
-              ]
-            },
-            "process": {
-              "enum": [
-                "heating",
-                "cooling",
-                "humidification",
-                "dehumidification"
-              ]
-            },
-            "indicatorKwhPerM3H": {
-              "type": "number",
-              "minimum": 0
-            },
-            "airflowM3H": {
-              "type": "number",
-              "minimum": 0
-            },
-            "indicatorReference": {
-              "type": "string",
-              "minLength": 1,
-              "pattern": "\\S"
-            },
-            "airflowReference": {
-              "type": "string",
-              "minLength": 1,
-              "pattern": "\\S"
-            },
-            "scope": {
-              "const": "nonResidentialMechanicalOutsideAir"
-            }
-          }
+          "$ref": "#/$defs/AirTreatmentEvidence"
         },
         {
           "type": "null"
         }
       ]
+    },
+    "statedZeros": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/StatedZero"
+      },
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
+    "OccupancyProfile": {
+      "type": "string",
+      "enum": [
+        "individualOffice2018",
+        "groupOffice2018",
+        "openPlanOffice2018",
+        "meetingAndSeminar2018",
+        "serviceCounterHall2018",
+        "retail2018",
+        "refrigeratedFoodRetail2018",
+        "schoolClassroom2018",
+        "lectureHallAuditorium2018",
+        "patientBedroom2018",
+        "hotelRoom2018",
+        "canteen2018",
+        "restaurant2018",
+        "commercialKitchen2018",
+        "kitchenSupport2018",
+        "washrooms2018",
+        "otherOccupiedRoom2018",
+        "ancillaryRoom2018",
+        "circulation2018",
+        "storageTechnicalArchive2018",
+        "dataCentre2018",
+        "industrialHeavyWork2018",
+        "industrialMediumWork2018",
+        "industrialLightWork2018",
+        "spectatorArea2018",
+        "theatreFoyer2018",
+        "theatreStage2018",
+        "exhibitionAndCongress2018",
+        "museumConservation2018",
+        "libraryReading2018",
+        "libraryOpenAccess2018",
+        "libraryStorage2018",
+        "sportsHall2018",
+        "privateCarPark2018",
+        "publicCarPark2018",
+        "sauna2018",
+        "fitness2018",
+        "laboratory2018",
+        "diagnosisTreatment2018",
+        "specialistCare2018",
+        "generalCareCirculation2018",
+        "healthcarePractice2018",
+        "logisticsHall2018"
+      ],
+      "x-semio-ui": {
+        "options": {
+          "individualOffice2018": {
+            "en": "Private office",
+            "de": "Einzelbüro"
+          },
+          "groupOffice2018": {
+            "en": "Shared office",
+            "de": "Gruppenbüro"
+          },
+          "openPlanOffice2018": {
+            "en": "Open-plan office",
+            "de": "Großraumbüro"
+          },
+          "meetingAndSeminar2018": {
+            "en": "Meeting or seminar room",
+            "de": "Sitzungs- oder Seminarraum"
+          },
+          "serviceCounterHall2018": {
+            "en": "Public service counter hall",
+            "de": "Schalterhalle"
+          },
+          "retail2018": {
+            "en": "Retail sales area",
+            "de": "Verkaufsfläche"
+          },
+          "refrigeratedFoodRetail2018": {
+            "en": "Food retail with chilled stock",
+            "de": "Lebensmittelverkauf mit Kühlware"
+          },
+          "schoolClassroom2018": {
+            "en": "Classroom or preschool group room",
+            "de": "Schul- oder Kita-Gruppenraum"
+          },
+          "lectureHallAuditorium2018": {
+            "en": "Lecture hall or auditorium",
+            "de": "Hörsaal oder Auditorium"
+          },
+          "patientBedroom2018": {
+            "en": "Patient bedroom",
+            "de": "Patientenzimmer"
+          },
+          "hotelRoom2018": {
+            "en": "Hotel bedroom",
+            "de": "Hotelzimmer"
+          },
+          "canteen2018": {
+            "en": "Canteen",
+            "de": "Kantine"
+          },
+          "restaurant2018": {
+            "en": "Restaurant dining room",
+            "de": "Restaurantgastraum"
+          },
+          "commercialKitchen2018": {
+            "en": "Commercial kitchen",
+            "de": "Gewerbeküche"
+          },
+          "kitchenSupport2018": {
+            "en": "Kitchen preparation or storage",
+            "de": "Küchenvorbereitung oder -lager"
+          },
+          "washrooms2018": {
+            "en": "Non-residential washrooms",
+            "de": "Sanitärbereich im Nichtwohngebäude"
+          },
+          "otherOccupiedRoom2018": {
+            "en": "Other occupied room",
+            "de": "Sonstiger Aufenthaltsraum"
+          },
+          "ancillaryRoom2018": {
+            "en": "Ancillary room without regular occupancy",
+            "de": "Nebenraum ohne regelmäßigen Aufenthalt"
+          },
+          "circulation2018": {
+            "en": "Building circulation",
+            "de": "Verkehrsfläche"
+          },
+          "storageTechnicalArchive2018": {
+            "en": "Storage, plant or archive room",
+            "de": "Lager-, Technik- oder Archivraum"
+          },
+          "dataCentre2018": {
+            "en": "Data centre",
+            "de": "Rechenzentrum"
+          },
+          "industrialHeavyWork2018": {
+            "en": "Industrial hall, heavy work",
+            "de": "Gewerbehalle mit schwerer Arbeit"
+          },
+          "industrialMediumWork2018": {
+            "en": "Industrial hall, moderate work",
+            "de": "Gewerbehalle mit mittelschwerer Arbeit"
+          },
+          "industrialLightWork2018": {
+            "en": "Industrial hall, light work",
+            "de": "Gewerbehalle mit leichter Arbeit"
+          },
+          "spectatorArea2018": {
+            "en": "Spectator area",
+            "de": "Zuschauerbereich"
+          },
+          "theatreFoyer2018": {
+            "en": "Theatre foyer",
+            "de": "Theaterfoyer"
+          },
+          "theatreStage2018": {
+            "en": "Theatre stage",
+            "de": "Theaterbühne"
+          },
+          "exhibitionAndCongress2018": {
+            "en": "Trade fair or conference venue",
+            "de": "Messe- oder Kongressbereich"
+          },
+          "museumConservation2018": {
+            "en": "Museum or exhibition space with conservation requirements",
+            "de": "Museum oder Ausstellung mit konservatorischen Anforderungen"
+          },
+          "libraryReading2018": {
+            "en": "Library reading room",
+            "de": "Bibliothekslesesaal"
+          },
+          "libraryOpenAccess2018": {
+            "en": "Library open-shelf area",
+            "de": "Freihandbereich der Bibliothek"
+          },
+          "libraryStorage2018": {
+            "en": "Library stacks or storage",
+            "de": "Bibliotheksmagazin oder Depot"
+          },
+          "sportsHall2018": {
+            "en": "Sports hall without spectator seating",
+            "de": "Sporthalle ohne Zuschauerbereich"
+          },
+          "privateCarPark2018": {
+            "en": "Office or private parking garage",
+            "de": "Parkhaus für Büro- oder Privatnutzung"
+          },
+          "publicCarPark2018": {
+            "en": "Public parking garage",
+            "de": "Öffentliches Parkhaus"
+          },
+          "sauna2018": {
+            "en": "Sauna area",
+            "de": "Saunabereich"
+          },
+          "fitness2018": {
+            "en": "Fitness room",
+            "de": "Fitnessraum"
+          },
+          "laboratory2018": {
+            "en": "Laboratory",
+            "de": "Labor"
+          },
+          "diagnosisTreatment2018": {
+            "en": "Examination or treatment room",
+            "de": "Untersuchungs- oder Behandlungsraum"
+          },
+          "specialistCare2018": {
+            "en": "Specialist care area",
+            "de": "Spezialpflegebereich"
+          },
+          "generalCareCirculation2018": {
+            "en": "Circulation of a general ward",
+            "de": "Verkehrsflächen im allgemeinen Pflegebereich"
+          },
+          "healthcarePractice2018": {
+            "en": "Medical or therapy practice",
+            "de": "Arzt- oder Therapiepraxis"
+          },
+          "logisticsHall2018": {
+            "en": "Warehouse or logistics hall",
+            "de": "Lager- oder Logistikhalle"
+          }
+        }
+      }
+    },
+    "FacadeDaylightEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roomDepthM",
+        "roomWidthM",
+        "openingWidthM",
+        "lintelHeightM",
+        "workPlaneHeightM",
+        "allowExtendedDepth",
+        "reference"
+      ],
+      "properties": {
+        "roomDepthM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Room depth",
+              "de": "Raumtiefe"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "roomWidthM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Room width",
+              "de": "Raumbreite"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "openingWidthM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Opening width",
+              "de": "Öffnungsbreite"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "lintelHeightM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Lintel height",
+              "de": "Sturzhöhe"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "workPlaneHeightM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Work-plane height",
+              "de": "Höhe der Nutzebene"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "allowExtendedDepth": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Allow extended daylight depth",
+              "de": "Erweiterte Tageslichttiefe zulassen"
+            }
+          }
+        },
+        "reference": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Measurement reference",
+              "de": "Messnachweis"
+            },
+            "widget": "text"
+          }
+        }
+      }
+    },
+    "LightingRoomIndexEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "roomLengthM",
+        "roomWidthM",
+        "luminaireHeightM",
+        "workPlaneHeightM",
+        "reference"
+      ],
+      "properties": {
+        "roomLengthM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Room length",
+              "de": "Raumlänge"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "roomWidthM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Room width",
+              "de": "Raumbreite"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "luminaireHeightM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Luminaire-plane height",
+              "de": "Höhe der Leuchtenebene"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "workPlaneHeightM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Work-plane height",
+              "de": "Höhe der Nutzebene"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.05
+          }
+        },
+        "reference": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Measurement reference",
+              "de": "Messnachweis"
+            },
+            "widget": "text"
+          }
+        }
+      }
+    },
     "FanOperatingSchedule": {
       "type": "string",
       "enum": [
         "individualOffice2018",
         "groupOffice2018",
         "classroomOrKindergarten2018"
-      ]
+      ],
+      "x-semio-ui": {
+        "options": {
+          "individualOffice2018": {
+            "en": "Individual office, 13 h/day, 250 days/year",
+            "de": "Einzelbüro, 13 h/Tag, 250 Tage/Jahr"
+          },
+          "groupOffice2018": {
+            "en": "Group office, 13 h/day, 250 days/year",
+            "de": "Gruppenbüro, 13 h/Tag, 250 Tage/Jahr"
+          },
+          "classroomOrKindergarten2018": {
+            "en": "Classroom or kindergarten, 9 h/day, 200 days/year",
+            "de": "Klassenraum oder Kindergarten, 9 h/Tag, 200 Tage/Jahr"
+          }
+        }
+      }
     },
     "Renewables": {
       "title": "Renewables",
@@ -593,7 +657,47 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Monthly photovoltaic evidence",
+              "de": "Monatlicher Photovoltaiknachweis"
+            }
+          }
+        },
+        "heatLedCogeneration": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HeatLedCogenerationEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Annual cogeneration evidence",
+              "de": "Jährlicher KWK-Nachweis"
+            }
+          }
+        },
+        "windProduction": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/WindProductionEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Wind production evidence",
+              "de": "Nachweis des Windstromertrags"
+            }
+          }
         }
       },
       "x-semio-formats": [
@@ -607,7 +711,9 @@
       "title": "CoolingSystem",
       "type": "object",
       "additionalProperties": false,
-      "required": [],
+      "required": [
+        "plant"
+      ],
       "properties": {
         "plant": {
           "oneOf": [
@@ -645,7 +751,9 @@
         "thetaEC": {
           "type": "array",
           "items": {
-            "type": "number"
+            "type": "number",
+            "minimum": -60,
+            "maximum": 60
           },
           "minItems": 12,
           "maxItems": 12,
@@ -666,7 +774,8 @@
           "type": "array",
           "items": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 600
           },
           "minItems": 12,
           "maxItems": 12,
@@ -974,7 +1083,8 @@
         "thetaICoolC",
         "occupants",
         "internalGainsWM2",
-        "lightingPowerWM2"
+        "lightingPowerWM2",
+        "thermalMassClass"
       ],
       "properties": {
         "id": {
@@ -1015,6 +1125,8 @@
         },
         "areaM2": {
           "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000000,
           "x-semio-ui": {
             "label": {
               "en": "Reference floor area A_NGF",
@@ -1028,6 +1140,8 @@
         },
         "volumeM3": {
           "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 10000000,
           "x-semio-ui": {
             "label": {
               "en": "Net air volume V",
@@ -1041,6 +1155,8 @@
         },
         "thetaIHeatC": {
           "type": "number",
+          "minimum": 10,
+          "maximum": 30,
           "x-semio-ui": {
             "label": {
               "en": "Heating set-point θ_i,h",
@@ -1054,6 +1170,8 @@
         },
         "thetaICoolC": {
           "type": "number",
+          "minimum": 18,
+          "maximum": 35,
           "x-semio-ui": {
             "label": {
               "en": "Cooling set-point θ_i,c",
@@ -1068,6 +1186,7 @@
         "occupants": {
           "type": "integer",
           "minimum": 0,
+          "maximum": 10000,
           "x-semio-ui": {
             "label": {
               "en": "Occupants",
@@ -1076,11 +1195,12 @@
             "widget": "stepper",
             "step": 1,
             "precision": 0
-          },
-          "maximum": 4294967295
+          }
         },
         "internalGainsWM2": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 100,
           "x-semio-ui": {
             "label": {
               "en": "Internal heat gains q_I",
@@ -1094,6 +1214,8 @@
         },
         "lightingPowerWM2": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 100,
           "x-semio-ui": {
             "label": {
               "en": "Installed lighting power",
@@ -1107,7 +1229,6 @@
         },
         "thermalMassClass": {
           "$ref": "#/$defs/ThermalMassClass",
-          "default": "Medium",
           "x-semio-ui": {
             "label": {
               "en": "Thermal mass class",
@@ -1121,6 +1242,8 @@
         },
         "cWirkWhM2k": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
           "default": 0,
           "x-semio-ui": {
             "label": {
@@ -1137,7 +1260,6 @@
             "step": 5
           }
         },
-        "occupancyProfile": { "type": ["string", "null"], "enum": ["individualOffice2018", "groupOffice2018", "openPlanOffice2018", "meetingAndSeminar2018", "serviceCounterHall2018", "retail2018", "refrigeratedFoodRetail2018", "schoolClassroom2018", "lectureHallAuditorium2018", "patientBedroom2018", "hotelRoom2018", "canteen2018", "restaurant2018", "commercialKitchen2018", "kitchenSupport2018", "washrooms2018", "otherOccupiedRoom2018", "ancillaryRoom2018", "circulation2018", "storageTechnicalArchive2018", "dataCentre2018", "industrialHeavyWork2018", "industrialMediumWork2018", "industrialLightWork2018", "spectatorArea2018", "theatreFoyer2018", "theatreStage2018", "exhibitionAndCongress2018", "museumConservation2018", "libraryReading2018", "libraryOpenAccess2018", "libraryStorage2018", "sportsHall2018", "privateCarPark2018", "publicCarPark2018", "sauna2018", "fitness2018", "laboratory2018", "diagnosisTreatment2018", "specialistCare2018", "generalCareCirculation2018", "healthcarePractice2018", "logisticsHall2018", null], "default": null },
         "fanSchedule": {
           "oneOf": [
             {
@@ -1147,87 +1269,80 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Ventilation operating schedule",
+              "de": "Lüftungsbetriebszeit"
+            },
+            "description": {
+              "en": "Named fan schedule of DIN V 18599-10; empty keeps the generic zone estimate.",
+              "de": "Benannte Ventilatorbetriebszeit nach DIN V 18599-10; leer gilt der allgemeine Zonenansatz."
+            }
+          }
+        },
+        "occupancyProfile": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/OccupancyProfile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Occupancy profile",
+              "de": "Nutzungszeitprofil"
+            },
+            "description": {
+              "en": "Named occupancy schedule of DIN V 18599-10; empty keeps the entered occupancy.",
+              "de": "Benanntes Nutzungszeitprofil nach DIN V 18599-10; leer gilt die eingegebene Belegung."
+            }
+          }
         },
         "facadeDaylight": {
           "oneOf": [
             {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "roomDepthM",
-                "roomWidthM",
-                "openingWidthM",
-                "lintelHeightM",
-                "workPlaneHeightM",
-                "allowExtendedDepth",
-                "reference"
-              ],
-              "properties": {
-                "roomDepthM": {
-                  "type": "number"
-                },
-                "roomWidthM": {
-                  "type": "number"
-                },
-                "openingWidthM": {
-                  "type": "number"
-                },
-                "lintelHeightM": {
-                  "type": "number"
-                },
-                "workPlaneHeightM": {
-                  "type": "number"
-                },
-                "allowExtendedDepth": {
-                  "type": "boolean"
-                },
-                "reference": {
-                  "type": "string"
-                }
-              }
+              "$ref": "#/$defs/FacadeDaylightEvidence"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Façade daylight evidence",
+              "de": "Fassaden-Tageslichtnachweis"
+            },
+            "description": {
+              "en": "One rectangular calculation area with one façade opening.",
+              "de": "Ein rechteckiger Berechnungsbereich mit einer Fassadenöffnung."
+            }
+          }
         },
         "lightingRoomIndex": {
           "oneOf": [
             {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "roomLengthM",
-                "roomWidthM",
-                "luminaireHeightM",
-                "workPlaneHeightM",
-                "reference"
-              ],
-              "properties": {
-                "roomLengthM": {
-                  "type": "number"
-                },
-                "roomWidthM": {
-                  "type": "number"
-                },
-                "luminaireHeightM": {
-                  "type": "number"
-                },
-                "workPlaneHeightM": {
-                  "type": "number"
-                },
-                "reference": {
-                  "type": "string"
-                }
-              }
+              "$ref": "#/$defs/LightingRoomIndexEvidence"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "x-semio-ui": {
+            "label": {
+              "en": "Artificial-light room geometry",
+              "de": "Kunstlicht-Raumgeometrie"
+            },
+            "description": {
+              "en": "One rectangular calculation area for artificial light.",
+              "de": "Ein rechteckiger Berechnungsbereich für Kunstlicht."
+            }
+          }
         }
       },
       "x-semio-formats": [
@@ -1242,13 +1357,27 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "dwellingCount",
         "specificDemandKwhPersonA",
         "storageLossKwhA",
         "distributionLossKwhA",
-        "energyCarrier",
-        "dwellingCount"
+        "energyCarrier"
       ],
       "properties": {
+        "dwellingCount": {
+          "type": "integer",
+          "x-semio-ui": {
+            "label": {
+              "en": "Number of dwellings",
+              "de": "Anzahl der Wohneinheiten"
+            },
+            "widget": "stepper",
+            "precision": 0,
+            "step": 1
+          },
+          "minimum": 0,
+          "maximum": 4294967295
+        },
         "specificDemandKwhPersonA": {
           "type": "number",
           "x-semio-ui": {
@@ -1297,20 +1426,6 @@
             },
             "widget": "text"
           }
-        },
-        "dwellingCount": {
-          "type": "integer",
-          "x-semio-ui": {
-            "label": {
-              "en": "Number of dwellings",
-              "de": "Anzahl der Wohneinheiten"
-            },
-            "widget": "stepper",
-            "precision": 0,
-            "step": 1
-          },
-          "minimum": 0,
-          "maximum": 4294967295
         }
       },
       "x-semio-formats": [
@@ -1377,6 +1492,8 @@
         },
         "areaM2": {
           "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
           "x-semio-ui": {
             "label": {
               "en": "Area A",
@@ -1390,6 +1507,7 @@
         },
         "uValueWM2k": {
           "type": "number",
+          "minimum": 0,
           "x-semio-ui": {
             "widget": "stepper",
             "label": {
@@ -1403,6 +1521,8 @@
         },
         "orientationDeg": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 360,
           "x-semio-ui": {
             "label": {
               "en": "Orientation (azimuth)",
@@ -1426,6 +1546,8 @@
         },
         "tiltDeg": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 180,
           "x-semio-ui": {
             "label": {
               "en": "Tilt",
@@ -1446,6 +1568,8 @@
         },
         "gValue": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 1,
           "x-semio-ui": {
             "label": {
               "en": "Total solar energy transmittance g",
@@ -1459,6 +1583,8 @@
         },
         "fc": {
           "type": "number",
+          "minimum": 0,
+          "maximum": 1,
           "x-semio-ui": {
             "label": {
               "en": "Shading reduction factor F_C",
@@ -1529,6 +1655,29 @@
           "Tabular": {
             "en": "Tabular method",
             "de": "Tabellenverfahren"
+          }
+        }
+      },
+      "x-semio-formats": [
+        "🔣️jsonschema"
+      ]
+    },
+    "ConstructionState": {
+      "title": "ConstructionState",
+      "type": "string",
+      "enum": [
+        "NewBuilding",
+        "ExistingBuilding"
+      ],
+      "x-semio-ui": {
+        "options": {
+          "NewBuilding": {
+            "en": "New building",
+            "de": "Neubau"
+          },
+          "ExistingBuilding": {
+            "en": "Existing building",
+            "de": "Bestandsgebäude"
           }
         }
       },
@@ -1793,10 +1942,30 @@
       ],
       "properties": {
         "meanPeakPowerKw": {
-          "type": "number"
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "PV mean peak power",
+              "de": "Mittlere PV-Peakleistung"
+            },
+            "widget": "stepper",
+            "unit": "kW",
+            "precision": 2,
+            "step": 0.1
+          }
         },
         "performanceFactor": {
-          "type": "number"
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "PV system performance factor",
+              "de": "PV-Systemleistungsfaktor"
+            },
+            "widget": "stepper",
+            "unit": "1",
+            "precision": 3,
+            "step": 0.01
+          }
         },
         "planeIrradiationKwhM2": {
           "type": "array",
@@ -1804,14 +1973,672 @@
             "type": "number"
           },
           "minItems": 12,
-          "maxItems": 12
+          "maxItems": 12,
+          "x-semio-ui": {
+            "label": {
+              "en": "Monthly irradiation on the module plane",
+              "de": "Monatliche Bestrahlung in Modulebene"
+            },
+            "description": {
+              "en": "Twelve values, January to December.",
+              "de": "Zwölf Werte, Januar bis Dezember."
+            },
+            "unit": "kWh/m²",
+            "precision": 1,
+            "step": 1
+          }
         },
         "operatingMode": {
           "type": "string",
           "enum": [
             "siteUse",
             "fullGridExport"
-          ]
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Operating mode",
+              "de": "Betriebsweise"
+            },
+            "options": {
+              "siteUse": {
+                "en": "Use on site",
+                "de": "Eigennutzung"
+              },
+              "fullGridExport": {
+                "en": "Full grid export",
+                "de": "Volleinspeisung"
+              }
+            }
+          }
+        }
+      }
+    },
+    "HeatLedCogenerationEvidence": {
+      "title": "HeatLedCogenerationEvidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "heatLed",
+        "annualDeliveredHeatKwh",
+        "networkEfficiency",
+        "cogenerationHeatShare",
+        "electricityToHeatRatio",
+        "cogenerationTotalEfficiency",
+        "peakHeatEfficiency",
+        "reference"
+      ],
+      "properties": {
+        "heatLed": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Heat-led operation",
+              "de": "Wärmegeführter Betrieb"
+            }
+          }
+        },
+        "annualDeliveredHeatKwh": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Annual delivered heat",
+              "de": "Gelieferte Jahreswärme"
+            },
+            "widget": "stepper",
+            "unit": "kWh/a",
+            "precision": 0,
+            "step": 10
+          }
+        },
+        "networkEfficiency": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Network efficiency",
+              "de": "Nutzungsgrad des Wärmenetzes"
+            },
+            "widget": "stepper",
+            "unit": "1",
+            "precision": 3,
+            "step": 0.01
+          }
+        },
+        "cogenerationHeatShare": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Cogeneration heat share",
+              "de": "KWK-Anteil an der Wärme"
+            },
+            "widget": "stepper",
+            "unit": "1",
+            "precision": 3,
+            "step": 0.01
+          }
+        },
+        "electricityToHeatRatio": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Electricity-to-heat ratio",
+              "de": "Stromkennzahl"
+            },
+            "widget": "stepper",
+            "unit": "1",
+            "precision": 3,
+            "step": 0.01
+          }
+        },
+        "cogenerationTotalEfficiency": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Total cogeneration efficiency",
+              "de": "Gesamtnutzungsgrad der KWK-Anlage"
+            },
+            "description": {
+              "en": "Based on the gross calorific value.",
+              "de": "Auf Brennwertbasis."
+            },
+            "widget": "stepper",
+            "unit": "1",
+            "precision": 3,
+            "step": 0.01
+          }
+        },
+        "peakHeatEfficiency": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Peak heat generator efficiency",
+              "de": "Nutzungsgrad des Spitzenlasterzeugers"
+            },
+            "description": {
+              "en": "Based on the gross calorific value.",
+              "de": "Auf Brennwertbasis."
+            },
+            "widget": "stepper",
+            "unit": "1",
+            "precision": 3,
+            "step": 0.01
+          }
+        },
+        "reference": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Design reference",
+              "de": "Planungsnachweis"
+            },
+            "widget": "text"
+          }
+        }
+      }
+    },
+    "WindProductionEvidence": {
+      "title": "WindProductionEvidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nearBuilding",
+        "hubHeightM",
+        "heightExponent",
+        "ratedPowerKw",
+        "windSpeedAt10mMps",
+        "windSource",
+        "powerSource",
+        "powerClasses"
+      ],
+      "properties": {
+        "nearBuilding": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Building-associated turbine",
+              "de": "Gebäudenahe Anlage"
+            }
+          }
+        },
+        "hubHeightM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Hub height",
+              "de": "Nabenhöhe"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 1,
+            "step": 0.5
+          }
+        },
+        "heightExponent": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Terrain height exponent",
+              "de": "Geländeabhängiger Höhenexponent"
+            },
+            "widget": "stepper",
+            "unit": "1",
+            "precision": 3,
+            "step": 0.01
+          }
+        },
+        "ratedPowerKw": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Rated net power",
+              "de": "Nettonennleistung"
+            },
+            "widget": "stepper",
+            "unit": "kW",
+            "precision": 2,
+            "step": 0.1
+          }
+        },
+        "windSpeedAt10mMps": {
+          "type": "array",
+          "minItems": 12,
+          "maxItems": 12,
+          "items": {
+            "type": "number"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Monthly mean wind speed at 10 m",
+              "de": "Monatsmittel der Windgeschwindigkeit in 10 m Höhe"
+            },
+            "description": {
+              "en": "Twelve values, January to December.",
+              "de": "Zwölf Werte, Januar bis Dezember."
+            },
+            "unit": "m/s",
+            "precision": 2,
+            "step": 0.1
+          }
+        },
+        "windSource": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Wind data reference",
+              "de": "Winddatennachweis"
+            },
+            "widget": "text"
+          }
+        },
+        "powerSource": {
+          "type": "string",
+          "x-semio-ui": {
+            "label": {
+              "en": "Power-curve reference",
+              "de": "Kennliniennachweis"
+            },
+            "widget": "text"
+          }
+        },
+        "powerClasses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WindPowerClass"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Net power classes",
+              "de": "Netto-Leistungsklassen"
+            }
+          }
+        }
+      }
+    },
+    "WindPowerClass": {
+      "title": "WindPowerClass",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "upperMps",
+        "netPowerKw"
+      ],
+      "properties": {
+        "upperMps": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Upper wind speed",
+              "de": "Obere Windgeschwindigkeit"
+            },
+            "description": {
+              "en": "Empty for the last, open class.",
+              "de": "Leer für die letzte, offene Klasse."
+            },
+            "widget": "stepper",
+            "unit": "m/s",
+            "precision": 2,
+            "step": 0.1
+          }
+        },
+        "netPowerKw": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Net power",
+              "de": "Nettoleistung"
+            },
+            "widget": "stepper",
+            "unit": "kW",
+            "precision": 2,
+            "step": 0.1
+          }
+        }
+      }
+    },
+    "ThermalBridgeCorrectionEvidence": {
+      "title": "ThermalBridgeCorrectionEvidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "category",
+        "coverageConfirmed",
+        "bridges"
+      ],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Category",
+              "de": "Kategorie"
+            },
+            "options": {
+              "A": {
+                "en": "Category A",
+                "de": "Kategorie A"
+              },
+              "B": {
+                "en": "Category B",
+                "de": "Kategorie B"
+              }
+            }
+          }
+        },
+        "coverageConfirmed": {
+          "type": "boolean",
+          "x-semio-ui": {
+            "label": {
+              "en": "Coverage confirmed",
+              "de": "Abdeckung bestätigt"
+            },
+            "description": {
+              "en": "Equivalence is documented for all bridges outside the correction list.",
+              "de": "Die Gleichwertigkeit ist für alle Wärmebrücken außerhalb der Korrekturliste nachgewiesen."
+            }
+          }
+        },
+        "bridges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ThermalBridgeEvidence"
+          },
+          "x-semio-ui": {
+            "label": {
+              "en": "Corrected thermal bridges",
+              "de": "Korrigierte Wärmebrücken"
+            }
+          }
+        }
+      }
+    },
+    "AirTreatmentEvidence": {
+      "title": "AirTreatmentEvidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "period",
+        "process",
+        "indicatorKwhPerM3H",
+        "airflowM3H",
+        "indicatorReference",
+        "airflowReference",
+        "scope"
+      ],
+      "properties": {
+        "period": {
+          "enum": [
+            "annual",
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "07",
+            "08",
+            "09",
+            "10",
+            "11",
+            "12"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Period",
+              "de": "Zeitraum"
+            },
+            "options": {
+              "annual": {
+                "en": "Annual",
+                "de": "Jährlich"
+              },
+              "01": {
+                "en": "January",
+                "de": "Januar"
+              },
+              "02": {
+                "en": "February",
+                "de": "Februar"
+              },
+              "03": {
+                "en": "March",
+                "de": "März"
+              },
+              "04": {
+                "en": "April",
+                "de": "April"
+              },
+              "05": {
+                "en": "May",
+                "de": "Mai"
+              },
+              "06": {
+                "en": "June",
+                "de": "Juni"
+              },
+              "07": {
+                "en": "July",
+                "de": "Juli"
+              },
+              "08": {
+                "en": "August",
+                "de": "August"
+              },
+              "09": {
+                "en": "September",
+                "de": "September"
+              },
+              "10": {
+                "en": "October",
+                "de": "Oktober"
+              },
+              "11": {
+                "en": "November",
+                "de": "November"
+              },
+              "12": {
+                "en": "December",
+                "de": "Dezember"
+              }
+            }
+          }
+        },
+        "process": {
+          "enum": [
+            "heating",
+            "cooling",
+            "humidification",
+            "dehumidification"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Process",
+              "de": "Prozess"
+            },
+            "options": {
+              "heating": {
+                "en": "Heating",
+                "de": "Heizen"
+              },
+              "cooling": {
+                "en": "Cooling",
+                "de": "Kühlen"
+              },
+              "humidification": {
+                "en": "Humidification",
+                "de": "Befeuchten"
+              },
+              "dehumidification": {
+                "en": "Dehumidification",
+                "de": "Entfeuchten"
+              }
+            }
+          }
+        },
+        "indicatorKwhPerM3H": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Energy indicator",
+              "de": "Energiekennwert"
+            },
+            "widget": "stepper",
+            "unit": "kWh/(m³/h)",
+            "precision": 3,
+            "step": 0.01
+          }
+        },
+        "airflowM3H": {
+          "type": "number",
+          "minimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Supply airflow",
+              "de": "Zuluftvolumenstrom"
+            },
+            "widget": "stepper",
+            "unit": "m³/h",
+            "precision": 0,
+            "step": 10
+          }
+        },
+        "indicatorReference": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Indicator source",
+              "de": "Kennwertquelle"
+            },
+            "widget": "text"
+          }
+        },
+        "airflowReference": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "x-semio-ui": {
+            "label": {
+              "en": "Airflow source",
+              "de": "Volumenstromquelle"
+            },
+            "widget": "text"
+          }
+        },
+        "scope": {
+          "const": "nonResidentialMechanicalOutsideAir"
+        }
+      }
+    },
+    "ThermalBridgeEvidence": {
+      "title": "ThermalBridgeEvidence",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "lengthM",
+        "actualPsiWMk",
+        "referencePsiWMk"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "lengthM": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Length",
+              "de": "Länge"
+            },
+            "widget": "stepper",
+            "unit": "m",
+            "precision": 2,
+            "step": 0.1
+          }
+        },
+        "actualPsiWMk": {
+          "type": "number",
+          "x-semio-ui": {
+            "label": {
+              "en": "Actual Ψ",
+              "de": "Vorhandener Ψ-Wert"
+            },
+            "widget": "stepper",
+            "unit": "W/(m·K)",
+            "precision": 3,
+            "step": 0.01
+          }
+        },
+        "referencePsiWMk": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Reference Ψ",
+              "de": "Referenz-Ψ-Wert"
+            },
+            "description": {
+              "en": "Empty when no reference detail applies.",
+              "de": "Leer, wenn kein Referenzdetail zutrifft."
+            },
+            "widget": "stepper",
+            "unit": "W/(m·K)",
+            "precision": 3,
+            "step": 0.01
+          }
+        }
+      }
+    },
+    "StatedZero": {
+      "title": "StatedZero",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "reason"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "label": {
+              "en": "Entry",
+              "de": "Eintrag"
+            },
+            "description": {
+              "en": "Value path of the entry whose 0 is meant, e.g. dhw.storageLossKwhA.",
+              "de": "Wertpfad des Eintrags, dessen 0 gemeint ist, z. B. dhw.storageLossKwhA."
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "label": {
+              "en": "Reason",
+              "de": "Begründung"
+            },
+            "description": {
+              "en": "Where the 0 comes from, e.g. a plan or a photo showing no storage tank.",
+              "de": "Woher die 0 kommt, z. B. ein Plan oder ein Foto ohne Speicher."
+            }
+          }
         }
       }
     }

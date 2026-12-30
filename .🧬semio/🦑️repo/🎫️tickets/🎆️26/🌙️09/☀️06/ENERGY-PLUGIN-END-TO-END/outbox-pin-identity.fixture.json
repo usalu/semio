@@ -1,0 +1,27 @@
+{
+  "scope": {
+    "user": "alice",
+    "document": "drawing"
+  },
+  "id": "edit-1",
+  "hashes": {
+    "original": "blob-1",
+    "duplicate": "blob-2"
+  },
+  "collision": [
+    {
+      "user": "a/b",
+      "document": "c"
+    },
+    {
+      "user": "a",
+      "document": "b/c"
+    }
+  ],
+  "expected": {
+    "replacementPinned": true,
+    "holderGenerationsDistinct": true,
+    "duplicateRetainsExtraBlob": false,
+    "foreignScopePinned": true
+  }
+}

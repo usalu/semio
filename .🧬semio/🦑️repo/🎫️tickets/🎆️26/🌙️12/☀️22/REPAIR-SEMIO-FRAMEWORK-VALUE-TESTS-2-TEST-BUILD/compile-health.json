@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-tests-2",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919408066,
+ "digest": "291d62d29a5d71cf",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_framework_value_tests_2",
+  "message": "unresolved import `semio_framework_value_testing_effect_bank`",
+  "file": "🔨️modules/🌱️value/🧪️tests/🪜️companion-2/📦️packages/🦀️rust/../../../../♻️retirement/🧬️contract/🧪️tests/parts.rs",
+  "line": 7
+ }
+}

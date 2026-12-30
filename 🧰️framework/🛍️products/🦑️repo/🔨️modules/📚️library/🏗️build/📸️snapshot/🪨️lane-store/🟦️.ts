@@ -10,7 +10,7 @@ import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapsh
 import {snapshotFolderHeldV1} from "../🧹️lanes/🏃️held.ts";
 import {snapshotIncrementalDirectoryV1} from "../🧹️lanes/🗂️names.ts";
 import {landCheckoutGoneV1,landCheckoutIdentityV1,readLandCheckoutRecordV1} from "../../🚉️land/🏷️checkout/🟦️.ts";
-import {snapshotAnyReaderV1,snapshotLaneRetireBeginV1} from "../👁️lane-readers/🟦️.ts";
+import {snapshotAnyReaderV1,snapshotLaneReadersV1,snapshotLaneRetireBeginV1} from "../👁️lane-readers/🟦️.ts";
 
 /** 📐️ The closed policy of the source snapshot: which commands run on it, the roots it copies, the capture bounds and where it lives.
  * @see ../🧬️schema/🔣️.json */
@@ -58,6 +58,9 @@ export type SnapshotPruneOptionsV1=Readonly<{
  inodes?:Readonly<{targetFreeInodes:number;quietMs:number;freeInodes:()=>number|null}>;
  recent?:number;
  recentQuietMs?:number;
+ dryRun?:boolean;
+ wait?:boolean;
+ onKept?:(lane:string,reason:"lease"|"in-use"|"newest"|"young"|"mount"|"reader"|"busy")=>void;
 }>;
 
 /** ⛰️ Detects a mount at or below a snapshot directory, including its resolved spelling. */
@@ -70,24 +73,24 @@ function snapshotHasMountV1(directory:string,mounts:readonly string[]):boolean{
 const snapshotRetiredPrefixV1=".retire-";
 const snapshotDeleteDetachedV1=(path:string):boolean=>{try{spawn(process.execPath,["-e","require('node:fs').rmSync(process.argv[1],{recursive:true,force:true})",path],{detached:true,stdio:"ignore",windowsHide:true}).unref();return true;}catch{return false;}};
 /** 🧹️ Retires a lane tree in constant time: the directory is renamed to a hidden sibling (a lane list never shows it, a new lane of the same name starts at once) and a detached process deletes it, so the command that prunes never waits for the removal of about 200,000 entries (measured: 100 s inline under load). A rename that fails, or a process that cannot start, removes the tree inline as before. */
-async function snapshotRetireDirectoryV1(path:string):Promise<void>{
+async function snapshotRetireDirectoryV1(path:string,wait:boolean=false):Promise<void>{
  if(lstatSync(path,{throwIfNoEntry:false})===undefined)return;
  const target=join(dirname(path),snapshotRetiredPrefixV1+basename(path)+"-"+process.pid+"-"+randomBytes(4).toString("hex"));
  try{renameSync(path,target);}catch{await removeSnapshotDirectory(path,{recursive:true,force:true});return;}
- if(!snapshotDeleteDetachedV1(target))await removeSnapshotDirectory(target,{recursive:true,force:true});
+ if(wait||!snapshotDeleteDetachedV1(target))await removeSnapshotDirectory(target,{recursive:true,force:true});
 }
-/** 🧹️ Removes idle snapshot lanes by age, surplus or measured storage pressure under their individual leases; a lane in which a running process stands (its working directory, `held`) is never removed. */
+/** 🧹️ Removes idle snapshot lanes by age, surplus or measured storage pressure under their individual leases; a lane in which a running process stands (its working directory, `held`) is never removed. With `dryRun` nothing is changed and the answer names the lanes that would go; `onKept` hears why each other lane stays; `wait` deletes in this process, so that the freed space can be measured. */
 export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPolicyV1=rules,options:SnapshotPruneOptionsV1={}):Promise<readonly string[]>{
  options.signal?.throwIfAborted();
  const gone:string[]=[],suffix=limits.storage.lockSuffix,files=[limits.storage.manifestFile,"lane.json","receipt.json","execution.json","linked.json","imports.json",limits.storage.manifestFile+".pinning"];
  if(!lstatSync(base,{throwIfNoEntry:false})?.isDirectory())return gone;
  const names=readdirSync(base);
- for(const name of names)if(name.startsWith(snapshotRetiredPrefixV1)&&nowMs-(lstatSync(join(base,name),{throwIfNoEntry:false})?.mtimeMs??nowMs)>900_000)snapshotDeleteDetachedV1(join(base,name));
- snapshotLeaseSweepV1(base,nowMs);
+ if(!options.dryRun)for(const name of names)if(name.startsWith(snapshotRetiredPrefixV1)&&nowMs-(lstatSync(join(base,name),{throwIfNoEntry:false})?.mtimeMs??nowMs)>900_000)snapshotDeleteDetachedV1(join(base,name));
+ if(!options.dryRun)snapshotLeaseSweepV1(base,nowMs);
  const physical=(name:string)=>lstatSync(join(base,name),{throwIfNoEntry:false});
  const touched=(name:string,modified:number)=>Math.max(0,...files.map(file=>lstatSync(join(base,name+"."+file),{throwIfNoEntry:false})?.mtimeMs??0))||modified;
  const lanes=names.filter(name=>!snapshotIncrementalDirectoryV1(name,limits.incremental)&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory());
- const held=options.held??snapshotFolderHeldV1(),rows=lanes.filter(name=>snapshotLeaseOwnerV1(base,name,suffix)===undefined&&!held(join(base,name)))
+ const held=options.held??snapshotFolderHeldV1(),kept=options.onKept??(()=>{}),rows=lanes.filter(name=>{const reason=snapshotLeaseOwnerV1(base,name,suffix)!==undefined?"lease":held(join(base,name))?"in-use":undefined;if(reason)kept(name,reason);return reason===undefined;})
   .map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>a.at-b.at);
  const surplus=Math.max(0,lanes.length-limits.storage.maximumLanes),{pressure}=options,mountPoints=options.mountPoints??snapshotMountsV1;
  const newest=new Set(options.recent===undefined?[]:lanes.map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>b.at-a.at).slice(0,options.recent).map(row=>row.name));
@@ -103,13 +106,18 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
 
  for(const [index,row] of rows.entries()){
   options.signal?.throwIfAborted();
-  if(!due(row,index))continue;
+  if(!due(row,index)){kept(row.name,newest.has(row.name)?"newest":"young");continue;}
+  if(options.dryRun){
+   const folder=join(base,row.name),mounts=mountPoints(),reason=snapshotHasMountV1(folder,mounts)||snapshotHasMountV1(join(base,".used",row.name),mounts)?"mount":snapshotLaneReadersV1(base,row.name)>0?"reader":undefined;
+   if(reason)kept(row.name,reason);else gone.push(row.name);
+   continue;
+  }
   const release=await snapshotLeaseTakeV1(base,row.name,suffix,process.pid,false);
-  if(release===undefined)continue;
+  if(release===undefined){kept(row.name,"busy");continue;}
   try{
    options.signal?.throwIfAborted();
    const lane=physical(row.name);
-   if(!lane?.isDirectory()||touched(row.name,lane.mtimeMs)!==row.at||!due(row,index))continue;
+   if(!lane?.isDirectory()||touched(row.name,lane.mtimeMs)!==row.at||!due(row,index)){kept(row.name,"busy");continue;}
    if(options.progress){
     await options.progress(row.name);
     options.signal?.throwIfAborted();
@@ -118,15 +126,15 @@ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPo
    }
    const folder=join(base,row.name),used=join(base,".used",row.name),mounts=mountPoints();
    options.signal?.throwIfAborted();
-   if(snapshotHasMountV1(folder,mounts)||snapshotHasMountV1(used,mounts)||held(folder))continue;
+   if(snapshotHasMountV1(folder,mounts)||snapshotHasMountV1(used,mounts)||held(folder)){kept(row.name,held(folder)?"in-use":"mount");continue;}
    const retiring=snapshotLaneRetireBeginV1(base,row.name);
-   if(retiring===undefined)continue;
+   if(retiring===undefined){kept(row.name,"reader");continue;}
    let retired=false;
    try{
     const backup=row.name+SNAPSHOT_OWN_BACKUP_SUFFIX_V1,backupFolder=join(base,backup);
-    await snapshotRetireDirectoryV1(folder);
-    if(!snapshotHasMountV1(backupFolder,mounts)&&snapshotLeaseOwnerV1(base,backup,suffix)===undefined&&!files.some(file=>existsSync(join(base,backup+"."+file))))await snapshotRetireDirectoryV1(backupFolder);
-    await snapshotRetireDirectoryV1(used);
+    await snapshotRetireDirectoryV1(folder,options.wait);
+    if(!snapshotHasMountV1(backupFolder,mounts)&&snapshotLeaseOwnerV1(base,backup,suffix)===undefined&&!files.some(file=>existsSync(join(base,backup+"."+file))))await snapshotRetireDirectoryV1(backupFolder,options.wait);
+    await snapshotRetireDirectoryV1(used,options.wait);
     for(const file of files)rmSync(join(base,row.name+"."+file),{force:true});
     gone.push(row.name);retired=true;
    }finally{if(retired)retiring.commit();else retiring.abort();}

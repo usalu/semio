@@ -8,7 +8,7 @@ import { Surface } from "@semio-tech/ui-react";
 // #region 🔌️Adapters
 import { ownWheel } from "../🛞️own-wheel/🟦️.ts";
 import { Canvas2dWindowInputContext } from "../📐️Canvas2dHost/📷️camera-owner/🟦️.ts";
-import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "../⚛️react-port/🟦️.ts";
 import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
 import { WINDOW_RESOURCE } from "@semio-tech/ui-contract/window-resource";
 import { COMMAND_INGRESS_CAPACITY_FAULT } from "../🔌️PluginRuntime/📥️invocation-frames/🟦️.ts";
@@ -278,6 +278,7 @@ export function WasmEditorSurface(props: WasmEditorSurfaceProps) {
       <ContextMenuTriggerButton data-glass-chip="" className="ui-glass absolute end-0 top-0 z-10" resolveTarget={() => surfaceRef.current?.querySelector("[data-text-editor-pointer-layer]") ?? null} />
       <ContextMenuController title={contextMenuTitleLabel} open={contextMenu != null} position={contextMenu?.position ?? null} items={contextMenu?.items ?? []} onOpenChange={(open) => !open && dismissContextMenu()} />
       <textarea
+        data-text-editor-input=""
         ref={sinkRef}
         id={`${popupId}-textbox`}
         className="pointer-events-none absolute inset-0 resize-none bg-transparent font-mono text-xs text-transparent caret-foreground opacity-0"
@@ -498,6 +499,23 @@ function EditorDiagnostics({ diagnostics }: { readonly diagnostics: readonly Edi
   );
 }
 
+function DraftCancelButton({ token, label, available, cancelling, cancel, canRestore }: { readonly token: object; readonly label: string; readonly available: boolean; readonly cancelling: boolean; readonly cancel: () => void; readonly canRestore: () => boolean }) {
+  const focused = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => () => {
+    const button = focused.current;
+    if (!button || button.ownerDocument.activeElement !== button) return;
+    const root = button.closest<HTMLElement>(".semio-text-editor-host");
+    const editor = root?.querySelector<HTMLTextAreaElement>("textarea[data-text-editor-input]");
+    const document = button.ownerDocument;
+    queueMicrotask(() => {
+      if (!root?.isConnected || !editor?.isConnected || root.querySelector("textarea[data-text-editor-input]") !== editor || !canRestore()) return;
+      if (document.activeElement !== document.body && document.activeElement !== button) return;
+      editor.focus({ preventScroll: true });
+    });
+  }, [token]);
+  return <Button icon="x" type="button" variant="outline" disabled={!available} aria-disabled={cancelling || undefined} aria-busy={cancelling || undefined} onFocus={(event) => { focused.current = event.currentTarget; }} onClick={() => { if (!cancelling) cancel(); }}>{label}</Button>;
+}
+
 export function TextEditorHost(props: ComponentSceneHostProps) {
   const sceneWindow = useContext(WindowInstanceIdContext);
   const localDocumentWindow = useLocalDocumentWindowV1() ?? sceneWindow ?? props.node.surfaceId;
@@ -708,6 +726,7 @@ function MountedTextEditor({ node, onAction, requestContextMenu, localDocumentWi
         <div className="relative min-h-0 flex-1">
           {canvasUnavailable ? null : <HighlightedBuffer buffer={draft} tokens={tokens} />}
           <Textarea
+            data-text-editor-input=""
             className={`relative min-h-0 flex-1 resize-none bg-transparent font-mono text-xs caret-foreground ${canvasUnavailable ? "text-foreground" : "text-transparent"}`}
             id={`${editorId}-editor`}
             lazy={!explicitDraft}
@@ -734,7 +753,7 @@ function MountedTextEditor({ node, onAction, requestContextMenu, localDocumentWi
           {failure ? <SharedBorderRowCell id={statusId} role="alert" className="mr-auto break-words text-xs text-destructive">{failure}</SharedBorderRowCell> : null}
           {pending ? <SharedBorderRowCell role="status" className="mr-auto text-xs text-muted-foreground">{explicitDraft.applyingLabel}</SharedBorderRowCell> : null}
           <SharedBorderRow framed={false} wrap data-shared-border-cell="" className="max-w-full">
-            {pending ? <Button icon="x" type="button" variant="outline" disabled={currentDraft.operation === null || currentDraft.cancelling} aria-busy={currentDraft.cancelling || undefined} onClick={() => void cancelDraft()}>{explicitDraft.cancelLabel}</Button> : null}
+            {currentDraft.pending ? <DraftCancelButton token={currentDraft.pending.token} label={explicitDraft.cancelLabel} available={currentDraft.operation !== null} cancelling={currentDraft.cancelling} cancel={() => void cancelDraft()} canRestore={() => publicationRef.current.owner === localDocumentOwner && publicationRef.current.scope === draftScope && localDocumentOwner?.active !== false && draftStateRef.current.pending === null} /> : null}
             <Button icon="undo-2" type="button" variant="outline" disabled={!currentDraft.dirty || pending} onClick={discardDraft}>{explicitDraft.discardLabel}</Button>
             <Button icon="check" type="button" disabled={!currentDraft.dirty || currentDraft.conflicted || pending} onClick={() => void applyDraft()}>{explicitDraft.applyLabel}</Button>
           </SharedBorderRow>

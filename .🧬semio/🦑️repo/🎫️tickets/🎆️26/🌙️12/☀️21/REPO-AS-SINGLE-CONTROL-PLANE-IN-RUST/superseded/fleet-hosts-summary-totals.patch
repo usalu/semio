@@ -1,0 +1,57 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/📇️summary/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/📇️summary/🟦️.ts
+index 079d3714a7d..a3dc040338b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/📇️summary/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/📇️summary/🟦️.ts
+@@ -1,15 +1,41 @@
+-import {collectHostsFactsV1,systemReadersV1,type HostsReadersV1} from "../⌨️command/🟦️.ts";
+-import {hostsReportV1,hostsTextLinesV1,hostsTextV1,validateHostsReportV1,type HostsLanguageV1} from "../🟦️.ts";
++import {join} from "node:path";
++import {mapBoundedV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️current/🟦️.ts";
++import {systemReadersV1,type HostsReadersV1} from "../⌨️command/🟦️.ts";
++import {HOSTS_POLICY_V1,type HostsLanguageV1} from "../🟦️.ts";
++import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+ 
+-/** 🖥️ Reads the host collector's own concise title and preserves unavailable sources. */
+-export async function readHostsSummaryLineV1(root:string,environment:NodeJS.ProcessEnv,language:HostsLanguageV1,now:number,readers?:HostsReadersV1):Promise<string>{
+- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
++/** 📇️ The facts of one host record the totals read. */
++export type HostsSummaryRecordV1=Readonly<{version:number;atMs:number;cpu:Readonly<{cores:number;busyPercent:number|null;load:readonly number[]|null}>;memory:Readonly<{totalMegabytes:number;availableMegabytes:number}>;power:Readonly<{watts:number|null}>}>;
++export type HostsSummaryV1=Readonly<{workers:number;reporting:number;silent:number;usedCores:number;totalCores:number;availableMegabytes:number;totalMegabytes:number;watts:number}>;
++
++/** 🧮️ Totals over the host records of `origins` machines: a machine reports while its record is at most `liveSeconds` old; busy cores come from the CPU share, else from the one-minute load (at most the cores); memory and watts are summed over the reporting machines. Pure.
++ * @see ../../⌨️command/📊️status/🖥️hosts/🦀️.rs the Rust twin, ../🧪️tests/🧫️summary.json the shared cases */
++export function hostsSummaryV1(origins:number,records:readonly HostsSummaryRecordV1[],nowMs:number):HostsSummaryV1{
++ const liveSeconds=schema.definitions.Policy.const.summary.hostsSummary.liveSeconds;
++ const live=records.filter(record=>record.version===1&&record.power!==null&&typeof record.power==="object"&&[record.atMs,record.cpu?.cores,record.memory?.totalMegabytes,record.memory?.availableMegabytes].every(value=>typeof value==="number")&&Math.floor(Math.max(0,nowMs-record.atMs)/1000)<=liveSeconds);
++ const sum=(value:(record:HostsSummaryRecordV1)=>number)=>live.reduce((total,record)=>total+value(record),0),tenth=(value:number)=>Math.round(value*10)/10;
++ return{workers:origins,reporting:live.length,silent:Math.max(0,origins-live.length),usedCores:tenth(sum(({cpu})=>typeof cpu.busyPercent==="number"?cpu.cores*cpu.busyPercent/100:Math.min(cpu.cores,cpu.load?.[0]??0))),totalCores:sum(record=>record.cpu.cores),availableMegabytes:sum(record=>record.memory.availableMegabytes),totalMegabytes:sum(record=>record.memory.totalMegabytes),watts:tenth(sum(record=>record.power.watts??0))};
++}
++
++/** 🖨️ The summary line of the totals in a language; numbers carry one digit, half up. */
++export function hostsSummaryLineV1(language:HostsLanguageV1,totals:HostsSummaryV1):string{
++ const fixed=(value:number)=>(Math.floor(value*10+0.5)/10).toFixed(1);
++ const fields:Readonly<Record<string,string>>={reporting:String(totals.reporting),workers:String(totals.workers),silent:String(totals.silent),used:fixed(totals.usedCores),total:String(totals.totalCores),available:fixed(totals.availableMegabytes/1024),capacity:fixed(totals.totalMegabytes/1024),watts:fixed(totals.watts)};
++ return schema.definitions.Messages.const["hosts.summary"][language].replace(/\{(\w+)\}/gu,(found,name:string)=>fields[name]??found);
++}
++
++/** 🖥️ The line of the totals of the machines of the fleet store, or none when the store is absent, does not answer or holds no machine. */
++export async function readHostsSummaryLineV1(root:string,environment:NodeJS.ProcessEnv,language:HostsLanguageV1,now:number,readers?:HostsReadersV1):Promise<string|undefined>{
++ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000),source=schema.definitions.Policy.const.summary.hostsSummary;
+  try{
+-  const facts=await collectHostsFactsV1(readers??await systemReadersV1(root,environment,controller.signal),now);
+-  const failures=facts.sources.filter(source=>!source.ok).map(source=>hostsTextV1(language,"source.failed",{id:source.id,error:source.error??"?"}));
+-  if(facts.sources.find(source=>source.id==="store")?.ok!==true)return failures.join(" ");
+-  const report=hostsReportV1(facts),problems=validateHostsReportV1(report);
+-  if(problems.length)throw Error(hostsTextV1(language,"error.invalid",{details:problems.slice(0,3).join("; ")}));
+-  return [hostsTextLinesV1(language,report)[0],...failures].join(" ");
++  const own=readers??await systemReadersV1(root,environment,controller.signal),store=await own.store().catch(()=>undefined);
++  if(store===undefined)return undefined;
++  const base=join(store,source.origins),origins=(await own.list(base)).filter(name=>new RegExp(source.originPattern,"u").test(name)),records:HostsSummaryRecordV1[]=[];
++  if(origins.length===0)return undefined;
++  await mapBoundedV1(origins,HOSTS_POLICY_V1.store.parallelReads,async origin=>{
++   const text=await own.read(join(base,origin,source.record));
++   try{const found=text===undefined?null:JSON.parse(text) as HostsSummaryRecordV1|null;if(found!==null)records.push(found);}catch{}
++  });
++  return hostsSummaryLineV1(language,hostsSummaryV1(origins.length,records,now));
+  }finally{clearTimeout(timer);}
+ }

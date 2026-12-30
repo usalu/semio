@@ -31,6 +31,7 @@
     },
     "newGuyArea": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Guy cross-section A",

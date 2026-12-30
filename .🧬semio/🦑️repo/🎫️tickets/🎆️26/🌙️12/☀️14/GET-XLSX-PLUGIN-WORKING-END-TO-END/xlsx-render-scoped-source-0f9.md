@@ -1,0 +1,5 @@
+# Render scoped source after 0f9 native cut
+
+Run 20261229T194329722Z-73251-20xg1h failed because its captured projections/🦀️.rs declared 📌️scoped/🦀️.rs but the file was absent in the source replica. Current live child is present (1,066 bytes, SHA-256 8e12002b85f9c5bfc8552e881de744ff693313e2492c2fc68b25a65dc1f09c09), alongside neutral fixture SHA b5dd9ee969ede7eeb29db9ec36b25708f73a3e95eb3f0a968b865861b57e5e61; current projection parent SHA ff2d41712100cede4c840a6e2890bc93edcf3055749cdc3689b088aee23f07d9. Parent independently reported pinned parent 4fce0f8 and missing captured child.
+
+The current child imports UiDirtyScope and ArtifactFixedQueue. Source inspection confirms wants_panel_body(&str), public items/can_push/push, every Partial field, and ArtifactApp mounted_ui_refresh_panel / take_mounted_ui_refresh_panel signatures match the caller; StepContext::is_cancelled exists. The local tests mount the new function and fixture. This is a source compatibility audit, not a package compile. No product files were changed.

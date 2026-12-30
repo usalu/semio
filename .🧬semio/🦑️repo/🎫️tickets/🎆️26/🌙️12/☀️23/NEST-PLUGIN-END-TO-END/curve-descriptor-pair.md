@@ -1,0 +1,7 @@
+# Curved Rails descriptor pair
+
+The committed Nest semantic descriptor pair decodes canonically and agrees using the repository `decodeDescriptorPairBytesV1` codec. At the baseline the JSON SHA-256 is 2c17ab8713c34c4b1cb000af6f9c427cda474b59d04fe30a1816bfc4ea481ce3 and the binary pack SHA-256 is 01a4cad648ae1fd5bc9d47934ed462a163f6ca3d3bd8a70f2cc5c4a5f580f5b8. Both 2D action options and 2D manifest examples still have the three sheet examples only, although the real editor and source roster declare Curved Rails fourth. The manifest also stores each example as printed DSL and a dialect; an action-only patch would leave the pair semantically incomplete.
+
+The public TypeScript artifact barrel now exports `curvedRails`, and its package suite includes the corresponding example test. A Bun import of that public export and authored five-element plan passed. The ticket `nest-descriptor-curved-check.mjs` verifies the canonical pair, source fixture option/example order, native/reuse EN/DE labels, dialect, icon and source declarations. It currently fails as expected on the missing option. The optional `NEST_EXPECTED_CURVE_DSL` compares the emitted DSL bytes exactly.
+
+No committed descriptor bytes have been changed. The safe next step is to take the JSON and pack emitted by the exact proven component source cut and publish them as one pair, then run the descriptor check with its actual emitted DSL; hand-authoring the serialized example DSL would not prove source agreement.

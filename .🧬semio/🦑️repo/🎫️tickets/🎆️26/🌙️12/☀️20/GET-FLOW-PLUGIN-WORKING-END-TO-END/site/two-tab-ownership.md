@@ -1,0 +1,19 @@
+# Browser-local two-tab ownership
+
+The browser-local document library intentionally has one editing tab. `createBrowserTabV1.claim` uses an exclusive Web Lock: a failed immediate claim returns `viewer`, and the startup owner chooses a same-schema viewer app. The Flow viewer source declares a read-only `flow.view.main` graph with `editable: false`; it never emits document mutations. The viewer follows confirmed stored revisions after 1,500 ms of quiet. Explicit takeover asks the editor to quiesce and save, releases the claim, then reloads the taking page; the former editor reopens as a viewer. The worker also relays peer mutation frames, but this lower-level capability does not override the browser library single-editor contract.
+
+`sibling-tab-changes.py` is a ticket script for an older folder notification approach; none of its named channel or writer symbols is present in the current production modules. `INTERACTION-PEER-SELECTION.md` covers peer selection in a different rendering path, not browser document ownership or persistence.
+
+Maintained real-Chrome tests ran through `repo tools exec --light bun -- test` with `SEMIO_TEST_BROWSER_CHANNEL=chrome`:
+
+- Browser-store browser test, `--test-name-pattern` matching `two tabs|handover`: run `20261229T121711876Z-9384-329eqq`, 5 passed / 23 assertions. It exercises notification, stale-write refusal, simultaneous claim exclusivity, orderly handover after an in-flight edit, unsavable-edit refusal, and forced takeover without stale overwrite.
+- Document-library session browser test, pattern `first visit starts`: run `20261229T121802347Z-11229-bxyf31`, 1 passed / 4 assertions. It uses a harness to verify the second tab opens the same stored document as viewer and the owner reloads its archive.
+- The document-library component test `🧪️tests/🧩️component/🩺️start-watch/🟦️.tsx` separately tests the quiet-period follower callback. These are framework harness tests, not published Flow end-to-end proof.
+
+The full Flow candidate suite still has no real two-tab viewer-follow/takeover case. Although the source exposes a distinct viewer surface and localized takeover button, the candidate viewer roster and real opening route have not been observed on the published release. Takeover calls `location.reload()` while follower status participates in the before-unload guard; whether the actual browser prompts and how that interacts with the running Flow app has not been validated. A reliable bilingual case needs a published candidate run that first confirms the viewer app/route, saved-revision follow, and the real takeover/reload interaction. No assertion of simultaneous editors or multi-writer merge was added, and no existing case IDs or production behavior changed.
+
+## Takeover leave guard
+
+`ShellDocumentSaveStateV1` calls `leaveAsksV1(saveStateNameV1(...))` while a document is present. With no handover and `following ?? view.viewer` true, `saveStateNameV1` returns `browser-follower` even for `{ viewer: true }`; `leaveAsksV1` treats every state other than `saved` as requiring a guard. `useBeforeUnloadGuardV1` installs a `beforeunload` handler that prevents default and sets `returnValue`. The takeover callback calls `location.reload()` after obtaining the claim and does not call `confirmUnloadV1`. Consequently a clean viewer installs the guard before takeover, and an activated browser may show its native reload warning; actual candidate behavior and browser suppression remain unobserved.
+
+This is not a proven implementation mismatch: the language-agnostic leave law at `📚️DocumentLibrary/💾️save-state/🧪️tests/🚪️leave/🔣️.json` explicitly expects `{viewer:true}` to ask. `browser-follower` can also mean a former editor has unconfirmed edits, so a blanket exemption could discard them. Any change needs a distinct, tested clean-viewer versus unsaved-follower condition and a real-browser takeover witness, not a change to the selector alone.

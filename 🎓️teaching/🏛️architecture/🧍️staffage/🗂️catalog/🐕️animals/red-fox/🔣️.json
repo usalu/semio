@@ -37913,24 +37913,98 @@
         }
       },
       "500": {
-        "status": "unavailable",
-        "cause": "below-printable-feature",
+        "status": "authored",
         "denominator": 500,
-        "reason": {
-          "en": "A red fox is 1.15 m × 0.63 m: 2.3 × 1.3 mm on paper at 1:500, with legs 0.026-0.04 m wide (0.05-0.08 mm) and a brush 0.12 m wide. No composed silhouette separates body, legs and brush above the 0.2 mm feature size of the default print profile without drawing a blob that would hide the slender legs and the brush that identify the animal.",
-          "de": "Ein Rotfuchs misst 1,15 m × 0,63 m: auf dem Papier 2,3 × 1,3 mm bei 1:500, mit 0,026-0,04 m breiten Beinen (0,05-0,08 mm) und einer 0,12 m breiten Rute. Keine zusammengesetzte Silhouette trennt Körper, Beine und Rute oberhalb der Merkmalsgröße von 0,2 mm des Standarddruckprofils, ohne einen Klecks zu zeichnen, der die schlanken Beine und die Rute, die das Tier kennzeichnen, verdeckt."
+        "validRange": {"minDenominator": 350, "maxDenominator": 1000},
+        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.18},
+        "hatches": [],
+        "geometry": {
+          "elevation": [
+            {"id": "far-hind-paw", "bone": "paw-hf", "role": "body", "z": 1.03, "filled": true, "tone": 0.7, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.0115, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0158, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.012, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "far-fore-paw", "bone": "paw-ff", "role": "body", "z": 1.03, "filled": true, "tone": 0.7, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.012, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0165, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.0125, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "far-hind-cannon", "bone": "metatarsus-hf", "role": "body", "z": 1.04, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.008, 0.001], "rx": 0.01, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.001, 0.001], "rx": 0.0105, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.092, 0.002, -0.001], "rx": 0.0135, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "far-fore-cannon", "bone": "metacarpus-ff", "role": "body", "z": 1.04, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.012, 0, 0], "rx": 0.0105, "ry": 0.011, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.03, 0, -0.001], "rx": 0.012, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.071, 0.002, -0.001], "rx": 0.015, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "far-forearm", "bone": "forearm-ff", "role": "body", "z": 1.05, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.02, -0.01, 0.002], "rx": 0.011, "ry": 0.015, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.004, 0.002], "rx": 0.0145, "ry": 0.02, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, -0.001], "rx": 0.012, "ry": 0.014, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.124, 0, -0.004], "rx": 0.0115, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "far-gaskin", "bone": "shank-hf", "role": "body", "z": 1.2, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.004, 0.003], "rx": 0.016, "ry": 0.021, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.03, -0.008, 0.002], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.095, -0.006, -0.002], "rx": 0.0125, "ry": 0.016, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.142, -0.005, -0.004], "rx": 0.0115, "ry": 0.0135, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "far-thigh", "bone": "thigh-hf", "role": "body", "z": 1.3, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.028, -0.013, -0.001], "rx": 0.021, "ry": 0.034, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.013, 0.005], "rx": 0.033, "ry": 0.056, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.006, 0.008], "rx": 0.028, "ry": 0.042, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.142, 0.003, 0.009], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "brush-tip", "bone": "tail-3", "role": "body", "z": 2.6, "filled": true, "tone": 0.3, "region": "brush", "kind": "loft", "sections": [{"at": [-0.01, -0.002, 0], "rx": 0.049, "ry": 0.051, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, 0], "rx": 0.038, "ry": 0.04, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.134, 0, 0], "rx": 0.006, "ry": 0.006, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "brush-2", "bone": "tail-2", "role": "body", "z": 2.7, "filled": true, "tone": 0.62, "region": "brush", "kind": "loft", "sections": [{"at": [-0.012, -0.004, 0], "rx": 0.053, "ry": 0.055, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.003, 0], "rx": 0.058, "ry": 0.06, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.152, -0.002, 0], "rx": 0.048, "ry": 0.05, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "brush", "bone": "tail-1", "role": "body", "z": 2.8, "filled": true, "tone": 0.62, "region": "brush", "kind": "loft", "sections": [{"at": [-0.022, 0.014, 0], "rx": 0.018, "ry": 0.016, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, 0, 0], "rx": 0.039, "ry": 0.04, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.165, -0.004, 0], "rx": 0.054, "ry": 0.056, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "neck", "bone": "neck", "role": "body", "z": 2.9, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.058, -0.003, 0], "rx": 0.046, "ry": 0.062, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0, -0.004, 0], "rx": 0.055, "ry": 0.069, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.08, -0.004, 0], "rx": 0.045, "ry": 0.05, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.16, 0.002, 0], "rx": 0.034, "ry": 0.032, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "hindbody", "bone": "abdominal-wall", "role": "body", "z": 3, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.102, -0.0105, 0], "rx": 0.024, "ry": 0.024, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [-0.0655, -0.0235, 0], "rx": 0.06, "ry": 0.061, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.009, -0.036, 0], "rx": 0.065, "ry": 0.074, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.089, -0.044, 0], "rx": 0.06, "ry": 0.079, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.179, -0.06, 0], "rx": 0.065, "ry": 0.089, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}]},
+            {"id": "near-thigh", "bone": "thigh-hn", "role": "body", "z": 3.1, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.028, -0.013, 0.001], "rx": 0.021, "ry": 0.034, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.013, -0.005], "rx": 0.033, "ry": 0.056, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.006, -0.008], "rx": 0.028, "ry": 0.042, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.142, 0.003, -0.009], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "chest", "bone": "chest-wall", "role": "body", "z": 3.2, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [0.018, -0.0575, 0], "rx": 0.065, "ry": 0.089, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.1185, -0.048, 0], "rx": 0.075, "ry": 0.108, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.1865, -0.0305, 0], "rx": 0.064, "ry": 0.104, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.228, -0.011, 0], "rx": 0.046, "ry": 0.083, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.25, 0.0065, 0], "rx": 0.018, "ry": 0.032, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}]},
+            {"id": "far-ear", "bone": "ear-f", "role": "body", "z": 3.9, "filled": true, "tone": 0.7, "region": "ears", "kind": "loft", "sections": [{"at": [-0.006, 0.0004, 0], "rx": 0.021, "ry": 0.008, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}, {"at": [0.025, 0.0003, 0.0083], "rx": 0.027, "ry": 0.0065, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}, {"at": [0.083, 0.0002, 0.024], "rx": 0.004, "ry": 0.004, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}]},
+            {"id": "head", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.7, "region": "face", "kind": "loft", "sections": [{"at": [-0.014, 0.012, 0], "rx": 0.026, "ry": 0.021, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, 0.008, 0], "rx": 0.05, "ry": 0.042, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.006, 0], "rx": 0.042, "ry": 0.034, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.1, -0.004, 0], "rx": 0.02, "ry": 0.021, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.154, -0.007, 0], "rx": 0.009, "ry": 0.008, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "ear", "bone": "ear-n", "role": "body", "z": 4.5, "filled": true, "tone": 0.85, "region": "ears", "kind": "loft", "sections": [{"at": [-0.006, 0.0004, 0], "rx": 0.021, "ry": 0.008, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}, {"at": [0.025, 0.0003, -0.0083], "rx": 0.027, "ry": 0.0065, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}, {"at": [0.083, 0.0002, -0.024], "rx": 0.004, "ry": 0.004, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}]},
+            {"id": "near-hind-paw", "bone": "paw-hn", "role": "body", "z": 5.03, "filled": true, "tone": 0.85, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.0115, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0158, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.012, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "near-fore-paw", "bone": "paw-fn", "role": "body", "z": 5.03, "filled": true, "tone": 0.85, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.012, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0165, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.0125, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "near-hind-cannon", "bone": "metatarsus-hn", "role": "body", "z": 5.04, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.008, -0.001], "rx": 0.01, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.001, -0.001], "rx": 0.0105, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.092, 0.002, 0.001], "rx": 0.0135, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "near-fore-cannon", "bone": "metacarpus-fn", "role": "body", "z": 5.04, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.012, 0, 0], "rx": 0.0105, "ry": 0.011, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.03, 0, 0.001], "rx": 0.012, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.071, 0.002, 0.001], "rx": 0.015, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "near-forearm", "bone": "forearm-fn", "role": "body", "z": 5.05, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.02, -0.01, -0.002], "rx": 0.011, "ry": 0.015, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.004, -0.002], "rx": 0.0145, "ry": 0.02, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, 0.001], "rx": 0.012, "ry": 0.014, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.124, 0, 0.004], "rx": 0.0115, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "near-gaskin", "bone": "shank-hn", "role": "body", "z": 5.2, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.004, -0.003], "rx": 0.016, "ry": 0.021, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.03, -0.008, -0.002], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.095, -0.006, 0.002], "rx": 0.0125, "ry": 0.016, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.142, -0.005, 0.004], "rx": 0.0115, "ry": 0.0135, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]}
+          ],
+          "front": [
+            {"id": "near-hind-paw", "bone": "paw-hn", "role": "body", "z": 1.03, "filled": true, "tone": 0.85, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.0115, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0158, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.012, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-hind-paw", "bone": "paw-hf", "role": "body", "z": 1.03, "filled": true, "tone": 0.7, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.0115, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0158, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.012, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-hind-cannon", "bone": "metatarsus-hn", "role": "body", "z": 1.04, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.008, -0.001], "rx": 0.01, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.001, -0.001], "rx": 0.0105, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.092, 0.002, 0.001], "rx": 0.0135, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-hind-cannon", "bone": "metatarsus-hf", "role": "body", "z": 1.04, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.008, 0.001], "rx": 0.01, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.001, 0.001], "rx": 0.0105, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.092, 0.002, -0.001], "rx": 0.0135, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-gaskin", "bone": "shank-hn", "role": "body", "z": 1.2, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.004, -0.003], "rx": 0.016, "ry": 0.021, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.03, -0.008, -0.002], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.095, -0.006, 0.002], "rx": 0.0125, "ry": 0.016, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.142, -0.005, 0.004], "rx": 0.0115, "ry": 0.0135, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-gaskin", "bone": "shank-hf", "role": "body", "z": 1.2, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.004, 0.003], "rx": 0.016, "ry": 0.021, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.03, -0.008, 0.002], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.095, -0.006, -0.002], "rx": 0.0125, "ry": 0.016, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.142, -0.005, -0.004], "rx": 0.0115, "ry": 0.0135, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-thigh", "bone": "thigh-hn", "role": "body", "z": 1.3, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.028, -0.013, 0.001], "rx": 0.021, "ry": 0.034, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.013, -0.005], "rx": 0.033, "ry": 0.056, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.006, -0.008], "rx": 0.028, "ry": 0.042, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.142, 0.003, -0.009], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-thigh", "bone": "thigh-hf", "role": "body", "z": 1.3, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.028, -0.013, -0.001], "rx": 0.021, "ry": 0.034, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.013, 0.005], "rx": 0.033, "ry": 0.056, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.006, 0.008], "rx": 0.028, "ry": 0.042, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.142, 0.003, 0.009], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "brush-tip", "bone": "tail-3", "role": "body", "z": 2.6, "filled": true, "tone": 0.3, "region": "brush", "kind": "loft", "sections": [{"at": [-0.01, -0.002, 0], "rx": 0.049, "ry": 0.051, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, 0], "rx": 0.038, "ry": 0.04, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.134, 0, 0], "rx": 0.006, "ry": 0.006, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "brush-2", "bone": "tail-2", "role": "body", "z": 2.7, "filled": true, "tone": 0.62, "region": "brush", "kind": "loft", "sections": [{"at": [-0.012, -0.004, 0], "rx": 0.053, "ry": 0.055, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.003, 0], "rx": 0.058, "ry": 0.06, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.152, -0.002, 0], "rx": 0.048, "ry": 0.05, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "brush", "bone": "tail-1", "role": "body", "z": 2.8, "filled": true, "tone": 0.62, "region": "brush", "kind": "loft", "sections": [{"at": [-0.022, 0.014, 0], "rx": 0.018, "ry": 0.016, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, 0, 0], "rx": 0.039, "ry": 0.04, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.165, -0.004, 0], "rx": 0.054, "ry": 0.056, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "neck", "bone": "neck", "role": "body", "z": 2.9, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.058, -0.003, 0], "rx": 0.046, "ry": 0.062, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0, -0.004, 0], "rx": 0.055, "ry": 0.069, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.08, -0.004, 0], "rx": 0.045, "ry": 0.05, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.16, 0.002, 0], "rx": 0.034, "ry": 0.032, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "hindbody", "bone": "abdominal-wall", "role": "body", "z": 3, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.102, -0.0105, 0], "rx": 0.024, "ry": 0.024, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [-0.0655, -0.0235, 0], "rx": 0.06, "ry": 0.061, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.009, -0.036, 0], "rx": 0.065, "ry": 0.074, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.089, -0.044, 0], "rx": 0.06, "ry": 0.079, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.179, -0.06, 0], "rx": 0.065, "ry": 0.089, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}]},
+            {"id": "chest", "bone": "chest-wall", "role": "body", "z": 3.2, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [0.018, -0.0575, 0], "rx": 0.065, "ry": 0.089, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.1185, -0.048, 0], "rx": 0.075, "ry": 0.108, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.1865, -0.0305, 0], "rx": 0.064, "ry": 0.104, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.228, -0.011, 0], "rx": 0.046, "ry": 0.083, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.25, 0.0065, 0], "rx": 0.018, "ry": 0.032, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}]},
+            {"id": "head", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.7, "region": "face", "kind": "loft", "sections": [{"at": [-0.014, 0.012, 0], "rx": 0.026, "ry": 0.021, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, 0.008, 0], "rx": 0.05, "ry": 0.042, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.006, 0], "rx": 0.042, "ry": 0.034, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.1, -0.004, 0], "rx": 0.02, "ry": 0.021, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.154, -0.007, 0], "rx": 0.009, "ry": 0.008, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-ear", "bone": "ear-f", "role": "body", "z": 4.4, "filled": true, "tone": 0.7, "region": "ears", "kind": "loft", "sections": [{"at": [-0.006, 0.0004, 0], "rx": 0.021, "ry": 0.008, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}, {"at": [0.025, 0.0003, 0.0083], "rx": 0.027, "ry": 0.0065, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}, {"at": [0.083, 0.0002, 0.024], "rx": 0.004, "ry": 0.004, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}]},
+            {"id": "ear", "bone": "ear-n", "role": "body", "z": 4.5, "filled": true, "tone": 0.85, "region": "ears", "kind": "loft", "sections": [{"at": [-0.006, 0.0004, 0], "rx": 0.021, "ry": 0.008, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}, {"at": [0.025, 0.0003, -0.0083], "rx": 0.027, "ry": 0.0065, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}, {"at": [0.083, 0.0002, -0.024], "rx": 0.004, "ry": 0.004, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}]},
+            {"id": "near-fore-paw", "bone": "paw-fn", "role": "body", "z": 5.03, "filled": true, "tone": 0.85, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.012, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0165, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.0125, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-fore-paw", "bone": "paw-ff", "role": "body", "z": 5.03, "filled": true, "tone": 0.7, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.012, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0165, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.0125, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-fore-cannon", "bone": "metacarpus-fn", "role": "body", "z": 5.04, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.012, 0, 0], "rx": 0.0105, "ry": 0.011, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.03, 0, 0.001], "rx": 0.012, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.071, 0.002, 0.001], "rx": 0.015, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-fore-cannon", "bone": "metacarpus-ff", "role": "body", "z": 5.04, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.012, 0, 0], "rx": 0.0105, "ry": 0.011, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.03, 0, -0.001], "rx": 0.012, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.071, 0.002, -0.001], "rx": 0.015, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-forearm", "bone": "forearm-fn", "role": "body", "z": 5.05, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.02, -0.01, -0.002], "rx": 0.011, "ry": 0.015, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.004, -0.002], "rx": 0.0145, "ry": 0.02, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, 0.001], "rx": 0.012, "ry": 0.014, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.124, 0, 0.004], "rx": 0.0115, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-forearm", "bone": "forearm-ff", "role": "body", "z": 5.05, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.02, -0.01, 0.002], "rx": 0.011, "ry": 0.015, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.004, 0.002], "rx": 0.0145, "ry": 0.02, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, -0.001], "rx": 0.012, "ry": 0.014, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.124, 0, -0.004], "rx": 0.0115, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]}
+          ],
+          "plan": [
+            {"id": "near-hind-paw", "bone": "paw-hn", "role": "body", "z": 1.03, "filled": true, "tone": 0.85, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.0115, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0158, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.012, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "near-fore-paw", "bone": "paw-fn", "role": "body", "z": 1.03, "filled": true, "tone": 0.85, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.012, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0165, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.0125, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-hind-paw", "bone": "paw-hf", "role": "body", "z": 1.03, "filled": true, "tone": 0.7, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.0115, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0158, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.012, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "far-fore-paw", "bone": "paw-ff", "role": "body", "z": 1.03, "filled": true, "tone": 0.7, "region": "paws", "kind": "loft", "sections": [{"at": [-0.008, -0.002, 0], "rx": 0.012, "ry": 0.012, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.018, -0.005, 0], "rx": 0.0165, "ry": 0.0168, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.048, 0.003, 0], "rx": 0.0125, "ry": 0.006, "exponent": 2.5, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-hind-cannon", "bone": "metatarsus-hn", "role": "body", "z": 1.04, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.008, -0.001], "rx": 0.01, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.001, -0.001], "rx": 0.0105, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.092, 0.002, 0.001], "rx": 0.0135, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "near-fore-cannon", "bone": "metacarpus-fn", "role": "body", "z": 1.04, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.012, 0, 0], "rx": 0.0105, "ry": 0.011, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.03, 0, 0.001], "rx": 0.012, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.071, 0.002, 0.001], "rx": 0.015, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-hind-cannon", "bone": "metatarsus-hf", "role": "body", "z": 1.04, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.008, 0.001], "rx": 0.01, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.001, 0.001], "rx": 0.0105, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.092, 0.002, -0.001], "rx": 0.0135, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "far-fore-cannon", "bone": "metacarpus-ff", "role": "body", "z": 1.04, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.012, 0, 0], "rx": 0.0105, "ry": 0.011, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.03, 0, -0.001], "rx": 0.012, "ry": 0.0115, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.071, 0.002, -0.001], "rx": 0.015, "ry": 0.0118, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-forearm", "bone": "forearm-fn", "role": "body", "z": 1.05, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.02, -0.01, -0.002], "rx": 0.011, "ry": 0.015, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.004, -0.002], "rx": 0.0145, "ry": 0.02, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, 0.001], "rx": 0.012, "ry": 0.014, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.124, 0, 0.004], "rx": 0.0115, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-forearm", "bone": "forearm-ff", "role": "body", "z": 1.05, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.02, -0.01, 0.002], "rx": 0.011, "ry": 0.015, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.005, -0.004, 0.002], "rx": 0.0145, "ry": 0.02, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, -0.001], "rx": 0.012, "ry": 0.014, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.124, 0, -0.004], "rx": 0.0115, "ry": 0.012, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-gaskin", "bone": "shank-hn", "role": "body", "z": 1.2, "filled": true, "tone": 0.85, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.004, -0.003], "rx": 0.016, "ry": 0.021, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.03, -0.008, -0.002], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.095, -0.006, 0.002], "rx": 0.0125, "ry": 0.016, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.142, -0.005, 0.004], "rx": 0.0115, "ry": 0.0135, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-gaskin", "bone": "shank-hf", "role": "body", "z": 1.2, "filled": true, "tone": 0.7, "region": "coat-legs", "kind": "loft", "sections": [{"at": [-0.016, -0.004, 0.003], "rx": 0.016, "ry": 0.021, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.03, -0.008, 0.002], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.095, -0.006, -0.002], "rx": 0.0125, "ry": 0.016, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.142, -0.005, -0.004], "rx": 0.0115, "ry": 0.0135, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "near-thigh", "bone": "thigh-hn", "role": "body", "z": 1.3, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.028, -0.013, 0.001], "rx": 0.021, "ry": 0.034, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.013, -0.005], "rx": 0.033, "ry": 0.056, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.006, -0.008], "rx": 0.028, "ry": 0.042, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.142, 0.003, -0.009], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-thigh", "bone": "thigh-hf", "role": "body", "z": 1.3, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.028, -0.013, -0.001], "rx": 0.021, "ry": 0.034, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.02, -0.013, 0.005], "rx": 0.033, "ry": 0.056, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.09, -0.006, 0.008], "rx": 0.028, "ry": 0.042, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}, {"at": [0.142, 0.003, 0.009], "rx": 0.019, "ry": 0.026, "exponent": 2.2, "rotation": [0.0, 0.70711, 0.0, 0.70711]}]},
+            {"id": "brush-tip", "bone": "tail-3", "role": "body", "z": 2.6, "filled": true, "tone": 0.3, "region": "brush", "kind": "loft", "sections": [{"at": [-0.01, -0.002, 0], "rx": 0.049, "ry": 0.051, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0, 0], "rx": 0.038, "ry": 0.04, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.134, 0, 0], "rx": 0.006, "ry": 0.006, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "brush-2", "bone": "tail-2", "role": "body", "z": 2.7, "filled": true, "tone": 0.62, "region": "brush", "kind": "loft", "sections": [{"at": [-0.012, -0.004, 0], "rx": 0.053, "ry": 0.055, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, -0.003, 0], "rx": 0.058, "ry": 0.06, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.152, -0.002, 0], "rx": 0.048, "ry": 0.05, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "brush", "bone": "tail-1", "role": "body", "z": 2.8, "filled": true, "tone": 0.62, "region": "brush", "kind": "loft", "sections": [{"at": [-0.022, 0.014, 0], "rx": 0.018, "ry": 0.016, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.07, 0, 0], "rx": 0.039, "ry": 0.04, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.165, -0.004, 0], "rx": 0.054, "ry": 0.056, "exponent": 2.1, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "neck", "bone": "neck", "role": "body", "z": 2.9, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.058, -0.003, 0], "rx": 0.046, "ry": 0.062, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0, -0.004, 0], "rx": 0.055, "ry": 0.069, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.08, -0.004, 0], "rx": 0.045, "ry": 0.05, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.16, 0.002, 0], "rx": 0.034, "ry": 0.032, "exponent": 2.2, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "hindbody", "bone": "abdominal-wall", "role": "body", "z": 3, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [-0.102, -0.0105, 0], "rx": 0.024, "ry": 0.024, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [-0.0655, -0.0235, 0], "rx": 0.06, "ry": 0.061, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.009, -0.036, 0], "rx": 0.065, "ry": 0.074, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.089, -0.044, 0], "rx": 0.06, "ry": 0.079, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}, {"at": [0.179, -0.06, 0], "rx": 0.065, "ry": 0.089, "exponent": 2.2, "rotation": [-0.0081, -0.70706, -0.0081, 0.70706]}]},
+            {"id": "chest", "bone": "chest-wall", "role": "body", "z": 3.2, "filled": true, "tone": 0.7, "region": "coat-trunk", "kind": "loft", "sections": [{"at": [0.018, -0.0575, 0], "rx": 0.065, "ry": 0.089, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.1185, -0.048, 0], "rx": 0.075, "ry": 0.108, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.1865, -0.0305, 0], "rx": 0.064, "ry": 0.104, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.228, -0.011, 0], "rx": 0.046, "ry": 0.083, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}, {"at": [0.25, 0.0065, 0], "rx": 0.018, "ry": 0.032, "exponent": 2.2, "rotation": [0.0788, -0.7027, 0.0788, 0.7027]}]},
+            {"id": "head", "bone": "head", "role": "body", "z": 4, "filled": true, "tone": 0.7, "region": "face", "kind": "loft", "sections": [{"at": [-0.014, 0.012, 0], "rx": 0.026, "ry": 0.021, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.02, 0.008, 0], "rx": 0.05, "ry": 0.042, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.06, 0.006, 0], "rx": 0.042, "ry": 0.034, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.1, -0.004, 0], "rx": 0.02, "ry": 0.021, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}, {"at": [0.154, -0.007, 0], "rx": 0.009, "ry": 0.008, "exponent": 2.4, "rotation": [0.0, -0.70711, 0.0, 0.70711]}]},
+            {"id": "far-ear", "bone": "ear-f", "role": "body", "z": 4.4, "filled": true, "tone": 0.7, "region": "ears", "kind": "loft", "sections": [{"at": [-0.006, 0.0004, 0], "rx": 0.021, "ry": 0.008, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}, {"at": [0.025, 0.0003, 0.0083], "rx": 0.027, "ry": 0.0065, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}, {"at": [0.083, 0.0002, 0.024], "rx": 0.004, "ry": 0.004, "exponent": 2.3, "rotation": [-0.74714, 0.26691, 0.57373, -0.20341]}]},
+            {"id": "ear", "bone": "ear-n", "role": "body", "z": 4.5, "filled": true, "tone": 0.85, "region": "ears", "kind": "loft", "sections": [{"at": [-0.006, 0.0004, 0], "rx": 0.021, "ry": 0.008, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}, {"at": [0.025, 0.0003, -0.0083], "rx": 0.027, "ry": 0.0065, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}, {"at": [0.083, 0.0002, -0.024], "rx": 0.004, "ry": 0.004, "exponent": 2.3, "rotation": [0.74714, -0.26691, 0.57373, -0.20341]}]}
+          ]
         },
-        "limitingFeature": {
-          "en": "Fore legs of the fox (real width 0.026 m = 0.05 mm)",
-          "de": "Vorderläufe des Fuchses (reale Breite 0,026 m = 0,05 mm)"
-        },
-        "limitingSizeM": 0.026,
-        "alternatives": [
-          {
-            "kind": "scale",
-            "denominator": 200
-          }
-        ]
+        "decisions": {
+          "silhouette": {"en": "Merged masses at 2.2 x 1.2 mm: the trunk in two overlapping masses, neck, the head as one wedge with the muzzle, both ears, the brush in three links and per side a thigh, a gaskin, a forearm, the cannons as dark stockings and the four paws. The three views are views of the same masses in space, so the curled sleeper, the pounce and the trot read in side view, front view and plan.", "de": "Verschmolzene Massen bei 2,2 x 1,2 mm: der Rumpf in zwei überlappenden Massen, Hals, der Kopf als ein Keil mit dem Fang, beide Ohren, die Lunte in drei Gliedern und je Seite Oberschenkel, Unterschenkel, Unterarm, die Röhren als dunkle Strümpfe und die vier Pfoten. Die drei Ansichten sind Ansichten derselben Massen im Raum, sodass der eingerollte Schläfer, der Mäusesprung und der Trab in Seitenansicht, Vorderansicht und Draufsicht lesbar bleiben."},
+          "retained": {"en": "The long bushy brush with its pale tip, as long as the trunk; the pointed muzzle and the erect ears; the thin dark legs under a slim body.", "de": "Die lange buschige Lunte mit heller Spitze, so lang wie der Rumpf; der spitze Fang und die aufrechten Ohren; die dünnen dunklen Läufe unter dem schlanken Körper."},
+          "merged": {"en": "Jaw and muzzle into the head wedge; shoulder blade and upper arm into the chest; the toes and pads into one paw each.", "de": "Kiefer und Fang in den Kopfkeil; Schulterblatt und Oberarm in die Brust; Zehen und Ballen in je eine Pfote."},
+          "omitted": {"en": "Eye, nose, mouth, toes, the white bib and every fur stroke.", "de": "Auge, Nase, Maul, Zehen, der weiße Latz und alle Fellstriche."},
+          "thinElements": {"en": "Stockings, paws and forearms (0.023-0.034 m = 0.05-0.07 mm) and the ears are filled at true size and print through the 0.2 mm outline; they are not thickened.", "de": "Strümpfe, Pfoten und Unterarme (0,023-0,034 m = 0,05-0,07 mm) und die Ohren sind in wahrer Größe gefüllt und drucken über die 0,2-mm-Kontur; sie sind nicht verdickt."},
+          "hatching": {"en": "None; a 2 mm figure leaves no room for a hatch.", "de": "Keine; auf einer 2 mm großen Figur ist kein Platz für eine Schraffur."},
+          "styles": {"en": "Mid-grey solids with a 0.2 mm outline; dark stockings and near ear, light brush tip, far side lighter.", "de": "Mittelgraue Flächen mit 0,2-mm-Kontur; dunkle Strümpfe und nahes Ohr, helle Luntenspitze, ferne Seite heller."},
+          "overlays": {"en": "Each mass carries its region (trunk coat, leg coat, face, ears, brush); the stockings carry the leg coat, the paws their own region.", "de": "Jede Masse trägt ihre Region (Rumpffell, Beinfell, Gesicht, Ohren, Lunte); die Strümpfe tragen das Beinfell, die Pfoten ihre eigene Region."}
+        }
       }
     },
     "symbols": [],
@@ -86238,8 +86312,8 @@
                   0.012,
                   0
                 ],
-                "rx": 0.018,
-                "ry": 0.016,
+                "rx": 0.02762,
+                "ry": 0.02674,
                 "exponent": 2.3,
                 "rotation": [
                   0,
@@ -86254,8 +86328,8 @@
                   0.015,
                   0
                 ],
-                "rx": 0.0245,
-                "ry": 0.0225,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2.3,
                 "rotation": [
                   0,
@@ -86270,8 +86344,8 @@
                   0.008,
                   0
                 ],
-                "rx": 0.016,
-                "ry": 0.016,
+                "rx": 0.02456,
+                "ry": 0.02674,
                 "exponent": 2.3,
                 "rotation": [
                   0,
@@ -86286,8 +86360,8 @@
                   -0.001,
                   0
                 ],
-                "rx": 0.008,
-                "ry": 0.007,
+                "rx": 0.01228,
+                "ry": 0.0117,
                 "exponent": 2.3,
                 "rotation": [
                   0,
@@ -86316,8 +86390,8 @@
                   0.00013,
                   0
                 ],
-                "rx": 0.026,
-                "ry": 0.008,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2.2,
                 "rotation": [
                   0.02288,
@@ -86332,8 +86406,8 @@
                   -0.00594,
                   0
                 ],
-                "rx": 0.019,
-                "ry": 0.006,
+                "rx": 0.02748,
+                "ry": 0.0282,
                 "exponent": 2.2,
                 "rotation": [
                   0.02288,
@@ -86348,8 +86422,8 @@
                   0.001,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.004,
+                "rx": 0.00868,
+                "ry": 0.0188,
                 "exponent": 2.2,
                 "rotation": [
                   0.02288,
@@ -86378,8 +86452,8 @@
                   0.00006,
                   0
                 ],
-                "rx": 0.014,
-                "ry": 0.008,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.00438,
@@ -86394,8 +86468,8 @@
                   -0.00082,
                   0
                 ],
-                "rx": 0.009,
-                "ry": 0.008,
+                "rx": 0.02417,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.0155,
@@ -86410,8 +86484,8 @@
                   -0.00563,
                   0
                 ],
-                "rx": 0.009,
-                "ry": 0.008,
+                "rx": 0.02417,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   -0.00371,
@@ -86426,8 +86500,8 @@
                   -0.00005,
                   0
                 ],
-                "rx": 0.009,
-                "ry": 0.008,
+                "rx": 0.02417,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   -0.12434,
@@ -86456,8 +86530,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.008,
+                "rx": 0.0376,
+                "ry": 0.01504,
                 "exponent": 2,
                 "rotation": [
                   -0.15828,
@@ -86472,8 +86546,8 @@
                   0.01677,
                   0
                 ],
-                "rx": 0.0045,
-                "ry": 0.02,
+                "rx": 0.02417,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   -0.03578,
@@ -86488,8 +86562,8 @@
                   0.01173,
                   0
                 ],
-                "rx": 0.0045,
-                "ry": 0.013,
+                "rx": 0.02417,
+                "ry": 0.02444,
                 "exponent": 2,
                 "rotation": [
                   0.03804,
@@ -86504,8 +86578,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.0085,
+                "rx": 0.0376,
+                "ry": 0.01598,
                 "exponent": 2,
                 "rotation": [
                   0.05534,
@@ -86534,8 +86608,8 @@
                   -0.00001,
                   0
                 ],
-                "rx": 0.018,
-                "ry": 0.008,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   -0.02884,
@@ -86550,8 +86624,8 @@
                   0.00693,
                   0
                 ],
-                "rx": 0.018,
-                "ry": 0.008,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0,
@@ -86566,8 +86640,8 @@
                   -0.00001,
                   0
                 ],
-                "rx": 0.018,
-                "ry": 0.008,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.02715,
@@ -86596,8 +86670,8 @@
                   0.00447,
                   0
                 ],
-                "rx": 0.035,
-                "ry": 0.013000000000000001,
+                "rx": 0.03656,
+                "ry": 0.03055,
                 "exponent": 2,
                 "rotation": [
                   -0.06544,
@@ -86612,8 +86686,8 @@
                   0.00984,
                   0
                 ],
-                "rx": 0.03,
-                "ry": 0.014,
+                "rx": 0.03133,
+                "ry": 0.0329,
                 "exponent": 2,
                 "rotation": [
                   -0.04649,
@@ -86628,8 +86702,8 @@
                   0.01252,
                   0
                 ],
-                "rx": 0.034,
-                "ry": 0.016,
+                "rx": 0.03551,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   -0.14217,
@@ -86644,8 +86718,8 @@
                   0.03667,
                   0
                 ],
-                "rx": 0.036,
-                "ry": 0.016,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   -0.23286,
@@ -86678,8 +86752,8 @@
                   -0.0625,
                   0
                 ],
-                "rx": 0.0055,
-                "ry": 0.0045,
+                "rx": 0.02757,
+                "ry": 0.03525,
                 "exponent": 2,
                 "rotation": [
                   0.35002,
@@ -86694,8 +86768,8 @@
                   -0.10753,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.0048,
+                "rx": 0.03509,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.29422,
@@ -86710,8 +86784,8 @@
                   -0.13394,
                   0
                 ],
-                "rx": 0.0075,
-                "ry": 0.0048,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.14326,
@@ -86726,8 +86800,8 @@
                   -0.15072,
                   0
                 ],
-                "rx": 0.005,
-                "ry": 0.0042,
+                "rx": 0.02507,
+                "ry": 0.0329,
                 "exponent": 2,
                 "rotation": [
                   0.08924,
@@ -86756,8 +86830,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -86772,8 +86846,8 @@
                   0,
                   0
                 ],
-                "rx": 0.005,
-                "ry": 0.005,
+                "rx": 0.03133,
+                "ry": 0.03133,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -86802,8 +86876,8 @@
                   0,
                   0
                 ],
-                "rx": 0.005,
-                "ry": 0.005,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -86818,8 +86892,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.004,
+                "rx": 0.03008,
+                "ry": 0.03008,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -86848,8 +86922,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.004,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -86864,8 +86938,8 @@
                   0,
                   0
                 ],
-                "rx": 0.003,
-                "ry": 0.003,
+                "rx": 0.0282,
+                "ry": 0.0282,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -86895,7 +86969,7 @@
                   -0.00045
                 ],
                 "rx": 0.014,
-                "ry": 0.0041,
+                "ry": 0.0082,
                 "exponent": 2.3,
                 "rotation": [
                   0.74715,
@@ -86911,7 +86985,7 @@
                   -0.0078
                 ],
                 "rx": 0.02,
-                "ry": 0.0041,
+                "ry": 0.0082,
                 "exponent": 2.3,
                 "rotation": [
                   0.74715,
@@ -86927,7 +87001,7 @@
                   -0.02227
                 ],
                 "rx": 0.0041,
-                "ry": 0.0041,
+                "ry": 0.0082,
                 "exponent": 2.3,
                 "rotation": [
                   0.74715,
@@ -87606,8 +87680,8 @@
                   0,
                   -0.004
                 ],
-                "rx": 0.01,
-                "ry": 0.01,
+                "rx": 0.0335,
+                "ry": 0.0335,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87622,8 +87696,8 @@
                   0,
                   -0.004
                 ],
-                "rx": 0.0065,
-                "ry": 0.0065,
+                "rx": 0.02177,
+                "ry": 0.02177,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87638,8 +87712,8 @@
                   0,
                   -0.004
                 ],
-                "rx": 0.0095,
-                "ry": 0.0095,
+                "rx": 0.03182,
+                "ry": 0.03182,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87668,8 +87742,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0095,
-                "ry": 0.0095,
+                "rx": 0.0192,
+                "ry": 0.0192,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87684,8 +87758,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0055,
-                "ry": 0.0055,
+                "rx": 0.01112,
+                "ry": 0.01112,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87700,8 +87774,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.007,
+                "rx": 0.01415,
+                "ry": 0.01415,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87730,8 +87804,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0075,
-                "ry": 0.0075,
+                "rx": 0.012,
+                "ry": 0.012,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87746,8 +87820,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.0096,
+                "ry": 0.0096,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87762,8 +87836,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.007,
+                "rx": 0.0112,
+                "ry": 0.0112,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87792,8 +87866,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.016,
+                "ry": 0.016,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87808,8 +87882,8 @@
                   0,
                   0
                 ],
-                "rx": 0.005,
-                "ry": 0.005,
+                "rx": 0.01333,
+                "ry": 0.01333,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87824,8 +87898,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.004,
+                "rx": 0.01067,
+                "ry": 0.01067,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87854,8 +87928,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.024,
+                "rx": 0.02507,
+                "ry": 0.0376,
                 "exponent": 2.6,
                 "rotation": [
                   0,
@@ -87870,8 +87944,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.017,
+                "rx": 0.02507,
+                "ry": 0.02663,
                 "exponent": 2.6,
                 "rotation": [
                   0,
@@ -87886,8 +87960,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.009,
+                "rx": 0.0376,
+                "ry": 0.0141,
                 "exponent": 2.6,
                 "rotation": [
                   0,
@@ -87916,8 +87990,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0095,
-                "ry": 0.0095,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87932,8 +88006,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.02375,
+                "ry": 0.02375,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87948,8 +88022,8 @@
                   0,
                   0
                 ],
-                "rx": 0.009,
-                "ry": 0.009,
+                "rx": 0.03562,
+                "ry": 0.03562,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87978,8 +88052,8 @@
                   0,
                   0
                 ],
-                "rx": 0.008,
-                "ry": 0.008,
+                "rx": 0.0148,
+                "ry": 0.0148,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -87994,8 +88068,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0058,
-                "ry": 0.0058,
+                "rx": 0.01073,
+                "ry": 0.01073,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88010,8 +88084,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0072,
-                "ry": 0.0072,
+                "rx": 0.01332,
+                "ry": 0.01332,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88040,8 +88114,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.007,
+                "rx": 0.012,
+                "ry": 0.012,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88056,8 +88130,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0055,
-                "ry": 0.0055,
+                "rx": 0.00943,
+                "ry": 0.00943,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88072,8 +88146,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0062,
-                "ry": 0.0062,
+                "rx": 0.01063,
+                "ry": 0.01063,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88102,8 +88176,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.0168,
+                "ry": 0.0168,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88118,8 +88192,8 @@
                   0,
                   0
                 ],
-                "rx": 0.005,
-                "ry": 0.005,
+                "rx": 0.014,
+                "ry": 0.014,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88134,8 +88208,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.004,
+                "rx": 0.0112,
+                "ry": 0.0112,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88165,7 +88239,7 @@
                   0.00045
                 ],
                 "rx": 0.014,
-                "ry": 0.0041,
+                "ry": 0.0082,
                 "exponent": 2.3,
                 "rotation": [
                   -0.20344,
@@ -88181,7 +88255,7 @@
                   0.0078
                 ],
                 "rx": 0.02,
-                "ry": 0.0041,
+                "ry": 0.0082,
                 "exponent": 2.3,
                 "rotation": [
                   -0.20344,
@@ -88197,7 +88271,7 @@
                   0.02227
                 ],
                 "rx": 0.0041,
-                "ry": 0.0041,
+                "ry": 0.0082,
                 "exponent": 2.3,
                 "rotation": [
                   -0.20344,
@@ -88876,8 +88950,8 @@
                   0,
                   0.004
                 ],
-                "rx": 0.01,
-                "ry": 0.01,
+                "rx": 0.0335,
+                "ry": 0.0335,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88892,8 +88966,8 @@
                   0,
                   0.004
                 ],
-                "rx": 0.0065,
-                "ry": 0.0065,
+                "rx": 0.02177,
+                "ry": 0.02177,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88908,8 +88982,8 @@
                   0,
                   0.004
                 ],
-                "rx": 0.0095,
-                "ry": 0.0095,
+                "rx": 0.03182,
+                "ry": 0.03182,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88938,8 +89012,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0095,
-                "ry": 0.0095,
+                "rx": 0.0192,
+                "ry": 0.0192,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88954,8 +89028,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0055,
-                "ry": 0.0055,
+                "rx": 0.01112,
+                "ry": 0.01112,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -88970,8 +89044,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.007,
+                "rx": 0.01415,
+                "ry": 0.01415,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89000,8 +89074,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0075,
-                "ry": 0.0075,
+                "rx": 0.012,
+                "ry": 0.012,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89016,8 +89090,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.0096,
+                "ry": 0.0096,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89032,8 +89106,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.007,
+                "rx": 0.0112,
+                "ry": 0.0112,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89062,8 +89136,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.016,
+                "ry": 0.016,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89078,8 +89152,8 @@
                   0,
                   0
                 ],
-                "rx": 0.005,
-                "ry": 0.005,
+                "rx": 0.01333,
+                "ry": 0.01333,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89094,8 +89168,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.004,
+                "rx": 0.01067,
+                "ry": 0.01067,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89124,8 +89198,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.024,
+                "rx": 0.02507,
+                "ry": 0.0376,
                 "exponent": 2.6,
                 "rotation": [
                   0,
@@ -89140,8 +89214,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.017,
+                "rx": 0.02507,
+                "ry": 0.02663,
                 "exponent": 2.6,
                 "rotation": [
                   0,
@@ -89156,8 +89230,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.009,
+                "rx": 0.0376,
+                "ry": 0.0141,
                 "exponent": 2.6,
                 "rotation": [
                   0,
@@ -89186,8 +89260,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0095,
-                "ry": 0.0095,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89202,8 +89276,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.02375,
+                "ry": 0.02375,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89218,8 +89292,8 @@
                   0,
                   0
                 ],
-                "rx": 0.009,
-                "ry": 0.009,
+                "rx": 0.03562,
+                "ry": 0.03562,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89248,8 +89322,8 @@
                   0,
                   0
                 ],
-                "rx": 0.008,
-                "ry": 0.008,
+                "rx": 0.0148,
+                "ry": 0.0148,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89264,8 +89338,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0058,
-                "ry": 0.0058,
+                "rx": 0.01073,
+                "ry": 0.01073,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89280,8 +89354,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0072,
-                "ry": 0.0072,
+                "rx": 0.01332,
+                "ry": 0.01332,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89310,8 +89384,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.007,
+                "rx": 0.012,
+                "ry": 0.012,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89326,8 +89400,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0055,
-                "ry": 0.0055,
+                "rx": 0.00943,
+                "ry": 0.00943,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89342,8 +89416,8 @@
                   0,
                   0
                 ],
-                "rx": 0.0062,
-                "ry": 0.0062,
+                "rx": 0.01063,
+                "ry": 0.01063,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89372,8 +89446,8 @@
                   0,
                   0
                 ],
-                "rx": 0.006,
-                "ry": 0.006,
+                "rx": 0.0168,
+                "ry": 0.0168,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89388,8 +89462,8 @@
                   0,
                   0
                 ],
-                "rx": 0.005,
-                "ry": 0.005,
+                "rx": 0.014,
+                "ry": 0.014,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89404,8 +89478,8 @@
                   0,
                   0
                 ],
-                "rx": 0.004,
-                "ry": 0.004,
+                "rx": 0.0112,
+                "ry": 0.0112,
                 "exponent": 2,
                 "rotation": [
                   0.70711,
@@ -89430,12 +89504,12 @@
             "sections": [
               {
                 "at": [
-                  -0.00776,
-                  -0.00194,
+                  -0.03663,
+                  -0.00916,
                   0
                 ],
-                "rx": 0.0024,
-                "ry": 0.0024,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   0.70184,
@@ -89446,12 +89520,12 @@
               },
               {
                 "at": [
-                  -0.00543,
-                  -0.00135,
+                  -0.02563,
+                  -0.00637,
                   0
                 ],
-                "rx": 0.00576,
-                "ry": 0.00576,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   0.70184,
@@ -89466,8 +89540,8 @@
                   0,
                   0
                 ],
-                "rx": 0.008,
-                "ry": 0.008,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.70184,
@@ -89478,12 +89552,12 @@
               },
               {
                 "at": [
-                  0.00543,
-                  0.00135,
+                  0.02563,
+                  0.00637,
                   0
                 ],
-                "rx": 0.00576,
-                "ry": 0.00576,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   0.70184,
@@ -89494,12 +89568,12 @@
               },
               {
                 "at": [
-                  0.00776,
-                  0.00194,
+                  0.03663,
+                  0.00916,
                   0
                 ],
-                "rx": 0.0024,
-                "ry": 0.0024,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   0.70184,
@@ -89524,12 +89598,12 @@
             "sections": [
               {
                 "at": [
-                  -0.0038,
-                  -0.00816,
+                  -0.01425,
+                  -0.0306,
                   0.002
                 ],
-                "rx": 0.0027,
-                "ry": 0.0027,
+                "rx": 0.01005,
+                "ry": 0.01005,
                 "exponent": 2,
                 "rotation": [
                   0.59633,
@@ -89540,12 +89614,12 @@
               },
               {
                 "at": [
-                  -0.00266,
-                  -0.00571,
+                  -0.00997,
+                  -0.02141,
                   0.002
                 ],
-                "rx": 0.00648,
-                "ry": 0.00648,
+                "rx": 0.02412,
+                "ry": 0.02412,
                 "exponent": 2,
                 "rotation": [
                   0.59633,
@@ -89560,8 +89634,8 @@
                   0,
                   0.002
                 ],
-                "rx": 0.009,
-                "ry": 0.009,
+                "rx": 0.0335,
+                "ry": 0.0335,
                 "exponent": 2,
                 "rotation": [
                   0.59633,
@@ -89572,12 +89646,12 @@
               },
               {
                 "at": [
-                  0.00266,
-                  0.00571,
+                  0.00997,
+                  0.02141,
                   0.002
                 ],
-                "rx": 0.00648,
-                "ry": 0.00648,
+                "rx": 0.02412,
+                "ry": 0.02412,
                 "exponent": 2,
                 "rotation": [
                   0.59633,
@@ -89588,12 +89662,12 @@
               },
               {
                 "at": [
-                  0.0038,
-                  0.00816,
+                  0.01425,
+                  0.0306,
                   0.002
                 ],
-                "rx": 0.0027,
-                "ry": 0.0027,
+                "rx": 0.01005,
+                "ry": 0.01005,
                 "exponent": 2,
                 "rotation": [
                   0.59633,
@@ -89618,12 +89692,12 @@
             "sections": [
               {
                 "at": [
-                  0.0029,
-                  -0.00905,
+                  0.00594,
+                  -0.01855,
                   -0.003
                 ],
-                "rx": 0.00285,
-                "ry": 0.00285,
+                "rx": 0.00576,
+                "ry": 0.00576,
                 "exponent": 2,
                 "rotation": [
                   -0.41666,
@@ -89634,12 +89708,12 @@
               },
               {
                 "at": [
-                  0.00203,
-                  -0.00633,
+                  0.00416,
+                  -0.01298,
                   -0.003
                 ],
-                "rx": 0.00684,
-                "ry": 0.00684,
+                "rx": 0.01382,
+                "ry": 0.01382,
                 "exponent": 2,
                 "rotation": [
                   -0.41666,
@@ -89654,8 +89728,8 @@
                   0,
                   -0.003
                 ],
-                "rx": 0.0095,
-                "ry": 0.0095,
+                "rx": 0.0192,
+                "ry": 0.0192,
                 "exponent": 2,
                 "rotation": [
                   -0.41666,
@@ -89666,12 +89740,12 @@
               },
               {
                 "at": [
-                  -0.00203,
-                  0.00633,
+                  -0.00416,
+                  0.01298,
                   -0.003
                 ],
-                "rx": 0.00684,
-                "ry": 0.00684,
+                "rx": 0.01382,
+                "ry": 0.01382,
                 "exponent": 2,
                 "rotation": [
                   -0.41666,
@@ -89682,12 +89756,12 @@
               },
               {
                 "at": [
-                  -0.0029,
-                  0.00905,
+                  -0.00594,
+                  0.01855,
                   -0.003
                 ],
-                "rx": 0.00285,
-                "ry": 0.00285,
+                "rx": 0.00576,
+                "ry": 0.00576,
                 "exponent": 2,
                 "rotation": [
                   -0.41666,
@@ -89712,12 +89786,12 @@
             "sections": [
               {
                 "at": [
-                  -0.00102,
-                  -0.00743,
+                  -0.00165,
+                  -0.01204,
                   -0.001
                 ],
-                "rx": 0.00225,
-                "ry": 0.00225,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2,
                 "rotation": [
                   0.53306,
@@ -89728,12 +89802,12 @@
               },
               {
                 "at": [
-                  -0.00072,
-                  -0.0052,
+                  -0.00117,
+                  -0.00842,
                   -0.001
                 ],
-                "rx": 0.0054,
-                "ry": 0.0054,
+                "rx": 0.00864,
+                "ry": 0.00864,
                 "exponent": 2,
                 "rotation": [
                   0.53306,
@@ -89748,8 +89822,8 @@
                   0,
                   -0.001
                 ],
-                "rx": 0.0075,
-                "ry": 0.0075,
+                "rx": 0.012,
+                "ry": 0.012,
                 "exponent": 2,
                 "rotation": [
                   0.53306,
@@ -89760,12 +89834,12 @@
               },
               {
                 "at": [
-                  0.00072,
-                  0.0052,
+                  0.00117,
+                  0.00842,
                   -0.001
                 ],
-                "rx": 0.0054,
-                "ry": 0.0054,
+                "rx": 0.00864,
+                "ry": 0.00864,
                 "exponent": 2,
                 "rotation": [
                   0.53306,
@@ -89776,12 +89850,12 @@
               },
               {
                 "at": [
-                  0.00102,
-                  0.00743,
+                  0.00165,
+                  0.01204,
                   -0.001
                 ],
-                "rx": 0.00225,
-                "ry": 0.00225,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2,
                 "rotation": [
                   0.53306,
@@ -89806,12 +89880,12 @@
             "sections": [
               {
                 "at": [
-                  -0.00412,
-                  -0.008,
+                  -0.01545,
+                  -0.03,
                   -0.002
                 ],
-                "rx": 0.0027,
-                "ry": 0.0027,
+                "rx": 0.01005,
+                "ry": 0.01005,
                 "exponent": 2,
                 "rotation": [
                   0.60361,
@@ -89822,12 +89896,12 @@
               },
               {
                 "at": [
-                  -0.00288,
-                  -0.0056,
+                  -0.0108,
+                  -0.021,
                   -0.002
                 ],
-                "rx": 0.00648,
-                "ry": 0.00648,
+                "rx": 0.02412,
+                "ry": 0.02412,
                 "exponent": 2,
                 "rotation": [
                   0.60361,
@@ -89842,8 +89916,8 @@
                   0,
                   -0.002
                 ],
-                "rx": 0.009,
-                "ry": 0.009,
+                "rx": 0.0335,
+                "ry": 0.0335,
                 "exponent": 2,
                 "rotation": [
                   0.60361,
@@ -89854,12 +89928,12 @@
               },
               {
                 "at": [
-                  0.00288,
-                  0.0056,
+                  0.0108,
+                  0.021,
                   -0.002
                 ],
-                "rx": 0.00648,
-                "ry": 0.00648,
+                "rx": 0.02412,
+                "ry": 0.02412,
                 "exponent": 2,
                 "rotation": [
                   0.60361,
@@ -89870,12 +89944,12 @@
               },
               {
                 "at": [
-                  0.00412,
-                  0.008,
+                  0.01545,
+                  0.03,
                   -0.002
                 ],
-                "rx": 0.0027,
-                "ry": 0.0027,
+                "rx": 0.01005,
+                "ry": 0.01005,
                 "exponent": 2,
                 "rotation": [
                   0.60361,
@@ -89900,12 +89974,12 @@
             "sections": [
               {
                 "at": [
-                  -0.00118,
-                  -0.00943,
+                  -0.00242,
+                  -0.01933,
                   0.003
                 ],
-                "rx": 0.00285,
-                "ry": 0.00285,
+                "rx": 0.00576,
+                "ry": 0.00576,
                 "exponent": 2,
                 "rotation": [
                   0.53025,
@@ -89916,12 +89990,12 @@
               },
               {
                 "at": [
-                  -0.00083,
-                  -0.0066,
+                  -0.0017,
+                  -0.01353,
                   0.003
                 ],
-                "rx": 0.00684,
-                "ry": 0.00684,
+                "rx": 0.01382,
+                "ry": 0.01382,
                 "exponent": 2,
                 "rotation": [
                   0.53025,
@@ -89936,8 +90010,8 @@
                   0,
                   0.003
                 ],
-                "rx": 0.0095,
-                "ry": 0.0095,
+                "rx": 0.0192,
+                "ry": 0.0192,
                 "exponent": 2,
                 "rotation": [
                   0.53025,
@@ -89948,12 +90022,12 @@
               },
               {
                 "at": [
-                  0.00083,
-                  0.0066,
+                  0.0017,
+                  0.01353,
                   0.003
                 ],
-                "rx": 0.00684,
-                "ry": 0.00684,
+                "rx": 0.01382,
+                "ry": 0.01382,
                 "exponent": 2,
                 "rotation": [
                   0.53025,
@@ -89964,12 +90038,12 @@
               },
               {
                 "at": [
-                  0.00118,
-                  0.00943,
+                  0.00242,
+                  0.01933,
                   0.003
                 ],
-                "rx": 0.00285,
-                "ry": 0.00285,
+                "rx": 0.00576,
+                "ry": 0.00576,
                 "exponent": 2,
                 "rotation": [
                   0.53025,
@@ -89994,12 +90068,12 @@
             "sections": [
               {
                 "at": [
-                  -0.0023,
-                  -0.00714,
+                  -0.00373,
+                  -0.01157,
                   0.001
                 ],
-                "rx": 0.00225,
-                "ry": 0.00225,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2,
                 "rotation": [
                   0.57153,
@@ -90010,12 +90084,12 @@
               },
               {
                 "at": [
-                  -0.00161,
-                  -0.005,
+                  -0.00261,
+                  -0.0081,
                   0.001
                 ],
-                "rx": 0.0054,
-                "ry": 0.0054,
+                "rx": 0.00864,
+                "ry": 0.00864,
                 "exponent": 2,
                 "rotation": [
                   0.57153,
@@ -90030,8 +90104,8 @@
                   0,
                   0.001
                 ],
-                "rx": 0.0075,
-                "ry": 0.0075,
+                "rx": 0.012,
+                "ry": 0.012,
                 "exponent": 2,
                 "rotation": [
                   0.57153,
@@ -90042,12 +90116,12 @@
               },
               {
                 "at": [
-                  0.00161,
-                  0.005,
+                  0.00261,
+                  0.0081,
                   0.001
                 ],
-                "rx": 0.0054,
-                "ry": 0.0054,
+                "rx": 0.00864,
+                "ry": 0.00864,
                 "exponent": 2,
                 "rotation": [
                   0.57153,
@@ -90058,12 +90132,12 @@
               },
               {
                 "at": [
-                  0.0023,
-                  0.00714,
+                  0.00373,
+                  0.01157,
                   0.001
                 ],
-                "rx": 0.00225,
-                "ry": 0.00225,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2,
                 "rotation": [
                   0.57153,
@@ -90088,12 +90162,12 @@
             "sections": [
               {
                 "at": [
-                  0.00345,
-                  -0.00831,
+                  0.01449,
+                  -0.0349,
                   -0.001
                 ],
-                "rx": 0.0027,
-                "ry": 0.0027,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   -0.3928,
@@ -90104,12 +90178,12 @@
               },
               {
                 "at": [
-                  0.00241,
-                  -0.00582,
+                  0.01012,
+                  -0.02444,
                   -0.001
                 ],
-                "rx": 0.00648,
-                "ry": 0.00648,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   -0.3928,
@@ -90124,8 +90198,8 @@
                   0,
                   -0.001
                 ],
-                "rx": 0.009,
-                "ry": 0.009,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   -0.3928,
@@ -90136,12 +90210,12 @@
               },
               {
                 "at": [
-                  -0.00241,
-                  0.00582,
+                  -0.01012,
+                  0.02444,
                   -0.001
                 ],
-                "rx": 0.00648,
-                "ry": 0.00648,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   -0.3928,
@@ -90152,12 +90226,12 @@
               },
               {
                 "at": [
-                  -0.00345,
-                  0.00831,
+                  -0.01449,
+                  0.0349,
                   -0.001
                 ],
-                "rx": 0.0027,
-                "ry": 0.0027,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   -0.3928,
@@ -90182,12 +90256,12 @@
             "sections": [
               {
                 "at": [
-                  -0.00014,
-                  -0.008,
+                  -0.00026,
+                  -0.01496,
                   -0.003
                 ],
-                "rx": 0.0024,
-                "ry": 0.0024,
+                "rx": 0.00444,
+                "ry": 0.00444,
                 "exponent": 2,
                 "rotation": [
                   0.50422,
@@ -90198,12 +90272,12 @@
               },
               {
                 "at": [
-                  -0.00009,
-                  -0.0056,
+                  -0.00017,
+                  -0.01047,
                   -0.003
                 ],
-                "rx": 0.00576,
-                "ry": 0.00576,
+                "rx": 0.01066,
+                "ry": 0.01066,
                 "exponent": 2,
                 "rotation": [
                   0.50422,
@@ -90218,8 +90292,8 @@
                   0,
                   -0.003
                 ],
-                "rx": 0.008,
-                "ry": 0.008,
+                "rx": 0.0148,
+                "ry": 0.0148,
                 "exponent": 2,
                 "rotation": [
                   0.50422,
@@ -90230,12 +90304,12 @@
               },
               {
                 "at": [
-                  0.00009,
-                  0.0056,
+                  0.00017,
+                  0.01047,
                   -0.003
                 ],
-                "rx": 0.00576,
-                "ry": 0.00576,
+                "rx": 0.01066,
+                "ry": 0.01066,
                 "exponent": 2,
                 "rotation": [
                   0.50422,
@@ -90246,12 +90320,12 @@
               },
               {
                 "at": [
-                  0.00014,
-                  0.008,
+                  0.00026,
+                  0.01496,
                   -0.003
                 ],
-                "rx": 0.0024,
-                "ry": 0.0024,
+                "rx": 0.00444,
+                "ry": 0.00444,
                 "exponent": 2,
                 "rotation": [
                   0.50422,
@@ -90276,12 +90350,12 @@
             "sections": [
               {
                 "at": [
-                  -0.00117,
-                  -0.0069,
+                  -0.00202,
+                  -0.01194,
                   0
                 ],
-                "rx": 0.0021,
-                "ry": 0.0021,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90292,12 +90366,12 @@
               },
               {
                 "at": [
-                  -0.00082,
-                  -0.00483,
+                  -0.00142,
+                  -0.00836,
                   0
                 ],
-                "rx": 0.00504,
-                "ry": 0.00504,
+                "rx": 0.00864,
+                "ry": 0.00864,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90312,8 +90386,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.007,
+                "rx": 0.012,
+                "ry": 0.012,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90324,12 +90398,12 @@
               },
               {
                 "at": [
-                  0.00082,
-                  0.00483,
+                  0.00142,
+                  0.00836,
                   0
                 ],
-                "rx": 0.00504,
-                "ry": 0.00504,
+                "rx": 0.00864,
+                "ry": 0.00864,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90340,12 +90414,12 @@
               },
               {
                 "at": [
-                  0.00117,
-                  0.0069,
+                  0.00202,
+                  0.01194,
                   0
                 ],
-                "rx": 0.0021,
-                "ry": 0.0021,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90370,12 +90444,12 @@
             "sections": [
               {
                 "at": [
-                  0.002,
-                  -0.00878,
+                  0.0084,
+                  -0.03688,
                   0.001
                 ],
-                "rx": 0.0027,
-                "ry": 0.0027,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   -0.44101,
@@ -90386,12 +90460,12 @@
               },
               {
                 "at": [
-                  0.0014,
-                  -0.00614,
+                  0.00588,
+                  -0.02579,
                   0.001
                 ],
-                "rx": 0.00648,
-                "ry": 0.00648,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   -0.44101,
@@ -90406,8 +90480,8 @@
                   0,
                   0.001
                 ],
-                "rx": 0.009,
-                "ry": 0.009,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   -0.44101,
@@ -90418,12 +90492,12 @@
               },
               {
                 "at": [
-                  -0.0014,
-                  0.00614,
+                  -0.00588,
+                  0.02579,
                   0.001
                 ],
-                "rx": 0.00648,
-                "ry": 0.00648,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   -0.44101,
@@ -90434,12 +90508,12 @@
               },
               {
                 "at": [
-                  -0.002,
-                  0.00878,
+                  -0.0084,
+                  0.03688,
                   0.001
                 ],
-                "rx": 0.0027,
-                "ry": 0.0027,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   -0.44101,
@@ -90464,12 +90538,12 @@
             "sections": [
               {
                 "at": [
-                  -0.00255,
-                  -0.00758,
+                  -0.00477,
+                  -0.01417,
                   0.003
                 ],
-                "rx": 0.0024,
-                "ry": 0.0024,
+                "rx": 0.00444,
+                "ry": 0.00444,
                 "exponent": 2,
                 "rotation": [
                   0.57429,
@@ -90480,12 +90554,12 @@
               },
               {
                 "at": [
-                  -0.00179,
-                  -0.00531,
+                  -0.00335,
+                  -0.00993,
                   0.003
                 ],
-                "rx": 0.00576,
-                "ry": 0.00576,
+                "rx": 0.01066,
+                "ry": 0.01066,
                 "exponent": 2,
                 "rotation": [
                   0.57429,
@@ -90500,8 +90574,8 @@
                   0,
                   0.003
                 ],
-                "rx": 0.008,
-                "ry": 0.008,
+                "rx": 0.0148,
+                "ry": 0.0148,
                 "exponent": 2,
                 "rotation": [
                   0.57429,
@@ -90512,12 +90586,12 @@
               },
               {
                 "at": [
-                  0.00179,
-                  0.00531,
+                  0.00335,
+                  0.00993,
                   0.003
                 ],
-                "rx": 0.00576,
-                "ry": 0.00576,
+                "rx": 0.01066,
+                "ry": 0.01066,
                 "exponent": 2,
                 "rotation": [
                   0.57429,
@@ -90528,12 +90602,12 @@
               },
               {
                 "at": [
-                  0.00255,
-                  0.00758,
+                  0.00477,
+                  0.01417,
                   0.003
                 ],
-                "rx": 0.0024,
-                "ry": 0.0024,
+                "rx": 0.00444,
+                "ry": 0.00444,
                 "exponent": 2,
                 "rotation": [
                   0.57429,
@@ -90558,12 +90632,12 @@
             "sections": [
               {
                 "at": [
-                  -0.00117,
-                  -0.0069,
+                  -0.00202,
+                  -0.01194,
                   0
                 ],
-                "rx": 0.0021,
-                "ry": 0.0021,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90574,12 +90648,12 @@
               },
               {
                 "at": [
-                  -0.00082,
-                  -0.00483,
+                  -0.00142,
+                  -0.00836,
                   0
                 ],
-                "rx": 0.00504,
-                "ry": 0.00504,
+                "rx": 0.00864,
+                "ry": 0.00864,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90594,8 +90668,8 @@
                   0,
                   0
                 ],
-                "rx": 0.007,
-                "ry": 0.007,
+                "rx": 0.012,
+                "ry": 0.012,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90606,12 +90680,12 @@
               },
               {
                 "at": [
-                  0.00082,
-                  0.00483,
+                  0.00142,
+                  0.00836,
                   0
                 ],
-                "rx": 0.00504,
-                "ry": 0.00504,
+                "rx": 0.00864,
+                "ry": 0.00864,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90622,12 +90696,12 @@
               },
               {
                 "at": [
-                  0.00117,
-                  0.0069,
+                  0.00202,
+                  0.01194,
                   0
                 ],
-                "rx": 0.0021,
-                "ry": 0.0021,
+                "rx": 0.0036,
+                "ry": 0.0036,
                 "exponent": 2,
                 "rotation": [
                   0.54011,
@@ -90652,12 +90726,12 @@
             "sections": [
               {
                 "at": [
-                  0.09653,
-                  -0.0591,
+                  0.08296,
+                  -0.06218,
                   0
                 ],
-                "rx": 0.0072,
-                "ry": 0.0072,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   0.70271,
@@ -90668,12 +90742,12 @@
               },
               {
                 "at": [
-                  0.10355,
-                  -0.05751,
+                  0.09405,
+                  -0.05967,
                   0
                 ],
-                "rx": 0.01728,
-                "ry": 0.01728,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   0.70271,
@@ -90688,8 +90762,8 @@
                   -0.05379,
                   0
                 ],
-                "rx": 0.024,
-                "ry": 0.024,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.70271,
@@ -90700,12 +90774,12 @@
               },
               {
                 "at": [
-                  0.13632,
-                  -0.05007,
+                  0.14582,
+                  -0.04791,
                   0
                 ],
-                "rx": 0.01728,
-                "ry": 0.01728,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   0.70271,
@@ -90716,12 +90790,12 @@
               },
               {
                 "at": [
-                  0.14334,
-                  -0.04848,
+                  0.15692,
+                  -0.0454,
                   0
                 ],
-                "rx": 0.0072,
-                "ry": 0.0072,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   0.70271,
@@ -90746,12 +90820,12 @@
             "sections": [
               {
                 "at": [
-                  0.06995,
-                  -0.04662,
+                  0.05114,
+                  -0.04619,
                   0
                 ],
-                "rx": 0.0057,
-                "ry": 0.0057,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   0.70706,
@@ -90762,12 +90836,12 @@
               },
               {
                 "at": [
-                  0.07565,
-                  -0.04675,
+                  0.06248,
+                  -0.04645,
                   0
                 ],
-                "rx": 0.01368,
-                "ry": 0.01368,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   0.70706,
@@ -90782,8 +90856,8 @@
                   -0.04705,
                   0
                 ],
-                "rx": 0.019,
-                "ry": 0.019,
+                "rx": 0.0376,
+                "ry": 0.0376,
                 "exponent": 2,
                 "rotation": [
                   0.70706,
@@ -90794,12 +90868,12 @@
               },
               {
                 "at": [
-                  0.10225,
-                  -0.04736,
+                  0.11542,
+                  -0.04766,
                   0
                 ],
-                "rx": 0.01368,
-                "ry": 0.01368,
+                "rx": 0.02707,
+                "ry": 0.02707,
                 "exponent": 2,
                 "rotation": [
                   0.70706,
@@ -90810,12 +90884,12 @@
               },
               {
                 "at": [
-                  0.10794,
-                  -0.04749,
+                  0.12674,
+                  -0.04792,
                   0
                 ],
-                "rx": 0.0057,
-                "ry": 0.0057,
+                "rx": 0.01128,
+                "ry": 0.01128,
                 "exponent": 2,
                 "rotation": [
                   0.70706,

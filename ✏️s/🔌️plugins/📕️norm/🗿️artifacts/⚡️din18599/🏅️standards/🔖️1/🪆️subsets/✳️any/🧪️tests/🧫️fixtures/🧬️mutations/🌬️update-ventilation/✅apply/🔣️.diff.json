@@ -8,19 +8,20 @@
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": null,
   "elements": null,
   "heating": null,
   "dhw": null,
   "ventilation": {
-    "airflowM3H": 154,
+    "airflowM3H": 154.0,
     "heatRecoveryEta": null,
     "fanPowerW": null
   },
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null,
-  "airTreatmentEvidence": null
+  "climate": null
 }

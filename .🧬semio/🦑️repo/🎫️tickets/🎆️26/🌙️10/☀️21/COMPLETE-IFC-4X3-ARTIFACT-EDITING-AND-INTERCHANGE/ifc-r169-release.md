@@ -1,0 +1,11 @@
+# R169 standalone IFC release
+
+The Pages checkout at /Users/ueli/Documents/ifc.semio-tech.com contains R169. Manifest SHA-256 `505b6cde555215d4c5bb896d218ef1edfea00a3157668e17aeaa3a2f8d507be1` covers eight files and 6,460,356 bytes. Staging and independent checkout verification passed (20261229T120450896Z-77899-71m0sm and 20261229T120456981Z-78095-5bglpz).
+
+Type preview fits the selected type and preserves the exact placed-model camera. R168 reproduced clipped bounds (20261229T115800260Z-67515-oxkdit). JSDOM verified fitted bounds and exact zoom, pan and orientation restoration through both Return and entity selection (20261229T120439496Z-77592-dans5v). Chromium opened the full fitted type in Orbit from a zoomed Front view, changed the type view to Top and returned to the original Front view.
+
+The large-frame scheduler rejects obsolete publication and picking after newer model, camera, section, dimensions or wireframe changes. Protected work still progresses while later requests are coalesced. Under continuous movement a fresh publication can wait for the movement to settle. The deterministic scheduler regression passed four cases and eight assertions (20261229T120439511Z-77589-8a17qa). The separate JSDOM canvas tests cover resize, same-frame selection refresh and stale picking (20261229T120047746Z-72069-dfib3a and 20261229T120202075Z-73767-h8amaz). [Frame regression report](ifc-frame-supersession-test-report.md)
+
+Chromium exercised rapid orbit inputs and switched to Top on the 16-occurrence tessellated fixture, 359,734 STEP bytes, SHA-256 `fea051c34f2f13c5416dac292c5ebaa64cc5333e8a214a581cf10913d34f7518`. Drawing progress appeared and the final Top view was visible with zero findings. The browser Stop attempt reached an already completed frame. Cancellation and stale callback rejection were verified deterministically. No timing target or peak memory was measured.
+
+Two shadow builds matched the normal package (20261229T120219890Z-74216-f8x7n8, 20261229T120219890Z-74215-kyvykc, 20261229T120244003Z-74783-xl0ezj and 20261229T120448165Z-77834-c7v16z). Ordinary strict TypeScript passed (20261229T120439516Z-77590-zkc0yr). Exact single-source plan `a885b69834d134a839638c6c3b0612ac8ed2837a3a1b482042c7d02be12afea8` was applied in 20261229T120424389Z-77184-hl0j0d and the source claim released in 20261229T120457868Z-78094-y5q7ce.

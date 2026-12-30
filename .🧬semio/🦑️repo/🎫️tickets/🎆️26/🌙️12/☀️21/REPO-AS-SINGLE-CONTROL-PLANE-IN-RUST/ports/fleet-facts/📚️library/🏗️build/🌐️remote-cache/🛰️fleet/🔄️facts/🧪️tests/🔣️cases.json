@@ -1,0 +1,195 @@
+{
+ "facts": {
+  "version": 1,
+  "group": "lab",
+  "generation": 1,
+  "publishedAtMs": 1,
+  "publisher": {
+   "origin": "lab-server",
+   "directory": "/data",
+   "port": 1
+  },
+  "cache": {
+   "instance": "main",
+   "access": "read-write",
+   "protocols": [
+    "bazel-http",
+    "nx-self-hosted"
+   ],
+   "protocolVersion": 1
+  },
+  "auth": {
+   "scheme": "semio-fleet-v1",
+   "roles": [
+    "cache-read",
+    "cache-write",
+    "submit",
+    "worker",
+    "admin"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "name": "without a copy a reachable fleet is stored",
+   "local": null,
+   "store": 1,
+   "server": "up",
+   "force": false,
+   "expect": {
+    "state": "updated",
+    "generation": 1,
+    "selected": true,
+    "candidates": 1,
+    "fetched": "now"
+   }
+  },
+  {
+   "name": "a copy checked within the time to live is not asked about",
+   "local": {
+    "checkedAgoMs": 1000,
+    "generation": 1
+   },
+   "store": 2,
+   "server": "up",
+   "force": false,
+   "expect": {
+    "state": "fresh",
+    "generation": 1,
+    "selected": true,
+    "candidates": 1,
+    "fetched": "kept"
+   }
+  },
+  {
+   "name": "a forced refresh ignores the time to live",
+   "local": {
+    "checkedAgoMs": 1000,
+    "generation": 1
+   },
+   "store": 1,
+   "server": "up",
+   "force": true,
+   "expect": {
+    "state": "checked",
+    "generation": 1,
+    "selected": true,
+    "candidates": 1,
+    "fetched": "kept"
+   }
+  },
+  {
+   "name": "unchanged facts keep their fetch time",
+   "local": {
+    "checkedAgoMs": 60000,
+    "generation": 1
+   },
+   "store": 1,
+   "server": "up",
+   "force": false,
+   "expect": {
+    "state": "checked",
+    "generation": 1,
+    "selected": true,
+    "candidates": 1,
+    "fetched": "kept"
+   }
+  },
+  {
+   "name": "changed facts replace the copy",
+   "local": {
+    "checkedAgoMs": 60000,
+    "generation": 1
+   },
+   "store": 2,
+   "server": "up",
+   "force": false,
+   "expect": {
+    "state": "updated",
+    "generation": 2,
+    "selected": true,
+    "candidates": 1,
+    "fetched": "now"
+   }
+  },
+  {
+   "name": "a store without facts keeps the copy",
+   "local": {
+    "checkedAgoMs": 60000,
+    "generation": 1
+   },
+   "store": null,
+   "server": "up",
+   "force": false,
+   "expect": {
+    "state": "stale",
+    "generation": 1,
+    "selected": true,
+    "candidates": 1,
+    "fetched": "kept"
+   }
+  },
+  {
+   "name": "without a copy a store without facts leaves nothing",
+   "local": null,
+   "store": null,
+   "server": "up",
+   "force": false,
+   "expect": {
+    "state": "absent",
+    "generation": null,
+    "selected": false,
+    "candidates": 0,
+    "fetched": null
+   }
+  },
+  {
+   "name": "facts of another shape keep the copy",
+   "local": {
+    "checkedAgoMs": 60000,
+    "generation": 1
+   },
+   "store": "invalid",
+   "server": "up",
+   "force": false,
+   "expect": {
+    "state": "stale",
+    "generation": 1,
+    "selected": true,
+    "candidates": 1,
+    "fetched": "kept"
+   }
+  },
+  {
+   "name": "changed facts that no endpoint answers keep the good copy",
+   "local": {
+    "checkedAgoMs": 60000,
+    "generation": 1
+   },
+   "store": 2,
+   "server": "down",
+   "force": false,
+   "expect": {
+    "state": "stale",
+    "generation": 1,
+    "selected": true,
+    "candidates": 1,
+    "fetched": "kept"
+   }
+  },
+  {
+   "name": "without a copy facts that no endpoint answers are stored without an endpoint",
+   "local": null,
+   "store": 1,
+   "server": "down",
+   "force": false,
+   "expect": {
+    "state": "updated",
+    "generation": 1,
+    "selected": false,
+    "candidates": 1,
+    "fetched": "now"
+   }
+  }
+ ]
+}

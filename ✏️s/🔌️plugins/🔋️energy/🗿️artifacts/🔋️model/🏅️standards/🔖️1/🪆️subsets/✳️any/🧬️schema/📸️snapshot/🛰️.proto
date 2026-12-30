@@ -6,4 +6,5 @@ message EnergyModelSnapshot {
   bytes model = 2;
   bytes referenced_model = 3;
   bytes weather_link = 4;
+  bytes portable_weather = 5;
 }

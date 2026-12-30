@@ -1,0 +1,7 @@
+# WindowSearch keyboard behavior
+
+The shared search line now exposes its listbox relationship and selected option, keeps a stable chosen option by ID when rows reorder, scrolls the active option through the existing Command component, opens suggestions on Alt+Down, and keeps the empty-results status visible. It resets its local draft across session changes. Closed-list Space cannot accidentally choose a command; Enter and an explicitly open list retain confirmation behavior. Pointer movement keeps the same selected identity used for keyboard and ARIA state.
+
+The original WindowSearch component suite now passes all 36 tests (previously 27/36); the independent fixture law and the five focused shared ownership/Panel tests also pass. The original Panel suite is 8/9: its remaining chrome-hosted test expects focus immediately after click, while the registered hook intentionally moves focus on animation frames; this pass did not change Panel or weaken that test. No global typecheck, browser product journey or heavy build was run.
+
+The original chrome-hosted Panel assertion was updated to wait for the registered hook’s animation-frame focus, and now additionally presses Escape and verifies return to the folded tab. The same test exercises panel-hosted focus. Both original component suites pass: 45/45 tests. The five focused ownership/Panel tests and the independent fixture law also pass. The expected production hook and all four keyboard fixture files remain present.

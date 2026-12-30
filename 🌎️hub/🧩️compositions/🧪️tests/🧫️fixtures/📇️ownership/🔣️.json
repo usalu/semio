@@ -127,9 +127,44 @@
       "componentKind": "plugin"
     },
     {
-      "package": "semio-hub-norm-component",
-      "owner": "🌎️hub/🧩️compositions/📕️norm/🧩️component",
-      "component": "semio:norm",
+      "package": "semio-hub-norm-energy-component",
+      "owner": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component",
+      "component": "semio:norm-energy",
+      "role": "hub",
+      "componentKind": "plugin"
+    },
+    {
+      "package": "semio-hub-norm-product-data-component",
+      "owner": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🧩️component",
+      "component": "semio:norm-product-data",
+      "role": "hub",
+      "componentKind": "plugin"
+    },
+    {
+      "package": "semio-hub-norm-eurocode-component",
+      "owner": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component",
+      "component": "semio:norm-eurocode",
+      "role": "hub",
+      "componentKind": "plugin"
+    },
+    {
+      "package": "semio-hub-norm-eurocode-ground-component",
+      "owner": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component",
+      "component": "semio:norm-eurocode-ground",
+      "role": "hub",
+      "componentKind": "plugin"
+    },
+    {
+      "package": "semio-hub-norm-eurocode-structural-component",
+      "owner": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component",
+      "component": "semio:norm-eurocode-structural",
+      "role": "hub",
+      "componentKind": "plugin"
+    },
+    {
+      "package": "semio-hub-norm-eurocode-materials-component",
+      "owner": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component",
+      "component": "semio:norm-eurocode-materials",
       "role": "hub",
       "componentKind": "plugin"
     },

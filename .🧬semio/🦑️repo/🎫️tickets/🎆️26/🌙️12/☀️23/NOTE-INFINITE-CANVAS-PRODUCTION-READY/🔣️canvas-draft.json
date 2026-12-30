@@ -1,0 +1,137 @@
+{
+  "records": [
+    {
+      "version": 1,
+      "hostDocument": "host:local/doc-1",
+      "canvas": "canvas-1",
+      "block": "block-1",
+      "owner": "page-1",
+      "revision": "rev-1",
+      "base": {
+        "kind": "text",
+        "paragraphs": [
+          {
+            "runs": [
+              {
+                "text": "before"
+              }
+            ]
+          }
+        ]
+      },
+      "draft": {
+        "kind": "text",
+        "paragraphs": [
+          {
+            "kind": "check",
+            "checked": true,
+            "runs": [
+              {
+                "text": "Hello ",
+                "bold": true,
+                "color": [
+                  1,
+                  0,
+                  0,
+                  1
+                ]
+              },
+              {
+                "text": "world",
+                "italic": true,
+                "link": "https://example.com"
+              }
+            ]
+          }
+        ]
+      },
+      "plugin": "note",
+      "app": "editor"
+    },
+    {
+      "version": 1,
+      "hostDocument": "host:local/doc-1",
+      "canvas": "canvas-1",
+      "block": "block-1",
+      "owner": "page-1",
+      "revision": "rev-1",
+      "base": {
+        "kind": "math",
+        "tex": "x",
+        "displayMode": false
+      },
+      "draft": {
+        "kind": "math",
+        "tex": "x^2 + y^2",
+        "displayMode": true
+      },
+      "plugin": "note",
+      "app": "editor"
+    }
+  ],
+  "cases": [
+    {
+      "id": "crash-same-base",
+      "change": "none",
+      "live": false,
+      "published": "base",
+      "expected": "offer"
+    },
+    {
+      "id": "live-owner",
+      "change": "none",
+      "live": true,
+      "published": "base",
+      "expected": "blocked"
+    },
+    {
+      "id": "other-document",
+      "change": "document",
+      "live": false,
+      "published": "base",
+      "expected": "foreign"
+    },
+    {
+      "id": "other-block",
+      "change": "block",
+      "live": false,
+      "published": "base",
+      "expected": "foreign"
+    },
+    {
+      "id": "other-canvas",
+      "change": "canvas",
+      "live": false,
+      "published": "base",
+      "expected": "foreign"
+    },
+    {
+      "id": "conflict",
+      "change": "none",
+      "live": false,
+      "published": "other",
+      "expected": "conflict"
+    },
+    {
+      "id": "acknowledged",
+      "change": "none",
+      "live": false,
+      "published": "draft",
+      "expected": "settled"
+    },
+    {
+      "id": "other-plugin",
+      "change": "plugin",
+      "live": false,
+      "published": "base",
+      "expected": "foreign"
+    },
+    {
+      "id": "other-app",
+      "change": "app",
+      "live": false,
+      "published": "base",
+      "expected": "foreign"
+    }
+  ]
+}

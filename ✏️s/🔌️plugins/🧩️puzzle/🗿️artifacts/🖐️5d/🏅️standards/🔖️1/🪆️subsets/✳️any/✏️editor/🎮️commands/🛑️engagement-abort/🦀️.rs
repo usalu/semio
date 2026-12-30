@@ -22,6 +22,10 @@ use semio_framework_tool_run::TOOL_RUN_ARG_RUN_ID;
 pub fn engagement_abort(ctx: &mut Puzzle5dActionCtx<'_>, _args: Option<&Value>) {
     ctx.scene.runtime.engagement_input_by_window.insert(ctx.window_id.to_string(), String::new());
     ctx.scene.runtime.brush_candidate_index = 0;
+    if ctx.view_state.and_then(|view| view.window_utility(Some(ctx.window_id))).is_some() {
+        ctx.effects.push(Effect::SetActiveUtility { window_id: ctx.window_id.to_string(), utility_id: String::new() });
+        return;
+    }
     if puzzle5d_fill_tool_active(ctx.view_state) || ctx.scene.active_utility == fill_tool::TOOL_ID {
         if let Some(run) = fill_tool::live_fill_run(ctx.tool_run.map(semio_plugin::ToolRunPollView::from)) {
             ctx.effects.push(Effect::DispatchAction {
@@ -32,7 +36,6 @@ pub fn engagement_abort(ctx: &mut Puzzle5dActionCtx<'_>, _args: Option<&Value>) 
             });
         }
         ctx.effects.push(Effect::SetActiveTool { tool_id: String::new() });
-        ctx.scene.active_utility = PUZZLE5D_DEFAULT_UTILITY.into();
         return;
     }
     ctx.scene.active_utility = if ctx.window_kind == semio_s_artifact_puzzle_5d_mut_any_8::editor::puzzle5d::entities::PUZZLE5D_WORLD_WINDOW_KIND_ID { semio_s_artifact_puzzle_5d_catalog::editor::puzzle5d::modes::edit::windows::world3d::utilities::transform::UTILITY_ID.into() } else { PUZZLE5D_DEFAULT_UTILITY.into() };

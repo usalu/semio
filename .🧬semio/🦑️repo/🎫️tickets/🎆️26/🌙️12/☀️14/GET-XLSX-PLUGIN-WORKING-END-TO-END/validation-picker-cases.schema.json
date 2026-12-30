@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bounded validation picker interaction cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "showDropDown",
+          "formula",
+          "event",
+          "expected",
+          "draftAfter",
+          "commit"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "showDropDown": {
+            "type": [
+              "boolean",
+              "null",
+              "string"
+            ]
+          },
+          "formula": {
+            "type": "string"
+          },
+          "event": {
+            "enum": [
+              "open",
+              "choose-red",
+              "escape",
+              "stale-choose"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "open",
+              "hidden",
+              "unavailable",
+              "chosen",
+              "cancelled",
+              "stale"
+            ]
+          },
+          "draftAfter": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

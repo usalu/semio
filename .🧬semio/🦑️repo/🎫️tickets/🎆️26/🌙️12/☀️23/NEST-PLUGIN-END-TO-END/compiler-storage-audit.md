@@ -1,0 +1,5 @@
+# Compiler storage placement audit
+
+The compiler store overwrites incoming `CARGO_TARGET_DIR`, `CARGO_BUILD_BUILD_DIR`, `SEMIO_UNIT_CACHE_ROOT`, `CARGO_HOME` and temporary directories with paths under its issued compiler partition in `⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts`. `repo cargo --fresh-lane` chooses a new lane within that store, not an external path. `--compiler-placement=repository` selects the declared repository partition instead of the registered placement; it is not a custom output path.
+
+On Darwin `SEMIO_RUST_PARTITION_DIRECTORY` is accepted only when exactly equal to `HOME/.sr/<first 20 hex characters of SHA256(SEMIO_MACHINE_STATE_DIRECTORY)>/m/r`; setting it to an arbitrary NFS path is refused by `📦️budget/📂️paths/📍️placement.ts`. Compiler admission also requires the declared funded, case-sensitive Darwin substrate. No supported per-run arbitrary NFS store override was found. A different ready machine can execute declared tasks via `repo fleet run --on <origin|any> ...`; it uses that worker’s own admitted store. No NFS writes or configuration changes were made.

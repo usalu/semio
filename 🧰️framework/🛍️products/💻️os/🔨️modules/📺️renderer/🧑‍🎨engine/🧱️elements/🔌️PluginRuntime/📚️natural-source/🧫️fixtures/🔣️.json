@@ -21,6 +21,17 @@
     { "name": "today's guest", "defaults": {}, "expected": null }
   ],
   "faultNotices": [{"code": "model.file.no-elements", "label": {"native": {"en": "The file names no element of this model.", "de": "Die Datei nennt kein Element dieses Modells."}, "reuse": {"en": "The file names no element of this model.", "de": "Die Datei nennt kein Element dieses Modells."}}}],
+  "cancelCompletion": [
+    {"name":"the current completion","field":"","value":0,"completed":true},
+    {"name":"another owner","field":"owner","value":8,"completed":false},
+    {"name":"another sequence","field":"seq","value":4,"completed":false},
+    {"name":"another command kind","field":"kind","value":242,"completed":false},
+    {"name":"another extent","field":"extent","value":2,"completed":false},
+    {"name":"a page index","field":"pageIndex","value":0,"completed":false},
+    {"name":"another operation","field":"loan.operationId","value":"0000000000000099","completed":false},
+    {"name":"another generation","field":"loan.generation","value":"0000000000000003","completed":false},
+    {"name":"another instance","field":"loan.instanceId","value":8,"completed":false}
+  ],
   "mediaRefusals": [
     {"name": "a declared code in English", "display": "media payload error on port `artifact:native`: model.file.no-elements", "locale": "en", "detail": "The file names no element of this model."},
     {"name": "a declared code in German", "display": "media payload error on port `artifact:native`: model.file.no-elements", "locale": "de", "detail": "Die Datei nennt kein Element dieses Modells."},

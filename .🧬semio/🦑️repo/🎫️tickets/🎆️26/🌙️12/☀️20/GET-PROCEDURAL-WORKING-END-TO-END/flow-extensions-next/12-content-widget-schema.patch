@@ -1,0 +1,189 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🔣️.json
+@@ -144,6 +144,50 @@
+             "kind",
+             "id"
+           ]
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "id",
++            "file",
++            "name"
++          ],
++          "properties": {
++            "kind": {
++              "const": "inputContent"
++            },
++            "id": {
++              "type": "string"
++            },
++            "file": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "root",
++                "byteSize",
++                "mediaType"
++              ],
++              "properties": {
++                "root": {
++                  "type": "string",
++                  "pattern": "^[0-9a-f]{64}$"
++                },
++                "byteSize": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "maximum": 536870912
++                },
++                "mediaType": {
++                  "type": "string"
++                }
++              }
++            },
++            "name": {
++              "type": "string"
++            }
++          }
+         },
+         {
+           "type": "object",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧪️tests/🧬️dsl-native-snapshot/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧪️tests/🧬️dsl-native-snapshot/🟦️.test.ts
+@@ -15,7 +15,7 @@
+   expect(corpus.schema).toBe("semio.flow.dsl-native-snapshot-law/v1");
+   expect(corpus.cases.map((row) => row.id)).toEqual(["empty-document", "default-three-widget-chain", "every-widget-kind", "nested-cluster-depth-3", "unicode-identifiers", "large-layout"]);
+   const kinds = new Set(corpus.cases.flatMap((row) => row.snapshot.widgets.map((widget: any) => widget.kind)));
+-  expect([...kinds].sort()).toEqual(["cluster", "inputImage", "inputNote", "inputSlider", "neuron", "outputAction", "outputExport", "outputPreview", "variable"]);
++  expect([...kinds].sort()).toEqual(["cluster", "inputContent", "inputImage", "inputNote", "inputSlider", "neuron", "outputAction", "outputExport", "outputPreview", "variable"]);
+   const nested = corpus.cases.find((row) => row.id === "nested-cluster-depth-3")!.snapshot.widgets[0].tree;
+   expect(depth(nested)).toBe(3);
+   expect(corpus.cases.find((row) => row.id === "large-layout")!.snapshot.widgets.length).toBeGreaterThanOrEqual(100);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧫️fixtures/🧬️dsl-native-snapshot/schema.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧫️fixtures/🧬️dsl-native-snapshot/schema.json
+@@ -462,6 +462,50 @@
+        "type": "string"
+       },
+       "text": {
++       "type": "string"
++      }
++     }
++    },
++    {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "kind",
++      "id",
++      "file",
++      "name"
++     ],
++     "properties": {
++      "kind": {
++       "const": "inputContent"
++      },
++      "id": {
++       "type": "string"
++      },
++      "file": {
++       "type": "object",
++       "additionalProperties": false,
++       "required": [
++        "root",
++        "byteSize",
++        "mediaType"
++       ],
++       "properties": {
++        "root": {
++         "type": "string",
++         "pattern": "^[0-9a-f]{64}$"
++        },
++        "byteSize": {
++         "type": "integer",
++         "minimum": 1,
++         "maximum": 536870912
++        },
++        "mediaType": {
++         "type": "string"
++        }
++       }
++      },
++      "name": {
+        "type": "string"
+       }
+      }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧫️fixtures/🧬️dsl-native-snapshot/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧫️fixtures/🧬️dsl-native-snapshot/🔣️.json
+@@ -126,6 +126,16 @@
+       "kind": "inputNote",
+       "id": "note",
+       "text": "line one\nline \"two\" \\ tab\t"
++     },
++     {
++      "kind": "inputContent",
++      "id": "doc",
++      "file": {
++       "root": "abababababababababababababababababababababababababababababababab",
++       "byteSize": 200000,
++       "mediaType": "model/step"
++      },
++      "name": "Teil ü.step"
+      },
+      {
+       "kind": "inputImage",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧵️retained/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧵️retained/🧬️schema/🔣️.json
+@@ -496,6 +496,50 @@
+               "type": "string"
+             },
+             "text": {
++              "type": "string"
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "id",
++            "file",
++            "name"
++          ],
++          "properties": {
++            "kind": {
++              "const": "inputContent"
++            },
++            "id": {
++              "type": "string"
++            },
++            "file": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "root",
++                "byteSize",
++                "mediaType"
++              ],
++              "properties": {
++                "root": {
++                  "type": "string",
++                  "pattern": "^[0-9a-f]{64}$"
++                },
++                "byteSize": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "maximum": 536870912
++                },
++                "mediaType": {
++                  "type": "string"
++                }
++              }
++            },
++            "name": {
+               "type": "string"
+             }
+           }

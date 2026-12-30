@@ -1,0 +1,13 @@
+# Browser-build fallback audit
+
+2026-12-27. Read-only inspection; no build run.
+
+The registered command is `SEMIO_BUILD_MODE=release SEMIO_OFFLOAD=never repo ./📜️script.ts dev browser-build stdio-dwg-ac1024 release`. It refreshes/selects the generated playground catalog, refuses unless its projection contains the requested variant, refreshes or stages its session in the profile-specific playground sessions root, and calls the ordinary distribution BuildScript for React release. The native Original build mode must match release. The BuildScript expects its browser component and engine artifacts to have already been staged by their owning producers; this command alone does not establish that they exist. It builds against the live, unqualified products partition, unlike the cut-qualified release route. A successful build has not been observed and its output path and suitability for the ticket pack/verifier remain unverified.
+
+The descriptor producer currently being retried is `SEMIO_BUILD_MODE=prototype SEMIO_OFFLOAD=never repo ./📜️script.ts components describe stdio stdio-cad --profile prototype --facet model --snapshot-sources`. Do not start a duplicate while it is active. After current descriptors, assess the ordinary release producers and their exact owner receipts before attempting the browser-build command.
+
+Prior bounded scans documented in dwg-runnable-lane-audit-20261227.md and cached-browser-route-search.md found Layout, not DWG, in the unqualified release partition and no complete reusable DWG browser output. Those are historical observations, not a new current-presence check. The packed handoff audit documents that the preview origin is temporary and pack/verifier success was not established. No timing estimate is evidenced.
+
+## Prototype emitter inspection
+
+The managed prototype emitter publication and immutable pin directory `811974ebc26099afcd064ff821bbc58e901f8c9a010f4d2fca99174405b7da86` have matching binary, receipt and index digests `7d652a782c58ceae17c04a5f6cb1fddee22e5701486bed048e47d91fa02e655f:1113f7c90a2ef02a8a6909bb9ae68d5a23f2d7c4c3e36c49e745838a17079190:cf97a3adfb76a383e6c81606b9520ad943d783dc6fbfc8c385bf60a4e424dd6f`. The index records prototype source snapshot `/Users/ueli/.l/3f08/c/87acdb56a751` and 4176 retained entries; the staged compiler binary has the same binary hash. These observations are read-only and do not establish live lease custody or source freshness for a later snapshot. The owner checks mode, platform, full inventory, compiler provenance and exact artifact digests through its reader. Normal fresh-emitter selection also checks consumed source and Cargo inputs; prefer that owner-controlled auto-reuse for a fresh snapshot unless its pin admission confirms exact source authority.

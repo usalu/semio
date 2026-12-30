@@ -1,0 +1,114 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -212,7 +212,7 @@
+           continue;
+         }
+         if ("dispatchAction" in effect) {
+-          applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRef: core.documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner });
++          applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRef: core.documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner , showRefusal: (message) => showTransientNoticeRef.current(message, "error", "shell.dispatch-refused") });
+           continue;
+         }
+         if ("requestServiceOperation" in effect) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts
+@@ -87,6 +87,16 @@
+   }
+ }
+ 
++/** 🔢️ How often a refused evaluation step is dispatched again before the refusal is shown. */
++export const DISPATCH_RETRY_LIMIT_V1 = 8;
++
++/** ⏳️ The wait before dispatching a refused evaluation step again, `null` when the refusal stands: only an evaluation step
++ * refused for something that passes (capacity not yet measured, a newer document) is repeated, with doubling waits. */
++export function dispatchRetryDelayV1(action: string, error: unknown, attempt: number): number | null {
++  const passing = /before any capacity was measured|rejected a stale immutable document root/u.test(String(error));
++  return action.startsWith("flowEval") && passing && attempt < DISPATCH_RETRY_LIMIT_V1 ? Math.min(4_000, 250 * 2 ** attempt) : null;
++}
++
+ /** 🔁️ D2: schedules `action` onto `dispatchOne` after `delayMs` through the host's ONE
+  * {@link ContinuationScheduler} — `delayMs <= 0` is an unthrottled macrotask, never a timer; a
+  * positive `delayMs` is a real deadline. Tests pass {@link createContinuationScheduler} over
+@@ -110,12 +120,25 @@
+   delayMs: number,
+   dispatchOne: EffectDispatchOne,
+   scheduler: ContinuationScheduler = hostContinuations,
++  refused?: (error: unknown) => void,
+ ): ContinuationCancel {
+   const closeArm = hopTrace.open("arm", { action, delayMs });
+-  return scheduler.schedule(() => {
+-    closeArm();
+-    void dispatchOne(action, args).catch((error: unknown) => console.error(`scheduled dispatch of "${action}" failed`, error));
++  const run = (attempt: number): void => {
++    void dispatchOne(action, args).catch((error: unknown) => {
++      const wait = dispatchRetryDelayV1(action, error, attempt);
++      if (wait !== null) {
++        cancel = scheduler.schedule(() => run(attempt + 1), wait);
++        return;
++      }
++      console.error(`scheduled dispatch of "${action}" failed`, error);
++      if (attempt > 0) refused?.(error);
++    });
++  };
++  let cancel = scheduler.schedule(() => {
++    closeArm();
++    run(0);
+   }, delayMs);
++  return () => cancel();
+ }
+ 
+ //#region RequestMediaFrames
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
+@@ -18,7 +18,8 @@
+ import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
+ 
+ /** 🔂️ Schedules the program's self re-dispatch through the host continuation scheduler. */
+-export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner }: Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "documentLoadGateRef" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
++export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner, showRefusal }: Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "documentLoadGateRef" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
++  readonly showRefusal: (message: string) => void;
+   readonly effect: Extract<Effect, Readonly<Record<"dispatchAction", unknown>>>;
+   readonly baseSession: ActiveSession;
+   readonly applyDeferredResponse: EffectInvocationSink;
+@@ -64,7 +65,7 @@
+     }
+     await dispatchAfterDocumentLoadV1(gate, baseSession.pluginId, baseSession.instanceId, current, () => dispatch(action, args),
+       error => error instanceof SemioFaultError && error.fault.origin === "framework" && error.fault.retryable === true && error.fault.code === DOCUMENT_LOADING_CODE_V1);
+-  });
++  }, undefined, (error) => showRefusal(error instanceof Error ? error.message : String(error)));
+ }
+ 
+ /** 🎥️ Answers a media frame request through the program's media transport. */
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔁️dispatch-retry/🟦️.ts
+@@ -0,0 +1,31 @@
++/** 🔁️ A refused evaluation step is dispatched again, with doubling waits, and shown when the refusal stands. */
++import { expect, it, vi } from "vitest";
++import { DISPATCH_RETRY_LIMIT_V1, dispatchRetryDelayV1, scheduleDispatchAction } from "../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
++
++const refusal = new Error("retained command work refused the command before any capacity was measured");
++
++it("repeats only passing refusals of evaluation steps, at most the limit", () => {
++  expect([0, 1, 2, 5].map((attempt) => dispatchRetryDelayV1("flowEvalTick", refusal, attempt))).toEqual([250, 500, 1000, 4000]);
++  expect(dispatchRetryDelayV1("flowEvalTick", refusal, DISPATCH_RETRY_LIMIT_V1)).toBeNull();
++  expect(dispatchRetryDelayV1("addWidget", refusal, 0)).toBeNull();
++  expect(dispatchRetryDelayV1("flowEvalTick", new Error("operator failed"), 0)).toBeNull();
++});
++
++for (const [name, failures, refused] of [["succeeds after two refusals", 2, 0], ["shows the refusal after the last attempt", 99, 1]] as const) {
++  it(name, async () => {
++    const queue: (() => void)[] = [];
++    const scheduler = { schedule: (run: () => void) => { queue.push(run); return () => {}; } } as never;
++    let calls = 0;
++    const dispatch = vi.fn(async () => { if (calls++ < failures) throw refusal; });
++    const shown = vi.fn();
++    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
++    scheduleDispatchAction("flowEvalTick", undefined, 0, dispatch, scheduler, shown);
++    for (let turn = 0; turn < 20 && queue.length > 0; turn += 1) {
++      queue.shift()!();
++      await new Promise((resolve) => setTimeout(resolve, 0));
++    }
++    expect(dispatch).toHaveBeenCalledTimes(Math.min(failures + 1, DISPATCH_RETRY_LIMIT_V1 + 1));
++    expect(shown).toHaveBeenCalledTimes(refused);
++    logged.mockRestore();
++  });
++}

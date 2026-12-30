@@ -1,0 +1,694 @@
+{
+ "edits": [
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🎫️ticket-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing goal. Use --goal <goal-id>\".into());",
+   "new": "        return Err(invocation.voice().say(\"The goal is missing. Name it with --goal <goal-id>.\", \"Das Ziel fehlt. Mit --goal <goal-id> angeben.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🎫️ticket-verbs/🦀️.rs",
+   "whole": true,
+   "old": "            return Err(\"missing ticket path (use YYYY/MM/DD/SLUG or flags)\".into());",
+   "new": "            return Err(invocation.voice().say(\"The ticket path is missing (use YYYY/MM/DD/SLUG or the flags).\", \"Der Ticketpfad fehlt (JJJJ/MM/TT/SLUG oder die Schalter verwenden).\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🎫️ticket-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing ticket path\".into());",
+   "new": "        return Err(invocation.voice().say(\"The ticket path is missing.\", \"Der Ticketpfad fehlt.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🎫️ticket-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        .ok_or_else(|| CliError::Message(\"invalid ticket path format: expected YYYY/MM/DD/SLUG\".into()))?;",
+   "new": "        .ok_or_else(|| CliError::Message(invocation.voice().say(\"The ticket path must have the form YYYY/MM/DD/SLUG.\", \"Der Ticketpfad muss die Form JJJJ/MM/TT/SLUG haben.\").into()))?;",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🎫️ticket-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        if !matches!(status.as_str(), \"OPEN\" | \"CLOSED\") { return Err(\"expected ticket status open or closed\".into()); }",
+   "new": "        if !matches!(status.as_str(), \"OPEN\" | \"CLOSED\") { return Err(invocation.voice().say(\"The ticket status is open or closed.\", \"Der Ticketstatus ist open (offen) oder closed (geschlossen).\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🎫️ticket-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        (year, month, day, slug) = ticket_path(&invocation.arg(0)).ok_or_else(|| CliError::Message(\"expected dated ticket path\".into()))?;",
+   "new": "        (year, month, day, slug) = ticket_path(&invocation.arg(0)).ok_or_else(|| CliError::Message(invocation.voice().say(\"A dated ticket path is required.\", \"Ein Ticketpfad mit Datum ist nötig.\").into()))?;",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🎫️ticket-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing ticket path or --slug\".into());",
+   "new": "        return Err(invocation.voice().say(\"Give the ticket path or --slug.\", \"Den Ticketpfad oder --slug angeben.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🎫️ticket-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"supply the whole ticket date or --slug alone\".into());",
+   "new": "        return Err(invocation.voice().say(\"Give the whole ticket date, or --slug alone.\", \"Entweder das ganze Ticketdatum oder nur --slug angeben.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing source or target\".into());",
+   "new": "        return Err(invocation.voice().say(\"The source or the target is missing.\", \"Quelle oder Ziel fehlt.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing file or name\".into());",
+   "new": "        return Err(invocation.voice().say(\"The file or the name is missing.\", \"Datei oder Name fehlt.\").into());",
+   "count": 2
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing file or names\".into());",
+   "new": "        return Err(invocation.voice().say(\"The file or the names are missing.\", \"Datei oder Namen fehlen.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing source, target section, or target file\".into());",
+   "new": "        return Err(invocation.voice().say(\"The source, the target section or the target file is missing.\", \"Quelle, Zielabschnitt oder Zieldatei fehlt.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing source file, source section, or target file\".into());",
+   "new": "        return Err(invocation.voice().say(\"The source file, the source section or the target file is missing.\", \"Quelldatei, Quellabschnitt oder Zieldatei fehlt.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "            let (Some(old), Some(new)) = (source.section_parts.last(), target.section_parts.last()) else { return Err(\"missing section path\".into()) };",
+   "new": "            let (Some(old), Some(new)) = (source.section_parts.last(), target.section_parts.last()) else { return Err(invocation.voice().say(\"missing section path\", \"Abschnittspfad fehlt\").into()) };",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "            let Some(slug) = source.section_parts.last() else { return Err(\"missing section path\".into()) };",
+   "new": "            let Some(slug) = source.section_parts.last() else { return Err(invocation.voice().say(\"missing section path\", \"Abschnittspfad fehlt\").into()) };",
+   "count": 2
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"missing file, section, or target-file\".into());",
+   "new": "        return Err(invocation.voice().say(\"The file, the section or the target file is missing.\", \"Datei, Abschnitt oder Zieldatei fehlt.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(CliError::Message(format!(\"unknown sync target {:?}\", invocation.arg(0))));",
+   "new": "        return Err(CliError::Message(invocation.voice().say(&format!(\"Unknown sync target: {}\", invocation.arg(0)), &format!(\"Unbekanntes Synchronisationsziel: {}\", invocation.arg(0)))));",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📊️code-metric-verbs/📚️documents/🦀️.rs",
+   "whole": true,
+   "old": "        .ok_or_else(|| CliError::Message(format!(\"Technology not found / Technologie nicht gefunden: {name}\")))?;",
+   "new": "        .ok_or_else(|| CliError::Message(invocation.voice().say(&format!(\"Technology not found: {name}\"), &format!(\"Technologie nicht gefunden: {name}\"))))?;",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/↩️undo/🦀️.rs",
+   "whole": true,
+   "old": "    let platform = match std::env::consts::OS { \"macos\" => \"macos\", \"linux\" => \"linux\", \"windows\" => \"windows\", other => return Err(format!(\"Supported fleet platform required: {other}\")) };",
+   "new": "    let platform = match std::env::consts::OS { \"macos\" => \"macos\", \"linux\" => \"linux\", \"windows\" => \"windows\", other => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The replica runs on macOS, Linux and Windows, not on {other}\"), &format!(\"Die Replik läuft auf macOS, Linux und Windows, nicht auf {other}\"))) };",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs",
+   "whole": true,
+   "old": "    let platform = match std::env::consts::OS { \"macos\" => \"macos\", \"linux\" => \"linux\", \"windows\" => \"windows\", other => return Err(format!(\"Supported fleet platform required: {other}\")) };",
+   "new": "    let platform = match std::env::consts::OS { \"macos\" => \"macos\", \"linux\" => \"linux\", \"windows\" => \"windows\", other => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The replica runs on macOS, Linux and Windows, not on {other}\"), &format!(\"Die Replik läuft auf macOS, Linux und Windows, nicht auf {other}\"))) };",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs",
+   "whole": true,
+   "old": "    if !topology[\"groups\"].as_array().into_iter().flatten().any(|row| row[\"id\"] == group.as_str()) { return Err(format!(\"Declared fleet group required: {group}\")); }",
+   "new": "    if !topology[\"groups\"].as_array().into_iter().flatten().any(|row| row[\"id\"] == group.as_str()) { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The fleet topology declares no group {group}.\"), &format!(\"Die Flottentopologie nennt keine Gruppe {group}.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs",
+   "whole": true,
+   "old": "    if !store.is_dir() { return Err(format!(\"Replica store not found: {}\", store.display())); }",
+   "new": "    if !store.is_dir() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"There is no replica store at {}.\", store.display()), &format!(\"Unter {} liegt kein Replikspeicher.\", store.display()))); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🔌️gateway-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        variables = serde_json::from_str::<Map<String, Json>>(&raw).map_err(|error| CliError::Message(format!(\"invalid variables JSON: {error}\")))?;",
+   "new": "        variables = serde_json::from_str::<Map<String, Json>>(&raw).map_err(|error| CliError::Message(invocation.voice().say(&format!(\"The variables are not valid JSON: {error}\"), &format!(\"Die Variablen sind kein gültiges JSON: {error}\"))))?;",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🏗️provision-verbs/🦀️.rs",
+   "whole": true,
+   "old": "    invocation.control().ok_or_else(|| CliError::Message(format!(\"{name} requires process cancellation / {name} benötigt Prozessabbruch\")))",
+   "new": "    invocation.control().ok_or_else(|| CliError::Message(invocation.voice().say(&format!(\"{name} needs a cancellable process\"), &format!(\"{name} braucht einen abbrechbaren Prozess\"))))",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🗂️workspace-command-verbs/🦀️.rs",
+   "whole": true,
+   "old": "    let control = invocation.control().ok_or_else(|| CliError::Message(format!(\"{name} requires process cancellation / {name} benötigt Prozessabbruch\")))?;",
+   "new": "    let control = invocation.control().ok_or_else(|| CliError::Message(invocation.voice().say(&format!(\"{name} needs a cancellable process\"), &format!(\"{name} braucht einen abbrechbaren Prozess\"))))?;",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🗂️workspace-command-verbs/🦀️.rs",
+   "whole": true,
+   "old": "    invocation.control().ok_or_else(|| CliError::Message(format!(\"{name} requires process cancellation / {name} benötigt Prozessabbruch\")))",
+   "new": "    invocation.control().ok_or_else(|| CliError::Message(invocation.voice().say(&format!(\"{name} needs a cancellable process\"), &format!(\"{name} braucht einen abbrechbaren Prozess\"))))",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🛠️workspace-tool-verbs/🦀️.rs",
+   "whole": true,
+   "old": "    invocation.control().ok_or_else(|| CliError::Message(format!(\"{name} requires process cancellation / {name} benötigt Prozessabbruch\")))",
+   "new": "    invocation.control().ok_or_else(|| CliError::Message(invocation.voice().say(&format!(\"{name} needs a cancellable process\"), &format!(\"{name} braucht einen abbrechbaren Prozess\"))))",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🛠️workspace-tool-verbs/🦀️.rs",
+   "whole": true,
+   "old": "        Some(_) => Err(CliError::Message(\"Build mode must be prototype or release / Der Build-Modus muss prototype oder release sein\".to_owned())),",
+   "new": "        Some(_) => Err(CliError::Message(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The build mode is prototype or release.\", \"Der Build-Modus ist prototype oder release.\"))),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧩️system-verbs/🔄️update/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(format!(\"Unknown update target / Unbekanntes Aktualisierungsziel: {target}\").into());",
+   "new": "        return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"Unknown update target: {target}\"), &format!(\"Unbekanntes Aktualisierungsziel: {target}\")).into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧩️system-verbs/🔄️update/🦀️.rs",
+   "whole": true,
+   "old": "                _ => return Err(\"Expected directory or directories / Verzeichnisangabe fehlt oder ist mehrdeutig\".into()),",
+   "new": "                _ => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Name exactly one directory, or directories.\", \"Genau eine Verzeichnisangabe ist nötig (directory oder directories).\").into()),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧩️system-verbs/🔄️update/🦀️.rs",
+   "whole": true,
+   "old": "                    return Err(format!(\"Invalid package root / Ungültiger Paketpfad: {path}\").into());",
+   "new": "                    return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"Invalid package path: {path}\"), &format!(\"Ungültiger Paketpfad: {path}\")).into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧩️system-verbs/🔄️update/🦀️.rs",
+   "whole": true,
+   "old": "                        return Err(format!(\"Package outside checkout / Paket außerhalb der Arbeitskopie: {}\", name.display()).into());",
+   "new": "                        return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The package lies outside the checkout: {}\", name.display()), &format!(\"Das Paket liegt außerhalb der Arbeitskopie: {}\", name.display())).into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧩️system-verbs/🔄️update/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"Package report exceeds limit / Paketbericht überschreitet das Limit\".into());",
+   "new": "        return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The package report exceeds its size limit.\", \"Der Paketbericht überschreitet seine Größengrenze.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧩️system-verbs/🔄️update/🦀️.rs",
+   "whole": true,
+   "old": "                        return Err(\"Invalid NuGet package or version\".into());",
+   "new": "                        return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Invalid NuGet package or version.\", \"Ungültiges NuGet-Paket oder ungültige Version.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧩️system-verbs/🔄️update/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"Package moved outside checkout / Paket liegt außerhalb der Arbeitskopie\".into());",
+   "new": "        return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The package was moved outside the checkout.\", \"Das Paket wurde aus der Arbeitskopie hinausverschoben.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧩️system-verbs/🔄️update/🦀️.rs",
+   "whole": true,
+   "old": "        return Err(\"Expected one dependency target / Ein Aktualisierungsziel erwartet\".into());",
+   "new": "        return Err(invocation.voice().say(\"Name exactly one update target.\", \"Genau ein Aktualisierungsziel angeben.\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧰️verb-support/🦀️.rs",
+   "whole": true,
+   "old": "    CliError::Message(format!(\"missing client. Use --client <value>, --<client-name> flag, or positional arg. Allowed: {}\", semio_framework_repo_model::allowed_clients().join(\", \")))",
+   "new": "    CliError::Message(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The client is missing. Use --client <value>, a --<client-name> flag or the positional argument. Allowed: {}\", semio_framework_repo_model::allowed_clients().join(\", \")), &format!(\"Der Client fehlt. --client <Wert>, einen Schalter --<Clientname> oder das Stellungsargument verwenden. Erlaubt: {}\", semio_framework_repo_model::allowed_clients().join(\", \"))))",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧰️verb-support/🦀️.rs",
+   "whole": true,
+   "old": "    CliError::Message(format!(\"missing llm. Use --llm <value>, --<llm-name> flag, or positional arg. Allowed: {}\", semio_framework_repo_model::allowed_llms().join(\", \")))",
+   "new": "    CliError::Message(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The model is missing. Use --llm <value>, a --<llm-name> flag or the positional argument. Allowed: {}\", semio_framework_repo_model::allowed_llms().join(\", \")), &format!(\"Das Modell fehlt. --llm <Wert>, einen Schalter --<Modellname> oder das Stellungsargument verwenden. Erlaubt: {}\", semio_framework_repo_model::allowed_llms().join(\", \"))))",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs",
+   "whole": true,
+   "old": "                    None => return Err(format!(\"flag needs an argument: {arg}\")),",
+   "new": "                    None => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The flag {arg} needs a value.\"), &format!(\"Der Schalter {arg} braucht einen Wert.\"))),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "whole": true,
+   "old": "            Err(error)=>return Err(format!(\"Local remote-cache scan failed / Lokale Remote-Cache-Prüfung fehlgeschlagen: {error}\")),",
+   "new": "            Err(error)=>return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"Scanning the local remote cache failed: {error}\"), &format!(\"Die Prüfung des lokalen Remote-Caches ist fehlgeschlagen: {error}\"))),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs",
+   "whole": true,
+   "old": "            _ => { eprintln!(\"A runtime outside the replaceable tools partition is required. / Eine Laufzeit außerhalb der austauschbaren Werkzeugpartition ist erforderlich.\"); *completed = Some(2); None }",
+   "new": "            _ => { eprintln!(\"{}\", semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The runtime must lie outside the replaceable tools partition.\", \"Die Laufzeit muss außerhalb der austauschbaren Werkzeugpartition liegen.\")); *completed = Some(2); None }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs",
+   "whole": true,
+   "old": "        eprintln!(\"Cannot bind the runtime registry to this checkout. / Die Laufzeitregistratur kann nicht an diese Arbeitskopie gebunden werden.\");",
+   "new": "        eprintln!(\"{}\", semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Cannot bind the runtime registry to this checkout.\", \"Die Laufzeitregistratur lässt sich nicht an diese Arbeitskopie binden.\"));",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs",
+   "whole": true,
+   "old": "            eprintln!(\"Cannot wait for runtime / Warten auf die Laufzeit fehlgeschlagen: {error}\");",
+   "new": "            eprintln!(\"{}\", semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"Waiting for the runtime failed: {error}\"), &format!(\"Das Warten auf die Laufzeit ist fehlgeschlagen: {error}\")));",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs",
+   "whole": true,
+   "old": "    eprintln!(\"Cannot start runtime / Start der Laufzeit fehlgeschlagen: {error}\");",
+   "new": "    eprintln!(\"{}\", semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The runtime cannot be started: {error}\"), &format!(\"Die Laufzeit lässt sich nicht starten: {error}\")));",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚪️entrypoint/🦀️.rs",
+   "whole": true,
+   "old": "                if root.replace(value.to_owned()).is_some() { return Err(\"--repo specified twice / --repo zweimal angegeben\".into()); }",
+   "new": "                if root.replace(value.to_owned()).is_some() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"--repo is given twice\", \"--repo ist doppelt angegeben\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚪️entrypoint/🦀️.rs",
+   "whole": true,
+   "old": "                return Err(\"Expected mcp [kind] [--repo <directory>] [--dry-run] / Erwartet mcp [Profil] [--repo <Verzeichnis>] [--dry-run]\".into());",
+   "new": "                return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Expected: mcp [kind] [--repo <directory>] [--dry-run]\", \"Erwartet: mcp [Profil] [--repo <Verzeichnis>] [--dry-run]\").into());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚪️entrypoint/🔌️mcp/🦀️.rs",
+   "whole": true,
+   "old": "    if selected.is_some() && options.root.is_some() { return Err(\"--repo specified twice / --repo zweimal angegeben\".into()); }",
+   "new": "    if selected.is_some() && options.root.is_some() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"--repo is given twice\", \"--repo ist doppelt angegeben\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/🦀️.rs",
+   "whole": true,
+   "old": "        eprintln!(\"Cannot record registered tool / Registriertes Werkzeug kann nicht protokolliert werden: {error}\");",
+   "new": "        eprintln!(\"{}\", semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The registered tool cannot be recorded: {error}\"), &format!(\"Das registrierte Werkzeug lässt sich nicht protokollieren: {error}\")));",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "    else { Err(invalid(\"preference event or change must be a JSON object\")) }",
+   "new": "    else { Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"A preference event or change must be a JSON object.\", \"Ein Einstellungsereignis oder eine Änderung muss ein JSON-Objekt sein.\"))) }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        if values.iter().all(|value| value.is_none()) && self.prefix.is_none() && self.bindings.is_none() { return Err(invalid(\"empty preference change\")); }",
+   "new": "        if values.iter().all(|value| value.is_none()) && self.prefix.is_none() && self.bindings.is_none() { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The preference change is empty.\", \"Die Einstellungsänderung ist leer.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        for ((key, allowed), value) in OPTIONS.into_iter().zip(values) { if let Some(value) = value { if !allowed.contains(&value.as_str()) { return Err(invalid(format!(\"invalid {key}: {value}; choose {}\", allowed.join(\", \")))); } } }",
+   "new": "        for ((key, allowed), value) in OPTIONS.into_iter().zip(values) { if let Some(value) = value { if !allowed.contains(&value.as_str()) { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"Invalid value for {key}: {value}\", allowed.join(\", \")), &format!(\"Ungültiger Wert für {key}: {value}\", allowed.join(\", \"))))); } } }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "            if bindings.is_empty() { return Err(invalid(\"bindings must name at least one binding\")); }",
+   "new": "            if bindings.is_empty() { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"At least one key binding must be named.\", \"Mindestens eine Tastenbelegung muss genannt sein.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "    if file.metadata()?.len() > LIMIT { return Err(invalid(\"preference journal exceeds 1 MiB\")); }",
+   "new": "    if file.metadata()?.len() > LIMIT { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The preference journal is larger than 1 MiB.\", \"Das Einstellungsprotokoll ist größer als 1 MiB.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        if complete + read > LIMIT { return Err(invalid(\"preference journal exceeds 1 MiB\")); }",
+   "new": "        if complete + read > LIMIT { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The preference journal is larger than 1 MiB.\", \"Das Einstellungsprotokoll ist größer als 1 MiB.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        if compacted.len() as u64 > LIMIT { return Err(invalid(\"preference journal exceeds 1 MiB\")); }",
+   "new": "        if compacted.len() as u64 > LIMIT { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The preference journal is larger than 1 MiB.\", \"Das Einstellungsprotokoll ist größer als 1 MiB.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        if event.version != 1 || event.revision != revision + 1 { return Err(invalid(\"preference events must have consecutive revisions at version 1\")); }",
+   "new": "        if event.version != 1 || event.revision != revision + 1 { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Preference events need consecutive revisions at version 1.\", \"Einstellungsereignisse brauchen fortlaufende Revisionen in Version 1.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        if [\"root\", \"config\"].contains(&key.as_str()) { if value.as_ref().is_none_or(String::is_empty) { return Err(invalid(format!(\"--{key} requires a path\"))); } continue; }",
+   "new": "        if [\"root\", \"config\"].contains(&key.as_str()) { if value.as_ref().is_none_or(String::is_empty) { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"--{key} needs a path.\"), &format!(\"--{key} braucht einen Pfad.\")))); } continue; }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        if [\"help\", \"workspace\"].contains(&key.as_str()) { if value.is_some() { return Err(invalid(format!(\"--{key} does not accept a value\"))); } continue; }",
+   "new": "        if [\"help\", \"workspace\"].contains(&key.as_str()) { if value.is_some() { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"--{key} takes no value.\"), &format!(\"--{key} nimmt keinen Wert an.\")))); } continue; }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        if ![\"language\", \"appearance\", \"terminology\", \"renderer\", \"layout\", \"prefix\", \"bindings\"].contains(&key.as_str()) { return Err(invalid(format!(\"unknown dashboard option --{key}\"))); }",
+   "new": "        if ![\"language\", \"appearance\", \"terminology\", \"renderer\", \"layout\", \"prefix\", \"bindings\"].contains(&key.as_str()) { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"Unknown dashboard option --{key}\"), &format!(\"Unbekannte Dashboard-Option --{key}\")))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🦀️.rs",
+   "whole": true,
+   "old": "        } else if !parsed.segments.is_empty() && parsed.segments[0] != \"show\" { return Err(invalid(\"preferences accepts show or set\")); }",
+   "new": "        } else if !parsed.segments.is_empty() && parsed.segments[0] != \"show\" { return Err(invalid(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"preferences takes show or set.\", \"preferences nimmt show oder set an.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "                _ => return Err(format!(\"unknown modifier {head:?} in key {text:?}\")),",
+   "new": "                _ => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"Unknown modifier {head:?} in the key {text:?}\"), &format!(\"Unbekannte Zusatztaste {head:?} in der Taste {text:?}\"))),",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "            (None, _) => return Err(\"a key is never empty\".into()),",
+   "new": "            (None, _) => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"A key is never empty.\", \"Eine Taste ist nie leer.\").into()),",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "            (Some(c), None) if c.is_whitespace() => return Err(format!(\"write the space key as `space`, not {text:?}\")),",
+   "new": "            (Some(c), None) if c.is_whitespace() => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"Write the space bar as `space`, not {text:?}.\"), &format!(\"Die Leertaste als `space` schreiben, nicht als {text:?}.\"))),",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "            (Some(c), None) if c.is_control() => return Err(format!(\"key {text:?} is a control character\")),",
+   "new": "            (Some(c), None) if c.is_control() => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"The key {text:?} is a control character.\"), &format!(\"Die Taste {text:?} ist ein Steuerzeichen.\"))),",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "                if self.ctrl { return Err(\"a control letter cannot also be shifted\".into()); }",
+   "new": "                if self.ctrl { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"A letter with Ctrl cannot also take Shift.\", \"Ein Buchstabe mit Strg kann nicht zusätzlich Umschalt haben.\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "                if !c.is_ascii_alphabetic() { return Err(\"shift applies to letters and named keys; write the shifted character itself\".into()); }",
+   "new": "                if !c.is_ascii_alphabetic() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Shift applies to letters and named keys; write the shifted character itself.\", \"Umschalt gilt für Buchstaben und benannte Tasten; sonst das Zeichen selbst schreiben.\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "                if *c != ' ' && !c.is_ascii_alphabetic() { return Err(\"control applies to letters and space\".into()); }",
+   "new": "                if *c != ' ' && !c.is_ascii_alphabetic() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Ctrl applies to letters and the space bar.\", \"Strg gilt für Buchstaben und die Leertaste.\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "                if INDISTINGUISHABLE.contains(c) { return Err(\"a terminal sends this control letter as tab, enter or backspace\".into()); }",
+   "new": "                if INDISTINGUISHABLE.contains(c) { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"A terminal sends this Ctrl letter as Tab, Enter or Backspace.\", \"Ein Terminal sendet diesen Strg-Buchstaben als Tab, Eingabe oder Rücktaste.\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "        if key.is_plain_printable() { return Err(format!(\"{text:?} only types; the prefix needs ctrl, alt or a named key\")); }",
+   "new": "        if key.is_plain_printable() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"{text:?} only types a character; the prefix needs Ctrl, Alt or a named key.\"), &format!(\"{text:?} tippt nur ein Zeichen; das Präfix braucht Strg, Alt oder eine benannte Taste.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "        if keys.is_empty() { return Err(\"a binding needs at least one key, otherwise its action is unreachable\".into()); }",
+   "new": "        if keys.is_empty() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"A binding needs at least one key, or its action cannot be reached.\", \"Eine Belegung braucht mindestens eine Taste, sonst ist ihre Aktion unerreichbar.\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs",
+   "whole": true,
+   "old": "            if parsed.contains(&key) { return Err(format!(\"{text:?} is listed twice\")); }",
+   "new": "            if parsed.contains(&key) { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"{text:?} is listed twice.\"), &format!(\"{text:?} steht doppelt da.\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/⚙️preferences/🌐️language/🦀️.rs",
+   "whole": true,
+   "old": "        if document.prompt.len()!=3 || document.prompt.iter().any(|line| !bounded(line,256)) { return Err(\"bounded bilingual language prompt required\".into()); }",
+   "new": "        if document.prompt.len()!=3 || document.prompt.iter().any(|line| !bounded(line,256)) { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"The language prompt needs three bounded bilingual lines.\", \"Die Sprachfrage braucht drei begrenzte zweisprachige Zeilen.\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🦀️.rs",
+   "whole": true,
+   "old": "            return Err(\"resource history read cancelled / Lesen des Ressourcenverlaufs abgebrochen\".into());",
+   "new": "            return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"resource history read cancelled\", \"Lesen des Ressourcenverlaufs abgebrochen\").into());",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🦀️.rs",
+   "whole": true,
+   "old": "            return Err(\"invalid dashboard token\".into());",
+   "new": "            return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"invalid dashboard token\", \"ungültiges Dashboard-Zugriffstoken\").into());",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🦀️.rs",
+   "whole": true,
+   "old": "                return Err(\"start web for local controls / web für lokale Steuerung starten\".into());",
+   "new": "                return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"start web for local controls\", \"Für die lokale Steuerung zuerst web starten\").into());",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🎮️control/🦀️.rs",
+   "whole": true,
+   "old": "            return Err(\"invalid command / ungültiger Befehl\".into());",
+   "new": "            return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"invalid command\", \"ungültiger Befehl\").into());",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🎮️control/🦀️.rs",
+   "whole": true,
+   "old": "                    return Err(\"process changed / Prozess geändert\".into());",
+   "new": "                    return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"process changed\", \"Der Prozess hat sich geändert\").into());",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🎮️control/🦀️.rs",
+   "whole": true,
+   "old": "                    return Err(\"already running / läuft bereits\".into());",
+   "new": "                    return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"already running\", \"läuft bereits\").into());",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🎮️control/🦀️.rs",
+   "whole": true,
+   "old": "            return Err(\"missing dev URL\".into());",
+   "new": "            return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"missing dev URL\", \"Die Adresse des Entwicklungsservers fehlt\").into());",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🛠️development/🦀️.rs",
+   "whole": true,
+   "old": "    if cancel.load(std::sync::atomic::Ordering::Acquire) { return Err(\"Start cancelled / Start abgebrochen\".into()); }",
+   "new": "    if cancel.load(std::sync::atomic::Ordering::Acquire) { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Start cancelled\", \"Start abgebrochen\").into()); }",
+   "count": 2
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🛠️development/🦀️.rs",
+   "whole": true,
+   "old": "    let [member] = group.members.as_slice() else { return Err(\"Invalid development launch / Ungültiger Entwicklungsstart\".into()); };",
+   "new": "    let [member] = group.members.as_slice() else { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Invalid development launch\", \"Ungültiger Entwicklungsstart\").into()); };",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🛠️development/🦀️.rs",
+   "whole": true,
+   "old": "        if !managed(session) { return Err(\"Development task identity conflict / Konflikt der Entwicklungsaufgaben-ID\".into()); }",
+   "new": "        if !managed(session) { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Development task identity conflict\", \"Konflikt der Entwicklungsaufgaben-ID\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🛠️development/🦀️.rs",
+   "whole": true,
+   "old": "        if session.status.live() { return Err(\"already running / läuft bereits\".into()); }",
+   "new": "        if session.status.live() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"already running\", \"läuft bereits\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎛️console/🧠️kernel/🛠️development/🦀️.rs",
+   "whole": true,
+   "old": "    let [session] = started.sessions.as_slice() else { return Err(ActionFailure::Unknown(\"Invalid daemon launch result / Ungültiges Startergebnis des Daemons\".into())); };",
+   "new": "    let [session] = started.sessions.as_slice() else { return Err(ActionFailure::Unknown(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"Invalid daemon launch result\", \"Ungültiges Startergebnis des Daemons\").into())); };",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎮️registry/🪪️command-identity/🦀️.rs",
+   "whole": true,
+   "old": "        if text.is_empty() || text.chars().any(char::is_whitespace) { return Err(format!(\"command id {text:?} must be one word\")); }",
+   "new": "        if text.is_empty() || text.chars().any(char::is_whitespace) { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"command id {text:?} must be one word\"), &format!(\"Die Befehls-ID {text:?} muss ein einziges Wort sein\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎮️registry/🪪️command-identity/🦀️.rs",
+   "whole": true,
+   "old": "        let Some((head, rest)) = text.split_once(':') else { return Err(format!(\"command id {text:?} needs a kind or a project before `:`\")) };",
+   "new": "        let Some((head, rest)) = text.split_once(':') else { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"command id {text:?} needs a kind or a project before `:`\"), &format!(\"Die Befehls-ID {text:?} braucht vor dem `:` eine Art oder ein Projekt\"))) };",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎮️registry/🪪️command-identity/🦀️.rs",
+   "whole": true,
+   "old": "        if head.is_empty() || rest.is_empty() { return Err(format!(\"command id {text:?} has an empty part\")); }",
+   "new": "        if head.is_empty() || rest.is_empty() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"command id {text:?} has an empty part\"), &format!(\"Die Befehls-ID {text:?} hat einen leeren Teil\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎮️registry/🪪️command-identity/🦀️.rs",
+   "whole": true,
+   "old": "                Some(_) => return Err(format!(\"command id {text:?} has an empty part\")),",
+   "new": "                Some(_) => return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(&format!(\"command id {text:?} has an empty part\"), &format!(\"Die Befehls-ID {text:?} hat einen leeren Teil\"))),",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🎮️registry/🪪️command-identity/🦀️.rs",
+   "whole": true,
+   "old": "    if quote.is_some() { return Err(\"a quote is never closed\".into()); }",
+   "new": "    if quote.is_some() { return Err(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"a quote is never closed\", \"Ein Anführungszeichen wird nie geschlossen\").into()); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/📎️connection/🦀️.rs",
+   "whole": true,
+   "old": "            if kind != ipc::KIND_CONTROL { return Err(std::io::Error::other(\"invalid daemon greeting\")); }",
+   "new": "            if kind != ipc::KIND_CONTROL { return Err(std::io::Error::other(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"invalid daemon greeting\", \"ungültige Begrüßung des Daemons\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/📎️connection/🦀️.rs",
+   "whole": true,
+   "old": "                if Instant::now() >= deadline { return Err(std::io::Error::new(std::io::ErrorKind::TimedOut, \"daemon greeting timed out\")); }",
+   "new": "                if Instant::now() >= deadline { return Err(std::io::Error::new(std::io::ErrorKind::TimedOut, semio_framework_repo_outcome::Voice::of_process(&[]).say(\"daemon greeting timed out\", \"Die Begrüßung des Daemons dauerte zu lange\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/📎️connection/🦀️.rs",
+   "whole": true,
+   "old": "        let ServerMsg::Attached { daemon_pid, protocol, build_id } = greeting(&mut stream, &mut poller, &mut buffer)? else { return Err(std::io::Error::other(\"invalid daemon greeting\")) };",
+   "new": "        let ServerMsg::Attached { daemon_pid, protocol, build_id } = greeting(&mut stream, &mut poller, &mut buffer)? else { return Err(std::io::Error::other(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"invalid daemon greeting\", \"ungültige Begrüßung des Daemons\"))) };",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/📎️connection/🦀️.rs",
+   "whole": true,
+   "old": "                    let Ok(mut outbound) = queued.lock() else { return Err(std::io::Error::other(\"connection queue poisoned\")) };",
+   "new": "                    let Ok(mut outbound) = queued.lock() else { return Err(std::io::Error::other(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"connection queue poisoned\", \"Die Warteschlange der Verbindung ist nach einem Fehler unbrauchbar\"))) };",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/📎️connection/🦀️.rs",
+   "whole": true,
+   "old": "                            _ => return Err(std::io::Error::other(\"unknown daemon frame\")),",
+   "new": "                            _ => return Err(std::io::Error::other(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"unknown daemon frame\", \"unbekannter Datenblock vom Daemon\"))),",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/📎️connection/🦀️.rs",
+   "whole": true,
+   "old": "        if outbound.closing || !self.alive() { return Err(std::io::Error::other(\"dashboard daemon connection unavailable\")); }",
+   "new": "        if outbound.closing || !self.alive() { return Err(std::io::Error::other(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"dashboard daemon connection unavailable\", \"Die Verbindung zum Dashboard-Daemon ist nicht verfügbar\"))); }",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/📎️connection/🦀️.rs",
+   "whole": true,
+   "old": "                Err(mpsc::RecvTimeoutError::Disconnected) => return Err(std::io::Error::other(\"dashboard daemon disconnected\")),",
+   "new": "                Err(mpsc::RecvTimeoutError::Disconnected) => return Err(std::io::Error::other(semio_framework_repo_outcome::Voice::of_process(&[]).say(\"dashboard daemon disconnected\", \"Der Dashboard-Daemon hat die Verbindung getrennt\"))),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🚧️blocker-verbs/🦀️.rs",
+   "old": "fn both(english: &str, german: &str) -> String {\n    format!(\"{english} / {german}\")\n}",
+   "new": "fn both(english: &str, german: &str) -> String {\n    semio_framework_repo_outcome::Voice::of_process(&[]).say(english, german)\n}",
+   "count": 1
+  }
+ ],
+ "crates": [
+  "⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "⌨️cli/🧭️repo-cli/🎮️command-framework/📦️packages/🦀️rust/Cargo.toml",
+  "⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/📦️packages/🦀️rust/Cargo.toml",
+  "⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml",
+  "⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust/Cargo.toml",
+  "⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧒️process/📦️packages/🦀️rust/Cargo.toml",
+  "🎛️dashboard/⚙️preferences/📦️packages/🦀️rust/Cargo.toml",
+  "🎛️dashboard/🌀️daemon/🧵️wire/📦️packages/🦀️rust/Cargo.toml",
+  "🎛️dashboard/🎛️console/🧠️kernel/📦️packages/🦀️rust/Cargo.toml",
+  "🎛️dashboard/🎮️registry/📦️packages/🦀️rust/Cargo.toml"
+ ]
+}

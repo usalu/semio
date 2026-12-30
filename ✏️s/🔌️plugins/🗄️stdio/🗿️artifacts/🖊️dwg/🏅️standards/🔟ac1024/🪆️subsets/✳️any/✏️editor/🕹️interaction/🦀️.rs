@@ -28,7 +28,7 @@ pub const GRIP_LIMIT: usize = 64;
 /// 🔁️ Tools that change objects chosen before their first point.
 pub const MODIFY_TOOLS: &[&str] = &["move", "copy", "rotate", "scale", "mirror", "align"];
 
-/// 🧰️ Every tool the canvas utility rail arms, in rail order.
+/// 🧰️ All drawing, navigation and measurement modes in rail order.
 pub const TOOLS: &[&str] = &[
     "select", "pan", "zoom-window", "line", "polyline", "rectangle", "polygon", "circle", "arc", "ellipse", "spline", "point", "text", "mtext", "hatch", "leader", "insert", "dimension-linear", "dimension-aligned", "dimension-angular", "dimension-radius", "dimension-diameter",
     "move", "copy", "rotate", "scale", "mirror", "offset", "trim", "extend", "fillet", "chamfer", "break", "align", "measure-distance", "measure-area", "measure-angle",

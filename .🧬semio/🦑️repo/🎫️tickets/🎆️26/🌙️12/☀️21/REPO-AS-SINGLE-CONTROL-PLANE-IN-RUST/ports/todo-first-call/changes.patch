@@ -1,0 +1,1078 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/📰️todos/🐹️.go
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/⌨️cli/📰️todos/🐹️.go
+@@ -63,7 +63,7 @@
+ 			ext := filepath.Ext(path)
+ 
+ 			switch ext {
+-			case ".ts", ".js", ".tsx", ".jsx", ".go", ".cs", ".py", ".md", ".json":
++			case ".ts", ".js", ".tsx", ".jsx", ".go", ".cs", ".py", ".md", ".sh", ".yaml", ".yml", ".sql", ".lua":
+ 				content, _ := os.ReadFile(path)
+ 				todos = append(todos, ParseTodoComments(string(content), path)...)
+ 			}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/README.md
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/README.md
+@@ -2,6 +2,10 @@
+ 
+ Todos and drafts: the markdown round trip, the scan that finds them in the tree, the draft lifecycle
+ and the promotion of a todo into a ticket.
++
++A scan reads the extensions `TodoScanExtensions` of `🧬️schema/🔣️.json` states. JSON is not among them, because JSON has no comments: a line that looks like a note there is data.
++
++Ein Durchlauf liest die Endungen, die `TodoScanExtensions` in `🧬️schema/🔣️.json` nennt. JSON gehört nicht dazu, weil JSON keine Kommentare kennt: Eine Zeile, die dort wie eine Notiz aussieht, ist Daten.
+ 
+ ## 📦️ Packages
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📇️index/📦️stamps/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📇️index/📦️stamps/🦀️.rs
+@@ -1,13 +1,13 @@
+ //! 📦️ The stamp table in its binary layout: one record per folder sorted by path behind an offset table, so a reader finds a folder by binary search over the bytes it read in one go and decodes nothing it does not visit, and a writer copies the records of untouched folders as they are.
+ //!
+-//! Layout (little endian): `TST1`, `at` u64 (nanoseconds the table was written), `verified` u64 (milliseconds of the last pass that stat-ed every file), `count` u32, `count` u32 record offsets, then the records: path (u32 length, bytes), folder mtime u64 (0: too fresh to trust), folder count u32 and per folder (u16 length, name), file count u32 and per file (u16 length, name, mtime u64, size u64).
++//! Layout (little endian): `TST2`, `at` u64 (nanoseconds the table was written), `count` u32, `count` u32 record offsets, then the records: path (u32 length, bytes), folder mtime u64 (0: too fresh to trust), folder count u32 and per folder (u16 length, name), file count u32 and per file (u16 length, name, mtime u64, size u64).
+ //!
+ //! @see ../../🧬️schema/🔣️.json (`TodoStamps`)
+ 
+ use std::path::Path;
+ 
+-const MAGIC: &[u8; 4] = b"TST1";
+-const HEADER: usize = 24;
++const MAGIC: &[u8; 4] = b"TST2";
++const HEADER: usize = 16;
+ 
+ pub(super) type FileStamp = (String, u64, u64);
+ 
+@@ -15,7 +15,6 @@
+     bytes: Vec<u8>,
+     count: usize,
+     pub(super) at: u64,
+-    pub(super) verified: u64,
+ }
+ 
+ pub(super) struct Record<'a> {
+@@ -45,16 +44,16 @@
+ }
+ 
+ impl Table {
+-    pub(super) fn empty() -> Self { Self { bytes: Vec::new(), count: 0, at: 0, verified: 0 } }
++    pub(super) fn empty() -> Self { Self { bytes: Vec::new(), count: 0, at: 0 } }
+ 
+     pub(super) fn len(&self) -> usize { self.count }
+ 
+     pub(super) fn load(path: &Path) -> Option<Self> {
+         let bytes = std::fs::read(path).ok()?;
+         if bytes.len() < HEADER || &bytes[..4] != MAGIC { return None; }
+-        let count = number(&bytes, 20, 4)? as usize;
++        let count = number(&bytes, 12, 4)? as usize;
+         if bytes.len() < HEADER + count * 4 { return None; }
+-        Some(Self { at: number(&bytes, 4, 8)?, verified: number(&bytes, 12, 8)?, count, bytes })
++        Some(Self { at: number(&bytes, 4, 8)?, count, bytes })
+     }
+ 
+     fn offset(&self, index: usize) -> usize { number(&self.bytes, HEADER + index * 4, 4).unwrap_or(0) as usize }
+@@ -109,7 +108,7 @@
+ }
+ 
+ /// 💾️ Writes the table of `folders` atomically; kept records are copied from `previous`.
+-pub(super) fn write(path: &Path, previous: &Table, at: u64, verified: u64, mut folders: Vec<(String, Entry)>) {
++pub(super) fn write(path: &Path, previous: &Table, at: u64, mut folders: Vec<(String, Entry)>) {
+     folders.sort_unstable_by(|left, right| left.0.as_bytes().cmp(right.0.as_bytes()));
+     let mut body = Vec::new();
+     let mut offsets = Vec::with_capacity(folders.len());
+@@ -139,7 +138,6 @@
+     let mut out = Vec::with_capacity(base + body.len());
+     out.extend_from_slice(MAGIC);
+     put(&mut out, at, 8);
+-    put(&mut out, verified, 8);
+     put(&mut out, folders.len() as u64, 4);
+     for offset in offsets { put(&mut out, u64::from(offset), 4); }
+     out.extend_from_slice(&body);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📇️index/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📇️index/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 📇️ The persisted todo index: the todos of every scanned file keyed by path, so listing them reads nothing it already knows. A cold build scans the checkout once, in parallel, reporting every folder it enters and stopping when the observer says so. A warm read asks the operating system's change journal what moved since the recorded point and re-reads only those paths; where no journal answers it compares modification times and sizes against a second, stamp table and re-reads only the files whose stamp moved. The index is a projection of [`scan_todos`]: the list it answers is element for element the one a full scan answers.
++//! 📇️ The persisted todo index: the todos of every scanned file keyed by path, so listing them reads nothing it already knows. A cold build scans the checkout once, in parallel, reporting every folder it enters and stopping when the observer says so. A file is decoded only when its raw bytes carry `TODO`. A warm read asks the operating system's change journal what moved since the recorded point and re-reads only those paths; where no journal answers it compares the modification time and size of every file against a second, stamp table and reads only the files whose stamp moved. The index is a projection of [`scan_todos`]: the list it answers is element for element the one a full scan answers.
+ //!
+ //! No record is ever updated in place: a change replaces the todos of the paths it names, the document is written atomically (temp file, then rename), the last writer wins and an unreadable or other-version file is ignored (full rescan). Deleting the files is the rebuild switch.
+ //!
+@@ -8,6 +8,7 @@
+ use semio_framework_filesystem_folder_watch as folder_watch;
+ use serde::{Deserialize, Serialize};
+ use std::collections::{HashMap, HashSet};
++use std::io::Read;
+ 
+ #[path = "📦️stamps/🦀️.rs"]
+ mod stamps;
+@@ -22,7 +23,6 @@
+ const TRUST_MILLIS: u64 = 3_600_000;
+ const PATIENCE: Duration = Duration::from_secs(10);
+ const WORKERS: usize = 4;
+-const VERIFY_MILLIS: u64 = 86_400_000;
+ 
+ #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+ struct Hit {
+@@ -76,6 +76,7 @@
+ pub struct Report {
+     pub mode: Mode,
+     pub extracted: usize,
++    pub parsed: usize,
+     pub judged: usize,
+ }
+ 
+@@ -92,6 +93,7 @@
+     files: IndexFiles,
+     journal: bool,
+     observe: &'a (dyn Fn(&str) -> bool + Sync),
++    found: &'a (dyn Fn(&Todo) + Sync),
+     recorder: Option<&'a (dyn Fn(&Path) + Sync)>,
+ }
+ 
+@@ -105,10 +107,6 @@
+ 
+ fn scanned(name: &str) -> bool {
+     name == TODO_MARKDOWN_NAME || TODO_SCAN_EXTENSIONS.contains(&extension_of(name).as_str())
+-}
+-
+-fn walkable(name: &str) -> bool {
+-    !TODO_SKIPPED_DIRECTORIES.contains(&name) && !(name.starts_with('.') && name != semio_framework_repo_workspace::SEMIO_DIR_NAME)
+ }
+ 
+ fn key_of(path: &str) -> Key {
+@@ -132,14 +130,33 @@
+     Todo { id: identity::slugify(&hit.name), name: hit.name.clone(), description: hit.description.clone(), parent_id, location: Some(location) }
+ }
+ 
+-fn extract(tree: &FsTodoTree, path: &str) -> Vec<Hit> {
+-    let Some(document) = tree.read(path) else { return Vec::new() };
++/// 🔦️ Whether the raw bytes carry `TODO` anywhere; every todo of either syntax does (Horspool: most positions are skipped).
++pub(super) fn mentions(bytes: &[u8]) -> bool {
++    let mut end = 3;
++    while let Some(&last) = bytes.get(end) {
++        end += match last {
++            b'O' if bytes[end - 3..=end] == *b"TODO" => return true,
++            b'O' => 2,
++            b'D' => 1,
++            b'T' => 3,
++            _ => 4,
++        };
++    }
++    false
++}
++
++/// 🧲️ The todos of one file, read into the caller's buffer, and whether the file had to be decoded at all.
++fn extract(tree: &FsTodoTree, path: &str, buffer: &mut Vec<u8>) -> (Vec<Hit>, bool) {
++    buffer.clear();
++    let read = std::fs::File::open(tree.absolute(path)).and_then(|mut file| file.read_to_end(buffer));
++    if read.is_err() || !mentions(buffer) { return (Vec::new(), false); }
++    let Ok(document) = std::str::from_utf8(buffer) else { return (Vec::new(), false) };
+     let todos = if path.rsplit('/').next() == Some(TODO_MARKDOWN_NAME) {
+-        parse_todo_markdown(&document, path.strip_suffix(TODO_MARKDOWN_NAME).map_or("", |folder| folder.trim_end_matches('/')))
++        parse_todo_markdown(document, path.strip_suffix(TODO_MARKDOWN_NAME).map_or("", |folder| folder.trim_end_matches('/')))
+     } else {
+-        parse_todo_comments(&document, path)
++        parse_todo_comments(document, path)
+     };
+-    todos.into_iter().map(|todo| Hit { line: todo.location.map_or(0, |location| location.line), name: todo.name, description: todo.description }).collect()
++    (todos.into_iter().map(|todo| Hit { line: todo.location.map_or(0, |location| location.line), name: todo.name, description: todo.description }).collect(), true)
+ }
+ 
+ fn load<T: serde::de::DeserializeOwned>(path: &Path) -> Option<T> {
+@@ -163,7 +180,9 @@
+     gone: Vec<String>,
+     gone_files: Vec<Key>,
+     extracted: usize,
++    parsed: usize,
+     changed: bool,
++    buffer: Vec<u8>,
+ }
+ 
+ fn merge(hits: &mut Hits, found: &mut Local) {
+@@ -185,7 +204,8 @@
+ struct Walk<'a> {
+     tree: &'a FsTodoTree,
+     table: &'a Table,
+-    verify: bool,
++    seen: &'a Seen,
++    found: &'a (dyn Fn(&Todo) + Sync),
+     recorded: u64,
+     started: u64,
+     observe: &'a (dyn Fn(&str) -> bool + Sync),
+@@ -212,10 +232,6 @@
+         };
+         let known = self.table.find(path);
+         let trusted = known.as_ref().filter(|known| known.mtime == mtime && self.settled(mtime));
+-        if let (Some(known), false) = (trusted, self.verify) {
+-            local.folders.push((path.to_string(), Stamp::Kept(known.start, known.end)));
+-            return known.dirs.iter().map(|name| join_path(path, name)).filter(|child| !self.tree.hides(child, true)).collect();
+-        }
+         let (dirs, names) = match trusted {
+             Some(known) => (known.dirs.iter().map(|name| name.to_string()).collect::<Vec<_>>(), known.files.iter().map(|file| file.0.to_string()).collect::<Vec<_>>()),
+             None => {
+@@ -238,17 +254,27 @@
+         let mut files: Vec<FileStamp> = Vec::with_capacity(names.len());
+         let mut moved = false;
+         for name in names {
++            if self.stopped.load(Ordering::Relaxed) { return Vec::new(); }
+             let file = join_path(path, &name);
+-            let Some(metadata) = std::fs::metadata(self.tree.absolute(&file)).ok().filter(std::fs::Metadata::is_file) else {
++            let Some(metadata) = std::fs::symlink_metadata(self.tree.absolute(&file)).ok().filter(std::fs::Metadata::is_file) else {
+                 local.gone_files.push(key_of(&file));
+                 moved = true;
+                 continue;
+             };
+             let (modified, size) = (nanos(&metadata), metadata.len());
+-            if !previous.get(name.as_str()).is_some_and(|stamp| *stamp == (modified, size) && self.settled(modified)) {
++            let tabled = previous.get(name.as_str()).copied();
++            moved |= tabled != Some((modified, size));
++            let read = self.seen.get(&file).copied().unwrap_or_else(|| tabled.filter(|stamp| self.settled(stamp.0)));
++            if read != Some((modified, size)) {
+                 local.extracted += 1;
+                 moved = true;
+-                local.hits.push((key_of(&file), extract(self.tree, &file)));
++                let (hits, parsed) = extract(self.tree, &file, &mut local.buffer);
++                local.parsed += usize::from(parsed);
++                let key = key_of(&file);
++                if !hits.is_empty() && !self.tree.hides(&file, false) {
++                    for hit in &hits { (self.found)(&todo_of(&key, hit)); }
++                }
++                local.hits.push((key, hits));
+             }
+             files.push((name, modified, size));
+         }
+@@ -293,16 +319,17 @@
+         total.gone.append(&mut local.gone);
+         total.gone_files.append(&mut local.gone_files);
+         total.extracted += local.extracted;
++        total.parsed += local.parsed;
+         total.changed |= local.changed;
+     }
+ }
+ 
+-fn scan(tree: &FsTodoTree, start: &str, table: &Table, verify: bool, observe: &(dyn Fn(&str) -> bool + Sync)) -> Option<Local> {
++fn scan(tree: &FsTodoTree, table: &Table, seen: &Seen, found: &(dyn Fn(&Todo) + Sync), observe: &(dyn Fn(&str) -> bool + Sync)) -> Option<Local> {
+     let started = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |span| span.as_nanos() as u64);
+     let walk = Walk {
+-        tree, table, verify, recorded: table.at, started, observe,
++        tree, table, seen, found, recorded: table.at, started, observe,
+         stopped: AtomicBool::new(false),
+-        queue: Mutex::new(Queue { items: vec![start.to_string()] }),
++        queue: Mutex::new(Queue { items: vec![String::new()] }),
+         pending: AtomicUsize::new(1),
+         idle: AtomicUsize::new(0),
+         wake: Condvar::new(),
+@@ -325,7 +352,9 @@
+     table: std::cell::OnceCell<Table>,
+     observe: &'a (dyn Fn(&str) -> bool + Sync),
+     extracted: usize,
++    parsed: usize,
+     changed: bool,
++    buffer: Vec<u8>,
+ }
+ 
+ impl Replayed<'_> {
+@@ -345,8 +374,9 @@
+     fn file(&mut self, path: &str, metadata: &std::fs::Metadata) {
+         let stamp = (nanos(metadata), metadata.len());
+         if self.known(path) == Some(stamp) { return; }
+-        let found = extract(self.tree, path);
++        let (found, parsed) = extract(self.tree, path, &mut self.buffer);
+         self.extracted += 1;
++        self.parsed += usize::from(parsed);
+         let key = key_of(path);
+         let replaced = if found.is_empty() { self.hits.remove(&key) } else { self.hits.insert(key, found.clone()) };
+         self.changed |= replaced.as_ref() != (!found.is_empty()).then_some(&found);
+@@ -403,7 +433,7 @@
+ impl<'a> TodoIndex<'a> {
+     /// 🌱️ The index of a checkout, persisted in `files`, observed by nobody.
+     pub fn new(root: &'a Path, files: IndexFiles) -> Self {
+-        Self { root, files, journal: true, observe: &|_| true, recorder: None }
++        Self { root, files, journal: true, observe: &|_| true, found: &|_| {}, recorder: None }
+     }
+ 
+     /// 📜️ Whether the operating system's change journal may answer; off, only the stamp table validates.
+@@ -418,6 +448,12 @@
+         self
+     }
+ 
++    /// 🛎️ Called during a scan with the todos it already knows and then with each one as its file is read, so they can be shown before the scan ends; the returned list stays the authority.
++    pub fn with_found(mut self, found: &'a (dyn Fn(&Todo) + Sync)) -> Self {
++        self.found = found;
++        self
++    }
++
+     /// 🎙️ Called with the journal folder when no journal can be read, so a long lived process that records the checkout (Linux has no system journal) can be started for the next listing.
+     pub fn with_recorder(mut self, ensure: &'a (dyn Fn(&Path) + Sync)) -> Self {
+         self.recorder = Some(ensure);
+@@ -433,19 +469,19 @@
+     pub fn list_reported(&self) -> Result<(Vec<Todo>, Report), TodoError> {
+         let tree = FsTodoTree::new(self.root);
+         if tree.workspace.is_err() {
+-            return Ok((scan_todos(&tree), Report { mode: Mode::Cold, extracted: 0, judged: 0 }));
++            return Ok((scan_todos(&tree), Report { mode: Mode::Cold, extracted: 0, parsed: 0, judged: 0 }));
+         }
+         let document = load::<Document>(&self.files.index).filter(|document| document.version == VERSION);
+         let had = document.is_some();
+         let mut feed = document.as_ref().and_then(|document| document.feed.clone());
+         let Document { mut seen, files, .. } = document.unwrap_or_default();
+         let mut hits: Hits = files.into_iter().map(|entry| (key_of(&entry.path), entry.todos)).collect();
+-        let (mode, extracted, changed) = match self.catch_up(&tree, &mut hits, &mut seen, &mut feed)? {
+-            Some((extracted, changed)) => (Mode::Journal, extracted, changed),
++        let (mode, extracted, parsed, changed) = match self.catch_up(&tree, &mut hits, &mut seen, &mut feed)? {
++            Some((extracted, parsed, changed)) => (Mode::Journal, extracted, parsed, changed),
+             None => {
+-                let (extracted, changed) = self.rebuild(&tree, &mut hits, &mut feed)?;
++                let (extracted, parsed, changed) = self.rebuild(&tree, &mut hits, &seen, &mut feed)?;
+                 seen.clear();
+-                (if had { Mode::Stamps } else { Mode::Cold }, extracted, changed)
++                (if had { Mode::Stamps } else { Mode::Cold }, extracted, parsed, changed)
+             }
+         };
+         if changed {
+@@ -453,7 +489,7 @@
+             save(&self.files.index, &Document { version: VERSION, feed, seen, files });
+         }
+         let todos = hits.iter().filter(|(key, _)| !tree.hides(&path_of(key), false)).flat_map(|(key, found)| found.iter().map(|hit| todo_of(key, hit))).collect();
+-        Ok((todos, Report { mode, extracted, judged: tree.judged() }))
++        Ok((todos, Report { mode, extracted, parsed, judged: tree.judged() }))
+     }
+ 
+     fn mark(&self, feed: &mut Option<Feed>, cursor: Option<folder_watch::Cursor>) -> bool {
+@@ -473,28 +509,30 @@
+         cursor
+     }
+ 
+-    fn rebuild(&self, tree: &FsTodoTree, hits: &mut Hits, feed: &mut Option<Feed>) -> Result<(usize, bool), TodoError> {
++    fn rebuild(&self, tree: &FsTodoTree, hits: &mut Hits, seen: &Seen, feed: &mut Option<Feed>) -> Result<(usize, usize, bool), TodoError> {
+         let cursor = self.cursor();
+         let table = Table::load(&self.files.stamps).unwrap_or_else(Table::empty);
+         let started = now_millis();
+-        let verify = table.len() == 0 || started.saturating_sub(table.verified) > VERIFY_MILLIS;
+-        let mut found = scan(tree, "", &table, verify, self.observe).ok_or_else(cancelled)?;
++        for (key, todos) in hits.iter().filter(|(key, _)| !tree.hides(&path_of(key), false)) {
++            for hit in todos { (self.found)(&todo_of(key, hit)); }
++        }
++        let mut found = scan(tree, &table, seen, self.found, self.observe).ok_or_else(cancelled)?;
+         let before = hits.clone();
+         merge(hits, &mut found);
+         hits.retain(|key, _| !tree.buried(&path_of(key)));
+-        let moved = found.changed || found.folders.len() != table.len() || verify;
+-        if moved { stamps::write(&self.files.stamps, &table, started * 1_000_000, if verify { started } else { table.verified }, found.folders); }
+-        Ok((found.extracted, self.mark(feed, cursor) || moved || *hits != before))
+-    }
+-
+-    fn catch_up(&self, tree: &FsTodoTree, hits: &mut Hits, seen: &mut Seen, feed: &mut Option<Feed>) -> Result<Option<(usize, bool)>, TodoError> {
++        let moved = found.changed || found.folders.len() != table.len();
++        if moved { stamps::write(&self.files.stamps, &table, started * 1_000_000, found.folders); }
++        Ok((found.extracted, found.parsed, self.mark(feed, cursor) || moved || *hits != before))
++    }
++
++    fn catch_up(&self, tree: &FsTodoTree, hits: &mut Hits, seen: &mut Seen, feed: &mut Option<Feed>) -> Result<Option<(usize, usize, bool)>, TodoError> {
+         let Some(known) = feed.clone().filter(|known| self.journal && now_millis().saturating_sub(known.at) <= TRUST_MILLIS) else { return Ok(None) };
+         let Some(cursor) = self.cursor() else { return Ok(None) };
+         let since = folder_watch::Cursor { volume: known.volume, id: known.id };
+         let Some(replay) = folder_watch::replay(self.root, &since, self.folder(), PATIENCE) else { return Ok(None) };
+         let Ok(canonical) = std::fs::canonicalize(self.root) else { return Ok(None) };
+         if replay.everything { return Ok(None); }
+-        let mut replayed = Replayed { tree, hits, seen, stamps: &self.files.stamps, table: Default::default(), observe: self.observe, extracted: 0, changed: false };
++        let mut replayed = Replayed { tree, hits, seen, stamps: &self.files.stamps, table: Default::default(), observe: self.observe, extracted: 0, parsed: 0, changed: false, buffer: Vec::new() };
+         let mut visited = HashSet::new();
+         for change in &replay.changes {
+             let relative = change.path.strip_prefix(&canonical).ok();
+@@ -519,8 +557,8 @@
+                 _ => replayed.gone(&path, &segments),
+             }
+         }
+-        let (extracted, changed) = (replayed.extracted, replayed.changed);
+-        Ok(Some((extracted, self.mark(feed, Some(cursor)) || changed || extracted > 0)))
++        let (extracted, parsed, changed) = (replayed.extracted, replayed.parsed, replayed.changed);
++        Ok(Some((extracted, parsed, self.mark(feed, Some(cursor)) || changed || extracted > 0)))
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🐹️go/🌲️tree/🐹️.go
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🐹️go/🌲️tree/🐹️.go
+@@ -247,6 +247,26 @@
+ 	return found
+ }
+ 
++// 🛂️ScannedParent reports whether a scan reads an existing parent: a folder it enters, or a file it
++// parses comments of.
++func ScannedParent(parent string, isDir bool) bool {
++	names := make([]string, 0, 4)
++	for _, name := range strings.Split(parent, "/") {
++		if name != "" && name != "." {
++			names = append(names, name)
++		}
++	}
++	for index, name := range names {
++		if index == len(names)-1 && !isDir {
++			return name != TodoMarkdownName && containsTodoString(TodoScanExtensions, todoExtensionOf(name))
++		}
++		if containsTodoString(TodoSkippedDirectories, name) || strings.HasPrefix(name, ".") && name != workspace.SemioDirName {
++			return false
++		}
++	}
++	return true
++}
++
+ // 🎯️ScanTodos returns every todo a tree carries: each directory's own todo markdown items when
+ // the directory is entered, and each scanned file's todo comments when the file is reached.
+ func ScanTodos(tree TodoTree) []*model.Todo {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🐹️go/🏛️core/🐹️.go
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🐹️go/🏛️core/🐹️.go
+@@ -2,6 +2,7 @@
+ 
+ import (
+ 	errors "errors"
++	strings "strings"
+ 
+ 	model "github.com/usalu/semio/repo/model"
+ )
+@@ -58,6 +59,12 @@
+ 	return TodoError{Kind: "invalid-parent", Message: "invalid parent id (must be path to folder or file)"}
+ }
+ 
++// 🙅️ErrUnscannedParent refuses a parent that exists but no scan reads.
++func ErrUnscannedParent(parent string) error {
++	list, skipped := strings.Join(TodoScanExtensions, ", "), strings.Join(TodoSkippedDirectories, ", ")
++	return TodoError{Kind: "unscanned-parent", Message: parent + " is not scanned for todos: name a folder, or a file ending in " + list + " (never a .todos.md), outside " + skipped + ", dot folders and ignored paths / " + parent + " wird nicht nach Todos durchsucht: Nenne einen Ordner oder eine Datei mit der Endung " + list + " (nie eine .todos.md), außerhalb von " + skipped + ", Punkt-Ordnern und ignorierten Pfaden"}
++}
++
+ // 📛️errDraftExists refuses an identifier a draft already took.
+ func errDraftExists(id string) error {
+ 	return TodoError{Kind: "draft-exists", Message: "draft already exists: " + id}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🐹️go/🔍️parsing/🐹️.go
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🐹️go/🔍️parsing/🐹️.go
+@@ -18,7 +18,7 @@
+ const TodoMarkdownPrefix = "- TODO "
+ 
+ // 🗂️TodoScanExtensions are the file extensions a scan reads todo comments out of.
+-var TodoScanExtensions = []string{".ts", ".js", ".tsx", ".jsx", ".rs", ".go", ".cs", ".py", ".md", ".json"}
++var TodoScanExtensions = []string{".ts", ".js", ".tsx", ".jsx", ".rs", ".go", ".cs", ".py", ".md", ".sh", ".yaml", ".yml", ".sql", ".lua"}
+ 
+ // 💬️TodoCommentOpeners are the comment openers a todo comment may start with.
+ var TodoCommentOpeners = []string{"//", "#", "--"}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🐹️go/🔓️lifecycle/🐹️.go
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📦️packages/🐹️go/🔓️lifecycle/🐹️.go
+@@ -65,6 +65,9 @@
+ // comment appended to the parent file in that file's comment style.
+ func (aggregate *Todos) Create(input model.TodoCreateInput) (*model.Todo, error) {
+ 	var todo *model.Todo
++	if aggregate.tree.Exists(input.ParentID) && !ScannedParent(input.ParentID, aggregate.tree.IsDir(input.ParentID)) {
++		return nil, ErrUnscannedParent(input.ParentID)
++	}
+ 	switch {
+ 	case aggregate.tree.IsDir(input.ParentID):
+ 		path := joinTodoPath(input.ParentID, TodoMarkdownName)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🔮️oracles/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🔮️oracles/🐍️.py
+@@ -14,7 +14,7 @@
+ FIXTURES = MODULE / "🧪️tests/🧫️fixtures"
+ ORACLE_SCRIPT = Path(__file__).resolve().relative_to(ROOT).as_posix()
+ TARGET = FIXTURES / "🔬️unit-vectors.json"
+-SCAN_EXTENSIONS = {".ts", ".js", ".tsx", ".jsx", ".rs", ".go", ".cs", ".py", ".md", ".json"}
++SCAN_EXTENSIONS = set(json.loads((MODULE / "🧬️schema" / "🔣️.json").read_text(encoding="utf8"))["$defs"]["TodoScanExtensions"]["const"])
+ SKIPPED = {"node_modules", "dist", "build"}
+ 
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🦀️.rs
+@@ -38,6 +38,8 @@
+     NoLocation,
+     /// 🚫️ The parent is neither a directory nor a file that exists.
+     InvalidParent,
++    /// 🙅️ The parent exists but no scan reads it, so a todo written there would never be listed.
++    UnscannedParent(String),
+     /// 📛️ A draft already exists under that identifier.
+     DraftExists(String),
+     /// 🔤️ The draft title carries no slug.
+@@ -52,6 +54,10 @@
+             TodoError::NotFound => write!(formatter, "todo not found"),
+             TodoError::NoLocation => write!(formatter, "todo has no location"),
+             TodoError::InvalidParent => write!(formatter, "invalid parent id (must be path to folder or file)"),
++            TodoError::UnscannedParent(parent) => {
++                let (list, skipped) = (TODO_SCAN_EXTENSIONS.join(", "), TODO_SKIPPED_DIRECTORIES.join(", "));
++                write!(formatter, "{parent} is not scanned for todos: name a folder, or a file ending in {list} (never a .todos.md), outside {skipped}, dot folders and ignored paths / {parent} wird nicht nach Todos durchsucht: Nenne einen Ordner oder eine Datei mit der Endung {list} (nie eine .todos.md), außerhalb von {skipped}, Punkt-Ordnern und ignorierten Pfaden")
++            }
+             TodoError::DraftExists(id) => write!(formatter, "draft already exists: {id}"),
+             TodoError::InvalidTitle => write!(formatter, "invalid draft title"),
+             TodoError::Port(message) => write!(formatter, "{message}"),
+@@ -66,6 +72,7 @@
+             TodoError::NotFound => "not-found",
+             TodoError::NoLocation => "no-location",
+             TodoError::InvalidParent => "invalid-parent",
++            TodoError::UnscannedParent(_) => "unscanned-parent",
+             TodoError::DraftExists(_) => "draft-exists",
+             TodoError::InvalidTitle => "invalid-title",
+             TodoError::Port(_) => "port",
+@@ -83,8 +90,9 @@
+ /// 🎒️ The item prefix a `.todos.md` entry carries.
+ pub const TODO_MARKDOWN_PREFIX: &str = "- TODO ";
+ 
+-/// 🗂️ The file extensions a scan reads todo comments out of.
+-pub const TODO_SCAN_EXTENSIONS: &[&str] = &[".ts", ".js", ".tsx", ".jsx", ".rs", ".go", ".cs", ".py", ".md", ".json"];
++/// 🗂️ The file extensions a scan reads todo comments out of, as `TodoScanExtensions` of the schema states them.
++/// @see ./🧬️schema/🔣️.json
++pub const TODO_SCAN_EXTENSIONS: &[&str] = &[".ts", ".js", ".tsx", ".jsx", ".rs", ".go", ".cs", ".py", ".md", ".sh", ".yaml", ".yml", ".sql", ".lua"];
+ 
+ /// 💬️ The comment openers a todo comment may start with.
+ pub const TODO_COMMENT_OPENERS: &[&str] = &["//", "#", "--"];
+@@ -225,6 +233,9 @@
+     /// 📂️ Whether a path exists at all.
+     fn exists(&self, path: &str) -> bool;
+ 
++    /// 🫥️ Whether the tree's own ignore rules keep a path out of every scan.
++    fn hidden(&self, _path: &str, _folder: bool) -> bool { false }
++
+     /// ➕️ Appends to a file, creating it when it does not exist.
+     fn append(&self, path: &str, text: &str) -> Result<(), TodoError> {
+         let existing = self.read(path);
+@@ -308,28 +319,28 @@
+     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { formatter.write_str("Hidden") }
+ }
+ 
++fn parent_of(path: &str) -> &str {
++    path.rfind('/').map_or("", |at| &path[..at])
++}
++
+ impl Verdicts {
+-    fn rules_say(&mut self, root: &Path, path: &str, folder: bool) -> bool {
++    fn rules_say(&self, path: &str, folder: bool) -> bool {
+         let mut cut = path.rfind('/');
+         loop {
+             let parent = cut.map_or("", |at| &path[..at]);
+-            if !self.rules.contains_key(parent) {
+-                let text = std::fs::read_to_string(root.join(parent).join(TODO_IGNORE_NAME)).ok();
+-                self.rules.insert(parent.to_string(), text.map(|text| Ignore::compile(&text, cfg!(any(target_os = "macos", windows)))));
+-            }
+             let relative = cut.map_or(path, |at| &path[at + 1..]);
+-            if let Some(verdict) = self.rules[parent].as_ref().and_then(|rules| rules.verdict(relative, folder)) { return verdict; }
++            if let Some(verdict) = self.rules.get(parent).and_then(Option::as_ref).and_then(|rules| rules.verdict(relative, folder)) { return verdict; }
+             let Some(at) = cut else { return false };
+             cut = path[..at].rfind('/');
+         }
+     }
+ 
+-    fn folder(&mut self, root: &Path, path: &str) -> bool {
++    fn folder(&mut self, path: &str) -> bool {
+         if path.is_empty() { return false; }
+         if let Some(&known) = self.folders.get(path) { return known; }
+-        let hidden = self.folder(root, path.rfind('/').map_or("", |at| &path[..at])) || {
++        let hidden = self.folder(parent_of(path)) || {
+             self.judged += 1;
+-            self.rules_say(root, path, true)
++            self.rules_say(path, true)
+         };
+         self.folders.insert(path.to_string(), hidden);
+         hidden
+@@ -355,13 +366,25 @@
+         self.hidden.0.lock().unwrap_or_else(PoisonError::into_inner)
+     }
+ 
++    fn learn(&self, path: &str) {
++        let known = self.verdicts();
++        let missing: Vec<&str> = std::iter::successors(Some(parent_of(path)), |folder| (!folder.is_empty()).then(|| parent_of(folder))).filter(|folder| !known.rules.contains_key(*folder)).collect();
++        drop(known);
++        for folder in missing {
++            let text = std::fs::read_to_string(self.root.join(folder).join(TODO_IGNORE_NAME)).ok();
++            let rules = text.map(|text| Ignore::compile(&text, cfg!(any(target_os = "macos", windows))));
++            self.verdicts().rules.entry(folder.to_string()).or_insert(rules);
++        }
++    }
++
+     fn hides(&self, path: &str, folder: bool) -> bool {
++        self.learn(path);
+         let mut verdicts = self.verdicts();
+-        if folder { verdicts.folder(&self.root, path) } else { verdicts.rules_say(&self.root, path, false) }
++        if folder { verdicts.folder(path) } else { verdicts.rules_say(path, false) }
+     }
+ 
+     fn buried(&self, path: &str) -> bool {
+-        path.rfind('/').is_some_and(|at| self.verdicts().folder(&self.root, &path[..at]))
++        path.rfind('/').is_some_and(|at| self.hides(&path[..at], true))
+     }
+ 
+     fn judged(&self) -> usize {
+@@ -378,8 +401,7 @@
+             let kind = entry.file_type().ok()?;
+             if !kind.is_dir() && !kind.is_file() { return None; }
+             let name = entry.file_name().into_string().ok()?;
+-            if kind.is_dir() && (TODO_SKIPPED_DIRECTORIES.contains(&name.as_str())
+-                || name.starts_with('.') && name != semio_framework_repo_workspace::SEMIO_DIR_NAME) { return None; }
++            if kind.is_dir() && !walkable(&name) { return None; }
+             Some(TreeEntry { path: join_path(parent, &name), is_dir: kind.is_dir() })
+         }).collect();
+         children.sort_unstable_by(|a, b| b.path.cmp(&a.path));
+@@ -388,6 +410,10 @@
+ }
+ 
+ impl TodoTree for FsTodoTree {
++    fn hidden(&self, path: &str, folder: bool) -> bool {
++        if folder { self.hides(path, true) } else { self.buried(path) || self.hides(path, false) }
++    }
++
+     fn entries(&self) -> Box<dyn Iterator<Item = TreeEntry> + '_> {
+         let mut pending = vec![TreeEntry { path: String::new(), is_dir: true }];
+         let mut parent: Option<String> = None;
+@@ -427,6 +453,19 @@
+     fn exists(&self, path: &str) -> bool {
+         self.absolute(path).exists()
+     }
++}
++
++fn walkable(name: &str) -> bool {
++    !TODO_SKIPPED_DIRECTORIES.contains(&name) && !(name.starts_with('.') && name != semio_framework_repo_workspace::SEMIO_DIR_NAME)
++}
++
++/// 🛂️ Whether a scan reads an existing parent: a folder it enters, or a file it parses comments of.
++fn scanned_parent(tree: &dyn TodoTree, parent: &str) -> bool {
++    let names: Vec<&str> = parent.split('/').filter(|name| !name.is_empty() && *name != ".").collect();
++    let Some((last, folders)) = names.split_last() else { return true };
++    let folder = tree.is_dir(parent);
++    let read = if folder { walkable(last) } else { *last != TODO_MARKDOWN_NAME && TODO_SCAN_EXTENSIONS.contains(&extension_of(last).as_str()) };
++    read && folders.iter().all(|name| walkable(name)) && !tree.hidden(&names.join("/"), folder)
+ }
+ 
+ /// 🎯️ Every todo the tree carries: each directory's `.todos.md` items when the directory is
+@@ -613,6 +652,7 @@
+     /// appended to the parent file in that file's comment style.
+     pub fn create(&self, input: &TodoCreateInput) -> Result<Todo, TodoError> {
+         self.checkpoint(&input.parent_id)?;
++        if self.tree.exists(&input.parent_id) && !scanned_parent(self.tree, &input.parent_id) { return Err(TodoError::UnscannedParent(input.parent_id.clone())); }
+         let todo = if self.tree.is_dir(&input.parent_id) {
+             let path = join_path(&input.parent_id, TODO_MARKDOWN_NAME);
+             let source = self.tree.read(&path);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/📇️todo-index/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/📇️todo-index/🦀️.rs
+@@ -127,7 +127,7 @@
+ 
+ #[test]
+ #[cfg(unix)]
+-fn a_folder_that_did_not_move_is_pruned_until_the_daily_verification_and_a_locator_finds_todos() {
++fn a_quiet_edit_is_seen_by_its_stamp_and_a_locator_finds_todos() {
+     let fixture = fixture();
+     let (_base, root, files) = workspace("prune");
+     apply(&root, &fixture["steps"][0], 1);
+@@ -138,15 +138,9 @@
+     std::fs::write(folder.join("c.ts"), "// TODO Beta: edited quietly\n").unwrap();
+     fix(&folder.join("c.ts"), 999);
+     std::fs::File::open(&folder).unwrap().set_modified(before).unwrap();
+-    let (pruned, report) = index().list_reported().unwrap();
+-    assert_eq!((report.mode, report.extracted), (IndexMode::Stamps, 0));
+-    assert_eq!(pruned.iter().find(|todo| todo.name == "Beta").unwrap().description, "second");
+-    let mut bytes = std::fs::read(&files.stamps).unwrap();
+-    bytes[12..20].fill(0);
+-    std::fs::write(&files.stamps, bytes).unwrap();
+-    let (verified, report) = index().list_reported().unwrap();
+-    assert_eq!(report.extracted, 1);
+-    assert_eq!(verified.iter().find(|todo| todo.name == "Beta").unwrap().description, "edited quietly");
++    let (quiet, report) = index().list_reported().unwrap();
++    assert_eq!((report.mode, report.extracted), (IndexMode::Stamps, 1));
++    assert_eq!(quiet.iter().find(|todo| todo.name == "Beta").unwrap().description, "edited quietly");
+     assert_eq!(index().list_reported().unwrap().1.extracted, 0);
+     let located = index().locate("ALPHA").unwrap();
+     assert_eq!(located.as_deref(), Some("a/main.rs"));
+@@ -179,6 +173,67 @@
+         assert_eq!(names(&TodoIndex::new(&root, files.clone()).with_journal(false).list().unwrap()), listed, "{} from the index", step["name"]);
+         assert_eq!(names(&scan_todos(&FsTodoTree::new(&root))), listed, "{} from the scan", step["name"]);
+     }
++}
++
++#[test]
++#[cfg(unix)]
++fn a_todo_is_only_created_where_a_scan_reads_it() {
++    let (_base, root, _files) = workspace("parents");
++    for (path, content) in [(".gitignore", "out/\nsecret.ts\n"), ("out/a.ts", ""), ("secret.ts", ""), ("data.json", "{}\n"), ("build/b.ts", ""), ("src/c.ts", "")] {
++        let file = root.join(path);
++        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
++        std::fs::write(file, content).unwrap();
++    }
++    let tree = FsTodoTree::new(&root);
++    let emitter = MemoryEmitter::new();
++    let todos = Todos::new(&tree, &emitter, "tester");
++    let create = |parent: &str| todos.create(&TodoCreateInput { parent_id: parent.into(), name: "New".into(), description: "here".into() }).map(|_| ()).map_err(|error| error.class());
++    for parent in ["out", "out/a.ts", "secret.ts", "data.json", "build", "build/b.ts", ".gitignore"] { assert_eq!(create(parent), Err("unscanned-parent"), "{parent}"); }
++    assert_eq!(std::fs::read_to_string(root.join("data.json")).unwrap(), "{}\n");
++    assert!(emitter.envelopes().is_empty());
++    assert_eq!((create("src"), create("src/c.ts"), create("src/missing.ts")), (Ok(()), Ok(()), Err("invalid-parent")));
++    assert_eq!(scan_todos(&tree).len(), 2);
++}
++
++#[test]
++fn the_byte_search_agrees_with_a_window_comparison_on_every_short_text() {
++    let mut texts: Vec<Vec<u8>> = vec![Vec::new()];
++    for _ in 0..8 {
++        let longest = texts.last().unwrap().len();
++        let grown: Vec<Vec<u8>> = texts.iter().filter(|text| text.len() == longest).flat_map(|text| b"TODx".map(|byte| [text.as_slice(), &[byte]].concat())).collect();
++        texts.extend(grown);
++    }
++    for text in texts { assert_eq!(index::mentions(&text), text.windows(4).any(|window| window == b"TODO"), "{text:?}"); }
++}
++
++#[test]
++#[cfg(unix)]
++fn a_first_listing_decodes_only_what_mentions_a_todo_and_a_later_stamp_pass_reads_nothing() {
++    let (_base, root, files) = workspace("counted");
++    let write = |path: &str, bytes: &[u8]| {
++        let file = root.join(path);
++        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
++        std::fs::write(&file, bytes).unwrap();
++        fix(&file, 1);
++    };
++    for number in 0..200 { write(&format!("plain/{}/f{number}.ts", number % 8), b"export const value = 1;\n"); }
++    write("a/data.json", b"{\n// TODO Data: never read\n}\n");
++    write("a/one.ts", b"// TODO One: first\n");
++    write("a/word.md", b"the word TODO in prose\n");
++    write("a/binary.py", b"# TODO Lost: not text \xff\n");
++    for folder in ["plain", "a"] { for entry in std::fs::read_dir(root.join(folder)).unwrap().flatten().filter(|entry| entry.path().is_dir()) { fix(&entry.path(), 1); } fix(&root.join(folder), 1); }
++    let shown = std::sync::Mutex::new(Vec::new());
++    let found = |todo: &Todo| shown.lock().unwrap().push(todo.name.clone());
++    let listing = || TodoIndex::new(&root, files.clone()).with_journal(false).with_found(&found).list_reported().unwrap();
++    let (todos, cold) = listing();
++    assert_eq!((cold.mode, cold.extracted, cold.parsed), (IndexMode::Cold, 203, 2));
++    assert_eq!(todos, scan_todos(&FsTodoTree::new(&root)));
++    assert_eq!(*shown.lock().unwrap(), ["One"]);
++    shown.lock().unwrap().clear();
++    let (again, later) = listing();
++    assert_eq!((later.mode, later.extracted, later.parsed), (IndexMode::Stamps, 0, 0));
++    assert_eq!(again, todos);
++    assert_eq!(*shown.lock().unwrap(), ["One"]);
+ }
+ 
+ #[test]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔍️todo-scanning/🥒️.feature
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔍️todo-scanning/🥒️.feature
+@@ -6,7 +6,7 @@
+   items of its own `.todos.md`, a file contributes the `// TODO Name: description` comments it
+   carries, and a markdown file that is not a `.todos.md` contributes nothing, because an item is
+   only an item where a directory records its own work. Which files are read at all is a closed
+-  list of extensions, and which directories are entered at all is the filesystem tree's own rule:
++  list of extensions without JSON, which has no comments, and which directories are entered at all is the filesystem tree's own rule:
+   never a dependency directory, never a build output, never a dotted directory other than the
+   repository meta root. The tree is stated as its own files rather than copied out of this
+   checkout, which carries no `.todos.md`; see `repo-todos-scanning`.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🔬️unit/🦀️.rs
+@@ -199,10 +199,12 @@
+         ("a.txt".to_string(), "// TODO Txt: unsupported extension\n".to_string()),
+         ("docs/readme.md".to_string(), "- TODO Item: only in .todos.md\n// TODO Comment: but comments count in markdown\n".to_string()),
+         ("noext".to_string(), "// TODO Bare: no extension\n".to_string()),
++        ("data/config.json".to_string(), "{\n// TODO Json: a line that only looks like a note\n}\n".to_string()),
+     ]);
+     let found = scan_todos(&tree);
+     assert_eq!(found.iter().map(|todo| todo.name.as_str()).collect::<Vec<_>>(), vec!["Comment"]);
+-    assert!(TODO_SCAN_EXTENSIONS.contains(&".rs"));
++    let schema: serde_json::Value = serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).unwrap();
++    assert_eq!(serde_json::to_value(TODO_SCAN_EXTENSIONS).unwrap(), schema["$defs"]["TodoScanExtensions"]["const"]);
+     assert_eq!(TODO_SKIPPED_DIRECTORIES, ["node_modules", "dist", "build"]);
+ }
+ 
+@@ -413,6 +415,7 @@
+         (TodoError::NotFound, "not-found", "todo not found"),
+         (TodoError::NoLocation, "no-location", "todo has no location"),
+         (TodoError::InvalidParent, "invalid-parent", "invalid parent id (must be path to folder or file)"),
++        (TodoError::UnscannedParent("a.json".into()), "unscanned-parent", "a.json is not scanned for todos: name a folder, or a file ending in .ts, .js, .tsx, .jsx, .rs, .go, .cs, .py, .md, .sh, .yaml, .yml, .sql, .lua (never a .todos.md), outside node_modules, dist, build, dot folders and ignored paths / a.json wird nicht nach Todos durchsucht: Nenne einen Ordner oder eine Datei mit der Endung .ts, .js, .tsx, .jsx, .rs, .go, .cs, .py, .md, .sh, .yaml, .yml, .sql, .lua (nie eine .todos.md), außerhalb von node_modules, dist, build, Punkt-Ordnern und ignorierten Pfaden"),
+         (TodoError::DraftExists("X".into()), "draft-exists", "draft already exists: X"),
+         (TodoError::InvalidTitle, "invalid-title", "invalid draft title"),
+         (TodoError::Port("disk full".into()), "port", "disk full"),
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🧫️fixtures/🔍️scan-tree.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🧫️fixtures/🔍️scan-tree.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": "semio.repo.todos.scan-tree/1",
+-  "$comment": "🔍️ A whole tree stated as its own files. These are specification vectors, not recorded data: this checkout carries no `.todos.md` at all and only two genuine todo comments, both inside test literals, so nothing real could be copied — see the `repo-todos-scanning` decision. The tree covers a directory `.todos.md`, an item with no description, a description carrying a colon, a nested item, todo comments under each supported opener, an unsupported extension, a plural keyword, a comment with no colon, a markdown file that is not a `.todos.md`, and the three kinds of directory a filesystem scan refuses to descend into.",
++  "$comment": "🔍️ A whole tree stated as its own files. These are specification vectors, not recorded data: this checkout carries no `.todos.md` at all and only two genuine todo comments, both inside test literals, so nothing real could be copied — see the `repo-todos-scanning` decision. The tree covers a directory `.todos.md`, an item with no description, a description carrying a colon, a nested item, todo comments under each supported opener, an unsupported extension, a plural keyword, a comment with no colon, a markdown file that is not a `.todos.md`, a JSON file carrying a line that only looks like a note, and the three kinds of directory a filesystem scan refuses to descend into.",
+   "files": [
+     {
+       "path": ".todos.md",
+@@ -24,7 +24,27 @@
+     },
+     {
+       "path": "src/query.sql",
+-      "content": "-- TODO Sql Todo: the dash opener counts but .sql is not scanned\n"
++      "content": "-- TODO Sql Todo: the dash opener counts in a query\n"
++    },
++    {
++      "path": "src/deploy.sh",
++      "content": "#!/bin/sh\n# TODO Shell Todo: a shell script has hash comments\n"
++    },
++    {
++      "path": "src/values.yaml",
++      "content": "key: 1\n# TODO Yaml Todo: the long spelling is scanned\n"
++    },
++    {
++      "path": "src/flow.yml",
++      "content": "key: 1\n  # TODO Yml Todo: the short spelling is scanned, indented too\n"
++    },
++    {
++      "path": "src/hook.lua",
++      "content": "-- TODO Lua Todo: a Lua script has dash comments\n"
++    },
++    {
++      "path": "src/notes.txt",
++      "content": "# TODO Text Note: an extension outside the list is never read\n"
+     },
+     {
+       "path": "src/component.go",
+@@ -32,7 +52,7 @@
+     },
+     {
+       "path": "src/config.json",
+-      "content": "{\n}\n"
++      "content": "{\n// TODO Json Note: JSON has no comments, so this line is data\n}\n"
+     },
+     {
+       "path": "node_modules/pkg/index.js",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🧫️fixtures/🔓️lifecycle-script.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🧫️fixtures/🔓️lifecycle-script.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": "semio.repo.todos.lifecycle-script/1",
+-  "$comment": "🎫️ One ordered history over an in-memory tree, ticket opener and emitter. The refusals are part of the contract: a parent that is neither a directory nor a file, an identifier nothing carries, and promoting a todo that was already removed.",
++  "$comment": "🎫️ One ordered history over an in-memory tree, ticket opener and emitter. The refusals are part of the contract: a parent that is neither a directory nor a file, a parent no scan reads (an extension outside the list, a `.todos.md`, a skipped folder), an identifier nothing carries, and promoting a todo that was already removed.",
+   "author": "ueli",
+   "files": [
+     {
+@@ -14,6 +14,18 @@
+     {
+       "path": "src/script.py",
+       "content": "value = 1\n"
++    },
++    {
++      "path": "src/data.json",
++      "content": "{}\n"
++    },
++    {
++      "path": "src/notes.txt",
++      "content": "notes\n"
++    },
++    {
++      "path": "build/out.ts",
++      "content": "export {};\n"
+     }
+   ],
+   "steps": [
+@@ -43,6 +55,38 @@
+         "parentId": "src/missing.ts",
+         "name": "Nowhere",
+         "description": "the parent does not exist"
++      }
++    },
++    {
++      "op": "create",
++      "input": {
++        "parentId": "src/data.json",
++        "name": "Unlisted",
++        "description": "JSON has no comments"
++      }
++    },
++    {
++      "op": "create",
++      "input": {
++        "parentId": "src/notes.txt",
++        "name": "Unlisted",
++        "description": "the extension is outside the list"
++      }
++    },
++    {
++      "op": "create",
++      "input": {
++        "parentId": ".todos.md",
++        "name": "Unlisted",
++        "description": "its comments are never read"
++      }
++    },
++    {
++      "op": "create",
++      "input": {
++        "parentId": "build/out.ts",
++        "name": "Unlisted",
++        "description": "the folder is never scanned"
+       }
+     },
+     {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🧫️fixtures/🔬️unit-vectors.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/🧫️fixtures/🔬️unit-vectors.json
+@@ -483,11 +483,56 @@
+     "column": 1
+    },
+    {
++    "id": "SHELL-TODO",
++    "name": "Shell Todo",
++    "description": "a shell script has hash comments",
++    "parent": "src/deploy.sh",
++    "file": "src/deploy.sh",
++    "line": 2,
++    "column": 1
++   },
++   {
++    "id": "YML-TODO",
++    "name": "Yml Todo",
++    "description": "the short spelling is scanned, indented too",
++    "parent": "src/flow.yml",
++    "file": "src/flow.yml",
++    "line": 2,
++    "column": 1
++   },
++   {
++    "id": "LUA-TODO",
++    "name": "Lua Todo",
++    "description": "a Lua script has dash comments",
++    "parent": "src/hook.lua",
++    "file": "src/hook.lua",
++    "line": 1,
++    "column": 1
++   },
++   {
++    "id": "SQL-TODO",
++    "name": "Sql Todo",
++    "description": "the dash opener counts in a query",
++    "parent": "src/query.sql",
++    "file": "src/query.sql",
++    "line": 1,
++    "column": 1
++   },
++   {
+     "id": "PYTHON-TODO",
+     "name": "Python Todo",
+     "description": "the hash opener counts",
+     "parent": "src/script.py",
+     "file": "src/script.py",
++    "line": 2,
++    "column": 1
++   },
++   {
++    "id": "YAML-TODO",
++    "name": "Yaml Todo",
++    "description": "the long spelling is scanned",
++    "parent": "src/values.yaml",
++    "file": "src/values.yaml",
+     "line": 2,
+     "column": 1
+    }
+@@ -575,6 +620,42 @@
+     "column": 1
+    },
+    {
++    "id": "SHELL-TODO",
++    "name": "Shell Todo",
++    "description": "a shell script has hash comments",
++    "parent": "src/deploy.sh",
++    "file": "src/deploy.sh",
++    "line": 2,
++    "column": 1
++   },
++   {
++    "id": "YML-TODO",
++    "name": "Yml Todo",
++    "description": "the short spelling is scanned, indented too",
++    "parent": "src/flow.yml",
++    "file": "src/flow.yml",
++    "line": 2,
++    "column": 1
++   },
++   {
++    "id": "LUA-TODO",
++    "name": "Lua Todo",
++    "description": "a Lua script has dash comments",
++    "parent": "src/hook.lua",
++    "file": "src/hook.lua",
++    "line": 1,
++    "column": 1
++   },
++   {
++    "id": "SQL-TODO",
++    "name": "Sql Todo",
++    "description": "the dash opener counts in a query",
++    "parent": "src/query.sql",
++    "file": "src/query.sql",
++    "line": 1,
++    "column": 1
++   },
++   {
+     "id": "PYTHON-TODO",
+     "name": "Python Todo",
+     "description": "the hash opener counts",
+@@ -582,6 +663,15 @@
+     "file": "src/script.py",
+     "line": 2,
+     "column": 1
++   },
++   {
++    "id": "YAML-TODO",
++    "name": "Yaml Todo",
++    "description": "the long spelling is scanned",
++    "parent": "src/values.yaml",
++    "file": "src/values.yaml",
++    "line": 2,
++    "column": 1
+    }
+   ]
+  },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧬️schema/🔣️.json
+@@ -5,6 +5,10 @@
+   "$comment": "🧬️ The wire contract of the 📝️todos module: a todo is a line of source rather than a stored document, so the shapes here are the todo a scan yields, the draft a store keeps, and the fixture files under 🧫️fixtures that state the trees, the lines and the scripts every implementation replays.",
+   "type": "object",
+   "$defs": {
++    "TodoScanExtensions": {
++      "$comment": "🗂️ The file extensions a scan reads todo comments out of. JSON is not among them, because JSON has no comments: a line that looks like a note there is data. · Die Dateiendungen, aus deren Kommentaren ein Durchlauf Todos liest. JSON gehört nicht dazu, weil JSON keine Kommentare kennt: Eine Zeile, die dort wie eine Notiz aussieht, ist Daten.",
++      "const": [".ts", ".js", ".tsx", ".jsx", ".rs", ".go", ".cs", ".py", ".md", ".sh", ".yaml", ".yml", ".sql", ".lua"]
++    },
+     "Location": {
+       "$comment": "📍️ Where a todo lives: the file, the one based line and the one based column. A todo appended to a file has line 0 until the next scan reads it back.",
+       "type": "object",
+@@ -296,16 +300,13 @@
+       ]
+     },
+     "TodoStamps": {
+-      "$comment": "⏱️ The stamp table behind todo validation without a journal, a binary file (little endian): `TST1`, `at` u64 (nanoseconds written), `verified` u64 (milliseconds of the last pass that stat-ed every file), `count` u32, `count` u32 record offsets, then records sorted by path bytes: path (u32 length, bytes), folder mtime u64 (0: too fresh to trust), folder count u32 and per folder (u16 length, name), file count u32 and per file (u16 length, name, mtime u64, size u64). A folder whose mtime is unchanged and settled is kept without stat-ing its files; an entry within two seconds of `at` is re-read like a racy entry of a version control index; the `verified` pass every 24 hours stats every file. A stale table is safe.",
++      "$comment": "⏱️ The stamp table behind todo validation without a journal, a binary file (little endian): `TST2`, `at` u64 (nanoseconds written), `count` u32, `count` u32 record offsets, then records sorted by path bytes: path (u32 length, bytes), folder mtime u64 (0: too fresh to trust), folder count u32 and per folder (u16 length, name), file count u32 and per file (u16 length, name, mtime u64, size u64). A folder whose mtime is unchanged and settled is not listed again; the modification time and size of every file are compared on each pass, and an entry within two seconds of `at` is re-read like a racy entry of a version control index. A stale table is safe.",
+       "type": "object",
+       "properties": {
+         "magic": {
+-          "const": "TST1"
++          "const": "TST2"
+         },
+         "at": {
+-          "type": "integer"
+-        },
+-        "verified": {
+           "type": "integer"
+         },
+         "records": {
+@@ -355,7 +356,6 @@
+       "required": [
+         "magic",
+         "at",
+-        "verified",
+         "records"
+       ]
+     },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/📦️packages/🐹️go/📰️todos/🐹️.go
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/📦️packages/🐹️go/📰️todos/🐹️.go
+@@ -64,6 +64,9 @@
+ 	}
+ 
+ 	if err == nil && !info.IsDir() {
++		if !todospkg.ScannedParent(filepath.Base(input.ParentID), false) {
++			return nil, todospkg.ErrUnscannedParent(input.ParentID)
++		}
+ 		ext := filepath.Ext(input.ParentID)
+ 		prefix := "//"
+ 		if ext == ".py" || ext == ".sh" || ext == ".yaml" || ext == ".yml" {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🏠️context-core/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🏠️context-core/🦀️.rs
+@@ -145,7 +145,12 @@
+             true
+         };
+         let ensure = |folder: &std::path::Path| self.start_recorder(folder);
+-        let found = TodoIndex::new(&self.root, self.todo_index_files()).with_observer(&observe).with_recorder(&ensure).list();
++        let preview = |todo: &Todo| {
++            if !terminal { return; }
++            let place = todo.location.as_ref().map_or_else(String::new, |location| format!("{}:{}", location.file_path, location.line));
++            let _ = writeln!(std::io::stderr(), "\r\x1b[K📝️ {} 📁️ {place}", todo.name);
++        };
++        let found = TodoIndex::new(&self.root, self.todo_index_files()).with_observer(&observe).with_recorder(&ensure).with_found(&preview).list();
+         if shown.load(Ordering::Relaxed) { let _ = write!(std::io::stderr(), "\r\x1b[K"); }
+         found
+     }

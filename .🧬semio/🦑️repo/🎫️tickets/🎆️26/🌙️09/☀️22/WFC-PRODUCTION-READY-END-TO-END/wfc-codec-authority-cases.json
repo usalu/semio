@@ -1,0 +1,9 @@
+{
+  "rows": [
+    {"kind":"s.wfc.bitmap", "directory":"🖼️bitmap", "snapshot":"BitmapSnapshot", "mutation":"BitmapMutation", "schema":"WFC_BITMAP_DOCUMENT_SCHEMA", "location":"io"},
+    {"kind":"s.wfc.grid2d", "directory":"🔲️grid2d", "snapshot":"Grid2dSnapshot", "mutation":"Grid2dMutation", "schema":"WFC_GRID2D_DOCUMENT_SCHEMA", "location":"io"},
+    {"kind":"s.wfc.wfc2d", "directory":"◻️2d", "snapshot":"Wfc2dSnapshot", "mutation":"Wfc2dMutation", "schema":"WFC_2D_DOCUMENT_SCHEMA", "location":"io"},
+    {"kind":"s.wfc.grid3d", "directory":"🧱️grid3d", "snapshot":"Grid3dSnapshot", "mutation":"Grid3dMutation", "schema":"WFC_GRID3D_DOCUMENT_SCHEMA", "location":"io"},
+    {"kind":"s.wfc.wfc3d", "directory":"🧊️3d", "snapshot":"Wfc3dSnapshot", "mutation":"Wfc3dMutation", "schema":"WFC3D_DOCUMENT_SCHEMA", "location":"io"}
+  ]
+}

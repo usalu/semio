@@ -37,8 +37,8 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-materials/en1999/snapshot.json#/$defs/OutlineRing",
       "x-semio-ui": {
         "label": {
-          "en": "Ring (outer or hole name)",
-          "de": "Ring (outer oder Lochname)"
+          "en": "Ring (outer boundary or hole)",
+          "de": "Ring (Außenkontur oder Loch)"
         },
         "role": "value",
         "group": "value",

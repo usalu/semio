@@ -1,0 +1,9 @@
+{
+ "version": 1,
+ "lines": ["✏️s/🧬️semio/a.json", "🧰️framework/🛍️products/🦑️repo/b.ts", "ä€"],
+ "brokenEndings": [
+  {"name": "one byte of a four byte character", "bytes": "f0"},
+  {"name": "two bytes of a four byte character", "bytes": "f09f"},
+  {"name": "three bytes of a four byte character", "bytes": "f09fa7"}
+ ]
+}

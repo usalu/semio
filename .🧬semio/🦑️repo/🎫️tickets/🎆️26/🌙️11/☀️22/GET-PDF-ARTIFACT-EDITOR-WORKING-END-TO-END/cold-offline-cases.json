@@ -1,0 +1,255 @@
+{
+  "base": {
+    "seal": {
+      "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "siteSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "onlineRelease": {
+      "controlled": true,
+      "state": "ready",
+      "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "clientPin": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "offlineRelease": {
+      "controlled": true,
+      "state": "ready",
+      "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "clientPin": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "network": {
+      "scope": "owned-loopback-origin",
+      "protocol": "cold-origin-canary/v1",
+      "onlineHostCanary": true,
+      "onlineBrowserCanary": true,
+      "serverStopped": true,
+      "offlineHostRefused": true,
+      "offlineBrowserRefused": true,
+      "nonceFresh": true,
+      "noStore": true,
+      "offlineBeforeNavigation": true
+    },
+    "process": {
+      "profile": "fresh-profile",
+      "first": "pid-a",
+      "second": "pid-b",
+      "firstExited": true,
+      "secondExited": true,
+      "sameProfile": true
+    },
+    "before": {
+      "id": "opaque-document",
+      "revision": "r1",
+      "archiveSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "restored": {
+      "id": "opaque-document",
+      "revision": "r1",
+      "archiveSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "after": {
+      "id": "opaque-document",
+      "revision": "r2",
+      "parentRevision": "r1",
+      "archiveSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "readers": {
+      "online": {
+        "stage": "online",
+        "readers": {
+          "mupdf": {
+            "pages": 1,
+            "markers": [
+              "ColdOfflineBase",
+              "First durable edit"
+            ]
+          },
+          "pypdf": {
+            "pages": 1,
+            "markers": [
+              "ColdOfflineBase",
+              "First durable edit"
+            ]
+          }
+        }
+      },
+      "offline": {
+        "stage": "offline",
+        "readers": {
+          "mupdf": {
+            "pages": 1,
+            "markers": [
+              "ColdOfflineBase",
+              "First durable edit",
+              "Second offline edit"
+            ]
+          },
+          "pypdf": {
+            "pages": 1,
+            "markers": [
+              "ColdOfflineBase",
+              "First durable edit",
+              "Second offline edit"
+            ]
+          }
+        }
+      }
+    },
+    "onlineFilename": "cold-offline.pdf",
+    "offlineFilename": "cold-offline.pdf",
+    "faults": 0,
+    "droppedEvidence": 0,
+    "events": [
+      "seal-verified",
+      "online-start",
+      "online-canary",
+      "online-release",
+      "document-checkpoint",
+      "online-browser-exited",
+      "server-stopped",
+      "host-canary-refused",
+      "cold-browser-start",
+      "context-offline",
+      "browser-canary-refused",
+      "cold-navigation",
+      "offline-release",
+      "document-restored",
+      "offline-edit",
+      "offline-save",
+      "offline-browser-exited"
+    ]
+  },
+  "cases": [
+    {
+      "name": "good",
+      "path": null,
+      "value": null,
+      "expect": "pass"
+    },
+    {
+      "name": "missing generation",
+      "path": "offlineRelease",
+      "value": null,
+      "expect": "generation-witness-missing"
+    },
+    {
+      "name": "wrong generation",
+      "path": "offlineRelease.generation",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expect": "wrong-or-unready-generation"
+    },
+    {
+      "name": "wrong pin",
+      "path": "offlineRelease.clientPin",
+      "value": "0000000000000000000000000000000000000000000000000000000000000000",
+      "expect": "wrong-or-unready-generation"
+    },
+    {
+      "name": "server not stopped",
+      "path": "network.serverStopped",
+      "value": false,
+      "expect": "loopback-origin-not-proven-offline"
+    },
+    {
+      "name": "browser probe missing",
+      "path": "network.offlineBrowserRefused",
+      "value": false,
+      "expect": "loopback-origin-not-proven-offline"
+    },
+    {
+      "name": "no stable doc",
+      "path": "restored.id",
+      "value": "other",
+      "expect": "document-custody-mismatch"
+    },
+    {
+      "name": "wrong archive",
+      "path": "restored.archiveSha256",
+      "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "expect": "document-custody-mismatch"
+    },
+    {
+      "name": "wrong lineage",
+      "path": "after.parentRevision",
+      "value": "other",
+      "expect": "document-custody-mismatch"
+    },
+    {
+      "name": "reader incomplete",
+      "path": "readers.offline.readers.pypdf.pages",
+      "value": 0,
+      "expect": "independent-pdf-reader-mismatch"
+    },
+    {
+      "name": "filename mismatch",
+      "path": "offlineFilename",
+      "value": "other.pdf",
+      "expect": "save-filename-mismatch"
+    },
+    {
+      "name": "same process",
+      "path": "process.second",
+      "value": "pid-a",
+      "expect": "browser-restart-not-proven"
+    },
+    {
+      "name": "no seal",
+      "path": "seal.generation",
+      "value": "bad",
+      "expect": "verified-release-seal-missing"
+    },
+    {
+      "name": "missing custody",
+      "path": "restored",
+      "value": null,
+      "expect": "document-custody-witness-missing"
+    },
+    {
+      "name": "bad order",
+      "path": "events",
+      "value": [
+        "offline-browser-exited",
+        "offline-save",
+        "offline-edit",
+        "document-restored",
+        "offline-release",
+        "cold-navigation",
+        "browser-canary-refused",
+        "context-offline",
+        "cold-browser-start",
+        "host-canary-refused",
+        "server-stopped",
+        "online-browser-exited",
+        "document-checkpoint",
+        "online-release",
+        "online-canary",
+        "online-start",
+        "seal-verified"
+      ],
+      "expect": "invalid-phase-order"
+    },
+    {
+      "name": "fault",
+      "path": "faults",
+      "value": 1,
+      "expect": "browser-or-evidence-fault"
+    },
+    {
+      "name": "offline configured too late",
+      "path": "network.offlineBeforeNavigation",
+      "value": false,
+      "expect": "loopback-origin-not-proven-offline"
+    },
+    {
+      "name": "caught error cannot pass",
+      "path": "error",
+      "value": "failure",
+      "expect": "browser-or-evidence-fault"
+    },
+    {
+      "name": "missing origin witness",
+      "path": "network",
+      "value": null,
+      "expect": "origin-isolation-witness-missing"
+    }
+  ]
+}

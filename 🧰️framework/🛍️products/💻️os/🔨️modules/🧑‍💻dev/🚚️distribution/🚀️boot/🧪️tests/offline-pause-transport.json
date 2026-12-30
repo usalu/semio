@@ -1,0 +1,16 @@
+[
+  {
+    "locale": "en",
+    "failed": "Could not pause the offline download.",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "paused": "Offline download paused."
+  },
+  {
+    "locale": "de",
+    "failed": "Der Offline-Download konnte nicht pausiert werden.",
+    "retry": "Erneut versuchen",
+    "cancel": "Abbrechen",
+    "paused": "Offline-Download pausiert."
+  }
+]

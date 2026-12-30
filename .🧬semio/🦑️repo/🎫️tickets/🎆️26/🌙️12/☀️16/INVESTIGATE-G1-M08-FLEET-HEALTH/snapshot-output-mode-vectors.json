@@ -1,0 +1,10 @@
+[
+  {
+    "configuration": "release",
+    "expected": "cache/release/repo"
+  },
+  {
+    "configuration": "prototype",
+    "expected": "cache/prototype/repo"
+  }
+]

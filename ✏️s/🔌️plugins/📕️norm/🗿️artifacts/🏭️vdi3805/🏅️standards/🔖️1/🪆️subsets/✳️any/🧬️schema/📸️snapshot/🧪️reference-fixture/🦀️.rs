@@ -36,6 +36,16 @@ pub fn scaled_valve_dataset(products: usize) -> Vdi3805Snapshot {
     doc
 }
 
+/// 🔧️ Technical record 700 of a heating valve with the running index in field 2, the characteristic code in field 36 and a glycol content of zero in field 42.
+fn valve_record_700() -> Vec<String> {
+    let mut fields = vec![String::new(); 42];
+    fields[0] = "700".into();
+    fields[1] = "1".into();
+    fields[35] = "3".into();
+    fields[41] = "0".into();
+    fields
+}
+
 /// ✅️ Fully conforming sheet-2 heating control valve dataset (Part 1 + Blatt 2).
 pub fn conforming_valve_dataset() -> Vdi3805Snapshot {
     let bsn = BuildingSystemNumber { system_code: "420".into(), subsystem: "10".into(), sequence: 1 };
@@ -92,7 +102,7 @@ pub fn conforming_valve_dataset() -> Vdi3805Snapshot {
             },
             NativeRecord {
                 family: RecordFamilyId(RecordFamilyId::R700.to_string()),
-                fields: vec!["700".into(), "de".into(), "Stellventil DN50".into(), "en".into(), "Control valve DN50".into()],
+                fields: valve_record_700(),
                 extensions: ExtensionBag::default(),
             },
         ],
@@ -134,7 +144,7 @@ pub fn conforming_valve_dataset() -> Vdi3805Snapshot {
             },
             NativeRecord {
                 family: RecordFamilyId(RecordFamilyId::R700.to_string()),
-                fields: vec!["700".into(), "de".into(), "Stellantrieb".into(), "en".into(), "Actuator".into()],
+                fields: valve_record_700(),
                 extensions: ExtensionBag::default(),
             },
         ],
@@ -186,6 +196,7 @@ pub fn conforming_valve_dataset() -> Vdi3805Snapshot {
         geometry,
         curves,
         limits: SecurityLimits::default(),
+        stated_zeros: None,
     }
 }
 
@@ -318,6 +329,7 @@ fn snapshot_with_products(products: Vec<CatalogueProduct>) -> Vdi3805Snapshot {
         geometry: RetainedOrderedMap::new(),
         curves: RetainedOrderedMap::new(),
         limits: SecurityLimits::default(),
+        stated_zeros: None,
     }
 }
 
@@ -326,7 +338,8 @@ pub fn conforming_radiator_dataset() -> Vdi3805Snapshot {
     let mut doc = conforming_valve_dataset();
     doc.catalog.products[0].id = "RAD-600".into();
     doc.catalog.products[0].identity.article_number = "RAD-600".into();
-    doc.catalog.products[0].configuration.id = format!("cfg.RAD-600");
+    doc.catalog.products[0].configuration.id = "cfg.RAD-600".into();
+    doc.catalog.products[0].records[1].fields[1] = "cfg.RAD-600".into();
     doc.catalog.products[0].sheet = SheetId(6);
     doc.catalog.products[0].title = bilingual("Heizkörper 600", "Radiator 600");
     doc.catalog.products[0].configuration.attributes = SheetAttributes::Radiator(RadiatorAttributes {
@@ -350,12 +363,12 @@ pub fn conforming_radiator_dataset() -> Vdi3805Snapshot {
     doc.catalog.file.record_count = doc.catalog.products.iter().map(|p| p.records.len() as u32).sum();
     doc
 }
-/// ❌️ Non-conforming Blatt-6 radiator (≥2 fails).
+/// ❌️ Non-conforming Blatt-6 radiator: a negative output fails; the exponent and the missing connection type stay open.
 pub fn nonconforming_radiator_dataset() -> Vdi3805Snapshot {
     let mut doc = conforming_radiator_dataset();
     if let SheetAttributes::Radiator(ref mut a) = doc.catalog.products[0].configuration.attributes {
         a.heat_exponent_n = 0.2;
-        a.standard_output_w = 0.0;
+        a.standard_output_w = -1200.0;
         a.connection_type.clear();
     }
     sync_identity_into_records(&mut doc.catalog.products[0]);
@@ -368,7 +381,8 @@ pub fn conforming_pump_dataset() -> Vdi3805Snapshot {
     let mut doc = conforming_valve_dataset();
     doc.catalog.products[0].id = "PMP-50".into();
     doc.catalog.products[0].identity.article_number = "PMP-50".into();
-    doc.catalog.products[0].configuration.id = format!("cfg.PMP-50");
+    doc.catalog.products[0].configuration.id = "cfg.PMP-50".into();
+    doc.catalog.products[0].records[1].fields[1] = "cfg.PMP-50".into();
     doc.catalog.products[0].sheet = SheetId(4);
     doc.catalog.products[0].title = bilingual("Heizungspumpe DN50", "Heating pump DN50");
     doc.catalog.products[0].configuration.attributes = SheetAttributes::PumpHeating(PumpHeatingAttributes {
@@ -412,7 +426,8 @@ pub fn conforming_heat_generator_dataset() -> Vdi3805Snapshot {
     let mut doc = conforming_valve_dataset();
     doc.catalog.products[0].id = "HG-24".into();
     doc.catalog.products[0].identity.article_number = "HG-24".into();
-    doc.catalog.products[0].configuration.id = format!("cfg.HG-24");
+    doc.catalog.products[0].configuration.id = "cfg.HG-24".into();
+    doc.catalog.products[0].records[1].fields[1] = "cfg.HG-24".into();
     doc.catalog.products[0].sheet = SheetId(3);
     doc.catalog.products[0].title = bilingual("Wärmeerzeuger 24 kW", "Heat generator 24 kW");
     doc.catalog.products[0].configuration.attributes = SheetAttributes::HeatGenerator(HeatGeneratorAttributes {

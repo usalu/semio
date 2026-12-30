@@ -1,0 +1,40 @@
+[
+  {
+    "name": "reopen absent",
+    "mutation": "missing-reopen",
+    "accepted": false
+  },
+  {
+    "name": "foreign notice",
+    "mutation": "wrong-notice",
+    "accepted": false
+  },
+  {
+    "name": "reopened download absent",
+    "mutation": "missing-reopened-download",
+    "accepted": false
+  },
+  {
+    "name": "missing proof",
+    "mutation": "missing-proof",
+    "accepted": false,
+    "schema": false
+  },
+  {
+    "name": "changed downloaded payload",
+    "mutation": "forged-payload",
+    "accepted": false,
+    "schema": true
+  },
+  {
+    "name": "unknown proof",
+    "mutation": "extra-field",
+    "accepted": false,
+    "schema": false
+  },
+  {
+    "name": "no distinguishing prior change",
+    "mutation": "prior-unchanged",
+    "accepted": false
+  }
+]

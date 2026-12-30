@@ -1,0 +1,74 @@
+[
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "cfb07969b8c6962b6e0dbba196f9d3a5ca6307d84daaa1c491acd23e81c380aa",
+    "after": "f236754f9d965caa15e7f9d50aa8e3c87583dd3234c76c3f13ec8638ee2629ac",
+    "bytes": 32061
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/numeric-source.ts",
+    "before": "9ee2a4a25f762d84c07ba85011b23cadd5bc49459a4f7260eb81af461017d4c4",
+    "after": "a2addddac7db71662902f9a192db19f4305d2367d126b3827dc1016d02f1ed5e",
+    "bytes": 4455
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/private_label.ts",
+    "before": "79390f7e8f091d9beddc8944232bcea835e7e429a3239df2159e1937b4d42bbc",
+    "after": "fd2c489b564fbce6a5ae33d99cbe8a3cd3d2e596c53d899f7a8c3538f01621c4",
+    "bytes": 17846
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "e77c60ea86fefc4efa5597cf9e49ca35da9614bcbbf0b21bb17c5b0765bb21ab",
+    "after": "c1c0cf0b08836e10b52e37698bdee731c60f7f7f4643b6f0f8f590aea18ac3ee",
+    "bytes": 39118
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-source.ts",
+    "before": "d4a10d6dfbb758969674012cb49aa921f5c5a2f0aadc7f70fcb53aea772b29a7",
+    "after": "23f6563a31375d4483aac280aac86223d23e19319e2c7e29a39e0a64a51c1813",
+    "bytes": 6941
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "d3264258d3e2ccc6d6b71d5c7bffbe6e888fd197959c22a3d491568aabed227d",
+    "after": "8bb6634d13e710ee2953b13a0ec69d20fa3928e57f5e6f841ea4ba59c3af02c7",
+    "bytes": 27246
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts",
+    "before": "e3b4751091d61199d1afc39eb61294ee357c5b5aa6895357f8e4995c1b56a555",
+    "after": "e86cdf3c699d124360e49ef8e060e9196b5bc2e0eabfdca5f1afc1042376fef7",
+    "bytes": 8061
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+    "before": "af780be6f210a31b739f5a19ebaa1972c593b96354021b51367838b247292346",
+    "after": "fcca87e1e431a5941fdf9140f2ebbbe08db4bb17ecaa93052af468aef40c2a6b",
+    "bytes": 33513
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-scalar-ui.ts",
+    "before": "2a1ad8d0779b03192fd3b53f5caa9e213b3b024ec76e874c6b06d2fe9b978202",
+    "after": "e9b6473c1aabf33f4215508085830fe37ab28e5d0acfb57af5fa3bd85362a3ae",
+    "bytes": 2430
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+    "before": "a082ca38ff93932a277e653e56710f988b462a9e2b13a9b5965cd445934db192",
+    "after": "cbab7bfa7691a1b48f474dff381ecb0a8c5ac947f8c3c6095ed8ff278728d8c0",
+    "bytes": 33692
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/length-unit.ts",
+    "before": null,
+    "after": "15b6bd0dff78aa33a7c75007f7b5068012c7f48c1569048b9c04423684ac2dd3",
+    "bytes": 2585
+  },
+  {
+    "path": "/Users/ueli/Documents/semio/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🔎️details/✏️edit/signed_length.ts",
+    "before": null,
+    "after": "5d2cf4e2fb3b25594b8e845369b2990d1f841e8ec11e8060ea9eed3f3bcdb715",
+    "bytes": 367
+  }
+]

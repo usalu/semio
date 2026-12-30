@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/change-edition-profile/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/change-edition-profile/schema.json",
   "title": "ChangeEditionProfile",
   "type": "object",
   "additionalProperties": false,
@@ -27,7 +27,7 @@
       }
     },
     "newChoice": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/EditionProfileChoice",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/EditionProfileChoice",
       "x-semio-ui": {
         "widget": "segmented",
         "role": "value",

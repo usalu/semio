@@ -1,0 +1,5 @@
+[
+  {"name":"translated image","matrix":[1,0,0,1,100,200],"width":50,"height":25,"expected":[100,200,150,225]},
+  {"name":"rotated negative image","matrix":[0,1,-1,0,-10,-20],"width":8,"height":3,"expected":[-13,-20,-10,-12]},
+  {"name":"skewed cropped image","matrix":[2,-1,0.5,3,-7,4],"width":4,"height":6,"crop":[0.25,0.25,0.5,0.5],"expected":[-7,0,4,22]}
+]

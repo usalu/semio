@@ -1,0 +1,1255 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
+@@ -240,6 +240,8 @@
+             "setEvalOutputs",
+             "exportDocument",
+             "importDrawingRequest",
++            "flowEvalCancel",
++            "evaluate",
+         ]
+     }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
+@@ -159,6 +159,14 @@
+ //#endregion 🔖️Operators
+ 
+ //#region 🔖️Render
++/// ⏳️ `capabilities` also offering this editor's evaluation actions: cancel while nodes compute, evaluate again after a
++/// cancellation.
++///
++/// @see ../../../../🧪️tests/🧫️evaluation-capability/🔣️.json
++pub fn with_evaluation(capabilities: &str, halted: bool) -> String {
++    format!(r#"{},"evaluation":{{"cancel":"flowEvalCancel","run":"evaluate","halted":{halted}}}}}"#, capabilities.strip_suffix('}').unwrap_or(capabilities))
++}
++
+ /// 🔑️ What the graph payload depends on besides [`FlowSurfaces`]: document content revision, extension registry generation and language.
+ type GraphPayloadKey = ([u8; 32], u64, &'static str);
+ 
+@@ -229,7 +237,7 @@
+                 edge_target_prefix: GENERATION2D_GRAPH_EDGE_TARGET_PREFIX.into(),
+                 handle_target_prefix: GENERATION2D_GRAPH_HANDLE_TARGET_PREFIX.into(),
+             }),
+-            capabilities_json: payload.capabilities_json.clone(),
++            capabilities_json: payload.capabilities_json.as_deref().map(|capabilities| with_evaluation(capabilities, session.evaluation_halted())),
+             lod_json: payload.lod_json.clone(),
+             host_snapshot_json: payload.host_snapshot_json.clone(),
+             eval_json: Some(session.eval_json().to_string()),
+@@ -245,4 +253,17 @@
+ //#endregion 🔖️Render
+ 
+ //#region 🧪️Tests
++#[cfg(test)]
++mod evaluation_capability_tests {
++    #[test]
++    fn the_offered_actions_are_appended_to_the_capabilities() {
++        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️evaluation-capability/🔣️.json")).expect("fixture");
++        for case in fixture["cases"].as_array().expect("cases") {
++            let halted = case["halted"].as_bool().expect("halted");
++            let offered: serde_json::Value = serde_json::from_str(&super::with_evaluation(fixture["capabilities"].as_str().expect("capabilities"), halted)).expect("offered capabilities are JSON");
++            assert_eq!(offered["evaluation"], serde_json::json!({ "cancel": "flowEvalCancel", "run": "evaluate", "halted": halted }));
++            assert_eq!(offered["engine"], "flow");
++        }
++    }
++}
+ //#endregion 🧪️Tests
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🦀️.rs
+@@ -8,6 +8,7 @@
+ use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalTarget;
+ use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++use semio_s_artifact_procedural_2d_mode_edit::windows::flow as flow_window;
+ use semio_s_artifact_procedural_2d_mode_edit::windows::preview as edit_preview;
+ use semio_s_artifact_procedural_2d_mode_generate::windows::preview as generate_preview;
+ use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalWindow;
+@@ -20,14 +21,29 @@
+ /// 🎯️ Which session each preview window kind evaluates — the editor's roster for the `previewEval` run.
+ const GENERATION2D_PREVIEW_TARGETS: &[(&str, PreviewEvalTarget)] = &[(edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW, PreviewEvalTarget::Document), (generate_preview::GENERATION2D_PLAY_WINDOW_GENERATE_PREVIEW, PreviewEvalTarget::Generation)];
+ 
+-/// 🎯️ The target a preview window kind evaluates, or `None` for every other kind.
++/// 🫥️ The id the document's evaluation is addressed to while neither a preview nor the flow window is attached.
++pub const GENERATION2D_DOCUMENT_STAND_IN_WINDOW: &str = "generation2d-document-stand-in";
++
++/// 🎯️ The target a window kind's hop evaluates, or `None` for a kind no hop is addressed to. The flow window stands in for
++/// the document while no document preview is attached.
+ pub fn generation2d_preview_target(kind: &str) -> Option<PreviewEvalTarget> {
++    if kind == flow_window::GENERATION2D_PLAY_WINDOW_MAIN {
++        return Some(PreviewEvalTarget::Document);
++    }
+     GENERATION2D_PREVIEW_TARGETS.iter().find(|(candidate, _)| *candidate == kind).map(|(_, target)| *target)
+ }
+ 
+-/// 🪟️ Every attached preview window, in roster order — the windows the `previewEval` run evaluates.
++/// 🪟️ The windows the `previewEval` run evaluates: every attached preview in roster order and, while none of them shows the
++/// document, the flow window or a stand-in for it, so that exporting and the graph's progress need no open preview.
+ pub fn generation2d_preview_windows(view: Option<&semio_plugin::ViewModel>) -> Vec<PreviewEvalWindow<'_>> {
+-    semio_s_artifact_procedural_2d_preview_eval::attached_preview_windows(view, GENERATION2D_PREVIEW_TARGETS)
++    let mut windows = semio_s_artifact_procedural_2d_preview_eval::attached_preview_windows(view, GENERATION2D_PREVIEW_TARGETS);
++    if let Some(view) = view {
++        if !windows.iter().any(|(_, _, target)| *target == PreviewEvalTarget::Document) {
++            let held = view.window_instances.iter().find(|window| window.window_kind_id == flow_window::GENERATION2D_PLAY_WINDOW_MAIN);
++            windows.push((held.map_or(GENERATION2D_DOCUMENT_STAND_IN_WINDOW, |window| window.id.as_str()), flow_window::GENERATION2D_PLAY_WINDOW_MAIN, PreviewEvalTarget::Document));
++        }
++    }
++    windows
+ }
+ 
+ /// 🔢️ The digest of what `target` evaluates: the document's content revision and, for the generation preview, the
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏹️flow-eval-cancel/🦀️.rs
+@@ -0,0 +1,19 @@
++//! ⏹️ Generation2d editor command `flow-eval-cancel`: stops the running evaluation of the document. Finished values stay,
++//! unfinished nodes are not computed until `evaluate` runs or the graph changes. Session state only, no document edit.
++
++use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
++use semio_s_artifact_procedural_2d_editor_config::Generation2dConfigMutation;
++use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
++use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++use semio_os_flow::FlowEvalSession;
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_framework_value_derive::{FromValue, ToValue};
++
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "flow-eval-cancel")]
++pub struct FlowEvalCancel {}
++
++pub fn handle(_payload: &FlowEvalCancel, doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
++    session.halt_evaluation(semio_os_flow::flow_evaluation_fingerprint(&doc.snapshot.host_snapshot));
++    Ok(Emit::default())
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -29,6 +29,10 @@
+ pub mod set_contributions;
+ #[path = "⏱️flow-eval-tick/🦀️.rs"]
+ pub mod flow_eval_tick;
++#[path = "⏹️flow-eval-cancel/🦀️.rs"]
++pub mod flow_eval_cancel;
++#[path = "🧮️evaluate/🦀️.rs"]
++pub mod evaluate;
+ #[path = "🧬️generation/🦀️.rs"]
+ pub mod generation;
+ #[path = "🚚️move-media-node/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🦀️.rs
+@@ -24,7 +24,7 @@
+ 
+ 
+ /// 🧩️ Descriptor JSON for `FlowHost::add_widget`: kind, neuronKind, and format or action when set.
+-fn add_widget_descriptor(payload: &AddWidget) -> String {
++fn add_widget_descriptor(payload: &AddWidget, slider_name: &str) -> String {
+     let kind_pair = ("kind".to_string(), semio_framework_value::DslValue::String(payload.kind.clone()));
+     if payload.kind == "neuron" {
+         let neuron = ("neuronKind".to_string(), semio_framework_value::DslValue::String(payload.neuron_kind.clone().unwrap_or_else(|| "math.add".into())));
+@@ -36,7 +36,7 @@
+         };
+     }
+     if payload.kind == "inputSlider" {
+-        return semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::object([kind_pair, ("label".to_string(), semio_framework_value::DslValue::String(String::new()))]));
++        return semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::object([kind_pair, ("label".to_string(), semio_framework_value::DslValue::String(slider_name.to_string()))]));
+     }
+     match (payload.format.clone(), payload.action.clone()) {
+         (Some(format), None) => semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::object([kind_pair, ("format".to_string(), semio_framework_value::DslValue::String(format))])),
+@@ -46,14 +46,42 @@
+     }
+ }
+ 
++/// 🔤️ The name a new slider is created with, in the language of the person adding it.
++///
++/// @see 🧪️tests/🔣️.json
++pub fn slider_name(locale: semio_ui_locale::Locale) -> &'static str {
++    match locale {
++        semio_ui_locale::Locale::En => "Slider",
++        semio_ui_locale::Locale::De => "Schieberegler",
++    }
++}
++
+ /// 🕹️ No longer auto-selects the newly-added widget — no `Emit` channel writes `graph`'s selection
+ /// directly anymore (the framework owns it exclusively; ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM).
+ pub fn handle(payload: &AddWidget, doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
++    handle_named(payload, doc, "")
++}
++
++/// 🏷️ [`handle`] that names a new slider `slider_name`.
++pub fn handle_named(payload: &AddWidget, doc: &ArtifactView<'_, Generation2dSnapshot>, slider_name: &str) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
+     let fixture = &doc.snapshot.host_snapshot;
+-    let descriptor = add_widget_descriptor(payload);
++    let descriptor = add_widget_descriptor(payload, slider_name);
+     let operations = with_host(fixture, |host| host_add_widget(host, &descriptor, payload.x.unwrap_or(120.0), payload.y.unwrap_or(120.0))).map_err(|error| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("flow.retained"), error.into_message()))?.map_err(Fault::from)?;
+     Ok(Emit { artifact_mutations: operations, ..Default::default() })
+ }
+ 
+ //#region 🧪️Tests
++#[cfg(test)]
++mod tests {
++    #[test]
++    fn a_new_slider_is_named_in_each_language() {
++        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🔣️.json")).expect("fixture");
++        let payload = super::AddWidget { kind: "inputSlider".into(), neuron_kind: None, format: None, action: None, x: None, y: None };
++        for row in fixture["rows"].as_array().expect("rows") {
++            let locale = if row["locale"] == "de" { semio_ui_locale::Locale::De } else { semio_ui_locale::Locale::En };
++            let descriptor: serde_json::Value = serde_json::from_str(&super::add_widget_descriptor(&payload, super::slider_name(locale))).expect("descriptor");
++            assert_eq!(descriptor["label"], row["name"]);
++        }
++    }
++}
+ //#endregion 🧪️Tests
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🧪️tests/🔣️.json
+@@ -0,0 +1,13 @@
++{
++  "note": "The name a slider added by hand is created with: the graph engine's own word for a slider in the language of the person adding it.",
++  "rows": [
++    {
++      "locale": "en",
++      "name": "Slider"
++    },
++    {
++      "locale": "de",
++      "name": "Schieberegler"
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,18 @@
++/** 🏷️ A new slider's name is the graph engine's own word for a slider, checked with `ajv`.
++ * @see ./🔣️.json */
++import { expect, test } from "bun:test";
++import Ajv2020 from "ajv/dist/2020";
++import words from "../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🌐️translations/🔣️.json";
++import fixture from "./🔣️.json";
++import schema from "./🧬️.json";
++
++test("the fixture follows its schema", () => {
++  const { $schema, ...body } = schema;
++  const validate = new Ajv2020().compile(body);
++  expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
++});
++
++test("each language names a new slider with its word for a slider", () => {
++  expect(fixture.rows.map((row) => row.locale).sort()).toEqual(["de", "en"]);
++  for (const row of fixture.rows) expect(row.name).toBe((words.kind.slider as Record<string, string>)[row.locale]);
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧩️add-widget/🧪️tests/🧬️.json
+@@ -0,0 +1,38 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "note",
++    "rows"
++  ],
++  "properties": {
++    "note": {
++      "type": "string"
++    },
++    "rows": {
++      "type": "array",
++      "minItems": 2,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "locale",
++          "name"
++        ],
++        "properties": {
++          "locale": {
++            "enum": [
++              "en",
++              "de"
++            ]
++          },
++          "name": {
++            "type": "string",
++            "minLength": 1
++          }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧮️evaluate/🦀️.rs
+@@ -0,0 +1,19 @@
++//! 🧮️ Generation2d editor command `evaluate`: resumes a cancelled evaluation; the `previewEval` run picks up every window that
++//! owes a result. Session state only, no document edit.
++
++use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
++use semio_s_artifact_procedural_2d_editor_config::Generation2dConfigMutation;
++use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
++use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++use semio_os_flow::FlowEvalSession;
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_framework_value_derive::{FromValue, ToValue};
++
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "evaluate")]
++pub struct Evaluate {}
++
++pub fn handle(_payload: &Evaluate, _doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
++    session.resume_evaluation();
++    Ok(Emit::default())
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+@@ -13,6 +13,7 @@
+ use semio_s_artifact_procedural_2d_editor_commands::connect_media_ports;
+ use semio_s_artifact_procedural_2d_editor_commands::enter_generate;
+ use semio_s_artifact_procedural_2d_editor_commands::export_document;
++use semio_s_artifact_procedural_2d_editor_commands::{evaluate, flow_eval_cancel};
+ use semio_s_artifact_procedural_2d_editor_commands::flow_eval_resolve;
+ use semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick;
+ use semio_s_artifact_procedural_2d_editor_commands::{import_drawing, import_drawing_request};
+@@ -91,6 +92,8 @@
+         "importDrawingRequest" as "import-drawing-request" => import_drawing_request::ImportDrawingRequest,
+         "importDrawing" as "import-drawing" => import_drawing::ImportDrawing,
+         "setClusterView" as "set-cluster-view" => set_cluster_view::SetClusterView,
++        "flowEvalCancel" as "flow-eval-cancel" => flow_eval_cancel::FlowEvalCancel,
++        "evaluate" as "evaluate" => evaluate::Evaluate,
+         "setPreviewOff" as "set-preview-off" => set_preview_off::SetPreviewOff,
+     }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+@@ -24,6 +24,8 @@
+     UiTouchRow::new("canvasWheel", UiTouch::NOTHING),
+     UiTouchRow::new("exportDocument", UiTouch::NOTHING),
+     UiTouchRow::new("importDrawingRequest", UiTouch::NOTHING),
++    UiTouchRow::new("flowEvalCancel", UiTouch::PREVIEW),
++    UiTouchRow::new("evaluate", UiTouch::PREVIEW),
+ ];
+ 
+ const DOCUMENT_PANEL: UiTouch = UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::SELECTION).and(UiTouch::VIEW);
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.json
+@@ -82,7 +82,13 @@
+     "canvasPointerUp": [],
+     "canvasWheel": [],
+     "exportDocument": [],
+-    "importDrawingRequest": []
++    "importDrawingRequest": [],
++    "flowEvalCancel": [
++      "preview"
++    ],
++    "evaluate": [
++      "preview"
++    ]
+   },
+   "surfaces": {
+     "windows": {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
+@@ -66,11 +66,14 @@
+             Generation2dCommand::ExportDocument(ExportDocument { format }) => EXPORT_FORMATS.iter().find(|row| row.file.id == format.as_str()).ok_or_else(|| Fault::from("generation2d-export-format-unsupported"))?,
+             _ => return Err(Fault::from("generation2d-document-io-route-rejected").into()),
+         };
++        if self.instance_owner.with_mut::<super::Generation2dInstanceOperationOwner, _>(|owner| owner.with_session(|session| session.evaluation_halted()))? {
++            return Err(Fault::from("the evaluation was cancelled, evaluate again to export / die Auswertung wurde abgebrochen, zum Exportieren erneut auswerten").into());
++        }
+         match self.export.advance(format, input, &self.instance_owner, cx)? {
+             ExportTurn::Pending { stage, preview } => Ok(ArtifactCommandWorkStep::Progress { stage, preview }),
+             ExportTurn::Read { handle, from } => {
+                 let windows = super::generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
+-                let (window_id, window_kind_id, _) = windows.iter().find(|(_, _, target)| *target == PreviewEvalTarget::Document).copied().ok_or_else(|| Fault::from("open the preview to export the drawing / Vorschau öffnen, um die Zeichnung zu exportieren"))?;
++                let (window_id, window_kind_id, _) = windows.iter().find(|(_, _, target)| *target == PreviewEvalTarget::Document).copied().ok_or_else(|| Fault::from("no window is attached to read the drawing / kein Fenster ist verbunden, um die Zeichnung zu lesen"))?;
+                 self.consumed = true;
+                 semio_os_flow::ask_drawing_scene_page(&handle, from);
+                 let mut emit = Emit::<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>::effect(Effect::Notify { message: "Reading the drawing, the download follows / Zeichnung wird gelesen, der Download folgt".into() });
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -302,6 +302,8 @@
+             })),
+             "flowEvalResolve" => Ok(Generation2dCommand::FlowEvalResolve(semio_s_artifact_procedural_2d_preview_eval::FlowEvalResolve::from_original_reply(args, original_fault))),
+             "exportDocument" => Ok(Generation2dCommand::ExportDocument(export_document::ExportDocument { format: str_arg(&["format", "value"]).unwrap_or_else(|| GENERATION2D_SVG_FORMAT.into()) })),
++            "flowEvalCancel" => Ok(Generation2dCommand::FlowEvalCancel(semio_s_artifact_procedural_2d_editor_commands::flow_eval_cancel::FlowEvalCancel {})),
++            "evaluate" => Ok(Generation2dCommand::Evaluate(semio_s_artifact_procedural_2d_editor_commands::evaluate::Evaluate {})),
+             "importDrawingRequest" => Ok(Generation2dCommand::ImportDrawingRequest(import_drawing_request::ImportDrawingRequest {})),
+             "importDrawing" => Ok(Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: str_arg(&["name"]).unwrap_or_default(), payload: str_arg(&["payload"]).unwrap_or_default() })),
+             "setContributions" => Ok(Generation2dCommand::SetContributions(set_contributions::SetContributions {
+@@ -434,6 +436,9 @@
+         owner
+             .with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+                 let (sessions, link) = owner.parts()?;
++                if sessions.document.evaluation_halted() {
++                    sessions.document.resume_changed_evaluation(semio_os_flow::flow_evaluation_fingerprint(&doc.snapshot.host_snapshot));
++                }
+                 let mut effects = semio_s_artifact_procedural_2d_preview_eval::preview_eval_run_effects(sessions, link, &windows, &current, doc.tool_run(), servable);
+                 effects.extend(semio_s_artifact_procedural_2d_preview_eval::on_demand_run_effects(link, unserved));
+                 Ok(effects)
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -221,6 +221,13 @@
+             ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), svg_file::export_format_options()).required().default_value(&GENERATION2D_SVG_FORMAT),
+         ])
+         .keybinding("mod+shift+e", "exportDocument")
++        .action_with(ActionDefinition::new("evaluate", LocalizedLabel::native("Evaluate", "Auswerten"), ActionKind::View, "hash"))
++        .action_interactive_job("evaluate", InteractiveJobClassification::Migrated)
++        .action_describe("evaluate", LocalizedLabel::native("Evaluates every node whose result is not computed yet, also after a cancellation; the graph itself is not changed.", "Wertet alle Knoten aus, deren Ergebnis noch nicht berechnet ist, auch nach einem Abbruch; der Graph selbst ändert sich nicht."))
++        .action_with(ActionDefinition::new("flowEvalCancel", LocalizedLabel::native("Cancel evaluation", "Auswertung abbrechen"), ActionKind::View, "square"))
++        .action_interactive_job("flowEvalCancel", InteractiveJobClassification::Migrated)
++        .action_describe("flowEvalCancel", LocalizedLabel::native("Stops the running evaluation; finished values stay, unfinished nodes count as not computed until the next evaluation or edit.", "Bricht die laufende Auswertung ab; fertige Werte bleiben, unfertige Knoten gelten bis zur nächsten Auswertung oder Änderung als nicht berechnet."))
++        .keybinding("shift+escape", "flowEvalCancel")
+         .shell_command("importDrawingRequest", LocalizedLabel::native("Import Drawing…", "Zeichnung importieren…"), "transfer")
+         .action_interactive_job("importDrawingRequest", InteractiveJobClassification::Migrated)
+         .action_describe("importDrawingRequest", LocalizedLabel::native("Asks for an SVG, DXF, DWG or PDF file and adds its drawing to the generator graph.", "Fragt nach einer SVG-, DXF-, DWG- oder PDF-Datei und fügt deren Zeichnung in den Generatorgraphen ein."))
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json
+@@ -194,6 +194,12 @@
+   "canvasPointerUp": {
+    "exempt": "input"
+   },
++  "flowEvalCancel": {
++   "args": []
++  },
++  "evaluate": {
++   "args": []
++  },
+   "canvasWheel": {
+    "exempt": "input"
+   },
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️evaluation-capability/🔣️.json
+@@ -0,0 +1,46 @@
++{
++  "note": "The capabilities of the flow window with the evaluation actions it offers, and what the graph's bar shows for the node statuses of a session: nodes computed of all nodes while one waits, cancelled once the person halted it.",
++  "capabilities": "{\"engine\":\"flow\",\"previewToggle\":true}",
++  "cases": [
++    {
++      "name": "running",
++      "halted": false,
++      "statuses": [
++        "ok",
++        "computing",
++        "queued"
++      ],
++      "expect": {
++        "phase": "running",
++        "done": 1,
++        "total": 3
++      }
++    },
++    {
++      "name": "cancelled",
++      "halted": true,
++      "statuses": [
++        "ok",
++        "queued"
++      ],
++      "expect": {
++        "phase": "cancelled",
++        "done": 1,
++        "total": 2
++      }
++    },
++    {
++      "name": "settled",
++      "halted": false,
++      "statuses": [
++        "ok",
++        "error"
++      ],
++      "expect": {
++        "phase": "idle",
++        "done": 2,
++        "total": 2
++      }
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️evaluation-capability/🟦️.test.ts
+@@ -0,0 +1,22 @@
++/** ⏳️ The flow window's evaluation capability as the graph renderer reads it: running, cancelled and settled.
++ * @see ./🔣️.json */
++import { expect, test } from "bun:test";
++import Ajv2020 from "ajv/dist/2020";
++import { graphEvaluation } from "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⏳️evaluation/🟦️.tsx";
++import fixture from "./🔣️.json";
++import schema from "./🧬️.json";
++
++test("the fixture follows its schema", () => {
++  const { $schema, ...body } = schema;
++  const validate = new Ajv2020().compile(body);
++  expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
++});
++
++test("the graph bar counts, cancels and runs again with the editor's actions", () => {
++  for (const entry of fixture.cases) {
++    const capabilities = { ...JSON.parse(fixture.capabilities), evaluation: { cancel: "flowEvalCancel", run: "evaluate", halted: entry.halted } };
++    const statuses = Object.fromEntries(entry.statuses.map((status, index) => [`node-${index}`, { status }]));
++    const shown = graphEvaluation({ capabilitiesJson: JSON.stringify(capabilities), statusJson: JSON.stringify(statuses) });
++    expect(shown, entry.name).toEqual({ cancel: "flowEvalCancel", run: "evaluate", ...(entry.expect as { phase: "running"; done: number; total: number }) });
++  }
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️evaluation-capability/🧬️.json
+@@ -0,0 +1,75 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "note",
++    "capabilities",
++    "cases"
++  ],
++  "properties": {
++    "note": {
++      "type": "string"
++    },
++    "capabilities": {
++      "type": "string"
++    },
++    "cases": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "halted",
++          "statuses",
++          "expect"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "halted": {
++            "type": "boolean"
++          },
++          "statuses": {
++            "type": "array",
++            "items": {
++              "enum": [
++                "ok",
++                "computing",
++                "queued",
++                "error",
++                "blocked"
++              ]
++            }
++          },
++          "expect": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "phase",
++              "done",
++              "total"
++            ],
++            "properties": {
++              "phase": {
++                "enum": [
++                  "running",
++                  "cancelled",
++                  "idle"
++                ]
++              },
++              "done": {
++                "type": "integer"
++              },
++              "total": {
++                "type": "integer"
++              }
++            }
++          }
++        }
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -27,6 +27,8 @@
+     "setEvalOutputs",
+     "exportDocument",
+     "importDrawingRequest",
++    "flowEvalCancel",
++    "evaluate",
+ ];
+ 
+ /// 🕸️ The graph gesture route: a paste's text arrives under the paged command wire's bound and is placed in steps.
+@@ -63,7 +65,7 @@
+ /// work capacity.
+ pub(super) const GENERATION2D_RETAINED_DECODED_ITEMS: usize = 64;
+ 
+-/// 🧾️ The ONE execution contract all 24 routes publish — the factory's `execution_contract()` and
++/// 🧾️ The ONE execution contract all 26 routes publish — the factory's `execution_contract()` and
+ /// every row of `bounded_first_step_tool_proofs!` alike.
+ pub fn generation2d_bounded_contract() -> ToolExecutionContract {
+     ToolExecutionContract::bounded_first_step(GENERATION2D_RETAINED_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
+@@ -108,6 +110,10 @@
+             let graph_ids: &[String] = interaction.selection.get(semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_DOMAIN).map_or(&[], |selection| selection.ids.as_slice());
+             let wires: Vec<String> = snapshot.host_snapshot.synapses.iter().map(|synapse| synapse.id.clone()).collect();
+             Ok(set_preview_off::apply_selected(payload, config, &wires, &unpainted, graph_ids))
++        }
++        Generation2dCommand::AddWidget(payload) => {
++            let slider_name = context.and_then(|context| context.view_state.as_deref()).map_or("", |view| add_widget::slider_name(view.locale));
++            add_widget::handle_named(payload, &doc, slider_name)
+         }
+         _ => command.dispatch(&doc, &cfg, session),
+     }
+@@ -647,6 +653,8 @@
+         ArtifactToolPublicationContract { tool_id: "setEvalOutputs", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+         ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+         ArtifactToolPublicationContract { tool_id: "importDrawingRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
++        ArtifactToolPublicationContract { tool_id: "flowEvalCancel", lanes: &[ArtifactToolPublicationLane::HostOnly] },
++        ArtifactToolPublicationContract { tool_id: "evaluate", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+     ];
+ }
+ //#endregion 🧵️RetainedCommands
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
+@@ -1,4 +1,5 @@
+-//! 📥️ A drawing file read into sources of the graph: a note holding a scene and the `draw.io.scene` node that paints it.
++//! 📥️ A drawing file read into sources of the graph: a note holding a scene, the `draw.io.scene` node that paints it and the
++//! preview output it is wired into, so the drawing is an output of the document and leaves with every export.
+ //! SVG, DXF, DWG and PDF go through the semio drawing importers; the scene is written in bounded steps and split into
+ //! parts that each fit one evaluation request.
+ //!
+@@ -20,8 +21,9 @@
+ /// 📏️ Largest scene of one part as an evaluation request carries it, quotes and backslashes four bytes each. The request
+ /// holds the part twice (input and dependency) and may hold 65 536 bytes.
+ pub const PART_MAXIMUM_WIRE_BYTES: usize = 30_720;
+-/// 📏️ Most parts one import adds: five durable items each, within the 32 of one gesture.
+-pub const PARTS_MAXIMUM: usize = 6;
++/// 📏️ Most parts one import adds: eight durable items each (note, painting node and preview output, their places and two
++/// wires), within the 32 of one gesture.
++pub const PARTS_MAXIMUM: usize = 4;
+ /// 📏️ Largest scene text of all parts, within one edit and a document that still opens.
+ pub const SCENE_MAXIMUM_BYTES: usize = 98_304;
+ const GROUP_OPEN: &str = "{\"group\":[";
+@@ -601,24 +603,26 @@
+     }
+ }
+ 
+-/// 🌱️ The leaves that add `scenes` to the graph as sources below what is there: per part the note, the node painting it,
+-/// the wire.
++/// 🌱️ The leaves that add `scenes` to the graph as sources below what is there: per part the note, the node painting it and
++/// the preview output, their places and the two wires.
+ pub fn drawing_source_leaves(graph: &FlowHostSnapshot, scenes: Vec<String>) -> Vec<Generation2dMutation> {
+     let taken = |id: &str| graph.widgets.iter().any(|widget| widget_id(widget) == id);
+     let top = graph.layout.iter().map(|(_, layout)| layout.y + 160.0).fold(120.0, f64::max);
+-    let mut leaves = Vec::with_capacity(scenes.len() * 5);
++    let mut leaves = Vec::with_capacity(scenes.len() * 8);
+     let mut index = 0usize;
+     for (part, scene) in scenes.into_iter().enumerate() {
+         index += 1;
+-        while taken(&format!("drawing-file-{index}")) || taken(&format!("drawing-{index}")) {
++        while taken(&format!("drawing-file-{index}")) || taken(&format!("drawing-{index}")) || taken(&format!("drawing-preview-{index}")) {
+             index += 1;
+         }
+-        let (file, painted) = (format!("drawing-file-{index}"), format!("drawing-{index}"));
+-        let (at, y) = (graph.widgets.len() + 2 * part, top + 160.0 * part as f64);
++        let (file, painted, shown) = (format!("drawing-file-{index}"), format!("drawing-{index}"), format!("drawing-preview-{index}"));
++        let (at, wired, y) = (graph.widgets.len() + 3 * part, graph.synapses.len() + 2 * part, top + 160.0 * part as f64);
+         let note = Widget::InputNote { id: file.clone(), text: scene };
+         let node = Widget::Neuron { id: painted.clone(), neuron_kind: "draw.io.scene".into(), params: semio_os_flow::neural::Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true };
+         let wire = SynapseSpec { id: format!("{file}-{painted}"), from: file.clone(), to: painted.clone(), from_port: "text".into(), to_port: "scene".into() };
+-        leaves.extend([create_widget(at, note), create_widget(at + 1, node), move_widget(file, WidgetLayout { x: 120.0, y }), move_widget(painted, WidgetLayout { x: 420.0, y }), connect_synapse(graph.synapses.len() + part, wire)]);
++        let output = Widget::OutputPreview { id: shown.clone(), preview: Default::default(), expanded: Default::default() };
++        let shows = SynapseSpec { id: format!("{painted}-{shown}"), from: painted.clone(), to: shown.clone(), from_port: "draw.drawing".into(), to_port: String::new() };
++        leaves.extend([create_widget(at, note), create_widget(at + 1, node), create_widget(at + 2, output), move_widget(file, WidgetLayout { x: 120.0, y }), move_widget(painted, WidgetLayout { x: 420.0, y }), move_widget(shown, WidgetLayout { x: 720.0, y }), connect_synapse(wired, wire), connect_synapse(wired + 1, shows)]);
+     }
+     leaves
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📥️drawing-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📥️drawing-import/🦀️.rs
+@@ -1,4 +1,5 @@
+-//! 📥️ Law: an imported file becomes one source of the graph that `draw.io.scene` paints, undo removes it, and for SVG resvg
++//! 📥️ Law: an imported file becomes one source of the graph that `draw.io.scene` paints into a preview output, undo removes
++//! it, and for SVG resvg
+ //! paints the imported scene like the file itself.
+ //!
+ //! @see https://www.w3.org/TR/SVG11/
+@@ -6,7 +7,7 @@
+ use neural_engine::{Atom, ColdOwner, Dictionary, Value};
+ use resvg::{tiny_skia, usvg};
+ use semio_framework_pack_json::{parse, JsonMemberPolicy, Value as Json};
+-use semio_s_artifact_procedural_2d_io::import::drawing::{drawing_source_leaves, DrawingImport, DrawingImportRefusal, PART_MAXIMUM_WIRE_BYTES};
++use semio_s_artifact_procedural_2d_io::import::drawing::{drawing_source_leaves, DrawingImport, DrawingImportRefusal, PARTS_MAXIMUM, PART_MAXIMUM_WIRE_BYTES};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_s_artifact_procedural_2d_model::LengthUnit;
+ use semio_s_artifact_procedural_2d_mutations::central_apply::apply_generation2d_mutation;
+@@ -14,6 +15,7 @@
+ use std::fmt::Write;
+ 
+ const CASES: &str = include_str!("🔣️.json");
++const WIRING: &str = include_str!("../🔌️import-wiring/🔣️.json");
+ 
+ fn list(value: Option<&Json>) -> &[Json] {
+     value.and_then(Json::as_array).map(|items| &items[..]).unwrap_or_default()
+@@ -116,7 +118,7 @@
+         inverses.push(inverse_generation2d_mutation(&document, &leaf).expect("inverse"));
+         apply_generation2d_mutation(&mut document, &leaf).unwrap_or_else(|refused| panic!("{name}: {refused:?}"));
+     }
+-    assert_eq!((document.host_snapshot.widgets.len(), document.host_snapshot.synapses.len()), (before.host_snapshot.widgets.len() + 2 * parts, before.host_snapshot.synapses.len() + parts), "{name}");
++    assert_eq!((document.host_snapshot.widgets.len(), document.host_snapshot.synapses.len()), (before.host_snapshot.widgets.len() + 3 * parts, before.host_snapshot.synapses.len() + 2 * parts), "{name}");
+     for leaves in inverses.into_iter().rev() {
+         for leaf in leaves {
+             apply_generation2d_mutation(&mut document, &leaf).unwrap_or_else(|refused| panic!("{name}: {refused:?}"));
+@@ -210,3 +212,51 @@
+         assert!(facts.iter().all(|fact| text.contains(fact)), "{text}");
+     }
+ }
++
++#[test]
++fn an_import_wires_every_part_into_its_own_preview_output() {
++    use semio_framework_artifact_flow_flow::{Widget, WidgetLayout};
++    use semio_s_artifact_procedural_2d_mut_widgets::{create_widget, move_widget};
++    let wiring = parse(WIRING, JsonMemberPolicy::Reject).expect("wiring");
++    assert_eq!(wiring.get("partsMaximum").and_then(Json::as_f64), Some(PARTS_MAXIMUM as f64));
++    for case in list(wiring.get("cases")) {
++        let name = text(case, "name").expect("name");
++        let mut document = Generation2dSnapshot::default();
++        for (at, held) in list(case.get("base").and_then(|base| base.get("widgets"))).iter().enumerate() {
++            let id = text(held, "id").expect("id").to_string();
++            let y = held.get("y").and_then(Json::as_f64).expect("y");
++            for leaf in [create_widget(at, Widget::InputNote { id: id.clone(), text: String::new() }), move_widget(id, WidgetLayout { x: 0.0, y })] {
++                apply_generation2d_mutation(&mut document, &leaf).unwrap_or_else(|refused| panic!("{name}: {refused:?}"));
++            }
++        }
++        let (held, wired) = (document.host_snapshot.widgets.len(), document.host_snapshot.synapses.len());
++        let parts = case.get("parts").and_then(Json::as_f64).expect("parts") as usize;
++        let leaves = drawing_source_leaves(&document.host_snapshot, vec![String::from("{\"drawing\":1,\"nodes\":[]}"); parts]);
++        assert_eq!(leaves.len(), 8 * parts, "{name}");
++        for leaf in leaves {
++            apply_generation2d_mutation(&mut document, &leaf).unwrap_or_else(|refused| panic!("{name}: {refused:?}"));
++        }
++        let widgets = list(case.get("widgets"));
++        assert_eq!(document.host_snapshot.widgets.len(), held + widgets.len(), "{name}");
++        for (widget, expected) in document.host_snapshot.widgets[held..].iter().zip(widgets) {
++            let id = semio_s_artifact_procedural_2d_model::widget_id(widget);
++            let kind = match widget {
++                Widget::InputNote { .. } => "inputNote",
++                Widget::Neuron { .. } => "neuron",
++                Widget::OutputPreview { .. } => "outputPreview",
++                _ => "other",
++            };
++            assert_eq!((Some(&*id), Some(kind)), (text(expected, "id"), text(expected, "kind")), "{name}");
++            let place = document.host_snapshot.layout.iter().find(|(held, _)| held.as_str() == &*id).map(|(_, layout)| (Some(layout.x), Some(layout.y)));
++            assert_eq!(place, Some((expected.get("x").and_then(Json::as_f64), expected.get("y").and_then(Json::as_f64))), "{name}: {id}");
++        }
++        let wires = list(case.get("synapses"));
++        assert_eq!(document.host_snapshot.synapses.len(), wired + wires.len(), "{name}");
++        for (wire, expected) in document.host_snapshot.synapses.iter().skip(wired).zip(wires) {
++            let found = [&wire.id, &wire.from, &wire.from_port, &wire.to, &wire.to_port];
++            let wanted = ["id", "from", "fromPort", "to", "toPort"].map(|key| text(expected, key).expect("wire field"));
++            assert!(found.iter().map(|value| value.as_str()).eq(wanted), "{name}: {found:?}");
++        }
++        document.retire_cold();
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔌️import-wiring/🔣️.json
+@@ -0,0 +1,240 @@
++{
++  "note": "What importing a drawing of `parts` scene parts adds to a graph in one undoable edit: per part a note holding the scene, the draw.io.scene node painting it and the preview output the node is wired into, so the export finds every imported drawing without any window. A base widget is a note placed at its `y`.",
++  "gestureItems": 32,
++  "partsMaximum": 4,
++  "cases": [
++    {
++      "name": "one part into an empty graph",
++      "base": {
++        "widgets": [],
++        "synapses": []
++      },
++      "parts": 1,
++      "widgets": [
++        {
++          "id": "drawing-file-1",
++          "kind": "inputNote",
++          "x": 120,
++          "y": 120
++        },
++        {
++          "id": "drawing-1",
++          "kind": "neuron",
++          "x": 420,
++          "y": 120
++        },
++        {
++          "id": "drawing-preview-1",
++          "kind": "outputPreview",
++          "x": 720,
++          "y": 120
++        }
++      ],
++      "synapses": [
++        {
++          "id": "drawing-file-1-drawing-1",
++          "from": "drawing-file-1",
++          "fromPort": "text",
++          "to": "drawing-1",
++          "toPort": "scene"
++        },
++        {
++          "id": "drawing-1-drawing-preview-1",
++          "from": "drawing-1",
++          "fromPort": "draw.drawing",
++          "to": "drawing-preview-1",
++          "toPort": ""
++        }
++      ]
++    },
++    {
++      "name": "the next free serial below what is there",
++      "base": {
++        "widgets": [
++          {
++            "id": "drawing-preview-1",
++            "y": 40
++          }
++        ],
++        "synapses": []
++      },
++      "parts": 1,
++      "widgets": [
++        {
++          "id": "drawing-file-2",
++          "kind": "inputNote",
++          "x": 120,
++          "y": 200
++        },
++        {
++          "id": "drawing-2",
++          "kind": "neuron",
++          "x": 420,
++          "y": 200
++        },
++        {
++          "id": "drawing-preview-2",
++          "kind": "outputPreview",
++          "x": 720,
++          "y": 200
++        }
++      ],
++      "synapses": [
++        {
++          "id": "drawing-file-2-drawing-2",
++          "from": "drawing-file-2",
++          "fromPort": "text",
++          "to": "drawing-2",
++          "toPort": "scene"
++        },
++        {
++          "id": "drawing-2-drawing-preview-2",
++          "from": "drawing-2",
++          "fromPort": "draw.drawing",
++          "to": "drawing-preview-2",
++          "toPort": ""
++        }
++      ]
++    },
++    {
++      "name": "the most parts one gesture takes",
++      "base": {
++        "widgets": [],
++        "synapses": []
++      },
++      "parts": 4,
++      "widgets": [
++        {
++          "id": "drawing-file-1",
++          "kind": "inputNote",
++          "x": 120,
++          "y": 120
++        },
++        {
++          "id": "drawing-1",
++          "kind": "neuron",
++          "x": 420,
++          "y": 120
++        },
++        {
++          "id": "drawing-preview-1",
++          "kind": "outputPreview",
++          "x": 720,
++          "y": 120
++        },
++        {
++          "id": "drawing-file-2",
++          "kind": "inputNote",
++          "x": 120,
++          "y": 280
++        },
++        {
++          "id": "drawing-2",
++          "kind": "neuron",
++          "x": 420,
++          "y": 280
++        },
++        {
++          "id": "drawing-preview-2",
++          "kind": "outputPreview",
++          "x": 720,
++          "y": 280
++        },
++        {
++          "id": "drawing-file-3",
++          "kind": "inputNote",
++          "x": 120,
++          "y": 440
++        },
++        {
++          "id": "drawing-3",
++          "kind": "neuron",
++          "x": 420,
++          "y": 440
++        },
++        {
++          "id": "drawing-preview-3",
++          "kind": "outputPreview",
++          "x": 720,
++          "y": 440
++        },
++        {
++          "id": "drawing-file-4",
++          "kind": "inputNote",
++          "x": 120,
++          "y": 600
++        },
++        {
++          "id": "drawing-4",
++          "kind": "neuron",
++          "x": 420,
++          "y": 600
++        },
++        {
++          "id": "drawing-preview-4",
++          "kind": "outputPreview",
++          "x": 720,
++          "y": 600
++        }
++      ],
++      "synapses": [
++        {
++          "id": "drawing-file-1-drawing-1",
++          "from": "drawing-file-1",
++          "fromPort": "text",
++          "to": "drawing-1",
++          "toPort": "scene"
++        },
++        {
++          "id": "drawing-1-drawing-preview-1",
++          "from": "drawing-1",
++          "fromPort": "draw.drawing",
++          "to": "drawing-preview-1",
++          "toPort": ""
++        },
++        {
++          "id": "drawing-file-2-drawing-2",
++          "from": "drawing-file-2",
++          "fromPort": "text",
++          "to": "drawing-2",
++          "toPort": "scene"
++        },
++        {
++          "id": "drawing-2-drawing-preview-2",
++          "from": "drawing-2",
++          "fromPort": "draw.drawing",
++          "to": "drawing-preview-2",
++          "toPort": ""
++        },
++        {
++          "id": "drawing-file-3-drawing-3",
++          "from": "drawing-file-3",
++          "fromPort": "text",
++          "to": "drawing-3",
++          "toPort": "scene"
++        },
++        {
++          "id": "drawing-3-drawing-preview-3",
++          "from": "drawing-3",
++          "fromPort": "draw.drawing",
++          "to": "drawing-preview-3",
++          "toPort": ""
++        },
++        {
++          "id": "drawing-file-4-drawing-4",
++          "from": "drawing-file-4",
++          "fromPort": "text",
++          "to": "drawing-4",
++          "toPort": "scene"
++        },
++        {
++          "id": "drawing-4-drawing-preview-4",
++          "from": "drawing-4",
++          "fromPort": "draw.drawing",
++          "to": "drawing-preview-4",
++          "toPort": ""
++        }
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔌️import-wiring/🟦️.test.ts
+@@ -0,0 +1,40 @@
++/** 🔌️ The graph an imported drawing adds, checked by graphlib: every imported source reaches a preview output, and the export
++ * finds each drawing through the wires into outputs.
++ * @see ./🔣️.json */
++import { expect, test } from "bun:test";
++import { Graph, alg } from "graphlib";
++import Ajv2020 from "ajv/dist/2020";
++import fixture from "./🔣️.json";
++import schema from "./🧬️.json";
++
++test("the fixture follows its schema", () => {
++  const { $schema, ...body } = schema;
++  const validate = new Ajv2020().compile(body);
++  expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
++});
++
++test("every imported drawing is wired into its own preview output", () => {
++  for (const entry of fixture.cases) {
++    const graph = new Graph({ directed: true });
++    for (const widget of entry.base.widgets) graph.setNode(widget.id, "base");
++    for (const widget of entry.widgets) {
++      expect(graph.hasNode(widget.id), `${entry.name}: ${widget.id} is new`).toBe(false);
++      graph.setNode(widget.id, widget.kind);
++    }
++    for (const wire of entry.synapses) {
++      expect(graph.hasNode(wire.from) && graph.hasNode(wire.to), `${entry.name}: ${wire.id} has both ends`).toBe(true);
++      graph.setEdge(wire.from, wire.to, wire);
++    }
++    expect(alg.isAcyclic(graph), entry.name).toBe(true);
++    const outputs = entry.widgets.filter((widget) => widget.kind === "outputPreview").map((widget) => widget.id);
++    expect(outputs.length, entry.name).toBe(entry.parts);
++    for (const output of outputs) expect(graph.inEdges(output)?.length, `${entry.name}: ${output} takes one wire`).toBe(1);
++    for (const widget of entry.widgets.filter((candidate) => candidate.kind !== "outputPreview")) {
++      expect(alg.preorder(graph, [widget.id]).some((reached) => outputs.includes(reached)), `${entry.name}: ${widget.id} reaches an output`).toBe(true);
++    }
++    const delivered = entry.synapses.filter((wire) => graph.node(wire.to) === "outputPreview").map((wire) => wire.from);
++    expect(delivered, `${entry.name}: the export order is the part order`).toEqual(entry.widgets.filter((widget) => widget.kind === "neuron").map((widget) => widget.id));
++    expect(entry.widgets.length * 2 + entry.synapses.length, `${entry.name}: one gesture`).toBeLessThanOrEqual(fixture.gestureItems);
++  }
++  expect(Math.max(...fixture.cases.map((entry) => entry.parts))).toBe(fixture.partsMaximum);
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔌️import-wiring/🧬️.json
+@@ -0,0 +1,142 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "note",
++    "gestureItems",
++    "partsMaximum",
++    "cases"
++  ],
++  "properties": {
++    "note": {
++      "type": "string"
++    },
++    "gestureItems": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "partsMaximum": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "cases": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "base",
++          "parts",
++          "widgets",
++          "synapses"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "base": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "widgets",
++              "synapses"
++            ],
++            "properties": {
++              "widgets": {
++                "type": "array",
++                "items": {
++                  "type": "object",
++                  "additionalProperties": false,
++                  "required": [
++                    "id",
++                    "y"
++                  ],
++                  "properties": {
++                    "id": {
++                      "type": "string"
++                    },
++                    "y": {
++                      "type": "number"
++                    }
++                  }
++                }
++              },
++              "synapses": {
++                "type": "array",
++                "maxItems": 0
++              }
++            }
++          },
++          "parts": {
++            "type": "integer",
++            "minimum": 1
++          },
++          "widgets": {
++            "type": "array",
++            "items": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "id",
++                "kind",
++                "x",
++                "y"
++              ],
++              "properties": {
++                "id": {
++                  "type": "string"
++                },
++                "kind": {
++                  "enum": [
++                    "inputNote",
++                    "neuron",
++                    "outputPreview"
++                  ]
++                },
++                "x": {
++                  "type": "number"
++                },
++                "y": {
++                  "type": "number"
++                }
++              }
++            }
++          },
++          "synapses": {
++            "type": "array",
++            "items": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "id",
++                "from",
++                "fromPort",
++                "to",
++                "toPort"
++              ],
++              "properties": {
++                "id": {
++                  "type": "string"
++                },
++                "from": {
++                  "type": "string"
++                },
++                "fromPort": {
++                  "type": "string"
++                },
++                "to": {
++                  "type": "string"
++                },
++                "toPort": {
++                  "type": "string"
++                }
++              }
++            }
++          }
++        }
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⏯️preview-eval-run.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⏯️preview-eval-run.json
+@@ -94,28 +94,13 @@
+     ]
+   },
+   "targets": {
+-    "note": "Which retained session a window kind's hop evaluates: the edit preview evaluates the document into the session the flow and edit preview windows render; the generate preview evaluates the selected generation's patched fixture into a session of its own, so the two can never overwrite each other's evaluation. Every other kind is no evaluation window.",
++    "note": "Which retained session a window kind's hop evaluates, and the windows evaluated when a window of that kind, with the id `w`, is the only one attached: the edit preview evaluates the document, the generate preview a session of its own, and while no preview shows the document the flow window, or a stand-in for it, evaluates it.",
+     "rows": [
+-      {
+-        "kind": "generation2d-preview",
+-        "target": "document"
+-      },
+-      {
+-        "kind": "generation2d-generate-preview",
+-        "target": "generation"
+-      },
+-      {
+-        "kind": "generation2d-main",
+-        "target": null
+-      },
+-      {
+-        "kind": "generation2d-generations",
+-        "target": null
+-      },
+-      {
+-        "kind": "generation2d-generate-form",
+-        "target": null
+-      }
++      {"kind": "generation2d-preview", "target": "document", "roster": [["w", "document"]]},
++      {"kind": "generation2d-generate-preview", "target": "generation", "roster": [["w", "generation"], ["generation2d-document-stand-in", "document"]]},
++      {"kind": "generation2d-main", "target": "document", "roster": [["w", "document"]]},
++      {"kind": "generation2d-generations", "target": null, "roster": [["generation2d-document-stand-in", "document"]]},
++      {"kind": "generation2d-generate-form", "target": null, "roster": [["generation2d-document-stand-in", "document"]]}
+     ]
+   },
+   "observations": [
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️targets/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️targets/🦀️.rs
+@@ -18,7 +18,7 @@
+ }
+ 
+ /// ⚖️ LAW: every `targets` row — the edit preview evaluates the document session, the generate preview a
+-/// generation session of its own, and no other window kind evaluates anything.
++/// generation session of its own, and the document is evaluated even while no preview shows it.
+ #[test]
+ fn every_target_row_names_the_session_its_window_kind_evaluates() {
+     use semio_plugin::ViewWindowInstance;
+@@ -27,7 +27,8 @@
+         let expected = (!row["target"].is_null()).then(|| target_of(&row["target"]));
+         assert_eq!(semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick::generation2d_preview_target(kind), expected, "{kind}");
+         let view = ViewModel { window_instances: vec![ViewWindowInstance { id: "w".into(), window_kind_id: kind.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
+-        assert_eq!(semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick::generation2d_preview_windows(Some(&view)).iter().map(|(_, _, target)| *target).collect::<Vec<_>>(), expected.into_iter().collect::<Vec<_>>(), "{kind}: roster");
++        let roster: Vec<(String, PreviewEvalTarget)> = row["roster"].as_array().unwrap().iter().map(|window| (text(&window[0]).to_string(), target_of(&window[1]))).collect();
++        assert_eq!(semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick::generation2d_preview_windows(Some(&view)).iter().map(|(id, _, target)| (id.to_string(), *target)).collect::<Vec<_>>(), roster, "{kind}: roster");
+     }
+     assert!(attached_preview_windows(None, &[("generation2d-preview", PreviewEvalTarget::Document)]).is_empty(), "no roster before the first surface");
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔬️unit/🟦️.ts
+@@ -127,8 +127,13 @@
+   assert.deepEqual(record.definition.counters.map((counter: { id: string }) => counter.id), fixture.vocabulary.counters);
+   for (const reason of record.definition.reasons) assert.notEqual(reason.template.native.en, reason.template.native.de, `${reason.id} is translated`);
+   for (const row of fixture.entityKeys) assert.equal(fnv1a64(row.nodeId).toString(), row.entity, `entity key of ${JSON.stringify(row.nodeId)}`);
+-  const targetKinds = new Map<string, string>([["generation2d-preview", "document"], ["generation2d-generate-preview", "generation"]]);
+-  for (const row of fixture.targets.rows) assert.equal(targetKinds.get(row.kind) ?? null, row.target, `${row.kind}: target`);
++  const targetKinds = new Map<string, string>([["generation2d-preview", "document"], ["generation2d-generate-preview", "generation"], ["generation2d-main", "document"]]);
++  for (const row of fixture.targets.rows) {
++    assert.equal(targetKinds.get(row.kind) ?? null, row.target, `${row.kind}: target`);
++    const shown = row.kind === "generation2d-preview" || row.kind === "generation2d-generate-preview" ? [["w", row.target]] : [];
++    const standIn = row.kind === "generation2d-main" ? "w" : "generation2d-document-stand-in";
++    assert.deepEqual(row.roster, shown.some(([, target]) => target === "document") ? shown : [...shown, [standIn, "document"]], `${row.kind}: the document is always evaluated`);
++  }
+   for (const row of fixture.observations) assert.deepEqual(observe(row.targets), row.expected, `${row.id}: observation`);
+   for (const row of fixture.scheduling) {
+     const tables = new LatchTables();

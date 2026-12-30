@@ -1,0 +1,308 @@
+[
+  {
+    "kind": "snapshot",
+    "valid": true,
+    "input": {
+      "schema": "stdio.ifc",
+      "header": {
+        "fileDescription": [],
+        "fileName": [],
+        "fileSchema": []
+      },
+      "entities": [
+        {
+          "id": "1",
+          "name": "IFCCARTESIANPOINT",
+          "args": [
+            {
+              "kind": "integer",
+              "value": "0"
+            },
+            {
+              "kind": "reference",
+              "value": "1"
+            },
+            {
+              "kind": "real",
+              "value": {
+                "bits": "0"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "snapshot",
+    "valid": false,
+    "input": {
+      "schema": "stdio.ifc",
+      "header": {
+        "fileDescription": [],
+        "fileName": [],
+        "fileSchema": []
+      },
+      "entities": [
+        {
+          "id": "0",
+          "name": "IFCCARTESIANPOINT",
+          "args": [
+            {
+              "kind": "integer",
+              "value": "0"
+            },
+            {
+              "kind": "reference",
+              "value": "1"
+            },
+            {
+              "kind": "real",
+              "value": {
+                "bits": "0"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "snapshot",
+    "valid": false,
+    "input": {
+      "schema": "stdio.ifc",
+      "header": {
+        "fileDescription": [],
+        "fileName": [],
+        "fileSchema": []
+      },
+      "entities": [
+        {
+          "id": "1",
+          "name": "IFCCARTESIANPOINT",
+          "args": [
+            {
+              "kind": "reference",
+              "value": "no"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "mutation",
+    "valid": true,
+    "input": {
+      "mutation": "insertEntity",
+      "index": 0,
+      "entity": {
+        "id": "1",
+        "name": "IFCCARTESIANPOINT",
+        "args": [
+          {
+            "kind": "integer",
+            "value": "0"
+          },
+          {
+            "kind": "reference",
+            "value": "1"
+          },
+          {
+            "kind": "real",
+            "value": {
+              "bits": "0"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "mutation",
+    "valid": true,
+    "input": {
+      "mutation": "applyTemplate",
+      "application": {
+        "template": "demo",
+        "target": "1",
+        "entries": [
+          {
+            "name": "test",
+            "kind": "P_SINGLEVALUE",
+            "value": {
+              "kind": "integer",
+              "value": "0"
+            }
+          }
+        ],
+        "identities": []
+      }
+    }
+  },
+  {
+    "kind": "mutation",
+    "valid": true,
+    "input": {
+      "mutation": "applyDiff",
+      "diff": {
+        "entities": {
+          "added": [
+            {
+              "index": 0,
+              "entity": {
+                "id": "1",
+                "name": "IFCCARTESIANPOINT",
+                "args": [
+                  {
+                    "kind": "integer",
+                    "value": "0"
+                  },
+                  {
+                    "kind": "reference",
+                    "value": "1"
+                  },
+                  {
+                    "kind": "real",
+                    "value": {
+                      "bits": "0"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "removed": [
+            {
+              "index": 1,
+              "id": "2"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "kind": "mutation",
+    "valid": false,
+    "input": {
+      "mutation": "insertEntity",
+      "index": 0,
+      "entity": {
+        "id": "1",
+        "args": []
+      }
+    }
+  },
+  {
+    "kind": "diff",
+    "valid": true,
+    "input": {
+      "entities": {
+        "added": [
+          {
+            "index": 0,
+            "entity": {
+              "id": "1",
+              "name": "IFCCARTESIANPOINT",
+              "args": [
+                {
+                  "kind": "integer",
+                  "value": "0"
+                },
+                {
+                  "kind": "reference",
+                  "value": "1"
+                },
+                {
+                  "kind": "real",
+                  "value": {
+                    "bits": "0"
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "removed": [
+          {
+            "index": 1,
+            "id": "2"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "diff",
+    "valid": false,
+    "input": {
+      "entities": {
+        "added": [
+          {
+            "index": -1,
+            "entity": {
+              "id": "1",
+              "name": "IFCCARTESIANPOINT",
+              "args": [
+                {
+                  "kind": "integer",
+                  "value": "0"
+                },
+                {
+                  "kind": "reference",
+                  "value": "1"
+                },
+                {
+                  "kind": "real",
+                  "value": {
+                    "bits": "0"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "application",
+    "valid": true,
+    "input": {
+      "template": "demo",
+      "target": "1",
+      "entries": [
+        {
+          "name": "test",
+          "kind": "P_SINGLEVALUE",
+          "value": {
+            "kind": "integer",
+            "value": "0"
+          }
+        }
+      ],
+      "identities": []
+    }
+  },
+  {
+    "kind": "application",
+    "valid": false,
+    "input": {
+      "template": "demo",
+      "target": "0",
+      "entries": [
+        {
+          "name": "test",
+          "kind": "P_SINGLEVALUE",
+          "value": {
+            "kind": "integer",
+            "value": "0"
+          }
+        }
+      ],
+      "identities": []
+    }
+  }
+]

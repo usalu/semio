@@ -13,7 +13,7 @@ pub struct ChangeTieRunImposedLoad {
     pub new_imposed_load: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeTieRunImposedLoad where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_tie_run_imposed_load::ChangeTieRunImposedLoad> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeTieRunImposedLoad where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeTieRunImposedLoad> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "tie-run-imposed-load",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeTieRunImposedLoad 
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeTieRunImposedLoad where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_tie_run_imposed_load::ChangeTieRunImposedLoad> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeTieRunImposedLoad where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeTieRunImposedLoad> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_tie_run_imposed_load::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_tie_run_imposed_load::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

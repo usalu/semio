@@ -1,0 +1,110 @@
+[
+  {
+    "locale": "de",
+    "text": "7,5",
+    "canonical": "7.5",
+    "entry": "length",
+    "values": [
+      7.5
+    ]
+  },
+  {
+    "locale": "de",
+    "text": "7,5; 3",
+    "canonical": "7.5; 3",
+    "entry": "absolute",
+    "values": [
+      7.5,
+      3
+    ]
+  },
+  {
+    "locale": "de",
+    "text": "@1,5; -2,25",
+    "canonical": "@1.5; -2.25",
+    "entry": "relative",
+    "values": [
+      1.5,
+      -2.25
+    ]
+  },
+  {
+    "locale": "de",
+    "text": "2,5<45,5°",
+    "canonical": "2.5<45.5°",
+    "entry": "polar",
+    "values": [
+      2.5,
+      45.5
+    ]
+  },
+  {
+    "locale": "en",
+    "text": "7,5",
+    "canonical": "7,5",
+    "entry": "absolute",
+    "values": [
+      7,
+      5
+    ]
+  },
+  {
+    "locale": "en",
+    "text": "7.5; 3",
+    "canonical": "7.5; 3",
+    "entry": "absolute",
+    "values": [
+      7.5,
+      3
+    ]
+  },
+  {
+    "locale": "de",
+    "text": "fam A, B",
+    "canonical": "fam A, B",
+    "entry": "invalid",
+    "values": []
+  },
+  {
+    "locale": "de",
+    "text": "z 7,5",
+    "canonical": "z 7,5",
+    "entry": "invalid",
+    "values": []
+  },
+  {
+    "locale": "de",
+    "text": "1,2,3",
+    "canonical": "1.2.3",
+    "entry": "invalid",
+    "values": []
+  },
+  {
+    "locale": "de",
+    "text": "DUCT 2,5cm x 1,5cm",
+    "canonical": "DUCT 2,5cm x 1,5cm",
+    "entry": "invalid",
+    "values": []
+  },
+  {
+    "locale": "de",
+    "text": "2,5cm x 1,5cm",
+    "canonical": "2.5cm x 1.5cm",
+    "entry": "invalid",
+    "values": []
+  },
+  {
+    "locale": "de",
+    "text": "2,5cm X 1,5cm",
+    "canonical": "2.5cm X 1.5cm",
+    "entry": "invalid",
+    "values": []
+  },
+  {
+    "locale": "de",
+    "text": "1,5mm",
+    "canonical": "1.5mm",
+    "entry": "invalid",
+    "values": []
+  }
+]

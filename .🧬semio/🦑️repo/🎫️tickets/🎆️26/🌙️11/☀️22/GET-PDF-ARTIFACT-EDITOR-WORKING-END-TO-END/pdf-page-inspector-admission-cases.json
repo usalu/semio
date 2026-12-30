@@ -1,0 +1,394 @@
+{
+  "cases": [
+    {
+      "name": "same page remounted",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [
+        0
+      ],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": true
+    },
+    {
+      "name": "visible same-page work",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [
+        0,
+        0
+      ],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": true
+    },
+    {
+      "name": "queued after page change",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [
+        1
+      ],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "A to B to A",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [
+        1,
+        0
+      ],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "new token after returning",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [
+        1,
+        0
+      ],
+      "rendered": {
+        "page": 0,
+        "epoch": "11",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": true
+    },
+    {
+      "name": "other canonical revision with same projected prefix",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "revision changed away from same page",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "1000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "different document",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-B",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "different instance",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 13,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "malformed position",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 1,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "lost render proof",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": null,
+      "admit": false
+    },
+    {
+      "name": "high exact epoch",
+      "initial": {
+        "page": 0,
+        "epoch": "9007199254740993",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "9007199254740993",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": true
+    },
+    {
+      "name": "high distinct epoch",
+      "initial": {
+        "page": 0,
+        "epoch": "9007199254740993",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "9007199254740992",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "last usable epoch",
+      "initial": {
+        "page": 0,
+        "epoch": "18446744073709551614",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "18446744073709551614",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": true
+    },
+    {
+      "name": "exhaustion cannot wrap",
+      "initial": {
+        "page": 0,
+        "epoch": "18446744073709551614",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [
+        1,
+        0
+      ],
+      "rendered": {
+        "page": 0,
+        "epoch": "18446744073709551615",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "stale zero token after exhaustion",
+      "initial": {
+        "page": 0,
+        "epoch": "18446744073709551614",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "navigate": [
+        1,
+        0
+      ],
+      "rendered": {
+        "page": 0,
+        "epoch": "0",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "same canonical PDF after replacement",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "18"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "17"
+      },
+      "admit": false
+    },
+    {
+      "name": "distinct document generation above JavaScript precision",
+      "initial": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "9007199254740993"
+      },
+      "navigate": [],
+      "rendered": {
+        "page": 0,
+        "epoch": "9",
+        "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "instance": 12,
+        "document": "pdf-A",
+        "artifactGeneration": "9007199254740992"
+      },
+      "admit": false
+    }
+  ]
+}

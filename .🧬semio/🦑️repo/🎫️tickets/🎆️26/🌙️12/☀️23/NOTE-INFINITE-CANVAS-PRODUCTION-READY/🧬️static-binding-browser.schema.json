@@ -1,0 +1,63 @@
+{
+  "type": "object",
+  "required": [
+    "version",
+    "coreA",
+    "coreB",
+    "range",
+    "navigation"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "coreA": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 16
+    },
+    "coreB": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 16
+    },
+    "range": {
+      "type": "object",
+      "required": [
+        "request",
+        "response",
+        "header"
+      ],
+      "properties": {
+        "request": {
+          "type": "string"
+        },
+        "response": {
+          "type": "string"
+        },
+        "header": {
+          "type": "string"
+        }
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "required": [
+        "onlinePage",
+        "controlledAsset",
+        "offlinePage"
+      ],
+      "properties": {
+        "onlinePage": {
+          "const": "B"
+        },
+        "controlledAsset": {
+          "const": "A"
+        },
+        "offlinePage": {
+          "const": "A"
+        }
+      }
+    }
+  }
+}

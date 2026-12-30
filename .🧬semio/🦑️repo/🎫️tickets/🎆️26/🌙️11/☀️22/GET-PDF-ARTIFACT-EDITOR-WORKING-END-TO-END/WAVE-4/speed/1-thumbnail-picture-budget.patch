@@ -1,0 +1,50 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🖼️thumbnails/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🖼️thumbnails/🦀️.rs
+@@ -100,6 +100,15 @@
+     Ok(UiValue::Map(map.finish()))
+ }
+ 
++/// 🧮️ Picture bytes one strip window publishes: the retained surface refuses a whole body past its 8 MiB ceiling, which the strip of 120 pages passed by 2752 bytes, so the window ends at half of it.
++const STRIP_PICTURE_BYTES: usize = 4 * 1024 * 1024;
++
++fn admit_picture(published: &mut usize, source: &str) -> UiAssemblyResult<()> {
++    *published = published.saturating_add(source.len());
++    if *published > STRIP_PICTURE_BYTES { return Err(PluginAssemblyError::new("ui.fixed-capacity", "no room for another page picture")); }
++    Ok(())
++}
++
+ /// 🖼️ The strip body: one tree section of page rows, because a tree renders only its sections. `object_domain` is the page editor's object selection domain; activating a row selects that page in it. Rows activate through their [`semio_plugin::activation_target`], never a record `Activate` binding, which the retained UI contract refuses (`invalidRowTarget`).
+ pub fn render_thumbnail_strip(snapshot: &PdfSnapshot, windows: &TreeWindows<'_>, controller_id: &str, object_domain: &str, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     render_thumbnail_strip_marked(snapshot, windows, controller_id, object_domain, locale, &[], &mut |_| None, &|_| Vec::new())
+@@ -111,6 +120,7 @@
+     let action = |name: &str| ActionId::try_v1(controller_id, name).ok_or_else(|| error("pdf.thumbnails.action"));
+     let count = snapshot.pages.len();
+     let title = ui::Label(UiText::clipped(&label(locale, "Pages", "Seiten")));
++    let mut published = 0;
+     let section = if count == 0 {
+         let empty = semio_ui_contract::tree_item(ui::Label(UiText::clipped(empty_label(locale)))).try_id("pdf-thumbnails-empty").map_err(|_| error("pdf.thumbnails.empty-id"))?.try_build().map_err(|_| error("pdf.thumbnails.empty"))?;
+         semio_ui_contract::tree_section(title).try_id("pdf-thumbnails-pages").map_err(|_| error("pdf.thumbnails.section-id"))?.default_open(true).try_child(empty).map_err(|_| error("pdf.thumbnails.child"))?.try_build().map_err(|_| error("pdf.thumbnails.section"))?
+@@ -135,6 +145,7 @@
+             .try_on_with(ui::Trigger::Drop, action("move-page")?, numbers(&[("x", page_number(page) as f64)])?).map_err(|_| error("pdf.thumbnails.drop"))?;
+         let mut row = row;
+         if let Some(source) = picture(page) {
++            admit_picture(&mut published, &source)?;
+             let image = windows.retained_image(&format!("{row_id}-picture"), &source, ui::Label(UiText::clipped(&picture_label(locale, page))))?
+                 .ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "no room for another page picture"))?;
+             row = row.try_child(image).map_err(|_| error("pdf.thumbnails.picture"))?;
+@@ -178,6 +189,7 @@
+ pub fn render_thumbnail_strip_reader(snapshot: &PdfSnapshot, windows: &TreeWindows<'_>, controller_id: &str, locale: Locale, picture: &mut dyn FnMut(usize) -> Option<std::rc::Rc<str>>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     let count = snapshot.pages.len();
+     let title = ui::Label(UiText::clipped(&label(locale, "Pages", "Seiten")));
++    let mut published = 0;
+     let section = tree_window_indexed_section(windows, "pdf-thumbnails-pages", title, true, count, |page| {
+         let action = ActionId::try_v1(controller_id, "go-to-page").ok_or_else(|| error("pdf.thumbnails.action"))?;
+         let row_id = format!("pdf-thumbnail-{page}");
+@@ -185,6 +197,7 @@
+             .default_open(true)
+             .target(semio_plugin::activation_target((action, Some(numbers(&[("page", page_number(page) as f64)])?)))?);
+         if let Some(source) = picture(page) {
++            admit_picture(&mut published, &source)?;
+             let image = windows.retained_image(&format!("{row_id}-picture"), &source, ui::Label(UiText::clipped(&picture_label(locale, page))))?
+                 .ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", "no room for another page picture"))?;
+             row = row.try_child(image).map_err(|_| error("pdf.thumbnails.picture"))?;

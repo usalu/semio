@@ -1,0 +1,33 @@
+/// 🔐️ Match the native owner's report against a release expectation already authenticated by the caller.
+fn native_policy_matches(
+    record: &Value,
+    expected: &Value,
+    observed_binary_sha256: &str,
+    authenticated_cut_sha256: &str,
+) -> bool {
+    const OWNERS: [&str; 4] = ["roster", "workerObservation", "workerFleet", "workerSummary"];
+    fn hash(s: &str) -> bool {
+        s.len() == 64 && s.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    }
+    fn exact(value: &Value, fields: &[&str]) -> bool {
+        value.as_object().is_some_and(|object| object.len() == fields.len() && fields.iter().all(|field| object.contains_key(*field)))
+    }
+    let report = &record["nativeReadinessPolicy"];
+    let wanted = &expected["policies"];
+    let measured = &report["policies"];
+    record.get("version").and_then(Value::as_f64) == Some(1.0)
+        && record.get("ok").and_then(Value::as_bool) == Some(true)
+        && exact(expected, &["version", "binarySha256", "sourceCutSha256", "nativeSourceDigest", "policies"])
+        && expected["version"].as_f64() == Some(1.0)
+        && expected["binarySha256"].as_str() == Some(observed_binary_sha256)
+        && hash(observed_binary_sha256)
+        && expected["sourceCutSha256"].as_str() == Some(authenticated_cut_sha256)
+        && hash(authenticated_cut_sha256)
+        && expected["nativeSourceDigest"].as_str().is_some_and(hash)
+        && record["digest"] == expected["nativeSourceDigest"]
+        && exact(report, &["version", "policies"])
+        && report["version"].as_f64() == Some(1.0)
+        && exact(wanted, &OWNERS)
+        && exact(measured, &OWNERS)
+        && OWNERS.iter().all(|owner| wanted[*owner].as_str().is_some_and(hash) && wanted[*owner] == measured[*owner])
+}

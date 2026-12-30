@@ -1,0 +1,12 @@
+#[path="vp.rs"] mod vp;pub use vp::*;use semio_framework_value::*;use semio_s_plugin_norm_compliance::*;
+fn fill(v:&mut DslValue,r:f64){match v{DslValue::String(t) if t=="$required"=>*v=DslValue::float(r),DslValue::Array(a)=>a.iter_mut().for_each(|x|fill(x,r)),DslValue::Object(a)=>a.iter_mut().for_each(|x|fill(&mut x.1,r)),_=>{}}}
+fn apply1(r:&Remedy,o:usize,read:&DslValue,out:&mut DslValue)->Result<(),String>{let cur=get_value_at_path(read,&r.target.path)?.clone();let p=&r.target.path;match r.bound{
+RemedyBound::Remove=>remove_value_at_path(out,p,0),
+RemedyBound::Insert=>{let rows=cur.as_array().ok_or("insert target no list")?;let mut v=parse_json(&r.options[0]).ok_or("row json")?;fill(&mut v,r.required.value);insert_value_at_path(out,p,rows.len(),Some(v))}
+RemedyBound::OneOf=>{let s=r.options.get(o).ok_or("no option")?;let v=match cur{DslValue::Bool(_)=>DslValue::Bool(s=="true"),DslValue::Number(Number::UInt(_))=>DslValue::uint(s.parse().map_err(|_|format!("opt {s} no uint"))?),DslValue::Number(Number::Float(_))=>DslValue::float(s.parse().map_err(|_|format!("opt {s} no float"))?),_=>DslValue::String(s.clone())};set_value_at_path(out,p,v)}
+_=>{let q=r.required.value;let v=match cur{DslValue::Bool(_)=>DslValue::Bool(q>=0.5),DslValue::Number(Number::UInt(_))=>{if !(q>=0.0){return Err(format!("req {q} uint"))}DslValue::uint(q.round() as u64)}DslValue::String(_)=>return Err("numeric on text".into()),DslValue::Object(_)|DslValue::Array(_)=>return Err("numeric on container".into()),_=>DslValue::float(q)};set_value_at_path(out,p,v)}}}
+pub fn apply_c(c:&CheckResult,i:usize,o:usize,t:&DslValue)->Result<DslValue,String>{let r=&c.remedies[i];let mut out=t.clone();let numeric=|b|matches!(b,RemedyBound::AtLeast|RemedyBound::AtMost|RemedyBound::Exactly);
+if !numeric(r.bound)||r.options.is_empty(){apply1(r,o,t,&mut out)?;return Ok(out)}
+if r.options.len()>MAX_REMEDY_WRITES||!r.options.contains(&r.target.path){return Err("bundle".into())}
+for p in &r.options{let peers:Vec<_>=c.remedies.iter().filter(|x|x.target.path==*p&&x.options==r.options&&x.applicable&&numeric(x.bound)).collect();if peers.len()!=1{return Err(format!("{} peers for {p}",peers.len()))}apply1(peers[0],0,t,&mut out)?}Ok(out)}
+pub fn apply_remedy_edit(r:&CheckReport,id:&str,i:usize,o:usize,t:&mut DslValue)->Result<(),String>{let c=r.checks.iter().find(|c|c.id==id).unwrap();if !c.remedies[i].applicable{return Err("na".into())}*t=apply_c(c,i,o,t)?;Ok(())}

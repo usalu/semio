@@ -1,0 +1,25 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🖼️render/🦀️.rs
+@@ -28,12 +28,18 @@
+ use crate::docs_instance_root::MediaExportPreparation;
+ 
+ impl<A: ArtifactApp> MediaTransfers<A> {
++    /// ⏩️ One poll keeps stepping its export while the last step spent grant and the caller's turn still admits work, so an export pays one round trip per turn instead of one per step and cancellation is read at the next turn.
+     pub async fn receive_owned_media_poll(&mut self, stores: &mut InstanceStores<A>,operation_id:u64,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<ArtifactMediaExportPoll>,semio_framework_job::OriginalTurnFailure>{
+         if self.receive_media_submission_refusal(cx)?||cx.should_yield(){return Ok(None)}
+-        match self.drive_owned_media_export(stores, operation_id, cx).await{
+-            Ok(poll)=>Ok(Some(poll)),
+-            Err(semio_plugin_document_media::media_operation_refusal::MediaOperationFailure::Original(failure))=>Err(failure),
+-            Err(semio_plugin_document_media::media_operation_refusal::MediaOperationFailure::Domain(source))=>self.retain_media_submission_refusal(source, cx)
++        loop{
++            let before=cx.retained_progress();
++            match self.drive_owned_media_export(stores, operation_id, cx).await{
++                Ok(poll @ ArtifactMediaExportPoll::Running{..}) if cx.retained_progress()==before||cx.should_yield()||cx.is_cancelled()=>return Ok(Some(poll)),
++                Ok(ArtifactMediaExportPoll::Running{..})=>{}
++                Ok(poll)=>return Ok(Some(poll)),
++                Err(semio_plugin_document_media::media_operation_refusal::MediaOperationFailure::Original(failure))=>return Err(failure),
++                Err(semio_plugin_document_media::media_operation_refusal::MediaOperationFailure::Domain(source))=>return self.retain_media_submission_refusal(source, cx)
++            }
+         }
+     }
+ 

@@ -1,0 +1,23 @@
+{
+  "vectorCount": 2000,
+  "image": {
+    "documentOriginal": {
+      "linkId": "navigation",
+      "hash": "navigation-hash"
+    },
+    "x": 0,
+    "y": 0,
+    "width": 1,
+    "height": 1
+  },
+  "farCamera": {
+    "x": 10000,
+    "y": 10000,
+    "zoom": 1
+  },
+  "nearCamera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1
+  }
+}

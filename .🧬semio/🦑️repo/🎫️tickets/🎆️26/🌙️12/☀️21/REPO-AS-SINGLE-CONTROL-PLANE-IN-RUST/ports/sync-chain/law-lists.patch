@@ -1,0 +1,46 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/📋️listed.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/📋️listed.json
+@@ -150,7 +150,6 @@
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛰️relay/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🟦️.ts",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧺️packs/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️converge/🟦️.ts",
+@@ -158,11 +157,9 @@
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🔗️replica/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🗑️ledger/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🟦️.ts",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️consolidate/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧲️adopt/🟦️.ts",
++   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🟦️.ts",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🪨️loose/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs",
+@@ -177,6 +174,7 @@
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🩹️held-release/🟨️.mjs",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🪞️heads/🟨️.mjs",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts",
++   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪃️take-back/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔐️access/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🟦️.ts",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️native.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️native.json
+@@ -278,12 +278,6 @@
+    "reason": "Removes what the user named in the command: a ticket, goal, todo, contributor or move."
+   },
+   {
+-   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧱️plumbing/🦀️.rs",
+-   "class": "temporary",
+-   "sites": 1,
+-   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
+-  },
+-  {
+    "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs",
+    "class": "temporary",
+    "sites": 1,

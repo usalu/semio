@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "current",
+      "turnCancelled": false,
+      "leaseCancelled": false,
+      "run": true
+    },
+    {
+      "id": "turn-cancelled",
+      "turnCancelled": true,
+      "leaseCancelled": false,
+      "run": false
+    },
+    {
+      "id": "lease-cancelled",
+      "turnCancelled": false,
+      "leaseCancelled": true,
+      "run": false
+    },
+    {
+      "id": "both-cancelled",
+      "turnCancelled": true,
+      "leaseCancelled": true,
+      "run": false
+    }
+  ]
+}

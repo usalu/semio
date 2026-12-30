@@ -1,3 +1,5 @@
+import {beginAdmissionWaitV1,enterScriptProcessWaitV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+import {bindHostCapacityWaitMarkerV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
 import {randomBytes} from "node:crypto";
 import {readdirSync,statSync,statfsSync} from "node:fs";
 import {join} from "node:path";
@@ -18,6 +20,15 @@ import {selectDarwinCompilerChildAllocationV1} from "./🧾️allocation.ts";
 import {compilerChildRebirthRoomV1,compilerChildContentKindV1,type CompilerChildRebirthPortsV1} from "./🟦️.ts";
 import {removeUnknownEmptyDirectoriesV1} from "./🧹️empty.ts";
 import {requireNoCompilerRestartHoldsV1} from "./restart-holds.ts";
+
+let markerBound=false;
+
+/** 🕰️ Loans the enclosing grant only while queued for the compiler child. */
+export async function waitingCompilerChildLeaseV1<T>(acquire:()=>Promise<T>):Promise<T>{
+ if(!markerBound){markerBound=true;bindHostCapacityWaitMarkerV1();}
+ const end=beginAdmissionWaitV1(),leave=enterScriptProcessWaitV1();
+ try{return await acquire();}finally{leave();end();}
+}
 
 type PlacementV1=ReturnType<typeof repositoryFundedDarwinCompilerPlacementV1>;
 
@@ -46,7 +57,7 @@ export function createDarwinCompilerChildRebirthPortsV1(input:Readonly<{workspac
   holders:()=>compilerLeftoverHoldersV1(child.leaseDirectory,child.directory).filter(row=>row.pid!==process.pid),
   gate:async(wait,timeoutMs)=>{
    const options={directory:child.leaseDirectory,resource,mode:"exclusive" as const,control,signal:control.signal};
-   try{return wait?await acquireQueuedResourceLease({...options,owner:randomBytes(16).toString("hex"),timeoutMs}):await acquireFreshResourceLeaseV1(options);}
+   try{return wait?await waitingCompilerChildLeaseV1(()=>acquireQueuedResourceLease({...options,owner:randomBytes(16).toString("hex"),timeoutMs})):await acquireFreshResourceLeaseV1(options);}
    catch(error){control.signal.throwIfAborted();if(!wait||error instanceof ResourceLeaseTimeoutErrorV1)return undefined;throw error;}
   },
   retire:async()=>{

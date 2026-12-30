@@ -1,0 +1,5 @@
+{
+  "variant": "trinity-rewriting",
+  "pluginId": "trinity",
+  "app": "s.trinity.rewriting@1/*#editor"
+}

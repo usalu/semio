@@ -1,0 +1,50 @@
+{
+  "codecOwner": null,
+  "artifacts": [
+    {
+      "kind": "s.wfc.bitmap",
+      "schema": "s.wfc.bitmap",
+      "version": 1,
+      "apps": [
+        "s.wfc.bitmap@1/*#editor",
+        "s.wfc.bitmap@1/*#viewer"
+      ]
+    },
+    {
+      "kind": "s.wfc.grid2d",
+      "schema": "s.wfc.grid2d",
+      "version": 1,
+      "apps": [
+        "s.wfc.grid2d@1/*#editor",
+        "s.wfc.grid2d@1/*#viewer"
+      ]
+    },
+    {
+      "kind": "s.wfc.wfc2d",
+      "schema": "s.wfc.wfc2d",
+      "version": 1,
+      "apps": [
+        "s.wfc.wfc2d@1/*#editor",
+        "s.wfc.wfc2d@1/*#viewer"
+      ]
+    },
+    {
+      "kind": "s.wfc.grid3d",
+      "schema": "s.wfc.grid3d",
+      "version": 1,
+      "apps": [
+        "s.wfc.grid3d@1/*#editor",
+        "s.wfc.grid3d@1/*#viewer"
+      ]
+    },
+    {
+      "kind": "s.wfc.wfc3d",
+      "schema": "s.wfc.wfc3d",
+      "version": 1,
+      "apps": [
+        "s.wfc.wfc3d@1/*#editor",
+        "s.wfc.wfc3d@1/*#viewer"
+      ]
+    }
+  ]
+}

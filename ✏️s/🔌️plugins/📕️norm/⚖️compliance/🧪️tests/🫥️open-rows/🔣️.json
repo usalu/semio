@@ -1,0 +1,11 @@
+{
+  "cases": [
+    { "id": "open-after-a-comparison-with-a-value", "operation": "utilization", "computed": 0.8, "limit": 1.0, "status": "unverifiedBasis", "rated": 0.8 },
+    { "id": "open-zero-demand", "operation": "utilization", "computed": 0.0, "limit": 1.0, "status": "unverifiedBasis", "rated": null },
+    { "id": "open-after-a-recorded-zero-under-a-minimum", "operation": "minimum", "computed": 0.0, "limit": 5.0, "status": "unverifiedBasis", "rated": 1000000.0 },
+    { "id": "open-information-after-a-comparison", "operation": "utilizationThenInformative", "computed": 0.8, "limit": 1.0, "status": "unverifiedBasis", "rated": null },
+    { "id": "open-information-beside-a-comparison-value", "operation": "beside", "computed": 0.8, "limit": 1.0, "status": "unverifiedBasis", "rated": null },
+    { "id": "information-beside-a-comparison-value", "operation": "beside", "computed": 0.8, "limit": 1.0, "status": "info", "rated": null },
+    { "id": "proven-zero-demand", "operation": "utilization", "computed": 0.0, "limit": 5.0, "status": "pass", "rated": 0.0 }
+  ]
+}

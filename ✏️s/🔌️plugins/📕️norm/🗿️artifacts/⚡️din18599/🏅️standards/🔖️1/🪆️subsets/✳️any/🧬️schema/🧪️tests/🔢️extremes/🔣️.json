@@ -1,0 +1,30 @@
+{
+  "counts": [
+    {
+      "each": 0,
+      "twoZones": 0,
+      "refused": false
+    },
+    {
+      "each": 1,
+      "twoZones": 2,
+      "refused": false
+    },
+    {
+      "each": 1000000000,
+      "twoZones": 2000000000,
+      "refused": true
+    },
+    {
+      "each": 4294967295,
+      "twoZones": 8589934590,
+      "refused": true
+    }
+  ],
+  "sizes": [
+    0.0,
+    -1.0,
+    1.0,
+    1000000000.0
+  ]
+}

@@ -26,6 +26,7 @@ name = "installed_wake_retirement"
 path = "../../🧪️wake/🦀️.rs"
 
 [dependencies]
+semio-framework-job-payload = { path = "../../../../../../../🔨️modules/🧵️job/📬️outcome/📦️builder/📦️packages/🦀️rust" }
 semio-framework-value-paged-list = { path = "../../../../../../../🔨️modules/🌱️value/📋️list/📦️packages/🦀️rust" }
 semio-os-dsl = { path = "../../../../🗣️dsl/📦️packages/🦀️rust" }
 semio-os-spr = { path = "../../../../📡️spr/📦️packages/🦀️rust" }

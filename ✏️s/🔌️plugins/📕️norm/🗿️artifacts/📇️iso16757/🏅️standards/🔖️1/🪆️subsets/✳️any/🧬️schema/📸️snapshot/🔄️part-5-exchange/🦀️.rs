@@ -19,6 +19,19 @@ pub enum ExchangeProcess {
     ExchangeSystemModel,
 }
 
+impl ExchangeProcess {
+    /// 🗣️ The English and German words of the process, as the editor labels it.
+    pub fn words(self) -> (&'static str, &'static str) {
+        match self {
+            Self::CreateFromDictionary => ("Create from dictionary", "Aus Merkmalsverzeichnis erstellen"),
+            Self::ProvideCatalogue => ("Provide catalogue", "Katalog bereitstellen"),
+            Self::DetermineProduct => ("Determine product", "Produkt bestimmen"),
+            Self::IntegrateIntoSystem => ("Integrate into system", "In System einbinden"),
+            Self::ExchangeSystemModel => ("Exchange system model", "Systemmodell austauschen"),
+        }
+    }
+}
+
 /// 🔢️ Part number rule.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -79,19 +92,32 @@ pub enum ScriptError {
     Timeout(u64),
     RecursionLimit(u32),
     StepLimit(u32),
+    TooLong(usize),
+    ForbiddenConstruct,
+    DivisionByZero,
     InvalidExpression(String),
     MissingInput(String),
 }
 
+impl ScriptError {
+    /// 🗣️ The cause in English and German, as a part of a sentence.
+    pub fn words(&self) -> (String, String) {
+        match self {
+            Self::Timeout(milliseconds) => (format!("not finished after {milliseconds} ms"), format!("nach {milliseconds} ms nicht fertig")),
+            Self::RecursionLimit(limit) => (format!("nested deeper than the limit of {limit}"), format!("tiefer verschachtelt als die Grenze von {limit}")),
+            Self::StepLimit(limit) => (format!("more steps than the limit of {limit}"), format!("mehr Schritte als die Grenze von {limit}")),
+            Self::TooLong(bytes) => (format!("longer than {bytes} bytes"), format!("länger als {bytes} Byte")),
+            Self::ForbiddenConstruct => ("a file, network or import call".into(), "ein Datei-, Netz- oder Importaufruf".into()),
+            Self::DivisionByZero => ("division by zero".into(), "Division durch null".into()),
+            Self::InvalidExpression(expression) => (format!("'{expression}' is neither a number, an input nor a calculation"), format!("'{expression}' ist weder Zahl noch Eingabe noch Rechnung")),
+            Self::MissingInput(input) => (format!("the input '{input}' is missing"), format!("die Eingabe '{input}' fehlt")),
+        }
+    }
+}
+
 impl std::fmt::Display for ScriptError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Timeout(milliseconds) => write!(formatter, "timeout after {milliseconds} ms"),
-            Self::RecursionLimit(limit) => write!(formatter, "recursion limit {limit} exceeded"),
-            Self::StepLimit(limit) => write!(formatter, "step limit {limit} exceeded"),
-            Self::InvalidExpression(expression) => write!(formatter, "invalid expression: {expression}"),
-            Self::MissingInput(input) => write!(formatter, "missing input: {input}"),
-        }
+        formatter.write_str(&self.words().0)
     }
 }
 

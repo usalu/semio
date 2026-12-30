@@ -50,14 +50,14 @@ async fn every_texture_edit_is_one_exactly_undoable_step_that_keeps_topology_and
     one_edit_one_undo(&mut app, typed(Some(0.125), None, None)).await;
     one_edit_one_undo(&mut app, typed(None, Some(90.0), None)).await;
     one_edit_one_undo(&mut app, typed(None, None, Some("u"))).await;
-    one_edit_one_undo(&mut app, LowpolyCommand::ProjectUv(uv::project_uv::ProjectUv { kind: Some("z".into()) })).await;
+    one_edit_one_undo(&mut app, LowpolyCommand::ProjectUv(uv::project_uv::ProjectUv { kind: Some("z".into()), model_window_id: None })).await;
 }
 
 #[semio_framework_async_macros::async_test]
 async fn a_transform_without_values_and_an_unknown_projection_are_refused() {
     let mut app = app_with_registry().await;
     assert!(!dispatch_refused(&mut app, typed(None, None, None)).await.is_empty());
-    assert!(!dispatch_refused(&mut app, LowpolyCommand::ProjectUv(uv::project_uv::ProjectUv { kind: Some("torus".into()) })).await.is_empty());
+    assert!(!dispatch_refused(&mut app, LowpolyCommand::ProjectUv(uv::project_uv::ProjectUv { kind: Some("torus".into()), model_window_id: None })).await.is_empty());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -68,9 +68,9 @@ async fn a_box_drag_selects_and_a_move_drag_previews_then_commits_once() {
     let config = LowpolyConfig::default();
     let selection = LowpolySelection::default();
     let sample = |utility: &str, down: bool, up: bool, point: [f32; 2]| UvPointer { window: "uv".into(), utility: utility.into(), down, up, points: vec![point], ..Default::default() };
-    let start = uv::pointer(&sample("uvSelect", true, false, [-200.0, -200.0]), &object, &config, &selection, "face", None).expect("press").drag.flatten().expect("an open box");
-    let wide = uv::pointer(&sample("uvSelect", false, false, [200.0, 200.0]), &object, &config, &selection, "face", Some(&start)).expect("move").drag.flatten().expect("an open box");
-    let done = uv::pointer(&sample("uvSelect", false, true, [200.0, 200.0]), &object, &config, &selection, "face", Some(&wide)).expect("release");
+    let start = uv::pointer(&sample("uvSelect", true, false, [-200.0, -200.0]), &object, &config, &Default::default(), &selection, "face", None).expect("press").drag.flatten().expect("an open box");
+    let wide = uv::pointer(&sample("uvSelect", false, false, [200.0, 200.0]), &object, &config, &Default::default(), &selection, "face", Some(&start)).expect("move").drag.flatten().expect("an open box");
+    let done = uv::pointer(&sample("uvSelect", false, true, [200.0, 200.0]), &object, &config, &Default::default(), &selection, "face", Some(&wide)).expect("release");
     assert_eq!(done.drag, Some(None));
     assert_eq!(done.emit.effects.len(), 1);
     assert!(done.emit.artifact_mutations.is_empty());
@@ -80,13 +80,13 @@ async fn a_box_drag_selects_and_a_move_drag_previews_then_commits_once() {
     let corner = mesh.halfedge.face_halfedge_ids(semio_framework_3d::mesh::FaceId(0)).expect("face")[0];
     let centre = mesh.halfedge.uv_centre(&mesh.halfedge.face_halfedge_ids(semio_framework_3d::mesh::FaceId(0)).expect("face")).expect("centre");
     let world = [(centre[0] - 0.5) * 256.0, (0.5 - centre[1]) * 256.0];
-    let press = uv::pointer(&sample("uvMove", true, false, world), &object, &config, &selected, "face", None).expect("press").drag.flatten().expect("a drag");
+    let press = uv::pointer(&sample("uvMove", true, false, world), &object, &config, &Default::default(), &selected, "face", None).expect("press").drag.flatten().expect("a drag");
     assert!(press.corners.contains(&corner));
-    let preview = uv::pointer(&sample("uvMove", false, false, [world[0] + 16.0, world[1]]), &object, &config, &selected, "face", Some(&press)).expect("move");
+    let preview = uv::pointer(&sample("uvMove", false, false, [world[0] + 16.0, world[1]]), &object, &config, &Default::default(), &selected, "face", Some(&press)).expect("move");
     assert!(preview.emit.artifact_mutations.is_empty());
     let held = preview.drag.flatten().expect("a drag");
     assert!(held.leaf.is_some());
-    let release = uv::pointer(&sample("uvMove", false, true, [world[0] + 16.0, world[1]]), &object, &config, &selected, "face", Some(&held)).expect("release");
+    let release = uv::pointer(&sample("uvMove", false, true, [world[0] + 16.0, world[1]]), &object, &config, &Default::default(), &selected, "face", Some(&held)).expect("release");
     assert_eq!(release.drag, Some(None));
     assert_eq!(release.emit.artifact_mutations.len(), 1);
 }

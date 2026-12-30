@@ -18,6 +18,10 @@ pub use semio_s_artifact_norm_en1992_checks_core::*;
 pub mod section_resistance;
 pub use section_resistance::*;
 
+#[path = "../🧭️member-sections/🦀️.rs"]
+pub mod member_sections;
+pub use member_sections::*;
+
 #[path = "../✂️shear-torsion/🦀️.rs"]
 pub mod shear_torsion;
 pub use shear_torsion::*;

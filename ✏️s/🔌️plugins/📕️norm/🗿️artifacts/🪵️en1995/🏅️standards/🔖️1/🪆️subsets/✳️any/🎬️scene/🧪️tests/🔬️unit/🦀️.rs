@@ -1,11 +1,12 @@
 use super::*;
-use scene::projection_kit::test_support::{revision, entity, assert_handle_laws};
+use scene::projection_kit::test_support::{revision, entity, assert_handle_laws, assert_scene_laws};
 use model::{CutoutFace, CutoutKind, LayerOrientation, MemberRole, SupportType, TaperKind, TensionSide};
 use scene::{canonical_json, Validate};
 use std::collections::BTreeSet;
 
-fn report_of(document: &En1995Snapshot) -> CheckReport {
-    schema::checks::timber::evaluate_structure(document)
+/// 🧾️ The report as the product files it: the units of the document, every check under its owner.
+pub(super) fn report_of(document: &En1995Snapshot) -> CheckReport {
+    norm::incremental_evaluation::evaluate_units::<schema::checks::timber::En1995Units>(document)
 }
 
 fn scene_of(document: &En1995Snapshot, placements: &[Placement]) -> (StructuralScene, CheckReport) {
@@ -43,6 +44,69 @@ fn the_scene_of_every_fixture_validates() {
         assert_eq!(scene.validate(), Ok(()), "violations");
         assert_eq!(scene.schema, scene::SCENE_SCHEMA_ID);
     }
+}
+
+/// 🚢️ Every document that ships: a new one, the full showcase, the demo documents, an emptied one and all stored examples.
+fn shipped() -> Vec<(String, En1995Snapshot)> {
+    let folder = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧪️tests/🧫️fixtures/🚦️check-outcome"));
+    let mut examples: Vec<_> = std::fs::read_dir(folder).expect("the stored examples").map(|entry| entry.expect("an example").path()).filter(|path| path.join("🔣️.json").is_file()).collect();
+    examples.sort();
+    assert!(examples.len() >= 42, "{} stored examples", examples.len());
+    let stored = examples.into_iter().map(|path| (path.display().to_string(), serde_json::from_slice(&std::fs::read(path.join("🔣️.json")).expect("a stored example")).expect("the stored example decodes")));
+    let named = [
+        ("new", En1995Snapshot::default()),
+        ("showcase", En1995Snapshot::full_showcase()),
+        ("entity demo", schema::checks::timber::entity_demo_document()),
+        ("catalogue demo", schema::checks::timber::catalogue_demo_document()),
+        ("emptied", En1995Snapshot::empty(semio_s_plugin_norm_compliance::AnnexChoice::De)),
+    ];
+    let built = fixtures().into_iter().chain([burning()]).enumerate().map(|(index, document)| (format!("fixture {index}"), document));
+    named.into_iter().map(|(name, document)| (name.to_owned(), document)).chain(built).chain(stored).collect()
+}
+
+/// 🚨️ The refusal the live scene of `document` carries, or a live scene with another number of entities than the plain one.
+fn refusal_of(document: &En1995Snapshot, report: &CheckReport) -> Option<String> {
+    let live = live_scene_of(document, report);
+    let whole = project(&SceneInput { document, report, placements: &scene::projection_kit::placements_of(document), revision: revision() });
+    if live.annotations.iter().any(|note| note.id() == scene::projection::refusal::REFUSAL_NOTE_ID) {
+        return Some(live.description.en);
+    }
+    (live.entities.len() != whole.entities.len()).then(|| format!("{} live and {} plain entities", live.entities.len(), whole.entities.len()))
+}
+
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    let found: Vec<String> = shipped().iter().filter_map(|(name, document)| refusal_of(document, &report_of(document)).map(|said| format!("{name}: {said}"))).collect();
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+/// 🧯️ No number of the showcase set to zero or to its negative makes the live scene refuse the drawing.
+#[test]
+fn a_zero_or_a_negative_number_never_refuses_the_live_scene() {
+    fn numbers(at: &str, value: &serde_json::Value, out: &mut Vec<(String, f64)>) {
+        match value {
+            serde_json::Value::Object(map) => map.iter().for_each(|(key, child)| numbers(&format!("{at}/{key}"), child, out)),
+            serde_json::Value::Array(items) => items.iter().enumerate().for_each(|(index, child)| numbers(&format!("{at}/{index}"), child, out)),
+            serde_json::Value::Number(number) => out.push((at.to_owned(), number.as_f64().expect("a number"))),
+            _ => {}
+        }
+    }
+    let showcase = En1995Snapshot::full_showcase();
+    let report = report_of(&showcase);
+    let tree = serde_json::to_value(&showcase).expect("JSON");
+    let (mut leaves, mut found, mut drawn) = (Vec::new(), Vec::new(), 0);
+    numbers("", &tree, &mut leaves);
+    for (at, value) in leaves {
+        for other in [serde_json::json!(0), serde_json::json!(-value.abs())] {
+            let mut changed = tree.clone();
+            *changed.pointer_mut(&at).expect("the number") = other.clone();
+            let Ok(document) = serde_json::from_value::<En1995Snapshot>(changed) else { continue };
+            drawn += 1;
+            found.extend(refusal_of(&document, &report).map(|said| format!("{at} = {other}: {}", said.split("incomplete. ").last().unwrap_or_default())));
+        }
+    }
+    assert!(drawn > 200, "{drawn} documents");
+    assert!(found.is_empty(), "{} of {drawn}:\n{}", found.len(), found.join("; "));
 }
 
 #[test]
@@ -127,14 +191,10 @@ fn utilisation_colouring_follows_the_governing_check() {
     let (scene, report) = scene_of(&compliant(), &[]);
     let member = entity(&scene, "beam-B1");
     let binding = member.utilisation.as_ref().expect("binding");
-    let severity = |c: &norm::CheckResult| match c.status {
-        norm::CheckStatus::Fail => 3,
-        norm::CheckStatus::Warning | norm::CheckStatus::UnverifiedBasis => 2,
-        _ => 1,
-    };
-    let governing = report.checks.iter().filter(|c| !matches!(c.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info) && c.subject.entity_id == "beam-B1" && c.utilization.is_finite()).max_by(|a, b| severity(*a).cmp(&severity(*b)).then(a.utilization.total_cmp(&b.utilization))).expect("a governing check");
+    let governing = norm::governing_check(report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.subject.entity_id == "beam-B1" && c.utilization.is_finite())).expect("a governing check");
     let expected = governing.utilization.max(0.0);
-    assert!((binding.ratio - expected).abs() < 1e-12, "the binding {} = {} against the governing check {} = {expected}", binding.check_id, binding.ratio, governing.id);
+    let ratio = binding.ratio.expect("rated");
+    assert!((ratio - expected).abs() < 1e-12, "the binding {} = {} against the governing check {} = {expected}", binding.check_id, ratio, governing.id);
     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
 }
 
@@ -232,6 +292,9 @@ fn a_connection_projects_layers_a_fastener_grid_zones_and_a_group() {
     assert_eq!(bolts.diameter, c.diameter_m);
     assert!(matches!(bolts.kind, scene::FastenerKind::Bolt { .. }));
     assert_eq!(g.per_row * g.rows, c.number);
+    let mut odd = c.clone();
+    odd.number = 7;
+    assert_eq!((facts::grid(&odd).per_row, odd.rows), (3, 2), "the fastener that fills no row is not drawn as counted");
     assert!(matches!(entity(&scene, "conn-C1:layer-0").geometry, scene::Geometry::Solid(_)));
     assert!(matches!(entity(&scene, "conn-C1:zone-a1").geometry, scene::Geometry::Surface(_)));
     let scene::Geometry::Group { members } = &entity(&scene, "conn-C1").geometry else { panic!("group") };
@@ -523,12 +586,26 @@ fn the_independent_oracle_agrees() {
     assert!(verdict.contains("\"ok\": true"), "oracle verdict: {verdict}");
 }
 
-#[test]
-fn projecting_a_thousand_members_stays_interactive() {
+/// 🏢️ A building with a thousand beams.
+fn thousand_members() -> En1995Snapshot {
     let mut document = compliant();
     let template = document.members[0].clone();
     document.members = (0..1000).map(|i| model::TimberMember { id: format!("m{i}"), ..template.clone() }).collect();
     document.connections.clear();
+    document
+}
+
+#[test]
+fn a_thousand_members_project_to_a_lawful_scene() {
+    let scene = project(&SceneInput { document: &thousand_members(), report: &CheckReport::default(), placements: &[], revision: revision() });
+    assert!(scene.entities.len() >= 1000);
+    assert_scene_laws(&scene);
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "latency gate: the 2.0 s budget of projecting a thousand members holds for a release build; run it there by name")]
+fn projecting_a_thousand_members_stays_interactive() {
+    let document = thousand_members();
     let report = CheckReport::default();
     let started = std::time::Instant::now();
     let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
@@ -604,7 +681,7 @@ fn compliant_scene_has_no_fire_track() -> bool {
 #[test]
 fn catalogue_cases_are_drawn_bound_and_editable() {
     let mut document = compliant();
-    document.cases.push(model::CaseRow { id: "case-t45".into(), label_en: "Notched support".into(), label_de: "Ausgeklinktes Auflager".into(), entry_id: "T-45".into(), numbers: ["v_d:20000", "b:120", "h:240", "h_ef:180", "x:30", "sc:1"].iter().map(|s| { let (k, v) = s.split_once(':').unwrap(); model::CaseNumber { id: k.into(), value: v.parse().unwrap() } }).collect(), texts: vec![model::CaseText { id: "class".into(), value: "C24".into() }] });
+    document.cases.push(model::CaseRow { id: "case-t45".into(), label_en: "Notched support".into(), label_de: "Ausgeklinktes Auflager".into(), entry_id: "T-45".into(), numbers: ["v_d:20000", "b:120", "h:240", "h_ef:180", "x:30", "incl:0", "sc:1"].iter().map(|s| { let (k, v) = s.split_once(':').unwrap(); model::CaseNumber { id: k.into(), value: v.parse().unwrap() } }).collect(), texts: vec![model::CaseText { id: "class".into(), value: "C24".into() }, model::CaseText { id: "duration".into(), value: "medium".into() }, model::CaseText { id: "situation".into(), value: "persistent".into() }, model::CaseText { id: "side".into(), value: "support".into() }] });
     document.cases.push(model::CaseRow { id: "case-t71".into(), label_en: "Bolt".into(), label_de: "Bolzen".into(), entry_id: "T-71".into(), numbers: ["d:12", "t1:60", "t2:60", "f_u:400", "sc:1"].iter().map(|s| { let (k, v) = s.split_once(':').unwrap(); model::CaseNumber { id: k.into(), value: v.parse().unwrap() } }).collect(), texts: vec![model::CaseText { id: "class".into(), value: "C24".into() }, model::CaseText { id: "duration".into(), value: "medium".into() }] });
     let (scene, report) = scene_of(&document, &[]);
     assert_eq!(scene.validate(), Ok(()));
@@ -632,7 +709,7 @@ fn the_n_ef_diagram_reproduces_the_effective_number_and_drags_the_fastener_count
     assert_eq!(diagram.validate(), Ok(()));
     let g = facts::grid(connection);
     let marker = &diagram.markers[0];
-    let expected = schema::checks::timber::n_ef_value(facts::fastener_kind(connection), f64::from(g.per_row), g.a1 * 1e3, connection.diameter_m * 1e3, 0.0, false);
+    let expected = schema::checks::timber::n_ef_value(facts::fastener_kind(connection), f64::from(g.per_row), g.a1 * 1e3, connection.diameter_m * 1e3, facts::load_angle_deg(connection));
     assert!((marker.at.y - expected).abs() < 1e-12 && marker.at.y <= f64::from(g.per_row) + 1e-12);
     let binding = marker.binding.as_ref().expect("binding");
     assert_eq!(binding.path, format!("connections[id={}].number", connection.id));
@@ -649,6 +726,7 @@ fn the_connection_carries_a_splitting_plane_and_a_row_shear_block() {
     assert!(matches!(plane.geometry, scene::Geometry::Surface(_)));
     let block = entity(&scene, &format!("{}:{}", connection.id, connections::BLOCK_TAG));
     assert!(matches!(block.geometry, scene::Geometry::Solid(_)));
+    assert!([plane, block].iter().all(|part| part.utilisation.is_none() && part.accessible_detail.en.contains("not verified") && part.accessible_detail.de.contains("nicht nachgewiesen")), "a picture of a check that is not made carries no ratio");
 }
 
 fn case_of(id: &str, entry: &str, numbers: &[(&str, f64)], texts: &[(&str, &str)]) -> model::CaseRow {
@@ -660,11 +738,11 @@ fn domain_cases_get_their_real_geometry_diagrams_and_motion() {
     let mut document = compliant();
     document.cases = vec![
         case_of("tap", "T-30", &[("m_d", 60e6), ("b", 140.0), ("h", 500.0), ("alpha_deg", 6.0), ("sc", 1.0)], &[("class", "GL28h"), ("duration", "medium"), ("side", "compression")]),
-        case_of("apx", "T-31", &[("m_ap", 120e6), ("b", 160.0), ("h_ap", 900.0), ("r_in", 12000.0), ("t_lam", 33.0), ("alpha_ap_deg", 10.0), ("sc", 1.0)], &[("class", "GL28h"), ("duration", "medium")]),
-        case_of("clt", "T-97", &[("n_layers", 3.0), ("t1", 30.0), ("o1", 1.0), ("t2", 40.0), ("o2", 0.0), ("t3", 30.0), ("o3", 1.0), ("l", 4000.0), ("g_r", 50.0)], &[("class", "CLT100")]),
-        case_of("fire", "T-101", &[("b", 200.0), ("h", 400.0), ("t_req", 60.0), ("m_fi", 60e6), ("sc", 1.0)], &[("class", "GL28h")]),
+        case_of("apx", "T-31", &[("m_ap", 120e6), ("b", 160.0), ("h_ap", 900.0), ("r_in", 12000.0), ("t_lam", 33.0), ("alpha_ap_deg", 10.0), ("sc", 1.0)], &[("class", "GL28h"), ("duration", "medium"), ("situation", "persistent")]),
+        case_of("clt", "T-97", &[("n_layers", 3.0), ("t1", 30.0), ("o1", 1.0), ("t2", 40.0), ("o2", 0.0), ("t3", 30.0), ("o3", 1.0), ("l", 4000.0), ("m_d", 0.0), ("v_d", 0.0), ("g_r", 50.0), ("sc", 1.0), ("f_r_k", 1.0), ("f_v_clt_k", 5.0)], &[("class", "CLT100"), ("duration", "medium")]),
+        case_of("fire", "T-101", &[("b", 200.0), ("h", 400.0), ("t_req", 60.0), ("m_fi", 60e6), ("face_top", 0.0), ("sc", 1.0), ("face_left", 1.0), ("face_right", 1.0), ("face_bottom", 1.0)], &[("class", "GL28h")]),
         case_of("floor", "T-63", &[("span_m", 4.5), ("ei_l", 12.5e6), ("mass_kg_m2", 150.0)], &[("class", "C24")]),
-        case_of("pat", "T-71", &[("d", 12.0), ("t1", 60.0), ("t2", 60.0), ("f_u", 400.0), ("sc", 1.0), ("px1", 84.0), ("py1", 36.0), ("px2", 168.0), ("py2", 72.0), ("px3", 252.0), ("py3", 36.0)], &[("class", "C24"), ("duration", "medium")]),
+        case_of("pat", "T-71", &[("d", 12.0), ("t1", 60.0), ("t2", 60.0), ("f_u", 400.0), ("alpha1_deg", 0.0), ("alpha2_deg", 0.0), ("sc", 1.0), ("px1", 84.0), ("py1", 36.0), ("px2", 168.0), ("py2", 72.0), ("px3", 252.0), ("py3", 36.0), ("n_ef", 1.0)], &[("class", "C24"), ("duration", "medium"), ("kind", "dowel"), ("panel", "timber"), ("wood", "softwood"), ("panel_2", "timber"), ("class_2", "C24")]),
     ];
     document.fasteners = with_entities().fasteners;
     document.fasteners[0].positions = ["p1:0.084:0.036", "p2:0.168:0.072", "p3:0.252:0.036"].iter().map(|s| { let f: Vec<&str> = s.split(':').collect(); model::FastenerPosition { id: f[0].into(), x_m: f[1].parse().unwrap(), y_m: f[2].parse().unwrap() } }).collect();
@@ -695,7 +773,7 @@ fn domain_cases_get_their_real_geometry_diagrams_and_motion() {
 #[test]
 fn clt_layers_are_hatched_along_or_across_the_span_by_their_orientation() {
     let mut document = compliant();
-    document.cases = vec![case_of("clt", "T-97", &[("n_layers", 3.0), ("t1", 30.0), ("o1", 1.0), ("t2", 40.0), ("o2", 0.0), ("t3", 30.0), ("o3", 1.0), ("l", 4000.0), ("g_r", 50.0)], &[("class", "CLT100")])];
+    document.cases = vec![case_of("clt", "T-97", &[("n_layers", 3.0), ("t1", 30.0), ("o1", 1.0), ("t2", 40.0), ("o2", 0.0), ("t3", 30.0), ("o3", 1.0), ("l", 4000.0), ("m_d", 0.0), ("v_d", 0.0), ("g_r", 50.0), ("sc", 1.0), ("f_r_k", 1.0), ("f_v_clt_k", 5.0)], &[("class", "CLT100"), ("duration", "medium")])];
     let report = report_of(&document);
     let layup = diagrams(&document, &report, None).into_iter().find(|d| d.id == "case-layup:clt").expect("layup");
     let hatches: Vec<_> = layup.series.iter().filter_map(|s| match s { scene::Series::Polygon { hatch, .. } => Some(*hatch), _ => None }).collect();
@@ -712,7 +790,7 @@ fn frame_conventions_of_prism_laminate_and_point_patterns_hold() {
     let mut document = compliant();
     document.cases = vec![
         case_of("apx", "T-31", &[("b", 160.0), ("h_ap", 900.0), ("r_in", 12000.0), ("alpha_ap_deg", 10.0)], &[("class", "GL28h")]),
-        case_of("clt", "T-97", &[("n_layers", 2.0), ("t1", 30.0), ("o1", 1.0), ("t2", 40.0), ("o2", 0.0), ("l", 4000.0)], &[("class", "CLT100")]),
+        case_of("clt", "T-97", &[("n_layers", 2.0), ("t1", 30.0), ("o1", 1.0), ("t2", 40.0), ("o2", 0.0), ("l", 4000.0), ("sc", 1.0)], &[("class", "CLT100"), ("duration", "medium")]),
     ];
     document.fasteners = with_entities().fasteners;
     document.fasteners[0].positions = vec![model::FastenerPosition { id: "p1".into(), x_m: 0.084, y_m: 0.036 }, model::FastenerPosition { id: "p2".into(), x_m: 0.168, y_m: 0.072 }];
@@ -820,11 +898,11 @@ fn special_document() -> En1995Snapshot {
     document.cases = vec![
         case_of("jb", "T-90", &[("a1", 4800.0), ("i1", 5.12e6), ("e1", 11000.0), ("h1", 40.0), ("s1", 100.0), ("a2", 9600.0), ("i2", 5.12e6), ("e2", 11000.0), ("h2", 80.0), ("k", 2000.0), ("l", 5000.0), ("m_d", 8e6), ("q_d", 0.1)], &[]),
         case_of("sc", "T-93", &[("lef", 3000.0), ("i_tot", 40.0), ("l1", 600.0), ("i1", 14.0), ("n_parts", 2.0), ("n_c", 60000.0), ("area", 30000.0), ("sc", 1.0)], &[("class", "GL24h"), ("joint", "nailed")]),
-        case_of("rp", "T-106", &[("b", 200.0), ("h", 400.0), ("t_req", 60.0), ("m_fi", 60e6), ("sc", 1.0)], &[("class", "GL28h")]),
-        case_of("cf", "T-107", &[("n_layers", 5.0), ("t1", 30.0), ("o1", 1.0), ("t2", 30.0), ("o2", 0.0), ("t3", 30.0), ("o3", 1.0), ("t4", 30.0), ("o4", 0.0), ("t5", 30.0), ("o5", 1.0), ("t_req", 90.0), ("m_fi", 2000.0)], &[("class", "CLT100")]),
-        case_of("ft", "T-121", &[("ds1", 10.0), ("n1", 1e6), ("ds2", 6.0), ("n2", 4e6), ("sn_a", 12.0), ("sn_b", 4.0), ("years", 50.0)], &[]),
+        case_of("rp", "T-106", &[("b", 200.0), ("h", 400.0), ("t_req", 60.0), ("m_fi", 60e6), ("face_top", 0.0), ("sc", 1.0), ("face_left", 1.0), ("face_right", 1.0), ("face_bottom", 1.0)], &[("class", "GL28h")]),
+        case_of("cf", "T-107", &[("n_layers", 5.0), ("t1", 30.0), ("o1", 1.0), ("t2", 30.0), ("o2", 0.0), ("t3", 30.0), ("o3", 1.0), ("t4", 30.0), ("o4", 0.0), ("t5", 30.0), ("o5", 1.0), ("t_req", 90.0), ("m_fi", 2000.0), ("fall_off", 1.0)], &[("class", "CLT100")]),
+        case_of("ft", "T-121", &[("ds1", 10.0), ("n1", 1e6), ("ds2", 6.0), ("n2", 4e6), ("sn_a", 12.0), ("sn_b", 4.0), ("years", 50.0), ("ds_cut", 0.0)], &[]),
         case_of("dk", "T-122", &[("sigma_p_0", 1.0), ("loss_relax", 0.15), ("loss_creep", 0.25), ("loss_mc", 0.1), ("bar_spacing", 800.0), ("deck_depth", 250.0), ("bar_area", 804.0), ("f_bar_d", 700.0), ("plate_a", 22500.0), ("span_m", 4.0), ("deck_width_m", 1.5)], &[]),
-        case_of("cw", "T-120", &[("span_m", 30.0), ("ei_nm2", 8.5e8), ("mass_kg_m", 800.0), ("zeta", 0.03), ("crowd_density", 0.8), ("deck_width_m", 3.0)], &[("crowd_model", "setra")]),
+        case_of("cw", "T-120", &[("span_m", 30.0), ("ei_nm2", 8.5e8), ("mass_kg_m", 800.0), ("zeta", 0.03), ("crowd_density", 0.8), ("deck_width_m", 3.0)], &[("crowd_model", "setra"), ("comfort", "normal")]),
     ];
     document
 }
@@ -980,7 +1058,7 @@ fn a_member_drag_commits_one_undoable_placement_event_and_reloads_to_the_same_po
 #[test]
 fn the_t106_residual_is_the_exact_char_depth_section_of_the_kernel() {
     let mut document = compliant();
-    document.cases = vec![case_of("rp", "T-106", &[("b", 200.0), ("h", 400.0), ("t_req", 60.0), ("m_fi", 60e6), ("sc", 1.0)], &[("class", "GL28h")])];
+    document.cases = vec![case_of("rp", "T-106", &[("b", 200.0), ("h", 400.0), ("t_req", 60.0), ("m_fi", 60e6), ("face_top", 0.0), ("sc", 1.0), ("face_left", 1.0), ("face_right", 1.0), ("face_bottom", 1.0)], &[("class", "GL28h")])];
     let (scene, _) = scene_of(&document, &[]);
     assert_eq!(scene.validate(), Ok(()));
     let residual = scene.entities.iter().find(|e| e.entity.id == "rp:residual").expect("residual");
@@ -1024,7 +1102,7 @@ fn a_floor_case_with_width_draws_its_plate_mode_with_an_acceleration_heat_map() 
 #[test]
 fn johansen_failure_modes_are_sketched_with_the_governing_mode_highlighted() {
     let mut document = compliant();
-    document.cases = vec![case_of("jt", "T-71", &[("d", 12.0), ("t1", 60.0), ("t2", 60.0), ("f_u", 400.0), ("sc", 1.0)], &[("class", "C24"), ("duration", "medium")])];
+    document.cases = vec![case_of("jt", "T-71", &[("d", 12.0), ("t1", 60.0), ("t2", 60.0), ("f_u", 400.0), ("alpha1_deg", 0.0), ("alpha2_deg", 0.0), ("sc", 1.0), ("n_ef", 1.0)], &[("class", "C24"), ("duration", "medium"), ("kind", "dowel"), ("panel", "timber"), ("wood", "softwood"), ("panel_2", "timber"), ("class_2", "C24")])];
     for diagram in all_diagrams(&document).into_iter().filter(|d| d.id.starts_with("failure-modes:")) {
         assert_eq!(diagram.validate(), Ok(()), "{}", diagram.id);
         assert!(diagram.table_twin.rows() > 0);
@@ -1037,7 +1115,7 @@ fn johansen_failure_modes_are_sketched_with_the_governing_mode_highlighted() {
     }
     let ids: BTreeSet<String> = all_diagrams(&document).into_iter().map(|d| d.id).collect();
     assert!(ids.contains("failure-modes:jt") && ids.contains("failure-modes:conn-C1"));
-    let single = case_of("js", "T-71", &[("d", 12.0), ("t1", 60.0), ("t2", 100.0), ("f_u", 400.0), ("sc", 1.0)], &[("class", "C24"), ("duration", "medium")]);
+    let single = case_of("js", "T-71", &[("d", 12.0), ("t1", 60.0), ("t2", 100.0), ("f_u", 400.0), ("alpha1_deg", 0.0), ("alpha2_deg", 0.0), ("sc", 1.0), ("n_ef", 1.0)], &[("class", "C24"), ("duration", "medium"), ("kind", "dowel"), ("panel", "timber"), ("wood", "softwood"), ("panel_2", "timber"), ("class_2", "C24")]);
     let mut doc = compliant();
     doc.cases = vec![single];
     let letters = all_diagrams(&doc).into_iter().find(|d| d.id == "failure-modes:js").map(|d| d.series.iter().filter(|s| matches!(s, scene::Series::Polyline { id, .. } if id.starts_with("rod-"))).count());
@@ -1051,7 +1129,7 @@ fn with_entities() -> En1995Snapshot {
     d.cutouts.push(Cutout { id: "cutout-1".into(), member_id: "beam-B1".into(), kind: CutoutKind::Notch, face: CutoutFace::Bottom, distance_m: 0.0, length_m: 0.15, depth_m: 0.06, centre_height_m: 0.0, slope: 0.0, rods: 0, rod_resistance_n: 0.0 });
     d.cutouts.push(Cutout { id: "cutout-2".into(), member_id: "beam-B1".into(), kind: CutoutKind::Hole, face: CutoutFace::Bottom, distance_m: 1.0, length_m: 0.05, depth_m: 0.0, centre_height_m: 0.2, slope: 0.0, rods: 0, rod_resistance_n: 0.0 });
     d.fasteners.push(Fastener { id: "fastener-1".into(), connection_id: "conn-C1".into(), member_id: "beam-B1".into(), columns: 4, lines: 2, spacing_parallel_m: 0.08, spacing_perpendicular_m: 0.04, end_distance_m: 0.1, edge_distance_m: 0.04, offset_x_m: 0.1, offset_y_m: 0.05, load_angle_rad: 0.0, positions: Vec::new() });
-    d.panels.push(Panel { id: "panel-1".into(), strength_class: semio_s_artifact_norm_en1995_model::StrengthClass::C24, layers: (1..=5).map(|k| PanelLayer { id: format!("layer-{k}"), thickness_m: 0.04, orientation: if k % 2 == 1 { LayerOrientation::Longitudinal } else { LayerOrientation::Transverse }, grade: "C24".into() }).collect(), span_m: 4.0, width_m: 1.0, load_pa: 5000.0, fire_duration_s: 3600.0 });
+    d.panels.push(Panel { id: "panel-1".into(), strength_class: semio_s_artifact_norm_en1995_model::StrengthClass::C24, service_class: 1, load_duration: semio_s_artifact_norm_en1995_model::LoadDurationClass::Medium, layers: (1..=5).map(|k| PanelLayer { id: format!("layer-{k}"), thickness_m: 0.04, orientation: if k % 2 == 1 { LayerOrientation::Longitudinal } else { LayerOrientation::Transverse }, grade: "C24".into() }).collect(), span_m: 4.0, width_m: 1.0, load_pa: 5000.0, fire_duration_s: 3600.0 });
     d.floors.push(Floor { id: "floor-1".into(), member_id: "beam-B1".into(), span_m: 4.0, width_m: 5.0, joist_spacing_m: 0.625, ei_l_n_m2_per_m: 1.0e6, ei_b_n_m2_per_m: 2.0e5, mass_kg_per_m2: 150.0, damping_ratio: 0.02, permanent_load_pa: 1000.0, imposed_load_pa: 2000.0, psi_2: 0.3 });
     d
 }
@@ -1139,7 +1217,7 @@ fn the_hole_grips_drag_the_position_and_the_diameter_of_the_cutout_in_metres() {
 
 #[test]
 fn a_typed_entity_grip_quantises_in_the_stored_unit_of_its_field() {
-    let document = with_entities();
+    let document = schema::checks::timber::entity_demo_document();
     let grips = handles(&document, &[], &select("diaphragm-1", scene::EntityKind::Group, "diaphragms"));
     let handle = grip(&grips, "diaphragm-1", "b_i");
     let write = &handle.writes[0];
@@ -1401,12 +1479,12 @@ fn component_diagrams_project_the_tapers_notches_diaphragms_trusses_bracings_and
 fn response_curves_project_columns_beams_deflections_bolts_and_claddings_and_their_markers_write_the_case_leaves() {
     let mut document = compliant();
     document.cases = vec![
-        case_of("col", "T-20", &[("b", 100.0), ("h", 100.0), ("lef_y", 3000.0), ("lef_z", 4500.0), ("n_c", 10_000.0)], &[("class", "C24"), ("duration", "medium")]),
-        case_of("ltb", "T-22", &[("b", 120.0), ("h", 400.0), ("lef", 9000.0), ("m_y", 30e6)], &[("class", "C24")]),
-        case_of("def", "T-61", &[("b", 100.0), ("h", 200.0), ("l", 4000.0), ("load_g", 1.5), ("load_q", 2.0), ("k_def", 0.6), ("w_c", 5.0)], &[("class", "C24")]),
-        case_of("emb", "T-70", &[("d", 12.0), ("rho_k1", 350.0), ("f_u", 400.0), ("alpha_deg", 30.0)], &[("kind", "bolt")]),
-        case_of("nail", "T-70", &[("d", 3.0), ("rho_k1", 350.0), ("f_u", 600.0)], &[("kind", "nail")]),
-        case_of("clad", "T-103", &[("h_p", 20.0), ("t_min", 60.0)], &[("class", "C24")]),
+        case_of("col", "T-20", &[("b", 100.0), ("h", 100.0), ("lef_y", 3000.0), ("lef_z", 4500.0), ("n_c", 10_000.0)], &[("class", "C24"), ("duration", "medium"), ("situation", "persistent")]),
+        case_of("ltb", "T-22", &[("b", 120.0), ("h", 400.0), ("lef", 9000.0), ("m_y", 30e6), ("restrained", 0.0)], &[("class", "C24"), ("situation", "persistent")]),
+        case_of("def", "T-61", &[("b", 100.0), ("h", 200.0), ("l", 4000.0), ("load_g", 1.5), ("load_q", 2.0), ("k_def", 0.6), ("psi_2", 0.3), ("w_q2", 0.0), ("w_c", 5.0), ("limit_fin_divisor", 150.0), ("limit_net_divisor", 200.0)], &[("class", "C24"), ("load_case", "udl_ss")]),
+        case_of("emb", "T-70", &[("d", 12.0), ("rho_k1", 350.0), ("f_u", 400.0), ("alpha_deg", 30.0)], &[("kind", "bolt"), ("panel", "timber"), ("wood", "softwood")]),
+        case_of("nail", "T-70", &[("d", 3.0), ("rho_k1", 350.0), ("f_u", 600.0)], &[("kind", "nail"), ("panel", "timber")]),
+        case_of("clad", "T-103", &[("h_p", 20.0), ("t_min", 60.0)], &[("class", "C24"), ("board", "F")]),
     ];
     let all = diagrams(&document, &report_of(&document), None);
     let find = |id: &str| all.iter().find(|d| d.id == id).unwrap_or_else(|| panic!("{id}"));
@@ -1487,4 +1565,320 @@ fn the_basis_badge_follows_the_document_annex_in_the_scene_and_every_diagram() {
         let (scene, report) = scene_of(&document, &[]);
         (scene, diagrams(&document, &report, None))
     });
+}
+
+fn note_of(scene: &StructuralScene, wanted: &str) -> Option<(String, String)> {
+    scene.annotations.iter().find_map(|note| match note {
+        scene::Annotation::Label { id, text, .. } if id == wanted => Some((text.en.clone(), text.de.clone())),
+        _ => None,
+    })
+}
+
+/// ✂️ A connection with more fasteners than a drawing shows is drawn up to the limit and says so; the n_ef curve stays short and keeps the entered count.
+#[test]
+fn a_huge_fastener_grid_is_drawn_up_to_the_limit_and_says_so() {
+    let mut document = compliant();
+    for (number, rows) in [(1_000_000_000, 2), (u32::MAX, 1), (u32::MAX, u32::MAX), (1, u32::MAX)] {
+        (document.connections[0].number, document.connections[0].rows) = (number, rows);
+        let g = facts::grid(&document.connections[0]);
+        assert!(g.rows * g.per_row <= schema::checks::timber::DRAWN_FASTENERS_MAX, "{number} in {rows}: {g:?}");
+        let (scene, _) = scene_of(&document, &[]);
+        let detail = &entity(&scene, "conn-C1:fasteners").accessible_detail;
+        assert_eq!(g.partial().is_some(), detail.en.contains("The drawing shows"), "{}", detail.en);
+        assert_eq!(g.partial().is_some(), detail.de.contains("Die Zeichnung zeigt"), "{}", detail.de);
+        assert!(g.partial().is_some(), "{number} in {rows}");
+        for diagram in all_diagrams(&document) {
+            assert!(diagram.table_twin.columns.iter().all(|column| column.values.len() <= 5000), "{}", diagram.id);
+        }
+    }
+}
+
+/// 🕳️ A connection without a number of fasteners or without a diameter keeps its layers and its grips and says that no fastener is drawn.
+#[test]
+fn a_connection_without_fasteners_stays_visible_and_says_so() {
+    let whole = compliant();
+    for clear in [|c: &mut model::TimberConnection| (c.number, c.rows) = (0, 0), |c: &mut model::TimberConnection| c.diameter_m = 0.0] {
+        let mut document = whole.clone();
+        clear(&mut document.connections[0]);
+        let (scene, _) = scene_of(&document, &[]);
+        assert_eq!(scene.validate(), Ok(()));
+        let group = entity(&scene, "conn-C1");
+        assert!(group.accessible_detail.en.starts_with("No fastener is drawn") && group.accessible_detail.de.starts_with("Kein Verbindungsmittel gezeichnet"), "{:?}", group.accessible_detail);
+        assert!(group.handles.iter().any(|h| h.ends_with(":number")) && group.handles.iter().any(|h| h.ends_with(":diameter")));
+        assert!(scene.entities.iter().any(|e| e.entity.id == "conn-C1:layer-0") && scene.entities.iter().all(|e| e.entity.id != "conn-C1:fasteners"));
+    }
+}
+
+#[path = "../../../🧬️schema/🧪️tests/🗣️german-text/🦀️.rs"]
+mod german_text;
+
+/// 🗣️ Every German text of the scenes and diagrams has a decimal comma, no English word and no stored choice.
+#[test]
+fn every_text_of_the_picture_is_written_in_german() {
+    fn collect<'a>(value: &'a serde_json::Value, out: &mut Vec<&'a str>) {
+        match value {
+            serde_json::Value::Object(fields) => {
+                out.extend(fields.get("de").and_then(|text| text.as_str()));
+                fields.values().for_each(|field| collect(field, out));
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|item| collect(item, out)),
+            _ => {}
+        }
+    }
+    /// 📏️ Leaves out the dimension labels of case forms (`<row>:<size>:label` beside the dimension `<row>:<size>`): the shared projection kit writes them and still prints a decimal point.
+    fn without_shared_dimensions(picture: &mut serde_json::Value) {
+        let Some(annotations) = picture.get_mut("annotations").and_then(|list| list.as_array_mut()) else { return };
+        let dimensions: BTreeSet<String> = annotations.iter().filter(|a| a["kind"] == "dimension").filter_map(|a| a["data"]["id"].as_str().map(str::to_owned)).collect();
+        annotations.retain(|a| a["data"]["id"].as_str().and_then(|id| id.strip_suffix(":label")).is_none_or(|id| !dimensions.contains(id)));
+    }
+    let stored = german_text::stored_words();
+    let mut found = BTreeSet::new();
+    for document in fixtures().into_iter().chain([burning(), schema::checks::timber::entity_demo_document(), schema::checks::timber::catalogue_demo_document(), En1995Snapshot::full_showcase()]) {
+        let pictures = all_diagrams(&document).iter().map(canonical_json).chain([canonical_json(&scene_of(&document, &[]).0)]).collect::<Vec<_>>();
+        for picture in &pictures {
+            let (mut value, mut texts): (serde_json::Value, _) = (serde_json::from_str(picture).expect("JSON"), Vec::new());
+            without_shared_dimensions(&mut value);
+            collect(&value, &mut texts);
+            assert!(!texts.is_empty());
+            found.extend(texts.iter().filter_map(|text| german_text::leak(text, &stored).map(|leak| format!("{leak}: {text}"))));
+        }
+    }
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+/// ✂️ More lateral restraints than the scene draws are named, not left out silently.
+#[test]
+fn a_member_with_more_restraints_than_drawn_says_so() {
+    let mut document = compliant();
+    (document.members[0].span_m, document.members[0].lateral_restraint_spacing_m) = (6.0, 1.0);
+    assert_eq!(note_of(&scene_of(&document, &[]).0, "beam-B1:restraints-partial"), None);
+    document.members[0].lateral_restraint_spacing_m = 0.25;
+    let (en, de) = note_of(&scene_of(&document, &[]).0, "beam-B1:restraints-partial").expect("note");
+    assert_eq!((en.as_str(), de.as_str()), ("The drawing shows 12 of 23 lateral restraints.", "Die Zeichnung zeigt 12 von 23 seitlichen Halterungen."));
+}
+
+/// 🔨 A diaphragm with more nails along a panel edge than the scene draws says so, as a catalogue case and as a typed entity; a length beyond every counter ended the scene.
+#[test]
+fn a_diaphragm_of_any_length_is_drawn_with_a_bounded_nail_line_and_says_so() {
+    let nails = |scene: &StructuralScene, id: &str| match &entity(scene, &format!("{id}:fastener-lines")).geometry {
+        scene::Geometry::Fastener(scene::FastenerGeometry { pattern: Some(scene::Pattern::Points { offsets }), .. }) => offsets.len(),
+        other => panic!("{id}: {other:?}"),
+    };
+    for (kind, key) in [("floor", "l_dia"), ("wall", "h"), ("", "l_dia")] {
+        for (length_mm, per_edge, entered) in [(2_500.0, 33, None), (12_000.0, 80, Some("159")), (1e30, 80, Some("18446744073709551615"))] {
+            let mut document = compliant();
+            let texts: &[(&str, &str)] = if kind.is_empty() { &[] } else { &[("kind", kind)] };
+            document.cases = vec![case_of("df", "T-94", &[("b_i", 1200.0), (key, length_mm), ("s", 75.0), ("n_panels", 1.0)], texts)];
+            let (scene, _) = scene_of(&document, &[]);
+            assert_eq!(nails(&scene, "df"), 2 * per_edge, "{kind} {length_mm}");
+            let said = entered.map(|n| (format!("The drawing shows 80 of {n} nails per panel edge."), format!("Die Zeichnung zeigt 80 von {n} Nägeln je Plattenrand.")));
+            assert_eq!(note_of(&scene, "df:partial"), said, "{kind} {length_mm}");
+        }
+    }
+    for kind in [model::DiaphragmKind::Wall, model::DiaphragmKind::Floor] {
+        let mut document = schema::checks::timber::entity_demo_document();
+        let diaphragm = &mut document.diaphragms[0];
+        (diaphragm.kind, diaphragm.wall_height_m, diaphragm.diaphragm_length_m, diaphragm.fastener_spacing_m) = (kind, 1e27, 1e27, 0.075);
+        let (id, panels) = (diaphragm.id.clone(), diaphragm.panels as usize);
+        let (scene, _) = scene_of(&document, &[]);
+        assert_eq!(nails(&scene, &id), 2 * 80 * panels);
+        assert!(note_of(&scene, &format!("{id}:partial")).is_some_and(|(en, de)| en.contains("nails per panel edge") && de.contains("Nägeln je Plattenrand")));
+    }
+}
+
+/// ✂️ The note of a picture that shows `drawn` of `entered` pieces.
+fn partial_note(pieces: &[(u64, u64, &str, &str)]) -> Option<(String, String)> {
+    let said = |sentence: &dyn Fn(&(u64, u64, &str, &str)) -> String| pieces.iter().map(sentence).collect::<Vec<_>>().join(" ");
+    (!pieces.is_empty()).then(|| (said(&|(drawn, entered, en, _)| format!("The drawing shows {drawn} of {entered} {en}.")), said(&|(drawn, entered, _, de)| format!("Die Zeichnung zeigt {drawn} von {entered} {de}."))))
+}
+
+/// ✂️ Boards, prestress bars, persons, spacer levels and interface fasteners beyond the drawn number are named with the number the entered dimensions hold, and a picture that shows all says nothing.
+#[test]
+fn case_pictures_with_more_repeated_pieces_than_drawn_say_so() {
+    let deck = |width: f64, span: f64| case_of("dk", "T-122", &[("deck_width_m", width), ("span_m", span), ("bar_spacing", 800.0), ("deck_depth", 250.0)], &[]);
+    let crowd = |width: f64, span: f64, density: f64| case_of("cw", "T-120", &[("deck_width_m", width), ("span_m", span), ("crowd_density", density), ("ei_nm2", 8.5e8), ("mass_kg_m", 800.0)], &[]);
+    let column = |length: f64| case_of("sc", "T-93", &[("lef", length), ("l1", 600.0), ("n_parts", 2.0), ("area", 30000.0)], &[]);
+    let beam = |length: f64| case_of("jb", "T-90", &[("a1", 4800.0), ("h1", 40.0), ("s1", 100.0), ("a2", 9600.0), ("h2", 80.0), ("l", length)], &[]);
+    let boards = ("laminations of 45 mm (assumed)", "Brettlagen von 45 mm (angenommen)");
+    let bars = ("prestress bars every 800 mm", "Spannstäben alle 800 mm");
+    let levels = ("levels of spacer blocks", "Ebenen mit Distanzhölzern");
+    let fasteners = ("fasteners of part 1", "Verbindungsmitteln von Teil 1");
+    for (case, pieces) in [
+        (deck(1.5, 4.0), vec![]),
+        (deck(4.5, 40.0), vec![(60, 100, boards.0, boards.1), (40, 50, bars.0, bars.1)]),
+        (deck(1.5, 80.0), vec![(40, 100, bars.0, bars.1)]),
+        (crowd(3.0, 30.0, 0.8), vec![]),
+        (crowd(4.0, 50.0, 1.0), vec![(120, 200, "persons", "Personen")]),
+        (column(3_000.0), vec![]),
+        (column(12_000.0), vec![(9, 21, levels.0, levels.1)]),
+        (beam(3_000.0), vec![]),
+        (beam(5_000.0), vec![(40, 50, fasteners.0, fasteners.1)]),
+        (beam(1e30), vec![(40, u64::MAX, fasteners.0, fasteners.1)]),
+        (column(1e30), vec![(9, u64::MAX, levels.0, levels.1)]),
+    ] {
+        let mut document = compliant();
+        let id = format!("{}:partial", case.id);
+        document.cases = vec![case.clone()];
+        assert_eq!(note_of(&scene_of(&document, &[]).0, &id), partial_note(&pieces), "{case:?}");
+    }
+}
+
+/// 🌉️ The numbers in the texts of a crowd and of a fastener row are the entered ones, and the pieces drawn are the ones the note names.
+#[test]
+fn a_crowd_and_a_fastener_row_state_the_entered_number() {
+    let mut document = compliant();
+    document.cases = vec![
+        case_of("cw", "T-120", &[("deck_width_m", 4.0), ("span_m", 50.0), ("crowd_density", 1.0), ("ei_nm2", 8.5e8), ("mass_kg_m", 800.0)], &[]),
+        case_of("jb", "T-90", &[("a1", 4800.0), ("h1", 40.0), ("s1", 100.0), ("a2", 9600.0), ("h2", 80.0), ("l", 5000.0)], &[]),
+        case_of("dk", "T-122", &[("deck_width_m", 4.5), ("span_m", 40.0), ("bar_spacing", 800.0), ("deck_depth", 250.0)], &[]),
+    ];
+    let (scene, _) = scene_of(&document, &[]);
+    let crowd = entity(&scene, "cw:crowd");
+    assert_eq!((crowd.accessible_detail.en.as_str(), crowd.accessible_detail.de.as_str()), ("200 persons, 1.00 persons/m²", "200 Personen, 1,00 Personen/m²"));
+    assert!(matches!(&crowd.geometry, scene::Geometry::Fastener(scene::FastenerGeometry { pattern: Some(scene::Pattern::Grid { nx, ny, .. }), .. }) if nx * ny == 120));
+    let row = entity(&scene, "jb:fasteners-1");
+    assert_eq!((row.accessible_detail.en.as_str(), row.accessible_detail.de.as_str()), ("50 fasteners every 100 mm", "50 Verbindungsmittel alle 100 mm"));
+    assert!(matches!(&row.geometry, scene::Geometry::Fastener(scene::FastenerGeometry { pattern: Some(scene::Pattern::Points { offsets }), .. }) if offsets.len() == 40));
+    assert_eq!(scene.entities.iter().filter(|e| e.entity.id.starts_with("dk:bar")).count(), 40);
+}
+
+/// 🌉️ A typed deck longer and wider than its picture names the boards and bars of the entered deck.
+#[test]
+fn a_typed_deck_larger_than_its_picture_says_what_is_left_out() {
+    let mut document = schema::checks::timber::entity_demo_document();
+    let deck = &mut document.decks[0];
+    (deck.span_m, deck.deck_width_m, deck.lamination_width_m, deck.bar_spacing_m) = (36.0, 9.0, 0.1, 0.8);
+    let pieces = [(60, 90, "laminations of 100 mm", "Brettlagen von 100 mm"), (15, 45, "prestress bars every 800 mm", "Spannstäben alle 800 mm")];
+    assert_eq!(note_of(&scene_of(&document, &[]).0, "deck-1:partial"), partial_note(&pieces));
+    let deck = &mut document.decks[0];
+    (deck.span_m, deck.deck_width_m) = (8.0, 4.0);
+    assert_eq!(note_of(&scene_of(&document, &[]).0, "deck-1:partial"), None);
+}
+
+/// 🏷️ A part longer or wider than its picture states the entered size and names the shortened one, in catalogue cases and typed entities; a part drawn in full states one size.
+#[test]
+fn a_shortened_picture_states_the_entered_size() {
+    let states = |scene: &StructuralScene, id: &str, entered: &str, drawn: Option<&str>| {
+        let detail = &entity(scene, id).accessible_detail;
+        let (en, de) = drawn.map_or_else(|| (entered.to_string(), entered.replace('.', ",")), |drawn| (format!("{entered} (the drawing is shortened to {drawn})"), format!("{} (die Zeichnung ist verkürzt auf {})", entered.replace('.', ","), drawn.replace('.', ","))));
+        assert!(detail.en.starts_with(&en) && detail.de.starts_with(&de), "{id}: {} / {}", detail.en, detail.de);
+        assert_eq!((detail.en.contains("shortened"), detail.de.contains("verkürzt")), (drawn.is_some(), drawn.is_some()), "{id}");
+    };
+    for (length, beam, column, deck) in [
+        (48.0, ("48000 × 120 × 40 mm", None), ("122 × 122 × 48000 mm", None), ("4500 × 48000 × 250 mm", None)),
+        (60.0, ("60000 × 120 × 40 mm", None), ("122 × 122 × 60000 mm", None), ("4500 × 60000 × 250 mm", None)),
+        (72.0, ("72000 × 120 × 40 mm", Some("60000 × 120 × 40 mm")), ("122 × 122 × 72000 mm", Some("122 × 122 × 60000 mm")), ("4500 × 72000 × 250 mm", Some("4500 × 60000 × 250 mm"))),
+        (1e27, ("1.00e27 x 0.12 x 0.04 m", Some("60.00 x 0.12 x 0.04 m")), ("0.122 x 0.122 x 1.00e27 m", Some("0.122 x 0.122 x 60.00 m")), ("4.50 x 1.00e27 x 0.25 m", Some("4.50 x 60.00 x 0.25 m"))),
+    ] {
+        let mut document = compliant();
+        document.cases = vec![
+            case_of("jb", "T-90", &[("a1", 4800.0), ("h1", 40.0), ("s1", 100.0), ("a2", 9600.0), ("h2", 80.0), ("l", length * 1e3)], &[]),
+            case_of("sc", "T-93", &[("lef", length * 1e3), ("l1", 600.0), ("n_parts", 2.0), ("area", 30000.0)], &[]),
+            case_of("dk", "T-122", &[("deck_width_m", 4.5), ("span_m", length), ("bar_spacing", 800.0), ("deck_depth", 250.0)], &[]),
+        ];
+        let (scene, _) = scene_of(&document, &[]);
+        states(&scene, "jb:part1", beam.0, beam.1);
+        states(&scene, "sc:part2", column.0, column.1);
+        states(&scene, "dk", deck.0, deck.1);
+    }
+    let mut document = schema::checks::timber::entity_demo_document();
+    states(&scene_of(&document, &[]).0, "deck-1:laminations", "8000 × 4000 × 250 mm", None);
+    (document.decks[0].span_m, document.decks[0].deck_width_m) = (12.0, 6.0);
+    states(&scene_of(&document, &[]).0, "deck-1:laminations", "12000 × 6000 × 250 mm", None);
+    (document.decks[0].span_m, document.decks[0].deck_width_m) = (36.0, 9.0);
+    states(&scene_of(&document, &[]).0, "deck-1:laminations", "36000 × 9000 × 250 mm", Some("12000 × 6000 × 250 mm"));
+}
+
+/// 🔤️ Every size nobody entered is named as assumed, in catalogue cases and typed entities; a side beyond the picture is stated as entered.
+#[test]
+fn an_assumed_size_is_named_in_the_text_of_its_part() {
+    let mut document = compliant();
+    document.cases = vec![
+        case_of("jb", "T-90", &[("a1", 4800.0), ("h1", 40.0), ("s1", 100.0), ("a2", 9600.0), ("h2", 80.0)], &[]),
+        case_of("sc", "T-93", &[("l1", 600.0), ("n_parts", 2.0)], &[]),
+        case_of("big", "T-93", &[("l1", 600.0), ("lef", 3000.0), ("n_parts", 2.0), ("area", 500_000.0)], &[]),
+        case_of("dk", "T-122", &[("deck_width_m", 1.5), ("span_m", 4.0), ("deck_depth", 250.0)], &[]),
+        case_of("df", "T-94", &[("b_i", 1200.0), ("l_dia", 2500.0), ("n_panels", 1.0)], &[("kind", "floor")]),
+        case_of("tr", "T-95", &[("span", 6000.0), ("height", 900.0), ("bays", 6.0), ("chord_b", 100.0)], &[]),
+        case_of("br", "T-96", &[("n_braced", 2.0), ("l_m", 6.0), ("spacing", 800.0), ("member_b", 100.0), ("member_h", 200.0)], &[]),
+    ];
+    let (scene, _) = scene_of(&document, &[]);
+    let typed = scene_of(&schema::checks::timber::entity_demo_document(), &[]).0;
+    let assumed = |names_en: &str, names_de: &str| (format!("(assumed, not entered: {names_en})"), format!("(angenommen, nicht eingegeben: {names_de})"));
+    for (scene, id, notes) in [
+        (&scene, "jb:part1", Some(assumed("length", "Länge"))),
+        (&scene, "sc:part2", Some(assumed("length, width, height", "Länge, Breite, Höhe"))),
+        (&scene, "sc:spacer0-0", Some(assumed("length, width, height", "Länge, Breite, Höhe"))),
+        (&scene, "dk", None),
+        (&scene, "dk:plate0a", Some(assumed("thickness, length, height", "Dicke, Länge, Höhe"))),
+        (&scene, "df:fastener-lines", Some(("s = 75 mm (assumed)".into(), "s = 75 mm (angenommen)".into()))),
+        (&scene, "tr:member2", Some(assumed("height", "Höhe"))),
+        (&scene, "tr:joint1", Some(assumed("length, width, height", "Länge, Breite, Höhe"))),
+        (&scene, "br:member2", None),
+        (&scene, "br:diagonal1", Some(assumed("width, height", "Breite, Höhe"))),
+        (&typed, "deck-1:laminations", None),
+        (&typed, "deck-1:plate0a", Some(assumed("thickness", "Dicke"))),
+        (&typed, "diaphragm-1:panel1", Some(assumed("thickness", "Dicke"))),
+    ] {
+        let detail = &entity(scene, id).accessible_detail;
+        match notes {
+            Some((en, de)) => assert!(detail.en.contains(&en) && detail.de.contains(&de), "{id}: {} / {}", detail.en, detail.de),
+            None => assert!(!detail.en.contains("assumed") && !detail.de.contains("angenommen"), "{id}: {}", detail.en),
+        }
+    }
+    let big = &entity(&scene, "big:part2").accessible_detail;
+    assert!(big.en.starts_with("500 × 500 × 3000 mm (the drawing is shortened to 400 × 400 × 3000 mm)") && big.de.starts_with("500 × 500 × 3000 mm (die Zeichnung ist verkürzt auf 400 × 400 × 3000 mm)"), "{}", big.en);
+}
+
+/// 📏️ A member 12.5 m deep made the length range of its case picture empty and ended the scene.
+#[test]
+fn a_very_deep_member_is_drawn_without_an_empty_length_range() {
+    let mut document = schema::checks::timber::entity_demo_document();
+    for member in &mut document.members {
+        member.h_m = 12.5;
+    }
+    let (scene, _) = scene_of(&document, &[]);
+    assert!(!scene.entities.is_empty());
+}
+
+/// 🙈️ No caption, label or description of a drawing shows a document path, an id of the registry or the compound name of a field, in both languages.
+#[test]
+fn no_text_of_a_drawing_names_an_internal_field() {
+    use serde_json::Value;
+    fn names_of(value: &Value, names: &mut BTreeSet<String>) {
+        match value {
+            Value::Object(map) => map.iter().for_each(|(name, inner)| {
+                if name.contains(char::is_uppercase) {
+                    names.insert(name.clone());
+                }
+                names_of(inner, names);
+            }),
+            Value::Array(rows) => rows.iter().for_each(|row| names_of(row, names)),
+            _ => {}
+        }
+    }
+    fn texts_of(value: &Value, texts: &mut Vec<String>) {
+        match value {
+            Value::Object(map) => {
+                if map.contains_key("en") && map.contains_key("de") {
+                    texts.extend(["en", "de"].into_iter().filter_map(|language| map[language].as_str()).map(str::to_owned));
+                }
+                map.values().for_each(|inner| texts_of(inner, texts));
+            }
+            Value::Array(items) => items.iter().for_each(|item| texts_of(item, texts)),
+            _ => {}
+        }
+    }
+    let documents = [En1995Snapshot::full_showcase(), schema::checks::timber::entity_demo_document(), schema::checks::timber::catalogue_demo_document(), burning(), En1995Snapshot::noncompliant_bridge()];
+    let (mut names, mut texts) = (BTreeSet::new(), Vec::new());
+    for document in &documents {
+        names_of(&serde_json::to_value(document).expect("document"), &mut names);
+        for json in all_diagrams(document).iter().map(canonical_json).chain([canonical_json(&scene_of(document, &[]).0)]) {
+            texts_of(&serde_json::from_str(&json).expect("the drawing is JSON"), &mut texts);
+        }
+    }
+    assert!(names.len() > 100 && texts.len() > 500, "{} names, {} texts", names.len(), texts.len());
+    let internal = |text: &str| text.contains("[id=") || text.contains("ndp.") || text.split(|letter: char| !letter.is_alphanumeric() && letter != '_').any(|word| names.contains(word));
+    let wrong: BTreeSet<&String> = texts.iter().filter(|text| internal(text)).collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }

@@ -16,6 +16,9 @@ import type { Issue } from "../🟦️.ts";
 /** 🚨️ The budget of a model: a GLB above 8 MB or a mode above 400 000 triangles at its finest authored scale is an outlier. */
 export const MODEL_BUDGET = { glbBytes: 8 * 1024 * 1024, triangles: 400_000 } as const;
 
+/** 💰️ The limits one judgement holds a model set to, {@link MODEL_BUDGET} unless a caller tightens them. */
+export type ModelBudget = { readonly glbBytes: number; readonly triangles: number };
+
 /** 📏️ The triangles of one scene (one mode at one scale) and the bytes of the GLB of one pose. */
 export type BudgetMeasure = { readonly scenes: readonly { readonly mode: string; readonly scale: number; readonly triangles: number }[]; readonly glbs: readonly { readonly pose: string; readonly bytes: number }[] };
 
@@ -44,7 +47,7 @@ export async function measureBudget(asset: Asset, control: JobControl = {}): Pro
 }
 
 /** 🩺️ The issues of a measure against the budget: a mode above the triangle budget at its finest scale, a pose GLB above the size budget. */
-export function budgetIssues(measure: BudgetMeasure, budget: typeof MODEL_BUDGET = MODEL_BUDGET): readonly Issue[] {
+export function budgetIssues(measure: BudgetMeasure, budget: ModelBudget = MODEL_BUDGET): readonly Issue[] {
   const finest = MODES.flatMap((mode) => [measure.scenes.filter((scene) => scene.mode === mode).sort((a, b) => a.scale - b.scale)[0]]).filter((scene) => scene !== undefined);
   return [
     ...finest.filter((scene) => scene.triangles > budget.triangles).map((scene): Issue => ({ path: `volumes.${scene.scale}.${scene.mode}`, code: "budget-triangles", message: trianglesMessage(scene.mode, scene.scale, scene.triangles, budget.triangles), data: { scale: scene.scale, triangles: scene.triangles, budget: budget.triangles } })),

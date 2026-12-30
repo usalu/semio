@@ -1,0 +1,32 @@
+{
+  "actions": [
+    {
+      "id": "canvasCommitDraft",
+      "label": "Finish"
+    },
+    {
+      "id": "otherAction",
+      "label": "Other"
+    }
+  ],
+  "bindings": [
+    {
+      "keys": "x",
+      "action": {
+        "action": "canvasCommitDraft",
+        "args": {
+          "operation": "draft"
+        }
+      }
+    },
+    {
+      "keys": "enter",
+      "action": {
+        "action": "otherAction",
+        "args": {
+          "operation": "other"
+        }
+      }
+    }
+  ]
+}

@@ -15,64 +15,25 @@
     "newThermalBridgeCorrection": {
       "anyOf": [
         {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "category",
-            "coverageConfirmed",
-            "bridges"
-          ],
-          "properties": {
-            "category": {
-              "type": "string",
-              "enum": [
-                "A",
-                "B"
-              ]
-            },
-            "coverageConfirmed": {
-              "type": "boolean"
-            },
-            "bridges": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "id",
-                  "source",
-                  "lengthM",
-                  "actualPsiWMk",
-                  "referencePsiWMk"
-                ],
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "source": {
-                    "type": "string"
-                  },
-                  "lengthM": {
-                    "type": "number"
-                  },
-                  "actualPsiWMk": {
-                    "type": "number"
-                  },
-                  "referencePsiWMk": {
-                    "type": [
-                      "number",
-                      "null"
-                    ]
-                  }
-                }
-              }
-            }
-          }
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/ThermalBridgeCorrectionEvidence"
         },
         {
           "type": "null"
         }
-      ]
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Thermal-bridge correction",
+          "de": "Wärmebrückenkorrektur"
+        },
+        "description": {
+          "en": "Category, coverage and corrected bridges of the equivalence assessment.",
+          "de": "Kategorie, Abdeckung und korrigierte Wärmebrücken des Gleichwertigkeitsnachweises."
+        },
+        "group": "building",
+        "order": 10
+      }
     }
   }
 }

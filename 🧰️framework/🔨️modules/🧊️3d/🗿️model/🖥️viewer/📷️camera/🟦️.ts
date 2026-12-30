@@ -14,8 +14,8 @@ import * as portable from "../../🧮️math/🎯️portable/🟦️.ts";
 export type Projection = "perspective" | "orthographic";
 /** 🏛️ Named view directions. */
 export type CameraPreset = "elevation" | "front" | "plan" | "axonometric" | "perspective";
-/** 🎥️ Orbit camera state; `orthoHeight` is the visible world height of an orthographic view, `extent` the model radius used for the clip planes. */
-export type CameraState = { projection: Projection; target: V3; yaw: number; pitch: number; distance: number; fovY: number; orthoHeight: number; extent: number };
+/** 🎥️ Orbit camera state; `orthoHeight` is the visible world height of an orthographic view, `extent` the model radius used for the clip planes, and `near` an optional perspective clipping distance in model units. */
+export type CameraState = { projection: Projection; target: V3; yaw: number; pitch: number; distance: number; fovY: number; orthoHeight: number; extent: number; near?: number };
 /** 🧭️ A ray in world space; `direction` is normalised. */
 export type Ray = { origin: V3; direction: V3 };
 
@@ -121,7 +121,7 @@ export const visibleHeight = (camera: CameraState): number => (camera.projection
 export function clipPlanes(camera: CameraState): { near: number; far: number } {
   const far = camera.distance + camera.extent * 2;
   const near = camera.distance - camera.extent * 2;
-  return camera.projection === "orthographic" ? { near, far } : { near: Math.max(near, camera.extent * 0.01, 1e-4), far };
+  return camera.projection === "orthographic" ? { near, far } : { near: Math.max(camera.near ?? Math.max(near, camera.extent * 0.01), 1e-4), far };
 }
 
 /** 🧮️ Writes the view matrix. */

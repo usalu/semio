@@ -1,0 +1,1 @@
+[{"state":"running","code":null,"decision":"wait"},{"state":"finished","code":0,"decision":"retry"},{"state":"failed","code":101,"decision":"stop"},{"state":"abandoned","code":null,"decision":"stop"},{"state":"cancelled","code":130,"decision":"stop"}]

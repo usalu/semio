@@ -1,0 +1,67 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🟦️.ts
+@@ -31,12 +31,15 @@
+ function reapStalePrivateRootsV1(parent:string):void{
+  try{sweepSandboxParentsV1({extra:[parent]});}catch(error){process.stderr.write("[test] stale-private-repository-sweep-failed:"+parent+" "+String((error as Error).message)+"\n");}
+ }
+-/** 🪝️ Detaches the images and removes the root of a private repository when its owning process ends, also on failure, timeout and a terminating signal; a root whose image stays attached is kept with its owner row, so the sweep of dead owners finds it. */
+-function releasePrivateRootAtExitV1(root:string):void{
+- const release=()=>{try{releaseSandboxRootV1(root);}catch{}};
+- process.once("exit",release);
+- for(const signal of["SIGINT","SIGTERM","SIGHUP"]as const)process.once(signal,()=>{release();process.kill(process.pid,signal);});
++/** 🪝️ Detaches the images and removes the root of a private repository when a terminating signal ends its owning process, where no hook of the test runner runs. The runner never emits `exit`, so the end of a test file, with or without failures, is `closePrivateRootV1`. */
++function releasePrivateRootOnSignalV1(root:string):void{
++ for(const signal of["SIGINT","SIGTERM","SIGHUP"]as const)process.once(signal,()=>{try{releaseSandboxRootV1(root);}catch{}process.kill(process.pid,signal);});
+ }
++/** 🚪️ Ends an owned private root: retires it, requires that no image stayed attached, and releases images and root in every case; a root whose image stays attached is kept with its owner row, so the sweep of dead owners finds it.
++ * @see ./🧪️tests/🟦️.ts */
++export async function closePrivateRootV1(root:string,retire:(root:string)=>Promise<void>=retirePrivateRootV1):Promise<void>{
++ try{await retire(root);assertNoSandboxImagesAttachedV1(root);}finally{releaseSandboxRootV1(root);}
++}
+ /** 🌡️ The host free bytes every image of a private repository is sized from (40 GiB: a graph image of 3 GiB funds the production optional headroom, a rust image of 13 GiB), fixed so that sizing never depends on the disk or load of the machine; images are sparse and only grow with what the test writes. */
+ export const privateRepositoryHostFreeBytesV1=40*1073741824;
+ /** 🏗️ Creates the private repository below the first scratch parent that leaves room for the deepest store path, or adopts the one a parent test process published in `SEMIO_PRIVATE_REPOSITORY`. */
+@@ -44,7 +47,7 @@
+  const adopted=process.env.SEMIO_PRIVATE_REPOSITORY;let root:string,owned:boolean;
+  if(adopted){root=realpathSync(resolve(adopted));owned=false;}
+  else if(!testRunnerV1)throw Error("private-repository-needs-runner-or-parent");
+- else{const parents=privateRepositoryParentsV1(repositoryCheckoutRootV1(privateRepositoryStartDirectoryV1)??testCheckoutRootV1(),profile),parent=parents.find(path=>privateRepositoryDeepestV1(join(path,"r000000"),profile)<=256);if(parent===undefined)throw Error("private-repository-parent-too-deep:"+parents.join(","));await mkdir(parent,{recursive:true});reapStalePrivateRootsV1(parent);root=realpathSync(await mkdtemp(join(parent,"r")));writeSandboxOwnerV1(root);releasePrivateRootAtExitV1(root);owned=true;process.env.SEMIO_PRIVATE_REPOSITORY=root;}
++ else{const parents=privateRepositoryParentsV1(repositoryCheckoutRootV1(privateRepositoryStartDirectoryV1)??testCheckoutRootV1(),profile),parent=parents.find(path=>privateRepositoryDeepestV1(join(path,"r000000"),profile)<=256);if(parent===undefined)throw Error("private-repository-parent-too-deep:"+parents.join(","));await mkdir(parent,{recursive:true});reapStalePrivateRootsV1(parent);root=realpathSync(await mkdtemp(join(parent,"r")));writeSandboxOwnerV1(root);releasePrivateRootOnSignalV1(root);owned=true;process.env.SEMIO_PRIVATE_REPOSITORY=root;}
+  delete process.env[MACHINE_STATE_PROTOCOL_V1.shared.liveRootEnvironment];
+  requirePrivateRepositoryWorkspaceV1(root);pinHostFreeBytesForSizingV1(privateRepositoryHostFreeBytesV1);adoptInstalledRustToolchainForV1(root,testCheckoutRootV1());adoptAuthoredNxConfigurationForV1(root,testCheckoutRootV1());adoptBuildOwnerRegistryForV1(root,testCheckoutRootV1());adoptTestTaxonomyForV1(root,testCheckoutRootV1());adoptCargoProfilePolicySourcesForV1(root,testCheckoutRootV1());adoptAuthoredCargoConfigurationForV1(root);adoptInstalledNxToolkitIdentityV1(testCheckoutRootV1());
+  const invoke=privateRepositoryInvocationV1(root);
+@@ -52,7 +55,7 @@
+   prepare:(...partitions:RepositoryCachePartitionIdV1[])=>invoke(async original=>{const control=createIssuedResourceControlV1(original,"repository:private-prepare",0);for(const id of partitions)await(await openRepositoryCachePartitionV1(root,id,control)).close();},{owner:"private-repository-provisioning",maximumElapsedMilliseconds:150000}),
+   scratch:async(prefix:string)=>{await mkdir(join(root,".tmp"),{recursive:true});return realpathSync(await mkdtemp(join(root,".tmp",prefix)));},
+   requireIsolated:async()=>requirePrivateRepositoryWorkspaceV1(root),
+-  close:async()=>{if(owned)try{await retirePrivateRootV1(root);assertNoSandboxImagesAttachedV1(root);}finally{delete process.env.SEMIO_PRIVATE_REPOSITORY;}}});
++  close:async()=>{if(owned)try{await closePrivateRootV1(root);}finally{delete process.env.SEMIO_PRIVATE_REPOSITORY;}}});
+ }
+ let privateWorkspaceV1:Promise<PrivateRepositoryWorkspaceV1>|undefined,privateProfileV1:PrivateRepositoryProfileV1|undefined,testRunnerV1=true;let privateCreationsV1=0;
+ /** 🧪️ The one private repository of this test process, created on first use for its profile and retired after its last test; a later request for a deeper profile than the one it was created for is refused; a spawned child (test or script) adopts its parent's through `SEMIO_PRIVATE_REPOSITORY`. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🧪️tests/🟦️.ts
+@@ -1,7 +1,8 @@
+ import{expect,test}from"bun:test";
+-import{existsSync,readdirSync}from"node:fs";
++import{existsSync,mkdtempSync,readdirSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
+ import{join}from"node:path";
+-import{privateRepositoryWorkspaceV1}from"../🟦️.ts";
++import{closePrivateRootV1,privateRepositoryWorkspaceV1}from"../🟦️.ts";
+ import{nativeStorageBackendsV1,selectedNativeStorageDeclarationV1}from"../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📋️contract/🟦️.ts";
+ 
+ const repository=await privateRepositoryWorkspaceV1();
+@@ -13,3 +14,12 @@
+  const selected=selectedNativeStorageDeclarationV1().id,partitions=join(repository.root,".cache","b");
+  for(const name of existsSync(partitions)?readdirSync(partitions):[]){const owners=owning(join(partitions,name));expect(owners.every(id=>id===selected),name+": "+owners.join(",")+" (selected "+selected+")").toBe(true);}
+ });
++
++test("a private root is released also when its retirement fails, and the failure still surfaces",async()=>{
++ for(const failure of [undefined,Error("retirement refused")]){
++  const root=mkdtempSync(join(tmpdir(),"private-close-"));writeFileSync(join(root,"left-behind"),"x");
++  const closed=closePrivateRootV1(root,async()=>{if(failure)throw failure;});
++  if(failure)await expect(closed).rejects.toBe(failure);else await closed;
++  expect(existsSync(root),String(failure)).toBe(false);
++ }
++});

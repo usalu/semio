@@ -1,0 +1,10 @@
+/** 🦊 Check an original IFC4 type layer set in stock Firefox. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {captureExactIfc} from "./ifc-firefox-native-download.mjs";
+export async function checkTypeLayer(c){
+ const {context,command,evaluate,until,set,click}=c,path=resolve("✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🏢️ifc4/🔲️ceilings/🔲️ceilings.ifc"),source=await readFile(path);
+ await set("language","de");const {nodes}=await command("browsingContext.locateNodes",{context,locator:{type:"css",value:"#file"}});assert.equal(nodes.length,1);await command("input.setFiles",{context,element:{sharedId:nodes[0].sharedId},files:[path]});await until('!document.querySelector("#entity-search")?.disabled');await set("entity-search","37");await until('!!document.querySelector(\'#entity option[value="37"]\')');await set("entity","37");await click("inspect-materials");await until('!!document.querySelector(\'#material-rows button[data-material-id="40"]\')');assert.ok((await evaluate('document.querySelector("#material-status").textContent')).includes("2 Vorkommen · Schreibgeschützt"));assert.equal(await evaluate('document.querySelector("#create-material-assignment").hidden'),true);await evaluate('document.querySelector("#material-rows button").click()');assert.deepEqual(JSON.parse(await evaluate('JSON.stringify([...document.querySelectorAll("#material-rows button")].map(e=>e.dataset.materialId))')),["38","39"]);await evaluate('document.querySelector("#material-rows button").click()');assert.ok((await evaluate('document.querySelector("#material-attributes").textContent')).includes("0.0125 m"));assert.equal(await evaluate('document.activeElement?.id'),"material-title");assert.equal(await evaluate('document.querySelector("#undo").disabled'),true);await captureExactIfc({...c,input:source});return{type:37,relation:138,set:40,layers:[38,39],language:"de",sha256:createHash("sha256").update(source).digest("hex")};
+}

@@ -1,0 +1,42 @@
+{
+  "sourceId": "A",
+  "pack": [
+    42
+  ],
+  "topology": {
+    "version": 1,
+    "edges": [
+      {
+        "id": "edge",
+        "curve": {
+          "kind": "line",
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "range": [
+            0,
+            1
+          ]
+        }
+      }
+    ]
+  },
+  "parts": [
+    {
+      "node": 0,
+      "sourceBufferView": 1,
+      "topologyBufferView": 2
+    },
+    {
+      "node": 1,
+      "topologyBufferView": 3
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "truncated root",
+      "text": "<svg",
+      "wellFormedXml": false,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c737667"
+    },
+    {
+      "name": "other root with svg prefix",
+      "text": "<svgx/>",
+      "wellFormedXml": true,
+      "svgRoot": false,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svgx",
+        "uri": ""
+      },
+      "utf8Hex": "3c737667782f3e"
+    },
+    {
+      "name": "mismatched child",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><g></svg>",
+      "wellFormedXml": false,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e3c673e3c2f7376673e"
+    },
+    {
+      "name": "minimal svg",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+      "wellFormedXml": true,
+      "svgRoot": true,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": "http://www.w3.org/2000/svg"
+      },
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e"
+    },
+    {
+      "name": "xml declaration and svg",
+      "text": "<?xml version=\"1.0\"?><svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"2\" height=\"1\"/></svg>",
+      "wellFormedXml": true,
+      "svgRoot": true,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": "http://www.w3.org/2000/svg"
+      },
+      "utf8Hex": "3c3f786d6c2076657273696f6e3d22312e30223f3e3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e3c726563742077696474683d223222206865696768743d2231222f3e3c2f7376673e"
+    },
+    {
+      "name": "prefixed svg root",
+      "text": "<s:svg xmlns:s=\"http://www.w3.org/2000/svg\"><s:g/></s:svg>",
+      "wellFormedXml": true,
+      "svgRoot": true,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": "http://www.w3.org/2000/svg"
+      },
+      "utf8Hex": "3c733a73766720786d6c6e733a733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e3c733a672f3e3c2f733a7376673e"
+    },
+    {
+      "name": "unqualified svg root",
+      "text": "<svg/>",
+      "wellFormedXml": true,
+      "svgRoot": false,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": ""
+      },
+      "utf8Hex": "3c7376672f3e"
+    },
+    {
+      "name": "foreign svg root",
+      "text": "<svg xmlns=\"urn:other\"/>",
+      "wellFormedXml": true,
+      "svgRoot": false,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": "urn:other"
+      },
+      "utf8Hex": "3c73766720786d6c6e733d2275726e3a6f74686572222f3e"
+    },
+    {
+      "name": "foreign prefix bound to svg",
+      "text": "<s:svg xmlns:s=\"urn:other\"/>",
+      "wellFormedXml": true,
+      "svgRoot": false,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": "urn:other"
+      },
+      "utf8Hex": "3c733a73766720786d6c6e733a733d2275726e3a6f74686572222f3e"
+    },
+    {
+      "name": "unbound root prefix",
+      "text": "<s:svg/>",
+      "wellFormedXml": true,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c733a7376672f3e"
+    },
+    {
+      "name": "namespace scope shadow",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><g xmlns=\"urn:other\"><x/></g></svg>",
+      "wellFormedXml": true,
+      "svgRoot": true,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": "http://www.w3.org/2000/svg"
+      },
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e3c6720786d6c6e733d2275726e3a6f74686572223e3c782f3e3c2f673e3c2f7376673e"
+    },
+    {
+      "name": "nested svg is not root",
+      "text": "<root xmlns=\"urn:other\"><svg xmlns=\"http://www.w3.org/2000/svg\"/></root>",
+      "wellFormedXml": true,
+      "svgRoot": false,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "root",
+        "uri": "urn:other"
+      },
+      "utf8Hex": "3c726f6f7420786d6c6e733d2275726e3a6f74686572223e3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e3c2f726f6f743e"
+    },
+    {
+      "name": "comments and processing instruction",
+      "text": "<?xml version=\"1.0\"?><!--before--><svg xmlns=\"http://www.w3.org/2000/svg\"><?note ok?></svg><!--after-->",
+      "wellFormedXml": true,
+      "svgRoot": true,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": "http://www.w3.org/2000/svg"
+      },
+      "utf8Hex": "3c3f786d6c2076657273696f6e3d22312e30223f3e3c212d2d6265666f72652d2d3e3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e3c3f6e6f7465206f6b3f3e3c2f7376673e3c212d2d61667465722d2d3e"
+    },
+    {
+      "name": "unicode cdata entities and line endings",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\">\r\n<title>雪𝄞 &amp; &#65;</title><![CDATA[<hello>]]></svg>\r\n",
+      "wellFormedXml": true,
+      "svgRoot": true,
+      "namespaceWellFormed": true,
+      "expandedRoot": {
+        "local": "svg",
+        "uri": "http://www.w3.org/2000/svg"
+      },
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e0d0a3c7469746c653ee99baaf09d849e2026616d703b20262336353b3c2f7469746c653e3c215b43444154415b3c68656c6c6f3e5d5d3e3c2f7376673e0d0a"
+    },
+    {
+      "name": "two roots",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"/><svg/>",
+      "wellFormedXml": false,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e3c7376672f3e"
+    },
+    {
+      "name": "unterminated attribute",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1></svg>",
+      "wellFormedXml": false,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222077696474683d22313e3c2f7376673e"
+    },
+    {
+      "name": "unclosed comment",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><!--oops</svg>",
+      "wellFormedXml": false,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e3c212d2d6f6f70733c2f7376673e"
+    },
+    {
+      "name": "unbound child prefix",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><p:g/></svg>",
+      "wellFormedXml": true,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e3c703a672f3e3c2f7376673e"
+    },
+    {
+      "name": "trailing text",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"/>trailing",
+      "wellFormedXml": false,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e747261696c696e67"
+    },
+    {
+      "name": "duplicate attribute",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\" x=\"1\" x=\"2\"/>",
+      "wellFormedXml": false,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f7376672220783d22312220783d2232222f3e"
+    },
+    {
+      "name": "invalid character reference",
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\">&#0;</svg>",
+      "wellFormedXml": false,
+      "svgRoot": false,
+      "namespaceWellFormed": false,
+      "expandedRoot": null,
+      "utf8Hex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e2623303b3c2f7376673e"
+    }
+  ]
+}

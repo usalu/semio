@@ -1,0 +1,51 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🔣️.json
+@@ -1,10 +1,10 @@
+ {
+   "files": {
+-    "src/a.md": "# quokka\n\ntext\n",
+-    "src/b.md": "# wombat\n\n## numbat\n",
++    "src/a.py": "# quokka\n\ntext\n",
++    "src/b.py": "# wombat\n\n## numbat\n",
+     "src/c.rs": "//#region Bilby\npub fn dibbler() {}\n//#endregion Bilby\npub struct Potoroo;\n"
+   },
+-  "changed": { "path": "src/b.md", "content": "# wombat\n\n## bandicoot\n" },
++  "changed": { "path": "src/b.py", "content": "# wombat\n\n## bandicoot\n" },
+   "lateContent": "# cassowary\n",
+   "many": 40
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🦀️.rs
+@@ -57,8 +57,8 @@
+ fn the_first_file_is_handed_out_before_the_last_one_is_read() {
+     let (case, checkout) = (case(), Checkout::new("stream"));
+     let count = case["many"].as_u64().expect("count");
+-    for index in 0..count { checkout.write(&format!("src/f{index:03}.md"), "# early\n", 60); }
+-    let last = format!("src/f{:03}.md", count - 1);
++    for index in 0..count { checkout.write(&format!("src/f{index:03}.py"), "# early\n", 60); }
++    let last = format!("src/f{:03}.py", count - 1);
+     let late = case["lateContent"].as_str().expect("late");
+     let order = Mutex::new(Vec::new());
+     let parsed = Codebase::new(checkout.0.clone()).parsed_sources(&|_| true, &|path, _| {
+@@ -73,6 +73,6 @@
+ #[test]
+ fn a_stopped_run_is_cancelled() {
+     let checkout = Checkout::new("stopped");
+-    checkout.write("src/a.md", "# a\n", 60);
++    checkout.write("src/a.py", "# a\n", 60);
+     assert_eq!(Codebase::new(checkout.0.clone()).parsed_sources(&|_| false, &|_, _| {}).err(), Some(IndexError::Cancelled));
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/⏱️current-rows/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/⏱️current-rows/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/⏱️current-rows/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/⏱️current-rows/🦀️.rs
+@@ -64,7 +64,7 @@
+     assert_eq!(old, ["a.ts", "m.ts", "zzz/early.ts", "zzz/late.ts"]);
+     assert_eq!(current, ["a.ts", "n.ts", "zzz/early.ts", "zzz/late.ts"]);
+     std::fs::write(root.join(".gitignore"), "n.ts\n").unwrap();
+-    let (route, _, current, _) = rows(&codebase, false, || {});
++    let (route, _, current, _) = rows(&Codebase::new(&root), false, || {});
+     assert_eq!((route, current.len()), (Route::Walk, 3), "other rules, no usable index");
+     let _ = std::fs::remove_dir_all(&root);
+ }

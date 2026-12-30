@@ -1,0 +1,7 @@
+{
+  "name": "sample.txt",
+  "mediaType": "text/plain",
+  "content": "File still being read",
+  "cancellation": "cancelled by the reader",
+  "stopReading": true
+}

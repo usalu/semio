@@ -1,0 +1,204 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing/🦀️.rs
+@@ -6,7 +6,7 @@
+ use crate::staged::{deferred, each, listed, number, object, triple, Ledger, Stages};
+ use flow::authoring::{read_boolean, read_items, read_number};
+ use neural_engine::{Dictionary, EvalError};
+-use semio_framework_3d_brep_engine::{BooleanOperation, Brep, BrepBooleanAdmission, BrepBooleanJob, BrepError, BrepKernel, GeometryHandle, GeometryKind, ShapeRoot};
++use semio_framework_3d_brep_engine::{BooleanOperation, Brep, BrepBooleanAdmission, BrepBooleanJob, BrepError, BrepKernel, BrepOperation, BrepOperationAdmission, BrepOperationJob, BrepOperationStep, GeometryHandle, GeometryKind, ShapeRoot};
+ use semio_framework_3d_brep_surface::Surface;
+ use semio_framework_3d_brep_vector::{Pnt3, Vec3};
+ use semio_framework_value::DslValue;
+@@ -44,29 +44,110 @@
+     Ok((curves, area, lengths))
+ }
+ 
+-/// 🔪️ The closed curves in which a plane cuts a solid, with the enclosed area.
+-pub fn section_curves(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
+-    let solid = read_geometry(input, "solid")?;
+-    let plane = read_frame(input, "plane")?;
+-    Ok(crate::staged::once(move |kernel, ledger| {
+-        let faces = kernel.section(&solid, plane.origin.to_array(), plane.z.to_array()).map_err(|error| map_kernel_error(&error))?;
++/// 🔬️ Advances the section of `solid` by one unit of the engine's section job; the faces once, when it is done.
++fn cut_step(kernel: &mut Brep, job: &mut Option<BrepOperationJob>, solid: &GeometryHandle, origin: [f64; 3], normal: [f64; 3]) -> Result<Option<Vec<GeometryHandle>>, EvalError> {
++    let refused = |error: BrepError| map_kernel_error(&error);
++    let Some(running) = job.as_mut() else {
++        let operation = BrepOperation::Section { solid: solid.clone(), plane_origin: origin, plane_normal: normal };
++        return Ok(match kernel.operation_job_sync(operation).map_err(refused)? {
++            BrepOperationAdmission::Answered(faces) => Some(faces),
++            BrepOperationAdmission::Job(admitted) => {
++                *job = Some(admitted);
++                None
++            }
++        });
++    };
++    Ok(match kernel.step_operation_job_sync(running, 1).map_err(refused)? {
++        BrepOperationStep::Working(_) => None,
++        BrepOperationStep::Ready(faces) => {
++            *job = None;
++            Some(faces)
++        }
++        BrepOperationStep::Cancelled(_) => return Err(invalid("the computation already finished")),
++    })
++}
++
++/// 📈️ Units known to be ahead of the running section.
++fn cut_ahead(job: &Option<BrepOperationJob>) -> usize {
++    job.as_ref().map(BrepOperationJob::progress).map_or(0, |progress| progress.total.saturating_sub(progress.done))
++}
++
++struct SectionCurves {
++    solid: GeometryHandle,
++    origin: [f64; 3],
++    normal: [f64; 3],
++    job: Option<BrepOperationJob>,
++}
++
++impl Stages for SectionCurves {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        let Some(faces) = cut_step(kernel, &mut self.job, &self.solid, self.origin, self.normal)? else { return Ok(None) };
+         if faces.is_empty() {
+             return Err(invalid("the plane does not cut the solid"));
+         }
+         let (curves, area, lengths) = outlines(kernel, ledger, faces)?;
+         let total = number(lengths.iter().sum())?;
+         let lengths = lengths.into_iter().map(number).collect::<Result<Vec<_>, _>>()?;
+-        Ok(object([("curves", listed(curves)), ("area", number(area)?), ("length", total), ("lengths", listed(lengths))]))
+-    }))
++        Ok(Some(object([("curves", listed(curves)), ("area", number(area)?), ("length", total), ("lengths", listed(lengths))])))
++    }
++
++    fn remaining(&self) -> usize {
++        cut_ahead(&self.job) + 1
++    }
+ }
+ 
+-struct Contours {
++/// 🔪️ The closed curves in which a plane cuts a solid, with the enclosed area.
++pub fn section_curves(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let solid = read_geometry(input, "solid")?;
++    let plane = read_frame(input, "plane")?;
++    Ok(Box::new(SectionCurves { solid, origin: plane.origin.to_array(), normal: plane.z.to_array(), job: None }))
++}
++
++#[derive(Default)]
++struct Found {
+     curves: Vec<DslValue>,
+     levels: Vec<DslValue>,
+     heights: Vec<DslValue>,
+     areas: Vec<DslValue>,
+ }
+ 
++struct Contours {
++    solid: GeometryHandle,
++    direction: Vec3,
++    heights: Vec<f64>,
++    next: usize,
++    job: Option<BrepOperationJob>,
++    found: Found,
++}
++
++impl Stages for Contours {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        if let Some(&height) = self.heights.get(self.next) {
++            let Some(faces) = cut_step(kernel, &mut self.job, &self.solid, (self.direction * height).to_array(), self.direction.to_array())? else { return Ok(None) };
++            let (curves, area, _) = outlines(kernel, ledger, faces)?;
++            if !curves.is_empty() {
++                for curve in curves {
++                    self.found.curves.push(curve);
++                    self.found.levels.push(number(height)?);
++                }
++                self.found.heights.push(number(height)?);
++                self.found.areas.push(number(area)?);
++            }
++            self.next += 1;
++            return Ok(None);
++        }
++        if self.found.curves.is_empty() {
++            return Err(invalid("no height cuts the solid"));
++        }
++        let found = std::mem::take(&mut self.found);
++        Ok(Some(object([("curves", listed(found.curves)), ("levels", listed(found.levels)), ("cutHeights", listed(found.heights)), ("areas", listed(found.areas))])))
++    }
++
++    fn remaining(&self) -> usize {
++        self.heights.len().saturating_sub(self.next) + cut_ahead(&self.job) + 1
++    }
++}
++
+ /// 🗻️ The closed curves in which level planes at several heights along a direction cut a solid.
+ ///
+ /// Heights that miss the solid contribute nothing. `levels` names the height of every curve.
+@@ -83,31 +164,7 @@
+     if heights.len() > COUNT_LIMIT as usize {
+         return Err(invalid(format!("at most {COUNT_LIMIT} heights are possible")));
+     }
+-    let state = Contours { curves: Vec::new(), levels: Vec::new(), heights: Vec::new(), areas: Vec::new() };
+-    Ok(each(
+-        heights.len(),
+-        state,
+-        move |state, index, kernel, ledger| {
+-            let height = heights[index];
+-            let faces = kernel.section(&solid, (direction * height).to_array(), direction.to_array()).map_err(|error| map_kernel_error(&error))?;
+-            let (curves, area, _) = outlines(kernel, ledger, faces)?;
+-            if !curves.is_empty() {
+-                for curve in curves {
+-                    state.curves.push(curve);
+-                    state.levels.push(number(height)?);
+-                }
+-                state.heights.push(number(height)?);
+-                state.areas.push(number(area)?);
+-            }
+-            Ok(())
+-        },
+-        |state, _, _| {
+-            if state.curves.is_empty() {
+-                return Err(invalid("no height cuts the solid"));
+-            }
+-            Ok(object([("curves", listed(state.curves)), ("levels", listed(state.levels)), ("cutHeights", listed(state.heights)), ("areas", listed(state.areas))]))
+-        },
+-    ))
++    Ok(Box::new(Contours { solid, direction, heights, next: 0, job: None, found: Found::default() }))
+ }
+ 
+ /// ➡️ The surface normal, taken just inside the grid where the surface has none, as at the pole of a sphere.
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-sections.test.ts
+@@ -0,0 +1,16 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-sections.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++test("manifold reproduces the area of every section", () => {
++  for (const row of fixture.cases) {
++    const block = Manifold.cube(row.box as [number, number, number]);
++    const areas = row.heights.map((height) => block.slice(height).area()).filter((area) => area > 0);
++    expect(areas.length).toBe(row.areas.length);
++    areas.forEach((area, index) => expect(area).toBeCloseTo(row.areas[index]!, 6));
++  }
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-sections.json
+@@ -0,0 +1,7 @@
++{"cancelAfter":2,"stock":[
++ {"name":"block","operator":"brep.prim3d.box","inputs":{"width":3,"depth":2,"height":2}},
++ {"name":"level","operator":"brep.plane.construct","inputs":{"origin":[0,0,1],"normal":[0,0,1],"xAxis":[1,0,0]}}
++],"cases":[
++ {"name":"section of a block","operator":"brep.intersect.sectionCurves","inputs":{"solid":{"shape":"block"},"plane":{"shape":"level"}},"minimumTurns":3,"areas":[6],"box":[3,2,2],"heights":[1]},
++ {"name":"contours of a block","operator":"brep.intersect.contours","inputs":{"solid":{"shape":"block"},"direction":[0,0,1],"heights":{"list":[0.5,1.0,1.5,7.0]}},"minimumTurns":9,"areas":[6,6,6],"box":[3,2,2],"heights":[0.5,1.0,1.5,7.0]}
++]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -581,3 +581,8 @@
+ fn a_union_of_a_list_runs_one_boolean_unit_per_turn() {
+     staged(include_str!("🔣️stepped-union.json"), 97222);
+ }
++
++#[test]
++fn sections_and_contours_run_one_section_unit_per_turn() {
++    staged(include_str!("🔣️stepped-sections.json"), 97223);
++}

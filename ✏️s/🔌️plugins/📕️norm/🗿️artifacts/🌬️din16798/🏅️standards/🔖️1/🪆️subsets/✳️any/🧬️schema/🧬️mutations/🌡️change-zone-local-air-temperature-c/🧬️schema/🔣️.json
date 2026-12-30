@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-local-air-temperature-c/schema.json",
+  "title": "ChangeZoneLocalAirTemperatureC",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zoneId",
+    "newLocalAirTemperatureC"
+  ],
+  "properties": {
+    "zoneId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Zone",
+          "de": "Zone"
+        },
+        "description": {
+          "en": "The ventilation zone this mutation addresses.",
+          "de": "Die Lüftungszone, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "zone"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newLocalAirTemperatureC": {
+      "type": "number",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Local Air Temperature",
+          "de": "Örtliche Lufttemperatur"
+        }
+      }
+    }
+  }
+}

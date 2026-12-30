@@ -109,15 +109,15 @@ record change-load-case-design-situation tag=49
 field payload bytes
 record change-load-case-vertical-perm tag=50
 field payload bytes
-record change-load-case-vertical-var tag=51
+record change-variable-action-vertical tag=51
 field payload bytes
 record change-load-case-horiz-permanent tag=52
 field payload bytes
-record change-load-case-horiz-variable tag=53
+record change-variable-action-horizontal tag=53
 field payload bytes
 record change-load-case-moment-permanent tag=54
 field payload bytes
-record change-load-case-moment-variable tag=55
+record change-variable-action-moment tag=55
 field payload bytes
 record change-pile-pile-type tag=56
 field payload bytes
@@ -131,11 +131,11 @@ record change-pile-unit-base-resistance tag=60
 field payload bytes
 record change-pile-compression-permanent tag=61
 field payload bytes
-record change-pile-compression-variable tag=62
+record change-pile-action-compression tag=62
 field payload bytes
 record change-pile-tension-permanent tag=63
 field payload bytes
-record change-pile-tension-variable tag=64
+record change-pile-action-tension tag=64
 field payload bytes
 record change-profile-shaft-resistance tag=65
 field payload bytes
@@ -183,7 +183,7 @@ record change-uplift-perm-stabilizing tag=86
 field payload bytes
 record change-uplift-perm-destabilizing tag=87
 field payload bytes
-record change-uplift-var-destabilizing tag=88
+record change-uplift-action-destabilizing tag=88
 field payload bytes
 record change-uplift-pore-pressure tag=89
 field payload bytes
@@ -426,4 +426,55 @@ record change-load-case-precautions tag=208
 field payload bytes
 
 record change-footing-interface tag=209
+field payload bytes
+
+record change-variable-action-category tag=189
+field payload bytes
+
+record insert-variable-action tag=210
+field payload bytes
+
+record remove-variable-action tag=211
+field payload bytes
+
+record change-pile-action-category tag=212
+field payload bytes
+
+record insert-pile-action tag=213
+field payload bytes
+
+record remove-pile-action tag=214
+field payload bytes
+
+record change-uplift-action-category tag=215
+field payload bytes
+
+record insert-uplift-action tag=216
+field payload bytes
+
+record remove-uplift-action tag=217
+field payload bytes
+
+record change-wall-ground tag=218
+field payload bytes
+
+record change-slope-crest-load tag=219
+field payload bytes
+
+record change-load-case-lengthwise tag=220
+field payload bytes
+
+record change-variable-action-lengthwise tag=221
+field payload bytes
+
+record change-pile-group-block-factor tag=222
+field payload bytes
+
+record change-pile-shaft-mobilisation tag=223
+field payload bytes
+
+record change-emb-wall-mobilisation tag=224
+field payload bytes
+
+record change-anchor-spacing tag=225
 field payload bytes

@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";import {resolve} from "node:path";
+const dir=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype"),{parseScalarDraft}=await import(dir+"/earlier-property-scalar-ui.ts");
+test("ratio UI accepts integer boundary input as REAL without rounding range",()=>{expect(parseScalarDraft("IFCNORMALISEDRATIOMEASURE","1","en")).toEqual({kind:"normalised-ratio",value:"1.E0"});expect(parseScalarDraft("IFCNORMALISEDRATIOMEASURE","0","de")).toEqual({kind:"normalised-ratio",value:"0.E0"});expect(parseScalarDraft("IFCNORMALISEDRATIOMEASURE","1,000000000000000001","de")).toBeNull();expect(parseScalarDraft("IFCNORMALISEDRATIOMEASURE","1e-1","en")).toEqual({kind:"normalised-ratio",value:"1.E-1"});expect(parseScalarDraft("IFCNORMALISEDRATIOMEASURE","-1","en")).toBeNull()});
+
+test("partial and oversized ratio input stays invalid without guessing",()=>{for(const text of ["","-","+","1e","1e-",".","0,0x","1".repeat(129)])expect(parseScalarDraft("IFCNORMALISEDRATIOMEASURE",text,"de")).toBeNull()});

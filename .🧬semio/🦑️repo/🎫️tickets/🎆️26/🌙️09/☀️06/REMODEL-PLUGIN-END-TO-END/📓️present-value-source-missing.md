@@ -1,0 +1,7 @@
+# Missing present-value source resolver
+
+Live `🏛️ShellHost/🧩️shell-core-state/🟦️.ts` imports `formSourceResolverV1` from absent `📸️present-values/🪟️sources/🟦️.ts`; it remains absent at the final check. The caller builds primary and hosted document sources and passes them with `activeSpawnedId` to that resolver, then passes its result to both action-pane and command-form seeding. A wrong selection can read another document, so its semantics cannot safely be guessed from this call alone. No equivalent symbol was found in the current renderer tree.
+
+The same file is absent in the four checked local retained roots (`~/.rb/pg`, `~/.rb/rc-bdc1`, `~/.rb/o/9832/c/9ab852a53fb6`, `~/.l/3f08/c/bdc1dbcff86d`). Authenticated g1-m03 mesh `read` refused the path; the mesh explicitly states that a refusal does not establish whether the file exists. No authored matching implementation or relocation was established; no source was changed and no full graph was run.
+
+Follow-up: authenticated g1-server returned the exact 923-byte leaf with SHA-256 `32b64b3c67452d23c463c424f13f3da059ef1a4897a3bb7d1a37bc81c64831db`. The live file appeared before an exclusive-create attempt, which therefore did not overwrite it. Its live hash matches the server exactly; registered Bun import exports `formSourceResolverV1`, and the two imported window helpers and source/form types exist in the live owner. This is a source/loader check, not a full graph or runtime test.

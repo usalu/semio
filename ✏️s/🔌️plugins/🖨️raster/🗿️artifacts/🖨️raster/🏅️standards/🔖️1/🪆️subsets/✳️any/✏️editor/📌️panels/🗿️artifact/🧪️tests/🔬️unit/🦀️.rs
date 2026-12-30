@@ -144,20 +144,30 @@ fn protected_tree_rows_remain_selectable_and_disable_structural_actions() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
-    let view=ViewModel {tree_windows:vec![open(RASTER_TREE_PREFIX,0,20),open(&nested_key("container"),0,20),open(&nested_key("locked-group"),0,20)],..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)};
-    for labels in [&RasterPlayLabels::NATIVE_EN,&RasterPlayLabels::NATIVE_DE] {
-        let tree=render(&document,&RasterConfig::default(),labels,&TreeWindows::for_body(&view,RASTER_PLAY_BODY_LAYERS)).unwrap();
-        let mut pending=vec![&tree];let mut seen=0;
-        while let Some(node)=pending.pop() {
-            if let Some(case)=fixture["cases"].as_array().unwrap().iter().find(|case|case["id"].as_str()==Some(node.key.as_str())) {
-                assert!(!node.disabled);
-                let semio_plugin::Component::TreeItem(props)=&node.component else {panic!("layer row")};
-                assert_eq!(props.draggable,Some(case["expected"]["structural"].as_bool().unwrap()));seen+=1;
+    let cases = fixture["cases"].as_array().unwrap();
+    let roots = fixture["layers"].as_array().unwrap();
+    for expanded in [true, false] {
+        let group = |id| if expanded { open(&nested_key(id), 0, 20) } else { closed(&nested_key(id)) };
+        let view = ViewModel {
+            tree_windows: vec![open(RASTER_TREE_PREFIX, 0, 20), group("container"), group("locked-group")],
+            ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
+        };
+        for labels in [&RasterPlayLabels::NATIVE_EN, &RasterPlayLabels::NATIVE_DE] {
+            let tree = render(&document, &RasterConfig::default(), labels, &TreeWindows::for_body(&view, RASTER_PLAY_BODY_LAYERS)).unwrap();
+            let mut pending = vec![&tree];
+            let mut seen = 0;
+            while let Some(node) = pending.pop() {
+                if let Some(case) = cases.iter().find(|case| case["id"].as_str() == Some(node.key.as_str())) {
+                    assert!(!node.disabled);
+                    let semio_plugin::Component::TreeItem(props) = &node.component else { panic!("layer row") };
+                    assert_eq!(props.draggable, Some(case["expected"]["structural"].as_bool().unwrap()));
+                    seen += 1;
+                }
+                pending.extend(node.children.iter());
             }
-            pending.extend(node.children.iter());
+            semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
+            assert_eq!(seen, if expanded { cases.len() } else { roots.len() });
         }
-        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();
-        assert_eq!(seen,fixture["cases"].as_array().unwrap().len());
     }
     semio_s_artifact_raster_raster_model::snapshot::retire_raster_snapshot(document);
 }

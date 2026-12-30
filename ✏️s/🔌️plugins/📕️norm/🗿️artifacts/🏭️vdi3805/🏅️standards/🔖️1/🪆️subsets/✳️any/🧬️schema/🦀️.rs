@@ -20,7 +20,7 @@ use semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.norm.vdi3805")]
+#[artifact_schema(id = "s.norm-product-data.vdi3805")]
 pub struct Vdi3805Artifact {
     #[state(artifact)]
     pub catalog: ManufacturerCatalog,
@@ -36,6 +36,10 @@ pub struct Vdi3805Artifact {
     pub curves: RetainedOrderedMap<String, CharacteristicCurve>,
     #[state(artifact)]
     pub limits: SecurityLimits,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub stated_zeros: Option<Vec<semio_s_artifact_norm_vdi3805_model::StatedZero>>,
 }
 //#endregion 🔖️Artifact
 
@@ -51,6 +55,7 @@ impl Vdi3805Artifact {
             geometry: self.geometry.clone(),
             curves: self.curves.clone(),
             limits: self.limits,
+            stated_zeros: self.stated_zeros.clone(),
         }
     }
 
@@ -64,6 +69,7 @@ impl Vdi3805Artifact {
             geometry: snapshot.geometry,
             curves: snapshot.curves,
             limits: snapshot.limits,
+            stated_zeros: snapshot.stated_zeros,
         }
     }
 }
@@ -71,10 +77,10 @@ impl Vdi3805Artifact {
 //#endregion 🔖️Conversions
 
 //#region 🔖️Descriptor
-/// 🧬️ Descriptor for `s.norm.vdi3805` — twenty handcrafted schema leaves.
+/// 🧬️ Descriptor for `s.norm-product-data.vdi3805` — twenty handcrafted schema leaves.
 pub fn vdi3805_artifact_schema_descriptor() -> ::semio_framework_schema_registry::ArtifactSchemaDescriptor {
     ::semio_framework_schema_registry::ArtifactSchemaDescriptor {
-        id: "s.norm.vdi3805",
+        id: "s.norm-product-data.vdi3805",
         artifact: ::semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") },
         snapshot: semio_s_artifact_norm_vdi3805_model::SNAPSHOT_LEAVES,
         diff: semio_s_artifact_norm_vdi3805_diff::DIFF_LEAVES,

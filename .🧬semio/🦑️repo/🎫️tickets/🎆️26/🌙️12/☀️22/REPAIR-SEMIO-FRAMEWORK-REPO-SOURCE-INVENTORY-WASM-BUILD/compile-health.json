@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-source-inventory",
+ "family": "wasm",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919924723,
+ "digest": "37a9159aa4384d9a",
+ "firstError": {
+  "code": "E0425",
+  "target": "lib:semio_framework_repo_source_inventory",
+  "message": "cannot find function `identity` in this scope",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 209
+ }
+}

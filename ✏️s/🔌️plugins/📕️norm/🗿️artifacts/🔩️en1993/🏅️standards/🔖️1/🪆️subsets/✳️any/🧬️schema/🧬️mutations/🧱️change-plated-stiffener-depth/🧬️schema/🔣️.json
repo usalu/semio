@@ -31,6 +31,7 @@
     },
     "newStiffenerDepth": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Stiffener web or leg height h_s, measured from the plate surface",

@@ -1,0 +1,48 @@
+{
+  "title": "Add touch access to Staffage actions",
+  "emoji": "👆",
+  "status": "closed",
+  "description": "Add discoverable accessible touch action triggers for planar placement, waypoint and 3D selection.",
+  "summary": "Added visible selected placement and waypoint touch actions in planar and 3D views, 44px waypoint targets, focus restoration and tests. Nine cases pass.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:39:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Add discoverable accessible touch action triggers for planar placement, waypoint and 3D selection."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:46:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added visible selected placement and waypoint touch actions in planar and 3D views, 44px waypoint targets, focus restoration and tests. Nine cases pass.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/👆️model-actions/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/ADD-TOUCH-ACCESS-TO-STAFFAGE-ACTIONS/📝️result.md"
+        }
+      ]
+    }
+  ]
+}

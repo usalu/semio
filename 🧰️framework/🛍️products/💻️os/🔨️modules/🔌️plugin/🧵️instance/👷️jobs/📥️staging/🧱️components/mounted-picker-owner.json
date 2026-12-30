@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "owner": "mounted",
+      "origin": true,
+      "expected": true
+    },
+    {
+      "owner": "mounted",
+      "origin": false,
+      "expected": false
+    },
+    {
+      "owner": "independent",
+      "origin": false,
+      "expected": false
+    }
+  ]
+}

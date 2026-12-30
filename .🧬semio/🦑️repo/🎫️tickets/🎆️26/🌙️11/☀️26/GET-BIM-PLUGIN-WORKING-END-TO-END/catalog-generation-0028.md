@@ -1,0 +1,7 @@
+# Operations catalogue generation, 00:28
+
+Let `O` be `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations`. The authored generators are `repo tools exec --light bun -- <O>/🗜️runtime/🟦️.ts`, `<O>/📖️help/🗜️runtime/🟦️.ts`, and `<O>/🧪️tests/🧫️fixtures/📖️help/🟦️.ts` (each latter path likewise passed after the same repo prefix). They write the compact runtime catalogue, native help catalogue and bilingual help snapshot respectively. Their adjacent tests `<O>/🧪️tests/🗜️runtime/🟦️.ts`, `📖️help-runtime/🟦️.ts` and `📸️help-snapshot/🟦️.ts` assert exact generated output and field parity; invoke each through `repo test-file <path>` or `repo tools exec --light bun -- test <path>`. The compact test independently compares neutral vectors with SQLite JSON. Rust `📦️packages/🦀️rust/tests/catalogue.rs` checks the embedded catalogue against authored JSON through the governed Rust test route.
+
+Read-only parsed comparison found current authored and compact runtime semantically equal, and current help projection equal to authored filtered fields (38 operations); it does not test the proposed candidate or snapshot. No generator or test was run.
+
+`🚉️land/🎭️stage-run/🔒️lock/🧪️tests/ingress.json` declares native selection null for `stage lock <stage> --resync`, while `🎭️stage-run/⌨️command/🟦️.ts:25` consumes `--resync`. This establishes intended source fallback, not observed behavior of the currently installed binary; no runtime probe was launched.

@@ -1,0 +1,37 @@
+[
+  {
+    "name": "single direct reference",
+    "object": 1,
+    "generation": 0,
+    "path": []
+  },
+  {
+    "name": "canonical formatted key",
+    "object": 4294967295,
+    "generation": 65535,
+    "path": [
+      0,
+      12,
+      10000000
+    ]
+  },
+  {
+    "name": "at-cap action address",
+    "object": 1,
+    "generation": 0,
+    "depth": 254,
+    "first": 12
+  },
+  {
+    "name": "over-cap long inline path",
+    "object": 1,
+    "generation": 0,
+    "depth": 255
+  },
+  {
+    "name": "maximum visited path does not create an oversized action",
+    "object": 1,
+    "generation": 0,
+    "depth": 19999
+  }
+]

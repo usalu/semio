@@ -208,10 +208,11 @@ impl DocumentState {
     pub fn resolved_commands(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState) -> Vec<ResolvedCommand> {
         let os_commands = self.build_os_commands(chrome);
         let Some(session) = self.input_session(focused, plugins) else {
-            return os_commands.into_iter().map(|definition| ResolvedCommand::new(definition, semio_framework::manifest::CommandOwnerAddress::Os)).collect();
+            return os_commands.into_iter().filter(|definition| semio_framework::manifest::command_host_ingress_available(definition.required_host_ingress, None)).map(|definition| ResolvedCommand::new(definition, semio_framework::manifest::CommandOwnerAddress::Os)).collect();
         };
         let active_mode_id = session.view_state.active_mode_id.as_deref().unwrap_or(session.app.default_mode_id.as_str());
         resolve_commands(os_commands, self.active_plugin_manifest(focused, plugins), &session.plugin_id, &session.app, active_mode_id)
+            .into_iter().filter(|entry| semio_framework::manifest::command_host_ingress_available(entry.definition.required_host_ingress, None)).collect()
     }
 
     /// 🎛️ Match a command by its full owner address and optional declared argument.
@@ -397,13 +398,13 @@ impl DocumentState {
     /// can reach `apply_os_command` for it), so it renders as a pointer to command search instead of a
     /// non-functional button.
     #[cfg(any(test, feature = "testkit"))]
-    pub fn build_command_panel_ui(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState) -> UiNode {
+    pub fn build_command_panel_ui(&self, focused: Option<&str>, chrome: &ChromeState, plugins: &PluginState, prefs: &PrefsState, draft_generation: &str) -> UiNode {
         let resolved: Vec<_> = self.resolved_commands(focused, chrome, plugins).into_iter().filter(|entry| entry.definition.in_palette).collect();
         let categories = command_categories(&resolved);
         let mut sections = Vec::new();
         for (category_id, category_label) in categories {
             let mut rows = Vec::new();
-            rows.extend(resolved.iter().filter(|entry| entry.definition.category == category_id).map(|entry| prefs.build_command_panel_row(entry)));
+            rows.extend(resolved.iter().filter(|entry| entry.definition.category == category_id).map(|entry| prefs.build_command_panel_row(entry, draft_generation)));
             sections.push(UiTreeSectionNode { id: format!("shell.commands.category.{category_id}"), label: Some(Label::data(category_label)), default_open: None, header_toolbar: None, presence: UiPresence::default(), items: rows, window: None });
         }
         UiNode::Tree(UiTreeNode { presentation: Default::default(), sections, presence: UiPresence::default(), drop_action: None, menu: None, interaction_domain: None })

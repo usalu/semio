@@ -1,0 +1,5 @@
+[
+  {"case": "new empty scene", "activeBefore": "example", "activeAfter": "new", "objectsAfter": [], "accepted": true},
+  {"case": "new document still displays old objects", "activeBefore": "example", "activeAfter": "new", "objectsAfter": ["prior-object"], "accepted": false},
+  {"case": "same identity displays an empty scene", "activeBefore": "example", "activeAfter": "example", "objectsAfter": [], "accepted": false}
+]

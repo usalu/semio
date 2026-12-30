@@ -1,0 +1,10 @@
+import Ajv from "ajv";
+import cloneDeep from "lodash/cloneDeep";
+import {strict as assert} from "node:assert";
+const schema = await Bun.file(new URL("recovery-storage.schema.json", import.meta.url)).json();
+const fixture = await Bun.file(new URL("recovery-storage.fixture.json", import.meta.url)).json();
+const validate = new Ajv().compile(schema); assert.ok(validate(fixture), JSON.stringify(validate.errors));
+const rows = cloneDeep(fixture.rows); const matches = rows.filter((row: {key:string}) => row.key === fixture.target); assert.equal(matches.length, 1);
+const found = matches[0]; found.bytes = Buffer.from(found.bytes).subarray(0, Math.floor(found.bytes.length / 2)).toJSON().data;
+assert.deepEqual(rows, fixture.expected); assert.deepEqual(JSON.parse(fixture.target), ["hub:energy", "doc-b"]);
+console.log("AJV and lodash validated exact-key truncation, metadata and unrelated rows");

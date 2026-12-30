@@ -1,0 +1,18 @@
+{
+  "title": "Note Infinite Canvas Production Ready",
+  "emoji": "🗒️",
+  "status": "open",
+  "description": "Get the note plugin with infinite canvas production-ready: feature complete, fully interactive, rich previews, fast and robust, with a dedicated widget extension mechanism where each widget kind implements preview, interaction, import and export.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS/RUNNING-NOTE",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-23 20:21:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "prompt": "Get the note plugin with infinite canvas production-ready: feature complete, fully interactive, rich previews, fast and robust, with a dedicated widget extension mechanism where each widget kind implements preview, interaction, import and export."
+    }
+  ]
+}

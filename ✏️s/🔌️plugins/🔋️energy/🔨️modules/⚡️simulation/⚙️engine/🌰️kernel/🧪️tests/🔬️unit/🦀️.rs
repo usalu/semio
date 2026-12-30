@@ -147,6 +147,74 @@ fn advance_timestep_applies_fault_severity_to_ideal_loads() {
 }
 
 #[test]
+fn retained_air_timestep_carries_condensation_to_the_zone_moisture_balance() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌬️air-supply.json")).unwrap();let wet=&law["moisture"];let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+ let mut model=crate::model::test_model_single_zone();let mut design:crate::model::AirSystemDesign=serde_json::from_value(fixture["steps"][0]["design"].clone()).unwrap();design.terminals.truncate(1);design.terminals[0].reheat=None;model.air_system_designs.push(design.clone());model.setpoint_managers.push(crate::model::SetpointManager{id:EntityId(80),name:"supply".into(),kind:crate::model::SetpointManagerKind::Scheduled,schedule_id:Some(schedule::ScheduleId(2))});
+ let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:1.0},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:15.0}];let pre=PrecomputedModel::build(&model,60,60);let mut weather=default_weather(0);weather.dry_bulb_c=32.0;let mut state=SimulationKernel::initialize(&model,&pre,&weather);state.zones.get_mut(&EntityId(1)).unwrap().air=ZoneAirState::new(26.0,0.011);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:8};for _ in 0..1000{if step.stage()!=TimestepStage::Air{break;}assert!(step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}assert_eq!(step.stage(),TimestepStage::Balance);let load=step.zone_loads[0];let mass=wet["flow_kg_s"].as_f64().unwrap();let supply=wet["supply_ratio"].as_f64().unwrap();assert!((load.supply_mass_flow_kg_s-mass).abs()<1e-10);assert!((load.supply_humidity_source_kg_s-mass*supply).abs()<1e-10);
+ let input=crate::air_loop::AirStepInput{available:true,outdoor_temperature_c:32.0,outdoor_humidity_ratio:0.01,pressure_pa:101325.0,standard_air_density_kg_m3:1.2,scheduled_setpoint_c:Some(15.0),minimum_outdoor_flow_m3_s:0.0,zones:vec![crate::air_loop::AirZoneState{zone_id:EntityId(1),multiplier:1,temperature_c:26.0,humidity_ratio:0.011,delivered_w:0.0,conductance_w_k:0.0,heating_setpoint_c:None,cooling_setpoint_c:None}]};let output=crate::air_loop::central_air_step(&design,crate::model::SetpointManagerKind::Scheduled,&input).unwrap();assert!((output.cooling_coil_latent_w-wet["latent_w"].as_f64().unwrap()).abs()<1e-8);assert!((output.condensate_kg_s-wet["condensate_kg_s"].as_f64().unwrap()).abs()<1e-10);
+ let zone=ZoneAirState::new(26.0,wet["zone_old_ratio"].as_f64().unwrap());let density=moist_air_density(zone.temp_c,zone.humidity_ratio,101325.0);let volume=wet["zone_mass_rate_kg_s"].as_f64().unwrap()*3600.0/density;let outdoor=wet["outdoor_flow_kg_s"].as_f64().unwrap();let flow=outdoor+mass;let mixed=(outdoor*wet["outdoor_ratio"].as_f64().unwrap()+load.supply_humidity_source_kg_s)/flow;let next=zone.next_humidity_ratio(volume,101325.0,3600.0,flow,mixed,0.0);assert!((next-wet["zone_next_ratio"].as_f64().unwrap()).abs()<1e-10);
+ let saturated=&law["saturated"];state.zones.get_mut(&EntityId(1)).unwrap().air=ZoneAirState::new(26.0,saturated["inlet_ratio"].as_f64().unwrap());let mut saturated_step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);saturated_step.stage=TimestepStage::Air;saturated_step.air_work=Some(crate::air_timestep::AirTimestepWork::new());for _ in 0..1000{if saturated_step.stage()!=TimestepStage::Air{break;}assert!(saturated_step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}assert_eq!(saturated_step.stage(),TimestepStage::Balance);let load=saturated_step.zone_loads[0];assert!((load.supply_humidity_source_kg_s/load.supply_mass_flow_kg_s-saturated["supply_ratio"].as_f64().unwrap()).abs()<1e-10);assert!((load.supply_source_w/load.supply_conductance_w_k-saturated["supply_c"].as_f64().unwrap()).abs()<1e-8);
+ let mut saturated_input=input;saturated_input.zones[0].humidity_ratio=saturated["inlet_ratio"].as_f64().unwrap();let output=crate::air_loop::central_air_step(&design,crate::model::SetpointManagerKind::Scheduled,&saturated_input).unwrap();for(actual,key)in[(output.cooling_coil_total_w,"total_w"),(output.cooling_coil_sensible_w,"sensible_w"),(output.cooling_coil_latent_w,"latent_w"),(output.condensate_kg_s,"condensate_kg_s")]{assert!((actual-saturated[key].as_f64().unwrap()).abs()<1e-8,"{key}: {actual}");}assert!(output.cooling_coil_total_w<=saturated["capacity_w"].as_f64().unwrap());
+}
+
+#[test]
+fn retained_air_timestep_cancellation_retires_each_owned_prefix() {
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+ for cut in [0,1,3,7,12,20,30,40] {
+  let mut model=crate::model::test_model_single_zone();let mut design:crate::model::AirSystemDesign=serde_json::from_value(fixture["steps"][0]["design"].clone()).unwrap();design.terminals.truncate(1);model.air_system_designs.push(design);model.setpoint_managers.push(crate::model::SetpointManager{id:EntityId(80),name:"supply".into(),kind:crate::model::SetpointManagerKind::Scheduled,schedule_id:Some(schedule::ScheduleId(2))});
+  let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:1.0},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:30.0}];let pre=PrecomputedModel::build(&model,60,60);let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:8};for _ in 0..cut{if step.stage()!=TimestepStage::Air{break;}assert!(step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}
+  for _ in 0..1000{let Some(demand)=step.air_close_demand()else{break};if demand.release_bytes>0{let denied=RetainedCloneGrant{maximum_release_bytes:demand.release_bytes-1,..grant};let before=serde_json::to_string(&step).unwrap();assert_eq!(step.close_air_funded(denied),RetainedCloneProgress::default());assert_eq!(serde_json::to_string(&step).unwrap(),before);}let progress=step.close_air_funded(grant);assert!(progress.fits(grant));}
+  assert!(step.air_close_demand().is_none(),"air cancellation cut {cut} stalled");
+ }
+}
+
+#[test]
+fn retained_air_timestep_dispatches_multiple_zone_reheats_in_design_order() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌬️air-supply.json")).unwrap();let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+ let mut model=crate::model::test_model_single_zone();let mut first:crate::model::AirSystemDesign=serde_json::from_value(fixture["steps"][0]["design"].clone()).unwrap();first.terminals.truncate(1);let mut second=first.clone();second.id=EntityId(91);second.air_loop_id=EntityId(71);let coil=second.terminals[0].reheat.as_mut().unwrap();coil.source=crate::model::HeatSourceKind::NaturalGas;coil.efficiency=0.9;model.air_system_designs=vec![first,second];
+ model.setpoint_managers.push(crate::model::SetpointManager{id:EntityId(80),name:"supply".into(),kind:crate::model::SetpointManagerKind::Scheduled,schedule_id:Some(schedule::ScheduleId(2))});let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:1.0},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:30.0}];
+ let pre=PrecomputedModel::build(&model,60,60);let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
+ let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:8};let mut restored=false;for _ in 0..1000{if step.stage()!=TimestepStage::Air{break;}let signature=step.retained_wire_signature();if !restored&&signature[19]==10&&signature[26]==1{step=serde_json::from_str(&serde_json::to_string(&step).unwrap()).unwrap();restored=true;}assert!(step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}assert!(restored);assert_eq!(step.stage(),TimestepStage::Balance);
+ let mut balance=BalanceWork::new();balance.stage=BalanceStage::AirReheat;balance.remaining_heating_w=law["two_reheats"]["demand_w"].as_f64().unwrap();step.balance=Some(balance);
+ for _ in 0..10 {if step.balance.as_ref().unwrap().stage!=BalanceStage::AirReheat{break;}assert!(step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}
+ let work=step.balance.as_ref().unwrap();let expected=&law["two_reheats"];assert_eq!(work.stage,BalanceStage::IdealLoad);assert!(work.remaining_heating_w.abs()<1e-8);assert!((work.delivered.heating_electric_w-expected["first_electric_w"].as_f64().unwrap()).abs()<1e-8);assert!((work.delivered.heating_gas_w-expected["second_gas_w"].as_f64().unwrap()).abs()<1e-8);
+}
+
+#[test]
+fn retained_air_timestep_mounts_supply_and_purchases_and_honours_availability() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌬️air-supply.json")).unwrap();
+ let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+ for available in [true,false] {
+  let mut model=crate::model::test_model_single_zone();let mut design:crate::model::AirSystemDesign=serde_json::from_value(fixture["steps"][0]["design"].clone()).unwrap();design.terminals.truncate(1);design.terminals[0].reheat=None;model.air_system_designs.push(design);
+  model.setpoint_managers.push(crate::model::SetpointManager{id:EntityId(80),name:"supply".into(),kind:crate::model::SetpointManagerKind::Scheduled,schedule_id:Some(schedule::ScheduleId(2))});
+  let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:if available{1.0}else{0.0}},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:30.0}];
+  let pre=PrecomputedModel::build(&model,60,60);let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);
+  step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:8};
+  for _ in 0..1000 {if step.stage()!=TimestepStage::Air {break;}let turn=step.step_funded(&model,&config,&pre,&mut state,grant);assert!(turn.fault.is_none(),"{:?}",turn.fault);}
+  assert_eq!(step.stage(),TimestepStage::Balance);let load=step.zone_loads[0];let m=&law["mounted"];let expected=|name:&str|if available{m[name].as_f64().unwrap()}else{0.0};
+  for (actual,name) in [(load.supply_conductance_w_k,"conductance_w_k"),(load.supply_source_w,"source_w"),(load.air_fan_w,"fan_w"),(load.air_heating_gas_w,"heating_gas_w")] {assert!((actual-expected(name)).abs()<1e-8,"{name}: {actual}");}
+ }
+}
+
+#[test]
+fn retained_central_supply_matches_independent_exact_and_mean_radiant_balances() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌬️air-supply.json")).unwrap();
+ for exact in [true,false] {
+  let model=crate::model::test_model_single_zone();let mut pre=PrecomputedModel::build(&model,60,60);let zone_id=pre.zone_order[0];
+  let enclosure=pre.enclosures.get_mut(&zone_id).unwrap();enclosure.faces.truncate(1);if !exact {enclosure.radiation=EnclosureRadiation::MeanRadiant{participation:vec![1.0]};}
+  let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);
+  let air=&state.zones.get(&zone_id).unwrap().air;let(storage,history)=air.storage_terms(air.capacity_rate_w_k(model.zones[0].volume_m3*model.zones[0].multiplier.max(1) as f64,step.step_weather.pressure_pa,step.dt_s));
+  step.zone_loads[0]=ZoneLoads{convective_w:440.0-history,supply_conductance_w_k:law["conductance_w_k"].as_f64().unwrap(),supply_source_w:law["source_w"].as_f64().unwrap(),..Default::default()};
+  let mut balance=BalanceWork::new();balance.stage=BalanceStage::Solve;balance.air_diagonal_w_k=23.0-storage;balance.mean_radiant_sums=[23.0-storage,3.0,0.0,13.0,3.0,180.0];state.solver.matrix[..4].copy_from_slice(&[13.0,-3.0,-3.0,0.0]);state.solver.rhs[0]=180.0;step.balance=Some(balance);step.stage=TimestepStage::Balance;
+  for _ in 0..1000 {if step.balance.as_ref().unwrap().stage!=BalanceStage::Solve {break;}let turn=step.step_funded(&model,&SimulationConfig::default(),&pre,&mut state,RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:512,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:1});assert!(turn.fault.is_none());}
+  let balance=step.balance.as_ref().unwrap();assert_eq!(balance.stage,BalanceStage::IdealLoad);assert!((balance.free_temp_c-law["free_air_c"].as_f64().unwrap()).abs()<law["tolerance"].as_f64().unwrap());
+ }
+}
+
+#[test]
 fn retained_thermal_free_constrained_and_partial_delivery_match_independent_balance() {
  let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌡️thermal/🔣️.json")).unwrap();
  for row in fixture["cases"].as_array().unwrap(){

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "description": "Mixed existing edit and new action source",
+  "patch": {
+    "path": "✏️s/example/existing.txt",
+    "before": "old\n",
+    "after": "new\n"
+  },
+  "create": {
+    "path": "✏️s/example/new/source.rs",
+    "pre": null,
+    "postimage": "pub fn action() {}\n"
+  },
+  "denied": [
+    "existing-target",
+    "symlink-parent",
+    "symlink-target",
+    "wrong-post-hash",
+    "duplicate-path",
+    "duplicate-content-name",
+    "traversal",
+    "source-drift",
+    "content-drift"
+  ]
+}

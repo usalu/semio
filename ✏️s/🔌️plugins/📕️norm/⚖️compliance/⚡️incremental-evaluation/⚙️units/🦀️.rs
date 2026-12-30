@@ -134,7 +134,7 @@ pub struct EntityEdge {
 
 /// 🧩️ Source of check units and entity references for one document type; full evaluation is the ordered fold of its units.
 pub trait UnitSource {
-    type Document: Clone + PartialEq + ToValue + FromValue + Send + 'static;
+    type Document: Clone + PartialEq + ToValue + FromValue + Send + Sync + 'static;
 
     /// 🧭️ Who owns the checks of this source: after the fold every check is filed under its owning entity, documented document-level checks under none (`Owners::file`).
     const OWNERS: Owners = Owners::ROWS;

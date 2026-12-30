@@ -1,0 +1,73 @@
+[
+  {
+    "text": "İΩ",
+    "query": "i̇",
+    "caseSensitive": false,
+    "offset": 0,
+    "expected": [
+      0,
+      2
+    ]
+  },
+  {
+    "text": "İΩ",
+    "query": "i",
+    "caseSensitive": false,
+    "offset": 0,
+    "expected": null
+  },
+  {
+    "text": "İΩ",
+    "query": "ω",
+    "caseSensitive": false,
+    "offset": 2,
+    "expected": [
+      2,
+      4
+    ]
+  },
+  {
+    "text": "αβ café",
+    "query": "CAFÉ",
+    "caseSensitive": false,
+    "offset": 3,
+    "expected": [
+      5,
+      10
+    ]
+  },
+  {
+    "text": "αβ café",
+    "query": "CAFÉ",
+    "caseSensitive": true,
+    "offset": 3,
+    "expected": null
+  },
+  {
+    "text": "aaba",
+    "query": "ab",
+    "caseSensitive": true,
+    "offset": 1,
+    "expected": [
+      1,
+      3
+    ]
+  },
+  {
+    "text": "Σσ",
+    "query": "σ",
+    "caseSensitive": false,
+    "offset": 1,
+    "expected": [
+      2,
+      4
+    ]
+  },
+  {
+    "text": "ß",
+    "query": "ss",
+    "caseSensitive": false,
+    "offset": 0,
+    "expected": null
+  }
+]

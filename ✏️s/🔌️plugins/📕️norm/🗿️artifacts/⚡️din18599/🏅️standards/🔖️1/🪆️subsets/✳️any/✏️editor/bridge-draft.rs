@@ -162,7 +162,7 @@ pub(crate) fn render(evidence: Option<&ThermalBridgeCorrectionEvidence>, locale:
         line_label: line.into(),
         column_label: column.into(),
     }, locale, "Extended thermal-bridge correction", "Erweiterter Wärmebrückenzuschlag")?;
-    let mut children = instructions.into_iter().map(render_text).collect::<UiAssemblyResult<Vec<_>>>()?;
+    let mut children = instructions.into_iter().enumerate().map(|(index, line)| crate::keyed(&format!("note-{index}"), render_text(line)?)).collect::<UiAssemblyResult<Vec<_>>>()?;
     children.push(editor);
     stack(children)
 }

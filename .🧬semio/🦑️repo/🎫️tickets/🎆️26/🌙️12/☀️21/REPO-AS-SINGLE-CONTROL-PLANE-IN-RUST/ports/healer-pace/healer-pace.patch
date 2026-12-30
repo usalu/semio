@@ -1,0 +1,575 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\223\213\357\270\217status/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\223\213\357\270\217status/\360\237\246\200\357\270\217.rs"
+index 6b021fb..9502fd6 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\223\213\357\270\217status/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\223\213\357\270\217status/\360\237\246\200\357\270\217.rs"
+@@ -9,7 +9,7 @@ mod local;
+ use super::{both, locate, machine_of, notice_languages, parse, Context, Voice};
+ use semio_framework_replica_lock::{health, paths, read::{beat_pid, read_lock}, wall_ms, Paths};
+ use serde_json::{json, Map, Value};
+-use semio_framework_replica_daemon::summary;
++use semio_framework_replica_daemon::{healer, summary};
+ use semio_framework_replica_engine_persist::load_state;
+ use std::fs;
+ 
+@@ -53,6 +53,8 @@ fn show(context: &mut Context<'_>, voice: &Voice, report: &Value, now: u64) -> R
+     if daemon["running"] == true { voice.say(context, "status.daemon.running", &[("pid", number(&daemon["pid"]))])?; } else { voice.say(context, "status.daemon.stopped", &[])?; }
+     if let Some(source) = report["summary"]["source"].as_str().filter(|source| *source != "daemon") { voice.say(context, &format!("status.summary.{source}"), &[("seconds", number(&report["summary"]["ageSeconds"]))])?; }
+     if report["summary"]["storeStale"] == true { voice.say(context, "status.summary.store-stale", &[("seconds", number(&report["summary"]["storeAgeSeconds"]))])?; }
++    let healing = &report["healer"];
++    if let Some(state) = healing["state"].as_str().filter(|state| *state != "idle") { voice.say(context, &format!("status.healer.{state}"), &[("failures", number(&healing["failures"])), ("seconds", number(&healing["retryInSeconds"])), ("reason", text(&healing["reason"]))])?; }
+     let disk = &report["disk"];
+     if disk.is_object() { voice.say(context, if disk["short"] == true { "status.disk.short" } else { "status.disk.ok" }, &[("free", gib(&disk["freeBytes"])), ("reserve", gib(&disk["reserveBytes"])), ("waiting", number(&report["queue"]["incoming"]))])?; }
+     voice.say(context, "status.queue", &[("files", number(&report["files"])), ("incoming", number(&report["queue"]["incoming"])), ("outgoing", report["queue"]["outgoing"].as_u64().map_or("?".to_owned(), |count| count.to_string())), ("lost", number(&report["lost"]))])?;
+@@ -145,6 +147,7 @@ fn full(context: &mut Context<'_>, parsed: super::Arguments, voice: Voice, workt
+         "files": found.files, "queue": {"incoming": found.incoming, "outgoing": outgoing}, "disk": found.disk, "lost": found.lost, "refused": null, "refusedPaths": found.refused_paths, "git": found.git, "origins": found.origins, "latency": found.latency, "retired": found.retired, "store": found.store,
+         "health": health, "converge": json_of(&local.converge), "record": json_of(&local.directory.join("replica-status.json"))});
+     report["summary"] = json!({"source": reading.source, "ageSeconds": reading.age_seconds, "storeAgeSeconds": reading.store_age_seconds, "storeStale": reading.store_stale});
++    report["healer"] = healer::view(healer::read(worktree).as_ref(), sync_of(&local), now);
+     if let Some(code) = code { report["code"] = code; }
+     if parsed.flags.contains("--json") { (context.write)(&report.to_string()); } else { show(context, &voice, &report, now)?; }
+     Ok(0)
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\247\252\357\270\217tests/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\247\252\357\270\217tests/\360\237\224\243\357\270\217.json"
+index ef60071..e73e0a8 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\247\252\357\270\217tests/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\247\252\357\270\217tests/\360\237\224\243\357\270\217.json"
+@@ -429,8 +429,8 @@
+    "thrown": true
+   },
+   {"name":"status --json reports lock, health and sync","engines":["rust"],"args":["status","--worktree","$worktree","--json"],"files":[{"path":".cache/f/machine.json","text":"{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"},{"path":"store/.keep","text":""},{"path":".cache/f/health.json","text":"{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"},{"path":".cache/f/sync.json","text":"{\"version\": 1, \"enabled\": false}"}],"exit":0,"notice":[],"out":[{"version":1,"source":"native","originId":"a","groupId":"g1","reachable":null,"sync":false,"daemon":{"running":false,"pid":null},"health":{"store":"ok","findings":[{"kind":"publish-paused","count":9}]},"files":null,"store":null,"origins":[],"summary":{"source":"none","ageSeconds":null,"storeStale":false}}],"after":[]},
+-  {"name":"status in German shows the header, the switch and the finding","engines":["rust"],"args":["status","--worktree","$worktree","--language","de"],"files":[{"path":".cache/f/machine.json","text":"{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"},{"path":"store/.keep","text":""},{"path":".cache/f/health.json","text":"{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"},{"path":".cache/f/sync.json","text":"{\"version\": 1, \"enabled\": false}"},{"path":".cache/f/replica-summary.json","text":"{\"version\":1,\"wallMs\":1,\"files\":0,\"incoming\":0,\"incomingBytes\":0}"}],"exit":0,"notice":["Replica a der Gruppe g1","Synchronisierung: aus","Daemon: läuft nicht","Wartet auf Sie (publish-paused, a, 9)","0 Dateien verfolgt","nicht geprüft (kein laufender Daemon meldet es)","und stammen vom zuletzt laufenden Daemon","Die Zahlen sind "],"out":[],"after":[]},
+-  {"name":"status without a daemon says the age of the summary and does not check the store","engines":["rust"],"args":["status","--worktree","$worktree","--language","en"],"files":[{"path":".cache/f/machine.json","text":"{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"},{"path":"store/.keep","text":""},{"path":".cache/f/health.json","text":"{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"},{"path":".cache/f/sync.json","text":"{\"version\": 1, \"enabled\": false}"},{"path":".cache/f/replica-summary.json","text":"{\"version\":1,\"wallMs\":1,\"files\":7,\"incoming\":0,\"incomingBytes\":0}"}],"exit":0,"notice":["not checked (no running daemon says)","Counts are ","from the daemon that last ran","Daemon: not running"],"out":[],"after":[]},
++  {"name":"status in German shows the header, the switch and the finding","engines":["rust"],"args":["status","--worktree","$worktree","--language","de"],"files":[{"path":".cache/f/machine.json","text":"{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"},{"path":"store/.keep","text":""},{"path":".cache/f/health.json","text":"{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"},{"path":".cache/f/sync.json","text":"{\"version\": 1, \"enabled\": false}"},{"path":".cache/f/replica-summary.json","text":"{\"version\":1,\"wallMs\":1,\"files\":0,\"incoming\":0,\"incomingBytes\":0}"}],"exit":0,"notice":["Replica a der Gruppe g1","Synchronisierung: aus","Daemon: läuft nicht","Wartet auf Sie (publish-paused, a, 9)","0 Dateien verfolgt","nicht geprüft (kein laufender Daemon meldet es)","und stammen vom zuletzt laufenden Daemon","Die Zahlen sind ","Nativer Build: angehalten, solange die Synchronisierung aus ist"],"out":[],"after":[]},
++  {"name":"status without a daemon says the age of the summary and does not check the store","engines":["rust"],"args":["status","--worktree","$worktree","--language","en"],"files":[{"path":".cache/f/machine.json","text":"{\"version\": 1, \"originId\": \"a\", \"groupId\": \"g1\", \"storeRoot\": \"$worktree/store\"}"},{"path":"store/.keep","text":""},{"path":".cache/f/health.json","text":"{\"version\": 1, \"wallMs\": 1, \"pid\": 1, \"code\": \"0000000000000000000000000000000000000000000000000000000000000000\", \"store\": \"ok\", \"storeSinceMs\": 0, \"pending\": null, \"failures\": [], \"trust\": {\"scope\": \"shared-source\", \"verifiedMs\": null, \"lostMs\": null, \"lostKind\": null}, \"findings\": [{\"version\": 1, \"kind\": \"publish-paused\", \"origin\": \"a\", \"reason\": \"rate\", \"count\": 9, \"sinceMs\": 1, \"sample\": [\"f/1\"], \"en\": \"EN finding publish-paused a 9\", \"de\": \"DE Befund publish-paused a 9\"}]}"},{"path":".cache/f/sync.json","text":"{\"version\": 1, \"enabled\": false}"},{"path":".cache/f/replica-summary.json","text":"{\"version\":1,\"wallMs\":1,\"files\":7,\"incoming\":0,\"incomingBytes\":0}"}],"exit":0,"notice":["not checked (no running daemon says)","Native build: held while sync is off","Counts are ","from the daemon that last ran","Daemon: not running"],"out":[],"after":[]},
+   {
+    "name": "run without an identity says so in both languages",
+    "engines": [
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+index ff447c2..86c61e0 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\342\214\250\357\270\217cli/\360\237\247\255\357\270\217repo-cli/\360\237\232\246\357\270\217verbs/\360\237\224\201\357\270\217replica-verbs/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+@@ -494,6 +494,7 @@
+         "files": {
+           "anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]
+         },
++        "healer": {"type": "object", "additionalProperties": false, "required": ["state", "digest", "failures", "reason", "retryInSeconds"], "properties": {"state": {"enum": ["idle", "sync-off", "failed", "later", "due"]}, "digest": {"type": ["string", "null"]}, "failures": {"type": ["integer", "null"], "minimum": 0}, "reason": {"type": ["string", "null"]}, "retryInSeconds": {"type": ["integer", "null"], "minimum": 0}}},
+         "summary": {"type": "object", "additionalProperties": false, "required": ["source", "ageSeconds", "storeAgeSeconds", "storeStale"], "properties": {"source": {"enum": ["daemon", "daemon-stale", "summary", "none", "broken"]}, "ageSeconds": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}, "storeAgeSeconds": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]}, "storeStale": {"type": "boolean"}}},
+         "queue": {
+           "type": "object",
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\342\214\250\357\270\217command/\360\237\217\203\357\270\217run/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\342\214\250\357\270\217command/\360\237\217\203\357\270\217run/\360\237\246\200\357\270\217.rs"
+index c2cef66..4a8f04d 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\342\214\250\357\270\217command/\360\237\217\203\357\270\217run/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\342\214\250\357\270\217command/\360\237\217\203\357\270\217run/\360\237\246\200\357\270\217.rs"
+@@ -502,10 +502,9 @@ fn defer_fingerprint_admission(launch:&Launch<'_>, error:&admission::Error) -> b
+ }
+ 
+ /// 🚫 The bilingual refusal of a bounded operation whose capacity wait ended without a grant.
+-/// 🚫️ Writes the typed refusal of a request no release can satisfy to the file the caller named in `SEMIO_CAPACITY_REFUSAL_FILE` (`{kind,requestedMegabytes,grantableMegabytes}`), so a caller sizes its next ask from the number and never from the text; best effort, nothing when no file is named.
+-fn write_unreachable_refusal(requested_megabytes:u64,grantable_megabytes:u64){
++/// 🚫️ Writes the typed refusal of a request that got no capacity (`{kind: "unreachable", requestedMegabytes, grantableMegabytes}` when no release can satisfy it, `{kind: "deadline"}` when a bounded wait ended) to the file the caller named in `SEMIO_CAPACITY_REFUSAL_FILE`, so a caller reads the kind and the number and never the text; best effort, nothing when no file is named.
++fn write_refusal(row:serde_json::Value){
+     let Some(path)=std::env::var_os("SEMIO_CAPACITY_REFUSAL_FILE").filter(|path|!path.is_empty()) else{return};
+-    let row=serde_json::json!({"kind":"unreachable","requestedMegabytes":requested_megabytes,"grantableMegabytes":grantable_megabytes});
+     let _=std::fs::write(path,row.to_string());
+ }
+ 
+@@ -591,13 +590,17 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+         Err(admission::Error::Unreachable{text,requested_megabytes,grantable_megabytes,..})=>{
+             let reduced=reshapes.then(|| smaller_request(&shaped.request,requested_megabytes,grantable_megabytes,hard)).flatten();
+             let Some(reduced)=reduced else {
+-                write_unreachable_refusal(requested_megabytes,grantable_megabytes);
++                write_refusal(serde_json::json!({"kind":"unreachable","requestedMegabytes":requested_megabytes,"grantableMegabytes":grantable_megabytes}));
+                 return Err(text);
+             };
+             diagnostic_line(diagnostic,format_args!("{}",degraded_text(&shaped.request.operation,requested_megabytes,grantable_megabytes,de)));
+             shaped.request=reduced;
+         },
+-        Err(admission::Error::Deadline)=>return Err(bounded_wait_text(&prepared.request.operation,bound.unwrap_or_default(),de)), Err(error)=>return Err(format!("{error:?}")),
++        Err(admission::Error::Deadline)=>{
++            write_refusal(serde_json::json!({"kind":"deadline"}));
++            return Err(bounded_wait_text(&prepared.request.operation,bound.unwrap_or_default(),de));
++        },
++        Err(error)=>return Err(format!("{error:?}")),
+     }};
+     let prepared=&shaped;
+     let previous=std::sync::Mutex::new(previous);
+diff --git "a/work/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..7e8662c
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,71 @@
++//! ⏳️ The pace of the native healer: after a failed native build the next one of the same code waits, twice as long after every further failure up to a cap; a refusal of machine capacity only postpones, whatever the code. The record `.cache/f/native-healer.json` carries this over a daemon restart; a success ends it, another digest only the pause after a failure. While the sync switch is off nothing is built.
++//! @see ../🧬️schema/🔣️.json `Healer` and `Pace`
++//! @see ./🧪️tests/🔣️.json
++
++use serde_json::{json, Value};
++use std::{fs, io, path::{Path, PathBuf}};
++
++/// 📄️ The file name below `.cache/f`.
++pub const FILE: &str = "native-healer.json";
++const REASON_CHARACTERS: usize = 512;
++
++/// 🏁️ How one build ended.
++#[derive(Clone, Copy, Debug)]
++pub enum Outcome<'a> { Built, Failed(&'a str), Later(&'a str) }
++
++/// 🚦️ Whether a build of a digest may start now.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Gate { Build, SyncOff, Paused(u64) }
++
++fn retry_at(record: &Value, now: u64) -> u64 { record["retryAtMs"].as_u64().unwrap_or(0).min(now.saturating_add(super::pace("healerCapMilliseconds"))) }
++
++/// 🚦️ Judges the held record for `digest`; a failure of another digest does not count, a capacity refusal does, and one that lies further ahead than the cap (a clock set back) is cut to it.
++pub fn gate(held: Option<&Value>, digest: &str, sync: bool, now: u64) -> Gate {
++    if !sync { return Gate::SyncOff; }
++    match held.filter(|record| record["kind"] == "later" || record["digest"] == digest).map(|record| retry_at(record, now)) { Some(until) if now < until => Gate::Paused(until), _ => Gate::Build }
++}
++
++/// 📒️ The record after a build of `digest` ended, `None` after a success.
++pub fn after(held: Option<&Value>, digest: &str, outcome: Outcome<'_>, now: u64) -> Option<Value> {
++    let before = held.filter(|record| record["digest"] == digest).and_then(|record| record["failures"].as_u64()).unwrap_or(0);
++    let (kind, failures, reason, pause) = match outcome {
++        Outcome::Built => return None,
++        Outcome::Later(reason) => ("later", before, reason, super::pace("healerLaterMilliseconds")),
++        Outcome::Failed(reason) => {
++            let failures = before.saturating_add(1);
++            ("failed", failures, reason, super::pace("healerStartMilliseconds").saturating_mul(1 << (failures - 1).min(32)).min(super::pace("healerCapMilliseconds")))
++        }
++    };
++    let reason: String = reason.chars().take(REASON_CHARACTERS).collect();
++    Some(json!({"version": 1, "digest": digest, "kind": kind, "failures": failures, "reason": reason, "atMs": now, "retryAtMs": now.saturating_add(pause)}))
++}
++
++/// 🗣️ What `repo replica status` says about the healer: `sync-off`, `failed` or `later` while paused, `due` once the pause has passed, `idle` without a record.
++pub fn view(held: Option<&Value>, sync: bool, now: u64) -> Value {
++    let wait = held.map_or(0, |record| retry_at(record, now).saturating_sub(now));
++    let state = match held { _ if !sync => "sync-off", None => "idle", Some(_) if wait == 0 => "due", Some(record) if record["kind"] == "later" => "later", Some(_) => "failed" };
++    let of = |key: &str| held.map_or(Value::Null, |record| record[key].clone());
++    json!({"state": state, "digest": of("digest"), "failures": of("failures"), "reason": of("reason"), "retryInSeconds": held.map(|_| wait.div_ceil(1000))})
++}
++
++fn file(worktree: &Path) -> PathBuf { worktree.join(".cache").join("f").join(FILE) }
++
++/// 📥️ The record of a worktree; a missing or broken one is `None`.
++pub fn read(worktree: &Path) -> Option<Value> {
++    let record: Value = serde_json::from_str(&fs::read_to_string(file(worktree)).ok()?).ok()?;
++    (record["version"] == 1 && record["digest"].is_string() && record["failures"].is_u64() && record["retryAtMs"].is_u64()).then_some(record)
++}
++
++/// 📤️ Replaces the record of a worktree, or removes it.
++pub fn store(worktree: &Path, record: Option<&Value>) -> io::Result<()> {
++    let path = file(worktree);
++    let Some(record) = record else { return match fs::remove_file(&path) { Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error), _ => Ok(()) } };
++    if let Some(parent) = path.parent() { fs::create_dir_all(parent)?; }
++    let temporary = path.with_extension(format!("json.{}.tmp", std::process::id()));
++    fs::write(&temporary, record.to_string())?;
++    fs::rename(&temporary, &path).inspect_err(|_| { let _ = fs::remove_file(&temporary); })
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git "a/work/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\220\215\357\270\217.py" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\220\215\357\270\217.py"
+new file mode 100644
+index 0000000..7d01db0
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\220\215\357\270\217.py"
+@@ -0,0 +1,32 @@
++"""🐍️ The oracle of the healer timelines: the pause is computed here a second time from the pace of the daemon schema."""
++import json
++import pathlib
++
++here = pathlib.Path(__file__).resolve().parent
++pace = json.loads((here.parents[1] / "\U0001F9EC\ufe0fschema" / "\U0001F523\ufe0f.json").read_text(encoding="utf-8"))["definitions"]["Pace"]["const"]
++start, cap, later = (pace[f"healer{name}Milliseconds"] for name in ("Start", "Cap", "Later"))
++for case in json.loads((here / "\U0001F523\ufe0f.json").read_text(encoding="utf-8"))["cases"]:
++    held = None
++    for step in case["steps"]:
++        own = held if held and held[0] == step["digest"] else None
++        waiting = held if held and (held[3] == "later" or own) else None
++        if not step.get("sync", True):
++            gate = "sync-off"
++        elif waiting and step["at"] < min(waiting[2], step["at"] + cap):
++            gate = "paused"
++        else:
++            gate = "build"
++        if gate == "build":
++            failures = own[1] if own else 0
++            if step["end"] == "built":
++                held = None
++            elif step["end"] == "later":
++                held = (step["digest"], failures, step["at"] + later, "later")
++            else:
++                pause = start
++                for _ in range(failures):
++                    pause = min(cap, pause * 2)
++                held = (step["digest"], failures + 1, step["at"] + pause, "failed")
++        seen = (gate, held[1] if held else None, held[2] if held else None)
++        assert seen == (step["gate"], step["failures"], step["retryAt"]), (case["id"], step, seen)
++print("healer timelines agree")
+diff --git "a/work/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\224\243\357\270\217.json"
+new file mode 100644
+index 0000000..b195410
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\224\243\357\270\217.json"
+@@ -0,0 +1,50 @@
++{
++  "cases": [
++    {"id": "the pause doubles up to the cap", "steps": [
++      {"at": 0, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 60000},
++      {"at": 59999, "digest": "a", "end": "failed", "gate": "paused", "failures": 1, "retryAt": 60000},
++      {"at": 60000, "digest": "a", "end": "failed", "gate": "build", "failures": 2, "retryAt": 180000},
++      {"at": 180000, "digest": "a", "end": "failed", "gate": "build", "failures": 3, "retryAt": 420000},
++      {"at": 420000, "digest": "a", "end": "failed", "gate": "build", "failures": 4, "retryAt": 900000},
++      {"at": 900000, "digest": "a", "end": "failed", "gate": "build", "failures": 5, "retryAt": 1860000},
++      {"at": 1860000, "digest": "a", "end": "failed", "gate": "build", "failures": 6, "retryAt": 3780000},
++      {"at": 3780000, "digest": "a", "end": "failed", "gate": "build", "failures": 7, "retryAt": 7380000},
++      {"at": 7380000, "digest": "a", "end": "failed", "gate": "build", "failures": 8, "retryAt": 10980000}
++    ]},
++    {"id": "another digest starts over", "steps": [
++      {"at": 0, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 60000},
++      {"at": 60000, "digest": "a", "end": "failed", "gate": "build", "failures": 2, "retryAt": 180000},
++      {"at": 60001, "digest": "b", "end": "failed", "gate": "build", "failures": 1, "retryAt": 120001}
++    ]},
++    {"id": "a success ends the record", "steps": [
++      {"at": 0, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 60000},
++      {"at": 60000, "digest": "a", "end": "built", "gate": "build", "failures": null, "retryAt": null},
++      {"at": 60001, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 120001}
++    ]},
++    {"id": "a capacity refusal is later, not a failure", "steps": [
++      {"at": 0, "digest": "a", "end": "later", "gate": "build", "failures": 0, "retryAt": 600000},
++      {"at": 599999, "digest": "a", "end": "failed", "gate": "paused", "failures": 0, "retryAt": 600000},
++      {"at": 600000, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 660000},
++      {"at": 660000, "digest": "a", "end": "later", "gate": "build", "failures": 1, "retryAt": 1260000},
++      {"at": 1260000, "digest": "a", "end": "failed", "gate": "build", "failures": 2, "retryAt": 1380000}
++    ]},
++    {"id": "a capacity pause holds for every digest, a failure pause only for its own", "steps": [
++      {"at": 0, "digest": "a", "end": "later", "gate": "build", "failures": 0, "retryAt": 600000},
++      {"at": 1000, "digest": "b", "end": "failed", "gate": "paused", "failures": 0, "retryAt": 600000},
++      {"at": 599999, "digest": "c", "end": "failed", "gate": "paused", "failures": 0, "retryAt": 600000},
++      {"at": 600000, "digest": "b", "end": "failed", "gate": "build", "failures": 1, "retryAt": 660000},
++      {"at": 600001, "digest": "c", "end": "later", "gate": "build", "failures": 0, "retryAt": 1200001},
++      {"at": 600002, "digest": "b", "end": "failed", "gate": "paused", "failures": 0, "retryAt": 1200001}
++    ]},
++    {"id": "nothing is built while sync is off", "steps": [
++      {"at": 0, "digest": "a", "sync": false, "end": "failed", "gate": "sync-off", "failures": null, "retryAt": null},
++      {"at": 1, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 60001},
++      {"at": 90000, "digest": "a", "sync": false, "end": "failed", "gate": "sync-off", "failures": 1, "retryAt": 60001}
++    ]},
++    {"id": "a clock set back cannot pause longer than the cap", "steps": [
++      {"at": 100000000, "digest": "a", "end": "failed", "gate": "build", "failures": 1, "retryAt": 100060000},
++      {"at": 0, "digest": "a", "end": "failed", "gate": "paused", "failures": 1, "retryAt": 100060000},
++      {"at": 100060000, "digest": "a", "end": "failed", "gate": "build", "failures": 2, "retryAt": 100180000}
++    ]}
++  ]
++}
+diff --git "a/work/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..0ce7007
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\342\217\263\357\270\217healer/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,40 @@
++//! 🧪️ The timelines of the fixture, each step read back from the file as after a daemon restart; `🐍️.py` computes them a second time.
++
++use super::*;
++
++const CASES: &str = include_str!("🔣️.json");
++
++#[test]
++fn every_timeline_of_the_fixture_holds_across_restarts() {
++    let cases: Value = serde_json::from_str(CASES).unwrap();
++    for (index, case) in cases["cases"].as_array().unwrap().iter().enumerate() {
++        let worktree = std::env::temp_dir().join(format!("healer-{}-{index}", std::process::id()));
++        store(&worktree, None).unwrap();
++        for step in case["steps"].as_array().unwrap() {
++            let (at, digest) = (step["at"].as_u64().unwrap(), step["digest"].as_str().unwrap());
++            let held = read(&worktree);
++            let judged = gate(held.as_ref(), digest, step["sync"] != false, at);
++            let name = match judged { Gate::Build => "build", Gate::SyncOff => "sync-off", Gate::Paused(_) => "paused" };
++            assert_eq!(step["gate"], name, "{} at {at}", case["id"]);
++            if judged == Gate::Build {
++                let outcome = match step["end"].as_str().unwrap() { "built" => Outcome::Built, "later" => Outcome::Later("busy"), _ => Outcome::Failed("broken") };
++                store(&worktree, after(held.as_ref(), digest, outcome, at).as_ref()).unwrap();
++            }
++            let now = read(&worktree);
++            assert_eq!(now.as_ref().map_or(Value::Null, |record| record["failures"].clone()), step["failures"], "{} at {at}", case["id"]);
++            assert_eq!(now.as_ref().map_or(Value::Null, |record| record["retryAtMs"].clone()), step["retryAt"], "{} at {at}", case["id"]);
++        }
++        let _ = std::fs::remove_dir_all(&worktree);
++    }
++}
++
++#[test]
++fn the_view_names_each_state() {
++    let record = after(None, "a", Outcome::Failed("broken"), 0).unwrap();
++    for (held, sync, now, state) in [(None, true, 0, "idle"), (None, false, 0, "sync-off"), (Some(&record), true, 1, "failed"), (Some(&record), true, 60_000, "due"), (Some(&record), false, 1, "sync-off")] {
++        assert_eq!(view(held, sync, now)["state"], state);
++    }
++    assert_eq!(view(after(None, "a", Outcome::Later("busy"), 0).as_ref(), true, 1)["state"], "later");
++    assert_eq!(view(Some(&record), true, 1)["retryInSeconds"], 60);
++    assert_eq!(after(None, "a", Outcome::Failed(&"x".repeat(900)), 0).unwrap()["reason"].as_str().unwrap().len(), 512);
++}
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\224\204\357\270\217update/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\224\204\357\270\217update/\360\237\246\200\357\270\217.rs"
+index 1804370..af16fa4 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\224\204\357\270\217update/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\224\204\357\270\217update/\360\237\246\200\357\270\217.rs"
+@@ -1,15 +1,16 @@
+-//! 🔄️ The self-update of a native machine: when the code of the worktree moved on and the fleet admitted it (`Ports::check` of the attester), the binary for that code is made ready without a human: taken from the sealed snapshot of the store, else built with the toolchain of the machine (`native/build.json`), checked with the self-check of the new binary and renamed over `native/repo`. The restart that follows runs the new binary. It never blocks the loop: the work runs on a thread and the answer comes back on a later call.
++//! 🔄️ The self-update of a native machine: when the code of the worktree moved on and the fleet admitted it (`Ports::check` of the attester), the binary for that code is made ready without a human: taken from the sealed snapshot of the store, else built with the toolchain of the machine (`native/build.json`), checked with the self-check of the new binary and renamed over `native/repo`. A build waits as the healer pace says; the store is asked every time. The restart that follows runs the new binary. It never blocks the loop: the work runs on a thread and the answer comes back on a later call.
+ //! @see ../../🔄️native/🦀️.rs
+ //! @see ../../🩺️attest/🩺️attester/🦀️.rs
+ 
+ use semio_framework_attest::{attester::Check, code::{native_digest, native_sources}};
++use semio_framework_replica_lock::wall_ms;
+ use semio_framework_replica_native as native;
+ use std::{collections::HashMap, fs, io, path::{Path, PathBuf}, sync::mpsc::{channel, Receiver}, thread, time::Duration};
+ 
+-use crate::supervise::check_binary;
++use crate::{healer::{self, Gate, Outcome}, supervise::check_binary};
+ 
+ /// 🧯️ Why the binary is not ready.
+-enum Failure { Missing, Retry(String), Refuse(String) }
++enum Failure { Missing, Held, Retry(String), Refuse(String) }
+ 
+ /// 🔄️ The updater of one daemon.
+ pub struct Updater { entry: PathBuf, worktree: PathBuf, store: PathBuf, check: Duration, job: Option<(String, Receiver<Result<(), Failure>>)>, failed: HashMap<String, Failure> }
+@@ -96,7 +97,7 @@ impl Updater {
+     /// 🔏️ The digest of the code the installed binary was built from.
+     pub fn installed(&self) -> Option<String> { native::installed_digest(&self.entry) }
+ 
+-    fn start(&mut self, digest: &str) {
++    fn start(&mut self, digest: &str, may_build: bool) {
+         let (entry, worktree, store, limit, wanted) = (self.entry.clone(), self.worktree.clone(), self.store.clone(), self.check, digest.to_owned());
+         let (sender, receiver) = channel();
+         self.job = Some((digest.to_owned(), receiver));
+@@ -104,17 +105,31 @@ impl Updater {
+             let accept = |file: &std::path::Path| check_binary(file, limit, &|| false);
+             let outcome = (|| -> Result<(), Failure> {
+                 let refused = |reason: String| if reason.starts_with("self-check") { Failure::Refuse(reason) } else { Failure::Retry(reason) };
++                let settle = |end: Outcome<'_>| {
++                    let held = healer::read(&worktree);
++                    let _ = healer::store(&worktree, healer::after(held.as_ref(), &wanted, end, wall_ms()).as_ref());
++                };
+                 match native::fetch(&entry, &store, &wanted, &accept) {
+-                    Ok(()) => return Ok(()),
++                    Ok(()) => { settle(Outcome::Built); return Ok(()); }
+                     Err(Some(reason)) => return Err(refused(reason)),
+                     Err(None) => {}
+                 }
+                 if native::builder(&entry).is_none() { return Err(Failure::Missing); }
+-                let source = pin(&entry, &worktree, &wanted).map_err(Failure::Retry)?;
+-                let built = native::build(&entry, &source, &|| false).map_err(Failure::Retry)?;
+-                let now = native_digest(&source).map_err(|error| Failure::Retry(error.to_string()))?;
+-                if now != wanted { return Err(Failure::Retry("the pinned sources changed while they were built".to_owned())); }
+-                native::stage(&entry, &built, &wanted, &accept).map_err(refused)
++                if !may_build { return Err(Failure::Held); }
++                let failed = |failure: Failure| {
++                    if let Failure::Retry(reason) | Failure::Refuse(reason) = &failure { settle(Outcome::Failed(reason)); }
++                    failure
++                };
++                let source = pin(&entry, &worktree, &wanted).map_err(Failure::Retry).map_err(failed)?;
++                let built = native::build(&entry, &source, &|| false).map_err(|unbuilt| match unbuilt {
++                    native::Unbuilt::Later(reason) => { settle(Outcome::Later(&reason)); Failure::Retry(reason) }
++                    native::Unbuilt::Failed(reason) => failed(Failure::Retry(reason)),
++                })?;
++                let now = native_digest(&source).map_err(|error| failed(Failure::Retry(error.to_string())))?;
++                if now != wanted { return Err(failed(Failure::Retry("the pinned sources changed while they were built".to_owned()))); }
++                native::stage(&entry, &built, &wanted, &accept).map_err(|reason| failed(refused(reason)))?;
++                settle(Outcome::Built);
++                Ok(())
+             })();
+             let _ = sender.send(outcome);
+         });
+@@ -135,9 +150,14 @@ impl Updater {
+         }
+         match self.failed.remove(digest) {
+             Some(Failure::Missing) => Check::Failed { reason: format!("no native code of {} is in the store and this machine does not build", &digest[..12.min(digest.len())]), again: true },
++            Some(Failure::Held) => Check::Failed { reason: "the native build waits".to_owned(), again: true },
+             Some(Failure::Retry(reason)) => Check::Failed { reason, again: true },
+             Some(Failure::Refuse(reason)) => Check::Failed { reason, again: false },
+-            None => { self.start(digest); Check::Failed { reason: "the native code is being prepared".to_owned(), again: true } }
++            None => {
++                let gate = healer::gate(healer::read(&self.worktree).as_ref(), digest, semio_framework_replica_lock::sync_enabled(&self.worktree), wall_ms());
++                self.start(digest, gate == Gate::Build);
++                Check::Failed { reason: "the native code is being prepared".to_owned(), again: true }
++            }
+         }
+     }
+ }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\224\204\357\270\217update/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\224\204\357\270\217update/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+index 2126b56..f22a031 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\224\204\357\270\217update/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\224\204\357\270\217update/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+@@ -115,3 +115,28 @@ fn the_pinned_tree_keeps_the_companion_crates_the_workspace_members_name_so_its_
+     assert!(source.join("🧰️framework/a/🧪️tests/🌱️companion/🦀️.rs").is_file(), "its library file is pinned");
+     assert_eq!(native_digest(&source).unwrap(), wanted, "the digest stays that of the sources");
+ }
++
++#[test]
++fn a_failed_build_is_not_repeated_while_its_pause_runs_and_none_starts_while_sync_is_off() {
++    let (entry, store, worktree) = (scratch("entry"), scratch("store"), scratch("worktree"));
++    fs::create_dir_all(native::directory(&entry)).unwrap();
++    let runs = scratch("runs").join("count");
++    let build = serde_json::json!({"command": ["sh", "-c", "echo run >> \"$0\"; exit 3", runs.to_str().unwrap()], "output": "none"});
++    fs::write(native::directory(&entry).join("build.json"), build.to_string()).unwrap();
++    for (path, text) in [("Cargo.toml", "[workspace]"), ("🧰️framework/a/🦀️.rs", "fn a(){}"), (".cache/f/sync.json", "{\"version\": 1, \"enabled\": false}")] {
++        let target = path.split('/').fold(worktree.clone(), |base, part| base.join(part));
++        fs::create_dir_all(target.parent().unwrap()).unwrap();
++        fs::write(target, text).unwrap();
++    }
++    let digest = native_digest(&worktree).unwrap();
++    let mut updater = Updater::new(entry.clone(), worktree.clone(), store.clone());
++    let reason = |updater: &mut Updater| match settle(updater, &digest) { Check::Failed { reason, .. } => reason, Check::Passed => "passed".to_owned() };
++    let count = || fs::read_to_string(&runs).map_or(0, |text| text.lines().count());
++    assert_eq!((reason(&mut updater).as_str(), count()), ("the native build waits", 0));
++    fs::remove_file(worktree.join(".cache").join("f").join("sync.json")).unwrap();
++    assert!(reason(&mut updater).starts_with("build failed"));
++    assert_eq!((reason(&mut updater).as_str(), count()), ("the native build waits", 1));
++    let mut restarted = Updater::new(entry, worktree.clone(), store);
++    assert_eq!((reason(&mut restarted).as_str(), count()), ("the native build waits", 1));
++    assert_eq!(crate::healer::read(&worktree).unwrap()["failures"], 1);
++}
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\246\200\357\270\217.rs"
+index c3473fd..f237dd7 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\246\200\357\270\217.rs"
+@@ -26,6 +26,8 @@ pub mod fleet;
+ #[path = "♻️retirement/🦀️.rs"]
+ pub mod retirement;
+ #[path = "🩺️report/🦀️.rs"]
++#[path = "⏳️healer/🦀️.rs"]
++pub mod healer;
+ pub mod report;
+ #[path = "🧾️summary/🦀️.rs"]
+ pub mod summary;
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+index 09da127..a0250bf 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\217\203\357\270\217daemon/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+@@ -9,6 +9,21 @@
+   "WatchProofFixture": {"type":"object","required":["version","cases"],"additionalProperties":false,"properties":{"version":{"const":1},"cases":{"type":"array","items":{"type":"object","required":["name","backend","probed","live","verified"],"additionalProperties":false,"properties":{"name":{"type":"string"},"backend":{"type":["string","null"]},"probed":{"type":"boolean"},"live":{"type":"boolean"},"verified":{"type":"boolean"}}}}}},
+   "WalkObservationFixture": {"type":"object","required":["version","cases"],"additionalProperties":false,"properties":{"version":{"const":1},"cases":{"type":"array","items":{"type":"object","required":["name","previous","full","resubscribed","observing","continuous"],"additionalProperties":false,"properties":{"name":{"type":"string"},"previous":{"type":"boolean"},"full":{"type":"boolean"},"resubscribed":{"type":"boolean"},"observing":{"type":"boolean"},"continuous":{"type":"boolean"}}}}}},
+   "WalkTrustFixture": {"type":"object","required":["version","cases"],"additionalProperties":false,"properties":{"version":{"const":1},"cases":{"type":"array","items":{"type":"object","required":["started","finished","spent","loss","startEpoch","endEpoch","published","deleted","uninterrupted","held","eligible","trusted","name","settled"],"additionalProperties":false,"properties":{"started":{"type":"integer","minimum":0},"finished":{"type":"integer","minimum":0},"spent":{"type":"integer","minimum":0},"loss":{"type":"integer","minimum":0},"startEpoch":{"type":"integer","minimum":0},"endEpoch":{"type":"integer","minimum":0},"published":{"type":"integer","minimum":0},"deleted":{"type":"integer","minimum":0},"uninterrupted":{"type":"boolean"},"held":{"type":"boolean"},"eligible":{"type":"boolean"},"trusted":{"type":"boolean"},"name":{"type":"string"},"settled":{"type":"boolean"}}}}}},
++  "Healer": {
++    "description": "EN: `.cache/f/native-healer.json`: what holds the next native build of one digest back. DE: `.cache/f/native-healer.json`: was den nächsten nativen Build eines Digests zurückhält.",
++    "type": "object",
++    "additionalProperties": false,
++    "required": ["version", "digest", "kind", "failures", "reason", "atMs", "retryAtMs"],
++    "properties": {
++      "version": {"const": 1},
++      "digest": {"type": "string"},
++      "kind": {"enum": ["failed", "later"]},
++      "failures": {"type": "integer", "minimum": 0},
++      "reason": {"type": "string", "maxLength": 512},
++      "atMs": {"type": "integer", "minimum": 0},
++      "retryAtMs": {"type": "integer", "minimum": 0}
++    }
++  },
+   "Pace": {
+    "const": {
+     "pollMilliseconds": 250,
+@@ -22,6 +37,9 @@
+     "attestDutyPercent": 20,
+     "attestMaximumMilliseconds": 20000,
+     "statusMilliseconds": 20000,
++    "healerStartMilliseconds": 60000,
++    "healerCapMilliseconds": 3600000,
++    "healerLaterMilliseconds": 600000,
+     "summaryStoreMilliseconds": 60000,
+     "summaryFreshMilliseconds": 90000,
+     "persistMilliseconds": 60000,
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\223\226\357\270\217texts/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\223\226\357\270\217texts/\360\237\224\243\357\270\217.json"
+index 5c6056a..a2ca17c 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\223\226\357\270\217texts/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\223\226\357\270\217texts/\360\237\224\243\357\270\217.json"
+@@ -581,6 +581,22 @@
+       "en": "No counts: the summary file is broken; a running daemon rewrites it",
+       "de": "Keine Zahlen: Die Zusammenfassung ist beschädigt; ein laufender Daemon schreibt sie neu"
+     },
++    "status.healer.sync-off": {
++      "en": "Native build: held while sync is off",
++      "de": "Nativer Build: angehalten, solange die Synchronisierung aus ist"
++    },
++    "status.healer.failed": {
++      "en": "Native build failed {failures} times in a row; the next try is in {seconds} s: {reason}",
++      "de": "Nativer Build {failures}-mal in Folge fehlgeschlagen; nächster Versuch in {seconds} s: {reason}"
++    },
++    "status.healer.later": {
++      "en": "Native build waits for machine capacity; the next try is in {seconds} s",
++      "de": "Nativer Build wartet auf Rechnerkapazität; nächster Versuch in {seconds} s"
++    },
++    "status.healer.due": {
++      "en": "Native build: the last one did not finish ({failures} failures in a row); the next try is due",
++      "de": "Nativer Build: der letzte wurde nicht fertig ({failures} Fehlschläge in Folge); nächster Versuch ist fällig"
++    },
+     "status.daemon.stopped": {
+       "en": "Daemon: not running",
+       "de": "Daemon: läuft nicht"
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\246\200\357\270\217.rs"
+index ac04456..24c5dce 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\246\200\357\270\217.rs"
+@@ -99,14 +99,29 @@ pub fn builder(entry: &Path) -> Option<Value> {
+     serde_json::from_str(&text).ok()
+ }
+ 
++/// 🧯️ Why no binary came out of a build: the machine had no capacity for it now, or it failed.
++#[derive(Debug, PartialEq, Eq)]
++pub enum Unbuilt { Later(String), Failed(String) }
++
++/// 🚫️ Whether the capacity gate left a typed refusal in `file` (`SEMIO_CAPACITY_REFUSAL_FILE`).
++fn refused_capacity(file: &Path) -> bool {
++    fs::read_to_string(file).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()).is_some_and(|row| row["kind"] == "unreachable" || row["kind"] == "deadline")
++}
++
+ /// 🏗️ Builds the binary with the command of `build.json` in `worktree`, its output going to `native/build.log`; returns the path of the built file. `cancelled` is polled while the command runs.
+-pub fn build(entry: &Path, worktree: &Path, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, String> {
++pub fn build(entry: &Path, worktree: &Path, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, Unbuilt> {
++    let refusal = directory(entry).join(layout("refusal"));
++    let _ = fs::remove_file(&refusal);
++    command(entry, worktree, &refusal, cancelled).map_err(|reason| if refused_capacity(&refusal) { Unbuilt::Later(format!("no machine capacity: {reason}")) } else { Unbuilt::Failed(reason) })
++}
++
++fn command(entry: &Path, worktree: &Path, refusal: &Path, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, String> {
+     let spec = builder(entry).ok_or("no build.json")?;
+     let words: Vec<String> = spec["command"].as_array().into_iter().flatten().filter_map(|word| word.as_str().map(str::to_owned)).collect();
+     let (program, arguments) = words.split_first().ok_or("empty command")?;
+     fs::create_dir_all(directory(entry)).map_err(|error| error.to_string())?;
+     let log = fs::File::create(directory(entry).join(layout("log"))).map_err(|error| error.to_string())?;
+-    let mut child = Command::new(program).args(arguments).current_dir(worktree).env("SEMIO_NATIVE_SOURCE", worktree).stdin(Stdio::null()).stdout(log.try_clone().map_err(|error| error.to_string())?).stderr(log).spawn().map_err(|error| format!("build could not start: {error}"))?;
++    let mut child = Command::new(program).args(arguments).current_dir(worktree).env("SEMIO_NATIVE_SOURCE", worktree).env("SEMIO_CAPACITY_REFUSAL_FILE", refusal).stdin(Stdio::null()).stdout(log.try_clone().map_err(|error| error.to_string())?).stderr(log).spawn().map_err(|error| format!("build could not start: {error}"))?;
+     let (started, limit) = (Instant::now(), Duration::from_secs(spec["timeoutSeconds"].as_u64().unwrap_or(7200)));
+     loop {
+         match child.try_wait() {
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+index 9d95282..72776cb 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+@@ -95,5 +95,13 @@ fn the_toolchain_build_runs_the_declared_command_and_names_its_output() {
+     fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "exit 3"], "output": "out.bin"}).to_string()).unwrap();
+     assert!(build(&entry, &worktree, &|| false).is_err());
+     fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "sleep 30"], "output": "out.bin"}).to_string()).unwrap();
+-    assert_eq!(build(&entry, &worktree, &|| true), Err("build cancelled".to_owned()));
++    assert_eq!(build(&entry, &worktree, &|| true), Err(Unbuilt::Failed("build cancelled".to_owned())));
++    if cfg!(windows) { return; }
++    for (kind, later) in [("deadline", true), ("unreachable", true), ("other", false)] {
++        let script = format!("printf '{{\"kind\":\"{kind}\"}}' > \"$SEMIO_CAPACITY_REFUSAL_FILE\"; exit 2");
++        fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", script], "output": "out.bin"}).to_string()).unwrap();
++        assert_eq!(matches!(build(&entry, &worktree, &|| false), Err(Unbuilt::Later(_))), later, "{kind}");
++    }
++    fs::write(directory(&entry).join("build.json"), json!({"command": ["sh", "-c", "exit 2"], "output": "out.bin"}).to_string()).unwrap();
++    assert!(matches!(build(&entry, &worktree, &|| false), Err(Unbuilt::Failed(_))), "an old refusal file does not count for the next build");
+ }
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+index f150a4a..0550245 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\244\235\357\270\217shared-worktree/\360\237\224\201\357\270\217replica/\360\237\224\204\357\270\217native/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+@@ -3,7 +3,7 @@
+   "description": "EN: The native daemon binary of a machine: where it lives in the entry directory, how its file is named in a sealed code snapshot of the store and how a machine that has the toolchain builds it. DE: Die native Daemon-Binärdatei einer Maschine: wo sie im Entry-Verzeichnis liegt, wie ihre Datei in einem versiegelten Code-Snapshot des Stores heißt und wie eine Maschine mit Werkzeugkette sie baut.",
+   "definitions": {
+     "Layout": {
+-      "const": {"directory": "native", "binary": "repo", "binaryWindows": "repo.exe", "digest": "repo.digest", "log": "build.log", "build": "build.json", "snapshotPrefix": "bin/repo-"},
++      "const": {"directory": "native", "binary": "repo", "binaryWindows": "repo.exe", "digest": "repo.digest", "log": "build.log", "build": "build.json", "refusal": "build.refusal.json", "snapshotPrefix": "bin/repo-"},
+       "description": "EN: Names below the entry directory (native/repo, native/repo.digest) and the prefix of the binary inside a snapshot (bin/repo-<os>-<arch>). DE: Namen unter dem Entry-Verzeichnis und das Präfix der Binärdatei im Snapshot."
+     },
+     "Build": {

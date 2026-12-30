@@ -2,10 +2,11 @@ import * as React from "../⚛️react-port/🟦️.ts";
 import { SharedBorderRow, sharedBorderlessBoxProps } from "@semio-tech/ui-react";
 import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { browserStoreRefusalV1, browserStoreTextV1, type BrowserEntryV1, type BrowserPersistenceV1 } from "../../../../🏪️store/🌐️browser-store/🟦️.ts";
-import { documentsHeldElsewhereV1 } from "../../../../🏪️store/🌐️browser-store/🤝️handover/🟦️.ts";
-import { BROWSER_DOCUMENT_FILE_V1, type BrowserLibraryV1 } from "../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
-import { openBrowserFileV1, saveBrowserFileV1, type FileKindV1 } from "../../../../🏪️store/🌐️browser-store/📄️files/🟦️.ts";
+import { documentsHeldElsewhereV1, type BrowserTabV1 } from "../../../../🏪️store/🌐️browser-store/🤝️handover/🟦️.ts";
+import { type BrowserLibraryV1 } from "../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
+import { waitForBrowserFileV1 } from "../../../../🏪️store/🌐️browser-store/📄️files/🟦️.ts";
 import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+import { THUMBNAIL_POLICY_V1 } from "./🖼️thumbnail/🟦️.ts";
 import { isPortableArchiveV1 } from "../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🏷️magic/🟦️.ts";
 
 export type DocumentLibraryWordV1 = keyof typeof schema.definitions.Words.const;
@@ -13,15 +14,9 @@ export function documentLibraryTextV1(locale: string, word: DocumentLibraryWordV
   return localizedLabelTextV1(schema.definitions.Words.const[word], locale).replace(/\{(\w+)\}/gu, (found, key: string) => values[key] ?? found);
 }
 
-export type DocumentLibraryFilesV1 = Readonly<{
-  save(name: string, bytes: Uint8Array, description: string): Promise<boolean>;
-  open(description: string): Promise<Readonly<{ name: string; bytes: Uint8Array }> | null>;
-}>;
-const fileKind = (description: string): FileKindV1 => ({ description, mime: BROWSER_DOCUMENT_FILE_V1.mime, extension: BROWSER_DOCUMENT_FILE_V1.extension as `.${string}` });
-export const documentLibraryFilesV1: DocumentLibraryFilesV1 = {
-  save: (name, bytes, description) => saveBrowserFileV1(window, name, bytes, fileKind(description)),
-  open: (description) => openBrowserFileV1(window, [fileKind(description)]),
-};
+export { documentLibraryFilesV1 } from "./📄️files/🟦️.ts";
+export type { DocumentLibraryFilesV1 } from "./📄️files/🟦️.ts";
+import { documentLibraryFilesV1, type DocumentLibraryFilesV1 } from "./📄️files/🟦️.ts";
 
 export type DocumentLibraryCommandV1 = "create" | "open-file";
 export type DocumentLibraryPropsV1 = Readonly<{
@@ -30,6 +25,8 @@ export type DocumentLibraryPropsV1 = Readonly<{
   activeId: string | null;
   /** 🔒️ The documents another tab has open; they are not deleted from here. */
   heldElsewhere?(): Promise<ReadonlySet<string>>;
+  subscribePresence?(listener: () => void): () => void;
+  protect: BrowserTabV1["protect"];
   open(entry: BrowserEntryV1, signal: AbortSignal): Promise<void>;
   create(signal: AbortSignal): Promise<void>;
   /** 📥️ Opens a picked document archive as a new document, the way the shell imports one. */
@@ -49,30 +46,81 @@ function thumbnailType(bytes: Uint8Array): string {
   return bytes[0] === 0x89 ? "image/png" : bytes[0] === 0xff ? "image/jpeg" : bytes[0] === 0x52 ? "image/webp" : "image/svg+xml";
 }
 
-function Thumbnail({ library, id }: Readonly<{ library: BrowserLibraryV1; id: string }>): React.ReactElement {
+function thumbnailVisibility() {
+  const listeners = new Map<Element, (visible: boolean) => void>();
+  let observer: IntersectionObserver | null = null;
+  return (element: Element, notify: (visible: boolean) => void) => {
+    if (typeof IntersectionObserver === "undefined") { notify(true); return () => {}; }
+    observer ??= new IntersectionObserver(entries => {
+      for (const entry of entries) listeners.get(entry.target)?.(entry.isIntersecting);
+    });
+    listeners.set(element, notify);
+    observer.observe(element);
+    return () => {
+      listeners.delete(element);
+      observer?.unobserve(element);
+      if (listeners.size === 0) { observer?.disconnect(); observer = null; }
+    };
+  };
+}
+
+function Thumbnail({ library, id, observe }: Readonly<{ library: BrowserLibraryV1; id: string; observe: ReturnType<typeof thumbnailVisibility> }>): React.ReactElement {
   const [address, setAddress] = React.useState<string | null>(null);
+  const [visibility, setVisibility] = React.useState({ visible: false, revision: 0 });
+  const visibilityNow = React.useRef(visibility);
+  const element = React.useRef<HTMLSpanElement | null>(null);
+  React.useEffect(() => element.current === null ? undefined : observe(element.current, visible => {
+    if (visibilityNow.current.visible === visible) return;
+    visibilityNow.current = { visible, revision: visibilityNow.current.revision + 1 };
+    setVisibility(visibilityNow.current);
+  }), [observe]);
   React.useEffect(() => {
-    let revision = 0, owned: string | null = null;
-    const refresh = () => {
-      const request = ++revision;
-      void library.thumbnail(id).then((bytes) => {
-        if (request !== revision) return;
-        const next = bytes === null ? null : URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: thumbnailType(bytes) }));
+    if (!visibility.visible) { setAddress(null); return; }
+    let revision = 0, issued = 0, attempts = 0, active = 0, live = true, owned: string | null = null, displayed: number | null = null, displayedBytes: Uint8Array | null = null;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const read = async () => {
+      if (!live || retry !== undefined || active >= 2 || issued === revision || visibilityNow.current.revision !== visibility.revision) return;
+      const reading = issued = revision;
+      attempts++;
+      active++;
+      try {
+        const picture = await library.thumbnail(id);
+        if (!live || reading !== revision || visibilityNow.current.revision !== visibility.revision) return;
+        if (picture !== null && owned !== null && displayed === picture.revision && displayedBytes !== null && displayedBytes.length === picture.bytes.length && picture.bytes.length <= THUMBNAIL_POLICY_V1.maximumBytes && displayedBytes.every((byte, index) => byte === picture.bytes[index])) return;
+        const next = picture === null ? null : URL.createObjectURL(new Blob([picture.bytes as Uint8Array<ArrayBuffer>], { type: thumbnailType(picture.bytes) }));
+        displayed = picture?.revision ?? null;
+        displayedBytes = picture !== null && picture.bytes.length <= THUMBNAIL_POLICY_V1.maximumBytes ? picture.bytes : null;
         if (owned !== null) URL.revokeObjectURL(owned);
         owned = next;
         setAddress(next);
-      }, () => undefined);
+      } catch {
+        if (live && reading === revision && visibilityNow.current.revision === visibility.revision && attempts < THUMBNAIL_POLICY_V1.readAttempts) {
+          retry = setTimeout(() => { retry = undefined; issued = 0; void read(); }, THUMBNAIL_POLICY_V1.readRetryMilliseconds * attempts);
+        }
+      } finally {
+        active--;
+        void read();
+      }
     };
-    const stop = library.subscribe(change => { if (change.id === id) refresh(); });
+    const refresh = () => { if (retry !== undefined) clearTimeout(retry); retry = undefined; revision++; attempts = 0; void read(); };
+    const stop = library.subscribe(change => {
+      if (change.id !== id) return;
+      if (change.revision !== null && displayed !== null && change.revision > displayed) {
+        if (owned !== null) URL.revokeObjectURL(owned);
+        owned = null; displayed = null; displayedBytes = null; setAddress(null);
+      }
+      refresh();
+    });
     setAddress(null);
     refresh();
     return () => {
-      revision++;
+      live = false;
+      if (retry !== undefined) clearTimeout(retry);
       stop();
       if (owned !== null) URL.revokeObjectURL(owned);
     };
-  }, [library, id]);
-  return <span data-shared-border-cell="" aria-hidden="true" className="flex min-h-12 w-16 max-w-[25%] shrink-0 items-center justify-center bg-muted/40" data-semio-document-thumbnail={address === null ? "none" : "image"}>
+  }, [library, id, visibility]);
+  return <span ref={element} data-shared-border-cell="" aria-hidden="true" className="flex min-h-12 w-16 max-w-[25%] shrink-0 items-center justify-center bg-muted/40" data-semio-document-thumbnail={address === null ? "none" : "image"}>
     {address === null ? null : <img src={address} alt="" className="max-h-12 max-w-full" />}
   </span>;
 }
@@ -80,15 +128,11 @@ function Thumbnail({ library, id }: Readonly<{ library: BrowserLibraryV1; id: st
 /** 📚️ The start view over the documents this browser keeps: a list that follows the library by itself, driven by keyboard or pointer.
  * @see ./🧬️schema/🔣️.json */
 export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactElement {
-  const { library, locale, activeId, files = documentLibraryFilesV1, heldElsewhere = documentsHeldElsewhereV1 } = props;
+  const { library, locale, activeId, subscribePresence, files = documentLibraryFilesV1, heldElsewhere = documentsHeldElsewhereV1 } = props;
+  const observeThumbnail = React.useMemo(thumbnailVisibility, []);
   const [elsewhere, setElsewhere] = React.useState<ReadonlySet<string>>(new Set());
   const held = React.useRef(heldElsewhere);
   held.current = heldElsewhere;
-  const askElsewhere = React.useCallback(async () => {
-    const ids = await held.current().catch(() => new Set<string>());
-    setElsewhere(ids);
-    return ids;
-  }, []);
   const text = (word: DocumentLibraryWordV1, values?: Readonly<Record<string, string>>) => documentLibraryTextV1(locale, word, values);
   const title = (entry: BrowserEntryV1) => entry.name || text("untitled");
   const [documents, setDocuments] = React.useState<Readonly<{ kept: readonly BrowserEntryV1[]; deleted: readonly BrowserEntryV1[] }> | null>(null);
@@ -100,10 +144,15 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
   const [trash, setTrash] = React.useState(false);
   const [purging, setPurging] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [cancellable, setCancellable] = React.useState(false);
   const id = React.useId();
   const root = React.useRef<HTMLElement | null>(null);
+  const initialFocus = React.useRef(typeof document === "undefined" ? null : document.activeElement);
   const request = React.useRef<AbortController | null>(null);
   const focus = React.useRef<string | null>(null);
+  const purgeFocusOrigin = React.useRef<Element | null>(null);
+  const removeFocusOrigin = React.useRef<Element | null>(null);
+  const renameFocusOrigin = React.useRef<Element | null>(null);
   const generation = React.useRef(0);
   const reload = React.useCallback(async () => {
     const turn = ++generation.current;
@@ -111,18 +160,41 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
       const [kept, deleted] = await Promise.all([library.list(), library.list({ deleted: true })]);
       if (turn !== generation.current) return;
       setDocuments({ kept, deleted });
+      setUndo((held) => held && !deleted.some((entry) => entry.id === held.id) ? null : held);
       setUnreadable(false);
-      void askElsewhere();
     } catch {
       if (turn === generation.current) setUnreadable(true);
     }
   }, [library]);
   React.useEffect(() => {
+    let active = true, running = false, refresh = false;
+    const readPresence = async () => {
+      running = true;
+      while (active && refresh) {
+        refresh = false;
+        const ids = await held.current().catch(() => new Set<string>());
+        if (active && !refresh) setElsewhere(ids);
+      }
+      running = false;
+    };
+    const again = () => {
+      refresh = true;
+      if (!running) void readPresence();
+    };
     void reload();
-    const stop = library.subscribe(() => void reload()), again = () => void askElsewhere();
+    again();
+    const stop = library.subscribe(() => { void reload(); again(); });
+    const stopPresence = subscribePresence?.(again);
     window.addEventListener("focus", again);
-    return () => { generation.current += 1; stop(); window.removeEventListener("focus", again); request.current?.abort(); };
-  }, [library, reload]);
+    return () => {
+      active = false;
+      generation.current += 1;
+      stop();
+      stopPresence?.();
+      window.removeEventListener("focus", again);
+      request.current?.abort();
+    };
+  }, [library, reload, subscribePresence]);
   const target = (key: string) => [...(root.current?.querySelectorAll<HTMLElement>("[data-semio-focus]") ?? [])].find((element) => element.dataset.semioFocus === key);
   const rows = documents?.kept ?? [];
   const renamed = React.useRef<number | null>(null);
@@ -139,36 +211,64 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
   const tabbed = rows.some((entry) => entry.id === current) ? current : rows[0]?.id ?? null;
   React.useLayoutEffect(() => {
     const wanted = focus.current;
-    if (wanted === null) return;
-    const element = target(wanted);
+    if (wanted === null || busy) return;
+    const origin = wanted === "trash" ? purgeFocusOrigin.current : wanted === "undo" ? removeFocusOrigin.current : wanted.startsWith("rename:") ? renameFocusOrigin.current : null;
+    if (origin && document.activeElement !== origin && document.activeElement !== document.body) { focus.current = null; purgeFocusOrigin.current = null; removeFocusOrigin.current = null; renameFocusOrigin.current = null; return; }
+    const element = target(wanted) ?? (wanted === "trash" && documents !== null && documents.deleted.length === 0 ? target("create") : undefined);
     if (element === undefined) return;
     focus.current = null;
+    purgeFocusOrigin.current = null;
+    removeFocusOrigin.current = null;
+    renameFocusOrigin.current = null;
     element.focus();
     if (element instanceof HTMLInputElement) element.select();
   });
   const loaded = documents !== null;
   React.useLayoutEffect(() => {
-    if (loaded && !root.current?.contains(document.activeElement)) (root.current?.querySelector<HTMLElement>('[data-semio-action="open"][tabindex="0"]') ?? root.current?.querySelector<HTMLElement>('[data-semio-action="create"]'))?.focus();
+    const active = document.activeElement;
+    if (loaded && !root.current?.contains(active) && (active === null || active === document.body || active === initialFocus.current)) (root.current?.querySelector<HTMLElement>('[data-semio-action="open"][tabindex="0"]') ?? root.current?.querySelector<HTMLElement>('[data-semio-action="create"]'))?.focus();
   }, [loaded]);
+  const returnFocus = React.useRef<Readonly<{ origin: HTMLElement; cancel: HTMLElement }> | null>(null);
+  React.useLayoutEffect(() => {
+    if (busy || returnFocus.current === null) return;
+    const { origin, cancel } = returnFocus.current;
+    returnFocus.current = null;
+    if (root.current?.contains(origin) && (document.activeElement === cancel || document.activeElement === document.body)) origin.focus();
+  }, [busy]);
   const fail = (word: DocumentLibraryWordV1, error: unknown, entry: BrowserEntryV1 | null) => (console.warn(`[os-shell] library.failed: ${word} refused`, error), setFailure({ word, name: entry ? title(entry) : "", reason: browserStoreRefusalV1(error), id: entry?.id ?? null }));
-  const run = async (word: DocumentLibraryWordV1, entry: BrowserEntryV1 | null, task: (signal: AbortSignal) => Promise<void>) => {
+  const run = async (word: DocumentLibraryWordV1, entry: BrowserEntryV1 | null, task: (signal: AbortSignal, finishCancellation: () => void) => Promise<void>, canCancel = true, reportAfterAbort = false) => {
     if (request.current !== null) return;
+    const origin = document.activeElement instanceof HTMLElement && root.current?.contains(document.activeElement) ? document.activeElement : null;
     const controller = new AbortController();
     request.current = controller;
+    setCancellable(canCancel);
     setBusy(true);
     setFailure(null);
-    try { await task(controller.signal); }
-    catch (error) { if (!controller.signal.aborted) fail(word, error, entry); }
-    finally { request.current = null; setBusy(false); }
+    try { await task(controller.signal, () => {
+      const cancel = target("cancel"), working = target("working");
+      if (origin && cancel && working && document.activeElement === cancel) { returnFocus.current = { origin, cancel: working }; working.focus(); }
+      setCancellable(false);
+    }); }
+    catch (error) { if (!controller.signal.aborted || (reportAfterAbort && error !== controller.signal.reason && !(error instanceof DOMException && error.name === "AbortError"))) fail(word, error, entry); }
+    finally {
+      const cancel = target("cancel");
+      if (origin && cancel && document.activeElement === cancel) returnFocus.current = { origin, cancel };
+      request.current = null;
+      setBusy(false);
+    }
   };
   const create = () => run("failedCreate", null, (signal) => props.create(signal));
-  const openFile = () => run("failedFile", null, async (signal) => {
-    const picked = await files.open(text("fileKind"));
-    if (picked === null) return;
-    if (isPortableArchiveV1(picked.bytes)) return props.openArchive(new File([picked.bytes as BlobPart], picked.name));
-    const id = await library.open(picked.bytes);
-    const entry = (await library.list()).find((row) => row.id === id);
-    if (entry !== undefined && !signal.aborted) await props.open(entry, signal);
+  const openFile = () => run("failedFile", null, async (signal, finishCancellation) => {
+    const picked = await waitForBrowserFileV1(files.open(text("fileKind"), signal), signal);
+    if (picked == null || signal.aborted) return;
+    if (isPortableArchiveV1(picked.bytes)) { finishCancellation(); return props.openArchive(new File([picked.bytes as BlobPart], picked.name)); }
+    const id = await library.open(picked.bytes, signal);
+    if (signal.aborted) return;
+    const entries = await waitForBrowserFileV1(library.list(), signal);
+    if (signal.aborted) return;
+    const entry = entries?.find((row) => row.id === id);
+    if (entry === undefined) throw new Error("browser-document.imported-entry-unavailable");
+    await props.open(entry, signal);
   });
   const serial = props.command?.serial;
   React.useEffect(() => {
@@ -177,41 +277,56 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
     const due = setTimeout(() => void (kind === "create" ? create() : openFile()));
     return () => clearTimeout(due);
   }, [serial]);
-  const save = (entry: BrowserEntryV1) => run("failedSave", entry, async () => { await files.save(title(entry), await library.file(entry.id), text("fileKind")); });
-  const change = (entry: BrowserEntryV1, task: () => Promise<void>) => run("failedChange", entry, async () => { await task(); await reload(); });
+  const save = (entry: BrowserEntryV1) => run("failedSave", entry, async (signal, finishCancellation) => { const bytes = await library.file(entry.id, undefined, signal); if (!signal.aborted) { finishCancellation(); await files.save(title(entry), bytes, text("fileKind")); } });
+  const change = (entry: BrowserEntryV1, task: (signal: AbortSignal) => Promise<void>, canCancel = false) => run("failedChange", entry, async (signal) => { await task(signal); await reload(); }, canCancel, canCancel);
   const rename = (entry: BrowserEntryV1, value: string | null) => {
+    renameFocusOrigin.current = document.activeElement;
     setRenaming(null);
     focus.current = `rename:${entry.id}`;
     if (value !== null && value.trim() !== entry.name) void change(entry, () => library.rename(entry.id, value));
   };
-  const duplicate = (entry: BrowserEntryV1) => change(entry, async () => {
-    const copy = await library.duplicate(entry.id, text("copy", { name: title(entry) }).slice(0, 256));
+  const duplicate = (entry: BrowserEntryV1) => change(entry, async (signal) => {
+    const name = Array.from(title(entry));
+    let low = 0, high = name.length;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (text("copy", { name: name.slice(0, middle).join("") }).length <= 256) low = middle;
+      else high = middle - 1;
+    }
+    const copy = await library.duplicate(entry.id, text("copy", { name: name.slice(0, low).join("") }), signal);
     setCurrent(copy);
     focus.current = `open:${copy}`;
-  });
-  const remove = (entry: BrowserEntryV1) => entry.id === activeId ? undefined : change(entry, async () => {
-    const at = rows.findIndex((row) => row.id === entry.id);
-    if ((await askElsewhere()).has(entry.id)) return void setFailure({ word: "failedOpenElsewhere", name: title(entry), reason: "", id: null });
-    await library.remove(entry.id);
-    setCurrent(rows[at + 1]?.id ?? rows[at - 1]?.id ?? null);
-    setUndo(entry);
-    focus.current = "undo";
-  });
+  }, true);
+  const remove = (entry: BrowserEntryV1) => {
+    if (entry.id === activeId) return;
+    const origin = document.activeElement;
+    return change(entry, async () => {
+      const at = rows.findIndex((row) => row.id === entry.id);
+      const protectedResult = await props.protect(entry.id, () => library.remove(entry.id));
+      if (protectedResult !== "done") return void setFailure({ word: protectedResult === "busy" ? "failedOpenElsewhere" : "failedLockUnavailable", name: title(entry), reason: "", id: null });
+      setCurrent(rows[at + 1]?.id ?? rows[at - 1]?.id ?? null);
+      setUndo(entry);
+      removeFocusOrigin.current = origin;
+      focus.current = "undo";
+    });
+  };
   const restore = (entry: BrowserEntryV1) => change(entry, async () => {
     await library.restore(entry.id);
-    setUndo(null);
+    setUndo((held) => (held?.id === entry.id ? null : held));
     setCurrent(entry.id);
     focus.current = `open:${entry.id}`;
   });
   const purge = (entry: BrowserEntryV1) => change(entry, async () => {
-    if ((await askElsewhere()).has(entry.id)) return void setFailure({ word: "failedOpenElsewhere", name: title(entry), reason: "", id: null });
-    await library.purge(entry.id);
+    const origin = document.activeElement;
+    const protectedResult = await props.protect(entry.id, () => library.purge(entry.id));
+    if (protectedResult !== "done") return void setFailure({ word: protectedResult === "busy" ? "failedOpenElsewhere" : "failedLockUnavailable", name: title(entry), reason: "", id: null });
     setPurging(null);
     setUndo((held) => (held?.id === entry.id ? null : held));
+    purgeFocusOrigin.current = origin;
     focus.current = "trash";
   });
   const rowKey = (event: React.KeyboardEvent<HTMLElement>, entry: BrowserEntryV1, index: number) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (busy || event.defaultPrevented || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const action = (event.target as HTMLElement).dataset.semioAction as Action | undefined;
     if (action === undefined) return;
     const column = ACTIONS.indexOf(action);
@@ -223,7 +338,7 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
       const last = ACTIONS.length - (id === activeId ? 2 : 1);
       const next = ACTIONS[Math.max(0, Math.min(last, across ?? column))]!;
       setCurrent(id);
-      target(`${next}:${id}`)?.focus();
+      target(next === "open" && renaming?.id === id ? "name" : `${next}:${id}`)?.focus();
     } else if (event.key === "F2") {
       event.preventDefault();
       focus.current = "name";
@@ -240,6 +355,7 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
     event.preventDefault();
     event.stopPropagation();
     if (purging !== null) {
+      if (busy) return;
       focus.current = `purge:${purging}`;
       setPurging(null);
     } else props.onClose?.();
@@ -248,7 +364,7 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
   const button = (key: string, label: string, onClick: () => void, more: Readonly<Record<string, string | number | boolean | undefined>> = {}) => (
     <button type="button" {...sharedBorderlessBoxProps} data-shared-border-cell="" className={actionClass} data-semio-focus={key} onClick={onClick} {...more}>{label}</button>
   );
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const date = new Intl.DateTimeFormat(locale.replaceAll("_", "-"), { dateStyle: "medium", timeStyle: "short" });
   const reasonText = (reason: string) => reason === "quota" ? text("quota") : reason === "unavailable" || reason === "newer" || reason === "outdated" ? localizedLabelTextV1({ en: browserStoreTextV1("en", reason), de: browserStoreTextV1("de", reason) }, locale) : "";
   const failed = failure === null ? null : rows.find((entry) => entry.id === failure.id) ?? null;
   return <section ref={root} aria-labelledby={id} data-semio-document-library="" onKeyDown={viewKey} className="pointer-events-auto flex h-full min-h-0 min-w-0 w-full flex-col bg-background text-sm text-foreground [overflow-wrap:anywhere]">
@@ -263,31 +379,31 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
     <p className="text-muted-foreground">{text("explanation")}</p>
     {props.persistence === "evictable" ? <p role="note">{localizedLabelTextV1({ en: browserStoreTextV1("en", "evictable"), de: browserStoreTextV1("de", "evictable") }, locale)}</p> : null}
     </header>
-    {busy ? <div><p role="status" aria-busy="true">{text("working")}</p>{button("cancel", text("cancel"), () => request.current?.abort())}</div> : null}
+    {busy ? <div><p role="status" aria-busy="true" tabIndex={-1} data-semio-focus="working">{text("working")}</p>{cancellable ? button("cancel", text("cancel"), () => request.current?.abort()) : null}</div> : null}
     {failure === null ? null : <div role="alert" className="text-destructive">
       <p>{[text(failure.word, { name: failure.name }), reasonText(failure.reason)].filter(Boolean).join(" ")}</p>
       {failed === null || failure.word === "failedSave" ? null : button("failure-save", text("saveOf", { name: title(failed) }), () => void save(failed))}
       {button("dismiss", text("dismiss"), () => setFailure(null))}
     </div>}
-    {unreadable ? <p role="alert" className="text-destructive">{text("failedList")}</p> : null}
+    {unreadable ? <div className="text-destructive"><p role="alert">{text("failedList")}</p>{button("retry-list", text("tryAgain"), () => void reload())}</div> : null}
     <div role="status" aria-live="polite">
-      {undo === null ? null : <p>{text("deleted", { name: title(undo) })} {button("undo", text("undo"), () => void restore(undo))}</p>}
+      {undo === null ? null : <p>{text("deleted", { name: title(undo) })} {button("undo", text("undo"), () => void restore(undo), { disabled: busy })}</p>}
     </div>
     {documents === null ? unreadable ? null : <p role="status">{text("loading")}</p> : rows.length === 0 ? <p>{text("empty")}</p> : <>
       <p id={`${id}-keys`} className="px-single py-single text-muted-foreground">{text("keys")}</p>
       <SharedBorderRow as="ul" orientation="vertical" edges={["top", "bottom"]} aria-labelledby={id} aria-describedby={`${id}-keys`}>
         {rows.map((entry, index) => {
           const name = title(entry), tabIndex = entry.id === tabbed ? 0 : -1;
-          const act = (action: Action, label: string, accessible: string, onClick: () => void) => button(`${action}:${entry.id}`, label, onClick, { "data-semio-action": action, "aria-label": accessible, tabIndex, disabled: busy && action === "open" ? true : undefined });
+          const act = (action: Action, label: string, accessible: string, onClick: () => void) => button(`${action}:${entry.id}`, label, onClick, { "data-semio-action": action, "aria-label": accessible, tabIndex, disabled: busy });
           return <SharedBorderRow as="li" framed={false} wrap data-shared-border-cell="" key={entry.id} data-semio-document-id={entry.id} onFocus={() => setCurrent(entry.id)} onKeyDown={(event) => rowKey(event, entry, index)}>
-            <Thumbnail library={library} id={entry.id} />
+            <Thumbnail library={library} id={entry.id} observe={observeThumbnail} />
             <div data-shared-border-cell="" className="flex min-w-0 flex-[1_1_min(16rem,70%)] flex-col">
               {renaming?.id === entry.id
-                ? <SharedBorderRow as="form" framed={false} wrap onSubmit={(event) => { event.preventDefault(); rename(entry, renaming.value); }}>
+                ? <SharedBorderRow as="form" framed={false} wrap onSubmit={(event) => { event.preventDefault(); if (request.current === null) rename(entry, renaming.value); }}>
                   <input type="text" aria-label={text("name")} data-semio-focus="name" maxLength={256} data-shared-border-cell="" className="min-h-[24px] min-w-0 flex-1 basis-32 bg-muted/40 px-single py-single pointer-coarse:min-h-[44px]" value={renaming.value}
                     onChange={(event) => setRenaming({ id: entry.id, value: event.currentTarget.value })}
-                    onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Escape") { event.preventDefault(); rename(entry, null); } }} />
-                  <button type="submit" {...sharedBorderlessBoxProps} data-shared-border-cell="" className={actionClass}>{text("confirm")}</button>
+                    onKeyDown={(event) => { event.stopPropagation(); if (event.key === "Escape" && !event.nativeEvent.isComposing) { event.preventDefault(); rename(entry, null); } }} />
+                  <button type="submit" {...sharedBorderlessBoxProps} data-shared-border-cell="" className={actionClass} disabled={busy}>{text("confirm")}</button>
                   {button("rename-cancel", text("cancel"), () => rename(entry, null))}
                 </SharedBorderRow>
                 : <button type="button" {...sharedBorderlessBoxProps} className={`${actionClass} text-left font-medium`} data-semio-focus={`open:${entry.id}`} data-semio-action="open" tabIndex={tabIndex} disabled={busy} aria-label={text("open", { name })} aria-current={entry.id === activeId ? "true" : undefined} onClick={() => void run("failedOpen", entry, (signal) => props.open(entry, signal))}>{name}</button>}
@@ -304,18 +420,18 @@ export function DocumentLibraryV1(props: DocumentLibraryPropsV1): React.ReactEle
       </SharedBorderRow>
     </>}
     {documents === null || documents.deleted.length === 0 ? null : <div>
-      <SharedBorderRow framed={false}>{button("trash", text("trash", { count: String(documents.deleted.length) }), () => setTrash(!trash), { "aria-expanded": trash, "aria-controls": trash ? `${id}-trash` : undefined })}</SharedBorderRow>
+      <SharedBorderRow framed={false}>{button("trash", text("trash", { count: String(documents.deleted.length) }), () => { if (trash) { setPurging(null); if (focus.current === "keep" || focus.current?.startsWith("purge:")) focus.current = null; } setTrash(!trash); }, { "aria-expanded": trash, "aria-controls": trash ? `${id}-trash` : undefined, disabled: busy })}</SharedBorderRow>
       {trash ? <SharedBorderRow as="ul" id={`${id}-trash`} orientation="vertical" edges={["top", "bottom"]}>{documents.deleted.map((entry) => <SharedBorderRow as="li" framed={false} wrap data-shared-border-cell="" key={entry.id} data-semio-deleted-id={entry.id}>
         {purging === entry.id
           ? <SharedBorderRow as="span" framed={false} wrap data-shared-border-cell="" role="alertdialog" aria-label={text("purgeQuestion", { name: title(entry) })} className="w-full">
             <span data-shared-border-cell="" className="min-w-0 grow px-single py-single">{text("purgeQuestion", { name: title(entry) })}</span>
-            {button(`purge-confirm:${entry.id}`, text("purge"), () => void purge(entry))}
-            {button("keep", text("keep"), () => { focus.current = `purge:${entry.id}`; setPurging(null); })}
+            {button(`purge-confirm:${entry.id}`, text("purge"), () => void purge(entry), { disabled: busy })}
+            {button("keep", text("keep"), () => { focus.current = `purge:${entry.id}`; setPurging(null); }, { disabled: busy })}
           </SharedBorderRow>
           : <>
             <span data-shared-border-cell="" className="min-w-0 grow px-single py-single">{title(entry)}</span>
-            {button(`restore:${entry.id}`, text("restore"), () => void restore(entry), { "aria-label": text("restoreOf", { name: title(entry) }) })}
-            {button(`purge:${entry.id}`, text("purge"), () => { focus.current = "keep"; setPurging(entry.id); }, { "aria-label": text("purgeOf", { name: title(entry) }) })}
+            {button(`restore:${entry.id}`, text("restore"), () => void restore(entry), { "aria-label": text("restoreOf", { name: title(entry) }), disabled: busy })}
+            {button(`purge:${entry.id}`, text("purge"), () => { focus.current = "keep"; setPurging(entry.id); }, { "aria-label": text("purgeOf", { name: title(entry) }), disabled: busy })}
           </>}
       </SharedBorderRow>)}</SharedBorderRow> : null}
     </div>}

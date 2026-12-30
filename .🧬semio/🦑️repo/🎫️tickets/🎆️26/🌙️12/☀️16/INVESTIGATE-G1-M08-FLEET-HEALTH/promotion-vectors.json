@@ -1,0 +1,5 @@
+[
+  {"name":"short live promotion","waitedMilliseconds":11000,"demanding":true,"leaderLives":true,"expected":"wait"},
+  {"name":"long live promotion","waitedMilliseconds":300000,"demanding":true,"leaderLives":true,"expected":"wait"},
+  {"name":"missing leader","waitedMilliseconds":11000,"demanding":true,"leaderLives":false,"expected":"fallback"}
+]

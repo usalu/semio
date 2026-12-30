@@ -1,0 +1,904 @@
+diff --git a/🏢️semio-tech/🎡️play/📋️project.json b/🏢️semio-tech/🎡️play/📋️project.json
+index a9b09b82c70b..9fe06d197ec1 100644
+--- a/🏢️semio-tech/🎡️play/📋️project.json
++++ b/🏢️semio-tech/🎡️play/📋️project.json
+@@ -1154,6 +1154,9 @@
+       "cache": true,
+       "inputs": [
+         "activationSources",
++        {
++          "env": "SEMIO_TECH_PLAY_SCOPE"
++        },
+         {
+           "dependentTasksOutputFiles": "**/*",
+           "transitive": true
+@@ -2371,6 +2374,13 @@
+       }
+     },
+     "test": {
++      "inputs": [
++        "default",
++        "^default",
++        {
++          "env": "SEMIO_TECH_PLAY_SCOPE"
++        }
++      ],
+       "executor": "repo:script",
+       "cache": true,
+       "outputs": [],
+@@ -2552,6 +2562,55 @@
+         }
+       }
+     },
++    "accept-release-norm-scope": {
++      "executor": "repo:script",
++      "cache": false,
++      "outputs": [],
++      "dependsOn": [
++        "@semio-tech/assets:build",
++        "@semio-tech/framework-editor-rs:wasm",
++        "@semio-tech/framework-os-node-graph-rs:wasm",
++        "@semio-tech/framework-plugin-web:support",
++        "@semio-tech/framework-surface-rs:wasm",
++        "@semio-tech/os-plugin-describe-rs:release-tool",
++        "@semio-tech/os-plugin-native-transpile-rs:release-tool",
++        "@semio-tech/s-dev-composition:generate",
++        "@semio-tech/semio-tech-play:map-tiles",
++        "@semio-tech/stdio-preparation:prepare-catalog-definition",
++        "semio-framework-canvas-font-assets:build",
++        "semio-framework-canvas:stage-runtime-assets",
++        "semio-framework-os-flow-browser-package:wasm",
++        "semio-os-infinite:fonts",
++        "workspace:deps-wasm",
++        "workspace:deps-browsers"
++      ],
++      "options": {
++        "cwd": "🏢️semio-tech/🎡️play",
++        "command": "repo ./🔨️modules/📦️site/📜️script.ts accept-release-norms --scope=norm",
++        "forwardAllArgs": false
++      },
++      "metadata": {
++        "semio": {
++          "orchestrator": true,
++          "executionSource": {
++            "kind": "snapshot",
++            "roots": [
++              "♻️mit-bestand",
++              "🧪️tests",
++              ".config",
++              ".cargo",
++              "media",
++              "🌎️hub"
++            ]
++          },
++          "cache": {
++            "version": 1,
++            "class": "side-effecting",
++            "reason": "mutates-workspace"
++          }
++        }
++      }
++    },
+     "accept-release-norms": {
+       "executor": "repo:script",
+       "cache": false,
+diff --git a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/📋️contract/🟦️.ts b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/📋️contract/🟦️.ts
+index 2f718f5f4d28..7886ef1b708e 100644
+--- a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/📋️contract/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/📋️contract/🟦️.ts
+@@ -4,18 +4,18 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {createHash} from "node:crypto";
+ export type PlayPagesModeV1="prototype"|"release";
+ export type PlayPageManifestV1=Readonly<{version:1;mode:PlayPagesModeV1;family:string;files:readonly Readonly<{path:string;bytes:number;sha256:string}>[]}>;
+-export type PlayPageCohortV1=Readonly<{version:1;mode:PlayPagesModeV1;pages:readonly Readonly<{family:string;manifestSha256:string}>[]}>;
++export type PlayPageCohortV1=Readonly<{version:1;mode:PlayPagesModeV1;scope?:Readonly<{name:string;components:readonly string[];uncheckedDescriptors:number}>;pages:readonly Readonly<{family:string;manifestSha256:string}>[]}>;
+ const policy=limits.definitions.Protocol.const;
+ function finite(value:unknown,definition:"Page"|"Cohort"):void{if(validateJsonSchemaSubset(schema.definitions[definition],value).length||Buffer.byteLength(JSON.stringify(value))>policy.maximumManifestBytes)throw Error("Closed bounded Play "+definition+" required");}
+-/** 🧾️ Copies one closed cohort descriptor without conferring publication or reader authority. */
+-export function readPlayPageCohortV1(value:unknown,mode:PlayPagesModeV1):PlayPageCohortV1{
+- finite(value,"Cohort");const row=value as PlayPageCohortV1;if(row.mode!==mode||new Set(row.pages.map(page=>page.family)).size!==row.pages.length||!row.pages.some(page=>page.family==="play"))throw Error("Distinct exact-mode Play cohort required");return Object.freeze({...row,pages:Object.freeze(row.pages.map(page=>Object.freeze({...page})))});
++/** 🧾️ Copies one closed cohort descriptor without conferring publication or reader authority. A scoped cohort is read only by a consumer that names its scope. */
++export function readPlayPageCohortV1(value:unknown,mode:PlayPagesModeV1,scope?:string):PlayPageCohortV1{
++ finite(value,"Cohort");const row=value as PlayPageCohortV1;if(row.scope?.name!==scope)throw Error((row.scope?"Scoped Play cohort \""+row.scope.name+"\" is not a full release: "+row.scope.uncheckedDescriptors+" component descriptors unchecked":"Scoped Play cohort required")+" / "+(row.scope?"Begrenzte Play-Kohorte \""+row.scope.name+"\" ist kein vollständiges Release: "+row.scope.uncheckedDescriptors+" Komponentendeskriptoren ungeprüft":"Begrenzte Play-Kohorte erforderlich"));if(row.mode!==mode||new Set(row.pages.map(page=>page.family)).size!==row.pages.length||!row.pages.some(page=>page.family==="play"))throw Error("Distinct exact-mode Play cohort required");return Object.freeze({...row,pages:Object.freeze(row.pages.map(page=>Object.freeze({...page})))});
+ }
+ /** 📄️ Copies the bounded content roster of one exact declared family. */
+ export function readPlayPageManifestV1(value:unknown,mode:PlayPagesModeV1,family:string):PlayPageManifestV1{
+  finite(value,"Page");const row=value as PlayPageManifestV1;if(row.mode!==mode||row.family!==family||row.files.length>=policy.maximumFiles||new Set(row.files.map(file=>file.path)).size!==row.files.length||row.files.some(file=>file.path===schema.definitions.Protocol.const.manifest||/[\\:\u0000-\u001f\u007f]/u.test(file.path)||file.path.split("/").some(part=>!part||part==="."||part===".."))||row.files.reduce((sum,file)=>sum+file.bytes,0)>policy.maximumOutputBytes)throw Error("Exact finite Play family roster required");return Object.freeze({...row,files:Object.freeze(row.files.map(file=>Object.freeze({...file})))});
+ }
+ /** 🔗️ Checks DATA consistency with exact bytes; live callers must retain their real artifact readers. */
+-export function requirePlayPageCohortMemberV1(value:unknown,family:string,bytes:Uint8Array,mode:PlayPagesModeV1):PlayPageManifestV1{
+- const cohort=readPlayPageCohortV1(value,mode),member=cohort.pages.find(row=>row.family===family);if(bytes.byteLength>policy.maximumManifestBytes||!member||createHash("sha256").update(bytes).digest("hex")!==member.manifestSha256)throw Error("Mixed or undeclared Play page cohort refused");return readPlayPageManifestV1(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)),mode,family);
++export function requirePlayPageCohortMemberV1(value:unknown,family:string,bytes:Uint8Array,mode:PlayPagesModeV1,scope?:string):PlayPageManifestV1{
++ const cohort=readPlayPageCohortV1(value,mode,scope),member=cohort.pages.find(row=>row.family===family);if(bytes.byteLength>policy.maximumManifestBytes||!member||createHash("sha256").update(bytes).digest("hex")!==member.manifestSha256)throw Error("Mixed or undeclared Play page cohort refused");return readPlayPageManifestV1(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes)),mode,family);
+ }
+diff --git a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/🟦️.ts b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/🟦️.ts
+index 56ada7abc054..79829abaaef4 100644
+--- a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/🟦️.ts
+@@ -1,6 +1,8 @@
+ import { playPagesArtifactCohortV1, repositoryLeaseDirectoryV1, withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
+ import { withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactV1, withRepositoryArtifactTaskV1, type RepositoryArtifactRequestV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts, readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts";
+ import {playRuntimeAssetSources} from "../../../🧩️runtime/📦️assets/🟦️.ts";
++import {playScopeTargets} from "../../../🧩️runtime/🟦️.ts";
++import type {PlayReleaseScopeV1} from "../../📦️release-jobs/🔭️scope/🟦️.ts";
+ import {readPlayPageCohortV1,requirePlayPageCohortMemberV1} from "./📋️contract/🟦️.ts";
+ import { viteStorageLayoutV1 } from "@semio-tech/repo-lib/dev";
+ import {frameworkOsViteArtifactInputsV1} from "@semio-tech/framework-os-dev/builder/vite/artifacts";
+@@ -19,7 +21,8 @@ const protocol=schema.definitions.Protocol.const,policy=publicationSchema.defini
+ type Mode="prototype"|"release";
+ type FileRow=Readonly<{path:string;bytes:number;sha256:string}>;
+ type Page=Readonly<{version:1;mode:Mode;family:string;files:readonly FileRow[]}>;
+-type Cohort=Readonly<{version:1;mode:Mode;pages:readonly Readonly<{family:string;manifestSha256:string}>[]}>;
++type CohortScope=Readonly<{name:string;components:readonly string[];uncheckedDescriptors:number}>;
++type Cohort=Readonly<{version:1;mode:Mode;scope?:CohortScope;pages:readonly Readonly<{family:string;manifestSha256:string}>[]}>;
+ const digest=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex");
+ const cohortLayout=(productsRoot:string,mode:Mode)=>playPagesArtifactCohortV1({version:1,productsRoot,mode,platform:process.platform==="win32"?"windows":"posix"});
+ const canonical=(name:string):boolean=>!!name&&name.length<=policy.maximumPathUnits&&!/[\\:\u0000-\u001f]/u.test(name)&&!name.split("/").some(part=>!part||part==="."||part==="..");
+@@ -52,15 +55,16 @@ export const playPagesArtifactRequestV1=(path:string,owner:string,maximumFiles=p
+ function actualMode(workspace:string,invocation:ScriptInvocation):Mode{const authority=readNativeCallerAuthorityV1(invocation.capabilities),mode=authority.original.buildMode;if(resolve(workspace)!==authority.repositoryRoot||process.env.SEMIO_BUILD_MODE!==mode)throw Error("Exact Play Original workspace and mode required");return mode;}
+ 
+ /** 📦️ Assembles under funded scratch and commits all content-bound families under one writer. */
+-export async function publishPlayPageCohortV1(workspace:string,invocation:ScriptInvocation,apex:string):Promise<void>{
+- const mode=actualMode(workspace,invocation),phase=scriptCompilerAdmissionControlV1(invocation,"vite:play-pages",0);
++export async function publishPlayPageCohortV1(workspace:string,invocation:ScriptInvocation,apex:string,scope?:PlayReleaseScopeV1):Promise<string>{
++ const mode=actualMode(workspace,invocation),phase=scriptCompilerAdmissionControlV1(invocation,"vite:play-pages",0);let committed="";
+  await withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(store,storePhase)=>withArtifactScratchV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:{version:1,mode,owner:protocol.scratchOwner}},token=>withArtifactDestinationTaskV1(token,invocation,sink=>withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:sink.control,request:playPagesArtifactRequestV1(viteStorageLayoutV1(store.root,mode,"play:site").output,"play:site")},reader=>withRepositoryArtifactTaskV1(reader,invocation,artifact=>withRepositoryArtifactGroupV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:artifact.control,requests:playRuntimeAssetSources(workspace,mode).map(source=>frameworkOsViteArtifactInputsV1(store.root,{version:1,mode,renderer:"react",command:"build",engines:"none"}).find(row=>row.path===source.root&&row.owner===source.owner)??playPagesArtifactRequestV1(source.root,source.owner))},inputGroup=>withRepositoryArtifactGroupTaskV1(inputGroup,invocation,async inputs=>{
+   const control=inputs.control;
+   const site=join(sink.directory,"site"),pages=join(sink.directory,"pages");await mkdir(site,{recursive:true});let total=0;
+   for(const name of artifact.files){if(!canonical(name))throw Error("Canonical bundle member required");const content=await bytesAt(join(artifact.path,name),policy.maximumOutputBytes-total,control);total+=content.length;const path=join(site,name);await mkdir(dirname(path),{recursive:true});await writeFile(path,content);}await artifact.recheck();
+-  await bindPlayRuntimeAssetsV1(site,workspace,mode,control.signal);await inputs.recheck();checkResourceLeaseControl(control);const published=publishPlayPages(site,pages,apex);
+-  await commitPlayPagesV1({workspace,invocation,store,sink,control,pages,published,mode});
++  await bindPlayRuntimeAssetsV1(site,workspace,mode,control.signal,scope?playScopeTargets(scope.variants.join(",")):undefined);await inputs.recheck();checkResourceLeaseControl(control);const published=publishPlayPages(site,pages,apex);
++  committed=await commitPlayPagesV1({workspace,invocation,store,sink,control,pages,published,mode,scope});
+  })))))));
++ return committed;
+ }
+ 
+ type Store=Parameters<Parameters<typeof withRepositoryCacheStoreV1>[4]>[0];
+@@ -68,22 +72,23 @@ type Sink=Parameters<Parameters<typeof withArtifactDestinationTaskV1>[2]>[0];
+ 
+ /** 📜️ Stages every assembled family and then the cohort commit marker under one exclusive cohort lease, so readers see all families of one generation or none.
+  * @see withPublishedPlayPagesV1 */
+-export async function commitPlayPagesV1(input:Readonly<{workspace:string;invocation:ScriptInvocation;store:Store;sink:Sink;control:ResourceLeaseControl;pages:string;published:readonly PlayPublishedPage[];mode:Mode}>):Promise<void>{
+- const{workspace,invocation,store,sink,control,pages,published,mode}=input,root=playPagesRootV1(store.root,mode);
+- await withResourceLeases({directory:repositoryLeaseDirectoryV1(workspace),resources:[{resource:cohortLayout(store.root,mode).resource,mode:"exclusive"}],signal:control.signal,control},async()=>{
+-  const cohort:Cohort={version:1,mode,pages:[]},rows:{family:string;manifestSha256:string}[]=[];
++export async function commitPlayPagesV1(input:Readonly<{workspace:string;invocation:ScriptInvocation;store:Store;sink:Sink;control:ResourceLeaseControl;pages:string;published:readonly PlayPublishedPage[];mode:Mode;scope?:PlayReleaseScopeV1}>):Promise<string>{
++ const{workspace,invocation,store,sink,control,pages,published,mode,scope}=input,root=playPagesRootV1(store.root,mode);
++ return withResourceLeases({directory:repositoryLeaseDirectoryV1(workspace),resources:[{resource:cohortLayout(store.root,mode).resource,mode:"exclusive"}],signal:control.signal,control},async()=>{
++  const cohort:Cohort={version:1,mode,...(scope?{scope:{name:scope.name,components:scope.components,uncheckedDescriptors:scope.uncheckedDescriptors}}:{}),pages:[]},rows:{family:string;manifestSha256:string}[]=[];
+   for(const page of published){if(!protocol.families.includes(page.name)||rows.some(row=>row.family===page.name))throw Error("Distinct closed Play family required");const files=await filesAt(join(pages,page.name),control),manifest=jsonBytes({version:1,mode,family:page.name,files:[...files].map(([path,bytes])=>({path,bytes:bytes.length,sha256:digest(bytes)})).sort((a,b)=>a.path.localeCompare(b.path))},"Page");if([...files.values()].reduce((sum,row)=>sum+row.length,manifest.length)>policy.maximumOutputBytes)throw Error("Play family exceeds publisher byte capacity");if(files.has(protocol.manifest))throw Error("Reserved Play manifest path");const manifestPath=join(pages,page.name,protocol.manifest);await writeFile(manifestPath,manifest,{flag:"wx"});const physical=new Map([...files.keys()].map(name=>[name,join(pages,page.name,name)]));physical.set(protocol.manifest,manifestPath);await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:control,directory:join(root,page.name)},destination=>stageRepositoryArtifacts(destination,"play:pages:"+page.name,physical));rows.push({family:page.name,manifestSha256:digest(manifest)});}
+   if(!rows.some(row=>row.family==="play"))throw Error("Play cohort must contain its app");const manifest=jsonBytes({...cohort,pages:rows},"Cohort"),commitPath=join(sink.directory,protocol.cohort);await writeFile(commitPath,manifest,{flag:"wx"});await withRepositoryArtifactDestinationV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:control,directory:join(root,"cohort")},destination=>stageRepositoryArtifacts(destination,protocol.cohortOwner,new Map([[protocol.cohort,commitPath]])));
++  return digest(manifest);
+  });
+ }
+ 
+ /** 👓️ Holds the group and every exact family reader through the whole consumer lifetime. */
+-export async function withPublishedPlayPagesV1<T>(workspace:string,invocation:ScriptInvocation,body:(pages:Readonly<{root:string;families:readonly string[];control:ResourceLeaseControl}>)=>Promise<T>):Promise<T>{
++export async function withPublishedPlayPagesV1<T>(workspace:string,invocation:ScriptInvocation,body:(pages:Readonly<{root:string;families:readonly string[];control:ResourceLeaseControl}>)=>Promise<T>,expected?:string,scope?:string):Promise<T>{
+  const mode=actualMode(workspace,invocation),phase=scriptCompilerAdmissionControlV1(invocation,"vite:play-pages-reader",0);if(typeof body!=="function")throw Error("Actual Play Pages consumer required");
+  return withRepositoryCacheStoreV1(workspace,"products",invocation,phase,(store,storePhase)=>withResourceLeases({directory:repositoryLeaseDirectoryV1(workspace),resources:[{resource:cohortLayout(store.root,mode).resource,mode:"shared"}],signal:storePhase.signal,control:storePhase},()=>{const root=playPagesRootV1(store.root,mode);return withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:storePhase,request:playPagesArtifactRequestV1(join(root,"cohort"),protocol.cohortOwner,1)},reader=>withRepositoryArtifactTaskV1(reader,invocation,async artifact=>{
+-  if(artifact.files.length!==1||artifact.files[0]!==protocol.cohort)throw Error("Exact Play cohort roster required");const cohort=readPlayPageCohortV1(parseJson<Cohort>(await bytesAt(join(artifact.path,protocol.cohort),policy.maximumManifestBytes,artifact.control),"Cohort"),mode);if(cohort.mode!==mode||new Set(cohort.pages.map(row=>row.family)).size!==cohort.pages.length||!cohort.pages.some(row=>row.family==="play"))throw Error("Distinct exact-mode Play cohort required");
++  if(artifact.files.length!==1||artifact.files[0]!==protocol.cohort)throw Error("Exact Play cohort roster required");const marker=await bytesAt(join(artifact.path,protocol.cohort),policy.maximumManifestBytes,artifact.control);if(expected!==undefined&&digest(marker)!==expected)throw Error("Published Play cohort is not the one this build committed / Die veröffentlichte Play-Kohorte ist nicht die dieses Builds");const cohort=readPlayPageCohortV1(parseJson<Cohort>(marker,"Cohort"),mode,scope);if(cohort.mode!==mode||new Set(cohort.pages.map(row=>row.family)).size!==cohort.pages.length||!cohort.pages.some(row=>row.family==="play"))throw Error("Distinct exact-mode Play cohort required");
+   const visit=(index:number,control:ResourceLeaseControl):Promise<T>=>{const row=cohort.pages[index];return row?withRepositoryArtifactV1({workspace,invocation,storage:store.storage,control:store.control,phaseControl:control,request:playPagesArtifactRequestV1(join(root,row.family),"play:pages:"+row.family)},reader=>withRepositoryArtifactTaskV1(reader,invocation,async page=>{
+-   const bytes=await bytesAt(join(page.path,protocol.manifest),policy.maximumManifestBytes,page.control);if(digest(bytes)!==row.manifestSha256)throw Error("Mixed Play page cohort refused");const manifest=requirePlayPageCohortMemberV1(cohort,row.family,bytes,mode),names=manifest.files.map(file=>file.path);if(manifest.mode!==mode||manifest.family!==row.family||new Set(names).size!==names.length||names.some(name=>!canonical(name))||JSON.stringify([...names,protocol.manifest].sort())!==JSON.stringify([...page.files].sort()))throw Error("Exact Play family roster required");let remaining=policy.maximumOutputBytes-bytes.length;for(const file of manifest.files){if(file.bytes>remaining)throw Error("Play family exceeds finite grant");const content=await bytesAt(join(page.path,file.path),remaining,page.control);if(content.length!==file.bytes||digest(content)!==file.sha256)throw Error("Play family content witness mismatch");remaining-=content.length;}await page.recheck();return visit(index+1,page.control);
++   const bytes=await bytesAt(join(page.path,protocol.manifest),policy.maximumManifestBytes,page.control);if(digest(bytes)!==row.manifestSha256)throw Error("Mixed Play page cohort refused");const manifest=requirePlayPageCohortMemberV1(cohort,row.family,bytes,mode,scope),names=manifest.files.map(file=>file.path);if(manifest.mode!==mode||manifest.family!==row.family||new Set(names).size!==names.length||names.some(name=>!canonical(name))||JSON.stringify([...names,protocol.manifest].sort())!==JSON.stringify([...page.files].sort()))throw Error("Exact Play family roster required");let remaining=policy.maximumOutputBytes-bytes.length;for(const file of manifest.files){if(file.bytes>remaining)throw Error("Play family exceeds finite grant");const content=await bytesAt(join(page.path,file.path),remaining,page.control);if(content.length!==file.bytes||digest(content)!==file.sha256)throw Error("Play family content witness mismatch");remaining-=content.length;}await page.recheck();return visit(index+1,page.control);
+   })):body(Object.freeze({root,families:Object.freeze(cohort.pages.map(row=>row.family)),control}));};return visit(0,artifact.control);
+  }));}));
+ }
+diff --git a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/🧬️schema/🔣️.json b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/🧬️schema/🔣️.json
+index acb6cb68f588..3a7da855762b 100644
+--- a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/🧬️schema/🔣️.json
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/🧬️schema/🔣️.json
+@@ -90,6 +90,34 @@
+             "release"
+           ]
+         },
++        "scope": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "name",
++            "components",
++            "uncheckedDescriptors"
++          ],
++          "properties": {
++            "name": {
++              "type": "string",
++              "pattern": "^[a-z][a-z0-9-]*$"
++            },
++            "components": {
++              "type": "array",
++              "minItems": 1,
++              "maxItems": 256,
++              "items": {
++                "type": "string",
++                "minLength": 1
++              }
++            },
++            "uncheckedDescriptors": {
++              "type": "integer",
++              "minimum": 0
++            }
++          }
++        },
+         "pages": {
+           "type": "array",
+           "minItems": 1,
+diff --git a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/🟦️.ts b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/🟦️.ts
+index 61be19b21738..0b80af8e6b2a 100644
+--- a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/🟦️.ts
+@@ -128,8 +128,8 @@ function filesBelow(directory: string, prefix = ""): string[] {
+ /** 📦️ Binds the runtime into an already bundled site: copies every runtime module, the browser support and the fonts from their producers' owned outputs,
+  * then writes the module catalog that binds each module directory to its receipt and to the digest of every file it publishes. The bundle itself never
+  * embeds compiled bytes, so it is built before any component links. */
+-export async function bindPlayRuntimeAssetsV1(siteDir: string, workspace: string, mode:"prototype"|"release",signal?: AbortSignal): Promise<PlayModuleCatalogV1> {
+-  await copyBrowserArtifacts(siteDir, playRuntimeAssetSources(workspace,mode), signal ? { signal } : {});
++export async function bindPlayRuntimeAssetsV1(siteDir: string, workspace: string, mode:"prototype"|"release",signal?: AbortSignal,targets?: Parameters<typeof playRuntimeAssetSources>[3]): Promise<PlayModuleCatalogV1> {
++  await copyBrowserArtifacts(siteDir, playRuntimeAssetSources(workspace,mode,"built",targets), signal ? { signal } : {});
+   const modules: PlayModuleBindingV1[] = [];
+   for (const route of [MODULE_PLUGIN_ROUTE, MODULE_EXTENSION_ROUTE].map(routeDirectory)) {
+     const root = join(siteDir, route);
+diff --git a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🔣️.json b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🔣️.json
+new file mode 100644
+index 000000000000..cf7a274e3fd0
+--- /dev/null
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🔣️.json
+@@ -0,0 +1,8 @@
++{
++ "version": 1,
++ "scopes": {
++  "norm": {
++   "routes": "✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧫️fixtures/🔣️.json"
++  }
++ }
++}
+diff --git a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🟦️.ts b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🟦️.ts
+new file mode 100644
+index 000000000000..86eda9a2d894
+--- /dev/null
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🟦️.ts
+@@ -0,0 +1,63 @@
++import { runtimeComponentClosure } from "../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs";
++import type { NativeBuildPipelineV1 } from "../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧩️component-pass/📋️contract/🟦️.ts";
++import declaration from "./🔣️.json" with { type: "json" };
++
++/** 🔭️ A limited release: the routes it accepts, the components those routes load and the number of component descriptors it leaves unchecked (`Scope`). */
++export type PlayReleaseScopeV1 = Readonly<{ name: string; variants: readonly string[]; components: readonly string[]; uncheckedDescriptors: number }>;
++
++/** 🔭️ What a scope is derived from: the route ids of one route table, the pane variants and every component source. */
++export type PlayReleaseScopeSourceV1 = Readonly<{
++  routes(table: string): readonly string[];
++  panes: readonly Readonly<{ variant: string; pluginId: string; app?: string }>[];
++  components: readonly Readonly<{ pluginId: string; dependsOn?: readonly string[]; contributes?: readonly string[] }>[];
++}>;
++
++export type PlayReleaseScopeRefusalV1 = "arguments" | "unknown-scope" | "route-without-pane" | "component-missing";
++
++const refuse = (code: PlayReleaseScopeRefusalV1, english: string, german: string): Error => Object.assign(new Error(`${english} / ${german}`), { code });
++
++/** 🏷️ Reads the only accepted release argument, `--scope=<name>`; no argument is the full release. */
++export function playReleaseScopeArgumentV1(args: readonly string[]): string | undefined {
++  if (!args.length) return undefined;
++  const name = args.length === 1 ? /^--scope=([a-z][a-z0-9-]*)$/u.exec(args[0]!)?.[1] : undefined;
++  if (name === undefined) throw refuse("arguments", "accept-release-norms accepts only --scope=<name>", "accept-release-norms akzeptiert nur --scope=<Name>");
++  return name;
++}
++
++/** 🧭️ Derives a scope from its route table: every route is a pane, and the components are the union of the closures those panes load.
++ * @see ./🔣️.json */
++export function playReleaseScopeV1(name: string, source: PlayReleaseScopeSourceV1): PlayReleaseScopeV1 {
++  const scopes: Readonly<Record<string, Readonly<{ routes: string }>>> = declaration.scopes;
++  if (!Object.hasOwn(scopes, name)) throw refuse("unknown-scope", `Unknown release scope ${name}; known: ${Object.keys(scopes).join(", ")}`, `Unbekannter Release-Umfang ${name}; bekannt: ${Object.keys(scopes).join(", ")}`);
++  const panes = source.routes(scopes[name]!.routes).map(route => {
++    const pane = source.panes.find(row => row.variant === route);
++    if (!pane) throw refuse("route-without-pane", `Route ${route} has no Play pane`, `Die Route ${route} hat keine Play-Ansicht`);
++    return pane;
++  });
++  let components: string[];
++  try {
++    components = [...new Set(panes.flatMap(pane => runtimeComponentClosure(source.components, [{ id: pane.pluginId, appScoped: pane.app !== undefined }]) as string[]))].sort();
++  } catch (error) {
++    const id = (error as { componentId?: string }).componentId;
++    if (id === undefined) throw error;
++    throw refuse("component-missing", `No component source for ${id}`, `Keine Komponentenquelle für ${id}`);
++  }
++  return Object.freeze({ name, variants: Object.freeze(panes.map(pane => pane.variant).sort()), components: Object.freeze(components), uncheckedDescriptors: source.components.length - components.length });
++}
++
++/** ✂️ The release pipeline of a scope: no component pass that compiles more than the scope, no Puzzle engine without a Puzzle pane, and no graph bundle, because a scoped bundle is built by the acceptance itself. */
++export function scopedPlayReleasePipelineV1(declared: NativeBuildPipelineV1, scope: PlayReleaseScopeV1): NativeBuildPipelineV1 {
++  const inScope = new Set(scope.components), dropped = new Set(["bundle", ...(inScope.has("puzzle") ? [] : ["puzzle-wasm"])]);
++  const { passes, stageAfter, ...rest } = declared;
++  const stages = Object.entries(stageAfter ?? {}).map(([stage, names]) => [stage, names.filter(name => !dropped.has(name.replace(/^job:/u, "")))] as const).filter(([, names]) => names.length);
++  return { ...rest, jobs: declared.jobs.filter(job => !dropped.has(job.id)).map(job => ({ ...job, after: job.after.filter(name => !dropped.has(name.replace(/^job:/u, ""))) })), passes: (passes ?? []).filter(pass => pass.components.every(id => inScope.has(id))), ...(stages.length ? { stageAfter: Object.fromEntries(stages) } : {}) };
++}
++
++/** 📢️ States what a scoped result covers and what it does not. */
++export function playReleaseScopeStatementV1(scope: PlayReleaseScopeV1): string {
++  const list = scope.components.join(", ");
++  return [
++    `SCOPED acceptance "${scope.name}", NOT a full release: ${scope.variants.length} routes, components ${list}; ${scope.uncheckedDescriptors} component descriptors were not checked.`,
++    `BEGRENZTE Abnahme "${scope.name}", KEIN vollständiges Release: ${scope.variants.length} Routen, Komponenten ${list}; ${scope.uncheckedDescriptors} Komponentendeskriptoren wurden nicht geprüft.`,
++  ].join("\n");
++}
+diff --git a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🧬️schema/🔣️.json b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🧬️schema/🔣️.json
+new file mode 100644
+index 000000000000..8d5fbe343a1a
+--- /dev/null
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📦️release-jobs/🔭️scope/🧬️schema/🔣️.json
+@@ -0,0 +1,73 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "definitions": {
++  "Scopes": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "version",
++    "scopes"
++   ],
++   "properties": {
++    "version": {
++     "const": 1
++    },
++    "scopes": {
++     "type": "object",
++     "minProperties": 1,
++     "propertyNames": {
++      "pattern": "^[a-z][a-z0-9-]*$"
++     },
++     "additionalProperties": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++       "routes"
++      ],
++      "properties": {
++       "routes": {
++        "type": "string",
++        "minLength": 1
++       }
++      }
++     }
++    }
++   }
++  },
++  "Scope": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "name",
++    "variants",
++    "components",
++    "uncheckedDescriptors"
++   ],
++   "properties": {
++    "name": {
++     "type": "string"
++    },
++    "variants": {
++     "type": "array",
++     "minItems": 1,
++     "uniqueItems": true,
++     "items": {
++      "type": "string"
++     }
++    },
++    "components": {
++     "type": "array",
++     "minItems": 1,
++     "uniqueItems": true,
++     "items": {
++      "type": "string"
++     }
++    },
++    "uncheckedDescriptors": {
++     "type": "integer",
++     "minimum": 0
++    }
++   }
++  }
++ }
++}
+diff --git a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/🟦️.ts b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/🟦️.ts
+index aa44086c62e2..5f5d1fac3e95 100644
+--- a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/🟦️.ts
+@@ -9,8 +9,11 @@ import { join, resolve } from "node:path";
+ import { buildViteArtifact } from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts";
+ import { prefetchPlayMapTiles } from "./🗺️map-tiles/🟦️.ts";
+ import { PLAY_HOST } from "../🧩️runtime/📇️catalog/🟦️.ts";
+-import { playRuntimeComponentIds } from "../🧩️runtime/🟦️.ts";
+-import { playModuleCatalogFindingsV1 } from "./📄pages/🟦️.ts";
++import { PLAY_RUNTIME_TARGETS, playRuntimeComponentIds } from "../🧩️runtime/🟦️.ts";
++import { playReleaseScopeArgumentV1, playReleaseScopeStatementV1, playReleaseScopeV1, scopedPlayReleasePipelineV1, type PlayReleaseScopeV1 } from "./📦️release-jobs/🔭️scope/🟦️.ts";
++import { discoverPluginBuildTargets } from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🟦️.ts";
++import { PLAY_MODULE_CATALOG_FILE, playModuleCatalogFindingsV1, type PlayModuleCatalogV1 } from "./📄pages/🟦️.ts";
++import { MODULE_PLUGIN_ROUTE } from "@semio-tech/plugin-registry/deployment";
+ import { specificCatalogPublicationV1 } from "../../../../✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts";
+ import { publishPlayPageCohortV1, withPublishedPlayPagesV1, type PublishedPlayPagesV1 } from "./📄pages/📦️publication/🟦️.ts";
+ import { orchestratePlayReleaseV1 } from "./📦️release-jobs/🟦️.ts";
+@@ -23,17 +26,21 @@ async function cancellable<T>(run: (signal: AbortSignal) => Promise<T>): Promise
+ }
+ 
+ /** 🏃️ Runs the `BuildScript` command under the caller's roots and invocation and returns the digest of the page cohort this build published. Every release job and every component pass that names a graph task (`metadata.semio.release.jobs[].task`, `metadata.semio.release.passes[].task`) ran before this task started; the driver compiles only what no task realised (nothing, for the play release) and the pages are assembled from the outputs. */
+-export async function runBuildScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[]): Promise<string> {
++export async function runBuildScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[], scope?: PlayReleaseScopeV1): Promise<string> {
+   if (args.length) throw new Error("The play build accepts no arguments; SEMIO_NATIVE_BUILD_GENERATION=fresh selects a cold generation");
+   const root = resolve(context.root, "../.."), pipeline = JSON.parse(readFileSync(join(root, "📋️project.json"), "utf8")).targets.build.metadata.semio.release;
++  const declared = scope ? scopedPlayReleasePipelineV1(pipeline, scope) : pipeline;
+   const [{ buildReleasePipelineV1 }, { repositoryCargoNetworkV1 }] = await Promise.all([
+     import("../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/🏗️build/🧩️driver-stages/🟦️.ts"),
+     import("../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts"),
+   ]);
+   return cancellable(signal => withScriptInvocationSignalV1(context.invocation, signal, async invocation => {
+-    return orchestratePlayReleaseV1(context.repoRoot, root, pipeline, new Set(playRuntimeComponentIds()), {
++    return orchestratePlayReleaseV1(context.repoRoot, root, declared, new Set(scope?.components ?? playRuntimeComponentIds()), {
+       drive: async work => { await buildReleasePipelineV1(context.repoRoot, work.pipeline, { facet: "browser", invocation, components: work.components, network: repositoryCargoNetworkV1(invocation, context.repoRoot), control: scriptCompilerAdmissionControlV1(invocation, "native:driver", 0) }); },
+-      publish: () => publishPlayPageCohortV1(context.repoRoot, invocation, PLAY_HOST),
++      publish: async () => {
++        if (scope) await runBundleSiteScript({ ...context, invocation }, [], scope);
++        return publishPlayPageCohortV1(context.repoRoot, invocation, PLAY_HOST, scope);
++      },
+     });
+   }));
+ }
+@@ -45,22 +52,38 @@ export async function runMapTilesScript(context: Readonly<{ root: string; repoRo
+ }
+ 
+ /** 🏃️ Runs the `BundleSiteScript` command under the caller's roots and invocation. */
+-export async function runBundleSiteScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[]): Promise<void> {
++export async function runBundleSiteScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[], scope?: PlayReleaseScopeV1): Promise<void> {
+   if (args.length) throw new Error("bundle accepts no arguments");
+   const root = resolve(context.root, "../..");
+-  await cancellable(async(signal) => {await buildViteArtifact({control:scriptCompilerAdmissionControlV1(context.invocation,"vite:entry",0), invocation: context.invocation, mode: readBuildMode(process.env.SEMIO_BUILD_MODE), artifactInputs: [...frameworkOsEngineDeliveriesV1(repositoryCachePartitionRootDataV1(context.repoRoot,"products"),{version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE),facet:"play"}).map(row=>row.request),flowBrowserPackageRequestV1(repositoryCachePartitionRootDataV1(context.repoRoot,"products"),{version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE)})], root, workspace: context.repoRoot, config: join(root, "🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", owner: "play:site", signal: context.invocation.control.signal, environment: { SEMIO_BUILD_MODE: readBuildMode(process.env.SEMIO_BUILD_MODE), GIS_MAP_TILE_SERVE_MODE: "bundle" } });});
++  await cancellable(async(signal) => {await buildViteArtifact({control:scriptCompilerAdmissionControlV1(context.invocation,"vite:entry",0), invocation: context.invocation, mode: readBuildMode(process.env.SEMIO_BUILD_MODE), ...(scope ? { environment: { SEMIO_TECH_PLAY_SCOPE: scope.variants.join(",") } } : {}), artifactInputs: [...frameworkOsEngineDeliveriesV1(repositoryCachePartitionRootDataV1(context.repoRoot,"products"),{version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE),facet:scope?"renderer":"play"}).map(row=>row.request),flowBrowserPackageRequestV1(repositoryCachePartitionRootDataV1(context.repoRoot,"products"),{version:1,mode:readBuildMode(process.env.SEMIO_BUILD_MODE)})], root, workspace: context.repoRoot, config: join(root, "🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", owner: "play:site", signal: context.invocation.control.signal, environment: { SEMIO_BUILD_MODE: readBuildMode(process.env.SEMIO_BUILD_MODE), GIS_MAP_TILE_SERVE_MODE: "bundle" } });});
+ }
+ 
+ /** ⚖️ The release gate over held pages: the generated catalog equals a refusing render of the committed descriptors and every module page file is the one the module catalog binds. Shared by `verify` and release acceptance. */
+-export async function verifyPlayPagesV1(context: Readonly<{ repoRoot: string }>, pages: PublishedPlayPagesV1): Promise<void> {
++export async function verifyPlayPagesV1(context: Readonly<{ repoRoot: string }>, pages: PublishedPlayPagesV1, scope?: PlayReleaseScopeV1): Promise<void> {
+   const publication = specificCatalogPublicationV1(path => readFileSync(join(context.repoRoot, path), "utf8")), registry = join(context.repoRoot, publication.outputRoot);
+   const {renderCatalogFiles}=await import("../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📽️projection/🟦️.ts");
+-  const findings=[...Object.entries(renderCatalogFiles(context.repoRoot,undefined,"refuse",publication).files).filter(([name,content])=>!existsSync(join(registry,name))||readFileSync(join(registry,name),"utf8")!==content).map(([name])=>`Generated catalog ${name} differs from committed descriptors`),...playModuleCatalogFindingsV1(pages.root)];
++  const rendered=renderCatalogFiles(context.repoRoot,undefined,scope?"exclude":"refuse",publication);
++  const findings=[...(scope?scopedPlayFindingsV1(scope,rendered.diagnostics,pages.root):[]),...Object.entries(rendered.files).filter(([name,content])=>!existsSync(join(registry,name))||readFileSync(join(registry,name),"utf8")!==content).map(([name])=>`Generated catalog ${name} differs from committed descriptors`),...playModuleCatalogFindingsV1(pages.root)];
+   for(const finding of findings)console.error(finding);
+   if(findings.length)throw new Error(`Play release verification failed: ${findings.length} finding(s)`);
+   console.log("Play release verified: exact cohort and module catalog bind published pages");
+ }
+ 
++/** 🔭️ What the limited gate still refuses: a withheld descriptor of a scoped component, and published modules other than exactly the scoped components. */
++function scopedPlayFindingsV1(scope: PlayReleaseScopeV1, diagnostics: readonly Readonly<{ pluginId: string; code: string }>[], root: string): string[] {
++  const modules = (JSON.parse(readFileSync(join(root, "modules", MODULE_PLUGIN_ROUTE.slice(1), PLAY_MODULE_CATALOG_FILE), "utf8")) as PlayModuleCatalogV1).modules.map(row => row.pluginId).sort();
++  return [...diagnostics.filter(row => scope.components.includes(row.pluginId)).map(row => `Scoped component ${row.pluginId} has a withheld descriptor: ${row.code}`), ...(modules.join() === scope.components.join() ? [] : [`Published modules [${modules.join(", ")}] differ from the scope [${scope.components.join(", ")}]`])];
++}
++
++/** 🔭️ Derives a release scope of this checkout from its route table, its panes and its component sources. */
++export function repositoryPlayReleaseScopeV1(repoRoot: string, name: string): PlayReleaseScopeV1 {
++  return playReleaseScopeV1(name, {
++    routes: table => (JSON.parse(readFileSync(join(repoRoot, table), "utf8")) as { routes: { id: string }[] }).routes.map(row => row.id),
++    panes: PLAY_RUNTIME_TARGETS,
++    components: discoverPluginBuildTargets(repoRoot),
++  });
++}
++
+ /** 🏃️ Runs the `VerifyScript` command under the caller's roots and invocation. */
+ export async function runVerifyScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[]): Promise<void> {
+   if (args.length) throw new Error("verify accepts no arguments");
+@@ -69,11 +92,15 @@ export async function runVerifyScript(context: Readonly<{ root: string; repoRoot
+ 
+ /** 🏁️ Runs the `AcceptReleaseNormsScript` command: builds and publishes the release, then verifies the catalog and drives the Norm browser routes inside one reader held on exactly the cohort this build published. */
+ export async function runAcceptReleaseNormsScript(context: Readonly<{ root: string; repoRoot: string; invocation: ScriptInvocation }>, args: string[]): Promise<void> {
+-  if (args.length) throw new Error("accept-release-norms accepts no arguments / accept-release-norms akzeptiert keine Argumente");
++  const name = playReleaseScopeArgumentV1(args);
+   requireNormReleaseV1(context.invocation);
+-  const cohort = await runBuildScript(context, []);
++  if (process.env.SEMIO_TECH_PLAY_SCOPE !== undefined) throw new Error("A release acceptance takes no SEMIO_TECH_PLAY_SCOPE / Eine Release-Abnahme nimmt kein SEMIO_TECH_PLAY_SCOPE an");
++  const scope = name === undefined ? undefined : repositoryPlayReleaseScopeV1(context.repoRoot, name);
++  if (scope) console.log(playReleaseScopeStatementV1(scope));
++  const cohort = await runBuildScript(context, [], scope);
+   await withPublishedPlayPagesV1(context.repoRoot, context.invocation, async pages => {
+-    await verifyPlayPagesV1(context, pages);
++    await verifyPlayPagesV1(context, pages, scope);
+     await runHeldNormRoutesV1(context, pages, "snapshot");
+-  }, cohort);
++  }, cohort, scope?.name);
++  if (scope) console.log(playReleaseScopeStatementV1(scope));
+ }
+diff --git a/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🐍️.py b/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🐍️.py
+new file mode 100644
+index 000000000000..b4927c70f6cb
+--- /dev/null
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🐍️.py
+@@ -0,0 +1,63 @@
++"""🔭️ Independent model of the release scope corpus: derives every case with a standard-library graph closure, validates the declaration with jsonschema (third party) and derives the repository scope from the route table, the playground rows and the component manifests."""
++import json
++import pathlib
++import re
++
++import jsonschema
++
++here = pathlib.Path(__file__).resolve().parent
++play = here.parents[1]
++repository = play.parents[1]
++module = play / "🔨️modules/📦️site/📦️release-jobs/🔭️scope"
++load = lambda path: json.loads(path.read_text(encoding="utf8"))
++corpus = load(here / "🔣️.json")
++declaration = load(module / "🔣️.json")
++schema = load(module / "🧬️schema/🔣️.json")
++jsonschema.validate(declaration, schema["definitions"]["Scopes"])
++
++
++def derive(arguments, routes, panes, components):
++    if not arguments:
++        return None, None
++    match = re.fullmatch(r"--scope=([a-z][a-z0-9-]*)", arguments[0])
++    if len(arguments) != 1 or not match:
++        return None, "arguments"
++    if match[1] not in declaration["scopes"]:
++        return None, "unknown-scope"
++    by_variant = {row["variant"]: row for row in panes}
++    if any(route not in by_variant for route in routes):
++        return None, "route-without-pane"
++    by_id = {row["pluginId"]: row for row in components}
++    pending = [by_variant[route]["pluginId"] for route in routes]
++    closure = set()
++    while pending:
++        name = pending.pop()
++        if name not in by_id:
++            return None, "component-missing"
++        if name not in closure:
++            closure.add(name)
++            pending.extend(by_id[name].get("dependsOn", []))
++    return {"variants": sorted(routes), "components": sorted(closure), "uncheckedDescriptors": len(components) - len(closure)}, None
++
++
++errors = []
++for row in corpus["cases"]:
++    actual, refusal = derive(row["arguments"], row["routes"], corpus["panes"], corpus["components"])
++    if refusal != row.get("refusal") or (refusal is None and actual != row["expected"]):
++        errors.append(f"{row['name']}: {actual} {refusal}")
++
++expected = corpus["repository"]
++routes = [row["id"] for row in load(repository / declaration["scopes"][expected["scope"]]["routes"])["routes"]]
++owners = {}
++for manifest in repository.glob("*hub/**/Cargo.toml"):
++    text = manifest.read_text(encoding="utf8")
++    component = re.search(r'\[package\.metadata\.component\]\s*package\s*=\s*"semio:([^"]+)"', text)
++    if component:
++        for variant in re.findall(r'variant\s*=\s*"([^"]+)"', text):
++            owners[variant] = component[1]
++missing = [route for route in routes if route not in owners]
++if len(routes) != expected["routes"] or missing or sorted({owners[route] for route in routes if route in owners}) != expected["components"]:
++    errors.append(f"repository scope: {len(routes)} routes, missing {missing}, {sorted(set(owners.values()) & set(expected['components']))}")
++
++print("\n".join(errors) or f"release scope corpus: {len(corpus['cases'])} cases and the repository scope agree")
++raise SystemExit(1 if errors else 0)
+diff --git a/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🔑️key.cjs b/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🔑️key.cjs
+new file mode 100644
+index 000000000000..86f1c252f080
+--- /dev/null
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🔑️key.cjs
+@@ -0,0 +1,22 @@
++// 🔑️ Prints the task hash Nx's own native hasher gives one target for each environment: argv[2] is {root, scratch, inputs, environments}.
++const { createRequire } = require("node:module");
++const { mkdirSync, writeFileSync } = require("node:fs");
++const { dirname, join } = require("node:path");
++const { root, scratch, inputs, environments } = JSON.parse(process.argv[2]);
++const load = createRequire(join(root, "package.json"));
++const nx = join(dirname(load.resolve("nx/package.json")), "dist/src/native");
++const native = require(nx);
++const { transformProjectGraphForRust } = require(join(nx, "transform-objects"));
++const workspace = join(scratch, "workspace");
++mkdirSync(join(workspace, "project"), { recursive: true });
++writeFileSync(join(workspace, "nx.json"), "{}");
++writeFileSync(join(workspace, "project", "source"), "");
++const graph = { nodes: { project: { name: "project", type: "app", data: { root: "project", targets: { task: { executor: "nx:noop", inputs } } } } }, dependencies: { project: [] }, externalNodes: {} };
++const reference = native.transferProjectGraph(transformProjectGraphForRust(graph));
++const files = new native.WorkspaceContext(workspace, join(scratch, "cache")).getWorkspaceFiles({ project: "project" }).externalReferences;
++const planner = new native.HashPlanner({}, reference);
++const hasher = new native.TaskHasher(workspace, reference, files.projectFiles, files.allWorkspaceFiles, Buffer.from("{}"), {}, undefined, { selectivelyHashTsConfig: false });
++const task = { id: "project:task", target: { project: "project", target: "task" }, overrides: {}, outputs: [], cache: true, parallelism: true };
++const tasks = { roots: [task.id], tasks: { [task.id]: task }, dependencies: { [task.id]: [] }, continuousDependencies: { [task.id]: [] } };
++const keys = environments.map(environment => hasher.hashPlans(planner.getPlansReference([task.id], tasks), { [task.id]: environment }, workspace, false)[task.id].value);
++process.stdout.write(JSON.stringify(keys), () => process.exit(0));
+diff --git a/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🔣️.json b/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🔣️.json
+new file mode 100644
+index 000000000000..be1fdbd181b7
+--- /dev/null
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🔣️.json
+@@ -0,0 +1,209 @@
++{
++ "version": 1,
++ "components": [
++  {
++   "pluginId": "norm"
++  },
++  {
++   "pluginId": "norm-energy"
++  },
++  {
++   "pluginId": "host",
++   "dependsOn": [
++    "base"
++   ]
++  },
++  {
++   "pluginId": "base"
++  },
++  {
++   "pluginId": "other"
++  }
++ ],
++ "panes": [
++  {
++   "variant": "din4108",
++   "pluginId": "norm"
++  },
++  {
++   "variant": "din16798",
++   "pluginId": "norm"
++  },
++  {
++   "variant": "din18599",
++   "pluginId": "norm-energy"
++  },
++  {
++   "variant": "en1990",
++   "pluginId": "norm-eurocode"
++  },
++  {
++   "variant": "shell",
++   "pluginId": "host"
++  }
++ ],
++ "cases": [
++  {
++   "name": "two routes of one component",
++   "arguments": [
++    "--scope=norm"
++   ],
++   "routes": [
++    "din4108",
++    "din16798"
++   ],
++   "expected": {
++    "variants": [
++     "din16798",
++     "din4108"
++    ],
++    "components": [
++     "norm"
++    ],
++    "uncheckedDescriptors": 4
++   }
++  },
++  {
++   "name": "an added route adds its component",
++   "arguments": [
++    "--scope=norm"
++   ],
++   "routes": [
++    "din4108",
++    "din16798",
++    "din18599"
++   ],
++   "expected": {
++    "variants": [
++     "din16798",
++     "din18599",
++     "din4108"
++    ],
++    "components": [
++     "norm",
++     "norm-energy"
++    ],
++    "uncheckedDescriptors": 3
++   }
++  },
++  {
++   "name": "a dependency belongs to the closure",
++   "arguments": [
++    "--scope=norm"
++   ],
++   "routes": [
++    "shell"
++   ],
++   "expected": {
++    "variants": [
++     "shell"
++    ],
++    "components": [
++     "base",
++     "host"
++    ],
++    "uncheckedDescriptors": 3
++   }
++  },
++  {
++   "name": "a route without pane is refused",
++   "arguments": [
++    "--scope=norm"
++   ],
++   "routes": [
++    "din4108",
++    "en0000"
++   ],
++   "refusal": "route-without-pane"
++  },
++  {
++   "name": "a route whose component has no source is refused",
++   "arguments": [
++    "--scope=norm"
++   ],
++   "routes": [
++    "din4108",
++    "en1990"
++   ],
++   "refusal": "component-missing"
++  },
++  {
++   "name": "an unknown scope is refused",
++   "arguments": [
++    "--scope=nrom"
++   ],
++   "routes": [
++    "din4108"
++   ],
++   "refusal": "unknown-scope"
++  },
++  {
++   "name": "a prototype key is no scope",
++   "arguments": [
++    "--scope=constructor"
++   ],
++   "routes": [
++    "din4108"
++   ],
++   "refusal": "unknown-scope"
++  },
++  {
++   "name": "another argument is refused",
++   "arguments": [
++    "--routes=din4108"
++   ],
++   "routes": [
++    "din4108"
++   ],
++   "refusal": "arguments"
++  },
++  {
++   "name": "a second argument is refused",
++   "arguments": [
++    "--scope=norm",
++    "--scope=norm"
++   ],
++   "routes": [
++    "din4108"
++   ],
++   "refusal": "arguments"
++  },
++  {
++   "name": "no argument is the full release",
++   "arguments": [],
++   "routes": [
++    "din4108"
++   ],
++   "expected": null
++  }
++ ],
++ "repository": {
++  "scope": "norm",
++  "routes": 15,
++  "components": [
++   "norm",
++   "norm-energy",
++   "norm-eurocode",
++   "norm-eurocode-materials",
++   "norm-eurocode-structural"
++  ],
++  "scopedTarget": "accept-release-norm-scope",
++  "fullTarget": "accept-release-norms",
++  "leftOut": [
++   "@semio-tech/puzzle-plugin:wasm",
++   "@semio-tech/semio-tech-play:bundle"
++  ]
++ },
++ "scopeKeys": {
++  "variable": "SEMIO_TECH_PLAY_SCOPE",
++  "cachedReaders": [
++   "bundle",
++   "test"
++  ],
++  "values": [
++   null,
++   "din4108",
++   "din4108,din18599"
++  ]
++ }
++}
+diff --git a/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🟦️.ts b/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🟦️.ts
+new file mode 100644
+index 000000000000..9e8956977f4b
+--- /dev/null
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🔭️release-scope/🟦️.ts
+@@ -0,0 +1,76 @@
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import { spawnSync } from "node:child_process";
++import { mkdtempSync, readFileSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import schema from "../../🔨️modules/📦️site/📦️release-jobs/🔭️scope/🧬️schema/🔣️.json";
++import declaration from "../../🔨️modules/📦️site/📦️release-jobs/🔭️scope/🔣️.json";
++import { playReleaseScopeArgumentV1, playReleaseScopeStatementV1, playReleaseScopeV1, scopedPlayReleasePipelineV1 } from "../../🔨️modules/📦️site/📦️release-jobs/🔭️scope/🟦️.ts";
++import { readPlayPageCohortV1 } from "../../🔨️modules/📦️site/📄pages/📦️publication/📋️contract/🟦️.ts";
++import fixture from "./🔣️.json";
++
++const read = (path: string) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
++const ajv = new Ajv({ strict: false });
++const closed = (name: "Scopes" | "Scope") => ajv.compile(schema.definitions[name]);
++const derive = (name: string, routes: readonly string[]) => playReleaseScopeV1(name, { routes: () => routes, panes: fixture.panes, components: fixture.components });
++
++test("the scope declaration satisfies its closed schema", () => {
++  expect(closed("Scopes")(declaration)).toBe(true);
++});
++
++for (const row of fixture.cases) test(row.name, () => {
++  let actual: unknown, refusal: string | undefined;
++  try {
++    const name = playReleaseScopeArgumentV1(row.arguments);
++    if (name !== undefined) {
++      const scope = derive(name, row.routes);
++      expect(closed("Scope")(scope)).toBe(true);
++      expect(playReleaseScopeStatementV1(scope)).toContain(`${scope.uncheckedDescriptors} component descriptors were not checked`);
++      expect(playReleaseScopeStatementV1(scope)).toContain("KEIN vollständiges Release");
++      actual = { variants: scope.variants, components: scope.components, uncheckedDescriptors: scope.uncheckedDescriptors };
++    } else actual = null;
++  } catch (error) { refusal = (error as { code?: string }).code; if (refusal === undefined) throw error; }
++  expect(refusal).toBe(row.refusal);
++  if (row.refusal === undefined) expect(actual).toEqual(row.expected);
++});
++
++test("a scoped cohort is never read as a full release", () => {
++  const scope = { name: "norm", components: ["norm"], uncheckedDescriptors: 4 };
++  const full = { version: 1, mode: "release", pages: [{ family: "play", manifestSha256: "0".repeat(64) }] };
++  const scoped = { ...full, scope };
++  expect(readPlayPageCohortV1(full, "release")).toEqual(full);
++  expect(readPlayPageCohortV1(scoped, "release", "norm")).toEqual(scoped);
++  expect(() => readPlayPageCohortV1(scoped, "release")).toThrow("4 component descriptors unchecked");
++  expect(() => readPlayPageCohortV1(scoped, "release", "other")).toThrow();
++  expect(() => readPlayPageCohortV1(full, "release", "norm")).toThrow();
++});
++
++test("the scoped target runs what the full target runs without the component passes, the Puzzle engine and the graph bundle", () => {
++  const { targets } = read("📋️project.json"), { repository } = fixture;
++  const release = targets.build.metadata.semio.release, passes = new Set(release.passes.map((row: { task: string }) => row.task));
++  const full = targets[repository.fullTarget], scoped = targets[repository.scopedTarget];
++  expect(scoped.dependsOn).toEqual(full.dependsOn.filter((task: string) => !passes.has(task) && !repository.leftOut.includes(task)));
++  expect(scoped.options.command).toBe(`${full.options.command} --scope=${repository.scope}`);
++  expect(full.options.command).not.toContain("--scope");
++  const pipeline = scopedPlayReleasePipelineV1(release, { name: repository.scope, variants: ["din4108"], components: repository.components, uncheckedDescriptors: 71 });
++  expect(pipeline.passes).toEqual([]);
++  expect(pipeline.jobs.map(job => job.id)).toEqual(release.jobs.map((job: { id: string }) => job.id).filter((id: string) => id !== "bundle" && id !== "puzzle-wasm"));
++});
++
++for (const target of fixture.scopeKeys.cachedReaders) test(`the ${target} task has one Nx cache key per Play scope`, () => {
++  const { variable, values } = fixture.scopeKeys, declared: unknown[] = read("📋️project.json").targets[target].inputs;
++  const environment = declared.filter(input => typeof input === "object" && input !== null && "env" in input) as { env: string }[];
++  const keys = (inputs: readonly { env: string }[]): string[] => {
++    const scratch = mkdtempSync(join(tmpdir(), "play-scope-key-"));
++    try {
++      const request = { root: fileURLToPath(new URL("../../../../", import.meta.url)), scratch, inputs, environments: values.map(value => value === null ? {} : { [variable]: value }) };
++      const child = spawnSync("node", [fileURLToPath(new URL("./🔑️key.cjs", import.meta.url)), JSON.stringify(request)], { encoding: "utf8", timeout: 60_000 });
++      if (child.status !== 0) throw new Error(child.stderr || `Nx hasher ended with ${child.status ?? child.signal}`);
++      return JSON.parse(child.stdout);
++    } finally { rmSync(scratch, { recursive: true, force: true }); }
++  };
++  expect(new Set(keys(environment.filter(input => input.env !== variable).concat({ env: "UNRELATED" }))).size).toBe(1);
++  expect(new Set(keys(environment)).size).toBe(values.length);
++}, 180_000);

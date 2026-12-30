@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import Ajv from "ajv";
+import addFormats from "ajv-formats";
+
+const root = new URL("../../../../../../../", import.meta.url);
+const read = async path => JSON.parse(await readFile(new URL(path, root), "utf8"));
+const fixture = await read("✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎥️media-export-job-and-factories/native-json.json");
+const tender = new URL("✏️s/🔌️plugins/📑️tender/", root);
+const { layout, readLayoutSnapshot } = await import(new URL("formats/pages.ts", tender));
+const schema = JSON.parse(await readFile(new URL("🗿️artifacts/tendering/schema.json", tender), "utf8"));
+const ajv = new Ajv({ strict: false });
+addFormats(ajv);
+assert.ok(ajv.validate(schema, fixture.source), ajv.errorsText());
+const publication = layout(fixture.source, false);
+assert.equal(publication.schema, fixture.schema);
+assert.deepEqual(readLayoutSnapshot(publication).document, fixture.source);
+const carried = publication[fixture.section].entries.find(entry => entry.questionId === fixture.question);
+assert.deepEqual(JSON.parse(carried.value.value), fixture.source);
+console.log("The Layout output fixture carries valid Tendering JSON and reopens via the independent browser projection");

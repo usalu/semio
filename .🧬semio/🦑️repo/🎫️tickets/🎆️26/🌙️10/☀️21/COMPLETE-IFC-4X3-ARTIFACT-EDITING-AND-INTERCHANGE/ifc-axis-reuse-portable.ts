@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,relative,resolve} from "node:path";
+import {axisReuse} from "./ifc-axis-reuse-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts");
+export const scope="ifc-standalone-axis-reuse";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const before=readFileSync(app,"utf8");
+assert.equal(hash(before),"e8b5e7dcf105485e6e50449851fbd0a847dec0b3fa00385a7397309f49295c65");
+const updated=axisReuse(before);
+export const updates=new Map([[app,updated]]);
+export const plan=[{file:relative(process.cwd(),app).replaceAll("\\","/"),before:hash(before),after:hash(updated),bytes:Buffer.byteLength(updated)}];

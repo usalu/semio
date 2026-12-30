@@ -1,0 +1,10 @@
+{
+  "kind": "document-archive-read-ack",
+  "requestId": "0123456789abcdef0123456789abcdef",
+  "clientInstanceId": "29e2ed17-f23f-43fc-90ea-98dfa2215eac",
+  "scope": {
+    "documentId": "remodel",
+    "spaceId": "space"
+  },
+  "offset": 65536
+}

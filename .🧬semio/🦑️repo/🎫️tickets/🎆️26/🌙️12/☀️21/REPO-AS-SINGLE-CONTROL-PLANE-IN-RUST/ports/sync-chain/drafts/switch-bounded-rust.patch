@@ -1,0 +1,162 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_framework_schema_validator::OwnedJsonSchemaValidator;
+ use serde_json::{json, Value};
+-use std::{fs, io, path::{Path, PathBuf}, sync::{Arc, Condvar, Mutex}, thread, time::{Duration, SystemTime, UNIX_EPOCH}};
++use std::{collections::BTreeMap, fs, io, path::{Path, PathBuf}, sync::{Arc, Condvar, Mutex, PoisonError}, thread, time::{Duration, SystemTime, UNIX_EPOCH}};
+ 
+ #[path = "🩺️health/🦀️.rs"]
+ pub mod health;
+@@ -37,8 +37,40 @@
+ }
+ 
+ 
+-/// 🔌️ Reads the closed machine-local sync switch; only a missing file enables synchronization without a valid switch.
++/// 🔌️ Whether the machine-local sync switch is on, asked right before a write to the store or the tree: only a missing file enables synchronization without a valid switch. All askers of a worktree share one read, and a switch that gives no answer within `probeMs` of the apply stall policy (a wedged volume) reads as off, so nothing is written and no caller stays blocked.
++/// @see ../🐕️apply-stall/🧬️schema/🔣️.json `Policy`
+ pub fn sync_enabled(worktree: &Path) -> bool {
++    static PROBE: std::sync::LazyLock<Duration> = std::sync::LazyLock::new(|| {
++        let schema: Value = serde_json::from_str(include_str!("../🐕️apply-stall/🧬️schema/🔣️.json")).expect("apply stall schema");
++        Duration::from_millis(schema["definitions"]["Policy"]["const"]["probeMs"].as_u64().expect("apply stall probe"))
++    });
++    let read = shared_switch_read(worktree);
++    let (held, ready) = &*read;
++    let (answer, _) = ready.wait_timeout_while(held.lock().unwrap_or_else(PoisonError::into_inner), *PROBE, |answer| answer.is_none()).unwrap_or_else(PoisonError::into_inner);
++    answer.unwrap_or(false)
++}
++
++type SwitchRead = Arc<(Mutex<Option<bool>>, Condvar)>;
++
++/// 🤝️ The read of the switch of `worktree` that is in flight, or a new one on a thread of its own: a read that never returns holds that one thread only.
++fn shared_switch_read(worktree: &Path) -> SwitchRead {
++    static IN_FLIGHT: Mutex<BTreeMap<PathBuf, SwitchRead>> = Mutex::new(BTreeMap::new());
++    let mut reads = IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner);
++    if let Some(read) = reads.get(worktree) { return read.clone(); }
++    let (read, worktree) = (SwitchRead::default(), worktree.to_owned());
++    reads.insert(worktree.clone(), read.clone());
++    let answered = read.clone();
++    thread::spawn(move || {
++        let on = read_switch(&worktree);
++        IN_FLIGHT.lock().unwrap_or_else(PoisonError::into_inner).remove(&worktree);
++        *answered.0.lock().unwrap_or_else(PoisonError::into_inner) = Some(on);
++        answered.1.notify_all();
++    });
++    read
++}
++
++/// 📖️ Reads the closed machine-local sync switch; blocks as long as the volume of the worktree does.
++fn read_switch(worktree: &Path) -> bool {
+     static VALIDATOR: std::sync::LazyLock<OwnedJsonSchemaValidator> = std::sync::LazyLock::new(|| {
+         let schema: Value = serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("replica schema");
+         let root = json!({"$ref": "#/definitions/SyncSwitch", "definitions": schema["definitions"]});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔒️lock/🧪️tests/🦀️.rs
+@@ -50,7 +50,32 @@
+     }
+ }
+ 
++#[cfg(unix)]
+ #[test]
++fn every_silent_switch_case_reads_as_off_until_the_switch_answers() {
++    let rows: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔇️sync-switch-silent.json")).unwrap();
++    for (index, row) in rows.as_array().unwrap().iter().enumerate() {
++        let (root, answer) = (scratch(&format!("silent-switch-{index}")), row["answer"].as_str().unwrap());
++        let directory = paths(&root).directory;
++        fs::create_dir_all(&directory).unwrap();
++        let switch = directory.join("sync.json");
++        assert!(sync_enabled(&root));
++        assert!(Command::new("mkfifo").arg(&switch).status().unwrap().success());
++        let (send, answers) = std::sync::mpsc::channel();
++        for _ in 0..2 {
++            let (root, send) = (root.clone(), send.clone());
++            std::thread::spawn(move || send.send(sync_enabled(&root)));
++        }
++        for _ in 0..2 { assert_eq!(answers.recv_timeout(Duration::from_secs(30)), Ok(false), "{}", row["name"]); }
++        fs::write(&switch, answer).unwrap();
++        fs::remove_file(&switch).unwrap();
++        if row["left"] == "answer" { fs::write(&switch, answer).unwrap(); }
++        assert_eq!(sync_enabled(&root), row["enabled"].as_bool().unwrap(), "{}", row["name"]);
++        fs::remove_dir_all(&root).unwrap();
++    }
++}
++
++#[test]
+ fn a_second_acquire_is_refused_until_the_first_releases_and_a_stale_lock_is_taken_over() {
+     let root = scratch("acquire");
+     let local = paths(&root);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+@@ -154,6 +154,12 @@
+     "ProfileResult": {
+       "type": "object", "additionalProperties": false, "required": ["version", "id", "state", "message"],
+       "properties": {"version": {"const": 1}, "id": {"type": "string"}, "state": {"enum": ["done", "failed"]}, "message": {"type": "string"}}
++    },
++    "SyncSwitchSilentCases": {
++      "description": "EN: The switch gives no answer (a wedged volume): it reads as off until it answers. `answer` is the text the switch gives in the end, `left` what stands at its path afterwards (nothing, or a file with that text), `enabled` the verdict then. DE: Der Schalter antwortet nicht (ein hängendes Volume): er gilt als aus, bis er antwortet. `answer` ist der Text, den er am Ende liefert, `left` was danach an seinem Pfad steht (nichts oder eine Datei mit diesem Text), `enabled` das Urteil dann.",
++      "type": "array",
++      "minItems": 1,
++      "items": {"type": "object", "additionalProperties": false, "required": ["name", "answer", "left", "enabled"], "properties": {"name": {"type": "string", "minLength": 1}, "answer": {"type": "string"}, "left": {"enum": ["absent", "answer"]}, "enabled": {"type": "boolean"}}}
+     },
+     "SyncSwitch": {
+       "description": "Machine-local switch at .cache/f/sync.json. Missing file means synchronization is on.",
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔇️sync-switch-silent.json
+@@ -0,0 +1,20 @@
++[
++ {
++  "name": "answers that sync is on and leaves no switch file",
++  "answer": "{\"version\":1,\"enabled\":true}",
++  "left": "absent",
++  "enabled": true
++ },
++ {
++  "name": "answers with a deliberate pause",
++  "answer": "{\"version\":1,\"enabled\":false,\"intent\":\"deliberate\"}",
++  "left": "answer",
++  "enabled": false
++ },
++ {
++  "name": "answers with a torn record",
++  "answer": "{",
++  "left": "answer",
++  "enabled": false
++ }
++]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️sync-switch.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️sync-switch.ts
+@@ -13,6 +13,7 @@
+ import {supervisorSyncOnV1} from "../🛟️supervisor/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import vectors from "./🧫️fixtures/🔇️sync-switch.json" with {type:"json"};
++import silent from "./🧫️fixtures/🔇️sync-switch-silent.json" with {type:"json"};
+ 
+ const scratch:string[]=[];
+ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+@@ -45,7 +46,7 @@
+  expect(await syncEnabledV1(tree)).toBe(true);
+ });
+ 
+-test("a switch that gives no answer (a wedged volume) lets nothing be written, and the change leaves once it answers",async()=>{
++for(const row of silent)test(`a switch that gives no answer lets nothing be written, then ${row.name}`,async()=>{
+  if(process.platform==="win32")return;
+  const base=mkdtempSync(join(tmpdir(),"switch-silent-")),worktree=join(base,"tree"),storeRoot=join(base,"store"),options={worktree,storeRoot,originId:"w1",groupId:"g1",pollMilliseconds:10,persistMilliseconds:0,watch:false};
+  mkdirSync(worktree,{recursive:true});writeFileSync(join(worktree,"seed.txt"),"seed\n");
+@@ -57,8 +58,14 @@
+   expect(Bun.spawnSync(["mkfifo",sync]).exitCode).toBe(0);
+   expect(await Promise.all([mayWriteV1(worktree),mayWriteV1(worktree)])).toEqual([false,false]);
+   expect(await publishOnceV1(replica,undefined,["unasked.txt"])).toMatchObject({published:0,retry:["unasked.txt"]});
+-  writeFileSync(sync,JSON.stringify({version:1,enabled:true}));
++  writeFileSync(sync,row.answer);
+   await Bun.sleep(50);rmSync(sync);
+-  expect((await publishOnceV1(replica,undefined,["unasked.txt"])).published).toBe(1);
++  if(row.left==="answer")writeFileSync(sync,row.answer);
++  expect(await mayWriteV1(worktree)).toBe(row.enabled);
++  expect((await publishOnceV1(replica,undefined,["unasked.txt"])).published).toBe(row.enabled?1:0);
+  }finally{await closeReplicaV1(replica);rmSync(base,{recursive:true,force:true});}
+ },60_000);
++
++test("the silent switch cases follow their schema",()=>{
++ expect(new Ajv({strict:false}).compile({$ref:"#/definitions/SyncSwitchSilentCases",definitions:schema.definitions})(silent)).toBe(true);
++});

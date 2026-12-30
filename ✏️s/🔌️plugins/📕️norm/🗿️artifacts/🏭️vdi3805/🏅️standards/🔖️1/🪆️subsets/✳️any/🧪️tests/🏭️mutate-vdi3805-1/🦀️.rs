@@ -1,4 +1,4 @@
-//! 🦀️ VDI 3805 exhaustive mutation case — the Rust SUBJECT adapter over the current 19-kind `Vdi3805Mutation`
+//! 🦀️ VDI 3805 exhaustive mutation case — the Rust SUBJECT adapter over the current 24-kind `Vdi3805Mutation`
 //! vocabulary. Every kind applies its committed vector (`../../🧫️fixtures/🧬️mutations/<leaf>/<scenario>`) through the
 //! subset's production bridges and asserts, in role, the committed after-snapshot, that the document moved and that
 //! its own inverse restores the before-snapshot; `identity-round-trip` re-emits the committed carrier through the DSL, pack and JSON codecs. The reference answer is the shared Python norm engine (`../🐍️.py`).
@@ -24,6 +24,7 @@ const KINDS: &[&str] = &[
     "remove-product",
     "rename-product",
     "change-product-configuration",
+    "change-product-records",
     "add-geometry",
     "remove-geometry",
     "resize-geometry",
@@ -33,6 +34,10 @@ const KINDS: &[&str] = &[
     "add-curve",
     "remove-curve",
     "change-curve-points",
+    "change-catalog-extensions",
+    "change-record-extensions",
+    "change-stated-zero",
+    "remove-stated-zero",
 ];
 
 /// ⛔️ The refusal witnesses — `<kind>-<slug>` rows whose committed `🎯️outcome` declares the refusal and its code.
@@ -42,6 +47,12 @@ const ROWS: &[&str] = &[
     "remove-geometry-connection-middle",
     "remove-product-middle",
     "change-product-configuration-synced",
+    "change-product-configuration-without-record",
+    "change-product-configuration-stated-zero",
+    "remove-product-stated-zero",
+    "remove-curve-stated-zero",
+    "change-curve-points-stated-zero",
+    "change-product-configuration-respelled",
 ];
 
 /// 🗣️ The real committed VDI 3805 document, read where the domain already keeps it.
@@ -69,11 +80,59 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/🔗️synced/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/🔗️synced/🔣️.outcome.json"),
         ),
+        "change-product-configuration-without-record" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/📭️without-record/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/📭️without-record/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/📭️without-record/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/📭️without-record/🔣️.outcome.json"),
+        ),
         "remove-product-middle" => (
             include_str!("../🧫️fixtures/🧬️mutations/🗑️remove-product/🧭️middle/🔣️.before.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🗑️remove-product/🧭️middle/🔣️.mutation.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🗑️remove-product/🧭️middle/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🗑️remove-product/🧭️middle/🔣️.outcome.json"),
+        ),
+        "change-product-configuration-stated-zero" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/0️⃣️stated-zero/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/0️⃣️stated-zero/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/0️⃣️stated-zero/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/0️⃣️stated-zero/🔣️.outcome.json"),
+        ),
+        "remove-product-stated-zero" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🗑️remove-product/0️⃣️stated-zero/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🗑️remove-product/0️⃣️stated-zero/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🗑️remove-product/0️⃣️stated-zero/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🗑️remove-product/0️⃣️stated-zero/🔣️.outcome.json"),
+        ),
+        "remove-curve-stated-zero" => (
+            include_str!("../🧫️fixtures/🧬️mutations/📉️remove-curve/0️⃣️stated-zero/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/📉️remove-curve/0️⃣️stated-zero/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/📉️remove-curve/0️⃣️stated-zero/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/📉️remove-curve/0️⃣️stated-zero/🔣️.outcome.json"),
+        ),
+        "change-curve-points-stated-zero" => (
+            include_str!("../🧫️fixtures/🧬️mutations/📍️change-curve-points/0️⃣️stated-zero/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/📍️change-curve-points/0️⃣️stated-zero/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/📍️change-curve-points/0️⃣️stated-zero/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/📍️change-curve-points/0️⃣️stated-zero/🔣️.outcome.json"),
+        ),
+        "change-product-configuration-respelled" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/🪞️respelled/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/🪞️respelled/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/🪞️respelled/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🎛️change-product-configuration/🪞️respelled/🔣️.outcome.json"),
+        ),
+        "change-stated-zero" => (
+            include_str!("../🧫️fixtures/🧬️mutations/0️⃣️change-stated-zero/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/0️⃣️change-stated-zero/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/0️⃣️change-stated-zero/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/0️⃣️change-stated-zero/✅apply/🔣️.outcome.json"),
+        ),
+        "remove-stated-zero" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🕳️remove-stated-zero/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🕳️remove-stated-zero/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🕳️remove-stated-zero/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🕳️remove-stated-zero/✅apply/🔣️.outcome.json"),
         ),
         "change-manufacturer-file" => (
             include_str!("../🧫️fixtures/🧬️mutations/🏭️change-manufacturer-file/✅apply/🔣️.before.json"),
@@ -188,6 +247,24 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/📍️change-curve-points/✅apply/🔣️.mutation.json"),
             include_str!("../🧫️fixtures/🧬️mutations/📍️change-curve-points/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/📍️change-curve-points/✅apply/🔣️.outcome.json"),
+        ),
+        "change-product-records" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🧾️change-product-records/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧾️change-product-records/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧾️change-product-records/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧾️change-product-records/✅apply/🔣️.outcome.json"),
+        ),
+        "change-catalog-extensions" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🧩️change-catalog-extensions/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧩️change-catalog-extensions/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧩️change-catalog-extensions/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧩️change-catalog-extensions/✅apply/🔣️.outcome.json"),
+        ),
+        "change-record-extensions" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🪪️change-record-extensions/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🪪️change-record-extensions/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🪪️change-record-extensions/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🪪️change-record-extensions/✅apply/🔣️.outcome.json"),
         ),
         other => panic!("mutate-vdi3805-1: no committed fixture is registered for kind {other:?}"),
     }
@@ -316,7 +393,7 @@ mod subject {
     }
 
     /// ↩️ The metamorphic inverse law, asserted in role through `law::inverse_restores`: applying the
-    /// kind and then its OWN computed inverse must restore the committed before-snapshot exactly —
+    /// kind and then its OWN computed inverse, from last step to first as the shared mutation laws do, must restore the committed before-snapshot exactly —
     /// collection POSITION included, not merely membership. A kind the committed outcome declares
     /// `applied` must additionally produce a non-empty inverse, because a mutation that changes the
     /// document and reports nothing to undo silently breaks the event-sourced undo history.
@@ -337,7 +414,7 @@ mod subject {
             if super::committed_status(kind) == "applied" && steps.is_empty() {
                 return Err(format!("inverse-{kind}: this kind changes the document, so its computed inverse must not be empty"));
             }
-            for step in &steps {
+            for step in steps.iter().rev() {
                 current = apply_vdi3805_mutation(&current, step).map_err(|error| format!("inverse-{kind}: an inverse step was rejected: {error}"))?.0;
             }
             let restored = projection(&current)?;
@@ -393,7 +470,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in ROWS {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

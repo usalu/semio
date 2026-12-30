@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/📐️booking/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/📐️booking/🟦️.ts
+@@ -135,7 +135,7 @@
+    learned:{read:(scope?:string,kind?:string)=>{reads.push([scope,kind]);return peak;},write:()=>undefined},
+    reserve:async(ask:{megabytes:number;minimumMegabytes:number})=>{asks.push({megabytes:ask.megabytes,minimumMegabytes:ask.minimumMegabytes});return{megabytes:ask.megabytes,attach:()=>undefined,release:()=>undefined};},
+    createWorker:()=>{queueMicrotask(()=>listeners.message?.({type:"done",graph:{}}));return{pid:4243,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},terminate:async()=>0};}});
+-  try{await pool.run({root:tmpdir(),arguments:["run","test-s-plugins-norm-artifacts-en1995:test"]});}finally{await pool.close();}
++  try{await pool.run({root:tmpdir(),arguments:["run","test-s-plugins-norm-artifacts-en1995:test","--exclude-dependencies"]});}finally{await pool.close();}
+  }
+  expect(reads.every(([scope,kind])=>scope!==undefined&&kind==="tasks"),"a task selection reads under the kind tasks").toBe(true);
+  expect(asks[0],"unmeasured: the authored prior, not the 6553 MB ceiling and not the history of other reads").toEqual({megabytes:elasticity.unmeasuredMegabytes,minimumMegabytes:2048});

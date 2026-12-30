@@ -2879,6 +2879,21 @@
           ]
         },
         {
+          "mutationId": "configure-air-system",
+          "sourceMutationDirectoryName": "🛠️configure",
+          "mutationDirectoryName": "🛠️configure",
+          "scenarios": [
+            {
+              "id": "configure-air-system-installs-design",
+              "directoryName": "✅️installs"
+            },
+            {
+              "id": "configure-air-system-refuses-absent-loop",
+              "directoryName": "⛔️refuses"
+            }
+          ]
+        },
+        {
           "mutationId": "create-plant-loop",
           "sourceMutationDirectoryName": "⚗️create",
           "mutationDirectoryName": "⚗️create",
@@ -4559,6 +4574,36 @@
           ]
         },
         {
+          "mutationId": "set-portable-weather",
+          "sourceMutationDirectoryName": "🌧️set-portable-weather",
+          "mutationDirectoryName": "🌧️set-portable-weather",
+          "scenarios": [
+            {
+              "id": "set-portable-weather-captures",
+              "directoryName": "✅️captures"
+            },
+            {
+              "id": "set-portable-weather-refuses",
+              "directoryName": "⛔️refuses"
+            }
+          ]
+        },
+        {
+          "mutationId": "replace-surface-with-apertures",
+          "sourceMutationDirectoryName": "🪟️compound-vertices",
+          "mutationDirectoryName": "🪟️compound-vertices",
+          "scenarios": [
+            {
+              "id": "replace-surface-with-apertures-moves-host-and-windows",
+              "directoryName": "✅️moves"
+            },
+            {
+              "id": "replace-surface-with-apertures-refuses-missing-host",
+              "directoryName": "⛔️missing"
+            }
+          ]
+        },
+        {
           "mutationId": "change-material-roughness",
           "sourceMutationDirectoryName": "🗻️change-roughness",
           "mutationDirectoryName": "🗻️change-roughness",
@@ -4868,6 +4913,7 @@
         "change-air-loop-design-supply-air-flow",
         "add-air-loop-terminal-zone",
         "remove-air-loop-terminal-zone",
+        "configure-air-system",
         "create-plant-loop",
         "delete-plant-loop",
         "rename-plant-loop",
@@ -4989,7 +5035,9 @@
         "create-glazing-material",
         "delete-glazing-material",
         "create-gas-material",
-        "delete-gas-material"
+        "delete-gas-material",
+        "set-portable-weather",
+        "replace-surface-with-apertures"
       ]
     }
   ],
@@ -8898,6 +8946,27 @@
           ]
         },
         {
+          "id": "configure-air-system",
+          "capability": "energy-model-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "configure-air-system",
+            "bridgeVersion": 1,
+            "variant": "ConfigureAirSystem"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "energy-model-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "create-plant-loop",
           "capability": "energy-model-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -11198,6 +11267,48 @@
             "operation": "delete-gas-material",
             "bridgeVersion": 1,
             "variant": "DeleteGasMaterial"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "energy-model-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "set-portable-weather",
+          "capability": "energy-model-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "set-portable-weather",
+            "bridgeVersion": 1,
+            "variant": "SetPortableWeather"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "energy-model-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "replace-surface-with-apertures",
+          "capability": "energy-model-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "replace-surface-with-apertures",
+            "bridgeVersion": 1,
+            "variant": "ReplaceSurfaceWithApertures"
           },
           "oracleRequirements": [
             {

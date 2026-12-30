@@ -1,0 +1,93 @@
+{
+  "contract": "native-selected-gltf-bin-png-v1",
+  "name": "model.gltf",
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "buffers": [
+      {
+        "uri": "mesh.bin",
+        "byteLength": 36
+      }
+    ],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteLength": 36
+      }
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "componentType": 5126,
+        "count": 3,
+        "type": "VEC3",
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      }
+    ],
+    "images": [
+      {
+        "uri": "albedo.png"
+      }
+    ],
+    "textures": [
+      {
+        "source": 0
+      }
+    ],
+    "materials": [
+      {
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          }
+        }
+      }
+    ],
+    "meshes": [
+      {
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 0
+            },
+            "material": 0
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "mesh": 0
+      }
+    ],
+    "scenes": [
+      {
+        "nodes": [
+          0
+        ]
+      }
+    ],
+    "scene": 0
+  },
+  "files": [
+    {
+      "name": "mesh.bin",
+      "base64": "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"
+    },
+    {
+      "name": "albedo.png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="
+    }
+  ]
+}

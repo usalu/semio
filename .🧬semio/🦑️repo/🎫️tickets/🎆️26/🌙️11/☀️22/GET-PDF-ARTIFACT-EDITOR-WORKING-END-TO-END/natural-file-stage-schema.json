@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Natural-file progress checkpoint V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "phase",
+    "bytesConsumed",
+    "sourceBytes",
+    "workUnits"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "phase": {
+      "enum": [
+        "read",
+        "decode",
+        "encode",
+        "adopt",
+        "publish"
+      ]
+    },
+    "bytesConsumed": {
+      "$ref": "#/$defs/unsigned"
+    },
+    "sourceBytes": {
+      "$ref": "#/$defs/unsigned"
+    },
+    "workUnits": {
+      "$ref": "#/$defs/unsigned"
+    }
+  },
+  "$defs": {
+    "unsigned": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    }
+  }
+}

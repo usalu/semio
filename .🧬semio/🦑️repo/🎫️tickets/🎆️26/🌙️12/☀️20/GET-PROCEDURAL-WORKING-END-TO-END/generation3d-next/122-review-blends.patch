@@ -1,0 +1,276 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 03:24:12
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 03:29:29
+@@ -2,7 +2,7 @@
+ //! algorithm and publication each in units of their own), the same adjustments and notices as the direct operator, and
+ //! receipts that state what the allocator recorded.
+ 
+-use neural_engine::{channel_output, with_notices, Atom, Dictionary, EvalError, Value};
++use neural_engine::{channel_output, with_notices, Dictionary, EvalError};
+ use semio_framework_3d_brep_engine::{Brep, BrepOperation, BrepStagedOperation, BrepStagedStep, GeometryHandle, PolygonFacePublication};
+ use semio_framework_trace::observe_heap_allocations_on_this_thread;
+ use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetainedCloneStep as Step, RetirementDemand, ValueError, ValueRefusalKind};
+@@ -127,12 +127,8 @@
+ }
+ 
+ /// 🔗️ Whether the input asks for the tangent chain of its selection.
+-fn tangent_chain(input: &Dictionary) -> bool {
+-    let value = match input.get("tangentChain") {
+-        Some(Value::Dictionary(scalar)) => scalar.get("value"),
+-        other => other,
+-    };
+-    matches!(value, Some(Value::Atom(Atom::Boolean(true))))
++fn tangent_chain(input: &Dictionary) -> Result<bool, EvalError> {
++    Ok(input.get("tangentChain").is_some() && flow::authoring::read_boolean(input, "tangentChain")?)
+ }
+ 
+ /// 🧭️ The request the direct operator makes of the same input.
+@@ -141,8 +137,8 @@
+     Ok(match kind {
+         GeometryOperation::FilletAll => BrepOperation::Fillet { shape, radius: read_channel_number(input, "radius")? },
+         GeometryOperation::ChamferAll => BrepOperation::Chamfer { shape, distance: read_channel_number(input, "distance")? },
+-        GeometryOperation::FilletEdges => BrepOperation::FilletEdges { shape, edges: read_geometry_list(input, "edges")?, radius: read_channel_number(input, "radius")?, tangent_chain: tangent_chain(input) },
+-        GeometryOperation::ChamferEdges => BrepOperation::ChamferEdges { shape, edges: read_geometry_list(input, "edges")?, distance: read_channel_number(input, "distance")?, tangent_chain: tangent_chain(input) },
++        GeometryOperation::FilletEdges => BrepOperation::FilletEdges { shape, edges: read_geometry_list(input, "edges")?, radius: read_channel_number(input, "radius")?, tangent_chain: tangent_chain(input)? },
++        GeometryOperation::ChamferEdges => BrepOperation::ChamferEdges { shape, edges: read_geometry_list(input, "edges")?, distance: read_channel_number(input, "distance")?, tangent_chain: tangent_chain(input)? },
+         GeometryOperation::Shell => BrepOperation::Shell { shape, thickness: read_channel_number(input, "thickness")?, open_faces: read_geometry_list_or_empty(input, "openFaces")? },
+         GeometryOperation::OffsetSolid => BrepOperation::OffsetSolid { shape, distance: read_channel_number(input, "distance")? },
+         GeometryOperation::Draft => BrepOperation::Draft {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:24:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:29:29
+@@ -765,10 +765,10 @@
+ // #endregion 🔖️OneShot
+ 
+ #[cfg(test)]
+-#[path = "🧪️tests/⚖️variable-corner/🦀️.rs"]
++#[path = "../🧪️tests/⚖️variable-corner/🦀️.rs"]
+ mod variable_corner_tests;
+ #[cfg(test)]
+-#[path = "🧪️tests/⚖️tangent-chain/🦀️.rs"]
++#[path = "../🧪️tests/⚖️tangent-chain/🦀️.rs"]
+ mod tangent_chain_tests;
+ #[cfg(test)]
+ #[path = "🧪️tests/⚖️blend-law/🦀️.rs"]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️variable-corner/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️variable-corner/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️variable-corner/🟦️.test.ts	2026-12-23 03:24:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️variable-corner/🟦️.test.ts	2026-12-23 03:29:29
+@@ -39,7 +39,7 @@
+ }
+ 
+ test("three canals meeting one ball have the recorded volumes", () => {
+-  for (const row of law.rows.filter((row) => row.starts !== null)) {
++  for (const row of law.rows.filter((row) => row.starts !== null && row.corners === undefined)) {
+     const [near, far] = row.starts ? [row.radiusStart, row.radiusEnd] : [row.radiusEnd, row.radiusStart];
+     expect(volume(near, far)).toBeCloseTo(row.volume, 3);
+   }
+@@ -48,5 +48,11 @@
+ test("mixed directions have the volume of the smaller constant radius", () => {
+   for (const row of law.rows.filter((row) => row.starts === null)) {
+     expect(volume(row.radiusStart, row.radiusStart)).toBeCloseTo(row.volume, 3);
++  }
++});
++
++test("corner balls that do not fit leave the smaller constant radius at both corners", () => {
++  for (const row of law.rows.filter((row) => row.corners !== undefined)) {
++    expect(size ** 3 - row.corners! * (size ** 3 - volume(row.radiusStart, row.radiusStart))).toBeCloseTo(row.volume, 3);
+   }
+ });
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️variable-corner/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️variable-corner/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️variable-corner/🦀️.rs	2026-12-23 03:24:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️variable-corner/🦀️.rs	2026-12-23 03:29:29
+@@ -10,9 +10,9 @@
+ 
+ const LAW: &str = include_str!("../🧫️fixtures/⚪️variable-corner/🔣️.json");
+ 
+-/// 🧭️ The three edges of `shape` at the origin, turned so that they all start (or all end) there when
+-/// `starts` says so: a box builds them in both directions.
+-fn corner_edges(kernel: &mut Brep, shape: &GeometryHandle, starts: Option<bool>) -> Vec<GeometryHandle> {
++/// 🧭️ The three edges of `shape` at the corner `(at, at, at)`, turned so that they all start (or all end)
++/// there when `starts` says so: a box builds them in both directions.
++fn corner_edges(kernel: &mut Brep, shape: &GeometryHandle, starts: Option<bool>, at: f64) -> Vec<GeometryHandle> {
+     let all = kernel.deconstruct_sync(shape).unwrap().edges;
+     let mut selected = Vec::new();
+     for handle in all {
+@@ -20,8 +20,8 @@
+         let body = &kernel.native.body;
+         let edge = body.edges.get(id).unwrap();
+         let [first, second] = [edge.v0, edge.v1].map(|v| body.vertices.get(v).unwrap().position);
+-        let at_origin = |p: [f64; 3]| p.iter().all(|c| c.abs() < 1e-9);
+-        let (first, second) = (at_origin([first.x, first.y, first.z]), at_origin([second.x, second.y, second.z]));
++        let at_corner = |p: [f64; 3]| p.iter().all(|c| (c - at).abs() < 1e-9);
++        let (first, second) = (at_corner([first.x, first.y, first.z]), at_corner([second.x, second.y, second.z]));
+         if !first && !second {
+             continue;
+         }
+@@ -49,7 +49,10 @@
+     for row in law["rows"].as_array().unwrap() {
+         let mut kernel = Brep::new();
+         let shape = kernel.box_prim_sync(size, size, size).unwrap();
+-        let selected = corner_edges(&mut kernel, &shape, row["starts"].as_bool());
++        let mut selected = corner_edges(&mut kernel, &shape, row["starts"].as_bool(), 0.0);
++        if row["corners"] == 2 {
++            selected.extend(corner_edges(&mut kernel, &shape, row["starts"].as_bool(), size));
++        }
+         let solid = kernel.native.solid_id(&shape).unwrap();
+         let ids = kernel.scoped_solid_edges(solid, &selected).unwrap();
+         let mut x = kernel.extraction(&[&shape]).unwrap();
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/⚪️variable-corner/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/⚪️variable-corner/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/⚪️variable-corner/🔣️.json	2026-12-23 03:24:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/⚪️variable-corner/🔣️.json	2026-12-23 03:29:29
+@@ -26,6 +26,17 @@
+       "notices": []
+     },
+     {
++      "id": "corner-balls-that-do-not-fit",
++      "starts": true,
++      "radiusStart": 0.2,
++      "radiusEnd": 1.5,
++      "corners": 2,
++      "volume": 7.89967,
++      "notices": [
++        "blend.variable-shared-corner"
++      ]
++    },
++    {
+       "id": "mixed-directions",
+       "starts": null,
+       "radiusStart": 0.2,
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 03:24:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 03:29:29
+@@ -178,6 +178,8 @@
+     plan: Plan,
+     adjustments: Vec<BlendAdjustment>,
+     constant: BTreeSet<EdgeId>,
++    balls: BTreeSet<EdgeId>,
++    shared_corners: usize,
+     unchanged: Option<SolidId>,
+     cavity_of: BTreeMap<FaceId, usize>,
+     cavities: Vec<Vec<FaceId>>,
+@@ -215,15 +217,28 @@
+         }
+         reached.retain(|_, here| here.len() > 1);
+         let mut job = Self::plan(body, solid, edges, BlendSpec::VariableFillet(r0, r1))?;
+-        if r0 != r1 && !reached.iter().all(|(&vertex, here)| shares_ball(body, &job.solid_faces, vertex, here, r0, r1)) {
+-            job.constant = reached.values().flatten().copied().collect();
++        job.shared_corners = reached.len();
++        if r0 != r1 {
++            let shared: BTreeSet<EdgeId> = reached.values().flatten().copied().collect();
++            if job.hole_edges.is_empty() && reached.iter().all(|(&vertex, here)| shares_ball(body, &job.solid_faces, vertex, here, r0, r1)) {
++                job.balls = shared;
++            } else {
++                job.take_smaller_radius(shared);
++            }
+         }
+-        if !job.constant.is_empty() {
+-            job.adjustments.push(BlendAdjustment::SharedCornerRadius { requested: [r0, r1], used: r0.min(r1), edges: job.constant.len(), corners: reached.len() });
+-        }
+         Ok(job)
+     }
+ 
++    /// 📏️ Blends `shared`, the edges that meet at a corner, with the smaller radius and says so.
++    fn take_smaller_radius(&mut self, shared: BTreeSet<EdgeId>) {
++        if shared.is_empty() {
++            return;
++        }
++        let [r0, r1] = self.requested;
++        self.adjustments.push(BlendAdjustment::SharedCornerRadius { requested: [r0, r1], used: r0.min(r1), edges: shared.len(), corners: self.shared_corners });
++        self.constant = shared;
++    }
++
+     /// 🎨️ Plans an asymmetric chamfer of `edges` of `solid` after validating the request.
+     pub fn chamfer(body: &Body, solid: SolidId, edges: &[EdgeId], d1: f64, d2: f64) -> Result<Self, KernelError> {
+         require_amounts(&[d1, d2])?;
+@@ -243,7 +258,7 @@
+         validate_blend_request(body, solid, edges)?;
+         let (selected, added) = tangent_chain(body, solid, edges)?;
+         let mut job = plan(&selected)?;
+-        if added > 0 {
++        if added > 0 && job.unchanged.is_none() {
+             job.adjustments.insert(0, BlendAdjustment::TangentChain { selected: selected.len(), added });
+         }
+         Ok(job)
+@@ -301,7 +316,7 @@
+             ("assemble", 1),
+         ]);
+         let minted = Minted::default();
+-        Ok(Self { spec, requested: spec.amounts(), rounds: 0, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments, constant: BTreeSet::new(), unchanged: None, cavity_of, cavities })
++        Ok(Self { spec, requested: spec.amounts(), rounds: 0, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments, constant: BTreeSet::new(), balls: BTreeSet::new(), shared_corners: 0, unchanged: None, cavity_of, cavities })
+     }
+ 
+     /// 🎨️ A job whose one unit hands `solid` back as it is, saying why.
+@@ -323,6 +338,8 @@
+             plan: Plan::new(&[("assemble", 1)]),
+             adjustments: vec![adjustment],
+             constant: BTreeSet::new(),
++            balls: BTreeSet::new(),
++            shared_corners: 0,
+             unchanged: Some(solid),
+             cavity_of: BTreeMap::new(),
+             cavities: Vec::new(),
+@@ -385,10 +402,17 @@
+     }
+ 
+     /// 📏️ Starts the next round of the search for the largest amounts that fit, or records what was
+-    /// reduced once every edge and face fits. A round is one unit per patch and per corner.
++    /// reduced once every edge and face fits. A round is one unit per patch and per corner. Corner balls
++    /// that do not fit are given up for the smaller radius: their cones do not scale linearly.
+     fn fit(&mut self, body: &Body) -> Result<(), KernelError> {
+         let factor = if self.rounds < FIT_ROUNDS { self.excess(body)?.filter(|factor| (factor - 1.0).abs() > 1e-12) } else { None };
+         if let Some(factor) = factor {
++            if !self.balls.is_empty() {
++                let shared = std::mem::take(&mut self.balls);
++                self.take_smaller_radius(shared);
++                self.plan.grow(FIT, self.selected.len() + self.incident.len());
++                return Ok(());
++            }
+             self.spec = self.spec.scaled(factor);
+             self.rounds += 1;
+             self.plan.grow(FIT, self.selected.len() + self.incident.len());
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⚪️variable-corner/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⚪️variable-corner/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⚪️variable-corner/🦀️.rs	2026-12-23 03:24:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⚪️variable-corner/🦀️.rs	2026-12-23 03:29:29
+@@ -11,6 +11,7 @@
+ /// ⚪️ Whether the three edges `here`, running `r0 → r1` from their own start, rest on one common ball at
+ /// `vertex`: all three start there or all three end there, between planar faces, and the ball of radius
+ /// `ρ` sits `λρ` along each edge with one `λ / length` for all, so that each radius law passes through `ρ`.
++/// Corners too sharp for the ball face to stay clear of its sphere's poles are left out.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub(super) fn shares_ball(body: &Body, solid_faces: &BTreeSet<FaceId>, vertex: VertexId, here: &[EdgeId], r0: f64, r1: f64) -> bool {
+     if here.len() != 3 {
+@@ -23,6 +24,10 @@
+     if faces.len() != 3 || volume.abs() <= DIR_EPS {
+         return false;
+     }
++    let Some(middle) = (a + b + c).normalized() else { return false };
++    if [a, b, c].iter().any(|normal| normal.dot(middle) <= 0.5) {
++        return false;
++    }
+     let offset = -(b.cross(c) + c.cross(a) + a.cross(b)) * (1.0 / volume);
+     let mut shared: Option<(bool, f64)> = None;
+     here.iter().all(|&edge| {
+@@ -39,7 +44,7 @@
+         let rate = station / length;
+         let (near, away) = if starts { (r0, r1) } else { (r1, r0) };
+         let denominator = 1.0 - (away - near) * rate;
+-        if denominator <= DIR_EPS || near / denominator * station >= length {
++        if station <= 0.0 || denominator <= DIR_EPS || near / denominator * station >= length {
+             return false;
+         }
+         let (first_starts, first_rate) = *shared.get_or_insert((starts, rate));
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-23 03:24:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-23 03:29:29
+@@ -294,6 +294,11 @@
+     let mut base = base;
+     let mut seam_point = body.vertices.get(ent.v0).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
+     if !base.closed {
++        let middle = body.curves3.get(ent.curve).unwrap().eval(0.5 * (ent.range.0 + ent.range.1));
++        let across = outward_normal_at(body, base.faces[0], middle)?.cross(outward_normal_at(body, base.faces[1], middle)?);
++        if across.dot(traversal_direction(body, base.edge, base.faces[0])?) <= 0.0 {
++            return Err(KernelError::Operation("blend: only convex edges have a rolling-ball blend on this side".into()));
++        }
+         let axis = if matches!(spec, BlendSpec::Chamfer(..)) { into_solid } else { plane_normal };
+         let sweep = (ent.range.1 - ent.range.0) * circle_frame.z.dot(axis).signum();
+         if sweep < 0.0 {

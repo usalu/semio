@@ -1,0 +1,14 @@
+{
+  "oracle": "mathjs.lusolve",
+  "conductance_w_k": 2,
+  "source_w": 40,
+  "matrix": [[13, -3], [-3, 25]],
+  "rhs": [180, 480],
+  "free_face_c": 18.79746835443038,
+  "free_air_c": 21.455696202531644,
+  "mounted": {"flow_m3_s": 0.2, "return_c": 20, "setpoint_c": 30, "fan_w": 200, "conductance_w_k": 241.44, "source_w": 7243.2, "heating_gas_w": 2460.4444444444443},
+  "two_reheats": {"demand_w": 2000, "first_electric_w": 1500, "second_gas_w": 555.5555555555555},
+  "moisture": {"flow_kg_s": 0.24, "return_c": 26, "return_ratio": 0.011, "supply_c": 15, "fan_w": 200, "shr": 0.75, "coil_c": 14.171636845593108, "latent_w": 951.9466666666667, "condensate_kg_s": 0.0003858075569546808, "supply_ratio": 0.00939246851268883, "zone_old_ratio": 0.01, "outdoor_flow_kg_s": 0.1, "outdoor_ratio": 0.015, "zone_mass_rate_kg_s": 2, "zone_next_ratio": 0.010088400776134439},
+  "saturated": {"inlet_ratio": 0.018, "coil_c": 19.632298758677084, "supply_c": 20.460661913083975, "supply_ratio": 0.014356011384507683, "total_w": 3807.786666666622, "sensible_w": 1537.4177877050047, "latent_w": 2270.368878961617, "condensate_kg_s": 0.0008745572677181558, "capacity_w": 15000},
+  "tolerance": 1e-10
+}

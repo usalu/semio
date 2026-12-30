@@ -62,7 +62,7 @@ subprocess.run(["bun", "-e", oracle, str(fixture)], check=True)
 
 hub = Path("✏️s/🔌️plugins/🧱️block/🌉️hubs/🧊️brep")
 exchange = Path("✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange/🗂️file-base64/🦀️.rs")
-export = Path("✏️s/🔌️plugins/🧱️block/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📤️export-brep-source/🦀️.rs")
+export = Path("✏️s/🔌️plugins/🧱️block/🔨️modules/🔀️exchange/📤️brep-source/🦀️.rs")
 browser = Path("./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END") / "🧪️pages-brep-roundtrip.ts"
 mesh_law = Path("✏️s/🔌️plugins/🧱️block/🧪️tests/🧫️fixtures/🧊️brep-imported-mesh/🔣️.json")
 pack = Path("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot").parent.parent / "🖼️assets/🧊️solid/🎒️.pack.semio"

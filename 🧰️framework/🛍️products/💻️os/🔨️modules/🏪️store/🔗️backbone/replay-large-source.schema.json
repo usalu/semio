@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Large replay original byte ownership",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "bytes",
+      "allowed"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "bytes": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "allowed": {
+        "type": "boolean"
+      }
+    }
+  }
+}

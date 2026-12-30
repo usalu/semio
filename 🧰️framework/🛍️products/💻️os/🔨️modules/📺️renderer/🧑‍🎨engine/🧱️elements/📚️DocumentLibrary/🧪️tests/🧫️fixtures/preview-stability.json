@@ -1,0 +1,6 @@
+{
+  "name": "Renamed drawing",
+  "svg": "<svg xmlns='http://www.w3.org/2000/svg'><path d='M1 1L4 3'/></svg>",
+  "urls": 1,
+  "changed": "<svg xmlns='http://www.w3.org/2000/svg'><path d='M1 1L4 5'/></svg>"
+}

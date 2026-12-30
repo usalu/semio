@@ -1,0 +1,15 @@
+# PDF attachment owned job and factory staging
+
+The unmounted code is split across `attachment-producer.staged.patch`, `attachment-job.staged.patch`, `attachment-factory.staged.patch`, `pdf-save-absent-attachment.staged.patch`, and `pdf-selected-registration.anchors.mjs`. The wrapper admits a type-specific body, transfers the exact request, checks original binding every turn, advances the producer, exposes checkpoint progress and retires publication, partial producer and original request on the original caller. The producer's request owner supplies output chunk and snapshot loan retirement. No Save planner or mutation is invoked by the selected job.
+
+The selected factory declares Data/Value `pdf.attachment` with HostOnly publication and exact selected export tool key. The regular editor composite preserves native Save's existing key, IO and payload schema; it routes by exact request port and, after request donation, by exact retained body type. The guard script adds module declarations, base editor combined IO and factory, viewer registration/IO/job, kit selected registration and the explicit `requires_media_export_selection` on all three. It is read-only unless explicitly invoked with `--apply`; its 11 anchors in five files passed run 20261228T030458086Z-17336-xqwafo. This check is not a Rust compile or an integration test. Absolute target paths are at most 208 UTF-8 bytes here.
+
+## Required before mounting
+
+* Land matching framework selector, selected result, app/trait delegation and wire changes together with the producer patches. The 1.7 editor and subset kit expansion owner is PDF schema-5, which already depends on native-save; the guarded script adds the direct native-save dependency to the PDF snapshot-value-tests crate that owns the 1.7 viewer. Check the full Cargo graph and lock with the broker for cycles and resolution; the script does not change the lock.
+* Review the selected factory's manifest `kind_id: None` and Data/Value against the final selected descriptor/host sink. The dedicated UI action and effect route in `PDF-ATTACHMENT-ACTION-REGISTRATION-TRACE.md` is not implemented by these registrations.
+* Compile through the repository broker in a single staged overlay; fix any trait and export drift. Run real Original-source job tests for request donation, producer/metadata progress, zero and multi-page bytes, >cap refusal, source mismatch, checkpoint and cancellation during every owner phase, including allocation failure and exact paid request/chunk retirement. Exercise editor, viewer and each subset factory. The detached AJV/SQLite/byte and source-authority controls are models only.
+
+Detached `pdf-selected-job-controls.test.mjs` passed run 20261228T030255316Z-12137-7p73u7; it checks source anchors and a SQLite cancellation decision model only. It does not execute the Rust job, test actual cancellation or prove paid retirement.
+
+Read-only `repo tools exec --light git -- apply --check` accepted all four staged patches together (run 20261228T031032087Z-30343-2htu4c). This checks patch applicability only, not Rust syntax, compilation or behavior.

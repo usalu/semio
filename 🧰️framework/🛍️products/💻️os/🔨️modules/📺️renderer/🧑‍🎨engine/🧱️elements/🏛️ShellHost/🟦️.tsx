@@ -1,7 +1,7 @@
 import { HistoryShortcutSettingsContext } from "../🛠️ShellHelpers/🌳️tree-windows/history-shortcuts";
 import { documentLibraryModeV1, lastPictureShownHereV1, oldDocumentBarShownV1 } from "./🗂️local-documents/🚧️library-mode/🟦️.ts";
 import { libraryRecoveryV1 } from "./🛟️browser-recovery/📚️library/🟦️.ts";
-import { recoveryDocumentV1 } from "./🛟️browser-recovery/🟦️.ts";
+import { recoveryDocumentV1, recoveryStorageV1 } from "./🛟️browser-recovery/🟦️.ts";
 import { localizedLabelTextV1 } from "./📣️replay-refusal/🟦️.ts";
 import { CurrentDocumentNameV1, LocalDocumentsDialogV1, useDocumentTitleV1 } from "./🗂️local-documents/🟦️.tsx";
 import { namedLocalDocumentsV1, unnamedAsUntitledV1 } from "./🗂️local-documents/🟦️.ts";
@@ -14,8 +14,8 @@ import { readViteSEnv } from "./🔐️identity-binding/🟦️.ts";
 import { GuestRecoveryNotice } from "./🚑️guest-recovery/🪝️hook/🟦️.tsx";
 import { SurfaceStartsContextV1 } from "../🈳️empty-state/🟦️.tsx";
 import { StagedActionDialog } from "./📝️staging/🟦️.tsx";
-import { OperationDocumentLoadBand, OperationImportBand } from "./🏁️operation-settle/📥️handoff/🟦️.tsx";
-import { importOperationTasksV1, operationTasksSnapshotV1, subscribeOperationTasksV1 } from "./🏁️operation-settle/🧵️tasks/🟦️.ts";
+import { DocumentExportBands, OperationDocumentLoadBand, OperationImportBand } from "./🏁️operation-settle/📥️handoff/🟦️.tsx";
+import { importOperationTasksV1, scopedOperationTasksSnapshotV1, subscribeOperationTasksV1 } from "./🏁️operation-settle/🧵️tasks/🟦️.ts";
 import { OpenSecretPrompt } from "./🔑️secret-prompt/🟦️.tsx";
 import { OpenWithPrompt } from "./🧭️open-with/🟦️.tsx";
 import { OwnedShellDialog } from "./🗨️dialog-origin/🌐️browser/🟦️.tsx";
@@ -55,7 +55,10 @@ import { HistoryReprojectionStatus, TimeTravelBand } from "../🛠️ShellHelper
 import { localFolderAutosavePathV1, localFolderNameV1, LocalFolderReconnectBand } from "./📎️local-folders/🟦️.tsx";
 import { actionBindingToActionDescriptor } from "../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
 import { InterruptedRunBand, useInterruptedRunsV1 } from "./🧯️interrupted-runs/🪟️band/🟦️.tsx";
-import { BrowserDocumentOpeningV1, BrowserDocumentsV1, useBrowserDocumentStateV1 } from "./🗃️browser-documents/🟦️.tsx";
+import { BrowserDocumentOpeningV1, useBrowserDocumentStateV1 } from "./🗃️browser-documents/🟦️.tsx";
+import { browserDocumentActionNoticeV1 } from "./🗃️browser-documents/production-actions.ts";
+import { BrowserDocumentsWithActionsV1, useBrowserDocumentActionsV1 } from "./🗃️browser-documents/production-view.tsx";
+import { localCatalogBindingV1 } from "./🗂️local-catalog/🟦️.ts";
 import { CreationProgressBand } from "./⏳️creation-progress/🟦️.tsx";
 import { programOwnsDocumentV1 } from "./🪟️spawned-program/document-owner.ts";
 import { browserDocumentAttachmentV1, browserOnlyShellV1, browserShownStateV1, browserStorageUsableV1, browserWouldLoseV1 } from "./🗃️browser-documents/🟦️.ts";
@@ -233,7 +236,7 @@ function FrameworkOsShellMounted(props: FrameworkOsShellProps & { readonly initi
   );
 }
 function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
-  const { supersedeGate, browserOpeningRef, operationRevealDelay, uiKeybindingOverrides, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, browserReopening, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, rememberLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, documentTransferRef, documentEdited, focusedProgram, toolRunPanelNode, pluginSupervisorById, syncProgramIdentity, historyStore, importDocumentArchiveFile, windowMeasuresByWindowId, documentsView, setDocumentsView, currentDocument, renameDocument, openKeptFile, localCatalog, activeAppTitle, guestRecovery, exampleOptions, dispatchActiveExample, exportDocumentArchive } = useCoreState({ props });
+  const { supersedeGate, browserOpeningRef, operationRevealDelay, uiKeybindingOverrides, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, showTransientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, browserReopening, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, rememberLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, openWithPrompts, closeOwnedDialog, onAction, currentBrowserActorUi, operationDocumentLoads, documentExportBandSource, localDataDir, openDocumentSessionsRef, syncStatusByDocumentId, documentTransferRef, documentEdited, focusedProgram, toolRunPanelNode, pluginSupervisorById, syncProgramIdentity, historyStore, importDocumentArchiveFile, windowMeasuresByWindowId, documentsView, setDocumentsView, currentDocument, renameDocument, openKeptFile, localCatalog, activeAppTitle, guestRecovery, exampleOptions, dispatchActiveExample, exportDocumentArchive } = useCoreState({ props });
   const shellScope = useShellScope();
   const { ShellDocumentSaveStateV1, documentLibraryViewV1, storedBackupV1, useBrowserDocumentNameV1, useBrowserDocumentOriginV1 } = documentsForShellV1(shellScope.rootRef);
   const libraryCoversPanels = React.useSyncExternalStore(documentLibraryViewV1.subscribe, () => documentLibraryViewV1.snapshot().shown, () => false);
@@ -307,14 +310,27 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
       open={libraryMode || browserOpen === undefined ? null : { documentId: browserOpen.entry.documentId, saved: browserState === "saved" }}
       library={libraryMode ? libraryRecoveryV1(libraryKey === undefined ? null : { key: libraryKey, saved: deriveSavedStateV1(librarySaveStatus).kind === "saved" }) : undefined}
       onForget={forgetLocalFolder}
-      storedBackup={storedBackupV1(uiLocale, libraryKey ?? (libraryMode ? recoveryDocumentV1(globalThis.localStorage)?.documentId : undefined))}
+      storedBackup={storedBackupV1(uiLocale, libraryKey ?? (libraryMode ? recoveryDocumentV1(recoveryStorageV1("localStorage"))?.documentId : undefined))}
       onRestore={importDocumentArchiveFile}
       notify={(text) => showTransientNotice(text, "warning")}
       noticeLocale={() => uiLocale}
     />
   );
+  const browserDocumentActions = useBrowserDocumentActionsV1({
+    owner: () => browserOwner,
+    path: () => browserPath,
+    documents: () => localCatalog.documents,
+    documentPath: (document) => localCatalogBindingV1(document).path,
+    open: async (document, signal) => { await openKeptFile(document, signal); },
+    create: async (signal) => { await documentTransferRef.current.newDocument(signal); },
+    show: () => documentTransferRef.current.showDocuments(),
+    missing: () => showTransientNotice(browserDocumentActionNoticeV1("missing", uiLocale), "warning"),
+    failed: () => showTransientNotice(browserDocumentActionNoticeV1("failed", uiLocale), "warning"),
+    schedule: (run) => run(),
+    remember: (documentId, owner, path) => rememberLocalFolder({ documentId, pluginId: owner.pluginId, appId: owner.appId, folder: { kind: "path", path } }),
+  }, browserOwner);
   const browserDocuments = !oldDocumentBarShownV1(libraryMode, browserOwner !== null, libraryBinding !== undefined) || !browserOwner ? null : (
-    <BrowserDocumentsV1
+    <BrowserDocumentsWithActionsV1
       folder={browserFolder}
       path={browserPath}
       appId={browserOwner.appId}
@@ -323,16 +339,8 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
       edited={documentEdited}
       compact={mobile}
       openId={browserOpen?.entry.documentId ?? null}
-      catalog={localCatalog.documents.length === 0 ? undefined : { count: localCatalog.documents.length, show: () => documentTransferRef.current.showDocuments() }}
-      onOpen={(documentId) => {
-        const kept = localCatalog.documents.find((document) => document.documentId === documentId);
-        if (kept !== undefined) {
-          void openKeptFile(kept, new AbortController().signal);
-          return true;
-        }
-        if (browserPath !== null) rememberLocalFolder({ documentId, pluginId: browserOwner.pluginId, appId: browserOwner.appId, folder: { kind: "path", path: browserPath } });
-      }}
-      onNew={() => void documentTransferRef.current.newDocument()}
+      catalogCount={localCatalog.documents.length}
+      actions={browserDocumentActions}
       onForget={forgetLocalFolder}
       onExport={() => void documentTransferRef.current.exportDocumentArchive()}
     />
@@ -348,7 +356,7 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
     closeDocument(browserOpen.key, browserOpen.entry.clientInstanceId);
   };
   const pictured = useLastPictureShownV1();
-  const importRunning = React.useSyncExternalStore(subscribeOperationTasksV1, () => importOperationTasksV1(operationTasksSnapshotV1()).length > 0, () => false);
+  const importRunning = React.useSyncExternalStore(subscribeOperationTasksV1, () => importOperationTasksV1(scopedOperationTasksSnapshotV1(documentTransferRef)).length > 0, () => false);
   const lastPictureKeeper = browserPath === null || browserOpen === undefined ? null : (
     <LastPictureKeeperV1
       folder={sharedBrowserFolderV1()}
@@ -481,7 +489,7 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
             </NoticeStack>
           )}
           <CreationProgressBand locale={uiLocale} />
-          {documentsView === null ? null : <LocalDocumentsDialogV1 documents={namedLocalDocumentsV1(localCatalog.documents, localizedLabelTextV1(NEW_DOCUMENT_COMMAND_V1.untitled, uiLocale))} currentId={currentDocument.id} renaming={documentsView.renaming} request={documentsView} locale={uiLocale} onClose={() => setDocumentsView(null)} onRename={(documentId, name) => { void renameDocument(documentId, name); }} onOpen={(document) => { setDocumentsView(null); void openKeptFile(document, new AbortController().signal); }} />}
+          {documentsView === null ? null : <LocalDocumentsDialogV1 documents={namedLocalDocumentsV1(localCatalog.documents, localizedLabelTextV1(NEW_DOCUMENT_COMMAND_V1.untitled, uiLocale))} currentId={currentDocument.id} renaming={documentsView.renaming} request={documentsView} locale={uiLocale} onClose={() => setDocumentsView(null)} onRename={(documentId, name) => { void renameDocument(documentId, name); }} onOpen={(document) => { setDocumentsView(null); if (browserOnly) browserDocumentActions.openDocument(document); else void openKeptFile(document, new AbortController().signal); }} />}
           <SupersedeDialogV1 gate={supersedeGate} locale={uiLocale} />
           {closePrompt === null ? null : <DocumentCloseDialog name={closePrompt.name} locale={uiLocale} failure={closePrompt.failure} saving={closePrompt.phase === "saving"} onKeep={closePrompt.onKeep} onRetry={closePrompt.onRetry} onSaveFile={closePrompt.onSaveFile} onDiscard={closePrompt.onDiscard} />}
           {transientNotice ? <TransientNotice notice={transientNotice} closeLabel={shellLabel("ui.common.close")} onClose={() => dispatch({ type: "SET_TRANSIENT_NOTICE", value: null })} /> : null}
@@ -576,7 +584,8 @@ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
                     )}
                     {focusedTimeTravel === null || focusedApp === null ? null : <TimeTravelBand session={focusedTimeTravel} terminology={uiTerminology} locale={uiLocale} controllerId={focusedApp.controllerId} onAction={onActionStable} />}
                     {pictured ? null : <OperationDocumentLoadBand loads={operationDocumentLoads} locale={uiLocale} />}
-                    <OperationImportBand locale={uiLocale} />
+                    <OperationImportBand locale={uiLocale} owner={documentTransferRef} />
+                    <DocumentExportBands source={documentExportBandSource} locale={uiLocale} />
                     {focusedReprojection === null || focusedApp === null ? null : <HistoryReprojectionStatus reprojection={focusedReprojection} locale={uiLocale} sessionOpen={focusedTimeTravel !== null} controllerId={focusedApp.controllerId} onAction={onActionStable} />}
                     {currentCheckIn === undefined || currentDocumentRuntimeKey === null ? null : (
                       <SharedBorderRow role="status" aria-live="polite" data-semio-checkin-band={currentCheckIn.status.phase} className="text-sm">

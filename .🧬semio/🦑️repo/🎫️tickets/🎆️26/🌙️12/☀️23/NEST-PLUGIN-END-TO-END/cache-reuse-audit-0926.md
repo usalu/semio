@@ -1,0 +1,5 @@
+# Managed Cargo reuse 09:26 UTC
+
+Active repo cargo PID 26053 requests `--store=shared --configuration=prototype` with no `--fresh-lane`. `repo cargo --help` confirms shared is the managed reusable store, isolated is fresh, and fresh-lane explicitly creates a cold lane while retaining eligibility for local and fleet unit cache. The available evidence does not establish why earlier runs rebuilt unchanged crates; compare completed managed run capture and cache hit/miss diagnostics before claiming a cause. Do not start a duplicate run.
+
+The managed compiler store controls Cargo target, home and unit-cache paths. `compiler-storage-audit.md` records that Darwin requires its declared funded case-sensitive partition and refuses arbitrary NFS placement. The fresh browser release uses `repo components describe nest --profile release --facet browser --snapshot-sources`; previous staging and local capture admission remain binding. `repo cache status` indicated loose cache demand 12.41 GB with 8.50 GB evictable and 3.64 GB blocked, but this summary does not identify a safe candidate or establish release admission. No cache deletion or build was attempted.

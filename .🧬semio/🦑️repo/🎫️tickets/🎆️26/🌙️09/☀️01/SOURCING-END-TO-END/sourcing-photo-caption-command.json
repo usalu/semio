@@ -1,0 +1,10 @@
+{
+  "id": "changeImageCaption",
+  "wire": "change-image-caption",
+  "lane": "Artifact",
+  "args": [
+    "objectId",
+    "imageId",
+    "value"
+  ]
+}

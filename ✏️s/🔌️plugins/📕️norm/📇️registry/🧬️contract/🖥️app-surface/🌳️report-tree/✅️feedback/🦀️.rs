@@ -12,21 +12,21 @@ pub struct RemedyChip {
     pub applicable: bool,
 }
 
-/// ✅️ The governing check of one field.
+/// ✅️ The governing check of one field; `utilization` is `None` when it compared nothing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FieldFeedback {
     pub check_id: String,
     pub status: CheckStatus,
-    pub utilization: f64,
+    pub utilization: Option<f64>,
     pub title: String,
     pub remedy: Option<RemedyChip>,
 }
 
-/// 🧱️ Roll-up of the checks that concern one entity.
+/// 🧱️ Roll-up of the checks that concern one entity; `utilization` is `None` when none of them compared anything.
 #[derive(Clone, Debug, PartialEq)]
 pub struct EntityFeedback {
     pub status: CheckStatus,
-    pub utilization: f64,
+    pub utilization: Option<f64>,
     pub checks: usize,
 }
 
@@ -42,15 +42,6 @@ pub fn status_glyph(status: CheckStatus) -> &'static str {
     }
 }
 
-fn severity(status: CheckStatus) -> u8 {
-    match status {
-        CheckStatus::Fail => 3,
-        CheckStatus::Warning | CheckStatus::UnverifiedBasis => 2,
-        CheckStatus::Pass => 1,
-        CheckStatus::NotApplicable | CheckStatus::Info => 0,
-    }
-}
-
 fn remedy_for<'a>(check: &'a CheckResult, path: &str) -> Option<(usize, &'a semio_s_plugin_norm_compliance::Remedy)> {
     check.remedies.iter().enumerate().find(|(_, remedy)| remedy.target.path == path)
 }
@@ -63,15 +54,11 @@ pub fn path_covers(prefix: &str, path: &str) -> bool {
 /// ✅️ The worst check whose subject is exactly `path` or whose remedy targets it; remedies are only offered for failing or warning checks.
 pub fn field_feedback(report: &CheckReport, path: &str, locale: Locale) -> Option<FieldFeedback> {
     let protocol = protocol_locale(locale);
-    report
-        .checks
-        .iter()
-        .filter(|check| check.subject.path == path || remedy_for(check, path).is_some())
-        .max_by(|a, b| (severity(a.status), a.utilization).partial_cmp(&(severity(b.status), b.utilization)).unwrap_or(std::cmp::Ordering::Equal))
+    semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.subject.path == path || remedy_for(check, path).is_some()))
         .map(|check| FieldFeedback {
             check_id: check.id.clone(),
             status: check.status,
-            utilization: check.utilization,
+            utilization: check.rated_utilisation(),
             title: check.title.resolve(&protocol).to_string(),
             remedy: remedy_for(check, path).filter(|_| matches!(check.status, CheckStatus::Fail | CheckStatus::Warning)).map(|(index, remedy)| RemedyChip {
                 check_id: check.id.clone(),
@@ -87,20 +74,41 @@ pub fn field_feedback(report: &CheckReport, path: &str, locale: Locale) -> Optio
 pub fn entity_feedback(report: &CheckReport, entity_id: &str, entity_path: &str) -> Option<EntityFeedback> {
     let mut related = report.checks.iter().filter(|check| (!entity_id.is_empty() && check.subject.entity_id == entity_id) || path_covers(entity_path, &check.subject.path)).peekable();
     related.peek()?;
-    let mut feedback = EntityFeedback { status: CheckStatus::NotApplicable, utilization: 0.0, checks: 0 };
+    let mut feedback = EntityFeedback { status: CheckStatus::NotApplicable, utilization: None, checks: 0 };
     for check in related {
         feedback.checks += 1;
-        feedback.utilization = feedback.utilization.max(check.utilization);
-        if severity(check.status) > severity(feedback.status) {
+        if let Some(ratio) = check.rated_utilisation() {
+            feedback.utilization = Some(feedback.utilization.map_or(ratio, |worst| worst.max(ratio)));
+        }
+        if check.status.severity() > feedback.status.severity() {
             feedback.status = check.status;
         }
     }
     Some(feedback)
 }
 
-/// 📶️ Percent text of a utilisation, glyph first: `✗ 112 %`.
-pub fn utilization_text(status: CheckStatus, utilization: f64) -> String {
-    format!("{} {:.0} %", status_glyph(status), utilization * 100.0)
+/// 📶️ Locale-aware percentage, `64 %` / `64 %` with the decimal comma for German below 10 %.
+pub fn utilisation_percent_text(utilization: f64, locale: Locale) -> String {
+    let text = if utilization > semio_s_plugin_norm_compliance::SPOKEN_UTILISATION_MAX { "> 9999".to_owned() } else if let Some(over) = semio_s_plugin_norm_compliance::just_over_percent(utilization) { over } else if utilization.abs() < 0.1 { format!("{:.1}", utilization * 100.0) } else { format!("{:.0}", utilization * 100.0) };
+    format!("{} %", localize_decimal(&text, locale))
+}
+
+/// 📶️ Percentage of a check or a group of checks; `None` ([`CheckResult::rated_utilisation`]) means that nothing was compared and shows a dash instead of 0 %.
+pub fn rated_percent_text(ratio: Option<f64>, locale: Locale) -> String {
+    ratio.map_or_else(|| "—".to_string(), |ratio| utilisation_percent_text(ratio, locale))
+}
+
+/// 🔢️ Swaps the decimal point for the German comma.
+pub fn localize_decimal(text: &str, locale: Locale) -> String {
+    match locale {
+        Locale::En => text.to_string(),
+        Locale::De => text.replace('.', ","),
+    }
+}
+
+/// 📶️ Percent text of a utilisation, glyph first: `✗ 112 %`, or `ℹ —` when nothing was compared.
+pub fn utilization_text(status: CheckStatus, utilization: Option<f64>, locale: Locale) -> String {
+    format!("{} {}", status_glyph(status), rated_percent_text(utilization, locale))
 }
 
 fn tone_of(status: CheckStatus) -> ui::Tone {
@@ -113,9 +121,9 @@ fn tone_of(status: CheckStatus) -> ui::Tone {
 }
 
 /// 📶️ Utilisation bar on a 0–120 % scale with the glyph in its value text.
-pub fn utilization_bar(id: String, status: CheckStatus, utilization: f64, title: &str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let text = format!("{} — {} — {}", utilization_text(status, utilization), status_label(status, locale), title);
-    let bar = ui::progress((utilization * 100.0).clamp(0.0, 120.0), norm_ui_label(text)?).total(120.0).try_id(id).map_err(|_| ui_error("ui.node.id"))?.tone(tone_of(status));
+pub fn utilization_bar(id: String, status: CheckStatus, utilization: Option<f64>, title: &str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let text = format!("{} — {} — {}", utilization_text(status, utilization, locale), status_label(status, locale), title);
+    let bar = ui::progress((utilization.unwrap_or(0.0) * 100.0).clamp(0.0, 120.0), norm_ui_label(text)?).total(120.0).try_id(id).map_err(|_| ui_error("ui.node.id"))?.tone(tone_of(status));
     let bar = bar.try_label(chrome("Utilisation", "Ausnutzung", locale)).map_err(|_| ui_error("ui.node.label"))?;
     bar.try_build().map_err(|_| ui_error("ui.node.build"))
 }

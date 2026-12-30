@@ -1,0 +1,236 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs	2026-12-23 04:48:30
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs	2026-12-23 04:49:03
+@@ -225,10 +225,11 @@
+                 Err(error) => break Err(error),
+             }
+         };
++        let outcome = outcome.and_then(|output| Dictionary::from_value(output).map_err(EvalError::from));
+         while let Some(handle) = ledger.next(outcome.is_err()) {
+             self.capture.dispose_geometry(&handle).map_err(EvalError::InvalidInput)?;
+         }
+-        Dictionary::from_value(outcome?).map_err(EvalError::from)
++        outcome
+     }
+ 
+     fn step_plan(&self, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 04:48:30
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 04:49:03
+@@ -9,6 +9,7 @@
+ 
+         impl Operator for $name {
+             retire_geometry_capture!(0);
++            hold_created_geometry!(0);
+ 
+             fn evaluate(&self, $input: &Dictionary) -> Result<Dictionary, EvalError> {
+                 self.0.with_kernel(|$kernel| {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:48:30
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:49:03
+@@ -154,6 +154,26 @@
+     ("brep.io.importDwg", "import_mesh"),
+ ];
+ 
++macro_rules! hold_created_geometry {
++    ($field:tt) => {
++        fn evaluate_held(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Vec<String>) {
++            let live = || self.$field.with_kernel(|kernel| Ok(kernel.live_handles()));
++            let before = match live() {
++                Ok(before) => before,
++                Err(error) => return (Err(error), Vec::new()),
++            };
++            let result = self.evaluate(input);
++            (result, live().map(|after| after.difference(&before).cloned().collect()).unwrap_or_default())
++        }
++
++        fn release_held(&self, held: &mut Vec<String>) {
++            while let Some(handle) = held.pop() {
++                let _ = self.$field.dispose_geometry(&handle);
++            }
++        }
++    };
++}
++
+ macro_rules! geo_operation {
+     ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
+         pub(super) struct $name(pub(super) SessionCapture);
+@@ -171,6 +191,8 @@
+     };
+     (@plan $name:ident $retained:ident) => { retained_geometry_job!($retained); };
+     (@plan $name:ident) => {
++        hold_created_geometry!(0);
++
+         fn step_plan(&self, input: Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (EvalError, Dictionary)> {
+             let route = match direct_route::plan(stringify!($name)) {
+                 Some(plan) => neural_engine::DirectRoute::Stepped(Box::new(staged::Staged::new(&self.0, plan))),
+@@ -191,6 +213,8 @@
+ // curve_curvature/surface_point/surface_normal/validate) — safe to route through the read lock.
+ macro_rules! retained_geometry_job {
+     ($operation:ident) => {
++        hold_created_geometry!(0);
++
+         fn step_plan(&self, input: Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (EvalError, Dictionary)> {
+             use super::original_jobs::{GeometryOperation, OriginalGeometryJob};
+             direct_route::admit(stringify!($operation), &self.0, || Box::new(Self(self.0.capture())), std::mem::size_of::<Self>(), input, grant, |input, grant| OriginalGeometryJob::admit(GeometryOperation::$operation, &self.0, input, grant))
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:48:30
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:49:03
+@@ -119,6 +119,64 @@
+     ended.unwrap_or_else(|| panic!("{operator} never ended")).map(neural_engine::ColdOwner::new)
+ }
+ 
++/// ✋️ Runs one retained job, cancelling after `cancel_after` working turns, closes it and tells whether it published.
++fn cancelled_after(registry: &Registry, operator: &str, input: Dictionary, caller: &mut OriginalJobFixtureCaller, cancel_after: usize) -> bool {
++    let mut input = Some(input);
++    let mut plan = OperatorPlanCursor::new();
++    let mut job = Some((0..10000).find_map(|_| match registry.dispatch_job(operator, &mut input, &mut plan, stock()).unwrap() {
++        OperatorPlanStep::Working => None,
++        OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => Some(job),
++        _ => panic!("{operator} must have a retained route"),
++    }).unwrap_or_else(|| panic!("{operator} never admitted")));
++    let (mut working, mut published, mut ended) = (0, None, false);
++    for _ in 0..200000 {
++        if working == cancel_after {
++            job.as_mut().unwrap().cancel();
++        }
++        caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            match job.as_mut().unwrap().step(cx) {
++                Ok((OperatorJobStep::Done(output), _)) => (published, ended) = (Some(neural_engine::ColdOwner::new(output)), true),
++                Ok((OperatorJobStep::Working(_), _)) => working += 1,
++                Ok((OperatorJobStep::Cancelled(_), _)) => ended = true,
++                Err(failure) => panic!("{operator}: {failure:?}"),
++                Ok(_) => {}
++            }
++            Ok(())
++        }))).unwrap();
++        if ended {
++            break;
++        }
++    }
++    assert!(ended, "{operator} never ended");
++    let (mut born, mut free) = (0, 0);
++    close_live_job(&mut job, caller, &mut born, &mut free);
++    published.is_some()
++}
++
++/// ♻️ Cancelling at every turn of a whole call leaves the live handles of the session as they were before it.
++#[test]
++fn a_discarded_whole_call_releases_the_handles_it_created() {
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97217), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let live = || session.with_kernel(|kernel| Ok(kernel.live_handles())).unwrap();
++    let sides = || Dictionary::new().insert("width", number(2.0)).insert("depth", number(3.0)).insert("height", number(4.0));
++    let before = live();
++    let discarded = (0..64)
++        .find(|&cancel_after| {
++            let published = cancelled_after(&registry, "brep.prim3d.box", sides(), &mut caller, cancel_after);
++            if !published {
++                assert_eq!(live(), before, "cancel after {cancel_after} turns left handles behind");
++            }
++            published
++        })
++        .expect("the call publishes when it is not cancelled");
++    assert!(discarded > 1, "no turn lies between the call and its answer");
++    assert!(live().len() > before.len());
++    caller.retire(stock());
++}
++
+ fn stock_file() -> serde_json::Value {
+     serde_json::from_str(include_str!("🔣️route-stock.json")).unwrap()
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 04:48:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 04:49:03
+@@ -141,6 +141,7 @@
+     input: Option<Dictionary>,
+     output: Option<Dictionary>,
+     values: ValueRetirement,
++    held: Vec<String>,
+     phase: Phase,
+     receipt: RetainedCloneProgress,
+     units: usize,
+@@ -190,7 +191,7 @@
+ 
+ impl DirectJob {
+     fn new(phase: Phase) -> Self {
+-        Self { special: None, steps: None, route: None, input: None, output: None, values: Default::default(), phase, receipt: Default::default(), units: 0, cancelled: false, done: false }
++        Self { special: None, steps: None, route: None, input: None, output: None, values: Default::default(), held: Vec::new(), phase, receipt: Default::default(), units: 0, cancelled: false, done: false }
+     }
+ 
+     fn working(&self) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
+@@ -235,15 +236,18 @@
+         let (Some(route), Some(input)) = (&self.route, &self.input) else { return Err(ValueError::invariant("direct call lost its owners").into()) };
+         cx.consume_fuel(1);
+         self.phase = Phase::Spent;
+-        match route.operator().evaluate(input) {
++        let (result, mut held) = route.operator().evaluate_held(input);
++        match result {
+             Ok(output) => {
+                 self.output = Some(output);
++                self.held = held;
+                 self.units += 1;
+                 self.receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+                 cx.consume_retained(self.receipt)?;
+                 self.working()
+             }
+             Err(error) => {
++                route.operator().release_held(&mut held);
+                 let (copied_bytes, retained_capacity_bytes) = match &error {
+                     EvalError::MissingInput(text) | EvalError::InvalidInput(text) => (text.len(), text.capacity()),
+                     _ => (0, 0),
+@@ -303,6 +307,9 @@
+         if let Some(job) = self.special.as_deref().or(self.steps.as_deref()) {
+             return job_close_demand(job, copy);
+         }
++        if !self.held.is_empty() {
++            return Ok(RetirementDemand { depth: 1, ..Default::default() });
++        }
+         if let Some(route) = &self.route {
+             let operator = route.operator();
+             if operator.retirement_is_empty() {
+@@ -323,6 +330,10 @@
+         if self.steps.is_some() {
+             return close_job(&mut self.steps, effect);
+         }
++        if let (false, Some(route)) = (self.held.is_empty(), &self.route) {
++            let held = &mut self.held;
++            return paid(effect, 0, || route.operator().release_held(held));
++        }
+         if let Some(route) = &mut self.route {
+             if route.operator().retirement_is_empty() {
+                 let bytes = route.operator_bytes();
+@@ -376,6 +387,7 @@
+                 self.receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };
+                 cx.consume_retained(self.receipt)?;
+                 self.done = true;
++                self.held.clear();
+                 let output = self.output.take().ok_or_else(|| ValueError::invariant("direct output is absent"))?;
+                 return Ok((OperatorJobStep::Done(output), self.receipt));
+             }
+@@ -472,6 +484,9 @@
+     fn next_close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+         if let Some(job) = self.special.as_deref().or(self.steps.as_deref()) {
+             return if job.terminal_is_empty() { Ok(1) } else { job.next_close_work_demand(body) };
++        }
++        if !self.held.is_empty() {
++            return Ok(1);
+         }
+         match &self.route {
+             Some(route) if !route.operator().retirement_is_empty() => route.operator().next_retire_work_demand(body),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs	2026-12-23 04:48:30
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs	2026-12-23 04:49:03
+@@ -142,6 +142,10 @@
+ /// 🧮️ Computational unit: one dictionary to another.
+ pub trait Operator: Send + Sync {
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError>;
++    /// 🧾️ [`Operator::evaluate`] that also names what the call left held, so that an answer thrown away can be given back.
++    fn evaluate_held(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Vec<String>) { (self.evaluate(input), Vec::new()) }
++    /// ♻️ Gives back what [`Operator::evaluate_held`] named.
++    fn release_held(&self, _held: &mut Vec<String>) {}
+     /// 🫙️ An operator that only forwards its input (a pending extension call) takes lists as they are; the implementation at the far end maps them.
+     fn receives_lists_whole(&self) -> bool { false }
+     /// 🧊️ The cold-boundary form of [`Operator::evaluate`], mirroring

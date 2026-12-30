@@ -1,7 +1,7 @@
 //! 🌧️ DIN 4108-3:2024-03 rain protection for measured coatings and open stepped joints.
 
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, DesignCase, InputChoice, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId, ndp_common};
 
 const COATING: &str = "DINA-21";
 const JOINT: &str = "DINA-22";
@@ -67,16 +67,21 @@ impl RainCases {
     pub fn contains(id: &str) -> bool { matches!(id, COATING | JOINT | EXPOSURE | WALL) }
 }
 
+fn coating_limits() -> [f64; 3] {
+    ["ww-max", "sd-max", "product-max"].map(|key| ndp_common(&format!("ndp.din4108-3.rain.coating.{key}")))
+}
+
 fn coating(ww: f64, sd: f64, ww_report: &str, sd_report: &str) -> Option<(f64, bool)> {
     if ww_report.trim().is_empty() || sd_report.trim().is_empty() || !ww.is_finite() || !sd.is_finite() || ww < 0.0 || sd < 0.0 { return None; }
     let product = ww * sd;
     if !product.is_finite() { return None; }
-    Some((product, ww <= 0.5 && sd <= 2.0 && product <= f64::from_bits(0.2_f64.to_bits() + 1)))
+    let limits = coating_limits();
+    Some((product, ww <= limits[0] && sd <= limits[1] && product <= f64::from_bits(limits[2].to_bits() + 1)))
 }
 
 fn joint(group: &str, shape: &str, height: f64, reference: &str) -> Option<(f64, bool)> {
     if shape != "figure19" || reference.trim().is_empty() || !height.is_finite() || height < 0.0 { return None; }
-    let minimum = match group { "I" => 60.0, "II" => 80.0, "III" => 100.0, _ => return None };
+    let minimum = ndp_common(match group { "I" => "ndp.din4108-3.rain.joint.height-min.i", "II" => "ndp.din4108-3.rain.joint.height-min.ii", "III" => "ndp.din4108-3.rain.joint.height-min.iii", _ => return None });
     Some((minimum, height >= minimum))
 }
 
@@ -95,7 +100,7 @@ fn exposure(primary: &str, second: &str, map_ref: &str, site: &str, site_ref: &s
 
 fn wall_example(group: &str, wall: &str, thickness: f64, plaster: &str, evidence: &str) -> bool {
     if plaster != "present" || evidence.trim().is_empty() { return false; }
-    match (group, wall) { ("I", "single") => thickness == 310.0, ("II", "single") => thickness == 375.0, ("III", "double") => true, _ => false }
+    match (group, wall) { ("I", "single") => thickness == ndp_common("ndp.din4108-3.rain.wall.thickness.i"), ("II", "single") => thickness == ndp_common("ndp.din4108-3.rain.wall.thickness.ii"), ("III", "double") => true, _ => false }
 }
 
 impl CaseCatalogue for RainCases {
@@ -115,8 +120,10 @@ impl CaseCatalogue for RainCases {
         let number = |key| case.values.numbers.get(key).copied().unwrap_or(f64::NAN);
         let text = |key| case.values.texts.get(key).map_or("", String::as_str);
         let (result, message) = if entry.id == COATING {
+            let [ww_max, sd_max, _] = coating_limits();
+            let [ww_max_de, sd_max_de] = [ww_max, sd_max].map(|limit| semio_s_plugin_norm_compliance::german_number(limit));
             match coating(number("rain_ww"), number("rain_sd"), text("rain_ww_report"), text("rain_sd_report")) {
-                Some((product, pass)) => (Some(pass), LocalizedCopy::new(format!("Ww × sd = {product} kg/(m√h). Table 5 also requires Ww ≤ 0.5 kg/(m²√h) and sd ≤ 2 m. Wall construction and site exposure require separate review."), format!("Ww × sd = {product} kg/(m√h). Tabelle 5 verlangt zusätzlich Ww ≤ 0,5 kg/(m²√h) und sd ≤ 2 m. Wandaufbau und Standortbeanspruchung sind gesondert zu prüfen."))),
+                Some((product, pass)) => (Some(pass), LocalizedCopy::new(format!("Ww × sd = {product} kg/(m√h). Table 5 also requires Ww ≤ {ww_max} kg/(m²√h) and sd ≤ {sd_max} m. Wall construction and site exposure require separate review."), format!("Ww × sd = {product} kg/(m√h). Tabelle 5 verlangt zusätzlich Ww ≤ {ww_max_de} kg/(m²√h) und sd ≤ {sd_max_de} m. Wandaufbau und Standortbeanspruchung sind gesondert zu prüfen.", product = semio_s_plugin_norm_compliance::german_number(product)))),
                 None => (None, LocalizedCopy::new("Provide nonnegative measured Ww and sd and references to both ISO 15148 and ISO 12572 tests.", "Nichtnegative Messwerte für Ww und sd sowie Verweise auf beide Prüfungen nach ISO 15148 und ISO 12572 angeben.")),
             }
         } else if entry.id == WALL {
@@ -128,14 +135,15 @@ impl CaseCatalogue for RainCases {
         } else if entry.id == EXPOSURE {
             match exposure(text("rain_map_primary"), text("rain_map_second"), text("rain_map_reference"), text("rain_site"), text("rain_site_reference"), text("rain_local_group"), text("rain_local_reference")) {
                 Some((group, adjusted)) => {
+                    let (adjusted, adjusted_de) = if adjusted { ("Yes", "Ja") } else { ("No", "Nein") };
                     let group = ["I", "II", "III"][(group - 1) as usize];
-                    (Some(true), LocalizedCopy::new(format!("Recorded map and site evidence indicate group {group}; local adjustment: {adjusted}. This is a documented preliminary judgment, not a physical exposure certification."), format!("Kartierungs- und Standortnachweis ergeben Gruppe {group}; örtliche Abweichung: {adjusted}. Dies ist eine dokumentierte vorläufige Beurteilung, keine physikalische Zertifizierung.")))
+                    (Some(true), LocalizedCopy::new(format!("Recorded map and site evidence indicate group {group}; local adjustment: {adjusted}. This is a documented preliminary judgment, not a physical exposure certification."), format!("Kartierungs- und Standortnachweis ergeben Gruppe {group}; örtliche Abweichung: {adjusted_de}. Dies ist eine dokumentierte vorläufige Beurteilung, keine physikalische Zertifizierung.")))
                 },
                 None => (None, LocalizedCopy::new("Record the map candidates, map and site evidence, site exposure and any locally supported adjustment.", "Kartengruppen, Karten- und Standortnachweis, Standortbeanspruchung und gegebenenfalls örtlich belegte Abweichung erfassen.")),
             }
         } else {
             match joint(text("rain_group"), text("rain_joint_shape"), number("rain_joint_height"), text("rain_joint_report")) {
-                Some((minimum, pass)) => (Some(pass), LocalizedCopy::new(format!("Table 7 row 3 requires a stepped height of at least {minimum} mm for the documented group. This example does not verify the complete joint or determine exposure."), format!("Tabelle 7 Zeile 3 verlangt für die dokumentierte Gruppe eine Schwellenhöhe von mindestens {minimum} mm. Dieses Beispiel prüft weder die gesamte Fuge noch die Beanspruchungsgruppe."))),
+                Some((minimum, pass)) => (Some(pass), LocalizedCopy::new(format!("Table 7 row 3 requires a stepped height of at least {minimum} mm for the documented group. This example does not verify the complete joint or determine exposure."), format!("Tabelle 7 Zeile 3 verlangt für die dokumentierte Gruppe eine Schwellenhöhe von mindestens {minimum} mm. Dieses Beispiel prüft weder die gesamte Fuge noch die Beanspruchungsgruppe.", minimum = semio_s_plugin_norm_compliance::german_number(minimum)))),
                 None => (None, LocalizedCopy::new("Document the exposure group, Figure 19 horizontal joint, height and assessment reference.", "Beanspruchungsgruppe, horizontale Fuge nach Bild 19, Schwellenhöhe und Nachweisverweis dokumentieren.")),
             }
         };

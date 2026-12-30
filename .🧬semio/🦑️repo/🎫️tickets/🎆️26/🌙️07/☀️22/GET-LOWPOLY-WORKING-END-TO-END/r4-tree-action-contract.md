@@ -1,0 +1,7 @@
+# r4 tree row action contract
+
+The recorded r4 `tree-hide`, `tree-lock`, and `reload-tree` failures timed out waiting for an exact button name of `Hide` or `Lock`. Current tree row actions deliberately expose the action and row name together. `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧾️row-actions/🟦️.tsx` supplies the row's label as `name`, and `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/⚡️actions/🟦️.tsx` forms the accessible name as `action: row`. Direct server rendering of the actual current component with title `Hide` and name `Box` produced `aria-label="Hide: Box"`; an exact `Hide` locator cannot match it. This is a reproducible contract mismatch, not evidence that the underlying hide command failed.
+
+The current journey's `journeys/scene.ts` already uses a localized `rowButtonName` pattern accepting either the bare verb or `verb: row`, including in `rowAction` and `offers`. Thus the historical exact-name failure is not proof of a current defect. The corrected journey still needs execution against the newly built browser; the static check does not prove r4's actual accessible name or current command behavior.
+
+The 100k OBJ failure is separate: r4 reported `ui.fixed-capacity` at `ui-document.nodes (128)` while importing 100,000 quads, and the staged OBJ run reported 4,098 items against a 4,097 item limit. These are historical observed admissions, but this audit did not establish that the exact current release reproduces them or that increasing a limit is the correct repair.

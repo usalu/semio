@@ -1,0 +1,7 @@
+# Local issued X83 storage
+
+Explicitly saved X83 export snapshots use the existing IndexedDB checkpoints object store. The save operation atomically records project-scoped identity, revision and export options, display metadata, and the original bytes. Duplicate writes cannot replace a saved snapshot, and forgotten IDs cannot be reused. Issue records are listed newest first within one project. Reading verifies the requested record against the saved metadata and exports the original byte sequence. Forgetting removes the record and binary contents together and adds a local tombstone. Write and forget operations honor cancellation before transaction commit.
+
+Storage validates required metadata, filename, applicable copy options, and XML envelope under a 32 MiB cap. The export worker owns complete X83 parsing and verification so storing a verified snapshot does not repeat that work on the UI thread. The storage module has no networking or broadcast side effects.
+
+The neutral JSON fixture passes Ajv schema validation and exercises invalid metadata. A real Chrome IndexedDB test confirmed atomic duplicate handling, cancellation of both save and forget, exact readback after opening a second connection, cross-project isolation, refusal of stale metadata, deletion and identity retention. Both tests passed. Strict TypeScript checking passed for the storage module. The repository test wrapper was still initializing, so verification ran directly with Node and Playwright.

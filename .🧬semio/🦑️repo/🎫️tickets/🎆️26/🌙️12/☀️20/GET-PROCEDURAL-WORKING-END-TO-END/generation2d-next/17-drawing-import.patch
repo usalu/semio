@@ -1,0 +1,1888 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
+@@ -237,6 +237,7 @@
+             "reorganize",
+             "setEvalOutputs",
+             "exportDocument",
++            "importDrawingRequest",
+         ]
+     }
+ }
+@@ -292,6 +293,7 @@
+     proofs.extend(Generation2dFlowEvalJobFactoryProofs::bounded_first_step_tool_proofs());
+     proofs.extend(Generation2dGraphEditJobFactoryProofs::bounded_first_step_tool_proofs());
+     proofs.extend(Generation2dContributionsJobFactoryProofs::bounded_first_step_tool_proofs());
++    proofs.extend(Generation2dDrawingImportJobFactoryProofs::bounded_first_step_tool_proofs());
+     proofs
+ }
+ 
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-drawing-request/🦀️.rs
+@@ -0,0 +1,31 @@
++//! 📂️ Generation2d editor command — `import-drawing-request`: opens the file picker for one drawing file.
++//!
++//! @see ../📥️import-drawing/🦀️.rs — the verb the shell dispatches with the picked file.
++use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
++use semio_s_artifact_procedural_2d_editor_config::Generation2dConfigMutation;
++use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
++use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++use semio_os_flow::FlowEvalSession;
++use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
++use semio_framework_value_derive::{FromValue, ToValue};
++
++/// 🪪️ This editor's own file-open request id.
++pub const GENERATION2D_IMPORT_REQUEST_ID: u64 = 132;
++/// 📂️ The file types the picker offers.
++pub const GENERATION2D_IMPORT_ACCEPT: &str = ".svg,.dxf,.dwg,.pdf";
++
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "import-drawing-request")]
++pub struct ImportDrawingRequest {}
++
++pub fn handle(_payload: &ImportDrawingRequest, _doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
++    Ok(Emit::effect(Effect::RequestFileOpen {
++        req: semio_plugin::RequestId(GENERATION2D_IMPORT_REQUEST_ID),
++        accept: GENERATION2D_IMPORT_ACCEPT.into(),
++        read_as: Some("dataUrl".into()),
++        import_action: "importDrawing".into(),
++        multiple: false,
++        max_file_bytes: None,
++        args: None,
++    }))
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-drawing/🦀️.rs
+@@ -0,0 +1,23 @@
++//! 📥️ Generation2d editor command — `import-drawing`: receives the picked file, which the framework has reassembled from its
++//! transfer chunks.
++//!
++//! @see ../../📥️drawing-import/🦀️.rs — the retained work that reads the file in steps.
++use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
++use semio_s_artifact_procedural_2d_editor_config::Generation2dConfigMutation;
++use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
++use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++use semio_os_flow::FlowEvalSession;
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_framework_value_derive::{FromValue, ToValue};
++
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "import-drawing")]
++pub struct ImportDrawing {
++    pub name: String,
++    pub payload: String,
++}
++
++/// 🪪️ A direct synchronous dispatch has no steps to report or cancel.
++pub fn handle(_payload: &ImportDrawing, _doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
++    Err(Fault::from("generation2d import requires its retained command work"))
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -21,6 +21,10 @@
+ pub mod flow_eval_resolve;
+ #[path = "📤️export-document/🦀️.rs"]
+ pub mod export_document;
++#[path = "📂️import-drawing-request/🦀️.rs"]
++pub mod import_drawing_request;
++#[path = "📥️import-drawing/🦀️.rs"]
++pub mod import_drawing;
+ #[path = "🧩️set-contributions/🦀️.rs"]
+ pub mod set_contributions;
+ #[path = "⏱️flow-eval-tick/🦀️.rs"]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
+@@ -0,0 +1,153 @@
++//! 📥️ The retained `importDrawing` route: one file is read in steps with progress, cancellation between steps, and lands as one
++//! source of the graph in one undoable edit.
++//!
++//! @see ../../🚪️io/📥️import/🖊️drawing/🦀️.rs
++
++use super::*;
++use semio_framework_diagnostic::notice::{notice_line, ItemNotice};
++use semio_s_artifact_procedural_2d_io::import::drawing::{drawing_source_leaves, DrawingImport};
++
++//#region 📥️DrawingImportRoute
++pub(super) const GENERATION2D_DRAWING_IMPORT_TOOL_IDS: &[&str] = &["importDrawing"];
++
++/// 🎒️ One whole picked file with its envelope: what the paged command ingress can assemble.
++pub(super) const GENERATION2D_DRAWING_IMPORT_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
++
++/// 📏️ The most transferred bytes the framework reassembles for one import, leaving the envelope its room. The shell sends
++/// the file in chunks, with progress and cancel; the drawing it yields is bounded by the document, not the file.
++pub(super) const GENERATION2D_DRAWING_IMPORT_STAGING_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES - 65_536;
++
++pub(super) fn generation2d_drawing_import_contract() -> ToolExecutionContract {
++    ToolExecutionContract::bounded_first_step(GENERATION2D_DRAWING_IMPORT_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
++}
++
++const PROGRESS: [&str; 5] = [
++    r#"{"en":"Reading the drawing file","de":"Zeichnungsdatei wird gelesen"}"#,
++    r#"{"en":"Importing the drawing","de":"Zeichnung wird importiert"}"#,
++    r#"{"en":"Importing the drawing: a quarter done","de":"Zeichnung wird importiert: ein Viertel fertig"}"#,
++    r#"{"en":"Importing the drawing: half done","de":"Zeichnung wird importiert: zur Hälfte fertig"}"#,
++    r#"{"en":"Importing the drawing: almost done","de":"Zeichnung wird importiert: fast fertig"}"#,
++];
++
++pub(super) struct Generation2dDrawingImportWork {
++    instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
++    import: Option<DrawingImport>,
++    consumed: bool,
++}
++
++impl Generation2dDrawingImportWork {
++    pub(super) fn new(instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
++        Self { instance_owner, import: None, consumed: false }
++    }
++}
++
++impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dDrawingImportWork {
++    fn tool_id(&self) -> &'static str {
++        "importDrawing"
++    }
++
++    fn extent(&self, command: &Generation2dCommand, snapshot: &Generation2dSnapshot, interaction: &protocol::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation2dPlayApp>>>) -> Option<usize> {
++        generation2d_bounded_extent(command, snapshot, interaction)
++    }
++
++    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
++        command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
++    }
++
++    fn terminal_frame_release_bytes(&self) -> Option<usize> {
++        Some(size_of::<Self>())
++    }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
++        let original: Result<_, Fault> = (|| {
++            if self.consumed {
++                return Err(Fault::from("generation2d-drawing-import-work-repeated"));
++            }
++            let Generation2dCommand::ImportDrawing(payload) = input.command else {
++                return Err(Fault::from("generation2d-drawing-import-route-rejected"));
++            };
++            if cx.is_cancelled() || cx.should_yield() {
++                return Ok(ArtifactCommandWorkStep::Pending { stage: "drawingImport", preview: b"" });
++            }
++            let import = self.import.get_or_insert_with(|| DrawingImport::new(&payload.name, &payload.payload));
++            let step = import.step().map_err(|refusal| Fault::new(FaultOrigin::App, FaultCode::new(refusal.code()), refusal.to_string()))?;
++            let Some(scene) = step else {
++                let (written, total) = import.progress();
++                let phase = if total == 0 { 0 } else { 1 + (written * 4 / total).min(3) };
++                return Ok(ArtifactCommandWorkStep::Progress { stage: "drawingImport", preview: PROGRESS[phase].as_bytes() });
++            };
++            self.consumed = true;
++            self.import = None;
++            let found: Vec<ItemNotice> = scene.notices.iter().map(|notice| ItemNotice { item: Vec::new(), notice: notice.clone() }).collect();
++            let mut emit = Emit { artifact_mutations: drawing_source_leaves(&input.snapshot.host_snapshot, scene.value), ..Default::default() };
++            if let (Some(en), Some(de)) = (notice_line(&found, "en"), notice_line(&found, "de")) {
++                emit.effects.push(Effect::Notify { message: format!("en: {en} | de: {de}") });
++            }
++            let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
++            let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
++            self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained))?;
++            Ok(ArtifactCommandWorkStep::Complete(emit))
++        })();
++        original.map_err(semio_framework_job::OriginalTurnFailure::from)
++    }
++
++    fn begin_close(&mut self) {
++        self.import = None;
++    }
++}
++
++pub struct Generation2dDrawingImportJobFactory {
++    pub(super) keys: Vec<ToolFactoryKey>,
++}
++
++impl Generation2dDrawingImportJobFactory {
++    pub(super) fn new(controller_id: &str) -> Self {
++        Self { keys: GENERATION2D_DRAWING_IMPORT_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
++    }
++}
++
++impl semio_framework::ToolJobFactory for Generation2dDrawingImportJobFactory {
++    type Payload = ArtifactRetainedCommandPayload<EditorApp<Generation2dPlayApp>>;
++    type Job = ArtifactRetainedCommandJob<EditorApp<Generation2dPlayApp>>;
++
++    fn keys(&self) -> &[ToolFactoryKey] {
++        &self.keys
++    }
++
++    fn payload_schema_id(&self) -> &str {
++        GENERATION2D_RETAINED_PAYLOAD_SCHEMA
++    }
++
++    fn classification(&self) -> InteractiveJobClassification {
++        InteractiveJobClassification::Migrated
++    }
++
++    fn execution_contract(&self) -> ToolExecutionContract {
++        generation2d_drawing_import_contract()
++    }
++
++    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GENERATION2D_DRAWING_IMPORT_RAW_BYTES, checkpoint_resume: false);
++}
++
++impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dDrawingImportJobFactory {
++    type Owner = EditorApp<Generation2dPlayApp>;
++    const TOOL_IDS: &'static [&'static str] = GENERATION2D_DRAWING_IMPORT_TOOL_IDS;
++    const DOCUMENT_SCHEMA: &'static str = GENERATION_2D_SCHEMA;
++    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "importDrawing", lanes: &[ArtifactToolPublicationLane::Artifact] }];
++}
++
++pub(super) struct Generation2dDrawingImportJobFactoryProofs;
++
++impl Generation2dDrawingImportJobFactoryProofs {
++    semio_plugin::bounded_first_step_tool_proofs! {
++        owner: EditorApp<Generation2dPlayApp>,
++        owner_file: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
++        controller: "s.procedural.generation2d@1/*#editor",
++        artifact_schema: "generation.2d",
++        factory: "Generation2dDrawingImportJobFactory",
++        factory_type: Generation2dDrawingImportJobFactory,
++        contract: generation2d_drawing_import_contract(),
++        tools: ["importDrawing"]
++    }
++}
++//#endregion 📥️DrawingImportRoute
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -49,6 +49,7 @@
+ semio-s-artifact-procedural-2d-editor-transient = { workspace = true }
+ semio-s-artifact-procedural-2d-examples = { workspace = true }
+ semio-s-artifact-procedural-2d-host = { workspace = true }
++semio-s-artifact-procedural-2d-io = { workspace = true }
+ semio-s-artifact-procedural-2d-io-text = { workspace = true }
+ semio-s-artifact-procedural-2d-mode-edit = { workspace = true }
+ semio-s-artifact-procedural-2d-mode-generate = { workspace = true }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -137,7 +137,8 @@
+         registry.register(Generation2dBoundedCommandJobFactory::new(&controller))?;
+         registry.register(Generation2dFlowEvalJobFactory::new(&controller))?;
+         registry.register(Generation2dGraphEditJobFactory::new(&controller))?;
+-        registry.register(Generation2dContributionsJobFactory::new(&controller))
++        registry.register(Generation2dContributionsJobFactory::new(&controller))?;
++        registry.register(Generation2dDrawingImportJobFactory::new(&controller))
+     }
+ 
+     /// 🎞️ `import-media` is the only reserved route generation2d owns. The framework registers the
+@@ -162,7 +163,7 @@
+ 
+     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+-        if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str()) {
++        if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&original.tool_id.as_str()) {
+             return Ok(false);
+         }
+         if original.command.command_id() != original.tool_id {
+@@ -170,10 +171,12 @@
+         }
+         let tool_id = original.command.command_id();
+         let contributions = GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&tool_id);
+-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) { GENERATION2D_GRAPH_EDIT_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
++        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) { GENERATION2D_DRAWING_IMPORT_RAW_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) { GENERATION2D_GRAPH_EDIT_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
+             Box::new(Generation2dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, proof_invalidated: false, registered: false, invalidation: Default::default() })
+         } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) {
+             Box::new(Generation2dGraphEditWork { session: Generation2dSessionCommandWork::new(tool_id, request.instance_operation_owner.clone()), paste: None })
++        } else if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) {
++            Box::new(Generation2dDrawingImportWork::new(request.instance_operation_owner.clone()))
+         } else if tool_id == "flowDrawTextResolve" {
+             Box::new(text_preview::TextPreviewReplyWork::new(request.instance_operation_owner.clone()))
+         } else if tool_id == "flowDrawTextScan" {
+@@ -207,12 +210,17 @@
+             <Self as ArtifactEditor>::command_from_action,
+             |command| match command {
+                 Generation2dCommand::SetContributions(_) => GENERATION2D_CONTRIBUTIONS_RAW_BYTES,
++                Generation2dCommand::ImportDrawing(_) => GENERATION2D_DRAWING_IMPORT_RAW_BYTES,
+                 Generation2dCommand::NodeGraphEdit(_) => GENERATION2D_GRAPH_EDIT_RAW_BYTES,
+                 _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+             },
+         ))
+     }
+ 
++    fn import_maximum_bytes(action: &str) -> usize {
++        if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&action) { GENERATION2D_DRAWING_IMPORT_STAGING_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
++    }
++
+     fn command_id(command: &Generation2dCommand) -> &'static str {
+         command.command_id()
+     }
+@@ -310,6 +318,8 @@
+             }
+             "flowEvalResolve" => Ok(Generation2dCommand::FlowEvalResolve(semio_s_artifact_procedural_2d_preview_eval::FlowEvalResolve::from_original_reply(args, original_fault))),
+             "exportDocument" => Ok(Generation2dCommand::ExportDocument(export_document::ExportDocument { format: str_arg(&["format", "value"]).unwrap_or_else(|| GENERATION2D_SVG_FORMAT.into()) })),
++            "importDrawingRequest" => Ok(Generation2dCommand::ImportDrawingRequest(import_drawing_request::ImportDrawingRequest {})),
++            "importDrawing" => Ok(Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: str_arg(&["name"]).unwrap_or_default(), payload: str_arg(&["payload"]).unwrap_or_default() })),
+             "setContributions" => Ok(Generation2dCommand::SetContributions(set_contributions::SetContributions {
+                 json: str_arg(&["json"]).unwrap_or_default(),
+                 page: u64_arg(&["page"]).unwrap_or_default(),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -25,6 +25,7 @@
+ use semio_s_artifact_procedural_2d_editor_commands::flow_eval_resolve;
+ use semio_s_artifact_procedural_2d_editor_commands::flow_eval_tick;
+ use semio_s_artifact_procedural_2d_editor_commands::generation;
++use semio_s_artifact_procedural_2d_editor_commands::{import_drawing, import_drawing_request};
+ use semio_s_artifact_procedural_2d_editor_commands::move_media_node;
+ use semio_s_artifact_procedural_2d_node_graph_edit as node_graph_edit;
+ use semio_s_artifact_procedural_2d_editor_commands::node_graph_viewport;
+@@ -154,6 +155,10 @@
+ 
+ #[path = "📤️svg-file/🦀️.rs"]
+ mod svg_file;
++#[path = "📥️drawing-import/🦀️.rs"]
++mod drawing_import;
++pub use drawing_import::Generation2dDrawingImportJobFactory;
++use drawing_import::*;
+ pub use svg_file::GENERATION2D_SVG_FORMAT;
+ 
+ //#endregion 🔖️Constants
+@@ -192,6 +197,8 @@
+         "setActiveExample" as "active-example" => set_active_example::SetActiveExample,
+         "flowDrawTextScan" as "flow-draw-text-scan" => text_scan::FlowDrawTextScan,
+         "exportDocument" as "export-document" => export_document::ExportDocument,
++        "importDrawingRequest" as "import-drawing-request" => import_drawing_request::ImportDrawingRequest,
++        "importDrawing" as "import-drawing" => import_drawing::ImportDrawing,
+     }
+ }
+ 
+@@ -266,6 +273,15 @@
+             ActionArgDef::select("format", LocalizedLabel::native("Format", "Format"), svg_file::export_format_options()).required().default_value(&GENERATION2D_SVG_FORMAT),
+         ])
+         .keybinding("mod+shift+e", "exportDocument")
++        .shell_command("importDrawingRequest", LocalizedLabel::native("Import Drawing…", "Zeichnung importieren…"), "transfer")
++        .action_interactive_job("importDrawingRequest", InteractiveJobClassification::Migrated)
++        .action_describe("importDrawingRequest", LocalizedLabel::native("Asks for an SVG, DXF, DWG or PDF file and adds its drawing to the generator graph.", "Fragt nach einer SVG-, DXF-, DWG- oder PDF-Datei und fügt deren Zeichnung in den Generatorgraphen ein."))
++        .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("importDrawing", LocalizedLabel::native("Add Imported Drawing", "Importierte Zeichnung einfügen"), "transfer", ActionKind::Mutation).with_args([
++            ActionArgDef::text("name", LocalizedLabel::native("File name", "Dateiname")),
++            ActionArgDef::text("payload", LocalizedLabel::native("File content", "Dateiinhalt")),
++        ]) }))
++        .action_interactive_job("importDrawing", InteractiveJobClassification::Migrated)
++        .action_describe("importDrawing", LocalizedLabel::native("Adds the drawing of the given SVG, DXF, DWG or PDF file to the generator graph as a new source.", "Fügt die Zeichnung der angegebenen SVG-, DXF-, DWG- oder PDF-Datei als neue Quelle in den Generatorgraphen ein."))
+         .action_describe("exportDocument", LocalizedLabel::native("Writes the drawing the generator evaluates to a downloaded file of the chosen format on the user's machine.", "Schreibt die vom Generator ausgewertete Zeichnung im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."))
+         .action_interactive_job("nodeGraphEdit", InteractiveJobClassification::Migrated)
+         .action_interactive_job("moveMediaNode", InteractiveJobClassification::Migrated)
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
+@@ -8,15 +8,15 @@
+ fn retained_route_dispositions_are_exact_and_exhaustive() {
+     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+-    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 22);
++    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 23);
+     assert_eq!(GENERATION2D_GRAPH_EDIT_TOOL_IDS, ["nodeGraphEdit"]);
+     assert_eq!(Generation2dGraphEditJobFactory::PUBLICATION_CONTRACTS.len(), 1);
+     assert_eq!(GENERATION2D_FLOW_EVAL_TOOL_IDS.len(), 2);
+     assert_eq!(Generation2dFlowEvalJobFactory::PUBLICATION_CONTRACTS.len(), 2);
+     assert_eq!(GENERATION2D_FLOW_EVAL_RAW_BYTES, semio_framework::kernel::COMMAND_MAXIMUM_BYTES, "a drawing page is not a gesture");
+     assert_eq!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), 1);
+-    assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 26, "every factory's proofs, aggregated");
+-    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 22);
++    assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 28, "every factory's proofs, aggregated");
++    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 23);
+     assert_eq!(Generation2dContributionsJobFactory::PUBLICATION_CONTRACTS.len(), 1);
+     assert!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.iter().all(|tool_id| !GENERATION2D_BOUNDED_TOOL_IDS.contains(tool_id)), "a tool id may be owned by exactly one factory");
+     assert!(GENERATION2D_CONTRIBUTIONS_RAW_BYTES > GENERATION2D_RETAINED_RAW_BYTES, "the contributions route exists precisely because the gesture quota cannot carry it");
+@@ -28,7 +28,7 @@
+         assert!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().iter().any(|proof| proof.tool_id() == migrated), "{migrated} must carry its bounded first-step proof row");
+     }
+     assert!(
+-        every_command().iter().all(|command| GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&command.command_id())),
++        every_command().iter().all(|command| GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&command.command_id()) || command.command_id() == "importDrawing"),
+         "every declared command routes through one retained ladder"
+     );
+ }
+@@ -320,7 +320,7 @@
+     sorted.sort_unstable();
+     sorted.dedup();
+     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
+-    assert_eq!(ids.len(), GENERATION2D_BOUNDED_TOOL_IDS.len() + GENERATION2D_GRAPH_EDIT_TOOL_IDS.len() + GENERATION2D_FLOW_EVAL_TOOL_IDS.len() + GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), "every Generation2dCommand row must be covered by every_command()");
++    assert_eq!(ids.len(), GENERATION2D_BOUNDED_TOOL_IDS.len() + GENERATION2D_GRAPH_EDIT_TOOL_IDS.len() + GENERATION2D_FLOW_EVAL_TOOL_IDS.len() + GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len() + 1, "every Generation2dCommand row must be covered by every_command()");
+ }
+ 
+ #[test]
+@@ -362,6 +362,8 @@
+         "active-example",
+         "flow-draw-text-scan",
+         "export-document",
++        "import-drawing-request",
++        "import-drawing",
+     ];
+     let commands = every_command();
+     assert_eq!(commands.len(), expected_keywords.len(), "every_command() and expected_keywords must stay in the same declaration order");
+@@ -438,6 +440,8 @@
+         Generation2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_procedural_2d_examples::demo::ID.into() }),
+         Generation2dCommand::FlowDrawTextScan(text_preview::scan::FlowDrawTextScan { window_id: "preview-1".into(), window_kind_id: edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW.into() }),
+         Generation2dCommand::ExportDocument(export_document::ExportDocument { format: GENERATION2D_SVG_FORMAT.into() }),
++        Generation2dCommand::ImportDrawingRequest(import_drawing_request::ImportDrawingRequest {}),
++        Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "a.svg".into(), payload: "<svg/>".into() }),
+     ]
+ }
+ #[semio_framework_async_macros::async_test]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json
+@@ -219,6 +219,12 @@
+      "sample": "pdf"
+     }
+    ]
++  },
++  "importDrawingRequest": {
++   "exempt": "chrome"
++  },
++  "importDrawing": {
++   "exempt": "runtime"
+   }
+  }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -26,6 +26,7 @@
+     "reorganize",
+     "setEvalOutputs",
+     "exportDocument",
++    "importDrawingRequest",
+ ];
+ 
+ /// 🕸️ The graph gesture route: a paste's text arrives under the paged command wire's bound and is placed in steps.
+@@ -624,6 +625,7 @@
+         ArtifactToolPublicationContract { tool_id: "reorganize", lanes: &[ArtifactToolPublicationLane::Artifact] },
+         ArtifactToolPublicationContract { tool_id: "setEvalOutputs", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+         ArtifactToolPublicationContract { tool_id: "exportDocument", lanes: &[ArtifactToolPublicationLane::HostOnly] },
++        ArtifactToolPublicationContract { tool_id: "importDrawingRequest", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+     ];
+ }
+ //#endregion 🧵️RetainedCommands
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
+@@ -0,0 +1,538 @@
++//! 📥️ A drawing file read into sources of the graph: a note holding a scene and the `draw.io.scene` node that paints it.
++//! SVG, DXF, DWG and PDF go through the semio drawing importers; the scene is written in bounded steps and split into
++//! parts that each fit one evaluation request.
++//!
++//! @see ../../../../../../../../../🌊️flow/🧩️extensions/🖍️draw/📥️import/🧬️schema/🔣️.json
++
++use semio_framework_artifact_flow_flow::{FlowHostSnapshot, SynapseSpec, Widget, WidgetLayout};
++use semio_framework_diagnostic::notice::{Notice, Noticed};
++use semio_s_artifact_procedural_2d_model::widget_id;
++use semio_s_artifact_procedural_2d_mut_synapses::connect_synapse;
++use semio_s_artifact_procedural_2d_mut_widgets::{create_widget, move_widget};
++use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
++use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioRgba, SemioTransform};
++use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
++use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawFillRule, DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawStyle, DrawingSourceTextMetadata, DrawingTextAffine, PathSegment, SemioDrawingSnapshot};
++use std::collections::BTreeMap;
++use std::fmt::Write;
++
++/// 📏️ Largest scene of one part as an evaluation request carries it, quotes and backslashes four bytes each. The request
++/// holds the part twice (input and dependency) and may hold 65 536 bytes.
++pub const PART_MAXIMUM_WIRE_BYTES: usize = 30_720;
++/// 📏️ Most parts one import adds: five durable items each, within the 32 of one gesture.
++pub const PARTS_MAXIMUM: usize = 6;
++/// 📏️ Largest scene text of all parts, within one edit and a document that still opens.
++pub const SCENE_MAXIMUM_BYTES: usize = 98_304;
++const GROUP_OPEN: &str = "{\"group\":[";
++const SCENE_OPEN: &str = "{\"drawing\":1,\"nodes\":[";
++/// 🪜️ Nodes written per step.
++const STEP_NODES: usize = 128;
++/// 🎯️ Significant digits tried until the scene fits.
++const DIGITS: [i32; 3] = [7, 5, 3];
++const FAMILIES: [&str; 4] = ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"];
++
++/// 🚫️ Why a file gives no drawing.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum DrawingImportRefusal {
++    UnknownFormat,
++    Unreadable(String),
++    Empty,
++    /// The scene of the whole drawing, and the parts it would take.
++    TooLarge { scene_bytes: usize, parts: usize },
++    /// The largest single shape, as an evaluation request carries it.
++    ShapeTooLarge { shape_bytes: usize },
++}
++
++impl DrawingImportRefusal {
++    /// 🔤️ The stable code.
++    pub const fn code(&self) -> &'static str {
++        match self {
++            Self::UnknownFormat => "generation2d.import.format",
++            Self::Unreadable(_) => "generation2d.import.unreadable",
++            Self::Empty => "generation2d.import.empty",
++            Self::TooLarge { .. } | Self::ShapeTooLarge { .. } => "generation2d.import.size",
++        }
++    }
++}
++
++impl std::fmt::Display for DrawingImportRefusal {
++    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        match self {
++            Self::UnknownFormat => out.write_str("this is no SVG, DXF, DWG or PDF file | dies ist keine SVG-, DXF-, DWG- oder PDF-Datei"),
++            Self::Unreadable(reason) => write!(out, "the file cannot be read: {reason} | die Datei kann nicht gelesen werden: {reason}"),
++            Self::Empty => out.write_str("the file holds nothing to draw | die Datei enthält nichts zu Zeichnendes"),
++            Self::TooLarge { scene_bytes, parts } => {
++                let (needed, limit) = (scene_bytes.div_ceil(1024), SCENE_MAXIMUM_BYTES / 1024);
++                write!(out, "the drawing is too large: its scene takes {needed} KiB in {parts} parts, and one import takes at most {limit} KiB in {PARTS_MAXIMUM} parts, because the drawing is stored in graph nodes of the document | die Zeichnung ist zu groß: ihre Szene braucht {needed} KiB in {parts} Teilen, und ein Import nimmt höchstens {limit} KiB in {PARTS_MAXIMUM} Teilen an, weil die Zeichnung in Graphknoten des Dokuments gespeichert wird")
++            }
++            Self::ShapeTooLarge { shape_bytes } => {
++                let (needed, limit) = (shape_bytes.div_ceil(1024), PART_MAXIMUM_WIRE_BYTES / 1024);
++                write!(out, "one shape of the drawing is too large: it takes {needed} KiB, and one part holds at most {limit} KiB, because each part has to fit into one evaluation request | eine Form der Zeichnung ist zu groß: sie braucht {needed} KiB, und ein Teil fasst höchstens {limit} KiB, weil jeder Teil in eine Auswertungsanfrage passen muss")
++            }
++        }
++    }
++}
++
++fn note(notices: &mut Vec<Notice>, key: &str, en: &str, de: &str) {
++    let code = format!("import.drawing.{key}");
++    if !notices.iter().any(|held| held.code.0 == code) {
++        notices.push(Notice::new(&code, &[], en, de));
++    }
++}
++
++/// 📦️ The bytes of a transferred payload: a data URL or the text itself.
++fn bytes_of(payload: &str) -> Result<Vec<u8>, DrawingImportRefusal> {
++    let Some((header, body)) = payload.strip_prefix("data:").and_then(|url| url.split_once(',')) else { return Ok(payload.as_bytes().to_vec()) };
++    if !header.ends_with(";base64") {
++        return Ok(body.as_bytes().to_vec());
++    }
++    let mut progress = |_: semio_framework_io_base64::Base64Progress| true;
++    let mut control = semio_framework_io_base64::Base64Control { maximum_output_bytes: body.len(), progress: &mut progress };
++    semio_framework_io_base64::base64_standard_decode_controlled(body.as_bytes(), &mut control).map_err(|error| DrawingImportRefusal::Unreadable(error.to_string()))
++}
++
++/// 🔎️ The format the file name states, else the one the bytes show.
++pub fn format_of(name: &str, bytes: &[u8]) -> Option<&'static str> {
++    let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase());
++    if let Some(format) = extension.and_then(|extension| ["svg", "dxf", "dwg", "pdf"].into_iter().find(|format| *format == extension)) {
++        return Some(format);
++    }
++    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]);
++    if head.starts_with("%PDF") {
++        Some("pdf")
++    } else if head.starts_with("AC10") {
++        Some("dwg")
++    } else if head.contains("<svg") {
++        Some("svg")
++    } else if head.contains("SECTION") {
++        Some("dxf")
++    } else {
++        None
++    }
++}
++
++/// 🧊️ The drawing of the file, what had to be adjusted, and whether its format states no paint.
++fn read(name: &str, payload: &str) -> Result<(SemioDrawingSnapshot, Vec<Notice>, bool), DrawingImportRefusal> {
++    let bytes = bytes_of(payload)?;
++    let format = format_of(name, &bytes).ok_or(DrawingImportRefusal::UnknownFormat)?;
++    let unreadable = DrawingImportRefusal::Unreadable;
++    let mut notices = Vec::new();
++    let drawing = match format {
++        "svg" | "dwg" => {
++            let format = if format == "svg" { SemioDrawingFormat::Svg } else { SemioDrawingFormat::Dwg };
++            let Noticed { value, notices: found } = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, format).map_err(unreadable)?;
++            notices = found;
++            value
++        }
++        "dxf" => {
++            let document = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(&String::from_utf8_lossy(&bytes)).map_err(|error| unreadable(error.to_string()))?;
++            let drawing = semio_s_artifact_stdio_semio_drawing_import::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf(&document, DrawingAxis::Page);
++            let drawn: usize = drawing.layers.iter().map(|layer| count(&layer.root) - 1).sum();
++            if drawn < document.entities.len() {
++                note(&mut notices, "dxf-entities-left-out", "Block references and unsupported DXF entities are left out.", "Blockreferenzen und nicht unterstützte DXF-Elemente werden weggelassen.");
++            }
++            drawing
++        }
++        _ => {
++            note(&mut notices, "pdf-text-only", "Only the text of a PDF page is read.", "Von einer PDF-Seite wird nur der Text gelesen.");
++            semio_s_artifact_stdio_semio_drawing_pdf_import::decode_drawing_pdf(&bytes).map_err(unreadable)?
++        }
++    };
++    Ok((drawing, notices, matches!(format, "dxf" | "dwg")))
++}
++
++fn number(value: f64, digits: i32) -> String {
++    if value == 0.0 || !value.is_finite() {
++        return "0".into();
++    }
++    let shift = digits - 1 - value.abs().log10().floor() as i32;
++    let factor = 10f64.powi(shift.abs());
++    let rounded = if shift >= 0 { (value * factor).round() / factor } else { (value / factor).round() * factor };
++    format!("{}", rounded + 0.0)
++}
++
++fn numbers(values: &[f64], digits: i32) -> String {
++    let mut out = String::from("[");
++    for (index, value) in values.iter().enumerate() {
++        if index > 0 {
++            out.push(',');
++        }
++        out.push_str(&number(*value, digits));
++    }
++    out.push(']');
++    out
++}
++
++fn quoted(text: &str) -> String {
++    semio_framework_pack_json::to_json_string(&text.to_string())
++}
++
++/// ✏️ SVG path data of `segments`; `None` when nothing would be drawn.
++fn path_data(segments: &[PathSegment], digits: i32) -> Option<String> {
++    let mut data = String::new();
++    let mut drawn = 0;
++    let mut open = false;
++    let n = |value: f64| number(value, digits);
++    for segment in segments {
++        let end = match segment {
++            PathSegment::MoveTo { to } | PathSegment::LineTo { to } | PathSegment::CubicTo { to, .. } | PathSegment::QuadTo { to, .. } | PathSegment::ArcTo { to, .. } => Some(to),
++            PathSegment::Close => None,
++        };
++        if end.is_some_and(|to| !to.x.is_finite() || !to.y.is_finite()) || (!open && end.is_none()) {
++            continue;
++        }
++        if !open {
++            let to = end?;
++            let _ = write!(data, "M{} {}", n(to.x), n(to.y));
++            open = true;
++            if matches!(segment, PathSegment::MoveTo { .. }) {
++                continue;
++            }
++        }
++        drawn += 1;
++        let _ = match segment {
++            PathSegment::MoveTo { to } => write!(data, "M{} {}", n(to.x), n(to.y)),
++            PathSegment::LineTo { to } => write!(data, "L{} {}", n(to.x), n(to.y)),
++            PathSegment::CubicTo { c1, c2, to } => write!(data, "C{} {} {} {} {} {}", n(c1.x), n(c1.y), n(c2.x), n(c2.y), n(to.x), n(to.y)),
++            PathSegment::QuadTo { c, to } => write!(data, "Q{} {} {} {}", n(c.x), n(c.y), n(to.x), n(to.y)),
++            PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => write!(data, "A{} {} {} {} {} {} {}", n(*rx), n(*ry), n(*x_rotation), u8::from(*large_arc), u8::from(*sweep), n(to.x), n(to.y)),
++            PathSegment::Close => write!(data, "Z"),
++        };
++    }
++    (drawn > 0).then_some(data)
++}
++
++fn matrix_of(transform: &SemioTransform) -> [f64; 6] {
++    let angle = 2.0 * transform.rotation.z.atan2(transform.rotation.w);
++    let (sin, cos) = angle.sin_cos();
++    [cos * transform.scale.x, sin * transform.scale.x, -sin * transform.scale.y, cos * transform.scale.y, transform.translation.x, transform.translation.y]
++}
++
++fn rgba(color: SemioRgba) -> [f64; 4] {
++    [color.r, color.g, color.b, color.a].map(|channel| f64::from(channel).clamp(0.0, 1.0))
++}
++
++fn gradient_of(gradient: &DrawGradient, digits: i32, notices: &mut Vec<Notice>) -> String {
++    let DrawingTextAffine { a, b, c, d, e, f } = gradient.transform.unwrap_or(DrawingTextAffine { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 });
++    let similar = |x: f64, y: f64| (x - y).abs() <= 1e-6 * (x.abs() + y.abs()).max(1.0);
++    if !((similar(a, d) && similar(b, -c)) || (similar(a, -d) && similar(b, c))) {
++        note(notices, "gradient-approximated", "A skewed or unevenly scaled gradient is approximated.", "Ein geneigter oder ungleich skalierter Verlauf wird angenähert.");
++    }
++    let at = |x: f64, y: f64| [a * x + c * y + e, b * x + d * y + f];
++    let [x1, y1] = at(gradient.start.x, gradient.start.y);
++    let geometry = match gradient.kind {
++        DrawGradientKind::Linear => {
++            let [x2, y2] = at(gradient.end.x, gradient.end.y);
++            format!("\"linear\":{}", numbers(&[x1, y1, x2, y2], digits))
++        }
++        DrawGradientKind::Radial => format!("\"radial\":{}", numbers(&[x1, y1, gradient.radius * (a * d - b * c).abs().sqrt()], digits)),
++    };
++    let stops: Vec<String> = gradient.stops.iter().map(|stop| { let [r, g, b, alpha] = rgba(stop.color); numbers(&[stop.offset, r, g, b, alpha], digits) }).collect();
++    format!("{{{geometry},\"stops\":[{}]}}", stops.join(","))
++}
++
++/// 🖌️ The paint members of one path or text node, each with its leading comma.
++fn paint_of(style: Option<&DrawStyle>, text: bool, outline: Option<f64>, digits: i32, notices: &mut Vec<Notice>) -> String {
++    let mut out = String::new();
++    let Some(style) = style else {
++        match outline.filter(|_| !text) {
++            Some(width) => {
++                note(notices, "default-outline", "The file states no paint: lines are drawn thin and black.", "Die Datei nennt keine Darstellung: Linien werden dünn und schwarz gezeichnet.");
++                let _ = write!(out, ",\"stroke\":{{\"color\":[0,0,0,1],\"width\":{}}}", number(width, digits));
++            }
++            None => out.push_str(",\"fill\":{\"color\":[0,0,0,1]}"),
++        }
++        return out;
++    };
++    let paint = style.paint.clone().unwrap_or_default();
++    if let Some(gradient) = &paint.gradient {
++        let _ = write!(out, ",\"fill\":{}", gradient_of(gradient, digits, notices));
++    } else if let Some(fill) = style.fill {
++        let _ = write!(out, ",\"fill\":{{\"color\":{}}}", numbers(&rgba(fill), digits));
++    }
++    match paint.fill_rule {
++        Some(DrawFillRule::Evenodd) => out.push_str(",\"rule\":\"evenodd\""),
++        Some(DrawFillRule::Nonzero) => out.push_str(",\"rule\":\"nonzero\""),
++        None => {}
++    }
++    if let Some(color) = style.stroke {
++        let width = style.stroke_width.unwrap_or(1.0).max(0.0);
++        let _ = write!(out, ",\"stroke\":{{\"color\":{},\"width\":{}", numbers(&rgba(color), digits), number(width, digits));
++        match paint.cap {
++            Some(DrawLineCap::Round) => out.push_str(",\"cap\":\"round\""),
++            Some(DrawLineCap::Square) => out.push_str(",\"cap\":\"square\""),
++            _ => {}
++        }
++        match paint.join {
++            Some(DrawLineJoin::Round) => out.push_str(",\"join\":\"round\""),
++            Some(DrawLineJoin::Bevel) => out.push_str(",\"join\":\"bevel\""),
++            _ => {}
++        }
++        if let Some(miter) = paint.miter_limit.filter(|miter| *miter != 4.0) {
++            let _ = write!(out, ",\"miter\":{}", number(miter.max(1.0), digits));
++        }
++        if paint.dash.iter().any(|length| *length > 0.0) {
++            let _ = write!(out, ",\"dash\":{}", numbers(&paint.dash.iter().map(|length| length.max(0.0)).collect::<Vec<_>>(), digits));
++        }
++        out.push('}');
++    }
++    if let Some(opacity) = style.opacity {
++        let _ = write!(out, ",\"opacity\":{}", number(f64::from(opacity).clamp(0.0, 1.0), digits));
++    }
++    if let Some(data) = path_data(&paint.clip, digits) {
++        let _ = write!(out, ",\"clip\":{}", quoted(&data));
++    }
++    out
++}
++
++/// 🔠️ The size and family a text is painted with.
++fn lettering(metadata: Option<&DrawingSourceTextMetadata>, notices: &mut Vec<Notice>) -> (f64, &'static str) {
++    let stated = metadata.and_then(|metadata| metadata.family.as_ref());
++    let family = stated.and_then(|stated| FAMILIES.into_iter().find(|family| *family == stated.as_str()));
++    if stated.is_some() && family.is_none() {
++        note(notices, "font-substituted", "A font is replaced by Anta.", "Eine Schrift wird durch Anta ersetzt.");
++    }
++    let size = metadata.and_then(|metadata| metadata.size.as_ref()).map(|size| {
++        size.as_unitless().or_else(|| size.as_expression().and_then(|text| text.trim().trim_end_matches("px").parse().ok())).unwrap_or_else(|| {
++            note(notices, "text-size-defaulted", "A text size that is no number is read as 16.", "Eine Schriftgröße, die keine Zahl ist, wird als 16 gelesen.");
++            16.0
++        })
++    });
++    (size.unwrap_or(16.0), family.unwrap_or("Anta"))
++}
++
++/// 🧭️ The longest prefix of `line` within `bytes` bytes.
++fn clipped(line: &str, bytes: usize) -> &str {
++    let mut end = line.len().min(bytes);
++    while !line.is_char_boundary(end) {
++        end -= 1;
++    }
++    &line[..end]
++}
++
++/// 📐️ The bytes `text` takes in an evaluation request.
++fn wire(text: &str) -> usize {
++    text.len() + 3 * text.bytes().filter(|byte| matches!(byte, b'"' | b'\\')).count()
++}
++
++/// 📤️ The scene of one drawing, written node by node into parts.
++struct SceneWriter {
++    out: String,
++    parts: Vec<String>,
++    wire: usize,
++    painted: bool,
++    oversized: usize,
++    stack: Vec<(std::vec::IntoIter<DrawNode>, String)>,
++    styles: BTreeMap<String, DrawStyle>,
++    outline: Option<f64>,
++    digits: i32,
++    total: usize,
++    written: usize,
++}
++
++fn count(node: &DrawNode) -> usize {
++    match node {
++        DrawNode::Group { children, .. } => 1 + children.iter().map(count).sum::<usize>(),
++        _ => 1,
++    }
++}
++
++impl SceneWriter {
++    fn new(drawing: SemioDrawingSnapshot, cad: bool, digits: i32, notices: &mut Vec<Notice>) -> Self {
++        let mut roots = Vec::new();
++        for layer in drawing.layers {
++            if layer.visible {
++                roots.push(layer.root);
++            } else {
++                note(notices, "hidden-layer", "Hidden layers are left out.", "Ausgeblendete Ebenen werden weggelassen.");
++            }
++        }
++        let extent = drawing.canvas.width.max(drawing.canvas.height);
++        let outline = cad.then(|| if extent.is_finite() && extent > 0.0 { extent / 500.0 } else { 1.0 });
++        let total = roots.iter().map(count).sum();
++        let styles = drawing.styles.into_iter().map(|style| (style.name.clone(), style)).collect();
++        let mut writer = Self { out: SCENE_OPEN.into(), parts: Vec::new(), wire: wire(SCENE_OPEN), painted: false, oversized: 0, stack: vec![(roots.into_iter(), "]}".into())], styles, outline, digits, total, written: 0 };
++        if let Some(background) = drawing.canvas.background {
++            let (w, h) = (number(drawing.canvas.width, digits), number(drawing.canvas.height, digits));
++            writer.shape(&format!("{{\"path\":\"M0 0L{w} 0L{w} {h}L0 {h}Z\",\"fill\":{{\"color\":{}}}}}", numbers(&rgba(background), digits)));
++        }
++        writer
++    }
++
++    fn append(&mut self, item: &str) {
++        if !self.out.ends_with('[') {
++            self.out.push(',');
++            self.wire += 1;
++        }
++        self.out.push_str(item);
++        self.wire += wire(item);
++    }
++
++    fn closing(&self) -> usize {
++        self.stack.iter().map(|(_, close)| wire(close)).sum()
++    }
++
++    /// ✂️ Appends one shape, first starting a new part when this one is full.
++    fn shape(&mut self, item: &str) {
++        let needed = wire(item) + 1 + self.closing();
++        if self.painted && self.wire + needed > PART_MAXIMUM_WIRE_BYTES {
++            let mut full = std::mem::replace(&mut self.out, SCENE_OPEN.into());
++            self.stack.iter().rev().for_each(|(_, close)| full.push_str(close));
++            self.parts.push(full);
++            (1..self.stack.len()).for_each(|_| self.out.push_str(GROUP_OPEN));
++            self.wire = wire(&self.out);
++        }
++        self.append(item);
++        self.painted = true;
++        let taken = self.wire + self.closing();
++        if taken > PART_MAXIMUM_WIRE_BYTES {
++            self.oversized = self.oversized.max(taken);
++        }
++    }
++
++    fn bytes(&self) -> usize {
++        self.parts.iter().map(String::len).sum::<usize>() + self.out.len()
++    }
++
++    fn overflows(&self) -> bool {
++        self.oversized > 0 || self.parts.len() >= PARTS_MAXIMUM || self.bytes() > SCENE_MAXIMUM_BYTES
++    }
++
++    fn write(&mut self, node: DrawNode, notices: &mut Vec<Notice>) {
++        let digits = self.digits;
++        match node {
++            DrawNode::Group { transform, children } => {
++                self.append(GROUP_OPEN);
++                let matrix = matrix_of(&transform);
++                let close = if matrix == [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] { "]}".to_string() } else { format!("],\"matrix\":{}}}", numbers(&matrix, digits)) };
++                self.stack.push((children.into_iter(), close));
++            }
++            DrawNode::Path { segments, style } => {
++                let Some(data) = path_data(&segments, digits) else { return };
++                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), false, self.outline, digits, notices);
++                self.shape(&format!("{{\"path\":{}{paint}}}", quoted(&data)));
++            }
++            DrawNode::Text { value, at, style, metadata } => {
++                let (size, family) = lettering(metadata.as_ref(), notices);
++                if !(size > 0.0 && size.is_finite() && at.x.is_finite() && at.y.is_finite()) {
++                    note(notices, "text-left-out", "A text without a position or size is left out.", "Ein Text ohne Position oder Größe wird weggelassen.");
++                    return;
++                }
++                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), true, self.outline, digits, notices);
++                let matrix = metadata.and_then(|metadata| metadata.transform).map_or_else(String::new, |m| format!(",\"matrix\":{}", numbers(&[m.a, m.b, m.c, m.d, m.e, m.f], digits)));
++                for (index, line) in value.lines().enumerate().filter(|(_, line)| !line.is_empty()) {
++                    let content = clipped(line, 4096);
++                    if content.len() < line.len() {
++                        note(notices, "text-shortened", "A very long line of text is shortened.", "Eine sehr lange Textzeile wird gekürzt.");
++                    }
++                    let y = at.y + index as f64 * size * 1.2;
++                    self.shape(&format!("{{\"text\":{},\"at\":{},\"size\":{},\"family\":{}{paint}{matrix}}}", quoted(content), numbers(&[at.x, y], digits), number(size, digits), quoted(family)));
++                }
++            }
++            DrawNode::Image { .. } => note(notices, "image-left-out", "Raster images are left out.", "Rasterbilder werden weggelassen."),
++        }
++    }
++
++    /// 🪜️ Writes at most [`STEP_NODES`] nodes; `true` once the scene is closed.
++    fn step(&mut self, notices: &mut Vec<Notice>) -> bool {
++        for _ in 0..STEP_NODES {
++            let Some((nodes, _)) = self.stack.last_mut() else { return true };
++            match nodes.next() {
++                Some(node) => {
++                    self.written += 1;
++                    self.write(node, notices);
++                }
++                None => {
++                    if let Some((_, close)) = self.stack.pop() {
++                        self.out.push_str(&close);
++                        self.wire += wire(&close);
++                    }
++                }
++            }
++        }
++        self.stack.is_empty()
++    }
++}
++
++/// 🚶️ One import, advanced step by step; dropping it cancels it.
++pub struct DrawingImport {
++    name: String,
++    payload: String,
++    attempt: usize,
++    writer: Option<SceneWriter>,
++    notices: Vec<Notice>,
++}
++
++impl DrawingImport {
++    pub fn new(name: &str, payload: &str) -> Self {
++        Self { name: name.into(), payload: payload.into(), attempt: 0, writer: None, notices: Vec::new() }
++    }
++
++    /// 📊️ Nodes written and nodes of the drawing; both zero while the file is being read.
++    pub fn progress(&self) -> (usize, usize) {
++        self.writer.as_ref().map_or((0, 0), |writer| (writer.written, writer.total))
++    }
++
++    /// 🪜️ One step: reads the file whole, or writes some nodes; the scene parts and their adjustments once complete.
++    pub fn step(&mut self) -> Result<Option<Noticed<Vec<String>>>, DrawingImportRefusal> {
++        let Some(writer) = self.writer.as_mut() else {
++            let (drawing, notices, cad) = read(&self.name, &self.payload)?;
++            self.notices = notices;
++            if self.attempt > 0 {
++                note(&mut self.notices, "precision-reduced", "Coordinates are rounded so the drawing fits into the document.", "Koordinaten werden gerundet, damit die Zeichnung in das Dokument passt.");
++            }
++            self.writer = Some(SceneWriter::new(drawing, cad, DIGITS[self.attempt], &mut self.notices));
++            return Ok(None);
++        };
++        let done = writer.step(&mut self.notices);
++        if self.attempt + 1 < DIGITS.len() && writer.overflows() {
++            self.writer = None;
++            self.attempt += 1;
++            return Ok(None);
++        }
++        if !done {
++            return Ok(None);
++        }
++        let mut parts = std::mem::take(&mut writer.parts);
++        if writer.painted {
++            parts.push(std::mem::take(&mut writer.out));
++        }
++        if parts.is_empty() {
++            return Err(DrawingImportRefusal::Empty);
++        }
++        if writer.oversized > 0 {
++            return Err(DrawingImportRefusal::ShapeTooLarge { shape_bytes: writer.oversized });
++        }
++        let scene_bytes = parts.iter().map(String::len).sum();
++        if parts.len() > PARTS_MAXIMUM || scene_bytes > SCENE_MAXIMUM_BYTES {
++            return Err(DrawingImportRefusal::TooLarge { scene_bytes, parts: parts.len() });
++        }
++        if parts.len() > 1 {
++            note(&mut self.notices, "split", "A large drawing is added as several sources. Combining all of them again may be more than one evaluation takes.", "Eine große Zeichnung wird als mehrere Quellen eingefügt. Alle wieder zusammenzuführen kann mehr sein, als eine Auswertung aufnimmt.");
++        }
++        Ok(Some(Noticed { value: parts, notices: std::mem::take(&mut self.notices) }))
++    }
++}
++
++/// 🌱️ The leaves that add `scenes` to the graph as sources below what is there: per part the note, the node painting it,
++/// the wire.
++pub fn drawing_source_leaves(graph: &FlowHostSnapshot, scenes: Vec<String>) -> Vec<Generation2dMutation> {
++    let taken = |id: &str| graph.widgets.iter().any(|widget| widget_id(widget) == id);
++    let top = graph.layout.iter().map(|(_, layout)| layout.y + 160.0).fold(120.0, f64::max);
++    let mut leaves = Vec::with_capacity(scenes.len() * 5);
++    let mut index = 0usize;
++    for (part, scene) in scenes.into_iter().enumerate() {
++        index += 1;
++        while taken(&format!("drawing-file-{index}")) || taken(&format!("drawing-{index}")) {
++            index += 1;
++        }
++        let (file, painted) = (format!("drawing-file-{index}"), format!("drawing-{index}"));
++        let (at, y) = (graph.widgets.len() + 2 * part, top + 160.0 * part as f64);
++        let note = Widget::InputNote { id: file.clone(), text: scene };
++        let node = Widget::Neuron { id: painted.clone(), neuron_kind: "draw.io.scene".into(), params: semio_os_flow::neural::Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true };
++        let wire = SynapseSpec { id: format!("{file}-{painted}"), from: file.clone(), to: painted.clone(), from_port: "text".into(), to_port: "scene".into() };
++        leaves.extend([create_widget(at, note), create_widget(at + 1, node), move_widget(file, WidgetLayout { x: 120.0, y }), move_widget(painted, WidgetLayout { x: 420.0, y }), connect_synapse(graph.synapses.len() + part, wire)]);
++    }
++    leaves
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -35,6 +35,12 @@
+ semio-s-artifact-procedural-2d-io-text = { workspace = true }
+ semio-s-artifact-procedural-2d-model = { workspace = true }
+ semio-s-artifact-procedural-2d-mutations = { workspace = true }
++semio-s-artifact-procedural-2d-mut-widgets = { workspace = true }
++semio-s-artifact-procedural-2d-mut-synapses = { workspace = true }
++semio-framework-artifact-flow-flow = { workspace = true }
++semio-s-artifact-stdio-dxf = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🖋️dxf/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-semio-drawing-import = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-semio-drawing-pdf-import = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+@@ -51,5 +57,9 @@
+ path = "../../🧪️tests/📨️drawing-readback/🦀️.rs"
+ 
+ [[test]]
++name = "drawing-import"
++path = "../../🧪️tests/📥️drawing-import/🦀️.rs"
++
++[[test]]
+ name = "edited-svg"
+ path = "../../🧪️tests/🖼️edited-svg/🦀️.rs"
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+@@ -444,6 +444,8 @@
+ 
+ #[path = "."]
+ pub mod import {
++    #[path = "📥️import/🖊️drawing/🦀️.rs"]
++    pub mod drawing;
+     #[path = "."]
+     pub mod deserializers {
+         #[path = "."]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📥️drawing-import/🔣️.json
+@@ -0,0 +1,52 @@
++[
++  {
++    "name": "shapes.svg",
++    "head": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">",
++    "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect x=\"10\" y=\"10\" width=\"30\" height=\"20\" fill=\"#f00\"/><g transform=\"translate(50 10)\"><path d=\"M0 0L40 0L40 40Z\" fill=\"#00f\" fill-opacity=\"0.5\"/></g><circle cx=\"30\" cy=\"70\" r=\"20\" fill=\"none\" stroke=\"#000\" stroke-width=\"3\" stroke-dasharray=\"8 4\"/></svg>",
++    "notices": []
++  },
++  {
++    "name": "paint.svg",
++    "head": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\">",
++    "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"100\" y2=\"0\"><stop offset=\"0\" stop-color=\"#f00\"/><stop offset=\"1\" stop-color=\"#00f\"/></linearGradient><clipPath id=\"c\"><rect x=\"0\" y=\"0\" width=\"60\" height=\"100\"/></clipPath></defs><path d=\"M10 10h80v30h-80z\" fill=\"url(#g)\" clip-path=\"url(#c)\"/><path fill-rule=\"evenodd\" d=\"M10 50h40v40h-40zM20 60h20v20h-20z\" fill=\"#080\"/></svg>",
++    "notices": []
++  },
++  {
++    "name": "plan.dxf",
++    "content": "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n10\n21\n10\n0\nCIRCLE\n8\n0\n10\n5\n20\n5\n40\n2\n0\nINSERT\n8\n0\n2\nblock\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n",
++    "notices": [
++      "import.drawing.dxf-entities-left-out",
++      "import.drawing.default-outline"
++    ],
++    "paths": [
++      "M0 10L10 0",
++      "M7 5A2 2 0 1 1 3 5A2 2 0 1 1 7 5Z"
++    ]
++  },
++  {
++    "name": "curves.dxf",
++    "content": "0\nSECTION\n2\nENTITIES\n0\nELLIPSE\n8\n0\n10\n5\n20\n5\n11\n4\n21\n0\n40\n0.5\n41\n0\n42\n6.283185307179586\n0\nSPLINE\n8\n0\n70\n8\n71\n3\n72\n8\n73\n4\n40\n0\n40\n0\n40\n0\n40\n0\n40\n1\n40\n1\n40\n1\n40\n1\n10\n0\n20\n0\n10\n0\n20\n10\n10\n10\n20\n10\n10\n10\n20\n0\n0\nENDSEC\n0\nEOF\n",
++    "notices": [
++      "import.drawing.default-outline"
++    ],
++    "paths": [
++      "M9 5A4 2 0 0 0 1 5A4 2 0 0 0 9 5Z",
++      "M0 10C0 0 10 0 10 10"
++    ]
++  },
++  {
++    "name": "notes.txt",
++    "content": "hello",
++    "refuses": "generation2d.import.format"
++  },
++  {
++    "name": "empty.svg",
++    "content": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"></svg>",
++    "refuses": "generation2d.import.empty"
++  },
++  {
++    "name": "broken.svg",
++    "content": "<svg",
++    "refuses": "generation2d.import.unreadable"
++  }
++]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📥️drawing-import/🦀️.rs
+@@ -0,0 +1,203 @@
++//! 📥️ Law: an imported file becomes one source of the graph that `draw.io.scene` paints, undo removes it, and for SVG resvg
++//! paints the imported scene like the file itself.
++//!
++//! @see https://www.w3.org/TR/SVG11/
++
++use neural_engine::{Atom, ColdOwner, Dictionary, Value};
++use resvg::{tiny_skia, usvg};
++use semio_framework_pack_json::{parse, JsonMemberPolicy, Value as Json};
++use semio_s_artifact_procedural_2d_io::import::drawing::{drawing_source_leaves, DrawingImport, DrawingImportRefusal, PART_MAXIMUM_WIRE_BYTES};
++use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++use semio_s_artifact_procedural_2d_mutations::central_apply::apply_generation2d_mutation;
++use semio_s_artifact_procedural_2d_mutations::inverse_generation2d_mutation;
++use std::fmt::Write;
++
++const CASES: &str = include_str!("🔣️.json");
++
++fn list(value: Option<&Json>) -> &[Json] {
++    value.and_then(Json::as_array).map(|items| &items[..]).unwrap_or_default()
++}
++
++fn text<'a>(value: &'a Json, key: &str) -> Option<&'a str> {
++    value.get(key).and_then(Json::as_str)
++}
++
++fn import(name: &str, payload: &str) -> Result<(Vec<String>, Vec<String>), DrawingImportRefusal> {
++    let mut job = DrawingImport::new(name, payload);
++    for _ in 0..10_000 {
++        if let Some(done) = job.step()? {
++            return Ok((done.value, done.notices.iter().map(|notice| notice.code.0.clone()).collect()));
++        }
++    }
++    panic!("{name}: the import never ends");
++}
++
++fn joined(value: Option<&Json>) -> String {
++    list(value).iter().map(|number| number.as_f64().expect("number").to_string()).collect::<Vec<_>>().join(",")
++}
++
++fn color(value: Option<&Json>) -> (String, f64) {
++    let channels: Vec<f64> = list(value).iter().map(|channel| channel.as_f64().expect("channel")).collect();
++    let byte = |channel: f64| (channel * 255.0).round() as u8;
++    (format!("#{:02x}{:02x}{:02x}", byte(channels[0]), byte(channels[1]), byte(channels[2])), channels[3])
++}
++
++/// 🖌️ One scene node in SVG, by the meaning its schema gives it.
++fn paint(node: &Json, out: &mut String, serial: &mut usize) {
++    let matrix = node.get("matrix").map(|matrix| format!(r#" transform="matrix({})""#, joined(Some(matrix)))).unwrap_or_default();
++    if let Some(children) = node.get("group") {
++        let _ = write!(out, "<g{matrix}>");
++        list(Some(children)).iter().for_each(|child| paint(child, out, serial));
++        out.push_str("</g>");
++        return;
++    }
++    *serial += 1;
++    let mut attributes = format!(r#" d="{}"{matrix}"#, text(node, "path").expect("path"));
++    match node.get("fill") {
++        None => attributes.push_str(r#" fill="none""#),
++        Some(fill) if fill.get("color").is_some() => {
++            let (hex, alpha) = color(fill.get("color"));
++            let _ = write!(attributes, r#" fill="{hex}" fill-opacity="{alpha}""#);
++        }
++        Some(fill) => {
++            let line = list(fill.get("linear")).iter().map(|number| number.as_f64().expect("number")).collect::<Vec<_>>();
++            let _ = write!(out, r#"<linearGradient id="f{serial}" gradientUnits="userSpaceOnUse" x1="{}" y1="{}" x2="{}" y2="{}">"#, line[0], line[1], line[2], line[3]);
++            for stop in list(fill.get("stops")) {
++                let parts = list(Some(stop));
++                let (hex, alpha) = color(Some(&Json::Array(parts[1..].to_vec())));
++                let _ = write!(out, r#"<stop offset="{}" stop-color="{hex}" stop-opacity="{alpha}"/>"#, parts[0].as_f64().expect("offset"));
++            }
++            out.push_str("</linearGradient>");
++            let _ = write!(attributes, r#" fill="url(#f{serial})""#);
++        }
++    }
++    if let Some(rule) = text(node, "rule") {
++        let _ = write!(attributes, r#" fill-rule="{rule}""#);
++    }
++    if let Some(stroke) = node.get("stroke") {
++        let (hex, alpha) = color(stroke.get("color"));
++        let _ = write!(attributes, r#" stroke="{hex}" stroke-opacity="{alpha}" stroke-width="{}""#, stroke.get("width").and_then(Json::as_f64).expect("width"));
++        if stroke.get("dash").is_some() {
++            let _ = write!(attributes, r#" stroke-dasharray="{}""#, joined(stroke.get("dash")));
++        }
++    }
++    if let Some(opacity) = node.get("opacity").and_then(Json::as_f64) {
++        let _ = write!(attributes, r#" opacity="{opacity}""#);
++    }
++    if let Some(clip) = text(node, "clip") {
++        let _ = write!(out, r#"<clipPath id="c{serial}"><path d="{clip}"/></clipPath>"#);
++        let _ = write!(attributes, r#" clip-path="url(#c{serial})""#);
++    }
++    let _ = write!(out, "<path{attributes}/>");
++}
++
++fn raster(svg: &str) -> tiny_skia::Pixmap {
++    let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).unwrap_or_else(|error| panic!("resvg refuses the document: {error}: {svg}"));
++    let size = tree.size();
++    let mut pixmap = tiny_skia::Pixmap::new(size.width().ceil() as u32, size.height().ceil() as u32).expect("pixmap");
++    resvg::render(&tree, tiny_skia::Transform::identity(), &mut pixmap.as_mut());
++    pixmap
++}
++
++fn evaluates(name: &str, scene: &str) {
++    let registry = ColdOwner::new(semio_s_plugin_flow_draw::module_registry());
++    let input = Dictionary::new().insert("scene", Value::Dictionary(Dictionary::with_schema("text").insert("value", Value::Atom(Atom::String(scene.to_string())))));
++    let output = registry.dispatch_cold("draw.io.scene", input).map(ColdOwner::into_inner).unwrap_or_else(|error| panic!("{name}: {error}"));
++    assert!(output.get("draw.drawing").is_some(), "{name}");
++}
++
++fn lands_and_undoes(name: &str, scenes: Vec<String>) {
++    let parts = scenes.len();
++    let mut document = Generation2dSnapshot::default();
++    let before = document.clone();
++    let mut inverses = Vec::new();
++    for leaf in drawing_source_leaves(&before.host_snapshot, scenes) {
++        inverses.push(inverse_generation2d_mutation(&document, &leaf).expect("inverse"));
++        apply_generation2d_mutation(&mut document, &leaf).unwrap_or_else(|refused| panic!("{name}: {refused:?}"));
++    }
++    assert_eq!((document.host_snapshot.widgets.len(), document.host_snapshot.synapses.len()), (before.host_snapshot.widgets.len() + 2 * parts, before.host_snapshot.synapses.len() + parts), "{name}");
++    for leaves in inverses.into_iter().rev() {
++        for leaf in leaves {
++            apply_generation2d_mutation(&mut document, &leaf).unwrap_or_else(|refused| panic!("{name}: {refused:?}"));
++        }
++    }
++    assert_eq!((document.host_snapshot.widgets.len(), document.host_snapshot.synapses.len()), (before.host_snapshot.widgets.len(), before.host_snapshot.synapses.len()), "{name}: undo");
++    document.retire_cold();
++    before.retire_cold();
++}
++
++#[test]
++fn imported_files_become_painted_undoable_sources() {
++    let cases = parse(CASES, JsonMemberPolicy::Reject).expect("cases");
++    for case in list(Some(&cases)) {
++        let name = text(case, "name").expect("name");
++        let content = text(case, "content").expect("content");
++        let transferred = format!("data:application/octet-stream;base64,{}", semio_framework_io_base64::base64_standard_encode(content.as_bytes()));
++        for payload in [content, transferred.as_str()] {
++            match (import(name, payload), text(case, "refuses")) {
++                (Err(refusal), Some(code)) => assert_eq!(refusal.code(), code, "{name}"),
++                (Err(refusal), None) => panic!("{name}: {refusal}"),
++                (Ok(_), Some(code)) => panic!("{name}: should refuse with {code}"),
++                (Ok((scenes, notices)), None) => {
++                    let expected: Vec<&str> = list(case.get("notices")).iter().filter_map(Json::as_str).collect();
++                    assert_eq!(notices, expected, "{name}");
++                    assert_eq!(scenes.len(), 1, "{name}");
++                    let scene = scenes[0].as_str();
++                    evaluates(name, scene);
++                    let value = parse(scene, JsonMemberPolicy::Reject).expect("scene");
++                    for path in list(case.get("paths")).iter().filter_map(Json::as_str) {
++                        assert!(scene.contains(&format!("\"{path}\"")), "{name}: {path} is missing in {scene}");
++                    }
++                    if let Some(head) = text(case, "head") {
++                        let mut body = String::new();
++                        let mut serial = 0;
++                        list(value.get("nodes")).iter().for_each(|node| paint(node, &mut body, &mut serial));
++                        let (source, painted) = (raster(content), raster(&format!("{head}{body}</svg>")));
++                        let covered = source.data().chunks(4).filter(|pixel| pixel[3] > 0).count();
++                        let differing = source.data().chunks(4).zip(painted.data().chunks(4)).filter(|(left, right)| left.iter().zip(right.iter()).any(|(a, b)| a.abs_diff(*b) > 48)).count();
++                        assert!(covered > 0 && differing <= covered / 100 + 4, "{name}: {differing} of {covered} pixels differ: {scene}");
++                    }
++                    lands_and_undoes(name, scenes);
++                }
++            }
++        }
++    }
++}
++
++#[test]
++fn a_large_drawing_is_split_into_parts_one_evaluation_takes() {
++    let shapes = 1_000;
++    let rects: String = (0..shapes).map(|at| format!(r##"<rect x="{at}" y="1" width="1" height="1" fill="#000"/>"##)).collect();
++    let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="10"><!--{}--><g transform="translate(1 2)">{rects}</g></svg>"#, "x".repeat(300_000));
++    let (scenes, notices) = import("large.svg", &svg).expect("import");
++    assert!(scenes.len() > 1);
++    assert!(notices.iter().any(|code| code == "import.drawing.split"), "{notices:?}");
++    assert_eq!(scenes.iter().map(|scene| scene.matches("\"path\":").count()).sum::<usize>(), shapes);
++    for scene in &scenes {
++        let escaped = scene.bytes().filter(|byte| matches!(byte, b'"' | b'\\')).count();
++        assert!(scene.len() + 3 * escaped <= PART_MAXIMUM_WIRE_BYTES);
++        evaluates("large.svg", scene);
++    }
++    lands_and_undoes("large.svg", scenes);
++}
++
++#[test]
++fn a_drawing_over_a_limit_is_refused_with_its_size_the_limit_and_the_reason() {
++    let svg = |body: String| format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="10">{body}</svg>"#);
++    let rects = svg((0..4_000).map(|at| format!(r##"<rect x="{at}" y="1" width="1" height="1" fill="#000"/>"##)).collect());
++    let line: String = (1..8_000).map(|at| format!("L{at} {}", at % 7)).collect();
++    let path = svg(format!(r##"<path d="M0 0{line}" fill="#000"/>"##));
++    for (source, facts) in [(rects, ["96 KiB", "graph nodes", "Graphknoten"]), (path, ["30 KiB", "evaluation request", "Auswertungsanfrage"])] {
++        let refusal = import("over.svg", &source).expect_err("over the limit");
++        assert_eq!(refusal.code(), "generation2d.import.size");
++        let text = refusal.to_string();
++        let needed = match refusal {
++            DrawingImportRefusal::TooLarge { scene_bytes, .. } => scene_bytes,
++            DrawingImportRefusal::ShapeTooLarge { shape_bytes } => shape_bytes,
++            other => panic!("{other}"),
++        };
++        let needed = format!("{} KiB", needed.div_ceil(1024));
++        assert_eq!(text.matches(&needed).count(), 2, "{text}");
++        assert!(facts.iter().all(|fact| text.contains(fact)), "{text}");
++    }
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations/🔣️.json
+@@ -2533,6 +2533,30 @@
+     "group": {
+       "en": "Inspect",
+       "de": "Untersuchen"
++    }
++  },
++  "draw.io.scene": {
++    "name": {
++      "en": "Imported Drawing",
++      "de": "Importierte Zeichnung"
++    },
++    "summary": {
++      "en": "Drawing read from an imported file",
++      "de": "Aus einer Datei eingelesene Zeichnung"
++    },
++    "channels": {
++      "scene": {
++        "en": "Scene",
++        "de": "Szene"
++      },
++      "draw.drawing": {
++        "en": "Drawing",
++        "de": "Zeichnung"
++      }
++    },
++    "group": {
++      "en": "Import",
++      "de": "Import"
+     }
+   },
+   "draw.export.svg": {
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📥️import/🦀️.rs
+@@ -0,0 +1,137 @@
++//! 📥️ The operator that paints a drawing read from a file: its `scene` input holds the nodes the importing editor wrote.
++//!
++//! @see 🧬️schema/🔣️.json
++
++use super::direct::direct_operator;
++use super::geometry;
++use super::values::*;
++use flow_extension_sdk::authoring::read_text;
++use flow_extension_sdk::{Affine2D, DrawingFontFamily, DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
++use neural_engine::EvalError;
++use semio_framework_pack_json::{JsonMemberPolicy, Value as Json};
++
++/// 🪆️ Deepest group nesting a scene may hold.
++const MAXIMUM_DEPTH: usize = 64;
++
++fn invalid() -> EvalError {
++    refuse("this is no imported drawing", "dies ist keine importierte Zeichnung")
++}
++
++fn numbers_of<const N: usize>(value: Option<&Json>) -> Result<[f64; N], EvalError> {
++    let items = value.and_then(Json::as_array).filter(|items| items.len() == N).ok_or_else(invalid)?;
++    let mut out = [0.0; N];
++    for (slot, item) in out.iter_mut().zip(items.iter()) {
++        *slot = item.as_f64().filter(|number| number.is_finite()).ok_or_else(invalid)?;
++    }
++    Ok(out)
++}
++
++fn stops_of(paint: &Json) -> Result<Vec<GradientStop>, EvalError> {
++    paint.get("stops").and_then(Json::as_array).ok_or_else(invalid)?.iter().map(|stop| numbers_of::<5>(Some(stop)).map(|[offset, r, g, b, a]| GradientStop { offset, color: [r, g, b, a] })).collect()
++}
++
++fn fill_of(paint: &Json) -> Result<FillStyle, EvalError> {
++    if paint.get("color").is_some() {
++        return Ok(FillStyle::Solid { color: numbers_of(paint.get("color"))? });
++    }
++    if paint.get("linear").is_some() {
++        let [x1, y1, x2, y2] = numbers_of(paint.get("linear"))?;
++        return Ok(FillStyle::LinearGradient { x1, y1, x2, y2, stops: stops_of(paint)? });
++    }
++    let [cx, cy, r] = numbers_of(paint.get("radial"))?;
++    Ok(FillStyle::RadialGradient { cx, cy, r, stops: stops_of(paint)? })
++}
++
++fn stroke_of(stroke: &Json) -> Result<StrokeStyle, EvalError> {
++    let word = |key: &str| stroke.get(key).and_then(Json::as_str);
++    Ok(StrokeStyle {
++        color: numbers_of(stroke.get("color"))?,
++        width: stroke.get("width").and_then(Json::as_f64).filter(|width| width.is_finite() && *width >= 0.0).ok_or_else(invalid)?,
++        cap: match word("cap") { Some("round") => LineCap::Round, Some("square") => LineCap::Square, _ => LineCap::Butt },
++        join: match word("join") { Some("round") => LineJoin::Round, Some("bevel") => LineJoin::Bevel, _ => LineJoin::Miter },
++        dash: stroke.get("dash").and_then(Json::as_array).map(|dash| dash.iter().map(|length| length.as_f64().filter(|length| length.is_finite() && *length >= 0.0).ok_or_else(invalid)).collect::<Result<Vec<_>, _>>()).transpose()?.unwrap_or_default(),
++    })
++}
++
++fn outline(store: &mut DrawingStore, data: &str) -> Result<DrawingHandle, EvalError> {
++    let segments = geometry::parse_svg_path(data).map_err(EvalError::InvalidInput)?;
++    store.path(&segments).map_err(kernel)
++}
++
++fn styled(store: &mut DrawingStore, mut handle: DrawingHandle, node: &Json) -> Result<DrawingHandle, EvalError> {
++    if let Some(paint) = node.get("fill") {
++        handle = store.set_fill(&handle, fill_of(paint)?).map_err(kernel)?;
++    }
++    match node.get("rule").and_then(Json::as_str) {
++        Some("evenodd") => handle = store.set_fill_rule(&handle, FillRule::Evenodd).map_err(kernel)?,
++        Some("nonzero") => handle = store.set_fill_rule(&handle, FillRule::Nonzero).map_err(kernel)?,
++        _ => {}
++    }
++    if let Some(stroke) = node.get("stroke") {
++        handle = store.set_stroke(&handle, stroke_of(stroke)?).map_err(kernel)?;
++        if let Some(miter) = stroke.get("miter").and_then(Json::as_f64) {
++            handle = store.set_miter_limit(&handle, Some(miter.max(1.0))).map_err(kernel)?;
++        }
++    }
++    if let Some(opacity) = node.get("opacity").and_then(Json::as_f64) {
++        handle = store.set_opacity(&handle, opacity.clamp(0.0, 1.0)).map_err(kernel)?;
++    }
++    if let Some(data) = node.get("clip").and_then(Json::as_str) {
++        let clip = outline(store, data)?;
++        handle = store.apply_clip(&handle, &clip).map_err(kernel)?;
++    }
++    Ok(handle)
++}
++
++fn node_of(store: &mut DrawingStore, node: &Json, depth: usize) -> Result<Option<DrawingHandle>, EvalError> {
++    let handle = if let Some(children) = node.get("group").and_then(Json::as_array) {
++        if depth >= MAXIMUM_DEPTH {
++            return Err(invalid());
++        }
++        let mut handles = Vec::with_capacity(children.len());
++        for child in children.iter() {
++            handles.extend(node_of(store, child, depth + 1)?);
++        }
++        if handles.is_empty() {
++            return Ok(None);
++        }
++        store.group(&handles).map_err(kernel)?
++    } else if let Some(data) = node.get("path").and_then(Json::as_str) {
++        let path = outline(store, data)?;
++        styled(store, path, node)?
++    } else {
++        let content = node.get("text").and_then(Json::as_str).ok_or_else(invalid)?;
++        let [x, y] = numbers_of(node.get("at"))?;
++        let size = node.get("size").and_then(Json::as_f64).ok_or_else(invalid)?;
++        let family = node.get("family").and_then(Json::as_str).and_then(DrawingFontFamily::parse).ok_or_else(invalid)?;
++        let text = store.text(x, y, content, size, family).map_err(kernel)?;
++        styled(store, text, node)?
++    };
++    match node.get("matrix") {
++        Some(matrix) => store.transform(&handle, Affine2D(numbers_of(Some(matrix))?)).map(Some).map_err(kernel),
++        None => Ok(Some(handle)),
++    }
++}
++
++direct_operator!(
++    /// 📥️ Drawing read from an imported file.
++    ImportScene, |input| {
++        let scene = semio_framework_pack_json::parse(read_text(input, "scene")?, JsonMemberPolicy::Reject).map_err(|_| invalid())?;
++        if scene.get("drawing").and_then(Json::as_f64) != Some(1.0) {
++            return Err(invalid());
++        }
++        let nodes = scene.get("nodes").and_then(Json::as_array).ok_or_else(invalid)?;
++        with_kernel(|store| {
++            let mut handles = Vec::with_capacity(nodes.len());
++            for node in nodes.iter() {
++                handles.extend(node_of(store, node, 0)?);
++            }
++            let handle = match handles.as_slice() {
++                [] => return Err(refuse("the imported drawing is empty", "die importierte Zeichnung ist leer")),
++                [only] => only.clone(),
++                _ => store.group(&handles).map_err(kernel)?,
++            };
++            emit(store, &handle, None)
++        })
++    }
++);
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📥️import/🧬️schema/🔣️.json
+@@ -0,0 +1,31 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "Imported drawing scene of draw.io.scene",
++  "type": "object",
++  "required": ["drawing", "nodes"],
++  "properties": { "drawing": { "const": 1 }, "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } } },
++  "$defs": {
++    "node": {
++      "oneOf": [
++        { "type": "object", "required": ["group"], "properties": { "group": { "type": "array", "items": { "$ref": "#/$defs/node" } }, "matrix": { "$ref": "#/$defs/matrix" } } },
++        { "type": "object", "required": ["path"], "properties": { "path": { "type": "string" }, "fill": { "$ref": "#/$defs/paint" }, "rule": { "enum": ["nonzero", "evenodd"] }, "stroke": { "$ref": "#/$defs/stroke" }, "opacity": { "type": "number" }, "clip": { "type": "string" } } },
++        { "type": "object", "required": ["text", "at", "size", "family"], "properties": { "text": { "type": "string" }, "at": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }, "size": { "type": "number", "exclusiveMinimum": 0 }, "family": { "enum": ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"] }, "fill": { "$ref": "#/$defs/paint" }, "stroke": { "$ref": "#/$defs/stroke" }, "opacity": { "type": "number" }, "clip": { "type": "string" }, "matrix": { "$ref": "#/$defs/matrix" } } }
++      ]
++    },
++    "matrix": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 },
++    "color": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 4, "maxItems": 4 },
++    "stops": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 5, "maxItems": 5 } },
++    "paint": {
++      "oneOf": [
++        { "type": "object", "required": ["color"], "properties": { "color": { "$ref": "#/$defs/color" } } },
++        { "type": "object", "required": ["linear", "stops"], "properties": { "linear": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "stops": { "$ref": "#/$defs/stops" } } },
++        { "type": "object", "required": ["radial", "stops"], "properties": { "radial": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 }, "stops": { "$ref": "#/$defs/stops" } } }
++      ]
++    },
++    "stroke": {
++      "type": "object",
++      "required": ["color", "width"],
++      "properties": { "color": { "$ref": "#/$defs/color" }, "width": { "type": "number", "minimum": 0 }, "cap": { "enum": ["butt", "round", "square"] }, "join": { "enum": ["miter", "round", "bevel"] }, "miter": { "type": "number", "minimum": 1 }, "dash": { "type": "array", "items": { "type": "number", "minimum": 0 } } }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
+@@ -24,8 +24,11 @@
+ mod label;
+ #[path = "🔍️inspect/🦀️.rs"]
+ mod inspect;
++#[path = "📥️import/🦀️.rs"]
++mod import;
+ 
+ use arrange::*;
++use import::*;
+ use inspect::*;
+ use label::*;
+ use paths::*;
+@@ -135,6 +138,7 @@
+         "svg" => ("SV", "SVG", "SvgText"),
+         "pdf" => ("PF", "PDF", "PdfBase64"),
+         "lines" => ("LN", "Lns", "LineCount"),
++        "scene" => ("SC", "Scn", "SceneText"),
+         other => unreachable!("undeclared draw channel {other}"),
+     };
+     ChannelSpec::named(code, abbreviation, name, full_name)
+@@ -223,6 +227,9 @@
+     items(name, &[item])
+ }
+ 
++/// 🖼️ The scene a fresh import node paints.
++const DEFAULT_SCENE: &str = r#"{"drawing":1,"nodes":[{"path":"M 0 0 L 10 0 L 10 10 Z","fill":{"color":[0,0,0,1]}}]}"#;
++
+ /// 📇️ Every draw operator.
+ fn table() -> Vec<Row> {
+     vec![
+@@ -294,6 +301,7 @@
+         row(InspectPoints, ["draw.inspect.points", "Path Points", "Pts", "emoji:🟣️", "Inspect", "Corner and end points of the outlines"], vec![drawing("drawing")], vec![list_result("points", "point"), result("count", &["number"])]),
+         row(InspectCount, ["draw.inspect.count", "Shape Count", "Num", "emoji:🧾️", "Inspect", "Number of shapes and contours"], vec![drawing("drawing")], vec![result("shapes", &["number"]), result("contours", &["number"])]),
+         row(InspectName, ["draw.inspect.name", "Group Name", "GNam", "emoji:🪪️", "Inspect", "Name of a named group"], vec![drawing("drawing")], vec![result("name", &["text"])]),
++        row(ImportScene, ["draw.io.scene", "Imported Drawing", "Impt", "emoji:📥️", "Import", "Drawing read from an imported file"], vec![word("scene", DEFAULT_SCENE)], made("ImportedDrawing")),
+         row(ExportSvg, ["draw.export.svg", "Export SVG", "Svg", "emoji:📄️", "Export", "Drawing as SVG text"], vec![drawing("drawing")], vec![result("svg", &["text"])]),
+         row(ExportPdf, ["draw.export.pdf", "Export PDF", "Pdf", "emoji:📕️", "Export", "Drawing as a PDF file in base64"], vec![drawing("drawing")], vec![result("pdf", &["text"])]),
+     ]
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️oracle/🟦️.ts
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️oracle/🟦️.ts
+@@ -165,6 +165,17 @@
+   return arc([from[0] - radius * Math.cos(start), from[1] - radius * Math.sin(start)], radius, radius, start, angle).slice(1)
+ }
+ 
++const DEFAULT_SCENE = '{"drawing":1,"nodes":[{"path":"M 0 0 L 10 0 L 10 10 Z"}]}'
++
++/** 📥️ The polygons of an imported scene whose paths are made of `M`, `L` and `Z` and whose groups only move. */
++function sceneShapes(nodes: any[], offset: Point): Shape[] {
++  return nodes.flatMap((node) => {
++    if (node.group) return sceneShapes(node.group, node.matrix ? [offset[0] + node.matrix[4], offset[1] + node.matrix[5]] : offset)
++    const points: Point[] = [...node.path.matchAll(/[ML] (\S+) (\S+)/g)].map((found) => [Number(found[1]) + offset[0], Number(found[2]) + offset[1]])
++    return [shape(node.path.endsWith("Z") ? closed(points) : open(points))]
++  })
++}
++
+ /** 🔁️ Second implementation of every operator that produces a drawing, over polylines. */
+ function build(op: string, given: Inputs): Shape[] {
+   const i: Inputs = { ...numberDefaults[op], ...given }
+@@ -366,6 +377,8 @@
+       const anchor = { left: 0, center: 0.5, right: 1 }[i.align as "left"]
+       return lines.map((content, k) => ({ text: true, contours: [textBox(i.x - [...content].length * i.size * 0.6 * anchor, i.y + k * i.size * 1.2, content, i.size)] }))
+     }
++    case "io.scene":
++      return sceneShapes(JSON.parse(i.scene ?? DEFAULT_SCENE).nodes, [0, 0])
+     default:
+       throw new Error(`no oracle for ${op}`)
+   }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/☝️direct/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/☝️direct/🔣️.json
+@@ -1,5 +1,6 @@
+ [
+   { "operator": "draw.inspect.area", "input": { "drawing": { "$draw": "draw.shape.rect", "input": { "width": 4, "height": 3 } } } },
+   { "operator": "draw.inspect.perimeter", "input": { "drawing": { "$draw": "draw.shape.rect", "input": { "width": 4, "height": 3 } } } },
+-  { "operator": "draw.inspect.count", "input": { "drawing": { "$draw": "draw.shape.circle" } } }
++  { "operator": "draw.inspect.count", "input": { "drawing": { "$draw": "draw.shape.circle" } } },
++  { "operator": "draw.io.scene", "input": {} }
+ ]
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🔣️.json
+@@ -230,5 +230,10 @@
+ {"op": "draw.bool.intersectionAll", "input": {"drawings": [{"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 5, "y": 0, "width": 10, "height": 10}}, {"$draw": "draw.shape.rect", "input": {"x": 50, "y": 0, "width": 10, "height": 10}}]}, "expect": {"draw.drawing": {"area": 0, "contours": 0}, "notices": ["draw.boolean.empty"]}},
+ {"op": "draw.bool.intersectionAll", "input": {"drawings": []}, "refuses": "between 1 and 1000", "refusesDe": "1 bis 1000"},
+ {"op": "draw.export.svg", "input": {"drawing": {"$draw": "draw.style.fillRule", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 10 0 L 10 10 L 0 10 Z M 2 2 L 8 2 L 8 8 L 2 8 Z"}}}}}, "expect": {"svg": {"contains": "fill-rule=\"evenodd\""}}},
+-{"op": "draw.export.svg", "input": {"drawing": {"$draw": "draw.style.stroke", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "miterLimit": 10}}}, "expect": {"svg": {"contains": "stroke-miterlimit=\"10\""}}}
++{"op": "draw.export.svg", "input": {"drawing": {"$draw": "draw.style.stroke", "input": {"drawing": {"$draw": "draw.shape.rect", "input": {"x": 0, "y": 0, "width": 10, "height": 10}}, "miterLimit": 10}}}, "expect": {"svg": {"contains": "stroke-miterlimit=\"10\""}}},
++{"op": "draw.io.scene", "input": {}, "expect": {"draw.drawing": {"kind": "path", "bounds": [0, 0, 10, 10], "area": 50, "length": 34.14213562373095}}},
++{"op": "draw.io.scene", "input": {"scene": "{\"drawing\":1,\"nodes\":[{\"path\":\"M 0 0 L 4 0 L 4 3 L 0 3 Z\",\"fill\":{\"color\":[0,0,0,1]}},{\"group\":[{\"path\":\"M 0 0 L 2 0 L 2 2 L 0 2 Z\",\"fill\":{\"color\":[0,0,0,1]}}],\"matrix\":[1,0,0,1,10,0]}]}"}, "expect": {"draw.drawing": {"kind": "group", "shapes": 2, "contours": 2, "bounds": [0, 0, 12, 3], "area": 16, "length": 22}}},
++{"op": "draw.io.scene", "input": {"scene": "{\"drawing\":1,\"nodes\":[{\"group\":[]},{\"path\":\"M 1 1 L 3 1\",\"stroke\":{\"color\":[0,0,0,1],\"width\":1}}]}"}, "expect": {"draw.drawing": {"shapes": 1, "bounds": [1, 1, 2, 0], "length": 2, "area": 0}}},
++{"op": "draw.io.scene", "input": {"scene": "<svg/>"}, "refuses": "no imported drawing", "refusesDe": "keine importierte Zeichnung"},
++{"op": "draw.io.scene", "input": {"scene": "{\"drawing\":1,\"nodes\":[]}"}, "refuses": "drawing is empty", "refusesDe": "Zeichnung ist leer"}
+ ]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
+@@ -17,6 +17,8 @@
+ //! - `TEXT`'s height, rotation, width factor, oblique angle and mirroring become the text size and
+ //!   transform; `\U+XXXX` and `%%%` are decoded. Polyline bulges become exact arcs.
+ //! - `SOLID`'s 4-point quad becomes a closed 4-line `Path` — exact, not approximated.
++//! - `ELLIPSE` becomes exact arcs. A `SPLINE` given by control points becomes exact Béziers up to degree 3, and 16 lines
++//!   per knot span when it is rational or of higher degree; a spline given by fit points only is dropped.
+ //! - Every OTHER unmodeled `DxfEntity::Other` kind (3DFACE, POINT, DIMENSION, …) is dropped — no
+ //!   raw-retention path node kind exists on `DrawNode`.
+ 
+@@ -58,7 +60,105 @@
+     PathSegment::ArcTo { rx: radius, ry: radius, x_rotation: 0.0, large_arc: bulge.abs() > 1.0, sweep: bulge * axis.sign() > 0.0, to }
+ }
+ //#endregion 🔖️Geometry
++
++//#region 🔖️RetainedCurves
++/// 🔢️ Every number an untyped entity states under `code`, in file order.
++fn coded(codes: &[(i32, DxfValue)], code: i32) -> Vec<f64> {
++    codes.iter().filter(|(key, _)| *key == code).filter_map(|(_, value)| match value {
++        DxfValue::Double { value } => Some(*value),
++        DxfValue::Int { value } => Some(*value as f64),
++        _ => None,
++    }).collect()
++}
++
++fn first(codes: &[(i32, DxfValue)], code: i32, otherwise: f64) -> f64 {
++    coded(codes, code).first().copied().unwrap_or(otherwise)
++}
++
++/// 🥚️ An `ELLIPSE` (R13): centre, major axis, axis ratio and the parameter range, counter-clockwise about its normal.
++fn ellipse_arcs(codes: &[(i32, DxfValue)], axis: DrawingAxis, top: f64) -> Option<Vec<PathSegment>> {
++    let (cx, cy, mx, my) = (first(codes, 10, 0.0), first(codes, 20, 0.0), first(codes, 11, 0.0), first(codes, 21, 0.0));
++    let (ratio, start, end) = (first(codes, 40, 1.0), first(codes, 41, 0.0), first(codes, 42, std::f64::consts::TAU));
++    let turn = if first(codes, 230, 1.0) < 0.0 { -1.0 } else { 1.0 };
++    let (rx, ry) = (mx.hypot(my), mx.hypot(my) * ratio.abs());
++    if !(rx > 0.0 && ry > 0.0 && rx.is_finite() && ry.is_finite() && start.is_finite() && end.is_finite()) {
++        return None;
++    }
++    let at = |t: f64| SemioPoint2 { x: cx + t.cos() * mx - t.sin() * turn * my * ratio.abs(), y: axis.map_y(cy + t.cos() * my + t.sin() * turn * mx * ratio.abs(), top) };
++    let span = (end - start).rem_euclid(std::f64::consts::TAU);
++    let full = span < 1e-9 || std::f64::consts::TAU - span < 1e-9;
++    let arc = |to: f64, large_arc: bool| PathSegment::ArcTo { rx, ry, x_rotation: axis.sign() * my.atan2(mx).to_degrees(), large_arc, sweep: turn * axis.sign() > 0.0, to: at(to) };
++    let mut segments = vec![PathSegment::MoveTo { to: at(start) }];
++    if full {
++        segments.extend([arc(start + std::f64::consts::PI, false), arc(start + std::f64::consts::TAU, false), PathSegment::Close]);
++    } else {
++        segments.push(arc(start + span, span > std::f64::consts::PI));
++    }
++    Some(segments)
++}
++
++/// 🌸️ The de Boor value of knot span `span` with one parameter per level, in homogeneous coordinates.
++fn blossom(knots: &[f64], points: &[[f64; 3]], span: usize, parameters: &[f64]) -> [f64; 3] {
++    let degree = parameters.len();
++    let mut d = points[span - degree..=span].to_vec();
++    for (level, u) in parameters.iter().enumerate() {
++        let r = level + 1;
++        for j in (r..=degree).rev() {
++            let (low, high) = (knots[j + span - degree], knots[j + 1 + span - r]);
++            let alpha = if high > low { (u - low) / (high - low) } else { 0.0 };
++            d[j] = std::array::from_fn(|k| (1.0 - alpha) * d[j - 1][k] + alpha * d[j][k]);
++        }
++    }
++    d[degree]
++}
++
++/// 〰️ A `SPLINE` (R13) given by its degree, knots, control points and weights.
++fn spline_path(codes: &[(i32, DxfValue)], axis: DrawingAxis, top: f64) -> Option<Vec<PathSegment>> {
++    let degree = first(codes, 71, 3.0) as usize;
++    let (knots, xs, ys, weights) = (coded(codes, 40), coded(codes, 10), coded(codes, 20), coded(codes, 41));
++    let count = xs.len();
++    if !(1..=25).contains(&degree) || count <= degree || ys.len() != count || knots.len() != count + degree + 1 || knots.windows(2).any(|pair| !(pair[0] <= pair[1])) {
++        return None;
++    }
++    let rational = weights.len() == count && weights.iter().any(|weight| *weight != weights[0]);
++    let points: Vec<[f64; 3]> = (0..count).map(|i| { let w = if rational { weights[i] } else { 1.0 }; [xs[i] * w, ys[i] * w, w] }).collect();
++    let place = |p: [f64; 3]| SemioPoint2 { x: p[0] / p[2], y: axis.map_y(p[1] / p[2], top) };
++    let mut segments: Vec<PathSegment> = Vec::new();
++    for span in degree..count {
++        let (a, b) = (knots[span], knots[span + 1]);
++        if a >= b {
++            continue;
++        }
++        let bezier = |ends: usize| place(blossom(&knots, &points, span, &(0..degree).map(|i| if i < degree - ends { a } else { b }).collect::<Vec<_>>()));
++        if segments.is_empty() {
++            segments.push(PathSegment::MoveTo { to: bezier(0) });
++        }
++        match degree {
++            1 if !rational => segments.push(PathSegment::LineTo { to: bezier(1) }),
++            2 if !rational => segments.push(PathSegment::QuadTo { c: bezier(1), to: bezier(2) }),
++            3 if !rational => segments.push(PathSegment::CubicTo { c1: bezier(1), c2: bezier(2), to: bezier(3) }),
++            _ => segments.extend((1..=16).map(|step| PathSegment::LineTo { to: place(blossom(&knots, &points, span, &vec![a + (b - a) * f64::from(step) / 16.0; degree])) })),
++        }
++    }
++    if first(codes, 70, 0.0) as i64 & 1 != 0 && !segments.is_empty() {
++        segments.push(PathSegment::Close);
++    }
++    (!segments.is_empty()).then_some(segments)
++}
+ 
++/// 📐️ The points an untyped curve reaches, for a file that states no `$EXTMAX`.
++fn retained_extent(kind: &str, codes: &[(i32, DxfValue)]) -> Vec<[f64; 3]> {
++    match kind {
++        "ELLIPSE" => {
++            let reach = first(codes, 11, 0.0).hypot(first(codes, 21, 0.0));
++            vec![[first(codes, 10, 0.0) + reach, first(codes, 20, 0.0) + reach, 0.0]]
++        }
++        "SPLINE" => coded(codes, 10).into_iter().zip(coded(codes, 20)).map(|(x, y)| [x, y, 0.0]).collect(),
++        _ => Vec::new(),
++    }
++}
++//#endregion 🔖️RetainedCurves
++
+ //#region 🔖️Text
+ /// 🔤️ Decodes `\U+XXXX` characters and the `%%%` percent sign of an R12 string.
+ fn text_value(raw: &str) -> String {
+@@ -128,7 +228,15 @@
+             segments.push(PathSegment::Close);
+             Some(DrawNode::Path { segments, style: None })
+         }
+-        DxfEntity::Insert(DxfInsert { .. }) | DxfEntity::Other(DxfOther { .. }) => None,
++        DxfEntity::Other(DxfOther { kind, group_codes }) => {
++            let segments = match kind.as_str() {
++                "ELLIPSE" => ellipse_arcs(group_codes, axis, top),
++                "SPLINE" => spline_path(group_codes, axis, top),
++                _ => None,
++            };
++            segments.map(|segments| DrawNode::Path { segments, style: None })
++        }
++        DxfEntity::Insert(DxfInsert { .. }) => None,
+     }
+ }
+ 
+@@ -151,7 +259,8 @@
+             DxfEntity::Polyline(polyline) => polyline.vertices.iter().map(|v| [v.x, v.y, 0.0]).collect(),
+             DxfEntity::Text(text) => vec![[text.position[0], text.position[1] + text.height, 0.0]],
+             DxfEntity::Solid(solid) => solid.points.to_vec(),
+-            DxfEntity::Insert(_) | DxfEntity::Other(_) => vec![],
++            DxfEntity::Other(other) => retained_extent(&other.kind, &other.group_codes),
++            DxfEntity::Insert(_) => vec![],
+         }).fold([0.0; 3], |top, point| [f64::max(top[0], point[0]), f64::max(top[1], point[1]), 0.0])
+     });
+     let (width, height) = (width.max(0.0), height.max(0.0));
+@@ -164,7 +273,10 @@
+         DxfEntity::Line(DxfLine { layer, .. }) | DxfEntity::Circle(DxfCircle { layer, .. }) | DxfEntity::Arc(DxfArc { layer, .. }) | DxfEntity::Polyline(DxfPolyline { layer, .. }) | DxfEntity::Text(DxfText { layer, .. }) | DxfEntity::Solid(DxfSolid { layer, .. }) | DxfEntity::Insert(DxfInsert { layer, .. }) => {
+             Some(layer.as_str())
+         }
+-        DxfEntity::Other(DxfOther { .. }) => None,
++        DxfEntity::Other(DxfOther { group_codes, .. }) => group_codes.iter().find_map(|(code, value)| match value {
++            DxfValue::Str { value } if *code == 8 => Some(value.as_str()),
++            _ => None,
++        }),
+     }
+ }
+ //#endregion 🔖️EntityMap
+--- a/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
+@@ -657,7 +657,7 @@
+     Envelope,
+     Chunk,
+     Gap,
+-    Size { maximum_bytes: usize },
++    Size { offered_bytes: usize, maximum_bytes: usize },
+ }
+ 
+ impl ImportStagingRefusal {
+@@ -671,13 +671,24 @@
+         }
+     }
+ 
++    /// 🧩️ The values the localized notice of [`Self::code`] names, in KiB.
++    pub fn params(self) -> Vec<(&'static str, String)> {
++        match self {
++            Self::Size { offered_bytes, maximum_bytes } => vec![("offered", offered_bytes.div_ceil(1024).to_string()), ("maximum", maximum_bytes.div_ceil(1024).to_string())],
++            Self::Envelope | Self::Chunk | Self::Gap => Vec::new(),
++        }
++    }
++
+     /// 💬️ What a person is told.
+     pub fn message(self) -> String {
+         match self {
+             Self::Envelope => "The file arrived with an invalid chunk envelope.".to_string(),
+             Self::Chunk => "One part of the file is larger than one import chunk.".to_string(),
+             Self::Gap => "A part of the file arrived out of order; pick the file again.".to_string(),
+-            Self::Size { maximum_bytes } => format!("This import takes at most {maximum_bytes} transferred bytes. | Dieser Import nimmt höchstens {maximum_bytes} übertragene Bytes an."),
++            Self::Size { offered_bytes, maximum_bytes } => {
++                let (offered, maximum) = (offered_bytes.div_ceil(1024), maximum_bytes.div_ceil(1024));
++                format!("This file is too large to import: about {offered} KiB are transferred, and this import takes at most {maximum} KiB, because the whole file has to arrive as one request. | Diese Datei ist zu groß für den Import: etwa {offered} KiB werden übertragen, und dieser Import nimmt höchstens {maximum} KiB an, weil die ganze Datei als eine Anfrage ankommen muss.")
++            }
+         }
+     }
+ }
+@@ -741,15 +752,15 @@
+         if chunk_count == 0 || chunk >= chunk_count {
+             return Err(ImportStagingRefusal::Envelope);
+         }
+-        let oversize = ImportStagingRefusal::Size { maximum_bytes };
++        let oversize = |offered_bytes: usize| ImportStagingRefusal::Size { offered_bytes, maximum_bytes };
+         if chunk_count > maximum_bytes.div_ceil(IMPORT_CHUNK_BYTES) {
+-            return Err(oversize);
++            return Err(oversize(chunk_count.saturating_mul(IMPORT_CHUNK_BYTES)));
+         }
+         if payload.len() > IMPORT_CHUNK_BYTES {
+             return Err(ImportStagingRefusal::Chunk);
+         }
+         if payload.len() > maximum_bytes {
+-            return Err(oversize);
++            return Err(oversize(payload.len()));
+         }
+         let envelope = [IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL];
+         let whole = |text: String| {
+@@ -794,9 +805,10 @@
+                 self.runs.len() - 1
+             }
+         };
+-        if self.runs[index].bytes.saturating_add(payload.len()) > maximum_bytes {
++        let offered = self.runs[index].bytes.saturating_add(payload.len());
++        if offered > maximum_bytes {
+             self.runs.swap_remove(index);
+-            return Err(oversize);
++            return Err(oversize(offered));
+         }
+         let run = &mut self.runs[index];
+         run.bytes += payload.len();
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -149,7 +149,7 @@
+   { code: "interaction.window-without-selection", en: "This window has no selection.", de: "Dieses Fenster hat keine Auswahl." },
+   { code: "file-import.envelope", en: "This file is too large to open here, or it arrived damaged. Pick it again.", de: "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus." },
+   { code: "file-import.chunk", en: "One part of this file is too large to transfer. Pick the file again.", de: "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus." },
+-  { code: "file-import.size", en: "This file is larger than this import takes. Pick a smaller file, or export less into it.", de: "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein." },
++  { code: "file-import.size", en: "This file is too large to import: about {offered} KiB are transferred and at most {maximum} KiB are taken, because the whole file has to arrive as one request. Pick a smaller file, or export less into it.", de: "Diese Datei ist zu groß für den Import: etwa {offered} KiB werden übertragen und höchstens {maximum} KiB angenommen, weil die ganze Datei als eine Anfrage ankommen muss. Wähle eine kleinere Datei oder exportiere weniger hinein." },
+   { code: "file-import.gap", en: "A part of this file arrived out of order. Pick the file again.", de: "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus." },
+   { code: "file-import.failed", en: "The file could not be imported. Check that it opens in the program that wrote it, then pick it again.", de: "Die Datei konnte nicht importiert werden. Prüfe, ob sie sich im erzeugenden Programm öffnen lässt, und wähle sie erneut aus." },
+   { code: "file-import.refused", en: "The file was not imported: {detail}", de: "Die Datei wurde nicht importiert: {detail}" },
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -547,7 +547,7 @@
+     ("interaction.window-without-selection", "This window has no selection.", "Dieses Fenster hat keine Auswahl."),
+     ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
+     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
+-    ("file-import.size", "This file is larger than this import takes. Pick a smaller file, or export less into it.", "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein."),
++    ("file-import.size", "This file is too large to import: about {offered} KiB are transferred and at most {maximum} KiB are taken, because the whole file has to arrive as one request. Pick a smaller file, or export less into it.", "Diese Datei ist zu groß für den Import: etwa {offered} KiB werden übertragen und höchstens {maximum} KiB angenommen, weil die ganze Datei als eine Anfrage ankommen muss. Wähle eine kleinere Datei oder exportiere weniger hinein."),
+     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
+     ("file-import.failed", "The file could not be imported. Check that it opens in the program that wrote it, then pick it again.", "Die Datei konnte nicht importiert werden. Prüfe, ob sie sich im erzeugenden Programm öffnen lässt, und wähle sie erneut aus."),
+     ("file-import.refused", "The file was not imported: {detail}", "Die Datei wurde nicht importiert: {detail}"),
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/📤️file-open-import/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/📤️file-open-import/🦀️.rs
+@@ -357,3 +357,12 @@
+     assert_eq!(staging.admit_args(Some(&import_chunk_arguments("a.json", &chunks[1], None)), IMPORT_STAGING_MAXIMUM_BYTES), Err(ImportStagingRefusal::Gap));
+ }
+ //#endregion 📥️ImportStaging
++
++#[test]
++fn an_oversized_import_names_its_size_the_limit_and_the_reason() {
++    let chunk = &import_payload_chunks(&"a".repeat(3_000))[0];
++    let refusal = ImportStaging::default().admit_args(Some(&import_chunk_arguments("a.svg", chunk, None)), 2_048).expect_err("over the limit");
++    assert_eq!(refusal.params(), vec![("offered", "3".to_string()), ("maximum", "2".to_string())]);
++    let message = refusal.message();
++    assert!(["3 KiB", "2 KiB", "one request", "eine Anfrage"].iter().all(|fact| message.contains(fact)), "{message}");
++}
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -563,8 +563,8 @@
+     },
+     {
+       "code": "file-import.size",
+-      "en": "This file is larger than this import takes. Pick a smaller file, or export less into it.",
+-      "de": "Diese Datei ist größer, als dieser Import annimmt. Wähle eine kleinere Datei oder exportiere weniger hinein."
++      "en": "This file is too large to import: about {offered} KiB are transferred and at most {maximum} KiB are taken, because the whole file has to arrive as one request. Pick a smaller file, or export less into it.",
++      "de": "Diese Datei ist zu groß für den Import: etwa {offered} KiB werden übertragen und höchstens {maximum} KiB angenommen, weil die ganze Datei als eine Anfrage ankommen muss. Wähle eine kleinere Datei oder exportiere weniger hinein."
+     },
+     {
+       "code": "file-import.gap",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+@@ -281,7 +281,7 @@
+             return Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.unknown-key"), format!("UI dispatch rejected unknown action key '{action}' before command construction")).into());
+         };
+         if A::original_host_configuration(action).is_some(){return self.drive_original_host_configuration(action,kind,source,source_meta,identity,cx).await}
+-        if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args,A::import_maximum_bytes(action)).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
++        if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args,A::import_maximum_bytes(action)).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
+             semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
+             semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
+             semio_framework::kernel::ImportArguments::NotAnImport => (),
+@@ -388,7 +388,7 @@
+         }
+         let meta=source_meta.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original command metadata source is absent"))?;
+         if source.assembled.is_none() {
+-            match self.ingest.import_staging.admit_args(source.args.as_ref(),A::import_maximum_bytes(command_id)).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
++            match self.ingest.import_staging.admit_args(source.args.as_ref(),A::import_maximum_bytes(command_id)).map_err(|refusal| refusal.params().into_iter().fold(Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()), |fault, (name, value)| fault.with_param(name, value)))? {
+                 semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(command_id, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
+                 semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
+                 semio_framework::kernel::ImportArguments::NotAnImport => (),

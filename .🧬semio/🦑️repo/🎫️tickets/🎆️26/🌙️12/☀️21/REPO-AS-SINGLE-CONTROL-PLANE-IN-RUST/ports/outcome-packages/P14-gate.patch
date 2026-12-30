@@ -1,0 +1,178 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/📖️texts/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/📖️texts/🔣️.json
+@@ -0,0 +1,25 @@
++{
++  "version": 1,
++  "messages": {
++    "admitted": {
++      "en": "rustc-gate: admitted slot {slot} after {microseconds} us",
++      "de": "rustc-gate: Platz {slot} nach {microseconds} us zugelassen"
++    },
++    "cannotStart": {
++      "en": "rustc-gate: cannot start {program}: {detail}",
++      "de": "rustc-gate: {program} lässt sich nicht starten: {detail}"
++    },
++    "poolUnwritable": {
++      "en": "rustc-gate: warning: the pool directory {path} is not writable; compiling unadmitted",
++      "de": "rustc-gate: Warnung: Das Pool-Verzeichnis {path} ist nicht beschreibbar; es wird ohne Zulassung kompiliert"
++    },
++    "queued": {
++      "en": "rustc-gate: queued at position {position} of {length}, {busy} of {slots} compiler slots busy, {free} MB memory free of a {floor} + {estimate} MB need, waited {seconds} s",
++      "de": "rustc-gate: wartet auf Position {position} von {length}, {busy} von {slots} Compiler-Plätzen belegt, {free} MB Speicher frei bei einem Bedarf von {floor} + {estimate} MB, seit {seconds} s"
++    },
++    "queuedMemoryUnknown": {
++      "en": "rustc-gate: queued at position {position} of {length}, {busy} of {slots} compiler slots busy, free memory unknown, waited {seconds} s",
++      "de": "rustc-gate: wartet auf Position {position} von {length}, {busy} von {slots} Compiler-Plätzen belegt, freier Speicher unbekannt, seit {seconds} s"
++    }
++  }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs
+@@ -10,6 +10,7 @@
+ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
+ const POLICY: &str = include_str!("🔣️policy.json");
++const TEXTS: &str = include_str!("📖️texts/🔣️.json");
+ const DIRECTORY_VARIABLE: &str = "SEMIO_RUSTC_GATE_DIR";
+ const SLOTS_VARIABLE: &str = "SEMIO_RUSTC_GATE_SLOTS";
+ const REAL_VARIABLE: &str = "SEMIO_RUSTC_GATE_REAL";
+@@ -25,6 +26,17 @@
+ }
+ 
+ fn policy(key: &str) -> u64 { number(POLICY, key) }
++
++/// 🗣️ One message of the text file in English and in German, one line each, `{name}` places filled; the gate has no crate that could choose a voice, and its texts hold neither quotes nor backslashes.
++pub fn told(key: &str, values: &[(&str, String)]) -> String {
++    let message = &TEXTS[TEXTS.find(&format!("\"{key}\"")).unwrap_or_else(|| panic!("rustc gate texts lack {key}"))..];
++    ["en", "de"].map(|language| {
++        let opening = format!("\"{language}\": \"");
++        let text = &message[message.find(&opening).unwrap_or_else(|| panic!("rustc gate text {key} lacks {language}")) + opening.len()..];
++        let text = &text[..text.find('"').unwrap_or(text.len())];
++        values.iter().fold(text.to_owned(), |filled, (name, value)| filled.replace(&format!("{{{name}}}"), value))
++    }).join("\n")
++}
+ 
+ /// 🧮️ The machine-wide number of concurrent compilers: the override, else one per `per_slot` hardware threads, never fewer than one.
+ pub fn slot_count(cores: u64, per_slot: u64, forced: Option<u64>) -> u64 { forced.unwrap_or(cores / per_slot.max(1)).max(1) }
+@@ -257,8 +269,9 @@
+             if reported.elapsed() >= due {
+                 first = false;
+                 reported = Instant::now();
+-                let memory = self.available().map_or("unknown".to_string(), |free| format!("{} MB free of a {} + {} MB need", free, self.floor, self.estimate));
+-                report(format!("rustc-gate: queued at position {} of {}, {} of {} compiler slots busy, memory {}, waited {} s", ahead + 1, tickets.len().max(ahead + 1), self.busy(), self.slots, memory, started.elapsed().as_secs()));
++                let available = self.available();
++                let free = available.map_or_else(String::new, |free| free.to_string());
++                report(told(if available.is_some() { "queued" } else { "queuedMemoryUnknown" }, &[("position", (ahead + 1).to_string()), ("length", tickets.len().max(ahead + 1).to_string()), ("busy", self.busy().to_string()), ("slots", self.slots.to_string()), ("free", free), ("floor", self.floor.to_string()), ("estimate", self.estimate.to_string()), ("seconds", started.elapsed().as_secs().to_string())]));
+             }
+             std::thread::sleep(Duration::from_millis(poll_milliseconds(polls, policy("pollMinimumMilliseconds"), policy("pollMaximumMilliseconds"))));
+             polls = polls.saturating_add(1);
+@@ -269,29 +282,36 @@
+ fn real_compiler() -> PathBuf { std::env::var_os(REAL_VARIABLE).filter(|path| !path.is_empty()).map_or_else(|| PathBuf::from("rustc"), PathBuf::from) }
+ 
+ fn trace(started: Instant, admission: &Admission) {
+-    if std::env::var_os(TRACE_VARIABLE).is_some_and(|value| value == "1") { eprintln!("rustc-gate: admitted slot {} after {} us", admission.index, started.elapsed().as_micros()); }
+-}
++    if std::env::var_os(TRACE_VARIABLE).is_some_and(|value| value == "1") { eprintln!("{}", told("admitted", &[("slot", admission.index.to_string()), ("microseconds", started.elapsed().as_micros().to_string())])); }
++}
++
++/// 🚫️ The status of a compiler that cannot be started: the shell's number for a missing program, which cargo, the reader of this wrapper, reports like any compiler status.
++const CANNOT_START_STATUS: u8 = 127;
++/// 💥️ The status of a compiler that ran but whose status is lost: rustc's own number for a failed compilation.
++const LOST_COMPILER_STATUS: u8 = 1;
++
++fn cannot_start(command: &Command, failure: &std::io::Error) -> String { told("cannotStart", &[("program", command.get_program().to_string_lossy().into_owned()), ("detail", failure.to_string())]) }
+ 
+ #[cfg(unix)]
+ fn run(mut command: Command, held: Option<Admission>) -> ExitCode {
+     use std::os::unix::process::CommandExt;
+     if let Some(admission) = &held { platform::handover(&admission.file); }
+     let failure = command.exec();
+-    eprintln!("rustc-gate: cannot start {}: {failure}", command.get_program().to_string_lossy());
++    eprintln!("{}", cannot_start(&command, &failure));
+     drop(held);
+-    ExitCode::from(127)
++    ExitCode::from(CANNOT_START_STATUS)
+ }
+ 
+ #[cfg(not(unix))]
+ fn run(mut command: Command, held: Option<Admission>) -> ExitCode {
+     let mut child = match command.spawn() {
+         Ok(child) => child,
+-        Err(failure) => { eprintln!("rustc-gate: cannot start {}: {failure}", command.get_program().to_string_lossy()); return ExitCode::from(127); }
++        Err(failure) => { eprintln!("{}", cannot_start(&command, &failure)); return ExitCode::from(CANNOT_START_STATUS); }
+     };
+     platform::bind_lifetime(&child);
+     let status = child.wait();
+     drop(held);
+-    match status { Ok(status) => ExitCode::from(status.code().unwrap_or(1) as u8), Err(_) => ExitCode::from(1) }
++    match status { Ok(status) => ExitCode::from(status.code().unwrap_or(1) as u8), Err(_) => ExitCode::from(LOST_COMPILER_STATUS) }
+ }
+ 
+ /// 🚀️ Admits the compiler call of this process and runs the real `rustc` with the same arguments.
+@@ -302,7 +322,7 @@
+     if passthrough(&arguments) { return run(command, None); }
+     let started = Instant::now();
+     let Some(pool) = Pool::open() else {
+-        eprintln!("rustc-gate: warning: the pool directory {} is not writable; compiling unadmitted", directory().display());
++        eprintln!("{}", told("poolUnwritable", &[("path", directory().display().to_string())]));
+         return run(command, None);
+     };
+     let admission = pool.admit(&|line| eprintln!("{line}"));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts
+@@ -7,6 +7,7 @@
+ const module = resolve(import.meta.dir, "..");
+ const source = join(module, "🦀️.rs");
+ const policy = join(module, "🔣️policy.json");
++const texts = join(module, "📖️texts", "🔣️.json");
+ 
+ /** 🧭️ The repository root: the nearest ancestor that holds the Cargo configuration naming the gate. */
+ export function repositoryRoot(from: string): string {
+@@ -16,10 +17,10 @@
+   }
+ }
+ 
+-/** 🔏️ The digest of the std-only source and of the policy the gate is built from: the identity a stored or tracked gate binary is checked against.
++/** 🔏️ The digest of the std-only source, of the policy and of the texts the gate is built from: the identity a stored or tracked gate binary is checked against.
+  * @see ../🦀️.rs */
+ export function sourceDigest(): string {
+-  return createHash("sha256").update(readFileSync(source)).update(readFileSync(policy)).digest("hex");
++  return createHash("sha256").update(readFileSync(source)).update(readFileSync(policy)).update(readFileSync(texts)).digest("hex");
+ }
+ 
+ /** 🔨️ Builds `.cache/rustc-gate/rustc-gate` (`.exe` on Windows) from the std-only source when the stored source digest differs; the compile is one plain `rustc` run (never Cargo, so never gated) written beside the target and renamed into place, so concurrent callers and running compilers are never disturbed.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🧪️tests/🦀️.rs
+@@ -218,6 +218,7 @@
+     let output = broken.output().unwrap();
+     assert_eq!(output.status.code(), Some(0), "a compile without a writable pool fails open");
+     assert!(String::from_utf8_lossy(&output.stderr).contains("compiling unadmitted"), "and says so on stderr");
++    assert!(String::from_utf8_lossy(&output.stderr).contains("wird ohne Zulassung kompiliert"), "in both languages");
+     println!("exit code, probe and unwritable pool (fails open with a warning): ok");
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️exceptions.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️exceptions.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️exceptions.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️exceptions.json
+@@ -50,16 +50,6 @@
+     "language: 🤝️shared-worktree/🩺️attest/🌳️views/📊️counts/🦀️.rs": 1,
+     "language: 🤝️shared-worktree/🩺️attest/📮️record/🦀️.rs": 1
+    }
+-  },
+-  {
+-   "reason": {
+-    "en": "The converted gate goes in together with the rebuilt Windows program.",
+-    "de": "Die umgestellte Sperre kommt zusammen mit dem neu gebauten Windows-Programm."
+-   },
+-   "places": {
+-    "exit: 📚️library/🏗️build/🚦️rustc-gate/🦀️.rs": 3,
+-    "language: 📚️library/🏗️build/🚦️rustc-gate/🦀️.rs": 2
+-   }
+   }
+  ]
+ }

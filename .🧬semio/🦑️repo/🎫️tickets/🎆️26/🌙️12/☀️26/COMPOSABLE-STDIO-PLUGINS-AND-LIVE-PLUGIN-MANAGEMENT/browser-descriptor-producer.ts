@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { mkdir, rename, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { browserProducerArgumentsV1 } from "./browser-descriptor-proof";
+
+const id = process.env.SEMIO_RUN_ID;
+assert(id && /^\d{8}T\d{9}Z-\d+-[a-z0-9]+$/u.test(id), "A managed repo run is required");
+const args = process.argv.slice(2);
+const registered = args[0] === "--registered";
+const snapshot = args.find(arg => arg.startsWith("--snapshot-root="))?.slice("--snapshot-root=".length);
+assert(args.length === (registered ? 1 : 0) + (snapshot ? 1 : 0) && (!snapshot || args[1] === "--snapshot-root=" + snapshot), "Unexpected browser descriptor launcher arguments");
+const argv = browserProducerArgumentsV1(registered, snapshot);
+const child = Bun.spawn(argv, { cwd: fileURLToPath(new URL("../../../../../../../", import.meta.url)), stdin: "ignore", stdout: "inherit", stderr: "inherit" });
+const exitCode = await child.exited;
+const output = new URL("🗑️generated/browser-descriptor-" + id + ".json", import.meta.url);
+await mkdir(new URL("🗑️generated/", import.meta.url), { recursive: true });
+const temporary = new URL("🗑️generated/browser-descriptor-" + id + ".tmp", import.meta.url);
+await writeFile(temporary, JSON.stringify({ id, parentPid: process.ppid, argv, exitCode }) + "\n", { flag: "wx" });
+await rename(temporary, output);
+assert.equal(exitCode, 0, "Browser descriptor producer failed");

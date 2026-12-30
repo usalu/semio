@@ -1,0 +1,602 @@
+lines m03 had and live lacks	percent on m03	percent on live	added lines	files	patch	log line (match by name)	file with most missing lines
+1045	40	0	2645	183	ports/outcome-packages/P11.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🏛️repo-domain/🦀️.rs
+936	51	0	1825	113	ports/outcome-packages/P14.patch	- 11:59: LIVE `gate-source-back.patch`: P13 had brought the converted source of the compiler gate, whose text file only 	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/📸️capture/🕸️graph/🦀️.rs
+871	56	1	1568	130	ports/outcome-packages/P9.patch	- 10:12: LIVE THE SYNC CHAIN (10-turn-2, 20-replica, 30-slice-2; 331 files, equal byte for byte to the tested copy; sync	🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🔓️lifecycle/🦀️.rs
+824	50	5	1836	147	ports/outcome-packages/turns/turn15.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📜️statutes/📦️packages/🐹️go/🧩️section-policy/🐹️.go
+725	66	6	1204	57	ports/sync-chain/10-turn-2.patch	- 10:12: LIVE THE SYNC CHAIN (10-turn-2, 20-replica, 30-slice-2; 331 files, equal byte for byte to the tested copy; sync	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+713	39	0	1833	116	ports/outcome-packages/P15.patch	- 10:12: LIVE THE SYNC CHAIN (10-turn-2, 20-replica, 30-slice-2; 331 files, equal byte for byte to the tested copy; sync	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/⌨️command/🦀️.rs
+684	82	7	913	18	ports/outcome-packages/turns/turn18.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
+681	67	1	1022	92	ports/outcome-packages/P10.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🚦️routing/🦀️.rs
+560	90	7	672	12	ports/cross-targets/network-framework.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
+472	75	16	799	106	ports/outcome-packages/P14b.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🟦️.ts
+471	27	4	1973	108	ports/outcome-packages/turns/turn11.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🧊️integration/🦀️.rs
+466	27	3	1954	108	ports/dashboard-views/turn11.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🧊️integration/🦀️.rs
+463	46	2	1043	9	ports/native-execution/7b-dependencies.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs
+402	93	50	945	57	ports/holder-shared/holder-shared.patch	- 15:07: LIVE holder-shared + holder-shared-mesh (one census held/free/unknown for everything that detaches or deletes; 	🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs
+357	72	1	500	120	ports/command-contract/turn8.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🦀️.rs
+357	72	1	500	120	ports/outcome-packages/turns/turn8.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🦀️.rs
+343	36	9	1295	94	ports/live-group/group.patch	- 11:30: LIVE `ports/live-group/group.patch` (95 files; back-up `🗑️generated/live-group-before`). Guard 81586 and daemon	🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🟦️.ts
+339	98	48	676	10	ports/holder-listing/holder-listing.patch	- 15:15: sync-ready round 3 compiled (55 crates), tests run from quiet (do not detach). holder-listing (10 files) + hold	🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs
+299	58	5	564	13	ports/mesh-lost-live/2-mesh-lost-shared.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
+299	58	5	564	13	ports/sync-chain/mesh-lost-shared.patch	- 21:10: LIVE mesh gate 46 (mesh-lost-aside, mesh-lost-shared; backup mesh-lost-live-before), inventory-reds (backup inv	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
+296	37	2	855	26	ports/outcome-packages/turns/turn19.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🦀️.rs
+284	99	35	444	26	ports/developer-tools/turn12.patch		📋️project.json
+284	99	35	444	26	ports/outcome-packages/turns/turn12.patch		📋️project.json
+271	39	8	868	52	ports/native-execution/with-outcomes/after-packages.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs
+253	51	7	580	7	ports/native-execution/7-owners.patch	- 05:35: LIVE: `0c-pin-toolchains`, `7-owners`, `8-mcp`, `P0-test-repairs`, `red-tests/2-generated-sources` (19 files, 1	🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs
+252	43	6	681	40	ports/windows-short-root/windows-short-root.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
+252	43	6	681	40	ports/windows-short-root/windows-short-root.turn15.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🧪️tests/🦀️.rs
+250	36	2	724	43	ports/sync-chain/20-replica.patch	- 10:12: LIVE THE SYNC CHAIN (10-turn-2, 20-replica, 30-slice-2; 331 files, equal byte for byte to the tested copy; sync	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+249	98	4	264	19	ports/todo-first-call/changes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/📇️index/🦀️.rs
+236	96	7	266	2	lost-restored/admission-cancellable-owned-delivery.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
+235	76	11	360	11	ports/replica-safe-copy/safe-copy.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+233	65	3	376	26	ports/sync-chain/drafts/point1.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🧾️proof/🦀️.rs
+217	56	14	509	24	ports/mesh-without-host/mesh-without-host.patch	- 15:17: LIVE holder-listing (emoji paths in lsof warnings decoded, listings, /proc), Rust 5/5, back-up `🗑️generated/lis	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+209	54	3	410	16	ports/partial-batch/stale-base.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts
+205	98	26	285	29	ports/removal-followups/removal-followups.patch	- 18:31: LIVE resident-promises stall-phase, host-seal, direct-pin, lingering-run (backup resident-promises-before) and 	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/⚙️setup/🧪️tests/remainder.test.ts
+188	56	0	337	26	ports/short-capture-names/short-capture-names.rebased.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+183	54	0	336	26	ports/short-capture-names/short-capture-names.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+175	63	6	307	23	ports/native-execution/21-readable-native-seal.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs
+158	95	12	189	11	ports/mesh-lost-live/1-mesh-lost-aside.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🗃️rounds.json
+158	95	12	189	11	ports/sync-chain/mesh-lost-aside.patch	- 21:10: LIVE mesh gate 46 (mesh-lost-aside, mesh-lost-shared; backup mesh-lost-live-before), inventory-reds (backup inv	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🗃️rounds.json
+157	72	1	221	6	ports/unit-wait-evidence/unit-wait-evidence.patch	- 21:09: LIVE service-after-install/2 (partition rows per capture root, backup partition-before), unit-wait-evidence 1+2	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🟦️.ts
+155	86	4	189	12	ports/cache-gc/stage-wiring.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🪣️stage-sweep/🧪️tests/🟦️.ts
+146	91	14	188	4	ports/install-flight/flight.patch	- 08:22: LIVE `crate-split.patch` (four graph crates; backup `🗑️generated/split-before/files.tar`); repo-cli lib 282 gre	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+144	55	1	270	14	ports/sync-chain/95-fleet-sweep.patch	- 10:22: the nine: 225 tests green on live. 10:37: LIVE 95-fleet-sweep, 90 after 95, command-tree-rows-test (back-up `🗑️	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+143	73	11	230	29	ports/holder-callers/holder-callers.patch	- 18:57: LIVE holder-callers, holder-callers-rust, loose-areas (backup holder-set-before), hermetic-reads (backup hermet	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🟦️.ts
+139	97	13	166	18	ports/named-outcomes/1-named-grant-outcomes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
+135	85	15	192	22	ports/retirement-continuation/retirement-continuation.patch	- 15:45: LIVE retirement-continuation (a751; backup 🗑️generated/retirement-before): five situations in which an interrup	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/continuation.test.ts
+133	73	28	294	16	ports/image-slack-removal/image-slack-removal.patch	- 16:46: LIVE image-slack-removal + python-finder (backups <name>-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
+128	91	11	159	16	ports/partial-batch/large-sets.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+125	44	12	354	14	ports/cache-gc/superseded-after-stage-wiring.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🐍️.py
+125	44	12	354	14	ports/cache-gc/superseded.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🪢️superseded/🐍️.py
+125	57	5	241	10	ports/cross-targets/peer-without-ureq.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
+124	56	17	312	13	ports/own-mount/own-mount.patch	- 14:35: READY, NOT LIVE: ports/own-mount (forced detach allowed when the own mount was unreadable: lsof exit 1 read as 	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs
+120	39	9	402	22	ports/warden-launcher/warden-launcher.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🟦️.ts
+119	75	32	272	29	ports/native-run/native-run-row.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs
+113	99	8	124	4	ports/broker-2/native-stall-and-hold.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+113	22	4	620	10	ports/loose-areas/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+113	96	16	141	11	ports/partial-batch/stuck-sets.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+106	98	16	129	13	ports/partial-batch/no-snapshot-while-off.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+96	53	5	196	29	ports/cache-gc/decisions.patch		🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
+96	49	2	208	16	ports/private-key-guard/guard.patch	- 05:03: TURN 7 LIVE (149 files, all equal to the tested copy, Cargo.lock included; backup `🗑️generated/turn7-before/`, 	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs
+94	100	8	102	14	ports/sidecar-launcher/held-state.patch	- 11:30: LIVE `ports/live-group/group.patch` (95 files; back-up `🗑️generated/live-group-before`). Guard 81586 and daemon	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs
+91	100	2	93	8	ports/joined/joined.patch	- 13:24: LIVE `ports/joined` (joined serve receipt and session: `repo dev process-matrix` could not load its renderer ch	🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🟦️.ts
+91	98	29	133	15	ports/native-execution/14-install-output.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/📦️dependency-capacity/🧪️tests/🟦️.test.ts
+90	94	3	99	16	capacity-grant-format-safe-raise.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚦️format-rollout/🟦️.ts
+90	60	0	150	2	lost-restored/dispatcher-machine-identity.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/identity_macos.rs
+89	69	55	636	24	ports/mount-unknown/mount-unknown.patch	- 16:01: LIVE mount-unknown (24 files, backup 🗑️generated/mount-unknown-before; mesh 26/28 files green, 7 known reds). O	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+87	84	6	112	2	ports/holder-shared-mesh/holder-shared-mesh.patch	- 15:07: LIVE holder-shared + holder-shared-mesh (one census held/free/unknown for everything that detaches or deletes; 	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
+87	23	1	413	19	ports/native-execution/6-many.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+87	60	2	150	14	ports/native-run/4-recovery-flags.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧫️fixtures/🔣️.json
+86	43	2	207	5	ports/native-run/steps-aside.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+84	41	2	217	9	ports/generations-schema/corrected/d.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
+84	41	2	217	9	ports/generations-schema/d.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
+81	94	20	109	22	ports/types/lower-bound/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📐️estimates/🐍️oracle/🐍️.py
+80	49	6	184	5	ports/native-execution/8-mcp.patch	- 05:35: LIVE: `0c-pin-toolchains`, `7-owners`, `8-mcp`, `P0-test-repairs`, `red-tests/2-generated-sources` (19 files, 1	🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏃️process/🦀️.rs
+80	38	1	213	21	ports/replica-idle/replica-idle.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️code/🦀️.rs
+78	77	20	133	12	ports/read-without-image/all.patch	- 05:03: TURN 7 LIVE (149 files, all equal to the tested copy, Cargo.lock included; backup `🗑️generated/turn7-before/`, 	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs
+77	58	19	197	17	capacity-custody-owner-identity.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️pid-reuse/🟦️.ts
+77	7	2	1518	32	ports/outcome-packages/turns/split-terminal-flow.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📡️sessions/🦀️.rs
+76	10	0	786	12	ports/native-execution/5-run.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+75	83	17	113	15	older-version-wins.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
+75	41	2	190	20	ports/install-flight/turn.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+73	84	22	118	25	ports/unread-is-not-free/unread-is-not-free.patch	- 16:39: LIVE unread-is-not-free (TS) + gc-eviction/detached-leases (backups <name>-before).	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🩹️stale/🧪️tests/🟦️.ts
+70	74	3	98	9	ports/broker-2/alone-tolerance-ask-once.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs
+70	19	1	368	16	ports/holder-shared-mesh-2/holder-shared-mesh-2.patch	- 15:15: sync-ready round 3 compiled (55 crates), tests run from quiet (do not detach). holder-listing (10 files) + hold	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🟨️.mjs
+69	11	0	611	24	ports/remote-cache-status/changes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/🦀️.rs
+69	100	10	77	3	ports/self-check/fault-tables-pass-the-self-check.patch	- 15:51: LIVE self-check/fault-tables-pass-the-self-check (sync-ready; backup 🗑️generated/self-check-before): since 11:5	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🧫️fixtures/🔣️.json
+68	99	0	69	1	doctor-oracle-second-implementation.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🐍️.py
+68	50	1	140	12	ports/python-finder/python-finder.patch	- 16:46: LIVE image-slack-removal + python-finder (backups <name>-before).	🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts
+67	58	2	118	8	ports/broker-2/first-asks.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+66	74	1	91	10	ports/service-after-install/4-launchd-output-outside-the-checkout.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
+64	100	2	65	29	ports/command-relative-imports/command-relative-imports.patch	- 19:17: LIVE test-faults, law-repairs, fixture-repairs, provision-test, command-relative-imports (65/65 paths same targ	🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts
+64	43	3	162	9	ports/native-run/3-cancellation-tree.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
+63	100	11	71	4	capacity-custody-reasons.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs
+63	37	2	176	17	ports/install-flight/step-a.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+63	94	0	67	10	ports/mesh-unread-43/mesh-unread-43.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs
+63	100	0	63	1	ports/red-tests/dashboard-cli-scenario.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧭️cli/🧪️tests/🔬️unit/🦀️.rs
+62	44	3	152	10	ports/native-execution/0-options-env.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts
+62	28	1	231	21	ports/native-execution/13-native-plans.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/current.rs
+60	43	3	150	11	ports/native-run/learned-estimate.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🦀️.rs
+59	47	0	125	6	ports/gc-eviction/empty-strays/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
+58	11	2	656	30	ports/outcome-packages/turns/turn9.patch		Cargo.lock
+58	10	0	599	36	ports/sidecar-launcher/minimal-launcher.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
+57	100	11	64	10	ports/host-free/host-free.patch	- 14:55: LIVE own-mount and host-free (Rust 10/0 and 42/0), back-up `🗑️generated/mount-before`. No forced detach on an u	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+55	21	2	299	6	ports/native-execution/7c-owner-runs.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs
+54	33	1	171	20	ports/kernel-headroom/kernel-headroom.patch	- 18:24: LIVE kernel-headroom (20 files + 2 importers repaired by main: 📸️prepared/🟦️.ts, mcp-finite-model.ts; backup 🗑️	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🧭️closure-law/🟦️.ts
+53	79	1	68	11	ports/generations-schema/corrected/c.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
+53	62	0	86	28	ports/resident-log-place/1-test-private-state.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🫥️quiet-service/🟦️.ts
+53	79	3	70	8	ports/unit-wait-evidence/2.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts
+52	69	10	87	14	ports/partial-batch/git-private.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+52	23	1	236	12	promoter-memory.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts
+50	52	0	97	10	ports/kill-guard-2/kill-guard-2.patch	- 19:29: LIVE kill-guard-2 (gate 44, backup kill-guard-2-before) through the new apply-at-once.py.	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+50	100	7	54	3	ports/outcome-packages/red-tests/6-unique-items.patch	- 05:45: LIVE: `7a-inputs-refuse`, `red-tests/3, 4, 5` (backup `🗑️generated/round7b-before/`). Promotion 8 done before t	🧰️framework/🔨️modules/🧬️schema/✅️validator/🦀️.rs
+50	93	11	61	11	ports/statfs-routes/statfs-routes.patch	- 18:42: LIVE statfs-routes (11, backup statfs-routes-before).	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📐️statfs/🧪️tests/🆓️unknown/🧫️fixtures/🔣️.json
+48	33	0	145	20	lost-restored/real-git-guard-rust-helper.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔬️unit/🦀️.rs
+48	14	0	339	41	ports/cache-gc/native-removal-door.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
+48	14	0	339	41	ports/cache-gc/native-removal-door.turn15.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
+48	90	8	59	18	ports/cache-gc/retention/2-captures-by-use.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts
+48	90	14	63	6	ports/resident-promises/lingering-run.patch	- 18:30: LIVE resident-promises: land-batch-exits, land-batch-dry-run (dry run used to WRITE), stall-phase, host-seal, d	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/🟦️.ts
+48	33	0	145	20	ports/snapshot-lane/real-git-guard-rust-helper.rebased.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔬️unit/🦀️.rs
+48	35	1	142	13	ports/sync-chain/00-test-isolation.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+47	73	2	66	10	ports/generations-schema/c.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
+45	100	0	45	6	ports/lost-shown-lines/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🗃️rounds.py
+45	44	16	159	22	ports/stamp-verify/chain.patch	- 05:35: LIVE: `0c-pin-toolchains`, `7-owners`, `8-mcp`, `P0-test-repairs`, `red-tests/2-generated-sources` (19 files, 1	🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+44	10	0	466	14	ports/native-execution/11-owner-commands.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+43	27	1	166	23	ports/zero-touch-native/zero-touch-native.patch	- LIVE zero-touch-readiness (3 files, backup zero-touch-readiness-before). zero-touch-native waits for the condition (no	🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+42	100	2	43	3	ports/broker-2/growth-single-source.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs
+42	100	5	44	5	ports/resident-promises/requester-gone.patch	- 18:00: LIVE resident-promises/requester-gone (5 files, backup 🗑️generated/requester-gone-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/👻️requester-gone/🟦️.ts
+41	100	23	53	8	ports/partial-batch/restart-keeps-sets.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+41	100	0	41	8	ports/registry-routing/registry-routing.patch	- 18:31: LIVE bounded-listing, registry-routing, storage-faults (backup storage-three-before).	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts
+41	100	24	54	5	ports/write-denied-memo/write-denied-memo.patch	- 21:16: LIVE service-after-install/4 (launchd output outside Documents, backup launchd-output-before), write-denied-mem	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🈵️store-refusal/🟦️.ts
+40	93	0	43	5	ports/broker-2/peak-provenance.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📈️peaks/🦀️.rs
+40	44	0	90	8	ports/probe-orphans/probe-orphans.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
+39	100	19	48	4	ports/cache-gc/retention/4-previous-checkpoint.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+39	100	0	39	7	ports/disk-recovery-reds/disk-recovery-reds.patch	- 16:15: LIVE disk-recovery-reds (7 files, backup 🗑️generated/disk-recovery-reds-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🟦️.ts
+39	4	0	913	23	ports/generations-schema/a.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🧪️tests/🚧️withheld-dependency/🟦️.ts
+39	4	0	913	23	ports/generations-schema/corrected/a.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🧪️tests/🚧️withheld-dependency/🟦️.ts
+39	13	4	454	10	ports/native-execution/4-products-writer.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/boot.rs
+38	100	3	39	9	ports/outcome-packages/after/image-shards.patch	- 14:22: LIVE mcp-whole-list (page of 256), test-program-name (tests in the new Cargo layout no longer write real record	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
+36	10	0	362	11	ports/cache-gc/places.patch	- 15:07: LIVE holder-shared + holder-shared-mesh (one census held/free/unknown for everything that detaches or deletes; 	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+36	43	2	88	8	ports/kill-guard/kill-guard.patch	- 19:22: LIVE kill-guard (backup kill-guard-before); mesh meshRestartReadyV1, resident signalProcessTreeV1, Rust slots.r	🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts
+35	97	5	38	8	ports/outcome-packages/turns/repair-10.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
+35	48	9	89	7	ports/partial-batch/blob-proves-nothing.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️set-backlog.rs
+35	58	2	62	6	ports/sync-chain/05-copy-keeps-target.patch	- 07:44: install, second try; snapshot cc37456 captured 07:46 (with the web console change, green). 07:46: LIVE `05-copy	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs
+34	39	2	92	6	store-trim.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts
+33	98	17	41	4	ports/partial-batch/publication-order.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+33	69	4	51	9	ports/partial-batch/tmpco.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts
+32	1	0	3890	50	ports/graph-without-nx/crate-split/crate-split.patch	- 08:22: LIVE `crate-split.patch` (four graph crates; backup `🗑️generated/split-before/files.tar`); repo-cli lib 282 gre	🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs
+32	100	0	32	3	ports/inventory-reds/inventory-reds.patch	- 19:46: LIVE regrow-books-need (backup regrow-before). inventory-reds: AFTER install, second reader (deletes staged fil	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
+32	34	3	103	5	ports/types/hardlink-count/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
+31	51	3	65	7	ports/partial-batch/history-one-rule.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+30	97	0	31	3	ports/resident-promises/direct-pin.patch	- 18:30: LIVE resident-promises: land-batch-exits, land-batch-dry-run (dry run used to WRITE), stall-phase, host-seal, d	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/direct-pin.test.ts
+30	100	40	50	5	ports/slice-coalesce/1-closure-coalesce.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧺️coalesce/🟦️.ts
+30	100	0	30	11	ports/three-reds/lazy-reads.patch	- 12:03: LIVE `ports/three-reds` (bundle-define, lazy-reads, agent-join, census-limit): 95 of 95 sidecar tests green on 	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🟦️.ts
+29	100	0	29	1	ports/red-tests/ready-stage-optout.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
+29	64	0	45	5	ports/service-after-install/1-launchd-starting-is-alive.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
+28	25	2	124	20	ports/outcome-packages/turns/turn13.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts
+28	62	0	45	4	ports/service-reds/1-service-capacity.patch	- 19:20: LIVE service-reds/1-service-capacity (backup service-reds-before): planner refused every plan after one unanswe	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
+28	53	5	58	8	ports/snapshot-lane/refused-capacity.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+28	90	0	31	1	superseded/fleet-hosts-summary-totals.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/📇️summary/🟦️.ts
+27	100	10	30	2	ports/outcome-packages/unique-items-process-records.patch	- 06:50: LIVE: `6-unique-items`, `unique-items-process-records` (backup `🗑️generated/unique-before/`); build-profile 15 	🧰️framework/🔨️modules/🏃️process/🧬️record-schema/🦀️.rs
+26	100	0	26	5	ports/analyze-outcome/turn-1d.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs
+26	37	3	76	8	ports/cache-gc/warden-says-refused.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/💽️disk/🦀️.rs
+26	37	3	76	8	ports/cache-gc/warden-says-refused.turn15.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/💽️disk/🦀️.rs
+26	39	15	108	9	ports/holder-census/holder-census.patch	- 14:27: LIVE holder-census (`with-warnings.patch`, without -w): a lost network share no longer makes image steps wait; 	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts
+26	39	18	108	9	ports/holder-census/with-warnings.patch	- 14:27: LIVE holder-census (`with-warnings.patch`, without -w): a lost network share no longer makes image steps wait; 	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts
+26	100	16	31	9	ports/nfc/nfc.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🧫️fixtures/normalize.json
+26	96	0	27	3	ports/seven-reds/funded-plan.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+25	81	14	37	12	ports/outcome-packages/turns/repair-11.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🔬️unit/🦀️.rs
+25	95	76	129	9	ports/partial-batch/git-time-limit.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🏃️runner/🦀️.rs
+25	26	1	101	4	ports/partial-batch/tip-without-process.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts
+25	79	3	33	6	release-tests-follow-the-code.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/retained-plan-inspect.test.ts
+24	41	0	59	2	lost-restored/release-preflight-compiler-backing.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/release-preflight.test.ts
+24	98	42	43	4	ports/graph-without-nx/cacheable-outputs/cacheable-outputs.patch	- 10:12: LIVE THE SYNC CHAIN (10-turn-2, 20-replica, 30-slice-2; 331 files, equal byte for byte to the tested copy; sync	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/targets.rs
+24	5	1	701	40	ports/graph-without-nx/direct-generated/computed-imports.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+24	14	1	186	12	ports/remote-cache-evidence/changes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+23	49	31	127	6	ports/cache-gc/retention/3-image-compaction.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🔣️idle-run.json
+23	100	4	24	10	ports/detach-law/detach-law.patch	- 14:44: READY, NOT LIVE: ports/detach-law (12 files, one Cargo.lock line; law red repaired), waits for the census compi	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/💽️observe/🦀️.rs
+23	100	15	27	4	ports/resident-promises/land-stage-dry-run.patch	- 18:36: LIVE land-batch-exits, land-batch-dry-run, land-stage-dry-run (backup land-before): no dry run of 'repo land' w	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🟦️.ts
+22	80	7	30	4	ports/broker-2/alone-tolerance.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs
+22	85	0	26	11	ports/broker-2/asif-readable-receipt.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🟦️.ts
+22	24	8	140	16	ports/cache-gc/turn14.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs
+22	55	10	49	13	ports/dev-cut-reds/dev-cut-reds.patch	- 19:09: LIVE lower-bound, unadmitted-charge-rust, dev-cut-reds (backup lower-set-before). Kernel comparison stands (aad	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🤝️layout-browser/📤️launch.ts
+22	66	3	35	7	ports/outcome-packages/after/tls-unproven-end.patch	- 14:22: LIVE mcp-whole-list (page of 256), test-program-name (tests in the new Cargo layout no longer write real record	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
+22	35	0	63	8	ports/resident-log-place/2-unwritable-log.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📨️protocol/📍️endpoint/🏠️host/🟨️.mjs
+22	100	8	24	2	ports/resident-promises/land-batch-dry-run.patch	- 18:30: LIVE resident-promises: land-batch-exits, land-batch-dry-run (dry run used to WRITE), stall-phase, host-seal, d	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🟦️.ts
+21	100	5	22	6	ports/eight-reds/red-tests.patch	- 05:35: LIVE: `0c-pin-toolchains`, `7-owners`, `8-mcp`, `P0-test-repairs`, `red-tests/2-generated-sources` (19 files, 1	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/🕸️resolution/🟦️.ts
+20	27	0	73	5	ports/install-flight/current-capture.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+20	51	0	39	7	ports/neighbour-reds/neighbour-reds.patch	- 16:22: LIVE neighbour-reds (7 files, backup 🗑️generated/neighbour-reds-before). a751 owns the mounted-image return (T/	🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🧪️tests/🗄️fault-store/🟦️.ts
+20	91	0	22	7	ports/three-reds/bundle-define.patch	- 12:03: LIVE `ports/three-reds` (bundle-define, lazy-reads, agent-join, census-limit): 95 of 95 sidecar tests green on 	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🌳️runtime/🟦️.ts
+19	100	5	20	2	cancel-signal-disposition.patch		🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🧪️tests/🦀️.rs
+19	100	5	20	7	fleet-status-read-only.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/📖️reader/🟦️.ts
+19	22	0	85	8	ports/cache-gc/leftover-uploaders.patch		🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts
+19	24	1	84	7	ports/cache-gc/retention/1-generation-soundness.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts
+19	95	0	20	2	superseded/test-ledger-hermetic.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🏠️hermetic-ledger/🟦️.test.ts
+18	7	1	297	10	ports/cache-gc/machine-json.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🦀️.rs
+18	29	0	63	8	ports/graph-without-nx/native-identity.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🦀️.rs
+18	100	14	21	8	ports/hermetic-reads/hermetic-reads.patch	- 18:57: LIVE holder-callers, holder-callers-rust, loose-areas (backup holder-set-before), hermetic-reads (backup hermet	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/replay.test.ts
+18	12	0	156	10	ports/native-execution/12-platforms.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.mjs
+18	100	0	18	2	ports/private-release/private-release.patch	- 18:29: LIVE private-release (2), preflight-positional (3); backups 🗑️generated/<name>-before.	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧫️private-repository/🟦️.ts
+18	22	0	82	4	ports/service-after-install/5-commands-run-the-sealed-group-at-once.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+18	100	0	18	3	ports/service-reds/2-reload-stale-contract.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔄️reload/🟦️.ts
+18	83	8	24	6	ports/sweep-repairs/sweep-repairs.patch		🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🛟️guarded-detach/🟦️.ts
+18	28	1	69	5	ports/workspace-cleanup/native-backends.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🟦️.ts
+17	90	82	212	11	machine-path-never-moves.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🚧️bare-mount/🟦️.ts
+17	100	0	17	3	ports/install-flight/build-root-wiring.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+17	100	32	25	2	ports/native-execution/20-dry-run-without-waiting.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/tools.json
+17	8	0	223	8	ports/outcome-packages/P0-foundation.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🦀️.rs
+17	27	0	63	3	ports/service-after-install/3-full-store-makes-room.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts
+17	100	0	17	2	ports/seven-reds/current-decision.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔁️current-decision/🟦️.ts
+17	100	0	17	6	ports/shard-budget/shard-budget.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🔣️.json
+17	83	27	30	3	ports/types/cancelled-unit-bound/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/✍️outcome/🧪️tests/🔣️.json
+16	100	0	16	5	cargo-metadata-failure-is-named.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🔌️invocation/🟦️.ts
+16	100	0	16	6	ports/admin-commands/wiring-2-fleet.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs
+16	100	0	16	3	ports/named-outcomes/2-lent-pause.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
+16	15	0	104	10	ports/native-execution/11a-relative-commands.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts
+16	86	10	21	2	ports/partial-batch/turn2-inverted.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+15	50	3	32	4	ports/generations-schema/corrected/b.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/native_graph_output.rs
+15	100	6	16	3	ports/outcome-packages/after/mcp-whole-list.patch	- 14:22: LIVE mcp-whole-list (page of 256), test-program-name (tests in the new Cargo layout no longer write real record	🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
+15	100	38	24	7	ports/outcome-packages/after/third-look.patch	- 18:51: LIVE third-look (7 files, backup third-look-before). second-look stays out (Rust not compiled). After the insta	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
+15	14	2	130	14	ports/snapshot-identity/changes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+15	60	0	25	5	ports/volume-tests/volume-tests.patch	- 13:46: LIVE cold-start and volume-tests: route, dispatch, session, cold-receiver green. captured-hello still red on li	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🟦️.ts
+15	100	0	15	4	ports/warden-names/named-programs.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🐍️.py
+14	100	18	17	6	ports/cache-gc/adopted-booking.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🔣️.json
+14	100	18	17	6	ports/cache-gc/adopted-booking.turn15.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🔣️.json
+14	100	53	30	6	ports/cache-gc/lost-behaviour-and-stale-tests.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📌️pins/🟦️.ts
+14	100	0	14	5	ports/closure-tests/closure-tests.patch	- 17:41: LIVE closure-tests (5 files, backup 🗑️generated/closure-tests-before; loader: an unresolvable folder is no inst	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🔣️.json
+14	54	0	26	3	ports/gc-eviction/attached-not-mounted/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+14	70	0	20	2	ports/graph-without-nx/native-private-only.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
+14	8	1	207	3	ports/native-execution/7d-crate-definitions.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs
+14	93	0	15	1	ports/partial-batch/turn2-plain-file.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+14	96	80	89	10	ports/probe-orphans/probe-orphans-2.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/⌨️command/🟦️.ts
+14	100	0	14	2	ports/reclaim-census/reclaim-census.patch	- 15:23: LIVE reclaim-census (regression of holder-shared: in-place reclaim of a free image threw, fail-closed), back-up	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
+14	100	18	17	3	ports/resident-promises/host-seal.patch	- 18:30: LIVE resident-promises: land-batch-exits, land-batch-dry-run (dry run used to WRITE), stall-phase, host-seal, d	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+13	4	0	380	13	lost-restored/real-git-guard-tests.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️chaos.py
+13	100	0	13	6	ports/closure-kind/2-direct-overlay.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🟦️.ts
+13	94	18	17	5	ports/gc-eviction/stamped-recency/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/💰️budget/🟦️.ts
+13	41	3	34	4	ports/generations-schema/b.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/native_graph_output.rs
+13	23	3	60	4	ports/install-flight/resume-build.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+13	100	0	13	1	ports/resident-boot-reds/4-boot-phases.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/👷️worker.ts
+13	100	0	13	4	ports/resident-promises/stall-phase.patch	- 18:30: LIVE resident-promises: land-batch-exits, land-batch-dry-run (dry run used to WRITE), stall-phase, host-seal, d	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️stall-phase/🔣️.json
+13	34	0	38	4	ports/types/one-root-hint/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧪️tests/🌳️rooted/🟦️cancel.test.ts
+12	100	0	12	3	ports/census-tests/census-tests.patch	- 15:26: LIVE census-tests (tests only, 3 files). clear-messages has the slot (15 crates).	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🟦️.ts
+12	100	43	21	4	ports/cold-start/cold-start.patch	- 13:46: LIVE cold-start and volume-tests: route, dispatch, session, cold-receiver green. captured-hello still red on li	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🧪️tests/captured-hello.test.ts
+12	86	0	14	3	ports/install-flight/retry-reason.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+12	86	0	14	3	ports/install-flight/step-b-rust.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+12	71	21	24	2	ports/partial-batch/history-never-received.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+12	100	8	13	1	ports/run-folder-listing/run-folder.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧪️tests/🦀️.rs
+12	57	4	23	11	ports/snapshot-lane/compile-fixes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
+12	80	7	15	4	ports/snapshot-lane/wiring.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+12	41	22	63	6	ports/test-faults/test-faults.patch	- 19:17: LIVE test-faults, law-repairs, fixture-repairs, provision-test, command-relative-imports (65/65 paths same targ	🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
+11	18	2	66	9	ports/cache-gc/host-only-reclaim.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🏠️host-areas/🔣️.json
+11	14	1	79	6	ports/damaged-snapshot/damaged-snapshot.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+11	100	0	11	4	ports/gc-eviction/over-share-not-evict/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🧪️tests/🟦️.ts
+11	1	1	1787	36	ports/native-execution/24-imports-and-file-lists.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs
+11	92	8	13	2	ports/outcome-packages/red-tests/4-profile.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧪️tests/🦀️rust/🦀️.rs
+11	100	0	11	4	ports/replica-reds/replica-reds.patch	- 16:06: LIVE replica-reds (4 files, backup 🗑️generated/replica-reds-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🧪️tests/🟦️.ts
+11	100	0	11	4	ports/snapshot-tests/snapshot-tests.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📖️texts/🔣️.json
+10	100	0	10	2	native-caller-tests-follow-moved-code.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧪️tests/🟦️.ts
+10	100	0	10	1	ports/broker-2/test-reinstall-optout.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs
+10	67	0	15	6	ports/partial-batch/turn2-compile-fixes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+10	100	41	17	1	ports/types/doctor-mesh-row/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/📄️oracle.json
+10	100	17	12	2	ports/unadmitted-charge/unadmitted-charge-rust.patch	- 19:09: LIVE lower-bound, unadmitted-charge-rust, dev-cut-reds (backup lower-set-before). Kernel comparison stands (aad	🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🧪️tests/🦀️.rs
+10	12	0	84	7	ports/worker-status-booking/worker-status-booking.patch	- 19:00: LIVE idle-grant-report, worker-status-booking (backup booking-before; tests still to run: booking, bounds, stat	🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/📜️script.ts
+10	100	0	10	1	superseded/disk-preflight-assistant-peaks.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/💽️disk-preflight/🧬️schema/🔣️.json
+9	26	0	35	2	lost-restored/replica-lost-copy-tests.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+9	90	0	10	2	ports/cache-gc/warden-idle-law-and-git-fsmonitor-law.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🟦️.ts
+9	15	0	62	6	ports/closure-kind/3-kind-law.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🟨️.mjs
+9	100	55	20	4	ports/door-caller-entry/door-caller-entry.patch	- 17:58: LIVE door-caller-entry (4 files, backup 🗑️generated/door-caller-before; start path 909 -> 558 KB). Door law sti	🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
+9	100	0	9	5	ports/graph-without-nx/remove-root-command-targets.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs
+9	28	0	32	5	ports/outcome-packages/after/test-program-name.patch	- 14:22: LIVE mcp-whole-list (page of 256), test-program-name (tests in the new Cargo layout no longer write real record	🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+9	100	0	9	1	ports/resident-promises/drain-stop-refused.patch	- 18:44: LIVE drain-stop-refused, relay-notice-stream, exit-log-optional, json-reach-tests (backup four-repairs-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🛡️drain/🧪️tests/🟦️.ts
+9	100	0	9	4	ports/selection-rule/selection-rule.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧪️tests/🧭️selection/🟦️.ts
+9	100	0	9	2	ports/types/lane-lines/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
+8	80	0	10	4	capacity-grant-format-11-after-safe-raise.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🧫️fixtures/🔣️.json
+8	100	0	8	5	ports/admin-commands/wiring-1-service-stop.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust/Cargo.toml
+8	91	86	152	2	ports/bounded-listing/bounded-listing.patch	- 18:31: LIVE bounded-listing, registry-routing, storage-faults (backup storage-three-before).	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/🟦️.ts
+8	100	11	9	2	ports/cache-gc/scratch-evidence-hour.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🟦️.ts
+8	100	0	8	2	ports/resident-promises/relay-notice-stream.patch	- 18:44: LIVE drain-stop-refused, relay-notice-stream, exit-log-optional, json-reach-tests (backup four-repairs-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
+8	50	6	18	6	ports/snapshot-lane/root-link.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+8	100	0	8	6	ports/sourcing-paths/sourcing-paths.patch		🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🧪️tests/🟦️.ts
+8	100	27	11	4	ports/storage-faults/storage-faults.patch	- 18:31: LIVE bounded-listing, registry-routing, storage-faults (backup storage-three-before).	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts
+8	9	0	90	10	ports/types/degraded-helpers/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts
+8	89	0	9	3	superseded/capacity-grant-format-11-phase-2.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🧫️fixtures/🔣️.json
+8	80	0	10	4	superseded/capacity-grant-format-11.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🧫️fixtures/🔣️.json
+7	27	0	26	2	lost-restored/real-git-guard-rust-refusal.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
+7	100	95	141	5	native-build-and-orchestration-tests-follow-the-code.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧪️tests/ordinary-descriptor-lane.test.ts
+7	100	0	7	3	ports/admin-commands/wiring-3-scheduler-run.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs
+7	4	0	187	8	ports/eight-reds/preflight-exports.patch	- 12:56: LIVE `ports/eight-reds` red-tests, preflight-exports (install check 35 s -> 11 s, finds missing exports), dead-	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts
+7	37	0	19	6	ports/install-flight/seal-valid.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+7	13	3	71	5	ports/native-execution/0b-link-outputs.patch		✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📋️project.json
+7	100	0	7	1	ports/partial-batch/turn2-record-clash.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+7	100	0	7	1	ports/red-tests/disk-crash-ladder.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/💽️disk/🟦️.ts
+7	100	0	7	2	ports/red-tests/foreign-wait-test.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🌗️foreign-wait/🟦️.ts
+7	100	36	11	2	ports/resident-log-place/3-native-stop.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚪️client/🧭️native-fallback/🔣️.json
+7	25	0	28	4	ports/service-after-install/2-store-keeps-each-capture-root.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts
+7	88	0	8	1	ports/snapshot-profile/changes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+7	10	0	68	8	ports/types/collection-result/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+7	100	0	7	3	ports/types/reused-pid/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧪️tests/🌱️graph-progress/🟦️.ts
+7	100	93	102	5	ports/unadmitted-charge/unadmitted-charge.patch	- 18:55: LIVE hardlink-count, lane-lines, unread-is-not-free-rust, upload-policy, unadmitted-charge (TypeScript) (backup	🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+7	100	76	29	5	ports/unread-is-not-free-rust/unread-is-not-free-rust.patch	- 18:55: LIVE hardlink-count, lane-lines, unread-is-not-free-rust, upload-policy, unadmitted-charge (TypeScript) (backup	🧰️framework/🔨️modules/🏃️process/💿️image-detach/🦀️.rs
+7	100	30	10	2	superseded/test-head-yield-older-contracts.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🔣️.json
+6	75	0	8	3	ports/cache-gc/retention/5-sweep-soundness.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts
+6	30	0	20	6	ports/clock-identity/9-clock-identity.patch		🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🎟️context/🦀️.rs
+6	46	0	13	2	ports/graph-without-nx/native-queries-only.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/native_graph_output.rs
+6	94	61	18	1	ports/native-cache-homes/declared-names-home.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+6	21	0	28	3	ports/native-execution/6b-default-parallel.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+6	12	2	59	5	ports/native-execution/8b-mcp-languages.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏃️process/🦀️.rs
+6	100	0	6	3	ports/partial-batch/daemon-three-repairs.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+6	100	0	6	1	ports/provision-test/provision-test.patch	- 19:17: LIVE test-faults, law-repairs, fixture-repairs, provision-test, command-relative-imports (65/65 paths same targ	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏗️provision/🟦️.ts
+6	100	25	8	1	ports/service-reds-2/drain-stamp-table/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔀️supersession-drain/🔣️.json
+6	31	15	39	6	ports/snapshot-lane/package.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	Cargo.lock
+6	100	25	8	2	ports/types/admission-mode/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📣️diagnostics/🧪️tests/release-progress.test.ts
+6	100	33	9	2	ports/types/retire-mode/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/funded-retirement.test.ts
+6	86	0	7	2	retained-release-guard-restored.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts
+5	100	0	5	3	native-caller-tests-declare-their-birth.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧪️tests/🟦️.ts
+5	86	14	7	4	ports/broker-2/storagekit-wedged-rust-verdict.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🐍️.py
+5	71	0	7	2	ports/closure-kind/1-closure-fast-path.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧪️tests/📁️inventory/🟦️.ts
+5	71	0	7	1	ports/exhaustive-cache-inputs/private-workspace.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧪️tests/⚡️exhaustive-cache-inputs/🟦️.ts
+5	15	0	33	7	ports/names-check/wiring.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+5	71	0	7	3	ports/outcome-packages/turns/repair-9.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/⌨️command/🟦️.ts
+5	100	0	5	2	ports/resident-boot-reds/1-preload.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧱️preload/🧪️tests/🟦️.ts
+5	100	0	5	2	ports/resident-fixtures/resident-fixtures.patch	- 19:40: LIVE resident-fixtures. kill-guard-rust ready (after install). grant-livelock 3/3 open -> ab58.	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪤️grant-livelock/🟦️.ts
+5	17	0	29	2	ports/service-reds/3-stop-reaches-draining.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
+5	100	0	5	3	ports/zero-touch-readiness/zero-touch-readiness.patch	- LIVE zero-touch-readiness (3 files, backup zero-touch-readiness-before). zero-touch-native waits for the condition (no	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/🧾️process-matrix/🚦️readiness/🏠️local.ts
+5	100	17	6	2	ports/zero-touch-rows/zero-touch-rows.patch	- 18:32: LIVE zero-touch-rows (2, backup zero-touch-rows-before); bounded-listing's test completed by hand (its patch ha	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🛗️zero-touch/🗂️closures/🔣️.json
+4	1	1	480	20	ports/declared-names-journal/names.after-turn17.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
+4	2	1	460	20	ports/declared-names-journal/names.patch	- 10:12: LIVE THE SYNC CHAIN (10-turn-2, 20-replica, 30-slice-2; 331 files, equal byte for byte to the tested copy; sync	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
+4	100	0	4	2	ports/doctor-tests/doctor-tests.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+4	92	85	52	6	ports/image-receipts/image-receipts.patch	- 16:22: LIVE neighbour-reds (7 files, backup 🗑️generated/neighbour-reds-before). a751 owns the mounted-image return (T/	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/funded-creator.test.ts
+4	100	0	4	1	ports/install-flight/redcheck-ck.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+4	100	0	4	1	ports/native-execution/17-capture-test.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🟦️.ts
+4	100	0	4	2	ports/partial-batch/earlier-patches-tests.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets-fleet.ts
+4	100	0	4	1	ports/service-reds/6-idle-grant-durations.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🟦️.ts
+4	2	1	722	25	ports/sync-chain/drafts/switch-on-ts.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+3	100	0	3	1	lost-restored/capacity-status-unit-wait-identity.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🧪️tests/🟦️.ts
+3	100	0	3	1	ports/admin-commands/wiring-4-planning.patch		Cargo.toml
+3	100	25	4	1	ports/cache-gc/machine-protected.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🎚️machine/🦀️.rs
+3	100	0	3	3	ports/fixture-repairs/fixture-repairs.patch	- 19:17: LIVE test-faults, law-repairs, fixture-repairs, provision-test, command-relative-imports (65/65 paths same targ	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/🎟️lease/🟦️.ts
+3	17	7	29	2	ports/graph-without-nx/11a-producer-half.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/targets.rs
+3	100	0	3	1	ports/install-flight/one-walk.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts
+3	8	0	36	3	ports/native-execution/0c-pin-toolchains.patch	- 05:35: LIVE: `0c-pin-toolchains`, `7-owners`, `8-mcp`, `P0-test-repairs`, `red-tests/2-generated-sources` (19 files, 1	🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🦀️.rs
+3	10	0	29	2	ports/native-execution/11a-producer-half.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/targets.rs
+3	100	0	3	1	ports/outcome-packages/turns/repair-12.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/language-flag.json
+3	100	25	4	2	ports/partial-batch/turn2-outdated.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+3	100	0	3	1	ports/red-tests/owner-records.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs
+3	10	0	30	4	ports/red-tests/process-conformance-module.patch		✏️s/🔌️plugins/🏭️process/🧪️tests/👥️two-human/conformance.test.ts
+3	60	0	5	2	ports/red-tests/sidecar-closure.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts
+3	100	25	4	2	ports/resident-promises/exit-log-optional.patch	- 18:44: LIVE drain-stop-refused, relay-notice-stream, exit-log-optional, json-reach-tests (backup four-repairs-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧾️exit-log/🟦️.ts
+3	100	25	4	1	ports/resident-promises/json-reach-tests.patch	- 18:44: LIVE drain-stop-refused, relay-notice-stream, exit-log-optional, json-reach-tests (backup four-repairs-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🟦️.ts
+3	6	3	77	9	ports/sync-chain/drafts/history-once.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+3	27	26	192	13	ports/sync-chain/mesh-7-2-a-refused-renewal-is-visible.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
+3	100	25	4	4	ports/types/declarations/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🏁️host/🟦️.ts
+3	60	0	5	3	ports/zero-touch-vitest/zero-touch-vitest.patch	- LIVE zero-touch-readiness (3 files, backup zero-touch-readiness-before). zero-touch-native waits for the condition (no	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🛗️zero-touch/🗂️closures/🔣️.json
+2	100	0	2	1	lost-restored/delivery-frame-tests-wired.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🦀️.rs
+2	50	0	4	4	lost-restored/named-repository-build-areas.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/📐️budget/🟦️.ts
+2	100	0	2	1	ports/broker-2/release-units-label.patch		🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json
+2	5	0	38	8	ports/cache-gc/claim-helper.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+2	100	0	2	1	ports/capacity-entry-routing/capacity-entry-routing.patch		🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🟦️.ts
+2	100	0	2	1	ports/captured-loader/captured-loader.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts
+2	7	0	27	3	ports/gc-eviction/reshare-produced/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts
+2	100	0	2	1	ports/idle-grant-report/idle-grant-report.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🟦️.ts
+2	4	1	71	6	ports/image-remainders/image-remainders.patch	- 18:34: LIVE image-remainders (6, backup image-remainders-before; reports only).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+2	100	33	3	1	ports/install-flight/promotion-busy-test.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/busy-promotion.json
+2	1	0	329	7	ports/install-preflight/install-preflight.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+2	6	0	34	5	ports/law-repairs/law-repairs.patch	- 19:17: LIVE test-faults, law-repairs, fixture-repairs, provision-test, command-relative-imports (65/65 paths same targ	🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🔒️spelling/🟦️.ts
+2	40	0	5	2	ports/maintenance/dead-image-reclaim-route.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
+2	50	44	36	2	ports/outcome-packages/after/cache-homes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json
+2	67	0	3	3	ports/outcome-packages/turns/repair-8.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🎯️test-verb-selectors/🦀️.rs
+2	100	0	2	1	ports/partial-batch/turn2-history-race.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+2	67	0	3	2	ports/preflight/changes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+2	100	0	2	1	ports/service-reds-3/regrow-books-need/change.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
+2	100	0	2	1	ports/seven-reds/resilience-roles.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts
+2	100	0	2	1	ports/seven-reds/status-file-events.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🧬️schema/🔣️.json
+2	100	0	2	1	ports/sync-chain/90-fleet-status-stalled.after-95.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+2	1	1	2043	47	ports/sync-chain/drafts/sync-safety-ts.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+2	100	50	4	1	ports/three-reds/agent-join.patch	- 12:03: LIVE `ports/three-reds` (bundle-define, lazy-reads, agent-join, census-limit): 95 of 95 sidecar tests green on 	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🟦️.ts
+2	100	97	70	5	ports/types/lines-measure-leaf/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+2	100	0	2	1	ports/types/root-rebase/change.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🔁️root-rebase/🧪️tests/contract.test.ts
+2	29	0	7	5	ports/types/self-check-type-errors/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts
+2	33	0	6	1	superseded/pressure-checkpoint-rules-unfinished.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📸️pressure-checkpoint/🟦️.ts
+1	100	0	1	1	host-schema-ajv-strict.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+1	100	0	1	1	ports/broker-2/danger-stall.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+1	100	0	1	1	ports/cache-gc/changes.patch		Cargo.toml
+1	100	0	1	1	ports/capacity-entry-budget/capacity-entry-budget.patch		🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts
+1	0	0	471	7	ports/fleet-facts/changes.patch		Cargo.toml
+1	4	0	25	4	ports/gc-eviction/detached-leases/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+1	100	0	1	1	ports/graph-without-nx/direct-generated/print-viz-declare.patch		🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📦️packages/🟦️typescript/📋️project.json
+1	3	0	38	5	ports/holder-callers-rust/holder-callers-rust.patch	- 18:57: LIVE holder-callers, holder-callers-rust, loose-areas (backup holder-set-before), hermetic-reads (backup hermet	Cargo.lock
+1	100	0	1	1	ports/install-flight/promotion-busy.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+1	100	0	1	1	ports/joined/generator.patch		✏️s/🧑‍💻dev/📋️project.json
+1	7	6	110	10	ports/mesh-local-copy/mesh-local.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🟦️.ts
+1	100	0	1	1	ports/native-execution/18-plan-refusal-exit.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🧪️tests/🛰️plan/🔣️.json
+1	0	0	1583	10	ports/native-execution/2-engine-cache.patch		Cargo.toml
+1	7	0	14	3	ports/native-execution/5a-grant-shape.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+1	100	0	1	1	ports/native-execution/7a-inputs-refuse.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
+1	100	0	1	1	ports/native-run/native-run-hold.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+1	25	0	4	1	ports/outcome-packages/live/command-tree-rows-test.patch	- 10:22: the nine: 225 tests green on live. 10:37: LIVE 95-fleet-sweep, 90 after 95, command-tree-rows-test (back-up `🗑️	🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
+1	100	0	1	1	ports/outcome-packages/live/os-test-deadlock.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧩️os/🧪️tests/🦀️.rs
+1	100	0	1	1	ports/outcome-packages/red-tests/2-generated-sources.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧪️tests/🦀️.rs
+1	33	0	3	3	ports/outcome-packages/turns/repair-20.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🔌️mcp-verb-handshake/🤝️handshake.json
+1	50	0	2	1	ports/partial-batch/fleet-status-stalled.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+1	100	0	1	1	ports/partial-batch/turn2-own-head.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+1	1	0	81	6	ports/remainder-hardening/remainder-hardening.patch	- 18:40: LIVE remainder-hardening (backup remainder-hardening-before).	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+1	11	6	18	7	ports/resident-promises/process-matrix.patch	- 13:24: LIVE `ports/joined` (joined serve receipt and session: `repo dev process-matrix` could not load its renderer ch	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
+1	100	0	1	1	ports/service-reds-2/booking-task-selection/change.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/📐️booking/🟦️.ts
+1	100	0	1	1	ports/service-reds-2/reservation-shrink/change.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts
+1	100	0	1	1	ports/service-reds/4-host-heartbeat-pid.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/🟦️.ts
+1	100	0	1	1	ports/service-reds/5-host-log-short-runtime.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪵️host-log/🟦️.ts
+1	12	0	8	7	ports/seven-reds/boot-schema-reads.patch		🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🔐️consent-stall/🟦️.ts
+1	100	0	1	1	ports/seven-reds/growth-loan.patch		🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+1	100	0	1	1	ports/snapshot-workers/changes.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🔣️.json
+1	50	0	2	1	ports/sync-chain/90-fleet-status-stalled.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+1	13	12	226	16	ports/sync-chain/drafts/retired-silent.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
+1	2	2	125	8	ports/sync-chain/drafts/switch-on-rust.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+1	18	18	117	1	ports/sync-chain/drafts/unsaved-apply-rust-tests.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+1	3	2	395	16	ports/sync-chain/mesh-read-digest.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+1	2	0	44	5	ports/types/inherited-graph/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts
+1	100	0	1	1	profile-detail-holds-the-planning-aggregate.patch		🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⏱️profile/🧬️schema/🔣️.json
+0	30	30	54	3	copy-freshness-callers-are-tested.patch		
+0	100	100	11	1	gateway-native-signals.patch		
+0	9	9	340	2	lost-95907161/patches/1-fill-grid2d.patch		
+0	6	6	482	3	lost-95907161/patches/1-fill-grid3d.patch		
+0	4	4	28	1	lost-95907161/patches/2-panel-grid2d.patch		
+0	0	0	6	1	lost-95907161/patches/3-graph-3d.patch		
+0	0	0	3	1	lost-95907161/patches/5-native-retirement.patch		
+0	0	0	3	1	lost-95907161/patches/6-xlsx-range-cache-test.patch		
+0	0	0	7	1	lost-95907161/patches/7-deriver-phases.patch		
+0	3	3	94	15	lost-95907161/patches/8-identity-by-id.patch		
+0	100	100	3	1	lost-restored/cache-gc-namespace-fixture.patch		
+0	100	100	11	2	lost-restored/compiler-lane-live-fixtures.patch		
+0	0	0	10	2	lost-restored/replica-status-replaced-line.patch		
+0	0	0	18	1	lost-restored/walk-git-answer-limit.patch		
+0	0	0	88	4	ports/broker-2/dropped-field-law.patch		
+0	100	100	7	2	ports/broker-2/embedded-data.patch		
+0	50	50	4	2	ports/broker-2/inspection-old-format-torn.patch		
+0	2	5	254	9	ports/broker-2/pool-lane-images-restore.patch		
+0	0	0	70	4	ports/cache-gc/dependencies/drift.patch	- 17:41: LIVE closure-tests (5 files, backup 🗑️generated/closure-tests-before; loader: an unresolvable folder is no inst	
+0	0	0	52	4	ports/cache-gc/exit-75.patch	- 11:30: LIVE `ports/live-group/group.patch` (95 files; back-up `🗑️generated/live-group-before`). Guard 81586 and daemon	
+0	0	0	52	4	ports/cache-gc/exit-75.rebased.patch	- 15:46: LIVE types/collection-result, types/degraded-helpers, types/one-root-hint (backup 🗑️generated/types2-before; 51	
+0	0	0	1	1	ports/cache-gc/install-floor.patch		
+0	73	73	26	2	ports/cache-gc/retention/6-compaction-wiring.patch		
+0	0	0	68	6	ports/cache-gc/run-cap/run-cap.patch		
+0	0	0	128	6	ports/cache-gc/superseded-rust.patch		
+0	0	18	11	1	ports/cache-retirement-tests/cache-retirement-tests.patch		
+0	12	12	25	4	ports/capacity-charge-line/capacity-charge-line-rust.patch		
+0	1	1	171	7	ports/capacity-charge-line/capacity-charge-line.patch		
+0	33	33	3	1	ports/cleanup-types/cleanup-types.patch	- 15:17: LIVE cleanup-types (types only, 9 diagnostics to 0; no cleanup could stop halfway, checked in the code), back-u	
+0	0	0	138	4	ports/clone-copy/clone-copy.patch		
+0	0	0	53	9	ports/coded-message-tests/1-service-words.patch		
+0	0	0	383	6	ports/coded-message-tests/10-text-argument-law.patch		
+0	0	0	14	4	ports/coded-message-tests/2-killed-worker.patch		
+0	0	0	5	1	ports/coded-message-tests/3-daemon-socket-test.patch		
+0	0	0	14	4	ports/coded-message-tests/4-log-and-exit-record.patch		
+0	0	0	9	2	ports/coded-message-tests/5-run-last-line.patch		
+0	0	0	13	4	ports/coded-message-tests/6-start-and-door.patch		
+0	0	0	29	3	ports/coded-message-tests/7-owner-failure-words.patch		
+0	0	0	164	27	ports/coded-message-tests/8-words-in-values.patch		
+0	0	0	1	1	ports/coded-message-tests/8b-growth-line.after-lapsed-growth.patch		
+0	0	0	1	1	ports/coded-message-tests/8b-growth-line.patch		
+0	2	2	44	6	ports/coded-message-tests/9-transient-by-key.patch		
+0	18	18	84	5	ports/concurrency-law/1-rule.patch		
+0	0	0	16	10	ports/concurrency-law/2-tests.patch		
+0	14	14	35	5	ports/cross-targets/fix.patch	- 19:02: LIVE capacity-entry-routing (1 file, backup capacity-entry-before); startup law to run after TESTS OK 2. zero-t	
+0	0	0	4	1	ports/developer-tools/turn12-graph-stamps.patch		
+0	0	0	1	1	ports/developer-tools/turn12-task-view-cargo.patch		
+0	0	0	10	3	ports/doctor-remainder/doctor-remainder.patch		
+0	0	0	9	5	ports/eight-reds/seal-scanner.patch	- 12:56: LIVE `ports/eight-reds` red-tests, preflight-exports (install check 35 s -> 11 s, finds missing exports), dead-	
+0	0	0	22	1	ports/fixed-host-port/fixed-host-port.patch		
+0	0	1	208	8	ports/graph-without-nx/assemble-repair/assemble-repair.patch		
+0	0	0	209	10	ports/graph-without-nx/crate-split/assemble-repair-on-split.patch		
+0	0	0	258	16	ports/healer-pace/healer-pace.patch		
+0	0	0	111	3	ports/holder-callers-law/holder-callers-law.patch		
+0	13	65	77	9	ports/incoming-merge/incoming-merge.patch		
+0	0	0	30	4	ports/joined/dynamic-names.patch		
+0	4	4	57	7	ports/kill-guard-rust/kill-guard-rust.patch	- 19:40: LIVE resident-fixtures. kill-guard-rust ready (after install). grant-livelock 3/3 open -> ab58.	
+0	2	2	542	24	ports/learned-minimum/1-learned-minimum.patch		
+0	1	1	216	17	ports/learned-minimum/2-a-waiting-job-lets-go.patch		
+0	6	6	264	35	ports/learned-minimum/3-others-hold-is-a-wait.patch		
+0	1	1	171	7	ports/learned-minimum/capacity-charge-line.after-learned-minimum.patch		
+0	0	0	110	6	ports/names-check/incremental.patch		
+0	0	0	1534	4	ports/native-execution/1-cases.patch		
+0	0	0	81	2	ports/native-execution/11b-proofs.patch		
+0	100	100	1	1	ports/native-execution/15-teaching-lock.patch		
+0	0	0	2	2	ports/native-execution/19-two-red-tests.patch		
+0	0	0	160	7	ports/native-execution/22-unknown-projects.patch		
+0	0	0	5	1	ports/native-execution/23-two-checkouts.patch		
+0	0	0	13	5	ports/native-execution/25-recorded-handshake.patch		
+0	0	0	1718	10	ports/native-execution/3-engine-run.patch		
+0	0	0	1079	13	ports/native-execution/9-native-attach.patch		
+0	1	1	198	22	ports/native-execution/9c-nx-request.patch		
+0	100	100	8	1	ports/native-execution/with-outcomes/gate-source-back.patch	- 11:59: LIVE `gate-source-back.patch`: P13 had brought the converted source of the compiler gate, whose text file only 	
+0	1	1	389	13	ports/native-run/read-stamp.patch		
+0	0	0	31	5	ports/native-status-identity/native-status-identity.patch		
+0	0	0	6	1	ports/native-suite-law/1-say-why.patch		
+0	0	0	8473	50	ports/nfc/neutral-crate.patch		
+0	0	0	2	1	ports/one-catalogue/turn10-with-slice8.patch		
+0	0	0	45	4	ports/outcome-packages/P14-gate.patch	- 11:59: LIVE `gate-source-back.patch`: P13 had brought the converted source of the compiler gate, whose text file only 	
+0	0	0	4	2	ports/outcome-packages/after/alone-restart.patch		
+0	0	0	89	5	ports/outcome-packages/after/cause-import.patch		
+0	18	18	22	6	ports/outcome-packages/after/growth-jobs.patch		
+0	12	12	8	3	ports/outcome-packages/after/language-source.patch		
+0	0	0	2	1	ports/outcome-packages/after/loan-line.patch		
+0	0	0	4	3	ports/outcome-packages/after/parent-command.patch		
+0	0	0	11	1	ports/outcome-packages/after/reclaim-exit.patch		
+0	0	0	5	3	ports/outcome-packages/after/start-rows.patch		
+0	0	0	72	32	ports/outcome-packages/docstrings-other.patch		
+0	0	0	3	2	ports/outcome-packages/docstrings-repo.patch		
+0	0	0	329	7	ports/outcome-packages/law.patch	- 04:34: TURN 6 LIVE (9 files wired, 15 equal to the tested copy; backup `🗑️generated/turn6-before/`). Tests: repo-cli l	
+0	0	0	1	1	ports/outcome-packages/live/replica-repair-row.patch		
+0	0	0	3	1	ports/outcome-packages/red-tests/1-projection.patch		
+0	100	100	1	1	ports/outcome-packages/red-tests/3-cargo-request.patch		
+0	0	0	7	3	ports/outcome-packages/turns/repair-19.patch		
+0	8	8	36	3	ports/partial-batch/open-admission-patience.patch		
+0	0	0	3	3	ports/path-law/path-law.patch		
+0	0	0	31	3	ports/preflight-positional/preflight-positional.patch	- 18:29: LIVE private-release (2), preflight-positional (3); backups 🗑️generated/<name>-before.	
+0	9	9	34	2	ports/promotion/promotion-due.patch		
+0	0	0	4	2	ports/resident-boot-reds/2-overlay-selection.patch		
+0	0	0	1	1	ports/resident-boot-reds/3-graph-binding.patch		
+0	0	0	5	3	ports/resident-promises/process-matrix-rust.patch		
+0	0	0	17	1	ports/returns/restore/0-result-grf2.patch		
+0	0	0	31	1	ports/returns/restore/15-describe-component.patch		
+0	0	0	127	1	ports/returns/restore/6-sweep-views-history.patch		
+0	0	0	66	8	ports/seal-mode-rust/seal-mode-rust.patch		
+0	2	2	161	6	ports/seal-packages/seal-packages.patch		
+0	0	0	16	5	ports/service-reds-3/cancelled-slice-peak-is-a-bound/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	
+0	0	0	1	1	ports/service-reds-3/lapsed-growth-counts/change.patch		
+0	0	50	2	1	ports/service-reds-3/regrow-at-the-last-cut/change.patch		
+0	6	6	16	2	ports/service-reds-3/stale-grant-cases/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	
+0	40	40	20	3	ports/seven-reds/retire-resync.patch		
+0	0	0	5	5	ports/short-crate-name/short-crate-name.patch		
+0	0	0	2	1	ports/sidecar-launcher/incoming-brake.after-minimal-launcher.patch		
+0	0	0	353	9	ports/sidecar-launcher/launcher-closure.superseded.patch		
+0	0	0	172	5	ports/signal-law/signal-law.patch		
+0	100	100	1	1	ports/snapshot-lane/generations-schema-admission-fixture.patch		
+0	0	0	1	1	ports/snapshot-lane/git-fsmonitor-law-named-starts.patch		
+0	0	0	4	1	ports/stale-tests/1-pressure-mebibytes.patch		
+0	0	0	3	1	ports/stale-tests/2-journal-sealed-home.patch		
+0	0	0	22	1	ports/stale-tests/3-slot-booking-before-slot.patch		
+0	0	0	7	6	ports/step-f/step-f.patch		
+0	0	0	2	2	ports/step-f2/step-f2.patch		
+0	0	0	947	51	ports/storage-boundaries/storage-boundaries.patch		
+0	0	0	861	8	ports/sync-chain/40-expiry.patch		
+0	0	0	11	1	ports/sync-chain/churn-order.patch		
+0	0	0	271	17	ports/sync-chain/drafts/blind-journal-rust.patch		
+0	0	0	404	14	ports/sync-chain/drafts/blind-journal-ts.patch		
+0	0	0	9	2	ports/sync-chain/drafts/boot-off-cases.patch		
+0	8	8	106	7	ports/sync-chain/drafts/boot-off-rust.patch		
+0	0	0	104	6	ports/sync-chain/drafts/brake-rust.patch		
+0	0	0	174	9	ports/sync-chain/drafts/catch-up-ts.patch		
+0	0	0	84	12	ports/sync-chain/drafts/clock-offset-rust.patch		
+0	3	3	29	1	ports/sync-chain/drafts/crash-tests.patch		
+0	0	0	201	4	ports/sync-chain/drafts/dec22-cases.patch		
+0	0	0	127	7	ports/sync-chain/drafts/delete-burst-rust.patch		
+0	0	0	183	11	ports/sync-chain/drafts/deletion-counter.patch		
+0	0	0	506	2	ports/sync-chain/drafts/expiry-tests.patch		
+0	0	0	353	33	ports/sync-chain/drafts/first-turn-off.patch		
+0	0	0	53	4	ports/sync-chain/drafts/first-walk-ts.patch		
+0	0	0	417	14	ports/sync-chain/drafts/foreign-hold-replica-ts.patch		
+0	0	0	253	2	ports/sync-chain/drafts/foreign-hold-ts.patch		
+0	0	0	467	12	ports/sync-chain/drafts/healer-requests-ts.patch		
+0	0	0	39	3	ports/sync-chain/drafts/hold-ring-rust.patch		
+0	0	0	1599	40	ports/sync-chain/drafts/hold.patch	- 10:22: the nine: 225 tests green on live. 10:37: LIVE 95-fleet-sweep, 90 after 95, command-tree-rows-test (back-up `🗑️	
+0	9	9	138	8	ports/sync-chain/drafts/jump-lost-engine.patch		
+0	0	0	14	3	ports/sync-chain/drafts/jump-lost-status.patch		
+0	0	0	236	7	ports/sync-chain/drafts/jump-lost.patch		
+0	0	0	81	7	ports/sync-chain/drafts/keep-deletions.patch		
+0	0	0	366	24	ports/sync-chain/drafts/late-events-rust.patch		
+0	0	0	22	5	ports/sync-chain/drafts/late-hold-case.patch		
+0	1	1	471	13	ports/sync-chain/drafts/pinned-sources.patch		
+0	0	0	3	1	ports/sync-chain/drafts/reapplied-deletes-rust.patch		
+0	0	0	169	6	ports/sync-chain/drafts/requests-rust.patch		
+0	7	7	67	6	ports/sync-chain/drafts/retire-resync-rust-line.patch		
+0	7	7	67	6	ports/sync-chain/drafts/retire-resync-rust.patch		
+0	11	12	95	12	ports/sync-chain/drafts/retired-silent-rust.patch		
+0	0	1	1837	176	ports/sync-chain/drafts/root-gate-law-ts.patch		
+0	1	1	146	25	ports/sync-chain/drafts/root-rust.patch		
+0	13	13	422	10	ports/sync-chain/drafts/rust-module-hold.patch		
+0	0	0	52	1	ports/sync-chain/drafts/set-safety-red.patch		
+0	0	0	1282	19	ports/sync-chain/drafts/set-safety-rust.patch		
+0	1	1	1221	19	ports/sync-chain/drafts/set-safety-ts.patch		
+0	1	4	68	5	ports/sync-chain/drafts/switch-bounded-rust.patch		
+0	0	0	136	8	ports/sync-chain/drafts/sync-off.patch		
+0	0	0	537	24	ports/sync-chain/drafts/tree-writers-rust.patch		
+0	0	0	738	28	ports/sync-chain/drafts/unsaved-apply-rust.patch		
+0	2	2	532	16	ports/sync-chain/drafts/unsaved-apply-ts.patch		
+0	4	5	198	26	ports/sync-chain/git-a-hands-off.patch		
+0	0	0	2	1	ports/sync-chain/law-lists.patch		
+0	1	1	380	7	ports/sync-chain/mesh-7-1-installed-whole.patch		
+0	8	8	159	9	ports/sync-chain/mesh-7-3-boot-writes-sets.patch		
+0	0	0	59	11	ports/sync-chain/mesh-git-hands-off.patch		
+0	0	0	2213	9	ports/sync-chain/mesh-transcripts-lean.patch		
+0	0	17	6	1	ports/sync-chain/scan-never-null.patch		
+0	2	2	55	24	ports/test-scratch-ledger/test-scratch-ledger.patch		
+0	0	0	2	1	ports/three-reds/incoming-brake.patch		
+0	0	0	57	5	ports/tree-index/three-additions.patch		
+0	16	16	31	4	ports/types/collector-next-step/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	
+0	0	17	6	1	ports/types/hint-cancel/change.patch	- 07:11: LIVE: turn 17 (22 changed, 74 new, equal to the staged state; backup `🗑️generated/turn17-before/`). Producer 52	
+0	0	0	47	5	ports/unadmitted-peaks/1-record-unadmitted-test-peaks.patch		
+0	0	0	1	1	superseded/capacity-grant-format-11-phase-1.patch		
+0	0	0	1	1	task-view-cargo-isolation.patch		

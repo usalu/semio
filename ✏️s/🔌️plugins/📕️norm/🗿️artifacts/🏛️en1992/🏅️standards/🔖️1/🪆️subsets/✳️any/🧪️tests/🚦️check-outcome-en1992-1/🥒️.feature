@@ -3,7 +3,7 @@
 @comparison-numerical-v1
 Feature: EN 1992 check outcome of committed documents
   A committed before- or after-snapshot of the mutation fixtures is evaluated by the production report and by an independent strain-compatibility and Annex B formulation of `../../🔮️oracles/🚦️check-outcome/🐍️.py` (flexure, shear, crack width, elastic steel and concrete stresses of the characteristic combination, span-to-depth and deflection of the reinforced concrete members, punching shear, its crushing limit and the stud layout of flat slabs (control perimeters and ring perimeters by shapely), the stress limits of 5.10.2 and the decompression of 7.3.1 of prestressed members whose tendon is resolved from its control points; compression positive, a fibre the prestress alone puts in tension is measured against the mean prestress).
-  Each row names one check id (a family id reports the worst row of every combination), its status (pass at a utilisation of at most 1, fail above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous.
+  Each row names one check id (a family id reports the worst row of every combination), its status (pass at a utilisation of at most 1, fail above 1; a row of a rule that may not be required stays open above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous.
 
   @id-check-outcome
   @level-quick
@@ -14,47 +14,47 @@ Feature: EN 1992 check outcome of committed documents
     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
     Examples:
       | id | fixture | check | status | utilisation | tolerance |
-      | pass-01 | shared://🧬️mutations/⭕change-bar-layer-diameter/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | unverifiedBasis | 0.669390703 | 1e-2 |
-      | pass-02 | shared://🧬️mutations/#️⃣change-bar-layer-count/✅apply/🔣️.after.json | en1992.7.3.crack.wall-W1 | unverifiedBasis | 0.502744623 | 1e-2 |
-      | pass-03 | shared://🧬️mutations/🌉️change-member-span/✅apply/🔣️.after.json | en1992.6.2.shear.wall-W1 | unverifiedBasis | 0.317757265 | 1e-2 |
-      | pass-04 | shared://🧬️mutations/🌍️change-annex/✅apply/🔣️.after.json | en1992.6.2.shear.wall-W1 | unverifiedBasis | 0.381308718 | 1e-2 |
-      | pass-05 | shared://🧬️mutations/🛡️change-member-cover/✅apply/🔣️.after.json | en1992.7.3.crack.wall-W1 | unverifiedBasis | 0.857401551 | 1e-2 |
-      | fail-06 | shared://🧬️mutations/⤴️change-action-mk/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | fail | 1.16427111 | 1e-2 |
-      | fail-07 | shared://🧬️mutations/⭕️remove-bar-layer/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | fail | 210000 | 1e-2 |
-      | fail-08 | shared://🧬️mutations/⭕️change-bar-layer-bond-condition/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | fail | 7.88854698 | 1e-2 |
-      | fail-09 | shared://🧬️mutations/⭕️change-bar-layer-bond-condition/✅apply/🔣️.after.json | en1992.7.3.crack.wall-W1 | fail | 13.6487534 | 1e-2 |
-      | fail-10 | shared://🧬️mutations/📍️insert-bar-point/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | fail | 3.08772764 | 1e-2 |
-      | pass-11 | shared://🧬️mutations/⭕change-bar-layer-diameter/✅apply/🔣️.after.json | en1992.7.2.sigma-s.wall-W1 | unverifiedBasis | 0.520781029 | 1e-2 |
-      | pass-12 | shared://🧬️mutations/#️⃣change-bar-layer-count/✅apply/🔣️.after.json | en1992.7.2.sigma-c.wall-W1 | unverifiedBasis | 0.753133 | 1e-2 |
+      | pass-01 | shared://🧬️mutations/⭕change-bar-layer-diameter/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | unverifiedBasis | 0.684718698 | 1e-2 |
+      | pass-02 | shared://🧬️mutations/#️⃣change-bar-layer-count/✅apply/🔣️.after.json | en1992.7.3.crack.wall-W1 | unverifiedBasis | 0.578481394 | 1e-2 |
+      | pass-03 | shared://🧬️mutations/🌉️change-member-span/✅apply/🔣️.after.json | en1992.6.2.shear.wall-W1 | unverifiedBasis | 0.322051282 | 1e-2 |
+      | pass-04 | shared://🧬️mutations/🌍️change-annex/✅apply/🔣️.after.json | en1992.6.2.shear.wall-W1 | unverifiedBasis | 0.386461538 | 1e-2 |
+      | pass-05 | shared://🧬️mutations/🛡️change-member-cover/✅apply/🔣️.after.json | en1992.7.3.crack.wall-W1 | unverifiedBasis | 0.995435825 | 1e-2 |
+      | fail-06 | shared://🧬️mutations/⤴️change-action-mk/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | fail | 1.18569825 | 1e-2 |
+      | fail-07 | shared://🧬️mutations/⭕️remove-bar-layer/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | fail | 63000 | 1e-2 |
+      | fail-08 | shared://🧬️mutations/⭕️change-bar-layer-bond-condition/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | fail | 8.41025256 | 1e-2 |
+      | fail-09 | shared://🧬️mutations/⭕️change-bar-layer-bond-condition/✅apply/🔣️.after.json | en1992.7.3.crack.wall-W1 | fail | 18.1347826 | 1e-2 |
+      | fail-10 | shared://🧬️mutations/📍️insert-bar-point/✅apply/🔣️.after.json | en1992.6.1.flexure.wall-W1 | fail | 3.24548142 | 1e-2 |
+      | pass-11 | shared://🧬️mutations/⭕change-bar-layer-diameter/✅apply/🔣️.after.json | en1992.7.2.sigma-s.wall-W1 | unverifiedBasis | 0.530760867 | 1e-2 |
+      | pass-12 | shared://🧬️mutations/#️⃣change-bar-layer-count/✅apply/🔣️.after.json | en1992.7.2.sigma-c.wall-W1 | unverifiedBasis | 0.77066964 | 1e-2 |
       | fail-13 | shared://🧬️mutations/⭕️change-bar-layer-bond-condition/✅apply/🔣️.after.json | en1992.7.2.sigma-s.wall-W1 | fail | 4.601635 | 1e-2 |
       | fail-14 | shared://🧬️mutations/📍️insert-bar-point/✅apply/🔣️.after.json | en1992.7.2.sigma-c.wall-W1 | fail | 1.330472 | 1e-2 |
       | pass-15 | shared://🚦️check-outcome/prestressed-wall-pass/🔣️.json | en1992.5.10.prestress.wall-W1 | unverifiedBasis | 0.896057348 | 1e-2 |
       | fail-16 | shared://🚦️check-outcome/prestressed-wall-fail/🔣️.json | en1992.5.10.prestress.wall-W1 | fail | 1.254480287 | 1e-2 |
       | fail-17 | shared://🚦️check-outcome/prestressed-wall-concrete/🔣️.json | en1992.5.10.prestress.wall-W1 | fail | 1.161360927 | 1e-2 |
-      | pass-18 | shared://🚦️check-outcome/prestressed-wall-pass/🔣️.json | en1992.5.10.decompression.wall-W1 | unverifiedBasis | 0.706967342 | 1e-2 |
-      | fail-19 | shared://🚦️check-outcome/prestressed-wall-decompression-sagging/🔣️.json | en1992.5.10.decompression.wall-W1 | fail | 1.936475763 | 1e-2 |
-      | fail-20 | shared://🚦️check-outcome/prestressed-wall-decompression-hogging/🔣️.json | en1992.5.10.decompression.wall-W1 | fail | 3.165001407 | 1e-2 |
-      | pass-21 | shared://🚦️check-outcome/prestressed-wall-decompression-remedied/🔣️.json | en1992.5.10.decompression.wall-W1 | unverifiedBasis | 0.999729356 | 1e-2 |
-      | fail-22 | shared://🚦️check-outcome/beam-shear-fail/🔣️.json | en1992.6.2.shear.beam-B1 | fail | 5.73982199 | 1e-2 |
-      | pass-23 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.6.2.shear.beam-B1 | unverifiedBasis | 0.377495631 | 1e-2 |
-      | pass-24 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.7.4.deflection.beam-B1 | unverifiedBasis | 0.408912177 | 1e-2 |
-      | fail-25 | shared://🚦️check-outcome/beam-deflection-fail/🔣️.json | en1992.7.4.deflection.beam-B1 | fail | 1.28971833 | 1e-2 |
-      | fail-26 | shared://🚦️check-outcome/beam-ld-fail/🔣️.json | en1992.7.4.deflection.beam-B1 | fail | 1.55770309 | 1e-2 |
-      | pass-27 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.7.4.ld.beam-B1 | unverifiedBasis | 0.799431756 | 1e-2 |
-      | fail-28 | shared://🚦️check-outcome/beam-ld-fail/🔣️.json | en1992.7.4.ld.beam-B1 | fail | 2.13181802 | 1e-2 |
-      | fail-29 | shared://🚦️check-outcome/beam-deflection-fail/🔣️.json | en1992.7.4.ld.beam-B1 | fail | 1.31638851 | 1e-2 |
-      | pass-30 | shared://🚦️check-outcome/beam-accidental-pass/🔣️.json | en1992.6.1.flexure.acc.beam-B1 | unverifiedBasis | 0.436217653 | 1e-2 |
-      | fail-31 | shared://🚦️check-outcome/beam-accidental-fail/🔣️.json | en1992.6.1.flexure.acc.beam-B1 | fail | 1.71816341 | 1e-2 |
-      | pass-32 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.7.3.crack.beam-B1 | unverifiedBasis | 0.254820033 | 1e-2 |
-      | pass-33 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.6.1.flexure.beam-B1 | unverifiedBasis | 0.608235259 | 1e-2 |
-      | fail-34 | shared://🚦️check-outcome/beam-deflection-fail/🔣️.json | en1992.6.1.flexure.beam-B1 | fail | 1.27156442 | 1e-2 |
-      | pass-35 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.9.minas.beam-B1 | pass | 0.127118892 | 1e-2 |
+      | pass-18 | shared://🚦️check-outcome/prestressed-wall-pass/🔣️.json | en1992.5.10.decompression.wall-W1 | unverifiedBasis | 0.724641518 | 1e-2 |
+      | open-19 | shared://🚦️check-outcome/prestressed-wall-decompression-sagging/🔣️.json | en1992.5.10.decompression.wall-W1 | unverifiedBasis | 1.95414994 | 1e-2 |
+      | open-20 | shared://🚦️check-outcome/prestressed-wall-decompression-hogging/🔣️.json | en1992.5.10.decompression.wall-W1 | unverifiedBasis | 3.20812641 | 1e-2 |
+      | pass-21 | shared://🚦️check-outcome/prestressed-wall-decompression-remedied/🔣️.json | en1992.5.10.decompression.wall-W1 | unverifiedBasis | 0.999565186 | 1e-2 |
+      | fail-22 | shared://🚦️check-outcome/beam-shear-fail/🔣️.json | en1992.6.2.shear.beam-B1 | fail | 5.88050151 | 1e-2 |
+      | pass-23 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.6.2.shear.beam-B1 | unverifiedBasis | 0.385593085 | 1e-2 |
+      | pass-24 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.7.4.deflection.beam-B1 | unverifiedBasis | 0.629891675 | 1e-2 |
+      | fail-25 | shared://🚦️check-outcome/beam-deflection-fail/🔣️.json | en1992.7.4.deflection.beam-B1 | fail | 1.67668499 | 1e-2 |
+      | fail-26 | shared://🚦️check-outcome/beam-ld-fail/🔣️.json | en1992.7.4.deflection.beam-B1 | fail | 2.17952518 | 1e-2 |
+      | pass-27 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.7.4.ld.beam-B1 | unverifiedBasis | 0.821187568 | 1e-2 |
+      | fail-28 | shared://🚦️check-outcome/beam-ld-fail/🔣️.json | en1992.7.4.ld.beam-B1 | fail | 2.18983351 | 1e-2 |
+      | fail-29 | shared://🚦️check-outcome/beam-deflection-fail/🔣️.json | en1992.7.4.ld.beam-B1 | fail | 1.35016992 | 1e-2 |
+      | pass-30 | shared://🚦️check-outcome/beam-accidental-pass/🔣️.json | en1992.6.1.flexure.acc.beam-B1 | unverifiedBasis | 0.447639808 | 1e-2 |
+      | fail-31 | shared://🚦️check-outcome/beam-accidental-fail/🔣️.json | en1992.6.1.flexure.acc.beam-B1 | fail | 1.76315271 | 1e-2 |
+      | pass-32 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.7.3.crack.beam-B1 | unverifiedBasis | 0.296319945 | 1e-2 |
+      | pass-33 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.6.1.flexure.beam-B1 | unverifiedBasis | 0.624192265 | 1e-2 |
+      | fail-34 | shared://🚦️check-outcome/beam-deflection-fail/🔣️.json | en1992.6.1.flexure.beam-B1 | fail | 1.30718892 | 1e-2 |
+      | pass-35 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.9.minas.beam-B1 | unverifiedBasis | 0.124450711 | 1e-2 |
       | fail-36 | shared://🚦️check-outcome/beam-minas-fail/🔣️.json | en1992.9.minas.beam-B1 | fail | 1.1034626 | 1e-2 |
-      | pass-37 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.9.maxas.beam-B1 | pass | 0.297499304 | 1e-2 |
+      | pass-37 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992.9.maxas.beam-B1 | unverifiedBasis | 0.297499304 | 1e-2 |
       | fail-38 | shared://🚦️check-outcome/beam-maxas-fail/🔣️.json | en1992.9.maxas.beam-B1 | fail | 1.18999722 | 1e-2 |
-      | pass-39 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.punching.slab-FS-interior | unverifiedBasis | 0.385127532 | 1e-2 |
-      | pass-40 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.punching.slab-FS-edge | unverifiedBasis | 0.41209681 | 1e-2 |
-      | pass-41 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.punching.slab-FS-corner | unverifiedBasis | 0.55651910 | 1e-2 |
+      | pass-39 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.punching.slab-FS-interior | unverifiedBasis | 0.722887532 | 1e-2 |
+      | pass-40 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.punching.slab-FS-edge | unverifiedBasis | 0.869395965 | 1e-2 |
+      | pass-41 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.punching.slab-FS-corner | unverifiedBasis | 0.918388617 | 1e-2 |
       | pass-42 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.punching-max.slab-FS-interior | unverifiedBasis | 0.722887532 | 1e-2 |
       | pass-43 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.punching-max.slab-FS-edge | unverifiedBasis | 0.869395965 | 1e-2 |
       | pass-44 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.9.4.3.studs.slab-FS-interior | unverifiedBasis | 0.784313725 | 1e-2 |
@@ -65,141 +65,141 @@ Feature: EN 1992 check outcome of committed documents
       | pass-49 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.uout.slab-FS-interior | unverifiedBasis | 0.574450591 | 1e-2 |
       | pass-50 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.uout.slab-FS-edge | unverifiedBasis | 0.756741226 | 1e-2 |
       | pass-51 | shared://🚦️check-outcome/flat-slab-punching/🔣️.json | en1992.6.4.uout.slab-FS-corner | unverifiedBasis | 0.584229292 | 1e-2 |
-      | pass-52 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.punching.slab-FS-interior | unverifiedBasis | 0.402633329 | 1e-2 |
-      | pass-53 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.punching-max.slab-FS-interior | unverifiedBasis | 0.405711527 | 1e-2 |
-      | pass-54 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.punching-max.slab-FS-edge | unverifiedBasis | 0.353535354 | 1e-2 |
-      | pass-55 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.punching-max.slab-FS-corner | unverifiedBasis | 0.296624332 | 1e-2 |
+      | pass-52 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.punching.slab-FS-interior | unverifiedBasis | 0.705362986 | 1e-2 |
+      | pass-53 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.punching-max.slab-FS-interior | unverifiedBasis | 0.507139409 | 1e-2 |
+      | pass-54 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.punching-max.slab-FS-edge | unverifiedBasis | 0.441919192 | 1e-2 |
+      | pass-55 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.punching-max.slab-FS-corner | unverifiedBasis | 0.370780414 | 1e-2 |
       | pass-56 | shared://🚦️check-outcome/flat-slab-punching-en/🔣️.json | en1992.6.4.uout.slab-FS-interior | unverifiedBasis | 0.610181031 | 1e-2 |
-      | pass-57 | shared://🚦️check-outcome/flat-slab-punching-small-column-de/🔣️.json | en1992.6.4.punching.slab-FS-small | unverifiedBasis | 0.404676412 | 1e-2 |
-      | pass-58 | shared://🚦️check-outcome/flat-slab-punching-small-column-en/🔣️.json | en1992.6.4.punching.slab-FS-small | unverifiedBasis | 0.413347376 | 1e-2 |
-      | pass-59 | shared://🚦️check-outcome/flat-slab-punching-small-column-en/🔣️.json | en1992.6.4.punching-max.slab-FS-small | unverifiedBasis | 0.608567291 | 1e-2 |
+      | pass-57 | shared://🚦️check-outcome/flat-slab-punching-small-column-de/🔣️.json | en1992.6.4.punching.slab-FS-small | unverifiedBasis | 0.870169994 | 1e-2 |
+      | pass-58 | shared://🚦️check-outcome/flat-slab-punching-small-column-en/🔣️.json | en1992.6.4.punching.slab-FS-small | unverifiedBasis | 0.775821437 | 1e-2 |
+      | pass-59 | shared://🚦️check-outcome/flat-slab-punching-small-column-en/🔣️.json | en1992.6.4.punching-max.slab-FS-small | unverifiedBasis | 0.760709113 | 1e-2 |
       | pass-60 | shared://🚦️check-outcome/flat-slab-punching-small-column-de/🔣️.json | en1992.6.4.uout.slab-FS-small | unverifiedBasis | 0.719211461 | 1e-2 |
       | pass-61 | shared://🚦️check-outcome/flat-slab-punching-small-column-en/🔣️.json | en1992.6.4.uout.slab-FS-small | unverifiedBasis | 0.680720729 | 1e-2 |
       | fail-62 | shared://🚦️check-outcome/flat-slab-punching-small-column-de-bare/🔣️.json | en1992.6.4.punching.slab-FS-small | fail | 1.218237991 | 1e-2 |
       | fail-63 | shared://🚦️check-outcome/flat-slab-punching-small-column-en-bare/🔣️.json | en1992.6.4.punching.slab-FS-small | fail | 1.163732156 | 1e-2 |
-      | pass-64 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching.slab-FS-interior | unverifiedBasis | 0.399754067 | 1e-2 |
-      | pass-65 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching.slab-FS-interior-both | unverifiedBasis | 0.389625354 | 1e-2 |
-      | pass-66 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching.slab-FS-edge | unverifiedBasis | 0.362014065 | 1e-2 |
-      | pass-67 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching.slab-FS-corner | unverifiedBasis | 0.472096493 | 1e-2 |
+      | pass-64 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching.slab-FS-interior | unverifiedBasis | 0.750341658 | 1e-2 |
+      | pass-65 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching.slab-FS-interior-both | unverifiedBasis | 0.731329981 | 1e-2 |
+      | pass-66 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching.slab-FS-edge | unverifiedBasis | 0.763736966 | 1e-2 |
+      | pass-67 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching.slab-FS-corner | unverifiedBasis | 0.779071276 | 1e-2 |
       | pass-68 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching-max.slab-FS-interior | unverifiedBasis | 0.750341658 | 1e-2 |
       | pass-69 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching-max.slab-FS-interior-both | unverifiedBasis | 0.731329981 | 1e-2 |
       | pass-70 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.uout.slab-FS-edge | unverifiedBasis | 0.626195746 | 1e-2 |
       | pass-71 | shared://🚦️check-outcome/flat-slab-punching-moments/🔣️.json | en1992.6.4.punching-max.slab-FS-corner | unverifiedBasis | 0.736722701 | 1e-2 |
-      | fail-72 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-edge-outward-fail | fail | 1.307188463 | 1e-2 |
-      | fail-73 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-edge-outward-parallel-fail | fail | 1.334748641 | 1e-2 |
-      | fail-74 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-corner-outward-fail | fail | 1.413703371 | 1e-2 |
-      | fail-75 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-corner-outward-mixed-fail | fail | 1.475038114 | 1e-2 |
+      | fail-72 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-edge-outward-fail | fail | 2.75776068 | 1e-2 |
+      | fail-73 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-edge-outward-parallel-fail | fail | 2.81590407 | 1e-2 |
+      | fail-74 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-corner-outward-fail | fail | 2.33294614 | 1e-2 |
+      | fail-75 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-corner-outward-mixed-fail | fail | 2.43416302 | 1e-2 |
       | fail-76 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching-max.slab-FS-edge-outward-fail | fail | 2.757760676 | 1e-2 |
       | fail-77 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.uout.slab-FS-corner-outward-fail | fail | 1.973356022 | 1e-2 |
-      | pass-78 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-edge-outward-mild | unverifiedBasis | 0.344996544 | 1e-2 |
-      | pass-79 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-interior-opening-near | unverifiedBasis | 0.392264843 | 1e-2 |
-      | pass-80 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-interior-opening-far | unverifiedBasis | 0.385127532 | 1e-2 |
-      | pass-81 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-interior-opening-two | unverifiedBasis | 0.404121599 | 1e-2 |
-      | pass-82 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-edge-opening | unverifiedBasis | 0.425476934 | 1e-2 |
-      | pass-83 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-corner-opening | unverifiedBasis | 0.603324751 | 1e-2 |
+      | pass-78 | shared://🚦️check-outcome/flat-slab-punching-outward/🔣️.json | en1992.6.4.punching.slab-FS-edge-outward-mild | unverifiedBasis | 0.727835296 | 1e-2 |
+      | pass-79 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-interior-opening-near | unverifiedBasis | 0.772110483 | 1e-2 |
+      | pass-80 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-interior-opening-far | unverifiedBasis | 0.722887532 | 1e-2 |
+      | pass-81 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-interior-opening-two | unverifiedBasis | 0.865401127 | 1e-2 |
+      | pass-82 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-edge-opening | unverifiedBasis | 0.992282598 | 1e-2 |
+      | fail-83 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching.slab-FS-corner-opening | fail | 1.12203445 | 1e-2 |
       | pass-84 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.uout.slab-FS-interior-opening-near | unverifiedBasis | 0.628142319 | 1e-2 |
       | pass-85 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching-max.slab-FS-interior-opening-two | unverifiedBasis | 0.865401127 | 1e-2 |
       | fail-86 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.punching-max.slab-FS-corner-opening | fail | 1.122034446 | 1e-2 |
       | pass-87 | shared://🚦️check-outcome/flat-slab-punching-openings/🔣️.json | en1992.6.4.uout.slab-FS-corner-opening | unverifiedBasis | 0.882593997 | 1e-2 |
-      | pass-sc-01 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.beam-B1 | unverifiedBasis | 0.608235259 | 1e-2 |
-      | pass-sc-02 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.beam-B1 | unverifiedBasis | 0.377495631 | 1e-2 |
-      | pass-sc-03 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.beam-B1 | unverifiedBasis | 0.254820033 | 1e-2 |
-      | pass-sc-04 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.deflection.beam-B1 | unverifiedBasis | 0.408912177 | 1e-2 |
-      | pass-sc-05 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.beam-B1 | unverifiedBasis | 0.449447733 | 1e-2 |
-      | pass-sc-06 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.beam-B1 | unverifiedBasis | 0.694074219 | 1e-2 |
-      | pass-sc-07 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.beam-B1 | pass | 0.127118892 | 1e-2 |
-      | pass-sc-08 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.beam-B1 | pass | 0.297499304 | 1e-2 |
-      | pass-sc-09 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.beam-B1 | unverifiedBasis | 0.799431756 | 1e-2 |
-      | pass-sc-10 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-S1 | unverifiedBasis | 0.350662832 | 1e-2 |
-      | pass-sc-11 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.slab-S1 | unverifiedBasis | 0.234738452 | 1e-2 |
-      | pass-sc-12 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.slab-S1 | unverifiedBasis | 0.180200985 | 1e-2 |
-      | pass-sc-13 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.deflection.slab-S1 | unverifiedBasis | 0.142033559 | 1e-2 |
-      | pass-sc-14 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.slab-S1 | unverifiedBasis | 0.286700938 | 1e-2 |
-      | pass-sc-15 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.slab-S1 | unverifiedBasis | 0.249734601 | 1e-2 |
-      | pass-sc-16 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-S1 | pass | 0.343304355 | 1e-2 |
-      | pass-sc-17 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-S1 | pass | 0.101787602 | 1e-2 |
-      | pass-sc-18 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-S1 | unverifiedBasis | 0.900646429 | 1e-2 |
-      | pass-sc-19 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-R1 | unverifiedBasis | 0.706326133 | 1e-2 |
-      | pass-sc-20 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.slab-R1 | unverifiedBasis | 0.342128349 | 1e-2 |
-      | pass-sc-21 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.slab-R1 | unverifiedBasis | 0.572509893 | 1e-2 |
-      | pass-sc-22 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.deflection.slab-R1 | unverifiedBasis | 0.241885749 | 1e-2 |
-      | pass-sc-23 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.slab-R1 | unverifiedBasis | 0.585978302 | 1e-2 |
-      | pass-sc-24 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.slab-R1 | unverifiedBasis | 0.425447596 | 1e-2 |
-      | pass-sc-25 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-R1 | pass | 0.476695844 | 1e-2 |
-      | pass-sc-26 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-R1 | pass | 0.0747998251 | 1e-2 |
-      | pass-sc-27 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.column-C1 | unverifiedBasis | 0.181243347 | 1e-2 |
-      | pass-sc-28 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.column-C1 | unverifiedBasis | 0.244440003 | 1e-2 |
-      | pass-sc-29 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.column-C1 | pass | 0.185381717 | 1e-2 |
-      | pass-sc-30 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.column-C1 | pass | 0.196349541 | 1e-2 |
-      | pass-sc-31 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.wall-SW1 | unverifiedBasis | 0.0202521442 | 1e-2 |
-      | pass-sc-32 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.wall-SW1 | unverifiedBasis | 0.121713153 | 1e-2 |
-      | pass-sc-33 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.wall-SW1 | pass | 0.704989996 | 1e-2 |
-      | pass-sc-34 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.wall-SW1 | pass | 0.0542867211 | 1e-2 |
-      | pass-sc-35 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.tie-T1 | pass | 0.0440678825 | 1e-2 |
-      | pass-sc-36 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.tie-T1 | pass | 0.818123087 | 1e-2 |
-      | pass-sc-37 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.deck-D1 | unverifiedBasis | 0.83485039 | 1e-2 |
+      | pass-sc-01 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.beam-B1 | unverifiedBasis | 0.624192265 | 1e-2 |
+      | pass-sc-02 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.beam-B1 | unverifiedBasis | 0.385593085 | 1e-2 |
+      | pass-sc-03 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.beam-B1 | unverifiedBasis | 0.296319945 | 1e-2 |
+      | pass-sc-04 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.deflection.beam-B1 | unverifiedBasis | 0.629891675 | 1e-2 |
+      | pass-sc-05 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.beam-B1 | unverifiedBasis | 0.459565065 | 1e-2 |
+      | pass-sc-06 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.beam-B1 | unverifiedBasis | 0.71874395 | 1e-2 |
+      | pass-sc-07 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.beam-B1 | unverifiedBasis | 0.124450711 | 1e-2 |
+      | pass-sc-08 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.beam-B1 | unverifiedBasis | 0.297499304 | 1e-2 |
+      | pass-sc-09 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.beam-B1 | unverifiedBasis | 0.821187568 | 1e-2 |
+      | pass-sc-10 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-S1 | unverifiedBasis | 0.363238154 | 1e-2 |
+      | pass-sc-11 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.slab-S1 | unverifiedBasis | 0.239052295 | 1e-2 |
+      | pass-sc-12 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.slab-S1 | unverifiedBasis | 0 | 1e-2 |
+      | pass-sc-13 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.deflection.slab-S1 | unverifiedBasis | 0.212054196 | 1e-2 |
+      | pass-sc-14 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.slab-S1 | unverifiedBasis | 0.295421829 | 1e-2 |
+      | pass-sc-15 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.slab-S1 | unverifiedBasis | 0.261540218 | 1e-2 |
+      | pass-sc-16 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-S1 | unverifiedBasis | 0.333494447 | 1e-2 |
+      | pass-sc-17 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-S1 | unverifiedBasis | 0.101787602 | 1e-2 |
+      | pass-sc-18 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-S1 | unverifiedBasis | 0.957548067 | 1e-2 |
+      | pass-sc-19 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-R1 | unverifiedBasis | 0.73823374 | 1e-2 |
+      | pass-sc-20 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.slab-R1 | unverifiedBasis | 0.348301639 | 1e-2 |
+      | pass-sc-21 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.slab-R1 | unverifiedBasis | 0.497261927 | 1e-2 |
+      | pass-sc-22 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.deflection.slab-R1 | unverifiedBasis | 0.424658327 | 1e-2 |
+      | pass-sc-23 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.slab-R1 | unverifiedBasis | 0.602511377 | 1e-2 |
+      | pass-sc-24 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.slab-R1 | unverifiedBasis | 0.444010893 | 1e-2 |
+      | pass-sc-25 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-R1 | unverifiedBasis | 0.463988862 | 1e-2 |
+      | pass-sc-26 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-R1 | unverifiedBasis | 0.0747998251 | 1e-2 |
+      | pass-sc-27 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.column-C1 | unverifiedBasis | 0.186408592 | 1e-2 |
+      | pass-sc-28 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.column-C1 | unverifiedBasis | 0.248449726 | 1e-2 |
+      | pass-sc-29 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.column-C1 | unverifiedBasis | 0.172961634 | 1e-2 |
+      | pass-sc-30 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.column-C1 | unverifiedBasis | 0.392699082 | 1e-2 |
+      | pass-sc-31 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.wall-SW1 | unverifiedBasis | 0.0210991398 | 1e-2 |
+      | pass-sc-32 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.wall-SW1 | unverifiedBasis | 0.123336588 | 1e-2 |
+      | pass-sc-33 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.wall-SW1 | unverifiedBasis | 0.497359197 | 1e-2 |
+      | pass-sc-34 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.wall-SW1 | unverifiedBasis | 0.100530965 | 1e-2 |
+      | pass-sc-35 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.tie-T1 | unverifiedBasis | 0.0811874575 | 1e-2 |
+      | pass-sc-36 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.tie-T1 | unverifiedBasis | 0.409061543 | 1e-2 |
+      | pass-sc-37 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.deck-D1 | unverifiedBasis | 0.783345517 | 1e-2 |
       | pass-sc-38 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.deck-D1 | unverifiedBasis | 0.74474359 | 1e-2 |
-      | pass-sc-39 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.deck-D1 | unverifiedBasis | 0.617379317 | 1e-2 |
-      | pass-sc-40 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.deflection.deck-D1 | unverifiedBasis | 0.622082148 | 1e-2 |
-      | pass-sc-41 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.deck-D1 | unverifiedBasis | 0.634225299 | 1e-2 |
-      | pass-sc-42 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.deck-D1 | unverifiedBasis | 0.906486473 | 1e-2 |
-      | pass-sc-43 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.deck-D1 | pass | 0.144829467 | 1e-2 |
-      | pass-sc-44 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.deck-D1 | pass | 0.268082573 | 1e-2 |
-      | pass-sc-45 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.wall-W1 | unverifiedBasis | 0.669390703 | 1e-2 |
+      | pass-sc-39 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.deck-D1 | unverifiedBasis | 0.886088925 | 1e-2 |
+      | pass-sc-40 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.deflection.deck-D1 | unverifiedBasis | 0.666128606 | 1e-2 |
+      | pass-sc-41 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.deck-D1 | unverifiedBasis | 0.621589369 | 1e-2 |
+      | pass-sc-42 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.deck-D1 | unverifiedBasis | 0.676183086 | 1e-2 |
+      | pass-sc-43 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.deck-D1 | unverifiedBasis | 0.231729597 | 1e-2 |
+      | pass-sc-44 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.deck-D1 | unverifiedBasis | 0.167551608 | 1e-2 |
+      | pass-sc-45 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.wall-W1 | unverifiedBasis | 0.444883595 | 1e-2 |
       | pass-sc-46 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.2.shear.wall-W1 | unverifiedBasis | 0.317757265 | 1e-2 |
-      | pass-sc-47 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.wall-W1 | unverifiedBasis | 0.437440446 | 1e-2 |
-      | pass-sc-48 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.wall-W1 | unverifiedBasis | 0.520781029 | 1e-2 |
-      | pass-sc-49 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.wall-W1 | unverifiedBasis | 0.70972749 | 1e-2 |
-      | pass-sc-50 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.wall-W1 | pass | 0.139036288 | 1e-2 |
-      | pass-sc-51 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.wall-W1 | pass | 0.26927937 | 1e-2 |
+      | pass-sc-47 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.wall-W1 | unverifiedBasis | 0.493257023 | 1e-2 |
+      | pass-sc-48 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.wall-W1 | unverifiedBasis | 0 | 1e-2 |
+      | pass-sc-49 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.wall-W1 | unverifiedBasis | 0.387387009 | 1e-2 |
+      | pass-sc-50 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.wall-W1 | unverifiedBasis | 0.139036288 | 1e-2 |
+      | pass-sc-51 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.wall-W1 | unverifiedBasis | 0.26927937 | 1e-2 |
       | pass-sc-52 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.5.10.prestress.wall-W1 | unverifiedBasis | 0.896057348 | 1e-2 |
-      | pass-sc-53 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.5.10.decompression.wall-W1 | unverifiedBasis | 0.706967342 | 1e-2 |
-      | pass-sc-54 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-FS-interior | unverifiedBasis | 0.478892102 | 1e-2 |
+      | pass-sc-53 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.5.10.decompression.wall-W1 | unverifiedBasis | 0.724641518 | 1e-2 |
+      | pass-sc-54 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-FS-interior | unverifiedBasis | 0.480245772 | 1e-2 |
       | pass-sc-55 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.slab-FS-interior | unverifiedBasis | 0.215664495 | 1e-2 |
       | pass-sc-56 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.slab-FS-interior | unverifiedBasis | 0.385820738 | 1e-2 |
       | pass-sc-57 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.slab-FS-interior | unverifiedBasis | 0.386179624 | 1e-2 |
-      | pass-sc-58 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-FS-interior | pass | 0.312248952 | 1e-2 |
-      | pass-sc-59 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-FS-interior | pass | 0.10262536 | 1e-2 |
-      | pass-sc-60 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching.slab-FS-interior | unverifiedBasis | 0.399754067 | 1e-2 |
+      | pass-sc-58 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-FS-interior | unverifiedBasis | 0.312248952 | 1e-2 |
+      | pass-sc-59 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-FS-interior | unverifiedBasis | 0.10262536 | 1e-2 |
+      | pass-sc-60 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching.slab-FS-interior | unverifiedBasis | 0.750341658 | 1e-2 |
       | pass-sc-61 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching-max.slab-FS-interior | unverifiedBasis | 0.750341658 | 1e-2 |
       | pass-sc-62 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.uout.slab-FS-interior | unverifiedBasis | 0.604304275 | 1e-2 |
       | pass-sc-63 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.4.3.studs.slab-FS-interior | unverifiedBasis | 0.784313725 | 1e-2 |
-      | pass-sc-64 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-FS-interior | unverifiedBasis | 0.854602164 | 1e-2 |
-      | pass-sc-65 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-FS-edge | unverifiedBasis | 0.478892102 | 1e-2 |
+      | pass-sc-64 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-FS-interior | unverifiedBasis | 0.925819011 | 1e-2 |
+      | pass-sc-65 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-FS-edge | unverifiedBasis | 0.480245772 | 1e-2 |
       | pass-sc-66 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.slab-FS-edge | unverifiedBasis | 0.215664495 | 1e-2 |
       | pass-sc-67 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.slab-FS-edge | unverifiedBasis | 0.385820738 | 1e-2 |
       | pass-sc-68 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.slab-FS-edge | unverifiedBasis | 0.386179624 | 1e-2 |
-      | pass-sc-69 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-FS-edge | pass | 0.312248952 | 1e-2 |
-      | pass-sc-70 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-FS-edge | pass | 0.10262536 | 1e-2 |
-      | pass-sc-71 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching.slab-FS-edge | unverifiedBasis | 0.362014065 | 1e-2 |
+      | pass-sc-69 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-FS-edge | unverifiedBasis | 0.312248952 | 1e-2 |
+      | pass-sc-70 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-FS-edge | unverifiedBasis | 0.10262536 | 1e-2 |
+      | pass-sc-71 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching.slab-FS-edge | unverifiedBasis | 0.763736966 | 1e-2 |
       | pass-sc-72 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching-max.slab-FS-edge | unverifiedBasis | 0.763736966 | 1e-2 |
       | pass-sc-73 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.uout.slab-FS-edge | unverifiedBasis | 0.626195746 | 1e-2 |
       | pass-sc-74 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.4.3.studs.slab-FS-edge | unverifiedBasis | 0.784313725 | 1e-2 |
-      | pass-sc-75 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-FS-edge | unverifiedBasis | 0.854602164 | 1e-2 |
-      | pass-sc-76 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-FS-corner | unverifiedBasis | 0.478892102 | 1e-2 |
+      | pass-sc-75 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-FS-edge | unverifiedBasis | 0.925819011 | 1e-2 |
+      | pass-sc-76 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-FS-corner | unverifiedBasis | 0.480245772 | 1e-2 |
       | pass-sc-77 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.slab-FS-corner | unverifiedBasis | 0.215664495 | 1e-2 |
       | pass-sc-78 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.slab-FS-corner | unverifiedBasis | 0.385820738 | 1e-2 |
       | pass-sc-79 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.slab-FS-corner | unverifiedBasis | 0.386179624 | 1e-2 |
-      | pass-sc-80 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-FS-corner | pass | 0.312248952 | 1e-2 |
-      | pass-sc-81 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-FS-corner | pass | 0.10262536 | 1e-2 |
-      | pass-sc-82 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching.slab-FS-corner | unverifiedBasis | 0.371609439 | 1e-2 |
+      | pass-sc-80 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-FS-corner | unverifiedBasis | 0.312248952 | 1e-2 |
+      | pass-sc-81 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-FS-corner | unverifiedBasis | 0.10262536 | 1e-2 |
+      | pass-sc-82 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching.slab-FS-corner | unverifiedBasis | 0.736722701 | 1e-2 |
       | pass-sc-83 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching-max.slab-FS-corner | unverifiedBasis | 0.736722701 | 1e-2 |
       | pass-sc-84 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.uout.slab-FS-corner | unverifiedBasis | 0.542084074 | 1e-2 |
       | pass-sc-85 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.4.3.studs.slab-FS-corner | unverifiedBasis | 0.888888889 | 1e-2 |
-      | pass-sc-86 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-FS-corner | unverifiedBasis | 0.854602164 | 1e-2 |
-      | pass-sc-87 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-FS-interior-opening-near | unverifiedBasis | 0.478892102 | 1e-2 |
+      | pass-sc-86 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-FS-corner | unverifiedBasis | 0.925819011 | 1e-2 |
+      | pass-sc-87 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.1.flexure.slab-FS-interior-opening-near | unverifiedBasis | 0.480245772 | 1e-2 |
       | pass-sc-88 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.3.crack.slab-FS-interior-opening-near | unverifiedBasis | 0.215664495 | 1e-2 |
       | pass-sc-89 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-s.slab-FS-interior-opening-near | unverifiedBasis | 0.385820738 | 1e-2 |
       | pass-sc-90 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.2.sigma-c.slab-FS-interior-opening-near | unverifiedBasis | 0.386179624 | 1e-2 |
-      | pass-sc-91 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-FS-interior-opening-near | pass | 0.312248952 | 1e-2 |
-      | pass-sc-92 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-FS-interior-opening-near | pass | 0.10262536 | 1e-2 |
-      | pass-sc-93 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching.slab-FS-interior-opening-near | unverifiedBasis | 0.392264843 | 1e-2 |
+      | pass-sc-91 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.minas.slab-FS-interior-opening-near | unverifiedBasis | 0.312248952 | 1e-2 |
+      | pass-sc-92 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.maxas.slab-FS-interior-opening-near | unverifiedBasis | 0.10262536 | 1e-2 |
+      | pass-sc-93 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching.slab-FS-interior-opening-near | unverifiedBasis | 0.772110483 | 1e-2 |
       | pass-sc-94 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.punching-max.slab-FS-interior-opening-near | unverifiedBasis | 0.772110483 | 1e-2 |
       | pass-sc-95 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.6.4.uout.slab-FS-interior-opening-near | unverifiedBasis | 0.628142319 | 1e-2 |
       | pass-sc-96 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.9.4.3.studs.slab-FS-interior-opening-near | unverifiedBasis | 0.784313725 | 1e-2 |
-      | pass-sc-97 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-FS-interior-opening-near | unverifiedBasis | 0.854602164 | 1e-2 |
+      | pass-sc-97 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.7.4.ld.slab-FS-interior-opening-near | unverifiedBasis | 0.925819011 | 1e-2 |
       | pass-sc-98 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.steel.anc-1 | unverifiedBasis | 0.2135 | 1e-2 |
-      | pass-sc-99 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.steel.sls.anc-1 | unverifiedBasis | 0.106215278 | 1e-2 |
+      | pass-sc-99 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.steel.sls.anc-1 | info | 0 | 1e-2 |
       | pass-sc-100 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.cone.anc-1 | unverifiedBasis | 0.431366085 | 1e-2 |
       | pass-sc-101 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.pullout.anc-1 | unverifiedBasis | 0.215743367 | 1e-2 |
       | pass-sc-102 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.splitting.anc-1 | unverifiedBasis | 0.47929565 | 1e-2 |
@@ -208,7 +208,7 @@ Feature: EN 1992 check outcome of committed documents
       | pass-sc-105 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.steel-shear.anc-1 | unverifiedBasis | 0.231 | 1e-2 |
       | pass-sc-106 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.interaction.anc-1 | unverifiedBasis | 0.656130201 | 1e-2 |
       | pass-sc-107 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.steel.anc-2 | unverifiedBasis | 0.300955414 | 1e-2 |
-      | pass-sc-108 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.steel.sls.anc-2 | unverifiedBasis | 0.157941879 | 1e-2 |
+      | pass-sc-108 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.steel.sls.anc-2 | info | 0 | 1e-2 |
       | pass-sc-109 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.cone.anc-2 | unverifiedBasis | 0.323994325 | 1e-2 |
       | pass-sc-110 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.pullout.anc-2 | unverifiedBasis | 0.113682102 | 1e-2 |
       | pass-sc-111 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.splitting.anc-2 | unverifiedBasis | 0.343052815 | 1e-2 |
@@ -216,14 +216,14 @@ Feature: EN 1992 check outcome of committed documents
       | pass-sc-113 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.edge.anc-2 | unverifiedBasis | 0.170012616 | 1e-2 |
       | pass-sc-114 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.steel-shear.anc-2 | unverifiedBasis | 0.140326433 | 1e-2 |
       | pass-sc-115 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992-4.interaction.anc-2 | unverifiedBasis | 0.27102907 | 1e-2 |
-      | fail-sc-116 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.1.flexure.beam-B1 | fail | 1.43764697 | 1e-2 |
-      | fail-sc-117 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.2.shear.beam-B1 | fail | 6.22851451 | 1e-2 |
-      | fail-sc-118 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.2.sigma-c.beam-B1 | fail | 1.58645536 | 1e-2 |
-      | fail-sc-119 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.1.flexure.column-C1 | fail | 1.15995742 | 1e-2 |
-      | fail-sc-120 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.2.sigma-c.column-C1 | fail | 1.88830726 | 1e-2 |
-      | fail-sc-121 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.1.flexure.deck-D1 | fail | 1.974073 | 1e-2 |
-      | fail-sc-122 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.3.crack.deck-D1 | fail | 2.65609003 | 1e-2 |
-      | fail-sc-123 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.4.deflection.deck-D1 | fail | 1.21537675 | 1e-2 |
+      | fail-sc-116 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.1.flexure.beam-B1 | fail | 1.47536354 | 1e-2 |
+      | fail-sc-117 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.2.shear.beam-B1 | fail | 6.4199089 | 1e-2 |
+      | fail-sc-118 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.2.sigma-c.beam-B1 | fail | 1.64284331 | 1e-2 |
+      | fail-sc-119 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.1.flexure.column-C1 | fail | 1.24082879 | 1e-2 |
+      | fail-sc-120 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.2.sigma-c.column-C1 | fail | 1.96392671 | 1e-2 |
+      | fail-sc-121 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.1.flexure.deck-D1 | fail | 1.98182418 | 1e-2 |
+      | fail-sc-122 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.3.crack.deck-D1 | fail | 2.85595654 | 1e-2 |
+      | fail-sc-123 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.4.deflection.deck-D1 | fail | 1.38121831 | 1e-2 |
       | fail-sc-124 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.2.sigma-s.deck-D1 | fail | 1.62781133 | 1e-2 |
       | fail-sc-125 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.7.2.sigma-c.deck-D1 | fail | 1.3277974 | 1e-2 |
       | fail-sc-126 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.6.4.punching-max.slab-FS-interior | fail | 1.37292422 | 1e-2 |
@@ -235,33 +235,138 @@ Feature: EN 1992 check outcome of committed documents
       | fail-sc-132 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992-4.splitting.anc-2 | fail | 1.37221126 | 1e-2 |
       | fail-sc-133 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992-4.interaction.anc-2 | fail | 2.16823256 | 1e-2 |
       | pass-v30-1 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.4.anchorage.slab-S1.bot | unverifiedBasis | 0.723345992 | 1e-2 |
-      | pass-v30-2 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.7.lap.slab-S1.bot | unverifiedBasis | 0.887742808 | 1e-2 |
-      | pass-v30-3 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.4.anchorage.column-C1.tens | unverifiedBasis | 0.941087898 | 1e-2 |
-      | fail-v30-4 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.7.lap.column-C1.tens | fail | 1.16252034 | 1e-2 |
-      | fail-v30-5 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.4.anchorage.beam-B1.bot | fail | 1.32167492 | 1e-2 |
-      | fail-v30-6 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.7.lap.beam-B1.bot | fail | 1.63265725 | 1e-2 |
-      | fail-v30-7 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.4.anchorage.deck-D1.bot | fail | 1.77145957 | 1e-2 |
-      | fail-v30-8 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.7.lap.wall-W1.vert | fail | 1.31638333 | 1e-2 |
-      | pass-v30-9 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.torsion.beam-B1 | unverifiedBasis | 0.170168067 | 1e-2 |
-      | pass-v30-10 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.torsion-links.beam-B1 | unverifiedBasis | 0.201657203 | 1e-2 |
-      | pass-v30-11 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.torsion-longitudinal.beam-B1 | unverifiedBasis | 0.443072466 | 1e-2 |
-      | pass-v30-12 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.torsion-longitudinal-compression.beam-B1 | unverifiedBasis | 0.53369382 | 1e-2 |
-      | pass-v30-13 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.interaction.beam-B1 | unverifiedBasis | 0.384485716 | 1e-2 |
-      | pass-v30-14 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.5.tie.beam-DB1 | pass | 0.707226508 | 1e-2 |
+      | pass-v30-2 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.7.lap.slab-S1.bot | unverifiedBasis | 0.828559954 | 1e-2 |
+      | pass-v30-3 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.8.4.anchorage.column-C1.tens | unverifiedBasis | 0.82345191 | 1e-2 |
+      | fail-v30-4 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.8.7.lap.column-C1.tens | fail | 1.55002713 | 1e-2 |
+      | fail-v30-5 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.8.4.anchorage.beam-B1.bot | fail | 1.38395279 | 1e-2 |
+      | fail-v30-6 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.8.7.lap.beam-B1.bot | fail | 2.27945166 | 1e-2 |
+      | fail-v30-7 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.8.4.anchorage.deck-D1.bot | fail | 1.70502984 | 1e-2 |
+      | fail-v30-8 | shared://🚦️check-outcome/rc-building-showcase-fail/🔣️.json | en1992.8.7.lap.wall-W1.vert | fail | 1.82356132 | 1e-2 |
+      | pass-v30-9 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.torsion.beam-B1 | unverifiedBasis | 0.143413526 | 1e-2 |
+      | pass-v30-10 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.torsion-links.beam-B1 | unverifiedBasis | 0.133333359 | 1e-2 |
+      | pass-v30-11 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.torsion-longitudinal.beam-B1 | unverifiedBasis | 0.405388054 | 1e-2 |
+      | pass-v30-12 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.torsion-longitudinal-compression.beam-B1 | unverifiedBasis | 0.456124484 | 1e-2 |
+      | pass-v30-13 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.3.interaction.beam-B1 | unverifiedBasis | 0.330178614 | 1e-2 |
+      | pass-v30-14 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.5.tie.beam-DB1 | unverifiedBasis | 0.707226508 | 1e-2 |
       | pass-v30-15 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.5.strut.beam-DB1 | unverifiedBasis | 0.322449191 | 1e-2 |
       | pass-v30-16 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.5.node-cct.beam-DB1 | unverifiedBasis | 0.15477819 | 1e-2 |
       | pass-v30-17 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.5.node-ccc.beam-DB1 | unverifiedBasis | 0.211061169 | 1e-2 |
-      | pass-v30-18 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.5.strut.beam-DB2 | notApplicable | 0 | 1e-2 |
-      | fail-v30-19 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.3.torsion.beam-B1 | fail | 1.40388655 | 1e-2 |
+      | pass-v30-18 | shared://🚦️check-outcome/torsion-strut-pass/🔣️.json | en1992.6.5.strut.beam-DB2 | unverifiedBasis | 0 | 1e-2 |
+      | fail-v30-19 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.3.torsion.beam-B1 | fail | 2.00555222 | 1e-2 |
       | fail-v30-20 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.3.torsion-links.beam-B1 | fail | 1.66367193 | 1e-2 |
       | fail-v30-21 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.3.torsion-longitudinal.beam-B1 | fail | 2.30032696 | 1e-2 |
       | fail-v30-22 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.3.torsion-longitudinal-compression.beam-B1 | fail | 4.40297402 | 1e-2 |
-      | fail-v30-23 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.3.interaction.beam-B1 | fail | 2.31966634 | 1e-2 |
+      | fail-v30-23 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.3.interaction.beam-B1 | fail | 3.26382289 | 1e-2 |
       | fail-v30-24 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.5.tie.beam-DB1 | fail | 4.95058556 | 1e-2 |
       | fail-v30-25 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.5.strut.beam-DB1 | fail | 2.25714434 | 1e-2 |
       | fail-v30-26 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.5.node-cct.beam-DB1 | fail | 1.08344733 | 1e-2 |
       | fail-v30-27 | shared://🚦️check-outcome/torsion-strut-fail/🔣️.json | en1992.6.5.node-ccc.beam-DB1 | fail | 1.47742818 | 1e-2 |
       | pass-v31-01 | shared://🚦️check-outcome/bridge-fatigue-pass/🔣️.json | en1992-2.6.8.beam-B1 | unverifiedBasis | 0.70769231 | 1e-2 |
       | fail-v31-02 | shared://🚦️check-outcome/bridge-fatigue-fail/🔣️.json | en1992-2.6.8.beam-B1 | fail | 1.13230769 | 1e-2 |
-      | pass-v31-03 | shared://🚦️check-outcome/liquid-crack-pass/🔣️.json | en1992-3.crack.beam-B1 | unverifiedBasis | 0.73945946 | 1e-2 |
-      | fail-v31-04 | shared://🚦️check-outcome/beam-sls-pass/🔣️.json | en1992-3.crack.beam-B1 | fail | 1.21513514 | 1e-2 |
+      | pass-v31-03 | shared://🚦️check-outcome/liquid-crack-pass/🔣️.json | en1992-3.crack.beam-B1 | unverifiedBasis | 0.763980525 | 1e-2 |
+      | fail-v31-04 | shared://🚦️check-outcome/beam-shear-fail/🔣️.json | en1992-3.crack.beam-B1 | fail | 1.23965620 | 1e-2 |
+      | fail-de-01 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.6.1.flexure.beam-uplift | fail | 1.13489503 | 1e-2 |
+      | fail-de-02 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.6.2.shear.beam-reversed | fail | 2.24763237 | 1e-2 |
+      | pass-de-03 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.6.3.torsion.beam-reversed | unverifiedBasis | 0.589147647 | 1e-2 |
+      | fail-de-04 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.6.2.shear.beam-impact | fail | 2.57538577 | 1e-2 |
+      | fail-de-05 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.6.5.tie.beam-deep | fail | 1.2007381 | 1e-2 |
+      | fail-de-06 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.6.1.flexure.column-min-n | fail | 1.08956388 | 1e-2 |
+      | fail-de-07 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.6.4.punching.slab-reversed | fail | 2.02408509 | 1e-2 |
+      | fail-de-08 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992-4.cone.anc-lead | fail | 1.07083852 | 1e-2 |
+      | fail-de-09 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992-4.steel-shear.anc-reversed | fail | 1.45 | 1e-2 |
+      | fail-de-10 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992-4.cone.anc-impact | fail | 1.02144975 | 1e-2 |
+      | fail-de-11 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992-4.cone.anc-relieved | fail | 1.14492169 | 1e-2 |
+      | fail-de-12 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.7.2.sigma-c.beam-uplift | fail | 1.36903609 | 1e-2 |
+      | fail-de-13 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992.7.2.creep.beam-uplift | fail | 1.82538146 | 1e-2 |
+      | fail-de-14 | shared://🚦️check-outcome/design-effects-fail/🔣️.json | en1992-4.interaction.anc-impact | fail | 1.20909867 | 1e-2 |
+      | fail-de-15 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.6.1.flexure.beam-sources | fail | 1.08025193 | 1e-2 |
+      | fail-de-16 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.6.1.flexure.beam-support | fail | 3.42152718 | 1e-2 |
+      | fail-de-17 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.9.minas.beam-support | fail | 1.09464648 | 1e-2 |
+      | pass-de-18 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.6.3.torsion-links.beam-apart | unverifiedBasis | 0.690991937 | 1e-2 |
+      | pass-de-19 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.6.3.torsion-longitudinal.beam-apart | unverifiedBasis | 0.586387143 | 1e-2 |
+      | pass-de-20 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.6.3.interaction.beam-apart | unverifiedBasis | 0.820952666 | 1e-2 |
+      | fail-de-21 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.5.8.slender.column-creep | fail | 1.09772152 | 1e-2 |
+      | fail-de-22 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.5.8.slender.column-across | fail | 1.19353444 | 1e-2 |
+      | fail-de-23 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992-4.cone.anc-prestress | fail | 1.07757336 | 1e-2 |
+      | pass-de-24 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992-4.steel.anc-prestress | unverifiedBasis | 0.533333333 | 1e-2 |
+      | pass-de-25 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992-4.steel.sls.anc-prestress | info | 0 | 1e-2 |
+      | fail-de-26 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992-4.cone.anc-clamped | fail | 1.09441044 | 1e-2 |
+      | fail-missing-01 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.6.4.punching.slab-no-column | fail | 0 | 1e-2 |
+      | pass-missing-02 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.6.4.punching.slab-no-load | unverifiedBasis | 0 | 1e-2 |
+      | pass-missing-03 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.6.4.punching.slab-no-data | unverifiedBasis | 0 | 1e-2 |
+      | pass-missing-04 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.6.4.punching.slab-wrong-kind | unverifiedBasis | 0 | 1e-2 |
+      | fail-missing-05 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.6.3.torsion-links.beam-no-links | fail | 0 | 1e-2 |
+      | fail-missing-06 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.6.3.torsion-links.beam-no-spacing | fail | 0 | 1e-2 |
+      | pass-missing-07 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.6.3.torsion-links.beam-no-span | unverifiedBasis | 0.177949529 | 1e-2 |
+      | fail-missing-08 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.5.8.slender.column-no-length | fail | 0 | 1e-2 |
+      | pass-missing-09 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.5.8.slender.column-unloaded | notApplicable | 0 | 1e-2 |
+      | pass-missing-10 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992-2.6.8.deck-no-stress | unverifiedBasis | 0 | 1e-2 |
+      | pass-missing-11 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992-3.crack.tank-no-class | unverifiedBasis | 0 | 1e-2 |
+      | pass-missing-12 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992-3.crack.tank-no-stress | unverifiedBasis | 0 | 1e-2 |
+      | pass-missing-13 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.1-2.requirement.ribs-external | notApplicable | 0 | 1e-2 |
+      | pass-missing-14 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.7.4.deflection.ribs-external | unverifiedBasis | 0 | 1e-2 |
+      | pass-missing-15 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.5.10.losses.ribs-external | unverifiedBasis | 0 | 1e-2 |
+      | pass-missing-16 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.5.10.prestress.ribs-external | unverifiedBasis | 0.896057348 | 1e-2 |
+      | open-missing-17 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.5.10.decompression.ribs-external | unverifiedBasis | 1.06909125 | 1e-2 |
+      | pass-missing-18 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992.6.5.tie.beam-unread | unverifiedBasis | 0.707226508 | 1e-2 |
+      | fail-missing-19 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992-4.lever-hEf.anc-no-depth | fail | 0 | 1e-2 |
+      | fail-missing-20 | shared://🚦️check-outcome/missing-inputs/🔣️.json | en1992-4.lever-c1.anc-no-edge | fail | 0 | 1e-2 |
+      | fail-entered-01 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1992-3.crack.tank-low-stress | fail | 1.44715498 | 1e-2 |
+      | fail-entered-02 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1992-3.crack.tank-no-stress | fail | 1.44715498 | 1e-2 |
+      | fail-entered-03 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1992.1-2.a.beam-fire-axis | fail | 1.08910891 | 1e-2 |
+      | pass-entered-04 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1992.6.4.punching.slab-low-depth | unverifiedBasis | 0.589015131 | 1e-2 |
+      | pass-entered-05 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1992.9.4.3.studs.slab-low-depth | unverifiedBasis | 1 | 1e-2 |
+      | fail-entered-06 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1992.6.5.tie.beam-deep-low-depth | fail | 1.0192382 | 1e-2 |
+      | pass-entered-07 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1992.6.5.strut.beam-deep-low-depth | unverifiedBasis | 0.670705491 | 1e-2 |
+      | pass-beta-01 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.punching.slab-hidden | unverifiedBasis | 0.722887532 | 1e-2 |
+      | pass-beta-02 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.uout.slab-hidden | unverifiedBasis | 0.574450591 | 1e-2 |
+      | pass-beta-03 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.punching.slab-harmless | unverifiedBasis | 0.722887532 | 1e-2 |
+      | pass-beta-04 | shared://🚦️check-outcome/simplified-beta-moments/🔣️.json | en1992.6.4.punching.slab-wall-end | unverifiedBasis | 0 | 1e-2 |
+      | pass-forgotten-01 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.5.1.no-load.beam-no-load | unverifiedBasis | 0 | 1e-2 |
+      | pass-forgotten-02 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.5.1.unread-action.beam-idle-action.idle | unverifiedBasis | 0 | 1e-2 |
+      | pass-forgotten-03 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.5.1.no-load.tank-no-results | unverifiedBasis | 0 | 1e-2 |
+      | pass-forgotten-04 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.8.4.anchorage.beam-no-count.bot | unverifiedBasis | 0.80143448 | 1e-2 |
+      | pass-forgotten-05 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.8.7.lap.beam-no-count.bot | unverifiedBasis | 0.771380687 | 1e-2 |
+      | fail-forgotten-06 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.6.3.torsion-links.beam-no-legs | fail | 0 | 1e-2 |
+      | pass-forgotten-07 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.6.4.punching.slab-no-moments | unverifiedBasis | 0.620158484 | 1e-2 |
+      | pass-forgotten-08 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.6.4.punching-max.slab-no-moments | unverifiedBasis | 0.620158484 | 1e-2 |
+      | pass-forgotten-09 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.6.4.uout.slab-no-moments | unverifiedBasis | 0.477439391 | 1e-2 |
+      | pass-forgotten-10 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.5.10.force.tank-no-force | unverifiedBasis | 0 | 1e-2 |
+      | pass-forgotten-11 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992.5.3.span.tank-no-span | unverifiedBasis | 0 | 1e-2 |
+      | pass-forgotten-12 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992-4.no-load.anc-no-load | unverifiedBasis | 0 | 1e-2 |
+      | pass-forgotten-13 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992-4.unread-action.anc-idle-action.idle | unverifiedBasis | 0 | 1e-2 |
+      | pass-forgotten-14 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1992-4.interaction.anc-idle-action | unverifiedBasis | 0.656130201 | 1e-2 |
+      | open-range-01 | shared://🚦️check-outcome/outside-model-range/🔣️.json | en1992.input.count.beam-many-bars.longitudinal.bot | unverifiedBasis | 0 | 1e-2 |
+      | open-range-02 | shared://🚦️check-outcome/outside-model-range/🔣️.json | en1992.input.legs.beam-many-legs.stirrups | unverifiedBasis | 0 | 1e-2 |
+      | open-range-03 | shared://🚦️check-outcome/outside-model-range/🔣️.json | en1992.input.span.beam-long | unverifiedBasis | 0 | 1e-2 |
+      | open-range-04 | shared://🚦️check-outcome/outside-model-range/🔣️.json | en1992.input.y.beam-far-bar.bars.b1 | unverifiedBasis | 0 | 1e-2 |
+      | open-range-05 | shared://🚦️check-outcome/outside-model-range/🔣️.json | en1992.1-2.range.beam-tall | unverifiedBasis | 0 | 1e-2 |
+      | open-range-06 | shared://🚦️check-outcome/outside-model-range/🔣️.json | en1992.input.hEf.anc-deep | unverifiedBasis | 0 | 1e-2 |
+      | open-fire-01 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.1-2.a.column-C1 | unverifiedBasis | 0.9 | 1e-2 |
+      | open-fire-02 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.1-2.bmin.column-C1 | unverifiedBasis | 0.75 | 1e-2 |
+      | open-fire-03 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.1-2.a.wall-SW1 | unverifiedBasis | 0.625 | 1e-2 |
+      | open-fire-04 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.1-2.bmin.wall-SW1 | unverifiedBasis | 0.56 | 1e-2 |
+      | both-axes-01 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.5.8.biaxial.column-creep | fail | 1.57947394 | 1e-2 |
+      | both-axes-02 | shared://🚦️check-outcome/combination-patterns-fail/🔣️.json | en1992.5.8.biaxial.column-across | fail | 1.10056919 | 1e-2 |
+      | both-axes-03 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.5.8.biaxial.column-C1 | unverifiedBasis | 0.257163257 | 1e-2 |
+      | both-axes-04 | shared://🚦️check-outcome/rc-building-showcase-pass/🔣️.json | en1992.5.8.biaxial.wall-SW1 | unverifiedBasis | 0.0492806675 | 1e-2 |
+      | accidental-01 | shared://🚦️check-outcome/beam-accidental-pass/🔣️.json | en1992.7.4.deflection.beam-B1 | unverifiedBasis | 0.629891675 | 1e-2 |
+      | unsafe-01 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.6.1.flexure.tie-overloaded | fail | 1.11290843 | 1e-2 |
+      | unsafe-02 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.7.3.crack.tie-overloaded | fail | 1.33977758 | 1e-2 |
+      | unsafe-03 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.6.1.flexure.tie-one-sided | fail | 1.45650439 | 1e-2 |
+      | unsafe-04 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.7.2.sigma-s.tie-one-sided | unverifiedBasis | 0.91085642 | 1e-2 |
+      | unsafe-05 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.7.4.ld.beam-top-steel | fail | 1.19174769 | 1e-2 |
+      | unsafe-06 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.6.1.flexure.beam-continuous | unverifiedBasis | 0.45405624 | 1e-2 |
+      | unsafe-07 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.6.4.punching.slab-studs-limit | fail | 1.14301746 | 1e-2 |
+      | unsafe-08 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.6.4.punching-max.slab-studs-limit | unverifiedBasis | 0.975066235 | 1e-2 |
+      | unsafe-09 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.6.4.punching.slab-weak-top | unverifiedBasis | 0.771916765 | 1e-2 |
+      | unsafe-10 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992.9.4.3.studs.slab-one-rail | fail | 3.04619226 | 1e-2 |
+      | unsafe-11 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992-4.blowout.anc-near-edge | fail | 1.13844115 | 1e-2 |
+      | unsafe-12 | shared://🚦️check-outcome/unsafe-side-en/🔣️.json | en1992-4.interaction.anc-near-edge | fail | 1.21469118 | 1e-2 |
+      | unsafe-13 | shared://🚦️check-outcome/unsafe-side-de/🔣️.json | en1992.8.7.lap.beam-lapped.bot | fail | 1.34981529 | 1e-2 |
+      | unsafe-14 | shared://🚦️check-outcome/unsafe-side-de/🔣️.json | en1992.6.3.torsion.beam-torsion | unverifiedBasis | 0.716740251 | 1e-2 |
+      | unsafe-15 | shared://🚦️check-outcome/unsafe-side-de/🔣️.json | en1992.6.3.interaction.beam-torsion | fail | 1.16757764 | 1e-2 |
+      | unsafe-16 | shared://🚦️check-outcome/unsafe-side-de/🔣️.json | en1992.7.4.deflection.beam-sustained | unverifiedBasis | 0.893837715 | 1e-2 |
+      | length-01 | shared://🚦️check-outcome/bar-lengths/🔣️.json | en1992.8.4.bar-length.beam-through | pass | 1 | 1e-2 |
+      | length-02 | shared://🚦️check-outcome/bar-lengths/🔣️.json | en1992.8.4.bar-length.beam-ends-inside | unverifiedBasis | 0.2 | 1e-2 |
+      | length-03 | shared://🚦️check-outcome/bar-lengths/🔣️.json | en1992.8.4.bar-length.beam-stub | fail | 1.33333333 | 1e-2 |

@@ -27,11 +27,10 @@ describe("browser document production controls",()=>{
   it("ShellHost uses this adapter, transfer port and shared catalog only for the browser band",()=>{
     const source=readFileSync(join(import.meta.dirname,"../../🟦️.tsx"),"utf8");
     expect(source).toContain("<BrowserDocumentsWithActionsV1");
-    expect(source).toContain("const browserOpen = browserDocumentAttachmentV1(attachments)");
+    expect(source).toContain("const attachment = browserDocumentAttachmentV1(attachments)");
     expect(source).toContain("const browserPath = browserOpen?.path ??");
-    expect(source).toContain("const browserProgram = browserOpen?.entry.session ?? session");
     expect(source).toContain("actions={browserDocumentActions}");
-    expect(source).toContain("create: async () => { await documentTransferRef.current.newDocument(); }");
+    expect(source).toContain("create: async (signal) => { await documentTransferRef.current.newDocument(signal); }");
     expect(source).toContain("open: (document, signal) => openKeptFile(document, signal)");
     expect(source).toContain("show: () => documentTransferRef.current.showDocuments()");
     expect(source).toContain("if (browserOnly) browserDocumentActions.openDocument(document); else void openKeptFile");

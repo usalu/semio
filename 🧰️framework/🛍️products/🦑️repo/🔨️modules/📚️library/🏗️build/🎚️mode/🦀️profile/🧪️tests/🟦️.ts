@@ -90,15 +90,18 @@ test("every norm component final links under the lean prototype row: no thin LTO
  const norms=["semio-hub-norm-component","semio-hub-norm-energy-component","semio-hub-norm-eurocode-component","semio-hub-norm-eurocode-materials-component","semio-hub-norm-eurocode-structural-component"];
  for(const name of norms){const plan=planCargoProfilePolicyV1(request([name]),owner);expect<unknown>(plan.target).toEqual(settings["component-lean"]);expect(plan.target.lto).toBe("off");expect(schema.definitions.PolicyProtocol.const.componentLinks.prototype.lean).toContain(name);}
  expect(planCargoProfilePolicyV1(request(norms),owner).target as unknown).toEqual(settings["component-lean"]);
- expect(planCargoProfilePolicyV1(request(["semio-hub-energy-component"]),owner).target as unknown).toEqual(settings["prototype-component"]);
- expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-energy-component"]),owner).target as unknown).toEqual(settings["prototype-component"]);
+ expect(planCargoProfilePolicyV1(request(["semio-hub-energy-component"]),owner).target as unknown).toEqual(settings["component-lean"]);
+ expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-energy-component"]),owner).target as unknown).toEqual(settings["component-lean"]);
+ expect(planCargoProfilePolicyV1(request(["semio-hub-stdio-binary-component"]),owner).target as unknown).toEqual(settings["prototype-component"]);
+ expect(planCargoProfilePolicyV1(request(["semio-hub-norm-component","semio-hub-stdio-binary-component"]),owner).target as unknown).toEqual(settings["prototype-component"]);
 });
 
 test("CAD prototype uses lean Wasm while release and other prototype profiles retain their policy",async()=>{
  const{planCargoProfilePolicyV1}=await import("../🟦️.ts"),owner={kind:"repository",owner:"🌎️hub/Cargo.toml"} as const;
  const plan=(mode:string,name:string)=>planCargoProfilePolicyV1({version:1,mode,target:"wasm32-wasip2",producer:"wasm-component",operation:"build",compositions:[name]},owner);
  expect(plan("prototype","semio-hub-cad-component").target.lto).toBe("off");
- expect(plan("prototype","semio-hub-energy-component").target.lto).toBe("thin");
+ expect(plan("prototype","semio-hub-energy-component").target.lto).toBe("off");
+ expect(plan("prototype","semio-hub-stdio-binary-component").target.lto).toBe("thin");
  expect(plan("release","semio-hub-cad-component").target.lto).toBe("off");
 });
 

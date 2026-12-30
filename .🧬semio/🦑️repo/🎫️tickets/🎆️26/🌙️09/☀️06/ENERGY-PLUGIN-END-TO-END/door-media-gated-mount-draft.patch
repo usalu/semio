@@ -1,0 +1,121 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/👁️source/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/👁️source/🦀️.rs
+@@ -94,6 +94,14 @@
+         source.try_borrow()
+     }
+ 
++    /// ⛔️ Prevents further source access after cancellation or invalidation.
++    pub fn invalidate(&mut self) { self.phase = Phase::Retiring; }
++
++    /// 📏️ Quotes the next owned close transition for the enclosing job.
++    pub fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if self.owners.terminal_is_empty() { Ok(Default::default()) } else { self.owners.next_demand(body) }
++    }
++
+     /// ♻️ Returns duplicate custody on success, refusal, and cancellation.
+     pub fn close(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+         self.phase = Phase::Retiring;
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️media-export/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️media-export/🦀️.rs
+@@ -2,6 +2,7 @@
+ 
+ use super::{EditorApp, EnergyModelEditor};
+ use crate::file_transfer::ModelPreview;
++use semio_s_artifact_energy_model_editor_preview::source::MediaSource;
+ use semio_framework::{InteractiveJobClassification, MediaClass, MediaError, MediaForm, MediaType, ToolExecutionContract, ToolFactoryKey, ToolJobFactory};
+ use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, InteractiveJobStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OriginalConstructionDemand, OriginalJobReturnClaim, OriginalSourceBinding, OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetirementDemand, RetirementPollExit, ValueError, retained_clone::RetainedCloneClose};
+@@ -44,6 +45,7 @@
+     retirement: Option<ArtifactMediaExportRequestRetirement<App>>,
+     buffers: Option<Buffers>,
+     buffer_close: RetainedCloneClose,
++    retained_source: Option<MediaSource>,
+     published: bool,
+     closing: bool,
+ }
+@@ -58,7 +60,7 @@
+                 return Err(ValueError::invariant("energy media source differs from its original request").into());
+             }
+             let bytes = size_of::<Self>();
+-            construction.built(cx, output, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: bytes, release_bytes: 0, depth: 1 }, || Ok((Box::new(Self { request: None, retirement: None, buffers: None, buffer_close: Default::default(), published: false, closing: false }), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() })))?;
++            construction.built(cx, output, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: bytes, release_bytes: 0, depth: 1 }, || Ok((Box::new(Self { request: None, retirement: None, buffers: None, buffer_close: Default::default(), retained_source: None, published: false, closing: false }), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() })))?;
+             return Ok(false);
+         }
+         let owner = (output.as_deref_mut().unwrap() as &mut dyn std::any::Any).downcast_mut::<Self>().ok_or_else(|| ValueError::invariant("energy media requires its original body"))?;
+@@ -89,6 +91,26 @@
+             cx.consume_fuel(1);
+             return Ok(None);
+         }
++        if self.retained_source.is_none() {
++            let quote = demand(size_of::<Option<MediaSource>>());
++            if !cx.retained_work_can_enter(quote) { return Ok(None); }
++            self.retained_source = Some(MediaSource::new(&request.snapshot_read, cx)?);
++            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?;
++            cx.consume_fuel(1);
++            return Ok(None);
++        }
++        let source = self.retained_source.as_mut().expect("media source admitted");
++        match source.advance(&request.snapshot_read, request.snapshot.as_ref(), cx) {
++            Ok(false) => return Ok(None),
++            Err(error) => { source.invalidate(); self.closing = true; return Err(error); }
++            Ok(true) => {}
++        }
++        if let Err(error) = source.borrow(&request.snapshot_read, request.snapshot.as_ref(), cx) {
++            source.invalidate(); self.closing = true; return Err(error.into());
++        }
++        source.invalidate();
++        self.closing = true;
++        return Err(ValueError::invariant("media geometry proof is not installed").into());
+         cx.set_stage("energy-svg-export");
+         if buffers.result.is_some() {
+             request.completion.complete_original(&mut buffers.result, &mut self.published, cx)?;
+@@ -113,6 +135,9 @@
+     }
+ 
+     fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if let Some(source) = self.retained_source.as_ref() {
++            return if source.terminal_is_empty() { Ok(demand(size_of::<Option<MediaSource>>())) } else { source.close_demands(body) };
++        }
+         if self.buffers.is_some() || !self.buffer_close.is_empty() { return self.buffer_close.next_owner_demands::<Buffers>(self.buffers.is_some(), &None, body); }
+         if self.request.is_some() { return Ok(demand(size_of::<Request>() + size_of::<ArtifactMediaExportRequestRetirement<App>>())); }
+         match &self.retirement { Some(retirement) if !retirement.terminal_is_empty() => retirement.retirement_demands(body), _ => Ok(demand(0)) }
+@@ -123,13 +148,29 @@
+ impl InteractiveJob for Export {
+     fn step<'a>(&'a mut self, cx: &mut StepContext<'_>, _: &mut OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> { InteractiveJobStep::from_callback(self.advance(cx)) }
+     fn borrow_outcome<'a>(&'a self, descriptor: &'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>, ValueError> { match descriptor.kind() { JobOutcomeKind::Cancelled => descriptor.cancelled(), JobOutcomeKind::Yield => descriptor.yielded(), _ => descriptor.complete(None, None) } }
+-    fn begin_close(&mut self) { self.closing = true; }
++    fn begin_close(&mut self) { self.closing = true; if let Some(source) = self.retained_source.as_mut() { source.invalidate(); } }
+     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demands(0)?.copy_bytes) }
+     fn next_close_capacity_byte_demand(&self, body: usize) -> Result<usize, ValueError> { Ok(self.close_demands(body)?.capacity_bytes) }
+     fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demands(0)?.release_bytes) }
+     fn next_close_depth_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demands(0)?.depth) }
+     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+         self.begin_close();
++        if let Some(source) = self.retained_source.as_mut() {
++            if !source.terminal_is_empty() {
++                let step = source.close(cx)?;
++                return Ok(match step { InteractiveJobCloseStep::Blocked => InteractiveJobCloseStep::Blocked, _ => InteractiveJobCloseStep::Pending { progress: step.progress() } });
++            }
++            let quote = demand(size_of::<Option<MediaSource>>());
++            let step = semio_framework_job::close_original_effect_step(cx, quote, |effect| {
++                let result = (|| {
++                    if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
++                    self.retained_source.take();
++                    Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() }))
++                })();
++                RetirementPollExit::settle(effect, result)
++            })?;
++            return Ok(match step { InteractiveJobCloseStep::Blocked => InteractiveJobCloseStep::Blocked, _ => InteractiveJobCloseStep::Pending { progress: step.progress() } });
++        }
+         let body = cx.retained_grant().maximum_copy_bytes;
+         let quote = self.close_demands(body)?;
+         let step = semio_framework_job::close_original_effect_step(cx, quote, |effect| {
+@@ -148,7 +185,7 @@
+         })?;
+         Ok(match step { InteractiveJobCloseStep::Blocked => InteractiveJobCloseStep::Blocked, _ if self.terminal_is_empty() => InteractiveJobCloseStep::Complete { progress: step.progress() }, _ => InteractiveJobCloseStep::Pending { progress: step.progress() } })
+     }
+-    fn terminal_is_empty(&self) -> bool { self.request.is_none() && self.retirement.is_none() && self.buffers.is_none() && self.buffer_close.is_empty() }
++    fn terminal_is_empty(&self) -> bool { self.request.is_none() && self.retirement.is_none() && self.buffers.is_none() && self.buffer_close.is_empty() && self.retained_source.is_none() }
+ }
+ 
+ pub(super) struct Factory([ToolFactoryKey; 1]);

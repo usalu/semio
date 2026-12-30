@@ -1,9 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/remove-product/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/remove-product/schema.json",
   "title": "RemoveProduct",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "bounded": 64
+  },
   "required": [
     "id"
   ],

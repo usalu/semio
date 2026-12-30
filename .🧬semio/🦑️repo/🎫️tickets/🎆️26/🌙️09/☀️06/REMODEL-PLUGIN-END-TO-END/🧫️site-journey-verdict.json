@@ -1,0 +1,21 @@
+{
+  "receiptSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "manifestSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "coreSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+  "origin": "http://127.0.0.1:45100/",
+  "steps": ["boot", "video"],
+  "cases": [
+    { "name": "exact direct evidence", "format": "gzip", "valid": true },
+    { "name": "numbered repeat", "repeat": true, "valid": true },
+    { "name": "missing requested step", "omit": true, "valid": false },
+    { "name": "failed prerequisite", "prerequisite": "failed", "valid": false },
+    { "name": "other candidate", "field": "candidateReceiptSha256", "value": "different", "valid": false },
+    { "name": "other runtime manifest", "field": "runtimeManifestSha256", "value": "different", "valid": false },
+    { "name": "other core", "routeField": "sha256", "value": "different", "valid": false },
+    { "name": "wrong extent", "routeField": "bytes", "value": 9, "valid": false },
+    { "name": "wrong route mode", "routeField": "split", "value": false, "valid": false },
+    { "name": "wrong served MIME", "routeField": "contentType", "value": "text/html", "valid": false },
+    { "name": "different browser", "browser": "firefox", "valid": false },
+    { "name": "different origin", "origin": "http://127.0.0.1:45101/", "valid": false }
+  ]
+}

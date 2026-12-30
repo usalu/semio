@@ -1,0 +1,9 @@
+# Typed operations source byte follow-up
+
+Browser descriptor run 20261229T170031694Z-79804-7k3brz refused `semio-plugin-instance-typed-ops` at 262,479 of 262,144 source bytes, 14 of 32 files. The reported 3,109-byte maximum on the 3,444-byte tag source was the remaining aggregate byte budget, not an individual file limit. The refusal was correct.
+
+Since snapshot `445db1f0ca82`, a concurrent owner moved paid original tag capture from the typed operations adapter into the existing original-typing crate. The adapter now resolves the mounted app and delegates its same retained slots. The captured 3,444-byte module became a 1,241-byte adapter. Independent comparison run 20261229T175016586Z-52065-pyg1dq confirms that the extracted paid-capture body matches the captured source after substitution of caller-owned slots and explicit selected-app identity. Another concurrent extraction changed the retirement module during inspection; neither source change was edited by this investigation.
+
+The repository admission source-closure reader using the WASI cfg in 20261229T174848358Z-96352-elwu68 measures typed-ops at 257,261 bytes, 14 files and 2,596 active lines; original-typing at 29,197 bytes, two files and 175 lines. Compiler-generated references remain deferred, and this is not a guest compile or behavioral execution. A regular `repo limits` inventory confirms the typed-ops byte result as near the boundary and flags an absent root-lock dependency edge from original-typing to `semio-plugin-tool-machine`.
+
+The root and Hub lock snapshots lacked that distinct plugin dependency when examined in 20261229T175002150Z-42521-djxvti. The registered Hub producer owns its Hub lock refresh. The workspace-preserving root Cargo update 20261229T174955997Z-40016-o88qli completed successfully and 20261229T180052496Z-10661-51hs2g confirmed the exact new root lock edge. No admission cap, gate, or plugin source was changed by this investigation.

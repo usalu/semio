@@ -1,0 +1,878 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
+index f2f827d..731bfbf 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
+@@ -11,6 +11,11 @@ const DOCUMENT_ACTOR_IDLE_MS: u64 = 1_000;
+ /// 📃️ Frames one socket turn hands to the actor before it yields to its mailbox again.
+ const DOCUMENT_SOCKET_FRAMES_PER_TURN: usize = 32;
+ 
++/// 🧱️ The close code a hub answers a carrier it cannot take with. The page's door passes no reason and the same code also ends a
++/// session, so a whole edit is taken back only when a second, freshly admitted connection is closed on it too.
++const WHOLE_EDIT_REFUSED_CLOSE_CODE: u16 = 4401;
++const WHOLE_EDIT_CLOSES_BEFORE_REFUSAL: u8 = 2;
++
+ /// ⏱️ The admission deadline, the native actor's own.
+ const DOCUMENT_ADMISSION_TIMEOUT_MS: u64 = 5_000;
+ 
+@@ -114,6 +119,8 @@ pub(super) struct WasmActor {
+     /// 🔁️ Every operation id this replica authored or applied — the echo filter ([`admit_remote_envelopes`]).
+     pub applied_op_ids: std::collections::HashSet<String>,
+     pub document_backbone_retention: DocumentBackboneRetentionV1,
++    pub atomic: AtomicEditRelay,
++    pub whole_edit_closes: u8,
+     pub next_batch_id: u64,
+     pub next_local_rejection_batch_id: u64,
+     pub hlc_seed: Option<u64>,
+@@ -305,7 +312,17 @@ impl WasmActor {
+             match socket.poll() {
+                 DocumentSocketPoll::Frame(bytes) => self.on_binary(&bytes).await,
+                 DocumentSocketPoll::Pending => return,
+-                DocumentSocketPoll::Closed(_) | DocumentSocketPoll::Lost(_) => {
++                DocumentSocketPoll::Closed(code) => {
++                    let whole = self.pending_batches.values().any(|rows| self.atomic.leading_run(rows).1.is_some());
++                    self.whole_edit_closes = if code == Some(WHOLE_EDIT_REFUSED_CLOSE_CODE) && whole { self.whole_edit_closes + 1 } else { 0 };
++                    if self.whole_edit_closes == WHOLE_EDIT_CLOSES_BEFORE_REFUSAL {
++                        self.whole_edit_closes = 0;
++                        self.refuse_whole_edits().await;
++                    }
++                    self.disconnect();
++                    return;
++                }
++                DocumentSocketPoll::Lost(_) => {
+                     self.disconnect();
+                     return;
+                 }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
+index 4698cbd..ce5ef68 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
+@@ -8,8 +8,14 @@ impl WasmActor {
+     /// only origin this replica filters as its own, `Session` must confirm it, and `Live` is reached
+     /// only after every catch-up.
+     pub(super) async fn on_binary(&mut self, bytes: &[u8]) {
+-        let frame = match decode_server_frame(bytes).await {
+-            Ok((_lane, frame)) => frame,
++        let decoded = match self.atomic.admit_hub(bytes, &self.document_id).await {
++            Some(Ok(Some(frame))) => Ok(frame),
++            Some(Ok(None)) => return,
++            Some(Err(error)) => Err(error),
++            None => decode_server_frame(bytes).await.map(|(_lane, frame)| frame).map_err(|error| error.to_string()),
++        };
++        let frame = match decoded {
++            Ok(frame) => frame,
+             Err(error) => {
+                 self.fail_artifact_bootstrap(format!("malformed hub frame: {error}"));
+                 return;
+@@ -180,16 +186,18 @@ impl WasmActor {
+         if envelopes.is_empty() {
+             return true;
+         }
+-        if self.remote.push(BackboneMessage::from_envelopes(&envelopes)).await.is_err() {
+-            return false;
++        let Ok(messages) = self.atomic.port_messages(&envelopes) else { return false };
++        for message in messages {
++            let encoded = message.encode_op();
++            if self.remote.push(message).await.is_err() {
++                return false;
++            }
++            if self.hub_space_id.is_some() {
++                let Ok(message) = encoded else { return false };
++                let _ = self.events.send(ArtifactEvent::DocumentBackbone { message });
++            }
+         }
+-        if self.hub_space_id.is_some() {
+-            let message = match (BackboneMessage::from_envelopes(&envelopes)).encode_op() {
+-                Ok(message) => message,
+-                Err(_) => return false,
+-            };
+-            let _ = self.events.send(ArtifactEvent::DocumentBackbone { message });
+-        } else {
++        if self.hub_space_id.is_none() {
+             let _ = self.events.send(ArtifactEvent::RemoteMutations { envelopes });
+         }
+         true
+@@ -264,6 +272,8 @@ pub(in super::super) async fn spawn_actor(config: ArtifactActorConfig, remote: C
+         outbox: Vec::new(),
+         applied_op_ids: std::collections::HashSet::new(),
+         document_backbone_retention: DocumentBackboneRetentionV1::default(),
++        atomic: AtomicEditRelay::default(),
++        whole_edit_closes: 0,
+         next_batch_id: 0,
+         next_local_rejection_batch_id: u64::MAX,
+         hlc_seed: replica_hlc_seed().ok(),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs
+index 327e56e..dd0a269 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🚇️wasm-actor-relay-and-bootstrap/🦀️.rs
+@@ -23,17 +23,43 @@ impl WasmActor {
+             return;
+         }
+         let max_frame = self.socket.as_ref().map_or(usize::MAX, |socket| socket.max_frame_bytes());
+-        let(wire_envelopes,identity_receipt)=match actor_identity_turn(envelopes.len(),self.actor_identity_grant,|effect|wire_envelopes_with_original_actor(envelopes,socket_actor,effect)){Ok(result)=>result,Err(_)=>{self.queue_outbox(envelopes.iter().cloned());return;}};
++        let(mut wire,identity_receipt)=match actor_identity_turn(envelopes.len(),self.actor_identity_grant,|effect|wire_envelopes_with_original_actor(envelopes,socket_actor,effect)){Ok(result)=>result,Err(_)=>{self.queue_outbox(envelopes.iter().cloned());return;}};
+         add_actor_identity_progress(&mut self.actor_identity_progress,identity_receipt);
+-        let plan = commands_frames_within(max_frame, self.next_batch_id, envelopes.to_vec(), wire_envelopes).await;
+-        for frame in plan.frames {
+-            self.next_batch_id = frame.batch_id.wrapping_add(1);
+-            self.pending_batches.insert(frame.batch_id, frame.local);
+-            self.send_encoded(frame.bytes).await;
+-        }
+-        if !plan.oversized.is_empty() {
+-            self.refuse_oversized_batch(plan.oversized).await;
++        let mut rest = envelopes;
++        while !rest.is_empty() {
++            let (length, edit) = self.atomic.leading_run(rest);
++            let run = &rest[..length];
++            let tail = wire.split_off(length);
++            let wire_envelopes = std::mem::replace(&mut wire, tail);
++            rest = &rest[length..];
++            if let Some(edit_id) = edit {
++                let batch_id = self.next_batch_id;
++                self.next_batch_id = self.next_batch_id.wrapping_add(1);
++                self.pending_batches.insert(batch_id, run.to_vec());
++                match AtomicEditRelay::client_frames(edit_id, batch_id, &wire_envelopes) {
++                    Ok(frames) if frames.iter().all(|frame| frame.len() <= max_frame) => {
++                        for frame in frames {
++                            self.send_encoded(frame).await;
++                        }
++                    }
++                    _ => {
++                        let local = self.pending_batches.remove(&batch_id).unwrap_or_default();
++                        self.refuse_oversized_batch(local).await;
++                    }
++                }
++                continue;
++            }
++            let plan = commands_frames_within(max_frame, self.next_batch_id, run.to_vec(), wire_envelopes).await;
++            for frame in plan.frames {
++                self.next_batch_id = frame.batch_id.wrapping_add(1);
++                self.pending_batches.insert(frame.batch_id, frame.local);
++                self.send_encoded(frame.bytes).await;
++            }
++            if !plan.oversized.is_empty() {
++                self.refuse_oversized_batch(plan.oversized).await;
++            }
+         }
++        self.queue_outbox(rest.iter().cloned());
+         self.emit_status_if_changed();
+     }
+ 
+@@ -53,11 +79,52 @@ impl WasmActor {
+         }
+     }
+ 
++    /// 🧱️ Mirrors the native actor's `refuse_whole_edits`; a browser actor persists no log of its own.
++    pub async fn refuse_whole_edits(&mut self) {
++        let mut refused = Vec::new();
++        let atomic = &self.atomic;
++        self.pending_batches.retain(|_, rows| {
++            let whole = atomic.leading_run(rows).1.is_some();
++            if whole {
++                refused.append(rows);
++            }
++            !whole
++        });
++        if refused.is_empty() {
++            return;
++        }
++        let queued: Vec<MutationEnvelope> = std::mem::take(&mut self.outbox);
++        for envelope in queued {
++            if self.atomic.leading_run(std::slice::from_ref(&envelope)).1.is_some() {
++                refused.push(envelope);
++            } else {
++                self.outbox.push(envelope);
++            }
++        }
++        self.document_backbone_retention.release(&refused);
++        let mut rollbacks = Vec::with_capacity(refused.len());
++        for envelope in refused.iter().rev() {
++            rollbacks.extend(rollback_envelope(envelope).await);
++        }
++        let _ = self.deliver_remote_operations(rollbacks).await;
++        self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalHubOutdated, "the hub does not take a whole edit", CommandRejectionDetail { envelopes: Some(refused.len() as u64), ..CommandRejectionDetail::default() }));
++        self.emit_status_if_changed();
++    }
++
+     pub async fn relay_one_backbone(&mut self) -> Result<bool, semio_os_vcs::VcsError> {
+         let Some(message) = self.remote.try_pop_front()? else { return Ok(false) };
+         match message {
+             BackboneMessage::Mutations { envelopes } => {
+-                let envelopes = decode_envelopes(&envelopes).unwrap_or_default();
++                let envelopes = if semio_os_spr::atomic_group::AtomicBackbonePart::matches_paged(&envelopes) {
++                    let part = envelopes.to_vec_owner();
++                    match self.atomic.admit_part(&part, &self.document_id, part.len()) {
++                        AtomicPortStep::Sealed { envelopes, .. } => envelopes,
++                        AtomicPortStep::Refused(reason) => return Err(semio_os_vcs::VcsError::Backbone(reason.into())),
++                        AtomicPortStep::Pending | AtomicPortStep::Ordinary => return Ok(true),
++                    }
++                } else {
++                    decode_envelopes(&envelopes).unwrap_or_default()
++                };
+                 self.relay_operations(&envelopes).await;
+             }
+             BackboneMessage::Genesis { .. } | BackboneMessage::Ack { .. } => {}
+@@ -76,7 +143,14 @@ impl WasmActor {
+                 }
+             }
+             ArtifactActorMsg::DocumentBackbone { message } => {
+-                let envelopes = match decode_document_backbone_message_exact(&message) {
++                let (envelopes, carrier) = match self.atomic.admit_message(&message, &self.document_id) {
++                    AtomicPortStep::Pending => return;
++                    AtomicPortStep::Sealed { bytes, envelopes } => (envelopes, Some(bytes)),
++                    AtomicPortStep::Refused(reason) => {
++                        self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneMalformed, reason, CommandRejectionDetail { bytes: Some(message.len() as u64), ..CommandRejectionDetail::default() }));
++                        return;
++                    }
++                    AtomicPortStep::Ordinary => (match decode_document_backbone_message_exact(&message) {
+                     Ok(envelopes) if envelopes.iter().all(|envelope| envelope.document_id.0 == self.document_id) => envelopes,
+                     Ok(envelopes) => {
+                         self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneScopeMismatch, "document backbone scope mismatch", CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), ..CommandRejectionDetail::default() }));
+@@ -86,8 +160,13 @@ impl WasmActor {
+                         self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneMalformed, "document backbone malformed", CommandRejectionDetail { bytes: Some(message.len() as u64), ..CommandRejectionDetail::default() }));
+                         return;
+                     }
++                    }, None),
++                };
++                let retained = match carrier {
++                    Some(bytes) => self.document_backbone_retention.retain_whole(bytes, &envelopes),
++                    None => self.document_backbone_retention.retain(message.len(), &envelopes),
+                 };
+-                if let Err(refusal) = self.document_backbone_retention.retain(message.len(), &envelopes) {
++                if let Err(refusal) = retained {
+                     self.reject_document_backbone(refusal);
+                     return;
+                 }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs
+index fe8a16e..118f03c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🎬️ The browser document actor: one actor per open document on the page executor, its hub binding, and the browser `ArtifactHost` that owns them.
+ 
+-use semio_os_store_sync::{acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, ArtifactHostCore, ArtifactMailboxReceiver, ArtifactSyncStatus, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, DocumentSocket, DocumentSocketBinding, DocumentSocketDialer, DocumentSocketPoll, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, commands_frames_within, decode_document_backbone_message_exact, document_admission_refuses_access, document_link_terminal_message, document_pack_schema_hash, document_socket_authority_admits, document_socket_expectation, document_socket_hello, document_socket_protocols, frontier_reaches, hub_ws_url, note_authored_envelopes, presence_from_bytes, presence_to_bytes, rebootstrap_control, replica_hlc_seed, rollback_envelope, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, stamp_session, transition_refusal, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
++use semio_os_store_sync::{AtomicEditRelay, AtomicPortStep, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, ArtifactHostCore, ArtifactMailboxReceiver, ArtifactSyncStatus, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, DocumentSocket, DocumentSocketBinding, DocumentSocketDialer, DocumentSocketPoll, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, commands_frames_within, decode_document_backbone_message_exact, document_admission_refuses_access, document_link_terminal_message, document_pack_schema_hash, document_socket_authority_admits, document_socket_expectation, document_socket_hello, document_socket_protocols, frontier_reaches, hub_ws_url, note_authored_envelopes, presence_from_bytes, presence_to_bytes, rebootstrap_control, replica_hlc_seed, rollback_envelope, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, stamp_session, transition_refusal, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
+ use semio_os_spr::{OpBinary, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_backbone::{BackboneMessage, ChannelBackbone, ChannelBackboneRemote};
+ use std::sync::{Arc, RwLock};
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+index 56df80e..fe4880c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+@@ -74,6 +74,7 @@ impl ArtifactActor {
+             pending_batches: std::collections::HashMap::new(),
+             outbox: Vec::new(),
+             document_backbone_retention: DocumentBackboneRetentionV1::default(),
++            atomic: AtomicEditRelay::default(),
+             next_batch_id: 0,
+             next_local_rejection_batch_id: u64::MAX,
+             hlc_seed,
+@@ -379,7 +380,14 @@ impl ArtifactActor {
+                 false
+             }
+             ArtifactActorMsg::DocumentBackbone { message } => {
+-                let envelopes = match decode_document_backbone_message_exact(&message) {
++                let (envelopes, carrier) = match self.atomic.admit_message(&message, &self.document_id) {
++                    AtomicPortStep::Pending => return false;
++                    AtomicPortStep::Sealed { bytes, envelopes } => (envelopes, Some(bytes)),
++                    AtomicPortStep::Refused(reason) => {
++                        self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneMalformed, reason, CommandRejectionDetail { bytes: Some(message.len() as u64), ..CommandRejectionDetail::default() }));
++                        return false;
++                    }
++                    AtomicPortStep::Ordinary => (match decode_document_backbone_message_exact(&message) {
+                     Ok(envelopes) if envelopes.iter().all(|envelope| envelope.document_id.0 == self.document_id) => envelopes,
+                     Ok(envelopes) => {
+                         self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneScopeMismatch, "document backbone scope mismatch", CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), ..CommandRejectionDetail::default() }));
+@@ -389,8 +397,13 @@ impl ArtifactActor {
+                         self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalBackboneMalformed, "document backbone malformed", CommandRejectionDetail { bytes: Some(message.len() as u64), ..CommandRejectionDetail::default() }));
+                         return false;
+                     }
++                    }, None),
++                };
++                let retained = match carrier {
++                    Some(bytes) => self.document_backbone_retention.retain_whole(bytes, &envelopes),
++                    None => self.document_backbone_retention.retain(message.len(), &envelopes),
+                 };
+-                if let Err(refusal) = self.document_backbone_retention.retain(message.len(), &envelopes) {
++                if let Err(refusal) = retained {
+                     self.reject_document_backbone(refusal);
+                     return false;
+                 }
+@@ -440,7 +453,16 @@ impl ArtifactActor {
+         let Some(message) = self.remote.try_pop_front()? else { return Ok(false) };
+         match message {
+             BackboneMessage::Mutations { envelopes } => {
+-                let envelopes = decode_envelopes(&envelopes).unwrap_or_default();
++                let envelopes = if semio_os_spr::atomic_group::AtomicBackbonePart::matches_paged(&envelopes) {
++                    let part = envelopes.to_vec_owner();
++                    match self.atomic.admit_part(&part, &self.document_id, part.len()) {
++                        AtomicPortStep::Sealed { envelopes, .. } => envelopes,
++                        AtomicPortStep::Refused(reason) => return Err(semio_os_vcs::VcsError::Backbone(reason.into())),
++                        AtomicPortStep::Pending | AtomicPortStep::Ordinary => return Ok(true),
++                    }
++                } else {
++                    decode_envelopes(&envelopes).unwrap_or_default()
++                };
+                 self.persist_operations(&envelopes).await;
+                 self.relay_operations_to_hub(&envelopes).await;
+             }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
+index 2d45056..beeda35 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
+@@ -175,6 +175,39 @@ impl ArtifactActor {
+         self.emit_status_if_changed().await;
+     }
+ 
++    /// 🧱️ Ends every whole edit still on its way when the hub closed the socket on a carrier: one refusal, the edits taken back.
++    pub async fn refuse_whole_edits(&mut self) {
++        let mut refused = Vec::new();
++        let atomic = &self.atomic;
++        self.pending_batches.retain(|_, rows| {
++            let whole = atomic.leading_run(rows).1.is_some();
++            if whole {
++                refused.append(rows);
++            }
++            !whole
++        });
++        if refused.is_empty() {
++            return;
++        }
++        let queued: Vec<MutationEnvelope> = std::mem::take(&mut self.outbox);
++        for envelope in queued {
++            if self.atomic.leading_run(std::slice::from_ref(&envelope)).1.is_some() {
++                refused.push(envelope);
++            } else {
++                self.outbox.push(envelope);
++            }
++        }
++        self.document_backbone_retention.release(&refused);
++        let mut rollbacks = Vec::with_capacity(refused.len());
++        for envelope in refused.iter().rev() {
++            rollbacks.extend(rollback_envelope(envelope).await);
++        }
++        self.persist_operations(&rollbacks).await;
++        let _ = self.deliver_remote_operations(rollbacks).await;
++        self.reject_document_backbone(CommandAckOutcome::local_rejected(CommandRejectionCode::LocalHubOutdated, "the hub does not take a whole edit", CommandRejectionDetail { envelopes: Some(refused.len() as u64), ..CommandRejectionDetail::default() }));
++        self.emit_status_if_changed().await;
++    }
++
+     /// 🔙️ Retracts the history transitions of `refused`, a batch the hub did not take as sent: the persisted log and
+     /// the store drop them ([`transition_refusal`]); answers the typed refusal naming them.
+     pub async fn retract_refused_transitions(&mut self, refused: &[MutationEnvelope], reason: &str) -> Option<MutationMessage> {
+@@ -197,12 +230,34 @@ impl ArtifactActor {
+             self.queue_outbox(envelopes.iter().cloned());
+             return;
+         }
+-        let batch_id = self.next_batch_id;
+-        self.next_batch_id = self.next_batch_id.wrapping_add(1);
+-        let(wire_envelopes,identity_receipt)=match actor_identity_turn(envelopes.len(),self.actor_identity_grant,|effect|wire_envelopes_with_original_actor(envelopes,socket_actor,effect)){Ok(result)=>result,Err(_)=>{self.queue_outbox(envelopes.iter().cloned());return;}};
++        let(mut wire,identity_receipt)=match actor_identity_turn(envelopes.len(),self.actor_identity_grant,|effect|wire_envelopes_with_original_actor(envelopes,socket_actor,effect)){Ok(result)=>result,Err(_)=>{self.queue_outbox(envelopes.iter().cloned());return;}};
+         add_actor_identity_progress(&mut self.actor_identity_progress,identity_receipt);
+-        self.pending_batches.insert(batch_id, envelopes.to_vec());
+-        self.send_client_frame(ClientFrame::Commands { batch_id, envelopes: wire_envelopes }, Lane::Command).await;
++        let mut rest = envelopes;
++        while !rest.is_empty() {
++            let (length, edit) = self.atomic.leading_run(rest);
++            let run = &rest[..length];
++            if self.semio_hub.is_none() {
++                break;
++            }
++            let tail = wire.split_off(length);
++            let wire_envelopes = std::mem::replace(&mut wire, tail);
++            let batch_id = self.next_batch_id;
++            self.next_batch_id = self.next_batch_id.wrapping_add(1);
++            self.pending_batches.insert(batch_id, run.to_vec());
++            rest = &rest[length..];
++            match edit {
++                Some(edit_id) => match AtomicEditRelay::client_frames(edit_id, batch_id, &wire_envelopes) {
++                    Ok(frames) => {
++                        for frame in frames {
++                            self.send_raw(Message::Binary(frame.into())).await;
++                        }
++                    }
++                    Err(reason) => self.handle_ack(batch_id, vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason: reason.into(), messages: Vec::new() }) }]).await,
++                },
++                None => self.send_client_frame(ClientFrame::Commands { batch_id, envelopes: wire_envelopes }, Lane::Command).await,
++            }
++        }
++        self.queue_outbox(rest.iter().cloned());
+         self.emit_status_if_changed().await;
+     }
+ 
+@@ -237,16 +292,18 @@ impl ArtifactActor {
+         if envelopes.is_empty() {
+             return true;
+         }
+-        if self.remote.push(BackboneMessage::from_envelopes(&envelopes)).await.is_err() {
+-            return false;
++        let Ok(messages) = self.atomic.port_messages(&envelopes) else { return false };
++        for message in messages {
++            let encoded = message.encode_op();
++            if self.remote.push(message).await.is_err() {
++                return false;
++            }
++            if self.hub_space_id.is_some() {
++                let Ok(message) = encoded else { return false };
++                self.emit(ArtifactEvent::DocumentBackbone { message });
++            }
+         }
+-        if self.hub_space_id.is_some() {
+-            let message = match (BackboneMessage::from_envelopes(&envelopes)).encode_op() {
+-                Ok(message) => message,
+-                Err(_) => return false,
+-            };
+-            self.emit(ArtifactEvent::DocumentBackbone { message });
+-        } else {
++        if self.hub_space_id.is_none() {
+             self.emit(ArtifactEvent::RemoteMutations { envelopes });
+         }
+         true
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
+index b6cefc7..0327916 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
+@@ -205,6 +205,7 @@ pub struct ArtifactActor {
+     pub pending_batches: std::collections::HashMap<u64, Vec<MutationEnvelope>>,
+     pub outbox: Vec<MutationEnvelope>,
+     pub document_backbone_retention: DocumentBackboneRetentionV1,
++    pub atomic: AtomicEditRelay,
+     pub next_batch_id: u64,
+     pub next_local_rejection_batch_id: u64,
+     /// ⏰️ This actor's `HybridLogicalTimestamp` seed (derived from `actor`) + logical tick
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
+index ecc7894..3c9118c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔗️actor-hub-link-and-bootstrap/🦀️.rs
+@@ -252,10 +252,16 @@ impl ArtifactActor {
+ 
+     pub(super) async fn on_hub_message(&mut self, message: Option<Result<Message, tokio_tungstenite::tungstenite::Error>>) {
+         match message {
+-            Some(Ok(Message::Binary(bytes))) => match decode_server_frame(&bytes).await {
+-                Ok((_lane, frame)) => self.on_hub_frame(frame).await,
+-                Err(error) => self.fail_artifact_bootstrap(format!("malformed hub frame: {error}")).await,
++            Some(Ok(Message::Binary(bytes))) => match self.atomic.admit_hub(&bytes, &self.document_id).await {
++                Some(Ok(Some(frame))) => self.on_hub_frame(frame).await,
++                Some(Ok(None)) => {}
++                Some(Err(error)) => self.fail_artifact_bootstrap(format!("malformed hub frame: {error}")).await,
++                None => match decode_server_frame(&bytes).await {
++                    Ok((_lane, frame)) => self.on_hub_frame(frame).await,
++                    Err(error) => self.fail_artifact_bootstrap(format!("malformed hub frame: {error}")).await,
++                },
+             },
++            Some(Ok(Message::Close(Some(close)))) if hub_refuses_carriers(close.reason.as_str()) => self.refuse_whole_edits().await,
+             Some(Ok(Message::Ping(payload))) => {
+                 self.send_raw(Message::Pong(payload)).await;
+             }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
+index 32a3574..1be8149 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🎭️ The native document actor: one finite-turn actor per open document on the process WorkerPool, its runner, and the native `ArtifactHost` that owns them.
+ 
+-use semio_os_store_sync::{acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, rollback_envelope, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, stamp_session, transition_refusal, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
++use semio_os_store_sync::{AtomicEditRelay, AtomicPortStep, hub_refuses_carriers, acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, rollback_envelope, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, stamp_session, transition_refusal, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
+ use semio_os_spr::{AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, OpBinary, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_text_io::ArtifactPackFiles;
+ use semio_os_store_backbone::{BackboneMessage, ChannelBackbone, ChannelBackboneRemote};
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs
+index e253b1e..2817dfc 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs
+@@ -43,6 +43,10 @@ pub use actor_message_bytes_status_and_events::{
+     artifact_actor_message_bytes, ArtifactEvent, ArtifactSyncStatus, RemoteState, SyncWriteFailure,
+ };
+ 
++#[path = "🧩️atomic-relay/🦀️.rs"]
++mod atomic_relay;
++pub use atomic_relay::{AtomicEditRelay, AtomicPortStep};
++
+ #[path = "📬️event-delivery/🦀️.rs"]
+ mod event_delivery;
+ pub use event_delivery::{
+@@ -54,7 +58,7 @@ pub use event_delivery::{
+ mod backbone_retention_bootstrap_and_command_acks;
+ pub use backbone_retention_bootstrap_and_command_acks::{
+     acknowledged_edited_head, decode_document_backbone_message_exact, frontier_reaches, validate_artifact_bootstrap_identity,
+-    CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DocumentBackboneRetentionV1,
++    hub_refuses_carriers, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DocumentBackboneRetentionV1,
+     ARTIFACT_BOOTSTRAP_DEADLINE_MS,
+ };
+ 
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧩️atomic-relay/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧩️atomic-relay/🦀️.rs
+new file mode 100644
+index 0000000..6754bf9
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧩️atomic-relay/🦀️.rs
+@@ -0,0 +1,146 @@
++//! 🧩️ Atomic relay: a whole authored edit between a guest's document port and a hub socket. See [`super`].
++
++use super::*;
++use semio_os_spr::atomic_group::{is_atomic_backbone_tool, AtomicBackbonePart};
++use semio_os_spr::atomic_hub::{server_atomic_part, AtomicSocketEdit, AtomicWalEdit};
++use semio_os_spr::{CausalPayload, VerifiedAtomicEdit};
++
++/// 📦️ The most payload one ordinary message to a guest carries, so a large correction or tail stays under the hot limit.
++const PORT_MESSAGE_PAYLOAD_BYTES: usize = BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES / 2;
++
++/// 🚦️ What one document port message turned out to be.
++pub enum AtomicPortStep {
++    Ordinary,
++    Pending,
++    Sealed { bytes: usize, envelopes: Vec<MutationEnvelope> },
++    Refused(&'static str),
++}
++
++/// 🧷️ The parts and authored edit identities one document actor holds to pass whole edits through.
++#[derive(Default)]
++pub struct AtomicEditRelay {
++    port: AtomicSocketEdit,
++    port_bytes: usize,
++    hub: AtomicSocketEdit,
++    hub_frontier: Option<RuntimeFrontierSummary>,
++    edits: std::collections::HashMap<String, String>,
++}
++
++fn opens_group(part: &[u8]) -> bool {
++    AtomicBackbonePart::parse(part).is_ok_and(|(header, _)| header.ordinal == 0)
++}
++
++impl AtomicEditRelay {
++    /// 📥️ Reads one port message: an ordinary batch is left to its own decoder.
++    pub fn admit_message(&mut self, message: &[u8], document: &str) -> AtomicPortStep {
++        match decode_hot_backbone_message_exact(message) {
++            Ok(BackboneMessage::Mutations { envelopes }) if AtomicBackbonePart::matches_paged(&envelopes) => self.admit_part(&envelopes.to_vec_owner(), document, message.len()),
++            _ => AtomicPortStep::Ordinary,
++        }
++    }
++
++    /// 🧩️ Holds one part and answers the whole edit with its last one. A first part starts over.
++    pub fn admit_part(&mut self, part: &[u8], document: &str, bytes: usize) -> AtomicPortStep {
++        if opens_group(part) {
++            self.port = AtomicSocketEdit::default();
++            self.port_bytes = 0;
++        }
++        self.port_bytes = self.port_bytes.saturating_add(bytes);
++        match self.port.push_relayed(part, document) {
++            Ok(None) => AtomicPortStep::Pending,
++            Ok(Some(edit)) => AtomicPortStep::Sealed { bytes: std::mem::take(&mut self.port_bytes), envelopes: self.remember(edit).1 },
++            Err(reason) => {
++                self.port = AtomicSocketEdit::default();
++                self.port_bytes = 0;
++                AtomicPortStep::Refused(reason)
++            }
++        }
++    }
++
++    /// 📡️ Reads one hub frame: `None` for an ordinary frame, the whole edit as one `Commands` frame with its last part.
++    pub async fn admit_hub(&mut self, bytes: &[u8], document: &str) -> Option<Result<Option<ServerFrame>, String>> {
++        let (metadata, part) = match server_atomic_part(bytes) {
++            Ok(None) => return None,
++            Ok(Some(packet)) => packet,
++            Err(reason) => return Some(Err(reason.into())),
++        };
++        if opens_group(part) {
++            self.hub = AtomicSocketEdit::default();
++            self.hub_frontier = match decode_server_frame(metadata).await {
++                Ok((_, ServerFrame::Ack { frontier, .. })) => Some(frontier),
++                _ => return Some(Err("atomic relay frontier".into())),
++            };
++        }
++        match self.hub.push_relayed(part, document) {
++            Ok(None) => Some(Ok(None)),
++            Ok(Some(edit)) => {
++                let (edit_id, envelopes) = self.remember(edit);
++                let Some(frontier) = self.hub_frontier.take().filter(|frontier| frontier.head_edit_id == edit_id) else { return Some(Err("atomic relay edit frontier".into())) };
++                let Some(origin) = envelopes.first().map(|envelope| envelope.actor.clone()) else { return Some(Err("atomic relay empty edit".into())) };
++                Some(Ok(Some(ServerFrame::Commands { envelopes, origin, frontier })))
++            }
++            Err(reason) => {
++                self.hub = AtomicSocketEdit::default();
++                Some(Err(reason.into()))
++            }
++        }
++    }
++
++    fn remember(&mut self, edit: VerifiedAtomicEdit) -> (String, Vec<MutationEnvelope>) {
++        let (edit_id, envelopes) = edit.into_parts();
++        if let Some(transaction) = envelopes.first().and_then(|envelope| envelope.transaction.as_ref()) {
++            self.edits.insert(transaction.id.clone(), edit_id.clone());
++        }
++        (edit_id, envelopes)
++    }
++
++    fn edit_of(&self, envelope: &MutationEnvelope) -> Option<&str> {
++        let transaction = envelope.transaction.as_ref().filter(|transaction| is_atomic_backbone_tool(&transaction.tool))?;
++        self.edits.get(&transaction.id).map(String::as_str)
++    }
++
++    /// ✂️ The length of the leading run that travels as one batch, and its authored edit when it travels whole.
++    pub fn leading_run(&self, envelopes: &[MutationEnvelope]) -> (usize, Option<String>) {
++        let edit = envelopes.first().and_then(|envelope| self.edit_of(envelope));
++        let length = envelopes.iter().position(|envelope| self.edit_of(envelope) != edit).unwrap_or(envelopes.len());
++        (length, edit.map(str::to_owned))
++    }
++
++    /// 📤️ The hub frames of one authored edit.
++    pub fn client_frames(edit_id: String, batch_id: u64, rows: &[MutationEnvelope]) -> Result<Vec<Vec<u8>>, &'static str> {
++        AtomicWalEdit { edit_id, rows: rows.len() }.client_frames(batch_id, rows)
++    }
++
++    /// 📨️ The port messages that hand `envelopes` to a guest: a whole edit as its parts, everything else in bounded batches.
++    pub fn port_messages(&self, envelopes: &[MutationEnvelope]) -> Result<Vec<BackboneMessage>, &'static str> {
++        let mut messages = Vec::new();
++        let mut rest = envelopes;
++        while !rest.is_empty() {
++            let (length, edit) = self.leading_run(rest);
++            let (run, tail) = rest.split_at(length);
++            rest = tail;
++            if let Some(edit_id) = edit {
++                for part in (AtomicWalEdit { edit_id, rows: run.len() }).parts(run)? {
++                    let envelopes = CausalPayload::try_from_slice(&part).map_err(|_| "atomic relay part extent")?;
++                    messages.push(BackboneMessage::Mutations { envelopes });
++                }
++                continue;
++            }
++            let (mut start, mut bytes) = (0, 0);
++            for (index, envelope) in run.iter().enumerate() {
++                let size = envelope.diff.payload.len() + envelope.inverse.payload.len();
++                if index > start && bytes + size > PORT_MESSAGE_PAYLOAD_BYTES {
++                    messages.push(BackboneMessage::from_envelopes(&run[start..index]));
++                    (start, bytes) = (index, 0);
++                }
++                bytes += size;
++            }
++            messages.push(BackboneMessage::from_envelopes(&run[start..]));
++        }
++        Ok(messages)
++    }
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🔬️atomic-relay/🦀️.rs"]
++mod tests;
+diff --git b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️atomic-relay/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️atomic-relay/🦀️.rs
+new file mode 100644
+index 0000000..d51c2cc
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️atomic-relay/🦀️.rs
+@@ -0,0 +1,119 @@
++//! 🔬️ Holds the shared carrier fixture, computed by an independent encoder, against the sync actors' relay.
++
++use super::*;
++use semio_os_spr::{encode_server_frame, ArtifactDiff, ArtifactId, HybridLogicalTimestamp, InverseMutation, SchemaId, TransactionRef};
++
++fn law() -> serde_json::Value {
++    serde_json::from_str(include_str!("../../../👷️worker/📦️atomic-hub-group/🧪️tests/admission.json")).unwrap()
++}
++
++fn text(value: &serde_json::Value) -> String {
++    value.as_str().unwrap().to_owned()
++}
++
++fn rows(law: &serde_json::Value, file_bytes: usize, row_bytes: usize) -> Vec<MutationEnvelope> {
++    let edit = text(&law["editId"]);
++    (0..file_bytes.div_ceil(row_bytes)).map(|row| {
++        let length = row_bytes.min(file_bytes - row * row_bytes);
++        let hex: String = (0..length).map(|index| format!("{:02x}", (row * 31 + index) % 251)).collect();
++        let schema = SchemaId(text(&law["schema"]));
++        MutationEnvelope {
++            mutation_id: MutationId(format!("{edit}#{row}")),
++            document_id: ArtifactId(text(&law["document"])),
++            actor: ActorId(text(&law["actor"]).into()),
++            dependencies: vec![MutationId(if row == 0 { "prior".into() } else { format!("{edit}#{}", row - 1) })],
++            observed: None,
++            target: Vec::new(),
++            diff: ArtifactDiff { schema: schema.clone(), payload: CausalPayload::try_from_slice(hex.as_bytes()).unwrap() },
++            inverse: InverseMutation { schema, payload: CausalPayload::try_from_slice("0".repeat(law["inverseBytes"].as_u64().unwrap() as usize).as_bytes()).unwrap() },
++            timestamp: HybridLogicalTimestamp { actor: 7, physical_ms: 9, logical: row as _ },
++            transaction: Some(TransactionRef { id: text(&law["transaction"]), tool: text(&law["tool"]) }),
++            verb: Some(text(&law["verb"])),
++            line: None,
++        }
++    }).collect()
++}
++
++fn parts(law: &serde_json::Value, rows: &[MutationEnvelope]) -> Vec<Vec<u8>> {
++    AtomicWalEdit { edit_id: text(&law["editId"]), rows: rows.len() }.parts(rows).unwrap()
++}
++
++fn sealed(relay: &mut AtomicEditRelay, parts: &[Vec<u8>], document: &str) -> Vec<MutationEnvelope> {
++    let mut answer = None;
++    for part in parts {
++        match relay.admit_part(part, document, part.len()) {
++            AtomicPortStep::Pending => {}
++            AtomicPortStep::Sealed { envelopes, .. } => answer = Some(envelopes),
++            _ => panic!("a valid part was refused"),
++        }
++    }
++    answer.expect("the last part seals the edit")
++}
++
++#[test]
++fn the_carrier_fixture_matches_byte_for_byte() {
++    let law = law();
++    for image in law["images"].as_array().unwrap() {
++        let rows = rows(&law, image["fileBytes"].as_u64().unwrap() as usize, image["rowBytes"].as_u64().unwrap() as usize);
++        let parts = parts(&law, &rows);
++        let body: Vec<u8> = parts.iter().flat_map(|part| part[42..].to_vec()).collect();
++        assert_eq!(body.len() as u64, image["extent"].as_u64().unwrap());
++        assert_eq!(parts.len() as u64, image["parts"].as_u64().unwrap());
++        let digest: String = parts[0][4..36].iter().map(|byte| format!("{byte:02x}")).collect();
++        assert_eq!(digest, text(&image["sha256"]));
++        assert_eq!(sealed(&mut AtomicEditRelay::default(), &parts, &text(&law["document"])), rows);
++    }
++}
++
++#[test]
++fn a_restarted_sender_starts_over_and_a_damaged_part_publishes_nothing() {
++    let law = law();
++    let document = text(&law["document"]);
++    let rows = rows(&law, 307_200, 32_768);
++    let parts = parts(&law, &rows);
++    let mut relay = AtomicEditRelay::default();
++    for part in &parts[..4] {
++        assert!(matches!(relay.admit_part(part, &document, part.len()), AtomicPortStep::Pending));
++    }
++    assert_eq!(sealed(&mut relay, &parts, &document), rows);
++    let mut damaged = parts.clone();
++    *damaged.last_mut().unwrap().last_mut().unwrap() ^= 1;
++    let last = damaged.len() - 1;
++    for part in &damaged[..last] {
++        assert!(matches!(relay.admit_part(part, &document, part.len()), AtomicPortStep::Pending));
++    }
++    assert!(matches!(relay.admit_part(&damaged[last], &document, damaged[last].len()), AtomicPortStep::Refused(_)));
++    assert!(matches!(relay.admit_part(&parts[1], &document, parts[1].len()), AtomicPortStep::Refused(_)));
++}
++
++#[test]
++fn a_whole_edit_is_one_run_between_ordinary_rows() {
++    let law = law();
++    let mut relay = AtomicEditRelay::default();
++    let image = rows(&law, 102_400, 32_768);
++    sealed(&mut relay, &parts(&law, &image), &text(&law["document"]));
++    let mut ordinary = image[0].clone();
++    ordinary.transaction = None;
++    let queue: Vec<MutationEnvelope> = std::iter::once(ordinary.clone()).chain(image.clone()).chain(std::iter::once(ordinary)).collect();
++    assert_eq!(relay.leading_run(&queue), (1, None));
++    assert_eq!(relay.leading_run(&queue[1..]), (4, Some(text(&law["editId"]))));
++    assert_eq!(relay.leading_run(&queue[5..]), (1, None));
++    assert_eq!(relay.port_messages(&queue).unwrap().len(), 1 + parts(&law, &image).len() + 1);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_second_replica_receives_the_hub_relay_as_one_commands_frame() {
++    let law = law();
++    let document = text(&law["document"]);
++    let rows = rows(&law, 102_400, 32_768);
++    let edit = AtomicWalEdit { edit_id: text(&law["editId"]), rows: rows.len() };
++    let frontier = RuntimeFrontierSummary { document_id: ArtifactId(document.clone()), head_edit_ordinal: 4, head_edit_id: edit.edit_id.clone(), last_commit_seq: 1, chain_hash: [1; 32] };
++    let metadata = encode_server_frame(&ServerFrame::Ack { batch_id: 0, stages: Vec::new(), frontier }, Lane::Command).await;
++    let frames = edit.relay(&rows, &metadata).unwrap();
++    let mut relay = AtomicEditRelay::default();
++    for frame in &frames[..frames.len() - 1] {
++        assert!(matches!(relay.admit_hub(frame, &document).await, Some(Ok(None))));
++    }
++    let Some(Ok(Some(ServerFrame::Commands { envelopes, .. }))) = relay.admit_hub(frames.last().unwrap(), &document).await else { panic!("one commands frame") };
++    assert_eq!(envelopes, rows);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
+index 98c3f6f..8a4c53f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
+@@ -15,6 +15,9 @@ pub struct DocumentBackboneRetentionV1 {
+     pub entries: std::collections::HashMap<String, (usize, usize)>,
+     pub bytes: usize,
+     pub messages: usize,
++    /// 🧩️ Bytes of whole-edit carriers by their first mutation, bounded apart from the hot messages above.
++    whole: std::collections::HashMap<String, usize>,
++    whole_bytes: usize,
+ }
+ 
+ impl DocumentBackboneRetentionV1 {
+@@ -44,8 +47,29 @@ impl DocumentBackboneRetentionV1 {
+         Ok(())
+     }
+ 
++    /// 🧩️ Retains one whole edit that arrived in parts, under the carrier's bound instead of the hot message's.
++    pub fn retain_whole(&mut self, carrier_bytes: usize, envelopes: &[MutationEnvelope]) -> Result<(), CommandAckOutcome> {
++        let refused = |code, reason: &str| CommandAckOutcome::local_rejected(code, reason, CommandRejectionDetail { envelopes: Some(envelopes.len() as u64), bytes: Some(carrier_bytes as u64), limit: Some(WHOLE_EDIT_HELD_BYTES as u64) });
++        let Some(first) = envelopes.first() else { return Ok(()) };
++        if self.whole_bytes.checked_add(carrier_bytes).is_none_or(|total| total > WHOLE_EDIT_HELD_BYTES) {
++            return Err(refused(CommandRejectionCode::LocalBackboneCapacity, "document backbone pending capacity"));
++        }
++        if envelopes.iter().any(|envelope| self.entries.contains_key(&envelope.mutation_id.0)) {
++            return Err(refused(CommandRejectionCode::LocalBackboneDuplicate, "document backbone mutation identity is already retained"));
++        }
++        for envelope in envelopes {
++            self.entries.insert(envelope.mutation_id.0.clone(), (0, 0));
++        }
++        self.whole.insert(first.mutation_id.0.clone(), carrier_bytes);
++        self.whole_bytes += carrier_bytes;
++        Ok(())
++    }
++
+     pub fn release(&mut self, envelopes: &[MutationEnvelope]) {
+         for envelope in envelopes {
++            if let Some(bytes) = self.whole.remove(&envelope.mutation_id.0) {
++                self.whole_bytes = self.whole_bytes.checked_sub(bytes).expect("document backbone retained carrier ledger underflow");
++            }
+             if let Some((bytes, messages)) = self.entries.remove(&envelope.mutation_id.0) {
+                 self.bytes = self.bytes.checked_sub(bytes).expect("document backbone retained byte ledger underflow");
+                 self.messages = self.messages.checked_sub(messages).expect("document backbone retained message ledger underflow");
+@@ -55,11 +79,21 @@ impl DocumentBackboneRetentionV1 {
+ 
+     pub fn clear(&mut self) {
+         self.entries.clear();
++        self.whole.clear();
++        self.whole_bytes = 0;
+         self.bytes = 0;
+         self.messages = 0;
+     }
+ }
+ 
++/// 🧾️ Physical bytes of whole edits one actor may hold unacknowledged: the largest carrier and its frame headers.
++const WHOLE_EDIT_HELD_BYTES: usize = semio_os_spr::atomic_group::ATOMIC_BACKBONE_MAXIMUM_BYTES + 64 * 1024;
++
++/// 🧱️ Whether a hub closing with `reason` will never take the carrier just sent, so resending the same bytes could only repeat it.
++pub fn hub_refuses_carriers(reason: &str) -> bool {
++    matches!(reason, "invalid-atomic-document-packet" | "invalid-atomic-document-group")
++}
++
+ pub const ARTIFACT_BOOTSTRAP_DEADLINE_MS: u64 = 15_000;
+ 
+ /// 🧬️ Binds a public artifact bootstrap to the already-selected document codec before
+@@ -116,6 +150,8 @@ pub enum CommandRejectionCode {
+     LocalBackboneMalformed,
+     #[value(rename = "local.socket-frame-ceiling")]
+     LocalSocketFrameCeiling,
++    #[value(rename = "local.hub-outdated")]
++    LocalHubOutdated,
+ }
+ 
+ /// 🔢️ The typed counters a local refusal reports: the refused batch's envelopes, the bytes it or its queue holds, and the
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs
+index bbe386f..0c4f04c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs
+@@ -81,6 +81,8 @@ pub(super) fn shell_chrome_host_conflict_and_plugin(key: &'static str, is_de: bo
+         ("conflict.local.foreignDocument", true) => Some("Änderung nicht übernommen: Sie gehört zu einem anderen Dokument"),
+         ("conflict.local.unreadable", false) => Some("Change not applied: it could not be read"),
+         ("conflict.local.unreadable", true) => Some("Änderung nicht übernommen: Sie konnte nicht gelesen werden"),
++        ("conflict.local.hubOutdated", false) => Some("Change not applied: this hub cannot take a change this large. It needs an update."),
++        ("conflict.local.hubOutdated", true) => Some("Änderung nicht übernommen: Dieser Hub kann eine so große Änderung nicht annehmen. Er muss aktualisiert werden."),
+         ("conflict.local.tooLarge", false) => Some("Change not applied: it is too large to send"),
+         ("conflict.local.tooLarge", true) => Some("Änderung nicht übernommen: Sie ist zu groß zum Senden"),
+         ("plugins.status.available", false) => Some("Available"),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🗨️chrome-overlays-and-tour/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🗨️chrome-overlays-and-tour/🦀️.rs
+index 8883197..c5b2e6a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🗨️chrome-overlays-and-tour/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🗨️chrome-overlays-and-tour/🦀️.rs
+@@ -27,6 +27,7 @@ pub fn local_command_rejection_notice(code: store_sync::sync::CommandRejectionCo
+         Code::LocalBackboneScopeMismatch => ("local.backbone-scope-mismatch", "conflict.local.foreignDocument", Severity::Error),
+         Code::LocalBackboneMalformed => ("local.backbone-malformed", "conflict.local.unreadable", Severity::Error),
+         Code::LocalSocketFrameCeiling => ("local.socket-frame-ceiling", "conflict.local.tooLarge", Severity::Error),
++        Code::LocalHubOutdated => ("local.hub-outdated", "conflict.local.hubOutdated", Severity::Error),
+     })
+ }
+ //#endregion 🧯️TransientNoticeAndAgentOverlays

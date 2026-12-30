@@ -1,0 +1,9 @@
+# Three.js instance warning audit
+
+The managed shell-owner run `20261228T170624623Z-75938-4jtubo` emitted the warning in both suites and passed 103 tests. Re-running the same ticket Vitest config under jsdom with a passive warning stack observer produced 103 passing tests and no such warning (`20261228T170751777Z-79393-ovsku4`; `🗑️generated/28/three-warning-trace.log`). The warning is intermittent in these observations; the originating import chain was not captured.
+
+The installed Three.js 0.182.0 package selects separate `build/three.module.js` and `build/three.cjs` for import and require. Both contain a browser `window.__THREE__` guard. This is one possible route to distinct evaluations, not proof of the cause of the recorded warning. The test config has no dedupe rule.
+
+The authored production Vite release configuration `🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts` explicitly deduplicates `three`, React Three Fiber and Drei. This is evidence of intended package resolution, not proof that all format or subpath imports collapse to one module. A scan of the renderer source found explicit Three.js build/source subpath imports in test files, not its production renderer files; it did not establish the closure of third-party packages.
+
+The historical c5 diagnostic output contains one recognizable Three.js warning guard in `assets/chunk-BvXrGP1k.js`. That old output is not the in-flight authored release, and counting guard strings cannot establish the complete live runtime module graph. No concrete current production duplication was established, so this audit recommends no production change based on the intermittent warning. For a future actual candidate, inspect emitted Rollup module IDs and real paths across chunks and observe the browser console against that exact candidate.

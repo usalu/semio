@@ -1,0 +1,38 @@
+{
+  "locale": "en",
+  "pluginId": "s.draw",
+  "appId": "drawing.editor",
+  "sessionInstanceId": 41,
+  "windowId": "drawing-right",
+  "controllerId": "editor",
+  "surfaceId": "drawing-composite",
+  "dimensions": {
+    "cssWidth": 400,
+    "cssHeight": 300,
+    "dpr": 1
+  },
+  "attachments": [
+    {
+      "runtimeKey": "first-drawing",
+      "clientInstanceId": "first-attachment"
+    },
+    {
+      "runtimeKey": "replacement-drawing",
+      "clientInstanceId": "replacement-attachment"
+    }
+  ],
+  "dprUpdates": [
+    1.25,
+    2
+  ],
+  "lifecycle": {
+    "withdrawalSequence": 2,
+    "reopenedSequence": 3,
+    "reopenedDpr": 2
+  },
+  "sibling": {
+    "windowId": "drawing-left",
+    "hiddenHeight": 0,
+    "hiddenSequence": 3
+  }
+}

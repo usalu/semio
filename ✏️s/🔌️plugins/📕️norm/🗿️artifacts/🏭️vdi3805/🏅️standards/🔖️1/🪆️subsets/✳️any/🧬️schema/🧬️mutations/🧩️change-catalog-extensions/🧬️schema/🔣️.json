@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/change-catalog-extensions/schema.json",
+  "title": "ChangeCatalogExtensions",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "newExtensions"
+  ],
+  "properties": {
+    "newExtensions": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ExtensionBag",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Extension fields",
+          "de": "Erweiterungsfelder"
+        },
+        "description": {
+          "en": "Named extension fields of the catalogue; the whole set is replaced.",
+          "de": "Benannte Erweiterungsfelder des Katalogs; der ganze Satz wird ersetzt."
+        },
+        "group": "catalog",
+        "order": 10
+      }
+    }
+  }
+}

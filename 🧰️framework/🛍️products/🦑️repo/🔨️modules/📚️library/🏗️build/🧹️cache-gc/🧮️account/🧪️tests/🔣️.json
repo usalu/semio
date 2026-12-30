@@ -1,0 +1,64 @@
+{
+ "rule": "The account line carries the bytes per part; parts that removed nothing are left out; a damaged or absent line states nothing. The class adds what was removed from the content store and under machine bounds to its own count, lists entries removed inside areas, and calls nothing due only when nothing was removed, given back or passed over.",
+ "cases": [
+  {
+   "name": "old run records and nothing else",
+   "account": {
+    "ledger": 0,
+    "contentStore": 0,
+    "bounds": {
+     "run-records": 1739461755
+    }
+   },
+   "bytes": 1739461755,
+   "reasons": [
+    "removed-bound"
+   ],
+   "nothingDue": false
+  },
+  {
+   "name": "entries inside areas only",
+   "account": {
+    "ledger": 5242880
+   },
+   "bytes": 0,
+   "reasons": [
+    "removed-entries"
+   ],
+   "nothingDue": false
+  },
+  {
+   "name": "all three",
+   "account": {
+    "ledger": 1000,
+    "contentStore": 2000,
+    "bounds": {
+     "run-records": 30,
+     "footprint-logs": 4
+    }
+   },
+   "bytes": 2034,
+   "reasons": [
+    "removed-entries",
+    "removed-content-store",
+    "removed-bound",
+    "removed-bound"
+   ],
+   "nothingDue": false
+  },
+  {
+   "name": "nothing removed",
+   "account": {},
+   "bytes": 0,
+   "reasons": [],
+   "nothingDue": true
+  },
+  {
+   "name": "an older clean-up writes no account",
+   "account": null,
+   "bytes": 0,
+   "reasons": [],
+   "nothingDue": true
+  }
+ ]
+}

@@ -43,7 +43,7 @@ def main():
     n_cr_fe = fe_critical_load(ei, h)
     out = {
         "alpha_showcase": alpha_cr(2.0e4, 4.0e5, 4.0, 0.002),
-        "util_showcase": 3.0 / alpha_cr(2.0e4, 4.0e5, 4.0, 0.002),
+        "util_showcase": 10.0 / alpha_cr(2.0e4, 4.0e5, 4.0, 0.002),
         "phi_h4_m2": sway_phi(4.0, 2),
         "phi_h4_m2_force": sway_phi(4.0, 2) * 4.0e5,
         "alpha_soft": alpha_cr(2.0e4, 4.0e5, 4.0, 0.1),

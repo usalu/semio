@@ -15,6 +15,7 @@
     "passes": {
       "type": "array",
       "minItems": 1,
+      "maxItems": 256,
       "items": {
         "$ref": "#/definitions/PassV1"
       }

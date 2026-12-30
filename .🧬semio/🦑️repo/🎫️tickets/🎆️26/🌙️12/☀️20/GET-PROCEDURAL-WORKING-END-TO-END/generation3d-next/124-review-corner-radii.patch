@@ -1,0 +1,179 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️corner-radii.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️corner-radii.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️corner-radii.json	2026-12-23 03:31:08
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️corner-radii.json	2026-12-23 03:35:10
+@@ -23,7 +23,7 @@
+         1,
+         3
+       ],
+-      "volume": 459.372981,
++      "volume": 459.31298,
+       "tolerance": 0.001,
+       "notices": [
+         "blend.corner-radius-ramp"
+@@ -36,10 +36,15 @@
+         1,
+         3
+       ],
+-      "volume": 453.191264,
+-      "tolerance": 0.001,
++      "built": [
++        1,
++        1,
++        1
++      ],
++      "volume": 475.016962,
++      "tolerance": 0.0003,
+       "notices": [
+-        "blend.corner-radius-ramp"
++        "blend.corner-radius-unified"
+       ]
+     }
+   ]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:31:08
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:35:10
+@@ -289,8 +289,16 @@
+                 let ids = x.edges(&selected)?;
+                 let stage = if radii.is_empty() {
+                     kernel(BlendJob::chained(&x.body, scope, &ids, *tangent_chain, |edges| BlendJob::fillet(&x.body, scope, edges, *radius)))?
+-                } else if radii.len() == ids.len() && !*tangent_chain {
+-                    kernel(BlendJob::fillet_radii(&x.body, scope, &ids.iter().copied().zip(radii.iter().copied()).collect::<Vec<_>>()))?
++                } else if radii.len() == edges.len() && !*tangent_chain {
++                    let mut pairs: Vec<_> = Vec::with_capacity(edges.len());
++                    for (handle, &radius) in edges.iter().zip(radii) {
++                        let id = x.edges(&self.scoped_solid_edges(solid, std::slice::from_ref(handle))?)?[0];
++                        if pairs.iter().any(|&(other, taken)| other == id && taken != radius) {
++                            return Err(BrepError::InvalidInput("an edge was given two different radii / eine Kante erhielt zwei verschiedene Radien".into()));
++                        }
++                        pairs.push((id, radius));
++                    }
++                    kernel(BlendJob::fillet_radii(&x.body, scope, &pairs))?
+                 } else {
+                     return Err(BrepError::InvalidInput("one radius per edge is needed, without a tangent chain / je Kante wird ein Radius gebraucht, ohne Tangentenkette".into()));
+                 };
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs	2026-12-23 03:31:08
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs	2026-12-23 03:35:10
+@@ -297,8 +297,16 @@
+                 let ids = x.edges(&selected)?;
+                 let stage = if radii.is_empty() {
+                     kernel(BlendJob::chained(&x.body, scope, &ids, *tangent_chain, |edges| BlendJob::fillet(&x.body, scope, edges, *radius)))?
+-                } else if radii.len() == ids.len() && !*tangent_chain {
+-                    kernel(BlendJob::fillet_radii(&x.body, scope, &ids.iter().copied().zip(radii.iter().copied()).collect::<Vec<_>>()))?
++                } else if radii.len() == edges.len() && !*tangent_chain {
++                    let mut pairs: Vec<_> = Vec::with_capacity(edges.len());
++                    for (handle, &radius) in edges.iter().zip(radii) {
++                        let id = x.edges(&self.scoped_solid_edges(solid, std::slice::from_ref(handle))?)?[0];
++                        if pairs.iter().any(|&(other, taken)| other == id && taken != radius) {
++                            return Err(BrepError::InvalidInput("an edge was given two different radii / eine Kante erhielt zwei verschiedene Radien".into()));
++                        }
++                        pairs.push((id, radius));
++                    }
++                    kernel(BlendJob::fillet_radii(&x.body, scope, &pairs))?
+                 } else {
+                     return Err(BrepError::InvalidInput("one radius per edge is needed, without a tangent chain / je Kante wird ein Radius gebraucht, ohne Tangentenkette".into()));
+                 };
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🟦️.test.ts	2026-12-23 03:31:08
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🟦️.test.ts	2026-12-23 03:35:10
+@@ -54,7 +54,7 @@
+ 
+ test("the recorded volumes agree with the hull of the rolling balls", () => {
+   for (const row of law.rows) {
+-    const [x, y, large] = row.radii as Vec3;
++    const [x, y, large] = ((row as { built?: number[] }).built ?? row.radii) as Vec3;
+     expect(Math.abs(volume(x, y, large) - row.volume) / row.volume).toBeLessThan(2e-4);
+   }
+ });
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🦀️.rs	2026-12-23 03:31:08
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-radii/🦀️.rs	2026-12-23 03:35:10
+@@ -25,7 +25,7 @@
+ }
+ 
+ #[test]
+-fn every_box_corner_keeps_three_different_radii() {
++fn every_box_corner_gives_each_edge_its_radius_in_the_listed_order() {
+     let law: Value = serde_json::from_str(LAW).unwrap();
+     let size = [0, 1, 2].map(|axis| law["box"][axis].as_f64().unwrap());
+     for row in law["rows"].as_array().unwrap() {
+@@ -48,4 +48,13 @@
+             assert_eq!(report["ok"].as_bool(), Some(true), "{case}: {report}");
+         }
+     }
++}
++
++#[test]
++fn one_edge_with_two_radii_is_refused() {
++    let mut kernel = Brep::new();
++    let shape = kernel.box_prim_sync(10.0, 8.0, 6.0).unwrap();
++    let edge = corner_edges(&mut kernel, &shape, [0.0; 3]).remove(0);
++    let edges = vec![edge.clone(), edge];
++    assert!(kernel.run_operation_noticed_sync(BrepOperation::FilletEdges { shape, edges, radius: 0.0, tangent_chain: false, radii: vec![1.0, 2.0] }).is_err());
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json	2026-12-23 03:31:08
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json	2026-12-23 03:35:10
+@@ -23,7 +23,7 @@
+         1,
+         3
+       ],
+-      "volume": 459.372981,
++      "volume": 459.31298,
+       "tolerance": 0.001,
+       "notices": [
+         "blend.corner-radius-ramp"
+@@ -36,10 +36,15 @@
+         1,
+         3
+       ],
+-      "volume": 453.191264,
+-      "tolerance": 0.001,
++      "built": [
++        1,
++        1,
++        1
++      ],
++      "volume": 475.016962,
++      "tolerance": 0.0003,
+       "notices": [
+-        "blend.corner-radius-ramp"
++        "blend.corner-radius-unified"
+       ]
+     }
+   ]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧭️corner-radii/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧭️corner-radii/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧭️corner-radii/🦀️.rs	2026-12-23 03:31:08
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🧭️corner-radii/🦀️.rs	2026-12-23 03:35:10
+@@ -2,7 +2,8 @@
+ //! radius are blended first; their blends run tangentially into the remaining edges, which are then
+ //! blended as one chain. Between two equal radii the arc of that chain takes a torus (exact). Between two
+ //! different ones it takes the envelope of a ball whose radius passes smoothly from one to the other,
+-//! carried as a rational spline surface. Only where that cannot be built do all edges take the smallest
++//! carried as a rational spline surface. Only where that cannot be built, which includes a changing
++//! radius that reaches the radius of the arc (the ball centre stops there), do all edges take the smallest
+ //! radius. See [`super`] and https://en.wikipedia.org/wiki/Canal_surface.
+ 
+ use super::*;
+@@ -187,13 +188,14 @@
+         let (center, radius, _, _, _) = ball(u);
+         let on_lateral = surface.eval(u, 0.0) - frame.origin;
+         let axial = on_lateral.dot(frame.z);
+-        let inside = surface.eval(u, 0.5);
+-        deviation = deviation
+-            .max(((on_lateral - frame.z * axial).norm() - cap_radius).abs())
+-            .max((surface.eval(u, 1.0) - frame.origin).dot(frame.z).abs())
+-            .max((inside.distance(center) - radius).abs());
+-        if surface.normal(u, 0.5).is_none_or(|normal| normal.dot(inside - center) <= 0.0) {
+-            return Err(refused());
++        deviation = deviation.max(((on_lateral - frame.z * axial).norm() - cap_radius).abs()).max((surface.eval(u, 1.0) - frame.origin).dot(frame.z).abs());
++        for step in 0..=8 {
++            let v = f64::from(step) / 8.0;
++            let inside = surface.eval(u, v);
++            deviation = deviation.max((inside.distance(center) - radius).abs());
++            if surface.normal(u, v).is_none_or(|normal| normal.dot(inside - center) <= 0.0) {
++                return Err(refused());
++            }
+         }
+     }
+     if deviation > ACCEPTED { Err(refused()) } else { Ok((surface, deviation)) }

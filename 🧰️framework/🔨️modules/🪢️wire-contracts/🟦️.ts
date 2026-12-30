@@ -87,7 +87,25 @@ export type MediaExportState = "running" | "complete" | "cancelled" | "failed";
 export type MediaExportStatus = { readonly handle: MediaExportHandle; readonly state: MediaExportState; readonly applied_progress: bigint; readonly checkpoint_available: boolean; readonly mime_type: string; readonly total_bytes: bigint; readonly detail: string; readonly descriptor: readonly number[] };
 export type AppDocumentIdentity = { readonly app_instance_id: number; readonly parent_document_id: string | null; readonly base_revision: bigint };
 
+/** 📜️ Inner replay-coverage actions use exact integer ownership without a transport sequence. */
+export type ReplayKind='begin'|'append'|'seal'|'poll'|'read'|'cancel'|'acknowledge';
+type ReplayBodyScope={operation:bigint;generation:bigint};
+export type ReplayCommandBody=
+ | {kind:'begin';document:string;inspection:bigint;frameCount:number;totalBytes:bigint}
+ | ({kind:'append';ordinal:number;offset:number;frameBytes:number;chunk:Uint8Array}&ReplayBodyScope)
+ | ({kind:'read';offset:number;maximumItems:number}&ReplayBodyScope)
+ | ({kind:'seal'|'poll'|'cancel'|'acknowledge'}&ReplayBodyScope);
+export type ReplayState='pending'|'running'|'ready'|'cancelled'|'fault';
+export type ReplayReplyBody=
+ | ({kind:'begin'|'seal'|'cancel'|'acknowledge'}&ReplayBodyScope)
+ | ({kind:'append';acceptedBytes:number}&ReplayBodyScope)
+ | ({kind:'poll';state:ReplayState;completed:bigint;total:bigint}&ReplayBodyScope)
+ | ({kind:'read';offset:number;indices:readonly number[];done:boolean}&ReplayBodyScope);
+export type ReplayCommand=ReplayCommandBody & {seq:bigint};
+export type ReplayReply=ReplayReplyBody & {seq:bigint};
+
 export type AppCommandValue =
+  | { readonly ReplayCoverage: { readonly seq: bigint; readonly action: ReplayCommandBody } }
   | { readonly ReadDocumentIdentity: { readonly seq: bigint } }
   | { readonly SubmitMediaExport: { readonly seq: bigint; readonly port: string; readonly expected_parent_document_id: string; readonly expected_base_revision: bigint; readonly checkpoint_id: string | null } }
   | { readonly PollMediaExport: { readonly seq: bigint; readonly handle: MediaExportHandle } }
@@ -167,6 +185,7 @@ export type AppCommandValue =
   | { readonly presence: { readonly seq: number; readonly own_color: number | null; readonly peers: readonly (readonly number[])[] } };
 
 export type AppFrameValue =
+  | { readonly ReplayCoverage: { readonly in_reply_to: bigint; readonly reply: ReplayReplyBody } }
   | { readonly DocumentIdentity: { readonly in_reply_to: bigint; readonly identity: AppDocumentIdentity } }
   | { readonly MediaExportSubmitted: { readonly in_reply_to: bigint; readonly handle: MediaExportHandle } }
   | { readonly MediaExportStatus: MediaExportStatus & { readonly in_reply_to: bigint } }

@@ -1,0 +1,10 @@
+{
+  "user": "local",
+  "unrelatedDocument": "document-A",
+  "unreplayedDocument": "document-B",
+  "unreplayedId": "edit-095baeb893b7bf53#65536",
+  "laterId": "edit-1111111111111111#0",
+  "unrelatedId": "edit-2222222222222222#0",
+  "en": "Some changes to a document could not be restored. They remain on this device and will be tried again when that document is opened.",
+  "de": "Einige Änderungen an einem Dokument konnten nicht wiederhergestellt werden. Sie bleiben auf diesem Gerät und werden beim nächsten Öffnen des Dokuments erneut versucht."
+}

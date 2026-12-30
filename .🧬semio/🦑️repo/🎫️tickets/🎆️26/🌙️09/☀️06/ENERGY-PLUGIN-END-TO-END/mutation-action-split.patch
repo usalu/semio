@@ -1,0 +1,133 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✨️derive/🎯️action/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✨️derive/🎯️action/🦀️.rs
+@@ -1,3 +1,23 @@
+-//! 🧬️ Original action receivers are selected from the same closed authored mutation variants.
++//! 🎯️ The aggregate exports the ordered authored leaf roster to its action owner.
+ use super::*;
+-pub(super)fn expand(input:&DeriveInput)->syn::Result<Tokens>{let syn::Data::Enum(data)=&input.data else{return Err(error("native action receiving requires the actual mutation enum"))};let name=&input.ident;let mut arms=Vec::new();let mut entries=Vec::new();for variant in &data.variants{let syn::Fields::Unnamed(fields)=&variant.fields else{return Err(error("native action variants require exactly one leaf"))};if fields.unnamed.len()!=1{return Err(error("native action variants require exactly one leaf"))}let ty=&fields.unnamed[0].ty;let action=variant.ident.to_string();let factory=quote!(::semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory::<Self>::of::<#ty>());arms.push(quote!(#action=>Some(#factory)));entries.push(quote!((#action,#factory)));}let(implementation,types,where_clause)=input.generics.split_for_impl();Ok(quote!{impl #implementation #name #types #where_clause{pub const ORIGINAL_ACTION_RECEIVERS:&'static[(&'static str,::semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<Self>)]=&[#(#entries,)*];pub fn original_action_receiver(action:&str)->Option<::semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<Self>>{match action{#(#arms,)*_=>None}}}})}
++pub(super) fn expand(input: &DeriveInput) -> syn::Result<Tokens> {
++ let syn::Data::Enum(data) = &input.data else { return Err(error("native action receiving requires the actual mutation enum")) };
++ let mut aliases = Vec::new(); let mut entries = Vec::new();
++ for (index, variant) in data.variants.iter().enumerate() {
++  let syn::Fields::Unnamed(fields) = &variant.fields else { return Err(error("native action variants require exactly one leaf")) };
++  if fields.unnamed.len() != 1 { return Err(error("native action variants require exactly one leaf")) }
++  let ty = &fields.unnamed[0].ty;
++  let alias = quote::format_ident!("__EnergyNativeActionLeaf{}", index);
++  let action = variant.ident.to_string();
++  aliases.push(quote! { #[doc(hidden)] pub use #ty as #alias; });
++  entries.push(quote! { (#action, $crate::#alias) });
++ }
++ Ok(quote! {
++  #(#aliases)*
++  #[doc(hidden)]
++  #[macro_export]
++  macro_rules! energy_model_native_action_roster {
++   ($emit:ident) => { $emit! { #(#entries),* } };
++  }
++ })
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.toml
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.toml
+@@ -71,8 +71,9 @@
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️site/🌋️ground/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️site/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📏️sizing/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust",
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️actions/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/⛅️weather/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/🧮️simulation/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔌️load-center/📦️packages/🦀️rust",
+@@ -604,8 +605,11 @@
+ 
+ [workspace.dependencies.semio-s-artifact-energy-model-mutations]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-s-artifact-energy-model-mutation-actions]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️actions/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-s-artifact-energy-model-mutation-fixtures]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️fixtures/📦️packages/🦀️rust"
+ 
+ [workspace.dependencies.semio-s-plugin-energy-engine-sim-wire]
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+@@ -28,8 +28,9 @@
+ semio-plugin-command = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎮️command/📦️packages/🦀️rust" }
+ semio-plugin-decl-app = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/📦️packages/🦀️rust" }
+ semio-framework-manifest-mutation-inputs = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🛂️manifest/🔡️mutation-inputs/📦️packages/🦀️rust" }
+ semio-s-artifact-energy-model-mutations = { workspace = true }
++semio-s-artifact-energy-model-mutation-actions = { workspace = true }
+ semio-s-artifact-energy-model-snapshot = { workspace = true }
+ semio-framework-diagnostic = { workspace = true }
+ semio-framework-dsl-record = { workspace = true }
+ semio-framework-dsl-record-derive = { workspace = true }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -1070,9 +1070,9 @@
+ }
+ 
+ #[path="🛬️action/🦀️.rs"]pub mod original_action;
+ impl original_action::EnergyOriginalCommand<semio_s_artifact_energy_model_mutations::EnergyModelMutation> for EnergyModelEditorCommand{
+- fn descriptor(index:usize)->Option<(&'static str,&'static str,semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<semio_s_artifact_energy_model_mutations::EnergyModelMutation>)>{let descriptor=ENERGY_MODEL_NATIVE_DESCRIPTORS.get(index)?;let(action,factory)=semio_s_artifact_energy_model_mutations::EnergyModelMutation::ORIGINAL_ACTION_RECEIVERS.get(index)?;if *action!=descriptor.aggregate_variant{return None}Some((action,descriptor.semantic_kind,*factory))}
++ fn descriptor(index:usize)->Option<(&'static str,&'static str,semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<semio_s_artifact_energy_model_mutations::EnergyModelMutation>)>{let descriptor=ENERGY_MODEL_NATIVE_DESCRIPTORS.get(index)?;let(action,factory)=semio_s_artifact_energy_model_mutation_actions::ORIGINAL_ACTION_RECEIVERS.get(index)?;if *action!=descriptor.aggregate_variant{return None}Some((action,descriptor.semantic_kind,*factory))}
+  fn from_original_mutation(kind:String,mutation:semio_s_artifact_energy_model_mutations::EnergyModelMutation)->Self{Self::ApplyNativeMutation{kind,mutation:Some(mutation)}}
+  fn original_wire(&self)->semio_plugin_command::command_admission::original_typed_command::original_wire::ArtifactPreparedOperationSource<'_>{let(_,ordinal,spec)=semio_framework_dsl_record::BorrowedDslVariants::projected_borrowed_variant_identity(self);semio_plugin_command::command_admission::original_typed_command::original_wire::ArtifactPreparedOperationSource::Pack{tag:ordinal as u64,body:self,spec}}
+  const MAXIMUM_WIRE_BYTES:usize=262144;
+  fn from_action(action:&str,args:&mut Option<semio_framework_value::DslValue>,fault:&mut Option<Fault>)->Result<Self,Fault>{if let Some(fault)=fault.take(){return Err(fault)}args_bridge::command_from_action(action,args.as_ref())}
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️actions/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,18 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-s-artifact-energy-model-mutation-actions"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++[package.metadata.semio]
++role = "library"
++[lints]
++workspace = true
++[lib]
++path = "../../🦀️.rs"
++[dependencies]
++semio-s-artifact-energy-model-mutations = { workspace = true }
++semio-s-artifact-energy-model-native-mutations-single = { workspace = true }
++[dev-dependencies]
++semio-os-kernel = { workspace = true }
++semio-s-artifact-energy-model-snapshot = { workspace = true }
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️actions/🦀️.rs
+@@ -0,0 +1,26 @@
++//! 🎯️ Original action receivers are instantiated above the authored mutation aggregate.
++use semio_s_artifact_energy_model_mutations::EnergyModelMutation;
++use semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory;
++macro_rules! define_receivers {
++ ($(($action:expr, $leaf:ty)),* $(,)?) => {
++  /// 🏭️ Ordered receiver factories for the aggregate's authored variants.
++  pub static ORIGINAL_ACTION_RECEIVERS: &[(&str, NativeActionFactory<EnergyModelMutation>)] = &[
++   $(($action, NativeActionFactory::<EnergyModelMutation>::of::<$leaf>())),*
++  ];
++ };
++}
++semio_s_artifact_energy_model_mutations::energy_model_native_action_roster!(define_receivers);
++#[cfg(test)]
++mod tests {
++ use super::*;
++ use semio_os_kernel::Mutation;
++ use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++ #[test]
++ fn receivers_follow_the_canonical_descriptors() {
++  let descriptors = <EnergyModelMutation as Mutation<EnergyModelSnapshot>>::DESCRIPTORS;
++  assert_eq!(ORIGINAL_ACTION_RECEIVERS.len(), descriptors.len());
++  for ((action, _), descriptor) in ORIGINAL_ACTION_RECEIVERS.iter().zip(descriptors) {
++   assert_eq!(*action, descriptor.aggregate_variant);
++  }
++ }
++}

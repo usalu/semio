@@ -1,0 +1,89 @@
+{
+  "matches": [
+    {
+      "expected": [
+        1,
+        2,
+        3
+      ],
+      "held": [
+        1,
+        2,
+        3
+      ],
+      "matches": true
+    },
+    {
+      "expected": [
+        1,
+        2,
+        3
+      ],
+      "held": [
+        1,
+        2,
+        4
+      ],
+      "matches": false
+    },
+    {
+      "expected": [
+        1,
+        2
+      ],
+      "held": [
+        1,
+        2,
+        0
+      ],
+      "matches": false
+    },
+    {
+      "expected": [],
+      "held": [],
+      "matches": true
+    }
+  ],
+  "interleavings": [
+    {
+      "expected": 1,
+      "held": 1,
+      "laterHeld": null,
+      "replaced": false,
+      "suspended": false,
+      "settles": true
+    },
+    {
+      "expected": 1,
+      "held": 1,
+      "laterHeld": 2,
+      "replaced": false,
+      "suspended": false,
+      "settles": false
+    },
+    {
+      "expected": 1,
+      "held": 1,
+      "laterHeld": null,
+      "replaced": true,
+      "suspended": false,
+      "settles": false
+    },
+    {
+      "expected": 1,
+      "held": 1,
+      "laterHeld": null,
+      "replaced": false,
+      "suspended": true,
+      "settles": false
+    },
+    {
+      "expected": 1,
+      "held": 2,
+      "laterHeld": null,
+      "replaced": false,
+      "suspended": false,
+      "settles": false
+    }
+  ]
+}

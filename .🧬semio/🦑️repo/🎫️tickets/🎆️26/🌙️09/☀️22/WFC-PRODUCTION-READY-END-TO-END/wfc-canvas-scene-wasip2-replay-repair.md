@@ -1,0 +1,7 @@
+# Canvas scene WASI replay repair
+
+The df32 release failed with E0433 in `semio-framework-canvas-scene`: `SceneCommand::replay_into_with` referenced `backend` and `peniko` on wasm32-wasip2. The live file had the same missing gate as the held source. The manifest intentionally provides Vello, Kurbo and Peniko only outside wasm32-wasip2. The replay method and its conversions belong to that host/browser backend; the adjacent `replay_into` and both callers already exclude wasip2.
+
+Changed `🧰️framework/🔨️modules/🖼️canvas/🎬️scene/🖌️renderer/📦️shape-and-command/🦀️.rs` to apply the existing host/browser target predicate to `replay_into_with`. No dependency or rendering behavior was changed. The `replay_into` caller runs on native/browser; `vello_scene_with_retained` is browser-only. Guest command recording and the portable draw list remain available.
+
+A focused Python static contract check passed (run `20261228T080314821Z-24993-ko7liu`): it independently parsed the Cargo manifest with `tomllib` and checked both caller attributes and the two replay method attributes against the dependency split. This is structural evidence, not a Rust typecheck or rendering test. The existing renderer color/stroke/raster tests compare against real Kurbo/Peniko on host, but were not run during the active release. An attempted `rustc --print cfg` via the repository rustup wrapper waited for a 3584 MB cargo grant under current host memory pressure and was cancelled; no compiler build ran. The held df32 snapshot must be recaptured for the actual release verification.

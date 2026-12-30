@@ -1,0 +1,1728 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🦀️.rs
+@@ -95,7 +95,7 @@
+     let mut foreign = false;
+     lines.into_iter().filter(|line| {
+         match line.strip_prefix(head).filter(|_| !head.is_empty()).and_then(|rest| rest.split_once(marker)) {
+-            Some((_, mount)) => { let below = format!("{}/", mount.trim_end_matches('/')); foreign = !paths.iter().chain(&found).any(|path| path == mount || path.starts_with(&below)); }
++            Some((_, escaped)) => { let mount = &listed_name(escaped); let below = format!("{}/", mount.trim_end_matches('/')); foreign = !paths.iter().chain(&found).any(|path| path == mount || path.starts_with(&below)); }
+             None if !line.starts_with(char::is_whitespace) => foreign = false,
+             None => {}
+         }
+@@ -180,3 +180,85 @@
+     let seconds = (number(&["milliseconds", question.of.key()]) + 500) / 1000;
+     ["en", "de"].iter().map(|language| text("Texts", &[reason.key(), language]).replace("<path>", &path).replace("<seconds>", &seconds.to_string()).replace("<detail>", detail)).collect::<Vec<_>>().join(" / ")
+ }
++
++/// 🔤️ A name as the file system holds it: the census program writes every byte outside printable ASCII as `\xHH`.
++pub fn listed_name(text: &str) -> String {
++    let (given, mut bytes, mut at) = (text.as_bytes(), Vec::with_capacity(text.len()), 0);
++    while at < given.len() {
++        let escaped = given.get(at..at + 4).filter(|four| four.starts_with(b"\\x") && four[2..].iter().all(u8::is_ascii_hexdigit));
++        match escaped.and_then(|four| u8::from_str_radix(std::str::from_utf8(&four[2..]).ok()?, 16).ok()) {
++            Some(byte) => { bytes.push(byte); at += 4; }
++            None => { bytes.push(given[at]); at += 1; }
++        }
++    }
++    String::from_utf8_lossy(&bytes).into_owned()
++}
++
++/// 📚️ A listing of open files that was read, or why it was not.
++#[derive(Clone, Debug, PartialEq, Eq)]
++#[must_use]
++pub enum Listing { Listed { stdout: String, stderr: String }, Unknown { reason: Reason, detail: String } }
++
++impl Listing {
++    /// 🔍️ Whether the listing read the asked paths: `false` when a warning about their mounts leaves them unread; with any warning an unresolvable path counts as unread.
++    pub fn covers(&self, paths: &[String], real: &dyn Fn(&str) -> Option<String>) -> bool {
++        matches!(self, Listing::Listed { stderr, .. } if stderr_kept(stderr, paths, real).is_empty())
++    }
++}
++
++/// 🧾️ The command of the named listing on this platform, `None` where nothing can list.
++pub fn listing_invocation(name: &str, values: &[(&str, &str)], platform: &str) -> Option<Invocation> {
++    if platform == "windows" { return None; }
++    let program = text("Policy", &[if platform == "macos" { "darwinProgram" } else { "program" }]);
++    let args = constant("Policy", &["listings", name]).as_array().iter().filter_map(Json::as_str).map(|part| values.iter().fold(part.to_owned(), |text, (key, value)| text.replace(&format!("<{key}>"), value))).collect();
++    Some(Invocation { program: program.to_owned(), args, limit: Duration::from_millis(number(&["listingMilliseconds"])), maximum_bytes: number(&["listingMaximumBytes"]) })
++}
++
++/// ⚖️ One finished listing: unknown unless it ran to an answered status.
++pub fn judge_listing(run: Run) -> Listing {
++    let unknown = |reason, detail: &str| Listing::Unknown { reason, detail: detail.trim().to_owned() };
++    if run.missing { return unknown(Reason::NoProgram, ""); }
++    if run.timed_out { return unknown(Reason::Timeout, ""); }
++    let answered = run.status.is_some_and(|status| constant("Policy", &["answeredStatuses"]).as_array().iter().any(|row| row.as_f64() == Some(f64::from(status))));
++    if !answered { return unknown(Reason::Failed, &run.stderr); }
++    Listing::Listed { stdout: run.stdout, stderr: run.stderr }
++}
++
++/// 🔭️ Lists within the listing's own time limit.
++pub fn list(name: &str, values: &[(&str, &str)], cancelled: &dyn Fn() -> bool) -> Listing {
++    match listing_invocation(name, values, std::env::consts::OS) {
++        Some(invocation) => judge_listing(execute(&invocation, cancelled)),
++        None => Listing::Unknown { reason: Reason::NoCensus, detail: String::new() },
++    }
++}
++
++/// 🐧️ Every path the processes of this machine stand in, have open or have mapped, from a `/proc` table. A process that ended holds nothing; one of this user that cannot be read makes the answer unknown (`Err` with the reason); one of another user that cannot be read is left out.
++#[cfg(unix)]
++pub fn proc_paths(table: &Path, uid: u32) -> Result<Vec<PathBuf>, (Reason, String)> {
++    use std::os::unix::fs::MetadataExt;
++    let entries = fs::read_dir(table).map_err(|error| (Reason::NoCensus, error.to_string()))?;
++    let mut found = Vec::new();
++    for entry in entries.flatten().filter(|entry| entry.file_name().to_string_lossy().bytes().all(|byte| byte.is_ascii_digit())) {
++        let process = entry.path();
++        let read = (|| -> std::io::Result<Vec<PathBuf>> {
++            let mut paths = vec![fs::read_link(process.join("cwd"))?];
++            for descriptor in fs::read_dir(process.join("fd"))? {
++                match fs::read_link(descriptor?.path()) {
++                    Ok(path) => paths.push(path),
++                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
++                    Err(error) => return Err(error),
++                }
++            }
++            paths.extend(fs::read_to_string(process.join("maps"))?.lines().filter_map(|line| line.find('/').map(|at| PathBuf::from(&line[at..]))));
++            Ok(paths)
++        })();
++        match read {
++            Ok(paths) => found.extend(paths),
++            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
++            Err(error) => {
++                if fs::metadata(&process).is_ok_and(|facts| facts.uid() == uid) { return Err((Reason::Unreadable, format!("{}: {error}", process.display()))); }
++            }
++        }
++    }
++    Ok(found)
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts
+@@ -3,7 +3,7 @@
+  * @see ./🦀️.rs
+  * @see https://lsof.readthedocs.io/en/latest/manpage/ */
+ import { execFile, spawnSync } from "node:child_process";
+-import { lstatSync, realpathSync } from "node:fs";
++import { lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
+ import { dirname } from "node:path";
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ 
+@@ -50,13 +50,27 @@
+   return lines.filter(line => {
+     const at = line.startsWith(policy.foreignMountWarningHead) ? line.indexOf(policy.foreignMountWarningMount, policy.foreignMountWarningHead.length) : -1;
+     if (at >= 0) {
+-      const mount = line.slice(at + policy.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      const mount = holderNameV1(line.slice(at + policy.foreignMountWarningMount.length)), below = mount.endsWith("/") ? mount : mount + "/";
+       foreign = !asked.some(path => path === mount || path.startsWith(below));
+     } else if (!/^\s/u.test(line)) foreign = false;
+     return !foreign;
+   }).join("\n");
+ }
+ 
++/** 🔤️ A name as the file system holds it: the census program writes every byte outside printable ASCII as `\\xHH`, so every path with an emoji arrives escaped. */
++export function holderNameV1(text: string): string {
++  if (!text.includes("\\x")) return text;
++  const bytes: number[] = [];
++  for (let at = 0; at < text.length; ) {
++    const escaped = /^\\x([0-9a-fA-F]{2})/u.exec(text.slice(at, at + 4));
++    if (escaped) { bytes.push(Number.parseInt(escaped[1]!, 16)); at += 4; continue; }
++    const point = String.fromCodePoint(text.codePointAt(at)!);
++    bytes.push(...Buffer.from(point, "utf8"));
++    at += point.length;
++  }
++  return Buffer.from(bytes).toString("utf8");
++}
++
+ /** 📋️ The holders of `-F pc` output (`p<pid>` starts a process, `c<command>` names it), each pid once, ascending. */
+ export function holderRowsV1(stdout: string): readonly HolderV1[] {
+   const rows = new Map<number, string>();
+@@ -109,3 +123,81 @@
+     });
+   });
+ }
++
++export type HolderListingNameV1 = keyof typeof policy.listings;
++/** 📚️ A listing of open files that was read: its text and whether it covers the asked paths, `false` when a warning about their mounts leaves them unread; with any warning an unresolvable path counts as unread. */
++export type HolderListingV1 = Readonly<{ kind: "listed"; stdout: string; covers(paths: readonly string[]): boolean } | Extract<HolderAnswerV1, { kind: "unknown" }>>;
++
++/** 🧾️ The command of one listing on this platform, `undefined` where nothing can list. */
++export function holderListingCommandV1(name: HolderListingNameV1, values: Readonly<Record<string, string>> = {}, platform: string = process.platform): HolderCommandV1 | undefined {
++  if (platform === "win32") return undefined;
++  const args = policy.listings[name].map(part => part.replace(/<([a-z]+)>/gu, (whole, key: string) => values[key] ?? whole));
++  return { program: platform === "darwin" ? policy.darwinProgram : policy.program, args, milliseconds: policy.listingMilliseconds, maximumBytes: policy.listingMaximumBytes };
++}
++
++/** ⚖️ One finished listing: `unknown` unless it ran to an answered status. Pure when `real` is. */
++export function judgeHolderListingV1(run: HolderRunV1, real: (path: string) => string | undefined = resolvedOrUnknown): HolderListingV1 {
++  const unknown = (reason: HolderUnknownReasonV1, detail = ""): HolderListingV1 => ({ kind: "unknown", reason, detail });
++  if (run.missing) return unknown("no-program");
++  if (run.timedOut) return unknown("timeout");
++  if (run.status === null || !policy.answeredStatuses.includes(run.status)) return unknown("failed", run.stderr.trim());
++  return { kind: "listed", stdout: run.stdout, covers: paths => holderCensusStderrV1(run.stderr, paths, real) === "" };
++}
++
++const nothing: HolderListingV1 = { kind: "unknown", reason: "no-census", detail: "" };
++
++/** 🔭️ Lists synchronously within the listing's own time limit. */
++export function listHoldersSyncV1(name: HolderListingNameV1, values?: Readonly<Record<string, string>>, command = holderListingCommandV1(name, values)): HolderListingV1 {
++  if (command === undefined) return nothing;
++  const ran = spawnSync(command.program, [...command.args], { encoding: "utf8", timeout: command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL" });
++  const code = (ran.error as { code?: string } | undefined)?.code;
++  return judgeHolderListingV1({ status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr || (ran.error?.message ?? ""), timedOut: code === "ETIMEDOUT", missing: code === "ENOENT" });
++}
++
++/** 🔭️ Lists without blocking; a cancelled listing answers `unknown`. */
++export function listHoldersV1(name: HolderListingNameV1, options: Readonly<{ values?: Readonly<Record<string, string>>; signal?: AbortSignal; milliseconds?: number }> = {}): Promise<HolderListingV1> {
++  const command = holderListingCommandV1(name, options.values);
++  if (command === undefined) return Promise.resolve(nothing);
++  return new Promise(done => {
++    execFile(command.program, [...command.args], { encoding: "utf8", timeout: options.milliseconds ?? command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL", signal: options.signal }, (error, stdout, stderr) => {
++      const failed = error as (Error & { code?: unknown; killed?: boolean }) | null;
++      done(judgeHolderListingV1({ status: failed === null ? 0 : typeof failed.code === "number" ? failed.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") || (failed?.message ?? ""), timedOut: failed?.killed === true && !options.signal?.aborted, missing: failed?.code === "ENOENT" }));
++    });
++  });
++}
++
++/** 🐧️ One path a process of the `/proc` table stands in, has open or has mapped. */
++export type ProcPathV1 = Readonly<{ pid: number; descriptor: "cwd" | "fd" | "map"; path: string }>;
++/** 🐧️ The read side of a `/proc` table. */
++export type ProcTableV1 = Readonly<{ uid: number; names(): readonly string[]; owner(pid: string): number; cwd(pid: string): string; descriptors(pid: string): readonly string[]; maps(pid: string): string }>;
++
++const systemProcTable: ProcTableV1 = {
++  uid: process.getuid?.() ?? -1,
++  names: () => readdirSync("/proc"),
++  owner: pid => statSync(`/proc/${pid}`).uid,
++  cwd: pid => readlinkSync(`/proc/${pid}/cwd`),
++  descriptors: pid => readdirSync(`/proc/${pid}/fd`).flatMap(fd => { try { return [readlinkSync(`/proc/${pid}/fd/${fd}`)]; } catch (error) { if ((error as { code?: string }).code === "ENOENT") return []; throw error; } }),
++  maps: pid => readFileSync(`/proc/${pid}/maps`, "utf8"),
++};
++
++/** 🐧️ Every path the processes of this machine hold, from `/proc`. A process that ended holds nothing; one of this user that cannot be read makes the answer `unknown`; one of another user that cannot be read is left out. */
++export function readProcPathsV1(table: ProcTableV1 = systemProcTable): Readonly<{ kind: "listed"; paths: readonly ProcPathV1[] } | Extract<HolderAnswerV1, { kind: "unknown" }>> {
++  let names: readonly string[];
++  try { names = table.names().filter(name => /^[0-9]+$/u.test(name)); } catch (error) { return { kind: "unknown", reason: "no-census", detail: String(error) }; }
++  const paths: ProcPathV1[] = [];
++  for (const name of names) {
++    const pid = Number(name);
++    try {
++      paths.push({ pid, descriptor: "cwd", path: table.cwd(name) });
++      for (const path of table.descriptors(name)) paths.push({ pid, descriptor: "fd", path });
++      for (const line of table.maps(name).split("\n")) { const at = line.indexOf("/"); if (at >= 0) paths.push({ pid, descriptor: "map", path: line.slice(at) }); }
++    } catch (error) {
++      const code = (error as { code?: string }).code;
++      if (code === "ENOENT" || code === "ESRCH") continue;
++      let own = true;
++      try { own = table.owner(name) === table.uid; } catch (gone) { if ((gone as { code?: string }).code === "ENOENT") continue; }
++      if (own) return { kind: "unknown", reason: "unreadable", detail: `/proc/${name}: ${code ?? String(error)}` };
++    }
++  }
++  return { kind: "listed", paths };
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🔣️.json
+@@ -343,5 +343,168 @@
+     ]
+    }
+   }
++ ],
++ "listings": [
++  {
++   "name": "a listing that ran covers a path without warnings",
++   "run": {
++    "status": 1,
++    "stdout": "p7\n",
++    "stderr": ""
++   },
++   "paths": [
++    "/x/a"
++   ],
++   "listed": true,
++   "covers": true
++  },
++  {
++   "name": "a warning about the mount above a path leaves it uncovered",
++   "run": {
++    "status": 0,
++    "stdout": "p7\n",
++    "stderr": "lsof: WARNING: can't stat() smbfs file system /x\n"
++   },
++   "paths": [
++    "/x/a"
++   ],
++   "listed": true,
++   "covers": false
++  },
++  {
++   "name": "a warning about another mount says nothing",
++   "run": {
++    "status": 0,
++    "stdout": "p7\n",
++    "stderr": "lsof: WARNING: can't stat() smbfs file system /y\n"
++   },
++   "paths": [
++    "/x/a"
++   ],
++   "listed": true,
++   "covers": true
++  },
++  {
++   "name": "a failed listing is unknown",
++   "run": {
++    "status": 2,
++    "stdout": "",
++    "stderr": "boom"
++   },
++   "paths": [
++    "/x/a"
++   ],
++   "listed": false,
++   "covers": false
++  },
++  {
++   "name": "a warning about an escaped mount above a path leaves it uncovered",
++   "run": {
++    "status": 0,
++    "stdout": "",
++    "stderr": "lsof: WARNING: can't stat() smbfs file system /x/\\xc3\\xa4\n"
++   },
++   "paths": [
++    "/x/ä/a"
++   ],
++   "listed": true,
++   "covers": false
++  }
++ ],
++ "proc": [
++  {
++   "name": "readable processes are listed",
++   "uid": 501,
++   "processes": {
++    "10": {
++     "owner": 501,
++     "cwd": "/x",
++     "descriptors": [
++      "/x/f"
++     ],
++     "maps": ""
++    }
++   },
++   "paths": [
++    [
++     10,
++     "cwd",
++     "/x"
++    ],
++    [
++     10,
++     "fd",
++     "/x/f"
++    ]
++   ]
++  },
++  {
++   "name": "an unreadable process of this user is unknown",
++   "uid": 501,
++   "processes": {
++    "10": {
++     "owner": 501,
++     "error": "EACCES"
++    }
++   },
++   "paths": null
++  },
++  {
++   "name": "an unreadable process of another user is left out",
++   "uid": 501,
++   "processes": {
++    "10": {
++     "owner": 0,
++     "error": "EACCES"
++    },
++    "11": {
++     "owner": 501,
++     "cwd": "/x",
++     "descriptors": [],
++     "maps": "7f00 r-xp 0 08:01 1 /x/lib.so"
++    }
++   },
++   "paths": [
++    [
++     11,
++     "cwd",
++     "/x"
++    ],
++    [
++     11,
++     "map",
++     "/x/lib.so"
++    ]
++   ]
++  },
++  {
++   "name": "a process that ended holds nothing",
++   "uid": 501,
++   "processes": {
++    "10": {
++     "owner": 501,
++     "error": "ENOENT"
++    }
++   },
++   "paths": []
++  }
++ ],
++ "names": [
++  {
++   "escaped": "/a/plain",
++   "name": "/a/plain"
++  },
++  {
++   "escaped": "/a/\\xf0\\x9f\\x93\\x81\\xef\\xb8\\x8fx",
++   "name": "/a/📁️x"
++  },
++  {
++   "escaped": "/a/\\xc3\\xa4 b",
++   "name": "/a/ä b"
++  },
++  {
++   "escaped": "/a/\\xq1",
++   "name": "/a/\\xq1"
++  }
+  ]
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🔎️ The shared cases of the holder census, the same file the TypeScript test and its Python oracle read.
+ //! @see ./🔣️.json
+ 
+-use semio_framework_holder_census::{ask, asked, judge, Answer, Holder, Of, Question, Reason, Run};
++use semio_framework_holder_census::{ask, asked, judge, judge_listing, listed_name, Listing, Answer, Holder, Of, Question, Reason, Run};
+ use semio_framework_io_ordered_json::Json;
+ 
+ fn vectors() -> Json { Json::parse(include_str!("🔣️.json")).expect("vectors") }
+@@ -47,6 +47,16 @@
+     }
+ }
+ 
++#[test]
++fn a_listing_is_unknown_unless_it_ran_and_covers_only_what_it_read() {
++    for row in vectors().get("listings").expect("listings").as_array() {
++        let run = row.get("run").expect("run");
++        let listing = judge_listing(Run { status: run.get("status").and_then(Json::as_f64).map(|status| status as i32), stdout: word(run, "stdout"), stderr: word(run, "stderr"), ..Run::default() });
++        let covers = listing.covers(&words(row.get("paths")), &|path| Some(path.to_owned()));
++        assert_eq!((matches!(listing, Listing::Listed { .. }), covers), (row.get("listed").and_then(Json::as_bool) == Some(true), row.get("covers").and_then(Json::as_bool) == Some(true)), "{}", word(row, "name"));
++    }
++}
++
+ #[cfg(unix)]
+ #[test]
+ fn the_real_census_finds_an_open_file_and_calls_a_closed_one_free() {
+@@ -62,3 +72,8 @@
+     assert_eq!(ask(&Question::paths([closed]), &|_| false, &|| false), Answer::Free);
+     std::fs::remove_dir_all(&root).unwrap();
+ }
++
++#[test]
++fn listed_names_are_the_names_the_file_system_holds() {
++    for row in vectors().get("names").expect("names").as_array() { assert_eq!(listed_name(&word(row, "escaped")), word(row, "name")); }
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🐍️.py
+@@ -7,6 +7,10 @@
+ HEAD = "lsof: WARNING: can't stat() "
+ 
+ 
++def name_of(text):
++    return re.sub(rb"\\x([0-9a-fA-F]{2})", lambda found: bytes([int(found[1], 16)]), text.encode()).decode()
++
++
+ def warnings_kept(stderr, paths, unresolved):
+     blocks = [block for block in re.split(r"\n(?=\S)", stderr.strip("\n")) if block]
+     if any(path in unresolved for path in paths):
+@@ -15,7 +19,7 @@
+     for block in blocks:
+         first = block.split("\n", 1)[0]
+         if first.startswith(HEAD) and " file system " in first:
+-            mount = first.split(" file system ", 1)[1]
++            mount = name_of(first.split(" file system ", 1)[1])
+             if all(posixpath.commonpath([mount, path]) != mount for path in paths):
+                 continue
+         kept.append(block)
+@@ -66,5 +70,25 @@
+     return {"of": "paths", "paths": [above]}
+ 
+ 
++def listing(row):
++    run = row["run"]
++    listed = run["status"] in (0, 1)
++    return {"listed": listed, "covers": listed and warnings_kept(run["stderr"], row["paths"], []) == ""}
++
++
++def proc(row):
++    paths = []
++    for name, process in row["processes"].items():
++        if "error" in process:
++            if process["error"] != "ENOENT" and process["owner"] == row["uid"]:
++                return None
++            continue
++        pid = int(name)
++        paths.append([pid, "cwd", process["cwd"]])
++        paths += [[pid, "fd", path] for path in process["descriptors"]]
++        paths += [[pid, "map", line[line.index("/"):]] for line in process["maps"].split("\n") if "/" in line]
++    return paths
++
++
+ given = json.load(sys.stdin)
+-print(json.dumps({"answers": [answer(case) for case in given["cases"]], "asked": [asked(row) for row in given["asked"]]}))
++print(json.dumps({"answers": [answer(case) for case in given["cases"]], "asked": [asked(row) for row in given["asked"]], "listings": [listing(row) for row in given["listings"]], "proc": [proc(row) for row in given["proc"]], "names": [name_of(row["escaped"]) for row in given["names"]]}))
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🟦️.ts
+@@ -7,7 +7,7 @@
+ import Ajv from "ajv";
+ import vectors from "./🔣️.json" with { type: "json" };
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+-import { askHoldersSyncV1, askHoldersV1, holderAskedQuestionV1, holderCensusCommandV1, holderUnknownTextV1, judgeHolderCensusV1, type HolderQuestionV1, type HolderRunV1 } from "../🟦️.ts";
++import { askHoldersSyncV1, askHoldersV1, holderAskedQuestionV1, judgeHolderListingV1, holderNameV1, readProcPathsV1, holderCensusCommandV1, holderUnknownTextV1, judgeHolderCensusV1, type HolderQuestionV1, type HolderRunV1 } from "../🟦️.ts";
+ 
+ const cases = vectors.cases as unknown as { name: string; question: HolderQuestionV1; run: HolderRunV1; answer: unknown; ignore?: string[]; unresolved?: string[] }[];
+ const scratch = () => realpathSync(mkdtempSync(join(tmpdir(), "semio-holders-")));
+@@ -15,7 +15,18 @@
+ test("every case equals the frozen answer, the independent answer and the schema", () => {
+   const oracle = Bun.spawnSync(["python3", "-I", join(import.meta.dirname, "🐍️.py")], { stdin: readFileSync(join(import.meta.dirname, "🔣️.json")) });
+   expect(oracle.exitCode, oracle.stderr.toString()).toBe(0);
+-  expect(JSON.parse(oracle.stdout.toString())).toEqual({ answers: cases.map(row => row.answer), asked: vectors.asked.map(row => row.asked) });
++  expect(JSON.parse(oracle.stdout.toString())).toEqual({ answers: cases.map(row => row.answer), asked: vectors.asked.map(row => row.asked), listings: vectors.listings.map(row => ({ listed: row.listed, covers: row.covers })), proc: vectors.proc.map(row => row.paths), names: vectors.names.map(row => row.name) });
++  expect(vectors.names.map(row => holderNameV1(row.escaped))).toEqual(vectors.names.map(row => row.name));
++  for (const row of vectors.listings) {
++    const listing = judgeHolderListingV1(row.run as HolderRunV1, path => path);
++    expect([listing.kind === "listed", listing.kind === "listed" && listing.covers(row.paths)], row.name).toEqual([row.listed, row.covers]);
++  }
++  for (const row of vectors.proc) {
++    const processes = row.processes as unknown as Record<string, { owner: number; error?: string; cwd?: string; descriptors?: string[]; maps?: string }>;
++    const read = (pid: string) => { const found = processes[pid]!; if (found.error) throw Object.assign(Error(found.error), { code: found.error }); return found; };
++    const answer = readProcPathsV1({ uid: row.uid, names: () => Object.keys(processes), owner: pid => processes[pid]!.owner, cwd: pid => read(pid).cwd!, descriptors: pid => read(pid).descriptors!, maps: pid => read(pid).maps! });
++    expect(answer.kind === "listed" ? answer.paths.map(entry => [entry.pid, entry.descriptor, entry.path]) : null, row.name).toEqual(row.paths);
++  }
+   for (const row of vectors.asked) expect(holderAskedQuestionV1(row.question as HolderQuestionV1, path => row.exists.includes(path)), row.name).toEqual(row.asked as HolderQuestionV1);
+   const valid = new Ajv({ strict: false }).compile(schema.definitions.Answer);
+   for (const row of cases) {
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json
+@@ -1,45 +1,240 @@
+ {
+-  "$schema": "http://json-schema.org/draft-07/schema#",
+-  "$id": "semio:framework:process:holder-census",
+-  "title": "Holder census: the one question \"which processes hold this?\", answered held, free or unknown, for every caller that would remove, detach or reclaim.",
+-  "definitions": {
+-    "Policy": {
+-      "const": {
+-        "program": "lsof",
+-        "darwinProgram": "/usr/sbin/lsof",
+-        "arguments": {
+-          "paths": ["-n", "-P", "-F", "pc", "--"],
+-          "mount": ["-n", "-P", "-F", "pc", "+f", "--"],
+-          "tree": ["-n", "-P", "-F", "pc", "+D"]
+-        },
+-        "milliseconds": { "paths": 10000, "mount": 10000, "tree": 60000 },
+-        "maximumBytes": 8388608,
+-        "answeredStatuses": [0, 1],
+-        "foreignMountWarningHead": "lsof: WARNING: can't stat() ",
+-        "foreignMountWarningMount": " file system "
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "$id": "semio:framework:process:holder-census",
++ "title": "Holder census: the one question \"which processes hold this?\", answered held, free or unknown, for every caller that would remove, detach or reclaim.",
++ "definitions": {
++  "Policy": {
++   "const": {
++    "program": "lsof",
++    "darwinProgram": "/usr/sbin/lsof",
++    "arguments": {
++     "paths": [
++      "-n",
++      "-P",
++      "-F",
++      "pc",
++      "--"
++     ],
++     "mount": [
++      "-n",
++      "-P",
++      "-F",
++      "pc",
++      "+f",
++      "--"
++     ],
++     "tree": [
++      "-n",
++      "-P",
++      "-F",
++      "pc",
++      "+D"
++     ]
++    },
++    "milliseconds": {
++     "paths": 10000,
++     "mount": 10000,
++     "tree": 60000
++    },
++    "maximumBytes": 8388608,
++    "answeredStatuses": [
++     0,
++     1
++    ],
++    "foreignMountWarningHead": "lsof: WARNING: can't stat() ",
++    "foreignMountWarningMount": " file system ",
++    "listings": {
++     "open": [
++      "-n",
++      "-P",
++      "-F",
++      "pcfn"
++     ],
++     "descriptors": [
++      "-n",
++      "-P",
++      "-F0pcfatn"
++     ],
++     "working-directories": [
++      "-n",
++      "-P",
++      "-d",
++      "cwd",
++      "-F",
++      "pn"
++     ],
++     "working-directories-of": [
++      "-n",
++      "-P",
++      "-a",
++      "-d",
++      "cwd",
++      "-F",
++      "pn",
++      "-p",
++      "<pids>"
++     ],
++     "unlinked": [
++      "-n",
++      "-P",
++      "+L1"
++     ],
++     "listeners": [
++      "-n",
++      "-P",
++      "-iTCP:<port>",
++      "-sTCP:LISTEN"
++     ],
++     "sockets-of": [
++      "-a",
++      "-p",
++      "<pid>",
++      "-U",
++      "-F",
++      "n"
++     ],
++     "files-of": [
++      "-a",
++      "-p",
++      "<pid>",
++      "-F",
++      "ftn"
++     ]
++    },
++    "listingMilliseconds": 120000,
++    "listingMaximumBytes": 268435456
++   }
++  },
++  "Texts": {
++   "const": {
++    "no-census": {
++     "en": "Nothing on this system can say which processes hold <path>.",
++     "de": "Auf diesem System kann nichts angeben, welche Prozesse <path> halten."
++    },
++    "no-program": {
++     "en": "The program that lists open files is missing, so the holders of <path> are unknown.",
++     "de": "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt."
++    },
++    "timeout": {
++     "en": "The holders of <path> were not answered within <seconds> s.",
++     "de": "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet."
++    },
++    "failed": {
++     "en": "Listing the holders of <path> failed: <detail>",
++     "de": "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>"
++    },
++    "unreadable": {
++     "en": "<path> could not be read completely, so its holders are unknown: <detail>",
++     "de": "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>"
++    }
++   }
++  },
++  "Question": {
++   "oneOf": [
++    {
++     "type": "object",
++     "required": [
++      "of",
++      "paths"
++     ],
++     "properties": {
++      "of": {
++       "const": "paths"
++      },
++      "paths": {
++       "type": "array",
++       "minItems": 1,
++       "items": {
++        "type": "string"
++       }
+       }
++     },
++     "additionalProperties": false
+     },
+-    "Texts": {
+-      "const": {
+-        "no-census": { "en": "Nothing on this system can say which processes hold <path>.", "de": "Auf diesem System kann nichts angeben, welche Prozesse <path> halten." },
+-        "no-program": { "en": "The program that lists open files is missing, so the holders of <path> are unknown.", "de": "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt." },
+-        "timeout": { "en": "The holders of <path> were not answered within <seconds> s.", "de": "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet." },
+-        "failed": { "en": "Listing the holders of <path> failed: <detail>", "de": "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>" },
+-        "unreadable": { "en": "<path> could not be read completely, so its holders are unknown: <detail>", "de": "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>" }
++    {
++     "type": "object",
++     "required": [
++      "of",
++      "paths"
++     ],
++     "properties": {
++      "of": {
++       "enum": [
++        "mount",
++        "tree"
++       ]
++      },
++      "paths": {
++       "type": "array",
++       "minItems": 1,
++       "maxItems": 1,
++       "items": {
++        "type": "string"
++       }
+       }
++     },
++     "additionalProperties": false
++    }
++   ]
++  },
++  "Answer": {
++   "oneOf": [
++    {
++     "type": "object",
++     "required": [
++      "kind",
++      "holders"
++     ],
++     "properties": {
++      "kind": {
++       "const": "held"
++      },
++      "holders": {
++       "type": "array",
++       "minItems": 1
++      }
++     },
++     "additionalProperties": false
+     },
+-    "Question": {
+-      "oneOf": [
+-        { "type": "object", "required": ["of", "paths"], "properties": { "of": { "const": "paths" }, "paths": { "type": "array", "minItems": 1, "items": { "type": "string" } } }, "additionalProperties": false },
+-        { "type": "object", "required": ["of", "paths"], "properties": { "of": { "enum": ["mount", "tree"] }, "paths": { "type": "array", "minItems": 1, "maxItems": 1, "items": { "type": "string" } } }, "additionalProperties": false }
+-      ]
++    {
++     "type": "object",
++     "required": [
++      "kind"
++     ],
++     "properties": {
++      "kind": {
++       "const": "free"
++      }
++     },
++     "additionalProperties": false
+     },
+-    "Answer": {
+-      "oneOf": [
+-        { "type": "object", "required": ["kind", "holders"], "properties": { "kind": { "const": "held" }, "holders": { "type": "array", "minItems": 1 } }, "additionalProperties": false },
+-        { "type": "object", "required": ["kind"], "properties": { "kind": { "const": "free" } }, "additionalProperties": false },
+-        { "type": "object", "required": ["kind", "reason", "detail"], "properties": { "kind": { "const": "unknown" }, "reason": { "enum": ["no-census", "no-program", "timeout", "failed", "unreadable"] }, "detail": { "type": "string" } }, "additionalProperties": false }
+-      ]
++    {
++     "type": "object",
++     "required": [
++      "kind",
++      "reason",
++      "detail"
++     ],
++     "properties": {
++      "kind": {
++       "const": "unknown"
++      },
++      "reason": {
++       "enum": [
++        "no-census",
++        "no-program",
++        "timeout",
++        "failed",
++        "unreadable"
++       ]
++      },
++      "detail": {
++       "type": "string"
++      }
++     },
++     "additionalProperties": false
+     }
++   ]
+   }
++ }
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs
+@@ -1,5 +1,5 @@
+ /* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts */
+-import { lstatSync, realpathSync } from "node:fs";
++import { lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
+ /* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json */
+ var __️_default = {
+   $schema: "http://json-schema.org/draft-07/schema#",
+@@ -11,37 +11,232 @@
+         program: "lsof",
+         darwinProgram: "/usr/sbin/lsof",
+         arguments: {
+-          paths: ["-n", "-P", "-F", "pc", "--"],
+-          mount: ["-n", "-P", "-F", "pc", "+f", "--"],
+-          tree: ["-n", "-P", "-F", "pc", "+D"]
++          paths: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "--"
++          ],
++          mount: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "+f",
++            "--"
++          ],
++          tree: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "+D"
++          ]
+         },
+-        milliseconds: { paths: 1e4, mount: 1e4, tree: 60000 },
++        milliseconds: {
++          paths: 1e4,
++          mount: 1e4,
++          tree: 60000
++        },
+         maximumBytes: 8388608,
+-        answeredStatuses: [0, 1],
++        answeredStatuses: [
++          0,
++          1
++        ],
+         foreignMountWarningHead: "lsof: WARNING: can't stat() ",
+-        foreignMountWarningMount: " file system "
++        foreignMountWarningMount: " file system ",
++        listings: {
++          open: [
++            "-n",
++            "-P",
++            "-F",
++            "pcfn"
++          ],
++          descriptors: [
++            "-n",
++            "-P",
++            "-F0pcfatn"
++          ],
++          "working-directories": [
++            "-n",
++            "-P",
++            "-d",
++            "cwd",
++            "-F",
++            "pn"
++          ],
++          "working-directories-of": [
++            "-n",
++            "-P",
++            "-a",
++            "-d",
++            "cwd",
++            "-F",
++            "pn",
++            "-p",
++            "<pids>"
++          ],
++          unlinked: [
++            "-n",
++            "-P",
++            "+L1"
++          ],
++          listeners: [
++            "-n",
++            "-P",
++            "-iTCP:<port>",
++            "-sTCP:LISTEN"
++          ],
++          "sockets-of": [
++            "-a",
++            "-p",
++            "<pid>",
++            "-U",
++            "-F",
++            "n"
++          ],
++          "files-of": [
++            "-a",
++            "-p",
++            "<pid>",
++            "-F",
++            "ftn"
++          ]
++        },
++        listingMilliseconds: 120000,
++        listingMaximumBytes: 268435456
+       }
+     },
+     Texts: {
+       const: {
+-        "no-census": { en: "Nothing on this system can say which processes hold <path>.", de: "Auf diesem System kann nichts angeben, welche Prozesse <path> halten." },
+-        "no-program": { en: "The program that lists open files is missing, so the holders of <path> are unknown.", de: "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt." },
+-        timeout: { en: "The holders of <path> were not answered within <seconds> s.", de: "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet." },
+-        failed: { en: "Listing the holders of <path> failed: <detail>", de: "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>" },
+-        unreadable: { en: "<path> could not be read completely, so its holders are unknown: <detail>", de: "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>" }
++        "no-census": {
++          en: "Nothing on this system can say which processes hold <path>.",
++          de: "Auf diesem System kann nichts angeben, welche Prozesse <path> halten."
++        },
++        "no-program": {
++          en: "The program that lists open files is missing, so the holders of <path> are unknown.",
++          de: "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt."
++        },
++        timeout: {
++          en: "The holders of <path> were not answered within <seconds> s.",
++          de: "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet."
++        },
++        failed: {
++          en: "Listing the holders of <path> failed: <detail>",
++          de: "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>"
++        },
++        unreadable: {
++          en: "<path> could not be read completely, so its holders are unknown: <detail>",
++          de: "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>"
++        }
+       }
+     },
+     Question: {
+       oneOf: [
+-        { type: "object", required: ["of", "paths"], properties: { of: { const: "paths" }, paths: { type: "array", minItems: 1, items: { type: "string" } } }, additionalProperties: false },
+-        { type: "object", required: ["of", "paths"], properties: { of: { enum: ["mount", "tree"] }, paths: { type: "array", minItems: 1, maxItems: 1, items: { type: "string" } } }, additionalProperties: false }
++        {
++          type: "object",
++          required: [
++            "of",
++            "paths"
++          ],
++          properties: {
++            of: {
++              const: "paths"
++            },
++            paths: {
++              type: "array",
++              minItems: 1,
++              items: {
++                type: "string"
++              }
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "of",
++            "paths"
++          ],
++          properties: {
++            of: {
++              enum: [
++                "mount",
++                "tree"
++              ]
++            },
++            paths: {
++              type: "array",
++              minItems: 1,
++              maxItems: 1,
++              items: {
++                type: "string"
++              }
++            }
++          },
++          additionalProperties: false
++        }
+       ]
+     },
+     Answer: {
+       oneOf: [
+-        { type: "object", required: ["kind", "holders"], properties: { kind: { const: "held" }, holders: { type: "array", minItems: 1 } }, additionalProperties: false },
+-        { type: "object", required: ["kind"], properties: { kind: { const: "free" } }, additionalProperties: false },
+-        { type: "object", required: ["kind", "reason", "detail"], properties: { kind: { const: "unknown" }, reason: { enum: ["no-census", "no-program", "timeout", "failed", "unreadable"] }, detail: { type: "string" } }, additionalProperties: false }
++        {
++          type: "object",
++          required: [
++            "kind",
++            "holders"
++          ],
++          properties: {
++            kind: {
++              const: "held"
++            },
++            holders: {
++              type: "array",
++              minItems: 1
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "kind"
++          ],
++          properties: {
++            kind: {
++              const: "free"
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "kind",
++            "reason",
++            "detail"
++          ],
++          properties: {
++            kind: {
++              const: "unknown"
++            },
++            reason: {
++              enum: [
++                "no-census",
++                "no-program",
++                "timeout",
++                "failed",
++                "unreadable"
++              ]
++            },
++            detail: {
++              type: "string"
++            }
++          },
++          additionalProperties: false
++        }
+       ]
+     }
+   }
+@@ -76,7 +271,7 @@
+   return lines.filter((line) => {
+     const at = line.startsWith(policy.foreignMountWarningHead) ? line.indexOf(policy.foreignMountWarningMount, policy.foreignMountWarningHead.length) : -1;
+     if (at >= 0) {
+-      const mount = line.slice(at + policy.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      const mount = holderNameV1(line.slice(at + policy.foreignMountWarningMount.length)), below = mount.endsWith("/") ? mount : mount + "/";
+       foreign = !asked.some((path) => path === mount || path.startsWith(below));
+     } else if (!/^\s/u.test(line))
+       foreign = false;
+@@ -84,6 +279,23 @@
+   }).join(`
+ `);
+ }
++function holderNameV1(text) {
++  if (!text.includes("\\x"))
++    return text;
++  const bytes = [];
++  for (let at = 0;at < text.length; ) {
++    const escaped = /^\\x([0-9a-fA-F]{2})/u.exec(text.slice(at, at + 4));
++    if (escaped) {
++      bytes.push(Number.parseInt(escaped[1], 16));
++      at += 4;
++      continue;
++    }
++    const point = String.fromCodePoint(text.codePointAt(at));
++    bytes.push(...Buffer.from(point, "utf8"));
++    at += point.length;
++  }
++  return Buffer.from(bytes).toString("utf8");
++}
+ function holderRowsV1(stdout) {
+   const rows = new Map;
+   let pid;
+@@ -114,6 +326,22 @@
+     return unknown("unreadable", warned);
+   return question.paths.some((path) => real(path) === undefined) ? unknown("unreadable", question.paths.join(" ")) : { kind: "free" };
+ }
++var systemProcTable = {
++  uid: process.getuid?.() ?? -1,
++  names: () => readdirSync("/proc"),
++  owner: (pid) => statSync(`/proc/${pid}`).uid,
++  cwd: (pid) => readlinkSync(`/proc/${pid}/cwd`),
++  descriptors: (pid) => readdirSync(`/proc/${pid}/fd`).flatMap((fd) => {
++    try {
++      return [readlinkSync(`/proc/${pid}/fd/${fd}`)];
++    } catch (error) {
++      if (error.code === "ENOENT")
++        return [];
++      throw error;
++    }
++  }),
++  maps: (pid) => readFileSync(`/proc/${pid}/maps`, "utf8")
++};
+ 
+ /* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
+ import { execFile, spawnSync } from "node:child_process";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
+@@ -1,5 +1,5 @@
+ /* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts */
+-import { lstatSync, realpathSync } from "node:fs";
++import { lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
+ /* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json */
+ var __️_default = {
+   $schema: "http://json-schema.org/draft-07/schema#",
+@@ -11,37 +11,232 @@
+         program: "lsof",
+         darwinProgram: "/usr/sbin/lsof",
+         arguments: {
+-          paths: ["-n", "-P", "-F", "pc", "--"],
+-          mount: ["-n", "-P", "-F", "pc", "+f", "--"],
+-          tree: ["-n", "-P", "-F", "pc", "+D"]
++          paths: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "--"
++          ],
++          mount: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "+f",
++            "--"
++          ],
++          tree: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "+D"
++          ]
+         },
+-        milliseconds: { paths: 1e4, mount: 1e4, tree: 60000 },
++        milliseconds: {
++          paths: 1e4,
++          mount: 1e4,
++          tree: 60000
++        },
+         maximumBytes: 8388608,
+-        answeredStatuses: [0, 1],
++        answeredStatuses: [
++          0,
++          1
++        ],
+         foreignMountWarningHead: "lsof: WARNING: can't stat() ",
+-        foreignMountWarningMount: " file system "
++        foreignMountWarningMount: " file system ",
++        listings: {
++          open: [
++            "-n",
++            "-P",
++            "-F",
++            "pcfn"
++          ],
++          descriptors: [
++            "-n",
++            "-P",
++            "-F0pcfatn"
++          ],
++          "working-directories": [
++            "-n",
++            "-P",
++            "-d",
++            "cwd",
++            "-F",
++            "pn"
++          ],
++          "working-directories-of": [
++            "-n",
++            "-P",
++            "-a",
++            "-d",
++            "cwd",
++            "-F",
++            "pn",
++            "-p",
++            "<pids>"
++          ],
++          unlinked: [
++            "-n",
++            "-P",
++            "+L1"
++          ],
++          listeners: [
++            "-n",
++            "-P",
++            "-iTCP:<port>",
++            "-sTCP:LISTEN"
++          ],
++          "sockets-of": [
++            "-a",
++            "-p",
++            "<pid>",
++            "-U",
++            "-F",
++            "n"
++          ],
++          "files-of": [
++            "-a",
++            "-p",
++            "<pid>",
++            "-F",
++            "ftn"
++          ]
++        },
++        listingMilliseconds: 120000,
++        listingMaximumBytes: 268435456
+       }
+     },
+     Texts: {
+       const: {
+-        "no-census": { en: "Nothing on this system can say which processes hold <path>.", de: "Auf diesem System kann nichts angeben, welche Prozesse <path> halten." },
+-        "no-program": { en: "The program that lists open files is missing, so the holders of <path> are unknown.", de: "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt." },
+-        timeout: { en: "The holders of <path> were not answered within <seconds> s.", de: "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet." },
+-        failed: { en: "Listing the holders of <path> failed: <detail>", de: "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>" },
+-        unreadable: { en: "<path> could not be read completely, so its holders are unknown: <detail>", de: "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>" }
++        "no-census": {
++          en: "Nothing on this system can say which processes hold <path>.",
++          de: "Auf diesem System kann nichts angeben, welche Prozesse <path> halten."
++        },
++        "no-program": {
++          en: "The program that lists open files is missing, so the holders of <path> are unknown.",
++          de: "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt."
++        },
++        timeout: {
++          en: "The holders of <path> were not answered within <seconds> s.",
++          de: "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet."
++        },
++        failed: {
++          en: "Listing the holders of <path> failed: <detail>",
++          de: "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>"
++        },
++        unreadable: {
++          en: "<path> could not be read completely, so its holders are unknown: <detail>",
++          de: "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>"
++        }
+       }
+     },
+     Question: {
+       oneOf: [
+-        { type: "object", required: ["of", "paths"], properties: { of: { const: "paths" }, paths: { type: "array", minItems: 1, items: { type: "string" } } }, additionalProperties: false },
+-        { type: "object", required: ["of", "paths"], properties: { of: { enum: ["mount", "tree"] }, paths: { type: "array", minItems: 1, maxItems: 1, items: { type: "string" } } }, additionalProperties: false }
++        {
++          type: "object",
++          required: [
++            "of",
++            "paths"
++          ],
++          properties: {
++            of: {
++              const: "paths"
++            },
++            paths: {
++              type: "array",
++              minItems: 1,
++              items: {
++                type: "string"
++              }
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "of",
++            "paths"
++          ],
++          properties: {
++            of: {
++              enum: [
++                "mount",
++                "tree"
++              ]
++            },
++            paths: {
++              type: "array",
++              minItems: 1,
++              maxItems: 1,
++              items: {
++                type: "string"
++              }
++            }
++          },
++          additionalProperties: false
++        }
+       ]
+     },
+     Answer: {
+       oneOf: [
+-        { type: "object", required: ["kind", "holders"], properties: { kind: { const: "held" }, holders: { type: "array", minItems: 1 } }, additionalProperties: false },
+-        { type: "object", required: ["kind"], properties: { kind: { const: "free" } }, additionalProperties: false },
+-        { type: "object", required: ["kind", "reason", "detail"], properties: { kind: { const: "unknown" }, reason: { enum: ["no-census", "no-program", "timeout", "failed", "unreadable"] }, detail: { type: "string" } }, additionalProperties: false }
++        {
++          type: "object",
++          required: [
++            "kind",
++            "holders"
++          ],
++          properties: {
++            kind: {
++              const: "held"
++            },
++            holders: {
++              type: "array",
++              minItems: 1
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "kind"
++          ],
++          properties: {
++            kind: {
++              const: "free"
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "kind",
++            "reason",
++            "detail"
++          ],
++          properties: {
++            kind: {
++              const: "unknown"
++            },
++            reason: {
++              enum: [
++                "no-census",
++                "no-program",
++                "timeout",
++                "failed",
++                "unreadable"
++              ]
++            },
++            detail: {
++              type: "string"
++            }
++          },
++          additionalProperties: false
++        }
+       ]
+     }
+   }
+@@ -76,7 +271,7 @@
+   return lines.filter((line) => {
+     const at = line.startsWith(policy.foreignMountWarningHead) ? line.indexOf(policy.foreignMountWarningMount, policy.foreignMountWarningHead.length) : -1;
+     if (at >= 0) {
+-      const mount = line.slice(at + policy.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      const mount = holderNameV1(line.slice(at + policy.foreignMountWarningMount.length)), below = mount.endsWith("/") ? mount : mount + "/";
+       foreign = !asked.some((path) => path === mount || path.startsWith(below));
+     } else if (!/^\s/u.test(line))
+       foreign = false;
+@@ -84,6 +279,23 @@
+   }).join(`
+ `);
+ }
++function holderNameV1(text) {
++  if (!text.includes("\\x"))
++    return text;
++  const bytes = [];
++  for (let at = 0;at < text.length; ) {
++    const escaped = /^\\x([0-9a-fA-F]{2})/u.exec(text.slice(at, at + 4));
++    if (escaped) {
++      bytes.push(Number.parseInt(escaped[1], 16));
++      at += 4;
++      continue;
++    }
++    const point = String.fromCodePoint(text.codePointAt(at));
++    bytes.push(...Buffer.from(point, "utf8"));
++    at += point.length;
++  }
++  return Buffer.from(bytes).toString("utf8");
++}
+ function holderRowsV1(stdout) {
+   const rows = new Map;
+   let pid;
+@@ -114,6 +326,22 @@
+     return unknown("unreadable", warned);
+   return question.paths.some((path) => real(path) === undefined) ? unknown("unreadable", question.paths.join(" ")) : { kind: "free" };
+ }
++var systemProcTable = {
++  uid: process.getuid?.() ?? -1,
++  names: () => readdirSync("/proc"),
++  owner: (pid) => statSync(`/proc/${pid}`).uid,
++  cwd: (pid) => readlinkSync(`/proc/${pid}/cwd`),
++  descriptors: (pid) => readdirSync(`/proc/${pid}/fd`).flatMap((fd) => {
++    try {
++      return [readlinkSync(`/proc/${pid}/fd/${fd}`)];
++    } catch (error) {
++      if (error.code === "ENOENT")
++        return [];
++      throw error;
++    }
++  }),
++  maps: (pid) => readFileSync(`/proc/${pid}/maps`, "utf8")
++};
+ 
+ /* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
+ import { execFile, spawnSync } from "node:child_process";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs
+@@ -1,5 +1,5 @@
+ /* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts */
+-import { lstatSync, realpathSync } from "node:fs";
++import { lstatSync, readdirSync, readFileSync, readlinkSync, realpathSync, statSync } from "node:fs";
+ /* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json */
+ var __️_default = {
+   $schema: "http://json-schema.org/draft-07/schema#",
+@@ -11,37 +11,232 @@
+         program: "lsof",
+         darwinProgram: "/usr/sbin/lsof",
+         arguments: {
+-          paths: ["-n", "-P", "-F", "pc", "--"],
+-          mount: ["-n", "-P", "-F", "pc", "+f", "--"],
+-          tree: ["-n", "-P", "-F", "pc", "+D"]
++          paths: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "--"
++          ],
++          mount: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "+f",
++            "--"
++          ],
++          tree: [
++            "-n",
++            "-P",
++            "-F",
++            "pc",
++            "+D"
++          ]
+         },
+-        milliseconds: { paths: 1e4, mount: 1e4, tree: 60000 },
++        milliseconds: {
++          paths: 1e4,
++          mount: 1e4,
++          tree: 60000
++        },
+         maximumBytes: 8388608,
+-        answeredStatuses: [0, 1],
++        answeredStatuses: [
++          0,
++          1
++        ],
+         foreignMountWarningHead: "lsof: WARNING: can't stat() ",
+-        foreignMountWarningMount: " file system "
++        foreignMountWarningMount: " file system ",
++        listings: {
++          open: [
++            "-n",
++            "-P",
++            "-F",
++            "pcfn"
++          ],
++          descriptors: [
++            "-n",
++            "-P",
++            "-F0pcfatn"
++          ],
++          "working-directories": [
++            "-n",
++            "-P",
++            "-d",
++            "cwd",
++            "-F",
++            "pn"
++          ],
++          "working-directories-of": [
++            "-n",
++            "-P",
++            "-a",
++            "-d",
++            "cwd",
++            "-F",
++            "pn",
++            "-p",
++            "<pids>"
++          ],
++          unlinked: [
++            "-n",
++            "-P",
++            "+L1"
++          ],
++          listeners: [
++            "-n",
++            "-P",
++            "-iTCP:<port>",
++            "-sTCP:LISTEN"
++          ],
++          "sockets-of": [
++            "-a",
++            "-p",
++            "<pid>",
++            "-U",
++            "-F",
++            "n"
++          ],
++          "files-of": [
++            "-a",
++            "-p",
++            "<pid>",
++            "-F",
++            "ftn"
++          ]
++        },
++        listingMilliseconds: 120000,
++        listingMaximumBytes: 268435456
+       }
+     },
+     Texts: {
+       const: {
+-        "no-census": { en: "Nothing on this system can say which processes hold <path>.", de: "Auf diesem System kann nichts angeben, welche Prozesse <path> halten." },
+-        "no-program": { en: "The program that lists open files is missing, so the holders of <path> are unknown.", de: "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt." },
+-        timeout: { en: "The holders of <path> were not answered within <seconds> s.", de: "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet." },
+-        failed: { en: "Listing the holders of <path> failed: <detail>", de: "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>" },
+-        unreadable: { en: "<path> could not be read completely, so its holders are unknown: <detail>", de: "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>" }
++        "no-census": {
++          en: "Nothing on this system can say which processes hold <path>.",
++          de: "Auf diesem System kann nichts angeben, welche Prozesse <path> halten."
++        },
++        "no-program": {
++          en: "The program that lists open files is missing, so the holders of <path> are unknown.",
++          de: "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt."
++        },
++        timeout: {
++          en: "The holders of <path> were not answered within <seconds> s.",
++          de: "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet."
++        },
++        failed: {
++          en: "Listing the holders of <path> failed: <detail>",
++          de: "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>"
++        },
++        unreadable: {
++          en: "<path> could not be read completely, so its holders are unknown: <detail>",
++          de: "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>"
++        }
+       }
+     },
+     Question: {
+       oneOf: [
+-        { type: "object", required: ["of", "paths"], properties: { of: { const: "paths" }, paths: { type: "array", minItems: 1, items: { type: "string" } } }, additionalProperties: false },
+-        { type: "object", required: ["of", "paths"], properties: { of: { enum: ["mount", "tree"] }, paths: { type: "array", minItems: 1, maxItems: 1, items: { type: "string" } } }, additionalProperties: false }
++        {
++          type: "object",
++          required: [
++            "of",
++            "paths"
++          ],
++          properties: {
++            of: {
++              const: "paths"
++            },
++            paths: {
++              type: "array",
++              minItems: 1,
++              items: {
++                type: "string"
++              }
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "of",
++            "paths"
++          ],
++          properties: {
++            of: {
++              enum: [
++                "mount",
++                "tree"
++              ]
++            },
++            paths: {
++              type: "array",
++              minItems: 1,
++              maxItems: 1,
++              items: {
++                type: "string"
++              }
++            }
++          },
++          additionalProperties: false
++        }
+       ]
+     },
+     Answer: {
+       oneOf: [
+-        { type: "object", required: ["kind", "holders"], properties: { kind: { const: "held" }, holders: { type: "array", minItems: 1 } }, additionalProperties: false },
+-        { type: "object", required: ["kind"], properties: { kind: { const: "free" } }, additionalProperties: false },
+-        { type: "object", required: ["kind", "reason", "detail"], properties: { kind: { const: "unknown" }, reason: { enum: ["no-census", "no-program", "timeout", "failed", "unreadable"] }, detail: { type: "string" } }, additionalProperties: false }
++        {
++          type: "object",
++          required: [
++            "kind",
++            "holders"
++          ],
++          properties: {
++            kind: {
++              const: "held"
++            },
++            holders: {
++              type: "array",
++              minItems: 1
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "kind"
++          ],
++          properties: {
++            kind: {
++              const: "free"
++            }
++          },
++          additionalProperties: false
++        },
++        {
++          type: "object",
++          required: [
++            "kind",
++            "reason",
++            "detail"
++          ],
++          properties: {
++            kind: {
++              const: "unknown"
++            },
++            reason: {
++              enum: [
++                "no-census",
++                "no-program",
++                "timeout",
++                "failed",
++                "unreadable"
++              ]
++            },
++            detail: {
++              type: "string"
++            }
++          },
++          additionalProperties: false
++        }
+       ]
+     }
+   }
+@@ -76,7 +271,7 @@
+   return lines.filter((line) => {
+     const at = line.startsWith(policy.foreignMountWarningHead) ? line.indexOf(policy.foreignMountWarningMount, policy.foreignMountWarningHead.length) : -1;
+     if (at >= 0) {
+-      const mount = line.slice(at + policy.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      const mount = holderNameV1(line.slice(at + policy.foreignMountWarningMount.length)), below = mount.endsWith("/") ? mount : mount + "/";
+       foreign = !asked.some((path) => path === mount || path.startsWith(below));
+     } else if (!/^\s/u.test(line))
+       foreign = false;
+@@ -84,6 +279,23 @@
+   }).join(`
+ `);
+ }
++function holderNameV1(text) {
++  if (!text.includes("\\x"))
++    return text;
++  const bytes = [];
++  for (let at = 0;at < text.length; ) {
++    const escaped = /^\\x([0-9a-fA-F]{2})/u.exec(text.slice(at, at + 4));
++    if (escaped) {
++      bytes.push(Number.parseInt(escaped[1], 16));
++      at += 4;
++      continue;
++    }
++    const point = String.fromCodePoint(text.codePointAt(at));
++    bytes.push(...Buffer.from(point, "utf8"));
++    at += point.length;
++  }
++  return Buffer.from(bytes).toString("utf8");
++}
+ function holderRowsV1(stdout) {
+   const rows = new Map;
+   let pid;
+@@ -114,6 +326,22 @@
+     return unknown("unreadable", warned);
+   return question.paths.some((path) => real(path) === undefined) ? unknown("unreadable", question.paths.join(" ")) : { kind: "free" };
+ }
++var systemProcTable = {
++  uid: process.getuid?.() ?? -1,
++  names: () => readdirSync("/proc"),
++  owner: (pid) => statSync(`/proc/${pid}`).uid,
++  cwd: (pid) => readlinkSync(`/proc/${pid}/cwd`),
++  descriptors: (pid) => readdirSync(`/proc/${pid}/fd`).flatMap((fd) => {
++    try {
++      return [readlinkSync(`/proc/${pid}/fd/${fd}`)];
++    } catch (error) {
++      if (error.code === "ENOENT")
++        return [];
++      throw error;
++    }
++  }),
++  maps: (pid) => readFileSync(`/proc/${pid}/maps`, "utf8")
++};
+ 
+ /* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
+ import { execFile, spawnSync } from "node:child_process";

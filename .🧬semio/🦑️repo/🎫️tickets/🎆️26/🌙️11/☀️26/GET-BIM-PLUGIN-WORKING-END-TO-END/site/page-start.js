@@ -24,6 +24,26 @@ export async function startPage(window, texts, load, fetchFirst, trees = []) {
     if (!store.controller) await within(new Promise(resolve => store.addEventListener("controllerchange", resolve, { once: true })));
   } catch (error) { console.error("[site] documents cannot be kept in this browser", error); }
   const kept = Boolean(store?.controller);
+  /* Without a store the documents of earlier visits cannot be read, so what the shell remembers of them is set aside until a visit that can. */
+  try {
+    const memory = window.localStorage, aside = "semio.site.remembered", config = "semio.os.config", folders = "os.config.local-folders", last = "semio.lastDocument.";
+    if (kept) {
+      const held = JSON.parse(memory.getItem(aside) ?? "null");
+      if (held) {
+        for (const [key, value] of Object.entries(held.last)) memory.setItem(key, value);
+        const now = JSON.parse(memory.getItem(config) ?? "null") ?? { version: 1, preferences: {} };
+        if (held.folders === null) delete now.preferences[folders]; else now.preferences[folders] = held.folders;
+        memory.setItem(config, JSON.stringify(now));
+        memory.removeItem(aside);
+      }
+    } else {
+      const now = JSON.parse(memory.getItem(config) ?? "null"), names = Object.keys(memory).filter(key => key.startsWith(last));
+      if (memory.getItem(aside) === null) memory.setItem(aside, JSON.stringify({ last: Object.fromEntries(names.map(key => [key, memory.getItem(key)])), folders: now?.preferences?.[folders] ?? null }));
+      for (const key of names) memory.removeItem(key);
+      if (now?.preferences && folders in now.preferences) { delete now.preferences[folders]; memory.setItem(config, JSON.stringify(now)); }
+      for (const key of Object.keys(window.sessionStorage)) if (key.startsWith(last)) window.sessionStorage.removeItem(key);
+    }
+  } catch {}
   try {
     const session = window.sessionStorage;
     if (kept) session.removeItem(mark);
@@ -43,6 +63,7 @@ export async function startPage(window, texts, load, fetchFirst, trees = []) {
   const joined = copy => languages.map(language => copy[language]).join(" · ");
   const box = "position:fixed;z-index:2147483647;bottom:0.5rem;max-width:min(40rem,calc(100vw - 1rem));box-sizing:border-box;padding:0.5rem 0.75rem;border:2px solid CanvasText;background:Canvas;color:CanvasText;font:14px/1.4 system-ui,sans-serif";
   if (!kept) {
+    document.documentElement?.setAttribute?.("data-semio-store", "volatile");
     const notice = element("div", { role: "alert", style: `${box};left:0.5rem` }), dismiss = element("button", { type: "button", style: "font:inherit;padding:0.25rem 0.75rem" }, joined(texts.dismiss));
     for (const language of languages) notice.appendChild(element("p", { lang: language, style: "margin:0 0 0.5rem" }, texts.nothingKept[language]));
     dismiss.addEventListener("click", () => { notice.setAttribute("style", "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"); dismiss.remove(); });

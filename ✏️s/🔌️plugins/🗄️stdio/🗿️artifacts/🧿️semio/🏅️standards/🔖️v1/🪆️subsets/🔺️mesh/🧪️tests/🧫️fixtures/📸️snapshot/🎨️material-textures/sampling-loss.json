@@ -1,0 +1,11 @@
+{
+  "input": {
+    "wrapS": 33071,
+    "wrapT": 33071,
+    "texCoord": 1
+  },
+  "currentOutput": {
+    "sampler": null,
+    "texCoord": 0
+  }
+}

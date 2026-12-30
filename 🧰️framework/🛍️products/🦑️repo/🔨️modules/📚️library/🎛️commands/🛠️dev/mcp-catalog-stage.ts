@@ -13,18 +13,27 @@ export async function tryStageMcpCatalogV1(input:Readonly<{workspace:string;conf
  return true;
 }
 
-/** 🪢️ Joins one shared catalog preparation and accepts it only after this caller verifies its receipt. */
+/** 🪢️ Shares exact receipt verification and any necessary repair within one catalog flight. */
 export async function coalesceMcpCatalogV1(signal:AbortSignal,current:(signal:AbortSignal)=>Promise<boolean>,schedule:(work:(signal:AbortSignal)=>Promise<void>)=>Promise<void>,build:(signal:AbortSignal)=>Promise<void>):Promise<void>{
- for(let attempt=0;attempt<policy.maximumAttempts;attempt++){
-  signal.throwIfAborted();
-  await schedule(async owner=>{owner.throwIfAborted();const ready=await current(owner);owner.throwIfAborted();if(!ready)await build(owner);});
-  signal.throwIfAborted();
-  const verified=await current(signal);signal.throwIfAborted();if(verified)return;
- }
- throw Error("MCP catalog receipt did not hold after preparation");
+ signal.throwIfAborted();
+ await schedule(async owner=>{
+  const verify=async()=>{
+   owner.throwIfAborted();
+   const ready=await current(owner);
+   owner.throwIfAborted();
+   return ready;
+  };
+  if(await verify())return;
+  for(let attempt=0;attempt<policy.maximumAttempts;attempt++){
+   await build(owner);
+   if(await verify())return;
+  }
+  throw Error("MCP catalog receipt did not hold after preparation");
+ });
+ signal.throwIfAborted();
 }
 
-/** 🔑️ Binds catalog sharing to the exact runtime, authority and verified build environment. */
+/** 🔑️ Binds catalog sharing to the verification protocol, exact runtime, authority and verified build environment. */
 export function mcpCatalogFingerprintV1(runtime:string,authority:readonly string[],environment:readonly (readonly [string,string])[]|undefined):string{
- return environment===undefined?"unverified:"+randomUUID():createHash("sha256").update(JSON.stringify([runtime,authority,environment])).digest("hex");
+ return environment===undefined?"unverified:"+randomUUID():createHash("sha256").update(JSON.stringify(["verified-receipt-v1",runtime,authority,environment])).digest("hex");
 }

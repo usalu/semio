@@ -1,0 +1,5 @@
+# Reopened Checks acceptance
+
+The packed-site gate now always traverses every materialized virtual window after reopening, within a 600-second deadline and bounded window steps. It checks the program finding and all 2,000 entry findings against the authored bilingual fixture: exact source ID, `requirement.orphan` code, localized message, retained diagnostic ordinal, and monotonic order within each window. Overlap is permitted only with stable identity; incomplete coverage, changed identity or a stalled window fails. It still verifies the first and last group and re-exports source IDs.
+
+The focused independent-oracle suite passed four tests (receipt `20261228T142219583Z-49538-3rq1nh`), including missing middle, changed message, changed ordinal and reordered visible rows across overlapping windows. No packed site or browser was run; actual DOM scrolling and the complete 2,001-row save/reopen remain unverified until the gate executes on a real packed release. This gate proves only the selected fixture if it passes, not general page-backed durability.

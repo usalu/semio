@@ -1,0 +1,97 @@
+[
+  {
+    "name": "closed",
+    "done": true,
+    "envelope": true,
+    "limit": false,
+    "bounds": [
+      [
+        1,
+        -2,
+        3
+      ],
+      [
+        5,
+        4,
+        10
+      ]
+    ],
+    "volume": 12,
+    "mass": 6,
+    "expected": {
+      "size": [
+        4,
+        6,
+        7
+      ],
+      "volume": 12,
+      "mass": 6
+    }
+  },
+  {
+    "name": "no bounds",
+    "done": true,
+    "envelope": true,
+    "limit": false,
+    "bounds": null,
+    "volume": 0,
+    "mass": null,
+    "expected": {
+      "size": null,
+      "volume": 0,
+      "mass": null
+    }
+  },
+  {
+    "name": "open",
+    "done": true,
+    "envelope": false,
+    "limit": false,
+    "bounds": null,
+    "volume": 5,
+    "mass": 2,
+    "expected": null
+  },
+  {
+    "name": "limit",
+    "done": true,
+    "envelope": true,
+    "limit": true,
+    "bounds": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "volume": 1,
+    "mass": 1,
+    "expected": null
+  },
+  {
+    "name": "partial",
+    "done": false,
+    "envelope": true,
+    "limit": false,
+    "bounds": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        1
+      ]
+    ],
+    "volume": 1,
+    "mass": 1,
+    "expected": null
+  }
+]

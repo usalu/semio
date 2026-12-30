@@ -1,0 +1,237 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/🦀️.rs	2026-12-22 23:44:05
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🏄️surface/🦀️.rs	2026-12-22 23:44:05
+@@ -441,6 +441,12 @@
+     /// NURBS surface of revolution ([`revolve_to_nurbs`]) already expressed in `map`'s image.
+     /// `Nurbs` always just transforms its control points (rational weights are affine-invariant).
+     pub fn transformed(&self, map: &Affine3) -> Surface {
++        self.transformed_over(map, PRACTICAL_UNBOUNDED_EXTENT)
++    }
++
++    /// 🗺️ [`Surface::transformed`] whose converted cylinder or cone reaches at least the axial parameter `axial_extent`.
++    pub fn transformed_over(&self, map: &Affine3, axial_extent: f64) -> Surface {
++        let extent = axial_extent.max(PRACTICAL_UNBOUNDED_EXTENT);
+         match self {
+             Surface::Plane { frame } => {
+                 let x = map.apply_vector(frame.x);
+@@ -454,16 +460,16 @@
+             Surface::Cylinder { frame, radius } => match map.is_similarity() {
+                 Some((_, scale, _)) => Surface::Cylinder { frame: axial_frame_transformed(frame, map, scale), radius: radius * scale },
+                 None => {
+-                    let knots = KnotVector::new(vec![-PRACTICAL_UNBOUNDED_EXTENT, -PRACTICAL_UNBOUNDED_EXTENT, PRACTICAL_UNBOUNDED_EXTENT, PRACTICAL_UNBOUNDED_EXTENT], 1, 2).unwrap();
+-                    let profile = [(*radius, -PRACTICAL_UNBOUNDED_EXTENT), (*radius, PRACTICAL_UNBOUNDED_EXTENT)];
++                    let knots = KnotVector::new(vec![-extent, -extent, extent, extent], 1, 2).unwrap();
++                    let profile = [(*radius, -extent), (*radius, extent)];
+                     revolve_to_nurbs(frame, map, knots, &profile, &[1.0, 1.0], *radius)
+                 }
+             },
+             Surface::Cone { frame, half_angle } => match map.is_similarity() {
+                 Some((_, scale, _)) => Surface::Cone { frame: axial_frame_transformed(frame, map, scale), half_angle: *half_angle },
+                 None => {
+-                    let knots = KnotVector::new(vec![0.0, 0.0, PRACTICAL_UNBOUNDED_EXTENT, PRACTICAL_UNBOUNDED_EXTENT], 1, 2).unwrap();
+-                    let profile = [(0.0, 0.0), (PRACTICAL_UNBOUNDED_EXTENT * half_angle.tan(), PRACTICAL_UNBOUNDED_EXTENT)];
++                    let knots = KnotVector::new(vec![0.0, 0.0, extent, extent], 1, 2).unwrap();
++                    let profile = [(0.0, 0.0), (extent * half_angle.tan(), extent)];
+                     revolve_to_nurbs(frame, map, knots, &profile, &[1.0, 1.0], half_angle.tan())
+                 }
+             },
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🦀️.rs	2026-12-22 23:44:05
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🦀️.rs	2026-12-22 23:44:05
+@@ -61,9 +61,6 @@
+ mod refusal;
+ pub use refusal::TransformRefusal;
+ 
+-/// 📏️ The axial extent the NURBS image of a cylinder or cone covers under a non-similarity map ([`Surface::transformed`]).
+-const CONVERTED_AXIAL_EXTENT: f64 = 1.0e6;
+-
+ /// 🧭️ Refuses a circle or ellipse whose non-similarity image has no rational conic recipe.
+ pub fn require_representable_curve(curve: &Curve3, map: &Affine3) -> Result<(), KernelError> {
+     let conic = matches!(curve, Curve3::Circle { .. } | Curve3::Ellipse { .. });
+@@ -73,28 +70,14 @@
+     Ok(())
+ }
+ 
+-/// 🧭️ Refuses, before anything is built, the faces and edges a non-similarity map would truncate or could not convert.
++/// 🧭️ Refuses, before anything is built, the edges a non-similarity map could not convert.
+ fn require_representable(body: &Body, faces: &[FaceId], wire_edges: &[EdgeId], map: &Affine3) -> Result<(), KernelError> {
+     if map.is_similarity().is_some() {
+         return Ok(());
+     }
+     let mut edges = wire_edges.to_vec();
+     for &face in faces {
+-        let face_edges: Vec<EdgeId> = body.face_coedges(face).into_iter().filter_map(|coedge| body.coedges.get(coedge)).map(|coedge| coedge.edge).collect();
+-        if let Some(Surface::Cylinder { frame, .. } | Surface::Cone { frame, .. }) = body.faces.get(face).and_then(|face| body.surfaces.get(face.surface)) {
+-            let truncated = face_edges.iter().filter_map(|&edge| body.edges.get(edge)).any(|edge| {
+-                body.curves3.get(edge.curve).is_some_and(|curve| {
+-                    [0.0, 0.5, 1.0].into_iter().any(|fraction| {
+-                        let point = curve.eval(edge.range.0 + (edge.range.1 - edge.range.0) * fraction);
+-                        ((point - frame.origin).dot(frame.z) / frame.z.norm_sq()).abs() > CONVERTED_AXIAL_EXTENT
+-                    })
+-                })
+-            });
+-            if truncated {
+-                return Err(TransformRefusal::UnrepresentableScale.into());
+-            }
+-        }
+-        edges.extend(face_edges);
++        edges.extend(body.face_coedges(face).into_iter().filter_map(|coedge| body.coedges.get(coedge)).map(|coedge| coedge.edge));
+     }
+     for edge in edges {
+         if let Some(curve) = body.edges.get(edge).and_then(|edge| body.curves3.get(edge.curve)) {
+@@ -104,6 +87,22 @@
+     Ok(())
+ }
+ 
++/// 📏️ Twice the largest axial parameter the trims of the cylinder and cone faces among `faces` reach.
++fn axial_extent(body: &Body, faces: &[FaceId]) -> f64 {
++    let mut extent: f64 = 0.0;
++    for &face in faces {
++        let Some(Surface::Cylinder { frame, .. } | Surface::Cone { frame, .. }) = body.faces.get(face).and_then(|face| body.surfaces.get(face.surface)) else { continue };
++        for edge in body.face_coedges(face).into_iter().filter_map(|coedge| body.coedges.get(coedge)).filter_map(|coedge| body.edges.get(coedge.edge)) {
++            let Some(curve) = body.curves3.get(edge.curve) else { continue };
++            for step in 0..=16 {
++                let point = curve.eval(edge.range.0 + (edge.range.1 - edge.range.0) * f64::from(step) / 16.0);
++                extent = extent.max(2.0 * ((point - frame.origin).dot(frame.z) / frame.z.norm_sq()).abs());
++            }
++        }
++    }
++    extent
++}
++
+ // #endregion 🔖️Refusal
+ 
+ // #region 🔖️PlaneParameters
+@@ -165,6 +164,7 @@
+     curves2: HashMap<Curve2Id, (Curve2Id, f64)>,
+     surfaces: HashMap<SurfaceId, (SurfaceId, Option<ParameterMap>)>,
+     edges: HashMap<EdgeId, EdgeId>,
++    axial_extent: f64,
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+@@ -197,7 +197,7 @@
+     if let Some(&copied) = ctx.surfaces.get(&old) {
+         return copied;
+     }
+-    let (surface, parameters) = orthonormal_plane(body.surfaces.get(old).expect("live surface").transformed(map));
++    let (surface, parameters) = orthonormal_plane(body.surfaces.get(old).expect("live surface").transformed_over(map, ctx.axial_extent));
+     let copied = (body.surfaces.insert(surface), parameters);
+     ctx.surfaces.insert(old, copied);
+     copied
+@@ -301,7 +301,7 @@
+     require_solid(body, solid)?;
+     require_representable(body, &body.solid_faces(solid), &[], map)?;
+     let tol_scale = map.max_singular_value();
+-    let mut ctx = CopyCtx::default();
++    let mut ctx = CopyCtx { axial_extent: axial_extent(body, &body.solid_faces(solid)), ..CopyCtx::default() };
+     let s = body.solids.get(solid).expect("live solid").clone();
+     let outer = copy_shell(body, &mut ctx, s.outer, map, tol_scale, rec);
+     let inners: Vec<ShellId> = s.inners.iter().map(|&sh| copy_shell(body, &mut ctx, sh, map, tol_scale, rec)).collect();
+@@ -312,7 +312,7 @@
+ pub fn transform_shell(body: &mut Body, shell: ShellId, map: &Affine3, rec: &mut OpRecorder) -> Result<ShellId, KernelError> {
+     if body.shells.get(shell).is_none() { return Err(KernelError::MissingEntity(format!("shell {shell}"))); }
+     require_representable(body, &body.shell_faces(shell), &[], map)?;
+-    let mut ctx = CopyCtx::default();
++    let mut ctx = CopyCtx { axial_extent: axial_extent(body, &body.shell_faces(shell)), ..CopyCtx::default() };
+     Ok(copy_shell(body, &mut ctx, shell, map, map.max_singular_value(), rec))
+ }
+ 
+@@ -363,7 +363,7 @@
+     require_face(body, face)?;
+     require_representable(body, &[face], &[], map)?;
+     let tol_scale = map.max_singular_value();
+-    let mut ctx = CopyCtx::default();
++    let mut ctx = CopyCtx { axial_extent: axial_extent(body, &[face]), ..CopyCtx::default() };
+     Ok(copy_face(body, &mut ctx, face, map, tol_scale, rec))
+ }
+ 
+@@ -412,6 +412,7 @@
+     let tol_scale = map.max_singular_value();
+     let reflecting = map.determinant() < 0.0;
+     let solid_faces = body.solid_faces(solid);
++    let extent = axial_extent(body, &solid_faces);
+     let mut seen_vertices = std::collections::HashSet::new();
+     let mut seen_curves3 = std::collections::HashSet::new();
+     let mut surfaces = HashMap::new();
+@@ -422,7 +423,7 @@
+             (f.surface, f.label)
+         };
+         let parameters = *surfaces.entry(surface_id).or_insert_with(|| {
+-            let (surface, parameters) = orthonormal_plane(body.surfaces.get(surface_id).expect("live surface").transformed(map));
++            let (surface, parameters) = orthonormal_plane(body.surfaces.get(surface_id).expect("live surface").transformed_over(map, extent));
+             *body.surfaces.get_mut(surface_id).expect("live surface") = surface;
+             parameters
+         });
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🔬️unit/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🔬️unit/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:44:05
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:44:05
+@@ -2,11 +2,10 @@
+ import ManifoldModule from "manifold-3d";
+ import fixture from "../🧫️fixtures/non-uniform-scale/🔣️.json";
+ 
+-test("manifold-3d reproduces the volume of every representable non-uniform scale", async () => {
++test("manifold-3d reproduces the volume of every non-uniform scale", async () => {
+   const wasm = await ManifoldModule();
+   wasm.setup();
+   for (const row of fixture.cases) {
+-    if (row.volume === null) continue;
+     const source = wasm.Manifold.cylinder(row.height, row.radius, row.radius, fixture.circularSegments);
+     const scaled = source.scale(row.factors as [number, number, number]);
+     try {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:44:05
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:44:05
+@@ -192,10 +192,10 @@
+     }
+ }
+ 
+-/// 🧪️ A non-uniform scale yields the analytic volume of the language-agnostic `non-uniform-scale` fixture or refuses, never a
+-/// truncated shape.
++/// 🧪️ A non-uniform scale yields the analytic volume of the language-agnostic `non-uniform-scale` fixture, and a cylinder
++/// longer than the default converted extent keeps its far rim on its converted surface.
+ #[test]
+-fn non_uniform_scale_is_exact_or_refused() {
++fn non_uniform_scale_is_exact_at_any_length() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/non-uniform-scale/🔣️.json")).unwrap();
+     for case in fixture["cases"].as_array().unwrap() {
+         let mut body = Body::new();
+@@ -204,12 +204,19 @@
+         let factor = |axis: usize| case["factors"][axis].as_f64().unwrap();
+         let map = Affine3::scaling(Pnt3::new(0.0, 0.0, 0.0), Vec3::new(factor(0), factor(1), factor(2)));
+         let outcome = transform_solid(&mut body, solid, &map, &mut rec);
+-        match case["volume"].as_f64() {
+-            Some(volume) => {
+-                let got = solid_volume(&body, outcome.unwrap(), 1e-4).unwrap();
++        let scaled = outcome.unwrap_or_else(|error| panic!("{case}: {error}"));
++        match case["farPoint"].as_array() {
++            Some(far) => {
++                let far = Pnt3::new(far[0].as_f64().unwrap(), far[1].as_f64().unwrap(), far[2].as_f64().unwrap());
++                let height = case["height"].as_f64().unwrap();
++                let reached = body.solid_faces(scaled).into_iter().any(|face| body.surfaces.get(body.faces.get(face).unwrap().surface).unwrap().eval(0.0, height).distance(far) <= 1e-6 * height);
++                assert!(reached, "{case}");
++            }
++            None => {
++                let volume = case["volume"].as_f64().unwrap();
++                let got = solid_volume(&body, scaled, 1e-4).unwrap();
+                 assert!((got - volume).abs() <= fixture["tolerance"].as_f64().unwrap() * volume, "{case}: {got}");
+             }
+-            None => assert!(outcome.unwrap_err().to_string().contains(fixture["refusal"].as_str().unwrap()), "{case}"),
+         }
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🧫️fixtures/non-uniform-scale/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🧫️fixtures/non-uniform-scale/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🧫️fixtures/non-uniform-scale/🔣️.json	2026-12-22 23:44:05
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔁️transform/🧪️tests/🧫️fixtures/non-uniform-scale/🔣️.json	2026-12-22 23:44:05
+@@ -1,10 +1,9 @@
+ {
+-  "refusal": "transform.unrepresentable-scale",
+   "tolerance": 0.01,
+   "circularSegments": 512,
+   "cases": [
+     { "id": "cylinder-within-extent", "radius": 1, "height": 2, "factors": [2, 1, 3], "volume": 37.69911184307752 },
+     { "id": "cylinder-mirrored-stretch", "radius": 1, "height": 2, "factors": [-2, 1, 1], "volume": 12.566370614359172 },
+-    { "id": "cylinder-beyond-extent", "radius": 1, "height": 2000000, "factors": [2, 1, 1], "volume": null }
++    { "id": "cylinder-beyond-extent", "radius": 1, "height": 2000000, "factors": [2, 1, 1], "volume": 12566370.614359172, "farPoint": [2, 0, 2000000] }
+   ]
+ }

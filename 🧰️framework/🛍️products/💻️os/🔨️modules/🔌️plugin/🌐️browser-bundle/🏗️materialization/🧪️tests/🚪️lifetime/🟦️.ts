@@ -176,3 +176,112 @@ test("refusal before worker acceptance returns exact posted admission", async ()
     }
   } finally { await worker.terminate(); }
 }, 15000);
+
+test("registry cancellation dispatches disposal to a pending real worker activation", async () => {
+  const { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts"), { Worker } = await import("node:worker_threads");
+  const { ShardRequestTransport } = await import("../../../../../../../../🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts"), { ShardExactActivations } = await import("../../../../../../../../🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts"), { ActivationRegistry } = await import("../../../../../../../../🔨️modules/🎠️kernel/🎛️activation-registry/🟦️.ts");
+  const artifacts = process.env.SEMIO_TEST_ARTIFACT_DIR;
+  if (!artifacts) throw new Error("An original caller artifact directory is required");
+  const directory = mkdtempSync(join(artifacts, "host-pending-")), module = join(directory, "bridge.mjs");
+  writeFileSync(module, `export async function createActorApi(id, generation, acquire) {
+    if (id.startsWith("before")) await globalThis.__gate(id);
+    const { admission } = acquire();
+    if (!id.startsWith("before")) await globalThis.__gate(id);
+    if (id.startsWith("throw")) throw new Error("adopted factory failure");
+    return { originalSource: { operation: admission.operation, generation: admission.generation }, closeOriginal: async () => ({ operation: admission.operation, generation: admission.generation, sourceClosed: true }) };
+  }`);
+  const clocks = "../🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/clocks.js", source = shardWorkerSource().replace(JSON.stringify(clocks), JSON.stringify(pathToFileURL(Bun.resolveSync("@bytecodealliance/preview2-shim/clocks", import.meta.dir)).href));
+  const worker = new Worker("const { parentPort } = require('node:worker_threads'); const gates=new Map(); globalThis.__gate=id=>new Promise(resolve=>{gates.set(id,resolve);parentPort.postMessage({kind:'gate',id})}); parentPort.on('message',m=>{if(m.kind==='release-gate')gates.get(m.id)?.()}); const self={location:{href:'https://fixture.invalid/worker.js'},postMessage:value=>parentPort.postMessage(value),addEventListener:(_,callback)=>parentPort.on('message',data=>callback({data}))}; WebAssembly.Suspending=function(){};WebAssembly.promising=function(){};\n" + source, { eval: true });
+  const messages: any[] = [], posted: any[] = [], waiters: (() => void)[] = [];
+  const adapter: any = { onmessage: null, onerror: null, onmessageerror: null, postMessage: (message: any) => { posted.push(message); worker.postMessage(message); }, terminate: () => worker.terminate() };
+  worker.on("message", (data: any) => { messages.push(data); adapter.onmessage?.({ data }); waiters.splice(0).forEach(resolve => resolve()); });
+  const wait = async (predicate: (value: any) => boolean) => { while (!messages.some(predicate)) await new Promise<void>(resolve => waiters.push(resolve)); return messages.find(predicate); };
+  const stock = new KernelOriginalBootstrapStock(originalBootstrapStockFromWire(stockFixture)), returns: bigint[] = [];
+  const state: any = { createWorker: () => adapter, now: () => Date.now(), shards: [], actorActivations: new Map(), actorShard: new Map(), originalClosures: new Map(), originalReturns: new Map(), pending: new Map(), requestSeq: 0, activationGeneration: 0n, actorsPastFirstTurn: new Set(), outstandingEffectsByActor: new Map(), coreModules: { seeds: () => [], release: () => [] }, originalWorkStock: { admit: async () => stock.admit(), returnClosed: async (admission: any, closed: boolean) => { stock.returnClosed(admission, closed); returns.push(admission.operation); waiters.splice(0).forEach(resolve => resolve()); } } };
+  const hub: any = { state, watchdog: { noteLiveness() {}, recordHeartbeat() {} }, routing: { assignShard: (id: string) => { state.actorShard.set(id, 0); state.shards[0].actorIds.add(id); return state.shards[0]; }, recycleIdle() {} }, effects: { abortOutstandingEffects() {} } };
+  const transport = new ShardRequestTransport(hub); hub.transport = transport; state.shards.push(transport.spawnShard(0)); const activations = new ShardExactActivations(hub); hub.activations = activations;
+  const registry = new ActivationRegistry({ shardClient: { activate: (...args: any[]) => (activations.activate as any)(...args), dispose: (id: string) => activations.dispose(id) } as any, defaultBudget: {} as never });
+  registry.registerManifest({ pluginId: "plugin", moduleUrl: pathToFileURL(module).href, caps: [] });
+  try {
+    const { readFileSync } = await import("node:fs"), rows = JSON.parse(readFileSync(new URL("./🧫️pending-vectors.json", import.meta.url), "utf8")), schema = JSON.parse(readFileSync(new URL("./🧬️pending-schema.json", import.meta.url), "utf8"));
+    expect(new Ajv({ strict: true }).validate(schema, rows)).toBe(true);
+    const admissionRows = JSON.parse(readFileSync(new URL("./🧫️host-pending-vectors.json", import.meta.url), "utf8")), admissionSchema = JSON.parse(readFileSync(new URL("./🧬️host-pending-schema.json", import.meta.url), "utf8"));
+    expect(new Ajv({ strict: true }).validate(admissionSchema, admissionRows)).toBe(true);
+    for (const row of admissionRows) {
+      const requested = Promise.withResolvers<void>(), release = Promise.withResolvers<void>();
+      state.originalWorkStock.admit = async () => { requested.resolve(); await release.promise; return stock.admit(); };
+      const opening = registry.activate("plugin", row.id, { kind: "manual" } as never).then(() => null, error => error);
+      await requested.promise;
+      registry.cancel(row.id);
+      release.resolve();
+      expect(await opening).toBeInstanceOf(Error);
+      expect(posted.some(value => value.kind === "activate" && value.actorId === row.id)).toBe(row.postActivation);
+      expect(returns.length > 0).toBe(row.returnAdmission);
+      expect(stock.liveSources).toBe(0);
+      state.originalWorkStock.admit = async () => stock.admit();
+    }
+    for (const row of rows.filter((item: any) => item.disposeGeneration === "current")) {
+      const actorId = row.phase;
+      const opening = registry.activate("plugin", actorId, { kind: "manual" } as never).then(() => null, error => error);
+      await wait(value => value.kind === "gate" && value.id === actorId);
+      const activation = posted.find(value => value.kind === "activate" && value.actorId === actorId);
+      registry.cancel(actorId);
+      expect(posted.filter(value => value.kind === "dispose" && value.actorId === actorId)).toEqual([{ kind: "dispose", actorId, activationGeneration: activation.activationGeneration }]);
+      worker.postMessage({ kind: "release-gate", id: actorId });
+      expect(await opening).toBeInstanceOf(Error);
+      await wait(value => value.kind === "result" && value.requestId === activation.requestId);
+      if (row.unadopted || row.sourceClosed) {
+        while (!returns.includes(activation.originalAdmission.operation)) await new Promise<void>(resolve => waiters.push(resolve));
+        expect(stock.liveSources).toBe(0);
+      } else {
+        expect(stock.liveSources).toBe(1);
+        expect(returns).not.toContain(activation.originalAdmission.operation);
+      }
+    }
+  } finally { registry.dispose(); await worker.terminate(); rmSync(directory, { recursive: true, force: true }); }
+}, 15000);
+
+
+test("pending activation disposal respects adoption and generation", async () => {
+  const { readFileSync } = await import("node:fs"), { Worker } = await import("node:worker_threads"), { shardWorkerSource } = await import("../../🧵️shard-worker-source/🟦️.ts");
+  const rows = JSON.parse(readFileSync(new URL("./🧫️pending-vectors.json", import.meta.url), "utf8"));
+  const schema = JSON.parse(readFileSync(new URL("./🧬️pending-schema.json", import.meta.url), "utf8"));
+  expect(new Ajv({ strict: true }).validate(schema, rows)).toBe(true);
+  const artifacts = process.env.SEMIO_TEST_ARTIFACT_DIR;
+  if (!artifacts) throw new Error("An original caller artifact directory is required");
+  const directory = mkdtempSync(join(artifacts, "pending-")), module = join(directory, "bridge.mjs");
+  writeFileSync(module, `export async function createActorApi(id, generation, acquire) {
+    if (id.startsWith("before")) await globalThis.__gate(id);
+    const { admission } = acquire();
+    if (id.startsWith("after") || id.startsWith("throw")) await globalThis.__gate(id);
+    if (id.startsWith("throw")) throw new Error("adopted factory failure");
+    return { originalSource: { operation: admission.operation, generation: admission.generation }, closeOriginal: async () => ({ operation: admission.operation, generation: admission.generation, sourceClosed: true }) };
+  }`);
+  const clocks = "../🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim/clocks.js", source = shardWorkerSource().replace(JSON.stringify(clocks), JSON.stringify(pathToFileURL(Bun.resolveSync("@bytecodealliance/preview2-shim/clocks", import.meta.dir)).href));
+  const worker = new Worker("const { parentPort } = require(\"node:worker_threads\"); const gates=new Map(); globalThis.__gate=id=>new Promise(resolve=>{gates.set(id,resolve);parentPort.postMessage({kind:\"gate\",id})}); parentPort.on(\"message\",m=>{if(m.kind===\"release-gate\")gates.get(m.id)?.()}); const self={location:{href:\"https://fixture.invalid/worker.js\"},postMessage:value=>parentPort.postMessage(value),addEventListener:(_,callback)=>parentPort.on(\"message\",data=>callback({data}))}; WebAssembly.Suspending=function(){};WebAssembly.promising=function(){};\n" + source, { eval: true });
+  const messages: any[] = [], waiters: (() => void)[] = [];
+  worker.on("message", (value: any) => { messages.push(value); waiters.splice(0).forEach(resolve => resolve()); });
+  const wait = async (predicate: (value: any) => boolean) => { while (!messages.some(predicate)) await new Promise<void>(resolve => waiters.push(resolve)); return messages.find(predicate); };
+  try {
+    for (const [index, row] of rows.entries()) {
+      const actorId = `${row.phase}-${index}`, generation = BigInt(index + 10), requestId = `pending-${index}`, operation = BigInt(index + 100);
+      worker.postMessage({ kind: "activate", requestId, actorId, activationGeneration: generation, moduleUrl: pathToFileURL(module).href, originalAdmission: { operation, generation }, assets: [] });
+      await wait(value => value.kind === "gate" && value.id === actorId);
+      worker.postMessage({ kind: "dispose", actorId, activationGeneration: row.disposeGeneration === "current" ? generation : generation - 1n });
+      worker.postMessage({ kind: "release-gate", id: actorId });
+      const result = await wait(value => value.kind === "result" && value.requestId === requestId);
+      expect(result.ok, row.id).toBe(row.result);
+      if (row.sourceClosed) expect((await wait(value => value.kind === "original-source-close" && value.actorId === actorId)).sourceClosed).toBe(true);
+      if (row.unadopted) expect(await wait(value => value.kind === "original-activation-unadopted" && value.requestId === requestId)).toMatchObject({ operation, generation });
+      else if (!row.result && !row.sourceClosed) {
+        const barrier = `barrier-pending-${index}`;
+        worker.postMessage({ kind: "turn", requestId: barrier, actorId: "missing", activationGeneration: generation, events: [], budget: {} });
+        await wait(value => value.kind === "result" && value.requestId === barrier);
+        expect(messages.some(value => value.requestId === requestId && value.kind === "original-activation-unadopted")).toBe(false);
+        expect(messages.some(value => value.kind === "original-source-close" && value.actorId === actorId)).toBe(false);
+      }
+      if (row.result) { worker.postMessage({ kind: "dispose", actorId, activationGeneration: generation }); await wait(value => value.kind === "original-source-close" && value.actorId === actorId); }
+    }
+  } finally { await worker.terminate(); rmSync(directory, { recursive: true, force: true }); }
+}, 15000);
+

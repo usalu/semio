@@ -1,0 +1,19 @@
+# Frames editing and startup verification
+
+The installed candidate 36 reached the selected photo detail in Chromium. The end-to-end fixture found the gallery navigation and playback controls, then failed at the missing Exclude button. The live Frames toolbar now sends the existing photo command with the stream and asset IDs from the picture actually displayed. It keeps gallery navigation and playback in the same wrapping row. The neutral fixture checks keyboard exclusion, the selected card’s badge, preservation of an adjacent shot, and re-inclusion in English and German.
+
+The release stage copied only the Frames toolbar change into the existing pinned source. Chromium passed both journeys against candidate 37 with zero browser errors. The candidate was installed at `/Users/ueli/Documents/remodel.semio-tech.com` after verification of the released and installed asset inventories. Both desktop journeys passed again against the installed checkout. A separate 390 × 844 touch viewport also selected, excluded and restored the exact photo. The installed audit has 1,208 files, 113,039,409 bytes, and zero findings. Its core SHA-256 is `af677a3f7f0afbebc2826cb4a8948f3dc4bbf8a9099a2fa29b283cff381ec602`. The custom domain and README match their prior checksums.
+
+## 3D photo texture boundary
+
+The live Model photo-plane path checks the retained artifact’s PNG metadata before reusing a cached texture. A new plane verifies the bounded PNG before it publishes a scene resource. Decoding only happens for content absent from the mesh cache. The existing bounded cache remembers invalid encoded content along with valid meshes. Invalid or missing content leaves the corresponding plane empty while valid adjacent planes remain available.
+
+A separate live-source path can use an existing source image that already satisfies the thumbnail envelope. It checks dimensions and leaf count before reading the bounded leaves and sends both source and derived content through the validation and cache. The fixture exercises two distinct pickable planes backed by the same small original while the derived binding store is empty. Larger input still requires the derived producer. The direct-source path is authored and covered by the Rust test fixture. It was added after the release source was staged and has not run in the packaged app.
+
+An independent Node zlib oracle confirmed the new one-pixel PNG’s RGBA and the corrupted fixture’s IDAT checksum failure. This also found an invalid IDAT checksum in the previous test’s embedded PNG. The Rust integration test now uses the corrected payload, verifies shared valid content and distinct pick targets, and checks that corrupt bytes with a matching stored identity stay out of subsequent scene publications. The Rust integration test remains unrun under repository admission. Thumbnail production and central retained storage have separate ownership steps. Their live source changes still need to reach a verified active import.
+
+## Startup measurement
+
+The installed candidate 36 packed 115,551,089 decoded bytes for its main WebAssembly core into 30,034,594 gzip bytes. An isolated Node zlib trial encoded the exact same core with Brotli quality 6 to 20,681,124 bytes, a reduction of 31.1 percent. The encoded bytes round-tripped exactly. The installed headless Chromium accepted the gzip DecompressionStream and rejected the Brotli and Zstandard constructors. The installed Playwright WebKit accepted the Brotli constructor. The candidate kept its gzip transport. The existing packer already uses gzip level 9.
+
+The disk cache dry run could not identify enough safe reclamation. Earlier pinned trees include other active plugin work and staged changes. The duplicate candidate 36 product files were removed after matching the installed Pages audit. The installed copy and all durable reports remain available.

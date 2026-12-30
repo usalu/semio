@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "content",
+    "startOffset",
+    "side",
+    "maxBytes"
+  ],
+  "properties": {
+    "content": {
+      "type": "string",
+      "minLength": 1
+    },
+    "startOffset": {
+      "type": "number"
+    },
+    "side": {
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "maxBytes": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

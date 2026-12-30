@@ -1,0 +1,7 @@
+# Paste placement failure and implementation scope
+
+Read-only log sample of `20261228T042721026Z-80016-ic9ccz/output.log` found one compiler diagnostic at that time: E0599 in `semio-plugin-decl-surface`, `📋️clipboard/🦀️.rs:45`, where `E::paste_placement(...).map_err(paste_refusal)?` calls `map_err` on raw `PastePlacement`. The last status was 723 units and 2 running. This does not rule out later errors or unstarted crates.
+
+In captured source `72665adf448a`, the shared `ArtifactEditor::paste_placement` default returned raw placement. Forms and the AC1024 DWG editor overrides also returned raw placement; all three XLSX base/transitional/strict overrides already returned `Result<PastePlacement, ClipboardError>` from `placement_active`. Therefore deleting the call's error handling would conceal a cross-editor signature mismatch, while changing only the trait requires coordinated updates to raw implementations. XLSX can legitimately reject placement and its failure must propagate before mutation; Forms and DWG need their existing placement wrapped in Ok.
+
+At subsequent live-source inspection the shared trait and all five concrete overrides already had Result signatures: Forms and DWG use Ok, and the three XLSX variants retain the fallible helper. This is a point-in-time comparison, not proof that any pending run captured or compiled the change. No source was edited and no build started by this audit.

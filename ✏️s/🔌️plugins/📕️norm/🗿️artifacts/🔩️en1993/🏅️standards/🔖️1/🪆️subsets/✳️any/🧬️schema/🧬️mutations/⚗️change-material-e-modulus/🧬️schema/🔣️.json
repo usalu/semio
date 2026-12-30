@@ -31,6 +31,7 @@
     },
     "newEModulus": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Modulus of elasticity E",

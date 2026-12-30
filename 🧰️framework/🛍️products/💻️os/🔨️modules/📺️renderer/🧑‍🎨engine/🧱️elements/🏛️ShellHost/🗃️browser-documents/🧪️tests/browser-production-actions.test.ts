@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { createBrowserDocumentActionsV1 } from "../production-actions.ts";
+import { SupersedeGateV1, supersededForNewDocumentV1 } from "../../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
+import { browserDocumentActionNoticeV1, createBrowserDocumentActionsV1 } from "../production-actions.ts";
 import fixture from "./browser-production-actions.json";
 
 const turn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -19,6 +20,7 @@ function setup() {
 }
 
 describe("browser production document actions", () => {
+  for (const sample of fixture.notices) test(`notice ${sample.kind} in ${sample.locale}`, () => { expect(browserDocumentActionNoticeV1(sample.kind as "missing" | "failed", sample.locale)).toBe(sample.expected); });
   test("SQLite independently selects the same exact owner and folder", () => {
     using database = new Database(":memory:");
     const query = database.query<{ id: string }, [string, string, string, string]>(`select json_extract(value,'$.documentId') as id from json_each(?1)
@@ -87,6 +89,32 @@ describe("browser production document actions", () => {
     const actions = createBrowserDocumentActionsV1({ owner:()=>fixture.owner, path:()=>fixture.path, documents:()=>fixture.documents as never,
       documentPath:(document)=>document.target, open:async()=>{throw new Error("refused");}, create:async()=>{}, show:()=>{}, missing:()=>{}, failed:()=>events.push("failed"), schedule:(run)=>run() });
     expect(actions.openRecent("one")).toBe(true); await turn(); expect(events).toEqual(["failed"]); actions.retire();
+  });
+  test("aborting New dismisses its prompt and a later replacement still asks", async () => {
+    const gate = new SupersedeGateV1(), controller = new AbortController();
+    gate.connect({ capture: () => ({ name: "Drawing", alive: () => true, current: () => true, atRisk: async () => true, save: async () => "saved" }) });
+    const first = supersededForNewDocumentV1(gate, () => 1, 1, controller.signal);
+    await turn(); expect(gate.current()).not.toBeNull();
+    controller.abort(); const result = await Promise.race([first, turn().then(() => null)]);
+    if (result === null) gate.current()?.answer("cancel");
+    expect(result).toBe(false); expect(gate.current()).toBeNull();
+    const second = supersededForNewDocumentV1(gate, () => 1, 1);
+    await turn(); expect(gate.current()).not.toBeNull();
+    gate.current()!.answer("cancel"); expect(await second).toBe(false);
+  });
+  for (const ending of ["superseded", "retired"] as const) test(`a pending creation is cancelled when ${ending}`, async () => {
+    const events: string[] = [];
+    let release = () => {}, held: AbortSignal | undefined;
+    const actions = createBrowserDocumentActionsV1({ owner: () => fixture.owner, path: () => fixture.path, documents: () => fixture.documents as never,
+      documentPath: (document) => document.target, open: async () => { events.push("opened"); },
+      create: async (signal: AbortSignal) => { held = signal; await new Promise<void>((done) => { release = done; }); events.push(signal.aborted ? "cancelled" : "published"); },
+      show: () => {}, missing: () => {}, failed: () => events.push("failed"), schedule: (run) => run() });
+    actions.create(); await turn();
+    if (ending === "retired") actions.retire(); else actions.openRecent("one");
+    expect(held?.aborted).toBe(true);
+    release(); await turn();
+    expect(events).toEqual(ending === "retired" ? ["cancelled"] : ["cancelled", "opened"]);
+    actions.retire();
   });
   test("retirement cancels a held open and queued work", async () => {
     const {actions,events,signals,finish}=setup(); actions.openRecent("one"); await turn(); actions.create(); actions.retire();

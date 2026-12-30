@@ -62,7 +62,7 @@ fn wind_peak_pressure(inputs: &Inputs) -> Outputs {
 
 /// 🧱 External pressure coefficients c_pe,10, c_pe,1 and the area-interpolated c_pe of the wall zones of EN 1991-1-4 Table 7.1.
 fn wind_cpe(inputs: &Inputs) -> Outputs {
-    let (c_pe_10, c_pe_1) = part_1_4::wall_cpe(inputs.text("zone"), inputs.num("h_d")).expect("a wall zone A-E");
+    let (c_pe_10, c_pe_1) = part_1_4::wall_cpe(inputs.text("zone"), inputs.num("h_d"), AnnexChoice::En).expect("a wall zone A-E");
     Outputs::default()
         .with("c_pe_10", c_pe_10)
         .with("c_pe_1", c_pe_1)
@@ -74,14 +74,14 @@ fn snow_mono_pitch(inputs: &Inputs) -> Outputs {
     let (alpha, s_k) = (inputs.num("alpha"), inputs.num("s_k"));
     let mu_1 = part_1_3::mu_1(alpha);
     let mu_2 = part_1_3::shape_mu("multi-span", alpha, false, 0.0, 0.0, true, s_k, AnnexChoice::En);
-    Outputs::default().with("mu_1", mu_1).with("mu_2", mu_2).with("s", part_1_3::roof_snow_pa(s_k, mu_1, inputs.num("C_e"), inputs.num("C_t")))
+    Outputs::default().with("mu_1", mu_1).with("mu_2", mu_2).with("s", part_1_3::roof_snow_pa(s_k, mu_1, inputs.num("C_e"), inputs.num("C_t"), AnnexChoice::En))
 }
 
 /// 🧱 Snow drift behind an obstruction: shape coefficient μ_w, drift length l_s and peak load s of EN 1991-1-3 Annex B.
 fn snow_drift(inputs: &Inputs) -> Outputs {
     let (h, s_k) = (inputs.num("h"), inputs.num("s_k"));
     let (_, mu_w, l_s) = part_1_3::obstruction_drift(h, s_k, AnnexChoice::En);
-    Outputs::default().with("mu_w", mu_w).with("l_s", l_s).with("s_peak", part_1_3::roof_snow_pa(s_k, mu_w, 1.0, 1.0))
+    Outputs::default().with("mu_w", mu_w).with("l_s", l_s).with("s_peak", part_1_3::roof_snow_pa(s_k, mu_w, 1.0, 1.0, AnnexChoice::En))
 }
 
 /// 🔥 Annex A parametric fire of a unit compartment (A_f = A_t = 1 m², h_eq = 1 m, so O = A_v) in °C values: Γ, t_max, θ_max and θ_g(t).
@@ -134,7 +134,7 @@ fn gas_explosion(inputs: &Inputs) -> Outputs {
 fn bridge_temperature(inputs: &Inputs) -> Outputs {
     let class = (1..=3u8).find(|c| part_1_5::bridge_shift(*c).is_some_and(|(lo, hi)| (lo - inputs.num("shift_min")).abs() < 1e-12 && (hi - inputs.num("shift_max")).abs() < 1e-12)).expect("a deck type for the shade shifts");
     let (con, exp) = part_1_5::bridge_delta_t_n(class, inputs.num("t_min"), inputs.num("t_max"), inputs.num("t_0")).expect("known deck type");
-    let (heat, cool) = part_1_5::bridge_delta_t_m(class, if class == 1 { 2 } else { 0 }).expect("known deck type and surfacing");
+    let (heat, cool) = part_1_5::bridge_delta_t_m(class, 2).expect("known deck type and surfacing");
     let m = heat.max(cool);
     Outputs::default()
         .with("dt_con", con)
@@ -154,14 +154,14 @@ fn special_vehicle(inputs: &Inputs) -> Outputs {
 /// 🪜 Snow drift at a roof step: μ_w, μ_s and the drift length of EN 1991-1-3 5.3.6.
 fn roof_step_drift(inputs: &Inputs) -> Outputs {
     let (h, s_k) = (inputs.num("h"), inputs.num("s_k"));
-    Outputs::default().with("mu_w", part_1_3::drift_mu_w(h, inputs.num("b1"), inputs.num("b2"), s_k, AnnexChoice::En)).with("mu_s", part_1_3::sliding_mu_s(inputs.num("pitch_upper"))).with("l_s", part_1_3::obstruction_drift(h, s_k, AnnexChoice::En).2)
+    Outputs::default().with("mu_w", part_1_3::drift_mu_w(h, inputs.num("b1"), inputs.num("b2"), s_k, AnnexChoice::En)).with("mu_s", part_1_3::sliding_mu_s(inputs.num("pitch_upper"), inputs.num("b1"), part_1_3::drift_length_m(h))).with("l_s", part_1_3::obstruction_drift(h, s_k, AnnexChoice::En).2)
 }
 
 /// 🔀 Snow drift with γh/s_k capping μ_w below 0.8 (reading 1 of the NDP `drift-mu-w-reading`).
 fn drift_gamma_limited(inputs: &Inputs) -> Outputs {
     let (h, s_k) = (inputs.num("h"), inputs.num("s_k"));
     let mu_w = part_1_3::drift_mu_w_reading(h, inputs.num("b1"), inputs.num("b2"), s_k, 4.0, 1.0);
-    Outputs::default().with("mu_w", mu_w).with("l_s", part_1_3::obstruction_drift(h, s_k, AnnexChoice::En).2).with("s_peak", part_1_3::roof_snow_pa(s_k, mu_w, 1.0, 1.0))
+    Outputs::default().with("mu_w", mu_w).with("l_s", part_1_3::obstruction_drift(h, s_k, AnnexChoice::En).2).with("s_peak", part_1_3::roof_snow_pa(s_k, mu_w, 1.0, 1.0, AnnexChoice::En))
 }
 
 /// 🌉 Tandem travel over a simple span: envelope of the mid-span moment and the left reaction (EN 1991-2, 4.3.2).

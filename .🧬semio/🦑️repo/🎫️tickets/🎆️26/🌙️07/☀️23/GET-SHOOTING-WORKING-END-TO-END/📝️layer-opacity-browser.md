@@ -1,0 +1,9 @@
+# Layered glTF opacity browser diagnostic
+
+The diagnostic generates a GLB containing two closed, overlapping cube nodes named by glTF extras: one BLEND material at alpha 0.25 and one opaque. It imports the exact bytes into the real application using the browser-store input-picker fallback, waits for decoded preview, checks named-layer controls, exports SVG before and after exclusion, then repeats with a vertical section. SVG paths are attributed by their data-layer and checked for expected alpha and exclusion. The preview SVG is checked independently. The source remains in this ticket and generated binaries, screenshots and exports are under 🗑️generated/layer-opacity. The diagnostic is registered outside the release CASES.
+
+On physical receipt a463829170d3f5abfbf79b988a19f95ba59782db5b606796949e0a9d6114a673 (stock Chrome), real import, layer switches, section and SVG exports completed without page errors. The test correctly failed because the Translucent layer's SVG fills had no fill-opacity (effective 1 rather than 0.25). The initial browser wait using Default Base Icon was stale; the default shot is Overview SVG. Stock Chrome exposes showOpenFilePicker, which Playwright's filechooser event cannot intercept. The test follows the browser-store's own browser test in disabling the native picker to select the fallback input. A decoded preview readiness wait is needed before opening File.
+
+A prior unasserted exploratory run produced a diagnostic receipt line; it predates the alpha assertions and does not qualify as a pass. Candidate verification is pending.
+
+The exclusion assertions establish that the hidden named layer is absent from preview and export, including section output. They do not establish that a hidden body cannot occlude or alter another body’s section or automatic fit; that requires an independent physical-removal comparison or the focused engine tests. The stage watcher is queued for the 1,500 MB bundling reservation.

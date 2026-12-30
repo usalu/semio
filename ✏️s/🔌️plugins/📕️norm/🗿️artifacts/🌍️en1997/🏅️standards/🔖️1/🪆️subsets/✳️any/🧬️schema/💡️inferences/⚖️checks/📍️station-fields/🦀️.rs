@@ -79,6 +79,16 @@ pub fn effective_stress(layers: &[SoilLayer], gwl: f64, depth: f64) -> f64 {
         .sum()
 }
 
+/// ⚖️ Mean effective unit weight [N/m³] of the ground above `depth`: the overburden with every layer it consists of and with buoyancy below the groundwater; 0 at the surface.
+pub fn mean_unit_weight_above(layers: &[SoilLayer], gwl: f64, depth: f64) -> f64 {
+    if depth > 0.0 { effective_stress(layers, gwl, depth) / depth } else { 0.0 }
+}
+
+/// 🔨️ Overburden [Pa] the sounding correlations take at `depth` in `layer`: its own total unit weight over the whole depth, or the effective stress of the layers above where that is larger, because a larger one gives the smaller friction angle.
+pub fn sounding_overburden(layers: &[SoilLayer], gwl: f64, layer: &SoilLayer, depth: f64) -> f64 {
+    (layer.gamma * depth.max(0.5)).max(effective_stress(layers, gwl, depth))
+}
+
 /// 🪵️ Shaft resistance of a pile per soil layer as the member field `pile-shaft` (s = layer mid-depth / pile length): the design shaft resistance `r_shaft` is shared by layer thickness times unit friction (`c_u` of cohesive layers, `σ'_v tan φ'` of granular ones), so the sum equals the check's shaft term. Stations hold R_s,i and the axial force N(z) at the layer mid-depth under uniform mobilisation; the utilisation is the compression utilisation at every layer.
 pub fn pile_shaft(layers: &[SoilLayer], gwl: f64, length: f64, r_shaft: f64, n_ed: f64, utilization: f64) -> Vec<Station> {
     let length = length.max(1e-9);

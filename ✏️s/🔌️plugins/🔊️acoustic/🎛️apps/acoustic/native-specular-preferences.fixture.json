@@ -1,0 +1,24 @@
+{
+  "default": {
+    "sourceId": "",
+    "receiverId": "",
+    "maxOrder": 40
+  },
+  "selected": {
+    "sourceId": "source-2",
+    "receiverId": "receiver-2",
+    "maxOrder": 12
+  },
+  "invalid": [
+    {
+      "sourceId": "",
+      "receiverId": "",
+      "maxOrder": 1
+    },
+    {
+      "sourceId": "",
+      "receiverId": "",
+      "maxOrder": 41
+    }
+  ]
+}

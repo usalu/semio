@@ -1,0 +1,297 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {createHash} from "node:crypto";
+-import {existsSync, readFileSync, writeFileSync} from "node:fs";
++import {existsSync, readdirSync, readFileSync, writeFileSync} from "node:fs";
+ import {delimiter, dirname, join} from "node:path";
+ import {validateJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {resolveLanguageV1} from "../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+@@ -233,6 +233,47 @@
+   }
+ }
+ 
++/** 🩺️ One environment on this disk that is not the one the finder asks for, and the first thing that separates the two: another manifest, another lock, another platform, a place this checkout no longer keeps environments at, or a directory that lacks its interpreter. */
++export type PythonEnvironmentRejectionV1 = Readonly<{path: string; reason: "manifest" | "lock" | "host" | "place" | "interpreter"}>;
++
++/** 🩺️ Why the checkout has no interpreter: the directory the finder asks for and every synchronized environment of the project below the dependency root that it does not take, read from their ready receipts; `null` without a locked project or without any such environment.
++ * @see ./🧪️tests/🩺️diagnosis/🟦️.ts */
++export function pythonEnvironmentDiagnosisV1(workspace: string, project = "workspace", roots?: ToolchainRootsV1): Readonly<{directory: string; rejected: readonly PythonEnvironmentRejectionV1[]}> | null {
++  let plan: PythonEnvironmentV1, manifest: string, lock: string, dependencies: string;
++  const host = toolchainHostV1();
++  try {
++    const selected = roots ?? toolchainRootsV1(workspace), row = pythonProjectV1(project);
++    plan = pythonEnvironmentOfProjectV1(workspace, project, selected);
++    dependencies = selected.dependencies;
++    manifest = hash(readFileSync(join(workspace, row.root, "pyproject.toml")));
++    lock = hash(readFileSync(join(workspace, row.root, "uv.lock")));
++  } catch {
++    return null;
++  }
++  const directories = (parent: string, depth: number): string[] => {
++    try {
++      return readdirSync(parent, {withFileTypes: true}).filter(entry => entry.isDirectory()).flatMap(entry => {
++        const path = join(parent, entry.name);
++        return existsSync(join(path, ".semio-ready.json")) ? [path] : depth > 1 ? directories(path, depth - 1) : [];
++      });
++    } catch {
++      return [];
++    }
++  };
++  const rejected = directories(dependencies, 3).sort().flatMap((path): PythonEnvironmentRejectionV1[] => {
++    let receipt: Readonly<Record<string, unknown>>;
++    try {
++      receipt = JSON.parse(readFileSync(join(path, ".semio-ready.json"), "utf8"));
++    } catch {
++      return [];
++    }
++    if (receipt.project !== project) return [];
++    const reason = receipt.manifestSha256 !== manifest ? "manifest" : receipt.lockSha256 !== lock ? "lock" : receipt.host !== host ? "host" : path !== plan.directory ? "place" : existsSync(pythonEnvironmentInterpreterV1(plan)) ? null : "interpreter";
++    return reason === null ? [] : [{path, reason}];
++  });
++  return rejected.length === 0 ? null : {directory: plan.directory, rejected};
++}
++
+ /** 🐍️ Whether the checkout declares a locked Python environment that is not synchronized yet: the one state in which `repo dependencies ensure` and `sync --all` also run `uv sync`, so every test run finds its `SEMIO_PYTHON`. */
+ export function pythonEnvironmentMissingV1(workspace: string): boolean {
+   return existsSync(join(workspace, "pyproject.toml")) && existsSync(join(workspace, "uv.lock")) && provisionedPythonV1(workspace, "workspace", false) === null;
+--- a/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🧰️toolchains/🟦️.ts
+@@ -35,6 +35,7 @@
+   requireToolchainKeyV1,
+   recordToolchainKeyV1,
+   provisionedPythonV1,
++  pythonEnvironmentDiagnosisV1,
+   pythonEnvironmentMissingV1,
+   dotnetGlobalJsonV1,
+   dotnetDirectoryBuildPropsV1,
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🐍️environment/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🐍️environment/🟦️.ts
+@@ -2,7 +2,7 @@
+ import {existsSync} from "node:fs";
+ import {isAbsolute} from "node:path";
+ import {noticeLanguagesV1} from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+-import {provisionedPythonV1} from "../../../🏗️build/🧰️toolchains/🟦️.ts";
++import {pythonEnvironmentDiagnosisV1, provisionedPythonV1} from "../../../🏗️build/🧰️toolchains/🟦️.ts";
+ import {toolRootV1} from "../../../🧰️tools/🔎️resolve/🟦️.ts";
+ import protocol from "./🔣️.json" with {type: "json"};
+ 
+@@ -38,8 +38,15 @@
+   return null;
+ }
+ 
++/** 🩺️ The reason when nothing is provisioned but environments lie on the disk: where the finder looked, and each one it does not take with why; `null` when there is none to name. */
++export function rejectedTestPythonV1(diagnosis: ReturnType<typeof pythonEnvironmentDiagnosisV1>): Readonly<{en: string; de: string}> | null {
++  if (diagnosis === null) return null;
++  const say = (language: "en" | "de") => [text(language, "absent", {directory: diagnosis.directory}), ...diagnosis.rejected.map(row => text(language, "rejected", {path: row.path, reason: text(language, `rejected-${row.reason}` as keyof typeof protocol.messages)}))].join("; ");
++  return Object.freeze({en: say("en"), de: say("de")});
++}
++
+ /** 🧭️ The one test Python of this checkout: the binding the runner hands over (`SEMIO_TEST_PYTHON_BINARY`), else the synchronized environment of the lock (`SEMIO_PYTHON`, then the one `repo dependencies sync --all` provisions for the checkout `root`, never a parent folder of it); each is probed for the pinned packages and the first that passes wins. No other interpreter is ever looked for: not the `PATH`, not a launcher, not a bare managed interpreter, so an oracle never runs on a Python that merely happens to be there. */
+-export function resolveTestPythonV1(root: string = toolRootV1(import.meta.dirname), environment: Readonly<Record<string, string | undefined>> = process.env, port: TestPythonPortV1 = systemPort, provisioned: (root: string) => string | null = checkout => provisionedPythonV1(checkout, "workspace", false)): TestPythonOutcomeV1 {
++export function resolveTestPythonV1(root: string = toolRootV1(import.meta.dirname), environment: Readonly<Record<string, string | undefined>> = process.env, port: TestPythonPortV1 = systemPort, provisioned: (root: string) => string | null = checkout => provisionedPythonV1(checkout, "workspace", false), diagnosed: (root: string) => ReturnType<typeof pythonEnvironmentDiagnosisV1> = checkout => pythonEnvironmentDiagnosisV1(checkout)): TestPythonOutcomeV1 {
+   const declared = [environment[protocol.variables.binding], environment[protocol.variables.synchronized], provisioned(root) ?? undefined].filter((path): path is string => path !== undefined && path !== "" && isAbsolute(path));
+   const tried: string[] = [];
+   let problem: Readonly<{en: string; de: string}> | null = null;
+@@ -49,7 +56,7 @@
+     problem = probeTestPythonV1(path, port);
+     if (problem === null) return Object.freeze({path, tried, problem: null});
+   }
+-  return Object.freeze({path: null, tried, problem: problem ?? Object.freeze({en: text("en", "none"), de: text("de", "none")})});
++  return Object.freeze({path: null, tried, problem: problem ?? rejectedTestPythonV1(diagnosed(root)) ?? Object.freeze({en: text("en", "none"), de: text("de", "none")})});
+ }
+ 
+ /** 🗣️ The refusal in the language the language protocol chooses, one line per declared language when it chooses none. */
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🐍️environment/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🐍️environment/🔣️.json
+@@ -38,6 +38,34 @@
+       "en": "no interpreter is provisioned for this checkout",
+       "de": "für diesen Checkout ist kein Interpreter bereitgestellt"
+     },
++    "absent": {
++      "en": "no interpreter at {directory}",
++      "de": "kein Interpreter unter {directory}"
++    },
++    "rejected": {
++      "en": "{path} was rejected: {reason}",
++      "de": "{path} wurde abgelehnt: {reason}"
++    },
++    "rejected-manifest": {
++      "en": "it was built from another pyproject.toml",
++      "de": "sie wurde aus einer anderen pyproject.toml gebaut"
++    },
++    "rejected-lock": {
++      "en": "it was built from another uv.lock",
++      "de": "sie wurde aus einer anderen uv.lock gebaut"
++    },
++    "rejected-host": {
++      "en": "it was built on another platform",
++      "de": "sie wurde auf einer anderen Plattform gebaut"
++    },
++    "rejected-place": {
++      "en": "it matches this lock but lies where this checkout no longer keeps environments; `repo dependencies sync` builds it at the new place from the cache on this disk, without fetching",
++      "de": "sie passt zu dieser Sperre, liegt aber an einem Ort, an dem dieser Checkout keine Umgebungen mehr führt; `repo dependencies sync` baut sie ohne Herunterladen aus dem Zwischenspeicher dieser Festplatte am neuen Ort"
++    },
++    "rejected-interpreter": {
++      "en": "its interpreter is gone",
++      "de": "ihr Interpreter fehlt"
++    },
+     "start": {
+       "en": "{path} does not start",
+       "de": "{path} startet nicht"
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🧪️tests/🐍️environment/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🧪️tests/🐍️environment/🟦️.test.ts
+@@ -48,3 +48,10 @@
+ });
+ 
+ test("the lock file is where the protocol says",()=>{expect(readFileSync(join(root,protocol.lock),"utf8")).toContain('name = "jsonschema"');});
++
++test("an environment on the disk that is not taken is named with its reason in both languages",()=>{
++ const outcome=resolveTestPythonV1("/checkout",{},{exists:()=>false,run:()=>({status:1,stdout:""})},()=>null,()=>({directory:"/c/py/w-1",rejected:[{path:"/c/python/environments/w-2",reason:"place"}]}));
++ expect(outcome.path).toBeNull();
++ expect(describeTestPythonV1(outcome,{SEMIO_LANGUAGE:"en"})).toContain("no interpreter at /c/py/w-1; /c/python/environments/w-2 was rejected: it matches this lock");
++ expect(describeTestPythonV1(outcome,{SEMIO_LANGUAGE:"de"})).toContain("kein Interpreter unter /c/py/w-1; /c/python/environments/w-2 wurde abgelehnt: sie passt zu dieser Sperre");
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️python.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🐍️python.ts
+@@ -20,6 +20,8 @@
+ import readySchema from "./🐍️readiness.schema.json" with {type:"json"};
+ import {pythonReadyWriterV1} from "./🐍️readiness.ts";
+ import {observePythonReadyV1} from "./🐍️observe.ts";
++import {syncFromDiskFirstV1} from "./💽️disk-first.ts";
++import {requireDownloadsV1} from "../../../../🏗️build/📥️downloads/🟦️.ts";
+ 
+ const {maximumInputBytes,chunkBytes}=schema.definitions.Protocol.const;
+ 
+@@ -75,8 +77,8 @@
+   await withRepositoryCacheStoreV1(root,"dependencies",invocation,phase.leaseControl,async(store,storeControl)=>{
+    const actual=nativeCallerPhaseV1(invocation,root,storeControl),host=toolchainHostV1(),selected=pythonEnvironmentV1({project,host,roots:{dependencies:store.root,tools:tools.root},manifestSha256:source.manifest.sha256,lockSha256:source.lock.sha256}),policy=readNativeStorageReservationPolicyV1(store.storage,store.control);
+    requireNativeStoragePathV1(policy.root,selected.directory);const lease=await acquireResourceLease({directory:policy.leaseDirectory,resource:compilerStateResourceV1(join(store.root,"python","projects",project)),mode:"exclusive",signal:actual.leaseControl.signal,control:actual.leaseControl});let failed=false,failure:unknown;
+-   try{requireToolchainKeyV1(selected.directory,selected.identity);const resource=compilerStateResourceV1(join(store.root,"python","projects",project)),proof=captureResourceLeaseWriterProofV1(lease,policy.leaseDirectory,resource,actual.leaseControl),ready=pythonReadyWriterV1({storageRoot:policy.root,directory:selected.directory,project,key:selected.key,leaseDirectory:policy.leaseDirectory,proof,control:actual.leaseControl});await store.recheck();await tools.recheck();await check();if(reuseReady&&await observePythonReadyV1(selected,host,source.manifest.sha256,source.lock.sha256,actual.leaseControl)){await store.recheck();await tools.recheck();await check();}else{const lockText=await source.lockText(sourceObserver(actual.leaseControl));actual.budget();ready.invalidate();const env=Object.freeze({...bounded,...selected.variables,...authority.network.offline?{UV_OFFLINE:"1"}:{}}),child=ownedNativeToolPortV1(env,actual.leaseControl),fleet=fleetUvPortV1(fleetFetchContextV1(env,root),lockText,line=>console.log(line),undefined,env,()=>{actual.budget();actual.leaseControl.signal.throwIfAborted();}),command=selectPackageManagerV1("python").render("sync",{platform:process.platform,settings:{project:selected.root},lists:{groups:selected.groups}});
+-    await actual.advance("native-dependencies:python");try{await fleet.before(env as Record<string,string>);await child.run(command.executable,[...command.arguments],root,actual.leaseControl.signal);actual.budget();await fleet.after(env as Record<string,string>);}finally{await fleet.release();}await store.recheck();await tools.recheck();await check();const executable=join(selected.directory,process.platform==="win32"?"Scripts/python.exe":"bin/python"),version=(await child.capture(executable,["-I","-S","-B","-c","import sys;print('%d.%d.%d' % sys.version_info[:3])"],root,actual.leaseControl.signal)).trim();if(version!==pythonInterpreterV1(selected.series,host).version)throw Error("Pinned Python environment interpreter required");const binary=await observePhysicalFileV1(realpathSync(executable),sourceObserver(actual.leaseControl,readySchema.definitions.Protocol.const.maximumInterpreterBytes));await store.recheck();await tools.recheck();await check();ready.publish({version:1,project,key:selected.key,manifestSha256:source.manifest.sha256,lockSha256:source.lock.sha256,host,interpreterSha256:binary.sha256,interpreterVersion:version});await actual.advance("native-dependencies:python-ready:"+selected.key);}
++   try{requireToolchainKeyV1(selected.directory,selected.identity);const resource=compilerStateResourceV1(join(store.root,"python","projects",project)),proof=captureResourceLeaseWriterProofV1(lease,policy.leaseDirectory,resource,actual.leaseControl),ready=pythonReadyWriterV1({storageRoot:policy.root,directory:selected.directory,project,key:selected.key,leaseDirectory:policy.leaseDirectory,proof,control:actual.leaseControl});await store.recheck();await tools.recheck();await check();if(reuseReady&&await observePythonReadyV1(selected,host,source.manifest.sha256,source.lock.sha256,actual.leaseControl)){await store.recheck();await tools.recheck();await check();}else{const lockText=await source.lockText(sourceObserver(actual.leaseControl));actual.budget();ready.invalidate();const env=Object.freeze({...bounded,...selected.variables,...authority.network.offline?{UV_OFFLINE:"1"}:{}}),command=selectPackageManagerV1("python").render("sync",{platform:process.platform,settings:{project:selected.root},lists:{groups:selected.groups}}),run=(environment:typeof env)=>ownedNativeToolPortV1(environment,actual.leaseControl).run(command.executable,[...command.arguments],root,actual.leaseControl.signal);
++    await actual.advance("native-dependencies:python");await syncFromDiskFirstV1({fromDisk:async()=>{await run(Object.freeze({...env,UV_OFFLINE:"1"}));},aborted:()=>actual.leaseControl.signal.aborted,requireDownloads:()=>requireDownloadsV1([{name:"Python",source:"uv.lock"}],environment),download:async()=>{const fleet=fleetUvPortV1(fleetFetchContextV1(env,root),lockText,line=>console.log(line),undefined,env,()=>{actual.budget();actual.leaseControl.signal.throwIfAborted();});try{await fleet.before(env as Record<string,string>);await run(env);actual.budget();await fleet.after(env as Record<string,string>);}finally{await fleet.release();}}});const child=ownedNativeToolPortV1(env,actual.leaseControl);await store.recheck();await tools.recheck();await check();const executable=join(selected.directory,process.platform==="win32"?"Scripts/python.exe":"bin/python"),version=(await child.capture(executable,["-I","-S","-B","-c","import sys;print('%d.%d.%d' % sys.version_info[:3])"],root,actual.leaseControl.signal)).trim();if(version!==pythonInterpreterV1(selected.series,host).version)throw Error("Pinned Python environment interpreter required");const binary=await observePhysicalFileV1(realpathSync(executable),sourceObserver(actual.leaseControl,readySchema.definitions.Protocol.const.maximumInterpreterBytes));await store.recheck();await tools.recheck();await check();ready.publish({version:1,project,key:selected.key,manifestSha256:source.manifest.sha256,lockSha256:source.lock.sha256,host,interpreterSha256:binary.sha256,interpreterVersion:version});await actual.advance("native-dependencies:python-ready:"+selected.key);}
+     recordToolchainKeyV1(selected.directory,selected.identity);
+    }catch(error){failed=true;failure=error;}
+    if(failed&&!actual.leaseControl.signal.aborted)try{await store.recheck();await tools.recheck();await check();}catch(error){if(!Object.is(failure,error))failure=new AggregateError([failure,error],"Python synchronization and final source check failed");}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🟦️.ts
+@@ -58,7 +58,9 @@
+     ensure=true;
+     return;
+    }
+-   (await import("../../📥️downloads/🟦️.ts")).requireDownloadsV1([{name:"JavaScript",source:"bun.lock"},{name:"Python",source:"uv.lock"}]);
++   const downloads=await import("../../📥️downloads/🟦️.ts"),diskFirst=mode!=="lock"&&downloads.downloadsOffV1()&&pythonSyncDueV1(mode,selection,pythonEnvironmentMissingV1(root));
++   if(diskFirst)await new NativeDependenciesScript(root,root,invocation).run(["python"]);
++   downloads.requireDownloadsV1([{name:"JavaScript",source:"bun.lock"},{name:"Python",source:"uv.lock"}]);
+    await new(mode==="lock"?RefreshLockScript:SyncScript)(root,root,invocation).run(selection.kind==="all"?["--all"]:selection.kind==="scope"?["--scope",selection.owner]:selection.owners.flatMap(owner=>["--scope",owner]));
+    if(pythonSyncDueV1(mode,selection,pythonEnvironmentMissingV1(root)))await new NativeDependenciesScript(root,root,invocation).run(["python"]);
+   });}catch(error){
+@@ -73,7 +75,7 @@
+     const{withBuildCapacityV1,requireRanHereV1}=await import("../../🌡️host-capacity/🟦️.ts");
+     requireRanHereV1(await withBuildCapacityV1(["dependencies","ensure"],process.env,run,{control:phase,admitDeferred:true,cwd:root,repositoryRoot:root}));
+    },
+-   ()=>withCommand(async({invocation},actual)=>{(await import("../../📥️downloads/🟦️.ts")).requireDownloadsV1([{name:"Python",source:"uv.lock"}]);await new NativeDependenciesScript(root,root,invocation).runWithControl(["python"],actual,true);}),
++   ()=>withCommand(async({invocation},actual)=>{await new NativeDependenciesScript(root,root,invocation).runWithControl(["python"],actual,true);}),
+   );
+   if(ensure){const{currentDependencyStampV1,sealDependencyStampV1}=await import("../../../🎛️commands/🗂️registry/🥾️provision/🧷️stamp/🟦️.ts"),current=currentDependencyStampV1(root);if(current)await sealDependencyStampV1(root,current.key);}
+  });
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/💽️disk-first.ts
+@@ -0,0 +1,8 @@
++/** 💽️ Synchronizes from what is on the disk and fetches only what the disk cannot supply: the offline attempt first, then, only when it fails, the download consent and the online attempt. An aborted attempt is never retried. Answers which of the two served.
++ * @see ./🧪️tests/💽️disk-first/🟦️.ts */
++export async function syncFromDiskFirstV1(ports:Readonly<{fromDisk():Promise<void>;aborted():boolean;requireDownloads():void;download():Promise<void>}>):Promise<"disk"|"download">{
++ try{await ports.fromDisk();return "disk";}catch(error){if(ports.aborted())throw error;}
++ ports.requireDownloads();
++ await ports.download();
++ return "download";
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🧪️tests/💽️disk-first/🟦️.ts
+@@ -0,0 +1,22 @@
++/** 💽️ Contract: a synchronization is served from the disk whenever the disk can serve it and downloads only otherwise and with consent; SQLite states the same table.
++ * @see ../../💽️disk-first.ts */
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {syncFromDiskFirstV1} from "../../💽️disk-first.ts";
++import cases from "./🔣️.json" with {type:"json"};
++
++test("every case takes the steps and gives the answer of the independent table",async()=>{
++ using oracle=new Database(":memory:");
++ const expected=oracle.query("select case when ?1 then 'disk' when ?3 then 'failed' when ?2 then 'refused' else 'download' end as answer");
++ for(const row of cases){
++  const steps:string[]=[];
++  const answer=await syncFromDiskFirstV1({
++   fromDisk:async()=>{steps.push("disk");if(!row.disk)throw Error("not on disk");},
++   aborted:()=>row.aborted,
++   requireDownloads:()=>{steps.push("consent");if(row.offline)throw Error("refused");},
++   download:async()=>{steps.push("download");},
++  }).catch((error:Error)=>error.message==="refused"?"refused":"failed");
++  expect((expected.get(Number(row.disk),Number(row.offline),Number(row.aborted)) as {answer:string}).answer,row.name).toBe(row.answer);
++  expect([answer,steps],row.name).toEqual([row.answer,row.steps]);
++ }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/🧪️tests/💽️disk-first/🔣️.json
+@@ -0,0 +1,7 @@
++[
++ {"name": "the disk suffices", "disk": true, "offline": false, "aborted": false, "steps": ["disk"], "answer": "disk"},
++ {"name": "the disk suffices while downloads are off", "disk": true, "offline": true, "aborted": false, "steps": ["disk"], "answer": "disk"},
++ {"name": "the disk lacks something", "disk": false, "offline": false, "aborted": false, "steps": ["disk", "consent", "download"], "answer": "download"},
++ {"name": "the disk lacks something while downloads are off", "disk": false, "offline": true, "aborted": false, "steps": ["disk", "consent"], "answer": "refused"},
++ {"name": "a cancelled attempt is not retried", "disk": false, "offline": false, "aborted": true, "steps": ["disk"], "answer": "failed"}
++]
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🩺️diagnosis/🟦️.ts
+@@ -0,0 +1,38 @@
++/** 🩺️ Contract: the diagnosis of a checkout without an interpreter names every synchronized environment of the project that the finder does not take and why; an independent Python model of the same table agrees.
++ * @see ../../🟦️.ts */
++import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {createHash} from "node:crypto";
++import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {pythonEnvironmentDiagnosisV1,pythonEnvironmentInterpreterV1,pythonEnvironmentOfProjectV1,toolchainHostV1} from "../../🟦️.ts";
++import cases from "./🔣️.json" with {type:"json"};
++
++const sandbox=realpathSync(mkdtempSync(join(tmpdir(),"python-diagnosis-")));
++afterAll(()=>{rmSync(sandbox,{recursive:true,force:true});});
++const digest=(path:string)=>createHash("sha256").update(readFileSync(path)).digest("hex");
++
++test("every environment on the disk is named with the first thing that separates it, as an independent model names it",()=>{
++ cases.forEach((row,at)=>{
++  const workspace=join(sandbox,String(at)),roots={dependencies:join(workspace,"d"),tools:join(workspace,"t")};
++  mkdirSync(workspace,{recursive:true});writeFileSync(join(workspace,"pyproject.toml"),"[project]\n");writeFileSync(join(workspace,"uv.lock"),"version = 1\n");
++  const plan=pythonEnvironmentOfProjectV1(workspace,"workspace",roots),directory=row.at===null?plan.directory:join(roots.dependencies,...row.at.split("/"));
++  const receipt={project:"workspace",manifestSha256:digest(join(workspace,"pyproject.toml")),lockSha256:digest(join(workspace,"uv.lock")),host:toolchainHostV1(),...row.receipt};
++  mkdirSync(directory,{recursive:true});writeFileSync(join(directory,".semio-ready.json"),JSON.stringify(receipt));
++  if("interpreter" in row){const interpreter=pythonEnvironmentInterpreterV1(plan);mkdirSync(dirname(interpreter),{recursive:true});writeFileSync(interpreter,"");}
++  const oracle=spawnSync("python3",["-I","-c",`import json,sys
++v=json.load(sys.stdin);r=v["receipt"];w=v["wanted"]
++if r["project"]!=w["project"]: print("null");sys.exit()
++for key,name in (("manifestSha256","manifest"),("lockSha256","lock"),("host","host")):
++  if r[key]!=w[key]: print(json.dumps(name));sys.exit()
++print(json.dumps("place" if v["path"]!=v["expected"] else (None if v["interpreter"] else "interpreter")))`],{input:JSON.stringify({receipt,wanted:{project:"workspace",manifestSha256:digest(join(workspace,"pyproject.toml")),lockSha256:digest(join(workspace,"uv.lock")),host:toolchainHostV1()},path:directory,expected:plan.directory,interpreter:"interpreter" in row}),encoding:"utf8"});
++  expect(oracle.status,oracle.stderr).toBe(0);
++  expect(JSON.parse(oracle.stdout),row.name).toBe(row.reason);
++  expect(pythonEnvironmentDiagnosisV1(workspace,"workspace",roots),row.name).toEqual(row.reason===null?null:{directory:plan.directory,rejected:[{path:directory,reason:row.reason as never}]});
++ });
++});
++
++test("a checkout without a locked project has nothing to diagnose",()=>{
++ expect(pythonEnvironmentDiagnosisV1(join(sandbox,"none"))).toBeNull();
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧪️tests/🩺️diagnosis/🔣️.json
+@@ -0,0 +1,9 @@
++[
++ {"name": "an environment of the same lock at a place this checkout no longer uses", "at": "python/environments/workspace-old", "receipt": {}, "reason": "place"},
++ {"name": "another manifest", "at": "py/workspace-a", "receipt": {"manifestSha256": "0"}, "reason": "manifest"},
++ {"name": "another lock", "at": "py/workspace-b", "receipt": {"lockSha256": "0"}, "reason": "lock"},
++ {"name": "another platform", "at": "py/workspace-c", "receipt": {"host": "other"}, "reason": "host"},
++ {"name": "the asked directory without its interpreter", "at": null, "receipt": {}, "reason": "interpreter"},
++ {"name": "the asked directory with its interpreter", "at": null, "receipt": {}, "interpreter": true, "reason": null},
++ {"name": "an environment of another project", "at": "py/other-a", "receipt": {"project": "ui-styling"}, "reason": null}
++]

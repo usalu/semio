@@ -5,7 +5,7 @@ use crate::editor::shooting::modes::edit::windows::scene::options;
 use crate::editor::shooting::ui_helpers_and_io::{gumball_pivot, standard_view_args, CAMERA_POSED, SHOOTING_ASSET_GRANULARITY, SHOOTING_INTERACTION_DOMAIN};
 use crate::editor::shooting::terminology::ShootingLabels;
 use crate::editor::shooting::transient::{layers_token, ShootingModelLayers, ShootingTransient};
-use crate::standards::v1::subsets::any::io::text::snapshot::{shooting_asset_mesh_id, shooting_environment_json, shooting_frame_json, shooting_model_framing_revision, shooting_scene_camera_json};
+use crate::standards::v1::subsets::any::io::text::snapshot::{shooting_asset_mesh_id, shooting_environment_json, shooting_frame_json, shooting_model_framing_revision, shooting_scene_camera_json, shooting_shot_assets};
 use crate::{shooting_asset_scale, ShootingAsset, ShootingShot, ShootingSnapshot};
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::{parse, Value};
@@ -26,7 +26,7 @@ use semio_plugin::WindowMeasure;
 use semio_plugin::WindowOptions;
 use semio_plugin::World3dScene;
 use semio_plugin::WorldSunConfig;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 fn vec3(v: [f64; 3]) -> Value {
     Value::from(v.iter().map(|c| Value::from(*c)).collect::<Vec<Value>>())
@@ -177,24 +177,30 @@ pub fn engagement(snapshot: &ShootingSnapshot, labels: &ShootingLabels) -> Windo
 
 //#region 🔖️Render
 /// ✂️ The active shot's cut plane as both World3d hosts show it: the removed half clipped and the cut capped.
-fn section_options(shot: &ShootingShot) -> Option<World3dModellingOptions> {
+pub(crate) fn section_options(shot: &ShootingShot) -> Option<World3dModellingOptions> {
     let section = shot.section.as_ref()?;
-    Some(World3dModellingOptions { section: Some(World3dSection::new(section.origin, section.normal).capped(World3dTone::Neutral)), ..Default::default() })
+    Some(World3dModellingOptions { section: Some(World3dSection::new(section.origin, section.normal).capped(World3dTone::Neutral).capped_color(section.world3d_fill().as_deref())), ..Default::default() })
 }
 
 /// 👁️ The assets the scene shows: the active one, which the drawing shows, and with it the picked ones. Every other
 /// asset is left out, so that the fit of the scene and the drawing frame the same model.
 pub fn shown_assets<'a>(snapshot: &'a ShootingSnapshot, selected: &[String]) -> Vec<&'a ShootingAsset> {
     let active = crate::active_asset(snapshot).map(|asset| asset.id.as_str());
-    snapshot.assets.iter().filter(|asset| active == Some(asset.id.as_str()) || (selected.contains(&asset.id))).collect()
+    let contributors = crate::active_shot(snapshot).and_then(|shot| shot.sources.as_deref()).unwrap_or_default();
+    let contributors: HashSet<_> = contributors.iter().map(|source| source.asset_id.as_str()).collect();
+    snapshot.assets.iter().filter(|asset| active == Some(asset.id.as_str()) || selected.contains(&asset.id) || contributors.contains(asset.id.as_str())).collect()
 }
 
 /// 🕹️ Hover is the framework-owned `"assets"` interaction domain's, so `hovered` is always `false`.
-fn world_instances_json(snapshot: &ShootingSnapshot, selected: &[String]) -> String {
+pub fn world_instances_json(snapshot: &ShootingSnapshot, selected: &[String]) -> String {
+    let sources: HashMap<_, _> = crate::active_shot(snapshot).and_then(|shot| shot.sources.as_deref()).unwrap_or_default().iter().map(|source| (source.asset_id.as_str(), source)).collect();
     let instances: Vec<Value> = shown_assets(snapshot, selected)
         .into_iter()
         .map(|asset| {
             let marked = selected.contains(&asset.id);
+            let source = sources.get(asset.id.as_str());
+            let cutter = source.is_some_and(|source| source.role.as_deref() == Some("cutter"));
+            let opacity = if cutter { 0.35 } else { source.and_then(|source| source.opacity).unwrap_or(1.0) };
             let mesh_id = shooting_asset_mesh_id(asset);
             json!({
                 "id": asset.id.as_str(),
@@ -209,6 +215,8 @@ fn world_instances_json(snapshot: &ShootingSnapshot, selected: &[String]) -> Str
                 "label": asset.name.as_str(),
                 "color": if marked { "#9aa0ab" } else { "#6b7280" },
                 "selected": marked,
+                "highlighted": cutter,
+                "opacity": opacity,
                 "hovered": false,
             })
         })
@@ -254,10 +262,13 @@ pub fn world_selection_json(snapshot: &ShootingSnapshot, active_utility: &str, s
     value.to_string()
 }
 
-/// 🔑️ The framing the scene window owes: it changes with the active model, so opening a document or activating an
-/// asset frames it, and with every explicit request; unrelated edits and the user's own camera moves keep it.
-fn framing_revision(snapshot: &ShootingSnapshot, cfg: &ShootingConfig) -> u32 {
-    shooting_model_framing_revision(snapshot).wrapping_add(cfg.fit_revision & !CAMERA_POSED)
+/// 🔑️ Frames the active model or explicit shot contributors, and changes on an explicit fit request.
+pub fn framing_revision(snapshot: &ShootingSnapshot, cfg: &ShootingConfig) -> u32 {
+    let revision = match crate::active_shot(snapshot) {
+        Some(shot) if shot.sources.is_some() => shooting_shot_assets(snapshot, shot).unwrap_or_default().iter().flat_map(|model| model.asset.id.bytes().chain([0]).chain(model.asset.url.bytes()).chain([0])).fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)),
+        _ => shooting_model_framing_revision(snapshot),
+    };
+    revision.wrapping_add(cfg.fit_revision & !CAMERA_POSED)
 }
 
 fn shooting_fit_json(snapshot: &ShootingSnapshot, cfg: &ShootingConfig) -> String {

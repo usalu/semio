@@ -19,6 +19,8 @@ pub mod change_anchor_tendon_yield_force;
 pub mod change_anchor_min_free_length;
 #[path = "../⚓️change-anchor-test-factor/🦀️.rs"]
 pub mod change_anchor_test_factor;
+#[path = "../⚓️change-anchor-spacing/🦀️.rs"]
+pub mod change_anchor_spacing;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -39,5 +41,6 @@ pub enum AnchorProofMutation {
     ChangeAnchorTendonYieldForce(change_anchor_tendon_yield_force::ChangeAnchorTendonYieldForce),
     ChangeAnchorMinFreeLength(change_anchor_min_free_length::ChangeAnchorMinFreeLength),
     ChangeAnchorTestFactor(change_anchor_test_factor::ChangeAnchorTestFactor),
+    ChangeAnchorSpacing(change_anchor_spacing::ChangeAnchorSpacing),
 }
 //#endregion 🔖️Group

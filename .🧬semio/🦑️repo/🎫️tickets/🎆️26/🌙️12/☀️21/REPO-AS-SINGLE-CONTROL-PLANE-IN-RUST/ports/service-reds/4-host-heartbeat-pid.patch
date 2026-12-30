@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/🟦️.ts
+@@ -208,7 +208,7 @@
+  test("the phase counters a worker reports reach the heartbeat of its pool as detail",async()=>{
+   const pool=createSlicePoolV1({workerUrl:slow,maximum:1,heartbeatMilliseconds:100}),details:any[]=[],root=workspace("w-detail");
+   await pool.run({root,graphText,busyMilliseconds:600,reportPhase:"verification"},{onProgress:(_ms:number,detail:any)=>{if(detail)details.push(detail);}});
+-  expect(details.length).toBeGreaterThan(0);expect(details[0]).toEqual({phase:"verification",done:7,total:9});
++  expect(details.length).toBeGreaterThan(0);expect(details[0]).toEqual({phase:"verification",done:7,total:9,workerPid:expect.any(Number)});expect(details[0].workerPid).toBeGreaterThan(0);
+  });
+  test("at most the maximum run at once, different loads of one root run one after the other, identical loads of one root share one worker, a queued load can be cancelled and a failing worker rejects",async()=>{
+   const pool=createSlicePoolV1({workerUrl:slow,maximum:2,heartbeatMilliseconds:1000}),a=workspace("w-pa"),b=workspace("w-pb"),c=workspace("w-pc");

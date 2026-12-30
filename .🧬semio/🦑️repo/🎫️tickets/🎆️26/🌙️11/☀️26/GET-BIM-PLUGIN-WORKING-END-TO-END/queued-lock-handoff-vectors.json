@@ -1,0 +1,67 @@
+{
+  "token": "1234567890abcdef1234",
+  "default": {
+    "version": 1,
+    "token": "1234567890abcdef1234",
+    "source": "ae",
+    "output": "ael",
+    "planPin": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "closure": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  "cases": [
+    {
+      "valid": true,
+      "changes": {}
+    },
+    {
+      "valid": false,
+      "changes": {
+        "version": 2
+      }
+    },
+    {
+      "valid": false,
+      "changes": {
+        "token": "1234567890abcdef1235"
+      }
+    },
+    {
+      "valid": false,
+      "changes": {
+        "source": "../ae"
+      }
+    },
+    {
+      "valid": false,
+      "changes": {
+        "output": "ae"
+      }
+    },
+    {
+      "valid": false,
+      "changes": {
+        "output": "/tmp/held"
+      }
+    },
+    {
+      "valid": false,
+      "changes": {
+        "closure": ""
+      }
+    },
+    {
+      "valid": false,
+      "changes": {
+        "planPin": 123
+      }
+    },
+    {
+      "valid": false,
+      "changes": {
+        "command": [
+          "sh"
+        ]
+      }
+    }
+  ]
+}

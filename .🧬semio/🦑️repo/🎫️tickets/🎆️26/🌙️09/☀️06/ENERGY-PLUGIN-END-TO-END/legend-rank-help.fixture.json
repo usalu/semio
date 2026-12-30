@@ -1,0 +1,19 @@
+{
+  "id": "energy.model.3d.legend.rank-help",
+  "en": "Colours rank the run’s surfaces; equal colour steps do not mean equal energy differences. The endpoints show the smallest and largest values.",
+  "de": "Die Farben ordnen die Flächen des Laufs nach Rang; gleiche Farbschritte bedeuten keine gleichen Energieunterschiede. Die Endpunkte zeigen den kleinsten und größten Wert.",
+  "values": [
+    0,
+    1,
+    1,
+    4,
+    100
+  ],
+  "bands": [
+    0,
+    2,
+    2,
+    5,
+    7
+  ]
+}

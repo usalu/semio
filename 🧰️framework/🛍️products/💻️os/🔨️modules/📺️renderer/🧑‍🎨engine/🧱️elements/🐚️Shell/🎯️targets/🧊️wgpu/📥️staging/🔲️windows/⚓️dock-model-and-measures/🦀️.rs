@@ -163,7 +163,7 @@ impl WindowState {
     /// 🎬️ Installs one canonical engagements section and retires its transport lease before the
     /// shell republishes Actions/Search bodies. A malformed payload reports a fault and preserves
     /// the last valid snapshot.
-    pub fn install_window_engagements_section(&mut self, document: UiDocumentLease, faults: &mut Vec<(String, String, semio_renderer_wgpu_program_bridge::ProgramFault)>, docs: &mut DocumentState) -> Result<(), String> {
+    pub fn install_window_engagements_section(&mut self, document: UiDocumentLease, window_ids: &[&str], faults: &mut Vec<(String, String, semio_renderer_wgpu_program_bridge::ProgramFault)>, docs: &mut DocumentState) -> Result<bool, String> {
         let body_key = semio_framework::UiRefreshSection::Engagements.body_key();
         let engagements = semio_renderer_wgpu_program_bridge::window_engagements_from_section(&document);
         docs.retire_one_surface_document(Some(document))?;
@@ -171,30 +171,40 @@ impl WindowState {
             Ok(engagements) => {
                 let current = &self.window_engagements;
                 self.engagement_inputs.retain(|window_id, _| {
+                    if !window_ids.contains(&window_id.as_str()) { return true; }
                     let Some(before) = current.get(window_id) else { return false };
                     let Some(after) = engagements.get(window_id) else { return false };
                     before.session_active.unwrap_or(false) == after.session_active.unwrap_or(false)
                         && matches!((&before.input, &after.input), (Some(previous), Some(next)) if previous.id == next.id)
                 });
-                self.window_engagements = engagements;
+                self.window_engagements.retain(|window_id, _| !window_ids.contains(&window_id.as_str()));
+                self.window_engagements.extend(engagements.into_iter().filter(|(window_id, _)| window_ids.contains(&window_id.as_str())));
+                Ok(true)
             }
-            Err(error) => faults.push((body_key.to_string(), body_key.to_string(), error.into())),
+            Err(error) => {
+                faults.push((body_key.to_string(), body_key.to_string(), error.into()));
+                Ok(false)
+            }
         }
-        Ok(())
     }
 
     /// 🎬️ Reads the canonical reserved engagements surface on either ProgramBridge backend.
-    pub async fn refresh_window_engagements(&mut self, program: &ProgramBridgeEntry, instance_id: u32, view_state: &ViewModel, read_ahead: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>, faults: &mut Vec<(String, String, semio_renderer_wgpu_program_bridge::ProgramFault)>, docs: &mut DocumentState) -> Result<(), String> {
+    pub async fn refresh_window_engagements(&mut self, program: &ProgramBridgeEntry, instance_id: u32, view_state: &ViewModel, read_ahead: Option<Result<UiDocumentLease, semio_renderer_wgpu_program_bridge::ProgramFault>>, faults: &mut Vec<(String, String, semio_renderer_wgpu_program_bridge::ProgramFault)>, docs: &mut DocumentState) -> Result<bool, String> {
         let body_key = semio_framework::UiRefreshSection::Engagements.body_key();
         let section = match read_ahead {
             Some(section) => section,
             None => program.window_engagements_section(instance_id, view_state).await,
         };
         match section {
-            Ok(document) => self.install_window_engagements_section(document, faults, docs)?,
-            Err(error) => faults.push((body_key.to_string(), body_key.to_string(), error.into())),
+            Ok(document) => {
+                let windows: Vec<_> = view_state.window_instances.iter().map(|window| window.id.as_str()).collect();
+                self.install_window_engagements_section(document, &windows, faults, docs)
+            }
+            Err(error) => {
+                faults.push((body_key.to_string(), body_key.to_string(), error.into()));
+                Ok(false)
+            }
         }
-        Ok(())
     }
 
     /// 📏️ Reads the instance's reserved measures surface once per refresh and republishes every live

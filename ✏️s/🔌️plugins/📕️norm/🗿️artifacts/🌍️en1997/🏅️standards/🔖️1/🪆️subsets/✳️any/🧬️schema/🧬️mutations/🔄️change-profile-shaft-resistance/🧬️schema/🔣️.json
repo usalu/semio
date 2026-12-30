@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-profile-shaft-resistance/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-profile-shaft-resistance/schema.json",
   "title": "ChangeProfileShaftResistance",
   "type": "object",
   "additionalProperties": false,
@@ -56,6 +56,7 @@
     },
     "newShaftResistance": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Measured shaft resistance R_s,m",

@@ -1,0 +1,5 @@
+# Viewer preview selection
+
+The shared mounted viewer preview previously took the first selected photo even when the row or photo selection was plural. It now chooses an image or its recorded camera only for one selected row that resolves to exactly one stored row and one selected interaction ID that resolves to exactly one photo in that row. The same check applies before the fallback photo path. Multiple rows continue to show the existing first-object model preview, and photo references remain available without selecting an arbitrary photo view.
+
+The language-neutral fixture covers no selection, model, image, camera, multiple and duplicate rows/photos, and foreign photo selection. A native test drives the actual preview in English and German and distinguishes image, fitted model and photo-camera scene. AJV fixture validation and an independent fast-json-patch expected-result check passed: one test, ten assertions. The native test was authored but not compiled or run because the managed native build is already in progress. This change adds no capture action or renderer authority.

@@ -1,0 +1,44 @@
+[
+  {
+    "source": true,
+    "exact": true,
+    "pristine": true,
+    "allowed": true
+  },
+  {
+    "source": true,
+    "exact": false,
+    "pristine": true,
+    "allowed": true
+  },
+  {
+    "source": true,
+    "exact": true,
+    "pristine": false,
+    "allowed": true
+  },
+  {
+    "source": true,
+    "exact": false,
+    "pristine": false,
+    "allowed": false
+  },
+  {
+    "source": false,
+    "exact": false,
+    "pristine": true,
+    "allowed": false
+  },
+  {
+    "source": false,
+    "exact": true,
+    "pristine": true,
+    "allowed": false
+  },
+  {
+    "source": false,
+    "exact": false,
+    "pristine": false,
+    "allowed": false
+  }
+]

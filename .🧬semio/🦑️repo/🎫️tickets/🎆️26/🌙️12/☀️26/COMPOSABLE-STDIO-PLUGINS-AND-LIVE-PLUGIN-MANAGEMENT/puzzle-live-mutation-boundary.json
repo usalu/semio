@@ -1,0 +1,17 @@
+{
+  "directory": "",
+  "owners": [
+    {
+      "directory": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟢️node/🎮️prepare",
+      "package": "semio-s-artifact-puzzle-2d-node-preparation"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧪️tests/🧬️retained-clone",
+      "package": "semio-s-artifact-puzzle-2d-mutations"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧪️tests/🧬️retained-clone/🧬️core",
+      "package": "semio-s-artifact-puzzle-2d-mutation-core"
+    }
+  ]
+}

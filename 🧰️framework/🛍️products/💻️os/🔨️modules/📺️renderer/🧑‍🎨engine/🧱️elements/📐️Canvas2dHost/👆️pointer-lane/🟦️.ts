@@ -19,11 +19,14 @@ export function modifiersForSelectionMode(modifiers: CanvasInputModifiers | unde
 
 /** 🖱️ One pointer sample: its logical CSS-pixel position, the keys held, and the WORLD position it maps to under the
  * camera at the moment it was sampled — a later camera move never re-maps a sample already taken. */
-export type CanvasPointerSample = readonly [number, number, CanvasInputModifiers, number, number];
+export type CanvasPointerSample = readonly [number, number, CanvasInputModifiers, number, number, number?, number?];
 
 /** ⌨️ Copies keyboard state and the sample's world position (`world`) with the pointer position before dispatch is queued. */
-export function pointerSample(x: number,y: number,modifiers: CanvasInputModifiers|undefined,world: { readonly x: number; readonly y: number }): CanvasPointerSample {
-  return [x,y,{shift:modifiers?.shift??false,ctrl:modifiers?.ctrl??false,meta:modifiers?.meta??false,alt:modifiers?.alt??false,...(modifiers?.space===true?{space:true}:{}),...(modifiers?.pressure===undefined?{}:{pressure:modifiers.pressure}),...(modifiers?.pointerType===undefined?{}:{pointerType:modifiers.pointerType})},world.x,world.y];
+export function pointerSample(x: number,y: number,modifiers: CanvasInputModifiers|undefined,world: { readonly x: number; readonly y: number }, viewport?: { readonly width: number; readonly height: number }): CanvasPointerSample {
+  const held = modifiersForSelectionMode(modifiers, undefined);
+  return viewport
+    ? [x, y, held, world.x, world.y, viewport.width, viewport.height]
+    : [x, y, held, world.x, world.y];
 }
 
 /** ⌨️ What a discrete gesture phase (`begin`/`end`) carries besides its sample: the button that pressed,
@@ -108,7 +111,7 @@ export function keepsGesturePathV1(utility: string | null | undefined): boolean 
  *   - every command carries `worldX`/`worldY` (its sample's world position) and a move its `worldSamples`
  *     (`[x, y][]` beside `samples`), exactly as the wgpu host sends them, so a guest maps a sample to its own
  *     content without knowing the host's camera.
- * `width`/`height` are read at SEND time (`size()`), as the pre-lane commands read `logicalWidth/Height`. */
+ * `width`/`height` accompany each sampled viewport; batches spanning a resize are sent in viewport order. */
 export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, size: () => { readonly width: number; readonly height: number }, keepsPath: () => boolean = () => false): CanvasPointerGestureLane {
   return createGestureSampleLaneV1<CanvasPointerSample, CanvasPointerExtra>({
     send(item) {
@@ -119,10 +122,28 @@ export function createCanvasPointerGestureLane(dispatch: CanvasPointerDispatch, 
           return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, ...(extra.pressure === undefined ? {} : { pressure: extra.pressure }), ...(extra.pointerType === undefined ? {} : { pointerType: extra.pointerType }), ...(extra.ruler === undefined ? {} : { ruler: extra.ruler }) });
         }
         case "live": {
-          const last = item.samples[item.samples.length - 1];
-          if (last === undefined) return undefined;
-          const viewport = size();
-          return dispatch("canvasPointerMove", { x: last[0], y: last[1], worldX: last[3], worldY: last[4], ...last[2], width: viewport.width, height: viewport.height, samples: item.samples.map(([x, y]) => [x, y]), worldSamples: item.samples.map((sample) => [sample[3], sample[4]]), ...(item.samples.some((sample) => sample[2].pressure !== undefined) ? { pressures: item.samples.map((sample) => sample[2].pressure ?? last[2].pressure ?? 0.5) } : {}) });
+          const send = (samples: readonly CanvasPointerSample[]) => {
+            const last = samples[samples.length - 1];
+            const viewport = size();
+            return dispatch("canvasPointerMove", { x: last[0], y: last[1], worldX: last[3], worldY: last[4], ...last[2], width: last[5] ?? viewport.width, height: last[6] ?? viewport.height, samples: samples.map(([x, y]) => [x, y]), worldSamples: samples.map((sample) => [sample[3], sample[4]]), ...(samples.some((sample) => sample[2].pressure !== undefined) ? { pressures: samples.map((sample) => sample[2].pressure ?? last[2].pressure ?? 0.5) } : {}) });
+          };
+          const samples = item.samples;
+          if (samples.length === 0) return undefined;
+          const differs = (a: CanvasPointerSample, b: CanvasPointerSample) => a[5] !== b[5] || a[6] !== b[6];
+          let boundary = 1;
+          while (boundary < samples.length && !differs(samples[0], samples[boundary])) boundary += 1;
+          if (boundary === samples.length) return send(samples);
+          return (async () => {
+            let fault: unknown;
+            let start = 0;
+            while (start < samples.length) {
+              let end = start + 1;
+              while (end < samples.length && !differs(samples[start], samples[end])) end += 1;
+              try { await send(samples.slice(start, end)); } catch (error) { fault ??= error; }
+              start = end;
+            }
+            if (fault !== undefined) throw fault;
+          })();
         }
         case "end": {
           const { sample, extra } = item;

@@ -1,6 +1,6 @@
 """🎯️ The short scan: every source file that a Cargo.toml names (`path` of lib, bin, test, example and bench, and `build`) and that is not on live. Such a gap stops a whole package. Reads only the manifests git knows and those in the journals since, not those of tickets and test data; files below `🤖️generated` are made by the build and are no gap; starts no Cargo.
 
-Usage: python3 -I target-gaps.py ; one line per gap: `<missing file>\t<manifest>`; exit 1 when there are gaps. The full scan is `rust-gaps-on-live.ts`."""
+Usage: python3 -I target-gaps.py ; one line per gap: `<missing file>\t<manifest>`; exit 1 when there are gaps. The full scan is `rust-gaps-on-live.sh`."""
 import glob
 import json
 import os

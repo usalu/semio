@@ -1,0 +1,30 @@
+# BRep typed receiving deadline trace
+
+Read-only source trace; no finite-clock execution was performed. The prior 13.18 ms measurement used the unbounded fixture deadline, so it does not demonstrate production deadline behavior.
+
+* `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/📥️original/🦀️.rs:301–306` yields before entering when `cx.should_yield()` is true. Lines 221 and 226–234 checkpoint between settled binding actions and call Store batches; lines 374–401 use `with_native_receiving_exact_value`, turn primary failure into `OriginalTurnFailure::NativeDecoder`, and retain paid progress.
+* `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/📸️native-snapshot/🫴️receiving/🦀️.rs:226–267` checks between settled local effects/actions, returning a refusal with accumulated progress if the checkpoint refuses.
+* `🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs:382–396` supplies readiness from cancellation and a strided deadline; only an optional interruption witness records which refused. The exact-value path used by BRep does not pass a witness. `🧰️framework/🔨️modules/🌱️value/🛬️decode/🦀️.rs:182` maps false to `ValueRefusalKind::Canceled`, so deadline expiration during the batch follows the failure path, not cooperative pending.
+* `🧰️framework/🔨️modules/🧵️job/🕰️clock-identity-and-budget/🪜️stride/🦀️.rs:20–23,40–76` samples adaptively with a 512 µs target and at most 4096 calls; sampling and indivisible action costs make the time bound cooperative, not hard. Browser timing requires actual worker measurement and is not established by the native fixture.
+
+A discriminating regression should drive the actual original BRep receiver with an injected deterministic clock that advances past a finite deadline after at least one typed action, assert a paid prefix and resumption to equal output, then separately cancel and assert cancellation; run the unchanged finite-stock and paid-close gate. That requires an explicit deadline distinction propagated through the actual scoped receiving path, preserving pending custody and settlement.
+
+The existing `with_native_receiving_exact_interruption` accepts only unit output, whereas this receiver needs a typed `ReceiveScoped` result and scope-funded settlement for generic records (`context/🛬️observed/🦀️.rs:69–83`). A typed scoped API with a witness available during the callback is necessary. A boundary refusal can yield only after the prior effect has settled; blindly converting an arbitrary child cancellation into success could hide partial child work or actual user cancellation. A complete correction must account for deadlines occurring inside a child as well as between children and must preserve exact pending custody. No product change was made.
+
+## Boundary correction and verification
+
+Typed exact receiving now exposes the existing interruption witness during the scoped callback, including scope-funded settlement. Store and BRep consult it only at explicit boundaries following settled effects; a deadline yields the completed prefix, while cancellation and any refusal inside a child retain their existing handling.
+
+The original-stock live-source BRep test with a fixture-driven fake clock expired its 100 µs nested deadline at 200 µs during typed receiving, returned a bounded nonzero paid prefix (observed 12 items / 6768 bytes), resumed the same Source, compared the full demo snapshot, and retired all owners. The two unchanged original cases and this case passed together (20261229T144428953-82815-puxlpl). The actual Context fake-clock witness/next-loan test passed (20261229T144059384Z-32186-lu16h8). The actual Store backing-observed suite passed 10/10 including prefix settlement, resumption, Pending preservation and cancellation (20261229T144523555Z-95763-ecd02n).
+
+The boundary change does not establish a safe yield for an arbitrary in-child deadline: the native slot and allocation paths have their own checkpoints and can propagate cancellation-like refusals. A wall-time quota cannot rule out a deadline crossing inside an indivisible child. That path needs a separately proven continuation/settlement design; no arbitrary cancellation was reclassified.
+
+## Actual Pack child interruption
+
+A ticket-only fake-clock diagnostic forced expiry inside the real generic Pack record child. Before the correction it returned a cancellation failure with a paid 39-item, 43,472-byte retained-capacity prefix; explicitly resuming the same original owner produced the exact snapshot and paid closure (runs 20261229T145117437Z-80154-r9dfyy and 20261229T145157270Z-89620-8qinqd). The real demo did not select the Store explicit nested-action path in that fixture.
+
+The Pack receiver now records only a refusal at the explicit checkpoint before the next action mutates. BRep yields its paid prefix only when that proof, the original deadline witness, and a sole Canceled primary all agree; any additional quote, work, allocation or receipt cause remains a refusal. A fixture-backed real-source test verifies this exact checkpoint, same-origin resumption, full snapshot equality and paid close with original 4096-item / 1 MiB stock. Eight diagnostic child cuts pass (20261229T145546319Z-44515-p5k5u1); the actual-source BRep suite passed 5/5 (20261229T145851089Z-85222-6v4mwv). Actual Pack tests for cancellation, denied admission, resume and allocation failure passed (20261229T150026828Z-8212-d66qb1), and the actual Store suite passed 10/10 with rebuilt Pack (20261229T150056890Z-15228-np3tog).
+
+This corrects the certified pre-action checkpoint; a refusal after a partially mutating child action is not reclassified or claimed resumable.
+
+Before each new scoped Record attempt Store clears the previous checkpoint proof, preventing an unentered later refusal from reusing it. Final reruns after that change passed: actual Pack 2/2 (20261229T150213264Z-39885-huvv8u), actual Store 10/10 (20261229T150229373Z-47626-z9w6hz), and original-stock BRep 5/5 (20261229T150243349Z-54128-3xkv37).

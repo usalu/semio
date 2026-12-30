@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "sources": null,
+      "expected": [
+        "a"
+      ],
+      "highlighted": [],
+      "opacities": [
+        1
+      ]
+    },
+    {
+      "sources": [],
+      "expected": [],
+      "highlighted": [],
+      "opacities": []
+    },
+    {
+      "sources": [
+        {
+          "id": "b",
+          "role": "cutter"
+        },
+        {
+          "id": "a",
+          "role": "subject",
+          "opacity": 0.4
+        }
+      ],
+      "expected": [
+        "b",
+        "a"
+      ],
+      "highlighted": [
+        "b"
+      ],
+      "opacities": [
+        0.35,
+        0.4
+      ]
+    }
+  ]
+}

@@ -6,7 +6,7 @@ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus, design_case::Case
 #[test]
 fn plans_and_installed_seals_are_independent() {
     let entry = Din4108Cases::entries().into_iter().find(|row| row.id == "DINL-05").unwrap();
-    let status = |value| match value { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+    let status = |value: &str| match value { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
     for row in include_str!("🧪️cases.tsv").lines().skip(1) {
         let c: Vec<_> = row.split('\t').collect();
         let mut case = Din4108Cases::new_document_case(&entry, "penetration");

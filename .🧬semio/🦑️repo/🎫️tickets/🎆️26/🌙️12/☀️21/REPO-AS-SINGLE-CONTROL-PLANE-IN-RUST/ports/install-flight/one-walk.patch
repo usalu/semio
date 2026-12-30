@@ -1,0 +1,18 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts
+@@ -8,12 +8,12 @@
+ import{readSealedPointerV1,sealedEntryOfV1,sealedPolicyV1,writeSealedFileV1,type SealedPointerV1,type SealedPolicyV1}from"../../🟦️.ts";
+ import{backgroundPromotionEnvironmentV1}from"../🌡️background/🟦️.ts";
+ 
+-/** 🧩️ The read generation one entry of a publication is captured with: the shared one of the round while the publication runs with the memory of its full size (every entry of the round reads the same moment, so the captures agree), a fresh one while it runs segmented (one entry at a time, the cache of its reads released as soon as it is done, so the footprint follows one entry and not the whole group; the group commit then judges the coherence of the captures as it does after any round).
++/** 🧩️ The read generation one entry of a publication is captured with: the shared one of the round while the publication runs with the memory of its full size (every entry of the round reads the same moment, so the captures agree), while it runs segmented one with file bytes of its own, released as soon as the entry is done, over the same walk (the directories, listings and kinds of the round, so the tree is walked once; the group commit then judges the coherence of the captures as it does after any round).
+  * @see ../../🔁️promoter/🎟️capacity/🟦️.ts */
+ export function entrySessionV1(shared:NxAuthorizerReadSessionV1,due:PublicationDueLikeV1|undefined):Readonly<{session:NxAuthorizerReadSessionV1;release:()=>void}>{
+  if(!publicationSegmentedV1(due))return{session:shared,release:()=>{}};
+- const session=createNxAuthorizerReadSessionV1();
+- return{session,release:()=>{session.files.clear();session.directories.clear();session.listings.clear();session.kinds.clear();}};
++ const session={...createNxAuthorizerReadSessionV1(),directories:shared.directories,listings:shared.listings,kinds:shared.kinds};
++ return{session,release:()=>{session.files.clear();}};
+ }
+ 
+ /** 🧲️ How many group promotions of one worker may be taken for good: the statuses of a promotion that leave a snapshot every command may run (a `drifted-served` answer is a peer's promotion still in flight and is no answer). */

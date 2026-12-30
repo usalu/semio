@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ring",
+    "areaM2",
+    "priorAdjacentProductM2"
+  ],
+  "properties": {
+    "ring": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "number"
+        }
+      }
+    },
+    "areaM2": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "priorAdjacentProductM2": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

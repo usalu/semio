@@ -31,6 +31,7 @@
     },
     "newPinFup": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Pin tensile strength f_up",

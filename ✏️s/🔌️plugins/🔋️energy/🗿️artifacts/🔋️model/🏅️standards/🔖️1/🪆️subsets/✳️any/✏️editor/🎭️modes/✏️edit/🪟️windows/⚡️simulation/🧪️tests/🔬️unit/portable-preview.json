@@ -1,0 +1,19 @@
+{
+  "target": "private-station!s.stdio.epw@energyplus/*",
+  "pin": "example-checkpoint",
+  "source": "LOCATION,Zürich Preview,ZH,CHE,TMY,12345,47.38,8.54,1,408\r\n",
+  "label": {
+    "en": "Location: Zürich Preview",
+    "de": "Standort: Zürich Preview"
+  },
+  "storage": {
+    "included": {
+      "en": "Weather file included in this model",
+      "de": "Wetterdatei ist in diesem Modell enthalten"
+    },
+    "separate": {
+      "en": "Keep the separate weather file to use this model on another device",
+      "de": "Bewahren Sie die separate Wetterdatei auf, um das Modell auf einem anderen Gerät zu nutzen"
+    }
+  }
+}

@@ -31,6 +31,7 @@
     },
     "newPavementThickness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Pavement thickness t_p",

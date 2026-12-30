@@ -7,4 +7,11 @@ message DrawingCanvasWindowTransient {
   uint64 trace_pointer_pending_work = 4;
   string style_clipboard = 5;
   string text_edit = 6;
+  DrawingCanvasViewportMeasurement viewport_measurement = 7;
+  uint64 viewport_sequence = 8;
+}
+message DrawingCanvasViewportMeasurement {
+  double css_width = 1;
+  double css_height = 2;
+  double dpr = 3;
 }

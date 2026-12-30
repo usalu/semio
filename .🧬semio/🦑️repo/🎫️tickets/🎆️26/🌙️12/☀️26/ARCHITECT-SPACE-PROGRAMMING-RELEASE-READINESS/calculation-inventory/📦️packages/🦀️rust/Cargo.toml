@@ -1,0 +1,9 @@
+[package]
+name = "calculation-inventory"
+version = "0.1.0"
+edition = "2021"
+build = false
+
+[lib]
+path = "../../../../../../../../../../✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🦀️.rs"
+test = false

@@ -1,0 +1,32 @@
+[
+  {
+    "event": "Escape",
+    "commit": false,
+    "focus": true,
+    "composing": false
+  },
+  {
+    "event": "Enter",
+    "commit": true,
+    "focus": true,
+    "composing": false
+  },
+  {
+    "event": "blur",
+    "commit": true,
+    "focus": false,
+    "composing": false
+  },
+  {
+    "event": "Enter",
+    "commit": false,
+    "focus": false,
+    "composing": true
+  },
+  {
+    "event": "Escape",
+    "commit": false,
+    "focus": false,
+    "composing": true
+  }
+]

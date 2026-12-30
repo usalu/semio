@@ -1,5 +1,5 @@
 {
-  "dialect": "s.norm.iso16757@1/*",
+  "dialect": "s.norm-product-data.iso16757@1/*",
   "controlledAdmission": {
     "wideListItems": 20000,
     "cancelAfter": 256,
@@ -84,6 +84,30 @@
     "LessThan",
     "GreaterThan",
     "InRange"
+  ],
+  "choiceColumns": [
+    ["iso16757_document", "edition_profile"],
+    ["iso16757_document", "part_number_kind"],
+    ["iso16757_document", "exchange_process"],
+    ["iso16757_catalogue_value", "kind"],
+    ["iso16757_catalogue_value", "null_state"],
+    ["iso16757_property_definition", "property_kind"],
+    ["iso16757_dictionary_subject", "lane"],
+    ["iso16757_dictionary_subject", "subject_kind"],
+    ["iso16757_dictionary_relationship", "relationship_kind"],
+    ["iso16757_dictionary_property", "property_kind"],
+    ["iso16757_geometry_node", "node_kind"],
+    ["iso16757_geometry_node", "boolean_operator"],
+    ["iso16757_space", "space_kind"],
+    ["iso16757_selection_constraint", "operator"],
+    ["iso16757_extension_value", "kind"],
+    ["iso16757_product_type5", "result"],
+    ["iso16757_variant_type5", "result"]
+  ],
+  "booleanColumns": [
+    ["iso16757_catalogue_value", "boolean_value"],
+    ["iso16757_accessory", "required"],
+    ["iso16757_extension_value", "boolean_value"]
   ],
   "nullChoices": [
     "Unavailable",

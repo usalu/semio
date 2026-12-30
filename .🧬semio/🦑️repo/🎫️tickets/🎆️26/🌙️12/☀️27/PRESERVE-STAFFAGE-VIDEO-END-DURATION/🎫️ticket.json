@@ -1,0 +1,48 @@
+{
+  "title": "Preserve Staffage video end duration",
+  "emoji": "🎞️",
+  "status": "closed",
+  "description": "Fix reproducible real-browser Staffage animation downloads that stop at the timestamp of the last rendered frame and omit its intended hold. Validate real MP4 and WebM files with a two-asset scene and their one-frame and multi-frame durations where supported.",
+  "summary": "Preserved the last scheduled picture interval in browser MP4 recordings and hardened canvas recording cleanup. Independent decoder checks passed for single and multi-frame fixtures and for the composed 1-second and 2-second Staffage scene across MP4, WebM and PNG sequence.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:11:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Fix reproducible real-browser Staffage animation downloads that stop at the timestamp of the last rendered frame and omit its intended hold. Validate real MP4 and WebM files with a two-asset scene and their one-frame and multi-frame durations where supported."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:18:43",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Preserved the last scheduled picture interval in browser MP4 recordings and hardened canvas recording cleanup. Independent decoder checks passed for single and multi-frame fixtures and for the composed 1-second and 2-second Staffage scene across MP4, WebM and PNG sequence.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🖌️raster/🎥️video/🌐️recording/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎥️video/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🖼️raster/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-VIDEO-END-DURATION/duration.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-VIDEO-END-DURATION/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-VIDEO-END-DURATION/📝️verification.md"
+        }
+      ]
+    }
+  ]
+}

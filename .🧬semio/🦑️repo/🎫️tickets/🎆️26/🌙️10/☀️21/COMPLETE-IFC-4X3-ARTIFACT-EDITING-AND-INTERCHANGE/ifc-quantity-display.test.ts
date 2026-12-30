@@ -1,0 +1,13 @@
+import {expect,test} from 'bun:test';
+import Ajv from 'ajv/dist/2020';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import vectors from './ifc-quantity-display-cases.json';
+import schema from './ifc-quantity-display.schema.json';
+import {displayQuantityDecimal} from './ifc-quantity-display-adapter.ts';
+const Decimal=createRequire(resolve(import.meta.dirname,'🗑️generated/browser-deps/package.json'))('decimal.js');
+test('neutral exact decimal vectors agree with Decimal.js',()=>{expect(new Ajv({strict:true}).compile(schema)(vectors)).toBe(true);for(const row of vectors.cases){const actual=displayQuantityDecimal(row.input);expect(actual).toBe(row.output);const a=new Decimal(row.input),b=new Decimal(actual);expect(a.eq(b)).toBe(true);expect(a.isNeg()).toBe(b.isNeg());}});
+test('malformed and oversized inputs refuse',()=>{for(const text of [...vectors.invalid,'1'.repeat(4097)+'e0','1e'+'9'.repeat(17)])expect(displayQuantityDecimal(text)).toBeUndefined();});
+test('bounded expansion and very long exact coefficient',()=>{const plain=displayQuantityDecimal('1e95')!;expect(plain.length).toBe(96);expect(plain).toBe('1'+'0'.repeat(95));expect(displayQuantityDecimal('1e96')).toBe('1e96');const input='1'+'2'.repeat(4095)+'e-4095',out=displayQuantityDecimal(input)!;expect(out.length).toBeLessThanOrEqual(4115);expect(new Decimal(out).eq(new Decimal(input))).toBe(true);});
+test('signed maximum-width retained input is accepted without expansion',()=>{const input='-'+'2'.repeat(4096)+'e-9007199254740991',output=displayQuantityDecimal(input);expect(output?.length).toBeLessThanOrEqual(4116);expect(output?.startsWith('-2.')).toBe(true);expect(output?.endsWith('e-9007199254736896')).toBe(true)});
+test('independent exact decimals cover varied decimal positions',()=>{for(let i=0;i<500;i++){const digits=String((i+1)*7919)+'00',exponent=(i%241)-120,text=(i%2?'-':'')+digits+'e'+exponent,display=displayQuantityDecimal(text)!;expect(new Decimal(display).eq(new Decimal(text))).toBe(true)}});

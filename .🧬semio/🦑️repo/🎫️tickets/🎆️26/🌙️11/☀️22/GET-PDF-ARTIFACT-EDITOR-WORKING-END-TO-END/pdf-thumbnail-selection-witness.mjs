@@ -1,0 +1,32 @@
+import { readFileSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+const root = new URL('../../../../../../../', import.meta.url);
+const path = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/';
+const source = readFileSync(new URL(path + '🔭️view/🖼️thumbnails/🦀️.rs', root), 'utf8');
+const start = source.indexOf('pub fn render_thumbnail_strip_marked(');
+const end = source.indexOf('pub fn render_thumbnail_strip_reader(', start);
+assert(start >= 0 && end > start);
+const body = source.slice(start, end);
+const rowStart = body.indexOf('let row = semio_ui_contract::tree_item');
+const rowEnd = body.indexOf('if let Some(image)', rowStart);
+assert(rowStart >= 0 && rowEnd > rowStart);
+const row = body.slice(rowStart, rowEnd);
+assert.match(row, /go-to-page/);
+assert.match(row, /if !chosen\.is_empty\(\)/);
+assert.match(row, /held\.contains\(thumbnail\.target\.as_str\(\)\)/);
+assert.match(row, /\.try_label\(UiText::clipped_parts/);
+assert(row.includes('&[&page_label, ": ", &state, &text[page_label.len()..]]'));
+for (const [page, state] of [["Page", "Selected"], ["Seite", "Ausgewählt"]]) {
+  const selected = `${page} 2 / 4 (72x96): ${state}`;
+  const pattern = new RegExp(`^${page} 2 / 4 \\(\\d+x\\d+\\): ${state}$`, "u");
+  assert(pattern.test(selected));
+  assert(!pattern.test(`${selected} unexpected`));
+}
+for (const label of ['Selected', 'Not selected', 'Ausgewählt', 'Nicht ausgewählt']) assert(row.includes('"' + label + '"'));
+assert.doesNotMatch(row, /\.selected\(|\.try_describe\(/);
+const test = readFileSync(new URL(path + '🧪️tests/🔬️unit/🧭️navigation/🦀️.rs', root), 'utf8');
+assert.match(test, /fn thumbnail_rows_announce_each_page_membership\(\)/);
+assert.match(test, /props\.description, None/);
+assert.match(test, /props\.selected, None/);
+assert.match(test, /row\.accessibility\.label/);
+console.log('Selection state uses accessible-only labels when pages are selected; the single-choice flag and visible description are absent.');

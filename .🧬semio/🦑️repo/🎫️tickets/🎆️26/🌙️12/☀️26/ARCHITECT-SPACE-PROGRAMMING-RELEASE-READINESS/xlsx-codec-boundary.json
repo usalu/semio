@@ -1,0 +1,24 @@
+{
+  "entryPoints": [
+    "semio-hub-architect",
+    "semio-s-artifact-architect-program"
+  ],
+  "required": [
+    "semio-s-artifact-stdio-xlsx-base-io",
+    "semio-s-artifact-stdio-xlsx-base-model"
+  ],
+  "excluded": [
+    "semio-s-artifact-stdio-xlsx",
+    "semio-s-artifact-stdio-xlsx-base",
+    "semio-s-artifact-stdio-xlsx-base-viewer",
+    "semio-s-artifact-stdio-xlsx-base-reference-work",
+    "semio-s-artifact-stdio-xlsx-base-workbook-formulas",
+    "semio-s-artifact-stdio-xlsx-base-worksheet-source",
+    "semio-s-artifact-stdio-xlsx-worksheet-pin",
+    "semio-s-artifact-stdio-xlsx-strict",
+    "semio-s-artifact-stdio-xlsx-transitional",
+    "semio-s-artifact-stdio-xlsx-base-mutations",
+    "semio-s-artifact-stdio-xlsx-base-inferences",
+    "semio-s-artifact-stdio-xlsx-base-number-format"
+  ]
+}

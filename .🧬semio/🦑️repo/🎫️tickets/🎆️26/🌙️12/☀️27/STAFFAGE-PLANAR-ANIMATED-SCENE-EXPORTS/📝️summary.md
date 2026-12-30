@@ -1,0 +1,5 @@
+# Planar animated scene exports
+
+The playground can export a selected timeline interval as WebM, MP4 or a PNG sequence ZIP. By default the interval begins at the current playhead; a user can choose an explicit start, end, frame rate and raster resolution. Each scheduled frame uses the same composed drawing, route and phase evaluator as live playback. The exporter measures every sample before rasterization and aligns all frames to one canvas and ground line, with progress and cancellation throughout. The ZIP manifest records absolute timeline sample times. Video uses the browser recorder when it supports the format; MP4 falls back to the existing first-party H.264 PCM encoder. WebM capability is probed and unavailable codecs are disabled.
+
+Four focused tests pass: stable frame and timeline sampling, ZIP reading by fflate, recorder frame ordering and cancellation, and a real MP4 file signature from the first-party fallback. Scoped TypeScript output reports no errors in the new adapter, test or edited playground page; the broader project still has unrelated existing errors. A real Chromium/WebKit recorder check is coordinated with the release integrator.

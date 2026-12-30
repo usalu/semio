@@ -930,6 +930,17 @@
           ]
         },
         {
+          "mutationId": "change-conn-welds-direction",
+          "sourceMutationDirectoryName": "🔗️change-conn-welds-direction",
+          "mutationDirectoryName": "🔗️change-conn-welds-direction",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "change-conn-welds-haz-extent",
           "sourceMutationDirectoryName": "🔗️change-conn-welds-haz-extent",
           "mutationDirectoryName": "🔗️change-conn-welds-haz-extent",
@@ -2824,6 +2835,7 @@
         "change-conn-welds-filler-alloy",
         "change-conn-welds-length",
         "change-conn-welds-beta-w",
+        "change-conn-welds-direction",
         "change-conn-welds-haz-extent",
         "change-conn-action-kind",
         "change-conn-action-category",
@@ -4187,6 +4199,26 @@
             "operation": "change-conn-welds-beta-w",
             "bridgeVersion": 1,
             "variant": "ChangeConnWeldsBetaW"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1999-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-conn-welds-direction",
+          "capability": "en1999-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-conn-welds-direction",
+            "bridgeVersion": 1,
+            "variant": "ChangeConnWeldsDirection"
           },
           "oracleRequirements": [
             {
@@ -8377,6 +8409,26 @@
             "operation": "change-conn-welds-beta-w",
             "bridgeVersion": 1,
             "variant": "ChangeConnWeldsBetaW"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1999-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-conn-welds-direction",
+          "capability": "en1999-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-conn-welds-direction",
+            "bridgeVersion": 1,
+            "variant": "ChangeConnWeldsDirection"
           },
           "oracleRequirements": [
             {

@@ -1,0 +1,18 @@
+{
+  "archive": {
+    "parent_pack": [5, 8],
+    "parent_spr": [3, 5],
+    "members": [{
+      "ordinal": 0,
+      "reference": {"artifact_id": "été", "artifact_kind": "model", "standard": "1", "subset": "*"},
+      "owner": {"parent": {"artifact_id": "building", "artifact_kind": "model", "standard": "1", "subset": "*"}, "slot": "member", "child_id": "été"},
+      "envelope_pack": [1, 2, 3]
+    }]
+  },
+  "cases": [
+    {"change": "none", "equal": true},
+    {"change": "history", "equal": false},
+    {"change": "owner", "equal": false},
+    {"change": "member", "equal": false}
+  ]
+}

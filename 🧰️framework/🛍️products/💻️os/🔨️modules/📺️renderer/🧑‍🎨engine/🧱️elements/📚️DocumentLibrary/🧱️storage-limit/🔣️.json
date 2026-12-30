@@ -18,6 +18,18 @@
       "en": "Export JSON",
       "de": "JSON exportieren"
     },
+    "saveStored": {
+      "en": "Download last saved version",
+      "de": "Letzte gespeicherte Version herunterladen"
+    },
+    "saveStoredPartial": {
+      "en": "The file may be missing some images.",
+      "de": "In der Datei könnten einige Bilder fehlen."
+    },
+    "saveStoredFailed": {
+      "en": "The last saved version could not be downloaded. Your unsaved work is unchanged.",
+      "de": "Die letzte gespeicherte Version konnte nicht heruntergeladen werden. Deine ungespeicherte Arbeit bleibt erhalten."
+    },
     "carryOn": {
       "en": "Go on without saving",
       "de": "Ohne Speichern weiterarbeiten"
@@ -27,8 +39,8 @@
       "de": "Zurück zur gespeicherten Version"
     },
     "lost": {
-      "en": "This step was too large for this preview to save. The changes from it on could not be kept. This is the last saved version.",
-      "de": "Dieser Schritt war zu groß, um in dieser Vorschau gespeichert zu werden. Die Änderungen ab diesem Schritt konnten nicht behalten werden. Das ist die letzte gespeicherte Version."
+      "en": "Some changes to a document could not be restored. They remain on this device and will be tried again when that document is opened.",
+      "de": "Einige Änderungen an einem Dokument konnten nicht wiederhergestellt werden. Sie bleiben auf diesem Gerät und werden beim nächsten Öffnen des Dokuments erneut versucht."
     },
     "understood": {
       "en": "Understood",
@@ -38,9 +50,25 @@
       "en": "The file could not be imported. Nothing was changed.",
       "de": "Die Datei konnte nicht importiert werden. Es wurde nichts geändert."
     },
+    "cleanupFailed": {
+      "en": "Could not discard the unsaved changes. Try again.",
+      "de": "Die ungespeicherten Änderungen konnten nicht verworfen werden. Versuche es erneut."
+    },
     "revertAsk": {
       "en": "Drop everything since the saved version? This cannot be undone.",
       "de": "Alles seit der gespeicherten Version verwerfen? Das lässt sich nicht rückgängig machen."
+    },
+    "saveStored": {
+      "en": "Download the stored file",
+      "de": "Gespeicherte Datei herunterladen"
+    },
+    "saveStoredPartial": {
+      "en": "The stored file was downloaded, but some files could not be read and are missing.",
+      "de": "Die gespeicherte Datei wurde heruntergeladen, aber einige zugehörige Dateien waren nicht lesbar und fehlen."
+    },
+    "saveStoredFailed": {
+      "en": "The stored file could not be downloaded. Try again.",
+      "de": "Die gespeicherte Datei konnte nicht heruntergeladen werden. Versuche es erneut."
     }
   }
 }

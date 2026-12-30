@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { JSDOM } from "jsdom";
+import { waitForBrowserFileV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📄️files/🟦️.ts";
+
+const source = await readFile("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🟦️.tsx", "utf8");
+const start = source.indexOf('  const openFile = () => run('), end = source.indexOf("\n  });", start);
+assert(start >= 0 && end > start);
+const code = source.slice(start, end + "\n  });".length).replaceAll(" as BlobPart", "");
+const make = new Function("run", "files", "text", "library", "props", "File", "isPortableArchiveV1", "waitForBrowserFileV1", code + "\nreturn openFile;");
+const controller = new AbortController(), chosen = Promise.withResolvers<{name:string;bytes:Uint8Array}|null>();
+let imported = 0, closed = false, receivedSignal: AbortSignal | undefined;
+const run = async (_word:unknown, _entry:unknown, task:(signal:AbortSignal,finish:()=>void)=>Promise<void>) => {try{await task(controller.signal,()=>{});}finally{closed=true;}};
+const files = {open: (_description:string, signal:AbortSignal) => {receivedSignal=signal;return chosen.promise;}};
+const library = {open:async()=>{imported++;return "id";},list:async()=>[]};
+const props = {openArchive:async()=>{imported++;},open:async()=>{imported++;}};
+const open = make(run,files,()=>"Drawing",library,props,File,()=>false,waitForBrowserFileV1);
+const dom = new JSDOM('<button>Cancel</button>');
+const button = dom.window.document.querySelector("button")!;
+button.addEventListener("click",()=>controller.abort());
+const pending = open(); assert.equal(receivedSignal,controller.signal); button.click(); await pending;
+assert.equal(closed,true); assert.equal(imported,0);
+chosen.resolve({name:"late",bytes:new Uint8Array([1])}); await Promise.resolve(); await Promise.resolve();
+assert.equal(imported,0); dom.window.close();
+console.log("Library source picker callback cancels before an unsettled picker and ignores a late selection");

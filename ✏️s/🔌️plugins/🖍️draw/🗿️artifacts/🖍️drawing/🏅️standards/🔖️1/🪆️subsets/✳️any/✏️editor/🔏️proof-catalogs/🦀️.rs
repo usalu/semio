@@ -106,7 +106,7 @@ impl DrawingBoundedProofs {
         tools: [
             "replaceDocument", "commitDocument", "loadDocumentJson", "setActiveExample", "setSelectedOpacity", "engagementSubmit",
             "dropLayerKind", "moveLayer", "dropOnLayerTree", "deleteLayer", "duplicateLayer", "toggleLayerVisible", "toggleLayerLocked", "newDrawing", "newDrawingAnswer", "combineBoolean",
-            "patchLayer", "patchLayers", "setCamera", "setCameraZoom", "engagementInput", "editFill", "editPath", "copyStyle", "pasteStyle", "setSnapObjects", "setSnapGrid", "zoomIn", "zoomOut", "zoomActual", "fitArtboard", "fitDrawing", "fitSelection", "setGridVisible", "setRulersVisible", "setGridSpacing", "setToolOption", "setKeepToolActive", "editText", "textEditInput", "textEditCommit", "textEditCancel",
+            "patchLayer", "patchLayers", "setCamera", "setCameraZoom", "engagementInput", "canvasViewport", "editFill", "editPath", "copyStyle", "pasteStyle", "setSnapObjects", "setSnapGrid", "zoomIn", "zoomOut", "zoomActual", "fitArtboard", "fitDrawing", "fitSelection", "setGridVisible", "setRulersVisible", "setGridSpacing", "setToolOption", "setKeepToolActive", "editText", "textEditInput", "textEditCommit", "textEditCancel",
             "deleteSelection",
     "nudgeSelectionLeft", "nudgeSelectionLeftFast", "nudgeSelectionRight", "nudgeSelectionRightFast", "nudgeSelectionUp", "nudgeSelectionUpFast", "nudgeSelectionDown", "nudgeSelectionDownFast", "gestureNext", "gesturePrevious",
         ]

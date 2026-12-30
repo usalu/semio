@@ -12,10 +12,10 @@ import type { AppDefinition, WindowEngagement } from "@semio-tech/framework";
 export type RequestedUtilityLedgerV1 = Map<string, number>;
 
 /** 🎯️ Writes each window's requested utility whose revision is newer than the ledger's; a first sight records the revision without applying it, and a session change resets the ledger. */
-export function applyRequestedUtilitiesV1(ledger: RequestedUtilityLedgerV1, engagements: Readonly<Record<string, WindowEngagement>>, writeUtilityRegister: (windowId: string, utilityId: string | null, expectedGeneration: number | null) => unknown, sessionChanged = false): void {
+export function applyRequestedUtilitiesV1(ledger: RequestedUtilityLedgerV1, engagements: Readonly<Record<string, WindowEngagement | undefined>>, writeUtilityRegister: (windowId: string, utilityId: string | null, expectedGeneration: number | null) => unknown, sessionChanged = false): void {
   if (sessionChanged) ledger.clear();
   for (const [windowId, engagement] of Object.entries(engagements)) {
-    const request = engagement.requestedUtility;
+    const request = engagement?.requestedUtility;
     const revision = request?.revision ?? 0;
     const seen = ledger.get(windowId);
     if (seen === undefined || revision > seen) ledger.set(windowId, revision);
@@ -33,7 +33,9 @@ export function applyProgramUtilitiesV1(cache: UiRefreshCache, app: AppDefinitio
   const live = new Set(liveWindows.map(window => window.id));
   for (const id of ledger.keys()) if (!live.has(id)) ledger.delete(id);
   const local = Object.fromEntries(windows.flatMap(({ id }) => engagements && Object.hasOwn(engagements, id) ? [[id, engagements[id]!] as const] : []));
-  applyRequestedUtilitiesV1(ledger, local, (id, utility, generation) => {
+  if (!engagements) return local;
+  const snapshot = Object.fromEntries(windows.map(({ id }) => [id, Object.hasOwn(local, id) ? local[id] : undefined]));
+  applyRequestedUtilitiesV1(ledger, snapshot, (id, utility, generation) => {
     const instance = windows.find(window => window.id === id);
     const kind = app.windowKinds.find(candidate => candidate.id === instance?.windowKindId);
     if (!kind || (utility && !resolveUtilities(app, kind).some(candidate => candidate.id === utility))) return;

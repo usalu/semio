@@ -28,7 +28,7 @@ fn visit_maps<'a>(root:&'a R,mut visit:impl FnMut(&'a[(String,F)])->Result<(),Va
 impl<'a> Maps<'a>{
  fn new(root:&'a R,native:&mut NativeDecodeControl<'_>,limits:store::sqlite_snapshot::SqliteDatabaseLimits)->Result<Self,ValueError>{
   use store::sqlite_snapshot::{SqliteSnapshotControl,SqliteSnapshotPhase,SqliteSnapshotProgress,transfer};
-  n::check_schema(Vdi3805Snapshot::SQLITE_SCHEMA,30,27,limits)?;let mut count=0usize;visit_maps(root,|map|{count=n::add(count,map.len())?;native.checkpoint()?;Ok(())})?;let mut slots=native.allocate_vec::<MapSlot<'a>>(count)?;
+  n::check_schema(Vdi3805Snapshot::SQLITE_SCHEMA,31,27,limits)?;let mut count=0usize;visit_maps(root,|map|{count=n::add(count,map.len())?;native.checkpoint()?;Ok(())})?;let mut slots=native.allocate_vec::<MapSlot<'a>>(count)?;
   native.scoped_stage(|native|{native.begin_stage(count)?;visit_maps(root,|map|{for index in 0..map.len(){if slots.len()==slots.capacity(){return Err(invalid("VDI paid map frontier exceeds admitted slots"))}slots.push(MapSlot{map,index});native.step()?;}Ok(())})})?;
   let mut progress=|event:SqliteSnapshotProgress|native.scoped_stage(|native|{native.begin_stage(event.total)?;native.advance(event.completed)}).is_ok();let mut control=SqliteSnapshotControl::new(&mut progress,limits);let phase=SqliteSnapshotPhase::DecodeNative;
   transfer::heap_sort(&mut slots,phase,&mut control,|left,right,control|{let order=left.identity().cmp(&right.identity());if !order.is_eq(){return Ok(order)}let order=transfer::compare_text(left.key(),right.key(),phase,control)?;Ok(if order.is_eq(){left.index.cmp(&right.index)}else{order})})?;
@@ -38,6 +38,8 @@ impl<'a> Maps<'a>{
   let identity=map.as_ptr()as usize;let start=self.slots.partition_point(|slot|slot.identity()<identity);let end=self.slots.partition_point(|slot|slot.identity()<=identity);self.slots[start..end].iter().map(|slot|&slot.map[slot.index])
  }
 }
+/// 0️⃣ The stated zeros; a document without any has no slot.
+fn statements(root:&R)->Result<&[F],ValueError>{match root.get(7){None|Some(F::Absent)=>Ok(&[]),Some(value)=>n::list(value)}}
 fn count<'r>(root:&'r R,native:&mut NativeDecodeControl<'_>,maps:&Maps<'r>)->Result<usize,ValueError>{
  let catalog=n::record(n::field(root,0)?)?;let file=n::record(n::field(catalog,0)?)?;let mut rows=n::add(n::add(5,maps.values(extension(n::field(catalog,2)?)?).count())?,maps.values(extension(n::field(file,6)?)?).count())?;
  for p in n::list(n::field(catalog,1)?)?{let p=n::record(p)?;rows=n::add(rows,3)?;for id in[2,6,7]{rows=n::add(rows,n::list(n::field(p,id)?)?.len())?}rows=n::add(rows,maps.values(extension(n::field(p,8)?)?).count())?;
@@ -47,7 +49,7 @@ fn count<'r>(root:&'r R,native:&mut NativeDecodeControl<'_>,maps:&Maps<'r>)->Res
  }
  rows=n::add(rows,maps.values(n::map(n::field(root,1)?)?).count())?;
  for(_,g)in maps.values(n::map(n::field(root,4)?)?){let g=n::record(g)?;rows=n::add(rows,n::add(n::add(1,n::list(n::field(g,2)?)?.len())?,maps.values(n::map(n::field(g,3)?)?).count())?)?;}
- for(_,c)in maps.values(n::map(n::field(root,5)?)?){rows=n::add(rows,n::add(3,n::list(n::field(n::record(c)?,3)?)?.len())?)?;}Ok(rows)
+ for(_,c)in maps.values(n::map(n::field(root,5)?)?){rows=n::add(rows,n::add(3,n::list(n::field(n::record(c)?,3)?)?.len())?)?;}n::add(rows,statements(root)?.len())
 }
 fn extensions<'r>(out:&mut RowWriter<'_,'_>,maps:&Maps<'r>,table:&str,parent:i64,value:&'r F)->Result<(),ValueError>{for(key,value)in maps.values(extension(value)?){out.insert(table,&[Cell::Integer(parent),Cell::Text(key),Cell::Text(n::text(value)?)])?;}Ok(())}
 fn strings(out:&mut RowWriter<'_,'_>,table:&str,parent:i64,value:&F)->Result<(),ValueError>{for(index,value)in n::list(value)?.iter().enumerate(){out.insert(table,&[Cell::Integer(parent),n::ordinal(index)?,Cell::Text(n::text(value)?)])?;}Ok(())}
@@ -77,8 +79,9 @@ fn write<'r>(root:&'r R,out:&mut RowWriter<'_,'_>,maps:&Maps<'r>)->Result<(),Val
  for(index,c)in n::list(n::field(g,2)?)?.iter().enumerate(){let c=n::record(c)?;let p=n::tuple(n::field(c,2)?,3)?;let d=n::tuple(n::field(c,3)?,3)?;let diameter=match n::field(c,4)?{F::Absent=>None,value=>Some(n::real(value)?)};out.insert_float("vdi3805_connection",&[Cell::Integer(parent),n::ordinal(index)?,Cell::Text(n::text(n::field(c,0)?)?),Cell::Text(n::text(n::field(c,1)?)?),Cell::Real(n::real(&p[0])?),Cell::Real(n::real(&p[1])?),Cell::Real(n::real(&p[2])?),Cell::Real(n::real(&d[0])?),Cell::Real(n::real(&d[1])?),Cell::Real(n::real(&d[2])?),Cell::Integer(i64::from(diameter.is_some())),Cell::Real(diameter.unwrap_or(0.0))],CONNECTION)?;}
  for(key,value)in maps.values(n::map(n::field(g,3)?)?){out.insert_float("vdi3805_geometry_parameter",&[Cell::Integer(parent),Cell::Text(key),Cell::Real(n::real(value)?)],PARAMETER)?;}}
  for(key,c)in maps.values(n::map(n::field(root,5)?)?){let c=n::record(c)?;let parent=out.insert("vdi3805_curve",&[Cell::Integer(1),Cell::Text(key),Cell::Text(n::text(n::field(c,0)?)?)])?;
- for(axis,id)in[(0,1),(1,2)]{let u=n::record(n::field(c,id)?)?;out.insert_float("vdi3805_curve_unit",&[Cell::Integer(parent),Cell::Integer(axis),Cell::Text(n::text(n::field(u,0)?)?),Cell::Text(n::enumeration(n::field(u,1)?,&["dimensionless","length","area","volume","mass","time","temperature","force","pressure","stress","moment","energy","power","thermalConductivity","thermalResistance","heatTransferCoefficient","airPermeability","ventilationRate","acceleration","velocity"])?),Cell::Integer(n::boolean(n::field(u,2)?)?),Cell::Real(n::real(n::field(u,3)?)?)],UNIT)?;}
- for(index,p)in n::list(n::field(c,3)?)?.iter().enumerate(){n::entity(out,"vdi3805_curve_point",parent,index,&n::cells(n::record(p)?,[Real(0),Real(1)])?,POINT)?;}}Ok(())
+ for(axis,id)in[(0,1),(1,2)]{let u=n::record(n::field(c,id)?)?;out.insert_float("vdi3805_curve_unit",&[Cell::Integer(parent),Cell::Integer(axis),Cell::Text(n::text(n::field(u,0)?)?),Cell::Text(n::enumeration(n::field(u,1)?,&["dimensionless","length","area","volume","mass","time","temperature","force","pressure","stress","moment","energy","energyPerArea","powerPerPerson","power","fanPower","thermalConductivity","thermalResistance","heatTransferCoefficient","airPermeability","ventilationRate","acceleration","velocity","massPerArea"])?),Cell::Integer(n::boolean(n::field(u,2)?)?),Cell::Real(n::real(n::field(u,3)?)?)],UNIT)?;}
+ for(index,p)in n::list(n::field(c,3)?)?.iter().enumerate(){n::entity(out,"vdi3805_curve_point",parent,index,&n::cells(n::record(p)?,[Real(0),Real(1)])?,POINT)?;}}
+ for(index,statement)in statements(root)?.iter().enumerate(){n::entity(out,"vdi3805_stated_zero",1,index,&n::cells(n::record(statement)?,[Text(0),Text(1)])?,&[])?;}Ok(())
 }
-/// 🛂️ Thirty physical tables with all authored tagged branches and copied controls.
-pub fn admit(root:&R,native:&mut NativeDecodeControl<'_>,limits:store::sqlite_snapshot::SqliteDatabaseLimits)->Result<(),ValueError>{native.scoped_stage(|native|{native.begin_stage(0)?;let maps=Maps::new(root,native,limits)?;let rows=count(root,native,&maps)?;n::admit(root,native,limits,Vdi3805Snapshot::SQLITE_SCHEMA,30,27,rows,|root,out|write(root,out,&maps))})}
+/// 🛂️ Thirty-one physical tables with all authored tagged branches and copied controls.
+pub fn admit(root:&R,native:&mut NativeDecodeControl<'_>,limits:store::sqlite_snapshot::SqliteDatabaseLimits)->Result<(),ValueError>{native.scoped_stage(|native|{native.begin_stage(0)?;let maps=Maps::new(root,native,limits)?;let rows=count(root,native,&maps)?;n::admit(root,native,limits,Vdi3805Snapshot::SQLITE_SCHEMA,31,27,rows,|root,out|write(root,out,&maps))})}

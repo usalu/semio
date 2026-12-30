@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-native-number",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919390773,
+ "digest": "859aa9eaae175fc3",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_framework_value_native_number",
+  "message": "mismatched types",
+  "file": "🔨️modules/🌱️value/🛬️decode/🔢️number/📦️packages/🦀️rust/../../🧪️laws/🦀️.rs",
+  "line": 18
+ }
+}

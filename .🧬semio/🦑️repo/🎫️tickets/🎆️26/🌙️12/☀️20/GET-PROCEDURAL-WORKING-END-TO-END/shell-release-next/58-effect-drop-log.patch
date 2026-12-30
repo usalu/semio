@@ -1,0 +1,213 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
+@@ -16,6 +16,8 @@
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+ import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
+ import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
++
++import { logEffectDropV1 } from "../../🧾️effect-drop-log/🟦️.ts";
+ 
+ /** 🔂️ Schedules the program's self re-dispatch through the host continuation scheduler. */
+ export function applyDispatchActionEffect({ loadedPluginsRef, documentLoadGateRef, isCurrentEffectOwner, resolvedTargetViewState, effect, baseSession, applyDeferredResponse, effectOwner, showRefusal }: Pick<ShellCoreAfterSpawnedSession, "loadedPluginsRef" | "documentLoadGateRef" | "isCurrentEffectOwner" | "resolvedTargetViewState"> & {
+@@ -50,7 +52,8 @@
+     return windowId === undefined ? args : { ...args, windowId };
+   };
+   scheduleDispatchAction(dispatchActionId, dispatchArgs as Record<string, unknown> | undefined, delayMs, async (action, requestedArgs) => {
+-    if (!current()) return;
++    const facts = () => ({ action, window: requestedArgs?.windowId ?? baseSession.viewState.windowId, delayMs, inputSeq: effectOwner.inputSeq });
++    if (!current()) return logEffectDropV1("scheduled-dispatch", "owner not current when the timer fired", facts());
+     const args = action === TOOL_RUN_START_ACTION_ID ? toolRunStartArgs(requestedArgs) : requestedArgs;
+     const gate = documentLoadGateRef.current;
+     if (gate.loading(baseSession.pluginId, baseSession.instanceId)) {
+@@ -63,7 +66,7 @@
+         : resolveWindowActions(app, windowKind).find(entry => entry.id === action)?.kind;
+       if (kind === "view" || kind === "interaction") return dispatch(action, args);
+     }
+-    await dispatchAfterDocumentLoadV1(gate, baseSession.pluginId, baseSession.instanceId, current, () => dispatch(action, args),
++    await dispatchAfterDocumentLoadV1(gate, baseSession.pluginId, baseSession.instanceId, () => current() || (logEffectDropV1("document-load-wait", "owner not current", facts()), false), () => dispatch(action, args),
+       error => error instanceof SemioFaultError && error.fault.origin === "framework" && error.fault.retryable === true && error.fault.code === DOCUMENT_LOADING_CODE_V1);
+   }, undefined, (error) => showRefusal(error instanceof Error ? error.message : String(error)));
+ }
+@@ -119,16 +122,26 @@
+   const endGraphWork = beginGraphWork();
+   void dispatchInvokeExtensionEffect(pluginsNow, requester, effect.invokeExtension, async (requestingPlugin, response) => {
+     if (dropForSealedInstance(requestingPlugin.handle, requester, "extension answer", effect.invokeExtension.extensionId)) throw new Error("extension.requester-retired");
+-    if (!isCurrentEffectOwner(effectOwner)) throw new Error("extension.requester-retired");
++    if (!isCurrentEffectOwner(effectOwner)) {
++      logEffectDropV1("extension-answer", "owner not current: the answer's effects are lost", { extension: effect.invokeExtension.extensionId, capability: effect.invokeExtension.capability, req: effect.invokeExtension.req, effects: response.requestedEffects?.length ?? 0 });
++      throw new Error("extension.requester-retired");
++    }
+     const current = sessionRef.current;
+     const handle = loadedPluginsRef.current.find((entry) => entry.handle.pluginId === requester.pluginId)?.handle;
+-    if (!current || handle !== requestingPlugin.handle) throw new Error("extension.requester-retired");
++    if (!current || handle !== requestingPlugin.handle) {
++      logEffectDropV1("extension-answer", current ? "program module replaced" : "no session", { extension: effect.invokeExtension.extensionId, req: effect.invokeExtension.req });
++      throw new Error("extension.requester-retired");
++    }
+     const primary = current.pluginId === baseSession.pluginId && current.instanceId === baseSession.instanceId;
+     const spawned = parsePanelState(current.viewState)?.spawnedApps.some((entry) => entry.pluginId === baseSession.pluginId && entry.instanceId === baseSession.instanceId);
+-    if (!primary && !spawned) throw new Error("extension.requester-retired");
++    if (!primary && !spawned) {
++      logEffectDropV1("extension-answer", "requester is neither the shown program nor a spawned one", { extension: effect.invokeExtension.extensionId, req: effect.invokeExtension.req });
++      throw new Error("extension.requester-retired");
++    }
+     await applyDeferredResponse(response, primary ? current : { ...baseSession, viewState: current.viewState });
+   }).catch((error) => {
+     const { extensionId, capability, req } = effect.invokeExtension;
++    logEffectDropV1("extension-request", error instanceof Error ? error.message : String(error), { extension: extensionId, capability, req });
+     if (sealedInstancesRef.current.sealed(requesterHandle, requester.pluginId, requester.instanceId)) return;
+     if (isPluginInstanceRetiredV1(error)) return;
+     if (error instanceof Error && error.message === "extension.requester-retired") return;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts
+@@ -3,6 +3,8 @@
+ import { causalOrderKeyV1, type InputProvenanceV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+ import { type ActiveSession, type LoadedProgramState } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
++
++import { effectNameV1, logEffectDropV1 } from "../../../🏛️ShellHost/🧾️effect-drop-log/🟦️.ts";
+ 
+ //#region ShellHelpers
+ /** 🔁️ The one-action-at-a-time callback shared by the `requestFileOpen`/`dispatchAction`/
+@@ -75,7 +77,8 @@
+ ): EffectDispatchOne {
+   const dispatch = provenance !== undefined && provenance.causedBy !== null ? { order: causalOrderKeyV1({ inputSeq: provenance.causedBy, causedBy: provenance.causedBy }) } : undefined;
+   return async (action, args) => {
+-    if (!isCurrent()) return;
++    const facts = () => ({ action, window: args?.windowId ?? baseSession.viewState.windowId, instance: baseSession.instanceId, causedBy: provenance?.causedBy });
++    if (!isCurrent()) return logEffectDropV1("effect-dispatch", "owner not current: not sent", facts());
+     const viewState = resolveViewState(baseSession);
+     const targetSession = { ...baseSession, viewState };
+     const command = resolveEffectCommandV1(targetSession, action);
+@@ -83,6 +86,7 @@
+       ? await pluginEntry.handle.handleCommand(baseSession.instanceId, encodeEffectCommandInvocation(targetSession, command, args), viewState, dispatch)
+       : await pluginEntry.handle.handleAction(baseSession.instanceId, encodeEffectActionInvocation(targetSession, action, args), viewState, dispatch);
+     if (isCurrent()) await applyResponse(response, targetSession);
++    else logEffectDropV1("effect-dispatch", "owner not current: the answer is discarded", { ...facts(), effects: (response.requestedEffects ?? []).map(effectNameV1) });
+   };
+ }
+ //#endregion ShellHelpers
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -67,6 +67,7 @@
+ } from "../🧾️space-artifact-creation/🟦️.ts";
+ import type { ShellCoreAfterSpawnedSession } from "../🛫️spawned-session/🟦️.ts";
+ import { droppedPassIsPersonsV1, reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
++import { effectNameV1, logEffectDropV1 } from "../🧾️effect-drop-log/🟦️.ts";
+ import { applyOpenWindowEffect } from "./🪟️open-window-effect/🟦️.ts";
+ import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect, notifyProgramToolChange } from "./🎛️view-state-effects/🟦️.ts";
+ import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
+@@ -107,7 +108,7 @@
+     async (effects: readonly Effect[], baseSession: ActiveSession, uiScope: UiDirtyScope | undefined, effectOwner: ReturnType<typeof captureEffectOwner>, windowViewInputBody?: string, observe?: (publication: ShellPublicationV1) => void) => {
+       const effectOrigin = effectOwner.presentation;
+       if (effects.length === 0 && sealedInstancesRef.current.sealed(effectOwner.plugin, baseSession.pluginId, baseSession.instanceId)) return;
+-      if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) return;
++      if (dropForSealedInstance(effectOwner.plugin, baseSession, "host effects", `${effects.length} effect(s)`)) return effects.length > 0 ? logEffectDropV1("effect-pass", "instance sealed", { effects: effects.map(effectNameV1), instance: baseSession.instanceId }) : undefined;
+       if (refusesAgentReplacementV1(baseSession.pluginId, baseSession.instanceId, effectOwner.inputSeq, undefined, effects, () => showTransientNoticeRef.current(agentReplacementExpiredTextV1(uiLocaleRef.current), "warning"))) {
+         showTransientNoticeRef.current(agentReplacementHeldTextV1(uiLocaleRef.current), "warning");
+         return;
+@@ -123,7 +124,7 @@
+       let nextViewState = baseSession.viewState;
+       let provable = effects.every((effect) => effect === "requestSync" || "notify" in effect || "downloadMediaExport" in effect || "loadDocument" in effect || ("replayShellCommand" in effect && effect.replayShellCommand.actionId === DOCUMENT_RESTORED_ACTION_ID));
+       const published = () => { if (provable && isCurrentEffectOwner(effectOwner)) observe?.("applied"); };
+-      const reportDropped = (lost: readonly Effect[]) => reportDroppedHostEffectsV1(lost.filter((effect) => effect !== "requestSync"), droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq), uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code));
++      const reportDropped = (lost: readonly Effect[]) => (lost.length > 0 && logEffectDropV1("effect-pass", "owner not current", { effects: lost.map(effectNameV1), instance: baseSession.instanceId, inputSeq: effectOwner.inputSeq }), reportDroppedHostEffectsV1(lost.filter((effect) => effect !== "requestSync"), droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq), uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)));
+       for (const [index, effect] of effects.entries()) {
+         if (!isCurrentEffectOwner(effectOwner)) { reportDropped(effects.slice(index)); return; }
+         if (effect === "requestSync") continue;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
+@@ -15,6 +15,8 @@
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+ 
+ /** 🧬️ Gives a completion's effects the input that started its operation, so what that input caused stays attributed. */
++import { effectNameV1, logEffectDropV1 } from "../../🧾️effect-drop-log/🟦️.ts";
++
+ function attributedEffectOwnerV1<Owner extends { inputSeq: number | null }>(owner: Owner, target: Readonly<{ pluginId: string; instanceId: number }>, operation: bigint): Owner {
+   owner.inputSeq = shellOperationCauseV1(target.pluginId, target.instanceId, operation) ?? owner.inputSeq;
+   return owner;
+@@ -193,7 +195,10 @@
+       });
+       const unsubscribeEffects = plugin.subscribeUnsolicitedHostEffects?.(target.instanceId, effects => {
+         const owner = captureProgramEffectOwner(target);
+-        if (!isCurrentEffectOwner(owner)) return false;
++        if (!isCurrentEffectOwner(owner)) {
++          logEffectDropV1("unsolicited-effects", "owner not current: kept for the next subscriber", { effects: effects.map(effectNameV1), instance: target.instanceId });
++          return false;
++        }
+         void applyHostEffects(effects, target, { kind: "none" }, owner).catch(logUnlessRetiredV1("unsolicited host effects failed"));
+         return true;
+       });
+@@ -235,7 +240,10 @@
+           const target = liveTarget();
+           if (!target) return false;
+           const owner = captureProgramEffectOwner(target);
+-          if (!isCurrentEffectOwner(owner)) return false;
++          if (!isCurrentEffectOwner(owner)) {
++            logEffectDropV1("unsolicited-effects", "owner not current: kept for the next subscriber", { effects: effects.map(effectNameV1), instance: target.instanceId });
++            return false;
++          }
+           void applyHostEffects(effects, target, { kind: "none" }, owner).catch(logUnlessRetiredV1("spawned unsolicited host effects failed"));
+           return true;
+         });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+@@ -44,6 +44,7 @@
+ import { beginDocumentSourceWorkV1 } from "../../../🛠️ShellHelpers/📝️source-revision/document.ts";
+ import { beginSourceRevisionWorkV1, type SourceRevisionWorkV1 } from "../../../🛠️ShellHelpers/📝️source-revision/work.ts";
+ import { DocumentSourceIngestionV1 } from "../../../🛠️ShellHelpers/📝️source-revision/ingestion.ts";
++import { logEffectDropV1 } from "../../🧾️effect-drop-log/🟦️.ts";
+ 
+ /**
+  * 🔌 Builds the hub connection port, the inference and presence refs and the document backbone ports.
+@@ -283,6 +284,8 @@
+   return { captureDialogOrigin, firstMountsRef, loadDocumentArchive, isCurrentDialogOrigin, openDocumentSessionsRef, hubConnectionPort, spaceAdministrationRef, spaceAdministrationEpochRef, spaceAdministrationMessageRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey, inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef, localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef, presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair };
+ }
+ 
++const loggedStaleOwners = new WeakSet<object>();
++
+ /** 💬 Builds the effect owner capture, the document archive ports and the owned dialogs. */
+ export function useEffectOwnersAndDialogs({ captureDialogOrigin, firstMountsRef, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, liveDialogRef, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess }: Pick<ReturnType<typeof useHubPortInferenceAndDocumentBackbone>, "captureDialogOrigin" | "firstMountsRef" | "loadDocumentArchive" | "isCurrentDialogOrigin" | "openDocumentSessionsRef"> & { readonly core: ShellCoreAfterShellCoreState } & Pick<ReturnType<typeof useIdentityAgentBridgeAndDirectoryState>, "spaceArtifactCreationCatalogRef" | "spaceArtifactCreationCatalogUiRef" | "sessionRef" | "historyStore" | "refreshHistorySnapshot" | "liveDialogRef" | "dispatch" | "dialogOpeningRef" | "identityRef" | "documentAccess">) {
+   /** 🔗️ `inputSeq` is the ledger entry (`🎯️input-ledger`) whose guest answer this owner's effect pass
+@@ -300,13 +303,25 @@
+     const primary = core.shellStateRef.current.pluginRuntime.session;
+     const spawned = primary === null ? [] : parsePanelState(primary.viewState)?.spawnedApps ?? [];
+     const contributorParents = primary === null ? [] : [primary, ...spawned];
+-    return owner.browserActor?.current() !== false
++    const stillCurrent = owner.browserActor?.current() !== false
+       && owner.plugin !== null
+       && core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === owner.session.pluginId)?.handle === owner.plugin
+       && shellEffectOwnerIsCurrentV1(owner, { presentation: captureDialogOrigin(primary), mounted: captureDialogOrigin(owner.session), first: firstMountsRef.current, primary, spawned: primary === null ? [] : [
+         ...spawned,
+         ...[...core.contributorInstancesRef.current.values()].filter(entry => entry.instanceId !== undefined && contributorParents.some(parent => entry.ownerId.startsWith(`${parent.pluginId}:${parent.instanceId}:`))).map(entry => ({ pluginId: entry.pluginId, appId: entry.appId, instanceId: entry.instanceId! })),
+       ] });
++    if (!stillCurrent && !loggedStaleOwners.has(owner)) {
++      loggedStaleOwners.add(owner);
++      const originNow = (session: ActiveSession | null) => shellDialogOriginV1(session, [...openDocumentSessionsRef.current].map(([runtimeKey, entry]) => ({ runtimeKey, ...entry })));
++      const reason = owner.browserActor?.current() === false ? "browser actor gone"
++        : owner.plugin === null ? "owner captured without a program"
++          : core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === owner.session.pluginId)?.handle !== owner.plugin ? "program module replaced"
++            : !shellDialogOriginIsCurrentV1(owner.presentation, originNow(primary)) ? "what the shell shows changed since capture"
++              : !shellDialogOriginIsCurrentV1(owner.source, originNow(owner.session)) ? "the program's document mount changed since capture"
++                : "the program is no longer shown";
++      logEffectDropV1("owner-check", reason, { inputSeq: owner.inputSeq, instance: owner.session.instanceId, captured: { presentation: owner.presentation?.document ?? null, source: owner.source?.document ?? null }, now: { presentation: originNow(primary)?.document ?? null, source: originNow(owner.session)?.document ?? null } });
++    }
++    return stillCurrent;
+   }, [captureDialogOrigin]);
+   /** 🎭️ The owner of a pass a PROGRAM runs on its own — its operation progress and completions, its deferred effects:
+    * the primary session presents it, the program is its source ({@link shellEffectOwnerIsCurrentV1}). */
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧾️effect-drop-log/🟦️.ts
+@@ -0,0 +1,12 @@
++/** 🧾️ Trial build only: one console line per place where the shell lets an effect, an answer or a re-dispatch go without
++ * sending it. Lines start with `[effect-drop]` and carry one JSON object; nothing else changes. */
++export function logEffectDropV1(site: string, reason: string, facts: Readonly<Record<string, unknown>> = {}): void {
++  console.warn(`[effect-drop] ${JSON.stringify({ atMs: Math.round(globalThis.performance?.now() ?? 0), site, reason, ...facts }, (_key, value) => (typeof value === "bigint" ? `${value}` : value))}`);
++}
++
++/** 🏷️ What one effect asks for, short enough for one line. */
++export function effectNameV1(effect: unknown): string {
++  if (typeof effect !== "object" || effect === null) return String(effect);
++  const [kind, body] = Object.entries(effect as Record<string, { action?: string; extensionId?: string; capability?: string; req?: unknown; args?: { windowId?: unknown } }>)[0] ?? ["?", {}];
++  return [kind, body?.action, body?.extensionId, body?.capability, body?.args?.windowId, body?.req === undefined ? undefined : `req=${String(body.req)}`].filter((part) => part !== undefined).join(" ");
++}

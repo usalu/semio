@@ -1,0 +1,42 @@
+[
+  {
+    "name": "no_design_invalid_elevation",
+    "designs": 0,
+    "elevation_m": 50000,
+    "weather_pa": 75000,
+    "density": null,
+    "calls": 0
+  },
+  {
+    "name": "invalid_elevation",
+    "designs": 1,
+    "elevation_m": 50000,
+    "weather_pa": 75000,
+    "density": null,
+    "calls": 1
+  },
+  {
+    "name": "sea_level",
+    "designs": 1,
+    "elevation_m": 0,
+    "weather_pa": 75000,
+    "density": 1.2040973427229398,
+    "calls": 1
+  },
+  {
+    "name": "altitude_weather_a",
+    "designs": 2,
+    "elevation_m": 1550,
+    "weather_pa": 81198,
+    "density": 0.9986718950111758,
+    "calls": 1
+  },
+  {
+    "name": "altitude_weather_b",
+    "designs": 2,
+    "elevation_m": 1550,
+    "weather_pa": 84000,
+    "density": 0.9986718950111758,
+    "calls": 1
+  }
+]

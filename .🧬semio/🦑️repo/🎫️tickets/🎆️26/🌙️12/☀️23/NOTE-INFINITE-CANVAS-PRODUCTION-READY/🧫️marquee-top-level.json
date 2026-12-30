@@ -1,0 +1,109 @@
+{
+  "rect": {
+    "x": 0,
+    "y": 0,
+    "width": 100,
+    "height": 100
+  },
+  "blocks": [
+    {
+      "id": "group",
+      "kind": "group",
+      "x": 10,
+      "y": 10,
+      "width": 20,
+      "height": 20,
+      "visible": true,
+      "locked": false,
+      "children": [
+        {
+          "id": "child",
+          "kind": "text",
+          "x": 12,
+          "y": 12,
+          "width": 5,
+          "height": 5,
+          "visible": true,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "id": "partial",
+      "kind": "text",
+      "x": 90,
+      "y": 10,
+      "width": 20,
+      "height": 20,
+      "visible": true,
+      "locked": false
+    },
+    {
+      "id": "hidden",
+      "kind": "text",
+      "x": 10,
+      "y": 40,
+      "width": 10,
+      "height": 10,
+      "visible": false,
+      "locked": false
+    },
+    {
+      "id": "locked",
+      "kind": "text",
+      "x": 10,
+      "y": 60,
+      "width": 10,
+      "height": 10,
+      "visible": true,
+      "locked": true
+    }
+  ],
+  "cases": [
+    {
+      "id": "intersect",
+      "contained": false,
+      "expected": [
+        "group",
+        "partial"
+      ]
+    },
+    {
+      "id": "contain",
+      "contained": true,
+      "expected": [
+        "group"
+      ]
+    }
+  ],
+  "membership": [
+    {
+      "blocks": [
+        "a",
+        "b",
+        "a"
+      ],
+      "hits": [
+        "b",
+        "child",
+        null,
+        "a",
+        "b"
+      ],
+      "expected": [
+        "b",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "blocks": [],
+      "hits": [
+        "x",
+        null
+      ],
+      "expected": []
+    }
+  ],
+  "count": 5000
+}

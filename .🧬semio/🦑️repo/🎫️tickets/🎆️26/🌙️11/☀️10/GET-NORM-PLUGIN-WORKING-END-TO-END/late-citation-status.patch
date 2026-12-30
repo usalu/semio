@@ -1,0 +1,1177 @@
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-22 06:39:48
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-22 06:45:21
+@@ -334,12 +334,66 @@
+     pub utilization: f64,
+     pub annex: AnnexChoice,
+     pub remedies: Vec<Remedy>,
+-    pub ndps: Vec<String>,
++    ndps: Vec<String>,
+     pub stations: Vec<Station>,
+     pub station_field: String,
+ }
+ 
++/// 🧾️ `text` with its one list sentence under `lead` naming `list`: a sentence already there is rewritten in place.
++fn restated(text: &str, lead: &str, list: &str) -> String {
++    let sentence = format!("{lead}: {list}.");
++    match text.split_once(&format!("{lead}: ")) {
++        Some((head, tail)) => format!("{head}{sentence}{}", tail.find(". ").map_or("", |end| &tail[end + 1..])),
++        None => format!("{text} {sentence}").trim().to_owned(),
++    }
++}
++
+ impl CheckResult {
++    /// 🧷️ The registry and assumption ids this verdict rests on, in citation order; [`Self::citing`] is the only way to add one.
++    pub fn ndps(&self) -> &Vec<String> {
++        &self.ndps
++    }
++
++    /// 📎️ Cites further ids on a built result, each once, and applies the basis to verdict and reason again.
++    pub fn citing(mut self, ids: &[&str]) -> Self {
++        for id in ids {
++            if !self.ndps.iter().any(|known| known == id) {
++                self.ndps.push((*id).to_owned());
++            }
++        }
++        self.judge_basis();
++        self.name_assumptions();
++        self
++    }
++
++    /// 🪨️ A pass, warning or unverified basis resting on unverified rows is [`CheckStatus::UnverifiedBasis`] with one sentence listing them.
++    fn judge_basis(&mut self) {
++        let open = self.ndps.iter().map(String::as_str).filter(|id| !ndp_is_verified_for(id, self.annex)).collect::<Vec<_>>().join(", ");
++        if open.is_empty() || !matches!(self.status, CheckStatus::Pass | CheckStatus::Warning | CheckStatus::UnverifiedBasis) {
++            return;
++        }
++        self.status = CheckStatus::UnverifiedBasis;
++        self.explanation = LocalizedCopy::new(
++            restated(&self.explanation.en, "Unverified basis, not a compliant verdict", &open),
++            restated(&self.explanation.de, "Ungeprüfte Grundlage, kein Konformitätsnachweis", &open),
++        );
++    }
++
++    /// 🗯️ Names every cited own assumption with its reason once, whatever the verdict.
++    fn name_assumptions(&mut self) {
++        if self.status == CheckStatus::NotApplicable {
++            return;
++        }
++        for entry in self.ndps.iter().filter_map(|id| ndp(id)).filter(|entry| matches!(entry.source, NdpSource::OwnAssumption { .. })) {
++            for (text, locale) in [(&mut self.explanation.en, semio_ui_locale::Locale::En), (&mut self.explanation.de, semio_ui_locale::Locale::De)] {
++                let note = format!("{} ({})", source_text(&entry.source, &locale), entry.id);
++                if !text.contains(&note) {
++                    *text = format!("{text} {note}").trim().to_owned();
++                }
++            }
++        }
++    }
++
+     /// ⚖️ Orders two checks by verdict: [`CheckStatus::severity`], then utilisation; the greater one governs.
+     pub fn verdict_cmp(&self, other: &Self) -> std::cmp::Ordering {
+         self.status.severity().cmp(&other.status.severity()).then(self.utilization.total_cmp(&other.utilization))
+@@ -609,36 +663,8 @@
+                 format!("{} Beanspruchung bei nicht positivem Widerstand.", explanation.de).trim().to_owned(),
+             );
+         }
+-        if matches!(status, CheckStatus::Pass | CheckStatus::Warning) {
+-            let open: Vec<&str> = self.ndps.iter().map(String::as_str).filter(|id| !ndp_is_verified_for(id, self.annex)).collect();
+-            if !open.is_empty() {
+-                status = CheckStatus::UnverifiedBasis;
+-                let list = open.join(", ");
+-                explanation = LocalizedCopy::new(
+-                    format!("{} Unverified basis, not a compliant verdict: {list}.", explanation.en).trim().to_owned(),
+-                    format!("{} Ungeprüfte Grundlage, kein Konformitätsnachweis: {list}.", explanation.de).trim().to_owned(),
+-                );
+-            }
+-        }
+         let gaps = if self.not_applicable { Vec::new() } else { drain_ndp_gaps() };
+-        if !gaps.is_empty() {
+-            status = CheckStatus::UnverifiedBasis;
+-            let (en, de): (Vec<String>, Vec<String>) = gaps.iter().map(|gap| (gap.notice().en, gap.notice().de)).unzip();
+-            explanation = LocalizedCopy::new(format!("{} Refused: {}.", explanation.en, en.join("; ")).trim().to_owned(), format!("{} Verweigert: {}.", explanation.de, de.join("; ")).trim().to_owned());
+-            for gap in &gaps {
+-                if !self.ndps.contains(&gap.id) {
+-                    self.ndps.push(gap.id.clone());
+-                }
+-            }
+-        }
+-        let cited = if self.not_applicable { &[][..] } else { &self.ndps[..] };
+-        for entry in cited.iter().filter_map(|id| ndp(id)).filter(|entry| matches!(entry.source, NdpSource::OwnAssumption { .. })) {
+-            let (en, de) = (source_text(&entry.source, &semio_ui_locale::Locale::En), source_text(&entry.source, &semio_ui_locale::Locale::De));
+-            explanation = LocalizedCopy::new(format!("{} {en} ({})", explanation.en, entry.id).trim().to_owned(), format!("{} {de} ({})", explanation.de, entry.id).trim().to_owned());
+-        }
+-        let utilization = if status == CheckStatus::Fail { ratio(governing, 1.0).max(1.0) } else if governing.is_nan() { UTILIZATION_CAP } else { governing };
+-        let missing = (status == CheckStatus::Fail && self.remedies.is_empty() && self.remedies_attached_by.is_none()).then(|| MissingRemedy { check_id: self.id.clone() });
+-        let check = CheckResult {
++        let mut check = CheckResult {
+             id: self.id,
+             part: self.part,
+             clause: self.clause,
+@@ -649,13 +675,29 @@
+             evidence_only: self.evidence_only,
+             computed: self.computed,
+             limit: self.limit,
+-            utilization,
++            utilization: governing,
+             annex: self.annex,
+             remedies: self.remedies,
+             ndps: self.ndps,
+             stations: if self.not_applicable { Vec::new() } else { self.stations },
+             station_field: self.station_field,
+         };
++        if matches!(check.status, CheckStatus::Pass | CheckStatus::Warning) {
++            check.judge_basis();
++        }
++        if !gaps.is_empty() {
++            check.status = CheckStatus::UnverifiedBasis;
++            let (en, de): (Vec<String>, Vec<String>) = gaps.iter().map(|gap| (gap.notice().en, gap.notice().de)).unzip();
++            check.explanation = LocalizedCopy::new(format!("{} Refused: {}.", check.explanation.en, en.join("; ")).trim().to_owned(), format!("{} Verweigert: {}.", check.explanation.de, de.join("; ")).trim().to_owned());
++            for gap in &gaps {
++                if !check.ndps.contains(&gap.id) {
++                    check.ndps.push(gap.id.clone());
++                }
++            }
++        }
++        check.name_assumptions();
++        check.utilization = if check.status == CheckStatus::Fail { ratio(governing, 1.0).max(1.0) } else if governing.is_nan() { UTILIZATION_CAP } else { governing };
++        let missing = (check.status == CheckStatus::Fail && check.remedies.is_empty() && self.remedies_attached_by.is_none()).then(|| MissingRemedy { check_id: check.id.clone() });
+         (check, missing)
+     }
+ }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🐍️.py	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🐍️.py	2026-12-22 06:44:37
+@@ -0,0 +1,34 @@
++"""📎️ Reference of the basis step a built check applies again when it cites further registry rows."""
++
++import pathlib
++
++SCHEMA = pathlib.Path(__file__).resolve().parent / "🧬️schema" / "🔣️.json"
++LEADS = {"en": "Unverified basis, not a compliant verdict", "de": "Ungeprüfte Grundlage, kein Konformitätsnachweis"}
++ASSUMED = {"en": "Own assumption, no norm value", "de": "Eigene Annahme, kein Normwert"}
++
++
++def restated(text, lead, listed):
++    """🧾️ `text` with its one list sentence under `lead` naming `listed`."""
++    sentence = f"{lead}: {', '.join(listed)}."
++    head, found, tail = text.partition(f"{lead}: ")
++    if not found:
++        return f"{text} {sentence}".strip()
++    end = tail.find(". ")
++    return head + sentence + (tail[end + 1:] if end >= 0 else "")
++
++
++def cite(row, ids, registry):
++    """📎️ `row` citing `ids`; `registry` maps an id to `verified`, `unverified` or the reason per language of an own assumption."""
++    ndps = list(dict.fromkeys([*row["ndps"], *ids]))
++    opened = [i for i in ndps if registry[i] != "verified"]
++    status, text = row["status"], dict(row["explanation"])
++    if opened and status in ("pass", "warning", "unverifiedBasis"):
++        status = "unverifiedBasis"
++        text = {language: restated(text[language], lead, opened) for language, lead in LEADS.items()}
++    for i in ndps:
++        if isinstance(registry[i], dict):
++            for language, lead in ASSUMED.items():
++                note = f"{lead}: {registry[i][language]} ({i})"
++                if note not in text[language]:
++                    text[language] = f"{text[language]} {note}".strip()
++    return {"status": status, "ndps": ndps, "explanation": text}
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧪️tests/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧪️tests/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧪️tests/🐍️.py	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧪️tests/🐍️.py	2026-12-22 06:44:37
+@@ -0,0 +1,41 @@
++"""🧪️ The late citation over the committed vectors; `jsonschema` is the independent third-party validator of their shape.
++
++Run: `.venv/bin/python -I <this file>`.
++"""
++
++import importlib.util
++import json
++import pathlib
++import unittest
++
++import jsonschema
++
++HERE = pathlib.Path(__file__).resolve().parent
++spec = importlib.util.spec_from_file_location("late_citation", HERE.parent / "🐍️.py")
++late = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(late)
++VECTORS = json.loads((HERE.parent / "🧫️fixtures" / "📎️cited" / "🔣️.json").read_text(encoding="utf8"))
++REGISTRY = {"verified": "verified", "open": "unverified", "open2": "unverified", "own": {"en": "Nothing printed.", "de": "Nichts gedruckt."}}
++
++
++class LateCitation(unittest.TestCase):
++    def test_the_vectors_follow_their_schema(self):
++        jsonschema.validate(VECTORS, json.loads(late.SCHEMA.read_text(encoding="utf8")))
++
++    def test_verdict_and_reason_follow_every_citation(self):
++        for case in VECTORS["cases"]:
++            row = late.cite({"status": case["built"], "ndps": [], "explanation": {"en": "Check.", "de": "Nachweis."}}, case["builtOn"], REGISTRY)
++            for ids in case["citing"]:
++                row = late.cite(row, ids, REGISTRY)
++            self.assertEqual(row["status"], case["status"], case["id"])
++            for language, lead in late.LEADS.items():
++                text = row["explanation"][language]
++                self.assertEqual(text.count(lead), 1 if case["listed"] else 0, case["id"])
++                if case["listed"]:
++                    self.assertIn(f"{lead}: {', '.join(case['listed'])}.", text, case["id"])
++                self.assertEqual(text.count("(own)"), len(case["named"]), case["id"])
++            self.assertEqual(late.cite(row, row["ndps"], REGISTRY), row, case["id"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧫️fixtures/📎️cited/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧫️fixtures/📎️cited/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧫️fixtures/📎️cited/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧫️fixtures/📎️cited/🔣️.json	2026-12-22 06:44:37
+@@ -0,0 +1,14 @@
++{
++  "cases": [
++    {"id": "late-open-row-on-a-pass", "built": "pass", "builtOn": [], "citing": [["open"]], "status": "unverifiedBasis", "listed": ["open"], "named": []},
++    {"id": "late-open-row-on-a-warning", "built": "warning", "builtOn": [], "citing": [["open"]], "status": "unverifiedBasis", "listed": ["open"], "named": []},
++    {"id": "late-open-row-on-a-fail", "built": "fail", "builtOn": [], "citing": [["open"]], "status": "fail", "listed": [], "named": []},
++    {"id": "late-own-assumption-on-a-pass", "built": "pass", "builtOn": [], "citing": [["own"]], "status": "unverifiedBasis", "listed": ["own"], "named": ["own"]},
++    {"id": "late-own-assumption-on-a-warning", "built": "warning", "builtOn": [], "citing": [["own"]], "status": "unverifiedBasis", "listed": ["own"], "named": ["own"]},
++    {"id": "late-own-assumption-on-a-fail", "built": "fail", "builtOn": [], "citing": [["own"]], "status": "fail", "listed": [], "named": ["own"]},
++    {"id": "late-verified-row-on-a-pass", "built": "pass", "builtOn": [], "citing": [["verified"]], "status": "pass", "listed": [], "named": []},
++    {"id": "a-second-citation-extends-the-one-sentence", "built": "pass", "builtOn": ["open"], "citing": [["open2"], ["open", "open2"]], "status": "unverifiedBasis", "listed": ["open", "open2"], "named": []},
++    {"id": "an-assumption-cited-again-is-named-once", "built": "pass", "builtOn": ["own"], "citing": [["own"], ["own", "open"]], "status": "unverifiedBasis", "listed": ["own", "open"], "named": ["own"]},
++    {"id": "citing-nothing-changes-nothing", "built": "warning", "builtOn": ["open"], "citing": [[]], "status": "unverifiedBasis", "listed": ["open"], "named": []}
++  ]
++}
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📎️late-citation/🧬️schema/🔣️.json	2026-12-22 06:44:37
+@@ -0,0 +1,27 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "lateCitation",
++  "description": "📎️ A built check that cites further registry rows: verdict and reason follow the cited rows again. A pass or warning resting on an unverified row or an own assumption becomes unverifiedBasis, a fail stays a fail, one sentence lists the unverified rows in citation order, and each own assumption is named once.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["cases"],
++  "properties": { "cases": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/case" } } },
++  "$defs": {
++    "row": { "enum": ["verified", "open", "open2", "own"] },
++    "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
++    "case": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["id", "built", "builtOn", "citing", "status", "listed", "named"],
++      "properties": {
++        "id": { "type": "string" },
++        "built": { "enum": ["pass", "warning", "fail"] },
++        "builtOn": { "$ref": "#/$defs/rows" },
++        "citing": { "type": "array", "items": { "$ref": "#/$defs/rows" } },
++        "status": { "enum": ["fail", "warning", "unverifiedBasis", "pass"] },
++        "listed": { "$ref": "#/$defs/rows" },
++        "named": { "$ref": "#/$defs/rows" }
++      }
++    }
++  }
++}
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:39:48
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:44:37
+@@ -388,15 +388,64 @@
+     builder.build()
+ }
+ 
++#[test]
++fn a_late_citation_follows_the_vectors() {
++    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../📎️late-citation/🧫️fixtures/📎️cited/🔣️.json")).expect("vectors");
++    let own = |entry: &NdpEntry| matches!(entry.source, NdpSource::OwnAssumption { .. });
++    let row = |wanted: fn(&NdpEntry) -> bool, skip: usize| NDP_TABLE.iter().filter(|entry| wanted(entry)).nth(skip).expect("registry row").id;
++    let open: fn(&NdpEntry) -> bool = |entry| !matches!(entry.source, NdpSource::OwnAssumption { .. }) && !ndp_is_verified_for(entry.id, AnnexChoice::En);
++    let id = |name: &serde_json::Value| match name.as_str().expect("row") {
++        "verified" => row(|entry| ndp_is_verified_for(entry.id, AnnexChoice::En), 0),
++        "open" => row(open, 0),
++        "open2" => row(open, 1),
++        "own" => NDP_TABLE.iter().find(|entry| own(entry)).expect("own assumption").id,
++        other => panic!("unknown row {other}"),
++    };
++    let ids = |rows: &serde_json::Value| rows.as_array().expect("rows").iter().map(id).collect::<Vec<_>>();
++    for case in vectors["cases"].as_array().expect("cases") {
++        let computed = match case["built"].as_str().expect("built") {
++            "pass" => 0.5,
++            "warning" => 0.95,
++            "fail" => 1.5,
++            other => panic!("unknown verdict {other}"),
++        };
++        let mut built = CheckResult::assess("late", "Part", ClauseId::new("Z", "1", "1"), subject(), title())
++            .utilization(dimensionless(computed), dimensionless(1.0))
++            .warn_above(0.9)
++            .remedy(remedy_for(subject()))
++            .ndps(&ids(&case["builtOn"]))
++            .build();
++        for rows in case["citing"].as_array().expect("citing") {
++            built = built.citing(&ids(rows));
++        }
++        let status = match case["status"].as_str().expect("status") {
++            "pass" => CheckStatus::Pass,
++            "warning" => CheckStatus::Warning,
++            "unverifiedBasis" => CheckStatus::UnverifiedBasis,
++            "fail" => CheckStatus::Fail,
++            other => panic!("unknown status {other}"),
++        };
++        assert_eq!(built.status, status, "{}", case["id"]);
++        let (listed, named) = (ids(&case["listed"]), ids(&case["named"]));
++        for (text, lead) in [(&built.explanation.en, "Unverified basis, not a compliant verdict"), (&built.explanation.de, "Ungeprüfte Grundlage, kein Konformitätsnachweis")] {
++            assert_eq!(text.matches(lead).count(), usize::from(!listed.is_empty()), "{}: {text}", case["id"]);
++            assert!(listed.is_empty() || text.contains(&format!("{lead}: {}.", listed.join(", "))), "{}: {text}", case["id"]);
++            let assumed = NDP_TABLE.iter().filter(|entry| own(entry)).map(|entry| text.matches(&format!("({})", entry.id)).count()).sum::<usize>();
++            assert_eq!(assumed, named.len(), "{}: {text}", case["id"]);
++        }
++        assert_eq!(built.clone().citing(&[]), built, "{}", case["id"]);
++    }
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn unverified_ndp_blocks_a_compliant_verdict() {
+     let id = NDP_TABLE[0].id;
+     let clean = pass_with(&[]);
+     assert_eq!(clean.status, CheckStatus::Pass);
+-    assert!(clean.ndps.is_empty() && !clean.unverified_basis());
++    assert!(clean.ndps().is_empty() && !clean.unverified_basis());
+     let blocked = pass_with(&[id, id]);
+     assert_eq!(blocked.status, CheckStatus::UnverifiedBasis);
+-    assert_eq!(blocked.ndps, vec![id.to_owned()]);
++    assert_eq!(blocked.ndps(), &vec![id.to_owned()]);
+     assert!(blocked.unverified_basis());
+     assert!(blocked.explanation.en.contains(id) && blocked.explanation.de.contains(id));
+     assert!((blocked.utilization - 0.5).abs() < 1e-12);
+@@ -436,7 +485,7 @@
+     assert_eq!(inner, vec!["ndp.en1993.gamma-m0"]);
+     let _ = ndp_number("ndp.en1993.gamma-m3", AnnexChoice::En);
+     let read = CheckResult::assess("r", "Part", ClauseId::new("Z", "1", "1"), subject(), title()).utilization(dimensionless(0.5), dimensionless(1.0)).ndps(&["ndp.en1993.gamma-m1"]).ndp_reads().build();
+-    assert_eq!(read.ndps, vec!["ndp.en1993.gamma-m1".to_owned(), "ndp.en1993.gamma-m3".to_owned()]);
++    assert_eq!(read.ndps(), &vec!["ndp.en1993.gamma-m1".to_owned(), "ndp.en1993.gamma-m3".to_owned()]);
+     assert_eq!(read.status, CheckStatus::UnverifiedBasis);
+ }
+ 
+@@ -468,7 +517,7 @@
+     assert_eq!(refused.status, CheckStatus::UnverifiedBasis);
+     assert!(refused.explanation.en.contains(&format!("NDP {} has no value for annex EN", entry.id)));
+     assert!(refused.explanation.de.contains(&format!("NDP {} hat keinen Wert für den Anhang EN", entry.id)));
+-    assert_eq!(refused.ndps, vec![entry.id.to_owned()]);
++    assert_eq!(refused.ndps(), &vec![entry.id.to_owned()]);
+     let _ = ndp_number(entry.id, AnnexChoice::En);
+     let failing = CheckResult::assess("h", "Part", ClauseId::new("Z", "1", "1"), subject(), title()).utilization(dimensionless(2.0), dimensionless(1.0)).remedy(remedy_for(subject())).build();
+     assert_eq!(failing.status, CheckStatus::UnverifiedBasis, "a failure computed from a missing value is refused too");
+@@ -506,7 +555,8 @@
+         .build();
+     assert_eq!((plate.status, plate.station_field.as_str()), (CheckStatus::Pass, "soil-pressure"));
+     assert!((plate.utilization - 0.8).abs() < 1e-12 && plate.stations_consistent());
+-    let bad = CheckResult { stations: vec![Station::along(1.5, 0.1)], ..plate.clone() };
++    let mut bad = plate.clone();
++    bad.stations = vec![Station::along(1.5, 0.1)];
+     assert!(!bad.stations_consistent());
+     let none = CheckResult::assess("na", "Part", ClauseId::new("Z", "1", "1"), subject(), title()).stations(vec![Station::along(0.5, 0.9)]).not_applicable(LocalizedCopy::new("n/a", "n. a.")).build();
+     assert!(none.stations.is_empty() && none.utilization == 0.0);
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:39:48
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:44:41
+@@ -117,7 +117,9 @@
+ }
+ 
+ fn member_check_with(stations: Vec<norm::Station>) -> norm::CheckResult {
+-    norm::CheckResult { stations, ..member_check() }
++    let mut check = member_check();
++    check.stations = stations;
++    check
+ }
+ 
+ #[test]
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🦀️.rs	2026-12-20 21:26:44
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🦀️.rs	2026-12-22 06:44:41
+@@ -60,7 +60,7 @@
+ /// 🏳️ Every parameter the check cites in citation order, with the value of the check's own annex.
+ pub fn check_parameters(check: &CheckResult, root: &DslValue, locale: Locale) -> Vec<CheckParameter> {
+     check
+-        .ndps
++        .ndps()
+         .iter()
+         .map(|id| match ndp(id) {
+             Some(entry) => CheckParameter { id: id.clone(), symbol: entry.symbol.to_owned(), clause: entry.clause.to_owned(), value: value_text(entry.value(check.annex), entry.unit, locale), annex: check.annex, verified: entry.status == NdpStatus::Verified, override_row: override_row_for(id, entry.symbol, root) },
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🧪️tests/🦀️.rs	2026-12-20 21:32:03
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏳️check-parameters/🧪️tests/🦀️.rs	2026-12-22 06:44:41
+@@ -36,7 +36,7 @@
+ fn every_cited_parameter_is_listed_with_registry_value_clause_and_badge() {
+     let report = report();
+     let parameters = check_parameters(&report.checks[0], &document(), Locale::En);
+-    assert_eq!(parameters.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), report.checks[0].ndps.iter().map(String::as_str).collect::<Vec<_>>());
++    assert_eq!(parameters.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), report.checks[0].ndps().iter().map(String::as_str).collect::<Vec<_>>());
+     for parameter in &parameters {
+         let entry = ndp(&parameter.id).expect("registered");
+         assert_eq!((parameter.symbol.as_str(), parameter.clause.as_str(), parameter.verified, parameter.annex), (entry.symbol, entry.clause, entry.status == NdpStatus::Verified, AnnexChoice::De));
+@@ -44,9 +44,10 @@
+     }
+     assert_eq!(parameters[0].symbol, "ψ1 office");
+     assert!(check_parameter_label(&parameters[0], Locale::En).ends_with("[unverified]") && check_parameter_label(&parameters[0], Locale::De).ends_with("[ungeprüft]"));
+-    let unknown = CheckResult { ndps: vec!["ndp.nobody.unknown".into()], ..report.checks[0].clone() };
++    let unknown = report.checks[0].clone().citing(&["ndp.nobody.unknown"]);
+     let listed = check_parameters(&unknown, &document(), Locale::En);
+-    assert_eq!((listed[0].verified, listed[0].value.as_str(), listed[0].override_row.as_deref()), (false, "—", None), "an unknown id is shown as unverified, never hidden");
++    let last = listed.last().expect("the late citation");
++    assert_eq!((last.verified, last.value.as_str(), last.override_row.as_deref()), (false, "—", None), "an unknown id is shown as unverified, never hidden");
+ }
+ 
+ #[test]
+@@ -68,7 +69,7 @@
+     };
+     let (en, de) = (render(Locale::En), render(Locale::De));
+     assert!(en.contains("Check parameters (3)") && de.contains("Nachweisparameter (3)"));
+-    for id in &report.checks[0].ndps {
++    for id in report.checks[0].ndps() {
+         assert!(en.contains(id.as_str()) && de.contains(id.as_str()), "{id}");
+     }
+     assert!(en.contains("setSelectedCheckId") && en.contains("Annex DE-NA"));
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 05:57:52
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 06:44:41
+@@ -1339,7 +1339,7 @@
+         assert_eq!(check.explanation.en.contains("elastic analysis only"), elastic_only, "alpha_cr {alpha}: {}", check.explanation.en);
+         assert_eq!(check.explanation.de.contains("nur bei elastischer Berechnung"), elastic_only, "alpha_cr {alpha}: {}", check.explanation.de);
+         assert!((check.utilization - 15.0 / alpha).abs() < 1e-9, "alpha_cr {alpha}");
+-        assert_eq!(check.ndps, ["ndp.en1993.1-1.alpha-cr-first-order.elastic", "ndp.en1993.1-1.alpha-cr-first-order.plastic"]);
++        assert_eq!(*check.ndps(), ["ndp.en1993.1-1.alpha-cr-first-order.elastic", "ndp.en1993.1-1.alpha-cr-first-order.plastic"]);
+     }
+ }
+ 
+@@ -1348,10 +1348,10 @@
+     let report = evaluate(&analysed());
+     for id in ["en1990.annex-c.beta", "en1990.annex-c.form.RA-1"] {
+         let check = report.checks.iter().find(|check| check.id == id).unwrap_or_else(|| panic!("missing {id}"));
+-        assert_eq!(check.ndps, ["ndp.en1990.e90-28.1", "ndp.en1990.beta1.2", "ndp.en1990.beta50.2"], "{id}");
++        assert_eq!(*check.ndps(), ["ndp.en1990.e90-28.1", "ndp.en1990.beta1.2", "ndp.en1990.beta50.2"], "{id}");
+     }
+     let sensitivity = report.checks.iter().find(|check| check.id == "en1990.annex-c.alpha.RA-1").expect("alpha check");
+-    assert!(sensitivity.ndps.iter().all(|cited| cited.starts_with("ndp.en1990.form.")), "{:?}", sensitivity.ndps);
++    assert!(sensitivity.ndps().iter().all(|cited| cited.starts_with("ndp.en1990.form.")), "{:?}", sensitivity.ndps());
+ }
+ 
+ #[test]
+@@ -1400,7 +1400,7 @@
+     assert!(resonance.utilization > 0.0 && resonance.explanation.en.contains("HSLM"));
+     assert!(resonance.status != CheckStatus::Fail || !resonance.remedies.is_empty());
+     for id in ["ndp.en1990.a2.rail.acc_ballast", "ndp.en1990.a2.rail.speed_margin", "ndp.en1990.a2.rail.hslm.a1.axle_load"] {
+-        assert!(resonance.ndps.iter().any(|cited| cited == id), "the resonance estimate rests on {id}");
++        assert!(resonance.ndps().iter().any(|cited| cited == id), "the resonance estimate rests on {id}");
+     }
+ }
+ 
+@@ -1490,7 +1490,7 @@
+         let row = evaluate(&doc).checks.into_iter().find(|c| c.id == "en1990.a2.traffic-group.TG-lm1").expect("row check");
+         assert_eq!(row.status, CheckStatus::UnverifiedBasis, "{group:?}: the missing cell is a visible unverified basis, never a silent skip");
+         assert!(row.explanation.en.starts_with("Awaiting value") && row.explanation.de.starts_with("Wert ausstehend"), "{group:?}: {:?}", row.explanation);
+-        assert!(row.ndps.iter().any(|id| id.ends_with(&format!("{}.road_traffic", group.as_str()))));
++        assert!(row.ndps().iter().any(|id| id.ends_with(&format!("{}.road_traffic", group.as_str()))));
+     }
+ }
+ 
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔭️investigation-extent/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔭️investigation-extent/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔭️investigation-extent/🧪️tests/🦀️.rs	2026-12-08 08:40:41
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔭️investigation-extent/🧪️tests/🦀️.rs	2026-12-22 06:44:41
+@@ -50,7 +50,7 @@
+     let spacing = find(&ok, "en1997.gi-01.spacing");
+     assert_eq!(spacing.status, CheckStatus::UnverifiedBasis);
+     assert!((spacing.utilization - 1.0).abs() < 1e-12 && spacing.subject.entity_id == "c");
+-    assert!(spacing.ndps.iter().any(|id| id == "ndp.en1997.2.4.2.spacing.gc12.max"));
++    assert!(spacing.ndps().iter().any(|id| id == "ndp.en1997.2.4.2.spacing.gc12.max"));
+     let wide = extent(vec![point("a", 0.0, 0.0, 20.0), point("b", 30.0, 0.0, 20.0), point("c", 30.0, 50.0, 20.0)], 2);
+     let spacing = find(&wide, "en1997.gi-01.spacing");
+     assert_eq!(spacing.status, CheckStatus::Fail);
+@@ -97,6 +97,6 @@
+         let check = cone_factor_check(&layer(value), AnnexChoice::De).unwrap();
+         assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+         assert_eq!((check.remedies[0].bound, check.remedies[0].required.value), (RemedyBound::Exactly, nearest));
+-        assert!(check.remedies[0].target.path.ends_with(".cptNkt") && check.ndps.iter().any(|id| id == "ndp.en1997.2.cpt-nkt-range.max"));
++        assert!(check.remedies[0].target.path.ends_with(".cptNkt") && check.ndps().iter().any(|id| id == "ndp.en1997.2.cpt-nkt-range.max"));
+     }
+ }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-11 02:01:28
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:44:41
+@@ -17,7 +17,7 @@
+         return;
+     }
+     assert!(check.status == CheckStatus::UnverifiedBasis && matches!(expected, CheckStatus::Pass | CheckStatus::Warning), "{}: {:?} instead of {expected:?}", check.id, check.status);
+-    assert!(check.unverified_basis(), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps);
++    assert!(check.unverified_basis(), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps());
+     assert_eq!(check.utilization <= 1.0 + 1e-9, expected == CheckStatus::Pass, "{}: utilisation {} contradicts {expected:?}", check.id, check.utilization);
+ }
+ 
+@@ -29,7 +29,7 @@
+     assert!(report.worst_utilization() <= 1.0 + 1e-9, "worst utilisation {} (highest check {worst:?})", report.worst_utilization());
+     assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
+     for check in report.unverified() {
+-        assert!(check.unverified_basis() || check.id.starts_with("en1997.6.5.3.sliding.") || check.id.starts_with("en1997.6.5.3.active-earth.") || check.id.starts_with("en1997.governing.situation.footing."), "{} is unverified without a documented basis: {:?}", check.id, check.ndps);
++        assert!(check.unverified_basis() || check.id.starts_with("en1997.6.5.3.sliding.") || check.id.starts_with("en1997.6.5.3.active-earth.") || check.id.starts_with("en1997.governing.situation.footing."), "{} is unverified without a documented basis: {:?}", check.id, check.ndps());
+     }
+ }
+ 
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs	2026-12-22 05:11:20
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs	2026-12-22 06:44:41
+@@ -130,7 +130,7 @@
+             let room = report.checks.iter().find(|row| row.id == zone_id).unwrap();
+             assert_eq!(room.status, status, "{annex:?} {supplied}: only the hygienic minimum decides on its own");
+             close(room.limit.value, required, 1e-9, "the airflow requirement stays visible");
+-            assert_eq!(room.ndps, [EMISSION]);
++            assert_eq!(*room.ndps(), [EMISSION]);
+             assert_eq!(room.remedies.is_empty(), status != CheckStatus::Fail);
+         }
+     }
+@@ -144,7 +144,7 @@
+         let row = report.checks.iter().find(|row| row.id == capacity_id).unwrap();
+         assert_eq!(row.status, status, "{capacity}: the assigned airflow decides on its own");
+         close(row.computed.value, 200.0, 1e-9, "the capacity requirement stays visible");
+-        assert_eq!(row.ndps, [EMISSION]);
++        assert_eq!(*row.ndps(), [EMISSION]);
+     }
+ }
+ 
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 05:04:25
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 06:44:41
+@@ -14,7 +14,7 @@
+         let check=row(&document);
+         assert_eq!(check.status,CheckStatus::UnverifiedBasis,"the dwelling rate is not confirmed against the standard");
+         assert_eq!(check.computed.value>=check.limit.value,meets,"the airflow ratio stays visible");
+-        assert_eq!(check.ndps,["ndp.en16798-1.unoccupied.residential-min","ndp.en16798-1.unoccupied.residential-max"]);
++        assert_eq!(*check.ndps(),["ndp.en16798-1.unoccupied.residential-min","ndp.en16798-1.unoccupied.residential-max"]);
+     }
+     document.zones[0].unoccupied_ventilation.as_mut().unwrap().residential_design_rate_l_per_s_m2=0.2;
+     assert_eq!(row(&document).limit.value,0.0,"a rate outside the registered range yields no requirement");
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 04:30:44
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:44:41
+@@ -164,7 +164,7 @@
+                 assert_eq!(check.status, CheckStatus::Info, "{name}: an informative row never blocks a verdict");
+                 assert!(check.explanation.en.contains("Unverified basis") && check.explanation.de.contains("Ungeprüfte Grundlage"), "{name}: the verdict must say the density is unverified");
+                 assert!((check.computed.value - typical).abs() < 1e-9, "{name}: {} vs {typical}", check.computed.value);
+-                let id = check.ndps.first().unwrap_or_else(|| panic!("{name}: no registry id cited"));
++                let id = check.ndps().first().unwrap_or_else(|| panic!("{name}: no registry id cited"));
+                 assert!(id.starts_with("ndp.en16798-1.occupancy.") && !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, doc.annex), "{name}: {id}");
+                 assert!(check.unverified_basis(), "{name}");
+             }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️completion/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️completion/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️completion/🦀️.rs	2026-12-22 06:00:13
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️completion/🦀️.rs	2026-12-22 06:44:41
+@@ -72,7 +72,7 @@
+     let id = "en1991.4.tank";
+     tight.assumed_silo_pressure = tight.silo_bulk_density * tight.silo_height / 0.97;
+     let near = evaluate(&tight);
+-    assert!(find(&near, id).ndps.is_empty(), "the hydrostatic pressure rests on no registry entry");
++    assert!(find(&near, id).ndps().is_empty(), "the hydrostatic pressure rests on no registry entry");
+     assert_eq!(find(&near, id).status, CheckStatus::Warning, "a value that rests on no registry entry still warns near its limit");
+     assert!(near.summary.warning >= 1);
+ }
+@@ -107,7 +107,7 @@
+         ("en1991.2.lm4", "ndp.en1991.2.lm4-q"),
+     ] {
+         let check = find(&bridge, id);
+-        assert!(check.ndps.iter().any(|n| n.starts_with(ndp)), "{id} cites {:?}", check.ndps);
++        assert!(check.ndps().iter().any(|n| n.starts_with(ndp)), "{id} cites {:?}", check.ndps());
+         assert_ne!(check.status, CheckStatus::Pass, "{id}");
+     }
+     let building = En1991Snapshot::example(AnnexChoice::De);
+@@ -120,16 +120,16 @@
+         ("en1991.1-6.construction", "ndp.en1991.1-6.construction-load"),
+     ] {
+         let check = find(&gravity, id);
+-        assert!(check.ndps.iter().any(|n| n == ndp), "{id} cites {:?}", check.ndps);
++        assert!(check.ndps().iter().any(|n| n == ndp), "{id} cites {:?}", check.ndps());
+         assert_ne!(check.status, CheckStatus::Pass, "{id}");
+     }
+-    assert!(find(&gravity, "en1991.1-1.concentrated.office-l1").ndps.iter().all(|n| n == "ndp.en1991.e11.na-table"), "the concentrated load takes no area reduction");
++    assert!(find(&gravity, "en1991.1-1.concentrated.office-l1").ndps().iter().all(|n| n == "ndp.en1991.e11.na-table"), "the concentrated load takes no area reduction");
+     let fire = evaluate(&en_fire_parametric_compliant());
+     let load = "ndp.en1991.1-2.combustion-factor";
+     for id in ["en1991.1-2.gas-temperature", "en1991.1-2.h-net", "en1991.1-2.fire-load", "en1991.1-2.validity"] {
+-        assert!(find(&fire, id).ndps.iter().any(|n| n == load), "{id} rests on the design fire load: {:?}", find(&fire, id).ndps);
++        assert!(find(&fire, id).ndps().iter().any(|n| n == load), "{id} rests on the design fire load: {:?}", find(&fire, id).ndps());
+     }
+-    assert!(find(&fire, "en1991.1-2.opening-factor").ndps.is_empty(), "the opening factor follows from the geometry alone");
++    assert!(find(&fire, "en1991.1-2.opening-factor").ndps().is_empty(), "the opening factor follows from the geometry alone");
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -187,7 +187,7 @@
+     let check = find(&evaluate(&doc), "en1991.1-2.gas-temperature").clone();
+     assert!((check.computed.value - (945.3 + 273.15)).abs() < 0.1, "{}", check.computed.value);
+     assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+-    assert_eq!(check.ndps, ["ndp.en1991.e12.firecurves"]);
++    assert_eq!(*check.ndps(), ["ndp.en1991.e12.firecurves"]);
+     doc.assumed_gas_temperature = 1000.0;
+     assert_eq!(find(&evaluate(&doc), "en1991.1-2.gas-temperature").status, CheckStatus::Fail);
+ }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 06:13:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 06:44:41
+@@ -45,7 +45,7 @@
+     assert!(by_table.explanation.en.contains("Table E.4 row \"office\"") && by_table.explanation.de.contains("Tabelle E.4 Zeile \"office\""), "{}", by_table.explanation.en);
+     assert!(by_user.explanation.en.contains("user-specified q_f,k = 900 MJ/m²") && by_user.explanation.de.contains("vorgegebenes q_f,k = 900 MJ/m²"), "{}", by_user.explanation.en);
+     assert!((by_user.computed.value / by_table.computed.value - 900.0 / 511.0).abs() < 1e-9, "the required load is q_f,k of the chosen basis, never the larger of both");
+-    assert!(by_table.ndps.iter().any(|id| id.starts_with("ndp.en1991.1-2.fire-load-fractile.")) && !by_user.ndps.iter().any(|id| id.starts_with("ndp.en1991.1-2.fire-load-fractile.")));
++    assert!(by_table.ndps().iter().any(|id| id.starts_with("ndp.en1991.1-2.fire-load-fractile.")) && !by_user.ndps().iter().any(|id| id.starts_with("ndp.en1991.1-2.fire-load-fractile.")));
+     let missing = En1991Snapshot { fire_load_basis: FireLoadBasis::UserSpecified, fire_load_density_qf: 0.0, ..table.clone() };
+     assert!(evaluate(&missing).checks.iter().any(|c| c.id == "en1991.input.fireLoadDensityQf"), "a non-positive user value is an invalid input, not a silent table fallback");
+ }
+@@ -956,7 +956,7 @@
+     }
+     assert_eq!(find("en1991.1-7.impact-force.ship").status, CheckStatus::NotApplicable);
+     assert_ne!(find("en1991.1-4.vortex-shedding.tower").status, CheckStatus::Fail);
+-    assert!(find("en1991.1-4.vortex-shedding.tower").ndps.iter().any(|n| n == "ndp.en1991.e14-14.1"));
++    assert!(find("en1991.1-4.vortex-shedding.tower").ndps().iter().any(|n| n == "ndp.en1991.e14-14.1"));
+     near(find("en1991.1-5.section-range.deck").utilization, 8.0);
+     for check in &report.checks {
+         for path in std::iter::once(&check.subject.path).chain(check.remedies.iter().map(|r| &r.target.path)) {
+@@ -1025,7 +1025,7 @@
+     assert_ne!(find("en1991.1-7.helicopter-force.heli-ok").status, CheckStatus::Fail);
+     assert_ne!(find("en1991.1-7.tie-force.tie-i").status, CheckStatus::Fail);
+     for id in ["en1991.1-7.helicopter-force.heli-ok", "en1991.1-7.tie-force.tie-p", "en1991.1-7.derailment-force.track"] {
+-        assert!(!find(id).ndps.is_empty(), "{id} cites its unverified registry rows");
++        assert!(!find(id).ndps().is_empty(), "{id} cites its unverified registry rows");
+     }
+     assert!(find("en1991.1-5.isotherm").explanation.en.contains("34.5") && find("en1991.1-5.isotherm").explanation.en.contains("-26.5"));
+     for check in report.checks.iter().filter(|c| c.status == CheckStatus::Fail && !c.remedies.is_empty() && !c.id.starts_with("en1991.input.")) {
+@@ -1124,7 +1124,7 @@
+             let check = report.checks.iter().find(|c| c.id == format!("en1991.1-4.{kind}.{id}")).unwrap_or_else(|| panic!("missing {kind} of {id}"));
+             assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id} {kind}: awaiting values is a visible unverified basis, never a silent pass");
+             assert!(check.explanation.en.starts_with("Awaiting values") && check.explanation.de.starts_with("Werte ausstehend"), "{:?}", check.explanation);
+-            assert!(check.ndps.iter().any(|ndp| ndp.ends_with(&format!("hipped-{kind}.{}", zone.to_lowercase()))));
++            assert!(check.ndps().iter().any(|ndp| ndp.ends_with(&format!("hipped-{kind}.{}", zone.to_lowercase()))));
+         }
+     }
+     assert_ne!(report.checks.iter().find(|c| c.id == "en1991.1-4.cpe10.wall-d").expect("wall check").status, CheckStatus::UnverifiedBasis, "wall zones keep their tabulated coefficients");
+@@ -1153,7 +1153,7 @@
+     assert!((centrifugal.computed.value - 1000.0 * 40.0 * q_v / 400.0).abs() < 1e-6, "Q_tk = 40 Q_v / r with Q_v = {q_v} kN: {}", centrifugal.computed.value);
+     let combination = find("en1991.1-5.combination");
+     assert!(combination.explanation.en.contains("ψ_0/ψ_1/ψ_2 = 0.60/0.60/0.50") || combination.explanation.en.contains("ψ_0/ψ_1/ψ_2 = 0.80/0.60/0.50"), "{}", combination.explanation.en);
+-    assert!(combination.ndps.iter().any(|id| id.starts_with("ndp.en1990.psi.temperature_bridge")), "the psi rows are cited from the shared registry");
++    assert!(combination.ndps().iter().any(|id| id.starts_with("ndp.en1990.psi.temperature_bridge")), "the psi rows are cited from the shared registry");
+     doc.bridge_curve_radius = 0.0;
+     assert_eq!(check_full_actions(&doc).checks.iter().find(|c| c.id == "en1991.2.centrifugal").map(|c| c.status), Some(CheckStatus::NotApplicable));
+     doc.bridge_curve_radius = -5.0;
+@@ -1271,7 +1271,7 @@
+     near("en1991.2.fatigue-vehicle.fl-3", 8.4, 1e-9);
+     assert_ne!(find("en1991.2.fatigue-axle.fl-1").status, CheckStatus::Fail);
+     assert!(find("en1991.2.fatigue-axle.fl-2").status == CheckStatus::Fail && !find("en1991.2.fatigue-axle.fl-2").remedies.is_empty(), "100 kN does not cover 0.7 · 200 kN");
+-    assert!(find("en1991.2.fatigue-axle.fl-1").ndps.iter().any(|id| id == "ndp.en1991.2.fatigue-flm1-q-factor"), "the unverified factor is cited");
++    assert!(find("en1991.2.fatigue-axle.fl-1").ndps().iter().any(|id| id == "ndp.en1991.2.fatigue-flm1-q-factor"), "the unverified factor is cited");
+     near("en1991.2.collision-x.co-1", 1_000_000.0, 1e-6);
+     near("en1991.2.collision-y.co-1", 500_000.0, 1e-6);
+     near("en1991.2.collision-x.co-2", 500_000.0, 1e-6);
+@@ -1329,7 +1329,7 @@
+     for id in ["en1991.2.derail-line-load.dr-2", "en1991.2.derail-length.dr-2", "en1991.2.derail-offset.dr-2"] {
+         assert!(find(id).status == CheckStatus::Fail && !find(id).remedies.is_empty(), "{id} must fail with a remedy");
+     }
+-    assert!(find("en1991.2.derail-line-load.dr-1").ndps.iter().any(|id| id == "ndp.en1991.2.derail-i-line-load"), "the unverified line load is cited");
++    assert!(find("en1991.2.derail-line-load.dr-1").ndps().iter().any(|id| id == "ndp.en1991.2.derail-i-line-load"), "the unverified line load is cited");
+     near("en1991.2.rail-group-axle.g-1", 302_500.0, 1e-6);
+     near("en1991.2.rail-group-udl.g-1", 96_800.0, 1e-6);
+     near("en1991.2.rail-group-longitudinal.g-1", 495_000.0, 1e-6);
+@@ -1392,7 +1392,7 @@
+     for id in ["short", "mid", "brief", "long"] {
+         let c = find_in(&report, &format!("en1991.1-6.stage-return-period.{id}")).expect("check");
+         assert_eq!(c.status, CheckStatus::UnverifiedBasis, "{id}");
+-        assert!(c.remedies.is_empty() && c.ndps.iter().any(|n| n.starts_with("ndp.en1991.1-6.stage-return.")), "{id} awaits the DE NA table");
++        assert!(c.remedies.is_empty() && c.ndps().iter().any(|n| n.starts_with("ndp.en1991.1-6.stage-return.")), "{id} awaits the DE NA table");
+     }
+ }
+ 
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs	2026-12-22 06:13:58
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs	2026-12-22 06:44:41
+@@ -320,8 +320,8 @@
+     let survey = de("survey").with_s("bb_source", "survey").with_n("bb_survey_mj", 20.0).with_n("bb_gamma", 1.25);
+     near(v(&out("E12.03", &survey), "q_fd"), 50e6, 1e-12);
+     let checks = evaluate_case("E12.03", &bb);
+-    assert!(checks.iter().any(|check| check.ndps.iter().any(|id| id == "ndp.en1991.1-2.fire-load-bb.office")));
+-    assert!(checks.iter().all(|check| check.ndps.iter().all(|id| !id.contains("fire-load-fractile"))));
++    assert!(checks.iter().any(|check| check.ndps().iter().any(|id| id == "ndp.en1991.1-2.fire-load-bb.office")));
++    assert!(checks.iter().all(|check| check.ndps().iter().all(|id| !id.contains("fire-load-fractile"))));
+     for entry in ["E12.02", "E12.04"] {
+         let checks = evaluate_case(entry, &bb);
+         assert_eq!(checks[0].status, CheckStatus::NotApplicable);
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-08 08:43:44
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:44:41
+@@ -953,7 +953,7 @@
+     document.annex = AnnexChoice::De;
+     let report = evaluate(&document);
+     let hit = report.checks.iter().find(|c| c.id == "en1992.annex.na-de-edition").expect("edition check");
+-    assert!(hit.ndps.iter().any(|id| id == "ndp.en1992.na-de-edition") && hit.unverified_basis());
++    assert!(hit.ndps().iter().any(|id| id == "ndp.en1992.na-de-edition") && hit.unverified_basis());
+     document.annex = AnnexChoice::En;
+     assert!(!evaluate(&document).checks.iter().any(|c| c.id == "en1992.annex.na-de-edition"));
+ }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs	2026-12-22 06:28:35
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs	2026-12-22 06:44:41
+@@ -431,11 +431,11 @@
+     anchor.actions = vec![external_action("G", ActionKind::Permanent, 0.0, 5.0e3), external_action("Q", ActionKind::Imposed, 0.0, 10.0e3)];
+     let ultimate = cone(&anchor);
+     near(ultimate.computed.value, 1.35 * 5.0e3 + 1.5 * 10.0e3, 1e-9, "ultimate tension");
+-    assert!(ultimate.ndps.iter().any(|id| id == "ndp.en1990.gQ.str.A1") && !ultimate.ndps.iter().any(|id| id.starts_with("ndp.en1990.psi.")));
++    assert!(ultimate.ndps().iter().any(|id| id == "ndp.en1990.gQ.str.A1") && !ultimate.ndps().iter().any(|id| id.starts_with("ndp.en1990.psi.")));
+     anchor.actions = vec![external_action("G", ActionKind::Permanent, 0.0, 5.0e3), external_action("A", ActionKind::Accidental, 0.0, 30.0e3)];
+     let accidental = cone(&anchor);
+     near(accidental.computed.value, 5.0e3 + 30.0e3, 1e-9, "accidental tension");
+-    assert!(!accidental.ndps.iter().any(|id| id.starts_with("ndp.en1990.")));
++    assert!(!accidental.ndps().iter().any(|id| id.starts_with("ndp.en1990.")));
+ }
+ 
+ #[test]
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:40:13
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:44:41
+@@ -1064,7 +1064,9 @@
+ }
+ 
+ fn row(id: &str, status: norm::CheckStatus, utilization: f64, report: &CheckReport) -> norm::CheckResult {
+-    norm::CheckResult { id: id.to_string(), status, utilization, ..report.checks[0].clone() }
++    let mut check = report.checks[0].clone();
++    (check.id, check.status, check.utilization) = (id.to_string(), status, utilization);
++    check
+ }
+ 
+ /// 🚦️ A failure, a warning and an unverified basis govern over a pass with a larger utilisation, and no drawing governed by them is toned as a pass.
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🏛️annex-blocks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🏛️annex-blocks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🏛️annex-blocks/🦀️.rs	2026-12-22 05:06:48
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🏛️annex-blocks/🦀️.rs	2026-12-22 06:44:41
+@@ -26,7 +26,7 @@
+     assert!(ls3.explanation.en.contains("von Mises collapse pressure is 0.765"));
+     let ring = find(&report, "en1993.1-6.D.ring.ring-1");
+     close(ring.utilization, 0.66958832985029, 1e-9, "3 p over the Bresse pressure of the ring with its effective shell strip");
+-    assert!(!ring.ndps.is_empty());
++    assert!(!ring.ndps().is_empty());
+ }
+ 
+ #[test]
+@@ -119,7 +119,7 @@
+     close(check.utilization, 0.5250093898739615, 1e-9, "sigma_Ed over rho f_y/gamma_M1 of the plate with three smeared stiffeners (Navier k = 20.451)");
+     assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+     assert!(check.explanation.en.contains("3 smeared stiffeners") && check.explanation.en.contains("k_σ,p=20.45"));
+-    assert!(check.ndps.iter().any(|n| n.ends_with("v-376.a1")));
++    assert!(check.ndps().iter().any(|n| n.ends_with("v-376.a1")));
+ }
+ 
+ #[test]
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔭️special-wiring/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔭️special-wiring/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔭️special-wiring/🦀️.rs	2026-12-22 05:16:05
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔭️special-wiring/🦀️.rs	2026-12-22 06:44:41
+@@ -98,7 +98,7 @@
+     assert!(report.unverified().count() > 0);
+     assert!(!report.complies());
+     for id in ["en1993.1-3.5.5.dist.cf-1", "en1993.1-6.8.5.x.silo-1", "en1993.5.5.2.m.pile-1"] {
+-        assert!(find(&report, id).ndps.iter().all(|n| n.starts_with("ndp.en1993.")), "{id}");
++        assert!(find(&report, id).ndps().iter().all(|n| n.starts_with("ndp.en1993.")), "{id}");
+     }
+ }
+ 
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️plate-wiring/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️plate-wiring/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️plate-wiring/🦀️.rs	2026-12-22 05:57:41
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🧩️plate-wiring/🦀️.rs	2026-12-22 06:44:41
+@@ -116,7 +116,7 @@
+ #[test]
+ fn plates_combine_the_joint_actions_and_leave_entered_design_effects_alone() {
+     let r = report(&En1993Snapshot::special_parts_showcase());
+-    let factors = |id: &str| find(&r, id).ndps.iter().filter(|n| n.starts_with("ndp.en1990.")).count();
++    let factors = |id: &str| find(&r, id).ndps().iter().filter(|n| n.starts_with("ndp.en1990.")).count();
+     for id in ["en1993.1-8.3.6.plate.plate-fin", "en1993.1-8.3.10.plateblock.plate-fin", "en1993.1-8.4.5.plateweld.plate-fin", "en1993.1-8.3.6.plate.plate-web", "en1993.1-8.6.2.anchorv.block-bp"] {
+         assert!(factors(id) > 0, "{id} cites the action factors");
+     }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 05:58:52
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:44:41
+@@ -94,7 +94,7 @@
+     let report = check_full_steel_structure(&En1993Snapshot::compliant_heb240_frame());
+     assert!(report.complies(), "compliant subject must have no Fail");
+     assert!(report.checks.iter().filter(|c| matches!(c.status, CheckStatus::Pass | CheckStatus::UnverifiedBasis) && c.utilization > 0.0).count() >= 8, "expected many satisfied checks, got {}", report.checks.len());
+-    let passing_on_open_values: Vec<&str> = report.checks.iter().filter(|c| c.status == CheckStatus::Pass && c.ndps.iter().any(|id| !ndp_is_verified_for(id, c.annex))).map(|c| c.id.as_str()).collect();
++    let passing_on_open_values: Vec<&str> = report.checks.iter().filter(|c| c.status == CheckStatus::Pass && c.ndps().iter().any(|id| !ndp_is_verified_for(id, c.annex))).map(|c| c.id.as_str()).collect();
+     assert_eq!(passing_on_open_values, Vec::<&str>::new(), "a pass rests on verified values only");
+     assert!(report.checks.iter().any(|c| c.id.contains("en1993.6.2.4")), "missing axial check id");
+     assert!(report.checks.iter().any(|c| c.id.contains("en1993.1-8.3.6.shear")), "missing bolt shear check");
+@@ -1007,13 +1007,13 @@
+     for prefix in ["en1993.6.2.4.n.", "en1993.6.2.5.my.", "en1993.6.2.6.vz.", "en1993.6.2.9.mn.", "en1993.6.3.1.nb.", "en1993.6.3.2.mb.", "en1993.6.3.3.intb."] {
+         for check in row(prefix) {
+             for id in ["ndp.en1990.gG_sup.str.A1", "ndp.en1990.gQ.str.A1", "ndp.en1990.xi.str.A1", "ndp.en1990.kfi.2"] {
+-                assert!(check.ndps.iter().any(|cited| cited == id), "{} does not cite {id}", check.id);
++                assert!(check.ndps().iter().any(|cited| cited == id), "{} does not cite {id}", check.id);
+             }
+             assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{}", check.id);
+         }
+     }
+     for check in row("en1993.7.sls.") {
+-        assert_eq!(check.ndps, Vec::<String>::new(), "{}", check.id);
++        assert_eq!(*check.ndps(), Vec::<String>::new(), "{}", check.id);
+     }
+ }
+ 
+@@ -1036,7 +1036,7 @@
+     assert!(document.frame_actions.is_empty());
+     let cites_factors = |document: &En1993Snapshot, prefix: &str| {
+         let report = check_full_steel_structure(document);
+-        let rows: Vec<bool> = report.checks.iter().filter(|c| c.id.starts_with(prefix)).map(|c| c.ndps.iter().any(|id| id.starts_with("ndp.en1990."))).collect();
++        let rows: Vec<bool> = report.checks.iter().filter(|c| c.id.starts_with(prefix)).map(|c| c.ndps().iter().any(|id| id.starts_with("ndp.en1990."))).collect();
+         assert!(!rows.is_empty(), "missing {prefix}");
+         rows
+     };
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:53:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:44:41
+@@ -278,7 +278,7 @@
+         for entity in &scene.entities {
+             let Some(bound) = entity.utilisation.as_ref().filter(|u| u.status == CheckStatus::Pass) else { continue };
+             let check = report.checks.iter().find(|c| c.id == bound.check_id).expect("bound check");
+-            assert!(check.ndps.iter().all(|id| semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} passes on {:?}", entity.entity.id, check.ndps);
++            assert!(check.ndps().iter().all(|id| semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} passes on {:?}", entity.entity.id, check.ndps());
+         }
+     }
+ }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧰️kit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧰️kit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧰️kit/🦀️.rs	2026-12-22 05:53:03
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧰️kit/🦀️.rs	2026-12-22 06:44:41
+@@ -133,7 +133,7 @@
+ 
+ /// 🔖️ Whether the check cites an annex parameter that is unverified for its annex, whatever its own status is.
+ fn rests_on_unverified(report: &norm::CheckReport, check: &str) -> bool {
+-    report.checks.iter().find(|c| c.id == check).is_some_and(|c| c.ndps.iter().any(|id| !norm::ndp_is_verified_for(id, c.annex)))
++    report.checks.iter().find(|c| c.id == check).is_some_and(|c| c.ndps().iter().any(|id| !norm::ndp_is_verified_for(id, c.annex)))
+ }
+ 
+ /// 🔁️ A binding scaled to a share of its governing ratio (the shear-flow indicator of one stud zone); a part of a check on an unverified basis is at best a warning, never a pass.
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 05:50:54
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:44:41
+@@ -49,7 +49,7 @@
+         let results = evaluate_design_case(&case, annex);
+         let ids = crate::catalogue::beam_fire::steel_reduction_ndp_ids();
+         assert_eq!(results.len(), 1);
+-        assert!(ids.iter().all(|id| results[0].ndps.contains(id)), "{:?}", results[0].ndps);
++        assert!(ids.iter().all(|id| results[0].ndps().contains(id)), "{:?}", results[0].ndps());
+         let expected = if ids.iter().all(|id| ndp_is_verified_for(id, annex)) { CheckStatus::Pass } else { CheckStatus::UnverifiedBasis };
+         assert_eq!(results[0].status, expected);
+     }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 06:13:02
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 06:44:41
+@@ -36,7 +36,7 @@
+     assert!(report.worst_utilization() <= 1.0, "worst utilisation {}", report.worst_utilization());
+     assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
+     for check in report.unverified() {
+-        assert!(check.ndps.iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps);
++        assert!(check.ndps().iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps());
+     }
+ }
+ 
+@@ -217,7 +217,7 @@
+     let report = evaluate(&doc);
+     for id in ["en1994.6.4.ltb.girder-G1", "en1994.7.4.crack.girder-G1"] {
+         let fail = report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}"));
+-        assert_eq!(fail.status, CheckStatus::Fail, "{id} should start Fail: {} ndps={:?} u={}", fail.explanation.en, fail.ndps, fail.utilization);
++        assert_eq!(fail.status, CheckStatus::Fail, "{id} should start Fail: {} ndps={:?} u={}", fail.explanation.en, fail.ndps(), fail.utilization);
+         assert!(!fail.remedies.is_empty(), "{id} needs a remedy");
+         let mut tree = semio_framework_value::ToValue::to_value(&doc);
+         apply_remedy_edit(&report, id, 0, 0, &mut tree).unwrap_or_else(|e| panic!("{id} apply: {e:?}"));
+@@ -751,7 +751,7 @@
+     let report = evaluate(&doc);
+     assert!(report.checks.iter().any(|c| c.id.starts_with("en1994.2.5.4.1.shear-lag.")));
+     let rebar = report.checks.iter().find(|c| c.id.starts_with("en1994.2.6.8.2.rebar.")).expect("rebar fatigue check");
+-    assert!(rebar.ndps.iter().any(|n| n == "ndp.en1994.2.fatigue-tension-stiffening"));
++    assert!(rebar.ndps().iter().any(|n| n == "ndp.en1994.2.fatigue-tension-stiffening"));
+     assert!(rebar.utilization.is_finite() && rebar.utilization > 0.0);
+ }
+ 
+@@ -777,7 +777,7 @@
+         let check = report.checks.iter().find(|c| c.id.starts_with(prefix)).expect(prefix);
+         assert_eq!(check.status, CheckStatus::Fail, "{prefix}");
+         assert!(!check.remedies.is_empty(), "{prefix}");
+-        assert!(!check.ndps.is_empty(), "{prefix}");
++        assert!(!check.ndps().is_empty(), "{prefix}");
+     }
+     let mut ok = doc.clone();
+     {
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-21 03:56:35
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs	2026-12-22 06:44:41
+@@ -165,7 +165,7 @@
+             assert_eq!(actual.len(), usize::from(document.zones.is_empty()));
+             if with_gap && document.zones.is_empty() {
+                 assert_eq!(actual[0].status, CheckStatus::UnverifiedBasis);
+-                assert_eq!(actual[0].ndps, ["test.unregistered"]);
++                assert_eq!(*actual[0].ndps(), ["test.unregistered"]);
+             }
+         }
+     }
+@@ -193,7 +193,7 @@
+         + row.id.capacity() + row.part.capacity() + row.clause.family.capacity() + row.clause.part.capacity() + row.clause.section.capacity()
+         + subject(&row.subject) + text(&row.title) + text(&row.explanation) + row.station_field.capacity()
+         + row.remedies.capacity() * std::mem::size_of::<semio_s_plugin_norm_compliance::Remedy>()
+-        + row.ndps.capacity() * std::mem::size_of::<String>() + row.ndps.iter().map(String::capacity).sum::<usize>()
++        + row.ndps().capacity() * std::mem::size_of::<String>() + row.ndps().iter().map(String::capacity).sum::<usize>()
+         + row.stations.capacity() * std::mem::size_of::<semio_s_plugin_norm_compliance::Station>()
+         + row.stations.iter().map(|station| station.at.capacity() * std::mem::size_of::<f64>() + station.values.capacity() * std::mem::size_of::<semio_s_plugin_norm_compliance::Quantity>()).sum::<usize>()
+         + row.remedies.iter().map(|remedy| subject(&remedy.target) + text(&remedy.action) + remedy.options.capacity() * std::mem::size_of::<String>() + remedy.options.iter().map(String::capacity).sum::<usize>()).sum::<usize>();
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🪚️detailing/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🪚️detailing/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🪚️detailing/🦀️.rs	2026-12-22 05:33:26
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️masonry/🪚️detailing/🦀️.rs	2026-12-22 06:44:41
+@@ -494,7 +494,7 @@
+         let report = evaluate_building(doc.annex, doc.masonry_class, doc.design_situation, doc.reliability_class, doc.storeys, &doc.walls);
+         for key in ["q-min", "q-max"] {
+             let check = report.checks.iter().find(|c| c.id == format!("en1996.m-95.{key}.system")).unwrap_or_else(|| panic!("{key}"));
+-            assert!(check.ndps.iter().any(|id| id == "ndp.en1996.m95.q.unreinforced.min") && check.ndps.iter().any(|id| id == "ndp.en1996.m95.q.unreinforced.max"));
++            assert!(check.ndps().iter().any(|id| id == "ndp.en1996.m95.q.unreinforced.min") && check.ndps().iter().any(|id| id == "ndp.en1996.m95.q.unreinforced.max"));
+         }
+     }
+ 
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs	2026-12-22 06:17:15
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs	2026-12-22 06:44:41
+@@ -169,7 +169,7 @@
+     let case = Case::new("annex-e", AnnexChoice::En).with_n("t_m", 0.1).with_n("h_m", 1.0).with_n("l_m", 1.0).with_n("w_ed_pa", 1000.0).with_n("fxk1_pa", 1.5e6).with_n("fxk2_pa", 1.5e6).with_n("gamma_m", 1.0).with_s("edges", "XSSS");
+     let results = evaluate_case("M-31", &case);
+     let cell = results.iter().find(|c| c.id == format!("en1996.m-31.annex-e.{}", case.id)).expect("the Annex E coefficient is reported");
+-    assert!(cell.ndps.iter().any(|id| id == "ndp.en1996.annex-e.sxss"), "{:?}", cell.ndps);
++    assert!(cell.ndps().iter().any(|id| id == "ndp.en1996.annex-e.sxss"), "{:?}", cell.ndps());
+ }
+ 
+ #[test]
+@@ -480,7 +480,7 @@
+         let bending = member_result(&doc, "en1996.m-40.m-rd.");
+         let expected = 1.5 * 45_000.0 * 2.75 * 2.0 / (9.0 * 3f64.sqrt()) / 5.0;
+         assert!((bending.computed.value - expected).abs() < 1e-6, "{} against {expected}", bending.computed.value);
+-        assert!(bending.ndps.iter().any(|id| id == "ndp.en1990.gQ.str.A1"), "{:?}", bending.ndps);
++        assert!(bending.ndps().iter().any(|id| id == "ndp.en1990.gQ.str.A1"), "{:?}", bending.ndps());
+     }
+ 
+     #[test]
+@@ -514,7 +514,7 @@
+         assert_eq!(tie.status, CheckStatus::Fail);
+         let anchor = member_result(&doc, "en1996.m-51.anchor.");
+         assert!((anchor.utilization - wind * 1.375 * 5.0 / 12_000.0).abs() < 1e-9, "{}", anchor.utilization);
+-        assert!(anchor.ndps.iter().any(|id| id == "ndp.en1990.gQ.str.A1"), "{:?}", anchor.ndps);
++        assert!(anchor.ndps().iter().any(|id| id == "ndp.en1990.gQ.str.A1"), "{:?}", anchor.ndps());
+     }
+ 
+     #[test]
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:27:12
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:44:41
+@@ -288,7 +288,7 @@
+     }
+     let timber = run(&c);
+     let timber_check = check(&timber, "en1995.8.2.2.johansen.conn-C1");
+-    assert!((timber_check.utilization - 0.99).abs() < 1e-9 && timber_check.status == CheckStatus::UnverifiedBasis && timber_check.ndps.iter().any(|id| id.starts_with("ndp.en1995.kmod.")));
++    assert!((timber_check.utilization - 0.99).abs() < 1e-9 && timber_check.status == CheckStatus::UnverifiedBasis && timber_check.ndps().iter().any(|id| id.starts_with("ndp.en1995.kmod.")));
+     let mut thick = c.clone();
+     thick.steel_plate = true;
+     thick.steel_plate_thickness_m = c.diameter_m;
+@@ -1380,7 +1380,7 @@
+ 
+ #[test]
+ fn constants_flagged_from_memory_are_registry_values_cited_by_the_checks_that_use_them() {
+-    let cited = |entry: &str, case: &Case| evaluate_case(entry, case).into_iter().flat_map(|r| r.ndps).collect::<BTreeSet<String>>();
++    let cited = |entry: &str, case: &Case| evaluate_case(entry, case).into_iter().flat_map(|r| r.ndps().clone()).collect::<BTreeSet<String>>();
+     let fire = Case::new("c", AnnexChoice::En).with_s("class", "GL28h").with_n("b", 200.0).with_n("h", 400.0).with_n("t_req", 30.0).with_n("m_fi", 60e6);
+     let reduced = cited("T-106", &fire);
+     for id in ["bending", "compression", "tension"] {
+@@ -1474,7 +1474,7 @@
+     let check = report_of(&d).checks.into_iter().find(|c| c.id == "en1995.7.2.floor-creep.floor-1").expect("creep check");
+     assert_eq!(check.station_field, "creep-time");
+     assert!(check.stations_consistent());
+-    assert!(check.ndps.iter().any(|id| id == "ndp.en1995.creep.time-constant-years"), "the unverified time constant is cited");
++    assert!(check.ndps().iter().any(|id| id == "ndp.en1995.creep.time-constant-years"), "the unverified time constant is cited");
+ }
+ 
+ #[test]
+@@ -1483,7 +1483,7 @@
+     d.annex = AnnexChoice::De;
+     let report = evaluate_structure(&d);
+     let f1 = report.checks.iter().find(|c| c.subject.entity_id == "floor-1" && c.id.contains("t-63") && c.id.contains("f1")).expect("T-63 frequency check");
+-    assert!(f1.ndps.iter().any(|id| id == "ndp.en1995.floor.f1-limit") && f1.unverified_basis(), "the limit is cited and unverified");
++    assert!(f1.ndps().iter().any(|id| id == "ndp.en1995.floor.f1-limit") && f1.unverified_basis(), "the limit is cited and unverified");
+     assert!((semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.floor.f1-limit", AnnexChoice::De) - 6.0).abs() < 1e-12);
+     assert!((semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.floor.f1-limit", AnnexChoice::En) - 8.0).abs() < 1e-12);
+     assert!((semio_s_plugin_norm_compliance::ndp_number("ndp.en1995.floor.unit-load-a", AnnexChoice::De) - 0.5).abs() < 1e-12);
+@@ -1650,7 +1650,7 @@
+         assert!(checks.iter().all(|c| c.subject.path.starts_with(&format!("{collection}[id={entity}]"))), "{entity}: the verdicts address the entity fields");
+     }
+     let bracing = report.checks.iter().find(|c| c.id.starts_with("en1995.t-96.bracing_force")).expect("bracing force");
+-    assert!(bracing.ndps.iter().any(|read| read == "ndp.en1995.bracing.stabilising-divisor"), "the unverified stabilising divisor is recorded as read");
++    assert!(bracing.ndps().iter().any(|read| read == "ndp.en1995.bracing.stabilising-divisor"), "the unverified stabilising divisor is recorded as read");
+ }
+ 
+ #[test]
+@@ -1698,7 +1698,7 @@
+     assert!((of("wheel_spread").utilization - 100_000.0 / ((400.0 + 2.0 * 250.0) * 400.0) / 1.54).abs() < 1e-9);
+     assert!(report.checks.iter().filter(|c| c.subject.entity_id == "deck-1").all(|c| c.subject.path.starts_with("decks[id=deck-1]")), "the verdicts address the deck fields");
+     for id in ["ndp.en1995.deck.min-prestress", "ndp.en1995.deck.friction-coefficient", "ndp.en1995.deck.k-c90"] {
+-        assert!(report.checks.iter().any(|c| c.id.starts_with("en1995.t-122.") && c.ndps.iter().any(|read| read == id)), "{id} is recorded as read");
++        assert!(report.checks.iter().any(|c| c.id.starts_with("en1995.t-122.") && c.ndps().iter().any(|read| read == id)), "{id} is recorded as read");
+         assert!(!semio_s_plugin_norm_compliance::ndp_is_verified(id), "{id} stays unverified until a human checks the print");
+     }
+ }
+@@ -2248,12 +2248,12 @@
+ #[test]
+ fn every_check_cites_the_factors_of_its_own_combination() {
+     let report = report_of(&En1995Snapshot::compliant_building_beam());
+-    let cites = |id: &str, part: &str| check(&report, id).ndps.iter().any(|read| read.contains(part));
++    let cites = |id: &str, part: &str| check(&report, id).ndps().iter().any(|read| read.contains(part));
+     for id in ["en1995.6.1.6.bending.beam-B1", "en1995.6.1.7.shear.beam-B1", "en1995.6.1.5.c90.beam-B1", "en1995.8.2.2.johansen.conn-C1"] {
+-        assert!(cites(id, "ndp.en1990.gG_sup.") && cites(id, "ndp.en1990.kfi.") && cites(id, "ndp.en1995.kmod."), "{id}: {:?}", check(&report, id).ndps);
++        assert!(cites(id, "ndp.en1990.gG_sup.") && cites(id, "ndp.en1990.kfi.") && cites(id, "ndp.en1995.kmod."), "{id}: {:?}", check(&report, id).ndps());
+     }
+     for id in ["en1995.7.2.winst.beam-B1", "en1995.7.2.wfin.beam-B1"] {
+-        assert!(!cites(id, "ndp.en1990.gG_sup.") && !cites(id, "ndp.en1995.kmod.") && !check(&report, id).ndps.is_empty(), "{id}: {:?}", check(&report, id).ndps);
++        assert!(!cites(id, "ndp.en1990.gG_sup.") && !cites(id, "ndp.en1995.kmod.") && !check(&report, id).ndps().is_empty(), "{id}: {:?}", check(&report, id).ndps());
+     }
+     assert!(cites("en1995.7.2.wfin.beam-B1", "ndp.en1995.kdef.") && !cites("en1995.7.2.winst.beam-B1", "ndp.en1995.kdef."));
+ }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️wave5-references/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️wave5-references/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️wave5-references/🦀️.rs	2026-12-08 08:36:18
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️wave5-references/🦀️.rs	2026-12-22 06:44:41
+@@ -102,7 +102,7 @@
+     assert_eq!(thin.status, CheckStatus::Fail);
+     assert_eq!(thin.subject.entity_id, "stiffener-thin");
+     assert!(thin.remedies.iter().any(|r| r.target.path == "transverseStiffeners[id=stiffener-thin].width") && thin.remedies.iter().any(|r| r.target.path == "transverseStiffeners[id=stiffener-thin].thickness"), "{:?}", thin.remedies);
+-    assert!(thin.explanation.en.contains("unverified registry rows") && thin.ndps.iter().any(|n| n == "ndp.en1999.web-stiffener.strip-factor"));
++    assert!(thin.explanation.en.contains("unverified registry rows") && thin.ndps().iter().any(|n| n == "ndp.en1999.web-stiffener.strip-factor"));
+     assert_ne!(by("en1999.6.7.6.web-stiffness.stiffener-1").status, CheckStatus::Fail);
+     doc.transverse_stiffeners[0].position = 9.0;
+     doc.transverse_stiffeners[1].girder_id = "nobody".into();
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/✅️compliance-gates/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/✅️compliance-gates/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/✅️compliance-gates/🦀️.rs	2026-12-20 20:35:42
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/✅️compliance-gates/🦀️.rs	2026-12-22 06:44:41
+@@ -9,7 +9,7 @@
+     assert!(report.worst_utilization() <= 1.0, "worst utilisation {}", report.worst_utilization());
+     assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
+     for check in report.unverified() {
+-        assert!(check.ndps.iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps);
++        assert!(check.ndps().iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps());
+     }
+ }
+ 
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs	2026-12-22 06:12:42
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs	2026-12-22 06:44:41
+@@ -538,12 +538,12 @@
+ #[test]
+ fn checks_on_combined_effects_cite_the_action_factors_and_checks_on_given_values_do_not() {
+     let report = evaluate_structure(&En1999Snapshot::compliant_roof_purlin());
+-    let cites = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).ndps.iter().any(|n| n.starts_with("ndp.en1990.") || n == na_de::AnnexParams::GAMMA_G);
++    let cites = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).ndps().iter().any(|n| n.starts_with("ndp.en1990.") || n == na_de::AnnexParams::GAMMA_G);
+     for family in ["en1999.6.2.3.n", "en1999.6.2.5.m", "en1999.6.2.6.v", "en1999.6.3.2.ltb", "en1999.6.3.3.int", "en1999.7.2.sls-freq"] {
+         assert!(cites(&format!("{family}.purlin-1")), "{family} multiplies action factors");
+     }
+     for check in report.checks.iter().filter(|c| ["en1999.1-3.", "en1999.1-4.defl.", "en1999.6.7.5.web.", "en1999.8.5.pitch.", "en1999.8.5.edge.", "en1999.8.5.gauge.", "en1999.8.5.emax.", "en1999.8.5.pmax.", "en1999.8.6.length."].iter().any(|p| c.id.starts_with(p))) {
+-        assert!(!check.ndps.iter().any(|n| n.starts_with("ndp.en1990.") || n == na_de::AnnexParams::GAMMA_G), "{} uses no combined effect", check.id);
++        assert!(!check.ndps().iter().any(|n| n.starts_with("ndp.en1990.") || n == na_de::AnnexParams::GAMMA_G), "{} uses no combined effect", check.id);
+     }
+ }
+ 
+@@ -581,7 +581,7 @@
+     for (family, rows) in [("pitch", vec!["p1-over-d0"]), ("edge", vec!["e-min-over-d0"]), ("gauge", vec!["p2-over-d0"]), ("emax", vec!["e-max-offset", "e-max-per-t"]), ("pmax", vec!["p1-max", "p1-max-per-t"])] {
+         let expected: Vec<String> = rows.iter().map(|r| format!("ndp.en1999.table-8-2.{r}")).collect();
+         let check = checks.iter().find(|c| c.id.starts_with(&format!("en1999.8.5.{family}."))).unwrap_or_else(|| panic!("no {family} check"));
+-        assert_eq!(check.ndps, expected, "{}", check.id);
++        assert_eq!(*check.ndps(), expected, "{}", check.id);
+         assert_ne!(check.status, CheckStatus::Pass, "{} rests on unverified rows", check.id);
+     }
+ }
+@@ -752,7 +752,7 @@
+     assert!(close(util(&base, "gauge"), joints::min_spacing_d0() * d0 / doc.connections[0].bolts.gauge, 1e-12), "p2 ≥ 2.4·d0 of Table 8.2");
+     assert_eq!(joints::min_spacing_d0(), 2.4, "registry row {}", joints::MIN_SPACING_ROW);
+     let gauge = base.checks.iter().find(|c| c.id == format!("en1999.8.5.gauge.{id}")).expect("gauge check");
+-    assert!(gauge.ndps.iter().any(|n| n == joints::MIN_SPACING_ROW), "the spacing check cites the registry row");
++    assert!(gauge.ndps().iter().any(|n| n == joints::MIN_SPACING_ROW), "the spacing check cites the registry row");
+     assert!(close(util(&wide, "gauge"), 0.5 * util(&base, "gauge"), 1e-12));
+     let close_edge = with(&|c| c.bolts.edge_distance *= 0.75);
+     assert!(util(&close_edge, "bolt") >= util(&base, "bolt") && util(&close_edge, "block") > util(&base, "block"), "e2 is the edge distance");
+@@ -917,7 +917,7 @@
+     let (n_rd, _) = part_1_4_1_5::rib_axial_resistance(&r, sheet.thickness, alloy.f_o_pa, alloy.buckling_class_a, sheet.welded, p.gamma_m1);
+     assert!(close(find(&profiled, "axial").limit.value, n_rd * scale * rho_haz, 1e-9));
+     let shear = find(&profiled, "shear");
+-    assert!(shear.ndps.iter().any(|n| n.as_str() == "ndp.en1999.sheet-web-shear-factor"), "the sheeting web rule rests on unverified rows: {:?}", shear.ndps);
++    assert!(shear.ndps().iter().any(|n| n.as_str() == "ndp.en1999.sheet-web-shear-factor"), "the sheeting web rule rests on unverified rows: {:?}", shear.ndps());
+     let ok = evaluate_structure(&doc).checks.into_iter().find(|c| c.id == "en1999.1-4.profile.prof-1").expect("geometry check");
+     assert!(close(ok.utilization, 0.6, 1e-12));
+     doc.sheet_profiles[0].pitch = 0.100;
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:13:52
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:44:41
+@@ -1177,9 +1177,9 @@
+         }
+     }
+     let liquefaction = report.checks.iter().find(|c| c.id.ends_with(".liquefaction")).expect("liquefaction check");
+-    assert!(liquefaction.ndps.iter().any(|id| id == "ndp.en1998.ref.liquefaction.youd-2001"));
++    assert!(liquefaction.ndps().iter().any(|id| id == "ndp.en1998.ref.liquefaction.youd-2001"));
+     let pier = report.checks.iter().find(|c| c.id.ends_with(".pier.shear")).expect("pier check");
+-    assert!(pier.ndps.iter().any(|id| id == "ndp.en1998.en2.pier.gamma-0"));
++    assert!(pier.ndps().iter().any(|id| id == "ndp.en1998.en2.pier.gamma-0"));
+ }
+ 
+ pub(crate) fn oracle_values() -> serde_json::Value {
+@@ -1675,7 +1675,7 @@
+     snap.accelerograms = record_rows(&snap, 1.0, 3);
+     let report = inferences::evaluate(&snap);
+     for (suffix, id) in [(".overturning", "ndp.en1998.en1.overturning.stabilising-factor"), (".diaphragm.dia-1.shear", "ndp.en1998.en1.diaphragm.transfer-factor"), (".timeHistory.zeroPeriod", "ndp.en1998.en1.time-history.zero-period-ratio"), (".timeHistory.spectrum", "ndp.en1998.en1.time-history.mean-spectrum-ratio")] {
+-        assert!(find(&report, suffix).ndps.iter().any(|n| n == id), "{suffix} cites {id}");
++        assert!(find(&report, suffix).ndps().iter().any(|n| n == id), "{suffix} cites {id}");
+         let entry = semio_s_plugin_norm_compliance::ndp(id).expect("registered");
+         assert_eq!(entry.status, semio_s_plugin_norm_compliance::NdpStatus::Unverified, "{id} stays unverified until read from the printed standard");
+     }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🏗️structures/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🏗️structures/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🏗️structures/🦀️.rs	2026-12-22 05:37:36
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🏗️structures/🦀️.rs	2026-12-22 06:44:41
+@@ -163,7 +163,7 @@
+     failing(|s| s.piers[0].shear_rd_n = 1.0e3, ".pier.pier-1.shear", ".shearRdN");
+     failing(|s| s.bearings[0].d_rd_m = 1.0e-4, ".bearing.bear-a.displacement", ".dRdM");
+     let (_, seat) = failing(|s| s.bearings[1].seat_length_m = 0.3, ".bearing.bear-1.seat", ".seatLengthM");
+-    assert!(seat.ndps.iter().any(|id| id == "ndp.en1998.en2.seat.ground-displacement-factor"));
++    assert!(seat.ndps().iter().any(|id| id == "ndp.en1998.en2.seat.ground-displacement-factor"));
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+@@ -196,15 +196,15 @@
+ async fn bridge_action_checks_follow_the_class_the_shear_span_and_the_components() {
+     let report = inferences::evaluate(&structures());
+     let importance = find(&report, ".action.importance");
+-    assert!(importance.ndps.iter().any(|n| n == "ndp.en1998.en2.gamma-i.ii"));
++    assert!(importance.ndps().iter().any(|n| n == "ndp.en1998.en2.gamma-i.ii"));
+     let mut snap = structures();
+     snap.bridges[0].importance_class = 3.0;
+     let class_iii = inferences::evaluate(&snap);
+-    assert!(find(&class_iii, ".action.importance").ndps.iter().any(|n| n == "ndp.en1998.en2.gamma-i.iii"));
++    assert!(find(&class_iii, ".action.importance").ndps().iter().any(|n| n == "ndp.en1998.en2.gamma-i.iii"));
+     assert!(find(&class_iii, ".bearing.bear-a.displacement").utilization > find(&report, ".bearing.bear-a.displacement").utilization, "gamma_I = 1.3 raises the bearing displacement");
+     failing(|s| s.bridges[0].importance_class = 0.0, ".action.importance", ".importanceClass");
+     let (_, squat) = failing(|s| s.piers[0].height_m = 1.5, ".pier.pier-1.behaviour", ".heightM");
+-    assert!(squat.ndps.iter().any(|n| n == "ndp.en1998.en2.q.shear-span-min"));
++    assert!(squat.ndps().iter().any(|n| n == "ndp.en1998.en2.q.shear-span-min"));
+     failing(|s| s.piers[0].moment_rd_nm = 1.0e5, ".pier.pier-1.combination", ".momentRdNm");
+     failing(|s| s.bridges[0].pier_cracked_inertia_ratio = 0.0, ".action.stiffness", ".pierCrackedInertiaRatio");
+     let (_, over) = failing(|s| s.bridges[0].pier_cracked_inertia_ratio = 1.5, ".action.stiffness", ".pierCrackedInertiaRatio");
+@@ -231,7 +231,7 @@
+     assert_eq!(find(&inferences::evaluate(&snap), "tk-1.pressure").status, CheckStatus::UnverifiedBasis, "γ_I and the ground constants are unverified registry values");
+     let (_, slosh) = failing(|s| s.tanks[0].filling_ratio = 0.999, "tk-1.slosh", ".fillingRatio");
+     assert!(slosh.remedies[0].required.value < 0.999);
+-    assert!(slosh.ndps.iter().any(|id| id == "ndp.en1998.en4.tank.slosh-height-coefficient"));
++    assert!(slosh.ndps().iter().any(|id| id == "ndp.en1998.en4.tank.slosh-height-coefficient"));
+     let mut bare = structures();
+     bare.tanks[0].shell_thickness_m = 0.0;
+     let report = inferences::evaluate(&bare);
+@@ -270,7 +270,7 @@
+         ("tw-1.modal.massParticipation", "ndp.en1998.en1.modal.min-mass-participation"),
+         ("tw-1.interaction", "ndp.en1998.en6.interaction.max-period-lengthening"),
+     ] {
+-        assert!(find(&report, suffix).ndps.iter().any(|n| n == id), "{suffix} cites {id}");
++        assert!(find(&report, suffix).ndps().iter().any(|n| n == id), "{suffix} cites {id}");
+         let entry = semio_s_plugin_norm_compliance::ndp(id).expect("registered");
+         assert_eq!(entry.status, semio_s_plugin_norm_compliance::NdpStatus::Unverified, "{id} stays unverified until read from the printed standard");
+     }

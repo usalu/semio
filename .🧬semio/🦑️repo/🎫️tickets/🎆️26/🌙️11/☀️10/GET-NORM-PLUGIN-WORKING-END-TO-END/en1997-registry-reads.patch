@@ -1,0 +1,1219 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️mechanics/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧮️mechanics/🦀️.rs
+@@ -110,12 +110,12 @@
+     earth_pressure::kp_coulomb(wall.backfill_phi_deg, (wall.wall_friction_deg).min(wall.backfill_phi_deg / 3.0), 0.0, 0.0)
+ }
+ 
+-/// 🧱️ The coefficient behind the drawn pressure for the wall's regime: active, at rest, or increased active as the mean of both (DIN 4085 visual rule).
++/// 🧱️ The coefficient behind the drawn pressure for the wall's regime: active, at rest, or increased active between both with the registered share.
+ pub fn k_driving(wall: &RetainingWall) -> f64 {
+     let (ka, k0) = (k_active(wall), earth_pressure::k0(wall.backfill_phi_deg, wall.ocr, 0.0));
+     match wall.earth_pressure_mode {
+         semio_s_artifact_norm_en1997_model::EarthPressureMode::AtRest => k0,
+-        semio_s_artifact_norm_en1997_model::EarthPressureMode::IncreasedActive => 0.5 * (ka + k0),
++        semio_s_artifact_norm_en1997_model::EarthPressureMode::IncreasedActive => super::checks::part_1::increased_active(ka, k0),
+         _ => ka,
+     }
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -233,7 +233,7 @@
+         out.append({"id": "en1997.gi-01.spacing", "utilization": max(nearest) / hi})
+     for pile in doc.get("piles", []):
+         sides = [(min(g["rows"], g["columns"]) - 1) * g["spacing"] + pile["diameter"] for g in doc.get("pileGroups", []) if g["pileId"] == pile["id"]]
+-        out.append({"id": f"en1997.gi-01.pile.{pile['id']}", "utilization": minimum_util(reached_depth(doc), pile["length"] + max(5.0, 3 * pile["diameter"], *sides))})
++        out.append(resting({"id": f"en1997.gi-01.pile.{pile['id']}", "utilization": minimum_util(reached_depth(doc), pile["length"] + max(5.0, 3 * pile["diameter"], *sides))}, bool(sides) or pile.get("count", 1) <= 1))
+     return out
+ 
+ 
+@@ -633,12 +633,14 @@
+ 
+ 
+ def precaution_status(exceeded, load_case):
+-    """🧾️ EN 1997-1 6.5.4: recorded precautions (reference, assessment) concluded as adequate meet the clause at every eccentricity; concluded as inadequate they fail a resultant beyond B/3. Everything else is open, also within B/3, because the source of the third is not yet found."""
+-    if not all((load_case.get(key) or "").strip() for key in ("precautionReference", "precautionAssessment")):
+-        return "unverifiedBasis"
+-    if load_case.get("precautionConclusion") == "adequate":
+-        return "pass"
+-    return "fail" if exceeded and load_case.get("precautionConclusion") == "inadequate" else "unverifiedBasis"
++    """🧾️ EN 1997-1 6.5.4: recorded precautions (reference, assessment) concluded as adequate meet the clause at every eccentricity; concluded as inadequate they fail a resultant beyond B/3. Beyond B/3 everything else is open; within it the row has no status of its own, because it rests on the registry row of the third."""
++    recorded = all((load_case.get(key) or "").strip() for key in ("precautionReference", "precautionAssessment"))
++    conclusion = load_case.get("precautionConclusion") if recorded else None
++    if conclusion == "adequate":
++        return {"status": "pass"}
++    if not exceeded:
++        return {}
++    return {"status": "fail" if conclusion == "inadequate" else "unverifiedBasis"}
+ 
+ 
+ def evaluate(doc: dict[str, Any]) -> dict[str, Any]:
+@@ -802,7 +804,7 @@
+                 checks.append(resting({"id": f"en1997.6.5.3.sliding.undrained.{footing['id']}.{lc['id']}", "utilization": hd / max(area * cu / f["gamma_cu"] / f["gamma_r_h"], 1.0)}, loaded))
+             e_perm = lc.get("momentPermanent", 0.0) / max(lc.get("verticalPermanent", 0.0), 1.0)
+             e_tot = characteristic_eccentricity(lc, shares)
+-            checks.append(resting({"id": f"en1997.6.5.4.eccentricity.{footing['id']}.{lc['id']}", "utilization": max(abs(e_perm), abs(e_tot)) / (b / 3), "status": precaution_status(max(abs(e_perm), abs(e_tot)) > b / 3, lc)}, loaded))
++            checks.append(resting({"id": f"en1997.6.5.4.eccentricity.{footing['id']}.{lc['id']}", "utilization": max(abs(e_perm), abs(e_tot)) / (b / 3), **precaution_status(max(abs(e_perm), abs(e_tot)) > b / 3, lc)}, loaded))
+             if annex.lower() == "de":
+                 checks.append(resting({"id": f"en1997.a6.6.5.kern.{footing['id']}.{lc['id']}", "utilization": 6 * abs(e_perm) / b}, permanent))
+                 checks.append(resting({"id": f"en1997.a6.6.5.kern-total.{footing['id']}.{lc['id']}", "utilization": 3 * e_tot / b}, loaded))
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -128,18 +128,32 @@
+     if below("a6.6.5.kern", "a6.6.5.kern-total"):
+         return group("6.6.5.kern-permanent")
+     if below("6.6.angular", "6.6.rotation", "6.6.tilt"):
+-        return group("sls.")
++        return group("sls.", "6.6.settlement-cutoff-ratio", "6.6.elastic-averaging-depth", "6.6.neighbour-depth-factor")
++    if below("6.6.settlement"):
++        return group("6.6.settlement-cutoff-ratio")
++    if below("6.5.4.eccentricity"):
++        return group("6.5.4.eccentricity-ratio")
++    if below("2.4.2.investigation"):
++        return group("2.investigation.footing-")
++    if below("gi-01.pile"):
++        return group("2.investigation.pile-")
++    if below("gi-17"):
++        return group("2.4.5.2.quantile-confidence")
++    if below("anc-04.free_length"):
++        return group("8.anchor.free-length.")
++    if below("2.phi"):
++        return group("2.phi-correlation.")
+     if check == "en1997.gi-01.spacing":
+         return group("2.4.2.spacing.gc3." if doc.get("geotechnicalCategory", 2) >= 3 else "2.4.2.spacing.gc12.")
+     if below("2.declared"):
+-        return group("2.characteristic-samples-per-sounding")
++        return group("2.characteristic-samples-per-sounding", "2.4.5.2.", *(["2.phi-correlation."] if below("2.declared.phi") else []))
+     if check.startswith("en1998.5.7.3.seismic-sliding."):
+         return group("9.seismic.gamma-sliding")
+     raise LookupError(f"no citation rule for {check}")
+ 
+ 
+ UNCHECKED = ("anc-01.pullout", "anc-02.pullout", "anc-04.tendon", "rw-07.", "rw-12.", "pile-06.block", "10.hyd")
+-UNSOURCED = ("2.phi.", "2.4.2.investigation.", "gi-01.pile.", "gi-11.", "gi-12.", "gi-17.", "6.6.settlement.", "6.6.elastic.", "pile-07.", "anc-04.free_length.")
++UNSOURCED = ("gi-11.", "gi-12.", "6.6.elastic.", "pile-07.")
+ 
+ 
+ def verdict(doc, row):
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎯️ground-derivation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎯️ground-derivation/🦀️.rs
+@@ -4,8 +4,10 @@
+ use semio_s_artifact_norm_en1997_model::{CharacteristicParameter, Investigation, InvestigationKind, ParameterBasis};
+ use std::borrow::Cow;
+ 
+-/// 🔢️ Number of independent samples per layer from which the statistical derivation with the Student t factor applies (spec GI: n ≥ 3 per layer recommended); fewer samples give the cautious estimate, the lowest reading inside the layer.
+-pub const MIN_SAMPLES: usize = 3;
++/// 🔢️ Number of independent samples per layer from which the statistical derivation with the Student t factor applies, an own assumption in the registry; fewer samples give the cautious estimate, the lowest reading inside the layer. Two samples are the fewest with a deviation.
++pub fn min_samples() -> usize {
++    catalogue::registered("2.4.5.2.min-samples").max(2.0) as usize
++}
+ 
+ /// 🔖️ Registry row: independent samples one investigation point contributes to a layer (1 = the mean of its readings in the layer; k > 1 = k depth segments of one sounding, the scale-of-fluctuation reading), unverified.
+ pub const SAMPLES_PER_SOUNDING_ID: &str = "ndp.en1997.2.characteristic-samples-per-sounding";
+@@ -125,13 +127,13 @@
+         .collect()
+ }
+ 
+-/// 🎯️ Characteristic value of the independent samples: the statistical value X_m(1 − k_n·V_x) with the Student t factor of `n − 1` degrees of freedom from `n ≥ MIN_SAMPLES` samples, below that the lowest of the `readings` inside the layer (cautious estimate); `None` without samples.
++/// 🎯️ Characteristic value of the independent samples: the statistical value X_m(1 − k_n·V_x) with the Student t factor of `n − 1` degrees of freedom from `n ≥` [`min_samples`] samples, below that the lowest of the `readings` inside the layer (cautious estimate); `None` without samples.
+ pub fn characteristic(samples: Vec<Sample>, lowest: f64, readings: usize, rejected: usize) -> Option<Derived> {
+     if samples.is_empty() {
+         return None;
+     }
+     let values: Vec<f64> = samples.iter().map(|s| s.value).collect();
+-    if values.len() >= MIN_SAMPLES {
++    if values.len() >= min_samples() {
+         let (mean, _, variation, kn, xk) = catalogue::investigation::characteristic_value(&values, false, None);
+         return Some(Derived { samples, readings, rejected, method: Method::Statistical, mean, variation, kn, characteristic: xk.min(mean) });
+     }
+@@ -227,11 +229,13 @@
+     let key = if resolution.parameter == CharacteristicParameter::UndrainedStrength { "cu" } else { "phi" };
+     let subject = subject_entity(&layer.id, &parameter_path(layer, resolution.parameter), &format!("Layer {}", layer.id), &format!("Schicht {}", layer.id));
+     let n = resolution.derived.as_ref().map_or(0, |d| d.samples.len());
++    let least = min_samples();
++    let (_, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| derive_layer(doc, layer, resolution.parameter));
+     let (en, de) = match &resolution.derived {
+         None => (format!("No CPT/SPT reading inside {:.1}…{:.1} m: no characteristic {name_en} can be derived and the checks use 0.", layer.depth_top, layer.depth_bottom), format!("Keine CPT/SPT-Messung in {:.1}…{:.1} m: kein charakteristischer Wert {name_de} ableitbar, die Nachweise rechnen mit 0.", layer.depth_top, layer.depth_bottom)),
+         Some(d) => {
+-            let how_en = if d.method == Method::Statistical { format!("statistical X_m(1 − k_n V_x): X_m={:.2}, V_x={:.3}, k_n={:.3}", d.mean / scale, d.variation, d.kn) } else { format!("cautious estimate (lowest of {} reading(s), fewer than {MIN_SAMPLES} independent samples for statistics)", d.readings) };
+-            let how_de = if d.method == Method::Statistical { format!("statistisch X_m(1 − k_n V_x): X_m={:.2}, V_x={:.3}, k_n={:.3}", d.mean / scale, d.variation, d.kn) } else { format!("vorsichtiger Schätzwert (kleinster von {} Wert(en), weniger als {MIN_SAMPLES} unabhängige Stichproben für Statistik)", d.readings) };
++            let how_en = if d.method == Method::Statistical { format!("statistical X_m(1 − k_n V_x): X_m={:.2}, V_x={:.3}, k_n={:.3}", d.mean / scale, d.variation, d.kn) } else { format!("cautious estimate (lowest of {} reading(s), fewer than {least} independent samples for statistics)", d.readings) };
++            let how_de = if d.method == Method::Statistical { format!("statistisch X_m(1 − k_n V_x): X_m={:.2}, V_x={:.3}, k_n={:.3}", d.mean / scale, d.variation, d.kn) } else { format!("vorsichtiger Schätzwert (kleinster von {} Wert(en), weniger als {least} unabhängige Stichproben für Statistik)", d.readings) };
+             (
+                 format!("{name_en},k = {:.2} {unit} from {n} independent sample(s) (one per investigation point: the mean of its {} reading(s) inside the layer), {how_en}; declared {:.2} {unit}; {} reading(s) rejected; the sample rule is an unverified registry row.", d.characteristic / scale, d.readings, resolution.declared / scale, d.rejected),
+                 format!("{name_de},k = {:.2} {unit} aus {n} unabhängigen Stichprobe(n) (eine je Aufschlusspunkt: das Mittel seiner {} Messwert(e) in der Schicht), {how_de}; angegeben {:.2} {unit}; {} Messwert(e) verworfen; die Stichprobenregel ist eine ungeprüfte Registerzeile.", d.characteristic / scale, d.readings, resolution.declared / scale, d.rejected),
+@@ -249,9 +253,9 @@
+     let check = if n == 0 { check.minimum(samples, Quantity::new(QuantityKind::Dimensionless, 1.0)) } else { check.informative(samples).status(CheckStatus::UnverifiedBasis) };
+     let mut check = check
+     .annex(doc.annex)
+-    .ndp(SAMPLES_PER_SOUNDING_ID)
++    .ndps(&rows)
+     .explanation(loc(&en, &de));
+-    if n < MIN_SAMPLES {
++    if n < least {
+         check = check.remedy(Remedy::advisory(
+             subject,
+             loc(&format!("Add CPT/SPT investigation points that reach layer {} or declare the parameter on the layer.", layer.id), &format!("CPT/SPT-Aufschlusspunkte in Schicht {} ergänzen oder den Parameter auf der Schicht angeben.", layer.id)),
+@@ -319,7 +323,8 @@
+     }
+     let title = loc(&format!("Declared {name} against the soundings"), &format!("Angegebener Wert {name} gegen die Sondierungen"));
+     let (owner, unusable) = (layer_owner(layer, doc.annex), unusable_readings(doc, layer, parameter));
+-    let Some(derived) = derive_layer(doc, layer, parameter) else {
++    let (derived, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| derive_layer(doc, layer, parameter));
++    let Some(derived) = derived else {
+         let row = missing_inputs::Verification { id: format!("en1997.2.declared.{key}.{}", layer.id), part: "DIN EN 1997-1".into(), clause: ClauseId::new("EN 1997-1", "2", "2.4.5.2"), title };
+         return owner.missing(row, CheckStatus::UnverifiedBasis, &unusable);
+     };
+@@ -334,7 +339,7 @@
+     )
+     .utilization(Quantity::new(kind, declared), Quantity::new(kind, bound))
+     .annex(doc.annex)
+-    .ndp(SAMPLES_PER_SOUNDING_ID)
++    .ndps(&rows)
+     .explanation(loc(
+         &format!("Declared {name} = {:.2} {unit}; the soundings give {name},k = {:.2} {unit} from {n} investigation point(s).", declared / scale, bound / scale),
+         &format!("Angegeben {name} = {:.2} {unit}; die Sondierungen ergeben {name},k = {:.2} {unit} aus {n} Aufschlusspunkt(en).", declared / scale, bound / scale),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏗️project-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏗️project-checks/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🏗️ EN 1997 project checks: footing and layer checks of a project snapshot and the governing situation.
+ 
+ use super::*;
+-use crate::catalogue::foundations::eccentricity::{open_evidence, open_evidence_text, precaution_review, PrecautionReview};
++use crate::catalogue::foundations::eccentricity::{self, open_evidence, open_evidence_text, precaution_review, PrecautionReview};
+ use semio_s_artifact_norm_en1997_model::{ApproachChoice, CaseRow};
+ 
+ const KERN_PERMANENT_ID: &str = "ndp.en1997.6.6.5.kern-permanent";
+@@ -187,7 +187,7 @@
+                 }
+             };
+             if layer.cpt_qc > 0.0 {
+-                let phi_cpt = part_2::phi_from_cpt_deg(layer.cpt_qc, overburden.max(50_000.0));
++                let (phi_cpt, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_2::phi_from_cpt_deg(layer.cpt_qc, part_2::correlation_overburden_pa(overburden)));
+                 let mut cpt_chk = CheckResult::assess(
+                     format!("en1997.2.phi.cpt.{}", layer.id),
+                     part2,
+@@ -199,23 +199,19 @@
+                     Quantity::new(QuantityKind::Dimensionless, layer.phi_prime_deg),
+                     Quantity::new(QuantityKind::Dimensionless, phi_cpt.max(1e-6)),
+                 )
+-                .annex(annex);
+-                cpt_chk = missing_inputs::unsourced(
+-                    cpt_chk,
+-                    layer.phi_prime_deg <= phi_cpt + 1e-9,
+-                    loc(
+-                        &format!("φ′_stated={:.1}° vs φ′_CPT={:.1}° (qc={:.2} MPa, σ′v0={:.0} kPa).", layer.phi_prime_deg, phi_cpt, layer.cpt_qc/1e6, overburden/1000.0),
+-                        &format!("φ′_angegeben={:.1}° gegen φ′_CPT={:.1}° (qc={:.2} MPa, σ′v0={:.0} kPa).", layer.phi_prime_deg, phi_cpt, layer.cpt_qc/1e6, overburden/1000.0),
+-                    ),
+-                    CORRELATION_REASON,
+-                );
++                .annex(annex)
++                .ndps(&rows)
++                .explanation(loc(
++                    &format!("φ′_stated={:.1}° vs φ′_CPT={:.1}° (qc={:.2} MPa, σ′v0={:.0} kPa).", layer.phi_prime_deg, phi_cpt, layer.cpt_qc/1e6, overburden/1000.0),
++                    &format!("φ′_angegeben={:.1}° gegen φ′_CPT={:.1}° (qc={:.2} MPa, σ′v0={:.0} kPa).", layer.phi_prime_deg, phi_cpt, layer.cpt_qc/1e6, overburden/1000.0),
++                ));
+                 if layer.phi_prime_deg > phi_cpt + 1e-9 {
+                     cpt_chk = cpt_chk.status(CheckStatus::Fail).remedy(phi_remedy(phi_cpt, "CPT correlation", "CPT-Korrelation"));
+                 }
+                 report.push(owner.resting_on(cpt_chk, layer.phi_prime_deg / phi_cpt.max(1e-6), &strength).build());
+             }
+             if layer.spt_n > 0.0 {
+-                let phi_spt = part_2::phi_from_spt_deg(layer.spt_n, overburden.max(50_000.0));
++                let (phi_spt, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_2::phi_from_spt_deg(layer.spt_n, part_2::correlation_overburden_pa(overburden)));
+                 let mut spt_chk = CheckResult::assess(
+                     format!("en1997.2.phi.spt.{}", layer.id),
+                     part2,
+@@ -227,23 +223,19 @@
+                     Quantity::new(QuantityKind::Dimensionless, layer.phi_prime_deg),
+                     Quantity::new(QuantityKind::Dimensionless, phi_spt.max(1e-6)),
+                 )
+-                .annex(annex);
+-                spt_chk = missing_inputs::unsourced(
+-                    spt_chk,
+-                    layer.phi_prime_deg <= phi_spt + 1e-9,
+-                    loc(
+-                        &format!("φ′_stated={:.1}° vs φ′_SPT={:.1}° (N={:.0}).", layer.phi_prime_deg, phi_spt, layer.spt_n),
+-                        &format!("φ′_angegeben={:.1}° gegen φ′_SPT={:.1}° (N={:.0}).", layer.phi_prime_deg, phi_spt, layer.spt_n),
+-                    ),
+-                    CORRELATION_REASON,
+-                );
++                .annex(annex)
++                .ndps(&rows)
++                .explanation(loc(
++                    &format!("φ′_stated={:.1}° vs φ′_SPT={:.1}° (N={:.0}).", layer.phi_prime_deg, phi_spt, layer.spt_n),
++                    &format!("φ′_angegeben={:.1}° gegen φ′_SPT={:.1}° (N={:.0}).", layer.phi_prime_deg, phi_spt, layer.spt_n),
++                ));
+                 if layer.phi_prime_deg > phi_spt + 1e-9 {
+                     spt_chk = spt_chk.status(CheckStatus::Fail).remedy(phi_remedy(phi_spt, "SPT correlation", "SPT-Korrelation"));
+                 }
+                 report.push(owner.resting_on(spt_chk, layer.phi_prime_deg / phi_spt.max(1e-6), &strength).build());
+             }
+-            let (phi_char, phi_src) = part_2::investigation_phi_deg(layer, overburden)
+-                .unwrap_or((layer.phi_prime_deg, "stated"));
++            let (derived, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_2::investigation_phi_deg(layer, overburden));
++            let (phi_char, phi_src) = derived.unwrap_or((layer.phi_prime_deg, "stated"));
+             let mut phi_chk = CheckResult::assess(
+                 format!("en1997.2.phi.derived.{}", layer.id),
+                 part1,
+@@ -255,16 +247,12 @@
+                 Quantity::new(QuantityKind::Dimensionless, layer.phi_prime_deg),
+                 Quantity::new(QuantityKind::Dimensionless, phi_char.max(1e-6)),
+             )
+-            .annex(annex);
+-            phi_chk = missing_inputs::unsourced(
+-                phi_chk,
+-                layer.phi_prime_deg <= phi_char + 1e-9,
+-                loc(
+-                    &format!("φ′_stated={:.1}° vs φ′_char={:.1}° from {phi_src} (EN 1997-2 CPT/SPT; qc={:.0} MPa, N={:.0}).", layer.phi_prime_deg, phi_char, layer.cpt_qc/1e6, layer.spt_n),
+-                    &format!("φ′_angegeben={:.1}° gegen φ′_char={:.1}° aus {phi_src} (EN 1997-2 CPT/SPT; qc={:.0} MPa, N={:.0}).", layer.phi_prime_deg, phi_char, layer.cpt_qc/1e6, layer.spt_n),
+-                ),
+-                CORRELATION_REASON,
+-            );
++            .annex(annex)
++            .ndps(&rows)
++            .explanation(loc(
++                &format!("φ′_stated={:.1}° vs φ′_char={:.1}° from {phi_src} (EN 1997-2 CPT/SPT; qc={:.0} MPa, N={:.0}).", layer.phi_prime_deg, phi_char, layer.cpt_qc/1e6, layer.spt_n),
++                &format!("φ′_angegeben={:.1}° gegen φ′_char={:.1}° aus {phi_src} (EN 1997-2 CPT/SPT; qc={:.0} MPa, N={:.0}).", layer.phi_prime_deg, phi_char, layer.cpt_qc/1e6, layer.spt_n),
++            ));
+             if layer.phi_prime_deg > phi_char + 1e-9 {
+                 phi_chk = phi_chk.status(CheckStatus::Fail).remedy(phi_remedy(phi_char, &format!("cautious estimate from {phi_src}"), &format!("vorsichtiger Schätzwert aus {phi_src}")));
+             }
+@@ -273,22 +261,12 @@
+     }
+ }
+ 
+-/// 🕳️ Why a strength within the correlation with its soundings is not verified.
+-const CORRELATION_REASON: (&str, &str) = (
+-    "the coefficients of the correlation (Kulhawy-Mayne for q_c, Hatanaka-Uchida for N) and the minimum overburden of 50 kPa stand only in this program and their source is not yet found",
+-    "die Beiwerte der Korrelation (Kulhawy-Mayne für q_c, Hatanaka-Uchida für N) und die Mindestauflast von 50 kPa nur in diesem Programm stehen und ihre Quelle noch nicht gefunden ist",
+-);
+ 
+-/// 🕳️ Why a settlement within its limit is not verified.
+-const SETTLEMENT_REASON: (&str, &str) = (
+-    "the sum ends where σ_z falls to 0.20 σ′_v0, and this ratio of 6.6.2(6) stands only in this program and is not yet confirmed",
+-    "die Summe endet, wo σ_z auf 0,20 σ′_v0 abfällt, und dieses Verhältnis aus 6.6.2(6) nur in diesem Programm steht und noch nicht bestätigt ist",
+-);
+ 
+ /// 🕳️ Why an elastic settlement within its limit is not verified.
+ const ELASTIC_REASON: (&str, &str) = (
+-    "the calculation model averages the stiffness over 2B below the base and takes E_oed for E, which are assumptions of this program",
+-    "das Rechenmodell die Steifigkeit über 2B unter der Sohle mittelt und E_oed für E ansetzt, was Annahmen dieses Programms sind",
++    "the calculation model takes E_oed for E, which is an assumption of this program",
++    "das Rechenmodell E_oed für E ansetzt, was eine Annahme dieses Programms ist",
+ );
+ 
+ /// 🪵️ Checks the bearing, sliding, eccentricity and settlement of every spread foundation.
+@@ -549,15 +527,16 @@
+         let e_perm = lc.moment_permanent / lc.vertical_permanent.max(1.0);
+         let e_tot = total_eccentricity(lc, annex);
+         let e_gov = if e_perm.abs() >= e_tot.abs() { e_perm } else { e_tot };
+-        let limit = footing.width / 3.0;
++        let (share, share_rows) = eccentricity::share_without_precautions();
++        let limit = footing.width * share;
+         let (reference, assessment) = (lc.precaution_reference.as_deref().unwrap_or(""), lc.precaution_assessment.as_deref().unwrap_or(""));
+         let conclusion = lc.precaution_conclusion.as_deref().unwrap_or("");
+         let review = precaution_review(e_gov, footing.width, reference, assessment, conclusion);
+         let (finding, open) = (review.finding(), open_evidence(review, reference, assessment, conclusion));
+         let entries = open_evidence_text(&open);
+         let status = match review {
+-            PrecautionReview::Adequate => CheckStatus::Pass,
+-            PrecautionReview::WithinThird | PrecautionReview::Unverified => CheckStatus::UnverifiedBasis,
++            PrecautionReview::Adequate | PrecautionReview::WithinThird => CheckStatus::Pass,
++            PrecautionReview::Unverified => CheckStatus::UnverifiedBasis,
+             PrecautionReview::Inadequate => CheckStatus::Fail,
+         };
+         let mut ecc = CheckResult::assess(
+@@ -585,7 +564,7 @@
+             ecc = ecc.remedy(Remedy::advisory(subject_entity(&footing.id, &path, &label.en, &label.de), copy));
+         }
+         if review == PrecautionReview::Inadequate {
+-            let b_need = 3.0 * e_gov.abs();
++            let b_need = e_gov.abs() / share;
+             ecc = ecc.remedy(Remedy::at_least(
+                 subject_entity(&footing.id, path_w, &label.en, &label.de),
+                 Quantity::length_m(footing.width),
+@@ -593,6 +572,7 @@
+                 loc(&format!("Widen the footing to at least {b_need:.2} m or provide adequate special precautions."), &format!("Fundament auf mindestens {b_need:.2} m verbreitern oder ausreichende besondere Maßnahmen vorsehen.")),
+             ));
+         }
++        let ecc = if review == PrecautionReview::Adequate { ecc } else { ecc.ndps(&share_rows) };
+         report.push(owner.resting_on(ecc, if status == CheckStatus::Fail { f64::INFINITY } else { 0.0 }, &load).ndps(&accompanying).build());
+         if annex == AnnexChoice::De {
+             for (kern, load) in [(Kern::Permanent, &load[..1]), (Kern::Total, &load[..])] {
+@@ -661,9 +641,8 @@
+     {
+         let q_sls_max = service_pressure(footing, annex);
+         let accompanying: Vec<&'static str> = footing.load_cases.iter().flat_map(accompanying_entries).collect();
+-        let (s, gov_id, s_gov) = part_1::settlement_oedometric_with_gwl(
+-            &doc.layers, footing.width, footing.length, footing.embedment, q_sls_max, gwl,
+-        );
++        let ((s, gov_id, s_gov), cutoff_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::settlement_oedometric_with_gwl(&doc.layers, footing.width, footing.length, footing.embedment, q_sls_max, gwl));
++        let cutoff = part_1::settlement_cutoff_ratio();
+         let gov_layer = doc.layers.iter().find(|l| l.id == gov_id).unwrap_or(layer);
+         let gov_path = format!("layers[id={}].oedometricModulus", gov_layer.id);
+         let path_limit = id_path("footings", &footing.id, "settlementLimit");
+@@ -675,16 +654,12 @@
+             loc("Serviceability settlement", "Setzung (GZ 2)"),
+         )
+         .utilization(Quantity::length_m(s), Quantity::length_m(footing.settlement_limit))
+-        .annex(annex);
+-        sett = missing_inputs::unsourced(
+-            sett,
+-            s <= footing.settlement_limit,
+-            loc(
+-                &format!("s={:.1} mm vs limit {:.1} mm (oedometric, GWL={:.1} m, layer {}).", s * 1000.0, footing.settlement_limit * 1000.0, gwl, gov_layer.id),
+-                &format!("s={:.1} mm gegen Grenze {:.1} mm (ödometrisch, GW={:.1} m, Schicht {}).", s * 1000.0, footing.settlement_limit * 1000.0, gwl, gov_layer.id),
+-            ),
+-            SETTLEMENT_REASON,
+-        );
++        .annex(annex)
++        .ndps(&cutoff_rows)
++        .explanation(loc(
++            &format!("s={:.1} mm vs limit {:.1} mm (oedometric, GWL={:.1} m, layer {}).", s * 1000.0, footing.settlement_limit * 1000.0, gwl, gov_layer.id),
++            &format!("s={:.1} mm gegen Grenze {:.1} mm (ödometrisch, GW={:.1} m, Schicht {}).", s * 1000.0, footing.settlement_limit * 1000.0, gwl, gov_layer.id),
++        ));
+         if s > footing.settlement_limit {
+             let s_other = (s - s_gov).max(0.0);
+             let room = (footing.settlement_limit - s_other).max(footing.settlement_limit * 1e-6);
+@@ -705,13 +680,13 @@
+             let bottom = part_1::summed_depth(&doc.layers, footing.embedment);
+             let ends = if doc.layers.iter().any(|l| l.depth_bottom > bottom) {
+                 loc(
+-                    &format!("s={:.1} mm vs limit {:.1} mm is outside the range of our model: it sums the settlement down to {bottom:.0} m, where σ_z/σ′_v0={ratio:.2} is still above 0.20.", s * 1000.0, footing.settlement_limit * 1000.0),
+-                    &format!("s={:.1} mm gegen Grenze {:.1} mm liegt außerhalb des Bereichs unseres Modells: Es summiert die Setzung bis {bottom:.0} m Tiefe, wo σ_z/σ′_v0={ratio:.2} noch über 0,20 liegt.", s * 1000.0, footing.settlement_limit * 1000.0),
++                    &format!("s={:.1} mm vs limit {:.1} mm is outside the range of our model: it sums the settlement down to {bottom:.0} m, where σ_z/σ′_v0={ratio:.2} is still above {cutoff:.2}.", s * 1000.0, footing.settlement_limit * 1000.0),
++                    &format!("s={:.1} mm gegen Grenze {:.1} mm liegt außerhalb des Bereichs unseres Modells: Es summiert die Setzung bis {bottom:.0} m Tiefe, wo σ_z/σ′_v0={ratio:.2} noch über {cutoff:.2} liegt.", s * 1000.0, footing.settlement_limit * 1000.0),
+                 )
+             } else {
+                 loc(
+-                    &format!("s={:.1} mm vs limit {:.1} mm covers only the entered layers: at their lower end ({bottom:.2} m) σ_z/σ′_v0={ratio:.2} is still above 0.20, so the settlement below is missing.", s * 1000.0, footing.settlement_limit * 1000.0),
+-                    &format!("s={:.1} mm gegen Grenze {:.1} mm erfasst nur die eingegebenen Schichten: An ihrem unteren Ende ({bottom:.2} m) liegt σ_z/σ′_v0={ratio:.2} noch über 0,20, die Setzung darunter fehlt.", s * 1000.0, footing.settlement_limit * 1000.0),
++                    &format!("s={:.1} mm vs limit {:.1} mm covers only the entered layers: at their lower end ({bottom:.2} m) σ_z/σ′_v0={ratio:.2} is still above {cutoff:.2}, so the settlement below is missing.", s * 1000.0, footing.settlement_limit * 1000.0),
++                    &format!("s={:.1} mm gegen Grenze {:.1} mm erfasst nur die eingegebenen Schichten: An ihrem unteren Ende ({bottom:.2} m) liegt σ_z/σ′_v0={ratio:.2} noch über {cutoff:.2}, die Setzung darunter fehlt.", s * 1000.0, footing.settlement_limit * 1000.0),
+                 )
+             };
+             sett = sett
+@@ -719,13 +694,14 @@
+                 .explanation(ends)
+                 .remedy(Remedy::advisory(
+                     subject_entity(&footing.id, "layers", &label.en, &label.de),
+-                    loc("Enter the soil layers with their unit weight γ′ (gammaPrime) down to the depth where σ_z falls to 0.20 σ′_v0, or down to the rock.", "Die Bodenschichten mit ihrer Wichte γ′ (gammaPrime) bis zu der Tiefe eingeben, in der σ_z auf 0,20 σ′_v0 abfällt, oder bis zum Fels."),
++                    loc(&format!("Enter the soil layers with their unit weight γ′ (gammaPrime) down to the depth where σ_z falls to {cutoff:.2} σ′_v0, or down to the rock."), &format!("Die Bodenschichten mit ihrer Wichte γ′ (gammaPrime) bis zu der Tiefe eingeben, in der σ_z auf {cutoff:.2} σ′_v0 abfällt, oder bis zum Fels.")),
+                 ));
+         }
+         let owner = missing_inputs::Owner { collection: "footings", id: &footing.id, en: label.en.clone(), de: label.de.clone(), annex };
+         let loads = missing_inputs::footing_loads(footing);
+         report.push(owner.resting_on(sett, s / footing.settlement_limit, &loads).ndps(&accompanying).build());
+-        let (s_el, el_gov_id) = part_1::elastic_settlement_layered(&doc.layers, footing.width, footing.length, footing.embedment, q_sls_max);
++        let ((s_el, el_gov_id), depth_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::elastic_settlement_layered(&doc.layers, footing.width, footing.length, footing.embedment, q_sls_max));
++        let depth_factor = part_1::elastic_averaging_factor();
+         let el_gov = doc.layers.iter().find(|l| l.id == el_gov_id).unwrap_or(gov_layer);
+         let nu = el_gov.poisson_ratio.clamp(0.0, 0.49);
+         let e_mod = el_gov.oedometric_modulus.max(1.0);
+@@ -760,15 +736,15 @@
+             el = el
+                 .status(CheckStatus::UnverifiedBasis)
+                 .explanation(loc(
+-                    &format!("s_el={:.1} mm averages the stiffness of the entered layers only; they end above {needed:.2} m (2B under the base), so the ground below is unknown.", s_el * 1000.0),
+-                    &format!("s_el={:.1} mm mittelt nur die Steifigkeit der eingegebenen Schichten; sie enden oberhalb von {needed:.2} m (2B unter der Sohle), der Baugrund darunter ist unbekannt.", s_el * 1000.0),
++                    &format!("s_el={:.1} mm averages the stiffness of the entered layers only; they end above {needed:.2} m ({depth_factor:.1} B under the base), so the ground below is unknown.", s_el * 1000.0),
++                    &format!("s_el={:.1} mm mittelt nur die Steifigkeit der eingegebenen Schichten; sie enden oberhalb von {needed:.2} m ({depth_factor:.1} B unter der Sohle), der Baugrund darunter ist unbekannt.", s_el * 1000.0),
+                 ))
+                 .remedy(Remedy::advisory(
+                     subject_entity(&footing.id, "layers", &label.en, &label.de),
+                     loc(&format!("Enter the soil layers down to at least {needed:.2} m."), &format!("Die Bodenschichten bis mindestens {needed:.2} m Tiefe eingeben.")),
+                 ));
+         }
+-        report.push(owner.resting_on(el, s_el / footing.settlement_limit, &loads).ndps(&accompanying).build());
++        report.push(owner.resting_on(el, s_el / footing.settlement_limit, &loads).ndps(&accompanying).ndps(&depth_rows).build());
+     }
+ }
+ 
+@@ -791,7 +767,7 @@
+     let reached = ground_derivation::reached_depth(doc);
+     let deepest = doc.investigations.iter().max_by(|a, b| a.depth.partial_cmp(&b.depth).unwrap_or(std::cmp::Ordering::Equal));
+     let (subject_id, subject_path) = deepest.map_or((String::new(), "investigationDepth".to_string()), |i| (i.id.clone(), format!("investigations[id={}].depth", i.id)));
+-    let z_min = investigation_extent::footing_required_depth_m(footing, gk);
++    let (z_min, depth_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| investigation_extent::footing_required_depth_m(footing, gk));
+     let z_a = part_2::min_investigation_depth_for_gk(footing.width.min(footing.length), gk);
+     let mut inv = CheckResult::assess(
+         format!("en1997.2.4.2.investigation.{}", footing.id),
+@@ -801,16 +777,12 @@
+         loc("Minimum investigation depth", "Mindestaufschlusstiefe"),
+     )
+     .minimum(Quantity::length_m(reached), Quantity::length_m(z_min))
+-    .annex(annex);
+-    inv = missing_inputs::unsourced(
+-        inv,
+-        reached >= z_min,
+-        loc(
+-            &format!("z={:.2} m ({}); GK{gk} requires embedment {:.2} m + z_a = max(6 m, 3 b_F) = {:.2} m, so ≥ {:.2} m.", reached, if deepest.is_some() { "deepest investigation point" } else { "declared depth" }, footing.embedment, z_a, z_min),
+-            &format!("z={:.2} m ({}); GK{gk} fordert Einbindetiefe {:.2} m + z_a = max(6 m, 3 b_F) = {:.2} m, also ≥ {:.2} m.", reached, if deepest.is_some() { "tiefster Erkundungspunkt" } else { "angegebene Tiefe" }, footing.embedment, z_a, z_min),
+-        ),
+-        catalogue::investigation::EXTENT_REASON,
+-    );
++    .annex(annex)
++    .ndps(&depth_rows)
++    .explanation(loc(
++        &format!("z={:.2} m ({}); GK{gk} requires embedment {:.2} m + z_a = max(6 m, 3 b_F) = {:.2} m, so ≥ {:.2} m.", reached, if deepest.is_some() { "deepest investigation point" } else { "declared depth" }, footing.embedment, z_a, z_min),
++        &format!("z={:.2} m ({}); GK{gk} fordert Einbindetiefe {:.2} m + z_a = max(6 m, 3 b_F) = {:.2} m, also ≥ {:.2} m.", reached, if deepest.is_some() { "tiefster Erkundungspunkt" } else { "angegebene Tiefe" }, footing.embedment, z_a, z_min),
++    ));
+     if reached < z_min {
+         inv = inv.remedy(Remedy::at_least(
+             subject_entity(&subject_id, &subject_path, "Ground investigation", "Baugrunderkundung"),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs
+@@ -101,14 +101,12 @@
+     Ok(out)
+ }
+ 
+-/// ⚓️ Smallest correlation factor ξ_a of the suitability tests (EN 1997-1 8.5.2, recommended 1.10, not read in print); a smaller entry never replaces it.
+-pub const XI_A_MIN: f64 = 1.10;
+-
++/// ⚓️ ANC-01: the registered correlation factor ξ_a of the suitability tests is the smallest one; a smaller entry never replaces it.
+ fn anc_01(c: &Case) -> R {
+     let r = c.series("ra");
+     gate(!r.is_empty(), "series ra1…ran of suitability test pull-out resistances required")?;
+     let p = c.factors();
+-    let xi = c.o("xi_a", XI_A_MIN).max(XI_A_MIN);
++    let xi = crate::catalogue::registered("8.anchor.xi-a").max(c.o("xi_a", 0.0));
+     let (mean, min, rk) = piles::characteristic_from_series(&r, xi, xi);
+     let rd = rk / p.gamma_a;
+     let mut out = vec![Outcome::newton("mean", "Mean test resistance", "Mittelwert Eignungsprüfung", mean), Outcome::newton("min", "Minimum test resistance", "Minimalwert Eignungsprüfung", min), Outcome::newton("r_a_k", "R_a,k", "R_a,k", rk), Outcome::newton("r_a_d", "R_a,d = R_a,k/γa", "R_a,d = R_a,k/γa", rd)];
+@@ -146,21 +144,20 @@
+         gate(det.abs() > 1e-12, "degenerate Kranz geometry")?;
+         let a_max = (weight * qx - (e2 - e1) * qy) / det;
+         out.push(Outcome::newton("a_kranz", "Kranz maximum anchor force", "Kranz maximale Ankerkraft", a_max));
+-        let kranz = Outcome::ratio("kranz", "Required A_k vs Kranz capacity", "Erforderliche A_k gegen Kranz-Tragfähigkeit", a_k * c.o("eta_kranz", 1.5), a_max);
+-        out.push(if c.opt("eta_kranz").is_some() { kranz } else { kranz.unsourced("the safety factor 1.5 is a default of this program without a source; enter the factor of the project", "der Sicherheitsbeiwert 1,5 ein Vorgabewert dieses Programms ohne Quelle ist; den Beiwert des Projekts eingeben") });
++        let (eta, rows) = c.opt("eta_kranz").map_or_else(|| crate::catalogue::cited("8.anchor.kranz"), |eta| (eta, Vec::new()));
++        out.push(Outcome::ratio("kranz", "Required A_k vs Kranz capacity", "Erforderliche A_k gegen Kranz-Tragfähigkeit", a_k * eta, a_max).resting_on(&rows));
+     }
+     Ok(out)
+ }
+ 
+ fn anc_04(c: &Case) -> R {
+     let (a_d, p_t) = (c.positive("a_d")?, c.positive("p_t_k")?);
+-    let gamma_s = c.o("gamma_s", 1.15);
+-    let code_min = if c.so("tendon", "strand") == "bar" { 3.0 } else { 4.5 };
++    let (gamma_s, factor_rows) = c.opt("gamma_s").map_or_else(|| crate::catalogue::cited("8.anchor.gamma-s"), |factor| (factor, Vec::new()));
++    let (code_min, length_rows) = crate::catalogue::cited(if c.so("tendon", "strand") == "bar" { "8.anchor.free-length.bar" } else { "8.anchor.free-length.strand" });
+     let l_min = c.o("l_min", code_min).max(code_min);
+-    let tendon = Outcome::force("tendon", "A_d vs P_t,d = P_t,k/γs", "A_d gegen P_t,d = P_t,k/γs", a_d, p_t / gamma_s);
+-    let mut out = vec![if c.opt("gamma_s").is_some() { tendon } else { tendon.unsourced("the partial factor 1.15 of the tendon is a default of this program without a source; enter the factor of the project", "der Teilsicherheitsbeiwert 1,15 des Stahlzugglieds ein Vorgabewert dieses Programms ohne Quelle ist; den Beiwert des Projekts eingeben") }];
++    let mut out = vec![Outcome::force("tendon", "A_d vs P_t,d = P_t,k/γs", "A_d gegen P_t,d = P_t,k/γs", a_d, p_t / gamma_s).resting_on(&factor_rows)];
+     if let Some(lf) = c.opt("l_free") {
+-        out.push(Outcome::length("free_length", "Minimum free length vs provided", "Mindestfreispiel gegen vorhanden", l_min, lf).unsourced("the minimum free lengths of 3.0 m and 4.5 m stand only in this program and their source is not yet found", "die Mindestfreilängen von 3,0 m und 4,5 m nur in diesem Programm stehen und ihre Quelle noch nicht gefunden ist"));
++        out.push(Outcome::length("free_length", "Minimum free length vs provided", "Mindestfreispiel gegen vorhanden", l_min, lf).resting_on(&length_rows));
+         if let (Some(e_t), Some(a_t)) = (c.opt("e_t"), c.opt("a_t")) {
+             gate(e_t > 0.0 && a_t > 0.0, "tendon modulus and area must be positive")?;
+             out.push(Outcome::info(QuantityKind::Length, "elongation", "Elastic elongation δ = A_d·l_free/(E·A_t)", "Elastische Längung δ = A_d·l_frei/(E·A_t)", a_d * lf / (e_t * a_t)));
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/eccentricity.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/eccentricity.rs
+@@ -6,7 +6,7 @@
+     /// 🗣️ The finding as a sentence.
+     pub fn finding(self) -> crate::LocalizedCopy {
+         match self {
+-            Self::WithinThird => crate::catalogue::kept_but_open("the third of the footing width, up to which no special precautions are needed, stands only in this program and its source is not yet found; documented precautions that are assessed as adequate verify the row", "das Drittel der Fundamentbreite, bis zu dem keine besonderen Maßnahmen nötig sind, nur in diesem Programm steht und seine Quelle noch nicht gefunden ist; belegte und als ausreichend beurteilte Maßnahmen weisen die Zeile nach"),
++            Self::WithinThird => crate::loc("The eccentricity stays within the share of the width up to which no special precautions are needed.", "Die Ausmitte bleibt innerhalb des Anteils der Breite, bis zu dem keine besonderen Maßnahmen nötig sind."),
+             Self::Unverified => crate::loc("The evidence of special precautions is incomplete.", "Der Nachweis besonderer Maßnahmen ist unvollständig."),
+             Self::Adequate => crate::loc("The special precautions are assessed as adequate.", "Die besonderen Maßnahmen sind als ausreichend beurteilt."),
+             Self::Inadequate => crate::loc("The special precautions are assessed as inadequate.", "Die besonderen Maßnahmen sind als nicht ausreichend beurteilt."),
+@@ -14,13 +14,18 @@
+     }
+ }
+ 
+-/// 📏 Reviews the declared evidence, independently on each axis: adequate documented precautions meet 6.5.4 at every eccentricity, so only they do not rest on the one-third threshold.
++/// 📏 Share of the width up to which an eccentricity needs no special precautions, with the registry row to cite; a review that rests on adequate precautions does not cite it.
++pub fn share_without_precautions() -> (f64, Vec<&'static str>) {
++    crate::catalogue::cited("6.5.4.eccentricity-ratio")
++}
++
++/// 📏 Reviews the declared evidence, independently on each axis: adequate documented precautions meet 6.5.4 at every eccentricity, so only they do not rest on that share.
+ pub fn precaution_review(e: f64, dimension: f64, reference: &str, assessment: &str, conclusion: &str) -> PrecautionReview {
+     if !e.is_finite() || !dimension.is_finite() || dimension <= 0.0 { return PrecautionReview::Unverified; }
+     let recorded = !reference.trim().is_empty() && !assessment.trim().is_empty();
+     match conclusion {
+         "adequate" if recorded => PrecautionReview::Adequate,
+-        _ if e.abs() <= dimension / 3.0 => PrecautionReview::WithinThird,
++        _ if e.abs() <= dimension * share_without_precautions().0 => PrecautionReview::WithinThird,
+         "inadequate" if recorded => PrecautionReview::Inadequate,
+         _ => PrecautionReview::Unverified,
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs
+@@ -166,6 +166,7 @@
+ 
+ fn bearing_outcomes(i: &BearingIn, o: &BearingOut, v_d: f64, g_rv: f64) -> Vec<Outcome> {
+     let r_d = o.r / g_rv;
++    let (share, rows) = eccentricity::share_without_precautions();
+     vec![
+         Outcome::force("bearing", "Bearing V_d vs R_d", "Grundbruch V_d gegen R_d", v_d, r_d),
+         Outcome::number("nq", "N_q", "N_q", o.nq),
+@@ -183,9 +184,9 @@
+         Outcome::metre("l_eff", "Effective length L′", "Wirksame Länge L′", o.l_eff),
+         Outcome::pascal("r_over_a", "Resistance per effective area R/A′", "Widerstand je wirksamer Fläche R/A′", o.r_over_a),
+         Outcome::newton("r_k", "Characteristic resistance R_k", "Charakteristischer Widerstand R_k", o.r),
+-        Outcome::length("eccentricity_b", "Eccentricity e_B vs B/3", "Ausmitte e_B gegen B/3", i.e_b.abs(), i.b / 3.0),
+-        Outcome::length("eccentricity_l", "Eccentricity e_L vs L/3", "Ausmitte e_L gegen L/3", i.e_l.abs(), i.l / 3.0),
+-        Outcome::ratio("eccentricity_ellipse", "Core ellipse (e_B/B)² + (e_L/L)² vs 1/9", "Kernellipse (e_B/B)² + (e_L/L)² gegen 1/9", (i.e_b / i.b).powi(2) + (i.e_l / i.l).powi(2), 1.0 / 9.0),
++        Outcome::length("eccentricity_b", "Eccentricity e_B vs B/3", "Ausmitte e_B gegen B/3", i.e_b.abs(), i.b * share).resting_on(&rows),
++        Outcome::length("eccentricity_l", "Eccentricity e_L vs L/3", "Ausmitte e_L gegen L/3", i.e_l.abs(), i.l * share).resting_on(&rows),
++        Outcome::ratio("eccentricity_ellipse", "Core ellipse (e_B/B)² + (e_L/L)² vs 1/9", "Kernellipse (e_B/B)² + (e_L/L)² gegen 1/9", (i.e_b / i.b).powi(2) + (i.e_l / i.l).powi(2), share.powi(2)).resting_on(&rows),
+     ]
+ }
+ 
+@@ -218,7 +219,8 @@
+         Some(cu) => c.positive("a_eff")? * cu / p.gamma_cu,
+         None => c.positive("v_k")? * (rad(c.positive("delta_deg")?).tan() / p.gamma_phi),
+     };
+-    let passive = c.o("e_p_k", 0.0) * c.o("passive_share", 0.5) / p.gamma_r_e;
++    let e_p_k = c.o("e_p_k", 0.0);
++    let passive = if e_p_k > 0.0 { e_p_k * c.opt("passive_share").unwrap_or_else(|| crate::catalogue::registered("9.5.passive-share")) / p.gamma_r_e } else { 0.0 };
+     let r_d = r_t_k / p.gamma_r_h + passive;
+     Ok(vec![
+         Outcome::force("sliding", "Sliding H_d vs R_d", "Gleiten H_d gegen R_d", h_d, r_d),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📉️settlement/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📉️settlement/🦀️.rs
+@@ -48,9 +48,14 @@
+     q_pa * (1.0 - nu * nu) / (std::f64::consts::PI * e_pa.max(1.0)) * (corner(u1, v1) - corner(u2, v1) - corner(u1, v2) + corner(u2, v2))
+ }
+ 
+-/// 🧮️ Stress-strain (oedometric) settlement at offset `(px, py)` from the centre of a loaded `b × l` rectangle at `embedment`: the layers below its base to twice the longer side, 10 sub-layers each, stress by [`sigma_z_rect_at`] from the loaded base level.
++/// 📏️ Depth below a loaded base to which its influence on a neighbour is summed, as a multiple of its longer side, an own assumption in the registry.
++pub fn neighbour_depth_factor() -> f64 {
++    super::registered("6.6.neighbour-depth-factor")
++}
++
++/// 🧮️ Stress-strain (oedometric) settlement at offset `(px, py)` from the centre of a loaded `b × l` rectangle at `embedment`: the layers below its base to [`neighbour_depth_factor`] times the longer side, 10 sub-layers each, stress by [`sigma_z_rect_at`] from the loaded base level.
+ pub fn stress_strain_settlement_at(layers: &[SoilLayer], b: f64, l: f64, embedment: f64, q_pa: f64, px: f64, py: f64) -> f64 {
+-    let limit = 2.0 * b.max(l);
++    let limit = neighbour_depth_factor() * b.max(l);
+     let mut total = 0.0;
+     for layer in layers {
+         let (top, bottom) = (layer.depth_top.max(embedment), layer.depth_bottom.min(embedment + limit));
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs
+@@ -22,13 +22,18 @@
+     1.645
+ }
+ 
++/// 📐️ Student t quantile at the registered quantile of a characteristic value. The table holds the 5 % quantile; for any other registered value there is no number, and the check that needs it is refused or fails.
++pub fn t_characteristic(nu: f64) -> f64 {
++    if (crate::catalogue::registered("2.4.5.2.quantile-confidence") - 0.05).abs() < 1e-9 { t_95(nu) } else { f64::NAN }
++}
++
+ /// 📐️ Statistical characteristic value X_k = X_m·(1 − k_n·V_x) (EN 1997-1 §2.4.5.2, Annex C of EN 1997-2).
+ pub fn characteristic_value(samples: &[f64], local: bool, v_known: Option<f64>) -> (f64, f64, f64, f64, f64) {
+     let n = samples.len() as f64;
+     let mean = samples.iter().sum::<f64>() / n;
+     let s = if n > 1.0 { (samples.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt() } else { 0.0 };
+     let v = v_known.unwrap_or(s / mean);
+-    let t = if v_known.is_some() { 1.645 } else { t_95(n - 1.0) };
++    let t = t_characteristic(if v_known.is_some() { f64::INFINITY } else { n - 1.0 });
+     let kn = t * if local { (1.0 + 1.0 / n).sqrt() } else { (1.0 / n).sqrt() };
+     (mean, s, v, kn, (mean * (1.0 - kn * v)).max(0.0))
+ }
+@@ -86,43 +91,58 @@
+ pub const SPACING_MIN_IDS: [&str; 2] = ["ndp.en1997.2.4.2.spacing.gc12.min", "ndp.en1997.2.4.2.spacing.gc3.min"];
+ pub const SPACING_MAX_IDS: [&str; 2] = ["ndp.en1997.2.4.2.spacing.gc12.max", "ndp.en1997.2.4.2.spacing.gc3.max"];
+ 
++/// 📐️ φ′ [°] from CPT tip resistance after Kulhawy and Mayne, φ′ = a + b·log10((q_c/p_a)/√(σ′v0/p_a)), p_a = 100 kPa, a and b from the registry.
++pub fn phi_from_cpt_deg(q_c_pa: f64, sigma_v0_eff_pa: f64) -> f64 {
++    let pa = 100_000.0;
++    crate::catalogue::registered("2.phi-correlation.cpt-offset") + crate::catalogue::registered("2.phi-correlation.cpt-slope") * ((q_c_pa / pa).max(1e-9) / (sigma_v0_eff_pa.max(1.0) / pa).sqrt()).log10()
++}
++
++/// 📐️ φ′ [°] = √(m·(N1)60) + a after Hatanaka and Uchida, m and a from the registry.
++pub fn phi_from_n1_60_deg(n1_60: f64) -> f64 {
++    (crate::catalogue::registered("2.phi-correlation.spt-factor") * n1_60).sqrt() + crate::catalogue::registered("2.phi-correlation.spt-offset")
++}
++
++/// 📐️ Overburden-normalised blow count (N1)60 = N60·C_N with C_N = √(100 kPa/σ′v0) up to the registered maximum (GI-06); the energy ratio and the rod, borehole and sampler corrections are not recorded on an investigation point, so N60 = N.
++pub fn n1_60(n_spt: f64, sigma_v0_eff_pa: f64) -> f64 {
++    n_spt * (100_000.0 / sigma_v0_eff_pa.max(1.0)).sqrt().min(crate::catalogue::registered("2.phi-correlation.cn-max"))
++}
++
++/// 📐️ Minimum investigation depth z_a ≥ max(6 m, 3·b_F) below the base of a spread foundation with the smaller side b_F (EN 1997-2 B.3), both numbers from the registry.
++pub fn min_investigation_depth_m(b: f64) -> f64 {
++    crate::catalogue::registered("2.investigation.footing-min-depth").max(crate::catalogue::registered("2.investigation.footing-width-factor") * b)
++}
++
++/// 📐️ Minimum investigation depth z_a ≥ max(5 m, 3 D_b, b_g) below a pile base with the diameter D_b and the group width b_g (EN 1997-2 B.3), the numbers from the registry.
++pub fn min_pile_investigation_depth_m(diameter: f64, group_width: f64) -> f64 {
++    let factor = |key: &str| crate::catalogue::registered(&format!("2.investigation.{key}"));
++    factor("pile-min-depth").max(factor("pile-diameter-factor") * diameter).max(factor("pile-group-width-factor") * group_width)
++}
++
+ /// 📏️ Recommended spacing `(min, max)` [m] of the investigation points of the geotechnical category `gk` from the registry.
+ pub fn spacing_limits_m(gk: u8, annex: semio_s_plugin_norm_compliance::AnnexChoice) -> (f64, f64) {
+     let row = usize::from(gk >= 3);
+     (semio_s_plugin_norm_compliance::ndp_number(SPACING_MIN_IDS[row], annex), semio_s_plugin_norm_compliance::ndp_number(SPACING_MAX_IDS[row], annex))
+ }
+ 
+-/// 🕳️ Why a reached investigation depth is not verified.
+-pub const EXTENT_REASON: (&str, &str) = (
+-    "the depths of Annex B.3 (6 m and 3 b_F, 5 m, 3 D_b and b_g) stand only in this program and were read in a secondary source, not in the standard",
+-    "die Tiefen des Anhangs B.3 (6 m und 3 b_F, 5 m, 3 D_b und b_g) nur in diesem Programm stehen und in einer Sekundärquelle gelesen wurden, nicht in der Norm",
+-);
+-
+ /// 🕳️ Why the depth below a pile base of a design case is not verified: the entry does not ask for the width of a group.
+ const PILE_CASE_REASON: (&str, &str) = (
+-    "this entry looks at a single pile and does not know the width b_g of a pile group, which Annex B.3 also asks for, and the other depths of that annex stand only in this program",
+-    "dieser Eintrag einen Einzelpfahl betrachtet und die Breite b_g einer Pfahlgruppe nicht kennt, die Anhang B.3 ebenfalls fordert, und die übrigen Tiefen dieses Anhangs nur in diesem Programm stehen",
++    "this entry looks at a single pile and does not know the width b_g of a pile group, which Annex B.3 also asks for",
++    "dieser Eintrag einen Einzelpfahl betrachtet und die Breite b_g einer Pfahlgruppe nicht kennt, die Anhang B.3 ebenfalls fordert",
+ );
+ 
+-/// 🕳️ Why a strength below the characteristic value of its laboratory series is not verified.
+-const SERIES_REASON: (&str, &str) = (
+-    "the 95 % confidence of the characteristic value stands only in this program and its source in 2.4.5.2(11) is not yet confirmed",
+-    "das Vertrauensniveau von 95 % des charakteristischen Werts nur in diesem Programm steht und seine Quelle in 2.4.5.2(11) noch nicht bestätigt ist",
+-);
+-
+ fn gi_01(c: &Case) -> R {
+     let gk = c.o("gk", 2.0);
+     let (depth, spacing_min, spacing_max) = if let Some(db) = c.opt("d_b") {
+-        ((5.0f64).max(3.0 * db), 0.0, 0.0)
++        (min_pile_investigation_depth_m(db, 0.0), 0.0, 0.0)
+     } else {
+         let b = c.positive("b")?;
+         let (lo, hi) = spacing_limits_m(if gk >= 3.0 { 3 } else { 2 }, c.annex);
+-        ((6.0f64).max(3.0 * b), lo, hi)
++        (min_investigation_depth_m(b), lo, hi)
+     };
+     let mut out = vec![Outcome::metre("z_a", "Required investigation depth", "Erforderliche Aufschlusstiefe", depth), Outcome::metre("spacing_min", "Minimum point spacing", "Minimaler Aufschlussabstand", spacing_min), Outcome::metre("spacing_max", "Maximum point spacing", "Maximaler Aufschlussabstand", spacing_max)];
+     if let Some(have) = c.opt("z_have") {
+-        let reason = if c.opt("d_b").is_some() { PILE_CASE_REASON } else { EXTENT_REASON };
+-        out.insert(0, Outcome::length("coverage", "Required vs available investigation depth", "Erforderliche gegen vorhandene Aufschlusstiefe", depth, have).unsourced(reason.0, reason.1));
++        let coverage = Outcome::length("coverage", "Required vs available investigation depth", "Erforderliche gegen vorhandene Aufschlusstiefe", depth, have);
++        out.insert(0, if c.opt("d_b").is_some() { coverage.unsourced(PILE_CASE_REASON.0, PILE_CASE_REASON.1) } else { coverage });
+     }
+     Ok(out)
+ }
+@@ -157,8 +177,7 @@
+ 
+ fn gi_04(c: &Case) -> R {
+     let (qc, svp) = (c.positive("qc")?, c.positive("sigma_v0_eff")?);
+-    let pa = 100_000.0;
+-    Ok(vec![Outcome::number("phi_deg", "φ′ Kulhawy-Mayne (°)", "φ′ Kulhawy-Mayne (°)", 17.6 + 11.0 * ((qc / pa) / (svp / pa).sqrt()).log10())])
++    Ok(vec![Outcome::number("phi_deg", "φ′ Kulhawy-Mayne (°)", "φ′ Kulhawy-Mayne (°)", phi_from_cpt_deg(qc, svp))])
+ }
+ 
+ fn gi_05(c: &Case) -> R {
+@@ -169,12 +188,11 @@
+ fn gi_06(c: &Case) -> R {
+     let (n, svp) = (c.positive("n")?, c.positive("sigma_v0_eff")?);
+     let n60 = n * c.o("er", 60.0) / 60.0 * c.o("cb", 1.0) * c.o("cs", 1.0) * c.o("cr", 1.0);
+-    let cn = (100_000.0 / svp).sqrt().min(1.7);
+-    Ok(vec![Outcome::number("n60", "N60", "N60", n60), Outcome::number("n1_60", "(N1)60", "(N1)60", n60 * cn)])
++    Ok(vec![Outcome::number("n60", "N60", "N60", n60), Outcome::number("n1_60", "(N1)60", "(N1)60", n1_60(n60, svp))])
+ }
+ 
+ fn gi_07(c: &Case) -> R {
+-    Ok(vec![Outcome::number("phi_deg", "φ′ Hatanaka-Uchida (°)", "φ′ Hatanaka-Uchida (°)", (20.0 * c.positive("n1_60")?).sqrt() + 20.0)])
++    Ok(vec![Outcome::number("phi_deg", "φ′ Hatanaka-Uchida (°)", "φ′ Hatanaka-Uchida (°)", phi_from_n1_60_deg(c.positive("n1_60")?))])
+ }
+ 
+ fn gi_08(c: &Case) -> R {
+@@ -263,7 +281,7 @@
+     let sse: f64 = x.iter().zip(y).map(|(u, v)| (v - a - b * u).powi(2)).sum();
+     let s_e = (sse / (n - 2.0)).sqrt();
+     let (se_b, se_a) = (s_e / sxx.sqrt(), s_e * (1.0 / n + mx * mx / sxx).sqrt());
+-    let t = t_95(n - 2.0);
++    let t = t_characteristic(n - 2.0);
+     Some((a, b, se_a, se_b, t, a - t * se_a, b - t * se_b))
+ }
+ 
+@@ -286,10 +304,10 @@
+         Outcome::pascal("c_k", "Characteristic c′k", "Charakteristisches c′k", (a_k * scale_k).max(0.0)),
+     ];
+     if let Some(assumed) = c.opt("phi_assumed_deg") {
+-        out.insert(0, Outcome::ratio("phi_assumed", "Assumed φ′ vs characteristic φ′k", "Angesetztes φ′ gegen charakteristisches φ′k", rad(assumed).tan(), phi_k.tan()).unsourced(SERIES_REASON.0, SERIES_REASON.1));
++        out.insert(0, Outcome::ratio("phi_assumed", "Assumed φ′ vs characteristic φ′k", "Angesetztes φ′ gegen charakteristisches φ′k", rad(assumed).tan(), phi_k.tan()));
+     }
+     if let Some(assumed) = c.opt("c_assumed") {
+-        out.insert(0, Outcome::pressure("c_assumed", "Assumed c′ vs characteristic c′k", "Angesetztes c′ gegen charakteristisches c′k", assumed, (a_k * scale_k).max(0.0)).unsourced(SERIES_REASON.0, SERIES_REASON.1));
++        out.insert(0, Outcome::pressure("c_assumed", "Assumed c′ vs characteristic c′k", "Angesetztes c′ gegen charakteristisches c′k", assumed, (a_k * scale_k).max(0.0)));
+     }
+     Ok(out)
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -96,6 +96,16 @@
+ /// 🔢️ Longest numbered input series of a case.
+ pub const SERIES_LENGTH: u32 = 64;
+ 
++/// 🔖️ The number of the registry row `ndp.en1997.<key>`, the same in both annexes; the read is logged, so a check built right after a drain cites it.
++pub fn registered(key: &str) -> f64 {
++    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1997.{key}"))
++}
++
++/// 🔖️ [`registered`] without a trace in the log, with the ids to cite: for a number on which only one outcome of an entry rests.
++pub fn cited(key: &str) -> (f64, Vec<&'static str>) {
++    semio_s_plugin_norm_compliance::record_ndp_reads(|| registered(key))
++}
++
+ /// 🎚 How an outcome is judged.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum Mode {
+@@ -116,16 +126,18 @@
+     pub steps: String,
+     /// 🕳️ Why an entry this comparison rests on cannot be checked against the document; a kept limit is then an unverified basis.
+     pub unchecked: Option<LocalizedCopy>,
++    /// 🔖️ Registry rows only this outcome rests on, beside those the whole entry reads.
++    pub rows: Vec<&'static str>,
+ }
+ 
+ impl Outcome {
+     pub fn limit(kind: QuantityKind, key: &str, en: &str, de: &str, demand: f64, capacity: f64) -> Self {
+         let steps = format!("{key}: demand {} vs resistance {}", f(demand), f(capacity));
+-        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand, capacity, mode: Mode::Limit, steps, unchecked: None }
++        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand, capacity, mode: Mode::Limit, steps, unchecked: None, rows: Vec::new() }
+     }
+     pub fn info(kind: QuantityKind, key: &str, en: &str, de: &str, value: f64) -> Self {
+         let steps = format!("{key} = {}", f(value));
+-        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand: 0.0, capacity: value, mode: Mode::Info, steps, unchecked: None }
++        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand: 0.0, capacity: value, mode: Mode::Info, steps, unchecked: None, rows: Vec::new() }
+     }
+     pub fn force(key: &str, en: &str, de: &str, demand: f64, capacity: f64) -> Self {
+         Self::limit(QuantityKind::Force, key, en, de, demand, capacity)
+@@ -161,6 +173,11 @@
+     pub fn unsourced(self, reason_en: &str, reason_de: &str) -> Self {
+         Self { unchecked: Some(kept_but_open(reason_en, reason_de)), ..self }
+     }
++    /// 🔖️ Cites registry rows on this outcome alone.
++    pub fn resting_on(mut self, rows: &[&'static str]) -> Self {
++        self.rows.extend_from_slice(rows);
++        self
++    }
+     pub fn utilization(&self) -> f64 {
+         if self.mode == Mode::Info {
+             0.0
+@@ -264,7 +281,7 @@
+                     let conclusion = case.so("precaution_conclusion", "");
+                     let dimension = case.opt(if o.key == "eccentricity_b" { "b" } else { "l" }).unwrap_or(0.0);
+                     let review = precaution_review(o.demand, dimension, reference, assessment, conclusion);
+-                    let status = match review { PrecautionReview::Adequate => CheckStatus::Pass, PrecautionReview::WithinThird | PrecautionReview::Unverified => CheckStatus::UnverifiedBasis, PrecautionReview::Inadequate => CheckStatus::Fail };
++                    let status = match review { PrecautionReview::Adequate | PrecautionReview::WithinThird => CheckStatus::Pass, PrecautionReview::Unverified => CheckStatus::UnverifiedBasis, PrecautionReview::Inadequate => CheckStatus::Fail };
+                     let (finding, open) = (review.finding(), open_evidence(review, reference, assessment, conclusion));
+                     let entries = open_evidence_text(&open);
+                     builder = builder.utilization(Quantity::new(o.kind, o.demand), Quantity::new(o.kind, o.capacity)).status(status).explanation(loc(
+@@ -277,7 +294,8 @@
+                     if review == PrecautionReview::Inadequate {
+                         builder = builder.remedy(Remedy::at_most(subject(case), Quantity::new(o.kind, o.demand), Quantity::new(o.kind, o.capacity), loc("Provide and assess adequate special precautions or reduce eccentricity.", "Geeignete besondere Maßnahmen nachweisen und beurteilen oder die Ausmitte verringern.")));
+                     }
+-                    return builder.build();
++                    let rows: &[&str] = if review == PrecautionReview::Adequate { &[] } else { &o.rows };
++                    return builder.ndps(rows).build();
+                 }
+                 if o.mode == Mode::Limit {
+                     builder = builder.utilization(Quantity::new(o.kind, o.demand), Quantity::new(o.kind, o.capacity));
+@@ -295,7 +313,7 @@
+                 if let Some(note) = o.unchecked.as_ref().filter(|_| o.mode == Mode::Limit && semio_s_plugin_norm_compliance::within_limit(o.utilization())) {
+                     builder = builder.status(CheckStatus::UnverifiedBasis).explanation(loc(&format!("{}. {}", o.steps, note.en), &format!("{}. {}", o.steps, note.de)));
+                 }
+-                builder.ndps(&read).build().citing(&[])
++                builder.ndps(&read).ndps(&o.rows).build().citing(&[])
+             })
+             .collect(),
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️earth-pressure/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧱️earth-pressure/🦀️.rs
+@@ -251,11 +251,12 @@
+     } else {
+         (2.0 * v_k / (3.0 * (b / 2.0 - e_total.abs())), 0.0)
+     };
++    let (share, rows) = crate::catalogue::foundations::eccentricity::share_without_precautions();
+     Ok(vec![
+         Outcome::force("sliding", "Sliding H_d vs R_d", "Gleiten H_d gegen R_d", h_d, r_slide),
+         Outcome::moment("equ", "Overturning EQU M_dst vs M_stb", "Kippen EQU M_dst gegen M_stb", m_dst, m_stb),
+         Outcome::length("e_perm", "Eccentricity of permanent resultant vs B/6", "Ausmitte ständig gegen B/6", e_perm.abs(), b / 6.0),
+-        Outcome::length("e_total", "Eccentricity of total resultant vs B/3", "Ausmitte gesamt gegen B/3", e_total.abs(), b / 3.0),
++        Outcome::length("e_total", "Eccentricity of total resultant vs B/3", "Ausmitte gesamt gegen B/3", e_total.abs(), b * share).resting_on(&rows),
+         Outcome::pascal("sigma_max", "Base pressure maximum", "Sohlpressung maximal", sigma_max),
+         Outcome::pascal("sigma_min", "Base pressure minimum", "Sohlpressung minimal", sigma_min),
+     ])
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs
+@@ -263,7 +263,7 @@
+     Ok(out)
+ }
+ 
+-/// 📐️ Pile head settlement `(mobilisation, elastic shortening)` in m under the load `n`: shaft and base resistance mobilise linearly up to the reference settlements `s_ref_s` and `s_ref_b`, the elastic shortening is `(n − R_s,mob / 2) L / EA`; `None` when `n` reaches the sum of the capacities. The reference settlements default to 1 % (shaft) and 10 % (base) of the diameter, unverified conventions.
++/// 📐️ Pile head settlement `(mobilisation, elastic shortening)` in m under the load `n`: shaft and base resistance mobilise linearly up to the reference settlements `s_ref_s` and `s_ref_b`, the elastic shortening is `(n − R_s,mob / 2) L / EA`; `None` when `n` reaches the sum of the capacities. The reference settlement of the shaft defaults to 1 % of the diameter, a convention without a source, that of the base to the registered ratio `7.6.pile-base-settlement-ratio`.
+ pub fn resistance_settlement(n: f64, rs_max: f64, rb_max: f64, ea: f64, l: f64, s_ref: (f64, f64)) -> Option<(f64, f64)> {
+     if n >= rs_max + rb_max {
+         return None;
+@@ -287,14 +287,14 @@
+         Some(_) => c.positive("ea")?,
+         None => concrete_modulus_pa(c.so("concrete_class", "")).ok_or("pile concrete class without a registry modulus")? * c.positive("area")?,
+     };
+-    let (s_ref_s, s_ref_b) = (c.o("s_ref_s", 0.01 * d), c.o("s_ref_b", 0.10 * d));
++    let (s_ref_s, s_ref_b) = (c.o("s_ref_s", 0.01 * d), c.opt("s_ref_b").unwrap_or_else(|| crate::catalogue::registered("7.6.pile-base-settlement-ratio") * d));
+     gate(n < rs_max + rb_max, "load exceeds the sum of shaft and base capacity")?;
+     let (s_mob, s_el) = resistance_settlement(n, rs_max, rb_max, ea, l, (s_ref_s, s_ref_b)).ok_or("load exceeds the sum of shaft and base capacity")?;
+     let s_total = s_mob + s_el;
+     let mut out = vec![Outcome::metre("s_mobilised", "Mobilisation settlement", "Mobilisierungssetzung", s_mob), Outcome::metre("s_elastic", "Elastic shortening", "Elastische Stauchung", s_el), Outcome::metre("s_total", "Pile head settlement", "Pfahlkopfsetzung", s_total)];
+     if let Some(lim) = c.opt("s_lim") {
+         let limit = Outcome::length("serviceability", "Pile settlement vs limit", "Pfahlsetzung gegen Grenzwert", s_total, lim);
+-        out.insert(0, if c.opt("s_ref_s").is_some() && c.opt("s_ref_b").is_some() { limit } else { limit.unsourced("the reference settlements of 1 % and 10 % of the pile diameter are defaults of this program without a source; enter those of the project", "die Bezugssetzungen von 1 % und 10 % des Pfahldurchmessers Vorgabewerte dieses Programms ohne Quelle sind; die des Projekts eingeben") });
++        out.insert(0, if c.opt("s_ref_s").is_some() { limit } else { limit.unsourced("the reference settlement of the shaft of 1 % of the pile diameter is a default of this program without a source; enter that of the project", "die Bezugssetzung des Mantels von 1 % des Pfahldurchmessers ein Vorgabewert dieses Programms ohne Quelle ist; die des Projekts eingeben") });
+     }
+     Ok(out)
+ }
+@@ -308,7 +308,7 @@
+     let (ts, tq) = (c.series("ts"), c.series("tq"));
+     gate(ts.len() >= 2 && ts.len() == tq.len() && ts.windows(2).all(|w| w[1] > w[0]), "series ts1…tsn (strictly increasing settlement) and tq1…tqn of equal length (n ≥ 2) required")?;
+     let d = c.positive("d")?;
+-    let s_g = c.o("s_crit_factor", 0.1) * d;
++    let s_g = c.opt("s_crit_factor").unwrap_or_else(|| crate::catalogue::registered("7.6.pile-base-settlement-ratio")) * d;
+     let s_max = ts[ts.len() - 1];
+     let r_m = load_at_settlement(&ts, &tq, s_g).unwrap_or_else(|| tq.iter().copied().fold(0.0, f64::max));
+     let mut all = vec![r_m];
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️sls-pairs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️sls-pairs/🦀️.rs
+@@ -97,7 +97,7 @@
+     }
+     let owner = missing_inputs::Owner { collection: "footings", id: loads.first().map_or("", |footing| footing.id.as_str()), en: subject_label.en, de: subject_label.de, annex };
+     let loads: Vec<missing_inputs::Need> = loads.iter().flat_map(|footing| missing_inputs::footing_loads(footing)).collect();
+-    owner.resting_on(check, value / limit, &loads).ndps(&["ndp.en1997.sls.angular-distortion-limit", "ndp.en1997.sls.tilt-limit"]).build()
++    owner.resting_on(check, value / limit, &loads).ndps(&["ndp.en1997.sls.angular-distortion-limit", "ndp.en1997.sls.tilt-limit", "ndp.en1997.6.6.settlement-cutoff-ratio", "ndp.en1997.6.6.elastic-averaging-depth", "ndp.en1997.6.6.neighbour-depth-factor"]).build()
+ }
+ 
+ /// 📍️ The footings the pair checks cannot reach: one without a placement beside placed ones stays unverified, two footings at one position are an input error.
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📐️geotechnical-parts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📐️geotechnical-parts/🦀️.rs
+@@ -76,14 +76,14 @@
+         let phi_d = (phi_deg.to_radians().tan() / p.gamma_phi).atan().to_degrees();
+         let base = c_pa / p.gamma_c * a + v_n * phi_deg.to_radians().tan() / p.gamma_phi;
+         let passive = if permanent_embedment && embedment > 0.0 {
+-            0.5 * passive_earth_force_n(phi_d, gamma_pa_m, embedment, length, 0.0) / p.gamma_r_e
++            crate::catalogue::registered("9.5.passive-share") * passive_earth_force_n(phi_d, gamma_pa_m, embedment, length, 0.0) / p.gamma_r_e
+         } else {
+             0.0
+         };
+         base / p.gamma_r_h + passive
+     }
+ 
+-    /// 📐️ Layer-wise stress-strain settlement [m] (EN 1997-1 §6.6, DIN 4019): Boussinesq stress under the centre of the rectangle in sublayers of at most 0.5 m, cut off at σz ≤ 0.2·σ′v0; returns (s, governing layer id).
++    /// 📐️ Layer-wise stress-strain settlement [m] (EN 1997-1 §6.6, DIN 4019): Boussinesq stress under the centre of the rectangle in sublayers of at most 0.5 m, cut off at the registered ratio σz/σ′v0 (`6.6.settlement-cutoff-ratio`); returns (s, governing layer id).
+     pub fn settlement_oedometric_m(layers: &[SoilLayer], width: f64, length: f64, embedment: f64, q_sls_pa: f64) -> (f64, String) {
+         let (s, id, _) = settlement_oedometric_with_gwl(layers, width, length, embedment, q_sls_pa, f64::INFINITY);
+         (s, id)
+@@ -111,18 +111,29 @@
+         layers.iter().map(|layer| layer.depth_bottom).fold(0.0, f64::max).min(embedment.max(0.0) + DEEPEST_SUM_M)
+     }
+ 
+-    /// 🏔️ Stress ratio σ_z/σ′_v0 at the lower end of the entered layers while it is still above the limit 0.2 of the settlement sum (EN 1997-1 6.6.2(6)); `None` when the sum reaches its limit inside the layers.
++    /// 🏔️ Stress ratio σ_z/σ′_v0 at which the settlement sum ends (EN 1997-1 6.6.2(6)), from the registry.
++    pub fn settlement_cutoff_ratio() -> f64 {
++        crate::catalogue::registered("6.6.settlement-cutoff-ratio")
++    }
++
++    /// 📏️ Averaging depth of the elastic stiffness below the base as a multiple of the width, an own assumption in the registry.
++    pub fn elastic_averaging_factor() -> f64 {
++        crate::catalogue::registered("6.6.elastic-averaging-depth")
++    }
++
++    /// 🏔️ Stress ratio σ_z/σ′_v0 at the lower end of the entered layers while it is still above the limit of the settlement sum (EN 1997-1 6.6.2(6)); `None` when the sum reaches its limit inside the layers.
+     pub fn remaining_stress_ratio(layers: &[SoilLayer], width: f64, length: f64, embedment: f64, q_sls_pa: f64, gwl: f64) -> Option<f64> {
+         let bottom = summed_depth(layers, embedment);
+         let sigma_z = sl::sigma_z_rect_centre(q_sls_pa, width, length.max(width), (bottom - embedment).max(1e-3));
+         let ratio = sigma_z / effective_stress_at(layers, bottom, gwl).max(1.0);
+-        (ratio > 0.2).then_some(ratio)
++        (ratio > settlement_cutoff_ratio()).then_some(ratio)
+     }
+ 
+     /// 📐️ Stress-strain settlement with GWL; returns `(s, governing_layer_id, governing_layer_contribution)`.
+     pub fn settlement_oedometric_with_gwl(
+         layers: &[SoilLayer], width: f64, length: f64, embedment: f64, q_sls_pa: f64, gwl: f64,
+     ) -> (f64, String, f64) {
++        let cutoff = settlement_cutoff_ratio();
+         let mut s = 0.0;
+         let mut best_id = String::new();
+         let mut best_contrib = 0.0;
+@@ -143,7 +154,7 @@
+             for k in 0..parts {
+                 let z_mid = z_top + (k as f64 + 0.5) * dz;
+                 let sigma_z = sl::sigma_z_rect_centre(q_sls_pa, width, length.max(width), z_mid.max(1e-3));
+-                if sigma_z <= 0.2 * effective_stress_at(layers, embedment + z_mid, gwl) {
++                if sigma_z <= cutoff * effective_stress_at(layers, embedment + z_mid, gwl) {
+                     cut = true;
+                     break;
+                 }
+@@ -209,7 +220,7 @@
+ 
+     /// 📐️ Equivalent half-space of the ground below a base at `embedment` over the depth 2B: `(ν, E_m, governing layer id)` with E_m = Σh/Σ(h/E) and the mean ν; `None` when no layer lies within the depth.
+     pub fn elastic_equivalent(layers: &[SoilLayer], width: f64, embedment: f64) -> Option<(f64, f64, String)> {
+-        let limit = 2.0 * width.max(0.1);
++        let limit = elastic_averaging_factor() * width.max(0.1);
+         let (mut sum_h, mut sum_h_over_e, mut sum_nu, mut best, mut best_id) = (0.0, 0.0, 0.0, 0.0, String::new());
+         for layer in layers {
+             let top = (layer.depth_top - embedment).max(0.0);
+@@ -234,7 +245,7 @@
+ 
+     /// 🏔️ Depth [m] below the ground down to which the equivalent modulus of [`elastic_equivalent`] is averaged (2B under the base) while the entered layers end above it; `None` when they reach it.
+     pub fn uncovered_averaging_depth(layers: &[SoilLayer], width: f64, embedment: f64) -> Option<f64> {
+-        let needed = embedment + 2.0 * width.max(0.1);
++        let needed = embedment + elastic_averaging_factor() * width.max(0.1);
+         (layers.iter().map(|layer| layer.depth_bottom).fold(0.0, f64::max) + 1e-9 < needed).then_some(needed)
+     }
+ 
+@@ -283,12 +294,18 @@
+         match key.as_str() {
+             "atrest" | "k0" | "ruhe" => (k0_jaky(phi_deg, ocr), "K0"),
+             "increasedactive" | "erhohteaktiv" | "erhöhtaktiv" | "increased" => {
+-                (0.5 * (ep::ka_coulomb(phi_deg, delta_deg, 0.0, 0.0) + k0_jaky(phi_deg, ocr)), "Ka*")
++                (increased_active(ep::ka_coulomb(phi_deg, delta_deg, 0.0, 0.0), k0_jaky(phi_deg, ocr)), "Ka*")
+             }
+             _ => (ep::ka_coulomb(phi_deg, delta_deg, 0.0, 0.0), "Ka-Coulomb"),
+         }
+     }
+ 
++    /// 🧱️ Increased active coefficient between K_a and K_0 with the registered share of the at-rest pressure.
++    pub fn increased_active(ka: f64, k0: f64) -> f64 {
++        let share = crate::catalogue::registered("9.5.2.increased-active-share");
++        (1.0 - share) * ka + share * k0
++    }
++
+     fn layer_containing(layers: &[SoilLayer], depth: f64) -> Option<&SoilLayer> {
+         layers.iter().find(|l| depth >= l.depth_top - 1e-9 && depth <= l.depth_bottom + 1e-9)
+     }
+@@ -564,32 +581,24 @@
+ 
+ pub mod part_2 {
+     use crate::*;
++    pub use crate::catalogue::investigation::{min_investigation_depth_m, min_pile_investigation_depth_m, n1_60, phi_from_cpt_deg, phi_from_n1_60_deg};
+ 
+-    /// 📐️ φ′ [°] from CPT tip resistance after Kulhawy and Mayne, φ′ = 17.6° + 11°·log10((q_c/p_a)/√(σ′v0/p_a)), p_a = 100 kPa.
+-    pub fn phi_from_cpt_deg(q_c_pa: f64, sigma_v0_eff_pa: f64) -> f64 {
+-        let pa = 100_000.0;
+-        17.6 + 11.0 * ((q_c_pa / pa).max(1e-9) / (sigma_v0_eff_pa.max(1.0) / pa).sqrt()).log10()
+-    }
+-
+-    /// 📐️ φ′ [°] from the SPT blow count: (N1)60 = N·√(100 kPa/σ′v0) with C_N ≤ 1.7 and φ′ = √(20·(N1)60) + 20° (Hatanaka-Uchida).
++    /// 📐️ φ′ [°] from the SPT blow count: (N1)60 = N·C_N and [`phi_from_n1_60_deg`].
+     pub fn phi_from_spt_deg(n_spt: f64, sigma_v0_eff_pa: f64) -> f64 {
+-        (20.0 * n1_60(n_spt, sigma_v0_eff_pa)).sqrt() + 20.0
++        phi_from_n1_60_deg(n1_60(n_spt, sigma_v0_eff_pa))
+     }
+ 
+-    /// 📐️ Overburden-normalised blow count (N1)60 = N60·C_N with C_N = √(100 kPa/σ′v0) ≤ 1.7 (GI-06); the energy ratio and the rod, borehole and sampler corrections are not recorded on an investigation point, so N60 = N.
+-    pub fn n1_60(n_spt: f64, sigma_v0_eff_pa: f64) -> f64 {
+-        n_spt * (100_000.0 / sigma_v0_eff_pa.max(1.0)).sqrt().min(1.7)
+-    }
+-
+-    /// 📐️ Minimum investigation depth z_a ≥ max(6 m, 3·b_F) below the base of a spread foundation with the smaller side b_F (EN 1997-2 B.3, unverified: read in a secondary source, <https://help.geostru.eu/git/en/annex-b_3-examples.html>).
+-    pub fn min_investigation_depth_m(b: f64) -> f64 { (6.0f64).max(3.0 * b) }
+-
+     /// 📐️ Minimum investigation depth by geotechnical category: the depth rule is category independent, GK 3 additionally tightens the point spacing.
+     pub fn min_investigation_depth_for_gk(b: f64, _gk: u8) -> f64 { min_investigation_depth_m(b) }
+ 
++    /// 📐️ Effective overburden [Pa] the correlations use: the given one, at least the registered minimum (own assumption).
++    pub fn correlation_overburden_pa(overburden_pa: f64) -> f64 {
++        overburden_pa.max(crate::catalogue::registered("2.phi-correlation.overburden-min"))
++    }
++
+     /// 📐️ Investigation-only φ′ from CPT/SPT correlations (EN 1997-2); ignores stated φ′.
+     pub fn investigation_phi_deg(layer: &SoilLayer, overburden_pa: f64) -> Option<(f64, &'static str)> {
+-        let sigma = overburden_pa.max(50_000.0);
++        let sigma = correlation_overburden_pa(overburden_pa);
+         let mut best: Option<(f64, &'static str)> = None;
+         if layer.cpt_qc > 0.0 {
+             best = Some((phi_from_cpt_deg(layer.cpt_qc, sigma), "cpt"));
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔭️investigation-extent/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔭️investigation-extent/🦀️.rs
+@@ -26,7 +26,7 @@
+ 
+ /// 📐️ Depth [m] below the ground the investigation must reach for a pile: the length plus z_a ≥ max(5 m, 3 D_b, b_g) below the base (Annex B.3), b_g from [`pile_group_width_m`].
+ pub fn pile_required_depth_m(pile: &Pile, group_width: f64) -> f64 {
+-    pile.length + (5.0f64).max(3.0 * pile.diameter).max(group_width)
++    pile.length + part_2::min_pile_investigation_depth_m(pile.diameter, group_width)
+ }
+ 
+ /// 📐️ Smaller side b_g [m] of the rectangle around the bases of the pile group: 0 for a single pile, the widest of its groups otherwise; `None` while the document shows several piles without the rows, columns and spacing of a group.
+@@ -140,20 +140,16 @@
+     let reached = ground_derivation::reached_depth(doc);
+     for pile in &doc.piles {
+         let group_width = pile_group_width_m(doc, pile);
+-        let required = pile_required_depth_m(pile, group_width.unwrap_or(0.0));
++        let (required, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| pile_required_depth_m(pile, group_width.unwrap_or(0.0)));
+         let below = required - pile.length;
+         let (group_en, group_de) = group_width.map_or_else(|| ("unknown".to_owned(), "unbekannt".to_owned()), |width| (format!("{width:.2} m"), format!("{width:.2} m")));
+         let subject = subject_entity(&pile.id, &format!("piles[id={}].length", pile.id), &format!("Pile {}", pile.id), &format!("Pfahl {}", pile.id));
+-        let mut check = CheckResult::assess(format!("{GI_01}pile.{}", pile.id), PART, extent_clause(), subject, loc("Investigation depth below the pile base", "Aufschlusstiefe unter dem Pfahlfuß")).minimum(metres(reached), metres(required)).annex(doc.annex);
+-        check = missing_inputs::unsourced(
+-            check,
+-            reached >= required,
+-            loc(
+-                &format!("Reached {reached:.2} m below the ground; pile length {:.2} m + z_a = max(5 m, 3 D_b, b_g) = {below:.2} m with the group width b_g = {group_en} gives {required:.2} m.", pile.length),
+-                &format!("Erreicht {reached:.2} m unter Gelände; Pfahllänge {:.2} m + z_a = max(5 m, 3 D_b, b_g) = {below:.2} m mit der Gruppenbreite b_g = {group_de} ergibt {required:.2} m.", pile.length),
+-            ),
+-            if group_width.is_some() { catalogue::investigation::EXTENT_REASON } else { GROUP_REASON },
++        let steps = loc(
++            &format!("Reached {reached:.2} m below the ground; pile length {:.2} m + z_a = max(5 m, 3 D_b, b_g) = {below:.2} m with the group width b_g = {group_en} gives {required:.2} m.", pile.length),
++            &format!("Erreicht {reached:.2} m unter Gelände; Pfahllänge {:.2} m + z_a = max(5 m, 3 D_b, b_g) = {below:.2} m mit der Gruppenbreite b_g = {group_de} ergibt {required:.2} m.", pile.length),
+         );
++        let mut check = CheckResult::assess(format!("{GI_01}pile.{}", pile.id), PART, extent_clause(), subject, loc("Investigation depth below the pile base", "Aufschlusstiefe unter dem Pfahlfuß")).minimum(metres(reached), metres(required)).annex(doc.annex).ndps(&rows);
++        check = if group_width.is_some() { check.explanation(steps) } else { missing_inputs::unsourced(check, reached >= required, steps, GROUP_REASON) };
+         if reached < required {
+             check = check.remedy(Remedy::at_least(
+                 depth_target(doc),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔭️investigation-extent/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔭️investigation-extent/🧪️tests/🦀️.rs
+@@ -73,7 +73,7 @@
+     assert_eq!((counted.status, counted.computed.value, counted.utilization), (CheckStatus::Info, 1.0, 0.0));
+ }
+ 
+-/// 🏗️ The demo pile P1 (D = 0.6 m, L = 14 m) needs 19 m: an investigation of 18 m fails with the remedy to deepen the deepest point to 19 m, 20 m keep the limit, which stays open because its numbers have no confirmed source.
++/// 🏗️ The demo pile P1 (D = 0.6 m, L = 14 m) needs 19 m: an investigation of 18 m fails with the remedy to deepen the deepest point to 19 m, 20 m keep the limit, which stays open because it cites unverified registry rows.
+ #[test]
+ fn the_pile_depth_check_asks_for_the_depth_below_the_pile_base_and_deepens_the_deepest_point() {
+     let short = extent(vec![point("bh", 0.0, 0.0, 18.0)], 2);
+@@ -84,7 +84,10 @@
+     assert_eq!((remedy.bound, remedy.required.value, remedy.target.path.as_str()), (RemedyBound::AtLeast, 19.0, "investigations[id=bh].depth"));
+     let deep = extent(vec![point("bh", 0.0, 0.0, 20.0)], 2);
+     let kept = find(&deep, "en1997.gi-01.pile.pile-P1");
+-    assert!(kept.status == CheckStatus::UnverifiedBasis && kept.explanation.en.contains("not verified, because") && kept.explanation.de.contains("nicht nachgewiesen, weil"));
++    assert!(kept.status == CheckStatus::UnverifiedBasis && kept.unverified_basis(), "{kept:?}");
++    for row in ["pile-min-depth", "pile-diameter-factor", "pile-group-width-factor"] {
++        assert!(kept.ndps().iter().any(|id| *id == format!("ndp.en1997.2.investigation.{row}")), "{row}: {:?}", kept.ndps());
++    }
+     assert_eq!(find(&deep, "en1997.gi-01.pile.pile-P1").subject.entity_id, "pile-P1");
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️pile-wall-slope-and-uplift-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️pile-wall-slope-and-uplift-checks/🦀️.rs
+@@ -247,6 +247,7 @@
+             (h_d, r_base, part_1::passive_earth_force_n(phi_d, gamma_p, wall.embedment, 1.0, delta_d))
+         };
+         let surcharges = [wall.surcharge, wall.surcharge.min(0.0)];
++        let (passive_share, passive_rows) = catalogue::cited("9.5.passive-share");
+         let mut wall_sit = doc.design_situation.as_str().to_string();
+         let mut wall_u = -1.0f64;
+         let mut surcharge = wall.surcharge;
+@@ -254,7 +255,7 @@
+             let p = resolve_params(approach, annex, sit);
+             for candidate in &surcharges {
+                 let (h_try, r_base, e_p_k) = base_sliding(&p, *candidate);
+-                let r_try = r_base + 0.5 * e_p_k / p.gamma_r_e;
++                let r_try = r_base + passive_share * e_p_k / p.gamma_r_e;
+                 let u = if r_try > 1e-9 { h_try / r_try } else { 0.0 };
+                 if u > wall_u {
+                     (wall_u, wall_sit, surcharge) = (u, sit.clone(), *candidate);
+@@ -265,7 +266,9 @@
+         let (k_ep, k_label, _, _, phi_d, delta_d, delta_rad) = earth(&p_project, surcharge);
+         let (h_d, r_base, e_p_k) = base_sliding(&p_project, surcharge);
+         let r_passive = e_p_k / p_project.gamma_r_e;
+-        let r_slide = r_base + 0.5 * r_passive;
++        let r_slide = r_base + passive_share * r_passive;
++        let regime_rows = if k_label == "Ka*" { catalogue::cited("9.5.2.increased-active-share").1 } else { Vec::new() };
++        let passive_rows = if e_p_k > 0.0 { passive_rows } else { Vec::new() };
+         let at_rest = [owner.need("ocr", "overconsolidation ratio OCR (1 for normally consolidated ground)", "Überkonsolidierungsgrad OCR (1 bei normalkonsolidiertem Boden)", wall.ocr != 0.0 || k_label == "Ka-Coulomb")];
+         let path_b = id_path("retainingWalls", &wall.id, "baseWidth");
+         let mut slide = CheckResult::assess(
+@@ -284,13 +287,13 @@
+         if h_d > r_slide {
+             let path_h = id_path("retainingWalls", &wall.id, "height");
+             let path_e = id_path("retainingWalls", &wall.id, "embedment");
+-            let half_passive = 0.5 * r_passive;
++            let secured_passive = passive_share * r_passive;
+             let width_req = if r_base > 1e-9 {
+-                wall.base_width * ((h_d - half_passive).max(0.0) / r_base).max(1.0) * 1.05
++                wall.base_width * ((h_d - secured_passive).max(0.0) / r_base).max(1.0) * 1.05
+             } else {
+                 wall.base_width * h_d / r_slide.max(1.0) * 1.05
+             };
+-            let e_p_need = 2.0 * (h_d - r_base).max(0.0) * p_project.gamma_r_e;
++            let e_p_need = (h_d - r_base).max(0.0) * p_project.gamma_r_e / passive_share;
+             let embed_req = if e_p_k > 1e-9 {
+                 (wall.embedment * (e_p_need / e_p_k).sqrt() * 1.05).max(wall.embedment)
+             } else {
+@@ -316,7 +319,7 @@
+             ));
+         }
+         slide = slide.field("earth-pressure", station_fields::earth_pressure_profile(k_ep, wall.backfill_gamma, surcharge, wall.height, delta_rad.cos(), if r_slide > 1e-9 { h_d / r_slide } else { 0.0 }));
+-        report.push(owner.resting_on(slide, if r_slide > 1e-9 { h_d / r_slide } else { f64::INFINITY }, &at_rest).ndps(&factor_ndp_ids(annex)).build());
++        report.push(owner.resting_on(slide, if r_slide > 1e-9 { h_d / r_slide } else { f64::INFINITY }, &at_rest).ndps(&factor_ndp_ids(annex)).ndps(&passive_rows).ndps(&regime_rows).build());
+ 
+         let path_mode = id_path("retainingWalls", &wall.id, "earthPressureMode");
+         let path_move = id_path("retainingWalls", &wall.id, "wallMovement");
+@@ -333,7 +336,7 @@
+         };
+         let regime_fail = !mode_ok || !move_ok || !consistent;
+         let regime_mode = if matches!(move_key.as_str(), "free" | "") { "active" } else { "increasedActive" };
+-        let (k_required, _) = part_1::earth_pressure_coefficient(phi_d, regime_mode, wall.ocr, delta_d);
++        let ((k_required, _), required_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::earth_pressure_coefficient(phi_d, regime_mode, wall.ocr, delta_d));
+         let mut ep = CheckResult::assess(
+             format!("en1997.9.earthPressure.{}", wall.id),
+             part1054,
+@@ -389,7 +392,7 @@
+                 loc("Or change wall movement class to match the selected earth-pressure mode.", "Oder Wandbewegungsklasse dem gewählten Erddruckansatz anpassen."),
+             ));
+         }
+-        report.push(owner.resting_on(ep, if geometry_fail || regime_fail { f64::INFINITY } else { k_required / k_ep }, &at_rest).ndps(&factor_ndp_ids(annex)).build());
++        report.push(owner.resting_on(ep, if geometry_fail || regime_fail { f64::INFINITY } else { k_required / k_ep }, &at_rest).ndps(&factor_ndp_ids(annex)).ndps(&regime_rows).ndps(&required_rows).build());
+ 
+         let overturning = |sit: &str, candidate: f64| {
+             let equ = resolve_upl_params(annex, sit);
+@@ -429,7 +432,7 @@
+                 loc("Widen base to increase restoring moment.", "Sohlbreite erhöhen, um das rückstellende Moment zu steigern."),
+             ));
+         }
+-        report.push(owner.resting_on(ot, if m_stb > 1e-9 { m_dst / m_stb } else { f64::INFINITY }, &at_rest).ndps(&factor_ndp_ids(annex)).build());
++        report.push(owner.resting_on(ot, if m_stb > 1e-9 { m_dst / m_stb } else { f64::INFINITY }, &at_rest).ndps(&factor_ndp_ids(annex)).ndps(&regime_rows).build());
+         entity_catalogue_cases::check_wall_catalogue(doc, wall, report);
+         lateral_and_seismic::check_wall(doc, wall, annex, report);
+         let governing = report.checks.iter().find(|c| wall_u >= 0.0 && c.id == format!("en1997.9.sliding.{}", wall.id)).cloned();
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/📇️catalogue-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/📇️catalogue-laws/🦀️.rs
+@@ -62,11 +62,12 @@
+     let recorded = |conclusion: &str| case.clone().with_s("precaution_reference", "design note 7").with_s("precaution_assessment", "tolerances covered").with_s("precaution_conclusion", conclusion);
+     for (input, expected) in [(case.clone(), CheckStatus::UnverifiedBasis), (recorded("adequate"), CheckStatus::Pass), (recorded("inadequate"), CheckStatus::UnverifiedBasis)] {
+         let check = evaluate_case("GEO-F02", &input).into_iter().find(|r| r.id.contains(".eccentricity_b.")).expect("eccentricity");
+-        assert!(check.status == expected && (check.status == CheckStatus::Pass || states_why_it_is_open(&check)), "{:?} {}", check.status, check.explanation.en);
++        assert!(check.status == expected && (check.status == CheckStatus::Pass || check.unverified_basis()), "{:?} {}", check.status, check.explanation.en);
++        assert_eq!(check.ndps().iter().any(|id| id == "ndp.en1997.6.5.4.eccentricity-ratio"), expected != CheckStatus::Pass, "adequate precautions do not rest on the ratio: {:?}", check.ndps());
+     }
+ }
+ 
+-/// 🕳️ A limit that stands only in this program never passes: kept, it is open and says why; exceeded, it fails; the factor of the project makes the same comparison pass. A value without a limit is information.
++/// 🕳️ A limit of the program never passes: kept, it is open with its unverified registry row or, without a row, with the reason; exceeded, it fails; the factor of the project makes the same comparison pass and cites no row. A value without a limit is information.
+ #[test]
+ fn a_kept_limit_without_a_source_is_open_and_the_entered_limit_of_the_project_passes() {
+     use semio_s_artifact_norm_en1997_checks::catalogue::{evaluate_case, Case};
+@@ -74,14 +75,18 @@
+     let row = |entry: &str, key: &str, case: &Case| evaluate_case(entry, case).into_iter().find(|r| r.id == format!("en1997.{}.{key}.limit", entry.to_ascii_lowercase())).unwrap_or_else(|| panic!("no {entry} {key}"));
+     let tilt = [("s_a", 0.010), ("s_b", 0.012), ("l", 5.0)];
+     let tendon = [("a_d", 300_000.0), ("p_t_k", 700_000.0), ("l_free", 8.0)];
+-    for (entry, key, values) in [
+-        ("ANC-04", "tendon", &tendon[..]),
+-        ("ANC-04", "free_length", &tendon[..]),
+-        ("PILE-07", "buckling", &[("ei", 1.0e8), ("l_eff", 5.0), ("n_ed", 1.0e6)][..]),
+-        ("GI-01", "coverage", &[("b", 3.0), ("z_have", 10.0)][..]),
++    for (entry, key, cited, values) in [
++        ("ANC-04", "tendon", Some("8.anchor.gamma-s"), &tendon[..]),
++        ("ANC-04", "free_length", Some("8.anchor.free-length.strand"), &tendon[..]),
++        ("PILE-07", "buckling", None, &[("ei", 1.0e8), ("l_eff", 5.0), ("n_ed", 1.0e6)][..]),
++        ("GI-01", "coverage", Some("2.investigation.footing-width-factor"), &[("b", 3.0), ("z_have", 10.0)][..]),
+     ] {
+         let check = row(entry, key, &case(values));
+-        assert!(check.status == CheckStatus::UnverifiedBasis && check.utilization <= 1.0 && states_why_it_is_open(&check), "{entry} {key}: {:?} {}", check.status, check.explanation.en);
++        assert!(check.status == CheckStatus::UnverifiedBasis && check.utilization <= 1.0, "{entry} {key}: {:?} {}", check.status, check.explanation.en);
++        match cited {
++            Some(row) => assert!(check.unverified_basis() && check.ndps().iter().any(|id| *id == format!("ndp.en1997.{row}")), "{entry} {key}: {:?}", check.ndps()),
++            None => assert!(states_why_it_is_open(&check), "{entry} {key}: {}", check.explanation.en),
++        }
+     }
+     for (entry, key, values) in [
+         ("SLS-04", "tilt", &[("s_a", 0.010), ("s_b", 0.030), ("l", 5.0)][..]),
+@@ -739,7 +744,7 @@
+     footing.load_cases.push(second);
+     let report = check_project(&doc);
+     let status = |suffix: &str| report.checks.iter().find(|c| c.id == format!("en1997.6.5.4.eccentricity.{}.{}", doc.footings[0].id, suffix)).unwrap().status;
+-    assert_eq!(status("within"), CheckStatus::UnverifiedBasis, "the third of the width has no source yet");
++    assert_eq!(status("within"), CheckStatus::UnverifiedBasis, "the registry row of the third of the width is unverified");
+     assert_eq!(status("exceeded"), CheckStatus::UnverifiedBasis);
+ }
+ 

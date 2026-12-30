@@ -1,0 +1,7 @@
+# Snapshot custody, 20:00 UTC
+
+The exited rejected cut `/Users/ueli/.l/3f08/c/1da92ba12605` and active corrected cut `/Users/ueli/.l/3f08/c/0dfdfb18e5e2` both existed at 20:00 UTC. The build logs recorded 1,964 MiB logical source for each; this does not prove reclaimable physical bytes. The parent observed exit 130 for the rejected run and a 19:55 `repo cache gc --area=source-snapshots --dry-run` with no retired source products. Exit alone does not establish a safe deletion.
+
+`🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts:490` excludes source snapshots from the generic sweep. The source-owned pressure collector (`🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts:256-271`) only prunes on an actual issued pressure and deficit, uses the ledger quiet time, checks backing placement and calls checkout pruning retaining three. `🏗️build/🧹️cache-gc/⌨️command/📸️checkout-stages/🟦️.ts:7-20` limits abandoned checkout staging collection to the Warden-issued backing and explicitly selected non-dry-run operation. Lane readers hold a process-start identity until the reader exits (`🏗️build/📸️snapshot/👁️lane-readers/🟦️.ts:17`).
+
+No managed dry-run evidence identifies this exact old cut as collectible, and no separate exact authorized removal is established. Preserve it and the active cut; rely on the normal owner/pressure policy rather than direct deletion. The dry run is not proof of what a future Warden pressure pass will reclaim. No collector, compiler, or deletion was started by this audit.

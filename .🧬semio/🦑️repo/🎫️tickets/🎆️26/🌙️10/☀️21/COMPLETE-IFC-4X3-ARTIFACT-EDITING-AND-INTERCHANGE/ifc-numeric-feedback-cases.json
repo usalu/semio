@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "id": "9910",
+      "before": "12",
+      "lang": "en",
+      "input": "1.5",
+      "message": "Enter a whole number.",
+      "code": "property.integer"
+    },
+    {
+      "id": "9910",
+      "before": "12",
+      "lang": "de",
+      "input": "9223372036854775808",
+      "message": "Die Ganzzahl liegt außerhalb des 64-Bit-Bereichs.",
+      "code": "property.integer-range"
+    },
+    {
+      "id": "9912",
+      "before": "0.5",
+      "lang": "en",
+      "input": "2..5",
+      "message": "Enter a valid decimal number.",
+      "code": "property.real"
+    },
+    {
+      "id": "9912",
+      "before": "0.5",
+      "lang": "de",
+      "input": "1E309",
+      "message": "Die Zahl ist zu groß für einen endlichen IFC-Wert.",
+      "code": "property.real-range"
+    },
+    {
+      "id": "9912",
+      "before": "0.5",
+      "lang": "de",
+      "input": "1E-400",
+      "message": "Die Zahl liegt zu nah an null, um sie zu speichern.",
+      "code": "property.real-underflow"
+    },
+    {
+      "id": "9911",
+      "before": "2.5",
+      "lang": "de",
+      "input": "0",
+      "message": "Die Länge muss größer als null sein.",
+      "code": "property.positive-length"
+    },
+    {
+      "id": "9912",
+      "before": "0.5",
+      "lang": "en",
+      "input": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "message": "Use at most 128 characters for a numeric property.",
+      "code": "property.numeric-length"
+    }
+  ],
+  "paste": [
+    {
+      "input": "111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "start": 0,
+      "end": 3,
+      "allowed": false,
+      "lang": "en",
+      "message": "Use at most 128 characters for a numeric property."
+    },
+    {
+      "input": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "start": 0,
+      "end": 3,
+      "allowed": true,
+      "lang": "en"
+    },
+    {
+      "input": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "start": 0,
+      "end": 1,
+      "allowed": false,
+      "lang": "en",
+      "message": "Use at most 128 characters for a numeric property."
+    },
+    {
+      "input": "1",
+      "start": 0,
+      "end": 1,
+      "allowed": true,
+      "lang": "en"
+    },
+    {
+      "input": "1\n2",
+      "start": 0,
+      "end": 3,
+      "allowed": false,
+      "lang": "de",
+      "message": "Geben Sie eine gültige Dezimalzahl ein."
+    },
+    {
+      "input": "1\r2",
+      "start": 0,
+      "end": 2,
+      "allowed": false,
+      "lang": "de",
+      "message": "Geben Sie eine Ganzzahl ein.",
+      "id": "9910",
+      "before": "12"
+    }
+  ]
+}

@@ -46,3 +46,4 @@ it("names the document the shell shows rather than the program", async () => {
   await act(async () => { fireEvent.click(view.getByRole("button", { name: labels.cancel.en })); });
   expect(await result).toBe(false);
 });
+

@@ -22,7 +22,7 @@ test.skipIf(!native||process.platform==="win32")("a frozen native watcher ends i
  const createSupervisor:ChangeWatchFactoryV1=options=>{hub??=createWatchHubV1({binary:options.binary!});return createWatchSupervisorV1({...options,spawnProcess:hub.spawnProcess} as never) as never;};
  const host=await runChangeJournalHostV1({directory:hostDirectory,fence:".fence",exclude:{rooted:[".git"],names:[]},binary,watcherPolicy:POLICY_V1 as unknown as Record<string,unknown>,createSupervisor,renewWatcher:async()=>{await hub?.stop();},policy,residentBytes:()=>0});
  const until=async(done:()=>boolean):Promise<void>=>{while(!done())await Bun.sleep(20);};
- const client=createChangeJournalClientV1({directory,root,policy,environment:{},start:async()=>{requestChangeJournalV1(hostDirectory,{root,directory});await until(()=>host.services.size>0);}});
+ const client=createChangeJournalClientV1({directory,root,policy,environment:{SEMIO_REPO_CHANGES:"on"},start:async()=>{requestChangeJournalV1(hostDirectory,{root,directory});await until(()=>host.services.size>0);}});
  try{
   expect(await client.cursor()).toHaveProperty("epoch");
   const [frozen]=watchers();

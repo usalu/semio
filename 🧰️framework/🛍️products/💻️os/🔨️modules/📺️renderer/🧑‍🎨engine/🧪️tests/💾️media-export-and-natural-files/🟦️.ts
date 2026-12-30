@@ -1,10 +1,12 @@
+import readCancellationCases from "./read-cancellation.json";
+import readCancellationSchema from "./read-cancellation.schema.json";
 import fileOpenLifecycleFixture from "./file-open.json";
 import originalMediaCases from "./original-media.json";
 import documentTurnCases from "./document-turn.json";
 import { withOriginalMediaDocumentTurnV1 } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-exchange.ts";
 import { Blob as NodeBlob } from "node:buffer";
 import { pickOriginalMedia } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
-import type { OriginalMediaFrame } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
+import { OriginalMediaReadRefusal, type OriginalMediaFrame } from "../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
 /** 💾 Media export download and natural file codecs. */
 import {
   DOWNLOAD_MEDIA_EXPORT_REVOKE_MS,
@@ -38,36 +40,63 @@ import "../🧰️engine-contract-helpers/🟦️.ts";
 describe("framework renderer hosts", () => {
   afterEach(() => cleanup());
 
-  it.each(originalMediaCases)("$name", async ({ mode, frames, progress, finished, result }) => {
+  it.each(readCancellationCases)("rejects a bounded read cancelled at completion: $octets", async ({ octets, chunkBytes, cancelAfterBytes }) => {
+    expect(new Ajv().compile(readCancellationSchema)(readCancellationCases)).toBe(true);
+    const oracle = new NodeBlob([Uint8Array.from(octets)]);
+    expect([...new Uint8Array(await oracle.arrayBuffer())]).toEqual(octets);
+    const controller = new AbortController();
+    const reason = new Error("fixture cancellation");
+    await expect(readBlobBytesBoundedV1(new Blob([Uint8Array.from(octets)]), {
+      signal: controller.signal,
+      maximumBytes: octets.length,
+      chunkBytes,
+      progress: (completed) => { if (completed === cancelAfterBytes) controller.abort(reason); },
+    })).rejects.toBe(reason);
+  });
+
+  it.each(originalMediaCases)("$name", async ({ mode, frames, progress, settling, finished, result }) => {
     const body = Uint8Array.from({ length: 4097 }, (_, index) => index % 251);
     const oracle = new NodeBlob([body]);
     const request = {
       kind: 1, maximumFileBytes: body.byteLength,
       loan: { operationId: "1".repeat(16), generation: "2".repeat(16), instanceId: 1, documentId: "note", baseRevision: "3".repeat(64) },
     };
+    const shortRead = ["read-refusal", "stale-during-close", "synchronous-close-failure"].includes(mode);
     const source = {
       name: "note.png", type: "image/png", size: body.byteLength,
-      slice: (start: number, end: number) => ({ arrayBuffer: async () => body.slice(start, end).buffer }),
+      slice: (start: number, end: number) => ({
+        arrayBuffer: async () => body.slice(start, shortRead ? end - 1 : end).buffer,
+      }),
     };
     const controller = new AbortController();
     const abort = new Error("fixture cancelled");
     const retirement = new Error("fixture retirement failed");
     const observedFrames: OriginalMediaFrame["kind"][] = [];
     const observedProgress: number[] = [];
+    const observedSettling: number[] = [];
     const finish = vi.fn();
     let current = true;
+    let exchangeCurrent = true;
 
     const picked = pickOriginalMedia(request, {
-      current: () => true,
-      async cross(frame, bytes, owned) {
+      current: () => exchangeCurrent,
+      cross(frame, bytes, owned) {
         expect(owned()).toBe(true);
         expect(frame.loan).toEqual(request.loan);
         observedFrames.push(frame.kind);
         if (frame.kind === "page") {
           const start = frame.index * 4096;
-          expect(bytes).toEqual(new Uint8Array(await oracle.slice(start, start + frame.byteLength).arrayBuffer()));
+          return oracle.slice(start, start + frame.byteLength).arrayBuffer().then(expected => {
+            expect(bytes).toEqual(new Uint8Array(expected));
+          });
         }
-        if (frame.kind === "cancel" && mode === "failed-retirement") throw retirement;
+        if (frame.kind === "cancel") {
+          if (mode === "failed-retirement") return Promise.reject(retirement);
+          if (mode === "synchronous-close-failure") throw retirement;
+          if (mode === "read-refusal") exchangeCurrent = false;
+          if (mode === "stale-during-close") current = false;
+        }
+        return Promise.resolve();
       },
     }, async () => {
       if (mode === "stale-selection") {
@@ -78,6 +107,7 @@ describe("framework renderer hosts", () => {
     }, () => current, () => ({
       signal: controller.signal,
       progress(completed, total) {
+        if (total === null) { observedSettling.push(completed); return; }
         expect(total).toBe(body.byteLength);
         observedProgress.push(completed);
         if (mode === "abort" || mode === "failed-retirement") controller.abort(abort);
@@ -87,11 +117,20 @@ describe("framework renderer hosts", () => {
 
     if (mode === "failed-retirement") {
       await expect(picked).rejects.toMatchObject({ message: result, errors: [abort, retirement] });
+    } else if (mode === "synchronous-close-failure") {
+      const error = await picked.catch((failure: unknown) => failure);
+      expect(error).toBeInstanceOf(AggregateError);
+      expect(error).toMatchObject({ message: result, errors: [expect.any(OriginalMediaReadRefusal), retirement] });
+    } else if (mode === "read-refusal") {
+      const error = await picked.catch((failure: unknown) => failure);
+      expect(error).toBeInstanceOf(OriginalMediaReadRefusal);
+      expect(`original-media.${(error as OriginalMediaReadRefusal).reason}`).toBe(result);
     } else {
       await expect(picked).resolves.toBe(result);
     }
     expect(observedFrames).toEqual(frames);
     expect(observedProgress).toEqual(progress);
+    expect(observedSettling).toEqual(settling ?? []);
     expect(finish).toHaveBeenCalledTimes(finished);
   });
 
@@ -443,7 +482,7 @@ describe("framework renderer hosts", () => {
     const bound = fileOpenLifecycleFixture.bound;
     const read = vi.spyOn(Blob.prototype, "slice");
     const control = { signal: new AbortController().signal, progress: vi.fn() };
-    const within = new File([Uint8Array.from(bound.octets)], bound.name, { type: "application/x-fixture" });
+    const within = new File([Uint8Array.from(bound.octets)], bound.name, { type: bound.mediaType });
     const above = new File([new Uint8Array(bound.maximumBytes + 1)], bound.oversized);
     try {
       await expect(readSelectedFilesBoundedV1([within, above], "dataUrl", bound.maximumBytes, control)).rejects.toMatchObject({
@@ -451,7 +490,7 @@ describe("framework renderer hosts", () => {
       });
       expect(read).not.toHaveBeenCalled();
       const accepted = await readSelectedFilesBoundedV1([within], "dataUrl", bound.maximumBytes, control);
-      expect(accepted).toEqual([{ name: bound.name, contents: `data:application/octet-stream;base64,${Buffer.from(bound.octets).toString("base64")}` }]);
+      expect(accepted).toEqual([{ name: bound.name, contents: `data:${bound.mediaType};base64,${Buffer.from(bound.octets).toString("base64")}` }]);
       expect(control.progress).toHaveBeenLastCalledWith(bound.octets.length, bound.octets.length);
       const abort = new AbortController();
       abort.abort();

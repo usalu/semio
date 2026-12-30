@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mouseId",
+    "start",
+    "end",
+    "expectedUps"
+  ],
+  "properties": {
+    "mouseId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "start": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "end": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "expectedUps": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

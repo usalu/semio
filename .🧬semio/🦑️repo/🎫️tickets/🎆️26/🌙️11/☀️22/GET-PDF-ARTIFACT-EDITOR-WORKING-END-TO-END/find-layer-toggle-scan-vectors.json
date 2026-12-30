@@ -1,0 +1,55 @@
+{
+  "pages": 96,
+  "chunk": 32,
+  "query": "needle",
+  "before": {
+    "visible": [
+      "A"
+    ],
+    "active": 0
+  },
+  "after": {
+    "visible": [
+      "B"
+    ]
+  },
+  "objects": [
+    {
+      "page": 2,
+      "layer": "A",
+      "text": "needle A"
+    },
+    {
+      "page": 49,
+      "layer": "B",
+      "text": "needle B"
+    },
+    {
+      "page": 80,
+      "layer": "B",
+      "text": "needle later"
+    }
+  ],
+  "expected": [
+    {
+      "scanned": 32,
+      "active": null,
+      "hits": []
+    },
+    {
+      "scanned": 64,
+      "active": null,
+      "hits": [
+        "needle B"
+      ]
+    },
+    {
+      "scanned": 96,
+      "active": null,
+      "hits": [
+        "needle B",
+        "needle later"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Bounded Rust gate waves
+
+The oa stage is frozen; its seven exact paths, live bases, staged hashes and path lengths are recorded in 🗑️generated/oa-waves-stage.json (custody run 20261229T161514737Z-68687-jcgnpc). All staged paths are at most 246 UTF-16 code units absolute. The stage is disjoint from o3 and oc as reported by their owners. No live source has been changed.
+
+The explicit sequential policy permits an ordered plan to run in waves of at most workers × rounds groups, retaining the existing worker bound and held overlay. Every wave must return exactly the planned group identities. Cancellation, definitive errors and faults stop further waves; a successful verdict requires every planned group to have returned. Errors potentially pre-existing are fully checked and compared before they can be classified as such. Worker tasks drain before the first rejection is rethrown. The separate oc stage addresses losing hedge custody.
+
+The exact candidate passed 20261229T161453625Z-67810-0kdfzd: 13 tests and 214 assertions across staged durable vectors, the SQLite oracle, the real Rust-gate route with fake fleet, and the existing Python-oracle fanout tests. The slow-sibling drain test failed first in 20261229T161302006Z-63728-67imj8. The 516-group vector verifies a 450+66 split, plus missing results, failure, cancellation, duplicate IDs and invalid bounds. Independent Ajv schema validation passed 20261229T160137653Z-34896-eca8k2. The duplicate managed test 20261229T155823985Z-26513-m2x460 was cancelled before its capacity grant; the passing suite used an explicitly held Repo overlay and light Bun. No actual Cargo child was run for these wave tests.
+
+The independently verified nu lock candidate remains unlanded. It requires a combined tool-change gate and subsequent normal Repo landing before md and nr can be dispatched.

@@ -1,0 +1,10 @@
+{
+  "id": 17,
+  "name": "source 源 é",
+  "values": [
+    1,
+    2,
+    3
+  ],
+  "pretty": "{\n  \"id\": 17,\n  \"name\": \"source 源 é\",\n  \"values\": [\n    1,\n    2,\n    3\n  ]\n}"
+}

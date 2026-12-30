@@ -1,0 +1,225 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/📚️catalogue-and-inspection/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/📚️catalogue-and-inspection/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/📚️catalogue-and-inspection/🦀️.rs	2026-12-23 11:43:22
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/📚️catalogue-and-inspection/🦀️.rs	2026-12-23 11:43:22
+@@ -452,7 +452,7 @@
+     let tree = PanelTreeBuilder::new("norm-inspection")?
+         .section("norm-inspection.check", Some(norm_ui_label(format!("{} {}", chrome("Check", "Nachweis", locale), index + 1))?), true, items)?
+         .build()?;
+-    ui::column().try_children([utilisation_progress_node(check.status, check.utilization, locale)?, tree]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
++    ui::column().try_children([utilisation_progress_node(check.status, check.rated_utilisation(), locale)?, tree]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+ }
+ 
+ /// ❓️ The unknown-body-key fallback every norm app's `render` ends with.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️inspection/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️inspection/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️inspection/🦀️.rs	2026-12-23 11:43:22
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️inspection/🦀️.rs	2026-12-23 11:43:34
+@@ -37,3 +37,19 @@
+     }
+     assert!(json.contains("Dicke erhöhen"));
+ }
++
++#[test]
++fn a_check_that_compared_nothing_shows_a_dash_and_no_percentage() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    let base = |id: &str| CheckResult::assess(id, "Part", ClauseId::new("EN 1993", "1-1", "1"), SubjectRef::new("B1", "members[B1].tM", LocalizedCopy::new("Member B1", "Stab B1")), LocalizedCopy::new("Title", "Titel")).annex(AnnexChoice::De);
++    let mut report = CheckReport::default();
++    report.push(base("info").informative(Quantity::new(QuantityKind::Dimensionless, 64.0)).build());
++    report.push(base("open").evidence_only(CheckStatus::UnverifiedBasis).build());
++    report.push(check("zero", "Part", "1", "B1", 0.0, CheckStatus::Fail));
++    for (id, rated) in [("info", false), ("open", false), ("zero", true)] {
++        for locale in [Locale::En, Locale::De] {
++            let json = project(render_inspection(&report, Some(id), locale, None).expect("inspection"));
++            assert_eq!((json.contains('%'), json.contains("— ·")), (rated, !rated), "{id}: {json}");
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/📶️utilisation-bar/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/📶️utilisation-bar/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/📶️utilisation-bar/🦀️.rs	2026-12-23 11:43:22
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/📶️utilisation-bar/🦀️.rs	2026-12-23 11:43:22
+@@ -97,6 +97,14 @@
+     format!("{} %", localize_decimal(&text, locale))
+ }
+ 
++/// 📶️ Percentage and bar of a check; a check that compared nothing ([`CheckResult::rated_utilisation`] is `None`) shows a dash and an empty bar instead of 0 %.
++pub fn rated_texts(check: &CheckResult, locale: Locale) -> (String, String) {
++    match check.rated_utilisation() {
++        Some(ratio) => (utilisation_percent_text(ratio, locale), utilisation_bar_text(check.status, ratio)),
++        None => ("—".to_string(), utilisation_bar_text(CheckStatus::NotApplicable, 0.0)),
++    }
++}
++
+ /// 🔢️ Swaps the decimal point for the German comma.
+ pub fn localize_decimal(text: &str, locale: Locale) -> String {
+     match locale {
+@@ -105,10 +113,11 @@
+     }
+ }
+ 
+-/// 📶️ Determinate `Progress` node on the `0..=120 %` scale, toned by band, announcing the percentage and status.
+-pub fn utilisation_progress_node(status: CheckStatus, utilization: f64, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++/// 📶️ Determinate `Progress` node on the `0..=120 %` scale, toned by band, announcing the percentage and status; without a ratio it stays empty and announces a dash.
++pub fn utilisation_progress_node(status: CheckStatus, ratio: Option<f64>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let utilization = ratio.unwrap_or(0.0);
+     let band = UtilisationBand::of(status, utilization);
+-    let value_text = format!("{} · {}", utilisation_percent_text(utilization, locale), status_label(status, locale));
++    let value_text = format!("{} · {}", ratio.map_or_else(|| "—".to_string(), |ratio| utilisation_percent_text(ratio, locale)), status_label(status, locale));
+     ui::progress(utilization.clamp(0.0, UTILISATION_SCALE_MAX), norm_ui_label(value_text)?)
+         .total(UTILISATION_SCALE_MAX)
+         .tone(band.tone())
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-23 11:43:22
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-23 11:43:22
+@@ -321,14 +321,10 @@
+     part.replace("national annex", "Nationaler Anhang").replace("National annex", "Nationaler Anhang").replace("Annex", "Anhang").replace("annex", "Anhang")
+ }
+ 
+-/// 🏷️ The text of a check row; a row that compared nothing ([`CheckResult::rated_utilisation`] is `None`) shows a dash instead of 0 %.
+ fn check_row_label(check: &CheckResult, locale: Locale) -> String {
+     let protocol = protocol_locale(locale);
+     let band = UtilisationBand::from_status(check.status);
+-    let (percent, bar) = match check.rated_utilisation() {
+-        Some(ratio) => (utilisation_percent_text(ratio, locale), utilisation_bar_text(check.status, ratio)),
+-        None => ("—".to_string(), utilisation_bar_text(CheckStatus::NotApplicable, 0.0)),
+-    };
++    let (percent, bar) = rated_texts(check, locale);
+     format!("{} {:>6} {}  {}", band.glyph(), percent, bar, check.title.resolve(&protocol))
+ }
+ 
+@@ -355,12 +351,13 @@
+ /// 🧾️ Detail rows of one check shared by the window's expanded rows and the inspection panel: explanation, quantities, utilisation, clause and remedy chips.
+ pub fn check_detail_rows(id: &str, check: &CheckResult, locale: Locale, spec: &ChecksWindowSpec) -> UiAssemblyResult<Vec<BuiltNode>> {
+     let protocol = protocol_locale(locale);
++    let (percent, bar) = rated_texts(check, locale);
+     let mut rows = vec![
+         tree_item_desc(format!("{id}.status"), norm_ui_label(chrome("Status", "Status", locale))?, Some(status_glyph_text(check.status, locale)))?,
+         explanation_row(format!("{id}.explanation"), norm_ui_label(chrome("Explanation", "Erläuterung", locale))?, check.explanation.resolve(&protocol).as_ref())?,
+         tree_item_desc(format!("{id}.computed"), norm_ui_label(chrome("Computed", "Berechnet", locale))?, Some(quantity_text(&check.computed, locale)))?,
+         tree_item_desc(format!("{id}.limit"), norm_ui_label(chrome("Limit", "Grenzwert", locale))?, Some(quantity_text(&check.limit, locale)))?,
+-        tree_item_desc(format!("{id}.utilization"), norm_ui_label(chrome("Utilization", "Ausnutzung", locale))?, Some(format!("{} {}", utilisation_percent_text(check.utilization, locale), utilisation_bar_text(check.status, check.utilization))))?,
++        tree_item_desc(format!("{id}.utilization"), norm_ui_label(chrome("Utilization", "Ausnutzung", locale))?, Some(format!("{percent} {bar}")))?,
+     ];
+     if spec.actions.clause_links {
+         rows.push(clause_link_row(format!("{id}.clause"), &check.clause, locale, spec.controller_id)?);
+@@ -576,6 +573,6 @@
+         return Ok(tree);
+     }
+     let overall = semio_s_plugin_norm_compliance::governing_check(&report.checks).map_or(CheckStatus::NotApplicable, |check| check.status);
+-    ui::column().try_children([utilisation_progress_node(overall, report.summary.worst_utilization, locale)?, tree]).map_err(|_| row_error("ui.node.children"))?.try_build().map_err(|_| row_error("ui.node.build"))
++    ui::column().try_children([utilisation_progress_node(overall, Some(report.summary.worst_utilization), locale)?, tree]).map_err(|_| row_error("ui.node.children"))?.try_build().map_err(|_| row_error("ui.node.build"))
+ }
+ //#endregion 🔖️Rows
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🏃️driver/🔁️features/🟦️.ts b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🏃️driver/🔁️features/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🏃️driver/🔁️features/🟦️.ts	2026-12-23 11:43:22
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🏃️driver/🔁️features/🟦️.ts	2026-12-23 11:43:22
+@@ -10,7 +10,7 @@
+ export type NormStatus="pass"|"warning"|"fail"|"notApplicable"|"unverifiedBasis";
+ export type NormFeatureRowV1=Readonly<{id:string;example:string;source:string|null;
+  field:Readonly<{path:string;old:number;new:number;factor?:number}>;
+- infer:Readonly<{check:string;status:NormStatus;utilisation?:number;computed?:number;title?:Readonly<Record<NormLocale,string>>}>|null}>;
++ infer:Readonly<{check:string;status:NormStatus;utilisation?:number|null;computed?:number;title?:Readonly<Record<NormLocale,string>>}>|null}>;
+ export type NormTraceV1=Readonly<{sections:readonly Readonly<{id:string;title:Record<NormLocale,string>;specIds:readonly string[]}>[];items:readonly Readonly<{id:string;realisation:Readonly<{kind:string;checks?:readonly string[]}>}>[]}>;
+ 
+ export const NORM_FEATURES_V1=["open","edit","infer","export","undo"] as const;
+@@ -33,6 +33,11 @@
+  return Number((grouped?found.replaceAll(group,""):found).replace(",","."));
+ }
+ 
++/** 📶️ The percentage of a displayed utilisation, or null where the dash says that nothing was compared. */
++export function shownRatioV1(locale:NormLocale,text:string):number|null{
++ return text.includes("%")?shownNumberV1(locale,text):text.includes("—")?null:NaN;
++}
++
+ async function reveal(list:Locator,target:Locator):Promise<void>{
+  for(let step=0;step<200&&!await target.isVisible();step++){
+   const moved=await list.evaluate(node=>{let view=node.parentElement;while(view&&!(view.scrollHeight>view.clientHeight&&/auto|scroll/u.test(getComputedStyle(view).overflowY)))view=view.parentElement;if(!view)return false;const before=view.scrollTop;view.scrollTop+=Math.max(1,Math.floor(view.clientHeight/2));return view.scrollTop>before;});
+@@ -76,7 +81,7 @@
+  await input.fill(String(value),{timeout:policy.actionWaitMs});await input.press("Enter");
+ }
+ 
+-export type NormReadingV1=Readonly<{status:string;utilisation:number;computed:number}>;
++export type NormReadingV1=Readonly<{status:string;utilisation:number|null;computed:number}>;
+ 
+ /** 🧷️ The TypeScript twin of the Rust selector rule: a literal fragment, or a qualified id with up to two nonempty `*` spans.
+  * @see ../../../../⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🔣️selectors.json */
+@@ -133,13 +138,13 @@
+  const text=(name:string)=>shell.locator(`[role="treeitem"][id$="/norm-inspection.check.${name}"]`).innerText({timeout:policy.actionWaitMs});
+  const status=(await text("status")).replace(/\s+/gu," "),labels=Object.values(WORDS[locale].status).filter(label=>status.includes(label)).sort((left,right)=>right.length-left.length);
+  const value=async(name:string)=>shownNumberV1(locale,(await text(name)).replace(/^\D*?(?=-?\d)/u,""));
+- return{status:labels[0]??status,utilisation:await value("utilization"),computed:await value("computed")};
++ return{status:labels[0]??status,utilisation:shownRatioV1(locale,await text("utilization")),computed:await value("computed")};
+ }
+ 
+ /** ⚖️ Whether a reading is the result the edit must produce. */
+ export function inferredV1(locale:NormLocale,infer:NonNullable<NormFeatureRowV1["infer"]>,reading:NormReadingV1):boolean{
+  return reading.status===WORDS[locale].status[infer.status]
+-  &&(infer.utilisation===undefined||Math.abs(reading.utilisation-100*infer.utilisation)<=Math.max(.6,infer.utilisation*.6))
++  &&(infer.utilisation===undefined||(infer.utilisation===null||reading.utilisation===null?infer.utilisation===reading.utilisation:Math.abs(reading.utilisation-100*infer.utilisation)<=Math.max(.6,infer.utilisation*.6)))
+   &&(infer.computed===undefined||Math.abs(reading.computed-infer.computed)<=2e-3*Math.max(1,Math.abs(infer.computed)));
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️features.ts b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️features.ts
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️features.ts	2026-12-23 11:43:22
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️features.ts	2026-12-23 11:43:22
+@@ -10,7 +10,7 @@
+ import features from "../🧫️fixtures/🔣️features.json" with {type:"json"};
+ import {NORM_ROUTE_POLICY_V1 as policy} from "../⚖️verdict/🟦️.ts";
+ import {normRouteBaseUrlV1,normRouteChromiumV1,openNormRoutePageV1,selectNormRoutesV1} from "../🏃️driver/🟦️.ts";
+-import {inferredV1,matchesSelectorV1,missingFeaturesV1,proveNormFeaturesV1,shownNumberV1,tracedV1,type NormFeatureRowV1,type NormTraceV1} from "../🏃️driver/🔁️features/🟦️.ts";
++import {inferredV1,matchesSelectorV1,missingFeaturesV1,proveNormFeaturesV1,shownNumberV1,shownRatioV1,tracedV1,type NormFeatureRowV1,type NormTraceV1} from "../🏃️driver/🔁️features/🟦️.ts";
+ 
+ const rows=features.rows as unknown as readonly NormFeatureRowV1[],routes=table.routes.map(route=>route.id);
+ const artifacts=join(import.meta.dir,"..","..","..","🗿️artifacts");
+@@ -48,7 +48,7 @@
+   if(row.infer?.utilisation===undefined)continue;
+   const outcome=readdirSync(join(root,"🧪️tests")).map(name=>join(root,"🧪️tests",name,"🥒️.feature")).filter(existsSync).flatMap(path=>readFileSync(path,"utf8").split("\n"))
+    .map(line=>line.split("|").map(cell=>cell.trim())).find(cells=>cells[2]?.includes(row.source+"/✅apply/🔣️.after.json")&&cells[3]===row.infer!.check);
+-  expect(outcome&&[outcome[4],Number(outcome[5])],row.id).toEqual([row.infer.status,row.infer.utilisation]);
++  expect(outcome&&[outcome[4],Number(outcome[5])],row.id).toEqual([row.infer.status,row.infer.utilisation??0]);
+  }
+ });
+ 
+@@ -70,6 +70,16 @@
+  expect(inferredV1("en",infer,reading)).toBe(true);
+  expect(inferredV1("en",infer,{...reading,utilisation:25})).toBe(false);
+  expect(inferredV1("de",infer,reading)).toBe(false);
++ expect(inferredV1("en",infer,{...reading,utilisation:null})).toBe(false);
++});
++
++test("a check that compared nothing shows a dash, which is not 0 %",()=>{
++ const infer={check:"c",status:"unverifiedBasis",utilisation:null} as const,reading={status:"Unverified basis",utilisation:null,computed:0};
++ expect(inferredV1("en",infer,reading)).toBe(true);
++ expect(inferredV1("en",infer,{...reading,utilisation:0})).toBe(false);
++ expect(inferredV1("en",{...infer,utilisation:0},reading)).toBe(false);
++ const cases:[("en"|"de"),string,number|null][]=[["en","Utilization\n— ············",null],["en","Utilization\n0.0 % ░░░░░░░░░░┃░░",0],["de","Ausnutzung\n5,2 % █░░░░░░░░░┃░░",5.2],["de","Ausnutzung",NaN]];
++ for(const [locale,text,value] of cases)expect(shownRatioV1(locale,text),text).toBe(value);
+ });
+ 
+ test("trace selectors match check ids by the shared vector of the Rust rule",()=>{
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧫️fixtures/🔣️features.json b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧫️fixtures/🔣️features.json
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧫️fixtures/🔣️features.json	2026-12-23 11:43:22
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧫️fixtures/🔣️features.json	2026-12-23 11:43:22
+@@ -211,7 +211,7 @@
+    "infer": {
+     "check": "iso16757.5.8.scriptLimits.capacity",
+     "status": "unverifiedBasis",
+-    "utilisation": 0,
++    "utilisation": null,
+     "title": {
+      "en": "Script execution capacity",
+      "de": "Skriptausführungskapazität"
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧬️schema/🔣️.json	2026-12-23 11:43:22
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧬️schema/🔣️.json	2026-12-23 11:43:34
+@@ -759,7 +759,11 @@
+                         ]
+                       },
+                       "utilisation": {
+-                        "type": "number"
++                        "type": [
++                          "number",
++                          "null"
++                        ],
++                        "description": "Expected ratio; null expects a dash, because the check compared nothing."
+                       },
+                       "computed": {
+                         "type": "number"

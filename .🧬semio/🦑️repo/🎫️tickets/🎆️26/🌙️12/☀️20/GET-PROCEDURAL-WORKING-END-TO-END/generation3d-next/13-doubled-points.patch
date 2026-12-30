@@ -1,0 +1,240 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-22 23:44:47
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-22 23:45:11
+@@ -72,12 +72,27 @@
+         Ok(self.native.register_curve(Curve3::Ellipse { frame, major_radius: semi_major, minor_radius: semi_minor }))
+     }
+     pub fn polyline_wire_sync(&mut self, points: &[EVec3]) -> Result<GeometryHandle, BrepError> {
++        self.polyline_wire_fit_sync(points).map(|(handle, _)| handle)
++    }
++    /// 🪡️ [`Self::polyline_wire_sync`] together with what was adjusted: repeated neighbouring points count once.
++    pub fn polyline_wire_fit_sync(&mut self, points: &[EVec3]) -> Result<(GeometryHandle, Vec<PrimitiveAdjustment>), BrepError> {
++        if !points.iter().flatten().all(|coordinate| coordinate.is_finite()) {
++            return Err(refused(PrimitiveRefusal::PointNotFinite));
++        }
+         let closed = points.len() > 1 && points.first() == points.last();
+         let unique = &points[..points.len() - usize::from(closed)];
+-        let pts: Vec<Pnt3> = unique.iter().copied().map(pnt).collect();
++        let mut pts: Vec<Pnt3> = unique.iter().copied().map(pnt).collect();
++        pts.dedup_by(|next, previous| previous.distance(*next) <= Tol::DEFAULT.value());
++        while closed && pts.len() > 1 && pts[0].distance(pts[pts.len() - 1]) <= Tol::DEFAULT.value() {
++            pts.pop();
++        }
++        if points.len() > 1 && pts.len() < 2 {
++            return Err(refused(PrimitiveRefusal::PointsCoincide));
++        }
++        let merged = unique.len() - pts.len();
+         let mut rec = OpRecorder::new();
+         let wire = make_polyline_wire(&mut self.native.body, &pts, closed, &mut rec).map_err(|error| map_err(&error))?;
+-        Ok(self.native.register_wire(wire))
++        Ok((self.native.register_wire(wire), (merged > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count: merged }).into_iter().collect()))
+     }
+     pub fn rectangle_wire_sync(&mut self, width: f64, height: f64) -> Result<GeometryHandle, BrepError> {
+         let mut rec = OpRecorder::new();
+@@ -147,13 +162,21 @@
+     /// 🌊️ The centripetal cubic (lower for fewer than four points) through every point of `points`, periodic when
+     /// `closed`, with the parameters at which it passes them (a closed curve ends with the parameter of its return).
+     pub fn smooth_curve_sync(&mut self, points: &[EVec3], closed: bool) -> Result<(GeometryHandle, Vec<f64>), BrepError> {
++        self.smooth_curve_fit_sync(points, closed).map(|(handle, breaks, _)| (handle, breaks))
++    }
++    /// 🫧️ [`Self::smooth_curve_sync`] together with what was adjusted: repeated neighbouring points count once and have one
++    /// parameter.
++    pub fn smooth_curve_fit_sync(&mut self, points: &[EVec3], closed: bool) -> Result<(GeometryHandle, Vec<f64>, Vec<PrimitiveAdjustment>), BrepError> {
+         if !points.iter().flatten().all(|coordinate| coordinate.is_finite()) {
+             return Err(refused(PrimitiveRefusal::PointNotFinite));
+         }
+-        let through: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
++        let mut through: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
++        through.dedup_by(|next, previous| previous.distance(*next) <= COINCIDENT_POINTS);
++        while closed && through.len() > 1 && through[0].distance(through[through.len() - 1]) <= COINCIDENT_POINTS {
++            through.pop();
++        }
+         let count = through.len();
+-        let repeated = through.windows(2).any(|pair| pair[0].distance(pair[1]) <= 1e-9) || (closed && count > 1 && through[0].distance(through[count - 1]) <= 1e-9);
+-        if repeated {
++        if points.len() > 1 && count < 2 {
+             return Err(refused(PrimitiveRefusal::PointsCoincide));
+         }
+         if count < 2 || (closed && count < 3) {
+@@ -168,7 +191,9 @@
+         if closed {
+             breaks.push(count as f64);
+         }
+-        Ok((self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }), breaks))
++        let merged = points.len() - count;
++        let adjustments = (merged > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count: merged }).into_iter().collect();
++        Ok((self.native.register_curve(Curve3::Nurbs { knots: nurbs.knots, controls: nurbs.controls, weights: nurbs.weights }), breaks, adjustments))
+     }
+     /// 🍩️ The closed loft through the planar face `profiles` and back into the first one.
+     pub fn loft_ring_sync(&mut self, profiles: &[GeometryHandle], smooth: bool) -> Result<GeometryHandle, BrepError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:44:47
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:45:11
+@@ -98,3 +98,11 @@
+     expect(Math.abs(area - row.area!)).toBeLessThan(1e-4);
+   });
+ }
++
++for (const row of fixture.adjustments.filter((row) => row.operator === "polyline" || row.operator === "smooth")) {
++  test(`three.js measures the ${row.name}`, () => {
++    const through = row.inputs.points!.map(vector).filter((point, index, all) => index === 0 || point.distanceTo(all[index - 1]!) > 1e-7);
++    const length = through.slice(1).reduce((sum, point, index) => sum + new LineCurve3(through[index]!, point).getLength(), 0);
++    expect(length).toBeCloseTo(row.length!, 7);
++  });
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:44:47
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:45:11
+@@ -123,6 +123,8 @@
+         let inputs = &case["inputs"];
+         let (shape, adjustments) = match case["operator"].as_str().unwrap() {
+             "planarFace" => kernel.planar_face_from_points_fit_sync(&points(&inputs["points"])),
++            "polyline" => kernel.polyline_wire_fit_sync(&points(&inputs["points"])),
++            "smooth" => kernel.smooth_curve_fit_sync(&points(&inputs["points"]), false).map(|(handle, _, adjustments)| (handle, adjustments)),
+             other => panic!("unknown operator {other}"),
+         }
+         .unwrap_or_else(|error| panic!("{case}: {error}"));
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 23:44:47
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 23:45:11
+@@ -492,13 +492,13 @@
+    "code": "curve.spline-controls"
+   },
+   {
+-   "name": "polyline with a repeated point",
++   "name": "polyline of one repeated point",
+    "operator": "polyline",
+    "inputs": {
+     "points": [
+      [
++      1,
+       0,
+-      0,
+       0
+      ],
+      [
+@@ -510,11 +510,6 @@
+       1,
+       0,
+       0
+-     ],
+-     [
+-      2,
+-      0,
+-      0
+      ]
+     ]
+    },
+@@ -878,6 +873,112 @@
+    ],
+    "deviation": 0.20412414523193154,
+    "area": 1.2807892615551744
++  },
++  {
++   "name": "polyline with a doubled joint",
++   "operator": "polyline",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      1,
++      1,
++      0
++     ]
++    ]
++   },
++   "codes": [
++    "curve.repeated-points-merged"
++   ],
++   "length": 2.0
++  },
++  {
++   "name": "closed polyline with a doubled closing corner",
++   "operator": "polyline",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      1,
++      1,
++      0
++     ],
++     [
++      0,
++      1,
++      0
++     ],
++     [
++      0,
++      0,
++      1e-09
++     ],
++     [
++      0,
++      0,
++      0
++     ]
++    ]
++   },
++   "codes": [
++    "curve.repeated-points-merged"
++   ],
++   "length": 4.0
++  },
++  {
++   "name": "smooth curve with a doubled joint",
++   "operator": "smooth",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      2,
++      0,
++      0
++     ]
++    ]
++   },
++   "codes": [
++    "curve.repeated-points-merged"
++   ],
++   "length": 2.0
+   }
+  ]
+ }

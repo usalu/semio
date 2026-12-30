@@ -5,7 +5,7 @@ import type { DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
 import type { PluginWasmHandle } from "../../../🔌️PluginRuntime/🟦️.tsx";
 import { decodeArchiveByteFileReferencesV1 } from "../🫧️byte-files/🟦️.ts";
 import { ENVELOPE_REFERENCES_MAXIMUM_BYTES, storedReferenceLine } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
-import { decodeCurrentByteReferencesV1 } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/current-byte-files.ts";
+import { decodeCurrentByteReferencesV1 } from "@semio-tech/framework/browser-bundle/document-query";
 
 type Control = Readonly<{ signal: AbortSignal; progress?: (completed: number, total: number | null) => void }>;
 type ArchiveApp = Pick<AppDefinition, "id" | "commands"> & Partial<Pick<AppDefinition, "modes">>;

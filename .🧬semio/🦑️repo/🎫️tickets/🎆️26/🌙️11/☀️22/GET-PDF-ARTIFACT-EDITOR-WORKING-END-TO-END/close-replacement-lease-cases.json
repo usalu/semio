@@ -1,0 +1,30 @@
+[
+  {
+    "name": "same key park rollback",
+    "key": "k",
+    "replace": "k",
+    "admit": true,
+    "expectedOld": false
+  },
+  {
+    "name": "other key unaffected",
+    "key": "k",
+    "replace": "other",
+    "admit": true,
+    "expectedOld": true
+  },
+  {
+    "name": "refused admission unchanged",
+    "key": "k",
+    "replace": "k",
+    "admit": false,
+    "expectedOld": true
+  },
+  {
+    "name": "absent key park rollback",
+    "key": "empty",
+    "replace": "empty",
+    "admit": true,
+    "expectedOld": false
+  }
+]

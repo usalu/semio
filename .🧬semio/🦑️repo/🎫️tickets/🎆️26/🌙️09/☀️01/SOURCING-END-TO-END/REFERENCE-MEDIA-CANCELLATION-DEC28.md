@@ -1,0 +1,7 @@
+# Reference-media cancellation — December 28
+
+ReferenceMediaPort.loadReferenceTexture accepts an optional AbortSignal. Image and SVG paths share an Image owner: a pre-aborted request starts no image; in-flight abort detaches load/error and abort listeners, removes src and rejects; all success and error paths detach listeners. Image success constructs the same Three Texture defaults used by TextureLoader (including flipY and color space), sets needsUpdate and preserves intrinsic dimensions. SVG retains its bounded raster canvas and sRGB CanvasTexture.
+
+PDF.js exposes loading-task destroy and render-task cancel. The PDF path checks cancellation after module loading and each asynchronous stage, cancels an active render, and destroys the loading/document owner once on cancellation, failure or success. Dynamic module/worker loading itself cannot be interrupted. Browser image loading/decoding and canvas drawing remain browser operations; removing src requests cancellation but cannot guarantee the browser immediately stops already-started work.
+
+Neutral mocked Image fixtures with real Three Texture passed 8 cases, including pre-abort, in-flight cancellation, synchronous load and error, exact dimensions and SVG. Separate mocked PDF lifecycle tests drove the actual extracted rasterizer and passed 3 cases for load cancellation, render cancellation and successful cleanup. No real browser or real PDF worker was exercised, and no compiler or native build was started.

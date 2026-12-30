@@ -10,6 +10,7 @@
         "freshness": {"liveSeconds": 120, "offlineSeconds": 900},
         "free": {"cpuBusyBelowPercent": 60, "loadPerCoreBelow": 0.9, "availableMegabytesAtLeast": 2048, "diskFreeBytesAtLeast": 10737418240, "pressures": ["normal"], "thermals": ["nominal", "fair", "unknown"]},
         "thermal": {"celsius": {"fair": 80, "serious": 90, "critical": 100}, "speedLimitPercent": {"fair": 100, "serious": 80, "critical": 50}},
+        "oldTools": {"behindMinutesAbove": 60},
         "store": {"origins": "v1/origins", "attest": "attest.json", "power": "v1/fleet/power", "maximumRecordBytes": 1048576, "parallelReads": 8},
         "scheduler": {"timeoutMilliseconds": 4000},
         "exit": {"usage": 2, "unavailable": 1},
@@ -185,11 +186,12 @@
     "Finding": {
       "type": "object", "additionalProperties": false, "required": ["id", "severity", "origin", "ageSeconds"],
       "properties": {
-        "id": {"enum": ["receive-only", "hub-sync-off", "not-awake", "screen-locked"]},
+        "id": {"enum": ["receive-only", "hub-sync-off", "old-tools", "not-awake", "screen-locked"]},
         "severity": {"enum": ["alert", "warn"]},
         "origin": {"type": "string"},
         "ground": {"enum": ["unsealed", "basis", "register"]},
         "awake": {"enum": ["partial", "unverified", "missing", "disabled", "unsupported", "unreported"]},
+        "promotedAt": {"type": "string", "pattern": "^[0-9+-]{4,7}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z$"},
         "ageSeconds": {"type": "integer", "minimum": 0}
       }
     },
@@ -211,6 +213,7 @@
       "const": {
         "finding.receive-only": {"en": "{origin} only receives: its edits are not published (publish ground {ground}, attested {age} s ago).", "de": "{origin} empfängt nur: die eigenen Änderungen werden nicht veröffentlicht (Veröffentlichungsgrund {ground}, vor {age} s attestiert)."},
         "finding.hub-sync-off": {"en": "{origin} is the hub and attests that sync is off, parked, rebaselining or lagging: its edits may not reach the fleet (attested {age} s ago).", "de": "{origin} ist der Hub und attestiert, dass der Abgleich aus, angehalten, im Neuaufbau oder im Rückstand ist: die eigenen Änderungen erreichen die Flotte möglicherweise nicht (vor {age} s attestiert)."},
+        "finding.old-tools": {"en": "{origin} runs repo tools from {promotedAt}: changes have waited for {minutes} min to be renewed there, so landings since then are not in effect on it.", "de": "{origin} führt Repo-Werkzeuge vom {promotedAt} aus: Änderungen warten seit {minutes} min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."},
         "awake.yes": {"en": "yes", "de": "ja"},
         "awake.no": {"en": "no", "de": "nein"},
         "finding.not-awake": {"en": "{origin} is not held awake by its service: {awake}.", "de": "{origin} wird von seinem Dienst nicht wach gehalten: {awake}."},

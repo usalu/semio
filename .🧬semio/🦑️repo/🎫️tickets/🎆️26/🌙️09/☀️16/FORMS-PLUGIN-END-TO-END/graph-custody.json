@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "rows": [
+    {
+      "name": "exact",
+      "id": "20261227T010107657Z-23536-ml5ht8",
+      "run": "20261227T042822299Z-83647-t1ya8i",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/retry-node-graph.ts 20261227T010107657Z-23536-ml5ht8",
+      "state": "finished",
+      "exitCode": 0,
+      "valid": true
+    },
+    {
+      "name": "running",
+      "id": "20261227T010107657Z-23536-ml5ht8",
+      "run": "20261227T042822299Z-83647-t1ya8i",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/retry-node-graph.ts 20261227T010107657Z-23536-ml5ht8",
+      "state": "running",
+      "valid": false
+    },
+    {
+      "name": "failed",
+      "id": "20261227T010107657Z-23536-ml5ht8",
+      "run": "20261227T042822299Z-83647-t1ya8i",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/retry-node-graph.ts 20261227T010107657Z-23536-ml5ht8",
+      "state": "finished",
+      "exitCode": 1,
+      "valid": false
+    },
+    {
+      "name": "wrong-identity",
+      "id": "20261227T010107657Z-23536-ml5ht8",
+      "run": "20261227T042822299Z-83647-t1ya8j",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/retry-node-graph.ts 20261227T010107657Z-23536-ml5ht8",
+      "state": "finished",
+      "exitCode": 0,
+      "valid": false
+    },
+    {
+      "name": "source-reader",
+      "id": "20261227T010107657Z-23536-ml5ht8",
+      "run": "20261227T042822299Z-83647-t1ya8i",
+      "command": "repo tools exec --light bun -- -e read retry-node-graph.ts",
+      "state": "finished",
+      "exitCode": 0,
+      "valid": false
+    },
+    {
+      "name": "extra-argument",
+      "id": "20261227T010107657Z-23536-ml5ht8",
+      "run": "20261227T042822299Z-83647-t1ya8i",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/retry-node-graph.ts 20261227T010107657Z-23536-ml5ht8 --other",
+      "state": "finished",
+      "exitCode": 0,
+      "valid": false
+    },
+    {
+      "name": "bad-setup",
+      "id": "20261227T010107657Z-23536-ml5ht8",
+      "run": "20261227T042822299Z-83647-t1ya8i",
+      "command": "repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/retry-node-graph.ts invalid",
+      "state": "finished",
+      "exitCode": 0,
+      "valid": false
+    },
+    {
+      "name": "wrong-wrapper",
+      "id": "20261227T010107657Z-23536-ml5ht8",
+      "run": "20261227T042822299Z-83647-t1ya8i",
+      "command": "repo tools exec bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/FORMS-PLUGIN-END-TO-END/retry-node-graph.ts 20261227T010107657Z-23536-ml5ht8",
+      "state": "finished",
+      "exitCode": 0,
+      "valid": false
+    }
+  ]
+}

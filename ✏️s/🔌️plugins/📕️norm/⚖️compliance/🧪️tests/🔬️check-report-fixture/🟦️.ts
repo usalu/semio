@@ -49,4 +49,11 @@ describe("Norm compliance CheckReport fixture", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(validate({ entries: [{ ...registry.entries[0], status: "maybe" }] })).toBe(false);
   });
+
+  test("an NDP row has exactly one of a norm source and an own assumption", () => {
+    const vectors = JSON.parse(readFileSync(join(here, "../🧫️fixtures/🔖️ndp-source/🔣️.json"), "utf8")) as { cases: { id: string; valid: boolean; row: { source: unknown; status: string } }[] };
+    const registry = JSON.parse(readFileSync(join(here, "../../📜️annex-and-tables/🔖️ndp/🔣️.json"), "utf8"));
+    const validate = semioSchemaAjvV1({ strict: true }).compile({ ...schema, $ref: "#/definitions/NdpEntry", required: undefined, properties: undefined, additionalProperties: undefined, type: undefined });
+    for (const item of vectors.cases) expect([item.id, validate({ ...registry.entries[0], ...item.row })]).toEqual([item.id, item.valid]);
+  });
 });

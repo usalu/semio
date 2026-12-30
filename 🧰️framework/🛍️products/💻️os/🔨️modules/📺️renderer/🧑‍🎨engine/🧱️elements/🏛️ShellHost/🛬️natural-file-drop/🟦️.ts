@@ -14,30 +14,53 @@ export function carriesOsFilesV1(transfer: DropTransferV1 | null | undefined): t
 /** 🌳️ The most files a dropped folder may hold. */
 export const DROPPED_TREE_MAXIMUM_FILES_V1 = 4096;
 
-/** 🌲️ Reads a drop that holds folders: every file below them, named by its path from the drop, hidden entries left out. Rejects above the file limit. */
-export async function readDroppedTreeV1(entries: readonly DroppedEntryV1[]): Promise<readonly File[]> {
+type DroppedTreeOptionsV1 = Readonly<{ signal?: AbortSignal; progress?: (files: number) => void }>;
+export type NaturalFileTreeV1 = (options?: DroppedTreeOptionsV1) => Promise<readonly File[]>;
+
+async function readEntryV1<T>(read: (done: (value: T) => void, failed: (error: unknown) => void) => void, signal?: AbortSignal): Promise<T> {
+  if (!signal) return new Promise(read);
+  signal.throwIfAborted();
+  let abort = () => {};
+  try {
+    return await new Promise((done, failed) => {
+      abort = () => failed(signal.reason);
+      signal.addEventListener("abort", abort, { once: true });
+      read(done, failed);
+    });
+  } finally { signal.removeEventListener("abort", abort); }
+}
+
+/** 🌲️ Reads a drop that holds folders: every file below them, named by its path from the drop, hidden entries left out. */
+export async function readDroppedTreeV1(entries: readonly DroppedEntryV1[], { signal, progress }: DroppedTreeOptionsV1 = {}): Promise<readonly File[]> {
   const files: File[] = [];
+  signal?.throwIfAborted();
   const visit = async (entry: DroppedEntryV1, folder: string): Promise<void> => {
+    signal?.throwIfAborted();
     if (folder !== "" && entry.name.startsWith(".")) return;
     const path = folder + entry.name;
     if (entry.isFile) {
-      const file = await new Promise<File>((done, failed) => entry.file!(done, failed));
-      if (files.push(folder === "" ? file : new File([file], path, { type: file.type, lastModified: file.lastModified })) > DROPPED_TREE_MAXIMUM_FILES_V1) throw new Error("file-drop.too-many-files");
+      if (files.length >= DROPPED_TREE_MAXIMUM_FILES_V1) throw new Error("file-drop.too-many-files");
+      const file = await readEntryV1<File>((done, failed) => entry.file!(done, failed), signal);
+      signal?.throwIfAborted();
+      files.push(folder === "" ? file : new File([file], path, { type: file.type, lastModified: file.lastModified }));
+      progress?.(files.length);
       return;
     }
     const reader = entry.createReader!();
     for (;;) {
-      const batch = await new Promise<readonly DroppedEntryV1[]>((done, failed) => reader.readEntries(done, failed));
+      const batch = await readEntryV1<readonly DroppedEntryV1[]>((done, failed) => reader.readEntries(done, failed), signal);
+      signal?.throwIfAborted();
       if (batch.length === 0) return;
-      for (const child of [...batch].sort((left, right) => (left.name < right.name ? -1 : 1))) await visit(child, `${path}/`);
+      for (const child of [...batch].sort((left, right) => left.name < right.name ? -1 : Number(left.name > right.name))) await visit(child, `${path}/`);
     }
   };
   for (const entry of entries) await visit(entry, "");
+  signal?.throwIfAborted();
   return files;
 }
 
 /** 🎨️ Takes files dropped onto something that places them inside the open document; undefined leaves them to Open File. `tree` is present when the drop holds folders and reads the files inside them, as often as it is asked. */
-export type NaturalFilePlacementV1 = (files: readonly File[], target: EventTarget | null, client: Readonly<{ x: number; y: number }>, tree?: () => Promise<readonly File[]>) => Promise<void> | undefined;
+export type NaturalFilePlacementV1 = (files: readonly File[], target: EventTarget | null, client: Readonly<{ x: number; y: number }>, tree?: NaturalFileTreeV1) => Promise<void> | undefined;
 
 /** ⌛️ Holds a drop the shell cannot take yet: resolves to the element it then lands on, or to null when the files are not taken;
  * undefined takes them at once. */
@@ -108,6 +131,7 @@ type DropTargetV1 = Readonly<{ closest?: (selector: string) => MarkableV1 | null
 /** 🛬️ Accepts dropped OS files: a placement may put them into the open document, otherwise they open one after the other (the single-flight slot of Open File answers a busy shell); returns the uninstall function. */
 export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: (file: File) => Promise<void>, place?: NaturalFilePlacementV1, hold?: NaturalFileHoldV1, keep?: NaturalFileKeepV1, owns: (at: EventTarget | null) => boolean = () => true): () => void {
   let mounted = true;
+  const lifetime = new AbortController();
   const releaseHighlight = target.document && retainDropHighlightV1(target.document);
   let marked: MarkableV1 | null = null;
   const mark = (next: MarkableV1 | null): void => {
@@ -136,7 +160,9 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
     const files = Array.from(transfer.files ?? []);
     const client = { x: (event as DropEventV1).clientX ?? 0, y: (event as DropEventV1).clientY ?? 0 };
     const entries = Array.from(transfer.items ?? []).flatMap((item) => item.webkitGetAsEntry?.() ?? []);
-    const tree = entries.some((entry) => entry.isDirectory) ? () => readDroppedTreeV1(entries) : undefined;
+    const tree: NaturalFileTreeV1 | undefined = entries.some((entry) => entry.isDirectory) ? (options = {}) => readDroppedTreeV1(entries, {
+      ...options, signal: options.signal ? AbortSignal.any([options.signal, lifetime.signal]) : lifetime.signal,
+    }) : undefined;
     const take = (at: EventTarget | null): Promise<void> => place?.(files, at, client, tree) ?? (async () => {
       for (const file of files) {
         if (!mounted) return;
@@ -160,6 +186,7 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: 
   target.addEventListener("drop", drop);
   return () => {
     mounted = false;
+    lifetime.abort();
     target.removeEventListener("dragover", over);
     target.removeEventListener("dragleave", leave);
     target.removeEventListener("drop", drop);

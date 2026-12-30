@@ -42,7 +42,7 @@
       "type": ["object", "null"],
       "additionalProperties": false,
       "required": ["bytes", "atMs"],
-      "properties": {"bytes": {"$ref": "#/definitions/Size"}, "atMs": {"type": "integer", "minimum": 1}}
+      "properties": {"bytes": {"$ref": "#/definitions/Size"}, "contentBytes": {"$ref": "#/definitions/Size"}, "atMs": {"type": "integer", "minimum": 1}}
     },
     "census": {"type": ["object", "null"]},
     "holders": {
@@ -60,7 +60,8 @@
     "referencedBytes": {"type": "integer"},
     "unreferencedBytes": {"type": "integer"},
     "objects": {"type": "integer"},
-    "bytes": {"type": "integer"},
+    "bytes": {"type": "integer", "$comment": "EN: Bytes the store takes on the file system. DE: Auf dem Dateisystem vom Speicher belegte Bytes."},
+    "contentBytes": {"type": "integer", "minimum": 0, "$comment": "EN: Content bytes of the same measurement; absent when the content was not measured. DE: Inhaltsbytes derselben Messung; fehlt, wenn der Inhalt nicht gemessen wurde."},
     "partition": {
       "type": "object",
       "additionalProperties": false,

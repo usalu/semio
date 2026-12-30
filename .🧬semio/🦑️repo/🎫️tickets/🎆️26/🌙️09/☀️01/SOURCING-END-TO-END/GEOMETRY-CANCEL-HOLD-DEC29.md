@@ -1,0 +1,7 @@
+# Geometry cancellation hold ownership
+
+The active geometry cache now stores a stopped bit in each existing `(instance, geometry key)` hold alongside its shared-reference count. Cancellation updates that original hold rather than allocating a separate stop set; removing the last hold removes its stop state, and shared completion clears each remaining holder's state. Cancellation also walks the existing queue in place instead of first cloning it. Normal resume, distinct-instance sharing and queue settlement keep their existing behavior.
+
+The neutral hold fixture covers multiple rows sharing a key, cancellation isolated to one instance, intermediate release and last-owner removal; a lodash reference passed. A Rust cache law was authored alongside the existing cancelled-paint and shared-completion laws but was not run. `repo test-file --dry-run` selects `semio-s-artifact-sourcing-curation-scene`, and targeted `repo limits` passed. No native build was started.
+
+This is an allocation-removal prerequisite, not a fully bounded cancellation. The current callback still takes a blocking mutex and scans the queue and request holders; settlement can scan the queue. A proper bounded route needs an original-source funded pre-terminal cancellation callback that can return pending, a nonblocking cache borrow, a cancellation frontier that excludes later requests, and incremental reconciliation while preserving shared owners. The current void post-admission callback cannot wait or carry that cursor.

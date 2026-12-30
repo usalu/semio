@@ -1,0 +1,23 @@
+{
+  "contexts": [
+    [],
+    [["usage", "nonResidential"], ["tIntC", 15]],
+    [["elements[].adjacent", "ground"]],
+    [["elements[].adjacent", "otherHeated"]],
+    [["elements[].layers[].segments[].lambda", 3]]
+  ],
+  "same": [
+    {"path": "zones[].windows[].orientation", "values": ["E", "SE", "S", "SW", "W"], "reason": "Table 8 of DIN 4108-2 corrects the permissible value for windows to the north only."},
+    {"path": "zones[].windows[].orientation", "values": ["N", "NE", "NW"], "reason": "One correction for the three northern directions in Table 8."},
+    {"path": "elements[].layers[].materialId", "values": ["pir", "pu"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].materialId", "values": ["eps", "eps_w", "glass_wool", "mineral_wool", "rock_wool", "xps"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].materialId", "values": ["osb", "softwood", "timber", "wood"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].materialId", "values": ["gypsum", "gypsum_plaster", "mineral_render"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].materialId", "values": ["brick", "masonry"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].segments[].materialId", "values": ["pir", "pu"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].segments[].materialId", "values": ["eps", "eps_w", "glass_wool", "mineral_wool", "rock_wool", "xps"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].segments[].materialId", "values": ["osb", "softwood", "timber", "wood"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].segments[].materialId", "values": ["gypsum", "gypsum_plaster", "mineral_render"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."},
+    {"path": "elements[].layers[].segments[].materialId", "values": ["brick", "masonry"], "reason": "One design thermal conductivity in Table 1, the only value read from the material."}
+  ]
+}

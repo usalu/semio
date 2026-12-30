@@ -48,7 +48,7 @@ pub fn class_of(kind: MemberKind) -> Class {
     match kind {
         MemberKind::Column | MemberKind::Wall => Class::Upright,
         MemberKind::Slab | MemberKind::FlatSlab | MemberKind::RibbedSlab => Class::Slab,
-        _ => Class::Beam,
+        MemberKind::Beam | MemberKind::TensionMember | MemberKind::Bridge | MemberKind::LiquidRetaining => Class::Beam,
     }
 }
 

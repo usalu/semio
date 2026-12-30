@@ -1,0 +1,12 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪫️reservation-shrink/🟦️.ts
+@@ -58,8 +58,7 @@
+   expect(cuts).toEqual([retry.idleFloorMegabytes]);
+   footprint=retry.measuredMegabytes;
+   const second=await next(2);
+-  expect(asks[1]).toMatchObject({minimumMegabytes:minimum,floorMegabytes:minimum});
+-  expect(asks[1]!.megabytes).toBeGreaterThan(retry.fittingMegabytes);
++  expect(asks[1]).toMatchObject({megabytes:minimum,minimumMegabytes:minimum,floorMegabytes:minimum});
+   for(let tries=0;cuts.length<2&&tries<300;tries++)await wait(10);
+   expect(cuts).toEqual([retry.idleFloorMegabytes,minimum]);
+   footprint=retry.measuredMegabytes;

@@ -1,0 +1,10 @@
+[
+  {"case":"wrong-request","accepted":false},
+  {"case":"wrong-plugin","accepted":false},
+  {"case":"matching-bind","accepted":true},
+  {"case":"duplicate-bind","accepted":false},
+  {"case":"extra-effect","accepted":false},
+  {"case":"matching-response","accepted":true},
+  {"case":"revoked-response","accepted":false},
+  {"case":"replayed-response","accepted":false}
+]

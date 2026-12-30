@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutations.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutations.json",
   "title": "Din4108Mutation",
   "oneOf": [
     {
@@ -11,7 +11,7 @@
       ],
       "properties": {
         "ChangeClimateZone": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-climate-zone/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-climate-zone/schema.json"
         }
       }
     },
@@ -23,7 +23,7 @@
       ],
       "properties": {
         "ChangeUsage": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-usage/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-usage/schema.json"
         }
       }
     },
@@ -35,7 +35,7 @@
       ],
       "properties": {
         "ChangeTIntC": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-t-int-c/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-t-int-c/schema.json"
         }
       }
     },
@@ -47,7 +47,7 @@
       ],
       "properties": {
         "ChangeRhInt": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-rh-int/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-rh-int/schema.json"
         }
       }
     },
@@ -59,7 +59,7 @@
       ],
       "properties": {
         "ChangeAirtightnessN50": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-airtightness-n50/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-airtightness-n50/schema.json"
         }
       }
     },
@@ -71,7 +71,7 @@
       ],
       "properties": {
         "ChangeHasMechanicalVentilation": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-has-mechanical-ventilation/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-has-mechanical-ventilation/schema.json"
         }
       }
     },
@@ -83,7 +83,7 @@
       ],
       "properties": {
         "ChangeBb2DetailsConform": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-bb2-details-conform/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-bb2-details-conform/schema.json"
         }
       }
     },
@@ -95,7 +95,7 @@
       ],
       "properties": {
         "InsertZone": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/insert-zone/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/insert-zone/schema.json"
         }
       }
     },
@@ -107,7 +107,7 @@
       ],
       "properties": {
         "RemoveZone": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/remove-zone/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/remove-zone/schema.json"
         }
       }
     },
@@ -119,7 +119,7 @@
       ],
       "properties": {
         "ChangeZoneFloorArea": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-zone-floor-area/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-zone-floor-area/schema.json"
         }
       }
     },
@@ -131,7 +131,7 @@
       ],
       "properties": {
         "ChangeZoneHeaviness": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-zone-heaviness/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-zone-heaviness/schema.json"
         }
       }
     },
@@ -143,7 +143,7 @@
       ],
       "properties": {
         "ChangeZoneNightVentilation": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-zone-night-ventilation/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-zone-night-ventilation/schema.json"
         }
       }
     },
@@ -155,7 +155,7 @@
       ],
       "properties": {
         "InsertZoneWindow": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/insert-zone-window/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/insert-zone-window/schema.json"
         }
       }
     },
@@ -167,7 +167,7 @@
       ],
       "properties": {
         "RemoveZoneWindow": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/remove-zone-window/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/remove-zone-window/schema.json"
         }
       }
     },
@@ -179,7 +179,7 @@
       ],
       "properties": {
         "ChangeZoneWindowArea": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-zone-window-area/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-zone-window-area/schema.json"
         }
       }
     },
@@ -191,7 +191,7 @@
       ],
       "properties": {
         "ChangeZoneWindowGValue": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-zone-window-g-value/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-zone-window-g-value/schema.json"
         }
       }
     },
@@ -203,7 +203,7 @@
       ],
       "properties": {
         "ChangeZoneWindowShadingFc": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-zone-window-shading-fc/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-zone-window-shading-fc/schema.json"
         }
       }
     },
@@ -215,7 +215,7 @@
       ],
       "properties": {
         "InsertElement": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/insert-element/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/insert-element/schema.json"
         }
       }
     },
@@ -227,7 +227,7 @@
       ],
       "properties": {
         "RemoveElement": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/remove-element/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/remove-element/schema.json"
         }
       }
     },
@@ -239,7 +239,7 @@
       ],
       "properties": {
         "ChangeElementArea": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-element-area/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-element-area/schema.json"
         }
       }
     },
@@ -251,7 +251,7 @@
       ],
       "properties": {
         "ChangeElementAdjacent": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-element-adjacent/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-element-adjacent/schema.json"
         }
       }
     },
@@ -263,7 +263,7 @@
       ],
       "properties": {
         "ChangeElementKind": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-element-kind/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-element-kind/schema.json"
         }
       }
     },
@@ -275,7 +275,7 @@
       ],
       "properties": {
         "InsertLayer": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/insert-layer/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/insert-layer/schema.json"
         }
       }
     },
@@ -287,7 +287,7 @@
       ],
       "properties": {
         "RemoveLayer": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/remove-layer/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/remove-layer/schema.json"
         }
       }
     },
@@ -299,7 +299,7 @@
       ],
       "properties": {
         "ReorderLayers": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/reorder-layers/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/reorder-layers/schema.json"
         }
       }
     },
@@ -311,7 +311,7 @@
       ],
       "properties": {
         "ChangeLayerThickness": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-layer-thickness/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-layer-thickness/schema.json"
         }
       }
     },
@@ -323,7 +323,7 @@
       ],
       "properties": {
         "ChangeLayerLambda": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-layer-lambda/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-layer-lambda/schema.json"
         }
       }
     },
@@ -335,7 +335,7 @@
       ],
       "properties": {
         "ChangeLayerMu": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-layer-mu/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-layer-mu/schema.json"
         }
       }
     },
@@ -347,7 +347,7 @@
       ],
       "properties": {
         "ChangeLayerMaterialId": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-layer-material-id/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-layer-material-id/schema.json"
         }
       }
     },
@@ -359,7 +359,7 @@
       ],
       "properties": {
         "InsertThermalBridge": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/insert-thermal-bridge/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/insert-thermal-bridge/schema.json"
         }
       }
     },
@@ -371,7 +371,7 @@
       ],
       "properties": {
         "RemoveThermalBridge": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/remove-thermal-bridge/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/remove-thermal-bridge/schema.json"
         }
       }
     },
@@ -383,7 +383,7 @@
       ],
       "properties": {
         "ChangeThermalBridgePsi": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-thermal-bridge-psi/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-thermal-bridge-psi/schema.json"
         }
       }
     },
@@ -395,7 +395,7 @@
       ],
       "properties": {
         "ChangeThermalBridgeLength": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-thermal-bridge-length/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-thermal-bridge-length/schema.json"
         }
       }
     },
@@ -407,7 +407,7 @@
       ],
       "properties": {
         "ChangeElementOrientationDeg": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-element-orientation-deg/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-element-orientation-deg/schema.json"
         }
       }
     },
@@ -419,7 +419,7 @@
       ],
       "properties": {
         "ChangeElementInclinationDeg": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-element-inclination-deg/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-element-inclination-deg/schema.json"
         }
       }
     },
@@ -431,7 +431,7 @@
       ],
       "properties": {
         "ChangeElementDeltaUg": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-element-delta-ug/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-element-delta-ug/schema.json"
         }
       }
     },
@@ -443,7 +443,7 @@
       ],
       "properties": {
         "ChangeElementDeltaUf": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-element-delta-uf/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-element-delta-uf/schema.json"
         }
       }
     },
@@ -455,7 +455,7 @@
       ],
       "properties": {
         "ChangeElementDeltaUr": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-element-delta-ur/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-element-delta-ur/schema.json"
         }
       }
     },
@@ -467,7 +467,7 @@
       ],
       "properties": {
         "ChangeThermalBridgeBb2Type": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-thermal-bridge-bb2-type/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-thermal-bridge-bb2-type/schema.json"
         }
       }
     },
@@ -479,7 +479,7 @@
       ],
       "properties": {
         "ChangeZoneWindowOrientation": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-zone-window-orientation/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-zone-window-orientation/schema.json"
         }
       }
     },
@@ -491,7 +491,7 @@
       ],
       "properties": {
         "ChangeZoneWindowInclinationDeg": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-zone-window-inclination-deg/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-zone-window-inclination-deg/schema.json"
         }
       }
     },
@@ -503,7 +503,7 @@
       ],
       "properties": {
         "ChangeLayerApplicationType": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-layer-application-type/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-layer-application-type/schema.json"
         }
       }
     },
@@ -515,7 +515,7 @@
       ],
       "properties": {
         "ChangeLayerCompressiveClass": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-layer-compressive-class/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-layer-compressive-class/schema.json"
         }
       }
     },
@@ -527,7 +527,7 @@
       ],
       "properties": {
         "InsertCase": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/insert-case/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/insert-case/schema.json"
         }
       }
     },
@@ -539,7 +539,7 @@
       ],
       "properties": {
         "RemoveCase": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/remove-case/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/remove-case/schema.json"
         }
       }
     },
@@ -551,7 +551,7 @@
       ],
       "properties": {
         "ChangeCaseNumber": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-case-number/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-case-number/schema.json"
         }
       }
     },
@@ -563,7 +563,7 @@
       ],
       "properties": {
         "ChangeCaseText": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-case-text/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-case-text/schema.json"
         }
       }
     },
@@ -575,7 +575,7 @@
       ],
       "properties": {
         "ChangeCaseLabelEn": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-case-label-en/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-case-label-en/schema.json"
         }
       }
     },
@@ -587,7 +587,7 @@
       ],
       "properties": {
         "ChangeCaseLabelDe": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-case-label-de/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-case-label-de/schema.json"
         }
       }
     },
@@ -599,7 +599,7 @@
       ],
       "properties": {
         "ChangeCaseEntryId": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/change-case-entry-id/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/change-case-entry-id/schema.json"
         }
       }
     }

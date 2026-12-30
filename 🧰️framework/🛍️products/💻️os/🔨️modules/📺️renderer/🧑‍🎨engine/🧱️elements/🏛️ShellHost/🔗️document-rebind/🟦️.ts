@@ -32,16 +32,24 @@ export const DOCUMENT_REBIND_POLLS_V1 = 100;
 /** 🔗️ Rebinds `document` to `instanceId`. */
 export async function rebindDocumentV1<D extends DocumentRebindSubjectV1>(port: DocumentRebindPortV1<D>, document: D, instanceId: number): Promise<DocumentRebindOutcomeV1> {
   port.adopt(instanceId);
-  const held = document.archive !== undefined && (await port.load(document, instanceId, document.archive).catch(() => false));
+  const loaded = document.archive !== undefined && await port.load(document, instanceId, document.archive).catch(() => false);
+  const held = loaded && (await port.identity(instanceId).catch(() => null)) === document.documentId;
   if (!held && !(await port.stored(document))) return "nothing-stored";
   if (!(await port.open(document, instanceId, held).catch(() => false))) {
     port.release(document, instanceId);
     return "not-opened";
   }
-  for (let poll = 0; poll < DOCUMENT_REBIND_POLLS_V1; poll += 1) {
-    if ((await port.identity(instanceId)) === document.documentId) return "rebound";
-    await port.wait(DOCUMENT_REBIND_POLL_MS_V1);
+  let rebound = false;
+  try {
+    for (let poll = 0; poll < DOCUMENT_REBIND_POLLS_V1; poll += 1) {
+      if ((await port.identity(instanceId)) === document.documentId) {
+        rebound = true;
+        return "rebound";
+      }
+      await port.wait(DOCUMENT_REBIND_POLL_MS_V1);
+    }
+    return "other-document";
+  } finally {
+    if (!rebound) port.release(document, instanceId);
   }
-  port.release(document, instanceId);
-  return "other-document";
 }

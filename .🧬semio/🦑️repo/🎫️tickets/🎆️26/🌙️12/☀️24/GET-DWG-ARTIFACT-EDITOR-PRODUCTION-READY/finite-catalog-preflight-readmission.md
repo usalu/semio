@@ -1,0 +1,9 @@
+# Finite DWG catalog preflight and admission
+
+Only a fresh schema-admitted finite DWG React release source-cut build can classify a stale descriptor as a readmission warning. Eligibility requires the existing withheld closure, the selected authored playground and matching component manifests, an exact source-owned descriptor pair and writable workspace and pair. Received, named-cut, serve, invalid, missing, unrelated and unproved owners remain refusals. The prepared route still describes selected components, regenerates the catalog and refuses remaining diagnostics before capturing its source cut. English and German diagnostics describe the planned readmission.
+
+Read-only catalog-only check 20261227T050532131Z-50562-0cqlj9 found the two actual source-owned stdio and stdio-cad channel 25→28 findings and classified them as warnings. No descriptor or catalog was rewritten.
+
+The concurrently missing module-paths wrapper now calls the canonical parser in bounded schema-declared batches, preserving its findings and propagating cancellation. The missing admitted preflight entry now runs the unchanged gate under the existing normal root command capacity policy. Another replica update temporarily replaced the exact finite gate and root birth deferral; both narrow integrations were restored without reverting the separate admission changes.
+
+Red-first tests for catalog classification and missing wrappers failed as expected. Run 20261227T050951541Z-2156-bxjxdi passed 13 tests and 91 assertions across capacity admission, canonical parser/cancellation, catalog decisions and finite versus existing root lifecycle. The direct root and admission module imports passed in run 20261227T050847683Z-73103-elx9s5. The existing readmission suite passed 9 tests in run 20261227T050509804Z-48671-gzii28. No full preflight, compilation, catalog generation or release was started.

@@ -1,0 +1,18 @@
+{
+  "decisions": [
+    { "name": "idle", "own": 7, "asker": 8, "tasks": 0, "views": 0, "yielding": true },
+    { "name": "busy", "own": 7, "asker": 8, "tasks": 2, "views": 0, "yielding": false },
+    { "name": "two-clients", "own": 7, "asker": 8, "tasks": 0, "views": 1, "yielding": false },
+    { "name": "busy-with-views", "own": 7, "asker": 8, "tasks": 1, "views": 3, "yielding": false },
+    { "name": "same-protocol", "own": 8, "asker": 8, "tasks": 0, "views": 0, "yielding": false },
+    { "name": "older-asker", "own": 8, "asker": 7, "tasks": 0, "views": 0, "yielding": false }
+  ],
+  "steps": [
+    { "name": "idle", "answer": { "tasks": 0, "views": 0, "yielding": true }, "serving": true, "step": "replace" },
+    { "name": "busy", "answer": { "tasks": 2, "views": 0, "yielding": false }, "serving": true, "step": "wait" },
+    { "name": "two-clients", "answer": { "tasks": 0, "views": 1, "yielding": false }, "serving": true, "step": "wait" },
+    { "name": "daemon-dies-in-between", "answer": null, "serving": false, "step": "replace" },
+    { "name": "daemon-that-does-not-know-the-question", "answer": null, "serving": true, "step": "keep" },
+    { "name": "second-of-two-starting-at-once", "answer": null, "serving": false, "step": "replace" }
+  ]
+}

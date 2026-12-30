@@ -1,0 +1,62 @@
+[
+  {
+    "name": "both-snapshot-before-delete",
+    "writes": [
+      "old",
+      "new"
+    ],
+    "snapshots": [
+      [
+        "old",
+        "new"
+      ],
+      [
+        "old",
+        "new"
+      ]
+    ],
+    "deletions": [
+      [
+        "new"
+      ],
+      [
+        "old"
+      ]
+    ],
+    "retained": []
+  },
+  {
+    "name": "only-latest",
+    "writes": [
+      "old",
+      "new"
+    ],
+    "snapshots": [
+      [
+        "old",
+        "new"
+      ]
+    ],
+    "deletions": [
+      [
+        "old"
+      ]
+    ],
+    "retained": [
+      "new"
+    ]
+  },
+  {
+    "name": "no-pruning",
+    "writes": [
+      "old",
+      "new"
+    ],
+    "snapshots": [],
+    "deletions": [],
+    "retained": [
+      "old",
+      "new"
+    ]
+  }
+]

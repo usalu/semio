@@ -276,11 +276,14 @@ mod stable_source;
 #[cfg(any(test, feature = "testing"))]
 #[path = "🧭️preflight/🦀️.rs"]
 mod preflight;
+#[cfg(any(test, feature = "testing"))]
+#[path = "direct-member.rs"]
+pub(super) mod direct_member;
 
 #[cfg(feature = "testing")]
 pub use stable_source::{SourceExclusive, StableSource, retirement_step};
 #[cfg(feature = "testing")]
-pub use preflight::SourcePreflight;
+pub use preflight::{SourceArchive, SourceArchiveSet, SourcePreflight};
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

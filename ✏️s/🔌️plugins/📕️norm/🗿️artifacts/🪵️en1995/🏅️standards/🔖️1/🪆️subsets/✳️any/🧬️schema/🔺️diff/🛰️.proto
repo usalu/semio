@@ -34,3 +34,577 @@ message En1995Diff {
   // @state artifact
   optional string reliability_class = 16;
 }
+message En1995MemberActionPatch {
+  optional string kind = 1;
+  optional string category = 2;
+  optional string load_duration = 3;
+  optional double q_line_n_per_m = 4;
+  optional double f_point_n = 5;
+  optional double m_k_nm = 6;
+  optional double v_k_n = 7;
+  optional double n_k_n = 8;
+  optional double n_t_k_n = 9;
+  optional double f_c90_k_n = 10;
+}
+message En1995MemberActionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995MemberActionInsertion {
+  uint64 index = 1;
+  CharacteristicAction row = 2;
+}
+message En1995MemberActionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995MemberActionModification {
+  string id = 1;
+  En1995MemberActionPatch patch = 2;
+}
+message En1995MemberActionDelta {
+  repeated En1995MemberActionRemoval removed = 1;
+  repeated En1995MemberActionInsertion inserted = 2;
+  repeated En1995MemberActionRelocation moved = 3;
+  repeated En1995MemberActionModification modified = 4;
+}
+message En1995ConnectionActionPatch {
+  optional string kind = 1;
+  optional string category = 2;
+  optional string load_duration = 3;
+  optional double f_k_n = 4;
+}
+message En1995ConnectionActionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995ConnectionActionInsertion {
+  uint64 index = 1;
+  ConnectionAction row = 2;
+}
+message En1995ConnectionActionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995ConnectionActionModification {
+  string id = 1;
+  En1995ConnectionActionPatch patch = 2;
+}
+message En1995ConnectionActionDelta {
+  repeated En1995ConnectionActionRemoval removed = 1;
+  repeated En1995ConnectionActionInsertion inserted = 2;
+  repeated En1995ConnectionActionRelocation moved = 3;
+  repeated En1995ConnectionActionModification modified = 4;
+}
+message En1995MemberPatch {
+  optional string label_en = 1;
+  optional string label_de = 2;
+  optional string role = 3;
+  optional string strength_class = 4;
+  optional uint32 service_class = 5;
+  optional string support = 6;
+  optional double b_m = 7;
+  optional double h_m = 8;
+  optional double span_m = 9;
+  optional double support_length_m = 10;
+  optional double bearing_length_m = 11;
+  optional double buckling_length_y_m = 12;
+  optional double buckling_length_z_m = 13;
+  optional double lateral_restraint_spacing_m = 14;
+  optional double notch_depth_m = 15;
+  optional double notch_distance_m = 16;
+  optional double mass_kg_per_m = 17;
+  optional double mass_kg_per_m2 = 18;
+  optional double damping_xi = 19;
+  optional double fire_duration_s = 20;
+  optional double bridge_n_obs = 21;
+  optional double bridge_t_l_years = 22;
+  optional double bridge_beta = 23;
+  optional double bridge_a = 24;
+  optional double bridge_b = 25;
+  optional double bridge_crowd_per_m2 = 26;
+  optional double bridge_deck_width_m = 27;
+  En1995MemberActionDelta actions = 28;
+}
+message En1995MemberRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995MemberInsertion {
+  uint64 index = 1;
+  TimberMember row = 2;
+}
+message En1995MemberRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995MemberModification {
+  string id = 1;
+  En1995MemberPatch patch = 2;
+}
+message En1995MemberDelta {
+  repeated En1995MemberRemoval removed = 1;
+  repeated En1995MemberInsertion inserted = 2;
+  repeated En1995MemberRelocation moved = 3;
+  repeated En1995MemberModification modified = 4;
+}
+message En1995ConnectionPatch {
+  optional string label_en = 1;
+  optional string label_de = 2;
+  optional string fastener_type = 3;
+  optional string strength_class = 4;
+  optional uint32 service_class = 5;
+  optional double diameter_m = 6;
+  optional uint32 number = 7;
+  optional uint32 rows = 8;
+  optional double spacing_m = 9;
+  optional double edge_distance_m = 10;
+  optional double end_distance_m = 11;
+  optional double t1_m = 12;
+  optional double t2_m = 13;
+  optional bool steel_plate = 14;
+  optional double steel_plate_thickness_m = 15;
+  optional uint32 shear_planes = 16;
+  optional double f_u_k = 17;
+  optional string load_direction = 18;
+  optional double load_angle_rad = 19;
+  En1995ConnectionActionDelta actions = 20;
+}
+message En1995ConnectionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995ConnectionInsertion {
+  uint64 index = 1;
+  TimberConnection row = 2;
+}
+message En1995ConnectionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995ConnectionModification {
+  string id = 1;
+  En1995ConnectionPatch patch = 2;
+}
+message En1995ConnectionDelta {
+  repeated En1995ConnectionRemoval removed = 1;
+  repeated En1995ConnectionInsertion inserted = 2;
+  repeated En1995ConnectionRelocation moved = 3;
+  repeated En1995ConnectionModification modified = 4;
+}
+message En1995PlacementPatch {
+  optional double x = 1;
+  optional double y = 2;
+  optional double z = 3;
+  optional double yaw = 4;
+}
+message En1995PlacementRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995PlacementInsertion {
+  uint64 index = 1;
+  Placement row = 2;
+}
+message En1995PlacementRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995PlacementModification {
+  string id = 1;
+  En1995PlacementPatch patch = 2;
+}
+message En1995PlacementDelta {
+  repeated En1995PlacementRemoval removed = 1;
+  repeated En1995PlacementInsertion inserted = 2;
+  repeated En1995PlacementRelocation moved = 3;
+  repeated En1995PlacementModification modified = 4;
+}
+message En1995TaperPatch {
+  optional string member_id = 1;
+  optional string kind = 2;
+  optional double taper_angle_rad = 3;
+  optional double apex_depth_m = 4;
+  optional double inner_radius_m = 5;
+  optional double lamella_thickness_m = 6;
+  optional double apex_angle_rad = 7;
+  optional string tension_side = 8;
+  optional uint32 rods = 9;
+  optional double rod_resistance_n = 10;
+}
+message En1995TaperRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995TaperInsertion {
+  uint64 index = 1;
+  Taper row = 2;
+}
+message En1995TaperRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995TaperModification {
+  string id = 1;
+  En1995TaperPatch patch = 2;
+}
+message En1995TaperDelta {
+  repeated En1995TaperRemoval removed = 1;
+  repeated En1995TaperInsertion inserted = 2;
+  repeated En1995TaperRelocation moved = 3;
+  repeated En1995TaperModification modified = 4;
+}
+message En1995CutoutPatch {
+  optional string member_id = 1;
+  optional string kind = 2;
+  optional string face = 3;
+  optional double distance_m = 4;
+  optional double length_m = 5;
+  optional double depth_m = 6;
+  optional double centre_height_m = 7;
+  optional double slope = 8;
+  optional uint32 rods = 9;
+  optional double rod_resistance_n = 10;
+}
+message En1995CutoutRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995CutoutInsertion {
+  uint64 index = 1;
+  Cutout row = 2;
+}
+message En1995CutoutRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995CutoutModification {
+  string id = 1;
+  En1995CutoutPatch patch = 2;
+}
+message En1995CutoutDelta {
+  repeated En1995CutoutRemoval removed = 1;
+  repeated En1995CutoutInsertion inserted = 2;
+  repeated En1995CutoutRelocation moved = 3;
+  repeated En1995CutoutModification modified = 4;
+}
+message En1995FastenerPatch {
+  optional string connection_id = 1;
+  optional string member_id = 2;
+  optional uint32 columns = 3;
+  optional uint32 lines = 4;
+  optional double spacing_parallel_m = 5;
+  optional double spacing_perpendicular_m = 6;
+  optional double end_distance_m = 7;
+  optional double edge_distance_m = 8;
+  optional double offset_x_m = 9;
+  optional double offset_y_m = 10;
+  optional double load_angle_rad = 11;
+  En1995FastenerPositionDelta positions = 12;
+}
+message En1995FastenerRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995FastenerInsertion {
+  uint64 index = 1;
+  Fastener row = 2;
+}
+message En1995FastenerRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995FastenerModification {
+  string id = 1;
+  En1995FastenerPatch patch = 2;
+}
+message En1995FastenerDelta {
+  repeated En1995FastenerRemoval removed = 1;
+  repeated En1995FastenerInsertion inserted = 2;
+  repeated En1995FastenerRelocation moved = 3;
+  repeated En1995FastenerModification modified = 4;
+}
+message En1995FastenerPositionPatch {
+  optional double x_m = 1;
+  optional double y_m = 2;
+}
+message En1995FastenerPositionRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995FastenerPositionInsertion {
+  uint64 index = 1;
+  FastenerPosition row = 2;
+}
+message En1995FastenerPositionRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995FastenerPositionModification {
+  string id = 1;
+  En1995FastenerPositionPatch patch = 2;
+}
+message En1995FastenerPositionDelta {
+  repeated En1995FastenerPositionRemoval removed = 1;
+  repeated En1995FastenerPositionInsertion inserted = 2;
+  repeated En1995FastenerPositionRelocation moved = 3;
+  repeated En1995FastenerPositionModification modified = 4;
+}
+message En1995PanelPatch {
+  optional string strength_class = 1;
+  optional uint32 service_class = 2;
+  optional string load_duration = 3;
+  optional double span_m = 4;
+  optional double width_m = 5;
+  optional double load_pa = 6;
+  optional double fire_duration_s = 7;
+  En1995PanelLayerDelta layers = 8;
+}
+message En1995PanelRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995PanelInsertion {
+  uint64 index = 1;
+  Panel row = 2;
+}
+message En1995PanelRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995PanelModification {
+  string id = 1;
+  En1995PanelPatch patch = 2;
+}
+message En1995PanelDelta {
+  repeated En1995PanelRemoval removed = 1;
+  repeated En1995PanelInsertion inserted = 2;
+  repeated En1995PanelRelocation moved = 3;
+  repeated En1995PanelModification modified = 4;
+}
+message En1995PanelLayerPatch {
+  optional double thickness_m = 1;
+  optional string orientation = 2;
+  optional string grade = 3;
+}
+message En1995PanelLayerRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995PanelLayerInsertion {
+  uint64 index = 1;
+  PanelLayer row = 2;
+}
+message En1995PanelLayerRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995PanelLayerModification {
+  string id = 1;
+  En1995PanelLayerPatch patch = 2;
+}
+message En1995PanelLayerDelta {
+  repeated En1995PanelLayerRemoval removed = 1;
+  repeated En1995PanelLayerInsertion inserted = 2;
+  repeated En1995PanelLayerRelocation moved = 3;
+  repeated En1995PanelLayerModification modified = 4;
+}
+message En1995FloorPatch {
+  optional string member_id = 1;
+  optional double span_m = 2;
+  optional double width_m = 3;
+  optional double joist_spacing_m = 4;
+  optional double ei_l_n_m2_per_m = 5;
+  optional double ei_b_n_m2_per_m = 6;
+  optional double mass_kg_per_m2 = 7;
+  optional double damping_ratio = 8;
+  optional double permanent_load_pa = 9;
+  optional double imposed_load_pa = 10;
+  optional double psi2 = 11;
+}
+message En1995FloorRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995FloorInsertion {
+  uint64 index = 1;
+  Floor row = 2;
+}
+message En1995FloorRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995FloorModification {
+  string id = 1;
+  En1995FloorPatch patch = 2;
+}
+message En1995FloorDelta {
+  repeated En1995FloorRemoval removed = 1;
+  repeated En1995FloorInsertion inserted = 2;
+  repeated En1995FloorRelocation moved = 3;
+  repeated En1995FloorModification modified = 4;
+}
+message En1995DiaphragmPatch {
+  optional string kind = 1;
+  optional string method = 2;
+  optional double panel_width_m = 3;
+  optional double wall_height_m = 4;
+  optional double fastener_spacing_m = 5;
+  optional uint32 panels = 6;
+  optional double fastener_capacity_n = 7;
+  optional double shear_ed_n = 8;
+  optional double hold_down_n = 9;
+  optional double diaphragm_force_n = 10;
+  optional double diaphragm_length_m = 11;
+  optional double shear_resistance_n_per_m = 12;
+}
+message En1995DiaphragmRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995DiaphragmInsertion {
+  uint64 index = 1;
+  Diaphragm row = 2;
+}
+message En1995DiaphragmRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995DiaphragmModification {
+  string id = 1;
+  En1995DiaphragmPatch patch = 2;
+}
+message En1995DiaphragmDelta {
+  repeated En1995DiaphragmRemoval removed = 1;
+  repeated En1995DiaphragmInsertion inserted = 2;
+  repeated En1995DiaphragmRelocation moved = 3;
+  repeated En1995DiaphragmModification modified = 4;
+}
+message En1995TrussPatch {
+  optional string kind = 1;
+  optional string product = 2;
+  optional double span_m = 3;
+  optional double height_m = 4;
+  optional uint32 bays = 5;
+  optional double chord_width_m = 6;
+  optional double chord_depth_m = 7;
+  optional double web_width_m = 8;
+  optional double web_depth_m = 9;
+  optional double chord_force_n = 10;
+  optional double restraint_length_m = 11;
+  optional double bracing_capacity_n_per_m = 12;
+}
+message En1995TrussRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995TrussInsertion {
+  uint64 index = 1;
+  Truss row = 2;
+}
+message En1995TrussRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995TrussModification {
+  string id = 1;
+  En1995TrussPatch patch = 2;
+}
+message En1995TrussDelta {
+  repeated En1995TrussRemoval removed = 1;
+  repeated En1995TrussInsertion inserted = 2;
+  repeated En1995TrussRelocation moved = 3;
+  repeated En1995TrussModification modified = 4;
+}
+message En1995BracingPatch {
+  optional string kind = 1;
+  optional string member_id = 2;
+  optional uint32 stabilised_count = 3;
+  optional double spacing_m = 4;
+  optional double length_m = 5;
+  optional double brace_width_m = 6;
+  optional double brace_depth_m = 7;
+  optional double compression_force_n = 8;
+  optional double resistance_n = 9;
+  optional double stiffness_n_per_m = 10;
+}
+message En1995BracingRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995BracingInsertion {
+  uint64 index = 1;
+  Bracing row = 2;
+}
+message En1995BracingRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995BracingModification {
+  string id = 1;
+  En1995BracingPatch patch = 2;
+}
+message En1995BracingDelta {
+  repeated En1995BracingRemoval removed = 1;
+  repeated En1995BracingInsertion inserted = 2;
+  repeated En1995BracingRelocation moved = 3;
+  repeated En1995BracingModification modified = 4;
+}
+message En1995DeckPatch {
+  optional string lamination_product = 1;
+  optional string bar_product = 2;
+  optional double span_m = 3;
+  optional double deck_width_m = 4;
+  optional double deck_depth_m = 5;
+  optional double lamination_width_m = 6;
+  optional double bar_spacing_m = 7;
+  optional double bar_diameter_m = 8;
+  optional double plate_side_m = 9;
+  optional double initial_prestress_pa = 10;
+  optional double loss_relaxation = 11;
+  optional double loss_creep = 12;
+  optional double loss_moisture = 13;
+  optional double bar_resistance_pa = 14;
+  optional double shear_stress_pa = 15;
+  optional double compression_perpendicular_pa = 16;
+  optional double wheel_load_n = 17;
+  optional double wheel_contact_m = 18;
+}
+message En1995DeckRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1995DeckInsertion {
+  uint64 index = 1;
+  Deck row = 2;
+}
+message En1995DeckRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1995DeckModification {
+  string id = 1;
+  En1995DeckPatch patch = 2;
+}
+message En1995DeckDelta {
+  repeated En1995DeckRemoval removed = 1;
+  repeated En1995DeckInsertion inserted = 2;
+  repeated En1995DeckRelocation moved = 3;
+  repeated En1995DeckModification modified = 4;
+}

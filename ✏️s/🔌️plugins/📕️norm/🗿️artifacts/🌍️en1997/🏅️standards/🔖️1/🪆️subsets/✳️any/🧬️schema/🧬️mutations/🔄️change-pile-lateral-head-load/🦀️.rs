@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangePileLateralHeadLoa
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Lateral head load H of the pile", "Pfahl: Horizontale Kopflast H ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Lateral head load H (0 = none) of the pile", "Pfahl: Horizontale Kopflast H (0 = keine) ändern")
     }
 }
 

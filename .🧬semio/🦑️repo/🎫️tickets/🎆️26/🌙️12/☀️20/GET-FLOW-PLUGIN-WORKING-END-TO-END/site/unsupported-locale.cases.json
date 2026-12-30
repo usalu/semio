@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "explicit-en",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": true
+    },
+    {
+      "id": "explicit-de",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "de",
+        "after": {
+          "lang": "de",
+          "stored": "de",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "de",
+          "stored": "de",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": true
+    },
+    {
+      "id": "preselected",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": true
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": false
+    },
+    {
+      "id": "assumed-storage",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": "en",
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": false
+    },
+    {
+      "id": "wrong-reload",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "de",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": false
+    },
+    {
+      "id": "missing-reload-graph",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": false,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": false
+    },
+    {
+      "id": "page-error",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [
+          "error"
+        ],
+        "requests": []
+      },
+      "passed": false
+    },
+    {
+      "id": "request-error",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": [
+          "failed"
+        ]
+      },
+      "passed": false
+    },
+    {
+      "id": "supported-fallback",
+      "observation": {
+        "platform": [
+          "fr-FR",
+          "en-US"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": false
+    },
+    {
+      "id": "missing-picker",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": false,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": false
+    },
+    {
+      "id": "wrong-stored-reload",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "Deutsch",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "de",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": false
+    },
+    {
+      "id": "wrong-buttons",
+      "observation": {
+        "platform": [
+          "fr-FR"
+        ],
+        "picker": true,
+        "buttons": [
+          {
+            "id": "en",
+            "name": "English",
+            "selected": false
+          },
+          {
+            "id": "de",
+            "name": "German",
+            "selected": false
+          }
+        ],
+        "storedBefore": null,
+        "graphBefore": false,
+        "chosen": "en",
+        "after": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "reload": {
+          "lang": "en",
+          "stored": "en",
+          "graph": true,
+          "picker": false
+        },
+        "errors": [],
+        "requests": []
+      },
+      "passed": false
+    }
+  ]
+}

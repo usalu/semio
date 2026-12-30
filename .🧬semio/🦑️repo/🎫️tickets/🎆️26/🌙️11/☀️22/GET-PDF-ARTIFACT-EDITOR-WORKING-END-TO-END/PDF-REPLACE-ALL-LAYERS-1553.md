@@ -1,0 +1,7 @@
+# Replace All preserves layer visibility
+
+The view emitted both the active layer toggles and the explicit hidden-content selection. The action serializer used a generic page-edit payload that omitted both fields. The reducer therefore used the document's default visibility even for a different visible view, and the explicit hidden-content control could not include hidden content.
+
+The action and replay now share a dedicated bulk payload. It preserves the exact layer-toggle string and a typed include-hidden flag, requires explicit replacement text and a supported notice language, and still accepts an explicitly empty replacement. The visibility rule only bypasses the selected layer filter for an explicit true flag. Counts and notice text come from the same parsed request.
+
+The native optional-content regression now passes its vectors through the normal action serializer before checking the counts, notice and independently read saved text. A non-boolean flag is refused at both stages. The source regression failed before change and passed after it. Pinned Rust accepted all four affected files. Independent pypdf and PyMuPDF fixtures verified default visibility, toggled visibility and explicit inclusion of hidden content. The independent fixtures model the three intended outcomes. A fresh product build is still required for browser and native integration. [Independent visibility vectors](REPLACE-ALL-LAYER-ORACLE.md)

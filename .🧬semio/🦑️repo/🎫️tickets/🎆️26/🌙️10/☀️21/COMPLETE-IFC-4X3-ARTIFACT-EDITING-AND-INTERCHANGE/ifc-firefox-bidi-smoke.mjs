@@ -1,3 +1,4 @@
+import { readPinnedStandaloneIfcSite } from "./ifc-pinned-standalone-site.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
@@ -12,18 +13,12 @@ const ticket=dirname(fileURLToPath(import.meta.url)), checkout=resolve(process.e
 const expected=process.env.IFC_EXPECTED_MANIFEST_SHA256, firefox="/Applications/Firefox.app/Contents/MacOS/firefox";
 const sha=bytes=>createHash("sha256").update(bytes).digest("hex"), pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const plan=JSON.parse(await readFile(join(ticket,"ifc-wall-opening-edit-browser.json"),"utf8")), fixture=join(ticket,plan.fixture);
-async function snapshot() {
-  assert.match(expected ?? "",/^[a-f0-9]{64}$/,"IFC_EXPECTED_MANIFEST_SHA256 must pin the manifest");
-  const raw=await readFile(join(checkout,".ifc-poc.json")); assert.equal(sha(raw),expected,"manifest pin");
-  const manifest=JSON.parse(raw),files=new Map(); assert.equal(manifest.files.length,8);
-  for(const row of manifest.files) { assert.match(row.path,/^[A-Za-z0-9_.-]+$/); assert.ok(!files.has(row.path)); const bytes=await readFile(join(checkout,row.path)); assert.equal(bytes.length,row.bytes,row.path);assert.equal(sha(bytes),row.sha256,row.path); files.set(row.path,bytes); }
-  return files;
-}
+async function snapshot(){return readPinnedStandaloneIfcSite(checkout,expected);}
 const files=await snapshot();
 const original=await readFile(fixture), fixtureSha256=sha(original);
 await stat(firefox);
 if(process.argv.includes("--check")) {console.log(JSON.stringify({manifest:expected,assets:files.size,firefox,fixture,fixtureSha256,launched:false}));process.exit(0);}
-const {WebSocket}=createRequire(resolve("package.json"))("ws");
+const {WebSocket}=createRequire(import.meta.url)("ws");
 const generated=join(ticket,"🗑️generated");await mkdir(generated,{recursive:true});
 const run=await mkdtemp(join(generated,"ff-")),profile=join(run,"p"),downloads=join(run,"d"); await mkdir(profile);await mkdir(downloads);
 const server=createServer((request,response)=>{const pathname=new URL(request.url,"http://localhost").pathname,name=pathname==="/"?"index.html":pathname.slice(1),bytes=files.get(name);if(!bytes){response.writeHead(404);response.end();return;}response.setHeader("Content-Type",name.endsWith(".js")?"text/javascript":name.endsWith(".html")?"text/html; charset=utf-8":"application/octet-stream");response.end(bytes);});
@@ -404,13 +399,81 @@ try {
     }
   }
 
+  let textAuthor;
+  if (process.argv.includes("--text-author")) {
+    const {checkTextAuthor}=await import("./ifc-firefox-text-author.mjs");
+    textAuthor=await checkTextAuthor({context,command,evaluate,until,set,click,origin,downloadEvents,downloads,pause,run});
+  }
   let headerProbe;
+  let earlierLogical;
+  if (process.argv.includes("--earlier-logical")) {
+    const {checkEarlierLogical} = await import("./ifc-firefox-earlier-logical.mjs");
+    earlierLogical = await checkEarlierLogical({context,command,evaluate,until,set,click,origin,downloadEvents,downloads,pause,run});
+  }
   if (process.argv.includes("--header-probe")) {
     const { checkHeaderProbe } = await import("./ifc-firefox-header-probe.mjs");
     headerProbe = await checkHeaderProbe({ baseline: fixture, baselineBytes: original, baselineSha: fixtureSha256, context, command, evaluate, until, set, click, origin, downloadEvents, downloads, pause });
   }
+  let previewPng;
+  if (process.argv.includes("--preview-png")) {
+    await until('!document.querySelector("#download-preview")?.disabled');
+    const capture=JSON.parse(await raster());
+    const offset=downloadEvents.length;
+    await click("download-preview");
+    let completed;
+    for(let attempt=0;attempt<150&&!completed;attempt++){
+      const events=downloadEvents.slice(offset);
+      const began=events.find(event=>event.method==="browsingContext.downloadWillBegin"&&event.params.context===context);
+      if(began)completed=events.find(event=>event.method==="browsingContext.downloadEnd"&&event.params.context===context&&event.params.download===began.params.download);
+      if(!completed)await pause(100);
+    }
+    assert.equal(completed?.params.status,"complete","Firefox PNG download completion");
+    const names=(await readdir(downloads)).filter(name=>name.endsWith(".png"));
+    assert.equal(names.length,1);
+    const path=join(downloads,names[0]);
+    assert.ok((await lstat(path)).isFile());
+    assert.equal(dirname(await realpath(path)),await realpath(downloads));
+    if(completed.params.filepath)assert.equal(await realpath(completed.params.filepath),await realpath(path));
+    const {PNG}=createRequire(import.meta.url)("pngjs");
+    const bytes=await readFile(path),actual=PNG.sync.read(bytes),expectedRaster=PNG.sync.read(Buffer.from(capture.data.split(",")[1],"base64"));
+    assert.deepEqual([actual.width,actual.height],[capture.width,capture.height]);
+    assert.deepEqual(actual.data,expectedRaster.data);
+    previewPng={file:names[0],width:actual.width,height:actual.height,sha256:sha(bytes),canvasSha256:sha(actual.data)};
+  }
+  const followup=async(flag,runCase)=>{
+    if(!process.argv.includes(flag)) return undefined;
+    await command("browsingContext.navigate",{context,url:origin,wait:"complete"});
+    await until('!!document.querySelector("#file") && !document.querySelector("#language").disabled');
+    await set("language","en");
+    await until('typeof document.querySelector("#file")?.onchange === "function"');
+    return runCase({context,command,evaluate,until,set,click,downloadEvents,downloads,pause,run});
+  };
+  const linearSignal=await followup("--linear-signal",async controls=>(await import("./ifc-firefox-linear-signal.mjs")).checkLinearSignal(controls));
+  const materialDirect=await followup("--material-direct",async controls=>(await import("./ifc-firefox-material-direct.mjs")).checkMaterialDirect(controls));
+  const refineKeyboard=await followup("--refine-keyboard",async controls=>(await import("./ifc-firefox-refine-keyboard.mjs")).checkRefineKeyboard(controls));
+  const roundCreate=await followup("--round-create",async controls=>(await import("./ifc-firefox-round-create.mjs")).checkRoundCreate(controls));
+  const earlierQuantity=await followup("--earlier-quantity",async controls=>(await import("./ifc-firefox-earlier-quantity.mjs")).checkEarlierQuantity(controls));
+  const earlierReal=await followup("--earlier-real",async controls=>(await import("./ifc-firefox-earlier-quantity.mjs")).checkEarlierReal(controls));
+  const earlierUnits=await followup("--earlier-units",async controls=>(await import("./ifc-firefox-earlier-quantity.mjs")).checkEarlierUnits(controls));
+  const selectedDirectrix=await followup("--selected-directrix",async controls=>(await import("./ifc-firefox-selected-directrix.mjs")).checkSelectedDirectrix(controls));
+  const indexedDisk=await followup("--indexed-disk",async controls=>(await import("./ifc-firefox-indexed-disk.mjs")).checkIndexedDisk(controls));
+  const roadSeam=await followup("--road-seam",async controls=>(await import("./ifc-firefox-road-seam.mjs")).checkRoadSeam(controls));
+  const gridAxes=await followup("--grid-axes",async controls=>(await import("./ifc-firefox-grid-axes.mjs")).checkGridAxes(controls));
+  const multipleForks=await followup("--multiple-forks",async controls=>(await import("./ifc-firefox-multiple-forks.mjs")).checkMultipleForks(controls));
+  const identifierFork=await followup("--identifier-fork",async controls=>(await import("./ifc-firefox-identifier-fork.mjs")).checkIdentifierFork(controls));
+  const typeSearch=await followup("--type-search",async controls=>(await import("./ifc-firefox-type-search.mjs")).checkTypeSearch(controls));
+  const navigationPaging=await followup("--navigation-paging",async controls=>(await import("./ifc-firefox-navigation-paging.mjs")).checkNavigationPaging(controls));
+  const propertyPaging=await followup("--property-paging",async controls=>(await import("./ifc-firefox-property-paging.mjs")).checkPropertyPaging(controls));
+  const ifc4x3LocalDecimal=await followup("--ifc4x3-local-decimal",async controls=>(await import("./ifc-firefox-local-decimal.mjs")).checkIfc4x3LocalDecimal(controls));
+  const wellnessProfile=await followup("--wellness-profile",async controls=>(await import("./ifc-firefox-wellness-profile.mjs")).checkWellnessProfile(controls));
+  const earlierCountEdit=await followup("--earlier-count-edit",async controls=>(await import("./ifc-firefox-count-edit.mjs")).checkEarlierCountEdit(controls));
+  const earlierPositiveEdit=await followup("--earlier-positive-edit",async controls=>(await import("./ifc-firefox-positive-edit.mjs")).checkEarlierPositiveEdit(controls));
+  const earlierPositiveMeasure=await followup("--earlier-positive-measure",async controls=>(await import("./ifc-firefox-earlier-quantity.mjs")).checkEarlierPositiveMeasure(controls));
+  const earlierDecimals=await followup("--earlier-decimals",async controls=>(await import("./ifc-firefox-earlier-quantity.mjs")).checkEarlierDecimals(controls));
+  const earlierRealEdit=await followup("--earlier-real-edit",async controls=>(await import("./ifc-firefox-real-edit.mjs")).checkEarlierRealEdit(controls));
+  const modalHistory=await followup("--modal-history",async controls=>(await import("./ifc-firefox-modal-history.mjs")).checkModalHistory(controls));
   await snapshot();
-  console.log(JSON.stringify({headerProbe,zipFilename:zipFilenameEvidence,zipUnicodePath:zipUnicodePathEvidence,zipBom:zipBomEvidence,column:columnEvidence,globalId:globalIdEvidence,slabRecess:slabEvidence,localizedTrigger,manifest:expected,browser:session.capabilities.browserVersion,profileVerified:true,fixtureSha256,opening:plan.opening,changed:plan.changedRecords,canvasBefore:before.count,canvasAfter:after.count,exportSha256:sha(result)}));
+  console.log(JSON.stringify({modalHistory,earlierRealEdit,selectedDirectrix,indexedDisk,roadSeam,wellnessProfile,gridAxes,multipleForks,identifierFork,typeSearch,navigationPaging,propertyPaging,ifc4x3LocalDecimal,earlierCountEdit,earlierPositiveEdit,earlierPositiveMeasure,earlierDecimals,earlierUnits,earlierReal,earlierQuantity,roundCreate,refineKeyboard,materialDirect,linearSignal,textAuthor,earlierLogical,previewPng,headerProbe,zipFilename:zipFilenameEvidence,zipUnicodePath:zipUnicodePathEvidence,zipBom:zipBomEvidence,column:columnEvidence,globalId:globalIdEvidence,slabRecess:slabEvidence,localizedTrigger,manifest:expected,browser:session.capabilities.browserVersion,profileVerified:true,fixtureSha256,opening:plan.opening,changed:plan.changedRecords,canvasBefore:before.count,canvasAfter:after.count,exportSha256:sha(result)}));
 } finally {
   if(socket?.readyState===WebSocket.OPEN){try{await command("session.end",{});}catch{}socket.close();}
   if(child && child.exitCode===null && child.signalCode===null && !spawnError){child.kill("SIGTERM");await Promise.race([new Promise(resolve=>child.once("exit",resolve)),pause(5000)]);if(child.exitCode===null && child.signalCode===null){child.kill("SIGKILL");await Promise.race([new Promise(resolve=>child.once("exit",resolve)),pause(5000)]);}}

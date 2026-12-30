@@ -55,7 +55,7 @@
   "fireRating": null,
   "insulationThicknessM": null,
   "fatigueDetail": null,
-  "reliabilityClass": "RC2",
+  "reliabilityClass": null,
   "cases": {
     "removed": [],
     "inserted": [],

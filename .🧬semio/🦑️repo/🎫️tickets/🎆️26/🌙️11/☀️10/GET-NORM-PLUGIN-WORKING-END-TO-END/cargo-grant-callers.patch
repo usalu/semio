@@ -1,0 +1,57 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
+index 0f4dcc5..439860b 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
+@@ -44,7 +44,7 @@ impl GatePolicy {
+         let store=read_history(directory).ok().and_then(|bytes|history(&bytes)).unwrap_or_else(||json!({"version":1,"classes":{}}));
+         let estimated=forecast(self.plan.document(),&store,&lineage,now)?;
+         let jobs=cargo::preferred_jobs(args,std::env::var("CARGO_BUILD_JOBS").ok().as_deref(),cores);
+-        let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured,cargo::unit_megabytes(&lineage).max(cargo::selection_peak_hint(cargo::peak_hint_of_lineage(directory,&lineage,std::env::current_dir().ok().and_then(|here|cargo::read_lock(&here)).as_deref()),ClassPolicy::from_host(self.plan.document()).and_then(|policy|policy.measured(&store,lineage.last()?,now))).unwrap_or(0)),cargo::reduced_start(&lineage)).ok()?;
++        let sized=self.plan.size_cargo(id,priority,total,jobs,estimated.ratio_basis_points,estimated.ramp_milliseconds,estimated.measured,cargo::unit_megabytes(&lineage).max(cargo::unitless_peak(ClassPolicy::from_host(self.plan.document()).and_then(|policy|policy.measured(&store,lineage.last()?,now)),lineage.get(1).and_then(|name|name.strip_prefix("cargo:"))).unwrap_or(0)),cargo::reduced_start(&lineage)).ok()?;
+         let sized=semio_framework_capacity_run_request::SizedCargo{request:sized.request.expecting(estimated.expected_milliseconds),..sized};
+         Some((sized,lineage))
+     }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
+index 5af9854..2508586 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
+@@ -12,7 +12,7 @@ import { settleOwnedChildV1 } from "../../🎛️owned-execution/🏁️settleme
+ import { hostCapacityDirectoryV1, hostFloorMegabytesV1, hostLearnCeilingV1, measuredHostPeakV1, learnableHostRunV1, newHostCapacityIdV1, readHostEstimateStoreV1, recordHostOutcomeV1, sizeGateRequestV1, sizeHostRequestV1, updateHostEstimateStoreV1, withHostCapacityV1, type HostActionKindV1, type HostCapacityPolicyV1, type HostCapacityPortsV1, type HostRunV1 } from "../../🏗️build/🌡️host-capacity/🟦️.ts";
+ import { hostProfileV1 } from "../../🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts";
+ import { lockedCargoArgumentsV1 } from "../../🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🟦️.ts";
+-import { cargoSelectionPeakHintV1, cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, cargoOffloadBookingV1, cargoOffloadGrantV1, cargoOffloadJobsV1, cargoOffloadLocalMegabytesV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
++import { cargoUnitlessPeakV1, cargoPeakHintOfLineageV1, CARGO_GRANT_POLICY_V1, boundCargoRequestV1, cargoOffloadBookingV1, cargoOffloadGrantV1, cargoOffloadJobsV1, cargoOffloadLocalMegabytesV1, capCargoGrantJobsV1, cargoFrozenLockCommandV1, cargoGrantEnvironmentV1, cargoGrantJobsV1, cargoGrantLineageV1 } from "../../🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+ import { findToolV1, toolCommandNameV1, toolForCommandV1, toolCallerAllowedV1, toolLanguageV1, toolMessageV1, TOOL_REGISTRY_V1, type ToolEntryV1, type ToolRegistryV1 } from "../📖️registry/🟦️.ts";
+ import { resolveToolV1, systemToolHostV1, toolRootV1, type ToolHostV1, type ToolResolutionV1 } from "../🔎️resolve/🟦️.ts";
+ import { toolEnvironmentV1 } from "../🌿️environment/🟦️.ts";
+@@ -75,7 +75,7 @@ export function createToolAdmissionV1(policy: HostCapacityPolicyV1, ports: Reado
+       request = { ...sized, minimumJobs: 1, preferredJobs: 1, fixedMegabytes: booking.wholeMegabytes, perJobMegabytes: 0, ...booking.leastMegabytes < booking.wholeMegabytes ? { minimumMegabytes: booking.leastMegabytes } : {} };
+     } else if (cargo) {
+       const store = readHostEstimateStoreV1(directory);
+-      request = boundCargoRequestV1(sizeGateRequestV1(policy, store, "cargo", sized, capacity, now, { declared: sized, lineage }), Math.floor(capacity * policy.estimates.maximumShareBasisPoints / 10000), cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory, lineage), measuredHostPeakV1(policy, store, lineage, now)), lineage[1]?.split(":")[1]);
++      request = boundCargoRequestV1(sizeGateRequestV1(policy, store, "cargo", sized, capacity, now, { declared: sized, lineage }), Math.floor(capacity * policy.estimates.maximumShareBasisPoints / 10000), cargoUnitlessPeakV1(measuredHostPeakV1(policy, store, lineage, now), lineage[1]?.split(":")[1]), lineage[1]?.split(":")[1]);
+     }
+     let failed = false;
+     const learn = cargo && offload === undefined ? async (run: HostRunV1): Promise<void> => {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+index a9fd903..691bb30 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+@@ -19,7 +19,7 @@ const GROWTH_POLICY_V1=admissionPolicy.definitions.Policy.const.growth;
+ import {readLiveHostCapacityReservationV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+ import {leasePriorityClassV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/📈️standing/⚖️priority/🟦️.ts";
+ import {availableParallelism} from "node:os";
+-import {boundCargoRequestV1,cargoPeakHintOfLineageV1,cargoSelectionPeakHintV1,cargoAdmittedFloorV1,cargoGrantCheckFloorV1,cargoGrantFloorV1,cargoLockCommandV1,cargoSubcommandV1,CARGO_GRANT_POLICY_V1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
++import {boundCargoRequestV1,cargoUnitlessPeakV1,cargoAdmittedFloorV1,cargoGrantCheckFloorV1,cargoGrantFloorV1,cargoLockCommandV1,cargoSubcommandV1,CARGO_GRANT_POLICY_V1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts";
+ import {agentSessionAddressV1,currentAgentSessionV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
+ import {currentWorkerHostV1,planWorkersV1,readWorkerPolicyV1,workerActionKindV1} from "../👷️workers/🟦️.ts";
+ import dashboardInstallation from "../../⚡️caching/🚀️bootstrap/🎛️dashboard/📦️installation/🧬️schema/🔣️.json" with {type:"json"};
+@@ -488,7 +488,7 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
+  }
+  const stored=readHostEstimateStoreV1(directory),client=ports.plannedByService===true,excluded=excludedPhaseClassesV1(ask.operation,client||ports.verifiedTaskExecution===true||nativeFrontendRecovery||nativeMaintenanceRecovery),learned=excluded.length>0?Object.freeze({...stored,classes:Object.fromEntries(Object.entries(stored.classes).filter(([name])=>!excluded.includes(name)))}) as typeof stored:stored,estimate=estimateHostPhasesV1(policy,learned,ask.lineage,base,now());
+  const total=hostProfileV1(environment).totalMegabytes,capacity=Math.max(0,total-hostFloorMegabytesV1(policy,{totalMegabytes:total})),priority=base.priority!=="lent"&&hostEnvironmentPriorityV1(environment)==="speculative"?"speculative":ports.background===true&&base.priority!=="lent"?"batch":hostRequestPriorityV1(base.priority,leasePriorityClassV1(environment,{agentSession:session.agent.client!=="human",interactiveTerminal:session.agent.client==="human"}),estimate),prioritized={...base,priority};
+- const planFloor=Math.max(policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,installFlight?policy.estimates.installFloorMegabytes??0:0),floor=estimate.floorMegabytes,sized=(ratioBasisPoints:number)=>sizeHostNeedV1(policy,learned,prioritized,ask.lineage,capacity,now(),{estimate,ratioBasisPoints,floorMegabytes:floor,planFloorMegabytes:planFloor,rampFrom:base}),bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000),cargoSelectionPeakHintV1(cargoPeakHintOfLineageV1(directory,ask.lineage),measuredHostPeakV1(policy,learned,ask.lineage,now())),ask.lineage[1]?.split(":")[1]):row;
++ const planFloor=Math.max(policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,installFlight?policy.estimates.installFloorMegabytes??0:0),floor=estimate.floorMegabytes,sized=(ratioBasisPoints:number)=>sizeHostNeedV1(policy,learned,prioritized,ask.lineage,capacity,now(),{estimate,ratioBasisPoints,floorMegabytes:floor,planFloorMegabytes:planFloor,rampFrom:base}),bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000),cargoUnitlessPeakV1(measuredHostPeakV1(policy,learned,ask.lineage,now()),ask.lineage[1]?.split(":")[1]),ask.lineage[1]?.split(":")[1]):row;
+  const flat=fixed||ask.operation==="inspection",taught=flat&&!light&&observed===undefined?hostTaughtFixedMegabytesV1(policy,learned,ask.lineage,prioritized.fixedMegabytes,now()):prioritized.fixedMegabytes,request=flat?taught>prioritized.fixedMegabytes?{...prioritized,fixedMegabytes:taught,minimumMegabytes:taught}:prioritized:bound(sized(estimate.ratioBasisPoints)),growth=!flat&&estimate.growRatioBasisPoints<estimate.ratioBasisPoints?bound(sized(estimate.growRatioBasisPoints)):request;
+  if(!flat&&estimate.floorMegabytes>estimate.phases.execution!.megabytes)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"phased",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples,floor:estimate.floorMegabytes,phase:(estimate.phases.plan?.megabytes??0)>=(estimate.phases.assembly?.megabytes??0)?"plan":"assembly"}));
+  else if(!flat&&estimate.samples>0)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"estimated",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples}));

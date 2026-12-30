@@ -1,0 +1,9 @@
+# Stock ingress mount assessment — 29 December
+
+The active editor aggregate declares ImportStockCsv, and the app-owned StockCsvOriginalWire derives its ordinal from that aggregate and admits only that ordinal through original receiving. This is a reusable typed receiving primitive, not a mounted job: no Sourcing retained worker calls receive_original_wire, and the picker, callback action mapping, manifest and job factory are absent. The direct handler deliberately refuses. The dormant picker requests a bounded single text CSV and points at importStockCsv. The current Pool renderer does not mount its transfer controls.
+
+Mounting the picker or registering an action now would expose a path that cannot process a file. Mapping the callback through the generic action parser would additionally materialize a payload before original retained custody, and direct execution refuses. A stock selector alone has no consuming retained job; admitting a wire without a publication owner would not make import usable. No production code was changed.
+
+The next real integration is a retained stock import worker that receives the original typed command, owns its exact source and snapshot through the existing paid cell/intent owners, constructs and retires all supported ordered mutation pages, and hands them to one paid atomic Store publication. This depends on complete row semantics and the missing incremental gesture/history/archive preflight and reservation handshake. It must handle cancellation, stale revision, refused rows, handback and one-step undo before the picker and callback can be made live. The source-owned paired availability/curation quote is a partial primitive, not that batch coordinator.
+
+This is source inspection only. No native test or browser acceptance ran and no output is claimed as a release proof.

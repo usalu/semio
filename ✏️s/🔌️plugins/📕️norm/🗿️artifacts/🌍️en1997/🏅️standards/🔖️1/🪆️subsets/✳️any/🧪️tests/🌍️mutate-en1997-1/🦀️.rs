@@ -76,20 +76,24 @@ const KINDS: &[&str] = &[
     "change-footing-settlement-limit",
     "change-load-case-design-situation",
     "change-load-case-vertical-perm",
-    "change-load-case-vertical-var",
+    "change-variable-action-category",
+    "change-variable-action-vertical",
     "change-load-case-horiz-permanent",
-    "change-load-case-horiz-variable",
+    "change-variable-action-horizontal",
     "change-load-case-moment-permanent",
-    "change-load-case-moment-variable",
+    "change-variable-action-moment",
+    "change-footing-interface",
+    "change-load-case-precautions",
     "change-pile-pile-type",
     "change-pile-diameter",
     "change-pile-alpha-s",
     "change-pile-unit-shaft-resistance",
     "change-pile-unit-base-resistance",
     "change-pile-compression-permanent",
-    "change-pile-compression-variable",
+    "change-pile-action-category",
+    "change-pile-action-compression",
     "change-pile-tension-permanent",
-    "change-pile-tension-variable",
+    "change-pile-action-tension",
     "change-profile-shaft-resistance",
     "change-profile-base-resistance",
     "change-wall-height",
@@ -113,7 +117,8 @@ const KINDS: &[&str] = &[
     "change-slope-circle-radius",
     "change-uplift-perm-stabilizing",
     "change-uplift-perm-destabilizing",
-    "change-uplift-var-destabilizing",
+    "change-uplift-action-category",
+    "change-uplift-action-destabilizing",
     "change-uplift-pore-pressure",
     "change-uplift-total-stress",
     "change-anchor-wall-id",
@@ -166,8 +171,14 @@ const KINDS: &[&str] = &[
     "change-structure-id",
     "insert-load-case",
     "remove-load-case",
+    "insert-variable-action",
+    "remove-variable-action",
     "insert-test-profile",
     "remove-test-profile",
+    "insert-pile-action",
+    "remove-pile-action",
+    "insert-uplift-action",
+    "remove-uplift-action",
     "insert-anchor-test",
     "remove-anchor-test",
     "insert-lab-point",
@@ -222,6 +233,14 @@ const KINDS: &[&str] = &[
     "change-characteristic-basis-parameter",
     "change-characteristic-basis-basis",
     "change-layer-cpt-nkt",
+    "change-wall-ground",
+    "change-slope-crest-load",
+    "change-load-case-lengthwise",
+    "change-variable-action-lengthwise",
+    "change-pile-group-block-factor",
+    "change-pile-shaft-mobilisation",
+    "change-emb-wall-mobilisation",
+    "change-anchor-spacing",
 ];
 
 /// ⛔️ The refusal witnesses — `<kind>-<slug>` rows whose committed `🎯️outcome` declares the refusal and its code.
@@ -688,11 +707,17 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-vertical-perm/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-vertical-perm/✅apply/🔣️.outcome.json"),
         ),
-        "change-load-case-vertical-var" => (
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-vertical-var/✅apply/🔣️.before.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-vertical-var/✅apply/🔣️.mutation.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-vertical-var/✅apply/🔣️.after.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-vertical-var/✅apply/🔣️.outcome.json"),
+        "change-variable-action-category" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-category/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-category/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-category/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-category/✅apply/🔣️.outcome.json"),
+        ),
+        "change-variable-action-vertical" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-vertical/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-vertical/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-vertical/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-vertical/✅apply/🔣️.outcome.json"),
         ),
         "change-load-case-horiz-permanent" => (
             include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-horiz-permanent/✅apply/🔣️.before.json"),
@@ -700,11 +725,11 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-horiz-permanent/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-horiz-permanent/✅apply/🔣️.outcome.json"),
         ),
-        "change-load-case-horiz-variable" => (
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-horiz-variable/✅apply/🔣️.before.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-horiz-variable/✅apply/🔣️.mutation.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-horiz-variable/✅apply/🔣️.after.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-horiz-variable/✅apply/🔣️.outcome.json"),
+        "change-variable-action-horizontal" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-horizontal/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-horizontal/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-horizontal/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-horizontal/✅apply/🔣️.outcome.json"),
         ),
         "change-load-case-moment-permanent" => (
             include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-moment-permanent/✅apply/🔣️.before.json"),
@@ -712,11 +737,23 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-moment-permanent/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-moment-permanent/✅apply/🔣️.outcome.json"),
         ),
-        "change-load-case-moment-variable" => (
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-moment-variable/✅apply/🔣️.before.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-moment-variable/✅apply/🔣️.mutation.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-moment-variable/✅apply/🔣️.after.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-moment-variable/✅apply/🔣️.outcome.json"),
+        "change-variable-action-moment" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-moment/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-moment/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-moment/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-moment/✅apply/🔣️.outcome.json"),
+        ),
+        "change-footing-interface" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-footing-interface/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-footing-interface/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-footing-interface/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-footing-interface/✅apply/🔣️.outcome.json"),
+        ),
+        "change-load-case-precautions" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-precautions/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-precautions/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-precautions/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-precautions/✅apply/🔣️.outcome.json"),
         ),
         "change-pile-pile-type" => (
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-pile-type/✅apply/🔣️.before.json"),
@@ -754,11 +791,17 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-compression-permanent/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-compression-permanent/✅apply/🔣️.outcome.json"),
         ),
-        "change-pile-compression-variable" => (
-            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-compression-variable/✅apply/🔣️.before.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-compression-variable/✅apply/🔣️.mutation.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-compression-variable/✅apply/🔣️.after.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-compression-variable/✅apply/🔣️.outcome.json"),
+        "change-pile-action-category" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-category/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-category/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-category/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-category/✅apply/🔣️.outcome.json"),
+        ),
+        "change-pile-action-compression" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-compression/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-compression/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-compression/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-compression/✅apply/🔣️.outcome.json"),
         ),
         "change-pile-tension-permanent" => (
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-tension-permanent/✅apply/🔣️.before.json"),
@@ -766,11 +809,11 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-tension-permanent/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-tension-permanent/✅apply/🔣️.outcome.json"),
         ),
-        "change-pile-tension-variable" => (
-            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-tension-variable/✅apply/🔣️.before.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-tension-variable/✅apply/🔣️.mutation.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-tension-variable/✅apply/🔣️.after.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-tension-variable/✅apply/🔣️.outcome.json"),
+        "change-pile-action-tension" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-tension/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-tension/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-tension/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-action-tension/✅apply/🔣️.outcome.json"),
         ),
         "change-profile-shaft-resistance" => (
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-profile-shaft-resistance/✅apply/🔣️.before.json"),
@@ -910,11 +953,17 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-perm-destabilizing/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-perm-destabilizing/✅apply/🔣️.outcome.json"),
         ),
-        "change-uplift-var-destabilizing" => (
-            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-var-destabilizing/✅apply/🔣️.before.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-var-destabilizing/✅apply/🔣️.mutation.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-var-destabilizing/✅apply/🔣️.after.json"),
-            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-var-destabilizing/✅apply/🔣️.outcome.json"),
+        "change-uplift-action-category" => (
+            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-action-category/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-action-category/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-action-category/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-action-category/✅apply/🔣️.outcome.json"),
+        ),
+        "change-uplift-action-destabilizing" => (
+            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-action-destabilizing/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-action-destabilizing/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-action-destabilizing/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-action-destabilizing/✅apply/🔣️.outcome.json"),
         ),
         "change-uplift-pore-pressure" => (
             include_str!("../🧫️fixtures/🧬️mutations/⬆️change-uplift-pore-pressure/✅apply/🔣️.before.json"),
@@ -1228,6 +1277,18 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/➖️remove-load-case/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/➖️remove-load-case/✅apply/🔣️.outcome.json"),
         ),
+        "insert-variable-action" => (
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-variable-action/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-variable-action/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-variable-action/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-variable-action/✅apply/🔣️.outcome.json"),
+        ),
+        "remove-variable-action" => (
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-variable-action/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-variable-action/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-variable-action/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-variable-action/✅apply/🔣️.outcome.json"),
+        ),
         "insert-test-profile" => (
             include_str!("../🧫️fixtures/🧬️mutations/➕️insert-test-profile/✅apply/🔣️.before.json"),
             include_str!("../🧫️fixtures/🧬️mutations/➕️insert-test-profile/✅apply/🔣️.mutation.json"),
@@ -1239,6 +1300,30 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/➖️remove-test-profile/✅apply/🔣️.mutation.json"),
             include_str!("../🧫️fixtures/🧬️mutations/➖️remove-test-profile/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/➖️remove-test-profile/✅apply/🔣️.outcome.json"),
+        ),
+        "insert-pile-action" => (
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-pile-action/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-pile-action/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-pile-action/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-pile-action/✅apply/🔣️.outcome.json"),
+        ),
+        "remove-pile-action" => (
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-pile-action/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-pile-action/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-pile-action/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-pile-action/✅apply/🔣️.outcome.json"),
+        ),
+        "insert-uplift-action" => (
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-uplift-action/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-uplift-action/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-uplift-action/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➕️insert-uplift-action/✅apply/🔣️.outcome.json"),
+        ),
+        "remove-uplift-action" => (
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-uplift-action/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-uplift-action/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-uplift-action/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-uplift-action/✅apply/🔣️.outcome.json"),
         ),
         "insert-anchor-test" => (
             include_str!("../🧫️fixtures/🧬️mutations/➕️insert-anchor-test/✅apply/🔣️.before.json"),
@@ -1600,6 +1685,54 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🥞️change-layer-cpt-nkt/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🥞️change-layer-cpt-nkt/✅apply/🔣️.outcome.json"),
         ),
+        "change-wall-ground" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🗄️change-wall-ground/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🗄️change-wall-ground/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🗄️change-wall-ground/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🗄️change-wall-ground/✅apply/🔣️.outcome.json"),
+        ),
+        "change-slope-crest-load" => (
+            include_str!("../🧫️fixtures/🧬️mutations/⛰️change-slope-crest-load/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⛰️change-slope-crest-load/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⛰️change-slope-crest-load/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⛰️change-slope-crest-load/✅apply/🔣️.outcome.json"),
+        ),
+        "change-load-case-lengthwise" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-lengthwise/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-lengthwise/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-lengthwise/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-load-case-lengthwise/✅apply/🔣️.outcome.json"),
+        ),
+        "change-variable-action-lengthwise" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-lengthwise/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-lengthwise/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-lengthwise/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏛️change-variable-action-lengthwise/✅apply/🔣️.outcome.json"),
+        ),
+        "change-pile-group-block-factor" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏗️change-pile-group-block-factor/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏗️change-pile-group-block-factor/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏗️change-pile-group-block-factor/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏗️change-pile-group-block-factor/✅apply/🔣️.outcome.json"),
+        ),
+        "change-pile-shaft-mobilisation" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-shaft-mobilisation/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-shaft-mobilisation/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-shaft-mobilisation/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔄️change-pile-shaft-mobilisation/✅apply/🔣️.outcome.json"),
+        ),
+        "change-emb-wall-mobilisation" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🧱️change-emb-wall-mobilisation/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧱️change-emb-wall-mobilisation/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧱️change-emb-wall-mobilisation/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🧱️change-emb-wall-mobilisation/✅apply/🔣️.outcome.json"),
+        ),
+        "change-anchor-spacing" => (
+            include_str!("../🧫️fixtures/🧬️mutations/⚓️change-anchor-spacing/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⚓️change-anchor-spacing/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⚓️change-anchor-spacing/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/⚓️change-anchor-spacing/✅apply/🔣️.outcome.json"),
+        ),
         other => panic!("mutate-en1997-1: no committed fixture is registered for kind {other:?}"),
     }
 }
@@ -1804,7 +1937,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in ROWS {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

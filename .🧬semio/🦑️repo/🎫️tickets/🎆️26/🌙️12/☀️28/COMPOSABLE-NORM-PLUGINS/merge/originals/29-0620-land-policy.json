@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "areas": [
+    {"prefix": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap", "area": "caching-bootstrap", "cadence": "fixed"},
+    {"prefix": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching", "area": "derive", "prefixLabel": "caching-", "cadence": "closure"},
+    {"prefix": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build", "area": "derive", "cadence": "closure"},
+    {"prefix": "🧰️framework/🔨️modules/🏃️process", "area": "process", "cadence": "closure"}
+  ],
+  "fallbackArea": "other",
+  "cadence": {
+    "exemptSegments": ["/🧪️tests/"],
+    "exemptExtensions": [".md"],
+    "basenames": {"Cargo.toml": "fixed", "package.json": "fixed", "📋️project.json": "fixed"},
+    "fixed": {"everyMinutes": 15, "windowMinutes": 5, "overrunMinutes": 5},
+    "closure": {"maximumWaitMinutes": 15, "pollSeconds": 30, "unknown": "fixed"},
+    "batch": {"maximumChangesets": 32, "maximumRuns": 12}
+  },
+  "locks": {
+    "root": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️13/FLEET-ONE-MACHINE-SHARED-HOT-CACHE-AND-REMOTE-EXECUTION",
+    "directoryPrefix": "landing.lock.",
+    "ownerFile": "owner",
+    "generationPrefix": "landing.generation.",
+    "queuePrefix": "landing.queue.",
+    "admissionQueueFile": "landing.admission-queue",
+    "waitMilliseconds": 180000,
+    "pollMilliseconds": 2000,
+    "staleMinutes": 20
+  },
+  "landings": {"file": "landings.md", "defaultWave": "Landing"},
+  "rechecks": {"maximum": 3},
+  "hold": {"maximumMinutes": 60, "pollMilliseconds": 2000, "noticeMinutes": 5},
+  "recheck": {"narrow": true, "shadowLandings": 10, "ignored": [".🧬semio/🦑️repo/🎫️tickets/**", ".🧬semio/🦑️repo/🚧️blockers/**", ".cache/**"]},
+  "verify": {"attempts": 5, "backoffMilliseconds": 40},
+  "publication": {"timeoutMilliseconds": 300000, "pollMilliseconds": 1000, "progressMilliseconds": 10000},
+  "overlay": {
+    "roots": ["🧰️framework", ".storybook", "🌎️hub"],
+    "rustRoots": ["✏️s"],
+    "rootFiles": ["*"],
+    "ownerRegistry": "📋️build-owners.json",
+    "manifestFiles": ["Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "📋️project.json"],
+    "mirrors": {".cache": 3},
+    "withheld": [{"path": ".cache/f/identity", "neededBy": [], "reason": {"en": "The private keys and the read token of this machine stay out: nothing run from an overlay signs for it. The public trust data (pins, registration) is copied, so a changed key is refused from an overlay as from the live tree.", "de": "Die privaten Schlüssel und das Lese-Token dieser Maschine bleiben draußen: Nichts, was aus einem Overlay läuft, unterschreibt für sie. Die öffentlichen Vertrauensdaten (Pins, Registrierung) werden kopiert, sodass ein geänderter Schlüssel aus einem Overlay wie im Live-Baum abgelehnt wird."}, "public": ["^pins-[a-z0-9-]+\\.json$", "^registration\\.json$"], "secret": ["^[a-z-]+\\.key$", "\\.tmp$"]}, {"path": ".cache/f/runs", "neededBy": [], "reason": {"en": "The run records of the live checkout: what an overlay runs records in the overlay.", "de": "Die Laufprotokolle des Live-Checkouts: Was ein Overlay ausführt, protokolliert im Overlay."}, "public": [], "secret": [""]}],
+    "materialized": ["image.json"],
+    "heavyMembers": ["node_modules"],
+    "links": ["node_modules", ".cache", ".nx", "✏️s", ".🧬semio"],
+    "inputs": [".cargo", ".devcontainer", ".github", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🔣️.json", "🎓️teaching/🏛️architecture/⚡️energy/🏗️authoring/📦️packages/🐍️python/🧱️native/🟦️.ts"],
+    "cacheDirectory": "land",
+    "variable": "SEMIO_LAND_CACHE",
+    "retain": true,
+    "removal": {"attempts": 8, "retryMilliseconds": 2000, "retryCodes": ["EBUSY", "ENOTEMPTY", "EPERM", "EACCES"]}
+  },
+  "gates": {
+    "scriptExtensions": [".ts", ".tsx", ".mts", ".mjs", ".d.mts"],
+    "rustExtensions": [".rs", "Cargo.toml", "Cargo.lock"],
+    "suiteLaw": {
+      "paths": ["/🗂️suites/🔣️.json", "/📋️project.json", "/🖥️platforms/🔣️.json"],
+      "testSegment": "/🧪️tests/",
+      "testExtension": ".ts",
+      "tests": [
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🧪️tests/🟦️.ts",
+        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🧪️tests/🟦️.ts",
+        "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🧪️tests/🟦️.ts",
+        "🧰️framework/🔨️modules/🏃️process/🧪️testing/🗂️suites/🖥️platforms/🧪️tests/🟦️.ts"
+      ]
+    },
+    "maximumTests": 24,
+    "affected": true,
+    "fleetCircuit": {"infrastructureRefusals": 2},
+    "testBudgetMs": 600000,
+    "offloadEnvironment": {"SEMIO_TEST_FILE_OFFLOAD": "never"},
+    "workspaceBound": ["Exact Original workspace required", "exact managed workspace Source binding required", "Bounded physical current reset intent required", "Exact bounded recovery ancestry required", "must be a real directory, not a symbolic link", "Physical same-volume recovery capsule required"],
+    "sideBySide": {"reserveMegabytes": 4096, "megabytes": {"typecheck": 10240, "rust": 8192, "suite-law": 65536, "tests": 2048}},
+    "grantWait": {"progressMilliseconds": 30000, "offloadAfterMilliseconds": 45000, "waiting": ["[capacity] waiting", "[capacity] wartet seit"], "repeated": ["nothing changed since the last line", "seit der letzten Zeile unverändert"], "admitted": ["[capacity] admitted", "[capacity] zugelassen"]},
+    "benchCommand": ["bench", "latency", "--strict"],
+    "remote": {"variable": "SEMIO_LAND_REMOTE", "modes": ["auto", "never"], "typecheckSeconds": 1800, "testSeconds": 900, "parallel": 4, "waitSeconds": 60, "pollSeconds": 15, "detailCharacters": 1200, "attempts": 3, "capacityReasons": ["no-idle-machine", "queue-timeout"], "retryReasons": ["infrastructure", "worker-policy", "remote-failed-local-redo", "toolchain-missing", "silent", "operation-lost", "requeue", "deadline", "unreadable-result", "fault", "capacity-expired", "not-verified"]}
+  },
+  "limits": {"maximumEntries": 512, "maximumBytes": 33554432, "maximumPathCharacters": 256, "diagnosticCharacters": 400},
+  "refusedSegments": [".git", "node_modules", ".cache", "target"]
+}

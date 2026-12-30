@@ -1,0 +1,91 @@
+{
+  "convention": "column-vector homogeneous [a,b,c,d,e,f]; x'=a*x+c*y+e, y'=b*x+d*y+f; corners remain in raster traversal order",
+  "cases": [
+    {
+      "id": "cropped-portrait",
+      "pixels": [
+        600,
+        800
+      ],
+      "pixelsToPage": [
+        0.5,
+        0,
+        0,
+        -0.5,
+        30,
+        440
+      ],
+      "word": {
+        "text": "Rechnung",
+        "language": "de",
+        "bbox": [
+          20,
+          40,
+          120,
+          100
+        ]
+      },
+      "pageCorners": [
+        [
+          40,
+          420
+        ],
+        [
+          90,
+          420
+        ],
+        [
+          90,
+          390
+        ],
+        [
+          40,
+          390
+        ]
+      ]
+    },
+    {
+      "id": "rotated-crop",
+      "pixels": [
+        800,
+        600
+      ],
+      "pixelsToPage": [
+        0,
+        0.5,
+        0.5,
+        0,
+        12,
+        24
+      ],
+      "word": {
+        "text": "Invoice",
+        "language": "en",
+        "bbox": [
+          80,
+          30,
+          240,
+          100
+        ]
+      },
+      "pageCorners": [
+        [
+          27,
+          64
+        ],
+        [
+          27,
+          144
+        ],
+        [
+          62,
+          144
+        ],
+        [
+          62,
+          64
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+ "typescript": {
+  "nodes": {
+   "a": {
+    "data": {
+     "targets": {
+      "build": {
+       "dependsOn": [
+        "^build"
+       ]
+      },
+      "generate": {}
+     }
+    }
+   },
+   "b": {
+    "data": {
+     "targets": {
+      "build": {
+       "dependsOn": [
+        "a:generate"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "dependencies": {
+   "a": [
+    {
+     "target": "b"
+    }
+   ]
+  }
+ },
+ "native": {
+  "projects": {
+   "a": {
+    "dependencies": [
+     "b"
+    ],
+    "targets": {
+     "build": {
+      "dependsOn": [
+       "^build"
+      ]
+     },
+     "generate": {
+      "dependsOn": [
+       "b:build",
+       "generate"
+      ]
+     }
+    }
+   },
+   "b": {
+    "targets": {
+     "build": {
+      "dependsOn": [
+       "a:generate",
+       "a:build"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "cycles": {
+  "typescript": [],
+  "native": [
+   [
+    "a:build",
+    "b:build",
+    "a:build"
+   ],
+   [
+    "a:generate",
+    "a:generate"
+   ],
+   [
+    "a:generate",
+    "b:build",
+    "a:generate"
+   ]
+  ]
+ },
+ "differences": [
+  {
+   "project": "a",
+   "part": "dependencies",
+   "kind": "extra"
+  },
+  {
+   "project": "a",
+   "part": "targets.generate.dependsOn",
+   "kind": "extra"
+  },
+  {
+   "project": "b",
+   "part": "targets.build.dependsOn",
+   "kind": "value"
+  }
+ ]
+}

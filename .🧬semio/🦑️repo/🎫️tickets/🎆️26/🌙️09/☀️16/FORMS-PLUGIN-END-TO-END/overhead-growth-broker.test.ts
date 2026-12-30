@@ -1,0 +1,15 @@
+import {test,expect} from "bun:test";
+import {createConnection} from "node:net";
+import {startAdmissionBrokerV1,unitKeyV1,type AdmitRequestV1,type UnitObservationV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
+import fixture from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/🧫️fixtures/🔣️.json";
+const MiB=1048576,pass={id:"host-release-00",profile:"release",target:"host"};
+test("timeout coalesces comparable units, admits smaller and expires",async()=>{
+ let clock=1000;const asks:number[]=[];
+ const request=(name:string):AdmitRequestV1=>({...fixture.requests.valid[0],crate:name,package:name,crateTypes:["lib"],target:"host",externs:[],pid:1,pass:pass.id,primary:name==="unit_final",...(name==="unit_final"?{crateTypes:["bin"],emitsLink:true}: {})} as AdmitRequestV1);
+ const units=[["unit_a",330],["unit_b",350],["unit_c",300],["unit_d",350],["unit_final",350],["unit_auth",350],["unit_after",350]] as const;
+ const history=new Map(units.map(([name,peak])=>{const key=unitKeyV1(request(name),pass.profile);return [key,[{v:1,key,peakRssBytes:peak*MiB,peakChargedBytes:peak*MiB,pressured:false,outputBytes:0,wallMs:1000,cpuMs:1000,remainingMs:0,atMs:1,lines:0}] as readonly UnitObservationV1[]]}));
+ const growth={local:()=>({origin:"h",totalMegabytes:32768,floorMegabytes:2048,interactiveReserveMegabytes:2048,budgetBasisPoints:10000,availableMegabytes:20000}),fleet:()=>[],acquire:async(a:{unit:string;extraMegabytes:number})=>{asks.push(a.extraMegabytes);return a.unit==="unit_final"?{granted:true as const,megabytes:a.extraMegabytes,release:()=>{}}:{granted:false as const,reason:a.unit==="unit_auth"?"authentication" as const:"timeout" as const}}};
+ const broker=await startAdmissionBrokerV1({physicalBytes:16384*MiB,history,parentMemoryAllowanceBytes:1536*MiB,growth,available:()=>undefined,warden:()=>"calm",cancels:()=>[],now:()=>clock});broker.registerPass(pass);broker.observe({nonRustcBytes:1300*MiB,swapOutBytesPerSecond:null});
+ const run=async(name:string)=>{const socket=createConnection(broker.endpoint),q:any[]=[],waiters:((x:any)=>void)[]=[];let buf="";socket.on("data",data=>{buf+=data;let i;while((i=buf.indexOf("\n"))>=0){let x=JSON.parse(buf.slice(0,i));buf=buf.slice(i+1);let w=waiters.shift();w?w(x):q.push(x)}});socket.on("connect",()=>socket.write(JSON.stringify(request(name))+"\n"));const next=()=>q.length?Promise.resolve(q.shift()):new Promise<any>(r=>waiters.push(r));let r=await next();if(r.op==="verdict"&&r.admitted===false)r=await next();expect(r).toMatchObject({op:"verdict",admitted:true});socket.destroy();await new Promise(r=>setTimeout(r,20));};
+ try{await run("unit_a");expect(asks.length).toBe(1);clock+=1;await run("unit_b");expect(asks.length).toBe(1);clock+=1;await run("unit_c");expect(asks.length).toBe(2);clock+=1;await run("unit_final");expect(asks.length).toBe(3);clock+=1;await run("unit_auth");expect(asks.length).toBe(4);clock+=1;await run("unit_after");expect(asks.length).toBe(5);clock+=15001;await run("unit_d");expect(asks.length).toBe(6)}finally{await broker.close()}
+});

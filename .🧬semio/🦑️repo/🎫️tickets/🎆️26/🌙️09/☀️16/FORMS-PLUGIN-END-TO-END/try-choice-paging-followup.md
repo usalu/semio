@@ -1,0 +1,9 @@
+# Try choice paging follow-up
+
+The current Try renderer filters in authored order and slices the matching list by the retained per-question `offset` facet. Repeated labels are separate entries because controls and selection use option values. An off-page single choice is separately pinned. Narrowing a filter clamps an out-of-range offset to the last matching page; with at most 16 matches it returns the first page. Clearing the filter retains the previous offset, which is an observable navigation choice but does not hide earlier pages.
+
+The pager binds an Activate gesture with `facet=offset`, `operation=offset` and an unsigned `optionValue`. The retained command supplies JSON null for this operation, validates the target, and stores the offset in private view state; Try reads it on the next render. The Try-specific cost adds four nodes for pager chrome, while Viewer retains the original cost. Existing neutral fixture and Rust renderer assertions cover page boundaries, stable selection, clamping, and pinned singles; the parent owns the served journey. Native and browser executions remain gated.
+
+No distinct reproducible interaction defect was demonstrated, so no source change was made. The matching-count scan still lowercases every option label for an empty filter, unlike the slice's empty-filter shortcut; this is a performance observation rather than a demonstrated interaction failure.
+
+The requested count hot path now returns the known option total directly when the filter is empty, avoiding the label lowercase scan. A source guard failed before the change (run 20261226T211933915Z-67724-1exabv) and passed afterward alongside an independent fixture count check for empty, matching and absent filters (run 20261226T211947896Z-74567-7uimdp). This source/fixture proof does not execute the Rust renderer.

@@ -99,14 +99,22 @@ mod tests;
 
 //#region 🔖️ComplianceReport
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_plugin_norm_compliance::{within_limit, AnnexChoice, CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 use semio_s_artifact_norm_en1990_checks::*;
 use semio_s_artifact_norm_en1990_model::{BridgeSls, FactorKind, FactorOverride, LoadGroup, Member, MemberEffect, TrafficGroup, VariableAction};
 
 #[path = "🧰️report-helpers/🦀️.rs"]
 mod report_helpers;
 pub(crate) use report_helpers::*;
-pub use report_helpers::{actions_with, context_for, effective_group, group_coefficient, group_coefficient_id, member_actions};
+pub use report_helpers::{actions_with, context_for, effective_group, group_coefficient, group_coefficient_id, member_actions, split_traffic};
+
+#[path = "🏷️field-names/🦀️.rs"]
+pub mod field_names;
+use field_names::{field_name, quoted};
+
+#[path = "📏️input-bounds/🦀️.rs"]
+pub mod input_bounds;
+use input_bounds::push_input_bounds;
 
 #[path = "🏗️ultimate-limit-state/🦀️.rs"]
 mod ultimate_limit_state;
@@ -114,10 +122,12 @@ use ultimate_limit_state::*;
 
 #[path = "📏️serviceability-and-fatigue/🦀️.rs"]
 mod serviceability_and_fatigue;
+pub use serviceability_and_fatigue::net_deflection;
 use serviceability_and_fatigue::*;
 
 #[path = "🌍️working-life-and-bridge-annexes/🦀️.rs"]
 mod working_life_and_bridge_annexes;
+pub use working_life_and_bridge_annexes::{governing_acceleration_limit, governing_deflection_limit, governing_twist_limit};
 use working_life_and_bridge_annexes::*;
 
 #[path = "📐️annex-criteria/🦀️.rs"]

@@ -1,0 +1,21 @@
+{
+  "historyRows": [
+    "  create-stream stream { id=stream-8fa8d26fb066afb2 name=shell-photo-0.jpg kind=image-sequence sync-offset-ms=0 fps-hint=30 frames [index:UINT timestamp-ms:NUM asset-id:TEXT] { 0 0 stream-8fa8d26fb066afb2-frame-0 } }",
+    "  set-frame-prior prior { asset-id=stream-8fa8d26fb066afb2-frame-0 file-name=shell-photo-0.jpg }",
+    "  add-stream-frame id=stream-8fa8d26fb066afb2 kind=image-sequence frame { index=1 timestamp-ms=33.333333333333336 asset-id=stream-8fa8d26fb066afb2-frame-1 }",
+    "  set-frame-prior prior { asset-id=stream-8fa8d26fb066afb2-frame-1 file-name=shell-photo-2.jpg }"
+  ],
+  "names": [
+    "shell-photo-0.jpg",
+    "shell-photo-1.jpg",
+    "shell-photo-2.jpg"
+  ],
+  "barrierRows": [
+    "  create-stream stream { id=stream-0c70d4d4edb5c7a9 name=shell-photo-0.jpg kind=image-sequence sync-offset-ms=0 fps-hint=30 frames [index:UINT timestamp-ms:NUM asset-id:TEXT] { 0 0 stream-0c70d4d4edb5c7a9-frame-0 } }",
+    "  set-frame-prior prior { asset-id=stream-0c70d4d4edb5c7a9-frame-0 file-name=shell-photo-0.jpg }",
+    "  add-stream-frame id=stream-0c70d4d4edb5c7a9 kind=image-sequence frame { index=1 timestamp-ms=33.333333333333336 asset-id=stream-0c70d4d4edb5c7a9-frame-1 }",
+    "  set-frame-prior prior { asset-id=stream-0c70d4d4edb5c7a9-frame-1 file-name=shell-photo-1.jpg }",
+    "  add-stream-frame id=stream-0c70d4d4edb5c7a9 kind=image-sequence frame { index=2 timestamp-ms=66.66666666666667 asset-id=stream-0c70d4d4edb5c7a9-frame-2 }",
+    "  set-frame-prior prior { asset-id=stream-0c70d4d4edb5c7a9-frame-2 file-name=shell-photo-2.jpg }"
+  ]
+}

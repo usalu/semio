@@ -1,0 +1,23 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs",
+    "stage": "guest",
+    "source": "object",
+    "before": "66c1220d3bba5775ed9fde99bc39243dc8297eb9aa191d8a9538a39a77226990",
+    "after": "b6432be9022b5a2eb86ab539f411bd695174f96b35a91e80659bb6d8a5a1e94e"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🦀️.rs",
+    "stage": "guest",
+    "source": "object",
+    "before": "f41e91ac99cb20cb2d972d9c0a7a7bc4681429e3e68c579a4688d0ee73392421",
+    "after": "4a6cf02630727dfe5b18b9fded67a6a11d0adb25ae151bdf4f9ae42f05206ec5"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🧫️ceiling-preview.json",
+    "before": null,
+    "source": "object",
+    "after": "f046f389a16dada4e0f04fcf766425fe01ae25f44471f5eb910955a0a7e51008"
+  }
+]

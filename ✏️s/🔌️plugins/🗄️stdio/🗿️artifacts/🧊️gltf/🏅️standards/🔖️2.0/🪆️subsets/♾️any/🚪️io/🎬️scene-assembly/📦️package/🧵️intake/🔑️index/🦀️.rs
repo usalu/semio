@@ -29,6 +29,9 @@ pub struct PackagePathProbe {
     key_start: usize, key_at: usize, new_leaf: usize, new_branch: usize, found: Option<usize>,
 }
 impl PackagePathProbe {
+    pub(crate) fn matches_key(&self, key: &[u8]) -> bool {
+        self.source == key.as_ptr() as usize && self.length == key.len()
+    }
     /// 📍️ Begins a probe; the source address and contents must remain stable until completion or package close.
     fn new(index: &PackagePathIndex, key: &[u8], ordinal: usize, lookup_only: bool) -> Self {
         Self { source: key.as_ptr() as usize, length: key.len(), ordinal, lookup_only, phase: Phase::Search, cursor: index.root.unwrap_or(0), leaf: 0, compared: 0, leaf_start: 0, leaf_length: 0, leaf_ordinal: 0, difference: 0, parent: None, old_child: 0, key_start: 0, key_at: 0, new_leaf: 0, new_branch: 0, found: None }
@@ -112,7 +115,7 @@ impl PackagePathProbe {
     /// 🎮️ Performs one paid lookup, path-copy, node-reservation or publication turn.
     pub fn advance(&mut self, index: &mut PackagePathIndex, key: &[u8], effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneProgress, ValueError> {
         if !index.active || index.closed { return Err(invalid("path index probe is not active")); }
-        if key.as_ptr() as usize != self.source || key.len() != self.length { return Err(invalid("path index source changed")); }
+        if !self.matches_key(key) { return Err(invalid("path index source changed")); }
         let Some((demand, work)) = self.next_demand(index)? else { return Ok(Default::default()); };
         if effect.grant().maximum_items == 0 || !effect.funds(demand, work)? { return Ok(Default::default()); }
         match self.phase {
@@ -242,6 +245,23 @@ impl PackagePathIndex {
         if self.active || self.closed || output.is_some() { return Err(invalid("path index already has an active probe")); }
         let demand = Self::begin_demand(); if effect.grant().maximum_items == 0 || !effect.funds(demand, 1)? { return Ok(None); }
         pay(effect, 1)?; *output = Some(PackagePathProbe::new(self, key, ordinal, lookup_only)); self.active = true; Ok(Some(receipt(demand)))
+    }
+    /// 📐️ Quotes retirement of a read-only probe and its exclusive marker.
+    pub(super) fn cancel_lookup_demand() -> RetirementDemand {
+        fixed(std::mem::size_of::<Option<PackagePathProbe>>() + std::mem::size_of::<bool>(), 1)
+    }
+    /// 🛑️ Releases a read-only probe without reading the path or retiring the shared index.
+    pub(super) fn cancel_lookup(&mut self, probe: &mut Option<PackagePathProbe>, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        let lookup = probe.as_ref().ok_or_else(|| invalid("path lookup is absent"))?;
+        if self.closed || !lookup.lookup_only || self.active == lookup.is_done() {
+            return Err(invalid("path lookup is not available for cancellation"));
+        }
+        let demand = Self::cancel_lookup_demand();
+        if effect.grant().maximum_items == 0 || !effect.funds(demand, 1)? { return Ok(None); }
+        pay(effect, 1)?;
+        *probe = None;
+        self.active = false;
+        Ok(Some(receipt(demand)))
     }
     /// 📐️ Quotes transfer of original pages to a controlled retirement owner.
     pub fn handoff_demand() -> RetirementDemand { fixed(2 * std::mem::size_of::<Self>() + std::mem::size_of::<Option<Self>>(), 1) }

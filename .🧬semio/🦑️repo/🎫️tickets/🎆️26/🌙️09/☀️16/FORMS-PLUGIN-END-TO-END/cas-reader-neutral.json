@@ -1,0 +1,64 @@
+{
+  "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "cases": [
+    {
+      "id": "no-current",
+      "current": null,
+      "formats": null,
+      "expected": false
+    },
+    {
+      "id": "bad-generation",
+      "current": {
+        "generation": "bad"
+      },
+      "formats": {
+        "version": 1,
+        "formats": [
+          "packed"
+        ]
+      },
+      "expected": false
+    },
+    {
+      "id": "plain",
+      "current": {
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "formats": {
+        "version": 1,
+        "formats": [
+          "plain"
+        ]
+      },
+      "expected": false
+    },
+    {
+      "id": "packed",
+      "current": {
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "formats": {
+        "version": 1,
+        "formats": [
+          "plain",
+          "packed"
+        ]
+      },
+      "expected": true
+    },
+    {
+      "id": "wrong-version",
+      "current": {
+        "generation": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "formats": {
+        "version": 2,
+        "formats": [
+          "packed"
+        ]
+      },
+      "expected": false
+    }
+  ]
+}

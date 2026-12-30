@@ -1,0 +1,65 @@
+{
+  "owner": { "instance": "7", "activation": "2", "lifetime": "3", "operation": "18446744073709551615", "source": "issuer-A", "revision": "revision-A", "generation": "17", "children": "8", "incarnation": "9" },
+  "pages": ["616263", "6465"],
+  "boundary": { "pageBytes": 4096, "totalBytes": 8388609, "expectedPages": 2049, "lastBytes": 1 },
+  "cases": [
+    { "name": "duplicate until exact ack and owned completion", "steps": [
+      { "action": "offer", "offset": 0, "expect": { "result": "offered", "state": "live", "frontier": 0, "owned": false, "durable": "unknown", "bytes": "616263" } },
+      { "action": "offer", "offset": 0, "expect": { "result": "replay", "state": "live", "frontier": 0, "owned": false, "durable": "unknown", "bytes": "616263" } },
+      { "action": "ack", "offset": 0, "length": 3, "expect": { "result": "acknowledged", "state": "live", "frontier": 3, "owned": false, "durable": "unknown" } },
+      { "action": "ack", "offset": 0, "length": 3, "expect": { "result": "ack-replay", "state": "live", "frontier": 3, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 3, "expect": { "result": "offered", "state": "live", "frontier": 3, "owned": false, "durable": "unknown", "bytes": "6465" } },
+      { "action": "ack", "offset": 3, "length": 2, "expect": { "result": "acknowledged", "state": "live", "frontier": 5, "owned": false, "durable": "unknown" } },
+      { "action": "finish", "expect": { "result": "complete", "state": "finished", "frontier": 5, "owned": true, "durable": "unknown" } },
+      { "action": "abort", "expect": { "result": "unavailable", "state": "finished", "frontier": 5, "owned": true, "durable": "unknown" } },
+      { "action": "retire", "grant": false, "expect": { "result": "pending", "state": "finished", "frontier": 5, "owned": true, "durable": "unknown" } },
+      { "action": "retire", "retirement": "pending", "expect": { "result": "pending", "state": "finished", "frontier": 5, "owned": true, "durable": "unknown" } },
+      { "action": "retire", "retirement": "closed", "expect": { "result": "retired", "state": "retired", "frontier": 5, "owned": true, "durable": "unknown" } }
+    ] },
+    { "name": "wrong ack and skipped page retain original offer", "steps": [
+      { "action": "offer", "offset": 0, "expect": { "result": "offered", "state": "live", "frontier": 0, "owned": false, "durable": "unknown", "bytes": "616263" } },
+      { "action": "ack", "offset": 0, "length": 2, "expect": { "result": "wrong-range", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 3, "expect": { "result": "wrong-range", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 0, "expect": { "result": "replay", "state": "live", "frontier": 0, "owned": false, "durable": "unknown", "bytes": "616263" } }
+    ] },
+    { "name": "denied ack cannot advance", "steps": [
+      { "action": "offer", "offset": 0, "expect": { "result": "offered", "state": "live", "frontier": 0, "owned": false, "durable": "unknown", "bytes": "616263" } },
+      { "action": "ack", "offset": 0, "length": 3, "grant": false, "expect": { "result": "pending", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 0, "expect": { "result": "replay", "state": "live", "frontier": 0, "owned": false, "durable": "unknown", "bytes": "616263" } }
+    ] },
+    { "name": "source and exact operation are required", "steps": [
+      { "action": "offer", "offset": 0, "who": { "source": "issuer-B" }, "expect": { "result": "foreign", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 0, "who": { "operation": "18446744073709551614" }, "expect": { "result": "foreign", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 0, "who": { "activation": "4" }, "expect": { "result": "foreign", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 0, "who": { "lifetime": "4" }, "expect": { "result": "foreign", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 0, "who": { "instance": "8" }, "expect": { "result": "foreign", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } }
+    ] },
+    { "name": "changed frontier fences use, not original cleanup", "steps": [
+      { "action": "offer", "offset": 0, "expect": { "result": "offered", "state": "live", "frontier": 0, "owned": false, "durable": "unknown", "bytes": "616263" } },
+      { "action": "ack", "offset": 0, "length": 3, "who": { "revision": "revision-B" }, "expect": { "result": "stale", "state": "stale", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 0, "expect": { "result": "stale", "state": "stale", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "abort", "grant": false, "who": { "revision": "revision-B" }, "expect": { "result": "pending", "state": "stale", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "abort", "who": { "revision": "revision-B" }, "expect": { "result": "aborting", "state": "aborting", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "retire", "who": { "source": "issuer-B" }, "expect": { "result": "foreign", "state": "aborting", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "retire", "grant": false, "who": { "revision": "revision-B" }, "expect": { "result": "pending", "state": "aborting", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "retire", "who": { "revision": "revision-B" }, "retirement": "closed", "expect": { "result": "retired", "state": "retired", "frontier": 0, "owned": false, "durable": "unknown" } }
+    ] },
+    { "name": "cannot finish with a pending page", "steps": [
+      { "action": "offer", "offset": 0, "expect": { "result": "offered", "state": "live", "frontier": 0, "owned": false, "durable": "unknown", "bytes": "616263" } },
+      { "action": "finish", "expect": { "result": "wrong-range", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } }
+    ] },
+    { "name": "changed child refuses", "steps": [
+      { "action": "offer", "offset": 0, "who": { "children": "9" }, "expect": { "result": "stale", "state": "stale", "frontier": 0, "owned": false, "durable": "unknown" } }
+    ] },
+    { "name": "changed incarnation refuses", "steps": [
+      { "action": "offer", "offset": 0, "who": { "incarnation": "10" }, "expect": { "result": "stale", "state": "stale", "frontier": 0, "owned": false, "durable": "unknown" } }
+    ] },
+    { "name": "changed generation refuses", "steps": [
+      { "action": "offer", "offset": 0, "who": { "generation": "18" }, "expect": { "result": "stale", "state": "stale", "frontier": 0, "owned": false, "durable": "unknown" } }
+    ] },
+    { "name": "unfunded stale transition waits", "steps": [
+      { "action": "offer", "offset": 0, "who": { "generation": "18" }, "grant": false, "expect": { "result": "pending", "state": "live", "frontier": 0, "owned": false, "durable": "unknown" } },
+      { "action": "offer", "offset": 0, "who": { "generation": "18" }, "expect": { "result": "stale", "state": "stale", "frontier": 0, "owned": false, "durable": "unknown" } }
+    ] }
+  ]
+}

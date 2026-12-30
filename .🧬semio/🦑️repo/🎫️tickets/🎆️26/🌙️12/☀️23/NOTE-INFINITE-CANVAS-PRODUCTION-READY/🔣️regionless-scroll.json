@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "id": "poll-overflow",
+      "interactive": false,
+      "scroll": true,
+      "height": 40,
+      "content": 160,
+      "focus": true
+    },
+    {
+      "id": "poll-fits",
+      "interactive": false,
+      "scroll": true,
+      "height": 160,
+      "content": 40,
+      "focus": false
+    },
+    {
+      "id": "author",
+      "interactive": true,
+      "scroll": true,
+      "height": 40,
+      "content": 160,
+      "focus": false
+    },
+    {
+      "id": "decoration",
+      "interactive": false,
+      "scroll": false,
+      "height": 40,
+      "content": 160,
+      "focus": false
+    }
+  ]
+}

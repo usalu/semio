@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallBackfillGam
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Soil unit weight γ of the embedded wall", "Eingespannte Wand: Bodenwichte γ ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Soil unit weight γ of the embedded wall", "Eingebettete Wand: Bodenwichte γ ändern")
     }
 }
 

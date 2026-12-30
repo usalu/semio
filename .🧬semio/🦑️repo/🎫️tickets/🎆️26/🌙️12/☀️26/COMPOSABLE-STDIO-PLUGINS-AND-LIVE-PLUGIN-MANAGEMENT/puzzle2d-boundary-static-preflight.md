@@ -1,0 +1,3 @@
+# Puzzle 2D boundary static preflight
+
+The new `✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟢️node/🗑️delete-node/🎮️prepare/📦️packages/🦀️rust/Cargo.toml` explicitly resolves its workspace to the Puzzle 2D artifact root. That workspace lists the exact member. Its declared lib exists and imports snapshot, lifecycle and records crates declared in the manifest; its path module points to the existing preparation location. The retained-clone mutations manifest declares the new path dependency. These checks do not prove Rust visibility, cfg selection, lock coherence or compilation. No confirmed actionable defect was established and no build or product edit was run.

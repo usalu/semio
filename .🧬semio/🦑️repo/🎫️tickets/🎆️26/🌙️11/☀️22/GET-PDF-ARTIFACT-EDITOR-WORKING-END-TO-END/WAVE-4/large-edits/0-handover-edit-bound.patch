@@ -1,0 +1,79 @@
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+index 883d811..759658e 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -51,7 +51,7 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
+   { code: "mutation.target-mismatch", en: "The change does not fit the target's current state.", de: "Die Änderung passt nicht zum aktuellen Zustand des Ziels." },
+   { code: "mutation.target-referenced", en: "The item is still used by other items — change or remove those first.", de: "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen." },
+   { code: "mutation.invariant", en: "Nothing was changed: this edit would make the document invalid.", de: "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen." },
+-  { code: "mutation.too-large", en: "This change is too large to record, so it was not made — split it into smaller steps.", de: "Diese Änderung ist zu groß, um sie aufzuzeichnen, und wurde nicht vorgenommen — in kleinere Schritte aufteilen." },
++  { code: "mutation.too-large", en: "This change is too large to record, so nothing was changed: one step can store at most 256 KB. Make it in smaller steps, or use a smaller file.", de: "Diese Änderung ist zu groß, um sie aufzuzeichnen, daher wurde nichts geändert: Ein Schritt kann höchstens 256 KB speichern. In kleineren Schritten ändern oder eine kleinere Datei verwenden." },
+   { code: "mutation.no-op", en: "Nothing changed: the document already looks like this.", de: "Nichts geändert: Das Dokument sieht bereits so aus." },
+   { code: "mutation.partial", en: "Some of the named items are not in this document and were skipped.", de: "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen." },
+   { code: "mutation.duplicate-id", en: "This id is already in use.", de: "Diese Kennung ist bereits vergeben." },
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+index 3d48838..c1214fa 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -449,7 +449,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 118] = [
+     ("mutation.target-mismatch", "The change does not fit the target's current state.", "Die Änderung passt nicht zum aktuellen Zustand des Ziels."),
+     ("mutation.target-referenced", "The item is still used by other items — change or remove those first.", "Das Element wird noch von anderen Elementen verwendet — diese zuerst ändern oder entfernen."),
+     ("mutation.invariant", "Nothing was changed: this edit would make the document invalid.", "Nichts wurde geändert: Diese Bearbeitung würde das Dokument ungültig machen."),
+-    ("mutation.too-large", "This change is too large to record, so it was not made — split it into smaller steps.", "Diese Änderung ist zu groß, um sie aufzuzeichnen, und wurde nicht vorgenommen — in kleinere Schritte aufteilen."),
++    ("mutation.too-large", "This change is too large to record, so nothing was changed: one step can store at most 256 KB. Make it in smaller steps, or use a smaller file.", "Diese Änderung ist zu groß, um sie aufzuzeichnen, daher wurde nichts geändert: Ein Schritt kann höchstens 256 KB speichern. In kleineren Schritten ändern oder eine kleinere Datei verwenden."),
+     ("mutation.no-op", "Nothing changed: the document already looks like this.", "Nichts geändert: Das Dokument sieht bereits so aus."),
+     ("mutation.partial", "Some of the named items are not in this document and were skipped.", "Einige der genannten Elemente fehlen in diesem Dokument und wurden übersprungen."),
+     ("mutation.duplicate-id", "This id is already in use.", "Diese Kennung ist bereits vergeben."),
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+index 61adc90..c52cbff 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -78,8 +78,8 @@
+     },
+     {
+       "code": "mutation.too-large",
+-      "en": "This change is too large to record, so it was not made — split it into smaller steps.",
+-      "de": "Diese Änderung ist zu groß, um sie aufzuzeichnen, und wurde nicht vorgenommen — in kleinere Schritte aufteilen."
++      "en": "This change is too large to record, so nothing was changed: one step can store at most 256 KB. Make it in smaller steps, or use a smaller file.",
++      "de": "Diese Änderung ist zu groß, um sie aufzuzeichnen, daher wurde nichts geändert: Ein Schritt kann höchstens 256 KB speichern. In kleineren Schritten ändern oder eine kleinere Datei verwenden."
+     },
+     {
+       "code": "mutation.no-op",
+diff --git a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json
+index 7f1c688..18aacbf 100644
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/🧫️fault-notices/🔣️.json
+@@ -573,7 +573,7 @@
+       "locale": "en",
+       "expected": {
+         "code": "mutation.too-large",
+-        "text": "This change is too large to record, so it was not made — split it into smaller steps."
++        "text": "This change is too large to record, so nothing was changed: one step can store at most 256 KB. Make it in smaller steps, or use a smaller file."
+       }
+     }
+   ]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+index e7e88da..a472433 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -17,6 +17,11 @@ fn is_publication_refusal(error: &store::VcsError) -> bool {
+     matches!(error, Refusal::TooLarge { .. } | Refusal::HistoryFull { .. } | Refusal::HistoryReplaying | Refusal::TransactionOpen { .. } | Refusal::UnknownTransaction(_) | Refusal::UnitSpansDocuments { .. } | Refusal::Rejected { .. } | Refusal::MutationApply(_))
+ }
+ 
++/// 📏️ Whether a publication outgrew a declared ownership bound, such as the one-batch limit of the document's causal message.
++fn exceeds_publication_bound(error: &store::VcsError) -> bool {
++    matches!(error, store::VcsError::InverseRefused(cause) | store::VcsError::NativeEncoding(cause) if cause.kind == semio_framework_value::ValueRefusalKind::OwnershipLimit)
++}
++
+ /// 📣️ The fault a refusal is told as: a merge-policy rejection under its most severe message's own code, every other under the store's.
+ fn publication_refusal_fault(error: store::VcsError) -> Fault {
+     match &error {
+@@ -272,7 +277,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+             let ownership=prior.checked_add(match &result{Ok(store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationProgress(_,receipt)|store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(_,receipt))=>*receipt,Ok(store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::PreparationRefused)=>pending.preparation_refusal_progress().ok_or_else(||plugin_sdk_fault("typed preparation refused without its original retained failure"))?,Err(OriginalPublicationAdvanceFailure::Primary(error))=>error.retained_progress(),Err(OriginalPublicationAdvanceFailure::Domain(error))=>{let mut progress=match error{store::VcsError::InverseRefused(error)|store::VcsError::NativeEncoding(error)=>error.retained_progress(),_=>Default::default()};progress.copied_items=progress.copied_items.max(1);progress.copied_bytes=progress.copied_bytes.checked_add(capture).ok_or_else(||semio_framework_value::ValueError::invariant("publication failure capture exceeds original receipt"))?;progress},_=>Default::default()})?;
+             let receipt = cx.consume_receiving_retained(funded, ownership);
+             if scope.source_refusal.is_some()||scope.call.is_err(){let mut failure=semio_framework_job::OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::NativeSource(scope));failure.receipt_refusal=receipt.err();return Err(failure.into())}
+-            let advance=match result{Err(OriginalPublicationAdvanceFailure::Primary(primary))=>return Err(primary.with_receiving_receipt(receipt)),Err(OriginalPublicationAdvanceFailure::Domain(source)) if is_publication_refusal(&source)=>{receipt?;return self.refuse_mounted_publication(mounted,cx,&publication_refusal_fault(source))},Err(OriginalPublicationAdvanceFailure::Domain(source))=>{assert!(mounted.publication_failure.original.is_none());mounted.publication_failure.original=Some(semio_plugin_retained_command_operation::typed_operation::OriginalPublicationFailure::new(source,ownership,receipt.err()));return Ok(())},Ok(advance)=>{receipt?;advance}};
++            let advance=match result{Err(OriginalPublicationAdvanceFailure::Primary(primary))=>return Err(primary.with_receiving_receipt(receipt)),Err(OriginalPublicationAdvanceFailure::Domain(source)) if is_publication_refusal(&source)=>{receipt?;return self.refuse_mounted_publication(mounted,cx,&publication_refusal_fault(source))},Err(OriginalPublicationAdvanceFailure::Domain(source)) if exceeds_publication_bound(&source)=>{receipt?;return self.refuse_mounted_publication(mounted,cx,&publication_refusal_fault(store::VcsError::TooLarge{rows:protocol::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES+1,capacity:protocol::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES}))},Err(OriginalPublicationAdvanceFailure::Domain(source))=>{assert!(mounted.publication_failure.original.is_none());mounted.publication_failure.original=Some(semio_plugin_retained_command_operation::typed_operation::OriginalPublicationFailure::new(source,ownership,receipt.err()));return Ok(())},Ok(advance)=>{receipt?;advance}};
+             return match advance {
+                 store::os_store::one_item_publication::ArtifactStoreOneItemAdvance::Published(receipt, _) => {
+                     match pending_lane {

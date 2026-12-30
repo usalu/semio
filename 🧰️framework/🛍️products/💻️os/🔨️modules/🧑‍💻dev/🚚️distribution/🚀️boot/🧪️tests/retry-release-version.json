@@ -1,0 +1,22 @@
+[
+  {
+    "failure": "release.fetch-failed 404 assets/chunk.js",
+    "reload": true
+  },
+  {
+    "failure": "release.fetch-failed 410 assets/chunk.js",
+    "reload": true
+  },
+  {
+    "failure": "release.digest-mismatch plug/core.wasm",
+    "reload": true
+  },
+  {
+    "failure": "release.fetch-failed 503 assets/chunk.js",
+    "reload": false
+  },
+  {
+    "failure": "network connection was lost",
+    "reload": false
+  }
+]

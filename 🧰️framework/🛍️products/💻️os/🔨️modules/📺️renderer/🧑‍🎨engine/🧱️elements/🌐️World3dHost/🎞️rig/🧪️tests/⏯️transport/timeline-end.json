@@ -1,0 +1,41 @@
+[
+  {
+    "name": "short clip End",
+    "duration": 0.01,
+    "key": "End",
+    "expected": 0.01
+  },
+  {
+    "name": "short clip ArrowRight",
+    "duration": 0.01,
+    "key": "ArrowRight",
+    "expected": 0.01
+  },
+  {
+    "name": "off-grid clip End",
+    "duration": 1.01,
+    "key": "End",
+    "expected": 1.01
+  },
+  {
+    "name": "short clip reverse arrow",
+    "duration": 0.01,
+    "initial": 0.01,
+    "key": "ArrowLeft",
+    "expected": 0
+  },
+  {
+    "name": "off-grid clip Home",
+    "duration": 1.01,
+    "initial": 1.01,
+    "key": "Home",
+    "expected": 0
+  },
+  {
+    "name": "ordinary frame step",
+    "duration": 1,
+    "initial": 0,
+    "key": "ArrowRight",
+    "expected": 0.03333333333333333
+  }
+]

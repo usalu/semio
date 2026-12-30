@@ -1,0 +1,46 @@
+[
+  {
+    "bytes": 0,
+    "cancelled": false
+  },
+  {
+    "bytes": 1,
+    "cancelled": false
+  },
+  {
+    "bytes": 4095,
+    "cancelled": false
+  },
+  {
+    "bytes": 4096,
+    "cancelled": false
+  },
+  {
+    "bytes": 4097,
+    "cancelled": false
+  },
+  {
+    "bytes": 786469,
+    "cancelled": false
+  },
+  {
+    "bytes": 786469,
+    "cancelled": true,
+    "afterPages": 0
+  },
+  {
+    "bytes": 786469,
+    "cancelled": true,
+    "afterPages": 1
+  },
+  {
+    "bytes": 786469,
+    "cancelled": true,
+    "afterPages": 12
+  },
+  {
+    "bytes": 786469,
+    "cancelled": true,
+    "afterPages": 193
+  }
+]

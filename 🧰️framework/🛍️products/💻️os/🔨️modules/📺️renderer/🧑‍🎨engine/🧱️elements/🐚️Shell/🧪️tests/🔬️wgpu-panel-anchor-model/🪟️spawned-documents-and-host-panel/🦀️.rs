@@ -88,6 +88,51 @@ fn spawned_documents_and_actions_keep_their_exact_owning_session() {
 }
 
 #[test]
+fn palette_commands_follow_the_declared_app_and_its_focused_instance() {
+    use semio_framework::manifest::{CommandInvocation, CommandOwnerAddress, HostIngress};
+    let fixture: Value = serde_json::from_str(include_str!("../../../../🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🧪️tests/command-program.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap().iter().chain(fixture["refused"].as_array().unwrap()) {
+        let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+        shell.plugins.space_mode = true;
+        let command = semio_framework::CommandDefinition::new_catalog("scopeProbe", LocalizedLabel::data("Probe"), "document", semio_framework::ActionKind::View);
+        let primary = shell.docs.session.as_mut().unwrap();
+        primary.app.commands.push(command.clone());
+        let owner = CommandOwnerAddress::App { plugin_id: primary.plugin_id.clone(), app_id: primary.app.id.clone() };
+        let mut detached = primary.clone();
+        detached.instance_id += 1;
+        if row["shared"] == false {
+            detached.app.id = "different-editor".into();
+        }
+        detached.app.commands.last_mut().unwrap().required_host_ingress = Some(HostIngress::OriginalMedia);
+        detached.view_state.window_id = Some("detached-pane".into());
+        detached.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: "detached-pane".into(), window_kind_id: "main".into() }];
+        shell.docs.spawned_session = Some(detached);
+        let window = |name| match name {
+            "primary" => "pane-top",
+            "detached" => "detached-pane",
+            _ => "closed",
+        };
+        shell.windows.active_window_id = row["focus"].as_str().map(|name| window(name).into());
+        let arguments = match &row["window"] {
+            Value::String(name) => [("windowId".into(), DslValue::String(window(name).into()))].into(),
+            Value::Number(_) => [("windowId".into(), DslValue::from(row["window"].clone()))].into(),
+            _ => Default::default(),
+        };
+        let invocation = CommandInvocation {
+            address: semio_framework::manifest::CommandAddress { owner, command_id: "scopeProbe".into() },
+            arguments,
+        };
+        let error = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_command(invocation)).unwrap_err();
+        let expected = match row["owner"].as_str() {
+            Some("primary") => "command program missing",
+            Some("detached") => "command host ingress unavailable",
+            _ => "command.window-owner",
+        };
+        assert_eq!(error, expected, "{row}");
+    }
+}
+
+#[test]
 fn host_panel_json_codec_matches_the_neutral_fixture_and_rejects_invalid_carriage() {
     let fixture: Value = serde_json::from_str(include_str!("../../🧫️fixtures/📌️panel-state/🔣️.json")).expect("panel fixture");
     let base: SpacePanelState = serde_json::from_value(fixture["base"].clone()).expect("fixture base");

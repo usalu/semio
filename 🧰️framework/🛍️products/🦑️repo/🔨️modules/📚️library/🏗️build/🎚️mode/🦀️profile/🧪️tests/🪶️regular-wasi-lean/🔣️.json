@@ -1,5 +1,7 @@
 {
   "target": "wasm32-wasip2",
+  "wfcPrototypeComponent": "semio-hub-wfc-component",
+  "shootingPrototypeComponent": "semio-hub-shooting-component",
   "producer": "wasm-component",
   "operation": "build",
   "owner": "🌎️hub/Cargo.toml",
@@ -117,7 +119,6 @@
     "semio-hub-note-component",
     "semio-hub-reasoning-component",
     "semio-hub-sequence-component",
-    "semio-hub-shooting-component",
     "semio-hub-stdio-binary-component",
     "semio-hub-stdio-cad-component",
     "semio-hub-stdio-image-component",

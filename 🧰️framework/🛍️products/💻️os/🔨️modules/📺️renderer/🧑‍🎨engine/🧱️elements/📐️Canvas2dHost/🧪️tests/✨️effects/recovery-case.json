@@ -1,0 +1,8 @@
+{
+  "error": "temporary canvas failure",
+  "expected": {
+    "paintCalls": 2,
+    "filterRuns": 2,
+    "rootDraws": 1
+  }
+}

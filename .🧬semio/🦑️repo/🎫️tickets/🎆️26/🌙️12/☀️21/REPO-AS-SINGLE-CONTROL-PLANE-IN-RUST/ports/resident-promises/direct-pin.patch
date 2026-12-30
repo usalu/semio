@@ -1,0 +1,102 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+@@ -4,7 +4,7 @@
+ import {LEASE_OWNER_ENVIRONMENT_V1} from "../../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts";
+ import {createHash} from "node:crypto";
+ import {basename,dirname,join} from "node:path";
+-import {mkdirSync,readdirSync,rmSync} from "node:fs";
++import {mkdirSync,readdirSync,realpathSync,rmSync} from "node:fs";
+ import {homedir} from "node:os";
+ import {createHostServiceV1,standingServiceClaimV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+ import {serviceRouteV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
+@@ -23,6 +23,7 @@
+ import {createResponsibilityWatchV1} from "../../🔐️consent/🧷️responsibility/🟨️.mjs";
+ import {fileURLToPath} from "node:url";
+ import {spawnDetachedV1} from "./🪂️detach/🟨️.mjs";
++import {snapshotOriginOfRootV1} from "../../../📸️snapshot/🧷️origin/🟨️.mjs";
+ import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+ import {sayBuildV1} from "../../../📖️texts/📣️say/🟦️.ts";
+ 
+@@ -116,6 +117,16 @@
+  return environment.SEMIO_SEALED_PARTITION_PIN&&/^[a-f0-9]{64}$/u.test(digest??"")?digest:undefined;
+ }
+ 
++/** 📌️ The complete sealed pin a service spawned directly into a source snapshot inherits, else nothing: `cwd` is a snapshot root whose receipt carries the marker of the client, the pin of the client is complete and names the live root of that receipt, and the service asked for is the pinned door itself. A snapshot holds no store of its own to pin a seal from, so the front door of the service takes its own pin on the group of this one. Never for a start that must go through launchd.
++ * @see ../../🧪️tests/🌐️host/direct-pin.test.ts */
++export function directSnapshotPinEnvironmentV1({environment,cwd,implementation,required=false,origin=()=>snapshotOriginOfRootV1(cwd),physical=path=>{try{return realpathSync(path);}catch{return path;}}}){
++ const{SEMIO_SOURCE_SNAPSHOT:marker,SEMIO_SEALED_PARTITION_PIN:token,SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:group,SEMIO_SEALED_DOOR_DIGEST:door}=environment;
++ if(required||!marker||!root||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(token??"")||!/^[a-f0-9]{64}$/u.test(group??"")||!/^[a-f0-9]{64}$/u.test(door??"")||door!==implementation)return{};
++ const view=origin();
++ if(view===undefined||view.digest!==marker||physical(view.snapshotRoot)!==physical(cwd)||physical(view.liveRoot)!==physical(root))return{};
++ return{SEMIO_SEALED_PARTITION_PIN:token,SEMIO_SEALED_PARTITION_ROOT:root,SEMIO_SEALED_PARTITION_DIGEST:group,SEMIO_SEALED_DOOR_DIGEST:door};
++}
++
+ /** 🚫️ Why a service that a running service starts (`SEMIO_SERVICE_ROUTE_REQUIRED=launchd`, the reload) never starts directly on macOS below a protected folder: the direct child inherits the responsible app of the service that spawned it and loses the file access of the checkout the moment that one ends, so only a launchd job under the launcher may carry the service over; otherwise the next client starts it under its own access. */
+ export const REPLACEMENT_REFUSAL_V1="A graph service is not started from inside a running service unless launchd runs it under the launcher: a direct child loses the file access of the checkout when the service that started it ends, so the next client starts it under its own access / Ein Graphdienst wird nicht aus einem laufenden Dienst gestartet, wenn ihn nicht launchd unter dem Launcher ausführt: ein direktes Kind verliert den Dateizugriff auf den Checkout, sobald der startende Dienst endet; der nächste Client startet ihn mit seinem eigenen Zugriff";
+ 
+@@ -144,6 +155,8 @@
+   const seal=hostSealOfEnvironmentV1(environment);
+   if(seal!==undefined)env[HOST_SEAL_ENVIRONMENT_V1]=seal;
+   const refuseDirect=()=>{throw Error(REPLACEMENT_REFUSAL_V1);};
++  const inherited=directSnapshotPinEnvironmentV1({environment,cwd,implementation:runtime.identity?.implementation,required}),direct={...env,...inherited,SEMIO_SERVICE_ROUTE:"direct"};
++  if(inherited.SEMIO_SEALED_PARTITION_PIN!==undefined)delete direct[HOST_SEAL_ENVIRONMENT_V1];
+   const linux=process.platform==="linux",name="graph-"+createHash("sha256").update(runtime.directory).digest("hex").slice(0,12),service={name,limitMegabytes:graphServiceLimitMegabytesV1(fleetHostReadingV1().hostMegabytes),softRatioBasisPoints:9000};
+   if(linux)sweepEmptyServiceGroupsV1("graph-",undefined);
+   const group=linux?prepareServiceGroupV1(service):undefined,argv=group?serviceLaunchArgumentsV1(join(group,"cgroup.procs"),command):command;
+@@ -163,11 +176,11 @@
+     }
+    }
+    const outcome=consent.state==="waiting"?{started:false,reason:"the launcher has no consent yet"}:consent.state==="failed"?{started:false,reason:"the consent probe failed: "+consent.reason}:startViaLaunchdV1(route,{environment:{...env,SEMIO_SERVICE_ROUTE:"launchd",SEMIO_SERVICE_LOG_PATH:runtime.log},log:runtime.log,run,...launchd.options});
+-   if(outcome.started){appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),via:"launchd",label:route.label,placed:false});return launchdBootGuardV1(route,{run,runtime,boundMilliseconds:HOST_POLICY_V1.launchdBootMilliseconds,fallback:()=>{if(required)return undefined;const pid=spawnDetachedV1({argv,cwd,env:{...env,SEMIO_SERVICE_ROUTE:"direct"},log:runtime.log});if(pid===undefined)return undefined;appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),pid,tag:runtime.tag,placed:false});return{pid,alive:()=>processLivesV1(pid),abandon:()=>abandonServiceV1(pid)};},...launchd.guard});}
++   if(outcome.started){appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),via:"launchd",label:route.label,placed:false});return launchdBootGuardV1(route,{run,runtime,boundMilliseconds:HOST_POLICY_V1.launchdBootMilliseconds,fallback:()=>{if(required)return undefined;const pid=spawnDetachedV1({argv,cwd,env:direct,log:runtime.log});if(pid===undefined)return undefined;appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),pid,tag:runtime.tag,placed:false});return{pid,alive:()=>processLivesV1(pid),abandon:()=>abandonServiceV1(pid)};},...launchd.guard});}
+    if(required)refuseDirect();
+    if(consent.state!=="waiting")sayBuildV1("resident.launchd-did-not-run-the-graph-service",{reason:String(outcome.reason)});
+   }
+-  const pid=spawnDetachedV1({argv,cwd,env:{...env,SEMIO_SERVICE_ROUTE:"direct"},log:runtime.log});
++  const pid=spawnDetachedV1({argv,cwd,env:direct,log:runtime.log});
+   if(pid===undefined)return;
+   try{standingServiceClaimV1({pids:[pid]}).tick();}catch{}
+   let placed=group!==undefined&&runsInServiceGroupV1(pid,group);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.d.mts
+@@ -20,6 +20,8 @@
+ /** 🧷️ The environment names of the client that happened to start the service, which the service drops so they never follow it (its capacity requester and grant, its plan child, its lease owner and its graph hand-over).
+  * @see ../../🧪️tests/🛡️client-kill/🟦️.ts */
+ export const CLIENT_BOUND_ENVIRONMENT_V1: readonly string[];
++/** 📌️ The complete sealed pin a service spawned directly into a source snapshot inherits, else nothing. */
++export function directSnapshotPinEnvironmentV1(options:{environment:Readonly<Record<string,string|undefined>>;cwd:string;implementation:string|undefined;required?:boolean;origin?:()=>Readonly<{digest:string;liveRoot:string;snapshotRoot:string}>|undefined;physical?:(path:string)=>string}):Readonly<Record<string,string>>;
+ /** 🔏️ The variable that names the seal a service is started for. */
+ export const HOST_SEAL_ENVIRONMENT_V1: "SEMIO_HOST_SEAL";
+ /** 🔏️ The partition group digest of a client that runs from a sealed pin, else `undefined`. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/direct-pin.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🌐️host/direct-pin.test.ts
+@@ -3,7 +3,10 @@
+ import Ajv from "ajv";
+ import schema from "./direct-pin.schema.json" with {type:"json"};
+ import cases from "./direct-pin.json" with {type:"json"};
+-import {directSnapshotPinEnvironmentV1} from "../../🏗️composition/🌐️host/🟨️.mjs";
++import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {directSnapshotPinEnvironmentV1,spawnHostServiceV1} from "../../🏗️composition/🌐️host/🟨️.mjs";
+ 
+ test("only a matching direct snapshot host inherits its complete pin",()=>{
+  expect(new Ajv().validate(schema,cases)).toBe(true);
+@@ -15,3 +18,17 @@
+   expect(Object.keys(actual).length===4,row.name).toBe(row.accepted);expect(row.accepted,row.name).toBe(Boolean(oracle.accepted));expect(actual.SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();
+  }}finally{db.close();}
+ });
++
++test("a service spawned directly into a snapshot runs with the client's pin and no seal",async()=>{
++ const base=mkdtempSync(join(tmpdir(),"dp-")),snapshotRoot=join(base,"lane"),liveRoot=join(base,"live"),marker="sha256:"+"c".repeat(64),implementation="a".repeat(64);
++ const pin={SEMIO_SEALED_PARTITION_PIN:"12345678-1234-1234-1234-123456789abc",SEMIO_SEALED_PARTITION_ROOT:liveRoot,SEMIO_SEALED_PARTITION_DIGEST:"b".repeat(64),SEMIO_SEALED_DOOR_DIGEST:implementation};
++ try{
++  mkdirSync(snapshotRoot);mkdirSync(liveRoot);writeFileSync(snapshotRoot+".receipt.json",JSON.stringify({version:1,mode:"root",digest:marker,liveRoot,snapshotRoot}));
++  const directory=join(base,"runtime"),runtime={directory,log:join(directory,"host.log"),exits:directory,tag:"0123456789ab",identity:{implementation,root:snapshotRoot,state:""}};
++  const names=[...Object.keys(pin),"SEMIO_HOST_SEAL"];
++  const handle=spawnHostServiceV1({command:[process.execPath,"-e",`for(const n of ${JSON.stringify(names)})console.log(n+"="+(process.env[n]??"-"))`],environment:{...process.env,SEMIO_SERVICE_LAUNCHD:"off",SEMIO_SERVICE_ROUTE_REQUIRED:"",SEMIO_SOURCE_SNAPSHOT:marker,...pin},cwd:snapshotRoot})({runtime}) as{alive:()=>boolean};
++  for(let wait=0;wait<100&&handle.alive();wait++)await new Promise(resolve=>setTimeout(resolve,50));
++  const lines=readFileSync(runtime.log,"utf8").split("\n");
++  for(const[name,value]of Object.entries({...pin,SEMIO_HOST_SEAL:"-"}))expect(lines,name).toContain(name+"="+value);
++ }finally{rmSync(base,{recursive:true,force:true});}
++},30000);

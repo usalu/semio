@@ -1,6 +1,6 @@
 // 🧬️ Din16798 diff
 syntax = "proto3";
-package semio.s.norm.din16798.diff;
+package semio.s.norm_energy.din16798.diff;
 
 message Din16798ZoneRemoval {
   string id = 1;
@@ -51,8 +51,19 @@ message Din16798ZonePatch {
   optional double turbulence_intensity_percent = 18;
   optional string vent_method = 19;
   optional string vent_system_id = 20;
+  optional string mechanical_cooling = 33;
   optional bytes unoccupied_ventilation = 21;
   optional bool clear_unoccupied_ventilation = 22;
+  optional bytes hourly_comfort = 23;
+  optional bool clear_hourly_comfort = 24;
+  optional bytes local_thermal_comfort = 25;
+  optional bool clear_local_thermal_comfort = 26;
+  optional double ventilation_effectiveness = 27;
+  optional bool clear_ventilation_effectiveness = 28;
+  optional string ventilation_effectiveness_reference = 29;
+  optional bool clear_ventilation_effectiveness_reference = 30;
+  optional double local_air_temperature_c = 31;
+  optional bool clear_local_air_temperature_c = 32;
 }
 
 message Din16798VentSystemRemoval {
@@ -123,14 +134,14 @@ message Din16798Diff {
   optional double cellar_ventilation_m3_h = 7;
   // @state artifact
   optional double night_setback_k = 8;
+  optional bytes envelope_pressure_test = 9;
+  optional bool clear_envelope_pressure_test = 10;
+  optional bytes site_wind = 11;
+  optional bool clear_site_wind = 12;
+  optional bytes steady_pressure = 13;
+  optional bool clear_steady_pressure = 14;
   // @state artifact
-  Din16798ZoneDelta zones = 9;
+  Din16798ZoneDelta zones = 15;
   // @state artifact
-  Din16798VentSystemDelta vent_systems = 10;
-  optional bytes envelope_pressure_test = 11;
-  optional bool clear_envelope_pressure_test = 12;
-  optional bytes site_wind = 13;
-  optional bool clear_site_wind = 14;
-  optional bytes steady_pressure = 15;
-  optional bool clear_steady_pressure = 16;
+  Din16798VentSystemDelta vent_systems = 16;
 }

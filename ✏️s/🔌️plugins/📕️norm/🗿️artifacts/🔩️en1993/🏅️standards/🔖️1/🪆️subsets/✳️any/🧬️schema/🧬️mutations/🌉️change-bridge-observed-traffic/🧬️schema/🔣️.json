@@ -31,6 +31,7 @@
     },
     "newObservedTraffic": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Heavy vehicles per year N_obs",

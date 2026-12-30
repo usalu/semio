@@ -1,0 +1,10 @@
+[
+ {"id":"initial denied","phase":0,"coveragePending":false,"funded":false,"closing":false,"scratch":false,"expected":{"quote":"fixed","step":"none","close":"metadata"}},
+ {"id":"initial funded","phase":0,"coveragePending":false,"funded":true,"closing":false,"scratch":false,"expected":{"quote":"fixed","step":"normal","close":"metadata"}},
+ {"id":"coverage denied","phase":5,"coveragePending":true,"funded":false,"closing":false,"scratch":true,"expected":{"quote":"coverage","step":"none","close":"coverage"}},
+ {"id":"coverage funded","phase":5,"coveragePending":true,"funded":true,"closing":false,"scratch":true,"expected":{"quote":"coverage","step":"coverage","close":"coverage"}},
+ {"id":"coverage completed","phase":5,"coveragePending":false,"funded":true,"closing":false,"scratch":false,"expected":{"quote":"fixed","step":"normal","close":"metadata"}},
+ {"id":"cancel with retained scratch","phase":5,"coveragePending":true,"funded":true,"closing":true,"scratch":true,"expected":{"quote":"coverage","step":"none","close":"coverage"}},
+ {"id":"cancel after scratch close","phase":5,"coveragePending":true,"funded":true,"closing":true,"scratch":false,"expected":{"quote":"coverage","step":"none","close":"metadata"}},
+ {"id":"terminal","phase":6,"coveragePending":false,"funded":true,"closing":false,"scratch":false,"expected":{"quote":"fixed","step":"none","close":"metadata"}}
+]

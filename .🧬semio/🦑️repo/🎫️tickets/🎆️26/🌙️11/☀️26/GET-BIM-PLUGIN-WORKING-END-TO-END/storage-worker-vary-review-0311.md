@@ -1,0 +1,7 @@
+# Accept-Encoding variation review
+
+Keep the conservative `Vary` refusal. The compact host compresses eligible assets and advertises `Vary: Accept-Encoding`. The worker reconstructs its cache entry from the bytes returned by `Response.arrayBuffer()`, omits Content-Encoding and records the reconstructed byte length. The existing adapter tests do not establish browser transport decoding for an actual compressed response.
+
+More decisively, the release format cannot validate a full independent per-asset SHA-256: `site/release.mjs` stores only the first 16 hexadecimal characters for large-file digests, and `storage-worker.ts` compares only the first eight digest bytes. Other immutable tree files have no per-file digest in the worker's release data. A full digest of the release descriptor does not supply full file digests. Accordingly the requested full-digest condition is not established, even though a truncated digest is checked for large assets. Treating a normalized Accept-Encoding-only Vary as safe would widen caching beyond the evidence available for these responses.
+
+A future exception needs an authenticated full per-file digest covering the decoded representation and a real-browser compressed-response test that verifies representation bytes, headers, cache behavior and failed verification. The existing rule continues to bypass all Vary responses, conditional requests and partial fills; no source or Pages deployment was changed in this review.

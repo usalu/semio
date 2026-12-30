@@ -7,4 +7,4 @@ export interface ChangeWidth {
   newWidth: number;
 }
 
-export const parseChangeWidth: NormWireReader<ChangeWidth> = normWireObject<ChangeWidth>({ newWidth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeWidth: NormWireReader<ChangeWidth> = normWireObject<ChangeWidth>({ newWidth: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

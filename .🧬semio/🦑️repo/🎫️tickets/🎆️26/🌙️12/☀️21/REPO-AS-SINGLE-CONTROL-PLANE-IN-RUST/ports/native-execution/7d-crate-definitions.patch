@@ -1,0 +1,660 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs	2026-12-23 09:42:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs	2026-12-23 09:42:49
+@@ -1125,6 +1125,31 @@
+     }
+ 
+     #[test]
++    fn the_native_producer_gives_cargo_owners_the_definitions_typescript_infers() {
++        let data: Value = serde_json::from_str(include_str!("🧪️tests/declared-crate.json")).unwrap();
++        let sandbox = Sandbox::create();
++        for (path, content) in data["workspace"].as_object().unwrap() {
++            let path = sandbox.0.join(path);
++            fs::create_dir_all(path.parent().unwrap()).unwrap();
++            fs::write(path, content.as_str().map_or_else(|| content.to_string(), str::to_owned)).unwrap();
++        }
++        let (_, members, workspace, _) = RegistryAuthority::capture_declared(&sandbox.0, None, &|| false).unwrap();
++        let (_, contracts) = generator_contracts(&workspace, &|| false).unwrap();
++        let mut world = World::new(&sandbox.0, &workspace, &members, &contracts);
++        for case in data["cases"].as_array().unwrap() {
++            let (name, owner) = (case["name"].as_str().unwrap(), case["owner"].as_str().unwrap());
++            world.load(owner, &|| false).unwrap_or_else(|reason| panic!("{name}: {reason}"));
++            let neutral = &world.built[owner].staged["targets"][case["target"].as_str().unwrap()];
++            let kept: serde_json::Map<String, Value> = data["compared"].as_array().unwrap().iter().filter_map(|key| key.as_str())
++                .filter_map(|key| neutral.get(key).map(|value| (key.to_owned(), value.clone()))).collect();
++            let definition = Value::Object(kept).to_string().replace(sandbox.0.to_str().unwrap(), "{root}");
++            assert_eq!(serde_json::from_str::<Value>(&definition).unwrap(), case["expected"], "{name}");
++            let refused = ["nativeOwnerCommand", "ownerArguments"].into_iter().find(|key| !neutral["execution"][*key].is_null());
++            assert_eq!(refused, case["refused"].as_str(), "{name}");
++        }
++    }
++
++    #[test]
+     fn a_direct_run_executes_the_definitions_typescript_infers_and_rechecks_what_it_read() {
+         let data: Value = serde_json::from_str(include_str!("🧪️tests/declared-run.json")).unwrap();
+         for case in data["cases"].as_array().unwrap() {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-crate.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-crate.json	2026-12-23 09:42:49
+@@ -0,0 +1,561 @@
++{
++ "version": 1,
++ "library": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library",
++ "compared": [
++  "execution",
++  "cache",
++  "continuous",
++  "dependsOn",
++  "inputs",
++  "configurations",
++  "defaultConfiguration",
++  "metadata",
++  "outputs",
++  "parallelism"
++ ],
++ "workspace": {
++  "Cargo.toml": "[workspace]\nmembers = [\"crates/app\", \"crates/lib\", \"crates/tool\"]\nresolver = \"2\"\n",
++  "Cargo.lock": "version = 4\n\n[[package]]\nname = \"app\"\nversion = \"0.0.0\"\ndependencies = [\"lib\"]\n\n[[package]]\nname = \"lib\"\nversion = \"0.0.0\"\n\n[[package]]\nname = \"tool\"\nversion = \"0.0.0\"\n",
++  "📋️build-owners.json": {
++   "version": 1,
++   "owners": [
++    {
++     "name": "app",
++     "root": "crates/app",
++     "manifest": "crates/app/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "lib",
++     "root": "crates/lib",
++     "manifest": "crates/lib/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "tool",
++     "root": "crates/tool",
++     "manifest": "crates/tool/📋️project.json",
++     "packages": []
++    }
++   ],
++   "catalogProviders": []
++  },
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": {
++   "generatorContracts": {}
++  },
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts": "export {};\n",
++  "made-up/🏃️process/🧪️testing/🦀️cargo/🟦️.ts": "export const held=true;\n",
++  "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[dependencies]\nlib = { path = \"../lib\" }\n",
++  "crates/app/src/lib.rs": "pub fn app() {}\n",
++  "crates/app/📋️project.json": {
++   "name": "app",
++   "targets": {}
++  },
++  "crates/lib/Cargo.toml": "[package]\nname = \"lib\"\nversion = \"0.0.0\"\nedition = \"2021\"\n",
++  "crates/lib/src/lib.rs": "pub fn lib() {}\n",
++  "crates/lib/📋️project.json": {
++   "name": "lib",
++   "targets": {
++    "check": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "crates/lib",
++      "command": "repo ./📜️script.ts check"
++     }
++    }
++   }
++  },
++  "crates/tool/Cargo.toml": "[package]\nname = \"tool\"\nversion = \"0.0.0\"\nedition = \"2021\"\n",
++  "crates/tool/src/lib.rs": "pub fn tool() {}\n",
++  "crates/tool/📋️project.json": {
++   "name": "tool",
++   "targets": {
++    "test": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "crates/tool",
++      "command": "repo ./📜️script.ts test"
++     }
++    }
++   }
++  },
++  "crates/lib/📜️script.ts": "export {};\n",
++  "crates/tool/📜️script.ts": "import {held} from \"../../made-up/🏃️process/🧪️testing/🦀️cargo/🟦️.ts\";\nexport const used=held;\n"
++ },
++ "cases": [
++  {
++   "name": "leafBuild",
++   "owner": "app",
++   "target": "build",
++   "refused": "nativeOwnerCommand",
++   "expected": {
++    "execution": {
++     "kind": "command",
++     "cwd": ".",
++     "command": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" native owner-command --manifest \"crates/app/Cargo.toml\" --cwd \".\" -- \"repo\" \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" \"native\" \"cargo\" \"build\" \"--manifest\" \"crates/app/Cargo.toml\"",
++     "ownerArguments": true,
++     "nativeOwnerCommand": {
++      "kind": "native-owner-command",
++      "manifest": "crates/app/Cargo.toml",
++      "workingDirectory": ".",
++      "program": "repo",
++      "arguments": [
++       "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts",
++       "native",
++       "cargo",
++       "build",
++       "--manifest",
++       "crates/app/Cargo.toml"
++      ]
++     }
++    },
++    "cache": false,
++    "dependsOn": [],
++    "inputs": [
++     "nativeSources",
++     "^nativeSources",
++     "commandSources0",
++     "{workspaceRoot}/.config/nextest.toml",
++     {
++      "env": "SEMIO_BUILD_MODE"
++     },
++     "commandSources1",
++     {
++      "env": "SEMIO_CARGO_LOCK_ba22b2b46cfac8ceece7a0b513202e356e7088d818f9264dc4935e8f80908274"
++     }
++    ],
++    "configurations": {
++     "prototype": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "prototype"
++       }
++      }
++     },
++     "release": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "release"
++       }
++      }
++     }
++    },
++    "defaultConfiguration": "prototype",
++    "metadata": {
++     "semio": {
++      "execution": {
++       "version": 1,
++       "kind": "native",
++       "scope": "production"
++      },
++      "buildMode": {
++       "modes": [
++        "prototype",
++        "release"
++       ]
++      },
++      "cache": {
++       "version": 1,
++       "class": "side-effecting",
++       "reason": "mutates-workspace"
++      }
++     }
++    },
++    "outputs": []
++   }
++  },
++  {
++   "name": "leafCheck",
++   "owner": "app",
++   "target": "check",
++   "refused": "nativeOwnerCommand",
++   "expected": {
++    "execution": {
++     "kind": "command",
++     "cwd": ".",
++     "command": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" native owner-command --manifest \"crates/app/Cargo.toml\" --cwd \".\" -- \"repo\" \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" \"native\" \"cargo\" \"check\" \"--manifest\" \"crates/app/Cargo.toml\"",
++     "ownerArguments": true,
++     "nativeOwnerCommand": {
++      "kind": "native-owner-command",
++      "manifest": "crates/app/Cargo.toml",
++      "workingDirectory": ".",
++      "program": "repo",
++      "arguments": [
++       "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts",
++       "native",
++       "cargo",
++       "check",
++       "--manifest",
++       "crates/app/Cargo.toml"
++      ]
++     }
++    },
++    "cache": true,
++    "inputs": [
++     "nativeSources",
++     "^nativeSources",
++     "commandSources0",
++     "{workspaceRoot}/.config/nextest.toml",
++     {
++      "env": "SEMIO_BUILD_MODE"
++     },
++     "commandSources1",
++     {
++      "env": "SEMIO_CARGO_LOCK_ba22b2b46cfac8ceece7a0b513202e356e7088d818f9264dc4935e8f80908274"
++     }
++    ],
++    "configurations": {
++     "prototype": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "prototype"
++       }
++      }
++     },
++     "release": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "release"
++       }
++      }
++     }
++    },
++    "defaultConfiguration": "prototype",
++    "metadata": {
++     "semio": {
++      "execution": {
++       "version": 1,
++       "kind": "native",
++       "scope": "production"
++      },
++      "buildMode": {
++       "modes": [
++        "prototype",
++        "release"
++       ]
++      },
++      "cache": {
++       "version": 1,
++       "class": "deterministic",
++       "reason": "check-without-outputs"
++      }
++     }
++    },
++    "outputs": [],
++    "parallelism": false
++   }
++  },
++  {
++   "name": "leafTest",
++   "owner": "app",
++   "target": "test",
++   "refused": "nativeOwnerCommand",
++   "expected": {
++    "execution": {
++     "kind": "command",
++     "cwd": ".",
++     "command": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" native owner-command --manifest \"crates/app/Cargo.toml\" --cwd \".\" -- \"repo\" \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" \"native\" \"cargo\" \"test\" \"--manifest\" \"crates/app/Cargo.toml\"",
++     "ownerArguments": true,
++     "nativeOwnerCommand": {
++      "kind": "native-owner-command",
++      "manifest": "crates/app/Cargo.toml",
++      "workingDirectory": ".",
++      "program": "repo",
++      "arguments": [
++       "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts",
++       "native",
++       "cargo",
++       "test",
++       "--manifest",
++       "crates/app/Cargo.toml"
++      ]
++     }
++    },
++    "cache": true,
++    "dependsOn": [],
++    "inputs": [
++     "nativeTestSources",
++     "^nativeTestSources",
++     "commandSources0",
++     "{workspaceRoot}/.config/nextest.toml",
++     {
++      "env": "SEMIO_TEST_LEVEL"
++     },
++     {
++      "env": "SEMIO_TEST_BUDGET_MS"
++     },
++     {
++      "env": "SEMIO_BUILD_BUDGET_MS"
++     },
++     {
++      "env": "SEMIO_BUILD_MODE"
++     },
++     "commandSources1",
++     {
++      "env": "SEMIO_CARGO_LOCK_ba22b2b46cfac8ceece7a0b513202e356e7088d818f9264dc4935e8f80908274"
++     }
++    ],
++    "configurations": {
++     "prototype": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "prototype"
++       }
++      }
++     },
++     "release": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "release"
++       }
++      }
++     }
++    },
++    "defaultConfiguration": "prototype",
++    "metadata": {
++     "semio": {
++      "execution": {
++       "version": 1,
++       "kind": "native",
++       "scope": "test"
++      },
++      "buildMode": {
++       "modes": [
++        "prototype",
++        "release"
++       ]
++      },
++      "cache": {
++       "version": 1,
++       "class": "deterministic",
++       "reason": "check-without-outputs"
++      }
++     }
++    },
++    "outputs": [],
++    "parallelism": false
++   }
++  },
++  {
++   "name": "leafOfADependency",
++   "owner": "lib",
++   "target": "build",
++   "refused": "nativeOwnerCommand",
++   "expected": {
++    "execution": {
++     "kind": "command",
++     "cwd": ".",
++     "command": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" native owner-command --manifest \"crates/lib/Cargo.toml\" --cwd \".\" -- \"repo\" \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" \"native\" \"cargo\" \"build\" \"--manifest\" \"crates/lib/Cargo.toml\"",
++     "ownerArguments": true,
++     "nativeOwnerCommand": {
++      "kind": "native-owner-command",
++      "manifest": "crates/lib/Cargo.toml",
++      "workingDirectory": ".",
++      "program": "repo",
++      "arguments": [
++       "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts",
++       "native",
++       "cargo",
++       "build",
++       "--manifest",
++       "crates/lib/Cargo.toml"
++      ]
++     }
++    },
++    "cache": false,
++    "dependsOn": [],
++    "inputs": [
++     "nativeSources",
++     "^nativeSources",
++     "commandSources0",
++     "{workspaceRoot}/.config/nextest.toml",
++     {
++      "env": "SEMIO_BUILD_MODE"
++     },
++     "commandSources1",
++     {
++      "env": "SEMIO_CARGO_LOCK_6f9911c9fac1ee4d075abc7fa1c2b697be7c3c2dc3cad37164c4754eba813df1"
++     }
++    ],
++    "configurations": {
++     "prototype": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "prototype"
++       }
++      }
++     },
++     "release": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "release"
++       }
++      }
++     }
++    },
++    "defaultConfiguration": "prototype",
++    "metadata": {
++     "semio": {
++      "execution": {
++       "version": 1,
++       "kind": "native",
++       "scope": "production"
++      },
++      "buildMode": {
++       "modes": [
++        "prototype",
++        "release"
++       ]
++      },
++      "cache": {
++       "version": 1,
++       "class": "side-effecting",
++       "reason": "mutates-workspace"
++      }
++     }
++    },
++    "outputs": []
++   }
++  },
++  {
++   "name": "declaredCheckWithoutADriver",
++   "owner": "lib",
++   "target": "check",
++   "refused": null,
++   "expected": {
++    "execution": {
++     "kind": "command",
++     "cwd": "crates/lib",
++     "command": "repo ./📜️script.ts check"
++    },
++    "cache": true,
++    "inputs": [
++     "nativeSources",
++     "^nativeSources",
++     "commandSources2",
++     "commandSources1",
++     {
++      "env": "SEMIO_CARGO_LOCK_6f9911c9fac1ee4d075abc7fa1c2b697be7c3c2dc3cad37164c4754eba813df1"
++     },
++     {
++      "env": "SEMIO_BUILD_MODE"
++     }
++    ],
++    "configurations": {
++     "prototype": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "prototype"
++       }
++      }
++     },
++     "release": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "release"
++       }
++      }
++     }
++    },
++    "defaultConfiguration": "prototype",
++    "metadata": {
++     "semio": {
++      "cache": {
++       "version": 1,
++       "class": "deterministic",
++       "reason": "check-without-outputs"
++      },
++      "buildMode": {
++       "modes": [
++        "prototype",
++        "release"
++       ]
++      }
++     }
++    },
++    "outputs": []
++   }
++  },
++  {
++   "name": "declaredTestReachingCargo",
++   "owner": "tool",
++   "target": "test",
++   "refused": "nativeOwnerCommand",
++   "expected": {
++    "execution": {
++     "kind": "command",
++     "cwd": ".",
++     "command": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" native owner-command --manifest \"crates/tool/Cargo.toml\" --cwd \"crates/tool\" -- \"repo\" \"./📜️script.ts\" \"test\"",
++     "ownerArguments": true,
++     "nativeOwnerCommand": {
++      "kind": "native-owner-command",
++      "manifest": "crates/tool/Cargo.toml",
++      "workingDirectory": "crates/tool",
++      "program": "repo",
++      "arguments": [
++       "./📜️script.ts",
++       "test"
++      ]
++     }
++    },
++    "cache": true,
++    "dependsOn": [],
++    "inputs": [
++     "nativeTestSources",
++     "^nativeTestSources",
++     "commandSources2",
++     "{workspaceRoot}/.config/nextest.toml",
++     {
++      "env": "SEMIO_TEST_LEVEL"
++     },
++     {
++      "env": "SEMIO_TEST_BUDGET_MS"
++     },
++     {
++      "env": "SEMIO_BUILD_BUDGET_MS"
++     },
++     "commandSources1",
++     {
++      "env": "SEMIO_CARGO_LOCK_177dd13dd191d4f53c9e294211af93bc079b8c96e629f132aa5c346939c9d5ef"
++     },
++     {
++      "env": "SEMIO_BUILD_MODE"
++     }
++    ],
++    "configurations": {
++     "prototype": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "prototype"
++       }
++      }
++     },
++     "release": {
++      "execution": {
++       "env": {
++        "SEMIO_BUILD_MODE": "release"
++       }
++      }
++     }
++    },
++    "defaultConfiguration": "prototype",
++    "metadata": {
++     "semio": {
++      "cache": {
++       "version": 1,
++       "class": "deterministic",
++       "reason": "check-without-outputs"
++      },
++      "buildMode": {
++       "modes": [
++        "prototype",
++        "release"
++       ]
++      }
++     }
++    },
++    "outputs": []
++   }
++  }
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-crate.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-crate.test.ts	2026-12-23 09:42:49
+@@ -0,0 +1,59 @@
++/** 🦀️ Holds the definitions the native producer gives the targets of Cargo owners against the ones TypeScript's own inference gives the same declarations. */
++import {test,expect} from "bun:test";
++import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import data from "./declared-crate.json" with {type:"json"};
++import {neutralBuildTargetV1} from "../../../../📚️library/🏗️build/🕸️graph/📜️contract/🟦️.ts";
++import {createScriptInputCache} from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs";
++import * as assembly from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs";
++import * as coordinates from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/📍️coordinates/🟨️.mjs";
++import * as stamps from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🟨️.mjs";
++import * as bootstrap from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🟨️.mjs";
++import * as sourceAnalyses from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🧬️source-analyses/🟨️.mjs";
++import * as nativeManifests from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🦀️native-manifests/🟨️.mjs";
++import * as scriptInputs from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs";
++import * as generatorOutputs from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🏭️generator-outputs/🟨️.mjs";
++import * as targetPolicy from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🎯️target-policy/🟨️.mjs";
++import * as componentTargets from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs";
++import {withBuildGraphStagingV1} from "../../../../📚️library/🏗️build/📥️inputs/💾️storage/🟨️.mjs";
++import {captureCargoLockInventoryV1} from "../../../../📚️library/🏗️build/📥️inputs/📋️data/📥️load/🟨️.mjs";
++import {sha256HexV1} from "../../../../📚️library/🏗️build/🧂️text-bytes/🟨️.mjs";
++
++type Row=Record<string,any>;
++const files=data.workspace as unknown as Record<string,any>;
++const refusal=(execution:Row)=>["nativeOwnerCommand","ownerArguments"].find(key=>execution[key]!==undefined&&execution[key]!==null)??null;
++
++/** 🧫️ Infers one owner inside a made-up workspace: the inference reads the library from that workspace, and the lock contract is digested but not published. */
++async function inferred(root:string,owner:string):Promise<Row>{
++ await bootstrap.libraryBootstrap;
++ const loaded={...(bootstrap as any).loaded,cargoLockInput:(manifest:string,workspace:string)=>({env:`SEMIO_CARGO_LOCK_${sha256HexV1(captureCargoLockInventoryV1({version:1,manifest},workspace).text)}`})};
++ const registry=(library:string,lock:Row)=>({coordinates:{...coordinates,LIBRARY_ROOT:library},stamps,bootstrap:{libraryBootstrap:bootstrap.libraryBootstrap,loaded:lock},nativeManifests,scriptInputs,sourceAnalyses,generatorOutputs,targetPolicy,componentTargets});
++ const held=(coordinates as any).LIBRARY_ROOT as string;
++ try{
++  for(const part of [assembly,componentTargets] as any[])part.wire?.(registry(join(root,data.library),loaded));
++  const project=files[`crates/${owner}/📋️project.json`];
++  return await withBuildGraphStagingV1({root:join(root,".staging")},()=>(assembly as any).projectWithDefaults(structuredClone(project),`crates/${owner}`,join(root,"crates",owner),root,{},new Map(),undefined,createScriptInputCache({workspaceRoot:root}),undefined,"hash"));
++ }finally{
++  for(const part of [assembly,componentTargets] as any[])part.wire?.(registry(held,(bootstrap as any).loaded));
++ }
++}
++
++test("TypeScript gives Cargo owners the definitions the native producer has to give them",async()=>{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"declared-crate-")));
++ try{
++  for(const[path,content]of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),typeof content==="string"?content:JSON.stringify(content));}
++  const owners=new Map<string,Row>();
++  for(const row of data.cases as Row[]){
++   if(!owners.has(row.owner))owners.set(row.owner,await inferred(root,row.owner));
++   const found=owners.get(row.owner)!,manifest=Bun.TOML.parse(readFileSync(join(root,"crates",row.owner,"Cargo.toml"),"utf8")) as Row;
++   for(const leaf of ["build","check","test"])expect(Object.keys(found.targets).includes(leaf),row.name).toBe(manifest.package!==undefined);
++   const neutral=neutralBuildTargetV1(found.targets[row.target]) as Row;
++   const definition=JSON.parse(JSON.stringify(Object.fromEntries(data.compared.filter(key=>neutral[key]!==undefined).map(key=>[key,neutral[key]]))).replaceAll(root,"{root}"));
++   if(process.env.SEMIO_FILL_CASES)row.expected=definition;
++   else expect(definition,row.name).toEqual(row.expected);
++   expect(refusal(neutral.execution),row.name).toBe(row.refused);
++  }
++  if(process.env.SEMIO_FILL_CASES)writeFileSync(process.env.SEMIO_FILL_CASES,JSON.stringify(data,null,1)+"\n");
++ }finally{rmSync(root,{recursive:true,force:true});}
++},120000);

@@ -1,0 +1,13 @@
+# Release storage and admission follow-up
+
+Read-only observation 2026-12-28: `df -h` shows `/` and `/Volumes/SemioBuild` each with 12 GiB available. `diskutil list` identifies both as volumes in the same internal APFS container disk3, so SemioBuild is not independent free capacity. The mounted image volumes at `.cache/b/p/m` and `~/.l/3f08/x/p/m` also report 12 GiB available; the other image mounts have at most 7.1 GiB. `/Volumes/semio-store` is an NFS mount with 42 GiB reported available; neither APFS clone behavior nor compiler backing and custody on NFS has been established. It is not a validated alternate release store.
+
+The supported narrow component entry point is `repo components describe nest --profile release --facet browser --snapshot-sources`; the CLI also accepts `--snapshot-root <absolute-path>` for an existing managed snapshot. A previously completed release for cut `56bdf373d8dc8e07ac4b0843bba1726ed524b2e3b9e020cef99c0cf8a533def4` is recorded in `📝️release-handoff-audit-1226.md`, with successful report `/Volumes/SemioBuild/state/b/r/m/components/runs/wHBCfev/r/report.md`. That record alone does not establish freshness for the current source, and the stock local-site producer checks live source provenance. No supported adoption of a ready generation for changed source was verified.
+
+The existing `📝️storage-placement-investigation.md` documents that `SEMIO_LAND_CACHE` changes future capture placement but the capture guard samples both workspace and destination and uses the smaller headroom; moving only the destination cannot solve the workspace floor. The component stage uses the machine compiler store and local admission even when work is offloaded. No new build, cache deletion, source change, or store write was attempted in this investigation. Recheck actual host headroom and exact provenance before admission; the previously observed approximately 24.5 GB release floor exceeds current 12 GiB free.
+
+## Fresh admission observation, 2026-12-28 04:41 UTC
+
+`repo capacity status --json --summary` reported 8,765,341,696 bytes free, disk level hard, memory headroom -2005 MB and five waiting requests. `repo leases status` still showed cargo PID 93574 waiting behind queue order and PID 49512 waiting for memory; these are not compiler outcomes. No release build was started.
+
+`repo fleet status --section=hosts` listed m12 as free but also flagged it receive-only and unsealed, with no execution record and 15,115,161,600 bytes free. The other live executors reported refusing headroom; `repo fleet why-not-ready` failed because the fleet store could not be read. The free host observation therefore does not establish a supported release worker. No cleanup or cache mutation was attempted.

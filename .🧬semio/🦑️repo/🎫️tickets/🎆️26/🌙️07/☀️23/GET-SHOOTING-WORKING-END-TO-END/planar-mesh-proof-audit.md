@@ -1,0 +1,9 @@
+# Planar mesh proof audit
+
+The render mesh certificate must establish outward oriented coverage of each authored convex face, with interior edges paired in opposite directions and a single complete directed partition of every authored boundary edge. Projected vertices must lie within the face; reject ambiguous face or edge association, degenerate triangles, nonfinite coordinates, crossings, T-junctions, gaps, duplicated coverage and overlaps. Equal total area alone cannot prove coverage.
+
+Float32 rounding must be bounded by the actual attribute representation; a proximity tolerance alone can accept boundary damage. Canonicalize subdivision points against the authored shared edge once, consistently on both incident faces, preserving interval order and rejecting ambiguous nearby features. Exact snapped geometry must feed cutting, rather than only the certificate. Account for source vertex correspondence and interpolation of render attributes.
+
+The integration path is `host-ports/🟦️.tsx` place and acquireIconCuts, then `solid-cut/🧩️placed/🟦️.ts` operandBounds and collectSolid. This path handles visible meshes, material groups, draw ranges, mirrored placement and analytic attachment frames. It rejects deformation, instancing and skinning for exact boxes. Reconstruction converts positions to Float32 and removes analytic metadata after the ordered cuts.
+
+Independent cases: decimal oblique wedge and tetrahedron, mirrored placement, different valid shared-edge subdivisions, edge T-junction, reversed face, duplicates and equal-area missing regions, a boundary displacement exceeding the representational error, very close distinct edges, nonfinite and degenerate points, hidden or truncated material groups, and actual GLB subject and cutter end-to-end rendering. Include normalized or non-Float32 attributes if supported, otherwise fail closed.

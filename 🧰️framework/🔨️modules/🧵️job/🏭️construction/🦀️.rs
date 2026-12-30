@@ -234,8 +234,8 @@ fn construction_metadata(cx:&mut StepContext<'_>,bytes:usize,items:usize)->Resul
 /// 🧾️ Quotes the control charged outside the constructor's own claim in one settled turn: the Source binding, then release of the Source outcome and child and the reset (items, copy bytes and fuel).
 pub fn original_construction_settle_overhead()->(usize,usize,u64){
  let release=std::mem::size_of::<Option<super::OriginalNativeReceivingOutcome>>()+std::mem::size_of::<Option<Result<RetainedCloneProgress,super::OriginalReceivingPrimary>>>()+std::mem::size_of::<Option<semio_framework_value_native_owned::native_decoding::OriginalEffectAuthority<ConstructionProducer>>>()+std::mem::size_of::<bool>()+std::mem::size_of::<Option<InterruptedConstruction>>();
- let copy=std::mem::size_of::<Option<super::OriginalSourceBinding>>()+release+std::mem::size_of::<bool>();
- (5,copy,5)
+ let copy=2*std::mem::size_of::<Option<super::OriginalSourceBinding>>()+release+std::mem::size_of::<bool>();
+ (6,copy,6)
 }
 /// 🧾️ The construction actions one nested receiving level acknowledges inside an open receiving scope: binding its Source, placing its acknowledgement producer and acknowledging its resident success, each one item of the native receiving frame.
 pub const ORIGINAL_RECEIVING_ACKNOWLEDGEMENT_ACTIONS:usize=3;
@@ -435,7 +435,13 @@ fn settle_original_construction<O>(context:&mut StepContext<'_>,admission:&mut O
         })?;
         if admission.deadline==Some(InterruptedConstruction::SettleCandidate){return Ok(false)}
         match status{
-            OriginalConstructionStatus::Ready=>{if !admission.reset_step(context)?{return Ok(false)}if output.is_some(){return Ok(true)}committed=false}
+            OriginalConstructionStatus::Ready=>{
+                if output.is_none()||admission.binding.is_none()||!admission.complete{return Err(ValueError::invariant("settled construction lost its candidate or Source").into())}
+                if admission.authority.is_some()||admission.source.is_some()||admission.child.is_some()||admission.recovery.is_some()||admission.deadline.is_some()||admission.failed_taken||!admission.frame.has_no_retained_custody(){return Err(ValueError::invariant("settled construction retains unfinished authority").into())}
+                let bytes=std::mem::size_of::<bool>()+std::mem::size_of_val(&admission.binding);
+                if !construction_metadata(context,bytes,2)?{return Ok(false)}
+                admission.complete=false;admission.binding=None;return Ok(true)
+            }
             OriginalConstructionStatus::Failed=>return Err(admission.failure_refusal(&format!("{} quoting {demand:?}",std::any::type_name::<O>())).into()),
             OriginalConstructionStatus::Pending=>if context.fuel_remaining()==fuel{return Ok(false)},
         }

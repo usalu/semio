@@ -1,0 +1,7 @@
+# GAEB X86 source-preserving revision
+
+`reviseOrder` changes the contract number, contract date, and supplied address fields through the ranges of existing standard GAEB elements. The source retains its encoding, byte order mark, namespace declarations, independent terms, comments, and priced bill of quantities. A revised contract date carries forward its original timezone, when present.
+
+The client name retains its original lines. The contractor name can be changed when one existing line contains the full name and the new name fits that line. A flattened contractor name spanning multiple lines has no unambiguous mapping back to the original fields. The revision rejects signed orders, duplicate fields, and changes to fields with inline XML markup or attributes beyond namespace declarations. Unchanged markup and name lines are carried forward.
+
+The language-neutral fixture specifies both the exact lexical edits and the expected metadata. Tests check the full bytes and compare the preserved quantities and contract terms through the independent fast-xml-parser reader. The baseline and revised fixture orders both validate through libxml2 against the official GAEB DA XML 3.4 DA86 schema. The focused run passed six tests. A combined run covering GAEB order writing, order exchange, preservation, and XML transport passed 32 tests. Both changed TypeScript modules passed local TypeScript checking.

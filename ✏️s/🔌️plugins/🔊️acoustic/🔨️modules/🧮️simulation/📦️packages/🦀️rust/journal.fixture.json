@@ -1,0 +1,270 @@
+{
+  "initialScene": {
+    "room": {
+      "width": 10,
+      "depth": 8,
+      "height": 3,
+      "boundaries": {
+        "left": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "right": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "front": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "back": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "floor": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ],
+        "ceiling": [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      },
+      "temperature": 20,
+      "relativeHumidity": 50,
+      "airAbsorption": false
+    },
+    "sources": [
+      {
+        "id": "source-1",
+        "position": {
+          "x": 2,
+          "y": 4,
+          "z": 1.5
+        },
+        "power": 1,
+        "heading": 0,
+        "directivity": "omni"
+      }
+    ],
+    "receivers": [
+      {
+        "id": "receiver-1",
+        "heading": 0,
+        "position": {
+          "x": 6,
+          "y": 4,
+          "z": 1.5
+        }
+      }
+    ]
+  },
+  "initialRevision": 0,
+  "steps": [
+    {
+      "command": {
+        "expectedRevision": 0,
+        "change": {
+          "type": "setAbsorption",
+          "boundary": "left",
+          "coefficients": [
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6
+          ]
+        }
+      },
+      "event": {
+        "revision": 1,
+        "change": {
+          "type": "setAbsorption",
+          "boundary": "left",
+          "coefficients": [
+            0.1,
+            0.2,
+            0.3,
+            0.4,
+            0.5,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "command": {
+        "expectedRevision": 1,
+        "change": {
+          "type": "addSource",
+          "source": {
+            "id": "speaker-2",
+            "position": {
+              "x": 3,
+              "y": 3,
+              "z": 1
+            },
+            "power": 2,
+            "heading": 0,
+            "directivity": "omni"
+          }
+        }
+      },
+      "event": {
+        "revision": 2,
+        "change": {
+          "type": "addSource",
+          "source": {
+            "id": "speaker-2",
+            "position": {
+              "x": 3,
+              "y": 3,
+              "z": 1
+            },
+            "power": 2,
+            "heading": 0,
+            "directivity": "omni"
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "expectedRevision": 2,
+        "change": {
+          "type": "moveReceiver",
+          "id": "receiver-1",
+          "position": {
+            "x": 7,
+            "y": 5,
+            "z": 1.5
+          }
+        }
+      },
+      "event": {
+        "revision": 3,
+        "change": {
+          "type": "moveReceiver",
+          "id": "receiver-1",
+          "position": {
+            "x": 7,
+            "y": 5,
+            "z": 1.5
+          }
+        }
+      }
+    },
+    {
+      "command": {
+        "expectedRevision": 3,
+        "change": {
+          "type": "setTemperature",
+          "temperature": 30
+        }
+      },
+      "event": {
+        "revision": 4,
+        "change": {
+          "type": "setTemperature",
+          "temperature": 30
+        }
+      }
+    },
+    {
+      "command": {
+        "expectedRevision": 4,
+        "change": {
+          "type": "setReceiverHeading",
+          "id": "receiver-1",
+          "heading": 90
+        }
+      },
+      "event": {
+        "revision": 5,
+        "change": {
+          "type": "setReceiverHeading",
+          "id": "receiver-1",
+          "heading": 90
+        }
+      }
+    },
+    {
+      "command": {
+        "expectedRevision": 5,
+        "change": {
+          "type": "setSourceDirectivity",
+          "id": "source-1",
+          "heading": 90,
+          "directivity": "cardioid"
+        }
+      },
+      "event": {
+        "revision": 6,
+        "change": {
+          "type": "setSourceDirectivity",
+          "id": "source-1",
+          "heading": 90,
+          "directivity": "cardioid"
+        }
+      }
+    },
+    {
+      "command": {
+        "expectedRevision": 6,
+        "change": {
+          "type": "setAirAbsorption",
+          "relativeHumidity": 60,
+          "airAbsorption": true
+        }
+      },
+      "event": {
+        "revision": 7,
+        "change": {
+          "type": "setAirAbsorption",
+          "relativeHumidity": 60,
+          "airAbsorption": true
+        }
+      }
+    }
+  ],
+  "expected": {
+    "revision": 7,
+    "sourceCount": 2,
+    "receiverPosition": {
+      "x": 7,
+      "y": 5,
+      "z": 1.5
+    },
+    "temperature": 30,
+    "receiverHeading": 90,
+    "sourceHeading": 90,
+    "sourceDirectivity": "cardioid",
+    "relativeHumidity": 60,
+    "airAbsorption": true
+  }
+}

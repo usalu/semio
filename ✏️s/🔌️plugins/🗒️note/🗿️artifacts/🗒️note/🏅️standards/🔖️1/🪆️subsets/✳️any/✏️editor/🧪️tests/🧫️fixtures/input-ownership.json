@@ -1,0 +1,72 @@
+{
+  "tools": [
+    "text",
+    "image",
+    "table",
+    "math",
+    "pencil",
+    "eraserStroke",
+    "eraserPoint"
+  ],
+  "utilities": [
+    "selectDirect",
+    "selectMarquee",
+    "pan"
+  ],
+  "cases": [
+    {
+      "name": "shared pencil in first canvas",
+      "window": "left",
+      "mode": "composite",
+      "interactive": true,
+      "utility": null,
+      "tool": "pencil",
+      "expected": "pencil"
+    },
+    {
+      "name": "shared pencil in sibling canvas",
+      "window": "right",
+      "mode": "composite",
+      "interactive": true,
+      "utility": null,
+      "tool": "pencil",
+      "expected": "pencil"
+    },
+    {
+      "name": "only the addressed local pan takes precedence",
+      "window": "left",
+      "mode": "composite",
+      "interactive": true,
+      "utility": "pan",
+      "tool": "pencil",
+      "expected": "pan"
+    },
+    {
+      "name": "navigator does not draw with the shared pencil",
+      "window": "nav",
+      "mode": "navigator",
+      "interactive": false,
+      "utility": null,
+      "tool": "pencil",
+      "expected": "selectDirect"
+    },
+    {
+      "name": "read-only canvas ignores the shared pencil",
+      "window": "left",
+      "mode": "composite",
+      "interactive": false,
+      "utility": null,
+      "tool": "pencil",
+      "expected": "selectDirect"
+    },
+    {
+      "name": "empty registers yield editable idle selection",
+      "window": "right",
+      "mode": "composite",
+      "interactive": true,
+      "utility": null,
+      "tool": null,
+      "expected": "selectDirect"
+    }
+  ]
+}

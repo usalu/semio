@@ -1,10 +1,12 @@
 /** 🧭️ Canvas navigation: wheel intents, fit bounds (checked against `three`'s box) and the camera that frames them. */
 import { expect, test } from "bun:test";
-import { Box2, Vector2 } from "three";
+import { Box2, Matrix3, Vector2 } from "three";
 import { canvasContentBoundsV1, canvasSelectedIdsV1, canvasViewMenuRowsV1, canvasWheelIntentV1 } from "../../🧭️navigation/🟦️.ts";
 import { screenToWorldLogical, zoomCameraAtScreen } from "../../📷️camera-math/🟦️.ts";
 import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
 import fixture from "../🧫️fixtures/🧭️navigation.json";
+import imageFit from "../🧫️fixtures/image-fit.json";
+import hiddenFit from "../🧫️fixtures/hidden-fit.json";
 
 for (const row of fixture.wheel) test(row.name, () => {
   const intent = canvasWheelIntentV1(row.input, row.scrolling);
@@ -40,4 +42,33 @@ test("the context menu gets the hit layer, the shown selection and the view rows
   session.setSize(640, 480, 1);
   expect(session.contextTarget(320 + 1, 240 + 21)).toEqual({ hits: [{ domain: "object", id: "b" }], selection: [{ domain: "object", ids: ["b"] }] });
   for (const [locale, label] of [["en", "Zoom to fit"], ["de-CH", "Auf Inhalt zoomen"]] as const) expect(canvasViewMenuRowsV1(locale, () => {}, false).map((row) => ("label" in row ? row.label : null))[1]).toBe(label);
+});
+
+for (const row of imageFit) test(`fits selected ${row.name} from its transformed image rectangle`, () => {
+  const [a, b, c, d, e, f] = row.matrix as [number, number, number, number, number, number];
+  const layer = { id: "photo", transform: row.matrix, image: { assetId: "photo", width: row.width, height: row.height, ...(row.crop ? { crop: row.crop } : {}) } };
+  const matrix = new Matrix3().set(a, c, e, b, d, f, 0, 0, 1);
+  const independent = new Box2().setFromPoints([[0, 0], [row.width, 0], [0, row.height], [row.width, row.height]].map(([x, y]) => new Vector2(x, y).applyMatrix3(matrix)));
+  const expected = [independent.min.x, independent.min.y, independent.max.x, independent.max.y];
+  expect(expected).toEqual(row.expected);
+  expect(canvasContentBoundsV1([layer] as never, new Set(["photo"]))).toEqual(expected);
+  const cameras: { x: number; y: number; zoom: number }[] = [];
+  const session = new JsonLayersCanvasSession(() => JSON.stringify([{ role: "meta", selectionIds: ["photo"] }, layer]), { x: 0, y: 0, zoom: 1 }, camera => cameras.push(camera));
+  session.setSize(640, 480, 1);
+  expect(session.fit("selection")).toBe(true);
+  expect(cameras.at(-1)?.x).toBeCloseTo((expected[0]! + expected[2]!) / 2);
+  expect(cameras.at(-1)?.y).toBeCloseTo((expected[1]! + expected[3]!) / 2);
+});
+
+test("fit and navigator bounds ignore hidden Draw layers", () => {
+  const { layers, expected } = hiddenFit;
+  const independent = new Box2().setFromPoints(layers.filter(layer => layer.visible !== false).flatMap(layer => layer.segments.map(segment => new Vector2(...segment.to as [number, number]))));
+  expect([independent.min.x, independent.min.y, independent.max.x, independent.max.y]).toEqual(expected);
+  expect(canvasContentBoundsV1(layers as never)).toEqual(expected);
+  expect(canvasContentBoundsV1(layers as never, new Set(["hidden"]))).toBeNull();
+  const cameras: { x: number; y: number; zoom: number }[] = [];
+  const session = new JsonLayersCanvasSession(() => JSON.stringify(layers), { x: 0, y: 0, zoom: 1 }, camera => cameras.push(camera));
+  session.setSize(640, 480, 1);
+  expect(session.fit("all")).toBe(true);
+  expect(cameras.at(-1)).toMatchObject({ x: 5, y: 5, zoom: 32 });
 });

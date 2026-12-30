@@ -1,0 +1,7 @@
+# XLSX notation and worksheet Find source recovery
+
+A corrected WASI and Darwin preflight used the native evaluator's normalized cfg strings and reached 5,543 library roots and 93,042 source records (`20261227T044917200Z-43303-8dnw03`). It identified authored XLSX notation and worksheet Find owners and a separate glTF mutations owner, alongside seven expected compiler-generated boundaries per target. The earlier quoted-cfg broad scan did not establish exact branch coverage. The updated checker and these focused reruns supersede that result.
+
+Both live XLSX callers matched g1-m11 and g1-m16. The restored owner and descendant files came from g1-m11 with verified source digests and no conflicting m16 copies (`20261227T045159754Z-73235-h9jizq`, `20261227T045331663Z-93680-7tkc49`). They include formula notation and its name table, plus worksheet Find, its matcher and view, and its unit test.
+
+Seven reachable peers and local history lacked the test's Find matching fixture. I authored neutral case, whole-cell, fragmentation, overlap, Unicode expansion and literal punctuation vectors and a bilingual worksheet engagement fixture in the expected schema. SQLite matched all 12 text vectors and both labels (`20261227T045601484Z-15616-p57gvb`). [XLSX test fixture closure](xlsx-fixture-closure.md) records the remaining fixture recoveries and the corrected zero-failure source check. This work has not run the Rust tests.

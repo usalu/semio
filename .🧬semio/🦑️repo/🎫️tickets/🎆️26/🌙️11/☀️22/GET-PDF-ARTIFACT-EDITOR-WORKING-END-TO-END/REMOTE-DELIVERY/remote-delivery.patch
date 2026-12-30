@@ -1,0 +1,949 @@
+diff --git a/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts b/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts
+--- a/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛰️backbone/🎭️artifact-actor/🟦️.ts
+@@ -7,7 +7,7 @@
+ import type { DocumentScope } from "../../📇️directory/🟦️.ts";
+ import { replicationPackCodec } from "../../🎁️packs/🟦️.ts";
+ import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, type CommandAckOutcome, commandAckOutcomeOfValueV1, commandBatchIdOfValueV1, decodeDocumentArchiveBytes, DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../🪢️wire-contracts/🟦️.ts";
+-import { parseDocumentBackboneTransportMessage, parseInboundDocumentBackboneMessage } from "../🔀️message/🟦️.ts";
++import { decodeBackboneMessage, parseDocumentBackboneTransportMessage, parseInboundDocumentBackboneMessage } from "../🔀️message/🟦️.ts";
+ import type { PersistenceBinding } from "../🔑️persistence-binding/🟦️.ts";
+ 
+ //#region 🔖️BackboneWorkerProtocol
+@@ -99,7 +99,7 @@
+ 
+ export function wireArtifactActorMsg(message: ArtifactActorMsg): unknown {
+   if (message.kind === "documentBackbone") {
+-    return { kind: "documentBackbone", message: Array.from(parseDocumentBackboneTransportMessage(message.message).message) };
++    return { kind: "documentBackbone", message: Array.from(parseShellDocumentBackboneMessage(message.message)) };
+   }
+   if (message.kind === "localMutations") {
+     return { kind: "localMutations", envelopes: encodeCausalEnvelopeBatch(message.envelopes, replicationPackCodec) };
+@@ -111,10 +111,15 @@
+   return message;
+ }
+ 
++/** 📨️ What the Shell may send on a document's backbone: its own mutations, or the receipt that it took one remote message. */
++function parseShellDocumentBackboneMessage(bytes: Uint8Array): Uint8Array {
++  return decodeBackboneMessage(bytes).kind === "ack" ? bytes.slice() : parseDocumentBackboneTransportMessage(bytes).message;
++}
++
+ export function parseArtifactActorMsg(message: Record<string, unknown>): ArtifactActorMsg {
+   if (message.kind === "documentBackbone") {
+     if (Object.keys(message).sort().join(",") !== "kind,message" || !Array.isArray(message.message) || message.message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || !message.message.every((entry) => Number.isInteger(entry) && entry >= 0 && entry <= 255)) throw new Error("backbone worker request: invalid document backbone message");
+-    return { kind: "documentBackbone", message: parseDocumentBackboneTransportMessage(Uint8Array.from(message.message as readonly number[])).message };
++    return { kind: "documentBackbone", message: parseShellDocumentBackboneMessage(Uint8Array.from(message.message as readonly number[])) };
+   }
+   if (message.kind === "localMutations" && Array.isArray(message.envelopes) && message.envelopes.every((entry) => typeof entry === "number")) {
+     return { kind: "localMutations", envelopes: decodeCausalEnvelopeBatch(message.envelopes as readonly number[], replicationPackCodec) };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+@@ -1,27 +1,49 @@
+ import { relayAtomicHubPart } from "../📦️atomic-hub-group/🟦️.ts";
+-import { parseDocumentBackboneTransportMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++import { decodeBackboneMessage, parseDocumentBackboneTransportMessage } from "../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
+ import type { ArtifactActorConfig, ArtifactActorMsg } from "../../../../🟦️";
+ import { HUB_RECONNECT_MIN_MS, noteAuthoredEnvelopeIds, localCommandRejectionV1 } from "../../../../🟦️";
+ import { DOCUMENT_ACTOR_RECOVERY_FRESH_V1 } from "../🚑️actor-recovery/🟦️.ts";
+ import type { MutationEnvelope, ExactWireMutationEnvelope } from "@semio-tech/framework-replication";
+ import { DOCUMENT_BACKBONE_RETENTION_LIMITS, encodePresencePeer } from "@semio-tech/framework-replication";
+-import { type ArtifactState, artifactRuntimeKey, artifacts, emitEvent } from "../🧾️document-state/🟦️.ts";
++import { type ArtifactState, artifactRuntimeKey, artifacts, emitEvent, post, postEvent } from "../🧾️document-state/🟦️.ts";
++import { documentBacklogsOverBoundV1, DocumentBackboneFeedV1 } from "../📬️document-feed/🟦️.ts";
+ import { CONFIG_FACETS, foldConfigFacet } from "../🗂️config-lane/🟦️.ts";
+ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+-import { closeArtifactRuntime } from "../🛑️session-teardown/🟦️.ts";
++import { abortArtifactBootstrap, artifactBootstrapFailure, closeArtifactRuntime } from "../🛑️session-teardown/🟦️.ts";
++import { dropDocumentExecutionTargetLease } from "../📥️execution-target-read/🟦️.ts";
+ import { documentBackboneAdmissionReady, rejectDocumentBackboneBootstrapAdmission, rejectDocumentBackboneCapacity, rejectLocally, rejectMutationQueueOverflow, rejectReadOnlyExecutionTarget } from "../📮️hub-outbox/🟦️.ts";
+-import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
++import { DOCUMENT_BACKBONE_HELD_BOUNDS, PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
+ import { folderBinding, setStatus } from "../🎭️actor-lifecycle/🟦️.ts";
+ import { relayMutationsToHub, sendWireFrame } from "../🛰️hub-relay/🟦️.ts";
+ import { opaqueEnvelopeFromWire, stampSession } from "../🌉️wire-bridge/🟦️.ts";
+ import { folderWorkUnacknowledged, persistFolderArchive, settleFolderArchive } from "../📁️folder/✍️write/🟦️.ts";
+ 
++function documentBacklogBytes(state: ArtifactState): number {
++  return state.documentFeed.heldBytes + state.browserActorBackboneBeforeReservation.reduce((bytes, message) => bytes + message.byteLength, 0) + (state.browserActorReservation?.retainedBackboneBytes ?? 0);
++}
++
++/** 🚨️ Ends a document whose receiver fell too far behind: it says so, lets go of everything held and stops connecting, so nothing later reaches it. */
++function failDocumentBacklog(state: ArtifactState): void {
++  state.documentFeed.end();
++  post(artifactBootstrapFailure(state, new Error(state.config.bindings.length === 0 ? "document-backbone.backlog-capacity.unlogged" : "document-backbone.backlog-capacity")));
++  abortArtifactBootstrap(state);
++  state.docAbort.abort();
++  dropDocumentExecutionTargetLease(state);
++  state.browserActorBackboneBeforeReservation = [];
++  state.socket?.close();
++}
++
++/** 📏️ Holds the worker's retained messages to their bounds after one of its documents grew. */
++function boundDocumentBacklogs(): void {
++  for (const state of documentBacklogsOverBoundV1([...artifacts.values()].map(state => [state, documentBacklogBytes(state)] as const), DOCUMENT_BACKBONE_HELD_BOUNDS)) failDocumentBacklog(state);
++}
++
+ /** 🌱️ A just-opened document's runtime state: nothing linked, nothing pending, no pair, no lease. The ONE constructor —
+  * {@link openArtifact} and every law's hand-built state go through it, so a new field is never missing from a test state.
+  * `revalidateFolder` is a no-op until {@link openArtifact} binds a folder. */
+ export function newArtifactState(config: ArtifactActorConfig, runtimeKey: string, channel: BroadcastChannel, openClientInstanceId: string): ArtifactState {
+   const hub = hubBinding(config);
+-  return {
++  const state: ArtifactState = {
+     runtimeKey,
+     config,
+     openClientInstanceId,
+@@ -36,6 +58,11 @@
+     executionTargetLease: null,
+     browserActorReservation: null,
+     browserActorBackboneBeforeReservation: [],
++    documentFeed: new DocumentBackboneFeedV1({ messages: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages, bytes: DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes }, {
++      post: (message) => postEvent(state, { kind: "documentBackbone", message }),
++      behind: () => emitEvent(state, { kind: "status", ...state.status }),
++      grew: boundDocumentBacklogs,
++    }),
+     remoteFoldedOverLocal: false,
+     link: { kind: "linked" },
+     linkShortageTimer: null,
+@@ -82,6 +109,7 @@
+     hlcCounter: 0,
+     closed: false,
+   };
++  return state;
+ }
+ 
+ export function retireArtifactBeforeReplacement(runtimeKey: string): void {
+@@ -152,6 +180,10 @@
+ export async function handleLocalMsg(state: ArtifactState, message: ArtifactActorMsg): Promise<void> {
+   switch (message.kind) {
+     case "documentBackbone": {
++      if (decodeBackboneMessage(message.message).kind === "ack") {
++        state.documentFeed.taken();
++        break;
++      }
+       if (hubBinding(state.config) !== null && !documentBackboneAdmissionReady(state)) {
+         rejectDocumentBackboneBootstrapAdmission(state, message.message.byteLength);
+         break;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/⚙️constants/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/⚙️constants/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/⚙️constants/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/⚙️constants/🟦️.ts
+@@ -3,6 +3,8 @@
+ export const workerScope = typeof self !== "undefined" && !Reflect.has(self, "document") ? self : null;
+ 
+ //#region 🔖️Constants
++/** 📬️ Most bytes of remote messages a worker holds for receivers that do not take them: per document, and for all its documents together. */
++export const DOCUMENT_BACKBONE_HELD_BOUNDS = { document: 16 * 1024 * 1024, total: 64 * 1024 * 1024 } as const;
+ /** 🛰️ Must match `framework/os/core/js/index.ts`'s `BACKBONE_ENDPOINT_PATH`. */
+ export const FOLDER_ENDPOINT_PATH = "/semio-backbone";
+ export const CANONICAL_BOOTSTRAP_FOLDER_MIRROR_PATH = `${FOLDER_ENDPOINT_PATH}/canonical-bootstrap`;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🎭️actor-lifecycle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🎭️actor-lifecycle/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🎭️actor-lifecycle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🎭️actor-lifecycle/🟦️.ts
+@@ -1,5 +1,4 @@
+ import { sameLeaseFieldsV1, sameExecutionTargetV1, parseDocumentPlanSocketGrantIntentV1, parseDocumentOpenIntentV1, parseDocumentOpenPlanV1 } from "../../../📇️directory/🧬️schema/🔏️document-open/🟦️.ts";
+-import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework-replication";
+ import type { DocumentOpenPlanV1, DocumentOpenIntentV1, DocumentExecutionTargetLeaseFieldsV1 } from "@semio-tech/framework/directory/schema";
+ import type { ArtifactActorConfig, PersistenceBinding, DocumentLinkStatusCode, DocumentSocketGrantReceiptV1, ArtifactSyncStatus, RemoteState } from "../../../../🟦️";
+ import { documentLinkTransition, documentLinkExpiresAtMs, documentLinkStatus, parseDocumentSocketGrantReceiptV1, DOCUMENT_LINK_ACCESS_REFUSED_STATUSES } from "../../../../🟦️";
+@@ -40,10 +39,9 @@
+  * admitting `Session`): before, it went to the Shell's local instance, so a document opened after edits showed only its
+  * checkpoint — every edit since the last check-in was missing on screen although the hub held it (ticket 26/09/23 C10). */
+ export function retainBackboneBeforeBrowserActor(state: ArtifactState, message: Uint8Array): void {
+-  const pending = state.browserActorBackboneBeforeReservation;
+-  const bytes = pending.reduce((total, entry) => total + entry.byteLength, 0);
+-  if (pending.length >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || message.byteLength > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - bytes) throw new Error("document browser actor: pre-reservation backbone capacity");
+-  pending.push(message);
++  if (state.documentFeed.ended) return;
++  state.browserActorBackboneBeforeReservation.push(message);
++  state.documentFeed.grew();
+ }
+ 
+ /** ⚖️ Compares one server plan against the complete locally installed execution-target fields through
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📥️execution-target-read/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📥️execution-target-read/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📥️execution-target-read/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📥️execution-target-read/🟦️.ts
+@@ -325,6 +325,7 @@
+   state.resumeToken = null;
+   state.artifactBootstrapProgress = [];
+   state.ingestedMutationIds.clear();
++  state.documentFeed.reset();
+   const unacknowledged = [...[...state.pendingBatches.values()].flat(), ...state.outbox];
+   noteAuthoredEnvelopeIds(state.ingestedMutationIds, unacknowledged.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.mutation_id ?? envelope.id));
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📬️document-feed/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📬️document-feed/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📬️document-feed/🟦️.ts
+@@ -0,0 +1,95 @@
++/** 📬️ The worker's side of handing remote document messages to the Shell: the worker keeps each one until the Shell has room for it. */
++
++export type DocumentBackboneFeedLimitsV1 = Readonly<{ messages: number; bytes: number }>;
++
++export type DocumentBackboneFeedPortsV1 = Readonly<{
++  post: (message: Uint8Array) => void;
++  behind: () => void;
++  grew: () => void;
++}>;
++
++/** 📏️ Which documents must give up their held messages: every one over its own bound, then the largest until all together fit. */
++export function documentBacklogsOverBoundV1<Document>(held: readonly (readonly [Document, number])[], bounds: Readonly<{ document: number; total: number }>): Document[] {
++  const over = held.filter(([, bytes]) => bytes > bounds.document).map(([document]) => document);
++  const rest = held.filter(([, bytes]) => bytes <= bounds.document).sort((left, right) => right[1] - left[1]);
++  for (let total = rest.reduce((sum, [, bytes]) => sum + bytes, 0), index = 0; total > bounds.total; index++) {
++    over.push(rest[index]![0]);
++    total -= rest[index]![1];
++  }
++  return over;
++}
++
++/** 🚰️ Lends the Shell at most `messages` messages or `bytes` bytes and holds the rest in arrival order. `taken` returns the oldest
++ * loan. The document is `behind` from the first held message until everything has been taken. `grew` lets the owner bound what is
++ * held: it either keeps everything or ends the feed together with the document, so no message is missing from a usable one. */
++export class DocumentBackboneFeedV1 {
++  readonly #limits: DocumentBackboneFeedLimitsV1;
++  readonly #ports: DocumentBackboneFeedPortsV1;
++  #held: Uint8Array[] = [];
++  #heldBytes = 0;
++  #lent: number[] = [];
++  #lentBytes = 0;
++  #behind = false;
++  #ended = false;
++
++  constructor(limits: DocumentBackboneFeedLimitsV1, ports: DocumentBackboneFeedPortsV1) {
++    this.#limits = limits;
++    this.#ports = ports;
++  }
++
++  get behind(): boolean { return this.#behind; }
++
++  get heldBytes(): number { return this.#heldBytes; }
++
++  get ended(): boolean { return this.#ended; }
++
++  push(message: Uint8Array): void {
++    if (this.#ended) return;
++    this.#held.push(message);
++    this.#heldBytes += message.length;
++    this.#lend();
++    this.#note();
++    if (this.#heldBytes > 0) this.#ports.grew();
++  }
++
++  grew(): void {
++    this.#ports.grew();
++  }
++
++  end(): void {
++    this.reset();
++    this.#ended = true;
++  }
++
++  taken(): void {
++    const bytes = this.#lent.shift();
++    if (bytes === undefined) return;
++    this.#lentBytes -= bytes;
++    this.#lend();
++    this.#note();
++  }
++
++  reset(): void {
++    this.#held = [];
++    this.#lent = [];
++    this.#heldBytes = this.#lentBytes = 0;
++    this.#behind = false;
++  }
++
++  #lend(): void {
++    while (this.#held.length > 0 && (this.#lent.length === 0 || (this.#lent.length < this.#limits.messages && this.#lentBytes + this.#held[0]!.length <= this.#limits.bytes))) {
++      const message = this.#held.shift()!;
++      this.#heldBytes -= message.length;
++      this.#lent.push(message.length);
++      this.#lentBytes += message.length;
++      this.#ports.post(message);
++    }
++  }
++
++  #note(): void {
++    const behind = this.#held.length > 0 || (this.#behind && this.#lent.length > 0);
++    if (behind === this.#behind) return;
++    this.#behind = behind;
++    this.#ports.behind();
++  }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🛑️session-teardown/🟦️.ts
+@@ -126,6 +126,7 @@
+   if (state.transientRefusal?.timer != null) clearTimeout(state.transientRefusal.timer);
+   state.transientRefusal = null;
+   state.channel.close();
++  state.documentFeed.end();
+   state.exactLocalEnvelopes = new WeakMap();
+   state.pendingDocumentBackboneBytes = 0;
+   state.pendingDocumentBackboneMessages = 0;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🎭️host.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🎭️host.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🎭️host.ts
+@@ -0,0 +1,110 @@
++/** 🎭️ Two participants and a durable log around one Shell-hosted replica, its real actor document port and a Shell under test. */
++import { ActorDocumentMessagePortV1 } from "../../../../../../../🔨️modules/🛰️backbone/🔗️binding/🟦️.ts";
++import { decodeBackboneMessage, encodeBackboneMessage } from "../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++
++export type Case = Readonly<{ name: string; messages: number; bytes: number; during: string; localEdit?: boolean; refuse?: Readonly<{ message: number; times: number }>; repeat?: readonly number[]; heldBytes?: number; fails?: boolean; archive?: boolean; gap?: boolean }>;
++type Event = Readonly<{ id: string; parents: readonly string[] }>;
++export type Entry = { port: ActorDocumentMessagePortV1 | null; pending: Uint8Array[]; pendingBytes: number; replacements: { pending: boolean }; delivering?: boolean };
++export type Feed = Readonly<{ push(message: Uint8Array): void; taken(): void; end(): void; behind: boolean; heldBytes: number }>;
++export type Shell = Readonly<{ entry: Entry; receive(message: Uint8Array): void; prepared(): void }>;
++export type ShellSetup = (entry: Entry, taken: () => void, failed: () => void) => Omit<Shell, "entry">;
++export type FeedSetup = (heldBytes: number, post: (message: Uint8Array) => void, overflow: () => void) => Feed;
++
++/** 🪪️ The client instance both sides of the shell under test name. */
++export const CLIENT = "00000000-0000-4000-8000-000000000001";
++
++const turn = () => new Promise<void>(resolve => setTimeout(resolve, 0));
++
++/** 🪞️ The guest store's rules: an applied id is skipped, an event waits for its parents, the same waiting id twice is an error, and an archive offers every event the replica has not applied. */
++export class Replica {
++  readonly applied: string[] = [];
++  #waiting = new Map<string, Event>();
++  apply(event: Event): void {
++    if (this.applied.includes(event.id)) return;
++    if (this.#waiting.has(event.id)) throw new Error("duplicate mutation id");
++    this.#waiting.set(event.id, event);
++    for (let progressed = true; progressed;) {
++      progressed = false;
++      for (const next of this.#waiting.values()) if (next.parents.every(parent => this.applied.includes(parent))) {
++        this.applied.push(next.id);
++        this.#waiting.delete(next.id);
++        progressed = true;
++      }
++    }
++  }
++  merge(log: readonly Event[]): void {
++    for (const event of log.filter(event => !this.applied.includes(event.id))) {
++      this.#waiting.delete(event.id);
++      this.apply(event);
++    }
++  }
++}
++
++export const history = (ids: readonly string[]) => [...ids].sort();
++
++const encode = (event: Event, bytes: number) => {
++  const text = new TextEncoder().encode(JSON.stringify(event));
++  const payload = new Uint8Array(Math.max(bytes, text.length)).fill(32);
++  payload.set(text);
++  return encodeBackboneMessage({ kind: "mutations", envelopes: payload });
++};
++const decode = (message: Uint8Array): Event => {
++  const parsed = decodeBackboneMessage(message);
++  if (parsed.kind !== "mutations") throw new Error("mutations required");
++  return JSON.parse(new TextDecoder().decode(parsed.envelopes)) as Event;
++};
++
++export async function run(sample: Case, shellSetup: ShellSetup, feedSetup: FeedSetup | null) {
++  const log: Event[] = [], author = new Replica(), peer = new Replica(), guest = new Replica(), imported: Event[] = [];
++  let failed = false, importing = sample.during === "import", refusals = sample.refuse?.times ?? 0, behind = false, peakQueued = 0;
++  const entry: Entry = { port: null, pending: [], pendingBytes: 0, replacements: { pending: false } };
++  const publish = (event: Event) => { log.push(event); author.apply(event); peer.apply(event); };
++  let feed: Feed | null = null;
++  const shell = shellSetup(entry, () => queueMicrotask(() => feed?.taken()), () => { failed = true; });
++  const post = (message: Uint8Array) => queueMicrotask(() => { if (failed) return; shell.receive(message); peakQueued = Math.max(peakQueued, entry.pending.length); });
++  feed = feedSetup?.(sample.heldBytes ?? 16_777_216, post, () => { failed = true; }) ?? null;
++  const open = () => {
++    const port: ActorDocumentMessagePortV1 = new ActorDocumentMessagePortV1({ actorId: "guest", runtimeKey: "document", clientInstanceId: CLIENT, scope: null, activationGeneration: 1n, instanceId: 0 }, {
++      limits: { messageBytes: 262_144, pendingBytes: 1_048_576, pendingMessages: 64 },
++      current: () => true,
++      assertActive: () => {},
++      send: () => {},
++      retire: async () => {},
++      deliver: async payload => {
++        await turn();
++        const event = decode(payload);
++        if (refusals > 0 && event.id === `event-${sample.refuse!.message}`) { refusals -= 1; throw new Error("guest refused"); }
++        if (importing) imported.push(event); else guest.apply(event);
++      },
++    });
++    entry.port = port;
++    entry.replacements.pending = false;
++    shell.prepared();
++  };
++  const replace = () => {
++    void entry.port!.retire();
++    entry.port = null;
++    entry.replacements.pending = true;
++  };
++  if (sample.during !== "before-open") open();
++  if (sample.during === "replacement") replace();
++  for (let index = 0; index < sample.messages; index++) {
++    const event = { id: `event-${index}`, parents: index === 0 ? [] : [`event-${index - 1}`] };
++    publish(event);
++    const message = encode(event, sample.bytes);
++    for (let copy = sample.repeat?.includes(index) ? 2 : 1; copy > 0; copy--) feed === null ? post(message) : feed.push(message);
++  }
++  await turn();
++  behind = feed?.behind ?? false;
++  if (sample.gap) guest.apply(log[1]!);
++  if (sample.archive) guest.merge(log);
++  if (sample.localEdit) publish({ id: "local-edit", parents: [...guest.applied.slice(-1)] });
++  if (sample.localEdit) guest.apply(log.at(-1)!);
++  if (sample.during === "replacement-mid-delivery") replace();
++  await turn();
++  if (entry.port === null) open();
++  for (let round = 0; round < 4 * sample.messages + 20; round++) await turn();
++  importing = false;
++  for (const event of imported) guest.apply(event);
++  return { failed, behind, stillBehind: feed?.behind ?? false, peakQueued, log, author, peer, guest };
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🔣️.json
+@@ -0,0 +1,22 @@
++{
++  "law": "A remote document message is never lost: the worker keeps it until the Shell has room, the Shell until a port took it. Every participant ends with the history of the durable log.",
++  "limits": { "messages": 64, "bytes": 1048576 },
++  "cases": [
++    { "name": "more than 64 messages before the port opens", "messages": 200, "bytes": 64, "during": "before-open" },
++    { "name": "more than 1 MiB in few messages before the port opens", "messages": 8, "bytes": 204800, "during": "before-open" },
++    { "name": "more than 64 messages during a pending replacement", "messages": 200, "bytes": 64, "during": "replacement" },
++    { "name": "more than 1 MiB in few messages during a pending replacement", "messages": 8, "bytes": 204800, "during": "replacement" },
++    { "name": "a replacement begins while the port still holds messages", "messages": 40, "bytes": 64, "during": "replacement-mid-delivery" },
++    { "name": "more than 64 messages during a file import", "messages": 200, "bytes": 64, "during": "import" },
++    { "name": "more than 1 MiB in few messages during a file import", "messages": 8, "bytes": 204800, "during": "import" },
++    { "name": "a burst to a live port", "messages": 200, "bytes": 64, "during": "live" },
++    { "name": "a local edit while behind", "messages": 200, "bytes": 64, "during": "before-open", "localEdit": true },
++    { "name": "a refusal in the middle", "messages": 40, "bytes": 64, "during": "live", "refuse": { "message": 20, "times": 1 } },
++    { "name": "a repeated delivery", "messages": 40, "bytes": 64, "during": "live", "repeat": [10, 11, 12] },
++    { "name": "the catch-up fails once", "messages": 100, "bytes": 64, "during": "replacement", "refuse": { "message": 3, "times": 1 } },
++    { "name": "the catch-up keeps failing", "messages": 100, "bytes": 64, "during": "replacement", "refuse": { "message": 3, "times": 2 }, "fails": true },
++    { "name": "an archive overtakes held messages", "messages": 200, "bytes": 64, "during": "before-open", "archive": true },
++    { "name": "an archive overtakes held messages while one event waits for its parent", "messages": 200, "bytes": 64, "during": "before-open", "archive": true, "gap": true },
++    { "name": "the backlog passes its bound", "messages": 100, "bytes": 1024, "during": "before-open", "heldBytes": 4096, "fails": true }
++  ]
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🟦️.ts
+@@ -0,0 +1,52 @@
++import { describe, expect, test } from "bun:test";
++import { alg, Graph } from "graphlib";
++import { deliverDocumentInboundV1 } from "../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/📥️inbound/🟦️.ts";
++import { DocumentBackboneFeedV1 } from "../../📬️document-feed/🟦️.ts";
++import { CLIENT, Replica, run, type Case, type FeedSetup, type ShellSetup } from "./🎭️host.ts";
++import fixture from "./🔣️.json";
++
++const shell: ShellSetup = (entry, taken, failed) => {
++  const deliver = () => void deliverDocumentInboundV1(entry, {
++    current: () => true,
++    deliver: (port, message) => port.receive({ runtimeKey: "document", clientInstanceId: CLIENT, scope: null }, message),
++    taken,
++    drained: () => {},
++    failed,
++  });
++  return { receive: message => { entry.pending.push(message); entry.pendingBytes += message.length; deliver(); }, prepared: deliver };
++};
++const feed: FeedSetup = (heldBytes, post, overflow) => {
++  const made: DocumentBackboneFeedV1 = new DocumentBackboneFeedV1(fixture.limits, { post, behind: () => {}, grew: () => { if (made.heldBytes > heldBytes) { made.end(); overflow(); } } });
++  return made;
++};
++
++/** 🔮️ The recorded events as `graphlib` orders them: every applied history holds exactly those events, each after all its parents. */
++export function expectCausalReplay(log: readonly Readonly<{ id: string; parents: readonly string[] }>[], applied: readonly string[]): void {
++  const graph = new Graph({ directed: true });
++  for (const event of log) graph.setNode(event.id);
++  for (const event of log) for (const parent of event.parents) graph.setEdge(parent, event.id);
++  expect(alg.isAcyclic(graph)).toBe(true);
++  expect([...applied].sort()).toEqual(graph.nodes().sort());
++  for (const { v, w } of graph.edges()) expect(applied.indexOf(v)).toBeLessThan(applied.indexOf(w));
++  if (graph.sources().length === 1 && graph.nodes().every(id => (graph.successors(id) ?? []).length <= 1)) expect(applied).toEqual(alg.topsort(graph));
++}
++
++describe("remote delivery", () => {
++  test("the guest model refuses a waiting event a second time, as the causal store does", () => {
++    const replica = new Replica();
++    replica.apply({ id: "child", parents: ["parent"] });
++    expect(() => replica.apply({ id: "child", parents: ["parent"] })).toThrow("duplicate mutation id");
++  });
++  for (const sample of fixture.cases as readonly Case[]) test(sample.name, async () => {
++    const result = await run(sample, shell, feed);
++    expect(result.failed).toBe(sample.fails ?? false);
++    expect(result.peakQueued).toBeLessThanOrEqual(fixture.limits.messages);
++    expectCausalReplay(result.log, result.author.applied);
++    expectCausalReplay(result.log, result.peer.applied);
++    if (sample.fails) return;
++    expectCausalReplay(result.log, result.guest.applied);
++    expect(result.guest.applied.filter(id => id !== "local-edit")).toEqual(result.peer.applied.filter(id => id !== "local-edit"));
++    expect(result.stillBehind).toBe(false);
++    if (sample.during === "before-open" || sample.during === "replacement") expect(result.behind).toBe(sample.messages > fixture.limits.messages || sample.messages * sample.bytes > fixture.limits.bytes);
++  }, 30_000);
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🪟️unconfirmed/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🪟️unconfirmed/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🪟️unconfirmed/🟦️.ts
+@@ -0,0 +1,105 @@
++/** 🧊️ A window that never confirms, because it hangs or crashed: the real worker state holds a bounded backlog, says so and lets go. */
++import { beforeEach, expect, test } from "bun:test";
++import { decodeBackboneMessage, encodeBackboneMessage } from "../../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
++import { ActorDocumentMessagePortV1 } from "../../../../../../../../🔨️modules/🛰️backbone/🔗️binding/🟦️.ts";
++import { decodeBackboneWorkerResponse } from "../../../../../../../../🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts";
++import { artifacts, emitEvent } from "../../../🧾️document-state/🟦️.ts";
++import { handleLocalMsg, newArtifactState } from "../../../♻️artifact-lifecycle/🟦️.ts";
++import { retainBackboneBeforeBrowserActor } from "../../../🎭️actor-lifecycle/🟦️.ts";
++import { closeArtifactRuntime } from "../../../🛑️session-teardown/🟦️.ts";
++import { ReservationDocumentBackbone } from "../../../🧷️actor-reservation/📬️document-backbone/🟦️.ts";
++
++const MEBIBYTE = 1_048_576;
++const posted: { wire: Uint8Array }[] = [];
++(globalThis as { postMessage?: unknown }).postMessage = (value: { wire: Uint8Array }) => posted.push(value);
++const responses = () => posted.map(value => decodeBackboneWorkerResponse(value.wire) as any);
++const received = (documentId: string) => responses().filter(response => response.documentId === documentId && response.event?.kind === "documentBackbone").map(response => (decodeBackboneMessage(Uint8Array.from(response.event.message)) as { mutationIds: string[] }).mutationIds[0]!);
++const failures = () => responses().filter(response => response.kind === "artifact-bootstrap-failed");
++const message = (index: number, bytes: number) => encodeBackboneMessage({ kind: "retract", mutationIds: [`${index}:`.padEnd(bytes, "x")] });
++const receipt = { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "ack", opIds: [] }) } as const;
++
++const open = (documentId: string, bindings: readonly unknown[] = []) => {
++  const state = newArtifactState({ documentId, schema: "schema", actor: "actor", bindings } as never, documentId, new BroadcastChannel(documentId), crypto.randomUUID());
++  artifacts.set(documentId, state);
++  return state;
++};
++const push = (state: ReturnType<typeof open>, count: number, bytes: number) => { for (let index = 0; index < count; index++) emitEvent(state, { kind: "documentBackbone", message: message(index, bytes) }); };
++const held = () => [...artifacts.values()].reduce((sum, state) => sum + state.documentFeed.heldBytes, 0);
++
++beforeEach(() => {
++  for (const key of [...artifacts.keys()]) closeArtifactRuntime(key);
++  posted.length = 0;
++});
++
++test("one document holds at most 16 MiB, then fails visibly, releases it and sends nothing after the gap", async () => {
++  const state = open("hung");
++  push(state, 64, 200_000);
++  const lent = received("hung").length;
++  expect(lent).toBe(5);
++  push(state, 200, 200_000);
++  expect(failures().map(failure => failure.message)).toEqual(["document-backbone.backlog-capacity.unlogged"]);
++  expect(state.documentFeed.heldBytes).toBe(0);
++  expect(state.docAbort.signal.aborted).toBe(true);
++  for (let index = 0; index < 20; index++) await handleLocalMsg(state, receipt);
++  push(state, 5, 100);
++  expect(received("hung").length).toBe(lent);
++  expect(responses().at(-1).kind).not.toBe("event");
++});
++
++test("a document with a log names the failure so that reopening is the way back", () => {
++  push(open("logged", [{ kind: "folder", path: "/tmp/document", dataClass: "persistedLocalOnly" }]), 200, 200_000);
++  expect(failures().map(failure => failure.message)).toEqual(["document-backbone.backlog-capacity"]);
++});
++
++test("all documents together hold at most 64 MiB: the largest fails and the others continue", async () => {
++  const healthy = open("healthy");
++  const hung = Array.from({ length: 6 }, (_, index) => open(`hung-${index}`));
++  for (const [index, state] of hung.entries()) {
++    push(state, 60 + index * 4, 200_000);
++    expect(held()).toBeLessThanOrEqual(64 * MEBIBYTE);
++  }
++  expect(failures().length).toBeGreaterThan(0);
++  expect(failures().length).toBeLessThan(hung.length);
++  expect(healthy.docAbort.signal.aborted).toBe(false);
++  push(healthy, 30, 100);
++  for (let index = 0; index < 30; index++) await handleLocalMsg(healthy, receipt);
++  expect(received("healthy").length).toBe(30);
++});
++
++test("closing a document releases what was held for it", () => {
++  const state = open("closed");
++  push(state, 60, 200_000);
++  expect(state.documentFeed.heldBytes).toBeGreaterThan(10 * MEBIBYTE);
++  closeArtifactRuntime("closed");
++  expect(state.documentFeed.heldBytes).toBe(0);
++  expect(artifacts.has("closed")).toBe(false);
++});
++
++test("a burst before the actor is reserved is kept, and bounded", () => {
++  const state = open("actor");
++  for (let index = 0; index < 200; index++) retainBackboneBeforeBrowserActor(state, message(index, 100));
++  expect(state.browserActorBackboneBeforeReservation.length).toBe(200);
++  expect(failures().length).toBe(0);
++  for (let index = 0; index < 100; index++) retainBackboneBeforeBrowserActor(state, message(index, 200_000));
++  expect(failures().length).toBe(1);
++  expect(state.browserActorBackboneBeforeReservation.length).toBe(0);
++});
++
++test("a burst before the actor port is bound reaches the actor whole and in order", async () => {
++  const state = open("binding"), delivered: string[] = [];
++  const port = new ActorDocumentMessagePortV1({ actorId: "actor", runtimeKey: "binding", clientInstanceId: state.openClientInstanceId, scope: { spaceId: "space", documentId: "binding" }, activationGeneration: 1n, instanceId: 0 }, {
++    limits: { messageBytes: 262_144, pendingBytes: MEBIBYTE, pendingMessages: 64 },
++    current: () => true,
++    assertActive: () => {},
++    send: () => {},
++    retire: async () => {},
++    deliver: async payload => { delivered.push((decodeBackboneMessage(payload) as { mutationIds: string[] }).mutationIds[0]!); },
++  });
++  const session = { artifact: state, scope: { spaceId: "space", documentId: "binding" }, documentBinding: { port }, documentBackboneReady: false, backboneDraining: false, pendingBackboneBeforeBinding: [] as Uint8Array[], pendingBackboneBeforeBindingBytes: 0 };
++  const backbone = new ReservationDocumentBackbone({ session, surfaces: { publishMountedIfReady: () => {} } } as never);
++  for (let index = 0; index < 300; index++) backbone.retainBackboneBeforeBinding(message(index, 100));
++  await backbone.flushPendingBackbone();
++  expect(delivered.map(id => Number.parseInt(id, 10))).toEqual(Array.from({ length: 300 }, (_, index) => index));
++  expect(session.pendingBackboneBeforeBindingBytes).toBe(0);
++  expect(session.documentBackboneReady).toBe(true);
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📬️document-backbone/🟦️.ts
+@@ -117,12 +117,12 @@
+       while (this.session.pendingBackboneBeforeBinding.length > 0) {
+         const queued = this.session.pendingBackboneBeforeBinding;
+         this.session.pendingBackboneBeforeBinding = [];
+-        this.session.pendingBackboneBeforeBindingBytes = 0;
+         const retained = delivered + queued.length;
+         for (const payload of queued) {
+           if (hub !== null) emitExecutionTargetStatus(this.session.artifact, hub, "catching-up", { stage: "catch-up", completedBytes: delivered, totalBytes: retained });
+           if (!(await binding.port.receive(this.currentDocumentSource(), payload))) throw new Error("actor-document-port.stale-queued-message");
+           delivered += 1;
++          this.session.pendingBackboneBeforeBindingBytes -= payload.byteLength;
+         }
+       }
+     } finally {
+@@ -133,10 +133,11 @@
+   }
+ 
+   retainBackboneBeforeBinding(bytes: Uint8Array): void {
++    if (this.session.artifact.documentFeed.ended) return;
+     const message = this.admitInboundBackbone(bytes);
+-    if (this.session.pendingBackboneBeforeBinding.length >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || message.byteLength > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - this.session.pendingBackboneBeforeBindingBytes) throw new Error("actor-document-port.capacity");
+     this.session.pendingBackboneBeforeBinding.push(message);
+     this.session.pendingBackboneBeforeBindingBytes += message.byteLength;
++    this.session.artifact.documentFeed.grew();
+   }
+ 
+   /** 🛂️ One canonical inbound message for this document's actor: a mutation batch scoped to this document, or the
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🟦️.ts
+@@ -111,6 +111,7 @@
+   refreshHostView(): void { this.hub.session.observeHostWindowRoster(); return this.hub.surfaces.refreshHostView(); }
+   bindApprovalUndoIfMounted(): void { return this.hub.surfaces.bindApprovalUndoIfMounted(); }
+   receiveBackbone(bytes: Uint8Array): Promise<void> { return this.hub.backbone.receiveBackbone(bytes); }
++  get retainedBackboneBytes(): number { return this.hub.session.pendingBackboneBeforeBindingBytes; }
+   dispatchAction(raw: BrowserActorActionRequestV1): Promise<BrowserActorActionResultV1> { return this.hub.actions.dispatchAction(raw); }
+   queryDocument(request: BrowserDocumentQueryRequest, signal: AbortSignal): Promise<string | undefined> { return this.hub.actions.queryDocument(request, signal); }
+   markWitnessReplyPosted(result: BrowserActorActionResultV1): boolean { return this.hub.session.markWitnessReplyPosted(result); }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧾️document-state/🟦️.ts
+@@ -9,6 +9,7 @@
+ import type { FolderCanonicalBootstrapMirrorOwner } from "../📁️folder/🏷️mirror-owner/🟦️.ts";
+ import { workerScope } from "../⚙️constants/🟦️.ts";
+ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
++import type { DocumentBackboneFeedV1 } from "../📬️document-feed/🟦️.ts";
+ 
+ /** 🔌️ The slots of {@link ArtifactState} whose values are classes owned by the modules that fill them. Each owner declares its own slot by augmenting this interface, so the state never imports its owners and no import cycle can form between the state and the owners that read and write it. */
+ export interface ArtifactOwnerSlots {}
+@@ -36,6 +37,8 @@
+    * `Welcome` tail comes before the `Session` that admits the child — handed to the child in arrival order the moment it is
+    * reserved. Bounded like the child's own pre-binding retention. */
+   browserActorBackboneBeforeReservation: Uint8Array[];
++  /** 📬️ Remote backbone messages on their way to the Shell's instance, each kept here until the Shell has room for it. */
++  documentFeed: DocumentBackboneFeedV1;
+   /** 🔀️ Another human's operations were folded in while this shell's own operations were still unacknowledged. The hub
+    * orders those remote operations BEFORE the pending local ones, but the local fold applied them after, so once the local
+    * ones are accepted the document is rebuilt from the hub's authoritative pair: measured as two humans each showing the
+@@ -163,6 +166,13 @@
+ }
+ 
+ export function emitEvent(state: ArtifactState, event: ArtifactEvent): void {
++  if (event.kind === "documentBackbone") return state.documentFeed.push(event.message);
++  if (event.kind === "status" && state.documentFeed.behind && (event.remote.kind === "live" || event.remote.kind === "detached")) return postEvent(state, { ...event, remote: { kind: "connecting" } });
++  postEvent(state, event);
++}
++
++/** 📨️ Posts one document event to the Shell as it is. */
++export function postEvent(state: ArtifactState, event: ArtifactEvent): void {
+   const scope = artifactScope(state);
+   if (event.kind === "presence") {
+     const authority = state.presenceAuthority;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/📥️inbound/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/📥️inbound/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/📥️inbound/🟦️.ts
+@@ -0,0 +1,51 @@
++/** 📥️ The Shell's side of receiving remote document messages: each one stays queued until a live document port has taken it. */
++
++export type DocumentInboundEntryV1<Port> = {
++  port: Port | null;
++  pending: Uint8Array[];
++  pendingBytes: number;
++  delivering?: boolean;
++};
++
++export type DocumentInboundPortsV1<Port> = Readonly<{
++  current: () => boolean;
++  deliver: (port: Port, message: Uint8Array) => Promise<boolean>;
++  taken: () => void;
++  drained: () => void;
++  failed: (error: unknown) => void;
++}>;
++
++/** 🚿️ Hands the queued messages to the port one at a time, in arrival order. A message leaves the queue only once a port took it:
++ * one that a retiring or replaced port did not take goes to the next port. A port that refuses a message gets it once more, then
++ * the failure is the caller's. */
++export async function deliverDocumentInboundV1<Port>(entry: DocumentInboundEntryV1<Port>, ports: DocumentInboundPortsV1<Port>): Promise<void> {
++  if (entry.delivering) return;
++  entry.delivering = true;
++  let refused = false;
++  try {
++    while (ports.current() && entry.port !== null && entry.pending.length > 0) {
++      const port: Port = entry.port, message = entry.pending[0]!;
++      let taken: boolean;
++      try {
++        taken = await ports.deliver(port, message);
++      } catch (error) {
++        if (entry.port !== port || entry.pending[0] !== message) continue;
++        if (!refused) { refused = true; continue; }
++        ports.failed(error);
++        return;
++      }
++      if (entry.pending[0] !== message) continue;
++      if (!taken) {
++        if (entry.port !== port) continue;
++        return;
++      }
++      refused = false;
++      entry.pending.shift();
++      entry.pendingBytes -= message.length;
++      ports.taken();
++      if (entry.pending.length === 0) ports.drained();
++    }
++  } finally {
++    entry.delivering = false;
++  }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+@@ -7,13 +7,14 @@
+ import { type AppRole, type AppCatalogue, type WindowEngagement, type WindowMeasure } from "@semio-tech/framework";
+ import { type DocumentScope } from "@semio-tech/framework/document/scope";
+ import { BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, type DocumentArchivePack, type DocumentArchiveLoadStatus } from "@semio-tech/framework/wire-contracts";
+-import { decodeBackboneMessage, encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
++import { decodeBackboneMessage, encodeBackboneMessage, encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+ import { type DirectorySessionAuthorityV1 } from "@semio-tech/framework/directory/schema/session-authority-v1";
+ import { type DirectoryEvent } from "@semio-tech/framework/directory/schema";
+ import { parseDirectorySpaceListEntryV1 } from "@semio-tech/framework/directory-client";
+ import { parseDirectoryCommandReceiptV1, sealDirectoryCommandRequestV1, directoryCommandRequestJson } from "@semio-tech/framework/directory/io/text";
+ import { hubDeviceInstanceIdV1 } from "@semio-tech/framework/directory/sign-in";
+ import { DOCUMENT_BACKBONE_RETENTION_LIMITS } from "@semio-tech/framework/replication";
++import { deliverDocumentInboundV1 } from "./📥️inbound/🟦️.ts";
+ import { SpaceDirectoryHistoryV1 } from "../../📇️space-directory/🟦️.ts";
+ import { programHistoryKeyV1, withProgramEntriesV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { EMPTY_LOCAL_CATALOG_V1 } from "../../🗂️local-catalog/🟦️.ts";
+@@ -166,26 +167,27 @@
+     entry.rejectReady(error);
+     closeDocumentRef.current(runtimeKey, entry.clientInstanceId);
+   }, []);
++  const deliverDocumentBackbone = useCallback((runtimeKey: string, entry: OpenDocumentSession) => {
++    if (entry.port === null || entry.delivering) return;
++    void entry.persistence.ingested(deliverDocumentInboundV1<ActorDocumentMessagePortV1>(entry, {
++      current: () => openDocumentSessionsRef.current.get(runtimeKey) === entry,
++      deliver: (port, message) => sourceIngestionRef.current.receive(() => beginDocumentSourceWork(runtimeKey, entry), () => port.receive({ runtimeKey, clientInstanceId: entry.clientInstanceId, scope: entry.scope ?? null }, message)),
++      taken: () => backboneWorkerRef.current?.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: entry.documentId, clientInstanceId: entry.clientInstanceId, ...(entry.scope === undefined ? {} : { spaceId: entry.scope.spaceId }), message: { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "ack", opIds: [] }) } }) }),
++      drained: () => sourceIngestionRef.current.drained(entry),
++      failed: error => failDocumentBackbone(runtimeKey, entry, error),
++    })).catch(error => failDocumentBackbone(runtimeKey, entry, error));
++  }, [failDocumentBackbone, beginDocumentSourceWork]);
+   const receiveDocumentBackbone = useCallback((runtimeKey: string, entry: OpenDocumentSession, message: Uint8Array) => {
+     if (openDocumentSessionsRef.current.get(runtimeKey) !== entry) return;
+     try {
+       if (!(message instanceof Uint8Array) || message.length === 0 || message.length > BACKBONE_HOT_MESSAGE_MAXIMUM_BYTES || !["mutations", "retract"].includes(decodeBackboneMessage(message).kind)) throw new Error("document-backbone.invalid-message");
+-      if (entry.port === null) {
+-        if (entry.pending.length >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || message.length > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - entry.pendingBytes) {
+-          return;
+-        }
+-        sourceIngestionRef.current.queued(entry, () => beginDocumentSourceWork(runtimeKey, entry));
+-        entry.pending.push(message.slice());
+-        entry.pendingBytes += message.length;
+-      } else {
+-        const port = entry.port;
+-        void sourceIngestionRef.current.receive(() => beginDocumentSourceWork(runtimeKey, entry), () => {
+-          if (openDocumentSessionsRef.current.get(runtimeKey) !== entry || entry.port !== port) return Promise.reject(new Error("document-backbone.retired-source"));
+-          return entry.persistence.ingested(port.receive({ runtimeKey, clientInstanceId: entry.clientInstanceId, scope: entry.scope ?? null }, message));
+-        }).catch(error => failDocumentBackbone(runtimeKey, entry, error));
+-      }
++      if (entry.pending.length >= 2 * DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || message.length > 2 * DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - entry.pendingBytes) throw new Error("document-backbone.inbound-capacity");
++      if (entry.port === null) sourceIngestionRef.current.queued(entry, () => beginDocumentSourceWork(runtimeKey, entry));
++      entry.pending.push(message.slice());
++      entry.pendingBytes += message.length;
++      deliverDocumentBackbone(runtimeKey, entry);
+     } catch (error) { failDocumentBackbone(runtimeKey, entry, error); }
+-  }, [failDocumentBackbone, beginDocumentSourceWork]);
++  }, [failDocumentBackbone, beginDocumentSourceWork, deliverDocumentBackbone]);
+   const bindDocumentBackbone = useCallback(async (runtimeKey: string, entry: OpenDocumentSession, admitted: () => boolean = () => true): Promise<void> => {
+     let established = false;
+     const current = () => (established || admitted()) && openDocumentSessionsRef.current.get(runtimeKey) === entry;
+@@ -209,11 +211,8 @@
+         let ports = documentPortsRef.current.get(entry.plugin);
+         if (ports === undefined) { ports = new Map(); documentPortsRef.current.set(entry.plugin, ports); }
+         ports.set(entry.session.instanceId, port);
+-        const pending = entry.pending;
+-        entry.pending = [];
+-        entry.pendingBytes = 0;
+-        for (const bytes of pending) receiveDocumentBackbone(runtimeKey, entry, bytes);
+-        sourceIngestionRef.current.drained(entry);
++        deliverDocumentBackbone(runtimeKey, entry);
++        if (entry.pending.length === 0) sourceIngestionRef.current.drained(entry);
+       },
+     }); } catch (error) {
+       const candidate = preparation.port;
+@@ -221,16 +220,12 @@
+       if (candidate !== undefined) {
+         const ports = documentPortsRef.current.get(entry.plugin);
+         if (ports?.get(entry.session.instanceId) === candidate) ports.delete(entry.session.instanceId);
+-        if (entry.port === candidate) {
+-          entry.port = null;
+-          entry.pending = [];
+-          entry.pendingBytes = 0;
+-        }
++        if (entry.port === candidate) entry.port = null;
+       }
+       throw error;
+     }
+     if (current()) { established = true; entry.resolveReady(); }
+-  }, [receiveDocumentBackbone]);
++  }, [deliverDocumentBackbone]);
+   type DocumentArchiveLoadTaskV1 = { readonly signal?: AbortSignal; readonly progress?: (status: DocumentArchiveLoadStatus) => void; readonly loadFailed?: (error: unknown) => void; readonly onCommitted?: (runtimeKey: string, entry: OpenDocumentSession) => Promise<void> };
+   /** 🗃️ Loads one archive into a program through the stepped, ACK-owned archive load: `task` hears every polled status and
+    * cancels it; a cancelled or faulted load leaves the previous document exactly as it was and its backbone bound again. */
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧪️tests/📬️remote-delivery/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧪️tests/📬️remote-delivery/🟦️.tsx
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧪️tests/📬️remote-delivery/🟦️.tsx
+@@ -0,0 +1,63 @@
++// @vitest-environment jsdom
++/** 📬️ The delivery fixture through the real shell hook (`receiveDocumentBackbone`, `bindDocumentBackbone`), rendered by
++ * `@testing-library/react`, plus the notice a window that fell behind shows in both shell languages. */
++import { render, renderHook } from "@testing-library/react";
++import { describe, expect, it } from "vitest";
++import { decodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
++import { DocumentBackboneFeedV1 } from "../../../../../../../🏪️store/👷️worker/📬️document-feed/🟦️.ts";
++import { CLIENT, Replica, run, type Case, type FeedSetup, type ShellSetup } from "../../../../../../../🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🎭️host.ts";
++import fixture from "../../../../../../../🏪️store/👷️worker/🧪️tests/📬️remote-delivery/🔣️.json";
++import { BootstrapStatusNotice } from "../../../🪪️host-bootstrap/🟦️.tsx";
++import { FolderArchivePersistenceV1 } from "../../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
++import { useHubPortInferenceAndDocumentBackbone } from "../../📎️hub-port-and-document-backbone/🟦️.ts";
++
++let writes = 0;
++const shell: ShellSetup = (entry, taken, failed) => {
++  const nothing = () => {};
++  const { result } = renderHook(() => useHubPortInferenceAndDocumentBackbone({
++    hubEnv: null, openSpaceId: null, hubSessionCapabilityRef: { current: null }, agentBridgeOfferScopeRef: { current: null }, rememberHubSessionCapability: nothing,
++    closeDocumentRef: { current: failed },
++    backboneWorkerRef: { current: { postMessage: ({ wire }: { wire: Uint8Array }) => { if (decodeBackboneWorkerRequest(wire).kind === "send") taken(); } } },
++    applyRemoteMergeRef: { current: nothing },
++    documentPortsRef: { current: new WeakMap() },
++    core: { localDocumentOwnerRegistry: { acquire: () => ({}) }, localSourceRevisions: { acquire: () => null }, localSourceRefreshRef: { current: nothing } },
++  } as never));
++  let port = entry.port;
++  Object.assign(entry, {
++    documentId: "document", clientInstanceId: CLIENT, creationMount: null, resolveReady: nothing, rejectReady: nothing,
++    session: { pluginId: "plugin", instanceId: 1, app: { id: "app" } },
++    plugin: { bindDocumentPort: async (_instanceId: number, ports: { prepared(value: unknown): void }) => ports.prepared(port) },
++    persistence: new FolderArchivePersistenceV1(async () => { writes += 1; }),
++  });
++  result.current.openDocumentSessionsRef.current.set("document", entry as never);
++  return {
++    receive: message => result.current.receiveDocumentBackbone("document", entry as never, message),
++    prepared: () => { port = entry.port; void result.current.bindDocumentBackbone("document", entry as never); },
++  };
++};
++const feed: FeedSetup = (heldBytes, post, overflow) => {
++  const made: DocumentBackboneFeedV1 = new DocumentBackboneFeedV1(fixture.limits, { post, behind: () => {}, grew: () => { if (made.heldBytes > heldBytes) { made.end(); overflow(); } } });
++  return made;
++};
++
++describe("remote delivery through the shell hook", () => {
++  for (const sample of fixture.cases as readonly Case[]) it(sample.name, async () => {
++    writes = 0;
++    const result = await run(sample, shell, feed);
++    expect(result.failed).toBe(sample.fails ?? false);
++    if (sample.fails) return;
++    expect(result.guest.applied.slice().sort()).toEqual(result.log.map(event => event.id).sort());
++    if (sample.during === "live") expect(writes).toBeLessThanOrEqual(2);
++    expect(result.guest).toBeInstanceOf(Replica);
++  }, 30_000);
++
++  it.each([
++    ["en", "document-backbone.backlog-capacity", "Close the document and open it again."],
++    ["de", "document-backbone.backlog-capacity", "Schließe das Dokument und öffne es erneut."],
++    ["en", "document-backbone.backlog-capacity.unlogged", "save a copy from a tab that stayed up to date"],
++    ["de", "document-backbone.backlog-capacity.unlogged", "Speichere eine Kopie aus einem Tab"],
++  ] as const)("says in %s what %s means", (locale, message, words) => {
++    const { container } = render(<BootstrapStatusNotice status={{ kind: "artifact-bootstrap-failed", documentId: "document", clientInstanceId: "client", code: "transport-failure", message, retryable: true }} locale={locale} onCancel={() => {}} />);
++    expect(container.querySelector('[role="alert"]')!.textContent).toContain(words);
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🧰️identity-port-types/🟦️.ts
+@@ -42,6 +42,7 @@
+   port: ActorDocumentMessagePortV1 | null;
+   pending: Uint8Array[];
+   pendingBytes: number;
++  delivering?: boolean;
+   replacements: LatestDocumentReplacementV1<DocumentArchivePack>;
+   persistence: FolderArchivePersistenceV1;
+   readBack: FolderReadBackRouteV1<DocumentArchivePack>;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🟦️.ts
+@@ -19,6 +19,7 @@
+ import {
+   type BackboneWorkerResponse,
+   decodeBackboneWorkerResponse,
++  encodeBackboneMessage,
+   encodeBackboneWorkerRequest,
+   documentRuntimeKeyV1
+ } from "@semio-tech/framework/backbone";
+@@ -275,6 +276,9 @@
+       }
+       if (message.kind === "artifact-bootstrap-progress" || message.kind === "artifact-bootstrap-failed" || message.kind === "artifact-rebootstrap-required") {
+         return handleArtifactBootstrapMessage({ openDocumentSessionsRef, failDocumentBackbone, retireBrowserActorUi, cancelSpaceArtifactCreationsForRuntime, sessionRef, message, setBootstrapUiByDocument, worker, rebootstrapDiscardedSessionsRef });
++      }
++      if (message.kind === "event" && message.event.kind === "documentBackbone" && openDocumentSessionsRef.current.get(message.scope === undefined ? message.documentId : scopeRuntimeKey(message) ?? "")?.clientInstanceId !== message.clientInstanceId) {
++        return worker.postMessage({ wire: encodeBackboneWorkerRequest({ kind: "send", documentId: message.documentId, clientInstanceId: message.clientInstanceId, ...(message.scope === undefined ? {} : { spaceId: message.scope.spaceId }), message: { kind: "documentBackbone", message: encodeBackboneMessage({ kind: "ack", opIds: [] }) } }) });
+       }
+       if (message.kind === "event" && message.documentId === LOCAL_CATALOG_CONFIG_SCHEMA) {
+         return handleLocalCatalogEventMessage({ localCatalogClientInstanceIdRef, localCatalogRef: core.localCatalogRef, localDocumentOwnersRef: core.localDocumentOwnersRef, setLocalCatalog, message });
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️host-bootstrap/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️host-bootstrap/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️host-bootstrap/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪪️host-bootstrap/🟦️.tsx
+@@ -77,6 +77,8 @@
+     reopen: "The document is reopening from its last confirmed state; your last change was not applied.",
+     failed: "Document restore failed",
+     exhausted: "This document could not be reopened after repeated failures. Close it and open it again.",
++    behind: "This window fell too far behind and stopped receiving changes to this document. Changes you make here are no longer shared. Close the document and open it again.",
++    behindUnlogged: "This window fell too far behind and stopped receiving changes to this document. Changes you make here are no longer shared. It is shared only between tabs and has no saved history, so reopening it does not bring back what was missed: save a copy from a tab that stayed up to date and open that copy.",
+   },
+   de: {
+     progress: (value: Extract<BootstrapUiStatus, { kind: "artifact-bootstrap-progress" }>) =>
+@@ -86,6 +88,8 @@
+     reopen: "Das Dokument wird aus seinem letzten bestätigten Stand neu geöffnet; deine letzte Änderung wurde nicht angewendet.",
+     failed: "Dokumentwiederherstellung fehlgeschlagen",
+     exhausted: "Dieses Dokument ließ sich nach wiederholten Fehlern nicht neu öffnen. Schließe es und öffne es erneut.",
++    behind: "Dieses Fenster ist zu weit zurückgefallen und erhält keine Änderungen an diesem Dokument mehr. Änderungen, die du hier machst, werden nicht mehr geteilt. Schließe das Dokument und öffne es erneut.",
++    behindUnlogged: "Dieses Fenster ist zu weit zurückgefallen und erhält keine Änderungen an diesem Dokument mehr. Änderungen, die du hier machst, werden nicht mehr geteilt. Es wird nur zwischen Tabs geteilt und hat keinen gespeicherten Verlauf, erneutes Öffnen bringt das Verpasste also nicht zurück: Speichere eine Kopie aus einem Tab, der auf dem Stand geblieben ist, und öffne diese Kopie.",
+   },
+ } as const;
+ 
+@@ -110,7 +114,7 @@
+       </section>
+     );
+   }
+-  const text = status.kind === "artifact-rebootstrap-required" ? (status.message === "actor-lost" ? copy.reopen : copy.rebootstrap) : status.code === "recovery-exhausted" ? copy.exhausted : `${copy.failed}: ${status.message}`;
++  const text = status.kind === "artifact-rebootstrap-required" ? (status.message === "actor-lost" ? copy.reopen : copy.rebootstrap) : status.code === "recovery-exhausted" ? copy.exhausted : status.message === "document-backbone.backlog-capacity" ? copy.behind : status.message === "document-backbone.backlog-capacity.unlogged" ? copy.behindUnlogged : `${copy.failed}: ${status.message}`;
+   return <section role="alert" aria-live="assertive" data-semio-bootstrap-status={status.documentId}>{text}</section>;
+ }
+ 

@@ -1,0 +1,7 @@
+{
+ "cases": [
+  {"name": "announced owners overtake every ordinary ask, in the order they came", "children": 1, "start": ["a0", "a1", "a2", "a3", "a4", "a5"], "ordinary": ["a1", "a2", "a3"], "announced": ["f0", "f1"], "order": ["a0", "f0", "f1"]},
+  {"name": "an owner the pass has asked for moves ahead when the fleet announces it", "children": 1, "start": ["a0", "a1", "a2", "a3"], "ordinary": ["a1", "a2", "a3"], "announced": ["a1"], "order": ["a0", "a1"]},
+  {"name": "after a row of announced looks one ordinary look is served, so no owner starves", "children": 1, "start": ["a0", "a1"], "ordinary": ["a1"], "announced": ["f0", "f1", "f2", "f3", "f4"], "order": ["a0", "f0", "f1", "f2", "a1", "f3", "f4"]}
+ ]
+}

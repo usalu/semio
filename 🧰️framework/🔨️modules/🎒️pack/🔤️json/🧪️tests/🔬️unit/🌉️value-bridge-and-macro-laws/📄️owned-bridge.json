@@ -1,0 +1,9 @@
+{
+  "text": "quoted \"ice\" 🧊 and line\n",
+  "bytes": [
+    0,
+    127,
+    255
+  ],
+  "expected": "{\n  \"payload\": [\n    null,\n    true,\n    7,\n    -4,\n    2.5,\n    \"quoted \\\"ice\\\" 🧊 and line\\n\",\n    \"AH//\",\n    {\n      \"nest\": [\n        \"deep\"\n      ]\n    }\n  ]\n}"
+}

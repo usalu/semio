@@ -36,6 +36,7 @@ const png = (width: number, height: number): File => {
 
 it("keeps shared asset parses until the last surface closes", async () => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   const scene = { documentSyncJson: '{"canvas":{"width":1,"height":1},"layers":[]}', assetsJson: "{}", cameraJson: '{"x":0,"y":0,"zoom":1}', selectionJson: "[]", activeUtility: "", editingOptions: { filterKind: "brightness" as const, filterAmount: 0 } };
   const host = <Paint2dHost node={{ type: "componentScene", surfaceId: "cache-test", controllerId: "raster", componentKind: "paint2d", paint2d: scene as never }} onAction={() => {}} />;
   const first = render(host), second = render(host);

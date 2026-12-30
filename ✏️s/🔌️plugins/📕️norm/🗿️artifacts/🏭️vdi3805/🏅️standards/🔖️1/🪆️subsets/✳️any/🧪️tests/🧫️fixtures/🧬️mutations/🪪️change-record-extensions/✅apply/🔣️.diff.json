@@ -1,0 +1,63 @@
+{
+  "manufacturerFile": null,
+  "products": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "VLV-50-001",
+        "patch": {
+          "title": null,
+          "configuration": null,
+          "records": [
+            {
+              "family": "100",
+              "fields": [
+                "100",
+                "DEMO",
+                "HV",
+                "VLV-50-001",
+                "2"
+              ],
+              "extensions": {
+                "fields": {}
+              }
+            },
+            {
+              "family": "210",
+              "fields": [
+                "210",
+                "dn",
+                "50",
+                "kvs",
+                "4.5",
+                "pressure_class",
+                "PN16",
+                "connection_type",
+                "flange",
+                "authority_min",
+                "0.3",
+                "authority_max",
+                "0.7"
+              ],
+              "extensions": {
+                "fields": {
+                  "finish": "chrome",
+                  "gasket": "EPDM"
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "catalogExtensions": null,
+  "editionProfile": null,
+  "correctionAsOf": null,
+  "strictMode": null,
+  "geometry": null,
+  "curves": null,
+  "limits": null
+}

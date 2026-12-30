@@ -1,0 +1,5 @@
+# Released crop cancellation
+
+A canceled canvas pointer-up on the editable PDF crop tool now clears a crop rectangle after the drag has already ended. The emitted change is transient view state. The current page, crop page-range selection, unrelated tool settings and persisted page geometry stay intact. Ordinary pointer-up, a move, a reader, other tools and a missing draft take the existing idle path. A still-open gesture continues through its own reducer.
+
+The actual idle reducer branch failed the released-crop fixture before the change (20261228T103442753Z-58402-hq28u8). Seven focused vectors agreed with the independent SQLite predicate in 20261228T103500832Z-59759-gqr3y3. The mounted pointer work uses the next view state to invalidate both the page surface and its view controls and emits no model mutation in this path. The earlier React focus change supplies the canceled pointer-up from the named canvas wrapper. The combined browser sequence and a two-reader check of the saved page box remain pending a new seal.

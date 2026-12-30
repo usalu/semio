@@ -1,0 +1,13 @@
+# DWG edits crate size and raster metadata
+
+The preflight measured the edits host library at 4,018 active lines against the 4,000-line boundary. Its limit is on the compiler closure, not an individual file. Moved unchanged affine coordinate mapping helpers to the existing shared edit-foundation geometry module, and coordinate-system conversion helpers to edit foundation. The modify module imports them and retains its crate-local coordinate helper reexports. No edit behavior or tests were removed.
+
+The live preflight measurement functions, using the same library/build kinds, report edits at 3,978 / 4,000 active lines, 10 / 32 files and 205,942 / 262,144 bytes; foundation measures 547 / 4,000 lines, 2 / 32 files and 20,026 / 262,144 bytes. A structural check found each affine helper exactly once in geometry and imported by modify. Full product compilation and edits tests were not run.
+
+The raster module referenced a missing metadata implementation. Neither the local cache nor checked remote peers had a canonical Rust source. Implemented the documented TypeScript twin in Rust: lossless privacy removal for JPEG, PNG, WebP and GIF, source-slice-based output, bounded part planning, progress and cancellation by dropping the job, and unchanged unknown formats. Shared format vectors and Rust/TypeScript tests are alongside the module.
+
+The standalone Rust harness compiled using the managed toolchain under a 256 MB repo capacity grant. It matched TypeScript byte-for-byte on 19 named vectors and 2,000 deterministic mutated/truncated cases, in one-shot and one-byte-progress modes; slice reads were also checked. Sharp independently verified unchanged decoded pixels, dimensions and orientation on real JPEG, PNG, WebP and GIF samples. The Rust production module, harness and test file also parsed successfully with tree-sitter-rust. The landed TypeScript test passed 140 assertions in the coordinator’s independent run. A separate Rust test-harness build was cancelled while waiting for capacity; the equivalent standalone harness checks above completed successfully. No full Cargo build was started.
+
+Retained ticket inputs: `raster-metadata-harness.rs`, `raster-metadata-fixtures.ts`, `raster-metadata-oracle.ts`, `raster-metadata-fuzz.ts`. Generated binaries and intermediate fixture and fuzz outputs were deleted from the ticket's generated folder after verification. The 19 permanent neutral vectors are in the metadata test folder.
+
+Source changes: edits `🔧️modify/🦀️.rs`, `📐️geometry/🦀️.rs`, `🧱️foundation/🦀️.rs`; pixels image metadata `🦀️.rs`, `🧪️tests/🔣️.tsv`, `🧪️tests/🦀️.rs`, and `🧪️tests/🟦️.test.ts`.

@@ -31,6 +31,7 @@
     },
     "newAssumedCscd": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Assumed structural factor c_s c_d",

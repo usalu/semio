@@ -1,0 +1,5 @@
+# Chrome control hint description references
+
+`ChromeControlHint` retains the caller's `aria-describedby` and appends the generated tooltip ID only while a tooltip portal is rendered into an available host. Removing the hint restores the original description; the existing accessible-name, hover/focus timing and events remain in place. The placement layout effect also observes host changes so a portal attached after opening is measured.
+
+The language-neutral, schema-validated fixture covers prior IDs present or absent with a present or absent portal host. React/JSDOM tests independently compute accessible name and description with `dom-accessibility-api`, check the mounted tooltip and original IDs on close, and retain the existing placement/dwell tests. Red control `20261228T204545805Z-81738-xsw0p1` reproduced the replaced IDREF; focused suite `20261228T204643772Z-82825-zfe2fk` passed 4/4 tests, including host attachment and removal while open. No browser or compiler ran. This does not establish that the older WebKit axe findings have been fixed.

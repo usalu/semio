@@ -1,0 +1,100 @@
+[
+  {
+    "id": "exact",
+    "frames": [],
+    "surfaces": [],
+    "extra": false,
+    "response": true,
+    "accepted": true,
+    "receipt": {
+      "version": 1,
+      "generation": "2",
+      "incarnation": "3",
+      "revision": "0101010101010101010101010101010101010101010101010101010101010101",
+      "references": [
+        "abababababababababababababababababababababababababababababababab:17b"
+      ]
+    }
+  },
+  {
+    "id": "mutation",
+    "frames": [
+      1
+    ],
+    "surfaces": [],
+    "extra": false,
+    "response": true,
+    "accepted": false
+  },
+  {
+    "id": "model",
+    "frames": [],
+    "surfaces": [
+      2
+    ],
+    "extra": false,
+    "response": true,
+    "accepted": false
+  },
+  {
+    "id": "uri",
+    "frames": [],
+    "surfaces": [],
+    "extra": true,
+    "response": true,
+    "accepted": false
+  },
+  {
+    "id": "delayed",
+    "frames": [],
+    "surfaces": [],
+    "extra": false,
+    "response": false,
+    "accepted": false
+  },
+  {
+    "id": "foreign",
+    "frames": [],
+    "surfaces": [],
+    "extra": false,
+    "response": true,
+    "foreign": true,
+    "accepted": false
+  },
+  {
+    "id": "cancelled",
+    "frames": [],
+    "surfaces": [],
+    "extra": false,
+    "response": true,
+    "cancelled": true,
+    "accepted": false
+  },
+  {
+    "id": "prior-publication",
+    "frames": [],
+    "surfaces": [],
+    "extra": false,
+    "response": true,
+    "prior": true,
+    "accepted": false
+  },
+  {
+    "id": "retired",
+    "frames": [],
+    "surfaces": [],
+    "extra": false,
+    "response": true,
+    "retired": true,
+    "accepted": false
+  },
+  {
+    "id": "retired-after-commit",
+    "frames": [],
+    "surfaces": [],
+    "extra": false,
+    "response": true,
+    "retireAfter": true,
+    "accepted": true
+  }
+]

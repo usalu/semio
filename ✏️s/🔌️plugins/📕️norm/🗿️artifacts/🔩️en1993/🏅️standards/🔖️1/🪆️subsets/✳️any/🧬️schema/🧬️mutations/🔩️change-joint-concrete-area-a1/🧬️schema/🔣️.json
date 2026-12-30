@@ -31,6 +31,7 @@
     },
     "newConcreteAreaA1": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Distributed concrete area A_c1",

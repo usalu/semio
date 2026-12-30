@@ -136,6 +136,7 @@ enum QuantityKind {
   VentilationRate
   HeatTransferCoefficient
   Power
+  TemperatureDifference
 }
 
 type Rgb {
@@ -155,7 +156,7 @@ type Appearance {
 
 type UtilisationBinding {
   checkId: String!
-  ratio: Float!
+  ratio: Float
   status: CheckStatus!
   perStation: [StationValue!]
   stale: Boolean!

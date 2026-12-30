@@ -1,0 +1,10 @@
+[
+  {"case":"managed automatic capture","route":"native","requested":null,"held":"current","admit":true},
+  {"case":"managed explicit capture","route":"native","requested":"current","held":"current","admit":true},
+  {"case":"different explicit capture","route":"native","requested":"other","held":"current","admit":false},
+  {"case":"automatic capture missing","route":"native","requested":null,"held":null,"admit":false},
+  {"case":"explicit capture missing","route":"native","requested":"current","held":null,"admit":false},
+  {"case":"standalone site","route":"standalone","requested":null,"held":null,"admit":true},
+  {"case":"foreign capture","route":"standalone","requested":null,"held":"current","admit":false},
+  {"case":"foreign live lane token","route":"native","requested":null,"held":"foreign","admit":false}
+]

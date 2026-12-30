@@ -11,11 +11,18 @@ extern crate semio_framework_value_derive as value_derive;
 //#region 🔖️ComplianceHelpers
 /// 📐️ Pure DIN 4108 / EN ISO 6946 helpers — formula library; snapshot evaluate lives in inferences.
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, ClauseId, ClimateZoneDe, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
-use semio_s_artifact_norm_din4108_model::{EnvelopeElement, LayerDocument, ThermalBridge, ThermalZone};
+use semio_s_artifact_norm_din4108_model::{EnvelopeElement, LayerDocument, LayerSegment, ThermalBridge, ThermalZone};
+
+#[path = "🔽️choices/🦀️.rs"]
+pub mod choices;
 
 #[path = "🧮️resistance-helpers/🦀️.rs"]
 mod resistance_helpers;
 pub use resistance_helpers::*;
+
+#[path = "🚫️input-gaps/🦀️.rs"]
+mod input_gaps;
+pub use input_gaps::*;
 
 #[path = "🧱️part-2-minimum-insulation/🦀️.rs"]
 pub mod part_2;
@@ -43,3 +50,7 @@ pub mod part_10;
 
 
 //#endregion 🔖️ComplianceHelpers
+
+#[cfg(test)]
+#[path = "🌬️part-7/📋️concept/🧪️tests/quality.rs"]
+mod airtightness_quality_tests;

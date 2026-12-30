@@ -1,0 +1,35 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx
+@@ -144,6 +144,7 @@
+   type Session = Readonly<{ store: BrowserStoreV1; library: BrowserLibraryV1; references(id: string): readonly string[]; blobs: BrowserBlobsV1; tab: BrowserTabV1; persistence?: BrowserPersistenceV1 }>;
+   type ActiveDocument = Readonly<{ handle: PluginWasmHandle; app: AppDefinition; instanceId: number; role: BrowserDocumentRoleV1 }> & { receipt?: ShellDocumentReceiptV1; revision?: number };
+   let active: ActiveDocument | null = null;
++  let drainedHandover: ActiveDocument | null = null;
+   let unfollow: (() => void) | undefined, followGeneration = 0;
+   const follow = (id: string, role: BrowserDocumentRoleV1 | undefined, opened: number | undefined): void => {
+     const generation = ++followGeneration;
+@@ -597,10 +598,13 @@
+   /** 🤝️ Stops input and hands over once every given input ran and everything is stored. An input that never finishes does not hold the document: after the budget the other tab gets the last stored state and this one says so; with something unstored the document stays here. */
+   async function handOver(id: string): Promise<boolean> {
+     if (id !== state.activeId) return true;
++    const leaving = active;
++    drainedHandover = null;
+     publish({ handover: "giving" });
+     const settled = await settleForHandoverV1({ quiesce: async () => host?.quiesce?.(), unsaved: () => state.unsaved === true, pause, now: Date.now, budget: 8_000 });
+     if (settled === "unsaved") publish({ handover: undefined });
+     if (settled === "cut") publish({ cut: true });
++    if (settled === "settled" && active === leaving && state.activeId === id) drainedHandover = leaving;
+     return settled !== "unsaved";
+   }
+ 
+@@ -953,7 +957,9 @@
+     const shownNow = active, id = state.activeId, receipt = shownNow?.receipt;
+     if (shownNow === null || id === null || receipt === undefined || (shownNow.handle === handle && shownNow.instanceId === instanceId) || bound.instance?.() !== shownNow.instanceId) return;
+     if ((await shownNow.handle.readAppDocumentIdentity(shownNow.instanceId)).parent_document_id !== documentId) return;
+-    if (shownNow.role === "editor" && shownNow.app.io?.artifactSchema && shownNow.handle.readAppDocumentArchive) await leaveShownV1(bound, id, shownNow, globalThis.document?.documentElement.lang || "en");
++    const cleanRelease = drainedHandover === shownNow && state.handover === "giving" && state.unsaved !== true && tab?.epoch(id) === undefined;
++    if (!cleanRelease && shownNow.role === "editor" && shownNow.app.io?.artifactSchema && shownNow.handle.readAppDocumentArchive) await leaveShownV1(bound, id, shownNow, globalThis.document?.documentElement.lang || "en");
++    if (drainedHandover === shownNow) drainedHandover = null;
+     abandonProgramContentV1(shownNow.handle, shownNow.instanceId);
+     shownNow.receipt = undefined;
+     bound.close(receipt);

@@ -1,0 +1,12 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📇️registration/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📇️registration/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📇️registration/🦀️.rs	2026-12-23 00:34:32
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📇️registration/🦀️.rs	2026-12-23 00:34:32
+@@ -28,7 +28,7 @@
+         ("cylinder", "Mesh Creation", &[("radius", 1.0), ("height", 1.0), ("segments", 32.0)]),
+         ("cone", "Mesh Creation", &[("radius", 1.0), ("height", 1.0), ("segments", 32.0)]),
+         ("fromBrep", "Mesh Conversion", &[("deflection", 0.1)]),
+-        ("toBrep", "Mesh Conversion", &[("tolerance", 0.001)]),
++        ("toBrep", "Mesh Conversion", &[("tolerance", 0.0)]),
+         ("translate", "Mesh Editing", &[]),
+         ("transform", "Mesh Editing", &[]),
+         ("rotate", "Mesh Editing", &[("angle", 0.0)]),

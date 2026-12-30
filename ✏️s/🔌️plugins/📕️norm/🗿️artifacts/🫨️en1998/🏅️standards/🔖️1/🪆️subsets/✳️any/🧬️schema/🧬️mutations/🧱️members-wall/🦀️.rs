@@ -21,8 +21,12 @@ pub mod change_member_wall_eff_height_m;
 pub mod change_assessment_chord_demand_rad;
 #[path = "../✏️change-assessment-chord-yield-rad/🦀️.rs"]
 pub mod change_assessment_chord_yield_rad;
+#[path = "../✏️change-assessment-retrofit-yield-rad/🦀️.rs"]
+pub mod change_assessment_retrofit_yield_rad;
 #[path = "../✏️change-assessment-chord-ult-rad/🦀️.rs"]
 pub mod change_assessment_chord_ult_rad;
+#[path = "../✏️change-assessment-retrofit-ult-rad/🦀️.rs"]
+pub mod change_assessment_retrofit_ult_rad;
 //#endregion 🪢️Mounts
 
 extern crate semio_os_kernel as semio_os_command;
@@ -34,7 +38,7 @@ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
-#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode-ground.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
 #[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
 pub enum MembersWallMutation {
     ChangeMemberFastenerDiameterMm(change_member_fastener_diameter_mm::ChangeMemberFastenerDiameterMm),
@@ -43,5 +47,7 @@ pub enum MembersWallMutation {
     ChangeMemberWallEffHeightM(change_member_wall_eff_height_m::ChangeMemberWallEffHeightM),
     ChangeAssessmentChordDemandRad(change_assessment_chord_demand_rad::ChangeAssessmentChordDemandRad),
     ChangeAssessmentChordYieldRad(change_assessment_chord_yield_rad::ChangeAssessmentChordYieldRad),
+    ChangeAssessmentRetrofitYieldRad(change_assessment_retrofit_yield_rad::ChangeAssessmentRetrofitYieldRad),
     ChangeAssessmentChordUltRad(change_assessment_chord_ult_rad::ChangeAssessmentChordUltRad),
+    ChangeAssessmentRetrofitUltRad(change_assessment_retrofit_ult_rad::ChangeAssessmentRetrofitUltRad),
 }

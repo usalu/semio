@@ -131,6 +131,7 @@ enum QuantityKind {
   QUANTITY_KIND_VENTILATION_RATE = 18;
   QUANTITY_KIND_HEAT_TRANSFER_COEFFICIENT = 19;
   QUANTITY_KIND_POWER = 20;
+  QUANTITY_KIND_TEMPERATURE_DIFFERENCE = 21;
 }
 
 message Rgb {
@@ -150,7 +151,7 @@ message Appearance {
 
 message UtilisationBinding {
   string check_id = 1;
-  double ratio = 2;
+  optional double ratio = 2;
   CheckStatus status = 3;
  optional StationValue per_station = 4;
   bool stale = 5;

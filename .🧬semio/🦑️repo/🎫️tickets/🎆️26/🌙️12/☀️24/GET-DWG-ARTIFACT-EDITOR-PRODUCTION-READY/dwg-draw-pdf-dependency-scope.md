@@ -1,0 +1,5 @@
+# Draw PDF WIP dependency scope
+
+Live `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-pdf/🧵️stream/🦀️.rs:2` imports `semio_plugin::BatchNaturalFileStream`. That file is not mounted by the current Draw `🚪️io-commands/🦀️.rs`, which mounts image and document streams. Its mere existence does not establish a current compiled failure.
+
+A bounded name-union traversal of current hub Cargo.lock from ordinary `semio-hub-stdio-cad-component`, ordinary `semio-hub-stdio-component`, and the two declared DWG alternate packages found respectively 952, 1724, 812 and 753 names, no missing names and no `semio-s-artifact-draw-*` names. The earlier authenticated hydrated donor had 951, 1723, 811 and 753 names and likewise no Draw package. The prior 82488 ordinary source-admission log had no Draw package name. This is static lock evidence for the selected component graphs, not proof of the next captured graph or the global workspace. No build or source edit was made.

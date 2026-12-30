@@ -1,0 +1,84 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts
+index 4a6010d560e928e21fecd10c7894fc4fd98d5069..eddc4f4ece6fa821165df51621e03e1f5d122a67 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts
+@@ -90,6 +90,12 @@ export function errorTextsV1(error: unknown): string {
+   return isRepoErrorV1(error) ? CATALOG_LANGUAGES_V1.map((language) => renderRepoErrorV1(error, language)).join(" / ") : String((error as Error | undefined)?.message ?? error);
+ }
+ 
++/** 🧾️ The stack of any caught value for a log a person reads: a refusal is led by its text in every catalog language instead of its machine line, and its stack frames follow; anything else is its own stack. */
++export function errorStackV1(error: unknown): string {
++  const stack = String((error as Error | undefined)?.stack ?? error), frames = stack.indexOf("\n    at ");
++  return isRepoErrorV1(error) ? errorTextsV1(error) + (frames < 0 ? "" : stack.slice(frames)) : stack;
++}
++
+ /** 🧭️ The outcome a refusal class stands for; every class that is not named here is a failure. */
+ const REPO_ERROR_OUTCOMES_V1: Readonly<Partial<Record<RepoErrorCodeV1, string>>> = Object.freeze({ usage: "usage", refused: "refused", consent: "needs-consent", unavailable: "unavailable", unserved: "deferred", timeout: "timed-out", cancelled: "cancelled" });
+ 
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧪️tests/🟦️.ts
+index 24cc86921e39a0652aa5e4845872d465033f3d68..25eacf741912238ec36c1df45edb9a98ff5cfd29 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧪️tests/🟦️.ts
+@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
+ import Ajv from "ajv";
+ import { LanguageTextErrorV1, bindCatalogV1 } from "../../📖️catalog/🟦️.ts";
+ import { reportRepoErrorV1 } from "../../📣️progress/🟦️.ts";
+-import { isRepoErrorOfV1, errorTextV1, errorTextsV1, foreignRepoErrorTextV1, REPO_ERROR_CODES_V1, RepoErrorV1, isRepoErrorV1, readRepoErrorDataV1, renderRepoErrorV1, repoErrorDataV1, repoErrorExitCodeV1, repoErrorV1, type RepoErrorCodeV1 } from "../🟦️.ts";
++import { errorStackV1, isRepoErrorOfV1, errorTextV1, errorTextsV1, foreignRepoErrorTextV1, REPO_ERROR_CODES_V1, RepoErrorV1, isRepoErrorV1, readRepoErrorDataV1, renderRepoErrorV1, repoErrorDataV1, repoErrorExitCodeV1, repoErrorV1, type RepoErrorCodeV1 } from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+ import corpus from "./🔣️.json" with { type: "json" };
+ 
+@@ -106,6 +106,11 @@ test("a refusal renders per language and never as its machine line, any other er
+     expect(errorTextsV1(refusal)).toBe(`${row.en} / ${row.de}`);
+     expect(errorTextsV1(refusal)).not.toBe(refusal.message);
+   }
++  const [row] = errors, refusal = repoErrorV1(faults, row!.code, row!.key, row!.values), logged = errorStackV1(refusal);
++  expect(logged.startsWith(`${row!.en} / ${row!.de}\n    at `)).toBe(true);
++  expect(logged).not.toContain(refusal.message);
++  const plain = new Error("disk full");
++  expect([errorStackV1(plain), errorStackV1("plain")]).toEqual([plain.stack!, "plain"]);
+   expect(errorTextV1(new Error("disk full"), "de")).toBe("disk full");
+   expect(errorTextsV1("plain")).toBe("plain");
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+index cef58dfb5a1daf538d8200fc99a87ef3050ef05a..b0144178094ea3908004475326eb0c792679b8d0 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+@@ -25,6 +25,7 @@ import {fileURLToPath} from "node:url";
+ import {spawnDetachedV1} from "./🪂️detach/🟨️.mjs";
+ import {snapshotOriginOfRootV1} from "../../../📸️snapshot/🧷️origin/🟨️.mjs";
+ import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
++import {errorStackV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import {sayBuildV1} from "../../../📖️texts/📣️say/🟦️.ts";
+ 
+ const processLivesV1=pid=>processPidExistsV1(pid);
+@@ -78,7 +79,7 @@ export async function runHostForegroundV1({implementation,loadGraph,loadSlice,id
+  const service=createHostServiceV1({runtime:{...runtime},implementation,...access.root?{access:{root:access.root,...access.platform?{platform:access.platform}:{},...access.home?{home:access.home}:{}}}:{},policy,log,ports:{planner:createGraphPlannerPortV1({loadGraph:guard(loadGraph),loadSlice:guard(loadSlice),identify,stale,capture,taskState,...capture?.repin?{seal:{implementation,store:createPlanSealStoreV1({directory:join(runtime.directory,"seals-"+implementation.slice(0,16))})}}:{}}),...(admission?{admission}:{}),...(capacity?{serviceCapacity:capacity}:{}),...(reload?{reload}:{}),settle:()=>settleGraphMemoryV1(),workers:{memory:workerMemory,status:workerStatus,active:workerBusy,handover:workerHandover},cache:cache??{tick:async signal=>{const[{casEnforceTickV1},{casRootV1}]=await Promise.all([import("../../../🗄️cas/🚦️guard/🟦️.ts"),import("../../../🗄️cas/🗃️store/🟦️.ts")]);await casEnforceTickV1({root:casRootV1(environment,platform),signal});}}}});
+  let stopping,recorded=false;
+  const record=row=>{if(recorded)return;recorded=true;const usage=process.memoryUsage();appendServiceExitRowV1(runtime.exits,{event:"exit",at:Date.now(),pid:process.pid,...seen.responsible===undefined?{}:{responsible:seen.responsible},rssMegabytes:Math.round(usage.rss/1048576),heapMegabytes:Math.round(usage.heapUsed/1048576),workers:workerMemory(),workersBusy:workerBusy(),...row});releaseOwnServiceGroupV1();};
+- const crash=error=>{record({reason:"crash",error:error?.stack??String(error)});};
++ const crash=error=>{record({reason:"crash",error:errorStackV1(error)});};
+  process.once("uncaughtException",error=>{crash(error);process.exit(1);});process.once("unhandledRejection",crash);
+  process.once("exit",code=>record({reason:"exit",code}));
+  const stop=(reason,detail={})=>{record({reason:"stop:"+reason,...detail});stopping??=service.stop(reason);void stopping.catch(()=>{});};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🟦️.ts
+index 799ef248ea88a694d50843e3b13e5b79b5aafd31..4dacc7ebb87b8a0cd2b95a7b1d0f09c335010cfa 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🟦️.ts
+@@ -8,6 +8,7 @@ import {rustCrateOfPathV1,rustGraphV1,type RustGraphV1} from "../../🦀️rust-
+ import {cargoFingerprintV1,cargoReachV1,cargoSelectionV1} from "./🦀️fingerprint/📥️source.ts";
+ import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
+ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
++import {errorStackV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import {queueRequestArgumentsV1} from "../../📋️queue-view/🟦️.ts";
+ import {openHostSchedulerStoreV1,scheduledEstimateV1} from "../../🗓️scheduler/📈️learn/🟦️.ts";
+ import {runScheduledV1,SCHEDULED_JOB_V1,type ScheduledContextV1,type ScheduledResultV1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts";
+@@ -171,7 +172,7 @@ export async function runScheduledInvocationV1(options:Readonly<{args:readonly s
+   const outcome=await runScheduledV1(store,request,async(context):Promise<ScheduledResultV1>=>{
+    const previous=environment[SCHEDULED_JOB_V1];environment[SCHEDULED_JOB_V1]=context.jobId;
+    try{openTaskLogV1(log,environment);if(wide)writeFileSync(log+".installed",started);const answer=await profilePhaseV1("scheduler.execution",()=>options.work(context));return{exit:"ok",...answer?.parts===undefined?{}:{parts:answer.parts},...answer?.code===undefined?{}:{code:answer.code},...answer?.output===undefined?{}:{output:answer.output}};}
+-   catch(error){if(context.signal.aborted)return{exit:"cancelled"};try{appendTaskLogV1(log,error instanceof Error?error.stack??error.message:String(error));}catch{}throw error;}
++   catch(error){if(context.signal.aborted)return{exit:"cancelled"};try{appendTaskLogV1(log,errorStackV1(error));}catch{}throw error;}
+    finally{if(previous===undefined)delete environment[SCHEDULED_JOB_V1];else environment[SCHEDULED_JOB_V1]=previous;}
+   },{codeOf:error=>staleImplementationOfV1(error)===undefined?undefined:formatStampProtocolV1().exitCode,...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},onMerged:()=>write(schedulerTextV1(language,"merged")),onSplit:()=>write(schedulerTextV1(language,"split")),onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position})),onWatching:progress=>{if(!joined){joined=true;write(schedulerTextV1(language,"joined"));write(schedulerTextV1(language,"sharedLog",{path:log}));}if(progress!==undefined)write(schedulerTextV1(language,"watchProgress",progress));},onWatchPoll:()=>follow.read(write),onResubmitted:attempt=>{follow.reset();write(schedulerTextV1(language,"resubmitted",{attempt,max:store.policy.maxResubmits}));}});
+   if(outcome.shared&&outcome.exit!=="cancelled"){follow.flush(write);if(outcome.exit==="failed"&&outcome.code===formatStampProtocolV1().exitCode){write(schedulerTextV1(language,"leaderReadmitted"));throw staleImplementationV1(schedulerTextV1("en","leaderReadmitted")+" | "+schedulerTextV1("de","leaderReadmitted"));}if(outcome.exit==="failed"){write(schedulerTextV1(language,"sharedLogFailed",{lines:store.policy.taskLogTailLines,path:log}));write(follow.tail());}}

@@ -1,0 +1,25 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏠️machine-daemon/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏠️machine-daemon/🧪️tests/🟦️.ts
+index 0953ecbe80f7672d1df5b8246fedb9ef5b1596b8..92e89904f077aa654d4aab2cbcc0b0c9f6ae220c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏠️machine-daemon/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏠️machine-daemon/🧪️tests/🟦️.ts
+@@ -3,6 +3,7 @@ import Ajv from"ajv";
+ import{spawnSync}from"node:child_process";
+ import{createHash}from"node:crypto";
+ import{join}from"node:path";
++import{renderRepoErrorV1,type RepoErrorV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import schema from"../🧬️schema/🔣️.json"with{type:"json"};
+ import policy from"../🔣️.json"with{type:"json"};
+ import{DaemonRefusedErrorV1,createDaemonClientsV1,daemonEndpointsV1,daemonLanguagesV1,daemonPolicyV1,daemonTagV1,planDaemonHandoverV1,planDaemonMemoryV1,renderDaemonPlanV1,validateDaemonDocumentV1,type DaemonMemoryInputV1}from"../🟦️.ts";
+@@ -60,7 +61,11 @@ test("the endpoint stays within sockaddr_un, falls back to the short directory,
+  const expected=oracle({endpoints:cases}).endpoints;
+  cases.forEach((row,index)=>{
+   const environment:Record<string,string>=row.xdg?{XDG_RUNTIME_DIR:row.xdg}:{TMPDIR:row.tmpdir!};
+-  if(expected[index]!.endpoint===null){expect(()=>daemonEndpointsV1(row.snapshot,{environment,platform:"darwin",user:row.user})).toThrow(/Socket-Pfad/u);return;}
++  if(expected[index]!.endpoint===null){
++   let refused:unknown;try{daemonEndpointsV1(row.snapshot,{environment,platform:"darwin",user:row.user});}catch(error){refused=error;}
++   expect(refused).toMatchObject({name:"RepoError",code:"failed",key:"build.resident.the-machine-daemon-has-no-usable-socket"});
++   expect(renderRepoErrorV1(refused as RepoErrorV1,"en")).toContain("no usable socket path below ");expect(renderRepoErrorV1(refused as RepoErrorV1,"de")).toContain("keinen nutzbaren Socket-Pfad");return;
++  }
+   const mine=daemonEndpointsV1(row.snapshot,{environment,platform:"darwin",user:row.user});
+   expect(mine.endpoint,String(index)).toBe(expected[index]!.endpoint!);expect(Buffer.byteLength(mine.endpoint)).toBeLessThanOrEqual(policy.identity.socketMaximumBytes);expect(mine.tag).toBe(expected[index]!.tag);
+  });

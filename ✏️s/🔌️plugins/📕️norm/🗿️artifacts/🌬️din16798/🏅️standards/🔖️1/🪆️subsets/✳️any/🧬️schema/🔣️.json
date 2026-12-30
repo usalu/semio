@@ -1,40 +1,103 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/artifact.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/artifact.json",
+  "title": "Din16798Artifact",
   "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "annex",
+    "thetaRmC",
+    "outdoorCo2Ppm",
+    "zones",
+    "ventSystems",
+    "envelopeN50HInv",
+    "envelopeVolumeM3",
+    "cellarAreaM2",
+    "cellarVentilationM3H",
+    "nightSetbackK"
+  ],
   "properties": {
-    "envelopePressureTest": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/envelopePressureTest" },
-    "siteWind": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/siteWind" },
-    "steadyPressure": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/snapshot.json#/properties/steadyPressure" },
     "annex": {
-      "type": "string"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/annex",
+      "x-semio-state": "artifact"
     },
     "thetaRmC": {
-      "type": "number"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/thetaRmC",
+      "x-semio-state": "artifact"
     },
     "outdoorCo2Ppm": {
-      "type": "number"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/outdoorCo2Ppm",
+      "x-semio-state": "artifact"
     },
     "zones": {
-      "type": "array"
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/ZoneDocument"
+      },
+      "x-semio-state": "artifact"
     },
     "ventSystems": {
-      "type": "array"
+      "type": "array",
+      "items": {
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/VentSystemDocument"
+      },
+      "x-semio-state": "artifact"
     },
     "envelopeN50HInv": {
-      "type": "number"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/envelopeN50HInv",
+      "x-semio-state": "artifact"
     },
     "envelopeVolumeM3": {
-      "type": "number"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/envelopeVolumeM3",
+      "x-semio-state": "artifact"
     },
     "cellarAreaM2": {
-      "type": "number"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/cellarAreaM2",
+      "x-semio-state": "artifact"
     },
     "cellarVentilationM3H": {
-      "type": "number"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/cellarVentilationM3H",
+      "x-semio-state": "artifact"
     },
     "nightSetbackK": {
-      "type": "number"
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/properties/nightSetbackK",
+      "x-semio-state": "artifact"
+    },
+    "envelopePressureTest": {
+      "anyOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/EnvelopePressureTestEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-semio-state": "artifact"
+    },
+    "siteWind": {
+      "anyOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/SiteWindEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-semio-state": "artifact"
+    },
+    "steadyPressure": {
+      "anyOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/SteadyPressureEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "x-semio-state": "artifact"
     }
   }
 }

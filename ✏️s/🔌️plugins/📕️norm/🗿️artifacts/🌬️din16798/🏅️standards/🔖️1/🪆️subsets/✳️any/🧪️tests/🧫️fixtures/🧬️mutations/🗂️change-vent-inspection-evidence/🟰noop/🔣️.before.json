@@ -29,7 +29,9 @@
       "hourlyComfort": null,
       "localThermalComfort": null,
       "ventilationEffectiveness": null,
-      "ventilationEffectivenessReference": null
+      "ventilationEffectivenessReference": null,
+      "localAirTemperatureC": null,
+      "mechanicalCooling": "unknown"
     }
   ],
   "ventSystems": [
@@ -72,10 +74,6 @@
         "fanPowerKw": 1.25,
         "fanPowerReference": "meter A",
         "filterFindings": "Blocked supply filter",
-        "distributionState": null,
-        "distributionScope": null,
-        "distributionFindings": null,
-        "distributionReference": null,
         "fanPerformanceTestReference": null,
         "onSiteInspectedScope": null,
         "onSiteMeasurementCount": null,

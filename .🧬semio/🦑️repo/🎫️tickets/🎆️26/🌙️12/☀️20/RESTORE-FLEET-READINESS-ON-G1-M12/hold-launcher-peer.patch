@@ -1,0 +1,90 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bun
+ import {spawn,spawnSync} from "node:child_process";
+ import {createHash,randomBytes} from "node:crypto";
+-import {promises as fs,statfsSync,closeSync,constants as fsConstants,fstatSync,openSync,chmodSync,copyFileSync,existsSync,linkSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
++import {promises as fs,statfsSync,closeSync,constants as fsConstants,fstatSync,openSync,chmodSync,copyFileSync,existsSync,linkSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readSync,realpathSync,renameSync,rmSync,statSync,truncateSync,writeFileSync} from "node:fs";
+ import {cpus,homedir,loadavg,tmpdir} from "node:os";
+ import {basename,dirname,extname,join,posix,relative,resolve,sep,win32} from "node:path";
+ import {fileURLToPath,pathToFileURL} from "node:url";
+@@ -984,6 +984,48 @@
+ const fileShaV1=file=>{try{return sha(readFileSync(file));}catch{return undefined;}};
+ const engineWordV1=entry=>{try{return readFileSync(join(entry,"engine"),"utf8").trim()||"auto";}catch{return "auto";}};
+ 
++/** 🎚️ Read one local publication control record without accepting malformed or partial data. */
++function publicationRecordBootStateV1(file){
++ let descriptor,present=false;
++ try{
++  const marker=lstatSync(file);
++  present=true;
++  if(!marker.isFile()||marker.size>4096)return "invalid";
++  descriptor=openSync(file,"r");
++  const before=fstatSync(descriptor);
++  if(!before.isFile()||before.dev!==marker.dev||before.ino!==marker.ino||before.size>4096)return "invalid";
++  const buffer=Buffer.alloc(4097);
++  const bytes=readSync(descriptor,buffer,0,buffer.length,0);
++  const after=fstatSync(descriptor);
++  if(bytes!==before.size||after.size!==before.size||after.mtimeMs!==before.mtimeMs||after.ctimeMs!==before.ctimeMs)return "invalid";
++  const text=buffer.subarray(0,bytes).toString("utf8");
++  const match=/^[ \t\r\n]*\{[ \t\r\n]*("(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")[ \t\r\n]*:[ \t\r\n]*(1|true|false)[ \t\r\n]*,[ \t\r\n]*("(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")[ \t\r\n]*:[ \t\r\n]*(1|true|false)[ \t\r\n]*\}[ \t\r\n]*$/.exec(text);
++  if(match===null||JSON.parse(match[1])===JSON.parse(match[3]))return "invalid";
++  const record=JSON.parse(text);
++  if(record?.version!==1||typeof record.held!=="boolean")return "invalid";
++  return record.held?"held":"released";
++ }catch(error){return !present&&error?.code==="ENOENT"?"absent":"invalid";}
++ finally{if(descriptor!==undefined)closeSync(descriptor);}
++}
++
++/** 🔒 The durable latch takes precedence over a removed or cleared hold request. */
++export function publicationHoldBootStateV1(root){
++ const cache=join(root,".cache","f");
++ const fence=publicationRecordBootStateV1(join(cache,"publication-hold-fence.json"));
++ if(fence==="invalid"||fence==="released")return "invalid";
++ const marker=publicationRecordBootStateV1(join(cache,"publication-hold.json"));
++ return marker==="invalid"?"invalid":fence==="held"?"held":marker;
++}
++
++/** 🛂 A held worktree starts only an installed native binary with exact proven hold capability. */
++export function publicationHoldMayStartV1(entry,root,native){
++ const hold=publicationHoldBootStateV1(root);
++ if(hold==="absent"||hold==="released")return true;
++ if(hold==="invalid"||native?.command!==nativeFileV1(entry))return false;
++ const gate=readJson(gateFileV1(entry)),digest=fileShaV1(native.command);
++ return digest!==undefined&&gate?.ok===true&&gate.sha256===digest&&gate.publicationHoldProtocol===1;
++}
++
+ /** 🦀️ The native daemon of this machine. The word of the file `engine` of the entry directory chooses: `script` runs the script daemon, `rust` forces the native one (the binary `SEMIO_FLEET_REPO` names, else `native/repo`), anything else, also no file, is `auto`: the native binary `native/repo` runs only while the health gate (`native/gate.json`) holds a pass for exactly this binary, otherwise the script daemon runs. The result is the command `repo replica run --handover` for the worktree, or `undefined`. */
+ export function nativeEngineV1(entry,root,environment=process.env){
+  const word=engineWordV1(entry),own=nativeFileV1(entry);
+@@ -1407,7 +1449,15 @@
+  const {entry,root,moduleRel,limits,signal,say,state}=context,module=join(root,...moduleRel.split("/")),now=()=>Date.now();
+  if(!existsSync(root)){state.set({phase:"waiting",source:null,digest:null,base:null,reason:`the worktree ${root} does not exist`});say(`The worktree ${root} does not exist, waiting / Das Arbeitsverzeichnis ${root} existiert nicht, es wird gewartet`);return {kind:"none"};}
+  let rejected=false,why="";
++ const publicationBlocked=()=>{
++   const reason="The publication hold needs a verified replica writer";
++   state.set({phase:"waiting",source:null,digest:null,base:null,reason});
++   say(`${reason} / Die Veröffentlichungssperre benötigt einen geprüften Replika-Schreiber`);
++   return {kind:"none"};
++ };
++ if(publicationHoldBootStateV1(root)==="invalid")return publicationBlocked();
+  const run=async(spec)=>{
++  if(!publicationHoldMayStartV1(entry,root,spec.native))return publicationBlocked();
+   state.set({phase:"starting",source:spec.source,digest:spec.digest??null,base:spec.base,reason:spec.reason,finding:spec.finding??null});
+   let goodTimer;
+   if(spec.source==="worktree"&&spec.native===undefined&&limits.lastGoodMs>0&&spec.script!==undefined)try{
+@@ -1428,11 +1478,13 @@
+  if(!nativeReleaseHeldV1(root))await stepped("adopt-native",()=>adoptNativeV1(entry,context.storeRoot(),environment,limits,say),"none");
+  let native=nativeEngineV1(entry,root,environment);
+  if(native===undefined&&engineWordV1(entry)==="auto"&&fileShaV1(nativeFileV1(entry))!==undefined&&await stepped("gate-native",()=>gateNativeV1(entry,nativeReleaseHeldV1(root)?undefined:context.storeRoot(),environment,limits,say),false))native=nativeEngineV1(entry,root,environment);
++ if(!publicationHoldMayStartV1(entry,root,native))return publicationBlocked();
+  if(settleDeadRecoveryV1(root,context.storeRoot(),native!==undefined)==="abandon")say("A recovery that no daemon can finish is ended as exhausted / Eine Wiederherstellung, die kein Daemon beenden kann, wird als erschöpft beendet");
+  if(native!==undefined){
+   const first=await run({native,script:native.command,base:root,source:"worktree",reason:"",force:false});
+   if(first.kind!=="early")return first;
+   if(engineWordV1(entry)==="auto")writeGateV1(entry,{ok:false,sha256:fileShaV1(native.command)??null,reason:`the daemon did not start: ${first.reason}`});
++  if(!publicationHoldMayStartV1(entry,root,undefined))return publicationBlocked();
+   say(`The native daemon does not start (${first.reason}), the script daemon runs instead / Der native Daemon startet nicht (${first.reason}), stattdessen läuft der Skript-Daemon`);
+  }
+  const worktreeScript=adopting?undefined:supervisorOf(root,moduleRel);

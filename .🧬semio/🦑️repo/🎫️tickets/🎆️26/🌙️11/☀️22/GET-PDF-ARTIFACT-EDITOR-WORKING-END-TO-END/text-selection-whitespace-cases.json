@@ -1,0 +1,68 @@
+{
+  "cases": [
+    {
+      "name": "authored trailing",
+      "chars": [
+        {
+          "text": "A",
+          "source": "glyph"
+        },
+        {
+          "text": " ",
+          "source": "glyph"
+        }
+      ],
+      "range": [
+        0,
+        2
+      ],
+      "expect": "A "
+    },
+    {
+      "name": "authored only",
+      "chars": [
+        {
+          "text": " ",
+          "source": "glyph"
+        }
+      ],
+      "range": [
+        0,
+        1
+      ],
+      "expect": " "
+    },
+    {
+      "name": "none",
+      "chars": [
+        {
+          "text": "A",
+          "source": "glyph"
+        }
+      ],
+      "range": [
+        0,
+        0
+      ],
+      "expect": null
+    },
+    {
+      "name": "synthetic trailing",
+      "chars": [
+        {
+          "text": "A",
+          "source": "glyph"
+        },
+        {
+          "text": " ",
+          "source": "layout"
+        }
+      ],
+      "range": [
+        0,
+        2
+      ],
+      "expect": "A"
+    }
+  ]
+}

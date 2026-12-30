@@ -29,6 +29,8 @@ type InputSpec {
   confidence: String
   note: String
   lever: Boolean
+  whole: Boolean
+  yesNo: Boolean
   example: JSON
   choices: [InputChoice!]
 }

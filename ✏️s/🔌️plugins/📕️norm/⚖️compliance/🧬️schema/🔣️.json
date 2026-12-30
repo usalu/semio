@@ -17,6 +17,7 @@
         "Area",
         "Volume",
         "Mass",
+        "MassPerArea",
         "Time",
         "Temperature",
         "Force",
@@ -24,15 +25,46 @@
         "Stress",
         "Moment",
         "Energy",
+        "EnergyPerArea",
+        "PowerPerPerson",
         "Power",
+        "FanPower",
         "ThermalConductivity",
         "ThermalResistance",
         "HeatTransferCoefficient",
         "AirPermeability",
         "VentilationRate",
         "Acceleration",
-        "Velocity"
-      ]
+        "Velocity",
+        "TemperatureDifference"
+      ],
+      "x-semio-protobuf-enum-numbers": {
+        "Dimensionless": 0,
+        "Length": 1,
+        "Area": 2,
+        "Volume": 3,
+        "Mass": 4,
+        "MassPerArea": 23,
+        "Time": 5,
+        "Temperature": 6,
+        "Force": 7,
+        "Pressure": 8,
+        "Stress": 9,
+        "Moment": 10,
+        "Energy": 11,
+        "EnergyPerArea": 20,
+        "PowerPerPerson": 21,
+        "Power": 12,
+        "FanPower": 22,
+        "ThermalConductivity": 13,
+        "ThermalResistance": 14,
+        "HeatTransferCoefficient": 15,
+        "AirPermeability": 16,
+        "VentilationRate": 17,
+        "Acceleration": 18,
+        "Velocity": 19,
+        "TemperatureDifference": 24
+      }
     },
     "Quantity": {
       "type": "object",
@@ -217,6 +249,10 @@
         "explanation": {
           "$ref": "#/definitions/LocalizedCopy"
         },
+        "evidenceOnly": {
+          "type": "boolean",
+          "default": false
+        },
         "computed": {
           "$ref": "#/definitions/Quantity"
         },
@@ -301,33 +337,39 @@
         },
         "pass": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "warning": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "fail": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "notApplicable": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "unverified": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "info": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "worstUtilization": {
           "type": "number"
         },
         "complies": {
           "type": "boolean"
-        },
-        "info": {
-          "type": "integer",
-          "minimum": 0
         }
       }
     },
@@ -349,27 +391,38 @@
       "properties": {
         "total": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "pass": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "warning": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "fail": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "notApplicable": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "unverified": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "info": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "worstUtilization": {
           "type": "number"
@@ -382,10 +435,6 @@
           "items": {
             "$ref": "#/definitions/PartVerdict"
           }
-        },
-        "info": {
-          "type": "integer",
-          "minimum": 0
         }
       }
     },
@@ -410,24 +459,49 @@
       ]
     },
     "NdpSource": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "document",
-        "edition",
-        "locator"
-      ],
-      "properties": {
-        "document": {
-          "type": "string"
+      "oneOf": [
+        {
+          "title": "NdpNormSource",
+          "description": "📚️ A norm source: the document, its print edition and the table or clause.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "document",
+            "edition",
+            "locator"
+          ],
+          "properties": {
+            "document": {
+              "type": "string",
+              "pattern": "^(?![\\s\\S]*([Aa]ssum|[Nn]o norm value|[Ss]emio))[\\s\\S]+$"
+            },
+            "edition": {
+              "type": "string"
+            },
+            "locator": {
+              "type": "string"
+            }
+          }
         },
-        "edition": {
-          "type": "string"
-        },
-        "locator": {
-          "type": "string"
+        {
+          "title": "NdpOwnAssumption",
+          "description": "✋️ No norm value exists: a value this repository assumes, with the reason. It is never verified.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "basis",
+            "reason"
+          ],
+          "properties": {
+            "basis": {
+              "const": "ownAssumption"
+            },
+            "reason": {
+              "$ref": "#/definitions/LocalizedCopy"
+            }
+          }
         }
-      }
+      ]
     },
     "NdpAnnexVerification": {
       "type": "object",
@@ -463,6 +537,54 @@
     },
     "NdpEntry": {
       "type": "object",
+      "if": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "object",
+            "required": [
+              "basis"
+            ],
+            "properties": {
+              "basis": {
+                "const": "ownAssumption"
+              }
+            }
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "const": "unverified"
+          },
+          "annexStatus": {
+            "type": "object",
+            "properties": {
+              "en": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "unverified"
+                  }
+                }
+              },
+              "naDe": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "const": "unverified"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "additionalProperties": false,
       "required": [
         "id",

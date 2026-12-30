@@ -1,0 +1,21 @@
+# Bounded equality for detached card proxies
+
+`ProxyByteComparison` is available in `scene::cards` for two immutable URL owners. Each turn walks at most 4,096 byte pairs, at most half the available retained copy-byte grant, and at most 64 pairs per work unit. The owner debits both source reads and work before comparing. If a positive-width comparison cannot be admitted, the cursor, result and budgets remain unchanged. The borrow prevents a caller from accidentally comparing one prefix with the tail of a different proxy. There is no allocation, source-pool edit or cache touch in the primitive. Unequal length and empty input have terminal one-item receipts without bytes. The existing pinned-root identity path is unchanged.
+
+## Current callers and migration boundary
+
+Paths below are relative to the Layout editor unless indicated.
+
+| Surface | Current source resolution | Existing funded boundary |
+| --- | --- | --- |
+| Committed mounted Blueprint and Preview | `layout-play-app:596` supplies `CardRenderSource::committed`; `engine/render-work:87` uses that provenance with `CardLinks` and an immutable same-root row. | No detached lookup occurs. Preserve the existing fast path. |
+| Provisional retained canvas | `engine/render-work:68–88` prepares the display list before the held Card turn at line 174. Missing committed provenance causes a synchronous fingerprint, pool comparison and first URL clone during preparation. | Carry an unresolved exact link address in the display record and resolve within phase 3. Stage fingerprinting, candidate comparison and new owner creation independently. Do not retain provisional identity across root replacements. |
+| PDF and PNG | `engine/export/pdf-png-and-package-encoding:82` constructs the detached card in `plan_pdf_one`. The current `RetainedWorkLedger` has no spanning card source state there. | Persist a source cursor adjacent to `ExportCards`; because the request already holds an immutable snapshot Arc, a request-root and link-row memo could avoid scanning/copying for repeated rows entirely. First ensure export-owned snapshots or their projections stay admitted through completion and also close correctly on cancellation. |
+| Original SVG and interchange | `engine/export/validate-plan-and-svg:402` eagerly collects `card_scene::next_card` which constructs the detached card in sibling `io/export/card-scene:48,64`. | Split that iterator into an exact addressed record and a resumable source-driven card opening shared with PDF/PNG. Keep the synchronous borrowed helper for callers that cannot yield. |
+| Preflight | `panels/preflight:167,212–214` calls through detached `CardLinks`. Its Card iteration ceiling is applied after identity resolution, and the panel has no byte-funded context for this work. | Render findings from admitted card work (or add a retained findings owner), then report only settled findings. The source-less Original PNG planning call needs no proxy identity. |
+
+The detached identity boundary is still open in those production callers. Metering just equality inside `detached_asset` would leave a complete synchronous fingerprint and first URL clone and would require preserving a pool borrow across deferred work. Introduce a funded fingerprint cursor and either use immutable snapshot-owned URL bytes or fund/cancel a new URL owner. Keep global pool mutations and retirements separate from slice comparisons; revalidate the candidate locator before publishing the established identity. The added primitive changes no production caller, export behavior, or sealed release.
+
+## Validation
+
+Neutral spec `engine/scene/cards/tests/proxy-comparison-turns.json` covers an empty input, an equal proxy, middle with identical tail, final byte, unequal length, a UTF-8 byte split, four funded sizes and two denied sizes. The mounted cards test calls `OriginalJobFixtureCaller` and checks charged bytes plus unchanged cursor and fuel on denial. Its real package integration test has not run while the release build is active. The independent Node Buffer and Lodash test passed in repo run `20261227T140438590Z-85384-su86tx`. Both affected Rust files parsed using the installed rustfmt in repo run `20261227T140453791Z-86601-yzr1na`.

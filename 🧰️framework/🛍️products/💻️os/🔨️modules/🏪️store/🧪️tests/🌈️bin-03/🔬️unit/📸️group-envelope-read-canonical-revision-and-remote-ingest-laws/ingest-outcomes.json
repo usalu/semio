@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "committed",
+      "result": "accepted",
+      "causal": "applied",
+      "snapshot": 2
+    },
+    {
+      "id": "duplicate",
+      "result": "accepted",
+      "causal": "applied",
+      "snapshot": 2
+    },
+    {
+      "id": "conflicting",
+      "result": "error",
+      "causal": "applied",
+      "snapshot": 2
+    },
+    {
+      "id": "pending",
+      "result": "accepted",
+      "causal": "pending",
+      "snapshot": 2
+    },
+    {
+      "id": "rejected",
+      "result": "refused",
+      "causal": "not-applied",
+      "snapshot": null
+    }
+  ]
+}

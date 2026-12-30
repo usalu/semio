@@ -1,0 +1,95 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
+@@ -1,3 +1,4 @@
++import {hostCapacityDirectoryV1} from "../🗂️directory/🟦️.ts";
+ import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
+ import type {HostScheduleV1} from "../📋️contract/🟦️.ts";
+ import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+@@ -5,8 +6,8 @@
+ import {randomBytes} from "node:crypto";
+ import {processIdentityVerdictV1,processPidExistsV1,readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
+ import {closeSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from "node:fs";
+-import {homedir,uptime} from "node:os";
+-import {isAbsolute,join} from "node:path";
++import {uptime} from "node:os";
++import {join} from "node:path";
+ import {mergeHostGrantLadderV1,type HostGrantLadderV1} from "../../🧗️ladder/🟦️.ts";
+ import {leaseFileBusyV1} from "../../../../🔒️leases/🪟️windows/🟦️.ts";
+ import {requireMaterializedPathV1,type ResourceLeaseControl} from "../../../../🔒️leases/🎛️control/🟦️.ts";
+@@ -20,15 +21,10 @@
+ 
+ const protocol=schema.definitions.Protocol.const;
+ 
+-/** 🗂️ The machine-wide gate directory: one per user and shared by every checkout, so the whole machine is one admission domain. */
+-export function hostCapacityDirectoryV1(environment:Readonly<Record<string,string|undefined>>=process.env,platform:NodeJS.Platform=process.platform,home:string=homedir()):string{
+- const override=environment[protocol.directoryEnvironment];
+- if(override)return requireMaterializedPathV1(override);
+- const base=platform==="darwin"?join(home,"Library","Caches"):platform==="win32"?environment.LOCALAPPDATA??join(home,"AppData","Local"):isAbsolute(environment.XDG_CACHE_HOME??"")?environment.XDG_CACHE_HOME!:join(home,".cache");
+- return requireMaterializedPathV1(join(base,"semio","host-capacity"));
+-}
++export {hostCapacityDirectoryV1};
+ 
+ 
++
+ const bootAnchors=new Map<string,Readonly<{anchor:HostBootAnchorV1;stamp:number}>>();
+ const readBootAnchor=(value:unknown):HostBootAnchorV1|undefined=>{const row=value as Partial<HostBootAnchorV1>|undefined;return Number.isSafeInteger(row?.bootAtMs)&&Number.isSafeInteger(row?.uptimeMs)?{bootAtMs:row!.bootAtMs!,uptimeMs:row!.uptimeMs!}:undefined;};
+ /** ⚓️ The boot instant of the grants in `directory`: read from the anchor of the boot (see `hostBootAnchorV1`), written when this is the first process of the boot, and kept while the anchor file is the one this process saw (its modification stamp), so the wall clock is read once and never moves it, yet a long-lived process follows a repair by the native gate (`LedgerTransaction::reconcile_boot`) instead of reclaiming live native grants against a boot that no longer exists. */
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🗂️directory/🟦️.ts
+@@ -0,0 +1,14 @@
++import {homedir} from "node:os";
++import {isAbsolute,join} from "node:path";
++import {requireMaterializedPathV1} from "../../../../🔒️leases/🎛️control/🟦️.ts";
++import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
++
++const protocol=schema.definitions.Protocol.const;
++
++/** 🗂️ The machine-wide gate directory: one per user and shared by every checkout, so the whole machine is one admission domain. */
++export function hostCapacityDirectoryV1(environment:Readonly<Record<string,string|undefined>>=process.env,platform:NodeJS.Platform=process.platform,home:string=homedir()):string{
++ const override=environment[protocol.directoryEnvironment];
++ if(override)return requireMaterializedPathV1(override);
++ const base=platform==="darwin"?join(home,"Library","Caches"):platform==="win32"?environment.LOCALAPPDATA??join(home,"AppData","Local"):isAbsolute(environment.XDG_CACHE_HOME??"")?environment.XDG_CACHE_HOME!:join(home,".cache");
++ return requireMaterializedPathV1(join(base,"semio","host-capacity"));
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts
+@@ -2,7 +2,7 @@
+ import {readFile,readdir,stat} from "node:fs/promises";
+ import {homedir} from "node:os";
+ import {join} from "node:path";
+-import {hostCapacityDirectoryV1} from "../../🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
++import {hostCapacityDirectoryV1} from "../../🏗️build/🌡️host-capacity/🎫️gate/🗂️directory/🟦️.ts";
+ import {spanV1,numberedV1} from "../../../⚙️runtime/🗣️language/🔢️quantity/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+@@ -75,7 +75,7 @@
+ 
+ 
+ /** 📝️ Where every signal a repo tool sends is noted before it is sent (the stop requests of services and the kill records of process trees), so the death of the target can name who sent it. The records live in the host capacity directory of the user (the one of the warden alarms), never below the temporary directory: the temporary directory differs per process environment (`TMPDIR`) and is wiped by the system and by tools (run 16, 2026-12-07 15:24: the whole `semio-repo` folder of the temporary directory was recreated and the journal of 786 signals read 0), while the audit trail must outlive them and be resolved alike by every writer and reader.
+- * @see ../../🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts (`hostCapacityDirectoryV1`) */
++ * @see ../../🏗️build/🌡️host-capacity/🎫️gate/🗂️directory/🟦️.ts (`hostCapacityDirectoryV1`) */
+ export function stopRequestDirectoryV1(environment:Readonly<Record<string,string|undefined>>=process.env):string{return join(hostCapacityDirectoryV1(environment),policy.killRecordDirectory);}
+ 
+ /** 🧾️ One signal sent by this repo's tooling: when, by which pid (and its parent and command), why, and to whom (`target`: a pid, or minus the pid of a process group; absent for a service stop). The key order is the one of the fixture every implementation (Rust, TypeScript, Python oracle) writes byte for byte.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
+@@ -263,7 +263,7 @@
+         "revision",
+         "routing"
+       ],
+-      "maximumModules": 62,
++      "maximumModules": 63,
+       "maximumBytes": 773000
+     },
+     {
+@@ -300,8 +300,8 @@
+         "test-harness",
+         "cargo"
+       ],
+-      "maximumModules": 77,
+-      "maximumBytes": 909000
++      "maximumModules": 60,
++      "maximumBytes": 600000
+     },
+     {
+       "id": "watchdog-leaf",

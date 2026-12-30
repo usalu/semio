@@ -140,6 +140,24 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-air-treatment-evidence/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-facade-daylight/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-lighting-room-index/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-zone-occupancy-profile/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-construction-state/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/change-stated-zero/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/mutation/remove-stated-zero/schema.json"
     }
   ]
 }

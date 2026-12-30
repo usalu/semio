@@ -1,0 +1,17 @@
+[
+  {
+    "name": "redundant installer",
+    "event": "redundant",
+    "hasController": false
+  },
+  {
+    "name": "delayed first controller",
+    "event": "controller",
+    "hasController": true
+  },
+  {
+    "name": "control timeout",
+    "event": "timeout",
+    "hasController": false
+  }
+]

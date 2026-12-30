@@ -1,0 +1,15 @@
+# Paper-space viewport implementation
+
+The sheet viewport tool creates the required overall viewport and a model viewport, links both to the sheet and fits the visible model bounds. Its properties expose paper-to-model scale and zoom lock. Deletion removes the sheet references. The neutral edit fixture covers viewport geometry, ownership, scale, lock, inverse and native codec round trip.
+
+The narrow Rust test was submitted through repo and remains queued/running pending build capacity. An independent DWG reader and a rendered end-to-end fixture have not yet validated this change. The first viewport is the paper-space overall viewport, as expected by the existing scene projector.
+
+The viewport geometry fixture independently passed a Three.js orthographic frustum check in run 20261227T015436484Z-66906-equlx3. Fitting and scale changes now refuse nonfinite derived dimensions. The native editor interaction test is session 77306. The independent raw DWG readback and rendered browser behavior still require native execution.
+
+Paper-space projection now clips consecutive model display items whenever a batch reaches 256 items between top-level entity projections, so fully clipped batches do not consume the visible-item ceiling. Source order is preserved and a single nested entity remains subject to the existing entity cap. The 600-line neutral fixture checks visible lines across full batches and the tail. Independent Three.js verification passed in run 20261227T015728525Z-87475-kguohc.
+The viewport scale property also accepts standard paper-to-model ratio text. The interaction test uses 1:4 and verifies that 1:0 is rejected before drafting a mutation.
+Center and corner grips now move and resize the paper viewport. The corner opposite the dragged corner stays fixed, paper-to-model scale and the stored zoom lock are preserved, and the canvas previews the new frame. The combined Three.js fixture verified fit, cross-batch clipping and resize in run 20261227T020058249Z-11350-ywqg16. A scene-native clipping regression is session 27908.
+
+Ordinary Move translates only the paper frame and preserves its model view. Same-sheet Copy adds a new owned viewport and layout reference while retaining the active viewport; copying an overall viewport, a clipped viewport, or a viewport to another block is refused. The neutral fixture checks the relationships and native codec/inverse laws. Three.js independently verified the translated centers and unchanged frame dimensions in run 20261227T020624010Z-51667-4qn8z8. The Rust regression awaits native test capacity.
+Clipboard collection and paste reject viewport entities, including supplied clipboard payloads, because they cannot maintain the originating sheet ownership. Both modified Rust sources and the fixture regression parsed successfully with tree-sitter; this is syntax validation, not compilation.
+Imported viewports with external or nonrectangular clip boundaries refuse frame Move, Copy and grip resize. Their clip reference remains intact. Paper viewport scales display as editable CAD ratios after applying the same ratio parser used by the property command.

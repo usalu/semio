@@ -1,0 +1,72 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
+@@ -221,6 +221,42 @@
+     Ok((slots.into_iter().flatten().collect(), spent))
+ }
+ 
++/// 💳️ Charges `records` of the window body to the ledger of `body_key`.
++fn charge(windows: &TreeWindows<'_>, body_key: &str, records: usize) -> UiAssemblyResult<()> {
++    if windows.try_debit_row_chrome(body_key, records) { Ok(()) } else { Err(ui_error("ui.fixed-capacity")) }
++}
++
++/// ♻️ Retires the built rows of a section whose window is refused.
++fn retire_section(section: SignatureSection<'_>) {
++    if let SignatureSection::Fixed { group, .. } = section {
++        group.rows.into_iter().for_each(retire_unplaced);
++    }
++}
++
++/// 🖼️ Charges what the window owes and builds its drawings; a refused drawing is retired before the error leaves.
++fn draw(body_key: &str, diagrams: &[Diagram2d], controller: Option<&'static str>, windows: &TreeWindows<'_>, headroom: usize, owed: usize, locale: Locale) -> UiAssemblyResult<Option<BuiltNode>> {
++    charge(windows, body_key, owed.saturating_sub(headroom))?;
++    if diagrams.is_empty() {
++        return Ok(None);
++    }
++    let spec = DiagramsWindowSpec { controller_id: controller, ..DiagramsWindowSpec::default() };
++    let held = windows.nodes_remaining();
++    let cards = diagrams.len() > 1 || diagrams[0].markers.len() > FIXED_DRAWING_MARKERS;
++    let mut drawn = if cards { render_diagram_cards(body_key, diagrams, &spec, windows, locale)? } else { render_diagrams(body_key, diagrams, &spec, windows, locale)? };
++    let uncharged = records(&drawn).saturating_sub(held - windows.nodes_remaining());
++    let keyed = ui_text(format!("{body_key}.drawings")).and_then(|key| charge(windows, body_key, uncharged.saturating_sub(headroom.saturating_sub(owed))).map(|()| key));
++    match keyed {
++        Ok(key) => {
++            drawn.key = key;
++            Ok(Some(drawn))
++        }
++        Err(error) => {
++            retire_unplaced(drawn);
++            Err(error)
++        }
++    }
++}
++
+ /// 🪟️ The signature window body: the heading, the text alternative of the drawing, the sections in one tree and the drawings of the diagram set with their own screen-reader text and table twin. Texts and fixed groups are charged to the ledger first, then the drawings, and the scrolling lists build what the surface still holds; a fixed group that does not fit is shortened and says so.
+ pub fn render_signature_window<'r, S: Into<SignatureSection<'r>>>(body_key: &str, heading: &str, alternative: &str, sections: Vec<S>, diagrams: &[Diagram2d], controller: Option<&'static str>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let sections: Vec<SignatureSection<'r>> = sections.into_iter().map(Into::into).collect();
+@@ -232,19 +268,13 @@
+     let before = TREE_WINDOW_BODY_NODE_BUDGET - windows.nodes_remaining();
+     let (sections, groups) = fit_groups(sections, (TREE_WINDOW_BODY_NODE_BUDGET + headroom).saturating_sub(texts + reserve), locale)?;
+     let owed = (texts + groups).saturating_sub(before);
+-    let charge = |records: usize| if windows.try_debit_row_chrome(body_key, records) { Ok(()) } else { Err(ui_error("ui.fixed-capacity")) };
+-    charge(owed.saturating_sub(headroom))?;
+-    let drawn = if diagrams.is_empty() {
+-        None
+-    } else {
+-        let spec = DiagramsWindowSpec { controller_id: controller, ..DiagramsWindowSpec::default() };
+-        let held = windows.nodes_remaining();
+-        let cards = diagrams.len() > 1 || diagrams[0].markers.len() > FIXED_DRAWING_MARKERS;
+-        let mut drawn = if cards { render_diagram_cards(body_key, diagrams, &spec, windows, locale)? } else { render_diagrams(body_key, diagrams, &spec, windows, locale)? };
+-        drawn.key = ui_text(format!("{body_key}.drawings"))?;
+-        let uncharged = records(&drawn).saturating_sub(held - windows.nodes_remaining());
+-        charge(uncharged.saturating_sub(headroom.saturating_sub(owed)))?;
+-        Some(drawn)
++    let drawn = match draw(body_key, diagrams, controller, windows, headroom, owed, locale) {
++        Ok(drawn) => drawn,
++        Err(error) => {
++            parts.into_iter().for_each(retire_unplaced);
++            sections.into_iter().for_each(retire_section);
++            return Err(error);
++        }
+     };
+     let mut tree = PanelTreeBuilder::new(format!("{body_key}.signature").as_str())?;
+     for section in sections {

@@ -165,3 +165,76 @@ describe("scoped pick controls", () => {
     expect(calls).toEqual(["importAbort"]);
   });
 });
+
+it("passes the picture picker's document and revision through to the import command", async () => {
+  const calls: { action: string; args: Record<string, unknown> }[] = [];
+  const captured = {
+    mode: "image", id: "image-0", imageDocument: "picture-document",
+    imageRevision: Buffer.alloc(32, 7).toString("base64"),
+  };
+  const result = await importOpenedFilesV1(
+    { actions: [] }, [{ name: "picture.png", contents: "data:image/png;base64,AAAA" }], "gltfImportFiles", false,
+    async (action, args) => { calls.push({ action, args: args ?? {} }); }, new AbortController().signal, undefined, captured,
+  );
+  expect(result).toBe("done");
+  expect(calls).toMatchObject([{ action: "gltfImportFiles", args: { ...captured, name: "picture.png", payload: "data:image/png;base64,AAAA" } }]);
+});
+
+it.each(["cancel before dispatch", "cancel before receipt", "later refusal"] as const)("retires unscoped staging on %s", async (scenario) => {
+  const app = { actions: [{ id: "importAbort" }] } as Parameters<typeof importOpenedFilesV1>[0];
+  const abort = new AbortController();
+  const calls: string[] = [];
+  const original = new Error("file refused");
+  if (scenario === "cancel before dispatch") abort.abort();
+  const result = importOpenedFilesV1(
+    app, [{ name: "scene.gltf", contents: "x" }, { name: "scene.bin", contents: "y" }], "gltfImportFiles", true,
+    async (action, args) => {
+      calls.push(`${action}:${args?.name}`);
+      if (scenario === "cancel before receipt") {
+        abort.abort();
+        throw abort.signal.reason;
+      }
+      if (args?.name === "scene.bin") throw original;
+    },
+    abort.signal, undefined, undefined, async (action, args) => {
+      calls.push(action);
+      expect(args).toEqual({});
+    },
+  );
+  if (scenario === "later refusal") await expect(result).rejects.toBe(original);
+  else expect(await result).toBe("cancelled");
+  expect(calls).toEqual(scenario === "cancel before dispatch" ? []
+    : scenario === "cancel before receipt" ? ["gltfImportFiles:scene.gltf", "importAbort"]
+    : ["gltfImportFiles:scene.gltf", "gltfImportFiles:scene.bin", "importAbort"]);
+});
+
+it("carries a distinct reservation through each complete multipart file and no reservation for a single page", async () => {
+  const calls: { action: string; args?: Readonly<Record<string, unknown>> }[] = [];
+  const send = async (action: string, args?: Readonly<Record<string, unknown>>) => { calls.push({ action, args }); };
+  const page = "A".repeat(IMPORT_CHUNK_BYTES);
+  const files = [{ name: "same.glb", contents: page + "Q" }, { name: "same.glb", contents: page + "R" }, { name: "one.bin", contents: "s" }];
+  const outcome = await importOpenedFilesV1({ actions: [] }, files, "gltfImportFiles", true, send, new AbortController().signal, undefined, undefined, send, send);
+  expect(outcome).toBe("done");
+  const starts = calls.filter(({action}) => action === "beginFileImportStaging");
+  const body = calls.filter(({action}) => action === "gltfImportFiles").map(({args}) => args);
+  expect(starts).toHaveLength(2);
+  expect(starts[0]?.args?.importRun).not.toBe(starts[1]?.args?.importRun);
+  expect(starts.map(({args}) => args?.importAction)).toEqual(["gltfImportFiles", "gltfImportFiles"]);
+  expect(body.map(args => args?.importRun)).toEqual([
+    starts[0]?.args?.importRun, starts[0]?.args?.importRun, starts[1]?.args?.importRun, starts[1]?.args?.importRun, undefined,
+  ]);
+  expect(body.map(args => args?.index)).toEqual([0, 0, 1, 1, 2]);
+  expect(calls.some(({action}) => action === "cancelFileImportStaging")).toBe(false);
+});
+
+it("cancels a large text import during chunk planning before dispatching any bytes", async () => {
+  const controller = new AbortController();
+  const reason = new DOMException("Selection cancelled", "AbortError");
+  const send = vi.fn(async () => {});
+  queueMicrotask(() => controller.abort(reason));
+  const result = await importOpenedFilesV1(
+    { actions: [] }, [{ name: "scene.gltf", contents: "x😀".repeat(200_000) }], "gltfImportFiles", true, send, controller.signal,
+  );
+  expect(result).toBe("cancelled");
+  expect(send).not.toHaveBeenCalled();
+});

@@ -13,6 +13,7 @@
   "complexTypes":[{"entity":"IFCROOT","attributes":4,"abstract":true},{"entity":"IFCCARTESIANPOINT","attributes":1,"abstract":false},{"entity":"IFCWALL","attributes":1,"abstract":false}],
   "realEdits":[{"before":"0000000000000000","after":"8000000000000000"}],
   "typeSwitch":{"from":"IFCWALL","to":"IFCDOOR","fromAttributes":9,"toAttributes":13,"preserved":["GlobalId","Name","Tag"],"fromEnum":"STANDARD","resetToUnset":true,"entityId":"9007199254740993","laws":["identity-never-removed","incoming-reference-preserved","sparse-modifications-only","reset-incompatible-domain","inverse-restores-snapshot"]},
+  "blankWallSeed":{"insert":"/entities/-","retype":"/entities/0","templateType":"IFCCARTESIANPOINT","wallType":"IFCWALL","guidLength":22,"guidAlphabet":"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$"},
   "globalIds":[
     {"hex":"00000000000000000000000000000000","compressed":"0000000000000000000000"},
     {"hex":"00112233445566778899aabbccddeeff","compressed":"004I8pH5LcTuYPghlCtUx$"},

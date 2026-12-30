@@ -1,0 +1,5 @@
+# Time-travel child overlay witness
+
+Frozen 68565 failed because time travel called the tool-run overlay without its child generation. Current live production source already has the repair: tool admission records the actual `child_content_generation` with the child input key; `child_inputs_current` requires that captured generation to match and refuses while restarting; `TimeTravelLedger::render_snapshot_or` forwards its generation to `ToolRunLedger::overlay_or`. The production render callers pass the current child-composition generation. This is a child-content generation witness, not a document revision.
+
+Extended the existing mounted child-input retarget law to assert the real time-travel seam returns the provisional overlay before changing child generation and the committed owner after changing it. The integration law has not been run. A ticket-local isolated Rust proof compiled the actual three extracted methods with stand-in owner types, and passed current generation, stale generation and restart-in-progress cases. It does not replace a Cargo or mounted integration test. No production source edits were required for this linkage on the current live tree.

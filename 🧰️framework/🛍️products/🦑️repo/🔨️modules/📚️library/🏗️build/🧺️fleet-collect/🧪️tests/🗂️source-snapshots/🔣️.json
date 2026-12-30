@@ -1,0 +1,27 @@
+{
+ "rule": "The class removes a lane or checkout cut only when it is not among the three newest of its kind, was unused for the age limit of four hours, and no lease, reader, open file, working directory or mount holds it; a cut without a receipt stays; when the open files cannot be listed, all stay.",
+ "ageLimitHours": 4,
+ "newest": 3,
+ "lanes": [
+  {"name": "leased", "ageHours": 90, "state": "lease"},
+  {"name": "standing", "ageHours": 80, "state": "open"},
+  {"name": "read", "ageHours": 70, "state": "reader"},
+  {"name": "mounted", "ageHours": 60, "state": "mount"},
+  {"name": "old-1", "ageHours": 50},
+  {"name": "old-2", "ageHours": 40},
+  {"name": "third", "ageHours": 30},
+  {"name": "second", "ageHours": 20},
+  {"name": "first", "ageHours": 1}
+ ],
+ "cuts": [
+  {"name": "a1", "ageHours": 90, "state": "lease"},
+  {"name": "a2", "ageHours": 80, "state": "open"},
+  {"name": "a3", "ageHours": 70, "state": "mount"},
+  {"name": "a4", "ageHours": 60, "state": "no-receipt"},
+  {"name": "a5", "ageHours": 50},
+  {"name": "a6", "ageHours": 40},
+  {"name": "a7", "ageHours": 30},
+  {"name": "a8", "ageHours": 2},
+  {"name": "a9", "ageHours": 1}
+ ]
+}

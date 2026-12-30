@@ -30,10 +30,10 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for RemoveDynamicElement whe
 
 impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for RemoveDynamicElement where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::insert_dynamic_element::InsertDynamicElement> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::remove_dynamic_element::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::remove_dynamic_element::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

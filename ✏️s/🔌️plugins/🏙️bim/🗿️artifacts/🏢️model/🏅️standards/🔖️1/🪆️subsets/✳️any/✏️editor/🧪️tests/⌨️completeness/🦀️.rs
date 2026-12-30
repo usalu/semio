@@ -683,6 +683,36 @@ async fn a_bcf_file_over_a_megabyte_is_taken_over_in_bounded_steps() {
     };
     let counts = |imported: usize, skipped: usize| Some(semio_plugin::NaturalFileNotice::new(IMPORTED, semio_framework::Severity::Info).with("imported", &imported.to_string()).with("skipped", &skipped.to_string()));
 
+    let archive = semio_framework_deflate::zip_archive::ZipArchive::parse(foreign).expect("foreign archive");
+    let mut writer = semio_framework_deflate::zip_archive::ZipWriter::new();
+    for entry in archive.entries() {
+        let bytes = archive.read(&entry.name, 64 * 1024 * 1024).expect("archive entry");
+        let bytes = if entry.name.ends_with("markup.bcf") {
+            String::from_utf8(bytes).expect("markup text")
+                .replace("187ba7ec-5499-5bfe-bb7c-25aeb5b5d21c\"", "187BA7EC-5499-5BFE-BB7C-25AEB5B5D21C\"")
+                .replace("94897030-e638-52f7-8e8b-333e3d2777fa\"", "94897030-E638-52F7-8E8B-333E3D2777FA\"")
+                .into_bytes()
+        } else { bytes };
+        writer.add(&entry.name, &bytes).expect("write archive entry");
+    }
+    let uppercase = writer.finish().expect("case variant archive");
+    let (lower, _, _) = read(foreign, &ModelSnapshot::default()).expect("lowercase issue reads");
+    let mut existing = ModelSnapshot::default();
+    for mutation in &lower { existing = apply_model_mutation(&existing, mutation).expect("lowercase import applies"); }
+    assert_eq!(refused(&uppercase, &existing), Refusal::NothingNew.code());
+    let mut issue_only = ModelSnapshot::default();
+    for mutation in &lower {
+        if matches!(mutation, semio_s_artifact_bim_model_mut_any_190::standards::v1::subsets::any::schema::mutations::ModelMutation::CreateIssue(_)) {
+            issue_only = apply_model_mutation(&issue_only, mutation).expect("existing issue applies");
+        }
+    }
+    let issue_id = issue_only.issues.keys().next().expect("existing issue").clone();
+    let (comments, _, _) = read(&uppercase, &issue_only).expect("uppercase comments read");
+    assert_eq!(comments.len(), 1);
+    for mutation in &comments { issue_only = apply_model_mutation(&issue_only, mutation).expect("comment links to existing issue"); }
+    assert_eq!(issue_only.issues.len(), 1);
+    assert_eq!(issue_only.issue_comments.values().next().expect("imported comment").issue, issue_id);
+
     assert!(large.len() as u64 > expected["leastBytes"].as_u64().expect("size"), "{DIRECTORY}");
     assert!(BimModelApp::FILE_ACTIONS.iter().any(|spec| spec.action == ACTION && spec.maximum_bytes as usize > large.len()));
     let mut model = demo();

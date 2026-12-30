@@ -1,0 +1,34 @@
+[
+  {
+    "name": "successful body stays available",
+    "status": 200,
+    "caller": "none",
+    "outcome": "body",
+    "expectedRequests": 1,
+    "expectedDisconnect": false
+  },
+  {
+    "name": "non-success closes its transport",
+    "status": 503,
+    "caller": "none",
+    "outcome": "status",
+    "expectedRequests": 1,
+    "expectedDisconnect": true
+  },
+  {
+    "name": "already-aborted caller starts no request",
+    "status": 200,
+    "caller": "before",
+    "outcome": "abort",
+    "expectedRequests": 0,
+    "expectedDisconnect": false
+  },
+  {
+    "name": "caller abort closes the stream after response headers",
+    "status": 200,
+    "caller": "body",
+    "outcome": "abort",
+    "expectedRequests": 1,
+    "expectedDisconnect": true
+  }
+]

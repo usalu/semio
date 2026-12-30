@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "waiters",
+      "abort",
+      "settle",
+      "cancels",
+      "outcomes"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "waiters": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "abort": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "settle": {
+        "enum": [
+          "success",
+          "failure"
+        ]
+      },
+      "cancels": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "outcomes": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "ready",
+            "aborted",
+            "failed"
+          ]
+        }
+      }
+    }
+  }
+}

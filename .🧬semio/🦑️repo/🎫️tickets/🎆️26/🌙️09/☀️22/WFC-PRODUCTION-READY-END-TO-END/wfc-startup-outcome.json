@@ -1,0 +1,22 @@
+[
+  {
+    "id": "clean",
+    "errors": [],
+    "success": true
+  },
+  {
+    "id": "uncaught",
+    "errors": [
+      "TypeError: startup failed"
+    ],
+    "success": false
+  },
+  {
+    "id": "multiple",
+    "errors": [
+      "Error: boot",
+      "Error: render"
+    ],
+    "success": false
+  }
+]

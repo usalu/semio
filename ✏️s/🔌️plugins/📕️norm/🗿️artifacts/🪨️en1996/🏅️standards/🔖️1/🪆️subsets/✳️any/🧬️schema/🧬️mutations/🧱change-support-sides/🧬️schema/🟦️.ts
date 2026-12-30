@@ -8,4 +8,4 @@ export interface ChangeSupportSides {
   newSupportSides: number;
 }
 
-export const parseChangeSupportSides: NormWireReader<ChangeSupportSides> = normWireObject<ChangeSupportSides>({ id: normWireRequired(normWireString), newSupportSides: normWireRequired(normWireRange(normWireInteger, {"minimum":2,"maximum":4})) });
+export const parseChangeSupportSides: NormWireReader<ChangeSupportSides> = normWireObject<ChangeSupportSides>({ id: normWireRequired(normWireString), newSupportSides: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4})) });

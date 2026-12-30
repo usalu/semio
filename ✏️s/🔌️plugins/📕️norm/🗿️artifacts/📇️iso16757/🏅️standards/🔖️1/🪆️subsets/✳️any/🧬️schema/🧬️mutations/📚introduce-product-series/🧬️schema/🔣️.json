@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-product-series/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-product-series/schema.json",
   "title": "IntroduceProductSeries",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,7 @@
   ],
   "properties": {
     "productSeries": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/ProductSeries",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ProductSeries",
       "x-semio-ui": {
         "role": "value",
         "label": {

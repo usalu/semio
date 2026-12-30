@@ -10,7 +10,7 @@ for i,c in enumerate(cases):
 head+=between
 parts=[''.join(cases[i:i+SIZE]) for i in range(0,len(cases),SIZE)];names=[f'part-{i+1}.test.ts' for i in range(len(parts))]
 sha=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()
-for name,under in (('check-start-cases-LIVE-stage',None),('check-start-cases-REPAIR-stage','test-copies-never-publish-stage')):
+for name,under in (('check-start-cases-LIVE-stage',None),('check-start-cases-REPAIR-stage',sys.argv[3] if len(sys.argv)>3 else 'promotion-survives-an-edit-stage')):
     N=H+name+'/';shutil.rmtree(N,ignore_errors=True);bases,deletes={},[]
     if under:
         stage=json.load(open(H+under+'/stage.json'));bases.update(stage['bases']);deletes=stage.get('deletes') or [];shutil.copytree(H+under+'/tree',N+'tree');shutil.copytree(H+under+'/base',N+'base')

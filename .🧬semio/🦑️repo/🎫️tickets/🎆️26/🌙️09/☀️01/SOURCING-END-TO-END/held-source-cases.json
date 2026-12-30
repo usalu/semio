@@ -1,0 +1,47 @@
+[
+  {
+    "name": "valid",
+    "mutation": "none",
+    "accepted": true
+  },
+  {
+    "name": "missing pin",
+    "mutation": "missing",
+    "accepted": false
+  },
+  {
+    "name": "foreign lane",
+    "mutation": "foreign",
+    "accepted": false
+  },
+  {
+    "name": "digest mismatch",
+    "mutation": "digest",
+    "accepted": false
+  },
+  {
+    "name": "source mismatch",
+    "mutation": "source",
+    "accepted": false
+  },
+  {
+    "name": "retired after work",
+    "mutation": "retired",
+    "accepted": false
+  },
+  {
+    "name": "control mismatch",
+    "mutation": "control",
+    "accepted": false
+  },
+  {
+    "name": "requested frozen digest matches",
+    "mutation": "matching-selection",
+    "accepted": true
+  },
+  {
+    "name": "requested frozen digest differs",
+    "mutation": "foreign-selection",
+    "accepted": false
+  }
+]

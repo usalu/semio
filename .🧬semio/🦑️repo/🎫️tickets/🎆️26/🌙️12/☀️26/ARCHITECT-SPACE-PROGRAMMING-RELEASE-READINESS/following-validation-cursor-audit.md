@@ -1,0 +1,5 @@
+# Later ordinary validation cursors
+
+The ordinary validator now drains `FollowingValidationCursor` for relationships, adjacency endpoints/source, processes, equipment and quantities, then `TerminalValidationCursor` for conflict, status and validation checks. Original phase/rule order and localized messages are preserved. Adjacency endpoints test actual element membership, even if the ID exists in another register. Each step reports an empty row start or one rule/reference, so empty lists and rows cannot cause an input-sized hidden traversal in one step.
+
+Independent SQLite fixtures passed for following (`20261227T022236968Z-5677-yryscs`) and terminal (`20261227T022509427Z-12338-p0l6in`) diagnostics, three assertions each. The actual Rust cursor harness passed exact ordered EN/DE fixtures for both along with prior families (`20261227T023150386Z-28567-pb4ofm`). Native adjacency and conflict parity cases were added; full native workspace execution is pending. See `genesis-index-cursor-audit.md` for the index, resource-accounting and integration limits.

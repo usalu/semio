@@ -1,0 +1,732 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json
+@@ -15,7 +15,9 @@
+     "waiting",
+     "capacityWaiting",
+     "sharing",
+-    "envelope"
++    "envelope",
++    "stepsAside",
++    "declined"
+    ],
+    "properties": {
+     "version": {
+@@ -162,6 +164,370 @@
+       }
+      }
+     },
++    "stepsAside": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "en",
++      "de"
++     ],
++     "properties": {
++      "en": {
++       "type": "string",
++       "minLength": 1
++      },
++      "de": {
++       "type": "string",
++       "minLength": 1
++      }
++     }
++    },
++    "declined": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "en",
++      "de"
++     ],
++     "properties": {
++      "en": {
++       "type": "object",
++       "additionalProperties": false,
++       "required": [
++        "recovery",
++        "contract",
++        "document",
++        "machine-wide",
++        "executor",
++        "executable",
++        "scheduler",
++        "session",
++        "workspace",
++        "capacity-policy",
++        "capacity-directory",
++        "arguments",
++        "bounds",
++        "cancelled",
++        "changed",
++        "configuration",
++        "declaration",
++        "dependency-form",
++        "directory",
++        "environment-file",
++        "generator",
++        "project-field",
++        "registry",
++        "selection",
++        "sidecar",
++        "target-absent",
++        "unregistered",
++        "unsupported",
++        "budget",
++        "caller",
++        "descendants",
++        "network"
++       ],
++       "properties": {
++        "recovery": {
++         "type": "string",
++         "minLength": 1
++        },
++        "contract": {
++         "type": "string",
++         "minLength": 1
++        },
++        "document": {
++         "type": "string",
++         "minLength": 1
++        },
++        "machine-wide": {
++         "type": "string",
++         "minLength": 1
++        },
++        "executor": {
++         "type": "string",
++         "minLength": 1
++        },
++        "executable": {
++         "type": "string",
++         "minLength": 1
++        },
++        "scheduler": {
++         "type": "string",
++         "minLength": 1
++        },
++        "session": {
++         "type": "string",
++         "minLength": 1
++        },
++        "workspace": {
++         "type": "string",
++         "minLength": 1
++        },
++        "capacity-policy": {
++         "type": "string",
++         "minLength": 1
++        },
++        "capacity-directory": {
++         "type": "string",
++         "minLength": 1
++        },
++        "arguments": {
++         "type": "string",
++         "minLength": 1
++        },
++        "bounds": {
++         "type": "string",
++         "minLength": 1
++        },
++        "cancelled": {
++         "type": "string",
++         "minLength": 1
++        },
++        "changed": {
++         "type": "string",
++         "minLength": 1
++        },
++        "configuration": {
++         "type": "string",
++         "minLength": 1
++        },
++        "declaration": {
++         "type": "string",
++         "minLength": 1
++        },
++        "dependency-form": {
++         "type": "string",
++         "minLength": 1
++        },
++        "directory": {
++         "type": "string",
++         "minLength": 1
++        },
++        "environment-file": {
++         "type": "string",
++         "minLength": 1
++        },
++        "generator": {
++         "type": "string",
++         "minLength": 1
++        },
++        "project-field": {
++         "type": "string",
++         "minLength": 1
++        },
++        "registry": {
++         "type": "string",
++         "minLength": 1
++        },
++        "selection": {
++         "type": "string",
++         "minLength": 1
++        },
++        "sidecar": {
++         "type": "string",
++         "minLength": 1
++        },
++        "target-absent": {
++         "type": "string",
++         "minLength": 1
++        },
++        "unregistered": {
++         "type": "string",
++         "minLength": 1
++        },
++        "unsupported": {
++         "type": "string",
++         "minLength": 1
++        },
++        "budget": {
++         "type": "string",
++         "minLength": 1
++        },
++        "caller": {
++         "type": "string",
++         "minLength": 1
++        },
++        "descendants": {
++         "type": "string",
++         "minLength": 1
++        },
++        "network": {
++         "type": "string",
++         "minLength": 1
++        }
++       }
++      },
++      "de": {
++       "type": "object",
++       "additionalProperties": false,
++       "required": [
++        "recovery",
++        "contract",
++        "document",
++        "machine-wide",
++        "executor",
++        "executable",
++        "scheduler",
++        "session",
++        "workspace",
++        "capacity-policy",
++        "capacity-directory",
++        "arguments",
++        "bounds",
++        "cancelled",
++        "changed",
++        "configuration",
++        "declaration",
++        "dependency-form",
++        "directory",
++        "environment-file",
++        "generator",
++        "project-field",
++        "registry",
++        "selection",
++        "sidecar",
++        "target-absent",
++        "unregistered",
++        "unsupported",
++        "budget",
++        "caller",
++        "descendants",
++        "network"
++       ],
++       "properties": {
++        "recovery": {
++         "type": "string",
++         "minLength": 1
++        },
++        "contract": {
++         "type": "string",
++         "minLength": 1
++        },
++        "document": {
++         "type": "string",
++         "minLength": 1
++        },
++        "machine-wide": {
++         "type": "string",
++         "minLength": 1
++        },
++        "executor": {
++         "type": "string",
++         "minLength": 1
++        },
++        "executable": {
++         "type": "string",
++         "minLength": 1
++        },
++        "scheduler": {
++         "type": "string",
++         "minLength": 1
++        },
++        "session": {
++         "type": "string",
++         "minLength": 1
++        },
++        "workspace": {
++         "type": "string",
++         "minLength": 1
++        },
++        "capacity-policy": {
++         "type": "string",
++         "minLength": 1
++        },
++        "capacity-directory": {
++         "type": "string",
++         "minLength": 1
++        },
++        "arguments": {
++         "type": "string",
++         "minLength": 1
++        },
++        "bounds": {
++         "type": "string",
++         "minLength": 1
++        },
++        "cancelled": {
++         "type": "string",
++         "minLength": 1
++        },
++        "changed": {
++         "type": "string",
++         "minLength": 1
++        },
++        "configuration": {
++         "type": "string",
++         "minLength": 1
++        },
++        "declaration": {
++         "type": "string",
++         "minLength": 1
++        },
++        "dependency-form": {
++         "type": "string",
++         "minLength": 1
++        },
++        "directory": {
++         "type": "string",
++         "minLength": 1
++        },
++        "environment-file": {
++         "type": "string",
++         "minLength": 1
++        },
++        "generator": {
++         "type": "string",
++         "minLength": 1
++        },
++        "project-field": {
++         "type": "string",
++         "minLength": 1
++        },
++        "registry": {
++         "type": "string",
++         "minLength": 1
++        },
++        "selection": {
++         "type": "string",
++         "minLength": 1
++        },
++        "sidecar": {
++         "type": "string",
++         "minLength": 1
++        },
++        "target-absent": {
++         "type": "string",
++         "minLength": 1
++        },
++        "unregistered": {
++         "type": "string",
++         "minLength": 1
++        },
++        "unsupported": {
++         "type": "string",
++         "minLength": 1
++        },
++        "budget": {
++         "type": "string",
++         "minLength": 1
++        },
++        "caller": {
++         "type": "string",
++         "minLength": 1
++        },
++        "descendants": {
++         "type": "string",
++         "minLength": 1
++        },
++        "network": {
++         "type": "string",
++         "minLength": 1
++        }
++       }
++      }
++     }
++    },
+     "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+@@ -172,8 +538,7 @@
+       "ownerVariable",
+       "foreign",
+       "removed",
+-      "declaredChildren",
+-      "refused"
++      "declaredChildren"
+      ],
+      "properties": {
+       "policy": {
+@@ -251,82 +616,6 @@
+          }
+         }
+        }
+-      },
+-      "refused": {
+-       "type": "object",
+-       "additionalProperties": false,
+-       "required": [
+-        "en",
+-        "de"
+-       ],
+-       "properties": {
+-        "en": {
+-         "type": "object",
+-         "additionalProperties": false,
+-         "required": [
+-          "caller",
+-          "network",
+-          "budget",
+-          "workspace",
+-          "descendants"
+-         ],
+-         "properties": {
+-          "caller": {
+-           "type": "string",
+-           "minLength": 1
+-          },
+-          "network": {
+-           "type": "string",
+-           "minLength": 1
+-          },
+-          "budget": {
+-           "type": "string",
+-           "minLength": 1
+-          },
+-          "workspace": {
+-           "type": "string",
+-           "minLength": 1
+-          },
+-          "descendants": {
+-           "type": "string",
+-           "minLength": 1
+-          }
+-         }
+-        },
+-        "de": {
+-         "type": "object",
+-         "additionalProperties": false,
+-         "required": [
+-          "caller",
+-          "network",
+-          "budget",
+-          "workspace",
+-          "descendants"
+-         ],
+-         "properties": {
+-          "caller": {
+-           "type": "string",
+-           "minLength": 1
+-          },
+-          "network": {
+-           "type": "string",
+-           "minLength": 1
+-          },
+-          "budget": {
+-           "type": "string",
+-           "minLength": 1
+-          },
+-          "workspace": {
+-           "type": "string",
+-           "minLength": 1
+-          },
+-          "descendants": {
+-           "type": "string",
+-           "minLength": 1
+-          }
+-         }
+-        }
+-       }
+       }
+      }
+     },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+@@ -65,22 +65,80 @@
+         "words": [
+           "storybook"
+         ]
++      }
++    },
++    "stepsAside": {
++      "en": "[repo-tool] semio steps aside: {reason}; the TypeScript route takes over",
++      "de": "[repo-tool] semio tritt zurück: {reason}; die TypeScript-Route übernimmt"
++    },
++    "declined": {
++      "en": {
++        "recovery": "the repository's own recovery route owns this command",
++        "contract": "this binary was built from other rules than the tree holds",
++        "document": "the planned closure cannot be read",
++        "machine-wide": "a task replaces the machine's installed command",
++        "executor": "a task needs another executor",
++        "executable": "the path of this binary is unknown",
++        "scheduler": "the machine's scheduler cannot be used",
++        "session": "no session address can be made",
++        "workspace": "the workspace path is not text",
++        "capacity-policy": "the capacity rules cannot be read",
++        "capacity-directory": "there is no capacity directory",
++        "arguments": "the task was given arguments",
++        "budget": "the build time budget is not a whole number of milliseconds",
++        "caller": "this process carries script authority or a source snapshot",
++        "descendants": "a task starts further tasks that need their own authorization",
++        "network": "CARGO_NET_OFFLINE is neither true nor false",
++        "bounds": "the closure is larger than the declared bounds",
++        "cancelled": "planning was cancelled",
++        "changed": "a declaration changed while it was read",
++        "configuration": "the named configuration is not declared",
++        "declaration": "a project declaration cannot be read",
++        "dependency-form": "a dependency is declared in a form this route does not read",
++        "directory": "the workspace directory cannot be named",
++        "environment-file": "an environment file applies to a project",
++        "generator": "a project is owned by a generator",
++        "project-field": "a project declares a field this route does not read",
++        "registry": "the project registry cannot be read",
++        "selection": "this kind of selection is planned elsewhere",
++        "sidecar": "a package manifest adds targets",
++        "target-absent": "the target is not declared",
++        "unregistered": "a project is not registered",
++        "unsupported": "a source cannot be read by this route"
+       },
+-      "refused": {
+-        "en": {
+-          "caller": "[repo-tool] semio steps aside: this process carries script authority or a source snapshot only the TypeScript route can read",
+-          "network": "[repo-tool] semio steps aside: CARGO_NET_OFFLINE is neither true nor false",
+-          "budget": "[repo-tool] semio steps aside: the build time budget is not a whole number of milliseconds",
+-          "workspace": "[repo-tool] semio steps aside: the workspace path cannot be named in a script envelope",
+-          "descendants": "[repo-tool] semio steps aside: a task starts further tasks that only the TypeScript route can authorize"
+-        },
+-        "de": {
+-          "caller": "[repo-tool] semio tritt zurück: dieser Prozess trägt eine Skriptberechtigung oder einen Quellschnappschuss, die nur die TypeScript-Route lesen kann",
+-          "network": "[repo-tool] semio tritt zurück: CARGO_NET_OFFLINE ist weder true noch false",
+-          "budget": "[repo-tool] semio tritt zurück: das Zeitbudget des Baus ist keine ganze Zahl von Millisekunden",
+-          "workspace": "[repo-tool] semio tritt zurück: der Pfad des Arbeitsbereichs lässt sich nicht in einen Skriptumschlag schreiben",
+-          "descendants": "[repo-tool] semio tritt zurück: eine Aufgabe startet weitere Aufgaben, die nur die TypeScript-Route berechtigen kann"
+-        }
++      "de": {
++        "recovery": "der Befehl gehört der eigenen Wiederherstellungsroute des Repositorys",
++        "contract": "dieses Programm wurde aus anderen Regeln gebaut, als der Arbeitsbaum enthält",
++        "document": "der geplante Abschluss ist nicht lesbar",
++        "machine-wide": "eine Aufgabe ersetzt den auf dem Rechner installierten Befehl",
++        "executor": "eine Aufgabe braucht einen anderen Ausführer",
++        "executable": "der Pfad dieses Programms ist unbekannt",
++        "scheduler": "der Planer des Rechners ist nicht nutzbar",
++        "session": "es lässt sich keine Sitzungsadresse bilden",
++        "workspace": "der Pfad des Arbeitsbereichs ist kein Text",
++        "capacity-policy": "die Kapazitätsregeln sind nicht lesbar",
++        "capacity-directory": "es gibt kein Kapazitätsverzeichnis",
++        "arguments": "der Aufgabe wurden Argumente mitgegeben",
++        "budget": "das Zeitbudget des Baus ist keine ganze Zahl von Millisekunden",
++        "caller": "dieser Prozess trägt eine Skriptberechtigung oder einen Quellschnappschuss",
++        "descendants": "eine Aufgabe startet weitere Aufgaben, die eine eigene Berechtigung brauchen",
++        "network": "CARGO_NET_OFFLINE ist weder true noch false",
++        "bounds": "der Abschluss übersteigt die deklarierten Grenzen",
++        "cancelled": "die Planung wurde abgebrochen",
++        "changed": "eine Deklaration wurde während des Lesens geändert",
++        "configuration": "die genannte Konfiguration ist nicht deklariert",
++        "declaration": "eine Projektdeklaration ist nicht lesbar",
++        "dependency-form": "eine Abhängigkeit ist in einer Form deklariert, die diese Route nicht liest",
++        "directory": "das Verzeichnis des Arbeitsbereichs lässt sich nicht benennen",
++        "environment-file": "für ein Projekt gilt eine Umgebungsdatei",
++        "generator": "ein Projekt gehört einem Generator",
++        "project-field": "ein Projekt deklariert ein Feld, das diese Route nicht liest",
++        "registry": "das Projektregister ist nicht lesbar",
++        "selection": "diese Art der Auswahl wird anderswo geplant",
++        "sidecar": "ein Paketmanifest fügt Ziele hinzu",
++        "target-absent": "das Ziel ist nicht deklariert",
++        "unregistered": "ein Projekt ist nicht registriert",
++        "unsupported": "diese Route kann eine Quelle nicht lesen"
+       }
+     },
+     "capacityWaiting": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+@@ -280,11 +280,16 @@
+     if run.is_none() { skip("run-record"); return None; }
+     let Some(stop) = observe_cancellation() else { skip("cancellation"); return None; };
+     if !matches!(public_catalogue::CapacityContext::from_environment(env), Some(public_catalogue::CapacityContext::Direct)) { skip("capacity-context"); return None; }
+-    let contract = || bounded_file(&root.join(LIVE), public_catalogue::CONTRACT.len() as u64).is_some_and(|bytes| bytes == public_catalogue::CONTRACT.as_bytes());
+-    if !contract() { skip("contract"); return None; }
+     let Some(language) = version::language_protocol(root, registry).ok().and_then(|protocol| version::language(&protocol, registry["languages"].as_array()?, args, env, version::system_languages).ok()) else { skip("language"); return None; };
+     let named = env("SEMIO_BUILD_TOOL").is_some() || args.iter().take_while(|word| *word != "--").any(|word| word.split('=').next() == Some("--tool"));
+-    if !plan.dry_run && (!named || Some(tool.as_str()) == rule("Policy")["executingTool"].as_str()) {
++    let executing = !plan.dry_run && (!named || Some(tool.as_str()) == rule("Policy")["executingTool"].as_str());
++    let contract = || bounded_file(&root.join(LIVE), public_catalogue::CONTRACT.len() as u64).is_some_and(|bytes| bytes == public_catalogue::CONTRACT.as_bytes());
++    if !contract() {
++        if executing { if let Ok(mut output) = WorkerOutput::stderr(&stop) { let _ = writeln!(output, "{}", aside(language, "contract")); } }
++        skip("contract");
++        return None;
++    }
++    if executing {
+         let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+         if let Some(code) = direct(root, language, named, env, run, &plan, &words, &stop) { return Some(code); }
+     }
+@@ -335,7 +340,7 @@
+             let caller = match issuer(root, &words, &steps, env) {
+                 Ok(caller) => caller,
+                 Err(reason) => {
+-                    if let Ok(mut output) = WorkerOutput::stderr(&stop) { let _ = writeln!(output, "{}", direct_envelope::refusal(language, reason)); }
++                    if let Ok(mut output) = WorkerOutput::stderr(&stop) { let _ = writeln!(output, "{}", aside(language, reason)); }
+                     return decline_envelope(phase, reason);
+                 }
+             };
+@@ -369,10 +374,19 @@
+     None
+ }
+ 
++/// 🪧️ The one line that says why the direct route leaves a task to the planned routes.
++fn aside(language: &str, reason: &str) -> String {
++    let text = DIRECT["declined"][language][reason].as_str().unwrap_or(reason);
++    DIRECT["stepsAside"][language].as_str().unwrap_or_default().replace("{reason}", text)
++}
++
+ /// 🏁️ Starts a task whose whole closure its own live declarations decide, without the sealed generation, a graph worker or a source snapshot; `None` leaves the request to the planned routes.
+ fn direct(root: &Path, language: &str, named: bool, env: version::Environment<'_>, run: &mut Option<Run>, plan: &Plan, words: &[&str], stop: &(dyn Fn() -> bool + Sync)) -> Option<i32> {
+     let phase = rule("Policy")["directPhase"].as_str()?;
+-    let declined = |reason: &str| semio_framework_repo_profile::mark(&format!("{phase}.declined"), Some(reason));
++    let declined = |reason: &str| {
++        semio_framework_repo_profile::mark(&format!("{phase}.declined"), Some(reason));
++        if let Ok(mut output) = WorkerOutput::stderr(stop) { let _ = writeln!(output, "{}", aside(language, reason)); }
++    };
+     if recovery(words) { declined("recovery"); return None; }
+     let current = [
+         ("🏭️native-producer/🧬️schema/task-overlay.json", script_runtime::selected_source::SCHEMA),
+@@ -395,7 +409,6 @@
+         Ok(caller) => caller,
+         Err(reason) => {
+             declined(reason);
+-            if let Ok(mut output) = WorkerOutput::stderr(stop) { let _ = writeln!(output, "{}", direct_envelope::refusal(language, reason)); }
+             return None;
+         }
+     };
+@@ -664,6 +677,18 @@
+         }
+         for case in vectors["chains"].as_array().unwrap() {
+             assert_eq!(chain(case["incoming"].as_str().unwrap(), case["namespace"].as_str().unwrap()).as_deref(), case["outgoing"].as_str().filter(|_| case["recursive"] == false), "{case}");
++        }
++    }
++
++    #[test]
++    fn every_reason_to_step_aside_has_one_line_in_each_language() {
++        let cases: Value = serde_json::from_str(include_str!("🧪️tests/direct-declined.json")).unwrap();
++        for reason in cases["reasons"].as_array().unwrap() {
++            for language in ["en", "de"] {
++                let line = aside(language, reason.as_str().unwrap());
++                assert!(line.starts_with(DIRECT["marker"].as_str().unwrap()) && !line.contains('\n') && !line.contains('{'), "{language}: {line}");
++                assert!(DIRECT["declined"][language][reason.as_str().unwrap()].is_string(), "{language}: {reason}");
++            }
+         }
+     }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_envelope.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_envelope.rs
+@@ -21,11 +21,6 @@
+     super::bounded_file(&root.join(RESOURCES_PATH), RESOURCES.len() as u64).is_some_and(|bytes| bytes == RESOURCES.as_bytes())
+ }
+ 
+-/// 💬️ The line that says why no envelope can be issued here.
+-pub(super) fn refusal(language: &str, reason: &str) -> String {
+-    RULES["refused"][language][reason].as_str().unwrap_or(reason).to_owned()
+-}
+-
+ /// 🫱️ Decides before anything starts: `Ok(None)` keeps the envelope this process already received from its parent, `Err` names what only the TypeScript route can provide.
+ pub(super) fn caller(root: &Path, words: &[&str], tasks: &[(&str, &[String])], env: &dyn Fn(&str) -> Option<String>) -> Result<Option<Caller>, &'static str> {
+     let set = |name: &Value| name.as_str().is_some_and(|name| env(name).is_some_and(|value| !value.is_empty()));
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json
+@@ -0,0 +1,38 @@
++{
++ "title": "Reasons to step aside",
++ "description": "\ud83e\udea7\ufe0f Every reason for which the direct route leaves a task to the planned routes; each prints one line in the requested language.",
++ "reasons": [
++  "arguments",
++  "bounds",
++  "budget",
++  "caller",
++  "cancelled",
++  "capacity-directory",
++  "capacity-policy",
++  "changed",
++  "configuration",
++  "contract",
++  "declaration",
++  "dependency-form",
++  "descendants",
++  "directory",
++  "document",
++  "environment-file",
++  "executable",
++  "executor",
++  "generator",
++  "machine-wide",
++  "network",
++  "project-field",
++  "recovery",
++  "registry",
++  "scheduler",
++  "selection",
++  "session",
++  "sidecar",
++  "target-absent",
++  "unregistered",
++  "unsupported",
++  "workspace"
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-run.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-run.test.ts
+@@ -3,6 +3,8 @@
+ import Ajv from "ajv";
+ import {alg,Graph} from "graphlib";
+ import buildPolicy from "../../🔣️policy.json" with {type:"json"};
++import {readFileSync} from "node:fs";
++import reasons from "./direct-declined.json" with {type:"json"};
+ import schema from "../../🏃️execution/🧬️schema/🚀️direct-run.json" with {type:"json"};
+ import cases from "../../../../⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/direct-run.json" with {type:"json"};
+ 
+@@ -30,3 +32,11 @@
+   expect(alg.topsort(graph)).toEqual(row.order as string[]);
+  }
+ });
++
++test("every reason the direct route can step aside for is listed and worded",()=>{
++ const read=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
++ const route=read("../current_plan.rs"),selection=read("../../../../⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs");
++ const named=[...route.matchAll(/declined\("([a-z-]+)"\)/gu),...selection.slice(selection.indexOf("fn execution_rule")).matchAll(/(?:Err\(|ok_or\(|map_err\(\|_\| |=> )"([a-z-]+)"/gu)].map(match=>match[1]!);
++ expect(named.filter(reason=>!reasons.reasons.includes(reason))).toEqual([]);
++ for(const language of ["en","de"] as const)expect(Object.keys(buildPolicy.directRun.declined[language]).sort()).toEqual(reasons.reasons);
++});

@@ -1,0 +1,86 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪶️light-first/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪶️light-first/🧫️fixtures/🔣️.json
+@@ -4,19 +4,19 @@
+   "grantAgeSeconds": 120,
+   "cases": [
+     {"name": "the room fits the light request only: it starts, the older compile requests wait", "heldMegabytes": 9000, "availableMegabytes": 4200, "waiters": [
+-      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 600},
+-      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 500},
++      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 200},
++      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 150},
+       {"id": "metadata", "operation": "cargo", "megabytes": 256, "waitedSeconds": 5, "light": true}]},
+     {"name": "the same request without the light flag waits behind the head of the line", "heldMegabytes": 9000, "availableMegabytes": 4200, "waiters": [
+-      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 600},
+-      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 500},
++      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 200},
++      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 150},
+       {"id": "metadata", "operation": "cargo", "megabytes": 256, "waitedSeconds": 5}]},
+     {"name": "plenty of room: everything starts", "heldMegabytes": 0, "availableMegabytes": 14000, "waiters": [
+-      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 600},
+-      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 500},
++      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 200},
++      {"id": "compile-b", "operation": "cargo", "megabytes": 2080, "waitedSeconds": 150},
+       {"id": "metadata", "operation": "cargo", "megabytes": 256, "waitedSeconds": 5, "light": true}]},
+     {"name": "the kernel has less than the light request needs above the floor: it waits for memory", "heldMegabytes": 9500, "availableMegabytes": 2300, "waiters": [
+-      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 600},
++      {"id": "compile-a", "operation": "cargo", "megabytes": 2048, "waitedSeconds": 200},
+       {"id": "metadata", "operation": "cargo", "megabytes": 256, "waitedSeconds": 5, "light": true}]}
+   ]
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🌊️growth-starvation/🔣️.json
+@@ -1,6 +1,6 @@
+ {
+  "version": 1,
+- "description": "The queue observed on a 16 GB host on 2026-12-11: a 3000 MB command that waited 3429 s at the head of the line while the cargo build of another session was granted fresh cargo-growth requests of 38 to 900 MB (a 300 MB one here) every few seconds. The spare memory stayed at about 1.7 GB, so the head never fitted. Before the head is patient (headOfLineMilliseconds) growth goes first; from then on it runs ahead of the head only when it fits beside the head's reservation, and the head starts as soon as the running grants drain. The shipped policy applies (floor 20 percent, light lane 2048 MB, headOfLineMilliseconds 1800 s). The cargo build of the other session (parent) started after the head arrived; a growth of a grant that started before the head arrived runs ahead of it by design (see the head-growth test), so only growth of later grants is held. The three stream grants are the growth the head already watched being admitted after it arrived: they count against the room that is reserved for the head.",
++ "description": "The queue observed on a 16 GB host on 2026-12-11: a 3000 MB command that waited 3429 s at the head of the line while the cargo build of another session was granted fresh cargo-growth requests of 38 to 900 MB (a 300 MB one here) every few seconds. The spare memory stayed at about 1.7 GB, so the head never fitted. Before the head is patient (headOfLineMilliseconds) growth goes first; from then on it runs ahead of the head only when it fits beside the head's reservation, and the head starts as soon as the running grants drain. The shipped policy applies (floor 20 percent, light lane 2048 MB, headOfLineMilliseconds 1800 s). The cargo build of the other session (parent) started after the head arrived; a growth of a grant that started before the head arrived runs ahead of it by design (see the head-growth test), so only growth of later grants is held. Parent and the five stream grants use up `maximumBypasses`, past which a far head holds every later request; the five stream grants are the growth the head already watched being admitted after it arrived: they count against the room that is reserved for the head.",
+  "totalMegabytes": 16384,
+  "grants": [
+   {
+@@ -20,24 +20,40 @@
+   {
+    "id": "stream-0",
+    "operation": "cargo-growth",
+-   "reserved": 900,
+-   "observed": 900,
++   "reserved": 540,
++   "observed": 540,
+    "ageSeconds": 1000,
+    "label": "unit-growth:parent"
+   },
+   {
+    "id": "stream-1",
+    "operation": "cargo-growth",
+-   "reserved": 900,
+-   "observed": 900,
++   "reserved": 540,
++   "observed": 540,
+    "ageSeconds": 1000,
+    "label": "unit-growth:parent"
+   },
+   {
+    "id": "stream-2",
+    "operation": "cargo-growth",
+-   "reserved": 900,
+-   "observed": 900,
++   "reserved": 540,
++   "observed": 540,
++   "ageSeconds": 1000,
++   "label": "unit-growth:parent"
++  },
++  {
++   "id": "stream-3",
++   "operation": "cargo-growth",
++   "reserved": 540,
++   "observed": 540,
++   "ageSeconds": 1000,
++   "label": "unit-growth:parent"
++  },
++  {
++   "id": "stream-4",
++   "operation": "cargo-growth",
++   "reserved": 540,
++   "observed": 540,
+    "ageSeconds": 1000,
+    "label": "unit-growth:parent"
+   }

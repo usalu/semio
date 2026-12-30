@@ -1,0 +1,20 @@
+/** 📦️ Time and memory of one axonometric seasonal drawing: axo.ts <asset> <stage> */
+const S = "/Users/ueli/Documents/semio/🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules";
+const [id, stage] = process.argv.slice(2) as [string, string];
+const { plantOf, seasonPath } = await import(`${S}/🍂️season/🩺️check/🟦️.ts`);
+const { seasonedAsset } = await import(`${S}/🍂️season/🟦️.ts`);
+const { evaluate } = await import(`${S}/🧮️evaluation/🟦️.ts`);
+const { depict, defaultDepictionOptions, loadAxonometric } = await import(`${S}/🎨️depiction/🟦️.ts`);
+const { modelOf } = await import(`${S}/🧊️volume/🟦️.ts`);
+await loadAxonometric();
+const asset = plantOf(id), season = JSON.parse(await Bun.file(seasonPath(id)).text()).season;
+const selector = { kind: "scale", scale: { denominator: 50 } } as const;
+const lap = (label: string, from: number): void => console.log(label.padEnd(14), Math.round(performance.now() - from), "ms", Math.round(process.memoryUsage().rss / 2 ** 20), "MB");
+const made = seasonedAsset(asset, season, { stage, progress: 0.5, snow: 0, drought: 0, frost: 0 });
+console.log(id, stage, made.volumes["50"].body.length, "solids");
+const state = evaluate(made, { kind: "pose", pose: made.presentation.defaultPose }, selector);
+let from = performance.now();
+const options = defaultDepictionOptions("realistic", "light-solid", "en", 50, "axonometric");
+depict(state, { ...options, representation: selector, profile: { ...options.profile, minStrokeMm: 0, minGapMm: 0, minFeatureMm: 0, minHatchSpacingMm: 0 } });
+lap("axonometric", from);
+void modelOf;

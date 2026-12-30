@@ -20,7 +20,10 @@
       "undeclaredQuietMs": 3600000,
       "ignored": [
         ".DS_Store",
-        "b/image-relocation.json"
+        "b/image-relocation.json",
+        "live-tree",
+        "native-mcp",
+        "fleet-view-tests"
       ]
     },
     "rust": {

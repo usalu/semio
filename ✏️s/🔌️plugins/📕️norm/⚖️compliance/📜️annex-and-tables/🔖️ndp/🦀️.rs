@@ -2,7 +2,7 @@
 
 #[path = "🗃️table.rs"]
 mod table;
-pub use semio_s_plugin_norm_ndp_model::{NdpEntry, NdpSource, NdpStatus, NdpValue};
+pub use semio_s_plugin_norm_ndp_model::{NdpEntry, NdpReason, NdpSource, NdpStatus, NdpValue};
 pub use table::NDP_TABLE;
 
 /// 🔍️ Binary-search lookup in the static, id-sorted table; no allocation.

@@ -1,0 +1,25 @@
+diff -ruN ca/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🧫️fixtures/🔇️sync-off.json cb/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🧫️fixtures/🔇️sync-off.json
+--- ca/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🧫️fixtures/🔇️sync-off.json	1970-01-01 01:00:00
++++ cb/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧪️tests/🧫️fixtures/🔇️sync-off.json	2026-12-23 09:49:10
+@@ -0,0 +1,10 @@
++[
++ {"name": "a newer proven program of the store stays there while sync is off", "act": "adopt", "sync": "off", "installed": "old", "expect": {"installed": "old", "marked": false}},
++ {"name": "the same program is fetched while sync is on", "act": "adopt", "sync": "on", "installed": "old", "expect": {"installed": "offered", "marked": false}},
++ {"name": "sync switched off between reading the store and installing", "act": "adopt", "sync": "off-after-first-look", "installed": "old", "expect": {"installed": "old", "marked": false}},
++ {"name": "a missing program is not fetched while sync is off", "act": "gate", "sync": "off", "installed": "missing", "expect": {"installed": "missing", "marked": false, "says": true}},
++ {"name": "a missing program is fetched while sync is on", "act": "gate", "sync": "on", "installed": "missing", "expect": {"installed": "offered", "marked": false}},
++ {"name": "an own program that ran healthy long enough is not marked while sync is off", "act": "promote", "sync": "off", "installed": "offered", "expect": {"installed": "offered", "marked": false}},
++ {"name": "it is marked while sync is on", "act": "promote", "sync": "on", "installed": "offered", "expect": {"installed": "offered", "marked": true}},
++ {"name": "sync switched off between check and mark", "act": "promote", "sync": "off-after-first-look", "installed": "offered", "expect": {"installed": "offered", "marked": false}}
++]
+diff -ruN ca/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧬️schema/🔣️.json cb/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧬️schema/🔣️.json
+--- ca/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧬️schema/🔣️.json	2026-12-23 09:49:10
++++ cb/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🧬️schema/🔣️.json	2026-12-23 09:49:10
+@@ -3,6 +3,7 @@
+   "$id": "https://semio.tech/framework/repo/shared-worktree/replica/entry/v1",
+   "title": "Shared worktree service entry: the installed boot program, its manifest, its state file and the language-agnostic fixture",
+   "definitions": {
++  "SyncOffCases": {"description": "EN: what the boot program may do with the store while the sync switch is off: it fetches no daemon program and marks none as proven; it reads the switch again right before a write. DE: was das Boot-Programm bei ausgeschalteter Synchronisation mit dem Store tun darf: es holt kein Daemon-Programm und markiert keines als bewährt; vor einem Schreiben liest es den Schalter erneut.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "act", "sync", "installed", "expect"], "properties": {"name": {"type": "string"}, "act": {"enum": ["adopt", "gate", "promote"]}, "sync": {"enum": ["on", "off", "off-after-first-look"]}, "installed": {"enum": ["old", "missing", "offered"]}, "expect": {"type": "object", "additionalProperties": false, "required": ["installed", "marked"], "properties": {"installed": {"enum": ["old", "missing", "offered"]}, "marked": {"type": "boolean"}, "says": {"type": "boolean"}}}}}},
+     "Log": {
+       "description": "The service log: every line carries its UTC time; the file the service manager writes is cut by copy and truncate above maximumBytes, keeping `keep` older copies, checked every intervalMilliseconds.",
+       "const": {

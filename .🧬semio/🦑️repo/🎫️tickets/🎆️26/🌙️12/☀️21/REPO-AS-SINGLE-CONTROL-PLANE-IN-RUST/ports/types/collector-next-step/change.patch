@@ -1,0 +1,106 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -237,6 +237,7 @@
+  const releaseSignals=()=>{process.off("SIGINT",onSignal);process.off("SIGTERM",onSignal);};
+  const inheritedToken=environment.SEMIO_SEALED_PARTITION_PIN||undefined,inherited=inheritedToken?readPartitionPinV1(pinRoot,inheritedToken,policy):undefined,inheritedGroup=inherited&&inheritedPartitionValidV1(inheritedToken!==undefined,true,inherited.door.entry===entry,inherited.door.digest===environment.SEMIO_SEALED_DOOR_DIGEST&&partitionGroupDigestV1(inherited)===environment.SEMIO_SEALED_PARTITION_DIGEST,allKernels.every(path=>inherited.kernels.some(value=>value.entry===path)))?inherited:undefined;
+  const failureShownV1=(path:string|undefined=failedEntry)=>promotionFailureReasonV1({rows:((path?readSealedBlockedV1(sealedEntryOfV1(root,path,policy))?.rows:undefined)??[]).slice(0,policy.shownBlockedRows).map(row=>sealedTextV1(["en"],"blockedRow",{path:row.path,line:row.line,column:row.column,message:row.message})).join("; "),cause:failedReason,status:failedStatus});
++ const nextStepV1=()=>{if(collectorOnly)say(sealedTextV1(languages,"housekeepingNext",{command:commandLabel,variable:policy.modeVariable,checkout:root},policy)+"\n");};
+  const servesWholeV1=stageCommand||currentCommand,unservedV1=(missing:readonly string[])=>sealedTextV1(languages,"groupUnserved",{command:commandLabel,missing:missing.map(path=>path.split("/").slice(-2).join("/")).join(", "),reason:stageReason??failureShownV1()},policy)+"\n";
+  let pin:string|undefined,pinned:string|undefined,noneSaid=false,pointer=inheritedGroup?.door??readSealedPointerV1(store);
+  const light=sealedLightCommandV1(argv,door.light.map(row=>row.operation)),restarted=(Number.parseInt(environment[stamps.$defs.Protocol.const.reexecutionEnvironment]??"0",10)||0)>0,deferDrift=deferCapacityRunDriftV1(argv,mode,currentCommand,restarted,pointer!==undefined);
+@@ -307,7 +308,7 @@
+  else if(allKernels.length){try{const candidate=promotionAccepted&&pointer&&selectedPointers.length===allKernels.length?partitionGroupV1(pointer,selectedPointers):undefined,admission=acquirePartitionGroupV1(root,entry,allKernels,candidate,policy,root);if(currentCommand&&promotionAccepted&&!admission.committed){
+   releasePartitionPinV1(pinRoot,admission.token,policy);
+   say(sealedTextV1(languages,"currentRefused",{command:commandLabel,status:"unstable",rows:sealedTextV1(languages,"currentExactSource",{},policy)},policy)+"\n");process.exitCode=75;return;
+- }if(servesWholeV1&&admission.missing.length){releasePartitionPinV1(pinRoot,admission.token,policy);if(waitsForMemoryV1())return;say(unservedV1(admission.missing));process.exitCode=75;return;}pin=admission.token;pinned=partitionGroupDigestV1(admission.group);pointer=admission.group.door;if(admission.missing.length)say(sealedTextV1(languages,"partitionFallback",{missing:admission.missing.map(path=>path.split("/").slice(-2).join("/")).join(", "),promoted:new Date(pointer.promotedAtMs).toTimeString().slice(0,8)},policy)+"\n");}catch(error){if(waitsForMemoryV1())return;const unserved=servesWholeV1||!promotionAccepted||failedReason!==undefined;say(unserved?unservedV1(allKernels)+sealedErrorTextV1(error,languages)+"\n":sealedErrorTextV1(error,languages)+"\n");process.exitCode=storedOnly||unserved?75:1;return;}}
++ }if(servesWholeV1&&admission.missing.length){releasePartitionPinV1(pinRoot,admission.token,policy);if(waitsForMemoryV1())return;say(unservedV1(admission.missing));nextStepV1();process.exitCode=75;return;}pin=admission.token;pinned=partitionGroupDigestV1(admission.group);pointer=admission.group.door;if(admission.missing.length)say(sealedTextV1(languages,"partitionFallback",{missing:admission.missing.map(path=>path.split("/").slice(-2).join("/")).join(", "),promoted:new Date(pointer.promotedAtMs).toTimeString().slice(0,8)},policy)+"\n");}catch(error){if(waitsForMemoryV1())return;const unserved=servesWholeV1||!promotionAccepted||failedReason!==undefined;say(unserved?unservedV1(allKernels)+sealedErrorTextV1(error,languages)+"\n":sealedErrorTextV1(error,languages)+"\n");nextStepV1();process.exitCode=storedOnly||unserved?75:1;return;}}
+  const loader=pointer&&readSealedLoaderV1(store,pointer);
+  let readsGraph=false;try{readsGraph=repositoryCommandMemoryCappedV1(kernelArgs,environment);}catch{}
+  if(!pointer||loader===undefined){if(pin){releasePartitionPinV1(pinRoot,pin,policy);say("Pinned authenticated door is unavailable.\n");process.exitCode=1;return;}if(waitsForMemoryV1())return;if(!noneSaid)say(sealedTextV1(languages,"none",{rows:failureShownV1(),variable:policy.modeVariable},policy)+"\n");process.exitCode=75;return;}
+@@ -317,10 +318,10 @@
+  if(!capturedCommandLineFitsV1(process.execPath,launch,policy.maximumCommandLineCharacters)){say(sealedTextV1(languages,"commandPublicationBounded",{},policy)+"\n");process.exitCode=2;return;}
+  await withSealedDependencySyncWorkspaceV1(root,kernelArgs,environment,stop.signal,async workspace=>{
+  let snapshot:number|undefined;
+- if(process.platform!=="win32")try{snapshot=openSync(store.snapshot(pointer.digest),"r");if(fstatSync(snapshot).size!==pointer.bytes){closeSync(snapshot);if(pin){say("Pinned authenticated door changed.\n");process.exitCode=1;return;}withdrawV1(store,pointer.digest);say(sealedTextV1(languages,"startup",{reason:"snapshot size changed / Größe des Schnappschusses geändert"},policy)+"\n");process.exitCode=75;return;}}catch{if(snapshot!==undefined)try{closeSync(snapshot);}catch{}if(pin){say("Pinned authenticated door is unavailable.\n");process.exitCode=1;return;}withdrawV1(store,pointer.digest);say(sealedTextV1(languages,"startup",{reason:"snapshot missing / Schnappschuss fehlt"},policy)+"\n");process.exitCode=75;return;}
++ if(process.platform!=="win32")try{snapshot=openSync(store.snapshot(pointer.digest),"r");if(fstatSync(snapshot).size!==pointer.bytes){closeSync(snapshot);if(pin){say("Pinned authenticated door changed.\n");process.exitCode=1;return;}withdrawV1(store,pointer.digest);say(sealedTextV1(languages,"startup",{reason:"snapshot size changed / Größe des Schnappschusses geändert"},policy)+"\n");nextStepV1();process.exitCode=75;return;}}catch{if(snapshot!==undefined)try{closeSync(snapshot);}catch{}if(pin){say("Pinned authenticated door is unavailable.\n");process.exitCode=1;return;}withdrawV1(store,pointer.digest);say(sealedTextV1(languages,"startup",{reason:"snapshot missing / Schnappschuss fehlt"},policy)+"\n");nextStepV1();process.exitCode=75;return;}
+  let notStarted:SealedDoorNotStartedV1|undefined;
+  const code=await runSealedDoorV1({onNotStarted:value=>{notStarted=value;},launch,snapshotPath:store.snapshot(pointer.digest),...snapshot!==undefined?{snapshotDescriptor:snapshot}:{},root:workspace,environment:{...environment,...plan?{[kernelSchema.properties.door.const.kernelVariable]:repositoryCommandKernelKeyV1(plan.hostEntry??plan.entry)}:{},...plan?.namedFleetRun?{[kernelSchema.properties.nesting.const.namedFleetRun.fallbackEnvironment]:kernelSchema.properties.nesting.const.namedFleetRun.fallbackOff}:{}},readsGraph,...pin&&pinned?{pin,pinned,pinRoot}:{},startReportMilliseconds:policy.startReportMilliseconds});
+- if(code===undefined){say(sealedTextV1(languages,"startup",{reason:"no start report / keine Startmeldung"})+"\n");if(pin&&inheritedGroup){process.exitCode=1;return;}if(notStarted!==undefined&&!failedOwnedDoorStartV1(notStarted)){process.exitCode=75;return;}withdrawV1(store,pointer.digest);for(const kernel of selectedPointers)withdrawV1(sealedEntryOfV1(root,kernel.entry,policy),kernel.digest);if(environment["SEMIO_SEALED_START_RETRY"]!=="1"){retry=true;return;}process.exitCode=75;return;}
++ if(code===undefined){say(sealedTextV1(languages,"startup",{reason:"no start report / keine Startmeldung"})+"\n");if(pin&&inheritedGroup){process.exitCode=1;return;}if(notStarted!==undefined&&!failedOwnedDoorStartV1(notStarted)){process.exitCode=75;return;}withdrawV1(store,pointer.digest);for(const kernel of selectedPointers)withdrawV1(sealedEntryOfV1(root,kernel.entry,policy),kernel.digest);if(environment["SEMIO_SEALED_START_RETRY"]!=="1"){retry=true;return;}nextStepV1();process.exitCode=75;return;}
+  process.exitCode=code;
+  });
+  }finally{if(pin)releasePartitionPinV1(pinRoot,pin,policy);if(retry)await startOnceV1(root,argv,{...environment,SEMIO_SEALED_START_RETRY:"1"},options);}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/🟦️.ts
+@@ -3,6 +3,7 @@
+ import{spawn}from"node:child_process";
+ import{chmodSync,readFileSync,rmSync,statSync,writeFileSync}from"node:fs";
+ import{fileURLToPath}from"node:url";
++import{join}from"node:path";
+ import{findBuildDoorRootV1}from"../../../🚪️door/🟦️.ts";
+ import doorPolicy from"../../../🚪️door/🔣️.json";
+ import{findSealedRootV1,implementationModeV1,type ImplementationModeV1,sealedLightCommandV1,readSealedBlockedV1,readSealedPointerV1,sealedEntryOfV1,sealedHashV1,writeSealedFileV1}from"../../🟦️.ts";
+@@ -622,5 +623,30 @@
+   expect(process.exitCode).toBe(75);expect(calls.length).toBeGreaterThan(1);
+   expect(text).toContain("cannot run: no sealed group covers its kernels");expect(text).toContain("kann nicht laufen: keine versiegelte Gruppe deckt seine Kerne ab");
+   expect(text).toContain("No sealed partition group of the door");expect(text).toContain("Keine versiegelte Partitionsgruppe der Tür");expect(text).not.toContain("No coherent authenticated partition group");
++ }finally{process.exitCode=exit??0;}
++});
++
++test("a background collector runs the installed state although the live tree changed, and never promotes for it",async()=>{
++ const root=await fresh(),collector={SEMIO_REPO_SEAL:"sealed",SEMIO_CACHE_BACKGROUND:"1"},entry=sealedEntryOfV1(root,fixtureEntryV1,testPolicyV1);
++ expect((await run(root,["cache","gc"],{SEMIO_REPO_SEAL:"sealed"})).code).toBe(0);
++ const installed=readSealedPointerV1(entry)!.digest;
++ setFixtureTreeV1(root,"S");
++ expect(await run(root,["cache","gc"],collector)).toMatchObject({code:0,out:"DOOR A cache,gc\n"});
++ expect(readSealedPointerV1(entry)!.digest,"nothing is promoted for housekeeping").toBe(installed);
++ rmSync(entry.snapshot(installed),{force:true});
++ const refused=await run(root,["cache","gc"],collector);
++ expect(refused.code).toBe(75);expect(refused.out).toBe("");
++ for(const part of ["Next: run","Nächster Schritt:","SEMIO_REPO_SEAL=promote"])expect(refused.err).toContain(part);
++});
++
++test("a collector whose installed group is damaged refuses with reason and next step in both languages",async()=>{
++ const{startImplementationV1}=await import("../../🚦️trampoline/🟦️.ts"),root=await fresh(),exit=process.exitCode,written:string[]=[],write=process.stderr.write.bind(process.stderr);let promoted=0;
++ process.stderr.write=((text:string)=>{written.push(String(text));return true;}) as never;
++ try{await startImplementationV1(root,["repo","cache","gc"],{SEMIO_REPO_SEAL:"sealed",SEMIO_CACHE_BACKGROUND:"1"},{promote:async()=>{promoted++;throw Error("housekeeping never promotes");},promotionCapacity:(environment,_say,signal,work)=>work(environment,signal??new AbortController().signal)});}
++ finally{process.stderr.write=write;}
++ const text=written.join("");
++ try{
++  expect(process.exitCode).toBe(75);expect(promoted).toBe(0);
++  for(const part of ["No sealed partition group of the door","Keine versiegelte Partitionsgruppe der Tür","Next: run","Nächster Schritt:","SEMIO_REPO_SEAL=promote"])expect(text).toContain(part);
+  }finally{process.exitCode=exit??0;}
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json
+@@ -294,6 +294,10 @@
+     "groupUnserved": {
+       "en": "[implementation] {command} cannot run: no sealed group covers its kernels ({missing}) and the promotion that would build one did not finish ({reason}); nothing ran (exit 75), the command starts again.",
+       "de": "[implementation] {command} kann nicht laufen: keine versiegelte Gruppe deckt seine Kerne ab ({missing}) und die Beförderung, die eine aufbauen würde, wurde nicht fertig ({reason}); nichts lief (Exit 75), der Befehl startet erneut."
++    },
++    "housekeepingNext": {
++      "en": "[implementation] {command} is housekeeping and runs the installed state only; it did not run and removed nothing. Next: run `{variable}=promote repo cache verify` in {checkout}; that installs the tree's state again, then this runs.",
++      "de": "[implementation] {command} ist eine Aufräumarbeit und führt nur den installierten Stand aus; sie ist nicht gelaufen und hat nichts entfernt. Nächster Schritt: `{variable}=promote repo cache verify` in {checkout} ausführen; das installiert den Stand des Baums neu, danach läuft dies."
+     },
+     "currentCancelled": {
+       "en": "[implementation] The promotion before {command} was cancelled; nothing ran (exit 130).",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json
+@@ -605,6 +605,7 @@
+         "currentAdopting",
+         "stageFallback",
+         "groupUnserved",
++        "housekeepingNext",
+         "currentCancelled",
+         "background",
+         "promoted",
+@@ -837,6 +838,9 @@
+           "$ref": "#/definitions/Text"
+         },
+         "groupUnserved": {
++          "$ref": "#/definitions/Text"
++        },
++        "housekeepingNext": {
+           "$ref": "#/definitions/Text"
+         },
+         "currentCancelled": {

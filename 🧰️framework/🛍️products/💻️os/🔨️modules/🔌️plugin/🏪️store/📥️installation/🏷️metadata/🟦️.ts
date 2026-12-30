@@ -3,12 +3,47 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { COMPONENT_RECEIPT_FILE, COMPONENT_RECEIPT_MAX_BYTES, parseComponentReceiptV1 } from "../../../🖨️describe/🏷️component-receipt/🧬️schema/🟦️.ts";
 import { CATALOG_DESCRIPTOR_MAX_BYTES } from "../../../📇️registry/✅️catalog-verification/🟦️.ts";
+import { MODULE_BRIDGE_FILE, MODULE_EXTENSION_ROUTE } from "../../../📇️registry/📦️deployment/🟦️.ts";
 import { verifySemanticDescriptorPairBytesV1 } from "../../../📇️registry/✅️catalog-verification/🧬️descriptor-pair/🟦️.ts";
+import { parseInstallationDirectoryV1 } from "../../../../../../../📦️packages/🟦️typescript/🪪️identity/📁️installation/🟦️.ts";
+import { parseLocalizedLabelV1 } from "@semio-tech/framework-manifest/localized-labels";
 import extensionSnapshotSchema from "../../../../../../../🔨️modules/🎠️kernel/🔌️plugin-source/🧬️schema/📦️extension-snapshot.json" with { type: "json" };
 import type { ExtensionPackageDependency, InstalledExtensionRecord } from "../🟦️.ts";
+import rosterSchema from "../🧬️schema/📇️roster/🔣️.json" with { type: "json" };
 
 const EXTENSION_DESCRIPTOR_FILE = "🔣️.json";
 const EXTENSION_DESCRIPTOR_PACK = "🛂️.descriptor.semio";
+const installedFields = rosterSchema.properties.extensions.items.properties;
+const installedHashPattern = new RegExp(installedFields.packageHash.pattern, "u");
+
+/** 🧾️ Projects an installed extension from the descriptor pair and the deployment owner's identity. */
+export function createInstalledExtensionRecordV1(input: {
+  readonly jsonBytes: Uint8Array;
+  readonly packBytes: Uint8Array;
+  readonly pluginId: string;
+  readonly packageId: string;
+  readonly extendsHost: string | undefined;
+  readonly directoryName: string;
+  readonly packageHash: string;
+  readonly installedAt: number;
+}): InstalledExtensionRecord {
+  const { jsonBytes, packBytes, pluginId, packageId, extendsHost, packageHash, installedAt } = input;
+  const pair = verifySemanticDescriptorPairBytesV1(jsonBytes, packBytes);
+  if (pair.role !== "extension" || pair.pluginId !== pluginId || pair.packageId !== packageId || !extendsHost || pair.extends !== extendsHost) {
+    throw new Error(`${pluginId}: installed extension descriptor identity mismatch`);
+  }
+  if (pair.version.length < installedFields.version.minLength || !installedHashPattern.test(packageHash)
+    || !Number.isSafeInteger(installedAt) || installedAt < installedFields.installedAt.minimum) {
+    throw new Error(`${pluginId}: invalid extension installation evidence`);
+  }
+  const directoryName = parseInstallationDirectoryV1(input.directoryName);
+  const manifest = pair.descriptor.manifest as { readonly label: unknown };
+  const label = parseLocalizedLabelV1(manifest.label, `${pluginId}: manifest.label`);
+  return {
+    extensionId: pluginId, directoryName, version: pair.version, label, extends: extendsHost,
+    moduleUrl: `${MODULE_EXTENSION_ROUTE}/${directoryName}/${MODULE_BRIDGE_FILE}`, packageHash, installedAt,
+  };
+}
 
 /** 📌️ Admits the ordered exact dependency pins, with the extension host first. */
 export function extensionPackageDependencies(value: unknown, extendsHost: string): ExtensionPackageDependency[] {

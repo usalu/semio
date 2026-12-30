@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    { "id": "stale-effect", "steps": ["visit:A", "effect:A", "visit:B", "admit:A", "retire:A:yes", "effect:B"], "events": ["placeholder", "effect:1", "placeholder", "refuse", "none", "effect:2"] },
+    { "id": "stale-before-close", "steps": ["visit:A", "effect:A", "admit:A", "complete:A", "visit:B", "retire:A:yes", "effect:B"], "events": ["placeholder", "effect:1", "started", "closing", "placeholder", "none", "effect:2"] },
+    { "id": "paid-refresh-once", "steps": ["visit:A", "effect:A", "admit:A", "complete:A", "retire:A:no", "retire:A:yes", "retire:A:yes"], "events": ["placeholder", "effect:1", "started", "closing", "waiting", "refresh", "none"] },
+    { "id": "cancel-suppresses", "steps": ["visit:A", "effect:A", "admit:A", "cancel:A", "complete:A", "retire:A:yes"], "events": ["placeholder", "effect:1", "started", "closing", "refuse", "none"] },
+    { "id": "do-not-release-before-retirement", "steps": ["visit:A", "effect:A", "admit:A", "visit:B", "effect:B", "retire:A:no", "effect:B", "retire:A:yes", "effect:B"], "events": ["placeholder", "effect:1", "started", "placeholder", "none", "waiting", "none", "none", "effect:2"] },
+    { "id": "return-to-prior-source", "steps": ["visit:A", "effect:A", "save:A", "admit:A", "visit:B", "visit:A", "retire:A:yes", "effect:A", "admit-saved:A", "admit:A"], "events": ["placeholder", "effect:1", "saved", "started", "placeholder", "placeholder", "none", "effect:2", "refuse", "started"] }
+  ]
+}

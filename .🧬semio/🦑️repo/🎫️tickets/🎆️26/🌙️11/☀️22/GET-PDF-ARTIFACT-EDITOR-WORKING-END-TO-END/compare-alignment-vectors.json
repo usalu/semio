@@ -1,0 +1,360 @@
+{
+  "cases": [
+    {
+      "name": "both_empty",
+      "earlier": [],
+      "current": []
+    },
+    {
+      "name": "add_only",
+      "earlier": [],
+      "current": [
+        [
+          "a"
+        ],
+        [],
+        [
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "remove_only",
+      "earlier": [
+        [
+          "a"
+        ],
+        [],
+        [
+          "b"
+        ]
+      ],
+      "current": []
+    },
+    {
+      "name": "empty_pair",
+      "earlier": [
+        []
+      ],
+      "current": [
+        []
+      ]
+    },
+    {
+      "name": "duplicate_pair_tie",
+      "earlier": [
+        [
+          "a"
+        ],
+        [
+          "a"
+        ]
+      ],
+      "current": [
+        [
+          "a"
+        ]
+      ]
+    },
+    {
+      "name": "duplicate_add_tie",
+      "earlier": [
+        [
+          "a"
+        ]
+      ],
+      "current": [
+        [
+          "a"
+        ],
+        [
+          "a"
+        ]
+      ]
+    },
+    {
+      "name": "unmatched_add_remove_tie",
+      "earlier": [
+        [
+          "a"
+        ]
+      ],
+      "current": [
+        [
+          "z"
+        ]
+      ]
+    },
+    {
+      "name": "repeated_words_and_mixed",
+      "earlier": [
+        [
+          "a",
+          "a",
+          "b"
+        ],
+        [
+          "c"
+        ],
+        [],
+        [
+          "z"
+        ]
+      ],
+      "current": [
+        [
+          "a",
+          "b",
+          "b"
+        ],
+        [
+          "c"
+        ],
+        [
+          "z"
+        ],
+        []
+      ]
+    },
+    {
+      "name": "threshold_and_ties",
+      "earlier": [
+        [
+          "a",
+          "a",
+          "a",
+          "a",
+          "b"
+        ],
+        [
+          "x",
+          "y"
+        ]
+      ],
+      "current": [
+        [
+          "a",
+          "q",
+          "q",
+          "q",
+          "r"
+        ],
+        [
+          "x",
+          "z"
+        ]
+      ]
+    }
+  ],
+  "baseline": [
+    "\t[]",
+    "-:0,-:1,-:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:0\t[]",
+    "0:-,1:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "-:0,0:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }]",
+    "0:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"z\", objects: [\"p0:w0\"] }]",
+    "0:0,1:1,2:-,3:2,-:3\t[Difference { kind: Changed, earlier_page: Some(0), page: Some(0), before: \"a\", after: \"b\", objects: [\"p0:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"\", objects: [] }]",
+    "0:-,-:0,1:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a a a b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a q q q r\", objects: [\"p0:w0\", \"p0:w1\", \"p0:w2\", \"p0:w3\", \"p0:w4\"] }, Difference { kind: Changed, earlier_page: Some(1), page: Some(1), before: \"y\", after: \"z\", objects: [\"p1:w1\"] }]",
+    "0:-,1:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }]",
+    "0:-,-:0,1:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }]",
+    "0:-,1:0,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:0,-:1,1:2,2:3,3:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2,0:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }]",
+    "0:0\t[]",
+    "-:0,-:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"b\", objects: [\"p3:w0\"] }]",
+    "0:0,1:-,2:-,-:1,3:2\t[Difference { kind: Deleted, earlier_page: Some(0), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1,0:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }]",
+    "0:0,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,1:0,-:1,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a a\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a a\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "0:0,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "0:-,1:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "\t[]",
+    "0:-,1:-,2:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(2), page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w1\"] }]",
+    "0:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }]",
+    "\t[]",
+    "0:-,1:0,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(1), page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:0,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }]",
+    "0:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }]",
+    "0:-,1:-,2:-,-:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "-:0,0:1,-:2,1:3,2:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: Deleted, earlier_page: Some(0), page: Some(1), before: \"a\", after: \"\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(1), page: Some(3), before: \"\", after: \"b\", objects: [\"p3:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:-,-:0,-:1,-:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }]",
+    "0:0,1:-,-:1,2:2,3:-,-:3\t[Difference { kind: Deleted, earlier_page: Some(0), page: Some(0), before: \"b\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,-:0,-:1,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"b\", objects: [\"p3:w0\"] }]",
+    "0:-,1:-,2:-,3:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:0,1:-,2:1\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(2), page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w1\"] }]",
+    "0:-,1:-,2:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(2), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }]",
+    "-:0,-:1,-:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }]",
+    "0:-,1:-,2:0,3:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(2), page: Some(0), before: \"b\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: Changed, earlier_page: Some(3), page: Some(1), before: \"b\", after: \"a\", objects: [\"p1:w1\"] }]",
+    "0:-,1:-,2:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }]",
+    "-:0,0:1,1:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "-:0,0:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }]",
+    "0:-,1:-,2:-,-:0,3:1,-:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(3), page: Some(1), before: \"a\", after: \"\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:0,2:1,-:2,3:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }, Difference { kind: Changed, earlier_page: Some(3), page: Some(3), before: \"a\", after: \"b\", objects: [\"p3:w1\"] }]",
+    "-:0,0:1,1:-,2:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,1:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: Changed, earlier_page: Some(1), page: Some(0), before: \"a\", after: \"b\", objects: [\"p0:w1\"] }]",
+    "0:0,1:-,2:1\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(2), page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w1\"] }]",
+    "0:0,-:1,-:2,-:3\t[Difference { kind: Inserted, earlier_page: Some(0), page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"b\", objects: [\"p3:w0\"] }]",
+    "0:-,-:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:-,1:-,2:-,3:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(3), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }]",
+    "-:0,-:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a b\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "-:0,0:1,-:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a a\", objects: [\"p2:w0\", \"p2:w1\"] }]",
+    "0:-,1:0,2:1,3:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(1), page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w1\"] }, Difference { kind: Changed, earlier_page: Some(2), page: Some(1), before: \"a\", after: \"b\", objects: [\"p1:w1\"] }, Difference { kind: Inserted, earlier_page: Some(3), page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w1\"] }]",
+    "\t[]",
+    "0:-,1:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:-,1:-,-:0,2:1,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:0,1:-,2:-,3:1\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:0,2:-,3:-,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }]",
+    "0:0,1:1\t[Difference { kind: Deleted, earlier_page: Some(0), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }]",
+    "0:-,1:-,-:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "-:0,0:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }]",
+    "0:-,-:0,1:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: Inserted, earlier_page: Some(1), page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }]",
+    "0:0,1:1,2:2,-:3\t[Difference { kind: Inserted, earlier_page: Some(1), page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a b\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "-:0,0:1,1:2,2:3,3:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: Inserted, earlier_page: Some(0), page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w1\"] }, Difference { kind: Inserted, earlier_page: Some(1), page: Some(2), before: \"\", after: \"a\", objects: [\"p2:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:0,1:1,2:2,-:3\t[Difference { kind: Inserted, earlier_page: Some(0), page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w1\"] }, Difference { kind: Deleted, earlier_page: Some(2), page: Some(2), before: \"a\", after: \"\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"\", objects: [] }]",
+    "0:0,-:1\t[Difference { kind: Deleted, earlier_page: Some(0), page: Some(0), before: \"b\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "0:0,-:1,-:2,1:3,2:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "0:0,-:1,1:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: Changed, earlier_page: Some(1), page: Some(2), before: \"a\", after: \"b\", objects: [\"p2:w1\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:0,1:-,-:1,2:2\t[Difference { kind: Inserted, earlier_page: Some(0), page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "-:0,0:1,1:-,2:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"\", objects: [] }]",
+    "0:0,1:-,2:-,3:1\t[Difference { kind: Deleted, earlier_page: Some(0), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,-:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:-,1:0,-:1,-:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a\", objects: [\"p2:w0\"] }]",
+    "0:0,-:1,1:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: Changed, earlier_page: Some(1), page: Some(2), before: \"b\", after: \"a\", objects: [\"p2:w1\"] }]",
+    "0:0,1:1,2:2,3:-\t[Difference { kind: Inserted, earlier_page: Some(0), page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w1\"] }, Difference { kind: Changed, earlier_page: Some(1), page: Some(1), before: \"b\", after: \"a\", objects: [\"p1:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:0,2:1,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"b\", objects: [\"p3:w0\"] }]",
+    "0:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }]",
+    "\t[]",
+    "-:0,0:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"\", objects: [] }]",
+    "\t[]",
+    "0:0,1:-\t[Difference { kind: Deleted, earlier_page: Some(0), page: Some(0), before: \"b\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:0,1:-,2:-,3:1\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,-:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "\t[]",
+    "0:-,-:0,1:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(1), before: \"b\", after: \"\", objects: [\"p1:w0\"] }]",
+    "\t[]",
+    "-:0,-:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"b\", objects: [\"p3:w0\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }]",
+    "-:0,-:1,-:2,0:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(0), page: Some(3), before: \"b\", after: \"\", objects: [\"p3:w0\"] }]",
+    "-:0,-:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:0,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(2), page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:0,1:-\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,-:0,1:1,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a\", objects: [\"p3:w0\"] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:-,1:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:-,1:0,2:1,3:-,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(0), before: \"b\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a b\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "0:-,1:0,2:-,3:-,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }]",
+    "0:-,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,1:0,2:1,-:2,3:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(0), before: \"b\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: Inserted, earlier_page: Some(3), page: Some(3), before: \"\", after: \"a\", objects: [\"p3:w0\"] }]",
+    "0:-,1:0,-:1,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a a\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a b\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "-:0,-:1,0:2,1:-,2:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: Inserted, earlier_page: Some(0), page: Some(2), before: \"\", after: \"a\", objects: [\"p2:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:0,3:-,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(2), page: Some(0), before: \"b\", after: \"\", objects: [\"p0:w0\"] }]",
+    "0:-,1:0,2:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: Changed, earlier_page: Some(2), page: Some(1), before: \"a\", after: \"b\", objects: [\"p1:w1\"] }]",
+    "0:-,1:0,2:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: Changed, earlier_page: Some(1), page: Some(0), before: \"b\", after: \"a\", objects: [\"p0:w1\"] }, Difference { kind: Inserted, earlier_page: Some(2), page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }]",
+    "0:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }]",
+    "-:0,-:1,0:2,1:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(3), before: \"a\", after: \"\", objects: [\"p3:w0\"] }]",
+    "0:-,-:0,-:1,-:2,1:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a a\", objects: [\"p2:w0\", \"p2:w1\"] }]",
+    "0:-,1:0,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "0:0\t[Difference { kind: Changed, earlier_page: Some(0), page: Some(0), before: \"a\", after: \"b\", objects: [\"p0:w1\"] }]",
+    "0:-,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "0:-,1:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "-:0,0:1,1:2,2:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "0:-,-:0,-:1,1:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }]",
+    "0:-,1:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "0:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,1:-,-:0,2:1,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a b\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "-:0,0:1,1:-,2:2,3:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(2), page: Some(2), before: \"a\", after: \"\", objects: [\"p2:w0\"] }]",
+    "0:-,1:-,2:0,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:0,1:1,2:-,3:-\t[Difference { kind: Inserted, earlier_page: Some(1), page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:0\t[]",
+    "-:0,0:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }]",
+    "0:0,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "-:0,0:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a\", objects: [\"p3:w0\"] }]",
+    "0:-,-:0,1:1,2:2,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: Deleted, earlier_page: Some(2), page: Some(2), before: \"a\", after: \"\", objects: [\"p2:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:0,1:1,2:2,-:3\t[Difference { kind: Inserted, earlier_page: Some(1), page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: Deleted, earlier_page: Some(2), page: Some(2), before: \"b\", after: \"\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a a\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "-:0,-:1,0:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a\", objects: [\"p3:w0\"] }]",
+    "0:-,1:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }]",
+    "-:0,0:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: Inserted, earlier_page: Some(0), page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w1\"] }]",
+    "0:0,1:-,2:-\t[Difference { kind: Inserted, earlier_page: Some(0), page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a b\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "0:0,-:1,1:2,2:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a a\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "0:-,1:0,-:1,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(1), page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }]",
+    "0:0,1:1,2:-\t[Difference { kind: Inserted, earlier_page: Some(1), page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:0,-:1,-:2,1:3,2:-\t[Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a\", objects: [\"p2:w0\"] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "-:0\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }]",
+    "0:-,1:-,2:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }]",
+    "0:-,1:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "0:-,1:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "0:-,1:-,-:0,-:1,-:2,-:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a a\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a a\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "0:-,-:0,1:1,-:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(1), before: \"b\", after: \"\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "-:0\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }]",
+    "0:-,1:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(1), page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w1\"] }]",
+    "0:0,-:1,1:2,2:3\t[Difference { kind: Deleted, earlier_page: Some(0), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }, Difference { kind: Inserted, earlier_page: Some(2), page: Some(3), before: \"\", after: \"a\", objects: [\"p3:w1\"] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a b\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "0:0,1:1\t[Difference { kind: Inserted, earlier_page: Some(0), page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w1\"] }]",
+    "0:-,-:0,-:1,1:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:0,1:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a a\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "0:0,-:1,-:2\t[Difference { kind: Deleted, earlier_page: Some(0), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a b\", objects: [\"p2:w0\", \"p2:w1\"] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,1:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,1:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: Inserted, earlier_page: Some(1), page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w1\"] }]",
+    "0:-,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"\", after: \"\", objects: [] }]",
+    "-:0,0:1,-:2,-:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"b\", objects: [\"p2:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(3), before: \"\", after: \"a a\", objects: [\"p3:w0\", \"p3:w1\"] }]",
+    "-:0\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }]",
+    "-:0\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }]",
+    "0:-,1:0,2:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "0:-,1:0,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,1:0,2:1,3:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(0), before: \"a\", after: \"\", objects: [\"p0:w0\"] }]",
+    "0:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a b\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "0:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:0,3:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: Changed, earlier_page: Some(3), page: Some(1), before: \"b\", after: \"a\", objects: [\"p1:w1\"] }]",
+    "0:-,-:0,-:1,1:2,2:3\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a\", objects: [\"p1:w0\"] }, Difference { kind: Deleted, earlier_page: Some(2), page: Some(3), before: \"a\", after: \"\", objects: [\"p3:w0\"] }]",
+    "0:-,-:0,-:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"a a\", objects: [\"p1:w0\", \"p1:w1\"] }]",
+    "-:0,0:1,-:2,1:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a a\", objects: [\"p2:w0\", \"p2:w1\"] }, Difference { kind: Deleted, earlier_page: Some(1), page: Some(3), before: \"a\", after: \"\", objects: [\"p3:w0\"] }]",
+    "\t[]",
+    "0:-,-:0,-:1,-:2\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"b\", objects: [\"p1:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"\", objects: [] }]",
+    "0:-,-:0\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a a\", objects: [\"p0:w0\", \"p0:w1\"] }]",
+    "-:0\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }]",
+    "0:0,1:-\t[Difference { kind: Inserted, earlier_page: Some(0), page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w1\"] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }]",
+    "0:-,1:-,2:-,3:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(3), page: None, before: \"b\", after: \"\", objects: [] }]",
+    "0:-,-:0,1:1\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"\", objects: [] }]",
+    "-:0,-:1,-:2,0:3\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"b\", objects: [\"p0:w0\"] }, Difference { kind: PageAdded, earlier_page: None, page: Some(1), before: \"\", after: \"\", objects: [] }, Difference { kind: PageAdded, earlier_page: None, page: Some(2), before: \"\", after: \"a\", objects: [\"p2:w0\"] }]",
+    "0:-,1:-,2:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a b\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(2), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "0:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a a\", after: \"\", objects: [] }]",
+    "0:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }]",
+    "-:0\t[Difference { kind: PageAdded, earlier_page: None, page: Some(0), before: \"\", after: \"a b\", objects: [\"p0:w0\", \"p0:w1\"] }]",
+    "0:-,1:-\t[Difference { kind: PageRemoved, earlier_page: Some(0), page: None, before: \"a\", after: \"\", objects: [] }, Difference { kind: PageRemoved, earlier_page: Some(1), page: None, before: \"a\", after: \"\", objects: [] }]"
+  ]
+}

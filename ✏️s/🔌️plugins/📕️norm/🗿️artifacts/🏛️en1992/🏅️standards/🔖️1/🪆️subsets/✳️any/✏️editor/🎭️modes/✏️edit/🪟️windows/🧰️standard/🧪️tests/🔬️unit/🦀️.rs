@@ -17,7 +17,7 @@ async fn definitions_declare_the_body_keys_and_ids_of_the_standard_windows() {
 #[semio_framework_async_macros::async_test]
 async fn renders_the_computed_checks_without_an_evaluate_command() {
     let mut app = context::app_with_registry().await;
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed."), "the default document must show its checks right after open: {rendered}");
     context::close(&mut app);
 }

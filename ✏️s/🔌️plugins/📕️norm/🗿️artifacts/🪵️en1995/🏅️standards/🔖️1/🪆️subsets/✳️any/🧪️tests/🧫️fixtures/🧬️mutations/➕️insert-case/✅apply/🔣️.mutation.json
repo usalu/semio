@@ -30,6 +30,10 @@
         {
           "id": "sc",
           "value": 1.0
+        },
+        {
+          "id": "incl",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -40,6 +44,14 @@
         {
           "id": "duration",
           "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
+        },
+        {
+          "id": "side",
+          "value": "support"
         }
       ]
     }

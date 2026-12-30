@@ -1,0 +1,72 @@
+[
+  {
+    "note": "a bare surface needs no fabricated window",
+    "surface": "pool",
+    "expected": {
+      "surfaceId": "pool"
+    }
+  },
+  {
+    "note": "adds the preview's real window address",
+    "surface": "preview",
+    "window": "session:3",
+    "args": {
+      "subject": "stock-9",
+      "view": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "expected": {
+      "surfaceId": "preview",
+      "windowId": "session:3",
+      "subject": "stock-9",
+      "view": [
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  {
+    "note": "retains an explicit cross-surface or window action address",
+    "surface": "preview",
+    "window": "session:3",
+    "args": {
+      "surfaceId": "details",
+      "windowId": "session:4",
+      "target": "stock-9"
+    },
+    "expected": {
+      "surfaceId": "details",
+      "windowId": "session:4",
+      "target": "stock-9"
+    }
+  },
+  {
+    "note": "leaves the action's own window field on a surface-only route",
+    "surface": "table",
+    "args": {
+      "windowId": "",
+      "selected": []
+    },
+    "expected": {
+      "surfaceId": "table",
+      "windowId": "",
+      "selected": []
+    }
+  }
+]

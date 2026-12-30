@@ -8,7 +8,8 @@ HOUR, MINUTE = 3600000, 60000
 def status(scenario):
     now, window, events = scenario["now"], scenario["window"], scenario["events"]
     first = (now - window) // HOUR
-    hours, puts, volume, drops, ages = set(), 0, 0, {"dangling": 0, "stale": 0, "age": 0, "budget": 0}, []
+    put_hours, ended_hours = {}, {}
+    hours, puts, volume, drops, ages = set(), 0, 0, {"dangling": 0, "stale": 0, "age": 0, "budget": 0, "ended-output": 0}, []
     for event in events:
         hour = event["at"] // HOUR
         if hour < first or event["at"] > now:
@@ -16,17 +17,23 @@ def status(scenario):
         hours.add(hour)
         if event["type"] == "put":
             puts += 1
+            put_hours[hour] = put_hours.get(hour, 0) + 1
         elif event["type"] == "volume":
             volume += event["bytes"]
         else:
             drops[event["reason"]] += 1
-            if event.get("storedAt") is not None:
+            if event["reason"] == "ended-output" and event.get("storedAt") is not None:
+                stored = event["storedAt"] // HOUR
+                if ended_hours.get(stored, 0) < put_hours.get(stored, 0):
+                    ended_hours[stored] = ended_hours.get(stored, 0) + 1
+            if event.get("storedAt") is not None and event["reason"] != "ended-output":
                 ages.append((event["at"] - event["storedAt"]) // MINUTE)
     ages.sort()
     median = ages[(len(ages) + 1) // 2 - 1] * MINUTE if ages else None
     per_hour = -(-volume // len(hours)) if hours else 0
     present = scenario["present"]
-    return {"puts": puts, "putBytes": volume, "presentShare": None if puts == 0 else min(1, present / puts), "drops": drops, "medianAgeMilliseconds": median, "bytesPerHour": per_hour, "needBytes": per_hour * scenario["targetHours"]}
+    lasting = puts - sum(ended_hours.values())
+    return {"puts": puts, "putBytes": volume, "presentShare": None if lasting == 0 else min(1, present / lasting), "drops": drops, "medianAgeMilliseconds": median, "bytesPerHour": per_hour, "needBytes": per_hour * scenario["targetHours"]}
 
 
 def bound(case):

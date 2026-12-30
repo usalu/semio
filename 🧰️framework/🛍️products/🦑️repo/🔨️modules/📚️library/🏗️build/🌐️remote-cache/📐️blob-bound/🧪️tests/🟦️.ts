@@ -148,14 +148,15 @@ test("a write the host store refuses at its cap makes room at once: the collecti
  writeFileSync(join(tree,"a.rs"),"a v1");
  const store=await RemoteCacheStoreV1.open({directory:folder,host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:60,blobBoundBytes:()=>bound.value,staleness:{mode:"enforce",tree:await openTreeDigestsV1(tree),examples:5,recheckMilliseconds:0,manifestNames:["unit.json"]}});
  const put=async(key:string,size:number)=>{const bytes=bytesOf(key,size);return store.put("main","nx",key,body(bytes),{mode:"keep",declaredLength:bytes.length});};
- expect(await put("old1",1000)).toBe("created");expect(await put("old2",1000)).toBe("created");
- await sleep(150);bound.value=1200;refuse.value=true;
- expect(await put("new",1000),"the refused write is answered as before").toBe("capacity");
+ expect(await put("old1",BLOCK)).toBe("created");expect(await put("old2",BLOCK)).toBe("created");
+ await sleep(150);bound.value=1.2*BLOCK;refuse.value=true;
+ expect(await put("new",BLOCK),"the refused write is answered as before").toBe("capacity");
  let live=true;for(let waited=0;live&&waited<3000;waited+=50){await sleep(50);live=(await store.read("main","nx","old1"))!==undefined;}
  expect(live,"the collection that follows the refusal took the oldest entry over the bound").toBe(false);
  await store.close();
 });
 
+const BLOCK=4096;
 const bytesOf=(name:string,size:number)=>new TextEncoder().encode(name.repeat(Math.ceil(size/name.length)).slice(0,size));
 async function fixture(mode:"dry-run"|"enforce",bound:{value:number|undefined}){
  const tree=directory("tree"),folder=directory("store"),cas=directory("cas"),host=createCasStoreV1({root:cas,policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}});
@@ -169,24 +170,24 @@ async function fixture(mode:"dry-run"|"enforce",bound:{value:number|undefined}){
 for(const mode of ["dry-run","enforce"] as const)test(`${mode}: over the bound the store evicts undeclared entries oldest first, then declared ones, unpins their blobs and accepts the next write`,async()=>{
  const bound={value:undefined as number|undefined},{store,host,cas,declared,put,live}=await fixture(mode,bound);
  const hashes:Record<string,string>={};
- for(const key of ["u1","u2","u3"])hashes[key]=await put(key,1000);
- for(const key of ["d1","d2"])hashes[key]=await put(key,1000,declared(key,"a v1"));
+ for(const key of ["u1","u2","u3"])hashes[key]=await put(key,BLOCK);
+ for(const key of ["d1","d2"])hashes[key]=await put(key,BLOCK,declared(key,"a v1"));
  await sleep(120);
  await store.collect();expect(store.usage().blobs.boundBytes,"no bound, nothing evicted").toBeNull();
  for(const key of ["u1","u2","u3","d1","d2"])expect(await live(key)).toBe(true);
  const pinnedBefore=await store.pinLive();expect(pinnedBefore).toBe(2);
- bound.value=4500;await store.collect();
- expect(store.usage().blobs).toMatchObject({boundBytes:4500});
+ bound.value=4.5*BLOCK;await store.collect();
+ expect(store.usage().blobs).toMatchObject({boundBytes:4.5*BLOCK});
  expect(await live("u1"),"the oldest undeclared entry went first").toBe(false);expect(await live("u2"),"down to nine tenths of the bound only").toBe(true);
  expect(await live("u3")).toBe(true);expect(await live("d1")).toBe(true);expect(await live("d2")).toBe(true);
  expect(existsSync(host.objectPath(hashes.u1!)),"its blob left the host store").toBe(false);
- expect(store.usage().blobs.referencedBytes!).toBeLessThanOrEqual(4050);
- bound.value=1500;await store.collect();
+ expect(store.usage().blobs.referencedBytes!).toBeLessThanOrEqual(4.05*BLOCK);
+ bound.value=1.5*BLOCK;await store.collect();
  expect(await live("u2")).toBe(false);expect(await live("u3")).toBe(false);expect(await live("d1"),"declared entries go after the undeclared ones, least recently used first").toBe(false);expect(await live("d2")).toBe(true);
  expect(await store.pinLive(),"the pinned set shrinks with the evicted entries").toBe(1);
  expect([...(await readCasPinsV1(cas,Date.now())).keys()]).toEqual([hashes.d2!]);
- expect(await put("fresh",1000),"the next write is accepted").toBe(sha(bytesOf("fresh",1000)));
+ expect(await put("fresh",BLOCK),"the next write is accepted").toBe(sha(bytesOf("fresh",BLOCK)));
  expect(await live("fresh")).toBe(true);
- expect(store.usage().blobs.evictedBytes).toBeGreaterThanOrEqual(4000);expect(store.usage().blobs.referencedBytes!).toBeLessThanOrEqual(1350);
+ expect(store.usage().blobs.evictedBytes).toBeGreaterThanOrEqual(4*BLOCK);expect(store.usage().blobs.referencedBytes!).toBeLessThanOrEqual(1.35*BLOCK);
  await store.close();
 });

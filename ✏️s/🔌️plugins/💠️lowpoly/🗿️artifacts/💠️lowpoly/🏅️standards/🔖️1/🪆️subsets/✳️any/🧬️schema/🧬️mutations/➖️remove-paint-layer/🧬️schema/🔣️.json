@@ -59,6 +59,9 @@
         "description": {
           "en": "The identity of the addressed layer; the edit follows it wherever it moves.",
           "de": "Die Kennung der adressierten Ebene; die Bearbeitung folgt ihr, wohin sie auch wandert."
+        },
+        "ref": {
+          "kind": "paint-layer"
         }
       }
     }

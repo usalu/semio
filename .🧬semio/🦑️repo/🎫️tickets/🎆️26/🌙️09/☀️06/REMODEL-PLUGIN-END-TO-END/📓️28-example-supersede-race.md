@@ -1,0 +1,17 @@
+# Example selection during a pending replacement
+
+A later example activation aborts the older activation, but the older handoff previously awaited the unsaved-document gate without its signal. If the prompt was then accepted, the cancelled choice could still dispatch, while a later request was refused by the occupied gate. The stale handoff is reproducible with the real gate and the real command-bar hook; it is not evidence that a modal can be clicked through on a particular browser.
+
+The gate now attaches an optional signal to its own prompt and cancels that prompt when its owner is retired. A signal-bearing replacement waits for a cancelled owner to finish retiring, while unrelated concurrent requests remain refused. The command-bar passes the activation signal and rechecks it after the gate before dispatch. Ordinary unsignalled gate callers retain their existing policy; save, continue and cancel decisions remain unchanged.
+
+The neutral fixture and actual-gate race test failed before the change and passed afterward (2/2; Ajv validates the fixture). The existing command-bar hook suite now tests both selections and confirms only the second dispatches; the canonical selector and hook suites pass 22/22. The unsaved-document modal suite passes 7/7, including English/German choices, keyboard Escape and shell retirement. No full authored build or product-browser test was run.
+
+## Shared source reconciliation, 15:16 UTC
+
+The live gate had adopted exact-target capture while losing the existing cancellation method and the caller's AbortSignal. After updating the race test's old target fixture to the live gate contract, the first prompt remained active and denied the latest selection. The gate now binds each replacement decision to its own cancellation lifetime. An aborted decision releases only its own prompt, and a retired prompt cannot dispatch. Ordinary unsignalled callers still decline overlapping requests, and an ongoing Save retains ownership until it settles. The shell's modal cleanup cancels the offered decision before a later result can act.
+
+The actual canonical command-bar regression passed end to end with the mounted local selector, after reproducing the old prompt being retained. All 22 canonical selector and command-bar tests passed. The independent React Testing Library modal suite passed all seven cases, including keyboard escape, focus return and teardown during target capture or before Save dispatch.
+
+The same covered selector and Save dialog then passed four managed browser cases in Chromium and WebKit at 320 pixels. The two keyboard cases opened the actual alert dialog, replaced the pending request, attempted an answer on the retired prompt, and clicked Continue on the current dialog. The test read both outcomes from the browser and observed only the current request accepted. Two additional cases independently covered touch selection. The fixture used the real shared selector and authored styles with neutral data. Scoped strict TypeScript for the gate passed.
+
+The active save also receives the gate's exact request signal. The new modal regression was red when the Save owner received no signal. It now observes cancellation while Save is in flight and refuses the replacement after Save resolves. The modal suite passes all eight cases. The native document owner independently refuses delivery when that gate signal is aborted, even if the transfer task's separate signal remains live.

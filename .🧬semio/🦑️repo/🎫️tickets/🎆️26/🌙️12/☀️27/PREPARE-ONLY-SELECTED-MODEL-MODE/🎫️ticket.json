@@ -1,0 +1,63 @@
+{
+  "title": "Prepare only selected model mode",
+  "emoji": "🎭️",
+  "status": "closed",
+  "description": "Add selective representation-mode preparation for interactive models, preserving full default model and export behavior and retaining scene geometry, animation and camera across mode changes.",
+  "summary": "Added optional representation-mode selection and stage on-demand caching, preserving default all-mode models and exports, clip timing, camera and truthful ready status. Independent GLB/schema checks, 105 serial tests and React typecheck pass.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:05:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Add selective representation-mode preparation for interactive models, preserving full default model and export behavior and retaining scene geometry, animation and camera across mode changes."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:19:36",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Added optional representation-mode selection and stage on-demand caching, preserving default all-mode models and exports, clip timing, camera and truthful ready status. Independent GLB/schema checks, 105 serial tests and React typecheck pass.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/🎭️modes/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🏭️prepare/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🖥️stage/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-view/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-view/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎚️model-controls/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PREPARE-ONLY-SELECTED-MODEL-MODE/📋️findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PREPARE-ONLY-SELECTED-MODEL-MODE/🧪️vitest.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PREPARE-ONLY-SELECTED-MODEL-MODE/🧪️benchmark.test.ts"
+        }
+      ]
+    }
+  ]
+}

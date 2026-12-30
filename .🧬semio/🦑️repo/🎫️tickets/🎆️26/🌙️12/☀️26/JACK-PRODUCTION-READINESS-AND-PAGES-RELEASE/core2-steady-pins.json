@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "rStage": "r2",
+  "rStageSha256": "f95fc60259c2e03e8df74540dd57162b85cfa99b5e1a72ef39e02903e529419b",
+  "stage": "pw2",
+  "stageSha256": "35fadbba2c990d21c5ddc55dfffa04df771396b81d8f68c65195afa166d196b1",
+  "r": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🗜️payload/🚚️fetch/🟦️.ts",
+      "sha256": "485f0913088fec96505ad2180ab1d7dd5a46d94edc545bc49a1b00f2daaae70f"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🗜️payload/🚚️fetch/🧪️tests/🔣️.json",
+      "sha256": "2b1e9a11489046582aa7cbaf9b8fdecfcd8663f87bc726cb78189406d091b1b5"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🗜️payload/🚚️fetch/🧪️tests/🟦️.test.ts",
+      "sha256": "c2de36573271bf3b415c7d904042cb302131102734e7b549d34dd0e6851a20ea"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts",
+      "sha256": "abc3456ca0d1e8729438aba6a7c964ff180f87d69eb31e5331e16c18a8449150"
+    }
+  ],
+  "candidate": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts",
+      "base": "abc3456ca0d1e8729438aba6a7c964ff180f87d69eb31e5331e16c18a8449150",
+      "after": "5fa52550d5cdf7f1c71fc5e173b53a45c4590807459081b57cd4886c4780682e"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🗜️payload/🚚️fetch/🟦️.ts",
+      "base": "485f0913088fec96505ad2180ab1d7dd5a46d94edc545bc49a1b00f2daaae70f",
+      "after": "203fb51fdcaaae4193de18d37966eae20179ecaeadad9007995b95cf4427eb8b"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧊️core-modules/🟦️.ts",
+      "base": "f99cd5abf6f116dfc1484f148c8c18006bc4441b591ebbdffca1e5517ffdc3a0",
+      "after": "d45e62ef2fc8f3d00afb7d94b99d594e0fbea48fc61cfe29abbce658bc931bdb"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts",
+      "base": "e690982a6d713c1f3e3b67088d0bb337d9365205ed4d78ea1016047e8af18452",
+      "after": "02dca6a33395f8740a1c136dac9d58ebed04cffde65e7fa7211dd838b3f9f958"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧊️core-modules/🧪️tests/abort.test.ts",
+      "base": null,
+      "after": "37d68c324cb986934a59ceaddb4345c9d2ee37560a0d0544c6244eadcfff68e6"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧊️core-modules/🧪️tests/🧫️fixtures/abort.json",
+      "base": null,
+      "after": "1afe6f84ec010d73535dac40839f98014bb284360979e2d3b83efa4351f3628b"
+    }
+  ]
+}

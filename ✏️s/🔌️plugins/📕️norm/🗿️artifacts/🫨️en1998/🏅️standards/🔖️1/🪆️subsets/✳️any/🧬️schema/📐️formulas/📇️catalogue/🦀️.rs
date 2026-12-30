@@ -98,8 +98,7 @@ fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome
     let clause = ClauseId::new(e.part, e.clause.split('.').next().unwrap_or(e.clause), e.clause);
     let base = |key: &str, en: String, de: String| CheckResult::assess(format!("en1998.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, clause.clone(), subject.clone(), LocalizedCopy::new(en, de)).annex(annex);
     match outcome {
-        Err(reason) if matches!(e.id, "C98-56" | "C98-31" | "C98-32" | "C98-33" | "C98-34" | "C98-35") => vec![base("input", e.en.into(), e.de.into()).status(CheckStatus::UnverifiedBasis).explanation(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
-        Err(reason) => vec![base("input", e.en.into(), e.de.into()).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
+        Err(refusal) => vec![refusal.row::<En1998Cases>(base("input", e.en.into(), e.de.into()), e.id, Some(&case.id))],
         Ok(rows) => rows
             .into_iter()
             .map(|row| {
@@ -114,7 +113,7 @@ fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome
                     return builder.informative(computed).build();
                 }
                 if row.status == Some(CheckStatus::UnverifiedBasis) {
-                    return builder.status(CheckStatus::UnverifiedBasis).build();
+                    return builder.informative(computed).status(CheckStatus::UnverifiedBasis).build();
                 }
                 let builder = builder.utilization(computed, Quantity::new(kind, capacity));
                 match row.status {
@@ -214,7 +213,10 @@ impl CaseCatalogue for En1998Cases {
 
     fn evaluate(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
         match ENTRIES.iter().find(|e| e.id == entry.id) {
-            Some(e) => to_results(e, annex, case, (e.eval)(&Inputs(case))),
+            Some(e) => to_results(e, annex, case, (e.eval)(&Inputs(case)).map_err(|mut refusal| {
+                refusal.fields.sort_by_key(|field| e.inputs.iter().position(|key| key == field));
+                refusal
+            })),
             None => Vec::new(),
         }
     }

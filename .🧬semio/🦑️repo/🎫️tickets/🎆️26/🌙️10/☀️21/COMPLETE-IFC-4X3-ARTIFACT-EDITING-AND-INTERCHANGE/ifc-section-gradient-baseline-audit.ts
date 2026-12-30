@@ -1,0 +1,3 @@
+/** 🔍 List the unmodified official fixture preview before the gradient candidate. */
+import {resolve} from "node:path";import {root} from "./ifc-straight-sectioned-solid-fixture.ts";
+const {parseIfc4x3Step}=await import(resolve(root,"🚪️io/step.ts")),{extractIfc4x3Triangles}=await import(resolve(root,"🚪️io/geometry.ts"));const source=await Bun.file(resolve(root,"🧪️fixtures/official/sectioned-solid-horizontal.ifc")).text(),result=await extractIfc4x3Triangles(await parseIfc4x3Step(source));console.log(JSON.stringify({meshes:result.artifact?.map((m:any)=>({item:String(m.entityId),product:String(m.productId),points:m.positions.length})),diagnostics:result.diagnostics},(_k,v)=>typeof v==="bigint"?v.toString():v));

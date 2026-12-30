@@ -117,7 +117,7 @@ fn far_bar_spacing(inputs: &Inputs) -> Outputs {
 /// ✂️ Shear resistance without links V_Rd,c (Eq. 6.2a/b); the annex is the one whose registry C_Rd,c = 0.18 or 0.15 over γ_c equals the case C_Rd,c.
 fn shear_without_links(inputs: &Inputs) -> Outputs {
     let annex = annex_with("ndp.en1992.crd-c-shear", inputs.num("C_Rdc") * inputs.num("gamma_c"));
-    let (v_rd_c, ..) = checks::shear_torsion::v_rd_c(annex, mpa(inputs, "f_ck"), mm(inputs, "b_w"), mm(inputs, "d"), inputs.num("A_sl") * 1.0e6, mpa(inputs, "sigma_cp"));
+    let (v_rd_c, ..) = checks::shear_torsion::v_rd_c(annex, mpa(inputs, "f_ck"), mm(inputs, "b_w"), mm(inputs, "d"), inputs.num("A_sl") * 1.0e6, mpa(inputs, "sigma_cp"), false);
     Outputs::default().with("V_Rd_c", v_rd_c)
 }
 
@@ -127,7 +127,7 @@ fn shear_with_links(inputs: &Inputs) -> Outputs {
     let (b, z, cot) = (inputs.num("b"), inputs.num("z"), inputs.num("cot_theta"));
     let f_ywd = checks::materials_and_time::f_yd(annex, mpa(inputs, "fyk"), false) * 1.0e6;
     Outputs::default()
-        .with("V_Rd_max", checks::part_1_1::shear_v_rd_max_n(b, z, inputs.num("f_ck"), cot, annex))
+        .with("V_Rd_max", checks::part_1_1::shear_v_rd_max_n(b, z, inputs.num("f_ck"), cot, annex, false))
         .with("V_Rd_s", checks::part_1_1::shear_v_rd_s_n(inputs.num("Asw") / inputs.num("s"), z, f_ywd, cot))
         .with("V_Ed_max_unreinforced", checks::shear_torsion::v_ed_max_unreinforced(b, inputs.num("d"), checks::shear_torsion::nu1(annex, mpa(inputs, "f_ck")), checks::materials_and_time::f_cd(annex, mpa(inputs, "f_ck"), false) * 1.0e6))
 }

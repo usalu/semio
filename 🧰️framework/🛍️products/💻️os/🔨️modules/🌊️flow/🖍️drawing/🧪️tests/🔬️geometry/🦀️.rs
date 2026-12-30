@@ -135,8 +135,7 @@ fn later_operators_act_on_the_result_of_earlier_ones() {
         let svg = store.export_svg_sync(&filled).unwrap();
         let view: Vec<f64> = svg.split("viewBox=\"").nth(1).unwrap().split('"').next().unwrap().split(' ').map(|value| value.parse().unwrap()).collect();
         let tree = usvg::Tree::from_str(&svg, &usvg::Options::default()).unwrap();
-        let usvg::Node::Path(path) = &tree.root().children()[0] else { panic!("{name}: path expected") };
-        let drawn = path.abs_bounding_box();
+        let drawn = drawing_kernel_tests::single_path(&tree).abs_bounding_box();
         let corners = [[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]].map(|p| scene.nodes[0].transform.transform_point(p));
         let edge = |axis: usize, pick: fn(f64, f64) -> f64| corners.iter().map(|c| c[axis]).reduce(pick).unwrap();
         assert_close(&[f64::from(drawn.left()) + view[0], f64::from(drawn.top()) + view[1], f64::from(drawn.right()) + view[0], f64::from(drawn.bottom()) + view[1]], &[edge(0, f64::min), edge(1, f64::min), edge(0, f64::max), edge(1, f64::max)], 1e-4, name);

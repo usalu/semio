@@ -1,0 +1,7 @@
+[
+ {"name":"same marker, changed working bytes","marker":"one","memory":"one","memoryDone":true,"saved":null,"savedDone":false,"treeMatches":false,"cutMatches":true,"legacyDone":true,"freshProof":false},
+ {"name":"same marker after restart, changed bytes","marker":"one","memory":null,"memoryDone":false,"saved":"one","savedDone":true,"treeMatches":false,"cutMatches":true,"legacyDone":true,"freshProof":false},
+ {"name":"same marker, advanced cut","marker":"one","memory":"one","memoryDone":true,"saved":null,"savedDone":false,"treeMatches":true,"cutMatches":false,"legacyDone":true,"freshProof":false},
+ {"name":"different marker requires compare","marker":"two","memory":"one","memoryDone":true,"saved":"one","savedDone":true,"treeMatches":true,"cutMatches":true,"legacyDone":false,"freshProof":false},
+ {"name":"missing marker means no compare","marker":null,"memory":"one","memoryDone":true,"saved":"one","savedDone":true,"treeMatches":false,"cutMatches":false,"legacyDone":true,"freshProof":false}
+]

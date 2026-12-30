@@ -42,6 +42,7 @@ semio-s-artifact-norm-din4108-inferences = { workspace = true }
 semio-s-artifact-norm-din4108-io = { workspace = true }
 semio-s-artifact-norm-din4108-model = { workspace = true }
 semio-s-artifact-norm-din4108-scene = { workspace = true }
+semio-s-artifact-norm-din4108-spec-trace = { workspace = true }
 semio-s-plugin-norm-structural-scene = { workspace = true }
 semio-framework-pack-json = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
@@ -63,3 +64,4 @@ semio-s-plugin-norm-app-surface = { workspace = true, features = ["compliance-te
 semio-s-plugin-norm-compliance = { workspace = true, features = ["test-support", "compliance-testing"] }
 serde_json = { workspace = true }
 semio-framework-async = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+semio-framework-job-receiving = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/🛬️receiving/📦️packages/🦀️rust", features = ["testkit"] }

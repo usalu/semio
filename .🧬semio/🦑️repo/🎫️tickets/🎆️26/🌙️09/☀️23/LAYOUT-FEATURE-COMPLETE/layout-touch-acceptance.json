@@ -1,0 +1,8 @@
+{
+  "viewport": { "width": 390, "height": 844 },
+  "example": "demo",
+  "initialPage": "page-1",
+  "editPage": "page-2",
+  "frame": { "kind": "rect", "red": 51, "green": 61, "blue": 77, "tolerance": 2 },
+  "minimumNewPreviewPixels": 20
+}

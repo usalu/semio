@@ -89,3 +89,67 @@ fn bounded_file_set_embeds_images_and_refuses_missing_or_escaping_resources() {
     let escaping = document.replace("textures/a%20b.png", "%2e%2e/a.png");
     assert!(parse_gltf_file_set(escaping.as_bytes(), &files, GltfFileSetLimits { maximum_total_bytes: usize::MAX, ..limits }).is_err());
 }
+
+#[test]
+fn bounded_file_set_accepts_only_the_required_absent_meshopt_placeholder() {
+    let text = include_str!("../../📤️export/🧪️tests/🔬️unit/meshopt-unlit.json");
+    let limits = GltfFileSetLimits { maximum_files: 1, maximum_total_bytes: 1 << 20, maximum_resolved_bytes: 1 << 20 };
+    let snapshot = parse_gltf_file_set(text.as_bytes(), &[], limits).unwrap();
+    assert!(snapshot.buffers[0].is_empty());
+    assert_eq!(snapshot.buffers[1].len(), 67);
+    let mut optional: serde_json::Value = serde_json::from_str(text).unwrap();
+    optional["extensionsRequired"] = serde_json::json!([]);
+    assert!(parse_gltf_file_set(optional.to_string().as_bytes(), &[], limits).is_err());
+    let mut missing: serde_json::Value = serde_json::from_str(text).unwrap();
+    missing["buffers"][1]["uri"] = "missing.bin".into();
+    assert!(parse_gltf_file_set(missing.to_string().as_bytes(), &[], limits).is_err());
+}
+
+#[test]
+fn bounded_file_set_glb_matches_existing_codec_and_independent_reader() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("file-set-bin-png.json")).unwrap();
+    let document = fixture["document"].to_string();
+    let resources = fixture["files"].as_array().unwrap().iter().map(|file| {
+        let name = file["name"].as_str().unwrap().to_owned();
+        let bytes = file["bytes"].as_array().unwrap().iter().map(|byte| byte.as_u64().unwrap() as u8).collect::<Vec<_>>();
+        (name, bytes)
+    }).collect::<Vec<_>>();
+    let files = resources.iter().map(|(name, bytes)| GltfCompanionFile { path: name, bytes }).collect::<Vec<_>>();
+    let limits = GltfFileSetLimits { maximum_files: 3, maximum_total_bytes: 4096, maximum_resolved_bytes: 4096 };
+    let expected = crate::standards::v2_0::subsets::any::io::export::encode_glb(&parse_gltf_file_set(document.as_bytes(), &files, limits).unwrap()).unwrap();
+    let actual = encode_gltf_file_set(document.as_bytes(), &files, limits, expected.len()).unwrap();
+    assert_eq!(actual, expected);
+    let (reader, buffers, images) = gltf::import_slice(&actual).unwrap();
+    let positions = reader.meshes().next().unwrap().primitives().next().unwrap().reader(|buffer| Some(&buffers[buffer.index()])).read_positions().unwrap().flatten().collect::<Vec<_>>();
+    assert_eq!(positions, vec![0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0]);
+    assert_eq!((images[0].width, images[0].height), (1,1));
+    assert!(encode_gltf_file_set(document.as_bytes(), &files, limits, expected.len() - 1).is_err());
+    assert!(encode_gltf_file_set(document.as_bytes(), &files[..1], limits, usize::MAX).is_err());
+}
+
+
+#[test]
+fn gltf_file_set_treats_selected_filenames_as_literal_paths() {
+    let source: serde_json::Value = serde_json::from_str(include_str!("file-set-texture.json")).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("file-set-literal-names.json")).unwrap();
+    let resources = source["resources"].as_array().unwrap().iter().map(|file| {
+        file["bytes"].as_array().unwrap().iter().map(|byte| u8::try_from(byte.as_u64().unwrap()).unwrap()).collect::<Vec<_>>()
+    }).collect::<Vec<_>>();
+    let files = fixture["references"].as_array().unwrap().iter().zip(&resources).map(|(row, bytes)| {
+        GltfCompanionFile { path: row["file"].as_str().unwrap(), bytes }
+    }).collect::<Vec<_>>();
+    let expected_files = source["resources"].as_array().unwrap().iter().zip(&resources).map(|(row, bytes)| {
+        GltfCompanionFile { path: row["path"].as_str().unwrap(), bytes }
+    }).collect::<Vec<_>>();
+    let limits = GltfFileSetLimits { maximum_files: 3, maximum_total_bytes: 4096, maximum_resolved_bytes: 4096 };
+    let expected = encode_gltf_file_set(&serde_json::to_vec(&source["document"]).unwrap(), &expected_files, limits, 4096).unwrap();
+    let mut document = source["document"].clone();
+    document["buffers"][0]["uri"] = fixture["references"][0]["uri"].clone();
+    document["images"][0]["uri"] = fixture["references"][1]["uri"].clone();
+    let encoded = encode_gltf_file_set(&serde_json::to_vec(&document).unwrap(), &files, limits, 4096).unwrap();
+    assert_eq!(encoded, expected);
+    for uri in fixture["refused"].as_array().unwrap() {
+        document["buffers"][0]["uri"] = uri.clone();
+        assert!(encode_gltf_file_set(&serde_json::to_vec(&document).unwrap(), &files, limits, 4096).is_err());
+    }
+}

@@ -1,11 +1,15 @@
 """🔮️ Third-party oracle for the geotechnical kernel: numpy solves the force polygon of the sliding wedge of Mononobe–Okabe and scipy maximises (active) or minimises (passive) it over the plane angle, scipy brentq solves the factors of safety of the sliced circle with exact slice geometry.
 
-Prints `key value` lines. Every case is defined here independently of the Rust sources.
+Prints `key value` lines. Every case is defined here independently of the Rust sources; the ponded-water cases are read from `🧪️tests/🌍️geotechnics/🧾️cases.json` and an `expect_*` value that differs from the slice-free integrals by more than 1e-6 relative is an error.
 """
+import json
 import math
+import pathlib
 
 import numpy as np
-from scipy import optimize
+from scipy import integrate, optimize
+
+CASES = pathlib.Path(__file__).resolve().parents[2] / "🧪️tests" / "🌍️geotechnics" / "🧾️cases.json"
 
 OUT = []
 r = math.radians
@@ -66,7 +70,10 @@ def slices(h, beta, xc, yc, rad, gamma, gamma_sat, gwl, n):
         height = max(yg - yb, 0.0)
         wet = min(max(min(yg, gwl) - yb, 0.0), height)
         ponded = max(gwl - yg, 0.0)
-        out.append(dict(b=width, w=gamma * (height - wet) * width + gamma_sat * wet * width + G_W * ponded * width, alpha=math.asin((xc - x) / rad), u=G_W * max(gwl - yb, 0.0) * width, ycg=yb + 0.5 * height))
+        deep, shallow = max(gwl - ground(x + 0.5 * width), 0.0), max(gwl - ground(x - 0.5 * width), 0.0)
+        thrust = G_W * (deep ** 2 - shallow ** 2) / 2.0
+        moment = integrate.quad(lambda d: G_W * d * (yc - gwl + d), shallow, deep)[0] if deep > shallow else 0.0
+        out.append(dict(t=thrust, mt=moment / rad, b=width, w=gamma * (height - wet) * width + gamma_sat * wet * width + G_W * ponded * width, alpha=math.asin((xc - x) / rad), u=G_W * max(gwl - yb, 0.0) * width, ycg=yb + 0.5 * height))
     return out
 
 
@@ -75,11 +82,11 @@ def factor(method, sl, yc, rad, tan_phi, c, kh, vshare, sign):
         k["fh"] = kh * k["w"]
         k["wv"] = k["w"] + sign * vshare * k["fh"]
     if method == "janbu":
-        drive = sum(k["wv"] * math.tan(k["alpha"]) + k["fh"] for k in sl)
+        drive = sum(k["wv"] * math.tan(k["alpha"]) + k["fh"] - k["t"] for k in sl)
     else:
-        drive = sum(k["wv"] * math.sin(k["alpha"]) + k["fh"] * (yc - k["ycg"]) / rad for k in sl)
+        drive = sum(k["wv"] * math.sin(k["alpha"]) + k["fh"] * (yc - k["ycg"]) / rad - k["mt"] for k in sl)
     if method == "fellenius":
-        return sum(c * k["b"] / math.cos(k["alpha"]) + max(k["wv"] * math.cos(k["alpha"]) - k["fh"] * math.sin(k["alpha"]) - k["u"] / math.cos(k["alpha"]), 0.0) * tan_phi for k in sl) / drive
+        return sum(c * k["b"] / math.cos(k["alpha"]) + max(k["wv"] * math.cos(k["alpha"]) - (k["fh"] - k["t"]) * math.sin(k["alpha"]) - k["u"] / math.cos(k["alpha"]), 0.0) * tan_phi for k in sl) / drive
     power = 2 if method == "janbu" else 1
 
     def residual(f):
@@ -109,12 +116,49 @@ def janbu_ponded():
     depth = max(ground(x) - (yc - math.sqrt(max(rad * rad - (x - xc) ** 2, 0.0))) for x in xs)
     ratio = depth / (xs[-1] - xs[0] + width)
     f0 = 1 + 0.69 * (ratio - 1.4 * ratio * ratio)
-    drive = sum(k["w"] * math.tan(k["alpha"]) for k in sl)
+    drive = sum(k["w"] * math.tan(k["alpha"]) - k["t"] for k in sl)
     resid = lambda f: f0 * sum((c * k["b"] + max(k["w"] - k["u"], 0.0) * tan_phi) / (math.cos(k["alpha"]) ** 2 * (1 + math.tan(k["alpha"]) * tan_phi / f)) for k in sl) / drive - f
     emit("slope.janbu.ponded", optimize.brentq(resid, 0.3, 20.0, xtol=1e-13))
 
 
+def ponded_expectations(i):
+    """💧 Slice-free values of a slope with level water inside and in front: the hydrostatic resultant of the submerged face between the ends of the circle, the driving moment per radius of the BUOYANT weights (water at rest is in equilibrium with its own boundary pressures, so its weight, the ponded weight, the pore pressure and the thrust cancel), and the simplified Bishop factor from integrals over the slip surface."""
+    h, xc, yc, rad, level = i["h"], i["xc"], i["yc"], i["r"], i["gwl_level"]
+    tb = math.tan(r(i["beta_deg"]))
+    run = h / tb
+    ground = lambda x: h if x <= 0.0 else (0.0 if x >= run else h - x * tb)
+    lower = lambda x: yc - math.sqrt(max(rad * rad - (x - xc) ** 2, 0.0))
+    probe = np.linspace(xc - rad, xc + rad, 20001)
+    inside = [k for k, x in enumerate(probe) if lower(x) < ground(x)]
+    gap = lambda x: lower(x) - ground(x)
+    ends = [optimize.brentq(gap, probe[a], probe[b], xtol=1e-14) for a, b in ((inside[0] - 1, inside[0]), (inside[-1], inside[-1] + 1))]
+    kinks = sorted({min(max(x, ends[0]), ends[1]) for x in (0.0, run, run - level / tb, *(xc + s * math.sqrt(max(rad * rad - (yc - level) ** 2, 0.0)) for s in (-1.0, 1.0)))})
+    edges = sorted({ends[0], *kinks, ends[1]})
+    whole = lambda f: sum(integrate.quad(f, a, b, limit=200, epsabs=1e-3, epsrel=1e-9)[0] for a, b in zip(edges, edges[1:]) if b - a > 1e-9)
+    top, foot = min(ground(ends[0]), level), ground(ends[1])
+    thrust = integrate.quad(lambda y: G_W * (level - y), foot, top)[0] if top > foot else 0.0
+
+    def buoyant(x):
+        yb, yg = lower(x), ground(x)
+        wet = min(max(min(yg, level) - yb, 0.0), yg - yb)
+        return i["gamma"] * (yg - yb - wet) + (i["gamma_sat"] - G_W) * wet
+
+    sine = lambda x: (xc - x) / rad
+    drive = whole(lambda x: buoyant(x) * sine(x))
+    t, c = math.tan(r(i["phi_deg"])), i["c"]
+    resist = lambda f: whole(lambda x: (c + buoyant(x) * t) / (math.sqrt(1.0 - sine(x) ** 2) + sine(x) * t / f))
+    return {"expect_thrust": thrust, "expect_driving": drive, "expect_bishop": optimize.brentq(lambda f: resist(f) / drive - f, 0.5, 50.0, xtol=1e-11)}
+
+
+def ponded_vectors():
+    for case in json.loads(CASES.read_text(encoding="utf-8"))["cases"]:
+        for key, value in ponded_expectations(case).items():
+            if abs(value - case[key]) > 1e-6 * max(abs(value), 1.0):
+                raise SystemExit(f"{case['id']}.{key}: stated {case[key]!r}, integral {value!r}")
+
+
 if __name__ == "__main__":
+    ponded_vectors()
     earth_pressure()
     slope()
     janbu_ponded()

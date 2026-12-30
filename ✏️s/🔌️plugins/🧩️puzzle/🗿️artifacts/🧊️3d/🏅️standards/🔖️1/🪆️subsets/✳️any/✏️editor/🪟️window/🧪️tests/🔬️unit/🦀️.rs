@@ -151,10 +151,12 @@ use super::*;
     /// 🏛️ Tool and utility are mutually exclusive interaction owners and the mode-wide tool wins, which
     /// is the same precedence `puzzle3d_scene_active_utility` resolves the scene mode with.
     #[test]
-    fn host_activation_reads_the_tool_first_then_the_addressed_window_utility() {
+    fn host_activation_uses_the_addressed_window_utility_before_the_app_tool() {
         let mut view = semio_plugin::ViewModel { active_utility_id: Some("transform".into()), ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
         assert_eq!(host_activation(Some(&view)), "transform");
         view.active_tool_id = Some("fill".into());
+        assert_eq!(host_activation(Some(&view)), "transform");
+        view.active_utility_id = None;
         assert_eq!(host_activation(Some(&view)), "fill");
         assert_eq!(host_activation(None), String::new());
     }

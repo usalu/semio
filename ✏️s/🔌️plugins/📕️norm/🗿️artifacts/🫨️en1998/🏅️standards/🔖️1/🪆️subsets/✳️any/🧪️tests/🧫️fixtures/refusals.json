@@ -1,0 +1,23 @@
+[
+  {"entry": "C98-12", "numbers": {"spatial_deck_length": 200.0}, "status": "NotApplicable", "fields": []},
+  {"entry": "C98-12", "numbers": {"spatial_deck_length": 0.0}, "status": "UnverifiedBasis", "fields": ["spatial_deck_length"]},
+  {"entry": "C98-12", "numbers": {"spatial_deck_length": 200.0, "spatial_length_limit": 0.0}, "status": "UnverifiedBasis", "fields": ["spatial_length_limit"]},
+  {"entry": "C98-12", "without": ["spatial_deck_length"], "status": "UnverifiedBasis", "fields": ["spatial_deck_length"]},
+  {"entry": "C98-12", "numbers": {"spatial_deck_length": 200.0}, "without": ["spatial_ground_types"], "status": "UnverifiedBasis", "fields": ["spatial_ground_types"]},
+  {"entry": "C98-12", "numbers": {"spatial_deck_length": 200.0}, "texts": {"spatial_ground_types": "other"}, "status": "UnverifiedBasis", "fields": ["spatial_ground_types"]},
+  {"entry": "C98-15", "numbers": {"retrofit_moment": 0.0}, "status": "UnverifiedBasis", "fields": ["retrofit_moment"]},
+  {"entry": "C98-15", "numbers": {"retrofit_yield_rotation": 0.04}, "status": "UnverifiedBasis", "fields": ["retrofit_shear", "retrofit_moment", "retrofit_yield_rotation", "retrofit_ultimate_rotation"]},
+  {"entry": "C98-09", "numbers": {"tw_sway_energy": 5.0, "tw_sway_xi": 90.0}, "status": "UnverifiedBasis", "fields": ["tw_sway_xi"]},
+  {"entry": "C98-32", "texts": {"effective_frp_source": " "}, "status": "UnverifiedBasis", "fields": ["effective_frp_source"]},
+  {"entry": "C98-33", "numbers": {"lap_rotation_bars": 3.0}, "status": "UnverifiedBasis", "fields": ["lap_rotation_length", "lap_rotation_wrap", "lap_rotation_bar", "lap_rotation_yield", "lap_rotation_concrete", "lap_rotation_confinement", "lap_rotation_bars"]},
+  {"entry": "C98-56", "texts": {"frp_assessment_id": "A-1", "frp_member_ref": "C-1"}, "status": "UnverifiedBasis", "fields": ["frp_source"]},
+  {"entry": "C98-01", "numbers": {"t_1": 1.5}, "status": "UnverifiedBasis", "fields": ["lambda_c"]},
+  {"entry": "C98-01", "numbers": {"t_1": 2.5, "lambda_c": 1.0}, "status": "UnverifiedBasis", "fields": ["t_1"]},
+  {"entry": "C98-02", "numbers": {"t_b": 0.7, "t_c": 0.2}, "status": "UnverifiedBasis", "fields": ["t_b", "t_c", "t_d"]},
+  {"entry": "C98-05", "numbers": {"h_1": 5.0}, "status": "UnverifiedBasis", "fields": ["h_1", "h_2", "h_3"]},
+  {"entry": "C98-06", "numbers": {"sigma_v": 70000.0, "sigma_v_eff": 90000.0}, "status": "UnverifiedBasis", "fields": ["sigma_v", "sigma_v_eff"]},
+  {"entry": "C98-06", "numbers": {"n1_60": 40.0}, "status": "NotApplicable", "fields": []},
+  {"entry": "C98-07", "numbers": {"z_check": 20.0}, "status": "UnverifiedBasis", "fields": ["z_check"]},
+  {"entry": "C98-07", "numbers": {"l_pile": 5.0}, "status": "UnverifiedBasis", "fields": ["l_pile"]},
+  {"entry": "C98-08", "numbers": {"x_pos": 30.0}, "status": "UnverifiedBasis", "fields": ["x_pos"]}
+]

@@ -1,0 +1,206 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/📖️spread/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/📖️spread/🦀️.rs
+@@ -44,78 +44,131 @@
+ 
+ /// 📐️ The `[left, top, width, height]` of every page of the displayed `sizes`: the one place that decides where a page lies.
+ /// In a spread the pages of a row meet at one spine, a cover lies right of it and a last single page left of it.
+-pub fn page_rects(sizes: &[[f64; 2]], layout: PageLayout) -> Vec<[f64; 4]> {
+-    let mut rows = Vec::new();
+-    let mut next = 0;
+-    while next < sizes.len() {
+-        let row = row_of(next, sizes.len(), layout);
+-        next = row.end;
+-        rows.push(row);
+-    }
+-    let cover = |row: &Range<usize>| layout.spread && layout.cover && row.start == 0;
+-    let spine = if layout.spread { rows.iter().filter(|row| !cover(row)).map(|row| sizes[row.start][0]).fold(0.0, f64::max) } else { 0.0 };
+-    let right_of_spine = if spine > 0.0 { spine + PAGE_GAP } else { 0.0 };
+-    let mut rects = vec![[0.0; 4]; sizes.len()];
+-    let mut top = 0.0;
+-    for row in rows {
+-        for page in row.clone() {
+-            let [width, height] = sizes[page];
+-            let left = if !layout.spread {
+-                0.0
+-            } else if cover(&row) || page > row.start {
+-                right_of_spine
+-            } else {
+-                spine - width
+-            };
+-            rects[page] = [left, top, width, height];
+-        }
+-        top += row.map(|page| sizes[page][1]).fold(0.0, f64::max) + PAGE_GAP;
+-    }
+-    rects
+-}
+-
+-/// 📄️ The viewport of `page` alone, not placed: its displayed size and its page space, which no arrangement changes.
+-pub fn unplaced_viewport(page: &PdfPage) -> PageViewport {
+-    PageViewport::new(page.media_box, page.crop_box, page.rotate, page.user_unit, 0.0)
+-}
+-
+-/// 🗺️ The page viewports of one document and the layout they were placed by. Whatever turns a canvas position into a page takes one of these.
+-#[derive(Clone)]
+-pub struct PageSheet {
+-    layout: PageLayout,
+-    viewports: Vec<PageViewport>,
+-}
+-
+-impl PageSheet {
+-    /// 👁️ The pages as `view` shows them.
+-    pub fn of(snapshot: &PdfSnapshot, view: &ViewState) -> Self {
+-        Self::arranged(snapshot, PageLayout::of(view))
+-    }
+-
+-    /// 📐️ The pages in a named `layout`, for code that has no view.
+-    pub fn arranged(snapshot: &PdfSnapshot, layout: PageLayout) -> Self {
+-        let viewports: Vec<PageViewport> = snapshot.pages.iter().map(unplaced_viewport).collect();
+-        let sizes: Vec<[f64; 2]> = viewports.iter().map(|viewport| { let [_, _, width, height] = viewport.clip_rect(); [width, height] }).collect();
+-        let viewports = viewports.into_iter().zip(page_rects(&sizes, layout)).map(|(viewport, [left, top, ..])| viewport.at(left, top)).collect();
+-        Self { layout, viewports }
+-    }
+-
+-    pub fn layout(&self) -> PageLayout {
+-        self.layout
+-    }
+-
+-    /// 📜️ Every page's viewport, in page order.
+-    pub fn viewports(&self) -> &[PageViewport] {
+-        &self.viewports
+-    }
+-
+-    pub fn viewport(&self, page: usize) -> Option<PageViewport> {
+-        self.viewports.get(page).copied()
+-    }
+-
+-    /// 🎯️ The page holding the canvas point.
+-    pub fn page_at(&self, x: f64, y: f64) -> Option<usize> {
+-        self.viewports.iter().position(|viewport| viewport.contains(x, y))
++fn walk_placements(count: usize, layout: PageLayout, size: impl Fn(usize) -> [f64; 2], mut emit: impl FnMut(usize, [f64; 4], bool)) {
++    let cover = |row: &Range<usize>| layout.spread && layout.cover && row.start == 0;
++    let mut spine: f64 = 0.0;
++    let mut next = 0;
++    while next < count {
++        let row = row_of(next, count, layout);
++        if layout.spread && !cover(&row) { spine = spine.max(size(row.start)[0]); }
++        next = row.end;
++    }
++    let right_of_spine = if spine > 0.0 { spine + PAGE_GAP } else { 0.0 };
++    let mut top = 0.0;
++    next = 0;
++    while next < count {
++        let row = row_of(next, count, layout);
++        for page in row.clone() {
++            let [width, height] = size(page);
++            let left = if !layout.spread { 0.0 } else if cover(&row) || page > row.start { right_of_spine } else { spine - width };
++            emit(page, [left, top, width, height], page == row.start);
++        }
++        top += row.clone().map(|page| size(page)[1]).fold(0.0, f64::max) + PAGE_GAP;
++        next = row.end;
++    }
++}
++
++pub fn page_rects(sizes: &[[f64; 2]], layout: PageLayout) -> Vec<[f64; 4]> {
++    let mut rects = Vec::with_capacity(sizes.len());
++    walk_placements(sizes.len(), layout, |page| sizes[page], |_, rect, _| rects.push(rect));
++    rects
++}
++
++/// 📄️ The viewport of `page` alone, not placed: its displayed size and its page space, which no arrangement changes.
++pub fn unplaced_viewport(page: &PdfPage) -> PageViewport {
++    PageViewport::new(page.media_box, page.crop_box, page.rotate, page.user_unit, 0.0)
++}
++
++/// 🗺️ The page viewports of one document and the layout they were placed by. Whatever turns a canvas position into a page takes one of these.
++#[derive(Clone)]
++pub struct PageSheet {
++    layout: PageLayout,
++    viewports: Vec<PageViewport>,
++    ordered_rows: bool,
++}
++
++
++struct RowOrder {
++    valid: bool,
++    previous_bottom: Option<f64>,
++    row_bottom: f64,
++    row_top: Option<f64>,
++    previous_x: Option<(f64, f64)>,
++}
++
++impl RowOrder {
++    fn new() -> Self {
++        Self { valid: true, previous_bottom: None, row_bottom: f64::NEG_INFINITY, row_top: None, previous_x: None }
++    }
++
++    fn push(&mut self, [left, top, width, height]: [f64; 4], row_start: bool) {
++        if !self.valid { return; }
++        if row_start {
++            if self.row_top.is_some() { self.previous_bottom = Some(self.row_bottom); }
++            self.row_bottom = f64::NEG_INFINITY;
++            self.row_top = None;
++            self.previous_x = None;
++        }
++        let right = left + width;
++        let bottom = top + height;
++        if ![left, top, width, height, right, bottom].iter().all(|value| value.is_finite())
++            || width <= 0.0 || height <= 0.0 || right <= left || bottom <= top
++            || self.row_top.is_some_and(|expected| expected != top)
++            || self.previous_bottom.is_some_and(|previous| top <= previous)
++            || self.previous_x.is_some_and(|(first, last)| left <= last && right >= first) {
++            self.valid = false;
++            return;
++        }
++        self.row_top = Some(top);
++        self.row_bottom = self.row_bottom.max(bottom);
++        self.previous_x = Some((left, right));
++    }
++}
++
++impl PageSheet {
++    /// 👁️ The pages as `view` shows them.
++    pub fn of(snapshot: &PdfSnapshot, view: &ViewState) -> Self {
++        Self::arranged(snapshot, PageLayout::of(view))
++    }
++
++    /// 📐️ The pages in a named `layout`, for code that has no view.
++    pub fn arranged(snapshot: &PdfSnapshot, layout: PageLayout) -> Self {
++        let unplaced: Vec<_> = snapshot.pages.iter().map(unplaced_viewport).collect();
++        let mut viewports = Vec::with_capacity(unplaced.len());
++        let mut order = RowOrder::new();
++        walk_placements(unplaced.len(), layout, |page| {
++            let [_, _, width, height] = unplaced[page].clip_rect();
++            [width, height]
++        }, |page, [left, top, ..], row_start| {
++            let viewport = unplaced[page].at(left, top);
++            order.push(viewport.clip_rect(), row_start);
++            viewports.push(viewport);
++        });
++        Self { layout, viewports, ordered_rows: order.valid }
++    }
++
++    pub fn layout(&self) -> PageLayout {
++        self.layout
++    }
++
++    /// 📜️ Every page's viewport, in page order.
++    pub fn viewports(&self) -> &[PageViewport] {
++        &self.viewports
++    }
++
++    pub fn viewport(&self, page: usize) -> Option<PageViewport> {
++        self.viewports.get(page).copied()
++    }
++
++    /// 🎯️ The page holding the canvas point.
++    pub fn page_at(&self, x: f64, y: f64) -> Option<usize> {
++        if !self.ordered_rows || !x.is_finite() || !y.is_finite() {
++            return self.viewports.iter().position(|viewport| viewport.contains(x, y));
++        }
++        let end = self.viewports.partition_point(|viewport| viewport.clip_rect()[1] <= y);
++        if end == 0 { return None; }
++        let row = row_of(end - 1, self.viewports.len(), self.layout);
++        self.viewports[row.clone()].iter().position(|viewport| viewport.contains(x, y)).map(|offset| row.start + offset)
+     }
+ 
+     /// 📚️ The pages that share the row of `page`.

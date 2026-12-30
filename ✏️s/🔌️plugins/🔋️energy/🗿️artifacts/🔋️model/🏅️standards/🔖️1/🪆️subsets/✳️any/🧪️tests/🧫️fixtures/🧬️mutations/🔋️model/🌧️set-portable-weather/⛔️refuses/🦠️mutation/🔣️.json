@@ -1,0 +1,35 @@
+{
+  "mutation": "setPortableWeather",
+  "weatherLink": {
+    "target": {
+      "artifactId": "station-zurich",
+      "dialect": {
+        "artifactKind": "s.stdio.epw",
+        "standard": "energyplus",
+        "subset": "*"
+      }
+    },
+    "pin": {
+      "kind": "checkpoint",
+      "id": "checkpoint-42"
+    },
+    "role": "weather"
+  },
+  "portableWeather": {
+    "link": {
+      "target": {
+        "artifactId": "station-zurich",
+        "dialect": {
+          "artifactKind": "s.stdio.epw",
+          "standard": "energyplus",
+          "subset": "*"
+        }
+      },
+      "pin": {
+        "kind": "head"
+      },
+      "role": "weather"
+    },
+    "source": "LOCATION,Zürich,ZH,CHE,source,066700,47.38,8.56,1,426\n"
+  }
+}

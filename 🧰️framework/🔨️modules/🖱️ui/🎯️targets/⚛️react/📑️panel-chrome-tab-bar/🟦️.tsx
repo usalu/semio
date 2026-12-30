@@ -40,12 +40,20 @@ export const PanelChromeTabBar: React.FC<PanelChromeTabBarProps> = ({ anchor, cl
   const [parkedWidth, setParkedWidth] = reactHostPort.useState(0);
 
   reactHostPort.useLayoutEffect(() => {
-    if (visible || tabs.length === 0) return;
+    if (visible) {
+      const release = () => setParkedWidth(0);
+      window.addEventListener("resize", release);
+      return () => window.removeEventListener("resize", release);
+    }
     const shell = shellRef.current;
-    if (!shell) return;
-    const width = shell.getBoundingClientRect().width;
-    if (width > 0) setParkedWidth(width);
-  }, [visible, tabs, resolvedPath]);
+    if (!shell || tabs.length === 0 || typeof ResizeObserver !== "function") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry?.borderBoxSize?.[0]?.inlineSize;
+      if (width && width > 0) setParkedWidth(width);
+    });
+    observer.observe(shell, { box: "border-box" });
+    return () => observer.disconnect();
+  }, [visible, tabs.length]);
 
   if (visible) {
     if (tabs.length === 0) return null;
@@ -84,7 +92,7 @@ export const PanelChromeTabBar: React.FC<PanelChromeTabBarProps> = ({ anchor, cl
           chipOnly
           level="panel"
           stackSlot="window-chrome-stack"
-          titleChips={<PanelTabBar variant="panel" anchor={anchor} tabs={tabs} activePath={resolvedPath} onActivePathChange={handlePathChange} maxRows={1} direction={flowFromAnchor(anchor).block} showActiveColor={visible} compactLabels={compactLabels} />}
+          titleChips={<PanelTabBar variant="panel" anchor={anchor} tabs={tabs} activePath={resolvedPath} onActivePathChange={handlePathChange} maxRows={1} direction={flowFromAnchor(anchor).block} panelOpen={visible} compactLabels={compactLabels} />}
         />
       </GhostRegionShell>
     </LevelProvider>

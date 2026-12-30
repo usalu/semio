@@ -1,0 +1,223 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts
+@@ -222,6 +222,12 @@
+   if (platform !== "darwin" || readDarwinProcessStartV1(pid, platform) !== undefined) return {start: readProcessStartV1(pid, platform)};
+   const run = spawnSync("ps", ["-p", String(pid), "-o", "state="], {encoding: "utf8", timeout: PROCESS_IDENTITY_POLICY_V1.readTimeoutMilliseconds, env: {...process.env, LC_ALL: "C"}});
+   return {start: readProcessStartV1(pid, platform), state: run.status === 0 ? String(run.stdout).trim() : undefined};
++}
++
++/** 🪦️ Whether the process at `pid` has certainly ended: the table has no such pid, or its state says so (it only waits to be reaped). An unreadable state is unknown and never ended. A pid is an identity only for its own parent before the reap; every other caller compares the creation time as well. */
++export function processPidEndedV1(pid: number, platform: NodeJS.Platform = process.platform): boolean {
++  const liveness = processPidLivenessV1(pid);
++  return liveness !== "unknown" && (liveness === "absent" || endedProcessStateV1(observeProcessV1(pid, platform).state, platform));
+ }
+ 
+ /** 🫀️ The verdict of one world on a recorded holder; only a live verdict is remembered, for the memo window. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
+@@ -1,5 +1,8 @@
+ import {spawn,type ChildProcess,type SpawnOptions} from "node:child_process";
+ import {sayBuildV1} from "../../../📖️texts/📣️say/🟦️.ts";
++import {processPidEndedV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
++import {ownedChildDecisionV1,ownedChildNoticeV1} from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🟦️.ts";
++import settlement from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🧬️schema/🔣️.json" with {type:"json"};
+ 
+ /** 🌊️ Spawns a command whose stdout and stderr are blocking: Bun marks its own stdio `O_NONBLOCK` once it wrote a line, and a child that inherits such a pipe shares the flag, so a burst of output meets a slow reader with `EAGAIN` (`Resource temporarily unavailable`) that Rust and C writers do not retry. A stream that is a terminal stays inherited (the child keeps `isatty`); any other stream becomes a fresh pipe whose child end is blocking and which the parent drains with backpressure into its own stream ([[ChildProcess]], https://man7.org/linux/man-pages/man2/open.2.html). */
+ export function spawnBlockingStdioV1(program:string,args:readonly string[],options:SpawnOptions,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process):ChildProcess{
+@@ -15,21 +18,30 @@
+ /** 🧱️ Milliseconds after the direct child exited at which the relay stops draining whatever progress is made: a chatty orphan that keeps a pipe open and keeps writing would otherwise renew the progress drain for ever. */
+ export const RELAY_DRAIN_CEILING_MILLISECONDS_V1=5000;
+ 
+-/** 🏁 Resolves with the exit of the direct child as soon as it exited and the pipes are drained, no progress was made for the bounded drain or the ceiling after the exit passed; the pipes are then detached and destroyed, and a line names the orphan that still held them ([[ChildProcess]], https://nodejs.org/api/child_process.html#event-close). */
+-export function awaitBlockingStdioExitV1(child:ChildProcess,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process,drainMilliseconds:number=RELAY_DRAIN_MILLISECONDS_V1,ceilingMilliseconds:number=RELAY_DRAIN_CEILING_MILLISECONDS_V1):Promise<Readonly<{code:number|null;signal:NodeJS.Signals|null}>>{
++/** 🏁 Resolves with the exit of the direct child as soon as it exited and the pipes are drained, no progress was made for the bounded drain or the ceiling after the exit passed; the pipes are then detached and destroyed, and a line names the orphan that still held them ([[ChildProcess]], https://nodejs.org/api/child_process.html#event-close). A child whose `exit` event never comes is settled by the owned-child settlement law once it has certainly ended for the grace: with the status the runtime knows, else with no status at all.
++ * @see ../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🟦️.ts `ownedChildDecisionV1` */
++export function awaitBlockingStdioExitV1(child:ChildProcess,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process,drainMilliseconds:number=RELAY_DRAIN_MILLISECONDS_V1,ceilingMilliseconds:number=RELAY_DRAIN_CEILING_MILLISECONDS_V1,lost:Readonly<{livenessMilliseconds:number;graceMilliseconds:number}>=settlement.definitions.Policy.const):Promise<Readonly<{code:number|null;signal:NodeJS.Signals|null}>>{
+  return new Promise((resolve,reject)=>{
+-  let finished=false,timer:ReturnType<typeof setTimeout>|undefined,ceiling:ReturnType<typeof setTimeout>|undefined,outcome:Readonly<{code:number|null;signal:NodeJS.Signals|null}>|undefined;
++  let finished=false,endedAt:number|undefined,timer:ReturnType<typeof setTimeout>|undefined,ceiling:ReturnType<typeof setTimeout>|undefined,outcome:Readonly<{code:number|null;signal:NodeJS.Signals|null}>|undefined;
+   const done=(orphaned:boolean):void=>{
+    if(finished||outcome===undefined)return;
+-   finished=true;clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);
++   finished=true;clearInterval(watch);clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);
+    for(const pipe of [child.stdout,child.stderr])if(pipe){pipe.unpipe();pipe.destroy();}
+    if(orphaned)sayBuildV1("host-capacity.capacity-a-background-process-still-holds-the");
+    resolve(outcome);
+   };
+-  child.once("error",error=>{if(!finished){finished=true;clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);reject(error);}});
++  child.once("error",error=>{if(!finished){finished=true;clearInterval(watch);clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);reject(error);}});
+   const touch=():void=>{if(outcome!==undefined&&!finished){clearTimeout(timer);timer=setTimeout(()=>done(true),drainMilliseconds);}};
+   child.stdout?.on("data",touch);child.stderr?.on("data",touch);streams.stdout.on("drain",touch);streams.stderr.on("drain",touch);
+-  child.once("exit",(code,signal)=>{outcome={code,signal};ceiling=setTimeout(()=>done(true),ceilingMilliseconds);touch();});
++  const settle=(code:number|null,signal:NodeJS.Signals|null):void=>{if(outcome!==undefined)return;clearInterval(watch);outcome={code,signal};ceiling=setTimeout(()=>done(true),ceilingMilliseconds);touch();};
++  const watch=setInterval(()=>{
++   const known=typeof child.exitCode==="number"||typeof child.signalCode==="string",ended=known||child.pid!==undefined&&processPidEndedV1(child.pid);
++   endedAt=ended?endedAt??Date.now():undefined;
++   if(endedAt===undefined||ownedChildDecisionV1({exited:false,closed:false,alive:false,sinceExitMilliseconds:0,sinceVanishedMilliseconds:Date.now()-endedAt},lost.graceMilliseconds)!=="lost")return;
++   if(!known)process.stderr.write(ownedChildNoticeV1({pid:child.pid,label:"capacity",milliseconds:Date.now()-endedAt,kind:"lost"},process.env));
++   settle(child.exitCode??null,child.signalCode??null);
++  },lost.livenessMilliseconds);
++  child.once("exit",settle);
+   child.once("close",()=>done(false));
+  });
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+@@ -1,5 +1,6 @@
+ import {dirname} from "node:path";
+ import {awaitBlockingStdioExitV1,spawnBlockingStdioV1} from "./🌊️relay/🟦️.ts";
++import type {CapacitySettleV1} from "./🏁️settle/🟦️.ts";
+ import {describeForeignHostGrantV1,formatHostCapacityV1,hostPressureWordsV1,hostSpareWordsV1,hostWaitForCyclesV1,idleHostGrantReportV1,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,hostEnvironmentPriorityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+ import {decimalV1,spanV1} from "../../../../../../../🔨️modules/⚙️runtime/🗣️language/🔢️quantity/🟦️.ts";
+ import type {HostCapacityPortsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+@@ -17,7 +18,7 @@
+ import {LANGUAGE_PROTOCOL_V1,chooseLanguageV1,type OsLanguageListV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ 
+ /** 🔌️ What the capacity command touches: the result writer, environment, directory and policy; tests replace them. The waiting lines of `capacity run` always go to the diagnostic stream. */
+-export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;workspace?:string|null;killJournalDirectory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void;waitForDisk?:(signal:AbortSignal)=>Promise<void>;osLanguages?:OsLanguageListV1}>;
++export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;workspace?:string|null;killJournalDirectory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void;settle?:CapacitySettleV1;waitForDisk?:(signal:AbortSignal)=>Promise<void>;osLanguages?:OsLanguageListV1}>;
+ 
+ const flag=(head:readonly string[],name:string):string|undefined=>{
+  for(let index=0;index<head.length;index++){const argument=head[index]!;if(argument===`--${name}`)return head[index+1];if(argument.startsWith(`--${name}=`))return argument.slice(name.length+3);}
+@@ -166,7 +167,9 @@
+     const {code,signal:by}=await awaitBlockingStdioExitV1(child);
+     const interrupt=by==="SIGINT"||by==="SIGKILL"&&stopping?.signal==="SIGINT";
+     if(preempted)writeDiagnosticLineV1(retryAdviceV1(submittedMs));
+-    return preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:code??(by===null?1:interrupt?130:143);
++    const status=preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:code??(by===null?1:interrupt?130:143);
++    context.settle?.exited(status);
++    return status;
+    }finally{
+     try{await stopping?.done;}
+     finally{signal?.removeEventListener("abort",cancel);if(deferred!==undefined)clearImmediate(deferred);for(const [name,handler] of handlers)process.removeListener(name,handler);}
+@@ -225,6 +228,10 @@
+  const context=choice.source===LANGUAGE_PROTOCOL_V1.flag?{...given,environment:{...given.environment,[LANGUAGE_PROTOCOL_V1.explicitVariable]:choice.language}}:given,policy=context.policy??BUILD_HOST_CAPACITY_POLICY_V1,directory=context.directory??hostCapacityDirectoryV1(context.environment);
+  if(args[0]==="status")return status(head,context,policy,directory);
+  if(args[0]==="serve"||args[0]==="rebuild")return control(args[0],context,directory);
+- if(args[0]==="run")return context.directory!==undefined&&context.store===undefined?run(head,tail,context,policy,directory):runShared(args,head,tail,context,policy,directory);
++ if(args[0]==="run"){
++  const status=await(context.directory!==undefined&&context.store===undefined?run(head,tail,context,policy,directory):runShared(args,head,tail,context,policy,directory));
++  context.settle?.returned(status);
++  return status;
++ }
+  throw refuseBuildV1("invalid","host-capacity.expected-repo-capacity-status-run");
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts
+@@ -8,6 +8,7 @@
+ import {profileCurrentPhaseV1,profilePhaseV1} from "../⏱️profile/🟨️.mjs";
+ import {healReplicaAgentV1} from "./🩹️replica-agent/🟦️.ts";
+ import {writeResultLineV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts";
++import {createCapacitySettleV1,type CapacitySettleV1} from "../🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts";
+ 
+ /** 🛃️ The part of the neutral operations catalogue the front door reads: languages, global options with their allowed values, command and subcommand names. */
+ export type BuildDoorCatalogueV1=Readonly<{languages:readonly string[];flags:readonly Readonly<{name:string;aliases?:readonly string[];value:string;valueName?:string;operations?:readonly string[]}>[];operations:readonly Readonly<{name:string;requires:string;synopsis?:string;effects?:readonly string[];flags?:readonly string[];subcommands?:readonly Readonly<{name:string;effects?:readonly string[];flags?:readonly string[]}>[]}>[]}>;
+@@ -131,11 +132,11 @@
+ }
+ 
+ /** 🪛️ What the front door needs from its process: output, exit code and the loader of one light command. */
+-export type BuildDoorPortsV1=Readonly<{claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
++export type BuildDoorPortsV1=Readonly<{settle?:()=>CapacitySettleV1;claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
+ 
+ /** 🖥️ The ports of the real process. */
+ export function buildDoorProcessPortsV1():BuildDoorPortsV1{
+- return {write:writeResultLineV1,error:line=>console.error(line),exit:code=>{process.exitCode=code;},load:operation=>{const loader=buildDoorLightLoadersV1[operation];if(!loader)throw Error(`No light loader for ${operation}`);return loader();}};
++ return {settle:()=>createCapacitySettleV1(),write:writeResultLineV1,error:line=>console.error(line),exit:code=>{process.exitCode=code;},load:operation=>{const loader=buildDoorLightLoadersV1[operation];if(!loader)throw Error(`No light loader for ${operation}`);return loader();}};
+ }
+ 
+ /** 🤫️ Tells whether one command line keeps its stderr free of the door's own liveness lines: the queries the policy names under `quiet` (`tools exec --light`) are short, and their output is hashed as an input by the build tool (Nx hashes stdout and stderr of a `runtime` input), so a line that depends on the load, the seconds waited or the language would give every task a hash of its own on every machine and run. */
+@@ -188,7 +189,7 @@
+  const capacityRun=route.operation==="capacity"&&route.args[1]==="run",execute=async()=>{
+   const row=rules.light.find(candidate=>candidate.operation===route.operation)!,run=(await profilePhaseV1("door.light-load",()=>ports.load(route.operation)))[row.export] as (...parameters:unknown[])=>Promise<number>;
+   const code=await profilePhaseV1("tool."+route.operation,()=>row.call==="args-options"
+-   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;}}:{}})
++   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;},settle:ports.settle?.()}:{}})
+    :run(root,route.args.slice(1),localized,ports.write));
+   ports.exit(code);
+  };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/🟦️.ts
+@@ -6,7 +6,9 @@
+ import {join} from "node:path";
+ import {Writable} from "node:stream";
+ import {setTimeout as sleep} from "node:timers/promises";
+-import {awaitBlockingStdioExitV1,processExistsV1,processZombieV1} from "../../⌨️command/🌊️relay/🟦️.ts";
++import {awaitBlockingStdioExitV1} from "../../⌨️command/🌊️relay/🟦️.ts";
++import {processPidEndedV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
++import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
+ import {buildDoorProcessPortsV1} from "../../../🚪️door/🟦️.ts";
+ import vectors from "./vectors.json";
+ 
+@@ -41,22 +43,27 @@
+  return {pid,holder};
+ };
+ 
+-/** 🧟️ A child that exited but nobody reaped is no running process, and a live process is not mistaken for it. */
+-test("an exited process that is not reaped yet does not count as running",async()=>{
++/** 🧟️ A child that exited but nobody reaped has ended although its pid still exists, a live process has not; `ps` is the second reader of the same table. */
++test("an exited process that is not reaped yet counts as ended",async()=>{
+  const {pid,holder}=await zombie();
+  try{
+-  expect(processZombieV1(pid)).toBe(true);expect(processExistsV1(pid)).toBe(false);
+-  expect(processExistsV1(holder.pid!)).toBe(true);expect(processZombieV1(holder.pid!)).toBe(false);
++  const pids={unreaped:pid,running:holder.pid!,reaped:spawnSync("true").pid};
++  for(const row of vectors.ended){
++   const at=pids[row.child as keyof typeof pids],state=spawnSync("ps",["-p",String(at),"-o","state="],{encoding:"utf8"}).stdout.trim();
++   expect(processPidEndedV1(at),row.name).toBe(row.ended);expect(processPidExistsV1(at),row.name).toBe(row.exists);
++   expect(state===""||state.startsWith("Z"),row.name).toBe(row.ended);
++  }
+  }finally{holder.kill("SIGKILL");}
+ });
+ 
+-/** 💀️ A child whose process is a zombie and whose `exit` event never came settles by the poll instead of keeping the wrapper alive. */
+-test("the relay settles when the child process is a zombie and no exit event ever came",async()=>{
++/** 💀️ A child that has ended and whose `exit` event never came settles by the watch instead of keeping the wrapper alive; its status is unknown and stays unknown. */
++test("the relay settles without a status when the child ended and no exit event ever came",async()=>{
+  const {pid,holder}=await zombie();
+  try{
+   const ghost=Object.assign(new EventEmitter(),{pid,stdout:null,stderr:null}),started=Date.now();
+-  const outcome=await awaitBlockingStdioExitV1(ghost as never,{stdout:silent() as never,stderr:silent() as never},50,200,50);
+-  expect(outcome.signal).toBe("SIGKILL");expect(Date.now()-started).toBeLessThan(3000);
++  const outcome=await awaitBlockingStdioExitV1(ghost as never,{stdout:silent() as never,stderr:silent() as never},50,200,vectors.lost);
++  expect(outcome).toEqual({code:null,signal:null});
++  expect(Date.now()-started).toBeGreaterThanOrEqual(vectors.lost.graceMilliseconds);expect(Date.now()-started).toBeLessThan(vectors.lost.maximumMilliseconds);
+  }finally{holder.kill("SIGKILL");}
+ });
+ 
+@@ -64,8 +71,18 @@
+ test("the relay settles with the known status when the exit event never came",async()=>{
+  const live=spawn("sh",["-c","sleep 30"]);
+  try{
+-  Object.defineProperty(live,"exitCode",{value:6,configurable:true});
+-  const started=Date.now(),outcome=await awaitBlockingStdioExitV1(live,{stdout:silent() as never,stderr:silent() as never},50,200,50);
+-  expect(outcome.code).toBe(6);expect(Date.now()-started).toBeLessThan(3000);
++  Object.defineProperty(live,"exitCode",{value:vectors.lost.knownStatus,configurable:true});
++  const started=Date.now(),outcome=await awaitBlockingStdioExitV1(live,{stdout:silent() as never,stderr:silent() as never},50,200,vectors.lost);
++  expect(outcome.code).toBe(vectors.lost.knownStatus);expect(Date.now()-started).toBeLessThan(vectors.lost.maximumMilliseconds);
+  }finally{live.kill("SIGKILL");}
+ });
++
++test("a child that still runs is waited for, however long no event comes",async()=>{
++ const live=spawn("sh",["-c","sleep 30"]);
++ try{
++  const ghost=Object.assign(new EventEmitter(),{pid:live.pid,stdout:null,stderr:null});
++  const settled=awaitBlockingStdioExitV1(ghost as never,{stdout:silent() as never,stderr:silent() as never},50,200,vectors.lost).then(()=>"settled");
++  expect(await Promise.race([settled,sleep(vectors.lost.graceMilliseconds*3).then(()=>"waiting")])).toBe("waiting");
++  ghost.emit("exit",0,null);expect(await settled).toBe("settled");
++ }finally{live.kill("SIGKILL");}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json
+@@ -11,5 +11,11 @@
+     {"name": "front door: wrapper kept alive by a leftover handle after a failure", "entry": "door", "command": ["sh", "-c", "exit 101"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 101, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
+     {"name": "front door: wrapper kept alive by a leftover handle after a SIGTERM", "entry": "door", "command": ["sh", "-c", "kill -TERM $$"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 143, "maximumMilliseconds": 30000, "diagnostic": "noch 2 s"},
+     {"name": "front door: a normal wrapper leaves by itself", "entry": "door", "command": ["sh", "-c", "echo done; exit 3"], "environment": {}, "exit": 3, "maximumMilliseconds": 30000, "diagnostic": null}
+-  ]
++  ],
++  "ended": [
++    {"name": "exited and not reaped yet", "child": "unreaped", "ended": true, "exists": true},
++    {"name": "running", "child": "running", "ended": false, "exists": true},
++    {"name": "exited and reaped", "child": "reaped", "ended": true, "exists": false}
++  ],
++  "lost": {"graceMilliseconds": 300, "livenessMilliseconds": 50, "maximumMilliseconds": 3000, "knownStatus": 6}
+ }

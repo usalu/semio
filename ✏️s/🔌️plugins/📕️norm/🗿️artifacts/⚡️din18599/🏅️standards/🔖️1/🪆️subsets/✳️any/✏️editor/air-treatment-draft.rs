@@ -1,7 +1,7 @@
 //! 🌬️ Localized documented air-treatment indicator draft.
 use semio_plugin::app::{TextDraftView, TextWindowKit};
 use semio_plugin::{BuiltNode, UiAssemblyResult, UiPublicationRevision};
-use semio_s_artifact_norm_din18599_model::AirTreatmentEvidence;
+use semio_s_artifact_norm_din18599_model::{AirTreatmentEvidence, AirTreatmentPeriod, AirTreatmentProcess, AirTreatmentScope};
 use semio_s_plugin_norm_app_surface::{action_args_map, handcrafted_panels::stack, render_text, ui_value_text};
 use semio_ui_locale::Locale;
 
@@ -21,21 +21,21 @@ fn decimal(value: &str) -> Option<f64> { let value=value.replace(',', ".").parse
 pub(crate) fn parse(text_value: &str) -> Option<String> {
     if matches!(text_value.trim(), "remove" | "entfernen") { return Some("null".into()); }
     let mut lines=text_value.lines().filter(|line| !line.trim().is_empty());
-    let period=match field(lines.next()?,0)? { "j\u{e4}hrlich" => "annual".into(), value => value.to_owned() };
-    let process=match field(lines.next()?,1)? { "Heizen" => "heating", "K\u{fc}hlen" => "cooling", "Befeuchten" => "humidification", "Entfeuchten" => "dehumidification", value => value }.to_owned();
+    let period=match field(lines.next()?,0)? { "j\u{e4}hrlich" => AirTreatmentPeriod::Annual, value => AirTreatmentPeriod::from_wire(value)? };
+    let process=match field(lines.next()?,1)? { "Heizen" => AirTreatmentProcess::Heating, "K\u{fc}hlen" => AirTreatmentProcess::Cooling, "Befeuchten" => AirTreatmentProcess::Humidification, "Entfeuchten" => AirTreatmentProcess::Dehumidification, value => AirTreatmentProcess::from_wire(value)? };
     let indicator_kwh_per_m3_h=decimal(field(lines.next()?,2)?)?;
     let airflow_m3_h=decimal(field(lines.next()?,3)?)?;
     let indicator_reference=text(field(lines.next()?,4)?)?;
     let airflow_reference=text(field(lines.next()?,5)?)?;
     let confirmed=field(lines.next()?,6)?;
-    if lines.next().is_some() || !matches!(confirmed,"yes"|"ja") || indicator_reference.trim().is_empty() || airflow_reference.trim().is_empty() || !(period=="annual" || matches!(period.as_str(),"01"|"02"|"03"|"04"|"05"|"06"|"07"|"08"|"09"|"10"|"11"|"12")) || !matches!(process.as_str(),"heating"|"cooling"|"humidification"|"dehumidification") { return None; }
-    Some(semio_framework_pack_json::to_json_string(&AirTreatmentEvidence{period,process,indicator_kwh_per_m3_h,airflow_m3_h,indicator_reference,airflow_reference,scope:"nonResidentialMechanicalOutsideAir".into()}))
+    if lines.next().is_some() || !matches!(confirmed,"yes"|"ja") || indicator_reference.trim().is_empty() || airflow_reference.trim().is_empty() { return None; }
+    Some(semio_framework_pack_json::to_json_string(&AirTreatmentEvidence{period,process,indicator_kwh_per_m3_h,airflow_m3_h,indicator_reference,airflow_reference,scope:AirTreatmentScope::NonResidentialMechanicalOutsideAir}))
 }
 fn draft(e: Option<&AirTreatmentEvidence>, locale: Locale) -> String {
     let labels=&LABELS[usize::from(locale==Locale::De)];
     let decimal=|v:f64| if locale==Locale::De {v.to_string().replace('.',",")} else {v.to_string()};
     let quote=|v:&str| semio_framework_pack_json::to_json_string(&v.to_owned());
-    let values=e.map(|e| [if locale==Locale::De && e.period=="annual" {"j\u{e4}hrlich".into()} else {e.period.clone()},if locale==Locale::De {match e.process.as_str() {"heating"=>"Heizen", "cooling"=>"K\u{fc}hlen", "humidification"=>"Befeuchten", "dehumidification"=>"Entfeuchten", value=>value}.into()} else {e.process.clone()},decimal(e.indicator_kwh_per_m3_h),decimal(e.airflow_m3_h),quote(&e.indicator_reference),quote(&e.airflow_reference),if e.scope=="nonResidentialMechanicalOutsideAir" {if locale==Locale::De {"ja"} else {"yes"}} else {""}.into()]).unwrap_or_default();
+    let values=e.map(|e| [if locale==Locale::De && e.period==AirTreatmentPeriod::Annual {"j\u{e4}hrlich"} else {e.period.wire()}.into(),if locale==Locale::De {match e.process {AirTreatmentProcess::Heating=>"Heizen",AirTreatmentProcess::Cooling=>"K\u{fc}hlen",AirTreatmentProcess::Humidification=>"Befeuchten",AirTreatmentProcess::Dehumidification=>"Entfeuchten"}} else {e.process.wire()}.into(),decimal(e.indicator_kwh_per_m3_h),decimal(e.airflow_m3_h),quote(&e.indicator_reference),quote(&e.airflow_reference),match e.scope {AirTreatmentScope::NonResidentialMechanicalOutsideAir=>if locale==Locale::De {"ja"} else {"yes"}}.into()]).unwrap_or_default();
     labels.iter().zip(values).map(|(label,value)|format!("{label} = {value}")).collect::<Vec<_>>().join("\n")
 }
 pub(crate) fn render(e:Option<&AirTreatmentEvidence>,locale:Locale,revision:UiPublicationRevision)->UiAssemblyResult<BuiltNode> {
@@ -53,7 +53,7 @@ mod tests {
     use super::*;
     #[test]
     fn localized_documented_indicator_drafts_roundtrip() {
-        let evidence = AirTreatmentEvidence { period: "07".into(), process: "cooling".into(), indicator_kwh_per_m3_h: 0.15, airflow_m3_h: 500.0, indicator_reference: "adjusted basis".into(), airflow_reference: "design".into(), scope: "nonResidentialMechanicalOutsideAir".into() };
+        let evidence = AirTreatmentEvidence { period: AirTreatmentPeriod::July, process: AirTreatmentProcess::Cooling, indicator_kwh_per_m3_h: 0.15, airflow_m3_h: 500.0, indicator_reference: "adjusted basis".into(), airflow_reference: "design".into(), scope: AirTreatmentScope::NonResidentialMechanicalOutsideAir };
         for locale in [Locale::En, Locale::De] {
             let wire = parse(&draft(Some(&evidence), locale)).unwrap();
             let restored: AirTreatmentEvidence = semio_framework_pack_json::from_json_str(&wire, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();

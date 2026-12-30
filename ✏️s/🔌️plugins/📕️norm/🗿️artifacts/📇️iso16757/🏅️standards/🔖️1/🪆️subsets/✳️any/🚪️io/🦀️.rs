@@ -1,10 +1,10 @@
-//! 🚪️ IO s.norm.iso16757 (1/✳️any) — no stdio format bridges. W5a (ticket 26/08/11/SEMIO-ARTIFACT-UNIFIED-IMPORT-EXPORT-AND-MEDIA-FORMAT-RETIREMENT) deleted the five
+//! 🚪️ IO s.norm-product-data.iso16757 (1/✳️any) — no stdio format bridges. W5a (ticket 26/08/11/SEMIO-ARTIFACT-UNIFIED-IMPORT-EXPORT-AND-MEDIA-FORMAT-RETIREMENT) deleted the five
 //! degenerate leaves (csv/json/txt/xlsx/zip) that either fabricated a one-cell-CSV/raw-DSL-dump
 //! shape or silently defaulted to `Iso16757Snapshot::default()` on import (an honesty bug, not a
 //! real codec). Iso16757Snapshot is a compliance document (scalar fields plus a handful of nested
 //! records), not a flat row/column table, so no honest whole-artifact CSV round-trip exists to
 //! re-register in their place. Registration flows through 🎹️composer::register (called once from
-//! ⚙️engine::register) for the native `s.norm.iso16757` dialect only.
+//! ⚙️engine::register) for the native `s.norm-product-data.iso16757` dialect only.
 
 #![allow(async_fn_in_trait)]
 
@@ -25,7 +25,7 @@ pub mod derived_composition {
     use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
     use {semio_plugin::io::AnalyzeSource,semio_plugin::ArtifactComposition,semio_plugin::io::ComposeError,semio_plugin::io::ComposeSource,semio_plugin::io::Composition,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
 
-    const DIALECT: Dialect = Dialect { artifact_kind: "s.norm.iso16757", standard: StandardId("1"), subset: SubsetId("*") };
+    const DIALECT: Dialect = Dialect { artifact_kind: "s.norm-product-data.iso16757", standard: StandardId("1"), subset: SubsetId("*") };
 
     pub struct Iso16757ComposerComposition;
 
@@ -180,7 +180,7 @@ pub mod derived_analysis {
 
     impl ArtifactAnalysis for Iso16757AnalyzerAnalysis {
         type Parts = Iso16757Parts;
-        const DIALECT: Dialect = Dialect { artifact_kind: "s.norm.iso16757", standard: StandardId("1"), subset: SubsetId("*") };
+        const DIALECT: Dialect = Dialect { artifact_kind: "s.norm-product-data.iso16757", standard: StandardId("1"), subset: SubsetId("*") };
 
         fn sniff(_source: &AnalyzeSource<'_>) -> semio_plugin::io::Confidence {
             semio_plugin::io::Confidence::Medium
@@ -229,7 +229,7 @@ pub use semio_s_artifact_norm_iso16757_mutations::mutation_bridge::*;
 
 //#region 🔖️HubEdges
 /// 🏷️ The native dialect every hub edge of this artifact starts from or ends in.
-pub const NATIVE: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.norm.iso16757", standard: semio_framework_artifact_reference::StandardId("1"), subset: semio_framework_artifact_reference::SubsetId::ANY };
+pub const NATIVE: semio_framework_artifact_reference::Dialect = semio_framework_artifact_reference::Dialect { artifact_kind: "s.norm-product-data.iso16757", standard: semio_framework_artifact_reference::StandardId("1"), subset: semio_framework_artifact_reference::SubsetId::ANY };
 
 /// 🛤️ The hub edges of this artifact: semio value both ways, semio table and document and box mesh out.
 pub fn io_entries() -> &'static [semio_os_kernel::io::io_mechanism::IoEntry] {

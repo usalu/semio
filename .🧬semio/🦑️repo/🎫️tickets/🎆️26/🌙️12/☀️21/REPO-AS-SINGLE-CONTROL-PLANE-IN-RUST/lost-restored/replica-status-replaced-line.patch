@@ -1,0 +1,40 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -515,6 +515,14 @@
+  if(pending.length>0)say("conflicts.notice",{count:pending.length});
+ }
+ 
++/** 🛟️ Names how many local files were replaced in the last day, whether or not the conflict ledger holds them. */
++async function noticeReplaced(worktree:string,say:(key:string,variables?:Variables)=>void):Promise<void>{
++ const lost=join(localPathsV1(worktree).directory,"lost"),since=Date.now()-86_400_000;
++ let count=0;
++ for(const name of await readdir(lost).catch(()=>[] as string[]))if(/^\d+-/u.test(name)&&((await stat(join(lost,name)).catch(()=>undefined))?.mtimeMs??0)>=since)count++;
++ if(count>0)say("status.replaced",{count});
++}
++
+ const sha256Pattern=/^[0-9a-f]{64}$/u;
+ 
+ async function conflicts(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
+@@ -706,6 +714,7 @@
+    const agent=macosReplicaAgentV1(context.environment.HOME??homedir());
+    showStatus(report,say,{label:agent.label,plist:report.access===undefined?undefined:await readFile(agent.plist,"utf8").catch(()=>undefined)});
+    await noticeConflicts(conflictHomeOf(options.worktree,options.storeRoot,options.originId),say);
++   await noticeReplaced(options.worktree,say);
+    if(report.reachable){const fleet=await fleetReportV1(storeRoot,Date.now(),signal).catch(()=>undefined);if(fleet!==undefined&&(fleet.rows.length>0||fleet.warnings.length>0))await showFleet(fleet,say,"status.fleet.header",storeRoot);}
+    await showPeerStores(options.groupId,options.originId,say);
+   }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📣️conflicts/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📣️conflicts/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📣️conflicts/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📣️conflicts/📖️texts/🔣️.json
+@@ -5,6 +5,10 @@
+     "de"
+   ],
+   "messages": {
++    "status.replaced": {
++      "en": "{count} local files were replaced in the last 24 hours; their previous bytes are under .cache/f/lost.",
++      "de": "{count} lokale Dateien wurden in den letzten 24 Stunden ersetzt; ihre vorherigen Bytes liegen unter .cache/f/lost."
++    },
+     "conflicts.notice": {
+       "en": "{count} of your edits lost against other machines and were replaced; the lost bytes are kept. List them with `repo replica conflicts`, acknowledge with `repo replica conflicts --ack`.",
+       "de": "{count} deiner Änderungen unterlagen denen anderer Maschinen und wurden ersetzt; die verlorenen Bytes sind aufbewahrt. Liste mit `repo replica conflicts`, quittieren mit `repo replica conflicts --ack`."

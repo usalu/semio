@@ -1,0 +1,277 @@
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json	2026-12-23 00:29:37
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json	2026-12-23 00:29:37
+@@ -224,6 +224,16 @@
+       ]
+     },
+     {
++      "id": "sweep-in-plane",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🧹️sweep-in-plane/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows",
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection",
++        "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🛤️straight-sweep"
++      ]
++    },
++    {
+       "id": "all-examples-1",
+       "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/1️⃣all-examples-1/🟦️.ts",
+       "touches": [
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🔣️.json	2026-12-23 00:29:37
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🔣️.json	2026-12-23 00:29:37
+@@ -233,6 +233,7 @@
+         "}"
+       ]
+     },
++    "sweep": {"file": "journey-sweep.txt", "node": "sweep", "points": 2, "x": "4", "radius": 1, "extents": [4, 2, 2], "tolerance": 0.05, "lines": ["semio procedural.generation3d.dsl v1", "schema=\"flow.host_snapshot\"", "camera {", "  x=140 y=-70 zoom=2", "}", "layout={", "  circle={x=40 y=-120} face={x=200 y=-120} path={x=200 y=-40} sweep={x=360 y=-80}", "}", "synapses [id:TEXT wire:WIRE] {", "  e1 circle@curve->face@wire", "  e2 face@face->sweep@profile", "  e3 path@wire->sweep@path", "}", "generations [id:TEXT name:TEXT values:VAL] {", "}", "widgets {", "  neuron id=\"circle\" neuron-kind=brep.curve.circle preview=false input-ports=[ \"center\" \"normal\" \"radius\" ] output-ports=[ ] params=[ ]", "  neuron id=\"face\" neuron-kind=brep.util.faceFromWire preview=false input-ports=[ \"wire\" ] output-ports=[ ] params=[ ]", "  neuron id=\"path\" neuron-kind=brep.curve.polyline preview=false input-ports=[ \"points\" ] output-ports=[ ] params=[ ]", "  neuron id=\"sweep\" neuron-kind=brep.sweep.sweep preview=true input-ports=[ \"profile\" \"path\" ] output-ports=[ ] params=[ ]", "}"]},
+     "spline": {
+       "file": "journey-spline.txt",
+       "node": "spline",
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🟦️.test.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🟦️.test.ts
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🟦️.test.ts	2026-12-23 00:29:37
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🟦️.test.ts	2026-12-23 00:29:37
+@@ -3,7 +3,7 @@
+ import { readFileSync, readdirSync } from "node:fs";
+ import { join } from "node:path";
+ import { findWorkspaceRoot } from "@semio-tech/process/routing";
+-import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, LineCurve3, SphereGeometry, Vector3 } from "three";
++import { Box3, BoxGeometry, BufferAttribute, BufferGeometry, LineCurve3, SphereGeometry, TubeGeometry, Vector3 } from "three";
+ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+ import { Mesh } from "three";
+ import { admitMatrixLabelsV1 } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
+@@ -50,7 +50,7 @@
+ });
+ 
+ test("every workflow step that may wait for a solid outlasts the slowest measured evaluation of its document", () => {
+-  const added = ["build", "build-value", "generate", "transform-move", "transform-rotate", "transform-scale", "delete-undo-redo", "import", "export", "export-obj", "union-spheres", "spline-two-points", "step-two-solids"];
++  const added = ["build", "build-value", "generate", "transform-move", "transform-rotate", "transform-scale", "delete-undo-redo", "import", "export", "export-obj", "union-spheres", "spline-two-points", "step-two-solids", "sweep-in-plane"];
+   for (const row of matrix.rows) {
+     const floor = added.includes(row.id) ? 5013 : row.id.startsWith("all-examples-") ? 25300 : 0;
+     expect(row.budgetMs, row.id).toBeGreaterThanOrEqual(floor);
+@@ -116,6 +116,12 @@
+   const { spline } = expected.documents;
+   const curve = new BufferGeometry().setFromPoints(new LineCurve3(new Vector3(), new Vector3(Number(spline.x), 0, 0)).getPoints(8));
+   expect(sorted(new Box3().setFromBufferAttribute(curve.getAttribute("position") as BufferAttribute))).toEqual([...spline.extents].sort((a, b) => a - b));
++});
++
++test("three measures the tube a circle sweeps along a path lying in its own plane", () => {
++  const { sweep } = expected.documents;
++  const tube = new TubeGeometry(new LineCurve3(new Vector3(), new Vector3(Number(sweep.x), 0, 0)), 8, sweep.radius, 64);
++  sorted(new Box3().setFromBufferAttribute(tube.getAttribute("position") as BufferAttribute)).forEach((value, axis) => expect(Math.abs(value - [...sweep.extents].sort((a, b) => a - b)[axis]!)).toBeLessThan(sweep.tolerance));
+ });
+ 
+ test("three measures the two solids of the STEP file the journey pastes", () => {
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🟦️.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🟦️.ts
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🟦️.ts	2026-12-23 00:29:37
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🟦️.ts	2026-12-23 00:29:37
+@@ -188,10 +188,12 @@
+   await page.act({ role, id }, { kind: "press", key: "Tab" }, signal);
+ };
+ 
+-const { union, spline, step } = expected.documents;
++const { union, spline, step, sweep } = expected.documents;
+ 
+ const unionSolid: MatrixVerifierV1 = async page => { await evaluated(page); await world(page, scene => assertExtentsV1(scene, union.node, union.extents, union.tolerance)); };
+ 
++const sweptSolid: MatrixVerifierV1 = async page => { await evaluated(page); await world(page, scene => assertExtentsV1(scene, sweep.node, sweep.extents, sweep.tolerance)); };
++
+ const stepSolids: MatrixVerifierV1 = async page => { await evaluated(page); await world(page, scene => assertSolidsV1(scene, step.node, step.solids)); };
+ 
+ /** 📚️ The bundled examples with their English and German picker labels, read from the product sources. */
+@@ -235,6 +237,9 @@
+   "deliver-spline": deliver(spline.file, spline.lines),
+   "set-spline-point": commit("spinbutton", `procedural-play-inspector.input.points.${spline.points - 1}.x.input`, () => spline.x),
+   "spline-curve": solid(spline.node, spline.extents),
++  "deliver-sweep": deliver(sweep.file, sweep.lines),
++  "set-sweep-point": commit("spinbutton", `procedural-play-inspector.input.points.${sweep.points - 1}.x.input`, () => sweep.x),
++  "swept-solid": sweptSolid,
+   "deliver-step": deliver(step.file, step.lines),
+   "paste-step": commit("textbox", "procedural-play-inspector.input.data.input", () => readFileSync(join(findWorkspaceRoot(), step.source), "utf8")),
+   "step-solids": stepSolids,
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🧬️schema/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🧬️schema/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🧬️schema/🔣️.json	2026-12-23 00:29:37
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows/🧬️schema/🔣️.json	2026-12-23 00:29:37
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "semio.procedural.generation3d.journeys.workflows.v1",
+-  "description": "🎬️ What the generation3d workflow verifiers expect on the mounted page: the bundled examples with the widgets and previewed nodes their documents hold, the nodes the build journey connects, the solid extents (sorted, in model units) each step must show, the OBJ file the import journey delivers, and the generation3d documents the union, spline and STEP journeys open with what each must show after it.",
++  "description": "🎬️ What the generation3d workflow verifiers expect on the mounted page: the bundled examples with the widgets and previewed nodes their documents hold, the nodes the build journey connects, the solid extents (sorted, in model units) each step must show, the OBJ file the import journey delivers, and the generation3d documents the union, spline, STEP and sweep journeys open with what each must show after it.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["$schema", "version", "examples", "build", "generate", "imported", "documents", "tolerance"],
+@@ -59,13 +59,19 @@
+     "documents": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["union", "spline", "step"],
++      "required": ["union", "spline", "step", "sweep"],
+       "properties": {
+         "union": {
+           "type": "object",
+           "additionalProperties": false,
+           "required": ["file", "node", "extents", "tolerance", "lines"],
+           "properties": { "file": { "$ref": "#/definitions/Document" }, "node": { "$ref": "#/definitions/Id" }, "extents": { "$ref": "#/definitions/Extents" }, "tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.1 }, "lines": { "$ref": "#/definitions/Lines" } }
++        },
++        "sweep": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["file", "node", "points", "x", "radius", "extents", "tolerance", "lines"],
++          "properties": { "file": { "$ref": "#/definitions/Document" }, "node": { "$ref": "#/definitions/Id" }, "points": { "const": 2 }, "x": { "type": "string", "pattern": "^[1-9][0-9]*$" }, "radius": { "const": 1 }, "extents": { "$ref": "#/definitions/Extents" }, "tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.1 }, "lines": { "$ref": "#/definitions/Lines" } }
+         },
+         "spline": {
+           "type": "object",
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🧹️sweep-in-plane/🟦️.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🧹️sweep-in-plane/🟦️.ts
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🧹️sweep-in-plane/🟦️.ts	1970-01-01 01:00:00
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🧹️sweep-in-plane/🟦️.ts	2026-12-23 00:29:37
+@@ -0,0 +1,10 @@
++/** 🧭️ The `sweep-in-plane` journey of generation3d, in English and German, on this agent's serve instance.
++ * @see ../../🔣️.json */
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++
++import { workflowVerifiersV1 } from "../🎬️workflows/🟦️.ts";
++
++const verifiers = { verify: workflowVerifiersV1 };
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "sweep-in-plane", test, verifiers);
+diff -ruN a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json	2026-12-23 00:29:37
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json	2026-12-23 00:29:47
+@@ -1577,6 +1577,77 @@
+       ]
+     },
+     {
++      "id": "sweep-in-plane",
++      "description": {
++        "en": "Sweep a circle along a path lying in its own plane and require the tube standing on the path",
++        "de": "Einen Kreis entlang eines Pfads in seiner eigenen Ebene austragen und das auf dem Pfad stehende Rohr verlangen"
++      },
++      "budgetMs": 6000,
++      "steps": [
++        {
++          "do": "verify",
++          "id": "arm-import"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "application",
++            "name": "g3d-terms:preview_canvas"
++          },
++          "key": "ControlOrMeta+O"
++        },
++        {
++          "do": "verify",
++          "id": "deliver-sweep"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.artifact",
++            "name": "ui:ui.panel.artifact"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "n:path"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.inspection",
++            "name": "ui:ui.panel.inspection"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "procedural-play-inspector.input.points.add"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "procedural-play-inspector.input.points.add"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "set-sweep-point"
++        },
++        {
++          "do": "verify",
++          "id": "swept-solid"
++        }
++      ]
++    },
++    {
+       "id": "all-examples-1",
+       "description": {
+         "en": "Bundled examples, part 1 of 5: each opens and evaluates with all its nodes, no error and visible geometry",
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 00:29:37
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 00:29:37
+@@ -64,7 +64,8 @@
+         "export-obj",
+         "union-spheres",
+         "spline-two-points",
+-        "step-two-solids"
++        "step-two-solids",
++        "sweep-in-plane"
+       ]
+     },
+     {
+@@ -79,7 +80,8 @@
+         "build",
+         "build-value",
+         "spline-two-points",
+-        "step-two-solids"
++        "step-two-solids",
++        "sweep-in-plane"
+       ]
+     },
+     {
+@@ -117,6 +119,7 @@
+         "union-spheres",
+         "spline-two-points",
+         "step-two-solids",
++        "sweep-in-plane",
+         "all-examples-1",
+         "all-examples-2",
+         "all-examples-3",
+@@ -150,6 +153,7 @@
+         "union-spheres",
+         "spline-two-points",
+         "step-two-solids",
++        "sweep-in-plane",
+         "all-examples-1",
+         "all-examples-2",
+         "all-examples-3",
+@@ -183,7 +187,8 @@
+         "export-obj",
+         "union-spheres",
+         "spline-two-points",
+-        "step-two-solids"
++        "step-two-solids",
++        "sweep-in-plane"
+       ]
+     },
+     {
+@@ -248,6 +253,7 @@
+     "union-spheres",
+     "spline-two-points",
+     "step-two-solids",
++    "sweep-in-plane",
+     "all-examples-1",
+     "all-examples-2",
+     "all-examples-3",

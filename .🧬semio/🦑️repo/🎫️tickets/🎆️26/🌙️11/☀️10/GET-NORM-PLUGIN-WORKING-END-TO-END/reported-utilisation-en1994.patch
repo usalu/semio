@@ -1,0 +1,38 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs	2026-12-22 09:31:48
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️beams/🦀️.rs	2026-12-22 09:31:48
+@@ -232,8 +232,8 @@
+             });
+             let ratio = per_check.map(|c| field_along(c, &[(row.x_m / f.l_total.max(1e-9)).clamp(0.0, 1.0)])[0]);
+             let bound = match (ratio, per.as_ref()) {
+-                (Some(u), Some(p)) => Some(binding_at_ratio(p, u.min(p.ratio))),
+-                _ => gov.as_ref().map(|g| binding_at_ratio(g, g.ratio * (f.flow_share(row.x_m) / first_share).clamp(0.02, 1.0))),
++                (Some(u), Some(p)) => Some(binding_at_ratio(p, p.ratio.map_or(u, |ratio| u.min(ratio)))),
++                _ => gov.as_ref().map(|g| g.ratio.map_or_else(|| g.clone(), |ratio| binding_at_ratio(g, ratio * (f.flow_share(row.x_m) / first_share).clamp(0.02, 1.0)))),
+             };
+             let name = loc(&format!("Shear stud {} of {}", row.id, f.beam.id), &format!("Kopfbolzendübel {} von {}", row.id, f.beam.id));
+             let detail = loc(
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-22 09:31:48
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-22 09:31:48
+@@ -753,7 +753,7 @@
+ 
+ /// 📊️ The utilisation of every named result of a design case as one marker per result over the limit 1, with the table twin; a marker is bound to its check.
+ fn case_results(report: &CheckReport, c: &super::model::CaseRow) -> Option<Diagram2d> {
+-    let rows: Vec<&CheckResult> = report.checks.iter().filter(|k| k.subject.entity_id == c.id && k.utilization.is_finite() && k.utilization > 0.0).collect();
++    let rows: Vec<&CheckResult> = report.checks.iter().filter(|k| k.subject.entity_id == c.id && k.rated_utilisation().is_some()).collect();
+     if rows.is_empty() {
+         return None;
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:48
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:48
+@@ -583,7 +583,7 @@
+     assert!(per.len() >= 5 && per.windows(2).all(|w| w[0].at < w[1].at));
+     let worst = report.checks.iter().filter(|c| c.subject.entity_id == beam.entity.id).map(|c| c.utilization).fold(0.0_f64, f64::max);
+     assert!((per.iter().map(|s| s.value).fold(0.0, f64::max) - worst).abs() < 1e-9);
+-    let studs: Vec<f64> = scene.entities.iter().filter(|e| e.entity.id.contains(":stud-")).filter_map(|e| e.utilisation.as_ref().map(|b| b.ratio)).collect();
++    let studs: Vec<f64> = scene.entities.iter().filter(|e| e.entity.id.contains(":stud-")).filter_map(|e| e.utilisation.as_ref().and_then(|b| b.ratio)).collect();
+     assert!(studs.len() >= 2 && studs.windows(2).any(|w| (w[0] - w[1]).abs() > 1e-9), "studs differ: {studs:?}");
+ }
+ 

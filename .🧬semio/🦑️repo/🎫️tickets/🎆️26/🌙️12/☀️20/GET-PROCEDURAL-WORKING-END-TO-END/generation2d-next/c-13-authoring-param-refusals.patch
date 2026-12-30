@@ -1,0 +1,174 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
+@@ -632,6 +632,10 @@
+ 
+     fn set_param(&mut self, id: &str, key: &str, value: &DslValue) -> Result<(), String> {
+         let (text, number) = (value.as_str().map(str::to_string), value.as_f64().filter(|number| number.is_finite()));
++        if self.refuses_param(id, key, value) {
++            self.refused_param(id, key);
++            return Ok(());
++        }
+         let mut operator = false;
+         let set = self.graph.widgets.iter_mut().find(|widget| widget_id_for(widget) == id).is_some_and(|widget| match widget {
+             Widget::InputSlider { .. } if key == "value" => number.is_some_and(|next| matches!(widget, Widget::InputSlider { value, .. } if *value == next) || set_widget_slider_value(widget, next)),
+@@ -669,12 +673,41 @@
+             }
+         };
+         if !set {
+-            let subject = format!("{id}.{key}");
+-            self.note("paramUnchanged", &subject, format!("{subject} was not changed: the node takes no such value."), format!("{subject} wurde nicht geändert: der Knoten nimmt keinen solchen Wert an."));
++            self.refused_param(id, key);
+         }
+         Ok(())
+     }
+ 
++    /// 🚧️ Whether a wire drives the input `key` of the node, or the operator holds a value of another type there.
++    fn refuses_param(&self, id: &str, key: &str, value: &DslValue) -> bool {
++        let Some(widget) = self.graph.widgets.iter().find(|widget| widget_id_for(widget) == id) else { return false };
++        if matches!(widget, Widget::Cluster { .. }) {
++            return false;
++        }
++        if self.graph.synapses.iter().any(|wire| wire.to == id && wire.to_port == key) {
++            return true;
++        }
++        let Widget::Neuron { params, .. } = widget else { return false };
++        params.get(key).is_some_and(|held| match held.as_dictionary() {
++            Some(literal) => literal.schema().is_some_and(|schema| match value {
++                DslValue::Bool(_) => schema != "boolean",
++                DslValue::String(_) => schema != "text",
++                _ => schema != "number",
++            }),
++            None => held.as_atom().is_some_and(|atom| match atom {
++                Atom::Boolean(_) => !matches!(value, DslValue::Bool(_)),
++                Atom::String(_) => !matches!(value, DslValue::String(_)),
++                Atom::Integer(_) | Atom::Decimal(_) => value.as_f64().is_none(),
++                Atom::Null => false,
++            }),
++        })
++    }
++
++    fn refused_param(&mut self, id: &str, key: &str) {
++        let subject = format!("{id}.{key}");
++        self.note("paramUnchanged", &subject, format!("{subject} was not changed: the node takes no such value."), format!("{subject} wurde nicht geändert: der Knoten nimmt keinen solchen Wert an."));
++    }
++
+     /// ➕️ Adds one node at `position` and answers its id.
+     fn insert(&mut self, kind: &str, neuron_kind: &str, position: (f64, f64)) -> Result<String, String> {
+         let boundary = match kind {
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️graph-authoring/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️graph-authoring/🔣️.json
+@@ -1568,6 +1568,113 @@
+      "/widgets/0/max": 50
+     }
+    }
++  },
++  {
++   "id": "parameter-of-a-wired-input-is-kept",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     },
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {},
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [
++     {
++      "id": "s1",
++      "from": "a",
++      "to": "add",
++      "fromPort": "number",
++      "toPort": "a"
++     }
++    ],
++    "layout": {}
++   },
++   "operations": [
++    {
++     "operation": "setNodeParam",
++     "nodeId": "add",
++     "key": "a",
++     "value": 5
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a",
++     "add"
++    ],
++    "wires": [
++     "a:number>add:a"
++    ],
++    "notices": [
++     "paramUnchanged"
++    ]
++   }
++  },
++  {
++   "id": "parameter-of-another-type-is-kept",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "neuron",
++      "id": "add",
++      "neuronKind": "math.add",
++      "params": {
++       "b": 2
++      },
++      "inputPorts": [],
++      "outputPorts": [],
++      "preview": true
++     }
++    ],
++    "synapses": [],
++    "layout": {}
++   },
++   "operations": [
++    {
++     "operation": "setNodeParam",
++     "nodeId": "add",
++     "key": "b",
++     "value": "two"
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "add"
++    ],
++    "wires": [],
++    "notices": [
++     "paramUnchanged"
++    ],
++    "held": {
++     "/widgets/0/params/b": 2
++    }
++   }
+   }
+  ]
+ }
+\ No newline at end of file

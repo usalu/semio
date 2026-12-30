@@ -1,0 +1,539 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {spawn,spawnSync} from "node:child_process";
+ import {createHash} from "node:crypto";
+-import {accessSync,constants,existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync,rmdirSync,rmSync,writeFileSync} from "node:fs";
++import {accessSync,constants,existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {homedir,tmpdir} from "node:os";
+ import {basename,dirname,isAbsolute,join,normalize,sep} from "node:path";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+@@ -48,20 +48,6 @@
+   return spawnSync(process.execPath,[file,root,partition],{cwd:tmpdir(),stdio:["ignore",2,2],timeout:P.opener.timeoutMilliseconds,killSignal:"SIGKILL"}).status===0;
+  }
+ };
+-
+-/** 🩹️ Settles the bare mount point of a partition that has no image at all (the leftover of a birth that quarantined its stray root, or of a writer that created it): an empty one is removed, content moves whole into the sibling `<partition>-stranded-<ms>` and is never deleted, so the partition is exactly as on a fresh machine and its birth can run; answers whether the mount point is gone.
+- * @see ../../📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🌱️birth/🟦️.ts */
+-function imagelessMountSettledV1(directory:string,mount:string):boolean{
+- try{
+-  if(readdirSync(mount).length){
+-   const stranded=join(dirname(directory),basename(directory)+"-stranded-"+Date.now());
+-   renameSync(mount,stranded);
+-   const texts=schema.definitions.Texts.const;
+-   for(const language of ["en","de"] as const)process.stderr.write(texts[language].stranded.replace("{partition}",basename(directory)).replace("{stranded}",stranded)+(language==="en"?" / ":"\n"));
+-  }else rmdirSync(mount);
+-  return true;
+- }catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT";}
+-}
+ 
+ /** 🚧️ Opens a path below the mount point of a cache image (`.cache/b/<partition>/m/<more>`): while the image is not mounted there (the partition directory holds its `fixed.dmg` but the mount point is missing or on the device of its parent, as after a reboot) the one opener of the fixed images attaches that partition first, with its own checks (the image is the recorded one, the mount directory is empty), and says so in both languages on the error stream; a write would otherwise land on the host volume under a bare mount point and be hidden by the next mount. Only a checkout whose state is not moved attaches (the opener finds the images below `<root>/.cache`). The mount point itself, partitions without an image and every other path pass. When the image is still not mounted after that, the refusal carries the code `image-not-mounted` and a bilingual message.
+  * @see ../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts
+@@ -71,12 +57,7 @@
+  if(parts[0]!==".cache"||parts[1]!=="b"||parts[3]!=="m"||parts.length<=4)return;
+  let mount=path;for(let index=4;index<parts.length;index++)mount=dirname(mount);
+  const directory=dirname(mount);
+- try{lstatSync(join(directory,"fixed.dmg"));}catch{
+-  const bare=process.platform==="darwin"&&!existsSync(join(directory,"fixed.dir"))&&ports.mounted(mount,directory)===false&&(()=>{try{return lstatSync(mount).isDirectory();}catch{return false;}})();
+-  if(!bare)return;
+-  if(imagelessMountSettledV1(directory,mount))return;
+-  throw Object.assign(new Error(`Refusing to write below ${mount}: the image ${join(directory,"fixed.dmg")} does not exist, so nothing can be mounted there / Schreiben unterhalb von ${mount} abgelehnt: das Abbild ${join(directory,"fixed.dmg")} existiert nicht, daher kann dort nichts eingehängt werden`),{code:"image-not-mounted",mountPoint:mount});
+- }
++ try{lstatSync(join(directory,"fixed.dmg"));}catch{return;}
+  const cache=dirname(dirname(directory)),own=basename(cache)===".cache"&&basename(dirname(directory))==="b";
+  if(ports.mounted(mount,directory)){
+   if(own&&ports.writable?.(mount)===false&&!repairedV1.has(mount)){
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/🔣️.json
+@@ -28,8 +28,8 @@
+     },
+     "Texts": {
+       "const": {
+-        "en": {"readOnly": "The cache image of partition {partition} is attached read-only at {mount}; detaching it and attaching it read-write first.", "attaching": "The cache image of partition {partition} is not attached; attaching it at {mount} first.", "stranded": "The mount point of partition {partition} has no cache image to mount; its content moved to {stranded} and the partition is born anew.", "ignored": "The machine state directory {value} is ignored: it must be an absolute path of at most {maximum} characters."},
+-        "de": {"readOnly": "Das Cache-Abbild der Partition {partition} ist unter {mount} schreibgeschützt angehängt; es wird zuerst abgehängt und beschreibbar angehängt.", "attaching": "Das Cache-Abbild der Partition {partition} ist nicht eingehängt; es wird zuerst unter {mount} eingehängt.", "stranded": "Der Einhängepunkt der Partition {partition} hat kein Cache-Abbild zum Einhängen; sein Inhalt wurde nach {stranded} verschoben und die Partition wird neu geboren.", "ignored": "Das Maschinenzustandsverzeichnis {value} wird ignoriert: es muss ein absoluter Pfad mit höchstens {maximum} Zeichen sein."}
++        "en": {"readOnly": "The cache image of partition {partition} is attached read-only at {mount}; detaching it and attaching it read-write first.", "attaching": "The cache image of partition {partition} is not attached; attaching it at {mount} first.", "ignored": "The machine state directory {value} is ignored: it must be an absolute path of at most {maximum} characters."},
++        "de": {"readOnly": "Das Cache-Abbild der Partition {partition} ist unter {mount} schreibgeschützt angehängt; es wird zuerst abgehängt und beschreibbar angehängt.", "attaching": "Das Cache-Abbild der Partition {partition} ist nicht eingehängt; es wird zuerst unter {mount} eingehängt.", "ignored": "Das Maschinenzustandsverzeichnis {value} wird ignoriert: es muss ein absoluter Pfad mit höchstens {maximum} Zeichen sein."}
+       }
+     },
+     "Placement": {
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🚧️bare-mount/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🚧️bare-mount/🟦️.ts
+@@ -57,22 +57,19 @@
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
+-test("a bare mount point of a partition without any image is settled so the partition is born as on a fresh machine: an empty one is removed, content moves whole into the sibling stranded directory and nothing is deleted",()=>{
+- if(process.platform!=="darwin")return;
++test("a lookup never moves a directory: the plain mount point of a partition without an image stays, with its content, and is the directory every caller goes on with",()=>{
+  const saved=process.env.SEMIO_MACHINE_STATE_DIRECTORY,live=process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;delete process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT;
+- for(const content of [false,true]){
+-  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-machine-"));
+-  try{
+-   const directory=join(root,".cache","b","l"),segments=[".cache","b","l","m","data"];mkdirSync(join(directory,"m",...(content?["data"]:[])),{recursive:true});
+-   if(content)writeFileSync(join(directory,"m","data","lease.db"),"held");
+-   const ports:MachineImagePortsV1={mounted:()=>false,attach:()=>false};
+-   requireMachineImageMountedBelowV1(join(root,...segments),segments,ports);
+-   expect(existsSync(join(directory,"m"))).toBe(false);
+-   const stranded=readdirSync(join(root,".cache","b")).filter(name=>name.startsWith("l-stranded-"));
+-   expect(stranded.length).toBe(content?1:0);
+-   if(content)expect(readFileSync(join(root,".cache","b",stranded[0],"data","lease.db"),"utf8")).toBe("held");
+-   requireMachineImageMountedBelowV1(join(root,...segments),segments,ports);
+-  }finally{rmSync(root,{recursive:true,force:true});}
+- }
+- if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;if(live!==undefined)process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT=live;
++ try{
++  for(const content of [false,true]){
++   const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-machine-"));
++   try{
++    const directory=join(root,".cache","b","l"),segments=[".cache","b","l","m","data"];mkdirSync(join(directory,"m",...(content?["data"]:[])),{recursive:true});
++    if(content)writeFileSync(join(directory,"m","data","lease.db"),"held");
++    expect(machinePathV1(root,...segments)).toBe(join(root,...segments));
++    expect(existsSync(join(directory,"m"))).toBe(true);
++    expect(readdirSync(join(root,".cache","b"))).toEqual(["l"]);
++    if(content)expect(readFileSync(join(directory,"m","data","lease.db"),"utf8")).toBe("held");
++   }finally{rmSync(root,{recursive:true,force:true});}
++  }
++ }finally{if(saved!==undefined)process.env.SEMIO_MACHINE_STATE_DIRECTORY=saved;if(live!==undefined)process.env.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT=live;}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🌱️birth/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🌱️birth/🟦️.ts
+@@ -1,9 +1,10 @@
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import{nativeStorageBackendsV1}from"../../🔌️backends/🧭️selection/🟦️.ts";
+-import{lstatSync,mkdirSync,readdirSync,realpathSync,renameSync,statSync}from"node:fs";
++import{lstatSync,readdirSync,realpathSync,statSync}from"node:fs";
+ import{refuseNativeBuildV1}from"../../../📖️texts/🟦️.ts";
+ import{nativeDirectoryPlaceholderLostV1,nativeDirectoryProtocolV1}from"../../📁️directory/🟦️.ts";
+ import{basename,dirname,join,sep}from"node:path";
++import{moveStrayContentV1}from"../../../../../🏗️build/🏠️machine-state/🩹️repair/🟦️.ts";
+ 
+ /** 🌱️ Admits an interrupted creation envelope without deriving authority from its payload; the declared sidecars (a recovery ledger an earlier boot left beside the root) never make an anchorless partition live. */
+ export function nativeFixedIncompleteBirthV1(entries:readonly string[],attached:boolean):boolean{const{entries:expected,sidecars}=schema.definitions.IncompleteBirthRetention.const,rest=entries.filter(name=>!(sidecars as readonly string[]).includes(name));return !attached&&rest.length===expected.length&&rest.every((name,index)=>name===expected[index]);}
+@@ -12,9 +13,9 @@
+ /** 🫥️ Whether `path` holds nothing but directories and regular files. */
+ function nativeFixedPlainTreeV1(path:string):boolean{for(const name of readdirSync(path)){const child=join(path,name),row=lstatSync(child);if(row.isDirectory()&&!row.isSymbolicLink()){if(!nativeFixedPlainTreeV1(child))return false;}else if(!row.isFile()||row.isSymbolicLink())return false;}return true;}
+ 
+-/** 🛟️ Content that writers left below the unmounted root of an unpublished birth (a cargo run writes below `m` while no image is mounted) moves whole into a sibling `<directory>-stranded-<ms>` quarantine and is never deleted, so the root is empty again and the birth can be retained; a mounted image, a link or a special entry below the root, a root on another device and an empty root change nothing. Returns the quarantine path or `undefined`.
++/** 🛟️ Content that writers left below the unmounted root of an unpublished birth (a cargo run writes below `m` while no image is mounted) moves whole into a sibling `<directory>-stranded-<ms>` quarantine and is never deleted, so the root is empty again and the birth can be retained; a live holder refuses the move (`DirectoryHeldErrorV1`); a mounted image, a link or a special entry below the root, a root on another device and an empty root change nothing. Returns the quarantine path or `undefined`.
+  * @see ../🧪️tests/🌱️birth/🟦️.ts */
+-export function quarantineNativeFixedStrayRootV1(directory:string,root:string,attached:boolean,stamp:number=Date.now()):string|undefined{if(attached)return undefined;let names:string[];try{const row=lstatSync(root);if(!row.isDirectory()||row.isSymbolicLink()||statSync(root).dev!==statSync(directory).dev)return undefined;names=readdirSync(root);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}if(!names.length||!nativeFixedPlainTreeV1(root))return undefined;const quarantine=join(dirname(directory),`${basename(directory)}-stranded-${stamp}`);mkdirSync(quarantine);for(const name of names)renameSync(join(root,name),join(quarantine,name));return quarantine;}
++export function quarantineNativeFixedStrayRootV1(directory:string,root:string,attached:boolean,stamp:number=Date.now()):string|undefined{if(attached)return undefined;let names:string[];try{const row=lstatSync(root);if(!row.isDirectory()||row.isSymbolicLink()||statSync(root).dev!==statSync(directory).dev)return undefined;names=readdirSync(root);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return undefined;throw error;}if(!names.length||!nativeFixedPlainTreeV1(root))return undefined;const quarantine=join(dirname(directory),`${basename(directory)}-stranded-${stamp}`);return moveStrayContentV1(root,quarantine);}
+ 
+ 
+ /** 🩺️ What one cache partition directory physically holds; the closed input of the verdict, so any language implements the same decision. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {mkdirSync,readFileSync,writeFileSync} from "node:fs";
++import{DirectoryHeldErrorV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🟦️.ts";
+ import {basename,dirname,join} from "node:path";
+ import {nativeImageReclaimDueV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
+ import {NATIVE_IMAGE_SHARD_V1,nativeImageShardCapBytesV1,nativeImageVolumeBytesV1,nativeImageVolumeScaledBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+@@ -79,7 +80,7 @@
+  * @see ImageDegradedErrorV1 */
+ export async function withImageDegradedDirectLaneV1<T>(backed:()=>Promise<T>,direct:()=>Promise<T>,notice:(line:string)=>void=line=>{process.stderr.write(line+"\n");},noticed:Set<string>=noticedDegradedImagesV1):Promise<T>{
+  try{return await backed();}catch(error){
+-  if(!(error instanceof ImageDegradedErrorV1))throw error;
++  if(!(error instanceof ImageDegradedErrorV1||error instanceof DirectoryHeldErrorV1))throw error;
+   if(!noticed.has(error.partition)){noticed.add(error.partition);notice(error.en+" / "+error.de);}
+   return direct();
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗄️cache/🧷️products-image/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗄️cache/🧷️products-image/🟦️.ts
+@@ -7,6 +7,7 @@
+ import{quarantineNativeFixedStrayRootV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧱️fixed/🌱️birth/🟦️.ts";
+ import{repositoryCacheBudgetV1}from"../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
+ import{repositoryCachePartitionRootDataV1}from"../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🟦️.ts";
++import{DirectoryHeldErrorV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🟦️.ts";
+ import{refuseBuildV1}from"../../../../📖️texts/🟦️.ts";
+ 
+ /** 🔌️ What the start of the cache role asks of the machine: whether the mount is live, and the shared attach of one image (the StorageKit probe and the hdiutil fallback live inside it). */
+@@ -28,7 +29,7 @@
+  const directory=dirname(mount);
+  if(ports.mounted(mount)||ports.anchored(directory))return"mounted";
+  if(!ports.imageExists(image)){
+-  try{ports.birth(root,directory);}catch(error){throw refuseBuildV1("failed","remote-execution.the-products-image-could-not-be-attached",{image:directory,reason:String((error as Error)?.message??error).slice(0,300)});}
++  try{ports.birth(root,directory);}catch(error){if(error instanceof DirectoryHeldErrorV1){process.stderr.write(error.en+" / "+error.de+"\n");return"native";}throw refuseBuildV1("failed","remote-execution.the-products-image-could-not-be-attached",{image:directory,reason:String((error as Error)?.message??error).slice(0,300)});}
+   return"born";
+  }
+  try{await ports.attach(mount,image);}catch(error){throw refuseBuildV1("failed","remote-execution.the-products-image-could-not-be-attached",{image,reason:String((error as Error)?.message??error).slice(0,300)});}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🟦️.ts
+@@ -0,0 +1,94 @@
++import {spawnSync} from "node:child_process";
++import {lstatSync,mkdirSync,readdirSync,readFileSync,readlinkSync,realpathSync,renameSync} from "node:fs";
++import {basename,dirname,join,sep} from "node:path";
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++
++const R=schema.definitions.Records.const,L=schema.definitions.Lock.const,Q=schema.definitions.Probe.const,T=schema.definitions.Texts.const;
++
++/** 🚧️ Why a directory must stay where it is. */
++export type DirectoryHoldReasonV1="repair-running"|"open-file"|"live-lease"|"live-grant"|"cannot-tell";
++/** 🧾️ What a repair knows of a directory before it moves its content: `openers` is `null` when the machine cannot list open files; `tickets` and `records` are the processes named by lease queue tickets and by records. */
++export type DirectoryMoveFactsV1=Readonly<{entries:number;locked:boolean;openers:readonly number[]|null;tickets:readonly number[];records:readonly number[]}>;
++export type DirectoryMoveVerdictV1=Readonly<{verdict:"empty"|"move"}|{verdict:"held";reason:DirectoryHoldReasonV1;pid?:number}>;
++
++/** 🧮️ The pure decision, shared with every implementation by `../🧪️tests/🩹️repair/🔣️.json`: only content nobody holds moves. */
++export function decideDirectoryMoveV1(facts:DirectoryMoveFactsV1,alive:(pid:number)=>boolean):DirectoryMoveVerdictV1{
++ const held=(reason:DirectoryHoldReasonV1,pid?:number):DirectoryMoveVerdictV1=>Object.freeze({verdict:"held",reason,...pid===undefined?{}:{pid}});
++ if(facts.entries===0)return Object.freeze({verdict:"empty"});
++ if(facts.locked)return held("repair-running");
++ if(facts.openers===null)return held("cannot-tell");
++ if(facts.openers.length)return held("open-file",facts.openers[0]);
++ const ticket=facts.tickets.find(alive);if(ticket!==undefined)return held("live-lease",ticket);
++ const record=facts.records.find(alive);if(record!==undefined)return held("live-grant",record);
++ return Object.freeze({verdict:"move"});
++}
++
++/** 🚫️ The named bilingual refusal of a repair: the directory holds something live and stays where it is. */
++export class DirectoryHeldErrorV1 extends Error{
++ readonly code="directory-held" as const;readonly partition:string;readonly en:string;readonly de:string;
++ constructor(readonly directory:string,readonly reason:DirectoryHoldReasonV1,readonly pid?:number){
++  const text=(language:"en"|"de")=>T[language].held.replace("{directory}",directory).replace("{reason}",T[language][reason].replace("{pid}",String(pid??"?"))),en=text("en"),de=text("de");
++  super(en+" | "+de);this.name="DirectoryHeldErrorV1";this.partition=basename(dirname(directory));this.en=en;this.de=de;
++ }
++}
++
++const aliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}};
++
++/** 📂️ The processes with a file or their working directory below `directory`, `null` when they cannot be listed. Windows refuses the rename of an open file itself, so it lists none.
++ * @see https://lsof.readthedocs.io/en/latest/manpage/ */
++export function directoryOpenersV1(directory:string,platform:string=process.platform):readonly number[]|null{
++ if(platform==="win32")return [];
++ const below=(path:string)=>path===directory||path.startsWith(directory+sep),found=new Set<number>();
++ if(platform==="linux"){
++  let processes:string[];try{processes=readdirSync("/proc").filter(name=>/^\d+$/u.test(name));}catch{return null;}
++  for(const pid of processes){
++   const links=[join("/proc",pid,"cwd")];try{for(const name of readdirSync(join("/proc",pid,"fd")))links.push(join("/proc",pid,"fd",name));}catch{}
++   for(const link of links){try{if(below(readlinkSync(link)))found.add(Number(pid));}catch{}}
++  }
++  return [...found];
++ }
++ const listed=spawnSync(Q.program,Q.arguments,{encoding:"utf8",timeout:Q.timeoutMilliseconds,maxBuffer:Q.maximumOutputBytes});
++ if(listed.error||!listed.stdout)return null;
++ let pid=0;for(const line of listed.stdout.split("\n")){if(line[0]==="p")pid=Number(line.slice(1));else if(line[0]==="n"&&below(line.slice(1)))found.add(pid);}
++ return [...found];
++}
++
++/** 🎫️ The processes that lease queue tickets and records below `directory` name; links are not followed. */
++export function directoryClaimsV1(directory:string):Readonly<{tickets:readonly number[];records:readonly number[]}>{
++ const tickets:number[]=[],records:number[]=[],ticket=new RegExp(R.ticket,"u");
++ const walk=(path:string)=>{for(const entry of readdirSync(path,{withFileTypes:true})){
++  const child=join(path,entry.name),found=path.endsWith(R.ticketDirectorySuffix)?ticket.exec(entry.name):null;
++  if(found)tickets.push(parseInt(found[1]!,36));
++  if(entry.isDirectory())walk(child);
++  else if(entry.isFile()&&entry.name.endsWith(R.recordSuffix)&&lstatSync(child).size<=R.maximumRecordBytes){try{const pid=(JSON.parse(readFileSync(child,"utf8")) as {pid?:unknown}).pid;if(typeof pid==="number"&&Number.isInteger(pid)&&pid>0)records.push(pid);}catch{}}
++ }};
++ walk(directory);
++ return {tickets,records};
++}
++
++/** 🔐️ Runs `work` under the exclusive repair lock at `path`, which the system releases when its holder dies; `undefined` when another process holds it. */
++function underRepairLockV1<T>(path:string,work:()=>T):Readonly<{value:T}>|undefined{
++ const {Database}=require("bun:sqlite") as typeof import("bun:sqlite"),database=new Database(path,{create:true});
++ try{
++  try{database.exec("PRAGMA busy_timeout=0;BEGIN EXCLUSIVE");}catch{return undefined;}
++  try{return {value:work()};}finally{database.exec("ROLLBACK");}
++ }finally{database.close();}
++}
++
++export type DirectoryRepairPortsV1=Readonly<{openers(directory:string):readonly number[]|null;alive(pid:number):boolean}>;
++
++/** 🩹️ The one explicit repair that moves content: every entry of `source` moves into the new directory `quarantine`, under the exclusive lock beside the partition and only while nothing live holds it; nothing is deleted. Returns the quarantine, or `undefined` for an empty `source`, and refuses with `DirectoryHeldErrorV1` otherwise. A path lookup never calls it.
++ * @see ../🧪️tests/🩹️repair/🟦️.ts */
++export function moveStrayContentV1(source:string,quarantine:string,ports:DirectoryRepairPortsV1={openers:directoryOpenersV1,alive:aliveV1}):string|undefined{
++ if(readdirSync(source).length===0)return undefined;
++ const partition=dirname(source),lock=join(dirname(partition),"."+basename(partition)+L.suffix);
++ const moved=underRepairLockV1(lock,()=>{
++  const real=realpathSync(source),names=readdirSync(source),verdict=decideDirectoryMoveV1({entries:names.length,locked:false,openers:ports.openers(real),...directoryClaimsV1(real)},ports.alive);
++  if(verdict.verdict==="held")throw new DirectoryHeldErrorV1(source,verdict.reason,verdict.pid);
++  if(verdict.verdict==="empty")return undefined;
++  mkdirSync(quarantine);for(const name of names)renameSync(join(source,name),join(quarantine,name));
++  return quarantine;
++ });
++ if(moved===undefined)throw new DirectoryHeldErrorV1(source,"repair-running");
++ return moved.value;
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🧬️schema/🔣️.json
+@@ -0,0 +1,51 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "definitions": {
++  "Lock": {
++   "const": {
++    "suffix": ".repair.sqlite"
++   }
++  },
++  "Records": {
++   "const": {
++    "ticketDirectorySuffix": ".queue",
++    "ticket": "^[0-9a-z]+-([0-9a-z]+)-",
++    "recordSuffix": ".json",
++    "maximumRecordBytes": 65536
++   }
++  },
++  "Probe": {
++   "const": {
++    "program": "/usr/sbin/lsof",
++    "arguments": [
++     "-n",
++     "-P",
++     "-F",
++     "pn"
++    ],
++    "timeoutMilliseconds": 60000,
++    "maximumOutputBytes": 268435456
++   }
++  },
++  "Texts": {
++   "const": {
++    "en": {
++     "held": "{directory} stays where it is, nothing was moved: {reason} Work goes on in the existing directory; stop what uses it and run the command again to repair it.",
++     "repair-running": "another repair holds its lock.",
++     "open-file": "a process has a file open or works in it (process {pid}).",
++     "live-lease": "a live process waits in a lease queue in it (process {pid}).",
++     "live-grant": "a record in it names a live process (process {pid}).",
++     "cannot-tell": "this machine cannot tell which files are open."
++    },
++    "de": {
++     "held": "{directory} bleibt, wo es ist, nichts wurde verschoben: {reason} Die Arbeit läuft im vorhandenen Verzeichnis weiter; beenden Sie, was es benutzt, und führen Sie den Befehl erneut aus, um es zu reparieren.",
++     "repair-running": "eine andere Reparatur hält ihre Sperre.",
++     "open-file": "ein Prozess hat darin eine Datei offen oder arbeitet darin (Prozess {pid}).",
++     "live-lease": "ein laufender Prozess wartet darin in einer Lease-Warteschlange (Prozess {pid}).",
++     "live-grant": "ein Eintrag darin nennt einen laufenden Prozess (Prozess {pid}).",
++     "cannot-tell": "diese Maschine kann nicht feststellen, welche Dateien offen sind."
++    }
++   }
++  }
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🩹️repair/🔣️.json
+@@ -0,0 +1,140 @@
++{
++ "decisions": [
++  {
++   "id": "empty",
++   "facts": {
++    "entries": 0,
++    "locked": false,
++    "openers": [],
++    "tickets": [],
++    "records": []
++   },
++   "alive": [],
++   "expect": {
++    "verdict": "empty"
++   }
++  },
++  {
++   "id": "foreign-leftovers",
++   "facts": {
++    "entries": 2,
++    "locked": false,
++    "openers": [],
++    "tickets": [],
++    "records": []
++   },
++   "alive": [],
++   "expect": {
++    "verdict": "move"
++   }
++  },
++  {
++   "id": "live-lease-held-open",
++   "facts": {
++    "entries": 1,
++    "locked": false,
++    "openers": [
++     41
++    ],
++    "tickets": [],
++    "records": []
++   },
++   "alive": [
++    41
++   ],
++   "expect": {
++    "verdict": "held",
++    "reason": "open-file",
++    "pid": 41
++   }
++  },
++  {
++   "id": "live-lease-waiting",
++   "facts": {
++    "entries": 1,
++    "locked": false,
++    "openers": [],
++    "tickets": [
++     41
++    ],
++    "records": []
++   },
++   "alive": [
++    41
++   ],
++   "expect": {
++    "verdict": "held",
++    "reason": "live-lease",
++    "pid": 41
++   }
++  },
++  {
++   "id": "live-grant",
++   "facts": {
++    "entries": 1,
++    "locked": false,
++    "openers": [],
++    "tickets": [],
++    "records": [
++     42
++    ]
++   },
++   "alive": [
++    42
++   ],
++   "expect": {
++    "verdict": "held",
++    "reason": "live-grant",
++    "pid": 42
++   }
++  },
++  {
++   "id": "lease-of-a-dead-process",
++   "facts": {
++    "entries": 1,
++    "locked": false,
++    "openers": [],
++    "tickets": [
++     43
++    ],
++    "records": [
++     43
++    ]
++   },
++   "alive": [],
++   "expect": {
++    "verdict": "move"
++   }
++  },
++  {
++   "id": "two-processes-at-once",
++   "facts": {
++    "entries": 1,
++    "locked": true,
++    "openers": [],
++    "tickets": [],
++    "records": []
++   },
++   "alive": [],
++   "expect": {
++    "verdict": "held",
++    "reason": "repair-running"
++   }
++  },
++  {
++   "id": "open-files-unknown",
++   "facts": {
++    "entries": 1,
++    "locked": false,
++    "openers": null,
++    "tickets": [],
++    "records": []
++   },
++   "alive": [],
++   "expect": {
++    "verdict": "held",
++    "reason": "cannot-tell"
++   }
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🩹️repair/🐍️.py
+@@ -0,0 +1,31 @@
++#!/usr/bin/env python3
++"""🐍️ Second implementation of the decision whether a repair may move the content of a directory."""
++
++import json
++from pathlib import Path
++
++
++def decide(facts, alive):
++    """🧮️ Only content nobody holds moves."""
++    if facts["entries"] == 0:
++        return {"verdict": "empty"}
++    if facts["locked"]:
++        return {"verdict": "held", "reason": "repair-running"}
++    if facts["openers"] is None:
++        return {"verdict": "held", "reason": "cannot-tell"}
++    claims = [("open-file", pid) for pid in facts["openers"]]
++    claims += [("live-lease", pid) for pid in facts["tickets"] if pid in alive]
++    claims += [("live-grant", pid) for pid in facts["records"] if pid in alive]
++    return {"verdict": "held", "reason": claims[0][0], "pid": claims[0][1]} if claims else {"verdict": "move"}
++
++
++def main():
++    """🚀️ Checks every shared decision case."""
++    cases = json.loads(Path(__file__).with_name("🔣️.json").read_text(encoding="utf-8"))["decisions"]
++    for case in cases:
++        assert decide(case["facts"], set(case["alive"])) == case["expect"], case["id"]
++    print(f"ok {len(cases)}")
++
++
++if __name__ == "__main__":
++    main()
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🩹️repair/🟦️.ts
+@@ -0,0 +1,49 @@
++/** 🩹️ Contract: a repair moves only content nobody holds, under an exclusive lock, and names why it refuses in both languages.
++ * @see ../../🩹️repair/🟦️.ts
++ * @see ./🔣️.json */
++import {expect,test} from "bun:test";
++import {spawn,spawnSync,type ChildProcess} from "node:child_process";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {decideDirectoryMoveV1,DirectoryHeldErrorV1,moveStrayContentV1} from "../../🩹️repair/🟦️.ts";
++import cases from "./🔣️.json";
++
++const world=()=>{const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-repair-")),source=join(root,"b","r","m");mkdirSync(source,{recursive:true});return {root,source,quarantine:join(root,"b","r-stranded-1"),drop:()=>rmSync(root,{recursive:true,force:true})};};
++const refusal=(work:()=>unknown):DirectoryHeldErrorV1=>{try{work();}catch(error){expect(error).toBeInstanceOf(DirectoryHeldErrorV1);return error as DirectoryHeldErrorV1;}throw Error("the repair did not refuse");};
++const holder=async(script:string,argument:string,cwd?:string):Promise<ChildProcess>=>{const child=spawn(process.execPath,["-e",script+';console.log("held");setInterval(()=>{},1000)',argument],{stdio:["ignore","pipe","inherit"],...cwd===undefined?{}:{cwd}});await new Promise((done,fail)=>{child.once("error",fail);child.stdout!.once("data",done);});return child;};
++const stop=async(child:ChildProcess)=>{const gone=new Promise(done=>child.once("exit",done));child.kill("SIGKILL");await gone;};
++
++test("every shared decision case",()=>{for(const row of cases.decisions)expect(decideDirectoryMoveV1(row.facts,pid=>row.alive.includes(pid)),row.id).toEqual(row.expect as never);});
++
++test("an empty directory is left as it is",()=>{const at=world();try{expect(moveStrayContentV1(at.source,at.quarantine)).toBeUndefined();expect(existsSync(at.quarantine)).toBe(false);}finally{at.drop();}});
++
++test("foreign leftovers move whole into the quarantine",()=>{const at=world();try{mkdirSync(join(at.source,"cargo"));writeFileSync(join(at.source,"cargo","left"),"over");expect(moveStrayContentV1(at.source,at.quarantine)).toBe(at.quarantine);expect(readdirSync(at.source)).toEqual([]);expect(existsSync(join(at.quarantine,"cargo","left"))).toBe(true);}finally{at.drop();}},120_000);
++
++test("a live lease keeps the directory, and the same lease of the dead process does not",async()=>{
++ const at=world(),database=join(at.source,"held.sqlite");let child:ChildProcess|undefined;
++ try{
++  child=await holder('const {Database}=require("bun:sqlite");const held=new Database(process.argv[1]);held.exec("BEGIN EXCLUSIVE");globalThis.held=held',database);
++  mkdirSync(join(at.source,"x.queue"));writeFileSync(join(at.source,"x.queue","00000001-"+child.pid!.toString(36)+"-owner"),"");
++  const refused=refusal(()=>moveStrayContentV1(at.source,at.quarantine));
++  expect(["open-file","live-lease"]).toContain(refused.reason);expect(refused.pid).toBe(child.pid!);expect(refused.en).toContain("nothing was moved");expect(refused.de).toContain("nichts wurde verschoben");
++  expect(existsSync(database)).toBe(true);expect(existsSync(at.quarantine)).toBe(false);
++  await stop(child);child=undefined;
++  expect(moveStrayContentV1(at.source,at.quarantine)).toBe(at.quarantine);
++ }finally{if(child)await stop(child);at.drop();}
++},180_000);
++
++test("a process that only works in the directory keeps it",async()=>{
++ const at=world(),inside=join(at.source,"work");mkdirSync(inside);const child=await holder("0","",inside);
++ try{if(process.platform!=="win32")expect(refusal(()=>moveStrayContentV1(at.source,at.quarantine)).reason).toBe("open-file");}finally{await stop(child);at.drop();}
++},120_000);
++
++test("of two processes at once only the one with the lock repairs",async()=>{
++ const at=world();writeFileSync(join(at.source,"left"),"over");
++ const child=await holder('const {Database}=require("bun:sqlite");const held=new Database(process.argv[1],{create:true});held.exec("BEGIN EXCLUSIVE");globalThis.held=held',join(at.root,"b",".r.repair.sqlite"));
++ try{expect(refusal(()=>moveStrayContentV1(at.source,at.quarantine)).reason).toBe("repair-running");expect(existsSync(join(at.source,"left"))).toBe(true);}
++ finally{await stop(child);}
++ try{expect(moveStrayContentV1(at.source,at.quarantine)).toBe(at.quarantine);}finally{at.drop();}
++},120_000);
++
++test("the Python implementation agrees on every shared case",()=>{const run=spawnSync(process.platform==="win32"?"python":"python3",["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);expect(run.stdout.trim()).toBe("ok "+cases.decisions.length);});

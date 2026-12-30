@@ -51,4 +51,4 @@ mkdirSync(join(candidate, ".git"), { recursive: true });
 writeFileSync(join(candidate, "CNAME"), "cad.semio-tech.com\n");
 await run(["repo", join(osDev, "📜️script.ts"), "static-site", "cad", stage, candidate], "CAD private Pages packaging");
 await run(["repo", "tools", "exec", "--light", "python", "--", "-I", join(here, "verify-cad-native-site.py"), candidate,
-  "--core", join(instance, "modules/📐️cad/semio_hub_cad_component.core.wasm")], "CAD private file verification");
+  "--modules", join(instance, "modules")], "CAD private file verification");

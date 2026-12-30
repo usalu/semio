@@ -2,6 +2,7 @@
  * @see ../../📦️packages/🟦️typescript/📚️app/🟦️.tsx */
 import { fireEvent, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { UI_MOBILE_MEDIA_QUERY } from "@semio-tech/ui-react/chrome";
 import { memoryStorage } from "../../🔨️modules/💾️persistence/🟦️.ts";
 import { bundledCatalog, type CatalogSource } from "../../🔨️modules/📚️catalog/🟦️.ts";
 import { mountArchive } from "@teaching/staffage-react/app";
@@ -64,7 +65,7 @@ it("warms playground code without mounting a pane, then opens the playground fro
 it("shows bundled category titles on the phone without loading the manifest until intent", async () => {
   const previous = window.location.href;
   window.history.replaceState(null, "", "#/");
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === UI_MOBILE_MEDIA_QUERY, media: query, addEventListener() {}, removeEventListener() {} }));
   const manifest = vi.spyOn(bundledCatalog, "manifest");
   const root = document.createElement("div");
   document.body.append(root);
@@ -83,7 +84,7 @@ it("shows bundled category titles on the phone without loading the manifest unti
 it("uses only a custom catalog's loaded categories on the phone", async () => {
   const previous = window.location.href;
   window.history.replaceState(null, "", "#/");
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(max-width: 767px)", media: query, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === UI_MOBILE_MEDIA_QUERY, media: query, addEventListener() {}, removeEventListener() {} }));
   let finish!: (value: Awaited<ReturnType<CatalogSource["manifest"]>>) => void;
   const pending = new Promise<Awaited<ReturnType<CatalogSource["manifest"]>>>((resolve) => { finish = resolve; });
   const actual = await bundledCatalog.manifest();

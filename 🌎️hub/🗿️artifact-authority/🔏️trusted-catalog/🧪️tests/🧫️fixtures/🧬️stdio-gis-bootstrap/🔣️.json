@@ -50,7 +50,7 @@
           "provenanceSha256": "4444444444444444444444444444444444444444444444444444444444444444"
         },
         "executionProtocol": {
-          "appChannelVersion": 26
+          "appChannelVersion": 29
         },
         "browserActor": {
           "kind": "closed-browser-actor",
@@ -99,7 +99,7 @@
           "provenanceSha256": "4444444444444444444444444444444444444444444444444444444444444444"
         },
         "executionProtocol": {
-          "appChannelVersion": 26
+          "appChannelVersion": 29
         },
         "browserActor": {
           "kind": "none"
@@ -110,7 +110,7 @@
           "sha256": "3636363636363636363636363636363636363636363636363636363636363636",
           "blake3": "3737373737373737373737373737373737373737373737373737373737373737"
         },
-        "codecCount": 35,
+        "codecCount": 1,
         "targetCount": 0
       },
       {
@@ -142,7 +142,7 @@
           "provenanceSha256": "4444444444444444444444444444444444444444444444444444444444444444"
         },
         "executionProtocol": {
-          "appChannelVersion": 26
+          "appChannelVersion": 29
         },
         "browserActor": {
           "kind": "none"
@@ -153,7 +153,7 @@
           "sha256": "5454545454545454545454545454545454545454545454545454545454545454",
           "blake3": "5555555555555555555555555555555555555555555555555555555555555555"
         },
-        "codecCount": 0,
+        "codecCount": 4,
         "targetCount": 0
       }
     ],
@@ -180,10 +180,11 @@
         }
       }
     ],
-    "generationId": "7c7fb749900ffede47c3c1857635504b0791881d71735546a0f97f0b1bba1c2b"
+    "generationId": "535dc3c1a69dc75b637ac0d1b99faa98557e6397c53362575310cfee94164745"
   },
   "sources": {
     "stdioReceipts": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories.json",
+    "textReceipts": "🌎️hub/🧩️compositions/🗄️stdio/🔌️plugin/📇️catalog/📜️native-codec-factories-text.json",
     "gisReceipts": "🌎️hub/🧩️compositions/🌍️gis/📇️native-codecs/🔣️.json"
   },
   "limits": {
@@ -192,7 +193,7 @@
     "componentBytes": 1073741824,
     "ioChunkBytes": 65536,
     "packageCount": 3,
-    "codecCount": 37,
+    "codecCount": 7,
     "openTargetCount": 1
   },
   "framing": {
@@ -396,12 +397,12 @@
         "accepted": false
       }
     ],
-    "initialGenerationId": "7c7fb749900ffede47c3c1857635504b0791881d71735546a0f97f0b1bba1c2b",
+    "initialGenerationId": "535dc3c1a69dc75b637ac0d1b99faa98557e6397c53362575310cfee94164745",
     "failedCandidateGenerationId": "f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1",
-    "currentAfterFailedCandidate": "7c7fb749900ffede47c3c1857635504b0791881d71735546a0f97f0b1bba1c2b",
+    "currentAfterFailedCandidate": "535dc3c1a69dc75b637ac0d1b99faa98557e6397c53362575310cfee94164745",
     "nextGenerationId": "3434343434343434343434343434343434343434343434343434343434343434",
     "stalePlan": {
-      "issuedGenerationId": "7c7fb749900ffede47c3c1857635504b0791881d71735546a0f97f0b1bba1c2b",
+      "issuedGenerationId": "535dc3c1a69dc75b637ac0d1b99faa98557e6397c53362575310cfee94164745",
       "observedGenerationId": "3434343434343434343434343434343434343434343434343434343434343434",
       "expected": "stale"
     },

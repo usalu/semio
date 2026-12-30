@@ -1,13 +1,6 @@
-/** 🖥️ TypeScript twin of the Rust shell-state SSOT (`🦀️.rs`): the same `ShellState` +
- * `ShellCommand` + `ShellEvent` + `ShellError` vocabulary (re-exported from the owned-schema mirror at
- * `./🤖️generated/🟦️.js`) plus an independent `reduce()` implementation with the same
- * semantics. This file is NOT generated — it is hand-written to the same contract the Rust
- * `reduce` implements, and the parity fixtures under `🧰️framework/🛍️products/💻️os/🔨️modules/🖥️shell/🧪️tests/🧫️fixtures/*.json` are what keeps the two
- * honest: `component.rs`'s `fixtures_produce_expected_output` test re-derives every fixture
- * against the Rust reducer, and this file's own vitest suite (below) re-derives the same fixtures
- * against THIS reducer. A divergence between the two implementations shows up as a fixture
- * mismatch on exactly one side. The reducer lives in the framework so every renderer reaches it through the SDK entry
- * `@semio-tech/framework/shell`; the Rust crate, the schema module and the fixtures stay with the OS shell module.
+/** 🖥️ The shell reducer shares the OS wire schema and fixtures with Rust.
+ * App tools and staged commands survive window switches. Each window owns its utility and staged actions.
+ * Both reducer suites replay the same transitions, including explicit clears and repeated choices.
  *
  * The types come from the OS shell module's `🧬️schema` — `🔣️.json` (draft-07) is the language-neutral authority, its
  * Rust registry renders `./🤖️generated/🟦️.ts`, and the schema module's `🟦️.ts` adds a `parse<ExportId>()`
@@ -16,7 +9,7 @@
  * `repo run @semio-tech/framework-os-shell-rs:schema-check`.
  */
 export type * from "./🤖️generated/🟦️.js";
-import type { Anchor, ByAnchor, Conflict, DialogState, ExtraWindowInstance, LoadedPlugin, ShellCommand, ShellError, ShellEvent, ShellState } from "./🤖️generated/🟦️.js";
+import type { Anchor, ByAnchor, Conflict, DialogState, LoadedPlugin, ShellCommand, ShellError, ShellEvent, ShellState } from "./🤖️generated/🟦️.js";
 
 //#region 🛰️CapabilityIds
 /** 🛰️ `ShellCommand["type"]` → `ShellCapability.id`. Must stay in lockstep with
@@ -192,11 +185,10 @@ export type ReduceResult = ReduceOk | ReduceErr;
 export function reduce(state: ShellState, command: ShellCommand, nowMs: number): ReduceResult {
   void nowMs;
   const next: ShellState = structuredClone(state);
-  const original: ShellState = structuredClone(state);
   const cmd: ShellCommand = structuredClone(command);
   const events: ShellEvent[] = [];
   try {
-    applyCommand(next, original, cmd, events);
+    applyCommand(next, state, cmd, events);
   } catch (error) {
     if (error instanceof Rejected) return { ok: false, error: error.shellError };
     throw error;
@@ -211,7 +203,20 @@ function byAnchorSet<T>(record: ByAnchor<T>, anchor: Anchor, value: T): void {
 }
 
 // eslint-disable-next-line complexity
-function applyCommand(next: ShellState, original: ShellState, command: ShellCommand, events: ShellEvent[]): void {
+function ownEntry<T>(map: Partial<Record<string, T>>, key: string): T | undefined {
+  return Object.hasOwn(map, key) ? map[key] : undefined;
+}
+
+function setEntry<T>(map: Partial<Record<string, T>>, key: string, value: T): T {
+  Object.defineProperty(map, key, { value, writable: true, enumerable: true, configurable: true });
+  return value;
+}
+
+function entryGroup<T>(map: Partial<Record<string, Record<string, T>>>, key: string): Record<string, T> {
+  return ownEntry(map, key) ?? setEntry(map, key, {});
+}
+
+function applyCommand(next: ShellState, original: Readonly<ShellState>, command: ShellCommand, events: ShellEvent[]): void {
   switch (command.type) {
     //#region 🔌️PluginRuntime
     case "registerLoadedPlugin": {
@@ -231,12 +236,12 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     }
     case "setPluginStatus": {
       requireNonEmpty(command.pluginId, "plugin_id");
-      next.pluginStatusById[command.pluginId] = command.status;
+      setEntry(next.pluginStatusById, command.pluginId, command.status);
       break;
     }
     case "setPluginSupervisorState": {
       requireNonEmpty(command.pluginId, "plugin_id");
-      next.pluginSupervisorById[command.pluginId] = command.state;
+      setEntry(next.pluginSupervisorById, command.pluginId, command.state);
       break;
     }
     case "setActiveSession": {
@@ -253,9 +258,9 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     case "setAppLabelOverride": {
       requireNonEmpty(command.appId, "app_id");
       requireNonEmpty(command.labelKey, "label_key");
-      const entry = (next.appLabelsOverlay[command.appId] ??= {});
+      const entry = entryGroup(next.appLabelsOverlay, command.appId);
       if (command.value !== null) {
-        entry[command.labelKey] = command.value;
+        setEntry(entry, command.labelKey, command.value);
       } else {
         delete entry[command.labelKey];
         if (Object.keys(entry).length === 0) delete next.appLabelsOverlay[command.appId];
@@ -267,27 +272,26 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     //#region 🎛️ActionRail
     case "setActionPaneFolded": {
       requireNonEmpty(command.windowId, "window_id");
-      next.actionPaneFoldedByWindow[command.windowId] = command.folded;
+      setEntry(next.actionPaneFoldedByWindow, command.windowId, command.folded);
       break;
     }
     case "setActionPaneExpanded": {
       requireNonEmpty(command.windowId, "window_id");
-      next.actionPaneExpandedByWindow[command.windowId] = command.actionId;
+      setEntry(next.actionPaneExpandedByWindow, command.windowId, command.actionId);
       break;
     }
     case "stageActionArg": {
       requireNonEmpty(command.windowId, "window_id");
       requireNonEmpty(command.actionId, "action_id");
       requireNonEmpty(command.argId, "arg_id");
-      const byAction = (next.stagedActionArgs[command.windowId] ??= {});
-      const byArg = (byAction[command.actionId] ??= {});
-      byArg[command.argId] = command.value;
+      const byAction = entryGroup(next.stagedActionArgs, command.windowId);
+      setEntry(entryGroup(byAction, command.actionId), command.argId, command.value);
       break;
     }
     case "resetActionArgs": {
       requireNonEmpty(command.windowId, "window_id");
       requireNonEmpty(command.actionId, "action_id");
-      const byAction = next.stagedActionArgs[command.windowId];
+      const byAction = ownEntry(next.stagedActionArgs, command.windowId);
       if (byAction) {
         delete byAction[command.actionId];
         if (Object.keys(byAction).length === 0) delete next.stagedActionArgs[command.windowId];
@@ -296,25 +300,18 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     }
     case "setActiveUtility": {
       requireNonEmpty(command.windowId, "window_id");
-      next.activeUtilityByWindow[command.windowId] = command.utilityId;
-      if (command.utilityId !== null && next.activeWindowId === command.windowId && next.activeToolId !== null) {
-        const previous = next.activeToolId;
-        next.activeToolId = null;
-        events.push({ type: "activeToolChanged", previous, current: null });
+      const previous = ownEntry(next.activeUtilityByWindow, command.windowId);
+      if (previous !== command.utilityId) {
+        setEntry(next.activeUtilityByWindow, command.windowId, command.utilityId);
+        events.push({ type: "activeUtilityChanged", windowId: command.windowId, previous: previous ?? null, current: command.utilityId });
       }
       break;
     }
     case "setActiveTool": {
-      next.activeToolId = command.toolId;
-      if (command.toolId !== null && next.activeWindowId !== null) {
-        const windowId = next.activeWindowId;
-        if (Object.prototype.hasOwnProperty.call(next.activeUtilityByWindow, windowId)) {
-          const previous = next.activeUtilityByWindow[windowId];
-          if (previous !== null && previous !== undefined) {
-            next.activeUtilityByWindow[windowId] = null;
-            events.push({ type: "activeUtilityChanged", windowId, previous, current: null });
-          }
-        }
+      const previous = next.activeToolId;
+      if (previous !== command.toolId) {
+        next.activeToolId = command.toolId;
+        events.push({ type: "activeToolChanged", previous, current: command.toolId });
       }
       break;
     }
@@ -328,8 +325,7 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     case "stageCommandArg": {
       requireNonEmpty(command.commandId, "command_id");
       requireNonEmpty(command.argId, "arg_id");
-      const byArg = (next.stagedCommandArgs[command.commandId] ??= {});
-      byArg[command.argId] = command.value;
+      setEntry(entryGroup(next.stagedCommandArgs, command.commandId), command.argId, command.value);
       break;
     }
     case "resetCommandArgs": {
@@ -359,13 +355,13 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     }
     case "setPanelPathMemory": {
       requireNonEmpty(command.panelKey, "panel_key");
-      if (command.path !== null) next.panelPathMemory[command.panelKey] = command.path;
+      if (command.path !== null) setEntry(next.panelPathMemory, command.panelKey, command.path);
       else delete next.panelPathMemory[command.panelKey];
       break;
     }
     case "setTreeOpenState": {
       requireNonEmpty(command.treeId, "tree_id");
-      next.treeOpenStates[command.treeId] = command.open;
+      setEntry(next.treeOpenStates, command.treeId, command.open);
       break;
     }
     case "hydrateDockUi": {
@@ -402,26 +398,31 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     }
     case "setExtraWindows": {
       next.extraWindows = command.windows;
-      if (next.activeWindowId !== null) {
-        const active = next.activeWindowId;
-        const wasExtra = original.extraWindows.some((w: ExtraWindowInstance) => w.windowId === active);
-        const stillPresent = next.extraWindows.some((w: ExtraWindowInstance) => w.windowId === active);
-        if (wasExtra && !stillPresent) {
-          const fallback=next.extraWindows.at(-1)?.windowId??null;
+      const live = new Set(command.windows.map(window => window.windowId));
+      for (const { windowId } of original.extraWindows) {
+        if (live.has(windowId)) continue;
+        delete next.actionPaneFoldedByWindow[windowId];
+        delete next.actionPaneExpandedByWindow[windowId];
+        delete next.stagedActionArgs[windowId];
+        delete next.activeUtilityByWindow[windowId];
+        delete next.windowTitlesById[windowId];
+        delete next.windowIconsById[windowId];
+        if (next.activeWindowId === windowId) {
+          const fallback = next.extraWindows.at(-1)?.windowId ?? null;
           next.activeWindowId = fallback;
-          events.push({ type: "windowFocusChanged", previous: active, current: fallback });
+          events.push({ type: "windowFocusChanged", previous: windowId, current: fallback });
         }
       }
       break;
     }
     case "setWindowTitle": {
       requireNonEmpty(command.windowId, "window_id");
-      next.windowTitlesById[command.windowId] = command.title;
+      setEntry(next.windowTitlesById, command.windowId, command.title);
       break;
     }
     case "setWindowIcon": {
       requireNonEmpty(command.windowId, "window_id");
-      next.windowIconsById[command.windowId] = command.icon;
+      setEntry(next.windowIconsById, command.windowId, command.icon);
       break;
     }
     //#endregion 🗂️PanelLayout
@@ -567,7 +568,7 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     }
     case "setDocumentSyncStatus": {
       requireNonEmpty(command.documentId, "document_id");
-      next.syncStatusByDocument[command.documentId] = command.status;
+      setEntry(next.syncStatusByDocument, command.documentId, command.status);
       break;
     }
     //#endregion 🔄️Sync
@@ -575,7 +576,7 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     //#region 💡️InferencePort
     case "setDocumentInferencePort": {
       requireNonEmpty(command.documentId, "document_id");
-      next.inferencePortByDocument[command.documentId] = command.port;
+      setEntry(next.inferencePortByDocument, command.documentId, command.port);
       break;
     }
     case "clearDocumentInferencePort": {
@@ -621,7 +622,7 @@ function applyCommand(next: ShellState, original: ShellState, command: ShellComm
     }
     case "setOpeningPreference": {
       requireNonEmpty(command.role, "role");
-      if (command.dialectId !== null) next.openingPreferences[command.role] = command.dialectId;
+      if (command.dialectId !== null) setEntry(next.openingPreferences, command.role, command.dialectId);
       else delete next.openingPreferences[command.role];
       break;
     }

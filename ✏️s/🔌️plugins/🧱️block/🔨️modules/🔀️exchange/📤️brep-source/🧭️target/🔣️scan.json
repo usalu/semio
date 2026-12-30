@@ -1,0 +1,141 @@
+{
+  "cases": [
+    {
+      "target": "unique",
+      "rows": [
+        "absent",
+        "available",
+        "damaged"
+      ],
+      "expected": "export:1"
+    },
+    {
+      "target": "unique",
+      "rows": [
+        "damaged",
+        "absent"
+      ],
+      "expected": "damaged"
+    },
+    {
+      "target": "unique",
+      "rows": [
+        "available",
+        "available"
+      ],
+      "expected": "choose"
+    },
+    {
+      "target": "unique",
+      "rows": [
+        "absent",
+        "absent"
+      ],
+      "expected": "none"
+    },
+    {
+      "target": "second",
+      "rows": [
+        "available",
+        "damaged"
+      ],
+      "expected": "export:1"
+    },
+    {
+      "target": "missing",
+      "rows": [
+        "available",
+        "available"
+      ],
+      "expected": "missing"
+    },
+    {
+      "target": "choose",
+      "rows": [
+        "available"
+      ],
+      "expected": "choose"
+    }
+  ],
+  "mixedOriginals": {
+    "sourceId": "Panel",
+    "rows": [
+      {
+        "id": "inline",
+        "storage": "inline",
+        "pack": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "id": "retained",
+        "storage": "retained",
+        "pack": [
+          4,
+          5,
+          6
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "target": "unique",
+        "expected": "choose",
+        "probes": [
+          2,
+          2
+        ]
+      },
+      {
+        "target": "inline",
+        "expected": "export:0",
+        "probes": [
+          0,
+          0
+        ]
+      },
+      {
+        "target": "retained",
+        "expected": "export:1",
+        "probes": [
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "refusals": [
+    {
+      "reason": "choose",
+      "code": "block.brep.choose-representation",
+      "en": "Select one representation with an original Semio BRep source to export.",
+      "de": "Wähle zum Export eine Darstellung mit einer ursprünglichen Semio-BRep-Quelle."
+    },
+    {
+      "reason": "damaged",
+      "code": "block.brep.invalid-source",
+      "en": "The embedded Semio BRep source is invalid.",
+      "de": "Die eingebettete Semio-BRep-Quelle ist beschädigt."
+    },
+    {
+      "reason": "missing",
+      "code": "block.brep.representation-missing",
+      "en": "The selected representation is missing. Select a representation to export.",
+      "de": "Die gewählte Darstellung fehlt. Wähle eine Darstellung zum Export aus."
+    },
+    {
+      "reason": "selectedAbsent",
+      "code": "block.brep.representation-source-missing",
+      "en": "The selected representation has no original Semio BRep source.",
+      "de": "Die gewählte Darstellung enthält keine ursprüngliche Semio-BRep-Quelle."
+    },
+    {
+      "reason": "absent",
+      "code": "block.brep.source-missing",
+      "en": "This block contains no original Semio BRep source.",
+      "de": "Dieser Block enthält keine ursprüngliche Semio-BRep-Quelle."
+    }
+  ]
+}

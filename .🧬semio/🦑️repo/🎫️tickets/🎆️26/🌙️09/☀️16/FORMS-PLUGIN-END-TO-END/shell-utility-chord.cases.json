@@ -1,0 +1,162 @@
+[
+  {
+    "id": "arm",
+    "kinds": [
+      {
+        "id": "editor",
+        "utilities": [
+          "select"
+        ]
+      }
+    ],
+    "mounted": [
+      {
+        "id": "left",
+        "windowKindId": "editor"
+      }
+    ],
+    "windowId": "left",
+    "utilityId": "select",
+    "armed": [],
+    "expected": {
+      "kind": "arm",
+      "windowId": "left"
+    }
+  },
+  {
+    "id": "keep armed",
+    "kinds": [
+      {
+        "id": "editor",
+        "utilities": [
+          "select"
+        ]
+      }
+    ],
+    "mounted": [
+      {
+        "id": "left",
+        "windowKindId": "editor"
+      }
+    ],
+    "windowId": "left",
+    "utilityId": "select",
+    "armed": [
+      "left"
+    ],
+    "expected": {
+      "kind": "keep",
+      "windowId": "left"
+    }
+  },
+  {
+    "id": "keep target scope",
+    "kinds": [
+      {
+        "id": "editor",
+        "utilities": [
+          "select"
+        ]
+      },
+      {
+        "id": "preview"
+      }
+    ],
+    "mounted": [
+      {
+        "id": "left",
+        "windowKindId": "editor"
+      },
+      {
+        "id": "right",
+        "windowKindId": "preview"
+      }
+    ],
+    "windowId": "right",
+    "utilityId": "select",
+    "armed": [
+      "left"
+    ],
+    "expected": {
+      "kind": "unowned"
+    }
+  },
+  {
+    "id": "closed window",
+    "kinds": [
+      {
+        "id": "editor",
+        "utilities": [
+          "select"
+        ]
+      }
+    ],
+    "mounted": [
+      {
+        "id": "left",
+        "windowKindId": "editor"
+      }
+    ],
+    "windowId": "right",
+    "utilityId": "select",
+    "armed": [
+      "right"
+    ],
+    "expected": {
+      "kind": "unowned"
+    }
+  },
+  {
+    "id": "no target window",
+    "kinds": [
+      {
+        "id": "editor",
+        "utilities": [
+          "select"
+        ]
+      }
+    ],
+    "mounted": [
+      {
+        "id": "left",
+        "windowKindId": "editor"
+      }
+    ],
+    "windowId": null,
+    "utilityId": "select",
+    "armed": [],
+    "expected": {
+      "kind": "unowned"
+    }
+  },
+  {
+    "id": "another instance already armed",
+    "kinds": [
+      {
+        "id": "editor",
+        "utilities": [
+          "select"
+        ]
+      }
+    ],
+    "mounted": [
+      {
+        "id": "left",
+        "windowKindId": "editor"
+      },
+      {
+        "id": "right",
+        "windowKindId": "editor"
+      }
+    ],
+    "windowId": "right",
+    "utilityId": "select",
+    "armed": [
+      "left"
+    ],
+    "expected": {
+      "kind": "arm",
+      "windowId": "right"
+    }
+  }
+]

@@ -1,0 +1,5 @@
+# Spatial setup progress and custody
+
+`SpatialNesterPreparation::progress` previously counted omitted warm-order and lane-replay work as completed. Its total now shrinks when pruning resolves those omissions; each funded `step` reports one actual completed unit, and the estimate reaches the final count. The real-engine `spatial-fill-reservations-check.py` exercises fixed, duplicated and pruned warm placements one credit at a time, verifies the estimate and preserves independent fixture checks and the source guard. It failed before the change and passed afterwards.
+
+The idle Fill host captures a source snapshot and its packing-source guard, but `SpatialFillRunJob::rebind` synchronously discards its work. `prepare_retained` also compiles and clones the problem synchronously. A retained model cursor would introduce potentially large unfinished ownership into that unfunded rebind and cancellation path. Model allocation retirement, bounded snapshot/mesh capture and preparation installation are still needed before the host can safely advance that cursor. This change does not claim that setup or cancellation is fully bounded.

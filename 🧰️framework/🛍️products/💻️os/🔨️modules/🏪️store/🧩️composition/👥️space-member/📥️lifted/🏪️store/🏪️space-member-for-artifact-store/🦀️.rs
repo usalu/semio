@@ -70,9 +70,9 @@ where
     }
 
     fn archive_byte_references_for_read(&self, read: &ErasedSnapshotRead, output: &mut [semio_os_spr::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
-        if !read.belongs_to(&self.owners.snapshot_read_leases) { return None; }
+        if !read.belongs_to(&self.owners.snapshot_read_leases) || !read.commit_authority_matches(self.generation(), self.content_revision()) { return None; }
         let count = read.get::<P>()?.archive_byte_references(output, admit)?;
-        (count <= output.len()).then_some(count)
+        (count <= output.len() && read.commit_authority_matches(self.generation(), self.content_revision())).then_some(count)
     }
 
     fn child_restore_projection(&self) -> Result<ChildRestoreProjection<'_>, ChildRestoreProjectionError> {

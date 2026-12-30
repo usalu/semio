@@ -81,3 +81,34 @@ test("rejected start and registry retirement cannot certify the child hold",asyn
 test("unobserved operations drain internally without emitting renderer completion",async()=>{
  for(const order of holdFixture.orders){const barrier=new ActorMutationBarrierV1(8),root=barrier.admit()!,childHold=root.hold(),registry=new OperationCompletionRegistry(),child={},ack={};registry.started(child,owner,started,childHold,false);root.finish(true);const pause=barrier.pause()!,wait=pause.wait(new AbortController().signal);let ready=false;void wait.then(v=>{ready=v});expect(registry.observe(child,token,ack,"original fault")).toBe(false);if(order[0]==="guest-ack")expect(registry.confirm(child,ack)).toBeUndefined();else expect(registry.markPosted(child,reply)).toBeUndefined();await Promise.resolve();expect(ready).toBe(false);if(order[0]==="guest-ack")expect(registry.markPosted(child,reply)).toBeUndefined();else expect(registry.confirm(child,ack)).toBeUndefined();expect(await Promise.race([wait,new Promise(resolve=>setTimeout(()=>resolve("pending"),100))])).toBe(true);pause.release();}
 });
+
+test("document reads use the issued operation and are revoked when its terminal page is observed", () => {
+  const registry = new OperationCompletionRegistry();
+  const child = {};
+  expect(registry.captureDocumentRead(child, token.operation, token.generation)).toBeUndefined();
+  registry.started(child, owner, started);
+  expect(registry.captureDocumentRead({}, token.operation, token.generation)).toBeUndefined();
+  expect(registry.captureDocumentRead(child, token.operation, token.generation + 1n)).toBeUndefined();
+  const held = registry.captureDocumentRead(child, token.operation, token.generation);
+  expect(held?.owner).toEqual(owner);
+  expect(held?.active()).toBe(true);
+  expect(held?.signal.aborted).toBe(false);
+  registry.observe(child, token, {});
+  expect(held?.active()).toBe(false);
+  expect(held?.signal.aborted).toBe(true);
+  expect(registry.captureDocumentRead(child, token.operation, token.generation)).toBeUndefined();
+});
+
+test("rejected and retired operations cancel their current-document reads", () => {
+  for (const retire of [false, true]) {
+    const registry = new OperationCompletionRegistry();
+    const child = {};
+    registry.started(child, owner, started);
+    const held = registry.captureDocumentRead(child, token.operation, token.generation);
+    expect(held?.active()).toBe(true);
+    if (retire) registry.close();
+    else registry.markPosted(child, { ...reply, outcome: "rejected", started: undefined });
+    expect(held?.signal.aborted).toBe(true);
+    expect(held?.active()).toBe(false);
+  }
+});

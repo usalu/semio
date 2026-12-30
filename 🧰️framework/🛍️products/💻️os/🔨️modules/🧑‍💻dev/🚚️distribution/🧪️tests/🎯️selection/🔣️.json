@@ -78,11 +78,12 @@
     }
   ],
   "staticCases": [
-    {
-      "site": true
-    },
-    {
-      "site": false
-    }
+    { "site": true, "localBundle": false, "enabled": true },
+    { "localBundle": false, "enabled": false },
+    { "requested": "1", "localBundle": false, "enabled": true },
+    { "requested": "0", "localBundle": false, "enabled": false },
+    { "requested": "true", "localBundle": false, "enabled": false },
+    { "site": true, "requested": "0", "localBundle": false, "enabled": true },
+    { "site": true, "requested": "1", "localBundle": true, "enabled": false }
   ]
 }

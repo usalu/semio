@@ -1,0 +1,15 @@
+# Bid exchange in the native Tender editors
+
+The command palette in each of the nine editors offers review, apply and bid download for GAEB X84 and ÖNORM Angebots-LV, plus Export tender copy. Review opens a file and reports net, VAT, gross and the current bill's gross in a localized notice. Review does not stage a file. Apply opens a separate picker and checks the selected reply against the current bill. Use the same file if you want to apply the reviewed prices. A changed reply produces one document edit. Identical replies produce no edit. Invalid, foreign or oversized files cannot partially apply.
+
+To issue an invitation, choose GAEB X83 or ÖNORM Ausschreibungs-LV in Export tender copy. Both deliberately omit prices and VAT. When applying prices to an invitation, save the priced result as a separate Tendering copy or another supported priced format. An X83 invitation cannot store an offer. To submit an offer use the matching bid download command with the date and bidder details. GAEB requires a street, postal code and city. ONLV accepts a bidder number from 1 through 999.
+
+Copy export creates a new file from the shared document. It checks the destination projection by reopening the bytes and refuses changed fields. Keep source files separately for original attachments and unmodeled content. The native limit is 128 KiB per document or file. The browser has the detailed comparison, request archive, attachment workflow, Layout, PDF and workbook tools.
+
+## Evidence
+
+- All 32 host tests passed on macOS, including picker dispatch, seven-byte input chunks, no-op review, successful bid application, duplicate and foreign offers, malformed input, size limits, ten copy choices and descriptor freshness. The test observes the returned document mutation. It does not drive an installed desktop shell or its Undo button.
+- The [descriptor verifier](verify-native-profiles.py) found the seven commands in each of nine editors and checked file selection and bidder argument contracts. The development catalog matched the generated files, its receipt was current and none of the 74 workspace diagnostics named Tender.
+- [Browser verification](verify-host-bids.mjs) applied each host-generated reply to the unpriced bill and recovered the complete neutral fixture and bidder. [Independent XML and decimal checks](verify-host-bids.py) reproduced five prices, three VAT buckets and 28.94 gross in each reply. Run both from the plugin directory after generating files with TENDER_PROFILE_TEST_OUTPUT set to the ticket's generated profile-output folder.
+- Libxml2 validated the edited X80 through X83 files and X84 offer against the GAEB DA XML 3.4 publisher schemas. See [invitations](native-x83.md), [GAEB](native-gaeb-bids.md) and [ÖNORM](native-onorm-bids.md).
+- Strict TypeScript and 500 Node checks passed. The 12 output files from a fresh build matched the previously browser-tested Pages files byte for byte. The existing domain and README were kept. The installed repo MCP startup failed during command registration, so the ticket used a locally rebuilt MCP executable. The installed executable was left untouched.

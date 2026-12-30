@@ -11,3 +11,7 @@ Feature: Cached scene validation preserves every law
     Given a valid previously projected scene
     When finish introduces a duplicate entity or removes a referenced layer
     Then the scene reports the relevant global violation
+  Scenario: A cached fragment keeps its content violations
+    Given a sealed entity that breaks a content law
+    When the same projection is retried with the same cache key
+    Then both attempts report the violation

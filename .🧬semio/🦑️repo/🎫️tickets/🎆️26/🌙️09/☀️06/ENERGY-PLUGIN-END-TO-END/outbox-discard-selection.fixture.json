@@ -1,0 +1,83 @@
+{
+  "scope": {
+    "user": "alice",
+    "document": "drawing"
+  },
+  "notice": {
+    "writer": "writer-a",
+    "captured": [
+      1,
+      2
+    ]
+  },
+  "revert": {
+    "confirmedWriter": "writer-a",
+    "captured": [
+      1,
+      2,
+      4
+    ]
+  },
+  "rows": [
+    {
+      "sequence": 1,
+      "user": "alice",
+      "document": "drawing",
+      "writer": "writer-a",
+      "id": "lost"
+    },
+    {
+      "sequence": 2,
+      "user": "alice",
+      "document": "drawing",
+      "writer": "writer-a",
+      "id": "dependent"
+    },
+    {
+      "sequence": 3,
+      "user": "alice",
+      "document": "drawing",
+      "writer": "writer-b",
+      "id": "other-writer"
+    },
+    {
+      "sequence": 4,
+      "user": "alice",
+      "document": "drawing",
+      "writer": "writer-a",
+      "id": "newer-edit"
+    },
+    {
+      "sequence": 5,
+      "user": "alice",
+      "document": "other",
+      "writer": "writer-a",
+      "id": "other-doc"
+    },
+    {
+      "sequence": 6,
+      "user": "bob",
+      "document": "drawing",
+      "writer": "writer-a",
+      "id": "other-user"
+    }
+  ],
+  "expectedNotice": [
+    "other-writer",
+    "newer-edit",
+    "other-doc",
+    "other-user"
+  ],
+  "expectedRevert": [
+    "other-writer",
+    "other-doc",
+    "other-user"
+  ],
+  "afterCapture": {
+    "sequence": 7,
+    "user": "alice",
+    "document": "drawing",
+    "writer": "writer-a",
+    "id": "after-confirmation"
+  }
+}

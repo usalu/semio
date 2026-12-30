@@ -2,7 +2,10 @@
  * read as that, STL as Z-up millimetres and PLY as Z-up metres. Objects, groups and `solid`s become named nodes, `usemtl`
  * becomes named materials. Every step yields its progress from 0 to 1, so a caller can run it in slices and stop it.
  * @see https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html */
-import { triangulateFace, type FacePoint } from "../../../../../../../../../🔨️modules/📐️geometry/🔺️triangulation/🟦️.ts";
+import { BREP_ASSEMBLY_EXTENSION, brepAssemblyParts, validateBrepAssemblyOwnership } from "../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.ts";
+import { decodePayload } from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/📐️math/🧊️brep/🟦️.ts";
+import { GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION, MAX_BREP_SOURCE_BYTES, MAX_BREP_TOPOLOGY_BYTES, brepAttachmentIndex, brepAttachmentRangesOverlap, isBrepSourceCarrier } from "../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
+import { triangulateFaceSteps, type FacePoint, type FaceTriangles } from "../../../../../../../../../🔨️modules/📐️geometry/🔺️triangulation/🟦️.ts";
 
 export type ModelFormat = "glb" | "gltf" | "obj" | "stl" | "ply";
 const FORMATS: readonly ModelFormat[] = ["glb", "gltf", "obj", "stl", "ply"];
@@ -11,6 +14,8 @@ const STL_METRES_PER_UNIT = 0.001;
 const TRIANGLES = 4;
 const LINES = 1;
 const BATCH = 2_048;
+const SINGLE_TRIANGLE: FaceTriangles = [[0, 1, 2]];
+const GLB_BINARY_PREFIX_BYTES = 28;
 
 /** 🚫️ Why a file is not stored. */
 export class ModelFault extends Error {
@@ -80,16 +85,16 @@ function readJson(bytes: Uint8Array): Json {
   throw damaged();
 }
 
-function readGlb(bytes: Uint8Array): { document: Json; binary: number } {
+function readGlb(bytes: Uint8Array): { document: Json; binary: number; binaryOffset: number } {
   const word = (at: number): number => (at + 4 <= bytes.length ? view(bytes).getUint32(at, true) : -1);
   if (!starts(bytes, "glTF") || word(4) !== 2 || word(8) !== bytes.length || !starts(bytes, "JSON", 16)) throw damaged();
   const end = word(12) + 20;
   if (word(12) < 0 || end > bytes.length) throw damaged();
   const document = readJson(bytes.subarray(20, end));
-  if (end === bytes.length) return { document, binary: 0 };
+  if (end === bytes.length) return { document, binary: 0, binaryOffset: bytes.length };
   const binary = word(end);
   if (binary < 0 || !starts(bytes, "BIN\0", end + 4) || end + 8 + binary > bytes.length) throw damaged();
-  return { document, binary };
+  return { document, binary, binaryOffset: end + 8 };
 }
 
 const record = (value: unknown): Json => {
@@ -110,18 +115,21 @@ const number = (value: unknown, key: string): number => {
   if (typeof entry !== "number" || !Number.isSafeInteger(entry) || entry < 0) throw damaged();
   return entry;
 };
-const external = (uri: string): ModelFault => new ModelFault("external", [...uri].slice(0, 80).join(""));
+const external = (uri: string): ModelFault => new ModelFault("external", [...uri.slice(0, 160)].slice(0, 80).join(""));
 
-function dataUri(uri: string): { media: string; bytes: Uint8Array } {
+function* dataUri(uri: string, mime?: string): Steps<{ media: string; bytes: Uint8Array }> {
   if (!uri.startsWith("data:")) throw external(uri);
   const at = uri.indexOf(";base64,");
   if (at < 0) throw damaged();
   const data = uri.slice(at + 8);
-  if (data.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(data)) throw damaged();
+  if (data.length % 4 !== 0) throw damaged();
   const bytes = new Uint8Array((data.length / 4) * 3 - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0));
   for (let from = 0, to = 0; from < data.length; from += 65_536) {
-    const chunk = atob(data.slice(from, from + 65_536));
+    const encoded = data.slice(from, from + 65_536);
+    if (!(from + 65_536 >= data.length ? /^[A-Za-z0-9+/]*={0,2}$/ : /^[A-Za-z0-9+/]*$/).test(encoded)) throw damaged();
+    const chunk = atob(encoded);
     for (let index = 0; index < chunk.length; index++) bytes[to++] = chunk.charCodeAt(index);
+    yield mime === undefined ? 0.2 : 0.6;
   }
   return { media: uri.slice(5, at), bytes };
 }
@@ -129,23 +137,110 @@ function dataUri(uri: string): { media: string; bytes: Uint8Array } {
 const COMPONENTS: Readonly<Record<number, number>> = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 const ELEMENTS: Readonly<Record<string, number>> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
 
+const MESHOPT = "EXT_meshopt_compression";
+
+function meshoptView(entry: unknown): Json | undefined {
+  const extensions = record(entry).extensions;
+  if (extensions === undefined) return undefined;
+  const compressed = record(extensions)[MESHOPT];
+  return compressed === undefined ? undefined : record(compressed);
+}
+
+function checkMeshoptView(entry: unknown, compressed: Json): number {
+  const count = number(compressed, "count"), stride = number(compressed, "byteStride");
+  const mode = text(compressed, "mode"), filter = text(compressed, "filter") ?? "NONE";
+  if (count === 0 || count * stride !== number(entry, "byteLength") || number(compressed, "byteLength") === 0) throw damaged();
+  const viewStride = number(entry, "byteStride");
+  if (viewStride > 0 && viewStride !== stride) throw damaged();
+  if (mode === "ATTRIBUTES") {
+    if (stride < 4 || stride > 256 || stride % 4 !== 0) throw damaged();
+    if (filter === "OCTAHEDRAL" && stride !== 4 && stride !== 8 || filter === "QUATERNION" && stride !== 8) throw damaged();
+    if (!["NONE", "OCTAHEDRAL", "QUATERNION", "EXPONENTIAL"].includes(filter)) throw damaged();
+  } else {
+    if (filter !== "NONE" || (stride !== 2 && stride !== 4)) throw damaged();
+    if (mode !== "INDICES" && (mode !== "TRIANGLES" || count % 3 !== 0)) throw damaged();
+  }
+  return count * stride;
+}
+
 /** 🔎️ Every reference of a glTF document stays inside it and there is something to draw. */
-function checkDocument(document: Json, binary: number): void {
+function* checkDocument(document: Json, binary: number, maximumBytes: number, parts: readonly Uint8Array[]): Steps<void> {
   if (!text(document.asset, "version")?.startsWith("2.")) throw damaged();
   for (const entry of [...list(document, "buffers"), ...list(document, "images")]) {
     const uri = text(entry, "uri");
     if (uri !== undefined && !uri.startsWith("data:")) throw external(uri);
   }
+  const meshoptRequired = list(document, "extensionsRequired").includes(MESHOPT);
   const buffers = list(document, "buffers").map((buffer, index) => {
     const size = number(buffer, "byteLength");
-    if (text(buffer, "uri") === undefined && (index !== 0 || size > binary)) throw damaged();
-    return size;
+    const noUri = text(buffer, "uri") === undefined;
+    const fallback = noUri && (index !== 0 || binary === 0);
+    if (fallback ? !meshoptRequired || size === 0 : noUri && size > binary) throw damaged();
+    return { size, fallback };
   });
+  const extent = (entry: unknown) => {
+    const size = number(entry, "byteLength"), offset = number(entry, "byteOffset"), buffer = buffers[number(entry, "buffer")];
+    if (buffer === undefined || offset > buffer.size - size) throw damaged();
+    return { size, fallback: buffer.fallback };
+  };
+  let decoded = 0;
   const views = list(document, "bufferViews").map((entry) => {
-    const size = number(entry, "byteLength"), end = number(entry, "byteOffset") + size, buffer = buffers[number(entry, "buffer")];
-    if (buffer === undefined || end > buffer) throw damaged();
-    return { size, stride: number(entry, "byteStride") };
+    const span = extent(entry), compressed = meshoptView(entry);
+    if (span.fallback && compressed === undefined) throw damaged();
+    if (compressed !== undefined) {
+      if (extent(compressed).fallback) throw damaged();
+      decoded += checkMeshoptView(entry, compressed);
+      if (decoded > maximumBytes) throw new ModelFault("too-large");
+    }
+    return { size: span.size, stride: number(entry, "byteStride"), buffer: number(entry, "buffer"), offset: number(entry, "byteOffset"), fallback: span.fallback, compressed: compressed !== undefined, explicitBuffer: Object.hasOwn(record(entry), "buffer"), strided: Object.hasOwn(record(entry), "byteStride") };
   });
+  const extensions = typeof document.extensions === "object" && document.extensions !== null && !Array.isArray(document.extensions) ? document.extensions as Json : undefined;
+  if (extensions !== undefined) {
+    try {
+      const source = brepAttachmentIndex(extensions[GLB_BREP_SOURCE_EXTENSION]);
+      const topology = brepAttachmentIndex(extensions[GLB_BREP_TOPOLOGY_EXTENSION]);
+      const attachment = (index: number, limit: number): Uint8Array => {
+        const span = views[index];
+        if (!span || !span.explicitBuffer || span.buffer !== 0 || span.fallback || span.compressed || span.strided || span.size === 0 || span.size > limit || span.offset > binary - span.size) throw damaged();
+        let at = 0;
+        for (const part of parts) {
+          if (span.offset >= at && span.offset + span.size <= at + part.length) return part.subarray(span.offset - at,span.offset - at + span.size);
+          at += part.length;
+        }
+        throw damaged();
+      };
+      const assembly = brepAssemblyParts(extensions[BREP_ASSEMBLY_EXTENSION]);
+      if (assembly && (source !== undefined || topology !== undefined)) throw damaged();
+      if (assembly) {
+        validateBrepAssemblyOwnership(document,assembly);
+        const ranges: { byteOffset: number; byteLength: number }[] = [];
+        let total = 0;
+        for (const row of assembly) for (const [kind,index] of [["source",row.sourceBufferView],["topology",row.topologyBufferView]] as const) {
+          if (index === undefined) continue;
+          yield 0.7;
+          const bytes = attachment(index,kind === "source" ? MAX_BREP_SOURCE_BYTES : MAX_BREP_TOPOLOGY_BYTES);
+          const span = views[index]!;
+          total += span.size;
+          if (total > 64 * 1024 * 1024) throw damaged();
+          ranges.push({ byteOffset: span.offset, byteLength: span.size });
+          if (kind === "source") { if (!isBrepSourceCarrier(bytes)) throw damaged(); }
+          else decodePayload(bytes);
+        }
+        ranges.sort((a,b) => a.byteOffset-b.byteOffset);
+        for (let i=1;i<ranges.length;i++) if (brepAttachmentRangesOverlap(ranges[i-1]!,ranges[i]!)) throw damaged();
+      }
+      const sourceBytes = source === undefined ? undefined : attachment(source,MAX_BREP_SOURCE_BYTES);
+      const native = sourceBytes !== undefined && isBrepSourceCarrier(sourceBytes);
+      if (sourceBytes && !native && sourceBytes.length > MAX_BREP_TOPOLOGY_BYTES) throw damaged();
+      if (topology !== undefined) {
+        attachment(topology,MAX_BREP_TOPOLOGY_BYTES);
+        if (source !== undefined) {
+          const first = views[source]!, second = views[topology]!;
+          if (!native || brepAttachmentRangesOverlap({ byteOffset: first.offset, byteLength: first.size }, { byteOffset: second.offset, byteLength: second.size })) throw damaged();
+        }
+      }
+    } catch { throw damaged(); }
+  }
   const accessors = list(document, "accessors");
   for (const accessor of accessors) {
     if (record(accessor).bufferView === undefined) continue;
@@ -193,14 +288,18 @@ function* writeGlb(document: Json, binary: readonly Uint8Array[], binaryBytes: n
 /** 🧳️ A `.gltf` with embedded data as one GLB: its buffers and images move into the binary chunk. */
 type GltfResource = Readonly<{ name: string; bytes: Uint8Array }>;
 
-function relativePath(path: string): string {
-  if (/[?#]/u.test(path)) throw external(path);
-  let decoded: string;
-  try { decoded = decodeURIComponent(path); } catch { throw external(path); }
-  if (decoded.startsWith("/") || /[\\:\0]/u.test(decoded)) throw external(path);
-  const parts = decoded.split("/").filter((part) => part !== "" && part !== ".");
-  if (parts.length === 0 || parts.includes("..")) throw external(path);
+function normalizedResourcePath(path: string, original: string): string {
+  if (path.startsWith("/") || /[\\:\0]/u.test(path)) throw external(original);
+  const parts = path.split("/").filter((part) => part !== "" && part !== ".");
+  if (parts.length === 0 || parts.includes("..")) throw external(original);
   return parts.join("/");
+}
+
+function relativeUriPath(uri: string): string {
+  if (/[?#]/u.test(uri)) throw external(uri);
+  let decoded: string;
+  try { decoded = decodeURIComponent(uri); } catch { throw external(uri); }
+  return normalizedResourcePath(decoded, uri);
 }
 
 /** 🧺️ A bounded set with exactly one glTF document, resolved only from the supplied companion bytes. */
@@ -208,7 +307,7 @@ export function* modelGltfFileSetStepsV1(files: readonly GltfResource[], maximum
   if (files.length === 0 || files.length > 64 || files.reduce((total, file) => total + file.bytes.length + file.name.length, 0) > maximumBytes) throw new ModelFault("too-large");
   const entries = new Map<string, Uint8Array>();
   for (const file of files) {
-    const path = relativePath(file.name);
+    const path = normalizedResourcePath(file.name, file.name);
     if (path !== file.name || entries.has(path)) throw external(file.name);
     entries.set(path, file.bytes);
     yield 0.05;
@@ -217,9 +316,9 @@ export function* modelGltfFileSetStepsV1(files: readonly GltfResource[], maximum
   if (documents.length !== 1) throw damaged();
   const document = documents[0]!;
   const slash = document.name.lastIndexOf("/"), base = slash < 0 ? "" : document.name.slice(0, slash + 1);
-  const resolve = (uri: string, mime?: string): { media: string; bytes: Uint8Array } => {
-    if (uri.startsWith("data:")) return dataUri(uri);
-    const path = relativePath(uri), bytes = entries.get(base + path);
+  const resolve = function* (uri: string, mime?: string): Steps<{ media: string; bytes: Uint8Array }> {
+    if (uri.startsWith("data:")) return yield* dataUri(uri, mime);
+    const path = relativeUriPath(uri), bytes = entries.get(base + path);
     if (bytes === undefined) throw external(uri);
     const lower = path.toLowerCase();
     const media = mime === undefined ? "application/octet-stream" : mime || (lower.endsWith(".png") ? "image/png" : lower.endsWith(".jpg") || lower.endsWith(".jpeg") ? "image/jpeg" : "");
@@ -231,8 +330,9 @@ export function* modelGltfFileSetStepsV1(files: readonly GltfResource[], maximum
   return glb;
 }
 
-function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => { media: string; bytes: Uint8Array } = dataUri, maximumBytes = Number.MAX_SAFE_INTEGER): Steps<Uint8Array<ArrayBuffer>> {
-  const document = readJson(utf8(bytes).startsWith("\uFEFF") ? bytes.subarray(3) : bytes);
+function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => Steps<{ media: string; bytes: Uint8Array }> = dataUri, maximumBytes = Number.MAX_SAFE_INTEGER): Steps<Uint8Array<ArrayBuffer>> {
+  const hasBom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+  const document = readJson(hasBom ? bytes.subarray(3) : bytes);
   const binary: Uint8Array[] = [];
   let size = 0;
   const append = (part: Uint8Array): number => {
@@ -243,26 +343,39 @@ function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => {
     binary.push(part), (size += part.length);
     return at;
   };
-  const bases: { base: number; size: number }[] = [];
+  const bases: { buffer: number; offset: number; size: number }[] = [];
+  const fallback: unknown[] = [];
+  const meshoptRequired = list(document, "extensionsRequired").includes(MESHOPT);
   for (const buffer of list(document, "buffers")) {
     yield 0.2;
-    const uri = text(buffer, "uri");
-    if (uri === undefined) throw damaged();
-    const data = resolve(uri).bytes, length = number(buffer, "byteLength");
-    if (length > data.length) throw damaged();
-    bases.push({ base: append(data.subarray(0, length)), size: length });
+    const uri = text(buffer, "uri"), length = number(buffer, "byteLength");
+    if (uri === undefined) {
+      if (!meshoptRequired || length === 0) throw damaged();
+      fallback.push(buffer);
+      bases.push({ buffer: fallback.length, offset: 0, size: length });
+    } else {
+      const data = (yield* resolve(uri)).bytes;
+      if (length > data.length) throw damaged();
+      bases.push({ buffer: 0, offset: append(data.subarray(0, length)), size: length });
+    }
   }
-  const views: unknown[] = list(document, "bufferViews").map((entry) => {
+  const relocate = (entry: unknown): Json => {
+    if (!Object.hasOwn(record(entry), "buffer")) throw damaged();
     const target = bases[number(entry, "buffer")], offset = number(entry, "byteOffset");
-    if (target === undefined || offset + number(entry, "byteLength") > target.size) throw damaged();
-    return { ...record(entry), buffer: 0, byteOffset: target.base + offset };
+    if (target === undefined || offset > target.size - number(entry, "byteLength")) throw damaged();
+    return { ...record(entry), buffer: target.buffer, byteOffset: target.offset + offset };
+  };
+  const views: unknown[] = list(document, "bufferViews").map((entry) => {
+    const moved = relocate(entry), compressed = meshoptView(entry);
+    if (compressed !== undefined) moved.extensions = { ...record(record(entry).extensions), [MESHOPT]: relocate(compressed) };
+    return moved;
   });
   const images: unknown[] = [];
   for (const image of list(document, "images")) {
     yield 0.6;
     const entry = { ...record(image) }, uri = text(image, "uri");
     if (uri !== undefined) {
-      const { media, bytes: data } = resolve(uri, text(image, "mimeType") ?? "");
+      const { media, bytes: data } = yield* resolve(uri, text(image, "mimeType") ?? "");
       delete entry.uri;
       entry.bufferView = views.length;
       entry.mimeType = media;
@@ -272,38 +385,63 @@ function* packGltf(bytes: Uint8Array, resolve: (uri: string, mime?: string) => {
   }
   if (images.length > 0) document.images = images;
   if (size > 0) {
-    document.buffers = [{ byteLength: size }];
+    document.buffers = [{ byteLength: size }, ...fallback];
     document.bufferViews = views;
   }
-  checkDocument(document, size);
+  yield* checkDocument(document, size, maximumBytes, binary);
   return yield* writeGlb(document, binary, size, maximumBytes);
 }
 //#endregion 🔖️Gltf
 
 //#region 🔖️Scene
-type Surface = { material: number; mode: number; points: number[]; normals: number[]; indices: number[]; corners: Map<string, number> };
-type Part = { name: string; surfaces: Surface[] };
+type Surface = { material: number; mode: number; points: number[]; normals: number[]; uvs: number[]; hasUv: boolean; colors: number[]; indices: number[]; corners: Map<string, number> };
+type Part = { name: string; surfaces: Map<number, Surface> };
 
 class Scene {
-  readonly parts: Part[] = [];
-  readonly materials: string[] = [""];
-  #named = new Map<string, Part>();
+  readonly #parts = new Map<string, Part>();
+  readonly #materials = new Map<string, number>([["", 0]]);
+  readonly #maximumBytes: number;
+  #minimumBinaryBytes = 0;
+
+  constructor(maximumBytes: number) {
+    this.#maximumBytes = maximumBytes;
+  }
 
   material(name: string): number {
-    const known = this.materials.indexOf(name);
-    return known >= 0 ? known : this.materials.push(name) - 1;
+    const known = this.#materials.get(name);
+    if (known !== undefined) return known;
+    const index = this.#materials.size;
+    this.#materials.set(name, index);
+    return index;
   }
 
   surface(name: string, material: number, mode: number): Surface {
-    let part = this.#named.get(name);
-    if (part === undefined) this.parts.push((part = { name, surfaces: [] })), this.#named.set(name, part);
-    let surface = part.surfaces.find((entry) => entry.material === material && entry.mode === mode);
-    if (surface === undefined) part.surfaces.push((surface = { material, mode, points: [], normals: [], indices: [], corners: new Map() }));
+    let part = this.#parts.get(name);
+    if (part === undefined) this.#parts.set(name, part = { name, surfaces: new Map() });
+    const key = material * 2 + Number(mode === TRIANGLES);
+    let surface = part.surfaces.get(key);
+    if (surface === undefined) part.surfaces.set(key, surface = { material, mode, points: [], normals: [], uvs: [], hasUv: false, colors: [], indices: [], corners: new Map() });
     return surface;
   }
 
+  corner(surface: Surface, key: string, point: Vector, normal: Vector | undefined, uv?: readonly [number, number], color?: Vector): void {
+    let index = surface.corners.get(key);
+    this.#minimumBinaryBytes += 4 + (index === undefined ? 12 : 0);
+    if (GLB_BINARY_PREFIX_BYTES + this.#minimumBinaryBytes > this.#maximumBytes) throw new ModelFault("too-large");
+    if (index === undefined) {
+      index = surface.points.length / 3;
+      surface.corners.set(key, index);
+      surface.points.push(point[0], point[1], point[2]);
+      if (normal !== undefined) surface.normals.push(normal[0], normal[1], normal[2]);
+      if (uv !== undefined && !surface.hasUv) (surface.uvs.length = index * 2), surface.uvs.fill(0), (surface.hasUv = true);
+      if (surface.hasUv) surface.uvs.push(...(uv ?? [0, 0]));
+      if (color !== undefined) surface.colors.push(...color);
+    }
+    surface.indices.push(index);
+  }
+
   *write(): Steps<Uint8Array<ArrayBuffer>> {
-    const parts = this.parts.map((part) => ({ name: part.name, surfaces: part.surfaces.filter((surface) => surface.indices.length > 0) })).filter((part) => part.surfaces.length > 0);
+    const parts = [...this.#parts.values()].map((part) => ({ name: part.name, surfaces: [...part.surfaces.values()].filter((surface) => surface.indices.length > 0) })).filter((part) => part.surfaces.length > 0);
     if (parts.length === 0) throw new ModelFault("empty");
     const binary: Uint8Array[] = [], views: Json[] = [], accessors: Json[] = [], meshes: Json[] = [], nodes: Json[] = [];
     let size = 0, done = 0;
@@ -323,6 +461,11 @@ class Scene {
     for (const part of parts) {
       const primitives: Json[] = [];
       for (const surface of part.surfaces) {
+        const normals = surface.normals.length === surface.points.length;
+        const colors = surface.colors.length === surface.points.length;
+        const scalars = surface.points.length + surface.indices.length + (normals ? surface.normals.length : 0)
+          + (colors ? surface.colors.length : 0) + (surface.hasUv ? surface.uvs.length : 0);
+        if (GLB_BINARY_PREFIX_BYTES + size + 4 * scalars > this.#maximumBytes) throw new ModelFault("too-large");
         yield 0.7 + (0.3 * done++) / (done + 1);
         const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
         for (let at = 0; at < surface.points.length; at++) {
@@ -332,7 +475,9 @@ class Scene {
         }
         const vectors = (values: readonly number[]): Json => ({ componentType: 5126, count: values.length / 3, type: "VEC3" });
         const attributes: Json = { POSITION: add(yield* floats(surface.points), 34962, { ...vectors(surface.points), min: low, max: high }) };
-        if (surface.normals.length === surface.points.length) attributes.NORMAL = add(yield* floats(surface.normals), 34962, vectors(surface.normals));
+        if (normals) attributes.NORMAL = add(yield* floats(surface.normals), 34962, vectors(surface.normals));
+        if (colors) attributes.COLOR_0 = add(yield* floats(surface.colors), 34962, vectors(surface.colors));
+        if (surface.hasUv) attributes.TEXCOORD_0 = add(yield* floats(surface.uvs), 34962, { componentType: 5126, count: surface.uvs.length / 2, type: "VEC2" });
         const indices = new Uint8Array(surface.indices.length * 4), words = view(indices);
         for (let at = 0; at < surface.indices.length; at++) {
           words.setUint32(at * 4, surface.indices[at]!, true);
@@ -347,21 +492,11 @@ class Scene {
       }
       meshes.push(mesh), nodes.push(node);
     }
-    const materials = this.materials.map((name) => ({ doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 1 }, ...(name === "" ? {} : { name }) }));
+    const colored = parts.some((part) => part.surfaces.some((surface) => surface.colors.length > 0));
+    const materials = [...this.#materials.keys()].map((name) => ({ doubleSided: true, pbrMetallicRoughness: { baseColorFactor: colored ? [1, 1, 1, 1] : [0.8, 0.8, 0.8, 1], metallicFactor: 0, roughnessFactor: 1 }, ...(name === "" ? {} : { name }) }));
     const document = { asset: { version: "2.0" }, scene: 0, scenes: [{ nodes: nodes.map((_, at) => at) }], nodes, meshes, materials, accessors, bufferViews: views, buffers: [{ byteLength: size }] };
-    return yield* writeGlb(document, binary, size);
+    return yield* writeGlb(document, binary, size, this.#maximumBytes);
   }
-}
-
-function corner(surface: Surface, key: string, point: Vector, normal: Vector | undefined): void {
-  let index = surface.corners.get(key);
-  if (index === undefined) {
-    index = surface.points.length / 3;
-    surface.corners.set(key, index);
-    surface.points.push(point[0], point[1], point[2]);
-    if (normal !== undefined) surface.normals.push(normal[0], normal[1], normal[2]);
-  }
-  surface.indices.push(index);
 }
 
 const finite = (value: number): number | undefined => {
@@ -378,7 +513,15 @@ function unit([x, y, z]: Vector): Vector | undefined {
   return Number.isFinite(size) && size > 0 ? [Math.fround(x / size), Math.fround(y / size), Math.fround(z / size)] : undefined;
 }
 
-const triangles = (corners: readonly FacePoint[]) => (corners.length === 3 ? [[0, 1, 2] as const] : triangulateFace(corners));
+function* triangles(corners: readonly FacePoint[], progress: number): Steps<FaceTriangles | null> {
+  const steps = triangulateFaceSteps(corners);
+  let step = steps.next();
+  while (!step.done) {
+    yield progress;
+    step = steps.next();
+  }
+  return step.value;
+}
 
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 /** 🔢️ A number as Rust reads it, `undefined` for any other word. */
@@ -419,11 +562,11 @@ function objIndex(word: string | undefined, count: number): number | undefined {
   return index >= 0 && index < count ? index : undefined;
 }
 
-function* readObj(bytes: Uint8Array): Steps<Scene> {
+function* readObj(bytes: Uint8Array, maximumBytes: number): Steps<Scene> {
   if (bytes.includes(0)) throw damaged();
   const source = new TextDecoder().decode(bytes);
-  const scene = new Scene();
-  const points: Vector[] = [], normals: Vector[] = [];
+  const scene = new Scene(maximumBytes);
+  const points: Vector[] = [], normals: Vector[] = [], uvs: [number, number][] = [];
   let object = "", group = "", material = 0, held = "", read = 0;
   for (const [line, number] of lines(source)) {
     read += line.length + 1;
@@ -445,31 +588,55 @@ function* readObj(bytes: Uint8Array): Steps<Scene> {
       const read = vector(x, y, z);
       if (read === undefined) throw damaged(number);
       (keyword === "v" ? points : normals).push(read);
+    } else if (keyword === "mtllib" && rest !== "") throw external(rest);
+    else if (keyword === "vt") {
+      const [u, v = "0"] = words(rest);
+      const x = coordinate(u), y = coordinate(v);
+      const a = x === undefined ? undefined : finite(x), b = y === undefined ? undefined : finite(y);
+      if (a === undefined || b === undefined) throw damaged(number);
+      uvs.push([a, b]);
     } else if (keyword === "o") (object = rest), (group = "");
     else if (keyword === "g") group = rest === "default" || rest === "off" ? "" : rest;
     else if (keyword === "usemtl") material = scene.material(rest);
     else if (keyword === "f" || keyword === "l") {
-      const corners = words(rest).map((word) => {
-        const fields = word.split("/");
+      const progress = 0.7 * Math.min(1, read / source.length);
+      const corners: { point: number; normal: number; uv: number }[] = [];
+      const polygon: FacePoint[] = [];
+      const tokens = rest.length <= BATCH ? words(rest) : rest.matchAll(/\S+/gu);
+      for (const token of tokens) {
+        const word = typeof token === "string" ? token : token[0];
+        const fields = word.split("/", 3);
         const point = objIndex(fields[0], points.length);
+        const uv = fields[1] ? objIndex(fields[1], uvs.length) : -1;
         const normal = fields[2] ? objIndex(fields[2], normals.length) : -1;
-        if (point === undefined || normal === undefined) throw damaged(number);
-        return { point, normal };
-      });
-      const put = (surface: Surface, entry: { point: number; normal: number }): void => corner(surface, `${entry.point},${entry.normal}`, points[entry.point]!, entry.normal < 0 ? undefined : unit(normals[entry.normal]!));
+        if (point === undefined || uv === undefined || normal === undefined) throw damaged(number);
+        corners.push({ point, normal, uv });
+        if (keyword === "f") polygon.push(points[point]!);
+        if (corners.length % BATCH === 0) yield progress;
+      }
+      const put = (surface: Surface, entry: { point: number; normal: number; uv: number }): void => scene.corner(surface, `${entry.point},${entry.normal},${entry.uv}`, points[entry.point]!, entry.normal < 0 ? undefined : unit(normals[entry.normal]!), entry.uv < 0 ? undefined : uvs[entry.uv]);
       if (keyword === "l") {
         if (corners.length < 2) throw damaged(number);
         const surface = scene.surface(part, material, LINES);
-        for (let at = 0; at + 1 < corners.length; at++) put(surface, { point: corners[at]!.point, normal: -1 }), put(surface, { point: corners[at + 1]!.point, normal: -1 });
+        for (let at = 0; at + 1 < corners.length; at++) {
+          put(surface, { point: corners[at]!.point, normal: -1, uv: corners[at]!.uv });
+          put(surface, { point: corners[at + 1]!.point, normal: -1, uv: corners[at + 1]!.uv });
+          if ((at + 1) % BATCH === 0) yield progress;
+        }
       } else {
         if (corners.length < 3) throw damaged(number);
-        const faces = triangles(corners.map((entry) => points[entry.point]!));
+        const faces = polygon.length === 3 ? SINGLE_TRIANGLE : yield* triangles(polygon, progress);
         if (faces === null) throw damaged(number);
         const surface = scene.surface(part, material, TRIANGLES);
-        for (const face of faces) for (const at of face) put(surface, corners[at]!);
+        for (const [index, face] of faces.entries()) {
+          for (const at of face) put(surface, corners[at]!);
+          if ((index + 1) % BATCH === 0) yield progress;
+        }
       }
     }
   }
+  const tail = held.trimStart();
+  if (tail !== "" && !tail.startsWith("#")) throw damaged();
   return scene;
 }
 //#endregion 🔖️Obj
@@ -485,12 +652,12 @@ function facet(scene: Scene, name: string, values: ArrayLike<number>): boolean {
   const equal = (left: Vector, right: Vector): boolean => left[0] === right[0] && left[1] === right[1] && left[2] === right[2];
   if (equal(a, b) || equal(b, c) || equal(c, a)) return true;
   const surface = scene.surface(name, 0, TRIANGLES);
-  for (const point of [a, b, c]) corner(surface, bitKey(point), point, undefined);
+  for (const point of [a, b, c]) scene.corner(surface, bitKey(point), point, undefined);
   return true;
 }
 
-function* readStl(bytes: Uint8Array): Steps<Scene> {
-  const scene = new Scene();
+function* readStl(bytes: Uint8Array, maximumBytes: number): Steps<Scene> {
+  const scene = new Scene(maximumBytes);
   if (binaryStlBytes(bytes) === bytes.length) {
     const data = view(bytes), values = new Float64Array(9);
     for (let at = 84, number = 0; at < bytes.length; at += 50, number++) {
@@ -564,7 +731,7 @@ function plyHeader(header: string): { format: string | undefined; elements: Elem
   return { format, elements };
 }
 
-function* readPly(bytes: Uint8Array): Steps<Scene> {
+function* readPly(bytes: Uint8Array, maximumBytes: number): Steps<Scene> {
   const marker = "end_header";
   let end = bytes.indexOf(101);
   while (end >= 0 && !starts(bytes, marker, end)) end = bytes.indexOf(101, end + 1);
@@ -591,12 +758,15 @@ function* readPly(bytes: Uint8Array): Steps<Scene> {
     if (read === undefined) throw damaged();
     return read;
   };
-  const points: Vector[] = [], normals: Vector[] = [], faces: number[][] = [], edges: [number, number][] = [];
+  const points: Vector[] = [], normals: Vector[] = [], colors: Vector[] = [], faces: number[][] = [], edges: [number, number][] = [];
+  const rows = elements.reduce((count, element) => count + element.rows, 0);
+  if (rows > data.length) throw damaged();
   let row = 0;
   for (const element of elements) {
-    if (element.rows > data.length || (element.rows > 0 && element.properties.length === 0)) throw damaged();
+    if (element.rows > 0 && element.properties.length === 0) throw damaged();
+    const rgb = element.name === "vertex" && ["red", "green", "blue"].every((name) => { const matches = element.properties.filter((property) => property.name === name); return matches.length === 1 && matches[0]!.count === undefined && matches[0]!.kind[1] === KINDS.uchar![1]; });
     for (let number = 0; number < element.rows; number++) {
-      if (++row % BATCH === 0) yield (0.4 * number) / element.rows;
+      if (row % BATCH === 0) yield (0.4 * row) / rows;
       const scalars = new Map<string, number>();
       let corners: number[] | undefined;
       for (const property of element.properties) {
@@ -606,8 +776,15 @@ function* readPly(bytes: Uint8Array): Steps<Scene> {
         }
         const count = value(property.count);
         if (!(count >= 0 && count <= data.length)) throw damaged();
-        const values = Array.from({ length: Math.trunc(count) }, () => value(property.kind));
-        if (property.name === "vertex_indices" || property.name === "vertex_index") corners = values;
+        const keep = element.name === "face" && (property.name === "vertex_indices" || property.name === "vertex_index");
+        const values: number[] | undefined = keep ? [] : undefined;
+        const length = Math.trunc(count);
+        for (let at = 0; at < length; at++) {
+          if (at > 0 && at % BATCH === 0) yield (0.4 * row) / rows;
+          const item = value(property.kind);
+          if (values !== undefined) values.push(item);
+        }
+        if (values !== undefined) corners = values;
       }
       const triple = (x: string, y: string, z: string): Vector | undefined => (scalars.has(x) && scalars.has(y) && scalars.has(z) ? fromZUp(scalars.get(x)!, scalars.get(y)!, scalars.get(z)!, 1) : undefined);
       if (element.name === "vertex") {
@@ -616,6 +793,11 @@ function* readPly(bytes: Uint8Array): Steps<Scene> {
         points.push(point);
         const directed = normal && unit(normal);
         if (directed !== undefined) normals.push(directed);
+        if (rgb) {
+          const channels = ["red", "green", "blue"].map((name) => scalars.get(name)!);
+          if (channels.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) throw damaged();
+          colors.push(channels.map((value) => { const c = value / 255; return Math.fround(c < 0.04045 ? c * 0.0773993808 : Math.pow(c * 0.9478672986 + 0.0521327014, 2.4)); }) as Vector);
+        }
       } else if (element.name === "face") {
         if (corners === undefined) throw damaged();
         faces.push(corners);
@@ -624,6 +806,7 @@ function* readPly(bytes: Uint8Array): Steps<Scene> {
         if (from === undefined || to === undefined) throw damaged();
         edges.push([from, to]);
       }
+      row++;
     }
   }
   const index = (value: number): number => {
@@ -631,18 +814,29 @@ function* readPly(bytes: Uint8Array): Steps<Scene> {
     return value;
   };
   const smooth = normals.length === points.length;
-  const scene = new Scene();
-  const put = (surface: Surface, point: number): void => corner(surface, String(point), points[point]!, smooth ? normals[point] : undefined);
+  const scene = new Scene(maximumBytes);
+  const put = (surface: Surface, point: number): void => scene.corner(surface, String(point), points[point]!, smooth ? normals[point] : undefined, undefined, colors.length === points.length ? colors[point] : undefined);
   for (let number = 0; number < faces.length; number++) {
-    if (number % BATCH === 0) yield 0.4 + (0.3 * number) / faces.length;
-    const face = faces[number]!.map(index);
+    const progress = 0.4 + (0.3 * number) / faces.length;
+    if (number % BATCH === 0) yield progress;
+    const face: number[] = [], polygon: FacePoint[] = [];
+    for (const raw of faces[number]!) {
+      const point = index(raw);
+      face.push(point);
+      polygon.push(points[point]!);
+      if (face.length % BATCH === 0) yield progress;
+    }
     if (face.length < 3) throw damaged();
     const surface = scene.surface("", 0, TRIANGLES);
-    const split = triangles(face.map((point) => points[point]!));
+    const split = polygon.length === 3 ? SINGLE_TRIANGLE : yield* triangles(polygon, progress);
     if (split === null) throw damaged();
-    for (const triangle of split) for (const at of triangle) put(surface, face[at]!);
+    for (const [index, triangle] of split.entries()) {
+      for (const at of triangle) put(surface, face[at]!);
+      if ((index + 1) % BATCH === 0) yield progress;
+    }
   }
-  for (const [from, to] of edges) {
+  for (const [edge, [from, to]] of edges.entries()) {
+    if (edge % BATCH === 0) yield 0.7;
     const ends = [index(from), index(to)];
     const surface = scene.surface("", 0, LINES);
     for (const point of ends) put(surface, point);
@@ -657,12 +851,13 @@ export function* modelGlbStepsV1(name: string, media: string, bytes: Uint8Array<
   const format = modelFormatV1(name, media, bytes);
   if (format === undefined) throw new ModelFault("unsupported");
   if (format === "glb") {
-    const { document, binary } = readGlb(bytes);
+    if (bytes.length > maximumBytes) throw new ModelFault("too-large");
+    const { document, binary, binaryOffset } = readGlb(bytes);
     yield 0.5;
-    checkDocument(document, binary);
+    yield* checkDocument(document, binary, maximumBytes, [bytes.subarray(binaryOffset,binaryOffset + binary)]);
     return bytes;
   }
-  const glb = format === "gltf" ? yield* packGltf(bytes) : yield* (yield* { obj: readObj, stl: readStl, ply: readPly }[format](bytes)).write();
-  if (glb.length > maximumBytes) throw new ModelFault("too-large");
-  return glb;
+  if (format === "gltf") return yield* packGltf(bytes, dataUri, maximumBytes);
+  const scene = yield* { obj: readObj, stl: readStl, ply: readPly }[format](bytes, maximumBytes);
+  return yield* scene.write();
 }

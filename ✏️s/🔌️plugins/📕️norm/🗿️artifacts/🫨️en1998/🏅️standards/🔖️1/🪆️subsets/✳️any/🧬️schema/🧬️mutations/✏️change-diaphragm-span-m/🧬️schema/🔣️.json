@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/change-diaphragm-span-m/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/change-diaphragm-span-m/schema.json",
   "title": "ChangeDiaphragmSpanM",
   "type": "object",
   "additionalProperties": false,
@@ -38,8 +38,8 @@
       "x-semio-ui": {
         "role": "value",
         "label": {
-          "en": "Span L between the lateral load resisting systems (0 = building plan extent along the action)",
-          "de": "Spannweite L zwischen den aussteifenden Systemen (0 = Grundrissabmessung in Richtung der Einwirkung)"
+          "en": "Span L between the lateral load resisting systems (0 = building plan extent across the action)",
+          "de": "Spannweite L zwischen den aussteifenden Systemen (0 = Grundrissabmessung quer zur Einwirkung)"
         },
         "group": "value",
         "order": 20,

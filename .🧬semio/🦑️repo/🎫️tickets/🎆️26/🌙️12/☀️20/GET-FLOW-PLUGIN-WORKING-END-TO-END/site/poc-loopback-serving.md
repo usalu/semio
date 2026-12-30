@@ -1,0 +1,5 @@
+# POC loopback serving
+
+After a genuine publication exists, from the workspace root use `repo tools exec --light bun -- <ticket>/site/serve.ts <ticket>/🗑️generated/poc-publication 8799` with the actual ticket path quoted for the shell. The standalone entry calls `serveFlowSiteV1` and binds only `127.0.0.1:8799`; port may be chosen explicitly. The response simulates Pages types and compression without cross-origin isolation headers.
+
+The standalone entry does not pass a pinned files map. The acceptance runner first validates the publication receipt, then calls the same `serveFlowSiteV1` with receipt-derived file digests, enforcing each served file and refusing unlisted paths and symlinks. A manual server launch is therefore a viewing route, not the receipt-bound candidate gate. The older `pages-server.mjs` also binds loopback but uses a separate implementation and does not provide receipt verification. No server was started in this preflight. Source read: `20261227T123818902Z-84837-ay4x5k`.

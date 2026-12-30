@@ -22,3 +22,36 @@ fn native_document_link_binding_and_detachment_preserve_original_model_and_inver
  let(law,document)=fixture();let original=source(receive::<EnergyModelSnapshot>(&document));let weather=receive::<semio_framework_value::shared_issuance::SealedShared<Option<store::ArtifactLink>>>(&law["weather"]);let authored=source(crate::native_diff::EnergyModelDiff{weather_link:Some(weather),..Default::default()});let mut post=project_post(original.borrow());assert!(central_fragment(&authored,original.borrow(),&mut post));assert_eq!(post.model.geometry.identity(),original.borrow().get().model.geometry.identity());assert_eq!(post.schema.identity(),original.borrow().get().schema.identity());assert_eq!(post.referenced_model.identity(),original.borrow().get().referenced_model.identity());assert_eq!(post.weather_link.get().as_ref().unwrap().target.artifact_id,law["weather"]["target"]["artifactId"].as_str().unwrap());assert!(original.borrow().get().weather_link.get().is_none());
  let mut inverse=crate::native_diff::link_fields::Fields::new(RetainedPatchSource::Inverse);for _ in 0..100000{let g=grant(inverse.demand(authored.borrow(),original.borrow(),4096).unwrap());let(s,h)=observe(||inverse.advance(authored.borrow(),original.borrow(),4096,g).unwrap());assert_eq!(h,(s.progress().retained_capacity_bytes,s.progress().released_bytes));if matches!(s,semio_framework_value::RetainedCloneStep::Complete(_)){break;}}let g=grant(semio_framework_value::RetirementDemand{copy_bytes:2*std::mem::size_of::<crate::native_diff::EnergyModelDiff>(),depth:1,..Default::default()});let(undo,p)=inverse.take(g).unwrap();assert!(p.fits(g));let undo=undo.unwrap();assert_eq!(undo.weather_link.as_ref().unwrap().identity(),original.borrow().get().weather_link.identity());inverse.begin_close();for _ in 0..100000{if inverse.terminal_is_empty(){break;}let g=grant(inverse.close_demand(4096).unwrap());let(s,h)=observe(||inverse.close_step(g).unwrap());assert_eq!(h,(s.progress().retained_capacity_bytes,s.progress().released_bytes));}assert!(inverse.terminal_is_empty());let changed=source(post.into_inner());let mut restored=project_post(changed.borrow());let undo=source(undo);assert!(central_fragment(&undo,changed.borrow(),&mut restored));assert_eq!(restored.weather_link.identity(),original.borrow().get().weather_link.identity());crate::state::tests::assert_portable_value(semio_framework_value::ToValue::to_value(&*restored),&document);drain(restored.into_inner());drain(undo);drain(changed);drain(authored);drain(original);
 }
+
+#[test]
+fn portable_weather_is_selected_only_by_its_exact_pinned_link(){
+ let(_,mut document)=fixture();let law:serde_json::Value=serde_json::from_str(include_str!("../../🌧️portable-weather/🧪️.json")).unwrap();
+ document["weatherLink"]=law["link"].clone();document["portableWeather"]=serde_json::json!({"link":law["link"],"source":law["source"]});
+ let root=receive::<EnergyModelSnapshot>(&document);assert!(root.selected_portable_weather().is_some());
+ let encoded=semio_framework_pack_json::to_json_string(&root);let independent:serde_json::Value=serde_json::from_str(&encoded).unwrap();assert_eq!(independent["portableWeather"],document["portableWeather"]);assert_eq!(independent["weatherLink"],document["weatherLink"]);
+ crate::state::tests::assert_portable_value(semio_framework_value::ToValue::to_value(&root),&document);
+ let reference=root.to_reference().unwrap();let restored=EnergyModelSnapshot::from_reference(&reference).unwrap();assert!(restored.selected_portable_weather().is_some());
+ crate::state::tests::assert_portable_value(semio_framework_value::ToValue::to_value(&restored),&document);
+ drain(reference);drain(restored);drain(root);
+ document["weatherLink"]["pin"]["id"]="another-checkpoint".into();let other=receive::<EnergyModelSnapshot>(&document);assert!(other.selected_portable_weather().is_none());drain(other);
+}
+
+#[test]
+fn native_compound_weather_diff_restores_both_original_sealed_authorities(){
+ use crate::state::tests::{central_fragment,project_post};
+ use protocol::{RetainedRowPatchFields,RetainedPatchSource};
+ let(_,document)=fixture();let original=source(receive::<EnergyModelSnapshot>(&document));
+ let law:serde_json::Value=serde_json::from_str(include_str!("../../🌧️portable-weather/🧪️.json")).unwrap();
+ let capture=serde_json::json!({"link":law["link"],"source":law["source"]});
+ let weather=receive::<semio_framework_value::shared_issuance::SealedShared<Option<store::ArtifactLink>>>(&law["link"]);
+ let portable=receive::<semio_framework_value::shared_issuance::SealedShared<Option<crate::portable_weather::PortableWeather>>>(&capture);
+ let authored=source(crate::native_diff::EnergyModelDiff{weather_link:Some(weather),portable_weather:Some(portable),..Default::default()});
+ let mut post=project_post(original.borrow());assert!(central_fragment(&authored,original.borrow(),&mut post));assert!(post.selected_portable_weather().is_some());
+ let mut inverse=crate::native_diff::link_fields::Fields::new(RetainedPatchSource::Inverse);
+ for _ in 0..100000{let g=grant(inverse.demand(authored.borrow(),original.borrow(),4096).unwrap());let(s,h)=observe(||inverse.advance(authored.borrow(),original.borrow(),4096,g).unwrap());assert_eq!(h,(s.progress().retained_capacity_bytes,s.progress().released_bytes));if matches!(s,semio_framework_value::RetainedCloneStep::Complete(_)){break;}}
+ let g=grant(semio_framework_value::RetirementDemand{copy_bytes:2*std::mem::size_of::<crate::native_diff::EnergyModelDiff>(),depth:1,..Default::default()});let(undo,p)=inverse.take(g).unwrap();assert!(p.fits(g));let undo=undo.unwrap();
+ assert_eq!(undo.weather_link.as_ref().unwrap().identity(),original.borrow().get().weather_link.identity());assert_eq!(undo.portable_weather.as_ref().unwrap().identity(),original.borrow().get().portable_weather.identity());
+ inverse.begin_close();for _ in 0..100000{if inverse.terminal_is_empty(){break;}let g=grant(inverse.close_demand(4096).unwrap());let(s,h)=observe(||inverse.close_step(g).unwrap());assert_eq!(h,(s.progress().retained_capacity_bytes,s.progress().released_bytes));}assert!(inverse.terminal_is_empty());
+ let changed=source(post.into_inner());let mut restored=project_post(changed.borrow());let undo=source(undo);assert!(central_fragment(&undo,changed.borrow(),&mut restored));
+ crate::state::tests::assert_portable_value(semio_framework_value::ToValue::to_value(&*restored),&document);drain(restored.into_inner());drain(undo);drain(changed);drain(authored);drain(original);
+}

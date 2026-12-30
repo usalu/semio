@@ -170,12 +170,35 @@ where P: semio_os_spr::StoreState, M: semio_os_spr::StoreMutationFor<P> {
 }
 
 fn same_event(old: &MutationEnvelope, next: &MutationEnvelope) -> bool {
-    if old.mutation_id == next.mutation_id && old.transaction == next.transaction && old.transaction.as_ref().and_then(|transaction| transaction.requested_edit_id()).is_some() {
-        return true;
-    }
     old.mutation_id == next.mutation_id && old.document_id == next.document_id && old.actor == next.actor &&
         old.dependencies == next.dependencies && old.diff == next.diff &&
         old.timestamp == next.timestamp && old.transaction == next.transaction && old.verb == next.verb && old.line == next.line
+}
+
+#[cfg(test)]
+mod requested_event_tests {
+    use super::*;
+
+    #[test]
+    fn requested_transaction_does_not_replace_event_equivalence() {
+        for line in include_str!("atomic-requested-event-law.txt").lines() {
+            let f: Vec<_> = line.split('|').collect();
+            let byte = |s: &str| u8::from_str_radix(s, 16).unwrap();
+            let payload = |b| semio_os_spr::CausalPayload::try_from_slice(&[b]).unwrap();
+            let schema = || semio_os_spr::SchemaId("demo/v1".into());
+            let old = MutationEnvelope {
+                mutation_id: semio_os_spr::MutationId("mutation".into()), document_id: semio_os_spr::ArtifactId("document".into()), actor: semio_os_spr::ActorId("actor".into()),
+                dependencies: Vec::new(), observed: None, target: Vec::new(),
+                diff: semio_os_spr::ArtifactDiff { schema: schema(), payload: payload(byte(f[1])) },
+                inverse: semio_os_spr::InverseMutation { schema: schema(), payload: payload(0) },
+                timestamp: semio_os_spr::HybridLogicalTimestamp { actor: 1, physical_ms: 2, logical: 3 },
+                transaction: Some(semio_os_spr::TransactionRef { id: "request".into(), tool: semio_os_spr::TransactionRef::REQUESTED_TOOL.into() }),
+                verb: None, line: None, references: None,
+            };
+            let mut next = old.clone(); next.diff.payload = payload(byte(f[2])); next.actor = semio_os_spr::ActorId(f[3].into());
+            assert_eq!(same_event(&old, &next), f[4] == "true", "{}", f[0]);
+        }
+    }
 }
 
 fn take_ready(candidate: &mut MutationDag) -> Option<MutationEnvelope> {

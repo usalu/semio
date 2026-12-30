@@ -32,3 +32,17 @@ test("issued workspace projection binds physical identity and deduplicates rows"
   db.close();
  } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+test("an unsourced checkout unit refuses otherwise complete component provenance", () => {
+ const { complete, empty, external, path } = fixture.sourceCoverage;
+ const leaves = new Map([[complete, "1".repeat(64)], [empty, "2".repeat(64)], [external, "3".repeat(64)]]);
+ const sources = new Map<string, readonly (readonly [string, string])[]>([[complete, [[path, "4".repeat(64)]]], [empty, []]]);
+ const db = new Database(":memory:");
+ try {
+  db.run("CREATE TABLE checkout_units(unit TEXT PRIMARY KEY, source_count INTEGER NOT NULL)");
+  for (const [unit, rows] of sources) db.run("INSERT INTO checkout_units VALUES (?, ?)", [unit, rows.length]);
+  expect(db.query("SELECT unit FROM checkout_units WHERE source_count = 0").all()).toEqual([{ unit: empty }]);
+  expect(() => componentProvenanceFromClosureV1(new Set([complete, empty, external]), leaves, sources)).toThrow();
+  expect(componentProvenanceFromClosureV1(new Set([complete, external]), leaves, sources).sources).toEqual(sources.get(complete));
+ } finally { db.close(); }
+});

@@ -1,0 +1,812 @@
+diff -ruN a/🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs b/🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs	2026-12-22 05:06:02
++++ b/🧰️framework/🔨️modules/🎯️action-bus/🦀️.rs	2026-12-22 05:06:04
+@@ -364,6 +364,8 @@
+         self.inner()?.borrow_outcome(descriptor)
+     }
+ 
++    fn applied_progress(&self) -> Option<u64> { self.inner.as_deref().and_then(|job| job.applied_progress()) }
++
+     fn take_completed_payload(&mut self, output: &mut Option<semio_framework_job_payload::RetainedJobPayload>, cx: &mut StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+         self.inner.as_mut().ok_or_else(|| semio_framework_value::ValueError::invariant("original erased job is physically retired"))?.take_completed_payload(output, cx)
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🧮️quota/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🧮️quota/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🧮️quota/🦀️.rs	2026-12-22 05:06:02
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🧮️quota/🦀️.rs	2026-12-22 05:06:04
+@@ -1,7 +1,7 @@
+ //! 🧮️ Quota arithmetic of native receiving scopes: the headroom a first claim needs, the share an unquoted scope may take and the work a Source offers one receiving step.
+ use semio_framework_job_return_budget as stock;
+ use semio_framework_job_receiving::OriginalNativeReceivingOutcome as Outcome;
+-use semio_framework_value_retained_clone::{RetainedCloneGrant as G,RetainedCloneProgress as P};
++use semio_framework_value_retained_clone::{RetainedCloneGrant as G,RetainedCloneProgress as P,RetirementDemand};
+ use crate::origin::{OriginalReturnSourceInput as Input};
+ type ScopeLoan=stock::OriginalReturnScopeLoan<Input>;
+ /// 🧺️ The largest receiving outcome the resident birth service provisions its scope claim for.
+@@ -24,6 +24,24 @@
+         maximum_capacity_bytes: whole.maximum_capacity_bytes.div_ceil(2),
+         maximum_release_bytes: whole.maximum_release_bytes.div_ceil(2).min(UNQUOTED_RECEIVING_RELEASE_BYTES),
+         maximum_depth: whole.maximum_depth,
++    }
++}
++
++/// 🔪️ The half of what the turn and the Source can still pay, never above `slice`, raised to cover the indivisible `floor` (never above the whole turn quantum), so a draining Source is asked for the next action instead of half a turn.
++pub fn sliced_receiving_grant(whole: G, remaining: G, slice: G, floor: RetirementDemand) -> G {
++    let share = unquoted_receiving_grant(G {
++        maximum_copy_bytes: whole.maximum_copy_bytes.min(remaining.maximum_copy_bytes),
++        maximum_capacity_bytes: whole.maximum_capacity_bytes.min(remaining.maximum_capacity_bytes),
++        maximum_release_bytes: whole.maximum_release_bytes.min(remaining.maximum_release_bytes),
++        ..whole
++    });
++    let up = |share: usize, cap: usize, floor: usize, whole: usize| share.min(cap).max(floor).min(whole);
++    G {
++        maximum_items: share.maximum_items.min(slice.maximum_items),
++        maximum_copy_bytes: up(share.maximum_copy_bytes, slice.maximum_copy_bytes, floor.copy_bytes, whole.maximum_copy_bytes),
++        maximum_capacity_bytes: up(share.maximum_capacity_bytes, slice.maximum_capacity_bytes, floor.capacity_bytes, whole.maximum_capacity_bytes),
++        maximum_release_bytes: up(share.maximum_release_bytes, slice.maximum_release_bytes, floor.release_bytes, whole.maximum_release_bytes),
++        maximum_depth: share.maximum_depth,
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs	2026-12-22 05:06:03
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs	2026-12-22 05:06:04
+@@ -1,7 +1,7 @@
+ //! 🛬️ Source-owned decoder admission and loan return.
+ use super::{OriginalCallerSourceLoan as SourceLoan,OriginalTurnFailure as Failure,OriginalNativeReceivingOutcome as Outcome,StepContext};
+ use semio_framework_job_return_budget as stock;
+-use semio_framework_job_context_ledger::{StepLedger,quota::{unquoted_receiving_grant,unquoted_receiving_work,adaptive_receiving_work,RESERVED_BODY_ITEMS,RESERVED_OUTCOME_BYTES},origin::{OriginalReturnSourceInput as Input,OriginalSourceStockSlot,original_scope_return_finish_demand}};
++use semio_framework_job_context_ledger::{StepLedger,quota::{sliced_receiving_grant,unquoted_receiving_grant,unquoted_receiving_work,adaptive_receiving_work,RESERVED_BODY_ITEMS,RESERVED_OUTCOME_BYTES},origin::{OriginalReturnSourceInput as Input,OriginalSourceStockSlot,original_scope_return_finish_demand}};
+ use semio_framework_job_receiving::{OriginalDecodeState as State,OriginalReceivingOperation as Operation};
+ use semio_framework_value_retained_clone::{ValueError,RetirementDemand,RetainedCloneGrant as G,RetainedCloneProgress as P};
+ use semio_framework_value_native_owned::native_decoding::NativeDecodeProgress;
+@@ -160,11 +160,9 @@
+  }
+ 
+ 
+- /// 🔪️ Quotes a sliced automatic claim: the half of the turn quantum, never above `slice`, raised to cover the indivisible `floor` (never above the whole turn quantum), with the automatic work.
++ /// 🔪️ Quotes a sliced automatic claim of the turn quantum and the Source's remaining total (see `sliced_receiving_grant`), with the automatic work.
+  pub fn sliced_receiving_quote(&self,floor:RetirementDemand,slice:G)->(G,u64){
+-  let whole=self.native_scope_quantum();let share=unquoted_receiving_grant(whole);
+-  let up=|share:usize,cap:usize,floor:usize,whole:usize|share.min(cap).max(floor).min(whole);
+-  (G{maximum_items:share.maximum_items.min(slice.maximum_items),maximum_copy_bytes:up(share.maximum_copy_bytes,slice.maximum_copy_bytes,floor.copy_bytes,whole.maximum_copy_bytes),maximum_capacity_bytes:up(share.maximum_capacity_bytes,slice.maximum_capacity_bytes,floor.capacity_bytes,whole.maximum_capacity_bytes),maximum_release_bytes:up(share.maximum_release_bytes,slice.maximum_release_bytes,floor.release_bytes,whole.maximum_release_bytes),maximum_depth:share.maximum_depth},unquoted_receiving_work(self.fuel_remaining))
++  (sliced_receiving_grant(self.native_scope_quantum(),self.original_source_total_grant(),slice,floor),unquoted_receiving_work(self.fuel_remaining))
+  }
+ 
+  /// 🏦️ Hands the decoder's retained scope credit to a carrier at the point its payload is consumed and returns its unspent items, copy bytes and work to Source stock at once, so a long-lived output pins only the capacity and release its retirement needs; `Ok(Err(output))` when no retained credit is held.
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🐍️sliced-quote.py b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🐍️sliced-quote.py
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🐍️sliced-quote.py	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🐍️sliced-quote.py	2026-12-22 05:06:04
+@@ -0,0 +1,10 @@
++import json
++import sqlite3
++from pathlib import Path
++
++cases=json.loads((Path(__file__).parent / "🧫️fixtures/sliced-quote.json").read_text())
++db=sqlite3.connect(":memory:")
++for c in cases:
++    actual=db.execute("select min(:turn,max(:floor,min(:slice,(min(:turn,:remaining)+1)/2)))",c).fetchone()[0]
++    assert actual==c["quoted"],(c,actual)
++print("sliced quote SQLite oracle passed")
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🦀️.rs	2026-12-22 05:06:02
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🦀️.rs	2026-12-22 05:06:04
+@@ -1,4 +1,4 @@
+-use super::{G, Input, Outcome, StepContext, adaptive_receiving_work, stock, unquoted_receiving_grant, unquoted_receiving_work};
++use super::{G, Input, Outcome, StepContext, adaptive_receiving_work, sliced_receiving_grant, stock, unquoted_receiving_grant, unquoted_receiving_work};
+ use semio_framework_job_context_ledger::quota::original_receiving_scope_headroom;
+ 
+ #[test]
+@@ -81,4 +81,17 @@
+     let held=(plan.setup.copied_items+plan.control.copied_items,plan.setup.copied_bytes+plan.control.copied_bytes,plan.setup_work+plan.control_work);
+     assert_eq!(held.0, (first.0 - 2) / 2 + 1);
+     assert!(held.0 > 0 && held.0 < first.0 && held.1 > 0 && held.1 < first.1 && held.2 > 0 && held.2 < first.2);
++}
++
++/// 🔪️ A sliced quote is half of what the turn and the Source can still pay, and never less than the next action.
++#[test]
++fn a_sliced_quote_shrinks_with_the_source_down_to_the_next_action() {
++    let cases: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/sliced-quote.json")).unwrap();
++    for case in cases.as_array().unwrap() {
++        let amount = |key: &str| usize::try_from(case[key].as_u64().unwrap()).unwrap();
++        let axis = |value: usize| G { maximum_items: 2, maximum_copy_bytes: value, maximum_capacity_bytes: value, maximum_release_bytes: value, maximum_depth: 8 };
++        let floor = semio_framework_value_retained_clone::RetirementDemand { capacity_bytes: amount("floor"), ..Default::default() };
++        let quote = sliced_receiving_grant(axis(amount("turn")), axis(amount("remaining")), axis(amount("slice")), floor);
++        assert_eq!(quote.maximum_capacity_bytes, amount("quoted"), "{case}");
++    }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🧫️fixtures/sliced-quote.json b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🧫️fixtures/sliced-quote.json
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🧫️fixtures/sliced-quote.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🧫️fixtures/sliced-quote.json	2026-12-22 05:06:04
+@@ -0,0 +1,44 @@
++[
++ {
++  "turn": 16777216,
++  "remaining": 268435456,
++  "slice": 16777216,
++  "floor": 4096,
++  "quoted": 8388608
++ },
++ {
++  "turn": 16777216,
++  "remaining": 6972993,
++  "slice": 16777216,
++  "floor": 4096,
++  "quoted": 3486497
++ },
++ {
++  "turn": 16777216,
++  "remaining": 6000,
++  "slice": 16777216,
++  "floor": 4096,
++  "quoted": 4096
++ },
++ {
++  "turn": 16777216,
++  "remaining": 0,
++  "slice": 16777216,
++  "floor": 4096,
++  "quoted": 4096
++ },
++ {
++  "turn": 16777216,
++  "remaining": 268435456,
++  "slice": 65536,
++  "floor": 4096,
++  "quoted": 65536
++ },
++ {
++  "turn": 8192,
++  "remaining": 268435456,
++  "slice": 16777216,
++  "floor": 65536,
++  "quoted": 8192
++ }
++]
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🧫️fixtures/sliced-quote.schema.json b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🧫️fixtures/sliced-quote.schema.json
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🧫️fixtures/sliced-quote.schema.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🧪️tests/🧫️fixtures/sliced-quote.schema.json	2026-12-22 05:06:04
+@@ -0,0 +1,38 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "type": "array",
++ "minItems": 1,
++ "items": {
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++   "turn",
++   "remaining",
++   "slice",
++   "floor",
++   "quoted"
++  ],
++  "properties": {
++   "turn": {
++    "type": "integer",
++    "minimum": 0
++   },
++   "remaining": {
++    "type": "integer",
++    "minimum": 0
++   },
++   "slice": {
++    "type": "integer",
++    "minimum": 0
++   },
++   "floor": {
++    "type": "integer",
++    "minimum": 0
++   },
++   "quoted": {
++    "type": "integer",
++    "minimum": 0
++   }
++  }
++ }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/🦀️.rs	2026-12-22 05:06:02
++++ b/🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/🦀️.rs	2026-12-22 05:06:04
+@@ -31,6 +31,8 @@
+ pub trait InteractiveJob: JobThreadTransfer {
+     /// 📸️ A received preview owes its matching resume checkpoint before a paused step can finish.
+     fn checkpoint_follows_preview(&self) -> bool { false }
++    /// 🔢️ Work units counted so far, read by the driver after a turn, so progress stays visible on turns that publish no page.
++    fn applied_progress(&self) -> Option<u64> { None }
+ 
+     fn step<'a>(&'a mut self,cx:&mut StepContext<'_>,return_claim:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>;
+     fn borrow_outcome<'a>(&'a self, descriptor:&'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>,ValueError>;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.json	2026-12-22 05:06:04
+@@ -0,0 +1,18 @@
++[
++  {
++    "name": "counting only",
++    "savesCursor": false,
++    "total": 12,
++    "interrupt": 7,
++    "publishesWhileCounting": false,
++    "resumesAt": 0
++  },
++  {
++    "name": "saved cursor",
++    "savesCursor": true,
++    "total": 12,
++    "interrupt": 7,
++    "publishesWhileCounting": true,
++    "resumesAt": 7
++  }
++]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.schema.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.schema.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.schema.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.schema.json	2026-12-22 05:06:04
+@@ -0,0 +1,41 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "array",
++  "minItems": 2,
++  "items": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": [
++      "name",
++      "savesCursor",
++      "total",
++      "interrupt",
++      "publishesWhileCounting",
++      "resumesAt"
++    ],
++    "properties": {
++      "name": {
++        "type": "string",
++        "minLength": 1
++      },
++      "savesCursor": {
++        "type": "boolean"
++      },
++      "total": {
++        "type": "integer",
++        "minimum": 2
++      },
++      "interrupt": {
++        "type": "integer",
++        "minimum": 2
++      },
++      "publishesWhileCounting": {
++        "type": "boolean"
++      },
++      "resumesAt": {
++        "type": "integer",
++        "minimum": 0
++      }
++    }
++  }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/counted-progress.test.ts	2026-12-22 05:06:04
+@@ -0,0 +1,6 @@
++import{test,expect}from"bun:test";
++import{Database}from"bun:sqlite";
++import{semioSchemaAjvV1}from"@semio-tech/framework/schema/oracles/validator";
++import law from"./counted-progress.json";
++import schema from"./counted-progress.schema.json";
++test("a page follows a change of saved state and a resume restarts at the saved state",()=>{expect(semioSchemaAjvV1({strict:true}).validate(schema,law)).toBe(true);const db=new Database(":memory:");try{const query=db.query("with recursive steps(i) as (select 1 union all select i+1 from steps where i<?2), saved as (select i, case when ?1 then i else 0 end state from steps) select count(*) filter (where i>1 and state is not prior) changes, max(state) last from (select i, state, lag(state) over (order by i) prior from saved)");for(const row of law){const result=query.get(row.savesCursor?1:0,row.interrupt) as{changes:number;last:number};expect(result.changes>0).toBe(row.publishesWhileCounting);expect(result.last).toBe(row.resumesAt);expect(row.resumesAt).toBeLessThanOrEqual(row.total);}}finally{db.close();}});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🔢️counted-progress/🦀️.rs	2026-12-22 05:06:04
+@@ -0,0 +1,106 @@
++/// 🔢️ Counted progress stays visible without pages, never outruns the work and survives cancellation and resume.
++    /// 📜️ Input pages the counting command reads before its first unit; a checkpoint counts them.
++    const WIRE_PAGES: u64 = 1;
++
++    struct CountingWork { total: usize, calls: std::sync::Arc<std::sync::atomic::AtomicUsize>, saves_cursor: bool }
++
++    impl semio_plugin_retained_command::ArtifactCommandWork<TestApp> for CountingWork {
++        fn tool_id(&self) -> &'static str { TEST_RETAINED_COMMAND_TOOL }
++        fn extent(&self, _: &TestCommand, _: &TestSnapshot, _: &InteractionState, _: Option<&ArtifactOwnedToolJobContext<TestApp>>) -> Option<usize> { Some(1) }
++        fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(std::mem::size_of::<Self>()) }
++        fn step(&mut self, _: &semio_plugin_retained_command::ArtifactCommandInputs<'_, TestApp>, _: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin_retained_command::ArtifactCommandWorkStep<TestApp>, semio_framework_job::OriginalTurnFailure> {
++            use semio_plugin_retained_command::ArtifactCommandWorkStep as Step;
++            let calls = self.calls.load(std::sync::atomic::Ordering::SeqCst);
++            if calls >= self.total { return Ok(Step::Pending { stage: "counting", preview: b"counting" }); }
++            self.calls.store(calls + 1, std::sync::atomic::Ordering::SeqCst);
++            Ok(Step::Progress { stage: "counting", preview: b"counting" })
++        }
++        fn checkpoint_byte(&self, index: usize) -> Option<u8> {
++            (self.saves_cursor && index < 8).then(|| (self.calls.load(std::sync::atomic::Ordering::SeqCst) as u64).to_le_bytes()[index])
++        }
++        fn restore(&mut self, checkpoint: &[u8]) -> Result<(), Fault> {
++            if !checkpoint.is_empty() {
++                let cursor: [u8; 8] = checkpoint.try_into().map_err(|_| Fault::from("counting-checkpoint-invalid"))?;
++                self.calls.store(u64::from_le_bytes(cursor) as usize, std::sync::atomic::Ordering::SeqCst);
++            }
++            Ok(())
++        }
++    }
++
++    #[semio_framework_async_macros::async_test]
++    async fn a_job_that_only_counts_publishes_no_page_while_completed_units_rise_within_its_work() {
++        use artifact_app_laws::FixtureStepOutcome as Outcome;
++        use semio_plugin_retained_command_operation::raise_completed_units;
++        let cases: serde_json::Value = serde_json::from_str(include_str!("counted-progress.json")).unwrap();
++        for case in cases.as_array().unwrap() {
++            let total = case["total"].as_u64().unwrap() as usize;
++            let interrupt = case["interrupt"].as_u64().unwrap() as usize;
++            let saves_cursor = case["savesCursor"].as_bool().unwrap();
++            let resumes_at = case["resumesAt"].as_u64().unwrap();
++            let mut checkpoint: Option<Vec<u8>> = None;
++            for resumed in [false, true] {
++                let goal = if resumed { total } else { interrupt };
++                let bus = ActionBus::new();
++                bus.register(TestRetainedCommandFactory::new()).expect("test retained command factory");
++                let wire = <TestCommand as protocol::OpBinary>::encode_op(&TestCommand::SetLabel { value: "wire".into() }).expect("test retained command wire");
++                let operation = semio_framework_job::Operation::new(semio_framework_job::OperationId(47), semio_framework_job::RevisionId(2), semio_framework_job::Generation(3), 5);
++                let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, crate::job_close_fixture::original_fixture_stock(), || Some(0), u64::MAX, 1 << 24);
++                let stock = crate::job_close_fixture::original_fixture_stock();
++                caller.birth_returns(stock);
++                let mut decoder = caller.receipted_decoder(stock);
++                caller.renew_each_turn(semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), 1 << 24);
++                caller.bind_source_epoch(1);
++                caller.retain_dispatch().expect("the one Source dispatch every later host turn keeps");
++                let completion = ArtifactToolCompletion::<TestApp>::new();
++                let consumer = completion.clone();
++                let (mut payload, issuer) = test_retained_command_payload(completion).await;
++                let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
++                payload.work = Box::new(CountingWork { total: goal, calls: calls.clone(), saves_cursor });
++                let (_admission, input) = test_retained_wire_input(&bus, &wire);
++                let saved = checkpoint.as_ref().map(|bytes| test_retained_wire_input(&bus, bytes));
++                let (_saved_admission, saved_input) = saved.map_or((None, None), |(admission, input)| (Some(admission), Some(input)));
++                let mut job = crate::job_close_fixture::admit_registered_fixture(&bus, &mut caller, &mut decoder, operation, action_bus::ToolFactoryKey::new(TEST_RETAINED_COMMAND_CONTROLLER, TEST_RETAINED_COMMAND_TOOL), TEST_RETAINED_COMMAND_SCHEMA.into(), payload, Some(input), saved_input);
++                let mut origin = semio_framework_job::OriginalJobReturnOrigin::empty();
++                let (mut shown, mut first_counted, mut pages, mut settle) = (None, None, 0usize, 512usize);
++                for _ in 0..8192 {
++                    let before = calls.load(std::sync::atomic::Ordering::SeqCst);
++                    if before == goal {
++                        if settle == 0 { break; }
++                        settle -= 1;
++                    }
++                    let previous = shown;
++                    match host_job_turn(&mut caller, &mut decoder, |cx| Ok(job_step(&mut job, &mut origin, cx))).unwrap() {
++                        Outcome::Checkpoint { applied_progress, state } => {
++                            raise_completed_units(&mut shown, Some(applied_progress));
++                            if before >= 2 { pages += 1; }
++                            if state.get(5) == Some(&1) && !resumed { checkpoint = Some(state); }
++                        }
++                        Outcome::Preview(_) => { if before >= 2 { pages += 1; } }
++                        Outcome::Yield | Outcome::Idle => {}
++                        Outcome::Complete { .. } | Outcome::Cancelled | Outcome::Fault(_) => panic!("counting job ended early"),
++                    }
++                    raise_completed_units(&mut shown, job.applied_progress());
++                    let done = calls.load(std::sync::atomic::Ordering::SeqCst) as u64;
++                    assert!(shown >= previous, "completed units never fall");
++                    assert!(shown.unwrap_or(0) <= done.max(WIRE_PAGES) && done <= goal as u64, "completed units never outrun the work: {shown:?} of {done}");
++                    if done > 0 && first_counted.is_none() { first_counted = Some(done); }
++                }
++                assert_eq!(shown, Some(goal as u64), "completed units reach the counted work");
++                assert_eq!(first_counted, Some(if resumed { resumes_at.max(1) } else { 1 }), "a resume restarts exactly at the saved count");
++                if !resumed { assert_eq!(pages > 0, case["publishesWhileCounting"].as_bool().unwrap(), "pages after the second counted step: {pages}"); }
++                caller.cancel().cancel_now();
++                assert!(matches!(host_job_turn(&mut caller, &mut decoder, |cx| Ok(job_step(&mut job, &mut origin, cx))).unwrap(), Outcome::Cancelled));
++                raise_completed_units(&mut shown, job.applied_progress());
++                assert_eq!((shown, calls.load(std::sync::atomic::Ordering::SeqCst)), (Some(goal as u64), goal), "cancellation counts nothing further");
++                job.begin_close();
++                drive_job_close(&mut job, &mut caller);
++                close_job_origin(&mut origin, &mut caller);
++                assert!(job.terminal_is_empty());
++                assert!(consumer.take_emit().expect("counting completion cell").is_none());
++                issuer.close(&mut caller);
++                crate::job_close_fixture::retire_fixture_owned(consumer, &mut caller);
++                crate::job_close_fixture::close_fixture_decoder(&mut caller, &mut decoder);
++                caller.retire(crate::job_close_fixture::original_fixture_stock());
++            }
++        }
++    }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🦀️.rs	2026-12-22 05:06:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🦀️.rs	2026-12-22 05:06:04
+@@ -117,6 +117,7 @@
+ include!("🎟️typed-operation-slots/🦀️.rs");
+ include!("🛂️continuation-publication-and-host-crossing/🦀️.rs");
+ include!("📍️retained-operation-close-and-checkpoint/🦀️.rs");
++include!("🔢️counted-progress/🦀️.rs");
+ include!("🪦️snapshot-retirement-gesture-and-agent-transaction/🦀️.rs");
+ include!("🧷️composed-checkpoint-commit/🦀️.rs");
+ include!("🧹️child-root-maintenance-and-rates/🦀️.rs");
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.json	2026-12-22 05:06:04
+@@ -0,0 +1,14 @@
++{
++  "workCycle": [
++    "pending",
++    "replay",
++    "progress"
++  ],
++  "workCallbacks": 129,
++  "checkpointEvery": 64,
++  "progressEvery": 1,
++  "alternateProgressEvery": 7,
++  "checkpointsBeforeLastCallback": 2,
++  "previewsBeforeLastCallback": 128,
++  "alternatePreviewsBeforeLastCallback": 18
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.schema.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.schema.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.schema.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.schema.json	2026-12-22 05:06:04
+@@ -0,0 +1,57 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "workCycle",
++    "workCallbacks",
++    "checkpointEvery",
++    "progressEvery",
++    "alternateProgressEvery",
++    "checkpointsBeforeLastCallback",
++    "previewsBeforeLastCallback",
++    "alternatePreviewsBeforeLastCallback"
++  ],
++  "properties": {
++    "workCycle": {
++      "type": "array",
++      "items": {
++        "enum": [
++          "pending",
++          "replay",
++          "progress"
++        ]
++      },
++      "minItems": 3,
++      "maxItems": 3
++    },
++    "workCallbacks": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "checkpointEvery": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "progressEvery": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "alternateProgressEvery": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "checkpointsBeforeLastCallback": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "previewsBeforeLastCallback": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "alternatePreviewsBeforeLastCallback": {
++      "type": "integer",
++      "minimum": 1
++    }
++  }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/cadence.test.ts	2026-12-22 05:06:04
+@@ -0,0 +1,6 @@
++import{test,expect}from"bun:test";
++import{Database}from"bun:sqlite";
++import{semioSchemaAjvV1}from"@semio-tech/framework/schema/oracles/validator";
++import law from"./cadence.json";
++import schema from"./cadence.schema.json";
++test("intervals count every callback before the last one",()=>{expect(semioSchemaAjvV1({strict:true}).validate(schema,law)).toBe(true);const db=new Database(":memory:");try{const due=db.query("with recursive calls(i) as (select 1 union all select i+1 from calls where i<?1) select count(*) filter (where i<?1 and i%?2=0) due from calls");const count=(every:number)=>(due.get(law.workCallbacks,every) as{due:number}).due;expect(count(law.checkpointEvery)).toBe(law.checkpointsBeforeLastCallback);expect(count(law.progressEvery)).toBe(law.previewsBeforeLastCallback);expect(count(law.alternateProgressEvery)).toBe(law.alternatePreviewsBeforeLastCallback);}finally{db.close();}});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/🦀️.rs	2026-12-22 05:06:02
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-4/⏱️retained-progress-turn-bound/🦀️.rs	2026-12-22 05:06:04
+@@ -13,12 +13,14 @@
+         fn terminal_frame_release_bytes(&self)->Option<usize>{Some(std::mem::size_of::<Self>())}
+         fn step(&mut self,_:&ArtifactCommandInputs<'_,TestApp>,_:&mut semio_framework_job::StepContext<'_>)->Result<ArtifactCommandWorkStep<TestApp>,semio_framework_job::OriginalTurnFailure>{
+             let call = self.calls.fetch_add(1,Ordering::SeqCst);
++            let preview: &'static [u8] = if call % 2 == 0 { b"turn-bound-even" } else { b"turn-bound-odd" };
+             Ok(match call % 3 {
+-                0 => ArtifactCommandWorkStep::Pending{stage:"turn-bound",preview:b"turn-bound"},
+-                1 => ArtifactCommandWorkStep::Replay{stage:"turn-bound",preview:b"turn-bound"},
+-                _ => ArtifactCommandWorkStep::Progress{stage:"turn-bound",preview:b"turn-bound"},
++                0 => ArtifactCommandWorkStep::Pending{stage:"turn-bound",preview},
++                1 => ArtifactCommandWorkStep::Replay{stage:"turn-bound",preview},
++                _ => ArtifactCommandWorkStep::Progress{stage:"turn-bound",preview},
+             })
+         }
++        fn checkpoint_byte(&self,index:usize)->Option<u8>{(index<8).then(||(self.calls.load(Ordering::SeqCst) as u64).to_le_bytes()[index])}
+     }
+     let completion=ArtifactToolCompletion::<TestApp>::new();
+     let consumer=completion.clone();
+@@ -38,7 +40,7 @@
+         turns+=1;
+         match caller.turn(grant,|cx|Ok(job_step(&mut job,cx))).unwrap() {
+             Outcome::Checkpoint{applied_progress,..} if applied_progress>0=>checkpoints+=1,
+-            Outcome::Preview(bytes) if bytes==b"turn-bound"=>previews+=1,
++            Outcome::Preview(bytes) if bytes.starts_with(b"turn-bound")=>previews+=1,
+             Outcome::Fault(bytes)=>panic!("unexpected fixture fault: {bytes:?}"),
+             _=>{}
+         }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs	2026-12-22 05:06:03
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs	2026-12-22 05:06:04
+@@ -458,6 +458,13 @@
+ 
+ 
+ /// 🪢️ Returns the worker's original cancellation ancestor alias against the lease root the operation still owns, since that root can never become unique while the operation retains it.
++/// 📈️ Raises an operation's shown completed units to what its job reports, never lowering them; `true` when the shown number changed.
++pub fn raise_completed_units(shown: &mut Option<u64>, reported: Option<u64>) -> bool {
++    let Some(reported) = reported else { return false };
++    let next = Some(shown.unwrap_or(0).max(reported));
++    std::mem::replace(shown, next) != next
++}
++
+ fn return_session_cancel_alias(session: &semio_framework_job_worker::MountedWorkerJobSession<semio_framework::ErasedToolJob>, lease: &Option<ToolCancellationLease>, cx: &mut semio_framework_job::StepContext<'_>, grant: RetainedCloneGrant) -> Option<Result<PluginLifecycleStep, semio_framework_job::OriginalTurnFailure>> {
+     let lease = lease.as_ref()?;
+     matches!(session.has_original_cancel_alias_witness(lease.cancel_token()), Ok(true)).then(|| match match cx.with_original_effect(grant, |_, effect| session.return_original_cancel_alias_step(lease.cancel_token(), effect)) { Ok(Some((turn, _))) => turn.result, Ok(None) => Ok(None), Err(error) => return Err(error.into()) } {
+@@ -642,7 +649,7 @@
+             }
+             self.terminal_seen=outcome.is_terminal();
+             match outcome{
+-                semio_framework_job::JobOutcomeView::CheckpointReady{applied_progress,..}=>{let next=self.progress.unwrap_or(0).max(applied_progress);self.progress_pending|=self.progress!=Some(next);self.progress=Some(next);},
++                semio_framework_job::JobOutcomeView::CheckpointReady{applied_progress,..}=>{self.progress_pending|=raise_completed_units(&mut self.progress,Some(applied_progress));},
+                 semio_framework_job::JobOutcomeView::Cancelled{..}=>if let Some(lease)=self.cancellation_lease.as_ref(){lease.cancel();},
+                 _=>{}
+             }
+@@ -673,6 +680,7 @@
+                 let Some((issued,progress))=session.take_checked_out_retained_step_receipt()else{return Ok(PluginLifecycleStep::Blocked{reason:"typed operation original worker receipt awaits its sole recipient"});};
+                 self.worker_semantic_pending=true;
+                 if !progress.fits(issued)||!progress.fits(producer)||issued.maximum_items>producer.maximum_items||issued.maximum_copy_bytes>producer.maximum_copy_bytes||issued.maximum_capacity_bytes>producer.maximum_capacity_bytes||issued.maximum_release_bytes>producer.maximum_release_bytes||issued.maximum_depth>producer.maximum_depth{return Err(plugin_sdk_fault("typed operation original worker receipt exceeded its received turn").with_retained_progress(progress).into());}
++                self.progress_pending|=raise_completed_units(&mut self.progress,session.checked_out_job().and_then(|job|semio_framework_job::InteractiveJob::applied_progress(job)));
+                 if matches!(session.checked_out_outcome(),Ok(None))&&session.resume().is_ok(){self.worker_semantic_pending=false;}
+                 Ok(PluginLifecycleStep::Progress(progress))
+             }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧯️raw-allocation-close-oracle/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧯️raw-allocation-close-oracle/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧯️raw-allocation-close-oracle/🦀️.rs	2026-12-22 05:06:03
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧯️raw-allocation-close-oracle/🦀️.rs	2026-12-22 05:06:04
+@@ -5,7 +5,7 @@
+ #[doc(hidden)]
+ pub fn test_raw_allocation_close<A: ArtifactApp>(raw: Vec<u8>) -> ArtifactRetainedCommandJob<A> {
+     ArtifactRetainedCommandJob {
+-    checkpoint_interval: 1, progress_interval: 1, checkpoint_steps: 0, progress_steps: 0, declined_turns: retained_command_job::declined_turns::DeclinedTurns::new(1),
++    checkpoint_interval: 1, progress_interval: 1, checkpoint_steps: 0, progress_steps: 0, published_pages: Default::default(), declined_turns: retained_command_job::declined_turns::DeclinedTurns::new(1),
+ 
+     original_command_admitted:false,
+     command: None,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs	2026-12-22 05:06:03
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs	2026-12-22 05:06:04
+@@ -79,6 +79,23 @@
+     Checkpoint,
+ }
+ 
++/// 🗞️ What the last delivered preview and checkpoint pages showed, so a turn that changed neither books no page; a checkpoint's step counter (bytes 24..32) alone is not a change.
++#[derive(Default)]
++pub(super) struct PublishedPages { preview: Option<&'static [u8]>, checkpoint: Option<(usize, u64)> }
++
++impl PublishedPages {
++    fn identity(bytes: &[u8]) -> (usize, u64) {
++        let mut hasher = std::collections::hash_map::DefaultHasher::new();
++        std::hash::Hasher::write(&mut hasher, &bytes[..bytes.len().min(24)]);
++        std::hash::Hasher::write(&mut hasher, &bytes[bytes.len().min(32)..]);
++        (bytes.len(), std::hash::Hasher::finish(&hasher))
++    }
++    fn shows_preview(&self, bytes: &[u8]) -> bool { self.preview == Some(bytes) }
++    fn shows_checkpoint(&self, bytes: &[u8]) -> bool { self.checkpoint == Some(Self::identity(bytes)) }
++    fn record_preview(&mut self, bytes: &'static [u8]) { self.preview = Some(bytes); }
++    fn record_checkpoint(&mut self, bytes: &[u8]) { self.checkpoint = Some(Self::identity(bytes)); }
++}
++
+ pub struct ArtifactRetainedCommandJob<A: ArtifactApp> {
+     pub(super) producer_window_config:Option<semio_plugin_window_config::WindowConfigSnapshot>,
+     pub(super) producer_instance_operation_owner:Option<semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>,
+@@ -137,6 +154,7 @@
+     pub(super) progress_interval: u32,
+     pub(super) checkpoint_steps: u32,
+     pub(super) progress_steps: u32,
++    pub(super) published_pages: PublishedPages,
+     pub(super) declined_turns: DeclinedTurns,
+     pub(crate) closing: bool,
+ }
+@@ -332,6 +350,7 @@
+             progress_interval: payload.contract.progress_every_steps.max(1),
+             checkpoint_steps: 0,
+             progress_steps: 0,
++            published_pages: PublishedPages::default(),
+             declined_turns: DeclinedTurns::new(payload.contract.max_step_micros),
+             closing: false,
+         }
+@@ -400,8 +419,12 @@
+             return Ok(None);
+         }
+         let source = cursor.bytes(&self.checkpoint_target)?;
++        if self.published_pages.shows_checkpoint(source) {
++            self.publication_delivered = true;
++            return Ok(None);
++        }
+         let result = self.publication.advance_from_source(JobPublicationKind::Checkpoint { applied_progress: self.work_progress.max(self.raw_page_cursor as u64) }, source, cx).map_err(|failure|failure.primary_value().cloned().unwrap_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication advance refused")))?;
+-        if result.is_some() { self.publication_delivered = true; }
++        if result.is_some() { self.publication_delivered = true; self.published_pages.record_checkpoint(source); }
+         Ok(result)
+     }
+ 
+@@ -414,7 +437,10 @@
+         match self.pending_publication {
+             Some(ArtifactCommandPublication::Static { kind, bytes }) => {
+                 let result = self.publication.advance_from_source(kind, bytes, cx).map_err(|failure|failure.primary_value().cloned().unwrap_or_else(||ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original publication advance refused")))?;
+-                if result.is_some() { self.publication_delivered = true; }
++                if result.is_some() {
++                    self.publication_delivered = true;
++                    if matches!(kind, JobPublicationKind::Preview) { self.published_pages.record_preview(bytes); }
++                }
+                 Ok(result)
+             }
+             Some(ArtifactCommandPublication::Checkpoint) => self.checkpoint(cx),
+@@ -428,7 +454,7 @@
+         let current_context_digest = self.context.as_ref().map_or(0, |context| context.identity_digest());
+         let current_workspace_identity = self.work.as_ref().map_or(0, |work| work.workspace_identity());
+         let checkpoint = decode_artifact_command_checkpoint(bytes, self.maximum_raw_bytes, input.page_count(), input.declared_bytes(), current_context_digest, current_workspace_identity)?;
+-        self.work_progress = checkpoint.work_progress;
++        self.work_progress = if checkpoint.work.is_empty() { 0 } else { checkpoint.work_progress };
+         if checkpoint.work_phase {
+             self.work.as_mut().ok_or_else(|| Fault::from("retained-command-checkpoint-work-absent"))?.restore(checkpoint.work)?;
+         }
+@@ -459,7 +485,7 @@
+     }
+ 
+     pub fn preview(&mut self, bytes: &'static [u8]) {
+-        if self.reports_progress() {
++        if self.reports_progress() && !self.published_pages.shows_preview(bytes) {
+             self.pending_publication = Some(ArtifactCommandPublication::Static { kind: JobPublicationKind::Preview, bytes });
+         }
+     }
+@@ -729,6 +755,8 @@
+ }
+ 
+ impl<A: ArtifactApp> InteractiveJob for ArtifactRetainedCommandJob<A> {
++    fn applied_progress(&self) -> Option<u64> { (self.reports_progress() && self.work_progress > 0).then_some(self.work_progress) }
++
+     fn step<'a>(&'a mut self,cx:&mut StepContext<'_>,_:&mut semio_framework_job::OriginalJobReturnClaim<'_>)->semio_framework_job::InteractiveJobStep<'a>{semio_framework_job::InteractiveJobStep::from_callback(self.step_original(cx))}
+ 
+     fn borrow_outcome<'a>(&'a self, descriptor: &'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>, ValueError> {
+@@ -840,3 +868,7 @@
+     }
+     fn progress_of(row:&serde_json::Value)->RetainedCloneProgress { let n=|i:usize|row["expected"][i].as_u64().unwrap() as usize;RetainedCloneProgress{copied_items:n(0),copied_bytes:n(1),retained_capacity_bytes:n(2),released_bytes:n(3)} }
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/published-pages.rs"]
++mod published_page_laws;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.json	2026-12-22 05:06:04
+@@ -0,0 +1,56 @@
++[
++  {
++    "page": "preview",
++    "content": "Evaluating",
++    "progress": 0,
++    "published": true
++  },
++  {
++    "page": "checkpoint",
++    "content": "frontier-0",
++    "progress": 0,
++    "published": true
++  },
++  {
++    "page": "preview",
++    "content": "Evaluating",
++    "progress": 1,
++    "published": false
++  },
++  {
++    "page": "checkpoint",
++    "content": "frontier-0",
++    "progress": 0,
++    "published": false
++  },
++  {
++    "page": "checkpoint",
++    "content": "frontier-0",
++    "progress": 1,
++    "published": false
++  },
++  {
++    "page": "checkpoint",
++    "content": "frontier-1",
++    "progress": 1,
++    "published": true
++  },
++  {
++    "page": "preview",
++    "content": "Publishing",
++    "progress": 1,
++    "published": true
++  },
++  {
++    "page": "preview",
++    "content": "Evaluating",
++    "progress": 1,
++    "published": true
++  },
++  {
++    "page": "checkpoint",
++    "content": "frontier-1",
++    "progress": 9,
++    "published": false
++  }
++]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.rs	2026-12-22 05:06:04
+@@ -0,0 +1,15 @@
++//! 🗞️ A page is published only when it differs from the last delivered page of its kind, apart from a checkpoint's step counter.
++use super::*;
++#[test]
++fn an_unchanged_page_is_not_published_again(){
++ let rows:Vec<serde_json::Value>=serde_json::from_str(include_str!("published-pages.json")).unwrap();let mut shown=PublishedPages::default();
++ for row in rows{
++  let text=row["content"].as_str().unwrap().as_bytes();
++  let published=if row["page"]=="preview"{
++   let page:&'static [u8]=Box::leak(text.to_vec().into_boxed_slice());let published=!shown.shows_preview(page);if published{shown.record_preview(page)}published
++  }else{
++   let page=[&[0;24][..],&row["progress"].as_u64().unwrap().to_le_bytes()[..],text].concat();let published=!shown.shows_checkpoint(&page);if published{shown.record_checkpoint(&page)}published
++  };
++  assert_eq!(published,row["published"].as_bool().unwrap(),"{row}");
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.schema.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.schema.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.schema.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.schema.json	2026-12-22 05:06:04
+@@ -0,0 +1,34 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "array",
++  "minItems": 2,
++  "items": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": [
++      "page",
++      "content",
++      "progress",
++      "published"
++    ],
++    "properties": {
++      "page": {
++        "enum": [
++          "preview",
++          "checkpoint"
++        ]
++      },
++      "content": {
++        "type": "string",
++        "minLength": 1
++      },
++      "progress": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "published": {
++        "type": "boolean"
++      }
++    }
++  }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🧪️tests/published-pages.test.ts	2026-12-22 05:06:04
+@@ -0,0 +1,6 @@
++import{test,expect}from"bun:test";
++import{Database}from"bun:sqlite";
++import{semioSchemaAjvV1}from"@semio-tech/framework/schema/oracles/validator";
++import law from"./published-pages.json";
++import schema from"./published-pages.schema.json";
++test("a page is published only when it differs from the previous page of its kind",()=>{expect(semioSchemaAjvV1({strict:true}).validate(schema,law)).toBe(true);const db=new Database(":memory:");try{const rows=db.query("select coalesce(json_extract(value,'$.content') is not lag(json_extract(value,'$.content')) over (partition by json_extract(value,'$.page') order by key),1) published from json_each(?1) order by key").all(JSON.stringify(law)) as{published:number}[];expect(rows.map(row=>Boolean(row.published))).toEqual(law.map(row=>row.published));}finally{db.close();}});

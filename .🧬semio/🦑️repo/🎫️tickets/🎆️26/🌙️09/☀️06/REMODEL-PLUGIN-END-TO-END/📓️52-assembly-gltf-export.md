@@ -1,0 +1,7 @@
+# Explicit assembly glTF encoder
+
+export_component_assembly_glb is a bounded explicit encoder in the existing glTF serializer leaf. It validates complete component ownership and finite transforms, uses the existing Semio mesh bridge and glTF serializer, and produces one glTF mesh per component definition plus named nodes referencing those meshes. A root converts Z-up to glTF Y-up, and a second node retains document placement. It refuses textured or RGBA components rather than silently dropping their appearance. Existing reconstruction glTF serializers and mesh:out remain unchanged.
+
+The neutral triangle/two-occurrence fixture drives an authored Rust law for shared mesh references, occurrence translation, document placement, conversion root and invalid references. It reads output with the existing stdio glTF decoder. That exact native law has not run. The separate independent Ajv/glTF Transform witnesses passed again for the real durable-reference and original thirteen-occurrence fixtures; those do not prove this Rust encoder's bytes. Export leaf and manifest repo limits report no near/over findings; no new dependencies or lock edits remain.
+
+The normal exportModel action is synchronous; this encoder can process up to 2 MiB and cannot be wired there without an unbudgeted blocking operation. A resumable retained assembly export job or shared-mesh cursor must provide progress, cancellation, bounded ownership and download custody before a localized UI action is added. No user-facing current-assembly download is claimed.

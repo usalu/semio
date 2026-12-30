@@ -1,0 +1,1054 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.toml	2026-12-23 03:27:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.toml	2026-12-23 03:27:40
+@@ -135,6 +135,12 @@
+ [workspace.dependencies.semio-s-artifact-stdio-semio-drawing-png-export]
+ path = "../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.hayro]
++version = "0.4.0"
++
++[workspace.dependencies.resvg]
++version = "0.45.1"
++
+ [workspace.dependencies.serde]
+ version = "1.0.228"
+ features = [ "derive" ]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🦀️.rs	2026-12-23 03:27:40
+@@ -0,0 +1,77 @@
++//! 👣️ The turns of one retained export: one wire, one rendered drawing or one writer turn each, over the captured
++//! evaluation channels. Releasing it at any turn is how a cancelled export ends.
++
++use semio_framework_artifact_flow_flow::FlowHostSnapshot;
++use semio_os_flow::neural::EvalChannels;
++
++use crate::formats::{DrawingWriter, ExportFormat, ExportedFile, Noticed, WriterStep};
++use crate::selector::delivered_drawing_handles;
++
++/// 🚫️ The evaluation the export reads did not complete.
++pub const EVALUATION_FAILED: &str = "evaluation of the committed drawing failed / die Auswertung der gespeicherten Zeichnung ist fehlgeschlagen";
++/// 🫙️ No wire delivers a drawing into an output widget.
++pub const NO_DRAWING: &str = "the committed document evaluates to no drawing / das gespeicherte Dokument ergibt keine Zeichnung";
++
++/// 👣️ The progress of one export and the writer holding its file.
++#[derive(Default)]
++pub struct ExportSteps {
++    wire: usize,
++    handles: Vec<String>,
++    rendered: usize,
++    writer: Option<Box<dyn DrawingWriter>>,
++}
++
++impl ExportSteps {
++    /// 📶️ The stage id and its English and German preview for a graph of `wires` wires.
++    pub fn stage(&self, wires: usize) -> (&'static str, &'static [u8]) {
++        if self.wire < wires {
++            ("export-collect", br#"{"en":"Collecting drawings","de":"Zeichnungen werden gesammelt"}"#)
++        } else if self.rendered < self.handles.len() {
++            ("export-render", br#"{"en":"Rendering drawings","de":"Zeichnungen werden aufbereitet"}"#)
++        } else {
++            ("export-write", br#"{"en":"Writing the file","de":"Datei wird geschrieben"}"#)
++        }
++    }
++
++    /// ▶️ One turn; `scene` renders a delivered handle. The file arrives with the last turn.
++    pub fn turn(&mut self, format: &ExportFormat, snapshot: &FlowHostSnapshot, channels: &EvalChannels, scene: impl FnOnce(&str) -> String) -> Result<Option<Noticed<ExportedFile>>, String> {
++        if self.wire < snapshot.synapses.len() {
++            delivered_drawing_handles(snapshot, channels, self.wire, &mut self.handles)?;
++            self.wire += 1;
++            return Ok(None);
++        }
++        if self.handles.is_empty() {
++            return Err(NO_DRAWING.into());
++        }
++        let writer = self.writer.get_or_insert_with(format.writer);
++        if let Some(handle) = self.handles.get(self.rendered) {
++            writer.push_scene(&scene(handle))?;
++            self.rendered += 1;
++            return Ok(None);
++        }
++        Ok(match writer.step()? {
++            WriterStep::Progress => None,
++            WriterStep::Done(file) => Some(file),
++        })
++    }
++
++    /// 📏️ Bytes of the handles and of the buffers the writer holds.
++    pub fn held_bytes(&self) -> usize {
++        self.handles.capacity() * size_of::<String>() + self.handles.iter().map(String::capacity).sum::<usize>() + self.writer.as_ref().map_or(0, |writer| writer.held_bytes())
++    }
++
++    /// 📦️ Whether anything is left to release.
++    pub fn holds_output(&self) -> bool {
++        self.handles.capacity() > 0 || self.writer.is_some()
++    }
++
++    /// ♻️ Drops the handles and the writer.
++    pub fn release(&mut self) {
++        self.handles = Vec::new();
++        self.writer = None;
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🔣️.json	2026-12-23 03:27:40
+@@ -0,0 +1,331 @@
++{
++  "$schema": "./🧬️.json",
++  "wires": [
++    {
++      "to": "output-preview",
++      "fromPort": "drawing",
++      "delivers": {
++        "$schema": "list",
++        "0": {
++          "$schema": "list",
++          "0": {
++            "$schema": "draw.drawing",
++            "handle": "gradient"
++          }
++        },
++        "1": {
++          "group": {
++            "inner": {
++              "$schema": "draw.drawing",
++              "handle": "dashed"
++            }
++          }
++        }
++      }
++    },
++    {
++      "to": "input-note",
++      "fromPort": "drawing",
++      "delivers": {
++        "$schema": "draw.drawing",
++        "handle": "intermediate"
++      }
++    },
++    {
++      "to": "output-export",
++      "fromPort": "drawing",
++      "delivers": {
++        "$schema": "list",
++        "0": {
++          "$schema": "draw.drawing",
++          "handle": "gradient"
++        },
++        "1": {
++          "$schema": "draw.drawing",
++          "handle": "clipped"
++        }
++      }
++    }
++  ],
++  "delivered": [
++    "gradient",
++    "dashed",
++    "clipped"
++  ],
++  "scenes": {
++    "gradient": {
++      "nodes": [
++        {
++          "transform": [
++            1,
++            0,
++            0,
++            1,
++            0,
++            0
++          ],
++          "node": {
++            "kind": "rect",
++            "x": 0,
++            "y": 0,
++            "width": 100,
++            "height": 40
++          },
++          "fill": {
++            "kind": "linearGradient",
++            "x1": 0,
++            "y1": 0,
++            "x2": 100,
++            "y2": 0,
++            "stops": [
++              {
++                "offset": 0,
++                "color": [
++                  1,
++                  0,
++                  0,
++                  1
++                ]
++              },
++              {
++                "offset": 1,
++                "color": [
++                  0,
++                  0,
++                  1,
++                  1
++                ]
++              }
++            ]
++          }
++        }
++      ]
++    },
++    "dashed": {
++      "nodes": [
++        {
++          "transform": [
++            1,
++            0,
++            0,
++            1,
++            0,
++            0
++          ],
++          "node": {
++            "kind": "line",
++            "x1": 0,
++            "y1": 70,
++            "x2": 100,
++            "y2": 70
++          },
++          "stroke": {
++            "color": [
++              0,
++              0,
++              0,
++              1
++            ],
++            "width": 8,
++            "cap": "butt",
++            "join": "miter",
++            "dash": [
++              20,
++              10
++            ]
++          }
++        }
++      ]
++    },
++    "clipped": {
++      "nodes": [
++        {
++          "transform": [
++            1,
++            0,
++            0,
++            1,
++            0,
++            0
++          ],
++          "node": {
++            "kind": "rect",
++            "x": 0,
++            "y": 90,
++            "width": 100,
++            "height": 40
++          },
++          "fill": {
++            "kind": "solid",
++            "color": [
++              0,
++              1,
++              0,
++              1
++            ]
++          },
++          "clip": [
++            {
++              "kind": "move",
++              "to": [
++                0,
++                90
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                50,
++                90
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                50,
++                130
++              ]
++            },
++            {
++              "kind": "line",
++              "to": [
++                0,
++                130
++              ]
++            },
++            {
++              "kind": "close"
++            }
++          ]
++        }
++      ]
++    }
++  },
++  "page": [
++    132,
++    162
++  ],
++  "samples": [
++    {
++      "name": "margin",
++      "at": [
++        4,
++        4
++      ],
++      "rgba": [
++        0,
++        0,
++        0,
++        0
++      ]
++    },
++    {
++      "name": "gradient start",
++      "at": [
++        26,
++        36
++      ],
++      "rgba": [
++        228,
++        0,
++        27,
++        255
++      ]
++    },
++    {
++      "name": "gradient end",
++      "at": [
++        106,
++        36
++      ],
++      "rgba": [
++        24,
++        0,
++        231,
++        255
++      ]
++    },
++    {
++      "name": "dash",
++      "at": [
++        26,
++        86
++      ],
++      "rgba": [
++        0,
++        0,
++        0,
++        255
++      ]
++    },
++    {
++      "name": "gap",
++      "at": [
++        41,
++        86
++      ],
++      "rgba": [
++        0,
++        0,
++        0,
++        0
++      ]
++    },
++    {
++      "name": "inside the clip",
++      "at": [
++        41,
++        126
++      ],
++      "rgba": [
++        0,
++        255,
++        0,
++        255
++      ]
++    },
++    {
++      "name": "outside the clip",
++      "at": [
++        91,
++        126
++      ],
++      "rgba": [
++        0,
++        0,
++        0,
++        0
++      ]
++    }
++  ],
++  "tolerance": 8,
++  "notices": {
++    "svg": [],
++    "pdf": [],
++    "png": [],
++    "dxf": [
++      "export.gradientFlattened",
++      "export.dashSegmented",
++      "export.clipIgnored"
++    ]
++  },
++  "stages": [
++    "export-collect",
++    "export-render",
++    "export-write"
++  ],
++  "refusals": {
++    "evaluationFailed": {
++      "en": "evaluation of the committed drawing failed",
++      "de": "die Auswertung der gespeicherten Zeichnung ist fehlgeschlagen"
++    },
++    "noDrawing": {
++      "en": "the committed document evaluates to no drawing",
++      "de": "das gespeicherte Dokument ergibt keine Zeichnung"
++    },
++    "tooDeep": {
++      "en": "the delivered drawings nest too deeply",
++      "de": "die gelieferten Zeichnungen sind zu tief verschachtelt"
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🟦️.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🟦️.test.ts	2026-12-23 03:27:40
+@@ -0,0 +1,21 @@
++/** 👣️ The retained export case against its schema, the runtime's own traversal and the fill rule of its samples.
++ * @see ./🔣️.json */
++import { expect, test } from "bun:test";
++import Ajv2020 from "ajv/dist/2020";
++import fixture from "./🔣️.json";
++import schema from "./🧬️.json";
++
++test("the case is valid, delivers its drawings once in wire order and names every scene", () => {
++  const validate = new Ajv2020().compile(schema);
++  expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
++  const delivered = new Set<string>();
++  for (const wire of fixture.wires.filter((wire) => wire.to === "output-preview" || wire.to === "output-export")) {
++    JSON.stringify(wire.delivers, (_, value) => {
++      if (value?.$schema === "draw.drawing") delivered.add(value.handle);
++      return value;
++    });
++  }
++  expect([...delivered]).toEqual(fixture.delivered);
++  expect(Object.keys(fixture.scenes)).toEqual(fixture.delivered);
++  for (const sample of fixture.samples) expect(sample.at.every((value, axis) => value >= 0 && value < fixture.page[axis]!), sample.name).toBe(true);
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🦀️.rs	2026-12-23 03:27:40
+@@ -0,0 +1,176 @@
++use super::*;
++use crate::formats::{bilingual_line, EXPORT_FORMATS};
++use semio_framework_artifact_flow_flow::{SynapseSpec, Widget};
++use semio_os_flow::neural::{channel_output, Atom, ColdRetire, Dictionary, Value};
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🔣️.json")).unwrap()
++}
++
++fn dictionary(value: &serde_json::Value) -> Dictionary {
++    value.as_object().unwrap().iter().fold(Dictionary::new(), |out, (key, value)| match value.as_str() {
++        Some(text) => out.insert(key.clone(), Value::Atom(Atom::String(text.to_owned()))),
++        None => out.insert(key.clone(), Value::Dictionary(dictionary(value))),
++    })
++}
++
++fn graph(wires: &serde_json::Value) -> (FlowHostSnapshot, EvalChannels) {
++    let mut snapshot = FlowHostSnapshot::default();
++    snapshot.widgets.clear();
++    snapshot.synapses.clear();
++    let mut channels = EvalChannels::default();
++    for (index, wire) in wires.as_array().unwrap().iter().enumerate() {
++        let (to, from, port) = (format!("to-{index}"), format!("from-{index}"), wire["fromPort"].as_str().unwrap());
++        snapshot.widgets.push(match wire["to"].as_str().unwrap() {
++            "output-preview" => Widget::OutputPreview { id: to.clone(), preview: Dictionary::new(), expanded: Default::default() },
++            "output-export" => Widget::OutputExport { id: to.clone(), format: "svg".into() },
++            _ => Widget::InputNote { id: to.clone(), text: String::new() },
++        });
++        snapshot.synapses.push(SynapseSpec { id: format!("wire-{index}"), from: from.clone(), to, from_port: port.into(), to_port: String::new() });
++        channels.outputs.insert(from, channel_output(port, dictionary(&wire["delivers"])));
++    }
++    (snapshot, channels)
++}
++
++fn retire(snapshot: FlowHostSnapshot, channels: EvalChannels) {
++    channels.retire_cold();
++    semio_os_flow::FlowHost::from_host_snapshot(snapshot).retire_cold();
++}
++
++struct Run {
++    file: Noticed<ExportedFile>,
++    stages: Vec<&'static str>,
++    rendered: Vec<String>,
++    turns: usize,
++}
++
++fn run(format: &ExportFormat, snapshot: &FlowHostSnapshot, channels: &EvalChannels, scenes: &serde_json::Value) -> Run {
++    let mut steps = ExportSteps::default();
++    let mut stages = Vec::new();
++    let mut rendered = Vec::new();
++    for turns in 1..1000 {
++        let (stage, preview) = steps.stage(snapshot.synapses.len());
++        let words: serde_json::Value = serde_json::from_slice(preview).unwrap();
++        assert!(words["en"].is_string() && words["de"].is_string(), "{stage}");
++        if stages.last() != Some(&stage) {
++            stages.push(stage);
++        }
++        let turn = steps.turn(format, snapshot, channels, |handle| {
++            rendered.push(handle.to_owned());
++            scenes[handle].to_string()
++        });
++        if let Some(file) = turn.expect(format.id) {
++            steps.release();
++            return Run { file, stages, rendered, turns };
++        }
++    }
++    panic!("{} never finished", format.id);
++}
++
++fn close(sample: &serde_json::Value, pixel: [u8; 4], expected: [u8; 4], tolerance: u64, reader: &str) {
++    let far = pixel.iter().zip(expected).any(|(ours, theirs)| u64::from(ours.abs_diff(theirs)) > tolerance);
++    assert!(!far, "{reader} {}: {pixel:?} against {expected:?}", sample["name"]);
++}
++
++/// 🔮️ resvg and hayro (third-party, test-only) read the retained files.
++#[test]
++fn every_format_steps_through_nested_drawings_and_outside_readers_agree() {
++    let fixture = fixture();
++    let (snapshot, channels) = graph(&fixture["wires"]);
++    let delivered: Vec<String> = serde_json::from_value(fixture["delivered"].clone()).unwrap();
++    let [width, height]: [u32; 2] = serde_json::from_value(fixture["page"].clone()).unwrap();
++    let tolerance = fixture["tolerance"].as_u64().unwrap();
++    for format in EXPORT_FORMATS {
++        let Run { file, stages, rendered, .. } = run(format, &snapshot, &channels, &fixture["scenes"]);
++        assert_eq!(serde_json::to_value(&stages).unwrap(), fixture["stages"], "{}", format.id);
++        assert_eq!(rendered, delivered, "{}", format.id);
++        let expected: Vec<&str> = fixture["notices"][format.id].as_array().unwrap().iter().map(|code| code.as_str().unwrap()).collect();
++        if expected.is_empty() {
++            assert!(file.notices.is_empty(), "{} {:?}", format.id, file.notices);
++            assert_eq!(bilingual_line(&file.notices), None);
++        } else {
++            for code in &expected {
++                let notice = file.notices.iter().find(|notice| notice.code.0 == *code).unwrap_or_else(|| panic!("{} {code} {:?}", format.id, file.notices));
++                assert!(!notice.text.en.is_empty() && !notice.text.de.is_empty());
++                let line = bilingual_line(&file.notices).unwrap();
++                assert!(line.contains(&notice.text.en) && line.contains(&notice.text.de));
++            }
++        }
++        let bytes = match file.value.encoding {
++            Some("base64") => semio_framework_io_base64::base64_standard_decode(&file.value.data).expect("base64"),
++            _ => file.value.data.into_bytes(),
++        };
++        let pixmap = match format.id {
++            "svg" => {
++                let tree = resvg::usvg::Tree::from_str(std::str::from_utf8(&bytes).unwrap(), &resvg::usvg::Options::default()).expect("resvg reads the svg");
++                let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height).expect("pixmap");
++                resvg::render(&tree, resvg::tiny_skia::Transform::identity(), &mut pixmap.as_mut());
++                Some((pixmap.data().to_vec(), false))
++            }
++            "png" => {
++                let pixmap = resvg::tiny_skia::Pixmap::decode_png(&bytes).expect("tiny-skia reads the png");
++                assert_eq!((pixmap.width(), pixmap.height()), (width, height));
++                Some((pixmap.data().to_vec(), false))
++            }
++            "pdf" => {
++                let document = hayro::Pdf::new(std::sync::Arc::new(bytes)).expect("hayro opens the pdf");
++                let pixmap = hayro::render(&document.pages()[0], &hayro::InterpreterSettings::default(), &hayro::RenderSettings::default());
++                assert_eq!((u32::from(pixmap.width()), u32::from(pixmap.height())), (width, height));
++                Some((pixmap.data_as_u8_slice().to_vec(), true))
++            }
++            _ => {
++                assert!(std::str::from_utf8(&bytes).unwrap().contains("EOF"));
++                None
++            }
++        };
++        let Some((pixels, on_white)) = pixmap else { continue };
++        for sample in fixture["samples"].as_array().unwrap() {
++            let [x, y]: [u32; 2] = serde_json::from_value(sample["at"].clone()).unwrap();
++            let mut expected: [u8; 4] = serde_json::from_value(sample["rgba"].clone()).unwrap();
++            if on_white && expected[3] == 0 {
++                expected = [255; 4];
++            }
++            let start = ((y * width + x) * 4) as usize;
++            close(sample, pixels[start..start + 4].try_into().unwrap(), expected, tolerance, format.id);
++        }
++    }
++    retire(snapshot, channels);
++}
++
++#[test]
++fn an_export_released_at_any_turn_holds_nothing() {
++    let fixture = fixture();
++    let (snapshot, channels) = graph(&fixture["wires"]);
++    for format in EXPORT_FORMATS {
++        let total = run(format, &snapshot, &channels, &fixture["scenes"]).turns;
++        for cancelled_after in 0..total {
++            let mut steps = ExportSteps::default();
++            for _ in 0..cancelled_after {
++                steps.turn(format, &snapshot, &channels, |handle| fixture["scenes"][handle].to_string()).expect(format.id);
++            }
++            steps.release();
++            assert!(!steps.holds_output(), "{} {cancelled_after}", format.id);
++            assert_eq!(steps.held_bytes(), 0, "{} {cancelled_after}", format.id);
++        }
++    }
++    retire(snapshot, channels);
++}
++
++#[test]
++fn refusals_are_worded_in_english_and_german() {
++    let fixture = fixture();
++    let worded = |key: &str| format!("{} / {}", fixture["refusals"][key]["en"].as_str().unwrap(), fixture["refusals"][key]["de"].as_str().unwrap());
++    assert_eq!(EVALUATION_FAILED, worded("evaluationFailed"));
++    assert_eq!(NO_DRAWING, worded("noDrawing"));
++    let (snapshot, channels) = graph(&serde_json::json!([]));
++    for format in EXPORT_FORMATS {
++        let refused = ExportSteps::default().turn(format, &snapshot, &channels, |_| String::new()).err();
++        assert_eq!(refused, Some(worded("noDrawing")), "{}", format.id);
++    }
++    retire(snapshot, channels);
++    let deep = (0..40).fold(serde_json::json!({"$schema": "draw.drawing", "handle": "a"}), |inner, _| serde_json::json!({ "nested": inner }));
++    let (snapshot, channels) = graph(&serde_json::json!([{"to": "output-preview", "fromPort": "drawing", "delivers": deep}]));
++    let refused = ExportSteps::default().turn(&EXPORT_FORMATS[0], &snapshot, &channels, |_| String::new()).err();
++    assert_eq!(refused, Some(worded("tooDeep")));
++    retire(snapshot, channels);
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🧬️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🧬️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🧬️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/👣️steps/🧪️tests/🧬️.json	2026-12-23 03:27:40
+@@ -0,0 +1,229 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "object",
++  "required": [
++    "$schema",
++    "wires",
++    "delivered",
++    "scenes",
++    "page",
++    "samples",
++    "tolerance",
++    "notices",
++    "stages",
++    "refusals"
++  ],
++  "additionalProperties": false,
++  "properties": {
++    "$schema": {
++      "const": "./🧬️.json"
++    },
++    "wires": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "required": [
++          "to",
++          "fromPort",
++          "delivers"
++        ],
++        "additionalProperties": false,
++        "properties": {
++          "to": {
++            "enum": [
++              "output-preview",
++              "output-export",
++              "input-note"
++            ]
++          },
++          "fromPort": {
++            "type": "string"
++          },
++          "delivers": {
++            "type": "object"
++          }
++        }
++      }
++    },
++    "delivered": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      }
++    },
++    "scenes": {
++      "type": "object",
++      "additionalProperties": {
++        "type": "object",
++        "required": [
++          "nodes"
++        ],
++        "properties": {
++          "nodes": {
++            "type": "array",
++            "items": {
++              "type": "object",
++              "required": [
++                "transform",
++                "node"
++              ]
++            }
++          }
++        }
++      }
++    },
++    "page": {
++      "type": "array",
++      "items": {
++        "type": "integer"
++      },
++      "minItems": 2,
++      "maxItems": 2
++    },
++    "samples": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "required": [
++          "name",
++          "at",
++          "rgba"
++        ],
++        "additionalProperties": false,
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "at": {
++            "type": "array",
++            "items": {
++              "type": "integer"
++            },
++            "minItems": 2,
++            "maxItems": 2
++          },
++          "rgba": {
++            "type": "array",
++            "items": {
++              "type": "integer",
++              "minimum": 0,
++              "maximum": 255
++            },
++            "minItems": 4,
++            "maxItems": 4
++          }
++        }
++      }
++    },
++    "tolerance": {
++      "type": "integer"
++    },
++    "notices": {
++      "type": "object",
++      "required": [
++        "svg",
++        "pdf",
++        "png",
++        "dxf"
++      ],
++      "additionalProperties": false,
++      "properties": {
++        "svg": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          }
++        },
++        "pdf": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          }
++        },
++        "png": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          }
++        },
++        "dxf": {
++          "type": "array",
++          "items": {
++            "type": "string"
++          }
++        }
++      }
++    },
++    "stages": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      }
++    },
++    "refusals": {
++      "type": "object",
++      "required": [
++        "evaluationFailed",
++        "noDrawing",
++        "tooDeep"
++      ],
++      "additionalProperties": false,
++      "properties": {
++        "evaluationFailed": {
++          "type": "object",
++          "required": [
++            "en",
++            "de"
++          ],
++          "additionalProperties": false,
++          "properties": {
++            "en": {
++              "type": "string",
++              "minLength": 1
++            },
++            "de": {
++              "type": "string",
++              "minLength": 1
++            }
++          }
++        },
++        "noDrawing": {
++          "type": "object",
++          "required": [
++            "en",
++            "de"
++          ],
++          "additionalProperties": false,
++          "properties": {
++            "en": {
++              "type": "string",
++              "minLength": 1
++            },
++            "de": {
++              "type": "string",
++              "minLength": 1
++            }
++          }
++        },
++        "tooDeep": {
++          "type": "object",
++          "required": [
++            "en",
++            "de"
++          ],
++          "additionalProperties": false,
++          "properties": {
++            "en": {
++              "type": "string",
++              "minLength": 1
++            },
++            "de": {
++              "type": "string",
++              "minLength": 1
++            }
++          }
++        }
++      }
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📥️source/🔎️selector/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📥️source/🔎️selector/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📥️source/🔎️selector/🦀️.rs	2026-12-23 03:27:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📥️source/🔎️selector/🦀️.rs	2026-12-23 03:27:40
+@@ -25,7 +25,7 @@
+ 
+ fn collect(dictionary: &Dictionary, depth: usize, handles: &mut Vec<String>) -> Result<(), &'static str> {
+     if depth > MAXIMUM_DEPTH {
+-        return Err("the delivered drawings nest too deeply");
++        return Err("the delivered drawings nest too deeply / die gelieferten Zeichnungen sind zu tief verschachtelt");
+     }
+     if dictionary.schema() == Some("draw.drawing") {
+         if let Some(handle) = dictionary.get("handle").and_then(Value::as_atom).and_then(|atom| atom.as_str()) {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📦️packages/🦀️rust/Cargo.toml	2026-12-23 03:27:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/📦️packages/🦀️rust/Cargo.toml	2026-12-23 03:27:40
+@@ -22,3 +22,6 @@
+ 
+ [dev-dependencies]
+ serde_json = { workspace = true }
++semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
++resvg = { workspace = true }
++hayro = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️publication/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️publication/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️publication/🦀️.rs	2026-12-23 03:27:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️publication/🦀️.rs	2026-12-23 03:27:40
+@@ -3,4 +3,7 @@
+ #[path = "../📥️source/🔎️selector/🦀️.rs"]
+ pub mod selector;
+ 
++#[path = "../👣️steps/🦀️.rs"]
++pub mod steps;
++
+ pub use semio_s_artifact_procedural_2d_io::export::formats;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️work/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️work/🦀️.rs	2026-12-23 03:27:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🧵️work/🦀️.rs	2026-12-23 03:27:40
+@@ -5,16 +5,13 @@
+ use semio_plugin::retained_command::ArtifactCommandInputs;
+ use semio_plugin::{ArtifactInstanceOperationOwnerHandle, EditorApp, Fault, FaultCode, FaultOrigin};
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_IO_EXPORT;
+-use semio_s_artifact_procedural_2d_svg_publication::{formats::{DrawingWriter, ExportFormat, ExportedFile, Noticed, WriterStep}, selector::delivered_drawing_handles};
++use semio_s_artifact_procedural_2d_svg_publication::{formats::{ExportFormat, ExportedFile, Noticed}, steps::{ExportSteps, EVALUATION_FAILED}};
+ 
+ use super::super::Generation2dPlayApp;
+ use super::source::{EvaluationTurn, SvgEvaluationLease};
+ 
+ type Inputs<'a> = ArtifactCommandInputs<'a, EditorApp<Generation2dPlayApp>>;
+ 
+-const EVALUATION_FAILED: &str = "Evaluation of the committed drawing failed";
+-const NO_DRAWING: &str = "The committed document evaluates to no drawing";
+-
+ pub(super) enum ExportTurn {
+     Pending { stage: &'static str, preview: &'static [u8] },
+     Output(Noticed<ExportedFile>),
+@@ -23,10 +20,7 @@
+ #[derive(Default)]
+ pub(super) struct ExportWork {
+     lease: SvgEvaluationLease,
+-    wire: usize,
+-    handles: Vec<String>,
+-    rendered: usize,
+-    writer: Option<Box<dyn DrawingWriter>>,
++    steps: ExportSteps,
+     closing: bool,
+ }
+ 
+@@ -36,17 +30,11 @@
+ 
+ impl ExportWork {
+     fn stage(&self, wires: usize) -> ExportTurn {
+-        let (stage, preview): (&str, &[u8]) = if self.wire < wires {
+-            ("export-collect", br#"{"en":"Collecting drawings","de":"Zeichnungen werden gesammelt"}"#)
+-        } else if self.rendered < self.handles.len() {
+-            ("export-render", br#"{"en":"Rendering drawings","de":"Zeichnungen werden aufbereitet"}"#)
+-        } else {
+-            ("export-write", br#"{"en":"Writing the file","de":"Datei wird geschrieben"}"#)
+-        };
++        let (stage, preview) = self.steps.stage(wires);
+         ExportTurn::Pending { stage, preview }
+     }
+ 
+-    /// 🪞️ Advances the capture of the evaluation, then one wire, one rendered drawing or one writer turn.
++    /// 🪞️ Advances the capture of the evaluation, then one turn of the export steps.
+     pub(super) fn advance(&mut self, format: &'static ExportFormat, input: &Inputs<'_>, owner: &ArtifactInstanceOperationOwnerHandle, cx: &mut StepContext<'_>) -> Result<ExportTurn, OriginalTurnFailure> {
+         if self.closing || cx.is_cancelled() {
+             return Err(ValueError::invariant("export work is closing").into());
+@@ -59,31 +47,14 @@
+                 _ => Ok(self.stage(wires)),
+             };
+         }
+-        let Self { lease, wire, handles, rendered, writer, .. } = self;
++        let Self { lease, steps, .. } = self;
+         let turn = lease.with_channels(input, owner, cx, |channels, cx| {
+             if cx.fuel_remaining() == 0 || !cx.retained_work_can_enter(RetirementDemand { depth: 1, ..Default::default() }) {
+                 return Ok(None);
+             }
+             cx.consume_work(1);
+             cx.consume_retained(RetainedCloneProgress { copied_items: 1, ..Default::default() })?;
+-            if *wire < wires {
+-                delivered_drawing_handles(&input.snapshot.host_snapshot, channels, *wire, handles).map_err(refusal)?;
+-                *wire += 1;
+-                return Ok(None);
+-            }
+-            if handles.is_empty() {
+-                return Err(refusal(NO_DRAWING));
+-            }
+-            let writer = writer.get_or_insert_with(format.writer);
+-            if let Some(handle) = handles.get(*rendered) {
+-                writer.push_scene(&semio_os_flow::render_scene_json(handle)).map_err(refusal)?;
+-                *rendered += 1;
+-                return Ok(None);
+-            }
+-            Ok(match writer.step().map_err(refusal)? {
+-                WriterStep::Progress => None,
+-                WriterStep::Done(file) => Some(file),
+-            })
++            steps.turn(format, &input.snapshot.host_snapshot, channels, semio_os_flow::render_scene_json).map_err(refusal)
+         })?;
+         match turn {
+             EvaluationTurn::Failed => Err(refusal(EVALUATION_FAILED)),
+@@ -96,32 +67,23 @@
+         self.closing = true;
+     }
+ 
+-    fn held_bytes(&self) -> usize {
+-        self.handles.capacity() * size_of::<String>() + self.handles.iter().map(String::capacity).sum::<usize>() + self.writer.as_ref().map_or(0, |writer| writer.held_bytes())
+-    }
+-
+-    fn holds_output(&self) -> bool {
+-        self.handles.capacity() > 0 || self.writer.is_some()
+-    }
+-
+     pub(super) fn terminal_is_empty(&self) -> bool {
+-        self.closing && !self.holds_output() && self.lease.terminal_is_empty()
++        self.closing && !self.steps.holds_output() && self.lease.terminal_is_empty()
+     }
+ 
+     pub(super) fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+-        if self.holds_output() { return Ok(RetirementDemand { release_bytes: self.held_bytes(), depth: 1, ..Default::default() }); }
++        if self.steps.holds_output() { return Ok(RetirementDemand { release_bytes: self.steps.held_bytes(), depth: 1, ..Default::default() }); }
+         self.lease.close_demand(body)
+     }
+ 
+     pub(super) fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+-        if !self.holds_output() { return self.lease.close_step(cx); }
+-        let released_bytes = self.held_bytes();
++        if !self.steps.holds_output() { return self.lease.close_step(cx); }
++        let released_bytes = self.steps.held_bytes();
+         let grant = cx.retained_grant();
+         if grant.maximum_items == 0 || grant.maximum_release_bytes < released_bytes || grant.maximum_depth == 0 {
+             return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
+         }
+-        self.handles = Vec::new();
+-        self.writer = None;
++        self.steps.release();
+         let progress = RetainedCloneProgress { copied_items: 1, released_bytes, ..Default::default() };
+         cx.consume_retained(progress)?;
+         Ok(InteractiveJobCloseStep::Pending { progress })
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📐️drawing-frame/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📐️drawing-frame/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📐️drawing-frame/🦀️.rs	2026-12-23 03:27:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📐️drawing-frame/🦀️.rs	2026-12-23 03:27:40
+@@ -16,7 +16,7 @@
+     /// 📍️ Incorporates one finite point without allocating or retaining the point.
+     pub fn include(&mut self, point: [f64; 2]) -> Result<(), &'static str> {
+         if !point.into_iter().all(f64::is_finite) {
+-            return Err("the drawing contains a non-finite coordinate");
++            return Err("the drawing contains a non-finite coordinate / die Zeichnung enthält eine nicht endliche Koordinate");
+         }
+         let [minimum, maximum] = self.corners.get_or_insert([point; 2]);
+         for (axis, coordinate) in point.into_iter().enumerate() {
+@@ -28,11 +28,11 @@
+ 
+     /// 🖼️ Projects the exact padded canvas and drawing origin.
+     pub fn frame(self) -> Result<DrawingFrame, &'static str> {
+-        let [minimum, maximum] = self.corners.ok_or("the document evaluates to no drawing")?;
++        let [minimum, maximum] = self.corners.ok_or("the document evaluates to no drawing / das Dokument ergibt keine Zeichnung")?;
+         let canvas = std::array::from_fn(|axis| maximum[axis] - minimum[axis] + 2.0 * MARGIN);
+         let translation = minimum.map(|coordinate| MARGIN - coordinate);
+         if !canvas.into_iter().chain(translation).all(f64::is_finite) {
+-            return Err("the drawing exceeds the finite canvas range");
++            return Err("the drawing exceeds the finite canvas range / die Zeichnung überschreitet den endlichen Seitenbereich");
+         }
+         Ok(DrawingFrame { canvas, translation })
+     }

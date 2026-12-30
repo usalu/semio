@@ -1,0 +1,11 @@
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+const fixture = JSON.parse(readFileSync(new URL("./night-ventilation-contract.json", import.meta.url)));
+const schema = JSON.parse(readFileSync(process.argv[2]));
+const validate = new Ajv({ strict: false }).compile(schema.properties["ZoneVentilation:DesignFlowRate"]);
+const document = fixture.epjson["ZoneVentilation:DesignFlowRate"];
+if (!validate(document)) throw Error(JSON.stringify(validate.errors));
+const item = Object.values(document)[0], model = fixture.model;
+if (item.design_flow_rate_calculation_method !== "Flow/Zone" || item.design_flow_rate !== model.design_flow_m3_s || item.fan_pressure_rise !== 0 || JSON.stringify([item.constant_term_coefficient,item.temperature_term_coefficient,item.velocity_term_coefficient,item.velocity_squared_term_coefficient]) !== "[1,0,0,0]" || JSON.stringify(model.hourly_schedule) !== JSON.stringify([...Array(7).fill(1),...Array(11).fill(0),...Array(6).fill(1)]) || model.independent_infiltration_ach !== 0.5) throw Error("contract mismatch");
+if (validate({bad:{...item,design_flow_rate:-1}})) throw Error("negative flow accepted");
+console.log("EnergyPlus schema accepts candidate and rejects negative flow; reference and runtime semantics untested.");

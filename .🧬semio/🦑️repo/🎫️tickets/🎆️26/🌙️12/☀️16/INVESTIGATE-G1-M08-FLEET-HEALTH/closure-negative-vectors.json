@@ -1,0 +1,176 @@
+[
+  {
+    "name": "line comment",
+    "source": "// new URL('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "block comment",
+    "source": "/* new URL('./asset.json', import.meta.url); */\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "quoted text",
+    "source": "const text = \"new URL('./asset.json', import.meta.url)\";\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "module URL",
+    "source": "new URL('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "spaced constructor",
+    "source": "new \n URL ( './asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "comment then call",
+    "source": "/* explanatory */ new URL('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "string before call",
+    "source": "const text = \"new URL('./missing.json', import.meta.url)\"; new URL('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "template text",
+    "source": "const text = `new URL('./asset.json', import.meta.url)`;\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "inline comment",
+    "source": "const number = 1; // new URL('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "nested call",
+    "source": "const data = await fetch(new URL('./asset.json', import.meta.url));\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "template expression",
+    "source": "const x = `url: ${new URL(\"./asset.json\", import.meta.url)}`;\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "regex text",
+    "source": "const r = /new URL\\(\\x27.\\/asset.json\\x27, import.meta.url\\)/;\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "comment between tokens",
+    "source": "const x = new /* why */ URL /* name */ (\"./asset.json\", import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "escaped quote text",
+    "source": "const x = \"escaped \\\"new URL('./asset.json', import.meta.url)\\\"\";\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "computed asset",
+    "source": "const x = new URL(\"./\" + \"asset.json\", import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "parenthesized constructor",
+    "source": "new (URL)('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "escaped literal path",
+    "source": "new URL('.\\x2fasset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "regex after block",
+    "source": "if (true) {} /new URL\\('.\\/asset.json', import.meta.url\\)/.test(\"\");\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "nested template expression",
+    "source": "const x = `a ${`b ${new URL('./asset.json', import.meta.url)}`}`;\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "regex constructor text after block",
+    "source": "if (true) {} /new URL('.\\/asset.json', import.meta.url)/.test(\"\");\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "regex after function",
+    "source": "function f() {} /new URL('.\\/asset.json', import.meta.url)/.test(\"\");\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "regex after class",
+    "source": "class C {} /new URL('.\\/asset.json', import.meta.url)/.test(\"\");\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "division by URL",
+    "source": "const x = {} / new URL('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "division after function expression",
+    "source": "const x = function() {} / new URL('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "division after class expression",
+    "source": "const x = class {} / new URL('./asset.json', import.meta.url);\n",
+    "asset": "./asset.json",
+    "expected": true
+  },
+  {
+    "name": "regex after extended class",
+    "source": "class C extends factory({}) {} /new URL('.\\/asset.json', import.meta.url)/.test(\"\");\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "regex after labelled block",
+    "source": "label: {} /new URL('.\\/asset.json', import.meta.url)/.test(\"\");\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "regex after async function",
+    "source": "async function f() {} /new URL('.\\/asset.json', import.meta.url)/.test(\"\");\n",
+    "asset": "./asset.json",
+    "expected": false
+  },
+  {
+    "name": "division in object property",
+    "source": "const x = { label: {} / new URL('./asset.json', import.meta.url) };\n",
+    "asset": "./asset.json",
+    "expected": true
+  }
+]

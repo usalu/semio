@@ -1,0 +1,166 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🟦️.ts
+@@ -55,8 +55,9 @@
+  const generationStartedMs=options.generation===undefined?undefined:generationStartsV1.get(options.generation)??Date.now();
+  if(options.generation!==undefined&&!generationStartsV1.has(options.generation))generationStartsV1.set(options.generation,generationStartedMs!);
+  return withSealedCaptureSourceV1(workspace,signal??new AbortController().signal,async retained=>{
++ let reads=0;
+  const capture=async(stop:AbortSignal,proven?:(path:string)=>Uint8Array|undefined):Promise<SealedCandidateV1>=>{
+-  const read=()=>captureNxAuthorizerSourcesV1(workspace,entry,stop,{...sealedCaptureOptionsV1(options.workspaceSources===true||retained!==undefined,memo),...proven?{proven}:{}}),captured=await(options.generation===undefined?read():withNxAuthorizerReadSessionV1(options.generation,read)),policy=closureSchema.definitions.Policy.const;
++  const read=()=>captureNxAuthorizerSourcesV1(workspace,entry,stop,{...sealedCaptureOptionsV1(options.workspaceSources===true||retained!==undefined,memo),...proven?{proven}:{}}),captured=await(options.generation===undefined||options.current===true&&reads++>0?read():withNxAuthorizerReadSessionV1(options.generation,read)),policy=closureSchema.definitions.Policy.const;
+   const manifest=captured.manifest.sources,imports=nxAuthorizerCapturedImportsV1(workspace,captured);
+   let total=0,projected=Buffer.byteLength(JSON.stringify({version:1,root:workspace,entry,files:[]}));
+   requireNxAuthorizerCapturedEntrypointsV1(captured,environment);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+@@ -461,6 +461,15 @@
+  try{return new TranspilerV1({loader}).scanImports(text).map(record=>record.path).sort().join("\n");}catch{return text;}
+ }
+ /** 🔁️ What one round of a promotion answers when the tree moved under a proof that a peer's unfinished edit explains: the promotion captures again within the same lock. */
++/** 🔎️ The first captured file the live tree no longer holds. */
++export const missingFileV1=(workspace:string,files:readonly Readonly<{path:string}>[]):string|undefined=>files.find(file=>!existsSync(join(resolve(workspace),...file.path.split("/"))))?.path;
++const strictlyParsedV1=new Set<string>(),strictKeyV1=(file:Readonly<{path:string;sha256:string}>)=>file.path+"\0"+file.sha256;
++/** 🧠️ The files no entry of this process has parsed yet with these bytes: the entries of one start share most of their closure. */
++export const strictUnparsedV1=<F extends Readonly<{path:string;sha256:string}>>(files:readonly F[]):F[]=>files.filter(file=>!strictlyParsedV1.has(strictKeyV1(file)));
++export function rememberStrictV1(files:readonly Readonly<{path:string;sha256:string}>[],refused:readonly Readonly<{path:string}>[]):void{
++ const bad=new Set(refused.map(row=>row.path));
++ for(const file of files)if(!bad.has(file.path))strictlyParsedV1.add(strictKeyV1(file));
++}
+ const promotionRetryV1:unique symbol=Symbol("promotion-retry");
+ /** 🕳️ The files a candidate holds at their proven bytes because the live tree does not hold them yet (a peer's import target that did not replicate). */
+ export const absentHolesV1=(candidate:Pick<SealedCandidateV1,"holes">):ReadonlySet<string>=>new Set((candidate.holes??[]).filter(hole=>hole.reason==="proven-bytes-for-absent-file").map(hole=>hole.path));
+@@ -577,10 +586,11 @@
+    captures++;capturedAtMs=dependencies.generation===true&&dependencies.generationStartedMs!==undefined?Math.min(begun,dependencies.generationStartedMs):begun;
+    text=manifestOfV1();digest=sealedHashV1(text);
+    tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;
+-   if(!tree){stable=true;break;}
+-   if(dependencies.generation!==true){const moved=stillMoved(workspace,tree,candidate.snapshot,begun),reread=new Map<string,Readonly<{bytes:Buffer;sha256:string}>>();const held=new Map(candidate.snapshot.files.map(file=>[file.path,file.bytes]));for(const path of moved){const found=stableLiveFileV1(join(resolve(workspace),...path.split("/")),policy.captureAttempts);if(found===undefined||specifiersOfV1(path,found.bytes.toString("utf8"),policy)!==specifiersOfV1(path,held.get(path)?.().toString("utf8")??"",policy)){reread.clear();break;}reread.set(path,found);}if(moved.length>0&&reread.size===moved.length){candidate={...candidate,snapshot:{...candidate.snapshot,files:candidate.snapshot.files.map(file=>{const row=reread.get(file.path);return row===undefined?file:{...file,sha256:row.sha256,size:row.bytes.length,bytes:()=>row.bytes};})}};text=manifestOfV1();digest=sealedHashV1(text);tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;if(!tree){stable=true;break;}}}
++   if(!tree){if(dependencies.current===true&&attempt<rounds){await sleep(Math.max(1,policy.settleMilliseconds),signal);continue;}stable=true;break;}
++   const verified=dependencies.generation!==true||dependencies.current===true,since=dependencies.generation===true?dependencies.generationStartedMs??begun:begun;
++   if(verified){const moved=stillMoved(workspace,tree,candidate.snapshot,since),reread=new Map<string,Readonly<{bytes:Buffer;sha256:string}>>();const held=new Map(candidate.snapshot.files.map(file=>[file.path,file.bytes]));for(const path of moved){const found=stableLiveFileV1(join(resolve(workspace),...path.split("/")),policy.captureAttempts);if(found===undefined||specifiersOfV1(path,found.bytes.toString("utf8"),policy)!==specifiersOfV1(path,held.get(path)?.().toString("utf8")??"",policy)){reread.clear();break;}reread.set(path,found);}if(moved.length>0&&reread.size===moved.length){candidate={...candidate,snapshot:{...candidate.snapshot,files:candidate.snapshot.files.map(file=>{const row=reread.get(file.path);return row===undefined?file:{...file,sha256:row.sha256,size:row.bytes.length,bytes:()=>row.bytes};})}};text=manifestOfV1();digest=sealedHashV1(text);tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;if(!tree){if(dependencies.current===true&&attempt<rounds){await sleep(Math.max(1,policy.settleMilliseconds),signal);continue;}stable=true;break;}}}
+    if(dependencies.generation===true&&dependencies.generationStartedMs!==undefined){const stale=new Set(stillMoved(workspace,tree,candidate.snapshot,dependencies.generationStartedMs));if(stale.size>0)tree=Object.freeze({...tree,files:tree.files.map(row=>stale.has(row[0])?[row[0],row[1],sealedStaleStampV1] as const:row)});}
+-   const changed=dependencies.generation===true?[]:stillMoved(workspace,tree,candidate.snapshot,begun);moving=[...changed,...sealedTreeDriftV1(workspace,tree,policy,environment).changed.filter(path=>tree!.absent.includes(path)),...emptyJsonPathsV1(candidate.snapshot.files)];
++   const changed=verified?stillMoved(workspace,tree,candidate.snapshot,since):[];moving=[...changed,...sealedTreeDriftV1(workspace,tree,policy,environment).changed.filter(path=>tree!.absent.includes(path)),...emptyJsonPathsV1(candidate.snapshot.files)];
+    if(moving.length===0){stable=true;break;}
+    if(changed.length===0&&attempt===policy.captureRounds&&(dependencies.current!==true||moving.length===emptyJsonPathsV1(candidate.snapshot.files).length)){stable=true;break;}
+    if(moving.length<best){best=moving.length;stalls=0;}else if(++stalls>=policy.captureAttempts)break;
+@@ -588,7 +598,7 @@
+    await sleep(Math.max(1,policy.settleMilliseconds),signal);
+   }
+   if(!stable||!candidate){const files=moving.slice(0,policy.shownBlockedRows).join(", ")||"-";if(!current)return block([{path:moving[0]??"(capture)",line:0,column:0,message:"the tree kept changing while it was captured"}],null);say("unstable",{files,digest:shortDigest(current.pointer.digest)});return result("unstable",current,[],captures);}
+-  if(dependencies.current===true&&tree===null)return block([{path:"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],null,true);
++  if(dependencies.current===true&&tree===null)return block([{path:missingFileV1(workspace,candidate.snapshot.files)??moving[0]??"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],null,true);
+   let same=current?.pointer.digest===digest&&contentsPresentV1(contents,text),receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest)&&contentsPresentV1(contents,text);
+   let loaderText=dependencies.loader??"";
+   let syntaxMilliseconds=receiptOfDigest?.validation.syntaxMilliseconds??0,syntaxFiles=receiptOfDigest?.validation.syntaxFiles??0,loadMilliseconds:number|null=receiptOfDigest?.validation.loadMilliseconds??null;
+@@ -598,7 +608,7 @@
+   }
+   if(!same&&!stored){
+    await step("validate");signal.throwIfAborted();
+-   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),strict=await strictParseRowsV1(candidate.snapshot.root,fresher,{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(fresher);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);syntaxFiles=candidate.snapshot.files.length;
++   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),strict=await strictParseRowsV1(candidate.snapshot.root,strictUnparsedV1(fresher),{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(fresher);syntaxMilliseconds=now()-parsed;if(!strict.failure)rememberStrictV1(fresher,strict.rows);if(strict.failure)return block([strict.failure],tree,true);syntaxFiles=candidate.snapshot.files.length;
+    const refused=rows.length>0?rows:[...unresolvedImportRowsOfSnapshotV1(workspace,candidate.snapshot.files,policy,nothingRemoved?fresher:candidate.snapshot.files),...schemaRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files),...missingExportRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files)];
+    const holesOfCapture=candidate.holes??[];
+    if(holesOfCapture.length>0){const shown=holesOfCapture.slice(0,policy.shownBlockedRows).map(hole=>hole.path+(hole.importer===null?"":" <- "+hole.importer)+" ["+hole.reason+"]").join(", ")+(holesOfCapture.length>policy.shownBlockedRows?" +"+(holesOfCapture.length-policy.shownBlockedRows):"");say("holes",{count:holesOfCapture.length,holes:shown});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -279,12 +279,13 @@
+  if(refreshPointer&&!foregroundStarted&&!groupRefreshRequested&&!stop.signal.aborted)await startBackgroundV1(refreshPointer);
+  releaseSignals();
+  if(stop.signal.aborted){process.exitCode=130;return;}
+- if(currentCommand&&!inheritedGroup&&promotionAccepted){
++ if(currentCommand&&!inheritedGroup){
+   const session=sealedDriftSessionV1();
+   const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,session,startedAtMs));
+   if(!pointer||selectedPointers.length!==allKernels.length||bad||(allKernels.length>0&&!partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy))){
+-   promotionAccepted=false;failedEntry??=bad?.entry??entry;failedStatus="unstable";failedReason??=sealedTextV1(languages,"currentExactSource",{},policy);
+-  }
++   if(promotionAccepted){failedEntry??=bad?.entry??entry;failedStatus="unstable";failedReason??=sealedTextV1(languages,"currentExactSource",{},policy);}
++   promotionAccepted=false;
++  }else if(stageReason===undefined){promotionAccepted=true;failedEntry=undefined;failedReason=undefined;}
+  }
+  if(currentCommand&&!inheritedGroup&&!promotionAccepted){
+   if(stop.signal.aborted){say(sealedTextV1(languages,"currentCancelled",{command:commandLabel},policy)+"\n");process.exitCode=130;return;}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/old-error.test.ts
+@@ -0,0 +1,32 @@
++import {expect,spyOn,test} from "bun:test";
++import {existsSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {sealedEntryOfV1} from "../🟦️.ts";
++import {resolveSealedImplementationV1} from "../📤️promotion/🟦️.ts";
++import {startImplementationV1} from "../🚦️trampoline/🟦️.ts";
++import {fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,testPolicyV1} from "./🧫️fixtures/🟦️.ts";
++
++const install=async(sealsBeforeFailing:boolean)=>{
++ const root=makeFixtureWorkspaceV1("A"),marker=join(root,"launched.txt"),entryFile=join(root,fixtureEntryV1),exit=process.exitCode;
++ const source=readFileSync(entryFile,"utf8").replace('import{writeSync}from"node:fs"','import{writeSync,writeFileSync}from"node:fs"').replace('console.log("DOOR "+v','if(process.env.FIXTURE_LAUNCHED)writeFileSync(process.env.FIXTURE_LAUNCHED,"yes");console.log("DOOR "+v');
++ writeFileSync(entryFile,source);
++ let written="";const spy=spyOn(process.stderr,"write").mockImplementation(((text:string|Uint8Array)=>{written+=String(text);return true;}) as never);
++ try{
++  process.exitCode=0;
++  await startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_INSTALL_SOURCE:"green",FIXTURE_LAUNCHED:marker},{entry:fixtureEntryV1,policy:testPolicyV1,promotionCapacity:(env,_say,signal,work)=>work(env,signal??new AbortController().signal),promote:async()=>{if(sealsBeforeFailing)await resolveSealedImplementationV1(root,sealedEntryOfV1(root,fixtureEntryV1,testPolicyV1),{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy:testPolicyV1,current:true});throw Error("first promotion failed");}});
++  return{code:process.exitCode,launched:existsSync(marker),written};
++ }finally{spy.mockRestore();process.exitCode=exit??0;rmSync(root,{recursive:true,force:true});}
++};
++const refused="needs an implementation sealed from the current live tree",adopting="could not promote the current live tree";
++
++test("an error of a promotion is gone once this run holds the sealed group",async()=>{
++ const run=await install(true);
++ expect(run.code).toBe(0);expect(run.launched).toBe(true);
++ expect(run.written).not.toContain(refused);
++ expect(run.written).not.toContain(adopting);
++});
++
++test("an error stays when nothing was sealed for this run",async()=>{
++ const run=await install(false);
++ expect(run.code).not.toBe(0);expect(run.launched).toBe(false);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/current-capture.test.ts
+@@ -0,0 +1,45 @@
++import {expect,test} from "bun:test";
++import {appendFileSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {readSealedReceiptV1,sealedEntryOfV1,sealedTreeDriftV1} from "../🟦️.ts";
++import {missingFileV1,rememberStrictV1,resolveSealedImplementationV1,strictUnparsedV1} from "../📤️promotion/🟦️.ts";
++import {fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,testPolicyV1} from "./🧫️fixtures/🟦️.ts";
++
++const promoting=async(save:(helper:string,round:number)=>void)=>{
++ const root=makeFixtureWorkspaceV1("A"),helper=join(root,"tool/helper.ts"),original=readFileSync(helper,"utf8"),capture=fixtureCaptureV1(root);let round=0;
++ try{
++  return await resolveSealedImplementationV1(root,sealedEntryOfV1(root,fixtureEntryV1),{current:true,loader:fixtureLoaderV1,policy:testPolicyV1,capture:async signal=>{writeFileSync(helper,original);const candidate=await capture(signal);save(helper,round++);return candidate;}});
++ }finally{rmSync(root,{recursive:true,force:true});}
++};
++
++test("a file saved during the walk is read again and does not end the run",async()=>{
++ expect((await promoting((helper,round)=>{if(round===0)appendFileSync(helper,"\n// saved\n");})).status).toBe("promoted");
++});
++
++test("a file missing once during the walk is captured again",async()=>{
++ expect((await promoting((helper,round)=>{if(round===0)rmSync(helper);})).status).toBe("promoted");
++});
++
++test("a file that stays missing is named",async()=>{
++ await expect(promoting(helper=>rmSync(helper))).rejects.toThrow("tool/helper.ts");
++});
++
++test("imports that change after every walk are refused and name the file",async()=>{
++ await expect(promoting((helper,round)=>writeFileSync(helper,'import d from"./data.json"with{type:"json"};export const v=d?'+round+':0;'))).rejects.toThrow("tool/helper.ts");
++});
++
++test("a shared generation seals a current run only from bytes that all match the tree after the reads",async()=>{
++ const root=makeFixtureWorkspaceV1("A"),helper=join(root,"tool/helper.ts"),store=sealedEntryOfV1(root,fixtureEntryV1),capture=fixtureCaptureV1(root);
++ try{
++  const sealed=await resolveSealedImplementationV1(root,store,{current:true,generation:true,generationStartedMs:Date.now()-60_000,loader:fixtureLoaderV1,policy:testPolicyV1,capture:async signal=>{const candidate=await capture(signal);appendFileSync(helper,"\n// saved after the read\n");return candidate;}});
++  expect(sealed.status).toBe("promoted");
++  expect(sealedTreeDriftV1(root,readSealedReceiptV1(store,sealed.pointer.digest)!.tree!,testPolicyV1).fresh).toBe(true);
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("the missing file is found by name and parsed bytes are parsed once",()=>{
++ const files=[{path:"never/there.ts",sha256:"a"},{path:"never/other.ts",sha256:"b"}];
++ expect(missingFileV1(process.cwd(),files)).toBe("never/there.ts");
++ rememberStrictV1(files,[{path:"never/other.ts"}]);
++ expect(strictUnparsedV1(files).map(file=>file.path)).toEqual(["never/other.ts"]);
++});

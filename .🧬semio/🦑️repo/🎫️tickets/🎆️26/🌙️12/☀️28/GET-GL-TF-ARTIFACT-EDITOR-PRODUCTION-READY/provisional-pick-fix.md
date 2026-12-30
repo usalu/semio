@@ -1,0 +1,7 @@
+# Provisional projected picking
+
+The projected click fallback previously included provisional instances even though raycasting skips them. A provisional-only object could be selected; an unknown provisional object in front could suppress the real ray hit and win the fallback. The fix excludes provisional candidates, keeping the original instance indices and the existing disabled fallback semantics. Candidate metadata is carried with the filtered candidate rather than indexed back into the unfiltered instances. The scene lane applies provisional IDs and interaction aliases from the existing context to its instance records, so downstream pick paths receive the same provisional state as rendering.
+
+The neutral cases cover a lone preview, an unknown preview in front of real geometry, and disabled fallback; Three.js independently confirms the real triangle hit. Mounted viewport cases additionally cover authored provisional flags, context identity and alias, a real object behind a preview, and disabled-target clearing. The pre-fix pure and mounted runs each reproduced the two relevant selection failures. The full focused suite passed 33 tests across 2 files with one Vitest thread, including the prior pointer-cancel and arrow tests. Its scene seam uses Three.js refs in jsdom, not a real WebGL browser or release candidate.
+
+Command: `repo tools exec --light vitest -- run --config .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️28/GET-GL-TF-ARTIFACT-EDITOR-PRODUCTION-READY/provisional-pick.vitest.ts`.

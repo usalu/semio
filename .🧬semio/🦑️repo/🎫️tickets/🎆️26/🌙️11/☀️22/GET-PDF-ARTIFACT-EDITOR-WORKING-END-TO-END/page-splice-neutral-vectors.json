@@ -1,0 +1,183 @@
+[
+  {
+    "id": "one-page-end",
+    "pages": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "X",
+        "Y"
+      ]
+    ],
+    "index": 0,
+    "splices": [
+      {
+        "at": 2,
+        "remove": 0,
+        "insert": [
+          "z"
+        ]
+      }
+    ],
+    "expected": [
+      [
+        "a",
+        "b",
+        "z"
+      ],
+      [
+        "X",
+        "Y"
+      ]
+    ]
+  },
+  {
+    "id": "other-page",
+    "pages": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "X",
+        "Y"
+      ]
+    ],
+    "index": 1,
+    "splices": [
+      {
+        "at": 0,
+        "remove": 1,
+        "insert": [
+          "Q",
+          "R"
+        ]
+      }
+    ],
+    "expected": [
+      [
+        "a",
+        "b"
+      ],
+      [
+        "Q",
+        "R",
+        "Y"
+      ]
+    ]
+  },
+  {
+    "id": "same-index",
+    "pages": [
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "index": 0,
+    "splices": [
+      {
+        "at": 1,
+        "remove": 0,
+        "insert": [
+          "x"
+        ]
+      },
+      {
+        "at": 1,
+        "remove": 0,
+        "insert": [
+          "y",
+          "z"
+        ]
+      }
+    ],
+    "expected": [
+      [
+        "a",
+        "x",
+        "y",
+        "z",
+        "b"
+      ]
+    ]
+  },
+  {
+    "id": "cross-4096",
+    "generated": 8200,
+    "index": 0,
+    "splices": [
+      {
+        "at": 4090,
+        "remove": 20,
+        "insert": [
+          "X",
+          "Y"
+        ]
+      }
+    ],
+    "expectedGenerated": {
+      "prefix": 4090,
+      "insert": [
+        "X",
+        "Y"
+      ],
+      "suffixFrom": 4110
+    }
+  },
+  {
+    "id": "overlap",
+    "pages": [
+      [
+        "a",
+        "b",
+        "c"
+      ]
+    ],
+    "index": 0,
+    "splices": [
+      {
+        "at": 0,
+        "remove": 2,
+        "insert": []
+      },
+      {
+        "at": 1,
+        "remove": 1,
+        "insert": []
+      }
+    ],
+    "invalid": true
+  },
+  {
+    "id": "out-of-range",
+    "pages": [
+      [
+        "a",
+        "b"
+      ]
+    ],
+    "index": 0,
+    "splices": [
+      {
+        "at": 2,
+        "remove": 1,
+        "insert": []
+      }
+    ],
+    "invalid": true
+  },
+  {
+    "id": "missing-page",
+    "pages": [
+      [
+        "a"
+      ]
+    ],
+    "index": 1,
+    "splices": [],
+    "invalid": true
+  }
+]

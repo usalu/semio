@@ -119,7 +119,7 @@ async fn shell_routes_import_surface_files_with_consistent_coordinates() {
 /// 📤️ The parts list the editor hands the host for the shared cases, read back by `serde_json`.
 #[test]
 fn a_mesh_export_names_the_shown_representations_or_is_refused_by_name() {
-    use semio_s_plugin_block_exchange::mesh_export::{mesh_parts, shown_meshes, MeshRefusal};
+    use semio_s_plugin_block_exchange::mesh_export::{mesh_parts, mesh_parts_at_revision, shown_meshes, MeshRefusal};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🔀️exchange/📤️mesh-export/🧪️tests/🔣️.json")).unwrap();
     let strings = |value: &serde_json::Value| value.as_array().map_or_else(Vec::new, |rows| rows.iter().map(|row| row.as_str().unwrap().to_string()).collect::<Vec<_>>());
     let url = |id: &str| fixture["representations"][id].as_str().unwrap().to_string();
@@ -129,10 +129,14 @@ fn a_mesh_export_names_the_shown_representations_or_is_refused_by_name() {
         let rows: Vec<BlockRepresentation> = strings(&case["representations"]).into_iter().map(|row| BlockRepresentation { id: row.clone(), name: row.clone(), mesh_url: Some(url(&row)).filter(|url| !url.is_empty()), tags: Vec::new(), lod: None, description: String::new(), attributes: Vec::new() }).collect();
         let visible: Vec<_> = rows.iter().filter(|row| !hidden.contains(&row.id)).map(|row| (row, [0.0; 3])).collect();
         let shown = shown_meshes(&visible, &strings(&case["selected"]), case["active"].as_str());
-        match mesh_parts(&shown, case["format"].as_str().unwrap()) {
+        if shown.iter().any(|mesh| mesh.representation.mesh_url.as_deref().is_some_and(|url| url.starts_with("semio-blob:"))) {
+            assert!(matches!(mesh_parts(&shown, case["format"].as_str().unwrap()), Err(MeshRefusal::Unreadable(_))), "{id}");
+        }
+        match mesh_parts_at_revision(&shown, case["format"].as_str().unwrap(), Some([0xab; 32])) {
             Ok(text) => {
                 let plan: serde_json::Value = serde_json::from_str(&text).unwrap();
                 assert_eq!(plan["format"], case["format"], "{id}");
+                assert_eq!(plan["revision"], "ab".repeat(32));
                 let parts = plan["parts"].as_array().unwrap();
                 assert_eq!(parts.iter().map(|part| part["name"].as_str().unwrap().to_string()).collect::<Vec<_>>(), strings(&case["parts"]), "{id}");
                 for part in parts {

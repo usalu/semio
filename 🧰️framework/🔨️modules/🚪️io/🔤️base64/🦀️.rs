@@ -16,6 +16,9 @@ mod cursor;
 mod encode;
 pub use encode::{Base64EncodeCursor, Base64EncodeGrant, Base64EncodeParts, Base64EncodeReceipt};
 pub use cursor::{Base64DecodeCursor, Base64DecodeOutcome, Base64DecodeParts, Base64DecodeReceipt, Base64DecodeState, Base64Input, Base64InputRange};
+#[path = "🎮️payload/🦀️.rs"]
+mod payload;
+pub use payload::{decode_data_url_or_text_controlled, PayloadDecodeError};
 
 /// 📍️ Bounded base64 work uses bytes for Encode and ASCII characters for Validate or Decode.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]

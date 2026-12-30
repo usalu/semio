@@ -18,7 +18,7 @@ use framework_schema::ArtifactSchema;
 #[derive(Clone, Debug, PartialEq, ArtifactSchema, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "WireLimits::admit_limits", validate_controlled = "admit_limits_controlled")]
 #[dsl(extension = "din18599")]
 #[artifact_schema(id = "s.norm-energy.din18599")]
 pub struct Din18599Snapshot {
@@ -40,6 +40,8 @@ pub struct Din18599Snapshot {
     pub delta_u_wb_w_m2k: f64,
     #[state(artifact)]
     pub automation_class: AutomationClass,
+    #[state(artifact)]
+    pub construction_state: ConstructionState,
     #[dsl(table)]
     #[state(artifact)]
     pub zones: Vec<ThermalZone>,
@@ -68,6 +70,218 @@ pub struct Din18599Snapshot {
     pub thermal_bridge_correction: Option<ThermalBridgeCorrectionEvidence>,
     #[state(artifact)]
     pub air_treatment_evidence: Option<AirTreatmentEvidence>,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub stated_zeros: Option<Vec<StatedZero>>,
+}
+
+/// 📅️ Whole year or one calendar month of a documented DIN V 18599-3 air-treatment indicator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum AirTreatmentPeriod {
+    Annual,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "01"))]
+    #[value(rename = "01")]
+    January,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "02"))]
+    #[value(rename = "02")]
+    February,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "03"))]
+    #[value(rename = "03")]
+    March,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "04"))]
+    #[value(rename = "04")]
+    April,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "05"))]
+    #[value(rename = "05")]
+    May,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "06"))]
+    #[value(rename = "06")]
+    June,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "07"))]
+    #[value(rename = "07")]
+    July,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "08"))]
+    #[value(rename = "08")]
+    August,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "09"))]
+    #[value(rename = "09")]
+    September,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "10"))]
+    #[value(rename = "10")]
+    October,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "11"))]
+    #[value(rename = "11")]
+    November,
+    #[cfg_attr(any(test, feature = "test-support"), serde(rename = "12"))]
+    #[value(rename = "12")]
+    December,
+}
+
+impl AirTreatmentPeriod {
+    pub const ALL: [Self; 13] = [Self::Annual, Self::January, Self::February, Self::March, Self::April, Self::May, Self::June, Self::July, Self::August, Self::September, Self::October, Self::November, Self::December];
+
+    /// 🏷️ The document value of the JSON and SQLite forms.
+    pub fn wire(self) -> &'static str {
+        match self {
+            Self::Annual => "annual",
+            Self::January => "01",
+            Self::February => "02",
+            Self::March => "03",
+            Self::April => "04",
+            Self::May => "05",
+            Self::June => "06",
+            Self::July => "07",
+            Self::August => "08",
+            Self::September => "09",
+            Self::October => "10",
+            Self::November => "11",
+            Self::December => "12",
+        }
+    }
+
+    /// 🔎️ The entry with this document value; anything outside the closed list is `None`.
+    pub fn from_wire(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|entry| entry.wire() == value)
+    }
+}
+
+/// 🌡️ Air-treatment process of a documented DIN V 18599-3 indicator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum AirTreatmentProcess {
+    Heating,
+    Cooling,
+    Humidification,
+    Dehumidification,
+}
+
+impl AirTreatmentProcess {
+    pub const ALL: [Self; 4] = [Self::Heating, Self::Cooling, Self::Humidification, Self::Dehumidification];
+
+    /// 🏷️ The document value of the JSON and SQLite forms.
+    pub fn wire(self) -> &'static str {
+        match self {
+            Self::Heating => "heating",
+            Self::Cooling => "cooling",
+            Self::Humidification => "humidification",
+            Self::Dehumidification => "dehumidification",
+        }
+    }
+
+    /// 🔎️ The entry with this document value; anything outside the closed list is `None`.
+    pub fn from_wire(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|entry| entry.wire() == value)
+    }
+}
+
+/// 🏢️ Confirmed scope of the documented air-treatment evidence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum AirTreatmentScope {
+    NonResidentialMechanicalOutsideAir,
+}
+
+impl AirTreatmentScope {
+    pub const ALL: [Self; 1] = [Self::NonResidentialMechanicalOutsideAir];
+
+    /// 🏷️ The document value of the JSON and SQLite forms.
+    pub fn wire(self) -> &'static str {
+        match self {
+            Self::NonResidentialMechanicalOutsideAir => "nonResidentialMechanicalOutsideAir",
+        }
+    }
+
+    /// 🔎️ The entry with this document value; anything outside the closed list is `None`.
+    pub fn from_wire(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|entry| entry.wire() == value)
+    }
+}
+
+/// 🚧️ The value limits a schema record carries beside its structure; decoding and the whole-record mutations refuse what breaks them.
+/// See `🔣️.json` and the vectors in `../🧪️tests/🚧️limits/🧫️fixtures/🔣️.json`.
+pub trait WireLimits {
+    fn admit_limits(&self) -> Result<(), semio_framework_value::ValueError>;
+}
+
+/// 🎚️ The same limits on the controlled decoding path.
+pub fn admit_limits_controlled<T: WireLimits>(value: &T, control: &mut semio_framework_value::NativeDecodeControl<'_>) -> Result<(), semio_framework_value::ValueError> {
+    control.checkpoint()?;
+    value.admit_limits()
+}
+
+fn limit(holds: bool, refusal: &'static str) -> Result<(), semio_framework_value::ValueError> {
+    if holds { Ok(()) } else { Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, refusal)) }
+}
+
+/// 🔤️ Whether the ECMA 262 class `\S` finds a character, the way the schema's `pattern` reads it.
+fn names_a_source(text: &str) -> bool {
+    text.chars().any(|c| c != '\u{feff}' && (c == '\u{85}' || !c.is_whitespace()))
+}
+
+impl WireLimits for AirTreatmentEvidence {
+    fn admit_limits(&self) -> Result<(), semio_framework_value::ValueError> {
+        limit(self.indicator_kwh_per_m3_h >= 0.0 && self.airflow_m3_h >= 0.0, "The air-treatment indicator and airflow must not be negative.")?;
+        limit(names_a_source(&self.indicator_reference) && names_a_source(&self.airflow_reference), "The air-treatment indicator and airflow must each name a source.")
+    }
+}
+
+impl WireLimits for Din18599Snapshot {
+    fn admit_limits(&self) -> Result<(), semio_framework_value::ValueError> {
+        limit(self.net_floor_area_m2 > 0.0, "netFloorAreaM2 must be above 0.")?;
+        limit(self.heated_volume_m3 > 0.0, "heatedVolumeM3 must be above 0.")?;
+        limit(self.geg_qp_factor > 0.0, "gegQpFactor must be above 0.")?;
+        limit(self.delta_u_wb_w_m2k >= 0.0, "deltaUWbWM2k must not be negative.")?;
+        semio_s_plugin_norm_compliance::statements_refusal(self.stated_zeros.as_deref()).map_or(Ok(()), |refusal| Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("{} / {}", refusal.en, refusal.de))))
+    }
+}
+
+impl WireLimits for ThermalZone {
+    fn admit_limits(&self) -> Result<(), semio_framework_value::ValueError> {
+        limit(self.area_m2 > 0.0 && self.area_m2 <= 1e6, "Zone areaM2 must lie above 0 up to 1000000.")?;
+        limit(self.volume_m3 > 0.0 && self.volume_m3 <= 1e7, "Zone volumeM3 must lie above 0 up to 10000000.")?;
+        limit((10.0..=30.0).contains(&self.theta_i_heat_c), "Zone thetaIHeatC must lie from 10 to 30.")?;
+        limit((18.0..=35.0).contains(&self.theta_i_cool_c), "Zone thetaICoolC must lie from 18 to 35.")?;
+        limit(self.occupants <= 10_000, "Zone occupants must lie from 0 to 10000.")?;
+        limit((0.0..=100.0).contains(&self.internal_gains_w_m2), "Zone internalGainsWM2 must lie from 0 to 100.")?;
+        limit((0.0..=100.0).contains(&self.lighting_power_w_m2), "Zone lightingPowerWM2 must lie from 0 to 100.")?;
+        limit((0.0..=1000.0).contains(&self.c_wirk_wh_m2k), "Zone cWirkWhM2k must lie from 0 to 1000.")
+    }
+}
+
+impl WireLimits for EnvelopeElement {
+    fn admit_limits(&self) -> Result<(), semio_framework_value::ValueError> {
+        limit(self.area_m2 > 0.0 && self.area_m2 <= 1e5, "Element areaM2 must lie above 0 up to 100000.")?;
+        limit(self.u_value_w_m2k >= 0.0, "Element uValueWM2k must not be negative.")?;
+        limit((0.0..=360.0).contains(&self.orientation_deg), "Element orientationDeg must lie from 0 to 360.")?;
+        limit((0.0..=180.0).contains(&self.tilt_deg), "Element tiltDeg must lie from 0 to 180.")?;
+        limit((0.0..=1.0).contains(&self.g_value), "Element gValue must lie from 0 to 1.")?;
+        limit((0.0..=1.0).contains(&self.fc), "Element fc must lie from 0 to 1.")?;
+        limit(self.transparent_area_ratio.is_none_or(|ratio| (0.0..=1.0).contains(&ratio)), "The transparent area ratio must be between zero and one.")
+    }
+}
+
+/// 🌡️ Own plausibility limits of a monthly mean outdoor temperature in °C; no standard states them.
+pub const OUTDOOR_TEMPERATURE_LIMITS_C: (f64, f64) = (-60.0, 60.0);
+
+/// ☀️ Own plausibility limits of a monthly mean horizontal irradiance in W/m²; no standard states them.
+pub const HORIZONTAL_IRRADIANCE_LIMITS_W_M2: (f64, f64) = (0.0, 600.0);
+
+impl WireLimits for MonthlyClimate {
+    fn admit_limits(&self) -> Result<(), semio_framework_value::ValueError> {
+        limit(self.theta_e_c.iter().all(|value| (OUTDOOR_TEMPERATURE_LIMITS_C.0..=OUTDOOR_TEMPERATURE_LIMITS_C.1).contains(value)), "Monthly thetaEC must lie from -60 to 60.")?;
+        limit(self.g_h_w_m2.iter().all(|value| (HORIZONTAL_IRRADIANCE_LIMITS_W_M2.0..=HORIZONTAL_IRRADIANCE_LIMITS_W_M2.1).contains(value)), "Monthly gHWM2 must lie from 0 to 600.")
+    }
 }
 
 /// 🌬️ Documented adjusted Part 3 indicator and supply airflow for one process and period.
@@ -75,15 +289,15 @@ pub struct Din18599Snapshot {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "WireLimits::admit_limits", validate_controlled = "admit_limits_controlled")]
 pub struct AirTreatmentEvidence {
-    pub period: String,
-    pub process: String,
+    pub period: AirTreatmentPeriod,
+    pub process: AirTreatmentProcess,
     pub indicator_kwh_per_m3_h: f64,
     pub airflow_m3_h: f64,
     pub indicator_reference: String,
     pub airflow_reference: String,
-    pub scope: String,
+    pub scope: AirTreatmentScope,
 }
 
 /// 🏷️ Selected base of an extended equivalence assessment.
@@ -126,12 +340,17 @@ impl Default for Din18599Snapshot {
 }
 //#endregion 🔖️Snapshot
 
+#[path = "0️⃣️stated-zeros/🦀️.rs"]
+mod stated_zeros;
+pub use semio_s_plugin_norm_compliance::StatedZero;
+pub use stated_zeros::zero_paths;
+
 //#region 🍃️FacetLeaves
 /// 🍃️ The five handcrafted leaves of the `snapshot` schema facet.
-pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
+pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("0️⃣️stated-zeros/🦀️.rs")), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 🏢️ Building use class for DIN V 18599-10 usage profiles / GEG reference area.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
@@ -251,6 +470,15 @@ pub enum Attachment {
     MidTerrace,
 }
 
+/// 🏗️ Whether the document assesses a new building or one that already stands; the limits for new buildings decide only for the former.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+pub enum ConstructionState {
+    NewBuilding,
+    ExistingBuilding,
+}
+
 /// 🧮 Calculation method — detailed monthly balance (-2) or tabular (-12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -345,7 +573,7 @@ pub struct LightingRoomIndexEvidence {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "WireLimits::admit_limits", validate_controlled = "admit_limits_controlled")]
 pub struct ThermalZone {
     pub id: String,
     pub label_en: String,
@@ -358,8 +586,6 @@ pub struct ThermalZone {
     pub occupants: u32,
     pub internal_gains_w_m2: f64,
     pub lighting_power_w_m2: f64,
-    #[value(default)]
-    #[cfg_attr(any(test, feature = "test-support"), serde(default))]
     pub thermal_mass_class: ThermalMassClass,
     #[value(default)]
     #[cfg_attr(any(test, feature = "test-support"), serde(default))]
@@ -383,7 +609,7 @@ pub struct ThermalZone {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "WireLimits::admit_limits", validate_controlled = "admit_limits_controlled")]
 pub struct EnvelopeElement {
     pub id: String,
     pub label_en: String,
@@ -495,6 +721,14 @@ pub struct LightingSystem {
     pub control_factor: f64,
 }
 
+/// ⚡️ Project-selected operation of the photovoltaic plant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum PvOperatingMode { SiteUse, FullGridExport }
+
 /// ☀️ Monthly PV generation inputs.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -505,6 +739,7 @@ pub struct PvMonthlyEvidence {
     pub mean_peak_power_kw: f64,
     pub performance_factor: f64,
     pub plane_irradiation_kwh_m2: [f64; 12],
+    pub operating_mode: PvOperatingMode,
 }
 
 /// 🌬️ One net power class with an optional open upper bound.
@@ -579,7 +814,7 @@ pub struct Renewables {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "WireLimits::admit_limits", validate_controlled = "admit_limits_controlled")]
 pub struct MonthlyClimate {
     pub theta_e_c: [f64; 12],
     pub g_h_w_m2: [f64; 12],
@@ -696,7 +931,9 @@ pub mod subjects {
             delta_u_wb_w_m2k: delta_u,
             thermal_bridge_correction: None,
             air_treatment_evidence: None,
+            stated_zeros: None,
             automation_class: if compliant { AutomationClass::B } else { AutomationClass::D },
+            construction_state: ConstructionState::NewBuilding,
             zones: vec![ThermalZone {
                 id: "zone-living".into(),
                 label_en: "Living".into(),

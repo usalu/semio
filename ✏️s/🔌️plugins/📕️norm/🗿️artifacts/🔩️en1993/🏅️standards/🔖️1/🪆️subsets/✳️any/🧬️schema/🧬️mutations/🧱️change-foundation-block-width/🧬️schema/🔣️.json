@@ -31,6 +31,7 @@
     },
     "newBlockWidth": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Block width b_2",

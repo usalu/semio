@@ -1,0 +1,23 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🦀️.rs",
+    "stage": "guest",
+    "source": "object",
+    "before": "23260b1b7985573cc9c042906467463362f6915409fb37e7144352d7bcf798ef",
+    "after": "414c7545be9aac31483cc0a520ee2961514d0e4fa0404c0950e912ccfc7f062a"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🦀️.rs",
+    "stage": "guest",
+    "source": "object",
+    "before": "07043046d2786b3e2c5861135ae41fa62b0aa7d3b065db69ac21532ec24e72fa",
+    "after": "94c63b460f689c6228b4c4375df5d1ad28572621279df431a01dd013a84a638a"
+  },
+  {
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🖼️viewports/🧪️tests/🔬️unit/🧫️scale-handle.json",
+    "stage": "guest",
+    "source": "object",
+    "before": "9500f6bad4b5832ea1de0ce1794fd901bad9006120a6a38c34264718caf84ea8",
+    "after": "8938f0861e15da79435b3c9927d53b0979c95b4ff6adfd0d8f6d169773321a04"
+  }
+]

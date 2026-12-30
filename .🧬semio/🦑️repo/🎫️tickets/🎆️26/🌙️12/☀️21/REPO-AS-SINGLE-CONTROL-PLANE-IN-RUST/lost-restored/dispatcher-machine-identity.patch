@@ -1,0 +1,253 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/identity.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/identity.rs
+@@ -1,34 +1,100 @@
+-//! 🪪️ Decides which published dispatcher a machine signing requirement lets replace the installed one.
+-use std::{io, path::Path, process::Command};
++//! 🔏️ Qualifies a dispatcher against the machine's authored stable identity.
+ 
+-/// 🔏️ The code-signing requirement of this machine for a published dispatcher.
+-pub(super) struct Identity { requirement: String }
++#[cfg(not(target_os = "macos"))]
++use std::path::Path;
+ 
+-impl Identity {
+-    /// 🔎️ Whether the file satisfies the requirement; a platform without a verifier never satisfies it.
+-    pub(super) fn matches(&self, file: &Path) -> bool {
+-        cfg!(target_os = "macos") && Command::new("codesign").arg("--verify").arg(format!("-R={}", self.requirement)).arg(file)
+-            .status().is_ok_and(|status| status.success())
++#[cfg(any(test, target_os = "macos"))]
++mod contract {
++    use serde_json::Value;
++    use std::sync::LazyLock;
++
++    pub(super) const SCHEMA: &str = include_str!("../../../../../📚️library/🏗️build/🏡️resident/🔐️consent/🔏️identity/🧬️schema/🔣️.json");
++    pub(super) static IDENTITY: LazyLock<Value> =
++        LazyLock::new(|| serde_json::from_str(SCHEMA).expect("stable identity contract"));
++
++    pub(super) fn policy() -> &'static Value { &IDENTITY["definitions"]["Policy"]["const"] }
++
++    pub(super) fn expression(pin: &str) -> Option<String> {
++        if pin.len() != 40 || !pin.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')) {
++            return None;
++        }
++        let identifier = policy()["identifiers"]["repo"].as_str()?;
++        if policy()["requirement"] != r#"designated => identifier "{identifier}" and certificate leaf = H"{sha1}""#
++            || identifier.is_empty() || !identifier.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'z' | b'.' | b'-'))
++        {
++            return None;
++        }
++        let expression = policy()["requirement"].as_str()?.strip_prefix("designated => ")?;
++        Some(expression.replace("{identifier}", identifier).replace("{sha1}", pin))
+     }
+ }
+ 
+-/// 🏷️ The requirement a publication must satisfy, from `SEMIO_INSTALL_SIGNING_REQUIREMENT`; unset means the machine requires none.
+-pub(super) fn for_publication() -> io::Result<Option<Identity>> {
+-    match std::env::var("SEMIO_INSTALL_SIGNING_REQUIREMENT") {
+-        Ok(requirement) if !requirement.trim().is_empty() => Ok(Some(Identity { requirement })),
+-        Ok(_) | Err(std::env::VarError::NotPresent) => Ok(None),
+-        Err(std::env::VarError::NotUnicode(_)) => Err(io::Error::new(io::ErrorKind::InvalidInput, "Unicode signing requirement required")),
++#[cfg(target_os = "macos")]
++#[path = "identity_macos.rs"]
++mod macos;
++
++#[cfg(target_os = "macos")]
++pub(super) use macos::MachineSignature;
++
++#[cfg(not(target_os = "macos"))]
++pub(super) struct MachineSignature;
++
++#[cfg(not(target_os = "macos"))]
++impl MachineSignature {
++    pub(super) fn matches(&self, _: &Path) -> bool { false }
++}
++
++/// 🏷️ The signature a publication must satisfy: on macOS the machine's own identity, unless the signing mode is `off`; other platforms require none.
++pub(super) fn for_publication() -> std::io::Result<Option<MachineSignature>> {
++    #[cfg(target_os = "macos")]
++    {
++        let variable = contract::policy()["environment"].as_str().expect("stable signing mode");
++        if std::env::var_os(variable).as_deref() != Some(std::ffi::OsStr::new("off")) {
++            return std::env::home_dir().and_then(|home| MachineSignature::read(&home)).map(Some)
++                .ok_or_else(|| super::refused("Machine signing identity required for native release publication / Die native Release-Veröffentlichung erfordert die Signaturidentität dieses Rechners"));
++        }
+     }
++    Ok(None)
+ }
+ 
+ /// 🚀️ What a new dispatcher does to the installed one.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+ pub(super) enum Promotion { Keep, Promote, Replace }
+ 
+-/// 🧭️ A prototype never replaces a dispatcher; a release replaces a prototype; between releases the installed one is replaced only under an active requirement it does not satisfy. `approved(true)` reports whether a requirement is active, `approved(false)` whether the installed dispatcher satisfies it.
+-pub(super) fn promotion(installed_release: bool, incoming_release: bool, approved: impl Fn(bool) -> bool) -> Promotion {
+-    if !incoming_release { Promotion::Keep }
+-    else if !installed_release { Promotion::Promote }
+-    else if approved(true) && !approved(false) { Promotion::Replace }
+-    else { Promotion::Keep }
++/// 🧭️ A prototype never replaces a dispatcher; a release replaces a prototype; between releases the installed one is replaced only under an active requirement it does not satisfy.
++pub(super) fn promotion(first_release: bool, next_release: bool, mut approved: impl FnMut(bool) -> bool) -> Promotion {
++    if !next_release { return Promotion::Keep; }
++    if !first_release { return Promotion::Promote; }
++    if approved(true) && !approved(false) { Promotion::Replace } else { Promotion::Keep }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use serde_json::Value;
++
++    #[test]
++    fn stable_promotion_requires_the_machine_requirement_only_for_release_replacement() {
++        let cases: Value = serde_json::from_str(include_str!("🧪️tests/identity.json")).unwrap();
++        let pin = cases["pin"].as_str().unwrap();
++        assert_eq!(contract::expression(pin).unwrap(),
++            format!("identifier \"tech.semio.repo\" and certificate leaf = H\"{pin}\""));
++        assert!(contract::expression(&pin.to_uppercase()).is_none());
++        assert!(contract::expression("0123456789abcdef").is_none());
++        for row in cases["cases"].as_array().unwrap() {
++            let mut observed = Vec::new();
++            let decision = promotion(row["firstRelease"] == true, row["nextRelease"] == true, |next| {
++                observed.push(next);
++                row[if next { "approvedNext" } else { "approvedFirst" }] == true
++            });
++            let expected = match row["decision"].as_str().unwrap() {
++                "keep" => Promotion::Keep,
++                "release" => Promotion::Promote,
++                "stable" => Promotion::Replace,
++                value => panic!("unknown decision {value}"),
++            };
++            assert_eq!(decision, expected, "{}", row["name"]);
++            if row["firstRelease"] == false || row["nextRelease"] == false { assert!(observed.is_empty()); }
++        }
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/identity_macos.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/identity_macos.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/identity_macos.rs
+@@ -0,0 +1,123 @@
++//! 🍎️ Checks an exact dispatcher signature through macOS Security.framework.
++
++use super::contract::{expression, policy, IDENTITY};
++use semio_framework_schema_validator::OwnedJsonSchemaValidator;
++use std::ffi::c_void;
++use std::fs::{self, Metadata};
++use std::os::unix::{ffi::OsStrExt, fs::MetadataExt};
++use std::path::{Path, PathBuf};
++use std::ptr::null;
++use std::sync::LazyLock;
++
++type Cf = *const c_void;
++
++const UTF8: u32 = 0x0800_0100;
++const ALL_ARCHITECTURES: u32 = 1 << 0;
++const STRICT: u32 = 1 << 4;
++const NO_NETWORK: u32 = 1 << 29;
++
++#[link(name = "CoreFoundation", kind = "framework")]
++unsafe extern "C" {
++    fn CFRelease(value: Cf);
++    fn CFEqual(left: Cf, right: Cf) -> u8;
++    fn CFStringCreateWithBytes(allocator: Cf, bytes: *const u8, length: isize, encoding: u32, external: u8) -> Cf;
++    fn CFURLCreateFromFileSystemRepresentation(allocator: Cf, bytes: *const u8, length: isize, directory: u8) -> Cf;
++}
++
++#[link(name = "Security", kind = "framework")]
++unsafe extern "C" {
++    fn SecRequirementCreateWithString(text: Cf, flags: u32, requirement: *mut Cf) -> i32;
++    fn SecStaticCodeCreateWithPath(path: Cf, flags: u32, code: *mut Cf) -> i32;
++    fn SecStaticCodeCheckValidity(code: Cf, flags: u32, requirement: Cf) -> i32;
++    fn SecCodeCopyDesignatedRequirement(code: Cf, flags: u32, requirement: *mut Cf) -> i32;
++    fn SecRequirementCopyData(requirement: Cf, flags: u32, data: *mut Cf) -> i32;
++    fn geteuid() -> u32;
++}
++
++struct Retained(Cf);
++
++impl Retained {
++    fn new(value: Cf) -> Option<Self> { (!value.is_null()).then_some(Self(value)) }
++
++    fn result(call: impl FnOnce(*mut Cf) -> i32) -> Option<Self> {
++        let mut value = null();
++        let status = call(&mut value);
++        let object = Self::new(value);
++        if status == 0 { object } else { None }
++    }
++}
++
++impl Drop for Retained {
++    fn drop(&mut self) { unsafe { CFRelease(self.0) }; }
++}
++
++static STATE: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
++    let mut schema = (*IDENTITY).clone();
++    schema["$ref"] = serde_json::Value::String("#/definitions/State".into());
++    OwnedJsonSchemaValidator::compile(&schema.to_string()).expect("stable identity state schema")
++});
++
++fn owned(metadata: &Metadata) -> bool {
++    metadata.uid() == unsafe { geteuid() } && metadata.mode() & 0o022 == 0
++}
++
++fn same(file: &Metadata, path: &Metadata) -> bool {
++    path.is_file() && file.dev() == path.dev() && file.ino() == path.ino() && file.len() == path.len()
++        && file.mtime() == path.mtime() && file.mtime_nsec() == path.mtime_nsec()
++        && file.ctime() == path.ctime() && file.ctime_nsec() == path.ctime_nsec()
++}
++
++/// 🔏️ The compiled signing requirement of this machine's identity and its binary form.
++pub(in super::super) struct MachineSignature {
++    requirement: Retained,
++    designated: Retained,
++}
++
++impl MachineSignature {
++    pub(in super::super) fn read(home: &Path) -> Option<Self> {
++        let machine = &policy()["machine"];
++        let directory = machine["directory"].as_array()?.iter().map(|name| name.as_str())
++            .collect::<Option<PathBuf>>()?;
++        let directory = home.join(directory);
++        let info = fs::symlink_metadata(&directory).ok()?;
++        if !info.is_dir() || !owned(&info) { return None; }
++        let record = directory.join(machine["state"].as_str()?);
++        let file = super::super::open_path(&record, false).ok()?;
++        let before = file.metadata().ok()?;
++        if !owned(&before) || before.nlink() != 1 { return None; }
++        use std::io::Read;
++        let maximum = super::super::contract()["maximumRecordBytes"].as_u64()?;
++        let mut text = String::new();
++        (&file).take(maximum + 1).read_to_string(&mut text).ok()?;
++        if text.len() as u64 > maximum || !same(&before, &fs::symlink_metadata(&record).ok()?)
++            || STATE.validate_json(&text).is_err() { return None; }
++        let state: serde_json::Value = serde_json::from_str(&text).ok()?;
++        let expression = expression(state["sha1"].as_str()?)?;
++        let size = isize::try_from(expression.len()).ok()?;
++        let text = Retained::new(unsafe { CFStringCreateWithBytes(null(), expression.as_ptr(), size, UTF8, 0) })?;
++        let requirement = Retained::result(|out| unsafe { SecRequirementCreateWithString(text.0, 0, out) })?;
++        let designated = Retained::result(|out| unsafe { SecRequirementCopyData(requirement.0, 0, out) })?;
++        Some(Self { requirement, designated })
++    }
++
++    pub(in super::super) fn matches(&self, file: &Path) -> bool {
++        self.check(file).unwrap_or(false)
++    }
++
++    fn check(&self, path: &Path) -> Option<bool> {
++        let file = super::super::open_path(path, false).ok()?;
++        let before = file.metadata().ok()?;
++        if before.len() > super::super::policy()["maximumBinaryBytes"].as_u64()? { return None; }
++        let bytes = path.as_os_str().as_bytes();
++        let size = isize::try_from(bytes.len()).ok()?;
++        let url = Retained::new(unsafe { CFURLCreateFromFileSystemRepresentation(null(), bytes.as_ptr(), size, 0) })?;
++        let code = Retained::result(|out| unsafe { SecStaticCodeCreateWithPath(url.0, 0, out) })?;
++        if unsafe { SecStaticCodeCheckValidity(code.0, ALL_ARCHITECTURES | STRICT | NO_NETWORK, self.requirement.0) } != 0 {
++            return Some(false);
++        }
++        let designated = Retained::result(|out| unsafe { SecCodeCopyDesignatedRequirement(code.0, 0, out) })?;
++        let data = Retained::result(|out| unsafe { SecRequirementCopyData(designated.0, 0, out) })?;
++        let current = fs::symlink_metadata(path).ok()?;
++        Some(same(&before, &current) && unsafe { CFEqual(self.designated.0, data.0) } != 0)
++    }
++}

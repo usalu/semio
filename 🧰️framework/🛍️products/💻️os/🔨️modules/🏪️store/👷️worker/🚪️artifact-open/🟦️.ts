@@ -7,7 +7,6 @@ import { createTrackedFolderRevalidatorV1 } from "../📁️folder/🧭️tracke
 import { documentRuntimeKeyForConfig, hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
 import { newArtifactState, retireArtifactBeforeReplacement } from "../♻️artifact-lifecycle/🟦️.ts";
 import { type ArtifactState, artifactScope, artifacts, emitEvent, post } from "../🧾️document-state/🟦️.ts";
-import { notePeerEdits, releaseStoredPeerEdits, type PeerStoredMessageV1 } from "../🤝️peer-edits/🟦️.ts";
 import { foldRemoteConfigFacet, seedConfigFacet } from "../🗂️config-lane/🟦️.ts";
 import { pollFolderOnce, watchFolder } from "../📁️folder/🟦️.ts";
 import { documentSocketGrantTestIssue } from "../🔐️hub-session/🟦️.ts";
@@ -15,7 +14,6 @@ import { documentSharingKeyV1 } from "../🪪️sharing-key/🟦️.ts";
 import { connectHub } from "../🔌️hub-connection/🟦️.ts";
 import { restoreFolderOutbox } from "../📮️hub-outbox/🔁️restore/🟦️.ts";
 import { archiveBinding } from "../🚦️document-status/🟦️.ts";
-import { acknowledgeStoredFolderMutationsV1 } from "../📁️folder/✍️write/🟦️.ts";
 
 export function openArtifact(request: ArtifactActorConfig & { readonly clientInstanceId?: string }): void {
   const config: ArtifactActorConfig = request;
@@ -43,37 +41,27 @@ if (folder) {
   emitEvent(state, { kind: "status", ...state.status });
 }
 
-/** 👂️ Takes what the other tabs of this document send: their edits, and which edits of this tab the writing tab stored. */
+/** 👂️ Relays the edits sent by other tabs sharing this document. */
 export function listenToPeers(state: ArtifactState): void {
-  const noteStoredScope = (ids: readonly string[]) => {
-    if (archiveBinding(state.config) !== null) notePeerEdits(state, ids);
-  };
   state.channel.onmessage = async (messageEvent) => {
     const value = messageEvent.data;
-    if (typeof value === "object" && value !== null && (value as { kind?: unknown }).kind === "stored") {
-      releaseStoredPeerEdits(state, (value as PeerStoredMessageV1).ids, covered => acknowledgeStoredFolderMutationsV1(state, covered));
-      return;
-    }
     if (typeof value === "object" && value !== null && !Array.isArray(value) && (value as { kind?: unknown }).kind === "documentBackbone" && (value as { message?: unknown }).message instanceof Uint8Array) {
       const parsed = parseDocumentBackboneTransportMessage((value as { message: Uint8Array }).message);
       if (parsed.kind === "atomic-part") {
         if (hubBinding(state.config) !== null) throw new Error("atomic backbone: Hub binding does not admit grouped history");
         const sealed = await localAtomicDocumentFrames(state, parsed, "incoming");
-        noteStoredScope(sealed?.envelopes.map((envelope) => envelope.mutation_id) ?? []);
         for (const message of sealed?.frames ?? []) {
           emitEvent(state, { kind: "documentBackbone", message });
         }
         return;
       }
       if (parsed.envelopes.length > 0 && parsed.envelopes.every((envelope) => envelope.document_id === state.config.documentId)) {
-        noteStoredScope(parsed.envelopes.map((envelope) => envelope.mutation_id));
         emitEvent(state, { kind: "documentBackbone", message: parsed.message });
       }
       return;
     }
     const envelopes = value as MutationEnvelope[];
     if (Array.isArray(envelopes) && envelopes.length > 0) {
-      noteStoredScope(envelopes.map((envelope) => envelope.id));
       foldRemoteConfigFacet(state, envelopes);
       emitEvent(state, { kind: "remoteMutations", envelopes });
     }

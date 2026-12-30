@@ -1,0 +1,23 @@
+[
+  {
+    "case": "funded preserves exact pair and bytes",
+    "same": true,
+    "funded": true,
+    "transferred": true,
+    "bytes": "010203"
+  },
+  {
+    "case": "denied keeps original owner",
+    "same": true,
+    "funded": false,
+    "transferred": false,
+    "bytes": "010203"
+  },
+  {
+    "case": "equal but foreign pair refused",
+    "same": false,
+    "funded": true,
+    "transferred": false,
+    "bytes": "010203"
+  }
+]

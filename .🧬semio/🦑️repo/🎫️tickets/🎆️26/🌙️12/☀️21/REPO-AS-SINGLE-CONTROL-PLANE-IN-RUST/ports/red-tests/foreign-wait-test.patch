@@ -1,0 +1,31 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🌗️foreign-wait/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🌗️foreign-wait/🔣️.json
+@@ -3,6 +3,10 @@
+   "tickSeconds": 30,
+   "own": {"quietMilliseconds": 90000, "maximumDeferralMilliseconds": 600000},
+   "foreign": {"quietMilliseconds": 1800000, "maximumDeferralMilliseconds": 7200000},
++  "declared": {
++    "agent": {"own": ["/🌐️remote-execution/", "/🧺️fleet-collect/", "/🧹️cache-gc/", "/⚡️caching/💾️storage/🔒️enforcement/📦️budget/", "/🌡️host-capacity/🧹️disk-recovery/"], "foreign": {"quietMilliseconds": 300000, "maximumDeferralMilliseconds": 1800000, "minimumIntervalMilliseconds": 900000}},
++    "scheduler": {"own": ["/🌐️remote-execution/"], "foreign": {"quietMilliseconds": 1800000, "maximumDeferralMilliseconds": 7200000, "minimumIntervalMilliseconds": 1800000}}
++  },
+   "cases": [
+     {"id": "one-library-edit-waits-the-quiet-period", "edits": [{"at": 0, "kind": "library"}], "until": 4000},
+     {"id": "a-burst-of-library-edits-restarts-once-after-the-quiet-period", "edits": [{"at": 0, "kind": "library"}, {"at": 120, "kind": "library"}, {"at": 600, "kind": "library"}, {"at": 900, "kind": "library"}], "until": 5000},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🌗️foreign-wait/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🌗️foreign-wait/🟦️.ts
+@@ -33,11 +33,11 @@
+  expect(code).toBe(0);return JSON.parse(out);
+ };
+ 
+-test("the agent and the scheduler wait half an hour of quiet and at most two hours for an edit of a library, and keep the 15 minute rule for their own code",()=>{
+- for(const role of ["agent","scheduler"]){
++test("the agent and the scheduler wait for an edit of a library as their declared foreign rule says, and keep the 15 minute rule for their own code",()=>{
++ for(const role of ["agent","scheduler"] as const){
+   const scope=sidecarRestartScopeV1(role),own=sidecarRestartPolicyForV1(role);
+-  expect(scope.foreign,role).toEqual({quietMilliseconds:1_800_000,maximumDeferralMilliseconds:7_200_000,minimumIntervalMilliseconds:1_800_000});
+-  expect(scope.own,role).toEqual(["/🌐️remote-execution/"]);
++  expect(scope.foreign,role).toEqual(vectors.declared[role].foreign);
++  expect(scope.own,role).toEqual(vectors.declared[role].own);
+   expect(own.maximumDeferralMilliseconds+own.graceMilliseconds,role).toBeLessThanOrEqual(sidecarRestartPolicyV1.reloadWithinMilliseconds);
+   expect(scope.foreign.maximumDeferralMilliseconds,role).toBeLessThan(sidecarRestartScopeV1("cache").foreign.maximumDeferralMilliseconds);
+  }

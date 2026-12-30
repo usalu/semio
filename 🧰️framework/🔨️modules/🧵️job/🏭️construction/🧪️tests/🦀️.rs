@@ -150,6 +150,19 @@ thread_local!{static CLOCK_READS_LEFT:std::cell::Cell<usize>=const{std::cell::Ce
 fn expiring_clock()->Option<u64>{CLOCK_READS_LEFT.with(|left|match left.get(){0=>{left.set(usize::MAX);None}n=>{if n!=usize::MAX{left.set(n-1)}Some(CLOCK_TICK.with(|tick|{tick.set(tick.get()+1000);tick.get()}))}})}
 fn prepared(operation:u64)->(OriginalJobFixtureCaller,OriginalJobDecodeOwner,OriginalConstructionAdmission){let mut caller=OriginalJobFixtureCaller::admit(OperationId(operation),Generation(2),stock(),expiring_clock,1<<40,100000);let mut decoder=caller.admitted_decoder();let mut admission=OriginalConstructionAdmission::default();bind(&mut caller,&mut decoder,&mut admission);(caller,decoder,admission)}
 fn quote_grant(quote:OriginalConstructionDemand)->RetainedCloneGrant{RetainedCloneGrant{maximum_items:quote.items,maximum_copy_bytes:quote.copy_bytes,maximum_capacity_bytes:quote.capacity_bytes,maximum_release_bytes:quote.release_bytes,maximum_depth:quote.depth}}
+#[test]
+fn settled_constructor_rejects_an_occupied_candidate_before_construction(){
+ let(mut caller,mut decoder,mut admission)=prepared(8999);let mut output=Some(Box::new(9u8));let demand=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:1,release_bytes:0,depth:1};
+ let result=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,|_,_|panic!("foreign candidate must not construct")));
+ assert!(result.is_err());assert_eq!(output.as_deref(),Some(&9));retire(&mut caller,&mut output);close_admission(&mut caller,&mut admission);finish(&mut caller,&mut decoder);caller.retire(stock());
+}
+#[test]
+fn settled_constructor_exact_turn_quote_funds_source_binding_and_retirement(){
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(8998),Generation(2),stock(),clock,u64::MAX,100000);let mut decoder=caller.admitted_decoder();let mut admission=OriginalConstructionAdmission::default();let mut output=None;let demand=OriginalConstructionDemand{items:1,copy_bytes:0,capacity_bytes:1,release_bytes:0,depth:1};
+ let(grant,_)=original_construction_settled_turn_quote::<Box<u8>>(demand,1).unwrap();
+ assert!(caller.refreshed_turn_with_decoder(grant,&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,actual_byte_birth)).unwrap());
+ assert!(admission.terminal_is_empty());assert_eq!(output.as_deref(),Some(&7));retire(&mut caller,&mut output);finish(&mut caller,&mut decoder);caller.retire(stock());
+}
 /// ⏰️ Each interrupted construction resumes on a fresh clock without duplicating its original candidate.
 #[test]
 fn deadline_interrupted_construction_resumes_the_original_candidate(){
@@ -170,7 +183,7 @@ fn deadline_interrupted_construction_resumes_the_original_candidate(){
   let retained_address = output.as_deref().map(std::ptr::from_ref);
   if !settled{interrupted+=1}
   for _ in 0..32{if settled{break}let next=caller.refreshed_turn_with_decoder(stock(),&mut decoder,|cx|admit_original_construction_settled(cx,&mut admission,&mut output,demand,1,|scope,actual|{calls.set(calls.get()+1);actual_byte_birth(scope,actual)}));settled=match next{Ok(value)=>value,Err(error)=>{std::mem::forget((caller,decoder,admission,output));panic!("deadline cut {reads} did not resume: {error:?}")}};}
-  assert!(settled,"deadline cut {reads} did not settle");assert_eq!(output.as_deref().copied(),Some(law["value"].as_u64().unwrap() as u8));assert_eq!(calls.get(),law["constructorCalls"].as_u64().unwrap() as usize);
+   assert!(settled,"deadline cut {reads} did not settle");assert!(admission.terminal_is_empty());assert_eq!(output.as_deref().copied(),Some(law["value"].as_u64().unwrap() as u8));assert_eq!(calls.get(),law["constructorCalls"].as_u64().unwrap() as usize);
   if let Some(address) = retained_address {
    assert_eq!(output.as_deref().map(std::ptr::from_ref), Some(address));
   }
@@ -195,7 +208,7 @@ fn deadline_cuts_under_narrow_grants_only_wait(){
     settled=match next{Ok(value)=>value,Err(error)=>{std::mem::forget((caller,decoder,admission,output));panic!("grant level {level} cut {reads} turn {turn} failed: {error:?}")}};
    }
    CLOCK_READS_LEFT.with(|left|left.set(usize::MAX));
-   assert!(settled,"grant level {level} cut {reads} did not settle");assert_eq!(output.as_deref().copied(),Some(number(&law["value"]) as u8));assert_eq!(calls.get(),number(&law["constructorCalls"]));
+    assert!(settled,"grant level {level} cut {reads} did not settle");assert!(admission.terminal_is_empty());assert_eq!(output.as_deref().copied(),Some(number(&law["value"]) as u8));assert_eq!(calls.get(),number(&law["constructorCalls"]));
    retire(&mut caller,&mut output);close_admission(&mut caller,&mut admission);finish(&mut caller,&mut decoder);caller.retire(stock());
   }
  }

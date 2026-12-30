@@ -1,0 +1,20 @@
+/** 👀️ Opens the built site once, prints console, failed requests and timing, and saves a screenshot: node 🐍️look.mjs [url] [name] [locale] [width] [height] */
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+const [url = "http://127.0.0.1:6081/", name = "first", locale = "en-US", width = "1440", height = "900"] = process.argv.slice(2);
+const out = join(import.meta.dirname, "🗑️generated", "look"); mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ args: ["--use-angle=metal"] });
+const page = await (await browser.newContext({ locale, viewport: { width: Number(width), height: Number(height) } })).newPage();
+const t0 = Date.now(), log = [];
+page.on("console", (m) => { if (m.type() !== "debug") log.push(`${Date.now() - t0} ${m.type()} ${m.text().slice(0, 400)}`); });
+page.on("pageerror", (e) => log.push(`${Date.now() - t0} pageerror ${String(e).slice(0, 600)}`));
+page.on("response", (r) => { if (r.status() >= 400) log.push(`${r.status()} ${decodeURIComponent(r.url())}`); });
+page.on("requestfailed", (r) => log.push(`failed ${decodeURIComponent(r.url())} ${r.failure()?.errorText}`));
+await page.goto(url);
+const ready = await page.waitForSelector("[data-ink-world]", { timeout: 60000 }).then(() => Date.now() - t0, () => null);
+await page.waitForTimeout(5000);
+await page.screenshot({ path: join(out, `${name}.png`) });
+console.log(JSON.stringify({ ready, title: await page.title(), lang: await page.evaluate(() => document.documentElement.lang), text: (await page.evaluate(() => document.body.innerText)).slice(0, 900) }, null, 1));
+console.log(log.slice(0, 40).join("\n"));
+await browser.close();

@@ -1,0 +1,58 @@
+{
+  "en": {
+    "locale": "en-US",
+    "records": [
+      [
+        "Id",
+        "Name",
+        "Module",
+        "Typology",
+        "Availability",
+        "Notes"
+      ],
+      [
+        "b,2",
+        "Glulam GL24h 100 × 400",
+        "wood",
+        "beam",
+        "0",
+        "A note with comma, a quote \"here\" and a CRLF\r\ncontinuation"
+      ],
+      [
+        "b3",
+        "Unknown",
+        "steel",
+        "beam",
+        "4",
+        ""
+      ]
+    ],
+    "id": "b,2",
+    "availability": 0,
+    "filename": "stock.csv"
+  },
+  "de": {
+    "locale": "de-DE",
+    "records": [
+      [
+        "Kennung",
+        "Name",
+        "Modul",
+        "Typologie",
+        "Verfügbarkeit",
+        "Notizen"
+      ],
+      [
+        "b1",
+        "BSH GL24h 100 × 400",
+        "holz",
+        "träger",
+        "19",
+        "Zeile eins\nZeile zwei"
+      ]
+    ],
+    "id": "b1",
+    "availability": 19,
+    "filename": "bestand.csv"
+  }
+}

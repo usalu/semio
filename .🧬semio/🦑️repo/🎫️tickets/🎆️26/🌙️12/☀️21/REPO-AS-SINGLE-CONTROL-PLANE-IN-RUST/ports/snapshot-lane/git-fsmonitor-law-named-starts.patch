@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts
+@@ -251,7 +251,7 @@
+  member.advance(40_000);
+  await applyIndexV1(member);
+  expect(await stageHealthV1(root)).toEqual({state:"shared",reason:null});
+- expect(Bun.spawnSync(["git","config","--local","--get","core.fsmonitor"],{cwd:root,env:environment,stdout:"pipe"}).stdout.toString().trim(),"a temporary checkout never starts a file system monitor daemon").toBe("false");
++ expect(cli(root,["config","--local","--get","core.fsmonitor"]).trim(),"a temporary checkout never starts a file system monitor daemon").toBe("false");
+  expect(files(root)).toEqual([`100644 ${blob} x.txt`]);
+ });
+ 

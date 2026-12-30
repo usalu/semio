@@ -47,9 +47,9 @@ impl Builder<'_, '_> {
         let geometry = Geometry::Plate(PlateGeometry { frame, outline: rect(0.0, f.l_total, -w / 2.0, w / 2.0), thickness: f.hc, offset: f.hp + f.hc / 2.0, stiffeners: Vec::new() });
         let detail = loc(
             &format!("span {:.2} m, h = {:.0} mm, h_p = {:.0} mm, f_ck = {:.0} MPa, m = {:.0}, k = {:.3}", s.span_m, s.concrete_thickness_m * 1e3, f.hp * 1e3, s.f_ck_pa / 1e6, s.m_factor, s.k_factor),
-            &format!("Spannweite {:.2} m, h = {:.0} mm, h_p = {:.0} mm, f_ck = {:.0} MPa, m = {:.0}, k = {:.3}", s.span_m, s.concrete_thickness_m * 1e3, f.hp * 1e3, s.f_ck_pa / 1e6, s.m_factor, s.k_factor),
+            &format!("Spannweite {} m, h = {:.0} mm, h_p = {:.0} mm, f_ck = {:.0} MPa, m = {:.0}, k = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", s.span_m)), s.concrete_thickness_m * 1e3, f.hp * 1e3, s.f_ck_pa / 1e6, s.m_factor, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.k_factor))),
         );
-        let mut slab = Spec::new(EntityKind::Plate, s.id.clone(), "slabs", geometry, MaterialRole::Concrete, loc(&format!("Composite slab {}", s.id), &format!("Verbunddecke {}", s.id)), LAYER_SLAB).bound(all.clone()).detailed(detail);
+        let mut slab = Spec::new(EntityKind::Plate, s.id.clone(), "slabs", geometry, MaterialRole::Concrete, loc(&format!("Composite slab {}", crate::checks::names::short(&s.id)), &format!("Verbunddecke {}", crate::checks::names::short(&s.id))), LAYER_SLAB).bound(all.clone()).detailed(detail);
         slab.handles = handles::slab_ids(self.facts, self.pose, self.id());
         self.out.push(slab, &[self.p(0.0, -w / 2.0, 0.0), self.p(f.l_total, w / 2.0, s.concrete_thickness_m)]);
         self.sheeting();
@@ -85,8 +85,8 @@ impl Builder<'_, '_> {
             end_release: EndRelease::Rigid,
             stations: Vec::new(),
         });
-        let detail = loc(&format!("{} ribs {}, t = {:.2} mm", s.sheeting.profile, if parallel { "parallel to the span" } else { "transverse to the span" }, t * 1e3), &format!("{} Rippen {}, t = {:.2} mm", s.sheeting.profile, if parallel { "parallel zur Spannrichtung" } else { "quer zur Spannrichtung" }, t * 1e3));
-        let spec = Spec::new(EntityKind::Member, format!("{}:sheeting", s.id), "slabs", geometry, MaterialRole::Steel, loc(&format!("Profiled sheeting of {}", s.id), &format!("Profilblech von {}", s.id)), LAYER_SHEETING)
+        let detail = loc(&format!("{} ribs {}, t = {:.2} mm", s.sheeting.profile, if parallel { "parallel to the span" } else { "transverse to the span" }, s.sheeting.thickness_m * 1e3), &format!("{}, Rippen {}, t = {} mm", crate::checks::german::sheeting(s.sheeting.profile), if parallel { "parallel zur Spannrichtung" } else { "quer zur Spannrichtung" }, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", s.sheeting.thickness_m * 1e3))));
+        let spec = Spec::new(EntityKind::Member, format!("{}:sheeting", s.id), "slabs", geometry, MaterialRole::Steel, loc(&format!("Profiled sheeting of slab {}", crate::checks::names::short(&s.id)), &format!("Profilblech von Decke {}", crate::checks::names::short(&s.id))), LAYER_SHEETING)
             .bound(binding(self.input.report, self.id(), &["en1994.9.3.", "en1994.9.7.3."]))
             .detailed(detail);
         self.out.push(spec, &[frame.origin, end]);
@@ -108,8 +108,8 @@ impl Builder<'_, '_> {
             pattern: Some(Pattern::Along { path: super::beams::along(&from, &self.pose.ex(), (count - 1) as f64 * spacing + 0.25 * spacing), spacing }),
             hole_clearance: None,
         });
-        let detail = loc(&format!("Ø{:.0} mm every {:.0} mm, A_s = {:.0} mm²/m", d * 1e3, spacing * 1e3, s.as_m2_per_m * 1e6), &format!("Ø{:.0} mm alle {:.0} mm, A_s = {:.0} mm²/m", d * 1e3, spacing * 1e3, s.as_m2_per_m * 1e6));
-        let spec = Spec::new(EntityKind::Fastener, format!("{}:rebar", s.id), "slabs", geometry, MaterialRole::Rebar, loc(&format!("Bars of {}", s.id), &format!("Bewehrung von {}", s.id)), LAYER_REINFORCEMENT).bound(binding(self.input.report, self.id(), &["en1994.9.7.2."])).detailed(detail);
+        let detail = loc(&format!("A_s = {:.0} mm²/m, drawn as Ø{:.0} mm every {:.0} mm; the document has no bar spacing for slabs", s.as_m2_per_m * 1e6, d * 1e3, spacing * 1e3), &format!("A_s = {:.0} mm²/m, gezeichnet als Ø{:.0} mm alle {:.0} mm; das Dokument hat keinen Stababstand für Decken", s.as_m2_per_m * 1e6, d * 1e3, spacing * 1e3));
+        let spec = Spec::new(EntityKind::Fastener, format!("{}:rebar", s.id), "slabs", geometry, MaterialRole::Rebar, loc(&format!("Bars of slab {}", crate::checks::names::short(&s.id)), &format!("Bewehrung von Decke {}", crate::checks::names::short(&s.id))), LAYER_REINFORCEMENT).bound(binding(self.input.report, self.id(), &["en1994.9.7.2."])).detailed(detail);
         self.out.push(spec, &[from, self.p(f.l_total, STRIP_WIDTH / 2.0, z)]);
     }
 
@@ -138,12 +138,12 @@ impl Builder<'_, '_> {
             let (glyph, at, name) = if action.q_area_pa.abs() > 1e-9 {
                 let w = STRIP_WIDTH;
                 let ring = vec![self.p(0.0, -w / 2.0, top), self.p(f.l_total, -w / 2.0, top), self.p(f.l_total, w / 2.0, top), self.p(0.0, w / 2.0, top)];
-                let text = format!("{} {:.2} kN/m²", action.id, action.q_area_pa / 1e3);
-                (LoadGlyph::Area { polygon: Polygon3 { outer: Ring3 { points: ring }, holes: Vec::new() }, direction: mul(&Vec3::Z, -1.0), intensity: Quantity::new(QuantityKind::Pressure, action.q_area_pa.abs()), case }, self.p(f.l_total / 2.0, 0.0, top), loc(&text, &text))
+                let name = loc(&format!("{} {:.2} kN/m²", action.id, action.q_area_pa / 1e3), &format!("{} {} kN/m²", action.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", action.q_area_pa / 1e3))));
+                (LoadGlyph::Area { polygon: Polygon3 { outer: Ring3 { points: ring }, holes: Vec::new() }, direction: mul(&Vec3::Z, -1.0), intensity: Quantity::new(QuantityKind::Pressure, action.q_area_pa.abs()), case }, self.p(f.l_total / 2.0, 0.0, top), name)
             } else if action.f_k_n.abs() > 1.0 {
                 let at = self.p(f.point_x(action), f.point_y(action, STRIP_WIDTH), top);
-                let text = format!("{} {:.1} kN", action.id, action.f_k_n / 1e3);
-                (LoadGlyph::Point { at: at.clone(), direction: mul(&Vec3::Z, -1.0), magnitude: Quantity::new(QuantityKind::Force, action.f_k_n.abs()), case }, at, loc(&text, &text))
+                let name = loc(&format!("{} {:.1} kN", action.id, action.f_k_n / 1e3), &format!("{} {} kN", action.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", action.f_k_n / 1e3))));
+                (LoadGlyph::Point { at: at.clone(), direction: mul(&Vec3::Z, -1.0), magnitude: Quantity::new(QuantityKind::Force, action.f_k_n.abs()), case }, at, name)
             } else {
                 continue;
             };
@@ -155,7 +155,7 @@ impl Builder<'_, '_> {
         let f = self.facts;
         let s = &f.slab;
         let label_at = self.p(f.l_total / 2.0, STRIP_WIDTH / 2.0, s.concrete_thickness_m + 0.3);
-        self.out.annotate(Annotation::Label { id: format!("{}:label", s.id), anchor: label_at.clone(), text: loc(&format!("{} h = {:.0} mm", s.id, s.concrete_thickness_m * 1e3), &format!("{} h = {:.0} mm", s.id, s.concrete_thickness_m * 1e3)), tone: tone_of(all) }, &label_at);
+        self.out.annotate(Annotation::Label { id: format!("{}:label", s.id), anchor: label_at.clone(), text: loc(&format!("Slab {}, h = {:.0} mm", crate::checks::names::short(&s.id), s.concrete_thickness_m * 1e3), &format!("Decke {}, h = {:.0} mm", crate::checks::names::short(&s.id), s.concrete_thickness_m * 1e3)), tone: tone_of(all) }, &label_at);
         let span_from = self.p(0.0, 0.0, -0.4);
         self.out.annotate(
             Annotation::Dimension { id: format!("{}:span", s.id), from: span_from.clone(), to: self.p(s.span_m, 0.0, -0.4), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, s.span_m), binding: Some(FieldBinding::new(format!("slabs[id={}].spanM", s.id), Affine::IDENTITY, "m")) },

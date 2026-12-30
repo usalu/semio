@@ -74,7 +74,7 @@ impl<'ctx> ActionsBoot for ActionsCtx<'ctx> {
             {
                 self.directory.directory_home = Some(DirectoryHomeProjection::new(session.plugin_id.clone(), session.instance_id, session.app.clone(), session.view_state.clone()).map_err(|error| error.to_string())?);
             }
-            self.docs.session = Some(session);
+            let _ = self.docs.replace_session(Some(session));
         } else {
             let selection = {
                 let programs: Vec<(&str, &semio_framework::PluginManifest)> = self.plugins.plugins.iter().map(|entry| (entry.plugin_id.as_str(), &entry.manifest)).collect();
@@ -92,7 +92,7 @@ impl<'ctx> ActionsBoot for ActionsCtx<'ctx> {
                 return self.settle_boot().await;
             };
             self.windows.active_window_id = Some(app.window_kinds.first().id.clone());
-            self.docs.session = Some(ActiveSession {
+            let _ = self.docs.replace_session(Some(ActiveSession {
                 plugin_id,
                 instance_id,
                 app: app.clone(),
@@ -114,7 +114,7 @@ impl<'ctx> ActionsBoot for ActionsCtx<'ctx> {
                     tree_windows: Vec::new(),
                     tree_viewport_rows: None,
                 },
-            });
+            }));
         }
         self.as_session().apply_boot_mode();
         if let Some(session) = &self.docs.session {

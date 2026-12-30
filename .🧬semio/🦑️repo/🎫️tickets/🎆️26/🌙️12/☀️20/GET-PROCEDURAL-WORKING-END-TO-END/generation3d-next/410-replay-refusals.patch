@@ -1,0 +1,421 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs	2026-12-23 08:28:02
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs	2026-12-23 08:28:02
+@@ -249,6 +249,11 @@
+         Generation3dMutation::UpdateWidget(payload) => {
+             let id = semio_s_artifact_procedural_3d_model::widget_id(&payload.widget);
+             let index = snapshot.host_snapshot.widgets.iter().position(|entry| semio_s_artifact_procedural_3d_model::widget_id(entry) == id).ok_or("generation3d-replay.widget-missing")?;
++            if let semio_framework_artifact_flow_flow::Widget::InputSlider { value, min, max, step, .. } = &payload.widget {
++                if !value.is_finite() || !min.is_finite() || !max.is_finite() || !step.is_finite() || min > max {
++                    return Err("generation3d-replay.slider-invariant");
++                }
++            }
+             for (index, synapse) in semio_s_artifact_procedural_3d_mut_widgets::update_widget::variable_synapses(&snapshot.host_snapshot.widgets[index], &payload.widget, &snapshot.host_snapshot.synapses) { snapshot.host_snapshot.synapses[index] = synapse; }
+             Some(Generation3dReplayDisplaced::Widget(std::mem::replace(&mut snapshot.host_snapshot.widgets[index], generation3d_copy_widget(&payload.widget)?)))
+         }
+@@ -260,6 +265,9 @@
+             if snapshot.host_snapshot.synapses.iter().any(|entry| entry.id == payload.synapse.id) {
+                 return Err("generation3d-replay.synapse-duplicate");
+             }
++            if [&payload.synapse.from, &payload.synapse.to].iter().any(|end| !snapshot.host_snapshot.widgets.iter().any(|entry| semio_s_artifact_procedural_3d_model::widget_id(entry) == end.as_str())) {
++                return Err("generation3d-replay.widget-missing");
++            }
+             let index = payload.index.min(snapshot.host_snapshot.synapses.len());
+             snapshot.host_snapshot.synapses.insert(index, generation3d_copy_synapse(&payload.synapse)?);
+             None
+@@ -276,6 +284,9 @@
+             if !payload.layout.x.is_finite() || !payload.layout.y.is_finite() {
+                 return Err("generation3d-replay.layout-nonfinite");
+             }
++            if !snapshot.host_snapshot.widgets.iter().any(|entry| semio_s_artifact_procedural_3d_model::widget_id(entry) == payload.id) {
++                return Err("generation3d-replay.widget-missing");
++            }
+             snapshot
+                 .host_snapshot
+                 .layout
+@@ -283,14 +294,24 @@
+                 .map(Generation3dReplayDisplaced::Layout)
+                 
+         }
+-        Generation3dMutation::DeleteWidgetPosition(payload) => snapshot.host_snapshot.layout.remove(&payload.id).and_then(|removal| removal.into_owned()).map(Generation3dReplayDisplaced::Layout),
++        Generation3dMutation::DeleteWidgetPosition(payload) => {
++            if !snapshot.host_snapshot.widgets.iter().any(|entry| semio_s_artifact_procedural_3d_model::widget_id(entry) == payload.id) {
++                return Err("generation3d-replay.widget-missing");
++            }
++            snapshot.host_snapshot.layout.remove(&payload.id).and_then(|removal| removal.into_owned()).map(Generation3dReplayDisplaced::Layout)
++        }
+         Generation3dMutation::UpdateCamera(payload) => {
+             if !payload.camera.x.is_finite() || !payload.camera.y.is_finite() || !payload.camera.zoom.is_finite() {
+                 return Err("generation3d-replay.camera-nonfinite");
+             }
+             Some(Generation3dReplayDisplaced::Camera(std::mem::replace(&mut snapshot.host_snapshot.camera, semio_framework_artifact_flow_flow::CameraJson { x: payload.camera.x, y: payload.camera.y, zoom: payload.camera.zoom })))
+         }
+-        Generation3dMutation::ChangeSchema(payload) => Some(Generation3dReplayDisplaced::Text(std::mem::replace(&mut snapshot.host_snapshot.schema, generation3d_copy_string(&payload.new_schema)?))),
++        Generation3dMutation::ChangeSchema(payload) => {
++            if payload.new_schema.trim().is_empty() {
++                return Err("generation3d-replay.schema-empty");
++            }
++            Some(Generation3dReplayDisplaced::Text(std::mem::replace(&mut snapshot.host_snapshot.schema, generation3d_copy_string(&payload.new_schema)?)))
++        }
+         Generation3dMutation::CreateGeneration(payload) => {
+             let generation = snapshot.generation.cold_builder_mut()?;
+             if generation.generations.iter().any(|entry| entry.id == payload.generation.id) {
+@@ -301,7 +322,10 @@
+             for character in payload.generation.id.chars() {
+                 selected.push(character);
+             }
+-            let at = payload.index.unwrap_or(generation.generations.len()).min(generation.generations.len());
++            let at = payload.index.unwrap_or(generation.generations.len());
++            if at > generation.generations.len() {
++                return Err("generation3d-replay.generation-index");
++            }
+             generation.generations.insert(at, generation3d_copy_generation(&payload.generation)?);
+             generation.selected_generation_id = Some(selected);
+             None
+@@ -335,9 +359,13 @@
+         Generation3dMutation::ChangeSliderValue(payload) => {
+             if !payload.value.is_finite() { return Err("generation3d-replay.slider-nonfinite"); }
+             let index = snapshot.host_snapshot.widgets.iter().position(|entry| semio_s_artifact_procedural_3d_model::widget_id(entry) == payload.id).ok_or("generation3d-replay.widget-missing")?;
+-            let mut next = generation3d_copy_widget(&snapshot.host_snapshot.widgets[index])?;
+-            if !semio_framework_artifact_flow_flow::set_widget_slider_value(&mut next, payload.value) { next.retire_cold(); return Err("generation3d-replay.slider-target"); }
+-            Some(Generation3dReplayDisplaced::Widget(std::mem::replace(&mut snapshot.host_snapshot.widgets[index], next)))
++            if matches!(&snapshot.host_snapshot.widgets[index], semio_framework_artifact_flow_flow::Widget::InputSlider { value, .. } if *value == payload.value) {
++                None
++            } else {
++                let mut next = generation3d_copy_widget(&snapshot.host_snapshot.widgets[index])?;
++                if !semio_framework_artifact_flow_flow::set_widget_slider_value(&mut next, payload.value) { next.retire_cold(); return Err("generation3d-replay.slider-target"); }
++                Some(Generation3dReplayDisplaced::Widget(std::mem::replace(&mut snapshot.host_snapshot.widgets[index], next)))
++            }
+         }
+         Generation3dMutation::DragTransforms(payload) => {
+             use semio_s_artifact_procedural_3d_mut_transforms::generation3d_param_vector;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️oracle/🟦️.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️oracle/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️oracle/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️oracle/🟦️.test.ts	2026-12-23 08:28:02
+@@ -0,0 +1,66 @@
++/** 🔮️ Independent model of the `🧫️replay-parity` cases: `graphlib` answers which nodes a leaf may name and `immer` edits the document. */
++import { describe, expect, test } from "bun:test";
++import { Graph } from "graphlib";
++import { produce } from "immer";
++import fixture from "../🧫️replay-parity/🔣️.json";
++
++const apply = (leaf: any) => {
++  const host = fixture.document.hostSnapshot;
++  const graph = new Graph();
++  host.widgets.forEach((widget) => graph.setNode(widget.id));
++  let refused = false;
++  const after = produce(fixture.document as any, (draft: any) => {
++    const { widgets, layout, synapses } = draft.hostSnapshot;
++    const generations = draft.generation.generations;
++    switch (leaf.mutation) {
++      case "connectSynapse":
++        if (![leaf.synapse.from, leaf.synapse.to].every((end) => graph.hasNode(end))) refused = true;
++        else synapses.splice(leaf.index, 0, leaf.synapse);
++        break;
++      case "moveWidget":
++        if (!graph.hasNode(leaf.id)) refused = true;
++        else layout[leaf.id] = leaf.layout;
++        break;
++      case "deleteWidgetPosition":
++        if (!graph.hasNode(leaf.id)) refused = true;
++        else delete layout[leaf.id];
++        break;
++      case "changeSchema":
++        if (leaf.newSchema.trim() === "") refused = true;
++        else draft.hostSnapshot.schema = leaf.newSchema;
++        break;
++      case "createGeneration":
++        if (leaf.index > generations.length) refused = true;
++        else {
++          generations.splice(leaf.index, 0, leaf.generation);
++          draft.generation.selectedGenerationId = leaf.generation.id;
++        }
++        break;
++      case "updateWidget":
++        if (leaf.widget.min > leaf.widget.max) refused = true;
++        else widgets[widgets.findIndex((widget: any) => widget.id === leaf.widget.id)] = leaf.widget;
++        break;
++      case "changeSliderValue": {
++        const slider = widgets.find((widget: any) => widget.id === leaf.id);
++        if (slider.value !== leaf.value) throw new Error("only the unchanged value is modelled");
++        break;
++      }
++      default:
++        throw new Error(leaf.mutation);
++    }
++  });
++  return { refused, after };
++};
++
++describe("generation3d replay parity", () => {
++  for (const entry of fixture.cases as any[]) {
++    test(entry.id, () => {
++      const { refused, after } = apply(entry.leaf);
++      expect(refused).toBe(entry.refused === true);
++      expect(after).toEqual({
++        hostSnapshot: { ...fixture.document.hostSnapshot, ...entry.after?.hostSnapshot },
++        generation: { ...fixture.document.generation, ...entry.after?.generation },
++      });
++    });
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️retained-authority-laws/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️retained-authority-laws/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️retained-authority-laws/🦀️.rs	2026-12-23 08:28:02
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🔬️retained-authority-laws/🦀️.rs	2026-12-23 08:28:02
+@@ -412,3 +412,37 @@
+     assert_decodes_to(&bytes, &mutation);
+     mutation.retire_cold();
+ }
++
++//#region 🔁️ReplayParity
++/// ⚖️ LAW: every leaf the direct diff path refuses, the retained replay refuses too, and every leaf it takes leaves the
++/// same document behind.
++#[test]
++fn retained_replay_takes_and_refuses_what_the_direct_path_does() {
++    use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshotRead;
++    use semio_s_artifact_procedural_3d_mutations::central_apply::apply_generation3d_mutation;
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️replay-parity/🔣️.json")).expect("replay parity fixture");
++    let decode = |document: &serde_json::Value| Generation3dSnapshotRead::new(semio_framework_pack_json::from_json_str(&document.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("case document"));
++    for case in fixture["cases"].as_array().expect("cases") {
++        let id = case["id"].as_str().expect("case id");
++        let leaf: Generation3dMutation = semio_framework_pack_json::from_json_str(&case["leaf"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("case leaf");
++        let mut expected = fixture["document"].clone();
++        for part in ["hostSnapshot", "generation"] {
++            for (key, value) in case["after"][part].as_object().into_iter().flatten() {
++                expected[part][key.as_str()] = value.clone();
++            }
++        }
++        let (mut direct, mut replayed, expected) = (decode(&fixture["document"]), decode(&fixture["document"]), decode(&expected));
++        let taken = apply_generation3d_mutation(&mut direct, &leaf).is_ok();
++        let displaced = generation3d_apply_initialization_mutation(&mut replayed, &leaf);
++        assert_eq!(taken, case["refused"] != true, "{id}: direct path");
++        assert_eq!(displaced.is_ok(), taken, "{id}: retained replay");
++        if let Ok(Some(value)) = displaced {
++            let mut owner = retire_owned_for_test(value, "replay parity displacement");
++            drive_erased_released(owner.as_mut(), "replay parity displacement");
++        }
++        assert_eq!(direct, expected, "{id}: direct result");
++        assert_eq!(replayed, expected, "{id}: replayed result");
++        leaf.retire_cold();
++    }
++}
++//#endregion 🔁️ReplayParity
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🧫️replay-parity/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🧫️replay-parity/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🧫️replay-parity/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🧪️tests/🧫️replay-parity/🔣️.json	2026-12-23 08:28:02
+@@ -0,0 +1,215 @@
++{
++  "document": {
++    "hostSnapshot": {
++      "schema": "flow.hostSnapshot",
++      "camera": {
++        "x": 0.0,
++        "y": 0.0,
++        "zoom": 1.0
++      },
++      "widgets": [
++        {
++          "kind": "inputSlider",
++          "id": "knob",
++          "label": "Knob",
++          "value": 12.0,
++          "min": 0.0,
++          "max": 10.0,
++          "step": 0.5
++        },
++        {
++          "kind": "inputNote",
++          "id": "note",
++          "text": "Plate"
++        }
++      ],
++      "synapses": [],
++      "layout": {
++        "knob": {
++          "x": 0.0,
++          "y": 0.0
++        }
++      }
++    },
++    "generation": {
++      "generations": [
++        {
++          "id": "gen-1",
++          "name": "Baseline",
++          "values": {
++            "storeys": 3
++          }
++        }
++      ],
++      "selectedGenerationId": "gen-1"
++    }
++  },
++  "cases": [
++    {
++      "id": "wire-from-missing-node",
++      "leaf": {
++        "mutation": "connectSynapse",
++        "index": 0,
++        "synapse": {
++          "id": "w",
++          "from": "ghost",
++          "to": "note",
++          "fromPort": "out",
++          "toPort": "in"
++        }
++      },
++      "refused": true
++    },
++    {
++      "id": "wire-to-missing-node",
++      "leaf": {
++        "mutation": "connectSynapse",
++        "index": 0,
++        "synapse": {
++          "id": "w",
++          "from": "knob",
++          "to": "ghost",
++          "fromPort": "out",
++          "toPort": "in"
++        }
++      },
++      "refused": true
++    },
++    {
++      "id": "wire-between-held-nodes",
++      "leaf": {
++        "mutation": "connectSynapse",
++        "index": 0,
++        "synapse": {
++          "id": "w",
++          "from": "knob",
++          "to": "note",
++          "fromPort": "out",
++          "toPort": "in"
++        }
++      },
++      "after": {
++        "hostSnapshot": {
++          "synapses": [
++            {
++              "id": "w",
++              "from": "knob",
++              "to": "note",
++              "fromPort": "out",
++              "toPort": "in"
++            }
++          ]
++        }
++      }
++    },
++    {
++      "id": "place-missing-node",
++      "leaf": {
++        "mutation": "moveWidget",
++        "id": "ghost",
++        "layout": {
++          "x": 1.0,
++          "y": 2.0
++        }
++      },
++      "refused": true
++    },
++    {
++      "id": "unplace-missing-node",
++      "leaf": {
++        "mutation": "deleteWidgetPosition",
++        "id": "ghost"
++      },
++      "refused": true
++    },
++    {
++      "id": "unplace-unplaced-node",
++      "leaf": {
++        "mutation": "deleteWidgetPosition",
++        "id": "note"
++      }
++    },
++    {
++      "id": "empty-schema",
++      "leaf": {
++        "mutation": "changeSchema",
++        "newSchema": "  "
++      },
++      "refused": true
++    },
++    {
++      "id": "generation-past-the-end",
++      "leaf": {
++        "mutation": "createGeneration",
++        "generation": {
++          "id": "gen-2",
++          "name": "Taller",
++          "values": {
++            "storeys": 5
++          }
++        },
++        "index": 5
++      },
++      "refused": true
++    },
++    {
++      "id": "generation-at-the-end",
++      "leaf": {
++        "mutation": "createGeneration",
++        "generation": {
++          "id": "gen-2",
++          "name": "Taller",
++          "values": {
++            "storeys": 5
++          }
++        },
++        "index": 1
++      },
++      "after": {
++        "generation": {
++          "generations": [
++            {
++              "id": "gen-1",
++              "name": "Baseline",
++              "values": {
++                "storeys": 3
++              }
++            },
++            {
++              "id": "gen-2",
++              "name": "Taller",
++              "values": {
++                "storeys": 5
++              }
++            }
++          ],
++          "selectedGenerationId": "gen-2"
++        }
++      }
++    },
++    {
++      "id": "inverted-slider-range",
++      "leaf": {
++        "mutation": "updateWidget",
++        "widget": {
++          "kind": "inputSlider",
++          "id": "knob",
++          "label": "Knob",
++          "value": 5.0,
++          "min": 10.0,
++          "max": 0.0,
++          "step": 0.5
++        }
++      },
++      "refused": true
++    },
++    {
++      "id": "slider-already-at-value-outside-its-range",
++      "leaf": {
++        "mutation": "changeSliderValue",
++        "id": "knob",
++        "value": 12.0
++      }
++    }
++  ]
++}

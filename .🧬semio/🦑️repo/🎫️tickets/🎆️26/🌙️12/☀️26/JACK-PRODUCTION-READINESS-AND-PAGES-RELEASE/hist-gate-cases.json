@@ -1,0 +1,27 @@
+[
+  {
+    "name": "all groups complete",
+    "mode": "pass",
+    "success": true
+  },
+  {
+    "name": "definitive failure stops",
+    "mode": "fail",
+    "success": false
+  },
+  {
+    "name": "cancel stops",
+    "mode": "cancel",
+    "success": false
+  },
+  {
+    "name": "source changed after execution",
+    "mode": "stale",
+    "success": false
+  },
+  {
+    "name": "incomplete requested coverage",
+    "mode": "missing",
+    "success": false
+  }
+]

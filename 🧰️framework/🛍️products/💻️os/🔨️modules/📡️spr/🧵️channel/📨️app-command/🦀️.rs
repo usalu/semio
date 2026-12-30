@@ -303,5 +303,7 @@ pub enum AppCommand {
     },
     /// 🔎️ Reads app state: `query` is UTF-8 JSON `{part, at?, warm?}`, part being `document`, `pack` (the document's snapshot pack at the head or at `at`, answered as the raw pack bytes), `config`, `draft`, `windowConfigs` or `children`. Reply `AppFrame::State`. CHANNEL_VERSION 26 wire addition.
     ReadState { seq: u64, query: Vec<u8> },
+    /// 🔍️ Requests bounded replay coverage against an inspected archive.
+    ReplayCoverage { seq: u64, body: Vec<u8> },
 }
 //#endregion 🔖️AppCommand

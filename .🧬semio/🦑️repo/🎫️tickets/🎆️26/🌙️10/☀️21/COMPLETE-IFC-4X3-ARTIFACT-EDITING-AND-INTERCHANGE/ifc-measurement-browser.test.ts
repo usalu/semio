@@ -21,6 +21,8 @@ test("viewport measurement returns IFC world distance and clears on a new docume
     expect(await status.textContent()).toContain("Ready");
     await button.click({ timeout: 5000 });
     expect(await button.getAttribute("aria-pressed")).toBe("true");
+    await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>("#download-preview")?.disabled);
+    await view.scrollIntoViewIfNeeded();
     const geometry = await view.evaluate((canvas: HTMLCanvasElement) => {
       const box = canvas.getBoundingClientRect();
       return { x: box.left + canvas.clientLeft, y: box.top + canvas.clientTop, width: canvas.clientWidth, height: canvas.clientHeight };
@@ -35,7 +37,10 @@ test("viewport measurement returns IFC world distance and clears on a new docume
         .applyAxisAngle(new Vector3(0, 0, 1), vector.camera.yaw)
         .applyAxisAngle(new Vector3(1, 0, 0), -vector.camera.pitch);
       const scale = Math.min(geometry.width, geometry.height) * 0.35;
-      await page.mouse.click(geometry.x + geometry.width / 2 + projected.x * scale, geometry.y + geometry.height / 2 - projected.z * scale);
+      const x = geometry.x + geometry.width / 2 + projected.x * scale;
+      const y = geometry.y + geometry.height / 2 - projected.z * scale;
+      expect(await view.evaluate((canvas, { x, y }) => document.elementFromPoint(x, y) === canvas, { x, y })).toBe(true);
+      await page.mouse.click(x, y);
     }
     const result = page.locator("#measure-status");
     await page.waitForFunction(() => document.querySelector("#measure-status")?.textContent?.endsWith(" m"));

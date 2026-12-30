@@ -1,0 +1,17 @@
+# Fresh full-editor preflight
+
+`fresh-editor-preflight.ts` consumes the completed site and its adjacent launch observer records from this ticket's `🗑️generated` directory. It takes the exact transpile receipt and raw component, the descriptor's managed checkout, its full digest, and the component's source ledger. The first five arguments are absolute paths.
+
+```sh
+repo '<ticket>/fresh-editor-preflight.ts' '<absolute site>' '<absolute transpile receipt>' '<absolute raw component>' '<absolute descriptor snapshot>' '<absolute component sources>' '<64-character checkout digest>'
+```
+
+The component's `sourceTreeDigest` covers its ordered provenance rows. The descriptor's full checkout digest identifies the held snapshot independently. The preflight compares the component rows to the verified held checkout and checks the ingress allocation guards and both c6 cancellation owners in both records. It rejects the known retained raw component, compressed primary core and decoded primary core. It verifies the site inventory and the raw component, transpile receipt and published core identities. It repeats source, launch and artifact checks after browser acceptance, then derives and writes the attestation with the generated report. [Launch observer](browser-site-observer.md) [Artifact custody](browser-preflight-custody-lookup.md)
+
+The first browser batch is the exact current CPU-fallback acceptance selection `boot.first-visit` and all three `type.run-at-once` matching steps. It requires exactly four report entries and each state `passed`; a process exit alone is insufficient. A unique generated report directory prevents reuse of an old report. Then the existing real full-editor typed-cancel probe runs twice serially with `JACK_CANCEL_MAX_MS=1000`, diagnostics and skip flags cleared. It checks follow-up query output and readiness, but does not independently prove guest physical retirement. The batch stops at the first refusal or failed test and does not launch optional broad tests.
+
+The preflight also requires `fresh-mobile-touch.ts` to run against the exact verified site and ID. It writes `mobile-touch.json` exclusively inside the unique preflight report directory. The report must match the site path, site ID and manifest hash and show the required 320 × 800 emulated-touch node and edge checks, keyboard, German locale and actual playground Wasm request. The preflight rereads and revalidates the unchanged report after its final source, site and observer checks; its attestation records the report path and hash. This is a playground touch test, not a physical-phone or full-editor touch test.
+
+The real probe previously passed against the independently inventoried 191-file manifest-only copy of deployed site `605681ad7aeaa06e` in Repo run `20261229T153602211Z-71142-ajmchz`. The Pages checkout itself has an additional `CNAME` outside the manifest and was correctly refused by strict inventory verification. The new report-path and preflight integration have been tested without another browser; the entire fresh preflight has not yet run on the next source-bound candidate.
+
+`repo '<ticket>/fresh-editor-preflight-test.ts'` checks the language-neutral identity and report fixture and exercises the CLI with invalid generated inputs. The component source test covers independent digests and missing or mismatched ingress and c6 pins. The physical retained model is refused because its source ledger omits a required ingress owner. The successful full path still requires a fresh component and site.

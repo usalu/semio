@@ -1,0 +1,11 @@
+import {expect,test} from "bun:test";
+import {requireCanonicalRecoveryCutV1} from "./canonical-recovery-cut";
+const failed="20261229T170027467Z-79614-g16ilb",online="20261229T183306295Z-34826-agjl55",canonical="20261229T183801234Z-12345-abcdef";
+const marker="[jack-canonical-lock-recovery] "+JSON.stringify({failed,online,canonical});
+const log=`Run ${canonical}: output and log are kept on this machine in /tmp\nRun ${canonical} ended with exit code 0: done\n${marker}\n`;
+const p={startedAtMs:10,finishedAtMs:30},o={startedAtMs:1,finishedAtMs:12},c={startedAtMs:13,finishedAtMs:20};
+test("exact canonical child",()=>expect(requireCanonicalRecoveryCutV1(log,p,o,c,failed,online)).toBe(canonical));
+test("duplicate receipt refused",()=>expect(()=>requireCanonicalRecoveryCutV1(log+marker+"\n",p,o,c,failed,online)).toThrow());
+test("wrong nested child refused",()=>expect(()=>requireCanonicalRecoveryCutV1(log.replace(canonical,"20261229T183801234Z-12346-abcdef"),p,o,c,failed,online)).toThrow());
+test("child outside producer refused",()=>expect(()=>requireCanonicalRecoveryCutV1(log,p,o,{startedAtMs:13,finishedAtMs:31},failed,online)).toThrow());
+test("overlap online refused",()=>expect(()=>requireCanonicalRecoveryCutV1(log,p,{startedAtMs:1,finishedAtMs:14},c,failed,online)).toThrow());

@@ -1,0 +1,26 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/📐️geometry/🦀️.rs
+@@ -43,14 +43,19 @@
+     if vertices_m.len() < 3 {
+         return 0.0;
+     }
+-    let origin = to_vec3(vertices_m[0]);
+     let mut area = 0.0_f64;
+     for i in 1..vertices_m.len() - 1 {
+-        let a = to_vec3(vertices_m[i]).sub(origin);
+-        let b = to_vec3(vertices_m[i + 1]).sub(origin);
+-        area += a.cross(b).length() as f64 * 0.5;
++        area += surface_triangle_area_m2(vertices_m[0], vertices_m[i], vertices_m[i + 1]);
+     }
+     area
++}
++
++/// 🔺️ One bounded fan contribution to [`surface_area_m2`].
++pub fn surface_triangle_area_m2(origin: [f64; 3], first: [f64; 3], second: [f64; 3]) -> f64 {
++    let origin = to_vec3(origin);
++    let a = to_vec3(first).sub(origin);
++    let b = to_vec3(second).sub(origin);
++    a.cross(b).length() as f64 * 0.5
+ }
+ 
+ /// 🧭️ Outward unit normal from polygon winding (Newell's method).

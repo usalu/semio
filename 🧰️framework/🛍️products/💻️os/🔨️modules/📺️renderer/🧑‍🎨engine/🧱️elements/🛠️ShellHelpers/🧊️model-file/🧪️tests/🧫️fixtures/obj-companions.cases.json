@@ -1,0 +1,944 @@
+{
+  "cases": [
+    {
+      "name": "complete set",
+      "valid": true,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "traversal hidden after a directory",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/../checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "absolute path",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "backslash path",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models\\textures\\checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate primary role",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          },
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate library role",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported map option",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png",
+              "options": [
+                "-clamp",
+                "on"
+              ]
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "out of range opacity",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 1.01,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported texture media",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/tiff"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "malformed digest",
+      "valid": false,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "percent escapes are literal path text",
+      "valid": true,
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/%2e%2e.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    }
+  ],
+  "oracle": {
+    "obj": "mtllib surface.mtl\no sample\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nvt 1 1\nusemtl painted\nf 1/1 2/2 3/3\nusemtl plain\nf 2/2 4/4 3/3\n",
+    "mtl": "newmtl painted\nKd 0.2 0.4 0.6\nd 0.4\nmap_Kd textures/checker.png\nnewmtl plain\nKd 0.8 0.3 0.1\nd 1\n",
+    "textureBase64": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAE0lEQVR4nGP4z8DwHwyBNAg0AABJSQl4KKDbdwAAAABJRU5ErkJggg==",
+    "expected": {
+      "libraries": [
+        "surface.mtl"
+      ],
+      "materials": [
+        {
+          "name": "painted",
+          "rgb": [
+            0.2,
+            0.4,
+            0.6
+          ],
+          "alpha": 0.4,
+          "texture": "textures/checker.png"
+        },
+        {
+          "name": "plain",
+          "rgb": [
+            0.8,
+            0.3,
+            0.1
+          ],
+          "alpha": 1,
+          "texture": null
+        }
+      ],
+      "groups": [
+        [
+          0,
+          3,
+          0
+        ],
+        [
+          3,
+          3,
+          1
+        ]
+      ],
+      "uv": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "texturePixels": [
+        255,
+        0,
+        0,
+        255,
+        0,
+        255,
+        0,
+        255,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255,
+        255,
+        128
+      ],
+      "positions": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        1,
+        0
+      ]
+    }
+  },
+  "semanticCases": [
+    {
+      "name": "two entries name the same path",
+      "schemaValid": true,
+      "accepted": false,
+      "reason": "duplicate-path",
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/surface.mtl",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "map references an unselected texture",
+      "schemaValid": true,
+      "accepted": false,
+      "reason": "missing-resource",
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/missing.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "same material name twice",
+      "schemaValid": true,
+      "accepted": false,
+      "reason": "duplicate-material",
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "painted",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "aggregate exceeds eight MiB",
+      "schemaValid": true,
+      "accepted": false,
+      "reason": "too-large",
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 8388608,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/surface.mtl",
+            "byteLength": 8388608,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/textures/checker.png",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "paths differ only by Unicode normalization",
+      "schemaValid": true,
+      "accepted": false,
+      "reason": "path-collision",
+      "manifest": {
+        "version": 1,
+        "files": [
+          {
+            "role": "obj",
+            "path": "models/scene.obj",
+            "byteLength": 144,
+            "sha256": "3776c5f8088cadd93aeda1317fc9af4e833a4d1c063a7a9476a19df9f4cbb4df"
+          },
+          {
+            "role": "mtl",
+            "path": "models/é.mtl",
+            "byteLength": 96,
+            "sha256": "cf97c36da9c693095bc8a65bc4e09cdcf7f166b8a32dd3d7001bd795dccbac7b"
+          },
+          {
+            "role": "texture",
+            "path": "models/é.mtl",
+            "byteLength": 76,
+            "sha256": "3a5917747bc40e588a2c9280e6a158590f4eac1d4c89b4381b613517013d0855",
+            "mediaType": "image/png"
+          }
+        ],
+        "materials": [
+          {
+            "name": "painted",
+            "diffuse": [
+              0.2,
+              0.4,
+              0.6
+            ],
+            "alpha": 0.4,
+            "diffuseMap": {
+              "path": "textures/checker.png"
+            }
+          },
+          {
+            "name": "plain",
+            "diffuse": [
+              0.8,
+              0.3,
+              0.1
+            ],
+            "alpha": 1
+          }
+        ]
+      }
+    }
+  ]
+}

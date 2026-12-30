@@ -1,0 +1,8 @@
+{
+  "capacity": 64,
+  "rejectedLength": 4096,
+  "sequence": 77,
+  "firstLength": 17,
+  "secondLength": 4096,
+  "releasedBytes": 4096
+}

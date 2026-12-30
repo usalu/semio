@@ -1,0 +1,5 @@
+# 📏 Lock output size risk
+
+Read-only bounded scan `20261229T172147674Z-43392-zdt63t` visited 100,001 directories beneath live `✏️s`, stopped at the 100,000-directory bound, and read 254 existing regular Cargo.lock files totalling 72,205,786 bytes. All 254 lacked at least one of the two exact historical PDF drawing and XLSX worksheet-cells package-name strings; no read errors occurred. The scan was truncated and did not inventory every live lock; it is not the same scope as the earlier 276-lock/79.4 MB measurement.
+
+This only bounds a pool of potentially differing inputs: the two packages are not necessarily dependencies of every workspace; ab’s affected workspace set was not intersected, and a missing string does not prove a lock will change or predict output bytes. Conversely, this supports a real risk that the actual changed objects exceed the 32 MiB stage limit if enough large locks change. Only the held managed resolver and exact output descriptor establish the count and payload. Do not adjust limits, infer failure, filter locks or bypass the owner. No Cargo invocation, overlay write or graph run was made.

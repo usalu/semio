@@ -1,0 +1,1 @@
+[{"name":"claim committed before termination","point":"claim.afterCommit","current":false,"claimUsed":0,"resume":false},{"name":"advance writes before commit","point":"advance.beforeCommit","current":false,"claimUsed":0,"resume":false},{"name":"advance committed before return","point":"advance.afterCommit","current":true,"claimUsed":1,"resume":true}]

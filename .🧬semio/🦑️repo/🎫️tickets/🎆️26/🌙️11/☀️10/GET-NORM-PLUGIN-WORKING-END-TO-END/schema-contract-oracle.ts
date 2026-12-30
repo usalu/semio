@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+import ts from "typescript";
+import cases from "./schema-contract-cases.json" with {type:"json"};
+import testSchema from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/🔣️.json" with {type:"json"};
+import sealSchema from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
+const sidecar="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts",tree=ts.createSourceFile(sidecar,await Bun.file(sidecar).text(),ts.ScriptTarget.Latest,true);
+const statement=tree.statements.find(s=>ts.isVariableStatement(s)&&s.declarationList.declarations.some(d=>d.name.getText(tree)==="SIDECAR_PROBED_MODULES_V1"));
+if(!statement||!ts.isVariableStatement(statement))throw Error("Actual sidecar role map missing");
+const declaration=statement.declarationList.declarations.find(d=>d.name.getText(tree)==="SIDECAR_PROBED_MODULES_V1")!;
+const code=ts.transpileModule(`const value=${declaration.initializer!.getText(tree)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,actual=new Function(`${code};return value`)();
+assert(new Ajv().compile({const:cases.roles})(actual));
+assert.deepEqual(sealSchema.definitions.SealRolesPolicy.const.roles,actual);
+assert.equal(testSchema.definitions.Subtree.const.option,cases.option);
+console.log("schema cases agree with Ajv and actual sidecar role map");

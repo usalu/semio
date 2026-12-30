@@ -1,0 +1,9 @@
+--- current-live/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ proposed/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -385,1 +385,2 @@
+-    scene_pages_once,
++    scene_pages_once,
++    scene_pages_patched,
+@@ -693,1 +693,1 @@
+-    world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_engaged, world3d_selection_json_engaged_on_selection, world3d_selection_json_with_granularity, world3d_selection_json_with_hovered_ids, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,
++    world3d_projection_spec_json, world3d_scene, world3d_selection_json, world3d_selection_json_engaged, world3d_selection_json_engaged_on_selection, world3d_selection_json_painted, world3d_selection_json_with_granularity, world3d_selection_json_with_hovered_ids, world3d_sun_measures, SceneLanePayload, SceneLaneRef, SelectionSet, World3dScene, World3dSceneLane, WorldProjectionConfig,

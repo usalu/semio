@@ -1,0 +1,119 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "current",
+          "target",
+          "working",
+          "painted",
+          "cancelled",
+          "halted",
+          "fault",
+          "pending"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "current": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "instance",
+              "generation",
+              "revision",
+              "peer",
+              "scene"
+            ],
+            "properties": {
+              "instance": {
+                "type": "integer"
+              },
+              "generation": {
+                "type": "integer"
+              },
+              "revision": {
+                "type": "string"
+              },
+              "peer": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "integer"
+              }
+            }
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "instance",
+                  "generation",
+                  "revision",
+                  "peer",
+                  "scene"
+                ],
+                "properties": {
+                  "instance": {
+                    "type": "integer"
+                  },
+                  "generation": {
+                    "type": "integer"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "peer": {
+                    "type": "string"
+                  },
+                  "scene": {
+                    "type": "integer"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "working": {
+            "type": "boolean"
+          },
+          "painted": {
+            "type": "boolean"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "halted": {
+            "type": "boolean"
+          },
+          "fault": {
+            "type": "boolean"
+          },
+          "pending": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

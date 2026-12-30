@@ -1,0 +1,26 @@
+[
+  {
+    "id": "visible",
+    "top": 30,
+    "bottom": 40,
+    "delta": 0
+  },
+  {
+    "id": "above",
+    "top": 5,
+    "bottom": 15,
+    "delta": -15
+  },
+  {
+    "id": "below",
+    "top": 95,
+    "bottom": 105,
+    "delta": 15
+  },
+  {
+    "id": "oversized",
+    "top": 10,
+    "bottom": 110,
+    "delta": -10
+  }
+]

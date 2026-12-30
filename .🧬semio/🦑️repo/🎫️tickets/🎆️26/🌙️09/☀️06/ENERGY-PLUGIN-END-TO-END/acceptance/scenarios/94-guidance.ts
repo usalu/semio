@@ -1,5 +1,6 @@
 /** 🧭️ Wave A row 16: an empty model says so over the 3D window and offers "Draw zone", "Load example", "Import model" and "Choose weather". */
 import {click, shows, until, type Context, type Scenario} from "../lib.ts";
+import {menuTrigger} from "../files.ts";
 import {fresh, german, language} from "./90-weather.ts";
 
 const HINT = {en: /No zones yet\. Draw one/u, de: /Noch keine Zonen\. Zone zeichnen/u};
@@ -29,7 +30,7 @@ export const scenario: Scenario = {id: "guidance", title: "Guidance on an empty 
   await fresh(context, async empty => {
     if (!empty.check("English interface ready", await shows(empty, /\bFile\b/u, 800) || await language(empty, "en"))) return;
     if (!await shows(empty, HINT.en, 800)) {
-      if (!empty.check("File menu opens", await click(empty, "ui.menuBar.file"))) return;
+      if (!empty.check("File menu opens", await menuTrigger(empty, "file"))) return;
       const items = empty.page.getByRole("menuitem"), newDocument = items.filter({hasText: /^New\b/u}).first();
       const offeredNew = await newDocument.waitFor({state: "visible", timeout: 5000}).then(() => true, () => false);
       if (!empty.check("File menu offers New", offeredNew, (await items.allTextContents()).join(" | "))) return;

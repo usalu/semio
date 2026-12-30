@@ -143,7 +143,7 @@ impl ArtifactCommandWork<App> for PlacementWork {
         let Some(view) = context.view_state.as_deref() else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
         let from_panel = matches!(input.command, Process3dCommand::PlaceCapability(_) | Process3dCommand::ArmOrbitalSand(_) | Process3dCommand::ArmWallSawPanel(_) | Process3dCommand::ArmAngleGrinderParting(_) | Process3dCommand::ArmPillarCounterbore(_) | Process3dCommand::ArmHollowChiselMortise(_) | Process3dCommand::ArmNailGunContact(_) | Process3dCommand::ArmRotaryHammerAnchorBore(_) | Process3dCommand::ArmScrewGunDrive(_) | Process3dCommand::ArmCncRouterSlotRoute(_) | Process3dCommand::ArmDiamondPowerCrosscut(_) | Process3dCommand::ArmPalletizeLayer(_));
         let Some(window_id) = workpiece::placement_window_id(view, from_panel) else { return Ok(ArtifactCommandWorkStep::Complete(emit)); };
-        let utility = view.active_utility_id.as_deref().unwrap_or(PROCESS3D_DEFAULT_UTILITY);
+        let utility = view.window_utility(Some(window_id)).unwrap_or(PROCESS3D_DEFAULT_UTILITY);
         let previous = from_snapshot(context.window_transient.as_ref());
         let chosen_utility = workpiece::placement::PLACE_CAPABILITY_UTILITY;
         let next = match input.command {

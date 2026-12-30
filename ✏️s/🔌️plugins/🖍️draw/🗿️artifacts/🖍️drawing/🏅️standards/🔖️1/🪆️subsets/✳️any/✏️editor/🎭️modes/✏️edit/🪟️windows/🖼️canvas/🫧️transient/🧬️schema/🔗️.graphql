@@ -1,3 +1,6 @@
+"""🔢️ Canonical decimal magnitude from zero through 18446744073709551615."""
+scalar UInt64
+
 type DrawingCanvasWindowTransient {
   engagementInput: String!
   tracePointerGeneration: Int!
@@ -5,4 +8,13 @@ type DrawingCanvasWindowTransient {
   tracePointerPendingWork: Int!
   styleClipboard: String!
   textEdit: String!
+  viewportMeasurement: DrawingCanvasViewportMeasurement
+  """🔢️ Local report sequence from zero through 9007199254740991."""
+  viewportSequence: UInt64!
+}
+
+type DrawingCanvasViewportMeasurement {
+  cssWidth: Float!
+  cssHeight: Float!
+  dpr: Float!
 }

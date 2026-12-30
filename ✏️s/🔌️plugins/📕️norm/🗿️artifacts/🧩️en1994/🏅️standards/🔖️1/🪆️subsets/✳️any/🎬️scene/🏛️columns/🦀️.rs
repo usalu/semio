@@ -131,16 +131,16 @@ impl Builder<'_, '_> {
         let (geometry, base, top) = self.member(steel_section(&f.shape));
         let detail = loc(
             &format!("{}, L = {:.2} m, size {:.0} mm, f_ck = {:.0} MPa, f_y = {:.0} MPa", c.kind.as_str().replace('_', " "), c.length_m, c.outer_size_m * 1e3, c.concrete_f_ck_pa / 1e6, c.steel_f_y_pa / 1e6),
-            &format!("{}, L = {:.2} m, Maß {:.0} mm, f_ck = {:.0} MPa, f_y = {:.0} MPa", c.kind.as_str().replace('_', " "), c.length_m, c.outer_size_m * 1e3, c.concrete_f_ck_pa / 1e6, c.steel_f_y_pa / 1e6),
+            &format!("{}, L = {} m, Maß {:.0} mm, f_ck = {:.0} MPa, f_y = {:.0} MPa", crate::checks::german::column(c.kind), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", c.length_m)), c.outer_size_m * 1e3, c.concrete_f_ck_pa / 1e6, c.steel_f_y_pa / 1e6),
         );
-        let mut steel = Spec::new(EntityKind::Member, c.id.clone(), "columns", geometry, MaterialRole::Steel, loc(&format!("{kind_en} {}", c.id), &format!("{kind_de} {}", c.id)), LAYER_COLUMNS).bound(all.clone()).detailed(detail);
+        let mut steel = Spec::new(EntityKind::Member, c.id.clone(), "columns", geometry, MaterialRole::Steel, loc(&format!("{kind_en} {}", crate::checks::names::short(&c.id)), &format!("{kind_de} {}", crate::checks::names::short(&c.id))), LAYER_COLUMNS).bound(all.clone()).detailed(detail);
         steel.handles = handles::column_ids(self.facts, self.pose, self.id());
         self.out.push(steel, &[base.clone(), top.clone()]);
         let (geometry, _, _) = self.member(concrete_section(f));
         let (n, bar) = column_bars(c);
-        let concrete = Spec::new(EntityKind::Member, format!("{}:concrete", c.id), "columns", geometry, MaterialRole::Concrete, loc(&format!("Concrete of {}", c.id), &format!("Beton von {}", c.id)), LAYER_COLUMNS)
+        let concrete = Spec::new(EntityKind::Member, format!("{}:concrete", c.id), "columns", geometry, MaterialRole::Concrete, loc(&format!("Concrete of column {}", crate::checks::names::short(&c.id)), &format!("Beton von Stütze {}", crate::checks::names::short(&c.id))), LAYER_COLUMNS)
             .bound(binding(self.input.report, self.id(), &["en1994.6.7.3.mn."]))
-            .detailed(loc(&format!("{n} bars Ø{:.0} mm, A_s = {:.0} mm²", bar * 1e3, c.reinforcement_as_m2 * 1e6), &format!("{n} Stäbe Ø{:.0} mm, A_s = {:.0} mm²", bar * 1e3, c.reinforcement_as_m2 * 1e6)));
+            .detailed(loc(&format!("A_s = {:.0} mm², drawn as {n} bars Ø{:.0} mm; the document has no bar layout for columns", c.reinforcement_as_m2 * 1e6, bar * 1e3), &format!("A_s = {:.0} mm², gezeichnet als {n} Stäbe Ø{:.0} mm; das Dokument hat keine Stabanordnung für Stützen", c.reinforcement_as_m2 * 1e6, bar * 1e3)));
         self.out.push(concrete, &[base.clone(), top.clone()]);
         self.supports(&base, &top);
         self.loads(&top);
@@ -169,7 +169,7 @@ impl Builder<'_, '_> {
             }
             if action.m_k_nm.abs() > 1.0 {
                 let geometry = Geometry::Load(LoadGlyph::Moment { at: at.clone(), axis: self.pose.ey(), magnitude: Quantity::new(QuantityKind::Moment, action.m_k_nm.abs()), case });
-                let name = loc(&format!("{} M = {:.1} kNm", action.id, action.m_k_nm / 1e3), &format!("{} M = {:.1} kNm", action.id, action.m_k_nm / 1e3));
+                let name = loc(&format!("{} M = {:.1} kNm", action.id, action.m_k_nm / 1e3), &format!("{} M = {} kNm", action.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", action.m_k_nm / 1e3))));
                 self.out.push(Spec::new(EntityKind::Load, format!("{}:load-{}-m", c.id, action.id), "columns", geometry, MaterialRole::Load { kind }, name, LAYER_LOADS), &[at]);
             }
         }
@@ -180,7 +180,7 @@ impl Builder<'_, '_> {
         let c = &f.column;
         let side = f.shape.outer_width();
         let label_at = add(top, &self.pose.dir(0.0, 0.0, 0.3));
-        self.out.annotate(Annotation::Label { id: format!("{}:label", c.id), anchor: label_at.clone(), text: loc(&format!("{} {:.0} mm", c.id, c.outer_size_m * 1e3), &format!("{} {:.0} mm", c.id, c.outer_size_m * 1e3)), tone: tone_of(all) }, &label_at);
+        self.out.annotate(Annotation::Label { id: format!("{}:label", c.id), anchor: label_at.clone(), text: loc(&format!("Column {}, {:.0} mm", crate::checks::names::short(&c.id), c.outer_size_m * 1e3), &format!("Stütze {}, {:.0} mm", crate::checks::names::short(&c.id), c.outer_size_m * 1e3)), tone: tone_of(all) }, &label_at);
         let intro = (2.0 * c.outer_size_m).min(c.length_m / 3.0);
         let intro_from = self.p(side / 2.0 + 0.5, 0.0, c.length_m - intro);
         self.out.annotate(
@@ -205,7 +205,7 @@ impl Builder<'_, '_> {
             );
         }
         let chi_at = self.p(0.0, side / 2.0 + 0.2, c.length_m * 0.75);
-        self.out.annotate(Annotation::Label { id: format!("{}:slenderness", c.id), anchor: chi_at.clone(), text: loc(&format!("λ̄ = {:.2}, χ = {:.2}", f.lambda, f.chi), &format!("λ̄ = {:.2}, χ = {:.2}", f.lambda, f.chi)), tone: Tone::Info }, &chi_at);
+        self.out.annotate(Annotation::Label { id: format!("{}:slenderness", c.id), anchor: chi_at.clone(), text: loc(&format!("λ̄ = {:.2}, χ = {:.2}", f.lambda, f.chi), &format!("λ̄ = {}, χ = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.lambda)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.chi)))), tone: Tone::Info }, &chi_at);
         if let Some(clause) = all.as_ref().and_then(|b| clause_of(self.input.report, &b.check_id)) {
             let at = self.p(0.0, 0.0, c.length_m / 2.0);
             self.out.annotate(Annotation::Clause { id: format!("{}:clause", c.id), anchor: entity_ref(EntityKind::Member, &c.id, "columns"), clause }, &at);

@@ -1,0 +1,1 @@
+for i in $(seq 1 30); do "/Users/ueli/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun" test --timeout 60000 -t "a cancelled capture rejects" "./🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts" 2>&1 | grep -aE " fail$|Received" | tr '\n' ' '; echo; done | sort | uniq -c

@@ -1,0 +1,8 @@
+{
+  "origin": "https://example.test/",
+  "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "entry": "assets/entry.js",
+  "core": "🔌️plugin-modules/🖍️draw/semio_hub_draw_component.core.wasm.gz.bin",
+  "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "bytes": 100
+}

@@ -1,22 +1,24 @@
 /** 🔬️ Checks the exact Pages CAD release for all declared extension routes and a trusted selectable model instance. */
 import { chromium } from "playwright";
 import { anchorDrawing, clickShapeViewport } from "./drawn-points.mjs";
-import { cadExtensionActivationRoutes } from "./cad-extension-runtime-evidence.mjs";
+import { cadExtensionActivationRoutes, proveCadExtensionFactory, reportCadExtensionRuntime } from "./cad-extension-runtime-evidence.mjs";
+import components from "./cad-release-components.json" with { type: "json" };
 
 const url = process.argv[2];
 if (!url) throw new Error("usage: node cad-extension-runtime-gate.mjs <candidate-url>");
 const required = process.env.CAD_REQUIRE_EXTENSIONS === "1";
 const requireAutoload = process.env.CAD_REQUIRE_EXTENSION_AUTOLOAD === "1";
-const extensions = [
-  { pluginId: "cad-extension-aec-building", directory: "🏢️cad-extension-aec-building", moduleId: "aec-building", file: "semio_s_plugin_cad_aec_building_component.js" },
-  { pluginId: "cad-extension-aec-building-energy", directory: "🔥️cad-extension-aec-building-energy", moduleId: "aec-building-energy", file: "semio_s_plugin_cad_aec_energy_component.js" },
-  { pluginId: "cad-extension-aec-building-structure", directory: "🏟️cad-extension-aec-building-structure", moduleId: "aec-building-structure", file: "semio_s_plugin_cad_aec_structure_component.js" },
-  { pluginId: "cad-extension-spatial-shape", directory: "🔷️cad-extension-spatial-shape", moduleId: "spatial-shape", file: "semio_s_plugin_cad_spatial_shape_component.js" },
-];
+const extensions = Object.entries(components).flatMap(([pluginId, component]) => component.extends ? [{
+  pluginId,
+  directory: component.directory,
+  moduleId: pluginId.slice("cad-extension-".length),
+  file: component.package.replaceAll("-", "_") + ".js",
+}] : []);
 const browser = await chromium.launch({ channel: process.env.CAD_BROWSER_CHANNEL ?? (process.platform === "darwin" ? "chrome" : undefined), headless: true, args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
 const page = anchorDrawing(await browser.newPage({ viewport: { width: 1400, height: 900 } }));
 const errors = [];
 const responses = [];
+let report;
 page.on("response", response => responses.push({ method: response.request().method(), url: response.url(), status: response.status() }));
 page.on("pageerror", error => errors.push(error.message));
 page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -61,7 +63,7 @@ try {
       nested(manifest, value => {
         if (value.topic === "cad.computer" && value.payload?.moduleId === ext.moduleId) contribution = true;
       });
-      rows.push({ pluginId: ext.pluginId, moduleId: ext.moduleId, descriptorStatus: descriptorResponse.status, moduleStatus: moduleResponse.status, declaredPluginId: pluginId, hasCadComputerContribution: contribution, moduleUrl: prefix + ext.file });
+      rows.push({ pluginId: ext.pluginId, moduleId: ext.moduleId, descriptorStatus: descriptorResponse.status, moduleStatus: moduleResponse.status, declaredPluginId: pluginId, hasCadComputerContribution: contribution, channel: descriptor?.executionProtocol?.appChannelVersion, moduleUrl: prefix + ext.file });
     }
     return rows;
   }, { release, extensions });
@@ -69,5 +71,26 @@ try {
   if (required && failures.length) throw new Error("missing or malformed CAD extension modules: " + JSON.stringify(failures));
   if (requireAutoload && autoloadMissing.length) throw new Error("CAD did not load each extension during normal activation: " + JSON.stringify({ missing: autoloadMissing.map(row => row.pluginId), autoLoaded }));
   if (selectedIds.length === 0) throw new Error("trusted Shape viewport click selected no model object");
-  console.log(JSON.stringify({ release, panes: await page.evaluate(() => ["shape", "building", "energy", "structure-classic"].map(name => ({ name, count: JSON.parse(document.querySelector("#cad-play-" + name + " .semio-world-3d-host")?.getAttribute("data-instances-json") ?? "[]").length }))), clickPoint: point, selectedIds, extensionRoutes: routeChecks, browserRequestedExtensionModules: autoLoaded, errors: errors.slice(0, 20) }, null, 2));
-} finally { await browser.close(); }
+  const nativeFactories = [];
+  for (const { pluginId, moduleUrl, channel } of routeChecks.filter(row => !failures.includes(row))) {
+    let timer;
+    try {
+      const probe = page.evaluate(proveCadExtensionFactory, { moduleUrl: new URL(moduleUrl, expectedOrigin).href, channel });
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error("Native browser descriptor probe timed out: " + pluginId)), 90000);
+      });
+      nativeFactories.push({ pluginId, ...await Promise.race([probe, timeout]) });
+    } finally { clearTimeout(timer); }
+  }
+  const panes = await page.evaluate(() => ["shape", "building", "energy", "structure-classic"].map(name => ({
+    name, count: JSON.parse(document.querySelector("#cad-play-" + name + " .semio-world-3d-host")?.getAttribute("data-instances-json") ?? "[]").length,
+  })));
+  report = { release, panes, clickPoint: point, selectedIds, extensionRoutes: routeChecks, nativeFactories, browserRequestedExtensionModules: autoLoaded };
+} finally {
+  try {
+    await browser.close();
+  } finally {
+    if (!report && errors.length) reportCadExtensionRuntime({}, errors, false);
+  }
+}
+reportCadExtensionRuntime(report, errors, required || requireAutoload);

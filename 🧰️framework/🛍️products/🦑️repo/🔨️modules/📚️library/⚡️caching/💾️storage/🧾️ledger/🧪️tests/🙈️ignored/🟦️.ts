@@ -11,7 +11,7 @@ const ledger=cacheLedgerV1();
 let workspace="";
 const touch=(root:CacheRootIdV1,path:string,directory=false):void=>{const full=join(cacheRootDirectoryV1(workspace,ledger,root),...path.split("/"));if(directory)mkdirSync(full,{recursive:true});else{mkdirSync(join(full,".."),{recursive:true});writeFileSync(full,"x");}};
 const cases:[CacheRootIdV1,string,string][]=[
- ["native","b/image-relocation.json","ignored"],["native","b/zzz.json","undeclared"],["native","test-admission","retired"],["native","b","container"],["native",".DS_Store","ignored"],["native","b/.DS_Store","ignored"],
+ ["native","b/image-relocation.json","ignored"],["native","b/zzz.json","undeclared"],["native","test-admission","retired"],["native","b","container"],["native",".DS_Store","ignored"],["native","live-tree","ignored"],["native","native-mcp","ignored"],["native","fleet-view-tests","ignored"],["native","live-tree-old","undeclared"],["native","b/.DS_Store","ignored"],
  ["native","b/t/m/.DS_Store","area"],["repository","tools/.DS_Store","ignored"],["repository","tools/other","undeclared"],["repository","tools/ms-playwright","area"],["repository","tools","container"],["rust",".DS_Store","ignored"]
 ];
 const python=():string[]=>{
@@ -21,7 +21,7 @@ const python=():string[]=>{
 };
 beforeAll(()=>{
  workspace=mkdtempSync(join(tmpdir(),"ledger-ignored-"));
- touch("native","b/image-relocation.json");touch("native","test-admission",true);touch("native","b/t/m/data",true);touch("native",".DS_Store");
+ touch("native","b/image-relocation.json");touch("native","test-admission",true);touch("native","b/t/m/data",true);touch("native",".DS_Store");for(const name of ["live-tree","native-mcp","fleet-view-tests"])touch("native",name+"/unsaved/note.md");
  touch("repository","tools/.DS_Store");touch("repository","tools/ms-playwright/x");
 });
 afterAll(()=>{rmSync(workspace,{recursive:true,force:true});});

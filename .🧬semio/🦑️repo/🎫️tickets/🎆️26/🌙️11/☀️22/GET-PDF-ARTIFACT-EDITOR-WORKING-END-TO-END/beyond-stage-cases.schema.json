@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.beyond-host-progress/v1"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "claimed",
+          "remaining",
+          "expected"
+        ],
+        "properties": {
+          "phase": {
+            "enum": [
+              "UNKNOWN",
+              "CACHE_CHECK",
+              "QUEUED",
+              "EXECUTING",
+              "COMPLETED"
+            ]
+          },
+          "claimed": {
+            "type": "boolean"
+          },
+          "remaining": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected": {
+            "enum": [
+              "waiting",
+              "settling",
+              "executing",
+              "requeued",
+              "pending",
+              "finishing"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -58,7 +58,7 @@ pub mod guest {
     pub struct FixtureGuest;
 
     /// 🤝️ The app-channel version this fixture speaks — a registered `channel-version` consumer, rewritten by its generator.
-    const CHANNEL_VERSION: u32 = 28;
+    const CHANNEL_VERSION: u32 = 29;
 
     #[derive(Clone, Copy, Default)]
     struct UiAuthority {

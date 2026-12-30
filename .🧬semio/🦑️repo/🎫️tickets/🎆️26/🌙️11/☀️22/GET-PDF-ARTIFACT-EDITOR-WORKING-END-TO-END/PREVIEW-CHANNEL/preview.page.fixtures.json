@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {"name": "small images are kept", "page": {"password": "none", "images": [{"bytes": 1048576, "pixels": [600, 600], "displayedPoints": [300, 300]}], "content": [{"id": "title", "hidden": "no"}]}, "published": {"images": "original", "content": ["title"]}},
+    {"name": "large images are downsampled to twice their displayed size", "page": {"password": "none", "images": [{"bytes": 27000000, "pixels": [3000, 3000], "displayedPoints": [300, 300]}], "content": [{"id": "title", "hidden": "no"}]}, "published": {"images": "downsampled", "content": ["title"]}},
+    {"name": "images still too large become placeholders", "page": {"password": "none", "images": [{"bytes": 27000000, "pixels": [3000, 3000], "displayedPoints": [3000, 3000]}], "content": [{"id": "title", "hidden": "no"}]}, "published": {"images": "placeholder", "content": ["title"]}},
+    {"name": "a wrong password publishes nothing", "page": {"password": "wrong", "images": [], "content": [{"id": "title", "hidden": "no"}]}, "published": null},
+    {"name": "the correct password publishes the page", "page": {"password": "correct", "images": [], "content": [{"id": "title", "hidden": "no"}]}, "published": {"images": "original", "content": ["title"]}},
+    {"name": "content on a hidden layer is left out", "page": {"password": "none", "images": [], "content": [{"id": "title", "hidden": "no"}, {"id": "draft", "hidden": "layer"}]}, "published": {"images": "original", "content": ["title"]}},
+    {"name": "content in a hidden form is left out", "page": {"password": "none", "images": [], "content": [{"id": "title", "hidden": "no"}, {"id": "stamp", "hidden": "form"}]}, "published": {"images": "original", "content": ["title"]}}
+  ]
+}

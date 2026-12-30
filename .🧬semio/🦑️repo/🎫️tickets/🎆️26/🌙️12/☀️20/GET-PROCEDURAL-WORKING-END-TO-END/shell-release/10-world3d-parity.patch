@@ -1,0 +1,47 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -15,7 +15,7 @@
+ import { localizedLabelTextV1 } from "../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+ 
+ // #region 🔌️Adapters
+-import { ContextMenuController, glassClass, IconShotFrame, SelectionMarquee, SharedBorderRow, SharedBorderRowCell, sunPositionFromAzimuthElevation, chromePanelSafeAreaStyle, useLabel, windowChromeClearedTopOffset } from "@semio-tech/ui-react";
++import { ContextMenuController, glassClass, IconShotFrame, SelectionMarquee, SharedBorderRow, SharedBorderRowCell, sunPositionFromAzimuthElevation, chromePanelSafeAreaStyle, useLabel, windowChromeClearedTopOffset, useUiTranslation } from "@semio-tech/ui-react";
+ import { toolRunTraceDataAttributes } from "./⏯️tool-run-trace/🟦️.tsx";
+ import { GestureBarV1 } from "../🎛️gesture-bar/🟦️.tsx";
+ import { world3dArmedNavigationHint, world3dEngagedEverywhere, world3dPressEngages, world3dTouchClearableV1, world3dContextPickV1 } from "./📐️working-plane/🟦️.ts";
+@@ -40,6 +40,7 @@
+ 
+ import { isTransparentWorldBackground, WORLD3D_FRAME_BOUNDS_MARGIN, world3dCameraDomJson, world3dSunDomJson } from "./🔭️scene-schema/🟦️.ts";
+ import { WorldAcceptedFrameDiagnostics, WorldAutoFit, WorldProjectionContentFrame } from "./🎨️mesh-render/🟦️.tsx";
++import { useSurfaceNameV1 } from "../🗣️Interpreter/🏷️surface-name/🟦️.ts";
+ import { WorldViewFit, type WorldViewFitRequestV1 } from "./🔍️view-fit/🎥️flight.tsx";
+ import { ViewFitControlV1 } from "../📐️Canvas2dHost/🔘️view-fit-control/🟦️.tsx";
+ import { BrushMeshRegistrar, SourceLayerReporter } from "./🧩️glb-surface/🟦️.tsx";
+@@ -91,7 +92,8 @@
+   Object.assign(core, useWorldPointerAndDrop(core));
+   const { dispatchWorldCameraDebounced, holdTouchPress, activeUtility, altHeldRef, publishWorldPresenceView, annotationLayer, annotationStore, attractions, autoFitBounds, autoFitKey, autoFitUserMoved, brushMeshRevisions, brushMeshUrls, brushMode, cameraRef, cameraSeedKey, cameraState, colors, computeStatus, connectDragHoverPosition, connectDragSource, contentBounds, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, dispatch, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, faceDragSession, fit, fitProjectionContent, frame, geometryRevisionRef, gridFactor, gridSnapEnabled, gumballDragActive, gumballLiveDispatch, gumballTransformPreviewSourceId, handleAutoFitCameraChange, handleDragActive, handleBrushPlace, handleCameraChange, handleCameraNavigate, handleComponentHover, handleConnectDragDrop, handleConnectDragHover, handleEmptyClick, handleFaceDragStart, handleInstanceClick, handleGizmoCameraChange, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleInstancePointerMove, handlePaintAt, handlePointerDown, handlePointerMove, handlePointerUp, handleProjectionContentFrame, handleProjectionKindChange, handleReferenceHover, handleReferenceSelect, handleRegisterBrushMesh, handleSuggestionClose, handleTargetVolumeRelocate, handleTargetVolumeSelect, handleVortexHover, handleVortexPointerArm, handleVortexPointerMove, handleVortexPointerUp, handleVortexSelect, handleWorldOrbitRightPointerDown, handleWorldPick, heatmap, hostRef, hoveredVortexFullIdRef, instances, instancesGroupRef, interaction, interactionDomainId, interactionGranularity, localPresenceActor, lod, lodRef, mapWorldContextMenuSpecs, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueePath, marqueeStart, meshStylePalette, meshVisuals, meshes, method, modellingOptions, node, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop, overlayRailRef, overlayRailSafeArea, paintMode, pendingProjectionSpec, pendingProjectionSpecRef, persistentSelectionMode, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, projectionContentFrameMounted, projectionFramePending, publishHoverPaint, referenceHoveredId, referenceSelectedIds, references, releaseLocalHover, requestContextMenu, scalarField, scene, sceneCamera, sectionCapHex, sectionExtent, selection, selectionMode, setContextMenu, setExternalPendingProjectionSpec, setGumballDragActive, setPendingProjectionSpec, sharedGumballTransformPreview, shellContextMenuFallback, shellScope, subElementPaint, subscribeLocalHoverRelease, suggestionFocus, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, suggestionsRightDownDispatchedAtRef, targetVolumeSelectedIds, targetVolumes, toolRunTrace, visibleSelectionPreview, volumeBrushMode, volumeGumballConfig, volumeLayersInteractive, vortices, voxelHoverOrigin, windowInstanceId, worldOrbitConstraints, worldProjectionSpec , presenceRuntimeKey } = core;
+ 
+-  const viewportLabel = useLabel(shellScope ? "ui.host.viewport3d" : undefined);
++  const viewportLabel = useSurfaceNameV1(useLabel(shellScope ? "ui.host.viewport3d" : undefined));
++  const uiLanguage = useUiTranslation().i18n.language;
+   const [suggestionsAnnouncement, setSuggestionsAnnouncement] = useState("");
+   const [terrainFeatureName, setTerrainFeatureName] = useState<string | null>(null);
+   const terrainBrush = useMemo(() => parseTerrainBrushAction(interaction.terrainBrush), [interaction.terrainBrush]);
+@@ -139,7 +141,7 @@
+   const [terrainStatusStore] = useState(createTerrainStatusStore);
+   const [terrainMeasureStore] = useState(createTerrainMeasureStore);
+   const terrainMeasure = interaction.activeUtility === "terrainMeasure" ? terrainMeasureStore : undefined;
+-  const suggestionsLocale = typeof document !== "undefined" && document.documentElement.lang !== "" ? document.documentElement.lang : "en";
++  const suggestionsLocale = shellScope?.i18n.language ?? uiLanguage;
+   const openSuggestionsAt = (x: number, y: number): void => {
+     const fullId = world3dSuggestionsGestureTarget(hoveredVortexFullIdRef.current);
+     if (fullId === null) {
+@@ -288,7 +290,7 @@
+         cameraFov={cameraState.fov}
+         background={environment && !isTransparentWorldBackground(environment.background) ? environment.background : undefined}
+         gl={environment && isTransparentWorldBackground(environment.background) ? { antialias: true, alpha: true, stencil: true } : undefined}
+-        shadows={environment?.shadow?.enabled === true ? true : undefined}
++        shadows={environment?.shadow?.enabled === true ? "percentage" : undefined}
+         onPointerMissed={terrainCapturesPrimary || selection.interactive === false ? undefined : handleEmptyClick}
+         overlay={
+           <>

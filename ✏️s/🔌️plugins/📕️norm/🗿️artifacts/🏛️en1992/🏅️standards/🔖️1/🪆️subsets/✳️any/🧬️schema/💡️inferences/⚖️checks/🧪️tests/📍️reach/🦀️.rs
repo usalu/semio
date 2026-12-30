@@ -37,11 +37,15 @@ fn edge_fixtures() -> Vec<En1992Snapshot> {
     placed_bars.members[0].bars = vec![semio_s_artifact_norm_en1992_model::BarPoint { id: "p1".into(), layer_id: "bot".into(), y: -0.1, z: -0.2, diameter: 0.02, length: 6.0, bend: semio_s_artifact_norm_en1992_model::BarBend::Straight }];
     let mut unloaded_anchor = En1992Snapshot::liquid_retaining_fem_anchor();
     unloaded_anchor.anchors.iter_mut().for_each(|anchor| anchor.actions.clear());
-    vec![beyond_scope, bridge, missing_steel, dangling, orphan, unloaded, deep_beam, national, missing_concrete, placed_bars, unloaded_anchor]
+    let mut unrated = En1992Snapshot::compliant_office_frame();
+    unrated.members[0].fire = None;
+    vec![unrated, beyond_scope, bridge, missing_steel, dangling, orphan, unloaded, deep_beam, national, missing_concrete, placed_bars, unloaded_anchor]
 }
 
+/// 🏷️ The ids of every check of the fixtures, evaluated once for all tests; a remedy search adds no id.
 pub(crate) fn report_ids() -> Vec<String> {
-    fixtures().iter().chain(edge_fixtures().iter()).flat_map(|d| d.members.iter().flat_map(|m| evaluate_member(d, m)).chain(d.anchors.iter().flat_map(|a| evaluate_anchor(d, a))).chain(evaluate_material_cases(d))).map(|c| c.id).collect()
+    static IDS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    IDS.get_or_init(|| fixtures().iter().chain(edge_fixtures().iter()).flat_map(|d| d.members.iter().flat_map(|m| evaluate_member_unsolved(d, m)).chain(d.anchors.iter().flat_map(|a| evaluate_anchor_unsolved(d, a))).chain(evaluate_material_cases(d))).map(|c| c.id).collect()).clone()
 }
 
 #[test]
@@ -79,9 +83,9 @@ fn the_entity_case_bond_strength_equals_the_catalogue_value() {
     let layer = &member.longitudinal[0];
     let fck = document.concrete(&member.concrete_grade_id).expect("grade").f_ck / 1.0e6;
     let expected = f_bd(document.annex, fck, layer.diameter * 1.0e3, layer.bond_condition != semio_s_artifact_norm_en1992_model::BondCondition::Poor);
-    let results = evaluate_member(&document, member);
+    let results = evaluate_member_unsolved(&document, member);
     let hit = results.iter().find(|c| c.id == format!("en1992.b-01.fbd.{}-{}", member.id, layer.id)).expect("bond case");
-    assert!((hit.limit.value / 1.0e6 - expected).abs() < 1.0e-9 * expected.abs().max(1.0));
+    assert!((hit.computed.value / 1.0e6 - expected).abs() < 1.0e-9 * expected.abs().max(1.0));
 }
 
 #[test]

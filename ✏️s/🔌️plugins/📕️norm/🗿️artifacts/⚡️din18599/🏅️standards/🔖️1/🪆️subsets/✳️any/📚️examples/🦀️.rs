@@ -20,6 +20,9 @@ pub mod demo;
 #[path = "❌️noncompliant-detached/🦀️.rs"]
 pub mod noncompliant_detached;
 #[cfg(test)]
+#[path = "🧪️tests/🏷️name-promise/🦀️.rs"]
+mod name_promise;
+#[cfg(test)]
 #[path = "🧪️tests/🗜️pack-twins/🦀️.rs"]
 mod pack_twins;
 //#endregion 🪢️Mounts

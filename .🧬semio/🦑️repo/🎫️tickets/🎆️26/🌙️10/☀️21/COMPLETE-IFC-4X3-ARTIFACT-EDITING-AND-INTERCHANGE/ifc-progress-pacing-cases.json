@@ -1,0 +1,131 @@
+[
+  {
+    "id": "editor ingress phases remain immediately visible",
+    "kind": "opening",
+    "events": [
+      [
+        0,
+        "edition-detect",
+        1,
+        5
+      ],
+      [
+        1,
+        "edition-detect",
+        2,
+        5
+      ],
+      [
+        2,
+        "edition-header",
+        3,
+        5
+      ],
+      [
+        3,
+        "prototype-preview",
+        4,
+        5
+      ],
+      [
+        4,
+        "prototype-preview",
+        5,
+        5
+      ],
+      [
+        54,
+        "prototype-preview",
+        6,
+        10
+      ]
+    ],
+    "expected": [
+      "opening",
+      "editionDetect · 1 / 5",
+      "editionHeader · 3 / 5",
+      "preview · 4 / 5",
+      "preview · 6 / 10",
+      "ready"
+    ]
+  },
+  {
+    "id": "same label updates stay paced even when counters look complete",
+    "kind": "previewing",
+    "events": [
+      [
+        0,
+        "copy",
+        1,
+        1
+      ],
+      [
+        1,
+        "copy",
+        2,
+        2
+      ],
+      [
+        49,
+        "admit",
+        49,
+        49
+      ],
+      [
+        50,
+        "admit",
+        50,
+        50
+      ],
+      [
+        99,
+        "index",
+        1,
+        100
+      ],
+      [
+        100,
+        "index",
+        2,
+        100
+      ]
+    ],
+    "expected": [
+      "previewing",
+      "previewing · 1 / 1",
+      "previewing · 50 / 50",
+      "previewing · 2 / 100",
+      "ready"
+    ]
+  },
+  {
+    "id": "cancelled status is terminal and old samples are ignored",
+    "kind": "saving",
+    "cancel": true,
+    "events": [
+      [
+        0,
+        "write",
+        1,
+        10
+      ],
+      [
+        2,
+        "write",
+        2,
+        10
+      ],
+      [
+        90,
+        "write",
+        10,
+        10
+      ]
+    ],
+    "expected": [
+      "saving",
+      "saving · 1 / 10",
+      "cancelled"
+    ]
+  }
+]

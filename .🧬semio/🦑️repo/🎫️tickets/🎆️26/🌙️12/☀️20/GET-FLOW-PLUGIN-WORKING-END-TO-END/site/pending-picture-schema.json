@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 4,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "action",
+      "share",
+      "visible",
+      "cancelled"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "action": {
+        "enum": [
+          "sent",
+          "cancel",
+          "drop",
+          "stale"
+        ]
+      },
+      "share": {
+        "type": "number"
+      },
+      "visible": {
+        "type": "boolean"
+      },
+      "cancelled": {
+        "type": "integer"
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "platform": "darwin-arm64",
+    "style": "posix",
+    "binary": "energyplus",
+    "openstudio": "openstudio"
+  },
+  {
+    "platform": "darwin-x64",
+    "style": "posix",
+    "binary": "energyplus",
+    "openstudio": "openstudio"
+  },
+  {
+    "platform": "linux-arm64",
+    "style": "posix",
+    "binary": "energyplus",
+    "openstudio": "openstudio"
+  },
+  {
+    "platform": "linux-x64",
+    "style": "posix",
+    "binary": "energyplus",
+    "openstudio": "openstudio"
+  },
+  {
+    "platform": "win32-arm64",
+    "style": "windows",
+    "binary": "energyplus.exe",
+    "openstudio": "openstudio.exe"
+  },
+  {
+    "platform": "win32-x64",
+    "style": "windows",
+    "binary": "energyplus.exe",
+    "openstudio": "openstudio.exe"
+  }
+]

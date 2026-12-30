@@ -20,12 +20,23 @@ pub fn hopper_depth(radius: f64, angle_deg: f64) -> f64 {
     (radius - OUTLET_RADIUS.min(radius)) * angle_deg.to_radians().tan().clamp(0.0, HOPPER_TAN_LIMIT)
 }
 
-/// 🫙 Horizontal wall pressure at `depth` below the top in Pa: Janssen for a silo, hydrostatic for a tank.
+/// 📏 Hydraulic radius A/U the pressures of the document's silo use, as in the checks.
+pub fn hydraulic_radius_m(d: &En1991Snapshot) -> f64 {
+    part_4::governing_hydraulic_radius_m(d.silo_hydraulic_radius, d.silo_diameter)
+}
+
+/// 🩹 Discharge patch pressure (Pa) at the depth for the solid with the largest scatter, as the patch check asks for it.
+pub fn patch_pa(d: &En1991Snapshot, depth: f64) -> f64 {
+    let diameter = d.silo_diameter.max(1e-6);
+    part_4::discharge_patch_pa(d.silo_bulk_density, hydraulic_radius_m(d), d.silo_mu, d.silo_k, depth, d.silo_height / diameter, 2.0 * d.silo_eccentricity / diameter, &part_4::widest_solid())
+}
+
+/// 🫙 Horizontal wall pressure at `depth` below the top in Pa, the demand of its check: the largest Janssen pressure of a silo, hydrostatic for a tank.
 pub fn horizontal_pa(d: &En1991Snapshot, depth: f64) -> f64 {
     if d.silo_kind == "tank" {
         part_4::tank_hydrostatic_pa(d.silo_bulk_density, depth)
     } else {
-        part_4::janssen_horizontal_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, depth)
+        part_4::horizontal_max_pa(d.silo_bulk_density, hydraulic_radius_m(d), d.silo_mu, d.silo_k, depth)
     }
 }
 
@@ -33,7 +44,7 @@ fn profile(pressure_at: impl Fn(f64) -> f64, height: f64) -> LoadProfile {
     LoadProfile::Sampled { samples: (0..=SAMPLES).map(|i| ProfileSample { at: i as f64 / SAMPLES as f64, value: pressure(pressure_at(height * (1.0 - i as f64 / SAMPLES as f64)).max(0.0)) }).collect() }
 }
 
-pub fn project(ctx: &Ctx, out: &mut Out) {
+pub fn project(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     if !out.own(global::SILO) || !d.silo_claimed || !matches!(d.silo_kind.as_str(), "silo" | "tank") {
         return;
@@ -128,10 +139,10 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
     if tank {
         return;
     }
-    line(out, "silo:friction", [0.0, radius], mul(&Vec3::Z, -1.0), &|z| part_4::wall_friction_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, z), "en1991.4.silo-wall-friction", loc("Wall friction traction p_w", "Wandreibungstraktion p_w"));
-    line(out, "silo:discharge", [-radius, 0.0], pose.dir(&Vec3::X), &|z| part_4::discharge_horizontal_max_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, z), "en1991.4.silo-discharge", loc("Discharge pressure p_he = C_h p_hf,max", "Entleerungsdruck p_he = C_h p_hf,max"));
+    line(out, "silo:friction", [0.0, radius], mul(&Vec3::Z, -1.0), &|z| part_4::wall_friction_max_pa(d.silo_bulk_density, hydraulic_radius_m(d), d.silo_mu, d.silo_k, z), "en1991.4.silo-wall-friction", loc("Wall friction traction p_w", "Wandreibungstraktion p_w"));
+    line(out, "silo:discharge", [-radius, 0.0], pose.dir(&Vec3::X), &|z| part_4::discharge_horizontal_max_pa(d.silo_bulk_density, hydraulic_radius_m(d), d.silo_mu, d.silo_k, z), "en1991.4.silo-discharge", loc("Discharge pressure p_he = C_h p_hf,max", "Entleerungsdruck p_he = C_h p_hf,max"));
     let side = (PATCH_FRACTION * radius).min(height);
-    let patch_p = part_4::patch_pressure_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, height, d.annex);
+    let patch_p = patch_pa(d, height);
     let mid = height / 2.0;
     let points: Vec<Vec3> = [[-side / 2.0, mid - side / 2.0], [side / 2.0, mid - side / 2.0], [side / 2.0, mid + side / 2.0], [-side / 2.0, mid + side / 2.0]].iter().map(|p| pose.at(radius + 0.02, p[0], p[1])).collect();
     out.push(

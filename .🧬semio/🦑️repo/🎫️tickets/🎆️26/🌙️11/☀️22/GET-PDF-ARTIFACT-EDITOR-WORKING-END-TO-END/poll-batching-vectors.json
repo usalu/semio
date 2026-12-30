@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {"id":"cpu-only", "fuel":4, "steps":[{"fuel":3,"retained":0},{"fuel":2,"retained":0},{"fuel":1,"retained":0},{"fuel":0,"retained":0}], "expected":["continue","continue","continue","yield"]},
+    {"id":"retained-only", "fuel":4, "steps":[{"fuel":4,"retained":1},{"fuel":4,"retained":1}], "expected":["continue","return"]},
+    {"id":"no-op", "fuel":4, "steps":[{"fuel":4,"retained":0}], "expected":["return"]},
+    {"id":"fuel-rebase", "fuel":4, "steps":[{"fuel":5,"retained":0}], "expected":["return"]},
+    {"id":"fuel-increase-with-receipt", "fuel":4, "steps":[{"fuel":5,"retained":1}], "expected":["continue"]},
+    {"id":"cancel", "fuel":4, "steps":[{"fuel":3,"retained":1,"cancel":true}], "expected":["cancel"]},
+    {"id":"yield", "fuel":4, "steps":[{"fuel":3,"retained":1,"yield":true}], "expected":["yield"]},
+    {"id":"terminal", "fuel":4, "steps":[{"fuel":3,"retained":1,"terminal":true}], "expected":["terminal"]},
+    {"id":"unchanged-cursor", "fuel":3, "steps":[{"fuel":2,"retained":0,"cursor":0},{"fuel":1,"retained":0,"cursor":0},{"fuel":0,"retained":0,"cursor":0}], "expected":["continue","continue","yield"]},
+    {"id":"time-boundary", "fuel":5,"startUs":100,"budgetUs":2000,"steps":[{"fuel":4,"retained":0,"nowUs":2099},{"fuel":3,"retained":0,"nowUs":2100}],"expected":["continue","yield"]},
+    {"id":"lost-start-clock", "fuel":5,"startUs":null,"budgetUs":2000,"steps":[{"fuel":4,"retained":0,"nowUs":100}],"expected":["return"]},
+    {"id":"lost-current-clock", "fuel":5,"startUs":100,"budgetUs":2000,"steps":[{"fuel":4,"retained":0,"nowUs":null}],"expected":["return"]},
+    {"id":"backwards-clock", "fuel":5,"startUs":100,"budgetUs":2000,"steps":[{"fuel":4,"retained":0,"nowUs":99}],"expected":["return"]},
+    {"id":"clock-reverses-after-step", "fuel":5,"startUs":100,"budgetUs":2000,"steps":[{"fuel":4,"retained":0,"nowUs":500},{"fuel":3,"retained":0,"nowUs":400}],"expected":["continue","return"]},
+    {"id":"unchanged-cursor-time-bound", "fuel":6,"startUs":0,"budgetUs":2000,"steps":[{"fuel":5,"retained":0,"cursor":0,"nowUs":500},{"fuel":4,"retained":0,"cursor":0,"nowUs":1999},{"fuel":3,"retained":0,"cursor":0,"nowUs":2000}],"expected":["continue","continue","yield"]},
+    {"id":"different-owner-budget", "fuel":4,"startUs":0,"budgetUs":100,"steps":[{"fuel":3,"retained":0,"nowUs":99},{"fuel":2,"retained":0,"nowUs":100}],"expected":["continue","yield"]}
+  ]
+}

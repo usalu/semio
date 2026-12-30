@@ -1,0 +1,37 @@
+{
+  "walls": [
+    10,
+    30
+  ],
+  "doors": [
+    20
+  ],
+  "windows": [
+    25
+  ],
+  "expected": {
+    "opaque": [
+      10,
+      20,
+      30
+    ],
+    "publication": [
+      10,
+      20,
+      30,
+      25
+    ],
+    "counts": [
+      3,
+      1
+    ],
+    "face_count": 4
+  },
+  "material": {
+    "thickness_m": 2.290965,
+    "conductivity_w_m_k": 1,
+    "density_kg_m3": 0,
+    "specific_heat_j_kg_k": 0
+  },
+  "resistance_m2k_w": 2.290965
+}

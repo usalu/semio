@@ -1,0 +1,781 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+@@ -19,12 +19,23 @@
+ const CANVAS_PAN_DRAG_THRESHOLD_PX = 4;
+ const MAX_ACTIVE_IMAGE_DECODES = 4;
+ const MAX_ACTIVE_ORIGINAL_READS = 4;
++/** 🧮️ Decoded RGBA bytes all held document originals together may occupy; every wanted original gets an equal share. */
++export const MAX_ORIGINAL_BITMAP_BYTES = 256 * 1024 * 1024;
++/** 🔬️ The smallest share of its pixel extent an original is decoded at. */
++const MIN_ORIGINAL_SCALE = 1 / 64;
+ /** 🧲️ The marquee colours (the guest drew the same rgba before the host took the preview over). */
+ const LOCAL_DRAG_STROKE = "rgba(56, 189, 248, 0.9)";
+ const LOCAL_DRAG_FILL = "rgba(56, 189, 248, 0.12)";
+ /** ⏳️ Milliseconds a pending selection may outlive the press when the app never answers with a new selection overlay. */
+ const PENDING_SELECTION_TTL_MS = 1500;
+ 
++/** 🖼️ One decoded original: its bitmap, the pixel extent of the file and the share of that extent it was decoded at. */
++interface CanvasOriginalBitmap { readonly bitmap: ImageBitmap; readonly width: number; readonly height: number; readonly scale: number }
++/** 🎯️ One original the scene shows and the layers that show it. */
++interface CanvasOriginalWanted { readonly selector: CanvasOriginalSelector; readonly layers: CanvasLayerRecord[] }
++/** 🧾️ What a frame needs of a scene, derived once per parsed scene so that a repaint does not walk it again. */
++interface CanvasSceneDigest { readonly records: readonly CanvasLayerRecord[]; readonly meta: CanvasLayerRecord | undefined; readonly layers: readonly CanvasLayerRecord[]; readonly touchHandles: readonly (readonly [number, number])[]; readonly originals: readonly CanvasLayerRecord[] }
++
+ export class JsonLayersCanvasSession implements WasmCanvasSession {
+   private readonly readScene: CanvasSceneReader;
+   private canvas: HTMLCanvasElement | null = null;
+@@ -40,9 +51,10 @@
+   private activeImageDecodes = 0;
+   private readonly failedImageSources = new Set<string>();
+   private readonly originalPort: CanvasOriginalPort | null;
+-  private originalWanted = new Map<string, CanvasOriginalSelector>();
++  private originalWanted = new Map<string, CanvasOriginalWanted>();
+   private readonly originalImages = new Map<string, AbortController>();
+-  private readonly originalCacheKeys = new Set<string>();
++  private readonly originalBitmaps = new Map<string, CanvasOriginalBitmap>();
++  private digested: CanvasSceneDigest | null = null;
+   private readonly failedOriginals = new Set<string>();
+   private readonly compositeSurfaces:CanvasRenderingContext2D[]=[];
+   private panning = false;
+@@ -96,6 +108,7 @@
+   private readonly readSelectionMode?: () => MergeMode | undefined;
+   private readonly readInsets?: () => Canvas2dFrameInsets | undefined;
+   private readonly readRasterSourcesJson?: () => string | null | undefined;
++  private readonly readEmptyLabel: () => string;
+   constructor(
+     readLayersJson: () => string,
+     camera: CanvasCamera,
+@@ -107,7 +120,9 @@
+     readRasterSourcesJson?: () => string | null | undefined,
+     readScene: CanvasSceneReader = createCanvasSceneReader(),
+     originalPort: CanvasOriginalPort | null = null,
++    readEmptyLabel: () => string = () => "",
+   ) {
++    this.readEmptyLabel = readEmptyLabel;
+     this.originalPort = originalPort;
+     this.readScene = readScene;
+     this.readFraming = readFraming;
+@@ -225,6 +240,7 @@
+     this.imageCache.clear();
+     this.failedImageSources.clear();
+     this.parsedRasterSources = null;
++    this.digested = null;
+     this.disposeOriginals();
+   }
+ 
+@@ -265,6 +281,20 @@
+     return this.readScene(this.layersJson());
+   }
+ 
++  private digest(): CanvasSceneDigest {
++    const records = this.parseLayers();
++    if (this.digested?.records === records) return this.digested;
++    const layers = records.filter((record) => record.role !== "meta");
++    this.digested = {
++      records,
++      meta: records.find((record) => record.role === "meta"),
++      layers,
++      touchHandles: records.flatMap((record) => record.role === "meta" ? record.touchHandles ?? [] : []),
++      originals: layers.filter((layer) => layer.visible !== false && layer.documentOriginal),
++    };
++    return this.digested;
++  }
++
+   private rasterSources(): ReadonlyMap<string, string> | undefined {
+     const json = this.readRasterSourcesJson?.();
+     if (!json) {
+@@ -339,9 +369,9 @@
+         : layer.kind === "image" ? layer.dataUrl : undefined;
+       if (source) urls.add(source);
+     }
+-    this.syncOriginals(layers);
++    this.syncOriginals(this.digest().originals);
+     for (const key of this.imageCache.keys()) {
+-      if (!urls.has(key) && !this.originalCacheKeys.has(key)) this.imageCache.delete(key);
++      if (!urls.has(key)) this.imageCache.delete(key);
+     }
+     for (const key of this.failedImageSources) {
+       if (!urls.has(key)) this.failedImageSources.delete(key);
+@@ -361,8 +391,8 @@
+     this.originalWanted.clear();
+     for (const controller of this.originalImages.values()) controller.abort();
+     this.originalImages.clear();
+-    for (const key of this.originalCacheKeys) this.imageCache.delete(key);
+-    this.originalCacheKeys.clear();
++    for (const held of this.originalBitmaps.values()) held.bitmap.close();
++    this.originalBitmaps.clear();
+     this.failedOriginals.clear();
+   }
+ 
+@@ -370,20 +400,23 @@
+     return `original\n${selector.linkId}\n${selector.hash}`;
+   }
+ 
+-  private syncOriginals(layers: readonly CanvasLayerRecord[]): void {
++  private syncOriginals(originals: readonly CanvasLayerRecord[]): void {
+     this.originalWanted = new Map();
+-    for (const layer of layers) {
+-      if (layer.visible !== false && layer.role !== "meta" && layer.documentOriginal) this.originalWanted.set(this.originalKey(layer.documentOriginal), layer.documentOriginal);
++    for (const layer of originals) {
++      const key = this.originalKey(layer.documentOriginal!);
++      const wanted = this.originalWanted.get(key);
++      if (wanted) wanted.layers.push(layer);
++      else this.originalWanted.set(key, { selector: layer.documentOriginal!, layers: [layer] });
+     }
+     for (const [key, controller] of this.originalImages) {
+       if (this.originalWanted.has(key)) continue;
+       controller.abort();
+       this.originalImages.delete(key);
+     }
+-    for (const key of this.originalCacheKeys) {
++    for (const [key, held] of this.originalBitmaps) {
+       if (this.originalWanted.has(key)) continue;
+-      this.originalCacheKeys.delete(key);
+-      this.imageCache.delete(key);
++      held.bitmap.close();
++      this.originalBitmaps.delete(key);
+     }
+     for (const key of this.failedOriginals) if (!this.originalWanted.has(key)) this.failedOriginals.delete(key);
+     this.startOriginalReads();
+@@ -392,42 +425,58 @@
+   private startOriginalReads(): void {
+     const port = this.originalPort;
+     if (this.detached || !port?.isCurrent()) return;
+-    for (const [key, selector] of this.originalWanted) {
++    for (const [key, wanted] of this.originalWanted) {
+       if (this.originalImages.size >= MAX_ACTIVE_ORIGINAL_READS) return;
+-      if (this.originalImages.has(key) || this.originalCacheKeys.has(key) || this.failedOriginals.has(key)) continue;
++      if (this.originalImages.has(key) || this.failedOriginals.has(key) || this.originalFits(key, this.originalBitmaps.get(key))) continue;
+       const controller = new AbortController();
+       this.originalImages.set(key, controller);
+-      void this.decodeOriginal(port, selector, controller.signal).then(
++      void this.decodeOriginal(port, key, wanted.selector, controller.signal).then(
+         (image) => this.settleOriginal(key, controller, image),
+         () => this.settleOriginal(key, controller, null),
+       );
+     }
+   }
+ 
+-  private async decodeOriginal(port: CanvasOriginalPort, selector: CanvasOriginalSelector, signal: AbortSignal): Promise<HTMLImageElement> {
++  /** 🎚️ The share of its pixel extent the original of `key` is decoded at: enough for the device pixels its largest layer covers (`needed`), in halvings, and never past its share of the byte budget (`allowed`). */
++  private originalScales(key: string, width: number, height: number): { readonly needed: number; readonly allowed: number } {
++    const density = (this.camera.zoom || 1) * this.dpr;
++    let covered = 0;
++    for (const layer of this.originalWanted.get(key)?.layers ?? []) covered = Math.max(covered, ((layer.width ?? width) * density) / width, ((layer.height ?? height) * density) / height);
++    const share = Math.sqrt(MAX_ORIGINAL_BITMAP_BYTES / Math.max(1, this.originalWanted.size) / (width * height * 4));
++    const allowed = Math.min(1, 2 ** Math.floor(Math.log2(share)));
++    return { needed: Math.min(allowed, 2 ** Math.ceil(Math.log2(Math.max(covered, MIN_ORIGINAL_SCALE)))), allowed };
++  }
++
++  private originalFits(key: string, held: CanvasOriginalBitmap | undefined): boolean {
++    if (!held) return false;
++    const { needed, allowed } = this.originalScales(key, held.width, held.height);
++    return held.scale >= needed && held.scale <= allowed;
++  }
++
++  private async decodeOriginal(port: CanvasOriginalPort, key: string, selector: CanvasOriginalSelector, signal: AbortSignal): Promise<CanvasOriginalBitmap> {
+     const bytes = await readCanvasOriginal(port, selector, signal);
+     signal.throwIfAborted();
+-    const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: canvasOriginalImageInfo(bytes).mediaType }));
+-    try {
+-      const image = new Image();
+-      image.decoding = "async";
+-      image.src = url;
+-      await image.decode();
+-      return image;
+-    } finally {
+-      URL.revokeObjectURL(url);
+-    }
++    const { mediaType, width, height } = canvasOriginalImageInfo(bytes);
++    const scale = this.originalScales(key, width, height).needed;
++    const bitmap = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: mediaType }), scale < 1 ? { resizeWidth: Math.max(1, Math.round(width * scale)), resizeHeight: Math.max(1, Math.round(height * scale)), resizeQuality: "high" } : {});
++    return { bitmap, width, height, scale };
+   }
+ 
+-  private settleOriginal(key: string, controller: AbortController, image: HTMLImageElement | null): void {
+-    if (this.originalImages.get(key) !== controller) return;
++  private settleOriginal(key: string, controller: AbortController, decoded: CanvasOriginalBitmap | null): void {
++    if (this.originalImages.get(key) !== controller) {
++      decoded?.bitmap.close();
++      return;
++    }
+     this.originalImages.delete(key);
+-    if (image && this.originalPort?.isCurrent()) {
+-      this.imageCache.set(key, image);
+-      this.originalCacheKeys.add(key);
++    if (decoded && this.originalPort?.isCurrent()) {
++      this.originalBitmaps.get(key)?.bitmap.close();
++      this.originalBitmaps.set(key, decoded);
+       this.revision++;
+       if (this.canvas) this.frame.request();
+-    } else this.failedOriginals.add(key);
++    } else {
++      decoded?.bitmap.close();
++      this.failedOriginals.add(key);
++    }
+     this.startOriginalReads();
+   }
+ 
+@@ -446,16 +495,16 @@
+     const ghostColor = this.gestureGhost ? getComputedStyle(canvas).getPropertyValue("--warning-border").trim() || "#f59e0b" : "";
+     const scene = this.layersJson();
+     const rasters = this.readRasterSourcesJson?.();
+-    const frame = [this.revision, deviceWidth, deviceHeight, logicalWidth, logicalHeight, dpr, this.camera.x, this.camera.y, zoom, surface.clear, surface.grid, ghostColor].join("|");
++    const emptyLabel = this.readEmptyLabel();
++    const frame = [this.revision, deviceWidth, deviceHeight, logicalWidth, logicalHeight, dpr, this.camera.x, this.camera.y, zoom, surface.clear, surface.grid, ghostColor, emptyLabel].join("|");
+     if (this.painted?.frame === frame && this.painted.scene === scene && this.painted.rasters === rasters) return;
+     this.painted = null;
+     ctx.setTransform(1, 0, 0, 1, 0, 0);
+     ctx.clearRect(0, 0, deviceWidth, deviceHeight);
+     ctx.fillStyle = surface.clear;
+     ctx.fillRect(0, 0, deviceWidth, deviceHeight);
+-    const records = this.parseLayers();
++    const { meta, layers, touchHandles, originals } = this.digest();
+     const rasterSources = this.rasterSources();
+-    const meta = records.find((record) => record.role === "meta");
+     if (meta?.utility) this.activeUtility = meta.utility;
+     if (meta) {
+       this.leftDragPans = meta.leftDragPans === true;
+@@ -468,20 +517,19 @@
+       this.localDrag = meta.localDrag ?? null;
+       this.localSelect = meta.localSelect === true;
+     }
+-    this.touchHandles = records.flatMap((record) => record.role === "meta" ? record.touchHandles ?? [] : []);
+-    const layers = records.filter((record) => record.role !== "meta");
+-    this.syncOriginals(layers);
++    this.touchHandles = touchHandles;
++    this.syncOriginals(originals);
+     ctx.save();
+     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+     const view = { zoom, x: logicalWidth * 0.5 - this.camera.x * zoom, y: logicalHeight * 0.5 - this.camera.y * zoom, width: Math.max(logicalWidth, deviceWidth / dpr), height: Math.max(logicalHeight, deviceHeight / dpr) };
+-    const shown = logicalWidth > 0 && logicalHeight > 0 ? (layer: CanvasLayerRecord) => this.extents.visible(ctx, layer, view) : undefined;
++    const shown = logicalWidth > 0 && logicalHeight > 0 ? this.extents.shown(ctx, layers, view) : undefined;
+     ctx.translate(view.x, view.y);
+     ctx.scale(zoom, zoom);
+     drawInfiniteCanvasGrid(ctx, this.camera, logicalWidth, logicalHeight, zoom, surface.grid);
+     paintCompositedLayers(ctx,layers,(ctx,layer,index)=>{
+       if (layer.documentOriginal) {
+-        const image = this.imageCache.get(this.originalKey(layer.documentOriginal));
+-        if (isDecodedImage(image)) ctx.drawImage(image, layer.x ?? 0, layer.y ?? 0, layer.width ?? image.naturalWidth, layer.height ?? image.naturalHeight);
++        const held = this.originalBitmaps.get(this.originalKey(layer.documentOriginal));
++        if (held) ctx.drawImage(held.bitmap, layer.x ?? 0, layer.y ?? 0, layer.width ?? held.width, layer.height ?? held.height);
+         return;
+       }
+       if (layer.segments?.length || layer.text || layer.image?.assetId !== undefined || layer.image?.src) {
+@@ -555,7 +603,8 @@
+     if (layers.length === 0) {
+       ctx.fillStyle = "rgba(148, 163, 184, 0.7)";
+       ctx.font = `${12 / zoom}px ui-monospace, monospace`;
+-      ctx.fillText("Empty canvas", -36, 0);
++      ctx.textAlign = "center";
++      ctx.fillText(emptyLabel, 0, 0);
+     }
+     ctx.restore();
+     if (this.gestureGhost) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
+@@ -205,15 +205,20 @@
+ }
+ 
+ 
+-/** 🧩️ Paints isolated group and leaf scopes with viewport-aligned reusable surfaces. */
+-export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRenderingContext2D,layers:readonly T[],paint:(ctx:CanvasRenderingContext2D,layer:T,index:number)=>void,allocate:(depth:number,width:number,height:number)=>CanvasRenderingContext2D,shown:(layer:T)=>boolean=()=>true):void {
++/** 🪆️ How many enclosing groups two layers share. */
++function commonDepth(a:readonly CanvasCompositingGroup[],b:readonly CanvasCompositingGroup[]):number {
++  let depth=0;
++  while(depth<a.length && depth<b.length && a[depth]!.id===b[depth]!.id && a[depth]!.opacity===b[depth]!.opacity && a[depth]!.blendMode===b[depth]!.blendMode) depth++;
++  return depth;
++}
++
++/** 🛂️ Layer lists whose compositing hierarchy passed admission; a parsed scene is immutable, so one walk per list suffices. */
++const admittedHierarchies=new WeakSet<readonly CanvasSceneNode[]>();
++
++function admitHierarchy(layers:readonly CanvasSceneNode[]):void {
++  if(admittedHierarchies.has(layers)) return;
+   let previous:readonly CanvasCompositingGroup[]=[];
+   const opened=new Set<string>();
+-  const commonDepth=(a:readonly CanvasCompositingGroup[],b:readonly CanvasCompositingGroup[])=>{
+-    let depth=0;
+-    while(depth<a.length && depth<b.length && a[depth]!.id===b[depth]!.id && a[depth]!.opacity===b[depth]!.opacity && a[depth]!.blendMode===b[depth]!.blendMode) depth++;
+-    return depth;
+-  };
+   for(const layer of layers) {
+     if(layer.visible===false) continue;
+     const groups=layer.groups??[],common=commonDepth(previous,groups);
+@@ -224,6 +229,12 @@
+     if(!Number.isFinite(layer.opacity??1)) throw new Error("Canvas opacity must be finite");
+     previous=groups;
+   }
++  admittedHierarchies.add(layers);
++}
++
++/** 🧩️ Paints isolated group and leaf scopes with viewport-aligned reusable surfaces; `shown` names, in paint order, the layers that can reach the viewport. */
++export function paintCompositedLayers<T extends CanvasSceneNode>(root:CanvasRenderingContext2D,layers:readonly T[],paint:(ctx:CanvasRenderingContext2D,layer:T,index:number)=>void,allocate:(depth:number,width:number,height:number)=>CanvasRenderingContext2D,shown:Iterable<number>=layers.keys()):void {
++  admitHierarchy(layers);
+   const camera=root.getTransform(),width=root.canvas.width,height=root.canvas.height;
+   const scopes:{group:CanvasCompositingGroup;ctx:CanvasRenderingContext2D}[]=[];
+   const surface=(depth:number)=>{
+@@ -239,9 +250,10 @@
+     const scope=scopes.pop()!;
+     composite(scopes.at(-1)?.ctx??root,scope.ctx,scope.group.opacity,scope.group.blendMode);
+   };
+-  previous=[];
+-  for(const [index,layer] of layers.entries()) {
+-    if(layer.visible===false || !shown(layer)) continue;
++  let previous:readonly CanvasCompositingGroup[]=[];
++  for(const index of shown) {
++    const layer=layers[index]!;
++    if(layer.visible===false) continue;
+     const groups=layer.groups??[],common=commonDepth(previous,groups);
+     while(scopes.length>common) close();
+     for(const group of groups.slice(common)) scopes.push({group,ctx:surface(scopes.length)});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔲️layer-extent/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔲️layer-extent/🟦️.ts
+@@ -173,32 +173,87 @@
+   return box.every(Number.isFinite) ? box : null;
+ }
+ 
+-/** 👁️ Answers per layer whether it can paint inside the viewport; extents are computed once per layer record. */
+-export function createLayerExtents(): { visible(ctx: CanvasRenderingContext2D, layer: CanvasLayerRecord, view: CanvasViewport): boolean; forget(): void } {
++/** 🌲️ A run of consecutive layers and the bound of what they can paint together: a world box (`null` when nothing bounds it) grown by screen pixels. */
++type Node = { readonly world: Box | null; readonly screen: number; readonly from: number; readonly to: number; readonly children: readonly Node[] };
++
++/** 🪢️ Layers per leaf and nodes per branch of the paint-order tree. */
++const FANOUT = 16;
++
++const union = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
++const NOTHING: Box = [Infinity, Infinity, -Infinity, -Infinity];
++
++function joined(items: readonly { readonly world: Box | null; readonly screen: number }[]): { world: Box | null; screen: number } {
++  return items.reduce<{ world: Box | null; screen: number }>((all, item) => ({ world: all.world && item.world ? union(all.world, item.world) : null, screen: Math.max(all.screen, item.screen) }), { world: NOTHING, screen: 0 });
++}
++
++/** 👁️ Answers which layers can paint inside the viewport; extents are computed once per layer record and the tree over them once per layer list, so a camera move visits what it shows. */
++export function createLayerExtents(): { visible(ctx: CanvasRenderingContext2D, layer: CanvasLayerRecord, view: CanvasViewport): boolean; shown(ctx: CanvasRenderingContext2D, layers: readonly CanvasLayerRecord[], view: CanvasViewport): number[]; forget(): void } {
+   let cache = new WeakMap<CanvasLayerRecord, Extent>();
+-  return {
+-    visible(ctx, layer, view) {
+-      let extent = cache.get(layer);
+-      if (!extent) {
+-        let measured = true;
+-        extent = extentOf(layer, (text, font) => {
+-          const box = measureWith(ctx, text, font);
+-          measured &&= box !== null;
+-          return box;
+-        });
+-        if (measured) cache.set(layer, extent);
++  let trees = new WeakMap<readonly CanvasLayerRecord[], Node>();
++  const extentFor = (ctx: CanvasRenderingContext2D, layer: CanvasLayerRecord): { readonly extent: Extent; readonly measured: boolean } => {
++    const held = cache.get(layer);
++    if (held) return { extent: held, measured: true };
++    let measured = true;
++    const extent = extentOf(layer, (text, font) => {
++      const box = measureWith(ctx, text, font);
++      measured &&= box !== null;
++      return box;
++    });
++    if (measured) cache.set(layer, extent);
++    return { extent, measured };
++  };
++  const onScreen = (world: Box, view: CanvasViewport): Box => [world[0] * view.zoom + view.x, world[1] * view.zoom + view.y, world[2] * view.zoom + view.x, world[3] * view.zoom + view.y];
++  const tree = (ctx: CanvasRenderingContext2D, layers: readonly CanvasLayerRecord[]): Node => {
++    const held = trees.get(layers);
++    if (held) return held;
++    let settled = true;
++    const bounds = layers.map((layer) => {
++      const { extent, measured } = extentFor(ctx, layer);
++      settled &&= measured;
++      return measured && extent.parts ? joined(extent.parts.map((part) => ({ world: part.world, screen: Math.max(...part.screen) }))) : { world: null, screen: 0 };
++    });
++    let level: Node[] = [];
++    for (let from = 0; from < bounds.length; from += FANOUT) level.push({ ...joined(bounds.slice(from, from + FANOUT)), from, to: Math.min(bounds.length, from + FANOUT), children: [] });
++    while (level.length > 1) {
++      const above: Node[] = [];
++      for (let first = 0; first < level.length; first += FANOUT) {
++        const children = level.slice(first, first + FANOUT);
++        above.push({ ...joined(children), from: children[0]!.from, to: children[children.length - 1]!.to, children });
+       }
+-      const onScreen = (world: Box): Box => [world[0] * view.zoom + view.x, world[1] * view.zoom + view.y, world[2] * view.zoom + view.x, world[3] * view.zoom + view.y];
++      level = above;
++    }
++    const root = level[0] ?? { world: NOTHING, screen: 0, from: 0, to: 0, children: [] };
++    if (settled) trees.set(layers, root);
++    return root;
++  };
++  const extents = {
++    visible(ctx: CanvasRenderingContext2D, layer: CanvasLayerRecord, view: CanvasViewport): boolean {
++      const { extent } = extentFor(ctx, layer);
+       let open: Box = [0, 0, view.width, view.height];
+-      if (extent.clip) open = overlap(open, grown(onScreen(extent.clip), uniform(BLEED_PX)));
++      if (extent.clip) open = overlap(open, grown(onScreen(extent.clip, view), uniform(BLEED_PX)));
+       const shows = (box: Box) => {
+         const [left, top, right, bottom] = overlap(open, box);
+         return left <= right && top <= bottom;
+       };
+-      return extent.parts ? extent.parts.some((part) => shows(grown(grown(onScreen(part.world), part.screen), uniform(BLEED_PX)))) : shows(open);
++      return extent.parts ? extent.parts.some((part) => shows(grown(grown(onScreen(part.world, view), part.screen), uniform(BLEED_PX)))) : shows(open);
+     },
++    shown(ctx: CanvasRenderingContext2D, layers: readonly CanvasLayerRecord[], view: CanvasViewport): number[] {
++      const found: number[] = [];
++      const visit = (node: Node): void => {
++        if (node.world) {
++          const [left, top, right, bottom] = grown(onScreen(node.world, view), uniform(node.screen + BLEED_PX));
++          if (!(left <= view.width && right >= 0 && top <= view.height && bottom >= 0)) return;
++        }
++        if (node.children.length) return node.children.forEach(visit);
++        for (let index = node.from; index < node.to; index++) if (extents.visible(ctx, layers[index]!, view)) found.push(index);
++      };
++      visit(tree(ctx, layers));
++      return found;
++    },
+     forget() {
+       cache = new WeakMap();
++      trees = new WeakMap();
+     },
+   };
++  return extents;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+@@ -29,6 +29,9 @@
+   cameraSyncRef.current = cameraSync;
+   const windowInstanceId = useContext(WindowInstanceIdContext);
+   const emptySceneLabel = useLabel("ui.host.emptyScene");
++  const emptyCanvasLabel = useLabel("ui.host.emptyCanvas");
++  const emptyCanvasLabelRef = useRef(emptyCanvasLabel);
++  emptyCanvasLabelRef.current = emptyCanvasLabel;
+   const sceneCamera = useMemo(() => ({ x: scene?.cameraX ?? 0, y: scene?.cameraY ?? 0, zoom: scene?.zoom ?? 1 }), [scene?.cameraX, scene?.cameraY, scene?.zoom]);
+   const hasScene = Boolean(scene);
+   const cameraRef = useRef<CanvasCamera>(sceneCamera);
+@@ -185,6 +188,7 @@
+         () => rasterSourcesRef.current,
+         readScene,
+         originalPort,
++        () => emptyCanvasLabelRef.current,
+       );
+       sessionRef.current = session;
+       demandingSessionRef.current = null;
+@@ -250,7 +254,7 @@
+ 
+   useEffect(() => {
+     sessionRef.current?.syncLayersJson();
+-  }, [scene?.layersJson, scene?.rasterSourcesJson, scene?.framing]);
++  }, [scene?.layersJson, scene?.rasterSourcesJson, scene?.framing, emptyCanvasLabel]);
+ 
+   const layersJsonRef = useRef(scene?.layersJson);
+   layersJsonRef.current = scene?.layersJson;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+@@ -1,3 +1,4 @@
++import { useMemo } from "../⚛️react-port/🟦️.ts";
+ import { Surface } from "@semio-tech/ui-react";
+ import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
+ import { ContextMenuController } from "@semio-tech/ui-react";
+@@ -19,7 +20,7 @@
+   const { onContextMenu } = useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize });
+   useEscapeCancel(sessionRef, containerRef);
+   const media = useMediaDrop({ node, scene, readScene, windowInstanceId, containerRef, cameraRef, dispatch });
+-  const textEdit = canvasTextEdit(readScene(scene?.layersJson));
++  const textEdit = useMemo(() => canvasTextEdit(readScene(scene?.layersJson)), [readScene, scene?.layersJson]);
+   useViewMemory(node.controllerId, readScene(scene?.layersJson), dispatch);
+   const presenting = usePresentation(containerRef, readScene(scene?.layersJson), dispatch);
+   if (!scene) return <div className="semio-canvas-2d-empty">{emptySceneLabel}</div>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖼️original-cap/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖼️original-cap/🟦️.ts
+@@ -1,19 +1,18 @@
+ import { expect, it, vi } from "vitest";
+ 
+-const h = vi.hoisted(() => ({ pending: new Map<string, () => void>(), refused: new Map<string, () => void>(), opened: [] as string[] }));
++const h = vi.hoisted(() => ({ pending: new Map<string, () => void>(), refused: new Map<string, () => void>(), opened: [] as string[], extent: 1 }));
+ vi.mock("../../📦️original-port/🟦️.ts", () => ({
+   readCanvasOriginal: (_port: unknown, selector: { linkId: string }) => { h.opened.push(selector.linkId); return new Promise<Uint8Array>((resolve, reject) => { h.pending.set(selector.linkId, () => resolve(Uint8Array.of(1))); h.refused.set(selector.linkId, () => reject(Error("unavailable"))); }); },
+-  canvasOriginalImageInfo: () => ({ mediaType: "image/png", width: 1, height: 1 }),
++  canvasOriginalImageInfo: () => ({ mediaType: "image/png", width: h.extent, height: h.extent }),
+ }));
+ vi.mock("../../🎨️paint/🟦️.ts", () => ({ drawSceneNode() {}, isDecodedImage: () => true, paintCompositedLayers: (ctx: unknown, layers: any[], paint: (ctx: unknown, layer: unknown, index: number) => void) => layers.forEach((layer, index) => paint(ctx, layer, index)) }));
+ vi.mock("../../🖍️layer-paint/🟦️.ts", () => ({ canvasLayerDisplayLabel: () => "", drawInfiniteCanvasGrid() {}, drawBoundsLayer() {}, layerBounds() {}, layerColorCss: () => "black", readCanvas2dSurfaceColors: () => ({ clear: "white", grid: "grey" }) }));
+-import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
++import { JsonLayersCanvasSession, MAX_ORIGINAL_BITMAP_BYTES } from "../../🗂️layers-session/🟦️.ts";
++import resolution from "./🔣️.json";
+ 
+ it("admits the fifth visible original as soon as a completed source releases a slot", async () => {
+   h.pending.clear(); h.opened = [];
+-  vi.stubGlobal("Image", class { decoding = ""; src = ""; naturalWidth = 1; naturalHeight = 1; decode() { return Promise.resolve(); } });
+-  const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test");
+-  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
++  vi.stubGlobal("createImageBitmap", async () => ({ close() {} }));
+   const context = new Proxy({}, { get: () => () => {}, set: () => true });
+   let layers = Array.from({ length: 5 }, (_, i) => ({ documentOriginal: { linkId: `image-${i}`, hash: `hash-${i}` }, x: 0, y: 0, width: 1, height: 1 }));
+   const live = new JsonLayersCanvasSession(() => JSON.stringify(layers), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, undefined, { isCurrent: () => true } as never);
+@@ -23,17 +22,16 @@
+     h.pending.get("image-0")!();
+     await vi.waitFor(() => expect(h.opened).toContain("image-4"));
+     for (const id of ["image-1", "image-2", "image-3", "image-4"]) h.pending.get(id)!();
+-    await vi.waitFor(() => expect((live as any).originalCacheKeys.size).toBe(5));
++    await vi.waitFor(() => expect((live as any).originalBitmaps.size).toBe(5));
+     expect((live as any).originalImages.size).toBe(0);
+     layers = []; live.renderFrame();
+-    expect((live as any).originalCacheKeys.size).toBe(0);
+-  } finally { live.disposeOriginals(); create.mockRestore(); revoke.mockRestore(); vi.unstubAllGlobals(); }
++    expect((live as any).originalBitmaps.size).toBe(0);
++  } finally { live.disposeOriginals(); vi.unstubAllGlobals(); }
+ });
+ 
+ it("does not install a removed original when the same selector is reintroduced", async () => {
+   h.pending.clear(); h.opened = [];
+-  vi.stubGlobal("Image", class { decoding = ""; src = ""; naturalWidth = 1; naturalHeight = 1; decode() { return Promise.resolve(); } });
+-  const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test"), revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
++  vi.stubGlobal("createImageBitmap", async () => ({ close() {} }));
+   const context = new Proxy({}, { get: () => () => {}, set: () => true });
+   const layer = { documentOriginal: { linkId: "image", hash: "hash" }, x: 0, y: 0, width: 1, height: 1 };
+   let layers = [layer];
+@@ -44,16 +42,15 @@
+     layers = []; live.renderFrame(); layers = [layer]; live.renderFrame();
+     expect(h.opened).toEqual(["image", "image"]);
+     old(); await new Promise(resolve => setTimeout(resolve, 0));
+-    expect((live as any).originalCacheKeys.size).toBe(0);
++    expect((live as any).originalBitmaps.size).toBe(0);
+     h.pending.get("image")!();
+-    await vi.waitFor(() => expect((live as any).originalCacheKeys.size).toBe(1));
+-  } finally { live.disposeOriginals(); create.mockRestore(); revoke.mockRestore(); vi.unstubAllGlobals(); }
++    await vi.waitFor(() => expect((live as any).originalBitmaps.size).toBe(1));
++  } finally { live.disposeOriginals(); vi.unstubAllGlobals(); }
+ });
+ 
+ it("admits another original after failure without a retry loop, then retries on scene sync", async () => {
+   h.pending.clear(); h.refused.clear(); h.opened = [];
+-  vi.stubGlobal("Image", class { decoding = ""; src = ""; naturalWidth = 1; naturalHeight = 1; decode() { return Promise.resolve(); } });
+-  const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test"), revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
++  vi.stubGlobal("createImageBitmap", async () => ({ close() {} }));
+   const context = new Proxy({}, { get: () => () => {}, set: () => true });
+   const layers = Array.from({ length: 5 }, (_, i) => ({ documentOriginal: { linkId: `image-${i}`, hash: `hash-${i}` }, x: 0, y: 0, width: 1, height: 1 }));
+   const live = new JsonLayersCanvasSession(() => JSON.stringify(layers), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, undefined, { isCurrent: () => true } as never);
+@@ -65,5 +62,38 @@
+     expect(h.opened.filter(id => id === "image-0")).toHaveLength(1);
+     live.syncLayersJson(); h.pending.get("image-1")!();
+     await vi.waitFor(() => expect(h.opened.filter(id => id === "image-0")).toHaveLength(2));
+-  } finally { live.disposeOriginals(); create.mockRestore(); revoke.mockRestore(); vi.unstubAllGlobals(); }
++  } finally { live.disposeOriginals(); vi.unstubAllGlobals(); }
+ });
++
++for (const row of resolution.cases) it(`holds originals at display resolution inside the byte budget: ${row.id}`, async () => {
++  h.pending.clear(); h.opened = []; h.extent = resolution.extent;
++  const made: { readonly width: number; readonly height: number; closed: boolean; close(): void }[] = [];
++  vi.stubGlobal("createImageBitmap", async (_blob: Blob, options: { resizeWidth?: number; resizeHeight?: number }) => {
++    const bitmap = { width: options.resizeWidth ?? h.extent, height: options.resizeHeight ?? h.extent, closed: false, close() { this.closed = true; } };
++    made.push(bitmap);
++    return bitmap;
++  });
++  const context = new Proxy({}, { get: () => () => {}, set: () => true });
++  let layers = Array.from({ length: row.originals }, (_, i) => ({ documentOriginal: { linkId: `image-${i}`, hash: `hash-${i}` }, x: 0, y: 0, width: row.layerWidth, height: row.layerWidth }));
++  const live = new JsonLayersCanvasSession(() => JSON.stringify(layers), { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, undefined, { isCurrent: () => true } as never);
++  const live_ = () => made.filter((bitmap) => !bitmap.closed);
++  const settle = async () => {
++    for (let turn = 0; turn < row.originals * 4; turn++) {
++      for (const [id, resolve] of h.pending) { h.pending.delete(id); resolve(); }
++      await new Promise((resolve) => setTimeout(resolve, 0));
++      live.renderFrame();
++    }
++  };
++  try {
++    await live.attachCanvas({ width: 640, height: 480, getContext: () => context } as unknown as HTMLCanvasElement, 640, 480, 1);
++    for (const step of row.steps) {
++      live.updateCamera({ x: 0, y: 0, zoom: step.zoom });
++      live.renderFrame();
++      await settle();
++      expect(live_().map((bitmap) => bitmap.width)).toEqual(Array(row.originals).fill(step.decodedWidth));
++      expect(live_().reduce((bytes, bitmap) => bytes + bitmap.width * bitmap.height * 4, 0)).toBeLessThanOrEqual(MAX_ORIGINAL_BITMAP_BYTES);
++    }
++    layers = []; live.renderFrame();
++    expect(live_()).toEqual([]);
++  } finally { live.disposeOriginals(); h.extent = 1; vi.unstubAllGlobals(); }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/✂️layer-culling/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/✂️layer-culling/🟦️.ts
+@@ -1,12 +1,14 @@
+ /** ✂️ Canvas2dHost paints only when its picture changed, only the layers the viewport shows, and parses each scene revision once. */
+ import { afterAll, beforeAll, expect, it, vi } from "vitest";
+-import { Vector2 } from "three";
++import { Box2, Vector2 } from "three";
+ import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
+ import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
+ import { createCanvasSceneReader } from "../../📜️scene-reader/🟦️.ts";
+ import { createLayerExtents } from "../../🔲️layer-extent/🟦️.ts";
+ import { parseCanvas2dGumballMeta } from "../../🧭️gumball/🟦️.tsx";
+ import fixture from "../🧫️fixtures/✂️layer-culling/🔣️.json";
++import panCost from "../🧫️fixtures/✂️layer-culling/🧮️pan-cost.json";
++import { contentHostsDe, contentHostsEn } from "../../../../../../../../../🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts";
+ 
+ const [width, height] = fixture.viewport as [number, number];
+ const globals = globalThis as unknown as Record<string, unknown>;
+@@ -136,3 +138,69 @@
+     session.detachGpu();
+   } finally { parse.mockRestore(); }
+ });
++
++const [panWidth, panHeight] = panCost.viewport as [number, number];
++
++
++function pannedScene(offScreen: number): Record<string, unknown>[] {
++  const { cell } = panCost;
++  const box = (id: string, column: number, row: number, origin: number) => ({ id, x: origin + column * (cell.width + cell.gap), y: origin + row * (cell.height + cell.gap), width: cell.width, height: cell.height });
++  return [
++    { id: "meta", role: "meta" },
++    ...Array.from({ length: panCost.onScreen }, (_, index) => box(`on-${index}`, index % 4, Math.floor(index / 4), -100)),
++    ...Array.from({ length: offScreen }, (_, index) => box(`off-${index}`, index % 100, Math.floor(index / 100), panCost.offScreenOrigin)),
++  ];
++}
++
++async function pan(offScreen: number) {
++  let reads = 0, fills = 0;
++  const layers = pannedScene(offScreen).map((layer) => new Proxy(layer, { get: (target, key) => { reads++; return Reflect.get(target, key); } }));
++  const context = new Proxy({ canvas: { width: panWidth, height: panHeight } } as Record<string | symbol, unknown>, {
++    get: (target, key) => key === "getTransform" ? () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) : key === "measureText" ? () => ({ actualBoundingBoxLeft: 0, actualBoundingBoxRight: 8, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }) : key in target ? target[key] : () => { if (key === "clearRect") fills++; },
++    set: (target, key, value) => { target[key] = value; return true; },
++  });
++  const session = new JsonLayersCanvasSession(() => "scene", { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, () => layers as never);
++  await session.attachCanvas({ width: panWidth, height: panHeight, getContext: () => context } as unknown as HTMLCanvasElement, panWidth, panHeight, 1);
++  reads = 0;
++  const started = performance.now();
++  for (let step = 1; step <= panCost.panned; step++) {
++    session.updateCamera({ x: step, y: 0, zoom: 1 });
++    session.renderFrame();
++  }
++  const milliseconds = (performance.now() - started) / panCost.panned;
++  expect(fills).toBe(panCost.panned + 1);
++  return { reads: reads / panCost.panned, milliseconds };
++}
++
++it("pans with work that follows the visible layers", async () => {
++  const measured = [];
++  for (const offScreen of panCost.offScreen) {
++    const result = await pan(offScreen);
++    measured.push(result);
++    console.log(`pan offScreen=${offScreen} readsPerFrame=${result.reads.toFixed(0)} msPerFrame=${result.milliseconds.toFixed(3)}`);
++  }
++  for (const result of measured) expect(result.reads).toBeLessThanOrEqual(measured[0]!.reads * panCost.maximumReadGrowth);
++});
++
++it("finds in the paint-order tree exactly the boxes the Three.js rectangles intersect", () => {
++  const extents = createLayerExtents();
++  const layers = Array.from({ length: 5000 }, (_, index) => ({ id: `box-${index}`, x: ((index * 7919) % 4000) - 2000, y: ((index * 104729) % 3000) - 1500, width: 1 + (index % 90), height: 1 + (index % 60), role: "handle" }));
++  for (const [zoom, x, y] of [[1, 0, 0], [0.25, 320, 240], [6, -900, 410]] as const) {
++    const view = { zoom, x, y, width: panWidth, height: panHeight };
++    const screen = new Box2(new Vector2(0, 0), new Vector2(panWidth, panHeight));
++    const reach = 8 + 2;
++    const oracle = layers.flatMap((layer, index) => new Box2(new Vector2(layer.x * zoom + x, layer.y * zoom + y), new Vector2((layer.x + layer.width) * zoom + x, (layer.y + layer.height) * zoom + y)).expandByScalar(reach + 2).intersectsBox(screen) ? [index] : []);
++    const found = extents.shown({} as CanvasRenderingContext2D, layers as never, view);
++    expect(found).toEqual(layers.flatMap((layer, index) => extents.visible({} as CanvasRenderingContext2D, layer as never, view) ? [index] : []));
++    expect(found.filter((index) => !oracle.includes(index))).toEqual([]);
++    expect(oracle.filter((index) => !found.includes(index)).every((index) => !extents.visible({} as CanvasRenderingContext2D, layers[index] as never, view))).toBe(true);
++  }
++});
++
++for (const [language, catalogue] of [["en", contentHostsEn], ["de", contentHostsDe]] as const) it(`names an empty canvas in ${language}`, async () => {
++  expect(catalogue.host.emptyCanvas.label.normal).toBe(panCost.emptyLabels[language]);
++  const record = recorder();
++  const session = new JsonLayersCanvasSession(() => "[]", { x: 0, y: 0, zoom: 1 }, () => {}, undefined, undefined, undefined, undefined, undefined, undefined, null, () => catalogue.host.emptyCanvas.label.normal);
++  await session.attachCanvas(record.canvas, panWidth, panHeight, 1);
++  expect(record.drawn()).toEqual([panCost.emptyLabels[language]]);
++});
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -21,6 +21,7 @@
+   },
+   host: {
+     emptyScene: { label: { normal: "Keine Szene", beginner: "Keine Szene" } },
++    emptyCanvas: { label: { normal: "Leere Zeichenfläche", beginner: "Hier ist noch nichts gezeichnet" } },
+     diffProgress: { label: { normal: "Text wird verglichen…", beginner: "Text wird verglichen…" } },
+     diffCancelled: { label: { normal: "Vergleich abgebrochen.", beginner: "Vergleich abgebrochen." } },
+     diffRetry: { label: { normal: "Erneut vergleichen", beginner: "Erneut vergleichen" } },
+@@ -202,6 +203,7 @@
+   },
+   host: {
+     emptyScene: { label: { normal: "No scene", beginner: "No scene" } },
++    emptyCanvas: { label: { normal: "Empty canvas", beginner: "Nothing is drawn here yet" } },
+     diffProgress: { label: { normal: "Comparing text…", beginner: "Comparing text…" } },
+     diffCancelled: { label: { normal: "Comparison cancelled.", beginner: "Comparison cancelled." } },
+     diffRetry: { label: { normal: "Compare again", beginner: "Compare again" } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -537,6 +537,7 @@
+     };
+     readonly host: {
+       readonly emptyScene: UiLabelValue;
++      readonly emptyCanvas: UiLabelValue;
+       readonly diffProgress: UiLabelValue;
+       readonly diffCancelled: UiLabelValue;
+       readonly diffRetry: UiLabelValue;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🧪️tests/🖼️original-port/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🧪️tests/🖼️original-port/🟦️.tsx
+@@ -67,8 +67,9 @@
+   vi.stubGlobal("ResizeObserver", class { private readonly report: (entries: unknown[]) => void; constructor(report: (entries: unknown[]) => void) { this.report = report; } observe(target: Element) { this.report([{ target, contentRect: fixture.surface }]); } unobserve() {} disconnect() {} });
+   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
+   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ x: 0, y: 0, left: 0, top: 0, right: fixture.surface.width, bottom: fixture.surface.height, ...fixture.surface, toJSON: () => ({}) } as DOMRect);
+-  const created = vi.fn(() => "blob:original"), revoked = vi.fn();
+-  URL.createObjectURL = created; URL.revokeObjectURL = revoked;
++  class DecodedBitmap { close() {} }
++  const decode = vi.fn(async () => new DecodedBitmap());
++  vi.stubGlobal("createImageBitmap", decode);
+   const worker = new OriginalWorker();
+   const app = { id: "layout", role, controllerId: "layout", actions: [], utilities: [], windowKinds: [{ id: "main", label: "Main", bodyKey: "main", surfaceKind: "canvas2d", options: { engagement: { kind: "none" } } }] };
+   const ports = {
+@@ -84,16 +85,17 @@
+   const mounted = render(createElement(Fragment, null, hook.result.current.modeWindows[0]!.children));
+   try {
+     const painted = (src: string) => drawn.filter(([image]) => image instanceof DecodedImage && image.src.startsWith(src));
++    const originals = () => drawn.filter(([image]) => image instanceof DecodedBitmap);
+     await act(async () => { await vi.waitFor(() => expect(painted("data:").length).toBeGreaterThan(0)); });
+     if (!hasWorker) {
+-      expect(painted("blob:")).toEqual([]);
++      expect(originals()).toEqual([]);
+       expect(worker.requests).toEqual([]);
+       return;
+     }
+-    await act(async () => { await vi.waitFor(() => expect(painted("blob:").length).toBeGreaterThan(0)); });
+-    const [, x, y, width, height] = painted("blob:")[0]!;
++    await act(async () => { await vi.waitFor(() => expect(originals().length).toBeGreaterThan(0)); });
++    const [, x, y, width, height] = originals()[0]!;
+     expect({ x, y, width, height }).toEqual(fixture.placement);
+     expect(worker.requests).toEqual(["canvas-original-open", "canvas-original-read", "canvas-original-cancel"]);
+-    expect(revoked).toHaveBeenCalledWith("blob:original");
++    expect(decode).toHaveBeenCalledTimes(1);
+   } finally { mounted.unmount(); hook.unmount(); vi.restoreAllMocks(); vi.unstubAllGlobals(); }
+ });
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🖼️original-cap/🔣️.json
+@@ -0,0 +1,7 @@
++{
++  "extent": 2048,
++  "cases": [
++    { "id": "a thumbnail sized layer decodes small and turns sharp on zoom-in", "originals": 1, "layerWidth": 200, "steps": [{ "zoom": 1, "decodedWidth": 256 }, { "zoom": 8, "decodedWidth": 2048 }, { "zoom": 1, "decodedWidth": 2048 }] },
++    { "id": "many large originals share the byte budget", "originals": 40, "layerWidth": 2048, "steps": [{ "zoom": 1, "decodedWidth": 1024 }, { "zoom": 4, "decodedWidth": 1024 }] }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/✂️layer-culling/🧮️pan-cost.json
+@@ -0,0 +1,24 @@
++{
++  "viewport": [
++    640,
++    480
++  ],
++  "onScreen": 8,
++  "offScreen": [
++    100,
++    10000,
++    100000
++  ],
++  "cell": {
++    "width": 40,
++    "height": 30,
++    "gap": 10
++  },
++  "offScreenOrigin": 100000,
++  "panned": 25,
++  "maximumReadGrowth": 3,
++  "emptyLabels": {
++    "en": "Empty canvas",
++    "de": "Leere Zeichenfläche"
++  }
++}

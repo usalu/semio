@@ -1,0 +1,7 @@
+# Architect pre-link Wasm inventory
+
+The active managed compiler log was sampled before the Architect final link in 20261228T182859248Z-54987-4ustb6. The actual current archives contained 180,242,974 bytes of Wasm code sections across 158 STDIO libraries and 128,097,650 bytes across 522 other Semio libraries. STDIO represented about 58% of sampled pre-link code. The heaviest observed STDIO libraries were binary editor (12.9 MB), BREP member (12.4 MB), document member (8.9 MB), animation member (8.5 MB) and table member (8.5 MB). The two actor input wire/decoder archives contributed about 17 MB each before linking.
+
+This inventory includes dead and duplicate code and misses Rust archives not yet emitted. It measures compiler inputs, not retained code or download savings. The captured manifest audit traces why the generic member registry is rooted and which child/archive semantics a narrower registry would need to preserve. The companion diagnostic script reads only paths reported by the managed compiler, skipping missing artifacts.
+
+The exact managed Cargo unit graph in 20261228T183002571Z-58255-lx29z2 contains 1,037 units, including 792 Wasm target builds. Cutting the SemioMembers registry node makes 160 Wasm build units unreachable before adding a replacement owner. Removing the five direct Hub exchange edges together does not cut any unit (20261228T183037022Z-60002-p82rdl). The misleading XML tests-2 package is reached via ZIP and re-exports production editors and viewers.

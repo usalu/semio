@@ -1,0 +1,9 @@
+const fs=require("node:fs"),assert=require("node:assert/strict"),Ajv=require("ajv"),path=require("node:path");
+const b=path.dirname(__filename),root=process.cwd(),load=n=>fs.readFileSync(path.join(root,n),"utf8"),law=JSON.parse(fs.readFileSync(path.join(b,"🧫️native-image-missing.json"),"utf8"));
+const schema={type:"object",required:["cases","transition"],properties:{cases:{type:"array",minItems:4,items:{type:"object",required:["language","present","label"],properties:{language:{enum:["en","de"]},present:{type:"boolean"},label:{type:["string","null"]}}}},transition:{type:"array",items:{type:"boolean"},minItems:2,maxItems:2}}};assert(new Ajv().validate(schema,law));
+const base="🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖋️ink-canvas-render/",preview=load(base+"🧩️ink-preview/🦀️.rs"),block=load(base+"🦀️.rs"),catalog=load("🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🤝️collaboration/🟦️.ts");
+const en=catalog.match(/imageUnavailable: \{ label: \{ normal: "([^"]+)"/g)?.map(x=>x.match(/normal: "([^"]+)"/)[1]);assert(en&&en.length===2);const label={de:en[0],en:en[1]};
+for(const c of law.cases)assert.equal(c.label,c.present?null:label[c.language]);assert.deepEqual(law.transition.map(p=>p?null:label.en),[label.en,null]);
+assert.match(preview,/pub fn ink_asset_status/);assert.match(preview,/InkAssetOutcome::Missing \| InkAssetOutcome::Invalid/);assert.match(preview,/ink_draw_asset\(pen, ctx/);assert.match(preview,/ink_asset_status\(outcome, paint\.german\)/);assert.match(block,/ink_draw_asset\(&pen, ctx/);assert.match(block,/ink_asset_status\(outcome, paint\.german\)/);
+for(const value of Object.values(label))assert(preview.includes(JSON.stringify(value)),value);
+console.log(`validated ${law.cases.length} localized cases and replacement seam`);

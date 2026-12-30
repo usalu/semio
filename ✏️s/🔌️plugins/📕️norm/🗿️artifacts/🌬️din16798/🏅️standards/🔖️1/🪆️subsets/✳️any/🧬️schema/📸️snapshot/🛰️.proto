@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-message Din16798Zone {
+message Din16798ZoneDocument {
   string id = 1;
   string name = 2;
   string usage_type = 3;
@@ -19,12 +19,16 @@ message Din16798Zone {
   double co2_ppm = 16;
   double illuminance_lx = 17;
   double noise_db = 18;
-  string vent_system_id = 19;
-  double turbulence_intensity_percent = 20;
-  string vent_method = 21;
-  Din16798UnoccupiedVentilation unoccupied_ventilation = 22;
-  Din16798HourlyComfortEvidence hourly_comfort = 23;
-  Din16798LocalThermalComfortEvidence local_thermal_comfort = 24;
+  double turbulence_intensity_percent = 19;
+  string vent_method = 20;
+  string vent_system_id = 21;
+  optional Din16798UnoccupiedVentilation unoccupied_ventilation = 22;
+  optional Din16798HourlyComfortEvidence hourly_comfort = 23;
+  optional Din16798LocalThermalComfortEvidence local_thermal_comfort = 24;
+  optional double ventilation_effectiveness = 25;
+  optional string ventilation_effectiveness_reference = 26;
+  optional double local_air_temperature_c = 27;
+  string mechanical_cooling = 28;
 }
 
 message Din16798HourlyComfortEvidence {
@@ -53,7 +57,7 @@ message Din16798UnoccupiedVentilation {
   double outdoor_air_m3_h = 6;
 }
 
-message Din16798VentSystem {
+message Din16798VentSystemDocument {
   string id = 1;
   string name = 2;
   string system_type = 3;
@@ -71,8 +75,8 @@ message Din16798VentSystem {
   double duct_test_pressure_pa = 15;
   double duct_leakage_m3_s_m2 = 16;
   double design_airflow_m3_h = 17;
-  Din16798VentilationInspectionEvidence inspection_evidence = 18;
-  Din16798MonthlyFanEvidence monthly_fan_evidence = 19;
+  optional Din16798VentilationInspectionEvidence inspection_evidence = 18;
+  optional Din16798MonthlyFanEvidence monthly_fan_evidence = 19;
 }
 
 message Din16798VentilationInspectionEvidence {
@@ -96,6 +100,99 @@ message Din16798VentilationInspectionEvidence {
   optional double fan_power_kw = 18;
   optional string fan_power_reference = 19;
   optional string filter_findings = 20;
+  optional string fan_performance_test_reference = 21;
+  optional string on_site_inspected_scope = 22;
+  optional uint32 on_site_measurement_count = 23;
+  optional string on_site_sampling_reference = 24;
+  optional double ahu_pressure_before_pa = 25;
+  optional double ahu_pressure_after_pa = 26;
+  optional double filter_pressure_before_pa = 27;
+  optional double filter_pressure_after_pa = 28;
+  optional string method1_pressure_test_reference = 29;
+  optional string heat_exchanger_state = 30;
+  optional string heat_exchanger_scope = 31;
+  optional string heat_exchanger_condition = 32;
+  optional string heat_exchanger_cleanliness = 33;
+  optional string heat_exchanger_reference = 34;
+  optional string filter_service_frequency = 35;
+  optional string filter_time_since_service = 36;
+  optional string filter_record_comparison = 37;
+  optional string filter_service_reference = 38;
+  optional string air_terminal_scope = 39;
+  optional string air_terminal_cleanliness = 40;
+  optional string air_terminal_function = 41;
+  optional string air_terminal_adequacy = 42;
+  optional string air_delivery_occupant_concerns = 43;
+  optional string air_terminal_reference = 44;
+  optional string inspection_method = 45;
+  optional string filter_gauge_status = 46;
+  optional string filter_gauge_findings = 47;
+  optional string filter_warning_status = 48;
+  optional string filter_warning_findings = 49;
+  optional string filter_monitoring_reference = 50;
+  optional string gas_mitigation_state = 51;
+  optional string gas_mitigation_operation = 52;
+  optional string gas_mitigation_scope = 53;
+  optional string gas_mitigation_reference = 54;
+  optional string documentation_deficiencies = 55;
+  optional string documentation_site_priorities = 56;
+  optional string documentation_as_built_comparison = 57;
+  optional string documentation_review_reference = 58;
+  optional string ductwork_state = 59;
+  optional string ductwork_scope = 60;
+  optional string ductwork_condition = 61;
+  optional string ductwork_integrity = 62;
+  optional string ductwork_cleanliness = 63;
+  optional string ductwork_reference = 64;
+  optional string noise_observation_state = 65;
+  optional string noise_observation_scope = 66;
+  optional string noise_probable_cause = 67;
+  optional string noise_observation_reference = 68;
+  optional string access_limitations_state = 69;
+  optional string access_limitations_scope = 70;
+  optional string access_limitations_reason = 71;
+  optional string access_limitations_reference = 72;
+  optional string maintenance_scope_state = 73;
+  optional string maintenance_scope_aspects = 74;
+  optional string maintenance_scope_evidence = 75;
+  optional string maintenance_scope_reference = 76;
+  optional string terminal_measurement_state = 77;
+  optional string terminal_measurement_scope = 78;
+  optional string terminal_selection_guidance = 79;
+  optional string terminal_selection_reference = 80;
+  optional string method2_level1_agreement = 81;
+  optional string method2_on_site_visit = 82;
+  optional string method2_system_parameters = 83;
+  optional string method2_efficiency_values = 84;
+  optional string method2_level1_reference = 85;
+  optional string ahu_observation_state = 86;
+  optional string ahu_observation_scope = 87;
+  optional string ahu_observation_condition = 88;
+  optional string ahu_casing_tightness = 89;
+  optional string ahu_cleanliness = 90;
+  optional string ahu_observation_reference = 91;
+  optional double cooling_specific_load_wm2 = 92;
+  optional double cooling_specific_capacity_wm2 = 93;
+  optional string cooling_specific_area_basis = 94;
+  optional string cooling_load_reference = 95;
+  optional string cooling_capacity_reference = 96;
+  optional string meter_presence = 97;
+  optional string meter_records = 98;
+  optional string meter_use_consistency = 99;
+  optional string meter_evidence_reference = 100;
+  optional string meter_recording_recommendation = 101;
+  optional string meter_reduction_recommendation = 102;
+  optional string refrigeration_parameter_assessment = 103;
+  optional string refrigeration_parameters = 104;
+  optional string refrigeration_parameter_reference = 105;
+  optional string cooling_sizing_applicability = 106;
+  optional string cooling_sizing_scope = 107;
+  optional string cooling_sizing_method = 108;
+  optional string cooling_sizing_factors = 109;
+  optional string cooling_sizing_conclusion = 110;
+  optional string cooling_sizing_uncertainty = 111;
+  optional string cooling_sizing_inspector = 112;
+  optional string cooling_sizing_reference = 113;
 }
 
 message Din16798MonthlyFanEvidence {
@@ -123,16 +220,16 @@ message Din16798Snapshot {
   string annex = 1;
   double theta_rm_c = 2;
   double outdoor_co2_ppm = 3;
-  repeated Din16798Zone zones = 4;
-  repeated Din16798VentSystem vent_systems = 5;
+  repeated Din16798ZoneDocument zones = 4;
+  repeated Din16798VentSystemDocument vent_systems = 5;
   double envelope_n50_h_inv = 6;
   double envelope_volume_m3 = 7;
   double cellar_area_m2 = 8;
   double cellar_ventilation_m3_h = 9;
   double night_setback_k = 10;
-  Din16798EnvelopePressureTestEvidence envelope_pressure_test = 11;
-  Din16798SiteWindEvidence site_wind = 12;
-  Din16798SteadyPressureEvidence steady_pressure = 13;
+  optional Din16798EnvelopePressureTestEvidence envelope_pressure_test = 11;
+  optional Din16798SiteWindEvidence site_wind = 12;
+  optional Din16798SteadyPressureEvidence steady_pressure = 13;
 }
 
 message Din16798SiteWindEvidence { double reference_wind_speed_mps=1; double site_roughness_factor=2; double site_topography_factor=3; double meteorological_roughness_factor=4; double meteorological_topography_factor=5; string weather_reference=6; string exposure_reference=7; }

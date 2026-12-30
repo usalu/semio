@@ -16,7 +16,7 @@ use profile::Profile;
 use scene::diagram_kit::{curves, Xy};
 use scene::projection_kit::diagram_parts::{column, stroke};
 use scene::projection_kit::diagram_parts;
-use scene::projection_kit::base_id;
+use scene::projection_kit::{base_id, compared_column, compared_text, ratio_words};
 use scene::*;
 use schema::checks::masonry as m;
 
@@ -38,8 +38,17 @@ fn axis(en: &str, de: &str, quantity: QuantityKind, unit: &str, domain: (f64, f6
     diagram_parts::axis(en, de, quantity, unit, AxisScale::Linear, Some(domain))
 }
 
-fn utilisation_tone(ratio: f64) -> Tone {
-    scene::utilisation_tone(ratio)
+/// 🎨️ The tone of a drawn `ratio`: the verdict of its check for the governing ratio of that check, the tone of a part for any other ratio under it, neutral without a check.
+fn ratio_tone(check: Option<&CheckResult>, ratio: f64) -> Tone {
+    match check {
+        Some(c) if c.utilization == ratio => scene::verdict_tone(c.status, ratio),
+        _ => part_ratio_tone(check, ratio),
+    }
+}
+
+/// 🎨️ The tone of a `ratio` that is one part of its check, neutral without a check.
+fn part_ratio_tone(check: Option<&CheckResult>, ratio: f64) -> Tone {
+    check.map_or(Tone::Neutral, |c| scene::part_tone(c.status, ratio))
 }
 
 fn known(report: &CheckReport, id: &str) -> Option<String> {
@@ -59,8 +68,9 @@ struct Point<'a> {
     binding: Option<FieldBinding>,
 }
 
-fn marker(point: Point) -> Marker {
-    Marker { id: point.id.to_string(), at: Vec2::new(point.at.0, point.at.1), shape: MarkerShape::Circle, tone: point.utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&point.label.0, &point.label.1), utilisation: point.utilisation, bound_check: point.bound, binding: point.binding }
+fn marker(report: &CheckReport, point: Point) -> Marker {
+    let check = point.bound.as_deref().and_then(|id| find(report, id));
+    Marker { id: point.id.to_string(), at: Vec2::new(point.at.0, point.at.1), shape: MarkerShape::Circle, tone: point.utilisation.map_or(Tone::Neutral, |ratio| ratio_tone(check, ratio)), label: loc(&point.label.0, &point.label.1), utilisation: point.utilisation, bound_check: point.bound, binding: point.binding }
 }
 
 fn binding(wall: &MasonryWall, leaf: &str, map: Affine, unit: &str, quantise: Quantise) -> FieldBinding {
@@ -108,7 +118,7 @@ fn eccentricity(wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Dia
         .into_iter()
         .map(|(s, b)| {
             let (en, de) = station_name(s);
-            marker(Point { id: &format!("e-{en}"), at: (e[s], heights(wall)[s]), label: (format!("e at {en} = {:.1} mm", e[s] * 1000.0), format!("e {de} = {:.1} mm", e[s] * 1000.0)), utilisation: Some(prof.utilisation[s]), bound: bound(s), binding: b })
+            marker(report, Point { id: &format!("e-{en}"), at: (e[s], heights(wall)[s]), label: (format!("e at {en} = {:.1} mm", e[s] * 1000.0), format!("e {de} = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", e[s] * 1000.0)))), utilisation: Some(prof.utilisation[s]), bound: bound(s), binding: b })
         })
         .collect();
     let x_max = e.iter().fold(0.2 * t, |a, b| a.max(*b)) * 1.15;
@@ -123,7 +133,7 @@ fn eccentricity(wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Dia
             Series::Limit { id: "e-limit".into(), label: loc("Limit 0.2 t", "Grenze 0,2 t"), axis: AxisRef::X, value: 0.2 * t, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
         markers,
-        notes: vec![DiagramNote { id: "e-mk".into(), at: Vec2::new(prof.e_mk, 0.5 * h), text: loc(&format!("e_mk = {:.1} mm (e_init {:.1}, e_hm {:.1}, e_k {:.1})", prof.e_mk * 1000.0, prof.e_init * 1000.0, prof.e_hm * 1000.0, prof.e_k * 1000.0), &format!("e_mk = {:.1} mm (e_init {:.1}, e_hm {:.1}, e_k {:.1})", prof.e_mk * 1000.0, prof.e_init * 1000.0, prof.e_hm * 1000.0, prof.e_k * 1000.0)), tone: Tone::Neutral }],
+        notes: vec![DiagramNote { id: "e-mk".into(), at: Vec2::new(prof.e_mk, 0.5 * h), text: loc(&format!("e_mk = {:.1} mm (e_init {:.1}, e_hm {:.1}, e_k {:.1})", prof.e_mk * 1000.0, prof.e_init * 1000.0, prof.e_hm * 1000.0, prof.e_k * 1000.0), &format!("e_mk = {} mm (e_init {}, e_hm {}, e_k {})", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", prof.e_mk * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", prof.e_init * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", prof.e_hm * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", prof.e_k * 1000.0)))), tone: Tone::Neutral }],
         table: vec![column("Height z", "Höhe z", "m", heights(wall).to_vec()), column("Eccentricity e", "Ausmitte e", "m", e.to_vec())],
     })
 }
@@ -138,7 +148,7 @@ fn reduction(wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Diagra
     let markers = (0..3)
         .map(|s| {
             let (en, de) = station_name(s);
-            marker(Point { id: &format!("phi-{en}"), at: (prof.phi[s], heights(wall)[s]), label: (format!("{} at {en} = {:.3}", symbol(s), prof.phi[s]), format!("{} {de} = {:.3}", symbol(s), prof.phi[s])), utilisation: Some(prof.utilisation[s]), bound: known(report, &compression_id(&wall.id, &prof.load_case, s)), binding: None })
+            marker(report, Point { id: &format!("phi-{en}"), at: (prof.phi[s], heights(wall)[s]), label: (format!("{} at {en} = {:.3}", symbol(s), prof.phi[s]), format!("{} {de} = {}", symbol(s), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", prof.phi[s])))), utilisation: Some(prof.utilisation[s]), bound: known(report, &compression_id(&wall.id, &prof.load_case, s)), binding: None })
         })
         .collect();
     finish(wall, Draft {
@@ -148,7 +158,7 @@ fn reduction(wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Diagra
         axes: vec![axis("Reduction factor Φ", "Abminderungsfaktor Φ", QuantityKind::Dimensionless, "1", (0.0, 1.05)), axis("Height z", "Höhe z", QuantityKind::Length, "m", (0.0, h))],
         series: vec![Series::Polyline { id: "phi".into(), label: loc("Φ(z)", "Φ(z)"), points: along_height(prof.phi, wall), style: stroke(Tone::Info, 2.5, Dash::Solid) }],
         markers,
-        notes: vec![DiagramNote { id: "e-mk".into(), at: Vec2::new(prof.phi[1], 0.5 * h), text: loc(&format!("e_mk = {:.1} mm, h_ef/t_ef = {:.1}", prof.e_mk * 1000.0, prof.lambda), &format!("e_mk = {:.1} mm, h_ef/t_ef = {:.1}", prof.e_mk * 1000.0, prof.lambda)), tone: Tone::Neutral }],
+        notes: vec![DiagramNote { id: "e-mk".into(), at: Vec2::new(prof.phi[1], 0.5 * h), text: loc(&format!("e_mk = {:.1} mm, h_ef/t_ef = {:.1}", prof.e_mk * 1000.0, prof.lambda), &format!("e_mk = {} mm, h_ef/t_ef = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", prof.e_mk * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", prof.lambda)))), tone: Tone::Neutral }],
         table: vec![column("Height z", "Höhe z", "m", heights(wall).to_vec()), column("Reduction factor Φ", "Abminderungsfaktor Φ", "1", prof.phi.to_vec())],
     })
 }
@@ -161,7 +171,7 @@ fn capacity(wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Diagram
     let markers = (0..3)
         .map(|s| {
             let (en, de) = station_name(s);
-            marker(Point { id: &format!("n-{en}"), at: (demand[s], heights(wall)[s]), label: (format!("N_Ed at {en} = {:.0} kN of N_Rd = {:.0} kN", demand[s], resistance[s]), format!("N_Ed {de} = {:.0} kN von N_Rd = {:.0} kN", demand[s], resistance[s])), utilisation: Some(prof.utilisation[s]), bound: known(report, &compression_id(&wall.id, &prof.load_case, s)), binding: None })
+            marker(report, Point { id: &format!("n-{en}"), at: (demand[s], heights(wall)[s]), label: (format!("N_Ed at {en} = {:.0} kN of N_Rd = {:.0} kN", demand[s], resistance[s]), format!("N_Ed {de} = {:.0} kN von N_Rd = {:.0} kN", demand[s], resistance[s])), utilisation: Some(prof.utilisation[s]), bound: known(report, &compression_id(&wall.id, &prof.load_case, s)), binding: None })
         })
         .collect();
     finish(wall, Draft {
@@ -181,21 +191,21 @@ fn capacity(wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Diagram
 
 fn slenderness(doc: &En1996Snapshot, wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Diagram2d {
     let t = wall.thickness_m;
-    let k_e = m::k_e(doc.annex);
+    let k_e = m::k_e_buckling(doc.annex);
     let limit = m::normative_limit(&["slenderness"]);
     let ratios = [0.05, 0.1, 0.2, 0.3];
     let mut series = Vec::new();
     let mut table = vec![column("Slenderness h_ef/t_ef", "Schlankheit h_ef/t_ef", "1", curves::sample(|x| x, 0.0, 30.0, SAMPLES).iter().map(|q| q[0]).collect())];
     for r in ratios {
         let points = curves::sample(|lam| m::phi_m(lam, r * t, t, k_e), 0.0, 30.0, SAMPLES);
-        table.push(column(&format!("Φ_m at e/t = {r}"), &format!("Φ_m bei e/t = {r}"), "1", points.iter().map(|q| q[1]).collect()));
-        series.push(Series::Polyline { id: format!("phi-m-{}", (r * 100.0).round() as u32), label: loc(&format!("e/t = {r}"), &format!("e/t = {r}")), points: points.into_iter().map(p).collect(), style: stroke(Tone::Neutral, 1.0, Dash::Solid) });
+        table.push(column(&format!("Φ_m at e/t = {r}"), &format!("Φ_m bei e/t = {}", semio_s_plugin_norm_compliance::german_number(r)), "1", points.iter().map(|q| q[1]).collect()));
+        series.push(Series::Polyline { id: format!("phi-m-{}", (r * 100.0).round() as u32), label: loc(&format!("e/t = {r}"), &format!("e/t = {}", semio_s_plugin_norm_compliance::german_number(r))), points: points.into_iter().map(p).collect(), style: stroke(Tone::Neutral, 1.0, Dash::Solid) });
     }
     let own = curves::sample(|lam| m::phi_m(lam, prof.e_mk, t, k_e), 0.0, 30.0, SAMPLES);
     table.push(column("Φ_m of this wall", "Φ_m dieser Wand", "1", own.iter().map(|q| q[1]).collect()));
     series.push(Series::Polyline { id: "phi-m-wall".into(), label: loc("This wall (e_mk)", "Diese Wand (e_mk)"), points: own.into_iter().map(p).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) });
     series.push(Series::Limit { id: "lambda-limit".into(), label: loc(&format!("Limit {limit:.0}"), &format!("Grenze {limit:.0}")), axis: AxisRef::X, value: limit, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
-    let rho = (m::h_ef_m(wall) / wall.height_m.max(1e-9)).max(1e-3);
+    let rho = (m::h_ef_m(doc.annex, wall) / wall.height_m.max(1e-9)).max(1e-3);
     let phi_m = prof.phi[1] / prof.phi2.max(1e-9);
     let at = (prof.lambda.min(30.0), phi_m);
     finish(wall, Draft {
@@ -204,7 +214,7 @@ fn slenderness(doc: &En1996Snapshot, wall: &MasonryWall, prof: &Profile, report:
         description: loc("Mid-height reduction factor Φ_m over h_ef/t_ef for several e_mk/t (EN 1996-1-1, Annex G); the marker drags the wall height through ρ_n.", "Abminderungsfaktor Φ_m in Wandmitte über h_ef/t_ef für mehrere e_mk/t (EN 1996-1-1, Anhang G); der Marker verschiebt die Wandhöhe über ρ_n."),
         axes: vec![axis("Slenderness h_ef/t_ef", "Schlankheit h_ef/t_ef", QuantityKind::Dimensionless, "1", (0.0, 30.0)), axis("Reduction factor Φ_m", "Abminderungsfaktor Φ_m", QuantityKind::Dimensionless, "1", (0.0, 1.05))],
         series,
-        markers: vec![marker(Point { id: "wall", at, label: (format!("h_ef/t = {:.1}, Φ_m = {:.3}", prof.lambda, phi_m), format!("h_ef/t = {:.1}, Φ_m = {:.3}", prof.lambda, phi_m)), utilisation: Some(prof.lambda / limit), bound: known(report, &format!("en1996.5.5.1.slenderness.{}", wall.id)), binding: Some(binding(wall, "heightM", Affine { base: 0.0, k: t / rho }, "m", Quantise::Round { step: 0.05 })) })],
+        markers: vec![marker(report, Point { id: "wall", at, label: (format!("h_ef/t = {:.1}, Φ_m = {:.3}", prof.lambda, phi_m), format!("h_ef/t = {}, Φ_m = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", prof.lambda)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", phi_m)))), utilisation: Some(prof.lambda / limit), bound: known(report, &format!("en1996.5.5.1.slenderness.{}", wall.id)), binding: Some(binding(wall, "heightM", Affine { base: 0.0, k: t / rho }, "m", Quantise::Round { step: 0.05 })) })],
         notes: Vec::new(),
         table,
     })
@@ -219,21 +229,21 @@ fn strength(doc: &En1996Snapshot, wall: &MasonryWall, report: &CheckReport) -> D
     let mut table = vec![column("Normalised unit strength f_b", "Normierte Steindruckfestigkeit f_b", "MPa", curves::sample(|x| x, 1.0, 60.0, SAMPLES).iter().map(|q| q[0]).collect())];
     for f_m in [2.5, 5.0, 10.0, 20.0] {
         let points = curves::sample(|b| m::f_k_mpa_from(annex, material, group, mortar, b, f_m), 1.0, 60.0, SAMPLES);
-        table.push(column(&format!("f_k at f_m = {f_m} MPa"), &format!("f_k bei f_m = {f_m} MPa"), "MPa", points.iter().map(|q| q[1]).collect()));
-        series.push(Series::Polyline { id: format!("fk-m{}", (f_m * 10.0).round() as u32), label: loc(&format!("f_m = {f_m} MPa"), &format!("f_m = {f_m} MPa")), points: points.into_iter().map(p).collect(), style: stroke(Tone::Neutral, 1.0, Dash::Solid) });
+        table.push(column(&format!("f_k at f_m = {f_m} MPa"), &format!("f_k bei f_m = {} MPa", semio_s_plugin_norm_compliance::german_number(f_m)), "MPa", points.iter().map(|q| q[1]).collect()));
+        series.push(Series::Polyline { id: format!("fk-m{}", (f_m * 10.0).round() as u32), label: loc(&format!("f_m = {f_m} MPa"), &format!("f_m = {} MPa", semio_s_plugin_norm_compliance::german_number(f_m))), points: points.into_iter().map(p).collect(), style: stroke(Tone::Neutral, 1.0, Dash::Solid) });
     }
     let own = curves::sample(|b| m::f_k_mpa_from(annex, material, group, mortar, b, own_fm), 1.0, 60.0, SAMPLES);
     table.push(column("f_k of this wall", "f_k dieser Wand", "MPa", own.iter().map(|q| q[1]).collect()));
-    series.push(Series::Polyline { id: "fk-wall".into(), label: loc(&format!("This wall, f_m = {own_fm} MPa"), &format!("Diese Wand, f_m = {own_fm} MPa")), points: own.into_iter().map(p).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) });
+    series.push(Series::Polyline { id: "fk-wall".into(), label: loc(&format!("This wall, f_m = {own_fm} MPa"), &format!("Diese Wand, f_m = {} MPa", semio_s_plugin_norm_compliance::german_number(own_fm))), points: own.into_iter().map(p).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) });
     let fk = m::f_k_pa(annex, wall) / 1e6;
     let y_max = (fb.min(60.0) * 0.9).max(fk).max(10.0) * 1.3;
     finish(wall, Draft {
         id: format!("fk:{}", wall.id),
         title: loc(&format!("Characteristic strength f_k – {}", wall.label_en), &format!("Charakteristische Druckfestigkeit f_k – {}", wall.label_de)),
-        description: loc("f_k = K f_b^α f_m^β over the normalised unit strength for several mortar strengths (EN 1996-1-1, 3.6.1.2); the marker drags the declared unit strength.", "f_k = K f_b^α f_m^β über der normierten Steindruckfestigkeit für mehrere Mörtelfestigkeiten (EN 1996-1-1, 3.6.1.2); der Marker verschiebt die angegebene Steindruckfestigkeit."),
+        description: loc("f_k = K f_b^α f_m^β over the normalised unit strength for several mortar strengths (EN 1996-1-1, 3.6.1.2), in the German annex at most the value of its tables NA.4 to NA.11; the marker drags the declared unit strength.", "f_k = K f_b^α f_m^β über der normierten Steindruckfestigkeit für mehrere Mörtelfestigkeiten (EN 1996-1-1, 3.6.1.2), im deutschen Anhang höchstens der Wert seiner Tabellen NA.4 bis NA.11; der Marker verschiebt die angegebene Steindruckfestigkeit."),
         axes: vec![axis("Normalised unit strength f_b", "Normierte Steindruckfestigkeit f_b", QuantityKind::Stress, "MPa", (1.0, 60.0)), axis("Characteristic strength f_k", "Charakteristische Druckfestigkeit f_k", QuantityKind::Stress, "MPa", (0.0, y_max))],
         series,
-        markers: vec![marker(Point { id: "wall", at: (fb.clamp(1.0, 60.0), fk), label: (format!("f_b = {fb:.1} MPa, f_k = {fk:.2} MPa"), format!("f_b = {fb:.1} MPa, f_k = {fk:.2} MPa")), utilisation: None, bound: known(report, &format!("en1996.3.1.material.{}", wall.id)), binding: Some(binding(wall, "fBPa", Affine { base: 0.0, k: 1e6 / delta.max(1e-9) }, "Pa", Quantise::Round { step: 1e5 })) })],
+        markers: vec![marker(report, Point { id: "wall", at: (fb.clamp(1.0, 60.0), fk), label: (format!("f_b = {fb:.1} MPa, f_k = {fk:.2} MPa"), format!("f_b = {} MPa, f_k = {} MPa", semio_s_plugin_norm_compliance::german_number(format_args!("{fb:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{fk:.2}")))), utilisation: None, bound: known(report, &format!("en1996.3.1.material.{}", wall.id)), binding: Some(binding(wall, "fBPa", Affine { base: 0.0, k: 1e6 / delta.max(1e-9) }, "Pa", Quantise::Round { step: 1e5 })) })],
         notes: Vec::new(),
         table,
     })
@@ -267,7 +277,7 @@ fn shear(doc: &En1996Snapshot, wall: &MasonryWall, prof: &Profile, report: &Chec
             Series::Polyline { id: "fvk-uncapped".into(), label: loc("f_vk0 + 0.4 σ_d", "f_vk0 + 0,4 σ_d"), points: uncapped.into_iter().map(p).collect(), style: stroke(Tone::Neutral, 1.0, Dash::Dashed) },
             Series::Polyline { id: "fvlt".into(), label: loc("Upper limit f_vlt", "Obergrenze f_vlt"), points: cap.into_iter().map(p).collect(), style: stroke(Tone::Error, 1.5, Dash::Dotted) },
         ],
-        markers: vec![marker(Point { id: "demand", at: (sigma, f_vk), label: (format!("σ_d = {sigma:.3} MPa, f_vk = {f_vk:.3} MPa"), format!("σ_d = {sigma:.3} MPa, f_vk = {f_vk:.3} MPa")), utilisation: find(report, &lc_check).map(|c| c.utilization), bound: known(report, &lc_check), binding: None })],
+        markers: vec![marker(report, Point { id: "demand", at: (sigma, f_vk), label: (format!("σ_d = {sigma:.3} MPa, f_vk = {f_vk:.3} MPa"), format!("σ_d = {} MPa, f_vk = {} MPa", semio_s_plugin_norm_compliance::german_number(format_args!("{sigma:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{f_vk:.3}")))), utilisation: find(report, &lc_check).map(|c| c.utilization), bound: known(report, &lc_check), binding: None })],
         notes: Vec::new(),
         table,
     })
@@ -301,7 +311,7 @@ fn lateral(doc: &En1996Snapshot, wall: &MasonryWall, report: &CheckReport) -> Op
             Series::Polyline { id: "alpha1".into(), label: loc("α₁(h/ℓ), yield-line stand-in", "α₁(h/ℓ), Bruchlinien-Ersatzwert"), points: ratios.iter().zip(&alphas).map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) },
             Series::Polyline { id: "alpha1-fixed".into(), label: loc("All supported edges fixed (stand-in, unverified)", "Alle gehaltenen Ränder eingespannt (Ersatzwert, ungeprüft)"), points: ratios.iter().zip(&fixed_alphas).map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Neutral, 1.5, Dash::Dashed) },
         ],
-        markers: vec![marker(Point { id: "wall", at: (at.clamp(0.3, 2.0), alpha), label: (format!("h/ℓ = {at:.2}, α₁ = {alpha:.4}"), format!("h/ℓ = {at:.2}, α₁ = {alpha:.4}")), utilisation: Some(lat.w_ed / w_rd.max(1e-9)), bound: known(report, &check), binding: Some(on_height.clone()) })],
+        markers: vec![marker(report, Point { id: "wall", at: (at.clamp(0.3, 2.0), alpha), label: (format!("h/ℓ = {at:.2}, α₁ = {alpha:.4}"), format!("h/ℓ = {}, α₁ = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{at:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{alpha:.4}")))), utilisation: Some(lat.w_ed / w_rd.max(1e-9)), bound: known(report, &check), binding: Some(on_height.clone()) })],
         notes: vec![DiagramNote { id: "annex-e".into(), at: Vec2::new(0.35, 0.0), text: loc(&format!("Annex E class {class}: tabulated cells not keyed (unverified); curves are the Johansen yield-line stand-in"), &format!("Anhang-E-Klasse {class}: Tabellenwerte nicht erfasst (ungeprüft); die Kurven sind der Bruchlinien-Ersatzwert")), tone: Tone::Warning }],
         table: vec![column("Aspect ratio h/ℓ", "Seitenverhältnis h/ℓ", "1", ratios.clone()), column("Coefficient α₁", "Beiwert α₁", "1", alphas), column("α₁, all supported edges fixed", "α₁, alle gehaltenen Ränder eingespannt", "1", fixed_alphas)],
     });
@@ -314,7 +324,7 @@ fn lateral(doc: &En1996Snapshot, wall: &MasonryWall, report: &CheckReport) -> Op
             Series::Polyline { id: "w-rd".into(), label: loc("w_Rd(h/ℓ)", "w_Rd(h/ℓ)"), points: ratios.iter().zip(&pressures).map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) },
             Series::Limit { id: "w-ed".into(), label: loc("Design pressure w_Ed", "Bemessungsdruck w_Ed"), axis: AxisRef::Y, value: lat.w_ed, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![marker(Point { id: "wall", at: (at.clamp(0.3, 2.0), w_rd), label: (format!("w_Rd = {w_rd:.0} Pa at h/ℓ = {at:.2}"), format!("w_Rd = {w_rd:.0} Pa bei h/ℓ = {at:.2}")), utilisation: Some(lat.w_ed / w_rd.max(1e-9)), bound: known(report, &check), binding: Some(on_height) })],
+        markers: vec![marker(report, Point { id: "wall", at: (at.clamp(0.3, 2.0), w_rd), label: (format!("w_Rd = {w_rd:.0} Pa at h/ℓ = {at:.2}"), format!("w_Rd = {w_rd:.0} Pa bei h/ℓ = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{at:.2}")))), utilisation: Some(lat.w_ed / w_rd.max(1e-9)), bound: known(report, &check), binding: Some(on_height) })],
         notes: Vec::new(),
         table: vec![column("Aspect ratio h/ℓ", "Seitenverhältnis h/ℓ", "1", ratios), column("w_Rd", "w_Rd", "Pa", pressures)],
     });
@@ -326,7 +336,7 @@ fn fire(wall: &MasonryWall, report: &CheckReport) -> Option<Diagram2d> {
         return None;
     }
     let mut series = Vec::new();
-    let mut table = vec![column("Fire class R", "Feuerwiderstandsklasse R", "min", FIRE_CLASSES.to_vec())];
+    let mut table = vec![column("Fire class REI", "Feuerwiderstandsklasse REI", "min", FIRE_CLASSES.to_vec())];
     let values: Vec<f64> = FIRE_CLASSES.iter().map(|r| m::fire_min_thickness_m(*r as u32, wall.unit_material) * 1000.0).collect();
     table.push(column("t_min", "t_min", "mm", values.clone()));
     series.push(Series::Polyline { id: "t-min".into(), label: loc("t_min (tabulated)", "t_min (tabellarisch)"), points: FIRE_CLASSES.iter().zip(values).map(|(x, y)| Vec2::new(*x, y)).collect(), style: stroke(Tone::Warning, 1.5, Dash::Solid) });
@@ -339,10 +349,10 @@ fn fire(wall: &MasonryWall, report: &CheckReport) -> Option<Diagram2d> {
     Some(finish(wall, Draft {
         id: format!("fire:{}", wall.id),
         title: loc(&format!("Tabulated fire thickness – {}", wall.label_en), &format!("Tabellierte Brandwanddicke – {}", wall.label_de)),
-        description: loc("Minimum wall thickness for the fire class R for the unit material, group and mortar (EN 1996-1-2, tabulated base row); the marker drags the required class.", "Mindestwanddicke für die Feuerwiderstandsklasse R bei Steinart, -gruppe und Mörtel (EN 1996-1-2, tabellarische Daten); der Marker verschiebt die geforderte Klasse."),
-        axes: vec![axis("Fire class R", "Feuerwiderstandsklasse R", QuantityKind::Time, "min", (0.0, 250.0)), axis("Thickness t", "Dicke t", QuantityKind::Length, "mm", (0.0, y_max))],
+        description: loc("Minimum wall thickness for the fire class REI for the unit material, group and mortar (EN 1996-1-2, tabulated base row); the marker drags the required class.", "Mindestwanddicke für die Feuerwiderstandsklasse REI bei Steinart, -gruppe und Mörtel (EN 1996-1-2, tabellarische Daten); der Marker verschiebt die geforderte Klasse."),
+        axes: vec![axis("Fire class REI", "Feuerwiderstandsklasse REI", QuantityKind::Time, "min", (0.0, 250.0)), axis("Thickness t", "Dicke t", QuantityKind::Length, "mm", (0.0, y_max))],
         series,
-        markers: vec![marker(Point { id: "required", at: (rating, t_min), label: (format!("R {rating:.0} needs t ≥ {t_min:.0} mm"), format!("R {rating:.0} braucht t ≥ {t_min:.0} mm")), utilisation: result.map(|c| c.utilization), bound: known(report, &check), binding: Some(binding(wall, "fireReiMin", Affine::IDENTITY, "min", Quantise::Choice { values: FIRE_CLASSES.to_vec() })) })],
+        markers: if wall.fire_rei_min > m::HIGHEST_FIRE_CLASS { Vec::new() } else { vec![marker(report, Point { id: "required", at: (rating, t_min), label: (format!("REI {rating:.0} needs t ≥ {t_min:.0} mm"), format!("REI {rating:.0} braucht t ≥ {t_min:.0} mm")), utilisation: result.map(|c| c.utilization), bound: known(report, &check), binding: Some(binding(wall, "fireReiMin", Affine::IDENTITY, "min", Quantise::Choice { values: FIRE_CLASSES.to_vec() })) })] },
         notes: Vec::new(),
         table,
     }))
@@ -355,7 +365,7 @@ fn interaction(wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Opti
     let l = m::effective_length_m(wall);
     let section = m::numerical_models::MnSection { b: 1.0, depth: wall.thickness_m, f_d: prof.f_d, f_yd: wall.f_yd_pa, e_s: 200e9, bars: vec![(0.5 * wall.thickness_m, wall.as_vertical_m2 / l)] };
     let curve: Vec<(f64, f64)> = section.curve(48).into_iter().filter(|(n, mo)| n.is_finite() && mo.is_finite()).collect();
-    let (n_ed, m_ed) = (prof.n[1] / l, prof.wind * wall.height_m.powi(2) / 8.0);
+    let (n_ed, m_ed) = (prof.n_min / l, prof.lateral_moment);
     let m_rd = section.m_rd(n_ed);
     let kn: Vec<f64> = curve.iter().map(|q| q.0 / 1000.0).collect();
     let knm: Vec<f64> = curve.iter().map(|q| q.1 / 1000.0).collect();
@@ -364,10 +374,10 @@ fn interaction(wall: &MasonryWall, prof: &Profile, report: &CheckReport) -> Opti
     Some(finish(wall, Draft {
         id: format!("mn:{}", wall.id),
         title: loc(&format!("M–N interaction per metre – {}", wall.label_en), &format!("M-N-Interaktion je Meter – {}", wall.label_de)),
-        description: loc("Plane-section capacity of the reinforced wall strip with ε_mu = 0.0035 and the rectangular block 0.8x (EN 1996-1-1, 6.6) against the wind moment and the mid-height force per metre.", "Querschnittstragfähigkeit des bewehrten Wandstreifens mit ε_mu = 0,0035 und Rechteckblock 0,8x (EN 1996-1-1, 6.6) gegenüber Windmoment und Normalkraft in Wandmitte je Meter."),
+        description: loc("Plane-section capacity of the reinforced wall strip with ε_mu = 0.0035 and the rectangular block 0.8x (EN 1996-1-1, 6.6) against the design moment of wind and earth pressure with the least mid-height force per metre.", "Querschnittstragfähigkeit des bewehrten Wandstreifens mit ε_mu = 0,0035 und Rechteckblock 0,8x (EN 1996-1-1, 6.6) gegenüber dem Bemessungsmoment aus Wind und Erddruck mit der kleinsten Normalkraft in Wandmitte je Meter."),
         axes: vec![axis("Axial force N", "Normalkraft N", QuantityKind::ForcePerLength, "kN/m", (x_lo, x_hi)), axis("Moment M", "Moment M", QuantityKind::Force, "kN·m/m", (0.0, y_hi))],
         series: vec![Series::Polyline { id: "mn".into(), label: loc("M_Rd(N)", "M_Rd(N)"), points: kn.iter().zip(&knm).map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) }],
-        markers: vec![marker(Point { id: "demand", at: (n_ed / 1000.0, m_ed / 1000.0), label: (format!("N = {:.0} kN/m, M = {:.2} kNm/m, M_Rd = {:.2} kNm/m", n_ed / 1000.0, m_ed / 1000.0, m_rd / 1000.0), format!("N = {:.0} kN/m, M = {:.2} kNm/m, M_Rd = {:.2} kNm/m", n_ed / 1000.0, m_ed / 1000.0, m_rd / 1000.0)), utilisation: Some(m_ed / m_rd.max(1e-9)), bound: known(report, &format!("en1996.6.6.reinforced.{}", wall.id)), binding: None })],
+        markers: vec![marker(report, Point { id: "demand", at: (n_ed / 1000.0, m_ed / 1000.0), label: (format!("N = {:.0} kN/m, M = {:.2} kNm/m, M_Rd = {:.2} kNm/m", n_ed / 1000.0, m_ed / 1000.0, m_rd / 1000.0), format!("N = {:.0} kN/m, M = {} kNm/m, M_Rd = {} kNm/m", n_ed / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m_ed / 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m_rd / 1000.0)))), utilisation: Some(m_ed / m_rd.max(1e-9)), bound: known(report, &format!("en1996.6.6.reinforced.{}", wall.id)), binding: None })],
         notes: Vec::new(),
         table: vec![column("Axial force N", "Normalkraft N", "kN/m", kn), column("Moment M_Rd", "Moment M_Rd", "kN·m/m", knm)],
     }))
@@ -389,7 +399,7 @@ fn prestress(wall: &MasonryWall, report: &CheckReport) -> Option<Diagram2d> {
         series.push(Series::Polyline { id: format!("p-{}", tendon.id), label: loc(&format!("Prestress {}", tendon.id), &format!("Vorspannung {}", tendon.id)), points: vec![Vec2::new(0.0, p0), Vec2::new(1.0, p_inf)], style: stroke(Tone::Info, 2.0, Dash::Solid) });
         table.push(column(&format!("P {}", tendon.id), &format!("P {}", tendon.id), "kN", vec![p0, p_inf]));
         let result = report.checks.iter().find(|c| c.id.starts_with("en1996.m-44.") && c.id.ends_with(&format!("{}.prestress.{}", wall.id, tendon.id)));
-        markers.push(marker(Point { id: &format!("p0-{}", tendon.id), at: (0.0, p0), label: (format!("P0 = {p0:.1} kN, P∞ = {p_inf:.1} kN"), format!("P0 = {p0:.1} kN, P∞ = {p_inf:.1} kN")), utilisation: result.map(|c| c.utilization), bound: result.map(|c| c.id.clone()), binding: Some(force_binding(&tendon.id)) }));
+        markers.push(marker(report, Point { id: &format!("p0-{}", tendon.id), at: (0.0, p0), label: (format!("P0 = {p0:.1} kN, P∞ = {p_inf:.1} kN"), format!("P0 = {} kN, P∞ = {} kN", semio_s_plugin_norm_compliance::german_number(format_args!("{p0:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{p_inf:.1}")))), utilisation: result.map(|c| c.utilization), bound: result.map(|c| c.id.clone()), binding: Some(force_binding(&tendon.id)) }));
     }
     Some(finish(wall, Draft {
         id: format!("prestress:{}", wall.id),
@@ -403,18 +413,21 @@ fn prestress(wall: &MasonryWall, report: &CheckReport) -> Option<Diagram2d> {
     }))
 }
 
-/// 🧭️ Plan view of the shear walls with the centre of stiffness, the load line and the in-plane share V_i of every wall against V_Rd,i (EN 1996-1-1, 5.4, M-21); the markers drag the plan position of the wall.
+/// 🧭️ Plan view of the shear walls with the centre of stiffness, the load line and the in-plane share V_i of every wall against V_Rd,i (EN 1996-1-1, 5.4, M-21); the markers of walls along y drag their plan position x. The centre and the load line stand on the axis across the walls.
 fn bracing(document: &En1996Snapshot, report: &CheckReport) -> Option<Diagram2d> {
-    let case = m::bracing_case(document.annex, &document.walls)?;
+    let case = m::bracing_case(document.annex, document.masonry_class, document.design_situation, &document.walls)?;
     let b = m::bracing_distribution(&case).ok()?;
-    let rule = if case.so("diaphragm", "rigid") == "flexible" { ("by tributary width (flexible diaphragm, EN 1998-1 4.3.1(4))", "nach Einflussbreite (verformbare Scheibe, EN 1998-1 4.3.1(4))") } else { ("by stiffness (bending plus shear flexibility)", "nach Steifigkeit (Biege- und Schubverformung)") };
-    let walls: Vec<&MasonryWall> = document.walls.iter().filter(|w| matches!(w.wall_type, WallType::Shear) && w.in_plane_shear_n > 0.0).collect();
+    let storey_shear = case.n("v_ed_n").ok()?;
+    let rule = if case.s("diaphragm").is_ok_and(|kind| kind == "flexible") { ("by tributary width (flexible diaphragm, EN 1998-1 4.3.1(4))", "nach Einflussbreite (verformbare Scheibe, EN 1998-1 4.3.1(4))") } else { ("by stiffness (bending plus shear flexibility)", "nach Steifigkeit (Biege- und Schubverformung)") };
+    let (along, walls) = m::bracing_walls(&document.walls)?;
     let focus = walls.first()?;
-    let entry = report.checks.iter().find(|c| c.id.starts_with("en1996.m-21."));
+    let across_x = along == m::PlanAxis::Y;
+    let (across, centre_name) = if across_x { (AxisRef::X, "x_c") } else { (AxisRef::Y, "y_c") };
+    let entry = norm::governing_check(report.checks.iter().filter(|c| c.id.starts_with("en1996.m-21.")));
     let mut series = Vec::new();
     let mut markers = Vec::new();
     let mut table = vec![column("Plan x", "Grundriss x", "m", walls.iter().map(|w| w.plan_x_m).collect()), column("Plan y", "Grundriss y", "m", walls.iter().map(|w| w.plan_y_m).collect())];
-    let (mut x_lo, mut x_hi, mut y_lo, mut y_hi) = (b.centre, b.centre, 0.0_f64, 0.0_f64);
+    let (mut x_lo, mut x_hi, mut y_lo, mut y_hi) = if across_x { (b.centre, b.centre, focus.plan_y_m, focus.plan_y_m) } else { (focus.plan_x_m, focus.plan_x_m, b.centre, b.centre) };
     for (i, wall) in walls.iter().enumerate() {
         let angle = wall.plan_angle_deg.to_radians();
         let (x0, y0) = (wall.plan_x_m, wall.plan_y_m);
@@ -424,27 +437,27 @@ fn bracing(document: &En1996Snapshot, report: &CheckReport) -> Option<Diagram2d>
         x_hi = x_hi.max(x0).max(x1);
         y_lo = y_lo.min(y0).min(y1);
         y_hi = y_hi.max(y0).max(y1);
-        series.push(Series::Polyline { id: format!("wall-{}", wall.id), label: loc(&wall.label_en, &wall.label_de), points: vec![Vec2::new(x0, y0), Vec2::new(x1, y1)], style: stroke(utilisation_tone(ratio), 2.0 + 6.0 * wall.thickness_m, Dash::Solid) });
+        series.push(Series::Polyline { id: format!("wall-{}", wall.id), label: loc(&wall.label_en, &wall.label_de), points: vec![Vec2::new(x0, y0), Vec2::new(x1, y1)], style: stroke(ratio_tone(entry, ratio), 2.0 + 6.0 * wall.thickness_m, Dash::Solid) });
         let at = (0.5 * (x0 + x1), 0.5 * (y0 + y1));
         let (kn, rd) = (b.shares[i] / 1000.0, b.resistances[i] / 1000.0);
-        let label = (format!("{}: V = {kn:.1} kN of {rd:.1} kN (direct {:.1} kN), η = {ratio:.2}", wall.label_en, b.direct[i] / 1000.0), format!("{}: V = {kn:.1} kN von {rd:.1} kN (direkt {:.1} kN), η = {ratio:.2}", wall.label_de, b.direct[i] / 1000.0));
-        markers.push(marker(Point { id: &format!("share-{}", wall.id), at, label, utilisation: Some(ratio), bound: entry.map(|c| c.id.clone()), binding: Some(binding(wall, "planXM", Affine { base: -0.5 * (x1 - x0), k: 1.0 }, "m", Quantise::Round { step: 0.01 })) }));
+        let label = (format!("{}: V = {kn:.1} kN of {rd:.1} kN (direct {:.1} kN), η = {ratio:.2}", wall.label_en, b.direct[i] / 1000.0), format!("{}: V = {} kN von {} kN (direkt {} kN), η = {}", wall.label_de, semio_s_plugin_norm_compliance::german_number(format_args!("{kn:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{rd:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", b.direct[i] / 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{ratio:.2}"))));
+        markers.push(marker(report, Point { id: &format!("share-{}", wall.id), at, label, utilisation: Some(ratio), bound: entry.map(|c| c.id.clone()), binding: across_x.then(|| binding(wall, "planXM", Affine { base: -0.5 * (x1 - x0), k: 1.0 }, "m", Quantise::Round { step: 0.01 })) }));
     }
     table.push(column("Stiffness k", "Steifigkeit k", "N/m", b.stiffness.clone()));
     table.push(column("Direct share", "Direkter Anteil", "N", b.direct.clone()));
     table.push(column("Share V_i", "Anteil V_i", "N", b.shares.clone()));
     table.push(column("Resistance V_Rd,i", "Widerstand V_Rd,i", "N", b.resistances.clone()));
-    series.push(Series::Limit { id: "centre".into(), label: loc("Centre of stiffness", "Steifigkeitsmittelpunkt"), axis: AxisRef::X, value: b.centre, style: stroke(Tone::Neutral, 1.0, Dash::Dashed) });
-    series.push(Series::Limit { id: "load-line".into(), label: loc("Load line with accidental eccentricity", "Lastachse mit ungewollter Ausmitte"), axis: AxisRef::X, value: b.centre + b.eccentricity, style: stroke(Tone::Warning, 1.0, Dash::Dotted) });
+    series.push(Series::Limit { id: "centre".into(), label: loc("Centre of stiffness", "Steifigkeitsmittelpunkt"), axis: across, value: b.centre, style: stroke(Tone::Neutral, 1.0, Dash::Dashed) });
+    series.push(Series::Limit { id: "load-line".into(), label: loc("Load line with accidental eccentricity", "Lastachse mit ungewollter Ausmitte"), axis: across, value: b.centre + b.eccentricity, style: stroke(Tone::Warning, 1.0, Dash::Dotted) });
     let pad = 0.1 * (x_hi - x_lo).max(y_hi - y_lo).max(1.0);
     Some(finish(focus, Draft {
         id: "bracing:document".into(),
         title: loc("Bracing layout and in-plane force distribution", "Aussteifungsanordnung und Verteilung der Scheibenkräfte"),
-        description: loc(&format!("Plan of the shear walls: storey shear {:.1} kN distributed {} and the torsion M_t = {:.1} kNm about the centre of stiffness x_c = {:.2} m (eccentricity {:.3} m); wall colour by V_i / V_Rd,i.", case.o("v_ed_n", 0.0) / 1000.0, rule.0, b.torsion / 1000.0, b.centre, b.eccentricity), &format!("Grundriss der Schubwände: Geschossquerkraft {:.1} kN verteilt {} und Torsion M_t = {:.1} kNm um den Steifigkeitsmittelpunkt x_c = {:.2} m (Ausmitte {:.3} m); Wandfarbe nach V_i / V_Rd,i.", case.o("v_ed_n", 0.0) / 1000.0, rule.1, b.torsion / 1000.0, b.centre, b.eccentricity)),
+        description: loc(&format!("Plan of the shear walls: storey shear {:.1} kN distributed {} and the torsion M_t = {:.1} kNm about the centre of stiffness {centre_name} = {:.2} m (eccentricity {:.3} m); wall colour by V_i / V_Rd,i.", storey_shear / 1000.0, rule.0, b.torsion / 1000.0, b.centre, b.eccentricity), &format!("Grundriss der Schubwände: Geschossquerkraft {} kN verteilt {} und Torsion M_t = {} kNm um den Steifigkeitsmittelpunkt {centre_name} = {} m (Ausmitte {} m); Wandfarbe nach V_i / V_Rd,i.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", storey_shear / 1000.0)), rule.1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", b.torsion / 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.centre)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", b.eccentricity)))),
         axes: vec![axis("Plan x", "Grundriss x", QuantityKind::Length, "m", (x_lo - pad, x_hi + pad)), axis("Plan y", "Grundriss y", QuantityKind::Length, "m", (y_lo - pad, y_hi + pad))],
         series,
         markers,
-        notes: vec![DiagramNote { id: "torsion".into(), at: Vec2::new(b.centre, 0.5 * (y_lo + y_hi)), text: loc(&format!("M_t = V·e = {:.1} kNm", b.torsion / 1000.0), &format!("M_t = V·e = {:.1} kNm", b.torsion / 1000.0)), tone: Tone::Neutral }],
+        notes: vec![DiagramNote { id: "torsion".into(), at: if across_x { Vec2::new(b.centre, 0.5 * (y_lo + y_hi)) } else { Vec2::new(0.5 * (x_lo + x_hi), b.centre) }, text: loc(&format!("M_t = V·e = {:.1} kNm", b.torsion / 1000.0), &format!("M_t = V·e = {} kNm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", b.torsion / 1000.0)))), tone: Tone::Neutral }],
         table,
     }))
 }
@@ -482,7 +495,7 @@ fn chase_table(document: &En1996Snapshot, wall: &MasonryWall, report: &CheckRepo
             let depth = c.depth_m * 1000.0;
             let label = (format!("{} {}: d = {depth:.0} mm in t = {t:.0} mm (remaining {:.0} mm)", m::kind_words(c.kind).0, c.id, t - depth), format!("{} {}: d = {depth:.0} mm bei t = {t:.0} mm (Rest {:.0} mm)", m::kind_words(c.kind).1, c.id, t - depth));
             let drag = FieldBinding { path: format!("chases[id={}].depthM", c.id), map: Affine { base: 0.0, k: 0.001 }, unit: "m".into(), quantise: Some(Quantise::Round { step: 0.005 }) };
-            marker(Point { id: &format!("chase-{}", c.id), at: (depth, t), label, utilisation: find(report, &check).map(|r| r.utilization), bound: known(report, &check), binding: Some(drag) })
+            marker(report, Point { id: &format!("chase-{}", c.id), at: (depth, t), label, utilisation: find(report, &check).map(|r| r.utilization), bound: known(report, &check), binding: Some(drag) })
         })
         .collect();
     Some(finish(wall, Draft {
@@ -526,9 +539,9 @@ fn movement_joints(document: &En1996Snapshot, wall: &MasonryWall, report: &Check
         .enumerate()
         .map(|(index, j)| {
             let at = (edges[index + 1], widths[index].max(widths[index + 1]));
-            let label = (format!("Joint {} at x = {:.2} m", j.id, j.position_m), format!("Dehnfuge {} bei x = {:.2} m", j.id, j.position_m));
+            let label = (format!("Joint {} at x = {:.2} m", j.id, j.position_m), format!("Dehnfuge {} bei x = {} m", j.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", j.position_m))));
             let drag = FieldBinding { path: format!("movementJoints[id={}].positionM", j.id), map: Affine::IDENTITY, unit: "m".into(), quantise: Some(Quantise::Round { step: 0.01 }) };
-            marker(Point { id: &format!("joint-{}", j.id), at, label, utilisation: find(report, &check).map(|r| r.utilization), bound: known(report, &check), binding: Some(drag) })
+            marker(report, Point { id: &format!("joint-{}", j.id), at, label, utilisation: find(report, &check).map(|r| r.utilization), bound: known(report, &check), binding: Some(drag) })
         })
         .collect();
     let y_max = widths.iter().copied().fold(limit, f64::max) * 1.1;
@@ -551,11 +564,11 @@ fn bearing_enhancement(wall: &MasonryWall, report: &CheckReport) -> Vec<Diagram2
     for lc in &wall.load_cases {
         for c in &lc.concentrated {
             let (ab, a_ef, beta) = profile::bearing_terms(wall, c);
-            let at = c.distance_a1_m.max(0.0) / h.max(1e-9);
+            let at = m::end_distance_m(wall, c) / h.max(1e-9);
             let x_max = (1.2 * at).max(2.0);
             let ratios: Vec<f64> = curves::sample(|x| x, 0.0, x_max, SAMPLES).iter().map(|q| q[0]).collect();
-            let own: Vec<f64> = ratios.iter().map(|x| m::concentrated_beta(x * h, h, ab, a_ef)).collect();
-            let upper: Vec<f64> = ratios.iter().map(|x| m::concentrated_beta(x * h, h, 0.0, a_ef)).collect();
+            let own: Vec<f64> = ratios.iter().map(|x| m::concentrated_beta(wall.unit_group, x * h, h, ab, a_ef)).collect();
+            let upper: Vec<f64> = ratios.iter().map(|x| m::concentrated_beta(wall.unit_group, x * h, h, 0.0, a_ef)).collect();
             let check = format!("en1996.6.1.3.concentrated.{}.{}.{}", wall.id, lc.id, c.id);
             let line = |values: &[f64]| ratios.iter().zip(values).map(|(x, y)| Vec2::new(*x, *y)).collect::<Vec<_>>();
             let y_max = upper.iter().copied().fold(beta, f64::max) * 1.05;
@@ -569,7 +582,7 @@ fn bearing_enhancement(wall: &MasonryWall, report: &CheckReport) -> Vec<Diagram2
                     Series::Polyline { id: "beta-envelope".into(), label: loc("Envelope for A_b → 0", "Hüllkurve für A_b → 0"), points: line(&upper), style: stroke(Tone::Warning, 1.5, Dash::Dashed) },
                     Series::Limit { id: "beta-one".into(), label: loc("No enhancement β = 1", "Keine Erhöhung β = 1"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) },
                 ],
-                markers: vec![marker(Point { id: "load", at: (at.min(x_max), beta), label: (format!("a1/H = {at:.2}, β = {beta:.3} (A_b/A_ef = {:.2})", ab / a_ef.max(1e-9)), format!("a1/H = {at:.2}, β = {beta:.3} (A_b/A_ef = {:.2})", ab / a_ef.max(1e-9))), utilisation: find(report, &check).map(|r| r.utilization), bound: known(report, &check), binding: Some(FieldBinding { path: format!("walls[id={}].loadCases[id={}].concentrated[id={}].distanceA1M", wall.id, lc.id, c.id), map: Affine { base: 0.0, k: h }, unit: "m".into(), quantise: Some(Quantise::Round { step: 0.05 }) }) })],
+                markers: vec![marker(report, Point { id: "load", at: (at.min(x_max), beta), label: (format!("a1/H = {at:.2}, β = {beta:.3} (A_b/A_ef = {:.2})", ab / a_ef.max(1e-9)), format!("a1/H = {}, β = {} (A_b/A_ef = {})", semio_s_plugin_norm_compliance::german_number(format_args!("{at:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{beta:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", ab / a_ef.max(1e-9))))), utilisation: find(report, &check).map(|r| r.utilization), bound: known(report, &check), binding: Some(FieldBinding { path: format!("walls[id={}].loadCases[id={}].concentrated[id={}].distanceA1M", wall.id, lc.id, c.id), map: Affine { base: 0.0, k: h }, unit: "m".into(), quantise: Some(Quantise::Round { step: 0.05 }) }) })],
                 notes: Vec::new(),
                 table: vec![column("Distance a1 / H", "Abstand a1 / H", "1", ratios.clone()), column("β at the loaded area", "β bei der belasteten Fläche", "1", own), column("Envelope for A_b → 0", "Hüllkurve für A_b → 0", "1", upper)],
             }));
@@ -578,44 +591,48 @@ fn bearing_enhancement(wall: &MasonryWall, report: &CheckReport) -> Vec<Diagram2
     out
 }
 
-/// 📊️ The outcome diagram of a wall: one bar per check owned by the wall or one of its sub-entities whose family no dedicated diagram draws, at its utilisation against the limit line at 1, coloured by the shared utilisation ramp; each bar has a marker that carries its check.
+/// 📊️ The outcome diagram of a wall: one bar per compared or open check owned by the wall or one of its sub-entities whose family no dedicated diagram draws, at its utilisation against the limit line at 1, coloured by the verdict of the check; each bar has a marker that carries its check.
 fn outcomes(document: &En1996Snapshot, wall: &MasonryWall, report: &CheckReport) -> Option<Diagram2d> {
     let checks: Vec<&CheckResult> = report
         .checks
         .iter()
-        .filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && !is_document_check(&c.id) && !is_drawn_family(&c.id))
+        .filter(|c| c.utilization.is_finite() && !matches!(c.status, norm::CheckStatus::NotApplicable | norm::CheckStatus::Info) && !is_document_check(&c.id) && !is_drawn_family(&c.id))
         .filter(|c| owner_entity(document, c).is_some_and(|owner| base_id(&owner) == wall.id))
         .collect();
     if checks.is_empty() {
         return None;
     }
     let worst = checks.iter().map(|c| c.utilization).fold(0.0, f64::max);
+    let worst_text = compared_text(checks.iter().copied(), worst, |u| format!("{u:.2}"));
     let mut series: Vec<Series> = checks
         .iter()
         .enumerate()
         .map(|(i, c)| {
-            let tone = utilisation_tone(c.utilization);
+            let tone = scene::verdict_tone(c.status, c.utilization);
             let x = (i as f64 + 0.6, i as f64 + 1.4);
             Series::Polygon { id: format!("outcome-{}", i + 1), label: loc(&c.title.en, &c.title.de), ring: vec![Vec2::new(x.0, 0.0), Vec2::new(x.1, 0.0), Vec2::new(x.1, c.utilization), Vec2::new(x.0, c.utilization)], fill: Fill { tone, opacity: 0.55 }, hatch: (tone == Tone::Error).then_some(Hatch::Diagonal) }
         })
         .collect();
     series.push(Series::Limit { id: "limit".into(), label: loc("Limit of the check (utilisation 1)", "Grenze des Nachweises (Ausnutzung 1)"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
-    let markers = checks.iter().enumerate().map(|(i, c)| marker(Point { id: &format!("check-{}", i + 1), at: (i as f64 + 1.0, c.utilization), label: (format!("{}: utilisation {:.2}", c.title.en, c.utilization), format!("{}: Ausnutzung {:.2}", c.title.de, c.utilization)), utilisation: Some(c.utilization), bound: Some(c.id.clone()), binding: None })).collect();
+    let markers = checks.iter().enumerate().map(|(i, c)| {
+        let (en, de) = ratio_words(c);
+        marker(report, Point { id: &format!("check-{}", i + 1), at: (i as f64 + 1.0, c.utilization), label: (format!("{}: {en}", c.title.en), format!("{}: {de}", c.title.de)), utilisation: Some(c.utilization), bound: Some(c.id.clone()), binding: None })
+    }).collect();
     Some(finish(wall, Draft {
         id: format!("check-outcomes:{}", wall.id),
-        title: loc(&format!("Check outcomes – {}, worst utilisation {worst:.2}", wall.label_en), &format!("Nachweisergebnisse – {}, größte Ausnutzung {worst:.2}", wall.label_de)),
+        title: loc(&format!("Check outcomes – {}, worst utilisation {worst_text}", wall.label_en), &format!("Nachweisergebnisse – {}, größte Ausnutzung {}", wall.label_de, semio_s_plugin_norm_compliance::german_number(&worst_text))),
         description: loc("Utilisation of every check of this wall and its members whose family has no dedicated diagram, as bars in check order against the limit at 1; the legend names each check.", "Ausnutzung jedes Nachweises dieser Wand und ihrer Bauteile, dessen Familie kein eigenes Diagramm hat, als Balken in Nachweisreihenfolge gegen die Grenze 1; die Legende nennt jeden Nachweis."),
         axes: vec![axis("Check", "Nachweis", QuantityKind::Dimensionless, "1", (0.0, checks.len() as f64 + 1.0)), axis("Utilisation", "Ausnutzung", QuantityKind::Dimensionless, "1", (0.0, worst.max(1.0) * 1.1))],
         series,
         markers,
         notes: Vec::new(),
-        table: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization).collect())],
+        table: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization).collect())].into_iter().chain(compared_column(checks.iter().map(|c| c.rated_utilisation().is_some()))).collect(),
     }))
 }
 
 /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that wall (derived scene ids resolve to their wall).
 pub fn diagrams(document: &En1996Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1996, document.annex))
+    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(&kit::drawable(document), report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1996, document.annex))
 }
 
 fn diagrams_unbased(document: &En1996Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {

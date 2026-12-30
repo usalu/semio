@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "new-local",
+      "change": "new",
+      "expect": "create"
+    },
+    {
+      "id": "reuse-issued",
+      "change": "reuse",
+      "expect": "reuse"
+    },
+    {
+      "id": "foreign-actor",
+      "change": "foreign-actor",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-document",
+      "change": "foreign-document",
+      "expect": "refuse"
+    },
+    {
+      "id": "stale-generation",
+      "change": "stale-generation",
+      "expect": "refuse"
+    },
+    {
+      "id": "stale-revision",
+      "change": "stale-revision",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-lease",
+      "change": "foreign-lease",
+      "expect": "refuse"
+    },
+    {
+      "id": "external-person-forged-marker",
+      "change": "external-marker",
+      "expect": "create"
+    },
+    {
+      "id": "generated-id-collision",
+      "change": "id-collision",
+      "expect": "refuse"
+    },
+    {
+      "id": "duplicate-person-id",
+      "change": "duplicate-person",
+      "expect": "refuse"
+    },
+    {
+      "id": "changed-issued-person",
+      "change": "changed-person",
+      "expect": "refuse"
+    },
+    {
+      "id": "no-issued-actor",
+      "change": "no-actor",
+      "expect": "refuse"
+    },
+    {
+      "id": "denied-funding",
+      "change": "denied",
+      "expect": "wait"
+    },
+    {
+      "id": "cancelled",
+      "change": "cancelled",
+      "expect": "refuse"
+    }
+  ]
+}

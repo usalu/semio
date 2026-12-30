@@ -1,6 +1,6 @@
 //! 🧭️ The table of the `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the EN1992 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, MoveItemRule, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
+use semio_s_plugin_norm_app_surface_live_core::{IdRemoval, InsertItemRule, MoveItemRule, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
 
 /// 📚 Every path a En1992 editor edit resolves, one rule per kind that sets, inserts or removes through it.
 pub const EDIT_RULES: NormEditRules = NormEditRules {

@@ -1,0 +1,2579 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🏷️mounted-owner-state/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🏷️mounted-owner-state/🦀️.rs
+@@ -24,6 +24,7 @@
+     pub(super) lists: [Vec<String>; 2],
+     pub(super) dictionaries: [semio_framework_artifact_flow_flow::neural::Dictionary; 2],
+     pub(super) dynamic: [Option<semio_framework_value::DslValue>; 2],
++    pub(super) file: Option<semio_framework_artifact_flow_flow::BlobReference>,
+ }
+ 
+ #[derive(Default)]
+@@ -67,6 +68,7 @@
+     Camera(semio_framework_artifact_flow_flow::CameraJson),
+     Layout { key: String, value: semio_framework_artifact_flow_flow::WidgetLayout },
+     Widget(Generation2dMountedWidgetOwner),
++    ContentFile { parent: usize, value: semio_framework_artifact_flow_flow::BlobReference },
+     NeuralValue { owner: Generation2dMountedNeuralOwner, value: Option<semio_framework_artifact_flow_flow::neural::Value> },
+     Structural,
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🔌️owner-pack-protocol/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🔌️owner-pack-protocol/🦀️.rs
+@@ -110,6 +110,12 @@
+                 }
+                 _ => return Err("generation2d-mounted.integer-owner"),
+             },
++            Token::Unsigned { role: Role::Integer | Role::Unsigned, value } if matches!(self.stack.last(), Some(Generation2dMountedContainerOwner::Record { owner: Generation2dMountedRecordOwner::ContentFile { .. }, field: Some(1), .. })) => {
++                if let Some(Generation2dMountedContainerOwner::Record { owner: Generation2dMountedRecordOwner::ContentFile { value: file, .. }, field, .. }) = self.stack.last_mut() {
++                    file.byte_size = value;
++                    *field = None;
++                }
++            }
+             Token::Unsigned { role: Role::Integer | Role::Unsigned | Role::Enum, value } if self.json_destination.is_some() => self.assign_json(semio_framework_value::DslValue::uint(value))?,
+             Token::Unsigned { role: Role::Integer | Role::Unsigned | Role::Enum, value } if self.dsl_destination.is_some() => self.assign_dsl(semio_framework_value::DslValue::uint(value))?,
+             Token::Tag { value: 0x01, .. } if self.dsl_destination.is_some() => self.assign_dsl(semio_framework_value::DslValue::Bool(false))?,
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🔤️owner-string-targets/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🔤️owner-string-targets/🦀️.rs
+@@ -144,6 +144,14 @@
+                 }
+             }
+             Generation2dMountedStringTarget::Record(index, field) => match self.stack.get_mut(index) {
++                Some(Generation2dMountedContainerOwner::Record { owner: Generation2dMountedRecordOwner::ContentFile { value, .. }, field: active, .. }) if matches!(field, 0 | 2) => {
++                    if field == 0 {
++                        value.root = owner.value;
++                    } else {
++                        value.media_type = owner.value;
++                    }
++                    *active = None;
++                }
+                 Some(Generation2dMountedContainerOwner::Record { owner: Generation2dMountedRecordOwner::Widget(widget), field: active, .. }) => {
+                     *widget.strings.get_mut(field as usize).ok_or("generation2d-mounted.widget-string-field")? = owner.value;
+                     *active = None;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🗃️owner-containers-and-widgets/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🗃️owner-containers-and-widgets/🦀️.rs
+@@ -98,6 +98,7 @@
+             "input-slider" => semio_framework_artifact_flow_flow::Widget::InputSlider { id, label: second, value, min, max, step },
+             "input-note" => semio_framework_artifact_flow_flow::Widget::InputNote { id, text: second },
+             "input-image" => semio_framework_artifact_flow_flow::Widget::InputImage { id, src: second },
++            "input-content" => semio_framework_artifact_flow_flow::Widget::InputContent { id, file: owner.file.ok_or("generation2d-mounted.content-file")?, name: third },
+             "variable" => semio_framework_artifact_flow_flow::Widget::Variable { id, name: second, schema: third },
+             "output-preview" => {
+                 let mut expanded = semio_framework_artifact_flow_flow::OrderedSet::new();
+@@ -133,6 +134,13 @@
+                     *field = None;
+                 }
+             }
++            Generation2dMountedContainerOwner::Record { owner: Generation2dMountedRecordOwner::ContentFile { parent, value }, field: None, .. } => match self.stack.get_mut(parent) {
++                Some(Generation2dMountedContainerOwner::Record { owner: Generation2dMountedRecordOwner::Widget(widget), field, .. }) => {
++                    widget.file = Some(value);
++                    *field = None;
++                }
++                _ => return Err("generation2d-mounted.content-file-owner"),
++            },
+             Generation2dMountedContainerOwner::Record { root_field: Some(2), owner: Generation2dMountedRecordOwner::Widget(widget), field: None, .. } => {
+                 self.candidate.as_mut().ok_or("generation2d-mounted.snapshot-owner")?.host_snapshot.widgets.push(Self::finish_widget(widget)?);
+             }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧮️owner-values-and-dictionaries/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧮️owner-values-and-dictionaries/🦀️.rs
+@@ -192,6 +192,11 @@
+                 return self.push(Generation2dMountedContainerOwner::Record { root_field, field: None, seen: 0, owner: Generation2dMountedRecordOwner::NeuralValue { owner, value: None } });
+             }
+         }
++        if let Some(parent) = self.stack.len().checked_sub(1) {
++            if matches!(self.stack.get(parent), Some(Generation2dMountedContainerOwner::Record { owner: Generation2dMountedRecordOwner::Widget(widget), field: Some(1), .. }) if widget.keyword == "input-content") {
++                return self.push(Generation2dMountedContainerOwner::Record { root_field, field: None, seen: 0, owner: Generation2dMountedRecordOwner::ContentFile { parent, value: Default::default() } });
++            }
++        }
+         let owner = if self.stack.is_empty() {
+             Generation2dMountedRecordOwner::Root
+         } else if root_field == Some(1) {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+@@ -5,12 +5,13 @@
+ import type{SqliteDatabase}from"@semio-tech/framework/io/sqlite-snapshot";
+ export const GENERATION2D_SQLITE_SCHEMA=`CREATE TABLE generation_document (id INTEGER PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES generation_host(id), selected_generation_id TEXT, preview_text TEXT);
+ CREATE TABLE generation_host (id INTEGER PRIMARY KEY, schema_id TEXT NOT NULL, camera_x REAL, camera_y REAL, camera_zoom REAL, camera_x_bits INTEGER NOT NULL, camera_x_class TEXT NOT NULL, camera_y_bits INTEGER NOT NULL, camera_y_class TEXT NOT NULL, camera_zoom_bits INTEGER NOT NULL, camera_zoom_class TEXT NOT NULL);
+-CREATE TABLE generation_widget (id INTEGER PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES generation_host(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN('neuron','input_slider','input_note','input_image','variable','output_preview','output_action','output_export','cluster')));
++CREATE TABLE generation_widget (id INTEGER PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES generation_host(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN('neuron','input_slider','input_note','input_image','input_content','variable','output_preview','output_action','output_export','cluster')));
+ CREATE TABLE generation_neuron_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), neuron_kind TEXT NOT NULL, parameters_id INTEGER NOT NULL REFERENCES generation_neural_dictionary(id), preview INTEGER NOT NULL CHECK(preview IN(0,1)));
+ CREATE TABLE generation_widget_port (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES generation_neuron_widget(id), direction TEXT NOT NULL CHECK(direction IN('input','output')), ordinal INTEGER NOT NULL CHECK(ordinal>=0), name TEXT NOT NULL);
+ CREATE TABLE generation_slider_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), label TEXT NOT NULL, value REAL, minimum REAL, maximum REAL, step REAL, value_bits INTEGER NOT NULL, value_class TEXT NOT NULL, minimum_bits INTEGER NOT NULL, minimum_class TEXT NOT NULL, maximum_bits INTEGER NOT NULL, maximum_class TEXT NOT NULL, step_bits INTEGER NOT NULL, step_class TEXT NOT NULL);
+ CREATE TABLE generation_note_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), text TEXT NOT NULL);
+ CREATE TABLE generation_image_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), source TEXT NOT NULL);
++CREATE TABLE generation_content_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), root TEXT NOT NULL, byte_size TEXT NOT NULL, media_type TEXT NOT NULL, name TEXT NOT NULL);
+ CREATE TABLE generation_variable_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), name TEXT NOT NULL, schema_id TEXT NOT NULL);
+ CREATE TABLE generation_preview_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), preview_id INTEGER NOT NULL REFERENCES generation_neural_dictionary(id));
+ CREATE TABLE generation_widget_expanded (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES generation_preview_widget(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), path TEXT NOT NULL);
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql
+@@ -23,7 +23,7 @@
+ }
+ scalar JSON
+ """🎛️ One flow widget, discriminated by `kind`."""
+-union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
++union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | InputContentWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
+ type NeuronWidget {
+   kind: String!
+   id: String!
+@@ -47,6 +47,17 @@
+   id: String!
+   text: String!
+ }
++type BlobReference {
++  root: String!
++  byteSize: Int!
++  mediaType: String!
++}
++type InputContentWidget {
++  kind: String!
++  id: String!
++  file: BlobReference!
++  name: String!
++}
+ type InputImageWidget {
+   kind: String!
+   id: String!
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto
+@@ -39,6 +39,7 @@
+     OutputActionWidget output_action = 7;
+     OutputExportWidget output_export = 8;
+     ClusterWidget cluster = 9;
++    InputContentWidget input_content = 10;
+   }
+ }
+ message NeuronWidget {
+@@ -61,6 +62,16 @@
+   string id = 1;
+   string text = 2;
+ }
++message BlobReference {
++  string root = 1;
++  uint64 byte_size = 2;
++  string media_type = 3;
++}
++message InputContentWidget {
++  string id = 1;
++  BlobReference file = 2;
++  string name = 3;
++}
+ message InputImageWidget {
+   string id = 1;
+   string src = 2;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql
+@@ -23,7 +23,7 @@
+ }
+ scalar JSON
+ """🎛️ One flow widget, discriminated by `kind`."""
+-union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
++union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | InputContentWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
+ type NeuronWidget {
+   kind: String!
+   id: String!
+@@ -47,6 +47,17 @@
+   id: String!
+   text: String!
+ }
++type BlobReference {
++  root: String!
++  byteSize: Int!
++  mediaType: String!
++}
++type InputContentWidget {
++  kind: String!
++  id: String!
++  file: BlobReference!
++  name: String!
++}
+ type InputImageWidget {
+   kind: String!
+   id: String!
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+@@ -395,6 +395,130 @@
+             "label": {
+               "en": "Note input",
+               "de": "Notizeingabe"
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "id",
++            "file",
++            "name"
++          ],
++          "properties": {
++            "kind": {
++              "const": "inputContent",
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "discriminator",
++                "label": {
++                  "en": "Kind",
++                  "de": "Art"
++                }
++              }
++            },
++            "id": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "ID",
++                  "de": "ID"
++                },
++                "description": {
++                  "en": "Unique widget id in this graph.",
++                  "de": "Eindeutige Baustein-ID in diesem Graphen."
++                },
++                "group": "identity",
++                "order": 10
++              }
++            },
++            "file": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "root",
++                "byteSize",
++                "mediaType"
++              ],
++              "properties": {
++                "root": {
++                  "type": "string",
++                  "pattern": "^[0-9a-f]{64}$",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Content address",
++                      "de": "Inhaltsadresse"
++                    }
++                  }
++                },
++                "byteSize": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "maximum": 536870912,
++                  "x-semio-ui": {
++                    "widget": "number",
++                    "role": "value",
++                    "label": {
++                      "en": "Size in bytes",
++                      "de": "Größe in Bytes"
++                    }
++                  }
++                },
++                "mediaType": {
++                  "type": "string",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Media type",
++                      "de": "Medientyp"
++                    }
++                  }
++                }
++              },
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "value",
++                "label": {
++                  "en": "Stored file",
++                  "de": "Gespeicherte Datei"
++                },
++                "description": {
++                  "en": "Content address, size and media type of the imported file.",
++                  "de": "Inhaltsadresse, Größe und Medientyp der importierten Datei."
++                },
++                "group": "source",
++                "order": 20
++              }
++            },
++            "name": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "File name",
++                  "de": "Dateiname"
++                },
++                "description": {
++                  "en": "Name of the imported file.",
++                  "de": "Name der importierten Datei."
++                },
++                "group": "source",
++                "order": 30
++              }
++            }
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "File input",
++              "de": "Dateieingabe"
+             }
+           }
+         },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql
+@@ -55,7 +55,7 @@
+ }
+ scalar JSON
+ """🎛️ One flow widget, discriminated by `kind`."""
+-union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
++union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | InputContentWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
+ type NeuronWidget {
+   kind: String!
+   id: String!
+@@ -79,6 +79,17 @@
+   id: String!
+   text: String!
+ }
++type BlobReference {
++  root: String!
++  byteSize: Int!
++  mediaType: String!
++}
++type InputContentWidget {
++  kind: String!
++  id: String!
++  file: BlobReference!
++  name: String!
++}
+ type InputImageWidget {
+   kind: String!
+   id: String!
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto
+@@ -161,6 +161,7 @@
+     OutputActionWidget output_action = 7;
+     OutputExportWidget output_export = 8;
+     ClusterWidget cluster = 9;
++    InputContentWidget input_content = 10;
+   }
+ }
+ message NeuronWidget {
+@@ -183,6 +184,16 @@
+   string id = 1;
+   string text = 2;
+ }
++message BlobReference {
++  string root = 1;
++  uint64 byte_size = 2;
++  string media_type = 3;
++}
++message InputContentWidget {
++  string id = 1;
++  BlobReference file = 2;
++  string name = 3;
++}
+ message InputImageWidget {
+   string id = 1;
+   string src = 2;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
+@@ -40,6 +40,7 @@
+     OutputActionWidget output_action = 7;
+     OutputExportWidget output_export = 8;
+     ClusterWidget cluster = 9;
++    InputContentWidget input_content = 10;
+   }
+ }
+ message NeuronWidget {
+@@ -62,6 +63,16 @@
+   string id = 1;
+   string text = 2;
+ }
++message BlobReference {
++  string root = 1;
++  uint64 byte_size = 2;
++  string media_type = 3;
++}
++message InputContentWidget {
++  string id = 1;
++  BlobReference file = 2;
++  string name = 3;
++}
+ message InputImageWidget {
+   string id = 1;
+   string src = 2;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-widget/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-widget/🧬️schema/🔣️.json
+@@ -351,6 +351,130 @@
+             "label": {
+               "en": "Note input",
+               "de": "Notizeingabe"
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "id",
++            "file",
++            "name"
++          ],
++          "properties": {
++            "kind": {
++              "const": "inputContent",
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "discriminator",
++                "label": {
++                  "en": "Kind",
++                  "de": "Art"
++                }
++              }
++            },
++            "id": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "ID",
++                  "de": "ID"
++                },
++                "description": {
++                  "en": "Unique widget id in this graph.",
++                  "de": "Eindeutige Baustein-ID in diesem Graphen."
++                },
++                "group": "identity",
++                "order": 10
++              }
++            },
++            "file": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "root",
++                "byteSize",
++                "mediaType"
++              ],
++              "properties": {
++                "root": {
++                  "type": "string",
++                  "pattern": "^[0-9a-f]{64}$",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Content address",
++                      "de": "Inhaltsadresse"
++                    }
++                  }
++                },
++                "byteSize": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "maximum": 536870912,
++                  "x-semio-ui": {
++                    "widget": "number",
++                    "role": "value",
++                    "label": {
++                      "en": "Size in bytes",
++                      "de": "Größe in Bytes"
++                    }
++                  }
++                },
++                "mediaType": {
++                  "type": "string",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Media type",
++                      "de": "Medientyp"
++                    }
++                  }
++                }
++              },
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "value",
++                "label": {
++                  "en": "Stored file",
++                  "de": "Gespeicherte Datei"
++                },
++                "description": {
++                  "en": "Content address, size and media type of the imported file.",
++                  "de": "Inhaltsadresse, Größe und Medientyp der importierten Datei."
++                },
++                "group": "source",
++                "order": 20
++              }
++            },
++            "name": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "File name",
++                  "de": "Dateiname"
++                },
++                "description": {
++                  "en": "Name of the imported file.",
++                  "de": "Name der importierten Datei."
++                },
++                "group": "source",
++                "order": 30
++              }
++            }
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "File input",
++              "de": "Dateieingabe"
+             }
+           }
+         },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-widget/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔁️replace-widget/🧬️schema/🔣️.json
+@@ -330,6 +330,130 @@
+             "label": {
+               "en": "Note input",
+               "de": "Notizeingabe"
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "id",
++            "file",
++            "name"
++          ],
++          "properties": {
++            "kind": {
++              "const": "inputContent",
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "discriminator",
++                "label": {
++                  "en": "Kind",
++                  "de": "Art"
++                }
++              }
++            },
++            "id": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "ID",
++                  "de": "ID"
++                },
++                "description": {
++                  "en": "Unique widget id in this graph.",
++                  "de": "Eindeutige Baustein-ID in diesem Graphen."
++                },
++                "group": "identity",
++                "order": 10
++              }
++            },
++            "file": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "root",
++                "byteSize",
++                "mediaType"
++              ],
++              "properties": {
++                "root": {
++                  "type": "string",
++                  "pattern": "^[0-9a-f]{64}$",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Content address",
++                      "de": "Inhaltsadresse"
++                    }
++                  }
++                },
++                "byteSize": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "maximum": 536870912,
++                  "x-semio-ui": {
++                    "widget": "number",
++                    "role": "value",
++                    "label": {
++                      "en": "Size in bytes",
++                      "de": "Größe in Bytes"
++                    }
++                  }
++                },
++                "mediaType": {
++                  "type": "string",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Media type",
++                      "de": "Medientyp"
++                    }
++                  }
++                }
++              },
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "value",
++                "label": {
++                  "en": "Stored file",
++                  "de": "Gespeicherte Datei"
++                },
++                "description": {
++                  "en": "Content address, size and media type of the imported file.",
++                  "de": "Inhaltsadresse, Größe und Medientyp der importierten Datei."
++                },
++                "group": "source",
++                "order": 20
++              }
++            },
++            "name": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "File name",
++                  "de": "Dateiname"
++                },
++                "description": {
++                  "en": "Name of the imported file.",
++                  "de": "Name der importierten Datei."
++                },
++                "group": "source",
++                "order": 30
++              }
++            }
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "File input",
++              "de": "Dateieingabe"
+             }
+           }
+         },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕸️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕸️.graphql
+@@ -23,7 +23,7 @@
+ }
+ scalar JSON
+ """🎛️ One flow widget, discriminated by `kind`."""
+-union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
++union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | InputContentWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
+ type NeuronWidget {
+   kind: String!
+   id: String!
+@@ -47,6 +47,17 @@
+   id: String!
+   text: String!
+ }
++type BlobReference {
++  root: String!
++  byteSize: Int!
++  mediaType: String!
++}
++type InputContentWidget {
++  kind: String!
++  id: String!
++  file: BlobReference!
++  name: String!
++}
+ type InputImageWidget {
+   kind: String!
+   id: String!
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+@@ -39,6 +39,7 @@
+     OutputActionWidget output_action = 7;
+     OutputExportWidget output_export = 8;
+     ClusterWidget cluster = 9;
++    InputContentWidget input_content = 10;
+   }
+ }
+ message NeuronWidget {
+@@ -61,6 +62,16 @@
+   string id = 1;
+   string text = 2;
+ }
++message BlobReference {
++  string root = 1;
++  uint64 byte_size = 2;
++  string media_type = 3;
++}
++message InputContentWidget {
++  string id = 1;
++  BlobReference file = 2;
++  string name = 3;
++}
+ message InputImageWidget {
+   string id = 1;
+   string src = 2;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧱️mounted-snapshot-owner-types-and-stepping/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧱️mounted-snapshot-owner-types-and-stepping/🦀️.rs
+@@ -23,6 +23,7 @@
+     pub(super) lists: [Vec<String>; 2],
+     pub(super) dictionaries: [semio_framework_artifact_flow_flow::neural::Dictionary; 2],
+     pub(super) dynamic: [Option<semio_framework_value::DslValue>; 2],
++    pub(super) file: Option<semio_framework_artifact_flow_flow::BlobReference>,
+ }
+ 
+ #[derive(Default)]
+@@ -66,6 +67,7 @@
+     Camera(semio_framework_artifact_flow_flow::CameraJson),
+     Layout { key: String, value: semio_framework_artifact_flow_flow::WidgetLayout },
+     Widget(Generation3dMountedWidgetOwner),
++    ContentFile { parent: usize, value: semio_framework_artifact_flow_flow::BlobReference },
+     NeuralValue { owner: Generation3dMountedNeuralOwner, value: Option<semio_framework_artifact_flow_flow::neural::Value> },
+     Structural,
+ }
+@@ -283,6 +285,14 @@
+                 }
+             }
+             Generation3dMountedStringTarget::Record(index, field) => match self.stack.get_mut(index) {
++                Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::ContentFile { value, .. }, field: active, .. }) if matches!(field, 0 | 2) => {
++                    if field == 0 {
++                        value.root = owner.value;
++                    } else {
++                        value.media_type = owner.value;
++                    }
++                    *active = None;
++                }
+                 Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::Widget(widget), field: active, .. }) => {
+                     *widget.strings.get_mut(field as usize).ok_or("generation3d-mounted.widget-string-field")? = owner.value;
+                     *active = None;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧳️mounted-pack-session/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🧳️mounted-pack-session/🦀️.rs
+@@ -106,6 +106,12 @@
+                 }
+                 _ => return Err("generation3d-mounted.integer-owner"),
+             },
++            Token::Unsigned { role: Role::Integer | Role::Unsigned, value } if matches!(self.stack.last(), Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::ContentFile { .. }, field: Some(1), .. })) => {
++                if let Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::ContentFile { value: file, .. }, field, .. }) = self.stack.last_mut() {
++                    file.byte_size = value;
++                    *field = None;
++                }
++            }
+             Token::Unsigned { role: Role::Integer | Role::Unsigned | Role::Enum, value } if self.json_destination.is_some() => self.assign_json(semio_framework_value::DslValue::uint(value))?,
+             Token::Unsigned { role: Role::Integer | Role::Unsigned | Role::Enum, value } if self.dsl_destination.is_some() => self.assign_dsl(semio_framework_value::DslValue::uint(value))?,
+             Token::Tag { value: 0x01, .. } if self.dsl_destination.is_some() => self.assign_dsl(semio_framework_value::DslValue::Bool(false))?,
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🪢️mounted-snapshot-owner-assignment/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🪢️mounted-snapshot-owner-assignment/🦀️.rs
+@@ -186,6 +186,11 @@
+             if let Some(Generation3dMountedContainerOwner::DictionaryEntry { entries, row, field: Some(1) }) = self.stack.get_mut(table) {
+                 let owner = Generation3dMountedNeuralOwner::EntryRow { entries: *entries, row: *row };
+                 return self.push(Generation3dMountedContainerOwner::Record { root_field, field: None, seen: 0, owner: Generation3dMountedRecordOwner::NeuralValue { owner, value: None } });
++            }
++        }
++        if let Some(parent) = self.stack.len().checked_sub(1) {
++            if matches!(self.stack.get(parent), Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::Widget(widget), field: Some(1), .. }) if widget.keyword == "input-content") {
++                return self.push(Generation3dMountedContainerOwner::Record { root_field, field: None, seen: 0, owner: Generation3dMountedRecordOwner::ContentFile { parent, value: Default::default() } });
+             }
+         }
+         let owner = if self.stack.is_empty() {
+@@ -300,6 +305,7 @@
+             "input-slider" => semio_framework_artifact_flow_flow::Widget::InputSlider { id, label: second, value, min, max, step },
+             "input-note" => semio_framework_artifact_flow_flow::Widget::InputNote { id, text: second },
+             "input-image" => semio_framework_artifact_flow_flow::Widget::InputImage { id, src: second },
++            "input-content" => semio_framework_artifact_flow_flow::Widget::InputContent { id, file: owner.file.ok_or("generation3d-mounted.content-file")?, name: third },
+             "variable" => semio_framework_artifact_flow_flow::Widget::Variable { id, name: second, schema: third },
+             "output-preview" => {
+                 let mut expanded = semio_framework_artifact_flow_flow::OrderedSet::new();
+@@ -335,6 +341,13 @@
+                     *field = None;
+                 }
+             }
++            Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::ContentFile { parent, value }, field: None, .. } => match self.stack.get_mut(parent) {
++                Some(Generation3dMountedContainerOwner::Record { owner: Generation3dMountedRecordOwner::Widget(widget), field, .. }) => {
++                    widget.file = Some(value);
++                    *field = None;
++                }
++                _ => return Err("generation3d-mounted.content-file-owner"),
++            },
+             Generation3dMountedContainerOwner::Record { root_field: Some(2), owner: Generation3dMountedRecordOwner::Widget(widget), field: None, .. } => {
+                 self.candidate.as_mut().ok_or("generation3d-mounted.snapshot-owner")?.host_snapshot.widgets.push(Self::finish_widget(widget)?);
+             }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+@@ -5,12 +5,13 @@
+ import type{SqliteDatabase}from"@semio-tech/framework/io/sqlite-snapshot";
+ export const GENERATION3D_SQLITE_SCHEMA=`CREATE TABLE generation_document (id INTEGER PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES generation_host(id), selected_generation_id TEXT, preview_text TEXT);
+ CREATE TABLE generation_host (id INTEGER PRIMARY KEY, schema_id TEXT NOT NULL, camera_x REAL, camera_y REAL, camera_zoom REAL, camera_x_bits INTEGER NOT NULL, camera_x_class TEXT NOT NULL, camera_y_bits INTEGER NOT NULL, camera_y_class TEXT NOT NULL, camera_zoom_bits INTEGER NOT NULL, camera_zoom_class TEXT NOT NULL);
+-CREATE TABLE generation_widget (id INTEGER PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES generation_host(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN('neuron','input_slider','input_note','input_image','variable','output_preview','output_action','output_export','cluster')));
++CREATE TABLE generation_widget (id INTEGER PRIMARY KEY, host_id INTEGER NOT NULL REFERENCES generation_host(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), authored_id TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN('neuron','input_slider','input_note','input_image','input_content','variable','output_preview','output_action','output_export','cluster')));
+ CREATE TABLE generation_neuron_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), neuron_kind TEXT NOT NULL, parameters_id INTEGER NOT NULL REFERENCES generation_neural_dictionary(id), preview INTEGER NOT NULL CHECK(preview IN(0,1)));
+ CREATE TABLE generation_widget_port (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES generation_neuron_widget(id), direction TEXT NOT NULL CHECK(direction IN('input','output')), ordinal INTEGER NOT NULL CHECK(ordinal>=0), name TEXT NOT NULL);
+ CREATE TABLE generation_slider_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), label TEXT NOT NULL, value REAL, minimum REAL, maximum REAL, step REAL, value_bits INTEGER NOT NULL, value_class TEXT NOT NULL, minimum_bits INTEGER NOT NULL, minimum_class TEXT NOT NULL, maximum_bits INTEGER NOT NULL, maximum_class TEXT NOT NULL, step_bits INTEGER NOT NULL, step_class TEXT NOT NULL);
+ CREATE TABLE generation_note_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), text TEXT NOT NULL);
+ CREATE TABLE generation_image_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), source TEXT NOT NULL);
++CREATE TABLE generation_content_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), root TEXT NOT NULL, byte_size TEXT NOT NULL, media_type TEXT NOT NULL, name TEXT NOT NULL);
+ CREATE TABLE generation_variable_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), name TEXT NOT NULL, schema_id TEXT NOT NULL);
+ CREATE TABLE generation_preview_widget (id INTEGER PRIMARY KEY REFERENCES generation_widget(id), preview_id INTEGER NOT NULL REFERENCES generation_neural_dictionary(id));
+ CREATE TABLE generation_widget_expanded (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES generation_preview_widget(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), path TEXT NOT NULL);
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql
+@@ -23,7 +23,7 @@
+ }
+ scalar JSON
+ """🎛️ One flow widget, discriminated by `kind`."""
+-union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
++union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | InputContentWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
+ type NeuronWidget {
+   kind: String!
+   id: String!
+@@ -47,6 +47,17 @@
+   id: String!
+   text: String!
+ }
++type BlobReference {
++  root: String!
++  byteSize: Int!
++  mediaType: String!
++}
++type InputContentWidget {
++  kind: String!
++  id: String!
++  file: BlobReference!
++  name: String!
++}
+ type InputImageWidget {
+   kind: String!
+   id: String!
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto
+@@ -39,6 +39,7 @@
+     OutputActionWidget output_action = 7;
+     OutputExportWidget output_export = 8;
+     ClusterWidget cluster = 9;
++    InputContentWidget input_content = 10;
+   }
+ }
+ message NeuronWidget {
+@@ -61,6 +62,16 @@
+   string id = 1;
+   string text = 2;
+ }
++message BlobReference {
++  string root = 1;
++  uint64 byte_size = 2;
++  string media_type = 3;
++}
++message InputContentWidget {
++  string id = 1;
++  BlobReference file = 2;
++  string name = 3;
++}
+ message InputImageWidget {
+   string id = 1;
+   string src = 2;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql
+@@ -23,7 +23,7 @@
+ }
+ scalar JSON
+ """🎛️ One flow widget, discriminated by `kind`."""
+-union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
++union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | InputContentWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
+ type NeuronWidget {
+   kind: String!
+   id: String!
+@@ -47,6 +47,17 @@
+   id: String!
+   text: String!
+ }
++type BlobReference {
++  root: String!
++  byteSize: Int!
++  mediaType: String!
++}
++type InputContentWidget {
++  kind: String!
++  id: String!
++  file: BlobReference!
++  name: String!
++}
+ type InputImageWidget {
+   kind: String!
+   id: String!
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+@@ -565,6 +565,130 @@
+             "label": {
+               "en": "Note input",
+               "de": "Notizeingabe"
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "id",
++            "file",
++            "name"
++          ],
++          "properties": {
++            "kind": {
++              "const": "inputContent",
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "discriminator",
++                "label": {
++                  "en": "Kind",
++                  "de": "Art"
++                }
++              }
++            },
++            "id": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "ID",
++                  "de": "ID"
++                },
++                "description": {
++                  "en": "Unique widget id in this graph.",
++                  "de": "Eindeutige Baustein-ID in diesem Graphen."
++                },
++                "group": "identity",
++                "order": 10
++              }
++            },
++            "file": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "root",
++                "byteSize",
++                "mediaType"
++              ],
++              "properties": {
++                "root": {
++                  "type": "string",
++                  "pattern": "^[0-9a-f]{64}$",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Content address",
++                      "de": "Inhaltsadresse"
++                    }
++                  }
++                },
++                "byteSize": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "maximum": 536870912,
++                  "x-semio-ui": {
++                    "widget": "number",
++                    "role": "value",
++                    "label": {
++                      "en": "Size in bytes",
++                      "de": "Größe in Bytes"
++                    }
++                  }
++                },
++                "mediaType": {
++                  "type": "string",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Media type",
++                      "de": "Medientyp"
++                    }
++                  }
++                }
++              },
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "value",
++                "label": {
++                  "en": "Stored file",
++                  "de": "Gespeicherte Datei"
++                },
++                "description": {
++                  "en": "Content address, size and media type of the imported file.",
++                  "de": "Inhaltsadresse, Größe und Medientyp der importierten Datei."
++                },
++                "group": "source",
++                "order": 20
++              }
++            },
++            "name": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "File name",
++                  "de": "Dateiname"
++                },
++                "description": {
++                  "en": "Name of the imported file.",
++                  "de": "Name der importierten Datei."
++                },
++                "group": "source",
++                "order": 30
++              }
++            }
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "File input",
++              "de": "Dateieingabe"
+             }
+           }
+         },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql
+@@ -55,7 +55,7 @@
+ }
+ scalar JSON
+ """🎛️ One flow widget, discriminated by `kind`."""
+-union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
++union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | InputContentWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
+ type NeuronWidget {
+   kind: String!
+   id: String!
+@@ -79,6 +79,17 @@
+   id: String!
+   text: String!
+ }
++type BlobReference {
++  root: String!
++  byteSize: Int!
++  mediaType: String!
++}
++type InputContentWidget {
++  kind: String!
++  id: String!
++  file: BlobReference!
++  name: String!
++}
+ type InputImageWidget {
+   kind: String!
+   id: String!
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto
+@@ -161,6 +161,7 @@
+     OutputActionWidget output_action = 7;
+     OutputExportWidget output_export = 8;
+     ClusterWidget cluster = 9;
++    InputContentWidget input_content = 10;
+   }
+ }
+ message NeuronWidget {
+@@ -183,6 +184,16 @@
+   string id = 1;
+   string text = 2;
+ }
++message BlobReference {
++  string root = 1;
++  uint64 byte_size = 2;
++  string media_type = 3;
++}
++message InputContentWidget {
++  string id = 1;
++  BlobReference file = 2;
++  string name = 3;
++}
+ message InputImageWidget {
+   string id = 1;
+   string src = 2;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
+@@ -41,6 +41,7 @@
+     OutputActionWidget output_action = 7;
+     OutputExportWidget output_export = 8;
+     ClusterWidget cluster = 9;
++    InputContentWidget input_content = 10;
+   }
+ }
+ message NeuronWidget {
+@@ -63,6 +64,16 @@
+   string id = 1;
+   string text = 2;
+ }
++message BlobReference {
++  string root = 1;
++  uint64 byte_size = 2;
++  string media_type = 3;
++}
++message InputContentWidget {
++  string id = 1;
++  BlobReference file = 2;
++  string name = 3;
++}
+ message InputImageWidget {
+   string id = 1;
+   string src = 2;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-widget/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🌱️create-widget/🧬️schema/🔣️.json
+@@ -355,6 +355,130 @@
+             "label": {
+               "en": "Note input",
+               "de": "Notizeingabe"
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "id",
++            "file",
++            "name"
++          ],
++          "properties": {
++            "kind": {
++              "const": "inputContent",
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "discriminator",
++                "label": {
++                  "en": "Kind",
++                  "de": "Art"
++                }
++              }
++            },
++            "id": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "ID",
++                  "de": "ID"
++                },
++                "description": {
++                  "en": "Unique widget id in this graph.",
++                  "de": "Eindeutige Baustein-ID in diesem Graphen."
++                },
++                "group": "identity",
++                "order": 10
++              }
++            },
++            "file": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "root",
++                "byteSize",
++                "mediaType"
++              ],
++              "properties": {
++                "root": {
++                  "type": "string",
++                  "pattern": "^[0-9a-f]{64}$",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Content address",
++                      "de": "Inhaltsadresse"
++                    }
++                  }
++                },
++                "byteSize": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "maximum": 536870912,
++                  "x-semio-ui": {
++                    "widget": "number",
++                    "role": "value",
++                    "label": {
++                      "en": "Size in bytes",
++                      "de": "Größe in Bytes"
++                    }
++                  }
++                },
++                "mediaType": {
++                  "type": "string",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Media type",
++                      "de": "Medientyp"
++                    }
++                  }
++                }
++              },
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "value",
++                "label": {
++                  "en": "Stored file",
++                  "de": "Gespeicherte Datei"
++                },
++                "description": {
++                  "en": "Content address, size and media type of the imported file.",
++                  "de": "Inhaltsadresse, Größe und Medientyp der importierten Datei."
++                },
++                "group": "source",
++                "order": 20
++              }
++            },
++            "name": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "File name",
++                  "de": "Dateiname"
++                },
++                "description": {
++                  "en": "Name of the imported file.",
++                  "de": "Name der importierten Datei."
++                },
++                "group": "source",
++                "order": 30
++              }
++            }
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "File input",
++              "de": "Dateieingabe"
+             }
+           }
+         },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕸️.graphql
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕸️.graphql
+@@ -23,7 +23,7 @@
+ }
+ scalar JSON
+ """🎛️ One flow widget, discriminated by `kind`."""
+-union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
++union Widget = NeuronWidget | InputSliderWidget | InputNoteWidget | InputImageWidget | InputContentWidget | VariableWidget | OutputPreviewWidget | OutputActionWidget | OutputExportWidget | ClusterWidget
+ type NeuronWidget {
+   kind: String!
+   id: String!
+@@ -47,6 +47,17 @@
+   id: String!
+   text: String!
+ }
++type BlobReference {
++  root: String!
++  byteSize: Int!
++  mediaType: String!
++}
++type InputContentWidget {
++  kind: String!
++  id: String!
++  file: BlobReference!
++  name: String!
++}
+ type InputImageWidget {
+   kind: String!
+   id: String!
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+@@ -39,6 +39,7 @@
+     OutputActionWidget output_action = 7;
+     OutputExportWidget output_export = 8;
+     ClusterWidget cluster = 9;
++    InputContentWidget input_content = 10;
+   }
+ }
+ message NeuronWidget {
+@@ -61,6 +62,16 @@
+   string id = 1;
+   string text = 2;
+ }
++message BlobReference {
++  string root = 1;
++  uint64 byte_size = 2;
++  string media_type = 3;
++}
++message InputContentWidget {
++  string id = 1;
++  BlobReference file = 2;
++  string name = 3;
++}
+ message InputImageWidget {
+   string id = 1;
+   string src = 2;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🩹update-widget/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🩹update-widget/🧬️schema/🔣️.json
+@@ -334,6 +334,130 @@
+             "label": {
+               "en": "Note input",
+               "de": "Notizeingabe"
++            }
++          }
++        },
++        {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "kind",
++            "id",
++            "file",
++            "name"
++          ],
++          "properties": {
++            "kind": {
++              "const": "inputContent",
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "discriminator",
++                "label": {
++                  "en": "Kind",
++                  "de": "Art"
++                }
++              }
++            },
++            "id": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "ID",
++                  "de": "ID"
++                },
++                "description": {
++                  "en": "Unique widget id in this graph.",
++                  "de": "Eindeutige Baustein-ID in diesem Graphen."
++                },
++                "group": "identity",
++                "order": 10
++              }
++            },
++            "file": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "root",
++                "byteSize",
++                "mediaType"
++              ],
++              "properties": {
++                "root": {
++                  "type": "string",
++                  "pattern": "^[0-9a-f]{64}$",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Content address",
++                      "de": "Inhaltsadresse"
++                    }
++                  }
++                },
++                "byteSize": {
++                  "type": "integer",
++                  "minimum": 1,
++                  "maximum": 536870912,
++                  "x-semio-ui": {
++                    "widget": "number",
++                    "role": "value",
++                    "label": {
++                      "en": "Size in bytes",
++                      "de": "Größe in Bytes"
++                    }
++                  }
++                },
++                "mediaType": {
++                  "type": "string",
++                  "x-semio-ui": {
++                    "widget": "text",
++                    "role": "value",
++                    "label": {
++                      "en": "Media type",
++                      "de": "Medientyp"
++                    }
++                  }
++                }
++              },
++              "x-semio-ui": {
++                "widget": "hidden",
++                "role": "value",
++                "label": {
++                  "en": "Stored file",
++                  "de": "Gespeicherte Datei"
++                },
++                "description": {
++                  "en": "Content address, size and media type of the imported file.",
++                  "de": "Inhaltsadresse, Größe und Medientyp der importierten Datei."
++                },
++                "group": "source",
++                "order": 20
++              }
++            },
++            "name": {
++              "type": "string",
++              "x-semio-ui": {
++                "widget": "text",
++                "role": "value",
++                "label": {
++                  "en": "File name",
++                  "de": "Dateiname"
++                },
++                "description": {
++                  "en": "Name of the imported file.",
++                  "de": "Name der importierten Datei."
++                },
++                "group": "source",
++                "order": 30
++              }
++            }
++          },
++          "x-semio-ui": {
++            "label": {
++              "en": "File input",
++              "de": "Dateieingabe"
+             }
+           }
+         },
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧬️schema/📸️snapshot/🛡️admission/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧬️schema/📸️snapshot/🛡️admission/🟦️.ts
+@@ -12,7 +12,7 @@
+ function integer(v:unknown,unsigned=false):void{if(typeof v!=="bigint"||v<(unsigned?0n:-9223372036854775808n)||v>(unsigned?18446744073709551615n:9223372036854775807n))throw Error("procedural field exceeds native integer width");}
+ /** 🔠️ Native Unicode string ordering for owned maps and sets. */
+ export function compareProceduralText(a:string,b:string):number{for(let i=0,j=0;i<a.length&&j<b.length;){const x=a.codePointAt(i)!,y=b.codePointAt(j)!;if(x!==y)return x-y;i+=x>65535?2:1;j+=y>65535?2:1;}return a.length-b.length;}
+-export function* proceduralValidation(kind:Kind,value:unknown,maxCollection=1000000):Generator<number>{yield 0;const pending:Task[]=[{kind,value}],active=new WeakSet<object>();let units=0;const push=(kind:Kind,value:unknown):void=>{if(pending.length>=1000000)throw Error("procedural row limit");pending.push({kind,value});};const tick=():number=>{if(++units>1000000)throw Error("procedural row limit");return units;};const list=function*(kind:Kind,value:unknown):Generator<number>{const values=array(value);if(values.length>maxCollection)throw Error("procedural row limit");for(const v of values){push(kind,v);if(tick()%256===0)yield units;}};const map=function*(kind:Kind,value:unknown):Generator<number>{const members=object(value);let count=0;for(const key in members)if(Object.prototype.hasOwnProperty.call(members,key)){text(key);if(++count>maxCollection)throw Error("procedural row limit");push(kind,members[key]);if(tick()%256===0)yield units;}};const strings=function*(value:unknown,ordered=false):Generator<number>{const values=array(value);if(values.length>maxCollection)throw Error("procedural row limit");let previous:string|undefined;for(const v of values){text(v);const current=v as string;if(ordered&&previous!==undefined&&compareProceduralText(previous,current)>=0)throw Error("procedural expanded set must be sorted unique paths");previous=current;if(tick()%256===0)yield units;}};while(pending.length){if(tick()%256===0)yield units;const t=pending.pop()!;if(t.kind==="exit"){active.delete(t.value);continue;}const v=object(t.value);if(active.has(v))throw Error("cyclic procedural owned value");active.add(v);pending.push({kind:"exit",value:v});switch(t.kind){case"snapshot":fields(v,["hostSnapshot","generation"]);push("host",v.hostSnapshot);push("state",v.generation);break;case"host":fields(v,["schema","camera","widgets","synapses","layout"]);text(v.schema);push("camera",v.camera);yield* list("widget",v.widgets);yield* list("synapse",v.synapses);yield* map("layout",v.layout);break;case"state":fields(v,["generations","selectedGenerationId","previewText"]);yield* list("preset",v.generations);if(v.selectedGenerationId!==undefined)text(v.selectedGenerationId);if(v.previewText!==undefined)text(v.previewText);break;case"preset":fields(v,["id","name","values"]);text(v.id);text(v.name);push("answers",v.values);break;case"camera":fields(v,["x","y","zoom"]);parseBinary64(v.x);parseBinary64(v.y);parseBinary64(v.zoom);break;case"layout":fields(v,["x","y"]);parseBinary64(v.x);parseBinary64(v.y);break;case"synapse":fields(v,["id","from","to","fromPort","toPort"]);text(v.id);text(v.from);text(v.to);text(v.fromPort);text(v.toPort);break;case"widget":text(v.id);switch(v.kind){case"neuron":fields(v,["id","kind","neuronKind","params","inputPorts","outputPorts","preview"]);text(v.neuronKind);push("dictionary",v.params);yield* strings(v.inputPorts);yield* strings(v.outputPorts);flag(v.preview);break;case"inputSlider":fields(v,["id","kind","label","value","min","max","step"]);text(v.label);parseBinary64(v.value);parseBinary64(v.min);parseBinary64(v.max);parseBinary64(v.step);break;case"inputNote":fields(v,["id","kind","text"]);text(v.text);break;case"inputImage":fields(v,["id","kind","src"]);text(v.src);break;case"variable":fields(v,["id","kind","name","schema"]);text(v.name);text(v.schema);break;case"outputPreview":fields(v,["id","kind","preview","expanded"]);push("dictionary",v.preview);yield* strings(v.expanded,true);break;case"outputAction":fields(v,["id","kind","action"]);text(v.action);break;case"outputExport":fields(v,["id","kind","format"]);text(v.format);break;case"cluster":fields(v,["id","kind","name","params","tree","flow"]);text(v.name);push("dictionary",v.params);push("tree",v.tree);push("gui",v.flow);break;default:throw Error("unknown procedural widget kind");}break;case"tree":fields(v,["neurons","synapses"]);yield* list("neuron",v.neurons);yield* list("synapse",v.synapses);break;case"neuron":fields(v,["id","kind","params","tree"]);text(v.id);text(v.kind);push("dictionary",v.params);if(v.tree!==null)push("tree",v.tree);break;case"gui":fields(v,["camera","nodes","previews"]);push("camera",v.camera);yield* map("node",v.nodes);yield* list("preview",v.previews);break;case"node":fields(v,["layout","chrome"]);push("layout",v.layout);push("chrome",v.chrome);break;case"chrome":switch(v.kind){case"plain":fields(v,["kind","preview"]);flag(v.preview);break;case"slider":fields(v,["kind","label","min","max","step","value"]);text(v.label);parseBinary64(v.min);parseBinary64(v.max);parseBinary64(v.step);parseBinary64(v.value);break;case"note":fields(v,["kind","text"]);text(v.text);break;case"image":fields(v,["kind","src"]);text(v.src);break;case"variable":fields(v,["kind","name","schema"]);text(v.name);text(v.schema);break;default:throw Error("unknown procedural chrome kind");}break;case"preview":fields(v,["id","source","mode","preview","expanded","layout"]);text(v.id);if(v.source!==null){const s=object(v.source);fields(s,["neuron","channel"]);text(s.neuron);text(s.channel);}text(v.mode);push("dictionary",v.preview);yield* strings(v.expanded,true);if(v.layout!==null)push("layout",v.layout);break;case"dictionary":yield* map("neural",v);break;case"neural":switch(v.kind){case"null":fields(v,["kind"]);break;case"boolean":fields(v,["kind","value"]);flag(v.value);break;case"integer":fields(v,["kind","value"]);integer(v.value);break;case"decimal":fields(v,["kind","value"]);parseBinary64(v.value);break;case"string":fields(v,["kind","value"]);text(v.value);break;case"dictionary":fields(v,["kind","value"]);push("dictionary",v.value);break;default:throw Error("unknown procedural neural primitive");}break;case"answers":yield* map("answer",v);break;case"answer":switch(v.kind){case"null":fields(v,["kind"]);break;case"boolean":fields(v,["kind","value"]);flag(v.value);break;case"unsigned":fields(v,["kind","value"]);integer(v.value,true);break;case"integer":fields(v,["kind","value"]);integer(v.value);break;case"float":fields(v,["kind","value"]);parseBinary64(v.value);break;case"string":fields(v,["kind","value"]);text(v.value);break;case"bytes":fields(v,["kind","value"]);if(!(v.value instanceof Uint8Array))throw Error("procedural byte primitive differs");break;case"array":fields(v,["kind","values"]);yield* list("answer",v.values);break;case"object":fields(v,["kind","members"]);if(array(v.members).length>maxCollection)throw Error("procedural row limit");for(const m of array(v.members)){if(tick()%256===0)yield units;const pair=array(m);if(pair.length!==2)throw Error("procedural object member differs");text(pair[0]);push("answer",pair[1]);}break;default:throw Error("unknown procedural answer primitive");}break;}}}
++export function* proceduralValidation(kind:Kind,value:unknown,maxCollection=1000000):Generator<number>{yield 0;const pending:Task[]=[{kind,value}],active=new WeakSet<object>();let units=0;const push=(kind:Kind,value:unknown):void=>{if(pending.length>=1000000)throw Error("procedural row limit");pending.push({kind,value});};const tick=():number=>{if(++units>1000000)throw Error("procedural row limit");return units;};const list=function*(kind:Kind,value:unknown):Generator<number>{const values=array(value);if(values.length>maxCollection)throw Error("procedural row limit");for(const v of values){push(kind,v);if(tick()%256===0)yield units;}};const map=function*(kind:Kind,value:unknown):Generator<number>{const members=object(value);let count=0;for(const key in members)if(Object.prototype.hasOwnProperty.call(members,key)){text(key);if(++count>maxCollection)throw Error("procedural row limit");push(kind,members[key]);if(tick()%256===0)yield units;}};const strings=function*(value:unknown,ordered=false):Generator<number>{const values=array(value);if(values.length>maxCollection)throw Error("procedural row limit");let previous:string|undefined;for(const v of values){text(v);const current=v as string;if(ordered&&previous!==undefined&&compareProceduralText(previous,current)>=0)throw Error("procedural expanded set must be sorted unique paths");previous=current;if(tick()%256===0)yield units;}};while(pending.length){if(tick()%256===0)yield units;const t=pending.pop()!;if(t.kind==="exit"){active.delete(t.value);continue;}const v=object(t.value);if(active.has(v))throw Error("cyclic procedural owned value");active.add(v);pending.push({kind:"exit",value:v});switch(t.kind){case"snapshot":fields(v,["hostSnapshot","generation"]);push("host",v.hostSnapshot);push("state",v.generation);break;case"host":fields(v,["schema","camera","widgets","synapses","layout"]);text(v.schema);push("camera",v.camera);yield* list("widget",v.widgets);yield* list("synapse",v.synapses);yield* map("layout",v.layout);break;case"state":fields(v,["generations","selectedGenerationId","previewText"]);yield* list("preset",v.generations);if(v.selectedGenerationId!==undefined)text(v.selectedGenerationId);if(v.previewText!==undefined)text(v.previewText);break;case"preset":fields(v,["id","name","values"]);text(v.id);text(v.name);push("answers",v.values);break;case"camera":fields(v,["x","y","zoom"]);parseBinary64(v.x);parseBinary64(v.y);parseBinary64(v.zoom);break;case"layout":fields(v,["x","y"]);parseBinary64(v.x);parseBinary64(v.y);break;case"synapse":fields(v,["id","from","to","fromPort","toPort"]);text(v.id);text(v.from);text(v.to);text(v.fromPort);text(v.toPort);break;case"widget":text(v.id);switch(v.kind){case"neuron":fields(v,["id","kind","neuronKind","params","inputPorts","outputPorts","preview"]);text(v.neuronKind);push("dictionary",v.params);yield* strings(v.inputPorts);yield* strings(v.outputPorts);flag(v.preview);break;case"inputSlider":fields(v,["id","kind","label","value","min","max","step"]);text(v.label);parseBinary64(v.value);parseBinary64(v.min);parseBinary64(v.max);parseBinary64(v.step);break;case"inputNote":fields(v,["id","kind","text"]);text(v.text);break;case"inputImage":fields(v,["id","kind","src"]);text(v.src);break;case"inputContent":{fields(v,["id","kind","file","name"]);text(v.name);const file=v.file as Record<string,unknown>;fields(file,["root","byteSize","mediaType"]);text(file.root);text(file.mediaType);if(!Number.isSafeInteger(file.byteSize))throw Error("procedural file size must be a whole number");break;}case"variable":fields(v,["id","kind","name","schema"]);text(v.name);text(v.schema);break;case"outputPreview":fields(v,["id","kind","preview","expanded"]);push("dictionary",v.preview);yield* strings(v.expanded,true);break;case"outputAction":fields(v,["id","kind","action"]);text(v.action);break;case"outputExport":fields(v,["id","kind","format"]);text(v.format);break;case"cluster":fields(v,["id","kind","name","params","tree","flow"]);text(v.name);push("dictionary",v.params);push("tree",v.tree);push("gui",v.flow);break;default:throw Error("unknown procedural widget kind");}break;case"tree":fields(v,["neurons","synapses"]);yield* list("neuron",v.neurons);yield* list("synapse",v.synapses);break;case"neuron":fields(v,["id","kind","params","tree"]);text(v.id);text(v.kind);push("dictionary",v.params);if(v.tree!==null)push("tree",v.tree);break;case"gui":fields(v,["camera","nodes","previews"]);push("camera",v.camera);yield* map("node",v.nodes);yield* list("preview",v.previews);break;case"node":fields(v,["layout","chrome"]);push("layout",v.layout);push("chrome",v.chrome);break;case"chrome":switch(v.kind){case"plain":fields(v,["kind","preview"]);flag(v.preview);break;case"slider":fields(v,["kind","label","min","max","step","value"]);text(v.label);parseBinary64(v.min);parseBinary64(v.max);parseBinary64(v.step);parseBinary64(v.value);break;case"note":fields(v,["kind","text"]);text(v.text);break;case"image":fields(v,["kind","src"]);text(v.src);break;case"variable":fields(v,["kind","name","schema"]);text(v.name);text(v.schema);break;default:throw Error("unknown procedural chrome kind");}break;case"preview":fields(v,["id","source","mode","preview","expanded","layout"]);text(v.id);if(v.source!==null){const s=object(v.source);fields(s,["neuron","channel"]);text(s.neuron);text(s.channel);}text(v.mode);push("dictionary",v.preview);yield* strings(v.expanded,true);if(v.layout!==null)push("layout",v.layout);break;case"dictionary":yield* map("neural",v);break;case"neural":switch(v.kind){case"null":fields(v,["kind"]);break;case"boolean":fields(v,["kind","value"]);flag(v.value);break;case"integer":fields(v,["kind","value"]);integer(v.value);break;case"decimal":fields(v,["kind","value"]);parseBinary64(v.value);break;case"string":fields(v,["kind","value"]);text(v.value);break;case"dictionary":fields(v,["kind","value"]);push("dictionary",v.value);break;default:throw Error("unknown procedural neural primitive");}break;case"answers":yield* map("answer",v);break;case"answer":switch(v.kind){case"null":fields(v,["kind"]);break;case"boolean":fields(v,["kind","value"]);flag(v.value);break;case"unsigned":fields(v,["kind","value"]);integer(v.value,true);break;case"integer":fields(v,["kind","value"]);integer(v.value);break;case"float":fields(v,["kind","value"]);parseBinary64(v.value);break;case"string":fields(v,["kind","value"]);text(v.value);break;case"bytes":fields(v,["kind","value"]);if(!(v.value instanceof Uint8Array))throw Error("procedural byte primitive differs");break;case"array":fields(v,["kind","values"]);yield* list("answer",v.values);break;case"object":fields(v,["kind","members"]);if(array(v.members).length>maxCollection)throw Error("procedural row limit");for(const m of array(v.members)){if(tick()%256===0)yield units;const pair=array(m);if(pair.length!==2)throw Error("procedural object member differs");text(pair[0]);push("answer",pair[1]);}break;default:throw Error("unknown procedural answer primitive");}break;}}}
+ function validate(kind:Kind,value:unknown):void{for(const _ of proceduralValidation(kind,value)){}}
+ /** 🧬️ Admit both exact owned fields, including every nested typed variant. */
+ export function parseProceduralSnapshot(v:unknown):ProceduralSnapshot{validate("snapshot",v);return v as ProceduralSnapshot;}
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧬️schema/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧬️schema/📸️snapshot/🟦️.ts
+@@ -13,7 +13,7 @@
+ export type FlowChannelRef={neuron:string;channel:string};
+ export type FlowPreviewGui={id:string;source:FlowChannelRef|null;mode:string;preview:NeuralDictionary;expanded:readonly string[];layout:WidgetLayout|null};
+ export type FlowUi={camera:CameraJson;nodes:Readonly<Record<string,FlowNodeGui>>;previews:readonly FlowPreviewGui[]};
+-export type Widget={kind:"neuron";id:string;neuronKind:string;params:NeuralDictionary;inputPorts:readonly string[];outputPorts:readonly string[];preview:boolean}|{kind:"inputSlider";id:string;label:string;value:Binary64;min:Binary64;max:Binary64;step:Binary64}|{kind:"inputNote";id:string;text:string}|{kind:"inputImage";id:string;src:string}|{kind:"variable";id:string;name:string;schema:string}|{kind:"outputPreview";id:string;preview:NeuralDictionary;expanded:readonly string[]}|{kind:"outputAction";id:string;action:string}|{kind:"outputExport";id:string;format:string}|{kind:"cluster";id:string;name:string;params:NeuralDictionary;tree:FlowTree;flow:FlowUi};
++export type Widget={kind:"neuron";id:string;neuronKind:string;params:NeuralDictionary;inputPorts:readonly string[];outputPorts:readonly string[];preview:boolean}|{kind:"inputSlider";id:string;label:string;value:Binary64;min:Binary64;max:Binary64;step:Binary64}|{kind:"inputNote";id:string;text:string}|{kind:"inputImage";id:string;src:string}|{kind:"inputContent";id:string;file:{root:string;byteSize:number;mediaType:string};name:string}|{kind:"variable";id:string;name:string;schema:string}|{kind:"outputPreview";id:string;preview:NeuralDictionary;expanded:readonly string[]}|{kind:"outputAction";id:string;action:string}|{kind:"outputExport";id:string;format:string}|{kind:"cluster";id:string;name:string;params:NeuralDictionary;tree:FlowTree;flow:FlowUi};
+ export type FlowHostSnapshot={schema:string;camera:CameraJson;widgets:readonly Widget[];synapses:readonly SynapseSpec[];layout:Readonly<Record<string,WidgetLayout>>};
+ export type FormGeneration={id:string;name:string;values:Readonly<Record<string,GenerationValue>>};
+ export type GenerationPlayState={generations:readonly FormGeneration[];selectedGenerationId?:string;previewText?:string};
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🪶️sqlite/📥️reconstruction/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🪶️sqlite/📥️reconstruction/🟦️.ts
+@@ -7,7 +7,7 @@
+ import type{SqliteDatabase,SqliteRow}from"@semio-tech/framework/io/sqlite-snapshot";
+ import type{ProceduralSnapshot,NeuralDictionary,NeuralValue,GenerationValue,FlowTree,FlowNeuron,FlowUi,NodeChrome,Widget,SynapseSpec,WidgetLayout}from"../../🧬️schema/📸️snapshot/🟦️.ts";
+ function columns(t:string):readonly{index:number;width:64}[]{switch(t){case"generation_host":return[{index:2,width:64},{index:3,width:64},{index:4,width:64}];case"generation_slider_widget":case"generation_gui_slider":return[{index:2,width:64},{index:3,width:64},{index:4,width:64},{index:5,width:64}];case"generation_host_layout":case"generation_gui_node":return[{index:4,width:64},{index:5,width:64}];case"generation_neural_value":return[{index:4,width:64}];case"generation_gui":return[{index:1,width:64},{index:2,width:64},{index:3,width:64}];case"generation_gui_preview":return[{index:8,width:64},{index:9,width:64}];case"generation_value":return[{index:5,width:64}];default:return[];}}
+-function count(t:string):number{switch(t){case"generation_document":case"generation_gui":case"generation_widget_expanded":case"generation_gui_expanded":case"generation_array_element":return 4;case"generation_host":case"generation_widget":case"generation_widget_port":case"generation_cluster_widget":case"generation_neural_entry":case"generation_preset":case"generation_answer":case"generation_object_member":return 5;case"generation_neuron_widget":return 4;case"generation_slider_widget":case"generation_host_layout":case"generation_gui_slider":return 6;case"generation_note_widget":case"generation_image_widget":case"generation_preview_widget":case"generation_action_widget":case"generation_export_widget":case"generation_gui_plain":case"generation_gui_note":case"generation_gui_image":return 2;case"generation_variable_widget":case"generation_gui_variable":return 3;case"generation_host_synapse":case"generation_tree_synapse":case"generation_value":return 8;case"generation_neural_dictionary":case"generation_tree":return 1;case"generation_neural_value":case"generation_tree_neuron":case"generation_gui_node":return 7;case"generation_gui_preview":return 10;default:throw Error("unknown procedural table");}}
++function count(t:string):number{switch(t){case"generation_document":case"generation_gui":case"generation_widget_expanded":case"generation_gui_expanded":case"generation_array_element":return 4;case"generation_host":case"generation_content_widget":case"generation_widget":case"generation_widget_port":case"generation_cluster_widget":case"generation_neural_entry":case"generation_preset":case"generation_answer":case"generation_object_member":return 5;case"generation_neuron_widget":return 4;case"generation_slider_widget":case"generation_host_layout":case"generation_gui_slider":return 6;case"generation_note_widget":case"generation_image_widget":case"generation_preview_widget":case"generation_action_widget":case"generation_export_widget":case"generation_gui_plain":case"generation_gui_note":case"generation_gui_image":return 2;case"generation_variable_widget":case"generation_gui_variable":return 3;case"generation_host_synapse":case"generation_tree_synapse":case"generation_value":return 8;case"generation_neural_dictionary":case"generation_tree":return 1;case"generation_neural_value":case"generation_tree_neuron":case"generation_gui_node":return 7;case"generation_gui_preview":return 10;default:throw Error("unknown procedural table");}}
+ function ordered(t:string):boolean{return["generation_widget","generation_widget_port","generation_widget_expanded","generation_host_synapse","generation_host_layout","generation_neural_entry","generation_tree_neuron","generation_tree_synapse","generation_gui_node","generation_gui_preview","generation_gui_expanded","generation_preset","generation_answer","generation_array_element","generation_object_member"].includes(t);}
+ class Row{
+  readonly table:string;readonly row:SqliteRow;
+@@ -48,4 +48,4 @@
+ async function gui(r:Reader,id:bigint):Promise<FlowUi>{const row=await r.take("generation_gui",id),nodes:Record<string,{layout:WidgetLayout;chrome:NodeChrome}>=Object.create(null),previews:FlowUi["previews"][number][]=[];const camera={x:await r.word(row,1),y:await r.word(row,2),zoom:await r.word(row,3)};for(const n of await r.order("generation_gui_node",id)){const name=await r.text(n,3);if(Object.hasOwn(nodes,name))throw Error("duplicate procedural gui node name");let chrome:NodeChrome;switch(n.text(6)){case"plain":{const v=await r.take("generation_gui_plain",n.row.rowid);chrome={kind:"plain",preview:v.flag(1)};break;}case"slider":{const v=await r.take("generation_gui_slider",n.row.rowid);chrome={kind:"slider",label:await r.text(v,1),min:await r.word(v,2),max:await r.word(v,3),step:await r.word(v,4),value:await r.word(v,5)};break;}case"note":chrome={kind:"note",text:await r.text(await r.take("generation_gui_note",n.row.rowid),1)};break;case"image":chrome={kind:"image",src:await r.text(await r.take("generation_gui_image",n.row.rowid),1)};break;case"variable":{const v=await r.take("generation_gui_variable",n.row.rowid);chrome={kind:"variable",name:await r.text(v,1),schema:await r.text(v,2)};break;}default:throw Error("unknown procedural gui chrome kind");}nodes[name]={layout:{x:await r.word(n,4),y:await r.word(n,5)},chrome};}for(const v of await r.order("generation_gui_preview",id)){if(v.null(4)!==v.null(5)||v.null(8)!==v.null(9))throw Error("procedural optional preview presence differs");previews.push({id:await r.text(v,3),source:v.null(4)?null:{neuron:await r.text(v,4),channel:await r.text(v,5)},mode:await r.text(v,6),preview:await dictionary(r,v.integer(7)),expanded:await expanded(r,"generation_gui_expanded",v.row.rowid),layout:v.null(8)?null:{x:await r.word(v,8),y:await r.word(v,9)}});}return{camera,nodes,previews};}
+ async function ports(r:Reader,id:bigint):Promise<readonly[string[],string[]]>{const groups=r.groups.get("generation_widget_port"),rows=groups?.get(id)??[];groups?.delete(id);const input:Row[]=[],output:Row[]=[];for(const row of rows){await r.take("generation_widget_port",row.row.rowid);const d=row.text(2);if(d==="input")input.push(row);else if(d==="output")output.push(row);else throw Error("procedural port direction differs");}const values:[string[],string[]]=[[],[]];for(const[i,group]of[input,output].entries()){await r.checkpoint();group.sort((a,b)=>a.integer(3)<b.integer(3)?-1:a.integer(3)>b.integer(3)?1:0);for(let j=0;j<group.length;j++){if(group[j]!.integer(3)!==BigInt(j))throw Error("procedural port ordinals must be contiguous");values[i]!.push(await r.text(group[j]!,4));}}return values;}
+ /** 🧬️ Restores both actual typed fields, requiring every row to have exactly one owner. */
+-export async function reconstructProceduralSnapshot(d:SqliteDatabase,sql:string,options:ArtifactSqliteOptions={}):Promise<ProceduralSnapshot>{const r=await Reader.create(d,sql,options),document=await r.one("generation_document");const h=await r.take("generation_host",document.integer(1)),widgets:Widget[]=[],synapses:SynapseSpec[]=[],layout:Record<string,WidgetLayout>=Object.create(null),hostSnapshot={schema:await r.text(h,1),camera:{x:await r.word(h,2),y:await r.word(h,3),zoom:await r.word(h,4)},widgets,synapses,layout};for(const w of await r.order("generation_widget",h.row.rowid)){const id=await r.text(w,3);let widget:Widget;switch(w.text(4)){case"neuron":{const v=await r.take("generation_neuron_widget",w.row.rowid),[inputPorts,outputPorts]=await ports(r,w.row.rowid);widget={kind:"neuron",id,neuronKind:await r.text(v,1),params:await dictionary(r,v.integer(2)),inputPorts,outputPorts,preview:v.flag(3)};break;}case"input_slider":{const v=await r.take("generation_slider_widget",w.row.rowid);widget={kind:"inputSlider",id,label:await r.text(v,1),value:await r.word(v,2),min:await r.word(v,3),max:await r.word(v,4),step:await r.word(v,5)};break;}case"input_note":widget={kind:"inputNote",id,text:await r.text(await r.take("generation_note_widget",w.row.rowid),1)};break;case"input_image":widget={kind:"inputImage",id,src:await r.text(await r.take("generation_image_widget",w.row.rowid),1)};break;case"variable":{const v=await r.take("generation_variable_widget",w.row.rowid);widget={kind:"variable",id,name:await r.text(v,1),schema:await r.text(v,2)};break;}case"output_preview":{const v=await r.take("generation_preview_widget",w.row.rowid);widget={kind:"outputPreview",id,preview:await dictionary(r,v.integer(1)),expanded:await expanded(r,"generation_widget_expanded",w.row.rowid)};break;}case"output_action":widget={kind:"outputAction",id,action:await r.text(await r.take("generation_action_widget",w.row.rowid),1)};break;case"output_export":widget={kind:"outputExport",id,format:await r.text(await r.take("generation_export_widget",w.row.rowid),1)};break;case"cluster":{const v=await r.take("generation_cluster_widget",w.row.rowid);widget={kind:"cluster",id,name:await r.text(v,1),params:await dictionary(r,v.integer(2)),tree:await tree(r,v.integer(3)),flow:await gui(r,v.integer(4))};break;}default:throw Error("unknown procedural widget kind");}widgets.push(widget);}for(const s of await r.order("generation_host_synapse",h.row.rowid))synapses.push(await synapse(r,s));for(const v of await r.order("generation_host_layout",h.row.rowid)){const key=await r.text(v,3);if(Object.hasOwn(layout,key))throw Error("duplicate procedural host layout key");layout[key]={x:await r.word(v,4),y:await r.word(v,5)};}const generations:{id:string;name:string;values:Record<string,GenerationValue>}[]=[];for(const g of await r.order("generation_preset",document.row.rowid)){const values:Record<string,GenerationValue>=Object.create(null);for(const v of await r.order("generation_answer",g.row.rowid)){const key=await r.text(v,3);if(Object.hasOwn(values,key))throw Error("duplicate procedural generation answer key");values[key]=await answer(r,v.integer(4));}generations.push({id:await r.text(g,3),name:await r.text(g,4),values});}const selectedGenerationId=await r.optional(document,2),previewText=await r.optional(document,3);await r.finish();return{hostSnapshot,generation:{generations,...selectedGenerationId===undefined?{}:{selectedGenerationId},...previewText===undefined?{}:{previewText}}};}
++export async function reconstructProceduralSnapshot(d:SqliteDatabase,sql:string,options:ArtifactSqliteOptions={}):Promise<ProceduralSnapshot>{const r=await Reader.create(d,sql,options),document=await r.one("generation_document");const h=await r.take("generation_host",document.integer(1)),widgets:Widget[]=[],synapses:SynapseSpec[]=[],layout:Record<string,WidgetLayout>=Object.create(null),hostSnapshot={schema:await r.text(h,1),camera:{x:await r.word(h,2),y:await r.word(h,3),zoom:await r.word(h,4)},widgets,synapses,layout};for(const w of await r.order("generation_widget",h.row.rowid)){const id=await r.text(w,3);let widget:Widget;switch(w.text(4)){case"neuron":{const v=await r.take("generation_neuron_widget",w.row.rowid),[inputPorts,outputPorts]=await ports(r,w.row.rowid);widget={kind:"neuron",id,neuronKind:await r.text(v,1),params:await dictionary(r,v.integer(2)),inputPorts,outputPorts,preview:v.flag(3)};break;}case"input_slider":{const v=await r.take("generation_slider_widget",w.row.rowid);widget={kind:"inputSlider",id,label:await r.text(v,1),value:await r.word(v,2),min:await r.word(v,3),max:await r.word(v,4),step:await r.word(v,5)};break;}case"input_note":widget={kind:"inputNote",id,text:await r.text(await r.take("generation_note_widget",w.row.rowid),1)};break;case"input_image":widget={kind:"inputImage",id,src:await r.text(await r.take("generation_image_widget",w.row.rowid),1)};break;case"input_content":{const v=await r.take("generation_content_widget",w.row.rowid);widget={kind:"inputContent",id,file:{root:await r.text(v,1),byteSize:Number(await r.text(v,2)),mediaType:await r.text(v,3)},name:await r.text(v,4)};break;}case"variable":{const v=await r.take("generation_variable_widget",w.row.rowid);widget={kind:"variable",id,name:await r.text(v,1),schema:await r.text(v,2)};break;}case"output_preview":{const v=await r.take("generation_preview_widget",w.row.rowid);widget={kind:"outputPreview",id,preview:await dictionary(r,v.integer(1)),expanded:await expanded(r,"generation_widget_expanded",w.row.rowid)};break;}case"output_action":widget={kind:"outputAction",id,action:await r.text(await r.take("generation_action_widget",w.row.rowid),1)};break;case"output_export":widget={kind:"outputExport",id,format:await r.text(await r.take("generation_export_widget",w.row.rowid),1)};break;case"cluster":{const v=await r.take("generation_cluster_widget",w.row.rowid);widget={kind:"cluster",id,name:await r.text(v,1),params:await dictionary(r,v.integer(2)),tree:await tree(r,v.integer(3)),flow:await gui(r,v.integer(4))};break;}default:throw Error("unknown procedural widget kind");}widgets.push(widget);}for(const s of await r.order("generation_host_synapse",h.row.rowid))synapses.push(await synapse(r,s));for(const v of await r.order("generation_host_layout",h.row.rowid)){const key=await r.text(v,3);if(Object.hasOwn(layout,key))throw Error("duplicate procedural host layout key");layout[key]={x:await r.word(v,4),y:await r.word(v,5)};}const generations:{id:string;name:string;values:Record<string,GenerationValue>}[]=[];for(const g of await r.order("generation_preset",document.row.rowid)){const values:Record<string,GenerationValue>=Object.create(null);for(const v of await r.order("generation_answer",g.row.rowid)){const key=await r.text(v,3);if(Object.hasOwn(values,key))throw Error("duplicate procedural generation answer key");values[key]=await answer(r,v.integer(4));}generations.push({id:await r.text(g,3),name:await r.text(g,4),values});}const selectedGenerationId=await r.optional(document,2),previewText=await r.optional(document,3);await r.finish();return{hostSnapshot,generation:{generations,...selectedGenerationId===undefined?{}:{selectedGenerationId},...previewText===undefined?{}:{previewText}}};}
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🪶️sqlite/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🪶️sqlite/🟦️.ts
+@@ -21,4 +21,4 @@
+ async function expanded(p:ArtifactSqliteProjection,t:string,owner:bigint,paths:readonly string[]):Promise<void>{p.checkRowsAdditional(paths.length);let previous:string|undefined;for(let i=0;i<paths.length;i++){const v=paths[i]!;if(previous!==undefined&&compare(previous,v)>=0)throw Error("procedural expanded set must be sorted unique paths");previous=v;await p.insert(t,[owner,BigInt(i),v]);}}
+ async function gui(p:ArtifactSqliteProjection,ui:FlowUi):Promise<bigint>{const camera=ui.camera,id=await ieee(p,"generation_gui",[camera.x,camera.y,camera.zoom]),names=await keys(p,ui.nodes);for(let i=0;i<names.length;i++){const name=names[i]!,n=ui.nodes[name]!,node=await ieee(p,"generation_gui_node",[id,BigInt(i),name,n.layout.x,n.layout.y,n.chrome.kind]),c=n.chrome;switch(c.kind){case"plain":await p.insert("generation_gui_plain",[boolean(c.preview)],node);break;case"slider":await ieee(p,"generation_gui_slider",[c.label,c.min,c.max,c.step,c.value],node);break;case"note":await p.insert("generation_gui_note",[c.text],node);break;case"image":await p.insert("generation_gui_image",[c.src],node);break;case"variable":await p.insert("generation_gui_variable",[c.name,c.schema],node);break;default:throw Error("procedural chrome kind differs");}}p.checkRowsAdditional(ui.previews.length);for(let i=0;i<ui.previews.length;i++){const v=ui.previews[i]!,preview=await dictionary(p,v.preview),row=await ieee(p,"generation_gui_preview",[id,BigInt(i),v.id,v.source?.neuron??null,v.source?.channel??null,v.mode,preview,v.layout?.x??null,v.layout?.y??null]);await expanded(p,"generation_gui_expanded",row,v.expanded);}return id;}
+ /** 📤️ Emits only authored domain tables, retaining exact primitive widths and relationship order. */
+-export async function projectProceduralSnapshot(s:ProceduralSnapshot,sql:string,options:ArtifactSqliteOptions={}):Promise<SqliteDatabase>{const p=await ArtifactSqliteProjection.create(sql,options);await validateProceduralSnapshotForProjection(s,options);const host=s.hostSnapshot,g=s.generation;p.checkRowsAdditional(2+host.widgets.length+host.synapses.length+g.generations.length);await ieee(p,"generation_host",[host.schema,host.camera.x,host.camera.y,host.camera.zoom],1n);await p.insert("generation_document",[1n,g.selectedGenerationId??null,g.previewText??null],1n);for(let i=0;i<host.widgets.length;i++){const w=host.widgets[i]!,kind={neuron:"neuron",inputSlider:"input_slider",inputNote:"input_note",inputImage:"input_image",variable:"variable",outputPreview:"output_preview",outputAction:"output_action",outputExport:"output_export",cluster:"cluster"}[w.kind];if(kind===undefined)throw Error("procedural widget kind differs");const id=await p.insert("generation_widget",[1n,BigInt(i),w.id,kind]);switch(w.kind){case"neuron":{const params=await dictionary(p,w.params);await p.insert("generation_neuron_widget",[w.neuronKind,params,boolean(w.preview)],id);p.checkRowsAdditional(w.inputPorts.length+w.outputPorts.length);for(const[direction,ports]of[["input",w.inputPorts],["output",w.outputPorts]]as const)for(let j=0;j<ports.length;j++)await p.insert("generation_widget_port",[id,direction,BigInt(j),ports[j]!]);break;}case"inputSlider":await ieee(p,"generation_slider_widget",[w.label,w.value,w.min,w.max,w.step],id);break;case"inputNote":await p.insert("generation_note_widget",[w.text],id);break;case"inputImage":await p.insert("generation_image_widget",[w.src],id);break;case"variable":await p.insert("generation_variable_widget",[w.name,w.schema],id);break;case"outputPreview":{const preview=await dictionary(p,w.preview);await p.insert("generation_preview_widget",[preview],id);await expanded(p,"generation_widget_expanded",id,w.expanded);break;}case"outputAction":await p.insert("generation_action_widget",[w.action],id);break;case"outputExport":await p.insert("generation_export_widget",[w.format],id);break;case"cluster":{const params=await dictionary(p,w.params),graph=await tree(p,w.tree),ui=await gui(p,w.flow);await p.insert("generation_cluster_widget",[w.name,params,graph,ui],id);break;}}}for(let i=0;i<host.synapses.length;i++){const v=host.synapses[i]!;await p.insert("generation_host_synapse",[1n,BigInt(i),v.id,v.from,v.to,v.fromPort,v.toPort]);}const layout=await keys(p,host.layout);for(let i=0;i<layout.length;i++){const name=layout[i]!,v=host.layout[name]!;await ieee(p,"generation_host_layout",[1n,BigInt(i),name,v.x,v.y]);}for(let i=0;i<g.generations.length;i++){const v=g.generations[i]!,id=await p.insert("generation_preset",[1n,BigInt(i),v.id,v.name]),names=await keys(p,v.values);for(let j=0;j<names.length;j++){const key=names[j]!,value=await answer(p,v.values[key]!);await p.insert("generation_answer",[id,BigInt(j),key,value]);}}return p.finish();}
++export async function projectProceduralSnapshot(s:ProceduralSnapshot,sql:string,options:ArtifactSqliteOptions={}):Promise<SqliteDatabase>{const p=await ArtifactSqliteProjection.create(sql,options);await validateProceduralSnapshotForProjection(s,options);const host=s.hostSnapshot,g=s.generation;p.checkRowsAdditional(2+host.widgets.length+host.synapses.length+g.generations.length);await ieee(p,"generation_host",[host.schema,host.camera.x,host.camera.y,host.camera.zoom],1n);await p.insert("generation_document",[1n,g.selectedGenerationId??null,g.previewText??null],1n);for(let i=0;i<host.widgets.length;i++){const w=host.widgets[i]!,kind={neuron:"neuron",inputSlider:"input_slider",inputNote:"input_note",inputImage:"input_image",inputContent:"input_content",variable:"variable",outputPreview:"output_preview",outputAction:"output_action",outputExport:"output_export",cluster:"cluster"}[w.kind];if(kind===undefined)throw Error("procedural widget kind differs");const id=await p.insert("generation_widget",[1n,BigInt(i),w.id,kind]);switch(w.kind){case"neuron":{const params=await dictionary(p,w.params);await p.insert("generation_neuron_widget",[w.neuronKind,params,boolean(w.preview)],id);p.checkRowsAdditional(w.inputPorts.length+w.outputPorts.length);for(const[direction,ports]of[["input",w.inputPorts],["output",w.outputPorts]]as const)for(let j=0;j<ports.length;j++)await p.insert("generation_widget_port",[id,direction,BigInt(j),ports[j]!]);break;}case"inputSlider":await ieee(p,"generation_slider_widget",[w.label,w.value,w.min,w.max,w.step],id);break;case"inputNote":await p.insert("generation_note_widget",[w.text],id);break;case"inputImage":await p.insert("generation_image_widget",[w.src],id);break;case"inputContent":await p.insert("generation_content_widget",[w.file.root,String(w.file.byteSize),w.file.mediaType,w.name],id);break;case"variable":await p.insert("generation_variable_widget",[w.name,w.schema],id);break;case"outputPreview":{const preview=await dictionary(p,w.preview);await p.insert("generation_preview_widget",[preview],id);await expanded(p,"generation_widget_expanded",id,w.expanded);break;}case"outputAction":await p.insert("generation_action_widget",[w.action],id);break;case"outputExport":await p.insert("generation_export_widget",[w.format],id);break;case"cluster":{const params=await dictionary(p,w.params),graph=await tree(p,w.tree),ui=await gui(p,w.flow);await p.insert("generation_cluster_widget",[w.name,params,graph,ui],id);break;}}}for(let i=0;i<host.synapses.length;i++){const v=host.synapses[i]!;await p.insert("generation_host_synapse",[1n,BigInt(i),v.id,v.from,v.to,v.fromPort,v.toPort]);}const layout=await keys(p,host.layout);for(let i=0;i<layout.length;i++){const name=layout[i]!,v=host.layout[name]!;await ieee(p,"generation_host_layout",[1n,BigInt(i),name,v.x,v.y]);}for(let i=0;i<g.generations.length;i++){const v=g.generations[i]!,id=await p.insert("generation_preset",[1n,BigInt(i),v.id,v.name]),names=await keys(p,v.values);for(let j=0;j<names.length;j++){const key=names[j]!,value=await answer(p,v.values[key]!);await p.insert("generation_answer",[id,BigInt(j),key,value]);}}return p.finish();}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🪶️sqlite/🧪️tests/🗂️content-widget/🟦️.test.ts
+@@ -0,0 +1,24 @@
++/** 🧪️ An imported file widget survives the relational projection of both generation documents, and the database states it as
++ * the SQLite engine of Bun reads it. */
++import { Database } from "bun:sqlite";
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { binary64 } from "@semio-tech/framework/value/ieee754";
++import { projectProceduralSnapshot, reconstructProceduralSnapshot } from "../../🟦️.ts";
++import type { ProceduralSnapshot, Widget } from "../../../🧬️schema/📸️snapshot/🟦️.ts";
++import fixture from "../🧫️fixtures/🗂️content-widget.json";
++
++const schema = (artifact: string) => readFileSync(new URL(`../../../../../🗿️artifacts/${artifact}/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql`, import.meta.url), "utf8");
++
++for (const artifact of ["🧊️generation3d", "🌀️generation2d"]) {
++  test(`${artifact} keeps an imported file widget`, async () => {
++    const zero = binary64(0);
++    const snapshot: ProceduralSnapshot = { hostSnapshot: { schema: "flow.host_snapshot", camera: { x: zero, y: zero, zoom: binary64(1) }, widgets: [fixture as Widget], synapses: [], layout: {} }, generation: { generations: [] } };
++    const database = await projectProceduralSnapshot(snapshot, schema(artifact));
++    expect((await reconstructProceduralSnapshot(database, schema(artifact))).hostSnapshot.widgets).toEqual([fixture as Widget]);
++    const oracle = new Database(":memory:");
++    oracle.exec(schema(artifact));
++    oracle.query("INSERT INTO generation_content_widget VALUES (1, ?, ?, ?, ?)").run(fixture.file.root, String(fixture.file.byteSize), fixture.file.mediaType, fixture.name);
++    expect(oracle.query("SELECT root, byte_size, media_type, name FROM generation_content_widget").values()).toEqual([[fixture.file.root, String(fixture.file.byteSize), fixture.file.mediaType, fixture.name]]);
++  });
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🪶️sqlite/🧪️tests/🧫️fixtures/🗂️content-widget.json
+@@ -0,0 +1 @@
++{ "kind": "inputContent", "id": "imported-file-1", "file": { "root": "abababababababababababababababababababababababababababababababab", "byteSize": 5000084, "mediaType": "model/stl" }, "name": "Part.stl" }
+--- a/🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🏭️factory-assets/📦️catalog-package/🧪️tests/🟦️.test.ts
++++ b/🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🏭️factory-assets/📦️catalog-package/🧪️tests/🟦️.test.ts
+@@ -31,7 +31,7 @@
+   try{
+    const group=structuredClone(packageFixture.package.group),identity={pluginId:group.pluginId,packageId:group.packageId,version:"1.0.0"},stage={assets:join(root,"a"),observations:join(root,"o"),work:join(root,"w")};
+    for(const path of Object.values(stage))mkdirSync(path);
+-   const desc=encodePackValue({role:"plugin",packageId:identity.packageId,executionProtocol:{appChannelVersion:27},manifest:{pluginId:identity.pluginId,version:identity.version,dependencies:[]}});
++   const desc=encodePackValue({role:"plugin",packageId:identity.packageId,executionProtocol:{appChannelVersion:28},manifest:{pluginId:identity.pluginId,version:identity.version,dependencies:[]}});
+    const descriptorPath=join(stage.assets,group.descriptor.path);mkdirSync(dirname(descriptorPath),{recursive:true});writeFileSync(descriptorPath,desc);
+    group.descriptor={...group.descriptor,byteLength:desc.byteLength,sha256:sha256(desc)};
+    if(scenario.id==="stale")group.descriptor.sha256="0".repeat(64);
+--- a/🌎️hub/💡️inference/🧬️schema/🔣️.json
++++ b/🌎️hub/💡️inference/🧬️schema/🔣️.json
+@@ -566,7 +566,7 @@
+       "type": "object",
+       "additionalProperties": false,
+       "required": ["appChannelVersion"],
+-      "properties": { "appChannelVersion": { "const": 27 } }
++      "properties": { "appChannelVersion": { "const": 28 } }
+     },
+ 
+     "GisMapFrozenPackageV1": {
+--- a/🌎️hub/💡️inference/🧬️schema/🟦️.ts
++++ b/🌎️hub/💡️inference/🧬️schema/🟦️.ts
+@@ -601,10 +601,10 @@
+   return { scope: { spaceId: scope.spaceId as string, documentId: scope.documentId as string }, descriptor: parseInferenceCatalogDescriptorV1(row.descriptor), package: parseInferenceCatalogPackageV1(row.package), services: row.services.map(parseInferenceCatalogServiceV1) };
+ }
+ 
+-export type GisMapFrozenExecutionProtocolV1 = { readonly appChannelVersion: 27 };
++export type GisMapFrozenExecutionProtocolV1 = { readonly appChannelVersion: 28 };
+ export function parseGisMapFrozenExecutionProtocolV1(value: unknown): GisMapFrozenExecutionProtocolV1 {
+   const row = rows(value, ["appChannelVersion"], "hub.inference/GisMapFrozenExecutionProtocolV1");
+-  return row.appChannelVersion === 27 ? { appChannelVersion: 27 } : fail("hub.inference/GisMapFrozenExecutionProtocolV1");
++  return row.appChannelVersion === 28 ? { appChannelVersion: 28 } : fail("hub.inference/GisMapFrozenExecutionProtocolV1");
+ }
+ 
+ export type GisMapFrozenPackageV1 = {
+--- a/🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🧬️schema/🧩️mixed-bundle/🧪️tests/🔣️.json
++++ b/🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🧬️schema/🧩️mixed-bundle/🧪️tests/🔣️.json
+@@ -177,7 +177,7 @@
+         "version": "1.2.3",
+         "role": "plugin",
+         "executionProtocol": {
+-          "appChannelVersion": 27
++          "appChannelVersion": 28
+         },
+         "dependencies": [],
+         "component": {
+--- a/🌎️hub/🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🌐️browser/🖍️pointer/🧪️tests/strict.test.ts
++++ b/🌎️hub/🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🌐️browser/🖍️pointer/🧪️tests/strict.test.ts
+@@ -4,7 +4,7 @@
+ import numericBatches from "./🧫️numeric-batches.json" with {type:"json"};
+ import {strictCommittedPointerV1} from "../strict.mjs";
+ import {persistedDocumentBatch} from "../socket.mjs";
+-const owner={scope:{spaceId:"s",documentId:"neutral-document"},verifiedSurfaceId:"v",appChannelVersion:27,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
++const owner={scope:{spaceId:"s",documentId:"neutral-document"},verifiedSurfaceId:"v",appChannelVersion:28,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+ const request={kind:"browser-actor-action",...owner,clientInstanceId:"client"},reply={kind:"browser-actor-action-result",...owner,clientInstanceId:"client",outcome:"guest-applied",started:{operationId:"17",generation:"4"}};
+ const [fragment,terminal]=fixture.valid;const offers=fixture.valid.slice(0,2).map((p,i)=>({kind:"browser-actor-witness-offer",clientInstanceId:"client",owner,offerId:i+1,bytes:Array.from(new TextEncoder().encode(JSON.stringify(p)))}));const answers=offers.map(o=>({kind:"browser-actor-witness-answer",clientInstanceId:o.clientInstanceId,owner,offerId:o.offerId,accepted:true}));
+ const socket={},batch={batch_id:1,envelopes:[{document_id:"neutral-document",actor:"neutral-actor",mutation_id:"unrelated"},{document_id:"neutral-document",actor:"neutral-actor",mutation_id:"neutral-mutation"}]};const ack={batch_id:1,frontier:{document_id:"neutral-document"},stages:["Persisted",{Applied:{outcome:"Accepted"}}]};const input={request,reply,offers,answers,subscriber:{request:{...request,clientInstanceId:undefined},operationId:"17",generation:"4",sha256:terminal.sha256,count:1},sent:[{socket,frame:{Commands:batch}}],received:[{socket,frame:{Ack:ack}}],socket,scope:owner.scope,actor:"neutral-actor"};
+--- a/🌎️hub/🧪️tests/🧫️fixtures/🤝️two-author-shell-v1/🔣️.json
++++ b/🌎️hub/🧪️tests/🧫️fixtures/🤝️two-author-shell-v1/🔣️.json
+@@ -17,7 +17,7 @@
+       "stdio",
+       "gis"
+     ],
+-    "executionProtocol": 27,
++    "executionProtocol": 28,
+     "receiptIdentity": [
+       "generationId",
+       "bundleSha256",
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts
+@@ -16,7 +16,7 @@
+ export const BROWSER_ACTOR_ACTION_HOST_EFFECT_MAXIMUM = 1;
+ export const BROWSER_ACTOR_ACTION_HISTORY_PATCH_MAXIMUM = 8;
+ export const BROWSER_ACTOR_OPERATION_COMPLETIONS_MAXIMUM = 4096;
+-export const BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION = 27;
++export const BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION = 28;
+ 
+ export type BrowserActorActionScopeV1 = { readonly spaceId: string; readonly documentId: string };
+ 
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🧪️tests/🔣️.json
+@@ -8,7 +8,7 @@
+         "documentId": "d"
+       },
+       "verifiedSurfaceId": "v",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "activationGeneration": "1",
+       "instanceId": 0,
+       "surfaceRevision": 1,
+@@ -29,7 +29,7 @@
+         "documentId": "d"
+       },
+       "verifiedSurfaceId": "v",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "activationGeneration": "1",
+       "instanceId": 0,
+       "surfaceRevision": 1,
+@@ -47,7 +47,7 @@
+         "documentId": "d"
+       },
+       "verifiedSurfaceId": "v",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "activationGeneration": "1",
+       "instanceId": 0,
+       "surfaceRevision": 1,
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🔀️exchange/🧬️schema/🔣️.json
+@@ -59,7 +59,7 @@
+           "maxLength": 256
+         },
+         "appChannelVersion": {
+-          "const": 27
++          "const": 28
+         },
+         "activationGeneration": {
+           "type": "string",
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🧪️tests/demand.test.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🧪️tests/demand.test.ts
+@@ -5,7 +5,7 @@
+ import schema from "../../../../../🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with {type:"json"};
+ import {parseBrowserActorActionRequestV1} from "../../🟦️.ts";
+ import {BrowserActorActionMailboxV1} from "../../📮️requests/🟦️.ts";
+-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1};
++const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1};
+ const request={kind:"browser-actor-action",...owner,actionSequence:1,payload:{kind:"app-command",bytes:[1]},commitWitness:{version:1}};
+ test("closed witness demand is only legal on an authenticated app command",()=>{const check=new Ajv({strict:false}).compile({$ref:"#/definitions/request",...schema});expect(check(request)).toBe(true);expect(validateJsonSchemaSubset({$ref:"#/definitions/request"},request,schema)).toEqual([]);expect(parseBrowserActorActionRequestV1(request)).toEqual(request);for(const row of [{...request,commitWitness:{version:2}},{...request,commitWitness:{version:1,extra:true}},{...request,payload:{kind:"ui-intent",bytes:[1]}}]){expect(check(row)).toBe(false);expect(validateJsonSchemaSubset({$ref:"#/definitions/request"},row,schema).length).toBeGreaterThan(0);expect(()=>parseBrowserActorActionRequestV1(row)).toThrow();}});
+ test("only synchronous live subscription marks the same outgoing action",async()=>{const key=Symbol.for("semio.browser.actor.commit-witness.v1");let sent:any,held:any;Reflect.set(globalThis,key,(_request:any,reserve:any)=>{held=reserve();});const box=new BrowserActorActionMailboxV1(request=>{sent=request;});try{const action=box.dispatchCommand(owner as any,{address:{commandId:"c",owner:{plugin:"p"}},arguments:{}} as any,{} as any);const pending=Promise.allSettled([action,held.result]);expect(sent.commitWitness).toEqual({version:1});expect(sent.actionSequence).toBe(1);box.close("closed");await pending;}finally{Reflect.deleteProperty(globalThis,key);}});
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🧪️tests/receiver.test.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🧾️commit-witness/🧪️tests/receiver.test.ts
+@@ -7,7 +7,7 @@
+ import {BrowserActorActionMailboxV1} from "../../📮️requests/🟦️.ts";
+ import {CommitWitnessReceiversV1} from "../📥️receiver/🟦️.ts";
+ const hash=async(bytes:Uint8Array)=>createHash("sha256").update(bytes).digest("hex");
+-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
++const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+ const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
+ const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
+ const [fragment,terminal]=fixture.valid;
+--- a/🧰️framework/🔨️modules/📇️directory/🧬️schema/📂️document-open/🟦️.ts
++++ b/🧰️framework/🔨️modules/📇️directory/🧬️schema/📂️document-open/🟦️.ts
+@@ -23,7 +23,7 @@
+   generationId: string;
+ }
+ 
+-export const DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 = 27;
++export const DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1 = 28;
+ 
+ export interface DocumentExecutionProtocolV1 {
+   appChannelVersion: typeof DOCUMENT_EXECUTION_PROTOCOL_APP_CHANNEL_VERSION_V1;
+--- a/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/📦️catalog-package/🔣️.json
++++ b/🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧫️fixtures/📦️catalog-package/🔣️.json
+@@ -13,7 +13,7 @@
+     "examples": []
+   },
+   "execution": "isolated",
+-  "executionProtocol": { "appChannelVersion": 27 },
++  "executionProtocol": { "appChannelVersion": 28 },
+   "contributions": {
+     "inferenceServices": [{
+       "owner": "contract-test",
+--- a/🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/📥️signed-original-media/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/📥️signed-original-media/🧪️tests/🟦️.test.ts
+@@ -37,7 +37,7 @@
+  const reply = { kind: "signed-original-media-reply" as const, spaceId: fixture.spaceId, documentId: fixture.documentId, clientInstanceId: fixture.clientInstanceId, requestId: fixture.requestId, status: "accepted" as const, mutationCount: 1, hostEffects: [[1]], historyPatches: [[2]] };
+  expect(responseValid(reply)).toBe(true);
+  expect(decodeBackboneWorkerResponse(encodeBackboneWorkerResponse(reply))).toEqual(reply);
+- const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "surface", appChannelVersion: 27, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 } as const;
++ const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "surface", appChannelVersion: 28, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 } as const;
+  const answer = { kind: "browser-actor-witness-answer" as const, clientInstanceId: "client", owner, offerId: 1, accepted: true };
+  const cancel = { kind: "browser-actor-witness-cancel" as const, clientInstanceId: "client", owner };
+  const offer = { kind: "browser-actor-witness-offer" as const, clientInstanceId: "client", owner, offerId: 1, bytes: [1,2] };
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts
+@@ -11,7 +11,7 @@
+  * had moved to 10, so the pin exists to make a half-done bump fail a test instead of a session.
+  * Channel v12 retired the `Hello`/`Welcome` handshake this constant used to be carried on; since v21 every host admits a guest
+  * against it through {@link admitGuestChannelVersion} before any frame. */
+-export const APP_CHANNEL_VERSION = 27;
++export const APP_CHANNEL_VERSION = 28;
+ 
+ /** 🤝️ Fault code of a guest compiled for another app-channel version than its host — TS twin of Rust `CHANNEL_MISMATCH_CODE`. */
+ export const CHANNEL_MISMATCH_CODE = "plugin.channel-mismatch";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🧫️fixtures/🔐️hub-live-catalog/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🧫️fixtures/🔐️hub-live-catalog/🔣️.json
+@@ -10,7 +10,7 @@
+       "version": "0.1.0",
+       "componentSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+       "descriptorByteSha256": "4444444444444444444444444444444444444444444444444444444444444444",
+-      "executionProtocol": { "appChannelVersion": 27 }
++      "executionProtocol": { "appChannelVersion": 28 }
+     },
+     "expectedInferenceOwners": ["gis"]
+   },
+@@ -20,7 +20,7 @@
+     "version": "9.9.9",
+     "componentSha256": "5555555555555555555555555555555555555555555555555555555555555555",
+     "descriptorByteSha256": "6666666666666666666666666666666666666666666666666666666666666666",
+-    "executionProtocol": { "appChannelVersion": 27 }
++    "executionProtocol": { "appChannelVersion": 28 }
+   },
+   "states": [
+     { "binding": "ready", "selectedPlugins": ["gis"], "localFallback": false },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧬️schema/🔣️.json
+@@ -237,7 +237,7 @@
+           ],
+           "properties": {
+             "appChannelVersion": {
+-              "const": 27
++              "const": 28
+             }
+           }
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🧪️tests/🧫️fixtures/🧩️neutral-descriptors/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/💡️inference/🧪️tests/🧫️fixtures/🧩️neutral-descriptors/🔣️.json
+@@ -153,7 +153,7 @@
+     },
+     "execution": "isolated",
+     "executionProtocol": {
+-      "appChannelVersion": 27
++      "appChannelVersion": 28
+     },
+     "contributions": {
+       "inferenceServices": [
+@@ -265,7 +265,7 @@
+     },
+     "execution": "isolated",
+     "executionProtocol": {
+-      "appChannelVersion": 27
++      "appChannelVersion": 28
+     },
+     "contributions": {
+       "inferenceServices": [
+@@ -333,7 +333,7 @@
+     },
+     "execution": "isolated",
+     "executionProtocol": {
+-      "appChannelVersion": 27
++      "appChannelVersion": 28
+     },
+     "contributions": {
+       "inferenceServices": []
+@@ -362,7 +362,7 @@
+     },
+     "execution": "isolated",
+     "executionProtocol": {
+-      "appChannelVersion": 27
++      "appChannelVersion": 28
+     },
+     "contributions": {
+       "inferenceServices": [],
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️actor-wire-helpers/🧪️tests/🔣️secondary.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧩️actor-wire-helpers/🧪️tests/🔣️secondary.json
+@@ -1 +1 @@
+-{"scope":{"spaceId":"survey","documentId":"writer"},"verifiedSurfaceId":"writer-editor","appChannelVersion":27,"activationGeneration":"12","instanceId":0,"surfaceRevision":4,"actionSequence":1,"pluginId":"writer","appId":"editor","modeId":"edit","windowKindId":"main","windowInstanceId":"main-2","actionId":"textSelect"}
++{"scope":{"spaceId":"survey","documentId":"writer"},"verifiedSurfaceId":"writer-editor","appChannelVersion":28,"activationGeneration":"12","instanceId":0,"surfaceRevision":4,"actionSequence":1,"pluginId":"writer","appId":"editor","modeId":"edit","windowKindId":"main","windowInstanceId":"main-2","actionId":"textSelect"}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🎯️action-dispatch/🧪️tests/🔣️.json
+@@ -5,7 +5,7 @@
+       "documentId": "terrain-grid"
+     },
+     "verifiedSurfaceId": "terrain",
+-    "appChannelVersion": 27,
++    "appChannelVersion": 28,
+     "activationGeneration": "12",
+     "instanceId": 0,
+     "surfaceRevision": 3
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/witness-route.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/witness-route.test.ts
+@@ -16,10 +16,10 @@
+ }
+ 
+ test("a lease without the negotiated commit witness refuses an encoded one without acknowledging or taking custody", async () => {
+-  const lease = { fields: () => ({ scope: { spaceId: "s", documentId: "d" }, surface: { windowKindId: "w" }, package: { executionProtocol: { appChannelVersion: 27 } } }), renderSurfaces: () => ({ windows: [], panels: [] }), browserActorCommitWitnessNegotiated: () => false };
++  const lease = { fields: () => ({ scope: { spaceId: "s", documentId: "d" }, surface: { windowKindId: "w" }, package: { executionProtocol: { appChannelVersion: 28 } } }), renderSurfaces: () => ({ windows: [], panels: [] }), browserActorCommitWitnessNegotiated: () => false };
+   const session = new ReservationSession({ openClientInstanceId: "client" } as any, lease as any, {} as any, () => {}, () => 1n);
+   const child = {}; session.child = child as any;
+-  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 27 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
++  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 28 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
+   const receiver = session.witnessReceivers();
+   receiver.reserve({ ...owner, kind: "browser-actor-action", payload: { kind: "app-command", bytes: [1] } }, child);
+   expect(receiver.markDispatched(owner, child)).toBe(true);
+@@ -43,7 +43,7 @@
+   const lease = { fields: () => ({ scope: { spaceId: "s", documentId: "d" }, surface: { windowKindId: "w" } }), renderSurfaces: () => ({ windows: [], panels: [] }) };
+   const session = new ReservationSession({ openClientInstanceId: "client" } as any, lease as any, {} as any, () => {}, () => 1n);
+   const child = {}; session.child = child as any;
+-  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 27 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
++  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 28 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
+   const receiver = session.witnessReceivers(), escrow = session.witnessEscrow();
+   receiver.reserve({ ...owner, kind: "browser-actor-action", payload: { kind: "app-command", bytes: [1] } }, child);
+   expect(receiver.markDispatched(owner, child)).toBe(true);
+@@ -81,7 +81,7 @@
+   const child = {}, foreign = {};
+   const session = new ReservationSession({ openClientInstanceId: "client" } as any, lease as any, {} as any, () => {}, () => 1n);
+   session.child = child as any;
+-  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 27 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
++  const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 28 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
+   const request = { ...owner, kind: "browser-actor-action" as const, payload: { kind: "app-command" as const, bytes: [1] } };
+   const started = { operationId: "17", generation: "4" };
+   const result = { ...owner, kind: "browser-actor-action-result" as const, outcome: "guest-applied" as const, mutationCount: 0, commit: null, hostEffects: [], historyPatches: [], started };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/✅️ack-control/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/✅️ack-control/🧪️tests/🟦️.test.ts
+@@ -4,7 +4,7 @@
+ import {WorkerWitnessReceiversV1} from "../../🟦️.ts";
+ import {WorkerWitnessAckControlV1} from "../🟦️.ts";
+ import laws from "./🔣️.json" with {type:"json"};
+-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
++const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+ const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
+ const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
+ const page={lane:TYPED_OPERATION_LANE_COMMIT_WITNESS,token:{receiver:0,operation:17n,generation:99n,sequence:2,attempt:1},payload:new Uint8Array([5]),acknowledgement:{kind:"message" as const,payload:{source:{tag:"shell" as const,val:0},payload:[1]}}};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️control/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️control/🧪️tests/🟦️.test.ts
+@@ -6,7 +6,7 @@
+ import {WorkerWitnessReceiversV1} from "../../🟦️.ts";
+ import {WorkerWitnessControlV1} from "../🟦️.ts";
+ import {ReservationSession} from "../../../🗃️state/🟦️.ts";
+-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
++const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+ const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
+ const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
+ const page={lane:17,token:{receiver:0,operation:17n,generation:99n,sequence:2,attempt:1},payload:new Uint8Array([5]),acknowledgement:{kind:"message" as const,payload:{source:{tag:"shell" as const,val:0},payload:[1,2,3]}}};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️scheduler/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️scheduler/🧪️tests/🟦️.test.ts
+@@ -1,7 +1,7 @@
+ import {expect, test} from "bun:test";
+ 
+ import {WitnessRetirementScheduler} from "../🟦️.ts";
+-const owner = {scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
++const owner = {scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+ const sleep = () => new Promise(resolve => setTimeout(resolve, 40));
+ 
+ test("exact late cancellation is scheduled off-lane and finishes only after guest acknowledgement",async()=>{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️transport/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🛑️transport/🧪️tests/🟦️.test.ts
+@@ -8,7 +8,7 @@
+ import {ReservationSession} from "../../../🗃️state/🟦️.ts";
+ import {ReservationWitnessControlTransport} from "../🟦️.ts";
+ import {ReservationTurnEffects} from "../../../📤️turn-effects/🟦️.ts";
+-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
++const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+ const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
+ const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
+ const page={lane:17,token:{receiver:0,operation:17n,generation:99n,sequence:2,attempt:1},payload:new TextEncoder().encode(JSON.stringify({version:1,kind:"fragment",operationId:"17",generation:"4",index:0,bytes:[1]})),acknowledgement:{kind:"message" as const,payload:{source:{tag:"shell" as const,val:0},payload:[1,2,3]}}};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🧪️tests/🟦️.test.ts
+@@ -12,7 +12,7 @@
+ import {ReservationSession} from "../../🗃️state/🟦️.ts";
+ import {DocumentBrowserActorReservation} from "../../🟦️.ts";
+ import {WorkerWitnessReceiversV1} from "../🟦️.ts";
+-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
++const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+ const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
+ 
+ test("reservation facade settles and cancels only exact witness custody",async()=>{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🧺️escrow/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️commit-witness/🧺️escrow/🧪️tests/🟦️.test.ts
+@@ -4,7 +4,7 @@
+ import laws from "./🔣️.json" with {type:"json"};
+ import {WorkerWitnessReceiversV1,WorkerWitnessEscrowV1} from "../../🟦️.ts";
+ import {ReservationSession} from "../../../🗃️state/🟦️.ts";
+-const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
++const owner={scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28 as const,activationGeneration:"1",instanceId:0,surfaceRevision:1,actionSequence:1};
+ const request={...owner,kind:"browser-actor-action" as const,payload:{kind:"app-command" as const,bytes:[1]}};
+ const result={...owner,kind:"browser-actor-action-result" as const,outcome:"guest-applied" as const,mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"4"}};
+ const page=(operation=17n,generation="4")=>({lane:17,token:{receiver:0,operation,generation:99n,sequence:2,attempt:1},payload:new TextEncoder().encode(JSON.stringify({version:1,kind:"fragment",operationId:String(operation),generation,index:0,bytes:[1]})),acknowledgement:{kind:"message" as const,payload:{source:{tag:"shell" as const,val:0},payload:[1,2,3]}}});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/custody.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️original-media/🧪️tests/custody.test.ts
+@@ -21,7 +21,7 @@
+ test("foreign action and replaced child cannot register a Picker",async()=>{for(const configure of [(f:ReturnType<typeof fixture>)=>f.setForeignSequence(),(f:ReturnType<typeof fixture>)=>f.replaceChild()]){const f=fixture();configure(f);await expect(registerPickerCustody(loan,loan.loan.documentId,f.child,9n,f.registry,f.owner,f.step)).rejects.toThrow("picker-custody.foreign-action");expect(f.sent).toEqual(["custody-page"]);expect(()=>f.owner.verify(loan)).toThrow("signed-original-media.stale-owner")}});
+ 
+ test("signed media request and receipt use the authored action schema",()=>{
+- const owner={scope:{spaceId:"s",documentId:loan.loan.documentId},verifiedSurfaceId:"surface",appChannelVersion:27,activationGeneration:"12",instanceId:0,surfaceRevision:1,actionSequence:9};
++ const owner={scope:{spaceId:"s",documentId:loan.loan.documentId},verifiedSurfaceId:"surface",appChannelVersion:28,activationGeneration:"12",instanceId:0,surfaceRevision:1,actionSequence:9};
+  const input={kind:"browser-actor-action",...owner,payload:{kind:"original-media",issued:loan,frame:{phase:"cancel"}}};
+  const ajv=new Ajv({strict:true});ajv.addSchema(schema);expect(ajv.getSchema(schema.$id+"#/definitions/request")!(input)).toBe(true);expect(parseBrowserActorActionRequestV1(input).payload.kind).toBe("original-media");
+  const output={kind:"browser-actor-action-result",...owner,outcome:"guest-applied",mutationCount:0,commit:null,hostEffects:[],historyPatches:[],originalMediaReceipt:{operationId:loan.loan.operationId,phase:"cancel",result:"accepted"}};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️window-selection/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📥️window-selection/🧪️tests/🟦️.test.ts
+@@ -8,7 +8,7 @@
+ import {WorkerWindowSelectionReceiverV1,confirmWindowSelectionAckV1} from "../🟦️.ts";
+ 
+ const payload={version:1,kind:"window-transient-text-selection",activationGeneration:"2",actionSequence:"3",operationId:"17",operationGeneration:"9",instanceId:0,documentGeneration:"6",windowId:"writer-2",windowKindId:"writer",generationBefore:"19",generationAfter:"20",selection:{start:"3",end:"9",splice:"7"}};
+-const request={kind:"browser-actor-action",scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:27,activationGeneration:"2",instanceId:0,surfaceRevision:1,actionSequence:3,payload:{kind:"app-command",bytes:[1]},windowSelectionReceipt:{version:1}} as const;
++const request={kind:"browser-actor-action",scope:{spaceId:"s",documentId:"d"},verifiedSurfaceId:"v",appChannelVersion:28,activationGeneration:"2",instanceId:0,surfaceRevision:1,actionSequence:3,payload:{kind:"app-command",bytes:[1]},windowSelectionReceipt:{version:1}} as const;
+ const address={appId:"editor",windowKindId:"writer",windowId:"writer-2",actionId:"textSelect"};
+ const page=(body=payload)=>({lane:19,token:{receiver:0,operation:17n,generation:9n,sequence:2,attempt:1},payload:new TextEncoder().encode(JSON.stringify(body)),acknowledgement:{kind:"message",payload:{source:{tag:"shell",val:0},payload:[1]}}}) as any;
+ test("selection receiver binds negotiated child, action, original start, window and settled ACK",async()=>{
+@@ -27,7 +27,7 @@
+ });
+ 
+ test("selection result is bounded and requires its accepted start",()=>{
+- const result={kind:"browser-actor-action-result",scope:request.scope,verifiedSurfaceId:"v",appChannelVersion:27,activationGeneration:"2",instanceId:0,surfaceRevision:1,actionSequence:3,outcome:"guest-applied",mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"9"},windowSelectionReceipt:Array.from(page().payload)};
++ const result={kind:"browser-actor-action-result",scope:request.scope,verifiedSurfaceId:"v",appChannelVersion:28,activationGeneration:"2",instanceId:0,surfaceRevision:1,actionSequence:3,outcome:"guest-applied",mutationCount:0,commit:null,hostEffects:[],historyPatches:[],started:{operationId:"17",generation:"9"},windowSelectionReceipt:Array.from(page().payload)};
+  const schema={...actionSchema,$ref:"#/definitions/result"};const check=new Ajv({strict:false}).compile(schema);expect(check(result)).toBe(true);expect(parseBrowserActorActionResultV1(result).windowSelectionReceipt).toEqual(result.windowSelectionReceipt);
+  const missing={...result,started:undefined};delete (missing as any).started;expect(check(missing)).toBe(false);expect(()=>parseBrowserActorActionResultV1(missing)).toThrow();
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/🔣️.json
+@@ -3251,7 +3251,7 @@
+               ],
+               "properties": {
+                 "appChannelVersion": {
+-                  "const": 27
++                  "const": 28
+                 }
+               }
+             },
+@@ -4964,7 +4964,7 @@
+               ],
+               "properties": {
+                 "appChannelVersion": {
+-                  "const": 27
++                  "const": 28
+                 }
+               }
+             },
+@@ -5196,7 +5196,7 @@
+               ],
+               "properties": {
+                 "appChannelVersion": {
+-                  "const": 27
++                  "const": 28
+                 }
+               }
+             },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
+@@ -25,7 +25,7 @@
+ /// `AppFrame::Welcome` handshake entirely — lifecycle now arrives through the reactor ABI's
+ /// `Event::InstanceOpen`/`InstanceClose`, so this constant is no longer carried on the wire by any
+ /// frame; it exists purely as the drift guard the tests below assert against.
+-pub const CHANNEL_VERSION: u32 = 27;
++pub const CHANNEL_VERSION: u32 = 28;
+ //#endregion 🔖️Version
+ 
+ //#region 🔖️ChannelHandshake
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎬️media-export-wire/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎬️media-export-wire/🔣️.json
+@@ -1,6 +1,6 @@
+ {
+   "$schema": "./🧬️schema/🔣️.json",
+-  "channelVersion": 27,
++  "channelVersion": 28,
+   "u64Encoding": "unsigned LEB128; JSON model values are canonical unsigned decimal strings",
+   "handle": {
+     "appInstanceId": 42,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎬️media-export-wire/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🎬️media-export-wire/🧬️schema/🔣️.json
+@@ -3,7 +3,7 @@
+   "type": "object",
+   "required": ["channelVersion", "handle", "commands", "frames"],
+   "properties": {
+-    "channelVersion": { "const": 27 },
++    "channelVersion": { "const": 28 },
+     "handle": { "type": "object" },
+     "commands": { "type": "object" },
+     "frames": {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🪪️document-identity-wire/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧪️tests/🧫️fixtures/🪪️document-identity-wire/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+-  "channelVersion": 27,
++  "channelVersion": 28,
+   "commandTag": 41,
+   "frameTag": 31,
+   "cases": [
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/🧊️wgpu/⌨️native-entrypoint/🚪️headless/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧫️fixtures/🧊️wgpu/⌨️native-entrypoint/🚪️headless/🔣️.json
+@@ -27,7 +27,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "hashes": {
+         "wasmSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🪟️browser-actor-messages/🧾️witness/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🪟️browser-actor-messages/🧾️witness/🟦️.test.ts
+@@ -2,7 +2,7 @@
+ import { encodeBackboneWorkerRequest, decodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+ import { routeWitnessOfferV1 } from "./🟦️.ts";
+ 
+-const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 27 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
++const owner = { scope: { spaceId: "s", documentId: "d" }, verifiedSurfaceId: "v", appChannelVersion: 28 as const, activationGeneration: "1", instanceId: 0, surfaceRevision: 1, actionSequence: 1 };
+ const offer = { kind: "browser-actor-witness-offer" as const, clientInstanceId: "client", owner, offerId: 1, bytes: Array.from(new TextEncoder().encode(JSON.stringify({ kind: "fragment" }))) };
+ 
+ test("worker witness routing accepts only the current session and exact mailbox", async () => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/operation-completion.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/operation-completion.test.ts
+@@ -10,7 +10,7 @@
+ const started = { operationId: "18446744073709551615", generation: "0" };
+ const clientInstanceId = "2ed849c7-6e0c-44be-9acf-3b2dc555bbfa";
+ const terminal = {
+-  ...owner, appChannelVersion: 27, kind: "browser-actor-operation-completion", started,
++  ...owner, appChannelVersion: 28, kind: "browser-actor-operation-completion", started,
+ } satisfies BrowserActorOperationCompletionV1;
+ 
+ test("operation completions have a closed schema and survive the Backbone wire", () => {
+@@ -38,7 +38,7 @@
+ function command(observeOperation = true) {
+   let sent!: BrowserActorActionRequestV1;
+   const mailbox = new BrowserActorActionMailboxV1(request => { sent = request; });
+-  const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: 27 }, fixture.actionInvocation, fixture.commandViewState, observeOperation);
++  const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: 28 }, fixture.actionInvocation, fixture.commandViewState, observeOperation);
+   const response = { ...fixture.acknowledged, commit: null, actionSequence: sent.actionSequence, started };
+   return { mailbox, sent, admitted, response, event: { ...terminal, actionSequence: sent.actionSequence } };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/🧫️fixtures/🔣️.json
+@@ -6,7 +6,7 @@
+       "documentId": "map-a"
+     },
+     "verifiedSurfaceId": "s.gis.gismap@1/*#editor",
+-    "appChannelVersion": 27,
++    "appChannelVersion": 28,
+     "activationGeneration": "41",
+     "instanceId": 0,
+     "surfaceRevision": 3,
+@@ -28,7 +28,7 @@
+       "documentId": "map-a"
+     },
+     "verifiedSurfaceId": "s.gis.gismap@1/*#editor",
+-    "appChannelVersion": 27,
++    "appChannelVersion": 28,
+     "activationGeneration": "41",
+     "instanceId": 0,
+     "surfaceRevision": 3,
+@@ -49,7 +49,7 @@
+       "documentId": "map-a"
+     },
+     "verifiedSurfaceId": "s.gis.gismap@1/*#editor",
+-    "appChannelVersion": 27,
++    "appChannelVersion": 28,
+     "activationGeneration": "41",
+     "instanceId": 0,
+     "surfaceRevision": 3,
+@@ -69,7 +69,7 @@
+         "documentId": "map-a"
+       },
+       "verifiedSurfaceId": "s.gis.gismap@1/*#editor",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "activationGeneration": "41",
+       "instanceId": 0,
+       "surfaceRevision": 3,
+@@ -90,7 +90,7 @@
+         "documentId": "map-a"
+       },
+       "verifiedSurfaceId": "s.gis.gismap@1/*#editor",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "activationGeneration": "42",
+       "instanceId": 0,
+       "surfaceRevision": 3,
+@@ -111,7 +111,7 @@
+         "documentId": "map-a"
+       },
+       "verifiedSurfaceId": "s.gis.gismap@1/*#editor",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "activationGeneration": "41",
+       "instanceId": 0,
+       "surfaceRevision": 4,
+@@ -132,7 +132,7 @@
+         "documentId": "map-a"
+       },
+       "verifiedSurfaceId": "s.gis.gismap@1/*#editor",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "activationGeneration": "41",
+       "instanceId": 0,
+       "surfaceRevision": 3,
+@@ -183,7 +183,7 @@
+       "documentId": "map-a"
+     },
+     "verifiedSurfaceId": "s.gis.gismap@1/*#editor",
+-    "appChannelVersion": 27,
++    "appChannelVersion": 28,
+     "activationGeneration": "41",
+     "instanceId": 0,
+     "surfaceRevision": 3,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json
+@@ -63,7 +63,7 @@
+           "maxLength": 256
+         },
+         "appChannelVersion": {
+-          "const": 27
++          "const": 28
+         },
+         "activationGeneration": {
+           "type": "string",
+@@ -177,7 +177,7 @@
+               "type": "string"
+             },
+             "appChannelVersion": {
+-              "const": 27
++              "const": 28
+             },
+             "activationGeneration": {
+               "type": "string"
+@@ -415,7 +415,7 @@
+               "type": "string"
+             },
+             "appChannelVersion": {
+-              "const": 27
++              "const": 28
+             },
+             "activationGeneration": {
+               "type": "string"
+@@ -1273,7 +1273,7 @@
+               "maxLength": 256
+             },
+             "appChannelVersion": {
+-              "const": 27
++              "const": 28
+             },
+             "activationGeneration": {
+               "type": "string",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🧾️describe/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🧾️describe/🧪️tests/🧫️fixtures/🔣️.json
+@@ -5,7 +5,7 @@
+     "packageId": "semio:gis",
+     "execution": "isolated",
+     "executionProtocol": {
+-      "appChannelVersion": 27
++      "appChannelVersion": 28
+     },
+     "manifest": {
+       "pluginId": "gis",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🧪️tests/🧫️fixtures/🔣️.json
+@@ -459,7 +459,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧪️tests/🧫️fixtures/🔣️.json
+@@ -24,7 +24,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+@@ -55,7 +55,7 @@
+       },
+       "execution": "declarative",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+@@ -86,7 +86,7 @@
+       },
+       "execution": "linked",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+@@ -117,7 +117,7 @@
+       },
+       "execution": "exclusive",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+@@ -148,7 +148,7 @@
+       },
+       "execution": "cold",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+@@ -179,7 +179,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {},
+@@ -249,7 +249,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27,
++        "appChannelVersion": 28,
+         "extra": true
+       },
+       "quotas": {},
+@@ -280,7 +280,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+@@ -311,7 +311,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+@@ -342,7 +342,7 @@
+       },
+       "execution": "cooperative",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+@@ -373,7 +373,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {},
+@@ -405,7 +405,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {},
+@@ -441,7 +441,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {},
+@@ -477,7 +477,7 @@
+       },
+       "execution": "isolated",
+       "executionProtocol": {
+-        "appChannelVersion": 27
++        "appChannelVersion": 28
+       },
+       "quotas": {},
+       "contributions": {}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🛂️descriptor-verification/🧬️schema/🔣️.json
+@@ -287,7 +287,7 @@
+           ],
+           "properties": {
+             "appChannelVersion": {
+-              "const": 27
++              "const": 28
+             }
+           }
+         },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🧪️tests/🧫️fixtures/🧊️fresh-staging/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🧪️tests/🧫️fixtures/🧊️fresh-staging/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+-  "appChannelVersion": 27,
++  "appChannelVersion": 28,
+   "componentHex": "0061736d0d000100",
+   "componentSha256": "24eaf3439a60c96764c4f2c92a0a81b52bd4fe5d5b91f090184a0f6486b1bf29",
+   "componentBlake3": "48d3a2e8a9b0cde6293ba7f68824a97d069d096f44335a9e86aee55238dcdcb8",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🧪️tests/🧫️fixtures/🧫️descriptor-freshness/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🛂️describe/🧪️tests/🧫️fixtures/🧫️descriptor-freshness/🔣️.json
+@@ -32,7 +32,7 @@
+   },
+   "execution": "declarative",
+   "executionProtocol": {
+-    "appChannelVersion": 27
++    "appChannelVersion": 28
+   },
+   "quotas": {},
+   "contributions": {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🧪️tests/🧫️fixtures/prepared.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🧪️tests/🧫️fixtures/prepared.json
+@@ -1,6 +1,6 @@
+ {
+   "coreHex": "0061736d0100000001c5010e60017f017f60027f7f006000017e60027f7f017e60147e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e017e60157f7f7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e017e60157e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e017e60067e7e7e7e7e7e017e60177e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e017e60137e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e017e60057e7e7e7e7e017e60167e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e017e6000006000017f0327260001020302020404050606070806040404090a0b090909090303030303030303030303030c0d050301000107bf0926066d656d6f727902001473656d696f5f6f776e65645f616c6c6f635f763100001673656d696f5f6f776e65645f6465616c6c6f635f763100011973656d696f5f6f776e65645f636865636b706f696e745f763100021673656d696f5f6f776e65645f726573746f72655f763100031773656d696f5f6f776e65645f64657363726962655f763100041e73656d696f5f6f776e65645f6368616e6e656c5f76657273696f6e5f763100051973656d696f5f6f776e65645f63616e63656c5f6a6f625f763100061873656d696f5f6f776e65645f73746172745f6a6f625f763100072073656d696f5f6f776e65645f61646d69745f6163746f725f696e7075745f763100082473656d696f5f6f776e65645f7075626c6973685f6163746f725f6661696c7572655f763100092173656d696f5f6f776e65645f726561645f6163746f725f6661696c7572655f7631000a2373656d696f5f6f776e65645f626f72726f775f6163746f725f6661696c7572655f7631000b2e73656d696f5f6f776e65645f61636b6e6f776c656467655f6163746f725f6661696c7572655f6368756e6b5f7631000c2873656d696f5f6f776e65645f61636b6e6f776c656467655f6163746f725f6661696c7572655f7631000d1773656d696f5f6f776e65645f737465705f6a6f625f7631000e1e73656d696f5f6f776e65645f726561645f6a6f625f6f75747075745f7631000f2573656d696f5f6f776e65645f61636b6e6f776c656467655f6a6f625f6f75747075745f763100101973656d696f5f6f776e65645f636c6f73655f6a6f62735f763100112073656d696f5f6f776e65645f626f72726f775f6a6f625f6f75747075745f763100122b73656d696f5f6f776e65645f61636b6e6f776c656467655f6a6f625f6f75747075745f6368756e6b5f763100131373656d696f5f6f776e65645f706f6c6c5f763100142273656d696f5f6f776e65645f61646d69745f6163746f725f636f6e746578745f763100152273656d696f5f6f776e65645f636c6f73655f6163746f725f636f6e746578745f763100162173656d696f5f6f776e65645f636c6f73655f6163746f725f6f75747075745f763100171f73656d696f5f6f776e65645f7061636b5f736368656d615f686173685f763100181673656d696f5f6f776e65645f67656e657369735f763100191b73656d696f5f6f776e65645f7072696e745f6d6972726f725f7631001a1873656d696f5f6f776e65645f6170706c795f6f70735f7631001b1f73656d696f5f6f776e65645f7265706c61795f656e76656c6f7065735f7631001c1c73656d696f5f6f776e65645f73716c6974655f736368656d615f7631001d1c73656d696f5f6f776e65645f73716c6974655f6578706f72745f7631001e1c73656d696f5f6f776e65645f73716c6974655f696d706f72745f7631001f2073656d696f5f6f776e65645f73716c6974655f7265746972656d656e745f763100201b73656d696f5f6f776e65645f73716c6974655f636c6f73655f763100211f73656d696f5f6f776e65645f73716c6974655f74616b655f66696c655f763100222273656d696f5f6f776e65645f73716c6974655f74616b655f7061796c6f61645f763100231c73656d696f5f6f776e65645f707265706172655f6163746f725f763100250801240aaf01260300000b0300000b0300000b0300000b0300000b08004280888080200b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0300000b0a0041c00041113a00000b0d0041c00041dd003a000041010b0b0901004180080b023236",
+-  "channelVersion": 27,
++  "channelVersion": 28,
+   "channelInstructions": 2,
+   "marker": {
+     "offset": 64,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🧪️tests/🧫️fixtures/🔣️.json
+@@ -9,7 +9,7 @@
+   },
+   "operation": 71,
+   "generation": 3,
+-  "channelVersion": 27,
++  "channelVersion": 28,
+   "phases": [
+     "Resources",
+     "StartOpening",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🪪️bindings/🏛️catalog/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🚪️io/🪪️bindings/🏛️catalog/🧪️tests/🧫️fixtures/🔣️.json
+@@ -12,7 +12,7 @@
+           "componentBlake3": "2222222222222222222222222222222222222222222222222222222222222222",
+           "descriptorByteSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+           "executionProtocol": {
+-            "appChannelVersion": 27
++            "appChannelVersion": 28
+           },
+           "componentReceipt": {
+             "schema": "semio.plugin.component-receipt/v1",
+@@ -36,7 +36,7 @@
+           "componentBlake3": "2222222222222222222222222222222222222222222222222222222222222222",
+           "descriptorByteSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+           "executionProtocol": {
+-            "appChannelVersion": 27
++            "appChannelVersion": 28
+           },
+           "componentReceipt": {
+             "schema": "semio.plugin.component-receipt/v1",
+@@ -80,7 +80,7 @@
+           "componentBlake3": "2222222222222222222222222222222222222222222222222222222222222222",
+           "descriptorByteSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+           "executionProtocol": {
+-            "appChannelVersion": 27
++            "appChannelVersion": 28
+           },
+           "componentReceipt": {
+             "schema": "semio.plugin.component-receipt/v1",
+@@ -104,7 +104,7 @@
+           "componentBlake3": "2222222222222222222222222222222222222222222222222222222222222222",
+           "descriptorByteSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+           "executionProtocol": {
+-            "appChannelVersion": 27
++            "appChannelVersion": 28
+           },
+           "componentReceipt": {
+             "schema": "semio.plugin.component-receipt/v1",
+@@ -142,7 +142,7 @@
+           "componentBlake3": "2222222222222222222222222222222222222222222222222222222222222222",
+           "descriptorByteSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+           "executionProtocol": {
+-            "appChannelVersion": 27
++            "appChannelVersion": 28
+           },
+           "componentReceipt": {
+             "schema": "semio.plugin.component-receipt/v1",
+@@ -166,7 +166,7 @@
+           "componentBlake3": "2222222222222222222222222222222222222222222222222222222222222222",
+           "descriptorByteSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+           "executionProtocol": {
+-            "appChannelVersion": 27
++            "appChannelVersion": 28
+           },
+           "componentReceipt": {
+             "schema": "semio.plugin.component-receipt/v1",
+@@ -227,7 +227,7 @@
+           "componentBlake3": "2222222222222222222222222222222222222222222222222222222222222222",
+           "descriptorByteSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+           "executionProtocol": {
+-            "appChannelVersion": 27
++            "appChannelVersion": 28
+           },
+           "componentReceipt": {
+             "schema": "semio.plugin.component-receipt/v1",
+@@ -251,7 +251,7 @@
+           "componentBlake3": "2222222222222222222222222222222222222222222222222222222222222222",
+           "descriptorByteSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+           "executionProtocol": {
+-            "appChannelVersion": 27
++            "appChannelVersion": 28
+           },
+           "componentReceipt": {
+             "schema": "semio.plugin.component-receipt/v1",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔖️channel-version/📌️pin/🔣️.json
+@@ -1,4 +1,4 @@
+ {
+   "_comment": "📡️ The app-channel wire version, owned here so Rust and TypeScript cannot drift apart silently. Rust asserts protocol_channel::CHANNEL_VERSION against it; TypeScript asserts APP_CHANNEL_VERSION against it. Bumping the wire format means editing this one number and both sides' constants together — any half-done bump fails a test on the half that was forgotten, which is exactly how a live 8-vs-10 drift between the two hosts was caught.",
+-  "channelVersion": 27
++  "channelVersion": 28
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧫️fixtures/🚀️local-hub.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧫️fixtures/🚀️local-hub.json
+@@ -257,7 +257,7 @@
+               "path": "packages/stdio/descriptor.semio"
+             },
+             "executionProtocol": {
+-              "appChannelVersion": 27
++              "appChannelVersion": 28
+             },
+             "browserActor": {
+               "kind": "closed-browser-actor"
+@@ -294,7 +294,7 @@
+               "path": "packages/gis/descriptor.semio"
+             },
+             "executionProtocol": {
+-              "appChannelVersion": 27
++              "appChannelVersion": 28
+             },
+             "browserActor": {
+               "kind": "closed-browser-actor"
+@@ -352,7 +352,7 @@
+               "path": "packages/gis/descriptor.semio"
+             },
+             "executionProtocol": {
+-              "appChannelVersion": 27
++              "appChannelVersion": 28
+             },
+             "browserActor": {
+               "kind": "closed-browser-actor"
+@@ -373,7 +373,7 @@
+               "path": "packages/note/descriptor.semio"
+             },
+             "executionProtocol": {
+-              "appChannelVersion": 27
++              "appChannelVersion": 28
+             },
+             "browserActor": {
+               "kind": "closed-browser-actor"
+@@ -412,7 +412,7 @@
+               "path": "packages/stdio/descriptor.semio"
+             },
+             "executionProtocol": {
+-              "appChannelVersion": 27
++              "appChannelVersion": 28
+             },
+             "browserActor": {
+               "kind": "closed-browser-actor"
+@@ -449,7 +449,7 @@
+               "path": "packages/gis/descriptor.semio"
+             },
+             "executionProtocol": {
+-              "appChannelVersion": 27
++              "appChannelVersion": 28
+             },
+             "browserActor": {
+               "kind": "closed-browser-actor"
+@@ -501,7 +501,7 @@
+               "path": "packages/stdio/descriptor.semio"
+             },
+             "executionProtocol": {
+-              "appChannelVersion": 27
++              "appChannelVersion": 28
+             },
+             "browserActor": {
+               "kind": "closed-browser-actor"
+@@ -538,7 +538,7 @@
+               "path": "packages/gis/descriptor.semio"
+             },
+             "executionProtocol": {
+-              "appChannelVersion": 27
++              "appChannelVersion": 28
+             },
+             "browserActor": {
+               "kind": "closed-browser-actor"
+--- a/🧰️framework/🛍️products/💻️os/🧪️testing/⚖️scale/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🧪️testing/⚖️scale/🦀️.rs
+@@ -58,7 +58,7 @@
+     pub struct FixtureGuest;
+ 
+     /// 🤝️ The app-channel version this fixture speaks — a registered `channel-version` consumer, rewritten by its generator.
+-    const CHANNEL_VERSION: u32 = 27;
++    const CHANNEL_VERSION: u32 = 28;
+ 
+     #[derive(Clone, Copy, Default)]
+     struct UiAuthority {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🧪️tests/commit-witness-capability.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🧪️tests/commit-witness-capability.json
+@@ -1,30 +1,30 @@
+ {
+-  "why": "A commit witness request is admitted only on app channel 27 by a guest that declares the protocol. The framework's guest declares none while its command ingress refuses witness metadata.",
++  "why": "A commit witness request is admitted only on app channel 28 by a guest that declares the protocol. The framework's guest declares none while its command ingress refuses witness metadata.",
+   "frameworkGuest": {
+     "commitWitnessVersion": null
+   },
+   "cases": [
+     {
+       "name": "a declaring guest on the witness channel",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "commitWitnessVersion": 1,
+       "admitted": true
+     },
+     {
+       "name": "a guest that declares nothing",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "commitWitnessVersion": null,
+       "admitted": false
+     },
+     {
+       "name": "an older channel",
+-      "appChannelVersion": 26,
++      "appChannelVersion": 27,
+       "commitWitnessVersion": 1,
+       "admitted": false
+     },
+     {
+       "name": "an unknown protocol version",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 28,
+       "commitWitnessVersion": 2,
+       "admitted": false
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧪️tests/🧫️fixtures/🧬️catalog-publication/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧪️tests/🧫️fixtures/🧬️catalog-publication/🔣️.json
+@@ -257,11 +257,11 @@
+     {
+       "id": "future-app-channel-version",
+       "change": "protocol",
+-      "appChannelVersion": 27,
++      "appChannelVersion": 29,
+       "valid": false
+     }
+   ],
+   "executionProtocol": {
+-    "appChannelVersion": 27
++    "appChannelVersion": 28
+   }
+ }

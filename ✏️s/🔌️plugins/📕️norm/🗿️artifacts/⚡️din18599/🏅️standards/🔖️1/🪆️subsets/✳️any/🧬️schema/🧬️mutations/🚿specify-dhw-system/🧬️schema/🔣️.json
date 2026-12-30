@@ -4,6 +4,9 @@
   "title": "SpecifyDhwSystem",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "bounded": 32
+  },
   "required": [
     "mutation",
     "newDhw"

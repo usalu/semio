@@ -32,6 +32,40 @@ fn unoccupied_purge() -> semio_s_artifact_norm_din16798_model::UnoccupiedVentila
     }
 }
 
+fn pressure_test(reference: &str) -> semio_s_artifact_norm_din16798_model::EnvelopePressureTestEvidence {
+    semio_s_artifact_norm_din16798_model::EnvelopePressureTestEvidence { permeability_m3_h_m2: 3.0, reference_area_m2: 400.0, reference_pressure_pa: 50.0, pressure_exponent: 0.67, test_reference: reference.into() }
+}
+
+fn site_wind(reference: &str) -> semio_s_artifact_norm_din16798_model::SiteWindEvidence {
+    semio_s_artifact_norm_din16798_model::SiteWindEvidence { reference_wind_speed_mps: 4.0, site_roughness_factor: 1.0, site_topography_factor: 1.0, meteorological_roughness_factor: 1.0, meteorological_topography_factor: 1.0, weather_reference: "weather".into(), exposure_reference: reference.into() }
+}
+
+fn steady_pressure(reference: &str) -> semio_s_artifact_norm_din16798_model::SteadyPressureEvidence {
+    use semio_s_artifact_norm_din16798_model::{SteadyPressureEvidence, SteadyPressurePath, SteadyPressurePathKind};
+    SteadyPressureEvidence {
+        zone_id: "zone-office".into(), reference_temperature_k: 293.15, reference_density_kg_m3: 1.2, outside_temperature_k: 278.15, inside_temperature_k: 293.15, supply_kg_h: 120.0, extract_kg_h: 110.0,
+        paths: vec![SteadyPressurePath { id: "windward".into(), kind: SteadyPressurePathKind::EnvelopeLeakage, height_m: 1.0, wind_pressure_coefficient: 0.5, flow_coefficient_m3_h_pa_n: 30.0, pressure_exponent: 0.67, reference: "test".into() }],
+        condition_reference: reference.into(), site_wind_weather_reference: "weather".into(),
+    }
+}
+
+/// 🗂️ The default document with every optional record filled in, so that every kind, the clearing ones included, changes something.
+fn documented() -> Din16798Snapshot {
+    let mut base = Din16798Snapshot::default();
+    base.zones[0].unoccupied_ventilation = Some(semio_s_artifact_norm_din16798_model::UnoccupiedVentilation { outdoor_air_m3_h: 500.0, ..unoccupied_purge() });
+    base.zones[0].hourly_comfort = Some(semio_s_artifact_norm_din16798_model::HourlyComfortEvidence { reference_point: "previous".into(), ..hourly_comfort() });
+    base.zones[0].local_thermal_comfort = Some(semio_s_artifact_norm_din16798_model::LocalThermalComfortEvidence { occupied_zone_basis: "previous".into(), ..local_thermal_comfort() });
+    base.zones[0].ventilation_effectiveness = Some(0.7);
+    base.zones[0].ventilation_effectiveness_reference = Some("previous".into());
+    base.zones[0].local_air_temperature_c = Some(22.5);
+    base.envelope_pressure_test = Some(pressure_test("previous"));
+    base.site_wind = Some(site_wind("previous"));
+    base.steady_pressure = Some(steady_pressure("previous"));
+    base.vent_systems[0].monthly_fan_evidence = Some(semio_s_artifact_norm_din16798_model::MonthlyFanEvidence { reference: "previous".into(), ..Default::default() });
+    base.vent_systems[0].inspection_evidence = Some(semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence { visual_survey: "previous".into(), ..Default::default() });
+    base
+}
+
 fn all_sample_mutations(base: &Din16798Snapshot) -> Vec<(&'static str, Din16798Mutation)> {
     vec![
         ("change-annex", Din16798Mutation::ChangeAnnex(change_annex::ChangeAnnex { new_annex: if base.annex == semio_s_plugin_norm_compliance::AnnexChoice::De { semio_s_plugin_norm_compliance::AnnexChoice::En } else { semio_s_plugin_norm_compliance::AnnexChoice::De } })),
@@ -50,6 +84,7 @@ fn all_sample_mutations(base: &Din16798Snapshot) -> Vec<(&'static str, Din16798M
         ("change-zone-comfort-category", Din16798Mutation::ChangeZoneComfortCategory(change_zone_comfort_category::ChangeZoneComfortCategory { zone_id: base.zones[0].id.clone(), new_comfort_category: "III".into() })),
         ("change-zone-pollution-class", Din16798Mutation::ChangeZonePollutionClass(change_zone_pollution_class::ChangeZonePollutionClass { zone_id: base.zones[0].id.clone(), new_pollution_class: "non_low".into() })),
         ("change-zone-comfort-model", Din16798Mutation::ChangeZoneComfortModel(change_zone_comfort_model::ChangeZoneComfortModel { zone_id: base.zones[0].id.clone(), new_comfort_model: "adaptive".into() })),
+        ("change-zone-mechanical-cooling", Din16798Mutation::ChangeZoneMechanicalCooling(change_zone_mechanical_cooling::ChangeZoneMechanicalCooling { zone_id: base.zones[0].id.clone(), new_mechanical_cooling: semio_s_artifact_norm_din16798_model::MechanicalCooling::Present })),
         ("change-zone-t-op-winter", Din16798Mutation::ChangeZoneTOpWinter(change_zone_t_op_winter::ChangeZoneTOpWinter { zone_id: base.zones[0].id.clone(), new_t_op_winter_c: base.zones[0].t_op_winter_c + 0.5 })),
         ("change-zone-t-op-summer", Din16798Mutation::ChangeZoneTOpSummer(change_zone_t_op_summer::ChangeZoneTOpSummer { zone_id: base.zones[0].id.clone(), new_t_op_summer_c: base.zones[0].t_op_summer_c + 0.5 })),
         ("change-zone-air-speed", Din16798Mutation::ChangeZoneAirSpeed(change_zone_air_speed::ChangeZoneAirSpeed { zone_id: base.zones[0].id.clone(), new_air_speed_m_s: base.zones[0].air_speed_m_s + 0.05 })),
@@ -90,6 +125,19 @@ fn all_sample_mutations(base: &Din16798Snapshot) -> Vec<(&'static str, Din16798M
         ("clear-zone-hourly-comfort", Din16798Mutation::ClearZoneHourlyComfort(clear_zone_hourly_comfort::ClearZoneHourlyComfort { zone_id: base.zones[0].id.clone() })),
         ("change-zone-unoccupied-ventilation", Din16798Mutation::ChangeZoneUnoccupiedVentilation(change_zone_unoccupied_ventilation::ChangeZoneUnoccupiedVentilation { zone_id: base.zones[0].id.clone(), new_unoccupied_ventilation: unoccupied_purge() })),
         ("clear-zone-unoccupied-ventilation", Din16798Mutation::ClearZoneUnoccupiedVentilation(clear_zone_unoccupied_ventilation::ClearZoneUnoccupiedVentilation { zone_id: base.zones[0].id.clone() })),
+        ("change-zone-ventilation-effectiveness", Din16798Mutation::ChangeZoneVentilationEffectiveness(change_zone_ventilation_effectiveness::ChangeZoneVentilationEffectiveness { zone_id: base.zones[0].id.clone(), new_ventilation_effectiveness: 0.8 })),
+        ("clear-zone-ventilation-effectiveness", Din16798Mutation::ClearZoneVentilationEffectiveness(clear_zone_ventilation_effectiveness::ClearZoneVentilationEffectiveness { zone_id: base.zones[0].id.clone() })),
+        ("change-zone-ventilation-effectiveness-reference", Din16798Mutation::ChangeZoneVentilationEffectivenessReference(change_zone_ventilation_effectiveness_reference::ChangeZoneVentilationEffectivenessReference { zone_id: base.zones[0].id.clone(), new_ventilation_effectiveness_reference: "Project design report".into() })),
+        ("clear-zone-ventilation-effectiveness-reference", Din16798Mutation::ClearZoneVentilationEffectivenessReference(clear_zone_ventilation_effectiveness_reference::ClearZoneVentilationEffectivenessReference { zone_id: base.zones[0].id.clone() })),
+        ("change-zone-local-air-temperature-c", Din16798Mutation::ChangeZoneLocalAirTemperatureC(change_zone_local_air_temperature_c::ChangeZoneLocalAirTemperatureC { zone_id: base.zones[0].id.clone(), new_local_air_temperature_c: 23.5 })),
+        ("clear-zone-local-air-temperature-c", Din16798Mutation::ClearZoneLocalAirTemperatureC(clear_zone_local_air_temperature_c::ClearZoneLocalAirTemperatureC { zone_id: base.zones[0].id.clone() })),
+        ("change-envelope-pressure-test", Din16798Mutation::ChangeEnvelopePressureTest(change_envelope_pressure_test::ChangeEnvelopePressureTest { value: Some(pressure_test("repeated")) })),
+        ("change-site-wind", Din16798Mutation::ChangeSiteWind(change_site_wind::ChangeSiteWind { value: Some(site_wind("repeated")) })),
+        ("change-steady-pressure", Din16798Mutation::ChangeSteadyPressure(change_steady_pressure::ChangeSteadyPressure { value: Some(steady_pressure("repeated")) })),
+        ("change-vent-monthly-fan-evidence", Din16798Mutation::ChangeVentMonthlyFanEvidence(change_vent_monthly_fan_evidence::ChangeVentMonthlyFanEvidence { vent_id: base.vent_systems[0].id.clone(), new_monthly_fan_evidence: semio_s_artifact_norm_din16798_model::MonthlyFanEvidence { reference: "repeated".into(), ..Default::default() } })),
+        ("clear-vent-monthly-fan-evidence", Din16798Mutation::ClearVentMonthlyFanEvidence(clear_vent_monthly_fan_evidence::ClearVentMonthlyFanEvidence { vent_id: base.vent_systems[0].id.clone() })),
+        ("change-vent-inspection-evidence", Din16798Mutation::ChangeVentInspectionEvidence(change_vent_inspection_evidence::ChangeVentInspectionEvidence { vent_id: base.vent_systems[0].id.clone(), new_inspection_evidence: semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence { visual_survey: "repeated".into(), ..Default::default() } })),
+        ("clear-vent-inspection-evidence", Din16798Mutation::ClearVentInspectionEvidence(clear_vent_inspection_evidence::ClearVentInspectionEvidence { vent_id: base.vent_systems[0].id.clone() })),
     ]
 }
 
@@ -100,12 +148,11 @@ async fn kinds_nonempty() {
 
 #[semio_framework_async_macros::async_test]
 async fn every_mutation_kind_changes_intended_leaf_and_inverse_restores() {
-    let mut base = Din16798Snapshot::default();
-    base.zones[0].unoccupied_ventilation = Some(semio_s_artifact_norm_din16798_model::UnoccupiedVentilation { outdoor_air_m3_h: 500.0, ..unoccupied_purge() });
-    base.zones[0].hourly_comfort = Some(semio_s_artifact_norm_din16798_model::HourlyComfortEvidence { reference_point: "previous".into(), ..hourly_comfort() });
-    base.zones[0].local_thermal_comfort = Some(semio_s_artifact_norm_din16798_model::LocalThermalComfortEvidence { occupied_zone_basis: "previous".into(), ..local_thermal_comfort() });
+    let base = documented();
     let cases = all_sample_mutations(&base);
-    assert_eq!(cases.len(), 52, "expected one sample per mutation kind");
+    let sampled: std::collections::BTreeSet<&str> = cases.iter().map(|(label, _)| *label).collect();
+    assert_eq!(cases.len(), sampled.len(), "one sample per mutation kind");
+    assert_eq!(sampled, crate::KINDS.iter().copied().collect(), "every mutation kind has a sample");
     for (label, mutation) in cases {
         assert_mutates_and_restores(label, &base, mutation);
     }
@@ -113,10 +160,7 @@ async fn every_mutation_kind_changes_intended_leaf_and_inverse_restores() {
 
 #[semio_framework_async_macros::async_test]
 async fn every_mutation_kind_inverse_diffs_sum_to_the_negative_diff() {
-    let mut base = Din16798Snapshot::default();
-    base.zones[0].unoccupied_ventilation = Some(semio_s_artifact_norm_din16798_model::UnoccupiedVentilation { outdoor_air_m3_h: 500.0, ..unoccupied_purge() });
-    base.zones[0].hourly_comfort = Some(semio_s_artifact_norm_din16798_model::HourlyComfortEvidence { reference_point: "previous".into(), ..hourly_comfort() });
-    base.zones[0].local_thermal_comfort = Some(semio_s_artifact_norm_din16798_model::LocalThermalComfortEvidence { occupied_zone_basis: "previous".into(), ..local_thermal_comfort() });
+    let base = documented();
     for (_, mutation) in all_sample_mutations(&base) {
         protocol::os_spr::protocol_laws::assert_mutation_inverse_sum_law(&mutation, &base).await;
     }
@@ -220,16 +264,32 @@ fn documentary_evidence_mutations_and_editor_paths_restore_snapshot() {
     use semio_framework_value::DslValue;
     let base = Din16798Snapshot::default();
     let id = base.vent_systems[0].id.clone();
-    let evidence = VentilationInspectionEvidence { original_documents: "reviewed".into(), subsequent_alterations: "noneAvailable".into(), original_documents_basis: "drawings".into(), subsequent_alterations_basis: "archive search".into(), design_documentation: "design".into(), system_characteristics: "system".into(), operations_and_maintenance: "log".into(), visual_survey: "survey".into(), inspection_report: "report".into(), recommendations: "recommendations".into(), ..Default::default() };
+    let evidence = VentilationInspectionEvidence { original_documents: semio_s_artifact_norm_din16798_model::OriginalDocumentsState::Reviewed, subsequent_alterations: semio_s_artifact_norm_din16798_model::SubsequentAlterationsState::NoneAvailable, original_documents_basis: "drawings".into(), subsequent_alterations_basis: "archive search".into(), design_documentation: "design".into(), system_characteristics: "system".into(), operations_and_maintenance: "log".into(), visual_survey: "survey".into(), inspection_report: "report".into(), recommendations: "recommendations".into(), ..Default::default() };
     let change = Din16798Mutation::ChangeVentInspectionEvidence(change_vent_inspection_evidence::ChangeVentInspectionEvidence { vent_id: id.clone(), new_inspection_evidence: evidence.clone() });
     assert_mutates_and_restores("documentary evidence", &base, change.clone());
     let changed = apply(&change, &base);
     let edit = NormEdit::SetField { path: format!("ventSystems[id={id}].inspectionEvidence.subsequentAlterations"), value: DslValue::String("unknown".into()) };
     let resolved = resolve_edit(&changed, &edit).unwrap();
     let edited = apply(&resolved[0], &changed);
-    assert_eq!(edited.vent_systems[0].inspection_evidence.as_ref().unwrap().subsequent_alterations, "unknown");
+    assert_eq!(edited.vent_systems[0].inspection_evidence.as_ref().unwrap().subsequent_alterations, semio_s_artifact_norm_din16798_model::SubsequentAlterationsState::Unknown);
     assert_mutates_and_restores("clear documentary evidence", &changed, Din16798Mutation::ClearVentInspectionEvidence(clear_vent_inspection_evidence::ClearVentInspectionEvidence { vent_id: id.clone() }));
-    let mut invalid = evidence; invalid.original_documents = "missing".into();
+    for field in ["originalDocuments", "subsequentAlterations"] {
+        let refused = NormEdit::SetField { path: format!("ventSystems[id={id}].inspectionEvidence.{field}"), value: DslValue::String("missing".into()) };
+        assert!(resolve_edit(&changed, &refused).is_err(), "{field}");
+    }
+    let mut invalid = evidence; invalid.supply_airflow_m3_h = Some(-1.0);
     let invalid = Din16798Mutation::ChangeVentInspectionEvidence(change_vent_inspection_evidence::ChangeVentInspectionEvidence { vent_id: id, new_inspection_evidence: invalid });
     assert!(<Din16798Mutation as protocol::ColdMutation<Din16798Snapshot>>::diff(&invalid, &base).worst_level().is_some());
+}
+
+#[test]
+fn method2_level1_edits_are_typed_and_undoable() {
+    use semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    use semio_framework_value::ToValue;
+    let mut doc=Din16798Snapshot::default();doc.vent_systems[0].inspection_evidence=Some(VentilationInspectionEvidence::default());
+    for (field,value) in [("method2Level1Agreement","agreed"),("method2OnSiteVisit","completed"),("method2SystemParameters","airflow"),("method2EfficiencyValues","COP"),("method2Level1Reference","survey")] {
+        let path=format!("ventSystems[id={}].inspectionEvidence.{field}",doc.vent_systems[0].id);let edit=NormEdit::SetField{path,value:value.to_owned().to_value()};let mutation=resolve_edit(&doc,&edit).unwrap().remove(0);assert_mutates_and_restores(field,&doc,mutation);
+    }
+    for field in ["method2Level1Agreement","method2OnSiteVisit"] {let path=format!("ventSystems[id={}].inspectionEvidence.{field}",doc.vent_systems[0].id);assert!(resolve_edit(&doc,&NormEdit::SetField{path,value:"invalid".to_owned().to_value()}).is_err());}
 }

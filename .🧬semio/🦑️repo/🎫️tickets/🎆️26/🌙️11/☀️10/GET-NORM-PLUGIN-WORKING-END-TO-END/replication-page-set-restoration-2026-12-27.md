@@ -1,0 +1,5 @@
+# Replication command page-set restoration
+
+Native run `20261227T085016713Z-57026-7wx3fj` failed because the live reader behavior file had lost its entire `CommandPageSet` implementation. The exact prior implementation was restored from already compiled cut `298e3db96fb2` after checking the live owner was absent. Its admission, bounded capture, page shape, limit, pointer custody and close behavior are unchanged; the newer paid owned-page adapter was not modified. A direct source comparison verified the restored block is byte-for-byte identical (run `20261227T085929025Z-71871-wtstlg`).
+
+A low-memory Rust harness compiled the exact live implementation text with minimal surrounding type/effect stubs and exercised the existing language-neutral seven-row page fixture up to 8 MiB, invalid declarations and preservation of an input rejected by a full page set. An independent SQLite calculation agreed with the fixture's page counts (runs `20261227T090043062Z-73721-wvkabp` and `20261227T090108170Z-74456-1xkmtj`). The real crate, physical allocation accounting and native source-custody tests were not run in this task.

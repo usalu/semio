@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "ready",
+      "expect": "accept"
+    },
+    {
+      "id": "foreign-source",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-decoder",
+      "expect": "refuse"
+    },
+    {
+      "id": "missing-caller",
+      "expect": "refuse"
+    },
+    {
+      "id": "missing-metadata",
+      "expect": "refuse"
+    },
+    {
+      "id": "not-ready",
+      "expect": "refuse"
+    },
+    {
+      "id": "missing-operation",
+      "expect": "refuse"
+    },
+    {
+      "id": "occupied-recipient",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-actor",
+      "expect": "refuse"
+    },
+    {
+      "id": "denied-funding",
+      "expect": "wait"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Restore Fleet Synchronization on G1-M03",
+  "emoji": "🔁",
+  "status": "open",
+  "description": "Recover the local g1-m03 replica and build-worker readiness, reconcile the local-only Git history and working files without losing edits or overwriting peers, and verify scheduler admission.",
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 00:46:29",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Recover the local g1-m03 replica and build-worker readiness, reconcile the local-only Git history and working files without losing edits or overwriting peers, and verify scheduler admission."
+    }
+  ]
+}

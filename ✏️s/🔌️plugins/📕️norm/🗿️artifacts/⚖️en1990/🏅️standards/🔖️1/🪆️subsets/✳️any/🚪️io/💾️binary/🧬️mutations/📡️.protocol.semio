@@ -81,6 +81,14 @@ record change-member-rd-str tag=39
 field payload bytes
 record change-member-rd-geo tag=40
 field payload bytes
+record change-member-rd-str-accidental tag=141
+field payload bytes
+record change-member-rd-geo-accidental tag=142
+field payload bytes
+record change-member-rd-str-seismic tag=143
+field payload bytes
+record change-member-rd-geo-seismic tag=144
+field payload bytes
 record change-member-rd-equ-stab tag=41
 field payload bytes
 record change-member-rd-equ-destab tag=42

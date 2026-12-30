@@ -1,0 +1,75 @@
+{
+  "title": "Quick export formats for Staffage playground",
+  "emoji": "📤️",
+  "status": "closed",
+  "description": "Keep the one-click SVG and GLB defaults, add keyboard and touch accessible quick actions for compatible alternate formats, preserve format capability and progress feedback and detailed settings, and stage a verified release.",
+  "summary": "Added accessible alternate quick-export menus for planar and model scenes, fixed WebKit touch menu activation, and deferred quick DWG loading to its worker with localized unavailable feedback. Integrated phase timeline controls, fine curved-geometry asset export and catalog focus restoration. Verified 584 React tests, 465 authored assets and Chromium, WebKit and Firefox release probes. Staged 2,918 byte-verified Pages files and recorded compressed mobile-network measurements.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:00:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Keep the one-click SVG and GLB defaults, add keyboard and touch accessible quick actions for compatible alternate formats, preserve format capability and progress feedback and detailed settings, and stage a verified release."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:27:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added accessible alternate quick-export menus for planar and model scenes, fixed WebKit touch menu activation, and deferred quick DWG loading to its worker with localized unavailable feedback. Integrated phase timeline controls, fine curved-geometry asset export and catalog focus restoration. Verified 584 React tests, 465 authored assets and Chromium, WebKit and Firefox release probes. Staged 2,918 byte-verified Pages files and recorded compressed mobile-network measurements.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🪟️chrome/📋️context/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/⚡️quick/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/📐️cad/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/📐️cad/🧵️worker/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-tabs/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-tabs/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/QUICK-EXPORT-FORMATS-FOR-STAFFAGE-PLAYGROUND/quick-export-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/QUICK-EXPORT-FORMATS-FOR-STAFFAGE-PLAYGROUND/asset-quality-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/QUICK-EXPORT-FORMATS-FOR-STAFFAGE-PLAYGROUND/compressed-serve.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/QUICK-EXPORT-FORMATS-FOR-STAFFAGE-PLAYGROUND/mobile-network-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/QUICK-EXPORT-FORMATS-FOR-STAFFAGE-PLAYGROUND/📝️verification.md"
+        }
+      ]
+    }
+  ]
+}

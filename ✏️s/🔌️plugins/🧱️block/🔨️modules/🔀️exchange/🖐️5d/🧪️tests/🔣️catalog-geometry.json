@@ -552,7 +552,7 @@
     }
   },
   "bundle": {
-    "filename": "bracket.puzzle-catalog.zip",
+    "filename": "Bracket.puzzle-catalog.zip",
     "manifestMember": "catalog.json",
     "representations": [
       {

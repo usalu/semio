@@ -1,0 +1,5 @@
+# Graph edit capability audit
+
+The editable Architect graph advertises normal pointer and keyboard graph editing. React and WGPU can emit `move` rows; the Architect handler accepts only connect, disconnect and delete. The window recomputes circular layout, so accepting move without persisted window positions would still lose the change. The shared `editRows` capability only gates insertion and deletion; setting editable false would also remove valid connection actions.
+
+A complete fix needs an addressed Graph window configuration containing node-ID keyed finite scene positions, position mutation and reversible diff across all declared schema and codec surfaces, selection of the exact caller window, rendering from saved positions, validation and ordered rebasing of move/delete batches, and mixed artifact/window-config publication. The existing config owner has a 1024-byte publication limit and generic whole-state retained preparation, so a scalable sparse mutation and bounded funding strategy must be designed rather than silently increasing the limit. No graph production files were changed.

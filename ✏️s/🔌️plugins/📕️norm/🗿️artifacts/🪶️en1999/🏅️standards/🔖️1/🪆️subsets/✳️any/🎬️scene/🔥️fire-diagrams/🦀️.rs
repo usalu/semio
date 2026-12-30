@@ -6,9 +6,10 @@ use super::*;
 const TIME_SAMPLES: usize = 60;
 
 /// 🔥️ The proof strength diagram `fire-proof:<id>` (f_0.2,θ = k_0.2proof,θ·f_o over θ_a with the unreduced f_o, the critical temperature and the end temperature) and the resistance diagram `fire-resistance:<id>` (cross-section utilisation and retained resistance over the time with the draggable required duration marker and the time to failure); the second is omitted without fire-situation effects or for an unknown alloy.
-pub(super) fn proof_strength_and_resistance(d: &En1999Snapshot, fire: &FireScenario, member: &AluminiumMember, section: &AluminiumSection, theta_end: f64, theta_cr: f64, bound_check: Option<String>) -> Vec<Diagram2d> {
+pub(super) fn proof_strength_and_resistance(d: &En1999Snapshot, fire: &FireScenario, member: &AluminiumMember, section: &AluminiumSection, theta_end: f64, theta_cr: f64, check: Option<&CheckResult>) -> Vec<Diagram2d> {
     let focus = Some(EntityRef::new(EntityKind::Load, &fire.id, format!("fireScenarios[id={}]", fire.id)));
-    let tone = if theta_end > theta_cr { Tone::Error } else { Tone::Info };
+    let bound_check = check.map(|c| c.id.clone());
+    let tone = check_tone(check);
     let mut out = Vec::new();
     let Some((_, alloy)) = facts::member_parts(d, member) else { return out };
     let f_o = alloy.f_o_pa / 1.0e6;
@@ -43,11 +44,11 @@ pub(super) fn proof_strength_and_resistance(d: &En1999Snapshot, fire: &FireScena
     let retained: Vec<f64> = us.iter().map(|u| if *u > 0.0 { (u0 / u).min(1.0) } else { 1.0 }).collect();
     let failure = times.iter().zip(&us).find(|(_, u)| **u > 1.0).map(|(t, _)| *t);
     let u_cap = us.iter().cloned().fold(1.2, f64::max).min(3.0);
-    let required_tone = if crate::scene::norm::within_limit(u_req) { Tone::Info } else { Tone::Error };
+    let required_tone = sample_tone(check, u_req);
     let mut binding = FieldBinding::new(format!("fireScenarios[id={}].durationS", fire.id), Affine { base: 0.0, k: 60.0 }, "s");
     binding.quantise = Some(Quantise::Round { step: 60.0 });
     let required_min = (fire.duration_s / 60.0).clamp(0.0, end_min);
-    let mut markers = vec![Marker { id: "required".into(), at: Vec2::new(required_min, u_req.min(u_cap)), shape: MarkerShape::Circle, tone: required_tone, label: loc(&format!("Required {:.0} min: utilisation {u_req:.2}", fire.duration_s / 60.0), &format!("Gefordert {:.0} min: Ausnutzung {u_req:.2}", fire.duration_s / 60.0)), utilisation: Some(u_req), bound_check: bound_check.clone(), binding: Some(binding) }];
+    let mut markers = vec![Marker { id: "required".into(), at: Vec2::new(required_min, u_req.min(u_cap)), shape: MarkerShape::Circle, tone: required_tone, label: loc(&format!("Required {:.0} min: utilisation {u_req:.2}", fire.duration_s / 60.0), &format!("Gefordert {:.0} min: Ausnutzung {}", fire.duration_s / 60.0, semio_s_plugin_norm_compliance::german_number(format_args!("{u_req:.2}")))), utilisation: Some(u_req), bound_check: bound_check.clone(), binding: Some(binding) }];
     if let Some(t) = failure {
         markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("failure", &bound_check), at: Vec2::new(t, 1.0), shape: MarkerShape::Circle, tone: Tone::Error, label: loc(&format!("Resistance exhausted after {t:.0} min"), &format!("Tragfähigkeit erschöpft nach {t:.0} min")), utilisation: None, bound_check: bound_check.clone(), binding: None });
     }

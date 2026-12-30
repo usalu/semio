@@ -1,0 +1,72 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "fixture": "grid-placement.ifc",
+  "originalPolyline": "#111= IFCPOLYLINE((#103,#107));",
+  "additionalPointId": 3000,
+  "projectedMetres": [
+    [
+      -17,
+      16,
+      0
+    ],
+    [
+      6,
+      16,
+      0
+    ]
+  ],
+  "cases": [
+    {
+      "name": "authored monotone midpoint",
+      "order": [
+        103,
+        3000,
+        107
+      ],
+      "point": [
+        11500,
+        0
+      ],
+      "admit": true
+    },
+    {
+      "name": "authored bend",
+      "order": [
+        103,
+        3000,
+        107
+      ],
+      "point": [
+        11500,
+        100
+      ],
+      "admit": false
+    },
+    {
+      "name": "authored backtrack",
+      "order": [
+        103,
+        107,
+        3000
+      ],
+      "point": [
+        11500,
+        0
+      ],
+      "admit": false
+    },
+    {
+      "name": "duplicate adjacent vertex",
+      "order": [
+        103,
+        3000,
+        107
+      ],
+      "point": [
+        0,
+        0
+      ],
+      "admit": false
+    }
+  ]
+}

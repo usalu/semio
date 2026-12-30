@@ -22,6 +22,18 @@ pub use carrier_preparation::{PreparedSourceCarrier, SourceCarrierPreparation};
 mod inline_receiving;
 pub use inline_receiving::InlineBrepReceiving;
 
+#[cfg(feature = "brep-picker")]
+#[path = "📥️picker-pages/🦀️.rs"]
+mod picker_pages;
+#[cfg(feature = "brep-picker")]
+pub use picker_pages::BrepPickerPages;
+
+#[cfg(feature = "brep-picker")]
+#[path = "🖼️picker-preview/🦀️.rs"]
+mod picker_preview;
+#[cfg(feature = "brep-picker")]
+pub use picker_preview::BrepPickerPreview;
+
 #[path = "📐️inline-planar/🦀️.rs"]
 mod inline_planar;
 
@@ -78,18 +90,50 @@ pub const SOURCE_GLB_EXTENSION: &str = "SEMIO_brep";
 
 const MAX_SOURCE_CARRIER_BYTES: usize = MAX_SOURCE_PACK_BYTES + carrier::MAX_SOURCE_ID_BYTES + SOURCE_CARRIER_HEADER_BYTES;
 
+/// 🧭️ Retains the container position while exact authenticated reads are outstanding.
+pub struct SourceCarrierLocator {
+    locator: semio_framework_mesh_engine::io::binary::glb_document::GlbAttachmentLocator,
+    finished: bool,
+}
+
+impl SourceCarrierLocator {
+    /// 📏️ Starts the existing bounded GLB attachment locator for one exact file extent.
+    pub fn new(length: usize) -> Result<Self, Refusal> {
+        let locator = semio_framework_mesh_engine::io::binary::glb_document::GlbAttachmentLocator::new(length).map_err(|_| Refusal::Encoding)?;
+        Ok(Self { locator, finished: false })
+    }
+
+    /// 📥️ Returns the next exact header or metadata range, or none after resolution.
+    pub fn next_range(&self) -> Result<Option<std::ops::Range<usize>>, Refusal> {
+        if self.finished { return Ok(None); }
+        Ok(Some(match self.locator.next_header() {
+            Some(range) => range,
+            None => self.locator.metadata_range().map_err(|_| Refusal::Encoding)?,
+        }))
+    }
+
+    /// 📎️ Accepts precisely the last requested bytes and returns the resolved attachment once ready.
+    pub fn accept(&mut self, bytes: &[u8]) -> Result<Option<Option<std::ops::Range<usize>>>, Refusal> {
+        if self.finished { return Err(Refusal::Encoding); }
+        if self.locator.next_header().is_some() {
+            self.locator.accept_header(bytes).map_err(|_| Refusal::Encoding)?;
+            return Ok(None);
+        }
+        let range = self.locator.locate(bytes, SOURCE_GLB_EXTENSION, MAX_SOURCE_CARRIER_BYTES).map_err(|_| Refusal::Encoding)?;
+        self.finished = true;
+        Ok(Some(range))
+    }
+}
+
 /// 🗺️ Locates the exact source in a GLB using only bounded reads of headers and metadata.
 pub fn source_carrier_range(
     length: usize, mut read: impl FnMut(std::ops::Range<usize>) -> Result<Vec<u8>, Refusal>,
 ) -> Result<Option<std::ops::Range<usize>>, Refusal> {
-    use semio_framework_mesh_engine::io::binary::glb_document::GlbAttachmentLocator;
-
-    let mut locator = GlbAttachmentLocator::new(length).map_err(|_| Refusal::Encoding)?;
-    while let Some(range) = locator.next_header() {
-        locator.accept_header(&read(range)?).map_err(|_| Refusal::Encoding)?;
+    let mut locator = SourceCarrierLocator::new(length)?;
+    loop {
+        let range = locator.next_range()?.ok_or(Refusal::Encoding)?;
+        if let Some(result) = locator.accept(&read(range)?)? { return Ok(result); }
     }
-    let metadata = read(locator.metadata_range().map_err(|_| Refusal::Encoding)?)?;
-    locator.locate(&metadata, SOURCE_GLB_EXTENSION, MAX_SOURCE_CARRIER_BYTES).map_err(|_| Refusal::Encoding)
 }
 
 /// 📥️ Borrows and validates a Semio BRep source carrier embedded in a binary preview.
@@ -607,3 +651,7 @@ mod preview_mesh_tests;
 #[cfg(test)]
 #[path = "🧪️tests/preview-retirement.rs"]
 mod preview_retirement_tests;
+
+#[cfg(test)]
+#[path = "🧪️tests/source-carrier-locator.rs"]
+mod source_carrier_locator_tests;

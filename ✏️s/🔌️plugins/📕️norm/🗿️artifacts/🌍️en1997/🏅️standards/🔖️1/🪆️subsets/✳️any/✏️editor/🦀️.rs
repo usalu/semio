@@ -1,8 +1,8 @@
 //! ⛰️ EN 1997 play app â the `ArtifactApp` impl (dispatch-only), the aggregated command enum and
 //! the manifest stitch.
 //!
-//! Everything substantive lives in a taxonomy node: command bodies in `ð®ï¸commands/*`, the two surfaces
-//! in `ð­ï¸modes/âï¸edit/ðªï¸windows/*`, panel trees in `ðï¸panels/*`, compliance compute in
+//! Everything substantive lives in a taxonomy node: command bodies in `🎮️commands/*`, the two surfaces
+//! in `🎭️modes/✏️edit/🪟️windows/*`, panel trees in `📌️panels/*`, compliance compute in
 //! the sibling command/panel/window nodes moved here too, and everything the fifteen norm apps share verbatim (config,
 //! media ports, render primitives, manifest constructors) in `crate::document::app` / `crate::document::config`.
 
@@ -21,7 +21,7 @@ use semio_s_plugin_norm_compliance::NormHost;
 use crate::commands::{apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities, viewport_act, export_inputs, export_report, request_import, import_file};
 use crate::modes::edit::windows::standard::{standard, ChecksWindowConfigOwner};
 use crate::modes::edit::windows::{diagrams, viewport};
-use semio_s_plugin_norm_app_surface::{StandardWindow, StandardWindows};
+use semio_s_plugin_norm_app_surface::StandardWindow;
 use crate::panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel};
 use semio_s_artifact_norm_en1997_mutations::En1997Mutation;
 use semio_s_artifact_norm_en1997_model::En1997Snapshot;
@@ -54,17 +54,17 @@ pub const ENTITY_KIND_SCENE_KINDS: &[semio_s_plugin_norm_structural_scene::Entit
 use semio_plugin::app::Dialect;
 use semio_framework_2d_compute::EngineHandles;
 
-//#region ðï¸Constants
+//#region 🔖️Constants
 /// 🏷️ This standard's display name â the app label, its artifact-kind name and the catalogue headline.
 pub const LABEL: &str = "EN 1997";
 /// 🆔️ The playground/registry variant key â every body key, window id and schema is derived from it.
 pub const VARIANT: &str = "en1997";
 /// 🆔️ Retained-command / UI action controller id.
-pub const CONTROLLER_ID: &str = "s.norm-eurocode.en1997@1/*#editor";
+pub const CONTROLLER_ID: &str = "s.norm-eurocode-ground.en1997@1/*#editor";
 pub const DOCUMENT_SCHEMA: &str = "semio.norm.en1997/v1";
-//#endregion ðï¸Constants
+//#endregion 🔖️Constants
 
-//#region ðï¸Commands
+//#region 🔖️Commands
 semio_plugin::app_commands! {
     /// 🎯️ `En1997PlayApp::Command` â the SOLE dispatch surface for this app's own behavior, covering every
     /// action `create_en1997_app` declares. Row order IS the binary variant ordinal (appending is safe,
@@ -94,9 +94,9 @@ semio_plugin::app_commands! {
         "importFile" as "import-file" => import_file::ImportFile,
     }
 }
-//#endregion ðï¸Commands
+//#endregion 🔖️Commands
 
-//#region ðï¸En1997PlayApp
+//#region 🔖️En1997PlayApp
 /// 🎪️ The "full showcase example" of the new-document palette: the document that populates every collection.
 fn full_showcase_example() -> semio_plugin::ExampleSource {
     semio_plugin::ExampleSource::new("full-showcase", LocalizedLabel::native("Full showcase example", "Vollständiges Gesamtbeispiel"), semio_s_artifact_norm_en1997_io::text::snapshot::encode_en1997_dsl(&semio_s_artifact_norm_en1997_showcase::full_showcase()), "file")
@@ -161,7 +161,7 @@ impl ArtifactEditor for En1997PlayApp {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::EditorApp<En1997PlayApp>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.norm-eurocode.en1997@1/*#editor",
+        controller: "s.norm-eurocode-ground.en1997@1/*#editor",
         artifact_schema: "semio.norm.en1997/v1",
         factory: "En1997BoundedCommandJobFactory",
         factory_type: En1997BoundedCommandJobFactory,
@@ -216,7 +216,7 @@ impl ArtifactEditor for En1997PlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, En1997Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default())
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default()), view_state.locale)
     }
 
     fn render_with_request_context(
@@ -229,7 +229,7 @@ impl ArtifactEditor for En1997PlayApp {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))).map(Some).map_err(Into::into)
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))), view_state.locale).map(Some).map_err(Into::into)
     }
 
     /// 🎞️ `"report:out"`/`"artifact:out"` â see `crate::app_surface::export_media`, which all fifteen apps
@@ -245,7 +245,7 @@ impl ArtifactEditor for En1997PlayApp {
         semio_s_plugin_norm_app_surface::import_media(port, media)
     }
 }
-//#endregion ðï¸En1997PlayApp
+//#endregion 🔖️En1997PlayApp
 
 //#region 🪄️LiveRender
 fn render_body(body_key: &str, doc: &ArtifactView<'_, En1997Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -261,10 +261,10 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1997Snapshot>, cfg: &Con
     }
     match body_key {
         key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(field_meta::en1997_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1997Family, semio_s_artifact_norm_en1997_checks::catalogue::En1997Cases>(host, selection, Some(field_meta::en1997_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => semio_s_plugin_norm_app_surface::render_inspector_projected(host, view_state.locale, CONTROLLER_ID, Some(field_meta::en1997_field_meta), &semio_plugin::TreeWindows::for_body(view_state, key), &selection.inspector_options(), |tree| handcrafted::empty_fields::window_tree(&tree)),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1997_field_meta),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => {
             let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
@@ -297,6 +297,8 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(En1997PlayApp, En1997Command,
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1997PlayApp, entities = live_entities);
 #[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_field_reach_law!(En1997PlayApp, meta = field_meta::en1997_field_meta);
+#[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_latency_bench!(En1997PlayApp, variant = "en1997", seed = semio_s_artifact_norm_en1997_model::En1997Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
 //#endregion 🫧️LiveEditor
 
@@ -307,6 +309,8 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1997PlayApp {
     const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
 
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1997_mutations::EDIT_RULES }
+
+    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1997_field_meta }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
         semio_s_artifact_norm_en1997_mutations::resolve_edit(document, edit)
@@ -387,7 +391,7 @@ semio_s_plugin_norm_compliance::norm_evaluation_family!(En1997Family, semio_s_ar
 pub type Host = NormHost<En1997Family>;
 //#endregion 🧩️ComplianceFamily
 
-//#region ðï¸Manifest
+//#region 🔖️Manifest
 pub fn create_en1997_app() -> semio_plugin::AppDefinition {
     let workspace = handcrafted::workspace(false);
     workspace.register(false);
@@ -533,7 +537,7 @@ pub fn create_en1997_app() -> semio_plugin::AppDefinition {
             .action_describe("viewportAct", LocalizedLabel::native("Changes the viewport view only: colour field, parameter track, value, play or pause and speed; the document is not changed.", "Ändert nur die Viewport-Ansicht: Farbfeld, Parameterverlauf, Wert, Abspielen oder Anhalten und Geschwindigkeit; das Dokument ändert sich nicht."))
             .build_definition()
 }
-//#endregion ðï¸Manifest
+//#endregion 🔖️Manifest
 
 //#region 🧪️UnitTests
 

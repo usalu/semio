@@ -41,8 +41,10 @@ impl Edges {
     }
 }
 
+/// 🔎️ The least value of `f` between `lo` and `hi`: a grid search of at most `25³` points, then 80 rounds with shrinking steps. `f` has at most three parameters, the ridge height and the reach of the two side facets of [`ridge_pattern`].
 fn minimise(lo: &[f64], hi: &[f64], f: &dyn Fn(&[f64]) -> f64) -> (f64, Vec<f64>) {
     let n = lo.len();
+    debug_assert!(n <= 3, "{n} parameters");
     if n == 0 {
         return (f(&[]), Vec::new());
     }

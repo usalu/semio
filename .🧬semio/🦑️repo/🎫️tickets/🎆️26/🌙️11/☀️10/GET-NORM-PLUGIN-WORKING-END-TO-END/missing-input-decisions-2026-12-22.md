@@ -1,0 +1,12 @@
+# Decisions on missing and empty inputs, for all norms (13:25)
+
+1. **`notApplicable` only when the document shows that the effect is absent.** If data for the effect is entered but another needed input is missing or refused (EN 1997: an anchor with a force but without tests or bond stress), the result is `unverifiedBasis`, so it counts in the overall verdict; `fail` if the check is mandatory for what was entered.
+2. **Outside the standard's scope** (EN 1994: material or column outside the range): `unverifiedBasis`, not `notApplicable`. The overall verdict must not hide it behind a pass.
+3. **No fire data entered:** one `notApplicable` row per member group with the text that no fire requirement was entered. Partly entered fire data: rule 1.
+4. **Fasteners per row (EN 1995):** round down. Fasteners that do not fill a row are not counted, and the explanation says so.
+5. **Fallback values without a source** (EN 1994 fire load ratio 0.65, DIN 4108 g = 0.50, EN 1995 S-N 15 and 4): register as `ownAssumption` with reasons in both languages, result `unverifiedBasis`. No silent fallback.
+6. **DIN EN 16798, humidification demand 0:** `notApplicable`.
+7. **Wrong fixtures** (EN 1993: 610 documents that point to a missing `sec-heb240`): correct the fixtures, keep the check. Change only the wrong reference, and state in the report what each fixture is meant to show.
+8. **Schema bounds:** a number outside its schema bound must fail with the field named, since the readers and mutations do not enforce it. EN 1996 has the model solution: a list of bounds in the check code and a test that compares it with the schema (51 of 51). Every norm adopts this after its first complete test run, not before.
+9. **Bounds go into the schema first (15:25, found by EN 1995).** A test that compares two empty lists proves nothing. Fix the expected number of bounded fields in the test (EN 1995: 100 of 118, EN 1994: 65, EN 1992: 53). Values whose sign has a meaning (uplift, positions, offsets, moments, angles) stay free. The bounds of the mutation schemas follow the snapshot schema. Norms whose run is already compiling do this together with the fixes after that run; norms that still wait may put it in before.
+10. **New registry rows** are collected, not written one by one: each change of the registry rebuilds the compliance crate for every norm. Write the finished rows into your report; the coordinator adds them all in the next build pause.

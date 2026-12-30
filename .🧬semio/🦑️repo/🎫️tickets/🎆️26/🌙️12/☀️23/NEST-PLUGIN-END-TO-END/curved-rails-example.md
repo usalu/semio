@@ -1,0 +1,7 @@
+# Curved Rails example and source boundary
+
+The schema-authored example `🛤️curved-rails` provides a three-run bent target, five source copies in two lengths, two pinned references and a 10 mm gap. It is registered in the subset example roster, localized EN/DE picker, and the normal load-example command. The target inspector describes the move cross, vertex handle and arrow-key nudge in both languages. Existing sheet examples remain in their order.
+
+The neutral expectation fixture records deterministic distances 100, 310, 470, 750 and 860 mm, all placed. The light check executes actual linear conversion and engine against that fixture; SQLite independently reproduces first-fit selection, pin and gap constraints and segment bounds. The Curve example and complete TS example roster passed 18 Bun tests; the Rust schema/DSL roundtrip and real solve unit is present but has not been run as a workspace native test. Mounted picker behavior remains unverified.
+
+The existing inline dispatch test module was moved without behavioral edits into the adjacent test tree, with all fixture include paths verified. Production source closure checked through the native source reader: exact frozen 84bb has 265867 bytes, exceeding the 262144 native admission cap by 3723; live after split has 205713 bytes, 56431 below the cap. The same 17 production files are counted, so the cfg(test) mounted file is excluded. The reader itself reports zero refusals because that separate cap is not enforced by the reader. Scoped repo limits likewise passed live. No frozen snapshot was edited.

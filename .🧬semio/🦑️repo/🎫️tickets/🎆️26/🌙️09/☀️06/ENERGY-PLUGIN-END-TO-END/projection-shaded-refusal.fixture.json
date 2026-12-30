@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "unshaded-triangle",
+      "count": 3,
+      "overhang": 0,
+      "fin": 0,
+      "expected": "allowed"
+    },
+    {
+      "id": "overhang-triangle",
+      "count": 3,
+      "overhang": 1,
+      "fin": 0,
+      "expected": "unsupportedFenestrationProjection"
+    },
+    {
+      "id": "fin-triangle",
+      "count": 3,
+      "overhang": 0,
+      "fin": 1,
+      "expected": "unsupportedFenestrationProjection"
+    },
+    {
+      "id": "unshaded-rectangle",
+      "count": 4,
+      "overhang": 0,
+      "fin": 0,
+      "expected": "allowed"
+    },
+    {
+      "id": "shaded-rectangle",
+      "count": 4,
+      "overhang": 1,
+      "fin": 1,
+      "expected": "allowed"
+    },
+    {
+      "id": "derived-rectangle",
+      "count": 0,
+      "overhang": 1,
+      "fin": 1,
+      "expected": "allowed"
+    }
+  ]
+}

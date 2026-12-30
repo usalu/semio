@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "baseline": {
+    "document": {
+      "version": 1,
+      "group": "g1",
+      "authority": "g1-server",
+      "origin": "g1-m12",
+      "ownerGeneration": "owner-1",
+      "rosterEpoch": "epoch-1",
+      "policyDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "nonce": "0123456789abcdef0123456789abcdef",
+      "issuedAtMs": 1798340000000,
+      "expiresAtMs": 1798340010000,
+      "snapshot": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1024
+      },
+      "heads": {
+        "g1-m12": {
+          "kind": "empty"
+        },
+        "g1-m10": {
+          "kind": "head",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "segmentSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "segment": 31,
+          "bytes": 200,
+          "events": 2,
+          "hlc": "1798340000000-000001-g1-m10"
+        }
+      }
+    },
+    "expected": {
+      "group": "g1",
+      "authority": "g1-server",
+      "origin": "g1-m12",
+      "ownerGeneration": "owner-1",
+      "rosterEpoch": "epoch-1",
+      "policyDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "nonce": "0123456789abcdef0123456789abcdef",
+      "roster": [
+        "g1-m12",
+        "g1-m10"
+      ],
+      "nowMs": 1798340001000,
+      "usedNonces": []
+    }
+  },
+  "cases": [
+    {
+      "name": "explicit-empty-own-head",
+      "changes": [],
+      "accepted": true
+    },
+    {
+      "name": "missing-own-origin",
+      "changes": [
+        {
+          "op": "remove",
+          "path": "/document/heads/g1-m12"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "missing-other-origin",
+      "changes": [
+        {
+          "op": "remove",
+          "path": "/document/heads/g1-m10"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "extra-origin",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/heads/g1-m11",
+          "value": {
+            "kind": "empty"
+          }
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong-epoch",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/rosterEpoch",
+          "value": "epoch-2"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong-policy",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/policyDigest",
+          "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong-owner",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/ownerGeneration",
+          "value": "owner-2"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong-nonce",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/nonce",
+          "value": "fedcba9876543210fedcba9876543210"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong-issuer",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/authority",
+          "value": "g1-m11"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "future",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/issuedAtMs",
+          "value": 1798340002000
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "expired-at-boundary",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/expiresAtMs",
+          "value": 1798340001000
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "head-origin-mismatch",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/heads/g1-m10/hlc",
+          "value": "1798340000000-000001-g1-m11"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "head-empty-bytes",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/heads/g1-m10/bytes",
+          "value": 0
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "head-impossible-event-count",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/heads/g1-m10/events",
+          "value": 201
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "malformed-origin",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/origin",
+          "value": "../m12"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "replayed-nonce",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/expected/usedNonces",
+          "value": [
+            "0123456789abcdef0123456789abcdef"
+          ]
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "empty-head-extra-data",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/heads/g1-m12/bytes",
+          "value": 0
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong-group",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/group",
+          "value": "g2"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "missing-segment-sha",
+      "changes": [
+        {
+          "op": "remove",
+          "path": "/document/heads/g1-m10/segmentSha256"
+        }
+      ],
+      "accepted": false
+    },
+    {
+      "name": "bad-segment-sha",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/heads/g1-m10/segmentSha256",
+          "value": "bad"
+        }
+      ],
+      "accepted": false
+    }
+  ]
+}

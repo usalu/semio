@@ -10,32 +10,39 @@ import { type ComponentSceneHostProps } from "@semio-tech/framework";
 import { IconShotFrame, useLabel, type IconRenderRequest } from "@semio-tech/ui-react";
 import { HostActivity } from "../⏳️HostActivity/🟦️.tsx";
 import { offerDrawnPictureV1 } from "./🖨️drawn-picture/🟦️.ts";
-import { renderIconRequest } from "./🚚️request/🟦️.ts";
+import { prepareIconRenderRequest } from "./🚚️request/🟦️.ts";
 import { DrawingSheetView } from "./🔍️sheet-view/🟦️.tsx";
 import { opaqueSheetColor, rasterTooCoarse } from "./🔍️sheet-view/🧮️math/🟦️.ts";
 // #endregion 🔌️Adapters
 
 //#region 🔖️IconRenderHost
 //#region IconRenderHost
+type Preview = Readonly<{ dataUrl: string; request: IconRenderRequest; surfaceId: string }>;
+type RasterMeasurement = Readonly<{ src: string; coarse: boolean }>;
+
 export function IconRenderHost({ node }: ComponentSceneHostProps) {
   const scene = node.iconRender;
   const requestJson = scene?.requestJson;
-  const request = useMemo<IconRenderRequest | null>(() => {
+  const sceneRequest = useMemo(() => {
     if (!requestJson) return null;
     try {
-      return JSON.parse(requestJson) as IconRenderRequest;
+      return prepareIconRenderRequest(JSON.parse(requestJson));
     } catch {
-      return null;
+      return "invalid" as const;
     }
   }, [requestJson]);
-  const [preview, setPreview] = useState<{ dataUrl: string; request: IconRenderRequest; surfaceId: string } | null>(null);
+  const prepared = sceneRequest === "invalid" ? null : sceneRequest;
+  const request = prepared?.request ?? null;
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ completed: number; total: number } | null>(null);
   const [cancelled, setCancelled] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const rendering = useRef<AbortController | null>(null);
-  const [sharp, setSharp] = useState<{ dataUrl: string; request: IconRenderRequest } | null>(null);
-  const [coarse, setCoarse] = useState(false);
+  const sharpeningController = useRef<AbortController | null>(null);
+  const [sharp, setSharp] = useState<{ dataUrl: string; preview: Preview } | null>(null);
+  const [raster, setRaster] = useState<RasterMeasurement | null>(null);
+  const [sharpeningStop, setSharpeningStop] = useState<{ preview: Preview; error: string | null } | null>(null);
   const [sharpening, setSharpening] = useState<{ completed: number; total: number } | null>(null);
   const emptySceneLabel = useLabel("ui.host.emptyScene");
   const iconShotLabel = useLabel("ui.host.iconShot");
@@ -48,19 +55,25 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
     setError(null);
     setProgress(null);
     setCancelled(false);
-    if (!request) {
+    if (!prepared) {
       setPreview(null);
+      setSharp(null);
+      setRaster(null);
+      setSharpeningStop(null);
       return;
     }
     const controller = new AbortController();
     rendering.current = controller;
     const frame = requestAnimationFrame(() => {
       if (controller.signal.aborted) return;
-      void renderIconRequest(request, controller.signal, (completed, total) => {
+      void prepared.render(controller.signal, (completed, total) => {
         if (!controller.signal.aborted) setProgress({ completed, total });
       }, { rasterPreview: true })
         .then((result) => {
-          if (!controller.signal.aborted) setPreview({ dataUrl: result.dataUrl, request, surfaceId: node.surfaceId });
+          if (controller.signal.aborted) return;
+          setPreview({ dataUrl: result.dataUrl, request: prepared.request, surfaceId: node.surfaceId });
+          setSharp(null);
+          setSharpeningStop(null);
         })
         .catch((renderError: unknown) => {
           if (!controller.signal.aborted) setError(renderError instanceof Error ? renderError.message : String(renderError));
@@ -71,52 +84,71 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
       controller.abort();
       if (rendering.current === controller) rendering.current = null;
     };
-  }, [request, node.surfaceId, attempt]);
+  }, [prepared, node.surfaceId, attempt]);
   const host = useRef<HTMLDivElement | null>(null);
-  const finished = preview?.request === request && preview?.surfaceId === node.surfaceId ? preview.dataUrl : null;
+  const shown = preview?.surfaceId === node.surfaceId ? preview : null;
+  const current = shown?.request === request ? shown : null;
+  const finished = current?.dataUrl ?? null;
+  const stopped = sharpeningStop?.preview === current ? sharpeningStop : null;
   useEffect(() => {
     const instance = host.current?.closest<HTMLElement>("[data-surface-session-instance-id]")?.dataset.surfaceSessionInstanceId;
     return request && instance && error === null && !cancelled ? offerDrawnPictureV1(instance, node.surfaceId, finished) : undefined;
   }, [request, node.surfaceId, finished, error, cancelled]);
-  const sharpened = sharp !== null && sharp.request === preview?.request;
+  const sharpened = sharp?.preview === current;
+  const coarse = raster !== null && raster.src === finished && raster.coarse;
   useEffect(() => {
-    if (!request || !coarse || sharpened || preview?.request !== request) return;
+    if (!prepared || !current || !coarse || sharpened || stopped) return;
     const controller = new AbortController();
-    rendering.current = controller;
+    sharpeningController.current = controller;
     setSharpening({ completed: 0, total: 1 });
-    void renderIconRequest(request, controller.signal, (completed, total) => {
+    void prepared.render(controller.signal, (completed, total) => {
       if (!controller.signal.aborted) setSharpening({ completed, total });
     })
       .then((result) => {
-        if (controller.signal.aborted) return;
-        setSharp({ dataUrl: result.dataUrl, request });
-        setSharpening(null);
+        if (!controller.signal.aborted) setSharp({ dataUrl: result.dataUrl, preview: current });
       })
       .catch((renderError: unknown) => {
-        if (!controller.signal.aborted) setError(renderError instanceof Error ? renderError.message : String(renderError));
+        if (!controller.signal.aborted) setSharpeningStop({ preview: current, error: renderError instanceof Error ? renderError.message : String(renderError) });
+      })
+      .finally(() => {
+        if (sharpeningController.current !== controller) return;
+        sharpeningController.current = null;
+        setSharpening(null);
       });
     return () => {
       controller.abort();
+      if (sharpeningController.current === controller) sharpeningController.current = null;
       setSharpening(null);
     };
-  }, [request, coarse, sharpened, preview]);
+  }, [prepared, current, coarse, sharpened, stopped]);
+  if (sceneRequest === "invalid") {
+    return <HostActivity error message={failedLabel} />;
+  }
   if (!scene || !request) {
     return <div className="flex h-full items-center justify-center text-sm opacity-60">{emptySceneLabel}</div>;
   }
-  const shown = preview?.surfaceId === node.surfaceId ? preview : null;
   const drawn = shown?.request ?? request;
   const color = opaqueSheetColor(drawn.background, drawn.drawing?.background !== false);
-  const retry = { label: retryLabel, run: () => setAttempt(previous => previous + 1) };
-  const cancel = { label: cancelLabel, run: () => {
-    rendering.current?.abort();
-    setCancelled(true);
+  const retry = { label: retryLabel, run: () => {
+    if (stopped) setSharpeningStop(null);
+    else setAttempt(previous => previous + 1);
   } };
-  const progressed = sharpening ?? progress;
-  const status = error !== null ? (
-    <HostActivity error message={failedLabel} detail={error} action={retry} />
-  ) : cancelled ? (
+  const cancel = { label: cancelLabel, run: () => {
+    if (current && sharpeningController.current) {
+      sharpeningController.current.abort();
+      setSharpeningStop({ preview: current, error: null });
+    } else {
+      rendering.current?.abort();
+      setCancelled(true);
+    }
+  } };
+  const progressed = (current ? sharpening : null) ?? progress;
+  const failure = error ?? stopped?.error ?? null;
+  const status = failure !== null ? (
+    <HostActivity error message={failedLabel} detail={failure} action={retry} />
+  ) : cancelled || stopped ? (
     <HostActivity message={cancelledLabel} action={retry} />
-  ) : shown?.request === request && !sharpening ? null : (
+  ) : current && !sharpening ? null : (
     <HostActivity message={renderingLabel} progress={{ label: renderingLabel, value: progressed?.completed, max: progressed?.total }} action={cancel} />
   );
   const sheet = { width: drawn.width, height: drawn.height, resolution: drawn.resolution };
@@ -128,12 +160,12 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
             {shown ? (
               <SheetImage
                 alt={scene.footer ?? iconShotLabel}
-                src={sharp?.request === shown.request ? sharp.dataUrl : shown.dataUrl}
+                src={sharp?.preview === shown ? sharp.dataUrl : shown.dataUrl}
                 placement={placement}
                 settledWidth={settledWidth}
                 settledHeight={settledHeight}
                 shotWidth={drawn.format === "png" ? drawn.width : 0}
-                onCoarse={setCoarse}
+                onCoarse={setRaster}
               />
             ) : null}
           </IconShotFrame>
@@ -146,9 +178,11 @@ export function IconRenderHost({ node }: ComponentSceneHostProps) {
 
 /** 🖼️ The drawing on its sheet. While a zoom gesture runs the settled picture is only scaled; at rest it is laid out, and so
  * rasterized, at its real size. */
-function SheetImage({ alt, src, placement, settledWidth, settledHeight, shotWidth, onCoarse }: Readonly<{ alt: string; src: string; placement?: { width: number; height: number }; settledWidth?: number; settledHeight?: number; shotWidth: number; onCoarse: (coarse: boolean) => void }>) {
-  const [raster, setRaster] = useState(0);
-  useEffect(() => onCoarse(rasterTooCoarse(raster, shotWidth, settledWidth ?? 0, window.devicePixelRatio)), [raster, shotWidth, settledWidth, onCoarse]);
+function SheetImage({ alt, src, placement, settledWidth, settledHeight, shotWidth, onCoarse }: Readonly<{ alt: string; src: string; placement?: { width: number; height: number }; settledWidth?: number; settledHeight?: number; shotWidth: number; onCoarse: (measurement: RasterMeasurement) => void }>) {
+  const [loaded, setLoaded] = useState<{ src: string; width: number } | null>(null);
+  const width = loaded?.src === src ? loaded.width : 0;
+  const coarse = rasterTooCoarse(width, shotWidth, settledWidth ?? 0, window.devicePixelRatio);
+  useEffect(() => onCoarse({ src, coarse }), [src, coarse, onCoarse]);
   const scaled = placement && settledWidth && settledHeight && (placement.width !== settledWidth || placement.height !== settledHeight);
   return (
     <img
@@ -157,7 +191,7 @@ function SheetImage({ alt, src, placement, settledWidth, settledHeight, shotWidt
       draggable={false}
       className="block h-full w-full max-w-none object-contain"
       style={scaled ? { width: settledWidth, height: settledHeight, transformOrigin: "0 0", transform: `scale(${placement.width / settledWidth}, ${placement.height / settledHeight})`, willChange: "transform" } : undefined}
-      onLoad={(event) => setRaster(event.currentTarget.naturalWidth)}
+      onLoad={(event) => setLoaded({ src, width: event.currentTarget.naturalWidth })}
     />
   );
 }

@@ -1,0 +1,5 @@
+# Scoped Play change planning
+
+`serve-changed` previously constructed every pane closure before inspecting the requested scope. The existing `SEMIO_TECH_PLAY_SCOPE` is now validated by `playScopeTargets` before closure construction, so only its authorized panes are evaluated. An unscoped invocation still evaluates all panes and refuses a missing closure. A full or empty change result under an explicitly scoped request retains that scope; it cannot broaden to the full grid or switch to the shell pane.
+
+The neutral fixture in `🏢️semio-tech/🎡️play/🧪️tests/🎯️scoped-change/🔣️.json` covers a valid Architect pane and an unrelated stale pane. The focused test independently selects the expected row with SQLite, proves selected and unscoped missing closures refuse, tests unknown scope and actual authored Architect pane selection, and checks runtime wiring and TypeScript syntax. Red receipt `20261227T084803994Z-31592-8oxt8t`; green receipt `20261227T084928302Z-34379-ehaf40` (2 tests, 14 assertions). The descriptor-backed generated catalog and an integrated Play launch remain pending; no full launch or build was started.

@@ -1,4 +1,4 @@
-//! 🔄️ EN 1997 pile mutation leaves: tension permanent, tension variable.
+//! 🔄️ EN 1997 pile mutation leaves: tension permanent, tension of a variable action.
 
 #![allow(async_fn_in_trait)]
 
@@ -11,8 +11,8 @@ extern crate semio_framework_value_derive as value_derive;
 //#region 🪢️Mounts
 #[path = "../🔄️change-pile-tension-permanent/🦀️.rs"]
 pub mod change_pile_tension_permanent;
-#[path = "../🔄️change-pile-tension-variable/🦀️.rs"]
-pub mod change_pile_tension_variable;
+#[path = "../🔄️change-pile-action-tension/🦀️.rs"]
+pub mod change_pile_action_tension;
 #[path = "../🔄️change-pile-drop-height/🦀️.rs"]
 pub mod change_pile_drop_height;
 #[path = "../🔄️change-pile-set-per-blow/🦀️.rs"]
@@ -37,7 +37,7 @@ use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 #[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
 pub enum PileTensionMutation {
     ChangePileTensionPermanent(change_pile_tension_permanent::ChangePileTensionPermanent),
-    ChangePileTensionVariable(change_pile_tension_variable::ChangePileTensionVariable),
+    ChangePileActionTension(change_pile_action_tension::ChangePileActionTension),
     ChangePileDropHeight(change_pile_drop_height::ChangePileDropHeight),
     ChangePileSetPerBlow(change_pile_set_per_blow::ChangePileSetPerBlow),
     ChangePileElasticCompression(change_pile_elastic_compression::ChangePileElasticCompression),

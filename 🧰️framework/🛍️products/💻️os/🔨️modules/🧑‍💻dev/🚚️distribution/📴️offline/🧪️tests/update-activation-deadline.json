@@ -1,0 +1,14 @@
+{
+  "tabDeadline": 30000,
+  "activationDeadline": 4000,
+  "requestIds": [
+    1,
+    2
+  ],
+  "firstRefusal": {
+    "type": "semio.update-refused",
+    "activation": true,
+    "unavailable": false,
+    "requestId": 1
+  }
+}

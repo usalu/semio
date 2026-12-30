@@ -53,6 +53,7 @@ import { admitCrossingViewContext } from "../🖼️surface-refresh/🟦️.ts";
 export function inspectEncodedAppCommand(events: readonly Uint8Array[]): { actionId: string | null; seq: number | null; lane: "Interactive" | "Background"; mediaIn?: true; adoptsTypedOperation?: false; operation: string } {
   try {
     const command = decodeAppCommand(events[0]!);
+    if (events.length === 1 && "ReplayCoverage" in command) return { actionId: null, seq: safeReplySequence(command.ReplayCoverage.seq), lane: "Interactive", operation: "ReplayCoverage", adoptsTypedOperation: false };
     if (events.length === 1 && "MediaIn" in command) return { actionId: null, seq: null, lane: "Interactive", mediaIn: true, operation: "media-in" };
     if (events.length === 1 && ("LoadDocumentArchive" in command || "MergeDocumentArchive" in command || "CopyDocumentArchive" in command || "InspectDocumentArchive" in command || "ReadDocumentArchive" in command ||
         "PollDocumentArchiveLoad" in command || "CancelDocumentArchiveLoad" in command || "AcknowledgeDocumentArchiveLoad" in command)) {
@@ -69,10 +70,15 @@ export function inspectEncodedAppCommand(events: readonly Uint8Array[]): { actio
   }
 }
 
+function safeReplySequence(value: unknown): number | null {
+  if (typeof value === "number") return value;
+  return typeof value === "bigint" && value >= 0n && value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : null;
+}
+
 export function encodedFrameReplySequence(bytes: Uint8Array): number | null {
   try {
     const value = Object.values(decodeAppFrame(bytes))[0] as { readonly in_reply_to?: unknown } | undefined;
-    return value && typeof value.in_reply_to === "number" ? value.in_reply_to : null;
+    return safeReplySequence(value?.in_reply_to);
   } catch {
     return null;
   }

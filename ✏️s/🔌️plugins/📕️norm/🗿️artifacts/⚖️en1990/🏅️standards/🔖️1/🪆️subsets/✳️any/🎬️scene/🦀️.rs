@@ -61,7 +61,8 @@ pub fn view_of(combination: Option<&str>, traffic_group: Option<LoadGroup>) -> V
 
 /// 🧭️ The view options of the live scene against the document: the position of the combination (`CombinationItem`) becomes the id of that column and the position of the traffic group (`TrafficGroupItem`) the id of that group; explicit ids win, positions outside the document are dropped, so a stale lane follows the governing combination.
 pub fn resolved_view(document: &En1990Snapshot, view: &ViewOptions) -> ViewOptions {
-    let columns = combinations::columns(document);
+    let generated = combinations::generated(document);
+    let columns = &generated.columns;
     let combination = view.combination().map(str::to_owned).or_else(|| view.combination_item().and_then(|at| columns.get(at as usize)).map(|column| column.id.clone()));
     let group = view.traffic_group().and_then(LoadGroup::from_id).or_else(|| traffic_group_at(document, view.traffic_group_item()));
     let resolved = view_of(combination.as_deref(), group).with_some(ViewKey::Track, view.track().map(|track| ViewValue::Id(track.to_owned())));
@@ -79,15 +80,17 @@ pub fn project(input: &SceneInput) -> StructuralScene {
 /// 🧩️ The part of the scene of `input` that belongs to `part`; `input.report` may be restricted to the rows the part reads.
 pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
     let layout = Layout::of(input.document, input.placements);
-    let columns = combinations::columns(input.document);
-    let active = combinations::active(&columns, input.combination);
+    let generated = combinations::generated(input.document);
+    let columns = &generated.columns;
+    let active = combinations::active(columns, input.combination);
+    let scrubbed = dynamics::scrubbed(input.document, columns, active);
     let mut out = Out::scoped(part);
-    members::project(input, &layout, &columns, active, &mut out);
-    gamma_bands::project(input, &layout, &columns, active, &mut out);
-    actions::project(input, &layout, active, &mut out);
+    members::project(input, &layout, columns, active, &mut out);
+    gamma_bands::project(input, &layout, &scrubbed, active, &mut out);
+    actions::project(input, &layout, active, generated.note().map(|(en, de)| LocalizedCopy::new(en, de)), &mut out);
     analyses::project(input, &layout, &mut out);
     cases::project(input, &layout, &mut out);
-    dynamics::project(&columns, active, &mut out);
+    dynamics::project(input.document, &scrubbed, active, &mut out);
     scene::projection_kit::highlight_owners(out.into_fragment(), input.report, part)
 }
 
@@ -120,15 +123,18 @@ impl SceneKit for En1990Kit {
 
     fn finish(doc: &KitDoc<'_, En1990Snapshot>, summary_only: &CheckReport, scene: &mut StructuralScene) {
         let input = input_of(doc, summary_only);
-        kit::finish(scene, summary(&input, combinations::columns(doc.snapshot).len()));
+        kit::finish(scene, summary(&input, &combinations::generated(doc.snapshot)));
     }
 
     fn layout_stamps(doc: &KitDoc<'_, En1990Snapshot>) -> BTreeMap<String, String> {
         let layout = Layout::of(doc.snapshot, doc.placements);
         let sole = kit::sole_rows(doc.snapshot);
         let tagged = |id: &String, pose: String| (id.to_owned(), format!("{pose}|{}", sole.get(id).map_or("", String::as_str)));
+        let columns = combinations::generated(doc.snapshot).columns.len();
+        let stops = Some(dynamics::stops(doc.snapshot, columns)).filter(|stops| *stops < columns).map_or(String::new(), |stops| format!("|{stops}"));
         sole.iter().map(|(id, tag)| (id.clone(), tag.clone())).chain(layout.members().map(|(id, pose)| tagged(id, format!("{pose:?}")))).chain(layout.case_poses().map(|(id, pose)| tagged(id, format!("{pose:?}"))))
             .chain(std::iter::once((kit::COMBINATION_ENTITY.to_owned(), doc.snapshot.members.iter().map(|m| m.id.as_str()).collect::<Vec<_>>().join(","))))
+            .map(|(id, stamp)| (id, stamp + &stops))
             .collect()
     }
 }
@@ -141,17 +147,19 @@ pub fn live_scene_of(document: &En1990Snapshot, report: &CheckReport, view: &Vie
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
     let view = resolved_view(document, view);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: &view }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision, combination: view.combination(), traffic_group: view.traffic_group().and_then(LoadGroup::from_id) }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: &view }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision, combination: view.combination(), traffic_group: view.traffic_group().and_then(LoadGroup::from_id) }), &refused, &[]))
 }
 
-fn summary(input: &SceneInput, combinations: usize) -> LocalizedCopy {
+fn summary(input: &SceneInput, generated: &combinations::Generated) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let combinations = generated.total;
+    let cut = generated.note().map_or_else(|| LocalizedCopy::new("", ""), |(en, de)| LocalizedCopy::new(format!(" ({en})"), format!(" ({de})")));
+    let worst = projection_kit::worst_percent(input.report);
     let actions = d.permanents.len() + d.variables.len() + d.accidentals.len() + d.seismics.len();
     let analyses = d.fatigue_spectra.len() + d.reliability_analyses.len() + d.test_series.len();
     LocalizedCopy::new(
-        format!("EN 1990 basis of design with {} members, {actions} actions, {analyses} analysis rows and {combinations} combinations; worst utilisation {:.0} %.", d.members.len(), worst * 100.0),
-        format!("EN-1990-Tragwerksplanung mit {} Bauteilen, {actions} Einwirkungen, {analyses} Analysezeilen und {combinations} Kombinationen; größte Ausnutzung {:.0} %.", d.members.len(), worst * 100.0),
+        format!("EN 1990 basis of design. Members: {}, actions: {actions}, analysis rows: {analyses}, combinations: {combinations}{}; worst utilisation {worst}.", d.members.len(), cut.en),
+        format!("Grundlagen der Tragwerksplanung nach EN 1990. Bauteile: {}, Einwirkungen: {actions}, Analysezeilen: {analyses}, Kombinationen: {combinations}{}; größte Ausnutzung {worst}.", d.members.len(), cut.de),
     )
 }
 
@@ -169,3 +177,7 @@ mod live_law;
 #[cfg(test)]
 #[path = "🧪️tests/🗂️cases/🦀️.rs"]
 mod case_law;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌍️web-page/🦀️.rs"]
+mod web_page;

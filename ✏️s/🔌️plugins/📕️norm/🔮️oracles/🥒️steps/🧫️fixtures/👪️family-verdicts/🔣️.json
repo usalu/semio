@@ -1,0 +1,177 @@
+{
+  "description": "👪️ Language-neutral vectors of the family verdict: `expected` is null where the check has no verdict.",
+  "cases": [
+    {
+      "id": "all-unverified",
+      "check": "c.f",
+      "rows": [
+        {
+          "id": "c.f.a",
+          "status": "unverifiedBasis",
+          "utilisation": 0.2
+        },
+        {
+          "id": "c.f.b",
+          "status": "unverifiedBasis",
+          "utilisation": 0.6
+        }
+      ],
+      "expected": {
+        "status": "unverifiedBasis",
+        "utilisation": 0.6
+      }
+    },
+    {
+      "id": "unverified-among-passes",
+      "check": "c.f",
+      "rows": [
+        {
+          "id": "c.f.a",
+          "status": "pass",
+          "utilisation": 0.9
+        },
+        {
+          "id": "c.f.b",
+          "status": "unverifiedBasis",
+          "utilisation": 0.1
+        },
+        {
+          "id": "c.f.c",
+          "status": "pass",
+          "utilisation": 0.3
+        }
+      ],
+      "expected": {
+        "status": "unverifiedBasis",
+        "utilisation": 0.9
+      }
+    },
+    {
+      "id": "one-fail",
+      "check": "c.f",
+      "rows": [
+        {
+          "id": "c.f.a",
+          "status": "unverifiedBasis",
+          "utilisation": 0.4
+        },
+        {
+          "id": "c.f.b",
+          "status": "fail",
+          "utilisation": 1.2
+        },
+        {
+          "id": "c.f.c",
+          "status": "pass",
+          "utilisation": 0.5
+        }
+      ],
+      "expected": {
+        "status": "fail",
+        "utilisation": 1.2
+      }
+    },
+    {
+      "id": "warning-over-unverified",
+      "check": "c.f",
+      "rows": [
+        {
+          "id": "c.f.a",
+          "status": "unverifiedBasis",
+          "utilisation": 0.4
+        },
+        {
+          "id": "c.f.b",
+          "status": "warning",
+          "utilisation": 0.97
+        }
+      ],
+      "expected": {
+        "status": "warning",
+        "utilisation": 0.97
+      }
+    },
+    {
+      "id": "pass-with-idle-members",
+      "check": "c.f",
+      "rows": [
+        {
+          "id": "c.f.a",
+          "status": "pass",
+          "utilisation": 0.5
+        },
+        {
+          "id": "c.f.b",
+          "status": "notApplicable",
+          "utilisation": 0.0
+        },
+        {
+          "id": "c.f.c",
+          "status": "info",
+          "utilisation": 3.0
+        }
+      ],
+      "expected": {
+        "status": "pass",
+        "utilisation": 0.5
+      }
+    },
+    {
+      "id": "none-applicable",
+      "check": "c.f",
+      "rows": [
+        {
+          "id": "c.f.a",
+          "status": "notApplicable",
+          "utilisation": 0.0
+        },
+        {
+          "id": "c.f.b",
+          "status": "notApplicable",
+          "utilisation": 0.0
+        }
+      ],
+      "expected": {
+        "status": "notApplicable",
+        "utilisation": 0.0
+      }
+    },
+    {
+      "id": "empty-family",
+      "check": "c.f",
+      "rows": [
+        {
+          "id": "c.fa",
+          "status": "pass",
+          "utilisation": 0.5
+        },
+        {
+          "id": "c.other.a",
+          "status": "pass",
+          "utilisation": 0.5
+        }
+      ],
+      "expected": null
+    },
+    {
+      "id": "exact-id-wins",
+      "check": "c.f",
+      "rows": [
+        {
+          "id": "c.f",
+          "status": "pass",
+          "utilisation": 0.4
+        },
+        {
+          "id": "c.f.a",
+          "status": "fail",
+          "utilisation": 2.0
+        }
+      ],
+      "expected": {
+        "status": "pass",
+        "utilisation": 0.4
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
-import { browserMediaInvocationV1 } from "../../📨️program-invocation/download-negotiation.ts";
+import { browserCommandHostIngressV1, commandHostIngressAvailableV1 } from "../../📨️program-invocation/required-host-ingress.ts";
+import { browserInvocationDefinitionV1, browserMediaInvocationV1 } from "../../📨️program-invocation/download-negotiation.ts";
 import { publishAcknowledgedInputV1, type ShellPublicationV1 } from "./publication.ts";
 import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 /** 🟢️ The request service operation phase of useSpawnedSession. */
@@ -11,11 +12,11 @@ import { CLAIMED_DOWNLOAD_MARKER_PREFIX } from "@semio-tech/framework/actor/wire
 import { decodePackWire } from "@semio-tech/framework/packs";
 import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
-import { CURRENT_BYTE_REFERENCE_CAPABILITY } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/current-byte-files.ts";
+import { CURRENT_BYTE_REFERENCE_CAPABILITY, RETAINED_BYTE_RANGE_ENCODING } from "@semio-tech/framework/browser-bundle/document-query";
 import type { ViewModel } from "../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { browserActorWindowConfigDispatchUiScopeV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION } from "@semio-tech/framework/browser-bundle/action-handoff";
-import { decodeBrowserActorHostEffectsV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
+import { decodeBrowserActorHostEffectsV1, verifyBrowserActorPickerCustodyV1 } from "@semio-tech/framework/browser-bundle/action-handoff/publication";
 import { InferencePortOpeningMailboxV1 } from "@semio-tech/framework/inference/opening";
 import { browserActorProgramIsFocusedV1, browserActorProgramIsPublishedV1, browserActorSpawnedRowV1, browserDocumentActorIdentityV1, sameBrowserActorProgramV1 } from "./🪪️owner/🟦️.ts";
 import { spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
@@ -164,6 +165,7 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
     const { entry, current } = actor;
     if (!current() || !core.isCurrentEffectOwner(effectOwner)) throw new Error("action-owner-mismatch: signed document owner retired");
     const effects = decodeBrowserActorHostEffectsV1(result.hostEffects);
+    verifyBrowserActorPickerCustodyV1(result, effects);
     let accepted = true;
     for (const patch of result.historyPatches) {
       if (!core.isCurrentEffectOwner(effectOwner)) return "unavailable";
@@ -176,9 +178,11 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
     const workspace = binding ? core.spawnedWorkspacesRef.current.read(binding) : undefined;
     if (!sameBrowserActorProgramV1(primary, source) && !workspace) return "unavailable";
     const live = sameBrowserActorProgramV1(primary, source) ? primary : { ...source, viewState: spawnedProgramViewStateV1(primary.viewState, source.app, workspace!.activeModeId) };
-    actor.retained.actions.watchClaimedDownload(result, ({ started, filename, mimeType, maximumBytes }) => {
+    actor.retained.actions.watchClaimedDownload(result, ({ started, filename, mimeType, maximumBytes, retainedByteRangePlan }) => {
       if (!current() || !core.isCurrentEffectOwner(effectOwner)) return;
-      const downloadMediaExport = { filename, mimeType, data: started.operationId, encoding: `${CLAIMED_DOWNLOAD_MARKER_PREFIX}${started.generation}:${maximumBytes}` };
+      const downloadMediaExport = retainedByteRangePlan === undefined
+        ? { filename, mimeType, data: started.operationId, encoding: `${CLAIMED_DOWNLOAD_MARKER_PREFIX}${started.generation}:${maximumBytes}` }
+        : { filename, mimeType, data: retainedByteRangePlan, encoding: RETAINED_BYTE_RANGE_ENCODING };
       void core.applyHostEffectsRef.current([{ downloadMediaExport }], live, undefined, effectOwner).catch(error => {
         if (current() && core.isCurrentEffectOwner(effectOwner)) console.error("Document actor download failed", error);
       });
@@ -198,6 +202,9 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
   ) => {
     const { retained, entry, identity, current } = actor;
     if (!current() || core.sealedInstancesRef.current.sealed(entry.plugin, entry.session.pluginId, entry.session.instanceId)) throw new Error("action-owner-mismatch: signed document owner retired");
+    if (!commandHostIngressAvailableV1(browserInvocationDefinitionV1(invocation, entry.session), browserCommandHostIngressV1(() => actor))) {
+      throw Error("action-owner-mismatch: command.host-ingress-unavailable");
+    }
     const effectOwner = captureBrowserActorEffectOwner(actor, inputSeq);
     const windowKindId = "windowKindId" in invocation.address ? invocation.address.windowKindId : typeof viewState.activeWindowKindId === "string" ? viewState.activeWindowKindId : identity.windowKindId;
     const store = retained.windows.get(windowKindId);
@@ -214,6 +221,7 @@ export function useRequestServiceOperationState({ documentServices, loadedPlugin
         surfaceRevision: store.getRevisionSnapshot(),
       }, browserMediaInvocationV1(invocation, entry.session, {
           zip: typeof effectOwner.browserActor.queryCurrentByteReference === "function",
+          byteRange: typeof effectOwner.browserActor.queryCurrentByteReference === "function" && typeof globalThis.indexedDB !== "undefined",
           mesh: typeof effectOwner.browserActor.crossOriginalMedia === "function" && typeof globalThis.indexedDB !== "undefined",
         }), viewState, observeOperation, true);
     } finally {

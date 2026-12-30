@@ -1,0 +1,36 @@
+{
+  "title": "Stage Staffage scene recovery and leaner model startup",
+  "emoji": "📦",
+  "status": "closed",
+  "description": "Assemble, validate and stage the coordinated release with exact share values, durable linked-scene recovery, and a lighter direct model startup. Verify reads and browser workflows against the exact release package, and leave the Pages checkout ready for owner publication.",
+  "summary": "Byte-verified 5,280 Pages files. Exact browser gates covered durable linked recovery at 320 and 390 px, stale acceptance, precise and empty scene links, 65 responsive cases, and demand-only emoji loading.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 08:47:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Assemble, validate and stage the coordinated release with exact share values, durable linked-scene recovery, and a lighter direct model startup. Verify reads and browser workflows against the exact release package, and leave the Pages checkout ready for owner publication."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 09:02:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Byte-verified 5,280 Pages files. Exact browser gates covered durable linked recovery at 320 and 390 px, stale acceptance, precise and empty scene links, 65 responsive cases, and demand-only emoji loading.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAGE-STAFFAGE-SCENE-RECOVERY-AND-LEANER-MODEL-STARTUP/verification.md"
+        },
+        {
+          "path": "/Users/ueli/Documents/staffage.semio-tech.com/index.html"
+        }
+      ]
+    }
+  ]
+}

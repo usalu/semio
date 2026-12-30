@@ -1,0 +1,20 @@
+/** 🧷 Research-only trusted-worker source identity, used solely for restored-draft retries. */
+import {readFileSync,existsSync} from 'node:fs';import {createHash} from 'node:crypto';import {join} from 'node:path';import {root} from './ifc-straight-sectioned-solid-fixture.ts';import {structuralDraftUpdates} from './ifc-structural-draft-overlay.ts';
+const once=(s:string,a:string,b:string)=>{if(s.split(a).length!==2)throw Error('identity anchor '+a);return s.replace(a,()=>b);};
+export function structuralIdentityUpdates(){const updates=structuralDraftUpdates(),edition=join(root,'🧪️prototype/edition.ts'),worker=join(root,'🧪️prototype/edition-worker.ts'),app=join(root,'🧪️prototype/app.ts'),helper=join(root,'🧪️prototype/source-identity.ts');let e=readFileSync(edition,'utf8'),w=readFileSync(worker,'utf8'),a=updates.get(app)!;const hash=(s:string)=>createHash('sha256').update(s).digest('hex');if(hash(e)!=='fde45961769badb7d56a93fb23221b16df2b5b0534d4b3dc438910b655e6d8cd'||hash(w)!=='57f201e9eefb9dc4f5d4a9e057c0a4478b75b4a93ab67a0bb367b8703ea07913'||existsSync(helper))throw Error('identity base changed');
+ e=once(e,'{ kind: "ifc4x3-preview"; source: string }','{ kind: "ifc4x3-preview"; source: string; sourceIdentity?:true }');
+ e=once(e,'{ kind: "ifc4x3-preview"; snapshot: IfcSnapshot; geometry: IfcExchangeOutcome<IfcTriangleMesh[]> }','{ kind: "ifc4x3-preview"; snapshot: IfcSnapshot; geometry: IfcExchangeOutcome<IfcTriangleMesh[]>; sourceIdentity?:string }');
+ e=once(e,'{kind:"ifc4x3-complete";geometry:IfcExchangeOutcome<IfcTriangleMesh[]>}','{kind:"ifc4x3-complete";geometry:IfcExchangeOutcome<IfcTriangleMesh[]>;sourceIdentity?:string}');
+ e=once(e,'source:string,control:Pick<IfcIoControl,"signal"|"progress">={}):Promise<{snapshot:IfcSnapshot;geometry:IfcExchangeOutcome<IfcTriangleMesh[]>}>','source:string,control:Pick<IfcIoControl,"signal"|"progress">&{sourceIdentity?:true}={}):Promise<{snapshot:IfcSnapshot;geometry:IfcExchangeOutcome<IfcTriangleMesh[]>;sourceIdentity?:string}>');
+ e=once(e,'{kind:"ifc4x3-preview",source} satisfies EditionRequest','{kind:"ifc4x3-preview",source,...control.sourceIdentity?{sourceIdentity:true as const}:{}} satisfies EditionRequest');
+ e=once(e,'resolve({snapshot,geometry:data.geometry});return;','resolve({snapshot,geometry:data.geometry,sourceIdentity:data.sourceIdentity});return;');
+ e=once(e,'resolve({snapshot:data.snapshot,geometry:data.geometry});','resolve({snapshot:data.snapshot,geometry:data.geometry,sourceIdentity:data.sourceIdentity});');
+ w='import {ifcSourceIdentity} from "./source-identity.ts";\n'+w;
+ w=once(w,'const result=await readIfc4x3StepWorkerPreview(data.source);','const source=data.source,result=await readIfc4x3StepWorkerPreview(source),sourceIdentity=data.sourceIdentity?await ifcSourceIdentity(source):undefined;');
+ w=once(w,'worker.postMessage({kind:"ifc4x3-preview",...result});','worker.postMessage({kind:"ifc4x3-preview",...result,...sourceIdentity?{sourceIdentity}:{}});');
+ w=once(w,'worker.postMessage({kind:"ifc4x3-complete",geometry:result.geometry});','worker.postMessage({kind:"ifc4x3-complete",geometry:result.geometry,...sourceIdentity?{sourceIdentity}:{}});');
+ a='import {ifcSourceIdentity,IFC_SOURCE_IDENTITY_MAX_UNITS} from "./source-identity.ts";\n'+a;
+ a=once(a,'if(restoredText!==undefined){','if(restoredText!==undefined&&restoredText.length<=IFC_SOURCE_IDENTITY_MAX_UNITS){const expectedIdentity=await ifcSourceIdentity(restoredText,control.signal);');
+ a=once(a,'readIfc4x3WorkerPreview(restoredText,control).catch','readIfc4x3WorkerPreview(restoredText,{...control,sourceIdentity:true}).catch');
+ a=once(a,'if(candidate&&await runIfcEditAsync(equalIfcValueSteps(snapshot,candidate.snapshot),editControl(control)))','if(candidate&&candidate.sourceIdentity===expectedIdentity&&await runIfcEditAsync(equalIfcValueSteps(snapshot,candidate.snapshot),editControl(control)))');
+ updates.set(edition,e);updates.set(worker,w);updates.set(app,a);updates.set(helper,readFileSync(join(import.meta.dirname,'ifc-structural-identity-candidate.ts'),'utf8'));return updates;}

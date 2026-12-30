@@ -1,0 +1,7 @@
+# Defined-name neutral inputs
+
+[The fixture](defined-name-cases.json) and its [closed JSON schema](defined-name-cases.schema.json) describe six names: Rates at workbook scope and at each of two worksheet scopes, a hidden workbook name, a broken #REF! expression, and a SUM formula expression. The formula is classified separately from the broken-reference witness; the fixture does not assert that every expression unsupported by this application is invalid. The same spelling across three different scopes is intentional.
+
+[The independent oracle](defined-name-oracle.py) passed locally on 2026-12-29 using openpyxl 3.1.5, lxml 6.1.3 and jsonschema. It writes the workbook to memory, checks its XML names, scope ordinals and hidden flags, reopens it with openpyxl, and tokenizes the reference, broken-reference and SUM examples. It creates no output workbook on disk. Tokenization is an example-level witness, not full Excel formula evaluation, identifier validation or coverage of malformed XML, built-in names, external links or Strict namespaces. No product implementation, source-matched Rust test or UI journey was run.
+
+Readback SHA-256: fixture ca613d117be4cb236c9639d3dc4d59f472c638e04af267d0c51d26e10b5e09a0; schema 8b197826509a5d62b9211ad77faa3b9eb5d59cf5721dba609974da320bce8983; oracle 0d643c7a892151f686bd56908f43eda0d2f2d77a337cb4a2484871e496b68b31. [Design audit](defined-name-listing-audit.md).

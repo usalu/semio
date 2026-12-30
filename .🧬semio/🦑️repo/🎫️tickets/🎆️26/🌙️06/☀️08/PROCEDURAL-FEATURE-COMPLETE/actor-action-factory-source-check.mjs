@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const root = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin", read = path => readFileSync(join(root, path), "utf8");
+const stage = read("🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs");
+const source = read("🎮️command/🎟️typed/🦀️.rs");
+const probe = read("🧪️tests/🔬️plugin-runtime-plugin-builder-contract-foundation/🏭️action-factory-fixture/🦀️.rs");
+const lawRoot = "🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-3/🏭️staged-action-factory";
+const law = read(`${lawRoot}/🦀️.rs`), fixture = JSON.parse(read(`${lawRoot}/🔣️.json`));
+const admission = stage.slice(stage.indexOf("pub async fn prepare_original_typed_action("), stage.indexOf("pub async fn prepare_original_typed_admission("));
+assert.ok(admission.includes("self.original_typed_command.action_factory()"));
+assert.ok(admission.indexOf("action_factory()") < admission.indexOf("A::original_action_command_producer()"));
+assert.ok(admission.includes("produce_action(factory,action,args,fault,cx)"));
+assert.ok(source.includes("typed producer changed its original action storage or factory"));
+assert.ok(source.includes("s.action_factory=Some(factory)"));
+assert.ok(probe.includes("AlternatingActionFactory(1)") && probe.includes("AlternatingActionFactory(2)"));
+assert.ok(probe.includes("std::ptr::eq(&ACTION_FACTORY_A, &ACTION_FACTORY_B)"));
+assert.ok(law.includes("app.dispatch_action(") && law.includes("probe.counts()") && law.includes("drain_and_close_fixture"));
+assert.deepEqual(fixture, { action: "setLabelViaCommand", value: "retained factory", minimumLookups: 1, lookupsAfterAdmission: 0, minimumAdmissions: 1 });
+console.log("staged action factory source and neutral fixture checks passed");

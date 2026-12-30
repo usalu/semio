@@ -37,7 +37,12 @@ async fn drawing_document_to_svg_preserves_shape_text_image_and_gradient_nodes()
 
     parse_svg_xml(&svg_text).expect("written svg reparses");
     assert!(svg_text.contains("<path"), "{svg_text}");
-    assert!(svg_text.contains("<image") && svg_text.contains("data:image/png;base64,"), "{svg_text}");
+    assert!(svg_text.contains("<image"), "{svg_text}");
+    let (_, uri) = svg_text.split_once("data:image/png;base64,").expect("the screen image is embedded");
+    let (encoded, _) = uri.split_once('"').expect("the image URI closes");
+    let png = semio_framework_value::bytes::decode_base64(encoded).expect("the embedded image is valid base64");
+    let info = semio_s_artifact_draw_drawing_model::picture_pixels::probe(&png).expect("the embedded image is a valid PNG");
+    assert_eq!((info.width, info.height), (4, 4));
 }
 
 /// 🚫️ Every drawing export row is owned and job-driven: the borrowed hop refuses, and dxf/dwg declare owned factories like svg/pdf/png.

@@ -259,6 +259,31 @@ fn a_capped_section_clips_the_scene_and_brackets_the_cap_plane_between_two_stenc
 }
 
 #[test]
+fn a_section_cap_paints_the_authored_rgb_before_the_theme_tone() {
+    let _gate = semio_os_infinite_world_host::world_test_gate();
+    use ui_scene::math::SceneSectionRole3d as Role;
+    let fixture = modelling_fixture();
+    let rows = fixture["valid"].as_array().unwrap().iter().filter(|row| row["name"].as_str().unwrap_or_default().starts_with("options-section-cap-#"));
+    assert_eq!(rows.clone().count(), 2);
+    let theme = semio_ui_theme::Theme::default();
+    let bounds = Rect::new(0.0, 0.0, 320.0, 240.0);
+    for row in rows {
+        let options: semio_ui_declaration::ui::World3dModellingOptions = serde_json::from_value(row["value"].clone()).expect("fixture options");
+        let text = row["normalized"]["section"]["cap"]["color"].as_str().unwrap();
+        let packed = u32::from_str_radix(&text[1..], 16).unwrap();
+        let channel = |shift| ((packed >> shift) & 255_u32) as f32 / 255.0;
+        let mut state = World3dState::new("surface-1".into(), "controller-1".into());
+        let draw = painted_pass(&modelling_cube_scene(Some(options)), &mut state, &theme, bounds, |pass| {
+            pass.translucent_draws.iter().any(|draw| draw.instances.iter().any(|instance| instance.material.section == Role::Cap))
+        });
+        let cap = draw.scene_passes.last().unwrap().translucent_draws.iter().flat_map(|draw| &draw.instances)
+            .find(|instance| instance.material.section == Role::Cap).unwrap();
+        assert_eq!(cap.color, [channel(16), channel(8), channel(0), 1.0], "{text}");
+        retire_bridged_surface(&mut state);
+    }
+}
+
+#[test]
 fn an_open_section_clips_without_a_cap_and_no_section_changes_nothing() {
     let _gate = semio_os_infinite_world_host::world_test_gate();
     use ui_scene::math::SceneSectionRole3d as Role;

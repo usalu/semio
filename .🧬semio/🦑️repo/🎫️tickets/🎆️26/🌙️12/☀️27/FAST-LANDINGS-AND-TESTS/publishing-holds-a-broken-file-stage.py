@@ -1,20 +1,22 @@
-"""🩹️ Builds `publishing-holds-a-broken-file-stage`: publishing with `SEMIO_REPO_SEAL=promote` holds a broken file at its last proven bytes again. Page section 16. After `test-copies-never-publish-stage`. Usage: python3 -I publishing-holds-a-broken-file-stage.py"""
+"""🩹️ Builds `publishing-holds-a-broken-file-stage`: publishing with `SEMIO_REPO_SEAL=promote` holds a broken file at its last proven bytes again. Page section 16. On top of `promotion-survives-an-edit-stage`. Usage: python3 -I publishing-holds-a-broken-file-stage.py"""
 import hashlib,json,os,re,shutil
-R='/Users/ueli/Documents/semio/';H='/Users/ueli/.local/share/semio/';ID='publishing-holds-a-broken-file-stage';S=H+ID+'/';FIRST='test-copies-never-publish-stage'
+R='/Users/ueli/Documents/semio/';H='/Users/ueli/.local/share/semio/';ID='publishing-holds-a-broken-file-stage';S=H+ID+'/';FIRST='test-copies-never-publish-stage';SURVIVE='promotion-survives-an-edit-stage'
 B='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/';E=B+'🏛️sealed/';C=B+'🌐️remote-execution/🚀️offload/🔬️checkout-test/'
 shutil.rmtree(S,ignore_errors=True);os.makedirs(S+'base');bases={}
 sha=lambda b:hashlib.sha256(b).hexdigest()
 def put(p,t):os.makedirs(os.path.dirname(S+'tree/'+p),exist_ok=True);open(S+'tree/'+p,'w',encoding='utf8').write(t)
 def new(p,t):assert not os.path.exists(R+p),p;bases[p]=None;put(p,t)
 def current(p,chain):
-    text=open(R+p,'rb').read()
+    text=open(R+p,'rb').read() if os.path.exists(R+p) else None
     for stage in chain:
         held=H+stage+'/stage.json'
-        if os.path.exists(held) and json.load(open(held,encoding='utf8'))['bases'].get(p)==sha(text):text=open(H+stage+'/tree/'+p,'rb').read()
+        if not os.path.exists(held):continue
+        base=json.load(open(held,encoding='utf8'))['bases']
+        if p in base and base[p]==(None if text is None else sha(text)):text=open(H+stage+'/tree/'+p,'rb').read()
     return text
 def stop(p,what):
     shutil.rmtree(S,ignore_errors=True);raise SystemExit(f"{ID}: the text of {p} does not fit ({what}). Nothing was built: adjust the generator and run it again.")
-def read(p):return current(p,[FIRST])
+def read(p):return current(p,[FIRST,SURVIVE])
 def save(p,b,t):bases[p]=sha(b);open(S+'base/'+sha(b),'wb').write(b);put(p,t)
 def edit(p,*pairs):
     b=read(p);t=b.decode()
@@ -49,18 +51,28 @@ edit(E+'📤️promotion/🟦️.ts',
 ('if(dependencies.current===true&&((candidate.held?.length??0)>0','if(dependencies.exact===true&&((candidate.held?.length??0)>0'),
 ('if(dependencies.current===true&&tree===null)','if(dependencies.exact===true&&tree===null)'),
 ('if(dependencies.current===true)return block(refused,tree,true);','if(dependencies.exact===true)return block(refused,tree,true);'),
-('if(dependencies.current===true&&(!tree||!sealedTreeDriftV1(','if(dependencies.exact===true&&(!tree||!sealedTreeDriftV1('),
-('const {exactSource:priorWitness,...unwitnessed}=baseReceipt;void priorWitness;const receipt:SealedReceiptV1={...unwitnessed,...dependencies.current===true?{exactSource:true as const}:{}};',
- 'const {exactSource:priorWitness,...unwitnessed}=baseReceipt;void priorWitness;const whole=dependencies.exact===true||dependencies.wait===true&&(candidate.held?.length??0)===0&&(candidate.holes?.length??0)===0&&fallbackHeld.length===0&&tree!==null&&sealedTreeDriftV1(workspace,tree,policy,environment).fresh;const receipt:SealedReceiptV1={...unwitnessed,...whole?{exactSource:true as const}:{}};'))
+(''' /** 🕰️ A promote run: it publishes the proven `moment` also when the tree has moved since, without the witness of the current sources. Without a `moment` it has no effect. */
+ readonly behind?:boolean;
+ /** 🕰️ The digests of the files of the one moment the run proved (`🕰️moment`); a capture that holds anything else is refused. */''',
+ ''' /** 🕰️ The one moment a publication that is not `exact` proved (`🕰️moment`): it is published also when the tree has moved since, without the witness of the current sources. Every file of a capture is the moment's, but those the publication holds at proven bytes; anything else is refused. */'''),
+('const behind=dependencies.behind===true&&dependencies.moment!==undefined;','const behind=dependencies.exact!==true&&dependencies.moment!==undefined;'),
+('const outside=behind?sealedOutsideMomentV1(workspace,dependencies.moment!,candidate.snapshot.files):undefined;',
+ 'const substituted=new Set([...(candidate.held??[]).map(file=>file.path),...(candidate.holes??[]).map(hole=>hole.path)]),outside=behind?sealedOutsideMomentV1(workspace,dependencies.moment!,candidate.snapshot.files.filter(file=>!substituted.has(file.path))):undefined;'),
+('const exact=dependencies.current===true&&!!tree&&sealedTreeDriftV1(workspace,tree,policy,environment).fresh;','const still=(dependencies.exact===true||dependencies.wait===true)&&!!tree&&sealedTreeDriftV1(workspace,tree,policy,environment).fresh;'),
+('if(behind&&!exact)say("newerWaits",{digest:shortDigest(digest)});','if(behind&&!still)say("newerWaits",{digest:shortDigest(digest)});'),
+('if(dependencies.current===true&&!behind&&!exact){','if(!still&&!behind&&(dependencies.exact===true||dependencies.wait===true&&dependencies.generation===true)){'),
+('const {exactSource:priorWitness,...unwitnessed}=baseReceipt;void priorWitness;const receipt:SealedReceiptV1={...unwitnessed,...exact?{exactSource:true as const}:{}};',
+ 'const {exactSource:priorWitness,...unwitnessed}=baseReceipt;void priorWitness;const whole=still&&(candidate.held?.length??0)===0&&(candidate.holes?.length??0)===0&&fallbackHeld.length===0;const receipt:SealedReceiptV1={...unwitnessed,...whole?{exactSource:true as const}:{}};'))
 
 P=E+'🔁️promoter/🟦️.ts'
-edit(P,('workspaceSources?:boolean;','workspaceSources?:boolean;wait?:boolean;') if False else ('isolatedStore?:string;current?:boolean;','isolatedStore?:string;wait?:boolean;exact?:boolean;'),
-('...(options.current?{current:true}:{}),','...(options.wait?{wait:true}:{}),...(options.exact?{exact:true}:{}),'))
+edit(P,('workspaceSources?:boolean;','workspaceSources?:boolean;wait?:boolean;') if False else ('isolatedStore?:string;current?:boolean;behind?:boolean;','isolatedStore?:string;wait?:boolean;exact?:boolean;'),
+('...(options.current?{current:true}:{}),...(options.behind?{behind:true}:{}),','...(options.wait?{wait:true}:{}),...(options.exact?{exact:true}:{}),'),
+('nxAuthorizerMemoFileV1(memo,workspace,entry,true))));}}});','nxAuthorizerMemoFileV1(memo,workspace,entry,true)))).catch(error=>{if(signal.aborted)throw error;});}}});'))
 
 edit(E+'🚦️trampoline/🟦️.ts',
-('export interface TrampolineDemandV1{readonly current?:true;','export interface TrampolineDemandV1{readonly wait?:true;readonly exact?:true;'),
-('...demand?.current===true?{current:true}:{},','...demand?.wait===true?{wait:true}:{},...demand?.exact===true?{exact:true}:{},'),
-('promote(root,path,admitted,say,true,generation,{current:true,signal})','promote(root,path,admitted,say,true,generation,{wait:true,signal})'),
+('export interface TrampolineDemandV1{readonly current?:true;readonly behind?:true;','export interface TrampolineDemandV1{readonly wait?:true;readonly exact?:true;'),
+('...demand?.current===true?{current:true}:{},...demand?.behind===true?{behind:true}:{},','...demand?.wait===true?{wait:true}:{},...demand?.exact===true?{exact:true}:{},'),
+('promote(root,path,admitted,say,true,generation,{current:true,signal,...held===undefined?{}:{behind:true as const,moment:held}})','promote(root,path,admitted,say,true,generation,{wait:true,signal,...held===undefined?{}:{moment:held}})'),
 ('demand:TrampolineDemandV1={signal,...currentCommand?{current:true as const}:{},','demand:TrampolineDemandV1={signal,...currentCommand?{wait:true as const,exact:true as const}:{},'))
 
 X=E+'🪞️live-exact/🟦️.ts'
@@ -115,6 +127,44 @@ again(E+'🧪️tests/🧺️shared-generation/🟦️.ts','current:demand?.curr
 lines(E+'🧪️tests/🚦️trampoline/🟦️.ts',r'demands\.push','demands.push(demand?.current)','demands.push(demand?.wait&&demand?.exact)',4)
 again(E+'🧪️tests/🚦️trampoline/🟦️.ts','policy,current:true});','policy,wait:true,exact:true});',2)
 edit(E+'🧪️tests/🧫️fixtures/📜️trampoline.ts',('demand?:{current?:boolean})','demand?:{wait?:boolean;exact?:boolean})'),('...demand?.current?{current:true}:{}','...demand?.wait?{wait:true}:{},...demand?.exact?{exact:true}:{}'))
+
+Q=E+'🧪️tests/🕰️survives-an-edit/🟦️.ts'
+edit(Q,('current:demand?.current,signal:demand?.signal,...demand as object','signal:demand?.signal,...demand as object'),('{...scene.options,current:true,step:','{...scene.options,wait:true,exact:true,step:'))
+
+new(E+'🧪️tests/🧷️held-in-a-moment/🟦️.ts','''/** 🧷️ Contract: a publication of a moment that holds a broken file is the moment for every file but that one, which is its last proven bytes; `held.json` names it, and nothing witnesses the set as the current sources.
+ * @see ../../📤️promotion/🟦️.ts */
+import{afterAll,expect,test}from"bun:test";
+import{createHash}from"node:crypto";
+import{readFileSync,rmSync}from"node:fs";
+import{join}from"node:path";
+import{readSealedPointerV1,readSealedReceiptV1,sealedEntryOfV1,sealedPolicyV1}from"../../🟦️.ts";
+import{resolveSealedImplementationV1}from"../../📤️promotion/🟦️.ts";
+import{sealedUnwitnessedV1}from"../../🪞️live-exact/🟦️.ts";
+import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
+
+const roots:string[]=[];
+afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
+const digest=(bytes:Uint8Array):string=>createHash("sha256").update(bytes).digest("hex");
+
+test("a held file is the only file of a published moment that is not of it, and the store says which",async()=>{
+ expect(sealedPolicyV1.cacheDirectory.length).toBeGreaterThan(0);
+ const root=makeFixtureWorkspaceV1("A");roots.push(root);
+ const entry=sealedEntryOfV1(root,fixtureEntryV1,testPolicyV1),capture=fixtureCaptureV1(root),options={policy:testPolicyV1,loader:fixtureLoaderV1,capture,environment:{SEMIO_LANGUAGE:"en"}};
+ await resolveSealedImplementationV1(root,entry,options);
+ const proven=digest(readFileSync(join(root,"tool/helper.ts")));
+ setFixtureTreeV1(root,"S");
+ const data=readFileSync(join(root,"tool/data.json"));
+ const moment={since:Date.now()+1,files:new Map((await capture(new AbortController().signal)).snapshot.files.map(file=>[file.path,digest(file.bytes())]))};
+ const answer=await resolveSealedImplementationV1(root,entry,{...options,wait:true,moment});
+ expect(["promoted","refreshed"]).toContain(answer.status);
+ const pointer=readSealedPointerV1(entry)!,receipt=readSealedReceiptV1(entry,pointer.digest)!,rows=new Map(receipt.tree!.files.map(row=>[row[0],row[1]]));
+ expect(receipt.exactSource).toBeUndefined();
+ expect(rows.get("tool/helper.ts")).toBe(proven);
+ expect(rows.get("tool/data.json")).toBe(digest(data));
+ expect(JSON.parse(readFileSync(join(entry.directory,"held.json"),"utf8"))).toMatchObject({digest:pointer.digest,rows:[{path:"tool/helper.ts",proven}]});
+ expect(sealedUnwitnessedV1(root,testPolicyV1,{door:fixtureEntryV1,kernels:[]})).toEqual({entry:fixtureEntryV1,why:"held",held:["tool/helper.ts"]});
+},120_000);
+''')
 
 K=E+'🧪️tests/🤝️wait-exact/'
 case={"trees":[{"name":"a clean change","tree":"B","hole":False},{"name":"a file that does not parse","tree":"S","hole":False},{"name":"a hole","tree":"B","hole":True},{"name":"a file that cannot be loaded","tree":"X","hole":False}],
@@ -281,4 +331,4 @@ test("a moving tree costs the captures of the Python oracle and is never witness
  expect(JSON.parse(run.stdout)).toEqual(got);
 },120_000);
 ''')
-json.dump({"version":1,"id":ID,"lane":"agent","title":"Publishing holds a broken file at its proven bytes","after":[FIRST],"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2);print(len(bases),'files')
+json.dump({"version":1,"id":ID,"lane":"agent","title":"Publishing holds a broken file at its proven bytes","after":[SURVIVE],"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2);print(len(bases),'files')

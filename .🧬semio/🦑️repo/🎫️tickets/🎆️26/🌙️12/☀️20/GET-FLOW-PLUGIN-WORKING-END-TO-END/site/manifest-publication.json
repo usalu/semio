@@ -1,0 +1,194 @@
+{
+  "cases": [
+    {
+      "name": "activation is deferred",
+      "operations": [
+        [
+          "prepare",
+          "a"
+        ]
+      ],
+      "expected": [
+        null
+      ],
+      "registered": [],
+      "released": [],
+      "refused": []
+    },
+    {
+      "name": "an aborted preparation can't publish during or after disposal",
+      "operations": [
+        [
+          "prepare",
+          "a"
+        ],
+        [
+          "beginDispose",
+          "a"
+        ],
+        [
+          "publish",
+          "a"
+        ],
+        [
+          "release",
+          "a"
+        ],
+        [
+          "publish",
+          "a"
+        ]
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "registered": [],
+      "released": [],
+      "refused": [
+        2,
+        4
+      ]
+    },
+    {
+      "name": "duplicate publication and release are idempotent",
+      "operations": [
+        [
+          "prepare",
+          "a"
+        ],
+        [
+          "publish",
+          "a"
+        ],
+        [
+          "publish",
+          "a"
+        ],
+        [
+          "beginDispose",
+          "a"
+        ],
+        [
+          "release",
+          "a"
+        ],
+        [
+          "release",
+          "a"
+        ]
+      ],
+      "expected": [
+        null,
+        "a",
+        "a",
+        "a",
+        null,
+        null
+      ],
+      "registered": [
+        "a"
+      ],
+      "released": [
+        "a"
+      ],
+      "refused": []
+    },
+    {
+      "name": "finishing disposal can't remove a replacement",
+      "operations": [
+        [
+          "prepare",
+          "a"
+        ],
+        [
+          "publish",
+          "a"
+        ],
+        [
+          "beginDispose",
+          "a"
+        ],
+        [
+          "prepare",
+          "b"
+        ],
+        [
+          "publish",
+          "b"
+        ],
+        [
+          "release",
+          "a"
+        ],
+        [
+          "beginDispose",
+          "b"
+        ],
+        [
+          "release",
+          "b"
+        ]
+      ],
+      "expected": [
+        null,
+        "a",
+        "a",
+        "a",
+        "b",
+        "b",
+        "b",
+        null
+      ],
+      "registered": [
+        "a",
+        "b"
+      ],
+      "released": [
+        "a",
+        "b"
+      ],
+      "refused": []
+    },
+    {
+      "name": "registration failure leaves nothing to release",
+      "operations": [
+        [
+          "prepare",
+          "a"
+        ],
+        [
+          "failRegistration",
+          "a"
+        ],
+        [
+          "publish",
+          "a"
+        ],
+        [
+          "beginDispose",
+          "a"
+        ],
+        [
+          "release",
+          "a"
+        ]
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "registered": [],
+      "released": [],
+      "refused": [
+        2
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "definition": "original",
+      "binding": "original",
+      "givens": "original",
+      "funded": true,
+      "result": "advance"
+    },
+    {
+      "definition": "foreign",
+      "binding": "original",
+      "givens": "original",
+      "funded": true,
+      "result": "refuse"
+    },
+    {
+      "definition": "original",
+      "binding": "missing",
+      "givens": "original",
+      "funded": true,
+      "result": "refuse"
+    },
+    {
+      "definition": "original",
+      "binding": "original",
+      "givens": "foreign",
+      "funded": true,
+      "result": "refuse"
+    },
+    {
+      "definition": "original",
+      "binding": "original",
+      "givens": "original",
+      "funded": false,
+      "result": "pending"
+    }
+  ]
+}

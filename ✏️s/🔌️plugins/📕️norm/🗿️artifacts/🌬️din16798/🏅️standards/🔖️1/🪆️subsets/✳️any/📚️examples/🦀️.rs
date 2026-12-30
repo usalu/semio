@@ -27,4 +27,10 @@ mod example_residential_method3;
 #[cfg(test)]
 #[path = "🧪️tests/🗜️pack-twins/🦀️.rs"]
 mod pack_twins;
+#[cfg(test)]
+#[path = "🧪️tests/🚦️names/🦀️.rs"]
+mod names;
+#[cfg(test)]
+#[path = "🧪️tests/🔓️open-basis/🦀️.rs"]
+mod open_basis;
 //#endregion 🪢️Mounts

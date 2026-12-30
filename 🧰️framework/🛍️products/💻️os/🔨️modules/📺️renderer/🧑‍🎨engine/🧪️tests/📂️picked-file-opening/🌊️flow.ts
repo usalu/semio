@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import Ajv from "ajv";
+import { keepShownProgramV1 } from "../../🧱️elements/📚️DocumentLibrary/📥️imported/🟦️.ts";
 import commitFixture from "./🧫️fixtures/🔣️.json";
 import { openPickedFileV1, readPickedFileHeadV1, type PickedFileFlowPortV1, type PickedFileOutcomeV1 } from "../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
+
+import { settleProgramRetirementsV1 } from "../../🧱️elements/🏛️ShellHost/🚪️program-retirement/🟦️.ts";
 
 type Owner = { id: string };
 const picked = { name: "a.png" };
@@ -91,23 +94,42 @@ describe("openPickedFileV1", () => {
 describe("durable picked-file commit", () => {
   it("validates neutral outcomes independently", () => { expect(new Ajv().validate(commitFixture.schema, commitFixture.cases)).toBe(true); });
   for (const row of commitFixture.cases) it(row.name, async () => {
-    let settle!: (value: boolean) => void;
-    const commit = vi.fn((_owner: Owner, _id: number, task: { signal: AbortSignal }) => {
-      expect(task.signal).toBe(h.abort.signal);
+    let settle!: (value: boolean) => void, called!: () => void;
+    const invoked = new Promise<void>((resolve) => { called = resolve; });
+    let adopted = () => {}, commitSignal: AbortSignal | undefined;
+    const commit = vi.fn((_owner: Owner, _id: number, task: { signal: AbortSignal }, claim: () => void) => {
+      adopted = claim; called();
+      commitSignal = task.signal;
       return new Promise<boolean>(resolve => { settle = resolve; });
     });
     const h = harness({ commit });
     const pending = openPickedFileV1(h.port);
-    await vi.waitFor(() => expect(commit).toHaveBeenCalledTimes(1));
+    await invoked; expect(commit).toHaveBeenCalledTimes(1);
     expect(h.outcomes).toEqual([]);
     expect(h.slot()).toBe(true);
-    if (row.commit === "cancelled") h.abort.abort(new Error("cancelled"));
+    if (row.commit === "adopted-cancelled") { adopted(); h.abort.abort(new Error("cancelled")); await Promise.resolve(); expect(h.outcomes).toEqual([]); settle(true); }
+    else if (row.commit === "cancelled") h.abort.abort(new Error("cancelled"));
     else settle(row.commit === "accepted");
     await pending;
+    expect(commitSignal?.aborted).toBe(row.commit === "cancelled");
     expect(h.outcomes).toEqual([{ kind: row.outcome, name: "a.png" }]);
     expect(h.log.includes("destroy:7")).toBe(row.destroy);
     expect(h.slot()).toBe(false);
-    if (row.commit === "cancelled") { settle(true); await Promise.resolve(); expect(h.outcomes).toEqual([{ kind: "cancelled", name: "a.png" }]); }
+    if (row.commit === "cancelled" || row.commit === "adopted-cancelled") { settle(true); await Promise.resolve(); expect(h.outcomes).toEqual([{ kind: row.outcome, name: "a.png" }]); }
+  });
+  it("keeps an adopted instance and offers retry when its writer cannot attach", async () => {
+    let notice = 0, retry = () => {}, attempts = 0;
+    const h = harness({ commit: async (_owner, _id, _task, adopted) => keepShownProgramV1({
+      library: true, held: () => false, keepInFolder: async () => false,
+      publish: async () => { adopted(); return true; },
+      keepInLibrary: async (publish) => { attempts++; await publish(); if (attempts === 1) throw new Error("attachment refused"); },
+      unattached: (_error, again) => { notice++; retry = again; },
+    }) });
+    await openPickedFileV1(h.port);
+    expect(h.outcomes).toEqual([{ kind: "opened", name: "a.png" }]);
+    expect(h.log).not.toContain("destroy:7");
+    expect(notice).toBe(1); retry(); await Promise.resolve();
+    expect(attempts).toBe(2);
   });
   it("releases a created instance when commit rejects", async () => {
     const h = harness({ commit: async () => { throw new Error("storage refused"); } });
@@ -138,4 +160,23 @@ describe("readPickedFileHeadV1", () => {
     abort.abort(new Error("cancelled"));
     await expect(pending).rejects.toThrow("cancelled");
   });
+});
+
+it("cancels a tracked picked-file open while retirement is pending", async () => {
+  const stuck = new Promise<void>(() => {});
+  let routing!: () => void;
+  const started = new Promise<void>(resolve => { routing = resolve; });
+  const h = harness({ route: async (_picked, signal) => {
+    routing();
+    await settleProgramRetirementsV1(new Set([stuck]), { signal });
+    return { kind: "routed", artifactRef: "ref", resolution: {} as never };
+  } });
+  const opening = openPickedFileV1(h.port);
+  await started;
+  expect(h.slot()).toBe(true);
+  h.abort.abort();
+  await opening;
+  expect(h.outcomes).toEqual([{ kind: "cancelled", name: "a.png" }]);
+  expect(h.log).toContain("finish");
+  expect(h.slot()).toBe(false);
 });

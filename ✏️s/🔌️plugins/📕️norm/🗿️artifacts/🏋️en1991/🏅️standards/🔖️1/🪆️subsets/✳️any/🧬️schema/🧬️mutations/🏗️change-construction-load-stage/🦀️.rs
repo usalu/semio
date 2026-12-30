@@ -13,7 +13,7 @@ pub struct ChangeConstructionLoadStage {
     pub new_stage: String,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeConstructionLoadStage where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_construction_load_stage::ChangeConstructionLoadStage> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeConstructionLoadStage where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeConstructionLoadStage> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "construction-load-stage",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeConstructionLoadSt
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeConstructionLoadStage where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_construction_load_stage::ChangeConstructionLoadStage> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeConstructionLoadStage where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeConstructionLoadStage> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_construction_load_stage::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_construction_load_stage::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

@@ -9,7 +9,7 @@ import { graphChildEnvironmentV1 } from "../../../../../🧠️memory/🐏️chi
 import { graphFleetClientV1 } from "../../../../../🪪️graph-state/🛰️exchange/🟦️.ts";
 import { graphFleetSettingsV1 } from "../../../../../🪪️graph-state/🧶️nx/🟦️.ts";
 import { remoteCacheFetchV1 } from "../../../../../🌐️remote-cache/🛰️fleet/🟦️.ts";
-import { OWNER_POOL_POLICY_V1 as P, ownerPoolWaveSourceV1, ownerPoolChildLimitsV1, ownerPoolAcceptsRevisionV1, ownerPoolKeepWaveV1, ownerPoolLiveChildrenV1, ownerPoolReopenMillisecondsV1, ownerPoolSizingV1, ownerPoolWaveOrderV1, ownerPoolWhyIdleV1, writeOwnerPoolWaveFilesV1 } from "../🟦️.ts";
+import { OWNER_POOL_POLICY_V1 as P, ownerPoolWaveSourceV1, ownerPoolChildLimitsV1, ownerPoolAcceptsRevisionV1, ownerPoolKeepWaveV1, ownerPoolLiveChildrenV1, ownerPoolReopenMillisecondsV1, ownerPoolSizingV1, ownerPoolWaveExpiredV1, ownerPoolWaveOrderV1, ownerPoolWhyIdleV1, writeOwnerPoolWaveFilesV1 } from "../🟦️.ts";
 import { ownerPoolPriceRecordV1, ownerPoolPriceV1, readOwnerPoolPriceV1, writeOwnerPoolPriceV1 } from "../💰️price/🟦️.ts";
 import { ownerPoolExitRecordV1, ownerPoolExitsAddV1 } from "../🚪️exits/🟦️.ts";
 import { ownerPoolDrainPickV1, ownerPoolMayStartV1, ownerPoolOverdueV1, ownerPoolSharelessStepV1, ownerPoolStartDelayV1 } from "../🧮️lifecycle/🟦️.ts";
@@ -72,17 +72,18 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
     for (const wave of pointerWaves) if (!waves.has(wave.id)) { const entry = { id: wave.id, createdMs: wave.createdMs, state: "loading", children: 0, units: wave.units, backoffUntil: 0 }; if (await loadWave(entry)) { waves.set(wave.id, entry); say(ownerPoolTextV1("joined", { id: wave.id.slice(0, 12), units: wave.units, children: children.size })); } }
     for (const [id, wave] of waves) if (!ownerPoolKeepWaveV1({ listed: ids.has(id), anyListed: ids.size > 0, children: wave.children, declined: wave.state === "declined" })) { rmSync(wave.dir, { recursive: true, force: true }); waves.delete(id); }
   };
-  const active = () => [...waves.values()].map(wave => { judge(wave); if (wave.state === "done" && now() - wave.doneAt >= ownerPoolReopenMillisecondsV1(wave.createdMs, now())) wave.state = "open"; return wave; }).filter(wave => wave.state === "open" && wave.backoffUntil <= now()).sort((a, b) => b.createdMs - a.createdMs).slice(0, P.wavesActive);
-  const price = () => ownerPoolPriceV1({ samples, live: [...children].filter(child => child.owners > 0 && child.rss > 0).map(child => child.rss), remembered, totalMegabytes: total });
+  const expired = wave => ownerPoolWaveExpiredV1({ listed: pointerWaves.some(row => row.id === wave.id), createdMs: wave.createdMs, now: now() });
+  const active = () => [...waves.values()].filter(wave => !expired(wave)).map(wave => { judge(wave); if (wave.state === "done" && now() - wave.doneAt >= ownerPoolReopenMillisecondsV1(wave.createdMs, now())) wave.state = "open"; return wave; }).filter(wave => wave.state === "open" && wave.backoffUntil <= now()).sort((a, b) => b.createdMs - a.createdMs).slice(0, P.wavesActive);
+  const price = () => ownerPoolPriceV1({ children: children.size + orphans(), samples, live: [...children].filter(child => child.owners > 0 && child.rss > 0).map(child => child.rss), remembered, totalMegabytes: total });
   const remember = () => { const record = ownerPoolPriceRecordV1({ samples, now: now(), hardMegabytes: limits.hardMegabytes }); if (record !== undefined && (record.childMegabytes !== written?.childMegabytes || record.measuredMs - written.measuredMs >= P.statusIntervalMilliseconds)) writeOwnerPoolPriceV1(priceFile, written = record); };
   const registry = machinePathV1(fleetRoot, ".cache", "f", P.childRegistryDirectory), leaseFile = join(registry, P.leaseFileName), selfStart = ownerPoolProcessStartV1(process.pid);
   const ownPids = () => new Set([...children].map(child => child.proc.pid));
   const orphans = () => { try { return ownerPoolSurvivorsV1(kept, registry, ownPids()); } catch { return 0; } };
   const reap = async () => { try { return await reapOwnerPoolOrphansV1({ kept, registry, own: ownPids(), self: process.pid }); } catch { return []; } };
   const heartbeat = () => { try { mkdirSync(registry, { recursive: true }); writeOwnerPoolLeaseV1(leaseFile, { version: 1, pid: process.pid, ...(selfStart === undefined ? {} : { startTime: selfStart }), beatMs: now(), waves: [...waves.values()].filter(wave => wave.state !== "declined").map(wave => wave.id) }); } catch {} };
-  const launch = wave => {
+  const launch = (wave, grantMegabytes = limits.hardMegabytes) => {
     const file = join(wave.dir, `child-${++tick}.json`), puller = `${hostname()}:${process.pid}:${tick}:${now()}`;
-    writeFileSync(file, JSON.stringify({ store: environment.SEMIO_FLEET_STORE_ROOT, origin: originOf(fleetRoot), dir: wave.dir, root, fleetRoot, puller, recycleMegabytes: limits.recycleMegabytes, grantMegabytes: limits.hardMegabytes, lifetimeMilliseconds: P.childLifetimeMilliseconds, driver: driver ?? null, presence: machinePathV1(fleetRoot, ".cache", "f", P.presenceDirectory, wave.id.slice(0, 16) + ".txt"), registry, waveId: wave.id, skip: [...stuck], parentPid: process.pid, lease: leaseFile, exitFile: file.replace(/\.json$/u, ".exit.json") }));
+    writeFileSync(file, JSON.stringify({ store: environment.SEMIO_FLEET_STORE_ROOT, origin: originOf(fleetRoot), dir: wave.dir, root, fleetRoot, puller, recycleMegabytes: limits.recycleMegabytes, grantMegabytes, lifetimeMilliseconds: P.childLifetimeMilliseconds, driver: driver ?? null, presence: machinePathV1(fleetRoot, ".cache", "f", P.presenceDirectory, wave.id.slice(0, 16) + ".txt"), registry, waveId: wave.id, skip: [...stuck], parentPid: process.pid, lease: leaseFile, exitFile: file.replace(/\.json$/u, ".exit.json") }));
     lastStartMs = now();
     const proc = spawn([process.execPath, childEntry, file], { detached: true, windowsHide: true, stdin: "pipe", stdout: "pipe", stderr: "inherit", env: { ...environment, ...graphChildEnvironmentV1(), [P.childEnvironment]: "1" } });
     try { setPriority(proc.pid, priority); } catch {}
@@ -133,7 +134,7 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
   const report = ({ children: target, reason, limit, minutes }) => {
     const sum = live(), port = { ...portTotals }, open = active();
     for (const child of children) for (const key of Object.keys(port)) port[key] += child.port?.[key] ?? 0;
-    const why = ownerPoolWhyIdleV1({ waves: [...waves.values()].map(wave => ({ state: wave.state, backoffUntil: wave.backoffUntil, acceptable: ownerPoolAcceptsRevisionV1(wave.head?.revision, mine()) })), open: open.length, children: children.size, targetChildren: target, targetReason: reason, now: now() }), newest = open[0] ?? [...waves.values()].sort((a, b) => b.createdMs - a.createdMs)[0];
+    const why = ownerPoolWhyIdleV1({ waves: [...waves.values()].filter(wave => !expired(wave)).map(wave => ({ state: wave.state, backoffUntil: wave.backoffUntil, acceptable: ownerPoolAcceptsRevisionV1(wave.head?.revision, mine()) })), open: open.length, children: children.size, targetChildren: target, targetReason: reason, now: now() }), newest = open[0] ?? [...waves.values()].sort((a, b) => b.createdMs - a.createdMs)[0];
     const starting = why === null && open.length > 0 && children.size < target, seconds = starting ? Math.ceil(ownerPoolStartDelayV1({ children: [...children], lastStartMs, now: now(), pollMilliseconds: targetPollMilliseconds }) / 1000) : Math.round((limit?.waitedMilliseconds ?? 0) / 1000), shown = starting ? "starting" : why;
     const priced = price(), fields = { source: priced.measured ? "priceMeasured" : "priceAssumed", count: shareless.count, minutes, waves: waves.size, children: children.size, target, seconds, need: limit?.needMegabytes, free: limit?.freeMegabytes, floor: limit?.floorMegabytes, held: limit?.heldMegabytes, cores: limit?.cores, booked: limit?.bookedCores, idle: limit?.idleCores == null ? "?" : Math.floor(limit.idleCores), swap: Math.round(limit?.swapOutMegabytesPerSecond ?? 0) }, textKey = (shown === "nothing-fits" || shown === "yielding") && limit !== undefined ? (limit.limit === "memory" ? "memory" : "cores") : shown;
     status?.update({ failures: { ...failures }, kept: port.kept, resent: port.resent, diverged: port.diverged, shed: port.shed, state: children.size > 0 ? "pulling" : waves.size > 0 ? "idle" : "idle", wave: newest?.id ?? null, units: [...waves.values()].reduce((count, wave) => count + wave.units, 0), waves: waves.size, children: children.size, target, slots: target, running: [...children].reduce((count, child) => count + child.running, 0), claimed: sum.claimed, published: sum.published, stored: sum.stored, held: sum.held, failed: sum.failed, claimAttempts: sum.attempts, recycled: totals.recycled, ownersPerMinute: rate(), childMegabytes: priced.megabytes, childMeasured: priced.measured, rssMegabytes: Math.round(process.memoryUsage().rss / MEGABYTE) + [...children].reduce((count, child) => count + child.rss, 0), ...reasonOf(shown, fields, textKey) });
@@ -149,10 +150,10 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
       if (starved !== undefined && pointerOk && children.size === 0 && now() - lastStarvedAt >= P.starvedRetryMilliseconds && (waves.size === 0 || wanted() !== undefined && ![...waves.values()].some(wave => judge(wave).state !== "declined" && ownerPoolAcceptsRevisionV1(wave.head?.revision, wanted())))) { lastStarvedAt = now(); void Promise.resolve().then(() => starved({ revision: wanted(), waves: waves.size })).catch(() => undefined); }
       await reap();
       const open = active(), passed = orphans();
-      let target = { children: 0, reason: null };
+      let target = { children: 0, reason: null }, grantMegabytes = limits.hardMegabytes;
       if (work?.restartPending === true) target = { children: 0, reason: null };
       else if (open.length > 0) {
-        try { target = await capacity({ children: children.size + passed, childMegabytes: price().megabytes }); }
+        try { const priced = price(); target = await capacity({ children: children.size + passed, childMegabytes: priced.megabytes }); if (priced.own === true) grantMegabytes = Math.min(limits.hardMegabytes, priced.megabytes + (target.limit?.freeMegabytes ?? 0)); }
         catch (error) {
           target = { children: 0, reason: "nothing-fits" };
           status?.update({ lastError: String(error?.message ?? error).slice(0, 200) });
@@ -169,11 +170,11 @@ export async function runOwnerPoolV1({ totalMegabytes, root, environment, signal
           child.yieldedMs ??= now();
           if (now() - child.yieldedMs >= P.yieldKillMilliseconds && !child.killed) { child.killed = true; try { child.proc.kill("SIGKILL"); } catch {} }
         }
-      } else if (have.length < target.children) for (let step = 0; step < 2 && have.length + step < target.children && ownerPoolMayStartV1({ children: [...children], survivors: passed, target: target.children, ramp, lastStartMs, now: now(), pollMilliseconds: targetPollMilliseconds }); step++) { const wave = open.sort((a, b) => ownerPoolWaveOrderV1({ priority: a.head?.priority, children: a.children, createdMs: a.createdMs }, { priority: b.head?.priority, children: b.children, createdMs: b.createdMs }))[0]; if (wave === undefined) break; launch(wave); }
+      } else if (have.length < target.children) for (let step = target.starts === false ? 2 : 0; step < 2 && have.length + step < target.children && ownerPoolMayStartV1({ children: [...children], survivors: passed, target: target.children, ramp, lastStartMs, now: now(), pollMilliseconds: targetPollMilliseconds }); step++) { const wave = open.sort((a, b) => ownerPoolWaveOrderV1({ priority: a.head?.priority, children: a.children, createdMs: a.createdMs }, { priority: b.head?.priority, children: b.children, createdMs: b.createdMs }))[0]; if (wave === undefined || step > 0 && grantMegabytes < limits.hardMegabytes) break; launch(wave, grantMegabytes); }
       else if (have.length > target.children) { const pick = ownerPoolDrainPickV1({ children: have, reason: target.reason, now: now(), pollMilliseconds: targetPollMilliseconds }); if (pick !== undefined) drain(pick); }
       for (const child of children) if ((child.wave.state === "declined" || !waves.has(child.wave.id)) && !child.drained) drain(child);
       report(target);
-      if (once && waves.size > 0 && [...waves.values()].every(wave => wave.state !== "open" || wave.backoffUntil > now()) && children.size === 0) break;
+      if (once && waves.size > 0 && [...waves.values()].every(wave => wave.state !== "open" || wave.backoffUntil > now() || expired(wave)) && children.size === 0) break;
       await sleep(targetPollMilliseconds, signal);
     }
   } finally {

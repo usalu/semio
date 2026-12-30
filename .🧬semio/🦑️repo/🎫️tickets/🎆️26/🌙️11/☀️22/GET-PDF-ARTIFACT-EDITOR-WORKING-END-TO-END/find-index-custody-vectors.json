@@ -1,0 +1,52 @@
+{
+  "owners": {
+    "original": {
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "0123456789abcdefaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "tail": {
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "0123456789abcdefbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "document": {
+      "instance": 7,
+      "document": "doc-b",
+      "revision": "0123456789abcdefaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "instance": {
+      "instance": 8,
+      "document": "doc-a",
+      "revision": "0123456789abcdefaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "cases": [
+    {
+      "id": "same",
+      "query": "original",
+      "hit": true
+    },
+    {
+      "id": "same-projection-other-tail",
+      "query": "tail",
+      "hit": false
+    },
+    {
+      "id": "same-revision-other-document",
+      "query": "document",
+      "hit": false
+    },
+    {
+      "id": "same-revision-other-instance",
+      "query": "instance",
+      "hit": false
+    },
+    {
+      "id": "preview-preserves-owner",
+      "query": null,
+      "hit": false,
+      "originalAfter": true
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+/** 🔎 Compares admitted IFC4.3 official small-fixture outputs with a ticket overlay. */
+import {readdir,readFile,stat} from 'node:fs/promises';import {resolve} from 'node:path';import {root} from './ifc-straight-sectioned-solid-fixture.ts';
+if(process.argv[2]==='candidate')await import('./ifc-advanced-boundary-preload.ts');
+const {parseIfc4x3Step}=await import(resolve(root,'🚪️io/step.ts')),{extractIfc4x3Triangles}=await import(resolve(root,'🚪️io/geometry.ts'));const dir=resolve(root,'🧪️fixtures/official'),rows=[];
+for(const name of (await readdir(dir)).filter(n=>n.endsWith('.ifc')).sort()){const path=resolve(dir,name);if((await stat(path)).size>100000)continue;try{const source=await readFile(path,'utf8'),snapshot=await parseIfc4x3Step(source,{batchSize:4096}),out=await extractIfc4x3Triangles(snapshot,{batchSize:4096});rows.push({name,artifact:out.artifact,diagnostics:out.diagnostics.filter((d:any)=>!d.code.startsWith('geometry.advanced-'))});}catch(error){rows.push({name,error:String(error)});}}
+const output=JSON.stringify(rows,(_k,v)=>typeof v==='bigint'?`${v}n`:v);await Bun.write(resolve(import.meta.dir,'🗑️generated',`advanced-corpus-${process.argv[2]}.json`),output);console.log(JSON.stringify({version:process.argv[2],files:rows.length,bytes:output.length}));

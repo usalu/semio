@@ -218,7 +218,6 @@ pub mod set_shot_camera {
 //#region 🔖️SaveCamera
 pub mod save_camera {
     use super::*;
-    use crate::next_shooting_id;
 
     /// 💾️ Saves the live viewport camera under `label` (the submitted camera field; `Camera N` when blank).
     #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
@@ -231,7 +230,8 @@ pub mod save_camera {
         let snapshot = doc.snapshot;
         let typed = payload.label.trim();
         let label = if typed.is_empty() { format!("Camera {}", snapshot.saved_cameras.len() + 1) } else { typed.to_string() };
-        let saved_camera = ShootingSavedCamera { id: next_shooting_id("camera"), label, camera: cfg.snapshot.camera.clone() };
+        let id = doc.operation()?.entity_id("camera", "saved-view")?;
+        let saved_camera = ShootingSavedCamera { id, label, camera: cfg.snapshot.camera.clone() };
         Ok(Emit::mutations(vec![ShootingMutation::CreateSavedCamera(CreateSavedCamera { saved_camera, index: Some(snapshot.saved_cameras.len()) })]))
     }
 }

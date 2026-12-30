@@ -4,10 +4,31 @@
   "refusalCode": "plugin.command-wire-exceeds-maximum",
   "acceptedLabel": "after the refusal",
   "routes": [
-    { "route": "action", "verb": "setLabel" },
-    { "route": "command", "verb": "setLabelViaCommand" },
-    { "route": "intent", "verb": "setLabelViaCommand" },
-    { "route": "response", "verb": "setLabelViaCommand" },
-    { "route": "preview", "verb": "setLabelViaCommand" }
-  ]
+    {
+      "route": "action",
+      "verb": "setLabel"
+    },
+    {
+      "route": "command",
+      "verb": "setLabelViaCommand"
+    },
+    {
+      "route": "intent",
+      "verb": "setLabelViaCommand"
+    },
+    {
+      "route": "response",
+      "verb": "setLabelViaCommand"
+    },
+    {
+      "route": "preview",
+      "verb": "setLabelViaCommand"
+    }
+  ],
+  "previewDocumentOps": 1,
+  "previewDeniedStages": [
+    "captured",
+    "sealed"
+  ],
+  "previewCancelStage": "sealed"
 }

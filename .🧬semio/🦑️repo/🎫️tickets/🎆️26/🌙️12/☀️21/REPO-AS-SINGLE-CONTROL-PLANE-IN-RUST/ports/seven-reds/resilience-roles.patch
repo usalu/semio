@@ -1,0 +1,13 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts
+@@ -618,8 +618,9 @@
+ });
+ 
+ test("the schema declares the roles of the sidecar and the entries are the launcher and the module of every role",()=>{
+- expect(sealRolesV1.roles.agent).toEqual(["👷️agent","🚦️ready","🕸️graph","🏊️pool","📮️spool"]);
++ expect(sealRolesV1.roles.agent).toEqual(["🎛️runtime","👷️agent","🚦️ready","🕸️graph","🏊️pool","📮️spool"]);
+  for(const role of ["ready","agent","cache","health","graph"])expect(Object.keys(sealRolesV1.roles),role).toContain(role);
++ for(const [role,modules] of Object.entries(sealRolesV1.roles))expect(modules[0],`${role}: the launcher loads the runtime before the role`).toBe("🎛️runtime");
+  const entries=sealRoleEntriesV1();
+  expect(entries[0]).toBe(sealRolesV1.sidecar);
+  expect(entries).toContain(sealRolesV1.sidecar.replace("🟦️.ts","🚦️ready/🟦️.ts"));

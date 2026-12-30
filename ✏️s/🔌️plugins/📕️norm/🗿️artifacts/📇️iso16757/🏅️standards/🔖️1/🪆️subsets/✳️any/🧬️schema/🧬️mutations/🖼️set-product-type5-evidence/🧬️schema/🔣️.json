@@ -1,13 +1,13 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/set-product-type5-evidence/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/set-product-type5-evidence/schema.json",
   "title": "SetProductType5Evidence",
   "type": "object",
   "additionalProperties": false,
   "required": ["productId", "variantId", "newEvidence"],
   "properties": {
-    "productId": {"type": "string"},
-    "variantId": {"type": ["string", "null"]},
-    "newEvidence": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/Type5Evidence"}, {"type": "null"}]}
+    "productId": {"type": "string", "x-semio-ui": {"widget": "reference", "label": {"en": "Product", "de": "Produkt"}, "ref": {"kind": "product"}, "role": "target", "group": "target", "order": 10}},
+    "variantId": {"type": ["string", "null"], "x-semio-ui": {"widget": "reference", "label": {"en": "Variant", "de": "Variante"}, "description": {"en": "Variant the evidence belongs to; empty means the product itself.", "de": "Variante, zu der der Nachweis gehört; leer bedeutet das Produkt selbst."}, "ref": {"kind": "variant"}, "role": "target", "group": "target", "order": 20}},
+    "newEvidence": {"anyOf": [{"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Type5Evidence"}, {"type": "null"}], "x-semio-ui": {"role": "value", "label": {"en": "Type 5 evidence", "de": "Typ-5-Nachweis"}, "description": {"en": "Geometry object of the Type 5 view and its class recognition assessment; empty removes the evidence.", "de": "Geometrieobjekt der Typ-5-Ansicht und Beurteilung der Klassenerkennung; leer entfernt den Nachweis."}, "group": "record", "order": 30}}
   }
 }

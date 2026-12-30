@@ -1,69 +1,24 @@
 //! ©️ EN 1994 compliance report: En1994Snapshot → CheckReport for beams, columns, slabs, fire (EN 1994-1-2) and bridges (EN 1994-2).
 
-use semio_s_artifact_norm_en1994_checks::{case_catalogue, catalogue as cat, part_1_1, part_1_2, part_2, part_column, part_en1990, part_slab, part_studs, AnnexParams};
-use semio_s_artifact_norm_en1994_model::{CharacteristicAction, CompositeBeam, CompositeColumn, CompositeSlab, En1994Snapshot, SlabAction, SteelSection, Stud};
+use semio_s_artifact_norm_en1994_checks::catalogue::registry_rows as rows;
+use semio_s_artifact_norm_en1994_checks::{case_catalogue, catalogue as cat, names, part_1_1, part_1_2, part_2, part_column, part_en1990, part_slab, part_studs, AnnexParams};
+use semio_s_artifact_norm_en1994_model::{CharacteristicAction, CompositeBeam, CompositeColumn, CompositeSlab, En1994Snapshot, SteelSection, Stud};
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef, UnitId};
 
 #[path = "🏗️beams/🦀️.rs"]
 mod beams;
-#[path = "🏛️columns/🦀️.rs"]
-mod columns;
+
 #[path = "➕️extensions/🦀️.rs"]
 mod extensions;
-#[path = "🔥️fire-and-bridge/🦀️.rs"]
-mod fire_and_bridge;
+
+
+pub use semio_s_artifact_norm_en1994_compliance_shared::inputs::{input_bounds, InputBound};
+use semio_s_artifact_norm_en1994_compliance_shared::*;
+use semio_s_artifact_norm_en1994_compliance_fire as fire_and_bridge;
+
 #[path = "🧱️slabs/🦀️.rs"]
 mod slabs;
-
-pub(crate) fn lc(en: impl Into<String>, de: impl Into<String>) -> LocalizedCopy {
-    LocalizedCopy::new(en, de)
-}
-
-pub(crate) fn dim(v: f64) -> Quantity {
-    Quantity::new(QuantityKind::Dimensionless, v)
-}
-pub(crate) fn moment(v: f64) -> Quantity {
-    Quantity::new(QuantityKind::Moment, v)
-}
-pub(crate) fn force(v: f64) -> Quantity {
-    Quantity::new(QuantityKind::Force, v)
-}
-pub(crate) fn stress(v: f64) -> Quantity {
-    Quantity::new(QuantityKind::Stress, v)
-}
-pub(crate) fn length(v: f64) -> Quantity {
-    Quantity::length_m(v)
-}
-pub(crate) fn area(v: f64) -> Quantity {
-    Quantity::new(QuantityKind::Area, v)
-}
-/// 🌡️ A temperature given in °C as the absolute temperature [`Quantity`] in K.
-pub(crate) fn temperature_c(t: f64) -> Quantity {
-    Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(t))
-}
-
-pub(crate) fn head(annex: AnnexChoice, id: String, base: &str, section: &str, subject: SubjectRef, en: &str, de: &str) -> CheckBuilder {
-    let part = match annex {
-        AnnexChoice::En => format!("EN {base}"),
-        AnnexChoice::De => format!("DIN EN {base}"),
-    };
-    CheckResult::assess(id, part, ClauseId::new(format!("EN {base}"), format!("§{section}"), section), subject, lc(en, de)).annex(annex).ndps(AnnexParams::ndps_of(base)).ndp_reads()
-}
-
-pub(crate) fn first_load_action(actions: &[CharacteristicAction]) -> Option<&CharacteristicAction> {
-    actions.iter().find(|a| a.kind == semio_s_artifact_norm_en1994_model::ActionKind::Imposed && a.q_area_pa.abs() > 1e-9).or_else(|| actions.iter().find(|a| a.q_area_pa.abs() > 1e-9))
-}
-
-pub(crate) fn load_remedy(owner: &str, prefix: &str, label: LocalizedCopy, actions: &[CharacteristicAction], factor: f64, en: &str, de: &str) -> Option<Remedy> {
-    let a = first_load_action(actions)?;
-    let cur = a.q_area_pa.abs();
-    Some(Remedy::at_most(SubjectRef::new(owner, format!("{prefix}.actions[id={}].qAreaPa", a.id), label), dim(cur), dim(cur * factor.clamp(0.0, 1.0)), lc(en, de)))
-}
-
-pub(crate) fn m_to_q(m_nm: f64, span_m: f64, continuous: bool) -> f64 {
-    m_nm * if continuous { 16.0 } else { 8.0 } / (span_m * span_m).max(1e-9)
-}
 
 fn push_dual_source_action_check(report: &mut CheckReport, annex: AnnexChoice, member_id: &str, path: &str, action: &CharacteristicAction) {
     let fatigue_load = action.kind == semio_s_artifact_norm_en1994_model::ActionKind::Fatigue && (action.q_area_pa.abs() > 1e-12 || action.f_k_n.abs() > 1e-12);
@@ -72,13 +27,23 @@ fn push_dual_source_action_check(report: &mut CheckReport, annex: AnnexChoice, m
     let leaf = if action.f_k_n.abs() > 1e-12 || action.kind == semio_s_artifact_norm_en1994_model::ActionKind::Fatigue { "fKN" } else { "qAreaPa" };
     let subject = SubjectRef::new(member_id, format!("{path}.{leaf}"), lc(format!("Action {}", action.id), format!("Einwirkung {}", action.id)));
     let mut chk = head(annex, format!("en1994.action.single-source.{member_id}.{}", action.id), "1990", "6.1", subject, "Single characteristic load source", "Eine charakteristische Lastquelle")
-        .utilization(dim(if bad { 2.0 } else { 0.0 }), dim(1.0))
+        .informative(if action.kind == semio_s_artifact_norm_en1994_model::ActionKind::Fatigue { stress(action.delta_sigma_k_pa) } else if action.f_k_n.abs() > 1e-12 { force(action.f_k_n) } else { stress(action.q_area_pa) })
         .explanation(lc(
-            if fatigue_load { format!("Fatigue action {} must not carry qAreaPa/fKN; use Δσ_k/Δτ_k only.", action.id) } else if dual { format!("Action {} sets both qAreaPa and fKN; keep exactly one characteristic source.", action.id) } else { format!("Action {} uses a single characteristic source (area or point force).", action.id) },
-            if fatigue_load { format!("Ermüdungseinwirkung {} darf kein qAreaPa/fKN tragen; nur Δσ_k/Δτ_k.", action.id) } else if dual { format!("Einwirkung {} setzt qAreaPa und fKN; genau eine charakteristische Quelle belassen.", action.id) } else { format!("Einwirkung {} nutzt eine charakteristische Quelle (Fläche oder Einzellast).", action.id) },
+            if fatigue_load { format!("Fatigue action {} must not carry an area load or a point force; use Δσ_k/Δτ_k only.", action.id) } else if dual { format!("Action {} sets both an area load and a point force; keep exactly one characteristic source.", action.id) } else { format!("Action {} uses a single characteristic source (area or point force).", action.id) },
+            if fatigue_load { format!("Ermüdungseinwirkung {} darf weder Flächenlast noch Einzellast tragen; nur Δσ_k/Δτ_k.", action.id) } else if dual { format!("Einwirkung {} setzt Flächenlast und Einzellast; genau eine charakteristische Quelle belassen.", action.id) } else { format!("Einwirkung {} nutzt eine charakteristische Quelle (Fläche oder Einzellast).", action.id) },
         ));
     if bad {
-        chk = chk.remedy(Remedy::at_most(SubjectRef::new(member_id, format!("{path}.fKN"), lc(format!("Action {}", action.id), format!("Einwirkung {}", action.id))), force(action.f_k_n), force(0.0), lc("Clear the conflicting force field.", "Konfliktierende Kraftgröße löschen.")));
+        chk = chk.utilization(dim(2.0), dim(1.0)).status(CheckStatus::Fail).remedy(Remedy::at_most(SubjectRef::new(member_id, format!("{path}.fKN"), lc(format!("Action {}", action.id), format!("Einwirkung {}", action.id))), force(action.f_k_n), force(0.0), lc("Clear the conflicting force field.", "Konfliktierende Kraftgröße löschen.")));
+    }
+    let at_action = |leaf: &str| SubjectRef::new(member_id, format!("{path}.{leaf}"), lc(format!("Action {}", action.id), format!("Einwirkung {}", action.id)));
+    if action.kind == semio_s_artifact_norm_en1994_model::ActionKind::Fatigue {
+        if !bad && action.delta_sigma_k_pa.abs() < 1.0 && action.delta_tau_k_pa.abs() < 1.0 {
+            chk = chk.evidence_only(CheckStatus::UnverifiedBasis).explanation(lc(format!("Fatigue action {} has no stress range (Δσ_k and Δτ_k are 0) and enters no check.", action.id), format!("Ermüdungseinwirkung {} hat keine Schwingbreite (Δσ_k und Δτ_k sind 0) und geht in keinen Nachweis ein.", action.id)));
+            chk = inputs::open(chk, true, at_action, &[inputs::Gap::new("deltaSigmaKPa", "stress range Δσ", "Spannungsschwingbreite Δσ"), inputs::Gap::new("deltaTauKPa", "shear stress range Δτ", "Schubspannungsschwingbreite Δτ")]);
+        }
+    } else if action.q_area_pa.abs() <= 1e-12 && action.f_k_n.abs() <= 1e-12 {
+        chk = chk.evidence_only(CheckStatus::UnverifiedBasis).explanation(lc(format!("Action {} carries no load (area load and point force are 0) and adds nothing to any combination. Enter one of the two values or remove the action.", action.id), format!("Einwirkung {} hat keine Last (Flächenlast und Einzellast sind 0) und trägt zu keiner Kombination bei. Einen der beiden Werte eingeben oder die Einwirkung entfernen.", action.id)));
+        chk = inputs::open(chk, true, at_action, &[inputs::Gap::new("qAreaPa", "area load q", "Flächenlast q"), inputs::Gap::new("fKN", "point force F", "Einzellast F")]);
     }
     report.push(chk.build());
 }
@@ -95,6 +60,11 @@ fn discard_ndp_reads() {
 
 /// 🎯️ The evaluation restricted to `scope`: the parts `empty`, `fire-rating`, `bridge-kind` (verdicts) or one row of `beams`, `columns`, `slabs`, `cases`, `fireBeams`, `fireSlabs`, `fireColumns`, `bridgeBeams`; the ordered concatenation of the units in [`En1994Units`] is [`evaluate`].
 pub fn evaluate_scoped(document: &En1994Snapshot, scope: Scope<'_>) -> CheckReport {
+    model_limits::placed(document, model_limits::hold(document, assemble(document, scope).checks), |moved| assemble(moved, Scope::All))
+}
+
+/// 🧱️ The rows of `scope` as the formulas give them, before [`model_limits::hold`].
+fn assemble(document: &En1994Snapshot, scope: Scope<'_>) -> CheckReport {
     let mut report = CheckReport::default();
     let annex = document.annex;
     discard_ndp_reads();
@@ -107,23 +77,30 @@ pub fn evaluate_scoped(document: &En1994Snapshot, scope: Scope<'_>) -> CheckRepo
     }
     for (_, beam) in document.beams.iter().enumerate().filter(|(index, _)| scope.admits("beams", *index)) {
         discard_ndp_reads();
+        inputs::beam_inputs(&mut report, document, beam);
+        let own = with_plate_strength(document, beam);
+        let document = &*own;
+        beams::evaluate_beam(&mut report, document, beam);
+        extensions::beam_extensions(&mut report, document, beam);
         for action in &beam.actions {
             push_dual_source_action_check(&mut report, annex, &beam.id, &format!("beams[id={}].actions[id={}]", beam.id, action.id), action);
         }
-        beams::evaluate_beam(&mut report, document, beam);
-        extensions::beam_extensions(&mut report, document, beam);
     }
     for (_, col) in document.columns.iter().enumerate().filter(|(index, _)| scope.admits("columns", *index)) {
         discard_ndp_reads();
+        inputs::column_inputs(&mut report, document, col);
+        let own = part_column::with_plate_strength(col);
+        let col = &*own;
         columns::evaluate_column(&mut report, document, col);
         extensions::column_extensions(&mut report, document, col);
     }
     for (_, slab) in document.slabs.iter().enumerate().filter(|(index, _)| scope.admits("slabs", *index)) {
         discard_ndp_reads();
+        inputs::slab_inputs(&mut report, document, slab);
+        slabs::evaluate_slab(&mut report, document, slab);
         for action in &slab.actions {
             push_dual_source_action_check(&mut report, annex, &slab.id, &format!("slabs[id={}].actions[id={}]", slab.id, action.id), &CharacteristicAction::from(action));
         }
-        slabs::evaluate_slab(&mut report, document, slab);
     }
     discard_ndp_reads();
     fire_and_bridge::evaluate_fire(&mut report, document, scope);

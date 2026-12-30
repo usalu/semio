@@ -27,18 +27,41 @@ export async function saveBrowserFileV1(host:PickerHost,name:string,bytes:Uint8A
  return true;
 }
 
+/** 🛑️ Stops waiting on a browser picker or read without accepting its late result. */
+export async function waitForBrowserFileV1<T>(pending:Promise<T>,signal?:AbortSignal):Promise<T|null>{
+ if(!signal)return pending;
+ if(signal.aborted){void pending.catch(()=>undefined);return null;}
+ return new Promise<T|null>((resolve,reject)=>{
+  const abort=()=>{cleanup();resolve(null);},cleanup=()=>signal.removeEventListener("abort",abort);
+  signal.addEventListener("abort",abort,{once:true});
+  pending.then(value=>{cleanup();resolve(value);},error=>{cleanup();reject(error);});
+  if(signal.aborted)abort();
+ });
+}
+
 /** 📂️ Reads one real file the person chose: the open picker where the browser has one, an upload field elsewhere. `null` when the person cancelled. */
-export async function openBrowserFileV1(host:PickerHost,kinds:readonly FileKindV1[]):Promise<Readonly<{name:string;bytes:Uint8Array}>|null>{
- let file:File|undefined,picked;
+export async function openBrowserFileV1(host:PickerHost,kinds:readonly FileKindV1[],signal?:AbortSignal):Promise<Readonly<{name:string;bytes:Uint8Array}>|null>{
+ if(signal?.aborted)return null;
+ let file:File|undefined,picked:readonly {getFile():Promise<File>}[]|null|undefined;
  if(host.showOpenFilePicker){
-  try{picked=await host.showOpenFilePicker({multiple:false,...pickerTypesV1(kinds)});}catch(error){if(cancelled(error))return null;console.warn("[os-shell] the open picker did not open",error);}
+  try{picked=await waitForBrowserFileV1(host.showOpenFilePicker({multiple:false,...pickerTypesV1(kinds)}),signal);}catch(error){if(cancelled(error))return null;console.warn("[os-shell] the open picker did not open",error);}
+  if(signal?.aborted)return null;
  }
- if(picked)file=await picked[0]?.getFile();
- else file=await new Promise<File|undefined>(resolve=>{
+ if(picked){
+  const selection=picked[0];
+  if(selection)file=await waitForBrowserFileV1(selection.getFile(),signal)??undefined;
+ }else{
   const input=host.document.createElement("input");
   input.type="file";input.accept=kinds.map(kind=>kind.extension).join(",");
-  input.addEventListener("change",()=>resolve(input.files?.[0]),{once:true});input.addEventListener("cancel",()=>resolve(undefined),{once:true});
-  input.click();
- });
- return file===undefined?null:{name:file.name,bytes:new Uint8Array(await file.arrayBuffer())};
+  file=await new Promise<File|undefined>((resolve,reject)=>{
+   const cleanup=()=>{input.removeEventListener("change",change);input.removeEventListener("cancel",cancel);signal?.removeEventListener("abort",cancel);input.remove();};
+   const change=()=>{const chosen=input.files?.[0];cleanup();resolve(chosen);},cancel=()=>{cleanup();resolve(undefined);};
+   input.addEventListener("change",change);input.addEventListener("cancel",cancel);signal?.addEventListener("abort",cancel,{once:true});
+   if(signal?.aborted){cancel();return;}
+   try{input.click();}catch(error){cleanup();reject(error);}
+  });
+ }
+ if(file===undefined||signal?.aborted)return null;
+ const bytes=await waitForBrowserFileV1(file.arrayBuffer(),signal);
+ return bytes===null||signal?.aborted?null:{name:file.name,bytes:new Uint8Array(bytes)};
 }

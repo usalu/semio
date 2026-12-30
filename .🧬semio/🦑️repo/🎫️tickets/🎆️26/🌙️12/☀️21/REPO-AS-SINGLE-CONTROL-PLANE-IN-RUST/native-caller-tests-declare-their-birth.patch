@@ -1,0 +1,32 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧪️tests/🟦️.ts
+@@ -11,6 +11,8 @@
+ import*as routing from"../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import{validateJsonSchemaSubset}from"@semio-tech/schema-validator-ts";
+ import{buildOperationArgumentsV1}from"../../../../../🏗️build/⚙️operations/🔤️options/🟦️.ts";
++import {declareLibraryBuildTestEnvelopeV1} from "../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
++declareLibraryBuildTestEnvelopeV1({suite:"artifacts-processes"});
+ const library=resolve(import.meta.dir,"../../../../.."),source=(path:string)=>ts.createSourceFile(path,readFileSync(resolve(library,path),"utf8"),ts.ScriptTarget.Latest,true),functions=(tree:ts.SourceFile,names:readonly string[])=>tree.statements.filter(node=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??"")).map(node=>node.getText(tree).replace(/^export /u,"")).join("\n"),load=(code:string,bindings:Record<string,unknown>)=>new Function(...Object.keys(bindings),ts.transpileModule(code,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText)(...Object.values(bindings)),json=(path:string)=>JSON.parse(readFileSync(resolve(library,path),"utf8"));
+ const actualFacts=Object.freeze({version:1 as const,windows:"D:\\窓𐐀",system:"D:\\窓𐐀\\System32"}),nativeOwner="⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts",build="🏗️build/📥️caller/🟦️.ts",nx="⚡️caching/📦️artifacts/📋️native-orchestration/📥️caller/🟦️.ts",buildSchema=json("🏗️build/🧬️schema/📥️caller.json"),authoringSchema=json("🏗️build/🧬️schema/📥️authoring.json"),nxSchema=json("⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧬️schema/📥️native-caller.json");
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🧪️tests/📬️test-body/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🧪️tests/📬️test-body/🟦️.ts
+@@ -26,6 +26,8 @@
+ import {repositoryCargoPreparationStorageV1} from "../../📥️invocation/🛠️preparation/🟦️.ts";
+ import {readExactCargoLawPreparationV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
+ import {nativeOwnerTestManifestRequestV1} from "../../🗺️owner-test-manifests/🟦️.ts";
++import {declareLibraryBuildTestEnvelopeV1} from "../../../../../🧪️testing/🪪️native-birth/🟦️.ts";
++declareLibraryBuildTestEnvelopeV1({suite:"artifacts-processes"});
+ /** 🧬 Binds every value import of a module's syntax tree to the real export, so extracted source evaluates against the bindings its module actually declares and cannot drift from them. */
+ async function moduleBindingsV1(file:string,syntax:ts.SourceFile):Promise<Record<string,unknown>>{
+  const bindings:Record<string,unknown>={};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🗂️suites/🔣️.json
+@@ -1348,6 +1348,7 @@
+         "📦️artifacts/💾️storage/🧪️tests/🟦️.ts",
+         "📦️artifacts/📋️native-orchestration/🧪️tests/📋️owner-cmd-policy/🟦️.ts",
+         "📦️artifacts/📋️native-orchestration/🧪️tests/📬️test-body/🟦️.ts",
++        "📦️artifacts/📋️native-orchestration/📥️invocation/🧪️tests/🟦️.ts",
+         "📦️artifacts/📋️native-orchestration/🧪️tests/🗺️owner-test-manifests/🟦️.ts",
+         "📦️artifacts/🟦️typescript/🧪️tests/🧭️bundle-runtime/🟦️.ts",
+         "📦️artifacts/🧪️tests/🟦️.ts",

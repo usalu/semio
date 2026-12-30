@@ -172,6 +172,12 @@
     },
     "events": [
       {
+        "type": "activeUtilityChanged",
+        "windowId": "w1",
+        "previous": null,
+        "current": "inspect"
+      },
+      {
         "type": "applied",
         "capabilityId": "ui.window.setActiveUtility",
         "revision": 1

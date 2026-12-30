@@ -9,7 +9,7 @@
     "extra": {
       "precautionReference": "ref",
       "precautionAssessment": "assessment",
-      "precautionConclusion": "conclusion"
+      "precautionConclusion": "adequate"
     },
     "valid": true
   },
@@ -26,6 +26,13 @@
     "name": "unknown",
     "extra": {
       "precautionUnknown": "x"
+    },
+    "valid": false
+  },
+  {
+    "name": "unknown conclusion",
+    "extra": {
+      "precautionConclusion": "yes"
     },
     "valid": false
   },

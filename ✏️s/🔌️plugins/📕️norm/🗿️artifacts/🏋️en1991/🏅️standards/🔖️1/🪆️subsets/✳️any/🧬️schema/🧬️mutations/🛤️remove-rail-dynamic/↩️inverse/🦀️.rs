@@ -4,7 +4,7 @@ use crate::remove_rail_dynamic::RemoveRailDynamic;
 use crate::insert_rail_dynamic::InsertRailDynamic;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveRailDynamic, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_rail_dynamic::InsertRailDynamic> {
+pub fn inverse<Op>(payload: &RemoveRailDynamic, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertRailDynamic> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

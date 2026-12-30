@@ -1,0 +1,5 @@
+# Graph keyboard help by active surface
+
+The NodeGraph host always exposed the flow keyboard description, including controls that the Architect non-flow surface does not provide. It now chooses the existing shared diagram keyboard description for non-flow scenes and retains the existing flow description for flow scenes, using the same capability condition that mounts the flow shortcut dialog. Both labels remain from the established English/German UI catalog; no keyboard actions or focus handling changed.
+
+The neutral fixture specifies shared and flow-only terms in both languages. The real NodeGraphHost SSR projection is checked with dom-accessibility-api through its aria-describedby link, together with the presence of the flow-only shortcut control. Both non-flow locales failed before the change (20261228T210906761Z-3895-2nuf4n). The complete focused locale suite passed seven tests afterward (20261228T210934381Z-5313-tl1dqv). This is a DOM projection test, not a packed browser or assistive-technology speech run.

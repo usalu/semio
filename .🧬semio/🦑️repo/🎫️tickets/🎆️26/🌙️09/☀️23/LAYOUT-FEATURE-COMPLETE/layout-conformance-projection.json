@@ -1,0 +1,22 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs",
+    "before": "6c9eb7f1b9d5ba704d853b2ba70cc6e964852c7cbe7d7cfdbb5c9ade52ae5e85",
+    "after": "73c7ab57e3722b966a3c4140856e0627f6eb63489aa7a19f96b5b2dcd39ec60a"
+  },
+  {
+    "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "3452f6c29e8153d853096deafe7bf10e385840c4790987cd7c24b040cb7e7faa",
+    "after": "054941899032e6a525811a46ccbc7974eb373e6fd058b04abaf4ea4cf6a5d8f1"
+  },
+  {
+    "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📐️mutate-layout-1/🦀️.rs",
+    "before": "9d245421700cbc1f2de004bf28735a70f3b4bd9a08a915a15516c4fd08992f15",
+    "after": "351feb1637db238d6127682ab942824673f76322c8f40f2bf4e3fd63bcd3d98c"
+  },
+  {
+    "path": "✏️s/🔌️plugins/📏️layout/🗿️artifacts/📏️layout/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json",
+    "before": "58b319e248058383ee5e03e31df2c7cfeda966a9f2dd61174c407c091d5de538",
+    "after": "9af97922e9f469134f97f7b10b62479962b4e7c2edb233489f91891237fca6d4"
+  }
+]

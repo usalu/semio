@@ -22,7 +22,7 @@ impl<Op> protocol::MutationKind<En1998Snapshot, Op> for ChangeDiaphragmDepthM wh
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Depth D perpendicular to the action (0 = building plan extent across the action)", "Tiefe D quer zur Einwirkung (0 = Grundrissabmessung quer zur Einwirkung) ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Depth D along the action (0 = building plan extent along the action)", "Tiefe D in Richtung der Einwirkung (0 = Grundrissabmessung in Richtung der Einwirkung) ändern")
     }
     fn target(&self) -> Vec<String> {
         vec!["change-diaphragm-depth-m".into()]

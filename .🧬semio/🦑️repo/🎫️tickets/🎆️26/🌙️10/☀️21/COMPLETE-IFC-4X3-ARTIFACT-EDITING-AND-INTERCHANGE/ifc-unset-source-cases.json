@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "from": "IFCLOGICAL(.U.)",
+      "to": "$",
+      "value": {
+        "kind": "unset"
+      }
+    },
+    {
+      "from": "$",
+      "to": "IFCLOGICAL(.T.)",
+      "value": {
+        "kind": "typedValue",
+        "value": {
+          "name": "IFCLOGICAL",
+          "items": [
+            {
+              "kind": "enum",
+              "value": "T"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

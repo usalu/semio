@@ -94,6 +94,11 @@ pub struct ArtifactChildRetainedParts<T> {
     pub local_owner:Option<Arc<T>>,
 }
 
+#[cfg(test)]
+#[path = "🧪️tests/🔎️borrow/🦀️.rs"]
+mod borrowed_owner_tests;
+
+
 impl<S> ArtifactChild<S> {
     /// 📤️ Moves all original fields or returns the same untouched child when its local type differs.
     pub fn into_typed_retained_parts<T:std::any::Any+Send+Sync>(self)->Result<ArtifactChildRetainedParts<T>,Self>{
@@ -121,6 +126,11 @@ impl<S> ArtifactChild<S> {
     /// 🧵 Retains a type-checked local-only materialization without cloning its payload.
     pub fn local_owner<T: std::any::Any + Send + Sync>(&self) -> Option<Arc<T>> {
         Arc::downcast::<T>(self.local_owner.clone()?).ok()
+    }
+
+    /// 🔎️ Borrows the exact immutable materialization for the lifetime of this child.
+    pub fn local_owner_ref<T: std::any::Any + Send + Sync>(&self) -> Option<&T> {
+        self.local_owner.as_deref()?.downcast_ref::<T>()
     }
 
     /// 📤️ Requires the exact local materialization at content-reading boundaries. Exporters must
@@ -157,12 +167,12 @@ impl<S> ArtifactChild<S> {
 
     /// 🔎 Borrows this handle's local-only text when the child has been materialized.
     pub fn local_text(&self) -> Option<&str> {
-        self.local_owner.as_deref()?.downcast_ref::<ArtifactChildLocalText>().map(|owner| owner.0.as_ref())
+        self.local_owner_ref::<ArtifactChildLocalText>().map(|owner| owner.0.as_ref())
     }
 
     /// 🧵 Retains this handle's local-only text owner without copying its bytes.
     pub fn local_text_owner(&self) -> Option<Arc<str>> {
-        self.local_owner.as_deref()?.downcast_ref::<ArtifactChildLocalText>().map(|owner| owner.0.clone())
+        self.local_owner_ref::<ArtifactChildLocalText>().map(|owner| owner.0.clone())
     }
 
     /// 🪪️ Drops the compile-time-only `S` phantom, producing the type-erased projection

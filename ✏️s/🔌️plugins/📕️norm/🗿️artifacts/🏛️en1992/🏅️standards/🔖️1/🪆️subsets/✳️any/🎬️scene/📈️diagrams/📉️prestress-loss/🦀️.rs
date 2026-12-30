@@ -82,7 +82,7 @@ fn field(m: &RcMember, rows: &[LossRow], pose: &super::layout::MemberPose, out: 
 /// 🎬️ Adds the prestress colour field of every prestressed member.
 pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     for m in &input.document.members {
-        if !out.wants(&m.id) || m.span <= 1e-6 || m.height <= 1e-6 || m.width <= 1e-6 {
+        if !out.enter("members", &m.id) || m.span <= 1e-6 || m.height <= 1e-6 || m.width <= 1e-6 {
             continue;
         }
         let (Some(pose), Some(rows)) = (layout.member(&m.id), loss_series(input.document, m)) else { continue };

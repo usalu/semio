@@ -1,0 +1,5 @@
+# Archive transition custody
+
+Cut `52432c9f6737` and live source imported an absent archive transition validator; the older retained cuts also lacked it and its existing test fixture. The archive reference owner now permits only canonical protocol Revert or Reinstate transitions, checked by the actual decoder and exact re-encoding. Inputs are limited to 4,096 bytes per transition, 4,096 transitions and ten million total bytes. Each causal envelope must use the history schema, carry no stored-reference line, and have an empty inverse with the same schema. Unknown or content-bearing transitions fail closed; existing collection of genesis, current snapshot, and edit forward and inverse byte references remains intact.
+
+The neutral transition corpus has 12 positive and negative vectors. The existing Rust fixture test checks those vectors and fragmented byte access; a new Rust witness checks reference metadata, inverse content and inverse schema on real protocol envelopes. Rust compilation and execution remain pending. An independent protobufjs decoder/encoder verified the corpus in run `20261228T181002721Z-1105-namytw`; this does not execute the Rust owner.

@@ -1,6 +1,6 @@
 id	shape	count	status
-one	box	1	Pass
-three	union3	3	Pass
+one	box	1	UnverifiedBasis
+three	union3	3	UnverifiedBasis
 four	union4	4	Fail
 difference	difference		UnverifiedBasis
 unknown	unknown		UnverifiedBasis

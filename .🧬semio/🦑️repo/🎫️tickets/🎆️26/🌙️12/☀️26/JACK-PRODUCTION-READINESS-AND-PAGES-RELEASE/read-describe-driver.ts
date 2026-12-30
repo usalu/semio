@@ -1,0 +1,1 @@
+import{readFile}from'node:fs/promises';const p='🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts',l=(await readFile(p,'utf8')).split('\n');for(const[a,b] of [[100,145],[510,590]] as const)console.log(l.slice(a-1,b).map((s,i)=>`${a+i}: ${s}`).join('\n'));

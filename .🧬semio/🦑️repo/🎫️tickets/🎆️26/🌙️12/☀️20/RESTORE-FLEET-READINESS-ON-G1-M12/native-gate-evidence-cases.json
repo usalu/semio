@@ -1,0 +1,91 @@
+[
+ {
+  "name": "same-failing",
+  "same": true,
+  "reply": "failure",
+  "action": "refused",
+  "resultGate": "absent",
+  "called": true
+ },
+ {
+  "name": "same-green-old-executable",
+  "same": true,
+  "reply": "old-success",
+  "gate": "legacy",
+  "action": "refused",
+  "resultGate": "legacy",
+  "called": true
+ },
+ {
+  "name": "same-qualified",
+  "same": true,
+  "reply": "qualified",
+  "action": "current",
+  "resultGate": "qualified",
+  "called": true
+ },
+ {
+  "name": "same-proof-already-present",
+  "same": true,
+  "reply": "failure",
+  "gate": "qualified",
+  "action": "current",
+  "resultGate": "qualified",
+  "called": false
+ },
+ {
+  "name": "same-source-disagrees",
+  "same": true,
+  "reply": "wrong-source",
+  "action": "refused",
+  "resultGate": "absent",
+  "called": true
+ },
+ {
+  "name": "replacement-old-executable",
+  "same": false,
+  "reply": "old-success",
+  "gate": "legacy",
+  "action": "refused",
+  "resultGate": "legacy",
+  "called": true
+ },
+ {
+  "name": "replacement-qualified",
+  "same": false,
+  "reply": "qualified",
+  "action": "staged",
+  "resultGate": "qualified",
+  "called": true
+ },
+ {
+  "name": "existing-legacy-reprobed",
+  "same": true,
+  "reply": "old-success",
+  "gate": "legacy",
+  "probe": true,
+  "action": "refused",
+  "resultGate": "failed",
+  "called": true
+ },
+ {
+  "name": "existing-qualified-reused",
+  "same": true,
+  "reply": "failure",
+  "gate": "qualified",
+  "probe": true,
+  "action": "allowed",
+  "resultGate": "qualified",
+  "called": false
+ },
+ {
+  "name": "existing-new-proof-minted",
+  "same": true,
+  "reply": "qualified",
+  "gate": "legacy",
+  "probe": true,
+  "action": "allowed",
+  "resultGate": "qualified",
+  "called": true
+ }
+]

@@ -1,15 +1,43 @@
 [
  {
   "id": "Enter also works as a secondary chord",
-  "keybindings": [["ctrl+d, Enter", "drawCommit"]],
-  "actions": ["drawCommit"],
-  "commands": [["done", "drawCommit"]]
+  "keybindings": [
+   [
+    "ctrl+d, Enter",
+    "drawCommit"
+   ]
+  ],
+  "actions": [
+   "drawCommit"
+  ],
+  "commands": [
+   [
+    "done",
+    "drawCommit"
+   ]
+  ]
  },
  {
   "id": "the first Enter binding belongs to a sibling editor",
-  "keybindings": [["enter", "commitWorld"], ["enter", "commitPlan"]],
-  "actions": ["commitPlan"],
-  "commands": [["done", "commitPlan"]]
+  "keybindings": [
+   [
+    "enter",
+    "commitWorld"
+   ],
+   [
+    "enter",
+    "commitPlan"
+   ]
+  ],
+  "actions": [
+   "commitPlan"
+  ],
+  "commands": [
+   [
+    "done",
+    "commitPlan"
+   ]
+  ]
  },
  {
   "id": "a full gesture app gets cancel, back, next, mirror and done in bar order",
@@ -91,5 +119,91 @@
   ],
   "actions": [],
   "commands": []
+ },
+ {
+  "id": "Draw canvas exposes Back while drawing a draft",
+  "keybindings": [
+   [
+    "escape",
+    "canvasEscape"
+   ],
+   [
+    "backspace",
+    "canvasDraftBackspace"
+   ],
+   [
+    "tab",
+    "gestureNext"
+   ],
+   [
+    "enter",
+    "canvasCommitDraft"
+   ]
+  ],
+  "actions": [
+   "canvasEscape",
+   "canvasDraftBackspace",
+   "gestureNext",
+   "canvasCommitDraft"
+  ],
+  "commands": [
+   [
+    "cancel",
+    "canvasEscape"
+   ],
+   [
+    "back",
+    "canvasDraftBackspace"
+   ],
+   [
+    "next",
+    "gestureNext"
+   ],
+   [
+    "done",
+    "canvasCommitDraft"
+   ]
+  ]
+ },
+ {
+  "id": "Draw retains touch Back after Backspace is remapped",
+  "keybindings": [
+   [
+    "x",
+    "canvasDraftBackspace"
+   ]
+  ],
+  "actions": [
+   "canvasDraftBackspace"
+  ],
+  "commands": [
+   [
+    "back",
+    "canvasDraftBackspace"
+   ]
+  ]
+ },
+ {
+  "id": "Draw retains touch Done after Enter is remapped",
+  "keybindings": [
+   [
+    "x",
+    "canvasCommitDraft"
+   ],
+   [
+    "enter",
+    "otherAction"
+   ]
+  ],
+  "actions": [
+   "canvasCommitDraft",
+   "otherAction"
+  ],
+  "commands": [
+   [
+    "done",
+    "canvasCommitDraft"
+   ]
+  ]
  }
 ]

@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "underfunded resume exact publish",
+      "source": "minimal svg",
+      "classification": "svg-root",
+      "turns": [
+        {
+          "action": "advance",
+          "grant": 2,
+          "required": 3,
+          "work": 0,
+          "bytes": 0,
+          "status": "insufficient",
+          "outputHex": null
+        },
+        {
+          "action": "publish",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "refused",
+          "outputHex": null
+        },
+        {
+          "action": "advance",
+          "grant": 3,
+          "required": 3,
+          "work": 3,
+          "bytes": 10,
+          "status": "progress",
+          "outputHex": null
+        },
+        {
+          "action": "advance",
+          "grant": 8,
+          "required": 8,
+          "work": 8,
+          "bytes": 31,
+          "status": "observed",
+          "outputHex": null
+        },
+        {
+          "action": "publish",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "published",
+          "outputHex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667222f3e"
+        }
+      ],
+      "finalState": "published"
+    },
+    {
+      "name": "split utf8 exact bytes",
+      "source": "unicode cdata entities and line endings",
+      "classification": "svg-root",
+      "turns": [
+        {
+          "action": "advance",
+          "grant": 4,
+          "required": 4,
+          "work": 4,
+          "bytes": 50,
+          "status": "progress",
+          "outputHex": null
+        },
+        {
+          "action": "advance",
+          "grant": 1,
+          "required": 2,
+          "work": 0,
+          "bytes": 0,
+          "status": "insufficient",
+          "outputHex": null
+        },
+        {
+          "action": "advance",
+          "grant": 2,
+          "required": 2,
+          "work": 2,
+          "bytes": 53,
+          "status": "observed",
+          "outputHex": null
+        },
+        {
+          "action": "publish",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "published",
+          "outputHex": "3c73766720786d6c6e733d22687474703a2f2f7777772e77332e6f72672f323030302f737667223e0d0a3c7469746c653ee99baaf09d849e2026616d703b20262336353b3c2f7469746c653e3c215b43444154415b3c68656c6c6f3e5d5d3e3c2f7376673e0d0a"
+        }
+      ],
+      "finalState": "published"
+    },
+    {
+      "name": "wrong-root",
+      "source": "foreign svg root",
+      "classification": "wrong-root",
+      "turns": [
+        {
+          "action": "advance",
+          "grant": 7,
+          "required": 7,
+          "work": 7,
+          "bytes": 24,
+          "status": "observed",
+          "outputHex": null
+        },
+        {
+          "action": "publish",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "refused",
+          "outputHex": null
+        }
+      ],
+      "finalState": "observed"
+    },
+    {
+      "name": "invalid-namespace",
+      "source": "unbound root prefix",
+      "classification": "invalid-namespace",
+      "turns": [
+        {
+          "action": "advance",
+          "grant": 7,
+          "required": 7,
+          "work": 7,
+          "bytes": 8,
+          "status": "observed",
+          "outputHex": null
+        },
+        {
+          "action": "publish",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "refused",
+          "outputHex": null
+        }
+      ],
+      "finalState": "observed"
+    },
+    {
+      "name": "invalid-xml",
+      "source": "truncated root",
+      "classification": "invalid-xml",
+      "turns": [
+        {
+          "action": "advance",
+          "grant": 7,
+          "required": 7,
+          "work": 7,
+          "bytes": 4,
+          "status": "observed",
+          "outputHex": null
+        },
+        {
+          "action": "publish",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "refused",
+          "outputHex": null
+        }
+      ],
+      "finalState": "observed"
+    },
+    {
+      "name": "cancel during observation",
+      "source": "minimal svg",
+      "classification": "svg-root",
+      "turns": [
+        {
+          "action": "advance",
+          "grant": 4,
+          "required": 4,
+          "work": 4,
+          "bytes": 7,
+          "status": "progress",
+          "outputHex": null
+        },
+        {
+          "action": "cancel",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "cancelled",
+          "outputHex": null
+        },
+        {
+          "action": "advance",
+          "grant": 100,
+          "required": 1,
+          "work": 0,
+          "bytes": 0,
+          "status": "cancelled",
+          "outputHex": null
+        },
+        {
+          "action": "publish",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "cancelled",
+          "outputHex": null
+        }
+      ],
+      "finalState": "cancelled"
+    },
+    {
+      "name": "cancel completed before publication",
+      "source": "minimal svg",
+      "classification": "svg-root",
+      "turns": [
+        {
+          "action": "advance",
+          "grant": 5,
+          "required": 5,
+          "work": 5,
+          "bytes": 41,
+          "status": "observed",
+          "outputHex": null
+        },
+        {
+          "action": "cancel",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "cancelled",
+          "outputHex": null
+        },
+        {
+          "action": "publish",
+          "grant": 0,
+          "required": 0,
+          "work": 0,
+          "bytes": 0,
+          "status": "cancelled",
+          "outputHex": null
+        }
+      ],
+      "finalState": "cancelled"
+    }
+  ]
+}

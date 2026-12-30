@@ -1,0 +1,5 @@
+# XLSX editor worksheet-name owner
+
+The editor declared a missing worksheet-name module. The owner now walks the pinned workbook using the existing WorkbookSheetNameCursor, binds turns to the root, sheets, namespace, generation and digest, and finds the first unused localized default suffix beginning at the sheet count plus one. It bounds work to a cursor step or character per turn and tracks 64 candidate suffixes per pass; no workbook-sized index is allocated. The explicit language requirement and English/German stems follow worksheet-pin lifecycle.
+
+The language-neutral names.tsv covers collisions, gaps, ASCII case and leading-zero suffixes. A SQLite recursive candidate query independently returned the expected names for all six cases. A 192 MB direct-module Rust harness remained blocked by capacity admission for over a minute and was cancelled (run 20261227T100502875Z-4438-l457j4, exit 130). It uses a cursor test double; the existing real-workbook test and full package compilation remain pending. The parent confirmed the first-party Rust source walk passes with the owner included; final managed admission remains pending.

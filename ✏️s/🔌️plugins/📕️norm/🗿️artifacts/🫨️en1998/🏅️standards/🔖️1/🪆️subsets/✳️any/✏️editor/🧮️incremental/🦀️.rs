@@ -26,7 +26,7 @@ impl UnitSource for En1998Family {
 impl semio_s_plugin_norm_compliance::IncrementalNormFamily for En1998Family {}
 
 impl semio_s_plugin_norm_compliance::NormReportFamily for En1998Family {
-    const REPORT_INFERENCE_ID: &'static str = "s.norm-eurocode.en1998.report";
+    const REPORT_INFERENCE_ID: &'static str = "s.norm-eurocode-ground.en1998.report";
 }
 
 #[cfg(test)]

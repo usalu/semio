@@ -1,0 +1,163 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.json	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.json	2026-12-23 09:39:58
+@@ -1,6 +1,6 @@
+ {
+  "title": "Native owner commands of the semio engine",
+- "description": "🦀️ A task whose command starts the native owner wrapper: {root} is the workspace, {artifactDirectory} its Cargo target directory, {deadline} the start plus the budget. A case names the run, what it changes in the execution and the words of this run; it expects the words handed to the wrapper and the envelope both engines issue. The other sections hold what may be served, how a child's exit ends the run, one key for both engines, one execution for two runs, a cancelled tree and a hit that starts no process.",
++ "description": "🦀️ The proof sections name what a made-up workspace needs for native runtime answers and the run of the real wrapper of this checkout. A task whose command starts the native owner wrapper: {root} is the workspace, {artifactDirectory} its Cargo target directory, {deadline} the start plus the budget. A case names the run, what it changes in the execution and the words of this run; it expects the words handed to the wrapper and the envelope both engines issue. The other sections hold what may be served, how a child's exit ends the run, one key for both engines, one execution for two runs, a cancelled tree and a hit that starts no process.",
+  "workspace": {
+   "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.0.0\"\n",
+   "crates/held/Cargo.toml": "[package]\nname = \"held\"\nversion = \"0.0.0\"\n\n[package.metadata.semio]\ncargo-execution = \"execution.json\"\n",
+@@ -39,6 +39,8 @@
+  "key": {"root": "/checkout", "mode": "prototype", "declared": [{"kind": "environment", "name": "SEMIO_BUILD_MODE"}, {"kind": "runtime", "command": "repo tools exec --light node -- -p \"process.platform.concat(process.arch)\""}, {"kind": "runtime", "command": "repo tools exec --light bun -- --version"}], "answers": {"repo tools exec --light node -- -p \"process.platform.concat(process.arch)\"": "linuxx64", "repo tools exec --light bun -- --version": "1.0.0"}, "key": "5c30e21afe0cecb969ec430e0d5a103b4eb5528315212b63b14572671e2d5a9e"},
+  "claims": {"runs": 2, "executions": 1, "command": "echo run >> executions.log; sleep 1"},
+  "cancel": {"exit": 130},
++ "machineFiles": ["🧰️framework/🔨️modules/🏃️process/🧰️tools/🔣️.json"],
++ "wrapped": {"execution": {"kind": "command", "cwd": ".", "command": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts\" native owner-command --manifest \"🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust/Cargo.toml\" --cwd \"🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust\" -- \"git\" \"--version\"", "ownerArguments": true, "nativeOwnerCommand": {"kind": "native-owner-command", "manifest": "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust/Cargo.toml", "workingDirectory": "🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust", "program": "git", "arguments": ["--version"]}}, "words": ["--build-options"], "run": ["run", "app:check"], "runs": [{"name": "the wrapper accepts the issued command and starts the child with the forwarded word", "status": "executed", "exit": 0, "prints": ["git version ", "cpu: "]}, {"name": "one changed word in the envelope", "envelopeWord": "--versions", "status": "failed", "exit": 1, "prints": ["Original native caller command refused"], "silent": ["git version "]}]},
+  "answers": [{"line": "repo tools exec --light node -- -p \"process.platform.concat(process.arch)\"", "overrides": ["SEMIO_TOOL_NODE", "SEMIO_RUNTIME"], "printed": {"darwin arm64": "darwinarm64\n", "darwin x64": "darwinx64\n", "linux arm64": "linuxarm64\n", "linux x64": "linuxx64\n", "win32 arm64": "win32arm64\n", "win32 x64": "win32x64\n"}}, {"line": "repo tools exec --light bun -- --version", "overrides": ["SEMIO_TOOL_BUN", "SEMIO_RUNTIME"], "printed": "{pin}\n"}, {"line": "repo tools exec --light bun -- --version --revision", "overrides": null, "printed": null}],
+  "headers": [{"hex": "cffaedfe0c000001", "processor": "arm64"}, {"hex": "cffaedfe07000001", "processor": "x64"}, {"hex": "cafebabe00000002", "processor": null}, {"hex": "7f454c460201010000000000000000000200b700", "processor": "arm64"}, {"hex": "7f454c4602010100000000000000000002003e00", "processor": "x64"}, {"hex": "4d5a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000005045000064aa", "processor": "arm64"}, {"hex": "4d5a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000504500006486", "processor": "x64"}, {"hex": "23212f62696e2f73680a", "processor": null}]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.rs	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.rs	2026-12-23 09:39:58
+@@ -6,17 +6,41 @@
+ 
+ fn workspace() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(7).unwrap().to_path_buf() }
+ 
++fn placed(root: &Path, path: &str, body: &[u8]) {
++    let path = path.split('/').fold(root.to_path_buf(), |joined, part| joined.join(part));
++    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++    std::fs::write(path, body).unwrap();
++}
++
++fn written(root: &Path) {
++    std::fs::create_dir_all(root).expect("scratch directory");
++    for (path, body) in OWNER["workspace"].as_object().unwrap() { placed(root, path, body.as_str().unwrap().as_bytes()); }
++}
++
++/// 🧳️ Copies into a made-up workspace what the native answers of the declared runtime lines read: the tool registry and the runtime pin.
++fn furnished(root: &Path) {
++    let pinned = BUILD["directRun"]["runtimeAnswers"].as_array().unwrap().iter().filter_map(|row| row["pin"]["file"].as_str());
++    for path in OWNER["machineFiles"].as_array().unwrap().iter().filter_map(Value::as_str).chain(pinned) {
++        placed(root, path, &std::fs::read(path.split('/').fold(workspace(), |joined, part| joined.join(part))).unwrap());
++    }
++}
++
++/// 🔑️ Runs the wrapped task with the declared key of the shared cases, after both runtime lines were answered natively.
++fn keyed_run(root: &Path, store: &Path, launches: &BTreeMap<String, command::Launch>) -> engine::run::Record {
++    let rows = declared(&OWNER["key"]["declared"].to_string()).unwrap();
++    for row in &rows {
++        if let Input::Runtime(line) = row { assert!(known_answer(root, line, &|_| None).is_some(), "no native answer: {line}"); }
++    }
++    let inputs = BTreeMap::from([(OWNER["task"]["id"].as_str().unwrap().to_owned(), rows)]);
++    ran(root, Some(store), true, &inputs, launches, &|| false)
++}
++
+ struct Scratch(PathBuf);
+ 
+ impl Scratch {
+     fn new(name: &str) -> Self {
+         let directory = std::env::temp_dir().join(format!("semio-direct-owner-{}-{name}", std::process::id()));
+-        std::fs::create_dir_all(&directory).expect("scratch directory");
+-        for (path, body) in OWNER["workspace"].as_object().unwrap() {
+-            let path = path.split('/').fold(directory.clone(), |joined, part| joined.join(part));
+-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+-            std::fs::write(path, body.as_str().unwrap()).unwrap();
+-        }
++        written(&directory);
+         assert!(Command::new("git").arg("-C").arg(&directory).args(["init", "--quiet"]).status().expect("git").success());
+         Self(directory)
+     }
+@@ -166,15 +190,86 @@
+ #[test]
+ fn a_cache_hit_of_a_wrapped_task_starts_no_process() {
+     let scratch = Scratch::new("hit");
+-    let rule = BUILD["directRun"]["runtimeAnswers"].as_array().unwrap().iter().find(|row| row["answer"] == "pinned-version").unwrap();
+-    let pin = rule["pin"]["file"].as_str().unwrap().split('/').fold(scratch.0.clone(), |joined, part| joined.join(part));
+-    std::fs::create_dir_all(pin.parent().unwrap()).unwrap();
+-    std::fs::write(&pin, std::fs::read(workspace().join(rule["pin"]["file"].as_str().unwrap())).unwrap()).unwrap();
++    furnished(&scratch.0);
+     let store = scratch.0.join("store");
+-    let inputs = BTreeMap::from([(OWNER["task"]["id"].as_str().unwrap().to_owned(), declared(&OWNER["key"]["declared"].to_string()).unwrap())]);
+-    let first = ran(&scratch.0, Some(&store), true, &inputs, &shell("exit 0", &scratch.0), &|| false);
+-    let second = ran(&scratch.0, Some(&store), true, &inputs, &started("/nonexistent/bun", &[], &scratch.0), &|| false);
++    let first = keyed_run(&scratch.0, &store, &shell("exit 0", &scratch.0));
++    let second = keyed_run(&scratch.0, &store, &started("/nonexistent/bun", &[], &scratch.0));
+     assert_eq!((first.tasks[0].status.name(), second.tasks[0].status.name(), second.exit_code), ("executed", "restored", 0));
++}
++
++fn required(name: &str) -> PathBuf { PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("{name} is not set"))) }
++
++#[test]
++#[ignore = "count-processes.sh: fills the store of the counted hit"]
++fn a_proof_fills_the_store() {
++    let proofs = required("SEMIO_PROOF_DIRECTORY");
++    let root = proofs.join("workspace");
++    written(&root);
++    furnished(&root);
++    let record = keyed_run(&root, &proofs.join("store"), &shell("exit 0", &root));
++    assert_eq!((record.tasks[0].status.name(), record.exit_code), ("executed", 0));
++}
++
++#[test]
++#[ignore = "count-processes.sh: only the hit, on the store the filling proof left"]
++fn a_proof_hits_the_store() {
++    let proofs = required("SEMIO_PROOF_DIRECTORY");
++    let root = proofs.join("workspace");
++    let record = keyed_run(&root, &proofs.join("store"), &started("/nonexistent/bun", &[], &root));
++    assert_eq!((record.tasks[0].status.name(), record.exit_code), ("restored", 0));
++}
++
++struct Heard<'a> { ports: Ports<'a>, heard: Mutex<Vec<u8>> }
++
++impl engine::run::Ports for Heard<'_> {
++    fn key(&self, task: &engine::Task, dependencies: &[(String, String)], stop: engine::Stop<'_>) -> Result<engine::run::Keyed, engine::Failure> { engine::run::Ports::key(&self.ports, task, dependencies, stop) }
++
++    fn store(&self) -> Option<&Store> { engine::run::Ports::store(&self.ports) }
++
++    fn launches(&self, task: &engine::Task) -> Result<command::Launch, String> { engine::run::Ports::launches(&self.ports, task) }
++
++    fn write(&self, bytes: &[u8]) { self.heard.lock().unwrap_or_else(PoisonError::into_inner).extend_from_slice(bytes); }
++
++    fn event(&self, event: engine::run::Event) { engine::run::Ports::event(&self.ports, event) }
++}
++
++#[test]
++#[ignore = "wrapper-proof.sh: starts the real wrapper of this checkout"]
++fn a_proof_starts_the_real_wrapper_which_checks_its_command() {
++    let root = workspace();
++    assert!(!root.join(".cache").join("f").join("machine.json").exists(), "in a checkout of a mesh machine `repo` starts the mesh enrolment");
++    assert!(ruled(&root) && direct_envelope::current(&root), "the checkout and this binary hold different rules");
++    let repo = required("SEMIO_PROOF_REPO");
++    let runtime = runtime_executable(&root).expect("pinned runtime");
++    let case = &OWNER["wrapped"];
++    let words: Vec<&str> = case["run"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
++    let env = |name: &str| (name == "CARGO_NET_OFFLINE").then(|| "true".to_owned());
++    for row in case["runs"].as_array().unwrap() {
++        let closure = planned(case["execution"].clone(), &case["words"]).unwrap_or_else(|_| panic!("{row}"));
++        let task = closure.tasks.values().next().unwrap();
++        let site = Site { root: &root, language: "en", env: &env, words: &words, stop: &|| false, phase: "test" };
++        let planned_steps = steps(&root, task, "prototype", "chain", &site, &repo, Some(&runtime)).unwrap();
++        let caller = issuer(&root, &words, &planned_steps, &env).unwrap().expect("caller");
++        let mut request = issued_command(task).expect("issued command");
++        if let Some(word) = row["envelopeWord"].as_str() { request["arguments"][0] = word.into(); }
++        let processes = planned_steps.iter().map(|step| {
++            let mut prepared = process(&root, step, Some(&caller), Some(&request), None, &|_| Ok(())).unwrap();
++            prepared.env.retain(|(name, _)| name != "SEMIO_TOOL_REPO");
++            prepared.env.push(("SEMIO_TOOL_REPO".to_owned(), Some(repo.to_str().unwrap().to_owned())));
++            prepared
++        }).collect();
++        let launches = BTreeMap::from([(task.id.clone(), command::Launch { processes, parallel: false })]);
++        let inputs = BTreeMap::new();
++        let options = engine::run::Options { parallel: 1, bail: false, skip_cache: false, style: None, verbose: false, language: output::Language::En };
++        let mut record = None;
++        let ports = Heard { ports: Ports { root: &root, store: None, inputs: &inputs, launches: &launches, runtime: Some(&runtime), environment: &|_| None, asked: Mutex::new(HashSet::new()), answers: Mutex::new(HashMap::new()), record: Mutex::new(&mut record), stop: &|| false }, heard: Mutex::new(Vec::new()) };
++        let ran = engine::run::run(&root, &closure, &options, &ports, &|| false).unwrap();
++        let heard = String::from_utf8_lossy(&ports.heard.lock().unwrap_or_else(PoisonError::into_inner)).into_owned();
++        println!("{heard}");
++        assert_eq!((ran.tasks[0].status.name(), json!(ran.exit_code)), (row["status"].as_str().unwrap(), row["exit"].clone()), "{row}: {heard}");
++        for text in row["prints"].as_array().unwrap().iter().filter_map(Value::as_str) { assert!(heard.contains(text), "{row}: {heard}"); }
++        for text in row["silent"].as_array().into_iter().flatten().filter_map(Value::as_str) { assert!(!heard.contains(text), "{row}: {heard}"); }
++    }
+ }
+ 
+ #[test]

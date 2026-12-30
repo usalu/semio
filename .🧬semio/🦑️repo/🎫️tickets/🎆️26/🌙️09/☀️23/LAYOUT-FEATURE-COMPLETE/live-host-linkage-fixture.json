@@ -1,0 +1,78 @@
+{
+  "bytes": [
+    {
+      "left": [
+        0,
+        255,
+        1
+      ],
+      "right": [
+        0,
+        255,
+        1
+      ],
+      "equal": true
+    },
+    {
+      "left": [
+        0,
+        255,
+        1
+      ],
+      "right": [
+        0,
+        254,
+        1
+      ],
+      "equal": false
+    },
+    {
+      "left": [
+        0
+      ],
+      "right": [
+        0,
+        1
+      ],
+      "equal": false
+    }
+  ],
+  "catalogue": [
+    {
+      "id": "installContributions",
+      "args": [
+        {
+          "id": "entries"
+        }
+      ]
+    },
+    {
+      "id": "setContributions",
+      "args": [
+        {
+          "id": "pageCount"
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "pluginId": "machine",
+      "topicContribution": {
+        "topic": "process.machines",
+        "payload": {
+          "title": "Werkstatt"
+        }
+      }
+    }
+  ],
+  "file": {
+    "mime": "image/png",
+    "bytes": [
+      1,
+      2,
+      3
+    ],
+    "dataUrl": "data:image/png;base64,AQID"
+  }
+}

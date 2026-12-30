@@ -1,0 +1,10 @@
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -100368,6 +100368,7 @@
+  "semio-framework-dispatch-macros",
+  "semio-framework-dsl-record",
+  "semio-framework-dsl-record-derive",
++ "semio-framework-job",
+  "semio-framework-pack",
+  "semio-framework-pack-json",
+  "semio-framework-schema",

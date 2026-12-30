@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "status": "proposed-not-implemented",
+  "cases": [
+    {"widget":"file","state":"empty","result":"accepted","expected":"same-block-asset-and-metadata"},
+    {"widget":"media","state":"empty","result":"accepted-audio","expected":"same-block-asset-and-metadata"},
+    {"widget":"media","state":"missing","result":"accepted-video","expected":"same-block-asset-and-metadata"},
+    {"widget":"media","state":"present","result":"unsupported","expected":"unchanged-with-notice"},
+    {"widget":"file","state":"missing","result":"cancelled","expected":"unchanged"},
+    {"widget":"file","state":"present","result":"oversize","expected":"unchanged-with-notice"},
+    {"widget":"media","state":"present","result":"concurrent-change","expected":"unchanged-with-conflict"},
+    {"widget":"file","state":"present","result":"owner-replaced","expected":"unchanged"},
+    {"widget":"media","state":"present","result":"locked","expected":"unchanged"}
+  ]
+}

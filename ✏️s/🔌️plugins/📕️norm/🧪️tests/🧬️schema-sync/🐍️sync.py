@@ -2,7 +2,7 @@
 """🧬 Schema-sync fixer: JSON schema := intended current Rust model. The TS, proto and GraphQL twins are generator output (`repo schema twins generate`), never written here.
 
 Usage: python3 -I 🐍️sync.py [--apply] [--artifact en1991 ...] [--no-shared] [--report FILE]
-Dry-run by default. Every file is re-read right before it is written; unchanged files are never touched.
+Dry-run by default; `--apply` needs `--artifact`. Every file is re-read right before it is written; unchanged files are never touched.
 Rust is never edited. Types the Rust side does not define (macro-defined diff rows, external crates) keep their JSON.
 """
 import importlib.util, json, os, re, sys
@@ -127,7 +127,7 @@ def sync_record(name, node, cands, enums, builder, tagfirst, state_ok=True):
         if k in tagfirst:
             newprops[k] = props[k]
             if k in req: newreq.append(k)
-    for wire, ftype, st, raw, flat in fs:
+    for wire, ftype, st, raw, flat, _ in fs:
         old = props.get(wire)
         rty, ropt, rt = C.rust_ty(ftype, enums)
         if old is not None:
@@ -247,7 +247,9 @@ def main(argv):
         elif a == "--report": rep = argv[i + 1]; i += 1
         else: sys.exit("unknown argument " + a)
         i += 1
-    units = C.discover_units(arts or C.ARTIFACTS, shared, [], False)
+    refusal = C.unknown_artifacts(arts) or ("--apply writes schema files and needs at least one --artifact.\n--apply schreibt Schemadateien und braucht mindestens ein --artifact." if APPLY and not arts else None)
+    if refusal: sys.exit(refusal)
+    units = C.discover_units(arts or C.artifact_keys(), shared, [])
     for u in units:
         try:
             phase_a(u)

@@ -1,0 +1,29 @@
+{
+  "objectId": "beam",
+  "initial": {
+    "curatedCount": 8,
+    "availability": 10
+  },
+  "mutations": [
+    {
+      "type": "change-curated-item-count",
+      "value": 4
+    },
+    {
+      "type": "change-object-availability",
+      "value": 4
+    }
+  ],
+  "expected": {
+    "curatedCount": 4,
+    "availability": 4,
+    "historyEdits": 1,
+    "generationAdvance": 1
+  },
+  "refusals": [
+    "stale-generation",
+    "stale-revision",
+    "foreign-original-source",
+    "cancellation-before-publication"
+  ]
+}

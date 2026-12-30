@@ -1,0 +1,36 @@
+[
+  {
+    "name": "single nested core",
+    "hex": "0061736d0d00010001180061736d01000000010401600000030201000a040102000b",
+    "cores": [
+      {
+        "bytes": 24,
+        "functions": 1
+      }
+    ]
+  },
+  {
+    "name": "ordered core and nested component",
+    "hex": "0061736d0d00010001080061736d0100000004220061736d0d00010001180061736d01000000010401600000030201000a040102000b",
+    "cores": [
+      {
+        "bytes": 8,
+        "functions": 0
+      },
+      {
+        "bytes": 24,
+        "functions": 1
+      }
+    ]
+  },
+  {
+    "name": "truncated nested core",
+    "hex": "0061736d0d00010001180061736d01000000010401600000030201000a04010200",
+    "error": "Truncated section"
+  },
+  {
+    "name": "core header wider than nested extent",
+    "hex": "0061736d0d00010001060061736d010000020102",
+    "error": "Truncated WebAssembly header"
+  }
+]

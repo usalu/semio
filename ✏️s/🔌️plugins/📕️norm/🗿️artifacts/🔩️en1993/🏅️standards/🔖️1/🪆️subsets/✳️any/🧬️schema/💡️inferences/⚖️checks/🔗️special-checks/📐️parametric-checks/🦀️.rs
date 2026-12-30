@@ -3,7 +3,7 @@
 use super::*;
 use crate::clauses::parametric_sections::{angle_principal, chs, max_deviation, rhs, welded_i, Properties};
 use semio_s_artifact_norm_en1993_model::ParametricSection;
-use semio_s_plugin_norm_mechanics::{self as mechanics, section::profiles};
+use semio_s_plugin_norm_mechanics::section::profiles;
 
 const CHS_POINTS: usize = 96;
 
@@ -30,9 +30,17 @@ fn outline(p: &ParametricSection) -> Option<profiles::Outline> {
 /// 🌀️ I_t, I_w and the shear centre of the sharp-corner outline of a parametric section by the kernel `analyse_section`, replacing the thin-walled closed forms; `None` for dimensions that give no outline.
 pub fn torsion_constants(p: &ParametricSection) -> Option<TorsionConstants> {
     let (outer, holes) = outline(p)?;
-    let steel = mechanics::Material { id: "steel".into(), e: 210.0e9, g: 81.0e9, rho: 7850.0 };
-    let c = mechanics::analyse_section(&outer, &holes, &steel).ok()?;
+    let c = section_analysis::steel_outline(&outer, &holes)?;
     Some(TorsionConstants { it: c.j, iw: c.iw, y_sc: c.shear_centre_y - c.centroid_y, z_sc: c.shear_centre_z - c.centroid_z, triangles: c.triangles })
+}
+
+/// 📏️ The dimensions the outline of the shape is made of.
+fn sizes(p: &ParametricSection) -> &'static [section_analysis::Size] {
+    match p.shape {
+        semio_s_artifact_norm_en1993_model::ParametricShape::WeldedI => &[("height", "height", "Höhe"), ("width", "width", "Breite"), ("webThickness", "web thickness", "Stegdicke"), ("flangeThickness", "flange thickness", "Flanschdicke")],
+        semio_s_artifact_norm_en1993_model::ParametricShape::Rhs | semio_s_artifact_norm_en1993_model::ParametricShape::Angle => &[("height", "height", "Höhe"), ("width", "width", "Breite"), ("webThickness", "wall thickness", "Wanddicke")],
+        semio_s_artifact_norm_en1993_model::ParametricShape::Chs => &[("height", "diameter", "Durchmesser"), ("webThickness", "wall thickness", "Wanddicke")],
+    }
 }
 
 fn subject(p: &ParametricSection, field: &str, en: &str, de: &str) -> SubjectRef {
@@ -64,12 +72,12 @@ pub fn check_parametric_sections(document: &En1993Snapshot, annex: AnnexChoice, 
         let deviation = max_deviation(&c, &r);
         let explanation = loc(
             &format!("From the dimensions: A={:.0} mm² (row {:.0}), I_y={:.3e} mm⁴ (row {:.3e}), I_z={:.3e} mm⁴ (row {:.3e}), W_el,y={:.3e} mm³ (row {:.3e}), W_pl,y={:.3e} mm³ (row {:.3e}); largest deviation {:.2} % against the tolerance {:.2} %.", c.area, r.area, c.iy, r.iy, c.iz, r.iz, c.w_el_y, r.w_el_y, c.w_pl_y, r.w_pl_y, deviation * 100.0, p.tolerance * 100.0),
-            &format!("Aus den Abmessungen: A={:.0} mm² (Zeile {:.0}), I_y={:.3e} mm⁴ (Zeile {:.3e}), I_z={:.3e} mm⁴ (Zeile {:.3e}), W_el,y={:.3e} mm³ (Zeile {:.3e}), W_pl,y={:.3e} mm³ (Zeile {:.3e}); größte Abweichung {:.2} % gegen die Toleranz {:.2} %.", c.area, r.area, c.iy, r.iy, c.iz, r.iz, c.w_el_y, r.w_el_y, c.w_pl_y, r.w_pl_y, deviation * 100.0, p.tolerance * 100.0),
+            &format!("Aus den Abmessungen: A={:.0} mm² (Zeile {:.0}), I_y={} mm⁴ (Zeile {}), I_z={} mm⁴ (Zeile {}), W_el,y={} mm³ (Zeile {}), W_pl,y={} mm³ (Zeile {}); größte Abweichung {} % gegen die Toleranz {} %.", c.area, r.area, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", c.iy)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", r.iy)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", c.iz)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", r.iz)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", c.w_el_y)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", r.w_el_y)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", c.w_pl_y)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", r.w_pl_y)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", deviation * 100.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.tolerance * 100.0))),
         );
         let mut builder = CheckResult::assess(format!("en1993.sections.param.{}", p.id), "DIN EN 1993-1-1", ClauseId::new("EN 1993-1-1", "6", "6.2.5"), subject(p, "height", "Dimensions", "Abmessungen"), loc("Section properties from the dimensions agree with the section row", "Querschnittswerte aus den Abmessungen stimmen mit dem Querschnitt überein"))
             .annex(annex)
-            .utilization(dimensionless(deviation), dimensionless(p.tolerance))
             .explanation(explanation);
+        builder = if deviation > p.tolerance { builder.utilization(dimensionless(deviation), dimensionless(p.tolerance)) } else { builder.informative(dimensionless(deviation)) };
         if deviation > p.tolerance {
             let options: Vec<String> = rolled_heb_catalogue().into_iter().filter(|s| max_deviation(&c, &props_of(s)) <= p.tolerance).map(|s| s.designation).collect();
             builder = builder.remedy(Remedy::one_of(subject(p, "sectionId", "Described section", "Beschriebener Querschnitt"), options.clone(), loc(&format!("Describe one of the catalogue sections {} or correct the dimensions.", options.join(", ")), &format!("Einen der Katalogquerschnitte {} beschreiben oder die Abmessungen korrigieren.", options.join(", ")))));
@@ -80,16 +88,21 @@ pub fn check_parametric_sections(document: &En1993Snapshot, annex: AnnexChoice, 
 }
 
 fn torsion_row(p: &ParametricSection, section: &SteelSection, annex: AnnexChoice, report: &mut CheckReport) {
-    let Some(fe) = torsion_constants(p) else { return };
+    let row = CheckResult::assess(format!("en1993.sections.param.fe.{}", p.id), "DIN EN 1993-1-1", ClauseId::new("EN 1993-1-1", "6", "6.2.7"), subject(p, "height", "Dimensions", "Abmessungen"), loc("Torsion constants from the finite-element section analysis", "Torsionskennwerte aus der Finite-Elemente-Querschnittsberechnung")).annex(annex);
+    let Some(fe) = torsion_constants(p) else {
+        if outline(p).is_some() {
+            report.push(section_analysis::unsolved(row, "parametricSections", &p.id, sizes(p)).build());
+        }
+        return;
+    };
     let ratio = if section.it > 0.0 { fe.it / section.it } else { 0.0 };
     let wratio = if section.iw > 0.0 { fe.iw / section.iw } else { 0.0 };
     let explanation = loc(
         &format!("Finite-element section analysis of the sharp-corner outline ({} triangles): I_t={:.4e} m⁴ (section row {:.4e}, ratio {ratio:.3}), I_w={:.4e} m⁶ (row {:.4e}, ratio {wratio:.3}), shear centre y_sc={:.2} mm, z_sc={:.2} mm from the centroid. Root fillets of rolled rows raise I_t above the sharp-corner value; the row values are not replaced.", fe.triangles, fe.it, section.it, fe.iw, section.iw, fe.y_sc * 1e3, fe.z_sc * 1e3),
-        &format!("Finite-Elemente-Querschnittsberechnung der scharfkantigen Kontur ({} Dreiecke): I_t={:.4e} m⁴ (Querschnittszeile {:.4e}, Verhältnis {ratio:.3}), I_w={:.4e} m⁶ (Zeile {:.4e}, Verhältnis {wratio:.3}), Schubmittelpunkt y_sc={:.2} mm, z_sc={:.2} mm vom Schwerpunkt. Ausrundungen gewalzter Zeilen erhöhen I_t über den scharfkantigen Wert; die Zeilenwerte werden nicht ersetzt.", fe.triangles, fe.it, section.it, fe.iw, section.iw, fe.y_sc * 1e3, fe.z_sc * 1e3),
+        &format!("Finite-Elemente-Querschnittsberechnung der scharfkantigen Kontur ({} Dreiecke): I_t={} m⁴ (Querschnittszeile {}, Verhältnis {}), I_w={} m⁶ (Zeile {}, Verhältnis {}), Schubmittelpunkt y_sc={} mm, z_sc={} mm vom Schwerpunkt. Ausrundungen gewalzter Zeilen erhöhen I_t über den scharfkantigen Wert; die Zeilenwerte werden nicht ersetzt.", fe.triangles, semio_s_plugin_norm_compliance::german_number(format_args!("{:.4e}", fe.it)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4e}", section.it)), semio_s_plugin_norm_compliance::german_number(format_args!("{ratio:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4e}", fe.iw)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4e}", section.iw)), semio_s_plugin_norm_compliance::german_number(format_args!("{wratio:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", fe.y_sc * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", fe.z_sc * 1e3))),
     );
     report.push(
-        CheckResult::assess(format!("en1993.sections.param.fe.{}", p.id), "DIN EN 1993-1-1", ClauseId::new("EN 1993-1-1", "6", "6.2.7"), subject(p, "height", "Dimensions", "Abmessungen"), loc("Torsion constants from the finite-element section analysis", "Torsionskennwerte aus der Finite-Elemente-Querschnittsberechnung"))
-            .annex(annex)
+        row
             .informative(dimensionless(ratio))
             .explanation(explanation)
             .build(),
@@ -123,5 +136,23 @@ mod tests {
     fn impossible_dimensions_give_no_outline() {
         assert!(torsion_constants(&parametric(semio_s_artifact_norm_en1993_model::ParametricShape::Rhs, 0.02, 0.02, 0.02, 0.0)).is_none());
         assert!(torsion_constants(&parametric(semio_s_artifact_norm_en1993_model::ParametricShape::WeldedI, 0.2, 0.1, 0.01, 0.1)).is_none());
+    }
+
+    /// 🚧️ A welded I section of 1000 km is refused: the torsion row stays open without a number and names its four dimensions; a section of 240 mm keeps its numbers.
+    #[test]
+    fn a_refused_outline_leaves_the_torsion_row_open_and_names_its_dimensions() {
+        let section = rolled_heb_catalogue().remove(0);
+        let row = |width: f64| {
+            let mut report = CheckReport::default();
+            torsion_row(&parametric(semio_s_artifact_norm_en1993_model::ParametricShape::WeldedI, 0.24, width, 0.01, 0.017), &section, AnnexChoice::En, &mut report);
+            report.checks.remove(0)
+        };
+        assert_eq!(row(0.24).status, CheckStatus::Info);
+        let refused = row(1.0e6);
+        assert_eq!((refused.status, refused.rated_utilisation()), (CheckStatus::UnverifiedBasis, None));
+        assert!(refused.explanation.en.starts_with("Not calculated, because") && refused.explanation.de.starts_with("Nicht berechnet, weil"));
+        for leaf in ["height", "width", "webThickness", "flangeThickness"] {
+            assert!(refused.remedies.iter().any(|r| !r.applicable && r.target.path == format!("parametricSections[id=p].{leaf}") && refused.explanation.en.contains(&r.target.label.en) && refused.explanation.de.contains(&r.target.label.de)), "{leaf}");
+        }
     }
 }

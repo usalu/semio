@@ -1,0 +1,11 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts
+@@ -11,7 +11,7 @@
+ import {systemDarwinFootprintPortV1,type DarwinFootprintPortV1} from "../🍏️native-footprint/🟦️.ts";
+ import {systemWindowsMemoryPortV1,type WindowsMemoryFactsV1,type WindowsMemoryPortV1,type WindowsMemoryUnknownV1} from "../🪟️native-memory/🟦️.ts";
+ import {refuseProcessV1} from "../../../📖️texts/🟦️.ts";
+-import {isRepoErrorV1,renderRepoErrorV1} from "../../../📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
++import {isRepoErrorV1,renderRepoErrorV1} from "../../🗣️language/🚨️error/🟦️.ts";
+ 
+ const totalEnvironment=schema.definitions.Protocol.const.totalEnvironment;
+ 

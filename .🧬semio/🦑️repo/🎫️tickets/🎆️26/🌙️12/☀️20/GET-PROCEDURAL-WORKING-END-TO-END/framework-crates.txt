@@ -1,0 +1,6 @@
+semio-framework-3d-brep-intersect-surfaces 🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🏄️surfaces/📦️packages/🦀️rust
+semio-framework-3d-brep-boolean-stitch 🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch/📦️packages/🦀️rust
+semio-framework-3d-brep-construction-editors 🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/📦️packages/🦀️rust
+semio-framework-3d-brep-queries-location 🔨️modules/🧊️3d/📐️brep/💡️queries/📍️location/📦️packages/🦀️rust
+semio-framework-3d-brep-offset-blend 🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/📦️packages/🦀️rust
+semio-framework-3d-brep-engine-session 🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/📦️packages/🦀️rust

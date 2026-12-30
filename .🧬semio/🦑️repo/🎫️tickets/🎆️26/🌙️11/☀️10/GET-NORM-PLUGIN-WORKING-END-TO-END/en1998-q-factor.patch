@@ -1,0 +1,90 @@
+diff -ruN a/🔮️oracles/🚦️check-outcome/🐍️.py b/🔮️oracles/🚦️check-outcome/🐍️.py
+--- a/🔮️oracles/🚦️check-outcome/🐍️.py	2026-12-23 01:27:22
++++ b/🔮️oracles/🚦️check-outcome/🐍️.py	2026-12-23 01:27:22
+@@ -109,8 +109,8 @@
+ 
+ 
+ def shear_ids(b, sy):
+-    """🧾 Registry rows of the design base shear beyond the ground motion: q_max, the masses and the period."""
+-    return [q_max_id(sy)] + mass_ids(b) + period_ids(b)
++    """🧾 Registry rows of the design base shear beyond the ground motion: q_max, the factor for an irregular elevation, the masses and the period."""
++    return [q_max_id(sy)] + ([] if b["elevationRegular"] else ["ndp.en1998.en1.q.elevation-irregularity"]) + mass_ids(b) + period_ids(b)
+ 
+ 
+ def site_parameters(doc):
+diff -ruN a/🧬️schema/💡️inferences/🌍️full-seismic-check/🏢️building-regularity-and-base-shear-checks/🦀️.rs b/🧬️schema/💡️inferences/🌍️full-seismic-check/🏢️building-regularity-and-base-shear-checks/🦀️.rs
+--- a/🧬️schema/💡️inferences/🌍️full-seismic-check/🏢️building-regularity-and-base-shear-checks/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/🌍️full-seismic-check/🏢️building-regularity-and-base-shear-checks/🦀️.rs	2026-12-23 01:27:22
+@@ -117,18 +117,18 @@
+             lc("Consequences of the declared regularity for the analysis and q (Table 4.1)", "Folgen der angegebenen Regelmässigkeit für Berechnung und q (Tabelle 4.1)"),
+         )
+         .annex(annex);
+-        let q_factor = part_1::elevation_irregularity_q_factor(building.elevation_regular);
++        let (q_factor, q_ndps) = record_ndp_reads(|| part_1::elevation_irregularity_q_factor(building.elevation_regular));
+         let (en, de) = match (building.plan_regular, building.elevation_regular) {
+             (true, true) => ("Declared regular in plan and elevation: a planar model, the lateral force method and the reference q are allowed; regularity.derived compares the declaration with the geometry.".to_string(), "Im Grund- und Aufriss als regelmässig angegeben: ebenes Modell, Ersatzkraftverfahren und Referenzwert von q sind zulässig; regularity.derived vergleicht die Angabe mit der Geometrie.".to_string()),
+             (false, true) => ("Declared irregular in plan (planRegular=false): allowed, but a spatial model is required. The document has no entry for the model, so its use is not verified.".to_string(), "Im Grundriss als unregelmässig angegeben (planRegular=false): zulässig, verlangt aber ein räumliches Modell. Das Dokument hat keine Angabe zum Modell, seine Verwendung ist nicht nachgewiesen.".to_string()),
+             (plan, false) => (
+-                format!("Declared irregular in elevation (elevationRegular=false{}): allowed, but modal response spectrum analysis{} and a reduced q are required. q is reduced to {q_factor:.1} q here; this factor has no source in the registry, and the forces come from the lateral force method, because the document has no entry for the method.", if plan { "" } else { ", planRegular=false" }, if plan { "" } else { " on a spatial model" }),
+-                format!("Im Aufriss als unregelmässig angegeben (elevationRegular=false{}): zulässig, verlangt aber eine Modalanalyse{} und ein abgemindertes q. q ist hier auf {q_factor:.1} q abgemindert; dieser Faktor hat im Register keine Quelle, und die Kräfte stammen aus dem Ersatzkraftverfahren, weil das Dokument keine Angabe zum Verfahren hat.", if plan { "" } else { ", planRegular=false" }, if plan { "" } else { " am räumlichen Modell" }),
++                format!("Declared irregular in elevation (elevationRegular=false{}): allowed, but modal response spectrum analysis{} and a reduced q are required. q is reduced to {q_factor:.1} q here; the registry holds this factor as unverified, and the forces come from the lateral force method, because the document has no entry for the method.", if plan { "" } else { ", planRegular=false" }, if plan { "" } else { " on a spatial model" }),
++                format!("Im Aufriss als unregelmässig angegeben (elevationRegular=false{}): zulässig, verlangt aber eine Modalanalyse{} und ein abgemindertes q. q ist hier auf {q_factor:.1} q abgemindert; dieser Faktor steht im Register als ungeprüft, und die Kräfte stammen aus dem Ersatzkraftverfahren, weil das Dokument keine Angabe zum Verfahren hat.", if plan { "" } else { ", planRegular=false" }, if plan { "" } else { " am räumlichen Modell" }),
+             ),
+         };
+         let regular = building.plan_regular && building.elevation_regular;
+         let judged = if regular { base.status(semio_s_plugin_norm_compliance::CheckStatus::Pass) } else { base.evidence_only(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis) };
+-        judged.explanation(lc(&en, &de)).build()
++        judged.explanation(lc(&en, &de)).ndps(&q_ndps).build()
+     });
+ 
+     if building.plan_width_m > 0.0 && building.plan_length_m > 0.0 {
+diff -ruN a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🧭️direction-and-base-shear/🦀️.rs b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🧭️direction-and-base-shear/🦀️.rs
+--- a/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🧭️direction-and-base-shear/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/💡️inferences/🌍️full-seismic-check/🧱️system-checks/🧭️direction-and-base-shear/🦀️.rs	2026-12-23 01:27:22
+@@ -81,7 +81,7 @@
+             lc("Behaviour factor q within tabulated limit", "Verhaltensbeiwert q innerhalb Tabellengrenze"),
+         )
+         .utilization(q_dim(if ok { q.min(q_max) } else { q }), q_dim(q_max))
+-        .ndps(&q_ndps)
++        .ndps(&q_ndps.iter().copied().filter(|id| *id != part_1::ELEVATION_Q_FACTOR).collect::<Vec<_>>())
+         .annex(annex)
+         .explanation(lc(
+             &format!("q={q:.2} from q0={:.2}·αu/α1·kw; q_max={q_max:.2} for {:?}/{:?}/{:?}", system.q0, system.system_type, system.material, system.ductility_class),
+diff -ruN a/🧬️schema/📐️formulas/🦀️.rs b/🧬️schema/📐️formulas/🦀️.rs
+--- a/🧬️schema/📐️formulas/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/📐️formulas/🦀️.rs	2026-12-23 01:27:22
+@@ -237,9 +237,12 @@
+         (q0 * alpha_u_over_alpha_1 * k_w.clamp(0.5, 1.0)).max(1.5)
+     }
+ 
+-    /// 🏚️ Reduction of q by 20 % for buildings irregular in elevation (EN 1998-1 Table 4.1).
++    /// 📇️ Registry row of the factor on q for buildings irregular in elevation.
++    pub const ELEVATION_Q_FACTOR: &str = "ndp.en1998.en1.q.elevation-irregularity";
++
++    /// 🏚️ Factor on q for buildings irregular in elevation (EN 1998-1 Table 4.1, unverified); a regular one reads nothing from the registry.
+     pub fn elevation_irregularity_q_factor(elevation_regular: bool) -> f64 {
+-        if elevation_regular { 1.0 } else { 0.8 }
++        if elevation_regular { 1.0 } else { semio_s_plugin_norm_compliance::ndp_common(ELEVATION_Q_FACTOR) }
+     }
+ 
+     /// 📐️ Upper bound on q for systemType×material×ductility (EN 1998-1 Tables 5.1/6.2/7.2/8.1/9.1 + DE-NA).
+diff -ruN a/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-23 01:27:22
++++ b/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-23 01:27:22
+@@ -2259,6 +2259,16 @@
+     assert!((irregular.s_d - expected_irregular).abs() < 1e-9 * expected_irregular);
+ }
+ 
++/// 📇️ Only an irregular elevation cites the registry row of the factor on q, and the q limit never does.
++#[semio_framework_async_macros::async_test]
++async fn the_reduced_behaviour_factor_is_cited_where_it_counts() {
++    let mut doc = En1998Snapshot::compliant_de_office();
++    let cited = |doc: &En1998Snapshot, tail: &str| inferences::check_full_seismic(doc).checks.iter().any(|c| c.id.ends_with(tail) && c.ndps().iter().any(|id| id == part_1::ELEVATION_Q_FACTOR));
++    assert!(!cited(&doc, ".baseShear") && !cited(&doc, ".regularity.claim"));
++    doc.buildings[0].elevation_regular = false;
++    assert!(cited(&doc, ".baseShear") && cited(&doc, ".regularity.claim") && !cited(&doc, ".qLimit"));
++}
++
+ /// 🛡️ The foundation takes 1.4 times the seismic effects of a dissipative building (EN 1998-1 4.4.2.6(8)), at most the elastic response (q = 1), and the plain effects of a low-dissipative one.
+ #[semio_framework_async_macros::async_test]
+ async fn the_foundation_overstrength_follows_the_dissipation_of_the_structure_and_stops_at_the_elastic_response() {

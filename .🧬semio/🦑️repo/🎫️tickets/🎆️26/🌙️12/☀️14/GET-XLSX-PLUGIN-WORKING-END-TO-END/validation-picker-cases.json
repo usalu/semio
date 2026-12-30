@@ -1,0 +1,85 @@
+{
+  "cases": [
+    {
+      "id": "omitted-shows",
+      "showDropDown": null,
+      "formula": "\"Red,Blue\"",
+      "event": "open",
+      "expected": "open",
+      "draftAfter": "previous",
+      "commit": false
+    },
+    {
+      "id": "false-shows",
+      "showDropDown": false,
+      "formula": "\"Red,Blue\"",
+      "event": "open",
+      "expected": "open",
+      "draftAfter": "previous",
+      "commit": false
+    },
+    {
+      "id": "true-hides",
+      "showDropDown": true,
+      "formula": "\"Red,Blue\"",
+      "event": "open",
+      "expected": "hidden",
+      "draftAfter": "previous",
+      "commit": false
+    },
+    {
+      "id": "invalid-flag-unavailable",
+      "showDropDown": "invalid",
+      "formula": "\"Red,Blue\"",
+      "event": "open",
+      "expected": "unavailable",
+      "draftAfter": "previous",
+      "commit": false
+    },
+    {
+      "id": "literal-choice",
+      "showDropDown": false,
+      "formula": "\"Red,Blue\"",
+      "event": "choose-red",
+      "expected": "chosen",
+      "draftAfter": "Red",
+      "commit": true
+    },
+    {
+      "id": "escape-retains-draft",
+      "showDropDown": false,
+      "formula": "\"Red,Blue\"",
+      "event": "escape",
+      "expected": "cancelled",
+      "draftAfter": "previous",
+      "commit": false
+    },
+    {
+      "id": "stale-does-not-submit",
+      "showDropDown": false,
+      "formula": "\"Red,Blue\"",
+      "event": "stale-choose",
+      "expected": "stale",
+      "draftAfter": "previous",
+      "commit": false
+    },
+    {
+      "id": "dynamic-unavailable",
+      "showDropDown": false,
+      "formula": "Options",
+      "event": "open",
+      "expected": "unavailable",
+      "draftAfter": "previous",
+      "commit": false
+    },
+    {
+      "id": "unicode-unavailable",
+      "showDropDown": false,
+      "formula": "\"Grün,Blau\"",
+      "event": "open",
+      "expected": "unavailable",
+      "draftAfter": "previous",
+      "commit": false
+    }
+  ]
+}

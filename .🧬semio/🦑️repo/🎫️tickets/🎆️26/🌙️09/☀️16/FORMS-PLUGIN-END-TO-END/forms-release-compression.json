@@ -1,0 +1,8 @@
+{
+  "profiles": [
+    { "profile": "prototype", "level": null },
+    { "profile": "release", "level": 9 }
+  ],
+  "core": [0, 97, 115, 109, 1, 0, 0, 0],
+  "releaseGzipExtraFlags": 2
+}

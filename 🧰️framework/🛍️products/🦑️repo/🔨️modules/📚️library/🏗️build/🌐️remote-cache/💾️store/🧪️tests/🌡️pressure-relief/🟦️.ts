@@ -6,6 +6,7 @@ import {join} from "node:path";
 import {CasCapRefusalV1} from "../../../../🗄️cas/🚦️guard/🟦️.ts";
 import {Database} from "bun:sqlite";
 import {createCasGuardV1,resetCasGuardsV1} from "../../../../🗄️cas/🚦️guard/🟦️.ts";
+import {CAS_ADMISSION_V1} from "../../../../🗄️cas/⚖️budget/🟦️.ts";
 import {casReserveBytesV1} from "../../../../🗄️cas/🌡️partition/🟦️.ts";
 import vector from "./reserve.json" with {type:"json"};
 import {CAS_POLICY_V1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
@@ -60,6 +61,18 @@ test("a claimed entry stays protected when projected reserve relief has no eligi
  const store=await RemoteCacheStoreV1.open({identity:"protected",directory:directory("store-protected"),host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:20,blobBoundBytes:()=>2**30,retention:{...retention,minimumAgeMilliseconds:0},claimed:()=>true,startupScan:"await"});
  try{const entry=await publishEntryV1(store,"protected",1,0,label=>noiseV1(label,440000));await sleep(100);await store.collect();baseline=stored();pressure=true;const payload=noiseV1("incoming",vector.incoming),put=()=>store.put("main","cas",sha256V1(payload),bodyV1(payload),{mode:"keep",verify:true,declaredLength:payload.length});expect(await put()).toBe("capacity");await sleep(250);expect(await put()).toBe("capacity");expect(existsSync(host.objectPath(entry.hashes[0]!))).toBe(true);}finally{await store.close();}
 });
+
+test("a partition a little under its reserve leaves no room for the blobs of the entries, yet a leased input of a running check is stored by the guard of the host; a result is refused, and further down both are",async()=>{
+ resetCasGuardsV1();const MiB=2**20,root=directory("cas-leased"),policy={...CAS_POLICY_V1,minAgeMs:0,admissionBudgetMs:200},total=926*2**30,reserve=casReserveBytesV1(policy,{totalBytes:total,role:"cache-host"});let under=0;
+ const guard=createCasGuardV1({root,policy,refuseOverCap:true,partition:()=>({partition:"/v",totalBytes:total,freeBytes:reserve-under*MiB,role:"cache-host"}),usage:async()=>48*2**30}),host=createCasStoreV1({root,policy,guard,refuseOverCap:true});
+ const store=await RemoteCacheStoreV1.open({identity:"leased",directory:directory("store-leased"),host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:20,blobBoundBytes:()=>under>0?0:2**30,retention,startupScan:"await"});
+ const put=(label:string,transient:boolean)=>{const bytes=noiseV1(label,CAS_ADMISSION_V1.controlBytes+1);return store.put("main","cas",sha256V1(bytes),bodyV1(bytes),{mode:"keep",verify:true,declaredLength:bytes.length,...transient?{transient:true}:{}});};
+ try{
+  under=20;await store.collect();expect(store.blobBoundBytes,"no room for blobs of entries").toBe(0);
+  expect([await put("result",false),await put("input",true),await put("input-two",true)]).toEqual(["capacity","created","created"]);
+  under=600;await store.collect();expect([await put("result",false),await put("input-three",true)]).toEqual(["capacity","capacity"]);
+ }finally{await store.close();}
+},30000);
 
 test("concurrent refusals retain a larger outstanding relief need",async()=>{
  const events:string[]=[],store=await open(events,0,{left:0}),calls:number[]=[];let release=()=>{},arrived=0,proceed=()=>{};

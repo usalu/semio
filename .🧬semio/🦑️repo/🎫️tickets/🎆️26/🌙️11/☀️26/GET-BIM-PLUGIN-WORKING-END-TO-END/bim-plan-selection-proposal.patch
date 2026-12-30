@@ -1,0 +1,76 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🦀️.rs	
+@@ -296,6 +296,17 @@
+     painted(plan, "selected:", |element| marked.contains(element), |_| true, medium)
+ }
+ 
++fn selection_record(record: DslValue, element: &str, selected: bool) -> DslValue {
++    if !selected {
++        return record;
++    }
++    let DslValue::Object(entries) = record else { return record };
++    DslValue::Object(entries.into_iter().chain([
++        ("selected".to_string(), DslValue::Bool(true)),
++        ("pickId".to_string(), DslValue::String(element.to_string())),
++    ]).collect())
++}
++
+ fn painted(plan: &PlanLinework, prefix: &str, included: impl Fn(&str) -> bool, marked: impl Fn(&str) -> bool, medium: Medium) -> Vec<DslValue> {
+     let mut regions: Vec<&PlanRegion> = plan.regions.iter().filter(|region| included(&region.element)).collect();
+     regions.sort_by_key(|region| style_rank(region.style));
+@@ -304,9 +315,9 @@
+     let id = |own: &str| format!("{prefix}{own}");
+     regions
+         .into_iter()
+-        .map(|region| region_record(&id(&region.id), region, marked(&region.element), medium))
+-        .chain(lines.into_iter().map(|line| polyline_record(&id(&line.id), line, marked(&line.element), medium)))
+-        .chain(plan.texts.iter().filter(|text| included(&text.element)).map(|text| text_record(&id(&text.id), text, marked(&text.element), medium)))
++        .map(|region| selection_record(region_record(&id(&region.id), region, marked(&region.element), medium), &region.element, prefix == "selected:"))
++        .chain(lines.into_iter().map(|line| selection_record(polyline_record(&id(&line.id), line, marked(&line.element), medium), &line.element, prefix == "selected:")))
++        .chain(plan.texts.iter().filter(|text| included(&text.element)).map(|text| selection_record(text_record(&id(&text.id), text, marked(&text.element), medium), &text.element, prefix == "selected:")))
+         .collect()
+ }
+ 
+===================================================================
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️navigation/🟦️.ts	
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️navigation/🟦️.ts	
+@@ -96,7 +96,7 @@
+   for (const layer of layers) {
+     const meta = layer as { readonly selectionIds?: readonly string[]; readonly gumball?: { readonly selectionIds?: readonly string[] } };
+     if (layer.role === "meta") for (const id of [...(meta.selectionIds ?? []), ...(meta.gumball?.selectionIds ?? [])]) ids.add(id);
+-    else if (layer.selected && layer.id) ids.add(layer.id);
++    else if (layer.selected && (layer.pickId ?? layer.id)) ids.add((layer.pickId ?? layer.id)!);
+   }
+   return ids;
+ }
+@@ -119,7 +119,8 @@
+ export function canvasContentBoundsV1(layers: readonly CanvasLayerRecord[], ids?: ReadonlySet<string>): readonly [number, number, number, number] | null {
+   let bounds: [number, number, number, number] | null = null;
+   for (const layer of layers) {
+-    if (layer.role === "meta" || layer.viewportAnchored || (ids && !(layer.id && ids.has(layer.id)))) continue;
++    const target = layer.pickId ?? layer.id;
++    if (layer.role === "meta" || layer.viewportAnchored || (ids && !(target && ids.has(target)))) continue;
+     for (const [x, y] of layerPoints(layer)) {
+       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+       bounds = bounds ? [Math.min(bounds[0], x), Math.min(bounds[1], y), Math.max(bounds[2], x), Math.max(bounds[3], y)] : [x, y, x, y];
+===================================================================
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🖌️render/🗺️plan/🧪️tests/🔬️unit/🦀️.rs	
+@@ -108,6 +108,16 @@
+ }
+ 
+ #[test]
++fn selected_overlay_records_name_the_element_for_navigation() {
++    let plan = demo_plan("st-ground");
++    let element = plan.regions.iter().find(|region| region.kind == PlanKind::WallCut).map(|region| region.element.clone()).expect("cut wall");
++    let selected = semio_s_artifact_bim_model_plan_linework::render::plan::highlight(&plan, &[element.clone()], Medium::Screen);
++    assert!(!selected.is_empty());
++    assert!(selected.iter().all(|row| row.get("selected") == Some(&DslValue::Bool(true)) && row.get("pickId").and_then(DslValue::as_str) == Some(element.as_str())));
++    assert!(layers(&plan, &[], Medium::Screen).iter().all(|row| row.get("selected").is_none() && row.get("pickId").is_none()));
++}
++
++#[test]
+ fn the_framing_revision_depends_on_the_storey() {
+     assert_ne!(framing_revision("st-ground"), framing_revision("st-first"));
+     assert_eq!(framing_revision("st-ground"), framing_revision("st-ground"));

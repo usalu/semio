@@ -1,0 +1,685 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "normal",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 3,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "sink",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "ack",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 3,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "release",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "release",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "loan",
+          "offset": 3,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "sink",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 3,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "release",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "final",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "publish",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "success",
+      "offset": 5
+    },
+    {
+      "name": "empty",
+      "events": [
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "publish",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "success",
+      "offset": 0
+    },
+    {
+      "name": "cancel before read",
+      "events": [
+        {
+          "kind": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "settle",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "final",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "cancelled",
+      "offset": 0
+    },
+    {
+      "name": "cancel borrowed",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 3,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "ack",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 3,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "release",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "release",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "settle",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "cancelled",
+      "offset": 3
+    },
+    {
+      "name": "last owner borrowed",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 3,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "owner-drop",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 3,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "release",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "settle",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "cancelled",
+      "offset": 3
+    },
+    {
+      "name": "nonlast owner release",
+      "events": [
+        {
+          "kind": "owner-add",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "owner-drop",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "publish",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "success",
+      "offset": 0
+    },
+    {
+      "name": "denied remains pending",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "ack",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "release",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "denied",
+          "op": "final",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "pending",
+      "offset": 0
+    },
+    {
+      "name": "stale identity",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 2,
+          "identity": "other"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "premature ack",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "wrong ack size",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "sink",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 1,
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "duplicate ack",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "sink",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 2
+    },
+    {
+      "name": "loan above bound",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 5,
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "gap",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 1,
+          "size": 2,
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "early close borrowed",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "false terminal receipt",
+      "events": [
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": false,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "publish after cancel",
+      "events": [
+        {
+          "kind": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "settle",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "publish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "last owner does not free loan",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "owner-drop",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "settle",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "finish before release",
+      "events": [
+        {
+          "kind": "loan",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "ack",
+          "offset": 0,
+          "size": 2,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "settle",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 2
+    },
+    {
+      "name": "finish before cancel settlement",
+      "events": [
+        {
+          "kind": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "closed": true,
+          "acknowledged": true,
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "missing final receipt",
+      "events": [
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "publish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "cancel after final before publish",
+      "events": [
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "identity": "job:operation:generation",
+          "closed": true,
+          "acknowledged": true
+        },
+        {
+          "kind": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "settle",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "finish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "cancelled",
+      "offset": 0
+    },
+    {
+      "name": "late sink rejected",
+      "events": [
+        {
+          "kind": "loan",
+          "identity": "job:operation:generation",
+          "offset": 0,
+          "size": 2
+        },
+        {
+          "kind": "cancel",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "sink",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "missing identity rejected",
+      "events": [
+        {
+          "kind": "eof",
+          "identity": null
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    },
+    {
+      "name": "owner loss fences completed result",
+      "events": [
+        {
+          "kind": "eof",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "final",
+          "identity": "job:operation:generation",
+          "closed": true,
+          "acknowledged": true
+        },
+        {
+          "kind": "owner-drop",
+          "identity": "job:operation:generation"
+        },
+        {
+          "kind": "publish",
+          "identity": "job:operation:generation"
+        }
+      ],
+      "expected": "invalid",
+      "offset": 0
+    }
+  ]
+}

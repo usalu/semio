@@ -1,0 +1,5 @@
+# Layout preflight frame ownership
+
+Preflight now borrows authored frames from the model's page resolution and reads the effective bounds and visibility through that projection. The card job receives the same effective bounds used by the rest of the report. Parent override precedence, visible placement order, and report navigation retain their existing policy.
+
+The neutral `borrowed-placements.json` fixture includes an inherited frame, an override that enables and resizes its frame, an override that hides its frame, and a local frame. The `layout-borrowed-placements.mjs` witness compiles the authored traversal over instrumented frame owners and independently computes effective geometry with SQLite. The prior traversal copied 524,288 bytes of frame payloads in run `20261228T084514735Z-88135-2fx8p4`. The updated traversal copied zero bytes in run `20261228T084541598Z-89134-fkt3gg` and returned the same visible geometry. The mounted panel test exercises the same fixture against the actual layout model and checks out-of-bounds notices. The mounted panel suite remains pending.

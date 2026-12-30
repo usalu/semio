@@ -1,0 +1,5 @@
+# XLSX Find source recovery
+
+Forms source-admission 20261227T091401410Z-27811-vbjf7d found the missing editor Find module. Signed g1-m11 provided a complete seven-file production cut (20261227T091521701Z-30905-t6689i); g1-m20 had an older two-module cut, while m02/server/m17/m14 did not have the newer complete cut (20261227T091443424Z-29596-aoamxm, 20261227T091548546Z-32153-4arkoc). The live editor registers the m11 CellNavigationFactory, command parsers and view engagement, rather than the older cut. The importer differs in other source, so this is a compatible authored cut, not an identical importer claim.
+
+Restored exact SHA-verified m11 files with exclusive creates, children first and parent last (20261227T091717286Z-35322-3lzhgk). Tree-sitter parsed all seven, and the six explicit production children exist (20261227T091731426Z-35781-mgto05). The separate cfg(test) child is absent; Rust type-checking, native execution and full release source closure remain pending. No Cargo build was started.

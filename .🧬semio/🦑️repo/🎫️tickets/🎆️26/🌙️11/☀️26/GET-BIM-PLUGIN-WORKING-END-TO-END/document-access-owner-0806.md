@@ -1,0 +1,5 @@
+# Document access owner
+
+The live BIM entry imported a missing extracted `DOCUMENT_ACCESS_PORT_V1` module. Authorized g1-m02, g1-m11 and g1-m20 lacked that leaf; g1-m11 retained its previous inlined implementation. The new owner extracts that same policy-backed implementation: it parses the declared directory access policy and delegates document-write permission to `directoryAccessPermits`. Its package re-export supplies the already-declared `@semio-tech/framework-os-dev/host-ports/document-access` path. The current renderer contract has the same single method.
+
+The existing opening suite initially failed on the missing module in `20261228T080519656Z-2905-jily2x`, then passed all seven tests and 63 assertions in `20261228T080604046Z-5151-0ilw1g`, including the independent hub role-law comparison. The actual live BIM entry link passed for 2,428 modules with no problems in `20261228T080613435Z-5604-of1u1u`. Direct Bun execution of the broader host-ports suite fails on Vite's `?worker&url` import, which Bun does not transform in that route; the BIM linker result is separate evidence.

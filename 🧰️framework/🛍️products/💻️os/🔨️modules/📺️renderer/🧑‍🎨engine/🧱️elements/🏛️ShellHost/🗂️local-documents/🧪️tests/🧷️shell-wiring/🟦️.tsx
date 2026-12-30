@@ -56,7 +56,7 @@ describe("the shell's document actions", () => {
     expect(notices).toEqual(["shell.documentTransfer.document-saved"]);
     expect(written).toEqual([new TextDecoder().decode(encodeDocumentArchiveBytes(archive))]);
     expect(catalog.current.documents.map((entry) => entry.name)).toEqual([""]);
-    expect(currentDocumentNameV1(catalog.current.documents, start.documentId, "Unbenannt")).toBe("Unbenannt");
+    expect(currentDocumentNameV1(catalog.current.documents, start.documentId, "Unbenannt", true)).toBe("Unbenannt");
   });
 
   it("renames a kept document", async () => {
@@ -69,7 +69,7 @@ describe("the shell's document actions", () => {
 
 describe("the name of the open document", () => {
   for (const row of fixture.names) {
-    it(row.name, () => expect(currentDocumentNameV1(row.kept.map(([documentId, name]) => ({ documentId: documentId!, name: name! })), row.current, row.untitled)).toBe(row.shown));
+    it(row.name, () => expect(currentDocumentNameV1(row.kept.map(([documentId, name]) => ({ documentId: documentId!, name: name! })), row.current, row.untitled, row.canKeepUnlisted)).toBe(row.shown));
   }
 });
 

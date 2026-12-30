@@ -1,0 +1,102 @@
+[
+  {
+    "name": "exact",
+    "mode": "ok",
+    "valid": true
+  },
+  {
+    "name": "failed batch",
+    "mode": "batchFailed",
+    "valid": false
+  },
+  {
+    "name": "superseded stage command",
+    "mode": "wrongCommand",
+    "valid": false
+  },
+  {
+    "name": "missing marker",
+    "mode": "noMarker",
+    "valid": false
+  },
+  {
+    "name": "duplicate marker",
+    "mode": "duplicateMarker",
+    "valid": false
+  },
+  {
+    "name": "wrong core id",
+    "mode": "wrongCore",
+    "valid": false
+  },
+  {
+    "name": "wrong original id",
+    "mode": "wrongO1",
+    "valid": false
+  },
+  {
+    "name": "unpublished",
+    "mode": "unpublished",
+    "valid": false
+  },
+  {
+    "name": "wrong landed bytes",
+    "mode": "wrongEntry",
+    "valid": false
+  },
+  {
+    "name": "missing after",
+    "mode": "postDrift",
+    "valid": false
+  },
+  {
+    "name": "descriptor drift",
+    "mode": "descriptorDrift",
+    "valid": false
+  },
+  {
+    "name": "stage drift",
+    "mode": "stageDrift",
+    "valid": false
+  },
+  {
+    "name": "failed core baseline",
+    "mode": "coreFailed",
+    "valid": false
+  },
+  {
+    "name": "bad order",
+    "mode": "wrongOrder",
+    "valid": false
+  },
+  {
+    "name": "rollback not recorded",
+    "mode": "notDurable",
+    "valid": false
+  },
+  {
+    "name": "same descriptor",
+    "mode": "sameDescriptor",
+    "valid": true
+  },
+  {
+    "name": "untouched row drift",
+    "mode": "untouchedDrift",
+    "valid": false
+  },
+  {
+    "name": "source changed",
+    "mode": "stageDriftEnd",
+    "valid": false
+  },
+  {
+    "name": "split core after digest",
+    "mode": "coreSplit",
+    "valid": false
+  },
+  {
+    "name": "core baseline changed",
+    "mode": "coreDrift",
+    "valid": false
+  }
+]

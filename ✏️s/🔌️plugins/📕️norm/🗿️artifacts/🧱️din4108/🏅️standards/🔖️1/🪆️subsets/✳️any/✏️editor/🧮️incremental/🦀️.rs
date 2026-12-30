@@ -26,7 +26,7 @@ impl UnitSource for Din4108Family {
 impl semio_s_plugin_norm_compliance::IncrementalNormFamily for Din4108Family {}
 
 impl semio_s_plugin_norm_compliance::NormReportFamily for Din4108Family {
-    const REPORT_INFERENCE_ID: &'static str = "s.norm.din4108.report";
+    const REPORT_INFERENCE_ID: &'static str = "s.norm-energy.din4108.report";
 }
 
 #[cfg(test)]

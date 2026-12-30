@@ -11,7 +11,8 @@ pub fn diff(payload: &super::DeleteConstantSchedule, base: &EnergyModelSnapshot)
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Constant schedule {} does not exist.", payload.id.0), [payload.id.0.to_string()]);
     };
     let _ = existing;
-    if base.model.people.iter().any(|row| row.schedule_id == payload.id || row.activity_schedule_id == payload.id)
+    if base.model.air_system_designs.iter().any(|row| row.availability_schedule_id == payload.id)
+        || base.model.people.iter().any(|row| row.schedule_id == payload.id || row.activity_schedule_id == payload.id)
         || base.model.lighting.iter().any(|row| row.schedule_id == payload.id)
         || base.model.equipment.iter().any(|row| row.schedule_id == payload.id)
         || base.model.infiltrations.iter().any(|row| row.schedule_id == payload.id)

@@ -475,6 +475,7 @@ export type UiTranslationSchema = {
       readonly backToWorkflow: UiLabelValue;
       readonly execute: UiLabelValue;
       readonly reset: UiLabelValue;
+      readonly checkFields: UiLabelValue;
       readonly windowOptions: UiLabelValue;
       readonly focus: UiLabelValue;
       readonly unfocus: UiLabelValue;
@@ -581,6 +582,9 @@ export type UiTranslationSchema = {
       readonly canvas2d: UiLabelValue;
       readonly emptyDrawing: UiLabelValue;
       readonly textInputKept: UiLabelValue;
+      readonly textInputTooLong: UiLabelValue;
+      readonly textInputLate: UiLabelValue;
+      readonly textInputDiscard: UiLabelValue;
       readonly textInputRetry: UiLabelValue;
       readonly textInputCopy: UiLabelValue;
       readonly gestureBar: UiLabelValue;

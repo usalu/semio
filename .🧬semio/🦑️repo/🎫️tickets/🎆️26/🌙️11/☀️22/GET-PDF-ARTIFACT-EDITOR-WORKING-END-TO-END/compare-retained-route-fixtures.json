@@ -1,0 +1,51 @@
+[
+  {
+    "tool": "compare-document",
+    "action": "compare-document",
+    "payload": "picked data",
+    "route": "compare",
+    "accepted": "picked data"
+  },
+  {
+    "tool": "compare-document",
+    "action": "export-document",
+    "payload": "stray data",
+    "route": "compare",
+    "accepted": null
+  },
+  {
+    "tool": "compare-document",
+    "action": null,
+    "payload": "stray data",
+    "route": "compare",
+    "accepted": null
+  },
+  {
+    "tool": "compare-pick",
+    "action": "compare-pick",
+    "payload": "picker data",
+    "route": "generic",
+    "accepted": null
+  },
+  {
+    "tool": "replace-match",
+    "action": "replace-match",
+    "payload": "old",
+    "route": "checked",
+    "accepted": null
+  },
+  {
+    "tool": "replace-all",
+    "action": "replace-all",
+    "payload": "old",
+    "route": "checked",
+    "accepted": null
+  },
+  {
+    "tool": "export-document",
+    "action": "export-document",
+    "payload": "export",
+    "route": "generic",
+    "accepted": null
+  }
+]

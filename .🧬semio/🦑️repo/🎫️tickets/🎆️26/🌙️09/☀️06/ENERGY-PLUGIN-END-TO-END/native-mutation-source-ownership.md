@@ -1,0 +1,5 @@
+# Native mutation source ownership
+
+Moved the native host-plane, candidate-host, compound-geometry validation and adjacency pipelines from the native base to the existing native lifecycle owner. Updated the schema derive output, direct compound-geometry consumer, boundary law paths, lifecycle dependencies and model workspace lock. The original host-plane, compound and adjacency behavior and schemas remain unchanged.
+
+The four production modules previously totaled 44,320 bytes (before cross-crate import changes), reducing the previously observed 296,615-byte native base below its 262,144-byte budget by arithmetic. The lifecycle owner remains below the byte ceiling by a preliminary file-size estimate. Exact source admission, native compilation, and production Mount verification remain outstanding: `repo show project` refused the missing local Rust graph partition; a `repo exec` invocation of the existing source-admission preflight did not return and was cancelled. A blocker report was attempted but the blocker event log reported corruption. No native build was started.

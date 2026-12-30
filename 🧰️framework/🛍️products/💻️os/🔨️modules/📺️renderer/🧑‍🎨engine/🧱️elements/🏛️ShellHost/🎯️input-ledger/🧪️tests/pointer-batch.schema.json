@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "maxBatch",
+          "overflow",
+          "samples",
+          "batches"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "maxBatch": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "overflow": {
+            "enum": [
+              "split",
+              "newest"
+            ]
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

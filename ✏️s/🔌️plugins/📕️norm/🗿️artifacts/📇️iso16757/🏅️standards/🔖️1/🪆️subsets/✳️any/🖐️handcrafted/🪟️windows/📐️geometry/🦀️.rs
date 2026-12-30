@@ -1,15 +1,15 @@
 //! 📐️ ISO 16757 product geometry: the geometry object of the selected product (ISO 16757-2) as the model carries it, the detailed and the symbolic elevation with ports and spaces, then in words and rows the representations with extent and volume, the construction tree with its translations and rotations, the placed primitives with their dimensions, the placement in the world, spaces and surfaces, connection points, parameter bindings and the geometry checks as glyph and word; a text alternative states it all and a table twin lists every row. Lengths are metres, angles degrees, volumes cubic metres. The editor adds the primitive dimensions of the body as number inputs.
 
 use super::super::projection;
-use super::super::{Context, GEOMETRY};
+use super::super::{info_row, Context, GEOMETRY};
 use semio_plugin::{BuiltNode, UiAssemblyResult};
-use semio_s_artifact_norm_iso16757_model::part_2::solid::{self, Shape};
-use semio_s_artifact_norm_iso16757_model::part_2::{BooleanOperator, BoundingBox, GeometryNode, GeometryObject, SpaceKind};
+use semio_s_artifact_norm_iso16757_model::part_2::solid::{self, Shape, SolidError, MAX_SHAPE_DEPTH};
+use semio_s_artifact_norm_iso16757_model::part_2::{bound_dimensions, BooleanOperator, BoundingBox, GeometryNode, GeometryObject, SpaceKind};
 use semio_s_artifact_norm_iso16757_scene::diagrams::preview;
-use semio_s_artifact_norm_iso16757_scene::Layout;
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, number_input_row, number_text, status_word, Panel};
+use semio_s_artifact_norm_iso16757_scene::{words, Layout};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{number_input_row, number_text, status_word, Panel};
 use semio_s_plugin_norm_app_surface::{chrome, render_diagrams, render_text, DiagramsWindowSpec};
-use semio_s_plugin_norm_compliance::CheckStatus;
+use semio_s_plugin_norm_compliance::{just_over_percent, CheckStatus};
 use semio_s_plugin_norm_structural_scene::projection_kit::placements_of;
 use semio_s_plugin_norm_structural_scene::Diagram2d;
 use semio_ui_locale::Locale;
@@ -62,13 +62,8 @@ fn bounds_text(bounds: BoundingBox, locale: Locale) -> String {
 
 /// 🏷️ The name of a space classification (ISO 16757-2 §5.3).
 fn space_word(kind: SpaceKind, locale: Locale) -> String {
-    match kind {
-        SpaceKind::Overall => chrome("Overall space", "Gesamtraum", locale),
-        SpaceKind::Operation => chrome("Operation space", "Bedienraum", locale),
-        SpaceKind::Access => chrome("Access space", "Zugangsraum", locale),
-        SpaceKind::PlacementTransportation => chrome("Placement and transport space", "Aufstell- und Transportraum", locale),
-        SpaceKind::Installation => chrome("Installation space", "Einbauraum", locale),
-    }
+    let (en, de) = words::space(kind);
+    chrome(en, de, locale)
 }
 
 /// ➕️ The name of a Boolean operator.
@@ -80,10 +75,23 @@ fn operator_word(operator: BooleanOperator, locale: Locale) -> String {
     }
 }
 
+/// 🚧️ The placed primitives this window lists for one body.
+const MAX_LISTED: usize = 200;
+
+/// 🚫️ What stands in place of a value the shape has not: the cause.
+fn refusal(error: SolidError, locale: Locale) -> String {
+    let (en, de) = error.words();
+    chrome(&en, &de, locale)
+}
+
 /// 🌳️ The nodes of a construction tree, one line each, nested nodes marked by their depth.
 fn outline(node: &GeometryNode, scope: &str, depth: usize, locale: Locale, out: &mut Vec<Fact>) {
     let pad = "· ".repeat(depth);
     let n = |value: f64| number_text(value, locale);
+    if depth >= MAX_SHAPE_DEPTH {
+        out.push(fact("tree", format!("{scope} {pad}"), chrome("deeper levels are not shown", "tiefere Ebenen werden nicht gezeigt", locale)));
+        return;
+    }
     match node {
         GeometryNode::Primitive { kind, parameters } => out.push(fact("tree", format!("{scope} {pad}{}: {}", chrome("Body primitive", "Grundkörper", locale), projection::shape_word(kind, locale)), format!("{} m", parameters.iter().map(|(name, value)| format!("{} {}", projection::dimension_word(&name.to_string(), locale), n(*value))).collect::<Vec<_>>().join(" · ")))),
         GeometryNode::Transform { translation, rotation_deg, child } => {
@@ -98,8 +106,19 @@ fn outline(node: &GeometryNode, scope: &str, depth: usize, locale: Locale, out: 
     }
 }
 
-/// 🔬️ The representations the object carries: count, extent and volume of the detailed body and of the symbolic one, the construction tree of each and the units.
-fn representations(context: &Context<'_, '_>, object: &GeometryObject, out: &mut Vec<Fact>) {
+/// 🧊️ The volume the report found for the detailed body of the object; the report computes it once per document, so a repaint costs nothing.
+fn reported_volume(context: &Context<'_, '_>, id: &str) -> String {
+    let row = format!("iso16757.2.7.1.volume.{id}");
+    context
+        .report
+        .checks
+        .iter()
+        .find(|check| check.id == row && check.status != CheckStatus::UnverifiedBasis)
+        .map_or_else(|| chrome("not calculated, see the checks", "nicht berechnet, siehe Nachweise", context.locale), |check| format!("{} m³", number_text(check.computed.value, context.locale)))
+}
+
+/// 🔬️ The representations the object carries: count and extent of the detailed body and of the symbolic one, the volume of the detailed body, the construction tree of each and the units.
+fn representations(context: &Context<'_, '_>, id: &str, object: &GeometryObject, out: &mut Vec<Fact>) {
     let locale = context.locale;
     let catalogue = &context.document.geometry;
     let n = |value: f64| number_text(value, locale);
@@ -109,10 +128,10 @@ fn representations(context: &Context<'_, '_>, object: &GeometryObject, out: &mut
             out.push(fact("representations", chrome(en, de, locale), chrome("not defined", "nicht definiert", locale)));
             continue;
         };
-        let count = solid::placed_primitives(node, catalogue).map_or(0, |found| found.len());
-        let extent = solid::bounding_box(node, catalogue).map_or_else(|_| "–".to_owned(), |b| format!("{} × {} × {} m", n(b.max[0] - b.min[0]), n(b.max[1] - b.min[1]), n(b.max[2] - b.min[2])));
-        let volume = solid::solid_volume(node, catalogue).map_or_else(|_| "–".to_owned(), |v| format!("{} m³", n(v.volume_m3)));
-        out.push(fact("representations", chrome(en, de, locale), format!("{count} {} · {} {extent} · {} {volume}", chrome("body primitives", "Grundkörper", locale), chrome("extent", "Ausdehnung", locale), chrome("volume", "Volumen", locale))));
+        let count = solid::placed_primitives(node, catalogue).map_or_else(|_| "–".to_owned(), |found| projection::in_language(words::primitives(found.len()), locale));
+        let extent = solid::bounding_box(node, catalogue).map_or_else(|error| refusal(error, locale), |b| format!("{} × {} × {} m", n(b.max[0] - b.min[0]), n(b.max[1] - b.min[1]), n(b.max[2] - b.min[2])));
+        let volume = if scope_en == "Detailed" { format!(" · {} {}", chrome("volume", "Volumen", locale), reported_volume(context, id)) } else { String::new() };
+        out.push(fact("representations", chrome(en, de, locale), format!("{count} · {} {extent}{volume}", chrome("extent", "Ausdehnung", locale))));
         outline(node, &chrome(scope_en, scope_de, locale), 0, locale, out);
     }
 }
@@ -122,9 +141,16 @@ fn placement(context: &Context<'_, '_>, id: &str, object: &GeometryObject, out: 
     let locale = context.locale;
     let catalogue = &context.document.geometry;
     let n = |value: f64| number_text(value, locale);
-    let found = object.shape.as_ref().and_then(|node| solid::placed_primitives(node, catalogue).ok()).unwrap_or_default();
-    for (index, leaf) in found.iter().enumerate() {
+    let body = object.shape.as_ref().map(|node| solid::placed_primitives(node, catalogue));
+    if let Some(Err(cause)) = body {
+        out.push(fact("primitives", chrome("Not listed", "Nicht aufgeführt", locale), refusal(cause, locale)));
+    }
+    let found = body.and_then(Result::ok).unwrap_or_default();
+    for (index, leaf) in found.iter().take(MAX_LISTED).enumerate() {
         out.push(fact("primitives", format!("{} {} ({})", chrome("Body primitive", "Grundkörper", locale), index + 1, projection::shape_word(leaf.shape.kind(), locale)), format!("{} · {} {} m", size_text(leaf.shape, locale), chrome("origin", "Ursprung", locale), triple(leaf.origin, locale))));
+    }
+    if found.len() > MAX_LISTED {
+        out.push(fact("primitives", chrome("Not listed", "Nicht aufgeführt", locale), projection::counted(found.len() - MAX_LISTED, ("further body primitive", "weiterer Grundkörper"), ("further body primitives", "weitere Grundkörper"), locale)));
     }
     let placements = placements_of(context.document);
     let pose = Layout::of(context.document, &placements).pose(id).map_or_else(|| "–".to_owned(), |pose| format!("{} m", triple([pose.origin.x, pose.origin.y, pose.origin.z], locale)));
@@ -144,6 +170,9 @@ fn parts(context: &Context<'_, '_>, id: &str, object: &GeometryObject, out: &mut
     out.extend(object.surfaces.iter().map(|surface| fact("spaces", format!("{} {} · {}", chrome("Surface", "Fläche", locale), surface.id, surface.purpose), bounds_text(surface.bounds, locale))));
     out.extend(projection::port_rows(context.document, id).into_iter().map(|port| fact("ports", format!("{} · {} ({})", port.id, projection::medium_word(&port.medium, locale), projection::port_type_word(&port.port_type, locale)), format!("{} {} m · {} {}", chrome("at", "bei", locale), triple(port.position, locale), chrome("facing", "gerichtet", locale), projection::facing(port.direction)))));
     out.extend(object.parameter_bindings.iter().map(|(parameter, binding)| fact("bindings", parameter.to_string(), binding.to_string())));
+    let users = bound_dimensions::geometry_users(context.document);
+    let differences = bound_dimensions::bound_differences(context.document, id, object, users.get(id).map_or(&[][..], Vec::as_slice));
+    out.extend(bound_dimensions::difference_note(&differences).map(|note| fact("bindings", chrome("Difference", "Abweichung", locale), projection::in_language(note, locale))));
 }
 
 /// 🚦️ The checks that name the object `id` or one of its parts.
@@ -152,13 +181,23 @@ fn own<'r>(context: &'r Context<'_, '_>, id: &str) -> impl Iterator<Item = &'r s
     context.report.checks.iter().filter(move |check| check.subject.path.strip_prefix(&base).is_some_and(|rest| rest.is_empty() || rest.starts_with(['.', '['])))
 }
 
+/// 📶️ The percentage of a utilisation; one just above its limit never reads 100 %.
+fn percent(utilization: f64, locale: Locale) -> String {
+    let number = match (just_over_percent(utilization), locale) {
+        (Some(over), Locale::De) => over.replace('.', ","),
+        (Some(over), _) => over,
+        (None, _) => number_text(utilization * 100.0, locale),
+    };
+    format!("{number} %")
+}
+
 /// 🚦️ The checks of the object with the result and supporting explanation.
 fn verdicts(context: &Context<'_, '_>, id: &str) -> Vec<Fact> {
     let locale = context.locale;
     own(context, id).map(|check| {
         let explanation = check.explanation.resolve(&locale);
         let value = if check.limit.value > 0.0 {
-            format!("{} % · {explanation}", number_text(check.utilization * 100.0, locale))
+            format!("{} · {explanation}", percent(check.utilization, locale))
         } else {
             explanation.to_string()
         };
@@ -166,12 +205,22 @@ fn verdicts(context: &Context<'_, '_>, id: &str) -> Vec<Fact> {
     }).collect()
 }
 
+/// 🚦️ How many checks of the object have each status that occurs, the most severe first.
+fn tally(statuses: impl Iterator<Item = CheckStatus>) -> Vec<(CheckStatus, usize)> {
+    let mut counts = std::collections::BTreeMap::new();
+    for status in statuses {
+        counts.entry(std::cmp::Reverse(status.severity())).or_insert((status, 0)).1 += 1;
+    }
+    counts.into_values().collect()
+}
+
 /// 🗣️ The text alternative: the representations, the counts of the parts and the verdict of the checks as glyph and word.
 fn sentence(context: &Context<'_, '_>, id: &str, object: &GeometryObject, facts: &[Fact]) -> String {
     let locale = context.locale;
     let reps = facts.iter().filter(|line| line.section == "representations").skip(1).map(|line| format!("{}: {}", line.label, line.value)).collect::<Vec<_>>().join(". ");
-    let verdict = [CheckStatus::Pass, CheckStatus::Warning, CheckStatus::Fail, CheckStatus::UnverifiedBasis].map(|status| format!("{} {}", own(context, id).filter(|check| check.status == status).count(), status_word(status, locale))).join(", ");
-    format!("{id}. {reps}. {} {} · {} {} · {} {}. {verdict}.", object.spaces.len(), chrome("spaces", "Räume", locale), object.surfaces.len(), chrome("surfaces", "Flächen", locale), object.ports.len(), chrome("connection points", "Anschlusspunkte", locale))
+    let verdict = tally(own(context, id).map(|check| check.status)).into_iter().map(|(status, count)| format!("{count} {}", status_word(status, locale))).collect::<Vec<_>>().join(", ");
+    let verdict = if verdict.is_empty() { chrome("No checks yet", "Noch keine Nachweise", locale) } else { verdict };
+    format!("{id}. {reps}. {} · {} · {}. {verdict}.", projection::in_language(words::spaces(object.spaces.len()), locale), projection::counted(object.surfaces.len(), ("surface", "Fläche"), ("surfaces", "Flächen"), locale), projection::counted(object.ports.len(), ("connection point", "Anschlusspunkt"), ("connection points", "Anschlusspunkte"), locale))
 }
 
 fn geometry_input_rows(context: &Context<'_, '_>, id: &str, ns: &str, field: &str, node: Option<&GeometryNode>) -> UiAssemblyResult<Vec<BuiltNode>> {
@@ -210,7 +259,7 @@ fn geometry_input_rows(context: &Context<'_, '_>, id: &str, ns: &str, field: &st
 pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
     let focus = projection::focus_from_picks(context.document, context.picked);
-    let Some(geometry) = focus.product.as_deref().and_then(|product| projection::geometry_of(context.document, product)) else {
+    let Some(geometry) = focus.geometry else {
         return render_text(chrome("The selected product has no geometry object.", "Das gewählte Produkt hat kein Geometrieobjekt.", locale));
     };
     let Some(object) = context.document.geometry.objects.get(geometry.as_str()) else {
@@ -219,7 +268,7 @@ pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let body_key = context.surface.body_key(GEOMETRY);
     let drawing = render_diagrams(&body_key, &previews(context, &geometry), &DiagramsWindowSpec::default(), context.windows, locale)?;
     let mut facts = Vec::new();
-    representations(context, object, &mut facts);
+    representations(context, &geometry, object, &mut facts);
     placement(context, &geometry, object, &mut facts);
     parts(context, &geometry, object, &mut facts);
     facts.extend(verdicts(context, &geometry));
@@ -246,4 +295,23 @@ pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let all: Vec<(usize, &Fact)> = facts.iter().enumerate().collect();
     let table = panel.windowed(&format!("{body_key}.table"), &chrome("Table of the geometry", "Tabelle der Geometrie", locale), false, &all, &chrome("No rows.", "Keine Zeilen.", locale), |(index, line)| info_row(&format!("{body_key}.table.{index}"), &format!("{} · {}", line.label, line.value), None))?.build()?;
     semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![drawing, table])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_utilisation_just_above_its_limit_never_reads_as_100_percent() {
+        assert_eq!([1.0, 1.0000001, 1.004, 1.3333, 0.5].map(|ratio| percent(ratio, Locale::De)), ["100 %", "100,1 %", "100,4 %", "133,33 %", "50 %"]);
+        assert_eq!(percent(1.0000001, Locale::En), "100.1 %");
+    }
+
+    #[test]
+    fn every_status_that_occurs_is_counted_once_and_the_most_severe_leads() {
+        use CheckStatus::{Fail, Info, NotApplicable, Pass, UnverifiedBasis, Warning};
+        assert!(tally(std::iter::empty()).is_empty());
+        assert_eq!(tally([Pass, Info, Pass, Fail].into_iter()), [(Fail, 1), (Pass, 2), (Info, 1)]);
+        assert_eq!(tally([NotApplicable, Info, Pass, UnverifiedBasis, Warning, Fail].into_iter()).into_iter().map(|(status, _)| status).collect::<Vec<_>>(), [Fail, Warning, UnverifiedBasis, Pass, Info, NotApplicable]);
+    }
 }

@@ -1,0 +1,5 @@
+# Spatial mesh orientation volume
+
+Spatial model preparation formerly recomputed the identical unrotated enclosed volume for every allowed orientation of a mesh. A quarter-turn tetrahedron therefore traversed the triangle list 24 times for volume alone, in addition to the geometry work needed for each orientation. The first orientation now computes the volume once and subsequent orientations reuse the exact same floating-point value. An empty orientation list still performs no volume pass, and reuse from an earlier model performs none.
+
+A language-neutral tetrahedron fixture is checked independently by SQLite using its determinant volume. A native solid-engine test verifies the exact 24 orientation volumes and counts the volume passes: 24 before the change, one after; it also checks reuse and an empty orientation list. The actual spatial engine Fill driver passed its mesh fit, retained drag/pin, stale replacement, reservation and prior checkpoint fingerprint checks. Model preparation's per-item work and other mesh/bounds passes remain synchronous; this change does not claim bounded mesh processing or host retirement.

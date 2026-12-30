@@ -1,0 +1,54 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🩺️status/🦀️.rs
+@@ -2,6 +2,8 @@
+ 
+ #[path = "🪪️identity/🦀️.rs"]
+ mod identity;
++#[path = "../🛑️stop/🦀️.rs"]
++pub(super) mod stop;
+ 
+ use super::transport::{self, Interrupt};
+ use semio_framework_agent_sessions as session_store;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🦀️.rs
+@@ -4,6 +4,7 @@
+ mod status;
+ 
+ pub use status::try_run as run_status;
++pub use status::stop::try_run as run_stop;
+ 
+ #[cfg(unix)]
+ #[path = "🐚️unix/🦀️.rs"]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,9 @@
+ semio-framework-repo-metrics = { path = "../../../../../../📊️metrics/📦️packages/🦀️rust" }
+ semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-process-owned-child = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
++semio-framework-repo-resident-drain = { path = "../../../🛡️drain/📦️packages/🦀️rust" }
+ semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
+ semio-framework-repo-run-record = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
+@@ -2675,7 +2675,7 @@
+       "name": "service",
+       "effect": "command",
+       "kernel": "utility",
+-      "nativeHandlers": ["resident::run_status"],
++      "nativeHandlers": ["resident::run_status", "resident::run_stop"],
+       "requires": "none",
+       "synopsis": "service host start|status|stop|run",
+       "summary": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -50,6 +50,7 @@
+ semio-framework-repo-cli-leases-command = { path = "../../../📚️library/🏗️build/🔒️leases/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-serve-command = { path = "../../../📚️library/🏗️build/🛰️serve/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-resident-client = { path = "../../../📚️library/🏗️build/🏡️resident/🚪️client/📦️packages/🦀️rust" }
++semio-framework-repo-resident-drain = { path = "../../../📚️library/🏗️build/🏡️resident/🛡️drain/📦️packages/🦀️rust" }
+ semio-framework-checkout-snapshot-lease = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/📦️packages/🦀️rust" }
+ semio-framework-repo-js-regex = { path = "../../../📚️library/🔍️discovery/🔡️js-regex/📦️packages/🦀️rust" }
+ semio-framework-replica-boundary = { path = "../../../🤝️shared-worktree/🚧️boundary/📦️packages/🦀️rust" }

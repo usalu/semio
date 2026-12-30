@@ -1,0 +1,20 @@
+import {expect,test} from 'bun:test';
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import Ajv from 'ajv/dist/2020';
+import cases from './ifc-refine-budget-cases.json';
+import schema from './ifc-refine-budget.schema.json';
+import {duplicateSlab} from './ifc-refine-budget-fixture.ts';
+const root=resolve('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any');
+const {parseIfc4x3Step}=await import(resolve(root,'🚪️io/step.ts'));
+const {extractIfc4x3Triangles}=await import(resolve(root,'🚪️io/geometry.ts'));
+test('bounded retry vector has a language-neutral schema',()=>{expect(new Ajv({strict:true}).compile(schema)(cases)).toBe(true);expect(cases.attempts).toEqual([8000000,16000000,32000000]);});
+test('larger shared grant retains first exact host cut and completes second',async()=>{
+ const input=await readFile(resolve(root,'🧪️fixtures/official/slab-openings.ifc'),'utf8'),snapshot=await parseIfc4x3Step(duplicateSlab(input)),before=structuredClone(snapshot);
+ const run=(maxWork:number)=>extractIfc4x3Triangles(snapshot,{batchSize:4096,booleanEvaluation:{maxWork}});
+ const a=await run(cases.attempts[0]!),b=await run(cases.attempts[1]!);
+ const first=a.artifact?.find(x=>x.productId===303n),again=b.artifact?.find(x=>x.productId===303n);
+ expect(first).toBeDefined();expect(first!.indices.length).toBeGreaterThan(1000);expect(again).toEqual(first);
+ expect(a.diagnostics.some(x=>x.code==='geometry.opening-subtraction'&&x.entityIds.includes(1303n))).toBe(true);
+ expect(b.diagnostics.some(x=>x.code==='geometry.opening-subtraction')).toBe(false);expect(b.artifact?.some(x=>x.productId===1303n)).toBe(true);expect(snapshot).toEqual(before);
+},30000);

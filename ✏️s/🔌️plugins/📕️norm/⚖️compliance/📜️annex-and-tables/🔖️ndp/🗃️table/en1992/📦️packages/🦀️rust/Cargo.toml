@@ -4,7 +4,7 @@ name = "semio-s-plugin-norm-ndp-en1992"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Norm NDP registry rows of the en1992 Eurocode part"
+description = "Norm NDP registry rows of the EN 1992 part"
 
 [package.metadata.semio]
 role = "library"

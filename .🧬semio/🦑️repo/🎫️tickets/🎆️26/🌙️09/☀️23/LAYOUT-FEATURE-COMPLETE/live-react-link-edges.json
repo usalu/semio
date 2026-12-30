@@ -1,0 +1,45 @@
+{
+  "edges": [
+    {
+      "from": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/👷️capability/🟦️.ts",
+      "to": "🧰️framework/📦️packages/🟦️typescript/🔌️plugin-module/🌎️hub-source/🧬️schema/🟦️.ts",
+      "specifier": "@semio-tech/framework/plugin-module/hub-source/schema",
+      "symbols": [
+        "PLUGIN_MODULE_WORKER_CAPABILITY_V1"
+      ]
+    },
+    {
+      "from": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/🟦️.ts",
+      "to": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🌎️hub-source/👷️capability/🟦️.ts",
+      "specifier": "./👷️capability/🟦️.ts",
+      "symbols": [
+        "requirePluginStoreControllerV1"
+      ]
+    },
+    {
+      "from": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/⌨️registers-and-context-menu/🟦️.tsx",
+      "to": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/activity.ts",
+      "specifier": "../../../🔌️PluginRuntime/🧩️module-loader/activity.ts",
+      "symbols": [
+        "onPluginHandleWorkIdleV1",
+        "pluginHandleHasActiveWorkV1"
+      ]
+    },
+    {
+      "from": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📌️WindowPane/🟦️.tsx",
+      "to": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/↔️ResizeHandle/🟦️.tsx",
+      "specifier": "../↔️ResizeHandle/🟦️.tsx",
+      "symbols": [
+        "ResizeHandles"
+      ]
+    },
+    {
+      "from": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🟦️.tsx",
+      "to": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/↔️ResizeHandle/🟦️.tsx",
+      "specifier": "../↔️ResizeHandle/🟦️.tsx",
+      "symbols": [
+        "ResizeHandles"
+      ]
+    }
+  ]
+}

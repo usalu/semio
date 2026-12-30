@@ -80,6 +80,79 @@ test("Shooting layer mapping lists agree between the own parser and AJV", async 
   }
 });
 
+test("Shooting ordered shot sources agree with neutral vectors and AJV", async () => {
+  const vectors = await Bun.file(new URL("../../../../✏️editor/🎮️commands/📷️shot/🧪️tests/🧫️fixtures/🔢️field-values.json", import.meta.url)).json();
+  const validate = ajv().compile({ $ref: artifactSchema.$id + "#/$defs/ShootingShot" });
+  const shot = fixture.snapshot.shots[0]!;
+  for (const { sources, accepted, schemaAccepts } of vectors.shotSourceCases) {
+    const value = { ...shot, sources };
+    expect(validate(value), JSON.stringify(sources)).toBe(schemaAccepts ?? accepted);
+    if (accepted) expect(artifact.parseShootingShot(value).sources).toEqual(sources);
+    else expect(() => artifact.parseShootingShot(value)).toThrow();
+  }
+  expect(artifact.parseShootingShot(shot).sources).toBeUndefined();
+});
+
+test("Shooting shot source mutation and diff carry inheritance and empty selections", async () => {
+  const mutation = await Bun.file(new URL("../../../../🧬️schema/🧬️mutations/🧩️set-shot-sources/🧬️schema/🔣️.json", import.meta.url)).json();
+  const diff = await Bun.file(new URL("../../../../🧬️schema/🔺️diff/🔣️.json", import.meta.url)).json();
+  const validator = ajv().addSchema(diff);
+  const event = validator.compile(mutation), patch = validator.compile({ $ref: diff.$id + "#/$defs/ShootingShotPatch" });
+  for (const sources of [null, [], [{ assetId: "a", opacity: 0.375 }]]) {
+    expect(event({ mutation: "setShotSources", id: "shot", sources })).toBe(true);
+    expect(patch({ sources: { value: sources } })).toBe(true);
+  }
+  expect(event({ mutation: "setShotSources", id: "shot", sources: [{ assetId: "a", opacity: 2 }] })).toBe(false);
+});
+
+test("Shooting SQLite distinguishes inherited, empty and ordered selected sources", async () => {
+  const value = snapshot();
+  value.assets[0]!.id = "asset-a"; value.assets[1]!.id = "asset-b";
+  value.shots[0]!.sources = [{ assetId: "asset-b", opacity: 0.375, role: "cutter" }, { assetId: "asset-a", role: "subject" }];
+  value.shots[1]!.sources = [];
+  const encoded = await bytes(value);
+  const database = Database.deserialize(encoded, { safeIntegers: true });
+  try {
+    expect(database.query("SELECT shot FROM shooting_shot_sources ORDER BY shot").all()).toEqual([{ shot: 1n }, { shot: 2n }]);
+    expect(database.query("SELECT ordinal, asset_id, opacity_bits, role FROM shooting_shot_source ORDER BY ordinal").all()).toEqual([{ ordinal: 0n, asset_id: "asset-b", opacity_bits: 4600427019358961664n, role: "cutter" }, { ordinal: 1n, asset_id: "asset-a", opacity_bits: null, role: "subject" }]);
+  } finally { database.close(); }
+  const output = await restore(encoded);
+  expect(output.shots[0]!.sources).toEqual(value.shots[0]!.sources);
+  expect(output.shots[1]!.sources).toEqual([]);
+  const absent = snapshot();
+  expect((await restore(await bytes(absent))).shots[0]!.sources).toBeUndefined();
+});
+
+test("Shooting rejects imported source IDs that do not resolve", async () => {
+  const value = snapshot();
+  value.shots[0]!.sources = [{ assetId: "missing" }];
+  await expect(bytes(value)).rejects.toThrow();
+  const json = structuredClone(fixture.snapshot);
+  (json.shots[0] as { sources?: unknown }).sources = [{ assetId: "missing" }];
+  expect(() => artifact.parseShootingArtifact(json)).toThrow();
+  value.assets[0]!.id = "valid";
+  value.shots[0]!.sources = [{ assetId: "valid" }];
+  const database = Database.deserialize(await bytes(value));
+  try {
+    database.run("UPDATE shooting_shot_source SET asset_id='missing'");
+    await expect(restore(new Uint8Array(database.serialize()))).rejects.toThrow();
+  } finally { database.close(); }
+});
+
+test("Shooting SQLite rejects malformed source ownership, order and identity", async () => {
+  const value = snapshot();
+  value.assets[0]!.id = "a"; value.assets[1]!.id = "b";
+  value.shots[0]!.sources = [{ assetId: "a" }, { assetId: "b" }];
+  for (const sql of ["UPDATE shooting_shot_source SET ordinal=0 WHERE ordinal=1", "UPDATE shooting_shot_source SET asset_id='a' WHERE ordinal=1", "UPDATE shooting_shot_source SET owner=999 WHERE ordinal=1", "UPDATE shooting_shot_source SET role='other' WHERE ordinal=1", "UPDATE shooting_shot_sources SET shot=999"]) {
+    const database = Database.deserialize(await bytes(value));
+    try {
+      database.run("PRAGMA ignore_check_constraints=ON");
+      database.run(sql);
+      await expect(restore(new Uint8Array(database.serialize()))).rejects.toThrow();
+    } finally { database.close(); }
+  }
+});
+
 test("Shooting optional auto-fit distinguishes false, true, and inheritance", async () => {
   const expected = snapshot();
   const data = await bytes(expected);
@@ -99,7 +172,7 @@ test("Shooting optional auto-fit distinguishes false, true, and inheritance", as
 });
 
 test("Shooting public snapshot facade exposes both handwritten relational directions",()=>{expect(Object.hasOwn(sqliteOwner,"shootingSnapshotToSqliteDatabase")).toBe(true);expect(Object.hasOwn(sqliteOwner,"shootingSnapshotFromSqliteDatabase")).toBe(true)});
-test("Shooting independent SQLite schema exposes eight domain tables and no payload carrier",async()=>{const db=new Database(":memory:");try{db.run(await Bun.file(new URL("../🗄️.sql",import.meta.url)).text());expect(db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()).toEqual(["shooting_asset","shooting_document","shooting_emblem","shooting_layer_mapping","shooting_saved_camera","shooting_scene","shooting_section","shooting_shot"].map(name=>({name})));expect(db.query("PRAGMA table_info(shooting_asset)").all().length).toBe(37);expect(db.query("PRAGMA table_info(shooting_saved_camera)").all().length).toBe(39)}finally{db.close()}});
+test("Shooting independent SQLite schema exposes ten domain tables and no payload carrier",async()=>{const db=new Database(":memory:");try{db.run(await Bun.file(new URL("../🗄️.sql",import.meta.url)).text());expect(db.query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all()).toEqual(["shooting_asset","shooting_document","shooting_emblem","shooting_layer_mapping","shooting_saved_camera","shooting_scene","shooting_section","shooting_shot","shooting_shot_source","shooting_shot_sources"].map(name=>({name})));expect(db.query("PRAGMA table_info(shooting_asset)").all().length).toBe(37);expect(db.query("PRAGMA table_info(shooting_saved_camera)").all().length).toBe(39)}finally{db.close()}});
 test("Shooting queryable files preserve all fields duplicates unresolved IDs and optionals",async()=>{const expected=snapshot(),data=await bytes(expected),db=Database.deserialize(data,{safeIntegers:true});try{expect(db.query("PRAGMA integrity_check").get()).toEqual({integrity_check:"ok"});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(db.query("SELECT width,height,camera_id FROM shooting_shot ORDER BY ordinal").all()).toEqual([{width:0n,height:4294967295n,camera_id:"unresolved!@/"},{width:4294967295n,height:0n,camera_id:null}]);expect(await restore(data)).toEqual(expected)}finally{db.close()}});
 test("Shooting child absence differs from all-empty owned reference components",async()=>{const expected=snapshot();delete expected.emblem;expect(await restore(await bytes(expected))).toEqual(expected);expected.emblem={childId:"",target:{artifactId:"",dialect:{artifactKind:"",standard:"",subset:""}}};expect(await restore(await bytes(expected))).toEqual(expected)});
 for(const hex of fixture.binary64Words)test("Shooting every owned geometry field retains raw binary64 "+hex,async()=>{const expected=snapshot(),bits=BigInt("0x"+hex),word={bits},a=expected.assets[0]!,c=expected.savedCameras[0]!.camera,s=expected.scene;a.origin=[word,word,word];a.orientation=[word,word,word,word];a.scale=[word,word,word];c.position=[word,word,word];c.target=[word,word,word];c.zoom=word;c.fov=word;c.up=[word,word,word];s.sun.azimuth=word;s.sun.elevation=word;s.sun.intensity=word;s.ambient.intensity=word;s.shadow.opacity=word;s.shadow.softness=word;s.material.metalness=word;s.material.roughness=word;s.material.emissiveIntensity=word;const db=Database.deserialize(await bytes(expected),{safeIntegers:true});try{const independent=Buffer.alloc(8);independent.writeBigUInt64BE(bits);const number=independent.readDoubleBE(),kind=Number.isNaN(number)?"nan":number===Infinity?"positiveInfinity":number===-Infinity?"negativeInfinity":"finite";expect(db.query("SELECT fov_bits,fov_class FROM shooting_saved_camera WHERE ordinal=0").get()).toEqual({fov_bits:BigInt.asIntN(64,bits),fov_class:kind});expect(await restore(new Uint8Array(db.serialize()))).toEqual(expected)}finally{db.close()}});

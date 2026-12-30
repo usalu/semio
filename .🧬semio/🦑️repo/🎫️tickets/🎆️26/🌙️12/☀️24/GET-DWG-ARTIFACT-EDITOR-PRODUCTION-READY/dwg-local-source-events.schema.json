@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Held local original natural-source custody events",
+  "description": "Design-only persisted-local events; no production reader or writer exists.",
+  "oneOf": [
+    { "$ref": "#/definitions/prepared" },
+    { "$ref": "#/definitions/committed" },
+    { "$ref": "#/definitions/retired" }
+  ],
+  "definitions": {
+    "identity": { "type": "string", "minLength": 1, "maxLength": 512 },
+    "revision": { "type": "string", "pattern": "^(0|[1-9][0-9]*)$", "maxLength": 20 },
+    "bytes": {
+      "type": "object", "additionalProperties": false,
+      "required": ["root", "byteLength"],
+      "properties": {
+        "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "byteLength": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+      }
+    },
+    "prepared": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "event", "operationId", "holder", "documentId", "pluginId", "appId", "formatKind", "baseRevision", "source", "archive"],
+      "properties": {
+        "version": { "const": 1 }, "event": { "const": "prepared" },
+        "operationId": { "$ref": "#/definitions/identity" }, "holder": { "$ref": "#/definitions/identity" },
+        "documentId": { "$ref": "#/definitions/identity" }, "pluginId": { "$ref": "#/definitions/identity" },
+        "appId": { "$ref": "#/definitions/identity" }, "formatKind": { "$ref": "#/definitions/identity" },
+        "baseRevision": { "$ref": "#/definitions/revision" },
+        "source": { "$ref": "#/definitions/bytes" }, "archive": { "$ref": "#/definitions/bytes" }
+      }
+    },
+    "committed": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "event", "operationId", "documentId", "baseRevision", "publicationReceipt"],
+      "properties": {
+        "version": { "const": 1 }, "event": { "const": "committed" },
+        "operationId": { "$ref": "#/definitions/identity" }, "documentId": { "$ref": "#/definitions/identity" },
+        "baseRevision": { "$ref": "#/definitions/revision" }, "publicationReceipt": { "$ref": "#/definitions/identity" }
+      }
+    },
+    "retired": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "event", "operationId", "reason"],
+      "properties": {
+        "version": { "const": 1 }, "event": { "const": "retired" },
+        "operationId": { "$ref": "#/definitions/identity" },
+        "reason": { "enum": ["cancelled", "replaced", "discarded", "refused"] }
+      }
+    }
+  }
+}

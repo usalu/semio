@@ -1,0 +1,36 @@
+{
+  "revision": "0202020202020202020202020202020202020202020202020202020202020202",
+  "parentRoots": [
+    {
+      "kind": "file",
+      "hash": "0101010101010101010101010101010101010101010101010101010101010101",
+      "bytes": "17"
+    }
+  ],
+  "members": [
+    {
+      "ordinal": 0,
+      "artifact": {
+        "artifact": "child",
+        "kind": "block",
+        "standard": "1",
+        "subset": "any"
+      },
+      "parent": {
+        "artifact": "parent",
+        "kind": "block",
+        "standard": "1",
+        "subset": "any"
+      },
+      "slot": "parts",
+      "child": "child",
+      "roots": [
+        {
+          "kind": "file",
+          "hash": "0101010101010101010101010101010101010101010101010101010101010101",
+          "bytes": "17"
+        }
+      ]
+    }
+  ]
+}

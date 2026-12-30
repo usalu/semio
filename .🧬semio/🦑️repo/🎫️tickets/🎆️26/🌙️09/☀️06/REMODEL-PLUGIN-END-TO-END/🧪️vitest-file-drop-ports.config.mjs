@@ -1,0 +1,1 @@
+export default {test:{include:["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛬️file-drop-port/🧪️tests/🟦️.ts"],environment:"node",maxWorkers:1,fileParallelism:false}};

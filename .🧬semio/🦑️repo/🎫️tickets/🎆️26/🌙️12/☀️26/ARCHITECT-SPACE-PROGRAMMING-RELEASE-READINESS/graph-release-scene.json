@@ -1,0 +1,90 @@
+{
+  "width": 852,
+  "height": 807,
+  "dpr": 2,
+  "stages": [
+    {
+      "nodes": [
+        {
+          "id": "a",
+          "label": "Alpha",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20,
+          "inputs": [],
+          "outputs": []
+        }
+      ],
+      "edges": [],
+      "viewport": {
+        "x": 5,
+        "y": 0,
+        "zoom": 1
+      },
+      "viewportFollows": false
+    },
+    {
+      "nodes": [
+        {
+          "id": "a",
+          "label": "Alpha",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20,
+          "inputs": [],
+          "outputs": []
+        },
+        {
+          "id": "b",
+          "label": "Bravo",
+          "x": 150,
+          "y": 0,
+          "width": 40,
+          "height": 20,
+          "inputs": [],
+          "outputs": []
+        }
+      ],
+      "edges": [],
+      "viewport": {
+        "x": 9,
+        "y": 0,
+        "zoom": 1
+      },
+      "viewportFollows": false
+    },
+    {
+      "nodes": [
+        {
+          "id": "a",
+          "label": "Alpha renamed",
+          "x": 0,
+          "y": 0,
+          "width": 40,
+          "height": 20,
+          "inputs": [],
+          "outputs": []
+        },
+        {
+          "id": "b",
+          "label": "Bravo",
+          "x": 150,
+          "y": 0,
+          "width": 40,
+          "height": 20,
+          "inputs": [],
+          "outputs": []
+        }
+      ],
+      "edges": [],
+      "viewport": {
+        "x": 9,
+        "y": 0,
+        "zoom": 1
+      },
+      "viewportFollows": false
+    }
+  ]
+}

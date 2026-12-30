@@ -748,6 +748,43 @@ fn read_audit_accepts_declared_and_flags_undeclared_reads() {
     }
     let leaky = CheckUnit::new(UnitId::new("leaky", "x"), vec![], ReadSet::new(["gamma"]), CostTier::T0, |doc: &Doc| vec![result("leaky", doc.gamma + doc.sections[0].capacity, 1.0)]);
     assert_eq!(audit_reads(&leaky, &doc), vec!["sections.0.capacity".to_owned()]);
+    let mut units = Mock::units(&doc);
+    units.push(leaky);
+    let mut rows = audit_unit_reads(&units, &doc);
+    assert_eq!(rows.pop(), Some(vec!["sections.0.capacity".to_owned()]));
+    assert!(rows.iter().all(Vec::is_empty), "{rows:?}");
+}
+
+static DECODED: AtomicUsize = AtomicUsize::new(0);
+
+#[derive(Clone)]
+struct Counted(Doc);
+
+impl ToValue for Counted {
+    fn to_value(&self) -> DslValue {
+        self.0.to_value()
+    }
+}
+
+impl FromValue for Counted {
+    fn from_value(value: DslValue) -> Result<Self, semio_framework_value::ValueError> {
+        DECODED.fetch_add(1, Ordering::Relaxed);
+        Doc::from_value(value).map(Self)
+    }
+}
+
+#[test]
+fn read_audit_builds_each_changed_document_once_for_all_units() {
+    let doc = Counted(base());
+    let unit = CheckUnit::new(UnitId::new("probe", "x"), vec![], ReadSet::new(["gamma"]), CostTier::T0, |doc: &Counted| vec![result("probe", doc.0.gamma, 1.0)]);
+    let decoded = |units: &[CheckUnit<Counted>]| {
+        let before = DECODED.load(Ordering::Relaxed);
+        audit_unit_reads(units, &doc);
+        DECODED.load(Ordering::Relaxed) - before
+    };
+    let alone = decoded(std::slice::from_ref(&unit));
+    assert!(alone > 1);
+    assert_eq!(decoded(&[unit.clone(), unit.clone(), unit]), alone);
 }
 
 #[test]
@@ -1189,4 +1226,49 @@ fn global_and_part_units_read_the_shared_paths_plus_only_the_collections_they_de
     assert_eq!(units[1].reads.paths(), ["gamma", "label", "sections"]);
     assert!(units[0].reads.covers("members.7.id") && !units[0].reads.overlaps("members.7.load") && !units[0].reads.overlaps("sections"), "a member load drag leaves the global unit clean");
     assert!(units[1].reads.overlaps("sections.2.capacity") && !units[1].reads.overlaps("members"), "the part unit follows its collection only");
+}
+
+#[derive(Clone, PartialEq, Default, value_derive::ToValue, value_derive::FromValue)]
+struct DeferredDocument {
+    value: u32,
+}
+
+struct DeferredSource;
+
+impl UnitSource for DeferredSource {
+    type Document = DeferredDocument;
+
+    fn units(_: &DeferredDocument) -> Vec<CheckUnit<DeferredDocument>> {
+        (0..3).map(|index| CheckUnit::new(UnitId::new("deferred", &index.to_string()), vec![], ReadSet::new(["value"]), CostTier::T2, |_: &DeferredDocument| Vec::new())).collect()
+    }
+}
+
+/// ⚖️ LAW: a paint that cannot finish leaves its run to the deferred work, which settles it without another paint.
+#[test]
+fn a_run_longer_than_one_paint_is_finished_by_deferred_work() {
+    use semio_framework_job::deferred::{advance_deferred_work, deferred_work_pending, take_deferred_read};
+    let document = DeferredDocument { value: 1 };
+    let shared = Arc::new(SharedEvaluation::<DeferredSource>::new(DeferredDocument::default()));
+    assert!(!shared.step_background(&document, std::time::Duration::ZERO));
+    shared.defer_unsettled();
+    assert!(take_deferred_read() && deferred_work_pending());
+    for _ in 0..3 {
+        advance_deferred_work(std::time::Duration::ZERO);
+    }
+    assert!(!deferred_work_pending());
+    assert!(shared.settled());
+}
+
+/// ⚖️ LAW: once a paint observed a newer revision, the run of the older one gets no further slice.
+#[test]
+fn a_run_of_an_older_revision_ends_instead_of_sharing_slices() {
+    use semio_framework_job::deferred::{advance_deferred_work, deferred_work_pending};
+    let source = |generation: u64| EvaluationSource { app_instance_id: 41, generation, canonical_revision: [generation as u8; 32] };
+    let older = Arc::new(SharedEvaluation::<DeferredSource>::new(DeferredDocument::default()));
+    let newer = Arc::new(SharedEvaluation::<DeferredSource>::new(DeferredDocument::default()));
+    assert!(!older.step_background_from_source(&DeferredDocument { value: 1 }, std::time::Duration::ZERO, Some(source(1))).unwrap());
+    older.defer_unsettled();
+    assert!(!newer.step_background_from_source(&DeferredDocument { value: 2 }, std::time::Duration::ZERO, Some(source(2))).unwrap());
+    assert!(advance_deferred_work(std::time::Duration::ZERO));
+    assert!(!deferred_work_pending() && !older.settled());
 }

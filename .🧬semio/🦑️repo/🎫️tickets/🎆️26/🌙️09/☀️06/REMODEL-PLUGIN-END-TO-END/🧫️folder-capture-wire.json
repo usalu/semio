@@ -1,0 +1,6 @@
+{
+  "owner": { "documentId": "sample-document", "clientInstanceId": "4e8d77f5-0b78-43c6-ae82-0cd9d0664e53", "requestId": "c367142d1c374036851004aece0b59b4" },
+  "permitId": "e927f058-34bd-4dcc-ae3f-c0dd64a30e72",
+  "archive": [1, 2, 7, 255],
+  "retryAfterMs": 800
+}

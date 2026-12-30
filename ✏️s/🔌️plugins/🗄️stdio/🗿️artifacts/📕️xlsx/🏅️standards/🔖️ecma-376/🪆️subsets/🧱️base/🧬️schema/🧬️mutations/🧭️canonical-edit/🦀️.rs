@@ -964,7 +964,7 @@ fn prepare_cell_insertion(snapshot: &XlsxSnapshot, address: &cell_address::XlsxC
             match &array_range { Some(range) => tag_array_cell(cell, scope, namespace, range, metadata_cell), None => Ok(cell) }
         }
     };
-    let mut matching_row = verified_placement.and_then(|(row, _)| row).map(|index| (index, &rows[index], namespace_scope(&sheet_data_scope, &rows[index])));
+    let mut matching_row = verified_placement.and_then(|(row, _)| row).map(|index| (index, &rows[index], xlsx_model::vocabulary::namespace_scope_for(&sheet_data_scope, &rows[index])));
     if verified_placement.is_none() {
         for row in positioned_worksheet_children(rows, &sheet_data_scope, namespace, WorksheetAxis::Rows) { let row = row?; if row.position == row_number { matching_row = Some((row.index, row.node, row.scope)); break; } }
     }

@@ -93,6 +93,45 @@ fn an_exact_quote_above_the_original_grant_ends_in_a_typed_refusal_instead_of_be
 }
 
 #[test]
+fn exact_issued_quote_uses_qualified_scope_stock_without_minting_fresh_stock() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+ let law=&law["exactScopeAuthority"];
+ let n=|key:&str|law[key].as_u64().unwrap() as usize;
+ let fresh=grant(64,1<<20,n("freshCapacity"),n("freshRelease"));
+ let quoted=grant(1,100,n("capacity"),n("release"));
+ for case in law["cases"].as_array().unwrap() {
+  let amount=|key:&str|case[key].as_u64().unwrap();
+  let label=case["name"].as_str().unwrap();
+  let existing=held(50,100_000,9_000,amount("heldRelease"),amount("heldCapacity"));
+  let issued=grant(64,1<<20,amount("issuedCapacity") as usize,8192);
+  let result=OriginalReturnScopePlan::quote_exact_with_issued::<Origin>(
+   fresh,issued,quoted,10_000,5_000,existing,case["loaned"].as_bool().unwrap(),0,false,false,false,
+   RetainedCloneProgress::default(),0,quoted,
+  );
+  match case["outcome"].as_str().unwrap() {
+   "held" => {
+    let plan=result.unwrap().expect(label);
+    assert_eq!((plan.quantum,plan.wanted,plan.setup_work),(quoted,existing,0),"{label}");
+   }
+   "topup" => {
+    let plan=result.unwrap().expect(label);
+    assert_eq!(plan.quantum,quoted,"{label}");
+    assert_eq!(plan.wanted.capacity_bytes-existing.capacity_bytes,4064,"{label}");
+    assert_eq!(plan.wanted.release_bytes-existing.release_bytes,64,"{label}");
+    assert!(plan.setup_work>0,"{label}");
+   }
+   "wait" => assert!(result.unwrap().is_none(),"{label}"),
+   "refused" => {
+    let Err(error)=result else { panic!("{label}") };
+    assert!(error.to_string().contains("capacity bytes"),"{label}");
+    assert_eq!(error.retained_progress(),RetainedCloneProgress::default(),"{label}");
+   }
+   _ => panic!("{label}"),
+  }
+ }
+}
+
+#[test]
 fn exact_work_preserves_soft_physical_credit_with_and_without_top_up(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let n=|key:&str|law[key].as_u64().unwrap() as usize;let quoted=grant(1,100,n("physicalQuote"),n("physicalQuote"));
  for work in [9_000,law["heldWork"].as_u64().unwrap()]{
@@ -139,4 +178,20 @@ fn the_live_whole_grant_quote_under_a_held_scope_is_planned_for_every_held_stock
    assert!(plan.quantum.maximum_items>0&&plan.quantum_work>0,"{name} {work} {capacity} {release}");
   }
  }}}
+}
+
+#[test]
+fn the_resident_body_allowance_is_admitted_without_a_top_up() {
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
+ let n=|key:&str|law["residentStock"][key].as_u64().unwrap();
+ let existing=held(n("items"),n("copy"),n("work"),n("release"),n("capacity"));
+ let placement=RetainedCloneProgress{copied_items:2,copied_bytes:64,..Default::default()};
+ let body=OriginalReturnScopePlan::resident_allowance::<Origin>(existing,true,placement,n("placementWork")).unwrap();
+ assert_eq!((body.items,body.work,body.capacity_bytes,body.release_bytes),(n("bodyItems"),n("bodyWork"),n("capacity"),n("release")));
+ let quoted=grant(body.items as usize,body.copy_bytes as usize,body.capacity_bytes as usize,body.release_bytes as usize);
+ let plan=OriginalReturnScopePlan::quote_with::<Origin>(quoted,quoted,body.work,body.work,existing,true,0,false,false,true,placement,n("placementWork"),Default::default(),true).unwrap().unwrap();
+ assert!(plan.ready);
+ assert_eq!(plan.wanted,existing);
+ assert_eq!(plan.setup,RetainedCloneProgress::default());
+ assert_eq!(body.copy_bytes+plan.control.copied_bytes as u64,existing.copy_bytes);
 }

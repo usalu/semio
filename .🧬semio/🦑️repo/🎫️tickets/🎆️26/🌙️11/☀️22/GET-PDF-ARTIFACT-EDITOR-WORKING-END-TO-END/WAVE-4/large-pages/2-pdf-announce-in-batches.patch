@@ -1,0 +1,24 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/💾️binary/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/💾️binary/🧬️mutations/🦀️.rs
+@@ -23,8 +23,8 @@
+ dsl::original_pack_value_operation_receiving!(PdfMutation);
+ 
+ impl store::ArtifactPersistedOperation for PdfMutation {
+-    /// 🎒️ Persisted PDF operations are Pack Values whose conflict segments and original edit message the document's own Store catalog and its replacements share.
++    /// 🎒️ Persisted PDF operations are Pack Values whose conflict segments the document's own Store catalog and its replacements share; an edit is announced split into backbone batches.
+     fn install_persisted_receiving(wire: store::ArtifactOperationWire<Self>) -> store::ArtifactOperationWire<Self> {
+-        store::original_edit::with_original_edit_message(wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target))
++        wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target)
+     }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
+@@ -272,7 +272,7 @@
+         store::os_store::document_store_owners::DocumentStoreOwnersAdmissionError<super::PdfSnapshot, Self>,
+     > {
+         semio_plugin::cold_replay_document_store_owners::<super::PdfSnapshot, Self>(grant).map(|(mut owners, progress)| {
+-            owners.operation_wire = store::original_edit::with_original_edit_message(owners.operation_wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target));
++            owners.operation_wire = owners.operation_wire.with_original_pack_value_receiving().with_original_target(Self::original_conflict_target);
+             (owners, progress)
+         })
+     }

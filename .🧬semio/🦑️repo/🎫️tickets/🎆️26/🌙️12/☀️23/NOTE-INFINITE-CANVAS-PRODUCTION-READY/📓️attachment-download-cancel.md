@@ -1,0 +1,14 @@
+# Attachment download cancellation
+
+`🖋️InkCanvasHost/🧩️ink-preview/🟦️.tsx:397–443` starts an abortable fetch and arrayBuffer conversion on attachment Download, displays a disabled busy button while pending, and aborts when its asset, filename, interactivity or component lifetime changes. There is no user-accessible cancellation control during the pending operation. The size is bounded by the current canvas item limit; this is a source-level missing interaction, not proof of a long wait or device failure.
+
+A mounted regression can hold the data fetch pending, click Download, assert the busy state and a localized Cancel control, activate Cancel, assert the captured signal is aborted, no download occurs even if the response resolves late, and the control returns to ready. Retain tests for successful bytes, failure and asset replacement. A host-only fix can expose Cancel while pending and reuse the existing controller and request-identity fence; no runtime dependency or guest change is needed. No browser, build or source change was made.
+
+
+## Implemented cancel and retry
+
+While an attachment read is pending, a localized Cancel control is available beside the busy download control; its accessible description identifies the filename. Cancelling clears the current request identity, aborts its controller, returns the download to ready, and restores focus to that enabled control. A subsequent retry has a new controller, and the existing identity/abort checks prevent either a late fetch response or late arrayBuffer result from downloading or clearing the retry. Existing source/filename/interactivity retirement remains in place.
+
+Language-neutral `📥️download-cancel.json` cases cover cancellation in fetch and byte conversion. Existing AJV validates the preview schema and dom-accessibility-api independently checks the filename description. The focused cases failed before the change in `20261228T073104811Z-2108-u5f78g`; fetch, bytes, English and German cases passed in `20261228T073207974Z-7980-ltw4qx`. The full canvas surface suite passed 146/146 in `20261228T073258787Z-12485-9yyjsf`, including the existing successful-byte and asset-retirement tests.
+
+Ticket-only source-backed Chromium run `20261228T073248313Z-11320-34z1z4` used controlled pending fetch responses in a read-only composite: keyboard activation of Cancel aborted the signal and returned focus, the late old response produced no download during retry, and the retry created `proof.bin` with exact bytes `00 01 02 ff`. No page errors were recorded. This is a component browser diagnostic with a controlled fetch, not real network latency, other engines, or a release build. Reproduce with `SEMIO_LANGUAGE=en repo tools exec --light node -- <ticket>/🧪️download-cancel-browser.mjs`. No gate, main entry or Pages artifact was changed.

@@ -1,0 +1,5 @@
+# Borrow-free reference validation position
+
+ReferenceValidationCursor stores only locale and phase, row, stage and reference positions. Each step receives the index and reads the program through it. The existing synchronous validator invokes the same cursor, preserving the reference phase before requirements. As with the requirement cursor, callers must supply the same logical index and snapshot on every turn; this state alone does not provide revision fencing, bounded index construction, cancellation, progress or publication.
+
+The neutral reference fixture now records the eight element traversal steps. Its Rust regression asserts Send + static and reconstructs the index per call while comparing ordered bilingual diagnostics to the synchronous validator. The independent SQLite reference and requirement fixture oracles passed 2 tests / 6 assertions, including reference fixtures for elements, functions and activities. The native regression was not compiled or run while the final Rust job was active. No mounted cancellation claim is made.

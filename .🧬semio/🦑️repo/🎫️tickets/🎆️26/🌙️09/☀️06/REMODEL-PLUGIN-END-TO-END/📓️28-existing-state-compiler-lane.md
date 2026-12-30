@@ -1,0 +1,11 @@
+# Existing machine-state compiler lane audit
+
+The existing `/Volumes/SemioBuild/state` and `/Volumes/SemioBuild/cut-state` are distinct paths. The former contains `/Volumes/SemioBuild/state/b/r/m/u`, an existing directory-backed warm compiler workspace. `state/b/r/fixed.dir` describes a 103,079,215,104-byte filesystem and a 103,080,263,680-byte maximum; `state/b/r/m/compiler-release.json` and its storage event record a committed 4 GiB `repo:compiler:release` reservation. These records do not establish current admission or sufficient physical capacity.
+
+At the inspection, the checkout, `state`, and `cut-state` each reported approximately 6.3 GB available. No independent physical capacity was demonstrated. The fixed-directory and image receipts record device 16777236 while the currently mounted paths report 16777235; the fixed-directory anchor inode remains 18923. A changed device number is not itself proof of invalidity across remounts: the repository owner must check or recover the receipt. No recovery was attempted.
+
+The supported read-only command `repo leases status --json --lease-directory=/Volumes/SemioBuild/state/b/l/m/data --violations=0` showed live holders on `state/b/t` and `state/b/o` and a peer cache collector, with no holder or waiter for `state/b/r` at that snapshot. That observation does not reserve the compiler lane or guarantee future admission. Machine admission also reported negative memory headroom during the inspection.
+
+`🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts` defines `SEMIO_MACHINE_STATE_DIRECTORY` as the root of machine state, rather than a compiler-only selector. Source snapshot sharing is declared in `🧬️schema/🔣️.json`. `repo cargo --help` exposes shared or isolated stores and a fresh lane, but no flag selecting this existing compiler path independently. Switching the global root for a new invocation changes its lease namespace; the observed live state does not authorize repointing the existing binding. An invocation already issued under that exact state could only reuse its normal lane subject to the repository's live owner, receipt, lease, and capacity checks. Such an issued invocation was not established here.
+
+No build, state mutation, namespace change, lease acquisition, or receipt repair was performed. No zero-touch route meeting the current capacity floor was established.

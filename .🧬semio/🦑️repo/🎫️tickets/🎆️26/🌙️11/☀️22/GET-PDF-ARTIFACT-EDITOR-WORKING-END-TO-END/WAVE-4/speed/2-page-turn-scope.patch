@@ -1,0 +1,48 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+@@ -290,6 +290,9 @@
+                     (true, true) => &[page::BODY_KEY, page::VIEW_CONTROLS_BODY_KEY, page::TEXT_LAYER_BODY_KEY],
+                 };
+                 semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: bodies.iter().map(|body| (*body).into()).collect(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false }
++            } else if page::only_navigates(&current, &next) {
++                let bodies = [page::BODY_KEY, page::VIEW_CONTROLS_BODY_KEY, page::TEXT_LAYER_BODY_KEY, page::OUTLINE_BODY_KEY, page::COMMENTS_BODY_KEY];
++                semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: bodies.iter().map(|body| (*body).into()).collect(), panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: true, labels: false }
+             } else {
+                 semio_plugin::kernel::UiDirtyScope::Full
+             };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
+@@ -294,6 +294,11 @@
+     next
+ }
+ 
++/// 🧭️ Whether the step from `current` to `next` moves along the document only (page, zoom, painted window, destination): the bodies that list the whole document then paint the same picture.
++pub fn only_navigates(current: &ViewState, next: &ViewState) -> bool {
++    ViewState { mode: current.mode, page: current.page, shown: current.shown, revision: current.revision, anchor: current.anchor, ..next.clone() } == *current
++}
++
+ /// ✋️ What a change of the page layout leaves of the open gesture: a character selection is a range of the text and stays, without
+ /// its drag; every other gesture is cancelled.
+ fn undragged(gesture: &str) -> String {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+@@ -2621,6 +2621,19 @@
+ }
+ 
+ #[test]
++fn only_a_step_along_the_document_leaves_its_lists_unchanged() {
++    let (_, snapshot) = navigation_fixture();
++    let view = ViewState { page: 1, ..ViewState::default() };
++    let step = |intent: ViewIntent| only_navigates(&view, &reduce_view(&snapshot, &view, &intent, (832.0, 632.0), &[]));
++    for intent in [ViewIntent::NextPage, ViewIntent::PreviousPage, ViewIntent::GoToPage(0), ViewIntent::ZoomIn, ViewIntent::FitPage] {
++        assert!(step(intent.clone()), "{intent:?}");
++    }
++    for intent in [ViewIntent::SetQuery("a".into()), ViewIntent::ToggleLayer("group".into()), ViewIntent::ToggleSpread] {
++        assert!(!step(intent.clone()), "{intent:?}");
++    }
++}
++
++#[test]
+ fn page_steps_stop_at_the_first_and_last_page() {
+     let (_, snapshot) = navigation_fixture();
+     let step = |page: usize, intent: ViewIntent| reduce_view(&snapshot, &ViewState { page, ..ViewState::default() }, &intent, (832.0, 632.0), &[]).page;

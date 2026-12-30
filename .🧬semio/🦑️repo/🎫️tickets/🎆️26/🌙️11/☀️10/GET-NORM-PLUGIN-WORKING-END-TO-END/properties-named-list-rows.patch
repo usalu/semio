@@ -1,0 +1,135 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+@@ -227,19 +227,33 @@
+     )
+ }
+ 
++/// 📏️ The longest list of numbers that opens together with its group: two of twelve months fit one view.
++const OPEN_NUMBER_LIST_ROWS: usize = 12;
++
+ fn scalar_list(context: &InspectorContext<'_, '_>, path: &str, label: String, items: &[DslValue], depth: usize) -> UiAssemblyResult<BuiltNode> {
+     let locale = context.outliner.locale;
+     let controller_id = context.outliner.controller_id;
+     let indexed: Vec<(usize, &DslValue)> = items.iter().enumerate().collect();
+     let section_id = inputs_section_id(path);
++    let fixed = context.meta_fn.and_then(|lookup| lookup(path)).is_some_and(|meta| !meta.can_insert && !meta.can_remove);
++    let own = |path: &str| resolve_field_meta(path, context.meta_fn).map(|meta| (meta.label.en, meta.label.de));
++    let (list_name, row_name) = (own(path), own(&format!("{path}[]")));
++    let named = |child_path: &str| {
++        let name = own(child_path);
++        fixed && name != list_name && name != row_name
++    };
++    let opens = path.contains('.') && items.len() <= OPEN_NUMBER_LIST_ROWS && items.iter().enumerate().all(|(index, item)| matches!(item, DslValue::Number(_)) && named(&list_element_path(path, item, index)));
+     let list = tree_window_section_or_placeholder(
+         context.outliner.windows,
+         &section_id,
+         norm_ui_label(format!("{label} ({})", items.len()))?,
+-        false,
++        opens,
+         &indexed,
+         |(index, child)| {
+             let child_path = list_element_path(path, child, *index);
++            if named(&child_path) {
++                return render_node(context, &child_path, child, depth + 1);
++            }
+             let remove_args = action_args_map(vec![("path", ui_value_text(path)?), ("index", UiValue::Number(*index as f64))])?;
+             let mut row = UiFixedList::default();
+             row.try_push(render_node(context, &child_path, child, depth + 1)?).map_err(|_| ui_error("ui.fixed-capacity"))?;
+@@ -250,7 +264,7 @@
+         },
+         norm_ui_label(chrome("Empty list", "Leere Liste", locale))?,
+     )?;
+-    if !context.outliner.windows.is_open(&section_id, false) {
++    if !context.outliner.windows.is_open(&section_id, opens) {
+         return Ok(list);
+     }
+     let mut children = UiFixedList::default();
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+@@ -648,5 +648,39 @@
+         options.outliner.selected = vec!["project-site".to_string()];
+         let json = project(render_inspector_value(&tree, &CheckReport::default(), locale, "norm.mock", None, &TreeWindows::for_body(&view, BODY), &options).expect("inspector"));
+         assert!(json.contains(&format!("\"{key}\"")) && json.contains(title) && json.contains("norm-inputs.snowZone") && !json.contains("\"norm-inputs-root\""), "open although the plain document section was closed: {json}");
++    }
++}
++
++/// 📅️ A row of a fixed list that has a name of its own is one named field; a row named only by its list or by the list's common row label keeps its numbered group, so no two rows share a name; a short number list whose every row is named opens with the group it stands in.
++#[test]
++fn a_fixed_number_list_opens_only_when_every_row_has_its_own_name() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
++    fn meta(path: &str) -> Option<FieldSpec> {
++        if let Some(at) = path.strip_prefix("climate.months[").and_then(|rest| rest.strip_suffix(']')).and_then(|at| at.parse::<usize>().ok()) {
++            return Some(FieldSpec::new(MONTHS[at], MONTHS[at]));
++        }
++        Some(match path {
++            "climate.position[]" => FieldSpec::new("Coordinate", "Koordinate"),
++            "climate.loads" => FieldSpec { can_insert: true, can_remove: true, ..FieldSpec::new("Loads", "Lasten") },
++            _ => FieldSpec::new("Field", "Feld"),
++        })
+     }
++    let list = |rows: usize| DslValue::Array((0..rows).map(|at| number(at as f64)).collect());
++    let tree = DslValue::Object(vec![("climate".into(), DslValue::Object(vec![("months".into(), list(12)), ("position".into(), list(3)), ("loads".into(), list(2))]))]);
++    let separator = semio_plugin::TREE_WINDOW_PATH_SEPARATOR.to_string();
++    let shown = |open: bool, lists: &[&str]| {
++        let group = [inputs_section_id(""), inputs_section_id("climate")].join(&separator);
++        let request = |node_key: String, open: bool| TreeWindowRequest { body_key: BODY.into(), node_key, open: Some(open), offset: 0, rows: 16 };
++        let mut requests = vec![request(group.clone(), open)];
++        requests.extend(lists.iter().map(|path| request([group.clone(), inputs_section_id(path)].join(&separator), true)));
++        let view = ViewModel { tree_windows: requests, ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
++        project(render_inspector_value(&tree, &CheckReport::default(), Locale::En, "norm.mock", Some(meta), &TreeWindows::for_body(&view, BODY), &InspectorOptions::new(UnitSystem::Engineering, Tier::Expert)).expect("inspector"))
++    };
++    let first = shown(true, &[]);
++    assert!(MONTHS.iter().all(|month| first.contains(month)), "{first}");
++    assert!(!first.contains("norm-inputs.climate.months.row-0") && !first.contains("norm-inputs.climate.position.row-0") && !first.contains("norm-inputs.climate.loads.row-0"), "{first}");
++    let opened = shown(true, &["climate.position"]);
++    assert!((0..3).all(|at| opened.contains(&format!("norm-inputs.climate.position.row-{at}"))), "{opened}");
++    assert!(!shown(false, &[]).contains("January"));
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️field-meta-coverage/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️field-meta-coverage/🦀️.rs
+@@ -68,3 +68,14 @@
+     assert!(choices.iter().all(|choice| !choice.label_en.is_empty() && !choice.label_de.is_empty()));
+     assert!(semio_s_artifact_norm_din18599_mutations::EDIT_RULES.can_set_field(path));
+ }
++
++/// 📅️ The monthly climate lists with per-month names keep twelve different ones, so the form shows them unwrapped.
++#[test]
++fn every_named_month_has_a_name_of_its_own() {
++    for list in ["climate.thetaEC", "climate.gHWM2"] {
++        let names: Vec<(&str, &str)> = (0..12).map(|month| din18599_field_meta(&format!("{list}[{month}]")).expect("month").label).map(|label| (label.en, label.de)).collect();
++        let distinct: std::collections::BTreeSet<_> = names.iter().collect();
++        let whole = din18599_field_meta(list).expect("list").label;
++        assert!(distinct.len() == 12 && !names.contains(&(whole.en, whole.de)), "{list}: {names:?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
+@@ -83,3 +83,12 @@
+         assert!(resolve_row_meta(other, &root, Some(vdi3805_field_meta)).and_then(|spec| spec.choices()).is_none(), "{other} stays free text");
+     }
+ }
++
++/// 🧭️ Connection coordinates have one name for all three rows, so the form keeps their numbered groups.
++#[test]
++fn coordinate_rows_have_no_name_of_their_own() {
++    for list in ["geometry[].connections[].position", "geometry[].connections[].direction"] {
++        let common = vdi3805_field_meta(&format!("{list}[]")).expect("row").label.en;
++        assert!((0..3).all(|at| vdi3805_field_meta(&format!("{list}[{at}]")).map_or(true, |meta| meta.label.en == common)), "{list}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
+@@ -63,3 +63,12 @@
+     let rotation = iso16757_field_meta("geometry.objects.geom-valve-50.shape.rotationDeg[0]").expect("rotation");
+     assert_eq!((&*rotation.label.en, rotation.unit()), ("Rotation", Some("°")));
+ }
++
++/// 🧭️ Coordinate rows have one name for all three, so the form keeps their numbered groups.
++#[test]
++fn coordinate_rows_have_no_name_of_their_own() {
++    for list in ["geometry.objects.*.spaces[].bounds.min", "geometry.objects.*.spaces[].bounds.max", "geometry.objects.*.shape.translation", "geometry.objects.*.shape.rotationDeg"] {
++        let common = iso16757_field_meta(&format!("{list}[]")).expect("row").label.en;
++        assert!((0..3).all(|at| iso16757_field_meta(&format!("{list}[{at}]")).map_or(true, |meta| meta.label.en == common)), "{list}");
++    }
++}

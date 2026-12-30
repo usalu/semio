@@ -31,7 +31,7 @@ async fn original_node_emission_publishes_and_undoes_with_exact_receipts(){
     let mut app=app_with_registry();let policy=laws::fixture_mounted_policy();let mut identity=laws::fixture_identity();
     assert_eq!(visible(&app,id),expected[0].as_u64().unwrap() as usize);
     let mutation:Puzzle2dMutation=create_node(Puzzle2dNode{id:id.into(),..Default::default()},None);
-    let mut input=Some(OriginalEmissionInput::<EditorApp<Puzzle2dPlayApp>>{verb:"addNode".into(),meta:meta(protocol::LOCAL_ACTOR_ID),emit:Emit::mutations(vec![mutation])});
+    let mut input=Some(OriginalEmissionInput::<EditorApp<Puzzle2dPlayApp>>{verb:"addNode".into(),meta:meta(protocol::LOCAL_ACTOR_ID),retain_composed_result:false,emit:Emit::mutations(vec![mutation])});
     let mut receipt=None;let mut admitted=false;
     laws::ensure_fixture_cancellation_issuer(&mut app.0,app.1.cx()).unwrap();
     for _ in 0..laws::OriginalFixtureCaller::maximum_turns(){

@@ -4,7 +4,7 @@ use crate::remove_local_fire::RemoveLocalFire;
 use crate::insert_local_fire::InsertLocalFire;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveLocalFire, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_local_fire::InsertLocalFire> {
+pub fn inverse<Op>(payload: &RemoveLocalFire, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertLocalFire> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

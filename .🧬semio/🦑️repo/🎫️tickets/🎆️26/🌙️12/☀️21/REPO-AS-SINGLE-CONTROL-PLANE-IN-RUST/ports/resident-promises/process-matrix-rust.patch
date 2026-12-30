@@ -1,0 +1,34 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📇️commands/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📇️commands/🦀️.rs
+@@ -267,7 +267,8 @@
+ pub fn surface_policy(catalogue: &Value, mut policy: Value) -> Value {
+     let (mut tools, mut excluded, mut routes, mut remote_excluded) = (Vec::new(), Vec::new(), Map::new(), Map::new());
+     let empty = Vec::new();
+-    for operation in catalogue["operations"].as_array().unwrap_or(&empty) {
++    let rows = |key: &str| catalogue[key].as_array().unwrap_or(&empty).iter();
++    for operation in rows("operations").chain(rows("workspaceOperations")) {
+         let subs = operation["subcommands"].as_array().unwrap_or(&empty).iter().map(Some);
+         for subcommand in std::iter::once(None).chain(subs) {
+             let row = subcommand.unwrap_or(operation);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/📜️policy/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/📜️policy/🦀️.rs
+@@ -8,6 +8,8 @@
+     pub version: u32,
+     pub flags: Vec<Flag>,
+     pub operations: Vec<Operation>,
++    #[serde(default, rename = "workspaceOperations")]
++    pub workspace_operations: Vec<Operation>,
+ }
+ 
+ #[derive(Clone, Debug, Deserialize)]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/🚢️fleet/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/🚢️fleet/🦀️.rs
+@@ -79,7 +79,7 @@
+     if !catalogue.operations.iter().any(|op| op.name == "fleet" && op.subcommands.iter().any(|sub| sub.name == "run")) { return Ok(BTreeMap::new()); }
+     let mut found = BTreeSet::new();
+     let mut excluded = BTreeMap::new();
+-    for operation in &catalogue.operations {
++    for operation in catalogue.operations.iter().chain(&catalogue.workspace_operations) {
+         let primary = operation.remote.as_ref().map(|remote| (remote.verb.as_deref(), &operation.summary, remote));
+         let subcommands = operation.subcommands.iter().filter_map(|sub| sub.remote.as_ref().map(|remote| (Some(sub.name.as_str()), &sub.summary, remote)));
+         for (subcommand, summary, remote) in primary.into_iter().chain(subcommands) {

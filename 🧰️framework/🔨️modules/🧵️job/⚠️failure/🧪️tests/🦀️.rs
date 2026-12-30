@@ -347,3 +347,59 @@ fn native_retirement_source_projection_keeps_child_and_source_together(){
   assert!(owner.terminal_is_empty());caller.retire(stock);
  }
 }
+
+/// 🧳️ An unpaid fault moves intact; paid and combined failures keep their original owners.
+#[test]
+fn owned_plain_refusal_moves_only_unpaid_fault_and_retires_each_owner() {
+ use semio_framework_value::FromValue;
+ let cases:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/plain-refusal.json")).unwrap();
+ let wire=corpus()["faultWire"]["primary"].clone();
+ for row in cases.as_array().unwrap() {
+  let name=row["name"].as_str().unwrap();
+  let primary_progress=progress(&row["primaryProgress"]);
+  let fault=Fault::from_value(serde_json::from_value(wire.clone()).unwrap()).unwrap().with_retained_progress(primary_progress);
+  let pointers=(fault.message.as_ptr(),fault.code.0.as_ptr(),fault.causes.as_ptr());
+  let mut failure=OriginalTurnFailure::from(fault);
+  failure.effects=progress(&row["effects"]);
+  let secondary=|name:&str|ValueError::new(ValueRefusalKind::InvariantViolated,name.to_owned());
+  match row["secondary"].as_str().unwrap() {
+   "receipt"=>failure.receipt_refusal=Some(secondary("receipt")),
+   "context"=>failure.context_refusal=Some(secondary("context")),
+   "work"=>failure.work_refusal=Some(secondary("work")),
+   "none"=>{},
+   _=>panic!("invalid fixture case"),
+  }
+  let refusal_pointer=failure.receipt_refusal.as_ref().or(failure.context_refusal.as_ref()).or(failure.work_refusal.as_ref()).map(|x|x.message.as_ptr());
+  let borrowed=failure.plain_refusal().is_some();
+  assert_eq!(borrowed,row["borrowedPlain"].as_bool().unwrap(),"{name}");
+  let (result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||failure.into_plain_refusal());
+  assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0),"{name}");
+  let failure=match result {
+   Ok(fault)=>{
+    assert!(row["ownedPlain"].as_bool().unwrap(),"{name}");
+    assert_eq!((fault.message.as_ptr(),fault.code.0.as_ptr(),fault.causes.as_ptr()),pointers);
+    assert_eq!(fault.param("selection"),Some("face:71"));
+    assert!(fault.retryable);assert_eq!(fault.span.as_ref().unwrap().line,3);
+    OriginalTurnFailure::from(fault)
+   }
+   Err(failure)=>{
+    assert!(!row["ownedPlain"].as_bool().unwrap(),"{name}");
+    let fault=failure.primary_fault().unwrap();
+    assert_eq!((fault.message.as_ptr(),fault.code.0.as_ptr(),fault.causes.as_ptr()),pointers);
+    assert_eq!(fault.retained_progress(),primary_progress);
+    assert_eq!(failure.effects,progress(&row["effects"]));
+    assert_eq!(failure.receipt_refusal.as_ref().or(failure.context_refusal.as_ref()).or(failure.work_refusal.as_ref()).map(|x|x.message.as_ptr()),refusal_pointer);
+    assert_eq!(fault.param("selection"),Some("face:71"));assert!(fault.retryable);
+    failure
+   }
+  };
+  let mut owner=ControlledRetirement::retain(failure);
+  let mut caller=CloseCaller::new(91500);
+  for turn in 0..100000 {
+   if owner.terminal_is_empty(){break}
+   caller.step_body(&mut owner,failure_source_stock(),4096);
+   assert!(turn<99999,"{name}: paid close stalled");
+  }
+  assert!(owner.terminal_is_empty(),"{name}");
+ }
+}

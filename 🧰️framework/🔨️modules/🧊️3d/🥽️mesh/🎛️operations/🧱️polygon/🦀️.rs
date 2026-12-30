@@ -141,7 +141,8 @@ impl<'a> Poly<'a> {
         for (index, face) in base.faces.iter().enumerate() {
                 fuel.at(index).await;
                 let ring = base.face_halfedge_ids(FaceId(index as u32)).unwrap_or_default();
-                let n = ring.len();
+                let closes = ring.len() > 3 && base.halfedges[ring[0] as usize].vertex == base.halfedges[ring[ring.len() - 1] as usize].vertex;
+                let n = ring.len() - usize::from(closes);
                 let corners = (0..n)
                     .map(|j| {
                         let h = ring[if face.flipped { n - 1 - j } else { j }];

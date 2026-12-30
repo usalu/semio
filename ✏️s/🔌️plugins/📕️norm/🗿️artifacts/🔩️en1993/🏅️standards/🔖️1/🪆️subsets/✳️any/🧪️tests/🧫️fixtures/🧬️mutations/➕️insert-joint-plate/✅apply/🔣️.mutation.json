@@ -3,7 +3,7 @@
     "index": 1,
     "jointPlate": {
       "id": "joint-plate-1-2",
-      "jointId": "member-b1",
+      "jointId": "joint-j1",
       "label": "",
       "role": "",
       "plateHeight": 1.0,

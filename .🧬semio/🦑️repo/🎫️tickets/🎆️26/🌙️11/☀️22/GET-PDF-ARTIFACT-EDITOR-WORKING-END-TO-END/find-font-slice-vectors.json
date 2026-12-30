@@ -1,0 +1,85 @@
+[
+  {
+    "name": "one shared embedded font",
+    "pages": [
+      [
+        "Body",
+        "Body"
+      ],
+      [
+        "Body"
+      ],
+      [
+        "Body",
+        "Body"
+      ]
+    ],
+    "slices": [
+      3
+    ],
+    "perPage": 3,
+    "perSlice": 1
+  },
+  {
+    "name": "two slices with distinct named resources",
+    "pages": [
+      [
+        "F1",
+        "F2"
+      ],
+      [
+        "F1"
+      ],
+      [
+        "F2",
+        "F3"
+      ],
+      [
+        "F3"
+      ]
+    ],
+    "slices": [
+      2,
+      2
+    ],
+    "perPage": 6,
+    "perSlice": 4
+  },
+  {
+    "name": "empty pages do not construct codecs",
+    "pages": [
+      [],
+      [
+        "F1"
+      ],
+      [],
+      [
+        "F1"
+      ],
+      []
+    ],
+    "slices": [
+      5
+    ],
+    "perPage": 2,
+    "perSlice": 1
+  },
+  {
+    "name": "case-sensitive resource keys remain distinct",
+    "pages": [
+      [
+        "F1",
+        "f1"
+      ],
+      [
+        "F1",
+        "f1"
+      ]
+    ],
+    "slices": [
+      2
+    ],
+    "perPage": 4,
+    "perSlice": 2
+  }
+]

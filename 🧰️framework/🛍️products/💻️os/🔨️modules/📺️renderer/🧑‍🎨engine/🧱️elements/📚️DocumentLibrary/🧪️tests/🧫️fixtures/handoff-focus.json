@@ -1,0 +1,18 @@
+[
+  {
+    "kind": "save",
+    "moved": false
+  },
+  {
+    "kind": "save",
+    "moved": true
+  },
+  {
+    "kind": "import",
+    "moved": false
+  },
+  {
+    "kind": "import",
+    "moved": true
+  }
+]

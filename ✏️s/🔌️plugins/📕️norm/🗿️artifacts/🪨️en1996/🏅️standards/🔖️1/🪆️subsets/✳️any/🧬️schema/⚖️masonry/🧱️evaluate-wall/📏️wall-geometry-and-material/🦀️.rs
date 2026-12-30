@@ -32,7 +32,7 @@ pub(super) struct WallBasics {
 }
 
 /// 📏 Resolves the wall field paths, the slenderness, the area and the thickness.
-pub(super) fn wall_paths_and_basics(wall: &MasonryWall) -> WallBasics {
+pub(super) fn wall_paths_and_basics(annex: AnnexChoice, wall: &MasonryWall) -> WallBasics {
     WallBasics {
         path_t: wall_path(wall, "thicknessM"),
         path_support: wall_path(wall, "supportSides"),
@@ -40,7 +40,7 @@ pub(super) fn wall_paths_and_basics(wall: &MasonryWall) -> WallBasics {
         path_mortar: wall_path(wall, "mortarClass"),
         path_mortar_f: wall_path(wall, "mortarStrengthPa"),
         path_unit_h: wall_path(wall, "unitHeightM"),
-        lambda: slenderness(wall),
+        lambda: slenderness(annex, wall),
         a: area_m2(wall),
         t: wall.thickness_m,
     }
@@ -61,7 +61,16 @@ pub(super) fn check_slenderness(
     lambda: f64,
     t: f64,
 ) {
-    let limit = slenderness_limit();
+    let (limit, reads) = semio_s_plugin_norm_compliance::record_ndp_reads(slenderness_limit);
+    let (held, held_length) = governing_restraint(annex, wall);
+    let (held_en, held_de) = if held == wall.support_sides {
+        Default::default()
+    } else {
+        (
+            format!("Only {held} held edges count over {held_length:.2} m, because the wall is long or an opening frees an edge (EN 1996-1-1 5.5.1.2). "),
+            format!("Nur {held} gehaltene Ränder zählen auf {} m, weil die Wand lang ist oder eine Öffnung einen Rand frei macht (EN 1996-1-1 5.5.1.2). ", semio_s_plugin_norm_compliance::german_number(format_args!("{held_length:.2}"))),
+        )
+    };
     let mut b = CheckResult::assess(
         format!("en1996.5.5.1.slenderness.{}", wall.id),
         "EN 1996-1-1",
@@ -72,17 +81,17 @@ pub(super) fn check_slenderness(
     .utilization(Quantity::new(QuantityKind::Dimensionless, lambda), Quantity::new(QuantityKind::Dimensionless, limit))
     .annex(annex)
     .explanation(loc(
-        &format!("λ=h_ef/t_ef={lambda:.2} with ρ_n={:.3}, ρ₂={:.2}, ℓ_ef={:.3} m.", h_ef_m(wall) / wall.height_m.max(1e-6), rho_2(wall), effective_length_m(wall)),
-        &format!("λ=h_ef/t_ef={lambda:.2} mit ρ_n={:.3}, ρ₂={:.2}, ℓ_ef={:.3} m.", h_ef_m(wall) / wall.height_m.max(1e-6), rho_2(wall), effective_length_m(wall)),
+        &format!("{held_en}λ=h_ef/t_ef={lambda:.2} with ρ_n={:.3}, ρ₂={:.2}, ℓ_ef={:.3} m.{}", h_ef_m(annex, wall) / wall.height_m.max(1e-6), rho_2(annex, wall), effective_length_m(wall), if rho_2(annex, wall) < 1.0 { " The floors are taken as concrete; below timber floors ρ₂ is 1.0 (EN 1996-1-1 5.5.1.2(11))." } else { "" }),
+        &format!("{held_de}λ=h_ef/t_ef={} mit ρ_n={}, ρ₂={}, ℓ_ef={} m.{}", semio_s_plugin_norm_compliance::german_number(format_args!("{lambda:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", h_ef_m(annex, wall) / wall.height_m.max(1e-6))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", rho_2(annex, wall))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", effective_length_m(wall))), if rho_2(annex, wall) < 1.0 { " Die Decken gelten als Betondecken; unter Holzdecken ist ρ₂ 1,0 (EN 1996-1-1 5.5.1.2(11))." } else { "" }),
     ));
     if lambda > limit {
         b = b.remedy(Remedy::at_least(
             wall_subject(wall, path_t),
             Quantity::length_m(t),
-            Quantity::length_m(ceil_to(h_ef_m(wall) / limit, 1e-3)),
+            Quantity::length_m(ceil_to(h_ef_m(annex, wall) / limit, 1e-3)),
             loc(&format!("Increase thickness so λ ≤ {limit:.0}."), &format!("Dicke erhöhen, damit λ ≤ {limit:.0}.")),
         ));
-        if wall.support_sides < 4 {
+        if wall.support_sides < 4 && slenderness(annex, &MasonryWall { support_sides: 4, ..wall.clone() }) < lambda {
             b = b.remedy(Remedy::exactly(
                 wall_subject(wall, path_support),
                 Quantity::new(QuantityKind::Dimensionless, wall.support_sides as f64),
@@ -91,7 +100,7 @@ pub(super) fn check_slenderness(
             ));
         }
     }
-    out.push(b.ndps(&slenderness_ndps(wall)).build());
+    out.push(b.ndps(&slenderness_ndps(wall)).ndps(&reads).build());
 }
 
 /// 🧱 Checks the material conformance of unit, mortar and bed joint.
@@ -106,12 +115,8 @@ pub(super) fn check_material_conformance(
     let (c, reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| material_conformance(wall));
     let u = c.utilization();
     let class_fm = wall.mortar_class.f_m_mpa();
-    let text = |mortar: &str, dims: &str, joint: &str, fb: &str| {
-        format!(
-            "{mortar} {:.2}; {dims} {:.2}; {joint} {:.2}; {fb} {:.2}.",
-            c.mortar, c.dimension.max(c.aspect), c.joint, c.strength
-        )
-    };
+    let figures = [c.mortar, c.dimension.max(c.aspect), c.joint, c.strength].map(|figure| format!("{figure:.2}"));
+    let text = |names: [&str; 4], figures: &[String; 4]| format!("{}.", names.iter().zip(figures).map(|(name, figure)| format!("{name} {figure}")).collect::<Vec<_>>().join("; "));
     let mut b = CheckResult::assess(
         format!("en1996.3.1.material.{}", wall.id),
         "EN 1996-1-1",
@@ -122,8 +127,8 @@ pub(super) fn check_material_conformance(
     .utilization(Quantity::new(QuantityKind::Dimensionless, u), Quantity::new(QuantityKind::Dimensionless, 1.0))
     .annex(annex)
     .explanation(loc(
-        &text("Mortar f_m deviation/15 % of class", "unit dimension/aspect", "bed joint", "unit strength"),
-        &text("Mörtel f_m Abweichung/15 % der Klasse", "Steinabmessung/Schlankheit", "Lagerfuge", "Steindruckfestigkeit"),
+        &text(["Mortar f_m deviation/15 % of class", "unit dimension/aspect", "bed joint", "unit strength"], &figures),
+        &text(["Mörtel f_m Abweichung/15 % der Klasse", "Steinabmessung/Schlankheit", "Lagerfuge", "Steindruckfestigkeit"], &figures.each_ref().map(semio_s_plugin_norm_compliance::german_number)),
     ));
     if u > 1.0 {
         let path_joint = wall_path(wall, "bedJointThicknessM");
@@ -135,7 +140,7 @@ pub(super) fn check_material_conformance(
                 wall_subject(wall, path_mortar_f),
                 Quantity::new(QuantityKind::Stress, wall.mortar_strength_pa),
                 Quantity::new(QuantityKind::Stress, class_fm * 1e6),
-                loc("Align mortarStrengthPa with mortarClass.", "mortarStrengthPa an mortarClass anpassen."),
+                loc("Align the mortar strength f_m with the mortar class.", "Mörtelfestigkeit f_m an die Mörtelklasse anpassen."),
             ));
         }
         if c.strength > 1.0 {
@@ -173,56 +178,60 @@ pub(super) fn check_material_conformance(
     out.push(b.ndps(CONFORMANCE).ndps(&reads).build());
 }
 
-/// 🧱 Checks that the unit fits the wall and bonds: unit width within the thickness, running-bond overlap l_u/2 ≥ max(0.4 h_u, 45 mm), and that every opening fits the wall height.
+/// 🧱 Checks the running-bond overlap l_u/2 ≥ max(0.4 h_u, 45 mm) and the entered geometry: a unit no wider than the wall, every opening within the wall height and every member within the wall length.
 pub(super) fn check_unit_and_opening_fit(annex: AnnexChoice, wall: &MasonryWall, out: &mut Vec<CheckResult>) {
     let t = wall.thickness_m;
-    let overlap_need = (normative_limit(&["overlap", "ratio"]) * wall.unit_height_m).max(normative_limit(&["overlap", "min"]));
-    let width_u = wall.unit_width_m / t.max(1e-9);
+    let (overlap_need, reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (normative_limit(&["overlap", "ratio"]) * wall.unit_height_m).max(normative_limit(&["overlap", "min"])));
     let overlap_u = overlap_need / (wall.unit_length_m / 2.0).max(1e-9);
     let path_w = wall_path(wall, "unitWidthM");
     let path_l = wall_path(wall, "unitLengthM");
     let mut b = CheckResult::assess(
         format!("en1996.8.1.5.unit-fit.{}", wall.id),
-        "EN 1996-2",
-        clause("EN 1996-2", "§8.1.5", "8.1.5"),
-        wall_subject(wall, &path_w),
-        loc("Unit fits the wall and bonds", "Stein passt in die Wand und bindet"),
+        "EN 1996-1-1",
+        clause("EN 1996-1-1", "§8.1.5", "8.1.5"),
+        wall_subject(wall, &path_l),
+        loc("Units overlap in the running bond", "Steine überbinden im Läuferverband"),
     )
-    .utilization(Quantity::new(QuantityKind::Dimensionless, width_u.max(overlap_u)), Quantity::new(QuantityKind::Dimensionless, 1.0))
+    .utilization(Quantity::new(QuantityKind::Dimensionless, overlap_u), Quantity::new(QuantityKind::Dimensionless, 1.0))
     .annex(annex)
     .explanation(loc(
-        &format!("unit width/t={width_u:.3}; overlap need {overlap_need:.3} m over l_u/2={:.3} m ⇒ {overlap_u:.3}.", wall.unit_length_m / 2.0),
-        &format!("Steinbreite/t={width_u:.3}; Überbindung erforderlich {overlap_need:.3} m bei l_u/2={:.3} m ⇒ {overlap_u:.3}.", wall.unit_length_m / 2.0),
+        &format!("overlap need {overlap_need:.3} m over l_u/2={:.3} m ⇒ {overlap_u:.3}.", wall.unit_length_m / 2.0),
+        &format!("Überbindung erforderlich {} m bei l_u/2={} m ⇒ {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{overlap_need:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.unit_length_m / 2.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{overlap_u:.3}"))),
     ));
-    if width_u > 1.0 {
-        b = b.remedy(Remedy::at_most(wall_subject(wall, &path_w), Quantity::length_m(wall.unit_width_m), Quantity::length_m(t), loc("Use a unit no wider than the wall.", "Stein höchstens so breit wie die Wand wählen.")));
-    }
     if overlap_u > 1.0 {
         b = b.remedy(Remedy::at_least(wall_subject(wall, &path_l), Quantity::length_m(wall.unit_length_m), Quantity::length_m(ceil_to(2.0 * overlap_need, 1e-3)), loc("Use a longer unit for the running-bond overlap.", "Längeren Stein für die Überbindung wählen.")));
     }
-    out.push(b.ndps(OVERLAP).build());
+    out.push(b.ndps(OVERLAP).ndps(&reads).build());
+    if wall.unit_width_m > t + LENGTH_SLACK_M {
+        out.push(
+            CheckResult::assess(format!("en1996.input.unitWidthM.{}", wall.id), "EN 1996-1-1", clause("EN 1996-1-1", "§8.1", "8.1"), wall_subject(wall, &path_w), loc("Unit is no wider than the wall", "Stein ist nicht breiter als die Wand"))
+                .evidence_only(CheckStatus::Fail)
+                .annex(annex)
+                .explanation(loc(&format!("The unit width of {:.3} m exceeds the wall thickness {t:.3} m.", wall.unit_width_m), &format!("Die Steinbreite von {} m ist größer als die Wanddicke {} m.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.unit_width_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{t:.3}")))))
+                .remedy(Remedy::at_most(wall_subject(wall, &path_w), Quantity::length_m(wall.unit_width_m), Quantity::length_m(t), loc("Use a unit no wider than the wall.", "Stein höchstens so breit wie die Wand wählen.")))
+                .build(),
+        );
+    }
     for o in &wall.openings {
         let path_sill = format!("walls[id={}].openings[id={}].sillHeightM", wall.id, o.id);
         let path_h = format!("walls[id={}].openings[id={}].heightM", wall.id, o.id);
-        let u = (o.sill_height_m + o.height_m) / wall.height_m.max(1e-9);
-        let mut bo = CheckResult::assess(
+        let top = o.sill_height_m + o.height_m;
+        let fits = top <= wall.height_m + LENGTH_SLACK_M;
+        let row = CheckResult::assess(
             format!("en1996.5.4.opening.{}.{}", wall.id, o.id),
             "EN 1996-1-1",
             clause("EN 1996-1-1", "§5.4", "5.4"),
             wall_subject(wall, &path_sill),
             loc("Opening fits the wall height", "Öffnung passt in die Wandhöhe"),
-        )
-        .utilization(Quantity::length_m(o.sill_height_m + o.height_m), Quantity::length_m(wall.height_m))
-        .annex(annex)
-        .explanation(loc(&format!("sill + height = {:.3} m of {:.3} m (ratio {u:.3}).", o.sill_height_m + o.height_m, wall.height_m), &format!("Brüstung + Höhe = {:.3} m von {:.3} m (Verhältnis {u:.3}).", o.sill_height_m + o.height_m, wall.height_m)));
-        if u > 1.0 {
+        );
+        let mut bo = entered(row, Quantity::length_m(top), fits).annex(annex).explanation(loc(&format!("sill + height = {top:.3} m of {:.3} m.", wall.height_m), &format!("Brüstung + Höhe = {} m von {} m.", semio_s_plugin_norm_compliance::german_number(format_args!("{top:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.height_m)))));
+        if !fits {
             bo = bo
                 .remedy(Remedy::at_most(wall_subject(wall, &path_sill), Quantity::length_m(o.sill_height_m), Quantity::length_m(floor_to((wall.height_m - o.height_m).max(0.0), 1e-3)), loc("Lower the sill.", "Brüstung absenken.")))
                 .remedy(Remedy::at_most(wall_subject(wall, &path_h), Quantity::length_m(o.height_m), Quantity::length_m(floor_to((wall.height_m - o.sill_height_m).max(0.0), 1e-3)), loc("Reduce the opening height.", "Öffnungshöhe verringern.")));
         }
         out.push(bo.build());
     }
-    let l = wall.length_m.max(1e-9);
     let extents = wall
         .openings
         .iter()
@@ -233,22 +242,48 @@ pub(super) fn check_unit_and_opening_fit(annex: AnnexChoice, wall: &MasonryWall,
     for (coll, id, pos, start, width) in extents {
         let path = format!("walls[id={}].{coll}[id={id}].positionM", wall.id);
         let end = start + width;
-        let u = if start < 0.0 { 1.0 - start / l } else { end / l };
-        let mut be = CheckResult::assess(
+        let (before, beyond) = (start < -LENGTH_SLACK_M, end > wall.length_m + LENGTH_SLACK_M);
+        let row = CheckResult::assess(
             format!("en1996.5.4.extent.{}.{coll}.{id}", wall.id),
             "EN 1996-1-1",
             clause("EN 1996-1-1", "§5.4", "5.4"),
             wall_subject(wall, &path),
             loc("Member lies within the wall length", "Bauteil liegt innerhalb der Wandlänge"),
-        )
-        .utilization(Quantity::new(QuantityKind::Dimensionless, u), Quantity::new(QuantityKind::Dimensionless, 1.0))
-        .annex(annex)
-        .explanation(loc(&format!("x from {start:.3} m to {end:.3} m of l = {:.3} m.", wall.length_m), &format!("x von {start:.3} m bis {end:.3} m bei l = {:.3} m.", wall.length_m)));
-        if start < 0.0 {
+        );
+        let mut be = entered(row, Quantity::length_m(end), !before && !beyond).annex(annex).explanation(loc(&format!("x from {start:.3} m to {end:.3} m of l = {:.3} m.", wall.length_m), &format!("x von {} m bis {} m bei l = {} m.", semio_s_plugin_norm_compliance::german_number(format_args!("{start:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{end:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.length_m)))));
+        if before {
             be = be.remedy(Remedy::at_least(wall_subject(wall, &path), Quantity::length_m(pos), Quantity::length_m(pos - start), loc("Move the member into the wall.", "Bauteil in die Wand verschieben.")));
-        } else if end > wall.length_m {
+        } else if beyond {
             be = be.remedy(Remedy::at_most(wall_subject(wall, &path), Quantity::length_m(pos), Quantity::length_m(floor_to((pos - (end - wall.length_m)).max(0.0), 1e-3)), loc("Move the member into the wall.", "Bauteil in die Wand verschieben.")));
         }
         out.push(be.build());
+    }
+    check_load_places(annex, wall, out);
+}
+
+/// 📍️ Names every concentrated load that does not stand on the wall: its bearing beyond a wall end is an input error, a load above an opening stays open, because the masonry below it that the check counts is not there.
+fn check_load_places(annex: AnnexChoice, wall: &MasonryWall, out: &mut Vec<CheckResult>) {
+    let number = |value: f64| semio_s_plugin_norm_compliance::german_number(format_args!("{value:.3}"));
+    for lc in &wall.load_cases {
+        for c in &lc.concentrated {
+            let (start, end) = (c.position_m - 0.5 * c.bearing_length_m, c.position_m + 0.5 * c.bearing_length_m);
+            let outside = start < -LENGTH_SLACK_M || end > wall.length_m + LENGTH_SLACK_M;
+            let above = wall.openings.iter().find(|o| end > o.position_m + LENGTH_SLACK_M && start < o.position_m + o.width_m - LENGTH_SLACK_M);
+            let (status, reason, action) = match above {
+                _ if outside => (
+                    CheckStatus::Fail,
+                    loc(&format!("The load bears from x = {start:.3} m to {end:.3} m, but the wall ends at 0 and {:.3} m.", wall.length_m), &format!("Die Last liegt von x = {} m bis {} m auf, die Wand endet aber bei 0 und {} m.", number(start), number(end), number(wall.length_m))),
+                    loc("Move the load onto the wall.", "Die Last auf die Wand verschieben."),
+                ),
+                Some(o) if c.force_n > 0.0 => (
+                    CheckStatus::UnverifiedBasis,
+                    loc(&format!("The load bears from x = {start:.3} m to {end:.3} m above opening {}: the lintel carries it to the sides, and no check verifies the lintel or the masonry beside it for this load.", o.id), &format!("Die Last liegt von x = {} m bis {} m über Öffnung {}: Der Sturz trägt sie zur Seite, und kein Nachweis erfasst Sturz und Mauerwerk daneben unter dieser Last.", number(start), number(end), o.id)),
+                    loc("Move the load beside the opening, or verify the lintel and its bearings separately.", "Die Last neben die Öffnung verschieben oder Sturz und Auflager gesondert nachweisen."),
+                ),
+                _ => continue,
+            };
+            let subject = wall_subject(wall, &concentrated_path(wall, lc, &c.id, "positionM"));
+            out.push(CheckResult::assess(format!("en1996.6.1.3.place.{}.{}.{}", wall.id, lc.id, c.id), "EN 1996-1-1", clause("EN 1996-1-1", "§6.1.3", "6.1.3"), subject.clone(), loc("Concentrated load stands on the wall", "Einzellast steht auf der Wand")).evidence_only(status).annex(annex).explanation(reason).remedy(Remedy::advisory(subject, action)).build());
+        }
     }
 }

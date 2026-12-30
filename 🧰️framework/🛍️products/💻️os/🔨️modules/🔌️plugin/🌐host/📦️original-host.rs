@@ -7,7 +7,34 @@ use semio_framework_value::retained_clone::{OriginalEffectReply, OriginalEffectR
 use semio_framework_value::OriginalRetirementFailure;
 use semio_framework_value::retirement::{RetireOwned, RetirementCursor, RetirementStep};
 
-use super::requests::{OriginalOpenIdentity, OriginalRequest, RetainedRegistryScope, SharedRequestReceiver};
+use super::requests::{OriginalOpenIdentity, OriginalRequest, RequestCancellationIdentity, RetainedRegistryScope, SharedRequestReceiver};
+use super::{Host, HostBackend};
+
+impl Host {
+    /// 🪪️ Checks that this actor registry owns the receiver before marking cancellation.
+    pub fn owns_retained_receiver(&self, receiver: &SharedRequestReceiver) -> Option<bool> {
+        match &self.backend {
+            HostBackend::Poll(registry) => registry.owns_retained_receiver(receiver),
+        }
+    }
+
+    /// 📏️ Quotes the next cancellation step for a request owned by this host.
+    pub fn cancel_retained_demand(&self, identity: &RequestCancellationIdentity, drained: bool, body: usize) -> Result<RetirementDemand, ValueError> {
+        match &self.backend {
+            HostBackend::Poll(registry) => registry.cancel_retained_exact_demand(identity, drained, body),
+        }
+    }
+
+    /// ♻️ Advances cancellation for a request owned by this host.
+    pub fn cancel_retained_step(&self, identity: &RequestCancellationIdentity, drained: &mut bool, effect: &mut RetainedAllocationEffect<'_>) -> Result<semio_framework_value::RetainedCloneStep, ValueError> {
+        match &self.backend {
+            HostBackend::Poll(registry) => registry.cancel_retained_exact(identity, drained, effect),
+        }
+    }
+}
+
+/// 📏️ One bounded request against the current document byte authority.
+pub struct CurrentByteRangeRequest { pub operation: u64, pub generation: u64, pub revision: [u8; 32], pub url: String, pub offset: u64, pub length: u32 }
 
 /// 🛂️ A retained worker can issue original requests while the actor still owns the same instance epoch.
 pub struct RetainedOriginalHost(RetainedRegistryScope);
@@ -16,6 +43,16 @@ impl RetainedOriginalHost {
     pub(crate) fn new(registry: RetainedRegistryScope) -> Self { Self(registry) }
 
     pub fn instance_id(&self) -> u32 { self.0.instance_id() }
+
+    /// 📖️ Admits a range without consuming its input when the bounded issuer is unavailable.
+    pub fn current_byte_range_retained(&self, request: &mut Option<CurrentByteRangeRequest>, wake: Waker) -> Option<SharedRequestReceiver> {
+        self.0.issue_range(request, wake)
+    }
+
+    /// 📏️ Bounds cancellation of a range receipt.
+    pub fn cancel_current_byte_range_demand() -> RetirementDemand {
+        RetainedRegistryScope::cancel_receiver_bounded_demand(0)
+    }
 
     /// 🔗️ Shares the same revocable instance epoch without allocating a new request.
     pub fn alias(&self) -> Self { Self(self.0.clone()) }

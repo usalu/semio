@@ -1,0 +1,1 @@
+export default { build: { assetsInlineLimit: 0, rollupOptions: { output: { entryFileNames: "assets/entry-[hash].js", chunkFileNames: "assets/chunk-[hash].js", assetFileNames: "assets/asset-[hash][extname]" } } } };

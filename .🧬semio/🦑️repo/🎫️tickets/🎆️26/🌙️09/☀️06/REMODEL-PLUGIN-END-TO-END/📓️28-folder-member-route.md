@@ -1,0 +1,5 @@
+# Folder reopen member routing
+
+Native folder ingress currently accepts only a memberless framed archive. The event handler previously selected it for every saved folder record. It now decodes the exact event bytes once and selects paged ingress only for a saved folder/browser record with zero members; archives with one or more members retain the existing typed archive loader. Selection occurs before ingress, and a paged failure propagates without typed retry. Both routes require the same live session and exact held archive object; the paged source additionally checks that ownership on each page and before publication.
+
+Neutral cases cover memberless, one and two members and non-folder input; tests use actual archive encoder/decoder and reject trailing bytes and paged failure fallback. The route and saved-source suites passed 5/5, 26 assertions. Focused strict TypeScript produced no diagnostics for the route or handler but exited 2 on other dependencies. No browser reopen or native test was run.

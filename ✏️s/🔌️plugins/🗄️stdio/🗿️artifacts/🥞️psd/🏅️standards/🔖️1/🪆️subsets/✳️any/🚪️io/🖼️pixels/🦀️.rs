@@ -40,44 +40,79 @@ impl PsdDocument {
         }
     }
 
-    fn rgba8<'a>(&self, pixels: usize, colour: impl Fn(usize) -> Option<&'a [u8]>, alpha: Option<&'a [u8]>) -> Vec<u8> {
+    fn rgba8_with<'a, E>(&self, pixels: usize, colour: impl Fn(usize) -> Option<&'a [u8]>, alpha: Option<&'a [u8]>, checkpoint: &mut dyn FnMut() -> Result<(), E>) -> Result<Vec<u8>, E> {
         let grey = self.color_mode == PsdColorMode::Grayscale;
         let planes = [colour(0), colour(usize::from(!grey)), colour(if grey { 0 } else { 2 })];
+        checkpoint()?;
         let mut out = Vec::with_capacity(pixels * 4);
         for index in 0..pixels {
+            if index != 0 && index % 32_768 == 0 { checkpoint()?; }
             out.extend(planes.map(|plane| self.sample8(plane, index, 0)));
             out.push(self.sample8(alpha, index, 255));
         }
-        out
+        Ok(out)
     }
 
     /// 🖼️ Straight RGBA8 of a layer's own rectangle.
     pub fn layer_rgba8(&self, layer: &PsdLayer) -> Vec<u8> {
-        self.rgba8(layer.rect.width() * layer.rect.height(), |channel| layer.plane(channel as i16), layer.plane(-1))
+        self.layer_rgba8_with(layer, &mut || Ok::<(), std::convert::Infallible>(())).unwrap()
+    }
+
+    /// ⏱️ Layer RGBA8 with a caller checkpoint before allocation and every 32,768 pixels.
+    pub fn layer_rgba8_with<E>(&self, layer: &PsdLayer, checkpoint: &mut dyn FnMut() -> Result<(), E>) -> Result<Vec<u8>, E> {
+        self.rgba8_with(layer.rect.width() * layer.rect.height(), |channel| layer.plane(channel as i16), layer.plane(-1), checkpoint)
     }
 
     /// 🖼️ Straight RGBA8 of the merged image; the first extra channel is its transparency.
     pub fn composite_rgba8(&self) -> Vec<u8> {
-        let plane = |index: usize| self.composite.get(index).map(Vec::as_slice);
-        self.rgba8(self.width as usize * self.height as usize, plane, plane(self.color_mode.channels()))
+        self.composite_rgba8_with(&mut || Ok::<(), std::convert::Infallible>(())).unwrap()
     }
 
-    /// 🎭️ Coverage of a layer's mask over `bounds`, the default colour outside the mask; none without a mask.
-    pub fn mask_coverage8(&self, layer: &PsdLayer, bounds: PsdRect) -> Option<Vec<u8>> {
-        let mask = layer.mask.as_ref()?;
-        let plane = layer.plane(-2);
+    /// ⏱️ Composite RGBA8 with a caller checkpoint before allocation and every 32,768 pixels.
+    pub fn composite_rgba8_with<E>(&self, checkpoint: &mut dyn FnMut() -> Result<(), E>) -> Result<Vec<u8>, E> {
+        let plane = |index: usize| self.composite.get(index).map(Vec::as_slice);
+        self.rgba8_with(self.width as usize * self.height as usize, plane, plane(self.color_mode.channels()), checkpoint)
+    }
+
+    fn mask_view_with<const CHANNELS: usize, E>(&self, layer: &PsdLayer, bounds: PsdRect, checkpoint: &mut dyn FnMut() -> Result<(), E>) -> Result<Option<Vec<u8>>, E> {
+        let Some(mask) = layer.mask.as_ref() else { return Ok(None) };
         let (width, height) = (bounds.width(), bounds.height());
-        let mut out = vec![mask.default_color; width.checked_mul(height)?];
+        let Some(pixels) = width.checked_mul(height) else { return Ok(None) };
+        let Some(bytes) = pixels.checked_mul(CHANNELS) else { return Ok(None) };
+        let plane = layer.plane(-2);
         let across = mask.rect.width();
+        checkpoint()?;
+        let mut out = Vec::with_capacity(bytes);
+        let mut since_checkpoint = 0;
         for row in 0..height {
             let y = i64::from(bounds.top) + row as i64 - i64::from(mask.rect.top);
             for column in 0..width {
+                if since_checkpoint == 32_768 { checkpoint()?; since_checkpoint = 0; }
                 let x = i64::from(bounds.left) + column as i64 - i64::from(mask.rect.left);
-                if (0..mask.rect.height() as i64).contains(&y) && (0..across as i64).contains(&x) {
-                    out[row * width + column] = self.sample8(plane, y as usize * across + x as usize, mask.default_color);
-                }
+                let value = if (0..mask.rect.height() as i64).contains(&y) && (0..across as i64).contains(&x) { self.sample8(plane, y as usize * across + x as usize, mask.default_color) } else { mask.default_color };
+                if CHANNELS == 4 { out.extend_from_slice(&[value, value, value, 255]); } else { out.push(value); }
+                since_checkpoint += 1;
             }
         }
-        Some(out)
+        Ok(Some(out))
+    }
+
+    /// 🎭️ Coverage of a layer's mask over bounds; none without a mask or on extent overflow.
+    pub fn mask_coverage8(&self, layer: &PsdLayer, bounds: PsdRect) -> Option<Vec<u8>> {
+        self.mask_coverage8_with(layer, bounds, &mut || Ok::<(), std::convert::Infallible>(())).unwrap()
+    }
+
+    /// ⏱️ Mask coverage with a caller checkpoint before allocation and every 32,768 pixels.
+    pub fn mask_coverage8_with<E>(&self, layer: &PsdLayer, bounds: PsdRect, checkpoint: &mut dyn FnMut() -> Result<(), E>) -> Result<Option<Vec<u8>>, E> {
+        self.mask_view_with::<1, E>(layer, bounds, checkpoint)
+    }
+
+    /// 🎭️ Mask coverage expanded directly into RGBA8, without an intermediate coverage buffer.
+    pub fn mask_rgba8_with<E>(&self, layer: &PsdLayer, bounds: PsdRect, checkpoint: &mut dyn FnMut() -> Result<(), E>) -> Result<Option<Vec<u8>>, E> {
+        self.mask_view_with::<4, E>(layer, bounds, checkpoint)
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

@@ -1,0 +1,32 @@
+[
+  {
+    "transport": "stalled",
+    "stop": "deadline",
+    "result": null,
+    "cancelledBodies": 1
+  },
+  {
+    "transport": "stalled",
+    "stop": "parent",
+    "result": null,
+    "cancelledBodies": 1
+  },
+  {
+    "transport": "late",
+    "stop": "parent",
+    "result": null,
+    "cancelledBodies": 1
+  },
+  {
+    "transport": "late-fault",
+    "stop": "parent",
+    "result": null,
+    "cancelledBodies": 0
+  },
+  {
+    "transport": "complete",
+    "stop": "none",
+    "result": "ok",
+    "cancelledBodies": 0
+  }
+]

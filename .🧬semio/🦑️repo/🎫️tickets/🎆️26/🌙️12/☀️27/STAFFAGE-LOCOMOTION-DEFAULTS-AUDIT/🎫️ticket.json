@@ -1,0 +1,33 @@
+{
+  "title": "Staffage locomotion defaults audit",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Audit movement path clip choice and authored speeds for people and vehicles",
+  "summary": "Traced waypoint selection and documented city-car speed and authored wheel-motion mismatch.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:23:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit movement path clip choice and authored speeds for people and vehicles"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:24:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Traced waypoint selection and documented city-car speed and authored wheel-motion mismatch.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-LOCOMOTION-DEFAULTS-AUDIT/audit.md"
+        }
+      ]
+    }
+  ]
+}

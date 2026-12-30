@@ -1,0 +1,5 @@
+{
+  "mutation": "changeIsolationSystemOffsetM",
+  "id": "iso-1",
+  "newOffsetDisplacementM": 0.03
+}

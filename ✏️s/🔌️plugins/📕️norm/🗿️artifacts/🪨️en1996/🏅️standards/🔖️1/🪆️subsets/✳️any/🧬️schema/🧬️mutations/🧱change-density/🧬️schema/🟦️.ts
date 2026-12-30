@@ -8,4 +8,4 @@ export interface ChangeDensity {
   newDensityKgM3: number;
 }
 
-export const parseChangeDensity: NormWireReader<ChangeDensity> = normWireObject<ChangeDensity>({ id: normWireRequired(normWireString), newDensityKgM3: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":23000})) });
+export const parseChangeDensity: NormWireReader<ChangeDensity> = normWireObject<ChangeDensity>({ id: normWireRequired(normWireString), newDensityKgM3: normWireRequired(normWireRange(normWireNumber, {"maximum":23000,"exclusiveMinimum":0})) });

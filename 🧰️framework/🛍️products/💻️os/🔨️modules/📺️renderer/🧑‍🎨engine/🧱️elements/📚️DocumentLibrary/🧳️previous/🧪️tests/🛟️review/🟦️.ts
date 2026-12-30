@@ -1,11 +1,16 @@
 /** 🛟️ Ways work could be lost on the way to another document: a given input not yet stored, a write claim taken by another tab, byte files held too late, and an unreadable last save overwritten. */
 import { describe, expect, it } from "vitest";
 import { createBrowserStoreV1, memoryRecordStoreV1 } from "../../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
+import { withBrowserCustodyV1 } from "../../../../../../../🏪️store/🌐️browser-store/🔒️custody/🟦️.ts";
+import { withActiveBrowserCustodyV1 } from "../../../../../../../🏪️store/🌐️browser-store/🔒️custody/🧱️active/🟦️.ts";
 import { storeHeldDocumentV1 } from "../../../📥️imported/🟦️.ts";
 import { openBrowserDocumentV1 } from "../../../🚪️opening/🟦️.ts";
 import { storeShownAgainV1, switchShownV1, replaceUnattachedV1, leaveDocumentV1, settlePreviousDocumentV1 } from "../../🟦️.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
+const locks = { request: async (name: string, _options: unknown, run: (lock: unknown) => Promise<unknown>) => run({ name, mode: "exclusive" }) } as unknown as Pick<LockManager, "request">;
+const create = (store: Awaited<ReturnType<typeof createBrowserStoreV1>>) => withBrowserCustodyV1(locks, "a", async permit => { const { generation } = await store.reserveCustody("a", permit); await store.createReserved("a", "House", "s", undefined, generation, permit); });
+const write = (store: Awaited<ReturnType<typeof createBrowserStoreV1>>, value: Uint8Array, revision: number | null) => withActiveBrowserCustodyV1(store, locks, "a", ({ custody }) => store.write("a", value, revision, { custody }));
 const born = { id: "a", name: "Flowers", schema: "s", createdAt: 1, changedAt: 1, deleted: false, origin: "flowers" };
 
 async function leave(options: { claimed: boolean; pending: boolean }) {
@@ -46,19 +51,20 @@ describe("leaving a document", () => {
 
   it("never prunes the unreadable last save it opened an older one for", async () => {
     const records = memoryRecordStoreV1(), store = await createBrowserStoreV1(records, {});
-    await store.create("a", "House", "s");
-    await store.write("a", bytes("one"), null);
-    await store.write("a", bytes("two"), 1);
+    await create(store);
+    await write(store, bytes("one"), null);
+    await write(store, bytes("two"), 1);
     await records.transaction("write", async (transaction) => transaction.put("checkpoints", ["a", 2], { sha256: "0".repeat(64), savedAt: 0, bytes: bytes("torn") }));
     expect((await store.read("a"))?.recovered).toBe(true);
-    for (let revision = 2; revision < 8; revision++) await store.write("a", bytes(`later ${revision}`), revision);
+    for (let revision = 2; revision < 8; revision++) await write(store, bytes(`later ${revision}`), revision);
     expect(await records.transaction("read", async (transaction) => transaction.get("checkpoints", ["a", 2]))).toBeDefined();
   });
 
   it("says so when the drawing opened is an earlier save", async () => {
     let told = 0;
     await openBrowserDocumentV1({
-      store: { read: async () => ({ bytes: bytes("one"), revision: 2, savedAt: 0, recovered: true }), write: async () => ({ ok: true, revision: 3 }) },
+      store: { read: async () => ({ bytes: bytes("one"), revision: 2, savedAt: 0, recovered: true }) },
+      writeInitial: async () => ({ ok: true, revision: 3 }),
       start: async () => ({ load: async () => {}, archive: async () => bytes("one"), identity: async () => "d", attach: async () => true, publish: async () => true, discard: async () => {} }),
       recovered: () => { told += 1; },
     }, { id: "a", name: "House", schema: "s" }, new AbortController().signal);
@@ -77,9 +83,9 @@ describe("a switch and a write that are not done", () => {
     const records = memoryRecordStoreV1();
     let full = false;
     const store = await createBrowserStoreV1({ ...records, transaction: (mode, body) => (full && mode === "write" ? Promise.reject(new DOMException("full", "QuotaExceededError")) : records.transaction(mode, body)) }, {});
-    await store.create("a", "House", "s");
-    await store.write("a", bytes("one"), null);
-    await store.write("a", bytes("two"), 1);
+    await create(store);
+    await write(store, bytes("one"), null);
+    await write(store, bytes("two"), 1);
     await records.transaction("write", async (transaction) => transaction.put("checkpoints", ["a", 2], { sha256: "0".repeat(64), savedAt: 0, bytes: bytes("torn") }));
     full = true;
     expect((await store.read("a"))?.recovered).toBe(true);

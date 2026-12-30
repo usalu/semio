@@ -33,7 +33,7 @@ test("optional refresh launches only through new native custody", async () => {
           calls++;
           expect(directory).toBe(root);
           expect(grant.language).toBe("de");
-          expect(flags).toEqual([`--memory=${policy.promotion.verify.stageMegabytes}`, `--class=${policy.light.refreshClass}`, "--elastic"]);
+          expect(flags).toEqual([`--memory=${policy.promotion.verify.publication.segmentMegabytes}`, `--class=${policy.light.refreshClass}`, "--elastic"]);
           expect(command).toEqual([process.execPath, "repo-door.ts", "repo", "capacity", "status"]);
           expect(child[policy.modeVariable]).toBe("promote");
           expect(child.SEMIO_HOST_CAPACITY_GRANT).toBeUndefined();

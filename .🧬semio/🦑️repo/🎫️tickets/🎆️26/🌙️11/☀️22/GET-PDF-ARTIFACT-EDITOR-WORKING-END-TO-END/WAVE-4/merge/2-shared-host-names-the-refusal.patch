@@ -1,0 +1,15 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -288,7 +288,11 @@
+       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", error.maximumBytes);
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+-      transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
++      const reason = cancelled ? null : error instanceof SemioFaultError ? error.fault : guestRefusalFaultV1(error instanceof Error ? error.message : undefined);
++      if (reason !== null) {
++        const told = settledFaultNoticeV1(reason, baseSession.app, core.uiTerminologyRef.current);
++        core.showTransientNotice(told.text, told.kind === "fatal" ? "error" : told.kind, told.code);
++      } else transfers.notifyDocumentTransfer(cancelled ? "import-cancelled" : "import-failed", picked[0]!.name, cancelled ? "info" : "error");
+     }
+   } finally {
+     task.finish();

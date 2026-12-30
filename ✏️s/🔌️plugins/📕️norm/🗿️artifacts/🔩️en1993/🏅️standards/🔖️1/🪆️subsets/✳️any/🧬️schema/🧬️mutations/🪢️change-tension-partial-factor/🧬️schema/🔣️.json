@@ -31,6 +31,7 @@
     },
     "newPartialFactor": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Cable partial factor γ_R (0 = none)",

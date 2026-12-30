@@ -12,9 +12,10 @@ test("dock assembly passes the live window ownership refs to the artifact route,
   const spawnedWorkspacesRef = { current: {} };
   const mountedWindowIdsRef = { current: new Set(["main"]) };
   const extraWindowInstancesRef = { current: [] };
-  hooks.model.mockReturnValue({ spawnedAppsRef, spawnedIdsRef, spawnedWorkspacesRef, mountedWindowIdsRef });
+  const focusedProgram = { pluginId: "draw", appId: "edit", instanceId: 1, spawnedId: null };
+  hooks.model.mockReturnValue({ focusedProgram, spawnedAppsRef, spawnedIdsRef, spawnedWorkspacesRef, mountedWindowIdsRef });
   hooks.panel.mockReturnValue({ panelActivePaths: {} });
   useDockAssembly({ extraWindowInstancesRef } as never);
   expect(Object.keys(hooks.panel.mock.calls[0]![0] as object).filter((key) => key.endsWith("Ref"))).toEqual([]);
-  expect(hooks.tool).toHaveBeenCalledWith(expect.objectContaining({ spawnedAppsRef, spawnedIdsRef, spawnedWorkspacesRef, mountedWindowIdsRef, extraWindowInstancesRef }));
+  expect(hooks.tool).toHaveBeenCalledWith(expect.objectContaining({ focusedProgram, spawnedAppsRef, spawnedIdsRef, spawnedWorkspacesRef, mountedWindowIdsRef, extraWindowInstancesRef }));
 });

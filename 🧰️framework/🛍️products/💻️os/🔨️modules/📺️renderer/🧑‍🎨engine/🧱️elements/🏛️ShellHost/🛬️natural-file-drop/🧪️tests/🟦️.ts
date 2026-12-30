@@ -1,8 +1,10 @@
+import { posix } from "node:path";
 import { liveChromeTargetV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️dispatch-target-and-view-state/🟦️.ts";
 import { expect, it } from "vitest";
 import type { AppDefinition } from "@semio-tech/framework";
+import folderScan from "../🧫️fixtures/folder-scan.json" with { type: "json" };
 import fixture from "../🧫️fixtures/🔣️.json" with { type: "json" };
-import { droppedWindowV1, FILE_DROP_TARGET_ATTRIBUTE, installNaturalFileDropV1 } from "../🟦️.ts";
+import { droppedWindowV1, FILE_DROP_TARGET_ATTRIBUTE, installNaturalFileDropV1, readDroppedTreeV1 } from "../🟦️.ts";
 import { FILE_DROP_BYTES_ARG, FILE_DROP_TYPES_ARG, importDroppedFilesV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 
 it.each(fixture.windows)("$name", ({ target, active, window, under }) => {
@@ -108,4 +110,67 @@ it.each(fixture.programs)("routes $window with focus on $focus and guest loaded 
     sealed: { sealed: () => false }, action: { controllerId: "editor", action: "paste", args: { windowId: window } },
   } as unknown as Parameters<typeof liveChromeTargetV1>[0]);
   expect(target?.app.id ?? null).toBe(owner);
+});
+
+const droppedFile = (name: string, open?: (done: (file: File) => void) => void) => ({
+  name,
+  isFile: true,
+  isDirectory: false,
+  file: open ?? ((done: (file: File) => void) => done(new File([name], name))),
+});
+type DropEntry = Parameters<typeof readDroppedTreeV1>[0][number];
+const droppedFolder = (name: string, entries: readonly DropEntry[]): DropEntry => ({
+  name, isFile: false, isDirectory: true,
+  createReader: () => {
+    let read = false;
+    return { readEntries: (done) => { done(read ? [] : entries); read = true; } };
+  },
+});
+
+it("reports dropped folder discovery in order and preserves nested sidecar paths", async () => {
+  const [model, mesh, image] = folderScan.files;
+  const entries = [
+    droppedFile(model!),
+    droppedFolder("models", [droppedFile(folderScan.hidden), droppedFile(posix.basename(mesh!)), droppedFile(posix.basename(image!))]),
+  ];
+  const progress: number[] = [];
+  const files = await readDroppedTreeV1([droppedFolder(folderScan.folder, entries)], { progress: count => progress.push(count) });
+  expect(files.map(file => file.name)).toEqual([...folderScan.files].sort().map(file => posix.join(folderScan.folder, file)));
+  expect(progress).toEqual(folderScan.progress);
+});
+
+it("cancels a pending directory page before it can visit the remaining entries", async () => {
+  let arrive: ((entries: readonly DropEntry[]) => void) | undefined;
+  let visited = 0;
+  const entry: DropEntry = {
+    name: folderScan.folder, isFile: false, isDirectory: true,
+    createReader: () => ({ readEntries: done => { arrive = done; } }),
+  };
+  const controller = new AbortController();
+  const reading = readDroppedTreeV1([entry], { signal: controller.signal });
+  const result = reading.catch(error => error);
+  const reason = new Error(folderScan.label);
+  controller.abort(reason);
+  const settled = await Promise.race([result, new Promise(resolve => setTimeout(() => resolve("pending"), 30))]);
+  arrive?.([droppedFile(folderScan.later, done => { visited++; done(new File([], folderScan.later)); })]);
+  expect(settled).toBe(reason);
+  expect(visited).toBe(0);
+});
+
+it("retires an active folder scan when the shell unmounts", async () => {
+  let arrive: ((file: File) => void) | undefined;
+  const entry = droppedFolder(folderScan.folder, [droppedFile(folderScan.later, done => { arrive = done; })]);
+  let result: Promise<unknown> | undefined;
+  const uninstall = installNaturalFileDropV1(document, async () => {}, (_files, _target, _point, tree) => {
+    result = tree!().catch(error => error);
+    return result.then(() => {});
+  });
+  const event = new Event("drop", { cancelable: true });
+  Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], items: [{ webkitGetAsEntry: () => entry }] } });
+  document.dispatchEvent(event);
+  await Promise.resolve();
+  await Promise.resolve();
+  uninstall();
+  expect(await Promise.race([result, new Promise(resolve => setTimeout(() => resolve("pending"), 30))])).toMatchObject({ name: "AbortError" });
+  arrive?.(new File([], folderScan.later));
 });

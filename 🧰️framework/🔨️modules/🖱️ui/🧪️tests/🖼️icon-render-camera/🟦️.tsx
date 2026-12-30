@@ -4,6 +4,7 @@ import Ajv from "ajv";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import fixture from "../🧫️fixtures/🖼️icon-render-camera/🔣️.json";
+import frustum from "../🧫️fixtures/🖼️icon-render-camera/🔭️frustum.json";
 /** 📐️ three.js itself, the oracle the icon camera is measured against (a test of the ui module, the library's interface owner). */
 import * as THREE from "three";
 
@@ -51,6 +52,25 @@ export async function registerIconRenderCameraTests(vitest: NonNullable<ImportMe
         geometry.dispose();
       });
     }
+  });
+  describe("fitted camera clipping", () => {
+    it("keeps the existing far plane for a manual camera", () => {
+      const request: IconRenderRequest = { assetUrl: "mesh://box", width: 256, height: 256, format: "svg", fit: { enabled: false }, camera: { position: [0, -30000, 0], target: [0, 0, 0], zoom: 1, projection: "orthographic" } };
+      expect((buildIconCamera(request) as THREE.OrthographicCamera).far).toBe(10_000);
+    });
+    for (const sample of frustum.cases) it(sample.id, () => {
+      const minimum = new THREE.Vector3().fromArray(sample.minimum), maximum = new THREE.Vector3().fromArray(sample.maximum);
+      const size = maximum.clone().sub(minimum), center = maximum.clone().add(minimum).multiplyScalar(0.5);
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z));
+      mesh.position.copy(center); mesh.updateMatrixWorld(true);
+      const request: IconRenderRequest = { assetUrl: "mesh://box", width: 256, height: 256, format: "svg", fit: { enabled: true, padding: 1.25 }, camera: { position: sample.position as [number, number, number], target: sample.target as [number, number, number], zoom: 1, fov: 50, projection: sample.projection as "perspective" | "orthographic" } };
+      const camera = buildIconCamera(request, iconRenderCameraPose(request, mesh)) as THREE.PerspectiveCamera | THREE.OrthographicCamera;
+      camera.updateMatrixWorld(true);
+      const visible = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const x of [minimum.x, maximum.x]) for (const y of [minimum.y, maximum.y]) for (const z of [minimum.z, maximum.z]) expect(visible.containsPoint(new THREE.Vector3(x, y, z))).toBe(true);
+      expect(camera.far).toBeGreaterThanOrEqual(10_000);
+      mesh.geometry.dispose();
+    });
   });
   describe("iconRenderCameraPose", () => {
     it("builds an orthographic camera for orthographic shots", () => {

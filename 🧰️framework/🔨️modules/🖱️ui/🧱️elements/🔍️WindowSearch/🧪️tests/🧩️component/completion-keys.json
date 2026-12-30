@@ -1,0 +1,49 @@
+[
+  {
+    "key": "Tab",
+    "draft": "sp",
+    "result": "sphere",
+    "handled": true
+  },
+  {
+    "key": "Tab",
+    "draft": "sp",
+    "result": "sp",
+    "handled": false,
+    "shiftKey": true
+  },
+  {
+    "key": "Tab",
+    "draft": "sp",
+    "result": "sp",
+    "handled": false,
+    "altKey": true
+  },
+  {
+    "key": "Tab",
+    "draft": "sp",
+    "result": "sp",
+    "handled": false,
+    "ctrlKey": true
+  },
+  {
+    "key": "Tab",
+    "draft": "sp",
+    "result": "sp",
+    "handled": false,
+    "metaKey": true
+  },
+  {
+    "key": "Tab",
+    "draft": "sp",
+    "result": "sp",
+    "handled": false,
+    "isComposing": true
+  },
+  {
+    "key": "Tab",
+    "draft": "sphere",
+    "result": "sphere",
+    "handled": false
+  }
+]

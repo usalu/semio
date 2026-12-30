@@ -18,6 +18,8 @@ use semio_s_artifact_norm_en1998_mut_buildings::change_site_de_ground_combo::Cha
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_en_ground_type::ChangeSiteEnGroundType;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_en_spectrum_type::ChangeSiteEnSpectrumType;
 use semio_s_artifact_norm_en1998_mut_buildings::change_site_importance_class::ChangeSiteImportanceClass;
+use semio_s_artifact_norm_en1998_mut_buildings::change_stated_zero::ChangeStatedZero;
+use semio_s_artifact_norm_en1998_mut_buildings::remove_stated_zero::RemoveStatedZero;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_name::ChangeBuildingName;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_plan_width_m::ChangeBuildingPlanWidthM;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_plan_length_m::ChangeBuildingPlanLengthM;
@@ -57,12 +59,15 @@ use semio_s_artifact_norm_en1998_mut_buildings::change_site_below_alluvium_v_s_m
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_setback_ratio::ChangeBuildingSetbackRatio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_storey_stiffness_ratio::ChangeBuildingStoreyStiffnessRatio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_storey_stiffness_basis::ChangeBuildingStoreyStiffnessBasis;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_analysis_method::ChangeBuildingAnalysisMethod;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_structural_model::ChangeBuildingStructuralModel;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_plan_env_gap_ratio::ChangeBuildingPlanEnvGapRatio;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_joint_gap_m::ChangeBuildingJointGapM;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_weight_n::ChangeBuildingNsWeightN;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_height_m::ChangeBuildingNsHeightM;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_period_s::ChangeBuildingNsPeriodS;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_q::ChangeBuildingNsQ;
+use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_gamma_a::ChangeBuildingNsGammaA;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_ns_resistance_n::ChangeBuildingNsResistanceN;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_col_moment_sum_nm::ChangeBuildingColMomentSumNm;
 use semio_s_artifact_norm_en1998_mut_buildings::change_building_beam_moment_sum_nm::ChangeBuildingBeamMomentSumNm;
@@ -263,6 +268,28 @@ pub fn print_change_site_importance_class(p: &ChangeSiteImportanceClass) -> Stri
 pub fn parse_change_site_importance_class(args: &Args) -> Result<ChangeSiteImportanceClass, String> {
     let arg = |k: &str| required(args, "change-site-importance-class", k);
     Ok(ChangeSiteImportanceClass { new_importance_class: dec_json(&arg("new-importance-class")?)? })
+}
+
+/// ✍️ Prints `change-stated-zero` as an op-text line.
+pub fn print_change_stated_zero(p: &ChangeStatedZero) -> String {
+    format!("change-stated-zero path={} new-reason={}", enc_json(&p.path), enc_json(&p.new_reason))
+}
+
+/// 📖 Parses the arguments of `change-stated-zero`.
+pub fn parse_change_stated_zero(args: &Args) -> Result<ChangeStatedZero, String> {
+    let arg = |k: &str| required(args, "change-stated-zero", k);
+    Ok(ChangeStatedZero { path: dec_json(&arg("path")?)?, new_reason: dec_json(&arg("new-reason")?)? })
+}
+
+/// ✍️ Prints `remove-stated-zero` as an op-text line.
+pub fn print_remove_stated_zero(p: &RemoveStatedZero) -> String {
+    format!("remove-stated-zero path={}", enc_json(&p.path))
+}
+
+/// 📖 Parses the arguments of `remove-stated-zero`.
+pub fn parse_remove_stated_zero(args: &Args) -> Result<RemoveStatedZero, String> {
+    let arg = |k: &str| required(args, "remove-stated-zero", k);
+    Ok(RemoveStatedZero { path: dec_json(&arg("path")?)? })
 }
 
 /// ✍️ Prints `change-building-name` as an op-text line.
@@ -694,6 +721,28 @@ pub fn parse_change_building_storey_stiffness_basis(args: &Args) -> Result<Chang
     Ok(ChangeBuildingStoreyStiffnessBasis { id: dec_json(&arg("id")?)?, new_storey_stiffness_basis: dec_json(&arg("new-storey-stiffness-basis")?)? })
 }
 
+/// ✍️ Prints `change-building-analysis-method` as an op-text line.
+pub fn print_change_building_analysis_method(p: &ChangeBuildingAnalysisMethod) -> String {
+    format!("change-building-analysis-method id={} new-analysis-method={}", enc_json(&p.id), enc_json(&p.new_analysis_method))
+}
+
+/// 📖 Parses the arguments of `change-building-analysis-method`.
+pub fn parse_change_building_analysis_method(args: &Args) -> Result<ChangeBuildingAnalysisMethod, String> {
+    let arg = |k: &str| required(args, "change-building-analysis-method", k);
+    Ok(ChangeBuildingAnalysisMethod { id: dec_json(&arg("id")?)?, new_analysis_method: dec_json(&arg("new-analysis-method")?)? })
+}
+
+/// ✍️ Prints `change-building-structural-model` as an op-text line.
+pub fn print_change_building_structural_model(p: &ChangeBuildingStructuralModel) -> String {
+    format!("change-building-structural-model id={} new-structural-model={}", enc_json(&p.id), enc_json(&p.new_structural_model))
+}
+
+/// 📖 Parses the arguments of `change-building-structural-model`.
+pub fn parse_change_building_structural_model(args: &Args) -> Result<ChangeBuildingStructuralModel, String> {
+    let arg = |k: &str| required(args, "change-building-structural-model", k);
+    Ok(ChangeBuildingStructuralModel { id: dec_json(&arg("id")?)?, new_structural_model: dec_json(&arg("new-structural-model")?)? })
+}
+
 /// ✍️ Prints `change-building-plan-env-gap-ratio` as an op-text line.
 pub fn print_change_building_plan_env_gap_ratio(p: &ChangeBuildingPlanEnvGapRatio) -> String {
     format!("change-building-plan-env-gap-ratio id={} new-plan-envelope-gap-ratio={}", enc_json(&p.id), enc_json(&p.new_plan_envelope_gap_ratio))
@@ -758,6 +807,17 @@ pub fn print_change_building_ns_q(p: &ChangeBuildingNsQ) -> String {
 pub fn parse_change_building_ns_q(args: &Args) -> Result<ChangeBuildingNsQ, String> {
     let arg = |k: &str| required(args, "change-building-ns-q", k);
     Ok(ChangeBuildingNsQ { id: dec_json(&arg("id")?)?, new_nonstructural_q: dec_json(&arg("new-nonstructural-q")?)? })
+}
+
+/// ✍️ Prints `change-building-ns-gamma-a` as an op-text line.
+pub fn print_change_building_ns_gamma_a(p: &ChangeBuildingNsGammaA) -> String {
+    format!("change-building-ns-gamma-a id={} new-nonstructural-gamma-a={}", enc_json(&p.id), enc_json(&p.new_nonstructural_gamma_a))
+}
+
+/// 📖 Parses the arguments of `change-building-ns-gamma-a`.
+pub fn parse_change_building_ns_gamma_a(args: &Args) -> Result<ChangeBuildingNsGammaA, String> {
+    let arg = |k: &str| required(args, "change-building-ns-gamma-a", k);
+    Ok(ChangeBuildingNsGammaA { id: dec_json(&arg("id")?)?, new_nonstructural_gamma_a: dec_json(&arg("new-nonstructural-gamma-a")?)? })
 }
 
 /// ✍️ Prints `change-building-ns-resistance-n` as an op-text line.

@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model resource estimate fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sizes",
+    "limit",
+    "expectedOver",
+    "fractional"
+  ],
+  "properties": {
+    "sizes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sharedGeometry",
+        "morph",
+        "interleaved",
+        "instances",
+        "instanceColors",
+        "texture",
+        "plainTextureWidth",
+        "plainTextureHeight",
+        "indirect",
+        "instanceMorph"
+      ],
+      "properties": {
+        "sharedGeometry": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "morph": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "interleaved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "instances": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "instanceColors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "texture": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plainTextureWidth": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "plainTextureHeight": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "indirect": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "instanceMorph": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "limit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "expectedOver": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "fractional": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "depth",
+        "expected"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "depth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "expected": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

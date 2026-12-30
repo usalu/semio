@@ -1,0 +1,62 @@
+[
+  {
+    "case": "genesis",
+    "pair": "genesis",
+    "offset": 0,
+    "expected": "accept"
+  },
+  {
+    "case": "accepted edit head",
+    "pair": "checked-in-multi-record",
+    "offset": 0,
+    "expected": "accept"
+  },
+  {
+    "case": "checkpoint still at earlier head",
+    "pair": "checked-in-multi-record",
+    "offset": 1,
+    "expected": "head"
+  },
+  {
+    "case": "checkpoint advanced beyond observation",
+    "pair": "checked-in-multi-record",
+    "offset": -1,
+    "expected": "head"
+  },
+  {
+    "case": "foreign space",
+    "pair": "checked-in-multi-record",
+    "offset": 0,
+    "expected": "scope"
+  },
+  {
+    "case": "foreign document",
+    "pair": "checked-in-multi-record",
+    "offset": 0,
+    "expected": "scope"
+  },
+  {
+    "case": "other descriptor",
+    "pair": "checked-in-multi-record",
+    "offset": 0,
+    "expected": "selection"
+  },
+  {
+    "case": "search result carried wrong checkpoint",
+    "pair": "checked-in-multi-record",
+    "offset": 0,
+    "expected": "selection"
+  },
+  {
+    "case": "pack payload altered",
+    "pair": "genesis",
+    "offset": 0,
+    "expected": "digest"
+  },
+  {
+    "case": "wire terminal truncated",
+    "pair": "genesis",
+    "offset": 0,
+    "expected": "decode"
+  }
+]

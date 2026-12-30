@@ -1,0 +1,7 @@
+# Excel invitations and supplier replies
+
+Invitation workbooks carry a workbook purpose field defined in the spreadsheet schema. The Project sheet has an editable blank VAT rate. The Positions sheet has an editable blank Unit price for each item. It retains section and item IDs, descriptions, units and quantities. The invitation layout omits line amounts and project totals.
+
+The reader reports invitation mode when a marked workbook has empty item prices, VAT, position VAT and commercial warnings. A completed supplier reply imports as priced, including when every item was explicitly priced at zero. A reply with commercial input and a missing item price is rejected with the worksheet row. A completed reply with an empty project VAT rate uses zero. An ordinary workbook with all prices at zero follows the priced import path.
+
+The JSON fixture covers the worksheet layout, a two-item reply with one explicit zero, an entirely zero-priced reply, and partial edits. Decimal.js independently calculated the completed reply's CHF 400.35 gross total. The openpyxl verification script checked the displayed cells, resaved the blank workbook, and wrote a completed reply. Both files retained their intended mode and position IDs on import. All 23 spreadsheet and sheet-reader tests passed with the independent workbook check enabled. Strict TypeScript checking passed for the implementation and its fixture test. The repository test wrapper stalled, so verification used the native runner.

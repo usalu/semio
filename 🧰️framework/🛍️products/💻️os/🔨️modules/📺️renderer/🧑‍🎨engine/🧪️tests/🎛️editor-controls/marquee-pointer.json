@@ -1,0 +1,5 @@
+[
+  { "other": "pointerup", "own": "pointerup" },
+  { "other": "pointercancel", "own": "pointercancel" },
+  { "other": "pointerdown", "own": "pointerup" }
+]

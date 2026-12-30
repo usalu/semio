@@ -35,6 +35,8 @@
     },
     "newDurationS": {
       "type": "number",
+      "maximum": 7200,
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Fire duration t",
@@ -52,9 +54,7 @@
           2700,
           3600,
           5400,
-          7200,
-          10800,
-          14400
+          7200
         ],
         "role": "value",
         "group": "value",

@@ -1,0 +1,19 @@
+# Flow hub component document-format dependency audit
+
+Scope: read-only audit of captured A, source root `/Users/ueli/.l/3f08/c/5e66185ef167`, digest `5e66185ef167d2e832872934a27dcdfbaba2ba340adcbe5b88cd38a08ee94511`. The captured prototype-00-lean graph and recorded sorted batch plan identify b0 as `semio-hub-flow-component` (see component-publication-granularity.md). This is the WASI hub component, not the Flow browser engine. No compilation or build was started.
+
+## Manifest path
+
+The captured hub lock gives this path, confirmed as ordinary, unconditional `[dependencies]` in each captured manifest:
+
+`semio-hub-flow-component → semio-hub-flow → semio-s-artifact-flow-flow → semio-s-artifact-flow-flow-mutations → semio-s-artifact-flow-flow-exchange → semio-s-artifact-stdio-exchange-graph`.
+
+The graph exchange manifest unconditionally depends on `semio-s-artifact-stdio-xml`, `semio-s-artifact-stdio-exchange-table`, and `semio-s-artifact-stdio-semio-drawing-pdf-export`. The table manifest unconditionally depends on XML and XLSX base IO, model, and number-format crates. The PDF export manifest unconditionally depends on PDF conformance support and lower. The full PDF artifact itself is only a dev-dependency of that exporter; it would be incorrect to infer the complete PDF artifact is in the production component. The component and hub Flow manifests are at `🌎️hub/🧩️compositions/🌊️flow/🧩️component/📦️packages/🦀️rust/Cargo.toml` and `🌎️hub/🧩️compositions/🌊️flow/📦️packages/🦀️rust/Cargo.toml`. Artifact manifests are under `✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow` and `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio`.
+
+There is a second captured lock path: Flow artifact → Flow editor → retained editor → Flow exchange. Thus removing the mutations edge alone is not sufficient. A lock contains optional, dev, and target edges as well as active ones; the alternate route is a graph candidate rather than a quantified active unit path until confirmed in the per-component actual unit graph. For the primary path, the relevant manifest sections above are unconditional normal dependencies. The hub lock's reachability walk gives 10 XML, 25 XLSX and 42 PDF-prefixed package names, but these are *lock closure*, not compiled-unit counts or a prediction of savings. Source-admission logs also include packages beyond the selected compiled target and cannot establish compiler counts.
+
+## Runtime contract and safe boundary
+
+These dependencies implement exposed behavior, not merely names in a manifest. Flow's `🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs` mounts XML import and composer exports for XML, CSV, XLSX, SVG, PDF and PNG (lines 84 and 144–180). The editor's `✏️editor/🎮️commands/📤️graph-exchange/🦀️.rs` offers `GraphFormat::ALL` and routes export and import operations through Flow exchange. Graph exchange's `🔁️exchange/🕸️graph/🦀️.rs` enumerates XLSX/PDF and dispatches to table/drawing at lines 105–120 and 286–303; its GraphML, table and drawing modules directly invoke XML, table and drawing-PDF owners.
+
+A safe future owner-level separation must first split the exchange format implementations and their registrations behind explicit capabilities/component delivery, preserve the declared full Flow IO and editor menu contracts, ensure host routes/descriptor rosters advertise exactly the delivered formats, and preserve offline availability of any offered action. It must handle both composer and editor call paths and demonstrate actual target-specific unit-graph reduction plus cross-format import/export and unavailable-capability tests. A small opt-out feature on only the hub or the mutations crate cannot preserve those contracts. No safe immediate feature toggle or savings estimate is established by this inspection; changing the active A build would also invalidate its captured source and is outside this audit.

@@ -1,0 +1,332 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🟦️.ts
+@@ -0,0 +1,233 @@
++/** ✋️ The hold of rounds that replace the work of other machines: a sliding count of the replaced foreign paths of one publishing machine, the held files with their release and withdrawal, and the records both live in. Twin of `🦀️.rs`; no hold is released by time.
++ * @see ./🧬️schema/🔣️.json */
++import {createHash} from "node:crypto";
++import {closeSync,fsyncSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,rmSync,writeSync} from "node:fs";
++import {join} from "node:path";
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import texts from "./📖️texts/🔣️.json" with {type:"json"};
++
++export const FOREIGN_HOLD_POLICY_V1=schema.definitions.ForeignHoldPolicy.const;
++
++/** ✏️ One changed path of a publish round. `head` is `none` (new path), `own`, `unknown` or the origin that wrote the present head; `sha256` is `null` for a delete. */
++export type ForeignChangeV1=Readonly<{path:string;head:string;headHlc:string;headSha256:string|null;sha256:string|null;set:string|null}>;
++export type ForeignHeldFileV1={change:ForeignChangeV1;joinedMs:number;released:boolean};
++export type ForeignHoldV1={id:string;sinceMs:number;files:Map<string,ForeignHeldFileV1>;out:string[]};
++export type ForeignRoundV1={publish:string[];keep:string[];hold:string[];blocked:string[];opened:string|null};
++export type ForeignRequestV1=Readonly<{withdraw:boolean;id:string;yes:string|null;why:string;agent:string|null;claims:readonly string[]}>;
++export type ForeignEventV1=Readonly<{version:1;event:"released"|"withdrawn";origin:string;who:string;agent:boolean;atMs:number;why:string;id:string;count:number;digest:string}>;
++export type ForeignPreviewV1=Readonly<{count:number;machines:Record<string,number>;folders:[string,number][];examples:string[];out:number;digest:string}>;
++export type ForeignDecisionV1=
++ |Readonly<{outcome:"preview";preview:ForeignPreviewV1}>
++ |Readonly<{outcome:"released";event:ForeignEventV1}>
++ |Readonly<{outcome:"withdrawn";event:ForeignEventV1;changes:ForeignChangeV1[]}>
++ |Readonly<{outcome:"unclaimed";path:string|null}>
++ |Readonly<{outcome:"damaged"|"changed"|"reason-missing"|"unknown"}>;
++export type ForeignCountersV1=Readonly<{holds:number;files:number;damaged:number;windowPaths:number;windowUnreadable:boolean;sinceMs:number;sample:string[]}>;
++
++const order=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
++/** 🌍️ Whether the change replaces the work of another machine. */
++export const foreignChangeV1=(change:Readonly<{head:string}>):boolean=>change.head!=="none"&&change.head!=="own";
++const sha256Of=(text:string):string=>createHash("sha256").update(text).digest("hex");
++const sorted=<T>(map:ReadonlyMap<string,T>):[string,T][]=>[...map].sort((left,right)=>order(left[0],right[0]));
++
++/** 🔏️ The digest of what a person is shown; a yes names it. */
++export function foreignDigestV1(hold:ForeignHoldV1):string{
++ return sha256Of(JSON.stringify(sorted(hold.files).map(([,{change}])=>[change.path,change.head,change.headSha256,change.sha256]))).slice(0,16);
++}
++
++function previewOf(hold:ForeignHoldV1):ForeignPreviewV1{
++ const machines:Record<string,number>={},folders=new Map<string,number>();
++ for(const [path,{change}] of sorted(hold.files)){
++  if(foreignChangeV1(change))machines[change.head]=(machines[change.head]??0)+1;
++  const folder=path.includes("/")?path.slice(0,path.lastIndexOf("/")):".";
++  folders.set(folder,(folders.get(folder)??0)+1);
++ }
++ return {count:hold.files.size,machines,folders:sorted(folders).sort((left,right)=>right[1]-left[1]).slice(0,FOREIGN_HOLD_POLICY_V1.folders),examples:sorted(hold.files).slice(0,FOREIGN_HOLD_POLICY_V1.examples).map(([path])=>path),out:hold.out.length,digest:foreignDigestV1(hold)};
++}
++
++const alive=(nowMs:number,atMs:number):boolean=>nowMs-atMs<FOREIGN_HOLD_POLICY_V1.windowMinutes*60_000;
++const covered=(path:string,claims:readonly string[]):boolean=>claims.some(raw=>{const claim=raw.replace(/\/+$/u,"");return path===claim||path.startsWith(`${claim}/`);});
++
++/** 🗃️ Everything the rule remembers across rounds and restarts. */
++export class ForeignHoldsV1{
++ latestMs=0;
++ damagedMs:number|null=null;
++ published=new Map<string,number>();
++ holds:ForeignHoldV1[]=[];
++ damaged:string[]=[];
++
++ private place(path:string):ForeignHoldV1|undefined{return this.holds.find(hold=>hold.files.has(path));}
++ private released(path:string):boolean{return this.place(path)?.files.get(path)!.released===true;}
++
++ /** 🚦️ One publish round over its changed paths; `keep` saves the head a foreign replacement is about to replace and says whether that worked. `elsewhere` are foreign replacements another hold keeps waiting since `sinceMs`: they count within the window and are not judged here. */
++ round(nowMs:number,changed:readonly ForeignChangeV1[],keep:(change:ForeignChangeV1)=>boolean,elsewhere:readonly Readonly<{path:string;sinceMs:number}>[]=[]):ForeignRoundV1{
++  const now=Math.max(nowMs,this.latestMs);
++  this.latestMs=now;
++  for(const [path,at] of this.published)if(!alive(now,at))this.published.delete(path);
++  const waiting:ForeignChangeV1[]=[];
++  for(const change of [...changed].sort((left,right)=>order(left.path,right.path))){
++   const hold=this.place(change.path);
++   if(change.sha256===change.headSha256){hold?.files.delete(change.path);continue;}
++   const file=hold?.files.get(change.path);
++   if(file!==undefined&&(file.change.sha256!==change.sha256||file.change.headSha256!==change.headSha256)){file.change=change;file.released=false;}
++   waiting.push(change);
++  }
++  const heldFiles=this.holds.flatMap(hold=>[...hold.files.values()]).filter(file=>!file.released);
++  const joined=heldFiles.filter(file=>alive(now,file.joinedMs)).map(file=>file.change.path);
++  const counted=new Set([...this.published.keys(),...joined,...elsewhere.filter(item=>alive(now,item.sinceMs)).map(item=>item.path),...waiting.filter(change=>foreignChangeV1(change)&&this.place(change.path)===undefined).map(change=>change.path)]);
++  const active=heldFiles.length>0&&(this.published.size>0||joined.length>0);
++  const full=counted.size>=FOREIGN_HOLD_POLICY_V1.holdPaths||this.damagedMs!==null&&alive(now,this.damagedMs)||active||this.damaged.length>0;
++  const held=new Set(waiting.filter(change=>!this.released(change.path)&&(this.place(change.path)!==undefined||foreignChangeV1(change)&&full)).map(change=>change.path));
++  const sets=new Set([...waiting.filter(change=>held.has(change.path)),...heldFiles.map(file=>file.change)].flatMap(change=>change.set===null?[]:[change.set]));
++  for(const change of waiting)if(!this.released(change.path)&&change.set!==null&&sets.has(change.set))held.add(change.path);
++
++  const result:ForeignRoundV1={publish:[],keep:[],hold:[...held].sort(order),blocked:[],opened:null};
++  const out=[...this.published.keys()].sort(order);
++  for(const change of waiting){
++   if(held.has(change.path))continue;
++   if(foreignChangeV1(change)){
++    if(!keep(change)){result.blocked.push(change.path);continue;}
++    result.keep.push(change.path);
++   }
++   result.publish.push(change.path);
++   const hold=this.place(change.path);
++   if(hold!==undefined)hold.files.delete(change.path);
++   else if(foreignChangeV1(change))this.published.set(change.path,now);
++  }
++  this.holds=this.holds.filter(hold=>hold.files.size>0);
++  const joining=waiting.filter(change=>held.has(change.path)&&this.place(change.path)===undefined);
++  if(joining.length===0)return result;
++  const open=this.holds.filter(hold=>[...hold.files.values()].some(file=>!file.released));
++  const names=new Set(joining.flatMap(change=>change.set===null?[]:[change.set]));
++  let target=[...open].reverse().find(hold=>[...hold.files.values()].some(file=>file.change.set!==null&&names.has(file.change.set)))??(active?open.at(-1):undefined);
++  if(target===undefined){
++   const id=`${Math.floor(now)}-${sha256Of(joining.map(change=>`${change.path}\0${change.sha256??""}\n`).join("")).slice(0,8)}`;
++   target={id,sinceMs:now,files:new Map(),out};
++   result.opened=id;
++   this.holds.push(target);
++  }
++  for(const change of joining)target.files.set(change.path,{change,joinedMs:now,released:false});
++  return result;
++ }
++
++ /** 🔓️ Shows, releases or withdraws one hold; only the yes that names the digest of the present files changes anything, and an agent needs a claim on every file. */
++ decide(request:ForeignRequestV1,origin:string,nowMs:number):ForeignDecisionV1{
++  const why=request.why.trim(),verdict=request.withdraw?"withdrawn":"released";
++  const event=(who:string,agent:boolean,id:string,count:number,digest:string):ForeignEventV1=>({version:1,event:verdict,origin,who,agent,atMs:nowMs,why,id,count,digest});
++  const broken=this.damaged.indexOf(request.id);
++  if(broken>=0){
++   if(request.agent!==null)return {outcome:"unclaimed",path:null};
++   if(request.yes===null)return {outcome:"damaged"};
++   if(why==="")return {outcome:"reason-missing"};
++   this.damaged.splice(broken,1);
++   const told=event("person",false,request.id,0,"damaged");
++   return request.withdraw?{outcome:"withdrawn",event:told,changes:[]}:{outcome:"released",event:told};
++  }
++  const at=this.holds.findIndex(hold=>hold.id===request.id),hold=this.holds[at];
++  if(hold===undefined)return {outcome:"unknown"};
++  if(request.agent!==null){
++   const loose=sorted(hold.files).find(([path])=>!covered(path,request.claims));
++   if(loose!==undefined)return {outcome:"unclaimed",path:loose[0]};
++  }
++  if(request.yes===null)return {outcome:"preview",preview:previewOf(hold)};
++  const digest=foreignDigestV1(hold);
++  if(request.yes!==digest)return {outcome:"changed"};
++  if(why==="")return {outcome:"reason-missing"};
++  const told=event(request.agent??"person",request.agent!==null,hold.id,hold.files.size,digest);
++  if(request.withdraw){this.holds.splice(at,1);return {outcome:"withdrawn",event:told,changes:sorted(hold.files).map(([,file])=>file.change)};}
++  for(const file of hold.files.values())file.released=true;
++  return {outcome:"released",event:told};
++ }
++
++ /** 🔁️ A release event read again: it releases only on the machine that holds, and only what it named. */
++ replay(event:ForeignEventV1,own:string):boolean{
++  if(event.event!=="released"||event.origin!==own)return false;
++  const hold=this.holds.find(item=>item.id===event.id&&foreignDigestV1(item)===event.digest);
++  if(hold===undefined)return false;
++  const changed=[...hold.files.values()].some(file=>!file.released);
++  for(const file of hold.files.values())file.released=true;
++  return changed;
++ }
++
++ /** 📖️ Reads the state below `home` (`.cache/f/gates`): an unreadable count counts as full from `nowMs`, an unreadable record holds until a person releases it. */
++ static load(home:string,nowMs:number):ForeignHoldsV1{
++  const state=new ForeignHoldsV1();
++  try{
++   const value=JSON.parse(readFileSync(windowFile(home),"utf8")),published=Object.entries(value.published as Record<string,unknown>);
++   if(!Number.isInteger(value.latestMs)||published.some(([,at])=>!Number.isInteger(at)))state.damagedMs=nowMs;
++   else{state.latestMs=value.latestMs;state.damagedMs=Number.isInteger(value.damagedMs)?value.damagedMs:null;state.published=new Map(published as [string,number][]);}
++  }catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")state.damagedMs=nowMs;}
++  let names:string[]=[];
++  try{names=readdirSync(records(home)).filter(name=>name.endsWith(".json")).sort(order);}
++  catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")state.damagedMs=nowMs;}
++  for(const name of names){
++   let hold:ForeignHoldV1|undefined;
++   try{hold=holdOf(JSON.parse(readFileSync(join(records(home),name),"utf8")));}catch{hold=undefined;}
++   if(hold===undefined)state.damaged.push(name.slice(0,-5));else state.holds.push(hold);
++  }
++  state.holds.sort((left,right)=>left.sinceMs-right.sinceMs||order(left.id,right.id));
++  return state;
++ }
++
++ /** 💾️ Writes the state below `home`, each file through a temporary one, and removes the records that are gone. */
++ save(home:string):void{
++  mkdirSync(records(home),{recursive:true});
++  writeAtomic(windowFile(home),{version:1,latestMs:this.latestMs,damagedMs:this.damagedMs,published:Object.fromEntries(sorted(this.published))});
++  for(const hold of this.holds)writeAtomic(join(records(home),`${hold.id}.json`),holdValue(hold));
++  const known=new Set([...this.holds.map(hold=>hold.id),...this.damaged]);
++  for(const name of readdirSync(records(home)))if(name.endsWith(".json")&&!known.has(name.slice(0,-5)))rmSync(join(records(home),name),{force:true});
++ }
++
++ /** 🔢️ The counters at `nowMs`. */
++ counters(nowMs:number):ForeignCountersV1{
++  const now=Math.max(nowMs,this.latestMs),waiting=this.holds.filter(hold=>[...hold.files.values()].some(file=>!file.released));
++  const held=waiting.flatMap(hold=>sorted(hold.files)).filter(([,file])=>!file.released).map(([path])=>path);
++  return {holds:waiting.length,files:held.length,damaged:this.damaged.length,windowPaths:[...this.published.values()].filter(at=>alive(now,at)).length,windowUnreadable:this.damagedMs!==null&&alive(now,this.damagedMs),sinceMs:waiting.length===0?0:Math.min(...waiting.map(hold=>hold.sinceMs)),sample:held.slice(0,FOREIGN_HOLD_POLICY_V1.examples)};
++ }
++
++ /** 📋️ The rows of `.cache/f/rounds-held.json` for the holds that still wait for a person. */
++ listing():Record<string,unknown>[]{
++  const row=(id:string,sinceMs:number,paths:string[],origin:string)=>({id,sinceMs:Math.floor(sinceMs),pathCount:paths.length,paths:paths.slice(0,20),origin,command:`repo replica rounds release ${id}`,rule:"foreign"});
++  const holds=this.holds.filter(hold=>[...hold.files.values()].some(file=>!file.released)).map(hold=>{
++   const machines=Object.entries(previewOf(hold).machines).sort((left,right)=>right[1]-left[1]||order(left[0],right[0]));
++   return row(hold.id,hold.sinceMs,sorted(hold.files).map(([path])=>path),machines[0]?.[0]??"unknown");
++  });
++  return [...holds,...this.damaged.map(id=>row(id,0,[],"unknown"))];
++ }
++}
++
++/** 🩺️ The findings of the health record: the files that wait, the records and the window that cannot be read, in English and German. */
++export function foreignFindingsV1(counters:ForeignCountersV1,origin:string,nowMs:number):Record<string,unknown>[]{
++ const rows:[keyof typeof texts.messages,number,number,string[]][]=[["foreign-hold",counters.files,counters.sinceMs,counters.sample],["foreign-hold-damaged",counters.damaged,nowMs,[]],["foreign-window-unreadable",counters.windowUnreadable?FOREIGN_HOLD_POLICY_V1.windowMinutes:0,nowMs,[]]];
++ return rows.filter(([,count])=>count>0).map(([kind,count,sinceMs,sample])=>{
++  const say=(text:string):string=>text.replaceAll("{count}",String(count)).replaceAll("{origin}",origin);
++  return {version:1,kind,origin,reason:"repo replica rounds",count,sinceMs,sample,en:say(texts.messages[kind].en),de:say(texts.messages[kind].de)};
++ });
++}
++
++/** 🧾️ Appends one event to the log below `home`; a release counts only once its event is on disk. */
++export function appendForeignEventV1(home:string,event:ForeignEventV1):void{
++ mkdirSync(join(home,"rounds"),{recursive:true});
++ const log=openSync(join(home,"rounds","events.jsonl"),"a");
++ try{writeSync(log,`${JSON.stringify(event)}\n`);fsyncSync(log);}finally{closeSync(log);}
++}
++
++const records=(home:string):string=>join(home,"rounds","foreign");
++const windowFile=(home:string):string=>join(home,"foreign-window.json");
++function writeAtomic(file:string,value:unknown):void{
++ const temporary=`${file.slice(0,-".json".length)}.tmp`,out=openSync(temporary,"w");
++ try{writeSync(out,JSON.stringify(value));fsyncSync(out);}finally{closeSync(out);}
++ renameSync(temporary,file);
++}
++const holdValue=(hold:ForeignHoldV1):unknown=>({version:1,rule:"foreign",id:hold.id,sinceMs:hold.sinceMs,files:Object.fromEntries(sorted(hold.files).map(([path,{change,joinedMs,released}])=>[path,{head:change.head,headHlc:change.headHlc,headSha256:change.headSha256,sha256:change.sha256,set:change.set,joinedMs,released}])),out:hold.out});
++
++function holdOf(value:any):ForeignHoldV1|undefined{
++ const text=(item:unknown):item is string=>typeof item==="string",optional=(item:unknown):boolean=>item===null||text(item);
++ if(value?.version!==1||value.rule!=="foreign"||!text(value.id)||!Number.isInteger(value.sinceMs)||!Array.isArray(value.out)||!value.out.every(text)||typeof value.files!=="object"||value.files===null)return undefined;
++ const files=new Map<string,ForeignHeldFileV1>();
++ for(const [path,file] of Object.entries(value.files as Record<string,any>)){
++  if(!text(file?.head)||!text(file.headHlc)||!optional(file.headSha256)||!optional(file.sha256)||!optional(file.set)||!Number.isInteger(file.joinedMs)||typeof file.released!=="boolean")return undefined;
++  files.set(path,{change:{path,head:file.head,headHlc:file.headHlc,headSha256:file.headSha256,sha256:file.sha256,set:file.set},joinedMs:file.joinedMs,released:file.released});
++ }
++ return {id:value.id,sinceMs:value.sinceMs,files,out:value.out};
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/✋️foreign-hold/🧪️tests/🟦️.ts
+@@ -0,0 +1,89 @@
++/** 🧪️ The shared cases of the hold in TypeScript, run against the real state on disk so that every step survives a restart. */
++import {expect,test} from "bun:test";
++import Ajv from "ajv";
++import {mkdtempSync,rmSync,writeFileSync,readFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import resilience from "../../../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
++import {appendForeignEventV1,foreignFindingsV1,ForeignHoldsV1,type ForeignChangeV1,type ForeignEventV1} from "../🟦️.ts";
++
++const python=testPythonV1(),other="0000000000000000";
++const expand=(selector:string):string[]=>{
++ const found=/^(.*?)(\d+)\.\.\1(\d+)$/u.exec(selector);
++ return found===null?[selector]:Array.from({length:Number(found[3])-Number(found[2])+1},(_,index)=>`${found[1]}${String(Number(found[2])+index).padStart(found[2]!.length,"0")}`);
++};
++const order=(left:string,right:string):number=>Buffer.compare(Buffer.from(left),Buffer.from(right));
++const paths=(selectors:readonly string[]=[]):string[]=>selectors.flatMap(expand).sort(order);
++const changes=(groups:readonly any[]):ForeignChangeV1[]=>[...new Map(groups.flatMap(group=>expand(group.paths).map(path=>{
++ const headSha256=group.head==="none"?null:`h${group.headRev??0}:${path}`;
++ return [path,{path,head:group.head,headHlc:"",headSha256,sha256:group.settled===true?headSha256:group.delete===true?null:`n${group.rev??0}:${path}`,set:group.set??null}] as const;
++}))).values()];
++
++test("the cases satisfy their schema",()=>{
++ const validate=new Ajv({strict:true,allowUnionTypes:true}).compile({$schema:schema.$schema,definitions:schema.definitions,$ref:"#/definitions/ForeignHoldFixture"});
++ expect(validate(fixture),JSON.stringify(validate.errors?.[0])).toBe(true);
++});
++
++for(const item of fixture.cases as any[])test(item.name,()=>{
++ const home=mkdtempSync(join(tmpdir(),"semio-foreign-hold-")),events:ForeignEventV1[]=[],shown=new Map<string,string>();
++ let now=0;
++ try{
++  for(const [number,step] of item.steps.entries()){
++   const expected=step.expect??{},label=`step ${number}`;
++   now=step.nowMs??now;
++   let state=ForeignHoldsV1.load(home,now);
++   if(step.op==="round"){
++    const fail=paths(step.failCopies),elsewhere=(step.elsewhere??[]).flatMap((entry:any)=>expand(entry.paths).map(path=>({path,sinceMs:entry.sinceMs??now}))),round=state.round(now,changes(step.changes),change=>!fail.includes(change.path),elsewhere);
++    for(const key of ["publish","keep","hold","blocked"] as const)if(expected[key]!==undefined)expect([...round[key]].sort(order),`${label} ${key}`).toEqual(paths(expected[key]));
++   }else if(step.op==="damage"){
++    state.save(home);
++    writeFileSync(step.target==="window"?join(home,"foreign-window.json"):join(home,"rounds","foreign","1-damaged.json"),"{");
++    state=ForeignHoldsV1.load(home,now);
++   }else if(step.op==="replay")expect(state.replay(events[step.event]!,step.origin),label).toBe(expected.changed);
++   else if(step.op!=="restart"){
++    const id=typeof step.hold==="number"?state.holds[step.hold]?.id??"unknown":state.damaged[0]??"";
++    const yes=typeof step.yes!=="string"?null:step.yes!=="shown"?other:shown.get(id)??"damaged";
++    const decision=state.decide({withdraw:step.op==="withdraw",id,yes,why:step.why??"",agent:step.agent??null,claims:step.claims??[]},fixture.origin,now);
++    expect(decision.outcome==="damaged"?"preview":decision.outcome,label).toBe(expected.outcome);
++    if(decision.outcome==="preview"){
++     shown.set(id,decision.preview.digest);
++     for(const key of ["count","machines","folders","examples","out"] as const)if(expected[key]!==undefined)expect(decision.preview[key],`${label} ${key}`).toEqual(expected[key]);
++    }
++    if(decision.outcome==="released"||decision.outcome==="withdrawn"){
++     if(decision.outcome==="released"&&expected.count!==undefined)expect(decision.event.count,label).toBe(expected.count);
++     appendForeignEventV1(home,decision.event);
++     events.push(decision.event);
++    }
++    if(decision.outcome==="withdrawn"){
++     const select=(keep:(change:ForeignChangeV1)=>boolean)=>decision.changes.filter(keep).map(change=>change.path);
++     for(const [key,got] of [["restore",select(change=>change.head!=="none")],["remove",select(change=>change.head==="none")],["lost",select(change=>change.sha256!==null)]] as const)if(expected[key]!==undefined)expect(got,`${label} ${key}`).toEqual(paths(expected[key]));
++    }
++    if(decision.outcome==="unclaimed"&&expected.path!==undefined)expect(decision.path,label).toBe(expected.path);
++   }
++   state.save(home);
++  }
++  if(item.holds!==undefined)expect(ForeignHoldsV1.load(home,now).holds.length).toBe(item.holds);
++  if(events.length>0)expect(readFileSync(join(home,"rounds","events.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line))).toEqual(events);
++ }finally{rmSync(home,{recursive:true,force:true});}
++});
++
++test("what waits is counted and said in both languages",()=>{
++ const state=new ForeignHoldsV1(),change:ForeignChangeV1={path:"src/a.rs",head:"other",headHlc:"",headSha256:"one",sha256:"two",set:null};
++ state.damagedMs=1000;state.damaged=["9-x"];state.holds=[{id:"1-a",sinceMs:1000,files:new Map([["src/a.rs",{change,joinedMs:1000,released:false}]]),out:[]}];
++ const counters=state.counters(2000),findings=foreignFindingsV1(counters,"worker",2000),validate=new Ajv({strict:false}).compile({...resilience,$id:undefined,$ref:"#/definitions/Finding"});
++ expect([counters.holds,counters.files,counters.damaged,counters.windowUnreadable]).toEqual([1,1,1,true]);
++ expect(findings.map(finding=>finding.kind)).toEqual(["foreign-hold","foreign-hold-damaged","foreign-window-unreadable"]);
++ for(const finding of findings){
++  expect(validate(finding),JSON.stringify(validate.errors?.[0])).toBe(true);
++  for(const language of ["en","de"])expect(finding[language] as string).not.toContain("{");
++ }
++ expect(foreignFindingsV1(new ForeignHoldsV1().counters(2000),"worker",2000)).toEqual([]);
++});
++
++test.skipIf(python===null)("the Python oracle agrees with every case",()=>{
++ const result=Bun.spawnSync([python!,"-I",join(import.meta.dirname,"🐍️.py")],{stdout:"pipe",stderr:"pipe"});
++ expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
++});

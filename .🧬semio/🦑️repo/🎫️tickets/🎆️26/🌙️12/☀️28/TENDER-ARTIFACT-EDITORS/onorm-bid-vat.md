@@ -1,0 +1,9 @@
+# ÖNORM ONLV bid VAT
+
+The browser writes and reads A 2063-1 Angebots-LV with position VAT codes and matching net, rate, VAT and gross allocations. It writes the ordinary single VAT summary when every position has the same effective rate, including when that rate comes entirely from item overrides. A verified Semio companion retains the original project default and explicit override flags when reading a Semio export as a document. Bid application verifies native terms independently of the companion.
+
+The checked profile proves the quantities, unit prices, line totals, any stated group totals, all assigned VAT codes and all bill totals. VAT is rounded once per rate allocation. Coded allocations must be complete, unique and used by priced positions. Discounts, alternative and partial terms, adjustable prices and split price terms remain outside the checked mixed-rate profile.
+
+A matching request with prescribed VAT keeps its default and explicit overrides. A zero-default request without overrides adopts the verified bid rates, using the first priced offer position as the document default. A request with explicit overrides requires stated offer VAT. ONLV invitations continue to exclude VAT and prices.
+
+The format suite passed 131 tests and the scoped TypeScript type check passed. The neutral fixture exercises fractional rates, zero VAT, a credit line, tax bucket rounding, conflicting totals, unmatched request rates and forged companion data. Fast XML Parser and Decimal.js independently recomputed the native amounts. Both the mixed-rate and single-override bid exports validated with `xmllint` against the publisher's ONLV XSD from its 2021-03-15 archive. [Austrian Standards schema distribution](https://www.austrian-standards.at/en/products-solutions/additional-services/download-library/supplements-oenorm-a-2063)

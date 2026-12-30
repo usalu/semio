@@ -1,0 +1,5 @@
+# Cargo source closure and nested owners
+
+The release phase test imported a helper absent from source. Pointing it at the production closure exposed two actual cache-key bugs. Changing one nested workspace lock left its phase key unchanged, and changing a source file reached through a nested inherited path dependency left the closure unchanged. The production digest now selects the owning workspace, takes the primary nested Cargo lock and manifest, and resolves inherited dependencies against each crate's own workspace dependencies. TOML table and inline dependency forms use the repository runtime parser. The root-workspace receipt digest and independent fixture oracle remain stable.
+
+The shared fixture and SQLite oracle reproduced both failures against the actual digest (20261229T181730115Z-27289-6badb1). Both nested regressions and independent digest fixtures pass (20261229T181957867Z-32142-8w1adj). The release phase selection passed 18 tests across nine files with 282 assertions (20261229T182116210Z-34931-0w4opx).

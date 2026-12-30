@@ -1,6 +1,5 @@
 //! 🛂️ Drawing editor app manifest: the actions, utilities, windows, panels and engagement the drawing editor declares.
 
-use semio_s_artifact_draw_drawing_editor_interaction::DRAWING_DEFAULT_UTILITY;
 use semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_DOMAIN;
 use semio_s_artifact_draw_drawing_editor_interaction::DRAWING_INTERACTION_GRANULARITY;
 use semio_s_artifact_draw_drawing_editor_interaction::DRAWING_POINT_DOMAIN;
@@ -58,6 +57,7 @@ use semio_plugin::SelectionMode;
 use semio_plugin::SelectionSpec;
 use semio_plugin::UtilityCategory;
 use semio_plugin::UtilityDefinition;
+use semio_plugin::ToolDefinition;
 use semio_plugin::WindowEngagement;
 use semio_plugin::WindowEngagementInput;
 use semio_plugin::WindowEngagementStatus;
@@ -249,6 +249,11 @@ fn drawing_operation_args(operation: &str) -> semio_framework_value::DslValue {
 /// 🧰️ One canvas utility declaration (id/label/icon reused verbatim from the retired `utilities()` impl).
 fn drawing_utility(id: &str, label: impl Into<LocalizedLabel>, icon: &str, group: Option<&str>, category: UtilityCategory) -> UtilityDefinition {
     UtilityDefinition { group: group.map(Into::into), category: Some(category), allows_actions_while_active: true, ..UtilityDefinition::new(id, label, icon) }
+}
+
+/// 🖌️ An app-wide authoring tool with its optional shortcut.
+fn drawing_tool(id: &str, label: impl Into<LocalizedLabel>, icon: &str, keys: Option<&str>) -> ToolDefinition {
+    ToolDefinition { id: id.into(), label: label.into(), icon_id: icon.into(), keys: keys.map(Into::into), run: None }
 }
 pub fn create_drawing_app() -> semio_plugin::AppDefinition {
     let engagement = WindowEngagement {
@@ -701,6 +706,8 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
     builder.action_interactive_job("canvasEscape", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(semio_plugin::ActionDefinition::new("engagementInput", LocalizedLabel::native("Engagement Input", "Eingabe"), ActionKind::View, "hand").input_event())
             .action_interactive_job("engagementInput", semio_plugin::InteractiveJobClassification::Migrated)
+            .action_with(drawing_input_event("canvasViewport", LocalizedLabel::native("Canvas Viewport", "Leinwandansicht"), ActionKind::View))
+            .action_interactive_job("canvasViewport", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(semio_plugin::ActionDefinition { in_palette: false, ..semio_plugin::ActionDefinition::new("setCamera", LocalizedLabel::native("Set Camera", "Kamera festlegen"), ActionKind::View, "camera") })
             .action_interactive_job("setCamera", semio_plugin::InteractiveJobClassification::Migrated)
             .action_with(drawing_internal_action("setCameraZoom", LocalizedLabel::native("Set Camera Zoom", "Kamerazoom festlegen"), ActionKind::View))
@@ -827,32 +834,27 @@ fn create_drawing_app_part_4(builder: semio_plugin::app::EditorBuilder) -> semio
             .utility(drawing_utility("selectLasso", LocalizedLabel::native("Lasso Select", "Lasso-Auswahl"), "lasso", Some("Select"), UtilityCategory::Selection))
             .utility(UtilityDefinition { keys: Some("v".into()), ..drawing_utility("selectDirect", LocalizedLabel::native("Select", "Auswählen"), "mouse-pointer-2", Some("Select"), UtilityCategory::Selection) })
             .utility(UtilityDefinition { keys: Some("a".into()), ..drawing_utility("editNodes", LocalizedLabel::native("Edit Nodes", "Knoten bearbeiten"), "spline", Some("Select"), UtilityCategory::Selection) })
-            .utility(UtilityDefinition { keys: Some("p".into()), ..drawing_utility("pen", LocalizedLabel::native("Pen", "Stift"), "pen-tool", None, UtilityCategory::Utilities) })
-            .utility(UtilityDefinition { keys: Some("b".into()), ..drawing_utility("pencil", LocalizedLabel::native("Pencil", "Bleistift"), "pencil", None, UtilityCategory::Utilities) })
-            .utility(UtilityDefinition { keys: Some("k".into()), ..drawing_utility("brush", LocalizedLabel::native("Brush", "Pinsel"), "paintbrush", None, UtilityCategory::Utilities) })
-            .utility(UtilityDefinition { keys: Some("e".into()), ..drawing_utility("eraser", LocalizedLabel::native("Eraser", "Radierer"), "eraser", None, UtilityCategory::Utilities) })
-            .utility(UtilityDefinition { keys: Some("t".into()), ..drawing_utility("text", LocalizedLabel::native("Text", "Text"), "type", None, UtilityCategory::Utilities) })
-            .utility(UtilityDefinition { keys: Some("r".into()), ..drawing_utility("shapeRect", LocalizedLabel::native("Rectangle", "Rechteck"), "rectangle-tool", None, UtilityCategory::Utilities) })
-            .utility(drawing_utility("shapeRoundedRect", LocalizedLabel::native("Rounded Rectangle", "Abgerundetes Rechteck"), "square", None, UtilityCategory::Utilities))
-            .utility(UtilityDefinition { keys: Some("o".into()), ..drawing_utility("shapeEllipse", LocalizedLabel::native("Ellipse", "Ellipse"), "circle", None, UtilityCategory::Utilities) })
-            .utility(UtilityDefinition { keys: Some("l".into()), ..drawing_utility("shapeLine", LocalizedLabel::native("Line", "Linie"), "minus", None, UtilityCategory::Utilities) })
-            .utility(drawing_utility("shapePolygon", LocalizedLabel::native("Polygon", "Polygon"), "hexagon", None, UtilityCategory::Utilities))
-            .utility(drawing_utility("shapeRegularPolygon", LocalizedLabel::native("Regular Polygon", "Regelmäßiges Vieleck"), "hexagon", None, UtilityCategory::Utilities))
-            .utility(drawing_utility("shapeStar", LocalizedLabel::native("Star", "Stern"), "star", None, UtilityCategory::Utilities))
-            .utility(drawing_utility("shapeArc", LocalizedLabel::native("Arc", "Bogen"), "arc", None, UtilityCategory::Utilities))
-            .utility(drawing_utility("shapeSpiral", LocalizedLabel::native("Spiral", "Spirale"), "spiral", None, UtilityCategory::Utilities))
+            .tool(drawing_tool("pen", LocalizedLabel::native("Pen", "Stift"), "pen-tool", Some("p")))
+            .tool(drawing_tool("pencil", LocalizedLabel::native("Pencil", "Bleistift"), "pencil", Some("b")))
+            .tool(drawing_tool("brush", LocalizedLabel::native("Brush", "Pinsel"), "paintbrush", Some("k")))
+            .tool(drawing_tool("eraser", LocalizedLabel::native("Eraser", "Radierer"), "eraser", Some("e")))
+            .tool(drawing_tool("text", LocalizedLabel::native("Text", "Text"), "type", Some("t")))
+            .tool(drawing_tool("shapeRect", LocalizedLabel::native("Rectangle", "Rechteck"), "rectangle-tool", Some("r")))
+            .tool(drawing_tool("shapeRoundedRect", LocalizedLabel::native("Rounded Rectangle", "Abgerundetes Rechteck"), "square", None))
+            .tool(drawing_tool("shapeEllipse", LocalizedLabel::native("Ellipse", "Ellipse"), "circle", Some("o")))
+            .tool(drawing_tool("shapeLine", LocalizedLabel::native("Line", "Linie"), "minus", Some("l")))
+            .tool(drawing_tool("shapePolygon", LocalizedLabel::native("Polygon", "Polygon"), "hexagon", None))
+            .tool(drawing_tool("shapeRegularPolygon", LocalizedLabel::native("Regular Polygon", "Regelmäßiges Vieleck"), "hexagon", None))
+            .tool(drawing_tool("shapeStar", LocalizedLabel::native("Star", "Stern"), "star", None))
+            .tool(drawing_tool("shapeArc", LocalizedLabel::native("Arc", "Bogen"), "arc", None))
+            .tool(drawing_tool("shapeSpiral", LocalizedLabel::native("Spiral", "Spirale"), "spiral", None))
+            .tool(drawing_tool("trace", LocalizedLabel::native("Trace", "Nachzeichnen"), "scan-line", None))
             .utility(UtilityDefinition { keys: Some("i".into()), ..drawing_utility("eyedropper", LocalizedLabel::native("Eyedropper", "Pipette"), "pipette", None, UtilityCategory::Utilities) })
-            .utility(drawing_utility("trace", LocalizedLabel::native("Trace", "Nachzeichnen"), "scan-line", Some("Combine"), UtilityCategory::Utilities))
             .utility(drawing_utility("transformMove", LocalizedLabel::native("Pan", "Verschieben"), "move", Some("View"), UtilityCategory::Utilities))
             .utility_group("Select", LocalizedLabel::native("Select", "Auswählen"))
-            .utility_group("Combine", LocalizedLabel::native("Combine", "Kombinieren"))
             .utility_group("View", LocalizedLabel::native("View", "Ansicht"))
-            .window_kind_utilities(DRAWING_PLAY_WINDOW_CANVAS, vec![
-                "selectDirect".into(), "selectLasso".into(), "editNodes".into(),
-                "pen".into(), "pencil".into(), "brush".into(), "eraser".into(), "text".into(), "shapeRect".into(), "shapeRoundedRect".into(), "shapeEllipse".into(), "shapeLine".into(), "shapePolygon".into(), "shapeRegularPolygon".into(), "shapeStar".into(), "shapeArc".into(), "shapeSpiral".into(), "eyedropper".into(),
-                "trace".into(), "transformMove".into(),
-            ])
-            .window_kind_initial_utility(DRAWING_PLAY_WINDOW_CANVAS, "selectDirect")
+            .mode_tools("edit", semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS.iter().copied().map(Into::into).collect())
+            .window_kind_utilities(DRAWING_PLAY_WINDOW_CANVAS, vec!["selectDirect".into(), "selectLasso".into(), "editNodes".into(), "eyedropper".into(), "transformMove".into()])
             .interaction(InteractionDefinition {
                 id: DRAWING_INTERACTION_DOMAIN.into(),
                 label: LocalizedLabel::native("Strokes", "Striche"),

@@ -1,0 +1,7 @@
+# Stock pair intent witness
+
+The ordered-pair measurement and Store quote already bound both wire proofs to the same retained pair and installed Store, and rejected another pair allocation. They did not recheck the CSV and snapshot intent that authorized constructing that pair. The paid reduction stage now records the original intent provenance and values in the pair, and availability construction refuses a changed staged intent. A borrowed witness verifies that pair against the original intent, current retained CSV and stock leases, identity handoff, lookup and exact snapshot projection. The Store quote requires and rechecks that witness as well as both existing wire proofs. Witnesses carry borrowed references only; no data or authority is synthesized.
+
+The fixture-driven Rust pair law now checks the live origin, a foreign equal pair, an empty intent owner and a foreign snapshot. The independent d3-dsv/lodash fixture checks passed both ordinary and zero availability cases (18 assertions). The Rust law and full build were not run while the native queue is occupied.
+
+This binds the exact admitted CSV and snapshot provenance, row and typed intent, but does not allocate and retain a unique original source for the `StockAvailabilityIntentOwner` object itself; two independently admitted owners for the identical origin and intent are not distinguished. Ordered page production, recovery, mutation publication and end-to-end import remain incomplete.

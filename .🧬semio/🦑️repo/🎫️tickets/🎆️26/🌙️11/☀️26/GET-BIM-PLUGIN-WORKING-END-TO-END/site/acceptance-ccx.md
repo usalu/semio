@@ -132,7 +132,7 @@ Model: 10 × 6 m walls in an empty model; site elevation `542`, building origin 
 | `section-box-select-all-delete` | removed ids ⊇ visible, ∩ (hidden ∪ other storeys) = ∅ | FAILED: `affected []` (heights about 0 never meet a box at 540) |
 | `section-box-undo` | same ids, same places | ok (nothing changed, no undo pressed) |
 | `section-box-copy` | each visible element copied, no hidden one; undo restores | FAILED: `0 copies` |
-| `section-box-move` | each visible element moved > 1.5 m, no hidden one; undo restores | FAILED: `affected []` |
+| `section-box-move` | each visible element moved > 1.5 m, no hidden one except a hidden wall joined at both ends to moved walls, which follows so the joins stay closed (decided 2026-12-28); undo restores | FAILED: `affected []` |
 
 The box is set through a BCF file written by the script (Import Issues, then "Restore the viewpoint"); ids and world boxes come from glTF exports (`extras.id`), independently of the editor's visibility rule. It spans the model up to a split in the widest gap between the western edges of the elements; elements within 0.5 m of the split are listed, not asserted; openings and other hosted elements follow their host and are not asserted. A step that stored a stray element takes it back, so one failure does not cause the next.
 

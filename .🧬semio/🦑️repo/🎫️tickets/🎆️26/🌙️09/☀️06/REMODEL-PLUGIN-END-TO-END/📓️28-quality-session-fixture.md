@@ -1,0 +1,7 @@
+# Session point-quality fixture
+
+The existing run fixture retains its historical non-quality append counts and now declares quality append counts separately: checker 0, short orbit 1, synthetic orbit 1. Its existing full-job test distinguishes the two, requires contiguous bounded quality leaves, independently decodes the JSON/base64 columns and checks finite nonnegative errors, positive view counts, exact sparse count, and the final quality binding. ResultReady operation-count expectations include the separate quality operations; other established limits remain in place.
+
+An independent Python stdlib fixture oracle computed canonical encoded extents from the existing sparse counts: short orbit 804 points, 6,485 bytes, two 4 KiB leaves and one 16-leaf operation; full orbit 3,406 points, 27,306 bytes, seven leaves and one operation. This confirms the fixture arithmetic, not that those runs actually produce complete valid quality. The real session test remains the publication gate.
+
+A native short-orbit job test now stops on the first emitted quality append, cancels using the original caller, rejects subsequent publication or completion, and drives the existing close routine. It tests cancellation at the job boundary, not the mounted tool-run provisional overlay or fault injection. Full Cargo compilation and those real job tests were not run; they remain required under the governed native build.

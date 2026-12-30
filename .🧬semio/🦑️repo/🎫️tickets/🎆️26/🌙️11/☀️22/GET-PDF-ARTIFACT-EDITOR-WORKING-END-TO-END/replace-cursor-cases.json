@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "fragment",
+      "input": "abcdef",
+      "grant": 2,
+      "frontiers": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "output": "abcdef"
+    },
+    {
+      "name": "denied",
+      "input": "abcdef",
+      "grant": 0,
+      "frontiers": [
+        0
+      ],
+      "output": ""
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "grant": 2,
+      "frontiers": [
+        0
+      ],
+      "output": ""
+    }
+  ]
+}

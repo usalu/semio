@@ -22,7 +22,7 @@ mod subject {
             for (key, text) in texts {
                 case = case.with_s(key, text);
             }
-            Ok(evaluate_outcomes(entry, &case)?.into_iter().map(|outcome| (outcome.key.to_string(), if outcome.key.starts_with("util") { outcome.utilization() } else { outcome.value() })).collect())
+            Ok(evaluate_outcomes(entry, &case)?.into_iter().flat_map(|outcome| [(format!("{}@cap", outcome.key), outcome.capacity), (outcome.key.to_string(), if outcome.key.starts_with("util") { outcome.utilization() } else { outcome.value() })]).collect())
         });
         bound
     }

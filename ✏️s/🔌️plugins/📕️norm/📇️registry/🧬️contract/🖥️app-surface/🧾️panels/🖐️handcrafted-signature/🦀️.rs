@@ -5,7 +5,7 @@ use semio_framework_value::DslValue;
 use semio_s_plugin_norm_structural_scene::Diagram2d;
 
 //#region 🔖️Context
-/// 🧭️ What the signature rows of one window read: the document tree, the controller whose commands the rows raise (`None` keeps every row read-only), the field meta of the norm, the locale and the unit system.
+/// 🧭️ What the signature rows of one window read: the document tree, the controller whose commands the rows raise (`None` keeps every row read-only), the field meta of the norm, the locale, the unit system and the tree windows of its body.
 #[derive(Clone, Copy)]
 pub struct SignatureContext<'a> {
     pub tree: &'a DslValue,
@@ -13,9 +13,10 @@ pub struct SignatureContext<'a> {
     pub meta_fn: Option<NormFieldMetaFn>,
     pub locale: Locale,
     pub system: UnitSystem,
+    pub windows: &'a TreeWindows<'a>,
 }
 
-/// 🧱️ One titled group of rows of a signature window, ordered as the standard orders its clauses.
+/// 🧱️ One titled group of a few built rows of a signature window, ordered as the standard orders its clauses; the entries of a document list belong into [`SignatureSection::entries`].
 pub struct SignatureGroup {
     pub key: String,
     pub title: String,
@@ -32,7 +33,12 @@ pub fn signature_field_rows(base: &str, context: &SignatureContext<'_>, paths: &
         let mut view = field_view(path, value, context.tree, context.locale, context.meta_fn, context.system);
         view.read_only |= context.controller.is_none();
         let row_id = format!("{base}.field.{path}");
-        let controls = field_controls(&view, value, &row_id, context.controller.unwrap_or(""), context.locale)?;
+        let controls = field_controls(&view, value, &row_id, context.controller.unwrap_or(""), context.locale, context.windows)?;
+        if opens_choice_list(&view, value, &row_id, context.windows) {
+            let row = ui::tree_item(norm_ui_label(view.labelled())?).try_id(&row_id).map_err(|_| ui_error("ui.node.id"))?;
+            rows.push(row.try_children(controls).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?);
+            continue;
+        }
         let column = ui::column().try_children(controls).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?;
         rows.push(control_row(&row_id, &view.labelled(), column)?);
     }
@@ -106,17 +112,9 @@ pub fn signature_status_row(id: String, label: &str, status: CheckStatus, utilis
     tree_item_desc(id, norm_ui_label(label)?, Some(utilisation.map_or(text.clone(), |ratio| format!("{text} · {}", diagrams2d::format_percent(ratio, locale)))))
 }
 
-/// 🚦️ The worst check of the entity `entity_id` whose id starts with `prefix` (failure before warning before unverified basis before pass); `None` when the report holds none.
+/// 🚦️ The governing check of the entity `entity_id` whose id starts with `prefix`; `None` when the report holds none.
 pub fn signature_worst_check<'a>(report: &'a CheckReport, entity_id: &str, prefix: &str) -> Option<&'a CheckResult> {
-    let rank = |status: CheckStatus| match status {
-        CheckStatus::Fail => 5,
-        CheckStatus::Warning => 4,
-        CheckStatus::UnverifiedBasis => 3,
-        CheckStatus::Pass => 2,
-        CheckStatus::Info => 1,
-        CheckStatus::NotApplicable => 0,
-    };
-    report.checks.iter().filter(|check| check.subject.entity_id == entity_id && check.id.starts_with(prefix)).max_by(|a, b| rank(a.status).cmp(&rank(b.status)).then(a.utilization.total_cmp(&b.utilization)))
+    semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.subject.entity_id == entity_id && check.id.starts_with(prefix)))
 }
 
 /// 🆔️ The entity id a selected scene id belongs to: the part before the first `:`, so `beam-B1:notch` selects `beam-B1`.
@@ -126,23 +124,9 @@ pub fn signature_entity_of(selected: &str) -> &str {
 //#endregion 🔖️Rows
 
 //#region 🔖️Window
-/// 🔑️ One text node under an explicit reconciliation key: a built node keeps the key it was built with, so two unkeyed text siblings would share the positional key of their own build.
-fn keyed_text(key: String, value: &str) -> UiAssemblyResult<BuiltNode> {
-    ui::text(norm_ui_label(value)?).try_id(key).map_err(|_| ui_error("ui.node.id"))?.try_build().map_err(|_| ui_error("ui.node.build"))
-}
-
-/// 🪟️ The signature window body: the heading, the text alternative of the drawing, the groups of rows (the table twin and the controls) in one tree, and the drawings of the diagram set with their own screen-reader text and table twin.
-pub fn render_signature_window(body_key: &str, heading: &str, alternative: &str, groups: Vec<SignatureGroup>, diagrams: &[Diagram2d], controller: Option<&'static str>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-    let mut tree = PanelTreeBuilder::new(format!("{body_key}.signature").as_str())?;
-    for group in groups {
-        tree = tree.section(group.key.as_str(), Some(norm_ui_label(group.title)?), true, ui_node_list(group.rows.into_iter().map(Ok))?)?;
-    }
-    let mut parts = vec![keyed_text(format!("{body_key}.heading"), heading)?, keyed_text(format!("{body_key}.alternative"), alternative)?, tree.build()?];
-    if !diagrams.is_empty() {
-        parts.push(diagrams2d::render_diagrams(body_key, diagrams, &diagrams2d::DiagramsWindowSpec { controller_id: controller, ..diagrams2d::DiagramsWindowSpec::default() }, windows, locale)?);
-    }
-    ui::column().try_children(parts).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
-}
+#[path = "📜️sections/🦀️.rs"]
+mod sections;
+pub use sections::*;
 
 /// 🔎️ The diagrams of a set whose id starts with one of `prefixes`, in set order; a signature window picks the drawings of its domain object out of the norm's diagram set.
 pub fn pick_diagrams(all: &[Diagram2d], prefixes: &[&str]) -> Vec<Diagram2d> {

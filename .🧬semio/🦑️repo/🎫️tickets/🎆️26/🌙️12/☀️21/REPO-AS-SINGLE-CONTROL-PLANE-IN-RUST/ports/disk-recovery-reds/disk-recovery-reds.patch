@@ -1,0 +1,158 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🟦️.ts
+@@ -1,7 +1,8 @@
+ import {createHash} from "node:crypto";
+ import {existsSync,readdirSync,statSync,unlinkSync} from "node:fs";
+ import {nativeStatfsSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+-import {join,resolve} from "node:path";
++import {dirname,join,resolve} from "node:path";
++import {nativeStorageSiblingHashV1,nativeStorageSiblingParentDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+ /** 🧱️ The authored policy of the native Nx shards: where they are mounted, which of their files Nx regenerates, how much room a rewrite needs and from which fill the shard is relieved. */
+@@ -45,16 +46,19 @@
+  return{id:short.id,path:short.path,usedBytes:short.totalBytes-short.freeBytes,totalBytes:short.totalBytes,freeBytes:short.freeBytes,fileMapBytes:map.bytes,file:map.files[0]!.name};
+ }
+ 
+-/** 📖️ Reads every mounted native shard of the workspace: its own volume (a plain directory of the nx partition is no shard), size, free bytes and top-level files. A machine without the nx partition has none. */
+-export function readNativeShardsV1(workspace:string,policy=NATIVE_SHARDS_POLICY_V1):readonly NativeShardFactV1[]{
+- const root=join(workspace,...policy.directory.split("/"));
+- if(!existsSync(root))return[];
+- const pattern=new RegExp(policy.shardPattern,"u"),parent=statSync(root).dev,facts:NativeShardFactV1[]=[];
+- for(const id of readdirSync(root).filter(name=>pattern.test(name)).sort()){
+-  const path=join(root,id,...policy.child.split("/"));
++/** 📖️ Reads every mounted native shard of the workspace: the siblings `<nx partition>-<shard id>` that the Nx graph owner funds beside the partition, each with its own volume at `child` (a plain directory is no shard), with size, free bytes and top-level files. A machine without such siblings has none.
++ * @see ../../../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts `nxGraphNativeImageDirectoryV1` */
++export function readNativeShardsV1(workspace:string,policy=NATIVE_SHARDS_POLICY_V1,mounted:(mount:string,directory:string)=>boolean=(mount,directory)=>statSync(mount).dev!==statSync(directory).dev):readonly NativeShardFactV1[]{
++ const partition=nativeStorageSiblingParentDirectoryV1(join(workspace,...policy.directory.split("/"))),host=dirname(partition);
++ if(!existsSync(host))return[];
++ const pattern=new RegExp(policy.shardPattern,"u"),facts:NativeShardFactV1[]=[];
++ for(const name of readdirSync(host).sort()){
++  const directory=join(host,name),id=nativeStorageSiblingHashV1(partition,directory);
++  if(id===undefined||!pattern.test(id))continue;
++  const path=join(directory,...policy.child.split("/"));
+   try{
+-   if(statSync(path).dev===parent)continue;
+-   const space=nativeStatfsSyncV1(path),files=readdirSync(path).flatMap(name=>{try{const status=statSync(join(path,name));return status.isFile()?[{name,bytes:status.size}]:[];}catch{return[];}});
++   if(!mounted(path,directory))continue;
++   const space=nativeStatfsSyncV1(path),files=readdirSync(path).flatMap(entry=>{try{const status=statSync(join(path,entry));return status.isFile()?[{name:entry,bytes:status.size}]:[];}catch{return[];}});
+    facts.push({id,path,totalBytes:Number(space.blocks)*Number(space.bsize),freeBytes:Number(space.bavail)*Number(space.bsize),files});
+   }catch{continue;}
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🧬️schema/🔣️.json
+@@ -7,7 +7,7 @@
+         "version": 1,
+         "directory": ".cache/b/n/m",
+         "shardPattern": "^[a-f0-9]{40}$",
+-        "child": "native/m",
++        "child": "m",
+         "regenerableFiles": ["nx_files.nxt"],
+         "rewriteMarginBytes": 4194304,
+         "nearFullPercent": 90,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧱️native-shards/🧪️tests/🟦️.ts
+@@ -10,6 +10,7 @@
+ import caseSchema from "./🧬️schema.json" with {type:"json"};
+ import policySchema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {NATIVE_SHARDS_POLICY_V1,nativeShardConsumerV1,nativeShardNamespaceV1,nativeShardShortV1,nativeShardTextV1,planNativeShardReliefV1,readNativeShardsV1,relieveNativeShardsV1,type NativeShardFactV1} from "../🟦️.ts";
++import {nativeStorageSiblingDirectoryV1,nativeStorageSiblingParentDirectoryV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📍️sibling/🟦️.ts";
+ 
+ const facts=(id:string)=>fixture.cases.find(row=>row.id===id)!.facts as NativeShardFactV1[];
+ 
+@@ -61,17 +62,20 @@
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
+-test("a machine without mounted shards has none and a plain directory is no shard",()=>{
+- const root=mkdtempSync(join(tmpdir(),"nsh-"));
++test("the shards are the funded siblings the Nx graph owner makes, and a plain directory is no shard",async()=>{
++ const root=mkdtempSync(join(tmpdir(),"nsh-")),id="3410c86e36cbdfb40e22aa01a6d35b2124eae49d";
+  try{
+   expect(readNativeShardsV1(root)).toEqual([]);
+-  mkdirSync(join(root,...NATIVE_SHARDS_POLICY_V1.directory.split("/"),"3410c86e36cbdfb40e22aa01a6d35b2124eae49d","native","m"),{recursive:true});
++  const graph=await import("../../../../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts"),partition=join(root,...NATIVE_SHARDS_POLICY_V1.directory.split("/"));
++  const image=nativeStorageSiblingDirectoryV1(nativeStorageSiblingParentDirectoryV1(partition),id);
++  expect(graph.nxGraphNamespaceDirectoryOfNativeV1(partition,image)).toBe(nativeShardNamespaceV1(root,id).directory);
++  mkdirSync(join(image,"m"),{recursive:true});writeFileSync(join(image,"m","nx_files.nxt"),"xx");mkdirSync(join(root,".cache","b","unrelated"),{recursive:true});
+   expect(readNativeShardsV1(root)).toEqual([]);
++  expect(readNativeShardsV1(root,NATIVE_SHARDS_POLICY_V1,()=>true).map(fact=>({id:fact.id,path:fact.path,files:fact.files}))).toEqual([{id,path:join(image,"m"),files:[{name:"nx_files.nxt",bytes:2}]}]);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
+-test("the namespace resource and directory equal the ones the Nx graph owner derives",async()=>{
+- const graph=await import("../../../../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts"),root=join("/w",...NATIVE_SHARDS_POLICY_V1.directory.split("/")),id="3410c86e36cbdfb40e22aa01a6d35b2124eae49d";
+- const owner=graph.nxGraphNamespaceDirectoryOfNativeV1(root,join(root,id,"native")),mine=nativeShardNamespaceV1("/w",id);
+- expect(mine.directory).toBe(owner);expect(mine.resource).toBe(graph.nxGraphNamespaceResourceV1(owner));
++test("the namespace resource equals the one the Nx graph owner derives",async()=>{
++ const graph=await import("../../../../../⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts"),mine=nativeShardNamespaceV1("/w","3410c86e36cbdfb40e22aa01a6d35b2124eae49d");
++ expect(mine.resource).toBe(graph.nxGraphNamespaceResourceV1(mine.directory));
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json
+@@ -842,7 +842,7 @@
+     "classes": {
+      "type": "array",
+      "minItems": 1,
+-     "maxItems": 12,
++     "maxItems": 14,
+      "uniqueItems": true,
+      "items": {
+       "type": "string",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧱️repository-partitions/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧱️repository-partitions/🧪️tests/🟦️.ts
+@@ -19,11 +19,11 @@
+  file(join(root,".cache","b","p","m","a.bin"),300_000);file(join(root,".cache","b","n","m","b.bin"),200_000);file(join(root,".cache","b","o","m","c.bin"),100_000);file(join(root,".cache","b","t","m","tools.bin"),9_000);file(join(root,".r","u","unit.bin"),400_000);mkdirSync(join(root,".cache","b","c"),{recursive:true});
+  return root;
+ };
+-const ports=(root:string,rows:{pid:number;command:string;path:string}[]=[])=>{
++const ports=(root:string,rows:{pid:number;command:string;path:string}[]=[],freeBytes=2*GIB)=>{
+  const real=emergencyPortsV1(REPOSITORY_PARTITIONS_POLICY_V1,()=>0),left=()=>["p","n","o"].filter(name=>existsSync(join(root,".cache","b",name))).length+(readdirSync(join(root,".r","u")).length>0?1:0);
+- return{...real,free:()=>left()===0?40*GIB:2*GIB,open:()=>rows,mounts:()=>[],self:[]};
++ return{...real,free:()=>left()===0?40*GIB:freeBytes,table:()=>rows.map(({pid,command})=>({pid,parent:1,command})),signal:(pid:number)=>{throw new Error(`a test signals no process (${pid})`);},open:()=>rows,mounts:()=>[],attachments:()=>[],self:[]};
+ };
+-const run=(root:string,dryRun:boolean,extra:object={})=>collectRepositoryPartitionsV1(root,ports(root,(extra as {rows?:{pid:number;command:string;path:string}[]}).rows),{dryRun,signal:new AbortController().signal,...extra});
++const run=(root:string,dryRun:boolean,extra:{rows?:{pid:number;command:string;path:string}[];freeBytes?:number;signal?:AbortSignal}={})=>collectRepositoryPartitionsV1(root,ports(root,extra.rows,extra.freeBytes),{dryRun,signal:new AbortController().signal,...extra});
+ 
+ test("the class is a closed explicit class and the catalog and the real collectors name it",()=>{
+  expect(FLEET_COLLECT_POLICY_V1.explicitClasses).toContain("repository-partitions");expect(FLEET_COLLECT_POLICY_V1.classes).not.toContain("repository-partitions");
+@@ -50,9 +50,14 @@
+ });
+ 
+ test("a held partition is kept with its reason and a cancel ends the class",async()=>{
+- const root=build(),held=await run(root,false,{rows:[{pid:99,command:"node",path:join(root,".cache","b","p","m","a.bin")}]});
++ const root=build(),held=await run(root,false,{freeBytes:8*GIB,rows:[{pid:99,command:"node",path:join(root,".cache","b","p","m","a.bin")}]});
+  expect(held.keptItems).toEqual([expect.objectContaining({path:"products",reason:"partition-held"})]);expect(held.kept).toEqual([expect.objectContaining({reason:"partition-held",count:1})]);
+  expect(existsSync(join(root,".cache","b","p"))).toBe(true);
+  const stop=new AbortController();stop.abort();
+  await expect(collectRepositoryPartitionsV1(root,ports(root),{dryRun:false,signal:stop.signal})).rejects.toThrow();
+ });
++
++test("below the critical floor a holder that is no repository work keeps the partition and is not signalled",async()=>{
++ const root=build(),done=await run(root,false,{rows:[{pid:99,command:"node",path:join(root,".cache","b","p","m","a.bin")}]});
++ expect(done.keptItems).toEqual([expect.objectContaining({path:"products",reason:"partition-foreign"})]);expect(existsSync(join(root,".cache","b","p","m","a.bin"))).toBe(true);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🟦️.ts
+@@ -139,7 +139,8 @@
+  }
+  if(new Set(inputs.map(row=>row.path)).size!==inputs.length)throw refuseBuildV1("invalid","task-view.duplicate-input-path");
+  const final=join(directory,request.hash),root=join(final,layout.root),longest=inputs.reduce((most,row)=>Math.max(most,row.path.length),0),length=root.length+1+longest;
+- if(directory.length>layout.maximumRootCharacters||length>layout.maximumPathCharacters)return{kind:"refused",code:"path-too-long",...texts("pathTooLong",{hash:request.hash,length,limit:layout.maximumPathCharacters})};
++ const exceeded=directory.length>layout.maximumRootCharacters?{length:directory.length,limit:layout.maximumRootCharacters}:length>layout.maximumPathCharacters?{length,limit:layout.maximumPathCharacters}:undefined;
++ if(exceeded!==undefined)return{kind:"refused",code:"path-too-long",...texts("pathTooLong",{hash:request.hash,...exceeded})};
+  const key=taskViewInputsDigestV1(inputs),pid=request.pid??process.pid,lease=join(directory,layout.leases,request.hash+"."+pid+"."+randomBytes(4).toString("hex"));
+  await mkdir(dirname(lease),{recursive:true});
+  await writeFile(lease,JSON.stringify({pid,startedAt:clock()}));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🧪️tests/🟦️.ts
+@@ -131,6 +131,9 @@
+  const outcome=await openTaskViewV1({source:live,directory,hash:"cafe0011",inputs:[{path:long,digest:"0".repeat(64)}]});
+  expect(outcome.kind).toBe("refused");
+  if(outcome.kind==="refused"){expect(outcome.code).toBe("path-too-long");expect(outcome.en).toContain("live tree");expect(outcome.de).toContain("lebenden Baum");}
++ const deep=join(directory,"d".repeat(TASK_VIEW_POLICY_V1.layout.maximumRootCharacters)),refused=await openTaskViewV1({source:live,directory:deep,hash:"cafe0013",inputs:[{path:"f.rs",digest:"0".repeat(64)}]});
++ expect(refused.kind).toBe("refused");
++ if(refused.kind==="refused")for(const text of[refused.en,refused.de]){expect(text).toContain(String(deep.length));expect(text).toContain(String(TASK_VIEW_POLICY_V1.layout.maximumRootCharacters));}
+  await expect(openTaskViewV1({source:live,directory,hash:"cafe0012",inputs:[{path:"../x",digest:"0".repeat(64)}]})).rejects.toThrow("relative-input-path-required");
+  await expect(openTaskViewV1({source:live,directory,hash:"x",inputs:[]})).rejects.toThrow("a-task-hash-of-8-to-64");
+ });

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "fixtureSha256",
+    "brep",
+    "chains"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "fixtureSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "brep": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "chains": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "edge",
+          "curve"
+        ],
+        "properties": {
+          "edge": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "curve": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

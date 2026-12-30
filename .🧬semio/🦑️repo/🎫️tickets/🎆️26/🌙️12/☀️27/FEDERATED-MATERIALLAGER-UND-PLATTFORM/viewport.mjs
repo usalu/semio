@@ -1,0 +1,48 @@
+import {chromium} from 'playwright'
+import {fileURLToPath} from 'node:url'
+import {demo,serve} from '../../../../../../../♻️mit-bestand/server.mjs'
+const servers=[],browser=await chromium.launch()
+try{
+ const configs=demo(16260)
+ configs[3].demo=false
+ for(const c of configs)servers.push(await serve(c))
+ const page=await browser.newPage({locale:'de-DE',viewport:{width:1366,height:800}})
+ page.on('pageerror',e=>console.log(e.stack))
+ page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))})
+ page.setDefaultTimeout(25000)
+ const snap=async name=>{
+ await page.evaluate(()=>document.fonts.ready)
+ await page.screenshot({path:fileURLToPath(new URL('🗑️generated/'+name+'.png',import.meta.url))})
+ }
+ await page.goto('http://127.0.0.1:16260')
+ await page.fill('input[name=token]',Object.values(configs[3].accounts)[0])
+ await page.click('[data-action=login] button[type=submit]')
+ await page.waitForSelector('article canvas')
+ await page.waitForSelector('.model [role=status]',{state:'hidden'})
+ await snap('catalog')
+ await page.locator('[data-a=detail]').first().click()
+ await page.waitForSelector('.properties')
+ await snap('detail')
+ const download=page.waitForEvent('download')
+ await page.click('[data-format=step]')
+ console.log((await download).suggestedFilename())
+ await page.click('[data-a=add]')
+ await page.click('[data-add=part]')
+ await page.click('aside:last-child [data-choice="Verbinden"]')
+ await page.click('[data-option="0"]')
+ await page.waitForSelector('.model [role=status]',{state:'hidden'})
+ await snap('studio')
+ await page.click('[data-mode="1"]')
+ await snap('wfc')
+ await page.setViewportSize({width:390,height:844})
+ await page.click('[data-mode="3"]')
+ await snap('mobile')
+ await page.click('[data-a=close]')
+ await page.setViewportSize({width:1366,height:800})
+ await page.click('[data-a=tab][data-id="0"]')
+ await page.click('[data-a=map]')
+ await page.waitForFunction(()=>[...document.querySelectorAll('.gis img')].every(i=>i.complete))
+ console.log(await page.evaluate(()=>[...document.querySelectorAll('.gis img')].filter(i=>i.naturalWidth).length),'visible tiles')
+ await snap('map')
+ console.log('viewport OK')
+}finally{await browser.close();servers.forEach(s=>s.close())}

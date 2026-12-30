@@ -1,13 +1,15 @@
 //! 🩺️ Diagnostics and edition profile of the VDI 3805 snapshot: the diagnostic record with its severity and the edition profile choice. See [`super`].
 
-/// 🩺️ Validation diagnostic with severity.
+use semio_s_plugin_norm_compliance::LocalizedCopy;
+
+/// 🩺️ Validation diagnostic with a message in English and German and its severity.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 pub struct Diagnostic {
     pub field: String,
-    pub message: String,
+    pub message: LocalizedCopy,
     pub severity: Severity,
 }
 
@@ -23,16 +25,16 @@ pub enum Severity {
 }
 
 impl Diagnostic {
-    pub fn info(field: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { field: field.into(), message: message.into(), severity: Severity::Info }
+    pub fn info(field: impl Into<String>, message: LocalizedCopy) -> Self {
+        Self { field: field.into(), message, severity: Severity::Info }
     }
 
-    pub fn warning(field: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { field: field.into(), message: message.into(), severity: Severity::Warning }
+    pub fn warning(field: impl Into<String>, message: LocalizedCopy) -> Self {
+        Self { field: field.into(), message, severity: Severity::Warning }
     }
 
-    pub fn error(field: impl Into<String>, message: impl Into<String>) -> Self {
-        Self { field: field.into(), message: message.into(), severity: Severity::Error }
+    pub fn error(field: impl Into<String>, message: LocalizedCopy) -> Self {
+        Self { field: field.into(), message, severity: Severity::Error }
     }
 }
 

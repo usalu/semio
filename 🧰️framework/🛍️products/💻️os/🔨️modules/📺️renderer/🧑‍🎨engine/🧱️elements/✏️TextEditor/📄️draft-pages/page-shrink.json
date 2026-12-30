@@ -1,0 +1,6 @@
+{
+  "name": "editing after the last page disappears",
+  "fill": "a",
+  "last": "b",
+  "insert": "z"
+}

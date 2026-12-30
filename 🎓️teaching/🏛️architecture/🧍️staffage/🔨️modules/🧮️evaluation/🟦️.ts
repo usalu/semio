@@ -16,7 +16,7 @@ import type { Anchor, Asset, AppliedLoad, AuthoredVolume, BodyShape, Bone, BoneO
 import type { Affine, BoneFrame, EvaluatedBone, EvaluatedShape, EvaluatedState, EvaluationQuery, Point, RepresentationSelector, RespirationState, Styling, WorldForce } from "../🔗️contracts/🟦️.ts";
 import { PLANT_HZ, clipOf, cycleOf, inPlaceDisplacement, poseOf, sampleClip, samplePose, transition, wrapTime } from "../🎞️animation/🟦️.ts";
 import { respirationOffsets, respirationState } from "../💨️transport/🫁️respiration/🟦️.ts";
-import { unionPolygons } from "../🔺️polygon/🟦️.ts";
+import { simpleRing, unionPolygons } from "../🔺️polygon/🟦️.ts";
 import { RepresentationError, pickRepresentation } from "../🖨️representation/🧭️pick/🟦️.ts";
 import { ViewMissingError } from "../🎨️depiction/🔭️views/🟦️.ts";
 import { StyleError } from "../🎨️depiction/🎭️style/🚫️error/🟦️.ts";
@@ -562,13 +562,14 @@ export class BodyShapeError extends Error {
 type BodyPiece = { readonly solid: VolumeSolid; readonly positions: Float64Array; readonly topology: MeshTopology; readonly copies: ReturnType<typeof repeatMaps> };
 
 const BODY_SOLIDS = new WeakMap<AuthoredVolume, ReadonlyMap<Slug, VolumeSolid>>();
-const BODY_TOPOLOGIES = new WeakMap<Float64Array, MeshTopology>();
+const BODY_TOPOLOGIES = new WeakMap<Uint32Array, MeshTopology>();
 const BODY_PIECES = new WeakMap<Shape, { readonly volume: AuthoredVolume; readonly pieces: readonly BodyPiece[] }>();
 const ONE_COPY: ReturnType<typeof repeatMaps> = [{ a: [1, 0, 0, 0, 1, 0, 0, 0, 1], b: [0, 0, 0] }];
 
-/** 🗃️ The authored volume a representation draws its `body` shapes from: the volume of the same preset scale. */
-function volumeOf(asset: Asset, representation: EvaluatedState["representation"]): AuthoredVolume | undefined {
+/** 🗃️ The volume a representation draws its `body` shapes from: the volume of the same preset scale, of the styled body when a rendition draws. */
+function volumeOf(asset: Asset, representation: EvaluatedState["representation"], styling?: Styling): AuthoredVolume | undefined {
   if (representation.kind !== "scale") return undefined;
+  if (styling !== undefined) return styling.rendition.volumes?.[`${representation.denominator}`] as AuthoredVolume | undefined;
   const volume = (asset.volumes as Partial<Record<string, AuthoredVolume | { readonly status: "unavailable" }>> | undefined)?.[String(representation.denominator)];
   return volume !== undefined && volume.status === "authored" ? volume : undefined;
 }
@@ -585,8 +586,8 @@ function bodyPieces(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolu
     const solid = solids.get(id);
     if (solid === undefined) throw new BodyShapeError(asset.id, shape.id, id);
     const { positions, indices } = copyMesh(solid, quality);
-    let topology = BODY_TOPOLOGIES.get(positions);
-    if (topology === undefined) BODY_TOPOLOGIES.set(positions, (topology = meshTopology(positions, indices)));
+    let topology = BODY_TOPOLOGIES.get(indices);
+    if (topology === undefined) BODY_TOPOLOGIES.set(indices, (topology = meshTopology(positions, indices)));
     return { solid, positions, topology, copies: solid.repeat === undefined ? ONE_COPY : repeatMaps(solid.repeat) };
   });
   BODY_PIECES.set(shape, { volume, pieces });
@@ -613,6 +614,38 @@ const PAPER: Readonly<Record<PlanarViewpoint, readonly [Vec3, Vec3]>> = (() => {
 
 type Posing = (solid: VolumeSolid) => BoneFrame;
 
+/** 🍪️ One polygon a solid casts on the paper of a view, always simple, with its box grown by {@link APART_M}. */
+type Cast = { readonly ring: Point[]; readonly convex: boolean; readonly box: readonly [number, number, number, number] };
+
+const SOLID_CASTS = new WeakMap<VolumeSolid, Partial<Record<PlanarViewpoint, { readonly positions: Float64Array; readonly maps: readonly number[]; readonly casts: readonly Cast[] }>>>();
+
+const sameNumbers = (a: readonly number[], b: readonly number[]): boolean => a.length === b.length && a.every((value, i) => value === b[i]);
+
+/** 🎯️ The polygons one solid of a `body` shape casts under the maps of its copies, kept while the same solid keeps its frame, so only solids that changed or moved are projected again. */
+function castsOf(piece: BodyPiece, maps: readonly number[], viewpoint: PlanarViewpoint): readonly Cast[] {
+  let views = SOLID_CASTS.get(piece.solid);
+  if (views === undefined) SOLID_CASTS.set(piece.solid, (views = {}));
+  const hit = views[viewpoint];
+  if (hit !== undefined && hit.positions === piece.positions && sameNumbers(hit.maps, maps)) return hit.casts;
+  const casts: Cast[] = [];
+  for (let at = 0; at < maps.length; at += 8)
+    for (const flat of projectedOutline(piece.topology, piece.positions, maps.slice(at, at + 8))) {
+      const ring: Point[] = [];
+      let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < flat.length; i += 2) {
+        const [x, y] = [flat[i]!, flat[i + 1]!];
+        ring.push({ x, y });
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+      casts.push({ ring, convex: piece.topology.convex, box: [x0 - APART_M, y0 - APART_M, x1 + APART_M, y1 + APART_M] });
+    }
+  views[viewpoint] = { positions: piece.positions, maps, casts };
+  return casts;
+}
+
 const BODY_RINGS = new WeakMap<Shape, Partial<Record<PlanarViewpoint, { readonly volume: AuthoredVolume; readonly maps: readonly number[]; readonly rings: Point[][] }>>>();
 
 /** 🌿️ A `body` shape drawn from the body: the named solids of the volume of its scale are carried by the frames that pose them (the frames of the silhouette guard and of the exported skin) and projected to the view; the outline is the union of the polygons their meshes cast ({@link projectedOutline}), so the drawing is the projection of the body in every pose, at every clip instant and in every view. The outline of a view is kept while the frames of its solids stay where they were. */
@@ -626,15 +659,12 @@ function body3(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolume | 
   const views = BODY_RINGS.get(shape) ?? {};
   const hit = views[viewpoint];
   if (hit !== undefined && hit.volume === volume && hit.maps.length === maps.length && hit.maps.every((value, i) => value === maps[i])) return hit.rings;
-  const cast: Point[][] = [];
+  const cast: Cast[] = [];
   let at = 0;
-  for (const piece of pieces)
-    for (let copy = 0; copy < piece.copies.length; copy++, at += 8)
-      for (const ring of projectedOutline(piece.topology, piece.positions, maps.slice(at, at + 8))) {
-        const points: Point[] = [];
-        for (let i = 0; i < ring.length; i += 2) points.push({ x: ring[i]!, y: ring[i + 1]! });
-        cast.push(points);
-      }
+  for (const piece of pieces) {
+    for (const entry of castsOf(piece, maps.slice(at, at + 8 * piece.copies.length), viewpoint)) cast.push(entry);
+    at += 8 * piece.copies.length;
+  }
   const rings = unitedApart(cast);
   views[viewpoint] = { volume: volume!, maps, rings };
   BODY_RINGS.set(shape, views);
@@ -644,21 +674,43 @@ function body3(asset: Asset, shape: Shape & BodyShape, volume: AuthoredVolume | 
 /** 🧺️ How far apart the boxes of two polygons must lie for their union to be the two of them side by side: beyond every joining distance of {@link unionPolygons}. */
 const APART_M = 1e-4;
 
-/** 🪢️ The union of polygons, built group by group: polygons whose boxes come nearer than {@link APART_M} (directly or through others) are united together, every other polygon by itself, so a fan of a thousand leaves that mostly lie apart costs the unions of its few overlapping groups. The rings are those of {@link unionPolygons} over all of them, in the order of the first polygon of each group. */
-function unitedApart(polygons: readonly (readonly Point[])[]): Point[][] {
-  const count = polygons.length;
-  if (count < 2) return unionPolygons(polygons);
+/** 🪓️ Whether an edge of the convex counter-clockwise polygon `a` has all of `b` more than {@link APART_M} beyond it. */
+function beyondAnEdge(a: readonly Point[], b: readonly Point[]): boolean {
+  for (let i = 0, j = a.length - 1; i < a.length; j = i++) {
+    const p = a[j]!;
+    const nx = a[i]!.y - p.y;
+    const ny = p.x - a[i]!.x;
+    const length = Math.sqrt(nx * nx + ny * ny);
+    if (!(length > 0)) continue;
+    const limit = APART_M * length;
+    let k = 0;
+    while (k < b.length && nx * (b[k]!.x - p.x) + ny * (b[k]!.y - p.y) > limit) k++;
+    if (k === b.length) return true;
+  }
+  return false;
+}
+
+/** 🤏️ Whether two polygons with overlapping boxes may be joined: two convex ones only when no edge of either separates them. */
+const meet = (a: Cast, b: Cast): boolean => !a.convex || !b.convex || !(beyondAnEdge(a.ring, b.ring) || beyondAnEdge(b.ring, a.ring));
+
+const GROUP_UNIONS = new WeakMap<Cast, { readonly members: readonly Cast[]; readonly rings: Point[][] }>();
+
+/** 🧲️ The union of one group of overlapping polygons, kept while the group consists of the same ones. */
+function unitedGroup(members: readonly Cast[]): Point[][] {
+  const first = members[0]!;
+  const hit = GROUP_UNIONS.get(first);
+  if (hit !== undefined && hit.members.length === members.length && hit.members.every((member, i) => member === members[i])) return hit.rings;
+  const rings = members.length === 1 ? simpleRing(first.ring) : unionPolygons(members.map((member) => member.ring));
+  GROUP_UNIONS.set(first, { members, rings });
+  return rings;
+}
+
+/** 🪢️ The union of polygons, built group by group: polygons that come nearer than {@link APART_M} (directly or through others; by their boxes, and two convex ones by their edges too) are united together, every other polygon by itself, so a fan of a thousand leaves that mostly lie apart costs the unions of its few overlapping groups. The rings are those of {@link unionPolygons} over all of them, in the order of the first polygon of each group. */
+function unitedApart(casts: readonly Cast[]): Point[][] {
+  const count = casts.length;
+  if (count === 0) return [];
   const box = new Float64Array(4 * count);
-  polygons.forEach((ring, i) => {
-    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const p of ring) {
-      if (p.x < x0) x0 = p.x;
-      if (p.x > x1) x1 = p.x;
-      if (p.y < y0) y0 = p.y;
-      if (p.y > y1) y1 = p.y;
-    }
-    box.set([x0 - APART_M, y0 - APART_M, x1 + APART_M, y1 + APART_M], 4 * i);
-  });
+  casts.forEach((cast, i) => box.set(cast.box, 4 * i));
   const group = Int32Array.from({ length: count }, (_, i) => i);
   const root = (i: number): number => {
     while (group[i] !== i) i = group[i] = group[group[i]!]!;
@@ -670,18 +722,20 @@ function unitedApart(polygons: readonly (readonly Point[])[]): Point[][] {
     for (let r = s + 1; r < count; r++) {
       const j = order[r]!;
       if (box[4 * j]! > box[4 * i + 2]!) break;
-      if (box[4 * j + 1]! <= box[4 * i + 3]! && box[4 * j + 3]! >= box[4 * i + 1]!) group[Math.max(root(i), root(j))] = Math.min(root(i), root(j));
+      if (box[4 * j + 1]! > box[4 * i + 3]! || box[4 * j + 3]! < box[4 * i + 1]!) continue;
+      const [a, b] = [root(i), root(j)];
+      if (a !== b && meet(casts[i]!, casts[j]!)) group[Math.max(a, b)] = Math.min(a, b);
     }
   }
-  const groups = new Map<number, (readonly Point[])[]>();
+  const groups = new Map<number, Cast[]>();
   for (let i = 0; i < count; i++) {
     const key = root(i);
     const members = groups.get(key);
-    if (members === undefined) groups.set(key, [polygons[i]!]);
-    else members.push(polygons[i]!);
+    if (members === undefined) groups.set(key, [casts[i]!]);
+    else members.push(casts[i]!);
   }
   const rings: Point[][] = [];
-  for (const members of groups.values()) for (const ring of unionPolygons(members)) rings.push(ring);
+  for (const members of groups.values()) for (const ring of unitedGroup(members)) rings.push(ring);
   return rings;
 }
 
@@ -957,14 +1011,14 @@ export function shapeDepth(state: EvaluatedState, shape: Shape, viewpoint: Plana
     return { o: vec(f.o), u: vec(f.u), v: vec(f.v), w: vec(f.w) };
   };
   if (state.bones[shape.bone] === undefined) return 0;
-  return shape.kind === "body" ? bodyDepth(state.asset, shape, volumeOf(state.asset, state.representation), posedFrames(state.asset, state.bones), viewpoint) : shapeDepthIn(state.asset, frameOf, shape, viewpoint);
+  return shape.kind === "body" ? bodyDepth(state.asset, shape, volumeOf(state.asset, state.representation, state.styled), posedFrames(state.asset, state.bones), viewpoint) : shapeDepthIn(state.asset, frameOf, shape, viewpoint);
 }
 
-/** 📤️ The rest-pose counterpart of {@link shapeDepth}: how near the shape is when every bone is at rest; `representation` names the drawing the shape belongs to (a `body` shape is ranked by the solids of the volume of that scale). */
-export function restShapeDepth(asset: Asset, shape: Shape, viewpoint: PlanarViewpoint, representation: EvaluatedState["representation"]): number {
+/** 📤️ The rest-pose counterpart of {@link shapeDepth}: how near the shape is when every bone is at rest; `representation` names the drawing the shape belongs to (a `body` shape is ranked by the solids of the volume of that scale, of the styled body when a rendition draws). */
+export function restShapeDepth(asset: Asset, shape: Shape, viewpoint: PlanarViewpoint, representation: EvaluatedState["representation"], styling?: Styling): number {
   const rest = restOf(asset);
   if (rest[shape.bone] === undefined) return 0;
-  return shape.kind === "body" ? bodyDepth(asset, shape, volumeOf(asset, representation), restPosing(asset), viewpoint) : shapeDepthIn(asset, (id) => rest[id]!.frame, shape, viewpoint);
+  return shape.kind === "body" ? bodyDepth(asset, shape, volumeOf(asset, representation, styling), restPosing(asset), viewpoint) : shapeDepthIn(asset, (id) => rest[id]!.frame, shape, viewpoint);
 }
 
 function shapeDepthIn(asset: Asset, frameOf: (id: Slug) => Frame3, shape: Exclude<Shape, { readonly kind: "body" }>, viewpoint: PlanarViewpoint): number {
@@ -1032,7 +1086,7 @@ export function shapeFaces(state: EvaluatedState, shape: Shape, viewpoint: Plana
   if (state.bones[shape.bone] === undefined) return [];
   if (shape.kind === "body") {
     const posed = posedFrames(asset, state.bones);
-    return bodyPieces(asset, shape, volumeOf(asset, state.representation)).flatMap((piece) => {
+    return bodyPieces(asset, shape, volumeOf(asset, state.representation, state.styled)).flatMap((piece) => {
       const frame = posed(piece.solid);
       return piece.copies.flatMap((copy) => {
         const m: number[] = [];
@@ -1443,7 +1497,7 @@ function evaluatedState(asset: Asset, query: EvaluationQuery, selector: Represen
     const tip = vec3([f.o[0] + f.u[0] * bone.lengthM, f.o[1] + f.u[1] * bone.lengthM, f.o[2] + f.u[2] * bone.lengthM]);
     bones[bone.id] = { id: bone.id, world: matrix, origin: apply(matrix, 0, 0), tip, frame: { o: vec3(f.o), u: vec3(f.u), v: vec3(f.v), w: vec3(f.w) }, angleRad: rotationRad(matrix), offset: effective };
   }
-  const body: Body = { volume: volumeOf(asset, geometry.representation), posed: posedFrames(asset, bones) };
+  const body: Body = { volume: volumeOf(asset, geometry.representation, styling), posed: posedFrames(asset, bones) };
   let twins: Map<string, Shape[]> | undefined;
   const projection = (view: "front" | "plan"): EvaluatedShape[] => {
     if (twins === undefined) {

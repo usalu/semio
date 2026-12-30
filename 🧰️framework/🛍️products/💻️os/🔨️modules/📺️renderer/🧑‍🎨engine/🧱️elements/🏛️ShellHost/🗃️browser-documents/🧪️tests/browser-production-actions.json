@@ -57,5 +57,22 @@
       "reload": false
     }
   ],
-  "queuedCatalogueRevision": 99
+  "queuedCatalogueRevision": 99,
+  "notices": [
+    {
+      "kind": "missing",
+      "locale": "de-CH",
+      "expected": "Das gespeicherte Dokument ist nicht mehr verfügbar."
+    },
+    {
+      "kind": "failed",
+      "locale": "de-DE",
+      "expected": "Das Dokument konnte nicht geöffnet werden."
+    },
+    {
+      "kind": "failed",
+      "locale": "fr",
+      "expected": "The document could not be opened. | Das Dokument konnte nicht geöffnet werden."
+    }
+  ]
 }

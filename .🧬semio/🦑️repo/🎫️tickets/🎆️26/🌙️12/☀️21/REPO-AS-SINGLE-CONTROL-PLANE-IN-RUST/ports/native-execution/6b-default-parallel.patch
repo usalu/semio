@@ -1,0 +1,72 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧮️parallelism/🦀️.rs
+@@ -0,0 +1,33 @@
++//! 🧮️ How many tasks run at once when the caller names no number.
++//!
++//! @see 🟦️.ts
++//! @see 🔣️.json
++
++use serde_json::Value;
++use std::sync::LazyLock;
++
++static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🔣️.json")).expect("parallelism schema"));
++
++/// 🧮️ The default parallel limit of a host; a memory limit of the process (container) below the host's memory counts instead of it, zero names none.
++pub fn default_limit(cores: u64, total_bytes: u64, constrained_bytes: u64) -> u64 {
++    let policy = &SCHEMA["definitions"]["Policy"]["const"];
++    let bound = |name: &str| policy[name].as_u64().expect("parallelism policy bound");
++    let bytes = if constrained_bytes > 0 { total_bytes.min(constrained_bytes) } else { total_bytes };
++    cores.min(bytes.saturating_sub(bound("reservedBytes")) / bound("bytesPerTask")).max(1)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_default_limit_follows_the_shared_hosts() {
++        let cases: Value = serde_json::from_str(include_str!("../🧪️tests/🤝️parity/🔣️.json")).unwrap();
++        let rows = cases["parallelism"].as_array().unwrap();
++        assert!(!rows.is_empty());
++        for row in rows {
++            let of = |name: &str| row[name].as_u64().unwrap();
++            assert_eq!(default_limit(of("cores"), of("totalBytes"), of("constrainedBytes")), of("expected"), "{row}");
++        }
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🦀️.rs
+@@ -15,6 +15,8 @@
+ pub mod log;
+ #[path = "📺️output/🦀️.rs"]
+ pub mod output;
++#[path = "🧮️parallelism/🦀️.rs"]
++pub mod parallelism;
+ #[path = "🏁️scheduler/🦀️.rs"]
+ pub mod run;
+ #[path = "🗄️store/🦀️.rs"]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+@@ -199,6 +199,13 @@
+ fn learned_class(steps: &[Step], jobs: u64) -> String {
+     let ids: Vec<&str> = steps.iter().map(|step| step.id.as_str()).collect();
+     format!("run-direct:{}", semio_framework_hash::sha256_hex(format!("{jobs}\n{}", ids.join("\n")).as_bytes()))
++}
++
++/// 🧮️ The jobs of a run that names no number: what cores and memory of this host carry, within the authored maximum; an unreadable memory allows one.
++fn default_jobs() -> u64 {
++    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
++    let memory = semio_framework_capacity_sampling::profile::memory().map_or(0, |memory| memory.0);
++    semio_framework_repo_semio_engine::parallelism::default_limit(cores, memory, 0).min(WORKERS["localJobs"]["maximum"].as_u64().unwrap_or(1))
+ }
+ 
+ /// 🔗️ The selection namespace the TypeScript semio backend derives to detect a task that selects itself again: the first 16 hex digits of the digest of the selected ids, the arguments, the `exec` command and the configuration.
+@@ -422,7 +429,7 @@
+     let write = |text: &str| if let Ok(mut output) = WorkerOutput::stderr(stop) { let _ = writeln!(output, "{text}"); };
+     let Some(policy) = semio_framework_repo_capacity_command::checkout::served(root) else { step_aside(phase, language, "capacity-policy", noted); return None; };
+     let Some(directory) = crate::repo_cli::host_capacity::directory(env) else { step_aside(phase, language, "capacity-directory", noted); return None; };
+-    let jobs = parallel.or_else(|| env("SEMIO_BUILD_PARALLEL").and_then(|value| value.parse().ok())).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64).min(WORKERS["localJobs"]["maximum"].as_u64().unwrap_or(1)));
++    let jobs = parallel.or_else(|| env("SEMIO_BUILD_PARALLEL").and_then(|value| value.parse().ok())).unwrap_or_else(|| default_jobs());
+     let targets: Vec<&str> = document["plan"]["selected"].as_array().into_iter().flatten().filter_map(|id| id.as_str()?.split(':').nth(1)).collect();
+     let sized = |gate: &semio_framework_capacity_run_admission::GatePolicy, id: &str, priority: Option<&std::ffi::OsStr>, peak: Option<u64>| direct_grant::sized(gate, &WORKERS, id, root, words, &targets, jobs, priority, peak);
+     let ask = direct_grant::Ask { policy: policy.as_ref().clone(), directory: &directory, session: &session.address, weight: session.weight, cwd: root, words, jobs, language,

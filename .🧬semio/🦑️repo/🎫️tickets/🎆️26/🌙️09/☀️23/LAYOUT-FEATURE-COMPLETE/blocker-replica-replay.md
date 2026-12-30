@@ -1,0 +1,7 @@
+# Replicated blocker event logs
+
+The repository's blocker tool refused a Layout memory-blocker confirmation with `g1-server staged append size`. The local replica had published 1,425,307 bytes. Its independently replicated stage described a prior 1,419,249 bytes and a 530-byte batch. Both the prefix and exact batch still matched the stage digests. The additional rows were valid subsequent events. The old query attempted owner recovery of foreign sidecars, and it treated this stable but older stage as a malformed write.
+
+The Rust and TypeScript blocker readers now observe foreign origins without acquiring a write lock, truncating a log, or removing its sidecars. They authenticate the staged prefix and exact batch through the existing digest rules. A completed batch can coexist with later validated records. A partial batch contributes only its verified prior events. A mismatched batch with later bytes still fails. An origin retains its existing recoverable append path for its own writes.
+
+The shared fixture covers six stage and log combinations. The authored TypeScript reader failed the stale-stage case in `20261228T090117459Z-27112-406x4v` and matched SQLite with no fixture filesystem mutations in `20261228T090200994Z-28703-p8np80`. Sixteen TypeScript tests passed, with five optional Rust binary interoperability tests skipped, in `20261228T090403619Z-33094-unug43`. A read-only check of the real replica returned all 2,030 g1-server records in `20261228T090832731Z-43442-pd2z6m`. The Rust fixture uses the same cases and still needs its mounted test run.

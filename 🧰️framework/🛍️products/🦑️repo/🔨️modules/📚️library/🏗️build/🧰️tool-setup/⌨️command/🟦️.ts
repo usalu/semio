@@ -1,9 +1,9 @@
 import {browserExecutableProbeV1} from "../../../🧪️testing/🌐️browser/🩺️executables/🟦️.ts";
 import {runToolHookBoundedV1,toolHookSafePhaseV1,toolHookParentPhaseV1,TOOL_HOOK_POLICY_V1,type ToolHookPortsV1} from "../⏱️hook-bound/🟦️.ts";
-import {TOOL_RECEIPT_POLICY_V1,fileToolReceiptStoreV1,type ToolReceiptStoreV1} from "../🧾️receipts/🟦️.ts";
+import {TOOL_RECEIPT_POLICY_V1,fileToolReceiptStoreV1,toolCopyFingerprintV1,type ToolReceiptStoreV1} from "../🧾️receipts/🟦️.ts";
 import {linuxHostLibcV1} from "../../../🎛️commands/🔧️setup/🟦️.ts";
 import {createHash} from "node:crypto";
-import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync} from "node:fs";
+import {chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync} from "node:fs";
 import {rm} from "node:fs/promises";
 import {homedir} from "node:os";
 import {delimiter, dirname, isAbsolute, join} from "node:path";
@@ -42,6 +42,18 @@ const executableSuffix = (platform: NodeJS.Platform): string => platform === "wi
 /** 🌱️ Selects only the original setup-all invocation for a dedicated Darwin compiler substrate. */
 export function shouldBirthRustPartitionV1(platform:string,role:string,args:readonly string[],dedicated:boolean):boolean{
  return platform==="darwin"&&role==="build-orchestration"&&dedicated&&isRustPartitionSetupV1(args[0]==="repo"?args.slice(1):args);
+}
+
+/** 🔎️ Selects the explicit scoped Rust setup for the already registered compiler lane. */
+export function shouldInspectRegisteredRustV1(platform:string,role:string,args:readonly string[]):boolean{
+ const words=args[0]==="repo"?args.slice(1):args;
+ return platform==="darwin"&&role==="build-orchestration"&&words.length===4&&words[0]==="tools"&&words[1]==="setup"&&words[2]==="toolchains"&&words[3]==="rust";
+}
+
+/** 🧭️ Dispatches the scoped setup through the issued compiler owner only when its original request names it. */
+export async function runRegisteredRustSetupIfNeededV1(platform:string,role:string,args:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,load:()=>Promise<Readonly<{repairRegisteredDarwinCompilerChildV1:(invocation:ScriptInvocation,control:ResourceLeaseControl)=>Promise<void>}>>=()=>import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/🛠️setup.ts")):Promise<boolean>{
+ if(!shouldInspectRegisteredRustV1(platform,role,args))return false;
+ const owner=await load();await owner.repairRegisteredDarwinCompilerChildV1(invocation,control);return true;
 }
 
 /** 🧭️ Reads `tools verify|setup` arguments into the rows they select; no argument selects the whole table. */
@@ -104,14 +116,11 @@ async function wardenHeldByV1(): Promise<string | undefined> {
   return state !== null && hostWardenHoldsV1(HOST_WARDEN_POLICY_V1, state, HOST_WARDEN_POLICY_V1.holdMinimumMegabytes, Date.now()) ? toolHoldConsumerV1(state) : undefined;
 }
 
-/** 🧾️ The receipts of the tools of one machine: where they are kept (below the tools partition), and the fingerprint of what a receipt vouches for (size and modification time of the located copy, for a hook the hook script). */
+/** 🧾️ The receipts of the tools of one machine: where they are kept (below the tools partition), and the fingerprint of what a receipt vouches for (the located copy, for a hook the hook script, {@link toolCopyFingerprintV1}). */
 export function systemToolReceiptsV1(root: string, toolsRoot: string): Readonly<{store: ToolReceiptStoreV1; fingerprint: (row: ToolRowV1, location: string | null) => string | undefined; now: () => number}> {
   return Object.freeze({
     store: fileToolReceiptStoreV1(join(toolsRoot, TOOL_RECEIPT_POLICY_V1.directory)),
-    fingerprint: (_row: ToolRowV1, location: string | null) => {
-      if (location === null) return undefined;
-      try {const found = statSync(isAbsolute(location) ? location : join(root, ...location.split("/"))); return `${found.size}:${Math.trunc(found.mtimeMs)}`;} catch {return undefined;}
-    },
+    fingerprint: (_row: ToolRowV1, location: string | null) => location === null ? undefined : toolCopyFingerprintV1(isAbsolute(location) ? location : join(root, ...location.split("/"))),
     now: Date.now,
   });
 }
@@ -251,6 +260,7 @@ export async function runOwnedToolStepV1(invocation:ScriptInvocation,step:ToolSt
 /** 🔧️ Runs `repo tools setup toolchains|all [role]`: provisions every pinned tool of the selection (with a role: the tools its groups name) that differs from its pin below the tools partition (or through its owning installer), then verifies it again; every step is watched and named in its heartbeat, a step without progress for its bound is stopped with a typed refusal, a tool is refused before its download when the volume is short and abandoned download areas of killed runs are removed; returns the final report. */
 export async function runToolchainsSetupV1(root: string, invocation: ScriptInvocation, control: ResourceLeaseControl, names: readonly string[], excluded: readonly string[], offline: boolean, role?: string): Promise<readonly ToolReportV1[]> {
   const authority=readNativeCallerAuthorityV1(invocation.capabilities),args="arguments" in authority.original?authority.original.arguments:[];
+  await runRegisteredRustSetupIfNeededV1(process.platform,authority.role,args,invocation,control);
   if(shouldBirthRustPartitionV1(process.platform,authority.role,args,true)&&rustPartitionPlacementV1()!==undefined){
     const {birthRepositoryDarwinRustPartitionV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️partition/🟦️.ts");
     await birthRepositoryDarwinRustPartitionV1(invocation,control);

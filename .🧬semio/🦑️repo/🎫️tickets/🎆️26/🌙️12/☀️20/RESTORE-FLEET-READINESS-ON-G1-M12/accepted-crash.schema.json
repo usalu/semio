@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","point","current","claimUsed","resume"],"properties":{"name":{"type":"string"},"point":{"enum":["claim.afterCommit","advance.beforeCommit","advance.afterCommit"]},"current":{"type":"boolean"},"claimUsed":{"enum":[0,1]},"resume":{"type":"boolean"}}}}

@@ -1,13 +1,15 @@
 /** 📐️ Three projections, colour arithmetic and SVGRenderer geometry with Sharp pixels as oracle for the first-party Icon SVG export. */
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import sharp from "sharp";
 import { AmbientLight, BoxGeometry, BufferGeometry, Color, DirectionalLight, EdgesGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial, PerspectiveCamera, QuadraticBezierCurve, Scene, Vector2, Vector3 } from "three";
 import { SVGRenderer } from "three/examples/jsm/renderers/SVGRenderer.js";
-import { clipIconSvgMarkupToEllipse } from "@semio-tech/ui-react";
-import { describe, expect, it } from "vitest";
+import { Document, NodeIO } from "@gltf-transform/core";
+import { clipIconSvgMarkupToEllipse, iconRenderPort } from "@semio-tech/ui-react";
+import { describe, expect, it, vi } from "vitest";
 import { drawIconSvg } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
 import { pixelSized } from "../🧫️fixtures/📐️pixel-sized/🟦️";
@@ -24,6 +26,63 @@ function fixtureCamera(): PerspectiveCamera {
   camera.updateMatrixWorld();
   return camera;
 }
+
+it("reuses a decoded GLB for repeated icon previews", async () => {
+  const model = new Document();
+  const buffer = model.createBuffer();
+  const positions = model.createAccessor().setType("VEC3").setArray(new Float32Array(fixture.geometry.positions.flat())).setBuffer(buffer);
+  const indices = model.createAccessor().setType("SCALAR").setArray(new Uint16Array(fixture.geometry.indices)).setBuffer(buffer);
+  const primitive = model.createPrimitive().setAttribute("POSITION", positions).setIndices(indices);
+  model.createScene().addChild(model.createNode().setMesh(model.createMesh().addPrimitive(primitive)));
+  const glb = await new NodeIO().writeBinary(model);
+  const transport = vi.fn(async () => new Response(new Uint8Array(glb)));
+  const request: IconRenderRequest = {
+    format: "svg",
+    assetUrl: "https://semio.test/preview-budget-fixture.glb",
+    width: fixture.width,
+    height: fixture.height,
+    camera: {
+      ...fixture.camera,
+      position: [0, -fixture.camera.position[2], 0],
+      up: [0, 0, 1],
+      zoom: 1,
+      projection: "perspective",
+    },
+    drawing: { fill: true, visibleLines: true },
+  };
+  vi.stubGlobal("fetch", transport);
+  try {
+    const first = await iconRenderPort.render(request);
+    const second = await iconRenderPort.render(request);
+    expect(first.svgMarkup).toMatch(/<path\b/);
+    expect(second.svgMarkup).toEqual(first.svgMarkup);
+    expect(transport).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("draws meshes supplied by a separate Three.js instance", async () => {
+  const other = createRequire(import.meta.url)("three") as typeof import("three");
+  const geometry = new other.BufferGeometry();
+  geometry.setAttribute("position", new other.Float32BufferAttribute(fixture.geometry.positions.flat(), 3));
+  geometry.setIndex(fixture.geometry.indices);
+  geometry.setAttribute("uv", new other.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
+  const map = new other.DataTexture(new Uint8Array([255, 0, 0, 255]), 1, 1);
+  const externalMesh = new other.Mesh(geometry, new other.MeshBasicMaterial({ map }));
+  expect(externalMesh).not.toBeInstanceOf(Mesh);
+  const scene = new Scene().add(externalMesh);
+  const markup = await drawIconSvg(scene, fixtureCamera(), {
+    format: "svg",
+    assetUrl: "cross-package-fixture",
+    width: fixture.width,
+    height: fixture.height,
+    camera: { ...fixture.camera, zoom: 1 },
+    drawing: { fill: true },
+  }, { stroke: fixture.material.stroke });
+  expect(markup).toMatch(/<path\b/);
+  expect(markup).toContain("#ff0000");
+});
 
 const emissiveIntensity = 9;
 
@@ -239,7 +298,7 @@ describe("a request without lights", () => {
     scene.add(new Mesh(new BoxGeometry(1, 1, 1), new MeshStandardMaterial()));
     const camera = fixtureCamera();
     scene.updateMatrixWorld(true);
-    const svg = await drawIconSvg(scene, camera, { assetUrl: "box", format: "svg", width: fixture.width, height: fixture.height, camera: { position: fixture.camera.position, target: fixture.camera.target, zoom: 1 }, drawing: { fill: false, background: false, visibleLines: true, hiddenLines: true, outlineLines: true } }, {});
+    const svg = await drawIconSvg(scene, camera, { assetUrl: "box", format: "svg", width: fixture.width, height: fixture.height, camera: { position: fixture.camera.position, target: fixture.camera.target, zoom: 1 }, drawing: { fill: false, background: false, visibleLines: true, hiddenLines: true, outlineLines: true } }, { stroke: null });
     const document = new DOMParser().parseFromString(svg, "image/svg+xml");
     expect(document.querySelector("parsererror")).toBeNull();
     expect(document.querySelectorAll("path").length).toBeGreaterThan(0);

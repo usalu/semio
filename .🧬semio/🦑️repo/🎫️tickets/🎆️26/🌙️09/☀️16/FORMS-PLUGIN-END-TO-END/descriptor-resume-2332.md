@@ -1,0 +1,5 @@
+# Descriptor resume audit
+
+The terminated run `20261226T212931562Z-59997-3mdp4u` recorded completed release compiler units in `p-16c1dec9/m/u/l/q380849`, but ended with exit 143 before the final receipt. Lease status showed no current holders for that image or lane at the sample. Reinvoke the same declared `@semio-tech/os-plugin-describe-rs:release-tool` release owner through the existing site-stage route, or canonical `repo run @semio-tech/os-plugin-describe-rs:release-tool --configuration=release` when the graph is available. The release owner calls the freshness-checked emitter build then records its declared products receipt. It may reuse matching validated compiler units; neither lane identity nor reuse is guaranteed before admission, and partial units are not a completed emitter receipt.
+
+At the check, local host free disk was 8,998,002,688 bytes at hard pressure and memory admission headroom was −45 MB. g1-m21 reported setup ready but 3173 MB memory available, warning pressure and busy host, so no remote execution was established as fundable. No build was dispatched.

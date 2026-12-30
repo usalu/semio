@@ -31,6 +31,7 @@
     },
     "newFlangeInducedK": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Flange-induced buckling k (0.3/0.4/0.55)",

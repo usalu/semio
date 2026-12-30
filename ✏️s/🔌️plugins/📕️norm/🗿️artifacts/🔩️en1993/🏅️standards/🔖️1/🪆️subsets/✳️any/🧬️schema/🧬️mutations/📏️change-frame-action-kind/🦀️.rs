@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeFrameActionKind wh
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change frame action: Kind (NodalForce | NodalMoment | BarUniform)", "Rahmeneinwirkung: Art (NodalForce | NodalMoment | BarUniform) ändern")
+        semio_ui_locale::LocalizedLabel::native("Change frame action: Kind of action", "Rahmeneinwirkung: Art der Einwirkung ändern")
     }
 }
 

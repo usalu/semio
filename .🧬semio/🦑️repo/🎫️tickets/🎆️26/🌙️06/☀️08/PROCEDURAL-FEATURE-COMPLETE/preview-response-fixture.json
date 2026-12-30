@@ -1,0 +1,35 @@
+{
+  "origin": "http://127.0.0.1:8000",
+  "responses": [
+    {
+      "url": "http://127.0.0.1:8000/poc/assets/%E2%9C%93.js?x=1",
+      "status": 200,
+      "kind": "script",
+      "length": "123"
+    },
+    {
+      "url": "http://127.0.0.1:8000/poc/",
+      "status": 200,
+      "kind": "document",
+      "length": null
+    },
+    {
+      "url": "http://127.0.0.1:8000/poc/no",
+      "status": 404,
+      "kind": "fetch",
+      "length": "15"
+    },
+    {
+      "url": "http://elsewhere.test/poc/x",
+      "status": 200,
+      "kind": "image",
+      "length": "999"
+    }
+  ],
+  "paths": [
+    "/poc/assets/✓.js",
+    "/poc/",
+    "/poc/no"
+  ],
+  "declaredTotal": 123
+}

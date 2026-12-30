@@ -1,0 +1,53 @@
+{
+  "schema": "semio.wfc.http-receipt-cases/v1",
+  "cases": [
+    {
+      "request": "/bitmap/",
+      "receipt": "bitmap/index.html"
+    },
+    {
+      "request": "/site/bitmap.svg",
+      "receipt": "site/bitmap.svg"
+    },
+    {
+      "request": "/grid2d/",
+      "receipt": "grid2d/index.html"
+    },
+    {
+      "request": "/site/grid2d.svg",
+      "receipt": "site/grid2d.svg"
+    },
+    {
+      "request": "/wfc2d/",
+      "receipt": "wfc2d/index.html"
+    },
+    {
+      "request": "/site/wfc2d.svg",
+      "receipt": "site/wfc2d.svg"
+    },
+    {
+      "request": "/grid3d/",
+      "receipt": "grid3d/index.html"
+    },
+    {
+      "request": "/site/grid3d.svg",
+      "receipt": "site/grid3d.svg"
+    },
+    {
+      "request": "/wfc3d/",
+      "receipt": "wfc3d/index.html"
+    },
+    {
+      "request": "/site/wfc3d.svg",
+      "receipt": "site/wfc3d.svg"
+    },
+    {
+      "request": "/boot.js",
+      "receipt": "boot.js"
+    },
+    {
+      "request": "/🔌️plugin-modules/🀄️wfc/🔣️.json",
+      "receipt": "🔌️plugin-modules/🀄️wfc/🔣️.json"
+    }
+  ]
+}

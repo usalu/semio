@@ -1,0 +1,373 @@
+[
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "release"
+    ],
+    "jobs": [
+      "large-1200k",
+      "large-3m",
+      "large-8m",
+      "edges",
+      "a11y-chromium-en-US",
+      "a11y-chromium-de-DE",
+      "a11y-webkit-en-US",
+      "a11y-webkit-de-DE"
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "smoke",
+      "--gates",
+      "tabs,stale,crash"
+    ],
+    "jobs": [
+      "tabs-en",
+      "tabs-de",
+      "stale-en",
+      "stale-de",
+      "crash-en",
+      "crash-de"
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "../escape"
+    ],
+    "error": true
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "ok",
+      "--gates",
+      "missing"
+    ],
+    "error": true
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "ok",
+      "--gates",
+      "edges,edges"
+    ],
+    "error": true
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "ok",
+      "--bogus"
+    ],
+    "error": true
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "ok",
+      "--memory",
+      "0"
+    ],
+    "error": true
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "ok",
+      "--memory",
+      "no"
+    ],
+    "error": true
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "save",
+      "--gates",
+      "save"
+    ],
+    "jobs": [
+      "save-plain",
+      "save-stamped"
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "experience",
+      "--gates",
+      "compare,reconnect,previews,cancel,firefox,forms"
+    ],
+    "jobs": [
+      "compare-en",
+      "compare-de",
+      "reconnect-en",
+      "reconnect-de",
+      "previews-en",
+      "previews-de",
+      "cancel-en",
+      "cancel-de",
+      "firefox",
+      "forms-en",
+      "forms-de"
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "extended",
+      "--gates",
+      "touch,removal"
+    ],
+    "jobs": [
+      "touch",
+      "removal"
+    ],
+    "detail": [
+      {
+        "name": "touch",
+        "script": "pdf-pane-journey.ts",
+        "args": [
+          "touch-en",
+          "touch-de"
+        ],
+        "env": {
+          "PDF_JOURNEY_DEVICE": "iPhone 13"
+        }
+      },
+      {
+        "name": "removal",
+        "script": "sweep-removal.ts",
+        "args": [
+          "picture-en",
+          "redaction-en",
+          "picture-de",
+          "redaction-de"
+        ],
+        "env": {
+          "PDF_JOURNEY_ENGINE": "webkit"
+        }
+      }
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "progress",
+      "--gates",
+      "compare-status"
+    ],
+    "jobs": [
+      "compare-status-en",
+      "compare-status-de"
+    ],
+    "detail": [
+      {
+        "name": "compare-status-en",
+        "script": "sweep-wave3.ts",
+        "args": [
+          "compare-en"
+        ],
+        "env": {
+          "PDF_EXPECT_COMPARE_STATUS": "1"
+        }
+      },
+      {
+        "name": "compare-status-de",
+        "script": "sweep-wave3.ts",
+        "args": [
+          "compare-de"
+        ],
+        "env": {
+          "PDF_EXPECT_COMPARE_STATUS": "1"
+        }
+      }
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "durability",
+      "--gates",
+      "repeat",
+      "--core-proof",
+      "exact.json"
+    ],
+    "jobs": [
+      "repeat-1200k"
+    ],
+    "detail": [
+      {
+        "name": "repeat-1200k",
+        "script": "sweep-repeat-restore.ts",
+        "args": [
+          "1200k"
+        ],
+        "env": {
+          "PDF_STATIC_CORE_PROOF": "exact.json"
+        }
+      }
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "durability",
+      "--gates",
+      "repeat"
+    ],
+    "error": true
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "default",
+      "--core-proof",
+      "exact.json"
+    ],
+    "error": true
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "interaction",
+      "--gates",
+      "previews"
+    ],
+    "jobs": [
+      "previews-en",
+      "previews-de"
+    ],
+    "detail": [
+      {
+        "name": "previews-en",
+        "script": "sweep-batch2.ts",
+        "args": [
+          "spread-en",
+          "present-en",
+          "crop-en",
+          "ink-en",
+          "font-en",
+          "shortcuts-en",
+          "menu-en",
+          "navigation-en"
+        ],
+        "env": {}
+      },
+      {
+        "name": "previews-de",
+        "script": "sweep-batch2.ts",
+        "args": [
+          "spread-de",
+          "present-de",
+          "crop-de",
+          "ink-de",
+          "font-de",
+          "shortcuts-de",
+          "menu-de",
+          "navigation-de"
+        ],
+        "env": {}
+      }
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "search",
+      "--gates",
+      "find-replace"
+    ],
+    "jobs": [
+      "find-replace-en",
+      "find-replace-de"
+    ],
+    "detail": [
+      {
+        "name": "find-replace-en",
+        "script": "find-replace-journey.ts",
+        "args": [
+          "en"
+        ],
+        "env": {}
+      },
+      {
+        "name": "find-replace-de",
+        "script": "find-replace-journey.ts",
+        "args": [
+          "de"
+        ],
+        "env": {}
+      }
+    ]
+  },
+  {
+    "args": [
+      "--site",
+      "candidate",
+      "--run",
+      "merge",
+      "--gates",
+      "merge-pages"
+    ],
+    "jobs": [
+      "merge-pages-en",
+      "merge-pages-de"
+    ],
+    "detail": [
+      {
+        "name": "merge-pages-en",
+        "script": "sweep-merge-pages-draft.ts",
+        "args": [
+          "en"
+        ],
+        "env": {}
+      },
+      {
+        "name": "merge-pages-de",
+        "script": "sweep-merge-pages-draft.ts",
+        "args": [
+          "de"
+        ],
+        "env": {}
+      }
+    ]
+  }
+]

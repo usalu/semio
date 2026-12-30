@@ -1,5 +1,6 @@
 //! 🧪️ A real mounted DIN evaluation replaces only the selected committed-window memo.
 use super::*;
+use crate::{create_din4108_app, windows};
 use semio_plugin::{artifact_app_laws as laws, EditorApp, PluginApp, ViewModel, ViewWindowInstance};
 use semio_s_plugin_norm_app_surface::StandardWindow;
 use semio_s_plugin_norm_compliance::incremental_evaluation::{EvaluationSource, LiveRequest};
@@ -14,7 +15,12 @@ impl FirstReceiveGuard {
 }
 
 impl Drop for FirstReceiveGuard {
-    fn drop(&mut self) { take_first_receive(self.source, &self.window); }
+    fn drop(&mut self) {
+        take_first_receive(self.source, &self.window);
+        take_evaluation_phases(self.source, &self.window);
+        take_last_frontier(self.source, &self.window);
+        take_last_reconcile(self.source, &self.window);
+    }
 }
 
 async fn selected_evaluation_replaces_the_committed_window_memo(empty: bool) {
@@ -75,10 +81,10 @@ async fn selected_evaluation_replaces_the_committed_window_memo(empty: bool) {
     } else {
         assert!(before.2.is_empty());
     }
-    let _diagnostic = empty.then(|| FirstReceiveGuard::register(source, window));
+    let _diagnostic = FirstReceiveGuard::register(source, window);
     let command = Din4108Command::EvaluateUnits(semio_s_plugin_norm_app_surface::EvaluateUnitsArguments { units: Some(vec![selected.into()]), reason: case["reason"].as_str().unwrap().into() });
     laws::dispatch_original_fixture_command(&mut app, &command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.expect("funded evaluation dispatch");
-    laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|error| panic!("funded evaluation: {error:?}; first receive flags={}", take_first_receive(source, window)));
+    laws::settle_registered_typed_operation(&mut app, meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut laws::fixture_identity(), scope.cx()).await.unwrap_or_else(|error| panic!("funded evaluation: {error:?}; first receive flags={}; last frontier={:#x}; reconcile={:#x}; phases (phase, turns, progressing)={:?}", take_first_receive(source, window), take_last_frontier(source, window), take_last_reconcile(source, window), take_evaluation_phases(source, window)));
     if empty { assert_eq!(take_first_receive(source, window), 63, "first receive flags: seen=32, confirmed=1, pending=2, witness=4, one-call=8, admit=16"); }
     let after = semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, selected).expect("selected source remains bound");
     let other_after = semio_s_artifact_norm_din4108_inferences::live::test_memo(window, source, untouched).expect("unrelated source remains bound");
@@ -119,6 +125,41 @@ fn selected_request_routes_only_supported_window_and_unit() {
         let units = case["units"].as_array().map(|values| values.iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>());
         assert_eq!(selected_request(case["window"].as_bool().unwrap(), units.as_deref()), case["selected"].as_bool().unwrap(), "case={case}");
     }
+    selected_evaluation_contract_covers_native_scope_work();
+}
+
+#[test]
+fn a_request_is_refused_only_when_the_source_can_never_open_another_scope() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("request-work.json")).unwrap();
+    assert_eq!(original_receiving_scope_headroom().2, law["scopeWork"].as_u64().unwrap());
+    for case in law["cases"].as_array().unwrap() {
+        let units = |key: &str| case[key].as_u64().unwrap();
+        match armed_units(units("quoted"), units("free"), units("source")) {
+            Ok(armed) => assert_eq!(Some(armed), case["units"].as_u64(), "{}", case["name"]),
+            Err(error) => {
+                assert!(case["units"].is_null(), "{}: {error:?}", case["name"]);
+                assert_eq!(error.kind, ValueRefusalKind::WorkLimit, "{}", case["name"]);
+            }
+        }
+    }
+}
+
+#[test]
+fn selected_evaluation_contract_covers_native_scope_work() {
+    use semio_framework_job::{OriginalNativeDecodeSource, OriginalNativeFrameSource, OriginalNativeReceivingOutcome, OriginalObservedReceivingPoll};
+    use semio_s_plugin_norm_app_surface::NormRetainedEditor;
+    let next = |base:u64,headroom:u64,placement:u64| { let need=base+2*(headroom+2*placement);let mut work=1;while work<need { work*=2; }work };
+    let case:serde_json::Value=serde_json::from_str(include_str!("case.json")).unwrap();
+    for row in case["contractSizing"].as_array().unwrap() {
+        let placements=row["placements"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()).max().unwrap();
+        assert_eq!(next(row["base"].as_u64().unwrap(),row["headroom"].as_u64().unwrap(),placements),row["expected"].as_u64().unwrap());
+    }
+    let placement=[OriginalNativeDecodeSource::typed_placement_work(),OriginalNativeFrameSource::typed_placement_work(),OriginalNativeReceivingOutcome::<OriginalObservedReceivingPoll>::typed_placement_work()].into_iter().map(Result::unwrap).max().unwrap();
+    let base=semio_s_plugin_norm_app_surface::norm_bounded_contract().max_work_units_per_step;
+    let headroom=semio_framework_job::original_receiving_scope_headroom().2;
+    let actual=Din4108PlayApp::retained_command_contract().max_work_units_per_step;
+    assert_eq!(actual,next(base,headroom,placement));
+    assert!(actual>headroom+2*placement);
 }
 
 #[test]
@@ -132,12 +173,19 @@ fn first_receive_diagnostic_keeps_source_and_window_separate() {
     for row in rows.as_array().unwrap() {
         let source = EvaluationSource { generation: row["generation"].as_u64().unwrap(), ..source };
         for bits in row["values"].as_array().unwrap() { record_first_receive(source, row["window"].as_str().unwrap(), bits.as_u64().unwrap() as u8); }
+        record_last_frontier(source, row["window"].as_str().unwrap(), row["expected"].as_u64().unwrap() + 1);
+        record_last_reconcile(source, row["window"].as_str().unwrap(), row["expected"].as_u64().unwrap() + 2);
     }
     for row in rows.as_array().unwrap() {
         let source = EvaluationSource { generation: row["generation"].as_u64().unwrap(), ..source };
         assert_eq!(take_first_receive(source, row["window"].as_str().unwrap()), row["expected"].as_u64().unwrap() as u8);
+        assert_eq!(take_last_frontier(source, row["window"].as_str().unwrap()), row["expected"].as_u64().unwrap() + 1);
+        assert_eq!(take_last_reconcile(source, row["window"].as_str().unwrap()), row["expected"].as_u64().unwrap() + 2);
     }
 }
 
 #[path = "cancellation.rs"]
 mod cancellation;
+
+#[path = "deadline.rs"]
+mod deadline;

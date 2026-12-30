@@ -1,0 +1,13 @@
+# Drawing sheet cancellation
+
+The registered mounted sheet suite reproduced an active pointer-cancel retaining a 20-pixel pan in `20261230T064217370Z-17598-5b8hcw`. `DrawingSheetView` now snapshots its view at the first contact and restores it when an active contact is cancelled, loses capture unexpectedly, or Escape cancels the gesture. It drops the recognizer before releasing captured contacts, ignores cancellation for unknown pointers and the normal lost-capture after pointerup, and keeps ordinary pan/pinch commits and keyboard controls. The registered sheet-view suite passed 4/4 in `20261230T064425980Z-50306-0igmry`, including cancellation of an active pinch, unrelated pointer, completed drag, and Escape; this is a JSDOM mounted-component test, not a real browser input test.
+
+The neighboring `🔍️sheet-view/🧪️tests/🟦️.tsx` is not included in the repository renderer config and predates the current sheet math, role, measurement and asynchronous settlement contract. The new regression was placed in the already registered `IconRenderHost/🧪️tests/🔍️sheet-view/🟦️.tsx`, which exercises the live `DrawingSheetView` directly alongside the existing mounted route. The stale unregistered file remains a separate reconciliation task; it was not treated as passing.
+
+## Direct test reconciliation
+
+The formerly unregistered direct sheet suite now uses the current group role, measured client dimensions and 150 ms settlement behavior. It retains immediate touch-pinch versus settled raster dimensions, same-key view retention and replacement fit, overlay interactivity, and its neutral opacity and raster fixture rows. Existing registered sheet-view tests retain the Three matrix oracle, while the registered frame-presentation suite retains the frame fixture. The renderer config now explicitly includes the direct suite. Run `20261230T064716727Z-91747-95kr5z` passed four tests and exposed one previously latent opacity failure for CSS functional alpha; the math owner is handling it. No expected-failure marker was added.
+
+The neutral opacity fixture also covers uppercase transparent, comma `rgba` with fractional and full alpha, full percentage alpha, and opaque `rgb(calc(30 / 2) 20 30)`. The math owner is handling the production fix and combined rerun.
+
+An independent jsdom CSSOM normalization oracle now compares supported functional-color fixture rows with the paper-opacity result, skipping inputs CSSOM cannot normalize. Probe `20261230T064827516Z-8850-qrcx4w` observed support here for rgba 0.4/1 and modern rgb/hsl fractional alpha; the registered direct suite passed 6/6 in `20261230T064848925Z-13901-udxw9e` after the separately owned math change.

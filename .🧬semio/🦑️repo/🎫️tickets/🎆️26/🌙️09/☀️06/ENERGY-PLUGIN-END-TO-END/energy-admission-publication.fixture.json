@@ -1,0 +1,8 @@
+{"cases":[
+  {"id":"denied","ready":true,"sameSource":true,"cancelled":false,"funded":false,"choice":"disabled","moved":false,"remainingPolicy":"enabled"},
+  {"id":"cancelled","ready":true,"sameSource":true,"cancelled":true,"funded":true,"choice":"disabled","moved":false,"remainingPolicy":"enabled"},
+  {"id":"foreign-source","ready":true,"sameSource":false,"cancelled":false,"funded":true,"choice":"disabled","moved":false,"remainingPolicy":"enabled"},
+  {"id":"not-ready","ready":false,"sameSource":true,"cancelled":false,"funded":true,"choice":"disabled","moved":false,"remainingPolicy":"enabled"},
+  {"id":"funded-disabled","ready":true,"sameSource":true,"cancelled":false,"funded":true,"choice":"disabled","moved":true,"remainingPolicy":"disabled"},
+  {"id":"funded-enabled","ready":true,"sameSource":true,"cancelled":false,"funded":true,"choice":"enabled","moved":true,"remainingPolicy":"enabled"}
+]}

@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "expect"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "site-current-driver",
+              "playground-current-driver",
+              "site-proposed-selection",
+              "foreign-invocation",
+              "expired-control",
+              "foreign-variant",
+              "foreign-digest",
+              "foreign-root",
+              "foreign-lane",
+              "lock-mismatch",
+              "fabricated-site-token",
+              "source-selection",
+              "foreign-profile",
+              "overlay-valid",
+              "overlay-foreign-digest",
+              "overlay-foreign-root",
+              "overlay-foreign-control",
+              "overlay-foreign-selection",
+              "overlay-stale"
+            ]
+          },
+          "expect": {
+            "enum": [
+              "accept",
+              "refuse"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

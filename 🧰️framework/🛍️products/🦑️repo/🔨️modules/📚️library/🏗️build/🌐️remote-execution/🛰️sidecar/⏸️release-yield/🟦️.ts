@@ -89,19 +89,35 @@ export function demandYieldsV1(row:unknown,stage:string,now:number,alive:(pid:nu
  return row.queued+row.pinned+row.declined>0&&now-row.updatedMs>=0&&now-row.updatedMs<=policy.demand.staleMilliseconds&&alive(row.pid);
 }
 
+/** 📌️ Whether the demand a stage yields to names this machine itself: an operation pinned to it is queued or was declined for lack of room. */
+export function demandNamesV1(row:unknown,stage:string,now:number,alive:(pid:number)=>boolean):boolean{
+ return demandYieldsV1(row,stage,now,alive)&&(row as DemandRowV1).pinned>0;
+}
+
+const demandAliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
+
 /** 📣️ Whether the heavy stage `stage` of this machine yields to the demand its agent last wrote (see {@link demandYieldsV1}). */
-export function remoteDemandYieldsV1(root:string,stage:string,now:number=Date.now(),alive:(pid:number)=>boolean=pid=>{try{process.kill(pid,0);return true;}catch{return false;}}):boolean{
- if(!policy.demand.heavyStages.includes(stage))return false;
+export function remoteDemandYieldsV1(root:string,stage:string,now:number=Date.now(),alive:(pid:number)=>boolean=demandAliveV1):boolean{
+ return policy.demand.heavyStages.includes(stage)&&demandYieldsV1(readRemoteDemandV1(root),stage,now,alive);
+}
+
+/** 📌️ Whether the demand this machine's agent last wrote names this machine itself (see {@link demandNamesV1}). */
+export function remoteDemandNamesV1(root:string,stage:string,now:number=Date.now(),alive:(pid:number)=>boolean=demandAliveV1):boolean{
+ return policy.demand.heavyStages.includes(stage)&&demandNamesV1(readRemoteDemandV1(root),stage,now,alive);
+}
+
+/** 📖️ The demand row the agent last wrote, `undefined` when it is absent, too large, replaced while it is read or no JSON. */
+function readRemoteDemandV1(root:string):unknown{
  let fd:number|undefined;
  try{
   const path=remoteDemandPathV1(root),limit=policy.demand.maximumBytes,entry=lstatSync(path,{bigint:true});
-  if(!entry.isFile()||entry.size>limit)return false;
+  if(!entry.isFile()||entry.size>limit)return undefined;
   fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
   const file=fstatSync(fd,{bigint:true});
-  if(!file.isFile()||file.dev!==entry.dev||file.ino!==entry.ino||file.size!==entry.size)return false;
+  if(!file.isFile()||file.dev!==entry.dev||file.ino!==entry.ino||file.size!==entry.size)return undefined;
   const bytes=Buffer.alloc(Number(file.size)+1),length=readSync(fd,bytes,0,bytes.length,0);
   const current=fstatSync(fd,{bigint:true});
-  return BigInt(length)===file.size&&current.size===file.size&&current.mtimeNs===file.mtimeNs&&demandYieldsV1(JSON.parse(bytes.toString("utf8",0,length)),stage,now,alive);
- }catch{return false;}
+  return BigInt(length)===file.size&&current.size===file.size&&current.mtimeNs===file.mtimeNs?JSON.parse(bytes.toString("utf8",0,length)):undefined;
+ }catch{return undefined;}
  finally{if(fd!==undefined)closeSync(fd);}
 }

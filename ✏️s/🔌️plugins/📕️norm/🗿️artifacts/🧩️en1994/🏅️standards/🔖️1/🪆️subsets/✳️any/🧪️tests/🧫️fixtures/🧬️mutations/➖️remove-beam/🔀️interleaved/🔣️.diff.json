@@ -1,0 +1,48 @@
+{
+  "annex": null,
+  "structureKind": null,
+  "steelFYPa": null,
+  "beams": {
+    "removed": [
+      {
+        "id": "beam-B1",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "columns": null,
+  "slabs": null,
+  "placements": null,
+  "studs": {
+    "removed": [
+      {
+        "id": "beam-B1-stud-0",
+        "index": 0
+      },
+      {
+        "id": "beam-B1-stud-1",
+        "index": 2
+      },
+      {
+        "id": "beam-B1-stud-2",
+        "index": 4
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "fireRating": null,
+  "insulationThicknessM": null,
+  "fatigueDetail": null,
+  "reliabilityClass": null,
+  "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  }
+}

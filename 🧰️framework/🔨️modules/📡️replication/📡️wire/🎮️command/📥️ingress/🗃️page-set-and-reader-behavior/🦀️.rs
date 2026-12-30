@@ -114,6 +114,28 @@ impl PagedCommandReader {
         Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-decode-varint"), "paged command varint exceeds ten bytes"))
     }
 
+    /// 🔢️ Reads one shortest-form unsigned integer.
+    pub fn read_canonical_varint(&mut self) -> Result<u64, semio_framework_diagnostic::Fault> {
+        let mut value = 0u64;
+        for index in 0..10 {
+            let byte = self.read_byte()?;
+            if index == 9 && byte > 1 { return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-decode-varint"), "paged command varint overflowed u64")); }
+            value |= u64::from(byte & 127) << (7 * index);
+            if byte < 128 { if index > 0 && byte == 0 { return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-decode-varint"), "paged command varint is not canonical")); } return Ok(value); }
+        }
+        Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-decode-varint"), "paged command varint exceeds ten bytes"))
+    }
+
+    /// 📦️ Reads a bounded field with a shortest-form length.
+    pub fn read_canonical_bounded_bytes(&mut self, maximum: usize) -> Result<Vec<u8>, semio_framework_diagnostic::Fault> {
+        let length = usize::try_from(self.read_canonical_varint()?).map_err(|_| semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-field-length"), "paged command field length is not representable"))?;
+        if length > maximum { return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-field-cap"), "paged command field exceeds its exact bounded decode authority")); }
+        let mut bytes = Vec::new();
+        bytes.try_reserve_exact(length).map_err(|_| semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-field-allocation"), "paged command field could not reserve its exact bounded authority"))?;
+        for _ in 0..length { bytes.push(self.read_byte()?); }
+        Ok(bytes)
+    }
+
     pub fn read_bounded_bytes(&mut self, maximum: usize) -> Result<Vec<u8>, semio_framework_diagnostic::Fault> {
         let length = usize::try_from(self.read_varint()?).map_err(|_| semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.command-field-length"), "paged command field length is not representable"))?;
         if length > maximum {

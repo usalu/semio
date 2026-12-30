@@ -1,0 +1,127 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️drift/🔍️facts/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️drift/🔍️facts/🦀️.rs
+@@ -57,7 +57,7 @@
+         && path.split('/').all(|part| !matches!(part, "" | "." | ".."))
+ }
+ 
+-#[derive(Eq, Hash, PartialEq)]
++#[derive(Clone, Eq, Hash, PartialEq)]
+ pub(super) enum Fact {
+     File { digest: String, stamp: String },
+     Directory { device: String, inode: String },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📊️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📊️status/🦀️.rs
+@@ -74,10 +74,16 @@
+ }
+ 
+ /// 🔬️ The live paths that differ from any of the trees, or nothing when cancelled or a tree is not admitted.
++#[cfg(test)]
+ fn drifted(workspace: &Path, trees: Vec<Value>, cancelled: &dyn Fn() -> bool) -> Option<Vec<String>> {
++    Some(drifted_facts(workspace, &trees, cancelled)?.into_iter().map(|(path, _)| if path.is_empty() { ".".to_owned() } else { path }).collect())
++}
++
++/// 🔬️ The checks of the trees that the live tree no longer satisfies, or nothing when cancelled or a tree is not admitted.
++fn drifted_facts(workspace: &Path, trees: &[Value], cancelled: &dyn Fn() -> bool) -> Option<Vec<(String, receipt::Fact)>> {
+     if cancelled() { return None; }
+     let root = workspace.to_path_buf();
+-    let mut facts: Vec<_> = distinct(&trees).ok()?.into_iter().collect();
++    let mut facts: Vec<_> = distinct(trees).ok()?.into_iter().collect();
+     let mut chunks = Vec::new();
+     while !facts.is_empty() { chunks.push(facts.split_off(facts.len().saturating_sub(CHUNK))); }
+     let total = chunks.len();
+@@ -85,7 +91,7 @@
+     let worker_stop = Arc::clone(&stop);
+     let receive = read_parallel(chunks, receipt::limit("parallelism"), move |chunk| {
+         chunk.iter().filter(|(path, fact)| !worker_stop.load(Ordering::Relaxed) && receipt::changed(&root, path, fact, Some(&worker_stop)))
+-            .map(|(path, _)| if path.is_empty() { ".".to_owned() } else { path.clone() }).collect::<Vec<_>>()
++            .cloned().collect::<Vec<_>>()
+     });
+     let (mut changed, mut answered) = (Vec::new(), 0);
+     while answered < total {
+@@ -123,15 +129,19 @@
+         }
+         pointers.push(json!({"entry": pointer["entry"], "digest": pointer["digest"], "files": pointer["files"], "promotedAtMs": pointer["promotedAtMs"], "door": door}));
+         let digest = pointer["digest"].as_str()?;
+-        receipts.push((entry.join(format!("{digest}.seal.json")), pointer["digest"].clone(), pointer["entry"].clone()));
++        receipts.push((pointers.len() - 1, entry.join(format!("{digest}.seal.json")), pointer["digest"].clone(), pointer["entry"].clone()));
+     }
+     let total = receipts.len();
+-    let answers = read_parallel(receipts, receipt::limit("parallelism"), |(path, digest, entry)| {
++    let answers = read_parallel(receipts, receipt::limit("parallelism"), |(index, path, digest, entry)| {
+         let receipt = parse(path).filter(|row| row["digest"] == *digest && row["entry"] == *entry);
+-        receipt.and_then(|mut row| row.as_object_mut()?.remove("tree")).filter(tree_admitted)
+-    });
+-    let trees = answers.into_iter().take(total).flatten().collect();
+-    let changed = drifted(workspace, trees, cancelled)?;
++        receipt.and_then(|mut row| row.as_object_mut()?.remove("tree")).filter(tree_admitted).map(|tree| (*index, tree))
++    });
++    let (indexes, trees): (Vec<usize>, Vec<Value>) = answers.into_iter().take(total).flatten().unzip();
++    let differing: HashSet<(String, receipt::Fact)> = drifted_facts(workspace, &trees, cancelled)?.into_iter().collect();
++    for (index, tree) in indexes.into_iter().zip(&trees) {
++        if receipt::checks(tree, &[]).ok()?.iter().any(|check| differing.contains(check)) { pointers[index]["due"] = json!(true); }
++    }
++    let changed: Vec<&str> = differing.iter().map(|(path, _)| if path.is_empty() { "." } else { path.as_str() }).collect();
+     Some(json!({"pointers": pointers, "attempt": attempt, "changed": changed}))
+ }
+ 
+@@ -169,6 +179,9 @@
+ pub(crate) fn view(facts: &Value) -> Value {
+     let pointers: Vec<&Value> = facts["pointers"].as_array().into_iter().flatten().collect();
+     let doors: Vec<&Value> = pointers.iter().copied().filter(|row| row["door"] == true).collect();
++    let total = pointers.len();
++    let mut due: Vec<&str> = pointers.iter().filter(|row| row["due"] == true).filter_map(|row| row["entry"].as_str()).map(|entry| entry.rsplit('/').nth(1).unwrap_or(entry)).collect();
++    due.sort_by_key(|name| utf16(name));
+     let pool = if doors.is_empty() { pointers } else { doors };
+     let newest = pool.iter().copied().min_by(|left, right| right["promotedAtMs"].as_u64().cmp(&left["promotedAtMs"].as_u64()).then_with(|| left["entry"].as_str().cmp(&right["entry"].as_str())));
+     let paths: BTreeSet<Vec<u16>> = facts["changed"].as_array().into_iter().flatten().filter_map(Value::as_str).map(utf16).collect();
+@@ -177,11 +190,13 @@
+     let mut promotion = if attempt.is_null() { Value::Null } else { json!({"atMs": attempt["atMs"],
+         "outcome": if attempt["verdict"] == "commit" { "promoted" } else { "not-promoted" }, "reason": attempt["reason"], "digest": attempt["digest"]}) };
+     if let Some(location) = blocked_location(facts) { promotion["blockedLocation"] = location.clone(); }
+-    json!({
++    let mut view = json!({
+         "sealed": newest.map_or(Value::Null, |row| json!({"digest": row["digest"], "files": row["files"], "promotedAtMs": row["promotedAtMs"]})),
+         "attempt": promotion,
+         "drift": {"count": paths.len(), "examples": examples},
+-    })
++    });
++    if !due.is_empty() { view["due"] = json!({"total": total, "entries": due}); }
++    view
+ }
+ 
+ /// 📊️ The promotion state of a workspace right now, or null when it has no sealed store.
+@@ -248,6 +263,10 @@
+         lines.extend(examples.iter().map(|path| fill(&text["driftExample"], &json!({"path": path}))));
+         if total > examples.len() as u64 { lines.push(fill(&text["driftMore"], &json!({"more": total - examples.len() as u64}))); }
+     }
++    if let Some(entries) = view["due"]["entries"].as_array() {
++        let names: Vec<&str> = entries.iter().filter_map(Value::as_str).collect();
++        lines.push(fill(&text["due"], &json!({"count": names.len(), "total": view["due"]["total"], "entries": names.join(", ")})));
++    }
+     lines
+ }
+ 
+@@ -266,6 +285,23 @@
+             for language in ["en", "de"] {
+                 let expected: Vec<String> = item["expect"][language].as_array().expect("lines").iter().map(|line| line.as_str().expect("line").to_owned()).collect();
+                 assert_eq!(lines(&view, language, now), expected, "{} {language}", item["name"]);
++            }
++        }
++    }
++
++    /// 📊️ Contract: the entries whose sealed tree differs are named as due for promotion, in both languages.
++    #[test]
++    fn entries_that_differ_are_named_as_due() {
++        let cases: Value = serde_json::from_str(include_str!("🧪️tests/due.json")).expect("due vector");
++        for item in cases["cases"].as_array().expect("cases") {
++            let view = view(&item["facts"]);
++            assert_eq!(view["due"], item["due"], "{}", item["name"]);
++            for language in ["en", "de"] {
++                let lines = lines(&view, language, item["nowMs"].as_u64().expect("now"));
++                match item[language].as_str() {
++                    Some(line) => assert_eq!(lines.last().map(String::as_str), Some(line), "{} {language}", item["name"]),
++                    None => assert_eq!(lines.len(), 3, "{} {language}", item["name"]),
++                }
+             }
+         }
+     }

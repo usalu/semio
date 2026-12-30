@@ -1,0 +1,34 @@
+[
+  [
+    "complete",
+    true
+  ],
+  [
+    "stale-base",
+    false
+  ],
+  [
+    "stale-pin",
+    false
+  ],
+  [
+    "followup-chain",
+    true
+  ],
+  [
+    "unbound-followup",
+    false
+  ],
+  [
+    "stale-followup",
+    false
+  ],
+  [
+    "lock-followup",
+    false
+  ],
+  [
+    "complete-singleton",
+    true
+  ]
+]

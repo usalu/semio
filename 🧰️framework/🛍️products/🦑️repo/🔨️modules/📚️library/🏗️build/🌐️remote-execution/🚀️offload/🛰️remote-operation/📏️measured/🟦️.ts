@@ -5,7 +5,7 @@ import {readTestFileBudgetsV1,testFileNeedMegabytesV1} from "../../../../../../.
 import {checkoutTestPeakKeyV1,CHECKOUT_TEST_POLICY_V1} from "../../🔬️checkout-test/📐️policy/🟦️.ts";
 import {checkoutTestMemoRootV1} from "../../🔬️checkout-test/🔌️client/🟦️.ts";
 import {readUnitPeakV1,writeUnitPeakV1} from "../../🚦️admission/🟦️.ts";
-import {remoteMeasuredMemoryMegabytesV1,remoteWorkspaceMeasuredV1,remoteWorkspaceMemoryMegabytesV1,type RemoteArgumentValueV1,type RemoteOperationRowV1} from "../📐️policy/🟦️.ts";
+import {remoteLighterMemoryMegabytesV1,remoteMeasuredMemoryMegabytesV1,remoteWorkspaceMeasuredV1,remoteWorkspaceMemoryMegabytesV1,type RemoteArgumentValueV1,type RemoteOperationRowV1} from "../📐️policy/🟦️.ts";
 
 /** 📏️ The workspace-relative path with forward slashes under which the peak of a test file is recorded. */
 export const remoteMeasuredPathV1=(root:string,path:string):string=>(isAbsolute(path)?relative(root,path):path).split(sep).join("/");
@@ -46,7 +46,8 @@ export function remoteMeasuredRecordV1(input:Readonly<{root:string;memoRoot:stri
 /** 🧮️ The memory of one request of an operation: the need of its path arguments (the recorded peak, else the row of the file budget table, else the class of a test file), the declared default when the operation is not measured by paths.
  * @see ../📐️policy/🟦️.ts */
 export function remoteRequestMemoryMegabytesV1(root:string,row:RemoteOperationRowV1,values:Readonly<Record<string,RemoteArgumentValueV1>>,peak:(root:string,path:string)=>number|undefined=remoteMeasuredPeakV1):number{
- const workspace=namedWorkspaceV1(row.id,values);
+ const workspace=namedWorkspaceV1(row.id,values),lighter=remoteLighterMemoryMegabytesV1(row.id,values);
+ if(lighter!==undefined)return lighter;
  if(workspace!==undefined)return remoteWorkspaceMemoryMegabytesV1(row.id,remoteWorkspacePeakV1(root,row.id,workspace))!;
  const list=row.spec.arguments.find(entry=>entry.kind==="paths"),value=list===undefined?undefined:values[list.name],budgets=readTestFileBudgetsV1();
  return remoteMeasuredMemoryMegabytesV1(row,Array.isArray(value)?value as readonly string[]:[],path=>peak(root,path),path=>testFileNeedMegabytesV1(budgets,[remoteMeasuredPathV1(root,path)]));

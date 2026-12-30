@@ -1,0 +1,50 @@
+[
+  {
+    "file": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️10/☀️21/COMPLETE-IFC-4X3-ARTIFACT-EDITING-AND-INTERCHANGE/ifc2x3-direct-material-browser.test.ts",
+    "before": "a2f8a86a157aef52fb37be849710c424035b4b3843f8e4b967c1390d510b8dfe",
+    "after": "cb511c292a33b168946a2d889014045170b26dc6984a24b979a61b8f4a09eb01",
+    "bytes": 16455
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/material-replace-proof.ts",
+    "before": null,
+    "after": "88d5b7123a2ae665b634f5554ff35cdbcce47b874038388cff120fe50f2097de",
+    "bytes": 5023
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/material-replace-source.ts",
+    "before": null,
+    "after": "a6dd7f5b8cafd59e232fa460bdcd88b676fb23e56bf3748d9e39b03a449f73a3",
+    "bytes": 4828
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts",
+    "before": "1e453aa20b657b68da84ec24346c131f7c88851133b9b39d15ddb682d37cc3dd",
+    "after": "2829dae67694361fe97bc671f63d29d3a2ab7ef24c11839a9a2a96b7dc5cea1c",
+    "bytes": 51396
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "86cff5c54c4764cba49a40b78d7da5f473926530f8b073bb6a515b7c43f2a201",
+    "after": "978c4e8ba0eb90352ee6df167b5d5411d30f8bb018a9548511c5c0dffd9fe900",
+    "bytes": 398688
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "c698e666a87ff80326390f4714a81fde26215c210d18fe784056cca387faacb1",
+    "after": "00a9199424a54e0ce27e4806ea4c4cd25a032f19af7bcebf2c8e164219981eeb",
+    "bytes": 53943
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "f67d6d820e5a3553c4c50e4129930072d77fdd458052e9bd966e9fe2f54d9d2a",
+    "after": "8cd7f93b5485642c37d7d0651c4412c74f003cecd08ea83e9fa8bd0567fe422e",
+    "bytes": 58570
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-panel.ts",
+    "before": "61d4a56be4b7575130779d7c86f95140689b8e9265c92e0c31b8c5a10469e011",
+    "after": "9e52ec0274afd5d58c4dc0e65ef6570c7cb9d76dfd7078f45805652c54f58235",
+    "bytes": 21927
+  }
+]

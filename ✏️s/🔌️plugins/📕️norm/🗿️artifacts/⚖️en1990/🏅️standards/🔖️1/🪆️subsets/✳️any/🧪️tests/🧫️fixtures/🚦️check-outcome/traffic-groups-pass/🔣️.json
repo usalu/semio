@@ -63,6 +63,10 @@
       "labelDe": "Büroträger B1",
       "rdStr": 400000.0,
       "rdGeo": 400000.0,
+      "rdStrAccidental": 0.0,
+      "rdGeoAccidental": 0.0,
+      "rdStrSeismic": 0.0,
+      "rdGeoSeismic": 0.0,
       "rdEquStab": 200000.0,
       "rdEquDestab": 180000.0,
       "rdFat": 60000.0,
@@ -126,16 +130,6 @@
     },
     {
       "memberId": "beam-B1",
-      "actionId": "Q-office",
-      "influence": 1.0
-    },
-    {
-      "memberId": "beam-B1",
-      "actionId": "Q-wind",
-      "influence": 1.0
-    },
-    {
-      "memberId": "beam-B1",
       "actionId": "A-impact",
       "influence": 1.0
     },
@@ -146,8 +140,18 @@
     },
     {
       "memberId": "beam-B1",
-      "actionId": "Q-exec",
-      "influence": 1.0
+      "actionId": "Q-ts",
+      "influence": 0.0
+    },
+    {
+      "memberId": "beam-B1",
+      "actionId": "Q-udl",
+      "influence": 0.0
+    },
+    {
+      "memberId": "beam-B1",
+      "actionId": "Q-sa",
+      "influence": 0.0
     }
   ],
   "fatigueSpectra": [

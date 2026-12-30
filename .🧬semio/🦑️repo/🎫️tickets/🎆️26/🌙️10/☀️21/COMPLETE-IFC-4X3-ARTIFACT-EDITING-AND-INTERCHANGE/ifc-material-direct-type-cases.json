@@ -1,0 +1,10 @@
+{
+  "fixture": "column-extruded-solid.ifc",
+  "type": 207,
+  "relation": 206,
+  "material": 205,
+  "occurrence": 210,
+  "typeRelation": 208,
+  "occurrenceRelation": 220,
+  "occurrenceMaterial": 219
+}

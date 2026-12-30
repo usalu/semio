@@ -1,7 +1,7 @@
 //! 🧵️ Lowpoly retained commands: the migrated tool ids, the retained payload limits, the command disposition and admission, the resumable reducer, the command work cursor and the owned tool job factory.
 
 use super::*;
-use semio_s_artifact_lowpoly_lowpoly_commands::paint::{anchor_edit, armed_config, brush_size_steps};
+use semio_s_artifact_lowpoly_lowpoly_commands::paint::{anchor_edit, brush_size_steps};
 use crate::{lowpoly_paint_publish, lowpoly_paint_step, lowpoly_paint_window, lowpoly_uv_step};
 use semio_s_artifact_lowpoly_lowpoly_commands::staged::{self, StagedWork};
 use semio_s_artifact_lowpoly_lowpoly_kit::running::RunningJob;
@@ -291,7 +291,7 @@ pub(super) fn lowpoly_command_admitted(command: &LowpolyCommand, snapshot: &Lowp
             LowpolyCommand::Mirror(payload) => payload.axis.as_deref().is_none_or(field),
             LowpolyCommand::FlipFaces(payload) => payload.object_id.as_deref().is_none_or(field) && payload.mesh_revision.as_deref().is_none_or(field),
             LowpolyCommand::MarkUvSeam(_) => true,
-            LowpolyCommand::ProjectUv(payload) => payload.kind.as_deref().is_none_or(field),
+            LowpolyCommand::ProjectUv(payload) => payload.kind.as_deref().is_none_or(field) && payload.model_window_id.as_deref().is_none_or(field),
             LowpolyCommand::TransformUv(payload) => payload.mirror.as_deref().is_none_or(field),
             LowpolyCommand::AlignUv(payload) => payload.edge.as_deref().is_none_or(field),
             LowpolyCommand::DistributeUv(payload) => payload.axis.as_deref().is_none_or(field),
@@ -361,14 +361,16 @@ impl LowpolyDispatch {
         let mut scratch = LowpolyScratch::from_transient(&context.transient, self.selection.clone());
         scratch.set_selection_object_id(self.selection_object_id.clone());
         scratch.set_selected_object_ids(self.selected_object_ids.clone());
+        scratch.set_model_camera(crate::model_window_config::from_snapshot(context.window_config.as_ref()));
         scratch
     }
 
     /// 🫙️ The scratch of a command that leaves the transient alone.
-    fn bounded(&self) -> LowpolyScratch {
+    fn bounded(&self, context: &ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>) -> LowpolyScratch {
         let mut scratch = LowpolyScratch::default();
         scratch.set_selection_object_id(self.selection_object_id.clone());
         scratch.set_selected_object_ids(self.selected_object_ids.clone());
+        scratch.set_model_camera(crate::model_window_config::from_snapshot(context.window_config.as_ref()));
         scratch
     }
 }
@@ -406,10 +408,25 @@ struct LowpolyOpeningFill {
     point: (f32, f32),
 }
 
+fn uv_owns_pointer(context: &ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>) -> bool {
+    context.view_state.as_deref().and_then(|view| view.window_utility(None)).is_some_and(semio_s_artifact_lowpoly_lowpoly_commands::uv::is_uv_utility)
+}
+
+/// 🖌️ A canvas press paints only when its window has no utility and the app has a paint tool.
+fn canvas_paint_enabled(context: &ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>) -> bool {
+    context.view_state.as_deref().is_some_and(|view| {
+        view.window_utility(None).is_none()
+            && view.active_tool_id.as_deref().is_some_and(semio_s_artifact_lowpoly_lowpoly_view::is_paint_tool)
+    })
+}
+
 /// 🔎️ Whether `command` computes a flood: a fill press or one-shot fill click. A move or release of an open fill computes nothing.
 fn lowpoly_opening_fill(command: &LowpolyCommand, snapshot: &LowpolySnapshot, config: &LowpolyConfig, context: &ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>) -> Option<LowpolyOpeningFill> {
     let tool = context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref());
-    if armed_config(config, tool).paint_utility != "fill" {
+    if matches!(command, LowpolyCommand::CanvasPointerDown(_)) && !canvas_paint_enabled(context) {
+        return None;
+    }
+    if tool != Some("fill") {
         return None;
     }
     let (phase, reason, object_id, points) = match command {
@@ -437,6 +454,7 @@ fn lowpoly_retained_reduce(
     context: &ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>,
     operation: &AppOperationContext,
 ) -> Result<ArtifactCommandWorkStep<EditorApp<LowpolyPlayApp>>, Fault> {
+    if let Some(result) = crate::uv_window_config::window_emit(command, context.view_state.as_deref(), context.window_config.as_ref()) { return result.map(ArtifactCommandWorkStep::Complete); }
     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
     let cfg = ConfigView { snapshot: config, window: None };
     let dispatch = LowpolyDispatch::new(snapshot, config, interaction);
@@ -453,7 +471,13 @@ fn lowpoly_retained_reduce(
             return Ok(ArtifactCommandWorkStep::Complete(($handle)(&doc, &cfg, &mut threaded)?));
         }};
     }
-    let mut bounded = dispatch.bounded();
+    let mut bounded = dispatch.bounded(context);
+    if matches!(command, LowpolyCommand::SetCamera(_) | LowpolyCommand::CameraView(_) | LowpolyCommand::FrameCamera(_)) {
+        let threaded = dispatch.scratch(context);
+        if let Some(result) = crate::model_window_config::model_emit(command, context.view_state.as_deref(), context.window_config.as_ref(), &doc, &cfg, &threaded) {
+            return result.map(ArtifactCommandWorkStep::Complete);
+        }
+    }
     let emit = match command {
         LowpolyCommand::PatchObject(payload) => patch_object::handle(payload, &doc, &cfg, &mut bounded),
         LowpolyCommand::AddPaintLayer(payload) => add_paint_layer::handle(payload, &doc, &cfg, &mut bounded),
@@ -521,7 +545,13 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::AverageUvScale(payload) => threaded!(|doc, cfg, ctx| average_uv_scale::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::ProjectUv(payload) => threaded!(|doc, cfg, ctx| project_uv::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::SeamByAngle(payload) => threaded!(|doc, cfg, ctx| seam_by_angle::handle(payload, doc, cfg, ctx)),
-        LowpolyCommand::TransformUv(payload) => threaded!(|doc, cfg, ctx| transform_uv::handle(payload, doc, cfg, ctx)),
+        LowpolyCommand::TransformUv(payload) => {
+            let (payload, reset) = crate::uv_window_config::resolve_transform(payload, context.view_state.as_deref(), context.window_config.as_ref())?;
+            let mut threaded = dispatch.scratch(context);
+            let mut emit = transform_uv::handle(&payload, &doc, &cfg, &mut threaded)?;
+            emit.window_config_mutations.extend(reset);
+            return Ok(lowpoly_complete_with_transient(emit, &threaded));
+        },
         LowpolyCommand::SnapUv(payload) => threaded!(|doc, cfg, ctx| snap_uv::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::AlignUv(payload) => threaded!(|doc, cfg, ctx| align_uv::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::DistributeUv(payload) => threaded!(|doc, cfg, ctx| distribute_uv::handle(payload, doc, cfg, ctx)),
@@ -531,12 +561,13 @@ fn lowpoly_retained_reduce(
         LowpolyCommand::ScaleSelection(payload) => read_threaded!(|doc, cfg, ctx| scale_selection::handle(payload, doc, cfg, ctx)),
         LowpolyCommand::PaintStroke(payload) => return lowpoly_paint_step(payload.phase.as_deref(), payload.reason.as_deref(), payload.object_id.as_deref(), &payload.points(), true, true, snapshot, config, context, operation),
         LowpolyCommand::PaintAt(payload) => return lowpoly_paint_step(payload.phase.as_deref(), payload.reason.as_deref(), payload.object_id.as_deref(), &payload.points(), true, true, snapshot, config, context, operation),
-        LowpolyCommand::CanvasPointerDown(_) | LowpolyCommand::CanvasPointerMove(_) | LowpolyCommand::CanvasPointerUp(_) if context.view_state.as_deref().is_some_and(|view| view.active_tool_id.is_none() && view.active_utility_id.as_deref().is_some_and(semio_s_artifact_lowpoly_lowpoly_commands::uv::is_uv_utility)) => {
+        LowpolyCommand::CanvasPointerDown(_) | LowpolyCommand::CanvasPointerMove(_) | LowpolyCommand::CanvasPointerUp(_) if uv_owns_pointer(context) => {
             return lowpoly_uv_step(command, snapshot, config, interaction, context)?.ok_or_else(|| LowpolyFaultKind::Internal.fault("lowpoly-uv-pointer-unrouted"));
         }
+        LowpolyCommand::CanvasPointerDown(_) if !canvas_paint_enabled(context) => return Ok(ArtifactCommandWorkStep::Complete(Emit::default())),
         LowpolyCommand::CanvasPointerDown(payload) => {
             let tool = context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref());
-            let points = payload.line_points(snapshot, &armed_config(config, tool));
+            let points = payload.line_points(snapshot, config, tool.unwrap_or_default());
             return lowpoly_paint_step(Some("stream"), None, payload.object_id.as_deref(), &points, true, false, snapshot, config, context, operation);
         }
         LowpolyCommand::CanvasPointerMove(payload) => return lowpoly_paint_step(Some("stream"), None, payload.object_id.as_deref(), &payload.points(), false, false, snapshot, config, context, operation),
@@ -700,7 +731,7 @@ impl LowpolyRetainedCommandWork {
         cx: &mut semio_framework_job::StepContext<'_>,
     ) -> Result<ArtifactCommandWorkStep<EditorApp<LowpolyPlayApp>>, Fault> {
         let republishes = self.disposition == LowpolyCommandDisposition::ArtifactTransient;
-        let mut scratch = if republishes { dispatch.scratch(context) } else { dispatch.bounded() };
+        let mut scratch = if republishes { dispatch.scratch(context) } else { dispatch.bounded(context) };
         let Some(work) = self.staged.as_mut() else {
             self.staged = Some(match &opening {
                 Some(fill) => staged::fill_at(&fill.object_id, fill.point, &doc, &cfg)?,
@@ -913,7 +944,7 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "paintColor", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setActiveObject", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setActivePaintLayer", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "setUtilityParam", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "setUtilityParam", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config, semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "engagementInput", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleShowEdges", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleSun", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
@@ -925,8 +956,8 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "cancelOperation", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "repeatOperation", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "toggleSnapping", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "cameraView", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "frameCamera", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "cameraView", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "frameCamera", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "confirmOperation", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config, semio_plugin::ArtifactToolPublicationLane::Transient], },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "adjustOperation", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "canvasEscape", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Config, semio_plugin::ArtifactToolPublicationLane::Transient] },
@@ -964,7 +995,7 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "setObjectTransform", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "alignObjects", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "distributeObjects", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "setCamera", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "exportMesh", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "loadMeshRequest", lanes: &[semio_plugin::ArtifactToolPublicationLane::HostOnly] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
@@ -993,7 +1024,7 @@ impl ArtifactOwnedToolJobFactory for LowpolyCommandJobFactory {
         semio_plugin::ArtifactToolPublicationContract { tool_id: "averageUvScale", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "projectUv", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "seamByAngle", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
-        semio_plugin::ArtifactToolPublicationContract { tool_id: "transformUv", lanes: &[semio_plugin::ArtifactToolPublicationLane::Config, semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
+        semio_plugin::ArtifactToolPublicationContract { tool_id: "transformUv", lanes: &[semio_plugin::ArtifactToolPublicationLane::WindowConfig, semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "snapUv", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "alignUv", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },
         semio_plugin::ArtifactToolPublicationContract { tool_id: "distributeUv", lanes: &[semio_plugin::ArtifactToolPublicationLane::Artifact, semio_plugin::ArtifactToolPublicationLane::Transient] },

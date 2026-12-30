@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "scope": "proposed-contract-not-yet-implemented",
+  "cases": [
+    {
+      "id": "absent",
+      "graphic": null,
+      "expected": null
+    },
+    {
+      "id": "present-empty",
+      "graphic": [],
+      "expected": []
+    },
+    {
+      "id": "present-binary",
+      "graphic": [
+        0,
+        1,
+        127,
+        128,
+        255,
+        0,
+        42
+      ],
+      "expected": [
+        0,
+        1,
+        127,
+        128,
+        255,
+        0,
+        42
+      ]
+    },
+    {
+      "id": "unrelated-edit",
+      "owner": 17,
+      "edited": 18,
+      "graphic": [
+        0,
+        1,
+        127,
+        128,
+        255,
+        0,
+        42
+      ],
+      "expected": [
+        0,
+        1,
+        127,
+        128,
+        255,
+        0,
+        42
+      ]
+    },
+    {
+      "id": "owner-geometry-edit",
+      "owner": 17,
+      "edited": 17,
+      "graphic": [
+        0,
+        1,
+        127,
+        128,
+        255,
+        0,
+        42
+      ],
+      "expectedAction": "reject-until-regenerated-or-explicitly-discarded"
+    },
+    {
+      "id": "opaque-single-owner",
+      "representation": "opaque",
+      "opaqueGraphic": [
+        11,
+        0,
+        241
+      ],
+      "typedGraphic": null,
+      "expectedOpaqueGraphic": [
+        11,
+        0,
+        241
+      ]
+    },
+    {
+      "id": "bounded-exact",
+      "availableBits": 24,
+      "declaredBytes": 3,
+      "expected": "accept"
+    },
+    {
+      "id": "bounded-truncated",
+      "availableBits": 23,
+      "declaredBytes": 3,
+      "expected": "reject"
+    },
+    {
+      "id": "bounded-overflow",
+      "availableBits": 64,
+      "declaredBytesDecimal": "18446744073709551615",
+      "expected": "reject"
+    }
+  ],
+  "schemaParity": {
+    "message": "DwgEntityCommon",
+    "fields": [
+      [
+        "linetype_handle",
+        11,
+        "optional uint64"
+      ],
+      [
+        "material_handle",
+        12,
+        "optional uint64"
+      ],
+      [
+        "shadow_handle",
+        13,
+        "optional uint64"
+      ],
+      [
+        "plot_style_handle",
+        14,
+        "optional uint64"
+      ],
+      [
+        "full_visual_style_handle",
+        15,
+        "optional uint64"
+      ],
+      [
+        "face_visual_style_handle",
+        16,
+        "optional uint64"
+      ],
+      [
+        "edge_visual_style_handle",
+        17,
+        "optional uint64"
+      ],
+      [
+        "graphic",
+        18,
+        "optional bytes"
+      ]
+    ],
+    "wireCases": [
+      {
+        "id": "absent",
+        "hex": ""
+      },
+      {
+        "id": "present-empty",
+        "hex": "920100"
+      },
+      {
+        "id": "present-binary",
+        "hex": "92010700017f80ff002a"
+      }
+    ]
+  }
+}

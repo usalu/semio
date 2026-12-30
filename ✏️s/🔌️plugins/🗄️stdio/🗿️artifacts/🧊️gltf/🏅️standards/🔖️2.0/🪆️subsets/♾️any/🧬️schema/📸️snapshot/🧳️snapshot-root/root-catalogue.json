@@ -1,0 +1,14 @@
+{
+  "document": {
+    "asset": {"version": "2.0", "extras": null},
+    "scenes": [{"extras": 1}, {"extensions": {"A": true}}],
+    "meshes": [{"primitives": [{"extras": 2}, {"extensions": null}], "extras": 3}, {"primitives": [{"extras": 4}]}],
+    "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0, "extras": 5}, "extras": 6}, "normalTexture": {"index": 0, "extensions": {}}, "extras": 7}],
+    "extras": null
+  },
+  "expected": [
+    "asset/extras", "scenes/0/extras", "scenes/1/extensions",
+    "meshes/0/primitives/0/extras", "meshes/0/primitives/1/extensions", "meshes/0/extras", "meshes/1/primitives/0/extras",
+    "materials/0/pbrMetallicRoughness/baseColorTexture/extras", "materials/0/pbrMetallicRoughness/extras", "materials/0/normalTexture/extensions", "materials/0/extras", "extras"
+  ]
+}

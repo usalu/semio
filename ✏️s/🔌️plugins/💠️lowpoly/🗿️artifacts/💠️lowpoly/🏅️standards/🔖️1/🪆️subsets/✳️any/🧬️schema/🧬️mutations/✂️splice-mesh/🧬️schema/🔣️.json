@@ -35,7 +35,7 @@
     "delta": {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json#/$defs/LowpolyMeshDelta",
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Mesh change",
@@ -53,7 +53,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "hidden",
-        "role": "target",
+        "role": "value",
         "label": {
           "en": "Base mesh",
           "de": "Ausgangsnetz"

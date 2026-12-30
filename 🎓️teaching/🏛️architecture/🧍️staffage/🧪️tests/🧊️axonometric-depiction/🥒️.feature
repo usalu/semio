@@ -4,7 +4,7 @@
 Feature: The axonometric view depicts the 3D volume in the seven representations
   The depiction of the sample figure with viewpoint axonometric is a normal DrawingScene in all seven representations, paints the colours of the planar views, follows pens and levels of detail, poses the volume by the evaluated state and is exported by the same command line, cast manifest and sheet.
 
-  THE REFERENCES are independent of the owned depiction: ajv judges the scene metadata, ids, sheet coordinates and clip difference against schemas the oracle states, mathjs computes the tessellation chord and the pens, fast-xml-parser reads the sheet SVG, and the hand-computed numbers of the fixture state the bands, shades and join length. The subject additionally runs every assertion of the former vitest file.
+  THE REFERENCES are independent of the owned depiction: ajv judges the scene metadata, ids, sheet coordinates and clip difference against schemas the oracle states, mathjs computes the tessellation tolerance and the pens, fast-xml-parser reads the sheet SVG, and the hand-computed numbers of the fixture state the bands, shades and join length. The subject additionally runs every assertion of the former vitest file.
 
   @id-normal-scene
   @level-quick
@@ -30,7 +30,7 @@ Feature: The axonometric view depicts the 3D volume in the seven representations
     Given the authored pens and the individually authored volume of each preset scale
     When lines and fills are drawn
     Then every line has the pen of its solid's role times 1, 1/2 or none by view and scale
-    And each scale draws its own body solids, the thermal view the thermal solids and the forces view the structure solids of the scale, the tessellation chord follows the scale, the overall dimension is the true height and the ground outline is to scale along the axes, and ground modelled over the whole footprint replaces it
+    And each scale draws its own body solids, the thermal view the thermal solids and the forces view the structure solids of the scale, the tessellation tolerance follows the scale, the overall dimension is the true height and the ground outline is to scale along the axes, and ground modelled over the whole footprint replaces it
 
   @id-pose
   @level-quick

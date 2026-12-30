@@ -1,0 +1,23 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import ts from 'typescript';
+const root=new URL('.',import.meta.url), script=fs.readFileSync(new URL('selected-media-ts-anchors.mjs',root),'utf8');
+const rows=JSON.parse(script.match(/const changes = ([\s\S]*?);\nconst outputs = new Map\(\);/)[1]);
+const source=rows.find(row=>row.file.endsWith('📤️file/selected.ts')).create;
+const result=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},reportDiagnostics:true});
+assert.deepEqual(result.diagnostics.filter(x=>x.category===ts.DiagnosticCategory.Error),[]);
+const exports={};new Function('require','exports',result.outputText)(()=>({}),exports);
+const vectors=JSON.parse(fs.readFileSync(new URL('selected-media-filename-vectors.json',root),'utf8'));
+const make=value=>value.text??(value.repeat.repeat(value.count)+(value.suffix??''));
+const field=text=>{const bytes=[...new TextEncoder().encode(text)];let n=bytes.length,prefix=[];do{let byte=n&127;n>>>=7;prefix.push(byte|(n?128:0))}while(n);return [...prefix,...bytes]};
+const attachment={kind:'attachment',id:'港',canonicalRevision:Array(32).fill(7)};
+for(const vector of vectors.cases){const input=make(vector.input), expected=make(vector.expected), descriptor=[1,...field(attachment.id),...attachment.canonicalRevision,...field(input)];const actual=exports.selectedMediaFilename(descriptor,attachment);assert.equal(actual,expected,vector.id);assert.ok(Buffer.byteLength(actual,'utf8')<=vectors.maximumUtf8Bytes,vector.id);assert.equal(Buffer.from(actual,'utf8').toString('utf8'),actual,vector.id);}
+const foreign=[1,...field('other'),...attachment.canonicalRevision,...field('test.pdf')];assert.throws(()=>exports.selectedMediaFilename(foreign,attachment));
+const max = {kind:'attachment',id:'a'.repeat(4096),canonicalRevision:Array(32).fill(7)};
+const bounded = [1,...field(max.id),...max.canonicalRevision,...field('b'.repeat(4096))];
+assert.equal(bounded.length,8229);
+assert.equal(Buffer.byteLength(exports.selectedMediaFilename(bounded,max),'utf8'),255);
+const over = new Array(8230);
+Object.defineProperty(over,0,{get(){throw Error('oversize descriptor was scanned');}});
+assert.throws(()=>exports.selectedMediaFilename(over,max),/selected-media\.descriptor/);
+console.log(vectors.cases.length+' neutral basename vectors and exact identity passed');

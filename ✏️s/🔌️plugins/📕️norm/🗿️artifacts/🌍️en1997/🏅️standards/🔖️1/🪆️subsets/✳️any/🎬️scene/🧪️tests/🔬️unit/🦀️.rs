@@ -77,6 +77,7 @@ fn compliant_scene_is_valid_and_complete() {
         assert!(ids.contains(&expected), "missing {expected} in {ids:?}");
     }
     assert!(scene.layers.iter().any(|l| l.id == "mechanisms") && scene.legends.iter().any(|l| l.id == "settlement"));
+    assert!(!scene.annotations.iter().any(|a| a.id() == "footing-F1:failure-bearing"), "an unconfirmed basis alone is no bearing failure");
 }
 
 #[test]
@@ -85,7 +86,7 @@ fn noncompliant_scene_is_valid_and_flags_failures() {
     let scene = scene_of(&doc);
     scene.validate().expect("valid");
     let footing = scene.entities.iter().find(|e| e.entity.id == "footing-F1").expect("footing");
-    assert!(footing.utilisation.as_ref().is_some_and(|u| u.ratio > 1.0));
+    assert!(footing.utilisation.as_ref().is_some_and(|u| u.ratio.is_some_and(|ratio| ratio > 1.0)));
     assert!(scene.annotations.iter().any(|a| matches!(a, scene::Annotation::FailureGlyph { .. })));
 }
 
@@ -184,6 +185,7 @@ fn diagrams_validate_and_carry_table_twins() {
                 let checks = report.checks.iter().filter(|c| c.subject.entity_id == case && c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite()).count();
                 assert_eq!(d.table_twin.rows(), checks, "{}: one row per applicable check of the design case", d.id);
             }
+            (None, false) if d.id.starts_with("check-outcomes:") => assert!(d.table_twin.rows() > 0 && d.table_twin.rows() == d.markers.len(), "{}: one row per check without a diagram of its own", d.id),
             (None, false) => assert!(d.table_twin.rows() >= 2, "{}", d.id),
         }
     }
@@ -191,7 +193,7 @@ fn diagrams_validate_and_carry_table_twins() {
     let pressure = list.iter().find(|d| d.id == "earth-pressure:wall-W1").expect("pressure");
     let scene::Series::Polyline { points, .. } = &pressure.series[0] else { panic!("active series") };
     close(points[0].x, mech::k_driving(wall) * wall.surcharge / 1000.0, 1e-9);
-    close(points[0].y, wall.height, 1e-9);
+    close(points[0].y, wall.height - wall.embedment, 1e-9);
 }
 
 #[test]
@@ -312,9 +314,27 @@ fn scene_footing_carries_the_contact_pressure_field_and_slopes_follow_their_stat
     }
 }
 
+/// 🧪️ The example with its laboratory series as an oedometer test: only such a series gives a consolidation time.
+fn with_oedometer() -> En1997Snapshot {
+    let mut doc = compliant_demo();
+    doc.lab_tests[0].kind = super::model::LabTestKind::Oedometer;
+    doc.lab_tests[0].drainage_height = 0.01;
+    doc.lab_tests[0].consolidation_time = 1800.0;
+    doc
+}
+
+/// ⏳️ Without an oedometer series nothing entered gives a time, so neither the track nor its stages nor the time diagram appear: the example stands on sand and gravel.
+#[test]
+fn the_example_shows_no_consolidation_time_it_cannot_know() {
+    let doc = compliant_demo();
+    let scene = scene_of(&doc);
+    assert!(scene.tracks.iter().all(|t| t.id != "consolidation") && scene.entities.iter().all(|e| !e.entity.id.contains(".stage")));
+    assert!(diagrams(&doc, &report(&doc), None).iter().all(|d| !d.id.starts_with("consolidation-time:")));
+}
+
 #[test]
 fn consolidation_track_blends_settlement_fields_and_matches_terzaghi() {
-    let scene = scene_of(&compliant_demo());
+    let scene = scene_of(&with_oedometer());
     scene.validate().expect("valid");
     let track = scene.tracks.iter().find(|t| t.id == "consolidation").expect("consolidation track");
     assert_eq!(track.kind, scene::TrackKind::Time);
@@ -329,7 +349,7 @@ fn consolidation_track_blends_settlement_fields_and_matches_terzaghi() {
 
 #[test]
 fn the_consolidation_stages_deepen_the_trough_itself_one_layer_per_stop() {
-    let scene = scene_of(&compliant_demo());
+    let scene = scene_of(&with_oedometer());
     let track = scene.tracks.iter().find(|t| t.id == "consolidation").expect("consolidation track");
     assert_eq!(track.keyframes.last().and_then(|k| k.layer.as_deref()), Some("settlement"));
     let depth = |layer: &str| -> f64 {
@@ -554,13 +574,18 @@ fn geotechnical_visuals_stratigraphy_bulb_deflection_line_seismic_wedge_and_fact
     }).collect();
     for entity in ["footing-F1", "pile-P1", "wall-W1", "slope-S1", "upl-U1", "ewall-E1", "anchor-A1", "group-G1", "lab-T1", "water-gravel"] {
         let text = labels.get(format!("{entity}:fos").as_str()).unwrap_or_else(|| panic!("{entity} needs a factor of safety label"));
-        assert!(text.starts_with("FoS"), "{text}");
+        assert!(text.starts_with(if entity == "lab-T1" { "Utilisation" } else { "FoS" }), "{entity}: {text}");
     }
-    let wall = scene.entities.iter().find(|e| e.entity.id == "wall-W1").and_then(|e| e.utilisation.as_ref()).expect("wall utilisation");
-    assert!(labels["wall-W1:fos"].contains(&format!("{:.2}", safety::factor_of_safety(wall.ratio))), "{} for ratio {}", labels["wall-W1:fos"], wall.ratio);
+    let wall = report(&doc).checks.iter().filter(|c| owner_entity(&doc, c).as_deref() == Some("wall-W1") && safety::RESISTANCES.iter().any(|p| c.id.starts_with(p))).filter_map(norm::CheckResult::rated_utilisation).fold(0.0, f64::max);
+    assert!(labels["wall-W1:fos"].contains(&format!("{:.2}", safety::factor_of_safety(wall))), "{} for ratio {wall}", labels["wall-W1:fos"]);
+    let german = scene.annotations.iter().find_map(|a| match a {
+        scene::Annotation::Label { id, text, .. } if id == "wall-W1:fos" => Some(text.de.as_str()),
+        _ => None,
+    }).expect("German factor of safety label");
+    assert!(german.contains(&format!("{:.2}", safety::factor_of_safety(wall)).replace('.', ",")), "{german}");
     close(safety::factor_of_safety(0.25), 4.0, 1e-12);
     assert!(safety::factor_of_safety(0.0).is_infinite());
-    let state = checks::lateral_and_seismic::seismic_wall(&doc.retaining_walls[0], doc.retaining_walls[0].base_width).expect("seismic state");
+    let state = checks::lateral_and_seismic::seismic_wall(&doc.retaining_walls[0], doc.retaining_walls[0].base_width, 0.0).expect("seismic state");
     assert!((state.wedge_deg - 47.907_640_844_827_18).abs() < 1e-3 && (state.thrust.soil - 60_604.029_397_552_96).abs() < 0.01 * 60_604.0 * 1e-4 + 1.0, "{} deg, {} N/m", state.wedge_deg, state.thrust.soil);
     let compliant = scene_of(&compliant_demo());
     assert!(!compliant.entities.iter().any(|e| e.entity.id.ends_with(":seismic-wedge")), "k_h = 0 draws no wedge");
@@ -719,7 +744,7 @@ fn slip_circle_diagrams_and_slices_follow_the_checked_circle_while_the_centre_is
         }
         let (proto, tan_phi, c) = slopes_proto(&doc);
         let (circle, factor) = slopes::current_circle(&doc.slopes[0], &proto, tan_phi, c).expect("circle");
-        let analysis = slope_checks::bishop_forces(&circle, tan_phi, c, mech::SLICES).expect("analysis");
+        let analysis = slope_checks::bishop_forces(&circle, tan_phi, c, mech::CHECKED_SLICES).expect("analysis");
         close(analysis.factor, factor, 1e-12);
         let (driving, shear) = (column(&list[0], 1).iter().sum::<f64>(), column(&list[0], 2).iter().sum::<f64>());
         close(shear, driving, 1e-6);
@@ -754,9 +779,8 @@ fn the_hydraulic_failure_view_carries_a_gradient_section_capped_by_the_critical_
     assert!(values.iter().all(|i| i.is_finite() && *i >= 0.0));
     let legend = scene.legends.iter().find(|l| l.id == "hydraulic-gradient").expect("legend");
     let scene::LegendScale::Scalar { map, .. } = &legend.scale else { panic!("scalar legend") };
-    let doc = super::model::showcase_demo();
-    let layer = mech::layer_at(&doc.layers, doc.embedded_walls[0].retained_height + 0.5 * doc.embedded_walls[0].embedment).expect("layer");
-    close(map.max, layer.gamma_prime / mech::GAMMA_W, 1e-12);
+    let (sand_between_6_and_8_metres, german_water) = (10_000.0, 10_000.0);
+    close(map.max, sand_between_6_and_8_metres / german_water, 1e-12);
 }
 
 /// 🔺️ The heave prism at the wall toe carries the `heave_prism` ratio of HYD-03 as its utilisation and the seepage arrows point down on the retained side and up on the excavation side, growing with the gradient.
@@ -767,7 +791,7 @@ fn the_heave_prism_takes_the_check_utilisation_and_the_seepage_arrows_follow_the
     scene.validate().expect("valid");
     let prism = scene.entities.iter().find(|e| e.entity.id == "ewall-E1:heave-prism").expect("heave prism");
     let check = checks.checks.iter().find(|c| c.subject.entity_id == "ewall-E1" && c.id.starts_with("en1997.hyd-03.heave_prism.")).expect("heave check");
-    close(prism.utilisation.as_ref().expect("utilisation").ratio, check.utilization, 1e-12);
+    close(prism.utilisation.as_ref().and_then(|u| u.ratio).expect("utilisation"), check.utilization, 1e-12);
     let arrows: Vec<_> = scene.entities.iter().filter(|e| e.entity.id.starts_with("ewall-E1:flow-arrow-") && !e.entity.id.ends_with("-head")).collect();
     assert!(arrows.len() >= 8, "{} arrows", arrows.len());
     let direction = |id: &str| {
@@ -790,7 +814,7 @@ fn the_settlement_trough_under_a_footing_is_live_and_the_dish_carries_a_ghost() 
     let scene::Series::Polyline { points, .. } = &first.series[0] else { panic!("elastic series") };
     let centre = points.iter().min_by(|a, b| a.x.abs().total_cmp(&b.x.abs())).expect("point");
     let (nu, e, _) = checks::part_1::elastic_equivalent(&doc.layers, footing.width, footing.embedment).expect("equivalent half-space");
-    close(-centre.y / 1000.0, checks::catalogue::settlement::displacement_rect_at(mech::service_pressure(&footing), footing.width, footing.length, 0.0, 0.0, nu, e), 1e-9);
+    close(-centre.y / 1000.0, checks::catalogue::settlement::displacement_rect_at(mech::service_pressure(&footing, doc.annex), footing.width, footing.length, 0.0, 0.0, nu, e), 1e-9);
     assert!(centre.y <= 0.0 && first.markers.len() == 3 && first.table_twin.columns.len() == 3);
     let scene = scene_of(&doc);
     scene.validate().expect("valid");
@@ -839,18 +863,18 @@ fn uplift_anchor_pile_group_and_head_diagrams_are_pure_projections_that_follow_t
     assert_eq!(edited, all(&doc.clone()), "diagrams are a pure function of the document");
 }
 
-/// 🕳️ Every footing carries its ghost column of the required investigation depth z_a = max(6 m, 2 B) (EN 1997-2 Annex B.3, GI-01): worked example B = 4 m gives 8 m, B = 2 m gives the 6 m floor; the column follows the footing width on every edit.
+/// 🕳️ Every footing carries its ghost column of the required investigation depth z_a = max(6 m, 3 b_F) with the smaller side b_F (EN 1997-2 Annex B.3, GI-01): b_F = 4 m gives 12 m, b_F = 2 m gives the 6 m floor; the column follows the smaller side on every edit.
 #[test]
 fn every_footing_carries_a_ghost_column_of_the_required_investigation_depth() {
     let mut doc = compliant_demo();
     let id = format!("{}:investigation-ghost", doc.footings[0].id);
-    assert!((checks::part_2::min_investigation_depth_m(4.0) - 8.0).abs() < 1e-12 && (checks::part_2::min_investigation_depth_m(2.0) - 6.0).abs() < 1e-12);
+    assert!((checks::part_2::min_investigation_depth_m(4.0) - 12.0).abs() < 1e-12 && (checks::part_2::min_investigation_depth_m(2.0) - 6.0).abs() < 1e-12);
     let scene = scene_of(&doc);
     scene.validate().expect("valid");
     let geometry = |scene: &scene::StructuralScene| scene.entities.iter().find(|e| e.entity.id == id).map(|e| format!("{:?}", e.geometry)).expect("ghost column");
     let before = geometry(&scene);
-    doc.footings[0].width = 9.0;
-    assert_ne!(geometry(&scene_of(&doc)), before, "the ghost follows the footing width");
+    (doc.footings[0].width, doc.footings[0].length) = (9.0, 9.0);
+    assert_ne!(geometry(&scene_of(&doc)), before, "the ghost follows the smaller side");
 }
 
 /// 🕳️ Investigation points are columns at their x/y from the surface to their depth, each with a profile ribbon of its readings; the grips write position and depth to the row; the ghost of the required depth names the point that reaches it (GI-01); the q_c / N / c_u soil profile diagrams follow every edit of a reading, a layer or a basis.
@@ -968,14 +992,37 @@ fn pile_group_carries_an_equivalent_raft_ghost_and_a_section_with_linear_settlem
     close(mech::group_settlement(&doc.pile_groups[0], &pile, &doc.layers), 2.0 * single, 1e-9);
 }
 
-/// ⛰️ Spencer diagram: whenever the catalogue finds a root for the current circle the diagram exists, its marker is that root, and both equilibrium curves agree there to the grid resolution.
+/// 🪨️ The raft section draws the bottom of every layer of a ground with many layers, each once and named, so no layer is left out without a word.
+#[test]
+fn the_raft_section_draws_the_bottom_of_every_layer() {
+    let mut doc = compliant_demo();
+    while doc.layers.len() < 12 {
+        let mut deeper = doc.layers.last().expect("layer").clone();
+        (deeper.id, deeper.depth_top, deeper.depth_bottom) = (format!("layer-deep-{}", doc.layers.len()), deeper.depth_bottom, deeper.depth_bottom + 1.0);
+        doc.layers.push(deeper);
+    }
+    let list = diagrams(&doc, &report(&doc), None);
+    let section = list.iter().find(|d| d.id == "pile-group-raft:group-G1").expect("raft section");
+    section.validate().expect("valid");
+    let drawn: Vec<(f64, String, String)> = section.series.iter().filter_map(|s| match s {
+        scene::Series::Limit { id, label, value, .. } if id.starts_with("layer") => Some((-value, label.en.to_string(), label.de.to_string())),
+        _ => None,
+    }).collect();
+    let ground: Vec<(f64, String, String)> = doc.layers.iter().map(|l| (l.depth_bottom, format!("Bottom of layer {}", l.id), format!("Unterkante Schicht {}", l.id))).collect();
+    assert_eq!(drawn, ground);
+}
+
+/// ⛰️ Spencer diagram of an entered circle whose root an independent evaluation of the slice equilibrium gives (horizontal groundwater table at the toe): the diagram exists, its marker is that root, and both equilibrium curves agree there to the grid resolution.
 #[test]
 fn spencer_diagram_marks_the_catalogue_root_where_moment_and_force_curves_meet() {
     use super::checks::catalogue::slopes as slope_checks;
-    let doc = compliant_demo();
+    let mut doc = compliant_demo();
+    (doc.slopes[0].circle_centre_x, doc.slopes[0].circle_centre_z, doc.slopes[0].circle_radius) = (4.0, 9.0, 10.0);
     let (proto, tan_phi, c) = slopes_proto(&doc);
     let (circle, _) = slopes::current_circle(&doc.slopes[0], &proto, tan_phi, c).expect("circle");
-    let Some((factor, lambda)) = slope_checks::spencer(&circle, tan_phi, c, 60) else { return };
+    let (factor, lambda) = slope_checks::spencer(&circle, tan_phi, c, 60).expect("the entered circle has a root");
+    close(factor, 2.345_683, 1e-4);
+    close(lambda, 0.258_729, 1e-3);
     let list = diagrams(&doc, &report(&doc), Some("slope-S1"));
     let d = list.iter().find(|d| d.id == "spencer-equilibrium:slope-S1").expect("spencer diagram");
     d.validate().expect("valid");
@@ -1029,7 +1076,7 @@ fn entity_utilisation_is_the_worst_check_the_owner_table_routes_to_it() {
     for id in ["wall-W1", "pile-P1", "upl-U1", "slope-S1"] {
         let worst = report.checks.iter().filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && owner_entity(&doc, c).as_deref() == Some(id)).map(|c| c.utilization).fold(0.0, f64::max);
         let entity = scene.entities.iter().find(|e| e.entity.id == id).expect(id);
-        let bound = entity.utilisation.as_ref().map_or(0.0, |b| b.ratio);
+        let bound = entity.utilisation.as_ref().and_then(|b| b.ratio).unwrap_or(0.0);
         assert!(bound <= worst + 1e-9 && bound > 0.0, "{id}: bound {bound} vs worst owned {worst}");
     }
 }
@@ -1058,7 +1105,7 @@ fn the_outcome_diagram_draws_a_bar_per_check_of_an_undiagrammed_family() {
     for d in outcomes {
         d.validate().expect("valid");
         let id = d.id.trim_start_matches("check-outcomes:");
-        let expected = report.checks.iter().filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && OUTCOME_FAMILIES.iter().any(|p| c.id.starts_with(p)) && owner_entity(&doc, c).as_deref() == Some(id)).count();
+        let expected = report.checks.iter().filter(|c| c.rated_utilisation().is_some() && c.status != norm::CheckStatus::NotApplicable && OUTCOME_FAMILIES.iter().any(|p| c.id.starts_with(p)) && owner_entity(&doc, c).as_deref() == Some(id)).count();
         assert_eq!(d.table_twin.columns[1].values.len(), expected, "{}", d.id);
         assert_eq!(d.markers.len(), expected);
         assert!(d.series.iter().any(|s| matches!(s, scene::Series::Limit { value, .. } if (*value - 1.0).abs() < 1e-12)));
@@ -1080,7 +1127,7 @@ fn every_numeric_field_of_a_row_has_a_viewport_grip_or_a_documented_exemption() 
         ("piles", "Pile", &["length", "diameter", "count", "settlingThickness"]),
         ("retainingWalls", "RetainingWall", &["height", "embedment", "baseWidth", "stemThickness", "reinforcementSpacing"]),
         ("slopes", "Slope", &["height", "angleDeg", "width", "circleCentreX", "circleCentreZ", "circleRadius"]),
-        ("upliftCases", "UpliftCase", &["permanentStabilizing", "permanentDestabilizing", "variableDestabilizing", "porePressure"]),
+        ("upliftCases", "UpliftCase", &["permanentStabilizing", "permanentDestabilizing", "porePressure"]),
         ("embeddedWalls", "EmbeddedWall", &["retainedHeight", "embedment", "propDepth"]),
         ("anchors", "Anchor", &["freeLength", "fixedLength", "inclinationDeg"]),
         ("pileGroups", "PileGroup", &["rows", "columns", "spacing"]),
@@ -1103,6 +1150,28 @@ fn every_numeric_field_of_a_row_has_a_viewport_grip_or_a_documented_exemption() 
             covered += usize::from(by_grip || by_gauge);
         }
         assert!(numeric - covered <= 1, "{collection}: {covered} of {numeric} numeric fields have a grip");
+    }
+}
+
+/// 🌊️ Every variable action of a pile and of an uplift case has its own grip on every numeric field, writes that field alone, and each uplift action has its own arrow.
+#[test]
+fn every_variable_action_of_a_pile_and_an_uplift_case_has_its_own_grip() {
+    let mut doc = compliant_demo();
+    let mut second = doc.piles[0].variable_actions[0].clone();
+    second.id = "wind".into();
+    doc.piles[0].variable_actions.push(second);
+    let mut suction = doc.uplift_cases[0].variable_actions[0].clone();
+    suction.id = "suction".into();
+    doc.uplift_cases[0].variable_actions.push(suction);
+    let all = handles::all(&doc, &Layout::of(&doc, &[]));
+    assert_handle_laws(&all);
+    let writes: Vec<String> = all.iter().flat_map(|h| h.writes.iter().map(|w| w.path.clone())).collect();
+    let (pile, uplift) = (&doc.piles[0], &doc.uplift_cases[0]);
+    let mut wanted: Vec<String> = pile.variable_actions.iter().flat_map(|a| ["compression", "tension"].map(|f| format!("piles[id={}].variableActions[id={}].{f}", pile.id, a.id))).collect();
+    wanted.extend(uplift.variable_actions.iter().map(|a| format!("upliftCases[id={}].variableActions[id={}].destabilizing", uplift.id, a.id)));
+    assert_eq!(wanted.len(), 6);
+    for path in wanted {
+        assert_eq!(writes.iter().filter(|w| **w == path).count(), 1, "{path}");
     }
 }
 
@@ -1167,4 +1236,241 @@ fn the_basis_badge_follows_the_document_annex_in_the_scene_and_every_diagram() {
         let report = report(&document);
         (scene_of(&document), diagrams(&document, &report, None))
     });
+}
+
+/// 🎨️ A drawn verdict follows its check, not the ratio alone: uplift, anchor and outcome markers take the verdict tone of the check they name, and the settlement label is neutral without its check.
+#[test]
+fn drawn_verdicts_follow_the_status_of_their_check() {
+    let doc = compliant_demo();
+    let report = report(&doc);
+    let list = diagrams(&doc, &report, None);
+    let drawn: Vec<_> = list.iter().filter(|d| ["uplift-stack:", "anchor-layout:", "check-outcomes:"].iter().any(|p| d.id.starts_with(p))).flat_map(|d| &d.markers).filter(|m| m.utilisation.is_some()).collect();
+    assert!(!drawn.is_empty());
+    for marker in drawn {
+        let id = marker.bound_check.as_deref().expect("a utilisation marker names its check");
+        let check = scene::projection_kit::check_with(&report, id).expect("check");
+        assert_eq!(marker.tone, scene::verdict_tone(check.status, check.utilization), "{}", marker.id);
+    }
+    let bare = norm::CheckReport { checks: report.checks.iter().filter(|c| !c.id.starts_with("en1997.6.6.settlement.")).cloned().collect(), ..report.clone() };
+    let tone = |report: &norm::CheckReport| {
+        let drawn = project(&SceneInput { document: &doc, report, placements: &[], revision: SceneRevision { document_seq: 1, report_seq: 1 } });
+        drawn.annotations.iter().find_map(|a| match a { scene::Annotation::Label { id, tone, .. } if id == "footing-F1:settlement" => Some(*tone), _ => None }).expect("settlement label")
+    };
+    assert_ne!(tone(&report), scene::Tone::Neutral);
+    assert_eq!(tone(&bare), scene::Tone::Neutral);
+}
+
+/// 💧️ The slip circle is drawn with the water table that governs the overall stability check and names it in both languages, for the demo slope and for a 6 m slope where the horizontal level governs.
+#[test]
+fn the_slope_is_drawn_with_the_water_table_that_governs_its_check() {
+    use super::checks::catalogue::slopes::WaterTable;
+    let mut doc = compliant_demo();
+    for height in [doc.slopes[0].height, 6.0] {
+        doc.slopes[0].height = height;
+        let water = super::checks::governing_water(&doc, &doc.slopes[0]);
+        assert_eq!(slopes_proto(&doc).0.water, water);
+        let words = super::checks::water_table_words(water);
+        let scene = scene_of(&doc);
+        let detail = &scene.entities.iter().find(|e| e.entity.id == "slope-S1:slip-circle").expect("slip circle").accessible_detail;
+        assert!(detail.en.contains(&format!(" m, {}, utilisation ", words.en)) && detail.de.contains(&format!(" m, {}, Ausnutzung ", words.de)), "{} / {}", detail.en, detail.de);
+        let check = report(&doc).checks.into_iter().find(|c| c.id == "en1997.11.bishop.slope-S1").expect("slope check");
+        assert!(check.explanation.en.contains(&format!("Governing water table: {}", words.en)), "{}", check.explanation.en);
+    }
+    assert_eq!(slopes_proto(&doc).0.water, WaterTable::Horizontal);
+}
+
+/// ⏱️ Longest time one edited document may take to be evaluated and drawn, in a build without optimisation.
+const EDIT_BUDGET: std::time::Duration = std::time::Duration::from_secs(60);
+
+fn evaluated_and_drawn(doc: &En1997Snapshot, edit: &str) -> (scene::StructuralScene, Vec<scene::Diagram2d>) {
+    let start = std::time::Instant::now();
+    let drawn = (scene_of(doc), diagrams(doc, &report(doc), None));
+    assert!(start.elapsed() < EDIT_BUDGET, "{edit} takes {:?}", start.elapsed());
+    drawn
+}
+
+/// 📏️ Every length of a collection at 0, a negative and a very large value: the document is evaluated and drawn without a crash and within the time budget.
+#[test]
+fn every_length_at_zero_negative_and_huge_is_evaluated_and_drawn() {
+    let edits: [(&str, fn(&mut En1997Snapshot, f64)); 10] = [
+        ("document", |d, v| (d.groundwater_level, d.investigation_depth) = (v, v)),
+        ("layers", |d, v| d.layers.iter_mut().for_each(|r| r.depth_bottom = v)),
+        ("footings", |d, v| d.footings.iter_mut().for_each(|r| (r.width, r.length, r.embedment) = (v, v, v))),
+        ("piles", |d, v| d.piles.iter_mut().for_each(|r| (r.diameter, r.length, r.settling_thickness) = (v, v, v))),
+        ("retainingWalls", |d, v| d.retaining_walls.iter_mut().for_each(|r| (r.height, r.embedment, r.base_width, r.stem_thickness, r.reinforcement_spacing) = (v, v, v, v, v))),
+        ("slopes", |d, v| d.slopes.iter_mut().for_each(|r| (r.height, r.length, r.circle_radius, r.width) = (v, v, v, v))),
+        ("anchors", |d, v| d.anchors.iter_mut().for_each(|r| (r.head_depth, r.free_length, r.fixed_length, r.fixed_diameter) = (v, v, v, v))),
+        ("embeddedWalls", |d, v| d.embedded_walls.iter_mut().for_each(|r| (r.retained_height, r.embedment, r.prop_depth, r.thickness) = (v, v, v, v))),
+        ("pileGroups", |d, v| d.pile_groups.iter_mut().for_each(|r| r.spacing = v)),
+        ("investigations", |d, v| d.investigations.iter_mut().for_each(|r| r.depth = v)),
+    ];
+    for (name, edit) in edits {
+        for value in [0.0, -1.0, 1.0e9] {
+            let mut doc = compliant_demo();
+            edit(&mut doc, value);
+            evaluated_and_drawn(&doc, &format!("{name} at {value}"));
+        }
+    }
+}
+
+/// 🔢️ Every count at 0, 1, 10⁹ and the largest value: a group beyond [`mech::MAX_DRAWN_PILES`] shows its corner piles and says how many are drawn.
+#[test]
+fn every_count_at_its_extremes_is_evaluated_and_drawn_and_says_what_is_left_out() {
+    let detail = |scene: &scene::StructuralScene, id: &str| scene.entities.iter().find(|e| e.entity.id == id).map(|e| e.accessible_detail.clone());
+    for count in [0, 1, 1_000_000_000, u32::MAX] {
+        let mut doc = compliant_demo();
+        doc.piles.iter_mut().for_each(|pile| (pile.count, pile.dynamic_test_count, pile.dynamic_resistance_mean, pile.dynamic_resistance_min) = (count, f64::from(count), 2.0e6, 1.8e6));
+        doc.pile_groups.iter_mut().for_each(|group| (group.rows, group.columns) = (count, count));
+        let (scene, plans) = evaluated_and_drawn(&doc, &format!("counts at {count}"));
+        assert!(scene.entities.len() < 5_000, "{} bodies at {count}", scene.entities.len());
+        let pile = detail(&scene, &doc.piles[0].id).expect("pile group of the pile row");
+        let left_out = count > mech::MAX_DRAWN_PILES;
+        assert_eq!(pile.en.contains(&format!("4 of {count} piles drawn")) && pile.de.contains(&format!("4 von {count} Pfählen gezeichnet")), left_out, "{pile:?}");
+        if let Some(group) = doc.pile_groups.first().filter(|_| count > 0) {
+            let shown = detail(&scene, &group.id).expect("pile group");
+            assert_eq!(shown.en.contains(" piles drawn") && shown.de.contains(" Pfählen gezeichnet"), left_out, "{shown:?}");
+            let plan = plans.iter().find(|d| d.id == format!("pile-group-plan:{}", group.id)).expect("plan");
+            assert_eq!(plan.title.en.contains(" piles drawn"), left_out, "{:?}", plan.title);
+        }
+    }
+}
+
+/// 🏗️ The drawn piles of a grid: all of a small one, the corners of a large one, never more than the group has.
+#[test]
+fn a_grid_draws_all_its_piles_or_its_corners() {
+    assert_eq!(mech::drawn_grid(2, 3), (vec![0, 1], vec![0, 1, 2]));
+    assert_eq!(mech::drawn_grid(20, 20).0.len(), 20);
+    assert_eq!(mech::drawn_grid(20, 21), (vec![0, 19], vec![0, 20]));
+    assert_eq!(mech::drawn_grid(1, 1_000), (vec![0], vec![0, 999]));
+    assert_eq!(mech::drawn_grid(0, 5), (vec![], vec![0, 1, 2, 3, 4]));
+    let mut pile = compliant_demo().piles[0].clone();
+    pile.count = 401;
+    let corners = mech::pile_grid(&pile);
+    pile.count = 400;
+    assert_eq!((corners.len(), mech::pile_grid(&pile).len()), (4, 400));
+}
+
+/// 🏷️ No sentence shows a stored choice or yes/no value: the report and the scene say what the properties window offers, in both languages. Tokens that are English words of their own are looked for in the German texts only.
+#[test]
+fn no_sentence_shows_a_stored_choice() {
+    use super::model::field_labels as tables;
+    let rows: Vec<_> = [
+        tables::TENDON, tables::EMBEDDED_WALL_KIND, tables::LAB_TEST_KIND, tables::SITUATION, tables::ACTION_CATEGORY, tables::APPROACH, tables::PILE_TYPE,
+        tables::EP_MODE, tables::PRECAUTION_CONCLUSION, tables::WALL_MOVE, tables::SOIL, tables::INVESTIGATION_KIND, tables::CHARACTERISTIC_PARAMETER, tables::PARAMETER_BASIS,
+    ].into_iter().flatten().collect();
+    let words = |text: &str| text.split(|c: char| c.is_whitespace() || "=,;()'\"“”„".contains(c)).map(|word| word.trim_matches(['.', ':']).to_owned()).collect::<Vec<_>>();
+    let labelled: Vec<String> = rows.iter().flat_map(|row| words(row.label_de)).collect();
+    let stored: Vec<&str> = rows.iter().map(|row| row.value).filter(|value| !labelled.iter().any(|word| word == value)).chain(["true", "false"]).collect();
+    let coined = |value: &str| value.contains(char::is_uppercase) || matches!(value, "true" | "false");
+    assert!(["freeEarth", "directShear", "increasedActive", "bored", "true"].iter().all(|value| stored.contains(value)));
+    for doc in [compliant_demo(), noncompliant_demo(), super::model::showcase_demo()] {
+        let (report, scene) = (report(&doc), scene_of(&doc));
+        let checks = report.checks.iter().flat_map(|check| [&check.title, &check.explanation].into_iter().chain(check.remedies.iter().map(|remedy| &remedy.action))).map(|copy| (copy.en.as_str(), copy.de.as_str()));
+        let entities = scene.entities.iter().flat_map(|entity| [&entity.accessible_name, &entity.accessible_detail].into_iter().chain(&entity.label)).map(|copy| (copy.en.as_str(), copy.de.as_str()));
+        let labels = scene.annotations.iter().filter_map(|annotation| match annotation {
+            scene::Annotation::Label { text, .. } => Some((text.en.as_str(), text.de.as_str())),
+            _ => None,
+        });
+        for (en, de) in checks.chain(entities).chain(labels) {
+            let shown = |text: &str, sought: &dyn Fn(&str) -> bool| words(text).into_iter().find(|word| stored.contains(&word.as_str()) && sought(word));
+            assert_eq!((shown(en, &coined), shown(de, &|_| true)), (None, None), "{en} | {de}");
+        }
+    }
+}
+
+/// 🧩️ The texts of the notes at the embedded wall of `doc`, drawn alone and with the report of the compliant document.
+fn wall_notes(doc: &En1997Snapshot) -> BTreeMap<String, (String, String)> {
+    let report = report(&compliant_demo());
+    let input = SceneInput { document: doc, report: &report, placements: &[], revision: SceneRevision { document_seq: 1, report_seq: 1 } };
+    let drawn = fragment(&input, Part::Entity(&doc.embedded_walls[0].id));
+    drawn.annotations.into_iter().filter_map(|note| match note {
+        scene::Annotation::Label { id, text, .. } => Some((id, (text.en, text.de))),
+        _ => None,
+    }).collect()
+}
+
+/// 🕳️ A flow net that cannot be calculated and a gradient without a soil layer each leave a note at the wall that names the input; a drawn net and a wall without a head difference leave none.
+#[test]
+fn seepage_that_is_not_drawn_says_why_at_the_wall() {
+    let wet = En1997Snapshot { groundwater_level: 1.0, ..compliant_demo() };
+    for silent in [&compliant_demo(), &wet] {
+        assert!(wall_notes(silent).keys().all(|id| !id.ends_with("-gap")));
+    }
+    let mut endless = super::model::showcase_demo();
+    endless.investigations.iter_mut().for_each(|sounding| sounding.depth = f64::INFINITY);
+    let (en, de) = wall_notes(&endless).remove("ewall-E1:flow-net-gap").expect("note of the flow net");
+    assert!(en.contains("are not drawn") && en.contains("Embedment of the wall d"), "{en}");
+    assert!(de.contains("sind nicht gezeichnet") && de.contains("Einbindetiefe der Wand d"), "{de}");
+    let mut bare = wet;
+    bare.layers.clear();
+    let (en, de) = wall_notes(&bare).remove("ewall-E1:gradient-gap").expect("note of the gradient");
+    assert!(en.contains("no soil layer is entered") && de.contains("keine Bodenschicht eingegeben"), "{en} | {de}");
+}
+
+/// 🧱️ The load-settlement diagram draws the bearing resistance or says why it has none and what to look at.
+#[test]
+fn a_bearing_resistance_that_is_not_drawn_is_explained_in_the_diagram() {
+    let report = report(&compliant_demo());
+    let shown = |doc: &En1997Snapshot| {
+        let diagram = diagrams(doc, &report, None).into_iter().find(|d| d.id == "load-settlement:footing-F1").expect("diagram");
+        (diagram.series.iter().any(|s| matches!(s, scene::Series::Limit { id, .. } if id == "resistance")), diagram.description)
+    };
+    let (drawn, said) = shown(&compliant_demo());
+    assert!(drawn && !said.en.contains("not drawn") && !said.de.contains("nicht eingezeichnet"), "{said:?}");
+    let edits: [(fn(&mut En1997Snapshot), &str, &str); 3] = [
+        (|d| d.layers.iter_mut().for_each(|layer| layer.phi_prime_deg = 0.0), "friction angle", "Reibungswinkel"),
+        (|d| d.layers.clear(), "No soil layer is entered", "keine Bodenschicht eingegeben"),
+        (|d| d.footings[0].load_cases.iter_mut().for_each(|case| case.horizontal_permanent = 1.0e9), "horizontal load is larger", "Horizontallast ist größer"),
+    ];
+    for (edit, en, de) in edits {
+        let mut doc = compliant_demo();
+        edit(&mut doc);
+        let (drawn, said) = shown(&doc);
+        assert!(!drawn && said.en.contains("is not drawn") && said.en.contains(en) && said.de.contains("ist nicht eingezeichnet") && said.de.contains(de), "{said:?}");
+    }
+}
+
+/// 📏️ The drawn flow net ends where the net of the check HYD-03 ends: at the deepest sounding, whatever depth the document declares, and a sounding redraws the wall.
+#[test]
+fn the_drawn_flow_net_reaches_as_deep_as_the_checked_one() {
+    let mut doc = super::model::showcase_demo();
+    let wall = doc.embedded_walls[0].clone();
+    doc.investigations.iter_mut().for_each(|sounding| sounding.depth = wall.retained_height + 4.0 * wall.embedment);
+    doc.investigation_depth = wall.retained_height;
+    let net = entities::flow_net(&doc, &wall).expect("a head difference").expect("a net");
+    assert_eq!(net.nz, 4 * net.wall_rows);
+    assert!(kit::entity_dependencies(&doc, &wall.id).contains(&doc.investigations[0].id));
+}
+
+/// 🚨️ The live scene of every shipped document is drawn, not refused: no refusal note, and as many entities as the plain projection. The documents are the new one, the examples, one with design cases, the full showcase and one with every collection empty.
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    let full: En1997Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🎪️showcase/🔣️.json")).expect("full showcase");
+    let emptied = En1997Snapshot {
+        layers: Vec::new(),
+        footings: Vec::new(),
+        piles: Vec::new(),
+        retaining_walls: Vec::new(),
+        slopes: Vec::new(),
+        uplift_cases: Vec::new(),
+        anchors: Vec::new(),
+        embedded_walls: Vec::new(),
+        pile_groups: Vec::new(),
+        lab_tests: Vec::new(),
+        layer_waters: Vec::new(),
+        placements: Vec::new(),
+        cases: Vec::new(),
+        investigations: Vec::new(),
+        characteristic_bases: Vec::new(),
+        ..compliant_demo()
+    };
+    let documents = [("new", En1997Snapshot::default()), ("compliant", compliant_demo()), ("noncompliant", noncompliant_demo()), ("showcase", super::model::showcase_demo()), ("cases", cased()), ("full showcase", full), ("emptied", emptied)];
+    for (name, doc) in documents {
+        let report = report(&doc);
+        let live = live_scene_of(&doc, &report);
+        assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}: {:?}", live.description);
+        let placements = scene::projection_kit::placements_of(&doc);
+        let plain = project(&SceneInput { document: &doc, report: &report, placements: &placements, revision: SceneRevision { document_seq: 1, report_seq: 1 } });
+        assert_eq!(live.entities.len(), plain.entities.len(), "{name}");
+    }
 }

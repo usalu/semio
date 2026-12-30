@@ -1,0 +1,4 @@
+[
+  { "locale": "en", "label": "Download last saved version", "partial": "The file may be missing some images.", "failed": "The last saved version could not be downloaded. Your unsaved work is unchanged." },
+  { "locale": "de", "label": "Letzte gespeicherte Version herunterladen", "partial": "In der Datei könnten einige Bilder fehlen.", "failed": "Die letzte gespeicherte Version konnte nicht heruntergeladen werden. Deine ungespeicherte Arbeit bleibt erhalten." }
+]

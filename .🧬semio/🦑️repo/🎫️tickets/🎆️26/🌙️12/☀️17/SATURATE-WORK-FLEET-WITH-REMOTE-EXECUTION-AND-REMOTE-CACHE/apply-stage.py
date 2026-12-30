@@ -5,7 +5,7 @@ if _n.startswith('next-binary'):print('STOP: the text of the new sync program is
 _c=set(open('/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS/contract-files.txt').read().split('\n'))
 _k=[x for x in _j.load(open(_o.path.expanduser('~/.local/share/semio/')+_n+'/stage.json'))['bases'] if x in _c] if _n else []
 if _k and not any(a.startswith('--contract-read=') for a in _s.argv):print('STOP: contract files of the installed repo; changed in behaviour, the next direct call of repo starts an install on the hub that no hold stops; only with --contract-read=<why it is no change of behaviour>:');[print('  ',x[-110:]) for x in _k];_s.exit(1)
-_r=[p for r,_,f in _o.walk(_o.path.expanduser('~/.local/share/semio/')+_n+'/tree') for p in [_o.path.join(r,x).split('/tree/',1)[1] for x in f] if p.endswith(('.rs','Cargo.toml','Cargo.lock')) and '🦑️repo/' in p]
+_r=[p for r,_,f in _o.walk(_o.path.expanduser('~/.local/share/semio/')+_n+'/tree') for p in [_o.path.join(r,x).split('/tree/',1)[1] for x in f] if p.endswith(('.rs','Cargo.toml','Cargo.lock')) and '🦑️repo/' in p and not p.startswith('.🧬semio/🦑️repo/🎫️tickets/')]
 if _r and not any(a.startswith('--repo-rust=') for a in _s.argv):print('STOP: Rust or Cargo files of repo; every worker may ask for a rebuild and running sync programs look for exactly this text; only with --repo-rust=<who checked it and why it is safe>:');[print('  ',p[-100:]) for p in _r[:8]];_s.exit(1)
 import json,os,hashlib,re,subprocess,sys,time
 H=os.path.expanduser('~/.local/share/semio/');n=sys.argv[1];S=H+n+'/';M=json.load(open(S+'stage.json'));D=list(M.get('deletes') or []);B=M['bases'];h=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest() if os.path.isfile(p) else None
@@ -25,6 +25,10 @@ if D and '--uses-checked' not in sys.argv:
 KEEP=[('🤝️shared-worktree/🧩️change-group/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🧩️change-group/⚖️settle/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🧩️change-group/🪦️lost-lines/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🧩️change-group/🧰️tool-check/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🤝️shared-worktree/🧩️not-live/📖️texts/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🔁️replica/🩹️pending-restores/🧬️schema/','the self-check of the shared worktree fails on this file; repaired, new code would be sealed and services restart on the silent machines'),('🧩️change-group/🛡️guard/🔣️.json','a set held by today\'s sync program can lose the edit of its author: observe only'),('🧩️change-group/⚖️settle/🎚️switch/🔣️.json','observe until ten judged decisions'),('⚙️operations/🗜️runtime/🔣️.json','the failing native preflight is a second hold until native builds ask the hold themselves'),('🏗️build/✋️holds/','the holds of the user'),('🗜️compaction/✋️hold/🔣️.json','the hold of the store compaction, only the user releases it'),('🔁️replica/🧷️sidecars/','workers install it by themselves: only after the user said yes'),('🔁️replica/🥾️entry/','the start program installs itself and restarts the daemon: only after the user said yes')]
 plain=lambda s:s.replace('\ufe0f','')
 touched=[(p,w) for p in list(F)+D for k,w in KEEP if plain(k) in plain(p) and '🧪' not in p and h(p)!=h(S+'tree/'+p)]
+held={q:n for n in ('next-binary-rounds-stage','healer-that-never-harms-stage','mesh-41-2-stage') for f in [os.path.expanduser('~/.local/share/semio/'+n+'/stage.json')] if os.path.exists(f) for q in json.load(open(f))['bases']}
+early=[(q,held[q]) for q in list(B)+D if q in held]
+if early and '--new-program-after-the-users-yes' not in sys.argv:
+    print('STOP: files of the new sync program; a landing alone lets machines switch without approval:');[print('  ',q[-90:],'|',n) for q,n in early];sys.exit(1)
 if touched and not any(a.startswith('--protected=') for a in sys.argv):
     print('STOP: protected files, only with --protected=<reason>:');[print('  ',p[-90:],'|',w) for p,w in touched];sys.exit(1)
 try:
@@ -36,11 +40,16 @@ except (OSError,ValueError):unsent={}
 hits=[(p,unsent[p]) for p in list(F)+D if p in unsent and h(p)!=(h(S+'tree/'+p) if p in F else None)]
 for p,machines in hits:print('UNSENT EDIT of',' '.join(f'{m} ({s})' for m,s in sorted(machines.items())),'|',p[-90:])
 if hits and '--unsent-read' not in sys.argv:print('STOP: silent machines hold unsent edits of these files; is each saved on the hub? then --unsent-read');sys.exit(1)
+ESC=re.compile(r'\\u\{([0-9a-fA-F]{1,6})\}|\\u([0-9a-fA-F]{4})')
+def plain(s):
+    """🔤️ An import path as JavaScript reads it: `\\u{1fa86}` and `\\uFE0F` are the characters they name."""
+    try:return ESC.sub(lambda k:chr(int(k[1] or k[2],16)),s).encode('utf-16','surrogatepass').decode('utf-16')
+    except (ValueError,OverflowError):return s
 gone=[]
 for p in F:
-    if p.endswith(('.ts','.tsx','.mjs','.mts')):
+    if p.endswith(('.ts','.tsx','.mjs','.mts')) and not p.startswith('.🧬semio/🦑️repo/🎫️tickets/'):
         for s in re.findall(r'''(?:^|[\n;])\s*(?:import|export)\b[^"'`;]*?["'](\.{1,2}/[^"'\n]+)["']''',open(S+'tree/'+p,encoding='utf8',errors='replace').read()):
-            q=os.path.normpath(os.path.join(os.path.dirname(p),s.split('?')[0]))
+            q=os.path.normpath(os.path.join(os.path.dirname(p),plain(s).split('?')[0]))
             if q in D or not any(x in F or os.path.exists(x) for x in (q,q+'.ts',q+'.tsx',q+'/index.ts')):gone.append((p[-60:],s))
 read=[a.split('=',1)[1] for a in sys.argv if a.startswith('--text-read=')]
 tale=[g for g in gone if g[0].endswith('.ts') and '🧪️tests' in g[0]] if '--test-texts-read' in sys.argv else [];tale+=[g for g in gone if g[1] in read and g not in tale];gone=[g for g in gone if g not in tale]
@@ -63,7 +72,9 @@ def out(paths,since):
                 left={x for x in left if json.dumps(x,ensure_ascii=False).encode() not in d}
     return left
 def hint(k,P):
-    if P:open('.cache/f/hints/.main-'+n+k,'w').write('\n'.join(P));os.replace('.cache/f/hints/.main-'+n+k,'.cache/f/hints/main-'+n+k+'.hint')
+    P=list(P)
+    for i in range(0,len(P),2500):
+        f='.cache/f/hints/%smain-'+n+k+('-%02d'%(i//2500) if len(P)>2500 else '');open(f%'.','w').write('\n'.join(P[i:i+2500]));os.replace(f%'.',f%''+'.hint')
 N=[p for p in F if B[p] is None];C=[p for p in F if B[p] is not None];start=time.time();waited=not N or not C
 for p in N+C:
     if p in C and not waited:

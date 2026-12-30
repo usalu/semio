@@ -1,0 +1,95 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py
+@@ -1,4 +1,4 @@
+-# 🧭️ Spec-trace twin generator and verifier. `python -I 🐍️.py` validates every artifact `🧭️spec-trace/🔣️.json` against the shared schema (third-party `jsonschema`), checks spec order, completeness and that every check fragment occurs in the artifact sources, and fails when a `🦀️.rs` twin is stale; `--write` regenerates the twins.
++# 🧭️ Spec-trace twin generator and verifier. `python -I 🐍️.py` validates every artifact `🧭️spec-trace/🔣️.json` against the shared schema (third-party `jsonschema`), checks spec order, completeness and that every check fragment occurs in the artifact sources, and fails when a `🦀️.rs` twin is stale; `--write` regenerates the twins. It also counts the check ids of the sources that no row names (`unnamed`), those whose family is a variable (`open`) and those about the input itself (`input`); `--unnamed` lists them.
+ import json, os, re, sys
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+@@ -11,6 +11,10 @@
+ ENTRY = re.compile(r'(?:\bEntry\s*\{\s*id:|\bentry_of\(|\bentry\()\s*"([A-Za-z][A-Za-z0-9]*-[A-Za-z0-9.]+)"')
+ LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+ ENTRY_SHAPE = re.compile(r"[a-z]{1,4}-\d+[a-z]?")
++SLOT = re.compile(r"\{[^{}]*\}")
++INLINE_TESTS = re.compile(r"#\[cfg\(test\)\]\s*(?:pub(?:\([a-z]+\))?\s+)?mod\s+\w+\s*\{")
++DOCUMENT_KINDS = {"diff", "document", "op", "pack", "spr"}
++INPUT_FAMILIES = {"cancelled", "empty", "input", "integrity", "link", "na", "none"}
+ 
+ 
+ def trace_dir(code):
+@@ -145,6 +149,62 @@
+             rest = parts[at + 1:]
+             return parts[at].upper() in entries and bridge_wired(code, text) and all(f'"{seg}"' in text for seg in rest)
+     return composed(code, c, [text] if texts is None else texts)
++
++
++def check_templates(code, texts):
++    head = re.compile(re.escape(code) + r"[.-][^\s/\\]+")
++    found = {value for text in texts for value in literals(INLINE_TESTS.split(text)[0]) if head.fullmatch(value)}
++    return sorted(value for value in found if "." in value and value[-1] not in ".-" and value[len(code) + 1:] not in DOCUMENT_KINDS)
++
++
++def names(selector, template):
++    if "*" in selector:
++        slot = r"\{[^{}]*\}(?:\.\{[^{}]*\})*"
++        return re.fullmatch(slot.join(map(re.escape, selector.split("*"))), template) is not None
++    return selector in template
++
++
++def may_name(selector, template):
++    pieces = [("{}", True) if SLOT.fullmatch(piece) else (piece, False) for piece in re.split(r"(\{[^{}]*\})", template) if piece]
++    cells = [cell for piece, variable in pieces for cell in ([None] if variable else piece)]
++    wanted = selector.replace("*", "\0")
++    for start in range(len(cells)):
++        states = {(start, False)}
++        for char in wanted:
++            step = set()
++            for at, literal in states:
++                while at < len(cells):
++                    cell = cells[at]
++                    if cell is None:
++                        if char != ".":
++                            step.add((at, literal))
++                        at += 1
++                        continue
++                    if cell == char:
++                        step.add((at + 1, literal or cell.isalnum()))
++                    break
++            states = step
++        if any(literal for _, literal in states):
++            return True
++    return False
++
++
++def coverage(code, doc, texts):
++    selectors = [c for it in doc["items"] if it["realisation"]["kind"] == "check" for c in it["realisation"]["checks"]]
++    found = {"named": [], "open": [], "input": [], "unnamed": []}
++    for template in check_templates(code, texts):
++        fixed = SLOT.sub("", template[len(code) + 1:])
++        variable = SLOT.search(template) is not None and re.search(r"[A-Za-z]", fixed) is None
++        if any(names(selector, template) for selector in selectors):
++            kind = "named"
++        elif INPUT_FAMILIES & set(template.split(".")):
++            kind = "input"
++        elif variable or any(may_name(selector, template) for selector in selectors):
++            kind = "open"
++        else:
++            kind = "unnamed"
++        found[kind].append(template)
++    return found
+ 
+ 
+ def verify(code, doc, text=None):
+@@ -206,6 +266,11 @@
+             write(code, doc)
+         elif open(os.path.join(trace_dir(code), "🦀️.rs"), encoding="utf-8").read() != render_rust(doc):
+             problems.append("🦀️.rs twin is stale")
+-        print(code, len(doc["items"]), "ok" if not problems else problems)
++        found = coverage(code, doc, files(code))
++        print(code, len(doc["items"]), "ok" if not problems else problems, " ".join(f"{kind}={len(ids)}" for kind, ids in found.items()))
++        if "--unnamed" in sys.argv:
++            for kind in ("unnamed", "open", "input"):
++                for template in found[kind]:
++                    print(f"  {kind} {template}")
+         bad += bool(problems)
+     sys.exit(1 if bad else 0)

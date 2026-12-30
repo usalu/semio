@@ -1,0 +1,4941 @@
+{
+ "description": "Vectors of the house layout rules. `house` is a good two-storey house (building block and the floor plans at 1:50 and 1:100 reduced to their texts), each vector patches it; `expectCodes` are the layout codes of the owned validator with `house-layout-required` switched on, `schemaValid` the verdict of the `Building` definition of the schema.",
+ "house": {
+  "category": "houses",
+  "building": {
+   "site": {
+    "terrain": "plain",
+    "access": "street",
+    "slopePercent": 0,
+    "terrainSolids": [
+     "ground"
+    ]
+   },
+   "storeys": [
+    {
+     "id": "ground-floor",
+     "title": {
+      "en": "Ground floor",
+      "de": "Erdgeschoss"
+     },
+     "floorLevelM": 0,
+     "heightM": 2.7,
+     "belowGrade": false,
+     "layout": {
+      "rooms": [
+       {
+        "id": "hall",
+        "title": {
+         "en": "Entrance hall",
+         "de": "Eingangshalle"
+        },
+        "use": "entrance",
+        "outline": [
+         [
+          0,
+          0
+         ],
+         [
+          4.6,
+          0
+         ],
+         [
+          4.6,
+          4
+         ],
+         [
+          0,
+          4
+         ]
+        ],
+        "areaM2": 18.4
+       },
+       {
+        "id": "wc",
+        "title": {
+         "en": "Guest WC",
+         "de": "Gäste-WC"
+        },
+        "use": "wc",
+        "outline": [
+         [
+          0,
+          4.2
+         ],
+         [
+          1.6,
+          4.2
+         ],
+         [
+          1.6,
+          6.2
+         ],
+         [
+          0,
+          6.2
+         ]
+        ],
+        "areaM2": 3.2
+       },
+       {
+        "id": "living",
+        "title": {
+         "en": "Living room",
+         "de": "Wohnzimmer"
+        },
+        "use": "living",
+        "outline": [
+         [
+          4.8,
+          0
+         ],
+         [
+          12.4,
+          0
+         ],
+         [
+          12.4,
+          5
+         ],
+         [
+          4.8,
+          5
+         ]
+        ],
+        "areaM2": 38.0
+       },
+       {
+        "id": "kitchen",
+        "title": {
+         "en": "Kitchen",
+         "de": "Küche"
+        },
+        "use": "kitchen",
+        "outline": [
+         [
+          4.8,
+          5.2
+         ],
+         [
+          8.4,
+          5.2
+         ],
+         [
+          8.4,
+          8.4
+         ],
+         [
+          4.8,
+          8.4
+         ]
+        ],
+        "areaM2": 11.52
+       },
+       {
+        "id": "dining",
+        "title": {
+         "en": "Dining room",
+         "de": "Esszimmer"
+        },
+        "use": "dining",
+        "outline": [
+         [
+          8.4,
+          5.2
+         ],
+         [
+          11.4,
+          5.2
+         ],
+         [
+          11.4,
+          8.4
+         ],
+         [
+          8.4,
+          8.4
+         ]
+        ],
+        "areaM2": 9.6
+       }
+      ],
+      "openings": [
+       {
+        "id": "front-door",
+        "kind": "door",
+        "between": [
+         "hall",
+         "outside"
+        ],
+        "line": [
+         [
+          0.6,
+          0
+         ],
+         [
+          1.7,
+          0
+         ]
+        ],
+        "headM": 2.2,
+        "sillM": 0,
+        "swing": {
+         "hinge": "start",
+         "into": "hall"
+        }
+       },
+       {
+        "id": "wc-door",
+        "kind": "door",
+        "between": [
+         "wc",
+         "hall"
+        ],
+        "line": [
+         [
+          0.3,
+          4.2
+         ],
+         [
+          1.1,
+          4.2
+         ]
+        ],
+        "headM": 2.1,
+        "sillM": 0,
+        "swing": {
+         "hinge": "start",
+         "into": "hall"
+        }
+       },
+       {
+        "id": "living-door",
+        "kind": "door",
+        "between": [
+         "hall",
+         "living"
+        ],
+        "line": [
+         [
+          4.8,
+          0.25
+         ],
+         [
+          4.8,
+          1.15
+         ]
+        ],
+        "headM": 2.1,
+        "sillM": 0,
+        "swing": {
+         "hinge": "start",
+         "into": "living"
+        }
+       },
+       {
+        "id": "living-dining",
+        "kind": "passage",
+        "between": [
+         "living",
+         "dining"
+        ],
+        "line": [
+         [
+          8.6,
+          5.1
+         ],
+         [
+          11.2,
+          5.1
+         ]
+        ],
+        "headM": 2.4,
+        "sillM": 0
+       },
+       {
+        "id": "kitchen-dining",
+        "kind": "passage",
+        "between": [
+         "kitchen",
+         "dining"
+        ],
+        "line": [
+         [
+          8.4,
+          5.2
+         ],
+         [
+          8.4,
+          8.4
+         ]
+        ],
+        "headM": 2.4,
+        "sillM": 0
+       },
+       {
+        "id": "living-glazing",
+        "kind": "sliding",
+        "between": [
+         "living",
+         "outside"
+        ],
+        "line": [
+         [
+          6.5,
+          0
+         ],
+         [
+          10.5,
+          0
+         ]
+        ],
+        "headM": 2.3,
+        "sillM": 0
+       }
+      ],
+      "fixtures": [
+       {
+        "id": "toilet-ground",
+        "kind": "toilet",
+        "room": "wc",
+        "outline": [
+         [
+          0.6,
+          5.6
+         ],
+         [
+          1.0,
+          5.6
+         ],
+         [
+          1.0,
+          6.2
+         ],
+         [
+          0.6,
+          6.2
+         ]
+        ]
+       },
+       {
+        "id": "basin-ground",
+        "kind": "basin",
+        "room": "wc",
+        "outline": [
+         [
+          1.15,
+          4.6
+         ],
+         [
+          1.6,
+          4.6
+         ],
+         [
+          1.6,
+          5.2
+         ],
+         [
+          1.15,
+          5.2
+         ]
+        ]
+       },
+       {
+        "id": "sofa",
+        "kind": "sofa",
+        "room": "living",
+        "outline": [
+         [
+          6,
+          3.6
+         ],
+         [
+          8.4,
+          3.6
+         ],
+         [
+          8.4,
+          4.5
+         ],
+         [
+          6,
+          4.5
+         ]
+        ]
+       },
+       {
+        "id": "run",
+        "kind": "kitchen-run",
+        "room": "kitchen",
+        "outline": [
+         [
+          4.8,
+          7.8
+         ],
+         [
+          8.2,
+          7.8
+         ],
+         [
+          8.2,
+          8.4
+         ],
+         [
+          4.8,
+          8.4
+         ]
+        ]
+       },
+       {
+        "id": "dining-table",
+        "kind": "table",
+        "room": "dining",
+        "outline": [
+         [
+          9,
+          6.4
+         ],
+         [
+          10.8,
+          6.4
+         ],
+         [
+          10.8,
+          7.3
+         ],
+         [
+          9,
+          7.3
+         ]
+        ]
+       },
+       {
+        "id": "dining-chair",
+        "kind": "chair",
+        "room": "dining",
+        "outline": [
+         [
+          9.2,
+          6.1
+         ],
+         [
+          9.7,
+          6.1
+         ],
+         [
+          9.7,
+          6.6
+         ],
+         [
+          9.2,
+          6.6
+         ]
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "upper-floor",
+     "title": {
+      "en": "Upper floor",
+      "de": "Obergeschoss"
+     },
+     "floorLevelM": 3,
+     "heightM": 2.7,
+     "belowGrade": false,
+     "layout": {
+      "rooms": [
+       {
+        "id": "landing",
+        "title": {
+         "en": "Landing",
+         "de": "Treppenflur"
+        },
+        "use": "corridor",
+        "outline": [
+         [
+          2.4,
+          0
+         ],
+         [
+          5.8,
+          0
+         ],
+         [
+          5.8,
+          4
+         ],
+         [
+          2.4,
+          4
+         ]
+        ],
+        "areaM2": 13.6
+       },
+       {
+        "id": "study",
+        "title": {
+         "en": "Study",
+         "de": "Arbeitszimmer"
+        },
+        "use": "study",
+        "outline": [
+         [
+          -0.1,
+          0
+         ],
+         [
+          2.2,
+          0
+         ],
+         [
+          2.2,
+          4
+         ],
+         [
+          -0.1,
+          4
+         ]
+        ],
+        "areaM2": 9.2
+       },
+       {
+        "id": "bath",
+        "title": {
+         "en": "Bathroom",
+         "de": "Bad"
+        },
+        "use": "bathroom",
+        "outline": [
+         [
+          4.6,
+          4.2
+         ],
+         [
+          7,
+          4.2
+         ],
+         [
+          7,
+          6.8
+         ],
+         [
+          4.6,
+          6.8
+         ]
+        ],
+        "areaM2": 6.24
+       },
+       {
+        "id": "bedroom",
+        "title": {
+         "en": "Bedroom",
+         "de": "Schlafzimmer"
+        },
+        "use": "bedroom",
+        "outline": [
+         [
+          6,
+          0
+         ],
+         [
+          10.2,
+          0
+         ],
+         [
+          10.2,
+          4
+         ],
+         [
+          6,
+          4
+         ]
+        ],
+        "areaM2": 16.8
+       },
+       {
+        "id": "dressing",
+        "title": {
+         "en": "Dressing room",
+         "de": "Ankleide"
+        },
+        "use": "dressing",
+        "outline": [
+         [
+          10.4,
+          0
+         ],
+         [
+          11.8,
+          0
+         ],
+         [
+          11.8,
+          4
+         ],
+         [
+          10.4,
+          4
+         ]
+        ],
+        "areaM2": 5.6,
+        "ensuiteOf": "bedroom"
+       }
+      ],
+      "openings": [
+       {
+        "id": "study-door",
+        "kind": "door",
+        "between": [
+         "study",
+         "landing"
+        ],
+        "line": [
+         [
+          2.2,
+          0.2
+         ],
+         [
+          2.2,
+          1.1
+         ]
+        ],
+        "headM": 2.1,
+        "sillM": 0,
+        "swing": {
+         "hinge": "start",
+         "into": "study"
+        }
+       },
+       {
+        "id": "bedroom-door",
+        "kind": "door",
+        "between": [
+         "landing",
+         "bedroom"
+        ],
+        "line": [
+         [
+          6,
+          0.2
+         ],
+         [
+          6,
+          1.1
+         ]
+        ],
+        "headM": 2.1,
+        "sillM": 0,
+        "swing": {
+         "hinge": "start",
+         "into": "bedroom"
+        }
+       },
+       {
+        "id": "bath-door",
+        "kind": "door",
+        "between": [
+         "landing",
+         "bath"
+        ],
+        "line": [
+         [
+          4.75,
+          4.2
+         ],
+         [
+          5.65,
+          4.2
+         ]
+        ],
+        "headM": 2.1,
+        "sillM": 0,
+        "swing": {
+         "hinge": "start",
+         "into": "bath"
+        }
+       },
+       {
+        "id": "dressing-door",
+        "kind": "door",
+        "between": [
+         "bedroom",
+         "dressing"
+        ],
+        "line": [
+         [
+          10.4,
+          0.3
+         ],
+         [
+          10.4,
+          1.2
+         ]
+        ],
+        "headM": 2.1,
+        "sillM": 0,
+        "swing": {
+         "hinge": "start",
+         "into": "dressing"
+        }
+       },
+       {
+        "id": "study-window",
+        "kind": "window",
+        "between": [
+         "study",
+         "outside"
+        ],
+        "line": [
+         [
+          0.4,
+          0
+         ],
+         [
+          1.6,
+          0
+         ]
+        ],
+        "headM": 2.2,
+        "sillM": 0.9
+       },
+       {
+        "id": "bedroom-window",
+        "kind": "window",
+        "between": [
+         "bedroom",
+         "outside"
+        ],
+        "line": [
+         [
+          7,
+          0
+         ],
+         [
+          9.4,
+          0
+         ]
+        ],
+        "headM": 2.2,
+        "sillM": 0.9
+       }
+      ],
+      "fixtures": [
+       {
+        "id": "toilet-upper",
+        "kind": "toilet",
+        "room": "bath",
+        "outline": [
+         [
+          6.4,
+          5.4
+         ],
+         [
+          7,
+          5.4
+         ],
+         [
+          7,
+          5.8
+         ],
+         [
+          6.4,
+          5.8
+         ]
+        ]
+       },
+       {
+        "id": "basin-upper",
+        "kind": "basin",
+        "room": "bath",
+        "outline": [
+         [
+          6.55,
+          4.4
+         ],
+         [
+          7,
+          4.4
+         ],
+         [
+          7,
+          5.0
+         ],
+         [
+          6.55,
+          5.0
+         ]
+        ]
+       },
+       {
+        "id": "tub",
+        "kind": "bath",
+        "room": "bath",
+        "outline": [
+         [
+          4.6,
+          6
+         ],
+         [
+          6.4,
+          6
+         ],
+         [
+          6.4,
+          6.8
+         ],
+         [
+          4.6,
+          6.8
+         ]
+        ]
+       },
+       {
+        "id": "bed",
+        "kind": "bed",
+        "room": "bedroom",
+        "outline": [
+         [
+          7.5,
+          2
+         ],
+         [
+          9.3,
+          2
+         ],
+         [
+          9.3,
+          4
+         ],
+         [
+          7.5,
+          4
+         ]
+        ]
+       },
+       {
+        "id": "bedroom-wardrobe",
+        "kind": "wardrobe",
+        "room": "bedroom",
+        "outline": [
+         [
+          6,
+          2
+         ],
+         [
+          6.6,
+          2
+         ],
+         [
+          6.6,
+          3.9
+         ],
+         [
+          6,
+          3.9
+         ]
+        ]
+       },
+       {
+        "id": "dressing-wardrobe",
+        "kind": "wardrobe",
+        "room": "dressing",
+        "outline": [
+         [
+          11.2,
+          1.5
+         ],
+         [
+          11.8,
+          1.5
+         ],
+         [
+          11.8,
+          3.5
+         ],
+         [
+          11.2,
+          3.5
+         ]
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "cantilevers": [],
+   "pipes": [],
+   "features": [],
+   "stairs": [
+    {
+     "id": "stair",
+     "from": {
+      "storey": "ground-floor",
+      "room": "hall"
+     },
+     "to": {
+      "storey": "upper-floor",
+      "room": "landing"
+     },
+     "outline": [
+      [
+       2.4,
+       1.4
+      ],
+      [
+       4.6,
+       1.4
+      ],
+      [
+       4.6,
+       4
+      ],
+      [
+       2.4,
+       4
+      ]
+     ],
+     "widthM": 1.0,
+     "risers": 17,
+     "riseM": 0.176471,
+     "goingM": 0.27,
+     "well": [
+      [
+       2.4,
+       1.4
+      ],
+      [
+       4.6,
+       1.4
+      ],
+      [
+       4.6,
+       4
+      ],
+      [
+       2.4,
+       4
+      ]
+     ]
+    }
+   ],
+   "grossFloorAreaM2": 190
+  },
+  "representations": {
+   "50": {
+    "status": "authored",
+    "denominator": 50,
+    "drawings": [
+     {
+      "id": "ground-floor-plan",
+      "kind": "floor-plan",
+      "title": {
+       "en": "Ground floor",
+       "de": "Erdgeschoss"
+      },
+      "viewpoint": "plan",
+      "facing": "forward",
+      "storey": "ground-floor",
+      "geometry": [
+       {
+        "kind": "text",
+        "id": "hall-name",
+        "x": 2.3,
+        "y": 2.15,
+        "text": {
+         "en": "Entrance hall",
+         "de": "Eingangshalle"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "hall-area",
+        "x": 2.3,
+        "y": 1.85,
+        "text": {
+         "en": "18.4 m²",
+         "de": "18,4 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "wc-name",
+        "x": 0.8,
+        "y": 5.3500000000000005,
+        "text": {
+         "en": "Guest WC",
+         "de": "Gäste-WC"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "wc-area",
+        "x": 0.8,
+        "y": 5.05,
+        "text": {
+         "en": "3.2 m²",
+         "de": "3,2 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "living-name",
+        "x": 8.6,
+        "y": 2.65,
+        "text": {
+         "en": "Living room",
+         "de": "Wohnzimmer"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "living-area",
+        "x": 8.6,
+        "y": 2.35,
+        "text": {
+         "en": "38.0 m²",
+         "de": "38,0 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "kitchen-name",
+        "x": 6.6,
+        "y": 6.950000000000001,
+        "text": {
+         "en": "Kitchen",
+         "de": "Küche"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "kitchen-area",
+        "x": 6.6,
+        "y": 6.65,
+        "text": {
+         "en": "11.5 m²",
+         "de": "11,5 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "dining-name",
+        "x": 9.9,
+        "y": 6.950000000000001,
+        "text": {
+         "en": "Dining room",
+         "de": "Esszimmer"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "dining-area",
+        "x": 9.9,
+        "y": 6.65,
+        "text": {
+         "en": "9.6 m²",
+         "de": "9,6 m²"
+        },
+        "anchor": "middle"
+       }
+      ]
+     },
+     {
+      "id": "upper-floor-plan",
+      "kind": "floor-plan",
+      "title": {
+       "en": "Upper floor",
+       "de": "Obergeschoss"
+      },
+      "viewpoint": "plan",
+      "facing": "forward",
+      "storey": "upper-floor",
+      "geometry": [
+       {
+        "kind": "text",
+        "id": "landing-name",
+        "x": 4.1,
+        "y": 2.15,
+        "text": {
+         "en": "Landing",
+         "de": "Treppenflur"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "landing-area",
+        "x": 4.1,
+        "y": 1.85,
+        "text": {
+         "en": "13.6 m²",
+         "de": "13,6 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "study-name",
+        "x": 1.05,
+        "y": 2.15,
+        "text": {
+         "en": "Study",
+         "de": "Arbeitszimmer"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "study-area",
+        "x": 1.05,
+        "y": 1.85,
+        "text": {
+         "en": "9.2 m²",
+         "de": "9,2 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "bath-name",
+        "x": 5.8,
+        "y": 5.65,
+        "text": {
+         "en": "Bathroom",
+         "de": "Bad"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "bath-area",
+        "x": 5.8,
+        "y": 5.35,
+        "text": {
+         "en": "6.2 m²",
+         "de": "6,2 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "bedroom-name",
+        "x": 8.1,
+        "y": 2.15,
+        "text": {
+         "en": "Bedroom",
+         "de": "Schlafzimmer"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "bedroom-area",
+        "x": 8.1,
+        "y": 1.85,
+        "text": {
+         "en": "16.8 m²",
+         "de": "16,8 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "dressing-name",
+        "x": 11.100000000000001,
+        "y": 2.15,
+        "text": {
+         "en": "Dressing room",
+         "de": "Ankleide"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "dressing-area",
+        "x": 11.100000000000001,
+        "y": 1.85,
+        "text": {
+         "en": "5.6 m²",
+         "de": "5,6 m²"
+        },
+        "anchor": "middle"
+       }
+      ]
+     }
+    ]
+   },
+   "100": {
+    "status": "authored",
+    "denominator": 100,
+    "drawings": [
+     {
+      "id": "ground-floor-plan",
+      "kind": "floor-plan",
+      "title": {
+       "en": "Ground floor",
+       "de": "Erdgeschoss"
+      },
+      "viewpoint": "plan",
+      "facing": "forward",
+      "storey": "ground-floor",
+      "geometry": [
+       {
+        "kind": "text",
+        "id": "hall-name",
+        "x": 2.3,
+        "y": 2.15,
+        "text": {
+         "en": "Entrance hall",
+         "de": "Eingangshalle"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "hall-area",
+        "x": 2.3,
+        "y": 1.85,
+        "text": {
+         "en": "18.4 m²",
+         "de": "18,4 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "wc-name",
+        "x": 0.8,
+        "y": 5.3500000000000005,
+        "text": {
+         "en": "Guest WC",
+         "de": "Gäste-WC"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "wc-area",
+        "x": 0.8,
+        "y": 5.05,
+        "text": {
+         "en": "3.2 m²",
+         "de": "3,2 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "living-name",
+        "x": 8.6,
+        "y": 2.65,
+        "text": {
+         "en": "Living room",
+         "de": "Wohnzimmer"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "living-area",
+        "x": 8.6,
+        "y": 2.35,
+        "text": {
+         "en": "38.0 m²",
+         "de": "38,0 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "kitchen-name",
+        "x": 6.6,
+        "y": 6.950000000000001,
+        "text": {
+         "en": "Kitchen",
+         "de": "Küche"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "kitchen-area",
+        "x": 6.6,
+        "y": 6.65,
+        "text": {
+         "en": "11.5 m²",
+         "de": "11,5 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "dining-name",
+        "x": 9.9,
+        "y": 6.950000000000001,
+        "text": {
+         "en": "Dining room",
+         "de": "Esszimmer"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "dining-area",
+        "x": 9.9,
+        "y": 6.65,
+        "text": {
+         "en": "9.6 m²",
+         "de": "9,6 m²"
+        },
+        "anchor": "middle"
+       }
+      ]
+     },
+     {
+      "id": "upper-floor-plan",
+      "kind": "floor-plan",
+      "title": {
+       "en": "Upper floor",
+       "de": "Obergeschoss"
+      },
+      "viewpoint": "plan",
+      "facing": "forward",
+      "storey": "upper-floor",
+      "geometry": [
+       {
+        "kind": "text",
+        "id": "landing-name",
+        "x": 4.1,
+        "y": 2.15,
+        "text": {
+         "en": "Landing",
+         "de": "Treppenflur"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "landing-area",
+        "x": 4.1,
+        "y": 1.85,
+        "text": {
+         "en": "13.6 m²",
+         "de": "13,6 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "study-name",
+        "x": 1.05,
+        "y": 2.15,
+        "text": {
+         "en": "Study",
+         "de": "Arbeitszimmer"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "study-area",
+        "x": 1.05,
+        "y": 1.85,
+        "text": {
+         "en": "9.2 m²",
+         "de": "9,2 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "bath-name",
+        "x": 5.8,
+        "y": 5.65,
+        "text": {
+         "en": "Bathroom",
+         "de": "Bad"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "bath-area",
+        "x": 5.8,
+        "y": 5.35,
+        "text": {
+         "en": "6.2 m²",
+         "de": "6,2 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "bedroom-name",
+        "x": 8.1,
+        "y": 2.15,
+        "text": {
+         "en": "Bedroom",
+         "de": "Schlafzimmer"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "bedroom-area",
+        "x": 8.1,
+        "y": 1.85,
+        "text": {
+         "en": "16.8 m²",
+         "de": "16,8 m²"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "dressing-name",
+        "x": 11.100000000000001,
+        "y": 2.15,
+        "text": {
+         "en": "Dressing room",
+         "de": "Ankleide"
+        },
+        "anchor": "middle"
+       },
+       {
+        "kind": "text",
+        "id": "dressing-area",
+        "x": 11.100000000000001,
+        "y": 1.85,
+        "text": {
+         "en": "5.6 m²",
+         "de": "5,6 m²"
+        },
+        "anchor": "middle"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "vectors": [
+  {
+   "name": "the good two-storey house",
+   "patch": [],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "the good house turned by 30 degrees",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building",
+     "value": {
+      "site": {
+       "terrain": "plain",
+       "access": "street",
+       "slopePercent": 0,
+       "terrainSolids": [
+        "ground"
+       ]
+      },
+      "storeys": [
+       {
+        "id": "ground-floor",
+        "title": {
+         "en": "Ground floor",
+         "de": "Erdgeschoss"
+        },
+        "floorLevelM": 0,
+        "heightM": 2.7,
+        "belowGrade": false,
+        "layout": {
+         "rooms": [
+          {
+           "id": "hall",
+           "title": {
+            "en": "Entrance hall",
+            "de": "Eingangshalle"
+           },
+           "use": "entrance",
+           "outline": [
+            [
+             0.0,
+             0.0
+            ],
+            [
+             3.983717,
+             2.3
+            ],
+            [
+             1.983717,
+             5.764102
+            ],
+            [
+             -2.0,
+             3.464102
+            ]
+           ],
+           "areaM2": 18.4
+          },
+          {
+           "id": "wc",
+           "title": {
+            "en": "Guest WC",
+            "de": "Gäste-WC"
+           },
+           "use": "wc",
+           "outline": [
+            [
+             -2.1,
+             3.637307
+            ],
+            [
+             -0.714359,
+             4.437307
+            ],
+            [
+             -1.714359,
+             6.169358
+            ],
+            [
+             -3.1,
+             5.369358
+            ]
+           ],
+           "areaM2": 3.2
+          },
+          {
+           "id": "living",
+           "title": {
+            "en": "Living room",
+            "de": "Wohnzimmer"
+           },
+           "use": "living",
+           "outline": [
+            [
+             4.156922,
+             2.4
+            ],
+            [
+             10.738715,
+             6.2
+            ],
+            [
+             8.238715,
+             10.530127
+            ],
+            [
+             1.656922,
+             6.730127
+            ]
+           ],
+           "areaM2": 38.0
+          },
+          {
+           "id": "kitchen",
+           "title": {
+            "en": "Kitchen",
+            "de": "Küche"
+           },
+           "use": "kitchen",
+           "outline": [
+            [
+             1.556922,
+             6.903332
+            ],
+            [
+             4.674613,
+             8.703332
+            ],
+            [
+             3.074613,
+             11.474613
+            ],
+            [
+             -0.043078,
+             9.674613
+            ]
+           ],
+           "areaM2": 11.52
+          },
+          {
+           "id": "dining",
+           "title": {
+            "en": "Dining room",
+            "de": "Esszimmer"
+           },
+           "use": "dining",
+           "outline": [
+            [
+             4.674613,
+             8.703332
+            ],
+            [
+             7.27269,
+             10.203332
+            ],
+            [
+             5.67269,
+             12.974613
+            ],
+            [
+             3.074613,
+             11.474613
+            ]
+           ],
+           "areaM2": 9.6
+          }
+         ],
+         "openings": [
+          {
+           "id": "front-door",
+           "kind": "door",
+           "between": [
+            "hall",
+            "outside"
+           ],
+           "line": [
+            [
+             0.519615,
+             0.3
+            ],
+            [
+             1.472243,
+             0.85
+            ]
+           ],
+           "headM": 2.2,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "hall"
+           }
+          },
+          {
+           "id": "wc-door",
+           "kind": "door",
+           "between": [
+            "wc",
+            "hall"
+           ],
+           "line": [
+            [
+             -1.840192,
+             3.787307
+            ],
+            [
+             -1.147372,
+             4.187307
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "hall"
+           }
+          },
+          {
+           "id": "living-door",
+           "kind": "door",
+           "between": [
+            "hall",
+            "living"
+           ],
+           "line": [
+            [
+             4.031922,
+             2.616506
+            ],
+            [
+             3.581922,
+             3.395929
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "living"
+           }
+          },
+          {
+           "id": "living-dining",
+           "kind": "passage",
+           "between": [
+            "living",
+            "dining"
+           ],
+           "line": [
+            [
+             4.897818,
+             8.71673
+            ],
+            [
+             7.149485,
+             10.01673
+            ]
+           ],
+           "headM": 2.4,
+           "sillM": 0
+          },
+          {
+           "id": "kitchen-dining",
+           "kind": "passage",
+           "between": [
+            "kitchen",
+            "dining"
+           ],
+           "line": [
+            [
+             4.674613,
+             8.703332
+            ],
+            [
+             3.074613,
+             11.474613
+            ]
+           ],
+           "headM": 2.4,
+           "sillM": 0
+          },
+          {
+           "id": "living-glazing",
+           "kind": "sliding",
+           "between": [
+            "living",
+            "outside"
+           ],
+           "line": [
+            [
+             5.629165,
+             3.25
+            ],
+            [
+             9.093267,
+             5.25
+            ]
+           ],
+           "headM": 2.3,
+           "sillM": 0
+          }
+         ],
+         "fixtures": [
+          {
+           "id": "toilet-ground",
+           "kind": "toilet",
+           "room": "wc",
+           "outline": [
+            [
+             -2.280385,
+             5.149742
+            ],
+            [
+             -1.933975,
+             5.349742
+            ],
+            [
+             -2.233975,
+             5.869358
+            ],
+            [
+             -2.580385,
+             5.669358
+            ]
+           ]
+          },
+          {
+           "id": "basin-ground",
+           "kind": "basin",
+           "room": "wc",
+           "outline": [
+            [
+             -1.304071,
+             4.558717
+            ],
+            [
+             -0.914359,
+             4.783717
+            ],
+            [
+             -1.214359,
+             5.303332
+            ],
+            [
+             -1.604071,
+             5.078332
+            ]
+           ]
+          },
+          {
+           "id": "sofa",
+           "kind": "sofa",
+           "room": "living",
+           "outline": [
+            [
+             3.396152,
+             6.117691
+            ],
+            [
+             5.474613,
+             7.317691
+            ],
+            [
+             5.024613,
+             8.097114
+            ],
+            [
+             2.946152,
+             6.897114
+            ]
+           ]
+          },
+          {
+           "id": "run",
+           "kind": "kitchen-run",
+           "room": "kitchen",
+           "outline": [
+            [
+             0.256922,
+             9.154998
+            ],
+            [
+             3.201408,
+             10.854998
+            ],
+            [
+             2.901408,
+             11.374613
+            ],
+            [
+             -0.043078,
+             9.674613
+            ]
+           ]
+          },
+          {
+           "id": "dining-table",
+           "kind": "table",
+           "room": "dining",
+           "outline": [
+            [
+             4.594229,
+             10.042563
+            ],
+            [
+             6.153074,
+             10.942563
+            ],
+            [
+             5.703074,
+             11.721985
+            ],
+            [
+             4.144229,
+             10.821985
+            ]
+           ]
+          },
+          {
+           "id": "dining-chair",
+           "kind": "chair",
+           "room": "dining",
+           "outline": [
+            [
+             4.917434,
+             9.882755
+            ],
+            [
+             5.350446,
+             10.132755
+            ],
+            [
+             5.100446,
+             10.565768
+            ],
+            [
+             4.667434,
+             10.315768
+            ]
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "id": "upper-floor",
+        "title": {
+         "en": "Upper floor",
+         "de": "Obergeschoss"
+        },
+        "floorLevelM": 3,
+        "heightM": 2.7,
+        "belowGrade": false,
+        "layout": {
+         "rooms": [
+          {
+           "id": "landing",
+           "title": {
+            "en": "Landing",
+            "de": "Treppenflur"
+           },
+           "use": "corridor",
+           "outline": [
+            [
+             2.078461,
+             1.2
+            ],
+            [
+             5.022947,
+             2.9
+            ],
+            [
+             3.022947,
+             6.364102
+            ],
+            [
+             0.078461,
+             4.664102
+            ]
+           ],
+           "areaM2": 13.6
+          },
+          {
+           "id": "study",
+           "title": {
+            "en": "Study",
+            "de": "Arbeitszimmer"
+           },
+           "use": "study",
+           "outline": [
+            [
+             -0.086603,
+             -0.05
+            ],
+            [
+             1.905256,
+             1.1
+            ],
+            [
+             -0.094744,
+             4.564102
+            ],
+            [
+             -2.086603,
+             3.414102
+            ]
+           ],
+           "areaM2": 9.2
+          },
+          {
+           "id": "bath",
+           "title": {
+            "en": "Bathroom",
+            "de": "Bad"
+           },
+           "use": "bathroom",
+           "outline": [
+            [
+             1.883717,
+             5.937307
+            ],
+            [
+             3.962178,
+             7.137307
+            ],
+            [
+             2.662178,
+             9.388973
+            ],
+            [
+             0.583717,
+             8.188973
+            ]
+           ],
+           "areaM2": 6.24
+          },
+          {
+           "id": "bedroom",
+           "title": {
+            "en": "Bedroom",
+            "de": "Schlafzimmer"
+           },
+           "use": "bedroom",
+           "outline": [
+            [
+             5.196152,
+             3.0
+            ],
+            [
+             8.833459,
+             5.1
+            ],
+            [
+             6.833459,
+             8.564102
+            ],
+            [
+             3.196152,
+             6.464102
+            ]
+           ],
+           "areaM2": 16.8
+          },
+          {
+           "id": "dressing",
+           "title": {
+            "en": "Dressing room",
+            "de": "Ankleide"
+           },
+           "use": "dressing",
+           "outline": [
+            [
+             9.006664,
+             5.2
+            ],
+            [
+             10.2191,
+             5.9
+            ],
+            [
+             8.2191,
+             9.364102
+            ],
+            [
+             7.006664,
+             8.664102
+            ]
+           ],
+           "areaM2": 5.6,
+           "ensuiteOf": "bedroom"
+          }
+         ],
+         "openings": [
+          {
+           "id": "study-door",
+           "kind": "door",
+           "between": [
+            "study",
+            "landing"
+           ],
+           "line": [
+            [
+             1.805256,
+             1.273205
+            ],
+            [
+             1.355256,
+             2.052628
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "study"
+           }
+          },
+          {
+           "id": "bedroom-door",
+           "kind": "door",
+           "between": [
+            "landing",
+            "bedroom"
+           ],
+           "line": [
+            [
+             5.096152,
+             3.173205
+            ],
+            [
+             4.646152,
+             3.952628
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "bedroom"
+           }
+          },
+          {
+           "id": "bath-door",
+           "kind": "door",
+           "between": [
+            "landing",
+            "bath"
+           ],
+           "line": [
+            [
+             2.013621,
+             6.012307
+            ],
+            [
+             2.793044,
+             6.462307
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "bath"
+           }
+          },
+          {
+           "id": "dressing-door",
+           "kind": "door",
+           "between": [
+            "bedroom",
+            "dressing"
+           ],
+           "line": [
+            [
+             8.856664,
+             5.459808
+            ],
+            [
+             8.406664,
+             6.23923
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "dressing"
+           }
+          },
+          {
+           "id": "study-window",
+           "kind": "window",
+           "between": [
+            "study",
+            "outside"
+           ],
+           "line": [
+            [
+             0.34641,
+             0.2
+            ],
+            [
+             1.385641,
+             0.8
+            ]
+           ],
+           "headM": 2.2,
+           "sillM": 0.9
+          },
+          {
+           "id": "bedroom-window",
+           "kind": "window",
+           "between": [
+            "bedroom",
+            "outside"
+           ],
+           "line": [
+            [
+             6.062178,
+             3.5
+            ],
+            [
+             8.140639,
+             4.7
+            ]
+           ],
+           "headM": 2.2,
+           "sillM": 0.9
+          }
+         ],
+         "fixtures": [
+          {
+           "id": "toilet-upper",
+           "kind": "toilet",
+           "room": "bath",
+           "outline": [
+            [
+             2.842563,
+             7.876537
+            ],
+            [
+             3.362178,
+             8.176537
+            ],
+            [
+             3.162178,
+             8.522947
+            ],
+            [
+             2.642563,
+             8.222947
+            ]
+           ]
+          },
+          {
+           "id": "basin-upper",
+           "kind": "basin",
+           "room": "bath",
+           "outline": [
+            [
+             3.472466,
+             7.085512
+            ],
+            [
+             3.862178,
+             7.310512
+            ],
+            [
+             3.562178,
+             7.830127
+            ],
+            [
+             3.172466,
+             7.605127
+            ]
+           ]
+          },
+          {
+           "id": "tub",
+           "kind": "bath",
+           "room": "bath",
+           "outline": [
+            [
+             0.983717,
+             7.496152
+            ],
+            [
+             2.542563,
+             8.396152
+            ],
+            [
+             2.142563,
+             9.088973
+            ],
+            [
+             0.583717,
+             8.188973
+            ]
+           ]
+          },
+          {
+           "id": "bed",
+           "kind": "bed",
+           "room": "bedroom",
+           "outline": [
+            [
+             5.495191,
+             5.482051
+            ],
+            [
+             7.054036,
+             6.382051
+            ],
+            [
+             6.054036,
+             8.114102
+            ],
+            [
+             4.495191,
+             7.214102
+            ]
+           ]
+          },
+          {
+           "id": "bedroom-wardrobe",
+           "kind": "wardrobe",
+           "room": "bedroom",
+           "outline": [
+            [
+             4.196152,
+             4.732051
+            ],
+            [
+             4.715768,
+             5.032051
+            ],
+            [
+             3.765768,
+             6.677499
+            ],
+            [
+             3.246152,
+             6.377499
+            ]
+           ]
+          },
+          {
+           "id": "dressing-wardrobe",
+           "kind": "wardrobe",
+           "room": "dressing",
+           "outline": [
+            [
+             8.949485,
+             6.899038
+            ],
+            [
+             9.4691,
+             7.199038
+            ],
+            [
+             8.4691,
+             8.931089
+            ],
+            [
+             7.949485,
+             8.631089
+            ]
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "cantilevers": [],
+      "pipes": [],
+      "features": [],
+      "stairs": [
+       {
+        "id": "stair",
+        "from": {
+         "storey": "ground-floor",
+         "room": "hall"
+        },
+        "to": {
+         "storey": "upper-floor",
+         "room": "landing"
+        },
+        "outline": [
+         [
+          1.378461,
+          2.412436
+         ],
+         [
+          3.283717,
+          3.512436
+         ],
+         [
+          1.983717,
+          5.764102
+         ],
+         [
+          0.078461,
+          4.664102
+         ]
+        ],
+        "widthM": 1.0,
+        "risers": 17,
+        "riseM": 0.176471,
+        "goingM": 0.27,
+        "well": [
+         [
+          1.378461,
+          2.412436
+         ],
+         [
+          3.283717,
+          3.512436
+         ],
+         [
+          1.983717,
+          5.764102
+         ],
+         [
+          0.078461,
+          4.664102
+         ]
+        ]
+       }
+      ],
+      "grossFloorAreaM2": 190
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/representations/50/drawings",
+     "value": [
+      {
+       "id": "ground-floor-plan",
+       "kind": "floor-plan",
+       "title": {
+        "en": "Ground floor",
+        "de": "Erdgeschoss"
+       },
+       "viewpoint": "plan",
+       "facing": "forward",
+       "storey": "ground-floor",
+       "geometry": [
+        {
+         "kind": "text",
+         "id": "hall-name",
+         "x": 0.916858,
+         "y": 3.011955,
+         "text": {
+          "en": "Entrance hall",
+          "de": "Eingangshalle"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "hall-area",
+         "x": 1.066858,
+         "y": 2.752147,
+         "text": {
+          "en": "18.4 m²",
+          "de": "18,4 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "wc-name",
+         "x": -1.98218,
+         "y": 5.033236,
+         "text": {
+          "en": "Guest WC",
+          "de": "Gäste-WC"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "wc-area",
+         "x": -1.83218,
+         "y": 4.773428,
+         "text": {
+          "en": "3.2 m²",
+          "de": "3,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "living-name",
+         "x": 6.122818,
+         "y": 6.594967,
+         "text": {
+          "en": "Living room",
+          "de": "Wohnzimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "living-area",
+         "x": 6.272818,
+         "y": 6.33516,
+         "text": {
+          "en": "38.0 m²",
+          "de": "38,0 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "kitchen-name",
+         "x": 2.240768,
+         "y": 9.318877,
+         "text": {
+          "en": "Kitchen",
+          "de": "Küche"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "kitchen-area",
+         "x": 2.390768,
+         "y": 9.059069,
+         "text": {
+          "en": "11.5 m²",
+          "de": "11,5 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dining-name",
+         "x": 5.098651,
+         "y": 10.968877,
+         "text": {
+          "en": "Dining room",
+          "de": "Esszimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dining-area",
+         "x": 5.248651,
+         "y": 10.709069,
+         "text": {
+          "en": "9.6 m²",
+          "de": "9,6 m²"
+         },
+         "anchor": "middle"
+        }
+       ]
+      },
+      {
+       "id": "upper-floor-plan",
+       "kind": "floor-plan",
+       "title": {
+        "en": "Upper floor",
+        "de": "Obergeschoss"
+       },
+       "viewpoint": "plan",
+       "facing": "forward",
+       "storey": "upper-floor",
+       "geometry": [
+        {
+         "kind": "text",
+         "id": "landing-name",
+         "x": 2.475704,
+         "y": 3.911955,
+         "text": {
+          "en": "Landing",
+          "de": "Treppenflur"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "landing-area",
+         "x": 2.625704,
+         "y": 3.652147,
+         "text": {
+          "en": "13.6 m²",
+          "de": "13,6 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "study-name",
+         "x": -0.165673,
+         "y": 2.386955,
+         "text": {
+          "en": "Study",
+          "de": "Arbeitszimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "study-area",
+         "x": -0.015673,
+         "y": 2.127147,
+         "text": {
+          "en": "9.2 m²",
+          "de": "9,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bath-name",
+         "x": 2.197947,
+         "y": 7.793044,
+         "text": {
+          "en": "Bathroom",
+          "de": "Bad"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bath-area",
+         "x": 2.347947,
+         "y": 7.533236,
+         "text": {
+          "en": "6.2 m²",
+          "de": "6,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bedroom-name",
+         "x": 5.939806,
+         "y": 5.911955,
+         "text": {
+          "en": "Bedroom",
+          "de": "Schlafzimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bedroom-area",
+         "x": 6.089806,
+         "y": 5.652147,
+         "text": {
+          "en": "16.8 m²",
+          "de": "16,8 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dressing-name",
+         "x": 8.537882,
+         "y": 7.411955,
+         "text": {
+          "en": "Dressing room",
+          "de": "Ankleide"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dressing-area",
+         "x": 8.687882,
+         "y": 7.152147,
+         "text": {
+          "en": "5.6 m²",
+          "de": "5,6 m²"
+         },
+         "anchor": "middle"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings",
+     "value": [
+      {
+       "id": "ground-floor-plan",
+       "kind": "floor-plan",
+       "title": {
+        "en": "Ground floor",
+        "de": "Erdgeschoss"
+       },
+       "viewpoint": "plan",
+       "facing": "forward",
+       "storey": "ground-floor",
+       "geometry": [
+        {
+         "kind": "text",
+         "id": "hall-name",
+         "x": 0.916858,
+         "y": 3.011955,
+         "text": {
+          "en": "Entrance hall",
+          "de": "Eingangshalle"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "hall-area",
+         "x": 1.066858,
+         "y": 2.752147,
+         "text": {
+          "en": "18.4 m²",
+          "de": "18,4 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "wc-name",
+         "x": -1.98218,
+         "y": 5.033236,
+         "text": {
+          "en": "Guest WC",
+          "de": "Gäste-WC"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "wc-area",
+         "x": -1.83218,
+         "y": 4.773428,
+         "text": {
+          "en": "3.2 m²",
+          "de": "3,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "living-name",
+         "x": 6.122818,
+         "y": 6.594967,
+         "text": {
+          "en": "Living room",
+          "de": "Wohnzimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "living-area",
+         "x": 6.272818,
+         "y": 6.33516,
+         "text": {
+          "en": "38.0 m²",
+          "de": "38,0 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "kitchen-name",
+         "x": 2.240768,
+         "y": 9.318877,
+         "text": {
+          "en": "Kitchen",
+          "de": "Küche"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "kitchen-area",
+         "x": 2.390768,
+         "y": 9.059069,
+         "text": {
+          "en": "11.5 m²",
+          "de": "11,5 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dining-name",
+         "x": 5.098651,
+         "y": 10.968877,
+         "text": {
+          "en": "Dining room",
+          "de": "Esszimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dining-area",
+         "x": 5.248651,
+         "y": 10.709069,
+         "text": {
+          "en": "9.6 m²",
+          "de": "9,6 m²"
+         },
+         "anchor": "middle"
+        }
+       ]
+      },
+      {
+       "id": "upper-floor-plan",
+       "kind": "floor-plan",
+       "title": {
+        "en": "Upper floor",
+        "de": "Obergeschoss"
+       },
+       "viewpoint": "plan",
+       "facing": "forward",
+       "storey": "upper-floor",
+       "geometry": [
+        {
+         "kind": "text",
+         "id": "landing-name",
+         "x": 2.475704,
+         "y": 3.911955,
+         "text": {
+          "en": "Landing",
+          "de": "Treppenflur"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "landing-area",
+         "x": 2.625704,
+         "y": 3.652147,
+         "text": {
+          "en": "13.6 m²",
+          "de": "13,6 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "study-name",
+         "x": -0.165673,
+         "y": 2.386955,
+         "text": {
+          "en": "Study",
+          "de": "Arbeitszimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "study-area",
+         "x": -0.015673,
+         "y": 2.127147,
+         "text": {
+          "en": "9.2 m²",
+          "de": "9,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bath-name",
+         "x": 2.197947,
+         "y": 7.793044,
+         "text": {
+          "en": "Bathroom",
+          "de": "Bad"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bath-area",
+         "x": 2.347947,
+         "y": 7.533236,
+         "text": {
+          "en": "6.2 m²",
+          "de": "6,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bedroom-name",
+         "x": 5.939806,
+         "y": 5.911955,
+         "text": {
+          "en": "Bedroom",
+          "de": "Schlafzimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bedroom-area",
+         "x": 6.089806,
+         "y": 5.652147,
+         "text": {
+          "en": "16.8 m²",
+          "de": "16,8 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dressing-name",
+         "x": 8.537882,
+         "y": 7.411955,
+         "text": {
+          "en": "Dressing room",
+          "de": "Ankleide"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dressing-area",
+         "x": 8.687882,
+         "y": 7.152147,
+         "text": {
+          "en": "5.6 m²",
+          "de": "5,6 m²"
+         },
+         "anchor": "middle"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "the good house turned by 137 degrees",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building",
+     "value": {
+      "site": {
+       "terrain": "plain",
+       "access": "street",
+       "slopePercent": 0,
+       "terrainSolids": [
+        "ground"
+       ]
+      },
+      "storeys": [
+       {
+        "id": "ground-floor",
+        "title": {
+         "en": "Ground floor",
+         "de": "Erdgeschoss"
+        },
+        "floorLevelM": 0,
+        "heightM": 2.7,
+        "belowGrade": false,
+        "layout": {
+         "rooms": [
+          {
+           "id": "hall",
+           "title": {
+            "en": "Entrance hall",
+            "de": "Eingangshalle"
+           },
+           "use": "entrance",
+           "outline": [
+            [
+             -0.0,
+             0.0
+            ],
+            [
+             -3.364227,
+             3.137192
+            ],
+            [
+             -6.09222,
+             0.211778
+            ],
+            [
+             -2.727993,
+             -2.925415
+            ]
+           ],
+           "areaM2": 18.4
+          },
+          {
+           "id": "wc",
+           "title": {
+            "en": "Guest WC",
+            "de": "Gäste-WC"
+           },
+           "use": "wc",
+           "outline": [
+            [
+             -2.864393,
+             -3.071686
+            ],
+            [
+             -4.034559,
+             -1.980488
+            ],
+            [
+             -5.398556,
+             -3.443196
+            ],
+            [
+             -4.22839,
+             -4.534393
+            ]
+           ],
+           "areaM2": 3.2
+          },
+          {
+           "id": "living",
+           "title": {
+            "en": "Living room",
+            "de": "Wohnzimmer"
+           },
+           "use": "living",
+           "outline": [
+            [
+             -3.510498,
+             3.273592
+            ],
+            [
+             -9.068786,
+             8.45678
+            ],
+            [
+             -12.478778,
+             4.800011
+            ],
+            [
+             -6.92049,
+             -0.383176
+            ]
+           ],
+           "areaM2": 38.0
+          },
+          {
+           "id": "kitchen",
+           "title": {
+            "en": "Kitchen",
+            "de": "Küche"
+           },
+           "use": "kitchen",
+           "outline": [
+            [
+             -7.056889,
+             -0.529447
+            ],
+            [
+             -9.689763,
+             1.925747
+            ],
+            [
+             -11.872157,
+             -0.414585
+            ],
+            [
+             -9.239284,
+             -2.869779
+            ]
+           ],
+           "areaM2": 11.52
+          },
+          {
+           "id": "dining",
+           "title": {
+            "en": "Dining room",
+            "de": "Esszimmer"
+           },
+           "use": "dining",
+           "outline": [
+            [
+             -9.689763,
+             1.925747
+            ],
+            [
+             -11.883824,
+             3.971742
+            ],
+            [
+             -14.066218,
+             1.63141
+            ],
+            [
+             -11.872157,
+             -0.414585
+            ]
+           ],
+           "areaM2": 9.6
+          }
+         ],
+         "openings": [
+          {
+           "id": "front-door",
+           "kind": "door",
+           "between": [
+            "hall",
+            "outside"
+           ],
+           "line": [
+            [
+             -0.438812,
+             0.409199
+            ],
+            [
+             -1.243301,
+             1.159397
+            ]
+           ],
+           "headM": 2.2,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "hall"
+           }
+          },
+          {
+           "id": "wc-door",
+           "kind": "door",
+           "between": [
+            "wc",
+            "hall"
+           ],
+           "line": [
+            [
+             -3.083799,
+             -2.867086
+            ],
+            [
+             -3.668882,
+             -2.321487
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "hall"
+           }
+          },
+          {
+           "id": "living-door",
+           "kind": "door",
+           "between": [
+            "hall",
+            "living"
+           ],
+           "line": [
+            [
+             -3.680997,
+             3.090754
+            ],
+            [
+             -4.294796,
+             2.432535
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "living"
+           }
+          },
+          {
+           "id": "living-dining",
+           "kind": "passage",
+           "between": [
+            "living",
+            "dining"
+           ],
+           "line": [
+            [
+             -9.767833,
+             2.135282
+            ],
+            [
+             -11.669353,
+             3.908478
+            ]
+           ],
+           "headM": 2.4,
+           "sillM": 0
+          },
+          {
+           "id": "kitchen-dining",
+           "kind": "passage",
+           "between": [
+            "kitchen",
+            "dining"
+           ],
+           "line": [
+            [
+             -9.689763,
+             1.925747
+            ],
+            [
+             -11.872157,
+             -0.414585
+            ]
+           ],
+           "headM": 2.4,
+           "sillM": 0
+          },
+          {
+           "id": "living-glazing",
+           "kind": "sliding",
+           "between": [
+            "living",
+            "outside"
+           ],
+           "line": [
+            [
+             -4.753799,
+             4.432989
+            ],
+            [
+             -7.679214,
+             7.160983
+            ]
+           ],
+           "headM": 2.3,
+           "sillM": 0
+          }
+         ],
+         "fixtures": [
+          {
+           "id": "toilet-ground",
+           "kind": "toilet",
+           "room": "wc",
+           "outline": [
+            [
+             -4.258003,
+             -3.686382
+            ],
+            [
+             -4.550545,
+             -3.413582
+            ],
+            [
+             -4.959744,
+             -3.852395
+            ],
+            [
+             -4.667202,
+             -4.125194
+            ]
+           ]
+          },
+          {
+           "id": "basin-ground",
+           "kind": "basin",
+           "room": "wc",
+           "outline": [
+            [
+             -3.978249,
+             -2.579929
+            ],
+            [
+             -4.307358,
+             -2.27303
+            ],
+            [
+             -4.716557,
+             -2.711842
+            ],
+            [
+             -4.387448,
+             -3.018741
+            ]
+           ]
+          },
+          {
+           "id": "sofa",
+           "kind": "sofa",
+           "room": "living",
+           "outline": [
+            [
+             -6.843316,
+             1.459117
+            ],
+            [
+             -8.598565,
+             3.095913
+            ],
+            [
+             -9.212364,
+             2.437695
+            ],
+            [
+             -7.457115,
+             0.800899
+            ]
+           ]
+          },
+          {
+           "id": "run",
+           "kind": "kitchen-run",
+           "room": "kitchen",
+           "outline": [
+            [
+             -8.830085,
+             -2.430967
+            ],
+            [
+             -11.316688,
+             -0.112172
+            ],
+            [
+             -11.725887,
+             -0.550985
+            ],
+            [
+             -9.239284,
+             -2.869779
+            ]
+           ]
+          },
+          {
+           "id": "dining-table",
+           "kind": "table",
+           "room": "dining",
+           "outline": [
+            [
+             -10.946973,
+             1.457322
+            ],
+            [
+             -12.263409,
+             2.684919
+            ],
+            [
+             -12.877208,
+             2.0267
+            ],
+            [
+             -11.560771,
+             0.799103
+            ]
+           ]
+          },
+          {
+           "id": "dining-chair",
+           "kind": "chair",
+           "room": "dining",
+           "outline": [
+            [
+             -10.888644,
+             1.813127
+            ],
+            [
+             -11.254321,
+             2.154127
+            ],
+            [
+             -11.59532,
+             1.78845
+            ],
+            [
+             -11.229643,
+             1.44745
+            ]
+           ]
+          }
+         ]
+        }
+       },
+       {
+        "id": "upper-floor",
+        "title": {
+         "en": "Upper floor",
+         "de": "Obergeschoss"
+        },
+        "floorLevelM": 3,
+        "heightM": 2.7,
+        "belowGrade": false,
+        "layout": {
+         "rooms": [
+          {
+           "id": "landing",
+           "title": {
+            "en": "Landing",
+            "de": "Treppenflur"
+           },
+           "use": "corridor",
+           "outline": [
+            [
+             -1.755249,
+             1.636796
+            ],
+            [
+             -4.241851,
+             3.95559
+            ],
+            [
+             -6.969845,
+             1.030176
+            ],
+            [
+             -4.483242,
+             -1.288619
+            ]
+           ],
+           "areaM2": 13.6
+          },
+          {
+           "id": "study",
+           "title": {
+            "en": "Study",
+            "de": "Arbeitszimmer"
+           },
+           "use": "study",
+           "outline": [
+            [
+             0.073135,
+             -0.0682
+            ],
+            [
+             -1.608978,
+             1.500396
+            ],
+            [
+             -4.336972,
+             -1.425018
+            ],
+            [
+             -2.654858,
+             -2.993615
+            ]
+           ],
+           "areaM2": 9.2
+          },
+          {
+           "id": "bath",
+           "title": {
+            "en": "Bathroom",
+            "de": "Bad"
+           },
+           "use": "bathroom",
+           "outline": [
+            [
+             -6.22862,
+             0.065507
+            ],
+            [
+             -7.983869,
+             1.702303
+            ],
+            [
+             -9.757065,
+             -0.199217
+            ],
+            [
+             -8.001816,
+             -1.836013
+            ]
+           ],
+           "areaM2": 6.24
+          },
+          {
+           "id": "bedroom",
+           "title": {
+            "en": "Bedroom",
+            "de": "Schlafzimmer"
+           },
+           "use": "bedroom",
+           "outline": [
+            [
+             -4.388122,
+             4.09199
+            ],
+            [
+             -7.459808,
+             6.956383
+            ],
+            [
+             -10.187801,
+             4.030968
+            ],
+            [
+             -7.116116,
+             1.166575
+            ]
+           ],
+           "areaM2": 16.8
+          },
+          {
+           "id": "dressing",
+           "title": {
+            "en": "Dressing room",
+            "de": "Ankleide"
+           },
+           "use": "dressing",
+           "outline": [
+            [
+             -7.606078,
+             7.092783
+            ],
+            [
+             -8.629974,
+             8.047581
+            ],
+            [
+             -11.357967,
+             5.122166
+            ],
+            [
+             -10.334072,
+             4.167368
+            ]
+           ],
+           "areaM2": 5.6,
+           "ensuiteOf": "bedroom"
+          }
+         ],
+         "openings": [
+          {
+           "id": "study-door",
+           "kind": "door",
+           "between": [
+            "study",
+            "landing"
+           ],
+           "line": [
+            [
+             -1.745378,
+             1.354126
+            ],
+            [
+             -2.359176,
+             0.695907
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "study"
+           }
+          },
+          {
+           "id": "bedroom-door",
+           "kind": "door",
+           "between": [
+            "landing",
+            "bedroom"
+           ],
+           "line": [
+            [
+             -4.524522,
+             3.945719
+            ],
+            [
+             -5.13832,
+             3.287501
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "bedroom"
+           }
+          },
+          {
+           "id": "bath-door",
+           "kind": "door",
+           "between": [
+            "landing",
+            "bath"
+           ],
+           "line": [
+            [
+             -6.338323,
+             0.167807
+            ],
+            [
+             -6.996542,
+             0.781605
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "bath"
+           }
+          },
+          {
+           "id": "dressing-door",
+           "kind": "door",
+           "between": [
+            "bedroom",
+            "dressing"
+           ],
+           "line": [
+            [
+             -7.810678,
+             6.873377
+            ],
+            [
+             -8.424477,
+             6.215159
+            ]
+           ],
+           "headM": 2.1,
+           "sillM": 0,
+           "swing": {
+            "hinge": "start",
+            "into": "dressing"
+           }
+          },
+          {
+           "id": "study-window",
+           "kind": "window",
+           "between": [
+            "study",
+            "outside"
+           ],
+           "line": [
+            [
+             -0.292541,
+             0.272799
+            ],
+            [
+             -1.170166,
+             1.091197
+            ]
+           ],
+           "headM": 2.2,
+           "sillM": 0.9
+          },
+          {
+           "id": "bedroom-window",
+           "kind": "window",
+           "between": [
+            "bedroom",
+            "outside"
+           ],
+           "line": [
+            [
+             -5.119476,
+             4.773989
+            ],
+            [
+             -6.874725,
+             6.410785
+            ]
+           ],
+           "headM": 2.2,
+           "sillM": 0.9
+          }
+         ],
+         "fixtures": [
+          {
+           "id": "toilet-upper",
+           "kind": "toilet",
+           "room": "bath",
+           "outline": [
+            [
+             -8.363455,
+             0.41548
+            ],
+            [
+             -8.802267,
+             0.824679
+            ],
+            [
+             -9.075066,
+             0.532137
+            ],
+            [
+             -8.636254,
+             0.122938
+            ]
+           ]
+          },
+          {
+           "id": "basin-upper",
+           "kind": "basin",
+           "room": "bath",
+           "outline": [
+            [
+             -7.79116,
+             1.249133
+            ],
+            [
+             -8.120269,
+             1.556032
+            ],
+            [
+             -8.529468,
+             1.11722
+            ],
+            [
+             -8.200359,
+             0.810321
+            ]
+           ]
+          },
+          {
+           "id": "tub",
+           "kind": "bath",
+           "room": "bath",
+           "outline": [
+            [
+             -7.456217,
+             -1.25093
+            ],
+            [
+             -8.772654,
+             -0.023333
+            ],
+            [
+             -9.318253,
+             -0.608416
+            ],
+            [
+             -8.001816,
+             -1.836013
+            ]
+           ]
+          },
+          {
+           "id": "bed",
+           "kind": "bed",
+           "room": "bedroom",
+           "outline": [
+            [
+             -6.849149,
+             3.65228
+            ],
+            [
+             -8.165586,
+             4.879877
+            ],
+            [
+             -9.529583,
+             3.41717
+            ],
+            [
+             -8.213146,
+             2.189573
+            ]
+           ]
+          },
+          {
+           "id": "bedroom-wardrobe",
+           "kind": "wardrobe",
+           "room": "bedroom",
+           "outline": [
+            [
+             -5.752119,
+             2.629283
+            ],
+            [
+             -6.190931,
+             3.038482
+            ],
+            [
+             -7.486728,
+             1.64891
+            ],
+            [
+             -7.047916,
+             1.239711
+            ]
+           ]
+          },
+          {
+           "id": "dressing-wardrobe",
+           "kind": "wardrobe",
+           "room": "dressing",
+           "outline": [
+            [
+             -9.214159,
+             6.541351
+            ],
+            [
+             -9.652971,
+             6.95055
+            ],
+            [
+             -11.016968,
+             5.487843
+            ],
+            [
+             -10.578156,
+             5.078644
+            ]
+           ]
+          }
+         ]
+        }
+       }
+      ],
+      "cantilevers": [],
+      "pipes": [],
+      "features": [],
+      "stairs": [
+       {
+        "id": "stair",
+        "from": {
+         "storey": "ground-floor",
+         "room": "hall"
+        },
+        "to": {
+         "storey": "upper-floor",
+         "room": "landing"
+        },
+        "outline": [
+         [
+          -2.710047,
+          0.612901
+         ],
+         [
+          -4.319025,
+          2.113297
+         ],
+         [
+          -6.09222,
+          0.211778
+         ],
+         [
+          -4.483242,
+          -1.288619
+         ]
+        ],
+        "widthM": 1.0,
+        "risers": 17,
+        "riseM": 0.176471,
+        "goingM": 0.27,
+        "well": [
+         [
+          -2.710047,
+          0.612901
+         ],
+         [
+          -4.319025,
+          2.113297
+         ],
+         [
+          -6.09222,
+          0.211778
+         ],
+         [
+          -4.483242,
+          -1.288619
+         ]
+        ]
+       }
+      ],
+      "grossFloorAreaM2": 190
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/representations/50/drawings",
+     "value": [
+      {
+       "id": "ground-floor-plan",
+       "kind": "floor-plan",
+       "title": {
+        "en": "Ground floor",
+        "de": "Erdgeschoss"
+       },
+       "viewpoint": "plan",
+       "facing": "forward",
+       "storey": "ground-floor",
+       "geometry": [
+        {
+         "kind": "text",
+         "id": "hall-name",
+         "x": -3.14841,
+         "y": -0.003814,
+         "text": {
+          "en": "Entrance hall",
+          "de": "Eingangshalle"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "hall-area",
+         "x": -2.94381,
+         "y": 0.215592,
+         "text": {
+          "en": "18.4 m²",
+          "de": "18,4 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "wc-name",
+         "x": -4.233774,
+         "y": -3.367144,
+         "text": {
+          "en": "Guest WC",
+          "de": "Gäste-WC"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "wc-area",
+         "x": -4.029175,
+         "y": -3.147738,
+         "text": {
+          "en": "3.2 m²",
+          "de": "3,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "living-name",
+         "x": -8.096937,
+         "y": 3.927099,
+         "text": {
+          "en": "Living room",
+          "de": "Wohnzimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "living-area",
+         "x": -7.892338,
+         "y": 4.146505,
+         "text": {
+          "en": "38.0 m²",
+          "de": "38,0 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "kitchen-name",
+         "x": -9.566823,
+         "y": -0.581719,
+         "text": {
+          "en": "Kitchen",
+          "de": "Küche"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "kitchen-area",
+         "x": -9.362224,
+         "y": -0.362313,
+         "text": {
+          "en": "11.5 m²",
+          "de": "11,5 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dining-name",
+         "x": -11.98029,
+         "y": 1.668876,
+         "text": {
+          "en": "Dining room",
+          "de": "Esszimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dining-area",
+         "x": -11.775691,
+         "y": 1.888282,
+         "text": {
+          "en": "9.6 m²",
+          "de": "9,6 m²"
+         },
+         "anchor": "middle"
+        }
+       ]
+      },
+      {
+       "id": "upper-floor-plan",
+       "kind": "floor-plan",
+       "title": {
+        "en": "Upper floor",
+        "de": "Obergeschoss"
+       },
+       "viewpoint": "plan",
+       "facing": "forward",
+       "storey": "upper-floor",
+       "geometry": [
+        {
+         "kind": "text",
+         "id": "landing-name",
+         "x": -4.464847,
+         "y": 1.223783,
+         "text": {
+          "en": "Landing",
+          "de": "Treppenflur"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "landing-area",
+         "x": -4.260247,
+         "y": 1.443189,
+         "text": {
+          "en": "13.6 m²",
+          "de": "13,6 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "study-name",
+         "x": -2.234218,
+         "y": -0.856312,
+         "text": {
+          "en": "Study",
+          "de": "Arbeitszimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "study-area",
+         "x": -2.029618,
+         "y": -0.636906,
+         "text": {
+          "en": "9.2 m²",
+          "de": "9,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bath-name",
+         "x": -8.095142,
+         "y": -0.176558,
+         "text": {
+          "en": "Bathroom",
+          "de": "Bad"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bath-area",
+         "x": -7.890543,
+         "y": 0.042848,
+         "text": {
+          "en": "6.2 m²",
+          "de": "6,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bedroom-name",
+         "x": -7.390261,
+         "y": 3.951776,
+         "text": {
+          "en": "Bedroom",
+          "de": "Schlafzimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bedroom-area",
+         "x": -7.185662,
+         "y": 4.171182,
+         "text": {
+          "en": "16.8 m²",
+          "de": "16,8 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dressing-name",
+         "x": -9.584323,
+         "y": 5.997771,
+         "text": {
+          "en": "Dressing room",
+          "de": "Ankleide"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dressing-area",
+         "x": -9.379723,
+         "y": 6.217177,
+         "text": {
+          "en": "5.6 m²",
+          "de": "5,6 m²"
+         },
+         "anchor": "middle"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings",
+     "value": [
+      {
+       "id": "ground-floor-plan",
+       "kind": "floor-plan",
+       "title": {
+        "en": "Ground floor",
+        "de": "Erdgeschoss"
+       },
+       "viewpoint": "plan",
+       "facing": "forward",
+       "storey": "ground-floor",
+       "geometry": [
+        {
+         "kind": "text",
+         "id": "hall-name",
+         "x": -3.14841,
+         "y": -0.003814,
+         "text": {
+          "en": "Entrance hall",
+          "de": "Eingangshalle"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "hall-area",
+         "x": -2.94381,
+         "y": 0.215592,
+         "text": {
+          "en": "18.4 m²",
+          "de": "18,4 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "wc-name",
+         "x": -4.233774,
+         "y": -3.367144,
+         "text": {
+          "en": "Guest WC",
+          "de": "Gäste-WC"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "wc-area",
+         "x": -4.029175,
+         "y": -3.147738,
+         "text": {
+          "en": "3.2 m²",
+          "de": "3,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "living-name",
+         "x": -8.096937,
+         "y": 3.927099,
+         "text": {
+          "en": "Living room",
+          "de": "Wohnzimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "living-area",
+         "x": -7.892338,
+         "y": 4.146505,
+         "text": {
+          "en": "38.0 m²",
+          "de": "38,0 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "kitchen-name",
+         "x": -9.566823,
+         "y": -0.581719,
+         "text": {
+          "en": "Kitchen",
+          "de": "Küche"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "kitchen-area",
+         "x": -9.362224,
+         "y": -0.362313,
+         "text": {
+          "en": "11.5 m²",
+          "de": "11,5 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dining-name",
+         "x": -11.98029,
+         "y": 1.668876,
+         "text": {
+          "en": "Dining room",
+          "de": "Esszimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dining-area",
+         "x": -11.775691,
+         "y": 1.888282,
+         "text": {
+          "en": "9.6 m²",
+          "de": "9,6 m²"
+         },
+         "anchor": "middle"
+        }
+       ]
+      },
+      {
+       "id": "upper-floor-plan",
+       "kind": "floor-plan",
+       "title": {
+        "en": "Upper floor",
+        "de": "Obergeschoss"
+       },
+       "viewpoint": "plan",
+       "facing": "forward",
+       "storey": "upper-floor",
+       "geometry": [
+        {
+         "kind": "text",
+         "id": "landing-name",
+         "x": -4.464847,
+         "y": 1.223783,
+         "text": {
+          "en": "Landing",
+          "de": "Treppenflur"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "landing-area",
+         "x": -4.260247,
+         "y": 1.443189,
+         "text": {
+          "en": "13.6 m²",
+          "de": "13,6 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "study-name",
+         "x": -2.234218,
+         "y": -0.856312,
+         "text": {
+          "en": "Study",
+          "de": "Arbeitszimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "study-area",
+         "x": -2.029618,
+         "y": -0.636906,
+         "text": {
+          "en": "9.2 m²",
+          "de": "9,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bath-name",
+         "x": -8.095142,
+         "y": -0.176558,
+         "text": {
+          "en": "Bathroom",
+          "de": "Bad"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bath-area",
+         "x": -7.890543,
+         "y": 0.042848,
+         "text": {
+          "en": "6.2 m²",
+          "de": "6,2 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bedroom-name",
+         "x": -7.390261,
+         "y": 3.951776,
+         "text": {
+          "en": "Bedroom",
+          "de": "Schlafzimmer"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "bedroom-area",
+         "x": -7.185662,
+         "y": 4.171182,
+         "text": {
+          "en": "16.8 m²",
+          "de": "16,8 m²"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dressing-name",
+         "x": -9.584323,
+         "y": 5.997771,
+         "text": {
+          "en": "Dressing room",
+          "de": "Ankleide"
+         },
+         "anchor": "middle"
+        },
+        {
+         "kind": "text",
+         "id": "dressing-area",
+         "x": -9.379723,
+         "y": 6.217177,
+         "text": {
+          "en": "5.6 m²",
+          "de": "5,6 m²"
+         },
+         "anchor": "middle"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "door lines in the middle of their walls",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/0/layout/openings/id=wc-door/line",
+     "value": [
+      [
+       0.3,
+       4.1
+      ],
+      [
+       1.1,
+       4.1
+      ]
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/building/storeys/0/layout/openings/id=living-door/line",
+     "value": [
+      [
+       4.7,
+       0.25
+      ],
+      [
+       4.7,
+       1.15
+      ]
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=bath-door/line",
+     "value": [
+      [
+       4.75,
+       4.1
+      ],
+      [
+       5.65,
+       4.1
+      ]
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=dressing-door/line",
+     "value": [
+      [
+       10.3,
+       0.3
+      ],
+      [
+       10.3,
+       1.2
+      ]
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": []
+  },
+  {
+   "name": "no stair joins the storeys",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/stairs",
+     "value": []
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-layout-required",
+    "house-room-unreachable",
+    "house-bathroom-access"
+   ]
+  },
+  {
+   "name": "an opening names an unknown room",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/building/storeys/1/layout/openings/-",
+     "value": {
+      "id": "ghost",
+      "kind": "window",
+      "between": [
+       "attic",
+       "outside"
+      ],
+      "line": [
+       [
+        3,
+        0
+       ],
+       [
+        4,
+        0
+       ]
+      ],
+      "headM": 2.2,
+      "sillM": 0.9
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-layout-reference"
+   ]
+  },
+  {
+   "name": "a stated area beside its outline",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/0/layout/rooms/id=kitchen/areaM2",
+     "value": 11.6
+    },
+    {
+     "op": "replace",
+     "path": "/representations/50/drawings/id=ground-floor-plan/geometry/id=kitchen-area/text",
+     "value": {
+      "en": "11.6 m²",
+      "de": "11,6 m²"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings/id=ground-floor-plan/geometry/id=kitchen-area/text",
+     "value": {
+      "en": "11.6 m²",
+      "de": "11,6 m²"
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-room-area"
+   ]
+  },
+  {
+   "name": "the wc reaches into the hall",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/0/layout/rooms/id=wc",
+     "value": {
+      "id": "wc",
+      "title": {
+       "en": "Guest WC",
+       "de": "Gäste-WC"
+      },
+      "use": "wc",
+      "outline": [
+       [
+        0,
+        3.8
+       ],
+       [
+        1.6,
+        3.8
+       ],
+       [
+        1.6,
+        6.2
+       ],
+       [
+        0,
+        6.2
+       ]
+      ],
+      "areaM2": 3.84
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/representations/50/drawings/id=ground-floor-plan/geometry/id=wc-area/text",
+     "value": {
+      "en": "3.8 m²",
+      "de": "3,8 m²"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings/id=ground-floor-plan/geometry/id=wc-area/text",
+     "value": {
+      "en": "3.8 m²",
+      "de": "3,8 m²"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/building/storeys/0/layout/openings/id=wc-door/line",
+     "value": [
+      [
+       0.3,
+       3.9
+      ],
+      [
+       1.1,
+       3.9
+      ]
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-room-overlap"
+   ]
+  },
+  {
+   "name": "a study narrower than 2.3 m",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/rooms/id=study",
+     "value": {
+      "id": "study",
+      "title": {
+       "en": "Study",
+       "de": "Arbeitszimmer"
+      },
+      "use": "study",
+      "outline": [
+       [
+        0.1,
+        0
+       ],
+       [
+        2.2,
+        0
+       ],
+       [
+        2.2,
+        4
+       ],
+       [
+        0.1,
+        4
+       ]
+      ],
+      "areaM2": 8.4
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/representations/50/drawings/id=upper-floor-plan/geometry/id=study-area/text",
+     "value": {
+      "en": "8.4 m²",
+      "de": "8,4 m²"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings/id=upper-floor-plan/geometry/id=study-area/text",
+     "value": {
+      "en": "8.4 m²",
+      "de": "8,4 m²"
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-room-size"
+   ]
+  },
+  {
+   "name": "a study without a door",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/building/storeys/1/layout/openings/id=study-door"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-room-unreachable"
+   ]
+  },
+  {
+   "name": "a dressing room behind the bedroom that is no ensuite",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/building/storeys/1/layout/rooms/id=dressing/ensuiteOf"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-room-through"
+   ]
+  },
+  {
+   "name": "the only bathroom belongs to the bedroom",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/building/storeys/1/layout/rooms/id=bath/ensuiteOf",
+     "value": "bedroom"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-bathroom-access"
+   ]
+  },
+  {
+   "name": "a study with a slit of a window",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=study-window/line",
+     "value": [
+      [
+       0.4,
+       0
+      ],
+      [
+       0.9,
+       0
+      ]
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-room-daylight"
+   ]
+  },
+  {
+   "name": "a window a metre outside the wall",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=study-window/line",
+     "value": [
+      [
+       0.4,
+       -1
+      ],
+      [
+       1.6,
+       -1
+      ]
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-opening-position"
+   ]
+  },
+  {
+   "name": "a window that states its own height as its head",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=study-window/sillM",
+     "value": 1.4
+    },
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=study-window/headM",
+     "value": 0.4
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-opening-height",
+    "house-room-daylight"
+   ]
+  },
+  {
+   "name": "a window 0.15 m high",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/building/storeys/1/layout/openings/-",
+     "value": {
+      "id": "slot",
+      "kind": "window",
+      "between": [
+       "study",
+       "outside"
+      ],
+      "line": [
+       [
+        0.4,
+        0
+       ],
+       [
+        1.6,
+        0
+       ]
+      ],
+      "headM": 1.55,
+      "sillM": 1.4
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-opening-height"
+   ]
+  },
+  {
+   "name": "a window that reaches above the storey",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=study-window/headM",
+     "value": 2.9
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-opening-height"
+   ]
+  },
+  {
+   "name": "a door 1.9 m high",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=study-door/headM",
+     "value": 1.9
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-opening-height"
+   ]
+  },
+  {
+   "name": "a sliding door with a sill",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/0/layout/openings/id=living-glazing/sillM",
+     "value": 0.4
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-opening-height"
+   ]
+  },
+  {
+   "name": "a door of 0.7 m",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/openings/id=study-door/line",
+     "value": [
+      [
+       2.2,
+       0.2
+      ],
+      [
+       2.2,
+       0.9
+      ]
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-door-width"
+   ]
+  },
+  {
+   "name": "a sofa in the swing of the living room door",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/0/layout/fixtures/id=sofa/outline",
+     "value": [
+      [
+       5,
+       0.2
+      ],
+      [
+       5.9,
+       0.2
+      ],
+      [
+       5.9,
+       2.6
+      ],
+      [
+       5,
+       2.6
+      ]
+     ]
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-door-swing"
+   ]
+  },
+  {
+   "name": "a wc without a toilet",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/building/storeys/0/layout/fixtures/id=toilet-ground"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-fixture-room"
+   ]
+  },
+  {
+   "name": "a shelf in front of the toilet",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/building/storeys/0/layout/fixtures/-",
+     "value": {
+      "id": "shelf",
+      "kind": "shelf",
+      "room": "wc",
+      "outline": [
+       [
+        0.6,
+        5.1
+       ],
+       [
+        1.0,
+        5.1
+       ],
+       [
+        1.0,
+        5.4
+       ],
+       [
+        0.6,
+        5.4
+       ]
+      ]
+     }
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-fixture-clearance"
+   ]
+  },
+  {
+   "name": "a stair with a going of 0.2 m",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/stairs/id=stair/goingM",
+     "value": 0.2
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-stair"
+   ]
+  },
+  {
+   "name": "a second gallery in place of the study",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/rooms/id=study/use",
+     "value": "gallery"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-circulation-share"
+   ]
+  },
+  {
+   "name": "a floor plan without an area text",
+   "patch": [
+    {
+     "op": "remove",
+     "path": "/representations/50/drawings/id=upper-floor-plan/geometry/id=bath-area"
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-layout-drawing"
+   ]
+  },
+  {
+   "name": "a room title printed outside its room",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/representations/100/drawings/id=upper-floor-plan/geometry/id=bath-name/x",
+     "value": 20
+    }
+   ],
+   "schemaValid": true,
+   "expectCodes": [
+    "house-layout-drawing"
+   ]
+  },
+  {
+   "name": "an unknown room use",
+   "patch": [
+    {
+     "op": "replace",
+     "path": "/building/storeys/1/layout/rooms/id=study/use",
+     "value": "cinema"
+    }
+   ],
+   "schemaValid": false,
+   "expectCodes": []
+  },
+  {
+   "name": "an unknown member of a layout",
+   "patch": [
+    {
+     "op": "add",
+     "path": "/building/storeys/1/layout/walls",
+     "value": []
+    }
+   ],
+   "schemaValid": false,
+   "expectCodes": []
+  }
+ ]
+}

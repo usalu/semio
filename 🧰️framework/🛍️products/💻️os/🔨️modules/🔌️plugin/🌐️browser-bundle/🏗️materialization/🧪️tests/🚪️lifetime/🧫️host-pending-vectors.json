@@ -1,0 +1,7 @@
+[
+  {
+    "id": "cancel-before-admission",
+    "postActivation": false,
+    "returnAdmission": true
+  }
+]

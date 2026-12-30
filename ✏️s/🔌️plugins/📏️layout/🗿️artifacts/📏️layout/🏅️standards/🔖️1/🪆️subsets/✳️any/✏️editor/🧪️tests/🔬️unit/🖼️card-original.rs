@@ -27,7 +27,7 @@ fn serve(original: Option<&[u8]>, hash: [u8; 32], opened: &mut usize) {
             _ => continue,
         };
         let mut reply = Some(Ok(receipt.encode().expect("bounded receipt")));
-        assert!(REGISTRY.with(|registry| registry.resolve_document_original(request, &mut reply)), "the request is pending");
+        assert!(REGISTRY.with(|registry| registry.resolve_document_original(request, &mut reply).is_ok()), "the request is pending");
         REGISTRY.with(|registry| registry.release_document_original(request));
     }
 }

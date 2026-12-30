@@ -19,12 +19,32 @@ fn paid_root_selection_matches_neutral_corpus_with_bounded_tie_comparisons() {
             let (_, decision) = effect_fixture::with_effect(grant, 64, &mut None, |effect| policy.end(effect)).unwrap().unwrap();
             if decision == RootCandidateDecision::Compare {
                 let best = paths[policy.best().unwrap()].as_str().unwrap().as_bytes();
+                let mut scratch = super::super::intake::PackagePathScratch::default();
+                let scratch_grant = RetainedCloneGrant { maximum_items: 8, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+                for &byte in path {
+                    if scratch.needs_backing() { effect_fixture::with_effect(scratch_grant, 1 << 20, &mut None, |effect| scratch.reserve(effect)).unwrap(); }
+                    let mut input = Some(byte);
+                    effect_fixture::with_effect(scratch_grant, 1 << 20, &mut None, |effect| scratch.append(&mut input, effect)).unwrap();
+                    assert!(input.is_none());
+                }
+                assert!(effect_fixture::with_effect(scratch_grant, 1 << 20, &mut None, |effect| policy.compare_candidate_scratch(&scratch, None, effect)).is_err());
                 for at in 0..=path.len().max(best.len()) {
                     compared += 1;
-                    let (_, done) = effect_fixture::with_effect(grant, 64, &mut None, |effect| policy.compare(path.get(at).copied(), best.get(at).copied(), effect)).unwrap().unwrap();
+                    assert!(effect_fixture::with_effect(RetainedCloneGrant::default(), 64, &mut None, |effect| policy.compare_candidate_scratch(&scratch, best.get(at).copied(), effect)).unwrap().is_none());
+                    let (_, done) = effect_fixture::with_effect(scratch_grant, 1 << 20, &mut None, |effect| policy.compare_candidate_scratch(&scratch, best.get(at).copied(), effect)).unwrap().unwrap();
                     if done { break; }
                 }
                 assert_eq!(policy.phase(), RootPolicyPhase::Idle);
+                let mut retired = None;
+                assert!(effect_fixture::with_effect(RetainedCloneGrant::default(), 64, &mut None, |effect| scratch.handoff(&mut retired, effect)).unwrap().is_none());
+                assert!(effect_fixture::with_effect(scratch_grant, 1 << 20, &mut None, |effect| scratch.handoff(&mut retired, effect)).unwrap().is_some());
+                let mut close = semio_framework_value::retirement::controlled::ControlledRetirement::new(retired.unwrap()).map_err(|(error, _)| error).unwrap();
+                for _ in 0..100_000 {
+                    if close.terminal_is_empty() { break; }
+                    let turn = effect_fixture::with_effect(scratch_grant, 1 << 20, &mut None, |effect| close.step(4096, effect));
+                    effect_fixture::settled(turn).result.unwrap();
+                }
+                assert!(close.terminal_is_empty());
             }
         }
         let expected = case["winner"].as_u64().map(|value| value as usize);

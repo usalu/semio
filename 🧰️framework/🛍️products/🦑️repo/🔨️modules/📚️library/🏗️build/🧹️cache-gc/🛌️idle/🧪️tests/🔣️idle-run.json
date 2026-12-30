@@ -1,8 +1,9 @@
 [
-  {"dryRun": true, "actions": ["dependencies:plan", "stage-trash:plan"]},
-  {"dryRun": false, "actions": ["dependencies:collect", "stage-trash:collect", "retire"]},
+  {"dryRun": true, "actions": ["dependencies:plan", "stage-trash:plan", "runs:plan"]},
+  {"dryRun": false, "actions": ["dependencies:collect", "stage-trash:collect", "runs:pack", "retire"]},
   {"dryRun": true, "selected": ["dependencies"], "actions": ["dependencies:plan"]},
   {"dryRun": false, "selected": ["dependencies"], "actions": ["dependencies:collect"]},
   {"dryRun": false, "selected": ["products"], "actions": []},
-  {"dryRun": false, "selected": ["source-snapshots"], "actions": ["stage-trash:collect"]}
+  {"dryRun": false, "selected": ["source-snapshots"], "actions": ["stage-trash:collect"]},
+  {"dryRun": false, "selected": ["run-records"], "actions": ["runs:pack"]}
 ]

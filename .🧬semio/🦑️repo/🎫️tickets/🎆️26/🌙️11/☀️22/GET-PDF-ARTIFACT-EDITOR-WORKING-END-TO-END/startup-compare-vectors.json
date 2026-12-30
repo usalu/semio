@@ -1,0 +1,513 @@
+{
+  "proof": {
+    "schema": "semio.pdf.pages-core-proof/v1",
+    "captureSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "componentSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "directory": "/🔌️plugin-modules/📘️stdio-pdf",
+    "files": {
+      "semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin": {
+        "bytes": 8,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "stagedSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "raw": "semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm"
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "valid",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 25,
+            "faults": []
+          }
+        }
+      ],
+      "valid": true
+    },
+    {
+      "id": "missing-core",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 25,
+            "faults": []
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "wrong-owner",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "page",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "page",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 25,
+            "faults": []
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "bad-status",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 404,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 404,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 25,
+            "faults": []
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "cached",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": true
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": true
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 25,
+            "faults": []
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "failed",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "failed",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "failed",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 25,
+            "faults": []
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "wrong-method",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "HEAD",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "HEAD",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 25,
+            "faults": []
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "dropped",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 1,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 1,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 25,
+            "faults": []
+          }
+        }
+      ],
+      "valid": false
+    },
+    {
+      "id": "clock-regression",
+      "journey": [
+        {
+          "step": "Cold startup and first PDF open recorded",
+          "pass": true,
+          "evidence": {
+            "boot": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "opened": {
+              "routes": [
+                {
+                  "path": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.core.wasm.gz.bin",
+                  "method": "GET",
+                  "target": "worker",
+                  "done": "complete",
+                  "status": 200,
+                  "cached": false
+                }
+              ],
+              "dropped": 0,
+              "errors": [],
+              "workerLanes": 1,
+              "totals": {
+                "wireBytes": 100,
+                "workerWireBytes": 90,
+                "failed": 0,
+                "errorResponses": 0
+              }
+            },
+            "bootMs": 10,
+            "openedMs": 1,
+            "faults": []
+          }
+        }
+      ],
+      "valid": false
+    }
+  ]
+}

@@ -42,7 +42,8 @@ mod format {
 
 mod ids {
     #![allow(unused_imports)]
-    use crate::ids::{ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+    use crate::ids::{ActorId, ArtifactId, ArtifactVersion, EDIT_MAXIMUM_BYTES, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+    const _: () = assert!(EDIT_MAXIMUM_BYTES == semio_framework_replication_ids::EDIT_MAXIMUM_BYTES);
 }
 
 mod io {

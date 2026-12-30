@@ -29,13 +29,13 @@ pub fn check_address(id: &str) -> Option<String> {
     crate::protocol::wire::encode_scoped_identity(&[GRANULARITY_CHECK, id]).ok()
 }
 
-/// 🗺️ The nodes of one domain in selection order (entities and rows narrowed to the ids `visible` admits when the outliner filter is active; checks always stay): the scene entities of the viewport (granularity of their kind, the nodes Select all picks), the rows of the outliner collections (granularity of the collection) and the check rows (`check`); all roots, each id once.
+/// 🗺️ The nodes of one domain in selection order (entities and rows narrowed to the ids `visible` admits when the outliner filter is active; checks always stay): the scene entities of the viewport (granularity of their kind, the nodes Select all picks), the rows of the outliner collections (granularity of the collection), each followed by the rows nested in it (granularity `members.actions`), and the check rows (`check`); all roots, each id once.
 pub fn domain_topology(tree: &DslValue, scene: &StructuralScene, report: &CheckReport, visible: Option<&[String]>) -> DomainTopology {
     let admitted = |id: &str| visible.is_none_or(|ids| ids.iter().any(|visible| visible == id));
     let mut seen: HashSet<String> = HashSet::new();
     let entities = scene.entities.iter().filter(|scene_entity| admitted(&scene_entity.entity.id)).filter_map(|scene_entity| Some((entity_address(scene_entity.entity.kind, &scene_entity.entity.id)?, granularity(scene_entity.entity.kind).to_owned())));
     let rows = match tree {
-        DslValue::Object(fields) => fields.iter().filter_map(|(name, value)| value.as_array().map(|items| (name, items))).filter(|(_, items)| is_entity_collection(items)).flat_map(|(name, items)| collection_rows(name, items, "")).filter(|row| admitted(&row.id)).filter_map(|row| Some((row_address(&row)?, row.path.split('[').next().unwrap_or_default().to_owned()))).collect::<Vec<_>>(),
+        DslValue::Object(fields) => fields.iter().filter_map(|(name, value)| value.as_array().map(|items| (name, items))).filter(|(_, items)| is_entity_collection(items)).flat_map(|(name, items)| collection_rows(name, items, "")).filter(|row| admitted(&row.id)).flat_map(|row| { let nested = nested_rows(&row); std::iter::once((row.path.split('[').next().unwrap_or_default().to_owned(), row)).chain(nested) }).filter_map(|(collection, row)| Some((row_address(&row)?, collection))).collect::<Vec<_>>(),
         _ => Vec::new(),
     };
     let checks = report.checks.iter().filter_map(|check| Some((check_address(&check.id)?, GRANULARITY_CHECK.to_owned())));

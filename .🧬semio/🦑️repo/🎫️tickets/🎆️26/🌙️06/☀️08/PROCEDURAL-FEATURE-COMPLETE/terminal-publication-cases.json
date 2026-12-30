@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "id": "effect-first",
+      "events": [
+        "effect",
+        "terminal"
+      ],
+      "outcome": "success",
+      "document": "one",
+      "sequence": 3,
+      "attempt": 1
+    },
+    {
+      "id": "terminal-first",
+      "events": [
+        "terminal",
+        "effect"
+      ],
+      "outcome": "success",
+      "document": "one",
+      "sequence": 3,
+      "attempt": 1
+    },
+    {
+      "id": "no-document",
+      "events": [
+        "terminal"
+      ],
+      "outcome": "success",
+      "document": "none",
+      "sequence": null,
+      "attempt": null
+    },
+    {
+      "id": "multiple-documents",
+      "events": [
+        "terminal"
+      ],
+      "outcome": "success",
+      "document": "multiple",
+      "sequence": null,
+      "attempt": null
+    },
+    {
+      "id": "cancelled",
+      "events": [
+        "terminal"
+      ],
+      "outcome": "cancelled",
+      "document": null,
+      "sequence": null,
+      "attempt": null
+    },
+    {
+      "id": "fault",
+      "events": [
+        "terminal"
+      ],
+      "outcome": "fault",
+      "document": null,
+      "sequence": null,
+      "attempt": null
+    }
+  ]
+}

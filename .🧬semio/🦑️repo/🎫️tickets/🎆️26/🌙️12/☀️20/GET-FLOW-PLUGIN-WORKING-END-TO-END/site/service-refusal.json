@@ -1,0 +1,62 @@
+[
+  {
+    "reason": "installed-service.foreign-owner",
+    "en": "This application cannot use that service.",
+    "de": "Diese Anwendung kann diesen Dienst nicht nutzen."
+  },
+  {
+    "reason": "installed-service.unavailable",
+    "en": "This service is not available for this document.",
+    "de": "Dieser Dienst ist für dieses Dokument nicht verfügbar."
+  },
+  {
+    "reason": "inference-proposal: exact document owner required",
+    "en": "Open the document before requesting this service.",
+    "de": "Öffnen Sie das Dokument, bevor Sie diesen Dienst anfragen."
+  },
+  {
+    "reason": "inference-proposal: authenticated authority required",
+    "en": "Sign in with access to this document to use the service.",
+    "de": "Melden Sie sich mit einem Konto an, das auf dieses Dokument zugreifen darf."
+  },
+  {
+    "reason": "inference.capacity",
+    "en": "The service is busy. Try again shortly.",
+    "de": "Der Dienst ist ausgelastet. Versuchen Sie es in Kürze erneut."
+  },
+  {
+    "reason": "inference.denied",
+    "en": "You do not have permission to use this service.",
+    "de": "Sie haben keine Berechtigung, diesen Dienst zu nutzen."
+  },
+  {
+    "reason": "inference.invalid",
+    "en": "The service could not accept this request.",
+    "de": "Der Dienst konnte diese Anfrage nicht annehmen."
+  },
+  {
+    "reason": "inference.lease-unverified",
+    "en": "The service could not verify your access to this document.",
+    "de": "Der Dienst konnte Ihren Zugriff auf dieses Dokument nicht bestätigen."
+  },
+  {
+    "reason": "inference.unavailable",
+    "en": "The service is currently unavailable.",
+    "de": "Der Dienst ist derzeit nicht verfügbar."
+  },
+  {
+    "reason": "inference.transport",
+    "en": "The service did not confirm the request. Try again.",
+    "de": "Der Dienst hat die Anfrage nicht bestätigt. Versuchen Sie es erneut."
+  },
+  {
+    "reason": "inference-opening: admission unconfirmed",
+    "en": "The service did not confirm the request. Try again.",
+    "de": "Der Dienst hat die Anfrage nicht bestätigt. Versuchen Sie es erneut."
+  },
+  {
+    "reason": "inference-opening: transport failed",
+    "en": "The service could not be reached. Try again.",
+    "de": "Der Dienst war nicht erreichbar. Versuchen Sie es erneut."
+  }
+]

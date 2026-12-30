@@ -1,18 +1,18 @@
 {
-  "why": "A commit witness request is admitted only on app channel 27 by a guest that declares the protocol. The framework's guest declares none while its command ingress refuses witness metadata.",
+  "why": "A commit witness request is admitted only on the current app channel by a guest that declares the protocol. The framework's guest declares none while its command ingress refuses witness metadata.",
   "frameworkGuest": {
     "commitWitnessVersion": null
   },
   "cases": [
     {
       "name": "a declaring guest on the witness channel",
-      "appChannelVersion": 28,
+      "appChannelVersion": 29,
       "commitWitnessVersion": 1,
       "admitted": true
     },
     {
       "name": "a guest that declares nothing",
-      "appChannelVersion": 28,
+      "appChannelVersion": 29,
       "commitWitnessVersion": null,
       "admitted": false
     },
@@ -24,7 +24,7 @@
     },
     {
       "name": "an unknown protocol version",
-      "appChannelVersion": 28,
+      "appChannelVersion": 29,
       "commitWitnessVersion": 2,
       "admitted": false
     }

@@ -1,0 +1,332 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
+@@ -9,11 +9,14 @@
+ /** 🏷️ The prefix of every label of a service job. */
+ export const SERVICE_LABEL_PREFIX_V1="tech.semio.repo.service.";
+ 
+-/** 🪵️ Names only a launchd output file independently proved by the inherited diagnostic descriptor. */
+-export function verifiedLaunchdHostLogV1(runtime,environment,platform=process.platform,ports={stat:lstatSync,fstat:fstatSync}){
++/** 🗂️ The files one job owns beside its label: its property list and the output launchd writes. */
++const JOB_FILES_V1=Object.freeze([".plist",".log"]);
++
++/** 🪵️ The log a service that launchd started writes itself: the path its job declares, taken only on the launchd route, beside the default log and in its naming scheme. */
++export function verifiedLaunchdHostLogV1(runtime,environment,platform=process.platform,ports={stat:lstatSync}){
+  const path=environment.SEMIO_SERVICE_LOG_PATH;
+  if(platform!=="darwin"||environment.SEMIO_SERVICE_ROUTE!=="launchd"||typeof path!=="string"||!isAbsolute(path)||dirname(path)!==dirname(runtime.log)||!/^host-[a-f0-9]{12}\.log$/u.test(basename(path)))return runtime.log;
+- try{const named=ports.stat(path,{bigint:true});if(named.isFile())for(const fd of [4,2])try{const inherited=ports.fstat(fd,{bigint:true});if(inherited.isFile()&&named.dev===inherited.dev&&named.ino===inherited.ino)return path;}catch{}}catch{}return runtime.log;
++ try{return ports.stat(path).isFile()?path:runtime.log;}catch{return runtime.log;}
+ }
+ 
+ const escapeXml=text=>String(text).replace(/&/gu,"&amp;").replace(/</gu,"&lt;").replace(/>/gu,"&gt;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/gu,"");
+@@ -37,8 +40,10 @@
+ /** 🏷️ The label of the job of one service: one per runtime directory and implementation tag, so starting the service of a new implementation never boots out the running service of another one. */
+ export function launchAgentLabelV1(runtimeDirectory,tag=""){return SERVICE_LABEL_PREFIX_V1+createHash("sha256").update(String(runtimeDirectory)+"\0"+String(tag)).digest("hex").slice(0,12);}
+ 
+-/** 📜️ The property list of the job: the launcher as program with the arguments of the service, the working directory of the checkout, the allow-listed environment, log files of the service, loaded without RunAtLoad (the demand start follows), never restarted by launchd (the clients start it on demand) and without killing the children of the service when it ends. */
+-export function launchAgentPlistV1({label,program,arguments:argv,workingDirectory,environment,log}){
++/** 📜️ The property list of the job: the launcher as program with the arguments of the service, the working directory of the checkout, the allow-listed environment, `log` as the output file of launchd itself (never inside a folder macOS protects: launchd cannot open it there and ends the job with `EX_CONFIG` before it runs), loaded without RunAtLoad (the demand start follows), never restarted by launchd (the clients start it on demand) and without killing the children of the service when it ends. */
++export function launchAgentPlistV1({label,program,arguments:argv,workingDirectory,environment,log,platform=process.platform,home=homedir()}){
++ const folder=protectedFolderOfV1(log,{platform,home});
++ if(folder!==undefined)throw Error("launchd cannot write a job's output below "+folder+" ("+log+") / launchd kann die Ausgabe eines Jobs nicht unterhalb von "+folder+" schreiben ("+log+")");
+  const allowed=allowedEnvironmentV1(environment);
+  return['<?xml version="1.0" encoding="UTF-8"?>','<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">','<plist version="1.0">','<dict>',
+   "<key>Label</key>"+string(label),
+@@ -56,7 +61,7 @@
+  const identity=consentIdentityV1({platform,home,environment});
+  if(identity===undefined||!exists(identity.path))return undefined;
+  const label=launchAgentLabelV1(runtimeDirectory,tag),jobsDirectory=join(home,"Library","Application Support","semio","service-jobs");
+- return{label,domain:"gui/"+uid,target:"gui/"+uid+"/"+label,program:identity.path,arguments:command.slice(1),workingDirectory:cwd,jobsDirectory,plistPath:join(jobsDirectory,label+".plist")};
++ return{label,domain:"gui/"+uid,target:"gui/"+uid+"/"+label,program:identity.path,arguments:command.slice(1),workingDirectory:cwd,jobsDirectory,plistPath:join(jobsDirectory,label+".plist"),outputPath:join(jobsDirectory,label+".log")};
+ }
+ 
+ const writePrivate=(path,text)=>{mkdirSync(join(path,".."),{recursive:true,mode:0o700});const descriptor=openSync(path,"w",0o600);try{writeSync(descriptor,text);}finally{closeSync(descriptor);}chmodSync(path,0o600);};
+@@ -73,27 +78,29 @@
+ /** 🧹️ Removes the jobs of earlier implementations that are not running (their service ended) and the property lists that belong to no loaded job; a running service of another implementation is left to retire itself. */
+ export function cleanServiceJobsV1(route,{run,files=directory=>{try{return readdirSync(directory);}catch{return[];}},remove=path=>rmSync(path,{force:true})}){
+  const jobs=listServiceJobsV1(run),removed=[];
+- for(const job of jobs)if(job.label!==route.label&&job.pid===undefined){run("launchctl",["bootout",route.domain+"/"+job.label]);remove(join(route.jobsDirectory,job.label+".plist"));removed.push(job.label);}
++ const drop=label=>{for(const suffix of JOB_FILES_V1)remove(join(route.jobsDirectory,label+suffix));};
++ for(const job of jobs)if(job.label!==route.label&&job.pid===undefined){run("launchctl",["bootout",route.domain+"/"+job.label]);drop(job.label);removed.push(job.label);}
+  for(const name of files(route.jobsDirectory)){
+-  const label=name.endsWith(".plist")?name.slice(0,-6):"";
+-  if(label.startsWith(SERVICE_LABEL_PREFIX_V1)&&label!==route.label&&!jobs.some(job=>job.label===label)){remove(join(route.jobsDirectory,name));removed.push(label);}
++  const suffix=JOB_FILES_V1.find(end=>name.endsWith(end)),label=suffix===undefined?"":name.slice(0,-suffix.length);
++  if(label.startsWith(SERVICE_LABEL_PREFIX_V1)&&label!==route.label&&!jobs.some(job=>job.label===label)){remove(join(route.jobsDirectory,name));if(!removed.includes(label))removed.push(label);}
+  }
+  return removed;
+ }
+ 
+ /** 🚀 Loads the job and starts it by demand, idempotently: removes stale jobs and plists, then looks at the label. A job that is already loaded (another client of the same implementation loaded it a moment ago) is never booted out or bootstrapped again, because a second bootstrap of a loaded label is refused by launchd (`5: Input/output error`) and a boot out would kill the service that client is starting; otherwise the property list is written owner-only (allow-listed environment only) and bootstrapped into the graphical session, and a refusal that finds the label loaded afterwards (a concurrent client won the race) counts as loaded. `kickstart` (without `-k`, a running job is left alone) starts it by demand and the start waits up to `verifyMilliseconds` until launchd reports a pid or a run. `run(program, arguments)` answers the exit status or `{status, stdout, stderr}`. Answers `{started, reason}`; the reason of a refusal carries what launchctl said, and only a job this call created is removed again on failure, so the caller spawns the service directly.
+  * @see ../../../🧪️tests/🍎️launchd/🟦️.ts */
+-export function startViaLaunchdV1(route,{environment,log,run,write=writePrivate,remove=path=>rmSync(path,{force:true}),files,wait=sleepSync,verifyMilliseconds=6000,pollMilliseconds=200}){
++export function startViaLaunchdV1(route,{environment,run,write=writePrivate,remove=path=>rmSync(path,{force:true}),files,wait=sleepSync,verifyMilliseconds=6000,pollMilliseconds=200}){
+  let created=false;
+- const undo=()=>{if(!created)return;try{run("launchctl",["bootout",route.target]);}catch{}try{remove(route.plistPath);}catch{}};
++ const undo=()=>{if(!created)return;try{run("launchctl",["bootout",route.target]);}catch{}for(const path of[route.plistPath,route.outputPath])try{remove(path);}catch{}};
+  const loaded=()=>answer(run("launchctl",["print",route.target])).status===0;
+  const said=value=>{const text=String(value.stderr??value.stdout??"").trim().split("\n")[0].slice(0,200);return text===""?"":": "+text;};
+  try{
+   cleanServiceJobsV1(route,{run,...files?{files}:{},remove});
+   if(!loaded()){
+-   write(route.plistPath,launchAgentPlistV1({label:route.label,program:route.program,arguments:route.arguments,workingDirectory:route.workingDirectory,environment,log}));
++   write(route.outputPath,"");
++   write(route.plistPath,launchAgentPlistV1({label:route.label,program:route.program,arguments:route.arguments,workingDirectory:route.workingDirectory,environment,log:route.outputPath}));
+    const boot=answer(run("launchctl",["bootstrap",route.domain,route.plistPath]));
+-   if(boot.status!==0&&!loaded()){try{remove(route.plistPath);}catch{}return{started:false,reason:"bootstrap refused"+said(boot)};}
++   if(boot.status!==0&&!loaded()){for(const path of[route.plistPath,route.outputPath])try{remove(path);}catch{}return{started:false,reason:"bootstrap refused"+said(boot)};}
+    created=boot.status===0;
+   }
+   const runsOf=text=>Number(/\bruns = (\d+)/u.exec(text)?.[1]??0),before=runsOf(answer(run("launchctl",["print",route.target])).stdout);
+@@ -115,7 +122,7 @@
+  const directory=join(home,"Library","Application Support","semio","service-jobs");
+  let count=0;
+  for(const job of listServiceJobsV1(run))if(answer(run("launchctl",["bootout","gui/"+uid+"/"+job.label])).status===0)count++;
+- for(const name of files(directory))if(name.startsWith(SERVICE_LABEL_PREFIX_V1)&&name.endsWith(".plist"))remove(join(directory,name));
++ for(const name of files(directory))if(name.startsWith(SERVICE_LABEL_PREFIX_V1)&&JOB_FILES_V1.some(end=>name.endsWith(end)))remove(join(directory,name));
+  return count;
+ }
+ 
+@@ -146,20 +153,20 @@
+  }catch(error){return{state:"failed",reason:String(error?.message??error)};}
+ }
+ 
+-/** 🛟️ Watches a job that launchd started. Only proof ends it: a job without a process id is being spawned until launchd names an exit status or signal for it, or until it had a process id and has none now, or is no longer loaded; a `launchctl` that does not answer says nothing and is asked again. A job that wrote nothing within `boundMilliseconds` is unloaded and started directly. `ended` hears the one end of the job with its facts.
++/** 🛟️ Watches a job that launchd started. Only proof ends it: a job without a process id is being spawned until launchd names an exit status or signal for it, or until it had a process id and has none now, or is no longer loaded; a `launchctl` that does not answer says nothing and is asked again. A job that wrote nothing within `boundMilliseconds` is unloaded and started directly, and so is, in the same start, a job that ended before the service wrote its log or descriptor, with the exit status and the last line of launchd's output. `ended` hears the one end of the job with its facts.
+  * @see ../../../🧪️tests/🍎️launchd/🚦️boot.json */
+-export function launchdBootGuardV1(route,{run,runtime,fallback,boundMilliseconds,nowMs=Date.now,sizeOf=path=>{try{return statSync(path).size;}catch{return 0;}},exists=path=>{try{return statSync(path).isFile();}catch{return false;}},say=text=>process.stderr.write(text),ended=()=>undefined}){
++export function launchdBootGuardV1(route,{run,runtime,fallback,boundMilliseconds,nowMs=Date.now,sizeOf=path=>{try{return statSync(path).size;}catch{return 0;}},exists=path=>{try{return statSync(path).isFile();}catch{return false;}},say=text=>process.stderr.write(text),ended=()=>undefined,lastLine=path=>{try{return readFileSync(path,"utf8").trimEnd().split("\n").at(-1).slice(0,200);}catch{return"";}}}){
+  const began=nowMs(),baseline=sizeOf(runtime.log);let direct,known,ran=false,over=false;
+  const end=facts=>{if(!over){over=true;ended(facts);}return false;};
++ const directly=()=>{try{run("launchctl",["bootout",route.target]);}catch{}direct=fallback()??{alive:()=>false};return direct.alive?.()??true;};
+  return{
+   get pid(){return direct!==undefined?direct.pid:known;},
+   alive:()=>{
+    if(direct!==undefined)return direct.alive?.()??true;
+    const booted=exists(runtime.descriptor)||sizeOf(runtime.log)>baseline;
+-   if(!booted&&nowMs()-began>boundMilliseconds){
++   if(!booted&&!(sizeOf(route.outputPath)>0)&&nowMs()-began>boundMilliseconds){
+     say("The graph service started by launchd wrote nothing within "+Math.round(boundMilliseconds/1000)+" s (the launcher is probably waiting on a macOS file-access prompt nobody answers); it is unloaded and started directly / Der von launchd gestartete Graphdienst hat innerhalb von "+Math.round(boundMilliseconds/1000)+" s nichts geschrieben (der Launcher wartet vermutlich auf eine unbeantwortete macOS-Dateizugriffsabfrage); er wird entladen und direkt gestartet\n");
+-    try{run("launchctl",["bootout",route.target]);}catch{}
+-    direct=fallback()??{alive:()=>false};return direct.alive?.()??true;
++    return directly();
+    }
+    if(over)return false;
+    const listed=answer(run("launchctl",["list"]));
+@@ -171,7 +178,12 @@
+    const facts=answer(run("launchctl",["print",route.target])),text=facts.status===0?String(facts.stdout):"";
+    const code=/\blast exit code = (-?\d+)/u.exec(text)?.[1],signal=/\blast terminating signal = ([^\n]+)/u.exec(text)?.[1];
+    if(/\bstate = (?:running|spawn scheduled)/u.test(text)||!ran&&code===undefined&&signal===undefined)return true;
+-   return end({reason:"launchd-job-ended",...code===undefined?{}:{code:Number(code)},...signal===undefined?{}:{signal}});
++   const error=lastLine(route.outputPath);
++   end({reason:"launchd-job-ended",...code===undefined?{}:{code:Number(code)},...signal===undefined?{}:{signal},...error===""?{}:{error}});
++   if(booted)return false;
++   const status=code===undefined?signal??"?":"exit code "+code;
++   say("The graph service job of launchd ended before it booted ("+status+(error===""?"":": "+error)+"); the direct start takes over unless launchd is required / Der Graphdienst-Job von launchd endete vor dem Start ("+status+(error===""?"":": "+error)+"); der direkte Start übernimmt, außer launchd ist vorgeschrieben\n");
++   return directly();
+   },
+   abandon:()=>{if(direct!==undefined)return direct.abandon?.();end({reason:"launchd-job-abandoned"});try{run("launchctl",["bootout",route.target]);}catch{}}
+  };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.d.mts
+@@ -1,16 +1,16 @@
+ export type LaunchdAnswerV1=number|Readonly<{status:number;stdout:string}>;
+ export type LaunchdRunV1=(program:string,args:readonly string[])=>LaunchdAnswerV1;
+-export type LaunchdRouteV1=Readonly<{label:string;domain:string;target:string;program:string;arguments:readonly string[];workingDirectory:string;jobsDirectory:string;plistPath:string}>;
++export type LaunchdRouteV1=Readonly<{label:string;domain:string;target:string;program:string;arguments:readonly string[];workingDirectory:string;jobsDirectory:string;plistPath:string;outputPath:string}>;
+ export const SERVICE_LABEL_PREFIX_V1:string;
+-export function verifiedLaunchdHostLogV1(runtime:{directory:string;log:string},environment:Record<string,string|undefined>,platform?:string,ports?:{stat:(path:string,options:{bigint:true})=>{dev:number|bigint;ino:number|bigint;isFile:()=>boolean};fstat:(fd:number,options:{bigint:true})=>{dev:number|bigint;ino:number|bigint;isFile:()=>boolean}}):string;
++export function verifiedLaunchdHostLogV1(runtime:{directory:string;log:string},environment:Record<string,string|undefined>,platform?:string,ports?:{stat:(path:string)=>{isFile:()=>boolean}}):string;
+ export function allowedEnvironmentV1(environment:Record<string,string|undefined>):Record<string,string>;
+ export function launchAgentLabelV1(runtimeDirectory:string,tag?:string):string;
+-export function launchAgentPlistV1(spec:{label:string;program:string;arguments:readonly string[];workingDirectory?:string;environment:Record<string,string|undefined>;log:string}):string;
++export function launchAgentPlistV1(spec:{label:string;program:string;arguments:readonly string[];workingDirectory?:string;environment:Record<string,string|undefined>;log:string;platform?:string;home?:string}):string;
+ export function launchdRouteV1(options:{command:readonly string[];environment?:Record<string,string|undefined>;cwd?:string;runtimeDirectory:string;tag?:string;platform?:string;home?:string;exists?:(path:string)=>boolean;executable?:string;uid?:number}):LaunchdRouteV1|undefined;
+ export function listServiceJobsV1(run:LaunchdRunV1):{label:string;pid:number|undefined}[];
+ export function cleanServiceJobsV1(route:LaunchdRouteV1,options:{run:LaunchdRunV1;files?:(directory:string)=>string[];remove?:(path:string)=>void}):string[];
+-export function startViaLaunchdV1(route:LaunchdRouteV1,options:{environment:Record<string,string|undefined>;log:string;run:LaunchdRunV1;write?:(path:string,text:string)=>void;remove?:(path:string)=>void;files?:(directory:string)=>string[];wait?:(milliseconds:number)=>void;verifyMilliseconds?:number;pollMilliseconds?:number}):{started:boolean;reason:string};
++export function startViaLaunchdV1(route:LaunchdRouteV1,options:{environment:Record<string,string|undefined>;run:LaunchdRunV1;write?:(path:string,text:string)=>void;remove?:(path:string)=>void;files?:(directory:string)=>string[];wait?:(milliseconds:number)=>void;verifyMilliseconds?:number;pollMilliseconds?:number}):{started:boolean;reason:string};
+ export function stopServiceJobsV1(options:{platform?:string;uid?:number;home?:string;run:LaunchdRunV1;files?:(directory:string)=>string[];remove?:(path:string)=>void}):number;
+ export const PROBE_LABEL_PREFIX_V1:string;
+ export function ensureLauncherConsentV1(options:{root:string;probeScript:string;platform?:string;home?:string;environment?:Record<string,string|undefined>;uid?:number;run:LaunchdRunV1;write?:(path:string,text:string)=>void;remove?:(path:string)=>void;wait?:(milliseconds:number)=>void;waitMilliseconds?:number;pollMilliseconds?:number;consented?:(root:string,options?:any)=>boolean;stateOf?:(root:string,options?:any)=>string;exists?:(path:string)=>boolean;now?:()=>number}):{state:"ready"|"waiting"|"failed"|"unneeded";reason?:string;changed?:boolean};
+-export function launchdBootGuardV1(route:LaunchdRouteV1,options:{run:(program:string,args:readonly string[])=>unknown;runtime:{log:string;descriptor:string};fallback:()=>{alive?:()=>boolean}|undefined;boundMilliseconds:number;nowMs?:()=>number;sizeOf?:(path:string)=>number;exists?:(path:string)=>boolean;say?:(text:string)=>void;ended?:(facts:Readonly<{reason:string;code?:number;signal?:string}>)=>void}):{alive:()=>boolean};
++export function launchdBootGuardV1(route:LaunchdRouteV1,options:{run:(program:string,args:readonly string[])=>unknown;runtime:{log:string;descriptor:string};fallback:()=>{alive?:()=>boolean}|undefined;boundMilliseconds:number;nowMs?:()=>number;sizeOf?:(path:string)=>number;exists?:(path:string)=>boolean;say?:(text:string)=>void;ended?:(facts:Readonly<{reason:string;code?:number;signal?:string;error?:string}>)=>void;lastLine?:(path:string)=>string}):{alive:()=>boolean};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+@@ -175,7 +175,7 @@
+      return;
+     }
+    }
+-   const outcome=consent.state==="waiting"?{started:false,reason:"the launcher has no consent yet"}:consent.state==="failed"?{started:false,reason:"the consent probe failed: "+consent.reason}:startViaLaunchdV1(route,{environment:{...env,SEMIO_SERVICE_ROUTE:"launchd",SEMIO_SERVICE_LOG_PATH:runtime.log},log:runtime.log,run,...launchd.options});
++   const outcome=consent.state==="waiting"?{started:false,reason:"the launcher has no consent yet"}:consent.state==="failed"?{started:false,reason:"the consent probe failed: "+consent.reason}:startViaLaunchdV1(route,{environment:{...env,SEMIO_SERVICE_ROUTE:"launchd",SEMIO_SERVICE_LOG_PATH:runtime.log},run,...launchd.options});
+    if(outcome.started){appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),via:"launchd",label:route.label,placed:false});return launchdBootGuardV1(route,{run,runtime,boundMilliseconds:HOST_POLICY_V1.launchdBootMilliseconds,ended:facts=>appendServiceExitRowV1(runtime.exits,{event:"exit",at:Date.now(),via:"launchd",label:route.label,...facts}),fallback:()=>{if(required)return undefined;const pid=spawnDetachedV1({argv,cwd,env:direct,log:runtime.log});if(pid===undefined)return undefined;appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),pid,tag:runtime.tag,placed:false});return{pid,alive:()=>processLivesV1(pid),abandon:()=>abandonServiceV1(pid)};},...launchd.guard});}
+    if(required)refuseDirect();
+    if(consent.state!=="waiting")sayBuildV1("resident.launchd-did-not-run-the-graph-service",{reason:String(outcome.reason)});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🪵️launchd-output/🟨️.mjs
+@@ -0,0 +1,12 @@
++import{closeSync,openSync}from"node:fs";
++import{isAbsolute}from"node:path";
++
++/** 🪵️ Turns the standard output and error of a `service host run` that launchd started to the service log the job declares, before anything else is written: launchd itself writes only outside protected folders, the service writes its log inside the checkout. The two descriptors are closed and the log is opened twice, so it takes their numbers and every writer and child inherits it. Answers whether it did.
++ * @see ../../../🧪️tests/🍎️launchd/🟦️.ts */
++export function adoptLaunchdLogV1(argv,environment,platform=process.platform,ports={open:openSync,close:closeSync}){
++ const path=environment.SEMIO_SERVICE_LOG_PATH;
++ if(platform!=="darwin"||environment.SEMIO_SERVICE_ROUTE!=="launchd"||!argv.join(" ").includes("service host run")||typeof path!=="string"||!isAbsolute(path))return false;
++ try{ports.close(ports.open(path,"a",0o600));}catch{return false;}
++ for(const descriptor of[1,2]){ports.close(descriptor);ports.open(path,"a",0o600);}
++ return true;
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/📜️script.ts
+@@ -4,6 +4,7 @@
+ const mainEntryV1=():boolean=>{const entry=process.argv[1];if(entry===undefined||entry==="")return false;try{const canonical=(path:string):string=>process.platform==="win32"?realpathSync(path).toLowerCase():realpathSync(path);return canonical(entry)===canonical(import.meta.filename);}catch{return false;}};
+ 
+ if(mainEntryV1()){
++ if(process.env.SEMIO_SERVICE_ROUTE==="launchd")(await import("../🏡️resident/🏗️composition/🌐️host/🪵️launchd-output/🟨️.mjs")).adoptLaunchdLogV1(process.argv.slice(2),process.env);
+  {const{findBuildDoorRootV1}=await import("./🟦️.ts");
+   try{
+    const root=findBuildDoorRootV1(import.meta.dirname);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🆔️host-identity/🔣️log-vectors.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🆔️host-identity/🔣️log-vectors.json
+@@ -1,8 +1,8 @@
+ [
+-  {"platform":"darwin","route":"launchd","location":"runtime","same":true,"expected":true},
+-  {"platform":"darwin","route":"direct","location":"runtime","same":true,"expected":false},
+-  {"platform":"linux","route":"launchd","location":"runtime","same":true,"expected":false},
+-  {"platform":"darwin","route":"launchd","location":"outside","same":true,"expected":false},
+-  {"platform":"darwin","route":"launchd","location":"runtime","same":false,"expected":false},
+-  {"platform":"darwin","route":"launchd","location":"bad-name","same":true,"expected":false}
++  {"platform":"darwin","route":"launchd","location":"runtime","regular":true,"expected":true},
++  {"platform":"darwin","route":"direct","location":"runtime","regular":true,"expected":false},
++  {"platform":"linux","route":"launchd","location":"runtime","regular":true,"expected":false},
++  {"platform":"darwin","route":"launchd","location":"outside","regular":true,"expected":false},
++  {"platform":"darwin","route":"launchd","location":"runtime","regular":false,"expected":false},
++  {"platform":"darwin","route":"launchd","location":"bad-name","regular":true,"expected":false}
+ ]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🆔️host-identity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🆔️host-identity/🟦️.ts
+@@ -14,13 +14,12 @@
+ 
+ const digest="a".repeat(64),base=mkdtempSync(join(shortBase,"hid-")),own=(extra:Record<string,string>={})=>({XDG_RUNTIME_DIR:base,...extra});
+ 
+-test("the launchd log path is accepted only when the inherited descriptor names the same regular file",()=>{
+- const runtime=hostEndpointsV1(digest,own(),"linux","501",base),candidate=join(dirname(runtime.log),"host-"+"b".repeat(12)+".log"),file={dev:4,ino:9,isFile:()=>true};
+- const ports={stat:()=>file,fstat:()=>file};
++test("the launchd log path is the declared one of a regular file beside the default log, on the launchd route only",()=>{
++ const runtime=hostEndpointsV1(digest,own(),"linux","501",base),candidate=join(dirname(runtime.log),"host-"+"b".repeat(12)+".log");
+  const db=new Database(":memory:");try{for(const row of logVectors){
+-  const path=row.location==="runtime"?candidate:row.location==="bad-name"?join(dirname(runtime.log),"other.log"):join(base,"host-"+"b".repeat(12)+".log"),oracle=db.query("select ?1='darwin' and ?2='launchd' and ?3='runtime' and ?4").get(row.platform,row.route,row.location,Number(row.same)) as Record<string,number>;
++  const path=row.location==="runtime"?candidate:row.location==="bad-name"?join(dirname(runtime.log),"other.log"):join(base,"host-"+"b".repeat(12)+".log"),oracle=db.query("select ?1='darwin' and ?2='launchd' and ?3='runtime' and ?4").get(row.platform,row.route,row.location,Number(row.regular)) as Record<string,number>;
+   expect(Boolean(Object.values(oracle)[0])).toBe(row.expected);
+-  expect(verifiedLaunchdHostLogV1(runtime,{SEMIO_SERVICE_ROUTE:row.route,SEMIO_SERVICE_LOG_PATH:path},row.platform,{...ports,fstat:()=>row.same?file:{...file,ino:10}})).toBe(row.expected?candidate:runtime.log);
++  expect(verifiedLaunchdHostLogV1(runtime,{SEMIO_SERVICE_ROUTE:row.route,SEMIO_SERVICE_LOG_PATH:path},row.platform,{stat:()=>({isFile:()=>row.regular})})).toBe(row.expected?candidate:runtime.log);
+  }}finally{db.close();}
+ });
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🚦️boot.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🚦️boot.json
+@@ -4,9 +4,13 @@
+  {"name":"a launchctl that does not answer is asked again until the bound, then the direct start","steps":[{"at":0,"list":"silent","alive":true},{"at":89000,"list":"silent","alive":true},{"at":91000,"list":"silent","alive":true}],"ends":[],"direct":1},
+  {"name":"a job that cannot be printed is unknown","steps":[{"at":0,"list":"waiting","print":"silent","alive":true},{"at":89000,"list":"waiting","print":"silent","alive":true}],"ends":[],"direct":0},
+  {"name":"a spawn that never happens ends in the direct start","steps":[{"at":0,"list":"waiting","print":"neverExited","alive":true},{"at":91000,"list":"waiting","print":"neverExited","alive":true}],"ends":[],"direct":1},
+- {"name":"a job that had a process id and has none is lost with its exit status","steps":[{"at":0,"list":"running","alive":true},{"at":3000,"list":"waiting","print":"exited","alive":false},{"at":6000,"list":"waiting","print":"exited","alive":false}],"ends":[{"reason":"launchd-job-ended","code":78}],"direct":0},
+- {"name":"an exit status proves a run nobody saw","steps":[{"at":0,"list":"waiting","print":"exited","alive":false}],"ends":[{"reason":"launchd-job-ended","code":78}],"direct":0},
+- {"name":"a terminating signal proves a run nobody saw","steps":[{"at":0,"list":"waiting","print":"signalled","alive":false}],"ends":[{"reason":"launchd-job-ended","signal":"Killed: 9"}],"direct":0},
+  {"name":"a job somebody unloaded is lost","steps":[{"at":0,"list":"running","alive":true},{"at":3000,"list":"unloaded","alive":false}],"ends":[{"reason":"launchd-job-unloaded"}],"direct":0},
+- {"name":"a job that wrote its log is never replaced while launchctl is silent","steps":[{"at":0,"list":"silent","wrote":true,"alive":true},{"at":999000,"list":"silent","wrote":true,"alive":true}],"ends":[],"direct":0}
++ {"name":"a job that wrote its log is never replaced while launchctl is silent","steps":[{"at":0,"list":"silent","wrote":true,"alive":true},{"at":999000,"list":"silent","wrote":true,"alive":true}],"ends":[],"direct":0},
++ {"name":"a job that ended before it booted is started directly in the same start","steps":[{"at":0,"list":"waiting","print":"exited","alive":true}],"ends":[{"reason":"launchd-job-ended","code":78}],"direct":1},
++ {"name":"a job that had a process id and ended before it booted is started directly","steps":[{"at":0,"list":"running","alive":true},{"at":3000,"list":"waiting","print":"exited","alive":true}],"ends":[{"reason":"launchd-job-ended","code":78}],"direct":1},
++ {"name":"a job ended by a signal before it booted is started directly","steps":[{"at":0,"list":"waiting","print":"signalled","alive":true}],"ends":[{"reason":"launchd-job-ended","signal":"Killed: 9"}],"direct":1},
++ {"name":"a job that ended after the service wrote its log is lost with its exit status","steps":[{"at":0,"list":"running","wrote":true,"alive":true},{"at":3000,"list":"waiting","print":"exited","wrote":true,"alive":false},{"at":6000,"list":"waiting","print":"exited","wrote":true,"alive":false}],"ends":[{"reason":"launchd-job-ended","code":78}],"direct":0},
++ {"name":"a start that requires launchd is never started directly","steps":[{"at":0,"list":"waiting","print":"exited","alive":false}],"ends":[{"reason":"launchd-job-ended","code":78}],"direct":0,"required":true},
++ {"name":"a job that only wrote to the output of launchd is not replaced at the bound","steps":[{"at":91000,"list":"running","output":true,"alive":true}],"ends":[],"direct":0},
++ {"name":"the last line of the output of launchd goes with the exit status","steps":[{"at":0,"list":"waiting","print":"exited","output":true,"alive":true}],"ends":[{"reason":"launchd-job-ended","code":78,"error":"last words"}],"direct":1}
+ ]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🚪️output-paths.json
+@@ -0,0 +1,8 @@
++[
++ {"name":"the checkout below Documents","log":"/Users/worker/Documents/semio/.cache/f/host-log/host-a.log","platform":"darwin","refused":true},
++ {"name":"the Desktop","log":"/Users/worker/Desktop/s.log","platform":"darwin","refused":true},
++ {"name":"the Downloads","log":"/Users/worker/Downloads/x/s.log","platform":"darwin","refused":true},
++ {"name":"the folder of the jobs","log":"/Users/worker/Library/Application Support/semio/service-jobs/a.log","platform":"darwin","refused":false},
++ {"name":"the null device","log":"/dev/null","platform":"darwin","refused":false},
++ {"name":"another system","log":"/Users/worker/Documents/semio/s.log","platform":"linux","refused":false}
++]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🟦️.ts
+@@ -6,6 +6,7 @@
+ import {spawnSync} from "node:child_process";
+ import {allowedEnvironmentV1,cleanServiceJobsV1,ensureLauncherConsentV1,launchdBootGuardV1,launchAgentLabelV1,launchAgentPlistV1,launchdRouteV1,listServiceJobsV1,startViaLaunchdV1,stopServiceJobsV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
+ import bootCases from "./🚦️boot.json" with {type:"json"};
++import outputCases from "./🚪️output-paths.json" with {type:"json"};
+ 
+ const home="/Users/worker",identity=`${home}/.local/share/semio/launcher/bin/repo`,bun="/Users/worker/Library/Caches/semio/runtimes/bun/aa/bun",command=[bun,`${home}/Documents/semio/door/script.ts`,"repo","service","host","run"];
+ const base={tag:"abc123def456",command,environment:{} as Record<string,string>,cwd:`${home}/Documents/semio`,runtimeDirectory:"/var/folders/x/semio-repo/501/host-aaa",platform:"darwin",home,exists:(path:string)=>path===identity,executable:bun,uid:501};
+@@ -92,10 +93,10 @@
+ test("starting a service removes the jobs of earlier implementations that are not running and the property lists of no loaded job, and leaves a running service alone",()=>{
+   const route=launchdRouteV1(base)!,label=(n:string)=>`tech.semio.repo.service.${n.repeat(12)}`;
+   const fake=launchd({jobs:[{label:label("a"),runs:1},{label:label("b"),runs:1,pid:77},{label:route.label,runs:1}]}),removed:string[]=[];
+-  const gone=cleanServiceJobsV1(route,{run:fake.run,files:()=>[label("a")+".plist",label("b")+".plist",label("c")+".plist",route.label+".plist","notes.txt"],remove:path=>removed.push(path.split("/").at(-1)!)});
++  const gone=cleanServiceJobsV1(route,{run:fake.run,files:()=>[label("a")+".plist",label("b")+".plist",label("c")+".plist",label("c")+".log",route.label+".plist",route.label+".log","notes.txt"],remove:path=>removed.push(path.split("/").at(-1)!)});
+   expect(gone.sort()).toEqual([label("a"),label("c")]);
+   expect([...fake.jobs.keys()].sort()).toEqual([label("b"),route.label].sort());
+-  expect(removed.sort()).toEqual([label("a")+".plist",label("c")+".plist"]);
++  expect([...new Set(removed)].sort()).toEqual([label("a")+".log",label("a")+".plist",label("c")+".log",label("c")+".plist"]);
+   expect(listServiceJobsV1(fake.run).map(job=>job.pid).sort()).toEqual([77,undefined].sort());
+ });
+ 
+@@ -108,11 +109,11 @@
+ });
+ 
+ test("the default writer creates the stable folder owner-only and writes the file owner-only",()=>{
+-  const directory=mkdtempSync(join(tmpdir(),"launchd-")),route={...launchdRouteV1(base)!,jobsDirectory:join(directory,"jobs"),plistPath:join(directory,"jobs",launchdRouteV1(base)!.label+".plist")},fake=launchd();let mode=-1,folder=-1,text="";
++  const directory=mkdtempSync(join(tmpdir(),"launchd-")),route={...launchdRouteV1(base)!,jobsDirectory:join(directory,"jobs"),plistPath:join(directory,"jobs",launchdRouteV1(base)!.label+".plist"),outputPath:join(directory,"jobs",launchdRouteV1(base)!.label+".log")},fake=launchd();let mode=-1,folder=-1,text="";
+   try{
+    const outcome=startViaLaunchdV1(route,{environment:{HOME:"/h",X_TOKEN:"t"},log:"/l",run:(program,args)=>{if(args[0]==="bootstrap"){mode=statSync(route.plistPath).mode&0o777;folder=statSync(route.jobsDirectory).mode&0o777;text=readFileSync(route.plistPath,"utf8");}return fake.run(program,args);},files:()=>[],...quick});
+    expect(outcome.started).toBe(true);expect(mode).toBe(0o600);expect(folder).toBe(0o700);expect(plistOracle(text).EnvironmentVariables).toEqual({HOME:"/h"});
+-   expect(readdirSync(join(directory,"jobs"))).toEqual([route.label+".plist"]);
++   expect(readdirSync(join(directory,"jobs")).sort()).toEqual([route.label+".log",route.label+".plist"]);expect(statSync(route.outputPath).mode&0o777).toBe(0o600);expect(plistOracle(text)).toMatchObject({StandardOutPath:route.outputPath,StandardErrorPath:route.outputPath});
+   }finally{rmSync(directory,{recursive:true,force:true});}
+ });
+ 
+@@ -192,7 +193,7 @@
+ });
+ 
+ const prints:Record<string,string>={neverExited:"\tstate = not running\n\tlast exit code = (never exited)\n",scheduled:"\tstate = spawn scheduled\n",scheduledAfterExit:"\tstate = spawn scheduled\n\tlast exit code = 0\n",exited:"\tstate = not running\n\tlast exit code = 78\n",signalled:"\tstate = not running\n\tlast terminating signal = Killed: 9\n"};
+-for(const row of bootCases as {name:string;steps:{at:number;list:string;print?:string;wrote?:boolean;alive:boolean}[];ends:unknown[];direct:number}[])test("boot guard: "+row.name+", and only proof makes the caller abandon it",()=>{
++for(const row of bootCases as {name:string;steps:{at:number;list:string;print?:string;wrote?:boolean;output?:boolean;alive:boolean}[];ends:unknown[];direct:number;required?:boolean}[])test("boot guard: "+row.name+", and only proof makes the caller abandon it",()=>{
+  const label="tech.semio.repo.service.abc",ends:unknown[]=[],bootouts:string[]=[];
+  let step=row.steps[0]!,direct=0,abandoned=0,watching=false;
+  const run=(_program:string,args:readonly string[])=>{
+@@ -201,10 +202,28 @@
+   if(step.list==="silent")return{status:1,stdout:""};
+   return{status:0,stdout:step.list==="unloaded"?"":`${step.list==="running"?4000:"-"}\t0\t${label}\n`};
+  };
+- const guard=launchdBootGuardV1({label,target:"gui/501/"+label} as never,{run,runtime:{log:"/l",descriptor:"/d"},boundMilliseconds:90000,nowMs:()=>step.at,sizeOf:()=>watching&&step.wrote?10:0,exists:()=>false,say:()=>undefined,fallback:()=>{direct++;return{alive:()=>true};},ended:facts=>ends.push(facts)});
++ const guard=launchdBootGuardV1({label,target:"gui/501/"+label,outputPath:"/o"} as never,{run,runtime:{log:"/l",descriptor:"/d"},boundMilliseconds:90000,nowMs:()=>step.at,sizeOf:path=>watching&&(path==="/o"?step.output:step.wrote)?10:0,exists:()=>false,say:()=>undefined,lastLine:()=>step.output?"last words":"",fallback:()=>{if(row.required)return undefined;direct++;return{alive:()=>true};},ended:facts=>ends.push(facts)});
+  watching=true;
+  for(step of row.steps){const alive=guard.alive();expect(alive,String(step.at)).toBe(step.alive);if(!alive)abandoned++;}
+  expect(ends).toEqual(row.ends);expect(direct).toBe(row.direct);
+  expect(abandoned>0).toBe(row.steps.some(value=>!value.alive));
+  if(row.ends.length===0)expect(bootouts.length).toBe(row.direct);
+ });
++
++for(const row of outputCases)test("a job is written only with an output launchd can open: "+row.name,()=>{
++ const write=()=>launchAgentPlistV1({label:"tech.semio.repo.service.abc",program:identity,arguments:command.slice(1),environment:{},log:row.log,platform:row.platform,home});
++ const oracle=spawnSync("python3",["-I","-c","import sys,pathlib;p=pathlib.PurePosixPath(sys.argv[1]);h=pathlib.PurePosixPath(sys.argv[2]);print(int(sys.argv[3]=='darwin' and any(p.is_relative_to(h/f) for f in ('Desktop','Documents','Downloads'))))",row.log,home,row.platform],{encoding:"utf8"}).stdout.trim();
++ expect(oracle).toBe(row.refused?"1":"0");
++ if(row.refused)expect(write).toThrow(row.log);else expect(plistOracle(write()).StandardOutPath).toBe(row.log);
++});
++
++test.skipIf(process.platform==="win32")("a launchd-started service run takes its declared log for everything it and its children write",()=>{
++ const directory=mkdtempSync(join(tmpdir(),"launchd-output-")),log=join(directory,"host.log");
++ try{
++  const module=new URL("../../🏗️composition/🌐️host/🪵️launchd-output/🟨️.mjs",import.meta.url).href;
++  const program=`const{adoptLaunchdLogV1}=await import(${JSON.stringify(module)});process.stdout.write("before\\n");adoptLaunchdLogV1(["repo","service","host","run"],{SEMIO_SERVICE_ROUTE:"launchd",SEMIO_SERVICE_LOG_PATH:process.argv[1]},"darwin");console.log("logged");process.stderr.write("complained\\n");(await import("node:child_process")).spawnSync("/bin/echo",["child"],{stdio:"inherit"});`;
++  const run=spawnSync(process.execPath,["-e",program,log],{encoding:"utf8"});
++  expect(run.status,run.stderr).toBe(0);expect(run.stdout).toBe("before\n");
++  expect(readFileSync(log,"utf8").trim().split("\n").sort()).toEqual(["child","complained","logged"]);
++ }finally{rmSync(directory,{recursive:true,force:true});}
++});

@@ -1,0 +1,1 @@
+{"operation":"17","before":"2","after":"3","cases":[{"case":"exact","accepted":true},{"case":"wrong-before","accepted":false},{"case":"wrong-after","accepted":false},{"case":"foreign-child","accepted":false},{"case":"unacknowledged","accepted":false},{"case":"retired","accepted":false}]}

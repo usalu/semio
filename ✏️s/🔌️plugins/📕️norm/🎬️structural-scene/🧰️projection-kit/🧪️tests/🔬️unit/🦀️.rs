@@ -37,6 +37,42 @@ fn tessellated_boxes_and_viewport_share_the_base_centre_convention() {
     assert_eq!((lo, hi), ([-1.0, -2.0, 0.0], [1.0, 2.0, 1.0]));
 }
 
+/// 👪️ The language-neutral family vectors of the norm step layer, read by the product's governing check.
+#[test]
+fn a_group_of_checks_is_only_as_good_as_its_members() {
+    let document: serde_json::Value = serde_json::from_str(include_str!("../../../../🔮️oracles/🥒️steps/🧫️fixtures/👪️family-verdicts/🔣️.json")).expect("vectors");
+    let scene = |name: &str| match name {
+        "fail" => CheckStatus::Fail,
+        "warning" | "unverifiedBasis" => CheckStatus::Warning,
+        "pass" => CheckStatus::Pass,
+        _ => CheckStatus::NotApplicable,
+    };
+    let product = |name: &str| match name {
+        "fail" => norm::CheckStatus::Fail,
+        "warning" => norm::CheckStatus::Warning,
+        "unverifiedBasis" => norm::CheckStatus::UnverifiedBasis,
+        "pass" => norm::CheckStatus::Pass,
+        "info" => norm::CheckStatus::Info,
+        _ => norm::CheckStatus::NotApplicable,
+    };
+    for case in document["cases"].as_array().expect("cases") {
+        let Some(expected) = case["expected"]["status"].as_str() else { continue };
+        let prefix = format!("{}.", case["check"].as_str().expect("check"));
+        let mut report = norm::CheckReport::default();
+        for row in case["rows"].as_array().expect("rows") {
+            let mut check = member_check();
+            check.id = row["id"].as_str().expect("id").to_owned();
+            check.status = product(row["status"].as_str().expect("status"));
+            check.utilization = row["utilisation"].as_f64().expect("utilisation");
+            report.checks.push(check);
+        }
+        if report.checks.iter().any(|check| check.id.starts_with(&prefix)) && report.checks.iter().all(|check| check.id != case["check"].as_str().unwrap_or_default()) {
+            let got = worst_where(&report, |check| check.id.starts_with(&prefix)).map_or(CheckStatus::NotApplicable, |check| status(check.status));
+            assert_eq!(got, scene(expected), "{}", case["id"]);
+        }
+    }
+}
+
 #[test]
 fn statuses_map_and_unverified_basis_warns() {
     assert_eq!(status(norm::CheckStatus::UnverifiedBasis), CheckStatus::Warning);
@@ -67,7 +103,7 @@ fn member_stations_become_fields_segments_and_binding_values_like_the_oracle() {
     close_all(&segment_values(&check, 4), &[0.6, 0.9, 0.9, 0.65]);
     close_all(&field_at_points(&check, &[[0.125, 5.0, 5.0]]), &[0.4]);
     let binding = binding_of_check(&check);
-    assert_eq!(binding.ratio, 0.9);
+    assert_eq!(binding.ratio, Some(0.9));
     assert_eq!(binding.per_station.as_ref().map(Vec::len), Some(4));
     assert!(binding.per_station.unwrap().windows(2).all(|w| w[0].at < w[1].at));
 }
@@ -81,7 +117,9 @@ fn plate_stations_interpolate_by_inverse_distance_like_the_oracle() {
 }
 
 fn member_check_with(stations: Vec<norm::Station>) -> norm::CheckResult {
-    norm::CheckResult { stations, ..member_check() }
+    let mut check = member_check();
+    check.stations = stations;
+    check
 }
 
 #[test]
@@ -355,6 +393,26 @@ mod diagram_laws {
     }
 
     #[test]
+    fn a_marker_shows_a_ratio_only_when_its_check_has_one() {
+        use crate::projection_kit::{compared_column, ratio_words, with_rated_markers};
+        let ratio = |check: Option<norm::CheckResult>| {
+            let mut report = norm::CheckReport::default();
+            report.checks.extend(check);
+            with_rated_markers(vec![diagram()], &report)[0].markers[0].utilisation
+        };
+        let mut check = super::member_check();
+        check.id = "c1".into();
+        assert_eq!(ratio(Some(check.clone())), Some(0.5));
+        assert_eq!(ratio_words(&check).0, format!("utilisation {:.2}", check.utilization));
+        check.evidence_only = true;
+        assert_eq!(ratio(Some(check.clone())), None);
+        assert_eq!(ratio(None), None);
+        assert_eq!(ratio_words(&check), ("no utilisation".to_owned(), "keine Ausnutzung".to_owned()));
+        assert!(compared_column([true, true]).is_none());
+        assert_eq!(compared_column([true, false]).expect("flags").values, [1.0, 0.0]);
+    }
+
+    #[test]
     fn an_unbound_marker_that_is_no_reference_breaks_the_law() {
         let mut d = diagram();
         d.markers.push(marker("work-point", None, None, Tone::Neutral));
@@ -426,17 +484,96 @@ mod diagram_laws {
 }
 
 #[test]
-fn an_empty_golden_is_blessed_once_and_then_guards_the_bytes() {
-    if std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some() {
-        return;
-    }
+fn a_golden_is_written_only_on_request_and_a_missing_or_empty_one_fails_by_name() {
     let dir = std::env::temp_dir().join(format!("semio-golden-{}", std::process::id()));
     let path = dir.join("nested").join("golden.json");
-    let check = |text: &'static str| std::panic::catch_unwind(|| test_support::assert_golden(&path, text)).is_ok();
-    assert!(!check("{\"a\":1}"), "the first run fails once after writing");
+    let refusal = |text: &'static str| {
+        let panic = std::panic::catch_unwind(|| test_support::assert_golden_with(&path, text, false)).err()?;
+        Some(panic.downcast_ref::<String>().cloned().unwrap_or_default())
+    };
+    for _ in 0..2 {
+        let reason = refusal("{\"a\":1}").expect("a missing golden fails in every run");
+        assert!(reason.contains("cannot be read") && reason.contains(&path.display().to_string()), "{reason}");
+        assert!(!path.exists(), "a comparison writes nothing");
+    }
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("directory");
+    std::fs::write(&path, "\n").expect("empty golden");
+    for _ in 0..2 {
+        let reason = refusal("{\"a\":1}").expect("an empty golden fails in every run");
+        assert!(reason.contains("is empty") && reason.contains(&path.display().to_string()), "{reason}");
+        assert_eq!(std::fs::read_to_string(&path).expect("kept"), "\n");
+    }
+    test_support::assert_golden_with(&path, "{\"a\":1}", true);
     assert_eq!(std::fs::read_to_string(&path).expect("written"), "{\"a\":1}\n");
-    assert!(check("{\"a\":1}\n"), "the second run passes");
-    assert!(!check("{\"a\":2}"), "changed bytes fail");
+    assert_eq!(refusal("{\"a\":1}\n"), None, "equal bytes pass");
+    assert!(refusal("{\"a\":2}").is_some_and(|reason| reason.contains("differs")), "changed bytes fail");
     assert_eq!(std::fs::read_to_string(&path).expect("kept"), "{\"a\":1}\n");
     std::fs::remove_dir_all(&dir).expect("cleanup");
+}
+
+/// 🚦️ A report of one passing check at 0.95, one unverified at 0.4 and, on request, one failing at 0.2.
+fn mixed_report(failing: bool) -> norm::CheckReport {
+    let mut report = norm::CheckReport::default();
+    for (id, status, utilisation) in [("m.pass", norm::CheckStatus::Pass, 0.95), ("m.unverified", norm::CheckStatus::UnverifiedBasis, 0.4), ("m.fail", norm::CheckStatus::Fail, 0.2)].into_iter().take(if failing { 3 } else { 2 }) {
+        let mut check = member_check();
+        (check.id, check.status, check.utilization) = (id.into(), status, utilisation);
+        report.checks.push(check);
+    }
+    report
+}
+
+#[test]
+fn the_governing_binding_is_the_worst_status_not_the_highest_ratio() {
+    assert_eq!(worst_where(&mixed_report(true), |_| true).map(|check| check.id.as_str()), Some("m.fail"));
+    assert_eq!(worst_where(&mixed_report(false), |_| true).map(|check| check.id.as_str()), Some("m.unverified"));
+    assert_eq!(binding_where(&mixed_report(false), |_| true).map(|binding| binding.status), Some(CheckStatus::Warning));
+}
+
+#[test]
+fn a_part_is_a_pass_only_when_its_check_is_one() {
+    let mut check = member_check();
+    for (status, expected) in [(norm::CheckStatus::Pass, CheckStatus::Pass), (norm::CheckStatus::UnverifiedBasis, CheckStatus::Warning), (norm::CheckStatus::Warning, CheckStatus::Warning), (norm::CheckStatus::Fail, CheckStatus::Warning), (norm::CheckStatus::NotApplicable, CheckStatus::NotApplicable)] {
+        check.status = status;
+        assert_eq!(binding_at_ratio(&binding_of_check(&check), 0.5).status, expected, "{status:?}");
+    }
+    check.status = norm::CheckStatus::UnverifiedBasis;
+    assert_eq!(binding_at_ratio(&binding_of_check(&check), 1.2).status, CheckStatus::Fail);
+}
+
+#[test]
+fn a_part_with_an_infinite_or_unknown_ratio_never_passes() {
+    let mut check = member_check();
+    check.status = norm::CheckStatus::Pass;
+    let base = binding_of_check(&check);
+    let part = |ratio| { let part = binding_at_ratio(&base, ratio); (part.ratio, part.status) };
+    assert_eq!(part(0.0), (Some(0.0), CheckStatus::Pass));
+    assert_eq!(part(f64::INFINITY), (None, CheckStatus::Fail));
+    assert_eq!(part(f64::NAN), (None, CheckStatus::Warning));
+}
+
+#[test]
+fn a_part_never_shows_a_ratio_that_nothing_was_compared_for() {
+    let mut check = member_check();
+    check.status = norm::CheckStatus::UnverifiedBasis;
+    check.evidence_only = true;
+    let part = binding_at_ratio(&binding_of_check(&check), 0.0);
+    assert_eq!((part.ratio, part.status), (None, CheckStatus::Warning));
+}
+
+#[test]
+fn the_tone_of_a_check_follows_its_status_alone() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️verdict-tone/🔣️.json")).unwrap();
+    for row in vectors.as_array().unwrap() {
+        let status: norm::CheckStatus = serde_json::from_value(row["status"].clone()).unwrap();
+        let tone = match row["tone"].as_str().unwrap() { "error" => Tone::Error, "warning" => Tone::Warning, "info" => Tone::Info, other => panic!("unknown tone {other}") };
+        assert_eq!(verdict_tone(status, row["ratio"].as_f64().unwrap()), tone, "{row}");
+    }
+}
+
+#[test]
+fn an_unverified_check_never_tones_like_a_pass() {
+    assert_eq!(verdict_tone(norm::CheckStatus::UnverifiedBasis, 0.4), Tone::Warning);
+    assert_eq!(verdict_tone(norm::CheckStatus::Fail, 0.2), Tone::Error);
+    assert_eq!(part_tone(norm::CheckStatus::Fail, 0.2), Tone::Warning);
+    assert_eq!(verdict_tone(norm::CheckStatus::Pass, 0.4), Tone::Info);
 }

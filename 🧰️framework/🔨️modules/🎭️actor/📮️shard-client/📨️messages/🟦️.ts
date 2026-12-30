@@ -5,14 +5,14 @@ import type { ShardAsset, ShardBudget, ShardCapabilityGrant, ShardCommandIngress
 import type { ShardCoreModuleSeed } from "../🧊️core-modules/🟦️.ts";
 
 export type OutboundMessage =
-  | { readonly kind: "activate"; readonly memoryBytes: number | null; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly originalAdmission: OriginalOperationAdmission; readonly moduleUrl: string; readonly component: string | null; readonly caps: readonly ShardCapabilityGrant[]; readonly budget: ShardBudget; readonly assets: readonly ShardAsset[]; readonly coreModules: readonly ShardCoreModuleSeed[]; readonly guestTrace: boolean }
+  | { readonly kind: "activate"; readonly recovery: "normal" | "deferred"; readonly memoryBytes: number | null; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly originalAdmission: OriginalOperationAdmission; readonly moduleUrl: string; readonly component: string | null; readonly caps: readonly ShardCapabilityGrant[]; readonly budget: ShardBudget; readonly assets: readonly ShardAsset[]; readonly coreModules: readonly ShardCoreModuleSeed[]; readonly guestTrace: boolean }
   /** 🎞️ Asks the worker for the guest trace of one recording activation (`semio.plugin.guest-trace/v1`), answered before the actor's turn lane. */
   | { readonly kind: "guest-trace"; readonly requestId: string; readonly actorId: string }
   | { readonly kind: "turn"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly events: readonly ShardEventEnvelope[]; readonly commandPage?: ShardCommandIngressPage; readonly budget: ShardBudget; readonly batched?: boolean; readonly postedAtEpochMs?: number }
   | { readonly kind: "startJob"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly job: bigint; readonly jobKind: string; readonly input: Uint8Array }
   | { readonly kind: "stepJob"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly job: bigint; readonly budget: ShardJobBudget }
   | { readonly kind: "cancelJob"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly job: bigint }
-  | { readonly kind: "takeSegmentedDownloadChunk"; readonly requestId: string; readonly actorId: string; readonly instanceId: number; readonly operationId: bigint }
+  | { readonly kind: "takeSegmentedDownloadChunk" | "retireSegmentedDownload"; readonly requestId: string; readonly actorId: string; readonly instanceId: number; readonly operationId: bigint }
   | { readonly kind: "checkpoint"; readonly requestId: string; readonly actorId: string }
   | { readonly kind: "restore"; readonly requestId: string; readonly actorId: string; readonly state: Uint8Array }
   | { readonly kind: "codec"; readonly requestId: string; readonly actorId: string; readonly activationGeneration: bigint; readonly request: ActorCodecRequest }

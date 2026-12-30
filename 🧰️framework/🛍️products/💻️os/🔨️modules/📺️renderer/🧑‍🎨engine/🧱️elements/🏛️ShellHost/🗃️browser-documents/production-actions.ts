@@ -1,5 +1,12 @@
 /** 🧭 Routes browser document controls through the shell's retained transfer operations. */
+import { localizedLabelTextV1 } from "../📣️replay-refusal/🟦️.ts";
 import type { LocalDocument } from "@semio-tech/framework/config/mutations";
+
+/** 🗣️ Gives browser document action failures in the requested language. */
+export const browserDocumentActionNoticeV1 = (kind: "missing" | "failed", locale: string): string => localizedLabelTextV1({
+  missing: { en: "The saved document is no longer available.", de: "Das gespeicherte Dokument ist nicht mehr verfügbar." },
+  failed: { en: "The document could not be opened.", de: "Das Dokument konnte nicht geöffnet werden." },
+}[kind], locale);
 
 export type BrowserDocumentOwnerV1 = Readonly<{ pluginId: string; appId: string; instanceId: number }>;
 export type BrowserDocumentActionPortsV1 = Readonly<{
@@ -8,7 +15,7 @@ export type BrowserDocumentActionPortsV1 = Readonly<{
   documents(): readonly LocalDocument[];
   documentPath(document: LocalDocument): string;
   open(document: LocalDocument, signal: AbortSignal): Promise<void>;
-  create(): Promise<void>;
+  create(signal: AbortSignal): Promise<void>;
   show(): void;
   missing(): void;
   failed(error: unknown): void;
@@ -62,7 +69,7 @@ export function createBrowserDocumentActionsV1(ports: BrowserDocumentActionPorts
       return true;
     },
     openDocument,
-    create(): void { enqueue(async () => { await ports.create(); }); },
+    create(): void { enqueue(async (signal) => { await ports.create(signal); }); },
     show(): void { if (active) ports.show(); },
     activate(): void { active = true; },
     retire(): void { active = false; cancel(); },

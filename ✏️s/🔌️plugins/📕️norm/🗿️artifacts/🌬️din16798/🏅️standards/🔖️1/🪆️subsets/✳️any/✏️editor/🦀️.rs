@@ -48,7 +48,7 @@ pub const LABEL: &str = "DIN EN 16798";
 /// 🆔️ The playground/registry variant key â every body key, window id and schema is derived from it.
 pub const VARIANT: &str = "din16798";
 /// 🆔️ Retained-command / UI action controller id.
-pub const CONTROLLER_ID: &str = "s.norm.din16798@1/*#editor";
+pub const CONTROLLER_ID: &str = "s.norm-energy.din16798@1/*#editor";
 pub const DOCUMENT_SCHEMA: &str = "semio.norm.din16798/v1";
 
 /// 🏷️ The scene entity kinds DIN EN 16798 projects: one interaction granularity each.
@@ -138,7 +138,7 @@ impl ArtifactEditor for Din16798PlayApp {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::EditorApp<Din16798PlayApp>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.norm.din16798@1/*#editor",
+        controller: "s.norm-energy.din16798@1/*#editor",
         artifact_schema: "semio.norm.din16798/v1",
         factory: "Din16798BoundedCommandJobFactory",
         factory_type: Din16798BoundedCommandJobFactory,
@@ -193,7 +193,7 @@ impl ArtifactEditor for Din16798PlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Din16798Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default())
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default()), view_state.locale)
     }
 
     fn render_with_request_context(
@@ -206,7 +206,7 @@ impl ArtifactEditor for Din16798PlayApp {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))).map(Some).map_err(Into::into)
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))), view_state.locale).map(Some).map_err(Into::into)
     }
 
     /// 🎞️ `"report:out"`/`"artifact:out"` â see `crate::app_surface::export_media`, which all fifteen apps
@@ -227,6 +227,14 @@ impl ArtifactEditor for Din16798PlayApp {
 mod airflow_evidence_draft;
 #[path = "steady-pressure-draft.rs"]
 mod steady_pressure_draft;
+#[path = "hourly-source-destination.rs"]
+pub mod hourly_source_destination;
+#[cfg(test)]
+#[path = "hourly-source-materializer.rs"]
+mod hourly_source_materializer;
+#[cfg(test)]
+#[path = "hourly-source-mutation.rs"]
+mod hourly_source_mutation;
 
 //#region 🪄️LiveRender
 fn render_body(body_key: &str, doc: &ArtifactView<'_, Din16798Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -244,20 +252,18 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Din16798Snapshot>, cfg: &C
         key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => {
             let properties = StandardWindows::render_properties::<DinEn16798Family>(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key));
-            let zone = host.document().zones.iter().find(|zone| selection.entities.iter().any(|id| id == &zone.id || id == &format!("zones[id={}]", zone.id)));
-            match (zone, semio_plugin::app::artifact_render_publication_revision(doc)) {
-                (Some(zone), Ok(revision)) => properties.and_then(|tree| semio_s_plugin_norm_app_surface::with_hourly_comfort_draft(tree, &format!("zones[id={}].hourlyComfort", zone.id), view_state.locale, revision)),
-                (None, Ok(revision)) if selection.entities.is_empty() => properties.and_then(|tree| {
+            match semio_plugin::app::artifact_render_publication_revision(doc) {
+                Ok(revision) if selection.entities.is_empty() => properties.and_then(|tree| {
                     let evidence = airflow_evidence_draft::render(host.document(), view_state.locale, revision)?;
                     let pressure = steady_pressure_draft::render(host.document(), view_state.locale, revision)?;
-                    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, evidence, pressure])
+                    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, airflow_evidence_draft::keyed("din16798-airflow-evidence.drafts", evidence)?, airflow_evidence_draft::keyed("din16798-steady-pressure.draft", pressure)?]).and_then(semio_s_plugin_norm_app_surface::fit_surface)
                 }),
                 _ => properties,
             }
         },
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::din16798_field_meta),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Din16798PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
@@ -279,10 +285,23 @@ fn live_handles(document: &Din16798Snapshot, selection: &[semio_s_plugin_norm_st
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_exchange_acceptance!(Din16798PlayApp, decode = semio_s_artifact_norm_din16798_io::text::snapshot::decode_din16798_dsl);
 semio_s_plugin_norm_app_surface::norm_live_editor!(Din16798PlayApp, Din16798Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_din16798_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
+/// 🗂️ The dwelling with a reduced unoccupied ventilation, an open inspection record and an open monthly fan record: the pickers the default office does not hold.
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din16798PlayApp, entities = live_entities, layout = derived);
+fn documented_ventilation() -> Din16798Snapshot {
+    let mut document = Din16798Snapshot::residential_method3();
+    document.vent_systems[0].inspection_evidence = Some(Default::default());
+    document.vent_systems[0].monthly_fan_evidence = Some(Default::default());
+    document
+}
+
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_latency_bench!(Din16798PlayApp, variant = "din16798", seed = semio_s_artifact_norm_din16798_model::Din16798Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of);
+semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din16798PlayApp, entities = live_entities, layout = derived, picker_documents = [documented_ventilation()]);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_field_reach_law!(Din16798PlayApp, meta = field_meta::din16798_field_meta);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Din16798PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_latency_bench!(Din16798PlayApp, variant = "din16798", seed = semio_s_artifact_norm_din16798_model::Din16798Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
 //#endregion 🫧️LiveEditor
 
 //#region 🧵️RetainedCommands
@@ -292,6 +311,8 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Din16798PlayApp {
     const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
 
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_din16798_mutations::EDIT_RULES }
+
+    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::din16798_field_meta }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
         semio_s_artifact_norm_din16798_mutations::resolve_edit(document, edit)

@@ -366,6 +366,7 @@ export async function createActorApi(actorId, activationGeneration, acquireOrigi
     startJob: async (job, kind, input) => fundedJob(undefined, async (funds) => { jobsStarted = true; await funds.start({ reactor, jobs }, job, kind, input); succession.started(job); }),
     stepJob: async (job, budget, control = {}) => fundedJob(budget, async (funds) => { const step = await funds.step(jobs, job, { ...control, held: heldOutput }); if (step.status !== "running") succession.settled(job); return step; }),
     cancelJob: async (job) => fundedJob(undefined, async (funds) => { const cancelled = await funds.cancel(jobs, job, { held: heldOutput }); succession.settled(job); return cancelled; }, true),
+    retireSegmentedDownload: (instanceId, operationId) => jobs.retireSegmentedDownload(instanceId, operationId),
     takeSegmentedDownloadChunk: async (instanceId, operationId) => optionValue(await jobs.takeSegmentedDownloadChunk(instanceId, operationId)),
     checkpoint: () => unreceipted(undefined, (budget) => checkpoint.checkpoint(budget)),
     restore: (state) => unreceipted({ operation: "restore", state }, (budget) => checkpoint.restore(budget)),

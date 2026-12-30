@@ -39,7 +39,7 @@ fn args_of(descriptor: &ActionDescriptor) -> Value {
 #[test]
 fn the_actions_form_renders_every_editor_kind() {
     let defs = editor_defs();
-    let row = |index: usize, value: Option<Value>| staged_action_arg_row("main", "move", &defs[index], value.as_ref(), &selection(), Terminology::Native, Locale::En);
+    let row = |index: usize, value: Option<Value>| staged_action_arg_row(("main", "fixture"), "move", &defs[index], value.as_ref(), &selection(), Terminology::Native, Locale::En);
     let Some(UiControlNode::NumberStepper(stepper)) = row(0, Some(serde_json::json!(3.0))).control else { panic!("a stepper") };
     assert_eq!((stepper.value, stepper.step, stepper.min, stepper.max, stepper.on_absolute.action.as_str(), stepper.on_delta.action.is_empty()), (3.0, 1.0, Some(0.0), Some(10.0), "stageActionArg", true));
     let Some(UiControlNode::Slider(slider)) = row(1, None).control else { panic!("a slider") };
@@ -74,7 +74,7 @@ fn the_actions_form_renders_every_editor_kind() {
         })
         .collect();
     assert_eq!(buttons, [("targets.remove.a".to_string(), "Remove a".to_string(), serde_json::json!([]), false), ("targets.useSelection".to_string(), "Use current selection".to_string(), serde_json::json!(["n1", "n2"]), false)]);
-    let empty = staged_action_arg_row("main", "move", &defs[4], None, &HashMap::new(), Terminology::Native, Locale::De).items.expect("rows");
+    let empty = staged_action_arg_row(("main", "fixture"), "move", &defs[4], None, &HashMap::new(), Terminology::Native, Locale::De).items.expect("rows");
     assert_eq!(empty.iter().map(|item| item.label.as_str().to_string()).collect::<Vec<_>>(), ["Nichts ausgewählt", "Aktuelle Auswahl verwenden"]);
     assert!(matches!(&empty[1].control, Some(UiControlNode::Button(button)) if button.presence.state == semio_ui_layout::layout::UiState::Disabled), "nothing selected, nothing to use");
 }
@@ -96,7 +96,12 @@ fn staging_splices_axes_and_reads_the_selection_domain() {
         args: editor_defs(),
         ..semio_framework::ActionDefinition::new_catalog("move", LocalizedLabel::data("Move"), semio_framework::ActionKind::View)
     });
-    let stage = |args: Value| ActionDescriptor { controller_id: "framework".into(), action: "stageActionArg".into(), args: Some(DslValue::from(args)) };
+    SessionCtx::of(&mut shell).sync_dock();
+    let mount = shell.windows.window_control_mounts.get("main").unwrap().to_owned();
+    let stage = |mut args: Value| {
+        args["windowMount"] = Value::String(mount.clone());
+        ActionDescriptor { controller_id: "framework".into(), action: "stageActionArg".into(), args: Some(DslValue::from(args)) }
+    };
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(stage(serde_json::json!({ "window": "main", "action": "move", "arg": "offset", "index": 1, "dims": 3, "tuple": [0.0, 0.0, 0.0], "value": 4.0 })))).expect("stages");
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(stage(serde_json::json!({ "window": "main", "action": "move", "arg": "offset", "index": 2, "dims": 3, "tuple": [0.0, 0.0, 0.0], "value": 5.0 })))).expect("stages");
     for (window, action, arg) in [("gone", "move", "offset"), ("main", "gone", "offset"), ("main", "move", "gone")] {
@@ -142,7 +147,7 @@ fn every_staged_number_row_carries_the_shared_corpus_facets() {
         let name = case["name"].as_str().expect("case name");
         let def: ActionArgDef = serde_json::from_value(case["def"].clone()).unwrap_or_else(|error| panic!("{name}: the descriptor decodes: {error}"));
         let locale = if case["locale"] == "de" { Locale::De } else { Locale::En };
-        let row = staged_action_arg_row("main", "act", &def, None, &HashMap::new(), Terminology::Native, locale);
+        let row = staged_action_arg_row(("main", "fixture"), "act", &def, None, &HashMap::new(), Terminology::Native, locale);
         let Some(expected) = corpus_number_facets(&case["facets"]) else {
             kinds.insert("none");
             let controls = row.control.iter().chain(row.items.iter().flatten().filter_map(|item| item.control.as_ref()));
@@ -192,7 +197,7 @@ fn every_staged_number_row_carries_the_shared_corpus_facets() {
     assert!(["dial", "slider", "stepper", "number", "vector", "none"].iter().all(|kind| kinds.contains(kind)), "the corpus reaches every number control and a non-number: {kinds:?}");
     let log = cases.iter().find(|case| case["name"] == "log-slider-soft-travel-inside-an-exclusive-floor").expect("the log slider case");
     let def: ActionArgDef = serde_json::from_value(log["def"].clone()).expect("the log slider decodes");
-    let Some(UiControlNode::Slider(slider)) = staged_action_arg_row("main", "act", &def, Some(&serde_json::json!(20.0)), &HashMap::new(), Terminology::Native, Locale::En).control else { panic!("a slider") };
+    let Some(UiControlNode::Slider(slider)) = staged_action_arg_row(("main", "fixture"), "act", &def, Some(&serde_json::json!(20.0)), &HashMap::new(), Terminology::Native, Locale::En).control else { panic!("a slider") };
     assert_eq!((slider.value, slider.max, slider.limits.as_ref().is_some_and(|limits| limits.crossed(20.0).is_none())), (20.0, 10.0, true), "a value the limits admit beyond the soft travel stays as staged");
 }
 

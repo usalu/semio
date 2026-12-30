@@ -9,4 +9,5 @@ message EnergyModelArtifact {
   bytes referenced_model = 5;
   bytes weather_link = 6;
   string results_json = 7;
+  bytes portable_weather = 8;
 }

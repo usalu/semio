@@ -1,0 +1,214 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🖥️host/🏃️runtime/🟨️.js
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🖥️host/🏃️runtime/🟨️.js
+@@ -230,6 +230,7 @@
+         state.closed = true;
+         state.failure = error;
+         console.error("[flow] the Flow host stopped", error);
++        globalThis.dispatchEvent?.(new Event("semio:flow-host-stopped"));
+       } finally {
+         if (!state.closed && !state.closing && (state.pending.size || state.blocked || [...state.sessions.values()].some((owner) => owner.closing))) {
+           idleRounds = worked ? 0 : idleRounds + 1;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🔁️recovery.ts
+@@ -0,0 +1,20 @@
++/** 🔁️ How a page replaces a stopped Flow host by itself. A stopped host cannot be reused and its Wasm instance has an owner for
++ * life, so the next session loads a fresh engine module; the page does that a bounded number of times and then says so. */
++
++export const FLOW_HOST_STOPPED_EVENT_V1 = "semio:flow-host-stopped";
++/** 🔢️ How many fresh engine modules one page may load, and within {@link FLOW_HOST_RECOVERY_WINDOW_MS_V1} how often it restarts. */
++export const FLOW_HOST_RESTARTS_V1 = 3;
++export const FLOW_HOST_RECOVERY_WINDOW_MS_V1 = 60_000;
++
++/** 🚑️ Answers each stop with a restart while the budget lasts, else with giving up. */
++export function createFlowHostRecoveryV1(port: Readonly<{ now: () => number; restart: (generation: number) => void; giveUp: () => void }>): () => void {
++  let generation = 0;
++  let recent: number[] = [];
++  return () => {
++    const now = port.now();
++    recent = recent.filter((time) => now - time < FLOW_HOST_RECOVERY_WINDOW_MS_V1);
++    if (generation >= FLOW_HOST_RESTARTS_V1 || recent.length >= FLOW_HOST_RESTARTS_V1) return port.giveUp();
++    recent.push(now);
++    port.restart((generation += 1));
++  };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
+@@ -13,6 +13,8 @@
+ import { installPageRuntimeAssets } from "@semio-tech/framework/canvas/runtime-assets";
+ import { openNodeGraphSessionV1, type NodeGraphSessionV1 } from "../🕸️NodeGraph/📦️packages/🦀️rust/🟦️.ts";
+ import type { FlowBrowserRuntimeV1, FlowWasmSession } from "./🌊️flow-session/🟦️.ts";
++import { createFlowHostRecoveryV1, FLOW_HOST_STOPPED_EVENT_V1 } from "../🕸️NodeGraph/🧯️failure/🔁️recovery.ts";
++import { FLOW_HOST_GONE_SURFACE_V1, reportGraphFailure, retryGraphFailures } from "../🕸️NodeGraph/🧯️failure/🟦️.ts";
+ export type { FlowTask, FlowTaskEvent, FlowWasmSession } from "./🌊️flow-session/🟦️.ts";
+ // #endregion 🔌️Adapters
+ 
+@@ -43,7 +45,7 @@
+ /** 🪝️ The wasm engine packages of the page, loaded on demand by the composition root that owns them: the renderer names no wasm package, it asks the installed port. */
+ export type WasmBindingsV1 = Readonly<{
+   surface(): Promise<SurfaceBindingsV1>;
+-  flow(): Promise<FlowBindingsV1>;
++  flow(generation?: number): Promise<FlowBindingsV1>;
+   editor(): Promise<EditorBindingsV1>;
+   nodeGraph(): Promise<unknown>;
+ }>;
+@@ -91,10 +93,22 @@
+ 
+ //#region FlowSession
+ let flowSessionPromise: Promise<FlowBrowserRuntimeV1> | null = null;
++let flowEngineGeneration = 0;
++
++const recoverFlowHost = createFlowHostRecoveryV1({
++  now: () => Date.now(),
++  restart: (generation) => {
++    flowEngineGeneration = generation;
++    flowSessionPromise = null;
++    retryGraphFailures();
++  },
++  giveUp: () => reportGraphFailure({ kind: "surface", id: FLOW_HOST_GONE_SURFACE_V1, code: "graph.host-stopped" }),
++});
++globalThis.addEventListener?.(FLOW_HOST_STOPPED_EVENT_V1, recoverFlowHost);
+ 
+ export async function createFlowSession(): Promise<FlowWasmSession> {
+   if (!flowSessionPromise) {
+-    flowSessionPromise = requireWasmBindingsV1().flow().then(async ({ core, browser }) => {
++    flowSessionPromise = requireWasmBindingsV1().flow(flowEngineGeneration).then(async ({ core, browser }) => {
+       const exports = await core.default();
+       await installPageRuntimeAssets(core);
+       return browser.createFlowBrowserRuntime({ source: exports, bindings: core });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.ts
+@@ -4,6 +4,9 @@
+  */
+ 
+ export type GraphFailure = { readonly kind: "extension" | "surface"; readonly id: string; readonly code: string };
++/** 🪦️ The surface name under which a Flow host that cannot be replaced is listed: every graph window shows it. */
++export const FLOW_HOST_GONE_SURFACE_V1 = "*";
++
+ export type GraphFailures = { readonly failures: readonly GraphFailure[]; readonly epoch: number; readonly working: number };
+ 
+ let state: GraphFailures = { failures: [], epoch: 0, working: 0 };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.tsx
+@@ -15,7 +15,7 @@
+ 
+ export function GraphFailureNotice({ failures, labels, onRetry }: { readonly failures: readonly GraphFailure[]; readonly labels: GraphFailureLabels; readonly onRetry: () => void }) {
+   if (!failures.length) return null;
+-  const reload = failures.some((failure) => failure.code === "extension.missing");
++  const reload = failures.some((failure) => failure.code === "extension.missing" || failure.code === "graph.host-stopped");
+   return (
+     <div role="alert" data-graph-failure={failures[0]!.kind} className="flex flex-col items-center gap-2 rounded border border-border bg-background p-2 text-center text-xs text-foreground shadow" style={{ position: "absolute", top: "7rem", left: "50%", transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100% - 1rem)", zIndex: 45 }}>
+       {failures.map((failure) => <span key={`${failure.kind}:${failure.id}`}>{graphFailureText(failure, labels)}</span>)}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -257,7 +257,7 @@
+   const { onAction } = levels;
+   const failureLabels: GraphFailureLabels = { surface: useLabel("ui.nodeGraph.unavailable"), extension: useLabel("ui.nodeGraph.extensionFailed"), retry: useLabel("ui.nodeGraph.retry"), reload: useLabel("ui.nodeGraph.reload") };
+   const { failures } = React.useSyncExternalStore(subscribeGraphFailures, graphFailures, graphFailures);
+-  const shownFailures = useMemo(() => failures.filter((failure) => failure.kind === "extension" || failure.id === node.surfaceId), [failures, node.surfaceId]);
++  const shownFailures = useMemo(() => failures.filter((failure) => failure.kind === "extension" || failure.id === node.surfaceId || failure.id === "*"), [failures, node.surfaceId]);
+   const extensionFailure = shownFailures.find((failure) => failure.kind === "extension");
+   const failedStatus = extensionFailure && levels.scene ? failedStatusJson(levels.scene.statusJson, graphFailureText(extensionFailure, failureLabels)) : null;
+   const scene = useMemo(() => (levels.scene && failedStatus ? { ...levels.scene, statusJson: failedStatus } : levels.scene), [levels.scene, failedStatus]);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔄️flow-session-sync/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔄️flow-session-sync/🟦️.ts
+@@ -147,6 +147,7 @@
+  * really changed hashes differently and therefore carries its body; a second surface on the same
+  * generation names it. */
+ const flowSharedPayloadDigests = new Set<string>();
++globalThis.addEventListener?.("semio:flow-host-stopped", () => flowSharedPayloadDigests.clear());
+ 
+ /** 🔢 A content address for a flow payload — FNV-1a over the body in two independent lanes, tagged
+  * with its length. Not a security digest: the guest treats it as an opaque key and answers
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🕸️wasm-bindings/restarted-chunk.ts
+@@ -0,0 +1,7 @@
++/** 🧬️ A stopped Flow host needs a fresh engine module instance, and a bundler keeps one chunk per import whatever query the source
++ * writes. So a restart imports the very chunk the page already loaded, under a query of its own: among `loaded` resource addresses the
++ * Flow engine's glue script, or `null` when the page cannot tell. */
++export function restartedFlowCoreUrlV1(loaded: readonly string[], generation: number): string | null {
++  const script = loaded.map((address) => address.split("?")[0]!).find((address) => /\/flow_core(?:-[\w-]+)?\.js$/u.test(address));
++  return script === undefined ? null : `${script}?restart=${generation}`;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🕸️wasm-bindings/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🕸️wasm-bindings/🟦️.ts
+@@ -4,15 +4,23 @@
+  */
+ import type { WasmBindingsV1 } from "@semio-tech/framework-renderer-react";
+ import { omittedEngineMessageV1 } from "../../⚙️engine/🧭️omission/🟦️.ts";
++import { restartedFlowCoreUrlV1 } from "./restarted-chunk.ts";
+ 
+ /** 🚫️ The loader of an engine this build does not include. */
+ const omitted = (engine: string) => (): Promise<never> => Promise.reject(new Error(omittedEngineMessageV1(engine)));
+ 
++/** 🔁️ Loads one more instance of the Flow engine's glue module. */
++async function restartedFlowCore(generation: number): Promise<typeof import("@semio-tech/flow-core")> {
++  const url = restartedFlowCoreUrlV1(performance.getEntriesByType("resource").map((entry) => entry.name), generation);
++  if (url === null) throw new Error("the Flow engine module of this page is unknown");
++  return import(/* @vite-ignore */ url);
++}
++
+ /** 🕸️ Surface, flow, editor and node-graph engines. */
+ export const WASM_BINDINGS_V1: WasmBindingsV1 = Object.freeze({
+   surface: import.meta.env.VITE_SEMIO_WITHOUT_SURFACE ? omitted("surface") : () => import("@semio-tech/framework-surface-rs"),
+-  flow: import.meta.env.VITE_SEMIO_WITHOUT_FLOW ? omitted("flow") : async () => {
+-    const [core, browser] = await Promise.all([import("@semio-tech/flow-core"), import("@semio-tech/flow-core/🌐️flow-browser.js")]);
++  flow: import.meta.env.VITE_SEMIO_WITHOUT_FLOW ? omitted("flow") : async (generation = 0) => {
++    const [core, browser] = await Promise.all([generation === 0 ? import("@semio-tech/flow-core") : restartedFlowCore(generation), import("@semio-tech/flow-core/🌐️flow-browser.js")]);
+     return { core, browser };
+   },
+   editor: import.meta.env.VITE_SEMIO_WITHOUT_EDITOR ? omitted("editor") : () => import("@semio-tech/framework-editor-rs"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📥️import-keeping/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📥️import-keeping/🟦️.ts
+@@ -19,3 +19,9 @@
+   }
+   return (await publish()) ? "open-not-stored" : "unpublished";
+ }
++
++/** 🛡️ Whether this device already stores a document under an imported identity: listed, or remembered as a program's folder. Such
++ * an import is refused, because the opened copy would be saved into the stored one. */
++export function importedDocumentIsStoredV1(documentId: string | null, listed: readonly Readonly<{ documentId: string }>[], remembered: readonly Readonly<{ documentId: string }>[]): boolean {
++  return documentId !== null && [...listed, ...remembered].some((entry) => entry.documentId === documentId);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -40,8 +40,8 @@
+ import { awaitVerifiedReadbackV1 } from "../../🗂️local-catalog/💾️acknowledgment/🟦️.ts";
+ import { FOLDER_ENDPOINT_PATH } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
+ import { readSignedDocumentArchiveV1 } from "../📦️signed-archive/🟦️.ts";
+-import { openImportedDocumentV1 } from "../📥️import-keeping/🟦️.ts";
+-import { rememberOpenedDocumentFolderV1 } from "../../📎️local-folders/🟦️.tsx";
++import { importedDocumentIsStoredV1, openImportedDocumentV1 } from "../📥️import-keeping/🟦️.ts";
++import { readLocalFolderBindingsV1, rememberOpenedDocumentFolderV1 } from "../../📎️local-folders/🟦️.tsx";
+ import { documentHeldByAnotherInstanceV1, readDetachedDocumentArchiveV1 } from "../../🗂️local-catalog/🪞️detached-copy/🟦️.ts";
+ import { readOwnedDocumentArchiveV1 } from "../../🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts";
+ import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+@@ -234,6 +234,11 @@
+       await load(archiveInstanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const program = spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id);
++      const { parent_document_id: importedId } = await owned.handle.readAppDocumentIdentity(archiveInstanceId);
++      if (importedDocumentIsStoredV1(importedId, core.localCatalogRef.current.documents, readLocalFolderBindingsV1(scope.storage).bindings)) {
++        await owned.handle.destroyApp(archiveInstanceId);
++        return notifyDocumentTransfer("import-already-stored", picked.name, "warning");
++      }
+       const name = freeDocumentNameV1(documentNameV1(picked.name.replace(/(\.[^.]+)+$/u, "")) ?? picked.name, core.localCatalogRef.current.documents);
+       const host = core.sessionRef.current;
+       const outcome = await openImportedDocumentV1({
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -231,6 +231,7 @@
+   | "no-document"
+   | "import-unreadable"
+   | "import-not-stored"
++  | "import-already-stored"
+   | "import-failed"
+   | "file-chooser-blocked"
+   | "import-cancelled"
+@@ -266,6 +267,7 @@
+   "new-document-failed": { en: "A new document could not be created; the current document is unchanged.", de: "Ein neues Dokument konnte nicht angelegt werden; das aktuelle Dokument ist unverändert." },
+   "file-open-failed": { en: "“{file}” could not be opened; the current document is unchanged.", de: "„{file}“ konnte nicht geöffnet werden; das aktuelle Dokument ist unverändert." },
+   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
++  "import-already-stored": { en: "“{file}” is already stored on this device. Nothing was changed.", de: "„{file}“ ist bereits auf diesem Gerät gespeichert. Nichts wurde geändert." },
+   "import-not-stored": { en: "“{file}” is open but not stored on this device; it is gone after a reload. Export it to keep it.", de: "„{file}“ ist geöffnet, aber nicht auf diesem Gerät gespeichert; nach dem Neuladen ist es weg. Exportiere es, um es zu behalten." },
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },

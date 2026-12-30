@@ -1,0 +1,7 @@
+# R272 standalone IFC editor release
+
+R272 was staged and independently verified. Its eight-file Pages inventory totals 6,640,000 bytes with SHA-256 `e80cf327e9e10b89f7dd769fd17d8675edb662f543e0f3e72455d934fcf7eb3e`.
+
+The native IFC4.3 inspector lists grid axes and edits the declared AxisTag of an exclusively owned axis. Active previews redraw the label without moving the curves. Keep on navigation retains the draft. The real grid changed axis #115 from 5 to G5 with exact Undo and Redo. R269 reproduced the missing editor controls (`20261229T231027322Z-74799-cyzhyf`). Exact R272 Chromium and core tests passed 5 tests and 27 assertions (`20261229T232310763Z-4719-a4q291`). Independent WebIFC 0.0.81 checked the browser's emitted file, curve #111, all 524 other IFC records and the five virtual intersections. Its SHA-256 is `56a63f067615c23096380bfff9bb5a0642e52119ef456c73bcc6064b115068a3` (`20261229T232343387Z-5918-kivglb`). Exact R273 stock Firefox later verified the same edit and exact Undo in German (`20261229T232732410Z-13116-geb91x`).
+
+Strict candidate and ordinary validation passed (`20261229T232243922Z-3635-eulqft`, `20261229T232407354Z-6647-ay3ql9`). Independent bundles authenticated (`20261229T232302699Z-4304-p9dd3q`); source plan `07980a74011dac1dca955966a15bb0654476b220545cc7cbd2d743c56d6a3288` applied successfully (`20261229T232343380Z-5919-b9j8ij`). Ordinary package and checkout comparisons passed (`20261229T232448958Z-7869-4rlb0b`, `20261229T232456679Z-8061-ys5m0x`, `20261229T232530067Z-8930-n91sbh`).

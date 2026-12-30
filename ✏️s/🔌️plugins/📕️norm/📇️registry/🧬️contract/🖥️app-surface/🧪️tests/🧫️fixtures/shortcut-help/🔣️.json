@@ -4,7 +4,7 @@
       "id": "global",
       "en": "Everywhere",
       "de": "Überall",
-      "rows": 22
+      "rows": 19
     },
     {
       "id": "viewport",
@@ -16,7 +16,7 @@
       "id": "handle",
       "en": "Handle",
       "de": "Griff",
-      "rows": 20
+      "rows": 19
     }
   ]
 }

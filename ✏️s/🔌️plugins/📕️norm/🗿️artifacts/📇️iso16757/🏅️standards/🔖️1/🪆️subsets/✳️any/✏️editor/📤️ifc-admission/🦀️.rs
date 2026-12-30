@@ -9,6 +9,10 @@ use semio_s_artifact_norm_iso16757_checks_common::part_libraries::part_5::IfcExp
 use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 use std::{mem::size_of, sync::Arc};
 
+#[path = "📏️preflight.rs"]
+mod preflight;
+pub use preflight::{IfcCataloguePreflight, IfcPreflightStep};
+
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvariantViolated, message) }
 
 fn same_source(left: &SnapshotRead<Iso16757Snapshot>, right: &SnapshotRead<Iso16757Snapshot>) -> bool {
@@ -91,10 +95,11 @@ pub fn own_captured(source: &mut Option<CapturedSnapshotSource<Iso16757Snapshot>
     Ok(true)
 }
 
-/// 🌱 Moves the captured source into an empty IFC producer under the caller's original grant.
-pub fn prepare_job(source: &mut Option<CapturedSnapshotSource<Iso16757Snapshot>>, authority: &SnapshotRead<Iso16757Snapshot>, output: &mut Option<IfcExportJob<IfcSnapshotSource>>, maximum: usize, generation: u64, revision: [u8; 32], cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+/// 🌱 Moves the preflighted captured source into an empty IFC producer under the caller's original grant.
+pub fn prepare_job(source: &mut Option<CapturedSnapshotSource<Iso16757Snapshot>>, authority: &SnapshotRead<Iso16757Snapshot>, preflight: &IfcCataloguePreflight, output: &mut Option<IfcExportJob<IfcSnapshotSource>>, maximum: usize, generation: u64, revision: [u8; 32], cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
     cx.original_source_parent()?.validate_borrowed_context(cx)?;
     if cx.is_cancelled() || !authority.commit_authority_matches(generation, revision) { return Err(invalid("IFC authority is cancelled or stale").into()); }
+    if !preflight.ready_for(authority, generation, revision, cx) { return Err(invalid("IFC catalogue preflight is incomplete or belongs to another source").into()); }
     if maximum == 0 || maximum > ArtifactOutputChunks::MAXIMUM_TOTAL_BYTES { return Err(invalid("IFC output budget is outside the host limit").into()); }
     if output.is_some() { return Err(invalid("IFC producer output is already occupied").into()); }
     let Some(captured) = source.as_ref() else { return Err(invalid("IFC captured source is missing").into()) };

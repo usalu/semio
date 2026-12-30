@@ -1,0 +1,130 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts	2026-12-22 13:41:26
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts	2026-12-22 13:41:26
+@@ -3,6 +3,7 @@
+ import recoverySchema from "../../🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
+ import diskWatermarkSchema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {bootstrapRepoCommandV1,type RepoExecutableV1} from "../../../📥️caller/🚪️command/🟦️.ts";
++import {snapshotOriginOfRootV1} from "../../../📸️snapshot/🧷️origin/🟨️.mjs";
+ import {spawn} from "node:child_process";
+ import {existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {homedir,setPriority} from "node:os";
+@@ -159,11 +160,15 @@
+  return record;
+ }
+ 
++/** 🪞️ The checkout the watermark measures and reclaims for. A warden that runs from a source snapshot works on the checkout the snapshot was taken from: a snapshot lane has no sealed implementation of its own, so a collector started there is refused, and the caches it would collect are the checkout's.
++ * @see ../🧪️tests/🪞️snapshot-warden/🟦️.test.ts */
++export const diskWatermarkCheckoutV1=(workspace:string):string=>snapshotOriginOfRootV1(workspace)?.liveRoot??workspace;
++
+ /** 🚚️ Runs one reclaim as a child, streams bounded diagnostic records, and waits for both pipes and the child to close. */
+ export async function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;command?:RepoExecutableV1;log?:string;now?:()=>number}>,request:DiskWatermarkRunRequestV1):Promise<Readonly<{exitCode:number|null}>>{
+- const ledger=request.arguments[0]==="cache"&&request.arguments[1]==="gc";
+- const [command,args,env]=bootstrapRepoCommandV1(input.workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment,...ledger?{[recoverySchema.definitions.Policy.const.environmentChild]:"1"}:{}},diskWatermarkRepoCommandV1(input.command,()=>verifiedRepoDispatcherV1(input.environment,nativeRepoEntryV1)));
+- const child=spawn(command,args,{cwd:input.workspace,env,stdio:["ignore","pipe","pipe"],windowsHide:true,signal:request.signal});
++ const ledger=request.arguments[0]==="cache"&&request.arguments[1]==="gc",workspace=diskWatermarkCheckoutV1(input.workspace);
++ const [command,args,env]=bootstrapRepoCommandV1(workspace,request.arguments,{...graphCollectorEnvironmentV1(input.environment),...request.environment,...ledger?{[recoverySchema.definitions.Policy.const.environmentChild]:"1"}:{}},diskWatermarkRepoCommandV1(input.command,()=>verifiedRepoDispatcherV1(input.environment,nativeRepoEntryV1)));
++ const child=spawn(command,args,{cwd:workspace,env,stdio:["ignore","pipe","pipe"],windowsHide:true,signal:request.signal});
+  if(request.level==="soft"&&child.pid!==undefined)try{setPriority(child.pid,10);}catch{}
+  const note=(line:string)=>{
+   if(input.log===undefined)return;
+@@ -251,7 +256,8 @@
+ 
+ const ORPHAN_STATE_ROOT_POLICY_V1=orphanSchema.policy;
+ /** 🏭️ The controller on the real machine: the volume of the host cache store and of the workspace through the partition measurement the disk admission uses, the replacements of the machine budget file (read again at most every `overrideReadMilliseconds`, by its modification time), the lease and the state file below the warden directory, and the reclaim as a child process. */
+-export function createRealDiskWatermarkV1(input:Readonly<{workspace:string;wardenDirectory:string;environment?:Readonly<Record<string,string|undefined>>;platform?:string;write?:(line:string)=>void;policy?:DiskWatermarkPolicyV1;now?:()=>number}>):DiskWatermarkControllerV1{
++export function createRealDiskWatermarkV1(started:Readonly<{workspace:string;wardenDirectory:string;environment?:Readonly<Record<string,string|undefined>>;platform?:string;write?:(line:string)=>void;policy?:DiskWatermarkPolicyV1;now?:()=>number}>):DiskWatermarkControllerV1{
++ const input={...started,workspace:diskWatermarkCheckoutV1(started.workspace)};
+  const environment=input.environment??process.env,policy=input.policy??DISK_WATERMARK_POLICY_V1,now=input.now??Date.now,home=casHomeOfV1(environment)??homedir();
+  const root=casRootV1(environment,process.platform,home),paths=[root,input.workspace,machineStateDirectoryV1(environment)??machinePathV1(input.workspace,".cache")],override=createDiskWatermarkOverrideReaderV1({workspace:input.workspace,policy,now});
+  const state=diskWatermarkStatePathV1(input.wardenDirectory,policy),lease=join(input.wardenDirectory,policy.state.leaseFile);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🐍️.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🐍️.py	2026-12-22 13:41:26
+@@ -0,0 +1,9 @@
++"""🐍️ An independent reading of which checkout a warden that runs from a folder reclaims for."""
++
++import json
++import sys
++
++print(json.dumps([
++    "live" if case["receipt"] and case["receipt"]["mode"] == "root" and case["receipt"]["snapshotRoot"] == "{lane}" and case["receipt"]["liveRoot"] != "{lane}" else "lane"
++    for case in json.load(sys.stdin)["cases"]
++]))
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🔣️.json	2026-12-22 13:41:26
+@@ -0,0 +1,37 @@
++{
++ "version": 1,
++ "cases": [
++  {
++   "name": "a lane with the receipt that names it",
++   "receipt": {
++    "mode": "root",
++    "snapshotRoot": "{lane}",
++    "liveRoot": "{live}"
++   },
++   "checkout": "live"
++  },
++  {
++   "name": "a live checkout without receipt",
++   "receipt": null,
++   "checkout": "lane"
++  },
++  {
++   "name": "a receipt of another folder",
++   "receipt": {
++    "mode": "root",
++    "snapshotRoot": "{live}",
++    "liveRoot": "{live}"
++   },
++   "checkout": "lane"
++  },
++  {
++   "name": "a receipt of another mode",
++   "receipt": {
++    "mode": "files",
++    "snapshotRoot": "{lane}",
++    "liveRoot": "{live}"
++   },
++   "checkout": "lane"
++  }
++ ]
++}
+\ No newline at end of file
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🪞️snapshot-warden/🟦️.test.ts	2026-12-22 13:41:26
+@@ -0,0 +1,31 @@
++/** 🪞️ Contract: a warden that runs from a source snapshot reclaims for the checkout the snapshot was taken from, never for the snapshot lane, which has no sealed implementation of its own.
++ * @see ./🔣️.json
++ * @see ./🐍️.py */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {requirePinnedTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {runDiskWatermarkReclaimV1} from "../../🔌️real/🟦️.ts";
++import fixture from "./🔣️.json";
++
++
++for(const row of fixture.cases)test(row.name,async()=>{
++ const base=realpathSync(mkdtempSync(join(tmpdir(),"warden-lane-"))),roots={lane:join(base,"s","repo"),live:join(base,"checkout")},receipt=join(base,"receipt.json"),script=join(base,"child.js");
++ try{
++  for(const root of Object.values(roots))mkdirSync(root,{recursive:true});
++  if(row.receipt!==null)writeFileSync(join(base,"s","repo.receipt.json"),JSON.stringify({version:1,digest:"sha256:"+"0".repeat(64),mode:row.receipt.mode,snapshotRoot:row.receipt.snapshotRoot==="{lane}"?roots.lane:roots.live,liveRoot:roots.live}));
++  writeFileSync(script,`require("node:fs").writeFileSync(${JSON.stringify(receipt)},JSON.stringify([process.cwd(),process.env.SEMIO_WORKSPACE_ROOT,process.env.REPO_ROOT]));`);
++  const done=await runDiskWatermarkReclaimV1({workspace:roots.lane,environment:{...process.env,SEMIO_HOST_CAPACITY_DIRECTORY:join(base,"capacity")},command:[process.execPath,script],log:join(base,"reclaim.log")},{arguments:["cache","gc"],environment:{},signal:new AbortController().signal,spawned:()=>{},progress:()=>{}} as never);
++  expect(done.exitCode).toBe(0);
++  const checkout=roots[row.checkout as "live"];
++  expect(JSON.parse(readFileSync(receipt,"utf8"))).toEqual([checkout,checkout,checkout]);
++ }finally{rmSync(base,{recursive:true,force:true});}
++});
++
++test("an independent model names the same checkouts",()=>{
++ const python=spawnSync(requirePinnedTestToolV1("python"),["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"});
++ expect(python.status,python.stderr).toBe(0);
++ expect(JSON.parse(python.stdout)).toEqual(fixture.cases.map(row=>row.checkout));
++});

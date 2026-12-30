@@ -202,3 +202,20 @@ fn decoded_unordered_array_slots_respect_later_assignments() {
     assert_eq!(values.to_vec(), Vec::<f64>::from_value(case["expected"].clone()).expect("expected slots"));
     assert_eq!(decoded.0.iter().map(|slot| slot.index).collect::<Vec<_>>(), [0, 2]);
 }
+
+#[test]
+fn portable_weather_diff_restores_the_original_link_and_capture() {
+    let law: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(include_str!("../../../📸️snapshot/🌧️portable-weather/🧪️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let link = store::ArtifactLink::from_value(law["link"].clone()).unwrap();
+    let capture = snapshot::portable_weather::PortableWeather::from_value(semio_framework_value::DslValue::object([("link".to_string(), law["link"].clone()), ("source".to_string(), law["source"].clone())])).unwrap();
+    let mut base = snapshot(vec![]);
+    base.weather_link = Some(link.clone());
+    base.portable_weather = Some(capture);
+    let diff = ReferenceEnergyModelDiff::portable_weather(None, None);
+    let after = protocol::apply_diff_cold(&diff, &base).unwrap();
+    assert!(after.weather_link.is_none() && after.portable_weather.is_none());
+    let inverse = diff.inverse(&base);
+    assert_eq!(protocol::apply_diff_cold(&inverse, &after).unwrap(), base);
+    let wire = inverse.to_value();
+    assert_eq!(ReferenceEnergyModelDiff::from_value(wire).unwrap(), inverse);
+}

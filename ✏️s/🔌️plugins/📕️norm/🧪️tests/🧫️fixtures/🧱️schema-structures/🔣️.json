@@ -1,0 +1,1548 @@
+{
+ "cases": [
+  {
+   "name": "a JSON map against a Rust map",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "weights"
+     ],
+     "properties": {
+      "weights": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs": "pub struct Probe {\n    pub weights: IdMap<f64>,\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+    "from": "IdMap<f64>",
+    "to": "IdMap<String>",
+    "category": "type",
+    "detail": "weights: type json=number rust=string"
+   }
+  },
+  {
+   "name": "a JSON map against a protobuf map field",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "weights"
+     ],
+     "properties": {
+      "weights": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "message Probe {\n  map<string, double> weights = 1;\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+    "from": "double>",
+    "to": "string>",
+    "category": "type",
+    "detail": "weights: type json=number proto=string"
+   }
+  },
+  {
+   "name": "a JSON map against GraphQL entry types",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "weights"
+     ],
+     "properties": {
+      "weights": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "number"
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql": "type ProbeFloatMapEntry { key: String! value: Float! }\ntype Probe { weights: [ProbeFloatMapEntry!]! }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+    "from": "value: Float!",
+    "to": "value: String!",
+    "category": "type",
+    "detail": "weights: type json=number graphql=string"
+   }
+  },
+  {
+   "name": "a fixed-length JSON array against a Rust array",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "position"
+     ],
+     "properties": {
+      "position": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 3,
+       "maxItems": 3
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs": "pub struct Probe {\n    pub position: [f64; 3],\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+    "from": "[f64; 3]",
+    "to": "[f64; 4]",
+    "category": "type",
+    "detail": "position: fixed length json=3 rust=4"
+   }
+  },
+  {
+   "name": "a JSON scalar against a transparent Rust newtype",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "id"
+     ],
+     "properties": {
+      "id": {
+       "type": "string"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs": "#[value(transparent)]\npub struct ProbeId(pub String);\n\npub struct Probe {\n    pub id: ProbeId,\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+    "from": "ProbeId(pub String)",
+    "to": "ProbeId(pub u32)",
+    "category": "type",
+    "detail": "id: type json=string rust=integer"
+   }
+  },
+  {
+   "name": "an inline JSON object against a differently named record in every twin",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "climate"
+     ],
+     "properties": {
+      "climate": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "childId",
+        "target"
+       ],
+       "properties": {
+        "childId": {
+         "type": "string"
+        },
+        "target": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "artifactId"
+         ],
+         "properties": {
+          "artifactId": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs": "pub type ProbeClimateChild = store::artifact_child::ArtifactChild<Table>;\n\n#[value(rename_all = \"camelCase\")]\npub struct ArtifactRef {\n    pub artifact_id: String,\n}\n\npub struct ArtifactChild<S> {\n    pub child_id: String,\n    pub target: ArtifactRef,\n    pub marker: PhantomData<S>,\n}\n\nimpl<S> ToValue for ArtifactChild<S> {\n    fn to_value(&self) -> DslValue {\n        DslValue::object([(\"childId\".to_string(), ToValue::to_value(&self.child_id)), (\"target\".to_string(), ToValue::to_value(&self.target))])\n    }\n}\n\n#[value(rename_all = \"camelCase\")]\npub struct Probe {\n    pub climate: ProbeClimateChild,\n}\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "message ArtifactRef { string artifact_id = 1; }\nmessage ArtifactChild { string child_id = 1; ArtifactRef target = 2; }\nmessage Probe { ArtifactChild climate = 1; }\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql": "type ArtifactRef { artifactId: String! }\ntype ArtifactChild { childId: String! target: ArtifactRef! }\ntype Probe { climate: ArtifactChild! }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+    "from": "string artifact_id",
+    "to": "uint32 artifact_id",
+    "category": "type",
+    "detail": "artifactId: type json=string proto=integer"
+   }
+  },
+  {
+   "name": "union branches declared as helper types",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "attributes"
+     ],
+     "properties": {
+      "attributes": {
+       "$ref": "#/$defs/Attributes"
+      }
+     },
+     "$defs": {
+      "Attributes": {
+       "oneOf": [
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "kind",
+          "lengthM"
+         ],
+         "properties": {
+          "kind": {
+           "const": "radiator"
+          },
+          "lengthM": {
+           "type": "number"
+          }
+         },
+         "title": "Radiator"
+        },
+        {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "kind",
+          "flowM3S"
+         ],
+         "properties": {
+          "kind": {
+           "const": "pump"
+          },
+          "flowM3S": {
+           "type": "number"
+          }
+         },
+         "title": "Pump"
+        }
+       ]
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "message RadiatorAttributes { double length_m = 1; }\nmessage PumpAttributes { double flow_m3_s = 1; }\nmessage Attributes {\n  oneof payload {\n    RadiatorAttributes radiator = 1;\n    PumpAttributes pump = 2;\n  }\n}\nmessage Probe { Attributes attributes = 1; }\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql": "type RadiatorAttributes { lengthM: Float! }\ntype PumpAttributes { flowM3S: Float! }\nunion Attributes = RadiatorAttributes | PumpAttributes\ntype Probe { attributes: Attributes! }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+    "from": "lengthM: Float!",
+    "to": "lengthM: String!",
+    "category": "type",
+    "detail": "lengthM: type json=number graphql=string"
+   }
+  },
+  {
+   "name": "an optional list against a protobuf wrapper message",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [],
+     "properties": {
+      "points": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/Point"
+       }
+      }
+     },
+     "$defs": {
+      "Point": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "x"
+       ],
+       "properties": {
+        "x": {
+         "type": "number"
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "message Point { double x = 1; }\nmessage ProbePatchPoints { repeated Point values = 1; }\nmessage Probe { optional ProbePatchPoints points = 1; }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+    "from": "repeated Point values",
+    "to": "repeated uint32 values",
+    "category": "type",
+    "detail": "points: type json=Point proto=integer"
+   }
+  },
+  {
+   "name": "a list of maps against repeated single-map messages",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "rows"
+     ],
+     "properties": {
+      "rows": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "message Probe {\n  message Row { map<string, string> cells = 1; }\n  repeated Row rows = 1;\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+    "from": "map<string, string>",
+    "to": "map<string, bool>",
+    "category": "type",
+    "detail": "rows: type json=string proto=boolean"
+   }
+  },
+  {
+   "name": "a type of a sibling schema declared again by a twin",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "ProbeSnapshot",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [],
+     "properties": {},
+     "$defs": {
+      "Text": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "value"
+       ],
+       "properties": {
+        "value": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "ProbeDiff",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [],
+     "properties": {
+      "text": {
+       "$ref": "https://schemas.test/probe/snapshot.json#/$defs/Text"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto": "message Text { string value = 1; }\nmessage ProbeDiff { optional Text text = 1; }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto",
+    "from": "string value",
+    "to": "uint32 value",
+    "category": "type",
+    "detail": "value: type json=string proto=integer"
+   }
+  },
+  {
+   "name": "an imported TypeScript interface",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "inner"
+     ],
+     "properties": {
+      "inner": {
+       "$ref": "#/$defs/Inner"
+      }
+     },
+     "$defs": {
+      "Inner": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "x"
+       ],
+       "properties": {
+        "x": {
+         "type": "number"
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts": "import type { Din1Inner } from \"./📸️snapshot/🟦️.ts\";\n\nexport interface Probe {\n  inner: Din1Inner;\n}\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts": "export interface Din1Inner {\n  x: number;\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+    "from": "x: number",
+    "to": "x: string",
+    "category": "type",
+    "detail": "x: type json=number ts=string"
+   }
+  },
+  {
+   "name": "a JSON default that Rust applies itself",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [],
+     "properties": {
+      "mode": {
+       "type": "string",
+       "default": "a"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs": "pub struct Probe {\n    #[value(default)]\n    pub mode: String,\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+    "from": "#[value(default)]",
+    "to": "",
+    "category": "optional",
+    "detail": "mode: json optional=True rust optional=False"
+   }
+  },
+  {
+   "name": "a JSON default that twins always write",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [],
+     "properties": {
+      "mode": {
+       "type": "string",
+       "default": "a"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql": "type Probe { mode: String! }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "from": "\"default\":\"a\"",
+    "to": "\"title\":\"a\"",
+    "category": "optional",
+    "detail": "mode: json optional=True graphql optional=False"
+   }
+  },
+  {
+   "name": "a property reference through a facet schema folder",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "ProbeSnapshot",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [],
+     "properties": {},
+     "$defs": {
+      "Element": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "ratio"
+       ],
+       "properties": {
+        "ratio": {
+         "type": [
+          "number",
+          "null"
+         ]
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "ProbeDiff",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "value"
+     ],
+     "properties": {
+      "value": {
+       "$ref": "https://schemas.test/probe/snapshot/schema.json#/$defs/Element/properties/ratio"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto": "message ProbeDiff { optional double value = 1; }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json",
+    "from": "[\"number\",\"null\"]",
+    "to": "\"number\"",
+    "category": "optional",
+    "detail": "value: json optional=False proto optional=True"
+   }
+  },
+  {
+   "name": "a field of a tagged variant in Rust",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "shape"
+     ],
+     "properties": {
+      "shape": {
+       "$ref": "#/$defs/Node"
+      }
+     },
+     "$defs": {
+      "Node": {
+       "oneOf": [
+        {
+         "title": "Turn",
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "node",
+          "rotationDeg"
+         ],
+         "properties": {
+          "node": {
+           "const": "turn"
+          },
+          "rotationDeg": {
+           "type": "number"
+          }
+         }
+        },
+        {
+         "title": "Name",
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "node",
+          "geometryId"
+         ],
+         "properties": {
+          "node": {
+           "const": "name"
+          },
+          "geometryId": {
+           "type": "string"
+          }
+         }
+        }
+       ]
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs": "pub struct Probe {\n    pub shape: Node,\n}\n#[value(tag = \"node\", rename_all = \"camelCase\", rename_all_fields = \"camelCase\")]\npub enum Node {\n    Turn { rotation_deg: f64 },\n    Name { geometry_id: String },\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs",
+    "from": "Turn { rotation_deg: f64 }",
+    "to": "Turn { rotation: f64 }",
+    "category": "fields",
+    "detail": "json-only=['rotationDeg'] rust-only=['rotation']"
+   }
+  },
+  {
+   "name": "a field of a tagged variant in TypeScript",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "shape"
+     ],
+     "properties": {
+      "shape": {
+       "$ref": "#/$defs/Node"
+      }
+     },
+     "$defs": {
+      "Node": {
+       "oneOf": [
+        {
+         "title": "Turn",
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "node",
+          "rotationDeg"
+         ],
+         "properties": {
+          "node": {
+           "const": "turn"
+          },
+          "rotationDeg": {
+           "type": "number"
+          }
+         }
+        },
+        {
+         "title": "Name",
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "node",
+          "geometryId"
+         ],
+         "properties": {
+          "node": {
+           "const": "name"
+          },
+          "geometryId": {
+           "type": "string"
+          }
+         }
+        }
+       ]
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts": "export interface Probe { shape: Node; }\nexport type Node = { node: \"turn\"; rotationDeg: number; } | { node: \"name\"; geometryId: string; };\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+    "from": "rotationDeg",
+    "to": "rotation_deg",
+    "category": "fields",
+    "detail": "json-only=['rotationDeg'] ts-only=['rotation_deg']"
+   }
+  },
+  {
+   "name": "a variant a twin does not declare",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "shape"
+     ],
+     "properties": {
+      "shape": {
+       "$ref": "#/$defs/Node"
+      }
+     },
+     "$defs": {
+      "Node": {
+       "oneOf": [
+        {
+         "title": "Turn",
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "node",
+          "rotationDeg"
+         ],
+         "properties": {
+          "node": {
+           "const": "turn"
+          },
+          "rotationDeg": {
+           "type": "number"
+          }
+         }
+        },
+        {
+         "title": "Name",
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "node",
+          "geometryId"
+         ],
+         "properties": {
+          "node": {
+           "const": "name"
+          },
+          "geometryId": {
+           "type": "string"
+          }
+         }
+        }
+       ]
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts": "export interface Probe { shape: Node; }\nexport type Node = { node: \"turn\"; rotationDeg: number; } | { node: \"name\"; geometryId: string; };\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+    "from": " | { node: \"name\"; geometryId: string; }",
+    "to": "",
+    "category": "variants",
+    "detail": "json-only=['name'] ts-only=[]"
+   }
+  },
+  {
+   "name": "a protobuf field number used twice in one message",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  double width = 1;\n  double depth = 2;\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+    "from": "depth = 2",
+    "to": "depth = 1",
+    "category": "numbering",
+    "detail": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto: number used twice: 1=['width', 'depth']"
+   }
+  },
+  {
+   "name": "a protobuf field number that differs between two files of one artifact",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  double width = 1;\n  double depth = 2;\n}\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  double width = 1;\n  double depth = 2;\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto",
+    "from": "depth = 2",
+    "to": "depth = 3",
+    "category": "numbering",
+    "detail": "1 clash(es): depth has numbers 2 (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto) and 3 (🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto)"
+   }
+  },
+  {
+   "name": "a protobuf field number the schema annotation states otherwise",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     },
+     "x-semio-protobuf-field-numbers": {
+      "width": 1,
+      "depth": 2
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  double width = 1;\n  double depth = 2;\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "from": "\"depth\":2",
+    "to": "\"depth\":7",
+    "category": "numbering",
+    "detail": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json: depth is 7, .proto says [2]"
+   }
+  },
+  {
+   "name": "a protobuf field number a TypeScript test states otherwise",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  double width = 1;\n  double depth = 2;\n}\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/wire.json": {
+     "tags": {
+      "width": 1,
+      "depth": 2
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/wire.test.ts": "import protobuf from \"protobufjs\";\nimport fixture from \"./wire.json\" with { type: \"json\" };\nconst type = protobuf.parse(\"\").root.lookupType(\"semio.probe.Probe\");\nfor (const [field, tag] of Object.entries(fixture.tags)) expect(type.fields[field].id).toBe(tag);\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/wire.json",
+    "from": "\"depth\":2",
+    "to": "\"depth\":5",
+    "category": "numbering",
+    "detail": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/wire.test.ts: depth is 5, .proto says [2]"
+   }
+  },
+  {
+   "name": "a TypeScript field type the checker cannot parse",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts": "export interface Probe { width: number; depth: number; }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+    "from": "depth: number",
+    "to": "depth: Pick<Probe, \"width\">",
+    "category": "unparsed",
+    "detail": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts: depth: cannot parse ts type `Pick<Probe, \"width\">`"
+   }
+  },
+  {
+   "name": "a TypeScript declaration the checker cannot parse",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts": "export interface Probe { width: number; depth: number; }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+    "from": "export interface Probe {",
+    "to": "export type Probe = Base & {",
+    "category": "unparsed",
+    "detail": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts: cannot read type Probe"
+   }
+  },
+  {
+   "name": "a protobuf statement the checker cannot parse",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  double width = 1;\n  double depth = 2;\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+    "from": "  double depth = 2;\n",
+    "to": "  double depth = 2;\n  group Extra;\n",
+    "category": "unparsed",
+    "detail": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto: cannot parse `group Extra`"
+   }
+  },
+  {
+   "name": "a GraphQL field the checker cannot parse",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql": "type Probe {\n  width: Float!\n  depth: Float!\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+    "from": "  depth: Float!\n",
+    "to": "  depth: Float!\n  ???\n",
+    "category": "unparsed",
+    "detail": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql: cannot parse `???`"
+   }
+  },
+  {
+   "name": "a JSON Schema type the checker cannot parse",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "depth"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "depth": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts": "export interface Probe { width: number; depth: number; }\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+    "from": "\"depth\":{\"type\":\"number\"}",
+    "to": "\"depth\":{\"not\":{\"type\":\"string\"}}",
+    "category": "unparsed",
+    "detail": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json: depth: cannot parse json type `not {\"type\": \"string\"}`"
+   }
+  },
+  {
+   "name": "an enum a TypeScript twin imports",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "grade"
+     ],
+     "properties": {
+      "grade": {
+       "$ref": "#/$defs/Grade"
+      }
+     },
+     "$defs": {
+      "Grade": {
+       "type": "string",
+       "enum": [
+        "a",
+        "b"
+       ]
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts": "import type { Grade } from \"./🧱️grades/🟦️.ts\";\nexport interface Probe { grade: Grade; }\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️grades/🟦️.ts": "export type Grade = \"a\" | \"b\";\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️grades/🟦️.ts",
+    "from": "\"b\"",
+    "to": "\"c\"",
+    "category": "type",
+    "detail": "grade: enum members json=['a', 'b'] ts=['a', 'c']"
+   }
+  },
+  {
+   "name": "an enum a protobuf twin takes from another file",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "grade"
+     ],
+     "properties": {
+      "grade": {
+       "$ref": "#/$defs/Grade"
+      }
+     },
+     "$defs": {
+      "Grade": {
+       "type": "string",
+       "enum": [
+        "a",
+        "b"
+       ]
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  Grade grade = 1;\n}\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️grades/🛰️.proto": "syntax = \"proto3\";\nenum Grade {\n  GRADE_A = 0;\n  GRADE_B = 1;\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️grades/🛰️.proto",
+    "from": "GRADE_B",
+    "to": "GRADE_C",
+    "category": "type",
+    "detail": "grade: enum members json=['a', 'b'] proto=['A', 'C']"
+   }
+  },
+  {
+   "name": "an enum a GraphQL twin names but no file declares",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "grade"
+     ],
+     "properties": {
+      "grade": {
+       "$ref": "#/$defs/Grade"
+      }
+     },
+     "$defs": {
+      "Grade": {
+       "type": "string",
+       "enum": [
+        "a",
+        "b"
+       ]
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql": "type Probe {\n  grade: Grade!\n}\nenum Grade {\n  a\n  b\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+    "from": "enum Grade {\n  a\n  b\n}\n",
+    "to": "",
+    "category": "unparsed",
+    "detail": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql: grade: cannot read graphql type `Grade` as an enum (json enum ['a', 'b'])"
+   }
+  },
+  {
+   "name": "an enum another schema document declares",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "grade"
+     ],
+     "properties": {
+      "grade": {
+       "$ref": "https://x.test/grades/schema.json#/$defs/Grade"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts": "export interface Probe { grade: \"a\" | \"b\"; }\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧱️grades/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "$id": "https://x.test/grades/schema.json",
+     "title": "Grades",
+     "type": "object",
+     "$defs": {
+      "Grade": {
+       "type": "string",
+       "enum": [
+        "a",
+        "b"
+       ]
+      }
+     }
+    }
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts",
+    "from": "\"b\";",
+    "to": "\"c\";",
+    "category": "type",
+    "detail": "grade: enum members json=['a', 'b'] ts=['a', 'c']"
+   }
+  },
+  {
+   "name": "a record the protobuf twin lacks",
+   "files": {
+    "🧩️unrelated/🦀️.rs": "#[derive(Serialize)]\npub struct Item {\n    pub unrelated: f64,\n}\n",
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "items"
+     ],
+     "properties": {
+      "items": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/Item"
+       }
+      }
+     },
+     "$defs": {
+      "Item": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "width"
+       ],
+       "properties": {
+        "width": {
+         "type": "number"
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  repeated Item items = 1;\n}\nmessage Item {\n  double width = 1;\n}\n",
+    "🧪️tests/🧬️schema-sync/🕳️rust-exceptions/🔣️.json": {
+     "exceptions": [
+      {
+       "type": "probe:🧬️schema Probe",
+       "reason": "probe"
+      },
+      {
+       "type": "probe:🧬️schema Item",
+       "reason": "probe"
+      }
+     ]
+    }
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+    "from": "message Item {\n  double width = 1;\n}\n",
+    "to": "",
+    "category": "missing-type",
+    "detail": "no proto file of the artifact declares this json type"
+   }
+  },
+  {
+   "name": "a record the GraphQL twin lacks",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "items"
+     ],
+     "properties": {
+      "items": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/Item"
+       }
+      }
+     },
+     "$defs": {
+      "Item": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "width"
+       ],
+       "properties": {
+        "width": {
+         "type": "number"
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql": "type Probe {\n  items: [Item!]!\n}\ntype Item {\n  width: Float!\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql",
+    "from": "type Item {\n  width: Float!\n}\n",
+    "to": "",
+    "category": "missing-type",
+    "detail": "no graphql file of the artifact declares this json type"
+   }
+  },
+  {
+   "name": "a Rust struct that does not sit beside its schema",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs": "#[derive(Serialize)]\npub struct Probe {\n    pub width: f64,\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs",
+    "from": "pub width",
+    "to": "pub span",
+    "category": "fields",
+    "detail": "json-only=['width'] rust-only=['span']"
+   }
+  },
+  {
+   "name": "a number or string whose protobuf oneof holds other types",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "example"
+     ],
+     "properties": {
+      "example": {
+       "type": [
+        "number",
+        "string"
+       ]
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto": "syntax = \"proto3\";\nmessage Probe {\n  Example example = 1;\n}\nmessage Example {\n  oneof value {\n    double number = 1;\n    string text = 2;\n  }\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+    "from": "string text = 2;",
+    "to": "bool text = 2;",
+    "category": "type",
+    "detail": "example: type json=['number', 'string'] proto oneof=['boolean', 'number']"
+   }
+  },
+  {
+   "name": "a renamed Rust struct away from its schema",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs": "#[derive(Serialize)]\npub struct Probe {\n    pub width: f64,\n}\n"
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs",
+    "from": "struct Probe",
+    "to": "struct Gauge",
+    "category": "missing-type",
+    "detail": "no Rust struct stands for this json type and no exception says why"
+   }
+  },
+  {
+   "name": "an exception that is no longer needed",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs": "#[derive(Serialize)]\npub struct Gauge {\n    pub width: f64,\n}\n",
+    "🧪️tests/🧬️schema-sync/🕳️rust-exceptions/🔣️.json": {
+     "exceptions": [
+      {
+       "type": "probe:🧬️schema Probe",
+       "reason": "probe"
+      }
+     ]
+    }
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs",
+    "from": "struct Gauge",
+    "to": "struct Probe",
+    "category": "stale-exception",
+    "detail": "the declared exception is not needed: the type is gone, renamed or has a Rust struct"
+   }
+  },
+  {
+   "name": "a drift in the struct an exception names",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width",
+      "path"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      },
+      "path": {
+       "$ref": "#/$defs/path"
+      }
+     },
+     "$defs": {
+      "path": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "length"
+       ],
+       "properties": {
+        "length": {
+         "type": "number"
+        }
+       }
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs": "#[derive(Serialize)]\npub struct Gauge {\n    pub width: f64,\n    pub path: GaugePath,\n}\n#[derive(Serialize)]\npub struct GaugePath {\n    pub length: f64,\n}\n",
+    "🧪️tests/🧬️schema-sync/🕳️rust-exceptions/🔣️.json": {
+     "exceptions": [
+      {
+       "type": "probe:🧬️schema Probe",
+       "reason": "probe",
+       "struct": "Gauge"
+      },
+      {
+       "type": "probe:🧬️schema path",
+       "reason": "probe",
+       "struct": "GaugePath"
+      }
+     ]
+    }
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs",
+    "from": "pub width",
+    "to": "pub span",
+    "category": "fields",
+    "detail": "json-only=['width'] rust-only=['span']"
+   }
+  },
+  {
+   "name": "an exception naming a struct nobody declares",
+   "files": {
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+     "$schema": "https://json-schema.org/draft/2020-12/schema",
+     "title": "Probe",
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "width"
+     ],
+     "properties": {
+      "width": {
+       "type": "number"
+      }
+     }
+    },
+    "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs": "#[derive(Serialize)]\npub struct Gauge {\n    pub width: f64,\n}\n",
+    "🧪️tests/🧬️schema-sync/🕳️rust-exceptions/🔣️.json": {
+     "exceptions": [
+      {
+       "type": "probe:🧬️schema Probe",
+       "reason": "probe",
+       "struct": "Gauge"
+      }
+     ]
+    }
+   },
+   "drift": {
+    "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/📐️model/🦀️.rs",
+    "from": "struct Gauge",
+    "to": "struct Meter",
+    "category": "missing-type",
+    "detail": "its exception names Rust struct `Gauge`, which no file declares"
+   }
+  },
+  {
+    "name": "a GraphQL scalar for an enum whose member is no GraphQL name",
+    "files": {
+      "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "Probe",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "shape"
+        ],
+        "properties": {
+          "shape": {
+            "type": "string",
+            "enum": [
+              "A-R",
+              "B"
+            ]
+          }
+        }
+      },
+      "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql": "scalar ProbeShape\ntype Probe { shape: ProbeShape! }\n"
+    },
+    "drift": {
+      "file": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+      "from": "A-R",
+      "to": "AR",
+      "category": "unparsed",
+      "detail": "🗿️artifacts/📏️probe/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql: shape: cannot read graphql type `ProbeShape` as an enum (json enum ['AR', 'B'])"
+    }
+  }
+]
+}

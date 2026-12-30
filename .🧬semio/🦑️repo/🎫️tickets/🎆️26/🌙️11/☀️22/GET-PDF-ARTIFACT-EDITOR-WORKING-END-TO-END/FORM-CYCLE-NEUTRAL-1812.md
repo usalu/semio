@@ -1,0 +1,7 @@
+# Cyclic Form neutral oracle
+
+`form-cycle-neutral.py` hand-assembles a one-page PDF with two separate page placements of Form A. A paints text A and invokes Form B; B paints B and points back to the same indirect Form A. The pypdf strict structural check confirms the two page calls, distinct A and B references, B's exact back-reference to A, and each form's local text/call sequence. A same-length mutation that points B back to B instead is rejected by this graph oracle.
+
+The independently launched MuPDF subprocess has an 8-second deadline. In 20261228T181200015Z-84703-98p39f it exited successfully, produced a 400×140 raster with 594 nonwhite pixels and extracted `A, B, A, B`, with separate x positions for the two A placements. The natural PDF SHA-256 is `07c368e43535619acb452e8bcee2165c8eaae1ad9dcf2db4401a9a780f737a43`; generated PDF and JSON evidence are under `🗑️generated/form-cycle-neutral/`. This is consistent with stopping an ancestor cycle for each branch while allowing the sibling to enter A again. It does not expose MuPDF's internal recursion algorithm, prove every cyclic PDF has the same semantics, or establish the product's guard behavior.
+
+Run the fixture with the ticket's pinned oracle Python via the repository tool runner, supplying an output directory under this ticket's generated root. The optional missing-resource variation was not added. No product source, browser or heavy job was touched.

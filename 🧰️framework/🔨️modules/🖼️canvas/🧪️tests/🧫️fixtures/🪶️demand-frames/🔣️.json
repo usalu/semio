@@ -53,6 +53,12 @@
       ]
     }
   ],
+  "moveBurst": { "moves": 12, "initialFrames": 0, "presentedFrames": 1, "terminalFrames": 1 },
+  "wheel": [
+    { "id": "an unchanged wheel input paints nothing", "changed": false, "renders": 0 },
+    { "id": "a changed wheel input paints once", "changed": true, "renders": 1 },
+    { "id": "a wheel handler without a change result paints once", "changed": null, "renders": 1 }
+  ],
   "scheduler": [
     {
       "id": "without-a-trailing-window-one-demand-is-one-paint",

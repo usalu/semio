@@ -1,12 +1,13 @@
 import {afterAll,expect,test} from "bun:test";
 import {createHash,randomBytes} from "node:crypto";
-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {casUsageHintPathV1} from "../../../../🗄️cas/🧹️collector/🟦️.ts";
 import {createCasGuardV1,resetCasGuardsV1} from "../../../../🗄️cas/🚦️guard/🟦️.ts";
 import {readCasTransientsV1,CAS_LEASE_HEADER_V1} from "../../../../🗄️cas/📌️pins/🟦️.ts";
 import {createCasStoreV1} from "../../../../🗄️cas/🗃️store/🟦️.ts";
+import {casReserveBytesV1} from "../../../../🗄️cas/🌡️partition/🟦️.ts";
 import {CAS_POLICY_V1,type CasPolicyV1} from "../../../../🗄️cas/🧬️schema/🟦️.ts";
 import {startRemoteCacheServerV1} from "../../🟦️.ts";
 
@@ -45,6 +46,22 @@ test("a 507 names the bound and the largest holders, an input upload is admitted
   const forbidden=await fetch(`${server.url}/main/cas/${key}`,{method:"DELETE",headers:{[CAS_LEASE_HEADER_V1]:"input"}});expect([401,403]).toContain(forbidden.status);await forbidden.arrayBuffer();
   const bare=await fetch(`${server.url}/main/cas/${key}`,{method:"DELETE",headers:auth});expect(bare.status).toBe(405);expect(bare.headers.get("allow")).toBe("GET, HEAD, PUT, DELETE");await bare.arrayBuffer();
   freeBytes=MIB;const low=await put(randomBytes(MIB),{[CAS_LEASE_HEADER_V1]:"input:low-space"});expect(low.status).toBe(507);await low.arrayBuffer();
+ }finally{await server.stop();}
+},60000);
+
+test("the sources of a check reach the disk through the whole server 100 MiB under the floor, while a result is refused there; 513 MiB under it both are",async()=>{
+ resetCasGuardsV1();const GIB=1024*MIB,base=mkdtempSync(join(tmpdir(),"rcache-reserve-"));scratch.push(base);
+ const policy:CasPolicyV1={...CAS_POLICY_V1,minAgeMs:0,admissionBudgetMs:200},root=join(base,"cas"),totalBytes=926*GIB,reserve=casReserveBytesV1(policy,{totalBytes,role:"cache-host"});let under=100;
+ mkdirSync(join(root,"v1"),{recursive:true});writeFileSync(casUsageHintPathV1(root),JSON.stringify({version:1,bytes:900*GIB,atMs:Date.now()}));
+ const guard=createCasGuardV1({root,policy,refuseOverCap:true,partition:()=>({partition:base,totalBytes,freeBytes:reserve-under*MIB,role:"cache-host"}),usage:async()=>900*GIB}),host=createCasStoreV1({root,policy,guard});
+ const server=await startRemoteCacheServerV1({directory:join(base,"dir"),host:"127.0.0.1",port:0,maximumBytes:2**30,maximumEntryBytes:2**24,maximumAgeDays:30,defaultInstance:"main",tokens:{write:"t"},validation:"off",hostStore:host,blobSharePercent:50});
+ const put=async(leased:boolean)=>{const bytes=randomBytes(4*MIB),key=sha(bytes),answer=await fetch(`${server.url}/main/cas/${key}`,{method:"PUT",headers:{authorization:"Bearer t",...leased?{[CAS_LEASE_HEADER_V1]:"input"}:{}},body:bytes});await answer.arrayBuffer();return[answer.status,existsSync(host.objectPath(key))];};
+ try{
+  expect(await put(false)).toEqual([507,false]);
+  for(let wait=0;server.store.blobBoundBytes!==0&&wait<200;wait++)await Bun.sleep(25);
+  expect(server.store.blobBoundBytes,"the cache leaves its own entries no room").toBe(0);
+  expect([await put(true),await put(true),await put(false)]).toEqual([[200,true],[200,true],[507,false]]);
+  under=513;expect([await put(true),await put(false)]).toEqual([[507,false],[507,false]]);
  }finally{await server.stop();}
 },60000);
 

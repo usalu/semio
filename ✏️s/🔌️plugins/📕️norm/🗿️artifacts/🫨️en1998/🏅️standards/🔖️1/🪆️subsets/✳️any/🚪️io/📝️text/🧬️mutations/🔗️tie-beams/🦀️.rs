@@ -18,6 +18,7 @@ use semio_s_artifact_norm_en1998_mut_isolation_systems::change_isolation_system_
 use semio_s_artifact_norm_en1998_mut_isolation_systems::change_isolation_system_stiffness::ChangeIsolationSystemStiffnessNPerM;
 use semio_s_artifact_norm_en1998_mut_isolation_systems::change_isolation_system_yield_disp_m::ChangeIsolationSystemYieldDisplacementM;
 use semio_s_artifact_norm_en1998_mut_isolation_systems::change_isolation_system_capacity_m::ChangeIsolationSystemCapacityM;
+use semio_s_artifact_norm_en1998_mut_isolation_systems::change_isolation_system_offset_m::ChangeIsolationSystemOffsetM;
 use semio_s_artifact_norm_en1998_mut_pier_bases::insert_pier_base::InsertPierBase;
 use semio_s_artifact_norm_en1998_mut_pier_bases::remove_pier_base::RemovePierBase;
 use semio_s_artifact_norm_en1998_mut_pier_bases::change_pier_base_bridge_id::ChangePierBaseBridgeId;
@@ -213,6 +214,17 @@ pub fn print_change_isolation_system_capacity_m(p: &ChangeIsolationSystemCapacit
 pub fn parse_change_isolation_system_capacity_m(args: &Args) -> Result<ChangeIsolationSystemCapacityM, String> {
     let arg = |k: &str| required(args, "change-isolation-system-capacity-m", k);
     Ok(ChangeIsolationSystemCapacityM { id: dec_json(&arg("id")?)?, new_capacity_m: dec_json(&arg("new-capacity-m")?)? })
+}
+
+/// ✍️ Prints `change-isolation-system-offset-m` as an op-text line.
+pub fn print_change_isolation_system_offset_m(p: &ChangeIsolationSystemOffsetM) -> String {
+    format!("change-isolation-system-offset-m id={} new-offset-displacement-m={}", enc_json(&p.id), enc_json(&p.new_offset_displacement_m))
+}
+
+/// 📖 Parses the arguments of `change-isolation-system-offset-m`.
+pub fn parse_change_isolation_system_offset_m(args: &Args) -> Result<ChangeIsolationSystemOffsetM, String> {
+    let arg = |k: &str| required(args, "change-isolation-system-offset-m", k);
+    Ok(ChangeIsolationSystemOffsetM { id: dec_json(&arg("id")?)?, new_offset_displacement_m: dec_json(&arg("new-offset-displacement-m")?)? })
 }
 
 /// ✍️ Prints `insert-pier-base` as an op-text line.

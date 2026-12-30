@@ -1,0 +1,5 @@
+# Snapshot Output Mode Investigation
+
+The supported `repo-mcp:build` snapshot retry was refused before execution because the target declares `{options.env.SEMIO_BUILD_MODE}` in its output paths. The current snapshot source planner substitutes only workspace and project root tokens and refuses remaining pattern syntax. The build target declares per-mode cache artifacts, so replacing its outputs with a whole parent directory would risk publishing another configuration and is not an acceptable fix.
+
+The existing build-mode schema admits `prototype` and `release`; target generation injects `SEMIO_BUILD_MODE` from the selected configuration. A proper planner change needs the same configuration-resolution rules as execution, including default, fixed targets, repeated flags, conflicting environment, and path validation; it must resolve only authorized option values to literal paths before publishing, with tests for both modes, ambiguity, traversal and unrelated output preservation. A server read of the planner timed out, so its current shared version was not established. No planner or project source was edited.

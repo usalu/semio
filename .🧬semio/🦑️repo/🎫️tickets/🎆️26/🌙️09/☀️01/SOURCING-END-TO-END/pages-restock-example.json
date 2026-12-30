@@ -1,0 +1,14 @@
+[
+  {
+    "locale": "en-US",
+    "none": "No example",
+    "example": "Demo",
+    "restock": "Stock From Catalogue"
+  },
+  {
+    "locale": "de-DE",
+    "none": "Kein Beispiel",
+    "example": "Demo",
+    "restock": "Bestand aus Katalog"
+  }
+]

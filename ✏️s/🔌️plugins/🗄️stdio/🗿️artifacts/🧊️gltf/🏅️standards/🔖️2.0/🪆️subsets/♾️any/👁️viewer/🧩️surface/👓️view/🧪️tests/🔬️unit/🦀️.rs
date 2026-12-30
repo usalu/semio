@@ -3,7 +3,7 @@
 use super::*;
 
 fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String]) -> Option<Result<Vec<GltfViewConfigMutation>, Fault>> {
-    super::plan(tool, args, snapshot, config, selected, "test-document")
+    super::plan(tool, args, snapshot, config, selected, "test-document", true)
 }
 
 fn mark(config: &GltfViewConfig, entries: &[String], document: &str, count: usize, indices: &[u32]) -> Vec<String> {
@@ -21,8 +21,16 @@ fn variants_are_named_chosen_and_traced_to_their_materials() {
     assert_eq!(serde_json::json!(variant_names(&snapshot.document)), fixture["names"]);
     assert_eq!(serde_json::json!([variants_of_material(&snapshot.document, 0), variants_of_material(&snapshot.document, 1)]), fixture["usedBy"]);
     let choose = |value: &str| plan("gltfSetViewOption", &args(&[("option", DslValue::String("variant".into())), ("value", DslValue::String(value.into()))]), &snapshot, &GltfViewConfig::default(), &[]).expect("a view command");
-    assert_eq!(choose("red").expect("chosen"), vec![GltfViewConfigMutation::Variant("red".into())]);
-    assert!(choose("blue").is_err());
+    let [GltfViewConfigMutation::Variant(key)] = &choose("variant-0").expect("chosen")[..] else { panic!("variant selection"); };
+    assert_eq!(selected_variant(&snapshot.document, key), Some(0));
+    assert_eq!(selected_variant(&GltfDocument::default(), key), None);
+    assert!(choose("variant-2").is_err());
+    assert!(choose("red").is_err());
+    let page = |value: &str| plan("gltfSetViewOption", &args(&[("option", DslValue::String("variantPage".into())), ("value", DslValue::String(value.into()))]), &snapshot, &GltfViewConfig::default(), &[]).expect("a view command");
+    assert_eq!(page("1").expect("first page"), vec![GltfViewConfigMutation::VariantPage(1)]);
+    for invalid in ["0", "2", "1.5"] {
+        assert!(page(invalid).is_err());
+    }
 }
 
 #[test]
@@ -84,7 +92,7 @@ fn equal_node_counts_do_not_share_visibility_or_folding_between_documents() {
     assert!(folded_of(&config, second, count).is_empty());
     config.hidden = mark(&config, &config.hidden, second, count, &[0]);
     let snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{},{}]}"#).expect("opens");
-    let Some(Ok(changes)) = super::plan("gltfShowAll", &DslValue::Null, &snapshot, &config, &[], second) else { panic!("show all") };
+    let Some(Ok(changes)) = super::plan("gltfShowAll", &DslValue::Null, &snapshot, &config, &[], second, true) else { panic!("show all") };
     let GltfViewConfigMutation::Hidden(entries) = &changes[0] else { panic!("hidden") };
     config.hidden = entries.clone();
     assert_eq!(hidden_of(&config, first, count), hidden);
@@ -123,7 +131,7 @@ fn isolating_hiding_and_showing_all_leave_the_nodes_of_the_shared_fixture() {
     for step in fixture["steps"].as_array().expect("steps") {
         let tool = step["tool"].as_str().expect("tool");
         let selected: Vec<String> = serde_json::from_value(step["selected"].clone()).expect("selected");
-        for change in super::plan(tool, &DslValue::Null, &snapshot, &config, &selected, "fixture").expect("a view command").expect("applies") {
+        for change in super::plan(tool, &DslValue::Null, &snapshot, &config, &selected, "fixture", true).expect("a view command").expect("applies") {
             match change {
                 GltfViewConfigMutation::Hidden(value) => config.hidden = value,
                 GltfViewConfigMutation::Isolated(value) => config.isolated = value,
@@ -133,6 +141,63 @@ fn isolating_hiding_and_showing_all_leave_the_nodes_of_the_shared_fixture() {
         }
         assert_eq!(super::shown_node_ids(&config, &snapshot.document, "fixture"), serde_json::from_value::<Vec<String>>(step["shown"].clone()).expect("shown"), "{tool}");
     }
-    assert!(super::plan("gltfToggleIsolate", &DslValue::Null, &snapshot, &config, &[], "fixture").expect("a view command").is_err());
+    assert!(super::plan("gltfToggleIsolate", &DslValue::Null, &snapshot, &config, &[], "fixture", true).expect("a view command").is_err());
     assert_eq!(super::topology(&snapshot.document).domains[super::super::DOMAIN].ordered.len(), snapshot.document.nodes.len());
+}
+
+#[test]
+fn previewing_a_scene_is_local_to_its_document_and_never_changes_the_default() {
+    use crate::viewer::gltf::surface::cache;
+
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🚪️io/🎬️scene-assembly/🧪️tests/🔬️unit/shared-camera.json")).unwrap();
+    let snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(fixture["document"].to_string().as_bytes()).unwrap();
+    let default = snapshot.document.scene;
+    let select = |value: &str, config: &GltfViewConfig, document_id: &str| {
+        let options = args(&[("option", DslValue::String("scene".to_string())), ("value", DslValue::String(value.to_string()))]);
+        super::plan("gltfSetViewOption", &options, &snapshot, config, &[], document_id, true).unwrap()
+    };
+    let mut config = GltfViewConfig::default();
+    let mut changes = select("scene-1", &config, "doc:one").unwrap().into_iter();
+    let Some(GltfViewConfigMutation::PreviewScenes(previews)) = changes.next() else { panic!("local preview selection") };
+    config.preview_scenes = previews;
+    assert_eq!(changes.collect::<Vec<_>>(), vec![GltfViewConfigMutation::Camera(Vec::new()), GltfViewConfigMutation::FrameEpoch(1.0)]);
+    assert_eq!(preview_scene(&snapshot.document, &config, "doc:one"), Some(1));
+    assert_eq!(preview_scene(&snapshot.document, &config, "doc:two"), None);
+    assert!(select("scene-1", &config, "doc:one").unwrap().is_empty());
+    assert!(select("scene-9", &config, "doc:one").is_err());
+
+    let revision = Some((118, [72; 32], 0));
+    let before = cache::assembly(&snapshot, revision, None);
+    let alternative = cache::assembly(&snapshot, revision, Some(1));
+    assert_eq!(before.rig.cameras.iter().map(|camera| camera.node).collect::<Vec<_>>(), [1, 2]);
+    assert_eq!(alternative.rig.cameras.iter().map(|camera| camera.node).collect::<Vec<_>>(), [3]);
+    let lanes = |scene, marker: &str| cache::lanes(revision, Some(scene), &BTreeSet::new(), || {
+        Ok::<_, ()>(cache::Lanes { meshes: marker.to_string(), instances: String::new(), rig: String::new(), content: Default::default() })
+    }).unwrap();
+    assert_eq!(lanes(0, "default").meshes, "default");
+    assert_eq!(lanes(1, "preview").meshes, "preview");
+
+    let mut changes = select("", &config, "doc:one").unwrap().into_iter();
+    let Some(GltfViewConfigMutation::PreviewScenes(previews)) = changes.next() else { panic!("clear local preview") };
+    config.preview_scenes = previews;
+    assert_eq!(preview_scene(&snapshot.document, &config, "doc:one"), None);
+    assert_eq!(snapshot.document.scene, default);
+}
+
+#[test]
+fn frame_selection_and_presets_use_the_scene_visible_in_that_role() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("scene-preview.json")).unwrap();
+    let snapshot = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::parse_gltf_document(fixture["document"].to_string().as_bytes()).unwrap();
+    let id = fixture["localPreview"]["documentId"].as_str().unwrap();
+    let scene = fixture["localPreview"]["scene"].as_str().unwrap();
+    let config = GltfViewConfig { preview_scenes: lineage::stored(&[], id, Some(scene.to_string())), ..Default::default() };
+    for tool in fixture["commands"].as_array().unwrap().iter().map(|tool| tool.as_str().unwrap()) {
+        for case in fixture["cases"].as_array().unwrap() {
+            let selected = [case["offSceneSelection"].as_str().unwrap().to_string()];
+            let preview = case["preview"].as_bool().unwrap();
+            let center = case["centerX"].as_f64().unwrap();
+            let frame = super::plan(tool, &DslValue::Null, &snapshot, &config, &selected, id, preview).unwrap().unwrap();
+            assert!(matches!(frame.as_slice(), [GltfViewConfigMutation::Camera(camera)] if (camera[3] - center).abs() < 1e-9));
+        }
+    }
 }

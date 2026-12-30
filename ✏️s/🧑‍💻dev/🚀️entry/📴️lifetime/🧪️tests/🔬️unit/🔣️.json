@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "keeps-cached-document",
+      "actions": [
+        {
+          "event": "pagehide",
+          "persisted": true
+        },
+        {
+          "event": "pagehide",
+          "persisted": false
+        },
+        {
+          "event": "pagehide",
+          "persisted": false
+        }
+      ],
+      "disposals": [
+        0,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "manual-removal",
+      "actions": [
+        {
+          "event": "remove"
+        },
+        {
+          "event": "remove"
+        },
+        {
+          "event": "pagehide",
+          "persisted": false
+        }
+      ],
+      "disposals": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "removes-before-disposal",
+      "reenter": true,
+      "actions": [
+        {
+          "event": "pagehide",
+          "persisted": false
+        }
+      ],
+      "disposals": [
+        1
+      ]
+    }
+  ],
+  "mounts": [
+    {
+      "id": "pending mount survives back-forward cache",
+      "actions": [
+        "cache",
+        "ready",
+        "cache",
+        "exit",
+        "exit"
+      ],
+      "disposals": [
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "aborted": [
+        false,
+        false,
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "late mount after exit is disposed once",
+      "actions": [
+        "exit",
+        "ready",
+        "manual",
+        "exit"
+      ],
+      "disposals": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "aborted": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "manual mount disposal removes exit listener",
+      "actions": [
+        "ready",
+        "manual",
+        "exit"
+      ],
+      "disposals": [
+        0,
+        1,
+        1
+      ],
+      "aborted": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "id": "failed startup releases document lifetime",
+      "actions": [
+        "reject",
+        "exit"
+      ],
+      "disposals": [
+        0,
+        0
+      ],
+      "aborted": [
+        true,
+        true
+      ]
+    }
+  ]
+}

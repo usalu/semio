@@ -1,0 +1,31 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx	2026-12-28 11:37:44
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx	2026-12-28 11:37:44
+@@ -52,6 +52,28 @@
+ import { world3dInstanceLocalCorners } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
+ 
+ //#region 🔖️World3dHost
++/** ⏳️ How long the navigation hint of a running tool stays before it fades. */
++export const WORLD3D_NAVIGATION_HINT_MS = 5000;
++
++/** 🧭️ The camera gestures of a running tool, shown until the first camera move or a few seconds, then faded out; assistive technology keeps reading it. */
++export function World3dNavigationHint({ text, camera, className }: { readonly text: string; readonly camera: unknown; readonly className: string }) {
++  const [elapsed, setElapsed] = React.useState(false);
++  const pose = JSON.stringify(camera);
++  const first = useRef(pose);
++  const moved = useRef(false);
++  moved.current ||= first.current !== pose;
++  useEffect(() => {
++    const timer = setTimeout(() => setElapsed(true), WORLD3D_NAVIGATION_HINT_MS);
++    return () => clearTimeout(timer);
++  }, []);
++  const faded = elapsed || moved.current;
++  return (
++    <p role="note" data-slot="world-navigation-hint" data-glass-chip="" data-faded={faded ? "true" : undefined} className={cn(className, "transition-opacity duration-500 motion-reduce:transition-none", faded && "opacity-0")}>
++      {text}
++    </p>
++  );
++}
++
+ /** 🧲️ Rubber-band line drawn from the drag-connect source vortex to the currently hovered vortex (or itself, if hovering nothing). */
+ export function WorldConnectRubberBand({ from, to, color }: { readonly color: string; readonly from: readonly [number, number, number]; readonly to: readonly [number, number, number] }) {
+   const geometry = useMemo(() => {

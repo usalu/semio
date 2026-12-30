@@ -1,0 +1,50 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "sameRecord",
+          "oldScope",
+          "sameValue",
+          "sameRevision",
+          "adapterSends",
+          "laneAccepts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sameRecord": {
+            "type": "boolean"
+          },
+          "oldScope": {
+            "type": "boolean"
+          },
+          "sameValue": {
+            "type": "boolean"
+          },
+          "sameRevision": {
+            "type": "boolean"
+          },
+          "adapterSends": {
+            "type": "boolean"
+          },
+          "laneAccepts": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,9 +1,9 @@
 //! 🎥️ Lowpoly play app commands: the live world-3d camera pose (`setCamera`), the standard views and projections
-//! (`cameraView`) and framing (`frameCamera`), and the pan and zoom of the UV view (`setCamera` with a `plane`). Config-only.
+//! (`cameraView`) and framing (`frameCamera`). UV pan, zoom and fit are routed through the addressed window owner.
 
-use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetUtilityParamsEdit, SetWorldCameraEdit};
-use semio_s_artifact_lowpoly_lowpoly_view::{try_build_doc, utility_params_value};
-use semio_s_artifact_lowpoly_lowpoly_kit::framing::{frame_points, view_position, CAMERA_PROJECTION_PARAM, CAMERA_VIEW_PARAM, UV_CAMERA_PARAM, UV_FIT_PARAM};
+use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, ModelCamera};
+use semio_s_artifact_lowpoly_lowpoly_view::try_build_doc;
+use semio_s_artifact_lowpoly_lowpoly_kit::framing::frame_points;
 use semio_s_artifact_lowpoly_lowpoly_model::axes::euler_degrees_to_quaternion;
 use semio_s_artifact_lowpoly_lowpoly_model::axes::to_view;
 use semio_framework_3d::mesh::{EdgeId, FaceId, VertexId};
@@ -16,16 +16,6 @@ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
 use serde::{Deserialize, Serialize};
 
 //#region 🔖️SetCamera
-fn with_param(config: &LowpolyConfig, key: &str, value: impl Into<serde_json::Value>) -> LowpolyConfigMutation {
-    let mut params = utility_params_value(config).as_object().cloned().unwrap_or_default();
-    params.insert(key.to_string(), value.into());
-    LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json: serde_json::Value::Object(params).to_string() })
-}
-
-fn param(config: &LowpolyConfig, key: &str) -> String {
-    utility_params_value(config).get(key).and_then(serde_json::Value::as_str).unwrap_or_default().to_string()
-}
-
 pub mod set_camera {
     use super::*;
 
@@ -43,24 +33,10 @@ pub mod set_camera {
         pub plane: Option<[f64; 3]>,
     }
 
-    pub fn handle(payload: &SetCamera, _doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        if let Some(plane) = payload.plane {
-            if !plane.iter().all(|value| value.is_finite()) || plane[2] <= 0.0 {
-                return Err(Fault::from("lowpoly.camera.plane-invalid"));
-            }
-            return Ok(Emit::config(vec![with_param(cfg.snapshot, UV_CAMERA_PARAM, plane.to_vec())]));
-        }
-        let (Some(position), Some(target), Some(fov)) = (payload.position, payload.target, payload.fov) else {
-            return Err(Fault::from("lowpoly.camera.pose-incomplete"));
-        };
-        let mut mutations = vec![LowpolyConfigMutation::SetWorldCamera(SetWorldCameraEdit { position, target, fov })];
-        let view = param(cfg.snapshot, CAMERA_VIEW_PARAM);
-        let orbited = view_position(&view, position, target).is_some_and(|expected| (0..3).any(|axis| (expected[axis] - position[axis]).abs() > 1e-3));
-        if orbited {
-            mutations.push(with_param(cfg.snapshot, CAMERA_VIEW_PARAM, ""));
-        }
-        Ok(Emit::config(mutations))
+    pub fn handle(_payload: &SetCamera, _doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        Err(Fault::from("lowpoly.model.window-required"))
     }
+
 }
 //#endregion 🔖️SetCamera
 
@@ -74,30 +50,10 @@ pub mod camera_view {
         pub view: String,
     }
 
-    pub fn handle(payload: &CameraView, _doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        let config = cfg.snapshot;
-        if payload.view == "fitUv" {
-            let mut params = utility_params_value(config).as_object().cloned().unwrap_or_default();
-            params.remove(UV_CAMERA_PARAM);
-            let fitted = params.get(UV_FIT_PARAM).and_then(serde_json::Value::as_u64).unwrap_or(0);
-            params.insert(UV_FIT_PARAM.to_string(), (fitted + 1).into());
-            return Ok(Emit::config(vec![LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json: serde_json::Value::Object(params).to_string() })]));
-        }
-        let projection = match payload.view.as_str() {
-            "perspective" | "orthographic" => Some(payload.view.clone()),
-            "toggleProjection" => Some(if param(config, CAMERA_PROJECTION_PARAM) == "orthographic" { "perspective" } else { "orthographic" }.to_string()),
-            _ => None,
-        };
-        if let Some(projection) = projection {
-            return Ok(Emit::config(vec![with_param(config, CAMERA_PROJECTION_PARAM, projection)]));
-        }
-        let position = view_position(&payload.view, config.world_camera_position, config.world_camera_target)
-            .ok_or_else(|| LowpolyFaultKind::CameraViewUnknown.fault(format!("unknown view {}", payload.view)))?;
-        Ok(Emit::config(vec![
-            LowpolyConfigMutation::SetWorldCamera(SetWorldCameraEdit { position, target: config.world_camera_target, fov: config.world_camera_fov }),
-            with_param(config, CAMERA_VIEW_PARAM, payload.view.as_str()),
-        ]))
+    pub fn handle(_payload: &CameraView, _doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        Err(Fault::from("lowpoly.model.window-required"))
     }
+
 }
 //#endregion 🔖️CameraView
 
@@ -145,14 +101,17 @@ pub mod frame_camera {
         Ok(points)
     }
 
-    pub fn handle(payload: &FrameCamera, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
-        let config = cfg.snapshot;
+    pub fn framed_pose(payload: &FrameCamera, doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, ctx: &LowpolyScratch, camera: &ModelCamera) -> Result<([f64; 3], [f64; 3]), Fault> {
         let refused = |error: String| LowpolyFaultKind::CameraNothingToFrame.fault(error);
-        let drawn = semio_s_artifact_lowpoly_lowpoly_view::visible_snapshot(doc.snapshot, config);
-        let points = world_points(&drawn, config, ctx, payload.scope.as_deref() == Some("all")).map_err(refused)?;
-        let (position, target) = frame_points(&points, config.world_camera_position, config.world_camera_target, config.world_camera_fov).ok_or_else(|| refused("there is nothing to frame".into()))?;
-        Ok(Emit::config(vec![LowpolyConfigMutation::SetWorldCamera(SetWorldCameraEdit { position, target, fov: config.world_camera_fov })]))
+        let drawn = semio_s_artifact_lowpoly_lowpoly_view::visible_snapshot(doc.snapshot, cfg.snapshot);
+        let points = world_points(&drawn, cfg.snapshot, ctx, payload.scope.as_deref() == Some("all")).map_err(refused)?;
+        frame_points(&points, camera.position, camera.target, camera.fov).ok_or_else(|| refused("there is nothing to frame".into()))
     }
+
+    pub fn handle(_payload: &FrameCamera, _doc: &ArtifactView<'_, LowpolySnapshot>, _cfg: &ConfigView<'_, LowpolyConfig>, _ctx: &mut LowpolyScratch) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation>, Fault> {
+        Err(Fault::from("lowpoly.model.window-required"))
+    }
+
 }
 //#endregion 🔖️FrameCamera
 

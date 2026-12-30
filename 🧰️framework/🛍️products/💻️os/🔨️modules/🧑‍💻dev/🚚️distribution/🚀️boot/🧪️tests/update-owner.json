@@ -1,0 +1,160 @@
+[
+  {
+    "action": "progress",
+    "worker": "old",
+    "notice": "updating",
+    "owner": "old"
+  },
+  {
+    "action": "install",
+    "worker": "new",
+    "notice": "updating",
+    "owner": "new"
+  },
+  {
+    "action": "cancel",
+    "worker": "old",
+    "notice": "updating",
+    "owner": "new",
+    "posts": 0
+  },
+  {
+    "action": "progress",
+    "worker": "new",
+    "notice": "updating",
+    "owner": "new"
+  },
+  {
+    "action": "progress",
+    "worker": "old",
+    "notice": "updating",
+    "owner": "new",
+    "done": 1
+  },
+  {
+    "action": "redundant",
+    "worker": "old",
+    "notice": "updating",
+    "owner": "new",
+    "done": 1
+  },
+  {
+    "action": "installed",
+    "worker": "new",
+    "notice": "update",
+    "owner": "new"
+  },
+  {
+    "action": "refused",
+    "worker": "old",
+    "notice": "update",
+    "owner": "new"
+  },
+  {
+    "action": "prepare",
+    "worker": "old",
+    "notice": "update",
+    "owner": "new",
+    "saves": 0
+  },
+  {
+    "action": "prepare",
+    "worker": "new",
+    "notice": "update",
+    "owner": "new",
+    "saves": 1
+  },
+  {
+    "action": "retry",
+    "worker": "new",
+    "notice": "preparingUpdate",
+    "owner": "new",
+    "posts": 1
+  },
+  {
+    "action": "retry",
+    "worker": "new",
+    "notice": "preparingUpdate",
+    "owner": "new",
+    "posts": 1
+  },
+  {
+    "action": "unavailable",
+    "worker": "new",
+    "notice": "updateUnavailable",
+    "owner": "new",
+    "posts": 1
+  },
+  {
+    "action": "retry",
+    "worker": "new",
+    "notice": "preparingUpdate",
+    "owner": "new",
+    "posts": 2
+  },
+  {
+    "action": "timeout",
+    "worker": "new",
+    "notice": "updateUnavailable",
+    "owner": "new",
+    "delay": 35000
+  },
+  {
+    "action": "retry",
+    "worker": "new",
+    "notice": "preparingUpdate",
+    "owner": "new",
+    "posts": 3
+  },
+  {
+    "action": "refused",
+    "worker": "new",
+    "notice": "preparingUpdate",
+    "owner": "new",
+    "requestId": 2
+  },
+  {
+    "action": "refused",
+    "worker": "new",
+    "notice": "refused",
+    "owner": "new"
+  },
+  {
+    "action": "retry",
+    "worker": "new",
+    "notice": "preparingUpdate",
+    "owner": "new",
+    "posts": 4
+  },
+  {
+    "action": "activation-failed",
+    "worker": "new",
+    "notice": "activationUnavailable",
+    "owner": "new"
+  },
+  {
+    "action": "replace",
+    "worker": "old",
+    "notice": "activationUnavailable",
+    "owner": "new"
+  },
+  {
+    "action": "retry",
+    "worker": "new",
+    "notice": "activationUnavailable",
+    "owner": "new",
+    "posts": 4
+  },
+  {
+    "action": "foreground",
+    "worker": "old",
+    "notice": "stale",
+    "owner": null
+  },
+  {
+    "action": "redundant",
+    "worker": "new",
+    "notice": "stale",
+    "owner": null
+  }
+]

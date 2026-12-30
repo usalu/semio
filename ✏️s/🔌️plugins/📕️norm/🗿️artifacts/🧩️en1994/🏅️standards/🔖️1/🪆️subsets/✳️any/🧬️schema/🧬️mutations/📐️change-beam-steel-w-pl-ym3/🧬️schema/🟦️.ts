@@ -8,4 +8,4 @@ export interface ChangeBeamSteelWPlYM3 {
   newWPlYM3: number;
 }
 
-export const parseChangeBeamSteelWPlYM3: NormWireReader<ChangeBeamSteelWPlYM3> = normWireObject<ChangeBeamSteelWPlYM3>({ id: normWireRequired(normWireString), newWPlYM3: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamSteelWPlYM3: NormWireReader<ChangeBeamSteelWPlYM3> = normWireObject<ChangeBeamSteelWPlYM3>({ id: normWireRequired(normWireString), newWPlYM3: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

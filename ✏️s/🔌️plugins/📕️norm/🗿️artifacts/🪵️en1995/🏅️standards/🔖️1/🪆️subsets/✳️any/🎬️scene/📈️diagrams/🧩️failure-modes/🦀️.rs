@@ -66,7 +66,7 @@ fn rect(x0: f64, x1: f64, y0: f64, y1: f64) -> Vec<Vec2> {
 }
 
 fn tone_for(check: Option<&crate::norm::CheckResult>) -> Tone {
-    check.map_or(Tone::Info, |k| utilisation_tone(k.utilization))
+    check.map_or(Tone::Neutral, |k| scene::verdict_tone(k.status, k.utilization))
 }
 
 /// 🔩️ The failure-mode sketches of one connection configuration with its modes (letter, F_v,Rk per shear plane in N); `None` when no mode has a sketch.
@@ -81,7 +81,7 @@ fn build(id: String, label: (&str, &str), config: &str, modes: &[(&'static str, 
     for (cell, (index, (letter, rk), s)) in cells.iter().enumerate() {
         let x = cell as f64;
         let is_governing = index == &governing;
-        series.push(Series::Polygon { id: format!("cell-{letter}"), label: loc(&format!("Mode ({letter})"), &format!("Form ({letter})")), ring: rect(x + 0.01, x + 0.99, 0.02, 1.2), fill: Fill { tone: if is_governing { tone } else { Tone::Neutral }, opacity: if is_governing { 0.3 } else { 0.05 } }, hatch: None });
+        series.push(Series::Polygon { id: format!("cell-{letter}"), label: loc(&format!("Mode ({letter})"), &format!("Form ({})", t::mode_de(letter))), ring: rect(x + 0.01, x + 0.99, 0.02, 1.2), fill: Fill { tone: if is_governing { tone } else { Tone::Neutral }, opacity: if is_governing { 0.3 } else { 0.05 } }, hatch: None });
         for (k, (u0, u1, steel)) in members(config).iter().enumerate() {
             series.push(Series::Polygon { id: format!("member-{letter}-{k}"), label: loc(if *steel { "Steel plate" } else { "Timber member" }, if *steel { "Stahlblech" } else { "Holzbauteil" }), ring: rect(x + u0, x + u1, 0.15, 1.05), fill: Fill { tone: if *steel { Tone::Info } else { Tone::Neutral }, opacity: 0.28 }, hatch: None });
         }
@@ -90,13 +90,13 @@ fn build(id: String, label: (&str, &str), config: &str, modes: &[(&'static str, 
             series.push(Series::Polygon { id: format!("crush-{letter}-{k}"), label: loc("Embedment failure", "Lochleibungsversagen"), ring: vec![Vec2::new(x + u0, y0), Vec2::new(x + u1, y1), Vec2::new(x + u1, y1 + side * CRUSH), Vec2::new(x + u0, y0 + side * CRUSH)], fill: Fill { tone: Tone::Error, opacity: 0.6 }, hatch: Some(Hatch::Diagonal) });
         }
         let rod: Vec<Vec2> = s.rod.iter().map(|(u, w)| Vec2::new(x + u, AXIS + AMPLITUDE * w)).collect();
-        series.push(Series::Polyline { id: format!("rod-{letter}"), label: loc(&format!("Fastener in mode ({letter})"), &format!("Verbindungsmittel in Form ({letter})")), points: rod.clone(), style: stroke(if is_governing { tone } else { Tone::Neutral }, if is_governing { 3.0 } else { 1.6 }, Dash::Solid) });
+        series.push(Series::Polyline { id: format!("rod-{letter}"), label: loc(&format!("Fastener in mode ({letter})"), &format!("Verbindungsmittel in Form ({})", t::mode_de(letter))), points: rod.clone(), style: stroke(if is_governing { tone } else { Tone::Neutral }, if is_governing { 3.0 } else { 1.6 }, Dash::Solid) });
         for (k, h) in s.hinges.iter().enumerate() {
-            markers.push(Marker { id: format!("reference:hinge-{letter}-{k}"), at: rod[*h].clone(), shape: MarkerShape::Circle, tone: Tone::Error, label: loc(&format!("Plastic hinge in mode ({letter})"), &format!("Fließgelenk in Form ({letter})")), utilisation: None, bound_check: None, binding: None });
+            markers.push(Marker { id: format!("reference:hinge-{letter}-{k}"), at: rod[*h].clone(), shape: MarkerShape::Circle, tone: Tone::Error, label: loc(&format!("Plastic hinge in mode ({letter})"), &format!("Fließgelenk in Form ({})", t::mode_de(letter))), utilisation: None, bound_check: None, binding: None });
         }
-        notes.push(DiagramNote { id: format!("note-{letter}"), at: Vec2::new(x + 0.5, 0.08), text: loc(&format!("({letter}) {:.2} kN", rk / 1e3), &format!("({letter}) {:.2} kN", rk / 1e3)), tone: if is_governing { tone } else { Tone::Neutral } });
+        notes.push(DiagramNote { id: format!("note-{letter}"), at: Vec2::new(x + 0.5, 0.08), text: loc(&format!("({letter}) {:.2} kN", rk / 1e3), &format!("({}) {} kN", t::mode_de(letter), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", rk / 1e3)))), tone: if is_governing { tone } else { Tone::Neutral } });
         if is_governing {
-            markers.push(Marker { id: "marker-governing".into(), at: Vec2::new(x + 0.5, 1.15), shape: MarkerShape::Triangle, tone, label: loc(&format!("Governing mode ({letter}): {:.2} kN", rk / 1e3), &format!("Maßgebende Form ({letter}): {:.2} kN", rk / 1e3)), utilisation: check.map(|k| k.utilization), bound_check: check.map(|k| k.id.clone()), binding: None });
+            markers.push(Marker { id: checked_marker_id("marker-governing", &check.map(|k| k.id.clone())), at: Vec2::new(x + 0.5, 1.15), shape: MarkerShape::Triangle, tone, label: loc(&format!("Governing mode ({letter}): {:.2} kN", rk / 1e3), &format!("Maßgebende Form ({}): {} kN", t::mode_de(letter), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", rk / 1e3)))), utilisation: check.map(|k| k.utilization), bound_check: check.map(|k| k.id.clone()), binding: None });
         }
     }
     Some(Diagram2d {

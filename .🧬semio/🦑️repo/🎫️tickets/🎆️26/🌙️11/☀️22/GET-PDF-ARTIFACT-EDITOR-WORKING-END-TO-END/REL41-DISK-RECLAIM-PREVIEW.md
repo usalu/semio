@@ -1,0 +1,3 @@
+# Rel41 disk reclaim preview
+
+Read-only repo capacity status reported 13.86 GiB free, 13.5 GiB hard watermark and last automatic hard reclaim futile at 0 B. Repo cache gc --area=retired,undeclared --dry-run offered one zero-byte entry. Repo cache cas gc --dry-run (run 20261228T045347611Z-76779-m1kvea) planned capacity eviction of 16,534 objects, 16,957.8 MiB logical, across one holder; 59 live-holder entries remain protected. The supported action is repo cache cas gc, subject to a fresh owner preview and the release owner deciding whether to evict inactive reusable cache. Preview is not proof of actual physical bytes recovered and may become stale as holders change. No deletion was performed.

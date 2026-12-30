@@ -1,0 +1,25 @@
+{
+  "schema": "semio.wfc.packed-custody-cases/v1",
+  "index": "<!doctype html><title>Pinned index</title>\n",
+  "assetPath": "payload.txt",
+  "original": "original\n",
+  "replacement": "modified\n",
+  "unlistedPath": "unlisted.txt",
+  "unlisted": "extra\n",
+  "expected": {
+    "before": {
+      "status": 200,
+      "body": "original\n"
+    },
+    "after": {
+      "status": 200,
+      "body": "original\n"
+    },
+    "unlisted": {
+      "status": 404
+    },
+    "tamperedSource": "reject",
+    "missingPin": "reject",
+    "wrongPin": "reject"
+  }
+}

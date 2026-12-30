@@ -6,15 +6,19 @@
 pub mod annex_bb_reliability;
 
 use semio_s_plugin_norm_compliance::AnnexChoice;
-use semio_s_plugin_norm_compliance::{CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_plugin_norm_compliance::{CheckBuilder, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 
 pub fn pressure_pa(pa: f64) -> Quantity { Quantity::new(QuantityKind::Pressure, pa) }
 pub fn force_n(n: f64) -> Quantity { Quantity::new(QuantityKind::Force, n) }
 pub fn temp_k(k: f64) -> Quantity { Quantity::new(QuantityKind::Temperature, k) }
+/// ↕️ A temperature difference in kelvin.
+pub fn temp_difference_k(k: f64) -> Quantity { Quantity::new(QuantityKind::TemperatureDifference, k) }
 pub fn kn_m2_to_pa(kn_m2: f64) -> f64 { kn_m2 * 1000.0 }
 pub fn pa_to_kn_m2(pa: f64) -> f64 { pa / 1000.0 }
 pub fn kn_to_n(kn: f64) -> f64 { kn * 1000.0 }
 pub fn ndp(id: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_common(id) }
+/// 📖 Recommended value of a registry row that holds no German value: it counts for both annexes, and the row stays unverified for either.
+pub fn ndp_recommended(id: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_number(id, AnnexChoice::En) }
 pub fn copy(en: &str, de: &str) -> LocalizedCopy { LocalizedCopy::new(en, de) }
 pub fn ratio(required: f64, assumed: f64) -> f64 { if required <= 0.0 { 0.0 } else { required / assumed.max(1e-9) } }
 
@@ -28,7 +32,7 @@ pub fn raise_pressure_remedy(path: &str, entity_id: &str, label_en: &str, label_
         pressure_pa(required_pa),
         copy(
             &format!("Raise assumed {label_en} from {cur:.3} kN/m² to at least {req:.3} kN/m²."),
-            &format!("Angenommenen Wert ({label_de}) von {cur:.3} kN/m² auf mindestens {req:.3} kN/m² erhöhen."),
+            &format!("Angenommenen Wert ({label_de}) von {} kN/m² auf mindestens {} kN/m² erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{cur:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{req:.3}"))),
         ),
     )
 }
@@ -43,7 +47,7 @@ pub fn raise_force_remedy(path: &str, entity_id: &str, label_en: &str, label_de:
         force_n(required_n),
         copy(
             &format!("Raise assumed {label_en} from {cur:.3} kN to at least {req:.3} kN."),
-            &format!("Angenommenen Wert ({label_de}) von {cur:.3} kN auf mindestens {req:.3} kN erhöhen."),
+            &format!("Angenommenen Wert ({label_de}) von {} kN auf mindestens {} kN erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{cur:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{req:.3}"))),
         ),
     )
 }
@@ -56,7 +60,20 @@ pub fn raise_temp_remedy(path: &str, entity_id: &str, label_en: &str, label_de: 
         temp_k(required_k),
         copy(
             &format!("Raise assumed {label_en} from {current_k:.1} K to at least {required_k:.1} K."),
-            &format!("Angenommenen Wert ({label_de}) von {current_k:.1} K auf mindestens {required_k:.1} K erhöhen."),
+            &format!("Angenommenen Wert ({label_de}) von {} K auf mindestens {} K erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{current_k:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{required_k:.1}"))),
+        ),
+    )
+}
+
+/// ↕️ Remedy raising an assumed temperature difference to the required value.
+pub fn raise_temp_difference_remedy(path: &str, entity_id: &str, label_en: &str, label_de: &str, current_k: f64, required_k: f64) -> Remedy {
+    Remedy::at_least(
+        SubjectRef::new(entity_id, path, copy(label_en, label_de)),
+        temp_difference_k(current_k),
+        temp_difference_k(required_k),
+        copy(
+            &format!("Raise assumed {label_en} from {current_k:.1} K to at least {required_k:.1} K."),
+            &format!("Angenommenen Wert ({label_de}) von {} K auf mindestens {} K erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{current_k:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{required_k:.1}"))),
         ),
     )
 }
@@ -95,28 +112,125 @@ pub fn raise_moment_remedy(path: &str, entity_id: &str, label_en: &str, label_de
         Quantity::new(QuantityKind::Moment, required),
         copy(
             &format!("Raise assumed {label_en} from {:.1} kNm to at least {:.1} kNm.", current / 1000.0, required / 1000.0),
-            &format!("Angenommenen Wert ({label_de}) von {:.1} kNm auf mindestens {:.1} kNm erhöhen.", current / 1000.0, required / 1000.0),
+            &format!("Angenommenen Wert ({label_de}) von {} kNm auf mindestens {} kNm erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", current / 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", required / 1000.0))),
         ),
     )
 }
 
-/// 🧮 Covering check: the assumed value must cover the required one; utilisation is required over assumed, so failing rows exceed 1 and Warning marks near-limit passes.
+/// 🧮 Covering check: the assumed value must cover the required one; utilisation is required over assumed, so failing rows exceed 1 and Warning marks near-limit passes. Cites every registry value read since the previous check, so a verdict on an unverified value is never a plain Pass.
 pub fn assess_covers(id: &str, part: &str, clause: ClauseId, subject: SubjectRef, title: LocalizedCopy, assumed: Quantity, required: Quantity, explanation: LocalizedCopy, annex: AnnexChoice, remedy: Option<Remedy>) -> CheckResult {
     assess_covers_on(id, part, clause, subject, title, assumed, required, explanation, annex, remedy, &[])
 }
 
-/// 🔖 Covering check whose verdict rests on the given unverified NDP ids of the kernel registry, so it reports UnverifiedBasis instead of Pass.
+/// 🔖 Covering check whose verdict rests on the given registry ids (values computed earlier or shared by several checks) besides every one read since the previous check; an unverified id reports UnverifiedBasis instead of Pass.
 pub fn assess_covers_on(id: &str, part: &str, clause: ClauseId, subject: SubjectRef, title: LocalizedCopy, assumed: Quantity, required: Quantity, explanation: LocalizedCopy, annex: AnnexChoice, remedy: Option<Remedy>, ndps: &[&str]) -> CheckResult {
+    assess_covers_with(id, part, clause, subject, title, assumed, required, explanation, annex, remedy, ndps, &[])
+}
+
+/// 🕳️ [`assess_covers_on`] for a demand that entries of 0 may understate: a row that would cover stays open and names them, a row that fails without them stays failing.
+#[allow(clippy::too_many_arguments)]
+pub fn assess_covers_with(id: &str, part: &str, clause: ClauseId, subject: SubjectRef, title: LocalizedCopy, assumed: Quantity, required: Quantity, explanation: LocalizedCopy, annex: AnnexChoice, remedy: Option<Remedy>, ndps: &[&str], entries: &[Entry]) -> CheckResult {
+    if required.value < 0.0 {
+        return CheckResult::assess(id, part, clause, subject, title).informative(required).status(CheckStatus::UnverifiedBasis).annex(annex).ndps(ndps).ndp_reads().explanation(negative_demand(&explanation)).build();
+    }
     let effective = if required.value <= assumed.value + 1e-9 { required.value.min(assumed.value) } else { required.value };
     let capacity = assumed.value.max(effective.abs() * 1e-6).max(f64::MIN_POSITIVE);
     let mut b = CheckResult::assess(id, part, clause, subject, title)
         .utilization(Quantity::new(required.kind, effective), Quantity::new(assumed.kind, capacity))
         .warn_near_limit()
-        .annex(annex)
-        .explanation(explanation);
+        .annex(annex);
     if let Some(r) = remedy { b = b.remedy(r); }
-    for ndp in ndps { b = b.ndp(ndp); }
-    b.build()
+    judge_entries(b.ndps(ndps).ndp_reads(), explanation, required.value <= assumed.value + 1e-9, entries).build()
+}
+
+/// ➖️ `explanation` of a row whose calculated demand or limit is negative: the entries give no possible result, so nothing is covered.
+pub fn negative_demand(explanation: &LocalizedCopy) -> LocalizedCopy {
+    copy(&format!("{} The calculated value is negative: the entries give no possible result, so the row stays open.", explanation.en), &format!("{} Der berechnete Wert ist negativ: Die Eingaben ergeben kein mögliches Ergebnis, der Nachweis bleibt offen.", explanation.de))
+}
+
+/// 🕳️ What an entered 0 means for a row that rests on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Zero {
+    /// 🚫 No possible value: the entry is missing.
+    Missing,
+    /// ❔ A possible value that may as well be a forgotten entry.
+    Doubtful,
+}
+
+/// 🕳️ One entry whose 0 lowers the demand of a row: where it is entered, its value and what 0 means for it.
+#[derive(Clone, Debug)]
+pub struct Entry {
+    subject: SubjectRef,
+    value: f64,
+    zero: Zero,
+}
+
+impl Entry {
+    pub fn new(entity: &str, path: impl Into<String>, (en, de): (&str, &str), value: f64, zero: Zero) -> Self { Self { subject: SubjectRef::new(entity, path, copy(en, de)), value, zero } }
+
+    /// 🗨️ What a reader sees of the entry, in English and German: its label and, for the entry of a row, the id of the row.
+    fn named(&self) -> (String, String) {
+        let row = if self.subject.entity_id.is_empty() { String::new() } else { format!(" ({})", self.subject.entity_id) };
+        (format!("{}{row}", self.subject.label.en), format!("{}{row}", self.subject.label.de))
+    }
+}
+
+/// 🕳️ Explains `check` and names every one of `entries` that is 0, with a remedy each; a check that `covers` only stays open because its demand is a lower bound, any other verdict stays as it is.
+pub fn judge_entries(check: CheckBuilder, explanation: LocalizedCopy, covers: bool, entries: &[Entry]) -> CheckBuilder {
+    if entries.iter().all(|entry| entry.value != 0.0) {
+        return check.explanation(explanation);
+    }
+    let check = name_zeros(check, explanation, if covers { (" The demand is only a lower bound, so the row stays open.", " Die Anforderung ist nur eine untere Schranke, der Nachweis bleibt offen.") } else { (" The demand is only a lower bound and is not covered even so.", " Die Anforderung ist nur eine untere Schranke und schon damit nicht erfüllt.") }, entries);
+    if covers { check.status(CheckStatus::UnverifiedBasis) } else { check }
+}
+
+/// 🕳️ Explains `check`, names every one of `entries` that is 0 with a remedy each and ends with what follows from them, English and German.
+fn name_zeros(check: CheckBuilder, explanation: LocalizedCopy, (closing_en, closing_de): (&str, &str), entries: &[Entry]) -> CheckBuilder {
+    let zeros: Vec<&Entry> = entries.iter().filter(|entry| entry.value == 0.0).collect();
+    let (mut en, mut de) = (explanation.en, explanation.de);
+    for entry in &zeros {
+        let (name_en, name_de) = entry.named();
+        let (why_en, why_de) = match entry.zero {
+            Zero::Missing => ("which is no possible value", "das ist kein möglicher Wert"),
+            Zero::Doubtful => ("which may be meant or a forgotten entry", "das kann gemeint oder eine vergessene Eingabe sein"),
+        };
+        en.push_str(&format!(" {name_en} is 0, {why_en}."));
+        de.push_str(&format!(" {name_de} ist 0, {why_de}."));
+    }
+    en.push_str(closing_en);
+    de.push_str(closing_de);
+    zeros.iter().fold(check.explanation(LocalizedCopy::new(en, de)), |check, entry| {
+        let (name_en, name_de) = entry.named();
+        check.remedy(Remedy::advisory(entry.subject.clone(), copy(&format!("Enter {name_en}."), &format!("{name_de} eingeben."))))
+    })
+}
+
+/// 🕳️ The open row of a check that cannot be made at all while one of `entries` is 0.
+#[allow(clippy::too_many_arguments)]
+pub fn open_row(id: &str, part: &str, clause: ClauseId, subject: SubjectRef, title: LocalizedCopy, explanation: LocalizedCopy, annex: AnnexChoice, ndps: &[&str], entries: &[Entry]) -> CheckResult {
+    name_zeros(CheckResult::assess(id, part, clause, subject, title).evidence_only(CheckStatus::UnverifiedBasis).annex(annex).ndps(ndps).ndp_reads(), explanation, (" The row cannot be checked without it and stays open.", " Ohne diese Angabe ist kein Nachweis möglich, die Zeile bleibt offen."), entries).build()
+}
+
+/// 📋 A value the standard sets no limit for: no utilisation and no limit, information when every cited registry value is verified and an open row otherwise.
+pub fn value_row(check: CheckBuilder, quantity: Quantity, annex: AnnexChoice, ndps: &[&str]) -> CheckBuilder {
+    let verified = ndps.iter().all(|id| semio_s_plugin_norm_compliance::ndp_is_verified_for(id, annex));
+    check.informative(quantity).status(if verified { CheckStatus::Info } else { CheckStatus::UnverifiedBasis }).annex(annex).ndps(ndps)
+}
+
+/// 🖊️ An entered value the document itself contradicts or not: a `fault` is an entry error with its remedy, anything else stays a [`value_row`].
+pub fn entered_row(check: CheckBuilder, quantity: Quantity, annex: AnnexChoice, ndps: &[&str], fault: Option<Remedy>) -> CheckBuilder {
+    let row = value_row(check, quantity, annex, ndps);
+    match fault {
+        Some(remedy) => row.status(CheckStatus::Fail).remedy(remedy),
+        None => row,
+    }
+}
+
+/// 🚧 A row whose calculation model does not apply for the given reason: it stays open without a comparison, whatever the model yields.
+pub fn within_model(check: CheckResult, breach: Option<&LocalizedCopy>) -> CheckResult {
+    let Some(reason) = breach else { return check };
+    let cited: Vec<&str> = check.ndps().iter().map(String::as_str).collect();
+    CheckResult::assess(check.id.clone(), check.part.clone(), check.clause.clone(), check.subject.clone(), check.title.clone()).informative(check.computed).status(CheckStatus::UnverifiedBasis).annex(check.annex).explanation(reason.clone()).ndps(&cited).build()
 }
 
 /// 🚫 Failing check for an input outside the normative domain, with the admissible values as remedy.
@@ -169,6 +283,10 @@ pub mod numeric {
 pub mod part_1_1 {
     use crate::*;
     use semio_s_plugin_norm_compliance::ndp_number;
+    /// 🔖 Registry entry of the imposed load tables behind [`imposed_row`].
+    pub const IMPOSED_NDP: &str = "ndp.en1991.e11.na-table";
+    /// 🔖 Registry entry of the bulk density table behind [`density_kn_m3`].
+    pub const DENSITY_NDP: &str = "ndp.en1991.e11.density";
 
     /// 🧱 Characteristic bulk density (min, max, recommended) in kN/m³ — EN 1991-1-1 Annex A.
     pub fn density_kn_m3(material: &str, annex: AnnexChoice) -> Option<(f64, f64, f64)> {
@@ -176,7 +294,7 @@ pub mod part_1_1 {
             "concrete" => (24.0, 24.0, 24.0),
             "reinforced_concrete" => (25.0, 25.0, 25.0),
             "lightweight_concrete" => (9.0, 20.0, 18.0),
-            "steel" => (77.0, 78.5, semio_s_plugin_norm_compliance::ndp_number("ndp.en1991.density.steel", annex)),
+            "steel" => (77.0, 78.5, ndp_number("ndp.en1991.density.steel", annex)),
             "aluminium" => (27.0, 27.0, 27.0),
             "timber" | "softwood" => (3.5, 5.0, 5.0),
             "hardwood" => (6.0, 10.0, 8.0),
@@ -208,29 +326,50 @@ pub mod part_1_1 {
     /// 🧱 Self-weight pressure γ·t in Pa, `None` for an unknown material.
     pub fn self_weight_pa(material: &str, thickness_m: f64, annex: AnnexChoice) -> Option<f64> { self_weight_n_m3(material, annex).map(|g| g * thickness_m) }
 
+    /// 🔖 Registry entries behind [`imposed_row`]: the table, and for category C3 of the EN the value chosen within its range.
+    pub fn imposed_basis(category: &str, annex: AnnexChoice) -> &'static [&'static str] {
+        if annex == AnnexChoice::En && category.trim().eq_ignore_ascii_case("C3") { &[IMPOSED_NDP, "ndp.en1991.1-1.c3-choice"] } else { &[IMPOSED_NDP] }
+    }
+    /// 🔖 Registry entries behind [`density_kn_m3`]: the table, and for a material with a range the value chosen within it.
+    pub fn density_basis(material: &str, annex: AnnexChoice) -> &'static [&'static str] {
+        match density_kn_m3(material, annex) {
+            Some((low, high, _)) if low < high && material != "steel" => &[DENSITY_NDP, "ndp.en1991.1-1.density-choice"],
+            _ => &[DENSITY_NDP],
+        }
+    }
+
     /// 🏢 (q_k kN/m², Q_k kN) per use category — EN 1991-1-1 Table 6.2 / DIN EN 1991-1-1/NA Table 6.1DE.
     pub fn imposed_row(category: &str, annex: AnnexChoice) -> Option<(f64, f64)> {
         let c = category.trim().to_ascii_uppercase();
         match annex {
             AnnexChoice::De => Some(match c.as_str() {
                 "A1" => (1.0, 1.0), "A2" => (1.5, 1.0), "A3" => (2.0, 1.0),
-                "B1" => (2.0, 1.0), "B2" => (3.0, 1.5), "B3" => (5.0, 4.0),
-                "C1" => (3.0, 4.0), "C2" => (4.0, 4.0), "C3" | "C4" | "C5" => (5.0, 4.0), "C6" => (7.5, 10.0),
-                "D1" | "D2" | "D3" => (5.0, 4.0),
+                "B1" => (2.0, 2.0), "B2" => (3.0, 3.0), "B3" => (5.0, 4.0),
+                "C1" => (3.0, 4.0), "C2" => (4.0, 4.0), "C3" | "C5" => (5.0, 4.0), "C4" => (5.0, 7.0), "C6" => (7.5, 10.0),
+                "D1" => (2.0, 2.0), "D2" => (5.0, 4.0), "D3" => (5.0, 7.0),
                 "E1" => (6.0, 7.0),
-                "T1" => (2.0, 2.0), "T2" => (3.0, 3.0), "Z" => (4.0, 2.0),
+                "T1" => (3.0, 2.0), "T2" => (5.0, 2.0), "Z" => (4.0, 2.0),
                 "F" => (2.5, 20.0), "G" => (5.0, 90.0), "H" => (0.0, 1.0),
                 _ => return None,
             }),
             AnnexChoice::En => Some(match c.as_str() {
                 "A" => (2.0, 2.0), "B" => (3.0, 4.5),
-                "C1" => (3.0, 4.0), "C2" => (4.0, 4.0), "C3" => (4.0, 4.0), "C4" => (5.0, 4.0), "C5" => (5.0, 4.5),
+                "C1" => (3.0, 4.0), "C2" => (4.0, 4.0), "C3" => (5.0, 4.0), "C4" => (5.0, 7.0), "C5" => (5.0, 4.5),
                 "D1" => (4.0, 4.0), "D2" => (5.0, 7.0),
                 "E1" => (7.5, 7.0),
                 "F" => (2.5, 20.0), "G" => (5.0, 90.0), "H" => (0.4, 1.0),
                 _ => return None,
             }),
         }
+    }
+    /// 🚗 Loaded area (m²) up to which light vehicles load a floor with more than the row of category F — DIN EN 1991-1-1/NA Table 6.8DE.
+    pub const LIGHT_VEHICLE_AREA_M2: f64 = 20.0;
+    /// 🚗 q_k (kN/m²) of light vehicles on a loaded area of at most [`LIGHT_VEHICLE_AREA_M2`] — DIN EN 1991-1-1/NA Table 6.8DE.
+    pub const LIGHT_VEHICLE_SMALL_AREA_KN_M2: f64 = 3.5;
+    /// 🏢 [`imposed_row`] for a loaded area: category F of the German annex carries more on a small area.
+    pub fn imposed_row_on(category: &str, annex: AnnexChoice, area_m2: f64) -> Option<(f64, f64)> {
+        let small = annex == AnnexChoice::De && category.trim().eq_ignore_ascii_case("F") && area_m2 <= LIGHT_VEHICLE_AREA_M2;
+        imposed_row(category, annex).map(|(q, big_q)| (if small { LIGHT_VEHICLE_SMALL_AREA_KN_M2 } else { q }, big_q))
     }
     /// 🏷️ Admissible use categories of the selected annex.
     pub fn categories(annex: AnnexChoice) -> Vec<String> {
@@ -239,6 +378,11 @@ pub mod part_1_1 {
             AnnexChoice::En => &["A", "B", "C1", "C2", "C3", "C4", "C5", "D1", "D2", "E1", "F", "G", "H"],
         };
         rows.iter().map(|s| s.to_string()).collect()
+    }
+    /// 🏷️ Whether a use category is one of either annex or a subcategory E1.1 or E1.2 of the German reductions, which go by the main letter.
+    pub fn is_category(category: &str) -> bool {
+        let known = category.trim().to_ascii_uppercase();
+        matches!(known.as_str(), "E1.1" | "E1.2") || [AnnexChoice::De, AnnexChoice::En].iter().any(|annex| categories(*annex).contains(&known))
     }
     /// 🏢 Imposed q_k (Pa) of a use category, `None` for an unknown category.
     pub fn imposed_qk_pa(category: &str, annex: AnnexChoice) -> Option<f64> { imposed_row(category, annex).map(|r| kn_m2_to_pa(r.0)) }
@@ -317,14 +461,16 @@ pub mod part_1_1 {
         }
     }
 
-    /// 🏢 Reduced imposed q_k (Pa), `None` for an unknown category.
-    pub fn imposed_qk_reduced_pa(category: &str, annex: AnnexChoice, area_m2: f64, storey_count: u8) -> Option<f64> {
-        imposed_qk_pa(category, annex).map(|q| q * alpha_a(category, area_m2, annex) * alpha_n(category, storey_count, annex))
+    /// 🏢 Imposed q_k of a floor reduced by its loaded area (Pa), the demand of its check; `None` for an unknown category. The storey factor α_n belongs to columns and walls only.
+    pub fn imposed_qk_reduced_pa(category: &str, annex: AnnexChoice, area_m2: f64) -> Option<f64> {
+        imposed_row_on(category, annex, area_m2).map(|(q, _)| kn_m2_to_pa(q) * alpha_a(category, area_m2, annex))
     }
 
+    /// 🧱 Number of wall load bands of the annex: DIN EN 1991-1-1/NA ends at 5 kN/m, the second band; a heavier wall is a line load of its own.
+    pub fn partition_bands(annex: AnnexChoice) -> u8 { if annex == AnnexChoice::De { 2 } else { 3 } }
     /// 🧱 Allowance for movable partitions (Pa) from the wall line load g (kN/m), `None` when the wall must be applied individually.
     pub fn partition_allowance_pa(wall_kn_m: f64, annex: AnnexChoice) -> Option<f64> {
-        (1..=3)
+        (1..=partition_bands(annex))
             .map(|band| (ndp_number(&format!("ndp.en1991.partition.band{band}.limit"), annex), ndp_number(&format!("ndp.en1991.partition.band{band}.q"), annex)))
             .find(|(limit, _)| wall_kn_m <= *limit)
             .map(|(_, q)| kn_m2_to_pa(q))
@@ -338,6 +484,7 @@ pub mod part_1_3 {
     use crate::*;
     use semio_s_plugin_norm_compliance::ndp_number;
     use na_de::SnowZone;
+    use semio_s_artifact_norm_en1991_model::{En1991Snapshot, RoofArea};
 
     /// ❄️ Characteristic ground snow load s_k (Pa) of the NA-DE zones with altitude formula, `None` for an unknown zone.
     pub fn ground_snow_pa(zone: &str, altitude_m: f64) -> Option<f64> {
@@ -367,19 +514,44 @@ pub mod part_1_3 {
     }
     /// 🛢️ Shape coefficient μ₃ = 0.2 + 10 h/b ≤ 2.0 of cylindrical roofs.
     pub fn mu_3(h_m: f64, b_m: f64) -> f64 { (ndp("ndp.en1991.1-3.mu3.base") + ndp("ndp.en1991.1-3.mu3.slope") * h_m / b_m.max(1e-9)).min(cylindrical_mu_3_cap()) }
-    /// 🧱 Drift behind an obstruction: (raw γh/s_k, capped μ₂, drift length l_s) with γ = 2 kN/m³, 0.8 ≤ μ₂ ≤ cap (2.0 NA-DE, 4.0 EN) and 5 m ≤ l_s ≤ 15 m.
-    pub fn obstruction_drift(h_m: f64, sk_pa: f64, annex: AnnexChoice) -> (f64, f64, f64) {
-        let raw = 2000.0 * h_m / sk_pa.max(1e-9);
-        let cap = ndp_number("ndp.en1991.snow.drift-mu2-cap", annex);
-        (raw, raw.clamp(0.8, cap), (2.0 * h_m).clamp(5.0, 15.0))
+    /// 🧱 Weight density γ of drifted snow (N/m³), registry row, unverified.
+    pub fn drift_density_n_m3() -> f64 { ndp_recommended("ndp.en1991.1-3.snow-density") }
+    /// 📏 Shortest and longest drift length l_s (m), registry rows, unverified.
+    pub fn drift_length_bounds_m() -> (f64, f64) { (ndp_recommended("ndp.en1991.1-3.drift-length-min"), ndp_recommended("ndp.en1991.1-3.drift-length-max")) }
+    /// 📏 Drift length l_s = 2h within its bounds (m).
+    pub fn drift_length_m(h_m: f64) -> f64 { let (shortest, longest) = drift_length_bounds_m(); (2.0 * h_m).max(shortest).min(longest) }
+    /// 🧱 Drift coefficients behind an obstruction: (raw γh/s_k, capped μ₂) with 0.8 ≤ μ₂ ≤ cap (2.0 NA-DE, 4.0 EN).
+    pub fn obstruction_mu(h_m: f64, sk_pa: f64, annex: AnnexChoice) -> (f64, f64) {
+        let raw = drift_density_n_m3() * h_m / sk_pa.max(1e-9);
+        (raw, raw.max(0.8).min(ndp_number("ndp.en1991.snow.drift-mu2-cap", annex)))
     }
-    /// 🧱 Wind-induced drift coefficient μ_w = (b₁ + b₂)/(2h) of a roof step (EN 1991-1-3, 5.3.6), limited by γh/s_k and to 0.8 ≤ μ_w ≤ cap (2.0 NA-DE, 4.0 EN); the NDP `drift-mu-w-reading` selects whether the 0.8 floor (0, conservative, default) or γh/s_k (1) wins when γh/s_k < 0.8 (unverified standard reading).
+    /// 🧱 Drift behind an obstruction: (raw γh/s_k, capped μ₂, drift length l_s).
+    pub fn obstruction_drift(h_m: f64, sk_pa: f64, annex: AnnexChoice) -> (f64, f64, f64) {
+        let (raw, mu) = obstruction_mu(h_m, sk_pa, annex);
+        (raw, mu, drift_length_m(h_m))
+    }
+    /// 🧱 Smallest and largest drift coefficient behind a roof step: 0.8 and the registry cap of the annex, for μ_w alone in EN and for μ_s + μ_w in Germany, where a ground load above 3 kN/m² raises the lower bound to that of the alpine region (DIN EN 1991-1-3/NA, NDP to 5.3.6 (1), Eqs. NA.5 and NA.7; the smaller alpine cap is not used).
+    pub fn step_mu_bounds(annex: AnnexChoice, sk_pa: f64) -> (f64, f64) {
+        let least = if annex == AnnexChoice::De && sk_pa > 3000.0 { ndp_number("ndp.en1991.1-3.step-mu-min-alpine", annex) } else { 0.8 };
+        (least, ndp_number("ndp.en1991.1-3.step-mu-max", annex))
+    }
+    /// 🪜 The coefficients (μ_s, μ_w, governing sum) behind a roof step for the pitch of the upper roof: EN adds the limited μ_w to μ_s; Germany limits μ_w to γh/s_k − μ_s and the sum to [`step_mu_bounds`] (Eqs. NA.4 and NA.5).
+    pub fn roof_step_mu(h_m: f64, b1_m: f64, b2_m: f64, upper_pitch_deg: f64, sk_pa: f64, annex: AnnexChoice) -> (f64, f64, f64) {
+        let (mu_s, mu_w) = (sliding_mu_s(upper_pitch_deg, b1_m, drift_length_m(h_m)), drift_mu_w(h_m, b1_m, b2_m, sk_pa, annex));
+        if annex == AnnexChoice::En { return (mu_s, mu_w, mu_s + mu_w); }
+        let (least, most) = step_mu_bounds(annex, sk_pa);
+        let mu_w = mu_w.min((drift_density_n_m3() * h_m / sk_pa.max(1e-9) - mu_s).max(0.0));
+        (mu_s, mu_w, (mu_s + mu_w).max(least).min(most))
+    }
+    /// 🧱 Wind-induced drift coefficient μ_w = (b₁ + b₂)/(2h) of a roof step (EN 1991-1-3, 5.3.6), limited by γh/s_k and to the bounds of [`step_mu_bounds`]; the NDP `drift-mu-w-reading` selects whether the 0.8 floor (0, conservative, default) or γh/s_k (1) wins when γh/s_k < 0.8 (unverified standard reading).
     pub fn drift_mu_w(h_m: f64, b1_m: f64, b2_m: f64, sk_pa: f64, annex: AnnexChoice) -> f64 {
-        drift_mu_w_reading(h_m, b1_m, b2_m, sk_pa, ndp_number("ndp.en1991.snow.drift-mu2-cap", annex), ndp("ndp.en1991.1-3.drift-mu-w-reading"))
+        let (least, most) = step_mu_bounds(annex, sk_pa);
+        let mu = drift_mu_w_reading(h_m, b1_m, b2_m, sk_pa, most, ndp("ndp.en1991.1-3.drift-mu-w-reading"));
+        if least > 0.8 { mu.max(least) } else { mu }
     }
     /// 🔀 μ_w for an explicit reading of the 0.8 floor: below 0.5 the floor wins over γh/s_k, from 0.5 γh/s_k caps μ_w when it is below 0.8.
     pub fn drift_mu_w_reading(h_m: f64, b1_m: f64, b2_m: f64, sk_pa: f64, cap: f64, reading: f64) -> f64 {
-        let (geometric, weight_limit) = ((b1_m + b2_m) / (2.0 * h_m.max(1e-9)), 2000.0 * h_m / sk_pa.max(1e-9));
+        let (geometric, weight_limit) = ((b1_m + b2_m) / (2.0 * h_m.max(1e-9)), drift_density_n_m3() * h_m / sk_pa.max(1e-9));
         if reading < 0.5 { geometric.min(weight_limit).clamp(0.8, cap) } else { geometric.max(0.8).min(cap).min(weight_limit) }
     }
     /// 📈 Shape coefficient at a plan position along a drift triangle: linear between `base` and `peak` over `length` from `start` (rising towards an obstruction behind the drift, falling away from one), `base` outside (third-party oracle `en1991.snow.profile-mu`).
@@ -388,8 +560,10 @@ pub mod part_1_3 {
         let t = ((x - start) / length).clamp(0.0, 1.0);
         base + (peak - base).max(0.0) * if rising { t } else { 1.0 - t }
     }
-    /// 🛷 Sliding coefficient μ_s of a roof step: the registry share (unverified) of μ₁ of the upper roof when its pitch exceeds 15°, else 0.
-    pub fn sliding_mu_s(upper_pitch_deg: f64) -> f64 { if upper_pitch_deg > 15.0 { ndp("ndp.en1991.1-3.sliding-share") * mu_1(upper_pitch_deg) } else { 0.0 } }
+    /// 🛷 Sliding coefficient μ_s at a roof step: the registry share (unverified) of the whole snow load on the upper slope of the length `upper_extent_m`, with the coefficient of an unreduced slope whatever its pitch, spread as a triangle over the drift length; 0 up to a pitch of 15°.
+    pub fn sliding_mu_s(upper_pitch_deg: f64, upper_extent_m: f64, drift_length_m: f64) -> f64 {
+        if upper_pitch_deg > 15.0 { 2.0 * ndp("ndp.en1991.1-3.sliding-share") * ndp("ndp.en1991.1-3.mu1.a0") * upper_extent_m.max(0.0) / drift_length_m.max(1e-9) } else { 0.0 }
+    }
     /// 🪜 Height h (m) of the step a roof surface leaves behind: its rise over the extent, zero for flat roofs.
     pub fn roof_step_height_m(shape: &str, pitch_deg: f64, extent_m: f64) -> f64 { if shape.eq_ignore_ascii_case("flat") { 0.0 } else { extent_m.max(0.0) * pitch_deg.clamp(0.0, 60.0).to_radians().tan() } }
     /// 🧊 Eaves overhang line load s_e = k s²/γ (N/m) with γ = 3 kN/m³ and k = min(3/d, dγ).
@@ -402,9 +576,11 @@ pub mod part_1_3 {
     }
     /// 🥅 Snow guard force F_s = s·b·sin α (N/m).
     pub fn snow_guard_force_n_m(s_pa: f64, b_m: f64, alpha_deg: f64) -> f64 { s_pa * b_m * alpha_deg.to_radians().sin() }
+    /// 📆 Largest annual exceedance probability the return-period formula of Annex D is used for, registry row, unverified.
+    pub fn return_period_probability_max() -> f64 { ndp_recommended("ndp.en1991.1-3.snow-probability-max") }
     /// 📆 Return-period factor s_n/s_k (EN 1991-1-3 Eq. D.1) for the coefficient of variation V and annual exceedance probability P.
     pub fn return_period_factor(v: f64, p: f64) -> Option<f64> {
-        if !v.is_finite() || v < 0.0 || p <= 0.0 || !(p <= 0.20) {
+        if !v.is_finite() || v < 0.0 || p <= 0.0 || !(p <= return_period_probability_max()) {
             return None;
         }
         let quantile = (-(-p).ln_1p()).ln() + 0.57722;
@@ -415,15 +591,28 @@ pub mod part_1_3 {
         let mut mu = if roof_type.contains("cylind") { cylindrical_mu_3_cap() } else { mu_1(pitch_deg) };
         if multi_span || roof_type.contains("multi") { mu = mu.max(mu_2(pitch_deg).min(ndp("ndp.en1991.1-3.mu2.multi-span-cap"))); }
         let h = if has_parapet { parapet_height.max(drift_obstruction_height) } else { drift_obstruction_height };
-        if h > 0.0 { mu = mu.max(obstruction_drift(h, sk_pa, annex).1); }
+        if h > 0.0 { mu = mu.max(obstruction_mu(h, sk_pa, annex).1); }
         mu
     }
-    /// 🏠 Roof snow load s = μ·C_e·C_t·s_k (Pa).
-    pub fn roof_snow_pa(s_k_pa: f64, mu: f64, c_e: f64, c_t: f64) -> f64 { mu * c_e * c_t * s_k_pa }
+    /// 🛡️ Whether a snow guard holds the snow on the roof, so that its coefficient stays that of an unreduced slope (EN 1991-1-3:2003, 5.3.2 (2) and 5.3.3 (2), pages 21 and 22, read in print).
+    pub fn is_guarded(document: &En1991Snapshot, roof: &RoofArea) -> bool { document.snow_guards.iter().any(|guard| guard.roof_id == roof.id) }
+    /// 🏔️ Undrifted coefficient of the slope of a roof: μ₁(α), not below μ₁(0) behind a snow guard.
+    pub fn slope_mu(document: &En1991Snapshot, roof: &RoofArea) -> f64 { if is_guarded(document, roof) { mu_1(roof.pitch_deg).max(mu_1(0.0)) } else { mu_1(roof.pitch_deg) } }
+    /// 🏠 Governing coefficient of a roof of the document: [`shape_mu`] of its record, not below [`slope_mu`]; check, scene and windows read it from here.
+    pub fn roof_mu(document: &En1991Snapshot, roof: &RoofArea, sk_pa: f64) -> f64 {
+        shape_mu(&roof.roof_type, roof.pitch_deg, roof.has_parapet, roof.parapet_height, roof.drift_obstruction_height, roof.multi_span, sk_pa, document.annex).max(slope_mu(document, roof))
+    }
+    /// 🏠 Roof snow load s = μ·C_e·C_t·s_k (Pa); Germany sets C_e = C_t = 1.0, so a smaller entry never lowers the load there (DIN EN 1991-1-3/NA, NDP to 5.2 (7) and (8), page 7, read in print).
+    pub fn roof_snow_pa(s_k_pa: f64, mu: f64, c_e: f64, c_t: f64, annex: AnnexChoice) -> f64 {
+        let least = if annex == AnnexChoice::De { 1.0 } else { 0.0 };
+        mu * c_e.max(least) * c_t.max(least) * s_k_pa
+    }
 }
 
 pub mod part_1_4 {
     use crate::*;
+    /// 🔖 Registry entry of the frequency estimate n₁ = 46/h.
+    pub const FREQUENCY_NDP: &str = "ndp.en1991.e14.annex-b";
     /// 🏞️ Terrain categories 0, I–IV of EN 1991-1-4 Table 4.1.
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     pub enum TerrainCategory { Zero, I, II, III, IV }
@@ -443,6 +632,8 @@ pub mod part_1_4 {
     pub fn k_r(terrain: TerrainCategory) -> f64 { ndp("ndp.en1991.1-4.k-r.coef") * (terrain.z_0_m() / ndp("ndp.en1991.1-4.k-r.z0-ref")).powf(ndp("ndp.en1991.1-4.k-r.exp")) }
     /// 📏 Roughness factor c_r(z) = k_r ln(max(z, z_min)/z₀).
     pub fn c_r(z_m: f64, terrain: TerrainCategory) -> f64 { k_r(terrain) * (z_m.max(terrain.z_min_m()) / terrain.z_0_m()).ln() }
+    /// ⛰️ The orography factor every wind row of a site calculates with: an entered c_o below 1 never lowers the wind.
+    pub fn site_orography(c_o: f64) -> f64 { c_o.max(1.0) }
     /// 🌬️ Mean wind velocity v_m(z) = c_r(z) c_o(z) v_b (Eq. 4.3) in m/s.
     pub fn mean_wind_velocity(z_m: f64, terrain: TerrainCategory, v_b: f64, c_o: f64) -> f64 { c_r(z_m, terrain) * c_o * v_b }
     /// 🌀 Turbulence intensity I_v(z) = k_I/(c_o ln(z/z₀)) with k_I = 1.
@@ -464,28 +655,57 @@ pub mod part_1_4 {
         let f = if z <= cell("limit1") { cell("c1") } else if z <= cell("limit2") { cell("c2") * (z / 10.0).powf(cell("e2")) } else { cell("c3") * (z / 10.0).powf(cell("e3")) };
         f * qb0_pa
     }
+    /// 🏝️ q_p(z)/q_b of the North Sea islands, which bounds terrain category I of the German annex: 1.1 kN/m² up to 2 m, 1.5 (z/10)^0.19 kN/m² above, each over the 0.5625 kN/m² of wind zone 4 (DIN EN 1991-1-4/NA, Eqs. NA.B.7 and NA.B.8, page 19, read in print).
+    pub fn na_island_factor(z_m: f64) -> f64 { if z_m <= 2.0 { 1.1 / 0.5625 } else { 1.5 / 0.5625 * (z_m / 10.0).powf(0.19) } }
     fn profile_pa(annex: AnnexChoice, zone: u8, terrain: u8, z_m: f64, vb: f64, rho: f64, c_o: f64, coast: bool) -> Option<f64> {
         let cat = TerrainCategory::from_u8(terrain)?;
-        if annex == AnnexChoice::En || matches!(cat, TerrainCategory::Zero | TerrainCategory::I) {
-            return Some(en_peak_pressure_pa(z_m, cat, vb, rho, c_o));
+        if annex == AnnexChoice::En { return Some(en_peak_pressure_pa(z_m, cat, vb, rho, c_o)); }
+        if matches!(cat, TerrainCategory::Zero | TerrainCategory::I) {
+            return Some(en_peak_pressure_pa(z_m, cat, vb, rho, c_o).max(na_island_factor(z_m) * basic_velocity_pressure_pa(rho, vb) * c_o * c_o));
         }
         let qb0 = basic_velocity_pressure_pa(rho, na_de::WindZone::from_u8(zone)?.v_b0_m_s());
         Some(na_profile_pa(qb0, z_m, coast) * c_o * c_o)
     }
-    /// 💨 Peak velocity pressure q_p(z_e) (Pa) with orography and the linear transition over `mixed_distance` from the upwind category; `None` for an unknown zone or category.
-    pub fn peak_velocity_pressure_pa(annex: AnnexChoice, zone: u8, terrain: u8, z_m: f64, vb: f64, rho: f64, orography: f64, mixed_upwind: u8, mixed_distance: f64, coast: bool) -> Option<f64> {
-        let c_o = orography.max(1.0);
-        let here = profile_pa(annex, zone, terrain, z_m, vb, rho, c_o, coast)?;
-        if mixed_distance > 0.0 && mixed_distance < 2000.0 {
-            let t = (mixed_distance / 2000.0).clamp(0.0, 1.0);
-            let upwind = profile_pa(annex, zone, mixed_upwind, z_m, vb, rho, c_o, coast)?;
-            return Some(upwind * (1.0 - t) + here * t);
-        }
-        Some(here)
+    /// ⛰️ Altitude (m) above which the German annex raises the peak velocity pressure, and the one above which it asks for a site assessment (DIN EN 1991-1-4/NA:2010-12, A.2, page 14, read in print).
+    pub const NA_ALTITUDE_BOUNDS_M: (f64, f64) = (800.0, 1100.0);
+    /// ⛰️ Factor of the peak velocity pressure for the altitude of a German site: 0.2 + H/1000 above the lower one of [`NA_ALTITUDE_BOUNDS_M`], 1 below it and under the recommended values; above the upper one it is only a lower bound.
+    pub fn altitude_factor(annex: AnnexChoice, altitude_m: f64) -> f64 { if annex == AnnexChoice::De && altitude_m > NA_ALTITUDE_BOUNDS_M.0 { 0.2 + altitude_m / 1000.0 } else { 1.0 } }
+    /// ⛰️ Whether the altitude of a German site needs an assessment of its own, so that [`altitude_factor`] proves nothing.
+    pub fn altitude_beyond_model(annex: AnnexChoice, altitude_m: f64) -> bool { annex == AnnexChoice::De && altitude_m > NA_ALTITUDE_BOUNDS_M.1 }
+    /// 🏞️ The terrain category that governs near a change of roughness: the smoother upwind one closer than 2 km to category 0 or 1 km to the categories I to III, else the one of the site — EN 1991-1-4 A.2, procedure 1. In Germany the smoother one governs up to 3 km, and at any distance for a building above 50 m (DIN EN 1991-1-4/NA, NA.B.2 (2), page 17, read in print). A rougher terrain upwind never lowers the pressure.
+    pub fn governing_terrain(annex: AnnexChoice, site: u8, upwind: u8, distance_m: f64, height_m: f64) -> u8 {
+        let reach = match annex {
+            AnnexChoice::De if height_m > 50.0 => f64::INFINITY,
+            AnnexChoice::De => 3000.0,
+            AnnexChoice::En if upwind == 0 => 2000.0,
+            AnnexChoice::En => 1000.0,
+        };
+        if distance_m > 0.0 && distance_m < reach && upwind < site { upwind } else { site }
+    }
+    /// 💨 Peak velocity pressure q_p(z_e) (Pa) with orography, the [`governing_terrain`] near a change of roughness for the building height and the [`altitude_factor`] of the site; `None` for an unknown zone or category.
+    #[allow(clippy::too_many_arguments)]
+    pub fn peak_velocity_pressure_pa(annex: AnnexChoice, zone: u8, terrain: u8, z_m: f64, vb: f64, rho: f64, orography: f64, mixed_upwind: u8, mixed_distance: f64, coast: bool, altitude_m: f64, height_m: f64) -> Option<f64> {
+        TerrainCategory::from_u8(terrain)?;
+        if mixed_distance > 0.0 { TerrainCategory::from_u8(mixed_upwind)?; }
+        profile_pa(annex, zone, governing_terrain(annex, terrain, mixed_upwind, mixed_distance, height_m), z_m, vb, rho, site_orography(orography), coast).map(|q_p| q_p * altitude_factor(annex, altitude_m))
     }
 
     /// 🧭 Reference dimension e = min(b, 2h) (m) — EN 1991-1-4 Fig. 7.5.
     pub fn reference_e(b_m: f64, h_m: f64) -> f64 { b_m.min(2.0 * h_m) }
+
+    /// 🏢 Whether a roof counts as flat: its type says so, or a duopitch or multispan roof is flatter than 5° (EN 1991-1-4, 7.2.3 (1) and Table 7.4a, note 2).
+    pub fn is_flat_roof(roof_type: &str, pitch_deg: f64) -> bool { roof_type.to_ascii_lowercase().contains("flat") || pitch_deg.abs() < 5.0 && roof_table_gap(roof_type).is_none() }
+    /// 🧱 Height (m) of the parapet that raises the reference height of a flat roof, 0 for any other roof.
+    pub fn flat_parapet_m(roof: Option<&semio_s_artifact_norm_en1991_model::RoofArea>) -> f64 { roof.filter(|r| r.has_parapet && is_flat_roof(&r.roof_type, r.pitch_deg)).map_or(0.0, |r| r.parapet_height.max(0.0)) }
+
+    /// 📏️ The reference height z_e of a wall or roof zone at the height z: the strip of zone D (Figure 7.4), the building height for the other walls, the building height plus the parapet of a flat roof for the roof zones (Figure 7.6). The check and the wind window read it from here.
+    pub fn face_reference_height(zone: &str, z_m: f64, h_m: f64, b_m: f64, parapet_m: f64) -> f64 {
+        match zone.trim().to_ascii_uppercase().as_str() {
+            "D" => reference_height_ze(z_m, h_m, b_m),
+            "A" | "B" | "C" | "E" => h_m,
+            _ => h_m + parapet_m,
+        }
+    }
 
     /// 📏 Reference height z_e of the strip containing height z — EN 1991-1-4 Fig. 7.4.
     pub fn reference_height_ze(z_m: f64, h_m: f64, b_m: f64) -> f64 {
@@ -504,17 +724,17 @@ pub mod part_1_4 {
         if e_m >= 5.0 * d_m { (d_m, 0.0, 0.0) } else if e_m >= d_m { (e_m / 5.0, d_m - e_m / 5.0, 0.0) } else { (e_m / 5.0, 4.0 * e_m / 5.0, d_m - e_m) }
     }
 
-    /// 🧱 (c_pe,10, c_pe,1) of the vertical wall zones A–E, interpolated linearly in h/d between 0.25 and 5 — EN 1991-1-4 Table 7.1.
-    pub fn wall_cpe(zone: &str, h_over_d: f64) -> Option<(f64, f64)> {
+    /// 🧱 (c_pe,10, c_pe,1) of the vertical wall zones A–E, interpolated linearly in h/d between 0.25 and 5 — EN 1991-1-4 Table 7.1 or Table NA.1 of the German annex.
+    pub fn wall_cpe(zone: &str, h_over_d: f64, annex: AnnexChoice) -> Option<(f64, f64)> {
         let zone = zone.trim().to_ascii_lowercase();
         if !matches!(zone.as_str(), "a" | "b" | "c" | "d" | "e") { return None; }
         let x = h_over_d.clamp(0.25, 5.0);
         let prefix = format!("ndp.en1991.1-4.cpe.wall.{zone}");
-        Some((ndp_grid(&prefix, &[("h0-25", 0.25), ("h1", 1.0), ("h5", 5.0)], "c10", x), ndp_grid(&prefix, &[("h0-25", 0.25), ("h1", 1.0), ("h5", 5.0)], "c1", x)))
+        Some((ndp_grid(&prefix, &[("h0-25", 0.25), ("h1", 1.0), ("h5", 5.0)], "c10", x, annex), ndp_grid(&prefix, &[("h0-25", 0.25), ("h1", 1.0), ("h5", 5.0)], "c1", x, annex)))
     }
 
-    fn ndp_grid(prefix: &str, axis: &[(&str, f64)], column: &str, x: f64) -> f64 {
-        let points: Vec<(f64, f64)> = axis.iter().map(|(label, at)| (*at, ndp(&format!("{prefix}.{label}.{column}")))).collect();
+    fn ndp_grid(prefix: &str, axis: &[(&str, f64)], column: &str, x: f64, annex: AnnexChoice) -> f64 {
+        let points: Vec<(f64, f64)> = axis.iter().map(|(label, at)| (*at, semio_s_plugin_norm_compliance::ndp_number(&format!("{prefix}.{label}.{column}"), annex))).collect();
         numeric::table(&points, x)
     }
 
@@ -526,25 +746,28 @@ pub mod part_1_4 {
         (f, g, h, b_m * d_m - 2.0 * f - g - h)
     }
 
-    fn flat_zone(zone: &str, kind: &str, axis: &[(&str, f64)], x: f64) -> Option<Vec<(f64, f64)>> {
+    fn flat_zone(zone: &str, kind: &str, axis: &[(&str, f64)], x: f64, annex: AnnexChoice) -> Option<Vec<(f64, f64)>> {
         let zone = zone.trim().to_ascii_lowercase();
-        if zone == "i" { return Some(vec![(ndp("ndp.en1991.1-4.cpe.flat.i.minus"), ndp("ndp.en1991.1-4.cpe.flat.i.minus")), (ndp("ndp.en1991.1-4.cpe.flat.i.plus"), ndp("ndp.en1991.1-4.cpe.flat.i.plus"))]); }
+        if zone == "i" {
+            let (suction, load) = (semio_s_plugin_norm_compliance::ndp_number("ndp.en1991.1-4.cpe.flat.i.minus", annex), ndp("ndp.en1991.1-4.cpe.flat.i.plus"));
+            return Some(vec![(suction, suction), (load, load)]);
+        }
         if !matches!(zone.as_str(), "f" | "g" | "h") { return None; }
         let prefix = format!("ndp.en1991.1-4.cpe.flat.{kind}.{zone}");
-        Some(vec![(ndp_grid(&prefix, axis, "c10", x), ndp_grid(&prefix, axis, "c1", x))])
+        Some(vec![(ndp_grid(&prefix, axis, "c10", x, annex), ndp_grid(&prefix, axis, "c1", x, annex))])
     }
 
-    /// 🏢 Flat-roof coefficients (c_pe,10, c_pe,1) per load case for sharp eaves with a parapet ratio h_p/h — EN 1991-1-4 Table 7.2.
-    pub fn flat_roof_parapet_cpe(zone: &str, hp_over_h: f64) -> Option<Vec<(f64, f64)>> {
-        flat_zone(zone, "parapet", &[("hp0", 0.0), ("hp0-025", 0.025), ("hp0-05", 0.05), ("hp0-10", 0.10)], hp_over_h.max(0.0))
+    /// 🏢 Flat-roof coefficients (c_pe,10, c_pe,1) per load case for sharp eaves with a parapet ratio h_p/h — EN 1991-1-4 Table 7.2, with the zone I suction of the annex.
+    pub fn flat_roof_parapet_cpe(zone: &str, hp_over_h: f64, annex: AnnexChoice) -> Option<Vec<(f64, f64)>> {
+        flat_zone(zone, "parapet", &[("hp0", 0.0), ("hp0-025", 0.025), ("hp0-05", 0.05), ("hp0-10", 0.10)], hp_over_h.max(0.0), annex)
     }
     /// 🌀 Flat-roof coefficients with curved eaves of radius ratio r/h — Table 7.2.
     pub fn flat_roof_curved_cpe(zone: &str, r_over_h: f64) -> Option<Vec<(f64, f64)>> {
-        flat_zone(zone, "curved", &[("r0-05", 0.05), ("r0-10", 0.10), ("r0-20", 0.20)], r_over_h)
+        flat_zone(zone, "curved", &[("r0-05", 0.05), ("r0-10", 0.10), ("r0-20", 0.20)], r_over_h, AnnexChoice::En)
     }
     /// 🏘️ Flat-roof coefficients with mansard eaves of slope angle α (30°, 45°, 60°) — Table 7.2.
     pub fn flat_roof_mansard_cpe(zone: &str, alpha_deg: f64) -> Option<Vec<(f64, f64)>> {
-        flat_zone(zone, "mansard", &[("a30", 30.0), ("a45", 45.0), ("a60", 60.0)], alpha_deg)
+        flat_zone(zone, "mansard", &[("a30", 30.0), ("a45", 45.0), ("a60", 60.0)], alpha_deg, AnnexChoice::En)
     }
 
     type Pair = (f64, f64);
@@ -579,6 +802,26 @@ pub mod part_1_4 {
         if out.is_empty() { None } else { Some(out) }
     }
 
+    /// 🧭 Suction (c_pe,10, c_pe,1) of the zones F, G, H and I of a duopitch roof for the wind direction 90°, by the pitch angles of `PITCHED_ANGLES` — EN 1991-1-4 Table 7.4b.
+    const CROSSWIND: [[Pair; 4]; 10] = [
+        [(-1.4, -2.0), (-1.2, -2.0), (-1.0, -1.3), (-0.9, -1.2)],
+        [(-1.5, -2.1), (-1.2, -2.0), (-1.0, -1.3), (-0.9, -1.2)],
+        [(-1.9, -2.5), (-1.2, -2.0), (-0.8, -1.2), (-0.8, -1.2)],
+        [(-1.8, -2.5), (-1.2, -2.0), (-0.7, -1.2), (-0.6, -1.2)],
+        [(-1.6, -2.2), (-1.3, -2.0), (-0.7, -1.2), (-0.6, -0.6)],
+        [(-1.3, -2.0), (-1.3, -2.0), (-0.6, -1.2), (-0.5, -0.5)],
+        [(-1.1, -1.5), (-1.4, -2.0), (-0.8, -1.2), (-0.5, -0.5)],
+        [(-1.1, -1.5), (-1.4, -2.0), (-0.9, -1.2), (-0.5, -0.5)],
+        [(-1.1, -1.5), (-1.2, -2.0), (-0.8, -1.0), (-0.5, -0.5)],
+        [(-1.1, -1.5), (-1.2, -2.0), (-0.8, -1.0), (-0.5, -0.5)],
+    ];
+    /// 🧭 Suction (c_pe,10, c_pe,1) of a duopitch roof zone for wind along the ridge, interpolated in the pitch angle; `None` for zone J, which exists only for the wind direction 0°.
+    pub fn crosswind_roof_cpe(zone: &str, pitch_deg: f64) -> Option<(f64, f64)> {
+        let column = ["f", "g", "h", "i"].iter().position(|z| zone.trim().eq_ignore_ascii_case(z))?;
+        let at = |pick: fn(&Pair) -> f64| numeric::table(&PITCHED_ANGLES.iter().zip(&CROSSWIND).map(|(angle, row)| (f64::from(*angle), pick(&row[column]))).collect::<Vec<_>>(), pitch_deg);
+        Some((at(|pair| pair.0), at(|pair| pair.1)))
+    }
+
     /// 🛖️ The zones F to N of the hipped-roof partition (EN 1991-1-4 Figure 7.9); their coefficients (Table 7.5) are unverified registry rows `ndp.en1991.1-4.hipped-cpe10.<zone>` and `hipped-cpe1.<zone>` that stay unset until the table is supplied.
     pub const HIPPED_ZONES: [&str; 9] = ["F", "G", "H", "I", "J", "K", "L", "M", "N"];
     /// 🛖️ Whether the roof type is a hipped roof.
@@ -588,16 +831,42 @@ pub mod part_1_4 {
     /// 🛖️ Registry id of the hipped-roof coefficient of a zone; `kind` is `cpe10` or `cpe1`.
     pub fn hipped_cpe_ndp_id(kind: &str, zone: &str) -> String { format!("ndp.en1991.1-4.hipped-{kind}.{}", zone.trim().to_ascii_lowercase()) }
     /// 🛖️ The registered (c_pe,10, c_pe,1) of a hipped-roof zone, `None` while either cell is unset.
-    pub fn hipped_cpe(annex: semio_s_plugin_norm_compliance::AnnexChoice, zone: &str) -> Option<(f64, f64)> {
+    pub fn hipped_cpe(annex: AnnexChoice, zone: &str) -> Option<(f64, f64)> {
         Some((semio_s_plugin_norm_compliance::ndp_number_opt(&hipped_cpe_ndp_id("cpe10", zone), annex)?, semio_s_plugin_norm_compliance::ndp_number_opt(&hipped_cpe_ndp_id("cpe1", zone), annex)?))
     }
 
-    /// 🏠 Admissible (c_pe,10, c_pe,1) pairs of a wind face: wall zones A–E from h/d, flat roofs from the parapet ratio, pitched roofs from the pitch angle.
-    pub fn face_cpe_candidates(zone: &str, h_over_d: f64, roof_type: Option<&str>, pitch_deg: f64, hp_over_h: f64) -> Option<Vec<(f64, f64)>> {
+    /// 🕳️ A roof shape whose pressure coefficients the program does not hold: the number and the name of the missing table of EN 1991-1-4 and the shape in both languages.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct RoofTableGap { pub number: &'static str, pub table_en: &'static str, pub table_de: &'static str, pub shape_en: &'static str, pub shape_de: &'static str }
+
+    /// 🕳️ The table missing for a roof shape, `None` for flat and duopitch roofs and for the duopitch spans of multispan roofs; the pitched rows of the registry carry the zones F to J and the trough angles of the duopitch table, so they stand for no other shape.
+    pub fn roof_table_gap(roof_type: &str) -> Option<RoofTableGap> {
+        let kind = roof_type.trim().to_ascii_lowercase();
+        let has = |part: &str| kind.contains(part);
+        if has("flat") || has("duo") || has("multi") { return None; }
+        Some(if has("mono") {
+            RoofTableGap { number: "7.3a/7.3b", table_en: "Tables 7.3a and 7.3b", table_de: "Tabellen 7.3a und 7.3b", shape_en: "a monopitch roof", shape_de: "eines Pultdachs" }
+        } else if is_hipped_roof(&kind) {
+            RoofTableGap { number: "7.5", table_en: "Table 7.5", table_de: "Tabelle 7.5", shape_en: "a hipped roof", shape_de: "eines Walmdachs" }
+        } else if has("cylind") {
+            RoofTableGap { number: "7.2.8", table_en: "the coefficients of clause 7.2.8 for vaulted roofs", table_de: "Beiwerte des Abschnitts 7.2.8 für gewölbte Dächer", shape_en: "a cylindrical roof", shape_de: "eines zylindrischen Dachs" }
+        } else {
+            RoofTableGap { number: "7.2", table_en: "the coefficients of clause 7.2 for this shape", table_de: "Beiwerte des Abschnitts 7.2 für diese Form", shape_en: "a roof of unknown shape", shape_de: "eines Dachs unbekannter Form" }
+        })
+    }
+    /// 🕳️ The table missing for a roof zone: F to N on hipped roofs, F to J on every other shape, `None` for walls and other letters.
+    pub fn roof_zone_gap(roof_type: &str, zone: &str) -> Option<RoofTableGap> {
+        let zones = if is_hipped_roof(roof_type) { &HIPPED_ZONES[..] } else { &HIPPED_ZONES[..5] };
+        roof_table_gap(roof_type).filter(|_| zones.contains(&zone.trim().to_ascii_uppercase().as_str()))
+    }
+
+    /// 🏠 Admissible (c_pe,10, c_pe,1) pairs of a wind face: wall zones A–E from h/d, flat roofs from the parapet ratio, duopitch roofs from the pitch angle for the wind directions 0° and, as the last pair, 90°, flatter than 5° as flat roofs; `None` for a shape without its own table ([`roof_table_gap`]).
+    pub fn face_cpe_candidates(zone: &str, h_over_d: f64, roof_type: Option<&str>, pitch_deg: f64, hp_over_h: f64, annex: AnnexChoice) -> Option<Vec<(f64, f64)>> {
         let z = zone.trim().to_ascii_uppercase();
-        if matches!(z.as_str(), "A" | "B" | "C" | "D" | "E") { return wall_cpe(&z, h_over_d).map(|p| vec![p]); }
-        let kind = roof_type?;
-        if kind.contains("flat") { flat_roof_parapet_cpe(&z, hp_over_h) } else { pitched_roof_cpe(&z, pitch_deg) }
+        if matches!(z.as_str(), "A" | "B" | "C" | "D" | "E") { return wall_cpe(&z, h_over_d, annex).map(|p| vec![p]); }
+        let kind = roof_type.filter(|kind| roof_table_gap(kind).is_none())?.to_ascii_lowercase();
+        if z != "J" && is_flat_roof(&kind, pitch_deg) || kind.contains("flat") { return flat_roof_parapet_cpe(&z, hp_over_h, annex); }
+        pitched_roof_cpe(&z, if pitch_deg.abs() < 5.0 { 5.0 } else { pitch_deg }).map(|cases| cases.into_iter().chain(crosswind_roof_cpe(&z, pitch_deg)).collect())
     }
 
     /// ⚖️ Internal-pressure alternatives c_pi: the two simplified cases +0.2 and −0.3 (EN 1991-1-4 7.2.9(6)).
@@ -611,6 +880,27 @@ pub mod part_1_4 {
     /// 🌬️ Governing net wind pressure magnitude (Pa) over the internal-pressure cases and the user-given c_pi.
     pub fn governing_wind_pressure_pa(qp_pa: f64, c_pe: f64, c_pi_user: f64, c_s: f64, c_d: f64) -> f64 {
         c_pi_cases().iter().chain(std::iter::once(&c_pi_user)).map(|c_pi| wind_pressure_pa(qp_pa, c_pe, *c_pi, c_s, c_d).abs()).fold(0.0, f64::max)
+    }
+    /// ⚖️ Largest deviation between an entered external pressure coefficient and its tabulated value.
+    pub const CPE_TOLERANCE: f64 = 0.05;
+    /// 🌬️ Governing net wind pressure magnitude of a face (Pa) and its c_pe(A): the entered pair (c_pe,10, c_pe,1) and, where the table has several load cases (suction and pressure of a roof zone), every case the entered pair does not represent.
+    #[allow(clippy::too_many_arguments)]
+    pub fn governing_face_pressure_pa(qp_pa: f64, entered: (f64, f64), cases: &[(f64, f64)], area_m2: f64, c_pi_user: f64, c_s: f64, c_d: f64) -> (f64, f64) {
+        let represented = |case: &(f64, f64)| (case.0 - entered.0).abs() <= CPE_TOLERANCE && (case.1 - entered.1).abs() <= CPE_TOLERANCE;
+        let other = if cases.len() > 1 { cases } else { &[] };
+        std::iter::once(&entered)
+            .chain(other.iter().filter(|case| !represented(case)))
+            .map(|pair| {
+                let c_pe = area_cpe(pair.1, pair.0, area_m2);
+                (governing_wind_pressure_pa(qp_pa, c_pe, c_pi_user, c_s, c_d), c_pe)
+            })
+            .fold((0.0, area_cpe(entered.1, entered.0, area_m2)), |worst, next| if next.0 > worst.0 { next } else { worst })
+    }
+    /// 🪶 The factors (c_s, c_d) with every reduction below 1 taken back to 1.0, `None` when neither one reduces the pressure.
+    pub fn unreduced_factors(c_s: f64, c_d: f64) -> Option<(f64, f64)> { (c_s < 1.0 || c_d < 1.0).then(|| (c_s.max(1.0), c_d.max(1.0))) }
+    /// 🚦 Status of a wind pressure check beside the pressure without the reduction: a check that covers only with an entered factor below 1 has no verified basis, any other one keeps its status.
+    pub fn reduced_pressure_status(status: CheckStatus, assumed_pa: f64, unreduced_pa: f64) -> CheckStatus {
+        if status != CheckStatus::Fail && assumed_pa + 1e-9 < unreduced_pa { CheckStatus::UnverifiedBasis } else { status }
     }
     /// 🌀 Critical vortex-shedding velocity v_crit = b n/St (m/s).
     pub fn vortex_critical_velocity(b_m: f64, n_hz: f64, st: f64) -> f64 { b_m * n_hz / st }
@@ -663,6 +953,12 @@ pub mod part_1_4 {
 
 pub mod part_1_2 {
     use crate::*;
+    /// 🔖 Registry entry of the flame length, virtual origin and plume temperature behind [`local_fire`].
+    pub const LOCAL_FIRE_NDP: &str = "ndp.en1991.e12.annex-c";
+    /// 🔖 Registry entry of the nominal fire curves behind [`nominal_gas_temp_k`].
+    pub const NOMINAL_CURVES_NDP: &str = "ndp.en1991.e12.firecurves";
+    /// 🔖 Registry entry of the heating and cooling formulas behind [`parametric_fire`] and [`parametric_theta_c`]; it holds text, no single number.
+    pub const PARAMETRIC_CURVE_NDP: &str = "ndp.en1991.1-2.parametric-curve";
     use semio_s_artifact_norm_en1991_model::part_1_2::FireCurve;
     use semio_s_artifact_norm_en1991_model::FireLoadBasis;
 
@@ -707,6 +1003,23 @@ pub mod part_1_2 {
     #[derive(Clone, Copy, Debug, PartialEq)]
     pub struct ParametricFire { pub o: f64, pub gamma_heating: f64, pub gamma_vent: f64, pub q_td_mj: f64, pub t_max_h: f64, pub t_lim_h: f64, pub fuel_controlled: bool, pub theta_max_c: f64, pub t_star_max_cooling: f64, pub x: f64 }
 
+    /// 🚧 Range the parametric fire of Annex A applies in: opening factor O (m½), fire load q_t,d (MJ/m²), largest floor area (m²) and height (m), thermal absorptivity b (J/m²s½K).
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub struct ParametricBounds { pub opening: (f64, f64), pub fire_load_mj: (f64, f64), pub area: f64, pub height: f64, pub absorptivity: (f64, f64) }
+
+    /// 🚧 [`ParametricBounds`] of the registry, unverified rows.
+    pub fn parametric_bounds() -> ParametricBounds {
+        ParametricBounds {
+            opening: (ndp_recommended("ndp.en1991.1-2.parametric-o-min"), ndp_recommended("ndp.en1991.1-2.parametric-o-max")),
+            fire_load_mj: (ndp_recommended("ndp.en1991.1-2.parametric-qtd-min"), ndp_recommended("ndp.en1991.1-2.parametric-qtd-max")),
+            area: ndp_recommended("ndp.en1991.1-2.parametric-area-max"),
+            height: ndp_recommended("ndp.en1991.1-2.parametric-height-max"),
+            absorptivity: (ndp_recommended("ndp.en1991.1-2.parametric-b-min"), ndp_recommended("ndp.en1991.1-2.parametric-b-max")),
+        }
+    }
+    /// 🚧 Largest diameter D (m) and heat release rate Q (W) of a localised fire Annex C covers; the registry holds Q in MW, unverified rows.
+    pub fn local_fire_bounds() -> (f64, f64) { (ndp_recommended("ndp.en1991.1-2.local-diameter-max"), ndp_recommended("ndp.en1991.1-2.local-power-max") * 1e6) }
+
     fn heating_c(t_star: f64) -> f64 { 20.0 + 1325.0 * (1.0 - 0.324 * (-0.2 * t_star).exp() - 0.204 * (-1.7 * t_star).exp() - 0.472 * (-19.0 * t_star).exp()) }
 
     /// 🚪 Annex A parameters from A_f, A_t, A_v, h_eq (m², m), thermal absorptivity b (J/m²s^½K), q_f,d (MJ/m²) and t_lim (h).
@@ -736,7 +1049,7 @@ pub mod part_1_2 {
         (p.theta_max_c - k * (t * p.gamma_vent - p.x * ts)).max(20.0)
     }
 
-    /// 🚪 Opening factor and areas (A_t, A_v, h_eq) of a square compartment with 20 % wall openings and h_eq = H.
+    /// 🚪 Areas (A_t, A_v, h_eq) of a square compartment with 20 % wall openings and h_eq = H, for drawings and example documents; a check takes the entered A_t.
     pub fn compartment_geometry(af_m2: f64, height_m: f64) -> (f64, f64, f64) {
         let af = af_m2.max(1.0);
         let h = height_m.max(0.5);
@@ -745,13 +1058,9 @@ pub mod part_1_2 {
     }
     /// 🚪 Opening factor O of the square compartment model (m^½).
     pub fn compartment_opening_factor(af_m2: f64, height_m: f64) -> f64 { let (at, av, h) = compartment_geometry(af_m2, height_m); av * h.sqrt() / at }
-    /// 🔥 Design fire load related to the total surface q_t,d = q_f,d·A_f/A_t (J/m²).
-    pub fn design_fire_load_qt_d_j_m2(qf_d_j_m2: f64, af_m2: f64, height_m: f64) -> f64 { qf_d_j_m2 * af_m2.max(1.0) / compartment_geometry(af_m2, height_m).0 }
-    /// 🚪 Fire compartment time-temperature curve (K) of the square model for a given duration in seconds and q_f,d in J/m².
-    pub fn parametric_gas_temp_k(t_s: f64, af_m2: f64, height_m: f64, thermal_inertia_b: f64, qf_d_j_m2: f64, opening_factor: Option<f64>, t_lim_h: f64) -> (f64, ParametricFire) {
-        let (at, av, h) = compartment_geometry(af_m2, height_m);
-        let av_eff = match opening_factor { Some(o) if o > 0.0 => o * at / h.sqrt(), _ => av };
-        let p = parametric_fire(af_m2.max(1.0), at, av_eff, h, thermal_inertia_b, qf_d_j_m2 / 1e6, t_lim_h);
+    /// 🚪 Gas temperature (K) of the parametric fire after a duration in seconds, for the floor area A_f, the enclosing area A_t, the absorptivity b, q_f,d in J/m² and the opening factor O = A_v·√h_eq/A_t.
+    pub fn parametric_gas_temp_k(t_s: f64, af_m2: f64, at_m2: f64, thermal_inertia_b: f64, qf_d_j_m2: f64, opening_factor: f64, t_lim_h: f64) -> (f64, ParametricFire) {
+        let p = parametric_fire(af_m2.max(1.0), at_m2, opening_factor * at_m2, 1.0, thermal_inertia_b, qf_d_j_m2 / 1e6, t_lim_h);
         (parametric_theta_c(&p, t_s / 3600.0) + 273.15, p)
     }
 
@@ -798,6 +1107,21 @@ pub mod part_1_2 {
             O::Transport => "transport",
         }
     }
+    /// 🗣️ German name of an occupancy row of the fire load table, as the form shows it.
+    pub fn occupancy_de(occupancy: semio_s_artifact_norm_en1991_model::FireOccupancy) -> &'static str {
+        use semio_s_artifact_norm_en1991_model::FireOccupancy as O;
+        match occupancy {
+            O::Dwelling => "Wohnen",
+            O::Office => "Büro",
+            O::Hospital => "Krankenhaus",
+            O::School => "Schule",
+            O::Hotel => "Hotel",
+            O::Library => "Bibliothek",
+            O::Shopping => "Einkauf",
+            O::Theatre => "Theater",
+            O::Transport => "Verkehr",
+        }
+    }
     /// 🧯 Characteristic fire load density q_f,k (J/m²) of a registry occupancy key (aliases accepted), the 80 % fractile of Table E.4; `None` for an unknown key.
     pub fn characteristic_fire_load_j_m2(annex: AnnexChoice, occupancy: &str) -> Option<f64> {
         let key = occupancy_key(occupancy)?;
@@ -829,14 +1153,13 @@ pub mod part_1_2 {
             FireLoadBasis::UserSpecified => (user_qf_k_j_m2.is_finite() && user_qf_k_j_m2 > 0.0).then_some(user_qf_k_j_m2),
         }
     }
-    /// 🏭 Design fire load q_f,d = q_f,k·m·δ_q1·δ_q2·δ_n (J/m²), Eq. (E.1), with q_f,k of exactly the chosen basis (no maximum of the two); `None` when the basis is not satisfiable (unknown occupancy class for the table, non-positive user value).
+    /// 🏭 Design fire load q_f,d = q_f,k·m·δ_q1·δ_q2·δ_n (J/m²), Eq. (E.1), with the neutral project risk factor δ_q2 = 1, with q_f,k of exactly the chosen basis (no maximum of the two); `None` when the basis is not satisfiable (unknown occupancy class for the table, non-positive user value).
     pub fn design_fire_load_j_m2(basis: FireLoadBasis, user_qf_k_j_m2: f64, annex: AnnexChoice, occupancy: semio_s_artifact_norm_en1991_model::FireOccupancy, area_m2: f64, delta_n: f64) -> Option<f64> {
         if annex == AnnexChoice::De {
             return None;
         }
         let qf_k = characteristic_fire_load_for_basis_j_m2(basis, user_qf_k_j_m2, annex, occupancy)?;
-        let dq2 = occupancy_row(annex, occupancy_name(occupancy)).map_or(1.0, |row| row.1);
-        Some(qf_k * combustion_factor_m() * delta_q1(area_m2) * dq2 * delta_n)
+        Some(qf_k * combustion_factor_m() * delta_q1(area_m2) * delta_n)
     }
     /// 📜 The characteristic fire-load basis as a localized table reference or project value.
     pub fn fire_load_source(basis: FireLoadBasis, user_qf_k_j_m2: f64, annex: AnnexChoice, occupancy: semio_s_artifact_norm_en1991_model::FireOccupancy) -> Option<(String, String)> {
@@ -844,8 +1167,8 @@ pub mod part_1_2 {
         Some(match basis {
             FireLoadBasis::OccupancyTable if annex == AnnexChoice::De => (
                 format!("Table BB.1 row {}, 90 % quantile q_f,k = {qf_k:.0} MJ/m²", occupancy_name(occupancy)),
-                format!("Tabelle BB.1 Zeile {}, 90-%-Quantil q_f,k = {qf_k:.0} MJ/m²", occupancy_name(occupancy))),
-            FireLoadBasis::OccupancyTable => (format!("Table E.4 row \"{}\", 80 % fractile q_f,k = {qf_k:.0} MJ/m²", occupancy_name(occupancy)), format!("Tabelle E.4 Zeile \"{}\", 80-%-Fraktile q_f,k = {qf_k:.0} MJ/m²", occupancy_name(occupancy))),
+                format!("Tabelle BB.1 Zeile {}, 90-%-Quantil q_f,k = {qf_k:.0} MJ/m²", occupancy_de(occupancy))),
+            FireLoadBasis::OccupancyTable => (format!("Table E.4 row \"{}\", 80 % fractile q_f,k = {qf_k:.0} MJ/m²", occupancy_name(occupancy)), format!("Tabelle E.4 Zeile \"{}\", 80-%-Fraktile q_f,k = {qf_k:.0} MJ/m²", occupancy_de(occupancy))),
             FireLoadBasis::UserSpecified => (format!("user-specified q_f,k = {qf_k:.0} MJ/m²"), format!("vorgegebenes q_f,k = {qf_k:.0} MJ/m²")),
         })
     }
@@ -908,10 +1231,22 @@ pub mod part_1_5 {
     }
     /// 🌉 Deck types 1 steel, 2 composite, 3 concrete box, 4 concrete slab and 5 concrete beam mapped to the uniform-temperature class 1 to 3 of Fig. 6.1.
     pub fn uniform_class(deck_type: u8) -> Option<u8> { match deck_type { 1 | 2 => Some(deck_type), 3..=5 => Some(3), _ => None } }
-    /// 🌉 Linear vertical temperature differences (ΔT_M,heat, ΔT_M,cool) in K: Table 6.1 base values times k_sur (steel decks only, other decks stay unmodified); `None` for an unknown deck type or surfacing.
+    /// 🛣️ Surfacing factors (k_sur,heat, k_sur,cool) of composite and of concrete decks for unsurfaced, waterproofed, 50, 100, 150 mm and ballasted decks — EN 1991-1-5 Table 6.2, types 2 and 3.
+    const SURFACING: [[(f64, f64); 6]; 2] = [[(0.9, 1.0), (1.1, 0.9), (1.0, 1.0), (1.0, 1.0), (1.0, 1.0), (0.8, 1.2)], [(0.8, 1.1), (1.5, 1.0), (1.0, 1.0), (0.7, 1.0), (0.5, 1.0), (0.6, 1.0)]];
+    /// 🛣️ Surfacing factors of a steel deck under ballast — EN 1991-1-5 Table 6.2, type 1; the other steel factors are registry rows.
+    const STEEL_BALLAST: (f64, f64) = (0.6, 1.4);
+    /// 🛣️ Surfacing factors (k_sur,heat, k_sur,cool) of a deck type 1 to 5 for the surfacing 0 none, 1 waterproofed, 2 50 mm, 3 100 mm, 4 150 mm, 5 ballast; `None` for an unknown deck type or surfacing.
+    pub fn surfacing_factors(deck_type: u8, surfacing: u8) -> Option<(f64, f64)> {
+        match uniform_class(deck_type)? {
+            1 if surfacing < 5 => Some((ndp(&format!("ndp.en1991.1-5.ksur-heat.{surfacing}")), ndp(&format!("ndp.en1991.1-5.ksur-cool.{surfacing}")))),
+            1 => (surfacing == 5).then_some(STEEL_BALLAST),
+            class => SURFACING[usize::from(class - 2)].get(usize::from(surfacing)).copied(),
+        }
+    }
+    /// 🌉 Linear vertical temperature differences (ΔT_M,heat, ΔT_M,cool) in K: Table 6.1 base values times k_sur of Table 6.2 for the deck type; `None` for an unknown deck type or surfacing.
     pub fn bridge_delta_t_m(deck_type: u8, surfacing: u8) -> Option<(f64, f64)> {
         if !(1..=5).contains(&deck_type) || surfacing > 4 { return None; }
-        let (kh, kc) = if deck_type == 1 { (ndp(&format!("ndp.en1991.1-5.ksur-heat.{surfacing}")), ndp(&format!("ndp.en1991.1-5.ksur-cool.{surfacing}"))) } else { (ndp("ndp.en1991.1-5.ksur-other"), ndp("ndp.en1991.1-5.ksur-other")) };
+        let (kh, kc) = surfacing_factors(deck_type, surfacing)?;
         Some((kh * ndp(&format!("ndp.en1991.1-5.dtm-heat.{deck_type}")), kc * ndp(&format!("ndp.en1991.1-5.dtm-cool.{deck_type}"))))
     }
     /// 🌡️ Combination factors (ω_N, ω_M) of the uniform range and the linear difference.
@@ -930,6 +1265,8 @@ pub mod part_1_5 {
 
 pub mod part_1_6 {
     use crate::*;
+    /// 🔖 Registry entry of the construction loads behind [`construction_qk_pa`].
+    pub const CONSTRUCTION_NDP: &str = "ndp.en1991.1-6.construction-load";
     /// 🏗️ Construction imposed load (Pa) by activity, `None` for an unknown activity.
     pub fn construction_qk_pa(activity: &str) -> Option<f64> {
         let kn = match activity { "storage" => 0.2, "machinery" | "concreting" => 3.0, "scaffolding" | "formwork" | "personnel" => 1.0, _ => return None };
@@ -937,8 +1274,10 @@ pub mod part_1_6 {
     }
     /// 🏷️ Admissible construction activities.
     pub const ACTIVITIES: [&str; 6] = ["storage", "machinery", "concreting", "scaffolding", "formwork", "personnel"];
+    /// 📆 Shape parameter K and exponent n of [`c_prob`] in an annex, registry rows, unverified.
+    pub fn c_prob_parameters(annex: AnnexChoice) -> (f64, f64) { let read = |id: &str| semio_s_plugin_norm_compliance::ndp_number(id, annex); (read("ndp.en1991.1-4.prob-shape"), read("ndp.en1991.1-4.prob-exponent")) }
     /// 📆 Return-period factor c_prob of the wind velocity for the annual probability p — EN 1991-1-6 / EN 1991-1-4 (4.2).
-    pub fn c_prob(p: f64) -> f64 { ((1.0 - 0.2 * (-(1.0 - p).ln()).ln()) / (1.0 - 0.2 * (-(0.98_f64).ln()).ln())).powf(0.5) }
+    pub fn c_prob(p: f64, annex: AnnexChoice) -> f64 { let (k, n) = c_prob_parameters(annex); ((1.0 - k * (-(1.0 - p).ln()).ln()) / (1.0 - k * (-(0.98_f64).ln()).ln())).powf(n) }
     /// 🗓️ Registry row of the duration class of a construction stage in EN 1991-1-6 Table 3.1: up to 3 days, up to 3 months (90 days), up to 1 year (365 days), longer.
     pub fn stage_return_period_ndp_id(duration_days: f64) -> &'static str {
         if duration_days <= 3.0 { "ndp.en1991.1-6.stage-return.days3" } else if duration_days <= 90.0 { "ndp.en1991.1-6.stage-return.months3" } else if duration_days <= 365.0 { "ndp.en1991.1-6.stage-return.year1" } else { "ndp.en1991.1-6.stage-return.longer" }
@@ -948,7 +1287,7 @@ pub mod part_1_6 {
         semio_s_plugin_norm_compliance::ndp_number_opt(stage_return_period_ndp_id(duration_days), annex)
     }
     /// 🌬️ Ratio q_p(T)/q_p(50 a) of the peak velocity pressure for the return period T: `c_prob(1/T)²` (EN 1991-1-4 Eq. 4.2).
-    pub fn wind_pressure_ratio(return_years: f64) -> f64 { c_prob(1.0 / return_years.max(1.01)).powi(2) }
+    pub fn wind_pressure_ratio(return_years: f64, annex: AnnexChoice) -> f64 { c_prob(1.0 / return_years.max(1.01), annex).powi(2) }
     /// 🧱 Hydrostatic fresh-concrete pressure γ h (Pa).
     pub fn fresh_concrete_pressure_pa(gamma_n_m3: f64, h_m: f64) -> f64 { gamma_n_m3 * h_m }
     /// 🪨 Mean arrest force (N) of a mass m falling h and stopped over s: m g (h + s) / s (energy balance).
@@ -956,11 +1295,13 @@ pub mod part_1_6 {
     /// 📐 Equivalent horizontal force (N) of an execution tolerance Δ on a member of height h under N: N Δ / h.
     pub fn imperfection_force_n(vertical_n: f64, tolerance_m: f64, height_m: f64) -> f64 { vertical_n * tolerance_m / height_m }
     /// 🧱 Combined construction load (Pa) of a stage: ψ₀ Σ Q_c,i over its loads (Pa).
-    pub fn combined_construction_load_pa(magnitudes_pa: impl IntoIterator<Item = f64>) -> f64 { crate::ndp("ndp.en1991.1-6.combination-psi0") * magnitudes_pa.into_iter().sum::<f64>() }
+    pub fn combined_construction_load_pa(magnitudes_pa: impl IntoIterator<Item = f64>) -> f64 { ndp("ndp.en1991.1-6.combination-psi0") * magnitudes_pa.into_iter().sum::<f64>() }
 }
 
 pub mod part_1_7 {
     use crate::ndp;
+    /// 🔖 Registry entry of the blast overpressure fit behind [`explosion_pressure_pa`].
+    pub const BLAST_NDP: &str = "ndp.en1991.1-7.mills-blast";
 
     /// 🚗 Equivalent vehicle stiffness k = 300 kN/m of Annex C.
     pub fn vehicle_stiffness_n_m() -> f64 {
@@ -986,6 +1327,16 @@ pub mod part_1_7 {
     pub fn gas_explosion_governing_kn_m2(p_v: f64, av_over_v: f64) -> f64 { gas_explosion_pd_static_kn_m2(p_v).max(gas_explosion_pd_kn_m2(p_v, av_over_v)) }
     /// 🏠 Whether the enclosure volume lies in the validity range of Annex D (registry bounds, unverified).
     pub fn gas_explosion_in_domain(volume_m3: f64) -> bool { (ndp("ndp.en1991.1-7.gas-volume-min")..=ndp("ndp.en1991.1-7.gas-volume-max")).contains(&volume_m3) }
+    /// 🚪 Smallest and largest ratio A_v/V (1/m) the pressures of Annex D.2 hold for (EN 1991-1-7:2006, D.2 (3), page 65, read in print).
+    pub fn gas_vent_range() -> (f64, f64) { (ndp("ndp.en1991.1-7.gas-vent-ratio-min"), ndp("ndp.en1991.1-7.gas-vent-ratio-max")) }
+    /// 🏠 Design pressure p_d (kN/m²) that is certain for a room: the governing value, at most the 50 kN/m² of D.2 (2). A room with less venting than the range takes the value at its lower end, one with more venting p_v + 3 alone; both only prove a load too small.
+    pub fn gas_explosion_required_kn_m2(p_v: f64, av_over_v: f64) -> f64 {
+        let (least, most) = gas_vent_range();
+        let governing = if av_over_v > most + 1e-9 { gas_explosion_pd_static_kn_m2(p_v) } else { gas_explosion_governing_kn_m2(p_v, av_over_v.max(least)) };
+        governing.min(ndp("ndp.en1991.1-7.gas-pressure-max"))
+    }
+    /// 🚪 Whether the ratio A_v/V lies in [`gas_vent_range`].
+    pub fn gas_vent_in_range(av_over_v: f64) -> bool { let (least, most) = gas_vent_range(); av_over_v >= least - 1e-9 && av_over_v <= most + 1e-9 }
     /// 🚗 Equivalent stiffness k (N/m): the given value or, when zero, the registry stiffness of road vehicles.
     pub fn impact_stiffness_n_m(given_n_m: f64) -> f64 { if given_n_m > 0.0 { given_n_m } else { vehicle_stiffness_n_m() } }
     /// 🚜 Equivalent static forklift impact force F = factor·m·g (N), registry factor (unverified).
@@ -994,12 +1345,16 @@ pub mod part_1_7 {
     pub fn lateral_impact_force_n(force_x_n: f64) -> f64 { ndp("ndp.en1991.1-7.lateral-ratio") * force_x_n }
     /// 📏 Admissible application height range (m) of impacts on columns and walls (registry, unverified).
     pub fn impact_height_range_m() -> (f64, f64) { (ndp("ndp.en1991.1-7.impact-height-min"), ndp("ndp.en1991.1-7.impact-height-max")) }
-    /// 🪢 Horizontal tie force T = factor·(g + ψ q)·s·L (kN), capped at 75 kN.
-    pub fn tie_force_kn(factor: f64, g: f64, q: f64, psi: f64, s_m: f64, l_m: f64) -> (f64, f64) { let t = factor * (g + psi * q) * s_m * l_m; (t, t.min(75.0)) }
+    /// 🪢 Horizontal tie force T = factor·(g + ψ q)·s·L (kN) and the governing value of at least 75 kN.
+    pub fn tie_force_kn(factor: f64, g: f64, q: f64, psi: f64, s_m: f64, l_m: f64) -> (f64, f64) { let t = factor * (g + psi * q) * s_m * l_m; (t, t.max(75.0)) }
 }
 
 pub mod part_2 {
     use crate::*;
+    /// 🔖 Registry entry of the dynamic factors behind [`rail_dynamic_factors`].
+    pub const RAIL_DYNAMIC_NDP: &str = "ndp.en1991.2.rail-dynamic-factor";
+    /// 🔖 Registry entry of the lane table behind [`notional_lanes`].
+    pub const NOTIONAL_LANES_NDP: &str = "ndp.en1991.2.notional-lanes";
 
     /// 🌉 National axle factor α_Q of LM1 of lane 1 to 3, registry rows `ndp.en1991.2.alpha-q.<lane>` (interim value 1.0, unverified).
     pub fn alpha_q(annex: AnnexChoice, lane: u8) -> f64 { semio_s_plugin_norm_compliance::ndp_number(&format!("ndp.en1991.2.alpha-q.{}", lane.clamp(1, 3)), annex) }
@@ -1012,12 +1367,16 @@ pub mod part_2 {
     }
     /// 🌉 LM1 UDL q_ak (Pa) of the lane: 9 kN/m² on lane 1, 2.5 kN/m² elsewhere.
     pub fn lm1_udl_pa(annex: AnnexChoice, lane: u8) -> f64 { alpha_q_udl(annex, lane) * if lane == 1 { 9.0 } else { 2.5 } * 1000.0 }
+    /// 🥇 The notional lane among 1 to `lanes` with the largest `load`, and that load: every lane of the deck is loaded at the same time, so the lane a document shows never lowers the requirement.
+    pub fn governing_lane(annex: AnnexChoice, lanes: u8, load: fn(AnnexChoice, u8) -> f64) -> (u8, f64) {
+        (1..=lanes.max(1)).map(|lane| (lane, load(annex, lane))).fold((1, 0.0), |worst, next| if next.1 > worst.1 { next } else { worst })
+    }
     /// 🌉 LM2 single axle β_Q·400 kN (N).
     pub fn lm2_axle_n(annex: AnnexChoice) -> f64 { kn_to_n(alpha_q(annex, 1) * 400.0) }
     /// 🚶 Footway and cycle-track characteristic load (Pa): 5 kN/m².
-    pub fn footway_pa(_annex: AnnexChoice) -> f64 { 5000.0 }
+    pub fn footway_pa(annex: AnnexChoice) -> f64 { semio_s_plugin_norm_compliance::ndp_number("ndp.en1991.2.footway-q", annex) }
     /// 🚶 Reduced footway load of load group gr1a (Pa): 3 kN/m².
-    pub fn footway_reduced_pa() -> f64 { 3000.0 }
+    pub fn footway_reduced_pa() -> f64 { ndp("ndp.en1991.2.footway-gr1a-q") }
     /// 🌉 Axle spacing of the LM1 tandem system (m), EN 1991-2 Fig. 4.2b.
     pub fn lm1_axle_spacing_m() -> f64 {
         semio_s_plugin_norm_compliance::ndp_common("ndp.en1991.2.lm1-axle-spacing")
@@ -1079,9 +1438,9 @@ pub mod part_2 {
         (udl_n_m * section_m * (span_m - section_m) / 2.0, udl_n_m * (span_m - section_m).powi(2) / (2.0 * span_m), -udl_n_m * section_m.powi(2) / (2.0 * span_m))
     }
     /// 🚛 LM3 heaviest axle line of the Annex A standard vehicles (N): 200 kN.
-    pub fn lm3_axle_n(_annex: AnnexChoice) -> f64 { kn_to_n(200.0) }
+    pub fn lm3_axle_n(annex: AnnexChoice) -> f64 { semio_s_plugin_norm_compliance::ndp_number("ndp.en1991.2.lm3-axle", annex) }
     /// 👥 LM4 crowd loading (Pa): 5 kN/m².
-    pub fn lm4_crowd_pa(_annex: AnnexChoice) -> f64 { 5000.0 }
+    pub fn lm4_crowd_pa(annex: AnnexChoice) -> f64 { semio_s_plugin_norm_compliance::ndp_number("ndp.en1991.2.lm4-q", annex) }
 
     /// 🚛 Designations of the standard special vehicles total/axle line in kN offered as options (Annex A, unverified).
     pub const SPECIAL_VEHICLES: [&str; 8] = ["600/150", "900/150", "1200/150", "1500/150", "1800/150", "2400/200", "3000/200", "3600/200"];
@@ -1115,13 +1474,23 @@ pub mod part_2 {
     pub fn lane_layout(carriageway_width_m: f64, lane_widths_m: &[f64]) -> (u8, f64, f64) {
         if lane_widths_m.is_empty() { return notional_lanes(carriageway_width_m); }
         let total: f64 = lane_widths_m.iter().sum();
-        (lane_widths_m.len().min(255) as u8, total / lane_widths_m.len() as f64, (carriageway_width_m - total).max(0.0))
+        (lane_widths_m.len().min(MOST_ENTERED_LANES) as u8, total / lane_widths_m.len() as f64, (carriageway_width_m - total).max(0.0))
     }
-    /// 🛣️ Notional lanes from the carriageway width w — Table 4.1 → (n₁, w_lane, w_remaining).
+    /// 🚧 Most notional lanes our model lays out, a bound of the model and not of the standard.
+    pub const MOST_NOTIONAL_LANES: u8 = 32;
+    /// 🚧 Widest carriageway (m) our model divides into notional lanes: [`MOST_NOTIONAL_LANES`] of 3 m.
+    pub const WIDEST_CARRIAGEWAY_M: f64 = 96.0;
+    /// 🚧 Most entered lanes our model counts, a bound of the model and not of the standard.
+    pub const MOST_ENTERED_LANES: usize = 255;
+    /// 🚧 Whether the lanes of the deck are beyond our model: more than [`MOST_ENTERED_LANES`] `entered` lanes, or without any a carriageway wider than [`WIDEST_CARRIAGEWAY_M`].
+    pub fn lanes_beyond_model(carriageway_width_m: f64, entered: usize) -> bool { entered > MOST_ENTERED_LANES || (entered == 0 && carriageway_width_m > WIDEST_CARRIAGEWAY_M) }
+    /// 🛣️ Notional lanes from the carriageway width w — Table 4.1 → (n₁, w_lane, w_remaining); a carriageway for which [`lanes_beyond_model`] holds keeps the lanes up to the bound and the rest of its width as remaining area.
     pub fn notional_lanes(carriageway_width_m: f64) -> (u8, f64, f64) {
         let w = carriageway_width_m.max(0.0);
-        if w < 5.4 { (1, 3.0, (w - 3.0).max(0.0)) } else if w < 6.0 { (2, w / 2.0, 0.0) } else { let n = (w / 3.0).floor() as u8; (n, 3.0, w - 3.0 * f64::from(n)) }
+        if w < 5.4 { (1, 3.0, (w - 3.0).max(0.0)) } else if w < 6.0 { (2, w / 2.0, 0.0) } else { let n = (w / 3.0).floor().min(f64::from(MOST_NOTIONAL_LANES)) as u8; (n, 3.0, w - 3.0 * f64::from(n)) }
     }
+    /// 🛣️ Lanes whose tandem systems load the deck together: the notional lanes of the carriageway, or the entered lanes when they are more.
+    pub fn loaded_lanes(carriageway_width_m: f64, lane_widths_m: &[f64]) -> u8 { lane_layout(carriageway_width_m, lane_widths_m).0.max(notional_lanes(carriageway_width_m).0) }
     /// 🧮 Remaining-area UDL (Pa): 2.5 kN/m².
     pub fn remaining_area_udl_pa(annex: AnnexChoice) -> f64 { alpha_q_udl(annex, 4) * 2.5 * 1000.0 }
     /// 🛑 Bounds (kN) of the braking force Q_lk (EN 1991-2, 4.4.1 (2)): 180 α_Q1 and 900, registry rows (unverified).
@@ -1159,12 +1528,12 @@ pub mod part_2 {
     pub fn rail_lm71_udl_n_m(alpha: f64) -> f64 { alpha * 80_000.0 }
     /// 🚆 SW/0 load α·q_vk (N/m) with q_vk = 133 kN/m for continuous girders (EN 1991-2, Table 6.1).
     pub fn rail_sw0_n_m(alpha: f64) -> f64 { alpha * 133_000.0 }
-    /// 🚆 SW/2 load q_vk (N/m) = 150 kN/m, applied without α (EN 1991-2, Table 6.1).
+    /// 🚆 SW/2 load q_vk (N/m) = 150 kN/m, applied without α, which classifies LM71 and SW/0 only (EN 1991-2:2003, 6.3.2 (3) and Table 6.1, pages 68 and 69, read in print).
     pub fn rail_sw2_n_m() -> f64 { 150_000.0 }
     /// 🚆 Dynamic factors (Φ₂, Φ₃) of the LM71 for the determinant length L_Φ (m).
     pub fn rail_dynamic_factors(l_phi_m: f64) -> (f64, f64) { let r = (l_phi_m.sqrt() - 0.2).max(0.01); ((1.44 / r + 0.82).clamp(1.0, 1.67), (2.16 / r + 0.73).clamp(1.0, 2.0)) }
     /// 🚆 Reduction factor f of the rail centrifugal force for speed v (km/h) and influence length L_f (m).
-    pub fn rail_centrifugal_f(v_kmh: f64, l_f_m: f64) -> f64 { if v_kmh <= 120.0 || l_f_m <= 2.88 { 1.0 } else { 1.0 - (v_kmh - 120.0) / 1000.0 * (814.0 / v_kmh + 1.75) * (1.0 - (2.88 / l_f_m).sqrt()) } }
+    pub fn rail_centrifugal_f(v_kmh: f64, l_f_m: f64) -> f64 { let v = v_kmh.min(300.0); if v <= 120.0 || l_f_m <= 2.88 { 1.0 } else { (1.0 - (v - 120.0) / 1000.0 * (814.0 / v + 1.75) * (1.0 - (2.88 / l_f_m).sqrt())).max(0.35) } }
     /// 🚆 Rail centrifugal force Q_tk = v²/(127 r)·f·Q_vk (kN).
     pub fn rail_centrifugal_kn(v_kmh: f64, r_m: f64, f: f64, q_vk_kn: f64) -> f64 { v_kmh * v_kmh / (127.0 * r_m) * f * q_vk_kn }
     /// 🧱 Wheel contact pressure (Pa) of a wheel load (N) on a rectangle a×b (m).
@@ -1226,9 +1595,9 @@ pub mod part_3 {
             _ => None,
         }
     }
-    /// 🧪 Static test load Q_T = 1.1 Q_H (N) of the rated hoist load, the factor from the registry (spec line E3.04, unverified).
+    /// 🧪 Static test load Q_T of the rated hoist load Q_H (N), at least 1.25 Q_H (EN 1991-3, 2.10), the factor from the registry.
     pub fn test_load_static_n(rated_load_n: f64) -> f64 { semio_s_plugin_norm_compliance::ndp_common("ndp.en1991.3.test-static") * rated_load_n }
-    /// 🧪 Dynamic test load Q_T = 1.25 Q_H (N) of the rated hoist load, the factor from the registry (spec line E3.04, unverified).
+    /// 🧪 Dynamic test load Q_T of the rated hoist load Q_H (N) before the factor φ₆, at least 1.10 Q_H (EN 1991-3, 2.10), the factor from the registry.
     pub fn test_load_dynamic_n(rated_load_n: f64) -> f64 { semio_s_plugin_norm_compliance::ndp_common("ndp.en1991.3.test-dynamic") * rated_load_n }
     /// 🏗️ Design wheel load φ₂·Q_r (N) of the hoist load.
     pub fn design_vertical_wheel_n(crane_class: &str, hoist_class: &str, v_h: f64) -> Option<f64> { Some(crane_vertical_wheel_n(crane_class)? * phi_2(hoist_class, v_h)?) }
@@ -1264,21 +1633,45 @@ pub mod part_4 {
     pub fn janssen_p_ho_pa(bulk_n_m3: f64, a_m: f64, mu: f64) -> f64 { bulk_n_m3 * a_m / mu.max(1e-9) }
     /// 🫙 Characteristic depth z_o = A/(K μ U) (m).
     pub fn janssen_z_o_m(a_m: f64, mu: f64, k: f64) -> f64 { a_m / (k * mu).max(1e-9) }
+    /// 📏 Hydraulic radius A/U the pressures of a circular silo use (m): the entered value or d_c/4, whichever is larger, because every Janssen pressure grows with A/U.
+    pub fn governing_hydraulic_radius_m(entered_m: f64, diameter_m: f64) -> f64 { entered_m.max(diameter_m / 4.0) }
     /// 🫙 Janssen horizontal wall pressure p_hf(z) = p_ho (1 − e^{−z/z_o}) (Pa) — EN 1991-4 Eq. (5.1).
     pub fn janssen_horizontal_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { janssen_p_ho_pa(bulk_n_m3, a_m, mu) * (1.0 - (-depth_m / janssen_z_o_m(a_m, mu, k)).exp()) }
     /// 🫙 Vertical pressure p_vf = p_hf/K (Pa).
     pub fn janssen_vertical_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { janssen_horizontal_pa(bulk_n_m3, a_m, mu, k, depth_m) / k.max(1e-9) }
-    /// 📦 Patch pressure p_pf = 0.2·p_hf (Pa) — EN 1991-4 §5.2.4 recommended basic patch factor.
-    pub fn patch_factor() -> f64 {
-        semio_s_plugin_norm_compliance::ndp_common("ndp.en1991.4.patch-factor")
+    /// 🌾 Scatter of a stored solid (EN 1991-4:2006, Table E.1, page 99, read in print): the factors a_μ and a_K between mean and extreme wall friction and lateral pressure ratio, and the patch load reference factor C_op.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub struct SolidSpread { pub a_mu: f64, pub a_k: f64, pub c_op: f64 }
+    /// 🌾 The largest scatter among the named solids of Table E.1; the solid itself is no input of the document.
+    pub fn widest_solid() -> SolidSpread { SolidSpread { a_mu: friction_spread(), a_k: lateral_ratio_spread(), c_op: ndp("ndp.en1991.4.patch-c-op-max") } }
+    /// 🌾 The smallest scatter among the named solids of Table E.1: a load below what it asks for is too small for every one of them.
+    pub fn narrowest_solid() -> SolidSpread { SolidSpread { a_mu: ndp("ndp.en1991.4.a-mu-min"), a_k: ndp("ndp.en1991.4.a-k-min"), c_op: ndp("ndp.en1991.4.patch-c-op-min") } }
+    /// 🫙 Extreme horizontal pressure p_hf (Pa) of a solid with K_u = a_K K and μ_l = μ/a_μ.
+    pub fn horizontal_extreme_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64, solid: &SolidSpread) -> f64 { janssen_horizontal_pa(bulk_n_m3, a_m, mu / solid.a_mu, solid.a_k * k, depth_m) }
+    /// 🧱 Extreme wall friction traction p_wf (Pa) of a solid with K_u = a_K K and μ_u = a_μ μ.
+    pub fn wall_friction_extreme_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64, solid: &SolidSpread) -> f64 { solid.a_mu * mu * janssen_horizontal_pa(bulk_n_m3, a_m, solid.a_mu * mu, solid.a_k * k, depth_m) }
+    /// 🩹 Factor C_pf of the filling patch pressure for the slenderness h_c/d_c and E = 2 e_f/d_c (EN 1991-4:2006, Eqs. 5.9 to 5.11, page 43, read in print).
+    pub fn filling_patch_factor(slenderness: f64, e: f64, c_op: f64) -> f64 { (0.21 * c_op * (1.0 + 2.0 * e * e) * (1.0 - (-1.5 * (slenderness - 1.0)).exp())).max(0.0) }
+    /// 🩹 Factor C_pe of the discharge patch pressure for the slenderness h_c/d_c and E = 2 e/d_c (EN 1991-4:2006, Eqs. 5.28 to 5.31, page 47, read in print).
+    pub fn discharge_patch_factor(slenderness: f64, e: f64, c_op: f64) -> f64 {
+        let slender = 0.42 * c_op * (1.0 + 2.0 * e * e) * (1.0 - (-1.5 * (slenderness - 1.0)).exp());
+        if slenderness > 1.2 { slender } else { slender.max(0.272 * c_op * (slenderness - 1.0 + e)).max(0.0) }
     }
-    pub fn patch_pressure_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64, _annex: AnnexChoice) -> f64 { patch_factor() * janssen_horizontal_pa(bulk_n_m3, a_m, mu, k, depth_m) }
+    /// 🩹 Discharge patch pressure p_pe = C_pe C_h p_hf (Pa) of a solid at the depth; it is never below the filling patch pressure.
+    #[allow(clippy::too_many_arguments)]
+    pub fn discharge_patch_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64, slenderness: f64, e: f64, solid: &SolidSpread) -> f64 { discharge_patch_factor(slenderness, e, solid.c_op) * discharge_c_h() * horizontal_extreme_pa(bulk_n_m3, a_m, mu, k, depth_m, solid) }
     /// 🧱 Wall friction traction p_wf = μ p_hf (Pa) — EN 1991-4 Eq. (5.3).
     pub fn wall_friction_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { mu * janssen_horizontal_pa(bulk_n_m3, a_m, mu, k, depth_m) }
-    /// 🫙 Maximum horizontal pressure with K_u = 1.2 K and μ_l = μ/1.15 (Pa).
-    pub fn horizontal_max_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { janssen_horizontal_pa(bulk_n_m3, a_m, mu / 1.15, 1.2 * k, depth_m) }
-    /// 🧱 Maximum wall friction traction with K_l = K/1.2 and μ_u = 1.15 μ (Pa).
-    pub fn wall_friction_max_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { 1.15 * mu * janssen_horizontal_pa(bulk_n_m3, a_m, 1.15 * mu, k / 1.2, depth_m) }
+    /// 🌾 Largest factor a_μ between the mean and the extreme wall friction coefficient (EN 1991-4, Annex E, registry row, unverified).
+    pub fn friction_spread() -> f64 { ndp("ndp.en1991.4.a-mu") }
+    /// 🌾 Largest factor a_K between the mean and the extreme lateral pressure ratio (EN 1991-4, Annex E, registry row, unverified).
+    pub fn lateral_ratio_spread() -> f64 { ndp("ndp.en1991.4.a-k") }
+    /// 🫙 Maximum horizontal pressure with K_u = a_K K and μ_l = μ/a_μ (Pa).
+    pub fn horizontal_max_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { horizontal_extreme_pa(bulk_n_m3, a_m, mu, k, depth_m, &widest_solid()) }
+    /// 🧱 Maximum wall friction traction with K_u = a_K K and μ_u = a_μ μ (Pa) — EN 1991-4 Table 3.1.
+    pub fn wall_friction_max_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { wall_friction_extreme_pa(bulk_n_m3, a_m, mu, k, depth_m, &widest_solid()) }
+    /// 🧱 Largest wall friction force per metre of perimeter above the depth (N/m) with K_u = a_K K and μ_u = a_μ μ: the weight the solid does not carry down, (A/U)(γ z − p_v).
+    pub fn wall_friction_force_max_n_m(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { a_m * (bulk_n_m3 * depth_m - janssen_vertical_pa(bulk_n_m3, a_m, friction_spread() * mu, lateral_ratio_spread() * k, depth_m)) }
     /// ⏬ Discharge factor C_h of the horizontal pressure p_he = C_h p_hf (EN 1991-4 §5.3, registry row, unverified).
     pub fn discharge_c_h() -> f64 { semio_s_plugin_norm_compliance::ndp_common("ndp.en1991.4.discharge-c-h") }
     /// ⏬ Discharge factor C_w of the wall friction p_we = C_w p_wf (EN 1991-4 §5.3, registry row, unverified).
@@ -1289,8 +1682,21 @@ pub mod part_4 {
     pub fn discharge_wall_friction_max_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { discharge_c_w() * wall_friction_max_pa(bulk_n_m3, a_m, mu, k, depth_m) }
     /// ⚖️ Mass held (t) by a cylinder of diameter `dc_m` and height `hc_m` filled with bulk solid of unit weight `bulk_n_m3`.
     pub fn silo_mass_t(bulk_n_m3: f64, dc_m: f64, hc_m: f64) -> f64 { std::f64::consts::PI / 4.0 * dc_m * dc_m * hc_m * bulk_n_m3 / 9.80665 / 1000.0 }
-    /// 📏 Slenderness class of EN 1991-4 §2.2 by h_c/d_c: retaining (≤ 0.4), squat (≤ 1.0), intermediate (< 2.0), slender.
-    pub fn slenderness_class(ratio: f64) -> &'static str { if ratio <= 0.4 { "retaining" } else if ratio <= 1.0 { "squat" } else if ratio < 2.0 { "intermediate" } else { "slender" } }
+    /// 🔖 Registry entry of the largest h_c/d_c of a retaining silo.
+    pub const RETAINING_NDP: &str = "ndp.en1991.4.slenderness-retaining-max";
+    /// 📏 Whether h_c/d_c makes a retaining silo, to which the Janssen pressures do not apply.
+    pub fn is_retaining(ratio: f64) -> bool { ratio <= ndp_recommended(RETAINING_NDP) }
+    /// 🗣️ German word of a class of [`slenderness_class`], not checked against the printed German text.
+    pub fn slenderness_de(class: &str) -> &'static str {
+        match class {
+            "retaining" => "Stützsilo",
+            "squat" => "niedrig",
+            "intermediate" => "mittelschlank",
+            _ => "schlank",
+        }
+    }
+    /// 📏 Slenderness class of EN 1991-4 §2.2 by h_c/d_c: retaining, squat, intermediate or slender; bounds from the registry, unverified.
+    pub fn slenderness_class(ratio: f64) -> &'static str { if is_retaining(ratio) { "retaining" } else if ratio <= ndp_recommended("ndp.en1991.4.slenderness-squat-max") { "squat" } else if ratio < ndp_recommended("ndp.en1991.4.slenderness-slender-min") { "intermediate" } else { "slender" } }
     /// 🛢️ Tank hydrostatic pressure γ z (Pa).
     pub fn tank_hydrostatic_pa(bulk_n_m3: f64, depth_m: f64) -> f64 { bulk_n_m3 * depth_m }
     /// 🌾 Mean lateral pressure ratio K_m = 1.1 (1 − sin φ_i) of a bulk solid with the angle of internal friction φ_i (rad); the factor from the registry (EN 1991-4, Annex E, unverified).

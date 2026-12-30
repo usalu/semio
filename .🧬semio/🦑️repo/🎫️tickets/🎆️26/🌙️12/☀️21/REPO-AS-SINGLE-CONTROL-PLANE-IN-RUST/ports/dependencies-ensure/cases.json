@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "id": "installing-en", "language": "en", "text": "scopeStarted", "values": { "done": 2, "total": 6, "scope": "s" }, "expected": "Dependency scope 2/6: s." },
+    { "id": "installing-de", "language": "de", "text": "scopeStarted", "values": { "done": 2, "total": 6, "scope": "s" }, "expected": "Abhängigkeits-Bereich 2/6: s." },
+    { "id": "staging-en", "language": "en", "text": "scopeStaging", "values": { "done": 1, "total": 6, "files": 315 }, "expected": "Writing dependency inputs 1/6 (315 files)." },
+    { "id": "staging-de", "language": "de", "text": "scopeStaging", "values": { "done": 1, "total": 6, "files": 315 }, "expected": "Abhängigkeits-Eingaben werden geschrieben 1/6 (315 Dateien)." }
+  ]
+}

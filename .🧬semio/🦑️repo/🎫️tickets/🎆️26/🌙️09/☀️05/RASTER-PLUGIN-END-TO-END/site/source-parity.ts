@@ -1,17 +1,35 @@
-/** 🪞️ Compares the interface sources the bundle reads with the snapshot the program is built from, or with a recorded digest set.
+/** 🪞️ Compares selected frontend source, asset, and resolution inputs with the program snapshot or a recorded digest set.
  * repo tools exec --light bun -- <this file> <snapshot> [--record=<file>] [--check=<file>], from the workspace root. */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-const roots = ["🧰️framework/🛍️products/💻️os/🔨️modules", "🧰️framework/🔨️modules", "🧰️framework/📦️packages", "✏️s/🧑‍💻dev/🎭️variants/🖨️raster", "✏️s/🧑‍💻dev/🚀️entry"];
+const roots = [
+  "🧰️framework/🛍️products/💻️os",
+  "🧰️framework/🔨️modules",
+  "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧪️NavbarExampleSelect",
+  "🧰️framework/📦️packages",
+  "✏️s/🧑‍💻dev/🎭️variants/🖨️raster",
+  "✏️s/🧑‍💻dev/🚀️entry",
+  "✏️s/🧑‍💻dev/🧩️catalog",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/🎛️functions",
+];
+const explicitInputs = [
+  "package.json",
+  "bun.lock",
+  "tsconfig.json",
+  "🧰️framework/🔨️modules/🛂️manifest/🤖️generated/🎚️ui-axes/🟦️.ts",
+];
+const frontendInput = /\.(?:[cm]?[jt]sx?|json|css|html|svg|ico|png|jpe?g|gif|webp|avif|woff2?|otf|ttf|webmanifest|wasm)$/iu;
 const sources = (base: string): Map<string, string> => {
   const found = new Map<string, string>();
+  const add = (path: string) => found.set(path, createHash("sha256").update(readFileSync(join(base, path))).digest("hex"));
+  for (const path of explicitInputs) if (existsSync(join(base, path))) add(path);
   const walk = (folder: string): void => {
     for (const entry of readdirSync(join(base, folder), { withFileTypes: true })) {
       const path = `${folder}/${entry.name}`;
       if (entry.isDirectory()) { if (!["node_modules", "target", "dist", ".cache", "🤖️generated"].includes(entry.name) && !entry.name.startsWith("🧪") && !path.endsWith("📤️distribution/release")) walk(path); }
-      else if (/\.(?:tsx?|json|css)$/u.test(entry.name) && !/\.test\./u.test(entry.name)) found.set(path, createHash("sha256").update(readFileSync(join(base, path))).digest("hex"));
+      else if (frontendInput.test(entry.name) && !/\.test\./u.test(entry.name)) add(path);
     }
   };
   for (const root of roots) if (existsSync(join(base, root))) walk(root);

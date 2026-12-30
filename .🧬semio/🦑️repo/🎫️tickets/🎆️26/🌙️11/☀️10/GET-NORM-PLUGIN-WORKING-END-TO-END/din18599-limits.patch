@@ -1,0 +1,940 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/❌️noncompliant-detached/🧪️tests/🧩️example/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/❌️noncompliant-detached/🧪️tests/🧩️example/🦀️.rs
+index c55b91b..916edef 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/❌️noncompliant-detached/🧪️tests/🧩️example/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/❌️noncompliant-detached/🧪️tests/🧩️example/🦀️.rs
+@@ -6,7 +6,7 @@ async fn primary_asset_decodes_and_evaluates_claimed_verdict() {
+     let doc = <semio_s_artifact_norm_din18599_model::Din18599Snapshot as ArtifactDsl>::parse_dsl(text).expect("parse noncompliant-detached");
+     let report = evaluate_document(&doc);
+     assert!(!report.complies());
+-    assert_eq!(report.failing().map(|check| check.id.as_str()).collect::<Vec<_>>(), ["din18599.geg.ht-prime", "din18599.geg.qp"]);
++    assert_eq!(report.failing().map(|check| check.id.as_str()).collect::<Vec<_>>(), ["din18599.geg.ht-prime"]);
+     for check in report.failing() {
+         assert!(!check.remedies.is_empty(), "{} has no remedy", check.id);
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 4a7badf..ebe9a7f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -42,6 +42,7 @@ EXPOSURE = {"Outdoor": "1", "Ground": "0.6", "Unheated": "0.5", "UnheatedAttic":
+ STORAGE_WH_M2K = {"Light": 50, "Medium": 90, "Heavy": 130}
+ AIR_CHANGE = {"WFH": "0.5", "Office": "1", "School": "1.5"}
+ FAN_DAYS = {("Office", "individualOffice2018"): (13, 250), ("Office", "groupOffice2018"): (13, 250), ("School", "classroomOrKindergarten2018"): (9, 200)}
++FLAT_U = {"Outdoor": "0.28", "UnheatedAttic": "0.20"}
+ RESIDENTIAL_U = {"Roof": "0.20", "Window": "1.3", "GlazedDoor": "1.3", "CurtainWall": "1.3", "RoofGlazing": "1.4", "RoofWindow": "1.4", "RooflightStrip": "1.4", "RoofDome": "2.7", "Door": "1.8"}
+ 
+ 
+@@ -152,7 +153,7 @@ def building(document, reference=False):
+     if reference:
+         for e in elements:
+             if home:
+-                e["uValueWM2k"] = float("0.28" if e["kind"] in ("Wall", "Floor") and e["adjacency"] == "Outdoor" else RESIDENTIAL_U.get(e["kind"], "0.35"))
++                e["uValueWM2k"] = float(FLAT_U.get(e["adjacency"], "0.35") if e["kind"] in ("Wall", "Floor") else RESIDENTIAL_U.get(e["kind"], "0.35"))
+                 if e["kind"] in GLAZED:
+                     e["gValue"], e["fc"] = 0.64 if e["kind"] == "RoofDome" else 0.6, 1.0
+             elif e["adjacency"] != "Heated":
+@@ -251,6 +252,34 @@ def expectations(document):
+     return expected | annex3_means(document)
+ 
+ 
++def transmission_basis(document):
++    """🌡️ Whether H′T decides: `open` where Annex 1 names no reference value or where another temperature factor between 0 and 1 of one component would turn the verdict."""
++    outside = exposed(document["elements"])
++    if any(e["kind"] == "CurtainWall" for e in outside):
++        return "open"
++    skin, inner = sum(exact(e["areaM2"]) for e in outside), [e["id"] for e in outside if e["adjacency"] != "Outdoor"]
++    reference = {e["id"]: mpf((FLAT_U.get(e["adjacency"], "0.35") if e["kind"] in ("Wall", "Floor") else RESIDENTIAL_U.get(e["kind"], "0.35"))) for e in outside}
++    excess = {e["id"]: exact(e["areaM2"]) * (exact(e["uValueWM2k"]) - reference[e["id"]]) for e in outside}
++    value, limit = expectations(document)["din18599.geg.ht-prime"]
++    recorded = bridge_surcharge(document)
++    surcharge = max(recorded, mpf("0.1")) if value <= limit else recorded
++    fixed = (surcharge - mpf("0.05")) * skin + sum(amount for name, amount in excess.items() if name not in inner)
++    farthest = (fixed + sum(excess[name] for name in inner if (excess[name] > 0) == (value <= limit))) / skin
++    return "pass" if value <= limit and farthest <= mpf("1e-9") else "fail" if value > limit and farthest > mpf("1e-9") else "open"
++
++
++@functools.lru_cache(maxsize=None)
++def registry():
++    source = SUBSET.parents[5] / "⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json"
++    return {row["id"]: row for row in json.loads(source.read_text(encoding="utf-8"))["entries"] if row["id"].startswith(("ndp.din18599.gmodg.", "ndp.din18599.f-x."))}
++
++
++def supported(verdict):
++    """🔖️ The status a verdict may show: a pass waits until the registry holds every statutory number as verified."""
++    statutory = [row["status"] for name, row in registry().items() if name.startswith("ndp.din18599.gmodg.")]
++    return "unverifiedBasis" if verdict == "open" or verdict == "pass" and set(statutory) != {"verified"} else verdict
++
++
+ def own_comparisons(document):
+     """🧭️ Check id to (value, this model's own comparison value or its reference building); no source for a limit is recorded, so they inform and never decide."""
+     own = json.loads((CASES / "🧭️own-comparison-values/🔣️.json").read_text(encoding="utf-8"))
+@@ -296,13 +325,12 @@ def contradicted_statements(document):
+ 
+ 
+ def zero_verdicts(document):
+-    """🚦️ Check id to (status, utilisation) of the row of the zeros, of the contradicted statements and, in a home, of the primary energy whose verdict only the zeros can hold open."""
++    """🚦️ Check id to (status, utilisation) of the row of the zeros, of the contradicted statements and of the primary energy, which this model never decides."""
+     still_open, (demand, limit) = open_zeros(document), expectations(document)["din18599.geg.qp"]
+     verdicts = {check: ("fail", 1.0) for check in contradicted_statements(document)}
+     if favourable_zeros(document):
+         verdicts["din18599.2.zero-entries"] = ("unverifiedBasis" if still_open else "info", 0.0)
+-    if document["buildingCategory"] == "Residential":
+-        verdicts["din18599.geg.qp"] = ("unverifiedBasis" if still_open else "pass" if demand <= limit else "fail", float(demand / limit))
++    verdicts["din18599.geg.qp"] = ("unverifiedBasis", float(demand / limit))
+     return verdicts
+ 
+ 
+@@ -345,10 +373,17 @@ def compare(document, report):
+         mismatches.append(["din18599.1.statedZero", "rows", contradicted_statements(document), contradicted])
+     if sorted(named) != sorted(zeros):
+         mismatches.append(["din18599.2.zero-entries", "paths", zeros, named])
+-    decided = [check for check in ("din18599.geg.qp", "din18599.geg.ht-prime") if check != "din18599.geg.ht-prime" or any(path.endswith("uValueWM2k") for path in zeros)]
+-    for check in decided if zeros else ():
+-        if str(rows.get(check, {}).get("status", "")).lower() == "pass":
+-            mismatches.append([check, "verdict", "no pass on an entry of 0", "pass"])
++    if str(rows["din18599.geg.qp"]["status"]).lower() != "unverifiedbasis":
++        mismatches.append(["din18599.geg.qp", "verdict", "a comparison with this model's reference plant stays open", rows["din18599.geg.qp"]["status"]])
++    if "din18599.geg.ht-prime" in expected:
++        basis = transmission_basis(document)
++        turned = basis == "pass" and any(path.endswith("uValueWM2k") for path in zeros) or basis == "fail" and document["constructionState"] == "ExistingBuilding"
++        wanted, found = "unverifiedBasis" if turned else supported(basis), str(rows["din18599.geg.ht-prime"]["status"])
++        if found.lower() != wanted.lower():
++            mismatches.append(["din18599.geg.ht-prime", "verdict", wanted, found])
++    for check in [name for name in rows if name in ("din18599.1.heated-volume", "din18599.1.net-floor-area", "din18599.1.climate-composition", "din18599.10.residential-internal-gains") or name.startswith("din18599.1.element-zone.")]:
++        if str(rows[check]["status"]).lower() == "pass":
++            mismatches.append([check, "verdict", "entries that agree inform, they satisfy no requirement", "pass"])
+     for check, pair in expected.items():
+         for role, value in zip(("computed", "limit"), pair):
+             found = rows[check][role]["value"] if check in rows else None
+@@ -425,9 +460,15 @@ def self_check():
+         limits = expectations(poor | {"constructionState": row["construction_state"], "gegQpFactor": float(row["qp_factor"])})
+         existing = row["construction_state"] == "ExistingBuilding"
+         exceeds = {check: computed > limit for check, (computed, limit) in limits.items()}
+-        above_new = limits["din18599.geg.qp"][0] > STATUTORY_SHARE * building(poor, reference=True)["qP"] * KWH
+-        assert row["qp_verdict"] == ("Fail" if exceeds["din18599.geg.qp"] else "UnverifiedBasis" if existing and above_new else "Pass"), row
++        assert (row["qp_exceeds"] == "true") == exceeds["din18599.geg.qp"], row
+         assert row["ht_verdict"] == ("Pass" if not exceeds["din18599.geg.ht-prime"] else "UnverifiedBasis" if existing else "Fail"), row
++    listed = {row["id"]: mpf(row["value"]) for row in table(CASES / "🏛️statutory-limits.tsv")}
++    own = {"section15.primary-energy-factor": STATUTORY_SHARE, "section16.ratio": "1", "annex1.delta-u-wb": "0.05", "annex1.u.wall-outdoor": FLAT_U["Outdoor"], "annex1.u.ground-unheated": "0.35", "annex1.u.door": RESIDENTIAL_U["Door"], "annex3.weight": "0.5"}
++    own |= {f"annex1.u.{name}": RESIDENTIAL_U[kind] for name, kind in (("roof", "Roof"), ("window", "Window"), ("roof-glazing", "RoofGlazing"), ("roof-dome", "RoofDome"))}
++    own |= {f"annex3.{name}.{level}": ANNEX3[number][cool] for number, name in (("1", "opaque"), ("2", "transparent"), ("3", "curtain-wall"), ("4", "roof-glazing")) for cool, level in enumerate(("normal", "reduced"))}
++    assert listed == {f"ndp.din18599.gmodg.{name}": mpf(value) for name, value in own.items()}
++    assert listed == {name: mpf(str(row["naDe"])) for name, row in registry().items() if name.startswith("ndp.din18599.gmodg.")}
++    assert {name.rsplit(".", 1)[1]: mpf(str(row["naDe"])) for name, row in registry().items() if ".f-x." in name} == {"ground": mpf(EXPOSURE["Ground"]), "unheated": mpf(EXPOSURE["Unheated"]), "attic": mpf(EXPOSURE["UnheatedAttic"])}
+     peak = {("mono", False): "0.135", ("mono", True): "0.182", ("poly", False): "0.125", ("poly", True): "0.166"}
+     for row in table(CASES / "☀️pv-peak.tsv"):
+         name, area, cell, year, expected = row.values()
+@@ -438,6 +479,11 @@ def self_check():
+ 
+ 
+ def main(argv):
++    if len(argv) == 3 and argv[1] == "--transmission":
++        document = json.loads(Path(argv[2]).read_text(encoding="utf-8"))
++        value, limit = expectations(document)["din18599.geg.ht-prime"]
++        print(json.dumps({"din18599.geg.ht-prime": (supported(transmission_basis(document)), float(value / limit))}))
++        return 0
+     if len(argv) == 3 and argv[1] == "--zeros":
+         print(json.dumps(zero_verdicts(json.loads(Path(argv[2]).read_text(encoding="utf-8")))))
+         return 0
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din18599-1/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din18599-1/🐍️.py
+index 68c9cf3..fcc86ea 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din18599-1/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din18599-1/🐍️.py
+@@ -1,4 +1,4 @@
+-"""🐍️ DIN V 18599 check outcome, oracle role: value and limit of a decisive check from the independent energy balance `../../🔮️oracles/⚖️compliance/🐍️.py`; pass up to a utilisation of 1, fail above. Only checks whose basis is complete in the committed documents are decisive."""
++"""🐍️ DIN V 18599 check outcome, oracle role: status and utilisation of a check from the independent energy balance `../../🔮️oracles/⚖️compliance/🐍️.py`; fail above a utilisation of 1, pass up to it once the registry holds the statutory numbers as verified, unverified until then."""
+ 
+ import functools
+ import json
+@@ -8,7 +8,6 @@ import sys
+ 
+ HERE = pathlib.Path(__file__).resolve().parent
+ ORACLE = str(HERE.parents[1] / "🔮️oracles" / "⚖️compliance" / "🐍️.py")
+-DECISIVE = ("din18599.geg.ht-prime",)
+ STATED = "/0️⃣️stated-zeros/"
+ 
+ 
+@@ -28,9 +27,7 @@ def printed(*arguments):
+ 
+ 
+ def outcomes(path):
+-    pairs = printed(str(path))
+-    zeros = {check: tuple(outcome) for check, outcome in printed("--zeros", str(path)).items()} if STATED in str(path) else {}
+-    return zeros | {check: ("pass" if value <= limit else "fail", value / limit) for check, (value, limit) in pairs.items() if check in DECISIVE}
++    return {check: tuple(outcome) for check, outcome in printed("--zeros" if STATED in str(path) else "--transmission", str(path)).items()}
+ 
+ 
+ def adapter():
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din18599-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din18599-1/🥒️.feature
+index d515800..0beec71 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din18599-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-din18599-1/🥒️.feature
+@@ -2,9 +2,9 @@
+ @oracle-din18599-1-check-outcome
+ @comparison-numerical-v1
+ Feature: DIN V 18599 check outcome of committed documents
+-  A committed document is evaluated by the production report and by the independent energy balance `../../🔮️oracles/⚖️compliance/🐍️.py`, which computes the value and the limit of a check from the document alone. Each row names one check id, its status and its utilisation: pass up to 1, fail above.
+-  The before-snapshot is the `demo` example. Raising its thermal-bridge surcharge from 0.03 to 0.15 W/(m²·K) lifts the specific transmission heat loss from 0.239 to 0.359 W/(m²·K) and past the reference building's 0.342 W/(m²·K), so the check turns from pass to fail; the browser route of this norm makes the same edit.
+-  The document `0️⃣️stated-zeros/🏠️stated-house` states that its missing storage loss is meant, so its primary energy is decided and still fails. `0️⃣️stated-zeros/🏢️mixed-office` states one loss without a reason and another not at all, so the entries stay open, and it states a hot-water demand that is not 0, which fails.
++  A committed document is evaluated by the production report and by the independent energy balance `../../🔮️oracles/⚖️compliance/🐍️.py`, which computes the value and the limit of a check from the document alone. Each row names one check id, its status and its utilisation: fail above 1; up to 1 a statutory limit stays unverified until the registry holds its numbers as verified.
++  The before-snapshot is the `demo` example. Raising its thermal-bridge surcharge from 0.03 to 0.15 W/(m²·K) lifts the specific transmission heat loss from 0.239 to 0.359 W/(m²·K) and past the reference building's 0.342 W/(m²·K), so the check turns from unverified to fail; the browser route of this norm makes the same edit.
++  The document `0️⃣️stated-zeros/🏠️stated-house` states that its missing storage loss is meant, so no entry stays open. Its primary energy exceeds the comparison value, but the reference plant of the model is incomplete, so this never decides. `0️⃣️stated-zeros/🏢️mixed-office` states one loss without a reason and another not at all, so the entries stay open, and it states a hot-water demand that is not 0, which fails.
+ 
+   @id-check-outcome
+   @level-quick
+@@ -15,9 +15,9 @@ Feature: DIN V 18599 check outcome of committed documents
+     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
+     Examples:
+       | id | fixture | check | status | utilisation | tolerance |
+-      | pass-01 | shared://🧬️mutations/🌉change-delta-u-wb/✅apply/🔣️.before.json | din18599.geg.ht-prime | pass | 0.698314416 | 1e-6 |
++      | open-01 | shared://🧬️mutations/🌉change-delta-u-wb/✅apply/🔣️.before.json | din18599.geg.ht-prime | unverifiedBasis | 0.698314416 | 1e-6 |
+       | fail-02 | shared://🧬️mutations/🌉change-delta-u-wb/✅apply/🔣️.after.json | din18599.geg.ht-prime | fail | 1.04874277 | 1e-6 |
+       | info-03 | shared://0️⃣️stated-zeros/🏠️stated-house/🔣️.json | din18599.2.zero-entries | info | 0 | 1e-6 |
+-      | fail-04 | shared://0️⃣️stated-zeros/🏠️stated-house/🔣️.json | din18599.geg.qp | fail | 1.15572038 | 1e-6 |
++      | open-04 | shared://0️⃣️stated-zeros/🏠️stated-house/🔣️.json | din18599.geg.qp | unverifiedBasis | 1.15572038 | 1e-6 |
+       | open-05 | shared://0️⃣️stated-zeros/🏢️mixed-office/🔣️.json | din18599.2.zero-entries | unverifiedBasis | 0 | 1e-6 |
+       | fail-06 | shared://0️⃣️stated-zeros/🏢️mixed-office/🔣️.json | din18599.1.statedZero.1 | fail | 1 | 1e-6 |
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏢annex-3-envelope/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏢annex-3-envelope/🦀️.rs
+index 9ee840e..7921367 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏢annex-3-envelope/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏢annex-3-envelope/🦀️.rs
+@@ -79,6 +79,19 @@ impl Annex3EnvelopeGroup<'_> {
+         annex3_limit(self.class, self.setpoint_c).expect("Annex 3 group has a heating setpoint in scope")
+     }
+ 
++    /// 🔖️ The registry rows that carry the limit and, where a component faces ground or an unheated room, its weight.
++    pub fn ndps(&self) -> Vec<&'static str> {
++        let normal = self.setpoint_c >= 19.0;
++        let limit = match self.class {
++            Annex3EnvelopeClass::Opaque => if normal { "ndp.din18599.gmodg.annex3.opaque.normal" } else { "ndp.din18599.gmodg.annex3.opaque.reduced" },
++            Annex3EnvelopeClass::Transparent => if normal { "ndp.din18599.gmodg.annex3.transparent.normal" } else { "ndp.din18599.gmodg.annex3.transparent.reduced" },
++            Annex3EnvelopeClass::CurtainWall => if normal { "ndp.din18599.gmodg.annex3.curtain-wall.normal" } else { "ndp.din18599.gmodg.annex3.curtain-wall.reduced" },
++            Annex3EnvelopeClass::RoofGlazing => if normal { "ndp.din18599.gmodg.annex3.roof-glazing.normal" } else { "ndp.din18599.gmodg.annex3.roof-glazing.reduced" },
++        };
++        let weighted = self.elements.iter().any(|e| matches!(e.adjacency, Adjacency::Unheated | Adjacency::Ground));
++        std::iter::once(limit).chain(weighted.then_some("ndp.din18599.gmodg.annex3.weight")).collect()
++    }
++
+     pub fn mean_u(&self) -> Option<f64> {
+         let rows = self.elements.iter().map(|e| {
+             let adjacent_factor = match e.adjacency {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️balance-model/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️balance-model/🦀️.rs
+index 4c97192..7eccaa3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️balance-model/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧮️balance-model/🦀️.rs
+@@ -128,20 +128,37 @@ pub fn geg_ht_prime_limit(doc: &Din18599Snapshot) -> Option<f64> {
+     Some(GEG_SECTION_16_HT_PRIME_RATIO * reference_ht / area_m2)
+ }
+ 
+-/// 🪟️ GEG Annex 1 reference transmittance for a represented residential envelope component.
+-pub fn reference_u(element: &EnvelopeElement) -> f64 {
++/// 🪟️ GModG Annex 1 reference transmittance of a residential envelope component with the registry row that carries it; `None` as row where Annex 1 names no such component. Walls and ceilings to an unheated attic belong to item 1.3.
++/// 🔗️ https://www.gesetze-im-internet.de/geg/anlage_1.html
++pub fn reference_u_row(element: &EnvelopeElement) -> (f64, Option<&'static str>) {
+     use geg_anlage1_reference_u as u;
+-    match element.kind {
+-        ElementKind::Wall | ElementKind::Floor if element.adjacency == Adjacency::Outdoor => u::WALL_AND_FLOOR_TO_OUTDOORS,
+-        ElementKind::Wall | ElementKind::Floor | ElementKind::GroundSlabPerimeter | ElementKind::GroundSlabInterior => u::WALL_AND_FLOOR_TO_GROUND_OR_UNHEATED,
+-        ElementKind::Roof => u::ROOF,
+-        ElementKind::Window | ElementKind::GlazedDoor | ElementKind::CurtainWall => u::WINDOW,
+-        ElementKind::RoofGlazing | ElementKind::RoofWindow | ElementKind::RooflightStrip => u::ROOF_GLAZING,
+-        ElementKind::RoofDome => u::ROOF_DOME,
+-        ElementKind::Door => u::DOOR,
++    match (element.kind, element.adjacency) {
++        (ElementKind::Roof, _) | (ElementKind::Wall | ElementKind::Floor, Adjacency::UnheatedAttic) => (u::ROOF, Some("ndp.din18599.gmodg.annex1.u.roof")),
++        (ElementKind::Wall | ElementKind::Floor, Adjacency::Outdoor) => (u::WALL_AND_FLOOR_TO_OUTDOORS, Some("ndp.din18599.gmodg.annex1.u.wall-outdoor")),
++        (ElementKind::Wall | ElementKind::Floor | ElementKind::GroundSlabPerimeter | ElementKind::GroundSlabInterior, _) => (u::WALL_AND_FLOOR_TO_GROUND_OR_UNHEATED, Some("ndp.din18599.gmodg.annex1.u.ground-unheated")),
++        (ElementKind::Window | ElementKind::GlazedDoor, _) => (u::WINDOW, Some("ndp.din18599.gmodg.annex1.u.window")),
++        (ElementKind::CurtainWall, _) => (u::WINDOW, None),
++        (ElementKind::RoofGlazing | ElementKind::RoofWindow | ElementKind::RooflightStrip, _) => (u::ROOF_GLAZING, Some("ndp.din18599.gmodg.annex1.u.roof-glazing")),
++        (ElementKind::RoofDome, _) => (u::ROOF_DOME, Some("ndp.din18599.gmodg.annex1.u.roof-dome")),
++        (ElementKind::Door, _) => (u::DOOR, Some("ndp.din18599.gmodg.annex1.u.door")),
+     }
+ }
+ 
++/// 🪟️ The reference transmittance alone; see [`reference_u_row`].
++pub fn reference_u(element: &EnvelopeElement) -> f64 {
++    reference_u_row(element).0
++}
++
++/// ⚖️ The least and the greatest excess of H′T over its limit in W/(m²·K) when the temperature factor F_x of every component not facing outdoor air takes any value from 0 to 1.
++pub fn ht_prime_excess(doc: &Din18599Snapshot) -> (f64, f64) {
++    let area_m2 = heat_transferring_envelope_area(&doc.elements).max(1e-9);
++    let bridges = effective_thermal_bridge_surcharge(doc) - GEG_SECTION_16_HT_PRIME_RATIO * GEG_ANLAGE1_DELTA_U_WB_REF;
++    doc.elements.iter().filter(|e| e.adjacency != Adjacency::Heated).fold((bridges, bridges), |(least, greatest), e| {
++        let excess = (e.u_value_w_m2k - GEG_SECTION_16_HT_PRIME_RATIO * reference_u(e)) * e.area_m2 / area_m2;
++        if e.adjacency == Adjacency::Outdoor { (least + excess, greatest + excess) } else { (least + excess.min(0.0), greatest + excess.max(0.0)) }
++    })
++}
++
+ /// 🏷️ DIN V 18599-10 profile row for a zone usage profile.
+ pub struct UsageProfileRow {
+     pub fan_hours_a: f64,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🏠️envelope-and-heating-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🏠️envelope-and-heating-checks/🦀️.rs
+index d45d9e7..c9f86c5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🏠️envelope-and-heating-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🏠️envelope-and-heating-checks/🦀️.rs
+@@ -52,7 +52,29 @@ pub(super) fn check_transmission_loss(doc: &Din18599Snapshot, report: &mut Check
+                 &format!("Specific transmission heat loss is {computed:.3} W/(m²·K). The Annex 1 reference with the same envelope geometry gives the § 16 limit of {limit:.3} W/(m²·K)."),
+                 &format!("Der spezifische Transmissionswärmeverlust beträgt {computed:.3} W/(m²·K). Das Referenzgebäude nach Anlage 1 mit gleicher Hüllgeometrie ergibt den Grenzwert nach § 16 von {limit:.3} W/(m²·K)."),
+             ));
+-            if let Some(strict) = without_unproven_bridge_relief(doc).map(|strict| h_t_prime(&strict)).filter(|strict| computed <= limit && *strict > limit) {
++            let sources: Vec<_> = doc.elements.iter().filter(|e| e.adjacency != Adjacency::Heated).map(|e| reference_u_row(e).1).collect();
++            b = b.ndps(&["ndp.din18599.gmodg.section16.ratio", "ndp.din18599.gmodg.annex1.delta-u-wb"]).ndps(&sources.iter().flatten().copied().collect::<Vec<_>>());
++            let strict = without_unproven_bridge_relief(doc);
++            let rests_on_factors = if computed <= limit + 1e-9 { ht_prime_excess(strict.as_ref().unwrap_or(doc)).1 > 1e-9 } else { ht_prime_excess(doc).0 <= 1e-9 };
++            let open = if sources.contains(&None) {
++                Some(copy(
++                    &format!("H′T = {computed:.3} W/(m²·K); indicative limit {limit:.3} W/(m²·K). Annex 1 names no reference value for a curtain wall in a residential building, so the limit uses the window value."),
++                    &format!("H′T = {computed:.3} W/(m²·K); überschlägiger Grenzwert {limit:.3} W/(m²·K). Anlage 1 nennt keinen Referenzwert für eine Vorhangfassade im Wohngebäude; der Grenzwert verwendet den Fensterwert."),
++                ))
++            } else if rests_on_factors {
++                b = b.ndps(&["ndp.din18599.f-x.ground", "ndp.din18599.f-x.unheated", "ndp.din18599.f-x.attic"]);
++                Some(copy(
++                    &format!("H′T = {computed:.3} W/(m²·K); limit {limit:.3} W/(m²·K). The verdict depends on the temperature factors F_x for ground, unheated rooms and attics, which were not compared with the printed standard."),
++                    &format!("H′T = {computed:.3} W/(m²·K); Grenzwert {limit:.3} W/(m²·K). Das Ergebnis hängt von den Temperaturfaktoren F_x für Erdreich, unbeheizte Räume und Dachräume ab, die nicht mit dem gedruckten Normtext verglichen wurden."),
++                ))
++            } else {
++                None
++            };
++            let decided = open.is_none();
++            if let Some(reason) = open {
++                b = b.status(CheckStatus::UnverifiedBasis).explanation(reason);
++            }
++            if let Some(strict) = strict.map(|strict| h_t_prime(&strict)).filter(|strict| computed <= limit && *strict > limit) {
+                 b = b.status(CheckStatus::UnverifiedBasis).explanation(unproven_bridge_relief(doc, "H′T", &format!("{computed:.3}"), &format!("{strict:.3}"), &format!("{limit:.3} W/(m²·K)")));
+             }
+             let lossless: Vec<_> = lossless_elements(doc).collect();
+@@ -61,7 +83,7 @@ pub(super) fn check_transmission_loss(doc: &Din18599Snapshot, report: &mut Check
+             }
+             if computed > limit && doc.construction_state == ConstructionState::ExistingBuilding {
+                 b = b.status(CheckStatus::UnverifiedBasis).explanation(beyond_new_building_limit(&format!("{computed:.3}"), &format!("{limit:.3}")));
+-            } else if computed > limit {
++            } else if computed > limit && decided {
+                 for el in doc.elements.iter().filter(|el| el.adjacency != Adjacency::Heated) {
+                     let target = reference_u(el);
+                     if el.u_value_w_m2k > target + 1e-9 {
+@@ -122,7 +144,7 @@ fn check_annex3_envelope(doc: &Din18599Snapshot, report: &mut CheckReport, annex
+             continue;
+         };
+         let limit = group.limit();
+-        let mut check = check.utilization(heat_transfer(mean), heat_transfer(limit)).explanation(copy(
++        let mut check = check.utilization(heat_transfer(mean), heat_transfer(limit)).ndps(&group.ndps()).explanation(copy(
+             &format!("The area-weighted mean is {mean:.3} W/(m²·K). Annex 3 limits this group to {limit:.2} W/(m²·K)."),
+             &format!("Der flächengewichtete Mittelwert beträgt {mean:.3} W/(m²·K). Anlage 3 begrenzt diese Gruppe auf {limit:.2} W/(m²·K)."),
+         ));
+@@ -193,7 +215,7 @@ pub(super) fn check_residential_internal_gains(doc: &Din18599Snapshot, report: &
+ 
+     let check = if let Some(daily) = residential_daily_gain_wh_m2(doc) {
+         let power = daily / 24.0;
+-        check.status(CheckStatus::Pass).explanation(copy(
++        check.status(CheckStatus::Info).explanation(copy(
+             &format!("{RESIDENTIAL_GAINS_STANDARD} § 5, Table 4 applies {daily:.0} Wh/(m² NGF·day), equivalent to {power} W/m². Monthly internal heat gains use the residential zone’s net floor area and calendar days."),
+             &format!("{RESIDENTIAL_GAINS_STANDARD} § 5, Tabelle 4 setzt {daily:.0} Wh/(m² NGF·Tag) an. Dies entspricht {power} W/m². Die monatlichen internen Wärmegewinne ergeben sich aus Nettogrundfläche und Kalendertagen."),
+         ))
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/📏️geometry-and-climate-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/📏️geometry-and-climate-checks/🦀️.rs
+index 478c3b7..5f87ee9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/📏️geometry-and-climate-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/📏️geometry-and-climate-checks/🦀️.rs
+@@ -22,7 +22,11 @@ pub(super) fn check_heated_volume(doc: &Din18599Snapshot, report: &mut CheckRepo
+         ));
+         if v_net > v_e + 1e-6 {
+             b = b
+-                .utilization(Quantity::new(QuantityKind::Volume, v_net), Quantity::new(QuantityKind::Volume, v_e))
++                .evidence_only(CheckStatus::Fail)
++                .explanation(copy(
++                    &format!("The entries contradict each other: ΣV_zone = {v_net:.1} m³ is larger than V_e = {v_e:.1} m³, which contains the zones."),
++                    &format!("Die Eingaben widersprechen sich: ΣV_zone = {v_net:.1} m³ ist größer als V_e = {v_e:.1} m³, das die Zonen enthält."),
++                ))
+                 .remedy(Remedy::at_least(
+                     SubjectRef::new("", "heatedVolumeM3", copy("Heated gross volume V_e", "Beheiztes Bruttovolumen V_e")),
+                     Quantity::new(QuantityKind::Volume, v_e),
+@@ -34,14 +38,14 @@ pub(super) fn check_heated_volume(doc: &Din18599Snapshot, report: &mut CheckRepo
+                 ));
+         } else if v_net + 1e-6 < v_net_min {
+             b = b
+-                .minimum(Quantity::new(QuantityKind::Volume, v_net), Quantity::new(QuantityKind::Volume, v_net_min))
++                .informative(Quantity::new(QuantityKind::Volume, v_net))
+                 .status(CheckStatus::UnverifiedBasis)
+                 .explanation(copy(
+-                    &format!("ΣV_zone = {v_net:.1} m³ is below 80 % of V_e = {v_e:.1} m³. Check for missing zones or an overstated gross volume; the balance covers the recorded zones only."),
+-                    &format!("ΣV_zone = {v_net:.1} m³ liegt unter 80 % von V_e = {v_e:.1} m³. Fehlende Zonen oder ein zu großes Bruttovolumen prüfen; die Bilanz erfasst nur die angegebenen Zonen."),
++                    &format!("ΣV_zone = {v_net:.1} m³ is below this model's own plausibility value of 80 % of V_e = {v_e:.1} m³. Check for missing zones or an overstated gross volume; the balance covers the recorded zones only."),
++                    &format!("ΣV_zone = {v_net:.1} m³ liegt unter dem eigenen Plausibilitätswert dieses Modells von 80 % von V_e = {v_e:.1} m³. Fehlende Zonen oder ein zu großes Bruttovolumen prüfen; die Bilanz erfasst nur die angegebenen Zonen."),
+                 ));
+         } else {
+-            b = b.utilization(Quantity::new(QuantityKind::Volume, v_net), Quantity::new(QuantityKind::Volume, v_e));
++            b = b.informative(Quantity::new(QuantityKind::Volume, v_net));
+         }
+         report.push(b.build());
+     }
+@@ -96,7 +100,7 @@ pub(super) fn check_climate_table(doc: &Din18599Snapshot, report: &mut CheckRepo
+         &format!("Klimatabelle '{child_id}' → {}@{}/{}.", target.dialect.artifact_kind, target.dialect.standard, target.dialect.subset),
+     ));
+     let composition = if doc.climate_table == derived {
+-        composition.evidence_only(CheckStatus::Pass)
++        composition.evidence_only(CheckStatus::Info)
+     } else {
+         composition.evidence_only(CheckStatus::Fail).remedy(Remedy::one_of(
+             SubjectRef::new("", "climateTable.childId", copy("Climate table id", "Klimatabellen-ID")),
+@@ -122,14 +126,17 @@ pub(super) fn check_net_floor_area(doc: &Din18599Snapshot, report: &mut CheckRep
+             SubjectRef::new("", "netFloorAreaM2", copy("Net floor area A_N", "Nettogrundfläche A_N")),
+             copy("Net floor area vs zone areas", "Nettogrundfläche gegenüber Zonenflächen"),
+         )
+-        .utilization(Quantity::new(QuantityKind::Area, a_zones), Quantity::new(QuantityKind::Area, a_n.max(1e-9)))
++        .informative(Quantity::new(QuantityKind::Area, a_zones))
+         .annex(annex)
+         .explanation(copy(
+             &format!("Net floor area A_N = {a_n:.1} m²; sum of zone areas ΣA_zone = {a_zones:.1} m²."),
+             &format!("Nettogrundfläche A_N = {a_n:.1} m²; Summe der Zonenflächen ΣA_zone = {a_zones:.1} m²."),
+         ));
+-        if a_zones > a_n {
+-            b = b.remedy(Remedy::at_least(
++        if a_zones > a_n + 1e-6 {
++            b = b.evidence_only(CheckStatus::Fail).explanation(copy(
++                &format!("The entries contradict each other: ΣA_zone = {a_zones:.1} m² is larger than A_N = {a_n:.1} m², which contains the zones."),
++                &format!("Die Eingaben widersprechen sich: ΣA_zone = {a_zones:.1} m² ist größer als A_N = {a_n:.1} m², das die Zonen enthält."),
++            )).remedy(Remedy::at_least(
+                 SubjectRef::new("", "netFloorAreaM2", copy("Net floor area A_N", "Nettogrundfläche A_N")),
+                 Quantity::new(QuantityKind::Area, a_n),
+                 Quantity::new(QuantityKind::Area, a_zones),
+@@ -169,7 +176,7 @@ pub(super) fn check_element_zone_linkage(doc: &Din18599Snapshot, report: &mut Ch
+                 &if ok { format!("Bauteil {} der Zone '{}' zugeordnet.", el.label_de, el.zone_id) } else { format!("Bauteil {} nennt die Zone '{}', die es nicht gibt. Die Bilanz lässt dieses Bauteil aus.", el.label_de, el.zone_id) },
+             ));
+             if ok {
+-                b = b.evidence_only(CheckStatus::Pass);
++                b = b.evidence_only(CheckStatus::Info);
+             } else if zone_ids.is_empty() {
+                 b = b.evidence_only(CheckStatus::UnverifiedBasis);
+             } else {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🕳️zero-entries/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🕳️zero-entries/🦀️.rs
+index e8accc0..6a5e203 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🕳️zero-entries/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🕳️zero-entries/🦀️.rs
+@@ -84,11 +84,6 @@ pub(super) fn quoting_stated(doc: &Din18599Snapshot, check: CheckBuilder) -> Che
+     resting(doc, check, split_possible(doc).0)
+ }
+ 
+-/// 🧮 A primary energy above its limit that real entries could only raise: without cooling, a real U-value or fan power never lowers it. A real hot-water loss also raises the reference, so it proves nothing.
+-pub(super) fn zero_entries_only_help(doc: &Din18599Snapshot) -> bool {
+-    doc.building_category == BuildingCategory::Residential && !doc.cooling.is_installed() && split_possible(doc).1.is_empty()
+-}
+-
+ fn named(found: &[SubjectRef]) -> LocalizedCopy {
+     let (en, de): (Vec<_>, Vec<_>) = found.iter().map(|entry| (entry.label.en.clone(), entry.label.de.clone())).unzip();
+     copy(&en.join(", "), &de.join(", "))
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🤖️automation-and-energy-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🤖️automation-and-energy-checks/🦀️.rs
+index ca94f94..cf3905c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🤖️automation-and-energy-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🤖️automation-and-energy-checks/🦀️.rs
+@@ -46,10 +46,14 @@ pub(super) fn check_primary_energy(doc: &Din18599Snapshot, report: &mut CheckRep
+         )
+         .utilization(energy(q_p), energy(limit))
+         .annex(annex)
++        .status(CheckStatus::UnverifiedBasis)
+         .explanation(copy(
+-            &format!("Q_P = {q_p:.0} kWh/a; Q_P,Ref = {:.0}; limit = {factor}·Q_P,Ref = {limit:.0} kWh/a.{capped_en}", derived.q_p_ref_kwh),
+-            &format!("Q_P = {q_p:.0} kWh/a; Q_P,Ref = {:.0}; Grenzwert = {factor_de}·Q_P,Ref = {limit:.0} kWh/a.{capped_de}", derived.q_p_ref_kwh),
++            &format!("Indicative Q_P = {q_p:.0} kWh/a; Q_P,Ref = {:.0}; limit = {factor}·Q_P,Ref = {limit:.0} kWh/a. The reference plant of this model leaves out the solar hot-water system and the extract fan of Annex 1, so the comparison does not decide.{capped_en}", derived.q_p_ref_kwh),
++            &format!("Überschlägiger Q_P = {q_p:.0} kWh/a; Q_P,Ref = {:.0}; Grenzwert = {factor_de}·Q_P,Ref = {limit:.0} kWh/a. Die Referenzanlage dieses Modells lässt die Solaranlage für Warmwasser und den Abluftventilator nach Anlage 1 aus, daher entscheidet der Vergleich nicht.{capped_de}", derived.q_p_ref_kwh),
+         ));
++        if !existing && governing == statutory {
++            b = b.ndp("ndp.din18599.gmodg.section15.primary-energy-factor");
++        }
+         let automation = automation_factor(doc.automation_class);
+         if automation != 1.0 {
+             let automation_de = format!("{automation:.2}").replace('.', ",");
+@@ -102,28 +106,19 @@ pub(super) fn check_primary_energy(doc: &Din18599Snapshot, report: &mut CheckRep
+             b = b.explanation(substituted_estimate("Q_P", q_p, limit));
+         }
+         let zeros = open_zeros(doc);
+-        let undecided_zero = !zeros.is_empty() && !(q_p > limit && zero_entries_only_help(doc));
++        let undecided_zero = !zeros.is_empty();
+         if undecided_zero && !substituted {
+             b = b.explanation(zero_entry_estimate("Q_P", q_p, limit, &zeros));
+         }
+-        if missing_solar || substituted || undecided_zero || doc.method == CalculationMethod::Tabular
+-            || doc.building_category == BuildingCategory::NonResidential
+-            || unresolved_carrier.is_some()
+-            || doc.zones.iter().any(|zone| zone.fan_schedule.is_some() && zone_fan_schedule(zone).is_none())
+-            || derived.pv_generation_basis != PvGenerationBasis::NoPv
+-            || doc.renewables.solar_thermal_kwh_a != 0.0
+-            || automation_factor(doc.automation_class) != 1.0
+-            || (doc.building_category == BuildingCategory::Residential && residential_dhw_profile_kwh_a(doc).is_none())
+-        {
+-            b = b.status(CheckStatus::UnverifiedBasis);
+-        } else if existing && q_p <= limit && q_p > statutory * derived.q_p_ref_kwh {
+-            b = b.status(CheckStatus::UnverifiedBasis).explanation(copy(
++        let plain = !missing_solar && !substituted && !undecided_zero && automation == 1.0 && doc.building_category == BuildingCategory::Residential;
++        if plain && existing && q_p <= limit && q_p > statutory * derived.q_p_ref_kwh {
++            b = b.explanation(copy(
+                 &format!("Q_P = {q_p:.0} kWh/a; Q_P,Ref = {:.0}; limit = {factor}·Q_P,Ref = {limit:.0} kWh/a.{capped_en} Q_P exceeds the value for new buildings. Verify that the recorded factor applies to the planned work.", derived.q_p_ref_kwh),
+                 &format!("Q_P = {q_p:.0} kWh/a; Q_P,Ref = {:.0}; Grenzwert = {factor_de}·Q_P,Ref = {limit:.0} kWh/a.{capped_de} Q_P überschreitet den Wert für Neubauten. Es ist nachzuweisen, dass der erfasste Faktor für die geplante Maßnahme gilt.", derived.q_p_ref_kwh),
+             ));
+-        } else if q_p <= limit {
++        } else if plain && q_p <= limit {
+             if let Some(strict) = without_unproven_bridge_relief(doc).map(|strict| derive_balance(&strict).q_p_kwh).filter(|strict| *strict > limit) {
+-                b = b.status(CheckStatus::UnverifiedBasis).explanation(unproven_bridge_relief(doc, "Q_P", &format!("{q_p:.0}"), &format!("{strict:.0}"), &format!("{limit:.0} kWh/a")));
++                b = b.explanation(unproven_bridge_relief(doc, "Q_P", &format!("{q_p:.0}"), &format!("{strict:.0}"), &format!("{limit:.0} kWh/a")));
+             }
+         }
+         if !missing_solar && !substituted && !undecided_zero && q_p > limit {
+@@ -139,18 +134,6 @@ pub(super) fn check_primary_energy(doc: &Din18599Snapshot, report: &mut CheckRep
+                     ),
+                 ));
+             }
+-            let gen_req = (doc.heating.generation_efficiency * (q_p / limit).min(1.4)).min(1.05);
+-            if gen_req > doc.heating.generation_efficiency {
+-                b = b.remedy(Remedy::at_least(
+-                    SubjectRef::new("", "heating.generationEfficiency", copy("Generation efficiency", "Erzeugungswirkungsgrad")),
+-                    dimensionless(doc.heating.generation_efficiency),
+-                    dimensionless(gen_req),
+-                    copy(
+-                        &format!("Raise generation efficiency from {:.2} to at least {:.2}.", doc.heating.generation_efficiency, gen_req),
+-                        &format!("Erzeugungswirkungsgrad von {:.2} auf mindestens {:.2} erhöhen.", doc.heating.generation_efficiency, gen_req),
+-                    ),
+-                ));
+-            }
+         }
+         report.push(quoting_stated(doc, b).build());
+     }
+@@ -162,7 +145,7 @@ pub(super) fn check_primary_energy(doc: &Din18599Snapshot, report: &mut CheckRep
+     let b = CheckResult::assess(
+         "din18599.geg.renewable-electricity", "GModG §23", ClauseId::new("GModG", "§23", "Strom"),
+         subject, copy("Indicative monthly renewable electricity allocation", "Überschlägige monatliche Zuordnung erneuerbaren Stroms"),
+-    ).annex(annex).utilization(energy(credit), energy(generated));
++    ).annex(annex).informative(energy(credit));
+     let thermal = doc.renewables.solar_thermal_kwh_a;
+     let basis = derived.pv_generation_basis;
+     let b = if basis == PvGenerationBasis::Unverified {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🦀️.rs
+index 9e9a614..6b63ff4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🩺️document-evaluation/🦀️.rs
+@@ -17,7 +17,7 @@ pub use input_bounds::{input_bounds, InputBound};
+ 
+ #[path = "🕳️zero-entries/🦀️.rs"]
+ mod zero_entries;
+-use zero_entries::{check_stated_zeros, check_zero_entries, lossless_elements, open_zeros, quoting_stated, zero_entries_only_help, zero_entry_estimate};
++use zero_entries::{check_stated_zeros, check_zero_entries, lossless_elements, open_zeros, quoting_stated, zero_entry_estimate};
+ 
+ #[path = "🏠️envelope-and-heating-checks/🦀️.rs"]
+ mod envelope_and_heating_checks;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index 9b5c264..35d5700 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -64,6 +64,13 @@ fn wind_evidence_is_reported_and_clear_removes_results() {
+     assert!(!evaluate_document(&doc).checks.iter().any(|row| row.id.starts_with("din18599.9.wind.")));
+ }
+ 
++/// 🔖️ Whether only the registry holds the pass back: the row keeps its limit, and it passes as soon as every cited value is verified.
++fn within_cited_limit(check: &semio_s_plugin_norm_compliance::CheckResult) -> bool {
++    let open = check.ndps().iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex));
++    let elsewhere = check.ndps().iter().any(|id| id.starts_with("ndp.din18599.f-x.")) || check.explanation.en.contains("Document the thermal bridges");
++    check.utilization <= 1.0 + 1e-6 && !check.ndps().is_empty() && !elsewhere && if open { check.status == CheckStatus::UnverifiedBasis && check.explanation.en.contains("Unverified basis, not a compliant verdict: ") } else { check.status == CheckStatus::Pass }
++}
++
+ fn apply_path_f64(doc: &mut semio_s_artifact_norm_din18599_model::Din18599Snapshot, path: &str, value: f64) {
+     if path == "deltaUWbWM2k" {
+         doc.delta_u_wb_w_m2k = value;
+@@ -382,7 +389,7 @@ fn example_assets_decode_and_match_claimed_verdict() {
+         } else if id == "cooled-office" {
+             assert_eq!(report.failing().map(|check| check.id.rsplit_once('.').unwrap().0).collect::<Vec<_>>(), ["din18599.geg.mean-u.1", "din18599.geg.mean-u.2"]);
+         } else if id == "noncompliant-detached" {
+-            assert_eq!(report.failing().map(|check| check.id.as_str()).collect::<Vec<_>>(), ["din18599.geg.ht-prime", "din18599.geg.qp"]);
++            assert_eq!(report.failing().map(|check| check.id.as_str()).collect::<Vec<_>>(), ["din18599.geg.ht-prime"]);
+         } else {
+             assert!(report.failing().next().is_none(), "{id}");
+             assert!(report.unverified().any(|check| check.id == "din18599.2.transparent-area-basis"));
+@@ -409,8 +416,9 @@ fn a_low_bridge_surcharge_without_evidence_never_carries_a_pass() {
+     let told = row(&evaluate_document(&reference), "din18599.geg.ht-prime").explanation.clone();
+     assert!(told.en.contains("flat value 0.10") && told.de.contains("Pauschalwert 0,10"));
+     reference.thermal_bridge_correction = Some(ThermalBridgeCorrectionEvidence { category: ThermalBridgeCategory::B, coverage_confirmed: true, bridges: Vec::new() });
+-    assert_eq!(status(&reference, "din18599.geg.ht-prime"), CheckStatus::Pass);
+-    assert_eq!(status(&compliant_detached_house(), "din18599.geg.ht-prime"), CheckStatus::Pass);
++    for passing in [&reference, &compliant_detached_house()] {
++        assert!(within_cited_limit(row(&evaluate_document(passing), "din18599.geg.ht-prime")));
++    }
+     assert_eq!(status(&noncompliant_detached_house(), "din18599.geg.ht-prime"), CheckStatus::Fail);
+ 
+     let mut home = with_transparent_ratio(compliant_detached_house());
+@@ -419,14 +427,19 @@ fn a_low_bridge_surcharge_without_evidence_never_carries_a_pass() {
+     let low = derive_balance(&home).q_p_kwh;
+     let strict = derive_balance(&Din18599Snapshot { delta_u_wb_w_m2k: 0.10, ..home.clone() }).q_p_kwh;
+     let reference_demand = derive_balance(&home).q_p_ref_kwh;
+-    assert_eq!(status(&home, "din18599.geg.qp"), CheckStatus::Pass);
++    let energy = |doc: &Din18599Snapshot| {
++        let report = evaluate_document(doc);
++        assert_eq!(row(&report, "din18599.geg.qp").status, CheckStatus::UnverifiedBasis);
++        row(&report, "din18599.geg.qp").explanation.en.clone()
++    };
++    assert!(energy(&home).contains("the comparison does not decide"));
+     home.geg_qp_factor = (low + strict) / 2.0 / reference_demand;
+-    assert_eq!(status(&home, "din18599.geg.qp"), CheckStatus::UnverifiedBasis);
++    assert!(energy(&home).contains("flat value 0.10"));
+     home.geg_qp_factor = low / 2.0 / reference_demand;
+-    assert_eq!(status(&home, "din18599.geg.qp"), CheckStatus::Fail);
++    assert!(energy(&home).contains("the comparison does not decide"));
+ }
+ 
+-/// ⚖️ A recorded factor above the statutory one cannot turn a failing primary energy demand into a pass; a stricter one still decides.
++/// ⚖️ A recorded factor above the statutory one never raises the limit of the primary energy; a stricter one lowers it.
+ #[test]
+ fn a_recorded_primary_energy_factor_never_relaxes_the_statutory_limit() {
+     let with_factor = |factor: f64| {
+@@ -437,10 +450,10 @@ fn a_recorded_primary_energy_factor_never_relaxes_the_statutory_limit() {
+         (check.status, check.limit.value, check.explanation.clone())
+     };
+     let (status, statutory, plain) = with_factor(0.55);
+-    assert_eq!(status, CheckStatus::Fail);
++    assert_eq!(status, CheckStatus::UnverifiedBasis);
+     assert!(!plain.en.contains("would relax"));
+     let (status, relaxed, told) = with_factor(100.0);
+-    assert_eq!((status, relaxed), (CheckStatus::Fail, statutory));
++    assert_eq!((status, relaxed), (CheckStatus::UnverifiedBasis, statutory));
+     assert!(told.en.contains("The recorded factor 100 would relax the statutory 0.55") && told.de.contains("gesetzlichen Wert 0,55"));
+     let (_, stricter, _) = with_factor(0.4);
+     assert!((stricter / statutory - 0.4 / 0.55).abs() < 1e-9);
+@@ -454,16 +467,15 @@ fn an_existing_building_never_fails_by_a_new_building_limit() {
+         doc.construction_state = if cells[0] == "NewBuilding" { ConstructionState::NewBuilding } else { ConstructionState::ExistingBuilding };
+         doc.geg_qp_factor = cells[1].parse().unwrap();
+         let report = evaluate_document(&doc);
+-        for (id, verdict) in [("din18599.geg.qp", cells[2]), ("din18599.geg.ht-prime", cells[3])] {
+-            let check = row(&report, id);
+-            assert_eq!(format!("{:?}", check.status), verdict, "{row_text}: {id}");
+-            assert_eq!(check.remedies.is_empty(), verdict != "Fail", "{row_text}: {id}");
+-        }
++        let (energy, transmission) = (row(&report, "din18599.geg.qp"), row(&report, "din18599.geg.ht-prime"));
++        assert_eq!((energy.status, energy.utilization > 1.0), (CheckStatus::UnverifiedBasis, cells[2] == "true"), "{row_text}");
++        assert_eq!(format!("{:?}", transmission.status), cells[3], "{row_text}");
++        assert_eq!(transmission.remedies.is_empty(), cells[3] != "Fail", "{row_text}");
+     }
+ }
+ 
+ #[test]
+-fn an_existing_building_within_the_new_building_limits_still_passes() {
++fn an_existing_building_within_the_new_building_limits_keeps_its_verdicts() {
+     let mut doc = with_transparent_ratio(semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house());
+     let new = evaluate_document(&doc);
+     doc.construction_state = ConstructionState::ExistingBuilding;
+@@ -617,7 +629,7 @@ fn remedy_law_apply_delta_u_wb_makes_ht_check_pass() {
+     let again = evaluate_document(&doc);
+     let ht2 = again.checks.iter().find(|c| c.id == "din18599.geg.ht-prime").unwrap();
+     assert!(ht2.utilization <= 1.0 + 1e-6, "u={} after ΔU_WB remedy", ht2.utilization);
+-    assert_eq!(ht2.status, CheckStatus::Pass);
++    assert!(within_cited_limit(ht2), "{}", ht2.explanation.en);
+ }
+ 
+ #[test]
+@@ -1146,7 +1158,7 @@ fn residential_table_4_gains_flow_into_the_monthly_balance_and_report() {
+         assert_eq!(months.iter().map(|m| m.q_i_kwh).sum::<f64>(), case["annualKWh"].as_f64().unwrap());
+         let report = evaluate_document(&doc);
+         let check = report.checks.iter().find(|check| check.id == "din18599.10.residential-internal-gains").unwrap();
+-        assert_eq!(check.status, CheckStatus::Pass);
++        assert_eq!(check.status, CheckStatus::Info);
+         assert!(check.explanation.en.contains("Table 4"));
+         assert!(check.explanation.de.contains("Tabelle 4"));
+     }
+@@ -1173,6 +1185,67 @@ fn residential_table_4_rejects_unspecified_basis_and_gates_on_profile_and_method
+     assert!(residential_daily_gain_wh_m2(&doc).is_none());
+ }
+ 
++/// 🏛️ The statutory numbers of the code, the registry and the neutral list read from the official text are the same.
++#[test]
++fn statutory_limits_equal_the_registry_and_the_official_text() {
++    use crate::Annex3EnvelopeClass as Class;
++    let mut element = Din18599Snapshot::default().elements[0].clone();
++    let mut reference = |kind: ElementKind, adjacency: Adjacency| {
++        (element.kind, element.adjacency) = (kind, adjacency);
++        crate::reference_u(&element)
++    };
++    let annex3 = |class: Class, setpoint: f64| crate::annex3_limit(class, setpoint).unwrap();
++    let coded = std::collections::BTreeMap::from([
++        ("ndp.din18599.gmodg.section15.primary-energy-factor", crate::GEG_SECTION10_QP_FACTOR_DEFAULT),
++        ("ndp.din18599.gmodg.section16.ratio", crate::GEG_SECTION_16_HT_PRIME_RATIO),
++        ("ndp.din18599.gmodg.annex1.delta-u-wb", crate::GEG_ANLAGE1_DELTA_U_WB_REF),
++        ("ndp.din18599.gmodg.annex1.u.wall-outdoor", reference(ElementKind::Wall, Adjacency::Outdoor)),
++        ("ndp.din18599.gmodg.annex1.u.ground-unheated", reference(ElementKind::Floor, Adjacency::Ground)),
++        ("ndp.din18599.gmodg.annex1.u.roof", reference(ElementKind::Roof, Adjacency::Outdoor)),
++        ("ndp.din18599.gmodg.annex1.u.window", reference(ElementKind::Window, Adjacency::Outdoor)),
++        ("ndp.din18599.gmodg.annex1.u.roof-glazing", reference(ElementKind::RoofWindow, Adjacency::Outdoor)),
++        ("ndp.din18599.gmodg.annex1.u.roof-dome", reference(ElementKind::RoofDome, Adjacency::Outdoor)),
++        ("ndp.din18599.gmodg.annex1.u.door", reference(ElementKind::Door, Adjacency::Outdoor)),
++        ("ndp.din18599.gmodg.annex3.opaque.normal", annex3(Class::Opaque, 19.0)),
++        ("ndp.din18599.gmodg.annex3.opaque.reduced", annex3(Class::Opaque, 12.0)),
++        ("ndp.din18599.gmodg.annex3.transparent.normal", annex3(Class::Transparent, 19.0)),
++        ("ndp.din18599.gmodg.annex3.transparent.reduced", annex3(Class::Transparent, 12.0)),
++        ("ndp.din18599.gmodg.annex3.curtain-wall.normal", annex3(Class::CurtainWall, 19.0)),
++        ("ndp.din18599.gmodg.annex3.curtain-wall.reduced", annex3(Class::CurtainWall, 12.0)),
++        ("ndp.din18599.gmodg.annex3.roof-glazing.normal", annex3(Class::RoofGlazing, 19.0)),
++        ("ndp.din18599.gmodg.annex3.roof-glazing.reduced", annex3(Class::RoofGlazing, 12.0)),
++        ("ndp.din18599.gmodg.annex3.weight", 0.5),
++    ]);
++    let listed: std::collections::BTreeMap<&str, f64> = include_str!("🧫️fixtures/🏛️statutory-limits.tsv").lines().skip(1).map(|line| line.split('\t').collect::<Vec<_>>()).map(|cells| (cells[0], cells[1].parse().unwrap())).collect();
++    assert_eq!(coded, listed);
++    for (id, value) in coded.into_iter().chain([("ndp.din18599.f-x.ground", 0.6), ("ndp.din18599.f-x.unheated", 0.5), ("ndp.din18599.f-x.attic", 0.5)]) {
++        assert_eq!(semio_s_plugin_norm_compliance::ndp(id).map(|entry| entry.recommended), Some(semio_s_plugin_norm_compliance::NdpValue::Number(value)), "{id}");
++    }
++    assert_eq!([reference(ElementKind::Wall, Adjacency::UnheatedAttic), reference(ElementKind::Floor, Adjacency::UnheatedAttic)], [0.20, 0.20], "Annex 1 item 1.3 names walls and ceilings to the attic");
++}
++
++/// 🌡️ H′T decides only where the verdict holds for every temperature factor, and never against a reference value Annex 1 does not name.
++#[test]
++fn a_transmission_verdict_that_rests_on_a_temperature_factor_stays_open() {
++    let house = semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house();
++    let check = |edit: &dyn Fn(&mut Din18599Snapshot)| {
++        let mut doc = house.clone();
++        edit(&mut doc);
++        row(&evaluate_document(&doc), "din18599.geg.ht-prime").clone()
++    };
++    let floor = |u: f64| check(&|doc| doc.elements.iter_mut().find(|e| e.id == "floor").unwrap().u_value_w_m2k = u);
++    assert!(within_cited_limit(&floor(0.40)));
++    for (u, exceeds) in [(0.42, false), (0.85, true)] {
++        let open = floor(u);
++        assert_eq!((open.status, open.utilization > 1.0), (CheckStatus::UnverifiedBasis, exceeds), "{u}");
++        assert!(open.remedies.is_empty() && open.ndps().iter().any(|id| id == "ndp.din18599.f-x.ground"), "{u}");
++        assert!(open.explanation.en.contains("temperature factors F_x") && open.explanation.de.contains("Temperaturfaktoren F_x"), "{u}");
++    }
++    let curtain = check(&|doc| doc.elements.iter_mut().find(|e| e.id == "win-s").unwrap().kind = ElementKind::CurtainWall);
++    assert_eq!(curtain.status, CheckStatus::UnverifiedBasis);
++    assert!(curtain.explanation.en.contains("curtain wall") && curtain.explanation.de.contains("Vorhangfassade"));
++}
++
+ #[test]
+ fn residential_transmission_limit_uses_the_same_geometry_reference_envelope() {
+     use semio_s_artifact_norm_din18599_model::{ThermalBridgeCategory, ThermalBridgeCorrectionEvidence};
+@@ -1205,8 +1278,11 @@ fn residential_transmission_limit_uses_the_same_geometry_reference_envelope() {
+         let check = report.checks.iter().find(|check| check.id == "din18599.geg.ht-prime").unwrap();
+         close(check.limit.value, expected_limit);
+         close(check.computed.value, expected_ht);
+-        assert_eq!(format!("{:?}", check.status), case["status"].as_str().unwrap(), "{}", case["name"]);
+-        assert!(check.explanation.en.contains(if check.status == CheckStatus::UnverifiedBasis { "Document the thermal bridges" } else { "Annex 1" }), "{}", check.explanation.en);
++        match case["status"].as_str().unwrap() {
++            "Pass" => assert!(within_cited_limit(check), "{}", case["name"]),
++            status => assert_eq!(format!("{:?}", check.status), status, "{}", case["name"]),
++        }
++        assert!(check.explanation.en.contains(if case["status"] == "UnverifiedBasis" { "Document the thermal bridges" } else { "Annex 1" }), "{}", check.explanation.en);
+     }
+ }
+ 
+@@ -1258,7 +1334,7 @@ fn unusable_or_missing_inputs_are_unverified_instead_of_absent() {
+         edit(&mut doc);
+         doc
+     };
+-    assert_eq!(status(&compliant_detached_house(), "din18599.geg.ht-prime"), CheckStatus::Pass);
++    assert!(within_cited_limit(row(&evaluate_document(&compliant_detached_house()), "din18599.geg.ht-prime")));
+     for doc in [changed(|doc| doc.elements[0].u_value_w_m2k = -1.0), changed(|doc| doc.elements[0].area_m2 = -1.0), changed(|doc| doc.delta_u_wb_w_m2k = -0.5)] {
+         for id in ["din18599.geg.ht-prime", "din18599.2.balance-input-basis", "din18599.geg.qp"] {
+             assert_eq!(status(&doc, id), CheckStatus::UnverifiedBasis, "{id}");
+@@ -1281,9 +1357,9 @@ fn unusable_or_missing_inputs_are_unverified_instead_of_absent() {
+ #[test]
+ fn the_own_automation_factor_never_decides_the_primary_energy() {
+     let mut doc = with_transparent_ratio(semio_s_artifact_norm_din18599_model::subjects::noncompliant_detached_house());
+-    for (class, expected) in [(AutomationClass::A, CheckStatus::UnverifiedBasis), (AutomationClass::B, CheckStatus::UnverifiedBasis), (AutomationClass::C, CheckStatus::UnverifiedBasis), (AutomationClass::D, CheckStatus::Fail)] {
++    for class in [AutomationClass::A, AutomationClass::B, AutomationClass::C, AutomationClass::D] {
+         doc.automation_class = class;
+-        assert_eq!(row(&evaluate_document(&doc), "din18599.geg.qp").status, expected, "{class:?}");
++        assert_eq!(row(&evaluate_document(&doc), "din18599.geg.qp").status, CheckStatus::UnverifiedBasis, "{class:?}");
+     }
+ }
+ 
+@@ -1357,7 +1433,7 @@ fn annex3_groups_by_class_and_exact_heating_setpoint() {
+         report.checks.iter().find(|check| check.id == group.check_id()).unwrap()
+     }).collect();
+     assert_eq!(results[0].status, CheckStatus::Fail);
+-    assert_eq!(results[1].status, CheckStatus::Pass);
++    assert!(within_cited_limit(results[1]));
+     let remedy = &results[0].remedies[0];
+     assert!((remedy.required.value - 0.28).abs() < 1e-12);
+ }
+@@ -1556,7 +1632,7 @@ fn balance_input_substitutes_are_disclosed_and_never_decide() {
+     complete.cooling.plant = Some(semio_s_artifact_norm_din18599_model::CoolingPlant { eer: 3.0, energy_carrier: "electricity".into() });
+     let report = evaluate_document(&complete);
+     assert!(report.checks.iter().all(|check| check.id != "din18599.2.balance-input-basis"));
+-    assert_eq!(row(&report, "din18599.geg.qp").status, CheckStatus::Fail);
++    assert_eq!(row(&report, "din18599.geg.qp").status, CheckStatus::UnverifiedBasis);
+     assert!(!row(&report, "din18599.geg.qp").remedies.is_empty());
+     let (heating, balance) = (row(&report, "din18599.2.heating-demand"), derive_balance(&complete));
+     assert!(balance.q_h_nd_kwh > balance.q_h_ref_kwh, "the sample needs more heat than its reference");
+@@ -1590,7 +1666,7 @@ fn a_forgotten_entry_of_zero_is_named_and_never_carries_a_pass() {
+     let house = with_transparent_ratio(semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house());
+     let office = with_transparent_ratio(semio_s_artifact_norm_din18599_model::subjects::cooled_office_building());
+     assert!([&house, &office].into_iter().all(|doc| evaluate_document(doc).checks.iter().all(|check| check.id != basis)));
+-    assert_eq!(row(&evaluate_document(&house), "din18599.geg.ht-prime").status, CheckStatus::Pass);
++    assert!(within_cited_limit(row(&evaluate_document(&house), "din18599.geg.ht-prime")));
+     let cases: [(&Din18599Snapshot, &str, fn(&mut Din18599Snapshot), Option<&str>); 9] = [
+         (&house, "elements[id=wall-n].uValueWM2k", |doc| doc.elements.iter_mut().find(|e| e.id == "wall-n").unwrap().u_value_w_m2k = 0.0, Some("din18599.geg.ht-prime")),
+         (&house, "ventilation.fanPowerW", |doc| doc.ventilation.fan_power_w = 0.0, None),
+@@ -1616,12 +1692,11 @@ fn a_forgotten_entry_of_zero_is_named_and_never_carries_a_pass() {
+     failing.elements[0].u_value_w_m2k = 0.0;
+     let report = evaluate_document(&failing);
+     assert_eq!(row(&report, basis).status, CheckStatus::UnverifiedBasis);
+-    for id in ["din18599.geg.ht-prime", "din18599.geg.qp"] {
+-        assert_eq!(row(&report, id).status, CheckStatus::Fail, "{id}: the entered values prove the failure");
+-    }
++    assert_eq!(row(&report, "din18599.geg.ht-prime").status, CheckStatus::Fail, "the entered values prove the failure");
++    assert_eq!(row(&report, "din18599.geg.qp").status, CheckStatus::UnverifiedBasis);
+ }
+ 
+-/// 0️⃣ A stated 0 counts and its reason is quoted; it clears no other entry, softens no failure, and fails by itself when the document contradicts it.
++/// 0️⃣ A stated 0 counts and its reason is quoted; it clears no other entry, and fails by itself when the document contradicts it.
+ #[test]
+ fn a_stated_zero_clears_its_own_entry_only() {
+     let (basis, energy, fault) = ("din18599.2.zero-entries", "din18599.geg.qp", "din18599.1.statedZero.1");
+@@ -1630,7 +1705,7 @@ fn a_stated_zero_clears_its_own_entry_only() {
+     let (storage, distribution) = ("dhw.storageLossKwhA", "dhw.distributionLossKwhA");
+     let mut house = with_transparent_ratio(semio_s_artifact_norm_din18599_model::subjects::compliant_detached_house());
+     house.automation_class = AutomationClass::D;
+-    assert_eq!(row(&evaluate_document(&house), energy).status, CheckStatus::Pass);
++    assert!(row(&evaluate_document(&house), energy).explanation.en.contains("the comparison does not decide"));
+     house.dhw.storage_loss_kwh_a = 0.0;
+     house.dhw.distribution_loss_kwh_a = 0.0;
+     house.stated_zeros = stating(&[(storage, "Plan H-3")]);
+@@ -1640,7 +1715,8 @@ fn a_stated_zero_clears_its_own_entry_only() {
+     assert_eq!(named(&evaluate_document(&house)), [distribution]);
+     house.stated_zeros = stating(&[(distribution, "Photo 7"), (storage, "Plan H-3")]);
+     let report = evaluate_document(&house);
+-    assert_eq!((row(&report, basis).status, row(&report, energy).status), (CheckStatus::Info, CheckStatus::Pass));
++    assert_eq!((row(&report, basis).status, row(&report, energy).status), (CheckStatus::Info, CheckStatus::UnverifiedBasis));
++    assert!(row(&report, energy).explanation.en.contains("the comparison does not decide"));
+     for text in [&row(&report, basis).explanation, &row(&report, energy).explanation] {
+         assert!([&text.en, &text.de].into_iter().all(|text| text.contains("Photo 7") && text.contains("Plan H-3")));
+     }
+@@ -1652,7 +1728,7 @@ fn a_stated_zero_clears_its_own_entry_only() {
+     failing.dhw.storage_loss_kwh_a = 0.0;
+     failing.stated_zeros = stating(&[(storage, "Plan H-3")]);
+     let report = evaluate_document(&failing);
+-    assert_eq!((row(&report, energy).status, row(&report, basis).status), (CheckStatus::Fail, CheckStatus::Info));
++    assert_eq!((row(&report, energy).status, row(&report, basis).status), (CheckStatus::UnverifiedBasis, CheckStatus::Info));
+     failing.dhw.storage_loss_kwh_a = 100.0;
+     assert_eq!(row(&evaluate_document(&failing), fault).status, CheckStatus::Fail);
+ }
+@@ -1687,11 +1763,21 @@ fn a_missing_envelope_leaves_the_transmission_limit_unverified() {
+ }
+ 
+ #[test]
+-fn geometry_shortfalls_are_unverified_and_broken_links_fail() {
++fn matching_entries_inform_shortfalls_stay_open_and_contradictions_fail() {
+     let base = Din18599Snapshot::default();
+     let report = evaluate_document(&base);
+     for id in ["din18599.1.heated-volume", "din18599.1.net-floor-area", "din18599.1.climate-composition", "din18599.1.element-zone.win-s"] {
+-        assert_eq!(row(&report, id).status, CheckStatus::Pass, "{id}");
++        assert_eq!((row(&report, id).status, row(&report, id).utilization), (CheckStatus::Info, 0.0), "{id}");
++    }
++    let mut doc = base.clone();
++    doc.heated_volume_m3 = doc.zones[0].volume_m3 * 0.9;
++    doc.net_floor_area_m2 = doc.zones[0].area_m2 * 0.9;
++    let report = evaluate_document(&doc);
++    for (id, required) in [("din18599.1.heated-volume", doc.zones[0].volume_m3), ("din18599.1.net-floor-area", doc.zones[0].area_m2)] {
++        let check = row(&report, id);
++        assert_eq!((check.status, check.evidence_only, check.limit.value), (CheckStatus::Fail, true, 0.0), "{id}");
++        assert!((check.remedies[0].required.value - required).abs() < 1e-9, "{id}");
++        assert!(check.explanation.en.contains("contradict each other") && check.explanation.de.contains("widersprechen sich"), "{id}");
+     }
+     let mut doc = base.clone();
+     doc.heated_volume_m3 = doc.zones[0].volume_m3 / 0.5;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧫️fixtures/🏚️existing-building.tsv b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧫️fixtures/🏚️existing-building.tsv
+index 187893f..2a93308 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧫️fixtures/🏚️existing-building.tsv
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧫️fixtures/🏚️existing-building.tsv
+@@ -1,5 +1,5 @@
+-construction_state	qp_factor	qp_verdict	ht_verdict
+-NewBuilding	0.55	Fail	Fail
+-NewBuilding	100	Fail	Fail
+-ExistingBuilding	0.55	Fail	UnverifiedBasis
+-ExistingBuilding	100	UnverifiedBasis	UnverifiedBasis
++construction_state	qp_factor	qp_exceeds	ht_verdict
++NewBuilding	0.55	true	Fail
++NewBuilding	100	true	Fail
++ExistingBuilding	0.55	true	UnverifiedBasis
++ExistingBuilding	100	false	UnverifiedBasis
+diff --git a/b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧫️fixtures/🏛️statutory-limits.tsv b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧫️fixtures/🏛️statutory-limits.tsv
+new file mode 100644
+index 0000000..a4a11f4
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧫️fixtures/🏛️statutory-limits.tsv
+@@ -0,0 +1,20 @@
++id	value	source
++ndp.din18599.gmodg.section15.primary-energy-factor	0.55	GModG §15 (1), §18 (1)
++ndp.din18599.gmodg.section16.ratio	1.0	GModG §16
++ndp.din18599.gmodg.annex1.delta-u-wb	0.05	GModG Annex 1 item 2
++ndp.din18599.gmodg.annex1.u.wall-outdoor	0.28	GModG Annex 1 item 1.1
++ndp.din18599.gmodg.annex1.u.ground-unheated	0.35	GModG Annex 1 item 1.2
++ndp.din18599.gmodg.annex1.u.roof	0.20	GModG Annex 1 item 1.3
++ndp.din18599.gmodg.annex1.u.window	1.3	GModG Annex 1 item 1.4
++ndp.din18599.gmodg.annex1.u.roof-glazing	1.4	GModG Annex 1 item 1.5
++ndp.din18599.gmodg.annex1.u.roof-dome	2.7	GModG Annex 1 item 1.6
++ndp.din18599.gmodg.annex1.u.door	1.8	GModG Annex 1 item 1.7
++ndp.din18599.gmodg.annex3.opaque.normal	0.28	GModG Annex 3 no. 1
++ndp.din18599.gmodg.annex3.opaque.reduced	0.50	GModG Annex 3 no. 1
++ndp.din18599.gmodg.annex3.transparent.normal	1.5	GModG Annex 3 no. 2
++ndp.din18599.gmodg.annex3.transparent.reduced	2.8	GModG Annex 3 no. 2
++ndp.din18599.gmodg.annex3.curtain-wall.normal	1.5	GModG Annex 3 no. 3
++ndp.din18599.gmodg.annex3.curtain-wall.reduced	3.0	GModG Annex 3 no. 3
++ndp.din18599.gmodg.annex3.roof-glazing.normal	2.5	GModG Annex 3 no. 4
++ndp.din18599.gmodg.annex3.roof-glazing.reduced	3.1	GModG Annex 3 no. 4
++ndp.din18599.gmodg.annex3.weight	0.5	GModG Annex 3, components to unheated rooms (attics excepted) or ground
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+index c14c284..df29b2c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -52,8 +52,8 @@
+     ]
+    },
+    "description": {
+-    "en": "The report checks recorded reference areas, volume and selection of climate data.",
+-    "de": "Der Bericht prüft erfasste Bezugsflächen, Volumen und die Auswahl der Klimadaten."
++    "en": "The report compares the recorded floor area, volume and climate table with the entries of the zones and the climate. Entries that agree are information; entries that contradict each other fail as input errors.",
++    "de": "Der Bericht vergleicht erfasste Bezugsfläche, Volumen und Klimatabelle mit den Angaben der Zonen und des Klimas. Übereinstimmende Angaben sind ein Hinweis; widersprüchliche gelten als Eingabefehler."
+    }
+   },
+   {
+@@ -237,8 +237,8 @@
+     ]
+    },
+    "description": {
+-    "en": "The report compares modeled primary energy with the reference. The comparison remains unverified when a transparent-area ratio is missing or invalid.",
+-    "de": "Der Bericht vergleicht den modellierten Primärenergiebedarf mit der Referenz. Ohne gültigen transparenten Flächenanteil bleibt der Vergleich ungeprüft."
++    "en": "The report compares modeled primary energy with 0.55 times the reference. The comparison remains unverified, because the reference plant of the model is incomplete.",
++    "de": "Der Bericht vergleicht den modellierten Primärenergiebedarf mit dem 0,55-Fachen der Referenz. Der Vergleich bleibt ungeprüft, weil die Referenzanlage des Modells unvollständig ist."
+    }
+   },
+   {
+@@ -299,8 +299,8 @@
+     ]
+    },
+    "description": {
+-    "en": "The residential envelope check derives the specific transmission heat loss limit using the reference U-values on the modeled heat-transferring surfaces of the same geometry.",
+-    "de": "Der Nachweis der Wohngebäudehülle ermittelt den Grenzwert des spezifischen Transmissionswärmeverlusts mit Referenz-U-Werten für die modellierten wärmeübertragenden Flächen gleicher Geometrie."
++    "en": "The residential envelope check derives the specific transmission heat loss limit using the reference U-values on the modeled heat-transferring surfaces of the same geometry. It decides only where the verdict holds for every temperature factor from 0 to 1.",
++    "de": "Der Nachweis der Wohngebäudehülle ermittelt den Grenzwert des spezifischen Transmissionswärmeverlusts mit Referenz-U-Werten für die modellierten wärmeübertragenden Flächen gleicher Geometrie. Er entscheidet nur, wenn das Ergebnis für jeden Temperaturfaktor von 0 bis 1 gilt."
+    }
+   },
+   {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+index 7091462..2bd2015 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs
+@@ -8,7 +8,7 @@ pub const TABLE: SpecTraceTable = SpecTraceTable { code: "din18599", standard: "
+ const SPEC_IDS: &[&str] = &["DE-01", "DE-02", "DE-03", "DE-04", "DE-05", "DE-06", "DE-07", "DE-08", "DE-09", "DE-10", "DE-11", "DE-12", "DE-13", "DE-14", "DE-15", "DE-16", "DE-17", "DE-18", "DE-19", "DE-20", "DE-21", "DE-22", "DE-23", "DE-24-SFP", "DE-25-PV", "DE-26-FAN-SCHEDULE", "DE-27-REFERENCE-SYSTEMS", "DE-28-THERMAL-BRIDGES", "DE-29-AIR-TREATMENT", "DE-36-WIND-PRODUCTION", "DE-34-FACADE-DAYLIGHT", "DE-35-LIGHTING-ROOM-INDEX", "DE-37-OCCUPANCY-PROFILE", "DE-38-COGENERATION"];
+ 
+ const ITEMS: &[SpecTrace] = &[
+-    SpecTrace::new("DE-01", "DIN V 18599-1:2018-09 / DIN V 18599-10:2018-09", "Building / Zone", Realisation::Check(&["din18599.1.net-floor-area", "din18599.1.heated-volume", "din18599.1.climate-composition"]), SpecText::new("The report checks recorded reference areas, volume and selection of climate data.", "Der Bericht prüft erfasste Bezugsflächen, Volumen und die Auswahl der Klimadaten.")),
++    SpecTrace::new("DE-01", "DIN V 18599-1:2018-09 / DIN V 18599-10:2018-09", "Building / Zone", Realisation::Check(&["din18599.1.net-floor-area", "din18599.1.heated-volume", "din18599.1.climate-composition"]), SpecText::new("The report compares the recorded floor area, volume and climate table with the entries of the zones and the climate. Entries that agree are information; entries that contradict each other fail as input errors.", "Der Bericht vergleicht erfasste Bezugsfläche, Volumen und Klimatabelle mit den Angaben der Zonen und des Klimas. Übereinstimmende Angaben sind ein Hinweis; widersprüchliche gelten als Eingabefehler.")),
+     SpecTrace::new("DE-02", "DIN V 18599-2:2018-09", "Zone", Realisation::Check(&["din18599.2.heating-demand", "din18599.2.cooling-need.", "din18599.2.transparent-area-basis"]), SpecText::new("The report shows the heating demand beside that of the reference building, as information. The monthly balance uses recorded transparent-to-gross area ratios for solar gains on the 2018 basis. Missing or invalid ratios leave heating and cooling estimates unverified.", "Der Bericht zeigt den Heizwärmebedarf neben dem des Referenzgebäudes, als Hinweis. Die Monatsbilanz verwendet für solare Wärmegewinne auf Grundlage der Ausgabe 2018 die erfassten transparenten Flächenanteile. Ohne gültige Anteile bleiben die Heiz- und Kühlbedarfswerte ungeprüft.")),
+     SpecTrace::new("DE-03", "DIN V 18599-3:2018-09", "VentilationSystem", Realisation::NotModelled(SpecText::new("The separate documented-indicator denormalization is informational. System selection, upstream indicator corrections, process interactions and integration into the complete building energy balance remain unverified.", "Die separate Denormierung dokumentierter Kennwerte ist informativ. Anlagenauswahl, vorausgehende Kennwertkorrekturen, Prozesswechselwirkungen und die Einbindung in die vollständige Gebäudebilanz bleiben ungeprüft.")), SpecText::new("The separate documented-indicator denormalization is informational. System selection, upstream indicator corrections, process interactions and integration into the complete building energy balance remain unverified.", "Die separate Denormierung dokumentierter Kennwerte ist informativ. Anlagenauswahl, vorausgehende Kennwertkorrekturen, Prozesswechselwirkungen und die Einbindung in die vollständige Gebäudebilanz bleiben ungeprüft.")),
+     SpecTrace::new("DE-04", "DIN V 18599-4:2018-09", "Zone", Realisation::Check(&["din18599.4.lighting-power."]), SpecText::new("The report shows the lighting power of each zone beside this model's own comparison value for its use, as information.", "Der Bericht zeigt die Beleuchtungsleistung jeder Zone neben einem eigenen Vergleichswert dieses Modells für ihre Nutzung, als Hinweis.")),
+@@ -20,11 +20,11 @@ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("DE-10", "DIN V 18599-10:2018-09", "Use profile / Reference climate", Realisation::NotModelled(SpecText::new("The stored profiles and climate series need comparison to all applicable publication tables and usage variants.", "Die gespeicherten Profile und Klimareihen müssen mit allen einschlägigen Tabellen und Nutzungsvarianten abgeglichen werden.")), SpecText::new("The stored profiles and climate series need comparison to all applicable publication tables and usage variants.", "Die gespeicherten Profile und Klimareihen müssen mit allen einschlägigen Tabellen und Nutzungsvarianten abgeglichen werden.")),
+     SpecTrace::new("DE-11", "DIN V 18599-11:2018-09", "BuildingAutomation", Realisation::Check(&["din18599.11.automation"]), SpecText::new("Report the recorded automation class and indicative model factor without a class-based compliance verdict; statutory calculation assumptions require their own applicable scope.", "Erfasste Automationsklasse und überschlägigen Modellfaktor ohne klassenbasiertes Konformitätsurteil ausweisen; gesetzliche Rechenannahmen erfordern ihren eigenen Anwendungsbereich.")),
+     SpecTrace::new("DE-12", "DIN V 18599-12:2017-04", "Building", Realisation::Check(&["din18599.12.tabular"]), SpecText::new("The residential scope is checked. The published building and system tables and their numerical method still require implementation and validation.", "Der Wohngebäude-Anwendungsbereich wird geprüft. Die veröffentlichten Gebäude- und Anlagentabellen und ihr Rechenverfahren sind noch umzusetzen und zu validieren.")),
+-    SpecTrace::new("DE-13", "German Building Modernisation Act §§20–21", "Building", Realisation::Check(&["din18599.geg.qp"]), SpecText::new("The report compares modeled primary energy with the reference. The comparison remains unverified when a transparent-area ratio is missing or invalid.", "Der Bericht vergleicht den modellierten Primärenergiebedarf mit der Referenz. Ohne gültigen transparenten Flächenanteil bleibt der Vergleich ungeprüft.")),
++    SpecTrace::new("DE-13", "German Building Modernisation Act §§20–21", "Building", Realisation::Check(&["din18599.geg.qp"]), SpecText::new("The report compares modeled primary energy with 0.55 times the reference. The comparison remains unverified, because the reference plant of the model is incomplete.", "Der Bericht vergleicht den modellierten Primärenergiebedarf mit dem 0,55-Fachen der Referenz. Der Vergleich bleibt ungeprüft, weil die Referenzanlage des Modells unvollständig ist.")),
+     SpecTrace::new("DE-14", "DIN/TS 18599-1:2025-10 and DIN/TS 18599-2:2025-10", "EnergyBalance", Realisation::NotModelled(SpecText::new("The revised zone inputs, schedules, primary energy factors and envelope losses need edition-specific calculations.", "Die geänderten Zonenangaben, Nutzungszeiten, Primärenergiefaktoren und Hüllverluste erfordern ausgabespezifische Berechnungen.")), SpecText::new("The revised zone inputs, schedules, primary energy factors and envelope losses need edition-specific calculations.", "Die geänderten Zonenangaben, Nutzungszeiten, Primärenergiefaktoren und Hüllverluste erfordern ausgabespezifische Berechnungen.")),
+     SpecTrace::new("DE-15", "DIN/TS 18599 Supplement 1:2026-06", "EnergyBalance", Realisation::NotModelled(SpecText::new("The revised inputs, end-energy comparison values and system applicability need direct verification.", "Die überarbeiteten Eingaben, Endenergiekennwerte und Systemanwendungsbereiche müssen direkt geprüft werden.")), SpecText::new("The revised inputs, end-energy comparison values and system applicability need direct verification.", "Die überarbeiteten Eingaben, Endenergiekennwerte und Systemanwendungsbereiche müssen direkt geprüft werden.")),
+     SpecTrace::new("DE-16", "DIN V 18599-10:2018-09 §5 Table 4", "ThermalZone", Realisation::Check(&["din18599.10.residential-internal-gains"]), SpecText::new("The detailed residential monthly balance derives internal gains from dwelling count category, net floor area and calendar days for the building and reference model.", "Die detaillierte Monatsbilanz für Wohnzonen ermittelt interne Wärmegewinne nach Wohnungszahlklasse, Nettogrundfläche und Kalendertagen für Gebäude und Referenzmodell.")),
+-    SpecTrace::new("DE-17", "GModG §§15–16 / Annex 1", "EnvelopeElement", Realisation::Check(&["din18599.geg.ht-prime"]), SpecText::new("The residential envelope check derives the specific transmission heat loss limit using the reference U-values on the modeled heat-transferring surfaces of the same geometry.", "Der Nachweis der Wohngebäudehülle ermittelt den Grenzwert des spezifischen Transmissionswärmeverlusts mit Referenz-U-Werten für die modellierten wärmeübertragenden Flächen gleicher Geometrie.")),
++    SpecTrace::new("DE-17", "GModG §§15–16 / Annex 1", "EnvelopeElement", Realisation::Check(&["din18599.geg.ht-prime"]), SpecText::new("The residential envelope check derives the specific transmission heat loss limit using the reference U-values on the modeled heat-transferring surfaces of the same geometry. It decides only where the verdict holds for every temperature factor from 0 to 1.", "Der Nachweis der Wohngebäudehülle ermittelt den Grenzwert des spezifischen Transmissionswärmeverlusts mit Referenz-U-Werten für die modellierten wärmeübertragenden Flächen gleicher Geometrie. Er entscheidet nur, wenn das Ergebnis für jeden Temperaturfaktor von 0 bis 1 gilt.")),
+     SpecTrace::new("DE-18", "GModG §23 / DIN V 18599-9:2018-09 §7.2", "EnergySupply", Realisation::Check(&["din18599.geg.renewable-electricity"]), SpecText::new("The indicative monthly balance uses complete module-plane PV evidence when present or estimates generation from horizontal irradiation. It shows generation, eligible demand and the bounded allocation. Statutory qualification and solar-thermal allocation require separate evidence.", "Die überschlägige Monatsbilanz nutzt vollständige PV-Nachweise in Modulebene oder schätzt den Ertrag anhand der horizontalen Einstrahlung. Sie zeigt Ertrag, anrechenbaren Bedarf und begrenzte Zuordnung. Gesetzliche Anrechenbarkeit und die Zuordnung der Solarwärme erfordern eigene Nachweise.")),
+     SpecTrace::new("DE-19", "DIN V 18599-10:2018-09 Table E.6 and DIN Annex E interpretation of 2024-12-16", "Climate / EnvelopeElement", Realisation::Check(&["din18599.1.climate-composition", "din18599.2.heating-demand", "din18599.10.climate-reference-basis"]), SpecText::new("The Potsdam horizontal and outdoor-temperature series populate the climate child. Solar gains use the tabulated compass sectors, the mean on sector boundaries and linear interpolation between tabulated tilts.", "Die Reihen für horizontale Einstrahlung und Außentemperatur von Potsdam befüllen das Klimadokument. Solare Gewinne nutzen die tabellierten Himmelsrichtungen, Mittelwerte an Sektorgrenzen und lineare Interpolation zwischen Neigungen.")),
+     SpecTrace::new("DE-20", "DIN V 18599-10:2018-09 §5 Table 4", "HotWaterSystem", Realisation::Check(&["din18599.10.residential-dhw"]), SpecText::new("The residential balance uses mean dwelling size and net floor area for useful domestic hot-water energy and apportions it by calendar days.", "Die Wohngebäudebilanz ermittelt die Trinkwarmwasser-Nutzenergie aus mittlerer Wohnungsgröße und Nettogrundfläche und verteilt sie nach Kalendertagen.")),

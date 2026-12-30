@@ -1,0 +1,461 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏱️tick-and-resolve/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏱️tick-and-resolve/🦀️.rs
+@@ -80,6 +80,7 @@
+             return Ok((None, session.preview_cancellation_step(effect)?.progress()));
+         }
+         if let Some(host) = self.host.as_mut() {
++            host.pending_extension_evals = previewed_first(std::mem::take(&mut host.pending_extension_evals), host_snapshot, session);
+             let (more, progress) = session.finish_preview_tick(host, matches!(source, PreviewEvaluationSource::WithFallback), effect)?;
+             let Some(more) = more else { return Ok((None, progress)); };
+             session.begin_window_tick(window_id, grant).map_err(|error| error.with_retained_progress(progress))?;
+@@ -225,13 +226,34 @@
+         PreviewEvaluationSource::WithFallback => session.tick_cold_with_seeds(&mut host, turn_started_us, project),
+         PreviewEvaluationSource::Current => session.tick_cold_current_with_seeds(&mut host, turn_started_us, project),
+     };
+-    let pending_extension_evals = host.take_pending_extension_evals();
++    let pending_extension_evals = previewed_first(host.take_pending_extension_evals(), host_snapshot, session);
+     semio_s_artifact_procedural_3d_model::close_host(host)?;
+     let outcome = finish_tick(window_id, window_kind_id, host_snapshot, tolerance, session, retained_eval, source, effect, census_before, more, pending_extension_evals)?;
+     if let (Some(started_us), Some(finished_us)) = (started_us, started_us.and_then(|_| semio_framework_job::default_now_us())) {
+         semio_os_flow::record_flow_eval_step(finished_us.saturating_sub(started_us));
+     }
+     Ok(outcome)
++}
++
++/// 🎯️ The extension evaluations one tick asks for: while a previewed node or one of its sources waits for an answer only those are asked, so nothing the preview does not show delays the first mesh. A held back node stays pending and a later tick finds it again; a retained job keeps being asked for.
++pub fn previewed_first(
++    pending: Vec<semio_framework_artifact_flow_flow::neural::PendingExtensionEval>,
++    host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot,
++    session: &FlowEvalSession,
++) -> Vec<semio_framework_artifact_flow_flow::neural::PendingExtensionEval> {
++    let mut upstream: HashSet<String> = preview_widget_ids(host_snapshot).into_iter().collect();
++    let mut frontier: Vec<String> = upstream.iter().cloned().collect();
++    while let Some(widget) = frontier.pop() {
++        for wire in host_snapshot.synapses.iter().filter(|wire| wire.to == widget) {
++            if upstream.insert(wire.from.clone()) {
++                frontier.push(wire.from.clone());
++            }
++        }
++    }
++    if !pending.iter().any(|row| upstream.contains(&row.neuron_id)) {
++        return pending;
++    }
++    pending.into_iter().filter(|row| upstream.contains(&row.neuron_id) || session.has_evaluation_progress(row.node_hash)).collect()
+ }
+ 
+ fn finish_tick(
+@@ -248,16 +270,13 @@
+     pending_extension_evals: Vec<semio_framework_artifact_flow_flow::neural::PendingExtensionEval>,
+ ) -> Result<FlowEvalTickOutcome, ValueError> {
+     let retained_grant = effect.grant();
+-    let mut extension_invocations = Vec::new();
++    let superseded = if more { Vec::new() } else { superseded_tessellation_cancellations(session, host_snapshot, source) };
++    let mut extension_invocations = preview_tessellate_invocations(window_id, window_kind_id, session, host_snapshot, tolerance, source, !more, effect)?;
+     for pending in pending_extension_evals {
+         let resume = session.has_evaluation_progress(pending.node_hash);
+         let dependency_json = if resume { String::new() } else { geometry_dependency_json(host_snapshot, &pending.neuron_id) };
+         extension_invocations.push(evaluate_invocation(pending, resume, dependency_json, window_id, window_kind_id));
+     }
+-    if !more {
+-        let issue = extension_invocations.is_empty();
+-        extension_invocations.extend(preview_tessellate_invocations(window_id, window_kind_id, session, host_snapshot, tolerance, source, issue, effect)?);
+-    }
+     session.note_window_tick_outcome(window_id, tick_is_unfinished(more, extension_invocations.len()), retained_grant)?;
+     if !extension_invocations.is_empty() {
+         session.note_window_extensions_in_flight(window_id, extension_invocations.len(), retained_grant)?;
+@@ -267,6 +286,7 @@
+     if !more && extension_invocations.is_empty() {
+         extension_invocations.extend(session.claim_request().map(|request| ExtensionInvocation::notify("", semio_plugin::kernel::extension_routing::EXTENSION_CLAIMS_CAPABILITY, request)));
+     }
++    extension_invocations.extend(superseded);
+     let publication = preview_eval_publication_for(session, host_snapshot, retained_eval, source);
+     Ok(FlowEvalTickOutcome { extension_invocations, publication, census_moved: node_census_digest(session.status_json()) != census_before })
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📦️packages/🦀️rust/Cargo.toml
+@@ -46,6 +46,10 @@
+ name = "preview-channel-geometry"
+ path = "../../🧪️tests/🔬️channel-geometry/🦀️.rs"
+ 
++[[test]]
++name = "preview-early"
++path = "../../🧪️tests/⏱️preview-early/🦀️.rs"
++
+ [dev-dependencies]
+ semio-framework-job = { workspace = true, features = ["testkit"] }
+ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧊️preview-geometry/🧵️session/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧊️preview-geometry/🧵️session/🦀️.rs
+@@ -82,24 +82,63 @@
+ 
+ /// 📨 Extension invocations that tessellate preview handles inside the owning brep extension kernel.
+ ///
+-/// 🔗️ Every converged tick retains the live mesh roster first, because the baseline the tick captured keeps its geometry membership pending until that retention finishes and the next capture is refused while it is; `issue` is false when the tick already owes extension answers, so only the retention runs and no handle is marked pending without being requested.
++/// ⚡️ Every tick asks for every handle of its own evaluation that has no mesh and no request in flight, so a previewed node is tessellated as soon as it has a handle and not once the whole graph converged.
++/// 🔗️ A converged tick also retains the live mesh roster first, because the baseline the tick captured keeps its geometry membership pending until that retention finishes and the next capture is refused while it is.
+ /// Each one names `flowTessellateResolve` as its response action, so the SDK's request registry
+ /// mints the `req`, parks the continuation and dispatches the mesh JSON straight back into the
+ /// addressed surface — a hand-minted `RequestId` owns no registry slot, so every tessellation result
+ /// would be discarded and the 3d preview could never paint.
+-pub fn preview_tessellate_invocations(window_id: &str, window_kind_id: &str, session: &mut FlowEvalSession, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, tolerance: f64, source: PreviewEvaluationSource, issue: bool, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Vec<ExtensionInvocation>, semio_framework_value::ValueError> {
++pub fn preview_tessellate_invocations(window_id: &str, window_kind_id: &str, session: &mut FlowEvalSession, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, tolerance: f64, source: PreviewEvaluationSource, converged: bool, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Vec<ExtensionInvocation>, semio_framework_value::ValueError> {
+     session.note_preview_tessellate_tolerance(tolerance);
++    if converged && source.text(session).is_empty() && session.baseline_capture_terminal_is_empty() {
++        return Ok(Vec::new());
++    }
+     let (live, pending) = {
+-        let eval_json = source.text(session);
+-        if eval_json.is_empty() && session.baseline_capture_terminal_is_empty() {
+-            return Ok(Vec::new());
+-        }
+-        let eval = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| semio_framework_pack_json::Value::Object(semio_framework_pack_json::Object::new()));
+-        let live = preview_mesh_retention_handles(&eval, host_snapshot, session);
+-        (live, pending_preview_tessellate_handles(&eval, host_snapshot, session, tolerance))
++        let parsed = parsed_tessellation_eval(session.eval_json());
++        let current = if converged { parsed } else { answered_evaluation_entries(&parsed) };
++        let pending = pending_preview_tessellate_handles(&current, host_snapshot, session, tolerance);
++        let live = converged.then(|| {
++            if source.text(session) == session.eval_json() {
++                preview_mesh_retention_handles(&current, host_snapshot, session)
++            } else {
++                preview_mesh_retention_handles(&parsed_tessellation_eval(source.text(session)), host_snapshot, session)
++            }
++        });
++        (live, pending)
+     };
+-    retain_preview_meshes(session, live, effect)?;
+-    Ok(if issue { preview_tessellate_requests(window_id, window_kind_id, session, pending, tolerance) } else { Vec::new() })
++    if let Some(live) = live {
++        retain_preview_meshes(session, live, effect)?;
++    }
++    Ok(preview_tessellate_requests(window_id, window_kind_id, session, pending, tolerance))
+ }
+ 
++fn parsed_tessellation_eval(eval_json: &str) -> semio_framework_pack_json::Value {
++    semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_else(|_| semio_framework_pack_json::Value::Object(semio_framework_pack_json::Object::new()))
++}
++
++/// 📤️ The evaluation reduced to the widgets that answered, so a node still waiting does not have the geometry wired into it tessellated in front of its own answer.
++fn answered_evaluation_entries(eval: &semio_framework_pack_json::Value) -> semio_framework_pack_json::Value {
++    let entries = eval.as_object().into_iter().flat_map(|widgets| widgets.iter());
++    let answered = entries.filter(|(_, entry)| entry.get("out").and_then(semio_framework_pack_json::Value::as_object).is_some_and(|out| !out.is_empty()));
++    semio_framework_pack_json::object(answered.map(|(id, entry)| (id.to_string(), entry.clone())))
++}
++
++/// 🛑️ Tells the geometry kernel to drop the unfinished tessellation of every handle the preview no longer shows. Asked before the retention that forgets those handles, so each one is named once; no answer is awaited.
++pub fn superseded_tessellation_cancellations(session: &FlowEvalSession, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, source: PreviewEvaluationSource) -> Vec<ExtensionInvocation> {
++    let unfinished = session.unfinished_preview_tessellations();
++    let (Some(tolerance), false) = (session.preview_tessellate_tolerance(), unfinished.is_empty()) else { return Vec::new() };
++    let Ok(address) = geometry_extension_address() else { return Vec::new() };
++    let live = preview_mesh_retention_handles(&parsed_tessellation_eval(source.text(session)), host_snapshot, session);
++    unfinished
++        .into_iter()
++        .filter(|(node_hash, handle)| !live.contains(handle) && semio_os_flow::preview_tessellate_node_hash(handle, tolerance.to_bits()) == *node_hash)
++        .map(|(_, handle)| {
++            let mut request = semio_framework_pack_json::Object::new();
++            request.insert("handle", semio_framework_pack_json::Value::String(handle));
++            request.insert("tolerance", semio_framework_pack_json::Value::from(tolerance));
++            ExtensionInvocation::notify(address.clone(), "tessellateCancel", semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Object(request)))
++        })
++        .collect()
++}
++
+ //#endregion 🧊️Geometry
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/⏱️preview-early/🦀️.rs
+@@ -0,0 +1,134 @@
++//! ⏱️ The order of one preview evaluation on a contributed graph: which answers each hop asks for and when the first mesh is asked for.
++
++use semio_framework_artifact_flow_flow::neural::Dictionary;
++use semio_framework_artifact_flow_flow::FlowHostSnapshot;
++use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
++use semio_framework_value::RetainedCloneGrant;
++use semio_os_flow::FlowEvalSession;
++use semio_os_flow::FlowHostGhostWidgets as _;
++use semio_os_flow::FlowHostPorts as _;
++use semio_plugin::ExtensionInvocation;
++use semio_s_artifact_procedural_3d_preview_eval::{MountedPreviewTick, PreviewEvaluationSource};
++
++const WINDOW: &str = "preview";
++const WINDOW_KIND: &str = "procedural-preview";
++
++fn grant() -> RetainedCloneGrant {
++    RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 26, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4_096 }
++}
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/⏱️preview-early.json")).expect("the preview-early fixture parses")
++}
++
++fn text(value: &serde_json::Value) -> &str {
++    value.as_str().expect("fixture text")
++}
++
++fn texts(value: &serde_json::Value) -> Vec<String> {
++    value.as_array().expect("fixture list").iter().map(|item| text(item).to_string()).collect()
++}
++
++fn install_brep() {
++    let descriptor: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🌊️flow/🧩️extensions/📐️brep/🧩️component/🔣️.json")).expect("flow extension descriptor");
++    semio_os_flow::install_flow_extension_manifest("brep", text(&descriptor["manifest"]["topicContributions"][0]["payload"]["manifestJson"])).expect("brep extension admission");
++}
++
++fn graph(fixture: &serde_json::Value, previewed: &[String]) -> FlowHostSnapshot {
++    let empty = FlowHostSnapshot::default();
++    let wired = semio_s_artifact_procedural_3d_model::with_host(&empty, |host| {
++        for (index, widget) in fixture["widgets"].as_array().unwrap().iter().enumerate() {
++            let row = serde_json::json!({ "kind": "neuron", "id": widget["id"], "neuronKind": widget["neuronKind"], "preview": previewed.iter().any(|id| id == text(&widget["id"])) });
++            host.add_widget(&row.to_string(), index as f64 * 200.0, 0.0).expect("fixture widget");
++        }
++        for wire in fixture["wires"].as_array().unwrap() {
++            host.connect_ports(text(&wire[0]), text(&wire[1]), text(&wire[2]), text(&wire[3])).expect("fixture wire");
++        }
++        host.host_snapshot.clone()
++    })
++    .expect("fixture graph");
++    empty.retire_cold();
++    wired
++}
++
++fn hop(session: &mut FlowEvalSession, snapshot: &FlowHostSnapshot, operation: u64) -> Vec<ExtensionInvocation> {
++    let mut tick = MountedPreviewTick::default();
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation), Generation(1), grant(), || Some(1), u64::MAX, 65_536);
++    let mut invocations = None;
++    for _ in 0..4096 {
++        let done = caller
++            .turn(grant(), |cx| {
++                let Some((result, work)) = cx.with_original_effect(cx.retained_grant(), |_, effect| {
++                    tick.step(WINDOW, WINDOW_KIND, snapshot, 0.1, session, None, PreviewEvaluationSource::WithFallback, Some(u64::MAX), effect, |_| {})
++                })?
++                else {
++                    return Ok(false);
++                };
++                cx.consume_work(work);
++                let (outcome, progress) = result?;
++                cx.consume_retained(progress)?;
++                let done = outcome.is_some();
++                if let Some(outcome) = outcome {
++                    invocations = Some(outcome.extension_invocations);
++                }
++                Ok(done)
++            })
++            .expect("preview hop turn");
++        if done {
++            break;
++        }
++    }
++    for _ in 0..8192 {
++        if tick.terminal_is_empty() {
++            break;
++        }
++        caller.turn(grant(), |cx| cx.with_original_retirement(|cx| tick.close_step(cx))).expect("preview hop close");
++    }
++    caller.retire(grant());
++    invocations.expect("the preview hop completes").into_iter().filter(|invocation| invocation.response_action.is_some()).collect()
++}
++
++fn answer(fixture: &serde_json::Value, session: &mut FlowEvalSession, invocation: &ExtensionInvocation, tessellate: &mut Vec<String>, evaluate: &mut Vec<String>) {
++    let request: serde_json::Value = serde_json::from_str(&invocation.request_json).expect("extension request");
++    if invocation.capability == "tessellate" {
++        assert!(evaluate.is_empty(), "a hop asks for its meshes before its evaluations");
++        tessellate.push(text(&request["handle"]).trim_start_matches("solid-").to_string());
++    } else {
++        let node = text(&request["neuronId"]);
++        let port = text(&fixture["widgets"].as_array().unwrap().iter().find(|widget| widget["id"] == node).expect("asked node")["output"]);
++        let value = if port == "solid" { serde_json::json!({ "$schema": "geometry", "handle": format!("solid-{node}") }) } else { serde_json::json!({ "$schema": "number", "value": 1.0 }) };
++        let output = serde_json::Value::Object([(port.to_string(), value)].into_iter().collect());
++        let output: Dictionary = semio_framework_pack_json::from_json_str(&output.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("answer dictionary");
++        session.seed_node_cache(request["nodeHash"].as_u64().expect("node hash"), output);
++        evaluate.push(node.to_string());
++    }
++    session.settle_window_extension(WINDOW, grant()).expect("the answer settles");
++}
++
++#[test]
++fn every_case_asks_in_the_fixtures_order() {
++    install_brep();
++    let fixture = fixture();
++    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
++        let snapshot = graph(&fixture, &texts(&case["previewed"]));
++        let mut session = FlowEvalSession::new();
++        session.arm_window_tick(WINDOW, grant()).expect("the window arms");
++        let mut waves = Vec::new();
++        for turn in 0..16 {
++            let invocations = hop(&mut session, &snapshot, 900 + index as u64 * 100 + turn);
++            if invocations.is_empty() {
++                break;
++            }
++            let (mut tessellate, mut evaluate) = (Vec::new(), Vec::new());
++            for invocation in &invocations {
++                answer(&fixture, &mut session, invocation, &mut tessellate, &mut evaluate);
++            }
++            evaluate.sort();
++            waves.push(serde_json::json!({ "tessellate": tessellate, "evaluate": evaluate }));
++            assert!(session.arm_owed_window_tick(WINDOW, grant()).expect("the next hop arms").0, "{}: an answered wave owes the next hop", case["id"]);
++        }
++        session.retire_cold();
++        snapshot.retire_cold();
++        assert_eq!(serde_json::Value::Array(waves), case["waves"], "{}", case["id"]);
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🧫️fixtures/⏱️preview-early.json
+@@ -0,0 +1,49 @@
++{
++  "format": "semio.generation3d.preview-early",
++  "version": 1,
++  "widgets": [
++    { "id": "box", "neuronKind": "brep.prim3d.box", "output": "solid" },
++    { "id": "rounded", "neuronKind": "brep.solid.fillet", "output": "solid" },
++    { "id": "body", "neuronKind": "brep.solid.fillet", "output": "solid" },
++    { "id": "area", "neuronKind": "brep.measure.area", "output": "area" },
++    { "id": "volume", "neuronKind": "brep.measure.volume", "output": "volume" }
++  ],
++  "wires": [
++    ["box", "solid", "rounded", "geometry"],
++    ["rounded", "solid", "body", "geometry"],
++    ["rounded", "solid", "area", "geometry"],
++    ["body", "solid", "volume", "geometry"]
++  ],
++  "cases": [
++    {
++      "id": "the previewed upstream closure comes first",
++      "previewed": ["body"],
++      "waves": [
++        { "tessellate": [], "evaluate": ["box"] },
++        { "tessellate": [], "evaluate": ["rounded"] },
++        { "tessellate": [], "evaluate": ["body"] },
++        { "tessellate": ["body", "rounded"], "evaluate": ["area", "volume"] }
++      ]
++    },
++    {
++      "id": "nothing previewed asks for every ready node",
++      "previewed": [],
++      "waves": [
++        { "tessellate": [], "evaluate": ["box"] },
++        { "tessellate": [], "evaluate": ["rounded"] },
++        { "tessellate": [], "evaluate": ["area", "body"] },
++        { "tessellate": [], "evaluate": ["volume"] }
++      ]
++    },
++    {
++      "id": "a previewed node is tessellated while the graph still evaluates",
++      "previewed": ["rounded", "body"],
++      "waves": [
++        { "tessellate": [], "evaluate": ["box"] },
++        { "tessellate": [], "evaluate": ["rounded"] },
++        { "tessellate": ["rounded", "box"], "evaluate": ["body"] },
++        { "tessellate": ["body"], "evaluate": ["area", "volume"] }
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🧫️fixtures/⏱️preview-early.test.ts
+@@ -0,0 +1,42 @@
++import { expect, test } from "bun:test";
++import graphlib from "graphlib";
++import fixture from "./⏱️preview-early.json";
++
++const { alg, Graph } = graphlib;
++
++/** 🔮️ graphlib answers which nodes lie upstream of a preview; the waves follow from its predecessors alone. */
++function waves(previewed: string[]) {
++  const graph = new Graph({ directed: true });
++  for (const widget of fixture.widgets) graph.setNode(widget.id);
++  for (const [from, , to] of fixture.wires) graph.setEdge(from!, to!);
++  expect(alg.isAcyclic(graph)).toBe(true);
++  const reversed = new Graph({ directed: true });
++  for (const node of graph.nodes()) reversed.setNode(node);
++  for (const edge of graph.edges()) reversed.setEdge(edge.w, edge.v);
++  const upstream = new Set(previewed.length === 0 ? [] : alg.preorder(reversed, previewed));
++  const solids = new Set(fixture.widgets.filter((widget) => widget.output === "solid").map((widget) => widget.id));
++  const done = new Set<string>();
++  const requested = new Set<string>();
++  const result: { tessellate: string[]; evaluate: string[] }[] = [];
++  while (done.size < graph.nodeCount()) {
++    const tessellate: string[] = [];
++    for (const widget of fixture.widgets.filter((row) => previewed.includes(row.id) && done.has(row.id))) {
++      for (const node of [widget.id, ...((graph.predecessors(widget.id) as string[] | undefined) ?? [])]) {
++        if (solids.has(node) && !requested.has(node)) {
++          requested.add(node);
++          tessellate.push(node);
++        }
++      }
++    }
++    const ready = graph.nodes().filter((node) => !done.has(node) && ((graph.predecessors(node) as string[] | undefined) ?? []).every((source) => done.has(source)));
++    const first = ready.filter((node) => upstream.has(node));
++    const evaluate = (first.length > 0 ? first : ready).sort();
++    result.push({ tessellate, evaluate });
++    for (const node of evaluate) done.add(node);
++  }
++  return result;
++}
++
++test("every preview-early case is the schedule graphlib's topology gives", () => {
++  for (const row of fixture.cases) expect(waves(row.previewed), row.id).toEqual(row.waves);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔭️preview-tessellation-cancellation-and-status/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔭️preview-tessellation-cancellation-and-status/🦀️.rs
+@@ -22,6 +22,15 @@
+         self.pending_tessellate_by_hash.contains_key(&node_hash)
+     }
+ 
++    /// 🧵️ `(node hash, handle)` of every tessellation that has progress, no result and no request in flight.
++    pub fn unfinished_preview_tessellations(&self) -> Vec<(u64, String)> {
++        self.tessellate_progress_by_hash
++            .iter()
++            .filter(|(hash, row)| row.phase != PreviewTessellatePhase::Complete && !row.phase.is_failure() && !self.pending_tessellate_by_hash.contains_key(*hash))
++            .filter_map(|(hash, _)| self.tessellate_handle_by_hash.get(hash).map(|handle| (*hash, handle.clone())))
++            .collect()
++    }
++
+     /// 🔎️ The detail level of the last geometry request.
+     pub fn preview_tessellate_tolerance(&self)->Option<f64> {
+         self.state.preview_tessellate_tolerance
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧪️tests/🔬️unit/🧰️fixture-session-operators-and-registry-host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧪️tests/🔬️unit/🧰️fixture-session-operators-and-registry-host/🦀️.rs
+@@ -90,6 +90,21 @@
+ }
+ 
+ #[test]
++fn only_an_unanswered_round_without_a_request_in_flight_is_unfinished() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/⏱️cold-preview/🧵️unfinished.json")).unwrap();
++    for row in fixture["cases"].as_array().unwrap() {
++        let mut session = FlowEvalSession::new();
++        prepare_fixture_window(&mut session);
++        assert!(session.note_pending_tessellate(7, "cold-preview".into(), 0.05));
++        if !row["inFlight"].as_bool().unwrap() { session.pending_tessellate_by_hash.clear(); }
++        session.tessellate_progress_by_hash.insert(7, PreviewTessellateProgress { phase: PreviewTessellatePhase::from_tag(row["phase"].as_str().unwrap()), ..Default::default() });
++        let unfinished = session.unfinished_preview_tessellations();
++        session.retire_cold();
++        assert_eq!(unfinished.len() as u64, row["unfinished"].as_u64().unwrap(), "{row}");
++    }
++}
++
++#[test]
+ fn tree_from_dag_builds_neurons_and_synapses() {
+     let nodes = vec![WireNode { id: "a".into(), kind: "primitive.number".into(), port: None, properties: PropertyBag::new() }, WireNode { id: "b".into(), kind: "math.add".into(), port: None, properties: PropertyBag::new() }];
+     let edges = vec![WireEdge { from: "a".into(), from_port: "number".into(), to: "b".into(), to_port: "a".into(), directed: true, properties: PropertyBag::new() }];
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧪️tests/🧫️fixtures/⏱️cold-preview/🧵️unfinished.json
+@@ -0,0 +1,8 @@
++{
++  "cases": [
++    { "phase": "meshingFaces", "inFlight": false, "unfinished": 1 },
++    { "phase": "meshingFaces", "inFlight": true, "unfinished": 0 },
++    { "phase": "complete", "inFlight": false, "unfinished": 0 },
++    { "phase": "failed", "inFlight": false, "unfinished": 0 }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/🟦️.ts
+@@ -84,7 +84,7 @@
+ });
+ 
+ test("original preview payload forwards its actual retained caller authority",()=>{
+- for(const kind of ["🌀️generation2d","🧊️generation3d"]){const source=readModuleTreeSource(new URL(`../../../../../../../../../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/${kind}/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs`,import.meta.url));expect(source).not.toContain('"retained".to_string()');expect(source).toContain("host_with_session(host_snapshot, session, retained_grant)");expect(source).toContain("session.note_window_tick_outcome(window_id, tick_is_unfinished(more, extension_invocations.len()), retained_grant)");if(kind==="🌀️generation2d"){expect(source).toContain("retained_grant: semio_framework_value::RetainedCloneGrant");}else{expect(source).toContain("effect: &mut semio_framework_value::RetainedAllocationEffect<'_>");expect(source).toContain("let retained_grant = effect.grant();");expect(source).toContain("preview_tessellate_invocations(window_id, window_kind_id, session, host_snapshot, tolerance, source, issue, effect)");}}
++ for(const kind of ["🌀️generation2d","🧊️generation3d"]){const source=readModuleTreeSource(new URL(`../../../../../../../../../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/${kind}/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs`,import.meta.url));expect(source).not.toContain('"retained".to_string()');expect(source).toContain("host_with_session(host_snapshot, session, retained_grant)");expect(source).toContain("session.note_window_tick_outcome(window_id, tick_is_unfinished(more, extension_invocations.len()), retained_grant)");if(kind==="🌀️generation2d"){expect(source).toContain("retained_grant: semio_framework_value::RetainedCloneGrant");}else{expect(source).toContain("effect: &mut semio_framework_value::RetainedAllocationEffect<'_>");expect(source).toContain("let retained_grant = effect.grant();");expect(source).toContain("preview_tessellate_invocations(window_id, window_kind_id, session, host_snapshot, tolerance, source, !more, effect)");}}
+ });
+ 
+ test("original SDK normal failure retains its typed cause before display",()=>{

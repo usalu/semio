@@ -1,5 +1,16 @@
 {
   "norm": "din18599",
+  "zoneChecks": {
+    "edits": [
+      { "field": "usageProfile", "value": "Office" },
+      { "field": "occupancyProfile", "value": "lectureHallAuditorium2018" },
+      { "field": "fanSchedule", "value": "groupOffice2018" },
+      { "field": "facadeDaylight", "value": { "roomDepthM": 8.0, "roomWidthM": 5.0, "openingWidthM": 2.0, "lintelHeightM": 2.5, "workPlaneHeightM": 0.8, "allowExtendedDepth": false, "reference": "Drawing A" } },
+      { "field": "lightingRoomIndex", "value": { "roomLengthM": 10.0, "roomWidthM": 6.0, "luminaireHeightM": 3.0, "workPlaneHeightM": 0.8, "reference": "Lighting plan A" } }
+    ],
+    "count": 6,
+    "governing": { "en": "Selected occupancy profile", "de": "Gewähltes Nutzungszeitprofil" }
+  },
   "transparentRatio": { "en": "Transparent-area ratio (0–1)", "de": "Anteil transparenter Fläche (0–1)", "unsetEn": "Not set", "clearEn": "Clear transparent-area ratio", "setEn": "Set transparent-area ratio to 0" },
   "defaultMode": "zones",
   "devices": ["desktop", "tablet", "mobile"],

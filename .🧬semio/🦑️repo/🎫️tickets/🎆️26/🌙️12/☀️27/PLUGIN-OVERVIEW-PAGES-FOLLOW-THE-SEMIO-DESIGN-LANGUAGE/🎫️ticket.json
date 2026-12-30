@@ -1,0 +1,58 @@
+{
+  "title": "Plugin overview pages follow the semio design language",
+  "emoji": "🪟️",
+  "status": "closed",
+  "description": "The overviewpage are unsemiotic. All overview pages such as for gis, fem, puzzle, etc must be completly consistent with semio design language such as in staffage, etc.",
+  "summary": "All 27 plugin sites share one overview page written from the semio design tokens, with staffage as the reference. Pictures and icons are redrawn as line drawings; gis, fem, puzzle and twelve other plugins got a site declaration. 324 page variants checked in Chromium. See report.md.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 11:59:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "The overviewpage are unsemiotic. All overview pages such as for gis, fem, puzzle, etc must be completly consistent with semio design language such as in staffage, etc.",
+      "llm": "opus-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 12:27:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "All 27 plugin sites share one overview page written from the semio design tokens, with staffage as the reference. Pictures and icons are redrawn as line drawings; gis, fem, puzzle and twelve other plugins got a site declaration. 324 page variants checked in Chromium. See report.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📄️pages/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🎨️style/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🖼️drawing/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🧪️tests"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/*/🌐️site"
+        },
+        {
+          "path": "✏️s/🧑‍💻dev/🎭️variants/*/🧬️schema"
+        }
+      ]
+    }
+  ]
+}

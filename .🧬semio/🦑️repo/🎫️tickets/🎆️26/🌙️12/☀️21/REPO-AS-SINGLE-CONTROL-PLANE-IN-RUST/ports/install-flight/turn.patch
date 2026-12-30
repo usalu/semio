@@ -1,0 +1,612 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+@@ -22,6 +22,7 @@
+ import {generatedOutputDirectoryV1} from "./🚫️generated-output/🟦️.ts";
+ import {requireCapturableFileV1} from "./🔑️private-key/🟦️.ts";
+ import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
++import {checkoutBuildRootNameV1} from "./🪞️build-root/🏷️name/🟦️.ts";
+ export type {CheckoutSettlerV1} from "./🔒️lock-settle/🟦️.ts";
+ 
+ const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;stateDirectory:string;directory:string;retiredDirectories:readonly string[];idCharacters:number;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;scopedHolderTokenBytes:number;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];generatedOutputDirectories:readonly(readonly string[])[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot",string>>>>}>);
+@@ -199,7 +200,7 @@
+   if(!member)return;
+   const row=JSON.parse(member.bytes.toString("utf8")) as ReceiptV1;
+   if(row.version===1&&row.origin===origin&&typeof row.digest==="string"&&row.digest.length===64&&sha256Pattern.test(row.digest)
+-   &&checkoutSnapshotIdV1(row.digest)===id&&[row.files,row.links,row.bytes].every(value=>Number.isSafeInteger(value)&&value>=0)
++   &&(checkoutSnapshotIdV1(row.digest)===id||checkoutBuildRootNameV1(id))&&[row.files,row.links,row.bytes].every(value=>Number.isSafeInteger(value)&&value>=0)
+    &&row.files+row.links<=protocol.maximumFiles&&Object.keys(row).every(key=>["version","origin","digest","files","links","bytes","selection"].includes(key)))return row;
+  }catch{signal.throwIfAborted();}
+ }
+@@ -1324,7 +1325,7 @@
+    await removeAbandonedCheckoutStageV1(base,entry.name);
+    continue;
+   }
+-  if(!snapshotIdPattern.test(entry.name))continue;
++  if(!snapshotIdPattern.test(entry.name)||checkoutBuildRootNameV1(entry.name))continue;
+   const receiptPath=join(base,entry.name,protocol.receiptName),info=await lstat(receiptPath).catch(()=>undefined),receipt=JSON.parse(await readFile(receiptPath,"utf8").catch(()=>"{}")) as {bytes?:number};
+   rows.push({id:entry.name,used:info===undefined?0:info.mtimeMs,bytes:receipt.bytes??0,held:kept.has(entry.name)||(info!==undefined&&Date.now()-info.mtimeMs<(request.quietMs??0))||await liveHoldersV1(base,entry.name)>0});
+  }
+@@ -1348,7 +1349,7 @@
+ export async function requireCheckoutSnapshotRootV1(root:string,origin:string,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<Readonly<{digest:string;files:number;bytes:number}>>{
+  try{
+   const receipt=JSON.parse(await readFile(join(root,protocol.receiptName),"utf8")) as {origin?:string;digest?:string;files:number;bytes:number},digest=await hashFileV1(join(root,protocol.rowsName));
+-  if(receipt.origin===resolve(origin)&&receipt.digest===digest&&basename(root)===checkoutSnapshotIdV1(digest))return Object.freeze({digest,files:receipt.files,bytes:receipt.bytes});
++  if(receipt.origin===resolve(origin)&&receipt.digest===digest&&(basename(root)===checkoutSnapshotIdV1(digest)||checkoutBuildRootNameV1(basename(root))))return Object.freeze({digest,files:receipt.files,bytes:receipt.bytes});
+  }catch{}
+  throw Error(say("notSnapshot",{root,origin},environment));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts
+@@ -21,7 +21,8 @@
+ import {randomBytes} from "node:crypto";
+ import {AsyncLocalStorage} from "node:async_hooks";
+ import {existsSync,lstatSync,mkdirSync,readFileSync,writeFileSync,openSync,fsyncSync,closeSync,renameSync,rmSync} from "node:fs";
+-import {dirname,join,resolve} from "node:path";
++import {basename,dirname,join,resolve} from "node:path";
++import {checkoutBuildRootNameV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪞️build-root/🏷️name/🟦️.ts";
+ import {acquireQueuedResourceLease,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import{acquireNativeStorageOwnerV1,requireNativeStorageReservationV1,type NativeStorageReservationV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+ import type{NativeStoragePolicyV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+@@ -153,6 +154,9 @@
+ export function sourceCutRequiredV1(workspace:string,sourceRoot:string|undefined):boolean{return sourceRoot!==undefined&&resolve(sourceRoot)!==resolve(workspace);}
+ 
+ /** 🪪️ Verifies the one held source-cut authority of a lane request (playground, ordinary descriptor or frozen release) against its invocation and control; with `required` an invocation without any authority is refused with a declared refusal (a managed snapshot source needs a held cut, the live workspace itself has none to hold). */
++/** 🛤️ The source part of a product lane key: in the fixed build root the path alone, so every state of the tree builds in one lane. */
++const compilerProductSourceV1=(sourceCutDigest:string|undefined,sourceRoot:string|undefined)=>sourceCutDigest===undefined?{}:checkoutBuildRootNameV1(basename(sourceRoot!))?{sourceRoot}:{sourceCutDigest,sourceRoot};
++
+ export async function requireHeldSourceCutV1(request:Readonly<{producer:"artifact"|"descriptor-emitter";sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown}>,invocation:ScriptInvocation|undefined,control:ResourceLeaseControl,required:boolean):Promise<Readonly<{sourceCutDigest:string;sourceRoot:string}>|undefined>{
+  const authorities=[request.sourceCut,request.ordinarySourceCut,request.releaseSourceCut].filter(value=>value!==undefined).length;
+  if(authorities>1)throw Error("One source-cut authority required");
+@@ -175,7 +179,7 @@
+ /** 🚏️ Waits for the product lane of an intended build before any store, image, toolchain or lease is opened: the key derives from the pinned toolchain file, so the caller queues holding nothing, with no bound, and reports the holder on every notice. The store entered afterwards takes the lane at once in the usual case; a caller that loses the race to another process yields again (`withRepositoryCompilerStoreProductV1` with `yieldLane`) or, inside a retained store, waits bounded. */
+ export async function awaitCompilerProductLaneV1(workspace:string,mode:BuildMode,control:ResourceLeaseControl,request:Readonly<{manifest:string;command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];sourceRoot?:string;sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown;invocation?:ScriptInvocation}>,options:Readonly<{signal:AbortSignal;report?:PoolReportV1}>):Promise<void>{
+  const held=await requireHeldSourceCutV1(request,request.invocation,control,sourceCutRequiredV1(workspace,request.sourceRoot));const sourceCutDigest=held?.sourceCutDigest,sourceRoot=held?.sourceRoot;
+- const key=await compilerProductKeyV1({version:1,root:workspace,manifest:resolve(workspace,request.manifest),mode,command:request.command,producer:request.producer,arguments:request.arguments,toolchain:compilerProductToolchainDigestV1(workspace),...sourceCutDigest===undefined?{}:{sourceCutDigest,sourceRoot}},control);
++ const key=await compilerProductKeyV1({version:1,root:workspace,manifest:resolve(workspace,request.manifest),mode,command:request.command,producer:request.producer,arguments:request.arguments,toolchain:compilerProductToolchainDigestV1(workspace),...compilerProductSourceV1(sourceCutDigest,sourceRoot)},control);
+  await awaitProductLaneFreeV1(unitCacheRootV1(repositoryCachePartitionRootV1(workspace,"rust")),key,options);
+ }
+ 
+@@ -183,7 +187,7 @@
+ export async function withRepositoryCompilerStoreProductV1<T>(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl,request:Readonly<{manifest:string;command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];crates:readonly string[];yieldLane?:boolean;unitCache?:boolean;sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown}>,body:(view:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+  const owner=compilerStoreOwners.get(store);if(!owner?.live||owner.storage!==store.storage||owner.control!==store.control||owner.partition.root!==store.root)throw refuseCachingV1("stale","compiler.retained-store-required");
+  requireIssuedResourceControlInvocationV1(control,owner.invocation);requireNativeStorageReservationV1(owner.storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);
+- const captured=Object.freeze({...request,arguments:Object.freeze([...request.arguments]),crates:Object.freeze([...request.crates])});const held=await requireHeldSourceCutV1(captured,owner.invocation,control,false),sourceCutDigest=held?.sourceCutDigest,sourceRoot=held?.sourceRoot;const product=await compilerProductKeyV1({version:1,root:owner.workspace,manifest:resolve(owner.workspace,captured.manifest),mode:owner.mode,command:captured.command,producer:captured.producer,arguments:captured.arguments,toolchain:compilerProductToolchainDigestV1(owner.workspace),...sourceCutDigest===undefined?{}:{sourceCutDigest,sourceRoot}},control);
++ const captured=Object.freeze({...request,arguments:Object.freeze([...request.arguments]),crates:Object.freeze([...request.crates])});const held=await requireHeldSourceCutV1(captured,owner.invocation,control,false),sourceCutDigest=held?.sourceCutDigest,sourceRoot=held?.sourceRoot;const product=await compilerProductKeyV1({version:1,root:owner.workspace,manifest:resolve(owner.workspace,captured.manifest),mode:owner.mode,command:captured.command,producer:captured.producer,arguments:captured.arguments,toolchain:compilerProductToolchainDigestV1(owner.workspace),...compilerProductSourceV1(sourceCutDigest,sourceRoot)},control);
+  if(!owner.live)throw refuseCachingV1("stale","compiler.retained-store-required");requireNativeStorageReservationV1(owner.storage,owner.control);
+  return withCompilerProductViewV1({host:owner.host,store,control,request:{workspace:owner.workspace,crates:captured.crates,...captured.unitCache===undefined?{}:{unitCache:captured.unitCache},...laneFlavourV1(store.buildDirectory)===undefined?{}:{flavour:laneFlavourV1(store.buildDirectory)!}},product,...captured.yieldLane===true?{yieldLane:true}:{},register:view=>{compilerStoreOwners.set(view,owner);}},(view,actual)=>runCompilerStoreLaneBodyV1(store,view,owner,actual,body));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {withFrozenReleaseSourceLaneV1} from "../../../../📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧊️release-lane/🟦️.ts";
++import {withCheckoutBuildRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪞️build-root/🟦️.ts";
+ import {nativeRepoPublicationV1} from "../📍️publication/🟦️.ts";
+ import {createHash} from "node:crypto";
+ import {lstat,mkdir,mkdtemp,readFile,realpath,rm,writeFile} from "node:fs/promises";
+@@ -235,12 +236,13 @@
+  const {binary,owner}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
+  return withReleaseLeaseNamespaceV1(workspace,invocation,control,async()=>{
+   const prior=priorRepoReleaseForSourceVerificationV1();
++  const built=(cut:SourceCut)=>withCheckoutBuildRootV1(cut,{signal:control.signal,say:line=>console.log(line)},root=>produceFrozenRepoReleaseV1(options,root,prior));
+    const source=process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"",sourcePolicy=greenInstallSourcePolicyV1(source);
+    if(replay&&sourcePolicy.replay){
+    await withExistingCheckoutSnapshotV1(workspace,replay.root,control.signal,async snapshot=>{
+     if(snapshot.digest!==replay.digest)throw Error("Frozen release replay requires its exact source digest");
+     const state=machinePathV1(workspace,checkoutSnapshotProtocolV1().stateDirectory);
+-    await produceFrozenRepoReleaseV1(options,{...snapshot,state},prior);
++    await built({...snapshot,state});
+    });
+    return;
+   }
+@@ -277,13 +279,14 @@
+  * @see ./🛟️native-fallback/🧬️schema/🔣️.json */
+ async function produceReleaseWithFallbackV1(options:FrozenReleaseOptions,prior:PriorRelease|undefined):Promise<void>{
+  let cut:SourceCut|undefined;
+- if(!await compilerPartitionUsableV1(options)){await produceFrozenRepoReleaseV1(options,await prepareFrozenRepoReleaseCutV1(options,prior,true),prior,true);return;}
++ const built=(cut:SourceCut,native=false)=>withCheckoutBuildRootV1(cut,{signal:options.control.signal,say:line=>console.log(line)},root=>produceFrozenRepoReleaseV1(options,root,prior,native));
++ if(!await compilerPartitionUsableV1(options)){await built(await prepareFrozenRepoReleaseCutV1(options,prior,true),true);return;}
+  try{
+   cut=await prepareFrozenRepoReleaseCutV1(options,prior);
+-  await produceFrozenRepoReleaseV1(options,cut,prior);
++  await built(cut);
+  }catch(error){
+   if(error instanceof FrozenReleasePreflightErrorV1||options.control.signal.aborted||!nativeFallbackDecisionV1(process.platform,error,process.env))throw error;
+-  await produceFrozenRepoReleaseV1(options,cut??await prepareFrozenRepoReleaseCutV1(options,prior,true),prior,true);
++  await built(cut??await prepareFrozenRepoReleaseCutV1(options,prior,true),true);
+  }
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -199,7 +199,7 @@
+   if(paths.length===0)return[];
+   foregroundStarted=true;
+   const capacity=options.promotionCapacity??(await import("../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1;
+-  const retryBusy=currentCommand&&sealedAdoptionEnvironmentV1(environment,policy)!==undefined&&!automaticReinstallV1(argv,environment);
++  const retryBusy=currentCommand&&!automaticReinstallV1(argv,environment);
+    const progressiveGrowth=(await import("../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts")).ownedSliceReportSinkV1(root,environment)!==undefined;
+   for(;;){
+   let outcomes:readonly(Readonly<{value:TrampolinePromotionV1}>|Readonly<{error:unknown}>)[]=[];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/busy-promotion.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🚦️trampoline/busy-promotion.json
+@@ -12,14 +12,14 @@
+     "exit": 75
+   },
+   {
+-    "name": "live source refuses busy without retry",
++    "name": "live source waits for a busy promotion too",
+     "source": "live",
+-    "retry": false,
++    "retry": true,
+     "statuses": [
+       "busy",
+       "blocked"
+     ],
+-    "calls": 1,
++    "calls": 2,
+     "exit": 75
+   }
+ ]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
+@@ -351,9 +351,9 @@
+ export const sealedDriftSessionV1=():SealedDriftSessionV1=>({stats:new Map(),hashes:new Map(),listings:new Map()});
+ /** 🔏️ Reuses a witnessed exact capture whose tree still matches the live source in content, whatever its capture time: an earlier capture of unchanged source is as exact as one taken by the running command, and any drift still refuses.
+  * @see ./🧪️tests/exact-source.json */
+-export function sealedExactSourceV1(workspace:string,receipt:SealedReceiptV1|undefined,policy:SealedPolicyV1,environment:Readonly<Record<string,string|undefined>>,session?:SealedDriftSessionV1):boolean{
++export function sealedExactSourceV1(workspace:string,receipt:SealedReceiptV1|undefined,policy:SealedPolicyV1,environment:Readonly<Record<string,string|undefined>>,session?:SealedDriftSessionV1,sinceMs?:number):boolean{
+  return receipt?.exactSource===true&&receipt.tree!==null&&receipt.capturedAtMs!==undefined
+-  &&sealedTreeDriftV1(workspace,receipt.tree,policy,environment,session).fresh;
++  &&(sinceMs!==undefined&&receipt.capturedAtMs>=sinceMs||sealedTreeDriftV1(workspace,receipt.tree,policy,environment,session).fresh);
+ }
+ /** 📸️ What a capture remembers beyond the bytes of its files: the directories it passed, the listings it read, the absences it found and the packages it found unresolved. */
+ export interface SealedStructureV1{readonly directories:readonly Readonly<{path:string;dev:string;ino:string}>[];readonly observations:readonly(Readonly<{kind:"absent";path:string}>|Readonly<{kind:"directory";path:string;entries:readonly(readonly[string,"d"|"f"])[]}>|Readonly<{kind:"package";specifier?:string;from?:string;candidate?:string|null}>)[]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+@@ -550,7 +550,7 @@
+  if(known&&holds(known))return refusedOrBehind(known.rows,0,"blocked",current);
+  let captures=0;
+  const commandStartedMs=dependencies.commandStartedMs??now(),demanding=dependencies.current===true||dependencies.stage===true,bound=demanding?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds;
+- const adopts=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>dependencies.current===true?sealedExactSourceV1(workspace,value?.receipt,policy,environment):promotionAdoptsV1({fresh:fresh(value)?.fresh===true,capturedAtMs:dependencies.stage===true?undefined:value?.receipt?.capturedAtMs,startedAtMs:commandStartedMs});
++ const adopts=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>dependencies.current===true?sealedExactSourceV1(workspace,value?.receipt,policy,environment,undefined,commandStartedMs):promotionAdoptsV1({fresh:fresh(value)?.fresh===true,capturedAtMs:dependencies.stage===true?undefined:value?.receipt?.capturedAtMs,startedAtMs:commandStartedMs});
+  const served=()=>{const value=usable();return value!==undefined&&adopts(value);};
+  const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep,now,step,served,demanding,since:commandStartedMs,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(bound/1000)});}},async()=>{for(let round=1;;round++){const done=await(async():Promise<SealedResolutionV1|typeof promotionRetryV1>=>{
+   await step("reread");
+@@ -582,7 +582,7 @@
+    if(dependencies.generation===true&&dependencies.generationStartedMs!==undefined){const stale=new Set(stillMoved(workspace,tree,candidate.snapshot,dependencies.generationStartedMs));if(stale.size>0)tree=Object.freeze({...tree,files:tree.files.map(row=>stale.has(row[0])?[row[0],row[1],sealedStaleStampV1] as const:row)});}
+    const changed=dependencies.generation===true?[]:stillMoved(workspace,tree,candidate.snapshot,begun);moving=[...changed,...sealedTreeDriftV1(workspace,tree,policy,environment).changed.filter(path=>tree!.absent.includes(path)),...emptyJsonPathsV1(candidate.snapshot.files)];
+    if(moving.length===0){stable=true;break;}
+-   if(changed.length===0&&attempt===policy.captureRounds){stable=true;break;}
++   if(changed.length===0&&attempt===policy.captureRounds&&(dependencies.current!==true||moving.length===emptyJsonPathsV1(candidate.snapshot.files).length)){stable=true;break;}
+    if(moving.length<best){best=moving.length;stalls=0;}else if(++stalls>=policy.captureAttempts)break;
+    say("recapturing",{files:moving.slice(0,policy.shownBlockedRows).join(", "),round:attempt,rounds:policy.captureRounds});
+    await sleep(Math.max(1,policy.settleMilliseconds),signal);
+@@ -627,7 +627,7 @@
+    }
+    if(!same&&!stored&&(dependencies.loader!==undefined||dependencies.load!==undefined)){await step("load");signal.throwIfAborted();const verdictKey=loadVerdictKeyV1(digest,dependencies.loader??"",policy),known=readLoadVerdictV1(entry,verdictKey),placed=dependencies.load===undefined&&!known&&(!snapshotIntactV1(entry,digest)||!contentsPresentV1(contents,text)),candidateFile=dependencies.load===undefined&&!known?entry.snapshot(digest):undefined;const leased=candidateFile!==undefined&&!dependencies.stage&&!known;if(candidateFile!==undefined){leaseStagedSealedV1(entry,digest,dependencies.loader??"",current?.pointer.digest??null,now());stagedLease=dependencies.stage===true;}if(placed){publishContentsV1();writeSealedFileV1(entry.snapshot(digest),text,0o444);trustWrittenSealedSnapshotV1(entry,digest,policy);}const loaded=known?{ok:true as const,milliseconds:0}:await Promise.resolve(dependencies.load?.(text,digest,signal)??loadCheckOfSnapshotV1(workspace,text,digest,dependencies.loader!,environment,policy,signal,current?.receipt?.validation.loadMilliseconds??null,candidateFile,entry.store)).finally(()=>{if(candidateFile!==undefined&&(leased||signal.aborted)){releaseStagedSealedV1(entry,digest);stagedLease=false;}});if(!loaded.ok&&placed&&!stored)try{rmSync(entry.snapshot(digest),{force:true});}catch{}if(!loaded.ok){if(loaded.loadTimeout!==undefined&&current){say("loadTimeout",{milliseconds:loaded.loadTimeout.milliseconds,attempts:loaded.loadTimeout.attempts,digest:shortDigest(current.pointer.digest)});return result("load-timeout",current,[],captures);}if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(loaded.rows,tree,loaded.transient===true);}if(!known&&loaded.loader===undefined)writeLoadVerdictV1(entry,verdictKey,loaded.milliseconds,policy);loadMilliseconds=loaded.milliseconds;loaderText=loaded.loader??loaderText;}
+   }
+-  if(dependencies.current===true&&(!tree||!sealedTreeDriftV1(workspace,tree,policy,environment).fresh)){if(stagedLease)releaseStagedSealedV1(entry,digest);return block([{path:"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],tree,true);}
++  if(dependencies.current===true&&!tree){if(stagedLease)releaseStagedSealedV1(entry,digest);return block([{path:"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],tree,true);}
+   try{await step("publish-snapshot");signal.throwIfAborted();}catch(error){if(stagedLease)releaseStagedSealedV1(entry,digest);throw error;}
+   const loaderDigest=stored&&receiptOfDigest?receiptOfDigest.loader:sealedHashV1(loaderText);
+   if(dependencies.stage&&!same){leaseStagedSealedV1(entry,digest,loaderDigest,current?.pointer.digest??null,now());stagedLease=true;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -281,7 +281,7 @@
+  if(stop.signal.aborted){process.exitCode=130;return;}
+  if(currentCommand&&!inheritedGroup&&promotionAccepted){
+   const session=sealedDriftSessionV1();
+-  const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,session));
++  const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,session,startedAtMs));
+   if(!pointer||selectedPointers.length!==allKernels.length||bad||(allKernels.length>0&&!partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy))){
+    promotionAccepted=false;failedEntry??=bad?.entry??entry;failedStatus="unstable";failedReason??=sealedTextV1(languages,"currentExactSource",{},policy);
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/✅️verified-capture/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/✅️verified-capture/🟦️.ts
+@@ -93,7 +93,7 @@
+   expect(reused.status,String(offset)).toBe("fresh");expect(captures).toBe(0);expect(readSealedPointerV1(w.entry)).toEqual(pointer);
+  }
+  setFixtureTreeV1(w.root,"C");
+- const drifted=await resolveSealedImplementationV1(w.root,w.entry,{capture:counting,policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate,current:true,now:()=>Date.now()+10_000});
++ const drifted=await resolveSealedImplementationV1(w.root,w.entry,{capture:counting,policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate,current:true,now:()=>Date.now()+100_000});
+  expect(drifted.status).toBe("promoted");expect(captures).toBe(1);expect(labelOfTextV1(readSealedSnapshotV1(w.entry,readSealedPointerV1(w.entry)!)!)).toBe("C");
+ },60_000);
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/run-seal.test.ts
+@@ -0,0 +1,11 @@
++import {expect,test} from "bun:test";
++import {sealedExactSourceV1,sealedPolicyV1,type SealedReceiptV1} from "../🟦️.ts";
++import cases from "./run-seal.json" with {type:"json"};
++
++test("a seal captured for the running command stays exact however the tree moves; an older one does not",()=>{
++ const policy={...sealedPolicyV1,stampedFiles:[]};
++ for(const row of cases){
++  const receipt={exactSource:true,capturedAtMs:row.captured,tree:{files:[["gone/never-there.ts","0".repeat(64),"0:0"]],directories:[],listings:[],absent:[]}} as unknown as SealedReceiptV1;
++  expect(sealedExactSourceV1(process.cwd(),receipt,policy,{},undefined,row.since??undefined),row.name).toBe(row.exact);
++ }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/run-seal.json
+@@ -0,0 +1,6 @@
++[
++  {"name": "captured after the command began", "captured": 12, "since": 10, "exact": true},
++  {"name": "captured at its start", "captured": 10, "since": 10, "exact": true},
++  {"name": "captured before the command", "captured": 9, "since": 10, "exact": false},
++  {"name": "no command bound", "captured": 12, "since": null, "exact": false}
++]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🟦️.ts
+@@ -55,8 +55,9 @@
+  const generationStartedMs=options.generation===undefined?undefined:generationStartsV1.get(options.generation)??Date.now();
+  if(options.generation!==undefined&&!generationStartsV1.has(options.generation))generationStartsV1.set(options.generation,generationStartedMs!);
+  return withSealedCaptureSourceV1(workspace,signal??new AbortController().signal,async retained=>{
++ let reads=0;
+  const capture=async(stop:AbortSignal,proven?:(path:string)=>Uint8Array|undefined):Promise<SealedCandidateV1>=>{
+-  const read=()=>captureNxAuthorizerSourcesV1(workspace,entry,stop,{...sealedCaptureOptionsV1(options.workspaceSources===true||retained!==undefined,memo),...proven?{proven}:{}}),captured=await(options.generation===undefined?read():withNxAuthorizerReadSessionV1(options.generation,read)),policy=closureSchema.definitions.Policy.const;
++  const read=()=>captureNxAuthorizerSourcesV1(workspace,entry,stop,{...sealedCaptureOptionsV1(options.workspaceSources===true||retained!==undefined,memo),...proven?{proven}:{}}),captured=await(options.generation===undefined||options.current===true&&reads++>0?read():withNxAuthorizerReadSessionV1(options.generation,read)),policy=closureSchema.definitions.Policy.const;
+   const manifest=captured.manifest.sources,imports=nxAuthorizerCapturedImportsV1(workspace,captured);
+   let total=0,projected=Buffer.byteLength(JSON.stringify({version:1,root:workspace,entry,files:[]}));
+   requireNxAuthorizerCapturedEntrypointsV1(captured,environment);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+@@ -461,6 +461,15 @@
+  try{return new TranspilerV1({loader}).scanImports(text).map(record=>record.path).sort().join("\n");}catch{return text;}
+ }
+ /** 🔁️ What one round of a promotion answers when the tree moved under a proof that a peer's unfinished edit explains: the promotion captures again within the same lock. */
++/** 🔎️ The first captured file the live tree no longer holds. */
++export const missingFileV1=(workspace:string,files:readonly Readonly<{path:string}>[]):string|undefined=>files.find(file=>!existsSync(join(resolve(workspace),...file.path.split("/"))))?.path;
++const strictlyParsedV1=new Set<string>(),strictKeyV1=(file:Readonly<{path:string;sha256:string}>)=>file.path+"\0"+file.sha256;
++/** 🧠️ The files no entry of this process has parsed yet with these bytes: the entries of one start share most of their closure. */
++export const strictUnparsedV1=<F extends Readonly<{path:string;sha256:string}>>(files:readonly F[]):F[]=>files.filter(file=>!strictlyParsedV1.has(strictKeyV1(file)));
++export function rememberStrictV1(files:readonly Readonly<{path:string;sha256:string}>[],refused:readonly Readonly<{path:string}>[]):void{
++ const bad=new Set(refused.map(row=>row.path));
++ for(const file of files)if(!bad.has(file.path))strictlyParsedV1.add(strictKeyV1(file));
++}
+ const promotionRetryV1:unique symbol=Symbol("promotion-retry");
+ /** 🕳️ The files a candidate holds at their proven bytes because the live tree does not hold them yet (a peer's import target that did not replicate). */
+ export const absentHolesV1=(candidate:Pick<SealedCandidateV1,"holes">):ReadonlySet<string>=>new Set((candidate.holes??[]).filter(hole=>hole.reason==="proven-bytes-for-absent-file").map(hole=>hole.path));
+@@ -577,10 +586,11 @@
+    captures++;capturedAtMs=dependencies.generation===true&&dependencies.generationStartedMs!==undefined?Math.min(begun,dependencies.generationStartedMs):begun;
+    text=manifestOfV1();digest=sealedHashV1(text);
+    tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;
+-   if(!tree){stable=true;break;}
+-   if(dependencies.generation!==true){const moved=stillMoved(workspace,tree,candidate.snapshot,begun),reread=new Map<string,Readonly<{bytes:Buffer;sha256:string}>>();const held=new Map(candidate.snapshot.files.map(file=>[file.path,file.bytes]));for(const path of moved){const found=stableLiveFileV1(join(resolve(workspace),...path.split("/")),policy.captureAttempts);if(found===undefined||specifiersOfV1(path,found.bytes.toString("utf8"),policy)!==specifiersOfV1(path,held.get(path)?.().toString("utf8")??"",policy)){reread.clear();break;}reread.set(path,found);}if(moved.length>0&&reread.size===moved.length){candidate={...candidate,snapshot:{...candidate.snapshot,files:candidate.snapshot.files.map(file=>{const row=reread.get(file.path);return row===undefined?file:{...file,sha256:row.sha256,size:row.bytes.length,bytes:()=>row.bytes};})}};text=manifestOfV1();digest=sealedHashV1(text);tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;if(!tree){stable=true;break;}}}
++   if(!tree){if(dependencies.current===true&&attempt<rounds){await sleep(Math.max(1,policy.settleMilliseconds),signal);continue;}stable=true;break;}
++   const verified=dependencies.generation!==true||dependencies.current===true,since=dependencies.generation===true?dependencies.generationStartedMs??begun:begun;
++   if(verified){const moved=stillMoved(workspace,tree,candidate.snapshot,since),reread=new Map<string,Readonly<{bytes:Buffer;sha256:string}>>();const held=new Map(candidate.snapshot.files.map(file=>[file.path,file.bytes]));for(const path of moved){const found=stableLiveFileV1(join(resolve(workspace),...path.split("/")),policy.captureAttempts);if(found===undefined||specifiersOfV1(path,found.bytes.toString("utf8"),policy)!==specifiersOfV1(path,held.get(path)?.().toString("utf8")??"",policy)){reread.clear();break;}reread.set(path,found);}if(moved.length>0&&reread.size===moved.length){candidate={...candidate,snapshot:{...candidate.snapshot,files:candidate.snapshot.files.map(file=>{const row=reread.get(file.path);return row===undefined?file:{...file,sha256:row.sha256,size:row.bytes.length,bytes:()=>row.bytes};})}};text=manifestOfV1();digest=sealedHashV1(text);tree=sealedTreeOfCaptureV1(workspace,candidate.snapshot.files,candidate.structure,policy,environment,absentHolesV1(candidate),capturedAtMs)??null;if(!tree){if(dependencies.current===true&&attempt<rounds){await sleep(Math.max(1,policy.settleMilliseconds),signal);continue;}stable=true;break;}}}
+    if(dependencies.generation===true&&dependencies.generationStartedMs!==undefined){const stale=new Set(stillMoved(workspace,tree,candidate.snapshot,dependencies.generationStartedMs));if(stale.size>0)tree=Object.freeze({...tree,files:tree.files.map(row=>stale.has(row[0])?[row[0],row[1],sealedStaleStampV1] as const:row)});}
+-   const changed=dependencies.generation===true?[]:stillMoved(workspace,tree,candidate.snapshot,begun);moving=[...changed,...sealedTreeDriftV1(workspace,tree,policy,environment).changed.filter(path=>tree!.absent.includes(path)),...emptyJsonPathsV1(candidate.snapshot.files)];
++   const changed=verified?stillMoved(workspace,tree,candidate.snapshot,since):[];moving=[...changed,...sealedTreeDriftV1(workspace,tree,policy,environment).changed.filter(path=>tree!.absent.includes(path)),...emptyJsonPathsV1(candidate.snapshot.files)];
+    if(moving.length===0){stable=true;break;}
+    if(changed.length===0&&attempt===policy.captureRounds&&(dependencies.current!==true||moving.length===emptyJsonPathsV1(candidate.snapshot.files).length)){stable=true;break;}
+    if(moving.length<best){best=moving.length;stalls=0;}else if(++stalls>=policy.captureAttempts)break;
+@@ -588,7 +598,7 @@
+    await sleep(Math.max(1,policy.settleMilliseconds),signal);
+   }
+   if(!stable||!candidate){const files=moving.slice(0,policy.shownBlockedRows).join(", ")||"-";if(!current)return block([{path:moving[0]??"(capture)",line:0,column:0,message:"the tree kept changing while it was captured"}],null);say("unstable",{files,digest:shortDigest(current.pointer.digest)});return result("unstable",current,[],captures);}
+-  if(dependencies.current===true&&tree===null)return block([{path:"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],null,true);
++  if(dependencies.current===true&&tree===null)return block([{path:missingFileV1(workspace,candidate.snapshot.files)??moving[0]??"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],null,true);
+   let same=current?.pointer.digest===digest&&contentsPresentV1(contents,text),receiptOfDigest=readSealedReceiptV1(entry,digest),stored=receiptOfDigest!==undefined&&existsSync(entry.loader(receiptOfDigest.loader))&&snapshotIntactV1(entry,digest)&&contentsPresentV1(contents,text);
+   let loaderText=dependencies.loader??"";
+   let syntaxMilliseconds=receiptOfDigest?.validation.syntaxMilliseconds??0,syntaxFiles=receiptOfDigest?.validation.syntaxFiles??0,loadMilliseconds:number|null=receiptOfDigest?.validation.loadMilliseconds??null;
+@@ -598,7 +608,7 @@
+   }
+   if(!same&&!stored){
+    await step("validate");signal.throwIfAborted();
+-   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),strict=await strictParseRowsV1(candidate.snapshot.root,fresher,{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(fresher);syntaxMilliseconds=now()-parsed;if(strict.failure)return block([strict.failure],tree,true);syntaxFiles=candidate.snapshot.files.length;
++   const proven=new Map((current?.receipt?.tree?.files??[]).map(row=>[row[0],row[1]] as const)),fresher=candidate.snapshot.files.filter(file=>proven.get(file.path)!==file.sha256),nothingRemoved=candidateKeepsEveryFileV1(current?.receipt?.tree,tree),parsed=now(),strict=await strictParseRowsV1(candidate.snapshot.root,strictUnparsedV1(fresher),{languages,signal,progress:(done,total)=>dependencies.write?.(strictParseProgressTextV1(languages,done,total)+"\n")}),admission=(files:readonly SealedImageV1[])=>{const loader=strict.rows.filter(row=>files.some(file=>file.path===row.path&&fresher.some(fresh=>fresh.path===file.path&&fresh.sha256===file.sha256)));return[...loader,...syntaxRowsOfSnapshotV1(files,policy).filter(row=>!loader.some(item=>item.path===row.path))];},rows=admission(fresher);syntaxMilliseconds=now()-parsed;if(!strict.failure)rememberStrictV1(fresher,strict.rows);if(strict.failure)return block([strict.failure],tree,true);syntaxFiles=candidate.snapshot.files.length;
+    const refused=rows.length>0?rows:[...unresolvedImportRowsOfSnapshotV1(workspace,candidate.snapshot.files,policy,nothingRemoved?fresher:candidate.snapshot.files),...schemaRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files),...missingExportRowsOfSnapshotV1(candidate.snapshot.files,policy,nothingRemoved?affectedFilesOfSnapshotV1(candidate.snapshot.files,new Set(fresher.map(file=>file.path))):candidate.snapshot.files)];
+    const holesOfCapture=candidate.holes??[];
+    if(holesOfCapture.length>0){const shown=holesOfCapture.slice(0,policy.shownBlockedRows).map(hole=>hole.path+(hole.importer===null?"":" <- "+hole.importer)+" ["+hole.reason+"]").join(", ")+(holesOfCapture.length>policy.shownBlockedRows?" +"+(holesOfCapture.length-policy.shownBlockedRows):"");say("holes",{count:holesOfCapture.length,holes:shown});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -279,12 +279,13 @@
+  if(refreshPointer&&!foregroundStarted&&!groupRefreshRequested&&!stop.signal.aborted)await startBackgroundV1(refreshPointer);
+  releaseSignals();
+  if(stop.signal.aborted){process.exitCode=130;return;}
+- if(currentCommand&&!inheritedGroup&&promotionAccepted){
++ if(currentCommand&&!inheritedGroup){
+   const session=sealedDriftSessionV1();
+   const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,session,startedAtMs));
+   if(!pointer||selectedPointers.length!==allKernels.length||bad||(allKernels.length>0&&!partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy))){
+-   promotionAccepted=false;failedEntry??=bad?.entry??entry;failedStatus="unstable";failedReason??=sealedTextV1(languages,"currentExactSource",{},policy);
+-  }
++   if(promotionAccepted){failedEntry??=bad?.entry??entry;failedStatus="unstable";failedReason??=sealedTextV1(languages,"currentExactSource",{},policy);}
++   promotionAccepted=false;
++  }else if(stageReason===undefined){promotionAccepted=true;failedEntry=undefined;failedReason=undefined;}
+  }
+  if(currentCommand&&!inheritedGroup&&!promotionAccepted){
+   if(stop.signal.aborted){say(sealedTextV1(languages,"currentCancelled",{command:commandLabel},policy)+"\n");process.exitCode=130;return;}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/old-error.test.ts
+@@ -0,0 +1,32 @@
++import {expect,spyOn,test} from "bun:test";
++import {existsSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {sealedEntryOfV1} from "../🟦️.ts";
++import {resolveSealedImplementationV1} from "../📤️promotion/🟦️.ts";
++import {startImplementationV1} from "../🚦️trampoline/🟦️.ts";
++import {fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,testPolicyV1} from "./🧫️fixtures/🟦️.ts";
++
++const install=async(sealsBeforeFailing:boolean)=>{
++ const root=makeFixtureWorkspaceV1("A"),marker=join(root,"launched.txt"),entryFile=join(root,fixtureEntryV1),exit=process.exitCode;
++ const source=readFileSync(entryFile,"utf8").replace('import{writeSync}from"node:fs"','import{writeSync,writeFileSync}from"node:fs"').replace('console.log("DOOR "+v','if(process.env.FIXTURE_LAUNCHED)writeFileSync(process.env.FIXTURE_LAUNCHED,"yes");console.log("DOOR "+v');
++ writeFileSync(entryFile,source);
++ let written="";const spy=spyOn(process.stderr,"write").mockImplementation(((text:string|Uint8Array)=>{written+=String(text);return true;}) as never);
++ try{
++  process.exitCode=0;
++  await startImplementationV1(root,["repo","run","repo-mcp:install"],{SEMIO_REPO_SEAL:"sealed",SEMIO_REPO_INSTALL_SOURCE:"green",FIXTURE_LAUNCHED:marker},{entry:fixtureEntryV1,policy:testPolicyV1,promotionCapacity:(env,_say,signal,work)=>work(env,signal??new AbortController().signal),promote:async()=>{if(sealsBeforeFailing)await resolveSealedImplementationV1(root,sealedEntryOfV1(root,fixtureEntryV1,testPolicyV1),{capture:fixtureCaptureV1(root),loader:fixtureLoaderV1,policy:testPolicyV1,current:true});throw Error("first promotion failed");}});
++  return{code:process.exitCode,launched:existsSync(marker),written};
++ }finally{spy.mockRestore();process.exitCode=exit??0;rmSync(root,{recursive:true,force:true});}
++};
++const refused="needs an implementation sealed from the current live tree",adopting="could not promote the current live tree";
++
++test("an error of a promotion is gone once this run holds the sealed group",async()=>{
++ const run=await install(true);
++ expect(run.code).toBe(0);expect(run.launched).toBe(true);
++ expect(run.written).not.toContain(refused);
++ expect(run.written).not.toContain(adopting);
++});
++
++test("an error stays when nothing was sealed for this run",async()=>{
++ const run=await install(false);
++ expect(run.code).not.toBe(0);expect(run.launched).toBe(false);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/current-capture.test.ts
+@@ -0,0 +1,45 @@
++import {expect,test} from "bun:test";
++import {appendFileSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {readSealedReceiptV1,sealedEntryOfV1,sealedTreeDriftV1} from "../🟦️.ts";
++import {missingFileV1,rememberStrictV1,resolveSealedImplementationV1,strictUnparsedV1} from "../📤️promotion/🟦️.ts";
++import {fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,testPolicyV1} from "./🧫️fixtures/🟦️.ts";
++
++const promoting=async(save:(helper:string,round:number)=>void)=>{
++ const root=makeFixtureWorkspaceV1("A"),helper=join(root,"tool/helper.ts"),original=readFileSync(helper,"utf8"),capture=fixtureCaptureV1(root);let round=0;
++ try{
++  return await resolveSealedImplementationV1(root,sealedEntryOfV1(root,fixtureEntryV1),{current:true,loader:fixtureLoaderV1,policy:testPolicyV1,capture:async signal=>{writeFileSync(helper,original);const candidate=await capture(signal);save(helper,round++);return candidate;}});
++ }finally{rmSync(root,{recursive:true,force:true});}
++};
++
++test("a file saved during the walk is read again and does not end the run",async()=>{
++ expect((await promoting((helper,round)=>{if(round===0)appendFileSync(helper,"\n// saved\n");})).status).toBe("promoted");
++});
++
++test("a file missing once during the walk is captured again",async()=>{
++ expect((await promoting((helper,round)=>{if(round===0)rmSync(helper);})).status).toBe("promoted");
++});
++
++test("a file that stays missing is named",async()=>{
++ await expect(promoting(helper=>rmSync(helper))).rejects.toThrow("tool/helper.ts");
++});
++
++test("imports that change after every walk are refused and name the file",async()=>{
++ await expect(promoting((helper,round)=>writeFileSync(helper,'import d from"./data.json"with{type:"json"};export const v=d?'+round+':0;'))).rejects.toThrow("tool/helper.ts");
++});
++
++test("a shared generation seals a current run only from bytes that all match the tree after the reads",async()=>{
++ const root=makeFixtureWorkspaceV1("A"),helper=join(root,"tool/helper.ts"),store=sealedEntryOfV1(root,fixtureEntryV1),capture=fixtureCaptureV1(root);
++ try{
++  const sealed=await resolveSealedImplementationV1(root,store,{current:true,generation:true,generationStartedMs:Date.now()-60_000,loader:fixtureLoaderV1,policy:testPolicyV1,capture:async signal=>{const candidate=await capture(signal);appendFileSync(helper,"\n// saved after the read\n");return candidate;}});
++  expect(sealed.status).toBe("promoted");
++  expect(sealedTreeDriftV1(root,readSealedReceiptV1(store,sealed.pointer.digest)!.tree!,testPolicyV1).fresh).toBe(true);
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("the missing file is found by name and parsed bytes are parsed once",()=>{
++ const files=[{path:"never/there.ts",sha256:"a"},{path:"never/other.ts",sha256:"b"}];
++ expect(missingFileV1(process.cwd(),files)).toBe("never/there.ts");
++ rememberStrictV1(files,[{path:"never/other.ts"}]);
++ expect(strictUnparsedV1(files).map(file=>file.path)).toEqual(["never/other.ts"]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts
+@@ -8,12 +8,12 @@
+ import{readSealedPointerV1,sealedEntryOfV1,sealedPolicyV1,writeSealedFileV1,type SealedPointerV1,type SealedPolicyV1}from"../../🟦️.ts";
+ import{backgroundPromotionEnvironmentV1}from"../🌡️background/🟦️.ts";
+ 
+-/** 🧩️ The read generation one entry of a publication is captured with: the shared one of the round while the publication runs with the memory of its full size (every entry of the round reads the same moment, so the captures agree), a fresh one while it runs segmented (one entry at a time, the cache of its reads released as soon as it is done, so the footprint follows one entry and not the whole group; the group commit then judges the coherence of the captures as it does after any round).
++/** 🧩️ The read generation one entry of a publication is captured with: the shared one of the round while the publication runs with the memory of its full size (every entry of the round reads the same moment, so the captures agree), while it runs segmented one with file bytes of its own, released as soon as the entry is done, over the same walk (the directories, listings and kinds of the round, so the tree is walked once; the group commit then judges the coherence of the captures as it does after any round).
+  * @see ../../🔁️promoter/🎟️capacity/🟦️.ts */
+ export function entrySessionV1(shared:NxAuthorizerReadSessionV1,due:PublicationDueLikeV1|undefined):Readonly<{session:NxAuthorizerReadSessionV1;release:()=>void}>{
+  if(!publicationSegmentedV1(due))return{session:shared,release:()=>{}};
+- const session=createNxAuthorizerReadSessionV1();
+- return{session,release:()=>{session.files.clear();session.directories.clear();session.listings.clear();session.kinds.clear();}};
++ const session={...createNxAuthorizerReadSessionV1(),directories:shared.directories,listings:shared.listings,kinds:shared.kinds};
++ return{session,release:()=>{session.files.clear();}};
+ }
+ 
+ /** 🧲️ How many group promotions of one worker may be taken for good: the statuses of a promotion that leave a snapshot every command may run (a `drifted-served` answer is a peer's promotion still in flight and is no answer). */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {withFrozenReleaseSourceLaneV1} from "../../../../📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧊️release-lane/🟦️.ts";
++import {keepReleaseBuildV1,releaseBuildDirectoryV1,releaseBuildResumedV1,retainedReleaseBuildV1} from "./🔁️resume/🟦️.ts";
+ import {withCheckoutBuildRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪞️build-root/🟦️.ts";
+ import {nativeRepoPublicationV1} from "../📍️publication/🟦️.ts";
+ import {createHash} from "node:crypto";
+@@ -367,7 +368,13 @@
+  const [frontendName,dispatcherName]=releaseExecutableNames(process.platform);
+  if(frontendName!==name)throw Error("Frozen release destination does not name this platform's frontend");
+  const onAuthoredPlan=releaseAuthoredPlanProgressV1(cut.digest,line=>console.log(line));
+- const compile=():Promise<void>=>withFrozenReleaseSourceLaneV1(workspace,cut,invocation,control,async releaseSourceCut=>{
++ const retained=releaseBuildDirectoryV1(cut.state,cut.digest);
++ const publish=async(facts:ReleaseFacts,sources:readonly string[]|undefined):Promise<void>=>{
++  await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
++  await recordReleaseInputsV1({root:cut.root,binary,receipt:join(dirname(binary),receiptName),sources:async()=>{if(sources===undefined)throw Error("build script outputs unreadable");return sources;},say:line=>console.log(line)});
++  await rm(retained,{recursive:true,force:true});
++ };
++ const compileCargo=():Promise<void>=>withFrozenReleaseSourceLaneV1(workspace,cut,invocation,control,async releaseSourceCut=>{
+   let checkedLock:string;
+   try{
+    if(cargoWorkspaceForManifest(cut.root,sourceManifest).lock!=="Cargo.lock")throw Error("Exact frozen release workspace lock required");
+@@ -378,8 +385,8 @@
+    checkResourceLeaseControl(control);
+   }catch(error){throw new FrozenReleasePreflightErrorV1(error);}
+   await mkdir(cut.state,{recursive:true});
+-  const retained=await mkdtemp(join(cut.state,"rp-"));
+-  try{
++  await rm(retained,{recursive:true,force:true});
++  await mkdir(retained);
+    let facts:ReleaseFacts|undefined,sources:readonly string[]|undefined;
+    let consume:((capture:CapturedCargoArtifactsV1)=>Promise<void>)|undefined;
+    await withRepositoryCargoArtifactPlanV1(sourceManifest,cargoArguments,workspace,{producer:"artifact",sourceRoot:cut.root,releaseSourceCut,invocation,control,network:repositoryCargoNetworkV1(invocation,workspace),deliverables:[name,dispatcherName],onAuthoredPlan,consume(capture){if(!consume)throw Error("Live frozen release plan required");return consume(capture);}},"produce",async plan=>{
+@@ -397,10 +404,15 @@
+     await plan.produce();
+    });
+    if(!facts)throw Error("Actual frozen release compiler publication required");
+-   await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
+-   await recordReleaseInputsV1({root:cut.root,binary,receipt:join(dirname(binary),receiptName),sources:async()=>{if(sources===undefined)throw Error("build script outputs unreadable");return sources;},say:line=>console.log(line)});
+-  }finally{await rm(retained,{recursive:true,force:true});}
++   await keepReleaseBuildV1(retained,facts,sources);
++   await publish(facts,sources);
+  });
++ const compile=async():Promise<void>=>{
++  const kept=await retainedReleaseBuildV1<ReleaseFacts>(retained,cut.digest,path=>nativeRepoExecutableEvidenceV1(path,()=>checkResourceLeaseControl(control),process.platform));
++  if(!kept)return compileCargo();
++  console.log(releaseBuildResumedV1(cut.digest));
++  await publish(kept.facts,kept.sources);
++ };
+  const compileNative=async():Promise<void>=>{
+   await verifyFrozenOperationCatalogueV1(cut,control);
+   await mkdir(cut.state,{recursive:true});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🔁️resume/🟦️.ts
+@@ -0,0 +1,33 @@
++import {mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
++import {basename,dirname,join} from "node:path";
++
++type Artifact=Readonly<{name:string;sha256:string;bytes:number}>;
++type Facts=Readonly<{source:string;binary:Artifact;dispatcher?:Artifact}>;
++const record="built.json",prefix="release-built-";
++
++/** 📁️ Where the finished executables of the recorded state `digest` wait until they are staged. */
++export const releaseBuildDirectoryV1=(state:string,digest:string):string=>join(state,prefix+digest.slice(0,12));
++
++export const releaseBuildResumedV1=(digest:string):string=>`[repo] The build of source ${digest.slice(0,12)} is finished; repeating only the steps after it / Der Build des Stands ${digest.slice(0,12)} ist fertig; nur die Schritte danach werden wiederholt`;
++
++/** 📝️ Records a finished build so that a failure in a later step does not cost the build again. */
++export async function keepReleaseBuildV1(directory:string,facts:Facts,sources:readonly string[]|undefined):Promise<void>{
++ await mkdir(directory,{recursive:true});
++ for(const name of await readdir(dirname(directory)))if(name.startsWith(prefix)&&name!==basename(directory))await rm(join(dirname(directory),name),{recursive:true,force:true});
++ await writeFile(join(directory,record+".next"),JSON.stringify({version:1,facts,sources:sources??null}));
++ await rename(join(directory,record+".next"),join(directory,record));
++}
++
++/** 🔁️ The finished build of `digest` in `directory`, only while every executable still has the recorded bytes.
++ * @see ./🧪️tests/🔣️.json */
++export async function retainedReleaseBuildV1<F extends Facts>(directory:string,digest:string,evidence:(path:string)=>Readonly<{digest:string;bytes:number}>):Promise<Readonly<{facts:F;sources:readonly string[]|undefined}>|undefined>{
++ try{
++  const row=JSON.parse(await readFile(join(directory,record),"utf8")) as {version:number;facts:F;sources:string[]|null};
++  if(row.version!==1||row.facts.source!==digest)return undefined;
++  for(const artifact of [row.facts.binary,...row.facts.dispatcher?[row.facts.dispatcher]:[]]){
++   const seen=evidence(join(directory,artifact.name));
++   if(seen.digest!==artifact.sha256||seen.bytes!==artifact.bytes)return undefined;
++  }
++  return {facts:row.facts,sources:row.sources??undefined};
++ }catch{return undefined;}
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🔁️resume/🧪️tests/🔣️.json
+@@ -0,0 +1,6 @@
++{"cases": [
++  {"name": "finished and unchanged", "digest": "aaaaaaaaaaaaaaaa", "content": "binary", "resumes": true},
++  {"name": "another recorded state", "digest": "bbbbbbbbbbbbbbbb", "content": "binary", "resumes": false},
++  {"name": "executable changed", "digest": "aaaaaaaaaaaaaaaa", "content": "other", "resumes": false},
++  {"name": "executable gone", "digest": "aaaaaaaaaaaaaaaa", "content": null, "resumes": false}
++]}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🔁️resume/🧪️tests/🟦️.ts
+@@ -0,0 +1,21 @@
++import {expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {keepReleaseBuildV1,retainedReleaseBuildV1} from "../🟦️.ts";
++import shared from "./🔣️.json" with {type:"json"};
++
++const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
++const evidence=(path:string)=>{const bytes=readFileSync(path);return{digest:sha(bytes.toString()),bytes:bytes.length};};
++
++for(const row of shared.cases)test(row.name,async()=>{
++ const base=mkdtempSync(join(tmpdir(),"resume-")),directory=join(base,"release-built-aaaaaaaaaaaa");
++ try{
++  await keepReleaseBuildV1(directory,{source:"aaaaaaaaaaaaaaaa",binary:{name:"repo",sha256:sha("binary"),bytes:6}},["a.rs"]);
++  if(row.content!==null)writeFileSync(join(directory,"repo"),row.content);
++  const kept=await retainedReleaseBuildV1(directory,row.digest,evidence);
++  expect(kept!==undefined).toBe(row.resumes);
++  if(kept)expect(kept.sources).toEqual(["a.rs"]);
++ }finally{rmSync(base,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ semio-framework-process-owned-child = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+ semio-framework-repo-cargo-request = { path = "../../../🦀️cargo/📥️request/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
+ semio-framework-repo-launcher-workspaces = { path = "../../../../../../🚀️launcher/📦️workspaces/📦️packages/🦀️rust" }
+ semio-framework-repo-installation = { path = "../../../../../../💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust" }
+ serde_json.workspace = true
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8888,6 +8888,7 @@
+  "semio-framework-repo-cli-launcher-context",
+  "semio-framework-repo-installation",
+  "semio-framework-repo-launcher-workspaces",
++ "semio-framework-repo-outcome",
+  "serde_json",
+ ]
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+@@ -40,7 +40,7 @@
+ const RECAPTURE: &str = "Attempt {attempt} of {maximum}: waiting for the source tree to settle, then capturing it again and rebuilding the affected crates. / Versuch {attempt} von {maximum}: es wird auf einen ruhigen Quellbaum gewartet, dann wird er erneut erfasst und die betroffenen Crates werden neu gebaut.";
+ const INSTALL_STAGE: &str = "repo install";
+ const CHANGED: &str = "The compile error is in {file}, a source in flux (still changing: {changing}); gave up after {attempts} recaptures. / Der Compilerfehler liegt in {file}, einer Quelle im Fluss (ändert sich noch: {changing}); nach {attempts} Neuerfassungen aufgegeben.";
+-const TRANSIENT: &str = "The repo install ended transiently ({status}: preempted for memory or stopped by a signal); running it again in {seconds} s ({attempt} of {maximum}). / Die Installation von repo endete vorübergehend ({status}: für Speicher verdrängt oder durch ein Signal gestoppt); sie läuft in {seconds} s erneut ({attempt} von {maximum}).";
++const TRANSIENT: &str = "The repo install ended {outcome} ({status}; cause: {cause}); running it again in {seconds} s ({attempt} of {maximum}). / Die Installation von repo endete mit {outcome} ({status}; Ursache: {cause}); sie läuft in {seconds} s erneut ({attempt} von {maximum}).";
+ const NO_GENERATION: &str = "none";
+ 
+ fn text(key: &str) -> &'static str { POLICY[key].as_str().expect("reinstall policy text") }
+@@ -288,6 +288,13 @@
+     Ok((status, text))
+ }
+ 
++/// 🔎 What an ended install child says ended it: its last line that names an exit or says nothing ran, else its last line.
++pub(super) fn cause(output: &str) -> &str {
++    let mut lines = output.lines().rev().map(str::trim).filter(|line| !line.is_empty());
++    let last = lines.clone().next().unwrap_or("-");
++    lines.find(|line| line.contains("nothing ran") || line.contains("(exit ")).unwrap_or(last)
++}
++
+ /// ⏳ The pause before the next run of an install child that ended transiently (`tempfailExitCode` or `terminatedExitCode` when the caller did not cancel): doubles from `retryPauseSeconds` up to `retryPauseMaximumSeconds`; `None` for any other end or once `retryMaximum` runs were repeated.
+ pub(super) fn transient_pause(code: Option<i32>, cancelled: bool, repeated: u64) -> Option<std::time::Duration> {
+     let transient = !cancelled && code.is_some_and(|code| [number("tempfailExitCode"), number("terminatedExitCode")].contains(&(code as u64)));
+@@ -324,7 +331,7 @@
+         if let Some(pause) = transient_pause(code, cancelled(), repeated) {
+             holding.enter(flight::turn::Phase::Pausing);
+             repeated += 1;
+-            install_note(log, &TRANSIENT.replace("{status}", &status.to_string()).replace("{seconds}", &pause.as_secs().to_string()).replace("{attempt}", &repeated.to_string()).replace("{maximum}", &number("retryMaximum").to_string()), write);
++            install_note(log, &TRANSIENT.replace("{outcome}", semio_framework_repo_outcome::Outcome::of_status(status).key()).replace("{cause}", cause(&output)).replace("{status}", &status.to_string()).replace("{seconds}", &pause.as_secs().to_string()).replace("{attempt}", &repeated.to_string()).replace("{maximum}", &number("retryMaximum").to_string()), write);
+             let until = std::time::Instant::now() + pause;
+             while std::time::Instant::now() < until && !cancelled() { std::thread::sleep(std::time::Duration::from_millis(number("pollMilliseconds"))); }
+             if cancelled() { return Outcome::Cancelled; }
+@@ -506,6 +513,14 @@
+     use std::path::{Path, PathBuf};
+ 
+     #[test]
++    fn the_cause_of_a_repeat_is_what_the_child_said() {
++        let refused = "[implementation] x; nothing ran (exit 75). Wait.\nRun 1 ended with exit code 75: log\n";
++        assert_eq!(super::cause(refused), "[implementation] x; nothing ran (exit 75). Wait.");
++        assert_eq!(super::cause("building\nstopped\n\n"), "stopped");
++        assert_eq!(super::cause(""), "-");
++    }
++
++    #[test]
+     fn install_notes_use_only_their_owned_diagnostic_sink() {
+         let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+         let directory = std::env::temp_dir().join(format!("semio-install-notes-{}", std::process::id()));

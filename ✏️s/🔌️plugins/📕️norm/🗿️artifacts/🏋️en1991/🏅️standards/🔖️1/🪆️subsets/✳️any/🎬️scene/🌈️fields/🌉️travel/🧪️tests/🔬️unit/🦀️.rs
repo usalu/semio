@@ -58,7 +58,7 @@ fn the_crane_runway_envelope_matches_the_blessed_pynite_values_and_follows_the_d
     let (moment, shear, reaction, section) = part_3::runway_envelope(200_000.0, 30.0, 3.6, 40);
     assert!((moment - 2_650_500.0).abs() < 1e-6 && (section - 15.75).abs() < 1e-9, "the section next to mid-span governs the moment, Q x (2 L - 2 x - a) / L at x = L - 14.25 m: {moment} at {section}");
     assert!((reaction - (400_000.0 - 200_000.0 * 3.6 / 30.0)).abs() < 1e-6 && (shear - reaction).abs() < 1e-6, "end reaction with both wheels on the span: {reaction}");
-    let mut d = En1991Snapshot::default();
+    let mut d = En1991Snapshot { crane_claimed: false, ..En1991Snapshot::default() };
     assert!(crane_envelope_diagrams(&d).is_empty(), "a crane that is not claimed has no envelope");
     d.crane_claimed = true;
     let ids: Vec<String> = crane_envelope_diagrams(&d).into_iter().map(|diagram| diagram.id).collect();

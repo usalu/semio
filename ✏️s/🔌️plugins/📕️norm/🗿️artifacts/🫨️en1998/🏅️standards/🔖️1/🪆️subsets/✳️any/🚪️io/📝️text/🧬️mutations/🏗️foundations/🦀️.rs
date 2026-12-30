@@ -8,6 +8,7 @@ use semio_s_artifact_norm_en1998_mut_foundations::insert_retaining_wall::InsertR
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_supported_building_id::ChangeFoundationSupportedBuildingId;
 use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_foundation_b_id::ChangeTieBeamFoundationBId;
 use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_foundation_a_id::ChangeTieBeamFoundationAId;
+use semio_s_artifact_norm_en1998_mut_foundations::change_tie_beam_displacement_limit_source::ChangeTieBeamDisplacementLimitSource;
 use semio_s_artifact_norm_en1998_mut_foundations::change_seismic_slope_governing_layer_id::ChangeSeismicSlopeGoverningLayerId;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_area_m2::ChangeFoundationAreaM2;
 use semio_s_artifact_norm_en1998_mut_foundations::change_foundation_p_rd_pa::ChangeFoundationPRdPa;
@@ -112,6 +113,17 @@ pub fn print_change_tie_beam_foundation_a_id(p: &ChangeTieBeamFoundationAId) -> 
 pub fn parse_change_tie_beam_foundation_a_id(args: &Args) -> Result<ChangeTieBeamFoundationAId, String> {
     let arg = |k: &str| required(args, "change-tie-beam-foundation-a-id", k);
     Ok(ChangeTieBeamFoundationAId { id: dec_json(&arg("id")?)?, new_foundation_a_id: dec_json(&arg("new-foundation-a-id")?)? })
+}
+
+/// ✍️ Prints `change-tie-beam-displacement-limit-source` as an op-text line.
+pub fn print_change_tie_beam_displacement_limit_source(p: &ChangeTieBeamDisplacementLimitSource) -> String {
+    format!("change-tie-beam-displacement-limit-source id={} new-displacement-limit-source={}", enc_json(&p.id), enc_json(&p.new_displacement_limit_source))
+}
+
+/// 📖 Parses the arguments of `change-tie-beam-displacement-limit-source`.
+pub fn parse_change_tie_beam_displacement_limit_source(args: &Args) -> Result<ChangeTieBeamDisplacementLimitSource, String> {
+    let arg = |k: &str| required(args, "change-tie-beam-displacement-limit-source", k);
+    Ok(ChangeTieBeamDisplacementLimitSource { id: dec_json(&arg("id")?)?, new_displacement_limit_source: dec_json(&arg("new-displacement-limit-source")?)? })
 }
 
 /// ✍️ Prints `change-seismic-slope-governing-layer-id` as an op-text line.

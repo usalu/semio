@@ -1,0 +1,9 @@
+# R273 standalone IFC editor release
+
+R273 is staged in the Pages checkout. The eight-file inventory totals 6,645,687 bytes with SHA-256 `b38fac19b7c00224b7c5122c083f154ca1e87760d5f01e80d309588610fca20e`. The user retains commit and push.
+
+The IFC4 inspector now edits an exclusive occurrence's native, unit-unset IfcCountMeasure using the exact retained source token and exact decimal history. Decimal changes can remain distinct even when they decode to the same binary64 number. Shared, explicit-unit, stale, malformed, out-of-envelope and underflowing values are refused under the bounded source path. Exact browser and worker tests cover German no-op handling, same-draft Undo/Redo confirmation, saved-draft replay, prior Identifier/Label regression, cancellation of an active Count scan by terminating its worker, and replay of acknowledged edits. Cross-domain history and exact BOM, CRLF and comments were preserved. Exact R273 Chromium passed 12 tests and 82 assertions (`20261229T232544458Z-9371-gx3qz3`). [IFC4 Count evidence](ifc4-count-source-boundary.md)
+
+The earlier exact Count worker export was independently verified with WebIFC 0.0.81. Its wrapper and all 6,051 unrelated IFC records matched, with exact STEP token verification showing the binary64 collision (`20261229T225646575Z-42157-aslamc`). Stock Firefox 162.0.1 passed native opening export and the German grid tag operation on the exact R273 inventory (`20261229T232732410Z-13116-geb91x`).
+
+Strict candidate and ordinary validation passed (`20261229T232521802Z-8716-yc6lxb`, `20261229T232705119Z-12223-ccirtn`). Independent bundles authenticated (`20261229T232530067Z-8929-paqsqh`); source plan `7d30aedbeea73ee0d6c994584c88fe783953e569e6c62586c98789e1bae3211f` applied successfully (`20261229T232650177Z-11697-pl9mrf`). Ordinary package and checkout comparisons passed (`20261229T232732413Z-13115-riqx5g`, `20261229T232737953Z-13287-q1j4qp`, `20261229T232742731Z-13411-2aljp4`).

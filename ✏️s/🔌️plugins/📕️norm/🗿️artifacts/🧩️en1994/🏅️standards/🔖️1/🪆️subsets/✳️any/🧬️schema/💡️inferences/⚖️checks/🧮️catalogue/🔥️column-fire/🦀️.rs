@@ -82,6 +82,14 @@ impl RebarProduct {
         }
     }
 
+    /// 🇩🇪️ The bars of this production route, in German.
+    pub fn german(self) -> &'static str {
+        match self {
+            Self::HotRolled => "warmgewalzte Stäbe",
+            Self::ColdWorked => "kaltverformte Stäbe",
+        }
+    }
+
     fn row(self) -> &'static str {
         match self {
             Self::HotRolled => "hot",
@@ -174,15 +182,34 @@ fn extent(g: &EncasedI) -> (f64, f64) {
     }
 }
 
+/// 📏️ The smallest side [m] of a section whose temperature field is calculated: four cells of [`CELL_M`] on each half. The step of the explicit scheme falls with the square of the cell, so a smaller section would need steps without a bound; the limit of our model, not of the standard.
+pub const SMALLEST_SIDE_M: f64 = 8.0 * CELL_M;
+
+/// 📏️ Whether the section is large enough for the temperature field ([`SMALLEST_SIDE_M`]).
+pub fn covers(g: &EncasedI) -> bool {
+    let (wx, hy) = extent(g);
+    2.0 * wx.min(hy) >= SMALLEST_SIDE_M - 1e-9 && wx.is_finite() && hy.is_finite()
+}
+
 fn is_steel(g: &EncasedI, x: f64, y: f64, dy: f64) -> bool {
     let flange = y >= g.h / 2.0 - g.tf.max(dy / 2.0) && x <= g.b / 2.0 && y <= g.h / 2.0;
     let web = x <= g.tw / 2.0 && y < g.h / 2.0 - g.tf.max(dy / 2.0);
     flange || web
 }
 
-/// 🌡️ Temperature fields after each duration of `ends_s` (ascending seconds) of the ISO 834 standard fire by explicit finite-volume heat conduction on one quadrant, with the surface exchange of EN 1991-1-2 and perfect steel–concrete contact.
+/// 🌡️ Temperature fields after each duration of `ends_s` (ascending seconds) of the ISO 834 standard fire by explicit finite-volume heat conduction on one quadrant, with the surface exchange of EN 1991-1-2 and perfect steel–concrete contact. A section [`covers`] refuses is raised to the smallest side, so the number of steps stays bounded; the callers leave its results out. The last solutions are kept ([`super::memo`]): forces, strengths, bars and lengths do not enter them.
 pub fn temperature_fields(g: &EncasedI, ends_s: &[f64]) -> Vec<Field> {
     let (wx, hy) = extent(g);
+    let key: Vec<f64> = [wx, hy, g.h, g.b, g.tw, g.tf].into_iter().chain(ends_s.iter().copied()).collect();
+    FIELDS.get(&key, || solve_fields(g, ends_s))
+}
+
+/// 🗃️ The kept solutions of [`temperature_fields`].
+static FIELDS: super::memo::Memo<Vec<Field>> = super::memo::Memo::new(32);
+
+fn solve_fields(g: &EncasedI, ends_s: &[f64]) -> Vec<Field> {
+    let (wx, hy) = extent(g);
+    let (wx, hy) = (wx.max(SMALLEST_SIDE_M / 2.0), hy.max(SMALLEST_SIDE_M / 2.0));
     let nx = ((wx / CELL_M).ceil() as usize).clamp(4, 60);
     let ny = ((hy / CELL_M).ceil() as usize).clamp(4, 60);
     let (dx, dy) = (wx / nx as f64, hy / ny as f64);
@@ -244,6 +271,7 @@ impl FireStrengths {
 }
 
 struct Piece {
+    x: f64,
     y: f64,
     area: f64,
     theta: f64,
@@ -260,9 +288,9 @@ fn pieces(g: &EncasedI, field: &Field) -> Vec<Piece> {
         for i in 0..field.nx {
             let steel = field.steel[j * field.nx + i];
             let area = 2.0 * field.dx * field.dy * if steel { steel_scale } else { concrete_scale };
-            let (y, theta) = ((j as f64 + 0.5) * field.dy, field.at(i, j));
-            out.push(Piece { y, area, theta, steel });
-            out.push(Piece { y: -y, area, theta, steel });
+            let (x, y, theta) = ((i as f64 + 0.5) * field.dx, (j as f64 + 0.5) * field.dy, field.at(i, j));
+            out.push(Piece { x, y, area, theta, steel });
+            out.push(Piece { x, y: -y, area, theta, steel });
         }
     }
     out
@@ -272,15 +300,17 @@ fn bar_pieces(g: &EncasedI, field: &Field) -> Vec<Piece> {
     let level = (field.ny as f64 * field.dy - g.cover).max(0.0);
     let x = (field.nx as f64 * field.dx - g.cover).max(0.0);
     let theta = field.sample(x, level);
-    [level, -level].iter().map(|&y| Piece { y, area: g.as_m2 / 2.0, theta, steel: true }).collect()
+    [level, -level].iter().map(|&y| Piece { x, y, area: g.as_m2 / 2.0, theta, steel: true }).collect()
 }
 
-/// 🔥️ Fire resistance of the column at one time: plastic axial resistance, effective stiffness, critical force, slenderness, buckling reduction and the resistance of the buckling-reduced section.
+/// 🔥️ Fire resistance of the column at one time: whether it buckles about the weak axis, plastic axial resistance, effective stiffness about the governing axis, critical force about that and about the strong axis, slenderness, buckling reduction and the resistance of the buckling-reduced section.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Resistance {
+    pub weak: bool,
     pub n_pl: f64,
     pub ei: f64,
     pub n_cr: f64,
+    pub n_cr_strong: f64,
     pub lambda: f64,
     pub chi: f64,
     pub n_rd: f64,
@@ -311,18 +341,20 @@ fn plastic_moment(all: &[(&Piece, bool)], s: &FireStrengths, top: f64) -> f64 {
     at(0.5 * (lo + hi)).1
 }
 
-/// 🔥️ Resistance of the encased or partially encased column of buckling length `length_m` at the temperature field `field` by summing temperature-reduced fibres (simple calculation model, stiffness coefficients φ_i,θ = 1).
+/// 🔥️ Resistance of the encased or partially encased column of buckling length `length_m` about both axes at the temperature field `field` by summing temperature-reduced fibres (simple calculation model, stiffness coefficients φ_i,θ = 1).
 pub fn resistance(g: &EncasedI, field: &Field, s: &FireStrengths, length_m: f64) -> Resistance {
     let cells = pieces(g, field);
     let bars = bar_pieces(g, field);
     let all: Vec<(&Piece, bool)> = cells.iter().map(|p| (p, false)).chain(bars.iter().map(|p| (p, true))).collect();
     let n_pl = all.iter().map(|(p, bar)| strength(p, s, *bar) * p.area).sum::<f64>();
-    let ei = all.iter().map(|(p, bar)| modulus(p, s, *bar) * p.area * p.y * p.y).sum::<f64>();
-    let n_cr = PI * PI * ei / length_m.max(0.1).powi(2);
+    let stiffness = |arm: fn(&Piece) -> f64| all.iter().map(|(p, bar)| modulus(p, s, *bar) * p.area * arm(p).powi(2)).sum::<f64>();
+    let (strong, across) = (stiffness(|p| p.y), stiffness(|p| p.x));
+    let (weak, ei) = (across < strong, strong.min(across));
+    let [n_cr, n_cr_strong] = [ei, strong].map(|ei| PI * PI * ei / length_m.max(0.1).powi(2));
     let lambda = (n_pl / n_cr.max(1.0)).sqrt();
     let chi = super::chi_column(lambda, FIRE_BUCKLING_ALPHA);
     let m_pl = plastic_moment(&all, s, field.ny as f64 * field.dy);
-    Resistance { n_pl, ei, n_cr, lambda, chi, n_rd: chi * n_pl, m_pl }
+    Resistance { weak, n_pl, ei, n_cr, n_cr_strong, lambda, chi, n_rd: chi * n_pl, m_pl }
 }
 
 /// 📚️ One cell of a tabulated-data table: the transcribed value, if any, and whether a human verified it against the printed standard.

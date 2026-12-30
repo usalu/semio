@@ -1,0 +1,18 @@
+{
+  "title": "BEM",
+  "emoji": "🚢",
+  "status": "open",
+  "description": "Provide the path-safe operation directory for the optimized BEM Energy Pages release. Related feature ticket 26/09/06/ENERGY-PLUGIN-END-TO-END. Keep the candidate and generated files under this ticket, verify the 256 UTF-16 limit throughout export and staging, and leave the Pages checkout untouched until real browser and predecessor acceptance succeeds.",
+  "goal": "🎯runningframework🎯runningproducts🎯runningos🎯runnings🎯runningplugins🎯runningenergy",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-29 15:00:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Provide the path-safe operation directory for the optimized BEM Energy Pages release. Related feature ticket 26/09/06/ENERGY-PLUGIN-END-TO-END. Keep the candidate and generated files under this ticket, verify the 256 UTF-16 limit throughout export and staging, and leave the Pages checkout untouched until real browser and predecessor acceptance succeeds."
+    }
+  ]
+}

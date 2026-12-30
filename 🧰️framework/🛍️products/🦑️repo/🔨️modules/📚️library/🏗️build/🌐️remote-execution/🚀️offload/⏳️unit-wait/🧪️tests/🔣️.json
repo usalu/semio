@@ -1,0 +1,85 @@
+{
+ "version": 1,
+ "limits": [
+  {
+   "homeMs": null,
+   "expected": 15000
+  },
+  {
+   "homeMs": 0,
+   "expected": 15000
+  },
+  {
+   "homeMs": 1100,
+   "expected": 15000
+  },
+  {
+   "homeMs": 15000,
+   "expected": 15000
+  },
+  {
+   "homeMs": 22700.4,
+   "expected": 22701
+  },
+  {
+   "homeMs": 60000,
+   "expected": 60000
+  },
+  {
+   "homeMs": 600000,
+   "expected": 60000
+  },
+  {
+   "homeMs": -1,
+   "expected": 15000
+  }
+ ],
+ "records": [
+  {
+   "way": "worker",
+   "waitedMs": 0,
+   "limitMs": 15000,
+   "homeMs": 1100,
+   "workerMs": 7000
+  },
+  {
+   "way": "worker",
+   "waitedMs": 14999,
+   "limitMs": 15000,
+   "workerMs": 20000
+  },
+  {
+   "way": "worker",
+   "waitedMs": 15000,
+   "limitMs": 30000,
+   "homeMs": 30000,
+   "workerMs": 41000
+  },
+  {
+   "way": "home",
+   "waitedMs": 60000,
+   "limitMs": 60000,
+   "homeMs": 90000,
+   "reason": "queue-timeout"
+  },
+  {
+   "way": "home",
+   "waitedMs": 0,
+   "limitMs": 15000,
+   "homeMs": 900,
+   "reason": "no-room"
+  },
+  {
+   "way": "home",
+   "waitedMs": 119999,
+   "limitMs": 60000,
+   "reason": "queue-timeout"
+  },
+  {
+   "way": "home",
+   "waitedMs": 400000,
+   "limitMs": 60000,
+   "reason": "infrastructure"
+  }
+ ]
+}

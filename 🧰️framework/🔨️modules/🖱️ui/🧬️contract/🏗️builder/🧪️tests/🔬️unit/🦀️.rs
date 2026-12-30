@@ -332,6 +332,17 @@ fn reference_list_shows_chips_that_remove_a_use_selection_button_and_an_optional
     assert!(!actions.children[0].disabled);
     assert!(matches!(&actions.children[1].component, crate::Component::Select(props) if props.items.len() == 1));
 }
+/// 🪢️ Composite controls share every interior edge.
+fn assert_joined_stacks(node: &BuiltNode) {
+    if let crate::LayoutSpec::Stack(layout) = &node.layout {
+        assert_eq!(layout.gap, crate::SpaceToken::None);
+        assert_eq!(layout.padding, crate::EdgeSpace::default());
+    }
+    for child in node.children.iter() {
+        assert_joined_stacks(child);
+    }
+}
+
 /// 🌳️ The pre-order `(id, key, type, children)` shape a built tree flattens to — the corpus numbering.
 fn flat_shape(node: &BuiltNode) -> Vec<serde_json::Value> {
     fn walk(node: &BuiltNode, next: &mut u64, out: &mut Vec<serde_json::Value>) -> u64 {
@@ -368,6 +379,7 @@ fn the_recipes_build_exactly_the_conformance_corpus_shapes() {
     let expected: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧪️conformance/🖥️composite/🧭️vector-input/🎯️expect.json")).expect("vector expectation");
     assert_eq!(serde_json::Value::from(flat_shape(&vector)), expected["tree"]["shape"]);
     let snapshot: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧪️conformance/🖥️composite/🧭️vector-input/📸️snapshot.json")).expect("vector snapshot");
+    assert_joined_stacks(&vector);
     assert_eq!(flat_components(&vector), components_of(&snapshot), "each axis carries the shared step, precision and detents");
     let app = |name: &str| crate::ActionId::new(ui_text("app"), ui_text(name), 1);
     let references = reference_list(label("Targets"), ReferenceListLabels { use_selection: label("Use selection"), empty: label("Nothing selected") })
@@ -382,6 +394,7 @@ fn the_recipes_build_exactly_the_conformance_corpus_shapes() {
         .try_build()
         .unwrap_or_else(|_| panic!("references build"));
     let expected: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧪️conformance/🖥️composite/🧷️reference-list/🎯️expect.json")).expect("reference expectation");
+    assert_joined_stacks(&references);
     assert_eq!(serde_json::Value::from(flat_shape(&references)), expected["tree"]["shape"]);
     let color = color_input(label("Tint"), ColorInputLabels { hex: label("Hex"), alpha: label("Alpha") })
         .try_color(&[1.0, 0.5, 0.0, 0.5], true, |field| field.try_on(crate::Trigger::Change, app("setTint")).map_err(|(field, _)| field), |alpha| alpha.try_on(crate::Trigger::Change, app("setTintAlpha")).map_err(|(alpha, _)| alpha))
@@ -391,6 +404,7 @@ fn the_recipes_build_exactly_the_conformance_corpus_shapes() {
     let expected: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧪️conformance/🖥️composite/🎨️color-input/🎯️expect.json")).expect("colour expectation");
     assert_eq!(serde_json::Value::from(flat_shape(&color)), expected["tree"]["shape"]);
     let snapshot: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🧪️conformance/🖥️composite/🎨️color-input/📸️snapshot.json")).expect("colour snapshot");
+    assert_joined_stacks(&color);
     assert_eq!(flat_components(&color), components_of(&snapshot), "the swatch, hex field and alpha slider read the colour");
     let opaque = color_input(label("Tint"), ColorInputLabels { hex: label("Hex"), alpha: label("Alpha") }).try_color(&[0.2, 0.4, 0.6], false, Ok, Ok).unwrap_or_else(|_| panic!("opaque colour")).try_build().unwrap_or_else(|_| panic!("opaque build"));
     assert_eq!(opaque.children.len(), 2, "a colour without alpha has no alpha slider");

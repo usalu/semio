@@ -1,0 +1,12 @@
+{
+  "initial": {
+    "name": "Plan",
+    "archive": 1,
+    "reference": "first"
+  },
+  "later": {
+    "name": "New plan",
+    "archive": 2,
+    "reference": "later"
+  }
+}

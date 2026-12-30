@@ -1,0 +1,10 @@
+[
+  {"output":"EnergyPlus, Version 25.2.0-cf7368216c\r\n","accepted":true},
+  {"output":"EnergyPlus, Version 25.2.0\n","accepted":true},
+  {"output":"Loading simulator\nEnergyPlus, Version 25.2.0-cf7368216c\n","accepted":true},
+  {"output":"EnergyPlus, Version 125.2.0-cf7368216c\n","accepted":false},
+  {"output":"EnergyPlus, Version 25.2.01\n","accepted":false},
+  {"output":"EnergyPlus, Version 25.2.0-rc2\n","accepted":false},
+  {"output":"Required version is 25.2.0\n","accepted":false},
+  {"output":"EnergyPlus, Version 25.2.0\nEnergyPlus, Version 26.1.0\n","accepted":false}
+]

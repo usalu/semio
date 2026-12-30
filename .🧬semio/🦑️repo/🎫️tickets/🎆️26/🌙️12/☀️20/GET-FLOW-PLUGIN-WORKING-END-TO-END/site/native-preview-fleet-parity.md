@@ -1,0 +1,9 @@
+# Native Flow preview fleet parity admission
+
+At 09:05:22 UTC on 27 December, read-only run `20261227T090521821Z-1537-uiush4` observed `.cache/f/replica-cut.json` mtime 09:04:14.160 UTC, age 67.9 seconds, exceeding the 30-second submission freshness limit. The simultaneous host view listed g1-m08, g1-m12, g1-m14 and g1-m21 as free; that aggregate host label alone does not establish a compatible test capability or admitted memory. With no fresh signable cut, the required joint eligibility condition was not met. No fleet test was submitted and no local Cargo process was started.
+
+The two native parity results remain unverified. Host view is a sample rather than a reservation, and the previous g1-m21 attempt had independently failed cut freshness and then headroom.
+
+At 11:03 UTC the bounded requester observed a new cut written at 11:03:00.336 UTC and submitted the exact native preview unit fixture. The action was signed and accepted by g1-m18, then that worker refused it because its checkout did not reach the requester's cut during catch-up. Status was `no-idle-machine` with the specific `replica-behind` reason. The fixture never executed (`20261227T110356115Z-92820-ilqnpy`, requester run `20261227T105501046Z-72061-cd5b2p`). The next bounded attempt is unpinned so the declared fleet interface can choose an eligible worker from a fresh cut.
+
+At 12:36:02 UTC a fresh read (`20261227T123601994Z-79823-voivk4`) found the local replica cut mtime 12:31:41.111 UTC, age 261.0 seconds, exceeding the 30-second gate. The concurrent host inventory listed six free hosts, but does not establish eligible test capability and reserved headroom; g1-m21 was busy with pressure and no headroom. There was no matching fresh cut window, so no remote test or local Cargo was submitted. Parity remains unverified.

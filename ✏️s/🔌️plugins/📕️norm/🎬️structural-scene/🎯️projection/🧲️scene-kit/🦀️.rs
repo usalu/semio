@@ -3,7 +3,7 @@
 use super::*;
 use crate::projection_kit::{base_id, Placement};
 use crate::{Diagram2d, EntityRef, Handle, SceneRevision, StructuralScene, SCENE_SCHEMA_ID};
-use norm::CheckReport;
+use norm::{CheckReport, CheckReportSummary, CheckResult};
 use std::collections::{BTreeMap, BTreeSet};
 use crate::OwnedKind;
 use semio_framework_value::{DslValue, Number, ToValue};
@@ -164,7 +164,7 @@ pub trait SceneKit: Default {
     fn dependencies(snapshot: &Self::Snapshot, id: &str) -> Vec<String>;
     /// 🧩️ Runs the artifact modules restricted to `part`; `rows` holds the check rows the part may read.
     fn fragment(doc: &KitDoc<'_, Self::Snapshot>, rows: &CheckReport, part: Part<'_>) -> Fragment;
-    /// 🏁️ Sets layers, legends, description and bounds of the merged scene; `summary` carries the report summary and no rows.
+    /// 🏁️ Sets layers, legends, description and bounds of the merged scene; `summary` carries the report summary and at most one row, any that compared something, so a worst ratio of 0 differs from none.
     fn finish(doc: &KitDoc<'_, Self::Snapshot>, summary: &CheckReport, scene: &mut StructuralScene);
     /// 🧭️ The annex and standard edition the document selects, shown as the basis badge of the scene and its diagrams; `None` shows no badge.
     fn basis(_doc: &KitDoc<'_, Self::Snapshot>) -> Option<Basis> {
@@ -246,6 +246,11 @@ fn row_texts<S: Clone + PartialEq + ToValue + Send + 'static>(snapshot: &S, ids:
     texts
 }
 
+/// 🧾️ The report [`SceneKit::finish`] reads: `summary` and the first of `rows` that compared something, if any.
+fn outline<'a>(summary: &CheckReportSummary, mut rows: impl Iterator<Item = &'a CheckResult>) -> CheckReport {
+    CheckReport { summary: summary.clone(), checks: rows.find(|check| check.rated_utilisation().is_some()).cloned().into_iter().collect() }
+}
+
 /// 🧲️ The [`StructuralProjection`] of a kit-backed artifact.
 pub struct Kit<K>(PhantomData<fn() -> K>);
 
@@ -299,7 +304,7 @@ impl<K: SceneKit> StructuralProjection for Kit<K> {
     }
 
     fn finish(&self, doc: &KitDoc<'_, K::Snapshot>, eval: &Evaluation, _ctx: &ProjectionContext, scene: &mut StructuralScene) {
-        K::finish(doc, &CheckReport { summary: eval.reports.summary().clone(), checks: Vec::new() }, scene);
+        K::finish(doc, &outline(eval.reports.summary(), eval.reports.rows()), scene);
     }
 
     fn basis(&self, doc: &KitDoc<'_, K::Snapshot>) -> Option<Basis> {
@@ -335,7 +340,7 @@ pub fn canonical_order(scene: &mut StructuralScene, order: &[EntityRef]) {
 pub fn project_whole<K: SceneKit>(doc: &KitDoc<'_, K::Snapshot>, report: &CheckReport, revision: SceneRevision) -> StructuralScene {
     let mut scene = merge(&[Arc::new(K::fragment(doc, report, Part::All))], revision);
     canonical_order(&mut scene, &K::entities(doc.snapshot));
-    K::finish(doc, &CheckReport { summary: report.summary.clone(), checks: Vec::new() }, &mut scene);
+    K::finish(doc, &outline(&report.summary, report.checks.iter()), &mut scene);
     if let Some(basis) = K::basis(doc) {
         basis.apply(&mut scene);
     }
@@ -347,7 +352,7 @@ pub fn project_parts<K: SceneKit>(doc: &KitDoc<'_, K::Snapshot>, report: &CheckR
     let refs = K::entities(doc.snapshot);
     let parts: Vec<Arc<Fragment>> = std::iter::once(Part::Global).chain(refs.iter().map(|e| Part::Entity(&e.id))).map(|part| Arc::new(K::fragment(doc, report, part))).collect();
     let mut scene = merge(&parts, revision);
-    K::finish(doc, &CheckReport { summary: report.summary.clone(), checks: Vec::new() }, &mut scene);
+    K::finish(doc, &outline(&report.summary, report.checks.iter()), &mut scene);
     if let Some(basis) = K::basis(doc) {
         basis.apply(&mut scene);
     }

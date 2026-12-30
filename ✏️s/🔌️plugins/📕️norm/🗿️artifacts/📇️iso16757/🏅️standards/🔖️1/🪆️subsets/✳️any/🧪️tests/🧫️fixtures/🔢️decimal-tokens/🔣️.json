@@ -1,0 +1,349 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "cases": [
+    {
+      "id": "whole-part-of-a-decimal",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 2.9
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 2.9
+          }
+        },
+        {
+          "at": "/catalogue/productIndexes/0/searchTags",
+          "value": [
+            "dn2"
+          ]
+        },
+        {
+          "at": "/dictionary/controlledLists/0/values",
+          "value": [
+            "2"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.4.searchTag.index-cv50.0",
+          "known": false
+        },
+        {
+          "check": "iso16757.4.6.listValue.dn-list.0",
+          "known": false
+        }
+      ]
+    },
+    {
+      "id": "decimal-as-entered",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 2.9
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 2.9
+          }
+        },
+        {
+          "at": "/catalogue/productIndexes/0/searchTags",
+          "value": [
+            "dn2.9"
+          ]
+        },
+        {
+          "at": "/dictionary/controlledLists/0/values",
+          "value": [
+            "2.9"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.4.searchTag.index-cv50.0",
+          "known": true
+        },
+        {
+          "check": "iso16757.4.6.listValue.dn-list.0",
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "decimal-for-a-whole-number",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 2.0
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 2.0
+          }
+        },
+        {
+          "at": "/catalogue/productIndexes/0/searchTags",
+          "value": [
+            "dn2.9"
+          ]
+        },
+        {
+          "at": "/dictionary/controlledLists/0/values",
+          "value": [
+            "2.9"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.4.searchTag.index-cv50.0",
+          "known": false
+        },
+        {
+          "check": "iso16757.4.6.listValue.dn-list.0",
+          "known": false
+        }
+      ]
+    },
+    {
+      "id": "whole-number-as-entered",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 50.0
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 50.0
+          }
+        },
+        {
+          "at": "/catalogue/productIndexes/0/searchTags",
+          "value": [
+            "DN50"
+          ]
+        },
+        {
+          "at": "/dictionary/controlledLists/0/values",
+          "value": [
+            "50"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.4.searchTag.index-cv50.0",
+          "known": true
+        },
+        {
+          "check": "iso16757.4.6.listValue.dn-list.0",
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "longer-number",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 50.0
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 50.0
+          }
+        },
+        {
+          "at": "/catalogue/productIndexes/0/searchTags",
+          "value": [
+            "dn500"
+          ]
+        },
+        {
+          "at": "/dictionary/controlledLists/0/values",
+          "value": [
+            "500"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.4.searchTag.index-cv50.0",
+          "known": false
+        },
+        {
+          "check": "iso16757.4.6.listValue.dn-list.0",
+          "known": false
+        }
+      ]
+    },
+    {
+      "id": "number-within-a-number",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 50.0
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 50.0
+          }
+        },
+        {
+          "at": "/catalogue/productIndexes/0/searchTags",
+          "value": [
+            "dn150"
+          ]
+        },
+        {
+          "at": "/dictionary/controlledLists/0/values",
+          "value": [
+            "150"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.4.searchTag.index-cv50.0",
+          "known": false
+        },
+        {
+          "check": "iso16757.4.6.listValue.dn-list.0",
+          "known": false
+        }
+      ]
+    },
+    {
+      "id": "small-decimal",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 0.5
+          }
+        },
+        {
+          "at": "/catalogue/productIndexes/0/searchTags",
+          "value": [
+            "dn0.5"
+          ]
+        },
+        {
+          "at": "/dictionary/controlledLists/0/values",
+          "value": [
+            "0.5"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.4.searchTag.index-cv50.0",
+          "known": true
+        },
+        {
+          "check": "iso16757.4.6.listValue.dn-list.0",
+          "known": true
+        }
+      ]
+    },
+    {
+      "id": "zero-for-a-small-decimal",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 0.5
+          }
+        },
+        {
+          "at": "/catalogue/productIndexes/0/searchTags",
+          "value": [
+            "dn0"
+          ]
+        },
+        {
+          "at": "/dictionary/controlledLists/0/values",
+          "value": [
+            "0"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.4.searchTag.index-cv50.0",
+          "known": false
+        },
+        {
+          "check": "iso16757.4.6.listValue.dn-list.0",
+          "known": false
+        }
+      ]
+    }
+  ]
+}

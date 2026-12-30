@@ -1,0 +1,724 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🎟️loop/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🎟️loop/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🎟️loop/🦀️.rs	2026-12-23 03:52:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🎟️loop/🦀️.rs	2026-12-23 03:54:29
+@@ -161,7 +161,7 @@
+     face: FaceCoedgeCursor,
+     testing_edges: bool,
+     edge_slot: usize,
+-    uses: Vec<(usize, usize)>,
++    pub(super) uses: Vec<(usize, usize)>,
+ }
+ semio_framework_value::artifact_retire_struct!(ShellClosureCursor {shell_slot, face_index, face, testing_edges, edge_slot, uses});
+ 
+@@ -265,7 +265,7 @@
+     previous_u: Option<f64>,
+     pole: bool,
+     twice_area: f64,
+-    face_areas: Vec<f64>,
++    pub(super) face_areas: Vec<f64>,
+     outer_volume: Option<f64>,
+ }
+ semio_framework_value::artifact_retire_struct!(WindingCursor {faces,pair,sample,count,first,previous,before_last,previous_u,pole,twice_area,face_areas,outer_volume});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🦀️.rs	2026-12-23 03:52:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🦀️.rs	2026-12-23 03:54:29
+@@ -153,71 +153,6 @@
+     curve_ops::arc_length(curve, edge.range.0, edge.range.1, 1e-9) <= edge.tol.value()
+ }
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn check_shell_closure_and_orientation(body: &Body, issues: &mut impl ValidationIssueSink) {
+-    for (shell_id, shell) in body.shells.iter() {
+-        let mut edge_uses: std::collections::HashMap<EdgeId, Vec<bool>> = std::collections::HashMap::new();
+-        for &face in &shell.faces {
+-            let flipped = body.faces.get(face).is_some_and(|f| f.flipped);
+-            for coedge_id in body.face_coedges(face) {
+-                if let Some(co) = body.coedges.get(coedge_id) {
+-                    edge_uses.entry(co.edge).or_default().push(co.forward != flipped);
+-                }
+-            }
+-        }
+-        for (edge_id, uses) in edge_uses {
+-            if is_point_edge(body, edge_id) {
+-                continue;
+-            }
+-            if uses.len() != 2 {
+-                issues.push_issue(ValidationIssue {
+-                    entity: format!("shell-{}-edge-{}", shell_id.raw_index(), edge_id.raw_index()),
+-                    code: "shell-not-closed",
+-                    message: format!("edge is used {} time(s) within this shell (a closed shell needs exactly 2)", uses.len()),
+-                });
+-                continue;
+-            }
+-            if uses[0] == uses[1] {
+-                issues.push_issue(ValidationIssue {
+-                    entity: format!("shell-{}-edge-{}", shell_id.raw_index(), edge_id.raw_index()),
+-                    code: "orientation-inconsistent",
+-                    message: "both faces sharing this edge traverse it in the same direction — adjacent face orientations disagree".to_string(),
+-                });
+-            }
+-        }
+-    }
+-}
+-
+-/// 🩺️ Every face's OUTER loop must be counter-clockwise in that face's own `(u, v)`, and every
+-/// hole loop clockwise — the sense that decides which side of the boundary the trimmed region is
+-/// on, independently of `flipped` (which only decides the normal). A face written with the
+-/// backwards circuit is still a closed ring, still passes `check_shell_closure_and_orientation`
+-/// whenever its `flipped` happens to compensate, and still integrates to the right MAGNITUDE, so
+-/// this is the only check that sees it: it is exactly what `➡️sweep`'s prism builder produced for
+-/// every profile edge its cap traversed forward (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`,
+-/// `📓️sweep-kernel-2026-09-09.md`), and what let a watertight extrusion tessellate inside out.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn check_face_loop_winding(body: &Body, issues: &mut impl ValidationIssueSink) {
+-    const PROBE_TOL: f64 = 1e-3;
+-    for (face_id, face) in body.faces.iter() {
+-        let Some(surface) = body.surfaces.get(face.surface) else { continue };
+-        if let Some(outer) = face.outer {
+-            if let Ok(area) = mass_properties::loop_uv_signed_area(body, outer, surface, PROBE_TOL) {
+-                if area < 0.0 {
+-                    issues.push_issue(ValidationIssue { entity: format!("face-{}", face_id.raw_index()), code: "outer-loop-winding-inverted", message: format!("outer loop's (u, v) signed area is negative ({area}) — the loop is clockwise in its own surface, so the face trims to the COMPLEMENT of its region") });
+-                }
+-            }
+-        }
+-        for &inner in &face.inners {
+-            if let Ok(area) = mass_properties::loop_uv_signed_area(body, inner, surface, PROBE_TOL) {
+-                if area > 0.0 {
+-                    issues.push_issue(ValidationIssue { entity: format!("face-{}-loop-{}", face_id.raw_index(), inner.raw_index()), code: "hole-loop-winding-inverted", message: format!("hole loop's (u, v) signed area is positive ({area}) — a hole must run counter to its outer loop") });
+-                }
+-            }
+-        }
+-    }
+-}
+-
+ /// ⚖️ The shell-volume probe tolerance [`BodyValidationJob`]'s orientation phase integrates at.
+ const ORIENTATION_PROBE_TOL: f64 = 1e-3;
+ 
+@@ -277,57 +212,6 @@
+     vertices_of(b).into_iter().filter(|vertex| vertices_a.contains(vertex)).filter_map(|vertex| body.vertices.get(vertex).map(|v| v.position)).collect()
+ }
+ 
+-/// 🩺️ Self-intersection PROBE (not a certified global check): for every pair of non-adjacent
+-/// faces on the same solid whose AABBs overlap, samples each face's boundary/interior points
+-/// (`mass_properties::face_sample_points`) and flags a Warning when the closest pair comes within
+-/// tolerance — cheap enough to run always, catches the common case (audit §6.12: "general
+-/// self-intersection is not fully checked"). Samples sitting on a vertex both faces share are
+-/// exempt: that contact is the shared topology itself, not an intersection.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn check_self_intersection_probe(body: &Body, issues: &mut impl ValidationIssueSink) {
+-    const PROBE_TOL: f64 = 1e-6;
+-    for (solid_id, _) in body.solids.iter() {
+-        let faces = body.solid_faces(solid_id);
+-        let aabbs: Vec<Option<Aabb>> = faces.iter().map(|&face| face_aabb(body, face).ok()).collect();
+-        let samples: Vec<Option<Vec<Pnt3>>> = faces.iter().map(|&face| mass_properties::face_sample_points(body, face).ok()).collect();
+-        for i in 0..faces.len() {
+-            for j in (i + 1)..faces.len() {
+-                let (fa, fb) = (faces[i], faces[j]);
+-                if let Some((a,b))=triangular_intersection::triangle(body,fa).zip(triangular_intersection::triangle(body,fb)){
+-                    if triangular_intersection::triangles_intersect(a,b){
+-                        issues.push_issue(ValidationIssue {
+-                            entity:format!("face-{}-face-{}",fa.raw_index(),fb.raw_index()),
+-                            code:"face-self-intersection",
+-                            message:"planar triangular faces intersect through their interiors".into(),
+-                        });
+-                    }
+-                    continue;
+-                }
+-                let (Some(aabb_a), Some(aabb_b)) = (&aabbs[i], &aabbs[j]) else { continue };
+-                if !aabb_overlaps(aabb_a, aabb_b) || faces_share_edge(body, fa, fb) {
+-                    continue;
+-                }
+-                let (Some(pa), Some(pb)) = (&samples[i], &samples[j]) else { continue };
+-                let shared = shared_vertex_positions(body, fa, fb);
+-                let on_shared_vertex = |point: &Pnt3| shared.iter().any(|vertex| vertex.distance(*point) < PROBE_TOL);
+-                let mut best = f64::INFINITY;
+-                for p in pa.iter().filter(|p| !on_shared_vertex(p)) {
+-                    for q in pb.iter().filter(|q| !on_shared_vertex(q)) {
+-                        best = best.min(p.distance(*q));
+-                    }
+-                }
+-                if best < PROBE_TOL {
+-                    issues.push_issue(ValidationIssue {
+-                        entity: format!("face-{}-face-{}", fa.raw_index(), fb.raw_index()),
+-                        code: "warning-possible-self-intersection",
+-                        message: format!("non-adjacent faces {fa} and {fb} come within {best} of each other away from any shared edge"),
+-                    });
+-                }
+-            }
+-        }
+-    }
+-}
+-
+ // #endregion 🔖️Geometry
+ 
+ // #region 🔖️Report
+@@ -400,9 +284,9 @@
+     MissingPcurves,
+     /// 📐 Same-parameter agreement, one whole-body unit.
+     SameParameter,
+-    /// 🐚 Shell closure and orientation, one whole-body unit.
++    /// 🐚 Shell closure and orientation, ONE SHELL per unit.
+     ShellClosure,
+-    /// 🔄 Face loop winding, one whole-body unit.
++    /// 🔄 Face loop winding, ONE FACE per unit.
+     FaceLoopWinding,
+     /// ⚖️ Shell signed volumes, ONE FACE per unit — the divergence-theorem sum is accumulated face
+     /// by face so a solid whose shell costs seconds never costs them inside one step.
+@@ -411,7 +295,7 @@
+     DegenerateEdges,
+     /// 🔺 Sliver faces, ONE FACE per unit.
+     DegenerateFaces,
+-    /// 🪞 The self-intersection probe, one whole-body unit.
++    /// 🪞 The self-intersection probe, ONE FACE (bounds and samples) or ONE FACE PAIR per unit.
+     SelfIntersection,
+     Complete,
+ }
+@@ -500,8 +384,8 @@
+ /// Cold planning, loop validation, edge valence, tolerance and pcurve presence borrow one original slot, member or coedge pair per unit.
+ /// Same-parameter validation evaluates at most one original geometry sample per unit; arbitrary
+ /// curve/surface evaluators still own their internal work and allocation costs.
+-/// Remaining geometric phases still invoke whole checks or whole-face quadrature; their units
+-/// describe scheduling progress and do not establish a strict interactive work ceiling.
++/// Shell closure spends one shell, loop winding one face and the self-intersection probe one face or one face pair per unit; whole-face quadrature
++/// still owns its own cost inside its unit.
+ pub struct BodyValidationJob {
+     source_body:usize,
+     phase: BodyValidationPhase,
+@@ -552,12 +436,14 @@
+     same_worst:Option<(f64,f64)>,
+     same_samples: Vec<(f64, f64)>,
+     same_midpoints: Vec<f64>,
++    chunk: retained_chunk::ChunkCursor,
++    closed: bool,
+ }
+ 
+ semio_framework_value::artifact_retire_leaf!(BodyValidationPhase);
+ semio_framework_value::artifact_retire_struct!(ShellVolumeUnit {solid,shell,outer,faces,total});
+ semio_framework_value::artifact_retire_struct!(FaceCoedgeCursor {face_slot,face,loop_slot,start,next,visited});
+-semio_framework_value::artifact_retire_struct!(BodyValidationJob {source_body,phase,issues,shells,shell_cursor,shell_face_cursor,edges,edge_cursor,faces,face_cursor,units_done,units_total,planning_stage,planning_slot,planning_solid,planning_shell,planning_shell_extent,planning_face,live_coedges,triangle_pairs,closure,winding,loop_slot,loop_id,ring,ring_next,ring_probe,loop_findings,loop_finding_cursor,loop_output,loop_text_stage,valence_stage,valence_edge_slot,valence_coedge_slot,valence_counts,pcurve_slot,tolerance_stage,tolerance_edge_cursor,tolerance_vertex,tolerance_faces,same_faces,same_pair,same_stage,same_cursor,same_pass,same_sort_cursor,same_worst,same_samples,same_midpoints});
++semio_framework_value::artifact_retire_struct!(BodyValidationJob {source_body,phase,issues,shells,shell_cursor,shell_face_cursor,edges,edge_cursor,faces,face_cursor,units_done,units_total,planning_stage,planning_slot,planning_solid,planning_shell,planning_shell_extent,planning_face,live_coedges,triangle_pairs,closure,winding,loop_slot,loop_id,ring,ring_next,ring_probe,loop_findings,loop_finding_cursor,loop_output,loop_text_stage,valence_stage,valence_edge_slot,valence_coedge_slot,valence_counts,pcurve_slot,tolerance_stage,tolerance_edge_cursor,tolerance_vertex,tolerance_faces,same_faces,same_pair,same_stage,same_cursor,same_pass,same_sort_cursor,same_worst,same_samples,same_midpoints,chunk,closed});
+ 
+ #[path="🎟️planning/🦀️.rs"]
+ mod retained_planning;
+@@ -565,11 +451,13 @@
+ mod retained_loop;
+ #[path="🎟️parameter/🦀️.rs"]
+ mod retained_parameter;
++#[path="🧩️chunked/🦀️.rs"]
++mod retained_chunk;
+ 
+ impl BodyValidationJob {
+     /// 🧊 Admits an empty original frontier; topology is borrowed only inside funded steps.
+     pub fn new(body: &Body) -> Self {
+-        Self { source_body:body as *const Body as usize, phase: BodyValidationPhase::CollectingTopology, issues: Default::default(), shells: Default::default(), shell_cursor: 0, shell_face_cursor: 0, edges: Vec::new(), edge_cursor: 0, faces: Vec::new(), face_cursor: 0, units_done: 0, units_total: 1, planning_stage: 0, planning_slot: 0, planning_solid: None, planning_shell: 0, planning_shell_extent: 0, planning_face: None, live_coedges: 0, triangle_pairs:Default::default(), closure: Default::default(), winding: Default::default(), loop_slot: 0, loop_id: None, ring: Vec::new(), ring_next: None, ring_probe: 0, loop_findings:[None,None],loop_finding_cursor:0,loop_output:None,loop_text_stage:0,valence_stage: 0, valence_edge_slot: 0, valence_coedge_slot: 0, valence_counts: Vec::new(), pcurve_slot: 0, tolerance_stage: 0, tolerance_edge_cursor: 0, tolerance_vertex: 0, tolerance_faces: FaceCoedgeCursor::default(), same_faces: FaceCoedgeCursor::default(), same_pair: None, same_stage: 0, same_cursor: 0, same_pass: 0, same_sort_cursor:0,same_worst:None,same_samples: Vec::new(), same_midpoints: Vec::new() }
++        Self { source_body:body as *const Body as usize, phase: BodyValidationPhase::CollectingTopology, issues: Default::default(), shells: Default::default(), shell_cursor: 0, shell_face_cursor: 0, edges: Vec::new(), edge_cursor: 0, faces: Vec::new(), face_cursor: 0, units_done: 0, units_total: 1, planning_stage: 0, planning_slot: 0, planning_solid: None, planning_shell: 0, planning_shell_extent: 0, planning_face: None, live_coedges: 0, triangle_pairs:Default::default(), closure: Default::default(), winding: Default::default(), loop_slot: 0, loop_id: None, ring: Vec::new(), ring_next: None, ring_probe: 0, loop_findings:[None,None],loop_finding_cursor:0,loop_output:None,loop_text_stage:0,valence_stage: 0, valence_edge_slot: 0, valence_coedge_slot: 0, valence_counts: Vec::new(), pcurve_slot: 0, tolerance_stage: 0, tolerance_edge_cursor: 0, tolerance_vertex: 0, tolerance_faces: FaceCoedgeCursor::default(), same_faces: FaceCoedgeCursor::default(), same_pair: None, same_stage: 0, same_cursor: 0, same_pass: 0, same_sort_cursor:0,same_worst:None,same_samples: Vec::new(), same_midpoints: Vec::new(), chunk: Default::default(), closed: false }
+     }
+ 
+     /// 📈 Constant-time funded work progress, including cold planning turns.
+@@ -791,8 +679,8 @@
+         matches!(self.phase, BodyValidationPhase::Complete)
+     }
+ 
+-    /// ✅️ True once every validation phase finished without recording a finding.
+-    pub fn passed(&self) -> bool { self.is_complete() && self.issues.is_empty() }
++    /// ✅️ True once every validation phase finished without recording a finding; a closed job passes nothing.
++    pub fn passed(&self) -> bool { self.is_complete() && !self.closed && self.issues.is_empty() }
+ 
+     /// 🩺️ Every finding so far. Only final once [`Self::is_complete`] answers true.
+     pub fn issue_count(&self)->usize{self.issues.len()}
+@@ -842,8 +730,8 @@
+                 BodyValidationPhase::ToleranceContainment => self.probe_tolerance(body, scope),
+                 BodyValidationPhase::MissingPcurves => self.probe_pcurve_presence(body, scope),
+                 BodyValidationPhase::SameParameter => self.probe_same_parameter(body, scope),
+-                BodyValidationPhase::ShellClosure => self.cheap(body, check_shell_closure_and_orientation, BodyValidationPhase::FaceLoopWinding),
+-                BodyValidationPhase::FaceLoopWinding => self.cheap(body, check_face_loop_winding, BodyValidationPhase::SolidOrientation),
++                BodyValidationPhase::ShellClosure => self.check_next_shell(body, scope),
++                BodyValidationPhase::FaceLoopWinding => self.check_next_winding(body, scope),
+                 BodyValidationPhase::SolidOrientation => {
+                     if self.shell_cursor >= self.shells.len() {
+                         self.emit_orientation_issues();
+@@ -890,7 +778,7 @@
+                     }
+                     self.face_cursor += 1;
+                 }
+-                BodyValidationPhase::SelfIntersection => self.cheap(body, check_self_intersection_probe, BodyValidationPhase::Complete),
++                BodyValidationPhase::SelfIntersection => self.probe_next_face_pair(body, scope),
+                 BodyValidationPhase::Complete => break,
+             }
+             spent += 1;
+@@ -900,11 +788,6 @@
+         self.progress()
+     }
+ 
+-    fn cheap(&mut self, body: &Body, check: fn(&Body, &mut ValidationFindings), next: BodyValidationPhase) {
+-        check(body, &mut self.issues);
+-        self.phase = next;
+-    }
+-
+     /// ⚖️ Emits the orientation verdicts once every shell's per-face sum is complete, in the exact
+     /// solid-then-void order the whole-body check produced.
+     fn emit_orientation_issues(&mut self) {
+@@ -946,6 +829,10 @@
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
+ //#endregion 🧪️Tests
++
++#[cfg(test)]
++#[path = "🧪️tests/🧩️chunked/🦀️.rs"]
++mod chunked_tests;
+ 
+ //#region 🧪️TestSupport
+ #[cfg(test)]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧩️chunked/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧩️chunked/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧩️chunked/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧩️chunked/🦀️.rs	2026-12-23 03:54:29
+@@ -0,0 +1,185 @@
++//! 🧩️ The unfunded path's shell, winding and self-intersection checks, one shell, face or face pair per unit, and the stepped release of the job.
++
++use super::*;
++
++/// 🧷️ Where the chunked checks stand: the arena slot, and the faces, bounds, samples and pair of the solid being probed.
++#[derive(Default)]
++pub(super) struct ChunkCursor {
++    slot: usize,
++    faces: Vec<FaceId>,
++    bounds: Vec<Option<[[f64; 3]; 2]>>,
++    samples: Vec<Option<Vec<Pnt3>>>,
++    left: usize,
++    right: usize,
++}
++semio_framework_value::artifact_retire_struct!(ChunkCursor {slot,faces,bounds,samples,left,right});
++
++/// 🐚️ Every edge of one shell must be used by exactly two coedges of opposite sense; findings follow ascending edge ids.
++fn check_shell(body: &Body, shell: u32, faces: &[FaceId], issues: &mut impl ValidationIssueSink) {
++    let mut edge_uses: std::collections::BTreeMap<EdgeId, Vec<bool>> = std::collections::BTreeMap::new();
++    for &face in faces {
++        let flipped = body.faces.get(face).is_some_and(|f| f.flipped);
++        for coedge_id in body.face_coedges(face) {
++            if let Some(co) = body.coedges.get(coedge_id) {
++                edge_uses.entry(co.edge).or_default().push(co.forward != flipped);
++            }
++        }
++    }
++    for (edge_id, uses) in edge_uses {
++        if is_point_edge(body, edge_id) {
++            continue;
++        }
++        if uses.len() != 2 {
++            issues.push_issue(ValidationIssue {
++                entity: format!("shell-{shell}-edge-{}", edge_id.raw_index()),
++                code: "shell-not-closed",
++                message: format!("edge is used {} time(s) within this shell (a closed shell needs exactly 2)", uses.len()),
++            });
++            continue;
++        }
++        if uses[0] == uses[1] {
++            issues.push_issue(ValidationIssue {
++                entity: format!("shell-{shell}-edge-{}", edge_id.raw_index()),
++                code: "orientation-inconsistent",
++                message: "both faces sharing this edge traverse it in the same direction — adjacent face orientations disagree".to_string(),
++            });
++        }
++    }
++}
++
++/// 🔄️ One face's outer loop must be counter-clockwise in its own `(u, v)` and every hole loop clockwise, independently of `flipped`, which only decides the normal.
++fn check_face_winding(body: &Body, face_id: FaceId, issues: &mut impl ValidationIssueSink) {
++    const PROBE_TOL: f64 = 1e-3;
++    let Some(face) = body.faces.get(face_id) else { return };
++    let Some(surface) = body.surfaces.get(face.surface) else { return };
++    if let Some(outer) = face.outer {
++        if let Ok(area) = mass_properties::loop_uv_signed_area(body, outer, surface, PROBE_TOL) {
++            if area < 0.0 {
++                issues.push_issue(ValidationIssue { entity: format!("face-{}", face_id.raw_index()), code: "outer-loop-winding-inverted", message: format!("outer loop's (u, v) signed area is negative ({area}) — the loop is clockwise in its own surface, so the face trims to the COMPLEMENT of its region") });
++            }
++        }
++    }
++    for &inner in &face.inners {
++        if let Ok(area) = mass_properties::loop_uv_signed_area(body, inner, surface, PROBE_TOL) {
++            if area > 0.0 {
++                issues.push_issue(ValidationIssue { entity: format!("face-{}-loop-{}", face_id.raw_index(), inner.raw_index()), code: "hole-loop-winding-inverted", message: format!("hole loop's (u, v) signed area is positive ({area}) — a hole must run counter to its outer loop") });
++            }
++        }
++    }
++}
++
++/// 🪞️ Probes one pair of faces of a solid: an exact test for planar triangles, otherwise the closest pair of boundary and interior samples of overlapping, non-adjacent faces, shared vertices exempt.
++fn check_face_pair(body: &Body, (fa, aabb_a, pa): (FaceId, Option<[[f64; 3]; 2]>, Option<&[Pnt3]>), (fb, aabb_b, pb): (FaceId, Option<[[f64; 3]; 2]>, Option<&[Pnt3]>), issues: &mut impl ValidationIssueSink) {
++    const PROBE_TOL: f64 = 1e-6;
++    if let Some((a,b))=triangular_intersection::triangle(body,fa).zip(triangular_intersection::triangle(body,fb)){
++        if triangular_intersection::triangles_intersect(a,b){
++            issues.push_issue(ValidationIssue {
++                entity:format!("face-{}-face-{}",fa.raw_index(),fb.raw_index()),
++                code:"face-self-intersection",
++                message:"planar triangular faces intersect through their interiors".into(),
++            });
++        }
++        return;
++    }
++    let (Some(aabb_a), Some(aabb_b)) = (aabb_a.map(|[min, max]| Aabb { min, max }), aabb_b.map(|[min, max]| Aabb { min, max })) else { return };
++    if !aabb_overlaps(&aabb_a, &aabb_b) || faces_share_edge(body, fa, fb) {
++        return;
++    }
++    let (Some(pa), Some(pb)) = (pa, pb) else { return };
++    let shared = shared_vertex_positions(body, fa, fb);
++    let on_shared_vertex = |point: &Pnt3| shared.iter().any(|vertex| vertex.distance(*point) < PROBE_TOL);
++    let mut best = f64::INFINITY;
++    for p in pa.iter().filter(|p| !on_shared_vertex(p)) {
++        for q in pb.iter().filter(|q| !on_shared_vertex(q)) {
++            best = best.min(p.distance(*q));
++        }
++    }
++    if best < PROBE_TOL {
++        issues.push_issue(ValidationIssue {
++            entity: format!("face-{}-face-{}", fa.raw_index(), fb.raw_index()),
++            code: "warning-possible-self-intersection",
++            message: format!("non-adjacent faces {fa} and {fb} come within {best} of each other away from any shared edge"),
++        });
++    }
++}
++
++impl BodyValidationJob {
++    pub(super) fn check_next_shell(&mut self, body: &Body, scope: Option<&ReachSet>) {
++        if self.chunk.slot >= scoped_count!(body,scope,shells) {
++            self.chunk.slot = 0;
++            self.phase = BodyValidationPhase::FaceLoopWinding;
++            return;
++        }
++        if let Some((id, shell)) = scoped_slot!(body,scope,shells,self.chunk.slot) {
++            check_shell(body, id.raw_index(), &shell.faces, &mut self.issues);
++        }
++        self.chunk.slot += 1;
++    }
++
++    pub(super) fn check_next_winding(&mut self, body: &Body, scope: Option<&ReachSet>) {
++        if self.chunk.slot >= scoped_count!(body,scope,faces) {
++            self.chunk.slot = 0;
++            self.phase = BodyValidationPhase::SolidOrientation;
++            return;
++        }
++        if let Some((id, _)) = scoped_slot!(body,scope,faces,self.chunk.slot) {
++            check_face_winding(body, id, &mut self.issues);
++        }
++        self.chunk.slot += 1;
++    }
++
++    /// 🪞️ One unit of the probe: admit a solid's faces, bound and sample one face, probe one pair, or release the solid.
++    pub(super) fn probe_next_face_pair(&mut self, body: &Body, scope: Option<&ReachSet>) {
++        let cursor = &mut self.chunk;
++        if cursor.faces.is_empty() {
++            if cursor.slot >= scoped_count!(body,scope,solids) {
++                self.phase = BodyValidationPhase::Complete;
++                return;
++            }
++            if let Some((id, _)) = scoped_slot!(body,scope,solids,cursor.slot) {
++                cursor.faces = body.solid_faces(id);
++            }
++            if cursor.faces.is_empty() {
++                cursor.slot += 1;
++            } else {
++                cursor.left = 0;
++                cursor.right = 1;
++            }
++        } else if let Some(&face) = cursor.faces.get(cursor.samples.len()) {
++            cursor.bounds.push(face_aabb(body, face).ok().map(|bounds| [bounds.min, bounds.max]));
++            cursor.samples.push(mass_properties::face_sample_points(body, face).ok());
++        } else if cursor.right < cursor.faces.len() {
++            let (i, j) = (cursor.left, cursor.right);
++            check_face_pair(body, (cursor.faces[i], cursor.bounds[i], cursor.samples[i].as_deref()), (cursor.faces[j], cursor.bounds[j], cursor.samples[j].as_deref()), &mut self.issues);
++            cursor.right += 1;
++            if cursor.right == cursor.faces.len() {
++                cursor.left += 1;
++                cursor.right = cursor.left + 1;
++            }
++        } else {
++            cursor.faces = Vec::new();
++            cursor.bounds = Vec::new();
++            cursor.samples = Vec::new();
++            cursor.slot += 1;
++        }
++    }
++
++    /// 🧹️ Ends the job and releases one owned buffer per call; `true` once nothing is held. A closed job performs no work and passes nothing.
++    pub fn close(&mut self) -> bool {
++        self.closed = true;
++        self.phase = BodyValidationPhase::Complete;
++        if !self.issues.close() || self.shells.pop().is_some() || self.chunk.samples.pop().is_some() || self.loop_output.take().is_some() {
++            return false;
++        }
++        macro_rules! release {
++            ($($buffer:expr),+) => {$(
++                if $buffer.capacity() != 0 {
++                    $buffer = Vec::new();
++                    return false;
++                }
++            )+};
++        }
++        release!(self.shells, self.chunk.samples, self.chunk.faces, self.chunk.bounds, self.edges, self.faces, self.ring, self.valence_counts, self.same_samples, self.same_midpoints, self.closure.uses, self.winding.face_areas);
++        true
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧩️chunked/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧩️chunked/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧩️chunked/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧩️chunked/🟦️.ts	2026-12-23 03:54:29
+@@ -0,0 +1,55 @@
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { Box3, BoxGeometry, Vector3 } from "three";
++
++const fixture = JSON.parse(readFileSync(join(import.meta.dir, "../🧫️fixtures/🧩️chunked/🔣️.json"), "utf8"));
++
++const sides = () => {
++  const geometry = new BoxGeometry(1, 1, 1);
++  const position = geometry.getAttribute("position");
++  const index = geometry.getIndex()!;
++  return geometry.groups.map((group) => Array.from({ length: group.count }, (_, i) => new Vector3().fromBufferAttribute(position, index.getX(group.start + i))));
++};
++
++const uses = (faces: { points: Vector3[]; flipped: boolean }[]) => {
++  const table = new Map<string, number[]>();
++  for (const { points, flipped } of faces) {
++    const boundary = new Map<string, [string, string]>();
++    for (let i = 0; i < points.length; i += 3) {
++      for (let j = 0; j < 3; j++) {
++        const a = points[i + j].toArray().join(), b = points[i + ((j + 1) % 3)].toArray().join();
++        if (boundary.has(`${b}|${a}`)) boundary.delete(`${b}|${a}`);
++        else boundary.set(`${a}|${b}`, [a, b]);
++      }
++    }
++    for (const [a, b] of boundary.values()) {
++      const key = [a, b].sort().join("|");
++      table.set(key, [...(table.get(key) ?? []), (a < b) !== flipped ? 1 : -1]);
++    }
++  }
++  return [...table.values()];
++};
++
++test("chunked validation defects agree with independent box topology", () => {
++  const box = sides().map((points) => ({ points, flipped: false }));
++  expect(box.length).toBe(fixture.boxFaces);
++  expect(uses(box).every((use) => use.length === 2 && use[0] !== use[1])).toBe(true);
++  expect(uses(box.slice(0, -1)).filter((use) => use.length !== 2).length).toBe(fixture.expected.shellNotClosed);
++  const flipped = box.map((face, i) => ({ ...face, flipped: i === 0 }));
++  expect(uses(flipped).filter((use) => use.length === 2 && use[0] === use[1]).length).toBe(fixture.expected.orientationInconsistent);
++  const bounds = box.map((face) => new Box3().setFromPoints(face.points));
++  expect(bounds.flatMap((a) => bounds.filter((b) => a.equals(b))).length).toBe(fixture.expected.coincidentFacePairs);
++});
++
++test("chunked validation unit extents follow the fixture's body", () => {
++  const counts: Record<string, number> = {};
++  for (let solid = 0; solid < fixture.boxes; solid++) {
++    const faces = fixture.boxFaces - (solid === fixture.openSolid ? 1 : 0);
++    counts[faces] = (counts[faces] ?? 0) + 1;
++  }
++  counts[2 * fixture.boxFaces] = 1;
++  expect(counts).toEqual(fixture.expected.solidFaceCounts);
++  expect(fixture.boxes + 1).toBe(fixture.expected.shells);
++  expect(fixture.boxes * fixture.boxFaces).toBe(fixture.expected.faces);
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧩️chunked/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧩️chunked/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧩️chunked/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧩️chunked/🦀️.rs	2026-12-23 03:54:29
+@@ -0,0 +1,164 @@
++//! 🧩️ The chunked checks report what the former whole-body checks reported, on a large body, under any budget, and release it step by step.
++
++use super::*;
++use semio_framework_3d_brep_construction::{euler::{add_shell, add_solid}, primitives::make_box};
++use semio_framework_3d_brep_representation::topology::history::OpRecorder;
++
++const CODES: [&str; 6] = ["shell-not-closed", "orientation-inconsistent", "outer-loop-winding-inverted", "hole-loop-winding-inverted", "face-self-intersection", "warning-possible-self-intersection"];
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/🧩️chunked/🔣️.json")).unwrap()
++}
++
++/// 🧱️ Many boxes, one of them open, one with a flipped face, and one solid whose shell holds two coincident boxes.
++fn large_body(law: &serde_json::Value) -> Body {
++    let mut body = Body::new();
++    let mut rec = OpRecorder::new();
++    let count = |key: &str| law[key].as_u64().unwrap() as usize;
++    let solids: Vec<_> = (0..count("boxes")).map(|_| make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap()).collect();
++    let open = body.solids.get(solids[count("openSolid")]).unwrap().outer;
++    body.shells.get_mut(open).unwrap().faces.pop();
++    let flipped = body.solid_faces(solids[count("flippedSolid")])[0];
++    let face = body.faces.get_mut(flipped).unwrap();
++    face.flipped = !face.flipped;
++    let mut doubled = body.solid_faces(solids[0]);
++    doubled.extend(body.solid_faces(solids[1]));
++    let shell = add_shell(&mut body, doubled, &mut rec);
++    add_solid(&mut body, shell, vec![], &mut rec);
++    body
++}
++
++/// 🏛️ The former whole-body passes, kept as the reference.
++fn whole_body_reference(body: &Body) -> Vec<ValidationIssue> {
++    let mut issues = Vec::new();
++    for (shell_id, shell) in body.shells.iter() {
++        let mut edge_uses: std::collections::HashMap<EdgeId, Vec<bool>> = std::collections::HashMap::new();
++        for &face in &shell.faces {
++            let flipped = body.faces.get(face).is_some_and(|f| f.flipped);
++            for coedge_id in body.face_coedges(face) {
++                if let Some(co) = body.coedges.get(coedge_id) {
++                    edge_uses.entry(co.edge).or_default().push(co.forward != flipped);
++                }
++            }
++        }
++        let mut edge_uses: Vec<_> = edge_uses.into_iter().collect();
++        edge_uses.sort_by_key(|(edge, _)| *edge);
++        for (edge_id, uses) in edge_uses {
++            if is_point_edge(body, edge_id) {
++                continue;
++            }
++            let entity = format!("shell-{}-edge-{}", shell_id.raw_index(), edge_id.raw_index());
++            if uses.len() != 2 {
++                issues.push(ValidationIssue { entity, code: "shell-not-closed", message: format!("edge is used {} time(s) within this shell (a closed shell needs exactly 2)", uses.len()) });
++            } else if uses[0] == uses[1] {
++                issues.push(ValidationIssue { entity, code: "orientation-inconsistent", message: "both faces sharing this edge traverse it in the same direction — adjacent face orientations disagree".to_string() });
++            }
++        }
++    }
++    for (face_id, face) in body.faces.iter() {
++        let Some(surface) = body.surfaces.get(face.surface) else { continue };
++        if let Some(outer) = face.outer {
++            if let Ok(area) = mass_properties::loop_uv_signed_area(body, outer, surface, 1e-3) {
++                if area < 0.0 {
++                    issues.push(ValidationIssue { entity: format!("face-{}", face_id.raw_index()), code: "outer-loop-winding-inverted", message: format!("outer loop's (u, v) signed area is negative ({area}) — the loop is clockwise in its own surface, so the face trims to the COMPLEMENT of its region") });
++                }
++            }
++        }
++        for &inner in &face.inners {
++            if let Ok(area) = mass_properties::loop_uv_signed_area(body, inner, surface, 1e-3) {
++                if area > 0.0 {
++                    issues.push(ValidationIssue { entity: format!("face-{}-loop-{}", face_id.raw_index(), inner.raw_index()), code: "hole-loop-winding-inverted", message: format!("hole loop's (u, v) signed area is positive ({area}) — a hole must run counter to its outer loop") });
++                }
++            }
++        }
++    }
++    for (solid_id, _) in body.solids.iter() {
++        let faces = body.solid_faces(solid_id);
++        for i in 0..faces.len() {
++            for j in (i + 1)..faces.len() {
++                let (fa, fb) = (faces[i], faces[j]);
++                let entity = format!("face-{}-face-{}", fa.raw_index(), fb.raw_index());
++                if let Some((a, b)) = triangular_intersection::triangle(body, fa).zip(triangular_intersection::triangle(body, fb)) {
++                    if triangular_intersection::triangles_intersect(a, b) {
++                        issues.push(ValidationIssue { entity, code: "face-self-intersection", message: "planar triangular faces intersect through their interiors".into() });
++                    }
++                    continue;
++                }
++                let (Ok(aabb_a), Ok(aabb_b)) = (face_aabb(body, fa), face_aabb(body, fb)) else { continue };
++                if !aabb_overlaps(&aabb_a, &aabb_b) || faces_share_edge(body, fa, fb) {
++                    continue;
++                }
++                let (Ok(pa), Ok(pb)) = (mass_properties::face_sample_points(body, fa), mass_properties::face_sample_points(body, fb)) else { continue };
++                let shared = shared_vertex_positions(body, fa, fb);
++                let on_shared_vertex = |point: &Pnt3| shared.iter().any(|vertex| vertex.distance(*point) < 1e-6);
++                let mut best = f64::INFINITY;
++                for p in pa.iter().filter(|p| !on_shared_vertex(p)) {
++                    for q in pb.iter().filter(|q| !on_shared_vertex(q)) {
++                        best = best.min(p.distance(*q));
++                    }
++                }
++                if best < 1e-6 {
++                    issues.push(ValidationIssue { entity, code: "warning-possible-self-intersection", message: format!("non-adjacent faces {fa} and {fb} come within {best} of each other away from any shared edge") });
++                }
++            }
++        }
++    }
++    issues
++}
++
++#[test]
++fn chunked_checks_report_what_the_whole_body_passes_reported_one_entity_per_unit() {
++    let law = fixture();
++    let body = large_body(&law);
++    let mut job = BodyValidationJob::new(&body);
++    let mut units = std::collections::HashMap::new();
++    while !job.is_complete() {
++        let before = job.progress();
++        let after = job.step(&body, 1);
++        assert_eq!(after.units_done, before.units_done + 1);
++        assert!(after.units_done <= after.units_total);
++        *units.entry(before.phase.tag()).or_insert(0usize) += 1;
++    }
++    let expected = &law["expected"];
++    let number = |key: &str| expected[key].as_u64().unwrap() as usize;
++    assert_eq!(units["shellClosure"], number("shells") + 1);
++    assert_eq!(units["faceLoopWinding"], number("faces") + 1);
++    let probe: usize = expected["solidFaceCounts"].as_object().unwrap().iter().map(|(faces, solids)| {
++        let faces: usize = faces.parse().unwrap();
++        solids.as_u64().unwrap() as usize * (faces + faces * (faces - 1) / 2 + 2)
++    }).sum();
++    assert_eq!(units["selfIntersection"], probe);
++    let issues = job.into_issues();
++    let chunked: Vec<_> = issues.iter().filter(|issue| CODES.contains(&issue.code)).cloned().collect();
++    assert_eq!(chunked, whole_body_reference(&body));
++    let count = |code: &str| issues.iter().filter(|issue| issue.code == code).count();
++    assert_eq!(count("shell-not-closed"), number("shellNotClosed"));
++    assert_eq!(count("orientation-inconsistent"), number("orientationInconsistent"));
++    assert!(count("warning-possible-self-intersection") >= number("coincidentFacePairs"));
++    assert_eq!(issues, validate_body(&body));
++}
++
++#[test]
++fn a_cancelled_job_closes_in_steps_and_does_no_further_work() {
++    let law = fixture();
++    let body = large_body(&law);
++    let mut total = BodyValidationJob::new(&body);
++    total.step(&body, usize::MAX);
++    let total = total.progress().units_done;
++    for part in [total / 4, total / 2, total - 2] {
++        let mut job = BodyValidationJob::new(&body);
++        job.step(&body, part);
++        assert!(!job.is_complete());
++        let mut calls = 0;
++        while !job.close() {
++            calls += 1;
++            assert!(calls <= total, "close does not end");
++        }
++        assert!(calls > 1, "one call released every buffer");
++        assert!(job.close());
++        assert_eq!(job.issue_count(), 0);
++        assert!(!job.passed());
++        let closed = job.progress();
++        assert_eq!(job.step(&body, usize::MAX), closed);
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧫️fixtures/🧩️chunked/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧫️fixtures/🧩️chunked/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧫️fixtures/🧩️chunked/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🧫️fixtures/🧩️chunked/🔣️.json	2026-12-23 03:54:29
+@@ -0,0 +1,15 @@
++{
++  "version": 1,
++  "boxes": 40,
++  "boxFaces": 6,
++  "openSolid": 7,
++  "flippedSolid": 11,
++  "expected": {
++    "shellNotClosed": 4,
++    "orientationInconsistent": 4,
++    "coincidentFacePairs": 6,
++    "shells": 41,
++    "faces": 240,
++    "solidFaceCounts": { "5": 1, "6": 39, "12": 1 }
++  }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧾️findings/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧾️findings/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧾️findings/🦀️.rs	2026-12-23 03:52:51
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧾️findings/🦀️.rs	2026-12-23 03:54:29
+@@ -72,6 +72,14 @@
+         }
+     }
+ 
++    /// 🧹️ Releases one page or the first finding per call; `true` once nothing is held.
++    pub(super) fn close(&mut self)->bool{
++        self.tail_len=0;
++        if self.pages.pop().is_some(){return false;}
++        if self.pages.capacity()!=0{self.pages=Vec::new();return false;}
++        self.first.take().is_none()
++    }
++
+     #[cfg(test)]
+     pub(super) fn iter(&self)->impl Iterator<Item=&ValidationIssue>{
+         self.first.iter().chain(self.pages.iter().flatten())

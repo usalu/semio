@@ -1,0 +1,13 @@
+[
+  {"name":"cold exact","mode":"cold","outcome":"staged"},
+  {"name":"missing independent authority","mode":"missing-authority","outcome":"refused"},
+  {"name":"different binary","mode":"wrong-binary","outcome":"refused"},
+  {"name":"different owner","mode":"wrong-owner","outcome":"refused"},
+  {"name":"missing owner","mode":"missing-owner","outcome":"refused"},
+  {"name":"malformed owner","mode":"malformed-owner","outcome":"refused"},
+  {"name":"no owner evidence","mode":"missing-policy","outcome":"refused"},
+  {"name":"different native source","mode":"wrong-native-source","outcome":"refused"},
+  {"name":"failed self-check","mode":"failed-check","outcome":"refused"},
+  {"name":"binary changed during self-check","mode":"mutating-selfcheck","outcome":"refused"},
+  {"name":"gate write failure","mode":"failed-gate-write","outcome":"refused"}
+]

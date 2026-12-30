@@ -1,0 +1,703 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️keyboard-connection/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️keyboard-connection/🟦️.tsx
+@@ -1,39 +1,82 @@
+-/** 🔌️ Explicit keyboard-accessible Flow port selection. */
++/** 🔌️ Keyboard-accessible wiring of a Flow graph: choose an output, choose among the inputs that can take it, confirm; every wire can be removed again. */
+ import * as React from "../../⚛️react-port/🟦️.ts";
+ import type { NodeGraphScene } from "@semio-tech/framework";
+ import { portHandleId, portValueTypes, portValueTypesCompatible } from "../🧰️graph-core/🟦️.ts";
+ 
+-type Labels = { readonly open: string; readonly sourceNode: string; readonly sourcePort: string; readonly targetNode: string; readonly targetPort: string; readonly choose: string; readonly connect: string; readonly cancel: string };
+-type Props = { readonly nodes: NonNullable<NodeGraphScene["nodes"]>; readonly labels: Labels; readonly dispatch: (args: { operations: readonly Record<string, string>[] }) => void };
++type Labels = { readonly open: string; readonly sourceNode: string; readonly sourcePort: string; readonly targetNode: string; readonly targetPort: string; readonly choose: string; readonly connect: string; readonly cancel: string; readonly input: string; readonly output: string; readonly connections: string; readonly disconnect: string; readonly connected: string; readonly disconnected: string; readonly cancelled: string };
++type Nodes = NonNullable<NodeGraphScene["nodes"]>;
++type Edges = NonNullable<NodeGraphScene["edges"]>;
++type Port = Nodes[number]["inputs"][number];
++type Wire = Pick<Edges[number], "sourceNodeId" | "sourcePortId" | "targetNodeId" | "targetPortId">;
++type Props = { readonly nodes: Nodes; readonly edges: Edges; readonly labels: Labels; readonly dispatch: (args: { operations: readonly Record<string, string>[] }) => void };
+ 
+-export function FlowKeyboardConnection({ nodes, labels, dispatch }: Props) {
++/** 🫙️ The option value of a port whose handle id is empty (Preview, Export, Action inputs); no handle id holds an `@`. */
++const UNNAMED_PORT = "@";
++const portOption = (port: Port): string => portHandleId(port) || UNNAMED_PORT;
++const sameWire = (left: Wire, right: Wire): boolean => left.sourceNodeId === right.sourceNodeId && left.sourcePortId === right.sourcePortId && left.targetNodeId === right.targetNodeId && left.targetPortId === right.targetPortId;
++
++/** 🎯️ The inputs an output can be wired to: type-compatible, not already fed by it, and on no node that would close a cycle. */
++export function connectionTargets(nodes: Nodes, edges: Edges, sourceNodeId: string, sourcePortId: string | null): Nodes {
++  const source = nodes.find(node => node.id === sourceNodeId);
++  const output = sourcePortId === null ? undefined : source?.outputs.find(port => portHandleId(port) === sourcePortId);
++  const upstream = new Set(source ? [source.id] : []);
++  for (const id of upstream) for (const edge of edges) if (edge.targetNodeId === id) upstream.add(edge.sourceNodeId);
++  return nodes.flatMap(node => {
++    if (upstream.has(node.id)) return [];
++    const inputs = node.inputs.filter(input => !output || (portValueTypesCompatible(portValueTypes(output), portValueTypes(input))
++      && !edges.some(edge => sameWire(edge, { sourceNodeId, sourcePortId: portHandleId(output), targetNodeId: node.id, targetPortId: portHandleId(input) }))));
++    return inputs.length ? [{ ...node, inputs }] : [];
++  });
++}
++
++export function FlowKeyboardConnection({ nodes, edges, labels, dispatch }: Props) {
+   const [open, setOpen] = React.useState(false);
+   const [sourceId, setSourceId] = React.useState("");
+-  const [sourcePortId, setSourcePortId] = React.useState("");
++  const [sourceOption, setSourceOption] = React.useState("");
+   const [targetId, setTargetId] = React.useState("");
+-  const [targetPortId, setTargetPortId] = React.useState("");
++  const [targetOption, setTargetOption] = React.useState("");
++  const [status, setStatus] = React.useState("");
++  const pending = React.useRef<{ readonly wire: Wire; readonly present: boolean; readonly text: string } | null>(null);
+   const opener = React.useRef<HTMLButtonElement>(null);
++  const first = React.useRef<HTMLSelectElement>(null);
+   const source = nodes.find(node => node.id === sourceId);
+-  const target = nodes.find(node => node.id === targetId);
+-  const sourcePort = source?.outputs.find(port => portHandleId(port) === sourcePortId);
+-  const targetPort = target?.inputs.find(port => portHandleId(port) === targetPortId);
++  const sourcePort = source?.outputs.find(port => portOption(port) === sourceOption);
++  const targets = connectionTargets(nodes, edges, sourceId, sourcePort ? portHandleId(sourcePort) : null);
++  const target = targets.find(node => node.id === targetId);
++  const targetPort = target?.inputs.find(port => portOption(port) === targetOption);
+   React.useEffect(() => {
+     if (sourceId && !source) setSourceId("");
+-    if (sourcePortId && !sourcePort) setSourcePortId("");
++    if (sourceOption && !sourcePort) setSourceOption("");
+     if (targetId && !target) setTargetId("");
+-    if (targetPortId && !targetPort) setTargetPortId("");
+-  }, [sourceId, source, sourcePortId, sourcePort, targetId, target, targetPortId, targetPort]);
+-  const valid = !!sourceId && !!targetId && !!sourcePortId && !!targetPortId && !!sourcePort && !!targetPort && portValueTypesCompatible(portValueTypes(sourcePort), portValueTypes(targetPort));
+-  const close = () => { setOpen(false); setSourceId(""); setSourcePortId(""); setTargetId(""); setTargetPortId(""); opener.current?.focus(); };
+-  return <div className="absolute left-2 top-2 z-20 rounded bg-background p-2 text-foreground" onKeyDown={event => { event.stopPropagation(); if (open && event.key === "Escape") { event.preventDefault(); close(); } }}>
+-    <button type="button" data-testid="flow-connect-open" aria-expanded={open} ref={opener} onClick={() => setOpen(true)}>{labels.open}</button>
+-    {open && <form className="flex flex-col gap-2" onSubmit={event => { event.preventDefault(); if (!valid) return; dispatch({ operations: [{ operation: "connect", sourceNodeId: sourceId, sourcePortId, targetNodeId: targetId, targetPortId }] }); close(); }}>
+-      <label>{labels.sourceNode}<select autoFocus data-testid="flow-connect-source-node" value={sourceId} onChange={event => { setSourceId(event.target.value); setSourcePortId(""); }}><option value="">{labels.choose}</option>{nodes.filter(node => node.outputs.length).map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}</select></label>
+-      <label>{labels.sourcePort}<select data-testid="flow-connect-source-port" value={sourcePortId} onChange={event => setSourcePortId(event.target.value)}><option value="">{labels.choose}</option>{source?.outputs.map(port => <option key={port.id} value={portHandleId(port)}>{port.label || portHandleId(port)}</option>)}</select></label>
+-      <label>{labels.targetNode}<select data-testid="flow-connect-target-node" value={targetId} onChange={event => { setTargetId(event.target.value); setTargetPortId(""); }}><option value="">{labels.choose}</option>{nodes.filter(node => node.inputs.length).map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}</select></label>
+-      <label>{labels.targetPort}<select data-testid="flow-connect-target-port" value={targetPortId} onChange={event => setTargetPortId(event.target.value)}><option value="">{labels.choose}</option>{target?.inputs.map(port => <option key={port.id} value={portHandleId(port)}>{port.label || portHandleId(port)}</option>)}</select></label>
+-      <button type="submit" data-testid="flow-connect-submit" disabled={!valid}>{labels.connect}</button>
+-      <button type="button" data-testid="flow-connect-cancel" onClick={close}>{labels.cancel}</button>
++    if (targetOption && !targetPort) setTargetOption("");
++  }, [sourceId, source, sourceOption, sourcePort, targetId, target, targetOption, targetPort]);
++  React.useEffect(() => {
++    const expected = pending.current;
++    if (!expected || edges.some(edge => sameWire(edge, expected.wire)) !== expected.present) return;
++    pending.current = null;
++    setStatus(expected.text);
++  }, [edges]);
++  const portName = (port: Port, fallback: string): string => port.label || portHandleId(port) || fallback;
++  const endName = (nodeId: string, portId: string, side: "inputs" | "outputs"): string => {
++    const node = nodes.find(entry => entry.id === nodeId);
++    const port = node?.[side].find(entry => portHandleId(entry) === portId);
++    return `${node?.label || nodeId} · ${port ? portName(port, side === "inputs" ? labels.input : labels.output) : portId}`;
++  };
++  const wireName = (wire: Wire): string => `${endName(wire.sourceNodeId, wire.sourcePortId, "outputs")} → ${endName(wire.targetNodeId, wire.targetPortId, "inputs")}`;
++  const expect = (wire: Wire, present: boolean, text: string) => { setStatus(""); pending.current = { wire, present, text: text.replace("{{name}}", wireName(wire)) }; };
++  const close = () => { setOpen(false); setSourceId(""); setSourceOption(""); setTargetId(""); setTargetOption(""); opener.current?.focus(); };
++  const cancel = () => { pending.current = null; setStatus(labels.cancelled); close(); };
++  return <div className="absolute left-2 top-2 z-20 rounded bg-background p-2 text-foreground" onKeyDown={event => { event.stopPropagation(); if (open && event.key === "Escape") { event.preventDefault(); cancel(); } }}>
++    <button type="button" data-testid="flow-connect-open" aria-expanded={open} ref={opener} onClick={() => { setStatus(""); setOpen(true); }}>{labels.open}</button>
++    {open && <form className="flex flex-col gap-2" onSubmit={event => { event.preventDefault(); if (!sourcePort || !target || !targetPort) return; const wire = { sourceNodeId: sourceId, sourcePortId: portHandleId(sourcePort), targetNodeId: target.id, targetPortId: portHandleId(targetPort) }; expect(wire, true, labels.connected); dispatch({ operations: [{ operation: "connect", ...wire }] }); close(); }}>
++      <label>{labels.sourceNode}<select autoFocus ref={first} data-testid="flow-connect-source-node" value={sourceId} onChange={event => { setSourceId(event.target.value); setSourceOption(""); }}><option value="">{labels.choose}</option>{nodes.filter(node => node.outputs.length).map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}</select></label>
++      <label>{labels.sourcePort}<select data-testid="flow-connect-source-port" value={sourceOption} onChange={event => setSourceOption(event.target.value)}><option value="">{labels.choose}</option>{source?.outputs.map(port => <option key={port.id} value={portOption(port)}>{portName(port, labels.output)}</option>)}</select></label>
++      <label>{labels.targetNode}<select data-testid="flow-connect-target-node" value={targetId} onChange={event => { setTargetId(event.target.value); setTargetOption(""); }}><option value="">{labels.choose}</option>{targets.map(node => <option key={node.id} value={node.id}>{node.label || node.id}</option>)}</select></label>
++      <label>{labels.targetPort}<select data-testid="flow-connect-target-port" value={targetOption} onChange={event => setTargetOption(event.target.value)}><option value="">{labels.choose}</option>{target?.inputs.map(port => <option key={port.id} value={portOption(port)}>{portName(port, labels.input)}</option>)}</select></label>
++      <button type="submit" data-testid="flow-connect-submit" disabled={!sourcePort || !targetPort}>{labels.connect}</button>
++      <button type="button" data-testid="flow-connect-cancel" onClick={cancel}>{labels.cancel}</button>
++      {edges.length > 0 && <ul aria-label={labels.connections} className="max-h-48 overflow-auto">{edges.map(edge => <li key={edge.id}><button type="button" data-testid="flow-connect-disconnect" onClick={() => { expect(edge, false, labels.disconnected); dispatch({ operations: [{ operation: "disconnect", synapseId: edge.id }] }); first.current?.focus(); }}>{labels.disconnect.replace("{{name}}", wireName(edge))}</button></li>)}</ul>}
+     </form>}
++    <div className="sr-only" role="status" aria-live="polite" data-testid="flow-connect-status">{status}</div>
+   </div>;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️keyboard-connection/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️keyboard-connection/🧪️tests/🔣️.json
+@@ -1 +1,159 @@
+-{"nodes":[{"id":"a","label":"Source","outputs":[{"id":"a@out","label":"Output","valueType":"number"}],"inputs":[]},{"id":"b","label":"Target","outputs":[],"inputs":[{"id":"b@in","label":"Input","valueType":"number"},{"id":"b@text","label":"Text","valueType":"text"}]}],"expected":{"operation":"connect","sourceNodeId":"a","sourcePortId":"out","targetNodeId":"b","targetPortId":"in"}}
++{
++ "nodes": [
++  {
++   "id": "a",
++   "label": "Source",
++   "outputs": [
++    {
++     "id": "a@out",
++     "label": "Output",
++     "valueType": "number"
++    }
++   ],
++   "inputs": []
++  },
++  {
++   "id": "b",
++   "label": "Target",
++   "outputs": [],
++   "inputs": [
++    {
++     "id": "b@in",
++     "label": "Input",
++     "valueType": "number"
++    },
++    {
++     "id": "b@text",
++     "label": "Text",
++     "valueType": "text"
++    }
++   ]
++  }
++ ],
++ "expected": {
++  "operation": "connect",
++  "sourceNodeId": "a",
++  "sourcePortId": "out",
++  "targetNodeId": "b",
++  "targetPortId": "in"
++ },
++ "sinks": {
++  "nodes": [
++   {
++    "id": "up",
++    "label": "Upstream",
++    "outputs": [
++     {
++      "id": "up@out",
++      "label": "Value",
++      "valueType": "number"
++     }
++    ],
++    "inputs": [
++     {
++      "id": "up@in",
++      "label": "In",
++      "valueType": "number"
++     }
++    ]
++   },
++   {
++    "id": "a",
++    "label": "Source",
++    "outputs": [
++     {
++      "id": "a@out",
++      "label": "Output",
++      "valueType": "number"
++     }
++    ],
++    "inputs": [
++     {
++      "id": "a@in",
++      "label": "In",
++      "valueType": "number"
++     }
++    ]
++   },
++   {
++    "id": "preview",
++    "label": "Preview",
++    "outputs": [],
++    "inputs": [
++     {
++      "id": "preview@",
++      "label": ""
++     }
++    ]
++   },
++   {
++    "id": "export",
++    "label": "SVG",
++    "outputs": [],
++    "inputs": [
++     {
++      "id": "export@",
++      "label": ""
++     }
++    ]
++   }
++  ],
++  "edges": [
++   {
++    "id": "s1",
++    "sourceNodeId": "up",
++    "sourcePortId": "out",
++    "targetNodeId": "a",
++    "targetPortId": "in"
++   }
++  ],
++  "targets": [
++   [
++    "preview",
++    [
++     ""
++    ]
++   ],
++   [
++    "export",
++    [
++     ""
++    ]
++   ]
++  ],
++  "connect": {
++   "operation": "connect",
++   "sourceNodeId": "a",
++   "sourcePortId": "out",
++   "targetNodeId": "preview",
++   "targetPortId": ""
++  },
++  "wire": {
++   "id": "s2",
++   "sourceNodeId": "a",
++   "sourcePortId": "out",
++   "targetNodeId": "preview",
++   "targetPortId": ""
++  },
++  "disconnect": {
++   "operation": "disconnect",
++   "synapseId": "s2"
++  },
++  "texts": {
++   "en": {
++    "input": "input",
++    "connected": "Connected Source · Output → Preview · input",
++    "disconnect": "Disconnect Source · Output → Preview · input",
++    "disconnected": "Disconnected Source · Output → Preview · input",
++    "cancelled": "Connection cancelled"
++   },
++   "de": {
++    "input": "Eingang",
++    "connected": "Source · Output → Preview · Eingang verbunden",
++    "disconnect": "Source · Output → Preview · Eingang trennen",
++    "disconnected": "Source · Output → Preview · Eingang getrennt",
++    "cancelled": "Verbinden abgebrochen"
++   }
++  }
++ }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️keyboard-connection/🧪️tests/🟦️.test.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️keyboard-connection/🧪️tests/🟦️.test.tsx
+@@ -2,10 +2,13 @@
+ import * as React from "react";
+ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+ import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } from "@semio-tech/ui-react";
++import type { NodeGraphScene } from "@semio-tech/framework";
+ import { renderToStaticMarkup } from "react-dom/server";
++import { alg, Graph } from "graphlib";
+ import { afterEach, expect, it, vi } from "vitest";
+ import fixture from "./🔣️.json";
+ import { NodeGraphHost } from "../../🟦️.tsx";
++import { connectionTargets } from "../🟦️.tsx";
+ 
+ vi.mock("@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader", async importOriginal => ({
+   ...await importOriginal<typeof import("@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader")>(),
+@@ -18,9 +21,9 @@
+ });
+ const nodes = fixture.nodes.map((node, index) => ({ ...node, instanceId: node.id, x: index * 200, y: 0, width: 120, height: 80 }));
+ 
+-function graphHost(editable: boolean, engine: string, sceneNodes = nodes, onAction: React.ComponentProps<typeof NodeGraphHost>["onAction"] = () => {}) {
++function graphHost(editable: boolean, engine: string, sceneNodes: NonNullable<NodeGraphScene["nodes"]> = nodes, onAction: React.ComponentProps<typeof NodeGraphHost>["onAction"] = () => {}, edges: typeof fixture.sinks.edges = []) {
+   return <NodeGraphHost node={{ type: "componentScene", surfaceId: "test.graph", controllerId: "test", componentKind: "node-graph",
+-    nodeGraph: { nodes: sceneNodes, edges: [], editable, capabilitiesJson: JSON.stringify({ engine }), viewport: { x: 0, y: 0, zoom: 1 } },
++    nodeGraph: { nodes: sceneNodes, edges, editable, capabilitiesJson: JSON.stringify({ engine }), viewport: { x: 0, y: 0, zoom: 1 } },
+   }} onAction={onAction} />;
+ }
+ 
+@@ -50,7 +53,7 @@
+   fireEvent.change(screen.getByTestId("flow-connect-source-node"), { target: { value: "a" } });
+   fireEvent.change(screen.getByTestId("flow-connect-source-port"), { target: { value: "out" } });
+   fireEvent.change(screen.getByTestId("flow-connect-target-node"), { target: { value: "b" } });
+-  fireEvent.change(screen.getByTestId("flow-connect-target-port"), { target: { value: "text" } });
++  expect(Array.from((screen.getByTestId("flow-connect-target-port") as HTMLSelectElement).options, option => option.value)).toEqual(["", "in"]);
+   expect((screen.getByTestId("flow-connect-submit") as HTMLButtonElement).disabled).toBe(true);
+   fireEvent.change(screen.getByTestId("flow-connect-target-port"), { target: { value: "in" } });
+   rerender(graphHost(true, "flow", nodes.slice(0, 1), dispatch));
+@@ -67,3 +70,51 @@
+   expect(screen.queryByTestId("flow-connect-cancel")).toBeNull();
+   expect(document.activeElement).toBe(open);
+ });
++
++const sinks = fixture.sinks.nodes.map((node, index) => ({ ...node, instanceId: node.id, x: index * 200, y: 0, width: 120, height: 80 }));
++
++it("offers only inputs that keep the graph acyclic, as graphlib confirms", () => {
++  const targets = connectionTargets(sinks, fixture.sinks.edges, "a", "out");
++  expect(targets.map(node => [node.id, node.inputs.map(port => port.id.split("@")[1])])).toEqual(fixture.sinks.targets);
++  const acyclic = sinks.filter(node => node.inputs.length && node.id !== "a").filter(node => {
++    const graph = new Graph();
++    for (const edge of fixture.sinks.edges) graph.setEdge(edge.sourceNodeId, edge.targetNodeId);
++    graph.setEdge("a", node.id);
++    return alg.isAcyclic(graph);
++  });
++  expect(targets.map(node => node.id)).toEqual(acyclic.map(node => node.id));
++});
++
++it.each(["en", "de"] as const)("wires and unwires an unnamed Preview input by keyboard, announced in %s", locale => {
++  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
++  const instance = createShellI18nInstance(locale);
++  const texts = fixture.sinks.texts[locale];
++  const dispatch = vi.fn();
++  const host = (edges: typeof fixture.sinks.edges) => <UiI18nProvider instance={instance}>{graphHost(true, "flow", sinks, dispatch, edges)}</UiI18nProvider>;
++  const status = () => screen.getByTestId("flow-connect-status").textContent;
++  try {
++    const { rerender } = render(host(fixture.sinks.edges));
++    fireEvent.click(screen.getByTestId("flow-connect-open"));
++    fireEvent.change(screen.getByTestId("flow-connect-source-node"), { target: { value: "a" } });
++    fireEvent.change(screen.getByTestId("flow-connect-source-port"), { target: { value: "out" } });
++    fireEvent.change(screen.getByTestId("flow-connect-target-node"), { target: { value: "preview" } });
++    expect(screen.getByRole("option", { name: texts.input })).toBeTruthy();
++    fireEvent.change(screen.getByTestId("flow-connect-target-port"), { target: { value: "@" } });
++    fireEvent.click(screen.getByTestId("flow-connect-submit"));
++    expect(dispatch).toHaveBeenLastCalledWith({ controllerId: "test", action: "nodeGraphEdit", args: { surfaceId: "test.graph", operations: [fixture.sinks.connect] } });
++    expect(status()).toBe("");
++    const wired = [...fixture.sinks.edges, fixture.sinks.wire];
++    rerender(host(wired));
++    expect(status()).toBe(texts.connected);
++    fireEvent.click(screen.getByTestId("flow-connect-open"));
++    fireEvent.click(screen.getByRole("button", { name: texts.disconnect }));
++    expect(dispatch).toHaveBeenLastCalledWith({ controllerId: "test", action: "nodeGraphEdit", args: { surfaceId: "test.graph", operations: [fixture.sinks.disconnect] } });
++    expect(document.activeElement).toBe(screen.getByTestId("flow-connect-source-node"));
++    rerender(host(fixture.sinks.edges));
++    expect(status()).toBe(texts.disconnected);
++    fireEvent.keyDown(screen.getByTestId("flow-connect-source-node"), { key: "Escape" });
++    expect(status()).toBe(texts.cancelled);
++  } finally {
++    disposeShellI18nInstance(instance);
++  }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -261,7 +261,7 @@
+     states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped") },
+   };
+   const outlineActionLabels = { duplicate: useLabel("ui.nodeGraph.duplicate"), group: useLabel("ui.nodeGraph.group"), ungroup: useLabel("ui.nodeGraph.ungroup"), rename: useLabel("ui.nodeGraph.renameCluster"), openCluster: useLabel("ui.nodeGraph.openCluster"), openDefinition: useLabel("ui.nodeGraph.openDefinition") };
+-  const connectionLabels = { open: useLabel("ui.nodeGraph.connectPorts"), sourceNode: useLabel("ui.nodeGraph.sourceNode"), sourcePort: useLabel("ui.nodeGraph.sourcePort"), targetNode: useLabel("ui.nodeGraph.targetNode"), targetPort: useLabel("ui.nodeGraph.targetPort"), choose: useLabel("ui.nodeGraph.choosePort"), connect: useLabel("ui.nodeGraph.connect"), cancel: useLabel("ui.nodeGraph.cancelConnection") };
++  const connectionLabels = { open: useLabel("ui.nodeGraph.connectPorts"), sourceNode: useLabel("ui.nodeGraph.sourceNode"), sourcePort: useLabel("ui.nodeGraph.sourcePort"), targetNode: useLabel("ui.nodeGraph.targetNode"), targetPort: useLabel("ui.nodeGraph.targetPort"), choose: useLabel("ui.nodeGraph.choosePort"), connect: useLabel("ui.nodeGraph.connect"), cancel: useLabel("ui.nodeGraph.cancelConnection"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), connections: useLabel("ui.nodeGraph.connections"), disconnect: useLabel("ui.nodeGraph.disconnect"), connected: useLabel("ui.nodeGraph.connected"), disconnected: useLabel("ui.nodeGraph.disconnected"), cancelled: useLabel("ui.nodeGraph.connectionCancelled") };
+   const evaluationLabels: GraphEvaluationLabels = { computing: useLabel("ui.nodeGraph.evaluationProgress"), of: useLabel("ui.nodeGraph.evaluationOf"), cancel: useLabel("ui.nodeGraph.cancelEvaluation"), skipped: useLabel("ui.nodeGraph.state.skipped"), run: useLabel("ui.nodeGraph.evaluateAgain") };
+   const graphNodesLabel = useLabel("ui.diagram.nodes");
+   const graphEdgesLabel = useLabel("ui.diagram.edges");
+@@ -354,7 +354,7 @@
+       </span>
+       <DiagramLiveRegion text={keyboardAnnouncement} />
+       <GraphAccessibleOutline scene={scene} texts={extensionTexts} labels={outlineLabels} actions={useFlowEngine ? outlineActions : undefined} onFocusNode={focusNode} />
+-      {editable && useFlowEngine && <FlowKeyboardConnection nodes={parsedNodes} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
++      {editable && useFlowEngine && <FlowKeyboardConnection nodes={parsedNodes} edges={parsedEdges} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
+       {isClient ? (
+         useFlowEngine ? (
+           <FlowGraphCanvasHost key={JSON.stringify(levels.crumbs.map((crumb) => crumb.id))} scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} onOpenCluster={levels.open} functions={levels.functions} />
+@@ -660,7 +660,7 @@
+       <GraphProvisionalMarks ids={provisionalNodes(scene.capabilitiesJson)} marks={provisionalMarks(provisionalNodes(scene.capabilitiesJson), parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson)} label={provisionalLabel} />
+       {editable ? (
+         <OperatorInputEditors
+-          editors={operatorInputEditors(parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson, appCatalogue, language)}
++          editors={operatorInputEditors(parseCanvasLabelFrame(labelStateJson), containerSize, scene.hostSnapshotJson, appCatalogue, language, scene.nodes)}
+           labels={operatorInputLabels}
+           onSet={(nodeId, key, value) => dispatch(nodeGraphActions.edit, { operations: [{ operation: "setNodeParam", nodeId, key, value }] })}
+         />
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
+@@ -105,7 +105,7 @@
+   };
+   const portNames = new Map(records.flatMap((node) => [...node.inputs, ...node.outputs].map((port) => [`${node.id}@${portHandleId(port)}`, portName(node.id, port)] as const)));
+   const outputNames = new Map(records.flatMap((node) => node.outputs.map((port) => [`${node.id}@${portHandleId(port)}`, portName(node.id, port)] as const)));
+-  const end = (nodeId: string, portId: string): string => `${names.get(nodeId) ?? nodeId} · ${portNames.get(`${nodeId}@${portId}`) ?? portId}`;
++  const end = (nodeId: string, portId: string): string => [names.get(nodeId) ?? nodeId, portNames.get(`${nodeId}@${portId}`) ?? portId].filter(Boolean).join(" · ");
+   const selected = new Set(scene.selection ?? []);
+   const sources = new Map<string, string[]>();
+   const targets = new Map<string, string[]>();
+@@ -298,7 +298,7 @@
+       <ul>
+         {ports.map((port) => {
+           const peers = all || port.peers.length <= OUTLINE_PEERS ? port.peers.join(", ") : `${port.peers.slice(0, OUTLINE_PEERS).join(", ")}, ${port.peers.length - OUTLINE_PEERS} ${labels.more}`;
+-          return <li key={`${port.direction}:${port.name}`}>{`${port.direction === "in" ? labels.input : labels.output} ${port.name}: ${peers || labels.open}`}</li>;
++          return <li key={`${port.direction}:${port.name}`}>{`${[port.direction === "in" ? labels.input : labels.output, port.name].filter(Boolean).join(" ")}: ${peers || labels.open}`}</li>;
+         })}
+         {ports.length < node.ports.length ? <li>{`${node.ports.length - ports.length} ${labels.more}`}</li> : null}
+       </ul>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🟦️.ts
+@@ -1,11 +1,12 @@
+-/** 🎛️ Which unwired operator inputs of the drawn graph a person can edit in place, with which control, on which published port row, and what a typed text means.
++/** 🎛️ Which unwired operator inputs of the drawn graph a person can edit in place, with which control, on which published port row, and what a typed text means. A numeric port without a declared control gets a number field.
+  *
+  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}. Controls come from the installed extensions' manifests.
+  */
+ 
+-import { type AppCatalogue, type AppCatalogueControlKind } from "@semio-tech/framework";
++import { type AppCatalogue, type AppCatalogueControlKind, type NodeGraphScene } from "@semio-tech/framework";
+ import type { CanvasLabelFrame } from "../🔤️canvas-labels/🟦️.ts";
+ import { catalogueText, catalogueTranslations } from "../🧩️extension-texts/🟦️.ts";
++import { portHandleId, portValueTypes } from "../🧰️graph-core/🟦️.ts";
+ 
+ export type OperatorInputValue = string | number | boolean;
+ 
+@@ -44,10 +45,17 @@
+   }
+ }
+ 
+-/** 🗂️ One editor per published input port row whose operator declares a control and whose port no wire feeds. */
+-export function operatorInputEditors(frame: CanvasLabelFrame, size: { readonly w: number; readonly h: number }, hostSnapshotJson: string | null | undefined, catalogue: AppCatalogue | undefined, language: string): readonly OperatorInputEditor[] {
++/** 🔣️ The literal a stored param holds, whether it is stored bare or as a `{ $schema, value }` dictionary. */
++function storedValue(stored: unknown): OperatorInputValue | null {
++  const value = stored && typeof stored === "object" ? (stored as { readonly value?: unknown }).value : stored;
++  return typeof value === "string" || typeof value === "number" || typeof value === "boolean" ? value : null;
++}
++
++/** 🗂️ One editor per published input port row whose operator declares a control, or whose port takes a number, and which no wire feeds. */
++export function operatorInputEditors(frame: CanvasLabelFrame, size: { readonly w: number; readonly h: number }, hostSnapshotJson: string | null | undefined, catalogue: AppCatalogue | undefined, language: string, nodes: NonNullable<NodeGraphScene["nodes"]> = []): readonly OperatorInputEditor[] {
+   const controls = new Map((catalogue?.extensions ?? []).flatMap((extension) => extension.controls ?? []).map((control) => [`${control.operator}\n${control.channel}`, control]));
+-  if (controls.size === 0) return [];
++  const numeric = new Set(nodes.flatMap((node) => node.inputs.filter((port) => portValueTypes(port).join(",") === "number").map((port) => `${node.id}\n${port.code ?? portHandleId(port)}`)));
++  if (controls.size === 0 && numeric.size === 0) return [];
+   const snapshot = parseSnapshot(hostSnapshotJson);
+   const widgets = new Map((snapshot.widgets ?? []).map((widget) => [widget.id, widget]));
+   const wired = new Set((snapshot.synapses ?? []).map((wire) => `${wire.to}\n${wire.toPort}`));
+@@ -56,7 +64,8 @@
+   return frame.labels.flatMap((row): OperatorInputEditor[] => {
+     const widget = widgets.get(row.id);
+     if (row.role !== "port" || row.side !== "input" || row.ghost || row.opacity < 0.5 || !row.port || widget?.kind !== "neuron" || wired.has(`${row.id}\n${row.port}`)) return [];
+-    const control = controls.get(`${widget.neuronKind}\n${row.port}`);
++    const declared = controls.get(`${widget.neuronKind}\n${row.port}`);
++    const control: NonNullable<typeof declared> | undefined = declared ?? (numeric.has(`${row.id}\n${row.port}`) ? { operator: widget.neuronKind ?? "", channel: row.port, kind: "number" } : undefined);
+     if (!control) return [];
+     const translation = translations.get(control.operator);
+     const channel = translation?.channels?.[row.port];
+@@ -68,7 +77,7 @@
+       port: row.port,
+       kind: control.kind,
+       name: channel ? catalogueText(channel, language) : row.text,
+-      value: typeof stored === "string" || typeof stored === "number" || typeof stored === "boolean" ? stored : null,
++      value: storedValue(stored),
+       ...(control.min === undefined ? {} : { min: control.min }),
+       ...(control.max === undefined ? {} : { max: control.max }),
+       ...(control.step === undefined ? {} : { step: control.step }),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🧫️fixtures/🔣️.json
+@@ -351,5 +351,6 @@
+       "value": 1,
+       "next": null
+     }
+-  ]
+-}
+\ No newline at end of file
++  ],
++  "numeric": {"nodes": [{"id": "n", "inputs": [{"id": "n@plain", "valueType": "number"}, {"id": "n@round", "valueType": "boolean"}], "outputs": []}], "params": {"plain": {"$schema": "number", "value": 30}}, "editor": {"key": "n/plain", "kind": "number", "name": "PLAIN", "value": 30, "choices": [], "left": 300, "top": 412, "width": 20, "height": 16}, "typed": "45,5", "sent": 45.5}
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🧪️tests/🟦️.test.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🧪️tests/🟦️.test.tsx
+@@ -17,6 +17,21 @@
+     expect(editors().map(({ key, kind, name, value, choices, left, top, width, height }) => ({ key, kind, name, value, choices, left, top, width, height }))).toEqual(fixture.editors);
+   });
+ 
++  it("offers a number field on a numeric input that declares no control", () => {
++    const { nodes, params, editor, typed, sent } = fixture.numeric;
++    const widgets = fixture.hostSnapshot.widgets.map((widget) => (widget.id === "n" ? { ...widget, params } : widget));
++    const found = operatorInputEditors(fixture.frame as never, fixture.size, JSON.stringify({ ...fixture.hostSnapshot, widgets }), undefined, "en", nodes as never);
++    expect(found.map(({ key, kind, name, value, choices, left, top, width, height }) => ({ key, kind, name, value, choices, left, top, width, height }))).toEqual([editor]);
++    const set: unknown[] = [];
++    const view = render(<OperatorInputEditors editors={found} labels={labels} onSet={(...row) => set.push(row)} />);
++    fireEvent.click(view.getByRole("button", { name: `${editor.name} bearbeiten: ${editor.value}` }));
++    const field = view.getByRole("textbox", { name: `${editor.name} bearbeiten` });
++    fireEvent.change(field, { target: { value: typed } });
++    fireEvent.submit(field.closest("form")!);
++    expect(set).toEqual([["n", "plain", sent]]);
++    expect(sent).toBe(Number.parseFloat(new Intl.NumberFormat("en-US").format(Number(typed.replace(",", ".")))));
++  });
++
+   it.each(fixture.texts)("reads $text for a $kind", ({ kind, min, max, text, value, refused }) =>
+     expect(operatorInputValue({ kind, min, max, choices: [{ value: "up", label: "Up" }] } as OperatorInputEditor, text)).toBe(refused ? undefined : value));
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -177,6 +177,11 @@
+     choosePort: { label: { normal: "Auswählen", beginner: "Auswählen" } },
+     connect: { label: { normal: "Verbinden", beginner: "Verbinden" } },
+     cancelConnection: { label: { normal: "Abbrechen", beginner: "Abbrechen" } },
++    connections: { label: { normal: "Verbindungen", beginner: "Verbindungen" } },
++    disconnect: { label: { normal: "{{name}} trennen", beginner: "{{name}} trennen" } },
++    connected: { label: { normal: "{{name}} verbunden", beginner: "{{name}} verbunden" } },
++    disconnected: { label: { normal: "{{name}} getrennt", beginner: "{{name}} getrennt" } },
++    connectionCancelled: { label: { normal: "Verbinden abgebrochen", beginner: "Verbinden abgebrochen" } },
+     fitGraph: { label: { normal: "Graph einpassen", beginner: "Ganzen Graph zeigen" } },
+     incompatiblePorts: { label: { normal: "{{source}} führt {{sourceType}}, {{target}} nimmt {{targetType}}", beginner: "Diese beiden Anschlüsse passen nicht zusammen: {{source}} führt {{sourceType}}, {{target}} nimmt {{targetType}}." } },
+     keyboardHelp: { label: { normal: "Pfeile: Knoten wechseln · Eingabe: auswählen oder Wert öffnen · Umschalt+Eingabe: zur Auswahl · Esc: Auswahl aufheben · Alt+Pfeile: verschieben · Plus/Minus: zoomen · 0: alles zeigen · Umschalt+0: Auswahl zeigen · Entf: löschen · Strg/Cmd+A, D: alles wählen, duplizieren · F oder /: suchen · Umschalt+L: Auswahl anordnen · Menütaste oder Umschalt+F10: Kontextmenü", beginner: "Mit den Pfeiltasten von Knoten zu Knoten gehen, mit Eingabe auswählen, mit Esc aufheben. Alt und Pfeiltasten verschieben, Plus und Minus zoomen, 0 zeigt alles, F sucht neue Knoten, die Menütaste öffnet das Menü." } },
+@@ -451,6 +456,11 @@
+     choosePort: { label: { normal: "Choose", beginner: "Choose" } },
+     connect: { label: { normal: "Connect", beginner: "Connect" } },
+     cancelConnection: { label: { normal: "Cancel", beginner: "Cancel" } },
++    connections: { label: { normal: "Connections", beginner: "Connections" } },
++    disconnect: { label: { normal: "Disconnect {{name}}", beginner: "Disconnect {{name}}" } },
++    connected: { label: { normal: "Connected {{name}}", beginner: "Connected {{name}}" } },
++    disconnected: { label: { normal: "Disconnected {{name}}", beginner: "Disconnected {{name}}" } },
++    connectionCancelled: { label: { normal: "Connection cancelled", beginner: "Connection cancelled" } },
+     fitGraph: { label: { normal: "Fit graph", beginner: "Show the whole graph" } },
+     incompatiblePorts: { label: { normal: "{{source}} carries {{sourceType}}, {{target}} takes {{targetType}}", beginner: "These two ports do not fit: {{source}} carries {{sourceType}}, {{target}} takes {{targetType}}." } },
+     keyboardHelp: { label: { normal: "Arrows: move between nodes · Enter: select or open the value · Shift+Enter: add to selection · Esc: clear selection · Alt+arrows: move · Plus/minus: zoom · 0: fit all · Shift+0: fit selection · Delete: remove · Ctrl/Cmd+A, D: select all, duplicate · F or /: search · Shift+L: tidy up selection · Menu key or Shift+F10: context menu", beginner: "Use the arrow keys to go from node to node, Enter to select, Esc to clear. Alt with arrows moves, plus and minus zoom, 0 shows everything, F searches for new nodes, the menu key opens the menu." } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -639,6 +639,11 @@
+       readonly choosePort: UiLabelValue;
+       readonly connect: UiLabelValue;
+       readonly cancelConnection: UiLabelValue;
++      readonly connections: UiLabelValue;
++      readonly disconnect: UiLabelValue;
++      readonly connected: UiLabelValue;
++      readonly disconnected: UiLabelValue;
++      readonly connectionCancelled: UiLabelValue;
+       readonly fitGraph: UiLabelValue;
+       readonly incompatiblePorts: UiLabelValue;
+       readonly keyboardHelp: UiLabelValue;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+@@ -11,8 +11,9 @@
+ use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
+ use semio_s_artifact_procedural_2d_mut_widgets::change_slider_value;
+ use semio_s_artifact_procedural_2d_mut_widgets::move_nodes;
++use semio_s_artifact_procedural_2d_mut_widgets::replace_widget;
+ 
+-use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphEditRow, NodePortSide};
++use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ use semio_os_flow::{FlowEvalSession, FlowHost};
+@@ -45,23 +46,40 @@
+     }
+ }
+ 
++/// 🎛️ Sets the literal of one operator input to the typed number, text or boolean, as the `replace-widget` leaf of the neuron.
++fn set_param(host: &mut FlowHost, node_id: &str, key: &str, value: &semio_framework_value::DslValue) -> Result<Vec<Generation2dMutation>, String> {
++    let schema = match value {
++        semio_framework_value::DslValue::Bool(_) => "boolean",
++        semio_framework_value::DslValue::String(_) => "text",
++        _ if value.as_f64().is_some() => "number",
++        _ => return Err("an operator input cannot be reset here; type a value or wire a source".into()),
++    };
++    let literal = semio_framework_value::DslValue::object([("$schema".to_string(), semio_framework_value::DslValue::String(schema.into())), ("value".to_string(), value.clone())]);
++    let patch = semio_framework_value::DslValue::object([(key.to_string(), literal)]);
++    host.set_neuron_params(node_id, &semio_framework_pack_json::to_json_string(&patch)).map_err(|error| error.to_string())?;
++    let widget = host.host_snapshot.widgets.iter().find(|widget| semio_s_artifact_procedural_2d_model::widget_id(widget) == node_id).ok_or_else(|| format!("the host lost widget {node_id}"))?;
++    Ok(vec![replace_widget(widget.clone())])
++}
++
+ /// 🧾️ The leaves one decoded batch yields:
+ /// - `setSlider {widgetId, value}` — the inline slider overlay's value: the ABSOLUTE `change-slider-value` leaf. A dragged
+ ///   knob carries its press as the dispatch's own top-level `gesture`/`commit`, so the framework scrub machine (design
+ ///   §13.1) keeps every tick provisional and commits the release as ONE edit; this handler never reads a gesture.
++/// - `setNodeParam {nodeId, key, value}` — one typed operator input, as the neuron's `replace-widget` leaf;
+ /// - `move {gestureId, nodeIds, dx, dy}` — the node-graph gesture record of a released node drag (design §13.3): the
+ ///   relative `move-nodes` leaf, committed through the ONE node-drag machine as ONE tool transaction.
+ /// - `connect`, `disconnect`, `insertPort`, `delete {nodeIds, synapseIds}` — structural edits by the ids they name, authored
+ ///   as the id-keyed leaves of the graph they leave behind; a refused host edit refuses the batch.
+ fn apply_rows(doc: &ArtifactView<'_, Generation2dSnapshot>, rows: &[NodeGraphEditRow]) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
+     if let Some(row) = rows.iter().find_map(|row| match row {
++        NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { .. }) => None,
+         NodeGraphEditRow::Author(row) => Some(row),
+         _ => None,
+     }) {
+         return Err(Fault::from(format!("nodeGraphEdit refusal: the graph has no operation {:?}", row.operation())));
+     }
+     let host_snapshot = &doc.snapshot.host_snapshot;
+-    let structural = rows.iter().any(|row| matches!(row, NodeGraphEditRow::Connect { .. } | NodeGraphEditRow::Disconnect { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Delete { .. }));
++    let structural = rows.iter().any(|row| matches!(row, NodeGraphEditRow::Connect { .. } | NodeGraphEditRow::Disconnect { .. } | NodeGraphEditRow::InsertPort { .. } | NodeGraphEditRow::Delete { .. } | NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { .. })));
+     let mut refusal = None;
+     let mut leaves = Vec::new();
+     if structural {
+@@ -94,6 +112,7 @@
+                         }
+                         failed.map_or(Ok(cuts), Err)
+                     }
++                    NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { node_id, key, value }) => set_param(host, node_id, key, value),
+                     NodeGraphEditRow::Move(_) | NodeGraphEditRow::SetSlider { .. } | NodeGraphEditRow::Author(_) => Ok(Vec::new()),
+                 };
+                 match produced {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+@@ -215,3 +215,18 @@
+         }
+     }
+ }
++
++/// ⚖️ LAW: `setNodeParam` stores the typed literal on the operator input it names, as one edit.
++#[semio_framework_async_macros::async_test]
++async fn set_node_param_types_one_operator_input() {
++    let mut app = app().await;
++    let (node_id, key) = snapshot_read(&app).host_snapshot.widgets.iter().find_map(|widget| match widget {
++        semio_framework_artifact_flow_flow::Widget::Neuron { id, .. } => Some((id.clone(), "angle".to_string())),
++        _ => None,
++    }).expect("the demo holds a neuron");
++    send(&mut app, serde_json::json!({ "operations": [{ "operation": "setNodeParam", "nodeId": node_id, "key": key, "value": 30.0 }] })).await;
++    let stored = snapshot_read(&app).host_snapshot.widgets.iter().any(|widget| matches!(widget, semio_framework_artifact_flow_flow::Widget::Neuron { id, params, .. } if *id == node_id && params.get(&key).is_some()));
++    assert!(stored, "the typed input is in the document");
++    assert_eq!(edit_rows(&mut app).await.len(), 1);
++    close(app);
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+@@ -4,11 +4,12 @@
+ use semio_s_artifact_procedural_3d_editor_config::Generation3dConfig;
+ use semio_s_artifact_procedural_3d_editor_config::Generation3dConfigMutation;
+ use semio_s_artifact_procedural_3d_mut_widgets::change_slider_value::change_slider_value;
++use semio_s_artifact_procedural_3d_mut_widgets::change_widget_input::{change_widget_input, WidgetInputValue};
+ use semio_s_artifact_procedural_3d_mut_widgets::move_nodes::move_nodes;
+ use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
+ use semio_s_artifact_procedural_3d_model::with_host;
+ use semio_s_artifact_procedural_3d_mutations::GraphEditor;
+-use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphEditRow, NodePortSide};
++use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ use semio_os_flow::FlowEvalSession;
+@@ -30,6 +31,15 @@
+     node_graph_edit_rows(&semio_framework_value::DslValue::object([("operations".to_string(), semio_framework_pack_json::to_dsl_value(&operations))])).map_err(Fault::from)
+ }
+ 
++/// 🎛️ The input literal a typed `setNodeParam` value means; a reset or any other shape has none and refuses the batch.
++fn param_input(value: &semio_framework_value::DslValue) -> Option<WidgetInputValue> {
++    match value {
++        semio_framework_value::DslValue::Bool(flag) => Some(WidgetInputValue::Boolean(*flag)),
++        semio_framework_value::DslValue::String(text) => Some(WidgetInputValue::Text(text.clone())),
++        _ => value.as_f64().map(WidgetInputValue::Number),
++    }
++}
++
+ /// 🧾️ The leaves one decoded batch yields:
+ /// - `setSlider {widgetId, value}` — the inline slider overlay's value: the ABSOLUTE `change-slider-value` leaf. A dragged
+ ///   knob carries the press as the dispatch's own top-level `gesture`/`commit`, so the framework scrub machine (design
+@@ -43,6 +53,7 @@
+ ///   of everything the node holds; a refused host edit refuses the batch.
+ fn apply_rows(doc: &ArtifactView<'_, Generation3dSnapshot>, rows: &[NodeGraphEditRow]) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+     if let Some(row) = rows.iter().find_map(|row| match row {
++        NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { value, .. }) if param_input(value).is_some() => None,
+         NodeGraphEditRow::Author(row) => Some(row),
+         _ => None,
+     }) {
+@@ -83,6 +94,10 @@
+         NodeGraphEditRow::SetSlider { widget_id, value } => slider_leaf(host_snapshot, widget_id, *value),
+         _ => None,
+     }));
++    leaves.extend(rows.iter().filter_map(|row| match row {
++        NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { node_id, key, value }) => param_input(value).map(|input| change_widget_input(node_id, key, input)),
++        _ => None,
++    }));
+     let records: Vec<NodeDragRecord> = rows.iter().filter_map(|row| match row {
+         NodeGraphEditRow::Move(record) => Some(record.clone()),
+         _ => None,
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -313,6 +313,13 @@
+             ])
+         }))
+         .action_interactive_job("setContributions", InteractiveJobClassification::Migrated)
++        .command_args("removeWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).required()])
++        .command_args("connectMediaPorts", vec![
++            ActionArgDef::text("sourceNodeId", LocalizedLabel::native("Source node", "Quellknoten")).required(),
++            ActionArgDef::text("sourcePortId", LocalizedLabel::native("Source port", "Quellausgang")).required(),
++            ActionArgDef::text("targetNodeId", LocalizedLabel::native("Target node", "Zielknoten")).required(),
++            ActionArgDef::text("targetPortId", LocalizedLabel::native("Target port", "Zieleingang")),
++        ])
+         .action_args("addWidget", vec![
+             ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
+                 ActionArgOption::new("inputSlider", LocalizedLabel::native("Slider", "Schieberegler")),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+@@ -334,6 +334,7 @@
+                     ActionArgDef::vector("start", LocalizedLabel::native("Cut Start", "Schnittanfang"), 3).required().default_value(&[0.0, -1.0, 0.0]),
+                     ActionArgDef::vector("end", LocalizedLabel::native("Cut End", "Schnittende"), 3).required().default_value(&[0.0, 1.0, 0.0]),
+                 ])
++                .command_args("removeWidget", vec![ActionArgDef::text("widgetId", LocalizedLabel::native("Widget", "Element")).required()])
+                 .action_args("addWidget", vec![
+                     ActionArgDef::select("kind", LocalizedLabel::native("Kind", "Art"), vec![
+                         ActionArgOption::new("neuron", LocalizedLabel::native("Neuron", "Neuron")),

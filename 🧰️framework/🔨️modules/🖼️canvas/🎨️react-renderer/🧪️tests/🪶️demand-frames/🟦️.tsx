@@ -13,6 +13,8 @@ export async function registerTests2(vitest: NonNullable<ImportMeta["vitest"]>, 
   const { createRoot } = await import("react-dom/client");
   const fixture = (await import("@semio-tech/framework-canvas-ts/testing/fixtures/demand-frames")).demandFramesFixture as {
     readonly cases: readonly { readonly id: string; readonly steps: readonly Step[] }[];
+    readonly moveBurst: Readonly<{ moves: number; initialFrames: number; presentedFrames: number; terminalFrames: number }>;
+    readonly wheel: readonly { readonly id: string; readonly changed: boolean | null; readonly renders: number }[];
     readonly scheduler: readonly { readonly id: string; readonly trailingWindowMs: number; readonly steps: readonly Step[] }[];
   };
 
@@ -74,6 +76,71 @@ export async function registerTests2(vitest: NonNullable<ImportMeta["vitest"]>, 
         }
         if (!testCase.steps.some((step) => step.do === "unmount")) await React.act(async () => root.unmount());
         container.remove();
+      });
+    }
+  });
+
+  describe("WasmCanvas pointer frame demand", () => {
+    it("delivers every move immediately and paints a single frame for the burst", async () => {
+      const row = fixture.moveBurst;
+      let renders = 0;
+      const session = {
+        attachCanvas: async () => undefined, setSize: () => undefined,
+        renderFrame: () => { renders++; }, pointerMove: vi.fn(), pointerUp: vi.fn(),
+      };
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const root = createRoot(container);
+      try {
+        await React.act(async () => root.render(React.createElement(WasmCanvas, { sessionFactory: () => session })));
+        await vi.advanceTimersByTimeAsync(1000);
+        const canvas = container.querySelector("canvas")!;
+        canvas.setPointerCapture = () => {};
+        canvas.hasPointerCapture = () => false;
+        const dispatch = (type: string, x: number) => canvas.dispatchEvent(Object.assign(new Event(type), {
+          clientX: x, clientY: 10, pointerId: 7, pointerType: "mouse", buttons: type === "pointerup" ? 0 : 1, button: 0,
+        }));
+        dispatch("pointerdown", 10);
+        const start = renders;
+        for (let move = 1; move <= row.moves; move++) dispatch("pointermove", 10 + move);
+        expect(session.pointerMove.mock.calls.map(args => args[0])).toEqual(Array.from({ length: row.moves }, (_, index) => 11 + index));
+        expect(renders - start).toBe(row.initialFrames);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(renders - start).toBe(row.presentedFrames);
+        dispatch("pointermove", 23);
+        const finish = renders;
+        dispatch("pointerup", 23);
+        expect(session.pointerUp).toHaveBeenCalledTimes(1);
+        expect(renders - finish).toBe(row.terminalFrames);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(renders - finish).toBe(row.terminalFrames);
+      } finally { await React.act(async () => root.unmount()); container.remove(); }
+    });
+  });
+
+  describe("WasmCanvas wheel frame demand", () => {
+    for (const row of fixture.wheel) {
+      it(row.id, async () => {
+        let renders = 0;
+        const session = {
+          attachCanvas: async () => undefined,
+          setSize: () => undefined,
+          renderFrame: () => { renders++; },
+          wheel: () => row.changed ?? undefined,
+        };
+        const container = document.createElement("div");
+        document.body.appendChild(container);
+        const root = createRoot(container);
+        try {
+          await React.act(async () => root.render(React.createElement(WasmCanvas, { sessionFactory: () => session })));
+          await vi.advanceTimersByTimeAsync(1000);
+          const before = renders;
+          const event = new WheelEvent("wheel", { deltaY: 120, cancelable: true });
+          container.querySelector("canvas")!.dispatchEvent(event);
+          await vi.advanceTimersByTimeAsync(1000);
+          expect(event.defaultPrevented).toBe(true);
+          expect(renders - before).toBe(row.renders);
+        } finally { await React.act(async () => root.unmount()); container.remove(); }
       });
     }
   });

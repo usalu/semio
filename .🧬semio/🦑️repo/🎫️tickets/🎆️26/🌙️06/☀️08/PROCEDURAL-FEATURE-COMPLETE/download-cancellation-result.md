@@ -1,0 +1,5 @@
+# Download cancellation
+
+Before the change, deterministic checks showed that aborting an unresolved retry pause and a terminal 404 alongside another active request both remained pending beyond 80 ms. Retry and progress waits now observe the shared abort signal. A terminal request or stream failure records the first cause before aborting peers; cache quota failure keeps the existing unstored fallback, and cached completed files remain. Caller cancellation remains distinguishable from a previously recorded failure.
+
+A neutral fixture and focused test cases cover cancellation during retry, cancellation of another file after terminal failure, first stream-error identity, and cancellation while a body read is stalled. Lightweight checks passed for those cases, normal successful caching, and quota fallback. An independent real Chromium run via download-abort-browser.mjs passed the retry, 404/peer-abort and preserved-cache checks after the final change. The repository test suite and typecheck were not run for this change; no full site build or offline browser journey was run.

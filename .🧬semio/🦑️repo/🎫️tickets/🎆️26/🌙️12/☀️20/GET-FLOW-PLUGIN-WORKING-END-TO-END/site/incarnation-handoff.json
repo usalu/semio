@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "captured": 0,
+      "expected": 0
+    },
+    {
+      "captured": 17,
+      "expected": 17
+    },
+    {
+      "captured": null,
+      "expected": null
+    }
+  ]
+}

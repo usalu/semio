@@ -1,0 +1,5 @@
+# Type preview distance regression
+
+Ticket-only source-seam harness extracts current app measurement, pick, section and return handlers and executes them with a simulated painted triangle, frame and scheduler. Neutral JSON is validated by Ajv. R175 baseline receipt 20261229T125252940Z-19653-bn4u3r rejects measurement availability for a type view. Candidate receipt 20261229T125435769Z-23799-s7ycjj passes 7 tests / 23 assertions: two surface picks and 2 m label compared with Three.js Vector3 distance; no ordinary type entity selection; stale frame rejection; marker draw predicate for active view; return clears markers and exits measurement; earlier IFC2x3 source-unit conversion and unknown-scale refusal; and section change invalidates an actually queued delayed pick and clears the first marker.
+
+This is a deterministic extracted-source simulation with a synthetic already-painted triangle and stubbed projection, not a browser, renderer, full section-clipping or compositor test. Actual painted geometry, touch/keyboard controls and full viewport transitions need separate browser coverage. No ordinary source was changed.

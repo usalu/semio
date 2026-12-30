@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import ts from "typescript";
+import roster from "../../../../../🌎️hub/🧩️compositions/📕️norm/🧩️composition/🔣️.json" with { type: "json" };
 import vectors from "../🧫️fixtures/🪟️visual-imports/🔣️.json" with { type: "json" };
 
 const plugin = resolve(import.meta.dir, "../..");
@@ -27,8 +28,7 @@ test("visual modules resolve every relative import and export", () => {
   expect(scenes).toBe(vectors.expectedSceneImports);
 });
 
-const artifactOwner = (family: string): string =>
-  family === "din18599" ? "norm-energy" : ["en1990", "en1991", "en1997", "en1998"].includes(family) ? "norm-eurocode" : ["en1992", "en1993", "en1994"].includes(family) ? "norm-eurocode-structural" : ["en1995", "en1996", "en1999"].includes(family) ? "norm-eurocode-materials" : "norm";
+const artifactOwner = (family: string): string | undefined => roster.owners.find(owner => owner.families.includes(family))?.id;
 
 test("editor and viewer twins publish the current dialect and mode", async () => {
   for (const artifact of vectors.artifacts) {

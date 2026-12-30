@@ -1,0 +1,7 @@
+# Release gate audit
+
+`🐍️verify-next-block-release.py` refuses promotion without both Puzzle consumer paths and runs the two consumer scenarios, but `🐍️verify-pages-candidate.py` checks the candidate owner and that its receipt remains unchanged; it does not compare the consumer's linked Puzzle component receipt with the current Puzzle guest. `🐍️verify-release-puzzle-handoffs.py` does the latter byte comparison both before and after each consumer, and checks both consumers together with stored-mesh catalog. Run that gate against the exact Block candidate and preserve its receipt-bound evidence before promotion; the promotion script does not itself consume that evidence.
+
+The release verifier always runs baseline, GLB and drop BRep roundtrips. The through-hole, periodic-cylinder and sphere carrier cases are appended only when their respective optional CLI paths are supplied, including on promotion. Their absence is a coverage limitation rather than a failure; require explicit paths if those shapes are release criteria. The separate native BRep host adoption and cancellation proof is also not established by the browser gate.
+
+All named browser scenario scripts existed at this inspection. The schema-owned Block component receipt at `🌎️hub/🧩️compositions/🧱️block/🧩️component/📦️packages/🦀️rust/dist/components/release/🧾️receipt.json` was absent at 15:00:33 UTC; no fresh guest was established by this check. Existing `s-c1` and installed D are older candidates and their successful partial checks do not substitute for the fresh build.

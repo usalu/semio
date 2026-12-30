@@ -16,10 +16,20 @@ const MAX_HALF_WAVES: f64 = 12.0;
 const HAZ_SKIN: f64 = 0.0005;
 const MIN_FACTOR: f64 = 1e-3;
 
-/// 🌊️ Local plate-buckling mode: the exact half-sine of a long compressed plate, whose half-wave length equals the plate width, so the member carries `L / b` half waves (at least one).
+/// 🌊️ Local plate-buckling mode: the exact half-sine of a long compressed plate, whose half-wave length equals the plate width, so the member carries `L / b` half waves (at least one, drawn up to [`MAX_HALF_WAVES`]).
 fn local_mode(direction: &Vec3, length: f64, plate_width: f64) -> Vec<DisplacementSample> {
-    let half_waves = (length / plate_width.max(1e-3)).round().clamp(1.0, MAX_HALF_WAVES);
+    let half_waves = half_waves(length, plate_width).min(MAX_HALF_WAVES);
     (0..=40).map(|i| i as f64 / 40.0).map(|t| DisplacementSample { at: t, delta: mul(direction, (half_waves * std::f64::consts::PI * t).sin()) }).collect()
+}
+
+fn half_waves(length: f64, plate_width: f64) -> f64 {
+    (length / plate_width.max(1e-3)).round().max(1.0)
+}
+
+/// 〰️ Note for a plate with more than [`MAX_HALF_WAVES`] half waves, of which only that many are drawn.
+fn half_waves_note(length: f64, plate_width: f64) -> LocalizedCopy {
+    let count = half_waves(length, plate_width);
+    if count > MAX_HALF_WAVES { loc(&format!(", buckling shape shows {MAX_HALF_WAVES:.0} of {count:.0} half waves"), &format!(", Beulform zeigt {MAX_HALF_WAVES:.0} von {count:.0} Halbwellen")) } else { loc("", "") }
 }
 
 fn exact<'a>(report: &'a norm::CheckReport, id: &str) -> Option<&'a norm::CheckResult> {
@@ -45,12 +55,14 @@ fn overlay_of(kind: DeformationKind, load_factor: Option<f64>, scale: f64, shape
 fn shown(input: &SceneInput, member: &AluminiumMember, section: &AluminiumSection, frame: &Frame, depth: f64) -> Shown {
     let report = input.report;
     let id = &member.id;
-    let flexural = [exact(report, &format!("en1999.6.3.1.fb.{id}")), exact(report, &format!("en1999.6.3.1.fb.z.{id}"))].into_iter().flatten().max_by(|a, b| a.utilization.total_cmp(&b.utilization));
-    let ltb = exact(report, &format!("en1999.6.3.2.ltb.{id}"));
+    let flexural_ids = [format!("en1999.6.3.1.fb.{id}"), format!("en1999.6.3.1.fb.z.{id}")];
+    let ltb_id = format!("en1999.6.3.2.ltb.{id}");
+    let flexural = projection_kit::worst_where(report, |c| flexural_ids.contains(&c.id));
+    let ltb = exact(report, &ltb_id);
     let deflection = exact(report, &format!("en1999.7.2.defl.{id}"));
-    let udl = member.actions.iter().any(|a| a.source == semio_s_artifact_norm_en1999_model::ActionSource::Udl && (a.g_k_line + a.q_k_line).abs() > 1e-12);
+    let udl = member.actions.iter().any(|a| super::checks::part_en1990::line_load_governs(member, a));
     let amplitude = eigen::MODE_AMPLITUDE * member.length;
-    let governing = [flexural.map(|c| (c.utilization, true)), ltb.map(|c| (c.utilization, false))].into_iter().flatten().max_by(|a, b| a.0.total_cmp(&b.0)).filter(|m| m.0 >= BUCKLING_SHOWN_FROM).map(|m| m.1);
+    let governing = projection_kit::worst_where(report, |c| c.id == ltb_id || flexural_ids.contains(&c.id)).filter(|c| c.utilization >= BUCKLING_SHOWN_FROM).map(|c| c.id != ltb_id);
     let flex = flexural.and_then(|c| eigen::flexural(member, section, frame).map(|e| (largest_value(c, 0).map(|n| e.factor / n), e)));
     let twist = ltb.and_then(|c| largest_value(c, 0)).and_then(|m| eigen::lateral_torsional(member, section, frame, udl, m, depth).map(|e| (Some(e.factor / m), e)));
     let torsional = exact(report, &format!("en1999.6.3.1.tb.{id}"));
@@ -67,7 +79,7 @@ fn shown(input: &SceneInput, member: &AluminiumMember, section: &AluminiumSectio
     let overlay = deflection.and_then(|c| eigen::deflection(member, section, frame, udl, c.computed.value.abs())).map(|e| overlay_of(DeformationKind::Deformed, None, e.factor, e));
     let mut modes: Vec<(FailureMode, scene::CheckStatus)> = Vec::new();
     for (prefix, mode) in [("en1999.6.3.1.fb", FailureMode::FlexuralBuckling), ("en1999.6.3.2", FailureMode::LateralTorsionalBuckling), ("en1999.6.2.", FailureMode::Yielding), ("en1999.6.3.3", FailureMode::Yielding)] {
-        if let Some(c) = worst(report, id, prefix).filter(|c| matches!(c.status, norm::CheckStatus::Fail | norm::CheckStatus::Warning)) {
+        if let Some(c) = projection_kit::worst_of_subject(report, id, &[prefix]).filter(|c| matches!(c.status, norm::CheckStatus::Fail | norm::CheckStatus::Warning)) {
             if !modes.iter().any(|(m, _)| *m == mode) {
                 modes.push((mode, to_scene_status(c.status)));
             }
@@ -133,7 +145,7 @@ pub fn action_grips(owner: &str, collection: &str, actions: &[MemberAction], fra
             out.push(arrow(&entity("my"), "magnitude", frame.z.clone(), &end, path("mYK"), action.m_y_k, MOMENT_PER_METRE, "Nm", name("Bending moment M_y,k", "Biegemoment M_y,k")));
         }
         let line = (action.g_k_line + action.q_k_line) * length;
-        if action.source == semio_s_artifact_norm_en1999_model::ActionSource::Udl && line.abs() > 1e-9 {
+        if line.abs() > 1e-9 {
             let at = along(&mid, &frame.z, 0.15);
             let mut grip = arrow(&entity("udl"), "magnitude", mul(&frame.z, -1.0), &at, path("qKLine"), line, FORCE_PER_METRE, "N/m", name("Line load q_k", "Streckenlast q_k"));
             let (per_metre, rest) = (FORCE_PER_METRE / length.max(1e-9), handle_kit::rest_of(&grip.kind, &grip.anchor).unwrap_or(0.0));
@@ -160,19 +172,19 @@ pub fn action_glyphs(owner: &str, collection: &'static str, actions: &[MemberAct
         };
         if action.n_k.abs() > 1e-9 {
             let direction = mul(&frame.x, if action.n_k > 0.0 { -1.0 } else { 1.0 });
-            push("n", LoadGlyph::Point { at: end.clone(), direction, magnitude: Quantity::new(QuantityKind::Force, action.n_k.abs()), case: case.clone() }, format!("N_k {:.1} kN ({})", action.n_k / 1e3, action.id), format!("N_k {:.1} kN ({})", action.n_k / 1e3, action.id), end.clone(), out);
+            push("n", LoadGlyph::Point { at: end.clone(), direction, magnitude: Quantity::new(QuantityKind::Force, action.n_k.abs()), case: case.clone() }, format!("N_k {:.1} kN ({})", action.n_k / 1e3, action.id), format!("N_k {} kN ({})", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", action.n_k / 1e3)), action.id), end.clone(), out);
         }
         if action.v_z_k.abs() > 1e-9 {
             let direction = mul(&frame.z, if action.v_z_k > 0.0 { -1.0 } else { 1.0 });
-            push("vz", LoadGlyph::Point { at: mid.clone(), direction, magnitude: Quantity::new(QuantityKind::Force, action.v_z_k.abs()), case: case.clone() }, format!("V_z,k {:.1} kN ({})", action.v_z_k / 1e3, action.id), format!("V_z,k {:.1} kN ({})", action.v_z_k / 1e3, action.id), mid.clone(), out);
+            push("vz", LoadGlyph::Point { at: mid.clone(), direction, magnitude: Quantity::new(QuantityKind::Force, action.v_z_k.abs()), case: case.clone() }, format!("V_z,k {:.1} kN ({})", action.v_z_k / 1e3, action.id), format!("V_z,k {} kN ({})", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", action.v_z_k / 1e3)), action.id), mid.clone(), out);
         }
         if action.m_y_k.abs() > 1e-9 {
-            push("my", LoadGlyph::Moment { at: end.clone(), axis: frame.y.clone(), magnitude: Quantity::new(QuantityKind::Moment, action.m_y_k.abs()), case: case.clone() }, format!("M_y,k {:.2} kNm ({})", action.m_y_k / 1e3, action.id), format!("M_y,k {:.2} kNm ({})", action.m_y_k / 1e3, action.id), end.clone(), out);
+            push("my", LoadGlyph::Moment { at: end.clone(), axis: frame.y.clone(), magnitude: Quantity::new(QuantityKind::Moment, action.m_y_k.abs()), case: case.clone() }, format!("M_y,k {:.2} kNm ({})", action.m_y_k / 1e3, action.id), format!("M_y,k {} kNm ({})", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", action.m_y_k / 1e3)), action.id), end.clone(), out);
         }
         let line = (action.g_k_line + action.q_k_line) * length;
-        if action.source == semio_s_artifact_norm_en1999_model::ActionSource::Udl && line.abs() > 1e-9 {
+        if line.abs() > 1e-9 {
             let at = along(&mid, &frame.z, 0.15);
-            push("udl", LoadGlyph::Point { at: at.clone(), direction: mul(&frame.z, -1.0), magnitude: Quantity::new(QuantityKind::Force, line.abs()), case }, format!("(g_k + q_k)·L = {:.1} kN ({})", line / 1e3, action.id), format!("(g_k + q_k)·L = {:.1} kN ({})", line / 1e3, action.id), at, out);
+            push("udl", LoadGlyph::Point { at: at.clone(), direction: mul(&frame.z, -1.0), magnitude: Quantity::new(QuantityKind::Force, line.abs()), case }, format!("(g_k + q_k)·L = {:.1} kN ({})", line / 1e3, action.id), format!("(g_k + q_k)·L = {} kN ({})", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", line / 1e3)), action.id), at, out);
         }
     }
 }
@@ -212,13 +224,30 @@ fn supports(member: &AluminiumMember, depth: f64, frame: &Frame, out: &mut Out) 
     support_entity(&member.id, "support-b", drop(&end), SupportKind::Roller { normal: Vec3::Z }, loc("Roller support", "Rollenlager"), out);
 }
 
+/// 🪝️ Whether single lateral restraints stand along the member, one every unrestrained length `L_LT`.
+fn has_restraint_row(member: &AluminiumMember) -> bool {
+    !is_upright(member) && !member.restrained_ltb && member.ltb_length > 1e-6 && member.ltb_length < member.length - 1e-6
+}
+
+/// 🔢️ Note for a member with more than [`MAX_RESTRAINTS`] lateral restraints, of which only the first are drawn.
+fn restraints_note(member: &AluminiumMember) -> LocalizedCopy {
+    let count = ((member.length - 1e-6) / member.ltb_length).ceil() - 1.0;
+    if has_restraint_row(member) && count > MAX_RESTRAINTS as f64 { loc(&format!(", shows {MAX_RESTRAINTS} of {count:.0} lateral restraints"), &format!(", zeigt {MAX_RESTRAINTS} von {count:.0} seitlichen Halterungen")) } else { loc("", "") }
+}
+
+/// 🔷️ Note for a section with more than [`handles::MAX_VERTEX_HANDLES`] outline vertices, of which only the first have a grip.
+fn vertices_note(d: &En1999Snapshot, section: &AluminiumSection) -> LocalizedCopy {
+    let (shown, count) = (handles::MAX_VERTEX_HANDLES, d.outline_vertices.iter().filter(|v| v.section_id == section.id).count());
+    if count > shown { loc(&format!(", grips on {shown} of {count} outline vertices, edit the others in the properties window"), &format!(", Griffe an {shown} von {count} Umrissknoten, die übrigen im Eigenschaftenfenster bearbeiten")) } else { loc("", "") }
+}
+
 fn restraints(member: &AluminiumMember, depth: f64, frame: &Frame, out: &mut Out) {
     if is_upright(member) {
         return;
     }
     let distances: Vec<f64> = if member.restrained_ltb {
         [0.25, 0.5, 0.75].iter().map(|f| f * member.length).collect()
-    } else if member.ltb_length > 1e-6 && member.ltb_length < member.length - 1e-6 {
+    } else if has_restraint_row(member) {
         (1..=MAX_RESTRAINTS).map(|k| k as f64 * member.ltb_length).take_while(|d| *d < member.length - 1e-6).collect()
     } else {
         Vec::new()
@@ -253,7 +282,7 @@ fn haz_entities(member: &AluminiumMember, section: &AluminiumSection, alloy: &su
                 }),
                 role: MaterialRole::Weld,
                 binding: None,
-                detail: loc(&format!("b_haz = {:.0} mm, ρ_o,haz = {:.2}, ρ_u,haz = {:.2}", extent * 5e2, alloy.rho_o_haz, alloy.rho_u_haz), &format!("b_haz = {:.0} mm, ρ_o,haz = {:.2}, ρ_u,haz = {:.2}", extent * 5e2, alloy.rho_o_haz, alloy.rho_u_haz)),
+                detail: loc(&format!("heated strip of {:.0} mm, ρ_o,haz = {:.2}, ρ_u,haz = {:.2}", extent * 1e3, alloy.rho_o_haz, alloy.rho_u_haz), &format!("erwärmter Streifen von {:.0} mm, ρ_o,haz = {}, ρ_u,haz = {}", extent * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", alloy.rho_o_haz)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", alloy.rho_u_haz)))),
                 name,
                 layer: LAYER_HAZ,
                 handles: Vec::new(),
@@ -268,7 +297,7 @@ fn haz_entities(member: &AluminiumMember, section: &AluminiumSection, alloy: &su
         let at = point_on_section(frame, &mid, band.y, band.z);
         let extent = if band.thin_z { band.dy } else { band.dz };
         out.annotate(
-            Annotation::Leader { id: format!("{}:haz-label", member.id), anchor: at.clone(), text: loc(&format!("HAZ b_haz = {:.0} mm, ρ_o,haz = {:.2}", extent * 1e3 / 2.0, alloy.rho_o_haz), &format!("WEZ b_haz = {:.0} mm, ρ_o,haz = {:.2}", extent * 1e3 / 2.0, alloy.rho_o_haz)), offset_px: vec![24, -24] },
+            Annotation::Leader { id: format!("{}:haz-label", member.id), anchor: at.clone(), text: loc(&format!("HAZ strip {:.0} mm, ρ_o,haz = {:.2}", extent * 1e3, alloy.rho_o_haz), &format!("WEZ-Streifen {:.0} mm, ρ_o,haz = {}", extent * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", alloy.rho_o_haz)))), offset_px: vec![24, -24] },
             &at,
         );
     }
@@ -350,9 +379,15 @@ fn run_geometry(d: &En1999Snapshot, member: &AluminiumMember, section: &Aluminiu
     Some((a, b, y, z, web, element))
 }
 
-fn weld_run_entities(input: &SceneInput, member: &AluminiumMember, section: &AluminiumSection, frame: &Frame, out: &mut Out) {
+fn weld_run_entities(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let d = input.document;
-    for run in d.weld_runs.iter().filter(|r| r.member_id == member.id) {
+    for run in &d.weld_runs {
+        if !out.own("weldRuns", &run.id) {
+            continue;
+        }
+        let Some(member) = d.members.iter().find(|m| m.id == run.member_id) else { continue };
+        let (Some(pose), Some(section), true) = (layout.host(&member.id), d.sections.iter().find(|s| s.id == member.section_id), d.materials.iter().any(|m| m.id == member.material_id)) else { continue };
+        let frame = &pose.frame;
         let Some((a, b, y, z, web, element)) = run_geometry(d, member, section, run, frame) else { continue };
         let throat = run.throat.max(1e-3);
         let b_haz = checks::haz_extent(run, element.thickness);
@@ -366,20 +401,20 @@ fn weld_run_entities(input: &SceneInput, member: &AluminiumMember, section: &Alu
                 role: MaterialRole::Weld,
                 binding,
                 name: loc(&format!("Weld run {}", run.id), &format!("Schweißnaht {}", run.id)),
-                detail: loc(&format!("{:?} {:?} weld on {}, a = {:.1} mm, b_haz = {:.1} mm", run.process, run.direction, run.element_id, throat * 1e3, b_haz * 1e3), &format!("{:?}-{:?}-Naht an {}, a = {:.1} mm, b_haz = {:.1} mm", run.process, run.direction, run.element_id, throat * 1e3, b_haz * 1e3)),
+                detail: loc(&format!("{} {} on {}, a = {:.1} mm, b_haz = {:.1} mm", checks::english_name(&run.process), checks::english_name(&run.direction), run.element_id, throat * 1e3, b_haz * 1e3), &format!("{}-{} an {}, a = {} mm, b_haz = {} mm", checks::german_name(&run.process), checks::german_name(&run.direction), run.element_id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", throat * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", b_haz * 1e3)))),
                 layer: LAYER_WELDS,
-                handles: handles::ids(d, &Layout::of(d, input.placements), &run.id),
+                handles: handles::ids(d, layout, &run.id),
                 deformation: None,
                 style: None,
             },
             &[a.clone(), b.clone()],
         );
-        let rho = d
+        let (rho, rho_de) = checks::in_both(d
             .materials
             .iter()
             .find(|m| m.id == member.material_id)
-            .and_then(|m| checks::part_1_1::resolve_alloy_for_thickness(&m.designation, element.thickness))
-            .map_or_else(String::new, |a| format!(", ρ_o,haz = {:.2}, ρ_u,haz = {:.2}", a.rho_o_haz, a.rho_u_haz));
+            .and_then(|m| checks::part_1_1::resolve_alloy_for_thickness(&m.designation, m.product_form, element.thickness))
+            .map_or_else(String::new, |a| format!(", ρ_o,haz = {:.2}, ρ_u,haz = {:.2}", a.rho_o_haz, a.rho_u_haz)), &[]);
         let skin = 2.0 * HAZ_SKIN;
         let (x0, x1) = if run.direction == semio_s_artifact_norm_en1999_model::WeldDirection::Transverse { ((run.start - b_haz).max(0.0), (run.start + b_haz).min(member.length)) } else { (run.start, (run.start + run.length).min(member.length)) };
         let size = match (run.direction == semio_s_artifact_norm_en1999_model::WeldDirection::Transverse, web) {
@@ -408,7 +443,7 @@ fn weld_run_entities(input: &SceneInput, member: &AluminiumMember, section: &Alu
                 role: MaterialRole::Weld,
                 binding: None,
                 name: loc(&format!("Heat-affected zone of run {}", run.id), &format!("Wärmeeinflusszone der Naht {}", run.id)),
-                detail: loc(&format!("b_haz = {:.1} mm per side{rho}", b_haz * 1e3), &format!("b_haz = {:.1} mm je Seite{rho}", b_haz * 1e3)),
+                detail: loc(&format!("b_haz = {:.1} mm per side{rho}", b_haz * 1e3), &format!("b_haz = {} mm je Seite{rho_de}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", b_haz * 1e3)))),
                 layer: LAYER_HAZ,
                 handles: Vec::new(),
                 deformation: None,
@@ -417,7 +452,7 @@ fn weld_run_entities(input: &SceneInput, member: &AluminiumMember, section: &Alu
             &[span_from.clone(), span_to],
         );
         if !rho.is_empty() {
-            let text = loc(&format!("HAZ of {}{rho}", run.id), &format!("WEZ von {}{rho}", run.id));
+            let text = loc(&format!("HAZ of {}{rho}", run.id), &format!("WEZ von {}{rho_de}", run.id));
             out.annotate(Annotation::Leader { id: format!("{}:haz-rho", run.id), anchor: span_from.clone(), text, offset_px: vec![24, -24] }, &span_from);
         }
     }
@@ -426,11 +461,14 @@ fn weld_run_entities(input: &SceneInput, member: &AluminiumMember, section: &Alu
 fn effective_entity(input: &SceneInput, member: &AluminiumMember, section: &AluminiumSection, alloy: &super::checks::part_1_1::AlloyProps, frame: &Frame, end: &Vec3, out: &mut Out) {
     let eta = facts::eta_of(input.report, &member.id, section, alloy);
     let local = facts::local_bands(section, alloy, eta);
+    let buckled = local.iter().enumerate().min_by(|(_, a), (_, b)| a.factor.total_cmp(&b.factor)).map(|(k, band)| (k, if band.thin_z { (&frame.z, band.dy) } else { (&frame.y, band.dz) }));
     for (k, band) in local.iter().enumerate() {
         let mid = along(&frame.origin, &frame.x, member.length * (0.35 + 0.1 * (k % 3) as f64));
         let at = point_on_section(frame, &mid, band.y, band.z);
+        let note = buckled.filter(|(index, _)| *index == k).map_or_else(|| loc("", ""), |(_, (_, width))| half_waves_note(member.length, width));
+        let (reduction, reduction_de) = checks::in_both(format!("ρ_c = {:.2}, t_eff = {:.2} mm", band.factor, band.effective().0.min(band.effective().1) * 1e3), &[]);
         out.annotate(
-            Annotation::Leader { id: format!("{}:rho-{}", member.id, k + 1), anchor: at.clone(), text: loc(&format!("ρ_c = {:.2}, t_eff = {:.2} mm", band.factor, band.effective().0.min(band.effective().1) * 1e3), &format!("ρ_c = {:.2}, t_eff = {:.2} mm", band.factor, band.effective().0.min(band.effective().1) * 1e3)), offset_px: vec![-28, -28] },
+            Annotation::Leader { id: format!("{}:rho-{}", member.id, k + 1), anchor: at.clone(), text: loc(&format!("{reduction}{}", note.en), &format!("{reduction_de}{}", note.de)), offset_px: vec![-28, -28] },
             &at,
         );
     }
@@ -439,10 +477,7 @@ fn effective_entity(input: &SceneInput, member: &AluminiumMember, section: &Alum
         return;
     }
     let Some(shape) = effective_shape(&all) else { return };
-    let overlay = local.iter().min_by(|a, b| a.factor.total_cmp(&b.factor)).map(|band| {
-        let (direction, width) = if band.thin_z { (&frame.z, band.dy) } else { (&frame.y, band.dz) };
-        DeformationOverlay { surface: Vec::new(), motion: Motion::Harmonic, load_factor: None, kind: DeformationKind::Mode, index: 2, frequency: None, participation: 1.0, scale: 0.004 * member.length, samples: local_mode(direction, member.length, width) }
-    });
+    let overlay = buckled.map(|(_, (direction, width))| DeformationOverlay { surface: Vec::new(), motion: Motion::Harmonic, load_factor: None, kind: DeformationKind::Mode, index: 2, frequency: None, participation: 1.0, scale: 0.004 * member.length, samples: local_mode(direction, member.length, width) });
     out.push(
         Spec {
             kind: EntityKind::Member,
@@ -478,10 +513,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         if !out.own("members", &member.id) {
             continue;
         }
-        let (Some(pose), Some(section), Some(material)) = (layout.member(&member.id), d.sections.iter().find(|s| s.id == member.section_id), d.materials.iter().find(|m| m.id == member.material_id)) else { continue };
-        if member.length <= 1e-6 {
-            continue;
-        }
+        let (Some(pose), Some(section), Some(material)) = (layout.host(&member.id), d.sections.iter().find(|s| s.id == member.section_id), d.materials.iter().find(|m| m.id == member.material_id)) else { continue };
         let frame = pose.frame.clone();
         let end = along(&frame.origin, &frame.x, member.length);
         let (depth, section_wide) = section_extent(d, section);
@@ -508,7 +540,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Aluminium,
                 binding: binding.clone(),
                 name: loc(&format!("Member {}", member.id), &format!("Bauteil {}", member.id)),
-                detail: loc(&format!("{} {:?}, {:.2} m, {}", material.designation, section.kind, member.length, member.support.code()), &format!("{} {:?}, {:.2} m, {}", material.designation, section.kind, member.length, member.support.code())),
+                detail: loc(&format!("{} {}, {:.2} m, {}", material.designation, checks::english_name(&section.kind), member.length, checks::english_name(&member.support)), &format!("{} {}, {} m, {}", material.designation, checks::german_name(&section.kind), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", member.length)), checks::german_name(&member.support))),
                 layer: LAYER_MEMBERS,
                 handles: handles::ids(d, layout, &member.id),
                 deformation: overlay,
@@ -523,7 +555,9 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let entity = entity_ref(EntityKind::Member, &member.id, "members");
         let mid = along(&frame.origin, &frame.x, member.length / 2.0);
         let label_at = along(&mid, &frame.z, depth / 2.0 + 0.15);
-        out.annotate(Annotation::Label { id: format!("{}:label", member.id), anchor: label_at.clone(), text: loc(&format!("{} {}", member.id, material.designation), &format!("{} {}", member.id, material.designation)), tone: tone_of(&binding) }, &label_at);
+        let modes_drawn = member.restrained_ltb || eigen::restraints_are_covered(member);
+        let (restraints_shown, vertices_shown) = (restraints_note(member), vertices_note(d, section));
+        out.annotate(Annotation::Label { id: format!("{}:label", member.id), anchor: label_at.clone(), text: loc(&format!("{} {}{}{}{}", member.id, material.designation, if modes_drawn { "" } else { ", lateral-torsional mode not drawn: outside the range of our model" }, restraints_shown.en, vertices_shown.en), &format!("{} {}{}{}{}", member.id, material.designation, if modes_drawn { "" } else { ", Biegedrillknickform nicht gezeichnet: außerhalb des Bereichs unseres Modells" }, restraints_shown.de, vertices_shown.de)), tone: tone_of(&binding) }, &label_at);
         let dimension_at = along(&frame.origin, &frame.z, -(depth / 2.0 + 0.4));
         out.annotate(
             Annotation::Dimension {
@@ -553,13 +587,12 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         }
         if let Some((symbol, alpha)) = factor {
             let at = along(&mid, &frame.z, depth / 2.0 + 0.45);
-            let text = loc(&format!("α_cr = {alpha:.2} ({symbol}_cr)"), &format!("α_cr = {alpha:.2} ({symbol}_cr)"));
+            let text = loc(&format!("α_cr = {alpha:.2} ({symbol}_cr)"), &format!("α_cr = {} ({symbol}_cr)", semio_s_plugin_norm_compliance::german_number(format_args!("{alpha:.2}"))));
             out.annotate(Annotation::Label { id: format!("{}:alpha-cr", member.id), anchor: at.clone(), text, tone: tone_of(&binding) }, &at);
         }
         for (mode, _) in &modes {
             out.annotate(Annotation::FailureGlyph { id: format!("{}:failure-{mode:?}", member.id), at: entity.clone(), mode: *mode, extent: None }, &mid);
         }
-        weld_run_entities(input, member, section, &frame, out);
         if let Some(alloy) = facts::alloy_of(d, &member.material_id, section).filter(|_| !checks::is_free(section)) {
             haz_entities(member, section, &alloy, &frame, &end, out);
             stiffener_entities(input, layout, member, section, &frame, &end, out);
@@ -569,4 +602,5 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         restraints(member, depth, &frame, out);
         action_glyphs(&member.id, "members", &member.actions, &frame, member.length, depth, out);
     }
+    weld_run_entities(input, layout, out);
 }

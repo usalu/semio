@@ -1,7 +1,7 @@
 //! 🗃️ Static NDP rows of en1996 generated from `🔣️.json` by the ticket codegen; sorted by id. Edit the JSON, not this file.
 
 use semio_s_plugin_norm_ndp_model::NdpValue::*;
-use semio_s_plugin_norm_ndp_model::{c, d, NdpEntry};
+use semio_s_plugin_norm_ndp_model::{c, d, own, NdpEntry};
 
 const S0: &str = "EN 1996";
 const S1: &str = "DIN EN 1996-1-1/NA";
@@ -10,6 +10,8 @@ const S3: &str = "MPa";
 const S4: &str = "DIN EN 1996/NA";
 const S5: &str = "DIN EN 1996-3/NA";
 const S6: &str = "DIN EN 1996-2/NA";
+const S7: &str = "N/mm²";
+const S8: &str = "2019-12";
 
 /// 📊️ Registered NDPs and table cells of en1996.
 pub const ROWS: &[NdpEntry] = &[
@@ -121,6 +123,10 @@ pub const ROWS: &[NdpEntry] = &[
     c("ndp.en1996.delta.h65.w250", S0, "Table A.1", "delta h=65 w=250", Number(0.65), "", S1).at("EN 772-1 Table A.1"),
     c("ndp.en1996.delta.h65.w50", S0, "Table A.1", "delta h=65 w=50", Number(0.95), "", S1).at("EN 772-1 Table A.1"),
     c("ndp.en1996.durability.mortar", S0, "Table 2.1", "durability.mortar", Unset, "", S1),
+    c("ndp.en1996.durability.mortar.mx1", S0, "EN 1996-1-1 section 4 / EN 1996-2", "least f_m in exposure class MX1", Number(1.0), S7, S1),
+    c("ndp.en1996.durability.mortar.mx2", S0, "EN 1996-1-1 section 4 / EN 1996-2", "least f_m in exposure class MX2", Number(2.5), S7, S1),
+    c("ndp.en1996.durability.mortar.mx3", S0, "EN 1996-1-1 section 4 / EN 1996-2", "least f_m in exposure class MX3", Number(5.0), S7, S1),
+    c("ndp.en1996.durability.mortar.mx4", S0, "EN 1996-1-1 section 4 / EN 1996-2", "least f_m in exposure class MX4", Number(10.0), S7, S1),
     c("ndp.en1996.fire.aac.rei120", S0, "Annex B", "t_min aac REI 120", Number(200.0), "mm", S1),
     c("ndp.en1996.fire.aac.rei180", S0, "Annex B", "t_min aac REI 180", Number(250.0), "mm", S1),
     c("ndp.en1996.fire.aac.rei240", S0, "Annex B", "t_min aac REI 240", Number(300.0), "mm", S1),
@@ -307,9 +313,12 @@ pub const ROWS: &[NdpEntry] = &[
     c("ndp.en1996.m-91.1", S0, "3.3", "5 % rule", Unset, "", "DIN EN 1996-1-2/NA"),
     c("ndp.en1996.m01.conformance", S0, "EN 1996-1-1 3.1 / DE NA", "conformance rules", Unset, "", S1),
     c("ndp.en1996.m01.delta", S0, "EN 1996-1-1 3.1, EN 772-1", "m01.delta", Unset, "", S1),
-    c("ndp.en1996.m02.caps", S0, "EN 1996-1-1 3.6.1.2", "m02.caps", Unset, "", S1),
-    c("ndp.en1996.m02.k-de", S0, "EN 1996-1-1 3.6.1.2", "m02.k-de", Unset, "", S1),
+    c("ndp.en1996.m01.holes.g1-max", S0, "EN 1996-1-1 3.1.1 Table 3.1", "largest hole share of a group 1 unit", Number(0.25), "", S1),
+    c("ndp.en1996.m01.holes.g2-max", S0, "EN 1996-1-1 3.1.1 Table 3.1", "largest hole share of a group 2 unit", Number(0.55), "", S1),
+    c("ndp.en1996.m02.caps", S0, "EN 1996-1-1 3.6.1.2", "m02.caps", Unset, "", "DIN EN 1996-1-1").ed("2013-02").at("3.6.1.2(2); print, Nds. MBl. 3d/2019, pages 157 and 158"),
+    c("ndp.en1996.m02.k-de", S0, "EN 1996-1-1 3.6.1.2", "m02.k-de", Unset, "", S1).ed(S8).at("NDP 3.6.1.2(1), tables NA.4 to NA.11, NCI 6.1.2.1 (NA.8), NDP 3.7.2(2), NDP 3.6.4(3); print, Nds. MBl. 14a/2022, pages 132 to 135, 138 and 144"),
     c("ndp.en1996.m02.k-en", S0, "EN 1996-1-1 3.6.1.2", "m02.k-en", Unset, "", S1),
+    c("ndp.en1996.m03.friction", S0, "EN 1996-1-1 3.6.2", "factor of sigma_d in f_vk", Number(0.4), "", S1),
     c("ndp.en1996.m03.fvk-cap-en", S0, "EN 1996-1-1 3.6.2", "m03.fvk-cap-en", Unset, "", S1),
     c("ndp.en1996.m03.fvk0", S0, "EN 1996-1-1 3.6.2", "m03.fvk0", Unset, "", S1),
     c("ndp.en1996.m03.fvlt-de", S0, "EN 1996-1-1 3.6.2", "m03.fvlt-de", Unset, "", S1),
@@ -319,23 +328,26 @@ pub const ROWS: &[NdpEntry] = &[
     c("ndp.en1996.m06.creep", S0, "EN 1996-1-1 3.7", "m06.creep", Unset, "", S1),
     c("ndp.en1996.m06.e", S0, "EN 1996-1-1 3.7", "m06.e", Unset, "", S1),
     c("ndp.en1996.m07.gamma", S0, "EN 1996-1-1 Table 2.3", "m07.gamma", Unset, "", S1),
-    c("ndp.en1996.m10.rho2", S0, "EN 1996-1-1 5.5.1.2", "m10.rho2", Unset, "", S1),
+    c("ndp.en1996.m10.rho2", S0, "EN 1996-1-1 5.5.1.2", "m10.rho2", Unset, "", S1).ed(S8).at("NCI 5.5.1.2, NA.16 and NA.17; print, Nds. MBl. 14a/2022, page 143; base text 5.5.1.2(11), Nds. MBl. 3d/2019, page 174"),
     c("ndp.en1996.m10.stiffener", S0, "EN 1996-1-1 5.5.1.2", "m10.stiffener", Unset, "", S1),
     c("ndp.en1996.m11.beta-floor", S0, "EN 1996-1-1 5.5.1.4", "m11.beta-floor", Unset, "", S1),
     c("ndp.en1996.m11.limit", S0, "EN 1996-1-1 5.5.1.4", "m11.limit", Unset, "", S1),
     c("ndp.en1996.m12.eccentricity-limit", S0, "6.1.2.2", "e_decl <= x t", Number(0.2), "t", S1),
     c("ndp.en1996.m12.einit", S0, "EN 1996-1-1 6.1.2.2", "m12.einit", Unset, "", S1),
     c("ndp.en1996.m13.phi1", S0, "EN 1996-1-1 6.1.2.2, Annex G", "m13.phi1", Unset, "", S1),
-    c("ndp.en1996.m14.beta", S0, "EN 1996-1-1 6.1.3", "m14.beta", Unset, "", S1),
+    c("ndp.en1996.m14.beta", S0, "EN 1996-1-1 6.1.3", "m14.beta", Unset, "", "DIN EN 1996-1-1").ed("2013-02").at("6.1.3; print, Nds. MBl. 3d/2019, pages 186 and 187; NCI 6.1.3, Nds. MBl. 14a/2022, page 146"),
+    c("ndp.en1996.m14.spread-ratio", S0, "EN 1996-1-1 6.1.3", "spread of a concentrated load over the wall height, both sides, per height", Number(0.5773502691896258), "", S1),
     c("ndp.en1996.m15.lintel", S0, "EN 1996-1-1 5.5, 6.1, Annex", "m15.lintel", Unset, "", S1),
     c("ndp.en1996.m20.flange", S0, "EN 1996-1-1 6.2", "m20.flange", Unset, "", S1),
-    c("ndp.en1996.m20.stability", S0, "EN 1996-1-1 6.2", "m20.stability", Unset, "", S1),
+    c("ndp.en1996.m20.stability", S0, "EN 1996-1-1 6.2", "m20.stability", Unset, "", S1).ed(S8).at("NCI 6.2, NA.12, NA.15; print, Nds. MBl. 14a/2022, pages 148 and 150"),
     c("ndp.en1996.m21.torsion", S0, "EN 1996-1-1 5.4, 8.5", "m21.torsion", Unset, "", S1),
+    c("ndp.en1996.m30.sigma-d-ratio", S0, "EN 1996-1-1 6.3.1", "largest sigma_d / f_d counted in lateral bending", Number(0.2), "", S1),
     c("ndp.en1996.m31.fixed-hogging", S0, "EN 1996-1-1 6.3.2, Annex E", "m31.fixed-hogging", Unset, "", S1),
     c("ndp.en1996.m31.yield-line", S0, "EN 1996-1-1 6.3.2, Annex E", "m31.yield-line", Unset, "", S1),
     c("ndp.en1996.m32.arching", S0, "M-32", "m32.arching", Unset, "", S1),
     c("ndp.en1996.m34.basement", S0, "M-34", "m34.basement", Unset, "", S1),
     c("ndp.en1996.m40.flexure", S0, "EN 1996-1-1 6.6.1, 6.6.2", "m40.flexure", Unset, "", S1),
+    own("ndp.en1996.m40.tension-side", S0, "own assumption, no clause", "position of the vertical steel", Unset, Unset, "", "the document does not state the position of the vertical bars; the effective depth assumes that all vertical steel lies on the tension side at the entered cover, so this row is no proof.", "das Dokument gibt die Lage der vertikalen Stäbe nicht an; die statische Nutzhöhe setzt voraus, dass alle Vertikalbewehrung auf der Zugseite liegt, mit der eingegebenen Überdeckung; die Zeile ist daher kein Nachweis."),
     c("ndp.en1996.m41.shear", S0, "EN 1996-1-1 6.7.2", "m41.shear", Unset, "", S1),
     c("ndp.en1996.m42.deep", S0, "EN 1996-1-1 6.7", "m42.deep", Unset, "", S1),
     c("ndp.en1996.m43.confined", S0, "EN 1996-1-1 8.7, Annex", "m43.confined", Unset, "", S1),
@@ -351,13 +363,15 @@ pub const ROWS: &[NdpEntry] = &[
     c("ndp.en1996.m60.cover.mx5", S0, "EN 1996-1-1 section 4", "minimum cover mx5", Number(0.04), "m", S1),
     c("ndp.en1996.m60.exposure", S0, "EN 1996-2, EN 1996-1-1 section 4", "m60.exposure", Unset, "", S1),
     c("ndp.en1996.m61.slender", S0, "EN 1996-1-1 7, 8.5.1", "m61.slender", Unset, "", S1),
+    c("ndp.en1996.m61.steel-stress", S0, "EN 1996-1-1 5.5.2.5", "steel stress behind the span to depth ratios", Number(310.0), S7, S1),
+    c("ndp.en1996.m70.bar-joint-margin", S0, "EN 1996-1-1 8.2", "bed joint thickness beyond the bar diameter", Number(0.005), "m", S1),
     c("ndp.en1996.m70.bed-joint.general.max", S0, "EN 1996-2 3.6 / 8", "t_bed max (general)", Number(0.015), "m", S6),
     c("ndp.en1996.m70.bed-joint.general.min", S0, "EN 1996-2 3.6 / 8", "t_bed min (general)", Number(0.006), "m", S6),
     c("ndp.en1996.m70.bed-joint.thin.max", S0, "EN 1996-2 3.6 / 8", "t_bed max (thin)", Number(0.003), "m", S6),
     c("ndp.en1996.m70.bed-joint.thin.min", S0, "EN 1996-2 3.6 / 8", "t_bed min (thin)", Number(0.0005), "m", S6),
     c("ndp.en1996.m70.execution", S0, "EN 1996-2 3, 8", "m70.execution", Unset, "", S6),
     c("ndp.en1996.m80.limits", S0, "EN 1996-3 4.1, NA-DE 4.1", "m80.limits", Unset, "", S5),
-    c("ndp.en1996.m81.phis", S0, "EN 1996-3 4.2, NA-DE 4.2", "m81.phis", Unset, "", S5),
+    c("ndp.en1996.m81.phis", S0, "EN 1996-3 4.2, NA-DE 4.2", "m81.phis", Unset, "", S5).ed(S8).at("NCI 4.2.2.3, NA.1 to NA.4, NCI 4.2.2.4, NA.8 and NA.9; print, Nds. MBl. 14a/2022, pages 193 to 196"),
     c("ndp.en1996.m82.shear", S0, "M-82", "m82.shear", Unset, "", S1),
     c("ndp.en1996.m90.fire", S0, "M-90", "m90.fire", Unset, "", S1),
     c("ndp.en1996.m91.fire", S0, "EN 1996-1-2 3.3 / Annex C", "m91.fire", Unset, "", "DIN EN 1996-1-2/NA"),

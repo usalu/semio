@@ -45,8 +45,7 @@ apps_from_instance! {
 }
 //#endregion 🗃️Apps
 
-/// 🔌️ Builds the Norm Eurocode Materials plugin: one artifact declaration, editor/viewer pair and activation per family,
-/// split from `norm` so each component stays below the wasm function-count limit.
+/// 🔌️ Builds the Norm Eurocode Materials plugin: one artifact declaration, editor/viewer pair and activation per family.
 pub fn plugin() -> Result<Plugin<NormEurocodeMaterialsApps>, PluginAssemblyError> {
     let en1995 = semio_s_artifact_norm_en1995::declaration(semio_s_artifact_norm_en1995::definition().map_err(PluginAssemblyError::definition)?).map_err(PluginAssemblyError::definition)?;
     let en1996 = semio_s_artifact_norm_en1996::declaration(semio_s_artifact_norm_en1996::definition().map_err(PluginAssemblyError::definition)?).map_err(PluginAssemblyError::definition)?;
@@ -54,6 +53,7 @@ pub fn plugin() -> Result<Plugin<NormEurocodeMaterialsApps>, PluginAssemblyError
     PluginBuilder::<_, NormEurocodeMaterialsApps>::new("norm-eurocode-materials")
         .label(semio_plugin::LocalizedLabel::native("Norm Eurocode Materials", "Norm Eurocode Werkstoffe"))
         .version("0.1.0")
+        .tags(["norm", "eurocodes"])
         .package_id("semio:norm-eurocode-materials")
         .shell_hooks(std::sync::Arc::new(semio_s_plugin_norm_app_surface::NormShellHooks))
         .artifact(en1995)
@@ -87,3 +87,15 @@ mod surface_tests;
 #[path = "🧪️tests/🎯️action-args/🦀️.rs"]
 mod action_args_tests;
 //#endregion 🧪️SurfaceTests
+
+#[cfg(test)]
+#[path = "../../🧪️tests/🧩️composition/🦀️.rs"]
+mod composition_tests;
+
+#[cfg(test)]
+mod descriptor_tests {
+    type Apps = super::NormEurocodeMaterialsApps;
+    const ID: &str = "norm-eurocode-materials";
+    const POLICY: semio_plugin::MountedOwnerPolicyV1 = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+    include!("../../🧪️tests/🛂️descriptor/🦀️.rs");
+}

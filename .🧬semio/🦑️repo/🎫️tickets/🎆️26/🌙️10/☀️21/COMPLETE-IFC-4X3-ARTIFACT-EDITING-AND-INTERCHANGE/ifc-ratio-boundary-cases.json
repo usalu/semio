@@ -1,0 +1,55 @@
+{
+  "type": "IFCNORMALISEDRATIOMEASURE",
+  "cases": [
+    {
+      "input": "1,000000000000000000001",
+      "language": "de",
+      "rejected": true
+    },
+    {
+      "input": "10.00000000000000000001e-1",
+      "language": "en",
+      "rejected": true
+    },
+    {
+      "input": "+00001.0000000000000000000001",
+      "language": "en",
+      "rejected": true
+    },
+    {
+      "input": "100000000000000000000000001e-26",
+      "language": "en",
+      "rejected": true
+    },
+    {
+      "input": "0.999999999999999999999",
+      "language": "en",
+      "rejected": false
+    },
+    {
+      "input": "10,000000000000000000e-1",
+      "language": "de",
+      "rejected": false
+    },
+    {
+      "input": "+00001.0000000000000000000000",
+      "language": "en",
+      "rejected": false
+    },
+    {
+      "input": "00000000000000001.00000000000000001e+00000",
+      "language": "en",
+      "rejected": true
+    },
+    {
+      "input": "0,000000000000000000",
+      "language": "de",
+      "rejected": false
+    },
+    {
+      "input": "-0",
+      "language": "en",
+      "rejected": false
+    }
+  ]
+}

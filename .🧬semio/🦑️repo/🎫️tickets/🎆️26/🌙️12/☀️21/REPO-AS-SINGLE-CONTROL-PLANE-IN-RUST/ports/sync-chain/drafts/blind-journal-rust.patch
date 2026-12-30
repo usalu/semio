@@ -1,0 +1,803 @@
+--- base/Cargo.lock
++++ edit/Cargo.lock
+@@ -7675,6 +7675,8 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-replica-journal",
++ "semio-framework-replica-lock",
++ "semio-framework-replica-tiers",
+  "serde_json",
+ ]
+ 
+@@ -7799,6 +7801,7 @@
+ dependencies = [
+  "semio-framework-hash",
+  "semio-framework-process-identity",
++ "semio-framework-replica-lock",
+  "semio-framework-runtime-language",
+  "semio-framework-schema-validator",
+  "serde_json",
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/✍️append/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/✍️append/🦀️.rs
+@@ -24,6 +24,7 @@
+         if hlc::parse_hlc(&event.hlc)?.origin != origin { return Err(Error::Refused("event hlc of this origin", event.hlc.clone())); }
+         Event::from_value(&serde_json::from_str(&marked_line(event, marks.get(index).and_then(Option::as_ref))).map_err(|error| Error::Refused("event", error.to_string()))?)?;
+     }
++    store::require_proven(store_root)?;
+     let prior = read::read_head(store_root, origin)?;
+     if events.is_empty() { return prior.ok_or_else(|| Error::Refused("append of at least one event", origin.to_owned())); }
+     let paths = store::store_paths(store_root);
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📦️packages/🦀️rust/Cargo.toml
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ semio-framework-runtime-language = { path = "../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+ semio-framework-hash.workspace = true
+ semio-framework-process-identity = { path = "../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
++semio-framework-replica-lock = { path = "../../../🔁️replica/🔒️lock/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
+ 
+ [dev-dependencies]
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🗂️store/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🗂️store/🦀️.rs
+@@ -2,6 +2,8 @@
+ //! @see ../🧬️schema/🔣️.json `StorePolicy`
+ 
+ use super::{hlc, policy, Error};
++use semio_framework_replica_lock::store_root::{generation, Generation, STORE_GENERATION};
++use std::sync::mpsc::{channel, Receiver, TryRecvError};
+ use std::{collections::{HashMap, HashSet}, fs, io::{self, Write}, path::{Path, PathBuf}, sync::{atomic::{AtomicU64, Ordering}, Mutex}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+ 
+ /// 🗂️ The fixed directories of a store.
+@@ -24,8 +26,58 @@
+ 
+ fn seen(root: &Path) -> bool { SEEN.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().is_some_and(|set| set.contains(root)) }
+ 
++/// ⏳️ How long the generation record of a store may take to be read before the store counts as not proven.
++pub const PROOF_MILLISECONDS: u64 = 2_000;
++
++static DEMANDED: Mutex<Option<HashSet<PathBuf>>> = Mutex::new(None);
++
++static HANGING: Mutex<Option<HashMap<PathBuf, Receiver<bool>>>> = Mutex::new(None);
++
++/// 🪪️ From now on this process takes `store` for the store only while its generation record says so: an empty mount point after a dropped share is a folder like any other.
++pub fn demand_record(store: &Path) { DEMANDED.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get_or_insert_with(HashSet::new).insert(store.to_owned()); }
++
++static RECORDED: Mutex<Option<HashSet<PathBuf>>> = Mutex::new(None);
++
++/// ⚖️ The judgement of schema `StoreProofCase`: a folder that is there and carries the record, is being seeded, or never carried one and is not formed as a root of this generation.
++pub fn judge_proof(folder: bool, record: Generation, recorded: bool, seeding: bool, formed: bool) -> bool {
++    folder && (seeding || matches!(record, Generation::Present) || matches!(record, Generation::Missing) && !recorded && !formed)
++}
++
++/// 🪪️ Whether the store is proven to be the store now; always for a store no record was demanded of. The read runs on a thread of its own: one that hangs answers no and is not started a second time while it hangs.
++pub fn proven(store: &Path) -> bool {
++    if !DEMANDED.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().is_some_and(|set| set.contains(store)) { return true; }
++    let mut hanging = HANGING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
++    let hanging = hanging.get_or_insert_with(HashMap::new);
++    if let Some(pending) = hanging.get(store) {
++        if matches!(pending.try_recv(), Err(TryRecvError::Empty)) { return false; }
++        hanging.remove(store);
++    }
++    let (send, receive) = channel();
++    let root = store.to_owned();
++    std::thread::spawn(move || {
++        let record = generation(&root);
++        let mut recorded = RECORDED.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
++        let recorded = recorded.get_or_insert_with(HashSet::new);
++        let formed = root.file_name().is_some_and(|name| name.to_string_lossy() == format!("g{STORE_GENERATION}").as_str());
++        let answer = judge_proof(root.is_dir(), record, recorded.contains(&root), false, formed);
++        if matches!(record, Generation::Present) { recorded.insert(root); }
++        let _ = send.send(answer);
++    });
++    match receive.recv_timeout(Duration::from_millis(PROOF_MILLISECONDS)) {
++        Ok(present) => present,
++        Err(_) => { hanging.insert(store.to_owned(), receive); false }
++    }
++}
++
++/// 🚧️ Asked right before a write: nothing is written below a store that is not proven.
++pub fn require_proven(store: &Path) -> io::Result<()> {
++    if proven(store) { return Ok(()); }
++    Err(io::Error::new(io::ErrorKind::NotConnected, "the store is not proven to be the store, nothing is written / der Speicher ist nicht als der Speicher nachgewiesen, nichts wird geschrieben"))
++}
++
+ /// 📂️ Creates a directory below the store root one level at a time. A root that was seen is never created again: a vanished share fails instead of being rebuilt as a local copy.
+ pub fn ensure_directory(store: &Path, directory: &Path) -> io::Result<()> {
++    require_proven(store)?;
+     let root = store_paths(store).root;
+     if directory == root {
+         if seen(&root) { fs::metadata(&root)?; } else { fs::create_dir_all(&root)?; mark_seen(store); }
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🛢️blob/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🛢️ The immutable blobs of a store: the single-pass hashed copy, the verified copy, `store_blob`, `write_blob` and `repair_blob`, twins of `copyHashedV1`, `copyVerifiedV1`, `storeBlobV1`, `writeBlobV1` and `repairBlobV1`. A blob is named by the sha256 of the bytes that were written, so name and content cannot differ; every long copy reports progress and polls cancellation between chunks.
+ //! @see ../🟦️.ts
+ 
+-use super::{clone::try_clone, check, hlc::require_origin, store::{ensure_directory, rename_with_retry, stage, store_paths}, Cancelled, Error};
++use super::{clone::try_clone, check, hlc::require_origin, store::{ensure_directory, rename_with_retry, require_proven, stage, store_paths}, Cancelled, Error};
+ use semio_framework_hash::{hex_lower, Sha256};
+ use std::{collections::HashSet, fs, io::{self, Read, Write}, path::{Path, PathBuf}, sync::Mutex, time::SystemTime};
+ 
+@@ -309,6 +309,7 @@
+ pub fn store_blob(store: &Path, origin: &str, source: &Path, mut options: StoreOptions<'_>) -> Result<Stored, Error> {
+     require_origin(origin)?;
+     require_publishable(source, source)?;
++    require_proven(store)?;
+     let tmp = store_paths(store).tmp;
+     if let Some((sha256, bytes)) = options.known.clone() {
+         let target = blob_path(store, &sha256)?;
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -695,7 +695,7 @@
+         let mut cache = self.shas_cache.borrow_mut();
+         if cache.as_ref().is_none_or(|(held, _)| *held != key) {
+             drop(cache.take());
+-            *cache = Some((key, history::stored_shas(&self.settings.store)));
++            *cache = history::stored_shas(&self.settings.store).map(|shas| (key, shas));
+         }
+         cache.as_ref().is_some_and(|(_, shas)| shas.contains(sha256))
+     }
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6988,6 +6988,30 @@
+     time.set(time.get() + 1_000);
+     c.publish_paths(&names).unwrap();
+     assert!(names.iter().all(|name| sent_of(&store, "c", name).len() == 1), "the released round goes out whole");
++}
++
++#[test]
++fn a_new_file_waits_while_a_journal_cannot_be_read_and_goes_out_once_it_can() {
++    let (store, time) = faulty_world();
++    let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
++    let (mut a, mut c) = (Replica::open(sa.clone()).unwrap(), Replica::open(sc.clone()).unwrap());
++    put(&sa.worktree, "z.ts", "one\n", time.get() / 1_000 - 5_000);
++    a.publish_all().unwrap();
++    time.set(time.get() + 1_000);
++    c.follow_once().unwrap();
++    let segment = store.join("v1").join("origins").join("a").join("segments").join(semio_framework_replica_journal::store::segment_name(0));
++    let whole = fs::read(&segment).unwrap();
++    let mut broken = whole.clone();
++    broken[0] = b'!';
++    fs::write(&segment, broken).unwrap();
++    put(&sc.worktree, "new.ts", "mine\n", time.get() / 1_000);
++    let paths = ["new.ts".to_owned()];
++    assert_eq!(c.publish_paths(&paths).unwrap().retry, paths);
++    assert!(sent_of(&store, "c", "new.ts").is_empty());
++    fs::write(&segment, whole).unwrap();
++    time.set(time.get() + 1_000);
++    c.publish_paths(&paths).unwrap();
++    assert_eq!(sent_of(&store, "c", "new.ts").len(), 1);
+ }
+ 
+ #[test]
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔬️selfcheck/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔬️selfcheck/🦀️.rs
+@@ -39,6 +39,7 @@
+ 
+ fn identity(worktree: &Path, store: &Path, origin: &str, key: &str) -> std::io::Result<()> {
+     fs::create_dir_all(worktree.join(".cache").join("f"))?;
++    semio_framework_replica_lock::store_root::write_generation(store)?;
+     fs::write(worktree.join(".cache").join("f").join("machine.json"), json!({"version": 1, "generation": semio_framework_replica_lock::store_root::STORE_GENERATION, "originId": origin, "groupId": "check", "storeRoot": store.to_string_lossy(), "key": key}).to_string())
+ }
+ 
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -106,12 +106,7 @@
+     semio_framework_attest::record::read_retirement(store, origin).is_some_and(|record| record["retired"].as_bool() == Some(true))
+ }
+ 
+-fn reachable(store: &Path) -> bool {
+-    let (send, receive) = std::sync::mpsc::channel();
+-    let root = store.to_owned();
+-    std::thread::spawn(move || { let _ = send.send(fs::metadata(&root).is_ok_and(|meta| meta.is_dir())); });
+-    receive.recv_timeout(Duration::from_millis(2000)).unwrap_or(false)
+-}
++fn reachable(store: &Path) -> bool { semio_framework_replica_journal::store::proven(store) }
+ 
+ /// 🔏️ Whether an unsealed daemon asks the store again for the seal of its binary in this turn: started with `sealed_only`, still unsealed, the store answers and the recheck is due.
+ /// @see ./🧬️schema/🔣️.json `SealRecheck` (vectors `🧪️tests/🔏️seal-recheck.json`)
+@@ -234,6 +229,7 @@
+     let Some(machine) = read_machine(&worktree)? else { emit(notice("error", "daemon.identity", &[])); return Ok(Exit::Refused) };
+     let store = options.store.clone().unwrap_or_else(|| machine.store.clone());
+     let local: Paths = paths(&worktree);
++    semio_framework_replica_journal::store::demand_record(&store);
+     fs::create_dir_all(&local.directory).map_err(|error| error.to_string())?;
+     let (phase, finished) = (Arc::new(Phase::new()), Arc::new(AtomicBool::new(false)));
+     let early = Arc::new(AtomicBool::new(false));
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📡️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📡️.rs
+@@ -12,6 +12,7 @@
+ }
+ 
+ fn machine(worktree: &Path, store: &Path, origin: &str, key: &str) {
++    semio_framework_replica_lock::store_root::write_generation(store).unwrap();
+     fs::create_dir_all(worktree.join(".cache").join("f")).unwrap();
+     fs::write(worktree.join(".cache").join("f").join("machine.json"), format!("{{\"version\":1,\"generation\":2,\"originId\":\"{origin}\",\"groupId\":\"g1\",\"storeRoot\":\"{}\",\"key\":\"{key}\"}}", store.display())).unwrap();
+ }
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🔇️sync-off/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🔇️sync-off/🦀️.rs
+@@ -76,7 +76,8 @@
+     let (store, a, b) = (root.join("store"), root.join("a"), root.join("b"));
+     for (worktree, origin, key) in [(&a, "a", "0123456789abcdef0123456789abcdef"), (&b, "b", "fedcba9876543210fedcba9876543210")] {
+         fs::create_dir_all(&store).unwrap();
+-        put(worktree, ".cache/f/machine.json", &serde_json::json!({"version": 1, "originId": origin, "groupId": "g1", "storeRoot": store, "key": key}).to_string());
++        semio_framework_replica_lock::store_root::write_generation(&store).unwrap();
++        put(worktree, ".cache/f/machine.json", &serde_json::json!({"version": 1, "generation": 2, "originId": origin, "groupId": "g1", "storeRoot": store, "key": key}).to_string());
+     }
+     for index in 0..30 { put(&b, &format!("shared/f{index}.txt"), "from b"); }
+     let mut other = Replica::open(settings(&b, &store, "b")).unwrap();
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -22,6 +22,7 @@
+ }
+ 
+ fn machine(worktree: &Path, store: &Path, origin: &str, key: &str) {
++    semio_framework_replica_lock::store_root::write_generation(store).unwrap();
+     fs::create_dir_all(worktree.join(".cache").join("f")).unwrap();
+     fs::write(worktree.join(".cache").join("f").join("machine.json"), format!("{{\"version\":1,\"generation\":2,\"originId\":\"{origin}\",\"groupId\":\"g1\",\"storeRoot\":\"{}\",\"key\":\"{key}\"}}", store.display())).unwrap();
+ }
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/📦️packages/🦀️rust/Cargo.toml
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/📦️packages/🦀️rust/Cargo.toml
+@@ -24,3 +24,7 @@
+ [dependencies]
+ semio-framework-replica-journal = { path = "../../../../📒️journal/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
++
++[dev-dependencies]
++semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust" }
++semio-framework-replica-tiers = { path = "../../../../🎣️tiers/📦️packages/🦀️rust" }
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🦀️.rs
+@@ -1,9 +1,9 @@
+ //! 📜️ What the store and the reassert queue say of the history of a path: whether an event of any origin put exact bytes, which paths and hashes the journals carry, whether a put republishes old bytes blind, and the intents of the quarantine that wait for a publish pass.
+ //! @see ../⚙️engine/🧬️schema/🔣️.json
+ 
+-use semio_framework_replica_journal::event::{Event, Operation};
++use semio_framework_replica_journal::{event::{Cursor, Entry, Event, Operation}, hlc::is_origin, read::{read_event_spans, read_head}, snapshot::read_newest_snapshot, store::{list_origins, proven, store_paths}};
+ use serde_json::Value;
+-use std::{collections::{HashMap, HashSet}, fs, path::Path};
++use std::{collections::{BTreeMap, HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::Mutex};
+ 
+ /// 📣️ Takes the republish intents of `.cache/f/reassert-queue.jsonl` for the scanned `paths` (rows `{path,sha256,base}` queued by the quarantine for a replica that held a stale put back and still holds the correct bytes): rows of other paths go back into the queue at once, the rows of the scanned paths are the answer and return through `keep_reassertions` unless they were published.
+ pub fn take_reassertions(worktree: &Path, paths: &[String]) -> HashMap<String, (String, String)> {
+@@ -35,63 +35,107 @@
+     if let Ok(mut handle) = fs::OpenOptions::new().append(true).create(true).open(worktree.join(".cache").join("f").join("reassert-queue.jsonl")) { let _ = handle.write_all(text.as_bytes()); }
+ }
+ 
+-/// 🕳️ One event of a path in the journal index of `path_journal`: its hlc, the content of a put (`None` for a delete), the mode and the size of a put.
+-pub type PathHistory = HashMap<String, Vec<(String, Option<String>, Option<bool>, u64)>>;
++/// 🕳️ One event of a path in the journal index: its hlc, the content of a put (`None` for a delete), the mode and the size of a put.
++pub type PathRows = Vec<(String, Option<String>, Option<bool>, u64)>;
+ 
++/// 🕳️ The journals of one store as they were read once: the rows of every path, the paths a link was put at and the content of every put.
++#[derive(Default)]
++pub struct PathHistory { rows: HashMap<String, PathRows>, linked: HashSet<String>, shas: HashSet<String> }
++
++/// 🕳️ The index of one pass: not read yet, read and found unread (`Some(None)`), or whole.
++pub type Index = Option<Option<PathHistory>>;
++
+ /// 🕳️ The newest put of a path in the journal: what a register row of an adopted file is taken from.
+ pub struct BlindHead { pub hlc: String, pub sha256: String, pub bytes: u64, pub executable: bool }
+ 
+-/// 🕳️ Whether the origins folder of the store can be listed: when it cannot, the head of a path is unknown and a put that depends on it is held.
+-pub fn journal_readable(store: &Path) -> bool { fs::read_dir(store.join("v1").join("origins")).is_ok() }
++static PUBLISHED: Mutex<Option<HashMap<PathBuf, HashSet<String>>>> = Mutex::new(None);
+ 
+-/// 🕳️ The journal of every origin for `path` as `(hlc, content of a put or None for a delete, mode of a put)` rows, with the newest put of the path: what `blind_put_verdict` (schema `BlindPutCase`) judges a put against, whatever the register and manifest of this machine hold. The history of the store is read once per publish turn, into `index`.
+-pub fn path_journal(store: &Path, index: &mut Option<PathHistory>, path: &str) -> (Vec<(String, Option<String>, Option<bool>)>, Option<BlindHead>) {
+-    let history = index.get_or_insert_with(|| {
+-        let mut found: PathHistory = HashMap::new();
+-        let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return found };
+-        for segment in origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten()) {
+-            let Ok(text) = fs::read_to_string(segment.path()) else { continue };
+-            for line in text.lines().filter(|line| !line.contains("\"path\":\".git/") && !line.contains("\"path\":\".cache/")) {
+-                let Some(event) = serde_json::from_str::<Value>(line).ok().and_then(|value| Event::from_value(&value).ok()) else { continue };
+-                match event.operation { Operation::Put { sha256, bytes, executable } => found.entry(event.path).or_default().push((event.hlc, Some(sha256), Some(executable), bytes)), Operation::Delete => found.entry(event.path).or_default().push((event.hlc, None, None, 0)), Operation::Link { .. } => {} }
+-            }
++/// 🕳️ The origins of a store whose head this process has read: one of them that is gone later is a journal that cannot be read, not one that never was.
++fn published(store: &Path) -> HashSet<String> { PUBLISHED.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().and_then(|map| map.get(store).cloned()).unwrap_or_default() }
++
++fn note_published(store: &Path, origin: &str) { PUBLISHED.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get_or_insert_with(HashMap::new).entry(store.to_owned()).or_default().insert(origin.to_owned()); }
++
++/// ✂️ Whether the newest snapshot reaches segment `first` of an origin, so that the segments before it may have been retired.
++fn retired(store: &Path, origin: &str, first: u64) -> bool {
++    read_newest_snapshot(store, None, &BTreeMap::<String, Entry>::new, &|| false).ok().flatten().is_some_and(|snapshot| snapshot.cursors.get(origin).is_some_and(|cursor| cursor.segment >= first))
++}
++
++fn add(history: &mut PathHistory, event: Event) {
++    if event.path.starts_with(".git/") || event.path.starts_with(".cache/") { return; }
++    match event.operation {
++        Operation::Put { sha256, bytes, executable } => {
++            history.shas.insert(sha256.clone());
++            history.rows.entry(event.path).or_default().push((event.hlc, Some(sha256), Some(executable), bytes));
+         }
+-        found
+-    });
+-    let Some(events) = history.get(path) else { return (vec![], None) };
++        Operation::Delete => history.rows.entry(event.path).or_default().push((event.hlc, None, None, 0)),
++        Operation::Link { .. } => { history.linked.insert(event.path); }
++    }
++}
++
++/// 🕳️ The published events of one origin, whole, or `None`: every line up to the head must be there and readable; what lies behind the head is not published yet.
++fn read_origin(store: &Path, origin: &str, history: &mut PathHistory) -> Option<()> {
++    let Some(head) = read_head(store, origin).ok()? else { return (!published(store).contains(origin)).then_some(()) };
++    let mut first = None;
++    for entry in fs::read_dir(store_paths(store).origins.join(origin).join("segments")).ok()? {
++        let name = entry.ok()?.file_name();
++        if let Some(number) = name.to_str().and_then(|name| name.strip_suffix(".jsonl")).and_then(|number| number.parse::<u64>().ok()) { first = Some(first.map_or(number, |least: u64| least.min(number))); }
++    }
++    let first = first?;
++    if first > 0 && !retired(store, origin, first) { return None; }
++    let mut cursor = Cursor { segment: first, bytes: 0 };
++    loop {
++        let read = read_event_spans(store, origin, Some(cursor), Some(SEGMENTS_PER_READ), Some(head.clone()), Some(EVENTS_PER_READ), &|| false).ok()?;
++        for event in read.events { add(history, event); }
++        if read.cursor == cursor { break; }
++        cursor = read.cursor;
++    }
++    if (cursor.segment, cursor.bytes) < (head.segment, head.bytes) { return None; }
++    note_published(store, origin);
++    Some(())
++}
++
++const SEGMENTS_PER_READ: u64 = 8;
++
++const EVENTS_PER_READ: usize = 20_000;
++
++/// 🕳️ The journals of every origin, or `None` when any part cannot be read: an unreadable origin may hold any path, so what cannot be read is never taken for empty.
++pub fn read_journal(store: &Path) -> Option<PathHistory> {
++    if !proven(store) || !store.is_dir() { return None; }
++    let origins = list_origins(store).ok()?;
++    if published(store).iter().any(|origin| !origins.contains(origin)) { return None; }
++    let mut history = PathHistory::default();
++    for origin in origins.iter().filter(|origin| is_origin(origin)) { read_origin(store, origin, &mut history)?; }
++    Some(history)
++}
++
++fn loaded<'a>(store: &Path, index: &'a mut Index) -> Option<&'a PathHistory> { index.get_or_insert_with(|| read_journal(store)).as_ref() }
++
++/// 🕳️ The journal of every origin for `path` as `(hlc, content of a put or None for a delete, mode of a put)` rows, with the newest put of the path: what `blind_put_verdict` (schema `BlindPutCase`) judges a put against, whatever the register and manifest of this replica say. `None` while the journal cannot be read.
++pub fn path_journal(store: &Path, index: &mut Index, path: &str) -> Option<(Vec<(String, Option<String>, Option<bool>)>, Option<BlindHead>)> {
++    let history = loaded(store, index)?;
++    let Some(events) = history.rows.get(path) else { return Some((vec![], None)) };
+     let journal = events.iter().map(|(hlc, held, mode, _)| (hlc.clone(), held.clone(), *mode)).collect();
+     let head = events.iter().max_by(|left, right| left.0.cmp(&right.0)).and_then(|(hlc, held, mode, bytes)| held.as_ref().map(|sha256| BlindHead { hlc: hlc.clone(), sha256: sha256.clone(), bytes: *bytes, executable: mode.unwrap_or(false) }));
+-    (journal, head)
++    Some((journal, head))
+ }
+ 
+ /// 📜️ Whether an event of any origin in the store put exactly these bytes at `path`: a blob alone proves nothing, because a daemon killed between staging and publishing leaves its own unpublished bytes there.
+-pub fn history_holds(store: &Path, path: &str, sha256: &str) -> bool {
+-    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return false };
+-    origins.flatten().any(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().any(|segment| fs::read_to_string(segment.path()).is_ok_and(|text| text.lines().filter(|line| line.contains(sha256)).filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).any(|event| event.path == path && matches!(&event.operation, Operation::Put { sha256: held, .. } if held == sha256)))))
++pub fn history_holds(store: &Path, index: &mut Index, path: &str, sha256: &str) -> Option<bool> {
++    Some(loaded(store, index)?.rows.get(path).is_some_and(|rows| rows.iter().any(|row| row.1.as_deref() == Some(sha256))))
+ }
+ 
+-/// 🗂️ Every path some event of any origin in the store put or linked: a restart keeps only the manifest rows that still wait to be applied, so a row the replica applied or published before is told from a phantom by the store, not by the manifest.
+-pub fn stored_put_paths(store: &Path) -> HashSet<String> {
+-    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return HashSet::new() };
+-    origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten().collect::<Vec<_>>()).filter_map(|segment| fs::read_to_string(segment.path()).ok()).flat_map(|text| text.lines().filter_map(|line| Event::from_value(&serde_json::from_str(line).ok()?).ok()).filter(|event| matches!(event.operation, Operation::Put { .. } | Operation::Link { .. })).map(|event| event.path).collect::<Vec<_>>()).collect()
++/// 🗂️ Whether some event of any origin in the store put or linked `path`: a restart keeps only the manifest rows that still wait to be applied, so a row the replica applied or published before is told from a phantom by the store, not by the manifest.
++pub fn stored_put(store: &Path, index: &mut Index, path: &str) -> Option<bool> {
++    let history = loaded(store, index)?;
++    Some(history.linked.contains(path) || history.rows.get(path).is_some_and(|rows| rows.iter().any(|row| row.1.is_some())))
+ }
+ 
+-/// 🧬️ The content hash of every put some event of any origin in the store carries: blobs without an event are the unpublished bytes of a daemon that died between staging and publishing, not content of others.
+-pub fn stored_shas(store: &Path) -> HashSet<String> {
+-    let mut shas = HashSet::new();
+-    let Ok(origins) = fs::read_dir(store.join("v1").join("origins")) else { return shas };
+-    let segments = origins.flatten().flat_map(|origin| fs::read_dir(origin.path().join("segments")).into_iter().flatten().flatten());
+-    for text in segments.filter_map(|segment| fs::read_to_string(segment.path()).ok()) {
+-        shas.extend(text.lines().filter_map(|line| {
+-            match Event::from_value(&serde_json::from_str(line).ok()?).ok()?.operation {
+-                Operation::Put { sha256, .. } => Some(sha256),
+-                _ => None,
+-            }
+-        }));
+-    }
+-    shas
+-}
++/// 🧬️ Whether some put of any origin in the store carries this content: blobs without an event are the unpublished bytes of a daemon that died between staging and publishing, not content of others.
++pub fn stored_sha(store: &Path, index: &mut Index, sha256: &str) -> Option<bool> { Some(loaded(store, index)?.shas.contains(sha256)) }
+ 
++/// 🧬️ The content of every put of the store, `None` while the journal cannot be read.
++pub fn stored_shas(store: &Path) -> Option<HashSet<String>> { Some(read_journal(store)?.shas) }
++
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📜️engine-history/🧪️tests/🦀️.rs
+@@ -1,30 +1,117 @@
+-use super::{stored_shas, HashSet, Value, fs};
++use super::*;
++use semio_framework_replica_lock::store_root::Generation;
++use semio_framework_replica_journal::{append::append_events_marked, event::{Cursor, Entry, Head}, snapshot::write_snapshot, store::{demand_record, judge_proof, segment_name}};
++use semio_framework_replica_tiers::blind_put_verdict;
++use serde_json::{json, Value};
+ 
+-#[test]
+-fn stored_hashes_skip_an_unreadable_segment_and_ignore_invalid_events() {
+-    let fixture: Value = serde_json::from_str(include_str!("hashes.json")).unwrap();
++const TABLE: &str = include_str!("../../🕳️blind-journal/🧪️tests/🧫️fixtures/🔣️unread.json");
++
++fn scratch(name: &str) -> PathBuf {
+     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+-    let store = std::env::temp_dir().join(format!("replica-hashes-{}-{now}", std::process::id()));
+-    assert!(stored_shas(&store).is_empty());
+-    for segment in fixture["segments"].as_array().unwrap() {
+-        let directory = store.join("v1").join("origins").join(segment["origin"].as_str().unwrap()).join("segments");
+-        fs::create_dir_all(&directory).unwrap();
+-        let mut bytes = Vec::new();
+-        for row in segment["lines"].as_array().unwrap() {
+-            if let Some(raw) = row.as_str() {
+-                bytes.extend_from_slice(raw.as_bytes());
+-            } else {
+-                bytes.extend(serde_json::to_vec(row).unwrap());
++    std::env::temp_dir().join(format!("replica-journal-{name}-{}-{now}", std::process::id()))
++}
++
++fn sha(letter: &Value) -> String { letter.as_str().unwrap().repeat(64) }
++
++fn append(store: &Path, origin: &str, ms: u64, path: &str, sha256: String) -> std::io::Result<()> {
++    let event = Event { hlc: format!("{ms:013}-000000-{origin}"), path: path.to_owned(), operation: Operation::Put { sha256, bytes: 1, executable: false }, base: None, kind: None };
++    append_events_marked(store, origin, &[event], &[], &mut |_| {}, &|| false).map(|_| ()).map_err(|error| std::io::Error::other(format!("{error:?}")))
++}
++
++fn build(store: &Path, case: &Value) {
++    if case["root"] != "missing" { fs::create_dir_all(store).unwrap(); }
++    let mut ms = 1_800_000_000_000;
++    for (origin, events) in case["origins"].as_object().unwrap() {
++        let mut segment = 0;
++        for event in events.as_array().unwrap() {
++            let next = event["segment"].as_u64().unwrap();
++            if next != segment {
++                let head = read_head(store, origin).unwrap().unwrap();
++                fs::write(store_paths(store).origins.join(origin).join("head.json"), Head { segment: next, bytes: 0, events: 0, hlc: head.hlc }.to_json()).unwrap();
++                segment = next;
+             }
+-            bytes.push(b'\n');
++            ms += 1;
++            append(store, origin, ms, event["path"].as_str().unwrap_or("a.txt"), sha(&event["sha"])).unwrap();
+         }
+-        if let Some(invalid) = segment["invalidSuffix"].as_u64() {
+-            bytes.push(u8::try_from(invalid).unwrap());
++    }
++}
++
++fn damage(store: &Path, damage: &Value) {
++    let origin = store_paths(store).origins.join(damage["origin"].as_str().unwrap_or("none"));
++    let segment = origin.join("segments").join(segment_name(damage["segment"].as_u64().unwrap_or(0)));
++    match damage["kind"].as_str() {
++        None => {}
++        Some("head-unparsable") => fs::write(origin.join("head.json"), "{").unwrap(),
++        Some("head-missing") => fs::remove_file(origin.join("head.json")).unwrap(),
++        Some("segment-missing") => fs::remove_file(segment).unwrap(),
++        Some("segment-retired") => {
++            let id = damage["origin"].as_str().unwrap();
++            let after = Cursor { segment: damage["segment"].as_u64().unwrap() + 1, bytes: 0 };
++            write_snapshot(store, id, &format!("1900000000000-000000-{id}"), &BTreeMap::<String, Entry>::new(), &BTreeMap::from([(id.to_owned(), after)]), &|| false).unwrap();
++            fs::remove_file(segment).unwrap();
+         }
+-        fs::write(directory.join(segment["name"].as_str().unwrap()), bytes).unwrap();
++        Some("segment-unreadable") => { fs::remove_file(&segment).unwrap(); fs::create_dir(&segment).unwrap(); }
++        Some("line-broken") => {
++            let mut bytes = fs::read(&segment).unwrap();
++            let line = damage["line"].as_u64().unwrap() as usize;
++            let at = if line == 0 { 0 } else { bytes.iter().enumerate().filter(|(_, byte)| **byte == b'\n').nth(line - 1).unwrap().0 + 1 };
++            bytes[at] = b'!';
++            fs::write(segment, bytes).unwrap();
++        }
++        Some("tail-torn") => { let mut bytes = fs::read(&segment).unwrap(); bytes.extend_from_slice(b"{\"version\":1,"); fs::write(segment, bytes).unwrap(); }
++        Some("origin-empty") => fs::create_dir_all(origin).unwrap(),
++        Some("origin-vanished") => fs::remove_dir_all(origin).unwrap(),
++        Some("root-missing") => fs::remove_dir_all(store).unwrap(),
++        Some("root-emptied") => for entry in fs::read_dir(store).unwrap().flatten() { fs::remove_dir_all(entry.path()).unwrap(); },
++        Some(other) => panic!("unknown damage {other}"),
+     }
+-    let got = stored_shas(&store);
+-    fs::remove_dir_all(&store).unwrap();
+-    let expected: HashSet<String> = serde_json::from_value(fixture["expected"].clone()).unwrap();
+-    assert_eq!(got, expected);
+ }
++
++#[test]
++fn a_damaged_or_absent_journal_is_unread_and_never_empty() {
++    let table: Value = serde_json::from_str(TABLE).unwrap();
++    let mut wrong = Vec::new();
++    for (number, case) in table["cases"].as_array().unwrap().iter().enumerate() {
++        let store = scratch(&format!("case-{number}"));
++        build(&store, case);
++        if case["warm"] == true { assert!(read_journal(&store).is_some(), "{}", case["name"]); }
++        damage(&store, &case["damage"]);
++        let asked = sha(&case["ask"]["sha"]);
++        let answer = path_journal(&store, &mut None, case["ask"]["path"].as_str().unwrap());
++        let (rows, verdict) = match answer {
++            None => (json!("unread"), "hold"),
++            Some((journal, _)) => (json!(journal.iter().filter_map(|row| row.1.as_deref().map(|held| &held[..1])).collect::<Vec<_>>()), blind_put_verdict(&journal, &asked, None, None)),
++        };
++        if rows != case["expect"]["rows"] || case["expect"]["verdict"] != verdict { wrong.push(format!("{}: {rows} {verdict}", case["name"])); }
++        let _ = fs::remove_dir_all(&store);
++    }
++    assert!(wrong.is_empty(), "{} differ:\n{}", wrong.len(), wrong.join("\n"));
++}
++
++#[test]
++fn a_folder_without_the_record_it_was_proven_by_is_not_the_store_and_nothing_is_written_below_it() {
++    let store = scratch("proof").join("g2");
++    fs::create_dir_all(&store).unwrap();
++    demand_record(&store);
++    assert!(read_journal(&store).is_none(), "an empty mount point never had nothing");
++    assert!(append(&store, "a", 1_800_000_000_001, "a.txt", "a".repeat(64)).is_err());
++    assert_eq!(fs::read_dir(&store).unwrap().count(), 0);
++    semio_framework_replica_lock::store_root::write_generation(&store).unwrap();
++    append(&store, "a", 1_800_000_000_002, "a.txt", "a".repeat(64)).unwrap();
++    assert_eq!(history_holds(&store, &mut None, "a.txt", &"a".repeat(64)), Some(true));
++    fs::remove_dir_all(store.join("v1")).unwrap();
++    assert!(read_journal(&store).is_none());
++    assert!(append(&store, "a", 1_800_000_000_003, "a.txt", "b".repeat(64)).is_err());
++    assert_eq!(fs::read_dir(&store).unwrap().count(), 0);
++    let _ = fs::remove_dir_all(store.parent().unwrap());
++}
++
++#[test]
++fn the_store_is_proven_as_the_shared_table_says() {
++    let table: Value = serde_json::from_str(include_str!("../../🪪️store-proof/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
++    for case in table["proof"].as_array().unwrap() {
++        let record = match case["record"].as_str().unwrap() { "present" => Generation::Present, "missing" => Generation::Missing, "differs" => Generation::Differs, "unreadable" => Generation::Unreadable, other => panic!("unknown record {other}") };
++        let flag = |key: &str| case[key].as_bool().unwrap();
++        assert_eq!(judge_proof(flag("folder"), record, flag("recordedBefore"), flag("seeding"), case["root"] == "generation"), flag("proven"), "{}", case["name"]);
++    }
++}
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -89,6 +89,14 @@
+     fn unchanged(&self, path: &str, meta: &fs::Metadata) -> bool;
+ }
+ 
++/// 🕳️ Holds one path back for this pass because the journal it depends on cannot be read, and says so once.
++fn wait_unread(replica: &mut Replica, report: &mut Report, path: &str, wall_ms: u64) {
++    report.retry.push(path.to_owned());
++    let reason = format!("journal-unread: {path}: the journal of the store cannot be read, nothing of this path is published / {path}: das Journal des Speichers ist nicht lesbar, von diesem Pfad wird nichts veröffentlicht");
++    if replica.faults.open().any(|fault| fault.kind == "stale-base-write" && fault.path.as_deref() == Some(path) && fault.reason == reason) { return; }
++    replica.faults.note(faults::Fault { kind: FaultKind::StaleBaseWrite, origin: replica.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
++}
++
+ /// 📣️ The ledger home of this replica: the local state directory, the store, the origin and the clock.
+ fn ledger_home(replica: &Replica) -> conflicts::Home { conflicts::Home { directory: replica.settings.worktree.join(".cache").join("f"), store: replica.settings.store.clone(), origin: replica.settings.origin.clone(), now: replica.settings.now.clone() } }
+ 
+@@ -170,11 +178,11 @@
+ 
+ /// 🌪️ The files of one publish pass that are held as part of a burst (schema `KeptBurstCase`): every write after the apply that brings known older content, judged by the modification times of the files: kept edits over a newer head (the value is `None`) and plain edits over an applied head (the value is the head `(hlc, sha256)` the file is set back to).
+ /// @see ../../🎣️tiers/🧬️schema/🔣️.json `KeptBurstCase`
+-fn burst_members(replica: &mut Replica, paths: &[String]) -> HashMap<String, Option<(String, String)>> {
++fn burst_members(replica: &mut Replica, paths: &[String], unread: &mut Vec<String>) -> HashMap<String, Option<(String, String)>> {
+     let (files, window) = kept_burst_policy();
+     let mode = kept_reapply_mode();
+     let mut candidates: Vec<(String, u64, bool, Option<(String, String)>, bool)> = Vec::new();
+-    let mut index: Option<history::PathHistory> = None;
++    let mut index: history::Index = None;
+     for path in paths {
+         let target = absolute(&replica.settings.worktree, path);
+         let Some(meta) = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file()) else { continue };
+@@ -194,7 +202,7 @@
+         let Some(local) = hash_file(&target).ok().map(|hashed| hashed.sha256) else { continue };
+         if local == base || local == head_sha { continue; }
+         if content_standing_of(replica, path, &local, &base, &head_sha) == "behind" {
+-            let (journal, _) = history::path_journal(&replica.settings.store, &mut index, path);
++            let Some((journal, _)) = history::path_journal(&replica.settings.store, &mut index, path) else { unread.push(path.clone()); continue };
+             let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();
+             candidates.push((path.clone(), mtime, kept_reapply(&rows, &replica.settings.origin, &local, &mode), plain, hlc_origin(&head_hlc) == replica.settings.origin));
+         }
+@@ -265,11 +273,10 @@
+         let (mut events, mut updates, mut deletions): (Vec<Event>, Vec<(String, Known)>, Vec<String>) = (vec![], vec![], vec![]);
+         let wall_ms = wall(&self.settings) as f64;
+         let mut folded: Option<HashMap<String, String>> = None;
+-        let mut stored: Option<HashSet<String>> = None;
+-        let mut history: Option<HashSet<String>> = None;
+-        let mut path_history: Option<history::PathHistory> = None;
++        let mut path_history: history::Index = None;
+         let mut replay_asked = 0usize;
+-        let mut burst = burst_members(self, paths);
++        let mut unread = Vec::new();
++        let mut burst = burst_members(self, paths, &mut unread);
+         burst.retain(|path, _| !released.contains(path));
+         let mut burst_noted = false;
+         let mut on_tops: Vec<OnTop> = Vec::new();
+@@ -286,7 +293,8 @@
+         let mut ordered: Vec<&String> = paths.iter().collect();
+         ordered.sort();
+         ordered.dedup();
+-        ordered.retain(|path| !stalled.contains(path.as_str()));
++        ordered.retain(|path| !stalled.contains(path.as_str()) && !unread.contains(path));
++        for path in &unread { wait_unread(self, &mut report, path, wall_ms as u64); }
+         ordered.sort_by_key(|path| !self.new_path(path));
+         let mut metas: Vec<Option<fs::Metadata>> = Vec::with_capacity(ordered.len());
+         let mut rings_before = Vec::new();
+@@ -305,7 +313,9 @@
+                 if !shared(path, false, &self.ignore) { self.files.remove(path); continue; }
+                 if rebasing && matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. })) { self.files.remove(path); self.queue.insert(path.clone()); continue; }
+                 if current.as_ref().is_some_and(|known| !matches!(known.entry.operation, Operation::Delete)) && !self.manifest_queued(path) {
+-                    if matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. })) || stored.get_or_insert_with(|| history::stored_put_paths(&self.settings.store)).contains(path) { deletions.push(path.clone()); } else { self.files.remove(path); }
++                    let listed = matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. }));
++                    let Some(put) = (if listed { Some(true) } else { history::stored_put(&self.settings.store, &mut path_history, path) }) else { wait_unread(self, &mut report, path, wall_ms as u64); continue };
++                    if put { deletions.push(path.clone()); } else { self.files.remove(path); }
+                 }
+                 continue;
+             };
+@@ -356,7 +366,7 @@
+                     let stored = self.settings.mutate("blob", || Ok(store_blob(&self.settings.store, &self.settings.origin, &target, StoreOptions { known: Some((hashed.sha256.clone(), hashed.bytes)), ..StoreOptions::plain(&never) })?));
+                     let Some(stored) = unless_private_key(&self.settings.worktree, path, wall_ms as u64, stored)? else { continue; };
+                     if !stored.stable { report.retry.push(path.clone()); self.waiting.note(path, wall_ms as u64, held_set_limit); continue; }
+-                    let by_others = self.published_by_others(&hashed.sha256, stored.created) && history.get_or_insert_with(|| history::stored_shas(&self.settings.store)).contains(&hashed.sha256);
++                    let Some(by_others) = (if self.published_by_others(&hashed.sha256, stored.created) { history::stored_sha(&self.settings.store, &mut path_history, &hashed.sha256) } else { Some(false) }) else { wait_unread(self, &mut report, path, wall_ms as u64); continue };
+                     (hashed.sha256, hashed.bytes, exec, false, by_others)
+                 }
+             } else {
+@@ -364,7 +374,7 @@
+                 let Some(stored) = unless_private_key(&self.settings.worktree, path, wall_ms as u64, stored)? else { continue; };
+                 if !stored.stable { report.retry.push(path.clone()); self.waiting.note(path, wall_ms as u64, held_set_limit); continue; }
+                 let exec = decide(&stored.sha256);
+-                let by_others = self.published_by_others(&stored.sha256, stored.created) && history.get_or_insert_with(|| history::stored_shas(&self.settings.store)).contains(&stored.sha256);
++                let Some(by_others) = (if self.published_by_others(&stored.sha256, stored.created) { history::stored_sha(&self.settings.store, &mut path_history, &stored.sha256) } else { Some(false) }) else { wait_unread(self, &mut report, path, wall_ms as u64); continue };
+                 (stored.sha256, stored.bytes, exec, false, by_others)
+             };
+             if touch {
+@@ -373,7 +383,7 @@
+             }
+             if current.is_none() && self.manifest_queued(path) {
+                 if let Some(Entry { operation: Operation::Put { sha256: head, .. }, .. }) = self.manifest.get(path).cloned() {
+-                    if head != sha256 && ((by_others && history::history_holds(&self.settings.store, path, &sha256)) || ring_holds(&self.rings.of(path, &head).ring.clone(), &head, &sha256, None)) { report.retry.push(path.clone()); continue; }
++                    if head != sha256 && ((by_others && history::history_holds(&self.settings.store, &mut path_history, path, &sha256) != Some(false)) || ring_holds(&self.rings.of(path, &head).ring.clone(), &head, &sha256, None)) { report.retry.push(path.clone()); continue; }
+                 }
+             }
+             if restoring {
+@@ -424,7 +434,8 @@
+                 let head_sha = head.as_ref().and_then(|entry| match &entry.operation { Operation::Put { sha256: held, .. } => Some(held.as_str()), _ => None });
+                 let register = current.as_ref().map(|known| (known.mtime_ms as u64, known.seen_ms.map(|seen| seen as u64)));
+                 let applied_digest = self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_some()) || current.as_ref().is_some_and(|known| !known.unverified && matches!(&known.entry.operation, Operation::Put { sha256: applied, .. } if *applied != sha256) && applied_run_continuous(known.seen_ms.map(|seen| seen as u64), self.watching_ms, self.jump_ms));
+-                let unproven = head.is_some() && unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms) && history::history_holds(&self.settings.store, path, &sha256);
++                let claimed = head.is_some() && unproven_revert_is_stale(head_sha, &sha256, by_others, register, mtime_ms as u64, (mtime_ms as u64) < self.watching_ms);
++                let Some(unproven) = (if claimed { history::history_holds(&self.settings.store, &mut path_history, path, &sha256) } else { Some(false) }) else { wait_unread(self, &mut report, path, wall_ms as u64); continue };
+                 if applied_digest && unproven && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) { stamp_override = true; }
+                 if let Some(head) = head.as_ref().filter(|_| !applied_digest && unproven) {
+                     if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &head.hlc, head_sha.unwrap_or_default(), None, conflicts::Reason::StaleFile) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+@@ -442,15 +453,17 @@
+                 if let Operation::Put { sha256: held, .. } = &known.entry.operation {
+                     let published_before = || by_others;
+                     let continuous = applied_run_continuous(known.seen_ms.map(|seen| seen as u64), self.watching_ms, self.jump_ms);
++                    let mut journal_unread = false;
+                     let stale_by_stamp = *held != sha256 && self.kept_edits.get(path.as_str()) != Some(&(mtime_ms as u64)) && !self.kept_marks.get(path.as_str()).is_some_and(|(mark, _)| *mark == mtime_ms as u64) && {
+                             let own = hlc::parse_hlc(&known.entry.hlc).ok().map(|parsed| parsed.ms);
+                             let moment = own.map(|own| if stale_base_is_stale(Some(own), mtime_ms as u64, stale_base_slack_seconds(), stale_base_floor_milliseconds()) {
+-                                let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
++                                let Some((journal, _)) = history::path_journal(&self.settings.store, &mut path_history, path) else { journal_unread = true; return own };
+                                 let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();
+                                 content_first_seen(&rows, held).and_then(|start| hlc::parse_hlc(&start).ok()).map_or(own, |start| own.min(start.ms))
+                             } else { own });
+                             stale_base_is_stale(moment, mtime_ms as u64, stale_base_slack_seconds(), stale_base_floor_milliseconds())
+                     };
++                    if journal_unread { wait_unread(self, &mut report, path, wall_ms as u64); continue; }
+                     if *held != sha256 && ((jump_leftover(self.jump_ms, mtime_ms as u64) && published_before()) || self.echoes.get(path).is_some_and(|record| record.applied == sha256) || (!continuous && stale_by_stamp)) {
+                         if let Err(error) = record_replaced_local(self, path, &target, &sha256, bytes, &known.entry.hlc, held, None, conflicts::Reason::StaleFile) { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+                         if keep_for_head(self, path, &target, &known.entry.hlc, wall_ms as u64).is_none() { report.retry.push(path.clone()); continue; }
+@@ -483,7 +496,7 @@
+             let intended = reasserted.as_ref().is_some_and(|row| row.0 == sha256);
+             let manifest_head = self.manifest.get(path).filter(|_| !intended).filter(|entry| matches!(&entry.operation, Operation::Put { sha256: held, executable: mode, .. } if *held == sha256 && (self.settings.modeless || *mode == exec))).cloned();
+             let (blind, journal_head, journal_older) = if by_others && manifest_head.is_none() {
+-                let (journal, head) = history::path_journal(&self.settings.store, &mut path_history, path);
++                let Some((journal, head)) = history::path_journal(&self.settings.store, &mut path_history, path) else { wait_unread(self, &mut report, path, wall_ms as u64); continue };
+                 let newest = journal.iter().map(|event| event.0.clone()).max().unwrap_or_default();
+                 let older: Vec<String> = journal.iter().filter(|event| event.0 < newest).filter_map(|event| event.1.clone()).collect();
+                 (blind_put_verdict(&journal, &sha256, base.as_deref(), if self.settings.modeless { None } else { Some(exec) }), head, older)
+@@ -530,9 +543,7 @@
+                     let git = match (&answer, &blob) { (Committed::NoGit, _) => "no-git", (Committed::Error, _) | (_, None) => "error", (Committed::Blobs(set), Some(id)) => if set.contains(id) { "known" } else { "unknown" } };
+                     let mut head_state = if head_entry.is_some() { "foreign" } else { "other" };
+                     if head_entry.is_none() && git == "known" {
+-                        if history::journal_readable(&self.settings.store) {
+-                            let (journal, newest) = history::path_journal(&self.settings.store, &mut path_history, path);
+-                            let _ = journal;
++                        if let Some((_, newest)) = history::path_journal(&self.settings.store, &mut path_history, path) {
+                             if let Some(newest) = newest.filter(|newest| newest.sha256 != sha256 && hlc_origin(&newest.hlc) != self.settings.origin) {
+                                 head_entry = Some(Entry { hlc: newest.hlc, operation: Operation::Put { sha256: newest.sha256, bytes: newest.bytes, executable: newest.executable } });
+                                 head_state = "foreign";
+@@ -595,7 +606,7 @@
+                     if content_wins && before_raw && !kept_row && matches!(publish_base_verdict(Some(&head_sha), base_sha.as_deref(), &sha256, &earlier, head_applied, true, state), "old-file" | "hold") { stamp_override = true; }
+                     if base_verdict == "hold" && (hlc_origin(&head_hlc) == self.settings.origin || kept_row && base_sha.is_some()) { base_verdict = "publish"; }
+                     if kept_row && self.kept_marks.get(path.as_str()).is_some_and(|(mark, base)| *mark == mtime_ms as u64 && base.is_none()) && sha256 != head_sha && hlc_origin(&head_hlc) != self.settings.origin && mtime_ms as u64 >= stale_base_floor_milliseconds() && (mtime_ms as u64) + stale_base_slack_seconds() * 1000 < head_ms as u64 {
+-                        let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
++                        let Some((journal, _)) = history::path_journal(&self.settings.store, &mut path_history, path) else { wait_unread(self, &mut report, path, wall_ms as u64); continue };
+                         let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();
+                         let run = content_first_seen(&rows, &head_sha).and_then(|start| hlc::parse_hlc(&start).ok()).map(|start| start.ms as u64);
+                         if kept_edit_verdict(&hlc_origin(&head_hlc), &self.settings.origin, head_ms as u64, run, mtime_ms as u64, false, stale_base_slack_seconds(), stale_base_floor_milliseconds()) == "hold" {
+@@ -614,7 +625,7 @@
+                         on_tops.push(OnTop { path: path.clone(), head_hlc: head_hlc.clone(), head_sha: head_sha.clone(), hlc: hlc.clone(), sha256: sha256.clone(), base: None });
+                     }
+                     if tracked && kept_base.as_deref() != Some(sha256.as_str()) {
+-                        let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
++                        let Some((journal, _)) = history::path_journal(&self.settings.store, &mut path_history, path) else { wait_unread(self, &mut report, path, wall_ms as u64); continue };
+                         let rows: Vec<(String, Option<String>)> = journal.into_iter().map(|event| (event.0, event.1)).collect();
+                         let moment = content_first_seen(&rows, &head_sha).and_then(|start| hlc::parse_hlc(&start).ok()).map_or(head_ms as u64, |start| (start.ms as u64).min(head_ms as u64));
+                         let older = mtime_ms as u64 >= stale_base_floor_milliseconds() && (mtime_ms as u64) + stale_base_slack_seconds() * 1000 < moment;
+@@ -728,7 +739,7 @@
+                 continue;
+             }
+             let store_head = if base.is_none() && self.manifest.get(path).is_none() {
+-                let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path);
++                let Some((journal, _)) = history::path_journal(&self.settings.store, &mut path_history, path) else { wait_unread(self, &mut report, path, wall_ms as u64); continue };
+                 journal.into_iter().max_by(|one, two| one.0.cmp(&two.0)).map(|row| Entry { hlc: row.0, operation: match row.1 { Some(sha256) => Operation::Put { sha256, bytes: 0, executable: false }, None => Operation::Delete } })
+             } else { None };
+             if let Some(entry) = self.manifest.get(path).cloned().or(store_head) {
+@@ -742,7 +753,7 @@
+                 let saw_delete = applied_removed.is_some() || (!kept_over_delete && after_delete && current.as_ref().is_some_and(|known| known.entry.hlc == head_hlc && matches!(known.entry.operation, Operation::Delete)));
+                 let verdict = put_base_verdict(head_kind, base.is_some(), head_sha.as_deref() == Some(sha256.as_str()), hlc_origin(&head_hlc) == self.settings.origin, kept, saw_delete);
+                 let mut nothing_removed = false;
+-                let deleted_content = if verdict == "deleted" && applied_removed.is_some() { applied_removed.clone() } else if verdict == "deleted" { let (journal, _) = history::path_journal(&self.settings.store, &mut path_history, path); nothing_removed = !journal.iter().any(|row| row.0 < head_hlc && row.1.is_some()); journal.into_iter().filter(|row| row.0 < head_hlc).filter_map(|row| row.1.map(|sha| (row.0, sha))).max().map(|row| row.1) } else { None };
++                let deleted_content = if verdict == "deleted" && applied_removed.is_some() { applied_removed.clone() } else if verdict == "deleted" { let Some((journal, _)) = history::path_journal(&self.settings.store, &mut path_history, path) else { wait_unread(self, &mut report, path, wall_ms as u64); continue }; nothing_removed = !journal.iter().any(|row| row.0 < head_hlc && row.1.is_some()); journal.into_iter().filter(|row| row.0 < head_hlc).filter_map(|row| row.1.map(|sha| (row.0, sha))).max().map(|row| row.1) } else { None };
+                 match (verdict, &head_sha, &deleted_content) {
+                     ("head", Some(held), _) => { base = Some(held.clone()); }
+                     ("deleted", _, Some(content)) => { base = Some(content.clone()); }
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs
+@@ -37,17 +37,20 @@
+     }))
+ }
+ 
++/// 🕳️ The journal a judgement depends on cannot be read: the path waits.
++struct Unread;
++
+ /// 🪃️ Whether the changed file of a put takes back work of the head of another origin this replica applied (`take_back_base`); a side that cannot be read leaves the put as it is.
+-fn take_of(replica: &mut Replica, index: &mut Option<history::PathHistory>, path: &str) -> Option<Take> {
+-    if path.starts_with(".git/") || path.starts_with(".cache/f/") { return None; }
++fn take_of(replica: &mut Replica, index: &mut history::Index, path: &str) -> Result<Option<Take>, Unread> {
++    if path.starts_with(".git/") || path.starts_with(".cache/f/") { return Ok(None); }
+     let target = absolute(&replica.settings.worktree, path);
+-    let meta = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file() && meta.len() <= policy("mergeBytes"))?;
+-    let Some(Entry { hlc, operation: Operation::Put { sha256: head, .. } }) = replica.manifest.get(path).cloned() else { return None };
+-    if hlc_origin(&hlc) == replica.settings.origin { return None; }
+-    if !replica.files.get(path).is_some_and(|known| !known.unverified && known.mtime_ms != mtime_of(&meta) && matches!(&known.entry.operation, Operation::Put { sha256: held, .. } if *held == head)) { return None; }
+-    let sha256 = hash_file(&target).ok()?.sha256;
+-    if sha256 == head { return None; }
+-    let (mut journal, _) = history::path_journal(&replica.settings.store, index, path);
++    let Some(meta) = fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file() && meta.len() <= policy("mergeBytes")) else { return Ok(None) };
++    let Some(Entry { hlc, operation: Operation::Put { sha256: head, .. } }) = replica.manifest.get(path).cloned() else { return Ok(None) };
++    if hlc_origin(&hlc) == replica.settings.origin { return Ok(None); }
++    if !replica.files.get(path).is_some_and(|known| !known.unverified && known.mtime_ms != mtime_of(&meta) && matches!(&known.entry.operation, Operation::Put { sha256: held, .. } if *held == head)) { return Ok(None); }
++    let Ok(sha256) = hash_file(&target).map(|hashed| hashed.sha256) else { return Ok(None) };
++    if sha256 == head { return Ok(None); }
++    let Some((mut journal, _)) = history::path_journal(&replica.settings.store, index, path) else { return Err(Unread) };
+     journal.sort_by(|left, right| left.0.cmp(&right.0));
+     let earlier: Vec<String> = journal.into_iter().filter(|event| event.0 < hlc).filter_map(|event| event.1).filter(|content| *content != head).collect();
+     let previous = earlier.last().cloned();
+@@ -57,7 +60,7 @@
+         None => (0, 0),
+     };
+     let effective = take_back_base(true, Some(&head), &head, &sha256, &earlier, previous.as_deref(), added, kept);
+-    (effective.as_deref() != Some(head.as_str())).then_some(Take { sha256, head, hlc })
++    Ok((effective.as_deref() != Some(head.as_str())).then_some(Take { sha256, head, hlc }))
+ }
+ 
+ /// 🪃️ Keeps the head a taking put replaces under `lost/`.
+@@ -75,9 +78,9 @@
+     for record in records(replica) {
+         if stands(replica, &record) { alive.push(record); } else if let Some(id) = record["id"].as_str() { let _ = fs::remove_file(home.join(format!("{id}.json"))); }
+     }
+-    let (mut index, mut takes, mut rows) = (None, HashMap::<String, Take>::new(), Vec::new());
++    let (mut index, mut takes, mut rows, mut unread) = (None, HashMap::<String, Take>::new(), Vec::new(), Vec::new());
+     for path in paths {
+-        let take = take_of(replica, &mut index, path);
++        let Ok(take) = take_of(replica, &mut index, path) else { unread.push(path.clone()); continue };
+         let released = alive.iter().any(|record| record["verdict"] == "pass" && match record["takers"].get(path) { Some(sha256) => take.as_ref().is_some_and(|take| sha256.as_str() == Some(take.sha256.as_str())), None => listed(record, path) });
+         rows.push(TakeBackRow { path: path.clone(), takes: take.is_some(), held: alive.iter().any(|record| record["verdict"] == "held" && listed(record, path)), released });
+         if let Some(take) = take { takes.insert(path.clone(), take); }
+@@ -109,6 +112,7 @@
+         replica.note_stale_write(&path, &take.sha256, &take.head, &take.hlc, reason, wall_ms);
+     }
+     write_listing(replica, &alive, wall_ms);
++    hold.extend(unread);
+     (hold.into_iter().collect(), rows.into_iter().filter(|row| row.released).map(|row| row.path).collect())
+ }
+ 

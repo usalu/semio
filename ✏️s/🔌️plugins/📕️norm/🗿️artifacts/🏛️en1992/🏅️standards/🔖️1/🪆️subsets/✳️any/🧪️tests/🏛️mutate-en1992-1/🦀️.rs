@@ -1,4 +1,4 @@
-//! 🦀️ EN 1992 exhaustive mutation case — the Rust SUBJECT adapter over the current 149-kind `En1992Mutation`
+//! 🦀️ EN 1992 exhaustive mutation case — the Rust SUBJECT adapter over the current 161-kind `En1992Mutation`
 //! vocabulary. Every kind applies its committed vector (`../../🧫️fixtures/🧬️mutations/<leaf>/<scenario>`) through the
 //! subset's production bridges and asserts, in role, the committed after-snapshot, that the document moved and that
 //! its own inverse restores the before-snapshot; `identity-round-trip` re-emits the committed carrier through the DSL,
@@ -1405,7 +1405,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in ROWS {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

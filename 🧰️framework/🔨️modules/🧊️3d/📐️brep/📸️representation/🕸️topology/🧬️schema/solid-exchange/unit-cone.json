@@ -1,0 +1,265 @@
+{
+  "format": "SEMIO_brep",
+  "version": 2,
+  "vertices": [
+    {
+      "position": [
+        0,
+        0,
+        2
+      ],
+      "tolerance": 1e-09,
+      "label": "1"
+    },
+    {
+      "position": [
+        1,
+        0,
+        0
+      ],
+      "tolerance": 1e-09,
+      "label": "2"
+    }
+  ],
+  "curves3": [
+    {
+      "kind": "circle",
+      "frame": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "radius": 1
+    },
+    {
+      "kind": "line",
+      "origin": [
+        1,
+        0,
+        0
+      ],
+      "direction": [
+        -1,
+        0,
+        2
+      ]
+    }
+  ],
+  "curves2": [
+    {
+      "kind": "line",
+      "origin": [
+        6.283185307179586,
+        2
+      ],
+      "direction": [
+        -1,
+        0
+      ]
+    },
+    {
+      "kind": "line",
+      "origin": [
+        0,
+        2
+      ],
+      "direction": [
+        0,
+        -2
+      ]
+    },
+    {
+      "kind": "line",
+      "origin": [
+        6.283185307179586,
+        2
+      ],
+      "direction": [
+        0,
+        -2
+      ]
+    },
+    {
+      "kind": "circle",
+      "center": [
+        0,
+        0
+      ],
+      "radius": 1
+    }
+  ],
+  "surfaces": [
+    {
+      "kind": "cone",
+      "frame": {
+        "origin": [
+          0,
+          0,
+          2
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          -1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          -1
+        ]
+      },
+      "halfAngle": 0.4636476090008061
+    },
+    {
+      "kind": "plane",
+      "frame": {
+        "origin": [
+          0,
+          0,
+          0
+        ],
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          -1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          -1
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "curve": 0,
+      "range": [
+        0,
+        6.283185307179586
+      ],
+      "start": 1,
+      "end": 1,
+      "tolerance": 1e-09,
+      "label": "3"
+    },
+    {
+      "curve": 1,
+      "range": [
+        0,
+        1
+      ],
+      "start": 1,
+      "end": 0,
+      "tolerance": 1e-09,
+      "label": "4"
+    }
+  ],
+  "loops": [
+    {
+      "coedges": [
+        {
+          "edge": 0,
+          "forward": true,
+          "pcurve": 0,
+          "range": [
+            0,
+            6.283185307179586
+          ]
+        },
+        {
+          "edge": 1,
+          "forward": true,
+          "pcurve": 1,
+          "range": [
+            0,
+            1
+          ]
+        },
+        {
+          "edge": 1,
+          "forward": false,
+          "pcurve": 2,
+          "range": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "coedges": [
+        {
+          "edge": 0,
+          "forward": false,
+          "pcurve": 3,
+          "range": [
+            0,
+            -6.283185307179586
+          ]
+        }
+      ]
+    }
+  ],
+  "faces": [
+    {
+      "surface": 0,
+      "outer": 0,
+      "inners": [],
+      "flipped": false,
+      "tolerance": 1e-09,
+      "label": "5"
+    },
+    {
+      "surface": 1,
+      "outer": 1,
+      "inners": [],
+      "flipped": false,
+      "tolerance": 1e-09,
+      "label": "6"
+    }
+  ],
+  "shells": [
+    {
+      "faces": [
+        0,
+        1
+      ],
+      "label": "7"
+    }
+  ],
+  "solids": [
+    {
+      "outer": 0,
+      "inners": [],
+      "label": "8"
+    }
+  ]
+}

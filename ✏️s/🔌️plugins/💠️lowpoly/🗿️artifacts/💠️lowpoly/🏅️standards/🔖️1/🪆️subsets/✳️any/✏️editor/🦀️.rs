@@ -22,7 +22,7 @@ use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactRe
 pub use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, HistoryView};
 
 use semio_s_artifact_lowpoly_lowpoly_commands::{add_primitive, camera, chrome, engagement, document, media, mesh_edit, object, operation, paint, patch_object, selection, sun, transform, utility, uv};
-use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit, SetPaintUtilityEdit, SetUtilityParamsEdit, SetPaintColorEdit, SetEngagementInputEdit, SetSunEdit};
+use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit, SetUtilityParamsEdit, SetPaintColorEdit, SetEngagementInputEdit, SetSunEdit};
 use semio_s_artifact_lowpoly_lowpoly_modes::{self as edit, editor::lowpoly::modes::paint as paint_mode};
 use semio_s_artifact_lowpoly_lowpoly_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, layers as layers_panel};
 use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::LowpolyScratch, editor::lowpoly::session::LowpolyTransient, editor::lowpoly::session::LowpolyTransientMutation};
@@ -100,7 +100,6 @@ use object::{delete_selection, duplicate_object};
 use object::{group_objects, isolate_selection, rename_group, select_group, show_all_objects, ungroup_objects};
 use mesh_edit::{bevel, decimate, dissolve, extrude, flip_faces, inset, loop_cut, merge, mirror, snap, subdivide, toggle_smooth, triangulate};
 use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_color, paint_fill, paint_layer, paint_sample, paint_stroke, resize_paint_texture, export_paint_texture, import_paint_texture, load_paint_texture_request};
-use paint::armed_config;
 use selection::{set_active_object, set_active_paint_layer};
 use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
 use transform::{rotate_selection, scale_selection, translate_selection};
@@ -121,6 +120,13 @@ use selection::{select_none, select_invert, select_grow, select_shrink, select_l
 use semio_s_artifact_lowpoly_lowpoly_commands_dispatch::args_bridge;
 
 //#endregion 🔖️ActionBridge
+
+#[path = "🪟️window-config/🦀️.rs"]
+mod window_config;
+#[path = "🎭️modes/✏️edit/🪟️windows/🌐️model/🎚️config/🦀️.rs"]
+mod model_window_config;
+#[path = "🎭️modes/🎨️paint/🪟️windows/🖼️uv/🎚️config/🦀️.rs"]
+mod uv_window_config;
 
 //#region 🧵️RetainedCommands
 
@@ -198,10 +204,10 @@ pub fn lowpoly_paint_step(
     operation: &AppOperationContext,
 ) -> Result<ArtifactCommandWorkStep<EditorApp<LowpolyPlayApp>>, Fault> {
     let phase = GesturePhase::parse(phase, reason).ok_or_else(|| Fault::from("lowpoly.paint.phase-unknown"))?;
-    let armed = armed_config(config, context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref()));
-    let config = armed.as_ref();
+    let tool = context.view_state.as_deref().and_then(|view| view.active_tool_id.as_deref()).filter(|tool| semio_s_artifact_lowpoly_lowpoly_view::is_paint_tool(tool));
     let window = lowpoly_paint_window(context);
-    if phase == GesturePhase::Stream && !opens && context.transient.paint(&window).is_none() {
+    if tool.is_none() && (context.transient.paint(&window).is_none() || matches!(phase, GesturePhase::Once | GesturePhase::Stream)) { return Ok(ArtifactCommandWorkStep::Complete(Emit::default())); }
+    if !opens && context.transient.paint(&window).is_none() {
         return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
     }
     let gesture_leaf = context.transient.paint(&window).and_then(|gesture| gesture.leaf().ok());
@@ -216,8 +222,8 @@ pub fn lowpoly_paint_step(
     let object_id = object_id.map(str::to_string).or(gesture_object).unwrap_or_else(|| resolve_active_object_id(snapshot, config));
     let (tick, sample) = if filling || matches!(phase, GesturePhase::Abort(_)) {
         (None, None)
-    } else {
-        match lowpoly_paint_tick(snapshot, config, &object_id, points)? {
+    } else if let Some(tool) = tool {
+        match lowpoly_paint_tick(snapshot, config, tool, &object_id, points)? {
             LowpolyPaintTick::Sample(mutation) => (None, Some(mutation)),
             LowpolyPaintTick::Leaf(mut leaf) => {
                 if let LowpolyMutation::ApplyPaintStroke(stroke) = &mut leaf {
@@ -227,6 +233,8 @@ pub fn lowpoly_paint_step(
             }
             LowpolyPaintTick::Nothing => (None, None),
         }
+    } else {
+        (None, None)
     };
     lowpoly_paint_publish(&window, phase, tick, sample, snapshot, context, operation)
 }
@@ -274,7 +282,7 @@ pub fn lowpoly_uv_step(
     context: &ArtifactOwnedToolJobContext<EditorApp<LowpolyPlayApp>>,
 ) -> Result<Option<ArtifactCommandWorkStep<EditorApp<LowpolyPlayApp>>>, Fault> {
     let view = context.view_state.as_deref();
-    let utility = view.and_then(|view| view.active_utility_id.as_deref()).unwrap_or_default();
+    let utility = view.and_then(|view| view.window_utility(None)).unwrap_or_default();
     if !uv::is_uv_utility(utility) {
         return Ok(None);
     }
@@ -302,7 +310,8 @@ pub fn lowpoly_uv_step(
     let Some(object) = snapshot.objects.iter().find(|object| object.id == object_id) else { return Ok(Some(ArtifactCommandWorkStep::Complete(Emit::default()))) };
     let selection = selection_from_state(&object_id, selected);
     let granularity = interaction.active_granularity.get(MESH_INTERACTION_DOMAIN).map_or(selected.granularity.as_str(), String::as_str);
-    let outcome = uv::pointer(&event, object, config, &selection, granularity, drag)?;
+    let settings = uv_window_config::current(context.window_config.as_ref()).settings();
+    let outcome = uv::pointer(&event, object, config, &settings, &selection, granularity, drag)?;
     Ok(Some(match outcome.drag {
         Some(drag) => ArtifactCommandWorkStep::CompleteWithEphemeral { emit: outcome.emit, ephemeral: EphemeralEmit { presence: Vec::new(), transient: vec![LowpolyTransientMutation::Snapshot { transient: context.transient.with_uv(&window, drag) }], window_transient: Vec::new() } },
         None => ArtifactCommandWorkStep::Complete(outcome.emit),

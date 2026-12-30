@@ -1,16 +1,18 @@
-//! 🕸️ Frame results per load case, per EN 1990 combination and as envelope per bar: the `frameActions` of every load case are combined by the shared EN 1990 rules (6.10a/b, [`combine_scalar_forces`]), every ultimate combination is solved on its own (second order is not additive), every combination carries the global sway imperfection of EN 1993-1-1 5.3.2(3) as equivalent horizontal forces (5.3.2(7)), and the forces of the bars of a member feed its checks when the member force basis is `FrameDerived`. The bow imperfection e0/L of Table 5.1 is NOT part of these forces (method 5.2.2(3)b): the member checks of 6.3 carry it in the buckling curve, so it is never counted twice; the section rows of the frame check (5.2.2(3)c) add it in their own solve. See [EN 1990](https://eurocodes.jrc.ec.europa.eu/).
+//! 🕸️ Frame results per load case, per EN 1990 combination and as envelope per bar: the `frameActions` of every load case are combined by the EN 1990 rule of [`combinations`] with relief and leading action judged per section effect, every ultimate combination is solved on its own (second order is not additive), every combination carries the global sway imperfection of EN 1993-1-1 5.3.2(3) as equivalent horizontal forces (5.3.2(7)), and the forces of the bars of a member feed its checks when the member force basis is `FrameDerived`. The bow imperfection e0/L of Table 5.1 is NOT part of these forces (method 5.2.2(3)b): the member checks of 6.3 carry it in the buckling curve, so it is never counted twice; the section rows of the frame check (5.2.2(3)c) add it in their own solve. See [EN 1990](https://eurocodes.jrc.ec.europa.eu/).
 
 use super::*;
+use crate::combinations::dominated;
 use semio_s_artifact_norm_en1993_frame_eigen::{self as fe, BarEffects, FrameFault, FrameLoads, Imperfections, SecondOrder, Station};
 use semio_s_artifact_norm_en1993_model::{DesignAction, MemberForceBasis};
 use semio_s_plugin_norm_mechanics as mech;
 use std::{cell::RefCell, rc::Rc};
 
-/// 📋️ One load vector of the frame with its combination id (`design` for the explicit node loads, `uls-6.10a-<lead>` / `uls-6.10b-<lead>` / `uls-g` for combinations).
+/// 📋️ One load vector of the frame with its combination id (`design` for the explicit node loads, `uls-6.10-<lead>` / `uls-g` for combinations).
 #[derive(Clone, Debug, PartialEq)]
 pub struct LoadSet {
     pub id: String,
     pub loads: FrameLoads,
+    pub ndps: Vec<&'static str>,
 }
 
 /// 🔁️ The second-order solution of the frame with the semi-rigid joint springs of its members under one load vector.
@@ -24,52 +26,128 @@ pub fn eigen(document: &En1993Snapshot, loads: &FrameLoads) -> Result<fe::FrameE
 }
 
 fn fault(en: String, de: String) -> FrameFault {
-    FrameFault { en, de }
+    FrameFault::new(en, de)
 }
 
-/// 🧮️ The ultimate load vectors of the frame. Without `frameActions` it is the explicit node loads alone; otherwise every EN 1990 ultimate combination of the load cases (factors from [`combine_scalar_forces`] applied to unit forces, so the shared rule is not repeated) with the explicit node loads added unfactored.
-pub fn load_sets(document: &En1993Snapshot) -> Result<Vec<LoadSet>, FrameFault> {
-    let design = FrameLoads::design(document);
-    if document.frame_actions.is_empty() {
-        return Ok(vec![LoadSet { id: "design".into(), loads: design }]);
-    }
-    if let Some(action) = document.frame_actions.iter().find(|a| !document.load_cases.iter().any(|c| c.id == a.load_case_id)) {
-        return Err(fault(format!("Frame action '{}' refers to the unknown load case '{}'.", action.id, action.load_case_id), format!("Rahmeneinwirkung '{}' verweist auf den unbekannten Lastfall '{}'.", action.id, action.load_case_id)));
-    }
-    let mut cases: Vec<(String, FrameLoads)> = Vec::new();
-    for case in &document.load_cases {
-        let loads = FrameLoads::of_case(document, &case.id)?;
-        if !loads.is_empty() {
-            cases.push((case.id.clone(), loads));
+/// 🧱️ The characteristic load vectors of the frame per load case with their first-order effects: per bar and station `[N, V, M]`, then per station `N/N_max ± M/M_max` and at last the vertical load, so relief and leading action are judged for every effect of every section.
+struct FrameCases {
+    loads: Vec<FrameLoads>,
+    actions: Vec<CaseAction>,
+    fixed: Vec<f64>,
+    bars: Vec<(String, usize)>,
+}
+
+const EFFECTS: usize = 3;
+
+impl FrameCases {
+    fn of(document: &En1993Snapshot, design: &FrameLoads) -> Result<Self, FrameFault> {
+        if let Some(action) = document.frame_actions.iter().find(|a| !document.load_cases.iter().any(|c| c.id == a.load_case_id)) {
+            return Err(fault(format!("Frame action '{}' refers to the unknown load case '{}'.", action.id, action.load_case_id), format!("Rahmeneinwirkung '{}' verweist auf den unbekannten Lastfall '{}'.", action.id, action.load_case_id)));
         }
-    }
-    let unit = |k: usize| -> Vec<CombinedScalar> { combine_scalar_forces(document, &cases.iter().enumerate().map(|(i, (id, _))| (id.clone(), if i == k { 1.0 } else { 0.0 })).collect::<Vec<_>>()) };
-    let factors: Vec<Vec<CombinedScalar>> = (0..cases.len()).map(unit).collect();
-    let mut ids: Vec<String> = Vec::new();
-    for combination in factors.iter().flatten().filter(|c| c.situation == "uls") {
-        if !ids.contains(&combination.combination_id) {
-            ids.push(combination.combination_id.clone());
+        let course = |loads: &FrameLoads| -> Result<(Vec<f64>, Vec<(String, usize)>), FrameFault> {
+            let result = second_order(document, loads, &Imperfections::default())?;
+            let bars = result.bars.iter().map(|b| (b.bar_id.clone(), b.first_profile.len())).collect();
+            let effects = result.bars.iter().flat_map(|b| b.first_profile.iter().flat_map(|s| [s.n, s.v, s.m]));
+            Ok((effects.collect(), bars))
+        };
+        let (mut ids, mut loads, mut rows, mut bars) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        for case in &document.load_cases {
+            let own = FrameLoads::of_case(document, &case.id)?;
+            if !own.is_empty() {
+                let (effects, layout) = course(&own)?;
+                ids.push(case.id.clone());
+                rows.push(effects);
+                loads.push(own);
+                bars = layout;
+            }
         }
+        let width = rows.first().map_or(0, Vec::len);
+        let fixed = if design.is_empty() { vec![0.0; width] } else { course(design)?.0 };
+        let peak = |k: usize| rows.iter().flat_map(|r| r.iter().skip(k).step_by(EFFECTS)).fold(0.0_f64, |m, v| m.max(v.abs())).max(f64::MIN_POSITIVE);
+        let (n_max, m_max) = (peak(0), peak(2));
+        let extended = |row: &[f64], loads: &FrameLoads| -> Vec<f64> {
+            let paired = row.chunks_exact(EFFECTS).flat_map(|s| [s[0] / n_max + s[2] / m_max, s[0] / n_max - s[2] / m_max]);
+            let vertical = loads.vertical_at_nodes(document).iter().map(|(_, f)| f).sum::<f64>();
+            row.iter().copied().chain(paired).chain([vertical]).collect()
+        };
+        let effects: Vec<(String, Vec<f64>)> = ids.into_iter().zip(rows.iter().zip(&loads).map(|(r, l)| extended(r, l))).collect();
+        Ok(Self { actions: case_actions(document, &effects), fixed: extended(&fixed, design), loads, bars })
     }
-    Ok(ids
-        .into_iter()
-        .map(|id| {
-            let mut loads = design.clone();
-            for ((_, case_loads), own) in cases.iter().zip(&factors) {
-                let k = own.iter().find(|c| c.combination_id == id).map_or(0.0, |c| c.value);
-                if k != 0.0 {
-                    loads.add(&case_loads.scaled(k));
+
+    fn combined(&self, document: &En1993Snapshot, situation: &str) -> Vec<(Combination, Vec<f64>)> {
+        combinations(&self.actions, &rule_factors(document), &directional_reliefs(&self.actions))
+            .into_iter()
+            .filter(|c| c.situation == situation)
+            .map(|c| (c.effects(&self.actions).iter().zip(&self.fixed).map(|(e, f)| e + f).collect(), c))
+            .map(|(values, c)| (c, values))
+            .collect()
+    }
+
+    fn governing(&self, document: &En1993Snapshot) -> Vec<Combination> {
+        let rows = self.combined(document, "uls");
+        let mut keep: Vec<bool> = rows.iter().map(|(c, _)| c.standard).collect();
+        for k in 0..self.fixed.len() {
+            for direction in [1.0, -1.0] {
+                let best = rows.iter().enumerate().fold(None::<(usize, f64)>, |best, (i, (_, v))| {
+                    let value = direction * v[k];
+                    if value > best.map_or(0.0, |b| b.1 * (1.0 + 1e-9)) { Some((i, value)) } else { best }
+                });
+                if let Some((i, _)) = best {
+                    keep[i] = true;
                 }
             }
-            LoadSet { id, loads }
-        })
-        .collect())
+        }
+        rows.into_iter().zip(keep).filter(|(_, kept)| *kept).map(|((c, _), _)| c).collect()
+    }
 }
 
-/// 🎯️ The load vector the stability and the checks of the whole frame start from: the ultimate combination with the largest vertical load.
+/// 🧮️ The ultimate load vectors of the frame. Without `frameActions` it is the explicit node loads alone; otherwise the EN 1990 combinations of the load cases ([`combinations`]) with the explicit node loads added unfactored: every combination without relief and every further one that governs an effect of a section in first order.
+pub fn load_sets(document: &En1993Snapshot) -> Result<Vec<LoadSet>, FrameFault> {
+    remembered(&SETS, document, || {
+        let design = FrameLoads::design(document);
+        if document.frame_actions.is_empty() {
+            return Ok(vec![LoadSet { id: "design".into(), loads: design, ndps: Vec::new() }]);
+        }
+        let cases = FrameCases::of(document, &design)?;
+        let set = |c: Combination| {
+            let mut loads = design.clone();
+            cases.loads.iter().zip(&c.factors).filter(|(_, k)| **k != 0.0).for_each(|(own, k)| loads.add(&own.scaled(*k)));
+            LoadSet { id: c.id, loads, ndps: c.ndps }
+        };
+        Ok(cases.governing(document).into_iter().map(set).collect())
+    })
+}
+
+/// 🎯️ The load vector the stability and the checks of the whole frame start from: the ultimate combination with the smallest load factor α_cr.
 pub fn governing_loads(document: &En1993Snapshot) -> Result<LoadSet, FrameFault> {
-    let weight = |set: &LoadSet| set.loads.vertical_at_nodes(document).iter().map(|(_, f)| f.abs()).sum::<f64>();
-    load_sets(document)?.into_iter().max_by(|a, b| weight(a).total_cmp(&weight(b))).ok_or_else(|| fault("The frame has no ultimate load combination.".into(), "Der Rahmen hat keine Grenzzustandskombination der Tragfähigkeit.".into()))
+    remembered(&GOVERNING, document, || {
+        let sets = load_sets(document)?;
+        let alpha: Vec<f64> = if sets.len() < 2 { vec![1.0; sets.len()] } else { sets.iter().map(|s| eigen(document, &s.loads).map(|e| e.governing()).ok().filter(|a| *a > 0.0).unwrap_or(f64::INFINITY)).collect() };
+        let first = sets.iter().zip(alpha).reduce(|best, own| if own.1 < best.1 { own } else { best });
+        first.map(|(set, _)| set.clone()).ok_or_else(|| fault("The frame has no ultimate load combination.".into(), "Der Rahmen hat keine Grenzzustandskombination der Tragfähigkeit.".into()))
+    })
+}
+
+/// 📏️ The characteristic bending moments of a member from the frame in first order: per combination of EN 1990 6.5.3 the peak over its bars; empty without `frameActions`, because design node loads carry no characteristic value.
+fn characteristic_effects(document: &En1993Snapshot, bars: &[&str]) -> Vec<CombinedEffects> {
+    if document.frame_actions.is_empty() {
+        return Vec::new();
+    }
+    let Ok(cases) = FrameCases::of(document, &FrameLoads::design(document)) else { return Vec::new() };
+    let mut stations: Vec<usize> = Vec::new();
+    let mut offset = 0;
+    for (bar, count) in &cases.bars {
+        if bars.contains(&bar.as_str()) {
+            stations.extend(offset..offset + count);
+        }
+        offset += count;
+    }
+    let moment = |values: &[f64]| stations.iter().map(|s| values[s * EFFECTS + 2].abs()).fold(0.0, f64::max);
+    cases
+        .combined(document, "sls")
+        .into_iter()
+        .map(|(c, values)| CombinedEffects { action: DesignAction { n: 0.0, vy: 0.0, vz: 0.0, my: moment(&values), mz: 0.0, t: 0.0 }, combination_id: c.id, situation: "sls".into(), ndps: c.ndps })
+        .collect()
 }
 
 /// 🏢️ One storey of the frame between two node levels with the loads above it for the exemption of EN 1993-1-1 5.3.2(4): the sway imperfection may be disregarded when H_Ed ≥ 0.15 V_Ed.
@@ -105,6 +183,7 @@ pub struct CombinationResult {
     pub result: SecondOrder,
     pub sway: Sway,
     pub sign: f64,
+    pub ndps: Vec<&'static str>,
 }
 
 impl CombinationResult {
@@ -230,7 +309,10 @@ pub fn solve_with_sway(document: &En1993Snapshot, loads: &FrameLoads) -> Result<
 pub fn combination_results(document: &En1993Snapshot) -> Result<Vec<CombinationResult>, FrameFault> {
     load_sets(document)?
         .into_iter()
-        .map(|set| solve_with_sway(document, &set.loads).map(|(result, sway, sign)| CombinationResult { id: set.id, result, sway, sign }))
+        .map(|set| {
+            let (solved, reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| solve_with_sway(document, &set.loads));
+            solved.map(|(result, sway, sign)| CombinationResult { id: set.id, result, sway, sign, ndps: [set.ndps, reads].concat() })
+        })
         .collect()
 }
 
@@ -270,45 +352,57 @@ pub fn envelope(document: &En1993Snapshot, results: &[CombinationResult]) -> Vec
 }
 
 fn same_inputs(a: &En1993Snapshot, b: &En1993Snapshot) -> bool {
-    a.frame_nodes == b.frame_nodes && a.frame_bars == b.frame_bars && a.frame_actions == b.frame_actions && a.load_cases == b.load_cases && a.members == b.members && a.sections == b.sections && a.materials == b.materials && a.joints == b.joints && a.annex == b.annex && a.reliability_class == b.reliability_class
+    a.frame_nodes == b.frame_nodes && a.frame_bars == b.frame_bars && a.frame_actions == b.frame_actions && a.load_cases == b.load_cases && a.members == b.members && a.sections == b.sections && a.materials == b.materials && a.joints == b.joints && a.joint_rows == b.joint_rows && a.annex == b.annex && a.reliability_class == b.reliability_class
 }
 
-type Memo = Option<(En1993Snapshot, Result<Rc<Vec<CombinationResult>>, FrameFault>)>;
+type Memo<T> = RefCell<Option<(En1993Snapshot, Result<T, FrameFault>)>>;
 
 thread_local! {
-    static MEMO: RefCell<Memo> = const { RefCell::new(None) };
+    static SETS: Memo<Vec<LoadSet>> = const { RefCell::new(None) };
+    static GOVERNING: Memo<LoadSet> = const { RefCell::new(None) };
+    static RESULTS: Memo<Rc<Vec<CombinationResult>>> = const { RefCell::new(None) };
+}
+
+fn remembered<T: Clone>(memo: &'static std::thread::LocalKey<Memo<T>>, document: &En1993Snapshot, compute: impl FnOnce() -> Result<T, FrameFault>) -> Result<T, FrameFault> {
+    if let Some(known) = memo.with(|m| m.borrow().as_ref().filter(|(inputs, _)| same_inputs(inputs, document)).map(|(_, value)| value.clone())) {
+        return known;
+    }
+    let (value, _) = semio_s_plugin_norm_compliance::record_ndp_reads(compute);
+    memo.with(|m| *m.borrow_mut() = Some((document.clone(), value.clone())));
+    value
 }
 
 /// ⚡️ The combination results of the frame, remembered for the last frame so the many member checks of one evaluation, the frame scene fragments and the design diagrams solve it once; the inputs are compared in place, no text is built per call.
 pub fn combination_results_cached(document: &En1993Snapshot) -> Result<Rc<Vec<CombinationResult>>, FrameFault> {
-    MEMO.with(|memo| {
-        if let Some((known, r)) = &*memo.borrow() {
-            if same_inputs(known, document) {
-                return r.clone();
-            }
-        }
-        let r = combination_results(document).map(Rc::new);
-        *memo.borrow_mut() = Some((document.clone(), r.clone()));
-        r
-    })
+    remembered(&RESULTS, document, || combination_results(document).map(Rc::new))
 }
 
-/// 🧭️ The ultimate design effects of a member from the frame: per combination the action of its bar with the largest second-order bending moment (compression positive as in `memberActions`); `None` when the member force basis is not `FrameDerived` or the member has no bars. The forces carry the sway imperfection of the combination (5.3.2(3)); the bow imperfection stays in the member check of 6.3 (no double counting). A frame that cannot be solved gives no rows, the frame checks report the fault; the serviceability rows of the explicit member actions are kept.
-pub fn frame_derived_effects(document: &En1993Snapshot, member_id: &str, explicit: Vec<CombinedEffects>) -> Vec<CombinedEffects> {
+/// 🧭️ The design effects of a member from the frame: per ultimate combination the action of its bar with the largest second-order bending moment (compression positive as in `memberActions`) and of every further bar with a larger effect of another kind, and the characteristic moments; `None` when the member force basis is not `FrameDerived` or the member has no bars. The forces carry the sway imperfection of the combination (5.3.2(3)); the bow imperfection stays in the member check of 6.3.
+pub fn frame_derived_effects(document: &En1993Snapshot, member_id: &str) -> Option<Vec<CombinedEffects>> {
     let derived = document.frame_member_bases.iter().any(|b| b.member_id == member_id && b.basis == MemberForceBasis::FrameDerived);
     let bars: Vec<&str> = document.frame_bars.iter().filter(|b| b.member_id == member_id).map(|b| b.id.as_str()).collect();
     if !derived || bars.is_empty() {
-        return explicit;
+        return None;
     }
-    let mut out: Vec<CombinedEffects> = explicit.into_iter().filter(|e| e.situation != "uls").collect();
-    let Ok(results) = combination_results_cached(document) else { return out };
+    let mut out = characteristic_effects(document, &bars);
+    let Ok(results) = combination_results_cached(document) else { return Some(out) };
     for combination in results.iter() {
-        let governing = bars.iter().filter_map(|id| combination.result.bar(id)).map(|b| b.second).max_by(|a, b| a.m.total_cmp(&b.m));
-        if let Some(effects) = governing {
-            out.push(CombinedEffects { combination_id: combination.id.clone(), situation: "uls".into(), action: DesignAction { n: -effects.n, vy: 0.0, vz: effects.v, my: effects.m, mz: 0.0, t: 0.0 } });
+        let mut effects: Vec<(&str, BarEffects)> = bars.iter().filter_map(|id| combination.result.bar(id).map(|b| (*id, b))).flat_map(|(id, b)| [(id, b.second), (id, fe::BarForces::compressed(b.second, &b.second_profile))]).collect();
+        effects.sort_by(|a, b| b.1.m.total_cmp(&a.1.m));
+        let mut kept: Vec<[f64; EFFECTS]> = Vec::new();
+        let mut named: Vec<&str> = Vec::new();
+        for (bar, e) in effects {
+            let row = [-e.n, e.v, e.m];
+            if kept.iter().any(|k| dominated(&row, k)) {
+                continue;
+            }
+            let combination_id = if kept.is_empty() { combination.id.clone() } else if named.contains(&bar) { format!("{}-{bar}-compression", combination.id) } else { format!("{}-{bar}", combination.id) };
+            named.push(bar);
+            out.push(CombinedEffects { combination_id, situation: "uls".into(), action: DesignAction { n: row[0], vy: 0.0, vz: row[1], my: row[2], mz: 0.0, t: 0.0 }, ndps: combination.ndps.clone() });
+            kept.push(row);
         }
     }
-    out
+    Some(out)
 }
 
 #[cfg(test)]
@@ -336,11 +430,11 @@ mod tests {
         let doc = portal();
         let sets = load_sets(&doc).unwrap();
         let ids: Vec<&str> = sets.iter().map(|s| s.id.as_str()).collect();
-        assert!(ids.contains(&"uls-6.10a-q-imposed") && ids.contains(&"uls-6.10b-w-wind"), "{ids:?}");
+        assert!(ids.contains(&"uls-6.10-q-imposed") && ids.contains(&"uls-6.10-w-wind"), "{ids:?}");
         let by = |id: &str| sets.iter().find(|s| s.id == id).unwrap();
-        let lead_q = by("uls-6.10a-q-imposed");
+        let lead_q = by("uls-6.10-q-imposed");
         let beam = lead_q.loads.line.iter().map(|l| l.fz).sum::<f64>();
-        let direct: Vec<f64> = combine_scalar_forces(&doc, &[("g-permanent".into(), -20_000.0), ("q-imposed".into(), -15_000.0), ("w-wind".into(), 0.0)]).iter().filter(|c| c.combination_id == "uls-6.10a-q-imposed").map(|c| c.value).collect();
+        let direct: Vec<f64> = combine_scalar_forces(&doc, &[("g-permanent".into(), -20_000.0), ("q-imposed".into(), -15_000.0), ("w-wind".into(), 0.0)]).iter().filter(|c| c.combination_id == "uls-6.10-q-imposed").map(|c| c.value).collect();
         assert!((beam - direct[0]).abs() < 1e-6, "beam line load {beam} vs combine_scalar_forces {}", direct[0]);
     }
 
@@ -363,14 +457,32 @@ mod tests {
     #[test]
     fn a_frame_derived_member_takes_the_envelope_forces_and_an_explicit_one_keeps_its_actions() {
         let mut doc = portal();
-        let explicit = combine_member_actions(&doc, "member-b1");
-        assert_eq!(frame_derived_effects(&doc, "member-b1", explicit.clone()).len(), explicit.len());
+        assert!(frame_derived_effects(&doc, "member-b1").is_none());
         doc.frame_member_bases.push(FrameMemberBasis { id: "basis-b1".into(), member_id: "member-b1".into(), basis: MemberForceBasis::FrameDerived });
-        let derived = frame_derived_effects(&doc, "member-b1", explicit.clone());
+        let derived = frame_derived_effects(&doc, "member-b1").unwrap();
         let uls: Vec<&CombinedEffects> = derived.iter().filter(|e| e.situation == "uls").collect();
-        assert_eq!(uls.len(), combination_results(&doc).unwrap().len());
+        let results = combination_results(&doc).unwrap();
+        assert!(results.iter().all(|r| uls.iter().any(|e| e.combination_id == r.id)));
         assert!(uls.iter().all(|e| e.action.my > 0.0));
-        assert_eq!(derived.iter().filter(|e| e.situation == "sls").count(), explicit.iter().filter(|e| e.situation == "sls").count());
+        let characteristic: Vec<f64> = derived.iter().filter(|e| e.situation == "sls").map(|e| e.action.my).collect();
+        let largest = uls.iter().map(|e| e.action.my).fold(0.0, f64::max);
+        assert!(characteristic.len() >= 2 && characteristic.iter().all(|m| *m > 0.0 && *m < largest), "{characteristic:?} against {largest}");
+        doc.frame_actions.clear();
+        assert!(frame_derived_effects(&doc, "member-b1").unwrap().iter().all(|e| e.situation == "uls"), "design node loads carry no characteristic value");
+    }
+
+    /// 🌬️ Wind suction on the beam of the portal works against the permanent and the imposed load: the uplift governs with γ_G,inf and without the imposed load.
+    #[test]
+    fn wind_suction_on_the_beam_gets_a_combination_with_inferior_permanent_load() {
+        let mut doc = portal();
+        doc.frame_actions.push(FrameAction { id: "w-roof".into(), load_case_id: "w-wind".into(), target_id: "bar-2".into(), kind: FrameActionKind::BarUniform, fx: 0.0, fz: 40_000.0, my: 0.0, start_ratio: 0.0, end_ratio: 1.0 });
+        let sets = load_sets(&doc).unwrap();
+        let vertical = |s: &LoadSet| s.loads.vertical_at_nodes(&doc).iter().map(|(_, f)| f).sum::<f64>();
+        let uplift = sets.iter().max_by(|a, b| vertical(a).total_cmp(&vertical(b))).unwrap();
+        assert!((vertical(uplift) - 6.0 * (1.5 * 40_000.0 - 20_000.0)).abs() < 1e-6, "{} gives {}", uplift.id, vertical(uplift));
+        let gravity = sets.iter().map(vertical).fold(0.0, f64::min);
+        assert!((gravity + 6.0 * (1.35 * 20_000.0 + 1.5 * 15_000.0)).abs() < 1e-6, "the suction relieves and is left out: {gravity}");
+        assert!(uplift.ndps.contains(&"ndp.en1990.gG_inf.str.A1"));
     }
 
     #[test]
@@ -387,7 +499,7 @@ mod tests {
     fn a_combination_is_the_factored_sum_of_its_load_cases_in_first_order() {
         let doc = En1993Snapshot::frame_cases_showcase();
         let sets = load_sets(&doc).unwrap();
-        let set = sets.iter().find(|s| s.id == "uls-6.10a-q-imposed").unwrap();
+        let set = sets.iter().find(|s| s.id == "uls-6.10-q-imposed").unwrap();
         let (kg, kq, kw) = (set.loads.line[0].fz / -20_000.0, set.loads.line[1].fz / -15_000.0, set.loads.nodal[0].1[0] / 12_000.0);
         assert!(kg > 1.0 && kq > 1.0 && kw > 0.0 && kw < kq, "factors {kg} {kq} {kw}");
         let cases = case_results(&doc).unwrap();

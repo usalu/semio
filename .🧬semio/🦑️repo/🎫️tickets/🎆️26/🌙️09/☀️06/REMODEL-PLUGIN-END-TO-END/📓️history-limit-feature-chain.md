@@ -1,0 +1,5 @@
+# History-limit feature chain
+
+The failed handoff retry saw the replication feature absent. The live manifest now declares it. Independent smol-toml parsing and resolved dependency paths verify this chain: Store engine history-limit → semio-os-spr/history-limit → workspace semio-framework-replication/history-limit → semio-framework-replication-causal/history-limit. The causal crate declares the feature and gates MutationDag::limit_identities with it; the Store engine gates its forwarding method with the same feature. No source or manifest edit was needed.
+
+`repo tools exec --light cargo -- metadata --no-deps --format-version 1` completed; it does not resolve the entire dependency graph. Full offline metadata through that light route was rejected by the compiler ingress, which requires the authentic repo cargo store; this audit does not claim a Cargo graph-resolution pass. The separately owned unit-cache loss import remained missing at inspection, so the exact handoff retry still needs a coherent compiler wrapper before it can provide a test result.

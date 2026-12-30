@@ -4,6 +4,47 @@ extern crate infinite_canvas as infinite_world;
 
 #[path = "../../../../../🎞️Scenes/🎯️targets/🧊️wgpu/🖼️icon-render/📐️request/🦀️.rs"]
 pub mod request;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔺️funded-caps/🦀️.rs"]
+mod funded_caps;
+#[cfg(not(target_arch = "wasm32"))]
+pub use funded_caps::{IconSvgCapRead, IconSvgCapTriangle, IconSvgFundedCap, IconSvgFundedSectionSurface, IconSvgSectionSurfaceOrigin, IconSvgSectionSurfaceRead, IconSvgSectionSurfaceTriangle};
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "✂️funded-contours/🦀️.rs"]
+mod funded_contours;
+#[cfg(not(target_arch = "wasm32"))]
+pub use funded_contours::{IconSvgContourEdge, IconSvgContourOccurrence, IconSvgContourPath, IconSvgContourPaths, IconSvgFundedContourWeld};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "✂️funded-section/🦀️.rs"]
+mod funded_section;
+#[cfg(not(target_arch = "wasm32"))]
+pub use funded_section::{IconSvgFundedSection, IconSvgSectionPiece, IconSvgSectionPieces, IconSvgSectionProvenance};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📏️depth/🦀️.rs"]
+mod depth;
+#[cfg(not(target_arch = "wasm32"))]
+pub use depth::{IconSvgDepthHit, IconSvgDepthPolicy, IconSvgDepthStep, IconSvgFundedDepth};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📐️section-projection/🦀️.rs"]
+mod section_projection;
+#[cfg(not(target_arch = "wasm32"))]
+pub use section_projection::{IconSvgFundedSectionProjection, IconSvgProjectedSectionFace, IconSvgProjectedSectionFaces};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📐️projected-faces/🦀️.rs"]
+mod projected_faces;
+#[cfg(not(target_arch = "wasm32"))]
+pub use projected_faces::{IconSvgFundedProjection, IconSvgProjectedFace, IconSvgProjectedFaces};
+
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "📖️triangle-cursor/🦀️.rs"]
+mod triangle_cursor;
+#[cfg(not(target_arch = "wasm32"))]
+pub use triangle_cursor::{IconSvgProjectionCursor, IconSvgProjectionRead, IconSvgProjectionTriangle};
+
 #[path = "🎚️alpha/🦀️.rs"]
 mod alpha;
 pub use alpha::unpremultiply_rgba;
@@ -19,6 +60,19 @@ use ui_scene::math::SceneViewportMask3d;
 
 use crate::request::{icon_render_camera_pose, icon_render_fitted_pose, icon_render_model, IconRenderCameraPose, IconRenderDrawingFields, IconRenderRequestFields};
 
+#[path = "📦️assembly/🦀️.rs"]
+mod assembly;
+pub use assembly::{IconSvgAssembly, IconSvgAssemblyBake, IconSvgAssemblyInput, IconSvgAssemblyPart, IconSvgAssemblyRejected};
+#[cfg(not(target_arch = "wasm32"))]
+pub use assembly::IconSvgFundedAssemblyMerge;
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "🔪️solid-cut/🗺️plan.rs"]
+mod cut_plan;
+#[cfg(not(target_arch = "wasm32"))]
+pub use cut_plan::{CutPair, CutPlanStep, SolidCutPlan};
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "🔪️solid-cut/🦀️.rs"]
+mod solid_cut;
 #[path = "✏️candidates/🦀️.rs"]
 mod candidates;
 #[path = "🍽️cuts/🦀️.rs"]
@@ -72,6 +126,7 @@ impl Default for IconSvgParts {
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Phase {
     Extract,
+    Merge,
     Retire,
     Weld,
     Cut,
@@ -88,6 +143,7 @@ pub struct IconSvgRejected {
     fault: String,
     asset: Option<World3dMeshAsset>,
     model: Option<IconSvgModel>,
+    assembly: Option<IconSvgAssembly>,
 }
 
 impl std::fmt::Debug for IconSvgRejected {
@@ -106,7 +162,14 @@ impl IconSvgRejected {
         self.model.take()
     }
 
+    /// 🧩️ Returns a refused assembly to its owner.
+    pub fn take_assembly(&mut self) -> Option<IconSvgAssembly> { self.assembly.take() }
+
     pub fn close_step(&mut self) -> bool {
+        if let Some(assembly) = self.assembly.as_mut() {
+            if !assembly.close_step() { return false }
+            self.assembly = None;
+        }
         if let Some(asset) = self.asset.as_mut() {
             if !asset.close_step() {
                 return false;
@@ -123,7 +186,7 @@ impl IconSvgRejected {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.asset.is_none() && self.model.is_none()
+        self.asset.is_none() && self.model.is_none() && self.assembly.is_none()
     }
 }
 
@@ -134,6 +197,7 @@ pub struct IconSvgExport {
     parts: IconSvgParts,
     asset: Option<World3dMeshAsset>,
     extraction: Option<Box<Extraction>>,
+    merging: Option<Box<assembly::merge::AssemblyMerge>>,
     model: Option<IconSvgModel>,
     welding: Option<Box<FrameBuilder>>,
     cutting: Option<Box<SectionBuilder>>,
@@ -150,6 +214,7 @@ pub struct IconSvgExport {
 
 fn parse_request(request_json: &str) -> Result<(IconRenderRequestFields, (u32, u32)), String> {
     let validated = validate_request(request_json)?;
+    validated.request.single_asset_url().map_err(str::to_owned)?;
     if validated.format != IconExportFormat::Svg {
         return Err("icon SVG export received a non-SVG request".into());
     }
@@ -159,7 +224,7 @@ fn parse_request(request_json: &str) -> Result<(IconRenderRequestFields, (u32, u
 impl IconSvgExport {
     #[expect(clippy::result_large_err, reason = "SVG refusal returns the exact decoded asset owner for bounded retirement.")]
     pub fn new(request_json: &str, asset: World3dMeshAsset) -> Result<Self, IconSvgRejected> {
-        let refused = |fault, asset| IconSvgRejected { fault, asset: Some(asset), model: None };
+        let refused = |fault, asset| IconSvgRejected { fault, asset: Some(asset), model: None, assembly: None };
         let (request, dimensions) = match parse_request(request_json) {
             Ok(parsed) => parsed,
             Err(fault) => return Err(refused(fault, asset)),
@@ -177,14 +242,44 @@ impl IconSvgExport {
     /// ♻️ Draws a retained model again, repeating only what the request's pose and camera change.
     #[expect(clippy::result_large_err, reason = "SVG refusal returns the exact model owner.")]
     pub fn with_model(request_json: &str, model: IconSvgModel) -> Result<Self, IconSvgRejected> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if model.funded_triangles.is_some() { return Err(IconSvgRejected { fault: "icon SVG funded triangle replay is not yet supported".into(), asset: None, model: Some(model), assembly: None }) }
+        if model.origin.is_some() { return Err(IconSvgRejected { fault: "icon SVG assembly model requires assembly replay".into(), asset: None, model: Some(model), assembly: None }) }
         match parse_request(request_json) {
             Ok((request, dimensions)) => {
                 let mut export = Self::owner(request, dimensions, Phase::Weld);
                 export.model = Some(model);
                 Ok(export)
             }
-            Err(fault) => Err(IconSvgRejected { fault, asset: None, model: Some(model) }),
+            Err(fault) => Err(IconSvgRejected { fault, asset: None, model: Some(model), assembly: None }),
         }
+    }
+
+    /// 🧩️ Draws all baked sources together through one section and visibility pass.
+    #[expect(clippy::result_large_err, reason = "Refusal returns all retained source models for bounded retirement.")]
+    pub fn with_assembly(request_json: &str, assembly: IconSvgAssembly) -> Result<Self, IconSvgRejected> {
+        let validated = match validate_request(request_json) {
+            Ok(validated) => validated,
+            Err(fault) => return Err(IconSvgRejected { fault, asset: None, model: None, assembly: Some(assembly) }),
+        };
+        let requested = validated.request.sources.as_deref();
+        if validated.format != IconExportFormat::Svg || requested.is_none_or(|sources| sources.len() != assembly.sources.len() || sources.iter().zip(&assembly.sources).any(|(source, part)| source != &part.source)) {
+            return Err(IconSvgRejected { fault: "icon SVG assembly does not match its request".into(), asset: None, model: None, assembly: Some(assembly) });
+        }
+        if requested.is_some_and(|sources| sources.iter().any(|source| source.role == crate::request::IconRenderSourceRole::Cutter)) {
+            return Err(IconSvgRejected { fault: "native icon cutters are not yet supported".into(), asset: None, model: None, assembly: Some(assembly) });
+        }
+        let bounds = match assembly::merge::AssemblyMerge::validate(&assembly) {
+            Ok(bounds) => bounds,
+            Err(fault) => return Err(IconSvgRejected { fault: fault.to_owned(), asset: None, model: None, assembly: Some(assembly) }),
+        };
+        let merge = match assembly::merge::AssemblyMerge::new(assembly, bounds) {
+            Ok(merge) => merge,
+            Err((fault, assembly)) => return Err(IconSvgRejected { fault, asset: None, model: None, assembly: Some(assembly) }),
+        };
+        let mut export = Self::owner(validated.request, validated.dimensions, Phase::Merge);
+        export.merging = Some(Box::new(merge));
+        Ok(export)
     }
 
     fn owner(request: IconRenderRequestFields, dimensions: (u32, u32), phase: Phase) -> Self {
@@ -195,6 +290,7 @@ impl IconSvgExport {
             parts: IconSvgParts::default(),
             asset: None,
             extraction: None,
+            merging: None,
             model: None,
             welding: None,
             cutting: None,
@@ -255,6 +351,7 @@ impl IconSvgExport {
     fn position(&self) -> usize {
         let (base, span) = match self.phase {
             Phase::Extract => return 0,
+            Phase::Merge => return self.merging.as_ref().map_or(0, |merge| (merge.progress().clamp(0.0, 1.0) * 99.0) as usize),
             Phase::Retire => (50, 0),
             Phase::Weld => (100, 0),
             Phase::Cut => (150, 0),
@@ -302,6 +399,11 @@ impl IconSvgExport {
             self.crossing = None;
             return false;
         }
+        if let Some(merge) = self.merging.as_mut() {
+            if !merge.close_step() { return false }
+            self.merging = None;
+            return false;
+        }
         self.welding = None;
         self.cutting = None;
         self.uniting = None;
@@ -341,7 +443,7 @@ impl IconSvgExport {
     }
 
     pub fn terminal_is_empty(&self) -> bool {
-        self.asset.is_none() && self.extraction.is_none() && self.model.is_none() && self.welding.is_none() && self.cutting.is_none() && self.crossing.is_none() && self.uniting.is_none() && self.pass.is_none() && self.pieces.is_empty() && self.output.is_none() && self.request.is_none()
+        self.asset.is_none() && self.extraction.is_none() && self.merging.is_none() && self.model.is_none() && self.welding.is_none() && self.cutting.is_none() && self.crossing.is_none() && self.uniting.is_none() && self.pass.is_none() && self.pieces.is_empty() && self.output.is_none() && self.request.is_none()
     }
 
     fn work(&mut self) -> Result<usize, String> {
@@ -351,6 +453,15 @@ impl IconSvgExport {
                 if extraction.step(asset)? {
                     self.model = self.extraction.take().map(|extraction| extraction.model);
                     self.phase = Phase::Retire;
+                }
+                Ok(8)
+            }
+            Phase::Merge => {
+                let merge = self.merging.as_mut().ok_or("icon SVG assembly merge was missing")?;
+                if merge.step()? {
+                    self.model = merge.take_model();
+                    self.merging = None;
+                    self.phase = Phase::Weld;
                 }
                 Ok(8)
             }
@@ -422,7 +533,8 @@ impl IconSvgExport {
             return Ok(1);
         };
         let linear = crate::request::icon_render_model(request).cols.map(|column| column.map(f64::from));
-        let plane = Plane { origin: std::array::from_fn(|axis| section.origin[axis] - linear[3][axis]), normal: section.normal };
+        let origin = model.origin.unwrap_or_else(|| std::array::from_fn(|axis| linear[3][axis]));
+        let plane = Plane { origin: std::array::from_fn(|axis| section.origin[axis] - origin[axis]), normal: section.normal };
         if model.section.as_ref().is_some_and(|(key, _)| *key == SectionBuilder::key(plane)) {
             self.phase = Phase::Intersect;
             return Ok(1);
@@ -495,7 +607,7 @@ impl IconSvgExport {
         let hidden = drawing.hidden_lines.then(|| LineStyle { color: parse_color(drawing.hidden_color.as_deref().unwrap_or("#808080")), width: drawing.hidden_width * line_scale, dashed: true });
         let outline = drawing.outline_lines.then(|| LineStyle { color: parse_color(drawing.outline_color.as_deref().unwrap_or("#000000")), width: drawing.outline_width * line_scale, dashed: false });
         let section_line = request.section.as_ref().filter(|_| self.parts.lines).map(|_| LineStyle { color: parse_color(drawing.outline_color.as_deref().unwrap_or("#000000")), width: drawing.section_width.unwrap_or(2.0 * drawing.outline_width) * line_scale, dashed: false });
-        let view = DrawingView::new(request, &camera, self.dimensions);
+        let view = DrawingView::new(request, &camera, self.dimensions, model.origin);
         let fill = drawing.fill && drawing.fill_opacity > 0.0;
         let section = request.section.as_ref().map(|section| SectionSettings {
             seen: view.sees(section.origin, section.normal),
@@ -525,11 +637,17 @@ impl IconSvgExport {
 
     /// 🎥️ The camera of this shot, fitted to the exact vertex bounds; a model without faces falls back to its mesh bounds.
     fn camera(&self, request: &IconRenderRequestFields, model: &IconSvgModel) -> IconRenderCameraPose {
-        let translation = icon_render_model(request).cols[3];
+        let model_translation = icon_render_model(request).cols[3];
+        let translation = model.origin.unwrap_or_else(|| std::array::from_fn(|axis| f64::from(model_translation[axis])));
         match model.frame.as_ref().and_then(|frame| frame.bounds) {
             Some((low, high)) => {
-                let placed = |corner: [f64; 3]| std::array::from_fn(|axis| corner[axis] + f64::from(translation[axis]));
+                let placed = |corner: [f64; 3]| std::array::from_fn(|axis| corner[axis] + translation[axis]);
                 icon_render_fitted_pose(request, Some((placed(low), placed(high))))
+            }
+            None if model.origin.is_some() => {
+                let bounds = (model.bounds.0.map(f64::from), model.bounds.1.map(f64::from));
+                let placed = |corner: [f64; 3]| std::array::from_fn(|axis| corner[axis] + translation[axis]);
+                icon_render_fitted_pose(request, Some((placed(bounds.0), placed(bounds.1))))
             }
             None => icon_render_camera_pose(request, Some(model.bounds)),
         }

@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createRequire} from "node:module";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {sourceFile,preimage,directType} from "./ifc-material-direct-type-overlay.ts";
+const input=readFileSync(sourceFile,"utf8");assert.equal(createHash("sha256").update(input).digest("hex"),preimage);const source=directType(input);
+const ts:typeof import("typescript")=createRequire(import.meta.url)("typescript"),o={target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true,skipLibCheck:true,strict:true,noEmit:true},h=ts.createCompilerHost(o),read=h.getSourceFile.bind(h);
+h.getSourceFile=(n,l,e,c)=>resolve(n)===sourceFile?ts.createSourceFile(n,source,l,true):read(n,l,e,c);
+const errors=ts.getPreEmitDiagnostics(ts.createProgram([sourceFile],o,h));assert.equal(errors.length,0,ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:process.cwd,getCanonicalFileName:n=>n,getNewLine:()=> "\n"}));console.log(JSON.stringify({preimage,postimage:createHash("sha256").update(source).digest("hex"),errors:0}));

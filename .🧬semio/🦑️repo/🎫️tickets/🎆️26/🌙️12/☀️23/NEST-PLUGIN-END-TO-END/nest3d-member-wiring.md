@@ -1,0 +1,5 @@
+# Nest 3D member wiring audit
+
+The 3D editor and viewer declare `SemioMeshMember` as their respective associated `Members`. The generic `VcsArtifactApp<A, M>` otherwise defaults `M` to `NoMembers`. The framework editor and viewer surface factories require `From<VcsArtifactApp<..., E::Members>>` and `From<VcsArtifactApp<..., V::Members>>` respectively.
+
+The live artifact root now defines `Nest3dEditorApp` and `Nest3dViewerApp` through those associated member types and uses both in its `ArtifactApps` bound. The Hub 3D editor and viewer wrapper crates reexport those aliases, and `NestApps` dispatch and its `From` implementations consume the wrappers. The 3D registration supplies the artifact declaration and both mutation rosters; the Nest composition declares that registration and installs both 2D and 3D rosters. A Hub Rust source scan found no separate 3D resolver catalogue or additional direct 3D artifact registration. This is a read-only source audit, not a compilation or runtime result.

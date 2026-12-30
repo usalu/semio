@@ -1,0 +1,7 @@
+# Native menu Tab fixture
+
+`🧪️menu-native-tab.tsx` imports the genuine ContextMenuController, with Before, Owner and After buttons. `🧪️menu-native-tab-run.ts` serves its generated bundle and asks Chromium and WebKit for forward Tab, Shift+Tab and Escape focus outcomes. The intended generated bundle is under `🗑️generated`.
+
+The registered Bun bundle command remained in the machine capacity queue for over two minutes behind active builds, with insufficient spare memory. It was cancelled; no bundle or browser was run, so native focus behavior is unverified. Import resolution and browser availability have not been established. The prior 16/16 DOM simulation tests do not establish native browser traversal. The full packed shell predates this change and its failed Tab journey remains evidence for that older build only.
+
+After host capacity became available, the genuine ContextMenu fixture bundled. Chrome passed first Tab, first Shift+Tab and Escape. The first WebKit fixture used adjacent buttons, which WebKit skipped under its default keyboard configuration. Replacing those fixture stops with inputs and checking ordinary closed-menu traversal before every directional case matched the browser's own tab order. Chrome and WebKit then both passed the two single-key directions and Escape while closing the popup. This is native verification of the shared controller in isolation. The strict Pages shell check still needs the replacement shell bundle.

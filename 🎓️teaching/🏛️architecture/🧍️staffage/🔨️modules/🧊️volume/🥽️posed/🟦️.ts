@@ -2,7 +2,8 @@
  *
  * @see ../../🗂️catalog/🧊️volumes/🌓️silhouette/🟦️.ts — `worldSolids`
  * @see ../../🧮️evaluation/🟦️.ts — the outline of a `body` shape */
-import { invert4, multiply4, tessellateSolid, type M4 } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { compose, invert4, multiply4, tessellateSolid, transformPoint, type M4 } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { determinant3 } from "../../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🧮️math/🟦️.ts";
 import type { Asset, VolumeSolid } from "../../../🧬️schema/🟦️.ts";
 import type { BoneFrame, Vec3 } from "../../🔗️contracts/🟦️.ts";
 import { restFrames } from "../../🦴️rig/🟦️.ts";
@@ -13,10 +14,58 @@ const MESHES = new Map<string, CopyMesh>();
 const MESH_CACHE_BYTES = 32 * 1024 * 1024;
 let retainedMeshBytes = 0;
 const meshBytes = (key: string, mesh: CopyMesh): number => 192 + key.length * 2 + mesh.positions.byteLength + mesh.indices.byteLength;
+const BY_SOLID = new WeakMap<VolumeSolid, { readonly quality: string; readonly mesh: CopyMesh }>();
+const UNPLACED = new WeakMap<VolumeSolid, { readonly quality: string; readonly mesh: CopyMesh }>();
+const TWINS = new WeakMap<VolumeSolid, VolumeSolid>();
+const SHAPED = new WeakMap<VolumeSolid, VolumeSolid>();
+
+/** 🫂️ The solid that stands for the geometry and placement of a solid: itself, or the one it was repainted from. Everything derived from geometry alone (meshes, measures, outlines) is kept per this object. */
+export const geometryOf = <S extends VolumeSolid>(solid: S): S => (TWINS.get(solid) as S | undefined) ?? solid;
+
+/** 🖍️ Declares that `to` is `from` in another paint: same geometry, placement and bone. */
+export function repaintedFrom(from: VolumeSolid, to: VolumeSolid): void {
+  if (from !== to) TWINS.set(to, geometryOf(from));
+}
+
+/** 📌️ Declares that `to` is `from` placed otherwise: the same geometry before `transform`, so they share one tessellation. */
+export function replacedFrom(from: VolumeSolid, to: VolumeSolid): void {
+  if (from !== to) SHAPED.set(to, SHAPED.get(geometryOf(from)) ?? geometryOf(from));
+}
+
+/** 🚚️ A mesh carried by the `transform` of a solid, as the kernel places it; the triangles of a mirroring one are wound the other way. */
+function placed(mesh: CopyMesh, { translation = [0, 0, 0], rotation = [0, 0, 0, 1], scale = [1, 1, 1] }: NonNullable<VolumeSolid["transform"]>): CopyMesh {
+  const m = compose(translation, rotation, scale);
+  const positions = new Float64Array(mesh.positions.length);
+  for (let i = 0; i < positions.length; i += 3) positions.set(transformPoint(m, [mesh.positions[i]!, mesh.positions[i + 1]!, mesh.positions[i + 2]!]), i);
+  return { positions, indices: determinant3(m) < 0 ? mesh.indices.map((index, i) => mesh.indices[i % 3 === 0 ? i : i % 3 === 1 ? i + 1 : i - 1]!) : mesh.indices };
+}
 
 /** 🧊️ The mesh of one copy of a solid in its bone frame after `transform` (without `repeat`), tessellated once by the kernel per distinct geometry and quality and cached. */
 export function copyMesh(solid: VolumeSolid, quality: { readonly chordM: number; readonly minSegments: number; readonly maxSegments: number }): { readonly positions: Float64Array; readonly indices: Uint32Array } {
-  const { id: _id, bone, material: _material, role: _role, tone: _tone, weights: _weights, tags: _tags, repeat: _repeat, slender: _slender, sheet: _sheet, envelope: _envelope, texture: _texture, sectionFaces: _sectionFaces, ...geometry } = solid as VolumeSolid & Record<string, unknown>;
+  const settings = `${quality.chordM} ${quality.minSegments} ${quality.maxSegments}`;
+  const twin = geometryOf(solid);
+  const own = BY_SOLID.get(twin);
+  if (own !== undefined && own.quality === settings) return own.mesh;
+  const { transform } = twin;
+  const mesh = transform === undefined ? unplacedMesh(twin, quality) : placed(unplacedMesh(twin, quality), transform);
+  BY_SOLID.set(twin, { quality: settings, mesh });
+  return mesh;
+}
+
+/** 🧉️ The mesh of the geometry of a solid before its `transform` and `repeat`, the same object for every solid placed or painted from one. */
+export function unplacedMesh(solid: VolumeSolid, quality: { readonly chordM: number; readonly minSegments: number; readonly maxSegments: number }): { readonly positions: Float64Array; readonly indices: Uint32Array } {
+  const source = SHAPED.get(geometryOf(solid)) ?? geometryOf(solid);
+  const settings = `${quality.chordM} ${quality.minSegments} ${quality.maxSegments}`;
+  const hit = UNPLACED.get(source);
+  if (hit !== undefined && hit.quality === settings) return hit.mesh;
+  const mesh = tessellated(source, quality);
+  UNPLACED.set(source, { quality: settings, mesh });
+  return mesh;
+}
+
+/** 🏺️ The mesh of the geometry of a solid before its `transform`, so solids that differ by their placement or size alone are tessellated once. */
+function tessellated(solid: VolumeSolid, quality: { readonly chordM: number; readonly minSegments: number; readonly maxSegments: number }): CopyMesh {
+  const { id: _id, bone, material: _material, role: _role, tone: _tone, weights: _weights, tags: _tags, repeat: _repeat, transform: _transform, slender: _slender, sheet: _sheet, envelope: _envelope, texture: _texture, sectionFaces: _sectionFaces, ...geometry } = solid as VolumeSolid & Record<string, unknown>;
   const key = JSON.stringify([geometry, quality]);
   const hit = MESHES.get(key);
   if (hit) {

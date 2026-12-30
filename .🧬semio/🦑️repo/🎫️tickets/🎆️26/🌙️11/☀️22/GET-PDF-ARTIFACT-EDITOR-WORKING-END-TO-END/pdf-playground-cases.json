@@ -1,0 +1,199 @@
+{
+  "cases": [
+    {
+      "id": "production",
+      "descriptor": {
+        "descriptorVersion": 1,
+        "role": "plugin",
+        "packageId": "semio:stdio-pdf",
+        "manifest": {
+          "pluginId": "stdio-pdf",
+          "apps": [
+            {
+              "id": "s.stdio.pdf@1.7/*#editor",
+              "role": "editor",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            },
+            {
+              "id": "s.stdio.pdf@1.7/*#viewer",
+              "role": "viewer",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            }
+          ]
+        }
+      },
+      "path": "/?plugin=stdio-pdf-1-7&role=viewer",
+      "expected": "keep"
+    },
+    {
+      "id": "prototype",
+      "descriptor": {
+        "descriptorVersion": 1,
+        "role": "plugin",
+        "packageId": "semio:stdio-pdf",
+        "manifest": {
+          "pluginId": "stdio-pdf",
+          "apps": [
+            {
+              "id": "s.stdio.pdf@1.7/*#editor",
+              "role": "editor",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            }
+          ]
+        }
+      },
+      "path": "/?plugin=stdio-pdf-1-7&role=viewer",
+      "expected": "omit"
+    },
+    {
+      "id": "other-dialect",
+      "descriptor": {
+        "descriptorVersion": 1,
+        "role": "plugin",
+        "packageId": "semio:stdio-pdf",
+        "manifest": {
+          "pluginId": "stdio-pdf",
+          "apps": [
+            {
+              "id": "s.stdio.pdf@1.7/*#editor",
+              "role": "editor",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            },
+            {
+              "id": "s.stdio.pdf@1.6/*#viewer",
+              "role": "viewer",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.6",
+                "subset": "*"
+              }
+            }
+          ]
+        }
+      },
+      "path": "/?plugin=stdio-pdf-1-7&role=viewer",
+      "expected": "omit"
+    },
+    {
+      "id": "explicit",
+      "descriptor": {
+        "descriptorVersion": 1,
+        "role": "plugin",
+        "packageId": "semio:stdio-pdf",
+        "manifest": {
+          "pluginId": "stdio-pdf",
+          "apps": [
+            {
+              "id": "s.stdio.pdf@1.7/*#editor",
+              "role": "editor",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            },
+            {
+              "id": "s.stdio.pdf@1.7/*#viewer",
+              "role": "viewer",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            }
+          ]
+        }
+      },
+      "path": "/reader",
+      "expected": "keep"
+    },
+    {
+      "id": "missing",
+      "descriptor": null,
+      "path": "/reader",
+      "expected": "reject"
+    },
+    {
+      "id": "identity",
+      "descriptor": {
+        "descriptorVersion": 1,
+        "role": "plugin",
+        "packageId": "semio:other",
+        "manifest": {
+          "pluginId": "stdio-pdf",
+          "apps": [
+            {
+              "id": "s.stdio.pdf@1.7/*#editor",
+              "role": "editor",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            },
+            {
+              "id": "s.stdio.pdf@1.7/*#viewer",
+              "role": "viewer",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            }
+          ]
+        }
+      },
+      "path": "/reader",
+      "expected": "reject"
+    },
+    {
+      "id": "contradiction",
+      "descriptor": {
+        "descriptorVersion": 1,
+        "role": "plugin",
+        "packageId": "semio:stdio-pdf",
+        "manifest": {
+          "pluginId": "stdio-pdf",
+          "apps": [
+            {
+              "id": "s.stdio.pdf@1.7/*#editor",
+              "role": "editor",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.7",
+                "subset": "*"
+              }
+            },
+            {
+              "id": "s.stdio.pdf@1.7/*#viewer",
+              "role": "viewer",
+              "dialect": {
+                "artifactKind": "s.stdio.pdf",
+                "standard": "1.6",
+                "subset": "*"
+              }
+            }
+          ]
+        }
+      },
+      "path": "/reader",
+      "expected": "reject"
+    }
+  ]
+}

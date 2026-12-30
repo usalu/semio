@@ -1,0 +1,30 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🟦️.ts	2026-12-22 20:16:19
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🟦️.ts	2026-12-22 20:17:40
+@@ -1360,6 +1360,17 @@
+  expect(hostWardenCancelRetryableV1([record as never]),"a retry would run without a grant again").toBe(false);
+ });
+ 
++test("MOUNTED: the booking follows what is observed: an idle tree gives back the claim the warden booked for it and is not claimed again while it stays idle",async()=>{
++ const directory=join(fresh(),"warden"),written:string[]=[],asked:number[]=[],released:number[]=[];
++ let clock=0,grants:{id:string;pid:number;reservedMegabytes:number;adopted:boolean}[]=[];
++ const ports:HostWardenPortsV1={directory,now:()=>clock,write:line=>written.push(line),mode:()=>"enforce",sample:async()=>memoryCase(9000,{pressure:"normal"}),table:async()=>[rowOf(1,0,1,"/sbin/launchd"),rowOf(10,1,50,"/bin/zsh"),rowOf(11,10,9,"/w/target/debug/deps/idle-0123456789abcdef")].map(row=>({...row,cpuSeconds:0})),signal:()=>{},sleep:async()=>{clock+=10000;},admit:async request=>{asked.push(request.pid);grants=[{id:"claim",pid:request.pid,reservedMegabytes:request.megabytes,adopted:true}];return"granted";},release:request=>{released.push(request.pid);grants=[];return true;}};
++ await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,ports,grants:()=>grants,policy:{...quickPolicy,capMilliseconds:0,unadmittedIdleSeconds:30},maxTicks:12,code:"fake",platform:"linux",workspaces:["/w"]});
++ expect(asked).toEqual([11]);
++ expect([...new Set(released)]).toEqual([11]);
++ expect(grants).toEqual([]);
++ expect(written.filter(line=>line.includes("claim released"))).toHaveLength(1);
++});
++
+ test("MOUNTED: a tree whose claim the gate granted is never ended, and with no admit port nothing is claimed or ended",async()=>{
+  const granted=await unadmittedRun("granted");
+  expect(granted.signals).toEqual([]);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts	2026-12-22 20:16:19
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts	2026-12-22 20:16:29
+@@ -251,6 +251,7 @@
+  member.advance(40_000);
+  await applyIndexV1(member);
+  expect(await stageHealthV1(root)).toEqual({state:"shared",reason:null});
++ expect(Bun.spawnSync(["git","config","--local","--get","core.fsmonitor"],{cwd:root,env:environment,stdout:"pipe"}).stdout.toString().trim(),"a temporary checkout never starts a file system monitor daemon").toBe("false");
+  expect(files(root)).toEqual([`100644 ${blob} x.txt`]);
+ });
+ 

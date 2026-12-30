@@ -2,6 +2,7 @@
 
 use crate::*;
 use semio_framework_value::DslValue;
+use semio_s_plugin_norm_structural_scene::projection::SITE_ENTITY;
 
 #[path = "🎛️controls/🦀️.rs"]
 mod controls;
@@ -50,6 +51,9 @@ struct InspectorContext<'a, 'w> {
     tier: Tier,
     clause_links: bool,
     root: &'a DslValue,
+    pinned: Option<String>,
+    opened: Option<String>,
+    site: bool,
 }
 //#endregion 🧾️Options
 
@@ -88,7 +92,7 @@ fn inferred_control(key: &str, value: &DslValue, root: &DslValue) -> FieldContro
 
 /// 🧾️ Resolves how a document value is edited from its field spec (kind, unit, range, step, help, clause, annex parameter), falling back to the value type and the surrounding entity collections.
 pub fn field_view(path: &str, value: &DslValue, root: &DslValue, locale: Locale, meta_fn: Option<NormFieldMetaFn>, system: UnitSystem) -> FieldView {
-    let spec = resolve_field_meta(path, meta_fn);
+    let spec = resolve_row_meta(path, root, meta_fn);
     let label = field_label(path, spec, locale);
     let unit = spec.and_then(|spec| UnitDisplay::of_spec(&spec, system));
     let control = match (spec.map(|spec| spec.kind), unit) {
@@ -127,7 +131,8 @@ fn scalar_text(value: &DslValue) -> String {
     }
 }
 
-fn shown_in(spec: Option<FieldSpec>, siblings: &[(String, DslValue)], tier: Tier) -> bool {
+/// 👀️ Whether the inspector draws a field at all: its condition over the sibling fields holds and the tier reaches it.
+pub fn shown_in(spec: Option<FieldSpec>, siblings: &[(String, DslValue)], tier: Tier) -> bool {
     let Some(spec) = spec else { return true };
     let predicate = spec.visible_if.is_none_or(|predicate| {
         let equal = siblings.iter().find(|(key, _)| key == predicate.path).is_some_and(|(_, value)| scalar_text(value) == predicate.value);
@@ -154,13 +159,13 @@ fn field_row(context: &InspectorContext<'_, '_>, field: &FieldView, value: &DslV
     if let Some(description) = field.help.clone().or_else(|| si_hint(field, value, locale)) {
         item = item.description(ui_text(description)?);
     }
-    for control in field_controls(field, value, &row_id, controller_id, locale)? {
+    for control in field_controls(field, value, &row_id, controller_id, locale, context.outliner.windows)? {
         item = item.try_child(control).map_err(|_| ui_error("ui.node.child"))?;
     }
     let optional_measurement = (field.path.starts_with("zones[") && field.path.contains(".localThermalComfort."))
         || (field.path.starts_with("ventSystems[") && (field.path.ends_with(".inspectionEvidence.supplyAirflowM3H")
             || field.path.ends_with(".inspectionEvidence.extractAirflowM3H")));
-    if controller_id == "s.norm.din16798@1/*#editor" && optional_measurement && matches!(value, DslValue::Number(_)) && !field.read_only {
+    if controller_id == "s.norm-energy.din16798@1/*#editor" && optional_measurement && matches!(value, DslValue::Number(_)) && !field.read_only {
         let args = action_args_map(vec![("path", ui_value_text(&field.path)?), ("value", UiValue::Null)])?;
         let clear = tree_item_with_action(format!("{row_id}.clear"), norm_ui_label(chrome("Clear measurement", "Messwert löschen", locale))?, None, norm_action(controller_id, "setField", Some(args))?)?;
         item = item.try_child(clear).map_err(|_| ui_error("ui.node.child"))?;
@@ -201,17 +206,17 @@ fn entries_section(context: &InspectorContext<'_, '_>, path: &str, label: String
     let local_missing = ("localThermalComfort".to_string(), DslValue::Null);
     let hourly_missing = ("hourlyComfort".to_string(), DslValue::Null);
     let mut pairs: Vec<(&String, &DslValue)> = entries.iter().filter(|(key, _)| shown_in(resolve_field_meta(&child_path_of(key), context.meta_fn), entries, context.tier)).map(|(key, child)| (key, child)).collect();
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(']') && !path.contains("].") {
+    if context.outliner.controller_id == "s.norm-energy.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(']') && !path.contains("].") {
         for entry in [&local_missing, &hourly_missing] {
             if !entries.iter().any(|(key, _)| key == &entry.0) { pairs.push((&entry.0, &entry.1)); }
         }
     }
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("ventSystems[") && path.ends_with(']') && !path.contains("].") && !entries.iter().any(|(key, _)| key == &inspection_missing.0) {
+    if context.outliner.controller_id == "s.norm-energy.din16798@1/*#editor" && path.starts_with("ventSystems[") && path.ends_with(']') && !path.contains("].") && !entries.iter().any(|(key, _)| key == &inspection_missing.0) {
         pairs.push((&inspection_missing.0, &inspection_missing.1));
     }
     tree_window_section_or_placeholder(
         context.outliner.windows,
-        &inputs_section_id(path),
+        &inputs_section_id(if path.is_empty() && context.site { SITE_ENTITY } else { path }),
         norm_ui_label(format!("{label} ({})", pairs.len()))?,
         default_open,
         &pairs,
@@ -258,31 +263,14 @@ fn scalar_list(context: &InspectorContext<'_, '_>, path: &str, label: String, it
     tree_group(format!("norm-inputs.{path}.editor"), norm_ui_label(label)?, true, children)
 }
 
-/// 📥️ Adds a local, explicitly applied JSON draft for one zone's hourly evidence.
-pub fn with_hourly_comfort_draft(properties: BuiltNode, path: &str, locale: Locale, revision: semio_plugin::UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
-    use semio_plugin::app::{TextDraftView, TextWindowKit};
-    let (apply, discard, conflict, applying, cancel, failed, syntax, validation, path_label, line, column) = match locale {
-        Locale::En => ("Import hourly evidence", "Discard", "The document changed. Copy or discard the draft before importing.", "Importing…", "Cancel", "Import failed. The draft is retained.", "The JSON is invalid.", "The hourly record is invalid or does not contain 8,760 samples.", "Path", "Line", "Column"),
-        Locale::De => ("Stundennachweis importieren", "Verwerfen", "Das Dokument wurde geändert. Kopieren oder verwerfen Sie den Entwurf vor dem Import.", "Import läuft …", "Abbrechen", "Import fehlgeschlagen. Der Entwurf bleibt erhalten.", "Das JSON ist ungültig.", "Der Stundennachweis ist ungültig oder enthält nicht 8.760 Stundenwerte.", "Pfad", "Zeile", "Spalte"),
-    };
-    let args = action_args_map(vec![("path", ui_value_text(path)?)])?;
-    let editor = TextWindowKit::render_draft_named(&TextDraftView {
-        surface_id: format!("norm-hourly-evidence.{path}"), text: String::new(), language: Some("json".into()), action_id: "setField".into(),
-        argument: "valueJson".into(), arguments: Some(args), publication_revision: revision,
-        apply_label: apply.into(), discard_label: discard.into(), conflict_label: conflict.into(), applying_label: applying.into(), cancel_label: cancel.into(),
-        failed_label: failed.into(), syntax_error_label: syntax.into(), validation_error_label: validation.into(), path_label: path_label.into(), line_label: line.into(), column_label: column.into(),
-    }, locale, "Hourly comfort evidence JSON", "JSON für den Stundennachweis zum Raumklima")?;
-    ui::column().try_id("norm-hourly-evidence.layout").map_err(|_| ui_error("ui.node.id"))?.try_child(properties).map_err(|_| ui_error("ui.node.child"))?.try_child(editor).map_err(|_| ui_error("ui.node.child"))?.try_build().map_err(|_| ui_error("ui.node.build"))
-}
-
 fn hourly_comfort_summary(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue) -> UiAssemblyResult<BuiltNode> {
     let locale = context.outliner.locale;
     let count = value.get("samples").and_then(DslValue::as_array).map_or(0, |samples| samples.len());
     let present = matches!(value, DslValue::Object(_));
     let description = if present {
-        format!("{}: {count}. {}", chrome("Hourly samples", "Stundenwerte", locale), chrome("Paste a complete JSON record below to replace it.", "Zum Ersetzen unten einen vollständigen JSON-Datensatz einfügen.", locale))
+        format!("{}: {count}", chrome("Hourly samples", "Stundenwerte", locale))
     } else {
-        chrome("No hourly evidence. Paste a JSON record containing 8,760 samples below.", "Kein Stundennachweis. Unten einen JSON-Datensatz mit 8.760 Stundenwerten einfügen.", locale)
+        chrome("No hourly evidence recorded. A year of hourly values cannot be entered here yet.", "Kein Stundennachweis erfasst. Ein Jahr mit Stundenwerten lässt sich hier noch nicht eingeben.", locale)
     };
     let mut rows = UiFixedList::default();
     rows.try_push(tree_item_desc(format!("norm-inputs.{path}.summary"), norm_ui_label(chrome("Hourly comfort evidence", "Stundennachweis zum Raumklima", locale))?, Some(description))?).map_err(|_| ui_error("ui.fixed-capacity"))?;
@@ -337,14 +325,24 @@ fn inspection_evidence(context: &InspectorContext<'_, '_>, path: &str, value: &D
     tree_group(format!("norm-inputs.{path}.editor"), norm_ui_label(label)?, true, rows)
 }
 
+/// 🔽️ Whether an object's section starts open: the document while nothing is pinned, and every group of the pinned row.
+fn opens_by_default(context: &InspectorContext<'_, '_>, path: &str) -> bool {
+    (path.is_empty() && context.pinned.is_none()) || path.rsplit_once('.').is_some_and(|(parent, _)| context.opened.as_deref() == Some(parent))
+}
+
+/// 🪆️ Whether `path` lies inside the selected row: its lists start open, so that their rows are in reach.
+fn within_opened(context: &InspectorContext<'_, '_>, path: &str) -> bool {
+    context.opened.as_deref().is_some_and(|owner| !owner.is_empty() && path.strip_prefix(owner).is_some_and(|rest| rest.starts_with('.')))
+}
+
 fn render_node(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue, depth: usize) -> UiAssemblyResult<BuiltNode> {
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("ventSystems[") && path.ends_with(".inspectionEvidence") {
+    if context.outliner.controller_id == "s.norm-energy.din16798@1/*#editor" && path.starts_with("ventSystems[") && path.ends_with(".inspectionEvidence") {
         return inspection_evidence(context, path, value, depth);
     }
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(".localThermalComfort") {
+    if context.outliner.controller_id == "s.norm-energy.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(".localThermalComfort") {
         return local_thermal_comfort(context, path, value, depth);
     }
-    if context.outliner.controller_id == "s.norm.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(".hourlyComfort") {
+    if context.outliner.controller_id == "s.norm-energy.din16798@1/*#editor" && path.starts_with("zones[") && path.ends_with(".hourlyComfort") {
         return hourly_comfort_summary(context, path, value);
     }
     let locale = context.outliner.locale;
@@ -354,11 +352,14 @@ fn render_node(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue,
     let meta = resolve_field_meta(path, context.meta_fn);
     let label = field_label(path, meta, locale);
     match value {
-        DslValue::Object(entries) => entries_section(context, path, if path.is_empty() { chrome("Document", "Dokument", locale) } else { label }, entries, path.is_empty(), depth),
-        DslValue::Array(items) if is_entity_collection(items) => render_collection(&context.outliner, path, &label, items, false, context.meta_fn, |row| {
+        DslValue::Object(entries) => entries_section(context, path, if path.is_empty() { chrome("Document", "Dokument", locale) } else { label }, entries, opens_by_default(context, path), depth),
+        DslValue::Array(items) if is_entity_collection(items) => render_collection(&context.outliner, path, &label, items, within_opened(context, path), context.meta_fn, |row| {
             let selected = context.outliner.state.selected.iter().any(|selected| *selected == row.path || (!row.id.is_empty() && *selected == row.id));
             let DslValue::Object(entries) = row.value else { return render_node(context, &row.path, row.value, depth + 1) };
-            entries_section(context, &row.path, chrome("Properties", "Eigenschaften", locale), entries, selected, depth + 1)
+            if context.pinned.as_deref() == Some(row.path.as_str()) {
+                return tree_item_desc(format!("norm-inputs.{}.pinned", row.path), norm_ui_label(chrome("Properties", "Eigenschaften", locale))?, Some(chrome("Shown at the top of this window.", "Oben in diesem Fenster angezeigt.", locale).into()));
+            }
+            entries_section(context, &row.path, chrome("Properties", "Eigenschaften", locale), entries, selected || row.id.is_empty() || is_nested(row), depth + 1)
         }),
         DslValue::Array(items) => scalar_list(context, path, label, items, depth),
         DslValue::Bytes(bytes) => tree_item_desc(format!("norm-inputs.{path}"), norm_ui_label(label)?, Some(format!("{} {}", bytes.len(), chrome("bytes", "Bytes", locale)))),
@@ -447,7 +448,7 @@ fn annex_parameters_section(context: &InspectorContext<'_, '_>, view: &AnnexPara
                 ndp_value_text(de, entry.unit, locale),
             );
             let mut item = ui::tree_item(norm_ui_label(format!("{} · {} [{badge}]", entry.symbol, semio_s_plugin_norm_compliance::designator(entry.clause, &locale)))?).try_id(&row_id).map_err(|_| ui_error("ui.node.id"))?.description(ui_text(description)?);
-            item = item.try_child(tree_item_desc(format!("{row_id}.source"), norm_ui_label(chrome("Source", "Quelle", locale))?, Some(format!("{} · {} · {}", entry.source.document, semio_s_plugin_norm_compliance::locator_text(&entry.source, &locale), entry.source.edition)))?).map_err(|_| ui_error("ui.node.child"))?;
+            item = item.try_child(tree_item_desc(format!("{row_id}.source"), norm_ui_label(chrome("Source", "Quelle", locale))?, Some(semio_s_plugin_norm_compliance::source_text(&entry.source, &locale)))?).map_err(|_| ui_error("ui.node.child"))?;
             if let NdpValue::Number(active) = row.active {
                 for (index, (_, path, value)) in bound.iter().filter(|(id, _, value)| *id == entry.id && (value - active).abs() > f64::EPSILON).enumerate() {
                     let args = action_args_map(vec![("path", ui_value_text(path)?), ("value", UiValue::Number(active))])?;
@@ -462,28 +463,89 @@ fn annex_parameters_section(context: &InspectorContext<'_, '_>, view: &AnnexPara
     Ok(Some(section))
 }
 
+/// 📏️ The nodes a finished Properties tree may have: what the reconciler admits, less the root and the wrapper the surface adds.
+pub const PROPERTIES_NODE_LIMIT: usize = semio_plugin::TREE_WINDOW_BODY_NODE_BUDGET + semio_plugin::TREE_WINDOW_FIXED_NODE_HEADROOM + 1 - 2;
+
+/// 📏️ The reconciliation items a finished Properties tree may have: short of the reconciler's 4,097, and few enough that its 8 MiB are not reached at the 2.3 KiB an item costs at most (1.8 KiB measured over every norm).
+pub const PROPERTIES_ITEM_LIMIT: usize = 3_600;
+
+fn node_count(node: &BuiltNode) -> usize {
+    1 + node.children.iter().map(node_count).sum::<usize>()
+}
+
+/// ✂️ Removes the last built row of the last windowed container that has more than `keep`, sparing the containers the visitor scrolled into unless `scrolled`; the window keeps its full extent, so the row arrives again on scrolling.
+fn trim_last_row(node: &mut BuiltNode, keep: usize, scrolled: bool) -> bool {
+    if node.children.iter_mut().rev().any(|child| trim_last_row(child, keep, scrolled)) {
+        return true;
+    }
+    let window = match &node.component {
+        semio_plugin::Component::TreeSection(props) => props.window.as_ref(),
+        semio_plugin::Component::TreeItem(props) => props.window.as_ref(),
+        _ => None,
+    };
+    if !window.is_some_and(|window| scrolled || window.offset == 0) || node.children.len() <= keep {
+        return false;
+    }
+    if let Some(row) = node.children.pop() {
+        semio_plugin::retire_unplaced(row);
+    }
+    true
+}
+
+/// 📏️ Makes a finished tree one the reconciler admits, whatever the ledger did not charge: rows give way from the end, and rows a visitor scrolled to give way last.
+pub fn fit_surface(mut tree: BuiltNode) -> UiAssemblyResult<BuiltNode> {
+    for (keep, scrolled) in [(1, false), (0, false), (1, true), (0, true)] {
+        while node_count(&tree) > PROPERTIES_NODE_LIMIT || TreeWindows::chrome_items(&tree)? > PROPERTIES_ITEM_LIMIT {
+            if !trim_last_row(&mut tree, keep, scrolled) {
+                break;
+            }
+        }
+    }
+    Ok(tree)
+}
+
 /// 🧾️ Renders the typed inspector and outliner for a document value tree against a check report.
 pub fn render_inspector_value(tree: &DslValue, report: &CheckReport, locale: Locale, controller_id: &'static str, meta_fn: Option<NormFieldMetaFn>, windows: &TreeWindows<'_>, options: &InspectorOptions) -> UiAssemblyResult<BuiltNode> {
     publish_host_selection(tree, &options.outliner.selected);
     if let Some(domain) = options.outliner.interaction_domain {
         publish_visible_rows(domain, tree, &options.outliner.filter);
     }
-    let context = InspectorContext { outliner: OutlinerContext { report, locale, controller_id, windows, state: &options.outliner }, meta_fn, preset: options.preset, tier: options.tier, clause_links: options.clause_links, root: tree };
+    let context = InspectorContext { outliner: OutlinerContext { report, locale, controller_id, windows, state: &options.outliner }, meta_fn, preset: options.preset, tier: options.tier, clause_links: options.clause_links, root: tree, pinned: None, opened: None, site: false };
+    let entity = selected_entity(tree, report, &options.outliner.selected);
+    let context = InspectorContext { opened: entity.as_ref().map(|(path, _)| path.clone()), site: entity.as_ref().is_some_and(|(path, _)| path.is_empty()), ..context };
+    let pinned = match &entity {
+        Some((path, value @ DslValue::Object(entries))) if !path.is_empty() => Some(entries_section(&context, path, selected_title(path, value, locale), entries, true, 1)?),
+        _ => None,
+    };
+    let context = InspectorContext { pinned: entity.map(|(path, _)| path).filter(|path| !path.is_empty()), ..context };
     let mut root = render_node(&context, "", tree, 0)?;
-    if let Some(bulk) = render_selection_inspector(tree, &options.outliner.selected, locale, controller_id, meta_fn, options.preset)? {
+    if let Some(pinned) = pinned {
+        root = ui::column().try_children([pinned, root]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?;
+    }
+    if let Some(bulk) = render_selection_inspector(tree, &options.outliner.selected, locale, controller_id, meta_fn, options.preset, windows)? {
         root = ui::column().try_children([bulk, root]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?;
     }
-    let checked = options.check.map(|index| check_parameters_section(report, index, tree, locale, controller_id)).transpose()?.flatten();
+    let checked = options.check.map(|index| check_parameters_section(report, index, tree, windows, locale, controller_id)).transpose()?.flatten();
     let annexed = options.annex_parameters.as_ref().map(|view| annex_parameters_section(&context, view)).transpose()?.flatten();
     let sections: Vec<BuiltNode> = checked.into_iter().chain(annexed).collect();
     if !sections.is_empty() {
         root = ui::column().try_children(std::iter::once(root).chain(sections)).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?;
     }
     if !(options.unit_picker && controller_is_live(controller_id)) {
-        return in_bottom_sheet(root);
+        return fit_surface(in_bottom_sheet(root)?);
     }
     let picker = unit_picker(options.preset, locale, controller_id)?;
-    in_bottom_sheet(ui::column().try_children([picker, root]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?)
+    fit_surface(in_bottom_sheet(ui::column().try_children([picker, root]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?)?)
+}
+
+/// 🏷️ What a reader calls the entity at `path`: its name or label in `locale`, else its id.
+fn selected_title(path: &str, value: &DslValue, locale: Locale) -> String {
+    let text = |value: &DslValue| match value {
+        DslValue::String(text) if !text.is_empty() => Some(text.clone()),
+        DslValue::Object(_) => value.get(if matches!(locale, Locale::De) { "de" } else { "en" }).and_then(DslValue::as_str).map(str::to_owned),
+        _ => None,
+    };
+    ["name", "label"].iter().find_map(|field| value.get(field).and_then(text)).or_else(|| object_id_field(value).map(str::to_owned)).unwrap_or_else(|| path.to_owned())
 }
 
 /// 🏳️ The annex parameters of a family: the registry prefix of its code (`EN 1993` is `ndp.en1993.`) and the annex the document selects (`annex` at the root, EN when absent).

@@ -1,0 +1,277 @@
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6988,9 +6988,57 @@
+     time.set(time.get() + 1_000);
+     c.publish_paths(&names).unwrap();
+     assert!(names.iter().all(|name| sent_of(&store, "c", name).len() == 1), "the released round goes out whole");
++}
++
++fn burst_paths(span: &Value) -> Vec<String> {
++    let (folder, first) = (span["folder"].as_str().unwrap(), span["from"].as_u64().unwrap());
++    (first..first + span["count"].as_u64().unwrap()).map(|index| format!("{folder}/{index}.txt")).collect()
++}
++
++fn burst_world(folders: &Value) -> (Settings, Replica, Rc<std::cell::Cell<u64>>) {
++    let (store, time) = faulty_world();
++    let settings = timed("a", &store, &time);
++    let mut replica = Replica::open(settings.clone()).unwrap();
++    for (folder, count) in folders.as_object().unwrap() {
++        for index in 0..count.as_u64().unwrap() { put(&settings.worktree, &format!("{folder}/{index}.txt"), &format!("{folder} {index}\n"), time.get() / 1_000 - 5); }
++    }
++    replica.publish_all().unwrap();
++    time.set(time.get() + 120_000);
++    (settings, replica, time)
++}
++
++#[test]
++fn the_deletes_of_a_folder_are_judged_whole_whatever_portion_arrives_first() {
++    let folders = serde_json::json!({"d": 1005, "keep": 2000});
++    let (settings, mut replica, _) = burst_world(&folders);
++    fs::remove_dir_all(settings.worktree.join("d")).unwrap();
++    let first = replica.publish_paths(&burst_paths(&serde_json::json!({"folder": "d", "from": 0, "count": 600}))).unwrap();
++    assert_eq!(first.deleted, 0);
++    assert!(replica.paused);
++    let rest = replica.publish_paths(&burst_paths(&serde_json::json!({"folder": "d", "from": 600, "count": 405}))).unwrap();
++    assert_eq!(rest.deleted, 0);
+ }
+ 
+ #[test]
++fn bursts_of_deletes_are_judged_as_the_shared_table_says() {
++    let table: Value = serde_json::from_str(include_str!("../../🧯️delete-breaker/🧪️tests/🔣️burst.json")).unwrap();
++    for case in table["cases"].as_array().unwrap() {
++        let (settings, mut replica, time) = burst_world(&case["folders"]);
++        replica.gate.waits_for_bursts = true;
++        let (start, mut deleted) = (time.get(), 0);
++        for (number, step) in case["steps"].as_array().unwrap().iter().enumerate() {
++            time.set(start + step["atMs"].as_u64().unwrap());
++            for folder in step["removeFolders"].as_array().into_iter().flatten() { fs::remove_dir_all(settings.worktree.join(folder.as_str().unwrap())).unwrap(); }
++            for path in step["remove"].as_array().into_iter().flatten().flat_map(burst_paths) { fs::remove_file(settings.worktree.join(path)).unwrap(); }
++            for pair in step["move"].as_array().into_iter().flatten() { fs::rename(settings.worktree.join(pair[0].as_str().unwrap()), settings.worktree.join(pair[1].as_str().unwrap())).unwrap(); }
++            let hand: Vec<String> = step["hand"].as_array().unwrap().iter().flat_map(burst_paths).collect();
++            deleted += replica.publish_paths(&hand).unwrap().deleted;
++            assert_eq!((deleted, replica.paused), (step["expect"]["deleted"].as_u64().unwrap(), step["expect"]["paused"].as_bool().unwrap()), "{} step {number}", case["name"]);
++        }
++    }
++}
++
++#[test]
+ fn a_new_file_waits_while_a_journal_cannot_be_read_and_goes_out_once_it_can() {
+     let (store, time) = faulty_world();
+     let (sa, sc) = (timed("a", &store, &time), timed("c", &store, &time));
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -255,6 +255,7 @@
+     replica.save_in_parts = true;
+     replica.history_wait = Some(Duration::ZERO);
+     replica.undiscovered = true;
++    replica.gate.waits_for_bursts = true;
+     if let Err(EngineError::OriginTaken(origin)) = replica.check_home() { emit(notice("blocked", "daemon.taken", &[("origin", origin)])); guard.release(); return Ok(Exit::Refused); }
+     emit(notice("started", "daemon.started", &[("origin", machine.origin.clone()), ("group", machine.group.clone()), ("worktree", worktree.to_string_lossy().into_owned()), ("store", store.to_string_lossy().into_owned())]));
+     if let Some(beat) = &beat { beat.ready(false); }
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -89,6 +89,42 @@
+     fn unchanged(&self, path: &str, meta: &fs::Metadata) -> bool;
+ }
+ 
++/// 🌳️ Widens the deletes of one portion to the whole folders they lie in: every known file below the highest missing folder, and every missing known file beside a deleted one in a folder that is still there, together with the deletes that already wait.
++fn whole_folders(replica: &mut Replica, deletions: &mut Vec<String>, open: Option<&[String]>, path_history: &mut history::Index, report: &mut Report, wall_ms: u64) {
++    let asked: Vec<String> = deletions.iter().cloned().chain(replica.gate.burst.held()).collect();
++    if asked.is_empty() { return; }
++    let root = replica.settings.worktree.clone();
++    let gone = |path: &str| matches!(fs::symlink_metadata(absolute(&root, path)), Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory));
++    let (mut missing, mut present) = (Vec::<String>::new(), HashMap::<String, Option<HashSet<String>>>::new());
++    for path in &asked {
++        let parts: Vec<&str> = path.split('/').collect();
++        match (1..parts.len()).map(|length| parts[..length].join("/")).find(|folder| !fs::symlink_metadata(absolute(&root, folder)).is_ok_and(|meta| meta.is_dir())) {
++            Some(folder) => { if !missing.contains(&folder) { missing.push(folder); } }
++            None => {
++                let folder = parts[..parts.len() - 1].join("/");
++                present.entry(folder.clone()).or_insert_with(|| fs::read_dir(if folder.is_empty() { root.clone() } else { absolute(&root, &folder) }).and_then(|entries| entries.map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned())).collect()).ok());
++            }
++        }
++    }
++    let below: Vec<String> = missing.iter().map(|folder| format!("{folder}/")).collect();
++    let named: HashSet<&str> = deletions.iter().map(String::as_str).collect();
++    let more: Vec<String> = replica.files.iter().filter(|(path, known)| {
++        if matches!(known.entry.operation, Operation::Delete) || named.contains(path.as_str()) { return false; }
++        let (folder, name) = path.rsplit_once('/').unwrap_or(("", path.as_str()));
++        below.iter().any(|prefix| path.starts_with(prefix.as_str())) || present.get(folder).is_some_and(|listing| listing.as_ref().is_some_and(|listing| !listing.contains(name)))
++    }).map(|(path, _)| path.clone()).collect();
++    for path in more {
++        if !shared(&path, false, &replica.ignore) || replica.manifest_queued(&path) || !gone(&path) { continue; }
++        if open.is_some_and(|open| open.iter().any(|held| &path == held || path.starts_with(&format!("{held}/")))) { report.retry.push(path); continue; }
++        let listed = matches!(replica.manifest.get(&path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. }));
++        match if listed { Some(true) } else { history::stored_put(&replica.settings.store, path_history, &path) } {
++            Some(true) => deletions.push(path),
++            Some(false) => {}
++            None => wait_unread(replica, report, &path, wall_ms),
++        }
++    }
++}
++
+ /// 🕳️ Holds one path back for this pass because the journal it depends on cannot be read, and says so once.
+ fn wait_unread(replica: &mut Replica, report: &mut Report, path: &str, wall_ms: u64) {
+     report.retry.push(path.to_owned());
+@@ -799,6 +835,7 @@
+             updates.push((path.clone(), Known { entry: Entry { hlc, operation: Operation::Put { sha256, bytes, executable: exec } }, mtime_ms, seen_ms: Some(wall_ms), unverified: false }));
+             report.bytes += bytes;
+         }
++        if !rebasing { whole_folders(self, &mut deletions, open.as_deref(), &mut path_history, &mut report, wall_ms as u64); }
+         if replay_held > 0 {
+             let reason = format!("{replay_held} puts without a base wait for a later round: a round checks at most {} against the committed history within {} ms, nothing is published unchecked / {replay_held} Puts ohne Basis warten auf eine spätere Runde: eine Runde prüft höchstens {} gegen die festgeschriebene Geschichte innerhalb von {} ms, nichts wird ungeprüft veröffentlicht", blind_put_policy("replayMaximumPaths"), replay_budget.as_millis(), blind_put_policy("replayMaximumPaths"), replay_budget.as_millis());
+             self.faults.note(faults::Fault { kind: FaultKind::StaleBaseWrite, origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+@@ -836,7 +873,14 @@
+             events.retain(|event| event.hlc != due.hlc);
+             updates.retain(|(path, _)| *path != due.path);
+             report.retry.push(due.path);
++        }
++        if !self.gate.collected(wall_ms as u64, &deletions) { report.retry.append(&mut deletions); }
++        for event in &events {
++            if let Operation::Put { sha256, .. } = &event.operation {
++                if !self.files.get(&event.path).is_some_and(|known| !matches!(known.entry.operation, Operation::Delete)) { self.gate.burst.arrive(wall_ms as u64, sha256.clone()); }
++            }
+         }
++        let (moved, mut deletions): (Vec<String>, Vec<String>) = deletions.into_iter().partition(|path| matches!(self.files.get(path).map(|known| &known.entry.operation), Some(Operation::Put { sha256, .. }) if self.gate.burst.moved(wall_ms as u64, sha256)));
+         history::keep_reassertions(&self.settings.worktree, &reasserts, &report.retry);
+         let withheld: std::collections::HashSet<&str> = report.retry.iter().map(String::as_str).collect();
+         for (path, before) in rings_before { if withheld.contains(path.as_str()) { self.rings.restore(&path, before); } }
+@@ -844,6 +888,7 @@
+         let admitted = { let files = &self.files; gate.admit_own(&self.settings, &mut deletions, &|prefix| gate::tracked_below(files, prefix), &|| files.values().filter(|known| !matches!(known.entry.operation, Operation::Delete)).count() as u64) };
+         self.paused = admitted.paused;
+         self.gate = gate;
++        deletions.extend(moved);
+         if !deletions.is_empty() { self.ensure_home()?; self.gate.record_batch(&self.settings, &deletions, &self.files, &admitted.audit)?; }
+         let mut removed = Vec::new();
+         for path in deletions {
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚪️engine-gate/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🚪️engine-gate/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! @see ../🧯️delete-breaker/🧬️schema/🔣️.json
+ 
+ use semio_framework_replica_engine_base::{wall, Error, Known, Settings};
+-use semio_framework_replica_delete_breaker::{cover, cover_reverts, daemon_entries, finding, latch_from_value, ledger, vacant, vacant_rule, Intent, Item, Latch, Policy, Reason, Share, ShareRow, ShareRule, State};
++use semio_framework_replica_delete_breaker::{Burst, cover, cover_reverts, daemon_entries, finding, latch_from_value, ledger, vacant, vacant_rule, Intent, Item, Latch, Policy, Reason, Share, ShareRow, ShareRule, State};
+ use semio_framework_replica_journal::{event::{Event, Operation}, hlc::parse_hlc};
+ use serde_json::Value;
+ use std::{collections::{BTreeMap, HashMap}, fs, io::Write, path::PathBuf};
+@@ -25,7 +25,7 @@
+ 
+ /// 🧯️ The breaker states of a replica and the number of quarantined deletes per origin.
+ #[derive(Default)]
+-pub struct Gate { quarantined_events: Vec<(String, String)>, pub publish: State, pub origins: HashMap<String, State>, pub quarantined: HashMap<String, u64>, loaded: std::collections::HashSet<String>, release: std::collections::HashSet<String>, rows: HashMap<String, Vec<ShareRow>>, used: HashMap<String, u64>, intents: HashMap<String, (u64, Vec<Intent>)>, vacant: Option<(u64, u64, Vec<String>)> }
++pub struct Gate { pub burst: Burst, pub waits_for_bursts: bool, quarantined_events: Vec<(String, String)>, pub publish: State, pub origins: HashMap<String, State>, pub quarantined: HashMap<String, u64>, loaded: std::collections::HashSet<String>, release: std::collections::HashSet<String>, rows: HashMap<String, Vec<ShareRow>>, used: HashMap<String, u64>, intents: HashMap<String, (u64, Vec<Intent>)>, vacant: Option<(u64, u64, Vec<String>)> }
+ 
+ fn local(settings: &Settings) -> PathBuf { settings.worktree.join(".cache").join("f") }
+ 
+@@ -70,6 +70,12 @@
+         list
+     }
+ 
++    /// 🌊️ Whether the own deletes of this pass may be judged now; a confirmed or a paused breaker has nothing to collect.
++    pub fn collected(&mut self, now: u64, deletions: &[String]) -> bool {
++        let wait = self.waits_for_bursts && self.publish.allowance == 0 && self.publish.latched.is_none();
++        self.burst.release(now, deletions, wait)
++    }
++
+     /// 🚦️ Lets the own deletes pass or pauses them. First the local fault rule: a missing or emptied worktree root is an unmounted volume or a wiped directory, never an intent, so every delete is dropped and a `root-vacant` finding is raised until the files are back. Then the declared intents of this origin cover their paths; the breaker (rate, root manifest, share of a directory) judges the rest, and a paused rest is dropped from the batch while the covered paths stay.
+     pub fn admit_own(&mut self, settings: &Settings, deletions: &mut Vec<String>, tracked: &dyn Fn(&str) -> u64, live: &dyn Fn() -> u64) -> Admit {
+         self.lift_publish(settings);
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🦀️.rs
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! @see ./🧬️schema/🔣️.json
+ 
+ use serde_json::{json, Value};
+-use std::{collections::{BTreeMap, HashMap}, sync::LazyLock};
++use std::{collections::{BTreeMap, BTreeSet, HashMap}, sync::LazyLock};
+ 
+ #[path = "🗑️ledger/🦀️.rs"]
+ pub mod ledger;
+@@ -34,6 +34,55 @@
+     pub fn standard() -> &'static Policy { &POLICY }
+ }
+ 
++static BURST: LazyLock<[u64; 3]> = LazyLock::new(|| {
++    let rule = &serde_json::from_str::<Value>(SCHEMA).expect("breaker schema")["definitions"]["Burst"]["const"];
++    ["immediateDeletes", "quietMilliseconds", "maximumWaitMilliseconds"].map(|key| rule[key].as_u64().unwrap_or_else(|| panic!("burst rule {key}")))
++});
++
++/// 🌊️ The group of deletes that is still being collected (schema `Burst`) and the content that arrived under new paths, by which a move is told from a delete.
++#[derive(Clone, Debug, Default)]
++pub struct Burst { seen: BTreeSet<String>, last_ms: u64, since_ms: Option<u64>, judged_since_ms: u64, arrived: Vec<(u64, String)> }
++
++impl Burst {
++    /// 🌊️ The deletes that wait; every publish pass judges them again with its own.
++    pub fn held(&self) -> Vec<String> { if self.since_ms.is_some() { self.seen.iter().cloned().collect() } else { Vec::new() } }
++
++    /// 🌊️ Whether the deletes `found` at `now` are judged now: a few at once, a group after its quiet time or its longest wait; a caller that does not `wait` has its whole judgement already.
++    pub fn release(&mut self, now: u64, found: &[String], wait: bool) -> bool {
++        let [immediate, quiet, maximum] = *BURST;
++        self.judged_since_ms = now;
++        if !wait { return true; }
++        if self.since_ms.is_none() && now >= self.last_ms + quiet { self.seen.clear(); }
++        let known = self.seen.len();
++        self.seen.extend(found.iter().cloned());
++        if self.seen.len() > known { self.last_ms = now; }
++        if self.since_ms.is_none() && self.seen.len() as u64 <= immediate { return true; }
++        let since = *self.since_ms.get_or_insert(now);
++        if now < self.last_ms + quiet && now < since + maximum { return false; }
++        self.seen.clear();
++        self.since_ms = None;
++        self.judged_since_ms = since;
++        true
++    }
++
++    /// 🚚️ Notes content published under a path the register did not know.
++    pub fn arrive(&mut self, now: u64, sha256: String) {
++        let quiet = BURST[1];
++        let since = self.since_ms.unwrap_or(now);
++        self.arrived.retain(|(at, _)| *at >= since || at + quiet >= now);
++        self.arrived.push((now, sha256));
++    }
++
++    /// 🚚️ Whether the deleted content arrived under a new path, each arrival answering for one delete.
++    pub fn moved(&mut self, now: u64, sha256: &str) -> bool {
++        let quiet = BURST[1];
++        let since = self.since_ms.unwrap_or(self.judged_since_ms.min(now));
++        let Some(at) = self.arrived.iter().position(|(at, held)| held == sha256 && at + quiet >= since) else { return false };
++        self.arrived.swap_remove(at);
++        true
++    }
++}
++
+ /// 🌳️ The subtree rule of the schema: the share of one directory, the number of deletes below which it never fires and how many segments deep directories are judged.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct ShareRule { pub basis_points: u64, pub minimum_deletes: u64, pub depth: usize }
+--- /dev/null
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🧪️tests/🔣️burst.json
+@@ -0,0 +1,11 @@
++{
++  "version": 1,
++  "cases": [
++    {"name": "a folder of 1005 is gone and its first 400 paths arrive first", "folders": {"d": 1005, "keep": 2000}, "steps": [{"atMs": 0, "removeFolders": ["d"], "hand": [{"folder": "d", "from": 0, "count": 400}], "expect": {"deleted": 0, "paused": false}}, {"atMs": 2500, "hand": [{"folder": "d", "from": 400, "count": 605}], "expect": {"deleted": 0, "paused": true}}]},
++    {"name": "a folder stays, its 1005 files go and the first 400 paths arrive first", "folders": {"d": 1005, "keep": 2000}, "steps": [{"atMs": 0, "remove": [{"folder": "d", "from": 0, "count": 1005}], "hand": [{"folder": "d", "from": 0, "count": 400}], "expect": {"deleted": 0, "paused": false}}, {"atMs": 2500, "hand": [{"folder": "d", "from": 400, "count": 605}], "expect": {"deleted": 0, "paused": true}}]},
++    {"name": "two folders that go within the quiet time are one group", "folders": {"a": 600, "b": 600, "keep": 2000}, "steps": [{"atMs": 0, "removeFolders": ["a"], "hand": [{"folder": "a", "from": 0, "count": 600}], "expect": {"deleted": 0, "paused": false}}, {"atMs": 500, "removeFolders": ["b"], "hand": [{"folder": "b", "from": 0, "count": 600}], "expect": {"deleted": 0, "paused": false}}, {"atMs": 3000, "hand": [{"folder": "a", "from": 0, "count": 1}], "expect": {"deleted": 0, "paused": true}}]},
++    {"name": "single deletes stay immediate, however many follow each other slowly", "folders": {"t": 30, "keep": 2000}, "steps": [{"atMs": 0, "remove": [{"folder": "t", "from": 0, "count": 1}], "hand": [{"folder": "t", "from": 0, "count": 1}], "expect": {"deleted": 1, "paused": false}}, {"atMs": 5000, "remove": [{"folder": "t", "from": 1, "count": 1}], "hand": [{"folder": "t", "from": 1, "count": 1}], "expect": {"deleted": 2, "paused": false}}, {"atMs": 10000, "remove": [{"folder": "t", "from": 2, "count": 1}], "hand": [{"folder": "t", "from": 2, "count": 1}], "expect": {"deleted": 3, "paused": false}}, {"atMs": 15000, "remove": [{"folder": "t", "from": 3, "count": 1}], "hand": [{"folder": "t", "from": 3, "count": 1}], "expect": {"deleted": 4, "paused": false}}, {"atMs": 20000, "remove": [{"folder": "t", "from": 4, "count": 1}], "hand": [{"folder": "t", "from": 4, "count": 1}], "expect": {"deleted": 5, "paused": false}}, {"atMs": 25000, "remove": [{"folder": "t", "from": 5, "count": 1}], "hand": [{"folder": "t", "from": 5, "count": 1}], "expect": {"deleted": 6, "paused": false}}, {"atMs": 30000, "remove": [{"folder": "t", "from": 6, "count": 1}], "hand": [{"folder": "t", "from": 6, "count": 1}], "expect": {"deleted": 7, "paused": false}}, {"atMs": 35000, "remove": [{"folder": "t", "from": 7, "count": 1}], "hand": [{"folder": "t", "from": 7, "count": 1}], "expect": {"deleted": 8, "paused": false}}, {"atMs": 40000, "remove": [{"folder": "t", "from": 8, "count": 1}], "hand": [{"folder": "t", "from": 8, "count": 1}], "expect": {"deleted": 9, "paused": false}}, {"atMs": 45000, "remove": [{"folder": "t", "from": 9, "count": 1}], "hand": [{"folder": "t", "from": 9, "count": 1}], "expect": {"deleted": 10, "paused": false}}, {"atMs": 50000, "remove": [{"folder": "t", "from": 10, "count": 1}], "hand": [{"folder": "t", "from": 10, "count": 1}], "expect": {"deleted": 11, "paused": false}}, {"atMs": 55000, "remove": [{"folder": "t", "from": 11, "count": 1}], "hand": [{"folder": "t", "from": 11, "count": 1}], "expect": {"deleted": 12, "paused": false}}, {"atMs": 60000, "remove": [{"folder": "t", "from": 12, "count": 1}], "hand": [{"folder": "t", "from": 12, "count": 1}], "expect": {"deleted": 13, "paused": false}}, {"atMs": 65000, "remove": [{"folder": "t", "from": 13, "count": 1}], "hand": [{"folder": "t", "from": 13, "count": 1}], "expect": {"deleted": 14, "paused": false}}, {"atMs": 70000, "remove": [{"folder": "t", "from": 14, "count": 1}], "hand": [{"folder": "t", "from": 14, "count": 1}], "expect": {"deleted": 15, "paused": false}}, {"atMs": 75000, "remove": [{"folder": "t", "from": 15, "count": 1}], "hand": [{"folder": "t", "from": 15, "count": 1}], "expect": {"deleted": 16, "paused": false}}, {"atMs": 80000, "remove": [{"folder": "t", "from": 16, "count": 1}], "hand": [{"folder": "t", "from": 16, "count": 1}], "expect": {"deleted": 17, "paused": false}}, {"atMs": 85000, "remove": [{"folder": "t", "from": 17, "count": 1}], "hand": [{"folder": "t", "from": 17, "count": 1}], "expect": {"deleted": 18, "paused": false}}, {"atMs": 90000, "remove": [{"folder": "t", "from": 18, "count": 1}], "hand": [{"folder": "t", "from": 18, "count": 1}], "expect": {"deleted": 19, "paused": false}}, {"atMs": 95000, "remove": [{"folder": "t", "from": 19, "count": 1}], "hand": [{"folder": "t", "from": 19, "count": 1}], "expect": {"deleted": 20, "paused": false}}, {"atMs": 100000, "remove": [{"folder": "t", "from": 20, "count": 1}], "hand": [{"folder": "t", "from": 20, "count": 1}], "expect": {"deleted": 21, "paused": false}}, {"atMs": 105000, "remove": [{"folder": "t", "from": 21, "count": 1}], "hand": [{"folder": "t", "from": 21, "count": 1}], "expect": {"deleted": 22, "paused": false}}, {"atMs": 110000, "remove": [{"folder": "t", "from": 22, "count": 1}], "hand": [{"folder": "t", "from": 22, "count": 1}], "expect": {"deleted": 23, "paused": false}}, {"atMs": 115000, "remove": [{"folder": "t", "from": 23, "count": 1}], "hand": [{"folder": "t", "from": 23, "count": 1}], "expect": {"deleted": 24, "paused": false}}, {"atMs": 120000, "remove": [{"folder": "t", "from": 24, "count": 1}], "hand": [{"folder": "t", "from": 24, "count": 1}], "expect": {"deleted": 25, "paused": false}}, {"atMs": 125000, "remove": [{"folder": "t", "from": 25, "count": 1}], "hand": [{"folder": "t", "from": 25, "count": 1}], "expect": {"deleted": 26, "paused": false}}, {"atMs": 130000, "remove": [{"folder": "t", "from": 26, "count": 1}], "hand": [{"folder": "t", "from": 26, "count": 1}], "expect": {"deleted": 27, "paused": false}}, {"atMs": 135000, "remove": [{"folder": "t", "from": 27, "count": 1}], "hand": [{"folder": "t", "from": 27, "count": 1}], "expect": {"deleted": 28, "paused": false}}, {"atMs": 140000, "remove": [{"folder": "t", "from": 28, "count": 1}], "hand": [{"folder": "t", "from": 28, "count": 1}], "expect": {"deleted": 29, "paused": false}}, {"atMs": 145000, "remove": [{"folder": "t", "from": 29, "count": 1}], "hand": [{"folder": "t", "from": 29, "count": 1}], "expect": {"deleted": 30, "paused": false}}]},
++    {"name": "a tool that deletes in steps does not pass: what already left in the window counts", "folders": {"s0": 150, "s1": 150, "s2": 150, "s3": 150, "s4": 150, "s5": 150, "s6": 150, "keep": 4000}, "steps": [{"atMs": 0, "removeFolders": ["s0"], "hand": [{"folder": "s0", "from": 0, "count": 150}], "expect": {"deleted": 0, "paused": false}}, {"atMs": 2500, "hand": [{"folder": "s0", "from": 0, "count": 1}], "expect": {"deleted": 150, "paused": false}}, {"atMs": 5000, "removeFolders": ["s1"], "hand": [{"folder": "s1", "from": 0, "count": 150}], "expect": {"deleted": 150, "paused": false}}, {"atMs": 7500, "hand": [{"folder": "s1", "from": 0, "count": 1}], "expect": {"deleted": 300, "paused": false}}, {"atMs": 10000, "removeFolders": ["s2"], "hand": [{"folder": "s2", "from": 0, "count": 150}], "expect": {"deleted": 300, "paused": false}}, {"atMs": 12500, "hand": [{"folder": "s2", "from": 0, "count": 1}], "expect": {"deleted": 450, "paused": false}}, {"atMs": 15000, "removeFolders": ["s3"], "hand": [{"folder": "s3", "from": 0, "count": 150}], "expect": {"deleted": 450, "paused": false}}, {"atMs": 17500, "hand": [{"folder": "s3", "from": 0, "count": 1}], "expect": {"deleted": 600, "paused": false}}, {"atMs": 20000, "removeFolders": ["s4"], "hand": [{"folder": "s4", "from": 0, "count": 150}], "expect": {"deleted": 600, "paused": false}}, {"atMs": 22500, "hand": [{"folder": "s4", "from": 0, "count": 1}], "expect": {"deleted": 750, "paused": false}}, {"atMs": 25000, "removeFolders": ["s5"], "hand": [{"folder": "s5", "from": 0, "count": 150}], "expect": {"deleted": 750, "paused": false}}, {"atMs": 27500, "hand": [{"folder": "s5", "from": 0, "count": 1}], "expect": {"deleted": 900, "paused": false}}, {"atMs": 30000, "removeFolders": ["s6"], "hand": [{"folder": "s6", "from": 0, "count": 150}], "expect": {"deleted": 900, "paused": false}}, {"atMs": 32500, "hand": [{"folder": "s6", "from": 0, "count": 1}], "expect": {"deleted": 900, "paused": true}}]},
++    {"name": "a moved folder is a move: the new paths leave first and nothing counts as a delete", "folders": {"d": 1005, "keep": 2000}, "steps": [{"atMs": 0, "move": [["d", "e"]], "hand": [{"folder": "d", "from": 0, "count": 400}], "expect": {"deleted": 0, "paused": false}}, {"atMs": 100, "hand": [{"folder": "e", "from": 0, "count": 1005}], "expect": {"deleted": 0, "paused": false}}, {"atMs": 2500, "hand": [{"folder": "d", "from": 0, "count": 1}], "expect": {"deleted": 1005, "paused": false}}]}
++  ]
++}
+--- base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🧬️schema/🔣️.json
++++ edit/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🧬️schema/🔣️.json
+@@ -20,6 +20,14 @@
+           "bun.lock",
+           "rust-toolchain.toml"
+         ]
++      }
++    },
++    "Burst": {
++      "description": "EN: Deletes arrive in portions of a watcher or a walk, so no portion is judged alone. A missing file is judged with all known files missing in its folder (of a missing folder: everything below the highest missing one). More than `immediateDeletes` deletes without a pause of `quietMilliseconds` wait for that pause, at most `maximumWaitMilliseconds`, and are then judged as one. `immediateDeletes` 20: single deletes and ordinary edits stay immediate, and it is far below every limit of the breaker. `quietMilliseconds` 2000: several times the pause between two portions, so a removal that still runs does not look finished. `maximumWaitMilliseconds` 30000: half the breaker window, so what left before the wait still counts when the group is judged. A move (the same content published under a new path since the group began or within the quiet time before) is no delete. DE: Löschungen kommen in Portionen eines Beobachters oder eines Durchlaufs an, deshalb wird keine Portion allein beurteilt. Eine fehlende Datei wird mit allen bekannten fehlenden Dateien ihres Ordners beurteilt (bei fehlendem Ordner: allem unter dem höchsten fehlenden). Mehr als `immediateDeletes` Löschungen ohne Pause von `quietMilliseconds` warten auf diese Pause, höchstens `maximumWaitMilliseconds`, und werden dann als eine beurteilt. Ein Verschieben (derselbe Inhalt unter neuem Pfad) ist keine Löschung.",
++      "const": {
++        "immediateDeletes": 20,
++        "quietMilliseconds": 2000,
++        "maximumWaitMilliseconds": 30000
+       }
+     },
+     "Share": {

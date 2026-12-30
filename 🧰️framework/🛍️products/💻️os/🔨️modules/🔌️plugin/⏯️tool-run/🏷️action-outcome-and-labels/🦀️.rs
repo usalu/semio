@@ -36,14 +36,11 @@ pub fn tool_run_arg_u64(args: Option<&DslValue>, key: &str) -> Option<u64> {
 //#endregion 🔖️Driver
 
 //#region 🔖️Panel
-/// 🧭️ The run-declaring tool the panel offers and a `toolRunStart` without a tool id starts, so that neither needs a prior
-/// selection: the active utility or tool when it declares a run, else the first run-declaring tool of the active mode's tool
-/// list `mode_tools`, else the first of `declared`, the app's run-declaring tools in declaration order.
+/// 🧭️ The panel and implicit start use the active app tool, then mode order, then declaration order.
 #[doc(hidden)]
-pub fn tool_run_ready_tool<'a>(active_utility: Option<&str>, active_tool: Option<&str>, mode_tools: &[&str], declared: &[&'a str]) -> Option<&'a str> {
-    [active_utility, active_tool]
+pub fn tool_run_ready_tool<'a>(active_tool: Option<&str>, mode_tools: &[&str], declared: &[&'a str]) -> Option<&'a str> {
+    active_tool
         .into_iter()
-        .flatten()
         .chain(mode_tools.iter().copied())
         .find_map(|wanted| declared.iter().copied().find(|id| *id == wanted))
         .or_else(|| declared.first().copied())

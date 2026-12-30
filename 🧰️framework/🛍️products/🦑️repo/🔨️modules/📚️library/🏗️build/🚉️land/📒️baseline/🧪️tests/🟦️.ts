@@ -191,7 +191,7 @@ test("a file the fleet leaves open in a measurement is measured here and never c
 }));
 
 test("the fleet port runs a gate without a delta as the plain checkout test of the live replica and a gate with a delta as an overlay",async()=>{
- const seen:{overlay:boolean;file:string}[]=[],offload=async(input:{overlay?:unknown;file:string})=>{seen.push({overlay:input.overlay!==undefined,file:input.file});return {kind:"done" as const,origin:"w",result:{files:[]},exitCode:0,stderr:"",streamed:false,seconds:0};};
+ const seen:{overlay:boolean;file:string}[]=[],offload=async(input:{overlay?:unknown;file:string})=>{seen.push({overlay:input.overlay!==undefined,file:input.file});return {kind:"done" as const,origin:"w",result:{files:[{file:input.file,status:"passed"}]},exitCode:0,stderr:"",streamed:false,seconds:0};};
  const port=landRemoteFleetV1(checkout,{},{offload:offload as never}),empty={stage:{version:1 as const,id:"x",lane:"x",title:"",bases:{},deletes:[]},entries:[],bytes:new Map()} as LandChangesetV1;
  const verdict=await port({gate:{kind:"tests",paths:[TEST]},changeset:empty,language:"en"});
  expect(verdict.kind).toBe("verdict");expect(seen).toEqual([{overlay:false,file:TEST}]);

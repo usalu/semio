@@ -1,0 +1,14 @@
+{"candidate":{"loop_id":6000,"design_id":6001,"manager_id":6002,"zone_id":1,"supply_node_id":1,"return_node_id":2,"availability_id":11,"setpoint_id":12,"always_id":13,"flow_m3_s":0.5,"fan_pressure_pa":300,"fan_efficiency":0.6,"heating_capacity_w":100000,"heating_efficiency":1,"minimum_c":12,"maximum_c":36,"setpoint_c":32},"cases":[
+{"name":"verified physical graph","change":{},"accepted":true},
+{"name":"missing availability","change":{"availability_id":99},"accepted":false},
+{"name":"missing setpoint","change":{"setpoint_id":99},"accepted":false},
+{"name":"missing always schedule","change":{"always_id":99},"accepted":false},
+{"name":"aliased schedules","change":{"always_id":11},"accepted":false},
+{"name":"outside temperature bounds","change":{"setpoint_c":37},"accepted":false},
+{"name":"inverted bounds","change":{"minimum_c":37},"accepted":false},
+{"name":"zero flow","change":{"flow_m3_s":0},"accepted":false},
+{"name":"invalid fan efficiency","change":{"fan_efficiency":1.01},"accepted":false},
+{"name":"invalid heating capacity","change":{"heating_capacity_w":0},"accepted":false},
+{"name":"changed zone identity","change":{"zone_id":2},"accepted":false},
+{"name":"node collision","change":{"return_node_id":1},"accepted":false}
+]}

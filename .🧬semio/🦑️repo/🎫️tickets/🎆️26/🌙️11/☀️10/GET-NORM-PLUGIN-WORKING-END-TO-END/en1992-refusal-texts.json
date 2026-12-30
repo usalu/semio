@@ -1,0 +1,512 @@
+[
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 93
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 116
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+    "line": 129
+   }
+  ],
+  "old": "missing input {key}",
+  "code": "input.missing",
+  "keys": [
+   "{key}"
+  ],
+  "en": "The input “{label}” is missing",
+  "de": "Die Eingabe „{label}“ fehlt"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 97,
+  "old": "input {key} must be positive",
+  "code": "input.out-of-range",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be greater than 0{unit}",
+  "de": "„{label}“ muss größer als 0{unit} sein"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 189,
+  "old": "input {key} must lie within {least} to {most}",
+  "code": "input.out-of-range",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be at least {least}{unit} and at most {most}{unit}",
+  "de": "„{label}“ muss mindestens {least}{unit} und höchstens {most}{unit} sein"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 199,
+  "old": "input {key} must be a whole number",
+  "code": "input.whole-number",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be a whole number",
+  "de": "„{label}“ muss eine ganze Zahl sein"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📇️catalogue/🦀️.rs",
+  "line": 204,
+  "old": "input {key} must be at least 1",
+  "code": "input.out-of-range",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be at least 1{unit}",
+  "de": "„{label}“ muss mindestens 1{unit} sein"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🗄️registry/🦀️.rs",
+  "line": 42,
+  "old": "unknown catalogue entry {entry_id}",
+  "code": "catalogue.unknown-entry",
+  "keys": [],
+  "en": "The catalogue has no entry {entry_id}",
+  "de": "Der Katalog hat keinen Eintrag {entry_id}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs",
+  "line": 96,
+  "old": "No r_sup/r_inf of 5.10.9(1) is registered for this annex; the check is not decided. / Für diesen Anhang ist kein r_sup/r_inf nach 5.10.9(1) hinterlegt; der Nachweis ist nicht entschieden.",
+  "code": "rule.prestress-scatter",
+  "keys": [],
+  "en": "The program has no r_sup and r_inf of 5.10.9(1) for this annex; the check is not decided",
+  "de": "Das Programm hat für diesen Anhang kein r_sup und r_inf nach 5.10.9(1); der Nachweis ist nicht entschieden"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs",
+  "line": 144,
+  "old": "section uncracked at M_max",
+  "code": "result.uncracked-fatigue",
+  "keys": [
+   "m_max"
+  ],
+  "en": "The largest moment gives no cracked section, so there is no steel stress range",
+  "de": "Das größte Moment ergibt keinen gerissenen Querschnitt, daher gibt es keine Spannungsschwingbreite"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs",
+    "line": 160
+   },
+   {
+    "file": "💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs",
+    "line": 165
+   },
+   {
+    "file": "💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs",
+    "line": 210
+   }
+  ],
+  "old": "unknown S-N curve kind",
+  "code": "input.not-offered",
+  "keys": [
+   "kind"
+  ],
+  "en": "This value is not offered for “{label}”{offers}",
+  "de": "Dieser Wert wird für „{label}“ nicht angeboten{offers}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs",
+  "line": 180,
+  "old": "missing delta_sigma_equ or ranges with cycles",
+  "code": "input.missing-stress-range",
+  "keys": [
+   "delta_sigma_equ",
+   "ranges",
+   "cycles"
+  ],
+  "en": "Enter the damage-equivalent stress range, or stress ranges with their numbers of cycles",
+  "de": "Die schadensäquivalente Schwingbreite angeben, oder Schwingbreiten mit ihren Lastspielzahlen"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🧩️annex-parts/🦀️.rs",
+  "line": 107,
+  "old": "flange section cannot carry the lateral moment",
+  "code": "resistance.flange-moment",
+  "keys": [
+   "bimoment"
+  ],
+  "en": "The flange section cannot carry the lateral moment",
+  "de": "Der Gurtquerschnitt kann das Quermoment nicht aufnehmen"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🧩️annex-parts/🦀️.rs",
+  "line": 139,
+  "old": "lever arm h − 2a must be positive",
+  "code": "input.lever-arm",
+  "keys": [
+   "h",
+   "a"
+  ],
+  "en": "The lever arm h − 2a must be positive",
+  "de": "Der Hebelarm h − 2a muss positiv sein"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs",
+  "line": 14,
+  "old": "ax and ay differ in length",
+  "code": "series.anchors-unequal",
+  "keys": [
+   "ax",
+   "ay"
+  ],
+  "en": "Every anchor needs both coordinates; one of these lists is shorter: {label}",
+  "de": "Jeder Dübel braucht beide Koordinaten; eine dieser Listen ist kürzer: {label}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs",
+  "line": 188,
+  "old": "missing resistances",
+  "code": "input.missing-any",
+  "keys": [
+   "n_rd_s",
+   "v_rd_s",
+   "n_rd_p",
+   "n_rd_c",
+   "n_rd_sp",
+   "n_rd_cb",
+   "v_rd_c",
+   "v_rd_cp"
+  ],
+  "en": "Enter the resistances to steel failure or to concrete failure",
+  "de": "Die Widerstände gegen Stahlversagen oder gegen Betonversagen angeben"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs",
+  "line": 196,
+  "old": "no tension anchor",
+  "code": "check.no-tension-anchor",
+  "keys": [
+   "ni"
+  ],
+  "en": "No anchor is in tension",
+  "de": "Kein Dübel steht unter Zug",
+  "kind": "notApplicable"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🔗️detailing/🦀️.rs",
+  "line": 126,
+  "old": "The program has no confirmed rule for links anchored by welded transverse bars; the anchorage is not verified.",
+  "code": "rule.welded-link",
+  "keys": [
+   "shape"
+  ],
+  "en": "The program has no confirmed rule for links anchored by welded transverse bars; the anchorage is not verified",
+  "de": "Das Programm hat keine bestätigte Regel für Bügel, die mit angeschweißten Querstäben verankert sind; die Verankerung ist nicht nachgewiesen"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🕳️punching-and-struts/🦀️.rs",
+  "line": 64,
+  "old": "The column position is none of interior, edge, corner and wall_end.",
+  "code": "input.not-offered",
+  "keys": [
+   "position"
+  ],
+  "en": "This value is not offered for “{label}”{offers}",
+  "de": "Dieser Wert wird für „{label}“ nicht angeboten{offers}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🕳️punching-and-struts/🦀️.rs",
+  "line": 561,
+  "old": "truss is not statically determinate or unstable",
+  "code": "input.truss",
+  "keys": [
+   "member_i",
+   "member_j",
+   "support_node",
+   "support_dof"
+  ],
+  "en": "The truss is unstable or not statically determinate",
+  "de": "Das Fachwerk ist instabil oder nicht statisch bestimmt"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🏛️analysis-models/🦀️.rs",
+  "line": 146,
+  "old": "N_Ed outside the section resistance",
+  "code": "resistance.normal-force",
+  "keys": [
+   "n_ed"
+  ],
+  "en": "The section cannot carry the normal force N_Ed",
+  "de": "Der Querschnitt kann die Normalkraft N_Ed nicht aufnehmen"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🏛️analysis-models/🦀️.rs",
+  "line": 220,
+  "old": "section cannot carry any load",
+  "code": "resistance.no-load",
+  "keys": [
+   "n_ed",
+   "l0",
+   "e0"
+  ],
+  "en": "The column cannot carry any load with this length and eccentricity",
+  "de": "Die Stütze kann mit dieser Länge und Ausmitte keine Last aufnehmen"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🌉️bridges-and-liquid/🦀️.rs",
+  "line": 41,
+  "old": "unknown tendon kind",
+  "code": "input.not-offered",
+  "keys": [
+   "tendon_kind"
+  ],
+  "en": "This value is not offered for “{label}”{offers}",
+  "de": "Dieser Wert wird für „{label}“ nicht angeboten{offers}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🪟️serviceability/🦀️.rs",
+  "line": 57,
+  "old": "missing input sigma_s with fyk or sigma_p with fpk and fp01k",
+  "code": "input.missing-steel-stress",
+  "keys": [
+   "sigma_s",
+   "fyk",
+   "sigma_p",
+   "fpk",
+   "fp01k"
+  ],
+  "en": "Enter the steel stress with its yield strength, or the tendon stress with both strengths",
+  "de": "Die Stahlspannung mit der Streckgrenze angeben, oder die Spannstahlspannung mit beiden Festigkeiten"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🪟️serviceability/🦀️.rs",
+  "line": 130,
+  "old": "σ_s outside Tables 7.2N and 7.3N",
+  "code": "input.outside-table-7-2",
+  "keys": [
+   "sigma_s",
+   "wk_lim"
+  ],
+  "en": "For this crack width the steel stress lies outside Tables 7.2N and 7.3N",
+  "de": "Für diese Rissbreite liegt die Stahlspannung außerhalb der Tabellen 7.2N und 7.3N"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🪟️serviceability/🦀️.rs",
+  "line": 249,
+  "old": "section is uncracked: w_k = 0",
+  "code": "result.uncracked",
+  "keys": [
+   "m_qp"
+  ],
+  "en": "The section is not cracked: w_k = 0",
+  "de": "Der Querschnitt ist nicht gerissen: w_k = 0"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🪟️serviceability/🦀️.rs",
+  "line": 252,
+  "old": "missing input m_qp or sigma_s",
+  "code": "input.missing-any",
+  "keys": [
+   "m_qp",
+   "sigma_s"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs",
+    "line": 165
+   },
+   {
+    "file": "💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs",
+    "line": 174
+   }
+  ],
+  "old": "f_ck above 90 MPa is outside the scope of EN 1992-1-1",
+  "code": "input.out-of-range",
+  "keys": [
+   "fck"
+  ],
+  "en": "EN 1992-1-1 applies up to f_ck = {FCK_SCOPE_MAX}{unit}",
+  "de": "EN 1992-1-1 gilt bis f_ck = {FCK_SCOPE_MAX}{unit}"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs",
+    "line": 397
+   },
+   {
+    "file": "💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs",
+    "line": 412
+   }
+  ],
+  "old": "unknown exposure class",
+  "code": "input.not-offered",
+  "keys": [
+   "exposure"
+  ],
+  "en": "This value is not offered for “{label}”{offers}",
+  "de": "Dieser Wert wird für „{label}“ nicht angeboten{offers}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🔥️fire-design/🦀️.rs",
+  "line": 56,
+  "old": "unknown member kind",
+  "code": "input.not-offered",
+  "keys": [
+   "kind"
+  ],
+  "en": "This value is not offered for “{label}”{offers}",
+  "de": "Dieser Wert wird für „{label}“ nicht angeboten{offers}"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/🔥️fire-design/🦀️.rs",
+    "line": 124
+   },
+   {
+    "file": "💡️inferences/⚖️checks/🔥️fire-design/🦀️.rs",
+    "line": 155
+   }
+  ],
+  "old": "input b must lie within 20 to 2500",
+  "code": "input.inconsistent",
+  "keys": [
+   "b",
+   "h"
+  ],
+  "en": "These inputs do not fit together: {label}",
+  "de": "Diese Eingaben passen nicht zusammen: {label}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/🔥️fire-design/🦀️.rs",
+  "line": 200,
+  "old": "N_Ed,fi outside the fire resistance",
+  "code": "resistance.normal-force-fire",
+  "keys": [
+   "n_ed_fi"
+  ],
+  "en": "The section cannot carry the normal force N_Ed,fi in fire",
+  "de": "Der Querschnitt kann die Normalkraft N_Ed,fi im Brandfall nicht aufnehmen"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/✂️shear-torsion/🦀️.rs",
+  "line": 129,
+  "old": "missing input z or d",
+  "code": "input.missing-any",
+  "keys": [
+   "z",
+   "d"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/✂️shear-torsion/🦀️.rs",
+  "line": 371,
+  "old": "stiffness sum must be positive",
+  "code": "input.stiffness-sum",
+  "keys": [
+   "stiffness"
+  ],
+  "en": "The sum of the torsional stiffnesses must be positive",
+  "de": "Die Summe der Torsionssteifigkeiten muss positiv sein"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs",
+  "line": 418,
+  "old": "polygon needs three points",
+  "code": "series.polygon",
+  "keys": [
+   "poly_y",
+   "poly_z"
+  ],
+  "en": "The outline of the section needs at least three points",
+  "de": "Der Querschnittsumriss braucht mindestens drei Punkte"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs",
+  "line": 496,
+  "old": "μ_Eds above its maximum: section cannot carry the moment",
+  "code": "resistance.moment",
+  "keys": [
+   "m_ed"
+  ],
+  "en": "The section cannot carry the moment: μ_Eds is above its maximum",
+  "de": "Der Querschnitt kann das Moment nicht aufnehmen: μ_Eds liegt über dem Höchstwert"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs",
+  "line": 513,
+  "old": "compression steel d2 lies below the neutral axis at the strain limit",
+  "code": "input.compression-steel",
+  "keys": [
+   "d2"
+  ],
+  "en": "The compression steel lies on the tension side of the neutral axis; reduce d2",
+  "de": "Die Druckbewehrung liegt auf der Zugseite der Nulllinie; d2 verringern"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs",
+  "line": 574,
+  "old": "N_Ed outside the biaxial resistance range",
+  "code": "resistance.normal-force-biaxial",
+  "keys": [
+   "n_ed"
+  ],
+  "en": "The section cannot carry the normal force N_Ed with biaxial bending",
+  "de": "Der Querschnitt kann die Normalkraft N_Ed bei zweiachsiger Biegung nicht aufnehmen"
+ },
+ {
+  "sites": [
+   {
+    "file": "💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs",
+    "line": 600
+   },
+   {
+    "file": "💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs",
+    "line": 631
+   }
+  ],
+  "old": "N_Ed outside range",
+  "code": "resistance.normal-force",
+  "keys": [
+   "n_ed"
+  ],
+  "en": "The section cannot carry the normal force N_Ed",
+  "de": "Der Querschnitt kann die Normalkraft N_Ed nicht aufnehmen"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs",
+  "line": 629,
+  "old": "tendon lists t_y, t_z, t_a are required",
+  "code": "series.tendons",
+  "keys": [
+   "t_y",
+   "t_z",
+   "t_a"
+  ],
+  "en": "Enter the position and area of the tendons",
+  "de": "Lage und Fläche der Spannglieder angeben"
+ },
+ {
+  "file": "💡️inferences/⚖️checks/📐️section-resistance/📐️section-geometry/🦀️.rs",
+  "line": 336,
+  "old": "the loads cannot be balanced by the section",
+  "code": "resistance.equilibrium",
+  "keys": [
+   "m_ed",
+   "n_ed"
+  ],
+  "en": "The section cannot balance the moment and the normal force",
+  "de": "Der Querschnitt kann Moment und Normalkraft nicht ins Gleichgewicht setzen"
+ }
+]

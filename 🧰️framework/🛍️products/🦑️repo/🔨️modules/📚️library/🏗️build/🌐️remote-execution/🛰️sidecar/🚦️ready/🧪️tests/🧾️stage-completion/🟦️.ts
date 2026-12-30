@@ -165,13 +165,14 @@ posix("the readiness loop records the adopted physical terminal timing before co
    expect(launch.watchdog).toBeDefined();
    writeFileSync(f.running,JSON.stringify({...launch,watchdog:{...launch.watchdog,peakMegabytes:row.peak},...row.stop===null?{}:{stop:row.stop}}));
    last.state.write(emptyReadyStateV1());
-   let requested=0;
+   let requested=0,slept=0;
    await runReadyV1({...last,disk:()=>null,diskUnknown:()=>[],memory:()=>({ok:true,availableMegabytes:4096}),
     run(stage,options){expect(stage.name).toBe("repo-mcp");if(++requested===2)abort.abort();return last.run(stage,options);},
-    sleep:async()=>{if(!abort.signal.aborted)throw Error("fixture never waits");}},abort.signal);
-   expect(requested).toBe(2);
+    sleep:async()=>{if(abort.signal.aborted)return;slept++;abort.abort();}},abort.signal);
+   const held=row.outcome!=="ok",recorded=held&&row.outcome!=="stalled";
+   expect({requested,slept},row.outcome).toEqual({requested:held?1:2,slept:held?1:0});
    expect(last.state.read().stages).toEqual({});
-   expect(last.state.read().failure).toBeNull();
+   expect(last.state.read().failure?.stage??null,row.outcome).toBe(recorded?"workspace":null);
    const local=join(f.ready,policy.timingsName),remote=join(f.store,"v1","origins","fixture",policy.timingsName);
    expect(existsSync(local)).toBe(true);
    expect(existsSync(remote)).toBe(true);
@@ -179,7 +180,7 @@ posix("the readiness loop records the adopted physical terminal timing before co
    expect(JSON.parse(readFileSync(remote,"utf8"))).toEqual(document);
    const timedEnd=row.receipt?ended:document.runs[0].endedMs;
    if(!row.receipt){expect(timedEnd).toBeGreaterThanOrEqual(ended);expect(timedEnd).toBeLessThanOrEqual(Date.now());}
-   const oracle=spawnSync("python3",["-I","-c","import json,sys; r,s,e,d=json.load(sys.stdin); print(json.dumps(dict(stage='workspace',startedMs=s,endedMs=e,seconds=(e-s+500)//1000,exit=r['exit'] if r['receipt'] else None,outcome=r['outcome'],peakMegabytes=r['peak'],growthMegabytes=None,attempts=None,digest=d,endEvidence='exit-receipt' if r['receipt'] else 'observed',signal=None)))"],{input:JSON.stringify([row,prior.startedMs,timedEnd,digest]),encoding:"utf8"});
+   const oracle=spawnSync("python3",["-I","-c","import json,sys; r,s,e,d=json.load(sys.stdin); print(json.dumps(dict(stage='workspace',startedMs=s,endedMs=e,seconds=(e-s+500)//1000,exit=r['exit'] if r['receipt'] else None,outcome=r['outcome'],peakMegabytes=r['peak'],growthMegabytes=None,attempts=None if r['outcome']=='ok' else 1,digest=d,endEvidence='exit-receipt' if r['receipt'] else 'observed',signal=None,**({} if r['outcome']=='ok' else {'growthInodes':None}))))"],{input:JSON.stringify([row,prior.startedMs,timedEnd,digest]),encoding:"utf8"});
    expect(oracle.status).toBe(0);
    const [{cause,...timed}]=document.runs as [{cause?:{kind:string;en:string;de:string}}&Record<string,unknown>];
    expect([timed]).toEqual([JSON.parse(oracle.stdout)]);

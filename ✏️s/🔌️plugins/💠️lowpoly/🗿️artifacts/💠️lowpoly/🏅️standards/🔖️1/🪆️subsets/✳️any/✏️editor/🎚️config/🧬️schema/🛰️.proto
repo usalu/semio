@@ -4,37 +4,29 @@ message LowpolyConfig {
   // @state config
   string active_object_id = 1;
   // @state config
-  string paint_utility = 2;
+  uint32 active_paint_layer = 2;
   // @state config
-  uint32 active_paint_layer = 3;
+  string utility_params_json = 3;
   // @state config
-  string utility_params_json = 4;
+  uint32 paint_color_r = 4;
   // @state config
-  uint32 paint_color_r = 5;
+  uint32 paint_color_g = 5;
   // @state config
-  uint32 paint_color_g = 6;
+  uint32 paint_color_b = 6;
   // @state config
-  uint32 paint_color_b = 7;
+  uint32 paint_color_a = 7;
   // @state config
-  uint32 paint_color_a = 8;
+  string engagement_input = 8;
   // @state config
-  repeated double world_camera_position = 9;
+  bool show_edges = 9;
   // @state config
-  repeated double world_camera_target = 10;
+  bool sun_enabled = 10;
   // @state config
-  double world_camera_fov = 11;
+  double sun_azimuth = 11;
   // @state config
-  string engagement_input = 12;
+  double sun_elevation = 12;
   // @state config
-  bool show_edges = 13;
+  double sun_intensity = 13;
   // @state config
-  bool sun_enabled = 14;
-  // @state config
-  double sun_azimuth = 15;
-  // @state config
-  double sun_elevation = 16;
-  // @state config
-  double sun_intensity = 17;
-  // @state config
-  string sun_color = 18;
+  string sun_color = 14;
 }

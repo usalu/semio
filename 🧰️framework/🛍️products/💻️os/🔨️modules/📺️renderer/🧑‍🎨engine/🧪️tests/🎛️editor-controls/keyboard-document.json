@@ -1,0 +1,7 @@
+[
+  { "html": "<input type=checkbox>", "history": false, "tool": false },
+  { "html": "<select></select>", "history": false, "tool": true },
+  { "html": "<input data-ui-node-id=text>", "history": false, "tool": true },
+  { "html": "<textarea data-ui-node-id=text data-draft-dirty=true></textarea>", "history": true, "tool": true },
+  { "html": "<div role=listbox></div>", "history": false, "tool": true }
+]

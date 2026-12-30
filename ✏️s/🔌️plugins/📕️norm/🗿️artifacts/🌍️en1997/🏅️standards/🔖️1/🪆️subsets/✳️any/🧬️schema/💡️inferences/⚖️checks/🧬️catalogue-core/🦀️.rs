@@ -13,7 +13,7 @@ use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
 use semio_s_plugin_norm_compliance::AnnexChoice;
 use semio_s_artifact_norm_en1997_model::{En1997Snapshot, FoundationLoadCase, SoilLayer, SpreadFoundation};
 
-use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Refusal, Remedy, SubjectRef};
 
 /// 🌐️ Bilingual copy (English, German) shared by the catalogue and the clause modules of the checks crate.
 pub fn loc(en: &str, de: &str) -> LocalizedCopy { LocalizedCopy::new(en, de) }

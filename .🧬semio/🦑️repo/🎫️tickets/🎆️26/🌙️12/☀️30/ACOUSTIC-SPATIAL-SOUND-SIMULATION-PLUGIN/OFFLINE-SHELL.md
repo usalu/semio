@@ -1,0 +1,7 @@
+# Offline studio shell and release updates
+
+On the first successful online visit, the Pages build registers a service worker scoped to the studio directory. The worker verifies the release manifest’s content hashes before creating its cache. The manifest contains the entry document, styles, app bundle, both analysis workers and published schemas. Room edits continue to use IndexedDB. Requests outside the release manifest use the network. [Service Worker lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)
+
+Cache names include the studio scope and release fingerprint. The worker completes asset installation before it takes control. A valid update waits while older controlled pages remain open. After activation it removes the older shell from that same scope. A mixed release fails integrity verification and leaves the active release usable. [Worker update cache policy](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/updateViaCache)
+
+The staged probe served the studio below `/acoustic/`, disconnected the server, reloaded a saved room, edited it offline, ran coverage and specular calculations, and opened the result in a new tab. It then served a mixed update, verified rejection, installed a consistent update, and confirmed that the room survived the transition. Chromium, WebKit and Firefox passed run `20261230T064018649Z-90800-lifm86`. [Browser acceptance probe](offline-shell-probe.mjs)

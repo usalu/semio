@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {pathToFileURL} from "node:url";
+const {decode} = await import(pathToFileURL(process.cwd()+"/exchange.ts"));
+const {totals} = await import(pathToFileURL(process.cwd()+"/model.ts"));
+const {document:expected} = JSON.parse(readFileSync("🧪️tests/position-vat.json"));
+expected.currency="CHF";
+expected.items[2].price=20;
+const [received] = await decode(new Uint8Array(readFileSync(new URL("./🗑️generated/revised.sia.zip",import.meta.url))),"revised.sia.zip");
+assert.deepEqual(received,expected);
+assert.equal(totals(received).grossCents,4994);
+console.log("Restored externally repriced mixed set",totals(received).grossCents);

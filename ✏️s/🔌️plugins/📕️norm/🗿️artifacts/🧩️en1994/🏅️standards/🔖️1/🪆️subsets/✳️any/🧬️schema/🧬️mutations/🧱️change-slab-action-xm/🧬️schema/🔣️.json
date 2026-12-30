@@ -52,6 +52,7 @@
     },
     "newXM": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Slab position of the point force along the span",

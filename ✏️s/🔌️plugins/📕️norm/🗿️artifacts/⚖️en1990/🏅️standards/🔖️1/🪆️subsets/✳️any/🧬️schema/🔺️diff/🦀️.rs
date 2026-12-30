@@ -208,7 +208,7 @@ protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 🩹 Sparse field patch of one `Member`.
-    pub En1990MemberPatch of semio_s_artifact_norm_en1990_model::Member { set { label_en: String, label_de: String, rd_str: f64, rd_geo: f64, rd_equ_stab: f64, rd_equ_destab: f64, rd_fat: f64, span: f64, precamber: f64, deflection_w1: f64, deflection_w2: f64, deflection_w3: f64, deflection_limit_ratio: f64, deflection_limit_ratio_w3: f64, sls_limit_char: f64, sls_limit_freq: f64, sls_limit_qp: f64, vibration_frequency: f64, vibration_frequency_min: f64, frame_height: f64, frame_drift: f64, storey_height: f64, storey_drift: f64, material_strength_k: f64, material_conversion_factor: f64, material_partial_factor: f64, material_design_strength: f64, nominal_dimension: f64, dimension_tolerance: f64, design_dimension: f64, member_alpha_cr: f64, second_order_analysis: f64 } }
+    pub En1990MemberPatch of semio_s_artifact_norm_en1990_model::Member { set { label_en: String, label_de: String, rd_str: f64, rd_geo: f64, rd_str_accidental: f64, rd_geo_accidental: f64, rd_str_seismic: f64, rd_geo_seismic: f64, rd_equ_stab: f64, rd_equ_destab: f64, rd_fat: f64, span: f64, precamber: f64, deflection_w1: f64, deflection_w2: f64, deflection_w3: f64, deflection_limit_ratio: f64, deflection_limit_ratio_w3: f64, sls_limit_char: f64, sls_limit_freq: f64, sls_limit_qp: f64, vibration_frequency: f64, vibration_frequency_min: f64, frame_height: f64, frame_drift: f64, storey_height: f64, storey_drift: f64, material_strength_k: f64, material_conversion_factor: f64, material_partial_factor: f64, material_design_strength: f64, nominal_dimension: f64, dimension_tolerance: f64, design_dimension: f64, member_alpha_cr: f64, second_order_analysis: f64 } }
 }
 
 protocol::list_delta! {
@@ -510,13 +510,6 @@ fn push_row<E: En1990RowEdit>(edits: &mut Vec<E>, next: E) {
     edits.push(next);
 }
 
-fn positional_rows<E: En1990RowEdit>(base: &[E::Row], other: &[E::Row]) -> Vec<E> {
-    let shared = base.iter().zip(other).take_while(|(left, right)| left == right).count();
-    let removed = (shared..base.len()).rev().map(|index| E::remove(index, E::key(&base[index])));
-    let inserted = (shared..other.len()).map(|index| E::insert(index, other[index].clone()));
-    removed.chain(inserted).collect()
-}
-
 //#endregion 🔖️RowEdits
 
 /// 🧾️ One ordered-row edit of `effects`.
@@ -528,6 +521,7 @@ pub struct En1990EffectEdit {
     pub op: En1990RowOp,
     pub index: u32,
     pub id: String,
+    #[value(required)]
     pub value: Option<MemberEffect>,
 }
 

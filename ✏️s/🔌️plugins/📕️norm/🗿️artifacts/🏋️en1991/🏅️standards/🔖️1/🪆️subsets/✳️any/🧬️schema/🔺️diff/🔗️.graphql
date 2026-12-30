@@ -32,6 +32,7 @@ type En1991Diff {
   assumedHNet: JSON
   fireCompartmentArea: JSON
   fireCompartmentHeight: JSON
+  fireEnclosingArea: JSON
   fireOpeningFactor: JSON
   fireThermalInertia: JSON
   fireOccupancy: JSON
@@ -116,11 +117,863 @@ type En1991Diff {
   localFires: En1991LocalFireDelta!
   snowGuards: En1991SnowGuardDelta!
 }
+type En1991FloorPatch {
+  category: JSON
+  area: JSON
+  assumedQk: JSON
+  assumedQkConcentrated: JSON
+  assumedPartitions: JSON
+}
+type En1991FloorRemoval {
+  id: String!
+  index: Int!
+}
+type En1991FloorInsertion {
+  index: Int!
+  row: FloorArea!
+}
+type En1991FloorRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991FloorModification {
+  id: String!
+  patch: En1991FloorPatch!
+}
+type En1991FloorDelta {
+  removed: [En1991FloorRemoval!]!
+  inserted: [En1991FloorInsertion!]!
+  moved: [En1991FloorRelocation!]!
+  modified: [En1991FloorModification!]!
+}
+type En1991SelfWeightElementPatch {
+  material: JSON
+  thickness: JSON
+  assumedGk: JSON
+}
+type En1991SelfWeightElementRemoval {
+  id: String!
+  index: Int!
+}
+type En1991SelfWeightElementInsertion {
+  index: Int!
+  row: SelfWeightElement!
+}
+type En1991SelfWeightElementRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991SelfWeightElementModification {
+  id: String!
+  patch: En1991SelfWeightElementPatch!
+}
+type En1991SelfWeightElementDelta {
+  removed: [En1991SelfWeightElementRemoval!]!
+  inserted: [En1991SelfWeightElementInsertion!]!
+  moved: [En1991SelfWeightElementRelocation!]!
+  modified: [En1991SelfWeightElementModification!]!
+}
+type En1991RoofPatch {
+  roofType: JSON
+  pitchDeg: JSON
+  cE: JSON
+  cT: JSON
+  hasParapet: JSON
+  parapetHeight: JSON
+  driftObstructionHeight: JSON
+  multiSpan: JSON
+  assumedSk: JSON
+}
+type En1991RoofRemoval {
+  id: String!
+  index: Int!
+}
+type En1991RoofInsertion {
+  index: Int!
+  row: RoofArea!
+}
+type En1991RoofRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991RoofModification {
+  id: String!
+  patch: En1991RoofPatch!
+}
+type En1991RoofDelta {
+  removed: [En1991RoofRemoval!]!
+  inserted: [En1991RoofInsertion!]!
+  moved: [En1991RoofRelocation!]!
+  modified: [En1991RoofModification!]!
+}
+type En1991WindFacePatch {
+  zone: JSON
+  z: JSON
+  cPe10: JSON
+  cPe1: JSON
+  cPi: JSON
+  cS: JSON
+  cD: JSON
+  loadedArea: JSON
+  assumedWp: JSON
+}
+type En1991WindFaceRemoval {
+  id: String!
+  index: Int!
+}
+type En1991WindFaceInsertion {
+  index: Int!
+  row: WindFace!
+}
+type En1991WindFaceRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991WindFaceModification {
+  id: String!
+  patch: En1991WindFacePatch!
+}
+type En1991WindFaceDelta {
+  removed: [En1991WindFaceRemoval!]!
+  inserted: [En1991WindFaceInsertion!]!
+  moved: [En1991WindFaceRelocation!]!
+  modified: [En1991WindFaceModification!]!
+}
+type En1991AccidentalCasePatch {
+  impact: JSON
+  explosion: JSON
+}
+type En1991AccidentalCaseRemoval {
+  id: String!
+  index: Int!
+}
+type En1991AccidentalCaseInsertion {
+  index: Int!
+  row: AccidentalCase!
+}
+type En1991AccidentalCaseRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991AccidentalCaseModification {
+  id: String!
+  patch: En1991AccidentalCasePatch!
+}
+type En1991AccidentalCaseDelta {
+  removed: [En1991AccidentalCaseRemoval!]!
+  inserted: [En1991AccidentalCaseInsertion!]!
+  moved: [En1991AccidentalCaseRelocation!]!
+  modified: [En1991AccidentalCaseModification!]!
+}
+type En1991BridgeLanePatch {
+  width: JSON
+  offset: JSON
+  lm1Lane: JSON
+}
+type En1991BridgeLaneRemoval {
+  id: String!
+  index: Int!
+}
+type En1991BridgeLaneInsertion {
+  index: Int!
+  row: BridgeLane!
+}
+type En1991BridgeLaneRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991BridgeLaneModification {
+  id: String!
+  patch: En1991BridgeLanePatch!
+}
+type En1991BridgeLaneDelta {
+  removed: [En1991BridgeLaneRemoval!]!
+  inserted: [En1991BridgeLaneInsertion!]!
+  moved: [En1991BridgeLaneRelocation!]!
+  modified: [En1991BridgeLaneModification!]!
+}
+type En1991ConstructionStagePatch {
+  activity: JSON
+  durationDays: JSON
+  returnYears: JSON
+  assumedQk: JSON
+}
+type En1991ConstructionStageRemoval {
+  id: String!
+  index: Int!
+}
+type En1991ConstructionStageInsertion {
+  index: Int!
+  row: ConstructionStage!
+}
+type En1991ConstructionStageRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991ConstructionStageModification {
+  id: String!
+  patch: En1991ConstructionStagePatch!
+}
+type En1991ConstructionStageDelta {
+  removed: [En1991ConstructionStageRemoval!]!
+  inserted: [En1991ConstructionStageInsertion!]!
+  moved: [En1991ConstructionStageRelocation!]!
+  modified: [En1991ConstructionStageModification!]!
+}
+type En1991RoofSurfacePatch {
+  face: JSON
+  shape: JSON
+  pitchDeg: JSON
+  extent: JSON
+}
+type En1991RoofSurfaceRemoval {
+  id: String!
+  index: Int!
+}
+type En1991RoofSurfaceInsertion {
+  index: Int!
+  row: RoofSurface!
+}
+type En1991RoofSurfaceRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991RoofSurfaceModification {
+  id: String!
+  patch: En1991RoofSurfacePatch!
+}
+type En1991RoofSurfaceDelta {
+  removed: [En1991RoofSurfaceRemoval!]!
+  inserted: [En1991RoofSurfaceInsertion!]!
+  moved: [En1991RoofSurfaceRelocation!]!
+  modified: [En1991RoofSurfaceModification!]!
+}
+type En1991PlacementPatch {
+  x: JSON
+  y: JSON
+  z: JSON
+  yaw: JSON
+}
+type En1991PlacementRemoval {
+  id: String!
+  index: Int!
+}
+type En1991PlacementInsertion {
+  index: Int!
+  row: Placement!
+}
+type En1991PlacementRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991PlacementModification {
+  id: String!
+  patch: En1991PlacementPatch!
+}
+type En1991PlacementDelta {
+  removed: [En1991PlacementRemoval!]!
+  inserted: [En1991PlacementInsertion!]!
+  moved: [En1991PlacementRelocation!]!
+  modified: [En1991PlacementModification!]!
+}
+type En1991SpecialVehiclePatch {
+  designation: JSON
+  x: JSON
+  y: JSON
+}
+type En1991SpecialVehicleRemoval {
+  id: String!
+  index: Int!
+}
+type En1991SpecialVehicleInsertion {
+  index: Int!
+  row: SpecialVehicle!
+}
+type En1991SpecialVehicleRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991SpecialVehicleModification {
+  id: String!
+  patch: En1991SpecialVehiclePatch!
+}
+type En1991SpecialVehicleDelta {
+  removed: [En1991SpecialVehicleRemoval!]!
+  inserted: [En1991SpecialVehicleInsertion!]!
+  moved: [En1991SpecialVehicleRelocation!]!
+  modified: [En1991SpecialVehicleModification!]!
+}
+type En1991WindBridgePatch {
+  deckWidth: JSON
+  deckDepth: JSON
+  parapetKind: JSON
+  parapetHeight: JSON
+  trafficKind: JSON
+  heightAboveGround: JSON
+  span: JSON
+  assumedForce: JSON
+}
+type En1991WindBridgeRemoval {
+  id: String!
+  index: Int!
+}
+type En1991WindBridgeInsertion {
+  index: Int!
+  row: WindBridge!
+}
+type En1991WindBridgeRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991WindBridgeModification {
+  id: String!
+  patch: En1991WindBridgePatch!
+}
+type En1991WindBridgeDelta {
+  removed: [En1991WindBridgeRemoval!]!
+  inserted: [En1991WindBridgeInsertion!]!
+  moved: [En1991WindBridgeRelocation!]!
+  modified: [En1991WindBridgeModification!]!
+}
+type En1991DynamicElementPatch {
+  height: JSON
+  width: JSON
+  firstFrequency: JSON
+  logDecrement: JSON
+  massPerLength: JSON
+  strouhal: JSON
+  assumedCscd: JSON
+}
+type En1991DynamicElementRemoval {
+  id: String!
+  index: Int!
+}
+type En1991DynamicElementInsertion {
+  index: Int!
+  row: DynamicElement!
+}
+type En1991DynamicElementRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991DynamicElementModification {
+  id: String!
+  patch: En1991DynamicElementPatch!
+}
+type En1991DynamicElementDelta {
+  removed: [En1991DynamicElementRemoval!]!
+  inserted: [En1991DynamicElementInsertion!]!
+  moved: [En1991DynamicElementRelocation!]!
+  modified: [En1991DynamicElementModification!]!
+}
+type En1991ImpactActionPatch {
+  kind: JSON
+  mass: JSON
+  speed: JSON
+  stiffness: JSON
+  height: JSON
+  x: JSON
+  y: JSON
+  assumedForce: JSON
+}
+type En1991ImpactActionRemoval {
+  id: String!
+  index: Int!
+}
+type En1991ImpactActionInsertion {
+  index: Int!
+  row: ImpactAction!
+}
+type En1991ImpactActionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991ImpactActionModification {
+  id: String!
+  patch: En1991ImpactActionPatch!
+}
+type En1991ImpactActionDelta {
+  removed: [En1991ImpactActionRemoval!]!
+  inserted: [En1991ImpactActionInsertion!]!
+  moved: [En1991ImpactActionRelocation!]!
+  modified: [En1991ImpactActionModification!]!
+}
+type En1991InternalExplosionPatch {
+  volume: JSON
+  ventArea: JSON
+  ventPressure: JSON
+  assumedPressure: JSON
+}
+type En1991InternalExplosionRemoval {
+  id: String!
+  index: Int!
+}
+type En1991InternalExplosionInsertion {
+  index: Int!
+  row: InternalExplosion!
+}
+type En1991InternalExplosionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991InternalExplosionModification {
+  id: String!
+  patch: En1991InternalExplosionPatch!
+}
+type En1991InternalExplosionDelta {
+  removed: [En1991InternalExplosionRemoval!]!
+  inserted: [En1991InternalExplosionInsertion!]!
+  moved: [En1991InternalExplosionRelocation!]!
+  modified: [En1991InternalExplosionModification!]!
+}
+type En1991ThermalSectionPatch {
+  deckType: JSON
+  surfacing: JSON
+  length: JSON
+  depth: JSON
+  alphaMicro: JSON
+  assumedRange: JSON
+}
+type En1991ThermalSectionRemoval {
+  id: String!
+  index: Int!
+}
+type En1991ThermalSectionInsertion {
+  index: Int!
+  row: ThermalSection!
+}
+type En1991ThermalSectionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991ThermalSectionModification {
+  id: String!
+  patch: En1991ThermalSectionPatch!
+}
+type En1991ThermalSectionDelta {
+  removed: [En1991ThermalSectionRemoval!]!
+  inserted: [En1991ThermalSectionInsertion!]!
+  moved: [En1991ThermalSectionRelocation!]!
+  modified: [En1991ThermalSectionModification!]!
+}
+type En1991HelicopterLandingPatch {
+  mass: JSON
+  x: JSON
+  y: JSON
+  height: JSON
+  assumedForce: JSON
+}
+type En1991HelicopterLandingRemoval {
+  id: String!
+  index: Int!
+}
+type En1991HelicopterLandingInsertion {
+  index: Int!
+  row: HelicopterLanding!
+}
+type En1991HelicopterLandingRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991HelicopterLandingModification {
+  id: String!
+  patch: En1991HelicopterLandingPatch!
+}
+type En1991HelicopterLandingDelta {
+  removed: [En1991HelicopterLandingRemoval!]!
+  inserted: [En1991HelicopterLandingInsertion!]!
+  moved: [En1991HelicopterLandingRelocation!]!
+  modified: [En1991HelicopterLandingModification!]!
+}
+type En1991TieRunPatch {
+  kind: JSON
+  spacing: JSON
+  span: JSON
+  deadLoad: JSON
+  imposedLoad: JSON
+  psi: JSON
+  x: JSON
+  y: JSON
+  providedForce: JSON
+}
+type En1991TieRunRemoval {
+  id: String!
+  index: Int!
+}
+type En1991TieRunInsertion {
+  index: Int!
+  row: TieRun!
+}
+type En1991TieRunRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991TieRunModification {
+  id: String!
+  patch: En1991TieRunPatch!
+}
+type En1991TieRunDelta {
+  removed: [En1991TieRunRemoval!]!
+  inserted: [En1991TieRunInsertion!]!
+  moved: [En1991TieRunRelocation!]!
+  modified: [En1991TieRunModification!]!
+}
+type En1991ConstructionLoadPatch {
+  stage: JSON
+  kind: JSON
+  magnitude: JSON
+}
+type En1991ConstructionLoadRemoval {
+  id: String!
+  index: Int!
+}
+type En1991ConstructionLoadInsertion {
+  index: Int!
+  row: ConstructionLoad!
+}
+type En1991ConstructionLoadRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991ConstructionLoadModification {
+  id: String!
+  patch: En1991ConstructionLoadPatch!
+}
+type En1991ConstructionLoadDelta {
+  removed: [En1991ConstructionLoadRemoval!]!
+  inserted: [En1991ConstructionLoadInsertion!]!
+  moved: [En1991ConstructionLoadRelocation!]!
+  modified: [En1991ConstructionLoadModification!]!
+}
+type En1991FallingLoadPatch {
+  mass: JSON
+  dropHeight: JSON
+  stoppingDistance: JSON
+  x: JSON
+  y: JSON
+  assumedForce: JSON
+}
+type En1991FallingLoadRemoval {
+  id: String!
+  index: Int!
+}
+type En1991FallingLoadInsertion {
+  index: Int!
+  row: FallingLoad!
+}
+type En1991FallingLoadRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991FallingLoadModification {
+  id: String!
+  patch: En1991FallingLoadPatch!
+}
+type En1991FallingLoadDelta {
+  removed: [En1991FallingLoadRemoval!]!
+  inserted: [En1991FallingLoadInsertion!]!
+  moved: [En1991FallingLoadRelocation!]!
+  modified: [En1991FallingLoadModification!]!
+}
+type En1991ExecutionImperfectionPatch {
+  height: JSON
+  tolerance: JSON
+  verticalLoad: JSON
+  x: JSON
+  y: JSON
+  assumedForce: JSON
+}
+type En1991ExecutionImperfectionRemoval {
+  id: String!
+  index: Int!
+}
+type En1991ExecutionImperfectionInsertion {
+  index: Int!
+  row: ExecutionImperfection!
+}
+type En1991ExecutionImperfectionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991ExecutionImperfectionModification {
+  id: String!
+  patch: En1991ExecutionImperfectionPatch!
+}
+type En1991ExecutionImperfectionDelta {
+  removed: [En1991ExecutionImperfectionRemoval!]!
+  inserted: [En1991ExecutionImperfectionInsertion!]!
+  moved: [En1991ExecutionImperfectionRelocation!]!
+  modified: [En1991ExecutionImperfectionModification!]!
+}
+type En1991DerailmentCasePatch {
+  distance: JSON
+  designForceX: JSON
+  designForceY: JSON
+  x: JSON
+  y: JSON
+  assumedForce: JSON
+}
+type En1991DerailmentCaseRemoval {
+  id: String!
+  index: Int!
+}
+type En1991DerailmentCaseInsertion {
+  index: Int!
+  row: DerailmentCase!
+}
+type En1991DerailmentCaseRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991DerailmentCaseModification {
+  id: String!
+  patch: En1991DerailmentCasePatch!
+}
+type En1991DerailmentCaseDelta {
+  removed: [En1991DerailmentCaseRemoval!]!
+  inserted: [En1991DerailmentCaseInsertion!]!
+  moved: [En1991DerailmentCaseRelocation!]!
+  modified: [En1991DerailmentCaseModification!]!
+}
+type En1991CraneHoistPatch {
+  ratedLoad: JSON
+  releaseFraction: JSON
+  releaseDevice: JSON
+}
+type En1991CraneHoistRemoval {
+  id: String!
+  index: Int!
+}
+type En1991CraneHoistInsertion {
+  index: Int!
+  row: CraneHoist!
+}
+type En1991CraneHoistRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991CraneHoistModification {
+  id: String!
+  patch: En1991CraneHoistPatch!
+}
+type En1991CraneHoistDelta {
+  removed: [En1991CraneHoistRemoval!]!
+  inserted: [En1991CraneHoistInsertion!]!
+  moved: [En1991CraneHoistRelocation!]!
+  modified: [En1991CraneHoistModification!]!
+}
+type En1991FootbridgePatch {
+  loadedLength: JSON
+  deckWidth: JSON
+  naturalFrequency: JSON
+  assumedServiceAxle: JSON
+}
+type En1991FootbridgeRemoval {
+  id: String!
+  index: Int!
+}
+type En1991FootbridgeInsertion {
+  index: Int!
+  row: Footbridge!
+}
+type En1991FootbridgeRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991FootbridgeModification {
+  id: String!
+  patch: En1991FootbridgePatch!
+}
+type En1991FootbridgeDelta {
+  removed: [En1991FootbridgeRemoval!]!
+  inserted: [En1991FootbridgeInsertion!]!
+  moved: [En1991FootbridgeRelocation!]!
+  modified: [En1991FootbridgeModification!]!
+}
+type En1991RailDynamicPatch {
+  determinantLength: JSON
+  maintenance: JSON
+}
+type En1991RailDynamicRemoval {
+  id: String!
+  index: Int!
+}
+type En1991RailDynamicInsertion {
+  index: Int!
+  row: RailDynamic!
+}
+type En1991RailDynamicRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991RailDynamicModification {
+  id: String!
+  patch: En1991RailDynamicPatch!
+}
+type En1991RailDynamicDelta {
+  removed: [En1991RailDynamicRemoval!]!
+  inserted: [En1991RailDynamicInsertion!]!
+  moved: [En1991RailDynamicRelocation!]!
+  modified: [En1991RailDynamicModification!]!
+}
+type En1991LoadDispersalPatch {
+  wheelLength: JSON
+  wheelWidth: JSON
+  pavementThickness: JSON
+  slabThickness: JSON
+}
+type En1991LoadDispersalRemoval {
+  id: String!
+  index: Int!
+}
+type En1991LoadDispersalInsertion {
+  index: Int!
+  row: LoadDispersal!
+}
+type En1991LoadDispersalRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991LoadDispersalModification {
+  id: String!
+  patch: En1991LoadDispersalPatch!
+}
+type En1991LoadDispersalDelta {
+  removed: [En1991LoadDispersalRemoval!]!
+  inserted: [En1991LoadDispersalInsertion!]!
+  moved: [En1991LoadDispersalRelocation!]!
+  modified: [En1991LoadDispersalModification!]!
+}
+type En1991BulkSolidPatch {
+  internalFriction: JSON
+}
+type En1991BulkSolidRemoval {
+  id: String!
+  index: Int!
+}
+type En1991BulkSolidInsertion {
+  index: Int!
+  row: BulkSolid!
+}
+type En1991BulkSolidRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991BulkSolidModification {
+  id: String!
+  patch: En1991BulkSolidPatch!
+}
+type En1991BulkSolidDelta {
+  removed: [En1991BulkSolidRemoval!]!
+  inserted: [En1991BulkSolidInsertion!]!
+  moved: [En1991BulkSolidRelocation!]!
+  modified: [En1991BulkSolidModification!]!
+}
+type En1991RotatingMachinePatch {
+  mass: JSON
+  eccentricity: JSON
+  frequency: JSON
+}
+type En1991RotatingMachineRemoval {
+  id: String!
+  index: Int!
+}
+type En1991RotatingMachineInsertion {
+  index: Int!
+  row: RotatingMachine!
+}
+type En1991RotatingMachineRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991RotatingMachineModification {
+  id: String!
+  patch: En1991RotatingMachinePatch!
+}
+type En1991RotatingMachineDelta {
+  removed: [En1991RotatingMachineRemoval!]!
+  inserted: [En1991RotatingMachineInsertion!]!
+  moved: [En1991RotatingMachineRelocation!]!
+  modified: [En1991RotatingMachineModification!]!
+}
+type En1991FatigueModelRemoval {
+  id: String!
+  index: Int!
+}
+type En1991FatigueModelInsertion {
+  index: Int!
+  row: FatigueModel!
+}
+type En1991FatigueModelRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991FatigueModelModification {
+  id: String!
+  patch: En1991FatigueModelPatch!
+}
+type En1991FatigueModelDelta {
+  removed: [En1991FatigueModelRemoval!]!
+  inserted: [En1991FatigueModelInsertion!]!
+  moved: [En1991FatigueModelRelocation!]!
+  modified: [En1991FatigueModelModification!]!
+}
 type En1991FatigueModelPatch {
   model: JSON
   lane: JSON
   assumedAxleLoad: JSON
   assumedUdl: JSON
+}
+type En1991SupportCollisionRemoval {
+  id: String!
+  index: Int!
+}
+type En1991SupportCollisionInsertion {
+  index: Int!
+  row: SupportCollision!
+}
+type En1991SupportCollisionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991SupportCollisionModification {
+  id: String!
+  patch: En1991SupportCollisionPatch!
+}
+type En1991SupportCollisionDelta {
+  removed: [En1991SupportCollisionRemoval!]!
+  inserted: [En1991SupportCollisionInsertion!]!
+  moved: [En1991SupportCollisionRelocation!]!
+  modified: [En1991SupportCollisionModification!]!
 }
 type En1991SupportCollisionPatch {
   location: JSON
@@ -129,6 +982,29 @@ type En1991SupportCollisionPatch {
   height: JSON
   positionX: JSON
 }
+type En1991LocalFireRemoval {
+  id: String!
+  index: Int!
+}
+type En1991LocalFireInsertion {
+  index: Int!
+  row: LocalFire!
+}
+type En1991LocalFireRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991LocalFireModification {
+  id: String!
+  patch: En1991LocalFirePatch!
+}
+type En1991LocalFireDelta {
+  removed: [En1991LocalFireRemoval!]!
+  inserted: [En1991LocalFireInsertion!]!
+  moved: [En1991LocalFireRelocation!]!
+  modified: [En1991LocalFireModification!]!
+}
 type En1991LocalFirePatch {
   fireDiameter: JSON
   heatReleaseRate: JSON
@@ -136,16 +1012,85 @@ type En1991LocalFirePatch {
   horizontalDistance: JSON
   assumedFlux: JSON
 }
+type En1991SnowGuardRemoval {
+  id: String!
+  index: Int!
+}
+type En1991SnowGuardInsertion {
+  index: Int!
+  row: SnowGuard!
+}
+type En1991SnowGuardRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991SnowGuardModification {
+  id: String!
+  patch: En1991SnowGuardPatch!
+}
+type En1991SnowGuardDelta {
+  removed: [En1991SnowGuardRemoval!]!
+  inserted: [En1991SnowGuardInsertion!]!
+  moved: [En1991SnowGuardRelocation!]!
+  modified: [En1991SnowGuardModification!]!
+}
 type En1991SnowGuardPatch {
   roofId: JSON
   slopeLength: JSON
   assumedForce: JSON
+}
+type En1991RailDerailmentRemoval {
+  id: String!
+  index: Int!
+}
+type En1991RailDerailmentInsertion {
+  index: Int!
+  row: RailDerailment!
+}
+type En1991RailDerailmentRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991RailDerailmentModification {
+  id: String!
+  patch: En1991RailDerailmentPatch!
+}
+type En1991RailDerailmentDelta {
+  removed: [En1991RailDerailmentRemoval!]!
+  inserted: [En1991RailDerailmentInsertion!]!
+  moved: [En1991RailDerailmentRelocation!]!
+  modified: [En1991RailDerailmentModification!]!
 }
 type En1991RailDerailmentPatch {
   situation: JSON
   assumedLineLoad: JSON
   loadedLength: JSON
   offset: JSON
+}
+type En1991RailLoadGroupRemoval {
+  id: String!
+  index: Int!
+}
+type En1991RailLoadGroupInsertion {
+  index: Int!
+  row: RailLoadGroup!
+}
+type En1991RailLoadGroupRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991RailLoadGroupModification {
+  id: String!
+  patch: En1991RailLoadGroupPatch!
+}
+type En1991RailLoadGroupDelta {
+  removed: [En1991RailLoadGroupRemoval!]!
+  inserted: [En1991RailLoadGroupInsertion!]!
+  moved: [En1991RailLoadGroupRelocation!]!
+  modified: [En1991RailLoadGroupModification!]!
 }
 type En1991RailLoadGroupPatch {
   loadGroup: JSON
@@ -156,6 +1101,29 @@ type En1991RailLoadGroupPatch {
   assumedUdl: JSON
   assumedLongitudinal: JSON
   assumedLateral: JSON
+}
+type En1991DustExplosionRemoval {
+  id: String!
+  index: Int!
+}
+type En1991DustExplosionInsertion {
+  index: Int!
+  row: DustExplosion!
+}
+type En1991DustExplosionRelocation {
+  id: String!
+  from: Int!
+  to: Int!
+}
+type En1991DustExplosionModification {
+  id: String!
+  patch: En1991DustExplosionPatch!
+}
+type En1991DustExplosionDelta {
+  removed: [En1991DustExplosionRemoval!]!
+  inserted: [En1991DustExplosionInsertion!]!
+  moved: [En1991DustExplosionRelocation!]!
+  modified: [En1991DustExplosionModification!]!
 }
 type En1991DustExplosionPatch {
   kst: JSON

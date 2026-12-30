@@ -1,0 +1,7 @@
+# Compressed immutable asset caching
+
+The compact candidate host sends `Vary: Accept-Encoding` for compressed responses. The previous worker refused every Vary response, so a cold gzip full-digest asset could not be cached for later offline access or strict upgrade priming. The worker now accepts only a normalized Accept-Encoding-only Vary for a 64-hex content-key response; the existing full SHA-256 verification must still pass before cache insertion. It reconstructs the cached decoded body with its actual length and without Content-Encoding. The [Fetch Standard](https://fetch.spec.whatwg.org/) describes decoding response bodies; its [content-encoding discussion](https://github.com/whatwg/fetch/issues/1729) documents the distinction between decoded body bytes and retained transport headers.
+
+Mixed Vary, wildcard, ordinary unhashed tree keys, incorrect digest, partial and conditional requests remain excluded. The initial focused test failed in `20261230T034704008Z-3960-xbre0q`; the final worker suite passed 11 tests and 96 assertions in `20261230T034733221Z-12503-pxg31m`. The separately bundled range/HEAD/If-Range regression passed in `20261230T034740787Z-14977-nargl9`.
+
+The tests use browser API adapters with a simulated decoded response; they do not prove an actual browser's compressed transport. No browser, native Cargo build, native source, staged source, actual Pages checkout or queue was changed. A new candidate must embed this worker and pass the actual pinned browser/upgrade gates.

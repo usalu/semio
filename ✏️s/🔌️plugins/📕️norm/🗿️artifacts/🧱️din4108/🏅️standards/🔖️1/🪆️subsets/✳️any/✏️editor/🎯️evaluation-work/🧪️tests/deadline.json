@@ -1,0 +1,25 @@
+{
+  "selected": "part:zones-none",
+  "reason": "manual",
+  "maximumTurns": 100000,
+  "cases": [
+    {
+      "window": "fixture-deadline-before-start",
+      "cancel": false,
+      "refusedQuotes": 1,
+      "observedBeforeEnd": false,
+      "declinedStart": true,
+      "faultCode": null,
+      "revisionDelta": 1
+    },
+    {
+      "window": "fixture-cancel-before-start",
+      "cancel": true,
+      "refusedQuotes": 1,
+      "observedBeforeEnd": false,
+      "declinedStart": false,
+      "faultCode": "interactive-job.cancelled",
+      "revisionDelta": 0
+    }
+  ]
+}

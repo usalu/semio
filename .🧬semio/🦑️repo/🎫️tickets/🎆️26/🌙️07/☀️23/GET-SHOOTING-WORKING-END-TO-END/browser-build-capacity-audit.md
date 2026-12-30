@@ -1,0 +1,55 @@
+# Browser build capacity audit
+
+At the live read, `repo fleet why-not-ready` twice reported that the fleet store could not be read. The fleet summary timed out its fleet and worker readers, so it cannot establish a compatible remote producer or handoff.
+
+The local browser-describe process 55846 retained capacity grant `y1408S_bVzQPIOGGqT5hcw` of 768 MB, with 1259 MB observed. Its then-current `cargo-growth` waiter `qUAye0nYlWri-HdHfEEYRQ` requested 638 MB at batch priority. Growth requests time out and may be replaced, so this ticket is transient. Fleet summary reported 3496 MB available, 2457 MB floor, and negative 3283 MB spare after reservations. `repo scheduler prioritize` can reorder an existing waiting capacity ticket but does not create physical headroom or authorize overriding the floor. No supported live process transfer or stale owned subprocess was evidenced. No process or queue was changed and no build was started.
+
+## Linked emitter follow-up
+
+After the descriptor emitter linked, fleet status showed PID 55846 running in `native-journal:body`, with no capacity wait and 452 MB reported spare. A process snapshot and a two-second sample observed repeated short-lived direct `hdiutil` children; their arguments were not observable before exit. `browser-describe` delegates to the existing component script with release profile, browser facet and source snapshots. The samples show active storage work but do not establish the exact image operation or an actionable safe acceleration. No process or build was changed.
+
+## Source admission after emitter link
+
+`admitOnceV1` in `🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🟦️.ts:82` constructs the active-lines error with structured `crate`, `lines`, and `maxLines` fields. The displayed progress and tessellation warning do not establish which unit was refused. A read-only strict limits scan of `🧰️framework/🔨️modules/🧊️3d/📐️brep` found host test-unit excesses: tessellation 4302/4000, mesh-io 4286/4000, curve 4249/4000 and offset-blend 4151/4000. Those test-unit counts do not prove which release unit failed. The ordinary `repo dev browser-describe shooting` rerun already checks retained compiler publication, provenance and source freshness through `ensureFreshDescriptorEmitterV1`; it reuses a complete fresh publication without a bypass. A newly linked lane binary alone does not establish that publication completed. No builds or product edits were made.
+
+## Shooting test-owner and interchange review
+
+The typed JSON fixture helper in `change-scene-sun-intensity/🧪️tests/💡️dims/🦀️.rs` has the same `FromValue` bound as the JSON bridge, retains reject policy and eight test functions, and uses types constrained by `apply`, diff, inverse and protocol laws. Static review found no concrete type error; no compiler was run.
+
+The `tests-dims-sun` library is a production owner despite its name: the Shooting artifact root exports its interchange, wasm, seven command modules and viewer, and the editor mirror also imports its wasm and command modules. Its source mirror mounts those modules directly. Importing them back from either consumer would create a Cargo cycle. A lean owner requires relocating shared source to lower domain crates and rewiring all consumers.
+
+The proposed interchange extraction must preserve `asset::interchange::snapshot_byte_references`, used by the play app, and `ModelFault`, used by asset tests. The play app embeds the current `references.json`; the interchange test source embeds that same file and the shared model-file oracle by relative paths and uses crate-root ShootingSnapshot and ShootingAsset plus serde_json. The Shooting artifact workspace lists members in its own Cargo.toml and owns its sibling Cargo.lock. The conventional interchange package manifest path has 222 UTF-8 bytes relative to the workspace root and 250 absolute bytes on this host.
+
+## Host test closure split seams
+
+The editor package host test closure reports 5017/4000 active lines and 346051/262144 bytes. `✏️editor/🧪️tests/🔬️unit/🦀️.rs` contains shared private context at lines 127–357 used by 13 command, window and panel test modules. Its test-body section 359–1052 contains 694 physical lines, 654 nonblank lines and 52333 bytes; moving that body alone cannot recover the 1017 active lines and 83907 bytes of reported excess. An explicit integration test target with test-local context and public production imports, also moving selected sibling test modules, is a candidate; preserve crate-local context paths inside the integration test root and leave any private-only cases unit scoped. The artifact manifest already declares preparation and authoring integration targets. `every_command` is only used within the main test source. Exact visibility and resulting limits need compile and limits verification.
+
+The mut-family 33/32 excess is specifically its host test unit. Its crate root lines 137–139 mounts the demo-session example test, which reads a fixture and depends on no private API. Declaring that unchanged test as its own manifest `[[test]]` target and removing the cfg-test module mount removes one file from the library test closure. Check fixture macro resolution, `repo limits --strict`, and `repo test-file --dry-run` before relying on the split. No source changes or builds were performed.
+
+## Current direct interchange build growth
+
+`direct-interchange-norm.log` admitted all 1105 source units. Quote build-script growth timed out once, but the build continued to 141 processed units with three running; a subsequent 512 MB growth for retained clone was admitted, lifting the broker grant from 2227 to 2739 MB. Growth settlement is owned by `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs:312–343`: eligible non-strict cold work may run alone with the remaining grant, while other cases can retain a denial; the timeout message alone is not a terminal verdict.
+
+The observed live process 18370 had parent grant 768 MB and two growth grants of 1459 and 512 MB, with no cargo-growth waiter. For a future retry, `repo capacity run --memory=<MB> --cpu=<cores> --jobs=<n> -- <command>` is the documented outer admission; `--queued-since=<epoch-ms>` retains queue age after exit 75. Admission remains governed by actual capacity. Browser-describe selection supports plugin IDs, `--snapshot-root` and `--compiler-placement=repository`, with no identified browser-specific memory or jobs option. No queue, process, or source was changed.
+
+## Actor input wire growth and fleet
+
+The active log reached 723 processed units while `semio_plugin_actor_input_wire` remained in the broker queue after several growth timeouts; those lines are not a terminal failure. Its package manifest `⚛️reactor/🎟️context/🌉️call/📥️input/📡️wire/📦️packages/🦀️rust/Cargo.toml` declares a normal library with no custom crate type. The broker at `🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs:366–373,815–817` treats only primary linked native binaries and primary linked Wasm cdylibs as strict. The ordinary library unit is therefore non-strict; the live log did not expose its raw rustc request.
+
+At the read, `repo fleet why-not-ready` could not read the fleet store and fleet status timed out its worker readers. This is insufficient evidence of an eligible exact-unit offload. The existing remote execution offload owner checks compatibility, portability and source custody, and can fall back locally, but no supported live unit transfer was established. Capacity status had no growth waiter and the producer had acquired a further 702 MB growth grant. No queues, processes or builds were changed.
+
+## Shooting mutations compile peak
+
+The observed 2033 MB peak against the 1536 MB library budget is a real carving alarm. The authored unit ceiling policy at `🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🧬️schema/🔣️.json` currently sets `enforcement` to `report`. The component pass at `🧩️component-pass/🟦️.ts:676–682,1707` records and throws post-unit ceiling breaches only in `fail` mode. The unit-cache wrapper at `⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts:156–164` also returns failure only in `fail` mode. Thus this alarm alone does not prevent the current publication. The policy separately describes runtime warden protection for ungranted units; an active granted unit is governed by its grant. `repo limits` and the land gate can flag a newly over-budget change. No source, policy, queue or build was changed.
+
+## Compiler image headroom after link
+
+The producer holds the distinct compiler image `/Users/ueli/.l/3f08/x/p-16c1dec9/m`, its writer and release lane, and waits for 4.00 GiB with 3.94 GiB free. Host free space is a different volume measurement and does not itself increase this image. `withCompilerSharedHeadroomV1` in `⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts:88–98` tries lease-safe single-flight unit relief and only attempts exclusive recovery when immediately available. Recovery preserves wanted live lanes and can reclaim sealed modules, reproducible published pins and inactive compiler roots under original writer authority.
+
+Official read-only `repo cache gc --dry-run --area=unit-cache --reclaim=128MiB` run `20261230T005813667Z-59059-s1juqk` found zero removable units, stale temporary files, incremental sets, or idle lanes; lane pddcf53 was held by the live compiler and two component runs held. No superseded published build outputs were reported. The cache command documents reclaim as a target, not a guarantee, and generic cleanup does not take arbitrary cargo-owned storage. Lane placement grows an existing shard only while it is unheld, before attach; its source says macOS refuses to resize an attached image. No specific safe external trim or in-place growth is evidenced. No cache, queue or process was changed.
+
+## Current optimizer admission
+
+The warm canonical run reused 1159 units and reached the optimize stage, whose forecast was 5231 MB. The existing stage memory ledger checks host conditions and retries with cancellation. Its authored single-stage adaptive wait is 180 seconds under the documented calm, no-shedding and no-swap-growth conditions; this is not a guarantee of success. The last inspected log had reached 120 seconds of wait.
+
+The canonical stage cache attempts fleet optimization before local fallback, carrying exact input and pinned tool identity and validating output inventory. A stage already in its local admission wait has no established mid-wait remote redispatch. Fleet readiness was unreadable at this observation. No equivalent lower-memory optimizer profile was identified; disabling optimization is not an optimized receipt. The retained `interchange-stage-measurements.jsonl` values are physical disk growth, not resident memory. Accessible unit histories had no identified optimizer memory record for the exact 145 MB core; the current 5231 MB is a forecast, not an observed peak for that input. No queues, source, artifacts or processes were changed.

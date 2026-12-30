@@ -41,7 +41,20 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Ventilation operating schedule",
+          "de": "Lüftungsbetriebszeit"
+        },
+        "description": {
+          "en": "Named fan schedule of DIN V 18599-10; empty keeps the generic zone estimate.",
+          "de": "Benannte Ventilatorbetriebszeit nach DIN V 18599-10; leer gilt der allgemeine Zonenansatz."
+        },
+        "group": "zone",
+        "order": 20
+      }
     }
   }
 }

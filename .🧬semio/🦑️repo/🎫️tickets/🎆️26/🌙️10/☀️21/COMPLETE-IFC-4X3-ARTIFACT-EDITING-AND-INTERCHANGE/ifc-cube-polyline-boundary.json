@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "fixtureSha256": "c3c5b0e6f4d659cef6efe7725ff6023d22126e3c471601804b7462f166624161",
+  "brep": 180,
+  "chains": [
+    {
+      "edge": 49,
+      "curve": 48
+    },
+    {
+      "edge": 53,
+      "curve": 52
+    },
+    {
+      "edge": 57,
+      "curve": 56
+    },
+    {
+      "edge": 61,
+      "curve": 60
+    }
+  ]
+}

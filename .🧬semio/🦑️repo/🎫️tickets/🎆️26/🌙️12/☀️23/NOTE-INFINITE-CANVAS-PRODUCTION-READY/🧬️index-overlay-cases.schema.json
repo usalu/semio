@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["id","change","mode"],"properties":{"id":{"type":"string"},"change":{"enum":["move","group","resize","overlap","locked","large","refused","add","reorder"]},"mode":{"enum":["overlay","rebuild"]}}}}

@@ -1,7 +1,7 @@
 //! 🪟️ The 3D viewport: the assembled scene as a world-3d surface whose geometry and images travel out of line, cached by content so edits resend none of them.
 
 use super::config::GltfViewConfig;
-use super::{cache, camera, entity_index, gizmo, text, view::concealed_of, DOMAIN, GRANULARITY};
+use super::{cache, camera, entity_id, entity_index, gizmo, lineage, text, view::{concealed_of, preview_scene, selected_variant}, DOMAIN, GRANULARITY};
 use semio_plugin::{world3d_scene, world3d_selection_json, BuiltNode, PluginAssemblyError, SceneContent, UiAssemblyResult, ViewModel, WindowResourceRequests, WorldSunConfig};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::{self, GltfAssembly};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfDocument, GltfSnapshot};
@@ -70,6 +70,32 @@ pub fn shown_rig(rig: &scene_assembly::GltfRig, hidden: &BTreeSet<usize>) -> sce
     rig.lights.retain(|light| !hidden.contains(&light.node));
     rig.cameras.retain(|camera| !hidden.contains(&camera.node));
     rig
+}
+
+/// 🎥️ Uses the document's node identities for camera mounts, while retaining positional node links for rendering.
+fn identify_cameras(rig: &mut scene_assembly::GltfRig, body: &str) {
+    let Some(ids) = lineage::published_ids(body, rig.nodes.len()) else { return };
+    let mut keys = BTreeSet::new();
+    if !rig.cameras.iter().all(|camera| ids.get(camera.node).is_some_and(|id| keys.insert(*id))) {
+        return;
+    }
+    for camera in &mut rig.cameras {
+        camera.id = format!("camera-lineage-{}", ids[camera.node]);
+    }
+}
+
+/// 🎞️ Uses animation lineage for playback even when malformed or out-of-scene clips leave holes in the rig.
+fn identify_clips(rig: &mut scene_assembly::GltfRig, count: usize, body: &str) {
+    let Some(ids) = lineage::published_ids(body, count) else { return };
+    let mut keys = BTreeSet::new();
+    let identify = |clip: &scene_assembly::GltfRigClip| {
+        let id = *ids.get(entity_index(&clip.id, "animation")?)?;
+        keys.insert(id).then_some(id)
+    };
+    let Some(clips): Option<Vec<_>> = rig.clips.iter().map(identify).collect() else { return };
+    for (clip, id) in rig.clips.iter_mut().zip(clips) {
+        clip.id = format!("animation-lineage-{id}");
+    }
 }
 
 /// 🧲️ The selection lane, with the gizmo of the armed utility anchored at the movable selection.
@@ -183,7 +209,7 @@ fn or_default<'a>(value: &'a str, default: &'a str) -> &'a str {
 }
 
 /// 🌤️ The view options lane.
-pub fn environment_json(config: &GltfViewConfig) -> String {
+fn environment_json(config: &GltfViewConfig, document: &GltfDocument, document_id: Option<&str>) -> String {
     use semio_framework_value::DslValue;
     let mut members = vec![
         ("lighting".to_string(), DslValue::String(or_default(&config.lighting, "studio").to_string())),
@@ -191,9 +217,10 @@ pub fn environment_json(config: &GltfViewConfig) -> String {
         ("toneMapping".to_string(), DslValue::String(or_default(&config.tone_mapping, "neutral").to_string())),
         ("shading".to_string(), DslValue::String(or_default(&config.shading, "material").to_string())),
         ("grid".to_string(), DslValue::Bool(!config.grid_off)),
+        ("playbackOwner".to_string(), DslValue::String(format!("{}:{}", document_id.unwrap_or_default(), config.playback_epoch))),
     ];
-    if !config.variant.is_empty() {
-        members.push(("variant".to_string(), DslValue::String(config.variant.clone())));
+    if let Some(index) = selected_variant(document, &config.variant) {
+        members.push(("variant".to_string(), DslValue::String(entity_id("variant", index))));
     }
     if let Ok(request) = semio_framework_pack_json::parse(&config.picture, semio_framework_pack_json::JsonMemberPolicy::Reject) {
         members.push(("pictureRequest".to_string(), semio_framework_pack_json::to_dsl_value(&request)));
@@ -210,12 +237,19 @@ pub fn bounds(assembly: &GltfAssembly) -> ([f64; 3], [f64; 3]) {
 #[expect(clippy::too_many_arguments, reason = "one render: the document, its view and the window it is drawn in")]
 pub fn render(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, document_id: Option<&str>, config: &GltfViewConfig, selected: &[String], hovered: Option<&str>, utility: Option<&str>, editable: bool, view: &ViewModel, surface_id: &str, body_key: &str) -> UiAssemblyResult<BuiltNode> {
     let locale = view.locale;
-    let assembly = cache::assembly(snapshot, revision);
+    let scene_index = (!editable).then(|| preview_scene(&snapshot.document, config, document_id.unwrap_or_default())).flatten()
+        .or_else(|| scene_assembly::shown_scene(&snapshot.document));
+    let assembly = cache::assembly(snapshot, revision, scene_index);
     let hidden = concealed_of(config, &snapshot.document, document_id.unwrap_or_default());
-    let lanes = cache::lanes(revision, &hidden, || {
+    let camera_lineage = document_id.filter(|_| !assembly.rig.cameras.is_empty()).map(|id| lineage::entry(&config.nodes, id).unwrap_or_default());
+    let clip_lineage = document_id.filter(|_| !assembly.rig.clips.is_empty()).map(|id| lineage::entry(&config.animations, id).unwrap_or_default());
+    let lanes = cache::lanes(revision, scene_index, &hidden, (camera_lineage, clip_lineage), || {
         let mut content = SceneContent::default();
         let (meshes, instances) = scene_lanes(snapshot, &assembly, &hidden, &mut content)?;
-        Ok::<_, PluginAssemblyError>(cache::Lanes { meshes, instances, rig: scene_assembly::rig_json(&shown_rig(&assembly.rig, &hidden)), content })
+        let mut rig = shown_rig(&assembly.rig, &hidden);
+        if let Some(body) = camera_lineage { identify_cameras(&mut rig, body); }
+        if let Some(body) = clip_lineage { identify_clips(&mut rig, snapshot.document.animations.len(), body); }
+        Ok::<_, PluginAssemblyError>(cache::Lanes { meshes, instances, rig: scene_assembly::rig_json(&rig), content })
     })?;
     let ids: Vec<String> = selected.iter().filter(|id| entity_index(id, "node").is_some()).cloned().collect();
     let epoch = config.frame_epoch as u64;
@@ -227,7 +261,7 @@ pub fn render(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, docume
     let unscaled = own && config.projection == "orthographic" && !config.camera.get(7).is_some_and(|zoom| *zoom > 0.0);
     let fitted = if unscaled { Some(camera::framed_bounds(&config.camera)) } else { frame.filter(|_| !own) };
     scene.fit_json = document_id.and_then(|id| fitted.map(|bounds| fit_json(document_stamp(id, epoch), bounds)));
-    scene.environment_json = Some(environment_json(config));
+    scene.environment_json = Some(environment_json(config, &snapshot.document, document_id));
     scene.rig_json = Some(lanes.rig.clone());
     scene.domain_id = Some(DOMAIN.into());
     scene.domain_granularity_id = Some(GRANULARITY.into());

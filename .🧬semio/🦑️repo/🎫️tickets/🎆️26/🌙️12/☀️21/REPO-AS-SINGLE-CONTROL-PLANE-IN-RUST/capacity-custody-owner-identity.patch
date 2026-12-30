@@ -1,0 +1,704 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
+index 3bbd7a4..74a9487 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts
+@@ -2,9 +2,8 @@ import {realHostScheduleV1} from "../⏱️schedule/🟦️.ts";
+ import type {HostScheduleV1} from "../📋️contract/🟦️.ts";
+ import {concurrentEditV1,retryOnConcurrentEditSyncV1,type ChurnOptionsV1} from "../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+ import {ownProcessIdentityV1,processIdentityForPidV1,processRecordAliveV1} from "../../../../🔖️identity/🟦️.ts";
+-import {spawnSync} from "node:child_process";
+ import {randomBytes} from "node:crypto";
+-import {readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
++import {processIdentityVerdictV1,processPidExistsV1,readDarwinBootTimeV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
+ import {closeSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,statSync,unlinkSync,writeFileSync} from "node:fs";
+ import {homedir,uptime} from "node:os";
+ import {isAbsolute,join} from "node:path";
+@@ -119,60 +118,35 @@ export function prepare(directory:string):string{
+  return root;
+ }
+ 
+-/** 🕰️ The start of a process in milliseconds since the epoch (the moment of the call less its elapsed time from `ps`, good to a second), `undefined` when it cannot be told (a missing process, a failing command); Windows reads the creation time through the shared process identity. */
+-export function processStartMillisecondsV1(pid:number,platform:NodeJS.Platform=process.platform,now:()=>number=realHostScheduleV1.now):number|undefined{
+- if(!Number.isInteger(pid)||pid<1)return undefined;
+- if(platform==="win32"){const read=readProcessStartV1(pid,platform);return typeof read==="number"?read:undefined;}
+- try{
+-  const run=spawnSync("ps",["-o","etime=","-p",String(pid)],{encoding:"utf8",timeout:3000}),found=/^\s*(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+)\s*$/u.exec(run.stdout);
+-  return found===null?undefined:now()-((((Number(found[1]??0)*24+Number(found[2]??0))*60+Number(found[3]))*60+Number(found[4]))*1000);
+- }catch{return undefined;}
+-}
++/** 🕰️ Whether a holder recorded under another boot instant is proven to be the very same process, which a stepped wall clock explains and a restart of the machine cannot. */
++export const provenAcrossBootsV1=(owner:Readonly<{pid:number;startMs:number;bootAtMs:number}>,bootAtMs:number):boolean=>Math.abs(owner.bootAtMs-bootAtMs)>protocol.bootToleranceMilliseconds&&processIdentityVerdictV1(owner,readProcessStartV1(owner.pid))==="same";
+ 
+-/** ♻️ Whether the live process of a grant is another process than the one that admitted it: its heartbeat is older than two beats and the process at its pid started after the grant was admitted (a process that blocks its event loop for a long computation started before its grant, a reused pid after it), so the grant of a dead owner whose pid was reused is reclaimed at once instead of after `staleMilliseconds`. A pure function of its facts. */
+-export function hostGrantPidReusedV1(facts:Readonly<{grant:Pick<HostGrantV1,"admittedAtMs">;heartbeatAgeMs:number;heartbeatMs:number;startMs:number|undefined;toleranceMs?:number}>):boolean{
+- return facts.heartbeatAgeMs>2*facts.heartbeatMs&&facts.startMs!==undefined&&facts.startMs>facts.grant.admittedAtMs+(facts.toleranceMs??5000);
+-}
++/** 🪪️ The creation time the operating system records for a process, `undefined` when it is gone or cannot be read. */
++const exactStartV1=(pid:number):number|undefined=>{const start=readProcessStartV1(pid);return typeof start==="number"?start:undefined;};
+ 
+-/** 🔖️ A row of the previous grant format differs from the current one at most by the required `startMs`: a row that is a current `Grant` as written is read as one, a row without it gets the creation time of its holder from the process table (`startOf`), so it is accounted like a current row while its process lives. `undefined` when the row is not such a row (or not a grant once the start is added), `"gone"` when its holder ended or the pid belongs to a later process (the row is released).
+- * @see ../../🧬️schema/🔣️.json */
+-export function liftPreviousFormatGrantV1(value:unknown,format:number|undefined,startOf:(pid:number)=>number|undefined,heartbeatMs:number):HostGrantV1|"gone"|undefined{
+- if(format!==protocol.grantFormat-1||value===null||typeof value!=="object")return undefined;
+- if(isHostCapacityV1("Grant",value))return value as HostGrantV1;
+- if("startMs" in value)return undefined;
+- const pid=(value as {pid?:unknown}).pid,admittedAtMs=(value as {admittedAtMs?:unknown}).admittedAtMs;
+- if(!Number.isSafeInteger(pid)||(pid as number)<1||!Number.isSafeInteger(admittedAtMs))return undefined;
+- const startMs=startOf(pid as number);
+- if(startMs===undefined||startMs<1)return"gone";
+- if(hostGrantPidReusedV1({grant:{admittedAtMs:admittedAtMs as number},heartbeatAgeMs:Number.MAX_SAFE_INTEGER,heartbeatMs,startMs}))return"gone";
+- const row={...value as object,startMs};
+- return isHostCapacityV1("Grant",row)?row as HostGrantV1:undefined;
+-}
++/** 🧷️ Whether the row of no current owner record names a pid that exists: such a row is held however old its heartbeat, since nothing can prove the pid is another process. */
++const namedPidLivesV1=(row:unknown):boolean=>{const pid=(row as {pid?:unknown}|null|undefined)?.pid;return Number.isSafeInteger(pid)&&(pid as number)>0&&processPidExistsV1(pid as number);};
+ 
+ /** 📋️ Reads the active ledger and charges a warden-adopted process through its exact explicit grant while that grant remains active. */
+-export function readGrants(directory:string,now:number,policy:HostCapacityPolicyV1,startOf:(pid:number)=>number|undefined=processStartMillisecondsV1,signal?:AbortSignal,reclaim=true):HostGrantV1[]{
++export function readGrants(directory:string,now:number,policy:HostCapacityPolicyV1,startOf:(pid:number)=>number|undefined=exactStartV1,signal?:AbortSignal,reclaim=true):HostGrantV1[]{
+  const rows:HostGrantV1[]=[],boot=hostBootAtV1(directory,now,undefined,reclaim);
+  for(const name of names(directory,"grants",{retry:{signal}})){
+   const path=join(directory,"grants",name),modifiedAtMs=modified(path),value=readJson(path),heartbeatAgeMs=now-modifiedAtMs,id=name.slice(0,-5);
+   if(modifiedAtMs===0)continue;
+-  type Owner=Pick<HostGrantV1,"pid"|"startMs"|"admittedAtMs"|"bootAtMs">;
+-  const currentOwner=(grant:Owner):boolean=>alive(grant.pid,grant.startMs)&&!(heartbeatAgeMs>2*policy.wait.heartbeatMilliseconds&&hostGrantPidReusedV1({grant,heartbeatAgeMs,heartbeatMs:policy.wait.heartbeatMilliseconds,startMs:startOf(grant.pid)}));
+-  let format=hostGrantFormatV1(readJson(join(directory,"grants",`${id}${protocol.formatSuffix}`))),row=value;
+-  const lifted=liftPreviousFormatGrantV1(value,format,startOf,policy.wait.heartbeatMilliseconds);
+-  if(lifted==="gone"){if(reclaim)reclaimStale(path,modifiedAtMs);continue;}
+-  if(lifted!==undefined){row=lifted;format=protocol.grantFormat;}
++  type Owner=Pick<HostGrantV1,"pid"|"startMs"|"bootAtMs">;
++  const format=hostGrantFormatV1(readJson(join(directory,"grants",`${id}${protocol.formatSuffix}`))),row=value;
+   if(!isCurrentFormatHostGrantV1(row,format)){
+    const owner=isHostCapacityV1("GrantOwner",value)?value as Owner:undefined;
+-   const live=owner===undefined?heartbeatAgeMs<=policy.wait.staleMilliseconds:Math.abs(owner.bootAtMs-boot)<=protocol.bootToleranceMilliseconds&&currentOwner(owner);
++   const live=owner===undefined?heartbeatAgeMs<=policy.wait.staleMilliseconds||namedPidLivesV1(value):(Math.abs(owner.bootAtMs-boot)<=protocol.bootToleranceMilliseconds||provenAcrossBootsV1(owner,boot))&&alive(owner.pid,owner.startMs);
+    if(live)rows.push(foreignHostGrantV1({id,value,format,modifiedAtMs}));
+    else if(reclaim)reclaimStale(path,modifiedAtMs);
+    continue;
+   }
+   const grant=row as HostGrantV1;
+-  if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:currentOwner(grant),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
++  if(isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),identityProven:provenAcrossBootsV1(grant,boot),nowMs:now,bootAtMs:boot,modifiedAtMs},policy))rows.push(withGrantStatsV1(directory,grant));
+   else if(reclaim)reclaimStale(path,modifiedAtMs);
+  }
+-  return retainChargedHostGrantsV1(rows,startOf,pid=>{const start=readProcessStartV1(pid);return typeof start==="number"?start:undefined;});
++  return retainChargedHostGrantsV1(rows,startOf);
+ }
+ 
+ /** 🪞️ Charges an adopted row only when no exact, positively observed explicit owner covers it. */
+@@ -230,7 +204,7 @@ export function prioritizeHostCapacityRequestV1(directory:string,policy:HostCapa
+ }
+ 
+ export function readWaiters(directory:string,now:number,policy:HostCapacityPolicyV1,signal?:AbortSignal,reclaim=true):HostWaiterV1[]{
+- const rows:HostWaiterV1[]=[],stale=policy.wait.pollMilliseconds*30;
++ const rows:HostWaiterV1[]=[],stale=policy.wait.pollMilliseconds*protocol.waiterStalePolls;
+  for(const name of names(directory,"queue",{retry:{signal}})){
+   const path=join(directory,"queue",name),modifiedAtMs=modified(path),value=readJson(path);
+   if(!isHostCapacityV1("Waiter",value)){if(reclaim&&now-modifiedAtMs>policy.wait.lockStaleMilliseconds)reclaimStale(path,modifiedAtMs);continue;}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+index 780aa1d..9d72e21 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+@@ -54,6 +54,9 @@ fn boot(directory:&Path)->Option<u64>{
+     }).or_else(semio_framework_process_identity::boot_epoch)
+ }
+ 
++/// 🥾️ Whether a holder counts as of this boot: a proven identity outlives a stepped wall clock, the recorded boot instant decides only an unproven one.
++fn of_this_boot(proven:bool,recorded:u64,current:u64,tolerance:u64)->bool{proven||recorded.abs_diff(current)<=tolerance}
++
+ /// 📎️ Verifies the spawning process's actual live retained test-file reservation.
+ pub fn parent_test_file_grant(policy:&Value,env:&dyn Fn(&str)->Option<String>,now:u64)->Option<()> {
+     let id=env(text(protocol(),"grantEnvironment"))?;
+@@ -79,8 +82,7 @@ pub fn parent_test_file_grant(policy:&Value,env:&dyn Fn(&str)->Option<String>,no
+         ||grant["operation"]!="test-file"||integer(&grant,"pid")!=pid
+         ||grant["quiet"]==true||!grant["lentSinceMs"].is_null()||grant["retainReservation"]!=true
+         ||minimum==0||integer(&grant,"reservedMegabytes")<minimum
+-        ||now.saturating_sub(touched)>integer(&policy["wait"],"staleMilliseconds")
+-        ||boot(&directory)?.abs_diff(integer(&grant,"bootAtMs"))>integer(protocol(),"bootToleranceMilliseconds"){
++        ||now.saturating_sub(touched)>integer(&policy["wait"],"staleMilliseconds"){
+         return None;
+     }
+     let observed=session_store::usage::process_start(pid)?;
+@@ -136,29 +138,18 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
+         if cancelled(){return None;}
+         let id=name.strip_suffix(".json")?;
+         let mut row=snapshot::document(&path).unwrap_or(Value::Null);
+-        let mut format=snapshot::document(&directory_grants.join(format!("{id}{}",text(protocol(),"formatSuffix"))))
++        let format=snapshot::document(&directory_grants.join(format!("{id}{}",text(protocol(),"formatSuffix"))))
+             .filter(|value|shape(&SCHEMA,"GrantFormat",value)).and_then(|value|whole(&value["format"]));
+-        let current_format=format==Some(integer(protocol(),"grantFormat"));
+-        if format==integer(protocol(),"grantFormat").checked_sub(1)&&shape(&SCHEMA,"Grant",&row){format=Some(integer(protocol(),"grantFormat"));}
+-        else if format==integer(protocol(),"grantFormat").checked_sub(1)&&row.is_object()&&row.get("startMs").is_none(){
+-            let (pid,admitted)=(integer(&row,"pid"),integer(&row,"admittedAtMs"));
+-            let start=if pid>0{*starts.entry(pid).or_insert_with(||session_store::usage::process_start(pid))}else{None};
+-            let Some(start)=start.filter(|&start|start>0&&start<=admitted.saturating_add(5000)) else{continue};
+-            let mut lifted=row.clone();
+-            lifted["startMs"]=json!(start);
+-            if shape(&SCHEMA,"Grant",&lifted){row=lifted;format=Some(integer(protocol(),"grantFormat"));}
+-        }
+         let heartbeat=now as f64-modified;
+         let recent=heartbeat<=integer(wait,"staleMilliseconds") as f64;
+         let same_owner=|row:&Value,starts:&mut HashMap<u64,Option<u64>>|{
+             let pid=integer(row,"pid");
+-            let boot_ok=integer(row,"bootAtMs").abs_diff(boot)<=integer(protocol(),"bootToleranceMilliseconds");
+-            boot_ok&&snapshot::alive(pid,integer(row,"startMs"),starts)&&!(heartbeat>2.*integer(wait,"heartbeatMilliseconds")as f64
+-                &&starts.entry(pid).or_insert_with(||session_store::usage::process_start(pid)).is_some_and(|start|start>integer(row,"admittedAtMs").saturating_add(5000)))
++            snapshot::alive(pid,integer(row,"startMs"),starts)
++                &&of_this_boot(starts.get(&pid).is_some_and(Option::is_some),integer(row,"bootAtMs"),boot,integer(protocol(),"bootToleranceMilliseconds"))
+         };
+         if format==Some(integer(protocol(),"grantFormat"))&&shape(&SCHEMA,"Grant",&row){
+             if recent&&text(&row,"id")==id&&same_owner(&row,starts){
+-                if current_format&&starts.get(&integer(&row,"pid")).is_some_and(Option::is_some){
++                if starts.get(&integer(&row,"pid")).is_some_and(Option::is_some){
+                     if let Some(reader)=&ladder{let _=reader.project_current(&mut row,now,cancelled);}
+                 }
+                 if let Some(stats)=(row["footprintUnknown"]!=true).then(||snapshot::document(&directory_grants.join(format!("{id}.stats")))).flatten().filter(|value|shape(&SCHEMA,"GrantStats",value)){
+@@ -173,7 +164,7 @@ fn grants(directory:&Path,policy:&Value,now:u64,starts:&mut HashMap<u64,Option<u
+                 }
+                 grants.push(row);
+             }
+-        }else if if shape(&SCHEMA,"GrantOwner",&row){same_owner(&row,starts)}else{recent}{
++        }else if if shape(&SCHEMA,"GrantOwner",&row){same_owner(&row,starts)}else{recent||session_store::alive(integer(&row,"pid"))}{
+             grants.push(foreign(id,&row,format,modified));
+         }
+     }
+@@ -268,4 +259,12 @@ pub use pressure_history::warden_pressure_history;
+ 
+ pub use decision::{idle_report, reclaim, wait_for_cycles, wait_reports};
+ 
+-
++#[cfg(test)]
++#[test]
++fn a_proven_identity_outlives_a_stepped_wall_clock(){
++    for row in serde_json::from_str::<Vec<Value>>(include_str!("🧪️tests/boot-identity.json")).unwrap(){
++        let identity=text(&row,"identity");
++        let current=!matches!(identity,"gone"|"reused")&&of_this_boot(identity=="same",integer(&row,"bootDifferenceMs"),0,integer(protocol(),"bootToleranceMilliseconds"));
++        assert_eq!(current,row["current"]==true,"{row}");
++    }
++}
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🧪️tests/boot-identity.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🧪️tests/boot-identity.json
+new file mode 100644
+index 0000000..bc285f6
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🧪️tests/boot-identity.json
+@@ -0,0 +1,32 @@
++[
++ {
++  "name": "same owner after a forward step",
++  "identity": "same",
++  "bootDifferenceMs": 10800000,
++  "current": true
++ },
++ {
++  "name": "same owner within tolerance",
++  "identity": "same",
++  "bootDifferenceMs": 0,
++  "current": true
++ },
++ {
++  "name": "reused pid after a restart",
++  "identity": "reused",
++  "bootDifferenceMs": 10800000,
++  "current": false
++ },
++ {
++  "name": "unreadable owner within tolerance",
++  "identity": "unknown",
++  "bootDifferenceMs": 60000,
++  "current": true
++ },
++ {
++  "name": "unreadable owner of another boot",
++  "identity": "unknown",
++  "bootDifferenceMs": 10800000,
++  "current": false
++ }
++]
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🧪️tests/boot-identity.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🧪️tests/boot-identity.test.ts
+new file mode 100644
+index 0000000..8942827
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🧪️tests/boot-identity.test.ts
+@@ -0,0 +1,38 @@
++import {Database} from "bun:sqlite";
++import {expect,test} from "bun:test";
++import {existsSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {ownProcessIdentityV1} from "../../../../../🔖️identity/🟦️.ts";
++import {isCurrentHostGrantV1,readHostCapacityPolicyV1} from "../../../📏️decision/🟦️.ts";
++import policyFixture from "../../../🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
++import schema from "../../../🧬️schema/🔣️.json" with {type:"json"};
++import {hostBootAtV1,prepare,readGrants} from "../🟦️.ts";
++import cases from "./boot-identity.json" with {type:"json"};
++
++const policy=readHostCapacityPolicyV1(policyFixture.policy),protocol=schema.definitions.Protocol.const,id="a".repeat(22);
++const row=(bootAtMs:number)=>({id,operation:"run",jobs:1,cpu:1,reservedMegabytes:1,admittedAtMs:1,observedMegabytes:null,priority:"interactive",...ownProcessIdentityV1(),bootAtMs});
++
++test("a proven identity outlives a stepped wall clock, as sqlite decides it",()=>{
++ const oracle=new Database(":memory:"),current=oracle.query("select ?1 not in ('gone','reused') and (?1='same' or ?2<=?3) as current");
++ try{
++  for(const item of cases){
++   const facts={grant:row(1_000_000_000),expectedId:id,pidAlive:!["gone","reused"].includes(item.identity),identityProven:item.identity==="same",nowMs:1000,bootAtMs:1_000_000_000+item.bootDifferenceMs,modifiedAtMs:900};
++   expect(current.get(item.identity,item.bootDifferenceMs,protocol.bootToleranceMilliseconds),item.name).toEqual({current:Number(item.current)});
++   expect(isCurrentHostGrantV1(facts,policy),item.name).toBe(item.current);
++  }
++ }finally{oracle.close();}
++});
++
++test("a ledger read keeps the grant a live holder wrote under a boot instant the clock was stepped away from",()=>{
++ for(const step of[10_800_000,-10_800_000]){
++  const directory=prepare(mkdtempSync(join(tmpdir(),"boot-identity-")));
++  try{
++   const now=Date.now(),path=join(directory,"grants",`${id}.json`);
++   writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:protocol.grantFormat}));
++   writeFileSync(path,JSON.stringify(row(hostBootAtV1(directory,now)+step)));
++   expect(readGrants(directory,now,policy).map(grant=>grant.id),String(step)).toEqual([id]);
++   expect(existsSync(path)).toBe(true);
++  }finally{rmSync(directory,{recursive:true,force:true});}
++ }
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/stress.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/stress.rs
+index e5067b6..1cb8449 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/stress.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/stress.rs
+@@ -3,7 +3,6 @@ use super::*;
+ use std::process::{Command, Stdio};
+ 
+ const ROOT: &str = "SEMIO_CAPACITY_STRESS_ROOT";
+-const QUIET_MILLISECONDS: u64 = 6000;
+ 
+ fn synthetic_host() -> Value {
+     json!({"version":1,"atMs":clock(),"platform":"darwin","cores":64,"totalMegabytes":8192,
+@@ -35,7 +34,25 @@ fn stress_worker() {
+     }
+ }
+ 
+-fn reclaim(root: &Path, stop: &AtomicBool, anchor: &Path) -> Vec<String> {
++/// 🤫️ How long a queued row may stay unrefreshed before the TypeScript readers reclaim it.
++fn silence_bound(poll: Duration) -> Duration {
++    let polls=sampling::SCHEMA["definitions"]["Protocol"]["const"]["waiterStalePolls"].as_u64().expect("waiter staleness");
++    poll*u32::try_from(polls).expect("waiter staleness")
++}
++
++#[test]
++fn waiter_silence_is_bounded_by_the_shared_cases() {
++    let rows: Vec<Value>=serde_json::from_str(include_str!("waiter-silence.json")).unwrap();
++    let (gate,_)=setup();
++    for row in rows {
++        let poll=Duration::from_millis(row["pollMs"].as_u64().unwrap());
++        let silent=Duration::from_millis(row["silentMs"].as_u64().unwrap());
++        assert_eq!(silent>silence_bound(poll),row["reclaimed"]==true,"{row}");
++    }
++    assert!(gate.waiter_heartbeat*2<silence_bound(gate.poll),"a waiter may miss one heartbeat");
++}
++
++fn reclaim(root: &Path, stop: &AtomicBool, anchor: &Path, quiet: Duration) -> Vec<String> {
+     let tolerance=120_000u64;
+     let mut removed=Vec::new();
+     while !stop.load(Ordering::Acquire) {
+@@ -48,7 +65,7 @@ fn reclaim(root: &Path, stop: &AtomicBool, anchor: &Path) -> Vec<String> {
+         }
+         for entry in fs::read_dir(root.join("queue")).into_iter().flatten().flatten() {
+             let silent=entry.metadata().ok().and_then(|facts|facts.modified().ok()).and_then(|at|at.elapsed().ok())
+-                .is_some_and(|age|age.as_millis() as u64>QUIET_MILLISECONDS);
++                .is_some_and(|age|age>quiet);
+             if silent && fs::remove_file(entry.path()).is_ok(){removed.push(format!("waiter {}",entry.path().display()));}
+         }
+         std::thread::sleep(Duration::from_millis(20));
+@@ -65,7 +82,8 @@ fn many_concurrent_processes_pass_the_gate_while_a_peer_reclaims_silent_rows() {
+     let stop=AtomicBool::new(false);
+     let mut failures=Vec::new();
+     let removed=std::thread::scope(|scope|{
+-        let reaper=scope.spawn(||reclaim(&root.0,&stop,&anchor));
++        let quiet=silence_bound(setup().0.poll);
++        let reaper=scope.spawn(||reclaim(&root.0,&stop,&anchor,quiet));
+         let wave:Vec<_>=(0..10).map(|_|Command::new(std::env::current_exe().unwrap())
+             .args(["--exact","tests::stress::stress_worker","--nocapture","--test-threads=1"])
+             .env(ROOT,&root.0).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap()).collect();
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/waiter-silence.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/waiter-silence.json
+new file mode 100644
+index 0000000..0053972
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/waiter-silence.json
+@@ -0,0 +1,26 @@
++[
++ {
++  "name": "one heartbeat period",
++  "pollMs": 1000,
++  "silentMs": 8000,
++  "reclaimed": false
++ },
++ {
++  "name": "a heartbeat delayed by load",
++  "pollMs": 1000,
++  "silentMs": 20000,
++  "reclaimed": false
++ },
++ {
++  "name": "silent past the stale polls",
++  "pollMs": 1000,
++  "silentMs": 40000,
++  "reclaimed": true
++ },
++ {
++  "name": "the bound follows the poll",
++  "pollMs": 200,
++  "silentMs": 8000,
++  "reclaimed": true
++ }
++]
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/waiter-silence.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/waiter-silence.test.ts
+new file mode 100644
+index 0000000..0b0fe7a
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/waiter-silence.test.ts
+@@ -0,0 +1,29 @@
++import {Database} from "bun:sqlite";
++import {expect,test} from "bun:test";
++import {existsSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {ownProcessIdentityV1} from "../../../../../🔖️identity/🟦️.ts";
++import {readHostCapacityPolicyV1} from "../../../📏️decision/🟦️.ts";
++import policy from "../../../🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
++import schema from "../../../🧬️schema/🔣️.json" with {type:"json"};
++import {prepare,readWaiters} from "../../📖️status/🟦️.ts";
++import cases from "./waiter-silence.json" with {type:"json"};
++
++test("a queued row is reclaimed only past the stale polls of the schema, as sqlite computes it",()=>{
++ const oracle=new Database(":memory:"),bound=oracle.query("select ?1 > ?2 * ?3 as reclaimed"),own=ownProcessIdentityV1();
++ try{
++  for(const row of cases){
++   const directory=prepare(mkdtempSync(join(tmpdir(),"waiter-silence-")));
++   try{
++    const now=Date.now(),arrivedAtMs=now-row.silentMs,path=join(directory,"queue",`${String(arrivedAtMs).padStart(15,"0")}-pending-${own.pid}.json`);
++    const read=readHostCapacityPolicyV1({...policy.policy,wait:{...policy.policy.wait,pollMilliseconds:row.pollMs}});
++    writeFileSync(path,JSON.stringify({request:{id:`pending-${own.pid}`,operation:"exec",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:16,perJobMegabytes:0,cpuPerJob:1},pid:own.pid,startMs:own.startMs,arrivedAtMs}));
++    utimesSync(path,new Date(arrivedAtMs),new Date(arrivedAtMs));
++    expect(bound.get(row.silentMs,row.pollMs,schema.definitions.Protocol.const.waiterStalePolls),row.name).toEqual({reclaimed:Number(row.reclaimed)});
++    expect(readWaiters(directory,now,read).length,row.name).toBe(row.reclaimed?0:1);
++    expect(existsSync(path),row.name).toBe(!row.reclaimed);
++   }finally{rmSync(directory,{recursive:true,force:true});}
++  }
++ }finally{oracle.close();}
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+index a004441..3e4941f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -33,7 +33,7 @@ import {describeLaneV1} from "../🛤️lanes/🟦️.ts";
+ import {HOST_WARDEN_POLICY_V1,formatHostWardenHoldV1,formatHostWardenHoldersV1,formatHostWardenUncoveredV1,hostWardenHoldsV1,hostWardenUncoveredPressureV1,type HostWardenStateV1} from "../🛡️warden/🟦️.ts";
+ import {readHostWardenStateV1} from "../🛡️warden/📖️process/🟦️.ts";
+ import {currentHostOrphanWatchV1} from "./👻️orphan/🟦️.ts";
+-import {absentV1,alive,holderStartV1,requesterOfV1,currentSample,hostBootAtV1,hostGrantBootAtV1,hostCapacityDirectoryV1,modified,names,prepare,readGrants,readJson,readWaiters,remove,stageJsonV1,writeJson,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
++import {absentV1,alive,holderStartV1,requesterOfV1,currentSample,hostBootAtV1,hostGrantBootAtV1,hostCapacityDirectoryV1,modified,names,prepare,provenAcrossBootsV1,readGrants,readJson,readWaiters,remove,stageJsonV1,writeJson,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
+ export {hostBootAtV1,hostCapacityDirectoryV1,readHostCapacityStatusV1,type HostCapacityStatusV1} from "./📖️status/🟦️.ts";
+ 
+ const protocol=schema.definitions.Protocol.const,limits=schema.definitions.Limits.const;
+@@ -92,7 +92,7 @@ export function readLiveHostCapacityJobMegabytesV1(environment:Readonly<Record<s
+ export function readLiveHostGrantV1(environment:Readonly<Record<string,string|undefined>>,id:string,policy:HostCapacityPolicyV1):HostGrantV1|undefined{
+  if(!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(id))return undefined;
+  const directory=hostCapacityDirectoryV1(environment),path=grantPath(directory,id),row=readJson(path),at=realHostScheduleV1.now();
+- return isHostCapacityV1("Grant",row)&&isCurrentHostGrantV1({grant:row,expectedId:id,pidAlive:alive((row as HostGrantV1).pid,(row as HostGrantV1).startMs),nowMs:at,bootAtMs:hostBootAtV1(directory,at),modifiedAtMs:modified(path)},policy)?row as HostGrantV1:undefined;
++ return isHostCapacityV1("Grant",row)&&isCurrentHostGrantV1({grant:row,expectedId:id,pidAlive:alive((row as HostGrantV1).pid,(row as HostGrantV1).startMs),nowMs:at,bootAtMs:hostBootAtV1(directory,at),identityProven:provenAcrossBootsV1(row as HostGrantV1,hostBootAtV1(directory,at)),modifiedAtMs:modified(path)},policy)?row as HostGrantV1:undefined;
+ }
+ 
+ /** 🧾️ Reads actual same-id ledger reservation DATA; the larger tool envelope never attests resident capacity. */
+@@ -475,7 +475,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+  requireDirectoryCapacityWriterV1(directory);
+  const wardenState=wardenReader(directory,environment,now,options.warden);
+  const inheritedPath=inheritedId?grantPath(directory,inheritedId):undefined,inherited=inheritedPath?readJson(inheritedPath):undefined,at=now();
+- if(request.exclusiveKey===undefined&&inheritedPath&&isCurrentHostGrantV1({grant:inherited,expectedId:inheritedId,pidAlive:isHostCapacityV1("Grant",inherited)&&alive((inherited as HostGrantV1).pid,(inherited as HostGrantV1).startMs),nowMs:at,bootAtMs:hostBootAtV1(directory,at),modifiedAtMs:modified(inheritedPath)},policy)){
++ if(request.exclusiveKey===undefined&&inheritedPath&&isCurrentHostGrantV1({grant:inherited,expectedId:inheritedId,pidAlive:isHostCapacityV1("Grant",inherited)&&alive((inherited as HostGrantV1).pid,(inherited as HostGrantV1).startMs),nowMs:at,bootAtMs:hostBootAtV1(directory,at),identityProven:isHostCapacityV1("Grant",inherited)&&provenAcrossBootsV1(inherited as HostGrantV1,hostBootAtV1(directory,at)),modifiedAtMs:modified(inheritedPath)},policy)){
+   const grant=inherited as HostGrantV1,carried=readHostCapacityPlanV1(environment),plan=carried?.id===grant.id?followHostGrantPlanV1(carried,grant):requireHostCapacityV1<HostPlanV1>("Plan",{version:1,id:grant.id,jobs:grant.jobs,cpu:grant.cpu,memoryMegabytes:grant.reservedMegabytes,fixedMegabytes:0,floorMegabytes:0});
+   return body(Object.freeze({id:grant.id,jobs:plan.jobs,cpu:plan.cpu,reservedMegabytes:grant.reservedMegabytes,plan,inherited:true,adopted:false,bypassed:false,environment:Object.freeze({[protocol.grantEnvironment]:grant.id,[protocol.planEnvironment]:JSON.stringify(plan),[protocol.marksEnvironment]:grant.pid===pid||grant.pid===(options.ppid??process.ppid)?"on":"off"})}));
+  }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts
+index b9e829f..2e48a54 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🟦️.ts
+@@ -6,6 +6,7 @@ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+ import type {HostCapacityOptionsV1,HostLedgerPrimitivesV1,HostProcessIdentityV1} from "../📋️contract/🟦️.ts";
+ import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
+ import {requireHostGrantV1} from "../../🧗️ladder/🟦️.ts";
++import {holderStartV1,provenAcrossBootsV1} from "../📖️status/🟦️.ts";
+ 
+ /** 🪪️ The identity of the parent process, read from the system process table when no test replaces it. */
+ const parentIdentityV1=async():Promise<HostProcessIdentityV1|undefined>=>{const row=(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1()[0];return row?{pid:row.pid,started:row.started}:undefined;};
+@@ -24,10 +25,10 @@ export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,opt
+  const fence=ledger.fence(directory,pid);
+  try{
+   const id=offered.slice(0,offered.indexOf(".")),path=identifier.test(id)?grantPath(directory,id):undefined,at=now(),row=path===undefined?undefined:readJson(path),grant=isHostCapacityV1("Grant",row)?row as HostGrantV1:null;
+-  const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,bootAtMs:bootAt(directory,at),modifiedAtMs:modified(path)},policy);
++  const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,bootAtMs:bootAt(directory,at),identityProven:provenAcrossBootsV1(grant,bootAt(directory,at)),modifiedAtMs:modified(path)},policy);
+   const verdict=decideHostHandoverV1({grant,grantCurrent:current,offered,operation:request.operation,parent:parent??null,nowMs:at});
+   if(!verdict.adopt){write(formatHostCapacityV1(language,"handoverRefused",{reason:describeHostHandoverRefusalV1(language,verdict.reason)}));return undefined;}
+-  const{handover:_,...rest}=grant!,taken=requireHostGrantV1({...rest,pid,bootAtMs:bootAt(directory,at)});
++  const{handover:_,...rest}=grant!,taken=requireHostGrantV1({...rest,pid,...holderStartV1(pid),bootAtMs:bootAt(directory,at)});
+   if(!fence.holds())return undefined;
+   await writeGrant(directory,taken,{signal:options.control.signal,check:()=>{
+    checkResourceLeaseControl(options.control);if(!fence.holds())throw refuseProcessV1("failed","build.host-grant-writer-lost-ledger-custody");
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🧪️tests/identity.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🧪️tests/identity.test.ts
+new file mode 100644
+index 0000000..33386e0
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🤝️handover/🧪️tests/identity.test.ts
+@@ -0,0 +1,26 @@
++import {expect,test} from "bun:test";
++import {spawn} from "node:child_process";
++import {mkdtempSync,readFileSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {offerRestartCustodiesV1,settleRestartCustodiesV1} from "../../../../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
++import {processIdentityForPidV1} from "../../../../../🔖️identity/🟦️.ts";
++import {readHostCapacityPolicyV1} from "../../../📏️decision/🟦️.ts";
++import fixture from "../../../🧪️tests/🧫️fixtures/🔣️.json" with {type:"json"};
++import {withHostCapacityV1,type HostCapacityOptionsV1} from "../../🟦️.ts";
++
++const STARTED="Sat Oct 24 19:14:40 2026";
++
++test("an adopted grant records the identity of the process that adopts it",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"handover-identity-")),child=spawn(process.execPath,["--eval","setTimeout(()=>{},30000)"],{stdio:"ignore"});
++ const options=(over:Partial<HostCapacityOptionsV1>):HostCapacityOptionsV1=>({directory,policy:readHostCapacityPolicyV1(fixture.policy),request:{id:"b".repeat(22),operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:64,perJobMegabytes:0,cpuPerJob:1},control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined},environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample:async()=>({host:{version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null},swappedOutMegabytes:0}),...over});
++ try{
++  await expect(withHostCapacityV1(options({park:()=>true,self:async()=>STARTED}),async()=>{throw Error("This command runs an outdated implementation");})).rejects.toThrow("outdated implementation");
++  const additions=await offerRestartCustodiesV1({});
++  await withHostCapacityV1(options({pid:child.pid!,environment:{LANG:"en_US.UTF-8",...additions},parent:async()=>({pid:process.pid,started:STARTED})}),async handle=>{
++   expect(handle.adopted).toBe(true);
++   const row=JSON.parse(readFileSync(join(directory,"grants",`${handle.id}.json`),"utf8"));
++   expect({pid:row.pid,startMs:row.startMs}).toEqual(processIdentityForPidV1(child.pid!));
++  });
++ }finally{child.kill();await settleRestartCustodiesV1();rmSync(directory,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+index 94a9b83..2becd69 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -115,13 +115,13 @@ export function describeForeignHostGrantV1(language:"en"|"de",foreign:HostForeig
+ }
+ 
+ /** 📕️ Closed liveness facts shared by ordinary accounting and inherited admission. */
+-export type HostGrantLivenessV1=Readonly<{grant:HostGrantV1;expectedId:string;pidAlive:boolean;nowMs:number;bootAtMs:number;modifiedAtMs:number}>;
++export type HostGrantLivenessV1=Readonly<{grant:HostGrantV1;expectedId:string;pidAlive:boolean;nowMs:number;bootAtMs:number;modifiedAtMs:number;identityProven?:boolean}>;
+ 
+-/** 🚀️ Requires the same live instance, boot and heartbeat before a grant can carry admission. */
++/** 🚀️ Requires the same live instance and a fresh heartbeat before a grant can carry admission; the recorded boot instant decides only an identity that is not proven, because a stepped wall clock moves it. */
+ export function isCurrentHostGrantV1(value:unknown,policy:HostCapacityPolicyV1):boolean{
+  if(!isHostCapacityV1("GrantLiveness",value))return false;
+  const facts=value as HostGrantLivenessV1;
+- return facts.pidAlive&&facts.grant.id===facts.expectedId&&Math.abs(facts.grant.bootAtMs-facts.bootAtMs)<=schema.definitions.Protocol.const.bootToleranceMilliseconds&&facts.nowMs-facts.modifiedAtMs<=policy.wait.staleMilliseconds;
++ return facts.pidAlive&&facts.grant.id===facts.expectedId&&(facts.identityProven===true||Math.abs(facts.grant.bootAtMs-facts.bootAtMs)<=schema.definitions.Protocol.const.bootToleranceMilliseconds)&&facts.nowMs-facts.modifiedAtMs<=policy.wait.staleMilliseconds;
+ }
+ 
+ /** ⚓️ The boot instant of this boot, written once beside the grants: `bootAtMs` (the wall clock minus the uptime at the first reader, to the second) and the uptime of that reader. */
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️pid-reuse/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️pid-reuse/🔣️.json
+new file mode 100644
+index 0000000..9a01dfe
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️pid-reuse/🔣️.json
+@@ -0,0 +1,53 @@
++{
++ "cases": [
++  {
++   "name": "freshowner",
++   "pid": "own",
++   "recordedStartEarlierMs": 0,
++   "heartbeatAgeMs": 1000,
++   "kept": true
++  },
++  {
++   "name": "blockedowner",
++   "pid": "own",
++   "recordedStartEarlierMs": 0,
++   "heartbeatAgeMs": 150000,
++   "kept": true
++  },
++  {
++   "name": "reusedpid1",
++   "pid": "own",
++   "recordedStartEarlierMs": 7200000,
++   "heartbeatAgeMs": 150000,
++   "kept": false
++  },
++  {
++   "name": "deadowner1",
++   "pid": "dead",
++   "recordedStartEarlierMs": 0,
++   "heartbeatAgeMs": 1000,
++   "kept": false
++  },
++  {
++   "name": "nostartlive",
++   "pid": "own",
++   "recordedStartEarlierMs": null,
++   "heartbeatAgeMs": 90000000,
++   "kept": true
++  },
++  {
++   "name": "nostartrecent",
++   "pid": "dead",
++   "recordedStartEarlierMs": null,
++   "heartbeatAgeMs": 1000,
++   "kept": true
++  },
++  {
++   "name": "nostartgone",
++   "pid": "dead",
++   "recordedStartEarlierMs": null,
++   "heartbeatAgeMs": 90000000,
++   "kept": false
++  }
++ ]
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️pid-reuse/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️pid-reuse/🟦️.ts
+index d194d78..f10b262 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️pid-reuse/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/♻️pid-reuse/🟦️.ts
+@@ -1,56 +1,41 @@
+ import{afterAll,expect,test}from"bun:test";
+ import{existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+ import{spawnSync}from"node:child_process";
++import{Database}from"bun:sqlite";
+ import{tmpdir}from"node:os";
+ import{join}from"node:path";
+ import{readHostCapacityPolicyV1}from"../../🟦️.ts";
+-import{hostBootAtV1,hostGrantPidReusedV1,prepare,processStartMillisecondsV1,readGrants}from"../../🎫️gate/📖️status/🟦️.ts";
++import{ownProcessIdentityV1}from"../../../../🔖️identity/🟦️.ts";
++import{hostBootAtV1,prepare,readGrants}from"../../🎫️gate/📖️status/🟦️.ts";
+ import policyFixture from"../🧫️fixtures/🔣️.json";
++import owners from"./🔣️.json";
++import schema from"../../🧬️schema/🔣️.json";
+ 
+-/** ♻️ Contract: a grant of a dead process is reclaimed by the next ledger read, and so is the grant whose pid belongs to another process now (the heartbeat stopped for two beats and the process at that pid started after the grant was admitted), long before the six hours a heartbeat may be missed; a live holder that only blocks its event loop is never reclaimed. */
++/** ♻️ Contract: a grant of a dead process is reclaimed by the next ledger read, and so is the grant whose pid belongs to another process now (the recorded creation time differs), long before the six hours a heartbeat may be missed; a live holder is never reclaimed, and a row without `startMs` is held while its pid exists. */
+ const scratch:string[]=[],policy=readHostCapacityPolicyV1(policyFixture.policy);
+ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+-const beat=policy.wait.heartbeatMilliseconds;
+ 
+ function ledger(){
+  const directory=mkdtempSync(join(tmpdir(),"gate-reuse-"));scratch.push(directory);prepare(directory);
+  const now=Date.now(),boot=hostBootAtV1(directory,now);
+- const add=(id:string,pid:number,admittedAtMs:number,heartbeatAgeMs:number,startMs:number)=>{
++ const add=(id:string,pid:number,heartbeatAgeMs:number,startMs:number|undefined)=>{
+   const path=join(directory,"grants",`${id}.json`);
+-  writeFileSync(path,JSON.stringify({id,operation:"exec",jobs:1,cpu:1,reservedMegabytes:512,admittedAtMs,observedMegabytes:null,pid,startMs,bootAtMs:boot}));
++  writeFileSync(path,JSON.stringify({id,operation:"exec",jobs:1,cpu:1,reservedMegabytes:512,admittedAtMs:now,observedMegabytes:null,priority:"batch",pid,startMs,bootAtMs:boot}));
++  writeFileSync(join(directory,"grants",`${id}.format`),JSON.stringify({format:schema.definitions.Protocol.const.grantFormat}));
+   const at=(now-heartbeatAgeMs)/1000;utimesSync(path,at,at);return path;
+  };
+  return{directory,now,add};
+ }
+ 
+-test("the verdict: stale heartbeat and a process that started after the admission is another process, a fresh heartbeat or an older process is not",()=>{
+- const grant={admittedAtMs:1_000_000};
+- expect(hostGrantPidReusedV1({grant,heartbeatAgeMs:2*beat+1,heartbeatMs:beat,startMs:1_100_000})).toBe(true);
+- expect(hostGrantPidReusedV1({grant,heartbeatAgeMs:2*beat,heartbeatMs:beat,startMs:1_100_000})).toBe(false);
+- expect(hostGrantPidReusedV1({grant,heartbeatAgeMs:10*beat,heartbeatMs:beat,startMs:900_000})).toBe(false);
+- expect(hostGrantPidReusedV1({grant,heartbeatAgeMs:10*beat,heartbeatMs:beat,startMs:1_004_000})).toBe(false);
+- expect(hostGrantPidReusedV1({grant,heartbeatAgeMs:10*beat,heartbeatMs:beat,startMs:undefined})).toBe(false);
+-});
+-
+-test("a ledger read removes the grant of a dead process, the grant of a reused pid and keeps the live ones, however old their heartbeat",()=>{
+- const world=ledger(),dead=spawnSync(process.execPath,["--eval","0"]),own=process.pid,ownStart=world.now-Math.round(process.uptime()*1000);
+- expect(dead.status).toBe(0);
+- const paths={
+-  dead:world.add("deadgrant",dead.pid!,world.now-60_000,1000,world.now-120_000),
+-  fresh:world.add("freshgrant",own,ownStart+1000,1000,ownStart),
+-  blocked:world.add("blockedgrant",own,ownStart+1000,10*beat,ownStart),
+-  reused:world.add("reusedgrant",own,ownStart-3_600_000,10*beat,ownStart),
+- };
+- const rows=readGrants(world.directory,world.now,policy,pid=>pid===own?ownStart:undefined).map(row=>row.id).sort();
+- expect(rows).toEqual(["blockedgrant","freshgrant"]);
+- expect(existsSync(paths.dead)).toBe(false);expect(existsSync(paths.reused)).toBe(false);expect(existsSync(paths.blocked)).toBe(true);expect(existsSync(paths.fresh)).toBe(true);
+-});
+-
+-test("the start of a real process is told to within two seconds, and an unknown pid has none",()=>{
+- const started=processStartMillisecondsV1(process.pid);
+- if(process.platform==="win32")expect(started).toBeUndefined();
+- else{const printed=spawnSync("ps",["-o","etime=","-p",String(process.pid)],{encoding:"utf8"}).stdout.trim(),parts=printed.split(/[-:]/u).map(Number),[seconds,minutes,hours,days]=[...parts].reverse(),elapsed=((days??0)*24*3600+(hours??0)*3600+(minutes??0)*60+(seconds??0))*1000;expect(Math.abs(started!-(Date.now()-elapsed)),"within the whole second ps prints").toBeLessThan(2000);}
+- const dead=spawnSync(process.execPath,["--eval","0"]);
+- expect(dead.status).toBe(0);expect(processStartMillisecondsV1(dead.pid!)).toBeUndefined();
+- expect(processStartMillisecondsV1(0)).toBeUndefined();expect(processStartMillisecondsV1(process.pid,"win32")).toBeUndefined();
++test("a ledger read judges a recorded owner by its identity, and a row without one by its pid, as sqlite does",()=>{
++ const world=ledger(),dead=spawnSync(process.execPath,["--eval","0"]),own=ownProcessIdentityV1(),oracle=new Database(":memory:"),held=oracle.query("select case when ?1 is null then ?2 or ?3 else ?2 and ?1=0 end as held");
++ try{
++  expect(dead.status).toBe(0);
++  for(const row of owners.cases){
++   const path=world.add(row.name,row.pid==="dead"?dead.pid!:own.pid,row.heartbeatAgeMs,row.recordedStartEarlierMs===null?undefined:own.startMs-row.recordedStartEarlierMs);
++   const kept=readGrants(world.directory,world.now,policy).some(grant=>grant.id===row.name);
++   expect(held.get(row.recordedStartEarlierMs,Number(row.pid==="own"),Number(row.heartbeatAgeMs<=policy.wait.staleMilliseconds)),row.name).toEqual({held:Number(row.kept)});
++   expect(kept,row.name).toBe(row.kept);expect(existsSync(path),row.name).toBe(row.kept);
++  }
++ }finally{oracle.close();}
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔐️ledger-update.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔐️ledger-update.test.ts
+index f9380f2..8d49f8b 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔐️ledger-update.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🔐️ledger-update.test.ts
+@@ -21,11 +21,11 @@ test("an unfamiliar ledger row is isolated as a held reservation of its live own
+    const directory=prepare(mkdtempSync(join(tmpdir(),"capacity-epoch-")));
+    try{
+     const boot=hostBootAtV1(directory,now),file=join(directory,"grants",fixture.grant.id+".json");
+-    const row={...fixture.grant,pid:item.live||item.shape==="reused"?process.pid:2147483647,startMs:item.live||item.shape==="reused"?ownProcessIdentityV1().startMs:now-3600000,admittedAtMs:now,bootAtMs:item.boot==="current"?boot:boot-3600000,...item.shape==="bad-charge"?{reservedMegabytes:"unknown"}:{}};
++    const row={...fixture.grant,pid:item.live||item.shape==="reused"?process.pid:2147483647,startMs:item.live&&item.boot==="current"?ownProcessIdentityV1().startMs:item.live||item.shape==="reused"?ownProcessIdentityV1().startMs-3600000:now-3600000,admittedAtMs:now,bootAtMs:item.boot==="current"?boot:boot-3600000,...item.shape==="bad-charge"?{reservedMegabytes:"unknown"}:{}};
+     writeFileSync(file,item.shape==="unreadable"?"{":JSON.stringify(row));
+     if(item.age==="old")utimesSync(file,new Date(now-policy.wait.staleMilliseconds-1000),new Date(now-policy.wait.staleMilliseconds-1000));
+     expect(oracle.get(item.live===null?null:Number(item.live),Number(item.boot==="current"),Number(item.age==="fresh")),item.name).toEqual({held:Number(item.held)});
+-    const startOf=item.shape==="reused"?()=>now+6000:undefined,rows=readGrants(directory,now,policy,startOf);
++    const rows=readGrants(directory,now,policy);
+     expect(rows.map(grant=>grant.reservedMegabytes),item.name).toEqual(item.held?[item.megabytes]:[]);
+     if(item.held)expect(rows[0]!.foreign,item.name).toMatchObject({format:null,relation:"unversioned",declared:item.megabytes===6144});
+     expect(existsSync(file),item.name).toBe(Boolean(item.held));
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧭️liveness/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧭️liveness/🟦️.ts
+index 7ad6a70..c2474e3 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧭️liveness/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🧭️liveness/🟦️.ts
+@@ -13,7 +13,7 @@ const policy=readHostCapacityPolicyV1({...policyFixture.policy,wait:{...policyFi
+ 
+ const live1=()=>{const ajv=new Ajv({strict:true,allowUnionTypes:true}).addKeyword("x-contract").addSchema(schema),valid=ajv.compile({$ref:schema.$id+"#/definitions/GrantLiveness"}),validCase=ajv.compile({$ref:schema.$id+"#/definitions/GrantLivenessCase"}),db=new Database(":memory:");try{for(const row of fixture.cases){expect(Boolean(validCase(row)),row.id).toBe(true);const input=row.input as {grant:{id:string;bootAtMs:number};expectedId:string;pidAlive:boolean;nowMs:number;bootAtMs:number;modifiedAtMs:number},oracle=valid(input)?Boolean((db.query("SELECT :alive AND :actual=:expected AND abs(:published-:boot)<=:tolerance AND :now-:modified<=:stale AS current").get({":alive":Number(input.pidAlive),":actual":input.grant.id,":expected":input.expectedId,":published":input.grant.bootAtMs,":boot":input.bootAtMs,":tolerance":schema.definitions.Protocol.const.bootToleranceMilliseconds,":now":input.nowMs,":modified":input.modifiedAtMs,":stale":policy.wait.staleMilliseconds})as{current:number}).current):false;expect(oracle,row.id).toBe(row.expected);expect(isCurrentHostGrantV1(row.input,policy),row.id).toBe(row.expected);}}finally{db.close();}};
+ 
+-const live2=async()=>{const file=new URL("../../🎫️gate/🟦️.ts",import.meta.url),source=readFileSync(file,"utf8"),tree=ts.createSourceFile("host-gate.ts",source,ts.ScriptTarget.Latest,true),selected=tree.statements.filter((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&node.name?.text==="withHostCapacityV1");expect(selected).toHaveLength(1);const code=ts.transpileModule(selected[0]!.getText(tree).replace(/^export /u,"")+"\nreturn withHostCapacityV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};for(const row of fixture.cases.filter(row=>!["invalid-id-path","observation-authority"].includes(row.id))){const input=row.input as {grant:unknown;expectedId:string;pidAlive:boolean;nowMs:number;bootAtMs:number;modifiedAtMs:number},fallback=Error("ordinary admission reached"),protocol=schema.definitions.Protocol.const;let bodies=0,queue=0,reads=0;const ports={requireDirectoryCapacityWriterV1:()=>undefined,protocol,schema,hostCapacityErrorV1,requireHostCapacityV1,isHostCapacityV1,isCurrentHostGrantV1,resolveHostCapacityLanguageV1,readHostCapacityPlanV1,prepare:(path:string)=>path,grantPath:()=>"/model/grant.json",readJson:()=>{reads++;return input.grant;},modified:()=>input.modifiedAtMs,alive:()=>input.pidAlive,bootAt:()=>input.bootAtMs,hostBootAtV1:()=>input.bootAtMs,checkResourceLeaseControl,requesterOfV1:()=>undefined,names:()=>{queue++;throw fallback;}},run=new Function(...Object.keys(ports),code)(...Object.values(ports));let result:unknown,failure:unknown;try{result=await run({directory:"/model",policy,request:policyFixture.cases[0]!.queue[0]!.request,control,environment:{SEMIO_LANGUAGE:"en",[protocol.grantEnvironment]:input.expectedId},write:()=>{},now:()=>input.nowMs,pid:12345},async(handle:{inherited:boolean})=>{bodies++;expect(handle.inherited).toBe(true);return"inherited";});}catch(error){failure=error;}expect(reads,row.id).toBe(1);expect(bodies,row.id).toBe(Number(row.expected));expect(queue,row.id).toBe(Number(!row.expected));if(row.expected){expect(result).toBe("inherited");expect(failure).toBeUndefined();}else expect(failure).toBe(fallback);}const malformed=fixture.cases.find(row=>row.id==="invalid-id-path")!;let effects=0;const ports={requireDirectoryCapacityWriterV1:()=>undefined,protocol:schema.definitions.Protocol.const,schema,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,prepare:()=>{effects++;throw Error("must not prepare");},readJson:()=>{effects++;throw Error("must not read");}},run=new Function(...Object.keys(ports),code)(...Object.values(ports));await expect(run({directory:"/model",policy,request:policyFixture.cases[0]!.queue[0]!.request,control,environment:{SEMIO_LANGUAGE:"en",[schema.definitions.Protocol.const.grantEnvironment]:(malformed.input as{expectedId:string}).expectedId},now:()=>1000000,pid:12345,write:()=>{}},async()=>{effects++;})).rejects.toThrow("Closed inherited host capacity grant identifier required");expect(effects).toBe(0);};
++const live2=async()=>{const file=new URL("../../🎫️gate/🟦️.ts",import.meta.url),source=readFileSync(file,"utf8"),tree=ts.createSourceFile("host-gate.ts",source,ts.ScriptTarget.Latest,true),selected=tree.statements.filter((node):node is ts.FunctionDeclaration=>ts.isFunctionDeclaration(node)&&node.name?.text==="withHostCapacityV1");expect(selected).toHaveLength(1);const code=ts.transpileModule(selected[0]!.getText(tree).replace(/^export /u,"")+"\nreturn withHostCapacityV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};for(const row of fixture.cases.filter(row=>!["invalid-id-path","observation-authority"].includes(row.id))){const input=row.input as {grant:unknown;expectedId:string;pidAlive:boolean;nowMs:number;bootAtMs:number;modifiedAtMs:number},fallback=Error("ordinary admission reached"),protocol=schema.definitions.Protocol.const;let bodies=0,queue=0,reads=0;const ports={requireDirectoryCapacityWriterV1:()=>undefined,protocol,schema,hostCapacityErrorV1,requireHostCapacityV1,isHostCapacityV1,isCurrentHostGrantV1,provenAcrossBootsV1:()=>false,realHostScheduleV1:{now:()=>input.nowMs},wardenReader:()=>()=>undefined,resolveHostCapacityLanguageV1,readHostCapacityPlanV1,prepare:(path:string)=>path,grantPath:()=>"/model/grant.json",readJson:()=>{reads++;return input.grant;},modified:()=>input.modifiedAtMs,alive:()=>input.pidAlive,bootAt:()=>input.bootAtMs,hostBootAtV1:()=>input.bootAtMs,checkResourceLeaseControl,requesterOfV1:()=>undefined,names:()=>{queue++;throw fallback;}},run=new Function(...Object.keys(ports),code)(...Object.values(ports));let result:unknown,failure:unknown;try{result=await run({directory:"/model",policy,request:policyFixture.cases[0]!.queue[0]!.request,control,environment:{SEMIO_LANGUAGE:"en",[protocol.grantEnvironment]:input.expectedId},write:()=>{},now:()=>input.nowMs,pid:12345},async(handle:{inherited:boolean})=>{bodies++;expect(handle.inherited).toBe(true);return"inherited";});}catch(error){failure=error;}expect(reads,row.id).toBe(1);expect(bodies,row.id).toBe(Number(row.expected));expect(queue,row.id).toBe(Number(!row.expected));if(row.expected){expect(result).toBe("inherited");expect(failure).toBeUndefined();}else expect(failure).toBe(fallback);}const malformed=fixture.cases.find(row=>row.id==="invalid-id-path")!;let effects=0;const ports={realHostScheduleV1:{now:()=>1000000},wardenReader:()=>()=>undefined,requireDirectoryCapacityWriterV1:()=>undefined,protocol:schema.definitions.Protocol.const,schema,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,prepare:()=>{effects++;throw Error("must not prepare");},readJson:()=>{effects++;throw Error("must not read");}},run=new Function(...Object.keys(ports),code)(...Object.values(ports));await expect(run({directory:"/model",policy,request:policyFixture.cases[0]!.queue[0]!.request,control,environment:{SEMIO_LANGUAGE:"en",[schema.definitions.Protocol.const.grantEnvironment]:(malformed.input as{expectedId:string}).expectedId},now:()=>1000000,pid:12345,write:()=>{}},async()=>{effects++;})).rejects.toThrow("Closed inherited host capacity grant identifier required");expect(effects).toBe(0);};
+ 
+ const run=(...bodies:(()=>unknown)[])=>async()=>{try{for(const body of bodies)await body();}catch(error){throw Object.assign(new Error(String((error as Error)?.stack??error)),{name:"AssertionError"});}return{projection:true};};
+ 
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🟦️.ts
+index bc191c5..fd19372 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🟦️.ts
+@@ -82,13 +82,12 @@ test("a foreign row is released when its owner ends and a row without an owner w
+  expect(existsSync(orphan)).toBe(false);
+ });
+ 
+-test("a grant row of the previous format is accounted like a current row while its holder lives (its start recorded or else resolved from the process table), and released when the holder ended or the pid was reused",()=>{
+- const directory=prepare(fresh()),now=Date.now(),boot=hostBootAtV1(directory,now),grants=join(directory,"grants"),own=ownProcessIdentityV1().startMs;
++test("a grant row of the previous format is never read as a grant: it is held as a foreign row while its owner lives, and one without startMs while its pid lives",()=>{
++ const directory=prepare(fresh()),now=Date.now(),boot=hostBootAtV1(directory,now),grants=join(directory,"grants"),own=ownProcessIdentityV1().startMs,old=new Date(now-policy.wait.staleMilliseconds-1000);
+  mkdirSync(grants,{recursive:true});
+- const put=(id:string,over:object)=>{writeFileSync(join(grants,`${id}.format`),JSON.stringify({format:protocol.grantFormat-1}));writeFileSync(join(grants,`${id}.json`),JSON.stringify({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:768,admittedAtMs:own+1000,observedMegabytes:40,priority:"batch",pid:process.pid,bootAtMs:boot,retainReservation:true,...over}));};
+- put("previouslive",{});put("previousstart",{startMs:own,admittedAtMs:own+1000});put("previousdead",{pid:2147483647});put("previousreuse",{admittedAtMs:own-3_600_000});
+- const rows=readGrants(directory,now,policy,pid=>pid===process.pid?own:undefined);
+- expect(rows.map(row=>row.id)).toEqual(["previouslive","previousstart"]);
+- expect(rows[0]!.foreign).toBeUndefined();expect(rows[0]).toMatchObject({reservedMegabytes:768,observedMegabytes:40,startMs:own});
+- expect(existsSync(join(grants,"previousdead.json"))).toBe(false);expect(existsSync(join(grants,"previousreuse.json"))).toBe(false);expect(existsSync(join(grants,"previouslive.json"))).toBe(true);
++ const put=(id:string,over:object)=>{const path=join(grants,`${id}.json`);writeFileSync(join(grants,`${id}.format`),JSON.stringify({format:protocol.grantFormat-1}));writeFileSync(path,JSON.stringify({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:768,admittedAtMs:now,observedMegabytes:40,priority:"batch",pid:process.pid,bootAtMs:boot,retainReservation:true,...over}));utimesSync(path,old,old);return path;};
++ const kept=[put("previousbare",{}),put("previousstart",{startMs:own})],released=[put("previousbaredead",{pid:2147483647}),put("previousdead",{startMs:own,pid:2147483647}),put("previousreuse",{startMs:own-3_600_000})];
++ const rows=readGrants(directory,now,policy);
++ expect(rows.map(row=>[row.id,row.foreign?.relation]).sort()).toEqual([["previousbare","older"],["previousstart","older"]]);
++ expect(kept.map(path=>existsSync(path))).toEqual([true,true]);expect(released.map(path=>existsSync(path))).toEqual([false,false,false]);
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+index 4a9d317..79aaf1d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -3403,6 +3403,9 @@
+         "pidAlive": {
+           "type": "boolean"
+         },
++        "identityProven": {
++          "type": "boolean"
++        },
+         "nowMs": {
+           "type": "integer",
+           "minimum": 0

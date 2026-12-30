@@ -71,7 +71,7 @@ pub(super) fn append_steady_pressure(doc: &Din16798Snapshot, out: &mut Vec<Check
     for (path, flow) in evidence.paths.iter().zip(&balance.path_flows_m3_h) {
         use std::fmt::Write as _;
         let _ = write!(paths_en, "\n{}: {flow:+.3} m³/h.", path.id);
-        let value = format!("{flow:+.3}").replace('.', ",");
+        let value = semio_s_plugin_norm_compliance::german_number(format_args!("{flow:+.3}"));
         let _ = write!(paths_de, "\n{}: {value} m³/h.", path.id);
     }
     out.push(assess("reference", title())

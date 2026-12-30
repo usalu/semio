@@ -55,16 +55,30 @@ test("custom native IFC properties join one occurrence set without changing its 
     expect(await captureIfcViewport(view)).toEqual(clipped);
     expect(await section.isChecked()).toBe(true);
     await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "ifc-property-authored.ifc"), third);
-    await page.locator("#undo").click();
+    const history = async (id: "undo" | "redo", verifyKeep = false) => {
+      const button = page.locator("#" + id), dialog = page.locator("#diagnostic-navigation-confirm");
+      await button.click();
+      if (verifyKeep) {
+        expect(await dialog.isVisible()).toBe(true);
+        const draft = await page.locator("#create-property-name").inputValue();
+        await page.locator("#diagnostic-navigation-keep").click();
+        expect(await page.locator("#create-property-name").inputValue()).toBe(draft);
+        expect(await save()).toEqual(third);
+        await button.click();
+        expect(await dialog.isVisible()).toBe(true);
+      }
+      if (await dialog.isVisible()) await page.locator("#diagnostic-navigation-discard").click();
+    };
+    await history("undo", true);
     expect(await save()).toEqual(second);
     expect(await property.locator("option").count()).toBe(2);
-    await page.locator("#undo").click();
+    await history("undo");
     expect(await save()).toEqual(first);
-    await page.locator("#undo").click();
+    await history("undo");
     expect(await save()).toEqual(original);
     expect(await property.isVisible()).toBe(false);
     for (const count of [1, 2, 3]) {
-      await page.locator("#redo").click();
+      await history("redo");
       await page.waitForFunction(count => document.querySelectorAll("#property-selector option").length === count, count);
     }
     expect(await save()).toEqual(third);

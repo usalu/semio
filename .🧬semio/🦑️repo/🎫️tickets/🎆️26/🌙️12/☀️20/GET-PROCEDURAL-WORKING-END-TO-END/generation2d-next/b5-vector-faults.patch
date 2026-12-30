@@ -1,0 +1,1316 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
+@@ -230,16 +230,10 @@
+ }
+ 
+ /// 🖌️ The paint members of one path or text node, each with its leading comma.
+-fn paint_of(style: Option<&DrawStyle>, text: bool, outline: Option<f64>, digits: i32, notices: &mut Vec<Notice>) -> String {
++fn paint_of(style: Option<&DrawStyle>, outline: Option<f64>, digits: i32, notices: &mut Vec<Notice>) -> String {
+     let mut out = String::new();
+     let Some(style) = style else {
+-        match outline.filter(|_| !text) {
+-            Some(width) => {
+-                note(notices, "default-outline", "The file states no paint: lines are drawn thin and black.", "Die Datei nennt keine Darstellung: Linien werden dünn und schwarz gezeichnet.");
+-                let _ = write!(out, ",\"stroke\":{{\"color\":[0,0,0,1],\"width\":{}}}", number(width, digits));
+-            }
+-            None => out.push_str(",\"fill\":{\"color\":[0,0,0,1]}"),
+-        }
++        out.push_str(",\"fill\":{\"color\":[0,0,0,1]}");
+         return out;
+     };
+     let paint = style.paint.clone().unwrap_or_default();
+@@ -254,7 +248,8 @@
+         None => {}
+     }
+     if let Some(color) = style.stroke {
+-        let width = style.stroke_width.or(outline).unwrap_or(1.0).max(0.0);
++        let hairline = || outline.inspect(|_| note(notices, "default-outline", "The file states no line width: lines are drawn thin.", "Die Datei nennt keine Linienbreite: Linien werden dünn gezeichnet."));
++        let width = style.stroke_width.or_else(hairline).unwrap_or(1.0).max(0.0);
+         let _ = write!(out, ",\"stroke\":{{\"color\":{},\"width\":{}", numbers(&rgba(color), digits), number(width, digits));
+         match paint.cap {
+             Some(DrawLineCap::Round) => out.push_str(",\"cap\":\"round\""),
+@@ -407,7 +402,7 @@
+             }
+             DrawNode::Path { segments, style } => {
+                 let Some(data) = path_data(&segments, digits) else { return };
+-                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), false, self.outline, digits, notices);
++                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), self.outline, digits, notices);
+                 self.shape(&format!("{{\"path\":{}{paint}}}", quoted(&data)));
+             }
+             DrawNode::Text { value, at, style, metadata } => {
+@@ -416,7 +411,7 @@
+                     note(notices, "text-left-out", "A text without a position or size is left out.", "Ein Text ohne Position oder Größe wird weggelassen.");
+                     return;
+                 }
+-                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), true, self.outline, digits, notices);
++                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), self.outline, digits, notices);
+                 let matrix = metadata.and_then(|metadata| metadata.transform).map_or_else(String::new, |m| format!(",\"matrix\":{}", numbers(&[m.a, m.b, m.c, m.d, m.e, m.f], digits)));
+                 for (index, line) in value.lines().enumerate().filter(|(_, line)| !line.is_empty()) {
+                     let content = clipped(line, 4096);
+--- a/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🎞️animate/🗿️artifacts/🎬️presentation/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️unit/🦀️.rs
+@@ -46,7 +46,7 @@
+         entities: vec![semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgEntity {
+             layer: 0,
+             color: semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgColor::ByLayer,
+-            geometry: semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgGeometry::LwPolyline { closed: true, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], bulges: vec![0.0, 0.0, 0.0, 0.0] },
++            geometry: semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgGeometry::LwPolyline { closed: true, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], bulges: vec![0.0, 0.0, 0.0, 0.0], width: None },
+         }],
+         extmin: [0.0, 0.0, 0.0],
+         extmax: [10.0, 10.0, 0.0],
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎹️derived-composition-and-registry/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🎹️derived-composition-and-registry/🦀️.rs
+@@ -52,8 +52,9 @@
+                         AnalyzeSource::Text(t) => t.as_bytes().to_vec(),
+                         AnalyzeSource::Binary(b) => b.to_vec(),
+                     };
+-                    if let Ok(snapshot) = crate::import::deserializers::artifacts::dwg::v_ac1018::any::deserialize_bytes(&bytes) {
+-                        return Ok(Composition { snapshot, confidence: semio_plugin::io::Confidence::Medium, diagnostics: Vec::new() });
++                    if let Ok(noticed) = crate::import::deserializers::artifacts::dwg::v_ac1018::any::deserialize_bytes(&bytes) {
++                        let diagnostics = noticed.notices.iter().map(semio_framework_diagnostic::notice::Notice::warning).collect();
++                        return Ok(Composition { snapshot: noticed.value, confidence: semio_plugin::io::Confidence::Medium, diagnostics });
+                     }
+                 }
+                 if source.dialect == DEP_GIF {
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs
+@@ -4,11 +4,13 @@
+ //!
+ //! 🔖 `IoFidelity::Lossy`: vectors become pixels at one unit per pixel; layers, entity identity and
+ //! everything the drawing bridge itself drops (points, 3D faces, `z`) are gone.
++use semio_framework_diagnostic::notice::Noticed;
+ use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot;
+ use {semio_s_artifact_stdio_semio_drawing_import::decode_world_drawing, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat};
+ 
+ pub fn register() {}
+ 
+-pub fn deserialize_bytes(bytes: &[u8]) -> Result<RasterSnapshot, String> {
+-    crate::raster_document_from_dwg_drawing(&decode_world_drawing(bytes, SemioDrawingFormat::Dwg)?)
++pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<RasterSnapshot>, String> {
++    let drawing = decode_world_drawing(bytes, SemioDrawingFormat::Dwg)?;
++    Ok(Noticed { value: crate::raster_document_from_dwg_drawing(&drawing.value)?, notices: drawing.notices })
+ }
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️dwg-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️dwg-import/🦀️.rs
+@@ -35,7 +35,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn imports_real_dwg_bytes_into_a_page_of_the_drawing_bounds() {
+-    let document = deserialize_bytes(&dwg_bytes(vec![rectangle(100.0, 200.0, 130.0, 210.0)])).expect("dwg import");
++    let document = deserialize_bytes(&dwg_bytes(vec![rectangle(100.0, 200.0, 130.0, 210.0)])).expect("dwg import").value;
+     let (width, height, asset) = only_pixel_layer(&document);
+     assert_eq!((width, height), (30, 10), "the page is the world bounds, not the file's canvas or origin");
+     assert_eq!(asset.mime, "image/png");
+@@ -46,7 +46,7 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn imports_empty_dwg_into_blank_raster_document() {
+-    let document = deserialize_bytes(&dwg_bytes(Vec::new())).expect("empty dwg import");
++    let document = deserialize_bytes(&dwg_bytes(Vec::new())).expect("empty dwg import").value;
+     let (width, height, asset) = only_pixel_layer(&document);
+     assert_eq!((width, height), (1, 1));
+     assert!(!asset.data.is_empty());
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧮️attributes/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧮️attributes/🟦️.ts
+@@ -18,14 +18,17 @@
+  else if(upper==='C')result.push({cmd:'curveTo',x1:v[0],y1:v[1],x2:v[2],y2:v[3],x:v[4],y:v[5],relative});else if(upper==='S')result.push({cmd:'smoothCurveTo',x2:v[0],y2:v[1],x:v[2],y:v[3],relative});
+  else if(upper==='Q')result.push({cmd:'quadraticCurveTo',x1:v[0],y1:v[1],x:v[2],y:v[3],relative});else{if(![0,1].includes(v[3])||![0,1].includes(v[4]))fail('arc flags require zero or one');result.push({cmd:'arc',rx:v[0],ry:v[1],xAxisRotation:v[2],largeArc:v[3]===1,sweep:v[4]===1,x:v[5],y:v[6],relative});}if(upper==='M')command=relative?'l':'L';}
+  return result;}
+-/** 📝️ Binds known native attributes at physical admission. */
++/** 📝️ Binds known native attributes at physical admission; a value its decoder cannot read stays authored text. */
+ export function bindSvgAttribute(name:string,text:string):SvgAttributeValue {
++ try{return decodeSvgAttribute(name,text);}catch{return {kind:'text',value:text};}
++}
++function decodeSvgAttribute(name:string,text:string):SvgAttributeValue {
+  if(name==='clip-path'){const local=/^\s*url\(\s*["']?#([^"')\s]+)["']?\s*\)\s*$/.exec(text);if(local)return {kind:'localReference',value:local[1]!};}
+  if(['opacity','fill-opacity','stroke-opacity'].includes(name)){const values=numbers(text);if(values.length!==1)fail('opacity requires one number');return {kind:'number',value:values[0]};}
+  if(name==='viewBox'){const values=numbers(text);if(values.length!==4)fail('viewBox requires four numbers');return {kind:'viewBox',value:{minX:values[0],minY:values[1],width:values[2],height:values[3]}};}
+  if(name==='transform')return {kind:'transform',value:parseSvgTransform(text)};if(name==='d')return {kind:'pathData',value:parseSvgPath(text)};
+  if(name==='points'){const values=numbers(text);if(values.length%2)fail('points requires coordinate pairs');return {kind:'points',value:values.filter((_,i)=>i%2===0).map((x,i)=>({x,y:values[i*2+1]}))};}
+- if(['width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','fx','fy'].includes(name)){const match=/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(.*)$/.exec(text);if(!match)fail('length requires numeric magnitude');const magnitude=Number(match![1]);if(!Number.isFinite(magnitude))fail('length requires finite magnitude');return {kind:'length',value:{magnitude,unit:match![2].trim()}};}
++ if(['width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','fx','fy'].includes(name)){const match=/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(.*)$/.exec(text);if(!match)fail('length requires numeric magnitude');const magnitude=Number(match![1]);if(!Number.isFinite(magnitude))fail('length requires finite magnitude');const unit=match![2].trim();if(unit!=='%'&&!/^[A-Za-z]*$/.test(unit))fail('length requires one unit');return {kind:'length',value:{magnitude,unit}};}
+  return {kind:'text',value:text};
+ }
+ /** 📝️ Formats owned operations at native emission. */
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧮️attributes/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧮️attributes/🦀️.rs
+@@ -791,17 +791,21 @@
+ pub fn path_data_prefix(d:&str)->Vec<PathCommand>{let mut values=Vec::new();let _=read_path_data(d,|value|{values.push(value);Ok(())});values}
+ /// 🩹️ The complete coordinate pairs of a points list up to its first error.
+ pub fn points_prefix(text:&str)->Vec<(f64,f64)>{let mut cursor=NumCursor::new(text);let mut values=Vec::new();loop{cursor.skip_wsp_comma();if cursor.is_eof(){break}let Ok(x)=cursor.parse_number()else{break};cursor.skip_wsp_comma();let Ok(y)=cursor.parse_number()else{break};values.push((x,y));}values}
+-/// 🔤️ CSS keywords, percentages, malformed geometry and coordinate lists that a number or single length cannot hold stay authored text.
++/// 🔤️ CSS keywords, percentages and every value the typed decoder of its attribute cannot read stay authored text: the file is
++/// never refused, and whoever paints it decides how the value is read.
+ pub(crate) fn stays_text(name:&str,text:&str)->bool {
+     let text=text.trim();
+     match name {
+-        "opacity"|"fill-opacity"|"stroke-opacity"=>text=="inherit"||text.ends_with('%'),
++        "opacity"|"fill-opacity"|"stroke-opacity"=>!text.parse::<f64>().is_ok_and(f64::is_finite),
+         "width"|"height"|"x"|"y"|"x1"|"y1"|"x2"|"y2"|"cx"|"cy"|"r"|"rx"|"ry"|"fx"|"fy"=>{
+             let mut cursor=NumCursor::new(text);
+-            matches!(text,"auto"|"inherit")||cursor.parse_number().is_ok()&&{let unit=text[cursor.pos..].trim();unit!="%"&&!unit.chars().all(|ch|ch.is_ascii_alphabetic())}
++            matches!(text,"auto"|"inherit")||!cursor.parse_number().is_ok_and(f64::is_finite)||{let unit=text[cursor.pos..].trim();unit!="%"&&!unit.chars().all(|ch|ch.is_ascii_alphabetic())}
+         },
+         "d"=>read_path_data(text,|_|Ok(())).is_err(),
+         "points"=>parse_points(text).is_err(),
++        "transform"=>read_transform_list(text,|_|Ok(())).is_err(),
++        "viewBox"=>parse_view_box(text).is_err(),
++        "clip-path"=>text.starts_with("url(")&&!text.ends_with(')'),
+         _=>false,
+     }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧮️attributes/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🧮️attributes/🧪️tests/🦀️.rs
+@@ -27,7 +27,12 @@
+             assert_eq!(chunks.join(" "), canonical);
+         }
+     }
+-    for row in corpus["invalid"].as_array().unwrap(){assert!(bind_svg_attribute(row["name"].as_str().unwrap(),row["native"].as_str().unwrap()).is_err());}
++    for row in corpus["authored"].as_array().unwrap(){
++        let (name,native)=(row["name"].as_str().unwrap(),row["native"].as_str().unwrap());
++        let bound=bind_svg_attribute(name,native).unwrap();
++        assert_eq!(bound,SvgAttributeValue::Text(native.into()),"{name}");assert_eq!(print_svg_attribute(&bound),native,"{name}");
++        crate::schema::snapshot::validate_svg_attribute_owner(name,&bound).unwrap();
++    }
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -174,6 +174,9 @@
+   let observed:string|undefined;const parser=new SaxesParser();parser.on("opentag",tag=>{observed=String(tag.attributes[row.name]);});parser.write(`<svg ${row.name}="${row.native}"/>`).close();
+   expect(observed).toBe(row.native);const owned=bindSvgAttribute(row.name,observed!);expect(owned).toEqual(row.owned);expect(bindSvgAttribute(row.name,printSvgAttribute(owned))).toEqual(row.owned);
+  }
+- for(const row of corpus.invalid)expect(()=>bindSvgAttribute(row.name,row.native)).toThrow();
++ for(const row of corpus.authored){
++  const owned=bindSvgAttribute(row.name,row.native);expect(owned).toEqual({kind:"text",value:row.native});
++  expect(()=>parseSvgNode({kind:"element",name:"svg",attrs:[{name:row.name,value:owned}],children:[]})).not.toThrow();
++ }
+  for(const row of corpus.invalidOwned)expect(()=>parseSvgNode({kind:"element",name:"svg",attrs:[row],children:[]})).toThrow();
+ });
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🧩️typed-attributes/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🧩️typed-attributes/🔣️.json
+@@ -142,27 +142,16 @@
+       }
+     }
+   ],
+-  "invalid": [
+-    {
+-      "name": "viewBox",
+-      "native": "0 0 2"
+-    },
+-    {
+-      "name": "transform",
+-      "native": "translate(1 2 3)"
+-    },
+-    {
+-      "name": "points",
+-      "native": "0 1 2"
+-    },
+-    {
+-      "name": "d",
+-      "native": "M1"
+-    },
+-    {
+-      "name": "width",
+-      "native": "x"
+-    }
++  "authored": [
++    {"name": "viewBox", "native": "0 0 2"},
++    {"name": "transform", "native": "translate(1 2 3)"},
++    {"name": "transform", "native": "bogus(1)"},
++    {"name": "points", "native": "0 1 2"},
++    {"name": "d", "native": "M1"},
++    {"name": "width", "native": "x"},
++    {"name": "width", "native": "auto"},
++    {"name": "opacity", "native": "much"},
++    {"name": "clip-path", "native": "url(#open"}
+   ],
+   "invalidOwned": [
+     {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧩️document/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧩️document/🟦️.ts
+@@ -1,4 +1,5 @@
+ import { parseXmlDeclaration, parseXmlDoctype, type XmlDeclaration, type XmlDoctype } from '@semio-tech/stdio-xml/standards/1.0/subsets/base/schema/snapshot';
++import { bindSvgAttribute } from '../../../🚪️io/📝️text/📸️snapshot/🧮️attributes/🟦️.ts';
+ /** 🌳️ Owned decoded SVG attribute vocabulary. */
+ export interface ViewBox { minX:number; minY:number; width:number; height:number }
+ export type TransformOp = {op:'matrix';a:number;b:number;c:number;d:number;e:number;f:number}|{op:'translate'|'scale';x:number;y?:number}|{op:'rotate';angle:number;center?:[number,number]}|{op:'skewX'|'skewY';angle:number};
+@@ -61,6 +62,6 @@
+ export function validateSvgAttributeOwner(name:string,value:SvgAttributeValue):void{
+  const expected:Record<string,string>={viewBox:'viewBox',transform:'transform',points:'points',d:'pathData',opacity:'number','fill-opacity':'number','stroke-opacity':'number'};
+  const lengths=['width','height','x','y','x1','y1','x2','y2','cx','cy','r','rx','ry','fx','fy'];
+- if(name==='clip-path'){if(value.kind!=='text'&&value.kind!=='localReference')reject(name,'requires reference owner');return;}
++ if(value.kind==='text'&&bindSvgAttribute(name,value.value).kind==='text')return;if(name==='clip-path'){if(value.kind!=='text'&&value.kind!=='localReference')reject(name,'requires reference owner');return;}
+  if(value.kind!==(lengths.includes(name)?'length':expected[name]??'text'))reject(name,'requires decoded attribute owner');
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧩️document/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎨️svg/🏅️standards/🔖️1.1/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧩️document/🦀️.rs
+@@ -71,9 +71,10 @@
+ 
+ impl SvgAttributeValue { pub fn text(&self)->Option<&str>{if let Self::Text(value)=self {Some(value)}else{None}} pub fn owned_size(&self)->usize{match self{Self::Text(value)|Self::LocalReference(value)=>value.len(),Self::Transform(value)=>value.len()*64,Self::Points(value)=>value.len()*16,Self::PathData(value)=>value.len()*64,_=>64}} }
+ 
+-/// 🛡️ Known SVG attribute positions require their decoded semantic owner.
++/// 🛡️ Known SVG attribute positions require their decoded semantic owner, or the authored text of a value none can hold.
+ pub fn validate_svg_attribute_owner(name:&str,value:&SvgAttributeValue)->Result<(),String>{
+-    let valid=match name{
++    let authored=matches!(value,SvgAttributeValue::Text(text) if crate::standards::v1_1::subsets::base::io::text::snapshot::attributes::stays_text(name,text));
++    let valid=authored||match name{
+         "viewBox"=>matches!(value,SvgAttributeValue::ViewBox(_)),"transform"=>matches!(value,SvgAttributeValue::Transform(_)),"points"=>matches!(value,SvgAttributeValue::Points(_)),"d"=>matches!(value,SvgAttributeValue::PathData(_)),
+         "width"|"height"|"x"|"y"|"x1"|"y1"|"x2"|"y2"|"cx"|"cy"|"r"|"rx"|"ry"|"fx"|"fy"=>matches!(value,SvgAttributeValue::Length(_)),
+         "opacity"|"fill-opacity"|"stroke-opacity"=>matches!(value,SvgAttributeValue::Number(_)),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🦀️.rs
+@@ -334,7 +334,7 @@
+     drawing.ensure_layer("0");
+     for (name, vertices, closed) in polylines {
+         let layer = drawing.ensure_layer(name);
+-        drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed, elevation: 0.0, vertices: vertices.to_vec(), bulges: vec![0.0; vertices.len()] } });
++        drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed, elevation: 0.0, vertices: vertices.to_vec(), bulges: vec![0.0; vertices.len()], width: None } });
+     }
+     dwg_to_bytes(&drawing)
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🧪️tests/🔬️unit/🦀️.rs
+@@ -183,7 +183,7 @@
+     drawing.entities.push(DwgEntity { layer: layer_a, color: DwgColor::ByBlock, geometry: DwgGeometry::Circle { center: [0.0, 0.0, 0.0], radius: 5.0, normal: [0.0, 0.0, 1.0] } });
+     drawing.entities.push(DwgEntity { layer: layer_a, color: DwgColor::Index(1), geometry: DwgGeometry::Arc { center: [0.0, 0.0, 0.0], radius: 3.0, start_angle: 0.0, end_angle: 1.57, normal: [0.0, 0.0, 1.0] } });
+     drawing.entities.push(DwgEntity { layer: layer_a, color: DwgColor::Index(2), geometry: DwgGeometry::Ellipse { center: [1.0, 1.0, 0.0], major_axis: [4.0, 0.0, 0.0], ratio: 0.5, start_param: 0.0, end_param: 6.28, normal: [0.0, 0.0, 1.0] } });
+-    drawing.entities.push(DwgEntity { layer: layer_a, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed: true, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]], bulges: vec![0.0, 0.5, 0.0] } });
++    drawing.entities.push(DwgEntity { layer: layer_a, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed: true, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]], bulges: vec![0.0, 0.5, 0.0], width: None } });
+     drawing.entities.push(DwgEntity {
+         layer: layer_a,
+         color: DwgColor::ByLayer,
+@@ -725,3 +725,10 @@
+     assert!(dwg_geometry_to_path_segments(&DwgGeometry::Circle { center: [0.0; 3], radius: 1.0, normal: [1.0, 0.0, 0.0] }).is_none(), "a circle on a tilted plane is not a 2D path");
+     assert!(dwg_geometry_to_path_segments(&DwgGeometry::Point { at: [0.0; 3] }).is_none());
+ }
++
++#[test]
++fn a_curve_inside_a_path_adds_no_chord_and_a_broken_path_still_closes() {
++    let paths = vec![vec![DwgPathSegment::Move { to: [0.0, 0.0] }, DwgPathSegment::Line { to: [5.0, 0.0] }, DwgPathSegment::Cubic { ctrl1: [6.0, 1.0], ctrl2: [7.0, 3.0], to: [5.0, 4.0] }, DwgPathSegment::Line { to: [2.0, 4.0] }, DwgPathSegment::Close]];
++    let lines: Vec<Vec<[f64; 2]>> = paths_to_dwg_drawing(&paths).entities.into_iter().filter_map(|entity| match entity.geometry { DwgGeometry::LwPolyline { vertices, closed: false, .. } => Some(vertices), _ => None }).collect();
++    assert_eq!(lines, [vec![[0.0, 0.0], [5.0, 0.0]], vec![[5.0, 4.0], [2.0, 4.0], [0.0, 0.0]]]);
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🧪️tests/🔮️acadrust-oracle/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📤️export/🧪️tests/🔮️acadrust-oracle/🦀️.rs
+@@ -117,7 +117,7 @@
+     let entity = |layer, color, geometry| DwgEntity { layer, color, geometry };
+     drawing.entities = vec![
+         entity(zero, DwgColor::ByLayer, DwgGeometry::Line { start: [1.0, 2.0, 0.0], end: [30.5, -4.25, 0.0] }),
+-        entity(walls, DwgColor::Index(3), DwgGeometry::LwPolyline { closed: true, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 5.0], [0.0, 5.0]], bulges: vec![0.0, 0.5, 0.0, 0.0] }),
++        entity(walls, DwgColor::Index(3), DwgGeometry::LwPolyline { closed: true, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 5.0], [0.0, 5.0]], bulges: vec![0.0, 0.5, 0.0, 0.0], width: None }),
+         entity(zero, DwgColor::ByBlock, DwgGeometry::Circle { center: [7.0, 8.0, 0.0], radius: 2.5, normal: [0.0, 0.0, 1.0] }),
+         entity(walls, DwgColor::ByLayer, DwgGeometry::Arc { center: [-3.0, 4.0, 0.0], radius: 1.5, start_angle: 0.25, end_angle: 2.0, normal: [0.0, 0.0, 1.0] }),
+         entity(zero, DwgColor::Index(1), DwgGeometry::Text { at: [2.0, 3.0, 0.0], height: 1.0, rotation: 0.0, content: "Plan".into() }),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/✏️drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/✏️drawing/🦀️.rs
+@@ -160,7 +160,7 @@
+                     None,
+                     DwgEntityBody::Ellipse(DwgEllipseEntity { common: top, center: center.to_vec(), major_axis: major_axis.to_vec(), extrusion: normal.to_vec(), axis_ratio: *ratio, start_parameter: *start_param, end_parameter: *end_param }),
+                 )),
+-                semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgGeometry::LwPolyline { closed, elevation, vertices, bulges } => entity_objects.push(entity(
++                semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgGeometry::LwPolyline { closed, elevation, vertices, bulges, width } => entity_objects.push(entity(
+                     handle,
+                     77,
+                     "LWPOLYLINE",
+@@ -168,6 +168,7 @@
+                     DwgEntityBody::LwPolyline(DwgLwPolylineEntity {
+                         common: top,
+                         closed: *closed,
++                        constant_width: *width,
+                         elevation: *elevation,
+                         thickness: 0.0,
+                         extrusion: z,
+@@ -660,6 +661,16 @@
+         (0..self.objects.len()).filter_map(|row| index.entity_parts(&self.objects, row).expect("DWG entity projection")).map(|(layer, color, geometry)| {
+             DwgLogicalEntity { layer, color, geometry: DwgLogicalGeometry::from_native(&geometry) }
+         }).collect()
++    }
++
++    /// 〰️ Whether a polyline tapers or changes its width, which one constant width cannot state.
++    pub fn has_varying_widths(&self) -> bool {
++        self.objects.iter().any(|object| {
++            let Some(DwgEntityBody::LwPolyline(polyline)) = dwg_entity_body(object) else { return false };
++            let spans = polyline.vertices.len().saturating_sub(usize::from(!polyline.closed));
++            let mut widths = polyline.vertices.iter().take(spans).flat_map(|vertex| [vertex.start_width.unwrap_or(0.0), vertex.end_width.unwrap_or(0.0)]);
++            polyline.constant_width.is_none() && widths.next().is_some_and(|first| widths.any(|width| width != first))
++        })
+     }
+ 
+     pub fn to_native(&self) -> Result<DwgDrawing, String> {
+@@ -745,6 +756,7 @@
+                     elevation: polyline.elevation,
+                     vertices: Vec::new(),
+                     bulges: Vec::new(),
++                    width: polyline.constant_width.or_else(|| polyline.vertices.first().and_then(|vertex| vertex.start_width)),
+                 },
+             ),
+             DwgEntityBody::Spline(spline) => (
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/✏️drawing/🧮️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/📸️snapshot/✏️drawing/🧮️geometry/🦀️.rs
+@@ -65,7 +65,7 @@
+             Ellipse { center, major_axis, ratio, start_param, end_param, normal } => {
+                 Self { kind: DwgLogicalGeometryKind::Ellipse, values: center.iter().chain(major_axis).chain([ratio, start_param, end_param]).chain(normal).copied().collect(), ..Default::default() }
+             }
+-            LwPolyline { closed, elevation, vertices, bulges } => Self {
++            LwPolyline { closed, elevation, vertices, bulges, .. } => Self {
+                 kind: DwgLogicalGeometryKind::LwPolyline,
+                 values: std::iter::once(*elevation).chain(vertices.iter().flatten().copied()).chain(bulges.iter().copied()).collect(),
+                 indices: vec![vertices.len() as i32],
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🧬️schema/🧮️geometry/🦀️.rs
+@@ -52,7 +52,7 @@
+     Circle { center: [f64; 3], radius: f64, normal: [f64; 3] },
+     Arc { center: [f64; 3], radius: f64, start_angle: f64, end_angle: f64, normal: [f64; 3] },
+     Ellipse { center: [f64; 3], major_axis: [f64; 3], ratio: f64, start_param: f64, end_param: f64, normal: [f64; 3] },
+-    LwPolyline { closed: bool, elevation: f64, vertices: Vec<[f64; 2]>, bulges: Vec<f64> },
++    LwPolyline { closed: bool, elevation: f64, vertices: Vec<[f64; 2]>, bulges: Vec<f64>, width: Option<f64> },
+     Spline { degree: u32, control_points: Vec<[f64; 3]>, knots: Vec<f64>, weights: Vec<f64> },
+     Text { at: [f64; 3], height: f64, rotation: f64, content: String },
+     Face3d { corners: [[f64; 3]; 4] },
+@@ -97,7 +97,46 @@
+         }
+     }
+ 
++    /// 🌙️ Expands the bounds with the ends of an elliptic arc and the extreme points it passes.
++    fn include_arc(&mut self, mirror: f64, centre: [f64; 3], major: [f64; 2], ratio: f64, start: f64, end: f64) {
++        let tau = std::f64::consts::TAU;
++        let span = (end - start).rem_euclid(tau);
++        let span = if span < 1e-12 { tau } else { span };
++        let [across, up] = [(-ratio * major[1]).atan2(major[0]), (ratio * major[0]).atan2(major[1])];
++        for (index, t) in [start, start + span, across, across + std::f64::consts::PI, up, up + std::f64::consts::PI].into_iter().enumerate() {
++            if index < 2 || (t - start).rem_euclid(tau) <= span {
++                self.include_point([mirror * (centre[0] + major[0] * t.cos() - ratio * major[1] * t.sin()), centre[1] + major[1] * t.cos() + ratio * major[0] * t.sin(), centre[2]]);
++            }
++        }
++    }
++
+     pub fn include(&mut self, geometry: &DwgGeometry) {
++        match geometry {
++            DwgGeometry::Arc { center, radius, start_angle, end_angle, normal } => {
++                if let Some(mirror) = planar_ocs_mirror(normal) {
++                    return self.include_arc(mirror, *center, [*radius, 0.0], 1.0, *start_angle, *end_angle);
++                }
++            }
++            DwgGeometry::Ellipse { center, major_axis, ratio, start_param, end_param, normal } => {
++                if let Some(mirror) = planar_ocs_mirror(normal) {
++                    return self.include_arc(mirror, *center, [major_axis[0], major_axis[1]], *ratio, *start_param, *end_param);
++                }
++            }
++            DwgGeometry::LwPolyline { closed, elevation, vertices, bulges, .. } => {
++                for (index, (from, bulge)) in vertices.iter().zip(bulges).enumerate() {
++                    if bulge.abs() < 1e-9 || (!closed && index + 1 == vertices.len()) {
++                        continue;
++                    }
++                    let to = vertices[(index + 1) % vertices.len()];
++                    let lift = (1.0 - bulge * bulge) / (4.0 * bulge);
++                    let centre = [(from[0] + to[0]) / 2.0 - (to[1] - from[1]) * lift, (from[1] + to[1]) / 2.0 + (to[0] - from[0]) * lift];
++                    let [first, last] = [*from, to].map(|point| (point[1] - centre[1]).atan2(point[0] - centre[0]));
++                    let (start, end) = if *bulge > 0.0 { (first, last) } else { (last, first) };
++                    self.include_arc(1.0, [centre[0], centre[1], *elevation], [(from[0] - centre[0]).hypot(from[1] - centre[1]), 0.0], 1.0, start, end);
++                }
++            }
++            _ => {}
++        }
+         let mut touch = |point| self.include_point(point);
+         match geometry {
+             DwgGeometry::Line { start, end } => {
+@@ -440,74 +479,149 @@
+     let radius = if denom > 1e-9 { chord / denom } else { 0.0 };
+     DwgPathSegment::Arc { rx: radius, ry: radius, rotation: 0.0, large_arc: included_angle.abs() > std::f64::consts::PI, sweep: bulge > 0.0, to }
+ }
+-/// ✏️ Converts flattened path segments to dwg entities: line/close runs to lwpolylines with bulge arcs, curves to splines.
++/// 🌙️ The ellipse entity of an SVG endpoint arc (SVG 1.1 F.6.5), radii grown when they cannot span the chord; `None`
++/// for an arc that ends where it starts.
++fn endpoint_ellipse(from: [f64; 2], rx: f64, ry: f64, rotation: f64, large_arc: bool, sweep: bool, to: [f64; 2]) -> Option<DwgGeometry> {
++    if from == to {
++        return None;
++    }
++    let (mut rx, mut ry) = (rx.abs(), ry.abs());
++    let (sin, cos) = rotation.to_radians().sin_cos();
++    let [dx, dy] = [(from[0] - to[0]) / 2.0, (from[1] - to[1]) / 2.0];
++    let [x, y] = [cos * dx + sin * dy, cos * dy - sin * dx];
++    let lambda = (x / rx).powi(2) + (y / ry).powi(2);
++    if lambda > 1.0 {
++        rx *= lambda.sqrt();
++        ry *= lambda.sqrt();
++    }
++    let below = (rx * y).powi(2) + (ry * x).powi(2);
++    let root = (((rx * ry).powi(2) - below).max(0.0) / below).sqrt();
++    let side = if large_arc == sweep { -root } else { root };
++    let [u, v] = [side * rx * y / ry, -side * ry * x / rx];
++    let center = [cos * u - sin * v + (from[0] + to[0]) / 2.0, sin * u + cos * v + (from[1] + to[1]) / 2.0, 0.0];
++    let first = ((y - v) / ry).atan2((x - u) / rx);
++    let last = ((-y - v) / ry).atan2((-x - u) / rx);
++    let (start, end) = if sweep { (first, last) } else { (last, first) };
++    let (major_axis, ratio, turn) = if rx >= ry { ([rx * cos, rx * sin, 0.0], ry / rx, 0.0) } else { ([-ry * sin, ry * cos, 0.0], rx / ry, std::f64::consts::FRAC_PI_2) };
++    let parameter = |angle: f64| (angle - turn).rem_euclid(std::f64::consts::TAU);
++    Some(DwgGeometry::Ellipse { center, major_axis, ratio, start_param: parameter(start), end_param: parameter(end), normal: [0.0, 0.0, 1.0] })
++}
++/// 🧩️ Extends the ellipse `held` by `next` when both are touching pieces of one ellipse; a full turn is `0..TAU`.
++fn join_ellipse(held: &mut DwgGeometry, next: &DwgGeometry) -> bool {
++    let DwgGeometry::Ellipse { center, major_axis, ratio, start_param, end_param, .. } = held else { return false };
++    let DwgGeometry::Ellipse { center: other_center, major_axis: other_axis, ratio: other_ratio, start_param: from, end_param: to, .. } = next else { return false };
++    let tau = std::f64::consts::TAU;
++    let slack = 1e-6 * major_axis[0].hypot(major_axis[1]);
++    let same = (0..2).all(|axis| (center[axis] - other_center[axis]).abs() <= slack && (major_axis[axis] - other_axis[axis]).abs() <= slack) && (*ratio - *other_ratio).abs() <= 1e-6;
++    let touches = |a: f64, b: f64| (a - b).rem_euclid(tau).min((b - a).rem_euclid(tau)) <= 1e-6;
++    let (follows, leads) = (touches(*end_param, *from), touches(*to, *start_param));
++    if !same || !(follows || leads) {
++        return false;
++    }
++    let added = (*to - *from).rem_euclid(tau);
++    if (*end_param - *start_param).rem_euclid(tau) + added >= tau - 1e-6 {
++        (*start_param, *end_param) = (0.0, tau);
++    } else if follows {
++        *end_param = (*end_param + added).rem_euclid(tau);
++    } else {
++        *start_param = (*start_param - added).rem_euclid(tau);
++    }
++    true
++}
++/// 🧵️ The polyline being collected from one path; a curve that is its own entity breaks the path into several.
++#[derive(Default)]
++struct DwgPolylineRun {
++    vertices: Vec<[f64; 2]>,
++    bulges: Vec<f64>,
++    closed: bool,
++    broken: bool,
++}
++impl DwgPolylineRun {
++    fn line(&mut self, from: [f64; 2], to: [f64; 2], bulge: f64) {
++        if self.vertices.is_empty() {
++            self.vertices.push(from);
++            self.bulges.push(0.0);
++        }
++        if let Some(last) = self.bulges.last_mut() {
++            *last = bulge;
++        }
++        self.vertices.push(to);
++        self.bulges.push(0.0);
++    }
++    /// 📤️ Moves the collected polyline into `drawing`; a single vertex left beside a curve is dropped.
++    fn flush(&mut self, drawing: &mut DwgDrawing, layer: usize) {
++        let (vertices, bulges) = (std::mem::take(&mut self.vertices), std::mem::take(&mut self.bulges));
++        if vertices.len() > 1 || (!self.broken && !vertices.is_empty()) {
++            drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed: self.closed, elevation: 0.0, vertices, bulges, width: None } });
++        }
++    }
++    fn curve(&mut self, drawing: &mut DwgDrawing, layer: usize, geometry: DwgGeometry) {
++        self.flush(drawing, layer);
++        self.broken = true;
++        if drawing.entities.last_mut().is_some_and(|held| join_ellipse(&mut held.geometry, &geometry)) {
++            return;
++        }
++        drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry });
++    }
++}
++/// 🪡️ One cubic Bézier span as a spline entity geometry.
++fn cubic_spline(points: [[f64; 2]; 4]) -> DwgGeometry {
++    DwgGeometry::Spline { degree: 3, control_points: points.iter().map(|p| [p[0], p[1], 0.0]).collect(), knots: vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], weights: vec![1.0; 4] }
++}
++/// ✏️ Converts path segments to dwg entities: line and circular-arc runs to lwpolylines with bulges, elliptic arcs to
++/// ellipses, curves to splines. A path those curves break closes with a line of its own.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn paths_to_dwg_drawing(paths: &[Vec<DwgPathSegment>]) -> DwgDrawing {
+     let mut drawing = DwgDrawing::default();
+     let layer = drawing.ensure_layer("0");
+     for path in paths {
+-        let mut vertices: Vec<[f64; 2]> = Vec::new();
+-        let mut bulges: Vec<f64> = Vec::new();
+-        let mut closed = false;
++        let mut run = DwgPolylineRun::default();
+         let mut cursor = [0.0, 0.0];
+         let mut start = [0.0, 0.0];
+         for segment in path {
+-            match segment {
++            match *segment {
+                 DwgPathSegment::Move { to } => {
+-                    if !vertices.is_empty() {
+-                        drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed, elevation: 0.0, vertices: vertices.clone(), bulges: bulges.clone() } });
+-                        vertices.clear();
+-                        bulges.clear();
+-                        closed = false;
+-                    }
+-                    vertices.push(*to);
+-                    bulges.push(0.0);
+-                    cursor = *to;
+-                    start = *to;
++                    run.flush(&mut drawing, layer);
++                    run = DwgPolylineRun { vertices: vec![to], bulges: vec![0.0], ..Default::default() };
++                    cursor = to;
++                    start = to;
+                 }
+                 DwgPathSegment::Line { to } => {
+-                    vertices.push(*to);
+-                    bulges.push(0.0);
+-                    cursor = *to;
++                    run.line(cursor, to, 0.0);
++                    cursor = to;
+                 }
+                 DwgPathSegment::Quad { ctrl, to } => {
+                     let c1 = [cursor[0] + 2.0 / 3.0 * (ctrl[0] - cursor[0]), cursor[1] + 2.0 / 3.0 * (ctrl[1] - cursor[1])];
+                     let c2 = [to[0] + 2.0 / 3.0 * (ctrl[0] - to[0]), to[1] + 2.0 / 3.0 * (ctrl[1] - to[1])];
+-                    let spline_points = [cursor, c1, c2, *to];
+-                    drawing.entities.push(DwgEntity {
+-                        layer,
+-                        color: DwgColor::ByLayer,
+-                        geometry: DwgGeometry::Spline { degree: 3, control_points: spline_points.iter().map(|p| [p[0], p[1], 0.0]).collect(), knots: vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], weights: vec![1.0; 4] },
+-                    });
+-                    cursor = *to;
++                    run.curve(&mut drawing, layer, cubic_spline([cursor, c1, c2, to]));
++                    cursor = to;
+                 }
+                 DwgPathSegment::Cubic { ctrl1, ctrl2, to } => {
+-                    let spline_points = [cursor, *ctrl1, *ctrl2, *to];
+-                    drawing.entities.push(DwgEntity {
+-                        layer,
+-                        color: DwgColor::ByLayer,
+-                        geometry: DwgGeometry::Spline { degree: 3, control_points: spline_points.iter().map(|p| [p[0], p[1], 0.0]).collect(), knots: vec![0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0], weights: vec![1.0; 4] },
+-                    });
+-                    cursor = *to;
++                    run.curve(&mut drawing, layer, cubic_spline([cursor, ctrl1, ctrl2, to]));
++                    cursor = to;
+                 }
+-                DwgPathSegment::Arc { rx, large_arc, sweep, to, .. } => {
+-                    let bulge = arc_bulge(cursor, *to, *rx, *large_arc, *sweep);
+-                    if let Some(last) = bulges.last_mut() {
+-                        *last = bulge;
++                DwgPathSegment::Arc { rx, ry, rotation, large_arc, sweep, to } => {
++                    let (major, minor) = (rx.abs().max(ry.abs()), rx.abs().min(ry.abs()));
++                    if minor < 1e-12 {
++                        run.line(cursor, to, 0.0);
++                    } else if major - minor <= 1e-9 * major {
++                        run.line(cursor, to, arc_bulge(cursor, to, major, large_arc, sweep));
++                    } else if let Some(ellipse) = endpoint_ellipse(cursor, rx, ry, rotation, large_arc, sweep, to) {
++                        run.curve(&mut drawing, layer, ellipse);
+                     }
+-                    vertices.push(*to);
+-                    bulges.push(0.0);
+-                    cursor = *to;
++                    cursor = to;
+                 }
+                 DwgPathSegment::Close => {
+-                    closed = true;
++                    if !run.broken {
++                        run.closed = true;
++                    } else if (cursor[0] - start[0]).hypot(cursor[1] - start[1]) > 1e-9 * start[0].abs().max(start[1].abs()).max(1.0) {
++                        run.line(cursor, start, 0.0);
++                    }
+                     cursor = start;
+                 }
+             }
+         }
+-        if !vertices.is_empty() {
+-            drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed, elevation: 0.0, vertices, bulges } });
+-        }
++        run.flush(&mut drawing, layer);
+     }
+     drawing.recompute_extents();
+     drawing
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📐️cad/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
+@@ -28,7 +28,7 @@
+         CadEntity::Circle { center, radius } => DwgGeometry::Circle { center: [center.x, center.y, 0.0], radius: *radius, normal: NORMAL },
+         CadEntity::Arc { center, radius, start_angle, end_angle } => DwgGeometry::Arc { center: [center.x, center.y, 0.0], radius: *radius, start_angle: start_angle.to_radians(), end_angle: end_angle.to_radians(), normal: NORMAL },
+         CadEntity::Ellipse { center, major_axis_end, ratio, start_param, end_param } => DwgGeometry::Ellipse { center: [center.x, center.y, 0.0], major_axis: [major_axis_end.x, major_axis_end.y, 0.0], ratio: *ratio, start_param: *start_param, end_param: *end_param, normal: NORMAL },
+-        CadEntity::Polyline { vertices, closed } => DwgGeometry::LwPolyline { closed: *closed, elevation: 0.0, vertices: vertices.iter().map(|v| [v.x, v.y]).collect(), bulges: vec![0.0; vertices.len()] },
++        CadEntity::Polyline { vertices, closed } => DwgGeometry::LwPolyline { closed: *closed, elevation: 0.0, vertices: vertices.iter().map(|v| [v.x, v.y]).collect(), bulges: vec![0.0; vertices.len()], width: None },
+         CadEntity::Text { position, height, rotation, content } => DwgGeometry::Text { at: [position.x, position.y, 0.0], height: *height, rotation: rotation.to_radians(), content: content.clone() },
+         CadEntity::Solid { p1, p2, p3, p4 } => DwgGeometry::Face3d { corners: [[p1.x, p1.y, 0.0], [p2.x, p2.y, 0.0], [p3.x, p3.y, 0.0], [p4.x, p4.y, 0.0]] },
+         CadEntity::Dimension { text_position, measurement, text, .. } => DwgGeometry::Text { at: [text_position.x, text_position.y, 0.0], height: 1.0, rotation: 0.0, content: if text.is_empty() { measurement.to_string() } else { text.clone() } },
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧪️tests/🦀️.rs
+@@ -138,7 +138,7 @@
+ 
+ fn dwg_anchors(bytes: &[u8]) -> (Vec<[f64; 2]>, [f64; 2], [f64; 2]) {
+     use semio_s_artifact_stdio_semio_drawing::schema::geometry::circle_normal_form;
+-    let world = decode_world_drawing(bytes, SemioDrawingFormat::Dwg).expect("dwg");
++    let world = decode_world_drawing(bytes, SemioDrawingFormat::Dwg).expect("dwg").value;
+     let (mut triangle, mut circle, mut text) = (Vec::new(), [f64::NAN; 2], [f64::NAN; 2]);
+     for layer in &world.layers {
+         let DrawNode::Group { children, .. } = &layer.root else { panic!("layer group") };
+@@ -173,7 +173,7 @@
+     let world = drawing(vec![line.clone()]);
+     for format in [SemioDrawingFormat::Dxf, SemioDrawingFormat::Dwg] {
+         let bytes = crate::encode_world_drawing(&world, format).expect("world export");
+-        let back = decode_world_drawing(&bytes, format).expect("world import");
++        let back = decode_world_drawing(&bytes, format).expect("world import").value;
+         let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("layer group") };
+         let DrawNode::Path { segments, .. } = &children[0] else { panic!("path") };
+         assert_eq!(&segments[..], [PathSegment::MoveTo { to: SemioPoint2 { x: 7.5, y: -33.0 } }, PathSegment::LineTo { to: SemioPoint2 { x: 8.5, y: 47.0 } }]);
+@@ -193,7 +193,7 @@
+     stroked.styles.push(DrawStyle { name: "ink".into(), stroke: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke_width: Some(2.0), ..DrawStyle::default() });
+     for format in [SemioDrawingFormat::Dxf, SemioDrawingFormat::Dwg] {
+         let bytes = crate::encode_world_drawing(&stroked, format).expect("export");
+-        let back = decode_world_drawing(&bytes, format).expect("import");
++        let back = decode_world_drawing(&bytes, format).expect("import").value;
+         let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("layer group") };
+         let DrawNode::Path { segments, .. } = &children[0] else { panic!("path") };
+         let (centre, radius) = circle_normal_form(segments).expect("still a circle");
+@@ -285,15 +285,53 @@
+         let mut filled = drawing(vec![DrawNode::Path { segments: segments.clone(), style: Some("ink".into()) }]);
+         filled.styles.push(DrawStyle { name: "ink".into(), fill, ..DrawStyle::default() });
+         let bytes = crate::encode_world_drawing(&filled, SemioDrawingFormat::Dwg).expect("dwg");
+-        let back = decode_world_drawing(&bytes, SemioDrawingFormat::Dwg).expect("import");
++        let back = decode_world_drawing(&bytes, SemioDrawingFormat::Dwg).expect("import").value;
+         let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("layer group") };
+         let [DrawNode::Path { segments: read, style: Some(style) }] = children.as_slice() else { panic!("{}: {children:?}", case["name"]) };
+         assert_eq!(read, &segments, "{}", case["name"]);
+         assert_eq!(Some(style.as_str()), case["style"].as_str(), "{}", case["name"]);
+         assert_eq!(back.styles.iter().find(|held| &held.name == style).and_then(|held| held.fill), fill, "{}", case["name"]);
++    }
++}
++
++/// 👁️ `drawing` as resvg, which shares no code with the drawing, sees its SVG.
++fn seen(drawing: &SemioDrawingSnapshot) -> resvg::usvg::Tree {
++    resvg::usvg::Tree::from_str(&write(drawing, SemioDrawingFormat::Svg).expect("svg"), &resvg::usvg::Options::default()).expect("resvg accepts the SVG")
++}
++
++#[test]
++fn every_arc_keeps_its_side_and_length_through_dxf_and_dwg() {
++    let flags = [(false, false), (false, true), (true, false), (true, true)];
++    for ((rx, ry, x_rotation), (large_arc, sweep)) in [(20.0, 20.0, 0.0), (20.0, 15.0, 30.0), (15.0, 20.0, -20.0)].into_iter().flat_map(|radii| flags.map(|flag| (radii, flag))) {
++        let arc = PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to: SemioPoint2 { x: 60.0, y: 50.0 } };
++        let sent = drawing(vec![DrawNode::Path { segments: vec![PathSegment::MoveTo { to: SemioPoint2 { x: 40.0, y: 30.0 } }, arc], style: None }]);
++        let expected = seen(&sent).root().abs_bounding_box();
++        for format in [SemioDrawingFormat::Dxf, SemioDrawingFormat::Dwg] {
++            let back = decode_drawing(&crate::encode_drawing(&sent, format).expect("export"), format).expect("import").value;
++            let found = seen(&back).root().abs_bounding_box();
++            let off = [found.left() - expected.left(), found.top() - expected.top(), found.right() - expected.right(), found.bottom() - expected.bottom()];
++            assert!(off.iter().all(|error| error.abs() < 0.05), "radii {rx} {ry} large {large_arc} sweep {sweep} {format:?}: {found:?} against {expected:?}");
++        }
+     }
+ }
+ 
++#[test]
++fn a_stroked_outline_comes_back_from_dxf_and_dwg_without_a_fill() {
++    let corners = [[10.0, 10.0], [50.0, 10.0], [50.0, 50.0], [10.0, 50.0]].map(|[x, y]| SemioPoint2 { x, y });
++    let segments = vec![PathSegment::MoveTo { to: corners[0] }, PathSegment::LineTo { to: corners[1] }, PathSegment::LineTo { to: corners[2] }, PathSegment::LineTo { to: corners[3] }, PathSegment::Close];
++    let mut sent = drawing(vec![DrawNode::Path { segments, style: Some("ink".into()) }]);
++    sent.styles.push(DrawStyle { name: "ink".into(), stroke: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), ..DrawStyle::default() });
++    for format in [SemioDrawingFormat::Dxf, SemioDrawingFormat::Dwg] {
++        let back = decode_drawing(&crate::encode_drawing(&sent, format).expect("export"), format).expect("import").value;
++        let tree = seen(&back);
++        let mut pixmap = resvg::tiny_skia::Pixmap::new(100, 80).expect("pixmap");
++        resvg::render(&tree, resvg::tiny_skia::Transform::identity(), &mut pixmap.as_mut());
++        let alpha = |x, y| pixmap.pixel(x, y).expect("inside").alpha();
++        assert_eq!(alpha(30, 30), 0, "{format:?}: the outline is not filled");
++        assert!(alpha(10, 30) > 0, "{format:?}: the outline is drawn");
++    }
++}
++
+ /// 🔁️ What the DXF writer states comes back: layers and their visibility, colours, widths, fills, bulges and text colour.
+ #[test]
+ fn our_dxf_export_reads_back_with_its_layers_colours_and_widths() {
+@@ -318,3 +356,18 @@
+     assert!((rx - 10.0).abs() < 1e-9);
+     assert_eq!((style(stroked).stroke, style(stroked).stroke_width, style(painted).fill), (Some(red), Some(2.0), Some(red)));
+ }
++
++#[test]
++fn a_line_width_comes_back_from_dxf_and_dwg_as_wide_as_it_was() {
++    let segments = vec![PathSegment::MoveTo { to: SemioPoint2 { x: 10.0, y: 40.0 } }, PathSegment::LineTo { to: SemioPoint2 { x: 90.0, y: 40.0 } }];
++    let mut sent = drawing(vec![DrawNode::Path { segments, style: Some("ink".into()) }]);
++    sent.styles.push(DrawStyle { name: "ink".into(), stroke: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), stroke_width: Some(10.0), ..DrawStyle::default() });
++    for format in [SemioDrawingFormat::Dxf, SemioDrawingFormat::Dwg] {
++        let back = decode_drawing(&crate::encode_drawing(&sent, format).expect("export"), format).expect("import").value;
++        let mut pixmap = resvg::tiny_skia::Pixmap::new(100, 80).expect("pixmap");
++        resvg::render(&seen(&back), resvg::tiny_skia::Transform::identity(), &mut pixmap.as_mut());
++        let alpha = |y| pixmap.pixel(50, y).expect("inside").alpha();
++        assert!(alpha(36) > 0 && alpha(44) > 0, "{format:?}: the line is ten units wide");
++        assert_eq!((alpha(32), alpha(48)), (0, 0), "{format:?}: and no wider");
++    }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
+@@ -20,6 +20,8 @@
+ //! A filled path of three or four straight corners adds a `3DFACE` of the fill colour with invisible
+ //! edges, which shaded views fill. A fully transparent stroke draws no outline.
+ //!
++//! An elliptic arc is an `ELLIPSE`; with a stroke width it is flattened into its polyline like every other curve.
++//!
+ //! A path's style carries over as the entity colour (nearest AutoCAD colour index of the stroke, else
+ //! of the fill) and, for a stroke, as the constant width of an `LWPOLYLINE`; a stroked curve is
+ //! flattened for that, because a `SPLINE` has no width.
+@@ -32,7 +34,7 @@
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot};
+ use crate::serializers::artifacts::dxf::v_r12::any::{corners, nearest_aci, note_unstated_paint, stated_paints};
+ use semio_s_artifact_stdio_semio_drawing::io::refusal::{note_loss, sanitize_drawing, DrawingExportRefusal, DrawingLossCode, Notice, Noticed};
+-use semio_s_artifact_stdio_semio_drawing::schema::geometry::{circle_normal_form, compose_affine, dashed_runs, flatten, mirrored_y, semio_transform_affine, similarity_scale, transformed_segments, DrawingAxis, drawing_extent};
++use semio_s_artifact_stdio_semio_drawing::schema::geometry::{circle_normal_form, arc_to_cubics, compose_affine, dashed_runs, flatten, mirrored_y, semio_transform_affine, similarity_scale, transformed_segments, DrawingAxis, drawing_extent};
+ use {semio_plugin::ArtifactSerializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::paths_to_dwg_drawing;
+ use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::DwgColor;
+@@ -100,7 +102,15 @@
+         .collect()
+ }
+ 
+-/// 〰️ The path with every curve cut into 32 lines.
++/// 〰️ One cubic Bézier as 32 lines.
++fn cubic_lines(from: [f64; 2], ctrl1: [f64; 2], ctrl2: [f64; 2], to: [f64; 2]) -> impl Iterator<Item = DwgPathSegment> {
++    (1..=32).map(move |piece| {
++        let t = f64::from(piece) / 32.0;
++        DwgPathSegment::Line { to: std::array::from_fn(|axis| (1.0 - t).powi(3) * from[axis] + 3.0 * (1.0 - t).powi(2) * t * ctrl1[axis] + 3.0 * (1.0 - t) * t * t * ctrl2[axis] + t.powi(3) * to[axis]) }
++    })
++}
++
++/// 〰️ The path with every curve but a circular arc cut into lines.
+ fn straightened(path: &[DwgPathSegment]) -> Vec<DwgPathSegment> {
+     let mut out = Vec::with_capacity(path.len());
+     let mut from = [0.0, 0.0];
+@@ -116,16 +126,23 @@
+                 continue;
+             }
+             DwgPathSegment::Cubic { ctrl1, ctrl2, to } => {
+-                out.extend((1..=32).map(|piece| {
+-                    let t = f64::from(piece) / 32.0;
+-                    DwgPathSegment::Line { to: std::array::from_fn(|axis| (1.0 - t).powi(3) * from[axis] + 3.0 * (1.0 - t).powi(2) * t * ctrl1[axis] + 3.0 * (1.0 - t) * t * t * ctrl2[axis] + t.powi(3) * to[axis]) }
+-                }));
++                out.extend(cubic_lines(from, ctrl1, ctrl2, to));
+                 from = to;
+                 continue;
+             }
+-            _ => {}
++            DwgPathSegment::Arc { rx, ry, rotation, large_arc, sweep, to } => {
++                if (rx.abs() - ry.abs()).abs() > 1e-9 * rx.abs().max(ry.abs()) {
++                    for [ctrl1, ctrl2, end] in arc_to_cubics(from, rx, ry, rotation, large_arc, sweep, to) {
++                        out.extend(cubic_lines(from, ctrl1, ctrl2, end));
++                        from = end;
++                    }
++                    continue;
++                }
++                from = to;
++            }
++            DwgPathSegment::Close => {}
+         }
+-        out.push(segment.clone());
++        out.push(*segment);
+     }
+     out
+ }
+@@ -206,15 +223,11 @@
+     geometry
+ }
+ 
+-/// 📏️ Gives the polylines of the snapshot their widths, in the order the drawing added them, and hides the
+-/// edges of the fill faces.
+-fn widen(snapshot: &mut DwgSnapshot, widths: &[Option<f64>]) {
+-    let mut widths = widths.iter();
++/// 🫥️ Hides the edges of the fill faces.
++fn hide_face_edges(snapshot: &mut DwgSnapshot) {
+     for object in &mut snapshot.drawing.objects {
+-        match object.body.as_mut() {
+-            Some(DwgLogicalObjectBody::Entity(DwgEntityBody::LwPolyline(polyline))) => polyline.constant_width = widths.next().copied().flatten(),
+-            Some(DwgLogicalObjectBody::Entity(DwgEntityBody::Face3d(face))) => face.invisible_edges = 15,
+-            _ => {}
++        if let Some(DwgLogicalObjectBody::Entity(DwgEntityBody::Face3d(face))) = object.body.as_mut() {
++            face.invisible_edges = 15;
+         }
+     }
+ }
+@@ -248,7 +261,6 @@
+     let side = |page: f64, content: f64| if page > 0.0 { page } else { content.max(0.0) };
+     let (width, height) = (side(from.canvas.width, right), side(from.canvas.height, bottom));
+     let mut drawing = DwgDrawing::default();
+-    let mut widths = Vec::new();
+     for layer in &from.layers {
+         let layer_index = drawing.ensure_layer(&layer.name);
+         let mut walk = Walk::default();
+@@ -261,8 +273,8 @@
+                 entity.layer = layer_index;
+                 entity.color = pen.color;
+                 entity.geometry = joined(entity.geometry);
+-                if matches!(entity.geometry, DwgGeometry::LwPolyline { .. }) {
+-                    widths.push(pen.width);
++                if let DwgGeometry::LwPolyline { width, .. } = &mut entity.geometry {
++                    *width = pen.width;
+                 }
+                 drawing.entities.push(entity);
+             }
+@@ -280,7 +292,7 @@
+     }
+ 
+     let mut snapshot = DwgSnapshot::from_drawing(&drawing).map_err(|detail| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))?;
+-    widen(&mut snapshot, &widths);
++    hide_face_edges(&mut snapshot);
+     if axis == DrawingAxis::Page {
+         snapshot.header.model_space.extents_minimum = vec![left.min(0.0), (height - bottom).min(0.0), 0.0];
+         snapshot.header.model_space.extents_maximum = vec![width, height, 0.0];
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -133,3 +133,49 @@
+     }).collect();
+     assert!(ends.iter().any(|end| near(*end, pair(&fixture["arc"]["to"]))), "the arc turns the same way again: {children:?}");
+ }
++
++/// 🧫️ A quarter of an ellipse with radii 20 and 10 about `(0, 0)`, from `(20, 0)` to `(0, 10)`.
++fn elliptic_drawing(width: Option<f64>) -> SemioDrawingSnapshot {
++    let segments = vec![PathSegment::MoveTo { to: SemioPoint2 { x: 20.0, y: 0.0 } }, PathSegment::ArcTo { rx: 20.0, ry: 10.0, x_rotation: 0.0, large_arc: false, sweep: true, to: SemioPoint2 { x: 0.0, y: 10.0 } }];
++    let mut drawing = sample_drawing();
++    drawing.styles = vec![DrawStyle { name: "line".into(), fill: None, stroke: Some(SemioRgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 }), stroke_width: width, opacity: None, paint: None }];
++    let DrawNode::Group { children, .. } = &mut drawing.layers[0].root else { panic!("group") };
++    *children = vec![DrawNode::Path { segments, style: Some("line".into()) }];
++    drawing
++}
++
++fn on_the_ellipse(x: f64, y: f64) -> bool {
++    ((x / 20.0).powi(2) + (y / 10.0).powi(2) - 1.0).abs() < 1e-3
++}
++
++#[test]
++fn an_elliptic_arc_is_an_ellipse_entity_and_with_a_width_a_polyline_on_the_ellipse() {
++    let bare = dwg_from_drawing(&elliptic_drawing(None), DrawingAxis::World).expect("serialize");
++    let entities = bare.drawing.to_native().expect("native").entities;
++    let [DwgEntity { geometry: DwgGeometry::Ellipse { center, major_axis, ratio, start_param, end_param, .. }, .. }] = entities.as_slice() else { panic!("{entities:?}") };
++    assert!(center[0].abs() < 1e-9 && center[1].abs() < 1e-9 && (major_axis[0] - 20.0).abs() < 1e-9 && (ratio - 0.5).abs() < 1e-9, "{entities:?}");
++    assert!(start_param.min(std::f64::consts::TAU - start_param).abs() < 1e-9 && (end_param - std::f64::consts::FRAC_PI_2).abs() < 1e-9, "{entities:?}");
++    let wide = dwg_from_drawing(&elliptic_drawing(Some(2.0)), DrawingAxis::World).expect("serialize");
++    let entities = wide.drawing.to_native().expect("native").entities;
++    let [DwgEntity { geometry: DwgGeometry::LwPolyline { vertices, width, .. }, .. }] = entities.as_slice() else { panic!("{entities:?}") };
++    assert_eq!(*width, Some(2.0));
++    assert!(vertices.len() > 32 && vertices.iter().all(|[x, y]| on_the_ellipse(*x, *y)), "{vertices:?}");
++}
++
++#[test]
++fn a_tapered_polyline_is_read_with_one_width_and_reported_to_the_world_reader() {
++    let mut dwg = dwg_from_drawing(&elliptic_drawing(Some(2.0)), DrawingAxis::World).expect("serialize");
++    for object in &mut dwg.drawing.objects {
++        let Some(DwgLogicalObjectBody::Entity(DwgEntityBody::LwPolyline(polyline))) = object.body.as_mut() else { continue };
++        polyline.constant_width = None;
++        for (index, vertex) in polyline.vertices.iter_mut().enumerate() {
++            (vertex.start_width, vertex.end_width) = (Some(3.0), Some(if index == 0 { 4.0 } else { 3.0 }));
++        }
++    }
++    let bytes = semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&dwg).expect("encode");
++    let read = semio_s_artifact_stdio_semio_drawing_import::decode_world_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dwg).expect("import");
++    assert!(read.value.styles.iter().any(|style| style.stroke_width == Some(3.0)), "{:?}", read.value.styles);
++    let [notice] = read.notices.as_slice() else { panic!("{:?}", read.notices) };
++    assert_eq!(notice.code.0, "import.dwg.width");
++    assert!(!notice.text.en.is_empty() && !notice.text.de.is_empty());
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🦀️.rs
+@@ -81,17 +81,18 @@
+     match format {
+         SemioDrawingFormat::Svg => drawing_from_svg_text(text()?),
+         SemioDrawingFormat::Dxf => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDxf::deserialize_noticed(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text()?)?)).map_err(|e| e.to_string()),
+-        SemioDrawingFormat::Dwg => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDwg::deserialize(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?)).map(Noticed::plain).map_err(|e| e.to_string()),
++        SemioDrawingFormat::Dwg => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDwg::deserialize_noticed(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?)).map_err(|e| e.to_string()),
+         SemioDrawingFormat::Png => Err("semio/drawing←png: a raster carries no vector geometry".into()),
+     }
+ }
+ 
+-/// 🌐️ DXF or DWG `bytes` read as a world drawing (y up): coordinates stay as the file states them.
+-pub fn decode_world_drawing(bytes: &[u8], format: SemioDrawingFormat) -> Result<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, String> {
++/// 🌐️ DXF or DWG `bytes` read as a world drawing (y up): coordinates stay as the file states them; with what the import
++/// had to adjust.
++pub fn decode_world_drawing(bytes: &[u8], format: SemioDrawingFormat) -> Result<Noticed<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>, String> {
+     use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
+     match format {
+-        SemioDrawingFormat::Dxf => Ok(crate::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(std::str::from_utf8(bytes).map_err(|e| e.to_string())?)?, DrawingAxis::World)),
+-        SemioDrawingFormat::Dwg => crate::deserializers::artifacts::dwg::v_ac1024::any::drawing_from_dwg(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?, DrawingAxis::World).map_err(|e| e.to_string()),
++        SemioDrawingFormat::Dxf => Ok(crate::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf_reporting(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(std::str::from_utf8(bytes).map_err(|e| e.to_string())?)?, DrawingAxis::World)),
++        SemioDrawingFormat::Dwg => crate::deserializers::artifacts::dwg::v_ac1024::any::drawing_from_dwg_reporting(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?, DrawingAxis::World).map_err(|e| e.to_string()),
+         SemioDrawingFormat::Svg | SemioDrawingFormat::Png => Err("semio/drawing world import: only dxf and dwg carry world coordinates | Weltkoordinaten tragen nur dxf und dwg".into()),
+     }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -25,7 +25,24 @@
+     SvgSnapshot { doc: SvgDocument { root: Some(semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::bind_svg_node(semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::svg_element_to_xml_node(&svg_el)).expect("typed SVG node")), ..SvgDocument::default() }, ..SvgSnapshot::default() }
+ }
+ 
++/// 🔀️ The composer route admits the typed document; it reads bad values as the text route does.
+ #[semio_framework_async_macros::async_test]
++async fn the_typed_route_reads_bad_values_like_the_text_route() {
++    let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 80"><rect width="abc" height="10"/><rect x="10" width="10" height="10" transform="bogus(1)" opacity="much"/><path d="M20 0 L30 0 L30 10 Z L oops"/></svg>"##;
++    let doc = semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::attributes::bind_svg_document(xml_document_from_text(svg).expect("xml")).expect("bad values are no refusal");
++    let typed = ::semio_framework_async::poll::resolve_ready(SemioDrawingFromSvg::deserialize_noticed(&SvgSnapshot { doc, ..SvgSnapshot::default() })).expect("typed route");
++    let text = drawing_from_svg_text(svg).expect("text route");
++    assert_eq!(typed.value, text.value);
++    let codes = |notices: &[Notice]| notices.iter().map(|notice| notice.code.0.clone()).collect::<Vec<_>>();
++    assert_eq!(codes(&typed.notices), codes(&text.notices));
++    assert_eq!(codes(&typed.notices), ["import.valueIgnored", "import.dataTruncated"]);
++    assert!(typed.notices.iter().all(|notice| !notice.text.de.is_empty()));
++    let independent = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default()).expect("resvg reads the file too");
++    let right = independent.root().abs_bounding_box().right();
++    assert!((right - 30.0).abs() < 1e-3, "{right}");
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn maps_canvas_shapes_group_transform_and_text() {
+     let drawing = ::semio_framework_async::poll::resolve_ready(SemioDrawingFromSvg::deserialize(&sample_svg())).expect("deserialize");
+     assert_eq!(drawing.canvas.width, 100.0);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
+@@ -5,7 +5,7 @@
+ //! Read: LINE, CIRCLE, ARC, ELLIPSE (exact arcs), POLYLINE and LWPOLYLINE (bulges as exact arcs), SOLID, SPLINE (control
+ //! points as Béziers, fit points as an interpolating cubic), HATCH boundaries, TEXT, ATTRIB, MTEXT and INSERT of blocks
+ //! (nested, scaled, rotated, arrayed). Colours are the true colour, the colour index or those of the layer or block; an
+-//! entity in the default colour states no style. What a drawing cannot keep is reported as a [`Notice`], nothing is
++//! outline is stroked, black in the default colour, and never filled. What a drawing cannot keep is reported as a [`Notice`], nothing is
+ //! refused; `z` is dropped.
+ //!
+ //! @see https://help.autodesk.com/view/OARX/2024/ENU/?guid=GUID-235B22E0-A567-4CF6-92D3-38A2306D73F3 — DXF reference.
+@@ -826,7 +826,7 @@
+         let line = |width: f64, matrix: &Affine| {
+             let width = width * scale(matrix);
+             let stated = width > 0.0 && width.is_finite();
+-            Paint { stroke: colour.or(stated.then_some([0, 0, 0])), width: stated.then(|| width.to_bits()), ..Paint::default() }
++            Paint { stroke: Some(colour.unwrap_or([0, 0, 0])), width: stated.then(|| width.to_bits()), ..Paint::default() }
+         };
+         let mut flat = true;
+         match entity {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -172,7 +172,7 @@
+     for layer in drawing.layers.iter().filter(|layer| !["true", "off"].contains(&layer.name.as_str())) {
+         let expected: Vec<Option<String>> = file.entities().filter(|entity| entity.common.layer == layer.name && matches!(entity.specific, dxf::entities::EntityType::Line(_))).map(|entity| {
+             let true_colour = (entity.common.color_24_bit != 0).then(|| format!("#{:06x}", entity.common.color_24_bit));
+-            true_colour.or_else(|| hex(entity.common.color.index().or_else(|| layers.get(&entity.common.layer).copied().flatten())).map(str::to_string))
++            true_colour.or_else(|| hex(entity.common.color.index().or_else(|| layers.get(&entity.common.layer).copied().flatten())).map(str::to_string)).or_else(|| Some("#000000".to_string()))
+         }).collect();
+         let DrawNode::Group { children, .. } = &layer.root else { panic!("group") };
+         let drawn: Vec<Option<String>> = children.iter().map(|child| notation(child, &drawing.styles).split(" stroke=").nth(1).map(str::to_string)).collect();
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧫️fixtures/🔣️.json
+@@ -7,9 +7,9 @@
+         "name": "0",
+         "visible": true,
+         "nodes": [
+-          "M0 0L10 0A5 5 0 0 1 10 10L0 10Z",
++          "M0 0L10 0A5 5 0 0 1 10 10L0 10Z stroke=#000000",
+           "M0 0L4 0 stroke=#000000 width=0.5",
+-          "M-1 2A1 1 0 0 0 -3 2"
++          "M-1 2A1 1 0 0 0 -3 2 stroke=#000000"
+         ]
+       }
+     ],
+@@ -23,8 +23,8 @@
+         "name": "parts",
+         "visible": true,
+         "nodes": [
+-          "M100 70L102 70",
+-          "M102 70A2 2 0 1 0 98 70A2 2 0 1 0 102 70Z"
++          "M100 70L102 70 stroke=#000000",
++          "M102 70A2 2 0 1 0 98 70A2 2 0 1 0 102 70Z stroke=#000000"
+         ]
+       },
+       {
+@@ -32,17 +32,17 @@
+         "visible": true,
+         "nodes": [
+           "M0 0L1 0 stroke=#ff0000",
+-          "M1 0A1 1 0 1 0 -1 0A1 1 0 1 0 1 0Z",
++          "M1 0A1 1 0 1 0 -1 0A1 1 0 1 0 1 0Z stroke=#000000",
+           "M5 0L6 0 stroke=#ff0000",
+-          "M6 0A1 1 0 1 0 4 0A1 1 0 1 0 6 0Z"
++          "M6 0A1 1 0 1 0 4 0A1 1 0 1 0 6 0Z stroke=#000000"
+         ]
+       },
+       {
+         "name": "0",
+         "visible": true,
+         "nodes": [
+-          "M0 20L2 20",
+-          "M2 20A2 1 0 1 0 -2 20A2 1 0 1 0 2 20Z"
++          "M0 20L2 20 stroke=#000000",
++          "M2 20A2 1 0 1 0 -2 20A2 1 0 1 0 2 20Z stroke=#000000"
+         ]
+       }
+     ],
+@@ -59,7 +59,7 @@
+         "visible": true,
+         "nodes": [
+           "M0 0L10 0A5 5 0 0 1 10 10ZM2 2L6 2A2 2 0 0 1 2 2Z fill=#00ff00 evenodd",
+-          "M1 0A1 1 0 0 0 -1 0L1 0Z"
++          "M1 0A1 1 0 0 0 -1 0L1 0Z stroke=#000000"
+         ]
+       }
+     ],
+@@ -95,8 +95,8 @@
+         "name": "0",
+         "visible": true,
+         "nodes": [
+-          "M0 0C3.333333 5 6.666667 10 10 10C13.333333 10 16.666667 5 20 0",
+-          "M1 0C1 0.5 0.5 1 0 1C-0.5 1 -1 0.5 -1 0C-1 -0.5 -0.5 -1 0 -1C0.5 -1 1 -0.5 1 0Z"
++          "M0 0C3.333333 5 6.666667 10 10 10C13.333333 10 16.666667 5 20 0 stroke=#000000",
++          "M1 0C1 0.5 0.5 1 0 1C-0.5 1 -1 0.5 -1 0C-1 -0.5 -0.5 -1 0 -1C0.5 -1 1 -0.5 1 0Z stroke=#000000"
+         ]
+       }
+     ],
+@@ -115,7 +115,7 @@
+           "M0 0L1 0 stroke=#ff0000",
+           "M0 1L1 1 stroke=#336699",
+           "M0 2L1 2 stroke=#ff7f00",
+-          "M0 3L1 3"
++          "M0 3L1 3 stroke=#000000"
+         ]
+       },
+       {
+@@ -136,7 +136,7 @@
+         "name": "0",
+         "visible": true,
+         "nodes": [
+-          "M0 6L1 6"
++          "M0 6L1 6 stroke=#000000"
+         ]
+       }
+     ],
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
+@@ -3,9 +3,13 @@
+ //! `DrawNode` per entity, in entity order — the exact inverse of the sibling export leaf's own
+ //! per-layer `paths_to_dwg_drawing` + `DwgGeometry::Text` push order.
+ //!
++//! Every outline is stroked in its entity or layer colour and never filled; only a face is filled. A polyline keeps its
++//! width; widths that vary along it become one and are reported.
++//!
+ //! Honest lossy points (documented, never fabricated):
+ //! - DWG is y-up. Read as a page (y-down) every point becomes `(x, top - y)` about the file's
+-//!   `extmax`, which is also the canvas size; read as a world ([`DrawingAxis::World`]) it stays.
++//!   `extmax`, which is also the canvas size; an `extmax` below everything drawn is no page, so the page is then taken
++//!   from the content and reported. Read as a world ([`DrawingAxis::World`]) it stays.
+ //! - `z` is dropped (drawing is 2D-only, matching the cad↔dxf/dxf↔drawing bridges' own
+ //!   dimensionality note).
+ //! - Lines, 3D polylines (projected), circles, arcs and ellipses in the world XY plane (`+Z` or `−Z`
+@@ -18,7 +22,8 @@
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
+-use semio_s_artifact_stdio_semio_drawing::schema::geometry::{aci_rgb, mirrored_y, y_down, DrawingAxis};
++use semio_s_artifact_stdio_semio_drawing::io::refusal::{Notice, Noticed};
++use semio_s_artifact_stdio_semio_drawing::schema::geometry::{aci_rgb, drawing_extent, y_down, DrawingAxis};
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
+ use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::dwg_geometry_to_path_segments;
+@@ -48,7 +53,7 @@
+ 
+ //#region 🔖️Face
+ /// 🟥️ The closed outline of a face parallel to the XY plane; `None` for a tilted one, which a 2D path cannot carry.
+-fn face_segments(corners: &[[f64; 3]; 4], axis: DrawingAxis, top: f64) -> Option<Vec<PathSegment>> {
++fn face_segments(corners: &[[f64; 3]; 4]) -> Option<Vec<PathSegment>> {
+     if corners.iter().any(|corner| (corner[2] - corners[0][2]).abs() > 1e-9) {
+         return None;
+     }
+@@ -57,7 +62,7 @@
+         .iter()
+         .enumerate()
+         .map(|(index, corner)| {
+-            let to = SemioPoint2 { x: corner[0], y: axis.map_y(corner[1], top) };
++            let to = SemioPoint2 { x: corner[0], y: corner[1] };
+             if index == 0 { PathSegment::MoveTo { to } } else { PathSegment::LineTo { to } }
+         })
+         .collect();
+@@ -65,17 +70,23 @@
+     Some(segments)
+ }
+ 
+-/// 🎨️ The name of the fill style of an entity colour, added to `styles` on its first use.
+-fn face_style(color: DwgColor, layer_color: u8, styles: &mut Vec<DrawStyle>) -> String {
++/// 🎨️ The name of the fill or stroke style of an entity colour, added to `styles` on its first use.
++fn paint_style(color: DwgColor, layer_color: u8, stroked: bool, width: Option<f64>, styles: &mut Vec<DrawStyle>) -> String {
+     let index = match color {
+         DwgColor::Index(index) => index,
+         DwgColor::ByLayer => layer_color,
+         DwgColor::ByBlock => 7,
+     };
+-    let name = format!("aci-{index}");
++    let name = match width {
++        Some(width) => format!("aci-{index}-line-{width}"),
++        None if stroked => format!("aci-{index}-line"),
++        None => format!("aci-{index}"),
++    };
+     if !styles.iter().any(|style| style.name == name) {
+         let [r, g, b] = aci_rgb(index).map(|channel| (channel / 255.0) as f32);
+-        styles.push(DrawStyle { name: name.clone(), fill: Some(SemioRgba { r, g, b, a: 1.0 }), stroke: None, stroke_width: None, opacity: None, paint: None });
++        let colour = Some(SemioRgba { r, g, b, a: 1.0 });
++        let (fill, stroke) = if stroked { (None, colour) } else { (colour, None) };
++        styles.push(DrawStyle { name: name.clone(), fill, stroke, stroke_width: width, opacity: None, paint: None });
+     }
+     name
+ }
+@@ -83,19 +94,20 @@
+ 
+ //#region 🔖️EntityMap
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn draw_node_from_entity(entity: &DwgEntity, layer_color: u8, axis: DrawingAxis, top: f64, styles: &mut Vec<DrawStyle>) -> Option<DrawNode> {
++fn draw_node_from_entity(entity: &DwgEntity, layer_color: u8, styles: &mut Vec<DrawStyle>) -> Option<DrawNode> {
+     let geometry = &entity.geometry;
+     if let DwgGeometry::Face3d { corners } = geometry {
+-        let segments = face_segments(corners, axis, top)?;
+-        return Some(DrawNode::Path { segments, style: Some(face_style(entity.color, layer_color, styles)) });
++        let segments = face_segments(corners)?;
++        return Some(DrawNode::Path { segments, style: Some(paint_style(entity.color, layer_color, false, None, styles)) });
+     }
+     if let DwgGeometry::Text { at, content, .. } = geometry {
+-        return Some(DrawNode::Text { metadata: None, value: content.clone(), at: SemioPoint2 { x: at[0], y: axis.map_y(at[1], top) }, style: None });
++        return Some(DrawNode::Text { metadata: None, value: content.clone(), at: SemioPoint2 { x: at[0], y: at[1] }, style: None });
+     }
+-    dwg_geometry_to_path_segments(geometry).map(|segments| {
+-        let segments: Vec<PathSegment> = segments.iter().map(dwg_segment_to_path).collect();
+-        DrawNode::Path { segments: if axis == DrawingAxis::Page { mirrored_y(&segments, top) } else { segments }, style: None }
+-    })
++    let width = match geometry {
++        DwgGeometry::LwPolyline { width, .. } => width.filter(|width| width.is_finite() && *width > 0.0),
++        _ => None,
++    };
++    dwg_geometry_to_path_segments(geometry).map(|segments| DrawNode::Path { segments: segments.iter().map(dwg_segment_to_path).collect(), style: Some(paint_style(entity.color, layer_color, true, width, styles)) })
+ }
+ //#endregion 🔖️EntityMap
+ 
+@@ -111,38 +123,53 @@
+     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+         drawing_from_dwg(from, DrawingAxis::Page)
+     }
++
++    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
++        drawing_from_dwg_reporting(from, DrawingAxis::Page)
++    }
+ }
+ 
+ /// 📄️ The drawing of `from`, with `y` pointing the way `axis` states.
+ pub fn drawing_from_dwg(from: &DwgSnapshot, axis: DrawingAxis) -> Result<SemioDrawingSnapshot, store::PackError> {
++    Ok(drawing_from_dwg_reporting(from, axis)?.value)
++}
++
++/// 🩹️ [`drawing_from_dwg`] with what had to be adjusted.
++pub fn drawing_from_dwg_reporting(from: &DwgSnapshot, axis: DrawingAxis) -> Result<Noticed<SemioDrawingSnapshot>, store::PackError> {
+     let drawing: DwgDrawing = from.drawing.to_native().map_err(|detail| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))?;
+-    let known = |sides: &[f64]| match sides {
+-        [x, y, ..] if [x, y].iter().all(|side| side.is_finite() && side.abs() < 1e19) => Some([x.max(0.0), y.max(0.0)]),
+-        _ => None,
+-    };
+-    let extents = known(&from.header.model_space.extents_maximum).or_else(|| known(&drawing.extmax));
+-    let unframed = axis == DrawingAxis::Page && extents.is_none();
+-    let axis = if unframed { DrawingAxis::World } else { axis };
+-    let [width, top] = extents.unwrap_or_default();
+-    let canvas = match axis {
+-        DrawingAxis::Page => DrawCanvas { width, height: top, background: None },
+-        DrawingAxis::World => DrawCanvas::default(),
+-    };
+     let mut styles = Vec::new();
+     let layers = drawing
+         .layers
+         .iter()
+         .enumerate()
+         .filter_map(|(layer_index, layer)| {
+-            let children: Vec<DrawNode> = drawing.entities.iter().filter(|e| e.layer == layer_index).filter_map(|e| draw_node_from_entity(e, layer.color, axis, top, &mut styles)).collect();
++            let children: Vec<DrawNode> = drawing.entities.iter().filter(|e| e.layer == layer_index).filter_map(|e| draw_node_from_entity(e, layer.color, &mut styles)).collect();
+             if children.is_empty() {
+                 return None;
+             }
+             Some(DrawLayer { id: layer.name.clone(), name: layer.name.clone(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children } })
+         })
+         .collect();
+-    let read = SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas, styles, layers };
+-    Ok(if unframed { y_down(&read, None) } else { read })
++    let world = SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas: DrawCanvas::default(), styles, layers };
++    let mut notices = Vec::new();
++    if from.drawing.has_varying_widths() {
++        notices.push(Notice::new("import.dwg.width", &[], "Varying polyline widths are drawn with one width.", "Wechselnde Polylinienbreiten werden mit einer Breite gezeichnet."));
++    }
++    if axis == DrawingAxis::World {
++        return Ok(Noticed { value: world, notices });
++    }
++    let [_, low, right, high] = drawing_extent(&world);
++    let stated = match from.header.model_space.extents_maximum.as_slice() {
++        [x, y, ..] => [*x, *y],
++        _ => [drawing.extmax[0], drawing.extmax[1]],
++    };
++    let page = if stated.iter().all(|side| side.is_finite() && side.abs() < 1e19) && stated[1] >= low - 1e-9 {
++        stated
++    } else {
++        notices.push(Notice::new("import.dwg.page-size", &[], "The file states no usable page size; the page is taken from what is drawn.", "Die Datei nennt keine brauchbare Seitengröße; die Seite wird aus dem Gezeichneten bestimmt."));
++        [right, high]
++    };
++    Ok(Noticed { value: y_down(&world, Some(page)), notices })
+ }
+ //#endregion 🔖️Deserializer
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -7,7 +7,7 @@
+ fn sample_dwg() -> DwgSnapshot {
+     let mut drawing = DwgDrawing::default();
+     let layer = drawing.ensure_layer("annotations");
+-    drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed: false, elevation: 0.0, vertices: vec![[0.0, 0.0], [5.0, 0.0]], bulges: vec![0.0, 0.0] } });
++    drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed: false, elevation: 0.0, vertices: vec![[0.0, 0.0], [5.0, 0.0]], bulges: vec![0.0, 0.0], width: None } });
+     drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry: DwgGeometry::Text { at: [1.0, 1.0, 0.0], height: 1.0, rotation: 0.0, content: "hi".into() } });
+     DwgSnapshot::from_drawing(&drawing).expect("valid sample drawing")
+ }
+@@ -27,6 +27,48 @@
+     }
+ }
+ 
++fn page_of(geometry: DwgGeometry, extents_maximum: Option<[f64; 2]>) -> (Noticed<SemioDrawingSnapshot>, Vec<SemioPoint2>) {
++    let mut drawing = DwgDrawing::default();
++    let layer = drawing.ensure_layer("0");
++    drawing.entities.push(DwgEntity { layer, color: DwgColor::ByLayer, geometry });
++    let mut dwg = DwgSnapshot::from_drawing(&drawing).expect("valid drawing");
++    if let Some([x, y]) = extents_maximum {
++        dwg.header.model_space.extents_maximum = vec![x, y, 0.0];
++    }
++    let read = drawing_from_dwg_reporting(&dwg, DrawingAxis::Page).expect("read");
++    let DrawNode::Group { children, .. } = &read.value.layers[0].root else { panic!("group") };
++    let DrawNode::Path { segments, style } = &children[0] else { panic!("path") };
++    let style = read.value.styles.iter().find(|held| Some(&held.name) == style.as_ref()).expect("style");
++    assert!(style.fill.is_none() && style.stroke.is_some(), "an outline is stroked, not filled");
++    let points = segments.iter().filter_map(|segment| match segment { PathSegment::MoveTo { to } | PathSegment::LineTo { to } | PathSegment::ArcTo { to, .. } => Some(*to), _ => None }).collect();
++    (read, points)
++}
++
++#[test]
++fn an_arc_lands_at_the_top_of_the_page_it_reaches() {
++    let arc = DwgGeometry::Arc { center: [0.0, 100.0, 0.0], radius: 10.0, start_angle: 0.25, end_angle: 1.0, normal: [0.0, 0.0, 1.0] };
++    let (read, points) = page_of(arc, None);
++    let top = 100.0 + 10.0 * 1.0_f64.sin();
++    assert!((read.value.canvas.height - top).abs() < 1e-9, "the arc's own top, not its circle's: {}", read.value.canvas.height);
++    assert!((points[0].y - (top - 100.0 - 10.0 * 0.25_f64.sin())).abs() < 1e-9, "{points:?}");
++    assert!(read.notices.is_empty(), "{:?}", read.notices);
++    let bulged = DwgGeometry::LwPolyline { closed: false, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0]], bulges: vec![-1.0, 0.0], width: None };
++    assert!((page_of(bulged, None).0.value.canvas.height - 5.0).abs() < 1e-9);
++}
++
++#[test]
++fn a_page_size_below_everything_drawn_is_taken_from_the_content_and_reported() {
++    let line = || DwgGeometry::LwPolyline { closed: false, elevation: 0.0, vertices: vec![[0.0, 10.0], [20.0, 50.0]], bulges: vec![0.0, 0.0], width: None };
++    let (read, points) = page_of(line(), Some([0.0, 0.0]));
++    assert_eq!((read.value.canvas.width, read.value.canvas.height), (20.0, 50.0));
++    assert_eq!(points.iter().map(|point| point.y).collect::<Vec<_>>(), [40.0, 0.0]);
++    let [notice] = read.notices.as_slice() else { panic!("{:?}", read.notices) };
++    assert_eq!(notice.code.0, "import.dwg.page-size");
++    assert!(!notice.text.en.is_empty() && !notice.text.de.is_empty());
++    let (stated, points) = page_of(line(), Some([100.0, 80.0]));
++    assert_eq!((stated.value.canvas.height, points[0].y, stated.notices.len()), (80.0, 70.0, 0));
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn rejects_malformed_payload() {
+     let bad = DwgSnapshot { drawing: DwgLogicalDrawing { extmin: vec![0.0], ..Default::default() }, ..DwgSnapshot::default() };
+--- a/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️media/🦀️.rs
++++ b/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️media/🦀️.rs
+@@ -34,7 +34,7 @@
+     let drawing = DwgDrawing {
+         layers: vec![DwgLayer::default()],
+         entities: vec![
+-            DwgEntity { layer: 0, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed: true, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]], bulges: vec![0.0, 0.5, 0.0] } },
++            DwgEntity { layer: 0, color: DwgColor::ByLayer, geometry: DwgGeometry::LwPolyline { closed: true, elevation: 0.0, vertices: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]], bulges: vec![0.0, 0.5, 0.0], width: None } },
+             DwgEntity { layer: 0, color: DwgColor::ByLayer, geometry: DwgGeometry::Text { at: [1.0, 2.0, 0.0], height: 2.5, rotation: 0.0, content: "semio".into() } },
+         ],
+         extmin: [0.0, 0.0, 0.0],
+--- a/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs
++++ b/🧰️framework/🔨️modules/⚠️diagnostic/📣️notice/🦀️.rs
+@@ -40,6 +40,10 @@
+     pub fn new(code: &str, params: &[(&str, String)], en: impl Into<String>, de: impl Into<String>) -> Self {
+         Self { code: FaultCode::new(code), params: FaultParams(params.iter().map(|(name, value)| (name.to_string(), value.clone())).collect()), text: NoticeText { en: en.into(), de: de.into() } }
+     }
++    /// ⚠️ This notice as a warning diagnostic that names both languages.
++    pub fn warning(&self) -> crate::Diagnostic {
++        crate::Diagnostic { code: self.code.clone(), severity: crate::Severity::Warning, span: crate::TextSpan::at(1, 1), message: format!("{} / {}", self.text.en, self.text.de), expected: None, scope: Default::default() }
++    }
+ }
+ 
+ /// 🎁️ A result together with what was adjusted to give it.

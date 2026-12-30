@@ -11,8 +11,6 @@
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
-extern crate semio_framework_schema as framework_schema;
-extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_plugin_norm_compliance::NormHost;
 use crate::commands::{apply_remedy, insert_item, remove_item, selected_check, set_field, set_fields, preview_remedy, clear_preview, cancel_evaluation, evaluate_units, viewport_act, copy_entities, duplicate_entities, paste_entities, move_entity, delete_entities, export_inputs, export_report, request_import, import_file};
@@ -119,7 +117,7 @@ pub struct En1991PlayApp;
 
 impl ArtifactEditor for En1991PlayApp {
     /// 📢️ Localized notices of the refusal and warning codes this norm app raises.
-    fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+    fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         semio_s_plugin_norm_app_surface::norm_fault_notices()
     }
     /// 📚️ Artifact catalogue stamped by `PluginBuilder::editor` onto the navbar dropdown.
@@ -142,10 +140,10 @@ impl ArtifactEditor for En1991PlayApp {
     type ConfigMutation = NoConfigMutation;
     type Draft = NoDraft;
     type DraftMutation = NoDraftMutation;
-    type Presence = crate::lanes::NormLanePresence;
-    type PresenceMutation = crate::lanes::NormLanePresenceMutation;
-    type Transient = crate::lanes::NormLaneTransient;
-    type TransientMutation = crate::lanes::NormLaneTransientMutation;
+    type Presence = lanes::NormLanePresence;
+    type PresenceMutation = lanes::NormLanePresenceMutation;
+    type Transient = lanes::NormLaneTransient;
+    type TransientMutation = lanes::NormLaneTransientMutation;
 
     type Command = En1991Command;
 
@@ -190,7 +188,7 @@ impl ArtifactEditor for En1991PlayApp {
         registry.register::<ChecksWindowConfigOwner>()
     }
 
-    fn reference_birth()->Option<fn()->Result<En1991Snapshot,semio_plugin::Fault>>{Some(||{
+    fn reference_birth()->Option<fn()->Result<En1991Snapshot,Fault>>{Some(||{
         Ok(En1991Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De))
     })}
 
@@ -228,7 +226,7 @@ impl ArtifactEditor for En1991PlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, En1991Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default())
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default()), view_state.locale)
     }
 
     fn render_with_request_context(
@@ -241,7 +239,7 @@ impl ArtifactEditor for En1991PlayApp {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))).map(Some).map_err(Into::into)
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))), view_state.locale).map(Some).map_err(Into::into)
     }
 
     /// 🎞️ `"report:out"`/`"artifact:out"` â see `crate::app_surface::export_media`, which all fifteen apps
@@ -267,11 +265,11 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1991Snapshot>, cfg: &Con
     let focus = live.focus.clone();
     let worst = live.worst.as_deref();
     match body_key {
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(crate::field_meta::en1991_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1991Family, semio_s_artifact_norm_en1991_checks::catalogue::En1991Cases>(host, selection, Some(crate::field_meta::en1991_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(field_meta::en1991_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1991Family, semio_s_artifact_norm_en1991_checks::catalogue::En1991Cases>(host, selection, Some(field_meta::en1991_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1991_field_meta),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => {
             let windows = semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE);
@@ -307,7 +305,9 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(En1991PlayApp, En1991Command,
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1991PlayApp, entities = live_entities);
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_latency_bench!(En1991PlayApp, variant = "en1991", seed = semio_s_artifact_norm_en1991_model::En1991Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of);
+semio_s_plugin_norm_app_surface::norm_field_reach_law!(En1991PlayApp, meta = field_meta::en1991_field_meta);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_latency_bench!(En1991PlayApp, variant = "en1991", seed = En1991Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
 //#endregion 🫧️LiveEditor
 
 //#region 🧵️RetainedCommands
@@ -317,6 +317,8 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1991PlayApp {
     const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
 
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1991_mutations::EDIT_RULES }
+
+    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::en1991_field_meta }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
         semio_s_artifact_norm_en1991_mutations::resolve_edit(document, edit)

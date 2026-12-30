@@ -1,0 +1,28 @@
+{
+  "inherited": [
+    "semio-hub-norm-din16798-editor",
+    "semio-hub-norm-din16798-viewer",
+    "semio-hub-norm-din4108-editor",
+    "semio-hub-norm-din4108-viewer",
+    "semio-hub-norm-iso16757-editor",
+    "semio-hub-norm-iso16757-viewer",
+    "semio-hub-norm-vdi3805-editor",
+    "semio-hub-norm-vdi3805-viewer"
+  ],
+  "members": [
+    "semio-hub-norm",
+    "semio-hub-norm-component",
+    "semio-hub-norm-din16798-editor",
+    "semio-hub-norm-din16798-viewer",
+    "semio-hub-norm-din4108-editor",
+    "semio-hub-norm-din4108-viewer",
+    "semio-hub-norm-eurocode-en1997-editor",
+    "semio-hub-norm-eurocode-en1997-viewer",
+    "semio-hub-norm-eurocode-en1998-editor",
+    "semio-hub-norm-eurocode-en1998-viewer",
+    "semio-hub-norm-iso16757-editor",
+    "semio-hub-norm-iso16757-viewer",
+    "semio-hub-norm-vdi3805-editor",
+    "semio-hub-norm-vdi3805-viewer"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "base": {
+    "texCoord": 0,
+    "extensions": {
+      "KHR_texture_transform": {
+        "offset": [
+          0.2,
+          0.3
+        ],
+        "rotation": 0.4,
+        "scale": [
+          2,
+          0.5
+        ],
+        "texCoord": 1
+      }
+    }
+  },
+  "metal": {
+    "texCoord": 1,
+    "extensions": {
+      "KHR_texture_transform": {
+        "offset": [
+          0.8,
+          0.1
+        ],
+        "rotation": -0.2,
+        "scale": [
+          0.5,
+          3
+        ],
+        "texCoord": 0
+      }
+    }
+  },
+  "normal": {
+    "texCoord": 1
+  }
+}

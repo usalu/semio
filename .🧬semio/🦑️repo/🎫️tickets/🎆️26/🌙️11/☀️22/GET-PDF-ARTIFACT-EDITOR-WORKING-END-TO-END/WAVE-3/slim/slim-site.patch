@@ -1,0 +1,51 @@
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/build-pdf-site.ts
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/build-pdf-site.ts
+@@ -1,4 +1,4 @@
+-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
++import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+ import { createRequire } from "node:module";
+ import { homedir } from "node:os";
+ import { dirname, join, relative, resolve } from "node:path";
+@@ -11,7 +11,7 @@
+  * @see ./STATIC-SITE-2026-12-24.md */
+ 
+ const root = process.cwd(), site = join(import.meta.dir, "🗑️generated", "site");
+-const domain = "pdf.semio-tech.com", variant = "stdio-pdf-1-7", pluginId = "stdio-pdf";
++const domain = "pdf.semio-tech.com", variant = "stdio-pdf-1-7", pluginId = "stdio-pdf", dormant = ["stdio"];
+ const flags = process.argv.slice(2), command = flags.includes("audit") ? "audit" : "build", profile = flags.includes("release") ? "release" : "prototype";
+ const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(join(directory, entry.name)) : [join(directory, entry.name)]);
+ const megabytes = (bytes: number) => Math.round(bytes / 2 ** 20 * 100) / 100;
+@@ -32,8 +32,11 @@
+     if (!existsSync(join(directory, MODULE_BRIDGE_FILE))) throw new Error(`no staged ${profile} module at ${directory}`);
+     const verdict = preparedComponentVerdict(stagedComponentFacts(modules, id, root), {});
+     console.log(`module ${id}: ${verdict.kind} (${directory}, built ${statSync(join(directory, MODULE_BRIDGE_FILE)).mtime.toISOString()})`);
+-    if (verdict.kind !== "prepared" && !flags.includes("--stale")) throw new Error(`staged module ${id} is ${verdict.kind}; describe it again or pass --stale: ${JSON.stringify(verdict).slice(0, 600)}`);
++    if (verdict.kind !== "prepared" && !dormant.includes(id) && !flags.includes("--stale")) throw new Error(`staged module ${id} is ${verdict.kind}; describe it again or pass --stale: ${JSON.stringify(verdict).slice(0, 600)}`);
+   }
++  const { prototypeComponent } = JSON.parse(readFileSync(join(root, "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧬️schema/🔣️.json"), "utf8"));
++  const staged = JSON.parse(readFileSync(join(modules, moduleDirectoryName(pluginId, directories), "🔣️.json"), "utf8")).manifest.apps.map((app: { id: string }) => app.id);
++  if (profile === "prototype" && JSON.stringify(staged) !== JSON.stringify(prototypeComponent.apps)) throw new Error(`the staged ${pluginId} module serves ${staged.join(", ")}; stage ${prototypeComponent.alternatePackage} first`);
+   const session = join(playgroundSessionsRootV1(root, profile), variant);
+   const contents: Record<string, string> = { "🔌️plugins.json": `${JSON.stringify(entries, null, 2)}\n`, "🎠️playgrounds.json": `${JSON.stringify(catalog.playgrounds.filter((row: { variant: string }) => row.variant === variant), null, 2)}\n`, "🎮️playground-session/🟦️.ts": renderPlaygroundSessionTypeScript(variant, { ...catalog, entries }) };
+   for (const [name, text] of Object.entries(contents)) {
+@@ -64,10 +67,20 @@
+   process.env.SEMIO_VITE_CACHE_DIRECTORY = join(products, "vite", "pdf-site");
+   const { build } = createRequire(join(root, "package.json"))("vite") as typeof import("vite");
+   await build({ mode: profile, configFile: join(root, "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", base: "/", build: { outDir: site, emptyOutDir: true, sourcemap: false, reportCompressedSize: false, rollupOptions: { maxParallelFileOps: 4 } }, plugins: [memoryPlugin()] });
++  dropDormantCode(join(site, "🔌️plugin-modules"));
+   writeFileSync(join(site, "CNAME"), `${domain}\n`);
+   writeFileSync(join(site, ".nojekyll"), "");
+ }
+ 
++/** 🧊️ Removes the bridge and component code of dependencies the pinned app never activates: it opens PDF files only, so the host reads their descriptor and nothing else. */
++function dropDormantCode(modules: string): void {
++  for (const id of dormant) {
++    const directory = readdirSync(modules).find(name => name.replace(/^[^a-z0-9]+/u, "") === id);
++    if (!directory) throw new Error(`no published module directory for ${id}`);
++    for (const path of files(join(modules, directory))) if (/(?:_component(?:\.core\d*\.wasm(?:\.gz\.bin)?|\.js|\.d\.ts)|🌉️bridge\.js)$/u.test(path)) rmSync(path);
++  }
++}
++
+ function audit(): string[] {
+   const problems: string[] = [], notes: Record<string, Set<string>> = {};
+   const note = (kind: string, value: string) => (notes[kind] ??= new Set()).add(value);

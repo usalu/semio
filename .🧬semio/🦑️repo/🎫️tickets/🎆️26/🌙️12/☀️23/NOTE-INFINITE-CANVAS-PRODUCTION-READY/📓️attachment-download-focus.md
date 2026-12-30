@@ -1,0 +1,9 @@
+# Attachment download keyboard focus
+
+Source-backed Chromium reproduced a real focus loss: after keyboard Enter on Download, the button became disabled and focus fell to `BODY` while Cancel appeared. Run `20261228T111937691Z-86923-xstwvw` failed the focus assertion. The mounted red cases also failed in `20261228T112021616Z-95331-gl8zto`.
+
+The attachment component now remembers whether Download owned focus on activation and moves it to the newly rendered Cancel only if focus has not moved elsewhere. On cancel, success or failure it returns focus to Download only if Cancel still owns focus; focus deliberately moved to another control is preserved. Source, filename, interactivity change and unmount clear focus intentions and retain the existing request abort and stale-result fences. This does not change the guest, release harness or attachment bytes.
+
+The full mounted canvas suite passed 184/184 in `20261228T112055653Z-2113-dkhk3k`; the final four focus ownership cases with neutral `📥️download-focus.json`, AJV and `dom-accessibility-api` passed in `20261228T112200702Z-15311-dvgp4j`. They exercise success/failure both with owned and manually moved focus. The existing suite also covers source retirement and late fetch/byte responses.
+
+The controlled source-backed Chromium run `20261228T112137518Z-10862-hyx6zt` confirmed keyboard focus moves to Cancel, Cancel aborts and returns focus, stale delivery does not download, exact retry bytes `00 01 02 ff` are delivered, success and failure return owned focus, and focus explicitly moved to another button remains there. No page errors occurred. The controlled fetch and component fixture are not proof for real network transfer, a guest, physical device, other browser engines or release qualification. Reproduce using `SEMIO_LANGUAGE=en repo tools exec --light node -- <ticket>/🧪️download-focus-browser.mjs`.

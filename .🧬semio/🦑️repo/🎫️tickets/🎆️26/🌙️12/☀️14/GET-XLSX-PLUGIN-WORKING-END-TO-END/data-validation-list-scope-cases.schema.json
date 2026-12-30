@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases",
+    "lifecycle"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "target",
+          "draft",
+          "rules",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "draft": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "text",
+                  "blank",
+                  "number"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          },
+          "rules": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "scope",
+                "formula",
+                "show",
+                "style",
+                "allow",
+                "type",
+                "markup",
+                "formula2"
+              ],
+              "properties": {
+                "scope": {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                "formula": {
+                  "type": "string",
+                  "maxLength": 8192
+                },
+                "show": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "style": {
+                  "enum": [
+                    "stop",
+                    "warning"
+                  ]
+                },
+                "allow": {
+                  "type": "boolean"
+                },
+                "type": {
+                  "const": "list"
+                },
+                "markup": {
+                  "type": "boolean"
+                },
+                "formula2": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "maxLength": 8192
+                }
+              }
+            }
+          },
+          "expected": {
+            "enum": [
+              "accept",
+              "reject",
+              "no-alert",
+              "warning",
+              "indeterminate",
+              "not-applicable"
+            ]
+          },
+          "invalidScope": {
+            "type": "boolean"
+          },
+          "invalidMarkup": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "events",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "unfunded",
+                "step",
+                "stale",
+                "unfunded-stale",
+                "cancel",
+                "foreign"
+              ]
+            }
+          },
+          "expected": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "pending",
+                "progress",
+                "complete:accept",
+                "cancelled",
+                "stale"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

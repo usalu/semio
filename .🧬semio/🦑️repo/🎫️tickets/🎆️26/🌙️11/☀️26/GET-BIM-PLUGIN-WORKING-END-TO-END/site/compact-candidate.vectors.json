@@ -1,0 +1,24 @@
+{
+  "files": [
+    {
+      "path": "mesh/🧊️sample.glb",
+      "text": "sample bytes",
+      "sha256": "8e13f6c598de092f99affe5c64d3aca48f4b4e0bea6e396bc257c40482674e3a"
+    },
+    {
+      "path": "assets/é.txt",
+      "text": "",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "invalid": [
+    "../x",
+    "/a",
+    "a//b",
+    "a/../b",
+    "a\\b",
+    "a/CON.txt",
+    "a/x.",
+    "a/é.txt"
+  ]
+}

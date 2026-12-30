@@ -45,7 +45,7 @@ export type World3dPickGranularity = "shape" | "face" | "edge" | "vertex";
 export type World3dPickTargets = { readonly mesh: boolean; readonly face: boolean; readonly edge: boolean; readonly vertex: boolean };
 
 /** 📑️ A section plane through `origin`; geometry on the side `normal` points to is removed. */
-export type World3dSection = { readonly origin: World3dVec3; readonly normal: World3dVec3; readonly cap?: { readonly tone: World3dTone } };
+export type World3dSection = { readonly origin: World3dVec3; readonly normal: World3dVec3; readonly cap?: { readonly tone: World3dTone; readonly color?: string } };
 
 export type World3dSubElementStyle = { readonly hover?: World3dTone; readonly selected?: World3dTone; readonly widthPx?: number };
 export type World3dHighlight = { readonly face?: World3dSubElementStyle; readonly edge?: World3dSubElementStyle; readonly vertex?: World3dSubElementStyle };
@@ -196,9 +196,10 @@ function section(value: unknown): World3dSection | null {
   const normal = entries ? vec(entries.normal, 3) : null;
   if (!entries || !origin || !normal || !nonZero(normal)) return null;
   if (entries.cap === undefined) return { origin, normal };
-  const cap = record(entries.cap, ["tone"]);
-  const color = cap ? tone(cap.tone, "neutral") : null;
-  return color ? { origin, normal, cap: { tone: color } } : null;
+  const cap = record(entries.cap, ["tone", "color"]);
+  const capTone = cap ? tone(cap.tone, "neutral") : null;
+  const paint = cap ? authored(cap.color) : null;
+  return capTone && paint ? { origin, normal, cap: { tone: capTone, ...paint } } : null;
 }
 
 function subElementStyle(value: unknown): World3dSubElementStyle | null {

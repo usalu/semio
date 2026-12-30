@@ -4,7 +4,7 @@ use semio_s_artifact_fem_2d_editor_model_window::editor::fem2d::modes::edit::win
 use semio_s_artifact_fem_2d_editor_results_window::editor::fem2d::modes::edit::windows::results as results_window;
 use semio_framework_value::DslValue;
 use semio_plugin::artifact_app_laws::{
-    FixtureUiArena, OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action,
+    FixtureUiArena, OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action, dispatch_fixture_app_command,
     dispatch_original_fixture_command, fixture_identity, fixture_mounted_policy, load_document, meta,
     new_app_with_registry_boxed, render_registered_fixture_app, settle_history_verb, try_settle_history_verb,
     settle_registered_typed_operation,
@@ -90,7 +90,7 @@ pub fn fem2d_empty_app() -> Fem2dApp {
     let mut action = meta("local");
     action.view_state = Some(view(model_window::WINDOW_KIND_ID).into());
     let args = DslValue::object([("exampleId".to_owned(), DslValue::String("empty".into()))]);
-    let invoked = ::semio_framework_async::poll::resolve_ready(dispatch_fixture_action(
+    let invoked = ::semio_framework_async::poll::resolve_ready(dispatch_fixture_app_command(
         &mut app.0, "setActiveExample", Some(args), &action, &mut fixture_identity(), app.1.cx(), fixture_mounted_policy().maintenance,
     )).expect("dispatch the empty example");
     ::semio_framework_async::poll::resolve_ready(finish_dispatch(&mut app, invoked));

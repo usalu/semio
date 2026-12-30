@@ -1,0 +1,10 @@
+import {existsSync} from "node:fs";
+import {resolve,dirname,join,relative,isAbsolute} from "node:path";
+import {fileURLToPath,pathToFileURL} from "node:url";
+const workspace=process.cwd(),ticket=import.meta.dir,stages=[join(ticket,"🗑️generated/mc/tree"),join(ticket,"🗑️generated/lv/tree")];
+Bun.plugin({name:"mc-combined",setup(builder){builder.onResolve({filter:/^(?:file:|[./])/u},args=>{const requested=args.path.startsWith("file:")?fileURLToPath(args.path):resolve(dirname(args.importer),args.path);let rel=relative(workspace,requested);for(const stage of stages){const candidate=relative(stage,requested);if(candidate&&candidate!==".."&&!candidate.startsWith("../")&&!isAbsolute(candidate)){rel=candidate;break;}}if(!rel||rel===".."||rel.startsWith("../")||isAbsolute(rel))return;for(const stage of stages){const candidate=join(stage,rel);if(existsSync(candidate))return {path:candidate};}const live=join(workspace,rel);if(existsSync(live))return {path:live};});}});
+await import(pathToFileURL(join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️browser/🧪️tests/🟦️.test.ts")).href);
+await import(pathToFileURL(join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️browser/🧪️tests/cancel.test.ts")).href);
+await import(pathToFileURL(join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️site/📦️publication/🧪️tests/🟦️.request.test.ts")).href);
+await import(pathToFileURL(join(workspace,"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️site/📦️publication/🧪️tests/🟦️.test.ts")).href);
+await import(pathToFileURL(join(workspace,"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🧪️tests/local-site.test.ts")).href);

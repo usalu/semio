@@ -1,0 +1,1 @@
+export default {"test":{"include":["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🧪️tests/🟦️.test.tsx"],"environment":"jsdom","pool":"forks","maxWorkers":1}};

@@ -32,7 +32,7 @@
     "newDeflectionLimit": {
       "type": "number",
       "maximum": 100000,
-      "minimum": 0,
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",

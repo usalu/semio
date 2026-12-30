@@ -3,6 +3,8 @@
 
 extern crate semio_os_kernel as store;
 
+#[path = "🖼️uv-settings/🦀️.rs"]
+pub mod uv_settings;
 #[path = "🎥️framing/🦀️.rs"]
 pub mod framing;
 #[path = "🧭️gumball/🦀️.rs"]
@@ -72,7 +74,7 @@ pub fn ui_value_map(values: impl IntoIterator<Item = (&'static str, semio_plugin
 //#region 🔖️SharedMeasures
 
 /// 🧮️ Shared leaf builder for one utility-param slider — used by the `🧲️snap` option and by
-/// `paint_utility_params_group` below.
+/// `paint_tool_params_group` below.
 #[allow(clippy::too_many_arguments, reason = "one WindowMeasure::Slider literal per call site; a params struct would only move the same 8 fields around for this single builder")]
 pub fn utility_param_slider(id: &str, label: LabelText, key: &str, params: &serde_json::Value, default: f64, min: f64, max: f64, step: f64) -> WindowMeasure {
     WindowMeasure::Slider {
@@ -90,7 +92,7 @@ pub fn utility_param_slider(id: &str, label: LabelText, key: &str, params: &serd
     }
 }
 /// 🖌️ Live options for a stamping paint tool.
-pub fn paint_utility_params_group(utility: &str, params: &serde_json::Value, labels: &LowpolyLabels) -> WindowMeasure {
+pub fn paint_tool_params_group(utility: &str, params: &serde_json::Value, labels: &LowpolyLabels) -> WindowMeasure {
     let slider = |suffix: &str, label: LabelText, key: &str, default: f64, min: f64, max: f64, step: f64| WindowMeasure::Slider {
         id: format!("lowpoly-measure-{utility}-{suffix}"),
         label: Some(label.into()),

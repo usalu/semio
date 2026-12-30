@@ -1,0 +1,10 @@
+import { join } from 'node:path';
+import { mkdir,readFile,writeFile } from 'node:fs/promises';
+import { verifySiteSeal } from './static-site-seal.mjs';
+import { servePagesStatic } from './serve-pages-static.ts';
+const gen=join(import.meta.dir,'🗑️generated'), site=join(gen,'out3'), output=join(gen,'acro-r5-revised');
+const seal=JSON.parse(await readFile(join(gen,'rel5-site-seal.json'),'utf8'));
+const before=await verifySiteSeal(site,seal.captureSha256,seal);
+await mkdir(output,{recursive:false});await writeFile(join(output,'seal-before.json'),JSON.stringify(before,null,2));
+const server=await servePagesStatic(site);console.log('Verified out3; serving '+server.url.href);
+let code=1;try {const child=Bun.spawn(['repo','capacity','run','--memory=1400','--','repo','tools','exec','--light','bun','--',join(import.meta.dir,'acro-widget-journey.ts'),'en'],{env:{...process.env,PDF_PANE_URL:server.url.href,PDF_JOURNEY_OUT:'acro-r5-revised/browser',PDF_JOURNEY_FIXTURES:join(output,'fixtures'),PDF_ACCEPTANCE_PYTHON:join(gen,'oracle-venv/bin/python')},stdout:'inherit',stderr:'inherit'});code=await child.exited;}finally{server.stop(true);const after=await verifySiteSeal(site,seal.captureSha256,seal);await writeFile(join(output,'seal-after.json'),JSON.stringify(after,null,2));console.log('Verified post-run '+after.sha256)}process.exitCode=code;

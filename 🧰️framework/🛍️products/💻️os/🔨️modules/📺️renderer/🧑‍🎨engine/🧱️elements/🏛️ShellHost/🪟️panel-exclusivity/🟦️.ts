@@ -34,9 +34,11 @@ export function measureOpenPanelWidthsV1(root: HTMLElement): Partial<Record<Anch
 type PanelsState = Readonly<Record<Anchor, { readonly visible: boolean; readonly size: number }>>;
 
 /** ⚡️ Wraps the shell dispatch so a `SET_PANEL_VISIBLE` that opens a panel first emits the closes of the overlapping sibling panels, and tracks the open order Escape reads. While `selectionPending` answers true Escape belongs to `clearSelection` (a docked panel is not a dismissable layer, so it never takes the key from a selection). */
-export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, panels: PanelsState, root: () => HTMLElement | null, selectionPending: () => boolean = () => false): Dispatch<ShellAction> {
+export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, panels: PanelsState, root: () => HTMLElement | null, selectionPending: () => boolean = () => false, readPanels?: () => PanelsState): Dispatch<ShellAction> {
   const selectionPendingRef = useRef(selectionPending);
   selectionPendingRef.current = selectionPending;
+  const panelsSourceRef = useRef(readPanels);
+  panelsSourceRef.current = readPanels;
   const panelsRef = useRef(panels);
   panelsRef.current = panels;
   const rootRef = useRef(root);
@@ -47,7 +49,7 @@ export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, pan
   dispatchRef.current = dispatch;
   const exclusiveDispatch = useCallback((action: ShellAction) => {
     if (action.type !== "SET_PANEL_VISIBLE") return dispatchRef.current(action);
-    const current = panelsRef.current;
+    const current = panelsSourceRef.current?.() ?? panelsRef.current;
     const shell = rootRef.current();
     const measured = shell ? measureOpenPanelWidthsV1(shell) : {};
     Object.assign(lastWidthRef.current, measured);
@@ -109,7 +111,7 @@ export function useExclusivePanelDispatchV1(dispatch: Dispatch<ShellAction>, pan
     });
     const releasePanels = registerEscapeSurfaceV1(ESCAPE_RANK_PANEL_V1, (event) => {
       if (!reached(event)) return false;
-      const target = appPanelEscapeTargetV1(openOrderRef.current, (anchor) => panelsRef.current[anchor].visible);
+      const target = appPanelEscapeTargetV1(openOrderRef.current, (anchor) => (panelsSourceRef.current?.() ?? panelsRef.current)[anchor].visible);
       if (target === null) return false;
       exclusiveDispatch({ type: "SET_PANEL_VISIBLE", anchor: target, value: false });
       return true;

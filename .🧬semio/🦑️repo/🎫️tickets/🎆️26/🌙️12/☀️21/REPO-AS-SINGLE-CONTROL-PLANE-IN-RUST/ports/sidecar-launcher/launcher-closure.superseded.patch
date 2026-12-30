@@ -1,0 +1,467 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
+@@ -7,7 +7,7 @@
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {applyServicePriorityV1,servicePriorityTextV1} from "./🪜️priority/🟦️.ts";
+ import type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
+-import {sidecarHandsOverV1,sidecarRetiresAfterHandoverV1} from "./🧰️shared/🟦️.ts";
++import {sidecarHandsOverV1,sidecarRetiresAfterHandoverV1} from "./🔁️handover/🟦️.ts";
+ import {startSidecarDeadlineV1} from "./🪓️deadline/🟦️.ts";
+ import {ownProcessIdentityV1,signalRecordedProcessV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import {createSidecarCodeRecorderV1} from "./📇️code-record/🟦️.ts";
+@@ -23,7 +23,7 @@
+ import {clearSidecarCatchUpV1,publishSidecarCatchUpV1,readSidecarAttestationV1,sidecarCatchUpV1} from "./🛌️catch-up/🟦️.ts";
+ import {SIDECAR_CRASH_POLICY_V1,clearSidecarCrashV1,publishSidecarCrashesV1,readSidecarCrashV1,sidecarCrashLoopV1,sidecarCrashNextV1,sidecarCrashWaitV1,takeSidecarRefusalV1,writeSidecarCrashV1,writeSidecarRefusalV1} from "./🪜️crashes/🟦️.ts";
+ 
+-export {remoteExecutionPortsV1,remoteExecutionWorkerApiV1,sidecarHandsOverV1,sidecarRetiresAfterHandoverV1,settleSidecarSuccessorV1} from "./🧰️shared/🟦️.ts";
++export {sidecarHandsOverV1,sidecarRetiresAfterHandoverV1,settleSidecarSuccessorV1} from "./🔁️handover/🟦️.ts";
+ export type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "./🧰️shared/🟦️.ts";
+ 
+ /** 🔬️ The modules a role must import for its sealed snapshot or live tree to count as loadable: the role itself and, for the agent, every role it supervises as a child process (readiness, graph, pool, spool), so a snapshot that carries the agent but not its children is not a place to stand. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/👷️agent/🟦️.ts
+@@ -22,7 +22,8 @@
+ import {remoteExecutionWorkerWhyV1} from "../../🌡️load/🔎️why/🟦️.ts";
+ import {checkRemoteExecutionAgentReadinessV1} from "../../🛰️agent/🩺️readiness/🟦️.ts";
+ import {readRemoteExecutionPolicyV1,type RemoteExecutionSandboxV1} from "../../🟦️.ts";
+-import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remoteExecutionWorkerApiV1,settleSidecarSuccessorV1} from "../🧰️shared/🟦️.ts";
++import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,remoteExecutionWorkerApiV1} from "../🧰️shared/🟦️.ts";
++import {settleSidecarSuccessorV1} from "../🔁️handover/🟦️.ts";
+ import {resolveRemoteExecutionEndpointV1} from "../../🧭️endpoint/🟦️.ts";
+ import {readySidecarSilenceV1,readySilenceChildWatchV1,readySilencePolicyV1,readySilenceStatusFileV1} from "../🚦️ready/💔️silence/🟦️.ts";
+ import {endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1} from "../🚦️ready/💓️beat/🟦️.ts";
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🔁️handover/🟦️.ts
+@@ -0,0 +1,10 @@
++import type {RemoteExecutionSidecarRoleV1} from "../🧰️shared/🟦️.ts";
++
++/** 🤝️ Whether a role that must restart asks its launcher for a successor that serves before it leaves: the cache and the scheduler (same port) and the agent (its successor registers as a second worker and the old one drains) do (the scheduler's successor restores the journal of operations, workers re-attach to it with the tasks they keep running, and the old process drains behind it), over the launcher's channel, unless it is itself a successor that has not listened yet. */
++export const sidecarHandsOverV1=(role:RemoteExecutionSidecarRoleV1,channel:boolean,environment:Readonly<Record<string,string|undefined>>):boolean=>(role==="cache"||role==="scheduler"||role==="agent")&&channel&&environment.SEMIO_SIDECAR_SUCCESSOR!=="1";
++
++/** 🚰️ Whether the old process of a hand-over is asked to retire (`retire` over the launcher's channel: it stops taking new work, finishes the actions in flight and leaves) instead of being ended at once: the agent, whose worker keeps running actions that a termination would send back to the queue, while the successor already serves beside it. */
++export const sidecarRetiresAfterHandoverV1=(role:RemoteExecutionSidecarRoleV1):boolean=>role==="agent";
++
++/** 🤝️ Marks a successor as promoted once it listens: it is the serving generation from then on and hands over to its own successor at the next restart (a flag that outlived the promotion made every second restart a gap of seconds in which the port had no listener). */
++export const settleSidecarSuccessorV1=(environment:Record<string,string|undefined>):void=>{delete environment.SEMIO_SIDECAR_SUCCESSOR;};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗄️cache/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗄️cache/🟦️.ts
+@@ -22,7 +22,8 @@
+ import {ensureProductsImageAttachedV1} from "./🧷️products-image/🟦️.ts";
+ import {sidecarRestartPolicyForV1,sidecarRestartTextV1} from "../🟦️.ts";
+ import {cacheStatusMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
+-import {createActivityWakeV1,sidecarHandsOverV1,settleSidecarSuccessorV1,createLoopLagWatchV1,createStallProfilerV1,type RemoteExecutionSidecarContextV1,sleep} from "../🧰️shared/🟦️.ts";
++import {createActivityWakeV1,createLoopLagWatchV1,createStallProfilerV1,type RemoteExecutionSidecarContextV1,sleep} from "../🧰️shared/🟦️.ts";
++import {sidecarHandsOverV1,settleSidecarSuccessorV1} from "../🔁️handover/🟦️.ts";
+ import {readdirSync,renameSync,writeFileSync} from "node:fs";
+ import {sidecarFileEventGateV1,sidecarWriteEventsV1} from "../📉️file-events/🟦️.ts";
+ import {sidecarProgressSignalV1,type SidecarProgressStateV1} from "../🩺️listener-watch/🟦️.ts";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗓️scheduler/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗓️scheduler/🟦️.ts
+@@ -13,7 +13,8 @@
+ import {readSchedulerJournalV1,readSchedulerJournalWriterV1,schedulerHandoffPathV1,schedulerJournalSupersededV1,takeSchedulerHandoffV1,writeSchedulerHandoffV1,writeSchedulerJournalV1} from "../../🗓️scheduler/📓️journal/🟦️.ts";
+ import {openCounterLedgerV1} from "../../../📈️counter-ledger/🟦️.ts";
+ import {schedulerMetricsSourcesV1,startFleetScopeMetricsV1} from "../📈️metrics/🟦️.ts";
+-import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1,settleSidecarSuccessorV1} from "../🧰️shared/🟦️.ts";
++import {type RemoteExecutionSidecarContextV1,sleep,remoteExecutionPortsV1} from "../🧰️shared/🟦️.ts";
++import {settleSidecarSuccessorV1} from "../🔁️handover/🟦️.ts";
+ import {sidecarRestartPolicyV1} from "../🟦️.ts";
+ import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🟦️.ts
+@@ -18,7 +18,7 @@
+ import {connectGrpcV1,GRPC_CODES_V1} from "../../📡️wire/🚪️grpc/🟦️.ts";
+ import {eventuallyV1,NAMESPACE_V1,writeHostViewV1} from "../../🧪️tests/🧰️cluster/🟦️.ts";
+ import {stretchedBudgetMillisecondsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+-import {remoteExecutionPortsV1,remoteExecutionWorkerApiV1} from "../🟦️.ts";
++import {remoteExecutionPortsV1,remoteExecutionWorkerApiV1} from "../🧰️shared/🟦️.ts";
+ 
+ import topology from "../../../../../🤝️shared-worktree/🗺️topology/🔣️.json" with {type:"json"};
+ process.env.SEMIO_FLEET_DISCOVERY="off";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🤝️handover/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🤝️handover/🟦️.ts
+@@ -60,7 +60,7 @@
+ },60000);
+ 
+ test("a successor hands over again once it listens: the flag that marks it a successor ends with its promotion, only the cache, the scheduler and the agent hand over, and only over a launcher channel",async()=>{
+- const {sidecarHandsOverV1,settleSidecarSuccessorV1}=await import("../../🧰️shared/🟦️.ts"),environment:Record<string,string|undefined>={SEMIO_SIDECAR_SUCCESSOR:"1"};
++ const {sidecarHandsOverV1,settleSidecarSuccessorV1}=await import("../../🔁️handover/🟦️.ts"),environment:Record<string,string|undefined>={SEMIO_SIDECAR_SUCCESSOR:"1"};
+  expect(sidecarHandsOverV1("cache",true,environment)).toBe(false);
+  settleSidecarSuccessorV1(environment);expect(environment.SEMIO_SIDECAR_SUCCESSOR).toBeUndefined();
+  expect(sidecarHandsOverV1("cache",true,environment)).toBe(true);expect(sidecarHandsOverV1("cache",false,environment)).toBe(false);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🪂️launcher-closure/🔣️.json
+@@ -0,0 +1,300 @@
++{
++  "launcher": "🟦️.ts",
++  "launcherFunction": "runRemoteExecutionSidecarLauncherV1",
++  "fallbackFactory": "createReadyFallbackV1",
++  "earlyImports": [
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts"
++  ],
++  "neverStatic": [
++    "../🟦️.ts",
++    "../../🏃️execution/🧬️schema/🌐️remote-execution.json",
++    "👷️agent/🟦️.ts",
++    "🗄️cache/🟦️.ts",
++    "🕸️graph/🟦️.ts",
++    "🏊️pool/🟦️.ts",
++    "📮️spool/🟦️.ts",
++    "🏥️health/🟦️.ts",
++    "🗓️scheduler/🟦️.ts",
++    "🚦️ready/🟦️.ts"
++  ],
++  "modules": [
++    "🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts",
++    "🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts",
++    "🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts",
++    "🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts",
++    "🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🧲️native/📚️libc/🟦️.ts",
++    "🧰️framework/📦️packages/🟦️typescript/⚙️runtime/🧲️native/🟦️.ts",
++    "🧰️framework/🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts",
++    "🧰️framework/🔨️modules/⏳️async/🔔️event-wait/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🏷️identity/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🗃️sqlite/🔒️writer/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🗃️sqlite/🔒️writer/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/⚙️runtime/🗃️sqlite/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🗣️language/🔣️.json",
++    "🧰️framework/🔨️modules/⚙️runtime/🗣️language/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🗣️messages/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🚀️process/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🧬️schema/🗣️messages.json",
++    "🧰️framework/🔨️modules/⚙️runtime/🧭️selection/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🧲️native/📚️libc/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🧲️native/📚️libc/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/⚙️runtime/🧲️native/🟦️.ts",
++    "🧰️framework/🔨️modules/⚙️runtime/🪶️portable/📄️toml/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/⏱️budget/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/⏱️budget/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs",
++    "🧰️framework/🔨️modules/🏃️process/🆓️free-space/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️auxiliary/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️auxiliary/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/📡️channel/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/📥️input/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/📥️input/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🩺️settlement/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📪️outcome/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📪️outcome/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🔐️consent-stall/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🔐️consent-stall/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🧬️schema/📣️heartbeat.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🧬️schema/📤️stdout.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🧬️schema/📬️output.json",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⛓️hold-and-wait/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🌦️forecast/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🍏️native-footprint/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🍏️native-footprint/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/⏱️schedule/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/👻️orphan/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️rows/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔁️current-decision/🏛️sealed/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔁️current-decision/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🧬️schema/ledger.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💿️disk-probe/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💿️disk-probe/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/👁️observation/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🐧️linux/🎛️controllers/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🕰️freshness/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🌊️pressure/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📖️process/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛤️lanes/🚪️admission/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛤️lanes/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛤️lanes/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧲️inheritance/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧶️reshape/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧺️unmanaged/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪂️horizon/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪂️horizon/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪜️phases/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪞️profile/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪟️native-memory/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🪟️native-memory/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧵️tee/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📤️output/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🏗️build/🧰️toolchains/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📖️texts/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🛠️post-link/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/📋️contract/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🪟️host/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🎟️admission/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/⏳️wait/🧬️schema/📜️policy.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/♻️retirement/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/♻️retirement/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/♻️retirement/🧭️continuation/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/♻️retirement/🧭️continuation/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/⚖️fairness/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🎛️control/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/⏱️eta/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/⚖️priority/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📈️standing/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📦️bounded/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/📦️metadata/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🔎️holders/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🔎️holders/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🦥️routing/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧬️schema/📜️ticket.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🔣️policy.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧹️cleanup/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🪟️windows/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔒️leases/🪟️windows/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔖️identity/⚓️boot-anchor/🟨️.mjs",
++    "🧰️framework/🔨️modules/🏃️process/🔖️identity/🐧️linux/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🔖️identity/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🛑️interruption/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/📐️layout/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛡️guard/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/📏️file-budgets/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🚦️protocol/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🚦️protocol/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🚧️operands/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🚧️operands/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧯️ceiling/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧯️ceiling/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/👶️child/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/👷️parent/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🐧️linux/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🔬️wait-state/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🧬️schema/child-output.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/📥️issuance/🧬️schema/📥️request.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/📥️json/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/🌀️turn.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📥️json.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/🧹️cleanup.json",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🪠️linked-signal/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🌿️environment/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🌿️git/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/📌️pin/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/📖️registry/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🔌️funnel/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🔎️resolve/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🛠️native-compiler/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🛠️native-compiler/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🧰️tools/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️reaper/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️reaper/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️session/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🪜️priority/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🪜️priority/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🗄️store/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts",
++    "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🪪️identity/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🔌️probe/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🗝️shared-verdict/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🔌️store-gate/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/📄️publication/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📋️record/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🌊️races/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🌊️races.json",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🧬️schema/🔣️.json",
++    "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🟦️.ts",
++    "🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts",
++    "🧰️framework/🔨️modules/🧬️schema/✅️validator/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️schema/🧬️generation.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📏️fd-budget/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📇️code-record/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🔁️handover/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/📖️watch-status/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/💓️beat/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/💔️silence/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🪂️sealed-fallback/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🛌️catch-up/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🤝️ready-drain/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🤝️ready-drain/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧮️closure/🌳️runtime/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🩺️listener-watch/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🩺️listener-watch/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪓️deadline/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️crashes/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️priority/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️priority/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/📣️say/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📥️install/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔏️file-mode/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🔤️fold/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/⏳️yielding/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧱️attestation-support/🟦️.ts"
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🪂️launcher-closure/🟦️.test.ts
+@@ -0,0 +1,55 @@
++import {expect,test} from "bun:test";
++import {existsSync,readFileSync} from "node:fs";
++import {dirname,join,relative,resolve,sep} from "node:path";
++import ts from "typescript";
++import fixture from "./🔣️.json";
++
++const root=resolve(import.meta.dir,"../".repeat(10)),sidecar=resolve(import.meta.dir,"../.."),scanner=new Bun.Transpiler({loader:"ts"});
++const sourceOf=(file:string):ts.SourceFile=>ts.createSourceFile(file,readFileSync(file,"utf8"),ts.ScriptTarget.Latest,true);
++const scanned=(file:string):string[]=>scanner.scanImports(readFileSync(file,"utf8")).filter(found=>found.kind==="import-statement").map(found=>found.path);
++const parsed=(file:string):string[]=>sourceOf(file).statements.flatMap(statement=>{
++ const typed=ts.isImportDeclaration(statement)?statement.importClause?.isTypeOnly===true:ts.isExportDeclaration(statement)?statement.isTypeOnly:true;
++ const named=(statement as ts.ImportDeclaration|ts.ExportDeclaration).moduleSpecifier;
++ return typed||named===undefined?[]:[(named as ts.StringLiteral).text];
++});
++const closure=(roots:readonly string[],imports:(file:string)=>string[]):string[]=>{
++ const seen=new Set(roots.map(path=>join(root,path)));
++ for(const file of seen)if(file.endsWith(".ts")||file.endsWith(".mjs"))for(const path of imports(file)){
++  const next=resolve(dirname(file),path);
++  if(path.startsWith(".")&&existsSync(next))seen.add(next);
++ }
++ return [...seen].map(file=>relative(root,file).split(sep).join("/")).sort();
++};
++const earlyImports=():string[]=>{
++ const source=sourceOf(join(sidecar,fixture.launcher)),launcher=source.statements.find((statement):statement is ts.FunctionDeclaration=>ts.isFunctionDeclaration(statement)&&statement.name?.text===fixture.launcherFunction)!;
++ const found:string[]=[];let fallback=Infinity;
++ const visit=(node:ts.Node):void=>{
++  if(ts.isCallExpression(node)&&node.expression.getText(source)===fixture.fallbackFactory)fallback=node.getStart(source);
++  if(ts.isCallExpression(node)&&node.expression.kind===ts.SyntaxKind.ImportKeyword&&node.getStart(source)<fallback)found.push((node.arguments[0] as ts.StringLiteral).text);
++  ts.forEachChild(node,visit);
++ };
++ visit(launcher);
++ expect(fallback).toBeLessThan(Infinity);
++ return found.map(path=>relative(root,resolve(sidecar,path)).split(sep).join("/"));
++};
++const roots=():string[]=>[relative(root,join(sidecar,fixture.launcher)).split(sep).join("/"),...fixture.earlyImports];
++
++test("the launcher imports nothing else on the way to its fallback",()=>{
++ expect(earlyImports()).toEqual(fixture.earlyImports);
++});
++
++/** 🪂️ The launcher holds the fallback to a sealed snapshot: every module it loads before that must be declared, so a new one fails here and not at night. */
++test("what the launcher loads before its fallback is the declared list",()=>{
++ const found=closure(roots(),parsed),declared=new Set(fixture.modules),present=new Set(found);
++ expect({undeclared:found.filter(path=>!declared.has(path)),gone:fixture.modules.filter(path=>!present.has(path))}).toEqual({undeclared:[],gone:[]});
++});
++
++test("Bun's scanner sees nothing beyond the declared list",()=>{
++ const declared=new Set(fixture.modules);
++ expect(closure(roots(),scanned).filter(path=>!declared.has(path))).toEqual([]);
++});
++
++test("no role module and no role contract is on the list",()=>{
++ const listed=new Set(fixture.modules);
++ expect(fixture.neverStatic.filter(path=>listed.has(relative(root,join(sidecar,path)).split(sep).join("/")))).toEqual([]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧰️shared/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧰️shared/🟦️.ts
+@@ -77,12 +77,3 @@
+  const url=new URL(endpoint.replace(/^grpc(s?):/u,"http$1:"));
+  return `${url.protocol}//${url.hostname.includes(":")&&!url.hostname.startsWith("[")?`[${url.hostname}]`:url.hostname}:${workerPort}`;
+ }
+-
+-/** 🤝️ Whether a role that must restart asks its launcher for a successor that serves before it leaves: the cache and the scheduler (same port) and the agent (its successor registers as a second worker and the old one drains) do (the scheduler's successor restores the journal of operations, workers re-attach to it with the tasks they keep running, and the old process drains behind it), over the launcher's channel, unless it is itself a successor that has not listened yet. */
+-export const sidecarHandsOverV1=(role:RemoteExecutionSidecarRoleV1,channel:boolean,environment:Readonly<Record<string,string|undefined>>):boolean=>(role==="cache"||role==="scheduler"||role==="agent")&&channel&&environment.SEMIO_SIDECAR_SUCCESSOR!=="1";
+-
+-/** 🚰️ Whether the old process of a hand-over is asked to retire (`retire` over the launcher's channel: it stops taking new work, finishes the actions in flight and leaves) instead of being ended at once: the agent, whose worker keeps running actions that a termination would send back to the queue, while the successor already serves beside it. */
+-export const sidecarRetiresAfterHandoverV1=(role:RemoteExecutionSidecarRoleV1):boolean=>role==="agent";
+-
+-/** 🤝️ Marks a successor as promoted once it listens: it is the serving generation from then on and hands over to its own successor at the next restart (a flag that outlived the promotion made every second restart a gap of seconds in which the port had no listener). */
+-export const settleSidecarSuccessorV1=(environment:Record<string,string|undefined>):void=>{delete environment.SEMIO_SIDECAR_SUCCESSOR;};

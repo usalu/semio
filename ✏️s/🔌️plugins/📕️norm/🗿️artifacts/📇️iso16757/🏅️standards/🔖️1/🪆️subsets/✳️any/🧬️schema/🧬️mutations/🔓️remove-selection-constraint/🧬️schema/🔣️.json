@@ -1,11 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/remove-selection-constraint/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/remove-selection-constraint/schema.json",
   "title": "RemoveSelectionConstraint",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "index"
+    "index",
+    "expectedId"
   ],
   "properties": {
     "index": {
@@ -26,6 +27,24 @@
         "precision": 0,
         "group": "target",
         "order": 10
+      }
+    },
+    "expectedId": {
+      "type": "string",
+      "minLength": 1,
+      "x-semio-ui": {
+        "widget": "text",
+        "role": "value",
+        "label": {
+          "en": "Expected constraint ID",
+          "de": "Erwartete Bedingungs-ID"
+        },
+        "description": {
+          "en": "Identity of the constraint at the selected position.",
+          "de": "Identität der Bedingung an der ausgewählten Position."
+        },
+        "group": "target",
+        "order": 20
       }
     }
   }

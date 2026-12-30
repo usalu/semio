@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "unfunded bind",
+      "state": "vacant",
+      "event": "bind",
+      "funded": false,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "vacant",
+        "outcome": "waiting",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "paid bind",
+      "state": "vacant",
+      "event": "bind",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "bound",
+        "outcome": "progress",
+        "calls": 1
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "unfunded selection",
+      "state": "bound",
+      "event": "select",
+      "funded": false,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "bound",
+        "outcome": "waiting",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "missing publication issuer",
+      "state": "bound",
+      "event": "select",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": false,
+      "sameAction": true,
+      "expected": {
+        "state": "bound",
+        "outcome": "refused",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "wrong original source",
+      "state": "bound",
+      "event": "select",
+      "funded": true,
+      "sameSource": false,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "bound",
+        "outcome": "refused",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "paid selection",
+      "state": "bound",
+      "event": "select",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "selected",
+        "outcome": "progress",
+        "calls": 1
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "same source reborrow",
+      "state": "selected",
+      "event": "borrow",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "borrowed",
+        "outcome": "progress",
+        "calls": 1
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "foreign source reborrow",
+      "state": "selected",
+      "event": "borrow",
+      "funded": true,
+      "sameSource": false,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "selected",
+        "outcome": "refused",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "borrow not returned",
+      "state": "borrowed",
+      "event": "beginClose",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "borrowed",
+        "outcome": "refused",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "borrow return",
+      "state": "borrowed",
+      "event": "return",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "selected",
+        "outcome": "progress",
+        "calls": 1
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "close admission denied",
+      "state": "selected",
+      "event": "beginClose",
+      "funded": false,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "selected",
+        "outcome": "waiting",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "paid close admission",
+      "state": "selected",
+      "event": "beginClose",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "closing",
+        "outcome": "progress",
+        "calls": 1
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "genuine child pending",
+      "state": "closing",
+      "event": "suspend",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "pending",
+        "outcome": "pending",
+        "calls": 1
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "changed recovery source",
+      "state": "pending",
+      "event": "recover",
+      "funded": true,
+      "sameSource": false,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "pending",
+        "outcome": "refused",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "changed recovery issuer",
+      "state": "pending",
+      "event": "recover",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": false,
+      "sameAction": true,
+      "expected": {
+        "state": "pending",
+        "outcome": "refused",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "changed original loan",
+      "state": "pending",
+      "event": "recover",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "sameLoan": false,
+      "sameBody": true,
+      "expected": {
+        "state": "pending",
+        "outcome": "refused",
+        "calls": 0
+      }
+    },
+    {
+      "name": "changed recovery body",
+      "state": "pending",
+      "event": "recover",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "sameLoan": true,
+      "sameBody": false,
+      "expected": {
+        "state": "pending",
+        "outcome": "refused",
+        "calls": 0
+      }
+    },
+    {
+      "name": "foreign recovery action",
+      "state": "pending",
+      "event": "recover",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": false,
+      "expected": {
+        "state": "pending",
+        "outcome": "refused",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "insufficient recovery",
+      "state": "pending",
+      "event": "recover",
+      "funded": false,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "pending",
+        "outcome": "waiting",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "original recovery",
+      "state": "pending",
+      "event": "recover",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "closing",
+        "outcome": "progress",
+        "calls": 1
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "closure denied",
+      "state": "closing",
+      "event": "close",
+      "funded": false,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "closing",
+        "outcome": "waiting",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "paid terminal closure",
+      "state": "closing",
+      "event": "close",
+      "funded": true,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "closed",
+        "outcome": "complete",
+        "calls": 1
+      },
+      "sameLoan": true,
+      "sameBody": true
+    },
+    {
+      "name": "closed idempotent",
+      "state": "closed",
+      "event": "close",
+      "funded": false,
+      "sameSource": true,
+      "sameIssuer": true,
+      "sameAction": true,
+      "expected": {
+        "state": "closed",
+        "outcome": "complete",
+        "calls": 0
+      },
+      "sameLoan": true,
+      "sameBody": true
+    }
+  ]
+}

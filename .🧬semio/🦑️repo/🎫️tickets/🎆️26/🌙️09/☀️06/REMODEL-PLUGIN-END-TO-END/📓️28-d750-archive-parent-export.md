@@ -1,0 +1,5 @@
+# d750 archive parent export diagnosis
+
+The held `/Users/ueli/.l/3f08/c/d75090b2fec5` and live Rust facade `🔌️plugin/🗃️document/🦀️.rs:76` reexport `ArchiveParentAdmission` and `ArchiveParentReplacementIdentity` from `document_archive_load`, which declares neither. Both structs exist only in the undeclared `🗄️document-archive-load/📦️parent-admission.rs`. A full exact-name search of the held framework, s, and hub Rust sources found no consumer beyond that orphan and the facade. `semio-plugin-document-media` compiles the facade unconditionally; the source closure resolver checks declared file paths but does not typecheck reexports. The current mounted production path consumes the existing ActiveDocumentArchiveLoad and replacement initializer.
+
+The source-consistent fix is to remove those two stale reexport names; the root worker applied that live. The immutable held cut remains unchanged. As of the current draining log at 715 processed units, the only Rust error observed is the reported E0432. This audit is read-only and did not compile.

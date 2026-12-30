@@ -183,7 +183,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E90.10"
+     "en1990.e10.material."
     ]
    },
    "description": {
@@ -198,7 +198,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E90.11"
+     "en1990.e11.geometry."
     ]
    },
    "description": {
@@ -213,7 +213,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E90.12"
+     "en1990.e12.analysis."
     ]
    },
    "description": {
@@ -293,7 +293,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E90.17"
+     "en1990.6.11b.",
+     "en1990.resistance.assumed."
     ]
    },
    "description": {
@@ -308,7 +309,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E90.18"
+     "en1990.6.12b.",
+     "en1990.resistance.assumed."
     ]
    },
    "description": {
@@ -420,7 +422,8 @@
     "kind": "check",
     "checks": [
      "en1990.a2.traffic-groups",
-     "en1990.str."
+     "en1990.str.",
+     "en1990.a2.traffic-group."
     ]
    },
    "description": {
@@ -436,7 +439,9 @@
     "kind": "check",
     "checks": [
      "en1990.a2.transient.",
-     "en1990.a2.traffic-groups"
+     "en1990.a2.traffic-groups",
+     "en1990.a2.traffic-group-combination.",
+     "en1990.a2.traffic-group-governing."
     ]
    },
    "description": {
@@ -446,7 +451,7 @@
   },
   {
    "id": "E90.27",
-   "clause": "A2.4.3",
+   "clause": "A2.4.3-A2.4.4",
    "entity": "",
    "realisation": {
     "kind": "check",
@@ -454,7 +459,10 @@
      "en1990.a2.basis.",
      "en1990.a2.bridge.",
      "en1990.a2.rail-",
-     "en1990.a2.rail-resonance."
+     "en1990.a2.rail-resonance.",
+     "en1990.a2.acceleration.",
+     "en1990.a2.twist.",
+     "en1990.a2.deflection."
     ]
    },
    "description": {

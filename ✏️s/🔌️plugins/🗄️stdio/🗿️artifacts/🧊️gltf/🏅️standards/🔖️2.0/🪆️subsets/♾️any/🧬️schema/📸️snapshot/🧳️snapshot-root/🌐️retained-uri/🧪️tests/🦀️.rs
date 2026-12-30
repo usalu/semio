@@ -17,10 +17,13 @@ fn buffer(length: usize) -> GltfBuffer {
 
 #[test]
 fn paid_buffer_lens_borrows_validated_original_and_closes_before_source() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("uri-lens.json")).unwrap();
+    let cases = fixture["cases"].as_array().unwrap();
     let mut snapshot = GltfSnapshot::default();
-    snapshot.document.buffers = vec![buffer(3), buffer(4), buffer(1)];
-    snapshot.buffers = vec![vec![0, 255, 42], vec![8, 9]];
-    let pointer = snapshot.buffers[0].as_ptr();
+    snapshot.document.buffers = cases.iter().map(|case| buffer(case["declared"].as_u64().unwrap() as usize)).collect();
+    snapshot.document.buffers.push(buffer(1));
+    snapshot.buffers = cases.iter().map(|case| serde_json::from_value(case["bytes"].clone()).unwrap()).collect();
+    let pointers: Vec<_> = snapshot.buffers.iter().map(|bytes| bytes.as_ptr()).collect();
     let mut payer = Authorities::new();
     let mut observe = |_| true;
     let mut control = NativeDecodeControl::new(1 << 24, &mut observe);
@@ -37,7 +40,7 @@ fn paid_buffer_lens_borrows_validated_original_and_closes_before_source() {
     }
     assert!(admission.terminal_is_empty());
     let mut source = output.expect("paid snapshot source");
-    for invalid in [1, 2, 3] {
+    for invalid in [3, 4] {
         let answer = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| {
             BufferUriLens::admit(source.borrow(), invalid, effect)
         });
@@ -47,46 +50,129 @@ fn paid_buffer_lens_borrows_validated_original_and_closes_before_source() {
         BufferUriLens::admit(source.borrow(), 0, effect)
     }).unwrap();
     assert!(denied.is_none());
-    let (mut lens, born) = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| {
-        BufferUriLens::admit(source.borrow(), 0, effect)
-    }).unwrap().expect("paid buffer lens");
-    assert!(born.fits(grant(1 << 20)));
-    assert_eq!(lens.source_ptr().unwrap(), pointer);
-
-    let mut result = Vec::new();
-    for _ in 0..1024 {
-        if lens.is_complete() { break; }
-        let mut page = [0; 2];
-        let before = lens.position();
-        let (step, work) = payer.effect(&mut control, grant(64), WORK, |_, effect| {
-            let before = effect.performed_work();
-            let step = lens.advance(&mut page, effect).unwrap();
-            (step, effect.performed_work() - before)
-        });
-        assert_eq!(work, 2);
-        assert!(step.progress.fits(grant(64)));
-        assert_eq!(lens.position() - before, step.written);
-        result.extend_from_slice(&page[..step.written]);
+    for (index, case) in cases.iter().enumerate() {
+      for stop in [0, 5, 20, usize::MAX] {
+        let (mut lens, born) = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| {
+            BufferUriLens::admit(source.borrow(), index, effect)
+        }).unwrap().expect("paid buffer lens");
+        assert!(born.fits(grant(1 << 20)));
+        assert_eq!(lens.source_ptr().unwrap(), pointers[index]);
+        assert_eq!(lens.source_len(), case["bytes"].as_array().unwrap().len());
+        let mut denied_page = [99; 2];
+        let denied = payer.effect(&mut control, grant(0), WORK, |_, effect| lens.advance(&mut denied_page, effect)).unwrap();
+        assert_eq!(denied.written, 0);
+        assert_eq!(denied.progress, Default::default());
+        assert_eq!(denied_page, [99; 2]);
+        assert_eq!(lens.position(), 0);
+        assert_eq!(lens.source_ptr().unwrap(), pointers[index]);
+        let mut result = Vec::new();
+        for turn in 0..1024 {
+            if lens.is_complete() || turn == stop { break; }
+            let mut page = [0; 2];
+            let before = lens.position();
+            let (step, work) = payer.effect(&mut control, grant(64), WORK, |_, effect| {
+                let before = effect.performed_work();
+                let step = lens.advance(&mut page, effect).unwrap();
+                (step, effect.performed_work() - before)
+            });
+            assert_eq!(work, if before < "data:application/octet-stream;base64,".len() { 2 } else { 3 });
+            assert!(step.progress.fits(grant(64)));
+            assert_eq!(lens.position() - before, step.written);
+            result.extend_from_slice(&page[..step.written]);
+        }
+        let expected = case["uri"].as_str().unwrap().as_bytes();
+        assert_eq!(result, expected[..result.len()]);
+        if lens.is_complete() { assert_eq!(result, expected); }
+        else { assert_ne!(stop, usize::MAX); }
+        assert!(payer.effect(&mut control, grant(64), WORK, |_, effect| lens.finish_close(effect)).is_err());
+        for _ in 0..1024 {
+            if lens.alias_is_empty() { break; }
+            let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| lens.close_alias(effect));
+            let RetainedWorkPoll::Complete(turn) = turn else { panic!("alias close remained pending") };
+            assert!(turn.result.unwrap().progress().fits(grant(1 << 20)));
+        }
+        assert!(lens.alias_is_empty());
+        let closed = payer.effect(&mut control, grant(64), WORK, |_, effect| lens.finish_close(effect)).unwrap();
+        assert!(closed.fits(grant(64)));
+        assert!(lens.terminal_is_empty());
+        drop(lens);
+      }
     }
-    assert!(lens.is_complete());
-    assert_eq!(result, b"data:application/octet-stream;base64,AP8q");
     assert_eq!(input_uri::EmbeddedBufferUri::new(&[]).unwrap().position(), 0);
-
-    for _ in 0..1024 {
-        if lens.alias_is_empty() { break; }
-        let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| lens.close_alias(effect));
-        let RetainedWorkPoll::Complete(turn) = turn else { panic!("alias close remained pending") };
-        assert!(turn.result.unwrap().progress().fits(grant(1 << 20)));
-    }
-    assert!(lens.alias_is_empty());
-    let closed = payer.effect(&mut control, grant(64), WORK, |_, effect| lens.finish_close(effect)).unwrap();
-    assert!(closed.fits(grant(64)));
-    drop(lens);
     for _ in 0..100_000 {
         if source.terminal_is_empty() { break; }
         let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| source.close_step(effect.grant().maximum_copy_bytes, effect));
         let RetainedWorkPoll::Complete(turn) = turn else { panic!("source close remained pending") };
         assert!(turn.result.unwrap().progress().fits(grant(1 << 20)));
+    }
+    assert!(source.terminal_is_empty());
+}
+
+#[test]
+fn paid_buffer_lens_batches_original_bytes_and_closes_after_partial_output() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../../../../../🚪️io/🧵️json-source/🧪️tests/uri-throughput.json")).unwrap();
+    let pattern: Vec<u8> = serde_json::from_value(law["bytes"].clone()).unwrap();
+    let count = law["repeat"].as_u64().unwrap() as usize;
+    let bytes = pattern.repeat(count);
+    let expected = format!("data:application/octet-stream;base64,{}", law["encodedQuantum"].as_str().unwrap().repeat(count));
+    let prefix = "data:application/octet-stream;base64,".len();
+    let mut snapshot = GltfSnapshot::default();
+    snapshot.document.buffers = vec![buffer(bytes.len())];
+    snapshot.buffers = vec![bytes];
+    let pointer = snapshot.buffers[0].as_ptr();
+    let mut payer = Authorities::new();
+    let mut observe = |_| true;
+    let mut control = NativeDecodeControl::new(1 << 24, &mut observe);
+    let mut admission = RetainedCloneSource::<GltfSnapshot>::admission_owned(snapshot, ());
+    let mut output = None;
+    for _ in 0..64 {
+        let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| match admission.phase() {
+            "ready" => admission.take_output(&mut output, effect),
+            "projectionStart" => admission.project_owned(effect),
+            _ => admission.advance(effect),
+        });
+        turn.result.unwrap();
+        if admission.terminal_is_empty() { break; }
+    }
+    assert!(admission.terminal_is_empty());
+    let mut source = output.unwrap();
+    for stop in [2, usize::MAX] {
+        let (mut lens, _) = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| BufferUriLens::admit(source.borrow(), 0, effect)).unwrap().unwrap();
+        assert_eq!(lens.source_ptr().unwrap(), pointer);
+        let mut output = Vec::new();
+        let mut page = vec![0; law["page"].as_u64().unwrap() as usize];
+        let mut turns = 0;
+        while !lens.is_complete() && turns < stop {
+            let before = lens.position();
+            let (step, work) = payer.effect(&mut control, grant(1024), WORK, |_, effect| {
+                let before = effect.performed_work(); let step = lens.advance(&mut page, effect).unwrap(); (step, effect.performed_work() - before)
+            });
+            let groups = if before < prefix { 0 } else { ((before - prefix) % 4 + step.written).div_ceil(4) };
+            assert_eq!(work, 2 + groups as u128);
+            assert!(step.progress.fits(grant(1024)));
+            assert!(step.written <= page.len());
+            output.extend_from_slice(&page[..step.written]);
+            turns += 1;
+            assert!(turns < 40);
+        }
+        assert_eq!(output, expected.as_bytes()[..output.len()]);
+        if stop == usize::MAX { assert!(lens.is_complete()); assert_eq!(output, expected.as_bytes()); }
+        else { assert!(!lens.is_complete()); }
+        for _ in 0..1024 {
+            if lens.alias_is_empty() { break; }
+            let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| lens.close_alias(effect));
+            let RetainedWorkPoll::Complete(turn) = turn else { panic!("alias close remained pending") };
+            turn.result.unwrap();
+        }
+        assert!(lens.alias_is_empty());
+        payer.effect(&mut control, grant(64), WORK, |_, effect| lens.finish_close(effect)).unwrap();
+        assert!(lens.terminal_is_empty());
+    }
+    for _ in 0..100_000 {
+        if source.terminal_is_empty() { break; }
+        let turn = payer.effect(&mut control, grant(1 << 20), WORK, |_, effect| source.close_step(effect.grant().maximum_copy_bytes, effect));
+        let RetainedWorkPoll::Complete(turn) = turn else { panic!("source close remained pending") };
+        turn.result.unwrap();
     }
     assert!(source.terminal_is_empty());
 }

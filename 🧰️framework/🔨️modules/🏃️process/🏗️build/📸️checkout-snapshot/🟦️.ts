@@ -328,11 +328,20 @@ export const closureReaches=(closure:readonly string[],path:string):boolean=>pat
  * @see ../../../📁️filesystem/🧾️observation/🔁️churn/📸️snapshot/🟦️.ts */
 export function captureCheckoutSnapshotV1(request:CheckoutSnapshotRequestV1):Promise<CheckoutSnapshotV1>{return captureCheckoutSnapshotOwnedV1(request,String(process.pid),()=>{});}
 
-/** 🔭️ The digest a capture of the same request would seal, observed by hashing the live files in place: nothing is copied or created, so the answer is advisory until a capture with `expectedDigest` proves that exact generation. */
-export async function observeCheckoutSourceDigestV1(request:CheckoutSnapshotRequestV1):Promise<string>{
+/** 🔭️ The digest a capture of the same request would seal, observed by hashing the live files in place. Declared regular output files can be excluded from a post-run observation. A capture with `expectedDigest` seals a generation. */
+export async function observeCheckoutSourceDigestV1(request:CheckoutSnapshotRequestV1,outputFiles:readonly string[]=[]):Promise<string>{
  request.signal?.throwIfAborted();
  const input=resolve(request.workspace),environment=request.environment??process.env,base=checkoutSnapshotBaseV1(input,environment),signal=request.signal??idleSignal;
- const {link,selected}=checkoutSelectorV1(request,input,base,new Set(request.entries??protocol.closureRootEntries),false);
+ const outputs=new Set(outputFiles);
+ if(outputs.size!==outputFiles.length||outputFiles.some(path=>!extentCoordinate(path)))throw refuseProcessV1("invalid","build.invalid-checkout-row");
+ const scope=checkoutSelectorV1(request,input,base,new Set(request.entries??protocol.closureRootEntries),false),{link}=scope;
+ const selected=outputs.size===0?scope.selected:(path:string)=>{
+  if(!scope.selected(path))return false;
+  if(!outputs.has(posix(relative(input,path))))return true;
+  const facts=lstatSync(path,{throwIfNoEntry:false});
+  if(facts&&!facts.isFile())throw refuseProcessV1("invalid","build.invalid-checkout-row");
+  return false;
+ };
  const consume=async(path:string):Promise<ConsumedV1>=>{
   signal.throwIfAborted();
   const row=await lstat(path);
@@ -1191,11 +1200,11 @@ export async function requireCheckoutExtentV1(value:unknown):Promise<CheckoutExt
 /** 🪪️ Whether the process now running under a recorded holder pid is the process that recorded it: the holder file was written after the process started (a start time later than the record means the pid was reused); an unreadable start time keeps the holder, because refusing to remove is the safe side. Pure and language-agnostic. */
 export const checkoutHolderSameProcessV1=(startMs:number|undefined,recordedMs:number,slackMs:number=2000):boolean=>startMs===undefined||startMs<=recordedMs+slackMs;
 
-async function liveHoldersV1(base:string,id:string):Promise<number>{
+async function liveHoldersV1(base:string,id:string,keepRecords:boolean=false):Promise<number>{
  const directory=join(base,protocol.holdersName,id);let live=0;
  for(const name of await readdir(directory).catch(()=>[])){
   const match=new RegExp("^([1-9][0-9]*)(?:-[a-f0-9]{"+(protocol.scopedHolderTokenBytes*2)+"})?$","u").exec(name),pid=match?Number(match[1]):0,recorded=(await lstat(join(directory,name)).catch(()=>undefined))?.mtimeMs;
-  if(Number.isSafeInteger(pid)&&pid>0&&alive(pid)&&recorded!==undefined&&checkoutHolderSameProcessV1(processIdentityOfV1(pid)?.startMs,recorded))live++;else await rm(join(directory,name),{force:true});
+  if(Number.isSafeInteger(pid)&&pid>0&&alive(pid)&&recorded!==undefined&&checkoutHolderSameProcessV1(processIdentityOfV1(pid)?.startMs,recorded))live++;else if(!keepRecords)await rm(join(directory,name),{force:true});
  }
  return live;
 }
@@ -1260,30 +1269,35 @@ async function removeAbandonedCheckoutStageV1(base:string,name:string):Promise<b
  return removeTreeV1(join(base,name)).then(()=>true,()=>false);
 }
 
+/** 🧲️ Why the retention keeps a checkout snapshot. */
+export type CheckoutKeptV1="named"|"young"|"lease"|"newest";
+
 /** 🧹️ Removes snapshots, oldest use first, while there are more than `retained`, their recorded bytes exceed `maximumTotalBytes` or the free space of the volume is below `minimumFreeBytes`. Only a snapshot a live process holds (see {@link holdCheckoutSnapshotV1}; the holder must still be the process that recorded it, pid and start time), one named in `keep` or one used within `quietMs` is protected: age protects nothing. With `quietMs` given (pressure retirement) the `retained` most recently used snapshots are protected as well, held or not, so a held old one never costs a newer one its place. Abandoned stage directories of dead captures are removed too. Returns the ids removed. */
-export async function pruneCheckoutSnapshotsV1(request:Readonly<{workspace:string;state?:string;keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;quietMs?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void;environment?:Readonly<Record<string,string|undefined>>}>):Promise<readonly string[]>{
+export async function pruneCheckoutSnapshotsV1(request:Readonly<{workspace:string;state?:string;keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;quietMs?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void;environment?:Readonly<Record<string,string|undefined>>;dryRun?:boolean;onKept?:(id:string,reason:CheckoutKeptV1)=>void}>):Promise<readonly string[]>{
  const environment=request.environment??process.env,state=request.state?resolve(request.state):machinePathV1(resolve(request.workspace),protocol.stateDirectory),removed=[...await pruneCheckoutBaseV1(checkoutSnapshotBaseV1(request.workspace,environment),request,environment)];
  for(const name of protocol.retiredDirectories)removed.push(...await pruneCheckoutBaseV1(join(state,name),{...request,retained:0,keep:[]},environment));
  return Object.freeze(removed);
 }
 
-async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;quietMs?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void}>,environment:Readonly<Record<string,string|undefined>>):Promise<readonly string[]>{
+async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;quietMs?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void;dryRun?:boolean;onKept?:(id:string,reason:CheckoutKeptV1)=>void}>,environment:Readonly<Record<string,string|undefined>>):Promise<readonly string[]>{
  const kept=new Set(request.keep??[]),rows:{id:string;used:number;bytes:number;held:boolean}[]=[];
  const free=request.free??((path:string):number=>{const row=nativeStatfsSyncV1(path);return Number(row.bavail)*Number(row.bsize);});
  for(const entry of await readdir(base,{withFileTypes:true}).catch(()=>[])){
   if(entry.isFile()&&entry.name.startsWith(protocol.stepPrefix)){
    const row=(()=>{try{return JSON.parse(readFileSync(join(base,entry.name),"utf8")) as {owner?:unknown};}catch{return {} as {owner?:unknown};}})();
-   if(typeof row.owner!=="number"||!alive(row.owner))await rm(join(base,entry.name),{force:true});
+   if(!request.dryRun&&(typeof row.owner!=="number"||!alive(row.owner)))await rm(join(base,entry.name),{force:true});
    continue;
   }
   if(!entry.isDirectory())continue;
   if(entry.name.startsWith(".t")){
-   await removeAbandonedCheckoutStageV1(base,entry.name);
+   if(!request.dryRun)await removeAbandonedCheckoutStageV1(base,entry.name);
    continue;
   }
   if(!snapshotIdPattern.test(entry.name))continue;
   const receiptPath=join(base,entry.name,protocol.receiptName),info=await lstat(receiptPath).catch(()=>undefined),receipt=JSON.parse(await readFile(receiptPath,"utf8").catch(()=>"{}")) as {bytes?:number};
-  rows.push({id:entry.name,used:info===undefined?0:info.mtimeMs,bytes:receipt.bytes??0,held:kept.has(entry.name)||(info!==undefined&&Date.now()-info.mtimeMs<(request.quietMs??0))||await liveHoldersV1(base,entry.name)>0});
+  const reason:CheckoutKeptV1|undefined=kept.has(entry.name)?"named":info!==undefined&&Date.now()-info.mtimeMs<(request.quietMs??0)?"young":await liveHoldersV1(base,entry.name,request.dryRun)>0?"lease":undefined;
+  if(reason)request.onKept?.(entry.name,reason);
+  rows.push({id:entry.name,used:info===undefined?0:info.mtimeMs,bytes:receipt.bytes??0,held:reason!==undefined});
  }
  rows.sort((left,right)=>left.used-right.used||(left.id<right.id?-1:1));
  const retained=request.retained??protocol.retained,budget=request.maximumTotalBytes??protocol.maximumTotalBytes,floor=request.minimumFreeBytes??protocol.minimumFreeBytes,removed:string[]=[];
@@ -1291,11 +1305,11 @@ async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly 
  const measure=():number=>{try{return free(base);}catch{return Number.POSITIVE_INFINITY;}};
  const newest=request.quietMs===undefined?new Set<string>():new Set(rows.slice(Math.max(0,rows.length-retained)).map(row=>row.id));
  for(const row of rows){
-  if(row.held||newest.has(row.id))continue;
-  if(!(count>retained||total>budget||measure()<floor))break;
-  if(!await retireCheckoutSnapshotInV1(base,row.id))continue;
+  if(row.held)continue;
+  if(newest.has(row.id)||!(count>retained||total>budget||measure()<floor)){request.onKept?.(row.id,"newest");continue;}
+  if(!request.dryRun&&!await retireCheckoutSnapshotInV1(base,row.id)){request.onKept?.(row.id,"lease");continue;}
   count--;total-=row.bytes;removed.push(row.id);
-  request.onEvent?.(say("pruned",{id:row.id},environment));
+  if(!request.dryRun)request.onEvent?.(say("pruned",{id:row.id},environment));
  }
  return Object.freeze(removed);
 }

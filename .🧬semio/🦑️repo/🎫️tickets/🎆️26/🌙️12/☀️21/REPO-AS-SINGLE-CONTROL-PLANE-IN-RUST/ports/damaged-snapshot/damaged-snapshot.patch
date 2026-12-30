@@ -1,0 +1,200 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+@@ -14,6 +14,7 @@
+ import {processPidLivenessV1} from "../../🔖️identity/🫀️pid-existence/🟦️.ts";
+ import {acquireResourceLease,ResourceLeaseTimeoutErrorV1} from "../../🔒️leases/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import damagedTexts from "./📖️texts/🔣️.json" with {type:"json"};
+ import extentSchema from "./🧬️schema/extent.json" with {type:"json"};
+ import {compileJsonSchemaSubset} from "../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {ensureHotVolumeSilenceV1,type HotVolumePortsV1} from "../🤫️hot-volume/🟦️.ts";
+@@ -78,6 +79,14 @@
+ 
+ function say(key:keyof typeof protocol.texts[string],values:Readonly<Record<string,string|number>>,environment:Readonly<Record<string,string|undefined>>):string{
+  return churnLanguagesV1(environment).map(language=>protocol.texts[language]![key].replace(/\{([a-z]+)\}/gu,(_,name:string)=>String(values[name]))).join("\n");
++}
++
++/** 🩹️ Says which paths of a held generation changed, who holds it and what to do about it.
++ * @see ./📖️texts/🔣️.json */
++async function damagedSnapshotTextV1(base:string,id:string,root:string,paths:readonly string[],environment:Readonly<Record<string,string|undefined>>):Promise<string>{
++ const holders=(await readdir(join(base,protocol.holdersName,id)).catch(():string[]=>[])).map(name=>name.split("-")[0]).join(", ");
++ const values:Readonly<Record<string,string|number>>={root,holders,count:paths.length,paths:paths.slice(0,5).join(", ")};
++ return churnLanguagesV1(environment).map(language=>damagedTexts[language as keyof typeof damagedTexts].damaged.replace(/\{([a-z]+)\}/gu,(_,name:string)=>String(values[name]))).join("\n");
+ }
+ 
+ /** 📜️ The canonical text of rows: one line per entry sorted by the UTF-8 bytes of its path, `f<TAB>path<TAB>sha256<TAB>x|-` for a file and `l<TAB>path<TAB>target` for a link. Any language reproduces it from the tree.
+@@ -533,16 +542,19 @@
+   const {files:fileCount,bytes:total}=table.totals();
+   const receipt:ReceiptV1={version:1,origin,digest,files:fileCount,links:table.length-fileCount,bytes:total,selection};
+   let displaced:string|undefined;
++  let damage:readonly string[]=[];
+   const reusable=request.readOnly!==false&&await withGenerationV1(base,id,"shared",signal,async()=>{
+    if(!(await lstat(root).catch(()=>undefined))?.isDirectory())return false;
+    const retained=await readWarmReceipt(root,origin,id,signal);
+    if(!retained||retained.digest!==digest||!sameSelection(retained.selection,selection))return false;
+    const verified=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal,...request.fileObserver?{fileObserver:request.fileObserver(root)}:{}}).catch(()=>{signal.throwIfAborted();return;});
+    const directories=new Set(seenDirectories.map(path=>posix(relative(input,path))));
++   damage=[...verified?.changed??[],...verified?.extra??[]];
+    if(!verified?.ok||verified.extra.length!==0||verified.digest!==digest||!await matchesCheckoutDirectories(root,directories,signal))return false;
+    await recordHolderV1(base,id,holder);registered(id);
+    return true;
+   });
++  if(!reusable&&damage.length&&await liveHoldersV1(base,id)>0)throw Error(await damagedSnapshotTextV1(base,id,root,damage,environment));
+   const reused=reusable||await withGenerationV1(base,id,"exclusive",signal,async()=>{
+    const current=await lstat(root).catch(error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;});
+    let valid=current?.isDirectory()===true&&await validReceiptV1(root,digest);
+@@ -550,12 +562,18 @@
+     const checked=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal}).catch(()=>{signal.throwIfAborted();return;});
+     if(!checked?.ok||checked.extra.length!==0||checked.digest!==digest)throw refuseProcessV1("invalid","build.exact-checkout-generation-required");
+    }
++   if(valid&&!request.fileObserver&&request.expectedDigest===undefined&&request.readOnly!==false){
++    const checked=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal}).catch(()=>{signal.throwIfAborted();return;});
++    valid=!!checked?.ok&&checked.extra.length===0&&checked.digest===digest;
++    damage=[...checked?.changed??[],...checked?.extra??[]];
++   }
+    if(valid){
+     if(request.fileObserver){
+      const retained=await readWarmReceipt(root,origin,id,signal);
+      const verified=await verifyCheckoutSnapshotV1(root,{strictLinks:true,immutableFiles:true,signal,fileObserver:request.fileObserver(root)}).catch(()=>{signal.throwIfAborted();return;});
+      const directories=new Set(seenDirectories.map(path=>posix(relative(input,path))));
+      valid=!!retained&&!!verified?.ok&&verified.extra.length===0&&verified.digest===digest&&await matchesCheckoutDirectories(root,directories,signal);
++     damage=[...verified?.changed??[],...verified?.extra??[]];
+      if(valid&&!sameSelection(retained?.selection,selection))await writeCheckoutRecordV1(join(root,protocol.receiptName),receipt);
+     }
+     if(valid){
+@@ -565,7 +583,7 @@
+    }
+    if(current){
+     const retained=await readWarmReceipt(root,origin,id,signal);
+-    if(!request.fileObserver||!current.isDirectory()||retained&&retained.digest!==digest||await liveHoldersV1(base,id)>0)throw Error(say("notSnapshot",{root,origin},environment));
++    if(projection||!request.fileObserver&&!retained||!current.isDirectory()||retained&&retained.digest!==digest||await liveHoldersV1(base,id)>0)throw Error(damage.length?await damagedSnapshotTextV1(base,id,root,damage,environment):say("notSnapshot",{root,origin},environment));
+    }
+    await writeFile(join(stage,protocol.receiptName),JSON.stringify(receipt)+"\n");
+    if(request.readOnly!==false)await pool(Array.from({length:table.length},(_,index)=>index).filter(index=>table.isFile(index)),64,index=>{
+@@ -1000,7 +1018,7 @@
+ }
+ 
+ /** 📸️ Projects generated outputs out of an authenticated held checkout without changing its original workspace identity. */
+-export async function withProjectedCheckoutSnapshotV1<T>(request:Readonly<{workspace:string;sourceDigest:string;signal:AbortSignal;onProgress?:(event:CheckoutProgressV1)=>void}>,body:(snapshot:CheckoutSnapshotV1)=>Promise<T>):Promise<T>{
++export async function withProjectedCheckoutSnapshotV1<T>(request:Readonly<{workspace:string;sourceDigest:string;signal:AbortSignal;retention?:CheckoutSnapshotRequestV1["retention"];onProgress?:(event:CheckoutProgressV1)=>void}>,body:(snapshot:CheckoutSnapshotV1)=>Promise<T>):Promise<T>{
+  const {workspace,sourceDigest,signal}=request;
+  if(!/^[a-f0-9]{64}$/u.test(sourceDigest)||typeof body!=="function")throw refuseProcessV1("invalid","build.exact-checkout-generation-required");
+  const origin=resolve(workspace),base=checkoutSnapshotBaseV1(origin),id=checkoutSnapshotIdV1(sourceDigest),sourceRoot=join(base,id);
+@@ -1030,7 +1048,7 @@
+   }
+   if(checkoutSnapshotIdV1(expectedDigest)===id)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+   const entries=(await readdir(held.root)).filter(name=>name!==protocol.rowsName&&name!==protocol.receiptName);
+-  return withCheckoutSnapshotOwnedV1({workspace:origin,entries,omitGeneratedOutputs:true,settle:false,signal,...request.onProgress?{onProgress:request.onProgress}:{}},async projected=>{
++  return withCheckoutSnapshotOwnedV1({workspace:origin,entries,omitGeneratedOutputs:true,settle:false,signal,...request.retention?{retention:request.retention}:{},...request.onProgress?{onProgress:request.onProgress}:{}},async projected=>{
+    const checked=await verifyCheckoutSnapshotV1(projected.root,{strictLinks:true,immutableFiles:true,signal,onProgress:files=>{if(files%protocol.progressEvery===0)request.onProgress?.(Object.freeze({phase:"seal",files,bytes:projected.bytes,text:say("progress",{phase:"seal",files,mebibytes:Math.round(projected.bytes/1048576)},process.env)}));}});
+    if(!checked.ok||checked.extra.length||checked.digest!==expectedDigest)throw refuseProcessV1("invalid","build.exact-checkout-generation-receipt-required");
+    return body(projected);
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/📖️texts/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "en": {
++    "damaged": "{root} was changed after it was captured ({count} paths: {paths}). Process {holders} still uses it, so it is not rebuilt. Stop that process (for example a running repo dev) and run the command again: a changed snapshot that nothing holds is rebuilt automatically."
++  },
++  "de": {
++    "damaged": "{root} wurde nach der Aufnahme verändert ({count} Pfade: {paths}). Prozess {holders} nutzt den Schnappschuss noch, darum wird er nicht neu aufgebaut. Diesen Prozess beenden (zum Beispiel ein laufendes repo dev) und den Befehl erneut ausführen: Ein veränderter Schnappschuss ohne Halter wird automatisch neu aufgebaut."
++  }
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/retained-projection.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/retained-projection.test.ts
+@@ -9,5 +9,5 @@
+ test("held projection omits generated links without reading changed live source",async()=>{
+  const scratch=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!scratch)throw Error("Ticket scratch required");const base=mkdtempSync(join(scratch,"p-")),live=join(base,"live"),previous=process.env.SEMIO_LAND_CACHE;process.env.SEMIO_LAND_CACHE=join(base,"store");mkdirSync(join(live,"pkg"),{recursive:true});writeFileSync(join(live,"pkg","source"),fixture.source);symlinkSync("missing-output",join(live,"pkg","dist"));mkdirSync(join(live,"pkg","📦️packages","ts","dist"),{recursive:true});writeFileSync(join(live,"pkg","📦️packages","ts","dist","generated"),fixture.generated);writeFileSync(join(live,"pkg","distance"),"keep");
+  const signal=new AbortController().signal,environment={...process.env,SEMIO_LANGUAGE:"en"},request={workspace:live,entries:["pkg"],settle:false as const,signal,environment,retention:{minimumFreeBytes:0},observation:{now:()=>Date.now()+60000,sleep:async()=>{},sleepSync:()=>{}}};
+- try{await withCheckoutSnapshotV1(request,async source=>{writeFileSync(join(live,"pkg","source"),fixture.replacement);let projectedRoot="";await withProjectedCheckoutSnapshotV1({workspace:live,sourceDigest:source.digest,signal},async projected=>{projectedRoot=projected.root;expect(readFileSync(join(projected.root,"pkg","source"),"utf8")).toBe(fixture.source);expect(existsSync(join(projected.root,"pkg","dist"))).toBe(false);expect(existsSync(join(projected.root,"pkg","📦️packages","ts","dist"))).toBe(false);expect(readFileSync(join(projected.root,"pkg","distance"),"utf8")).toBe("keep");const ledger=readFileSync(join(projected.root,checkoutSnapshotProtocolV1().rowsName));expect(bytesToHex(sha256(ledger))).toBe(projected.digest);expect((await requireCheckoutSnapshotRootV1(projected.root,live)).digest).toBe(projected.digest);expect(projected.digest).not.toBe(source.digest);await withProjectedCheckoutSnapshotV1({workspace:live,sourceDigest:projected.digest,signal},async repeated=>{expect(repeated.root).toBe(projected.root);expect(repeated.digest).toBe(projected.digest);expect(repeated.reused).toBe(true)})});const projectedFile=join(projectedRoot,"pkg","source");chmodSync(projectedFile,0o644);writeFileSync(projectedFile,"damaged projected bytes");chmodSync(projectedFile,0o444);await expect(withProjectedCheckoutSnapshotV1({workspace:live,sourceDigest:source.digest,signal},async()=>{})).rejects.toThrow();chmodSync(projectedFile,0o644);writeFileSync(projectedFile,fixture.source);chmodSync(projectedFile,0o444);await expect(withProjectedCheckoutSnapshotV1({workspace:live,sourceDigest:"0".repeat(64),signal},async()=>{})).rejects.toThrow();const cancelled=new AbortController();cancelled.abort();await expect(withProjectedCheckoutSnapshotV1({workspace:live,sourceDigest:source.digest,signal:cancelled.signal},async()=>{})).rejects.toThrow();const heldFile=join(source.root,"pkg","source");chmodSync(heldFile,0o644);writeFileSync(heldFile,"tampered");chmodSync(heldFile,0o444);await expect(withProjectedCheckoutSnapshotV1({workspace:live,sourceDigest:source.digest,signal},async()=>{})).rejects.toThrow();chmodSync(heldFile,0o644);writeFileSync(heldFile,fixture.source);chmodSync(heldFile,0o444);})}finally{if(previous===undefined)delete process.env.SEMIO_LAND_CACHE;else process.env.SEMIO_LAND_CACHE=previous;rmSync(base,{recursive:true,force:true})}
++ try{await withCheckoutSnapshotV1(request,async source=>{writeFileSync(join(live,"pkg","source"),fixture.replacement);let projectedRoot="";await withProjectedCheckoutSnapshotV1({workspace:live,retention:request.retention,sourceDigest:source.digest,signal},async projected=>{projectedRoot=projected.root;expect(readFileSync(join(projected.root,"pkg","source"),"utf8")).toBe(fixture.source);expect(existsSync(join(projected.root,"pkg","dist"))).toBe(false);expect(existsSync(join(projected.root,"pkg","📦️packages","ts","dist"))).toBe(false);expect(readFileSync(join(projected.root,"pkg","distance"),"utf8")).toBe("keep");const ledger=readFileSync(join(projected.root,checkoutSnapshotProtocolV1().rowsName));expect(bytesToHex(sha256(ledger))).toBe(projected.digest);expect((await requireCheckoutSnapshotRootV1(projected.root,live)).digest).toBe(projected.digest);expect(projected.digest).not.toBe(source.digest);await withProjectedCheckoutSnapshotV1({workspace:live,retention:request.retention,sourceDigest:projected.digest,signal},async repeated=>{expect(repeated.root).toBe(projected.root);expect(repeated.digest).toBe(projected.digest);expect(repeated.reused).toBe(true)})});const projectedFile=join(projectedRoot,"pkg","source");chmodSync(projectedFile,0o644);writeFileSync(projectedFile,"damaged projected bytes");chmodSync(projectedFile,0o444);await expect(withProjectedCheckoutSnapshotV1({workspace:live,retention:request.retention,sourceDigest:source.digest,signal},async()=>{})).rejects.toThrow();chmodSync(projectedFile,0o644);writeFileSync(projectedFile,fixture.source);chmodSync(projectedFile,0o444);await expect(withProjectedCheckoutSnapshotV1({workspace:live,retention:request.retention,sourceDigest:"0".repeat(64),signal},async()=>{})).rejects.toThrow();const cancelled=new AbortController();cancelled.abort();await expect(withProjectedCheckoutSnapshotV1({workspace:live,retention:request.retention,sourceDigest:source.digest,signal:cancelled.signal},async()=>{})).rejects.toThrow();const heldFile=join(source.root,"pkg","source");chmodSync(heldFile,0o644);writeFileSync(heldFile,"tampered");chmodSync(heldFile,0o444);await expect(withProjectedCheckoutSnapshotV1({workspace:live,retention:request.retention,sourceDigest:source.digest,signal},async()=>{})).rejects.toThrow();chmodSync(heldFile,0o644);writeFileSync(heldFile,fixture.source);chmodSync(heldFile,0o444);})}finally{if(previous===undefined)delete process.env.SEMIO_LAND_CACHE;else process.env.SEMIO_LAND_CACHE=previous;rmSync(base,{recursive:true,force:true})}
+ },30000);
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.json
+@@ -0,0 +1,15 @@
++{
++ "version": 1,
++ "description": "A later capture of the same sources meets the generation an earlier one left, after something happened to it. `held` is who still uses the first capture: `body` is a caller inside its leased body, `record` a process that captured and went on.",
++ "files": {"pkg/source": "authoritative source", "pkg/nested/other": "second file"},
++ "cases": [
++  {"id": "untouched", "damage": null, "held": null, "outcome": "reused"},
++  {"id": "modified-bytes", "damage": {"kind": "write", "path": "pkg/source", "bytes": "damaged bytes"}, "held": null, "outcome": "rebuilt"},
++  {"id": "removed-file", "damage": {"kind": "remove", "path": "pkg/nested/other"}, "held": null, "outcome": "rebuilt"},
++  {"id": "added-file", "damage": {"kind": "write", "path": "pkg/planted", "bytes": "planted bytes"}, "held": null, "outcome": "rebuilt"},
++  {"id": "modified-while-held", "damage": {"kind": "write", "path": "pkg/source", "bytes": "damaged bytes"}, "held": "body", "outcome": "refused"},
++  {"id": "added-file-while-held", "damage": {"kind": "write", "path": "pkg/planted", "bytes": "planted bytes"}, "held": "body", "outcome": "refused"},
++  {"id": "modified-under-a-running-process", "damage": {"kind": "write", "path": "pkg/source", "bytes": "damaged bytes"}, "held": "record", "outcome": "refused"},
++  {"id": "untouched-under-a-running-process", "damage": null, "held": "record", "outcome": "reused"}
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.py
+@@ -0,0 +1,17 @@
++"""🔍️ Judges a checkout snapshot against its own row ledger with the standard library only."""
++
++import hashlib
++import json
++import sys
++from pathlib import Path
++
++
++def intact(root, rows_name, receipt_name):
++    """⚖️ Whether the files below `root` are exactly the file rows of its ledger."""
++    ledger = [line.split("\t") for line in (root / rows_name).read_text(encoding="utf-8").splitlines()]
++    expected = {row[1]: row[2] for row in ledger if row[0] == "f"}
++    found = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in root.rglob("*") if path.is_file()}
++    return {name: value for name, value in found.items() if name not in (rows_name, receipt_name)} == expected
++
++
++print(json.dumps(intact(Path(sys.argv[1]), sys.argv[2], sys.argv[3])))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/damaged-reuse.test.ts
+@@ -0,0 +1,48 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {fileURLToPath} from "node:url";
++import vectors from "./damaged-reuse.json" with {type:"json"};
++import {captureCheckoutSnapshotV1,checkoutSnapshotProtocolV1,withCheckoutSnapshotV1,type CheckoutSnapshotV1} from "../🟦️.ts";
++import {testPythonV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
++
++const intact=(root:string):boolean=>{
++ const protocol=checkoutSnapshotProtocolV1(),run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./damaged-reuse.py",import.meta.url)),root,protocol.rowsName,protocol.receiptName],{encoding:"utf8"});
++ expect(run.status,run.stderr).toBe(0);
++ return JSON.parse(run.stdout) as boolean;
++};
++const damage=(root:string,row:NonNullable<(typeof vectors.cases)[number]["damage"]>)=>{
++ const path=join(root,row.path);
++ if(existsSync(path))chmodSync(path,0o644);
++ if(row.kind==="remove")rmSync(path);else{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,row.bytes!);chmodSync(path,0o444);}
++};
++
++for(const row of vectors.cases)test("a later capture never hands out a damaged generation: "+row.id,async()=>{
++ const base=mkdtempSync(join(tmpdir(),"damaged-")),live=join(base,"live"),previous=process.env.SEMIO_LAND_CACHE;
++ process.env.SEMIO_LAND_CACHE=join(base,"store");
++ for(const [path,bytes] of Object.entries(vectors.files)){mkdirSync(dirname(join(live,path)),{recursive:true});writeFileSync(join(live,path),bytes);}
++ const request={workspace:live,entries:["pkg"],settle:false as const,retention:{minimumFreeBytes:0},observation:{now:()=>Date.now()+60000,sleep:async()=>{},sleepSync:()=>{}}};
++ const again=async()=>{
++  const outcome=await withCheckoutSnapshotV1(request,async(second:CheckoutSnapshotV1)=>{
++   expect(intact(second.root)).toBe(true);
++   for(const [path,bytes] of Object.entries(vectors.files))expect(readFileSync(join(second.root,path),"utf8")).toBe(bytes);
++   return second.reused?"reused":"rebuilt";
++  }).catch((error:Error)=>{
++   for(const part of[row.damage!.path,"repo dev","rebuilt automatically","automatisch neu aufgebaut"])expect(error.message).toContain(part);
++   return "refused";
++  });
++  expect(outcome).toBe(row.outcome);
++ };
++ const hurt=(root:string)=>{if(row.damage)damage(root,row.damage);expect(intact(root)).toBe(row.damage===null);};
++ try{
++  let root="";
++  if(row.held==="record")root=(await captureCheckoutSnapshotV1(request)).root;
++  else await withCheckoutSnapshotV1(request,async first=>{root=first.root;if(row.held){hurt(root);await again();}});
++  if(row.held!=="body"){hurt(root);await again();}
++ }finally{
++  if(previous===undefined)delete process.env.SEMIO_LAND_CACHE;else process.env.SEMIO_LAND_CACHE=previous;
++  rmSync(base,{recursive:true,force:true});
++ }
++},30000);

@@ -1,0 +1,27 @@
+[package]
+workspace = "../../../../../../../../../../.."
+name = "semio-framework-repo-cargo-source-set"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+description = "The files a compilation of one crate reads, or the reason no static reading names them"
+
+[package.metadata.semio]
+role = "tool"
+id = "repo-cargo-source-set"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-hash = { workspace = true }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-toml-syntax = { path = "../../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+serde_json = { workspace = true }
+
+[[test]]
+name = "mounted-sources"
+path = "../../🧪️tests/🦀️.rs"

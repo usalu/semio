@@ -14,7 +14,19 @@ function createHost(slot: PresentedMediaSlot, port: MediaTransportPort, apply?: 
   element.dataset.uiNodeId = slot.nodeId;
   element.dataset.uiNodeKey = slot.nodeKey;
   element.lang = props.locale;
-  element.style.cssText = "position:absolute;pointer-events:auto;overflow:hidden;display:flex;flex-direction:column;gap:4px;padding:4px;box-sizing:border-box;background:var(--base,Canvas);color:var(--foreground,CanvasText);";
+  element.dataset.sharedBorderFrame = "";
+  element.style.cssText = "position:absolute;pointer-events:auto;overflow:hidden;display:flex;flex-direction:column;gap:0;padding:0;box-sizing:border-box;background:var(--base,Canvas);color:var(--foreground,CanvasText);";
+  const controls = document.createElement("div");
+  controls.dataset.sharedBorderGroup = "";
+  controls.dataset.sharedBorderCell = "";
+  controls.dataset.sharedBorderScroll = "vertical";
+  controls.style.cssText = "display:flex;flex-direction:column;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;";
+  element.append(controls);
+  const cell = <T extends HTMLElement>(node: T): T => {
+    node.dataset.sharedBorderCell = "";
+    node.style.cssText = "box-sizing:border-box;flex:none;min-width:0;width:100%;margin:0;border:0;";
+    return node;
+  };
   for (const type of ["pointerdown", "pointerup", "pointermove", "pointercancel", "click", "dblclick", "wheel", "contextmenu", "input", "change"]) element.addEventListener(type, (event) => event.stopPropagation());
   let active = true;
   let cancelled = false;
@@ -39,7 +51,11 @@ function createHost(slot: PresentedMediaSlot, port: MediaTransportPort, apply?: 
     element.dataset.mediaState = state;
     element.setAttribute("role", "status");
     element.setAttribute("aria-live", "polite");
-    element.replaceChildren(document.createTextNode(label));
+    const message = cell(document.createElement("span"));
+    message.textContent = label;
+    controls.style.maxHeight = "";
+    element.replaceChildren(controls);
+    controls.replaceChildren(message);
   };
   const failed = (): void => {
     release();
@@ -132,9 +148,8 @@ function createHost(slot: PresentedMediaSlot, port: MediaTransportPort, apply?: 
     });
     player.addEventListener("error", failed);
     element.tabIndex = 0;
-    element.setAttribute("data-shared-border-frame", "");
-    element.setAttribute("data-shared-border-edges", "");
-    element.style.outline = "none";
+    controls.style.maxHeight = props.kind === "video" ? "50%" : "";
+    controls.scrollTop = 0;
     element.setAttribute("aria-keyshortcuts", "Space ArrowLeft ArrowRight Home End");
     element.addEventListener("keydown", (event) => {
       const target = event.target as HTMLElement;
@@ -157,24 +172,27 @@ function createHost(slot: PresentedMediaSlot, port: MediaTransportPort, apply?: 
     element.dataset.mediaState = "ready";
     element.removeAttribute("role");
     element.removeAttribute("aria-live");
-    element.replaceChildren(player, button, seekLabel, positionOutput, durationOutput, selectionControls, cut);
+    for (const range of [seek, start, end]) range.style.cssText = "display:block;width:100%;min-width:0;margin:0;";
+    for (const label of [startLabel, endLabel]) label.style.display = "block";
+    controls.replaceChildren(cell(button), cell(seekLabel), cell(positionOutput), cell(durationOutput), cell(selectionControls), cell(cut));
+    element.replaceChildren(player, controls);
     update();
   };
   if (props.capability.status !== "ready" || !props.resource) status(props.capability.status, props.capability.reason ?? (props.capability.status === "loading" ? props.labels.loading : props.labels.unsupported));
   else {
     status("loading", props.labels.loading);
-    const detail = element.firstChild as Text;
+    const detail = controls.firstElementChild as HTMLElement;
     const progress = document.createElement("progress");
     progress.setAttribute("aria-label", props.labels.progress);
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.textContent = props.labels.cancel;
     cancel.addEventListener("click", () => { cancelled = true; cancel.disabled = true; status("cancelled", props.labels.cancelled); });
-    element.append(progress, cancel);
+    controls.append(cell(progress), cell(cancel));
     void collectMediaTransportBytes({ instanceId: slot.appInstanceId, parentDocumentId: slot.parentDocumentId, revision: BigInt(props.resource.revision), generation: BigInt(props.resource.generation), mediaType: props.mediaType, port, cancelled: () => cancelled || !active, progress: (value) => {
       if (!active || cancelled) return;
       progress.dataset.appliedProgress = String(value.applied_progress);
-      detail.data = value.detail || props.labels.loading;
+      detail.textContent = value.detail || props.labels.loading;
     } }).then((bytes) => {
       if (!active || cancelled || !bytes) { if (active) status("cancelled", props.labels.cancelled); return; }
       url = URL.createObjectURL(new Blob(bytes.chunks.map((chunk) => chunk.slice().buffer as ArrayBuffer), { type: bytes.mediaType }));

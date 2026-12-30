@@ -1,0 +1,28 @@
+{
+  "scope": "subject:revision",
+  "otherScope": "other:revision",
+  "before": {
+    "position": [
+      1,
+      2,
+      3
+    ],
+    "lens": 0.91
+  },
+  "after": {
+    "position": [
+      2,
+      2,
+      3
+    ],
+    "lens": 0.91
+  },
+  "zoomed": {
+    "position": [
+      2,
+      2,
+      3
+    ],
+    "lens": 0.5
+  }
+}

@@ -1,0 +1,24 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🌓️theme/🌈️color/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🌓️theme/🌈️color/🟦️.ts
+@@ -135,6 +135,12 @@
+   }
+ }
+ 
++/** 🪞️ Asks for the scheme's own token behind a `--color-*` alias: the alias is computed once at the document root, so inside a frame with its own scheme it still carries the root's colour.
++ * @see https://www.w3.org/TR/css-variables-1/#defining-variables */
++export function schemeColorReference(value: string): string {
++  return value.replace(/var\(\s*--color-([a-z0-9-]+)\s*\)/giu, "var(--$1, var(--color-$1))");
++}
++
+ function probeCssComputed(property: "color" | "backgroundColor", value: string): string {
+   const host = stylingAppearanceRootElement();
+   if (!host) {
+@@ -142,7 +148,7 @@
+   }
+   const el = document.createElement("span");
+   const key = property === "color" ? "color" : "background-color";
+-  el.setAttribute("style", `${key}:${value};position:absolute;left:0;top:0;visibility:hidden;pointer-events:none`);
++  el.setAttribute("style", `${key}:${schemeColorReference(value)};position:absolute;left:0;top:0;visibility:hidden;pointer-events:none`);
+   if (host.classList.contains("dark")) {
+     el.classList.add("dark");
+   }

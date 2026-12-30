@@ -259,10 +259,10 @@
           "n": 2,
           "readings": 3,
           "method": "cautious",
-          "mean": 31000.000000001,
+          "mean": 23250.0,
           "variation": 0.0,
           "kn": 0.0,
-          "characteristic": 28000.000000001
+          "characteristic": 21000.0
         },
         "sand-1.frictionAngle": {
           "n": 3,

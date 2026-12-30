@@ -1,0 +1,29 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🔸️apply-named-layout/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🔸️apply-named-layout/🟦️.ts
+@@ -2,3 +2,3 @@
+ import { activeToolForModeV1 } from "./mode-tools.ts";
+-import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
++import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
+ import { declaredAppFindV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
+@@ -61,5 +61,7 @@
+ 
+-  const applyNamedLayout = useCallback(
+-    (layout: WindowLayout) => {
+-      if (!session) return;
++  const modeRefreshSequence = useRef(0);
++  const applyNamedLayout = useCallback(
++    (layout: WindowLayout) => {
++      if (!session) return;
++      modeRefreshSequence.current += 1;
+       const seeded = applyFrameworkLayoutSeed(layout, withLocalizedWindowKindLabels(session.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale);
+@@ -132,3 +134,9 @@
+             }
+-            void refreshUi(nextSession, { kind: "full" }, seeded.extraInstances).catch((error: unknown) => reportRefreshFault(nextSession.pluginId, error));
++            const sequence = ++modeRefreshSequence.current;
++            queueMicrotask(() => {
++              if (sequence !== modeRefreshSequence.current) return;
++              const { pluginRuntime: { session: live }, layout: { extraWindowInstances } } = core.shellStateRef.current;
++              if (!live || live.pluginId !== owner.pluginId || live.app.id !== owner.app.id || live.instanceId !== owner.instanceId || live.viewState.activeModeId !== modeId) return;
++              void refreshUi(live, { kind: "full" }, extraWindowInstances).catch((error: unknown) => reportRefreshFault(live.pluginId, error));
++            });
+           }

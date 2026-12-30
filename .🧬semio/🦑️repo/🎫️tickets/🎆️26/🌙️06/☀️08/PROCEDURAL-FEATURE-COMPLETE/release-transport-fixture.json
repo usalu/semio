@@ -1,0 +1,17 @@
+{
+  "channel": 31,
+  "roster": [
+    "a",
+    "b"
+  ],
+  "tampering": [
+    {
+      "path": "p/a/🌉️bridge.js",
+      "text": "bridge x_component"
+    },
+    {
+      "path": "🔌️plugin-modules/🧵️shard/🟨️shard-worker.js",
+      "text": "w0rker"
+    }
+  ]
+}

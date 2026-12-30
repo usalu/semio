@@ -1,0 +1,102 @@
+{
+  "policy": "Both source endpoints are word-break boundaries; punctuation-only and multiword queries are permitted. These portable vectors avoid dictionary-tailored scripts.",
+  "cases": [
+    {
+      "id": "ascii",
+      "text": "cat scatter cat!",
+      "query": "cat",
+      "utf16": [
+        0,
+        12
+      ]
+    },
+    {
+      "id": "apostrophe",
+      "text": "can't can",
+      "query": "can",
+      "utf16": [
+        6
+      ]
+    },
+    {
+      "id": "connector",
+      "text": "foo_bar foo bar",
+      "query": "foo",
+      "utf16": [
+        8
+      ]
+    },
+    {
+      "id": "numeric",
+      "text": "3.14 14",
+      "query": "14",
+      "utf16": [
+        5
+      ]
+    },
+    {
+      "id": "hyphen",
+      "text": "hello-world",
+      "query": "hello",
+      "utf16": [
+        0
+      ]
+    },
+    {
+      "id": "punctuation-only",
+      "text": "hello-world",
+      "query": "-",
+      "utf16": [
+        5
+      ]
+    },
+    {
+      "id": "emoji cluster",
+      "text": "👩‍💻 code",
+      "query": "👩‍💻",
+      "utf16": [
+        0
+      ]
+    },
+    {
+      "id": "supplementary prefix",
+      "text": "🙂 cat",
+      "query": "cat",
+      "utf16": [
+        3
+      ]
+    },
+    {
+      "id": "combining-mark",
+      "text": "café café",
+      "query": "cafe",
+      "utf16": []
+    },
+    {
+      "id": "composed distinct",
+      "text": "café café",
+      "query": "café",
+      "utf16": [
+        6
+      ]
+    },
+    {
+      "id": "phrase",
+      "text": "red blue red blue",
+      "query": "red blue",
+      "utf16": [
+        0,
+        9
+      ]
+    }
+  ],
+  "run_split": {
+    "runs": [
+      "cat",
+      "ter"
+    ],
+    "query": "cat",
+    "joinedMatches": [],
+    "runLocalWouldIncorrectlyMatch": true
+  }
+}

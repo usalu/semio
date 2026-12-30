@@ -1,0 +1,7 @@
+# Library preview keyboard focus audit
+
+The document library exposes localized document-specific labels, marks thumbnails decorative, gives its permanent-delete alert dialog a localized name, initially focuses Keep, and handles Escape for rename and delete confirmation. The busy operation exposes a localized Cancel control and aborts its pending request. Source review alone did not establish a new user-facing accessibility defect in these paths.
+
+A possible delayed-rename focus loss was tested against the real mounted DocumentLibraryV1: submitting a renamed document while persistence is held, then resolving it, restores focus to that document's Rename button; if focus moves outside while pending, it remains outside. Both cases passed in Vitest run 20261230T021141335Z-22764-kwfnsm. The neutral name/focus fixture is Ajv validated, and SQLite independently selects the expected outcome. The library double holds and resolves rename and provides listing/subscription, so this is mounted DOM and focus evidence, not a real browser, native file dialog, store integration or assistive technology test.
+
+An initial attempt to use the shared store-backed fixture failed before mounting because its store lacked readCustody under the current concurrently changing workspace (run 20261230T021057956Z-96610-9iqy0c); the focused test intentionally isolates the UI rather than changing the separate store. No production source, store custody, mobile gesture UI, browser or build was changed.

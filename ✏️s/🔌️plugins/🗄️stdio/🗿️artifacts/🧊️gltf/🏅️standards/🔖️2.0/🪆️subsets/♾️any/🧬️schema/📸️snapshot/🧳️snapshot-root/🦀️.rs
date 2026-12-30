@@ -41,6 +41,8 @@ impl Default for GltfSnapshot {
 }
 //#endregion 🔖️Snapshot
 
-#[cfg(test)]
 #[path = "🌐️retained-uri/🦀️.rs"]
-mod retained_uri;
+pub mod retained_uri;
+
+#[path = "root-catalogue.rs"]
+pub mod root_catalogue;

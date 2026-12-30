@@ -66,7 +66,7 @@ export interface Din4108ThermalBridge {
   bb2Type: string;
 }
 
-export type Din4108ClimateZoneDe = "Zone1" | "Zone2" | "Zone3" | "Zone4";
+export type Din4108ClimateZoneDe = "Zone1" | "Zone2" | "Zone3";
 
 export interface Din4108EnvelopeElement {
   id: string;
@@ -104,7 +104,7 @@ export const parseDin4108Snapshot: NormWireReader<Din4108Snapshot> = normWireObj
 export const parseDin4108LayerDocument: NormWireReader<Din4108LayerDocument> = normWireObject<Din4108LayerDocument>({ id: normWireRequired(normWireString), materialId: normWireRequired(normWireString), thicknessM: normWireRequired(normWireNumber), lambda: normWireRequired(normWireNumber), mu: normWireRequired(normWireNumber), density: normWireRequired(normWireNumber), applicationType: normWireRequired(normWireString), compressiveClass: normWireRequired(normWireString), waterClass: normWireRequired(normWireString), tensileClass: normWireRequired(normWireString), acousticClass: normWireRequired(normWireString), segments: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerSegment))) });
 export const parseDin4108ThermalZone: NormWireReader<Din4108ThermalZone> = normWireObject<Din4108ThermalZone>({ id: normWireRequired(normWireString), floorAreaM2: normWireRequired(normWireNumber), heaviness: normWireRequired(normWireString), nightVentilation: normWireRequired(normWireString), windows: normWireRequired(normWireArray(normWireRef(() => parseDin4108ZoneWindow))) });
 export const parseDin4108ThermalBridge: NormWireReader<Din4108ThermalBridge> = normWireObject<Din4108ThermalBridge>({ id: normWireRequired(normWireString), psi: normWireRequired(normWireNumber), lengthM: normWireRequired(normWireNumber), bb2Type: normWireRequired(normWireString) });
-export const parseDin4108ClimateZoneDe: NormWireReader<Din4108ClimateZoneDe> = normWireLiteral("Zone1", "Zone2", "Zone3", "Zone4");
+export const parseDin4108ClimateZoneDe: NormWireReader<Din4108ClimateZoneDe> = normWireLiteral("Zone1", "Zone2", "Zone3");
 export const parseDin4108EnvelopeElement: NormWireReader<Din4108EnvelopeElement> = normWireObject<Din4108EnvelopeElement>({ id: normWireRequired(normWireString), kind: normWireRequired(normWireString), zoneId: normWireRequired(normWireString), orientationDeg: normWireRequired(normWireNumber), inclinationDeg: normWireRequired(normWireNumber), adjacent: normWireRequired(normWireString), areaM2: normWireRequired(normWireNumber), deltaUG: normWireRequired(normWireNumber), deltaUF: normWireRequired(normWireNumber), deltaUR: normWireRequired(normWireNumber), layers: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerDocument))) });
 export const parseDin4108ZoneWindow: NormWireReader<Din4108ZoneWindow> = normWireObject<Din4108ZoneWindow>({ id: normWireRequired(normWireString), orientation: normWireRequired(normWireString), inclinationDeg: normWireRequired(normWireNumber), areaM2: normWireRequired(normWireNumber), gValue: normWireRequired(normWireNumber), shadingFc: normWireRequired(normWireNumber) });
 export const parseDin4108LayerSegment: NormWireReader<Din4108LayerSegment> = normWireObject<Din4108LayerSegment>({ id: normWireRequired(normWireString), materialId: normWireRequired(normWireString), fraction: normWireRequired(normWireNumber), lambda: normWireRequired(normWireNumber), mu: normWireRequired(normWireNumber), density: normWireRequired(normWireNumber) });

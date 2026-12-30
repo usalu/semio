@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeFrameMemberBasisBa
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change member force basis: Basis (FrameDerived | Explicit)", "Kraftgrundlage des Bauteils: Grundlage (FrameDerived | Explicit) ändern")
+        semio_ui_locale::LocalizedLabel::native("Change member force basis: Basis of the member forces", "Kraftgrundlage des Bauteils: Grundlage der Bauteilkräfte ändern")
     }
 }
 

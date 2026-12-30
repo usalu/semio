@@ -322,6 +322,25 @@ test("a finished action survives a restart of the content store: the outputs are
  expect(Date.now()-started,"the pause between attempts is the policy's, not zero").toBeGreaterThanOrEqual(900);
 },30000);
 
+class Full extends Memory{
+ refusals=0;room=Infinity;
+ override async write(instance:string,digest:RemoteExecutionDigestV1,source:Uint8Array|AsyncIterable<Uint8Array>){
+  if(this.refusals<this.room){this.refusals++;throw new RemoteExecutionContentErrorV1(8,"Content store answered 507 for cas/x: Insufficient storage",undefined,507);}
+  return super.write(instance,digest,source);
+ }
+}
+
+test.skipIf(process.platform==="win32")("a full store ends a finished compile unit at once with the refusal of the store, because its requester compiles again long before the store has room; any other action waits for the room",async()=>{
+ const tool=`#!${process.execPath}\nconst fs=require("fs");fs.mkdirSync("out",{recursive:true});fs.writeFileSync("out/r.json","ran");`,tools={rustc:{path:process.execPath,readable:[]}};
+ const full=new Full(),started=Date.now(),unit=await run(full,action(full,{"p.js":tool},["@tool:rustc","p.js"],{},["out/r.json"]),temporary(),{tools});
+ expect(unit).toMatchObject({outcome:"failed",status:{code:8},actionResult:null});
+ expect(unit.status.message).toContain("answered 507");expect(full.refusals).toBe(1);
+ expect(Date.now()-started).toBeLessThan(OFFLOAD_POLICY_V1.deadline.floorMilliseconds/2);
+ const relieved=new Full();relieved.room=2;
+ const other=await run(relieved,action(relieved,{"p.js":tool},[process.execPath,"p.js"],{},["out/r.json"]),temporary());
+ expect(other.outcome,other.status.message).toBe("completed");expect(relieved.refusals).toBe(2);expect(outputOf(relieved,other.actionResult,"out/r.json")).toBe("ran");
+},60000);
+
 test("a worker never runs an action that requires a property it does not advertise, whatever scheduled it: the action's own platform is checked against the offer before anything is placed, control properties are not required, and a matching offer runs it",async()=>{
  const memory=new Memory(),directory=temporary(),root=memory.put(encodeProtobufV1(REAPI_V1.directory,{files:[{name:"p.js",digest:wire(memory.put(new TextEncoder().encode(SCRIPT))),is_executable:false}],directories:[],symlinks:[]}));
  const submit=(platform:readonly {name:string;value:string}[])=>{

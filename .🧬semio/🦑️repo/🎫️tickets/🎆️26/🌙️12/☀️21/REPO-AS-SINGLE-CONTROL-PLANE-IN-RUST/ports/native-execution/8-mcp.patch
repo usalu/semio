@@ -1,0 +1,306 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏃️process/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏃️process/🦀️.rs
+@@ -40,6 +40,21 @@
+     });
+ }
+ 
++/// 📣️ Reads one line of the child's error stream: it is the newest progress message and stays in the captured stream, unless it is a `[script] ` line, which is progress only.
++fn relay(line: &[u8], end: &[u8], limit: usize, outcome: &mut Outcome, message: &mut String) {
++    let script = line.strip_prefix(b"[script] ");
++    if script.is_none() {
++        outcome.stderr.append(line, 0, limit);
++        outcome.stderr.append(end, 0, limit);
++    }
++    let text = String::from_utf8_lossy(script.unwrap_or(line));
++    let text = text.trim();
++    if !text.is_empty() {
++        *message = text.chars().take(512).collect();
++        outcome.events += 1;
++    }
++}
++
+ #[cfg(windows)]
+ #[path = "../../../../../🔨️modules/⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs"]
+ mod windows_child;
+@@ -143,13 +158,7 @@
+                     Ok(Stream::Data(true, bytes)) => {
+                         for byte in bytes {
+                             if byte == b'\n' {
+-                                if let Some(body) = line.strip_prefix(b"[script] ") {
+-                                    message = String::from_utf8_lossy(body).trim().chars().take(512).collect();
+-                                    outcome.events += 1;
+-                                } else {
+-                                    outcome.stderr.append(&line, 0, limits.stderr_bytes);
+-                                    outcome.stderr.append(b"\n", 0, limits.stderr_bytes);
+-                                }
++                                relay(&line, b"\n", limits.stderr_bytes, &mut outcome, &mut message);
+                                 line.clear();
+                             } else {
+                                 line.push(byte);
+@@ -173,8 +182,8 @@
+                 last = now;
+             }
+         }
++        if !line.is_empty() { relay(&line, b"", limits.stderr_bytes, &mut outcome, &mut message); }
+         if !message.is_empty() { progress(&message); }
+-        outcome.stderr.append(&line, 0, limits.stderr_bytes);
+         outcome.elapsed = start.elapsed();
+         Ok(outcome)
+     }
+@@ -183,8 +192,100 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++    use serde_json::{json, Value};
++    use std::io::Write;
+ 
+     #[test]
++    fn pretend_child() {
++        let Ok(script) = std::env::var("SEMIO_MCP_CHILD_FIXTURE") else { return };
++        let script: Value = serde_json::from_str(&script).unwrap();
++        for chunk in script["stderr"].as_array().unwrap() {
++            io::stderr().write_all(chunk.as_str().unwrap().as_bytes()).unwrap();
++            std::thread::sleep(Duration::from_millis(60));
++        }
++        io::stdout().write_all(script["stdout"].as_str().unwrap().as_bytes()).unwrap();
++        io::stdout().flush().unwrap();
++        std::process::exit(script["exit"].as_i64().unwrap() as i32);
++    }
++
++    #[test]
++    fn neutral_native_commands_report_progress_and_exit_like_the_command_line() {
++        let cases: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🏗️native-commands.json")).unwrap();
++        let mut surface = crate::BuildSurface::embedded().unwrap();
++        surface.policy.limits.progress_interval_ms = 0;
++        let binary = std::env::current_exe().unwrap();
++        let args = ["--exact".to_owned(), "process::tests::pretend_child".to_owned()];
++        for case in cases["cases"].as_array().unwrap() {
++            let id = &case["id"];
++            let tool = surface.tools.iter().find(|tool| tool.schema.name == case["mcp"]["tool"].as_str().unwrap()).unwrap();
++            let planned = tool.plan(&case["mcp"]["arguments"], &surface.policy).unwrap();
++            let command: Vec<_> = std::iter::once("repo").chain(planned.argv.iter().map(String::as_str)).collect();
++            assert_eq!(json!(command), case["command"], "{id}");
++            assert_eq!(json!(planned.environment), case["environment"], "{id}");
++            let process = Process { root: Path::new("."), binary: &binary, policy: &surface.policy };
++            let environment = BTreeMap::from([("SEMIO_MCP_CHILD_FIXTURE".to_owned(), case["child"].to_string())]);
++            let mut reported = Vec::<String>::new();
++            let outcome = process.run(&args, &environment, &Context::default(), Some(Duration::from_secs(20)), |line| reported.extend(line.map(str::to_owned))).unwrap();
++            assert_eq!(json!(outcome.code), case["child"]["exit"], "{id}");
++            assert_eq!(json!(outcome.code == 0 && !outcome.cancelled), case["ok"], "{id}");
++            assert_eq!(json!(outcome.stderr.text()), case["captured"], "{id}");
++            assert!(outcome.stdout.text().ends_with(case["child"]["stdout"].as_str().unwrap()), "{id}");
++            let expected: Vec<_> = case["progress"].as_array().unwrap().iter().map(|line| line.as_str().unwrap()).collect();
++            let mut rest = expected.iter();
++            assert!(reported.iter().all(|line| rest.any(|next| *next == line.as_str())), "{id}: {reported:?}");
++            assert_eq!(reported.last().map(String::as_str), expected.last().copied(), "{id}");
++            assert_eq!(outcome.events, expected.len(), "{id}");
++        }
++    }
++
++    #[test]
++    fn process_tree_fixture() {
++        let Ok(address) = std::env::var("SEMIO_MCP_TREE_FIXTURE") else { return };
++        let _grandchild = std::env::var_os("SEMIO_MCP_TREE_GRANDCHILD").is_none().then(|| Command::new(std::env::current_exe().unwrap())
++            .args(["--exact", "process::tests::process_tree_fixture"])
++            .env("SEMIO_MCP_TREE_GRANDCHILD", "1")
++            .spawn().unwrap());
++        let _connection = std::net::TcpStream::connect(address).unwrap();
++        std::thread::sleep(Duration::from_secs(30));
++    }
++
++    #[test]
++    fn cancelling_a_call_ends_the_child_and_its_grandchild() {
++        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
++        listener.set_nonblocking(true).unwrap();
++        let address = listener.local_addr().unwrap().to_string();
++        let mut surface = crate::BuildSurface::embedded().unwrap();
++        surface.policy.limits.cancel_grace_ms = 1000;
++        let context = Context::default();
++        let caller = context.clone();
++        let connected = std::thread::spawn(move || {
++            let mut connections = Vec::new();
++            let start = Instant::now();
++            while connections.len() < 2 && start.elapsed() < Duration::from_secs(15) {
++                match listener.accept() {
++                    Ok((connection, _)) => connections.push(connection),
++                    Err(_) => std::thread::sleep(Duration::from_millis(20)),
++                }
++            }
++            caller.cancel();
++            connections
++        });
++        let process = Process { root: Path::new("."), binary: &std::env::current_exe().unwrap(), policy: &surface.policy };
++        let environment = BTreeMap::from([("SEMIO_MCP_TREE_FIXTURE".to_owned(), address)]);
++        let args = ["--exact".into(), "process::tests::process_tree_fixture".into()];
++        let outcome = process.run(&args, &environment, &context, Some(Duration::from_secs(25)), |_| {}).unwrap();
++        let connections = connected.join().unwrap();
++        assert!(outcome.cancelled);
++        assert!(outcome.elapsed < Duration::from_secs(20));
++        assert_eq!(connections.len(), 2);
++        for mut connection in connections {
++            connection.set_nonblocking(false).unwrap();
++            connection.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
++            assert!(connection.read(&mut [0]).map_or_else(|error| error.kind() == io::ErrorKind::ConnectionReset, |count| count == 0));
++        }
++    }
++
++    #[test]
+     fn child_wait_fixture() {
+         if std::env::var_os("SEMIO_MCP_WAIT_FIXTURE").is_some() { std::thread::sleep(Duration::from_secs(30)); }
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔨️build-runner/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔨️build-runner/🦀️.rs
+@@ -289,10 +289,12 @@
+     }
+ }
+ 
+-/// 🏷️ The build tool a run reports it really used, from the line the direct run route writes under its marker.
++/// 🏷️ The build tool a run reports it really used: the first registered backend a line under the direct run marker names.
+ fn ran_tool(stderr: &str) -> Option<&str> {
+     static MARKER: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../../📚️library/🏗️build/🔣️policy.json")).expect("build policy")["directRun"]["marker"].as_str().expect("direct run marker").to_owned());
+-    stderr.lines().find_map(|line| line.strip_prefix(MARKER.as_str())?.trim_start().split(':').next())
++    static BACKENDS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../📚️library/🏗️build/🔌️backends/📋️registry/🔣️.json")).expect("build backend registry"));
++    stderr.lines().filter_map(|line| line.strip_prefix(MARKER.as_str())?.trim_start().split(':').next())
++        .find(|name| BACKENDS["backends"].as_array().is_some_and(|backends| backends.iter().any(|backend| backend["id"] == **name)))
+ }
+ 
+ #[test]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔨️build-runner/🧪️tests/ran-tool.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔨️build-runner/🧪️tests/ran-tool.json
+@@ -1,4 +1,7 @@
+ [
+   {"stderr": "[repo-tool] semio: started directly from the project declarations; --tool=nx runs it through nx\nRunning 2 tasks", "tool": "semio"},
+-  {"stderr": "tasks: 2 stale, 0 up to date", "tool": null}
++  {"stderr": "tasks: 2 stale, 0 up to date", "tool": null},
++  {"stderr": "[repo-tool] waiting: a:build is already running for alpha; queue position 1\n[repo-tool] semio: direkt aus den Projektdeklarationen gestartet; --tool=nx führt es mit nx aus\n", "tool": "semio"},
++  {"stderr": "[repo-tool] semio steps aside: a remote cache is configured; the TypeScript route takes over\n", "tool": null},
++  {"stderr": "[repo-tool] an r-1 angeschlossen: die deklarierten Eingaben sind dieselben wie bei dessen Start\n", "tool": null}
+ ]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🏗️build-surface/native-commands.test.ts
+@@ -0,0 +1,67 @@
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { createInterface } from "node:readline";
++import { Readable } from "node:stream";
++import { parseArgs } from "node:util";
++
++const modules = join(import.meta.dir, "../../..");
++const read = (...segments: string[]): any => JSON.parse(readFileSync(join(modules, ...segments), "utf8"));
++const catalogue = read("📚️library", "🏗️build", "⚙️operations", "🔣️catalog.json");
++const policy = read("🔌️mcp", "🖼️assets", "🏗️build-surface.json");
++const backends: string[] = read("📚️library", "🏗️build", "🔌️backends", "📋️registry", "🔣️.json").backends.map((row: any) => row.id);
++const marker: string = read("📚️library", "🏗️build", "🔣️policy.json").directRun.marker;
++const { cases } = read("🔌️mcp", "🧪️tests", "🧫️fixtures", "🏗️native-commands.json");
++
++/** 🪓️ Splits a stream into lines with Node's reader, which also yields a last line without a newline. */
++const lines = async (text: string): Promise<string[]> => {
++  const found: string[] = [];
++  for await (const line of createInterface({ input: Readable.from([text]), crlfDelay: Infinity })) found.push(line);
++  return found;
++};
++
++test("each command line means what its MCP call says, to Node's argument parser", () => {
++  for (const { id, command, mcp, environment } of cases) {
++    const [program, operation, ...words] = command;
++    const spec = policy.tools.find((row: any) => (row.name ?? row.operation.replaceAll("-", "_")) === mcp.tool);
++    const flags: string[] = catalogue.operations.find((row: any) => row.name === operation).flags;
++    const options = Object.fromEntries(flags.map((flag) => {
++      const row = catalogue.flags.find((candidate: any) => candidate.name === flag);
++      return [flag.slice(2), { type: row.value === "none" ? "boolean" as const : "string" as const }];
++    }));
++    const { values, positionals } = parseArgs({ args: words, options, strict: true, allowPositionals: true });
++    const said: Record<string, unknown> = {}, exported: Record<string, string> = {};
++    const positional = (spec.positional ?? [])[0];
++    if (positional) said[positional.name] = positional.argv ? positionals : positionals[0];
++    for (const [name, value] of Object.entries(values)) {
++      const expected = mcp.arguments[name.replaceAll("-", "_")];
++      said[name.replaceAll("-", "_")] = Array.isArray(expected) ? String(value).split(",") : value;
++    }
++    if (spec.priority) exported[policy.priority.variable] = spec.priority;
++    for (const global of policy.globals) if (global.input in mcp.arguments) exported[global.environment] = said[global.input] = mcp.arguments[global.input];
++    expect([program, operation], id).toEqual(["repo", spec.operation]);
++    expect(said, id).toEqual(mcp.arguments);
++    expect(exported, id).toEqual(environment);
++  }
++});
++
++test("Node's line reader gives the progress lines, the captured stream and the verdict of every case", async () => {
++  for (const { id, child, progress, captured, ok } of cases) {
++    const text = child.stderr.join("");
++    const reported = (await lines(text)).map((line) => line.replace(/^\[script\] /, "").trim()).filter(Boolean);
++    const kept = text.split(/(?<=\n)/).filter((line: string) => !line.startsWith("[script] ")).join("");
++    expect(reported, id).toEqual(progress);
++    expect(kept, id).toEqual(captured);
++    expect(child.exit === 0, id).toBe(ok);
++  }
++});
++
++test("only a registered build tool under the marker names the tool that ran", async () => {
++  for (const { stderr, tool } of read("🔌️mcp", "🔨️build-runner", "🧪️tests", "ran-tool.json")) {
++    const named = (await lines(stderr))
++      .filter((line) => line.startsWith(marker))
++      .map((line) => line.slice(marker.length).trimStart().split(":")[0]!)
++      .find((word) => backends.includes(word));
++    expect(named ?? null, stderr).toBe(tool);
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️native-commands.json
+@@ -0,0 +1,55 @@
++{
++  "description": "🔌️ Per case the command line and the MCP call that start the same command, and what a child that prints `stderr` in these chunks and ends with `exit` gives both: the progress lines in order, the captured error stream and the verdict.",
++  "cases": [
++    {
++      "id": "run",
++      "command": ["repo", "run", "@semio-tech/repo-client:build"],
++      "mcp": { "tool": "run", "arguments": { "target": "@semio-tech/repo-client:build" } },
++      "environment": {},
++      "child": { "stderr": ["[repo-tool] semio: started directly from the project declarations; --tool=nx runs it through nx\n", "[semio] executed @semio-tech/repo-client:build (1/1)\n"], "stdout": "built\n", "exit": 0 },
++      "progress": ["[repo-tool] semio: started directly from the project declarations; --tool=nx runs it through nx", "[semio] executed @semio-tech/repo-client:build (1/1)"],
++      "captured": "[repo-tool] semio: started directly from the project declarations; --tool=nx runs it through nx\n[semio] executed @semio-tech/repo-client:build (1/1)\n",
++      "ok": true
++    },
++    {
++      "id": "run-many",
++      "command": ["repo", "run-many", "--projects=a,b", "--targets=build,test"],
++      "mcp": { "tool": "run_many", "arguments": { "targets": ["build", "test"], "projects": ["a", "b"] } },
++      "environment": { "SEMIO_LEASE_PRIORITY": "background" },
++      "child": { "stderr": ["[semio] restored a:build (1/4)\n", "[semio] executed b:build (2/4)\n\n", "[semio] executed a:test (3/4)\n", "[semio] executed b:test (4/4)\n"], "stdout": "ok\n", "exit": 0 },
++      "progress": ["[semio] restored a:build (1/4)", "[semio] executed b:build (2/4)", "[semio] executed a:test (3/4)", "[semio] executed b:test (4/4)"],
++      "captured": "[semio] restored a:build (1/4)\n[semio] executed b:build (2/4)\n\n[semio] executed a:test (3/4)\n[semio] executed b:test (4/4)\n",
++      "ok": true
++    },
++    {
++      "id": "affected-failed",
++      "command": ["repo", "affected", "--base=origin/main", "--targets=test"],
++      "mcp": { "tool": "affected", "arguments": { "targets": ["test"], "base": "origin/main", "language": "de" } },
++      "environment": { "SEMIO_LEASE_PRIORITY": "background", "SEMIO_LANGUAGE": "de" },
++      "child": { "stderr": ["[semio] failed a:test (1/2)\n", "[semio] skipped b:test (2/2)\r\n"], "stdout": "assertion failed\n", "exit": 1 },
++      "progress": ["[semio] failed a:test (1/2)", "[semio] skipped b:test (2/2)"],
++      "captured": "[semio] failed a:test (1/2)\n[semio] skipped b:test (2/2)\r\n",
++      "ok": false
++    },
++    {
++      "id": "exec-without-a-last-line",
++      "command": ["repo", "exec", "--projects=workspace", "--", "bun", "test"],
++      "mcp": { "tool": "exec", "arguments": { "projects": ["workspace"], "command": ["bun", "test"] } },
++      "environment": {},
++      "child": { "stderr": ["[semio] running workspace\n", "[semio] stopped mid-line"], "stdout": "partial", "exit": 3 },
++      "progress": ["[semio] running workspace", "[semio] stopped mid-line"],
++      "captured": "[semio] running workspace\n[semio] stopped mid-line",
++      "ok": false
++    },
++    {
++      "id": "script-lines-are-progress-only",
++      "command": ["repo", "run", "x:y", "--configuration=release", "--skip-cache"],
++      "mcp": { "tool": "run", "arguments": { "target": "x:y", "configuration": "release", "skip_cache": true } },
++      "environment": {},
++      "child": { "stderr": ["[script] loading\n", "warning\n", "[script] complete"], "stdout": "", "exit": 0 },
++      "progress": ["loading", "warning", "complete"],
++      "captured": "warning\n",
++      "ok": true
++    }
++  ]
++}

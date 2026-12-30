@@ -31,6 +31,7 @@
     },
     "newAlphaCr": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Critical load amplifier α_cr (0 = none)",

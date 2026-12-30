@@ -1,0 +1,156 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕insert-zone/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➕insert-zone/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "InsertZone",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 32
++  },
+   "required": [
+     "mutation",
+     "index",
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➖remove-zone/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➖remove-zone/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "RemoveZone",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 32
++  },
+   "required": [
+     "mutation",
+     "id"
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔵change-zone-occupants/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔵change-zone-occupants/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "ChangeZoneOccupants",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 2
++  },
+   "required": [
+     "mutation",
+     "zoneId",
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚿specify-dhw-system/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🚿specify-dhw-system/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "SpecifyDhwSystem",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 32
++  },
+   "required": [
+     "mutation",
+     "newDhw"
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟨change-zone-lighting-power-wm2/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟨change-zone-lighting-power-wm2/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "ChangeZoneLightingPowerWM2",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 2
++  },
+   "required": [
+     "mutation",
+     "zoneId",
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-product-configuration/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️change-product-configuration/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "ChangeProductConfiguration",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 64
++  },
+   "required": [
+     "id",
+     "newConfiguration"
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📉️remove-curve/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📉️remove-curve/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "RemoveCurve",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 64
++  },
+   "required": [
+     "id"
+   ],
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️change-curve-points/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/📍️change-curve-points/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "ChangeCurvePoints",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 256
++  },
+   "required": [
+     "id",
+     "newPoints"
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️remove-product/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🗑️remove-product/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "RemoveProduct",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 64
++  },
+   "required": [
+     "id"
+   ],
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➖️remove-beam/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/➖️remove-beam/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "RemoveBeam",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 4096
++  },
+   "required": [
+     "id"
+   ],
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔩️change-beam-steel-designation/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔩️change-beam-steel-designation/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "ChangeBeamSteelDesignation",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 10
++  },
+   "required": [
+     "id",
+     "newDesignation"
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-site-a-gr/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-site-a-gr/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "ChangeSiteAGr",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 2
++  },
+   "required": [
+     "mutation",
+     "newAGr"
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-site-s-ap-r/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-site-s-ap-r/🧬️schema/🔣️.json
+@@ -4,6 +4,9 @@
+   "title": "ChangeSiteSApR",
+   "type": "object",
+   "additionalProperties": false,
++  "x-semio-inverse-rows": {
++    "bounded": 2
++  },
+   "required": [
+     "mutation",
+     "newSApR"

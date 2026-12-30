@@ -1,0 +1,4 @@
+{
+  "required": ["semio-os-vcs"],
+  "excluded": ["semio-os-kernel", "semio-framework-graph-engine"]
+}

@@ -13,7 +13,7 @@ pub struct ChangeImperfectionY {
     pub new_y: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImperfectionY where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_imperfection_y::ChangeImperfectionY> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImperfectionY where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeImperfectionY> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "imperfection-y",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImperfectionY wher
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeImperfectionY where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_imperfection_y::ChangeImperfectionY> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeImperfectionY where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeImperfectionY> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_imperfection_y::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_imperfection_y::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

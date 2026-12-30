@@ -1,0 +1,47 @@
+[
+  {
+    "name": "stale editor claim",
+    "selected": "b",
+    "outcome": "editor",
+    "bound": false,
+    "reopened": 0,
+    "released": 1,
+    "busy": 0
+  },
+  {
+    "name": "stale claim already bound",
+    "selected": "b",
+    "outcome": "editor",
+    "bound": true,
+    "reopened": 0,
+    "released": 0,
+    "busy": 0
+  },
+  {
+    "name": "stale refusal",
+    "selected": "b",
+    "outcome": "busy",
+    "bound": false,
+    "reopened": 0,
+    "released": 0,
+    "busy": 0
+  },
+  {
+    "name": "current editor claim",
+    "selected": "a",
+    "outcome": "editor",
+    "bound": false,
+    "reopened": 1,
+    "released": 0,
+    "busy": 0
+  },
+  {
+    "name": "current refusal",
+    "selected": "a",
+    "outcome": "busy",
+    "bound": false,
+    "reopened": 0,
+    "released": 0,
+    "busy": 1
+  }
+]

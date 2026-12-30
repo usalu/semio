@@ -1,0 +1,9 @@
+# IFC and the Architect production gate
+
+The active Architect release verifier imports `verify-pages.ts` and `verify-large-checks.ts`. The former exercises Architect CSV/XLSX interchange and contains no IFC import, export, or parse assertion; the latter verifies Checks. Passing this gate therefore establishes no IFC interoperability claim.
+
+The distinct Play IFC journey in `🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/🟦️.ts` opens the supplied 4x3 STEP sample, checks the selected wall field, captures a baseline export, edits the wall, demands that the edited export equals that baseline except the expected wall record change, and reopens and checks the edited export and geometry. This is a strong edit-preservation comparison relative to its baseline, but the test does not compare the baseline's whole document to the originally opened sample. A different well-formed document with the same selected wall record could satisfy that particular baseline/edit comparison; this is a source-level limitation, not an observed browser export failure. The IFC2x3 and IFC4 standalone checks are separately gated by `PLAY_E2E_IFC_ROUTE`.
+
+`verify-ifc-acceptance-fixture.ts` checks the static journey fixture and authored examples, not browser output; it passed under receipt 20261228T154328808Z-96158-l2g4ya. Its IFC4x3 input is tied by SHA-256 to the existing mesh fixture. The static check does not prove a packed site or exported document.
+
+A safe independent full-document output assertion needs an actual native IFC export and a semantic STEP comparison that accounts for the codec's supported serialization, then must be mounted in the actual IFC browser journey. No packed IFC baseline or current browser run was available in this read-only scope, and comparing source bytes speculatively could reject valid serialization. No placeholder assertion was added to the unrelated Architect gate.

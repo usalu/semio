@@ -1,0 +1,13 @@
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪪️document-contract/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪪️document-contract/🔣️.json
+@@ -5,8 +5,8 @@
+       "name": "Din18599",
+       "childField": "climateTable",
+       "committed": {
+-        "snapshots": 266,
+-        "diffs": 85
++        "snapshots": 274,
++        "diffs": 89
+       },
+       "document": {
+         "buildingCategory": "Residential",

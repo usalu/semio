@@ -13,8 +13,9 @@ pub(crate) fn report_of(document: &En1994Snapshot) -> CheckReport {
 }
 
 pub(crate) fn render_text(render: impl Fn(&TreeWindows<'_>, Locale) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>, locale: Locale) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = ViewModel::new(locale, Terminology::Native);
-    format!("{:?}", render(&TreeWindows::for_body(&view, "norm.en1994.test"), locale).expect("the window renders"))
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&TreeWindows::for_body(&view, "norm.en1994.test"), locale).expect("the window renders"))).expect("the window projects")
 }
 
 fn find<'a>(gestures: &'a [Gesture], id: &str) -> &'a Gesture {
@@ -48,6 +49,26 @@ fn the_stud_gestures_insert_after_the_last_stud_and_remove_the_last_stud() {
     let mut bare = document.clone();
     bare.studs.clear();
     assert!(stud_gestures(&bare, &bare.beams[0]).iter().all(|gesture| gesture.action == "insertItem"));
+}
+
+/// 📍️ However often a stud is added, it lands on the beam and never on another stud; on an empty beam the first ones start at its beginning.
+#[test]
+fn an_added_stud_stays_on_the_beam_beside_the_others() {
+    let full = document();
+    let mut bare = full.clone();
+    bare.studs.clear();
+    for mut document in [full, bare] {
+        for _ in 0..40 {
+            let gestures = stud_gestures(&document, &document.beams[0]);
+            let Some(Gesture { value: Some(Value::Record(fields)), .. }) = gestures.iter().find(|gesture| gesture.action == "insertItem") else { panic!("an insert gesture") };
+            let number = |name: &str| fields.iter().find_map(|(key, value)| if let Scalar::Number(number) = value { (*key == name).then_some(*number) } else { None }).expect("a number");
+            let x = number("xM");
+            assert!((0.0..=document.beams[0].span_m).contains(&x), "{x}");
+            assert!(document.studs.iter().all(|stud| (stud.x_m - x).abs() > 1e-3), "{x}");
+            let id = format!("beam-B1-stud-{}", 1000 + document.studs.len());
+            document.studs.push(semio_s_artifact_norm_en1994_model::Stud::typical(&id, "beam-B1", x));
+        }
+    }
 }
 
 #[test]

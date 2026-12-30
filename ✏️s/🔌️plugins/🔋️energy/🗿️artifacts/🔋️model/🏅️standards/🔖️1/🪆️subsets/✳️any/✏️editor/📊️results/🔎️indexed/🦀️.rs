@@ -18,7 +18,7 @@ impl EnergyResultSource for ToolRunPayloadView<'_>{
 }
 impl<S:EnergyResultSource> EnergyResultSource for &S{fn complete(&self)->bool{(**self).complete()}fn byte_len(&self)->usize{(**self).byte_len()}fn read_fixed<const N:usize>(&self,offset:usize)->Option<[u8;N]>{(**self).read_fixed(offset)}}
 /// 🏷️ The name of a result field.
-pub fn field_label(field:ResultField,locale:Locale)->&'static str{match locale{Locale::En=>["Conduction loss","Conduction gain","Solar transmitted","Solar absorbed"],Locale::De=>["Wärmeleitungsverlust","Wärmeleitungsgewinn","Solare Transmission","Solare Absorption"]}[column(field)]}
+pub fn field_label(field:ResultField,locale:Locale)->&'static str{(match locale{Locale::En=>["Conduction loss","Conduction gain","Solar transmitted","Solar absorbed"],Locale::De=>["Wärmeleitungsverlust","Wärmeleitungsgewinn","Solare Transmission","Solare Absorption"]})[column(field)]}
 /// 📊️ Fixed header metadata is captured once; each painted face probes two prepared id partitions.
 pub struct IndexedEnergyResults<S:EnergyResultSource>{source:S,counts:[usize;2],bounds:[[f64;2];4]}
 fn column(field:ResultField)->usize{match field{ResultField::ConductionLoss=>0,ResultField::ConductionGain=>1,ResultField::SolarTransmitted=>2,ResultField::SolarAbsorbed=>3}}

@@ -487,3 +487,10 @@ fn page_keys_walk_the_selection_over_the_entities_of_the_drawn_scene() {
     drawn(&["P1"]);
     assert_eq!(press("PageDown"), selects("B1", "member"), "wraps");
 }
+
+#[test]
+fn a_viewer_viewport_offers_only_the_verbs_a_viewer_handles() {
+    let window = view_viewport_window_definition("en1993", LocalizedLabel::native("Model", "Modell"), "norm.en1993.viewport", "box");
+    assert!(!window.actions.is_empty() && window.actions.iter().all(|action| shortcut_view_act(&action.id).is_some()));
+    assert_eq!(window.body_key, "norm.en1993.viewport");
+}

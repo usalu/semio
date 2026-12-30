@@ -11,7 +11,7 @@ type Iso16757ProductGroupsRemoved {
 
 type Iso16757ProductGroupsInserted {
   index: Int!
-  row: ProductGroup!
+  row: Iso16757ProductGroup!
 }
 
 type Iso16757ProductGroupsMoved {
@@ -39,7 +39,7 @@ type Iso16757ProductClassesPatchParentIdValue {
 type Iso16757ProductClassesPatch {
   groupId: String
   parentId: Iso16757ProductClassesPatchParentIdValue
-  names: Names
+  names: Iso16757Names
   requiredPropertyIds: [String!]
   optionalPropertyIds: [String!]
 }
@@ -51,7 +51,7 @@ type Iso16757ProductClassesRemoved {
 
 type Iso16757ProductClassesInserted {
   index: Int!
-  row: ProductClass!
+  row: Iso16757ProductClass!
 }
 
 type Iso16757ProductClassesMoved {
@@ -78,8 +78,8 @@ type Iso16757ProductSeriesPatchGeometryIdValue {
 
 type Iso16757ProductSeriesPatch {
   classId: String
-  names: Names
-  sharedPropertyValues: JSON
+  names: Iso16757Names
+  sharedPropertyValues: [Iso16757CatalogueValueEntry!]
   geometryId: Iso16757ProductSeriesPatchGeometryIdValue
 }
 
@@ -90,7 +90,7 @@ type Iso16757ProductSeriesRemoved {
 
 type Iso16757ProductSeriesInserted {
   index: Int!
-  row: ProductSeries!
+  row: Iso16757ProductSeries!
 }
 
 type Iso16757ProductSeriesMoved {
@@ -117,10 +117,8 @@ type Iso16757ProductsPatch {
   variantType5: [Iso16757VariantType5Update!]!
 }
 
-type Iso16757Type5Update { value: Iso16757Type5EvidenceValue }
+type Iso16757Type5Update { value: Iso16757Type5Evidence }
 type Iso16757VariantType5Update { id: String!, evidence: Iso16757Type5Update! }
-type Iso16757Type5EvidenceValue { geometryId: String!, recognition: Iso16757RecognitionValue }
-type Iso16757RecognitionValue { result: String!, assessedClassId: String!, assessedGeometryFingerprint: String!, assessor: String!, assessedAt: String! }
 
 type Iso16757ProductsRemoved {
   id: String!
@@ -129,7 +127,7 @@ type Iso16757ProductsRemoved {
 
 type Iso16757ProductsInserted {
   index: Int!
-  row: Product!
+  row: Iso16757Product!
 }
 
 type Iso16757ProductsMoved {
@@ -167,7 +165,7 @@ type Iso16757ProductIndexesRemoved {
 
 type Iso16757ProductIndexesInserted {
   index: Int!
-  row: ProductIndex!
+  row: Iso16757ProductIndex!
 }
 
 type Iso16757ProductIndexesMoved {
@@ -189,7 +187,7 @@ type Iso16757ProductIndexesRows {
 }
 
 type Iso16757PropertyDefinitionsPatchUnitValue {
-  value: CatalogueUnit
+  value: Iso16757CatalogueUnit
 }
 
 type Iso16757PropertyDefinitionsPatchDictionaryPropertyIdValue {
@@ -197,11 +195,11 @@ type Iso16757PropertyDefinitionsPatchDictionaryPropertyIdValue {
 }
 
 type Iso16757PropertyDefinitionsPatch {
-  names: Names
+  names: Iso16757Names
   dataType: String
   unit: Iso16757PropertyDefinitionsPatchUnitValue
-  cardinality: Cardinality
-  kind: PropertyKind
+  cardinality: Iso16757Cardinality
+  kind: Iso16757PropertyKind
   dictionaryPropertyId: Iso16757PropertyDefinitionsPatchDictionaryPropertyIdValue
 }
 
@@ -212,7 +210,7 @@ type Iso16757PropertyDefinitionsRemoved {
 
 type Iso16757PropertyDefinitionsInserted {
   index: Int!
-  row: PropertyDefinition!
+  row: Iso16757PropertyDefinition!
 }
 
 type Iso16757PropertyDefinitionsMoved {
@@ -238,9 +236,9 @@ type Iso16757SubjectsPatchParentIdValue {
 }
 
 type Iso16757SubjectsPatch {
-  kind: SubjectKind
-  names: Names
-  definition: LocalizedText
+  kind: Iso16757SubjectKind
+  names: Iso16757Names
+  definition: Iso16757LocalizedText
   parentId: Iso16757SubjectsPatchParentIdValue
 }
 
@@ -251,7 +249,7 @@ type Iso16757SubjectsRemoved {
 
 type Iso16757SubjectsInserted {
   index: Int!
-  row: Subject!
+  row: Iso16757Subject!
 }
 
 type Iso16757SubjectsMoved {
@@ -274,7 +272,7 @@ type Iso16757SubjectsRows {
 
 type Iso16757GeometryObjectsEntry {
   key: String!
-  value: GeometryObject!
+  value: Iso16757GeometryObject!
 }
 
 type Iso16757GeometryObjectsRows {
@@ -288,7 +286,7 @@ type Iso16757SelectionSeriesIdValue {
 
 type Iso16757SelectionConstraintsInserted {
   index: Int!
-  row: SelectionConstraint!
+  row: Iso16757SelectionConstraint!
 }
 
 type Iso16757SelectionConstraintsRemoved {
@@ -307,7 +305,7 @@ type Iso16757SelectionConstraintsRows {
 
 type Iso16757PartNumberInputsEntry {
   key: String!
-  value: CatalogueValue!
+  value: Iso16757CatalogueValue!
 }
 
 type Iso16757PartNumberInputsRows {
@@ -317,9 +315,9 @@ type Iso16757PartNumberInputsRows {
 }
 
 type Iso16757ScriptLimitsPatch {
-  maxSteps: Int
-  maxRecursion: Int
-  timeoutMs: Int
+  maxSteps: Long
+  maxRecursion: Long
+  timeoutMs: Long
 }
 
 type Iso16757Diff {
@@ -337,8 +335,8 @@ type Iso16757Diff {
   selectionClassId: String @state(class: ARTIFACT)
   selectionSeriesId: Iso16757SelectionSeriesIdValue @state(class: ARTIFACT)
   selectionConstraints: Iso16757SelectionConstraintsRows @state(class: ARTIFACT)
-  partNumberRule: PartNumberRule @state(class: ARTIFACT)
+  partNumberRule: Iso16757PartNumberRule @state(class: ARTIFACT)
   partNumberInputs: Iso16757PartNumberInputsRows @state(class: ARTIFACT)
   scriptLimits: Iso16757ScriptLimitsPatch @state(class: ARTIFACT)
-  exchangeProcess: ExchangeProcess @state(class: ARTIFACT)
+  exchangeProcess: Iso16757ExchangeProcess @state(class: ARTIFACT)
 }

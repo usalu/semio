@@ -1,0 +1,331 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts	2026-12-22 08:24:56
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts	2026-12-22 08:24:56
+@@ -2,7 +2,7 @@
+ import{dependencyHealChildEnvironmentV1}from"../../🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs";
+ import{missingLockedBootstrapV1}from"../../🚪️door/🧯️dependency-heal/🟨️.mjs";
+ import{SqliteDatabaseV1}from"../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
+-import{partitionDigestVariableV1,partitionRootVariableV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
++import{partitionDigestVariableV1,partitionRootVariableV1,retirePartitionGroupsV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
+ import{sealedEntryOfV1}from"../🟦️.ts";
+ import contentStoreSchemaV1 from"../🌳️state/🧬️schema/🔣️.json"with{type:"json"};
+ import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,namedContentsOfFileV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
+@@ -404,9 +404,14 @@
+  catch(error){return /lock|busy/iu.test(String((error as Error).message));}
+  finally{try{database?.close();}catch{}}
+ }
+-/** 🧹️ Removes what no pointer needs any more from one entry: every snapshot and receipt that is neither current nor one of the kept previous ones, once it has been quiet for the declared time; then, over the whole store, the oldest unprotected snapshots until the store fits its budget. */
++/** 📏️ The bytes the files of every entry directory of a store hold. */
++function storedSealedBytesV1(store:string):number{
++ let total=0;try{for(const name of readdirSync(store))try{const directory=join(store,name);for(const file of readdirSync(directory))total+=statSync(join(directory,file)).size;}catch{}}catch{}
++ return total;
++}
++/** 🧹️ Removes what no pointer needs any more from one entry: every snapshot and receipt that is neither current nor one of the kept previous ones, once it has been quiet for the declared time; then, over the whole store, the oldest unprotected snapshots until the store fits its budget; a store over its budget first retires the oldest stored groups, which may protect at most half of it. */
+ export function collectSealedStoreV1(workspace:string,entry:SealedEntryV1,pointer:SealedPointerV1,now:number,policy:SealedPolicyV1=sealedPolicyV1):Readonly<{removed:number;bytes:number}>{
+- try{return withPartitionRootsV1(workspace,policy,roots=>{
++ try{const budgeted=join(resolve(workspace),...policy.cacheDirectory.split("/"));if(storedSealedBytesV1(budgeted)>policy.maximumBytes)retirePartitionGroupsV1(workspace,policy.maximumBytes/2,policy);return withPartitionRootsV1(workspace,policy,roots=>{
+  const leased=liveStageLeasesV1(entry.directory,now,policy),keep=new Set([pointer.digest,...pointer.previous,...leased.digests,...roots.filter(row=>row.entry===entry.entry).map(row=>row.digest)]);let removed=0,bytes=0;
+  const sweep=(directory:string,protectedDigests:ReadonlySet<string>,age:number,budget?:{over:number})=>{
+   let names:string[];try{names=readdirSync(directory);}catch{return;}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts	2026-12-22 08:24:56
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts	2026-12-22 08:24:56
+@@ -1,6 +1,6 @@
+ import {randomUUID} from "node:crypto";
+ import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
+-import {existsSync,mkdirSync,renameSync,rmSync} from "node:fs";
++import {existsSync,mkdirSync,renameSync,rmSync,statSync} from "node:fs";
+ import {isAbsolute,join,resolve} from "node:path";
+ import {isSqliteBusyV1,openSqliteSharedV1,retrySqliteBusyV1,withSqliteWriteV1,type SqliteBusyOptionsV1,type SqliteDatabaseV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
+ import {readSealedLoaderV1,readSealedReceiptV1,verifySealedSnapshotV1,sealedEntryOfV1,sealedSnapshotRootV1,sealedHashV1,sealedPointerOfV1,sealedPolicyV1,type SealedPointerV1,type SealedPolicyV1,type SealedTreeV1} from "../../🟦️.ts";
+@@ -147,3 +147,33 @@
+ export function withPartitionRootsV1<T>(root:string,policy:SealedPolicyV1,body:(roots:readonly Readonly<{entry:string;digest:string;loader:string}>[])=>T):T{return withPartitionStoreV1(root,policy,db=>{const groups:PartitionGroupV1[]=[];for(const row of db.query<{current:string;previous:string},[]>("SELECT current,previous FROM groups").all()){const current=parse(row.current);if(!current)throw refuseBuildV1("failed","sealed.corrupt-sealed-partition-group");groups.push(current);const previous=JSON.parse(row.previous);if(!Array.isArray(previous)||previous.length>policy.keepPrevious)throw refuseBuildV1("failed","sealed.corrupt-sealed-partition-history");for(const value of previous){const group=parse(JSON.stringify(value));if(!group)throw refuseBuildV1("failed","sealed.corrupt-sealed-partition-history");groups.push(group);}}
+  groups.push(...livePins(db));
+  return body(groups.flatMap(partitionReferencesV1));});}
++/** 🧮️ One stored group generation as the collection weighs it: when its newest snapshot was written and its members; a member without `bytes` is gone from the store. */
++export type PartitionGenerationV1=Readonly<{at:number;members:readonly Readonly<{key:string;bytes?:number}>[]}>;
++/** 🧮️ Which stored generations keep protecting their snapshots in a store over its budget: newest first, while the distinct members they add fit `maximumBytes`; the newest complete one always, none with a missing member, and none older than the first that does not fit.
++ * @see ./🧪️tests/retained-generations.json */
++export function retainedGenerationsV1(generations:readonly PartitionGenerationV1[],maximumBytes:number):readonly boolean[]{
++ const kept=generations.map(()=>false),counted=new Set<string>();let total=0;
++ for(const index of generations.map((_,index)=>index).sort((a,b)=>generations[b]!.at-generations[a]!.at)){
++  const members=generations[index]!.members;
++  if(members.some(member=>member.bytes===undefined))continue;
++  const added=new Map(members.filter(member=>!counted.has(member.key)).map(member=>[member.key,member.bytes!])),bytes=[...added.values()].reduce((sum,value)=>sum+value,0);
++  if(counted.size>0&&total+bytes>maximumBytes)break;
++  total+=bytes;kept[index]=true;for(const key of added.keys())counted.add(key);
++ }
++ return kept;
++}
++/** 🧹️ Retires the stored group generations that no longer fit `maximumBytes` (`retainedGenerationsV1`), so the groups of start shapes nothing commits anymore stop protecting their snapshots for ever; live pins are a table of their own and stay. Answers how many were retired. */
++export function retirePartitionGroupsV1(root:string,maximumBytes:number,policy:SealedPolicyV1=sealedPolicyV1):number{
++ const generationOf=(group:PartitionGroupV1):PartitionGenerationV1=>{let at=0;const members=[group.door,...group.kernels].map(pointer=>{const key=pointer.entry+"\0"+pointer.digest;try{const facts=statSync(sealedEntryOfV1(root,pointer.entry,policy).snapshot(pointer.digest));at=Math.max(at,facts.mtimeMs);return{key,bytes:facts.size};}catch{return{key};}});return{at,members};};
++ return withPartitionStoreV1(root,policy,db=>{
++  const rows=db.query<{id:string;current:string;previous:string},[]>("SELECT id,current,previous FROM groups").all().flatMap(row=>{const current=parse(row.current);return current?[{id:row.id,groups:[current,...previousGroupsV1(row.previous)]}]:[];}),kept=retainedGenerationsV1(rows.flatMap(row=>row.groups.map(generationOf)),maximumBytes);
++  let index=0,retired=0;
++  for(const row of rows){
++   const left=row.groups.filter(()=>kept[index++]);
++   if(left.length===row.groups.length)continue;
++   retired+=row.groups.length-left.length;
++   if(left.length)db.run("UPDATE groups SET current=?,previous=? WHERE id=?",JSON.stringify(left[0]),JSON.stringify(left.slice(1)),row.id);else db.run("DELETE FROM groups WHERE id=?",row.id);
++  }
++  return retired;
++ });
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🧪️tests/retained-generations.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🧪️tests/retained-generations.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🧪️tests/retained-generations.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🧪️tests/retained-generations.json	2026-12-22 08:24:56
+@@ -0,0 +1,190 @@
++{
++ "version": 1,
++ "cases": [
++  {
++   "id": "all-fit",
++   "maximumBytes": 100,
++   "generations": [
++    {
++     "at": 1,
++     "members": [
++      {
++       "key": "a",
++       "bytes": 30
++      }
++     ]
++    },
++    {
++     "at": 2,
++     "members": [
++      {
++       "key": "b",
++       "bytes": 30
++      }
++     ]
++    }
++   ],
++   "kept": [
++    true,
++    true
++   ]
++  },
++  {
++   "id": "old-shapes-go",
++   "maximumBytes": 100,
++   "generations": [
++    {
++     "at": 1,
++     "members": [
++      {
++       "key": "a",
++       "bytes": 60
++      }
++     ]
++    },
++    {
++     "at": 3,
++     "members": [
++      {
++       "key": "b",
++       "bytes": 50
++      }
++     ]
++    },
++    {
++     "at": 2,
++     "members": [
++      {
++       "key": "c",
++       "bytes": 40
++      }
++     ]
++    },
++    {
++     "at": 0,
++     "members": [
++      {
++       "key": "d",
++       "bytes": 1
++      }
++     ]
++    }
++   ],
++   "kept": [
++    false,
++    true,
++    true,
++    false
++   ]
++  },
++  {
++   "id": "shared-members-count-once",
++   "maximumBytes": 100,
++   "generations": [
++    {
++     "at": 3,
++     "members": [
++      {
++       "key": "door",
++       "bytes": 60
++      },
++      {
++       "key": "k",
++       "bytes": 30
++      }
++     ]
++    },
++    {
++     "at": 2,
++     "members": [
++      {
++       "key": "door",
++       "bytes": 60
++      },
++      {
++       "key": "j",
++       "bytes": 10
++      }
++     ]
++    },
++    {
++     "at": 1,
++     "members": [
++      {
++       "key": "door",
++       "bytes": 60
++      },
++      {
++       "key": "k",
++       "bytes": 30
++      }
++     ]
++    }
++   ],
++   "kept": [
++    true,
++    true,
++    true
++   ]
++  },
++  {
++   "id": "newest-always",
++   "maximumBytes": 10,
++   "generations": [
++    {
++     "at": 2,
++     "members": [
++      {
++       "key": "a",
++       "bytes": 60
++      }
++     ]
++    },
++    {
++     "at": 1,
++     "members": [
++      {
++       "key": "b",
++       "bytes": 5
++      }
++     ]
++    }
++   ],
++   "kept": [
++    true,
++    false
++   ]
++  },
++  {
++   "id": "missing-member",
++   "maximumBytes": 100,
++   "generations": [
++    {
++     "at": 5,
++     "members": [
++      {
++       "key": "a",
++       "bytes": 10
++      },
++      {
++       "key": "gone"
++      }
++     ]
++    },
++    {
++     "at": 1,
++     "members": [
++      {
++       "key": "b",
++       "bytes": 10
++      }
++     ]
++    }
++   ],
++   "kept": [
++    false,
++    true
++   ]
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🧪️tests/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🧪️tests/🟦️.test.ts	2026-12-22 08:24:56
+@@ -0,0 +1,32 @@
++import{expect,test}from"bun:test";
++import{Database}from"bun:sqlite";
++import{mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{dirname,join}from"node:path";
++import{partitionGroupV1,retainedGenerationsV1,retirePartitionGroupsV1,withPartitionRootsV1,withPartitionStoreV1}from"../🟦️.ts";
++import{sealedEntryOfV1,sealedPolicyV1,type SealedPointerV1}from"../../../🟦️.ts";
++import fixture from"./retained-generations.json"with{type:"json"};
++
++test("the kept generations equal the ones a SQLite window over the distinct members selects",()=>{
++ for(const row of fixture.cases){
++  expect(retainedGenerationsV1(row.generations,row.maximumBytes),row.id).toEqual(row.kept);
++  using db=new Database(":memory:");db.run("create table member(generation,at,key,bytes)");
++  row.generations.forEach((generation,index)=>{for(const member of generation.members as{key:string;bytes?:number}[])db.query("insert into member values(?1,?2,?3,?4)").run(index,generation.at,member.key,member.bytes??null);});
++  const oracle=db.query(`with complete as(select generation,at from member group by generation having count(*)=count(bytes)),ranked as(select generation,row_number()over(order by at desc)rank from complete),first as(select key,bytes,min(rank)rank from member join ranked using(generation) group by key,bytes) select generation from ranked where rank=1 or(select sum(bytes)from first where first.rank<=ranked.rank)<=?1`).all(row.maximumBytes) as{generation:number}[];
++  expect(row.generations.map((_,index)=>oracle.some(found=>found.generation===index)),row.id).toEqual(row.kept);
++ }
++});
++
++test("an old group of another shape stops protecting its snapshot and the newest one stays",()=>{
++ const root=mkdtempSync(join(tmpdir(),"retire-"));
++ try{
++  const digest=(text:string)=>new Bun.CryptoHasher("sha256").update(text).digest("hex");
++  const pointer=(entry:string,name:string,at:number):SealedPointerV1=>{const value:SealedPointerV1={version:1,entry,digest:digest(name),loader:digest("loader"),bytes:64,files:1,promotedAtMs:at,previous:[]},file=sealedEntryOfV1(root,entry,sealedPolicyV1).snapshot(value.digest);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,"x".repeat(64));utimesSync(file,at,at);return value;};
++  const door=join(root,"door.ts"),first=join(root,"first.ts"),second=join(root,"second.ts");
++  const old=partitionGroupV1(pointer(door,"old-door",1000),[pointer(first,"old-first",1000)]),next=partitionGroupV1(pointer(door,"door",2000),[pointer(first,"first",2000),pointer(second,"second",2000)]);
++  withPartitionStoreV1(root,sealedPolicyV1,db=>{db.run("INSERT INTO groups VALUES('old',?,'[]')",JSON.stringify(old));db.run("INSERT INTO groups VALUES('next',?,'[]')",JSON.stringify(next));});
++  expect(retirePartitionGroupsV1(root,1024)).toBe(0);
++  expect(retirePartitionGroupsV1(root,192)).toBe(1);
++  expect(withPartitionRootsV1(root,sealedPolicyV1,roots=>roots.map(row=>row.digest).sort())).toEqual(["door","first","second"].map(digest).sort());
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts	2026-12-22 08:24:56
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts	2026-12-22 08:24:56
+@@ -155,9 +155,9 @@
+  if(mode==="promote"){
+   try{
+    const capacity=options.promotionCapacity??(await import("../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1;
+-   process.exitCode=await capacity(environment,say,undefined,async(admitted,signal)=>{
++   process.exitCode=await capacity(environment,say,undefined,async(admitted,signal,due)=>{
+     try{for(const retired of retireOrphanedSealedEntriesV1(root,[entry,...allKernels],policy))say(sealedTextV1(languages,"retired",{entry:retired.split("/").slice(-2).join("/")},policy)+"\n");}catch{}
+-    return (await import("../✅️verification/🏃️promote/🟦️.ts")).promoteVerifiedV1({root,door:entry,kernels:allKernels,argv,environment:admitted,say,policy,signal,stage:(path,generation)=>promote(root,path,admitted,say,true,generation,{current:true,signal}) as never,commit:(path,staged,tested)=>(options.commit??commitLiveV1)(root,path,staged,admitted,say,tested,signal),discard:(path,staged)=>(options.discard??discardLiveV1)(root,path,staged)});
++    return (await import("../✅️verification/🏃️promote/🟦️.ts")).promoteVerifiedV1({root,door:entry,kernels:allKernels,argv,environment:admitted,say,policy,signal,stage:(path,generation)=>promote(root,path,admitted,say,true,generation,{current:true,signal:(due as PublicationDueLikeV1|undefined)?.signal?.()??signal}) as never,commit:(path,staged,tested)=>(options.commit??commitLiveV1)(root,path,staged,admitted,say,tested,signal),discard:(path,staged)=>(options.discard??discardLiveV1)(root,path,staged)});
+    });
+   }catch(error){say(sealedTextV1(languages,"promoter",{reason:sealedErrorTextV1(error,languages).replace(/\s+/gu," ").slice(0,200)})+"\n");process.exitCode=1;}
+   return;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts	2026-12-22 08:24:56
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts	2026-12-22 08:24:56
+@@ -47,7 +47,7 @@
+   rounds++;const answers=new Map<string,Readonly<{status:string;pointer:SealedPointerV1}>>();let refused=false;
+   try{
+    const status=await ports.capacity(input.environment,input.signal,async(admitted,signal,due)=>{
+-    const generation=createNxAuthorizerReadSessionV1(),run=async(path:string)=>{signal.throwIfAborted();promotions++;const entry=entrySessionV1(generation,due);try{const answer=await ports.promote(input.root,path,admitted,signal,entry.session,due,startedAtMs);answers.set(path,answer);if(!acceptedV1.includes(answer.status))refused=true;return answer;}finally{entry.release();}};
++    const generation=createNxAuthorizerReadSessionV1(),run=async(path:string)=>{const own=due.signal?.()??signal;own.throwIfAborted();promotions++;const entry=entrySessionV1(generation,due);try{const answer=await ports.promote(input.root,path,admitted,own,entry.session,due,startedAtMs);answers.set(path,answer);if(!acceptedV1.includes(answer.status))refused=true;return answer;}finally{entry.release();}};
+     try{
+      const first=await promoteBatchV1(all.slice(0,1),run,1);
+      const rest=first.some(row=>"error" in row)||refused?[]:await promoteBatchV1(all.slice(1),run,ports.parallel(policy,admitted));

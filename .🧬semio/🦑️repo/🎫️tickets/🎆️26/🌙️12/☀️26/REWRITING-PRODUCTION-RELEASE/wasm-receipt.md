@@ -1,0 +1,9 @@
+# WASM publication receipt custody
+
+The WASM build obtains workspace from the issued caller repository root, which may be a held snapshot. Its products destination can instead be the owned original machine products root. The explicit WASM receipt used the snapshot to observe that physical path, causing the workspace containment check to reject it. Publication now forwards the issued invocation capabilities to artifactReceiptLocationV1 and records relative to its selected workspace. The existing receipt environment and publication control remain unchanged.
+
+The language-independent receipt.json fixture describes all package files and the expected original workspace path. The snapshot regression invokes the real receipt producer, checks the recorded path through SQLite, and verifies the receipt against the original workspace. Before the fix it failed with “Store content must lie inside the workspace”; after the fix both receipt and publication suites passed: 4 tests, 63 assertions. The publication suite also checks the exact invocation capabilities and workspace are forwarded. The ordinary receipt test continues to verify manifest coverage and detects a changed manifest.
+
+The TypeScript binding explicitly admits the caller repository root and records both artifact output and links physically installed in its package root. Its source and links are tied to that workspace, so rebasing its entire receipt to another root without a demonstrated caller would change link semantics; no change was made. Native Cargo explicit output records a path resolved from the manifest and options.output under its checked caller checkout. The default branch records a Rust-store locator via an admitted reader, rather than a physical products path. A held-snapshot physical mismatch at either native path was not established; neither was changed.
+
+Validation: repo tools exec --light bun -- test on receipt.test.ts and 🟦️publication.test.ts. No full build was run.

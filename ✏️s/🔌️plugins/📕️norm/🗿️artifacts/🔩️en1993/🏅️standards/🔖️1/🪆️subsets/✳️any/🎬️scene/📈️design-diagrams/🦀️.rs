@@ -1,11 +1,13 @@
 //! 📈️ Design-point diagrams: the sheet pile M–V interaction, the bridge S–N curve with the damage-equivalent range, the crane runway wheel position envelope, the plated panel ρ(λ̄_p) curve, one stacked load-case diagram per load case, the N, V and M courses along every frame bar and the utilisation ladder of every collection that has no dedicated curve.
 
 use crate::checks::clauses::{bridge_fatigue, crane_runway, effective_width, sheet_piling, toughness};
-use crate::checks::{frame_envelope, frame_eigen, joint_frame, part_1_1, part_2, part_3, toughness_point, tower_design_point, AnnexParams};
+use crate::checks::{frame_envelope, frame_eigen, joint_frame, part_1_1, part_2, part_3, toughness_point, tower_design_point, toughness_stress_ratio, AnnexParams};
 use crate::model::{SteelMember, BridgeFatigue, TowerLeg, CraneRunway, En1993Snapshot, LoadCase, PlatedPanel, SheetPileEnvironment, SteelPile};
+use crate::kit::governed_tone;
 use crate::norm::{CheckReport, CheckResult};
 use crate::scene::diagram_kit::{sn_curves, Xy};
 use crate::scene::projection_kit::diagram_parts::{axis, column, stroke};
+use crate::scene::projection_kit::{compared_column, compared_text};
 use crate::scene::*;
 
 const SAMPLES: usize = 40;
@@ -14,12 +16,8 @@ fn loc(en: &str, de: &str) -> LocalizedCopy {
     LocalizedCopy::new(en, de)
 }
 
-fn tone(ratio: f64) -> Tone {
-    crate::scene::utilisation_tone(ratio)
-}
-
-fn worst(report: &CheckReport, entity: &str, prefix: &str) -> f64 {
-    report.checks.iter().filter(|c| c.subject.entity_id == entity && c.id.starts_with(prefix) && c.utilization.is_finite()).map(|c| c.utilization).fold(0.0, f64::max)
+fn worst<'a>(report: &'a CheckReport, entity: &str, prefix: &str) -> Option<&'a CheckResult> {
+    crate::kit::projection_kit::worst_of_subject(report, entity, &[prefix])
 }
 
 fn bar(id: String, label: LocalizedCopy, (x0, x1): (f64, f64), (y0, y1): (f64, f64), tone: Tone) -> Series {
@@ -51,7 +49,8 @@ fn pile_resistance(d: &En1993Snapshot, pile: &SteelPile) -> Option<(Vec<Xy>, f64
 fn pile_interaction(d: &En1993Snapshot, report: &CheckReport, pile: &SteelPile) -> Option<Diagram2d> {
     let (curve, v_rd, m_rd) = pile_resistance(d, pile)?;
     let (v_ed, m_ed) = (pile.design_shear / 1e3, pile.design_moment / 1e3);
-    let utilisation = worst(report, &pile.id, "en1993.5.5.2.");
+    let check = worst(report, &pile.id, "en1993.5.5.2.");
+    let utilisation = check.map_or(0.0, |c| c.utilization);
     let ring: Vec<Vec2> = std::iter::once(Vec2::ZERO).chain(curve.iter().map(|q| Vec2::new(q[0], q[1]))).chain(std::iter::once(Vec2::new(v_rd, 0.0))).collect();
     Some(Diagram2d {
         id: format!("pile-mv:{}", pile.id),
@@ -59,7 +58,7 @@ fn pile_interaction(d: &En1993Snapshot, report: &CheckReport, pile: &SteelPile) 
         description: loc("Moment resistance M_c,Rd over the shear force V (EN 1993-5, 5.2.2) after corrosion; above V = 0.5 V_pl,Rd the yield strength is reduced. The marker is the design effect (V_Ed, M_Ed).", "Biegetragfähigkeit M_c,Rd über der Querkraft V (EN 1993-5, 5.2.2) nach Korrosion; oberhalb V = 0,5 V_pl,Rd wird die Streckgrenze abgemindert. Die Marke ist die Beanspruchung (V_Ed, M_Ed)."),
         axes: vec![axis("Shear force V", "Querkraft V", QuantityKind::Force, "kN", AxisScale::Linear, Some((0.0, v_rd.max(v_ed) * 1.15))), axis("Bending moment M", "Biegemoment M", QuantityKind::Moment, "kN·m", AxisScale::Linear, Some((0.0, m_rd.max(m_ed) * 1.15)))],
         series: vec![Series::Polygon { id: "capacity".into(), label: loc("M–V capacity", "M-V-Tragfähigkeit"), ring, fill: Fill { tone: Tone::Info, opacity: 0.15 }, hatch: None }],
-        markers: vec![Marker { id: "demand".into(), at: Vec2::new(v_ed, m_ed), shape: MarkerShape::Diamond, tone: tone(utilisation), label: loc(&format!("V_Ed = {v_ed:.0} kN, M_Ed = {m_ed:.1} kN·m"), &format!("V_Ed = {v_ed:.0} kN, M_Ed = {m_ed:.1} kN·m")), utilisation: Some(utilisation), bound_check: Some(format!("en1993.5.5.2.m.{}", pile.id)), binding: None }],
+        markers: vec![Marker { id: "demand".into(), at: Vec2::new(v_ed, m_ed), shape: MarkerShape::Diamond, tone: governed_tone(check, utilisation), label: loc(&format!("V_Ed = {v_ed:.0} kN, M_Ed = {m_ed:.1} kN·m"), &format!("V_Ed = {v_ed:.0} kN, M_Ed = {} kN·m", semio_s_plugin_norm_compliance::german_number(format_args!("{m_ed:.1}")))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.5.5.2.m.{}", pile.id)), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Group, &pile.id, format!("piles[id={}]", pile.id))),
         legend: true,
@@ -67,7 +66,7 @@ fn pile_interaction(d: &En1993Snapshot, report: &CheckReport, pile: &SteelPile) 
     })
 }
 
-fn bridge_sn(d: &En1993Snapshot, bf: &BridgeFatigue) -> Option<Diagram2d> {
+fn bridge_sn(d: &En1993Snapshot, report: &CheckReport, bf: &BridgeFatigue) -> Option<Diagram2d> {
     if !(bf.heavy_vehicle_weight > 0.0 && bf.reference_weight > 0.0 && bf.delta_sigma_p > 0.0) {
         return None;
     }
@@ -78,6 +77,7 @@ fn bridge_sn(d: &En1993Snapshot, bf: &BridgeFatigue) -> Option<Diagram2d> {
     let delta_e2 = bridge_fatigue::delta_sigma_e2_bridge(bf.lambda_1, l2, l3, l4, if bf.lambda_max > 0.0 { bf.lambda_max } else { f64::INFINITY }, bf.phi2, bf.delta_sigma_p / 1e6);
     let delta_c = bridge_fatigue::orthotropic_detail(&bf.detail_id).map_or(f64::from(bf.category), |c| c.min(f64::from(bf.category))) * bridge_fatigue::size_effect(bf.plate_thickness * 1e3);
     let utilisation = bridge_fatigue::fatigue_utilisation(delta_e2, delta_c, 1.0, gamma_mf);
+    let check = crate::kit::projection_kit::check_with(report, &format!("en1993.2.9.5.{}", bf.id));
     if !(delta_e2 > 0.0 && delta_c > 0.0 && utilisation.is_finite()) {
         return None;
     }
@@ -85,10 +85,10 @@ fn bridge_sn(d: &En1993Snapshot, bf: &BridgeFatigue) -> Option<Diagram2d> {
     Some(Diagram2d {
         id: format!("bridge-sn:{}", bf.id),
         title: loc(&format!("S–N curve and damage-equivalent range – {}", bf.id), &format!("Wöhlerlinie und schadensäquivalente Schwingbreite – {}", bf.id)),
-        description: loc(&format!("Fatigue strength Δσ_R of the detail category Δσ_C = {delta_c:.1} MPa (EN 1993-1-9) in log–log scale with the damage-equivalent range γ_Mf Δσ_E,2 = {:.1} MPa at 2·10⁶ cycles (EN 1993-2, 9.5.2).", delta_e2 * gamma_mf), &format!("Ermüdungsfestigkeit Δσ_R der Kerbfallklasse Δσ_C = {delta_c:.1} MPa (EN 1993-1-9) doppeltlogarithmisch mit der schadensäquivalenten Schwingbreite γ_Mf Δσ_E,2 = {:.1} MPa bei 2·10⁶ Lastspielen (EN 1993-2, 9.5.2).", delta_e2 * gamma_mf)),
+        description: loc(&format!("Fatigue strength Δσ_R of the detail category Δσ_C = {delta_c:.1} MPa (EN 1993-1-9) in log–log scale with the damage-equivalent range γ_Mf Δσ_E,2 = {:.1} MPa at 2·10⁶ cycles (EN 1993-2, 9.5.2).", delta_e2 * gamma_mf), &format!("Ermüdungsfestigkeit Δσ_R der Kerbfallklasse Δσ_C = {} MPa (EN 1993-1-9) doppeltlogarithmisch mit der schadensäquivalenten Schwingbreite γ_Mf Δσ_E,2 = {} MPa bei 2·10⁶ Lastspielen (EN 1993-2, 9.5.2).", semio_s_plugin_norm_compliance::german_number(format_args!("{delta_c:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", delta_e2 * gamma_mf)))),
         axes: vec![axis("Cycles N", "Lastspiele N", QuantityKind::Dimensionless, "1", AxisScale::Log10, Some((1.0e4, 1.0e8))), axis("Stress range Δσ", "Spannungsschwingbreite Δσ", QuantityKind::Stress, "MPa", AxisScale::Log10, Some((10.0, 1000.0)))],
-        series: vec![Series::Polyline { id: "wohler".into(), label: loc(&format!("Δσ_C = {delta_c:.1} MPa"), &format!("Δσ_C = {delta_c:.1} MPa")), points: curve.iter().map(|q| Vec2::new(q[0], q[1])).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) }],
-        markers: vec![Marker { id: "design".into(), at: Vec2::new(2.0e6, delta_e2 * gamma_mf), shape: MarkerShape::Diamond, tone: tone(utilisation), label: loc(&format!("γ_Mf Δσ_E,2 = {:.1} MPa", delta_e2 * gamma_mf), &format!("γ_Mf Δσ_E,2 = {:.1} MPa", delta_e2 * gamma_mf)), utilisation: Some(utilisation), bound_check: Some(format!("en1993.2.9.5.{}", bf.id)), binding: None }],
+        series: vec![Series::Polyline { id: "wohler".into(), label: loc(&format!("Δσ_C = {delta_c:.1} MPa"), &format!("Δσ_C = {} MPa", semio_s_plugin_norm_compliance::german_number(format_args!("{delta_c:.1}")))), points: curve.iter().map(|q| Vec2::new(q[0], q[1])).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) }],
+        markers: vec![Marker { id: "design".into(), at: Vec2::new(2.0e6, delta_e2 * gamma_mf), shape: MarkerShape::Diamond, tone: governed_tone(check, utilisation), label: loc(&format!("γ_Mf Δσ_E,2 = {:.1} MPa", delta_e2 * gamma_mf), &format!("γ_Mf Δσ_E,2 = {} MPa", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", delta_e2 * gamma_mf)))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.2.9.5.{}", bf.id)), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Group, &bf.id, format!("bridgeFatigue[id={}]", bf.id))),
         legend: true,
@@ -104,14 +104,15 @@ fn crane_wheel(d: &En1993Snapshot, report: &CheckReport, c: &CraneRunway) -> Opt
     let (l, f) = (member.length, crane_runway::wheel_load_design(c.max_wheel_load, c.phi, c.load_factor) / 1e3);
     let stations: Vec<f64> = (0..=SAMPLES).map(|i| l * i as f64 / SAMPLES as f64).collect();
     let moments: Vec<f64> = stations.iter().map(|x| f * x * (l - x) / l).collect();
-    let utilisation = worst(report, &c.id, "en1993.6.");
+    let check = worst(report, &c.id, "en1993.6.");
+    let utilisation = check.map_or(0.0, |c| c.utilization);
     Some(Diagram2d {
         id: format!("crane-wheel:{}", c.id),
         title: loc(&format!("Wheel load positions on the runway – {}", c.id), &format!("Radlaststellungen auf der Kranbahn – {}", c.id)),
-        description: loc(&format!("Envelope of the bending moment of a simply supported girder (span {l:.2} m) while one wheel F = {f:.0} kN crosses it: M(x) = F x (L − x)/L; the marker is the governing wheel position at midspan."), &format!("Einhüllende des Biegemoments eines Einfeldträgers (Spannweite {l:.2} m) beim Überfahren eines Rades F = {f:.0} kN: M(x) = F x (L − x)/L; die Marke ist die maßgebende Radstellung in Feldmitte.")),
+        description: loc(&format!("Envelope of the bending moment of a simply supported girder (span {l:.2} m) while one wheel F = {f:.0} kN crosses it: M(x) = F x (L − x)/L; the marker is the governing wheel position at midspan."), &format!("Einhüllende des Biegemoments eines Einfeldträgers (Spannweite {} m) beim Überfahren eines Rades F = {f:.0} kN: M(x) = F x (L − x)/L; die Marke ist die maßgebende Radstellung in Feldmitte.", semio_s_plugin_norm_compliance::german_number(format_args!("{l:.2}")))),
         axes: vec![axis("Wheel position x", "Radposition x", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, l))), axis("Moment M", "Moment M", QuantityKind::Moment, "kN·m", AxisScale::Linear, Some((0.0, f * l / 4.0 * 1.2)))],
         series: vec![Series::Polyline { id: "envelope".into(), label: loc("M(x) envelope", "M(x)-Einhüllende"), points: stations.iter().zip(&moments).map(|(x, m)| Vec2::new(*x, *m)).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) }],
-        markers: vec![Marker { id: "wheel".into(), at: Vec2::new(l / 2.0, f * l / 4.0), shape: MarkerShape::Circle, tone: tone(utilisation), label: loc(&format!("F = {f:.0} kN, M = {:.0} kN·m", f * l / 4.0), &format!("F = {f:.0} kN, M = {:.0} kN·m", f * l / 4.0)), utilisation: Some(utilisation), bound_check: Some(format!("en1993.6.5.7.vm.{}", c.id)), binding: None }],
+        markers: vec![Marker { id: "wheel".into(), at: Vec2::new(l / 2.0, f * l / 4.0), shape: MarkerShape::Circle, tone: governed_tone(check, utilisation), label: loc(&format!("F = {f:.0} kN, M = {:.0} kN·m", f * l / 4.0), &format!("F = {f:.0} kN, M = {:.0} kN·m", f * l / 4.0)), utilisation: Some(utilisation), bound_check: Some(format!("en1993.6.5.7.vm.{}", c.id)), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Group, &c.id, format!("craneRunways[id={}]", c.id))),
         legend: false,
@@ -127,14 +128,15 @@ fn panel_rho(report: &CheckReport, p: &PlatedPanel) -> Option<Diagram2d> {
     let lambda = effective_width::lambda_p(p.b, p.thickness, eps, p.k_sigma);
     let rho = effective_width::rho_internal(lambda, 1.0);
     let curve: Vec<Vec2> = (0..=SAMPLES).map(|i| 0.2 + 2.8 * i as f64 / SAMPLES as f64).map(|x| Vec2::new(x, effective_width::rho_internal(x, 1.0))).collect();
-    let utilisation = worst(report, &p.id, "en1993.1-5.");
+    let check = worst(report, &p.id, "en1993.1-5.");
+    let utilisation = check.map_or(0.0, |c| c.utilization);
     Some(Diagram2d {
         id: format!("panel-rho:{}", p.id),
         title: loc(&format!("Plate buckling reduction ρ(λ̄_p) – {}", p.id), &format!("Beulabminderung ρ(λ̄_p) – {}", p.id)),
-        description: loc(&format!("Reduction factor ρ of an internal plate element under uniform compression (EN 1993-1-5, 4.4) over the plate slenderness; this panel has λ̄_p = {lambda:.3} and ρ = {rho:.3} (k_σ = {:.2}).", p.k_sigma), &format!("Abminderungsfaktor ρ eines innenliegenden Plattenstreifens unter gleichmäßigem Druck (EN 1993-1-5, 4.4) über der Plattenschlankheit; dieses Feld hat λ̄_p = {lambda:.3} und ρ = {rho:.3} (k_σ = {:.2}).", p.k_sigma)),
+        description: loc(&format!("Reduction factor ρ of an internal plate element under uniform compression (EN 1993-1-5, 4.4) over the plate slenderness; this panel has λ̄_p = {lambda:.3} and ρ = {rho:.3} (k_σ = {:.2}).", p.k_sigma), &format!("Abminderungsfaktor ρ eines innenliegenden Plattenstreifens unter gleichmäßigem Druck (EN 1993-1-5, 4.4) über der Plattenschlankheit; dieses Feld hat λ̄_p = {} und ρ = {} (k_σ = {}).", semio_s_plugin_norm_compliance::german_number(format_args!("{lambda:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{rho:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.k_sigma)))),
         axes: vec![axis("Slenderness λ̄_p", "Schlankheit λ̄_p", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.2, 3.0))), axis("Reduction factor ρ", "Abminderungsfaktor ρ", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.1)))],
         series: vec![Series::Polyline { id: "rho".into(), label: loc("ρ(λ̄_p)", "ρ(λ̄_p)"), points: curve.clone(), style: stroke(Tone::Info, 2.5, Dash::Solid) }],
-        markers: vec![Marker { id: "panel".into(), at: Vec2::new(lambda.clamp(0.2, 3.0), rho), shape: MarkerShape::Circle, tone: tone(utilisation), label: loc(&format!("λ̄_p = {lambda:.2}, ρ = {rho:.2}"), &format!("λ̄_p = {lambda:.2}, ρ = {rho:.2}")), utilisation: Some(utilisation), bound_check: report.checks.iter().filter(|c| c.subject.entity_id == p.id && c.id.starts_with("en1993.1-5.") && c.utilization.is_finite()).max_by(|a, b| a.utilization.total_cmp(&b.utilization)).map(|c| c.id.clone()), binding: None }],
+        markers: vec![Marker { id: "panel".into(), at: Vec2::new(lambda.clamp(0.2, 3.0), rho), shape: MarkerShape::Circle, tone: governed_tone(check, utilisation), label: loc(&format!("λ̄_p = {lambda:.2}, ρ = {rho:.2}"), &format!("λ̄_p = {}, ρ = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{lambda:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{rho:.2}")))), utilisation: check.map(|_| utilisation), bound_check: check.map(|c| c.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Group, &p.id, format!("platedPanels[id={}]", p.id))),
         legend: false,
@@ -260,8 +262,8 @@ fn frame_set_diagram(bar: &crate::model::FrameBar, key: &str, (en, de, unit, kin
         id: format!("frame-{key}-{}:{}", suffix.replace(':', "-"), bar.id),
         title: loc(&format!("{en} along bar {} – {}", bar.id, scope.0.en), &format!("{de} entlang Stab {} – {}", bar.id, scope.0.de)),
         description: loc(
-            &format!("{en} of frame bar {} for {}: second-order analysis of the shared mechanics kernel without imperfections, in the local axes of the bar from the start node. The load cases are combined by the EN 1990 rules (6.10a/b) and every combination is solved on its own; the envelope is taken over the ultimate combinations.", bar.id, scope.1.en),
-            &format!("{de} des Rahmenstabs {} für {}: Berechnung nach Theorie II. Ordnung mit dem gemeinsamen Mechanik-Kern ohne Imperfektionen, in den lokalen Achsen des Stabs ab dem Anfangsknoten. Die Lastfälle werden nach EN 1990 (6.10a/b) kombiniert und jede Kombination für sich berechnet; die Einhüllende wird über die Grenzzustände der Tragfähigkeit gebildet.", bar.id, scope.1.de),
+            &format!("{en} of frame bar {} for {}: second-order analysis of the shared mechanics kernel without imperfections, in the local axes of the bar from the start node. The load cases are combined by the EN 1990 rules (Eq. 6.10 under every annex, the safe side against 6.10a/b) and every combination is solved on its own; the envelope is taken over the ultimate combinations.", bar.id, scope.1.en),
+            &format!("{de} des Rahmenstabs {} für {}: Berechnung nach Theorie II. Ordnung mit dem gemeinsamen Mechanik-Kern ohne Imperfektionen, in den lokalen Achsen des Stabs ab dem Anfangsknoten. Die Lastfälle werden nach EN 1990 (Gl. 6.10 bei jedem Anhang, auf der sicheren Seite gegenüber 6.10a/b) kombiniert und jede Kombination für sich berechnet; die Einhüllende wird über die Grenzzustände der Tragfähigkeit gebildet.", bar.id, scope.1.de),
         ),
         axes: vec![axis("Position x", "Lage x", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, length))), axis(en, de, kind, unit, AxisScale::Linear, Some((-peak * 1.15, peak * 1.15)))],
         series: std::iter::once(zero).chain(lines).collect(),
@@ -346,22 +348,23 @@ fn tower_nm(d: &En1993Snapshot, report: &CheckReport, tower: &TowerLeg) -> Optio
     let curve: Vec<Vec2> = (0..=SAMPLES).map(|i| n_pl * i as f64 / SAMPLES as f64).map(|n| Vec2::new(n / 1e3, boundary(n) / 1e3)).collect();
     let (n_ed, m_ed) = (point.n, point.my);
     let n_b = part_3::tower_buckling_n(section.area, fy, part_1_1::tower_flexural_chi(section, member.buckling_length_y, member.buckling_length_z, material.e_modulus, fy), tower.force_coefficient, tower.dynamic_factor, params);
-    let utilisation = worst(report, &tower.id, "en1993.3-1.tower.");
+    let check = worst(report, &tower.id, "en1993.3-1.tower.");
+    let utilisation = check.map_or(0.0, |c| c.utilization);
     let ring: Vec<Vec2> = std::iter::once(Vec2::ZERO).chain(curve.iter().cloned()).chain(std::iter::once(Vec2::new(n_pl / 1e3, 0.0))).collect();
     let (x_max, y_max) = (n_pl.max(n_ed).max(n_b) / 1e3 * 1.15, m_y.max(m_ed) / 1e3 * 1.15);
     Some(Diagram2d {
         id: format!("tower-nm:{}", tower.id),
         title: loc(&format!("Tower leg N–M interaction – {}", tower.id), &format!("Turmstiel N-M-Interaktion – {}", tower.id)),
         description: loc(
-            &format!("Section resistance M_N,y,Rd over the axial force N (EN 1993-1-1 6.2.9, class {class}, section kind {:?}: I and H sections by Eq. 6.36 to 6.41, rectangular hollow sections by Eq. 6.39 and 6.40 with the exponents of 6.2.9.1(6), circular hollow sections by M_pl,Rd (1 − n^1.7) with α = β = 2, angles on the principal axes u-u (y) and v-v (z) by the linear elastic criterion of 6.2.9.2 with the class 3 or 4 resistances; EN 1993-3-1 Annex G and H are not applied) at the concurrent M_z,Ed = {:.2} kN·m, and the buckling resistance N_b,Rd with wind amplification (EN 1993-3-1). The design point is N_Ed of the tower rows (governing {}) with the governing M_y,Ed of the member rows of the same member (governing {}); without member rows M_Ed = 0.", section.kind, point.mz / 1e3, point.axial_combination, point.moment_combination),
-            &format!("Querschnittstragfähigkeit M_N,y,Rd über der Normalkraft N (EN 1993-1-1 6.2.9, Klasse {class}, Querschnittsart {:?}: I- und H-Querschnitte nach Gl. 6.36 bis 6.41, Rechteck-Hohlprofile nach Gl. 6.39 und 6.40 mit den Exponenten aus 6.2.9.1(6), Kreis-Hohlprofile mit M_pl,Rd (1 − n^1,7) und α = β = 2, Winkelprofile auf den Hauptachsen u-u (y) und v-v (z) nach dem linear-elastischen Kriterium von 6.2.9.2 mit den Widerständen der Klasse 3 oder 4; EN 1993-3-1 Anhang G und H werden nicht angewendet) bei gleichzeitigem M_z,Ed = {:.2} kN·m und Knickwiderstand N_b,Rd mit Windverstärkung (EN 1993-3-1). Der Bemessungspunkt ist N_Ed der Turmzeilen (maßgebend {}) mit dem maßgebenden M_y,Ed der Bauteilzeilen desselben Bauteils (maßgebend {}); ohne Bauteilzeilen ist M_Ed = 0.", section.kind, point.mz / 1e3, point.axial_combination, point.moment_combination),
+            &format!("Section resistance M_N,y,Rd over the axial force N (EN 1993-1-1 6.2.9, class {class}, section kind {}: I and H sections by Eq. 6.36 to 6.41, rectangular hollow sections by Eq. 6.39 and 6.40 with the exponents of 6.2.9.1(6), circular hollow sections by M_pl,Rd (1 − n^1.7) with α = β = 2, angles on the principal axes u-u (y) and v-v (z) by the linear elastic criterion of 6.2.9.2 with the class 3 or 4 resistances; EN 1993-3-1 Annex G and H are not applied) at the concurrent M_z,Ed = {:.2} kN·m, and the buckling resistance N_b,Rd with wind amplification (EN 1993-3-1). The design point is N_Ed of the tower rows (governing {}) with the governing M_y,Ed of the member rows of the same member (governing {}); without member rows M_Ed = 0.", crate::checks::choice_en(section.kind), point.mz / 1e3, point.axial_combination, point.moment_combination),
+            &format!("Querschnittstragfähigkeit M_N,y,Rd über der Normalkraft N (EN 1993-1-1 6.2.9, Klasse {class}, Querschnittsart {}: I- und H-Querschnitte nach Gl. 6.36 bis 6.41, Rechteck-Hohlprofile nach Gl. 6.39 und 6.40 mit den Exponenten aus 6.2.9.1(6), Kreis-Hohlprofile mit M_pl,Rd (1 − n^1,7) und α = β = 2, Winkelprofile auf den Hauptachsen u-u (y) und v-v (z) nach dem linear-elastischen Kriterium von 6.2.9.2 mit den Widerständen der Klasse 3 oder 4; EN 1993-3-1 Anhang G und H werden nicht angewendet) bei gleichzeitigem M_z,Ed = {} kN·m und Knickwiderstand N_b,Rd mit Windverstärkung (EN 1993-3-1). Der Bemessungspunkt ist N_Ed der Turmzeilen (maßgebend {}) mit dem maßgebenden M_y,Ed der Bauteilzeilen desselben Bauteils (maßgebend {}); ohne Bauteilzeilen ist M_Ed = 0.", crate::checks::choice_de(section.kind), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", point.mz / 1e3)), point.axial_combination, point.moment_combination),
         ),
         axes: vec![axis("Axial force N", "Normalkraft N", QuantityKind::Force, "kN", AxisScale::Linear, Some((0.0, x_max))), axis("Bending moment M", "Biegemoment M", QuantityKind::Moment, "kN·m", AxisScale::Linear, Some((0.0, y_max)))],
         series: vec![
             Series::Polygon { id: "resistance".into(), label: loc("Section resistance 6.2.9", "Querschnittstragfähigkeit 6.2.9"), ring, fill: Fill { tone: Tone::Info, opacity: 0.25 }, hatch: None },
             Series::Limit { id: "buckling".into(), label: loc("N_b,Rd (tower buckling)", "N_b,Rd (Turmknicken)"), axis: AxisRef::X, value: n_b / 1e3, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![Marker { id: "demand".into(), at: Vec2::new(n_ed / 1e3, m_ed / 1e3), shape: MarkerShape::Diamond, tone: tone(utilisation), label: loc(&format!("N_Ed = {:.0} kN, M_y,Ed = {:.1} kN·m", n_ed / 1e3, m_ed / 1e3), &format!("N_Ed = {:.0} kN, M_y,Ed = {:.1} kN·m", n_ed / 1e3, m_ed / 1e3)), utilisation: Some(utilisation), bound_check: Some(format!("en1993.3-1.tower.{}", tower.id)), binding: None }],
+        markers: vec![Marker { id: "demand".into(), at: Vec2::new(n_ed / 1e3, m_ed / 1e3), shape: MarkerShape::Diamond, tone: governed_tone(check, utilisation), label: loc(&format!("N_Ed = {:.0} kN, M_y,Ed = {:.1} kN·m", n_ed / 1e3, m_ed / 1e3), &format!("N_Ed = {:.0} kN, M_y,Ed = {} kN·m", n_ed / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", m_ed / 1e3)))), utilisation: Some(utilisation), bound_check: Some(format!("en1993.3-1.tower.{}", tower.id)), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Group, &tower.id, format!("towerLegs[id={}]", tower.id))),
         legend: true,
@@ -373,13 +376,15 @@ fn tower_nm(d: &En1993Snapshot, report: &CheckReport, tower: &TowerLeg) -> Optio
 fn toughness_diagram(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> Option<Diagram2d> {
     let section = d.sections.iter().find(|s| s.id == member.section_id)?;
     let material = d.materials.iter().find(|m| m.id == member.material_id)?;
-    let points = toughness::curve(&material.grade, &material.subgrade, member.toughness_stress_ratio);
+    let (ratio, _) = toughness_stress_ratio(d, member, section, material);
+    let points = toughness::curve(&material.grade, &material.subgrade, ratio);
     if points.is_empty() {
         return None;
     }
     let (t, t_ed) = toughness_point(member, section);
     let check_id = format!("en1993.1-10.t.{}", member.id);
-    let utilisation = report.checks.iter().find(|c| c.id == check_id).map_or(0.0, |c| if c.utilization.is_finite() { c.utilization } else { 0.0 });
+    let check = crate::kit::projection_kit::check_with(report, &check_id);
+    let utilisation = check.map(|c| c.utilization).filter(|u| u.is_finite()).unwrap_or(0.0);
     let (x_min, x_max) = ((t_ed.min(-50.0) - 5.0).floor(), (t_ed.max(10.0) + 5.0).ceil());
     let y_max = points.iter().map(|p| p.1).fold(t, f64::max) * 1.15;
     let label = format!("T_Ed = {t_ed:.1} °C, t = {t:.1} mm");
@@ -387,15 +392,15 @@ fn toughness_diagram(d: &En1993Snapshot, report: &CheckReport, member: &SteelMem
         id: format!("toughness:{}", member.id),
         title: loc(&format!("Brittle fracture – allowed thickness – {}", member.id), &format!("Sprödbruch – zulässige Dicke – {}", member.id)),
         description: loc(
-            &format!("Maximum thickness t_max of {} {} over the reference temperature T_Ed (EN 1993-1-10 Table 2.1, linear interpolation in T_Ed and in σ_Ed/f_y(t) = {:.2}); the design point is the larger flange or web thickness at the member T_Ed = T_md + ΔT_r + ΔT_σ + ΔT_R + ΔT_ε̇ + ΔT_εcf. Cells not transcribed from the print fall back on the next-higher-stress column.", material.grade, material.subgrade, member.toughness_stress_ratio),
-            &format!("Größte Dicke t_max von {} {} über der Bezugstemperatur T_Ed (EN 1993-1-10 Tabelle 2.1, lineare Interpolation in T_Ed und in σ_Ed/f_y(t) = {:.2}); der Bemessungspunkt ist die größere Flansch- oder Stegdicke bei T_Ed des Bauteils = T_md + ΔT_r + ΔT_σ + ΔT_R + ΔT_ε̇ + ΔT_εcf. Nicht aus dem Druck übertragene Zellen fallen auf die nächsthöhere Spannungsspalte zurück.", material.grade, material.subgrade, member.toughness_stress_ratio),
+            &format!("Maximum thickness t_max of {} {} over the reference temperature T_Ed (EN 1993-1-10 Table 2.1, linear interpolation in T_Ed and in σ_Ed/f_y(t) = {:.2}); the design point is the larger flange or web thickness at the member T_Ed = T_md + ΔT_r + ΔT_σ + ΔT_R + ΔT_ε̇ + ΔT_εcf. Cells not transcribed from the print fall back on the next-higher-stress column.", material.grade, material.subgrade, ratio),
+            &format!("Größte Dicke t_max von {} {} über der Bezugstemperatur T_Ed (EN 1993-1-10 Tabelle 2.1, lineare Interpolation in T_Ed und in σ_Ed/f_y(t) = {}); der Bemessungspunkt ist die größere Flansch- oder Stegdicke bei T_Ed des Bauteils = T_md + ΔT_r + ΔT_σ + ΔT_R + ΔT_ε̇ + ΔT_εcf. Nicht aus dem Druck übertragene Zellen fallen auf die nächsthöhere Spannungsspalte zurück.", material.grade, material.subgrade, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", ratio))),
         ),
         axes: vec![axis("Reference temperature T_Ed", "Bezugstemperatur T_Ed", QuantityKind::Temperature, "°C", AxisScale::Linear, Some((x_min, x_max))), axis("Allowed thickness t_max", "Zulässige Dicke t_max", QuantityKind::Length, "mm", AxisScale::Linear, Some((0.0, y_max)))],
         series: vec![
             Series::Polyline { id: "t-max".into(), label: loc(&format!("t_max {} {}", material.grade, material.subgrade), &format!("t_max {} {}", material.grade, material.subgrade)), points: points.iter().map(|p| Vec2::new(p.0, p.1)).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) },
             Series::Limit { id: "thickness".into(), label: loc("Member thickness t", "Bauteildicke t"), axis: AxisRef::Y, value: t, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![Marker { id: "design".into(), at: Vec2::new(t_ed.clamp(x_min, x_max), t), shape: MarkerShape::Diamond, tone: tone(utilisation), label: loc(&label, &label), utilisation: Some(utilisation), bound_check: Some(check_id), binding: None }],
+        markers: vec![Marker { id: "design".into(), at: Vec2::new(t_ed.clamp(x_min, x_max), t), shape: MarkerShape::Diamond, tone: governed_tone(check, utilisation), label: loc(&label, &semio_s_plugin_norm_compliance::german_number(&label)), utilisation: Some(utilisation), bound_check: Some(check_id), binding: None }],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Member, &member.id, format!("members[id={}]", member.id))),
         legend: true,
@@ -403,31 +408,33 @@ fn toughness_diagram(d: &En1993Snapshot, report: &CheckReport, member: &SteelMem
     })
 }
 
-fn ladder_of(rows: Vec<&CheckResult>, diagram_id: String, collection: &str, id: &str, (scope_en, scope_de): (&str, &str)) -> Option<Diagram2d> {
+fn ladder_of(report: &CheckReport, rows: Vec<&CheckResult>, diagram_id: String, collection: &str, id: &str, (scope_en, scope_de): (&str, &str)) -> Option<Diagram2d> {
     if rows.is_empty() {
         return None;
     }
     let peak = rows.iter().map(|c| c.utilization).fold(1.0_f64, f64::max);
-    let worst_u = rows.iter().map(|c| c.utilization).fold(0.0_f64, f64::max);
-    let series: Vec<Series> = rows.iter().enumerate().map(|(i, c)| bar(format!("check-{i}"), loc(&c.title.en, &c.title.de), (0.0, c.utilization), (i as f64 + 0.1, i as f64 + 0.9), tone(c.utilization))).collect();
-    let notes = rows.iter().enumerate().map(|(i, c)| DiagramNote { id: format!("note-{i}"), at: Vec2::new(c.utilization.min(peak * 1.05), i as f64 + 0.5), text: loc(&format!("{} ({:.2})", c.title.en, c.utilization), &format!("{} ({:.2})", c.title.de, c.utilization)), tone: tone(c.utilization) }).collect();
+    let ratio = |check: &CheckResult| compared_text([check], check.utilization, |u| format!("{u:.2}"));
+    let governing = crate::kit::projection_kit::worst_where(report, |c| rows.iter().any(|row| std::ptr::eq(*row, c)));
+    let (governing_en, governing_de) = governing.map_or_else(|| ("none".to_string(), "keiner".to_string()), |c| (format!("{} ({})", c.title.en, ratio(c)), format!("{} ({})", c.title.de, semio_s_plugin_norm_compliance::german_number(ratio(c)))));
+    let series: Vec<Series> = rows.iter().enumerate().map(|(i, c)| bar(format!("check-{i}"), loc(&c.title.en, &c.title.de), (0.0, c.utilization), (i as f64 + 0.1, i as f64 + 0.9), governed_tone(Some(c), 0.0))).collect();
+    let notes = rows.iter().enumerate().map(|(i, c)| DiagramNote { id: format!("note-{i}"), at: Vec2::new(c.utilization.min(peak * 1.05), i as f64 + 0.5), text: loc(&format!("{} ({})", c.title.en, ratio(c)), &format!("{} ({})", c.title.de, semio_s_plugin_norm_compliance::german_number(ratio(c)))), tone: governed_tone(Some(c), 0.0) }).collect();
     Some(Diagram2d {
         id: diagram_id,
         title: loc(&format!("{scope_en} – {id}"), &format!("{scope_de} – {id}")),
-        description: loc(&format!("Utilisation (demand over resistance) of every check of {collection} {id} listed here; the dashed line is 1.0. Worst check: {worst_u:.2}."), &format!("Ausnutzung (Beanspruchung zu Widerstand) jedes hier gelisteten Nachweises von {collection} {id}; die gestrichelte Linie ist 1,0. Maßgebend: {worst_u:.2}.")),
+        description: loc(&format!("Utilisation (demand over resistance) of every check of {id} listed here; the dashed line is 1.0. Governing check: {governing_en}."), &format!("Ausnutzung (Beanspruchung zu Widerstand) jedes hier gelisteten Nachweises von {id}; die gestrichelte Linie ist 1,0. Maßgebend: {governing_de}.")),
         axes: vec![axis("Utilisation", "Ausnutzung", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, peak * 1.6))), axis("Check", "Nachweis", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, rows.len() as f64)))],
         series: std::iter::once(Series::Limit { id: "limit".into(), label: loc("Utilisation 1.0", "Ausnutzung 1,0"), axis: AxisRef::X, value: 1.0, style: stroke(Tone::Error, 1.5, Dash::Dashed) }).chain(series).collect(),
         markers: Vec::new(),
         annotations: notes,
         focus: Some(EntityRef::new(EntityKind::Group, id, format!("{collection}[id={id}]"))),
         legend: false,
-        table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (0..rows.len()).map(|i| i as f64 + 1.0).collect()), column("Utilisation", "Ausnutzung", "1", rows.iter().map(|c| c.utilization).collect())] },
+        table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (0..rows.len()).map(|i| i as f64 + 1.0).collect()), column("Utilisation", "Ausnutzung", "1", rows.iter().map(|c| c.utilization).collect())].into_iter().chain(compared_column(rows.iter().map(|c| c.rated_utilisation().is_some()))).collect() },
     })
 }
 
 fn ladder(report: &CheckReport, collection: &str, id: &str) -> Option<Diagram2d> {
     let rows = report.checks.iter().filter(|c| c.subject.entity_id == id && c.utilization.is_finite()).collect();
-    ladder_of(rows, format!("ladder:{id}"), collection, id, ("Check utilisation", "Nachweisausnutzung"))
+    ladder_of(report, rows, format!("ladder:{id}"), collection, id, ("Check utilisation", "Nachweisausnutzung"))
 }
 
 /// 📊️ The outcome diagram `check-outcomes:<row>` of every row outside [`LADDER_COLLECTIONS`](crate::kit::LADDER_COLLECTIONS) that owns checks of a family no dedicated diagram draws: one bar per such check against the limit at 1, routed through [`owner_entity`](crate::kit::owner_entity).
@@ -440,7 +447,7 @@ fn family_outcomes(d: &En1993Snapshot, report: &CheckReport, wanted: &dyn Fn(&st
     }
     rows.into_iter().filter_map(|(id, checks)| {
         let spec = crate::kit::entity_kind_of(d, &id).filter(|k| !crate::kit::LADDER_COLLECTIONS.contains(&k.collection))?;
-        ladder_of(checks, format!("check-outcomes:{id}"), spec.collection, &id, ("Check outcomes without a dedicated diagram", "Nachweisergebnisse ohne eigenes Diagramm"))
+        ladder_of(report, checks, format!("check-outcomes:{id}"), spec.collection, &id, ("Check outcomes without a dedicated diagram", "Nachweisergebnisse ohne eigenes Diagramm"))
     }).collect()
 }
 
@@ -452,7 +459,7 @@ pub(crate) fn design_diagrams(d: &En1993Snapshot, report: &CheckReport, focus: O
         out.extend(pile_interaction(d, report, pile));
     }
     for bf in d.bridge_fatigue.iter().filter(|x| wanted(&x.id)) {
-        out.extend(bridge_sn(d, bf));
+        out.extend(bridge_sn(d, report, bf));
     }
     for c in d.crane_runways.iter().filter(|x| wanted(&x.id)) {
         out.extend(crane_wheel(d, report, c));

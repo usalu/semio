@@ -1,0 +1,12 @@
+[
+  {
+    "lateStorage": "available",
+    "editorStarts": 1,
+    "registerCalls": 0
+  },
+  {
+    "lateStorage": "denied",
+    "editorStarts": 1,
+    "registerCalls": 0
+  }
+]

@@ -1,0 +1,370 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🦀️.rs
+index 3029056..2df035f 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🦀️.rs
+@@ -313,6 +313,7 @@ pub fn empty_field_meta(_path: &str) -> Option<FieldSpec> {
+ /// - Exact keys: `annex`, `site.sApR`
+ /// - List wildcards: replace every `[index]` with `[]`, e.g. `buildings[].storeys[].massKg`
+ /// - Nested list keys may nest wildcards: `footings[].loadCases[].verticalPermanent`
++/// - Rows that name themselves by a `key`: `attributes[key=filter_class].value`, found through [`resolve_row_meta`]
+ ///
+ /// `FieldKind::Choice` holds a slice of [`NormFieldChoice`]: wire `value` plus `label_en`/`label_de`.
+ /// Families MUST supply localized choice labels — raw codes (or humanized codes) as the select label
+@@ -320,7 +321,7 @@ pub fn empty_field_meta(_path: &str) -> Option<FieldSpec> {
+ ///
+ /// Lookup order for a concrete path such as `buildings[0].storeys[id=S2].massKg`:
+ /// 1. Exact key match on the concrete path
+-/// 2. Exact key match on the `[]`-normalized template (`[index]` and `[id=…]` both become `[]`)
++/// 2. Exact key match on the `[]`-normalized template (`[index]` and `[id=…]` both become `[]`), first with `[key=…]` kept, then without
+ /// 3. Longest prefix at a `.` segment boundary (trying template form, then concrete), so a table
+ ///    entry `buildings[].storeys[]` still labels `buildings[0].storeys[id=S2].massKg` when the leaf
+ ///    key is absent
+@@ -328,24 +329,22 @@ pub fn lookup_norm_field_meta(table: &[(&str, FieldSpec)], path: &str) -> Option
+     if let Some((_, meta)) = table.iter().find(|(key, _)| *key == path) {
+         return Some(*meta);
+     }
+-    let templated = index_wildcards(path);
+-    if let Some((_, meta)) = table.iter().find(|(key, _)| *key == templated.as_str()) {
++    let templated = index_wildcards(path, false);
++    let keyed = path.contains("[key=").then(|| index_wildcards(path, true));
++    if let Some((_, meta)) = keyed.iter().chain([&templated]).find_map(|template| table.iter().find(|(key, _)| *key == template.as_str())) {
+         return Some(*meta);
+     }
+     longest_prefix_meta(table, &templated).or_else(|| longest_prefix_meta(table, path))
+ }
+ 
+-fn index_wildcards(path: &str) -> String {
++/// 🃏️ `path` with `[]` for every list selector; `keep_keys` leaves `[key=…]` as it is.
++fn index_wildcards(path: &str, keep_keys: bool) -> String {
+     let mut out = String::with_capacity(path.len());
+     let mut chars = path.chars().peekable();
+     while let Some(c) = chars.next() {
+         if c == '[' {
+-            out.push_str("[]");
+-            for x in chars.by_ref() {
+-                if x == ']' {
+-                    break;
+-                }
+-            }
++            let selector: String = chars.by_ref().take_while(|x| *x != ']').collect();
++            out.push_str(&if keep_keys && selector.starts_with("key=") { format!("[{selector}]") } else { "[]".into() });
+         } else {
+             out.push(c);
+         }
+@@ -372,7 +371,7 @@ pub fn resolve_field_meta(path: &str, meta_fn: Option<NormFieldMetaFn>) -> Optio
+     if let Some(meta) = lookup(path) {
+         return Some(meta);
+     }
+-    let templated = index_wildcards(path);
++    let templated = index_wildcards(path, false);
+     if templated != path {
+         if let Some(meta) = lookup(&templated) {
+             return Some(meta);
+@@ -391,6 +390,16 @@ pub fn resolve_field_meta(path: &str, meta_fn: Option<NormFieldMetaFn>) -> Optio
+     None
+ }
+ 
++/// 🔑️ [`resolve_field_meta`] for a field of the document tree `root`: an entry for the `key` of its row describes the field before the entry for every row. Whether it can be edited is asked at the stored `path`.
++pub fn resolve_row_meta(path: &str, root: &semio_framework_value::DslValue, meta_fn: Option<NormFieldMetaFn>) -> Option<FieldSpec> {
++    let stored = resolve_field_meta(path, meta_fn)?;
++    let described = described_path(root, path);
++    if described == path {
++        return Some(stored);
++    }
++    Some(FieldSpec { read_only: stored.read_only, can_insert: stored.can_insert, can_remove: stored.can_remove, ..resolve_field_meta(&described, meta_fn)? })
++}
++
+ pub fn field_label(path: &str, meta: Option<FieldSpec>, locale: Locale) -> String {
+     if let Some(meta) = meta.filter(|meta| !meta.label(locale).is_empty()) {
+         return meta.label(locale).to_owned();
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔬️unit/🦀️.rs
+index 1dd6613..7312d7d 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔬️unit/🦀️.rs
+@@ -14,6 +14,37 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("beams[].grade", FieldSpec::choice("Grade", "Güte", &[NormFieldChoice { value: "S355", label_en: "S355", label_de: "S355" }])),
+ ];
+ 
++const KEYED: &[(&str, FieldSpec)] = &[
++    ("rows[].entries[].value", FieldSpec::new("Value", "Wert")),
++    ("rows[].entries[key=grade].value", FieldSpec::choice("Grade", "Güte", &[NormFieldChoice { value: "S355", label_en: "S355", label_de: "S355" }])),
++];
++
++fn keyed_meta(path: &str) -> Option<FieldSpec> {
++    admit_field_meta(lookup_norm_field_meta(KEYED, path), !path.contains("[key=") && !path.starts_with("rows[id=locked]"))
++}
++
++/// 🔑️ A row without an id is described by its key, at any position; the entry for every row serves the others, and editing is asked at the stored path.
++#[test]
++fn a_row_is_described_by_its_key_and_edited_at_its_position() {
++    use semio_framework_value::DslValue;
++    let text = |value: &str| DslValue::String(value.to_owned());
++    let entry = |key: &str| DslValue::object([("key".to_owned(), text(key)), ("value".to_owned(), text("S355"))]);
++    let row = |id: &str| DslValue::object([("id".to_owned(), text(id)), ("entries".to_owned(), DslValue::Array(vec![entry("mass"), entry("grade"), entry("a.b")]))]);
++    let root = DslValue::object([("rows".to_owned(), DslValue::Array(vec![row("R1"), row("locked")]))]);
++    for (path, described, label, read_only) in [
++        ("rows[id=R1].entries[0].value", "rows[id=R1].entries[key=mass].value", "Value", false),
++        ("rows[id=R1].entries[1].value", "rows[id=R1].entries[key=grade].value", "Grade", false),
++        ("rows[0].entries[1].value", "rows[0].entries[key=grade].value", "Grade", false),
++        ("rows[id=locked].entries[1].value", "rows[id=locked].entries[key=grade].value", "Grade", true),
++        ("rows[id=R1].entries[2].value", "rows[id=R1].entries[2].value", "Value", false),
++        ("rows[id=R1].entries[9].value", "rows[id=R1].entries[9].value", "Value", false),
++    ] {
++        assert_eq!(described_path(&root, path), described);
++        let spec = resolve_row_meta(path, &root, Some(keyed_meta)).expect("described");
++        assert_eq!((spec.label.en, spec.read_only, spec.choices().is_some()), (label, read_only, label == "Grade"), "{path}");
++    }
++}
++
+ fn close(a: f64, b: f64) -> bool {
+     (a - b).abs() < 1e-12
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️picker-choices/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️picker-choices/🦀️.rs
+index d750a71..bb651ae 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️picker-choices/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️picker-choices/🦀️.rs
+@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
+ #[path = "🖱️reach/🦀️.rs"]
+ mod reach;
+ 
+-/// 🍃️ The scalar leaves of a document tree as inspector paths; rows without an id are alike, so the first one stands for all of them.
++/// 🍃️ The scalar leaves of a document tree as inspector paths; rows that name themselves by neither an id nor a key are alike, so the first one stands for all of them.
+ fn leaves(value: &DslValue, path: &str, into: &mut Vec<String>) {
+     match value {
+         DslValue::Object(entries) => entries.iter().for_each(|(key, child)| leaves(child, &if path.is_empty() { key.clone() } else { format!("{path}.{key}") }, into)),
+@@ -15,7 +15,7 @@ fn leaves(value: &DslValue, path: &str, into: &mut Vec<String>) {
+             for (index, row) in rows.iter().enumerate() {
+                 match object_id_field(row).filter(|id| validate_path_element_id(id).is_ok()) {
+                     Some(id) => leaves(row, &format!("{path}[id={id}]"), into),
+-                    None if index == 0 => leaves(row, &format!("{path}[0]"), into),
++                    None if index == 0 || row_key_field(row).is_some() => leaves(row, &format!("{path}[{index}]"), into),
+                     None => {}
+                 }
+             }
+@@ -29,9 +29,9 @@ fn template(path: &str) -> String {
+     path.split('[').enumerate().map(|(at, part)| if at == 0 { part.to_owned() } else { format!("[]{}", part.split_once(']').map_or("", |(_, rest)| rest)) }).collect()
+ }
+ 
+-/// 🎛️ The options the editor `A` offers at `path`, unless the field is no picker or cannot be edited.
+-fn offered<A: NormRetainedEditor>(path: &str) -> Option<&'static [NormFieldChoice]> {
+-    resolve_field_meta(path, Some(A::inspector_field_meta())).filter(|spec| !spec.read_only)?.choices()
++/// 🎛️ The options the editor `A` offers at `path` of the document tree `root`, unless the field is no picker or cannot be edited.
++fn offered<A: NormRetainedEditor>(path: &str, root: &DslValue) -> Option<&'static [NormFieldChoice]> {
++    resolve_row_meta(path, root, Some(A::inspector_field_meta())).filter(|spec| !spec.read_only)?.choices()
+ }
+ 
+ /// 🪟️ The lists of the properties window that are open around the row at `path`, outermost first: the document, then every object, collection and row on the way.
+@@ -76,7 +76,7 @@ pub fn document_findings<A: NormRetainedEditor>(document: &A::Snapshot, seen: &m
+     let tree = document.to_value();
+     leaves(&tree, "", &mut paths);
+     for path in paths {
+-        let Some(choices) = offered::<A>(&path) else { continue };
++        let Some(choices) = offered::<A>(&path, &tree) else { continue };
+         if !seen.insert((template(&path), choices.iter().map(|choice| choice.value).collect())) {
+             continue;
+         }
+@@ -116,7 +116,7 @@ pub fn schema_findings<A: NormRetainedEditor>(seen: &BTreeSet<(String, Vec<&'sta
+     let mut findings = Vec::new();
+     for rule in rules.set_field.iter().filter(|rule| !rule.value.is_empty() && !seen.iter().any(|(path, _)| path == rule.path)) {
+         let path = rule.path.replace("[]", "[0]");
+-        let Some(choices) = offered::<A>(&path) else { continue };
++        let Some(choices) = offered::<A>(&path, &DslValue::Null) else { continue };
+         findings.extend(out_of_reach::<A>(&path, choices, &DslValue::Null, &DslValue::object([])));
+         let optional = rules.declared_leaf::<A::Snapshot, A::Mutation>(&path).is_some_and(|(_, nullable)| nullable) || rules.set_field.iter().any(|other| other.path == rule.path && other.value.is_empty());
+         let refused: Vec<String> = choices.iter().filter_map(|choice| rules.picked_value::<A::Snapshot, A::Mutation>(&path, choice.value).err()).collect();
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧭️value-path/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧭️value-path/🦀️.rs
+index b471049..e5a9a01 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧭️value-path/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧭️value-path/🦀️.rs
+@@ -68,6 +68,39 @@ pub fn object_id_field(value: &semio_framework_value::DslValue) -> Option<&str>
+     })
+ }
+ 
++/// 🔑️ The `key` a list element without an `id` names itself by.
++pub fn row_key_field(value: &semio_framework_value::DslValue) -> Option<&str> {
++    let key = if object_id_field(value).is_some() { None } else { value.get("key")?.as_str() };
++    key.filter(|key| validate_path_element_id(key).is_ok())
++}
++
++/// 🔑️ `path` as a field table describes it: the position of an element that names itself by a `key` becomes `[key=…]`. Such a path only looks up a description; reading and writing keep the position.
++pub fn described_path(root: &semio_framework_value::DslValue, path: &str) -> String {
++    let Ok(segments) = parse_path(path) else { return path.to_owned() };
++    let mut cursor = Some(root);
++    let mut described = String::with_capacity(path.len());
++    for segment in &segments {
++        match segment {
++            PathSegment::Field(name) => {
++                if !described.is_empty() {
++                    described.push('.');
++                }
++                described.push_str(name);
++                cursor = cursor.and_then(|value| value.get(name));
++            }
++            PathSegment::Index(index) => {
++                cursor = cursor.and_then(|value| value.as_array()).and_then(|rows| rows.get(*index));
++                described.push_str(&cursor.and_then(row_key_field).map_or_else(|| format!("[{index}]"), |key| format!("[key={key}]")));
++            }
++            PathSegment::Id(id) => {
++                cursor = cursor.and_then(|value| value_at(value, std::slice::from_ref(segment), path).ok());
++                described.push_str(&format!("[id={id}]"));
++            }
++        }
++    }
++    described
++}
++
+ /// 🧭 Formats a list-element path segment: `[id=…]` when the element has a string `id`, else `[index]`.
+ pub fn list_element_selector(item: &semio_framework_value::DslValue, index: usize) -> String {
+     match object_id_field(item).and_then(|id| validate_path_element_id(id).ok().map(|_| id)) {
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+index f07ba5d..771a910 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+@@ -88,7 +88,7 @@ fn inferred_control(key: &str, value: &DslValue, root: &DslValue) -> FieldContro
+ 
+ /// 🧾️ Resolves how a document value is edited from its field spec (kind, unit, range, step, help, clause, annex parameter), falling back to the value type and the surrounding entity collections.
+ pub fn field_view(path: &str, value: &DslValue, root: &DslValue, locale: Locale, meta_fn: Option<NormFieldMetaFn>, system: UnitSystem) -> FieldView {
+-    let spec = resolve_field_meta(path, meta_fn);
++    let spec = resolve_row_meta(path, root, meta_fn);
+     let label = field_label(path, spec, locale);
+     let unit = spec.and_then(|spec| UnitDisplay::of_spec(&spec, system));
+     let control = match (spec.map(|spec| spec.kind), unit) {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 29821d7..c7e0d75 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -144,10 +144,8 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("catalog.products[].configuration.attributes.entries[].key", m("Attribute key", "Attributschlüssel", None)),
+     ("catalog.products[].configuration.attributes.entries[].value", m("Attribute value", "Attributwert", None)),
+     ("catalog.products[].configuration.attributes.entries[].unit", m("Attribute unit", "Attributeinheit", None)),
+-    ("catalog.products[].configuration.attributes.filter_class", FieldSpec::choice("Filter class", "Filterklasse", FILTER)),
+-    ("catalog.products[].configuration.attributes.type_code", FieldSpec::choice("Type code", "Typcode", TYPE_CODE)),
+-    ("catalog.products[].configuration.attributes.entries[id=filter_class].value", FieldSpec::choice("Filter class", "Filterklasse", FILTER)),
+-    ("catalog.products[].configuration.attributes.entries[id=type_code].value", FieldSpec::choice("Type code", "Typcode", TYPE_CODE)),
++    ("catalog.products[].configuration.attributes.entries[key=filter_class].value", FieldSpec::choice("Filter class", "Filterklasse", FILTER)),
++    ("catalog.products[].configuration.attributes.entries[key=type_code].value", FieldSpec::choice("Type code", "Typcode", TYPE_CODE)),
+     ("catalog.products[].accessories[]", m("Accessory link", "Zubehörverknüpfung", None)),
+     ("catalog.products[].accessories[].accessoryId", m("Accessory product id", "Zubehör-Produkt-ID", None)),
+     ("catalog.products[].accessories[].required", m("Accessory required", "Zubehör erforderlich", None)),
+@@ -197,13 +195,18 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("strictMode", m("Strict mode", "Strenger Modus", None)),
+ ];
+ 
+-/// 🏷️ Exact-path / `[]`-wildcard metadata for manufacturer-catalogue fields; a map row reads the same by key and by selector.
+-fn describe_vdi3805_field(path: &str) -> Option<FieldSpec> {
+-    let keyed = ["geometry", "curves", "editionProfile"].into_iter().find_map(|map| {
++/// 🗺️ `path` with the row of a map written like the row of a list; a map row reads the same by key and by selector.
++fn table_path(path: &str) -> String {
++    let row = |map: &str| {
+         let row = path.strip_prefix(map)?.strip_prefix('.')?;
+         Some(format!("{map}[]{}", &row[row.find(['.', '[']).unwrap_or(row.len())..]))
+-    });
+-    lookup_norm_field_meta(TABLE, keyed.as_deref().unwrap_or(path))
++    };
++    ["geometry", "curves", "editionProfile"].into_iter().find_map(row).unwrap_or_else(|| path.to_owned())
++}
++
++/// 🏷️ Exact-path / `[]`-wildcard metadata for manufacturer-catalogue fields; a row that names itself by a `key` may have its own entry.
++fn describe_vdi3805_field(path: &str) -> Option<FieldSpec> {
++    lookup_norm_field_meta(TABLE, &table_path(path))
+ }
+ 
+ /// 🛡️ Descriptive field metadata admitted by the family's actual native setter vocabulary.
+@@ -217,3 +220,7 @@ pub fn vdi3805_field_meta(path: &str) -> Option<FieldSpec> {
+         semio_s_artifact_norm_vdi3805_mutations::can_remove_item(path),
+     )
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
+new file mode 100644
+index 0000000..d206a77
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,71 @@
++//! 🏷️ The field table against the stored rows: every picker is reached by a row of an example, and the pickers of the generic attributes appear and store each choice.
++
++use super::*;
++use semio_framework_value::{DslValue, ToValue};
++use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, Vdi3805Snapshot, SHEET_ENTRIES};
++use semio_s_plugin_norm_app_surface::{described_path, get_value_at_path, resolve_row_meta, NormEdit};
++use std::collections::BTreeSet;
++
++/// ✏️ `document` after `choice` is picked at `path`.
++fn picked(document: &Vdi3805Snapshot, path: &str, choice: &str) -> Vdi3805Snapshot {
++    let edits = semio_s_artifact_norm_vdi3805_mutations::resolve_edit(document, &NormEdit::SetField { path: path.to_owned(), value: DslValue::String(choice.to_owned()) }).unwrap_or_else(|error| panic!("{path} refuses {choice}: {error}"));
++    edits.iter().fold(document.clone(), |held, edit| semio_s_artifact_norm_vdi3805_mutations::apply_vdi3805_mutation(&held, edit).expect("applies").0)
++}
++
++/// 📚️ One conforming document per sheet of the registry, the first with an entered edition choice, which no example holds.
++fn documents() -> Vec<Vdi3805Snapshot> {
++    let mut documents: Vec<_> = SHEET_ENTRIES.iter().filter_map(|entry| entry.id.part_str().parse().ok()).map(conforming_blatt_dataset).collect();
++    documents[0] = picked(&documents[0], "editionProfile.2", "current");
++    documents
++}
++
++/// 🍃️ Every value of a document tree at the path the properties window uses; map rows by their key.
++fn leaves(value: &DslValue, path: &str, out: &mut Vec<String>) {
++    match value {
++        DslValue::Object(fields) => fields.iter().for_each(|(name, child)| leaves(child, &if path.is_empty() { name.clone() } else { format!("{path}.{name}") }, out)),
++        DslValue::Array(rows) => rows.iter().enumerate().for_each(|(index, row)| leaves(row, &semio_s_plugin_norm_app_surface::list_element_path(path, row, index), out)),
++        _ => out.push(path.to_owned()),
++    }
++}
++
++/// 🃏️ The table entry that describes `path` of `root` itself, not the one of an enclosing field.
++fn entry(root: &DslValue, path: &str) -> Option<&'static str> {
++    let described = table_path(&described_path(root, path));
++    let template = |keep: bool| described.split('[').enumerate().map(|(at, part)| match part.split_once(']') {
++        Some((selector, rest)) if at > 0 => if keep && selector.starts_with("key=") { format!("[{selector}]{rest}") } else { format!("[]{rest}") },
++        _ => part.to_owned(),
++    }).collect::<String>();
++    [template(true), template(false)].iter().find_map(|template| TABLE.iter().find(|(key, _)| key == template).map(|(key, _)| *key))
++}
++
++#[test]
++fn every_picker_of_the_table_describes_a_stored_field_of_an_example() {
++    let mut reached = BTreeSet::new();
++    for document in documents() {
++        let (root, mut paths) = (document.to_value(), Vec::new());
++        leaves(&root, "", &mut paths);
++        reached.extend(paths.iter().filter_map(|path| entry(&root, path)));
++    }
++    let unreached: Vec<&str> = TABLE.iter().filter(|(key, spec)| spec.choices().is_some() && !reached.contains(key)).map(|(key, _)| *key).collect();
++    assert!(unreached.is_empty(), "no example holds a field for the pickers {unreached:?}");
++}
++
++#[test]
++fn the_pickers_of_generic_attributes_appear_and_store_each_choice() {
++    for (sheet, key, choices) in [(5, "type_code", TYPE_CODE), (10, "filter_class", FILTER)] {
++        let document = conforming_blatt_dataset(sheet);
++        let (root, mut paths) = (document.to_value(), Vec::new());
++        leaves(&root, "", &mut paths);
++        let path = paths.iter().find(|path| described_path(&root, path).ends_with(&format!("entries[key={key}].value"))).expect("the product holds the attribute");
++        let spec = resolve_row_meta(path, &root, Some(vdi3805_field_meta)).expect("field");
++        assert!(!spec.read_only);
++        assert_eq!(spec.choices(), Some(choices), "{path}");
++        assert!(!spec.label.en.is_empty() && !spec.label.de.is_empty());
++        for choice in choices {
++            let stored = picked(&document, path, choice.value);
++            assert_eq!(get_value_at_path(&stored.to_value(), path).ok().and_then(DslValue::as_str), Some(choice.value));
++        }
++        let other = paths.iter().find(|path| path.ends_with("].value") && !described_path(&root, path).contains(&format!("[key={key}]"))).expect("another attribute");
++        assert!(resolve_row_meta(other, &root, Some(vdi3805_field_meta)).and_then(|spec| spec.choices()).is_none(), "{other} stays free text");
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index 44f42b5..73d3643 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -279,7 +279,7 @@ fn live_handles(document: &Vdi3805Snapshot, selection: &[semio_s_plugin_norm_str
+ 
+ semio_s_plugin_norm_app_surface::norm_live_editor!(Vdi3805PlayApp, Vdi3805Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_vdi3805_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| semio_s_plugin_norm_structural_scene::projection::memo_diagrams(VARIANT, d, r, "\u{0}", || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, None)).to_vec());
+ #[cfg(test)]
+-semio_s_plugin_norm_app_surface::norm_live_acceptance!(Vdi3805PlayApp, entities = live_entities, layout = derived, picker_documents = [semio_s_artifact_norm_vdi3805_model::conforming_heat_generator_dataset()]);
++semio_s_plugin_norm_app_surface::norm_live_acceptance!(Vdi3805PlayApp, entities = live_entities, layout = derived, picker_documents = [semio_s_artifact_norm_vdi3805_model::conforming_heat_generator_dataset(), semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(5), semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(10)]);
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(Vdi3805PlayApp, variant = "vdi3805", seed = semio_s_artifact_norm_vdi3805_model::scaled_valve_dataset(220), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor

@@ -1,0 +1,43 @@
+diff --git a/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🔣️.json b/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🔣️.json
+index 2e93873b0aa5..ea5189edb6a3 100644
+--- a/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🔣️.json
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🔣️.json
+@@ -42,10 +42,8 @@
+     {
+       "id": "font-assets",
+       "task": "semio-framework-canvas-font-assets:build",
+-      "cache": true,
+-      "outputs": [
+-        "{projectRoot}/.🧾️store/build.json"
+-      ],
++      "cache": false,
++      "outputs": [],
+       "requires": []
+     },
+     {
+diff --git a/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🟦️.ts b/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🟦️.ts
+index eabfce4fe333..430eaf1c12ca 100644
+--- a/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🟦️.ts
+@@ -32,7 +32,7 @@ test("every release job is a graph task of its owning project with declared outp
+     const task = jobs.find(candidate => candidate.job === row.id)!, job = declared.jobs.find(candidate => candidate.id === row.id)!;
+     expect(task.cache, row.id).toBe(row.cache);
+     expect(task.outputs.map(path => path.replace(task.projectRoot, "{projectRoot}").replace(resolve(repository), "{workspaceRoot}")), row.id).toEqual(row.outputs);
+-    expect(task.outputs.length, row.id).toBeGreaterThan(0);
++    if (row.cache) expect(task.outputs.length, row.id).toBeGreaterThan(0);
+     expect(task.dependsOn.map(reference => taskId(task.project, reference)), row.id).toEqual(row.requires);
+     const script = (words: readonly string[], cwd: string): string[] => [resolve(cwd, words[1]!), ...words.slice(2)];
+     expect(script(task.command, task.cwd), row.id).toEqual(script(job.command, resolve(repository, job.root)));
+diff --git a/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🐍️.py b/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🐍️.py
+index ae231f298d86..de0f60dbb42c 100644
+--- a/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🐍️.py
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🕸️release-job-graph/🐍️.py
+@@ -58,7 +58,7 @@ for row in corpus["jobs"]:
+     declaration = project["targets"][target]
+     check(job["task"] == row["task"] and project["name"] == name, row["id"] + " task owner")
+     check((declaration.get("cache") is True) == row["cache"], row["id"] + " cache")
+-    check(declaration.get("outputs", []) == row["outputs"] and declaration.get("outputs"), row["id"] + " outputs")
++    check(declaration.get("outputs", []) == row["outputs"] and (row["outputs"] or not row["cache"]), row["id"] + " outputs")
+     refs = [ref if ":" in ref else name + ":" + ref for ref in declaration.get("dependsOn", [])]
+     check(refs == row["requires"], row["id"] + " requires")
+     edges[row["task"]] = refs

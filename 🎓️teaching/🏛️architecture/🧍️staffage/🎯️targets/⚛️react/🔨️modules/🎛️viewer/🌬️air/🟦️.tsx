@@ -24,7 +24,7 @@ const LABEL = "text-[0.65rem] uppercase tracking-wide text-muted-foreground";
 export const quantityLabel = (t: Translate, entry: Quantity): string => (entry.unit === "" ? t(`quantity.${entry.key}` as Key) : t("quantity.label", { name: t(`quantity.${entry.key}` as Key), unit: entry.unit }));
 
 /** 🔢️ One number of the air: label with unit, field, slider and the way back to its default. `value` is the stored value in effect, `fallback` the stored default, `changed` whether the reader set it. */
-export function QuantityRow(props: { readonly entry: Quantity; readonly value: number; readonly fallback: number; readonly changed: boolean; readonly onChange: (stored: number | undefined) => void; readonly t: Translate; readonly language: Language; readonly disabled?: boolean; readonly note?: string }): ReactElement {
+export function QuantityRow(props: { readonly entry: Quantity; readonly value: number; readonly fallback: number; readonly changed: boolean; readonly onChange: (stored: number | undefined) => void; readonly t: Translate; readonly language: Language; readonly disabled?: boolean; readonly note?: string; readonly preserveFallback?: boolean }): ReactElement {
   const { entry, value, fallback, changed, onChange, t, language } = props;
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function QuantityRow(props: { readonly entry: Quantity; readonly value: n
   const valid = draft === null || read(draft) !== null;
   const set = (next: number): void => {
     const stored = storedValue(entry, next);
-    onChange(stored === fallback ? undefined : stored);
+    onChange(!props.preserveFallback && stored === fallback ? undefined : stored);
   };
   return (
     <SharedBorderRowCell data-quantity={entry.key} {...(changed ? { "data-changed": "" } : {})} className={cn("flex-col items-stretch gap-single px-double py-single", props.disabled && "opacity-60")}>
@@ -48,8 +48,8 @@ export function QuantityRow(props: { readonly entry: Quantity; readonly value: n
           {label}
           {changed ? <span className="ml-1 normal-case tracking-normal text-foreground">· {t("air.changed")}</span> : null}
         </label>
-        <span className="flex items-center gap-single">
-          <input
+        <SharedBorderRow data-slot="air-value">
+          <input data-shared-border-cell=""
             id={id}
             type="text"
             inputMode="decimal"
@@ -63,10 +63,10 @@ export function QuantityRow(props: { readonly entry: Quantity; readonly value: n
               if (parsed !== null) set(parsed);
             }}
             onBlur={() => setDraft(null)}
-            className={cn("min-h-6 w-20 border border-border bg-transparent px-single text-right font-mono text-xs text-foreground", !valid && "text-destructive")}
+            className={cn("min-h-6 w-20 border-0 bg-transparent px-single text-right font-mono text-xs text-foreground", !valid && "text-destructive")}
           />
-          <Button variant="quiet" icon="rotate-ccw" disabled={!changed || props.disabled} aria-label={t("quantity.reset", { name })} title={`${t("quantity.reset", { name })} (${text(fallback)})`} onClick={() => { setDraft(null); onChange(undefined); }} />
-        </span>
+          <Button grouped variant="quiet" icon="rotate-ccw" disabled={!changed || props.disabled} aria-label={t("quantity.reset", { name })} title={`${t("quantity.reset", { name })} (${text(fallback)})`} onClick={() => { setDraft(null); onChange(undefined); }} />
+        </SharedBorderRow>
       </div>
       <input type="range" min={entry.min} max={entry.max} step={entry.step} value={shown} disabled={props.disabled} aria-label={t("quantity.slider", { name: label })} aria-valuetext={text(value)} onChange={(event) => set(Number(event.target.value))} className="min-h-6 w-full accent-[var(--accent)]" />
       <span id={`${id}-default`} className="text-[0.65rem] text-muted-foreground">{`${t("quantity.default", { value: text(fallback) })}${props.note === undefined ? "" : ` ${props.note}`}`}</span>

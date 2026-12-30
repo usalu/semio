@@ -31,7 +31,7 @@ for (const language of languages.split(",")) {
     let left = 1e9, top = 1e9, right = -1, bottom = -1;
     for (let y = Math.floor(b.height * 0.12); y < b.height * 0.92; y += 1) for (let x = 4; x < b.width - 4; x += 1) {
       const i = (y * b.width + x) * 4;
-      if (b.data[i] + b.data[i + 1] + b.data[i + 2] < 120 && a.data[i] + a.data[i + 1] + a.data[i + 2] > 300) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      if (Math.abs(b.data[i] - a.data[i]) + Math.abs(b.data[i + 1] - a.data[i + 1]) + Math.abs(b.data[i + 2] - a.data[i + 2]) >= 96) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = Math.max(bottom, y); }
     }
     return right < 0 ? null : [(left + right) / 2 / b.width, (top + bottom) / 2 / b.height];
   }, [before.toString("base64"), after.toString("base64")]);

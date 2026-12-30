@@ -1,0 +1,122 @@
+[
+  {
+    "name": "current",
+    "captured": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "live": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "current": true
+  },
+  {
+    "name": "absent",
+    "captured": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "live": null,
+    "current": false
+  },
+  {
+    "name": "replaced-authority",
+    "captured": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "live": {
+      "authority": "a-8",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "current": false
+  },
+  {
+    "name": "replaced-id",
+    "captured": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "live": {
+      "authority": "a-7",
+      "windowId": "plan-c",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "current": false
+  },
+  {
+    "name": "replaced-kind",
+    "captured": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "live": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "ceiling",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "current": false
+  },
+  {
+    "name": "new-generation",
+    "captured": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "live": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 18,
+      "revision": "rev-3"
+    },
+    "current": false
+  },
+  {
+    "name": "changed-revision",
+    "captured": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-3"
+    },
+    "live": {
+      "authority": "a-7",
+      "windowId": "plan-b",
+      "kind": "plan",
+      "generation": 17,
+      "revision": "rev-4"
+    },
+    "current": false
+  }
+]

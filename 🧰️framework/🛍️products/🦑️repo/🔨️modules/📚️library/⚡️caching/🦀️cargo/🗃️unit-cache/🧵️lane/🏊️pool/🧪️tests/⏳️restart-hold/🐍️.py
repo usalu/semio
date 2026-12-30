@@ -46,6 +46,22 @@ def acquire(case):
     return {"kind": "new"} if len(counted) < bounds["maximumLiveLanes"] else {"kind": "busy"}
 
 
+def record_held(hold, row):
+    now = row.get("checkAfterMs", 0)
+    if row["file"] in ("missing", "notdir"):
+        return False
+    if row["file"] == "sealed":
+        return True
+    if row["file"] == "record":
+        return row.get("holdDeltaMs") is not None and now < row["holdDeltaMs"]
+    modified = -row["agedMs"]
+    return now < (modified if modified <= now else 0) + hold
+
+
+def times_held(hold, row):
+    return row["nowMs"] < (row["mtimeMs"] if row["mtimeMs"] <= row["nowMs"] else row["ctimeMs"]) + hold
+
+
 if __name__ == "__main__":
     corpus = json.load(open(sys.argv[1], encoding="utf-8"))
     policy = corpus["policy"]
@@ -54,4 +70,6 @@ if __name__ == "__main__":
         "trim": [trim(case) for case in corpus["trim"]],
         "acquire": [acquire(case) for case in corpus["acquire"]],
         "collection": [collection(case) for case in corpus["collection"]],
+        "records": [record_held(policy["restartHoldMilliseconds"], row) for row in corpus["records"]],
+        "times": [times_held(policy["restartHoldMilliseconds"], row) for row in corpus["times"]],
     }))

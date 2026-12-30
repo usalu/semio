@@ -4,7 +4,7 @@ import {tmpdir} from "node:os";
 import {createReadyStoreWriterV1} from "../../🚦️ready/🟦️.ts";
 import {storeGateV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
 import {dirname,join} from "node:path";
-import {createSidecarCodeMirrorV1,createSidecarCodeRecorderV1,readSidecarCodeRecordV1,sidecarCodeMirrorOfV1,sidecarCodeStoreFileV1} from "../../📇️code-record/🟦️.ts";
+import {createSidecarCodeMirrorV1,createSidecarCodeRecorderV1,readSidecarCodeRecordV1,recordedServiceIdentityV1,SERVICE_CODE_NAMES_V1,sidecarCodeMirrorOfV1,sidecarCodeStoreFileV1} from "../../📇️code-record/🟦️.ts";
 
 const SECOND=1000,HASH_A="a".repeat(64),HASH_B="b".repeat(64);
 
@@ -92,5 +92,26 @@ test("the asynchronous code mirror publishes after the store refuses an atomic r
   await writer.flush();
   expect(JSON.parse(readFileSync(file,"utf8")).roles.ready).toMatchObject({running:"a".repeat(12),disk:"b".repeat(12),current:false});
   expect(readdirSync(dirname(file))).toEqual(["sidecar-code.json"]);
+ }finally{rmSync(root,{recursive:true,force:true});rmSync(store,{recursive:true,force:true});}
+});
+
+test("a graph service publishes the set it runs and the set it should run; it never makes a machine count as behind and disappears when it is gone",async()=>{
+ const root=mkdtempSync(join(tmpdir(),"code-record-")),store=mkdtempSync(join(tmpdir(),"code-store-"));
+ try{
+  expect(await storeGateV1.settle(store)).toBe("ok");
+  const writer=createReadyStoreWriterV1(),file=sidecarCodeStoreFileV1(store,"g1-m09");let clock=2_000_000,wanted=HASH_A;
+  createSidecarCodeRecorderV1({root,role:"ready",pid:3,startedMs:clock,now:()=>clock}).record(HASH_A,HASH_A);
+  const mirror=createSidecarCodeMirrorV1({root,store,origin:"g1-m09",roles:["ready"],writer,now:()=>clock});
+  expect(mirror.tick()?.services).toBeUndefined();
+  const asked:unknown[][]=[],identify=recordedServiceIdentityV1(async(...args:readonly unknown[])=>{asked.push([...args]);return{implementation:wanted,blocked:"b"};},HASH_A,createSidecarCodeRecorderV1({root,role:SERVICE_CODE_NAMES_V1[0],pid:9,startedMs:clock,now:()=>clock}));
+  expect(await identify(undefined,true,false)).toEqual({implementation:HASH_A,blocked:"b"});expect(asked).toEqual([[undefined,true,false]]);
+  wanted=HASH_B;clock+=11*SECOND;await identify();
+  const table=mirror.tick();await writer.flush();
+  expect(table?.current).toBe(true);expect(Object.keys(table!.roles)).toEqual(["ready"]);
+  expect(JSON.parse(readFileSync(file,"utf8")).services).toMatchObject({"graph-service":{pid:9,running:"a".repeat(12),disk:"b".repeat(12),current:false,staleSinceMs:clock,waiting:"b"}});
+  clock+=130*SECOND;
+  expect(mirror.tick()?.services).toBeUndefined();
+  const failing=recordedServiceIdentityV1(async()=>({implementation:HASH_A}),HASH_A,{record:()=>{throw Error("disk full");}});
+  expect(await failing()).toEqual({implementation:HASH_A});
  }finally{rmSync(root,{recursive:true,force:true});rmSync(store,{recursive:true,force:true});}
 });

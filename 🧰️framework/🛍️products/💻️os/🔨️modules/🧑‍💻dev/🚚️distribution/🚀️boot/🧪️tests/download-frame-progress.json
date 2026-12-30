@@ -1,0 +1,15 @@
+{
+  "total": 4000000,
+  "burst": [
+    500000,
+    1000000,
+    1500000,
+    2000000
+  ],
+  "next": 3000000,
+  "scenarios": [
+    "verification",
+    "cancel pending paint",
+    "finish pending paint"
+  ]
+}

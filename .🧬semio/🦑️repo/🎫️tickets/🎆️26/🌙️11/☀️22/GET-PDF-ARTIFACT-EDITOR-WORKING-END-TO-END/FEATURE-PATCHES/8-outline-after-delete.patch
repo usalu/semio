@@ -1,0 +1,159 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️page-append.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️page-append.rs
+index 0c98398..e0e0adc 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️page-append.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧪️tests/🔬️original-save/📄️page-append.rs
+@@ -26,7 +26,9 @@ fn document(law: &Value, nested: bool, tagged: bool) -> Vec<u8> {
+         .map(|row| format!("({}) [{} 0 R /Fit] ", row[0].as_str().unwrap(), page_number(row[1].as_u64().unwrap() as usize))).collect();
+     let mut named_rows: Vec<String> = named.split("] ").filter(|row| !row.is_empty()).map(|row| format!("{row}] ")).collect();
+     named_rows.sort();
+-    let structure = if tagged { format!(" /MarkInfo << /Marked true >> /StructTreeRoot {} 0 R", outline_root + 1 + outline.len()) } else { String::new() };
++    let children: Vec<(usize, &Value)> = outline.iter().enumerate().flat_map(|(parent, row)| row[2].as_array().into_iter().flatten().map(move |child| (parent, child))).collect();
++    let child_number = |index: usize| outline_root + 1 + outline.len() + index;
++    let structure = if tagged { format!(" /MarkInfo << /Marked true >> /StructTreeRoot {} 0 R", child_number(children.len())) } else { String::new() };
+     objects.insert(1, format!("<< /Type /Catalog /Pages 2 0 R /Outlines {outline_root} 0 R /Names << /Dests << /Names [{}] >> >> /PageLabels << /Nums [{labels}] >>{structure} >>", named_rows.concat()));
+     let kids: Vec<String> = if nested { (0..nodes).map(|node| format!("{} 0 R", 5 + node)).collect() } else { (0..count).map(|index| format!("{} 0 R", page_number(index))).collect() };
+     objects.insert(2, format!("<< /Type /Pages /Count {count} /Kids [{}]{} >>", kids.join(" "), if nested { String::new() } else { format!(" {shared}") }));
+@@ -43,13 +45,20 @@ fn document(law: &Value, nested: bool, tagged: bool) -> Vec<u8> {
+         objects.insert(page_number(index) + 1, format!("<< /Length {} >>\nstream\n{content}endstream", content.len()));
+     }
+     let item = |index: usize| outline_root + 1 + index;
+-    objects.insert(outline_root, format!("<< /Type /Outlines /First {} 0 R /Last {} 0 R /Count {} >>", item(0), item(outline.len() - 1), outline.len()));
++    objects.insert(outline_root, format!("<< /Type /Outlines /First {} 0 R /Last {} 0 R /Count {} >>", item(0), item(outline.len() - 1), outline.len() + children.len()));
+     for (index, row) in outline.iter().enumerate() {
+         let previous = if index > 0 { format!(" /Prev {} 0 R", item(index - 1)) } else { String::new() };
+         let next = if index + 1 < outline.len() { format!(" /Next {} 0 R", item(index + 1)) } else { String::new() };
+-        objects.insert(item(index), format!("<< /Title ({}) /Parent {outline_root} 0 R{previous}{next} /Dest [{} 0 R /Fit] >>", row[0].as_str().unwrap(), page_number(row[1].as_u64().unwrap() as usize)));
++        let own: Vec<usize> = (0..children.len()).filter(|child| children[*child].0 == index).collect();
++        let below = own.first().map(|first| format!(" /First {} 0 R /Last {} 0 R /Count {}", child_number(*first), child_number(own[own.len() - 1]), own.len())).unwrap_or_default();
++        objects.insert(item(index), format!("<< /Title ({}) /Parent {outline_root} 0 R{previous}{next}{below} /Dest [{} 0 R /Fit] >>", row[0].as_str().unwrap(), page_number(row[1].as_u64().unwrap() as usize)));
+     }
+-    if tagged { objects.insert(outline_root + 1 + outline.len(), "<< /Type /StructTreeRoot >>".to_owned()); }
++    for (index, (parent, row)) in children.iter().enumerate() {
++        let previous = if index > 0 && children[index - 1].0 == *parent { format!(" /Prev {} 0 R", child_number(index - 1)) } else { String::new() };
++        let next = if children.get(index + 1).is_some_and(|other| other.0 == *parent) { format!(" /Next {} 0 R", child_number(index + 1)) } else { String::new() };
++        objects.insert(child_number(index), format!("<< /Title ({}) /Parent {} 0 R{previous}{next} /Dest [{} 0 R /Fit] >>", row[0].as_str().unwrap(), item(*parent), page_number(row[1].as_u64().unwrap() as usize)));
++    }
++    if tagged { objects.insert(child_number(children.len()), "<< /Type /StructTreeRoot >>".to_owned()); }
+     let mut out = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n".to_vec();
+     let mut offsets = Vec::new();
+     for (number, object) in &objects {
+@@ -131,6 +140,7 @@ fn page_operations_append_to_the_opened_file() {
+             let outline: Vec<(String, Option<usize>)> = navigation.outline.iter().map(|(_, title, page)| (title.clone(), *page)).collect();
+             assert_eq!(outline, targets(&case["outline"]), "{name}");
+             assert_eq!(navigation.named, targets(&case["named"]), "{name}");
++            assert_eq!(navigation.dead, 0, "{name}: no destination keeps a removed page");
+             let labels: Vec<i64> = navigation.labels.iter().map(|label| label.0).collect();
+             assert_eq!(labels, edited.page_labels.iter().map(|range| i64::from(range.start_index)).collect::<Vec<_>>(), "{name}");
+             if let Some(rotations) = case["rotations"].as_array() {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧷️increment.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧷️increment.rs
+index 2de99ac..a1d664b 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧷️increment.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧷️increment.rs
+@@ -312,7 +312,8 @@ impl IncrementPlan {
+         }
+         let mut seeds = BTreeMap::new();
+         let widgets = places_widgets(snapshot);
+-        if widgets || !snapshot.outlines.is_empty() || !snapshot.named_destinations.is_empty() || snapshot.open_action.is_some() {
++        let removed = self.map.is_some() && self.order.iter().flatten().collect::<HashSet<_>>().len() < self.originals.len();
++        if widgets || removed || !snapshot.outlines.is_empty() || !snapshot.named_destinations.is_empty() || snapshot.open_action.is_some() {
+             seed_page_stubs(graph, &mut seeds, &self.leaves, None, widgets)?;
+         } else {
+             seeds.insert(root.num, row(root, PdfObject::Dict(restrict(tree, &[]))));
+@@ -323,7 +324,7 @@ impl IncrementPlan {
+         let bytes = Cell::new(0);
+         let claimed = self.claims.mark();
+         let reading = Reading::of_claiming(Slice { loan, restated: &restated, seeds: &seeds, bytes: &bytes }, &trailer, version, &mut self.claims).map_err(|_| Compact::Document)?;
+-        let moved = Moved::between(&reading.lanes, snapshot);
++        let mut moved = Moved::between(&reading.lanes, snapshot);
+         if self.map.is_none() && (moved.catalog.iter().any(|lane| matches!(lane, CatalogLane::Outlines | CatalogLane::NamedDestinations | CatalogLane::OpenAction | CatalogLane::Extra))
+             || widgets && reading.lanes.acro_form != snapshot.acro_form) {
+             self.claims.rollback(claimed);
+@@ -332,12 +333,27 @@ impl IncrementPlan {
+         if moved.regenerates() || reading.lanes.document_id != snapshot.document_id {
+             return Err(Compact::Document);
+         }
++        let entries = dictionary(loan, catalog).ok_or(Compact::Tree)?;
++        let names = dict_get(entries, "Names").and_then(|names| match names {
++            PdfObject::Ref(reference) => graph.dictionary(*reference),
++            other => other.as_dict(),
++        });
++        if removed {
++            let destinations = dict_get(entries, "Dests").is_some() || names.is_some_and(|names| dict_get(names, "Dests").is_some());
++            for (lane, stated) in [(CatalogLane::Outlines, dict_get(entries, "Outlines").is_some()), (CatalogLane::NamedDestinations, destinations), (CatalogLane::OpenAction, dict_get(entries, "OpenAction").is_some())] {
++                if stated && !moved.catalog.contains(&lane) { moved.catalog.push(lane); }
++            }
++        }
+         let mut work = PAGE_WORK.max(bytes.get() / 16);
+         let (mut copied, mut capacity) = (0, 0);
+         if !moved.catalog.is_empty() {
+             let lanes = moved.catalog.clone();
+             let mut graph = seeds.clone();
+-            graph.insert(catalog.num, loan.lookup(catalog).ok_or(Compact::Tree)?.clone());
++            let mut held = loan.lookup(catalog).ok_or(Compact::Tree)?.clone();
++            if let (PdfObject::Dict(held), Some(names)) = (&mut held.value, names) {
++                if let Some(entry) = held.iter_mut().find(|entry| entry.key == "Names") { entry.value = PdfObject::Dict(names.to_vec()); }
++            }
++            graph.insert(catalog.num, held);
+             let before = self.next;
+             let mut graft = Graft::sparse(snapshot, graph.clone(), trailer.clone(), before);
+             let mut only = moved;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs
+index e638113..30ce597 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs
+@@ -1052,6 +1052,7 @@ pub struct ReferenceNavigation {
+     pub open_page: Option<usize>,
+     pub catalog_keys: Vec<String>,
+     pub annotations: Vec<usize>,
++    pub dead: usize,
+ }
+ 
+ /// 🔄️ The `/Rotate` of every page, read through lopdf.
+@@ -1116,10 +1117,13 @@ pub fn reference_navigation(input: &[u8]) -> Result<ReferenceNavigation, String>
+     let document = Document::load_mem(input).map_err(|error| error.to_string())?;
+     let pages: Vec<lopdf::ObjectId> = document.get_pages().into_values().collect();
+     let resolve = |object: &Object| -> Object { reference_resolve(&document, object).clone() };
++    let dead = std::cell::Cell::new(0);
+     let page_of = |destination: &Object| -> Option<usize> {
+         let destination = match resolve(destination) { Object::Dictionary(dict) => resolve(dict.get(b"D").ok()?), other => other };
+         let target = destination.as_array().ok()?.first()?.as_reference().ok()?;
+-        pages.iter().position(|page| *page == target)
++        let position = pages.iter().position(|page| *page == target);
++        if position.is_none() { dead.set(dead.get() + 1); }
++        position
+     };
+     let catalog = document.catalog().map_err(|error| error.to_string())?;
+     let mut navigation = ReferenceNavigation { catalog_keys: catalog.iter().map(|(key, _)| String::from_utf8_lossy(key).into_owned()).collect(), ..Default::default() };
+@@ -1159,6 +1163,7 @@ pub fn reference_navigation(input: &[u8]) -> Result<ReferenceNavigation, String>
+     }
+     navigation.open_page = catalog.get(b"OpenAction").ok().and_then(&page_of);
+     navigation.annotations = reference_annotation_dictionaries(&document).iter().map(Vec::len).collect();
++    navigation.dead = dead.get();
+     Ok(navigation)
+ }
+ 
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📄️page-append/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📄️page-append/🔣️.json
+index 74e0273..7459ade 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📄️page-append/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📄️page-append/🔣️.json
+@@ -1,13 +1,13 @@
+ {
+-  "document": {"pages": ["A", "B", "C", "D"], "outline": [["First", 0], ["Third", 2]], "named": [["third", 2], ["last", 3]], "labels": [[0, "r", 1], [2, "D", 1]]},
++  "document": {"pages": ["A", "B", "C", "D"], "outline": [["First", 0, [["Child", 2]]], ["Third", 2]], "named": [["third", 2], ["last", 3]], "labels": [[0, "r", 1], [2, "D", 1]]},
+   "layouts": ["flat", "nested"],
+   "cases": [
+-    {"name": "delete", "operations": [["delete", 2]], "pages": ["A", "B", "D"], "outline": [["First", 0], ["Third", null]], "named": [["last", 2]], "newPageObjects": 0},
+-    {"name": "delete-first", "operations": [["delete", 0]], "pages": ["B", "C", "D"], "outline": [["First", null], ["Third", 1]], "named": [["third", 1], ["last", 2]], "newPageObjects": 0},
+-    {"name": "reorder", "operations": [["move", 3, 0]], "pages": ["D", "A", "B", "C"], "outline": [["First", 1], ["Third", 3]], "named": [["third", 3], ["last", 0]], "newPageObjects": 0},
+-    {"name": "insert-blank", "operations": [["insert", 1]], "pages": ["A", "", "B", "C", "D"], "outline": [["First", 0], ["Third", 3]], "named": [["third", 3], ["last", 4]], "newPageObjects": 1},
+-    {"name": "duplicate", "operations": [["duplicate", 1]], "pages": ["A", "B", "B", "C", "D"], "outline": [["First", 0], ["Third", 3]], "named": [["third", 3], ["last", 4]], "newPageObjects": 1},
+-    {"name": "rotate-and-reorder", "operations": [["rotate", 0, 90], ["move", 0, 2]], "pages": ["B", "C", "A", "D"], "rotations": [0, 0, 90, 0], "outline": [["First", 2], ["Third", 1]], "named": [["third", 1], ["last", 3]], "newPageObjects": 0}
++    {"name": "delete", "operations": [["delete", 2]], "pages": ["A", "B", "D"], "outline": [["First", 0], ["Child", null], ["Third", null]], "named": [["last", 2]], "newPageObjects": 0},
++    {"name": "delete-first", "operations": [["delete", 0]], "pages": ["B", "C", "D"], "outline": [["First", null], ["Child", 1], ["Third", 1]], "named": [["third", 1], ["last", 2]], "newPageObjects": 0},
++    {"name": "reorder", "operations": [["move", 3, 0]], "pages": ["D", "A", "B", "C"], "outline": [["First", 1], ["Child", 3], ["Third", 3]], "named": [["third", 3], ["last", 0]], "newPageObjects": 0},
++    {"name": "insert-blank", "operations": [["insert", 1]], "pages": ["A", "", "B", "C", "D"], "outline": [["First", 0], ["Child", 3], ["Third", 3]], "named": [["third", 3], ["last", 4]], "newPageObjects": 1},
++    {"name": "duplicate", "operations": [["duplicate", 1]], "pages": ["A", "B", "B", "C", "D"], "outline": [["First", 0], ["Child", 3], ["Third", 3]], "named": [["third", 3], ["last", 4]], "newPageObjects": 1},
++    {"name": "rotate-and-reorder", "operations": [["rotate", 0, 90], ["move", 0, 2]], "pages": ["B", "C", "A", "D"], "rotations": [0, 0, 90, 0], "outline": [["First", 2], ["Child", 1], ["Third", 1]], "named": [["third", 1], ["last", 3]], "newPageObjects": 0}
+   ],
+   "signed": [
+     {"file": "approval", "operations": [["insert", 0]], "result": "appended"},

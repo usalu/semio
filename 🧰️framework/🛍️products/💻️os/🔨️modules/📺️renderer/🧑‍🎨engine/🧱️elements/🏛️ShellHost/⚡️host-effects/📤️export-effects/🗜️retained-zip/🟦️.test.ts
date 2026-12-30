@@ -4,7 +4,72 @@ import Ajv2020 from "ajv/dist/2020";
 import { unzipSync } from "three/addons/libs/fflate.module.js";
 import schema from "./🧬️.json";
 import fixture from "./🔣️.json";
+import { createSegmentedDownloadSink } from "../../../../📤️SegmentedDownload/🟦️.ts";
 import { decodeRetainedZipPlan, deliverRetainedZipPlan } from "./🟦️.ts";
+
+test("ZIP progress counts bytes and cancellation aborts the sink without completion", async () => {
+  for (const cancel of [false, true]) {
+    const controller = new AbortController();
+    const progress: [number, number][] = [];
+    const chunks: Uint8Array[] = [];
+    let closed = 0, aborted = 0;
+    const result = deliverRetainedZipPlan("block.zip", "application/zip", JSON.stringify(fixture.valid), {
+      signal: controller.signal, active: () => true,
+      progress: (completed, total) => { progress.push([completed, total]); if (cancel && completed > 0) controller.abort(); },
+      beginRead: async () => ({ read: async () => Uint8Array.from(fixture.retainedBytes), assertCurrent: async () => {} }),
+      sinkFactory: async () => ({ write: async chunk => { chunks.push(chunk); }, close: async () => { closed++; }, abort: async () => { aborted++; } }),
+    });
+    if (cancel) {
+      await expect(result).rejects.toThrow();
+      expect([closed, aborted]).toEqual([0, 1]);
+      expect(progress.every(([completed, total]) => completed < total)).toBe(true);
+    } else {
+      const written = await result;
+      expect([closed, aborted]).toEqual([1, 0]);
+      expect(progress.at(-1)).toEqual([written, written]);
+      expect(progress.every(([completed, total], i) => total === written && completed <= total && (i === 0 || completed >= progress[i - 1]![0]))).toBe(true);
+      expect(Buffer.concat(chunks).length).toBe(written);
+    }
+  }
+});
+
+test("file sink progress completes only after a successful close", async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "showSaveFilePicker");
+  try {
+    for (const failClose of [false, true]) {
+      const chunks: Uint8Array[] = [];
+      const progress: [number, number][] = [];
+      let closed = 0, aborted = 0;
+      Object.defineProperty(globalThis, "showSaveFilePicker", { configurable: true, value: async () => ({
+        createWritable: async () => ({
+          write: async (bytes: Uint8Array) => { chunks.push(bytes.slice()); },
+          close: async () => { closed++; if (failClose) throw new Error("close failed"); },
+          abort: async () => { aborted++; },
+        }),
+      }) });
+      const result = deliverRetainedZipPlan("block.zip", "application/zip", JSON.stringify(fixture.valid), {
+        signal: new AbortController().signal, active: () => true,
+        beginRead: async () => ({ read: async () => Uint8Array.from(fixture.retainedBytes), assertCurrent: async () => {} }),
+        sinkFactory: createSegmentedDownloadSink,
+        progress: (completed, total) => { progress.push([completed, total]); },
+      });
+      if (failClose) {
+        await expect(result).rejects.toThrow("close failed");
+        expect([closed, aborted]).toEqual([1, 1]);
+        expect(progress.every(([completed, total]) => completed < total)).toBe(true);
+      } else {
+        const written = await result;
+        expect([closed, aborted]).toEqual([1, 0]);
+        expect(progress.at(-1)).toEqual([written, written]);
+        expect(Buffer.concat(chunks).length).toBe(written);
+        expect(Array.from(unzipSync(Buffer.concat(chunks))["meshes/2.bin"]!)).toEqual(fixture.retainedBytes);
+      }
+    }
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "showSaveFilePicker", previous);
+    else Reflect.deleteProperty(globalThis, "showSaveFilePicker");
+  }
+});
 
 test("the plan rejects unsafe paths, conflicting members and excess before a read", () => {
   const valid = new Ajv2020().compile(schema);

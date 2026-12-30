@@ -31,6 +31,7 @@
     },
     "newDetailCategoryStress": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Detail category Δσ_C",

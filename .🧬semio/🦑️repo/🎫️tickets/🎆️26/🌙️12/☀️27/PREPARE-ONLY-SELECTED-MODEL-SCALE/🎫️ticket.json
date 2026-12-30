@@ -1,0 +1,86 @@
+{
+  "title": "Prepare only selected model scale",
+  "emoji": "⚡️",
+  "status": "closed",
+  "description": "Optimize initial Staffage 3D preparation to build the selected authored scale only while preserving switching, animation, quality, cancellation and full multi-scale exports.",
+  "summary": "Corrected the final live scene announcement after asynchronous scale preparation and updated control tests to await readiness; unavailable scales retain the last scene. Model controls and model view suites pass 47 tests.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2881"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:56:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Optimize initial Staffage 3D preparation to build the selected authored scale only while preserving switching, animation, quality, cancellation and full multi-scale exports."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:05:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Interactive model preparation now builds and caches the selected scale, cancels superseded scale jobs and retains same-asset camera state. The 29-test model suite and custom-element scale check pass; selected geometry matches all-scale preparation.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🏭️prepare/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🖥️stage/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-view/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-view/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PREPARE-ONLY-SELECTED-MODEL-SCALE/📋️findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PREPARE-ONLY-SELECTED-MODEL-SCALE/🧪️vitest.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PREPARE-ONLY-SELECTED-MODEL-SCALE/🧪️benchmark.test.ts"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 04:06:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Fix and verify asynchronous scale and representation control regressions in the combined React suite."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:08:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Corrected the final live scene announcement after asynchronous scale preparation and updated control tests to await readiness; unavailable scales retain the last scene. Model controls and model view suites pass 47 tests.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🖥️stage/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎚️model-controls/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PREPARE-ONLY-SELECTED-MODEL-SCALE/📋️findings.md"
+        }
+      ]
+    }
+  ]
+}

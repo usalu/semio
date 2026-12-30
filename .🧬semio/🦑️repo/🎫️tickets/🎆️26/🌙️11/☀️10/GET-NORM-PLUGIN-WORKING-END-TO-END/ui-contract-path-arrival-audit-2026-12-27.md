@@ -1,0 +1,3 @@
+# UI contract and plugin instance explicit module arrivals
+
+On the live tree, a bounded scan checked every literal Rust `#[path = "..."]` in Framework `🖱️ui/🧬️contract` (184 Rust files, 160 path attributes) and OS plugin `🧵️instance` (197 Rust files, 184 path attributes). Every referenced physical file existed at scan time, including cfg-gated and test declarations. The previously missing `table_cell_pick` module is present. This checks explicit literal path existence only; it is not a Rust type check, cfg evaluation, implicit module resolution or proof of a later capture. No Cargo or source edits were performed.

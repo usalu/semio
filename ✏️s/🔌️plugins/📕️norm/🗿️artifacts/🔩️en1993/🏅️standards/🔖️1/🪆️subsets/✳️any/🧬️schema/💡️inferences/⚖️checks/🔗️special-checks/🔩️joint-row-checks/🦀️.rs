@@ -24,7 +24,7 @@ pub(super) fn check_joint_rows(document: &En1993Snapshot, annex: AnnexChoice, pa
         if entities.is_empty() {
             continue;
         }
-        let rows: Vec<RowGeom> = entities.iter().map(|r| geometry_of(r, params)).collect();
+        let (rows, bolt_reads): (Vec<RowGeom>, Vec<Vec<&'static str>>) = entities.iter().map(|r| record_ndp_reads(|| geometry_of(r, params))).unzip();
         let tp = j.plate_thickness * 1e3;
         let result = component_result(j, &rows, tp, params);
         let demands = row_demands(&rows.iter().map(|r| r.lever).collect::<Vec<_>>(), j.moment_demand);
@@ -41,6 +41,7 @@ pub(super) fn check_joint_rows(document: &En1993Snapshot, annex: AnnexChoice, pa
                 .ndp(AnnexParams::GAMMA_M2)
                 .ndp("ndp.en1993.v-420.1")
                 .ndp("ndp.en1993.v-420.2")
+                .ndps(&bolt_reads[index])
                 .utilization(force_n(demand), force_n(res.f_iso))
                 .explanation(explanation);
             if demand > res.f_iso {
@@ -50,16 +51,16 @@ pub(super) fn check_joint_rows(document: &En1993Snapshot, annex: AnnexChoice, pa
                     None => Remedy::advisory(subject, loc("No end plate thickness up to 60 mm carries this bolt row: use a larger bolt diameter or grade, or a thicker column flange.", "Keine Stirnplattendicke bis 60 mm trägt diese Schraubenreihe: größeren Schraubendurchmesser oder höhere Festigkeitsklasse bzw. dickeren Stützenflansch wählen.")),
                 });
             }
-            report.push(b.build());
+            report.push(forgotten_entries::open(b, demand <= res.f_iso, &forgotten_entries::component_method(document, j)).build());
         }
         if entities.last().is_some_and(|row| scope.includes("jointRows", &row.id)) && result.z > 0.0 && j.moment_demand != 0.0 {
-            report.push(compression_check(j, &result, annex));
+            report.push(compression_check(document, j, &result, annex));
         }
     }
 }
 
 /// 🔩️ Compression zone of an end plate joint: F_c,Ed = M_j,Ed/z against the least of the column web in compression F_c,wc,Rd (6.2.6.2), the column web panel V_wp,Rd/β (6.2.6.1) and the beam flange and web in compression F_c,fb,Rd (6.2.6.7, V-426); the beam web in tension (6.2.6.8, V-427) needs a beam web thickness the model does not carry.
-fn compression_check(j: &SteelJoint, result: &jc::RowsResult, annex: AnnexChoice) -> CheckResult {
+fn compression_check(document: &En1993Snapshot, j: &SteelJoint, result: &jc::RowsResult, annex: AnnexChoice) -> CheckResult {
     let demand = j.moment_demand.abs() * 1e3 / result.z;
     let (name_en, name_de) = if result.cap == result.f_beam { ("beam flange and web in compression", "Trägerflansch und -steg auf Druck") } else if result.cap == result.v_wp_rd { ("column web panel in shear", "Stützenstegfeld auf Schub") } else { ("column web in compression", "Stützensteg auf Druck") };
     let m_max = result.cap * result.z / 1e3;
@@ -80,5 +81,5 @@ fn compression_check(j: &SteelJoint, result: &jc::RowsResult, annex: AnnexChoice
             loc(&format!("Reduce the joint moment to at most {:.0} kNm or stiffen the compression zone.", m_max / 1e3), &format!("Anschlussmoment auf höchstens {:.0} kNm senken oder die Druckzone aussteifen.", m_max / 1e3)),
         ));
     }
-    builder.build()
+    forgotten_entries::open(builder, demand <= result.cap, &forgotten_entries::component_method(document, j)).build()
 }

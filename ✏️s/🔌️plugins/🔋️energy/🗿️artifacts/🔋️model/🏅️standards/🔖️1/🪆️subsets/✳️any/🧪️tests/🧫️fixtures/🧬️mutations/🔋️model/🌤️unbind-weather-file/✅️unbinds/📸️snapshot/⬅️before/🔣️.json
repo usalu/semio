@@ -26,6 +26,7 @@
     "setpoint_managers": [],
     "ideal_loads": [],
     "zone_equipment": [],
+    "air_system_designs": [],
     "air_loops": [],
     "plant_loops": [],
     "outdoor_air_systems": [],
@@ -130,5 +131,6 @@
       "kind": "head"
     },
     "role": "weather"
-  }
+  },
+  "portableWeather": null
 }

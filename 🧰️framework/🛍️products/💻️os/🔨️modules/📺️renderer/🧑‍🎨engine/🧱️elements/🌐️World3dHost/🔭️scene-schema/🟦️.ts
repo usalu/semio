@@ -40,9 +40,9 @@ export type WorldMeshData = {
   readonly uvSets?: readonly WorldFloatBuffer[];
   /** 🧭️ Four components per vertex: direction and handedness. */
   readonly tangents?: WorldFloatBuffer;
-  /** 🦴️ Four joint indices per vertex. */
+  /** 🦴️ Joint indices in vertex order, with the same multiple of four indices for every vertex. */
   readonly joints?: WorldIndexBuffer;
-  /** ⚖️ Four joint weights per vertex. */
+  /** ⚖️ One weight per joint index, in the same order. */
   readonly weights?: WorldFloatBuffer;
   readonly morphs?: readonly WorldMorphTarget[];
   /** 📐️ What `indices` list: triangles (default), line pairs or points. */
@@ -620,8 +620,10 @@ export type WorldEnvironmentRecord = {
   readonly shading?: string;
   /** 🌐️ Shows or hides the ground grid; absent leaves it to the detail-level record. */
   readonly grid?: boolean;
-  /** 🎨️ The material variant shown, by name; absent or `null` shows the records' own materials. */
+  /** 🎨️ The material variant shown, by original ordinal identity; absent or `null` shows the records' own materials. */
   readonly variant?: string | null;
+  /** 🎞️ The opened scene that owns clip time and its selected file camera. */
+  readonly playbackOwner?: string;
   /** 🖼️ Asks for a PNG of the view; every new `id` saves one. */
   readonly pictureRequest?: { readonly id: string | number; readonly width?: number; readonly height?: number; readonly transparent?: boolean; readonly filename?: string };
 };

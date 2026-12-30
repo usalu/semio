@@ -1,0 +1,66 @@
+[
+  {
+    "name": "roomy browser preloads before storage passes",
+    "memory": 8,
+    "js": true,
+    "storage": "success",
+    "early": 1,
+    "after": 1,
+    "started": true
+  },
+  {
+    "name": "unspecified memory keeps supported browser behavior",
+    "memory": null,
+    "js": true,
+    "storage": "success",
+    "early": 1,
+    "after": 1,
+    "started": true
+  },
+  {
+    "name": "low memory requires consent before preloading",
+    "memory": 2,
+    "js": true,
+    "storage": "success",
+    "early": 0,
+    "after": 0,
+    "started": false
+  },
+  {
+    "name": "low memory consent starts one preload and the app",
+    "memory": 2,
+    "js": true,
+    "storage": "success",
+    "early": 0,
+    "after": 1,
+    "started": true,
+    "consent": true
+  },
+  {
+    "name": "storage refusal removes early links and never starts the app",
+    "memory": 8,
+    "js": true,
+    "storage": "error",
+    "early": 1,
+    "after": 0,
+    "started": false
+  },
+  {
+    "name": "blocked storage leaves the split app unstarted",
+    "memory": 8,
+    "js": true,
+    "storage": "blocked",
+    "early": 1,
+    "after": 0,
+    "started": false
+  },
+  {
+    "name": "unsupported browser never opens storage or preloads",
+    "memory": 8,
+    "js": false,
+    "storage": null,
+    "early": 0,
+    "after": 0,
+    "started": false
+  }
+]

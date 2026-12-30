@@ -1,0 +1,290 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/🔁️redundant-run-start/🔣️.json
+@@ -0,0 +1,22 @@
++[
++  {
++    "action": "toolRunStart",
++    "code": "toolRun.busy",
++    "silent": true
++  },
++  {
++    "action": "toolRunStart",
++    "code": "toolRun.stale",
++    "silent": false
++  },
++  {
++    "action": "toolRunStart",
++    "code": "interactive-job.stale",
++    "silent": false
++  },
++  {
++    "action": "setSlider",
++    "code": "toolRun.busy",
++    "silent": false
++  }
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧪️tests/🔁️redundant-run-start/🟦️.test.ts
+@@ -0,0 +1,8 @@
++/** 🔁️ LAW: only a start of a run that is already live is refused without a notice. Corpus `🔣️.json`. */
++import { expect, test } from "bun:test";
++import { redundantRunStartV1 } from "../../🟦️.ts";
++import cases from "./🔣️.json";
++
++test("only a second start of a live run is silent", () => {
++  for (const row of cases) expect([row.action, row.code, redundantRunStartV1(row.action, row.code)]).toEqual([row.action, row.code, row.silent]);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🧪️tests/🧳️host-effect-custody/🔣️.json
+@@ -0,0 +1,70 @@
++{
++  "receiver": 7,
++  "operation": "21",
++  "faultLane": 11,
++  "turns": 3,
++  "carriers": [
++    "first",
++    "middle",
++    "last",
++    "every"
++  ],
++  "kinds": [
++    "open",
++    "command",
++    "timer",
++    "job-completion",
++    "host-receipt",
++    "operation-drain",
++    "natural-source",
++    "original-media",
++    "refresh-ui",
++    "extension-completion",
++    "document-port",
++    "document-query"
++  ],
++  "consumptions": [
++    "publishes-all",
++    "publishes-none",
++    "publishes-the-first",
++    "consumes-the-first"
++  ],
++  "outcomes": [
++    {
++      "id": "refusal",
++      "fault": {
++        "code": "toolRun.busy",
++        "message": "a run is already live"
++      }
++    },
++    {
++      "id": "stale",
++      "fault": {
++        "code": "interactive-job.stale",
++        "message": "the document moved on"
++      }
++    },
++    {
++      "id": "parked-refusal",
++      "fault": {
++        "code": "toolRun.busy",
++        "message": "a run is already live"
++      }
++    },
++    {
++      "id": "abort"
++    },
++    {
++      "id": "timeout"
++    },
++    {
++      "id": "caller-disposed"
++    },
++    {
++      "id": "publication-fails"
++    },
++    {
++      "id": "success"
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🧪️tests/🧳️host-effect-custody/🟦️.test.ts
+@@ -0,0 +1,100 @@
++/** 🧳️ LAW: whatever kind of call it is and whatever ends it, each host effect its turns carried is taken exactly once: by the call's
++ * own publication or named consumer, else by the actor's sink, which logs it. Every kind of call in the runtime's source is in the
++ * corpus `🔣️.json`, so a new call path cannot lose an effect unnoticed. */
++import { describe, expect, test } from "bun:test";
++import { Buffer } from "node:buffer";
++import { readFileSync } from "node:fs";
++import law from "./🔣️.json";
++import { consumeTypedOperationEffects, markHostEffectsConsumedV1, markHostEffectsPublishedV1, typedOperationRouterForActor, withTypedOperationCall, type TypedOperationCall } from "../../🟦️.ts";
++import { settleAcknowledgedPluginTurns } from "../../../🔁️turn-settle/🟦️.ts";
++
++type Effect = { readonly tag: string; readonly val: unknown };
++
++function faultPage(fault: object): Effect {
++  const body = Buffer.alloc(30);
++  body.writeUInt32LE(law.receiver, 0);
++  body.writeBigUInt64LE(BigInt(law.operation), 4);
++  body.writeBigUInt64LE(1n, 12);
++  body[24] = 1;
++  body[25] = law.faultLane;
++  const payload = Buffer.from(JSON.stringify(fault));
++  body.writeUInt32LE(payload.length, 26);
++  return { tag: "send-message", val: { target: { tag: "shell", val: String(law.receiver) }, payload: Array.from(Buffer.concat([Buffer.from("semio.typed-operation-page.v1\\0"), body, payload])) } };
++}
++
++const dispatch = (action: string): Effect => ({ tag: "dispatch-action", val: { action } });
++const actions = (effects: readonly Effect[]) => effects.map((effect) => (effect.val as { readonly action: string }).action);
++const carried = (carrier: string) => Array.from({ length: law.turns }, (_, turn) => (carrier === "every" || ["first", "middle", "last"][turn] === carrier ? [dispatch(`tick-${turn}`)] : []));
++
++async function quietly<T>(run: () => Promise<T>): Promise<{ readonly value: T; readonly logged: string[] }> {
++  const logged: string[] = [], original = console.warn;
++  console.warn = (message: unknown) => void logged.push(String(message));
++  try { return { value: await run(), logged }; } finally { console.warn = original; }
++}
++
++describe("no kind of call loses a host effect", () => {
++  for (const kind of law.kinds)
++    for (const outcome of law.outcomes)
++      for (const consumption of law.consumptions)
++        test(`${kind}, ${outcome.id}, ${consumption}`, async () => {
++          for (const carrier of law.carriers) {
++            const actorId = `${kind}:${outcome.id}:${consumption}:${carrier}`;
++            const router = typedOperationRouterForActor(actorId);
++            const routed: string[] = [], published: string[] = [];
++            router.releaseSink = (effects) => void routed.push(...actions(effects as never));
++            const turns = carried(carrier), all = turns.flat();
++            const take = () => {
++              const taken = consumption === "publishes-all" ? all : consumption === "publishes-none" ? [] : all.slice(0, 1);
++              if (consumption === "consumes-the-first") markHostEffectsConsumedV1(taken as never, "the law");
++              else markHostEffectsPublishedV1(taken as never);
++              published.push(...actions(taken));
++            };
++            const { logged } = await quietly(() => withTypedOperationCall(actorId, `${kind}#1`, async (call: TypedOperationCall) => {
++              for (const effects of turns) await call.accept(effects as never);
++              if (outcome.id === "abort") throw new DOMException("aborted", "AbortError");
++              if (outcome.id === "timeout") throw new Error("plugin.command-ingress-stalled");
++              if (outcome.id === "caller-disposed") router.close(call);
++              if (outcome.id === "refusal" || outcome.id === "stale") consumeTypedOperationEffects([faultPage(outcome.fault!)] as never, call);
++              if (outcome.id === "parked-refusal") call.takeFault = () => JSON.stringify(outcome.fault);
++              return all;
++            }, true, () => {
++              if (outcome.id === "publication-fails") throw new Error("publication");
++              take();
++            }).then(() => true, () => false));
++            expect([...published, ...routed].sort()).toEqual(actions(all).sort());
++            expect(routed).toEqual(actions(all).filter((action) => !published.includes(action)));
++            expect(logged.length).toBe(routed.length > 0 ? 1 : 0);
++            if (routed.length > 0) expect(logged[0]).toContain(`left over by ${actorId}:${kind}#1`);
++          }
++        });
++
++  test("every kind of call in the runtime is in the corpus", () => {
++    const sources = ["../../🟦️.ts", "../../../🚚️handle-turn-drive/🟦️.ts", "../../../🧩️module-loader/🟦️.ts"].map((path) => readFileSync(new URL(path, import.meta.url), "utf8")).join("\n");
++    const kinds = [...new Set([...sources.matchAll(/withTypedOperationCall\([\w.]+,\s*`([a-z-]+)#/g)].map((match) => match[1]!))];
++    expect(kinds.sort()).toEqual([...law.kinds].sort());
++  });
++
++  test("a rejection read in a continuation turn that carries nothing keeps the earlier turns' effects", async () => {
++    const actorId = "continuation";
++    const routed: string[] = [];
++    typedOperationRouterForActor(actorId).releaseSink = (effects) => void routed.push(...actions(effects as never));
++    const idle = { uiPatches: [], effects: [], status: { tag: "idle" }, nextWake: null };
++    let crossings = 0;
++    const activation = { actorId, assertActive() {}, turn: async () => (crossings++ === 0 ? { ...idle, effects: [faultPage(law.outcomes[1]!.fault!)] } : idle) };
++    await quietly(() => withTypedOperationCall(actorId, "command#1", async (call) => settleAcknowledgedPluginTurns(actorId, [{ ...idle, effects: [dispatch("tick")] }] as never, [{ kind: "message", payload: { source: { tag: "shell", val: 1 }, payload: [] } }] as never, undefined, activation as never, call)).catch(() => {}));
++    expect(routed).toEqual(["tick"]);
++  });
++
++  test("an answer to the port's own request is nobody's host effect", async () => {
++    const routed: unknown[] = [];
++    typedOperationRouterForActor("respond").releaseSink = (effects) => void routed.push(...effects);
++    await withTypedOperationCall("respond", "document-query#1", async (call) => void (await call.accept([{ tag: "respond", val: {} }] as never)));
++    expect(routed).toEqual([]);
++  });
++
++  test("effects nobody can take are discarded with a log line", async () => {
++    typedOperationRouterForActor("retired").releaseSink = () => { throw new Error("actor retired"); };
++    const { logged } = await quietly(() => withTypedOperationCall("retired", "command#1", async (call) => { await call.accept([dispatch("tick")] as never); throw new Error("retired"); }).catch(() => {}));
++    expect(logged[0]).toContain("1 host effect(s) of retired:command#1 discarded: dispatch-action");
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🧪️tests/📤️document-port-effects/🔣️.json
+@@ -0,0 +1,62 @@
++{
++  "instance": 1,
++  "effects": [
++    {
++      "id": "backbone-message",
++      "to": "port",
++      "effect": {
++        "tag": "send-message",
++        "val": {
++          "target": {
++            "tag": "backbone",
++            "val": "doc://a"
++          },
++          "payload": [
++            1
++          ]
++        }
++      }
++    },
++    {
++      "id": "preview-tick",
++      "to": "host",
++      "effect": {
++        "tag": "dispatch-action",
++        "val": {
++          "action": "flowEvalTick"
++        }
++      }
++    },
++    {
++      "id": "extension-call",
++      "to": "host",
++      "effect": {
++        "tag": "invoke-extension",
++        "val": {
++          "extensionId": "draw",
++          "req": 7
++        }
++      }
++    },
++    {
++      "id": "job-start",
++      "to": "host",
++      "effect": {
++        "tag": "spawn-job",
++        "val": {
++          "kind": "compact"
++        }
++      }
++    },
++    {
++      "id": "answer",
++      "to": "nobody",
++      "effect": {
++        "tag": "respond",
++        "val": {
++          "req": 3
++        }
++      }
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🧪️tests/📤️document-port-effects/🟦️.test.ts
+@@ -0,0 +1,10 @@
++/** 📤️ LAW: no host effect of a document-port turn is lost: each is consumed by the port or handed on, in order. Corpus `🔣️.json`. */
++import { expect, test } from "bun:test";
++import { splitDocumentPortEffectsV1 } from "../../document-port-effects.ts";
++import law from "./🔣️.json";
++
++test("a document-port turn hands on every host effect it does not consume", () => {
++  const split = splitDocumentPortEffectsV1(law.effects.map((row) => row.effect) as never, law.instance);
++  for (const to of ["port", "host"] as const) expect(split[to]).toEqual(law.effects.filter((row) => row.to === to).map((row) => row.effect) as never);
++  expect(split.port.length + split.host.length).toBe(law.effects.filter((row) => row.to !== "nobody").length);
++});

@@ -1,0 +1,12 @@
+{
+  "action": "capture",
+  "ordinaryAction": "bind",
+  "extension": ".epw",
+  "fileName": "weather.epw",
+  "snapshot": {
+    "length": 140000,
+    "multiplier": 13,
+    "chunkEnds": [65536, 131072, 140000],
+    "blake3": "3f97989ed956cb06599b4ee0d3668831f3ea4dad5c083371aaead1e55891a3b9"
+  }
+}

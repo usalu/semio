@@ -2,14 +2,10 @@
 
 use super::*;
 use semio_s_artifact_norm_en1997_model::{SoilLayer, SoilType};
-use semio_s_plugin_norm_app_surface::blocks::{add_row, group_row};
-use semio_s_plugin_norm_app_surface::{render_signature_window, signature_field_rows, signature_remove_row, signature_table_row, SignatureGroup};
+use semio_s_plugin_norm_app_surface::{named_entries, render_signature_window, SignatureEntry, SignatureGroup, SignatureSection};
 use semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::{axis, column, stroke};
 use semio_s_plugin_norm_structural_scene::projection_kit::loc;
 use semio_s_plugin_norm_structural_scene::{Affine, Diagram2d, QuantityKind, AxisRef, AxisScale, DataTable, Dash, FieldBinding, Fill, Hatch, Marker, MarkerShape, Quantise, Series, Tone, Vec2};
-
-/// 🔢️ The layers shown as editable groups; the outliner lists every layer.
-pub const LAYER_ROWS: usize = 12;
 
 /// 🏷️ English and German name of a soil type.
 pub fn soil_name(soil: SoilType) -> (&'static str, &'static str) {
@@ -41,24 +37,26 @@ fn kn_m3(value: f64) -> f64 {
     value / 1000.0
 }
 
-/// 📈️ The soil profile log: one hatched polygon per layer from its top to its bottom depth, the groundwater line and its marker, whose binding writes `groundwaterLevel`; `None` while the model has no layer.
+/// 📈️ The soil profile log: one polygon per layer from its top to its bottom depth, hatched while the hatched thickness fits one column (every layer of a profile without overlaps), so the hatching stays bounded however many layers overlap, the groundwater line and its marker, whose binding writes `groundwaterLevel`; `None` while the model has no layer.
 pub fn diagram(document: &En1997Snapshot) -> Option<Diagram2d> {
     let layers = &document.layers;
     if layers.is_empty() {
         return None;
     }
     let deepest = layers.iter().map(|layer| layer.depth_bottom).fold(document.groundwater_level, f64::max).max(1.0);
+    let mut hatched = 0.0;
     let mut series: Vec<Series> = layers
         .iter()
         .map(|layer: &SoilLayer| {
             let (en, de) = soil_name(layer.soil_type);
             let (tone, hatch) = soil_style(layer.soil_type);
+            hatched += (layer.depth_bottom - layer.depth_top).abs();
             Series::Polygon {
                 id: format!("layer:{}", layer.id),
                 label: loc(&format!("{} · {en}", layer.id), &format!("{} · {de}", layer.id)),
                 ring: vec![Vec2::new(0.0, -layer.depth_top), Vec2::new(1.0, -layer.depth_top), Vec2::new(1.0, -layer.depth_bottom), Vec2::new(0.0, -layer.depth_bottom)],
                 fill: Fill { tone, opacity: 0.5 },
-                hatch: Some(hatch),
+                hatch: (hatched <= deepest + 1e-9).then_some(hatch),
             }
         })
         .collect();
@@ -66,7 +64,7 @@ pub fn diagram(document: &En1997Snapshot) -> Option<Diagram2d> {
     let mut binding = FieldBinding::new("groundwaterLevel", Affine { base: 0.0, k: -1.0 }, "m");
     binding.quantise = Some(Quantise::Round { step: 0.05 });
     let level = format!("{:.2} m", document.groundwater_level);
-    let marker = Marker { id: "reference:groundwater".into(), at: Vec2::new(1.0, -document.groundwater_level), shape: MarkerShape::Triangle, tone: Tone::Info, label: loc(&format!("Groundwater level {level} below ground"), &format!("Grundwasserstand {} m unter Gelände", format!("{:.2}", document.groundwater_level).replace('.', ","))), utilisation: None, bound_check: None, binding: Some(binding) };
+    let marker = Marker { id: "reference:groundwater".into(), at: Vec2::new(1.0, -document.groundwater_level), shape: MarkerShape::Triangle, tone: Tone::Info, label: loc(&format!("Groundwater level {level} below ground"), &format!("Grundwasserstand {} m unter Gelände", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", document.groundwater_level)))), utilisation: None, bound_check: None, binding: Some(binding) };
     let values = |value: fn(&SoilLayer) -> f64| layers.iter().map(value).collect::<Vec<f64>>();
     Some(Diagram2d {
         id: "soil-profile:log".into(),
@@ -91,45 +89,40 @@ pub fn diagram(document: &En1997Snapshot) -> Option<Diagram2d> {
     })
 }
 
-/// 📝️ The text alternative of the drawing: what the strata and the groundwater level say, layer by layer.
+/// 📝️ The text alternative of the drawing: what the strata and the groundwater level say, the first layers in words and how many more the list holds.
 pub fn alternative(cx: &Cx<'_>) -> String {
     let d = cx.document;
     let number = |value: f64, precision: u16| semio_s_plugin_norm_app_surface::format_number(value, precision, cx.locale);
-    let layers: Vec<String> = d
-        .layers
-        .iter()
-        .map(|l| {
-            let (en, de) = soil_name(l.soil_type);
-            format!("{} {}: {}–{} m, γ {} kN/m³, φ′ {}°, c′ {} kPa", cx.say(en, de), l.id, number(l.depth_top, 1), number(l.depth_bottom, 1), number(kn_m3(l.gamma), 1), number(l.phi_prime_deg, 1), number(kn_m3(l.cohesion_effective), 1))
-        })
-        .collect();
+    let layers = named_entries(d.layers.len(), "; ", ("in the list below", "in der Liste unten"), cx.locale, |index| {
+        let l = &d.layers[index];
+        let (en, de) = soil_name(l.soil_type);
+        format!("{} {}: {}–{} m, γ {} kN/m³, φ′ {}°, c′ {} kPa", cx.say(en, de), l.id, number(l.depth_top, 1), number(l.depth_bottom, 1), number(kn_m3(l.gamma), 1), number(l.phi_prime_deg, 1), number(kn_m3(l.cohesion_effective), 1))
+    });
     let head = cx.say(&format!("{} layers down to {} m investigation depth, groundwater {} m below ground.", d.layers.len(), number(d.investigation_depth, 1), number(d.groundwater_level, 2)), &format!("{} Schichten bis {} m Erkundungstiefe, Grundwasser {} m unter Gelände.", d.layers.len(), number(d.investigation_depth, 1), number(d.groundwater_level, 2)));
-    if layers.is_empty() { cx.say("The ground model has no layer yet; add the first layer.", "Das Baugrundmodell hat noch keine Schicht; die erste Schicht hinzufügen.") } else { format!("{head} {}", layers.join("; ")) }
+    if layers.is_empty() { cx.say("The ground model has no layer yet; add the first layer.", "Das Baugrundmodell hat noch keine Schicht; die erste Schicht hinzufügen.") } else { format!("{head} {layers}") }
 }
 
-fn layer_group(cx: &Cx<'_>, sig: &SignatureContext<'_>, base: &str, index: usize, layer: &SoilLayer) -> UiAssemblyResult<BuiltNode> {
+fn layer_entry<'e>(cx: &Cx<'_>, sig: &SignatureContext<'_>, base: &str, index: usize, layer: &SoilLayer) -> SignatureEntry<'e> {
     let (en, de) = soil_name(layer.soil_type);
     let number = |value: f64| semio_s_plugin_norm_app_surface::format_number(value, 1, cx.locale);
-    let paths: Vec<String> = ["soilType", "depthTop", "depthBottom", "gamma", "gammaPrime", "phiPrimeDeg", "cohesionEffective", "cohesionUndrained"].iter().map(|field| layer_path(&layer.id, field)).collect();
-    let mut rows = vec![signature_table_row(format!("{base}.twin.{}", layer.id), &cx.say("Characteristic values", "Charakteristische Werte"), &[format!("γ {} kN/m³", number(kn_m3(layer.gamma))), format!("γ′ {} kN/m³", number(kn_m3(layer.gamma_prime))), format!("φ′ {}°", number(layer.phi_prime_deg)), format!("c′ {} kPa", number(kn_m3(layer.cohesion_effective))), format!("c_u {} kPa", number(kn_m3(layer.cohesion_undrained)))])?];
-    rows.extend(signature_field_rows(base, sig, &paths)?);
-    rows.extend(signature_remove_row(base, sig, "layers", index, "Remove layer", "Schicht entfernen")?);
-    group_row(format!("{base}.layer.{}", layer.id), format!("{} · {} · {}–{} m", layer.id, cx.say(en, de), number(layer.depth_top), number(layer.depth_bottom)), index == 0, rows)
+    SignatureEntry {
+        id: format!("{base}.layer.{}", layer.id),
+        title: format!("{} · {} · {}–{} m", layer.id, cx.say(en, de), number(layer.depth_top), number(layer.depth_bottom)),
+        open: index == 0,
+        values: Some((format!("{base}.twin.{}", layer.id), cx.say("Characteristic values", "Charakteristische Werte"), vec![format!("γ {} kN/m³", number(kn_m3(layer.gamma))), format!("γ′ {} kN/m³", number(kn_m3(layer.gamma_prime))), format!("φ′ {}°", number(layer.phi_prime_deg)), format!("c′ {} kPa", number(kn_m3(layer.cohesion_effective))), format!("c_u {} kPa", number(kn_m3(layer.cohesion_undrained)))])),
+        paths: held_paths(sig, &format!("layers[id={}]", layer.id), &["soilType", "depthTop", "depthBottom", "gamma", "gammaPrime", "phiPrimeDeg", "cohesionEffective", "cohesionUndrained"]),
+        remove: Some(("layers", index, ("Remove layer", "Schicht entfernen"))),
+    }
 }
 
-/// 🪟️ The soil profile window: the drawing, its text alternative and table twin, the ground model rows (category, groundwater, investigation depth) and the layer groups.
+/// 🪟️ The soil profile window: the drawing, its text alternative and table twin, the ground model rows (category, groundwater, investigation depth) and every layer as an editable entry of a scrolling list.
 pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let sig = cx.signature(tree);
+    let sig = cx.signature(tree, windows);
     let model_paths: Vec<String> = ["geotechnicalCategory", "groundwaterLevel", "investigationDepth"].iter().map(|path| (*path).to_owned()).collect();
-    let mut layer_rows = Vec::new();
-    for (index, layer) in cx.document.layers.iter().enumerate().take(LAYER_ROWS) {
-        layer_rows.push(layer_group(cx, &sig, body_key, index, layer)?);
-    }
-    layer_rows.extend(add_row(cx.controller, cx.locale, body_key, "layers", cx.document.layers.len(), "Add layer", "Schicht hinzufügen")?);
-    let groups = vec![
-        SignatureGroup { key: format!("{body_key}.model"), title: cx.say("Ground model (EN 1997-1, 2.4.3 and 3.2)", "Baugrundmodell (EN 1997-1, 2.4.3 und 3.2)"), rows: signature_field_rows(body_key, &sig, &model_paths)? },
-        SignatureGroup { key: format!("{body_key}.layers"), title: cx.say(&format!("Layers ({})", cx.document.layers.len()), &format!("Schichten ({})", cx.document.layers.len())), rows: layer_rows },
-    ];
+    let layers = &cx.document.layers;
+    let model = SignatureGroup { key: format!("{body_key}.model"), title: cx.say("Ground model (EN 1997-1, 2.4.3 and 3.2)", "Baugrundmodell (EN 1997-1, 2.4.3 und 3.2)"), rows: signature_field_rows(body_key, &sig, &model_paths)? };
+    let title = cx.say(&format!("Layers ({})", layers.len()), &format!("Schichten ({})", layers.len()));
+    let sections = vec![model.into(), SignatureSection::entries(sig, body_key, format!("{body_key}.layers"), title, layers.len(), Some(("layers".to_owned(), ("Add layer", "Schicht hinzufügen"))), move |index| layer_entry(cx, &sig, body_key, index, &layers[index]).build(body_key, &sig))];
     let drawings: Vec<_> = diagram(cx.document).into_iter().collect();
-    render_signature_window(body_key, &cx.say("Soil profile log", "Baugrundprofil"), &alternative(cx), groups, &drawings, cx.controller, windows, cx.locale)
+    render_signature_window(body_key, &cx.say("Soil profile log", "Baugrundprofil"), &alternative(cx), sections, &drawings, cx.controller, windows, cx.locale)
 }

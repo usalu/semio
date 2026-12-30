@@ -386,6 +386,26 @@ async fn the_catalogue_shows_only_chords_the_app_binds() {
     }
 }
 
+/// 🪟️ Each world exposes its own view actions and shares the document commands.
+#[test]
+fn world_actions_and_document_commands_have_one_owner() {
+    use semio_framework_value::DslValue;
+    let definition = create_cad_app();
+    let source = include_str!("../../../../🧪️tests/🧫️fixtures/🪟️verb-ownership/🔣️.json");
+    let fixture = semio_framework_pack_json::from_json_str::<DslValue>(source, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("verb ownership");
+    assert!(!definition.window_kinds.is_empty());
+    for scope in ["app", "window"] {
+        for entry in fixture.get(scope).and_then(DslValue::as_array).expect("verb list") {
+            let id = entry.as_str().expect("verb id");
+            assert_eq!(definition.commands.iter().any(|command| command.id == id), scope == "app", "{id}");
+            for window in &definition.window_kinds {
+                let present = semio_framework::window_kind_actions(&definition, window).into_iter().any(|action| action.id == id);
+                assert_eq!(present, scope == "window", "{} / {id}", window.id);
+            }
+        }
+    }
+}
+
 /// 🧭️ LAW: every verb a key or a panel control can send is declared and reaches a CAD tool or the framework's clipboard; the delete
 /// keys send the verb that deletes what is selected; and a text, number or colour field of the inspector is bound to the trigger it fires.
 #[test]

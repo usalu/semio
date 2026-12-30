@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import choices from "./close-actions.json" with { type: "json" };
 import { createMemoryStoragePort } from "@semio-tech/framework";
 import { decodeBackboneWorkerRequest, encodeBackboneWorkerResponse } from "@semio-tech/framework/backbone";
 import { useCloseDocumentState } from "../../🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts";
@@ -31,6 +32,7 @@ function setup(persist = vi.fn((_owner: unknown, signal: AbortSignal, proof: { c
     retireDocumentAttachment: retire, retireBrowserActorUi: vi.fn(), cancelSpaceArtifactCreationsForRuntime: vi.fn(),
     setInferenceHistoryByRuntimeKey: vi.fn(), setPresencePeersByRuntimeKey: vi.fn(), setBootstrapUiByDocument: vi.fn(), setExecutionTargetUiByDocument: vi.fn(),
     core: {
+      sessionRef: { current: null }, scope: { i18n: { language: "en" } },
       admitProgramRetirementRef: { current: null }, keptDocumentFolderRef: { current: null },
       tutorialRunRef: { current: null }, documents: { releaseBrowserDocumentBindingV1: vi.fn(async () => {}) },
       sessionWorkRef: { current: { pending: () => 0 } }, persistProgramDocumentRef: { current: persist },
@@ -42,6 +44,43 @@ function setup(persist = vi.fn((_owner: unknown, signal: AbortSignal, proof: { c
 }
 
 describe("document close lifecycle", () => {
+  it.each(choices.commitRace)("honors the worker's $receipt receipt when cancellation crosses commit (retry $retry)", async ({ receipt, result, attached, retry }) => {
+    const view = setup(vi.fn(async () => {})), owner = view.documents.get("a")!;
+    let closing!: Promise<"close" | "stay">;
+    await act(async () => { closing = view.result.current.requestCloseDocument("a"); });
+    if (retry) {
+      const first = decodeBackboneWorkerRequest(view.postMessage.mock.calls[0]![0].wire);
+      if (first.kind !== "prepareClose") throw Error("missing first preparation");
+      const wire = encodeBackboneWorkerResponse({ ...first, kind: "closeReceipt", status: "unsaved" });
+      await act(async () => { view.worker.dispatchEvent(new MessageEvent("message", { data: { wire } })); });
+      await act(async () => view.result.current.closePrompt!.onRetry());
+    }
+    const prepare = decodeBackboneWorkerRequest(view.postMessage.mock.calls.at(-1)![0].wire);
+    if (prepare.kind !== "prepareClose") throw Error("missing preparation");
+    const respond = (status: "ready" | "closed" | "cancelled") => {
+      const wire = encodeBackboneWorkerResponse({ ...prepare, kind: "closeReceipt", status });
+      view.worker.dispatchEvent(new MessageEvent("message", { data: { wire } }));
+    };
+    await act(async () => respond("ready"));
+    await act(async () => view.result.current.closePrompt!.onKeep());
+    expect(view.sealed.has(owner.plugin)).toBe(true);
+    await act(async () => { respond(receipt as "closed" | "cancelled"); await closing; });
+    expect(await closing).toBe(result);
+    expect(view.documents.has("a")).toBe(attached);
+    expect(view.sealed.has(owner.plugin)).toBe(false);
+  });
+
+  it("keeps the original seal while the same attachment is closing", async () => {
+    const view = setup(), owner = view.documents.get("a")!;
+    let first!: Promise<"close" | "stay">;
+    await act(async () => { first = view.result.current.requestCloseDocument("a"); });
+    let second!: Promise<"close" | "stay">;
+    await act(async () => { second = view.result.current.requestCloseDocument("a"); });
+    expect(view.sealed.has(owner.plugin)).toBe(true);
+    await act(async () => { view.result.current.closePrompt!.onKeep(); await Promise.all([first, second]); });
+    expect(view.sealed.has(owner.plugin)).toBe(false);
+  });
+
   it("requires exact folder custody even if the cached status is already saved", async () => {
     const view = setup(), entry = view.documents.get("a")!;
     view.shellState.sync.syncStatusByDocumentId.a = { persisted: true, pendingMutations: 0 };

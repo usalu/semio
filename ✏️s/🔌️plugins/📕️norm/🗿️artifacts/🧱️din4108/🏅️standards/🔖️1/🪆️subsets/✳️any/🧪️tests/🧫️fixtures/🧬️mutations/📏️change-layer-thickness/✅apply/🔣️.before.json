@@ -146,6 +146,20 @@
           "segments": []
         },
         {
+          "id": "vapour-control",
+          "materialId": "pe_foil",
+          "thicknessM": 0.0002,
+          "lambda": 0.5,
+          "mu": 500000.0,
+          "density": 950.0,
+          "applicationType": "",
+          "compressiveClass": "",
+          "waterClass": "",
+          "tensileClass": "",
+          "acousticClass": "",
+          "segments": []
+        },
+        {
           "id": "mineral-wool",
           "materialId": "mineral_wool",
           "thicknessM": 0.2,
@@ -246,5 +260,36 @@
       "bb2Type": "categoryA"
     }
   ],
-  "cases": []
+  "cases": [
+    {
+      "id": "pressure-building",
+      "labelEn": "Whole building pressure test",
+      "labelDe": "Dichtheitsprüfung des Gesamtgebäudes",
+      "entryId": "G26-01",
+      "numbers": [
+        {
+          "id": "test_volume",
+          "value": 300.0
+        },
+        {
+          "id": "test_pressurisation",
+          "value": 430.0
+        },
+        {
+          "id": "test_depressurisation",
+          "value": 440.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "test_protocol",
+          "value": "confirmed"
+        },
+        {
+          "id": "test_ventilation",
+          "value": "mechanical"
+        }
+      ]
+    }
+  ]
 }

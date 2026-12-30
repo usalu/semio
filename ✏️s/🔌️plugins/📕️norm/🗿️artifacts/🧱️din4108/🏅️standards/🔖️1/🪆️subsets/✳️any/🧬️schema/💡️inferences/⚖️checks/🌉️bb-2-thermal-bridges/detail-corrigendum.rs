@@ -1,7 +1,7 @@
 //! 🌉️ Figure-specific corrected thermal-bridge reference comparisons.
 //! @see https://www.dinmedia.de/de/technische-regel/din-4108-beiblatt-2-berichtigung-1/381836517
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, DesignCase, InputChoice, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId, ndp_common};
 #[path = "category-reference.rs"]
 mod category_reference;
 
@@ -31,7 +31,7 @@ const INPUTS: &[InputSpec] = &[
 ];
 
 fn corrected_limit(figure: &str, model: &str) -> Option<f64> {
-    match (figure, model) { ("222", "replacement") => Some(0.08), ("223", "replacement") => Some(0.01), ("386", "replacement") => Some(0.20), ("388", "replacement") => Some(0.22), ("386" | "388", "detailed") => Some(-0.10), _ => None }
+    matches!((figure, model), ("222" | "223" | "386" | "388", "replacement") | ("386" | "388", "detailed")).then(|| ndp_common(&format!("ndp.din4108-bb2.corrected-psi.figure-{figure}.{model}")))
 }
 
 /// 🌉️ A documented comparison for one corrected catalogue figure and reference model.
@@ -58,7 +58,7 @@ impl CaseCatalogue for Din4108DetailCases {
         let basis = text("detail_basis") == "confirmed" && !text("detail_identity").trim().is_empty() && !text("detail_calculation").trim().is_empty();
         let title = LocalizedCopy::new("Corrected figure reference comparison", "Vergleich mit berichtigtem Bildreferenzwert");
         let (status, explanation) = match (basis, value, limit) {
-            (true, Some(v), Some(l)) if v.is_finite() => (if v <= l { CheckStatus::Pass } else { CheckStatus::Fail }, LocalizedCopy::new(format!("Signed Ψ {v} compared with corrected reference {l}. This comparison does not establish the remaining catalogue conditions."), format!("Vorzeichenbehaftetes Ψ {v} im Vergleich zum berichtigten Referenzwert {l}. Weitere Katalogbedingungen werden damit nicht nachgewiesen."))),
+            (true, Some(v), Some(l)) if v.is_finite() => (if v <= l { CheckStatus::Pass } else { CheckStatus::Fail }, LocalizedCopy::new(format!("Signed Ψ {v} compared with corrected reference {l}. This comparison does not establish the remaining catalogue conditions."), format!("Vorzeichenbehaftetes Ψ {v} im Vergleich zum berichtigten Referenzwert {l}. Weitere Katalogbedingungen werden damit nicht nachgewiesen.", v = semio_s_plugin_norm_compliance::german_number(v), l = semio_s_plugin_norm_compliance::german_number(l)))),
             _ => (CheckStatus::UnverifiedBasis, LocalizedCopy::new("Select a supported figure and model, enter a finite calculated Ψ and document the matching detail, boundary conditions and calculation.", "Unterstütztes Bild und Modell wählen, ein endliches berechnetes Ψ eingeben und Anschluss, Randbedingungen und Berechnung dokumentieren.")),
         };
         let subject = SubjectRef::new(&case.id, format!("cases[id={}].detail_psi", case.id), title.clone());
@@ -69,6 +69,7 @@ impl CaseCatalogue for Din4108DetailCases {
 const GARAGE_ENTRY: &str = "DINT-02";
 const WALL_155_ENTRY: &str = "DINT-03";
 const WALL_159_ENTRY: &str = "DINT-04";
+const SETBACK_MAX: &str = "ndp.din4108-bb2.pictorial-setback.max";
 const NOTE_CHOICES: &[InputChoice] = &[
     InputChoice::new("unknown", "Unverified", "Ungeprüft"),
     InputChoice::new("yes", "Confirmed", "Bestätigt"),
@@ -91,7 +92,7 @@ fn evaluate_category_reference(entry: &CaseEntry, annex: AnnexChoice, case: &Des
         )),
         Some(Reference::Fallback(value)) => (CheckStatus::Info, LocalizedCopy::new(
             format!("The committee provides Ψref,B = {value:.2} W/(m·K) when no corresponding Category B detail is available."),
-            format!("Der Normenausschuss nennt Ψref,B = {} W/(m·K), wenn kein entsprechendes Detail der Kategorie B verfügbar ist.", format!("{value:.2}").replace('.', ",")),
+            format!("Der Normenausschuss nennt Ψref,B = {} W/(m·K), wenn kein entsprechendes Detail der Kategorie B verfügbar ist.", semio_s_plugin_norm_compliance::german_number(format_args!("{value:.2}"))),
         )),
         None => (CheckStatus::UnverifiedBasis, LocalizedCopy::new(
             "Identify the Category A figure and document pictorial equivalence. If there is no corresponding Category B detail, document that finding before using a published fallback value.",
@@ -141,7 +142,7 @@ fn evaluate_note(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Ve
 
 fn setback_status(figure: &str, evidence: &str, setback_mm: Option<f64>) -> CheckStatus {
     match (figure, evidence.trim().is_empty(), setback_mm) {
-        ("375" | "376", false, Some(value)) if value.is_finite() && value >= 0.0 => if value <= 300.0 { CheckStatus::Pass } else { CheckStatus::Fail },
+        ("375" | "376", false, Some(value)) if value.is_finite() && value >= 0.0 => if value <= ndp_common(SETBACK_MAX) { CheckStatus::Pass } else { CheckStatus::Fail },
         _ => CheckStatus::UnverifiedBasis,
     }
 }
@@ -149,9 +150,10 @@ fn setback_status(figure: &str, evidence: &str, setback_mm: Option<f64>) -> Chec
 fn evaluate_setback(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
     let text = |key: &str| case.values.texts.get(key).map_or("", String::as_str);
     let value = case.values.numbers.get("detail_setback_mm").copied();
+    let maximum = ndp_common(SETBACK_MAX);
     let status = setback_status(text("detail_setback_figure"), text("detail_setback_evidence"), value);
-    let title = LocalizedCopy::new("Pictorial setback no greater than 300 mm", "Rücksprung für bildlichen Nachweis höchstens 300 mm");
-    let explanation = LocalizedCopy::new("DIN's interpretation limits the setback to 300 mm for figures 375 and 376. Other pictorial equivalence conditions remain unassessed.", "Die DIN-Auslegung begrenzt den Rücksprung für Bild 375 und 376 auf 300 mm. Andere Bedingungen des bildlichen Gleichwertigkeitsnachweises bleiben ungeprüft.");
+    let title = LocalizedCopy::new(format!("Pictorial setback no greater than {maximum} mm"), format!("Rücksprung für bildlichen Nachweis höchstens {maximum} mm", maximum = semio_s_plugin_norm_compliance::german_number(maximum)));
+    let explanation = LocalizedCopy::new(format!("DIN's interpretation limits the setback to {maximum} mm for figures 375 and 376. Other pictorial equivalence conditions remain unassessed."), format!("Die DIN-Auslegung begrenzt den Rücksprung für Bild 375 und 376 auf {maximum} mm. Andere Bedingungen des bildlichen Gleichwertigkeitsnachweises bleiben ungeprüft.", maximum = semio_s_plugin_norm_compliance::german_number(maximum)));
     let subject = SubjectRef::new(&case.id, format!("cases[id={}].detail_setback_mm", case.id), title.clone());
     vec![CheckResult::assess(format!("din4108-bb2.pictorial-setback.{}", case.id), STANDARD, ClauseId::new("DIN 4108 Beiblatt 2", "7.23.3", entry.clause), subject, title)
         .annex(annex).status(status).explanation(explanation).build()]

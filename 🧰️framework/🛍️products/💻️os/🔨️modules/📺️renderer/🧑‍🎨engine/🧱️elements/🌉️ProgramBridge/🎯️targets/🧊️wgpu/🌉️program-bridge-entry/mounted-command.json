@@ -1,0 +1,65 @@
+[
+  {
+    "owner": "app",
+    "plugin": "block",
+    "app": "s.block.block3d@1/*#editor",
+    "command": "exportBrepSource",
+    "expected": true
+  },
+  {
+    "owner": "mode",
+    "plugin": "block",
+    "app": "s.block.block3d@1/*#editor",
+    "command": "exportBrepSource",
+    "expected": true
+  },
+  {
+    "owner": "app",
+    "plugin": "foreign",
+    "app": "s.block.block3d@1/*#editor",
+    "command": "exportBrepSource",
+    "expected": false
+  },
+  {
+    "owner": "app",
+    "plugin": "block",
+    "app": "foreign",
+    "command": "exportBrepSource",
+    "expected": false
+  },
+  {
+    "owner": "plugin",
+    "plugin": "block",
+    "app": "s.block.block3d@1/*#editor",
+    "command": "exportBrepSource",
+    "expected": false
+  },
+  {
+    "owner": "app",
+    "plugin": "block",
+    "app": "s.block.block3d@1/*#editor",
+    "command": "importMesh",
+    "expected": false
+  },
+  {
+    "owner": "app",
+    "plugin": "block",
+    "app": "s.block.block3d@1/*#editor",
+    "command": "openImportBrep",
+    "expected": true
+  },
+  {
+    "owner": "app",
+    "plugin": "foreign",
+    "app": "s.block.block3d@1/*#editor",
+    "command": "openImportBrep",
+    "expected": false
+  },
+  {
+    "owner": "plugin",
+    "plugin": "block",
+    "app": "s.block.block3d@1/*#editor",
+    "command": "openImportBrep",
+    "expected": false
+  }
+]

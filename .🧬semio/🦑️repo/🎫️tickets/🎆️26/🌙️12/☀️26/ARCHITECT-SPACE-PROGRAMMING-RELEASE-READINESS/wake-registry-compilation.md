@@ -1,0 +1,3 @@
+# Native declaration compilation
+
+The panel test run `20261226T214820908Z-21057-1z8fr5` terminated during compilation of `semio-plugin-decl-original-read`. The receipt names Rust E0592 for duplicate `contains` and `wake_all` methods in the same `OperationWakeRegistry` implementation. The live source contained both copies. Each duplicate had the same token lookup, closing check, retiring-entry filter and wake behavior. The compact copy was removed, leaving one implementation of each method. Rust parsed the source under `20261226T231159679Z-54752-6yuz0w`; the follow-up native panel run was admitted under `20261226T231208640Z-55438-sutjx0`.

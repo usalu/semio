@@ -1,0 +1,17 @@
+[
+  {
+    "fleet": "done",
+    "cancelParent": false,
+    "expected": "fleet"
+  },
+  {
+    "fleet": "throws",
+    "cancelParent": false,
+    "expected": "fleet-error"
+  },
+  {
+    "fleet": "done",
+    "cancelParent": true,
+    "expected": "cancelled"
+  }
+]

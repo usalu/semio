@@ -11,6 +11,13 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_artifact_norm_din16798_diff::Din16798Diff;
 use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
 
+#[path = "📐️change-envelope-pressure-test/🦀️.rs"]
+pub mod change_envelope_pressure_test;
+#[path = "💨️change-site-wind/🦀️.rs"]
+pub mod change_site_wind;
+#[path = "🌀️change-steady-pressure/🦀️.rs"]
+pub mod change_steady_pressure;
+
 #[path = "🧭️edit-rules/🦀️.rs"]
 mod edit_rules;
 pub use crate::edit_rules::{resolve_edit, EDIT_RULES};
@@ -31,6 +38,7 @@ use semio_s_artifact_norm_din16798_mut_zones::change_zone_occupants;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_comfort_category;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_pollution_class;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_comfort_model;
+use semio_s_artifact_norm_din16798_mut_thermal::change_zone_mechanical_cooling;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_t_op_winter;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_t_op_summer;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_air_speed;
@@ -67,35 +75,21 @@ use semio_s_artifact_norm_din16798_mut_ventilation::change_vent_humidification_r
 use semio_s_artifact_norm_din16798_mut_ventilation::change_vent_humidification_provided;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_local_thermal_comfort;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_local_thermal_comfort;
-use semio_s_artifact_norm_din16798_mut_zones::change_zone_hourly_comfort;
+pub use semio_s_artifact_norm_din16798_mut_zones::change_zone_hourly_comfort;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_hourly_comfort;
 use semio_s_artifact_norm_din16798_mut_zones::{change_vent_monthly_fan_evidence, clear_vent_monthly_fan_evidence, change_vent_inspection_evidence, clear_vent_inspection_evidence};
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_unoccupied_ventilation;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_unoccupied_ventilation;
-
-use semio_s_artifact_norm_din16798_mut_zones::change_zone_ventilation_effectiveness;
-use semio_s_artifact_norm_din16798_mut_zones::clear_zone_ventilation_effectiveness;
-use semio_s_artifact_norm_din16798_mut_zones::change_zone_ventilation_effectiveness_reference;
-use semio_s_artifact_norm_din16798_mut_zones::clear_zone_ventilation_effectiveness_reference;
-
-#[path = "📐️change-envelope-pressure-test/🦀️.rs"]
-mod change_envelope_pressure_test;
-pub use change_envelope_pressure_test::ChangeEnvelopePressureTest;
-#[path = "💨️change-site-wind/🦀️.rs"]
-mod change_site_wind;
-pub use change_site_wind::ChangeSiteWind;
-#[path = "🌀️change-steady-pressure/🦀️.rs"]
-mod change_steady_pressure;
-pub use change_steady_pressure::ChangeSteadyPressure;
+use semio_s_artifact_norm_din16798_mut_zones::{change_zone_ventilation_effectiveness, clear_zone_ventilation_effectiveness, change_zone_ventilation_effectiveness_reference, clear_zone_ventilation_effectiveness_reference, change_zone_local_air_temperature_c, clear_zone_local_air_temperature_c};
 
 #[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[mutations(snapshot = Din16798Snapshot, diff = Din16798Diff, schema = "s.norm.din16798", reference = Din16798Snapshot, reference_diff = Din16798Diff)]
+#[mutations(snapshot = Din16798Snapshot, diff = Din16798Diff, schema = "s.norm-energy.din16798", reference = Din16798Snapshot, reference_diff = Din16798Diff)]
 pub enum Din16798Mutation {
-    ChangeEnvelopePressureTest(ChangeEnvelopePressureTest),
-    ChangeSiteWind(ChangeSiteWind),
-    ChangeSteadyPressure(ChangeSteadyPressure),
+    ChangeEnvelopePressureTest(change_envelope_pressure_test::ChangeEnvelopePressureTest),
+    ChangeSiteWind(change_site_wind::ChangeSiteWind),
+    ChangeSteadyPressure(change_steady_pressure::ChangeSteadyPressure),
     ChangeAnnex(change_annex::ChangeAnnex),
     ChangeThetaRm(change_theta_rm::ChangeThetaRm),
     ChangeOutdoorCo2(change_outdoor_co2::ChangeOutdoorCo2),
@@ -160,6 +154,9 @@ pub enum Din16798Mutation {
     ClearZoneVentilationEffectiveness(clear_zone_ventilation_effectiveness::ClearZoneVentilationEffectiveness),
     ChangeZoneVentilationEffectivenessReference(change_zone_ventilation_effectiveness_reference::ChangeZoneVentilationEffectivenessReference),
     ClearZoneVentilationEffectivenessReference(clear_zone_ventilation_effectiveness_reference::ClearZoneVentilationEffectivenessReference),
+    ChangeZoneLocalAirTemperatureC(change_zone_local_air_temperature_c::ChangeZoneLocalAirTemperatureC),
+    ClearZoneLocalAirTemperatureC(clear_zone_local_air_temperature_c::ClearZoneLocalAirTemperatureC),
+    ChangeZoneMechanicalCooling(change_zone_mechanical_cooling::ChangeZoneMechanicalCooling),
 }
 
 pub const KINDS: &[&str] = &[
@@ -230,6 +227,9 @@ pub const KINDS: &[&str] = &[
     "clear-zone-ventilation-effectiveness",
     "change-zone-ventilation-effectiveness-reference",
     "clear-zone-ventilation-effectiveness-reference",
+    "change-zone-local-air-temperature-c",
+    "clear-zone-local-air-temperature-c",
+    "change-zone-mechanical-cooling",
 ];
 
 #[cfg(test)]

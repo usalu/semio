@@ -1,0 +1,5 @@
+# BRep retry: independent compiler storage check
+
+At 16:39 UTC the bounded compiler lane root contained only p4716bf and p4d6c25. p4716bf belongs to the Architect component, has 3,110,723,474 logical bytes in its 16:37 size record and an active restart hold through 17:06:36.552 UTC; its previous release pass wFwTTnb ended 101 and no independent same-cut publication was established. p4d6c25 is BRep, has a live marker for PID 64192 and a hold through 17:08:17.817 UTC. The repo lease snapshot identifies PID 64192 progressing in compiler-writer headroom. Neither is an independently safe reclaim candidate.
+
+The recent BRep wxGa8A4 report confirms the first pass ended 101 from admission wait; the current owner is retrying. Recent Architect wFwTTnb likewise ended 101. No independently owner-certified ended published output of at least 450 MiB beyond the running owner's own recovery scan was established by these bounded metadata reads. Logical lane sizes do not prove physical free bytes. No collector, lease acquisition, signal, mutation or deep scan was run.

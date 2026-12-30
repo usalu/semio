@@ -1,0 +1,7 @@
+# CAS preview dispatch recovery
+
+`runCacheLedgerCommandV1` correctly returns the CAS owner's result, but the outer cache driver then eagerly called `cacheArgumentsV1(args)` for its source-cut product postphase. CAS arguments are not generic cache arguments, so a valid `cache cas gc --unreferenced --dry-run` preview finished then failed with `eeed6a94`. The outer driver now invokes the already-existing `collectSourceCutProductsForArgsV1`, which only parses actual top-level `gc` before dispatching that postphase. No CAS, disk or generic command owner was changed.
+
+The pre-existing collector call-site witness failed `20261228T181911382Z-72924-zqj4r0` and passed `20261228T181941031Z-75120-x7weza`. The neutral fixture was extended with the exact CAS unreferenced dry-run; Bun and its SQLite oracle passed three tests and 35 assertions including unknown generic command and unknown flag refusal (`20261228T181941101Z-75121-zauqkh`).
+
+Live command source remained at SHA-256 `736a0a3caff7387e71b00dfb6639e91b9eae79fe4b9f3ca0ebab104955b12e92` at `20261228T182017801Z-77825-ol2itu`. Real CLI attempts `20261228T181948412Z-75728-zkp9q1` and `20261228T182005870Z-77056-l836eq` still finished the 4,742-object, zero-eligible preview then returned the previous usage error; the utility implementation current receipt was promoted at timestamp `1798481505136`, before this edit. Therefore the source fix is tested, but the promoted end-to-end CLI route has not yet been verified. No actual collection was run.

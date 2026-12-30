@@ -52,6 +52,7 @@
     },
     "newCycles": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Number of cycles n_i",

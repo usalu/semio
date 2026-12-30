@@ -1,0 +1,63 @@
+{
+  "title": "Recover Staffage when the initial bundle stays unavailable",
+  "emoji": "🛟",
+  "status": "closed",
+  "description": "Show an accessible localized static retry after automatic recovery cannot load the entry module. Make user-initiated retry keep the original route, work inside the automatic cooldown and work with denied browser storage. Verify the actual host markup and use Chromium as an independent browser oracle.",
+  "summary": "Added an accessible localized static startup retry after automatic recovery fails, including when session storage is denied, and made recovery document favicon URLs origin-relative. Verified 11 site tests, seven differential scenarios, packaged startup recovery and reverse routes in Chromium and WebKit, all 678 enabled React test cases, and all 465 authored catalog entries with exact release proofs. Staged and byte-verified the 2,941-file Pages package.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 06:24:38",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Show an accessible localized static retry after automatic recovery cannot load the entry module. Make user-initiated retry keep the original route, work inside the automatic cooldown and work with denied browser storage. Verify the actual host markup and use Chromium as an independent browser oracle."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:39:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Added an accessible localized static startup retry after automatic recovery fails, including when session storage is denied, and made recovery document favicon URLs origin-relative. Verified 11 site tests, seven differential scenarios, packaged startup recovery and reverse routes in Chromium and WebKit, all 678 enabled React test cases, and all 465 authored catalog entries with exact release proofs. Staged and byte-verified the 2,941-file Pages package.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🛟️recovery/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/📄️host-document/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/RECOVER-STAFFAGE-WHEN-THE-INITIAL-BUNDLE-STAYS-UNAVAILABLE/catalog-proof-test.config.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/RECOVER-STAFFAGE-WHEN-THE-INITIAL-BUNDLE-STAYS-UNAVAILABLE/retain-checked-release.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/RECOVER-STAFFAGE-WHEN-THE-INITIAL-BUNDLE-STAYS-UNAVAILABLE/retry-package.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/RECOVER-STAFFAGE-WHEN-THE-INITIAL-BUNDLE-STAYS-UNAVAILABLE/retry.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/RECOVER-STAFFAGE-WHEN-THE-INITIAL-BUNDLE-STAYS-UNAVAILABLE/stale-differential.test.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/RECOVER-STAFFAGE-WHEN-THE-INITIAL-BUNDLE-STAYS-UNAVAILABLE/startup-retry.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/RECOVER-STAFFAGE-WHEN-THE-INITIAL-BUNDLE-STAYS-UNAVAILABLE/test-coverage.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/RECOVER-STAFFAGE-WHEN-THE-INITIAL-BUNDLE-STAYS-UNAVAILABLE/verification.md"
+        }
+      ]
+    }
+  ]
+}

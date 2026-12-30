@@ -1,0 +1,26 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+@@ -119,6 +119,11 @@
+         _ => None,
+     }
+ }
++
++/// 📨️ The command envelope of the PDF 1.7 editor: payloads carry file data, pasted text and form values. One turn releases an
++/// encoded command whole, as one allocation, so the envelope stays within the release share of a turn, half of 1 MiB
++/// (`MountedOwnerPolicyV1::turn_release_share`); a larger backing could never be retired.
++pub const PDF17_COMMAND_RAW_BYTES: usize = 524_288;
+ 
+ impl ArtifactEditor for Pdf17Editor {
+     type Snapshot = PdfSnapshot;
+@@ -219,6 +224,11 @@
+ 
+     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+         crate::editor::page::pdf_fault_notices()
++    }
++
++    /// 🧧️ Every PDF 1.7 command may fill [`PDF17_COMMAND_RAW_BYTES`], above the ordinary runtime wire ceiling of 64 KiB.
++    fn original_action_command_producer() -> Option<&'static dyn semio_plugin::ArtifactOriginalCommandProducerFactory<Self::Command>> {
++        Some(&semio_plugin::OriginalActionCommandBridge(<Self as ArtifactEditor>::command_from_action, |_| PDF17_COMMAND_RAW_BYTES))
+     }
+ 
+     fn command_id(command: &Self::Command) -> &'static str {

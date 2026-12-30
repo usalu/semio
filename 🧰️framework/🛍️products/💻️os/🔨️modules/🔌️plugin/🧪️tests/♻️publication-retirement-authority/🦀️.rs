@@ -256,6 +256,10 @@ impl ArtifactApp for RetirementApp {
     type TransientMutation = PublicationTransientMutation;
     type Command = PublicationTransientMutation;
 
+    fn retained_typed_window_config_target<'a>(_verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        Ok(view.and_then(|view| view.focused_window_id.as_deref()).map(|id| (id, RETIREMENT_WINDOW_KIND)))
+    }
+
     fn register_window_config_owners(registry: &mut WindowConfigOwnerRegistry) -> Result<(), Fault> {
         registry.register::<RetirementWindowConfigOwner>()
     }
@@ -471,6 +475,59 @@ fn retirement_view() -> ViewModel {
         window_instances: vec![ViewWindowInstance { id: "publication-retirement-window-left".into(), window_kind_id: RETIREMENT_WINDOW_KIND.into() }],
         ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)
     }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn typed_window_config_input_can_select_a_sibling_without_a_publication_lane() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("window-config-input.json")).unwrap();
+    let mut caller = semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();
+    let mut cx = caller.context();
+    let grant = cx.retained_grant();
+    let policy = artifact_app_laws::fixture_mounted_policy();
+    let mut app = artifact_app_laws::new_app::<RetirementApp>(protocol::ActorId("fixture".into()), policy, &mut artifact_app_laws::fixture_identity()).await;
+    let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.window_id = fixture["source"].as_str().map(str::to_owned);
+    view.window_instances = fixture["instances"].as_array().unwrap().iter().map(|instance| ViewWindowInstance {
+        id: instance["id"].as_str().unwrap().into(),
+        window_kind_id: instance["kind"].as_str().unwrap().into(),
+    }).collect();
+    for instance in fixture["instances"].as_array().unwrap().iter().filter(|instance| instance["mounted"] == true) {
+        let id = instance["id"].as_str().unwrap();
+        let kind = instance["kind"].as_str().unwrap();
+        let mut initialized = false;
+        for _ in 0..8192 {
+            artifact_app_laws::fixture_renew_turn(&mut cx, semio_plugin_testing_caller::OriginalFixtureCaller::turn_fuel(), grant).unwrap();
+            if app.stores.window_config_store.ensure_for_target(Some(&view), id, kind, &mut cx).unwrap() {
+                initialized = true;
+                break;
+            }
+        }
+        assert!(initialized, "fixture did not mount {id}");
+    }
+    let command = ChangePublicationTransient { revision: 1 }.into();
+    for row in fixture["cases"].as_array().unwrap() {
+        view.focused_window_id = row["target"].as_str().map(str::to_owned);
+        let meta = semio_plugin_decl_emission::ActionMeta {
+            expected_document_revision: None,
+            actor: "fixture".into(),
+            instance_id: 7,
+            view_state: Some(semio_plugin_testing_laws::receive_view_fixture(view.clone(), semio_plugin_testing_laws::OriginalWorkFixture::stock())),
+        };
+        let captured = app.dispatch_ctx().capture_window_config_authority(&command, &meta).await;
+        if let Some(expected) = row["input"].as_str() {
+            let authority = captured.unwrap().unwrap();
+            assert_eq!(authority.window_id, expected);
+            assert_eq!(Some(authority.window_kind_id.as_str()), fixture["kind"].as_str());
+            assert!(authority.snapshot.get::<RetirementWindowConfigOwner>().is_some());
+        } else {
+            let Err(fault) = captured else { panic!("unexpected capture for {row}"); };
+            assert!(fault.to_string().contains(row["fault"].as_str().unwrap()), "{fault}");
+        }
+    }
+    close_registered_fixture_app(&mut app, policy, &mut cx).unwrap();
+    let fuel = cx.fuel_remaining();
+    drop(cx);
+    caller.retire(fuel).unwrap();
 }
 
 fn document_mutation(value: i32) -> TestMutation {

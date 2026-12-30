@@ -1,0 +1,11 @@
+# Comparison picker latency
+
+The out2 English probe selected earlier.pdf after opening later.pdf. The timer starts after Playwright setFiles completed: at 35 ms the panel still had no report, and at 30,364 ms it showed the correct word replacement and added page. The panel changed only at those observed boundaries; the console lacks timestamps and intermediate stages. Thus the interval includes the application file read/import, comparison, dispatch, and render, and excludes chooser opening and Playwright transfer. It does not identify any 15-second backoff.
+
+The selected file is the earlier baseline; the open document is the current revision. CompareJob decodes the baseline through SourceJob, then advances one page of words or one comparison unit per step. SourceJob sets a bounded 4,096-work natural decoder contract. Shell media import dispatches file chunks serially. Command ingress continuation uses zero-delay yields while the guest reports progress, and starts a bounded backoff only after 15 seconds without observable or fuel progress. An elapsed time near 30 seconds alone proves neither backoff nor any particular stage cost.
+
+The smallest defensible change is to collect stage, elapsed time, continuation count and real fuel/observable progress at the existing owned operation boundaries, then optimize the measured stage using its funded work contract. Do not equate polling with progress or simply lengthen a burst. Instrument picker selection and import dispatch completion separately from decode, word extraction, comparison and report publication; compare the first and self-comparison in the same instance and retain cancellation. Any optimization needs a neutral staged-progress fixture and browser latency regression.
+
+The report and highlight passed. The first self-comparison check read the old report before completion; its corrected transition wait is queued for memory. No product source was changed.
+
+The corrected self-comparison run was not admitted: repo capacity exited 2 after sustained insufficient available memory. No browser process started. The ticket harness now records chooser callback, file selection, console activity and panel observation times for the next run.

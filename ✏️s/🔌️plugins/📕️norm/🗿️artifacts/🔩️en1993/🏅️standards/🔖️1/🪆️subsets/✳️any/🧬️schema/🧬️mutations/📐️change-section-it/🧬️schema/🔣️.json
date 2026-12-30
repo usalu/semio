@@ -31,6 +31,7 @@
     },
     "newIt": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Torsion constant I_t",

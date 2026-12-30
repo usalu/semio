@@ -1,0 +1,83 @@
+[
+  {
+    "name": "initial-denied",
+    "grant": false,
+    "cancel": false,
+    "payload": "p1",
+    "decoder": null,
+    "phase": "admit",
+    "expected": "pending"
+  },
+  {
+    "name": "initial-cancelled",
+    "grant": true,
+    "cancel": true,
+    "payload": "p1",
+    "decoder": null,
+    "phase": "admit",
+    "expected": "cancel"
+  },
+  {
+    "name": "pre-recipient-custody",
+    "grant": true,
+    "cancel": false,
+    "payload": "p1",
+    "decoder": null,
+    "phase": "admit",
+    "expected": "admitted"
+  },
+  {
+    "name": "first-native-recipient",
+    "grant": true,
+    "cancel": false,
+    "payload": "p1",
+    "decoder": 17,
+    "phase": "bind",
+    "expected": "bound"
+  },
+  {
+    "name": "same-recipient-repeat",
+    "grant": true,
+    "cancel": false,
+    "payload": "p1",
+    "decoder": 17,
+    "phase": "repeat",
+    "expected": "bound"
+  },
+  {
+    "name": "substituted-payload",
+    "grant": true,
+    "cancel": false,
+    "payload": "p2",
+    "decoder": 17,
+    "phase": "repeat",
+    "expected": "refuse"
+  },
+  {
+    "name": "substituted-decoder",
+    "grant": true,
+    "cancel": false,
+    "payload": "p1",
+    "decoder": 18,
+    "phase": "repeat",
+    "expected": "refuse"
+  },
+  {
+    "name": "foreign-payload-before-recipient",
+    "grant": true,
+    "cancel": false,
+    "payload": "p2",
+    "decoder": 17,
+    "phase": "bind",
+    "expected": "refuse"
+  },
+  {
+    "name": "recipient-still-unavailable",
+    "grant": true,
+    "cancel": false,
+    "payload": "p1",
+    "decoder": null,
+    "phase": "bind",
+    "expected": "pending"
+  }
+]

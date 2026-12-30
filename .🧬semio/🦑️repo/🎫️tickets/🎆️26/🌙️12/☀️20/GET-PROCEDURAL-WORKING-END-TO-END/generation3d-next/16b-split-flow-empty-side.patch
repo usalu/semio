@@ -1,0 +1,619 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/✂️split/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/✂️split/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/✂️split/🦀️.rs	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/✂️split/🦀️.rs	2026-12-22 23:53:45
+@@ -6,7 +6,7 @@
+     match index % 4 {
+         0 => Some(("$schema", Field::Text("geometry"))),
+         1 => Some(("handle", Field::Text(pair[index / 4].handle()))),
+-        2 => Some(("kind", Field::Text("solid"))),
++        2 => Some(("kind", Field::Text(if pair[index / 4].empty_label().is_some() { "compound" } else { "solid" }))),
+         _ => Some((["positive", "negative"][index / 4], Field::Payload)),
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-box-split.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-box-split.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-box-split.test.ts	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-box-split.test.ts	2026-12-22 23:53:45
+@@ -24,3 +24,16 @@
+     for (const item of [positive, negative, stock, cube]) item.delete();
+   });
+ }
++
++test("Manifold leaves the whole box on one side of a plane that misses or touches it", () => {
++  const cube = Manifold.cube(fixture.box.size as Vec3);
++  const stock = cube.translate(fixture.box.origin as Vec3);
++  for (const row of fixture.beside) {
++    const normal = new Vector3().fromArray(row.normal).normalize();
++    const results = stock.splitByPlane(normal.toArray(), normal.dot(new Vector3().fromArray(row.origin)));
++    expect(results[row.whole === "positive" ? 0 : 1]!.volume()).toBeCloseTo(stock.volume(), 8);
++    expect(results[row.whole === "positive" ? 1 : 0]!.volume()).toBeCloseTo(0, 8);
++    for (const item of results) item.delete();
++  }
++  for (const item of [stock, cube]) item.delete();
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-cylinder-split.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-cylinder-split.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-cylinder-split.test.ts	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-cylinder-split.test.ts	2026-12-22 23:53:45
+@@ -39,12 +39,13 @@
+         negative.delete();
+       }
+     }
+-    for (const row of fixture.refused.filter(({ reason }) => reason === "tangent" || reason === "external")) {
++    for (const row of fixture.beside) {
+       const normal = new Vector3().fromArray(row.normal).normalize();
+       const [positive, negative] = stock.splitByPlane(normal.toArray(), normal.dot(new Vector3().fromArray(row.origin)));
+       try {
+         expect(Math.min(positive.volume(), negative.volume())).toBeCloseTo(0, 8);
+         expect(positive.volume() + negative.volume()).toBeCloseTo(stock.volume(), 8);
++        expect((row.whole === "positive" ? positive : negative).volume()).toBeCloseTo(stock.volume(), 8);
+       } finally {
+         positive.delete();
+         negative.delete();
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-oblique-box-split.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-oblique-box-split.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-oblique-box-split.test.ts	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-oblique-box-split.test.ts	2026-12-22 23:53:45
+@@ -49,12 +49,11 @@
+   }
+ });
+ 
+-test("Manifold gives zero volume on one side of tangent and external planes", () => {
++test("Manifold leaves the whole box on one side of tangent and external planes", () => {
+   const stock = Manifold.cube(fixture.cases[0]!.size as Vec3);
+   try {
+-    for (const row of fixture.refused) {
++    for (const row of fixture.beside) {
+       const length = Math.hypot(...row.normal);
+-      if (length === 0) continue;
+       const normal = row.normal.map(value => value / length) as Vec3;
+       const offset = row.point.reduce((sum, value, i) => sum + value * normal[i]!, 0);
+       const results = stock.splitByPlane(normal, offset);
+@@ -62,6 +61,7 @@
+         const volumes = results.map(shape => shape.volume()).sort((a, b) => a - b);
+         expect(volumes[0]).toBeCloseTo(0, 10);
+         expect(volumes[1]).toBeCloseTo(stock.volume(), 10);
++        expect(results[row.whole === "positive" ? 0 : 1]!.volume()).toBeCloseTo(stock.volume(), 10);
+       } finally {
+         for (const half of results) half.delete();
+       }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-sections.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-sections.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-sections.rs	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-sections.rs	2026-12-22 23:53:45
+@@ -112,16 +112,20 @@
+             assert!((total-size.into_iter().product::<f64>()).abs()<1e-9);
+         }
+         if index==0{
++            for row in fixture["beside"].as_array().unwrap(){
++                let before=counts();
++                let output=run_live_query(&registry,operator,input(fixture_xyz(&row["point"]),fixture_xyz(&row["normal"])),&mut caller,&mut born,&mut free);
++                assert_eq!((counts()[0],counts()[4]),(before[0]+2,before[4]+1));
++                let whole=row["whole"].as_str().unwrap();
++                let query=Dictionary::new().insert("geometry",output.get(whole).unwrap().clone());
++                let values=run_live_query(&registry,"brep.measure.volume",query,&mut caller,&mut born,&mut free);
++                assert!((read_channel_number(&values,"volume").unwrap()-size.into_iter().product::<f64>()).abs()<1e-9);
++            }
+             for row in fixture["refused"].as_array().unwrap(){
+                 let before=counts();
+-                if fixture_xyz(&row["normal"])!=[0.0;3] {
+-                    let output=run_live_query(&registry,operator,input(fixture_xyz(&row["point"]),fixture_xyz(&row["normal"])),&mut caller,&mut born,&mut free);
+-                    assert_eq!(output.get("faces").and_then(Value::as_dictionary).unwrap().len(),1);
+-                    continue;
+-                }
+                 let mut job=Some(admit_live_job(&registry,operator,input(fixture_xyz(&row["point"]),fixture_xyz(&row["normal"]))));
+                 run(&mut caller,stock(),&mut born,&mut free,|cx|{
+-                    let result=job.as_mut().unwrap().step(cx).err().expect("contact and external split must refuse");
++                    let result=job.as_mut().unwrap().step(cx).err().expect("a plane without a normal must refuse");
+                     assert!(format!("{result:?}").contains("InvalidValue"));
+                     Ok(())
+                 });
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-box-split.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-box-split.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-box-split.json	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-box-split.json	2026-12-22 23:53:45
+@@ -146,6 +146,20 @@
+   "refused": [
+     {
+       "origin": [
++        2,
++        3,
++        4
++      ],
++      "normal": [
++        0,
++        0,
++        0
++      ]
++    }
++  ],
++  "beside": [
++    {
++      "origin": [
+         5,
+         0,
+         0
+@@ -154,7 +168,8 @@
+         1,
+         0,
+         0
+-      ]
++      ],
++      "whole": "negative"
+     },
+     {
+       "origin": [
+@@ -166,7 +181,8 @@
+         1,
+         0,
+         0
+-      ]
++      ],
++      "whole": "negative"
+     },
+     {
+       "origin": [
+@@ -178,19 +194,8 @@
+         1,
+         1,
+         0
+-      ]
+-    },
+-    {
+-      "origin": [
+-        2,
+-        3,
+-        4
+       ],
+-      "normal": [
+-        0,
+-        0,
+-        0
+-      ]
++      "whole": "positive"
+     }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-cone-split.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-cone-split.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-cone-split.json	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-cone-split.json	2026-12-22 23:53:45
+@@ -117,81 +117,86 @@
+   "refused": [
+     {
+       "origin": [
+-        4,
++        2,
+         0,
+         0
+       ],
+       "normal": [
+         1,
+-        0,
++        0.001,
+         0
+       ],
+-      "reason": "tangent"
++      "reason": "oblique"
+     },
+     {
+       "origin": [
+-        -2,
++        2,
+         0,
+         0
+       ],
+       "normal": [
+-        -1,
+         0,
++        1,
+         0
+       ],
+-      "reason": "tangent"
++      "reason": "parallel"
+     },
+     {
+       "origin": [
+-        -3,
++        2,
+         0,
+         0
+       ],
+       "normal": [
+-        -1,
+         0,
++        0,
+         0
+       ],
+-      "reason": "external"
+-    },
++      "reason": "zero"
++    }
++  ],
++  "beside": [
+     {
+       "origin": [
+-        2,
++        4,
+         0,
+         0
+       ],
+       "normal": [
+         1,
+-        0.001,
++        0,
+         0
+       ],
+-      "reason": "oblique"
++      "reason": "tangent",
++      "whole": "negative"
+     },
+     {
+       "origin": [
+-        2,
++        -2,
+         0,
+         0
+       ],
+       "normal": [
++        -1,
+         0,
+-        1,
+         0
+       ],
+-      "reason": "parallel"
++      "reason": "tangent",
++      "whole": "negative"
+     },
+     {
+       "origin": [
+-        2,
++        -3,
+         0,
+         0
+       ],
+       "normal": [
++        -1,
+         0,
+-        0,
+         0
+       ],
+-      "reason": "zero"
++      "reason": "external",
++      "whole": "negative"
+     }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-cylinder-split.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-cylinder-split.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-cylinder-split.json	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-cylinder-split.json	2026-12-22 23:53:45
+@@ -111,81 +111,86 @@
+   "refused": [
+     {
+       "origin": [
+-        4,
++        2,
+         -2,
+         7
+       ],
+       "normal": [
+         1,
+-        0,
++        0.01,
+         0
+       ],
+-      "reason": "tangent"
++      "reason": "oblique"
+     },
+     {
+       "origin": [
++        2,
+         -2,
+-        -2,
+         7
+       ],
+       "normal": [
+-        -1,
+         0,
++        1,
+         0
+       ],
+-      "reason": "tangent"
++      "reason": "parallel"
+     },
+     {
+       "origin": [
+-        -3,
++        2,
+         -2,
+         7
+       ],
+       "normal": [
+-        -1,
+         0,
++        0,
+         0
+       ],
+-      "reason": "external"
+-    },
++      "reason": "zero"
++    }
++  ],
++  "beside": [
+     {
+       "origin": [
+-        2,
++        4,
+         -2,
+         7
+       ],
+       "normal": [
+         1,
+-        0.01,
++        0,
+         0
+       ],
+-      "reason": "oblique"
++      "reason": "tangent",
++      "whole": "negative"
+     },
+     {
+       "origin": [
+-        2,
+         -2,
++        -2,
+         7
+       ],
+       "normal": [
++        -1,
+         0,
+-        1,
+         0
+       ],
+-      "reason": "parallel"
++      "reason": "tangent",
++      "whole": "negative"
+     },
+     {
+       "origin": [
+-        2,
++        -3,
+         -2,
+         7
+       ],
+       "normal": [
++        -1,
+         0,
+-        0,
+         0
+       ],
+-      "reason": "zero"
++      "reason": "external",
++      "whole": "negative"
+     }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-oblique-box-split.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-oblique-box-split.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-oblique-box-split.json	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-oblique-box-split.json	2026-12-22 23:53:45
+@@ -237,15 +237,30 @@
+   "refused": [
+     {
+       "point": [
++        0.5,
++        0.5,
++        0.5
++      ],
++      "normal": [
+         0,
+         0,
+         0
++      ]
++    }
++  ],
++  "beside": [
++    {
++      "point": [
++        0,
++        0,
++        0
+       ],
+       "normal": [
+         1,
+         1,
+         1
+-      ]
++      ],
++      "whole": "positive"
+     },
+     {
+       "point": [
+@@ -257,19 +272,8 @@
+         1,
+         1,
+         1
+-      ]
+-    },
+-    {
+-      "point": [
+-        0.5,
+-        0.5,
+-        0.5
+       ],
+-      "normal": [
+-        0,
+-        0,
+-        0
+-      ]
++      "whole": "negative"
+     }
+   ]
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs	2026-12-22 23:53:44
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs	2026-12-22 23:53:54
+@@ -1479,6 +1479,21 @@
+         assert!((total_volume - read_channel_number(&measure, "volume").unwrap()).abs() < 1e-10);
+     }
+ 
++    for row in fixture["beside"].as_array().unwrap() {
++        let before = counts();
++        let output = retained_boolean_result(&registry, operator, split_input(row), &mut caller, &mut born, &mut free);
++        assert_eq!(counts(), (before.0 + 2, before.1 + 1));
++        for channel in ["positive", "negative"] {
++            let handle = semio_s_spatial_kernel_semio_session::read_geometry(&output, channel).unwrap();
++            let shape = session.with_kernel_read(|kernel| kernel.export_shape(&handle).map_err(|error| semio_s_spatial_kernel_semio_session::map_kernel_error(&error))).unwrap();
++            match shape.root {
++                semio_framework_3d_brep_engine::ShapeRoot::Solid(_) => assert_eq!(row["whole"], channel),
++                semio_framework_3d_brep_engine::ShapeRoot::Compound { ref solids, .. } => { assert!(solids.is_empty()); assert_ne!(row["whole"], channel); }
++                _ => panic!("original Split published another shape"),
++            }
++        }
++    }
++
+     let before = counts();
+     for row in fixture["refused"].as_array().unwrap() {
+         let mut refused = Some(admit_live_job(&registry, operator, split_input(row)));
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	2026-12-22 23:51:53
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📮️native-publication/🦀️.rs	2026-12-22 23:53:45
+@@ -154,7 +154,10 @@
+     /// 🔪️ Stages the exact boundary of rectangular stock less both certified tool intervals.
+     pub fn plan_compound_box_cut(&mut self, stock: [[f64; 3]; 2], tools: &[[[f64; 3]; 2]]) -> Result<SolidPublication, ValueError> { self.native.plan_orthogonal_solid(semio_framework_3d_brep_boolean::certified_boundaries::OrthogonalBoundary::cut_tools(stock, tools)?) }
+ 
+-    pub fn plan_plane_split(&mut self, source: &str, origin: EVec3, normal: EVec3) -> Result<[SolidPublication; 2], ValueError> { self.native.plan_plane_split(source, origin, normal) }
++    pub fn plan_plane_split(&mut self, source: &str, origin: EVec3, normal: EVec3) -> Result<[SolidPublication; 2], ValueError> {
++        let whole = self.original_plane_side(source, origin, normal)?;
++        self.native.plan_plane_split(source, origin, normal, whole)
++    }
+     pub fn publish_solid_pair(&mut self, pair: &mut [SolidPublication; 2], keys: &mut [String; 2], grant: Grant) -> Result<Progress, ValueError> { self.native.publish_solid_pair(pair, keys, grant) }
+ 
+     /// 🎟️ Quotes original native reads for an analytic bounding box.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs	2026-12-22 23:53:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs	2026-12-22 23:53:45
+@@ -225,13 +225,18 @@
+ 
+     /// 🕳️ Whether a plane misses or only touches a certified solid, so its section holds no face. `false` where this query cannot decide and the section planner must.
+     pub fn original_section_is_empty(&self, handle: &str, origin: EVec3, normal: EVec3) -> Result<bool, ValueError> {
++        Ok(self.original_plane_side(handle, origin, normal)?.is_some())
++    }
++
++    /// 🧭️ The side that holds the whole certified solid when a plane misses or only touches it: `0` along the normal, `1` against it. `None` when the plane crosses it or this query cannot decide.
++    pub fn original_plane_side(&self, handle: &str, origin: EVec3, normal: EVec3) -> Result<Option<usize>, ValueError> {
+         let scale = normal.into_iter().map(f64::abs).fold(0.0, f64::max);
+         if !origin.into_iter().chain(normal).all(f64::is_finite) || !(scale > 0.0) {
+-            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "section requires a finite plane with a nonzero normal"));
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "a cutting plane requires finite values and a nonzero normal"));
+         }
+-        let Some(axis) = vec3(normal.map(|value| value / scale)).normalized() else { return Ok(false); };
++        let Some(axis) = vec3(normal.map(|value| value / scale)).normalized() else { return Ok(None); };
+         let anchor = pnt(origin);
+-        let Entity::Solid(id, source) = self.native.original_query_entity(handle)? else { return Ok(false); };
++        let Entity::Solid(id, source) = self.native.original_query_entity(handle)? else { return Ok(None); };
+         let height = |point: Pnt3| (point - anchor).dot(axis);
+         let radial = |direction: NativeVec3| { let along = direction.dot(axis); (1.0 - along * along).max(0.0).sqrt() };
+         let disk = |frame: &Frame3, radius: f64, at: f64| { let centre = height(frame.origin) + at * frame.z.dot(axis); let reach = radius * radial(frame.z); (centre - reach, centre + reach) };
+@@ -249,7 +254,7 @@
+         };
+         let extent = match analytic { Some(extent) => Some(extent), None => self.polyhedron_extent(*id, height)? };
+         let tolerance = Tol::DEFAULT.value();
+-        Ok(extent.is_some_and(|(low, high)| low >= -tolerance || high <= tolerance))
++        Ok(extent.and_then(|(low, high)| if low >= -tolerance { Some(0) } else { (high <= tolerance).then_some(1) }))
+     }
+ 
+     /// 📐️ Signed heights spanned by the vertices of a solid with only planar faces and straight edges; `None` for any curved solid.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🦀️.rs	2026-12-22 23:53:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🏗️solid-transaction/🦀️.rs	2026-12-22 23:53:45
+@@ -310,6 +310,7 @@
+     build: Build,
+     spline: Option<SplinePayload>,
+     open: bool,
++    empty: bool,
+ }
+ 
+ macro_rules! entity {
+@@ -597,10 +598,21 @@
+         Ok(Self {
+             owner, boundary, offsets,
+             first_label, handle: handle(next - 1), inserted: Vec::new(),
+-            shell_faces: Vec::new(), inner_shells: Vec::new(), build: Build::Journal, spline: None, open: true,
++            shell_faces: Vec::new(), inner_shells: Vec::new(), build: Build::Journal, spline: None, open: true, empty: false,
+         })
+     }
+ 
++    /// 🫙️ Opens the empty side of a plane cut: it builds no topology and publishes a compound without solids.
++    pub fn begin_empty(owner: usize, stock: SolidBoundary, labels: &mut LabelSource, handle: impl FnOnce(u64) -> [u8; 64]) -> Result<Self, ValueError> {
++        let mut side = Self::begin(owner, stock, labels, handle)?;
++        side.build = Build::Ready;
++        side.empty = true;
++        Ok(side)
++    }
++
++    /// 🏷️ The label of the empty compound this publication stands for.
++    pub fn empty_label(&self) -> Option<PersistentLabel> { self.empty.then(|| self.label(0)) }
++
+     /// 🧵️ Opens a cuboid publication whose original edges and face supports use degree-one NURBS.
+     pub fn begin_nurbs_cuboid(owner: usize, primitive: SolidPrimitive, labels: &mut LabelSource, handle: impl FnOnce(u64) -> [u8; 64]) -> Result<Self, ValueError> {
+         if !matches!(primitive, SolidPrimitive::Box { .. }) {
+@@ -620,6 +632,7 @@
+     /// 🧭️ Reveals the arena identity and provenance only once its complete boundary is ready.
+     pub fn product(&self, owner: usize) -> Result<(SolidId, Option<SolidProvenance>), ValueError> {
+         self.check_owner(owner)?;
++        if self.empty { return Err(ValueError::invariant("an empty side has no solid")); }
+         if !self.topology_ready() { return Err(ValueError::invariant("solid topology is still unpublished")); }
+         let provenance = match &self.boundary {
+             SolidBoundary::Analytic(primitive) => Some(SolidProvenance::Primitive(PrimitiveProvenance { primitive: *primitive, preview_first_label: Some(self.first_label), nurbs_cuboid: self.spline.is_some() })),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧊️solid-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧊️solid-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧊️solid-publication/🦀️.rs	2026-12-22 23:53:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧊️solid-publication/🦀️.rs	2026-12-22 23:53:45
+@@ -266,20 +266,30 @@
+         Ok(receipt)
+     }
+ 
+-    /// 🪓️ Admits both analytic halves without changing the live index.
+-    pub fn plan_plane_split(&mut self, source: &str, origin: EVec3, normal: EVec3) -> Result<[SolidPublication; 2], ValueError> {
+-        let (_,solid)=self.preview_provenance(source).ok_or_else(||ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original Split requires a certified analytic or box-derived solid"))?;
+-        let [positive,negative]=match solid {
+-            SolidProvenance::Primitive(PrimitiveProvenance{primitive:SolidPrimitive::Sphere{frame,radius},..})=>
+-                split_spherical_support(*frame,*radius,None,origin,normal)?.map(SolidBoundary::SphericalCaps),
+-            SolidProvenance::SphericalCaps(shape,_) if shape.is_disk(1)=>
+-                split_spherical_support(shape.frame(0),shape.radius(0),spherical_axial_span(*shape),origin,normal)?.map(SolidBoundary::SphericalCaps),
+-            _=>solid.split_by_plane(origin,normal)?,
++    /// 🪓️ Admits both analytic halves without changing the live index. With `whole` naming the side of a plane that misses or only touches the solid, that side is a copy of it and the other side is empty.
++    pub fn plan_plane_split(&mut self, source: &str, origin: EVec3, normal: EVec3, whole: Option<usize>) -> Result<[SolidPublication; 2], ValueError> {
++        let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner,"original Split requires a certified analytic or box-derived solid");
++        let (_,solid)=self.preview_provenance(source).ok_or_else(unsupported)?;
++        let [positive,negative]=match (whole,solid) {
++            (Some(_),_)=>{
++                let map=AnalyticTransform::Copy.map()?;
++                let image=||solid.affine_image(&map,true).ok_or_else(unsupported);
++                [image()?,image()?]
++            }
++            (None,SolidProvenance::Primitive(PrimitiveProvenance{primitive:SolidPrimitive::Sphere{frame,radius},..}))=>
++                split_spherical_support(*frame,*radius,None,origin,normal)?.map(|shape|(SolidBoundary::SphericalCaps(shape),false)),
++            (None,SolidProvenance::SphericalCaps(shape,_)) if shape.is_disk(1)=>
++                split_spherical_support(shape.frame(0),shape.radius(0),spherical_axial_span(*shape),origin,normal)?.map(|shape|(SolidBoundary::SphericalCaps(shape),false)),
++            (None,_)=>solid.split_by_plane(origin,normal)?.map(|shape|(shape,false)),
+         };
+         let owner = std::ptr::from_ref(&*self) as usize;
+         let mut labels = semio_framework_3d_brep_representation::topology::history::LabelSource::from_next(self.body.labels.next());
+-        let mut admit = |shape| SolidPublication::begin(owner, shape, &mut labels, |label| primitive_handle(b"Solid:", label));
+-        let pair = [admit(positive)?, admit(negative)?];
++        let mut admit = |index: usize, (shape, nurbs): (SolidBoundary, bool)| match (whole.is_some_and(|side| side != index), nurbs, shape) {
++            (true, _, shape) => SolidPublication::begin_empty(owner, shape, &mut labels, |label| primitive_handle(b"Compound:", label)),
++            (false, true, SolidBoundary::Analytic(primitive)) => SolidPublication::begin_nurbs_cuboid(owner, primitive, &mut labels, |label| primitive_handle(b"Solid:", label)),
++            (false, _, shape) => SolidPublication::begin(owner, shape, &mut labels, |label| primitive_handle(b"Solid:", label)),
++        };
++        let pair = [admit(0, positive)?, admit(1, negative)?];
+         self.body.labels = labels;
+         self.unpublished_topology += 2;
+         Ok(pair)
+@@ -288,7 +298,11 @@
+     /// 🤝️ Places both complete primitive roots in one admitted live-index step.
+     pub fn publish_solid_pair(&mut self, pair: &mut [SolidPublication; 2], keys: &mut [String; 2], grant: Grant) -> Result<Progress, ValueError> {
+         if !pair.iter().zip(keys.iter()).all(|(solid, key)| solid.is_open() && solid.handle() == key.as_str()) { return Err(ValueError::invariant("split publication keys changed")); }
+-        let product = |solid: &SolidPublication| solid.product(std::ptr::from_ref(&*self) as usize).map(|(id, provenance)| Entity::Solid(id, provenance));
++        let owner = std::ptr::from_ref(&*self) as usize;
++        let product = |solid: &SolidPublication| match solid.empty_label() {
++            Some(label) => solid.check_owner(owner).map(|()| Entity::Compound(Vec::new(), label)),
++            None => solid.product(owner).map(|(id, provenance)| Entity::Solid(id, provenance)),
++        };
+         let [positive, negative] = [product(&pair[0])?, product(&pair[1])?];
+         let [positive_key, negative_key] = std::mem::take(keys);
+         let receipt = self.live.insert_vacant_pair_reserved([(positive_key, positive), (negative_key, negative)], grant)

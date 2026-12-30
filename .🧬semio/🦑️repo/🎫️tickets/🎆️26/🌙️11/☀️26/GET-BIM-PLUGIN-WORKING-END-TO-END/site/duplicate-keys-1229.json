@@ -1,0 +1,6 @@
+{
+  "sequences": [
+    { "label": "Mod+D", "key": "ControlOrMeta+d", "instances": [1, 2] },
+    { "label": "Mod+Shift+V", "key": "ControlOrMeta+Shift+v", "instances": [1, 2] }
+  ]
+}

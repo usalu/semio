@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
 import { readFile, writeFile } from "node:fs/promises";
@@ -43,6 +44,7 @@ test("two authored IFC walls share the storey and independently undo and reopen"
     expect(await name.inputValue()).toBe(vector.second.name);
     await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-authored-two-walls.ifc"), two);
     await page.locator("#file").setInputFiles({ name: "two-walls.ifc", mimeType: "application/x-ifc", buffer: two });
+    await awaitIfcBrowserOpen(page,"two-walls.ifc",true);
     await entity.locator("option").filter({ hasText: "IFCWALL" }).last().waitFor({ state: "attached" });
     for (const [index, wall] of [vector.first, vector.second].entries()) {
       await entity.selectOption(String(vector.walls[index]));

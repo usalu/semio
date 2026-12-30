@@ -1,0 +1,49 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/👆️touch-menu/🧪️tests/🧩️component/🟦️.tsx
+@@ -0,0 +1,36 @@
++// @vitest-environment jsdom
++/** 🧪️ A held finger on the graph opens its context menu; a mouse, a moving finger and a short tap do not. */
++
++import { fireEvent } from "@testing-library/react";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { attachGraphTouchMenuV1, NODE_GRAPH_LONG_PRESS } from "../../🟦️.ts";
++
++const press = (surface: HTMLElement, type: string, x: number, pointerType = "touch") => {
++  const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: 10 });
++  Object.defineProperties(event, { pointerType: { value: pointerType }, pointerId: { value: 1 } });
++  fireEvent(surface, event);
++};
++
++describe("node graph touch menu", () => {
++  beforeEach(() => void vi.useFakeTimers());
++  afterEach(() => void vi.useRealTimers());
++
++  it.each([
++    { name: "a held finger", pointerType: "touch", travel: 0, held: NODE_GRAPH_LONG_PRESS.holdMs, opens: 1 },
++    { name: "a mouse", pointerType: "mouse", travel: 0, held: NODE_GRAPH_LONG_PRESS.holdMs, opens: 0 },
++    { name: "a dragging finger", pointerType: "touch", travel: NODE_GRAPH_LONG_PRESS.slopPx + 4, held: NODE_GRAPH_LONG_PRESS.holdMs, opens: 0 },
++    { name: "a tap", pointerType: "touch", travel: 0, held: 100, opens: 0 },
++  ])("$name", ({ pointerType, travel, held, opens }) => {
++    const host = document.createElement("div");
++    const surface = host.appendChild(document.createElement("div"));
++    const menu = vi.fn(), release = vi.fn();
++    host.addEventListener("contextmenu", (event) => menu((event as MouseEvent).clientX));
++    const detach = attachGraphTouchMenuV1(surface, release);
++    press(surface, "pointerdown", 20, pointerType);
++    if (travel) press(surface, "pointermove", 20 + travel, pointerType);
++    vi.advanceTimersByTime(held);
++    press(surface, "pointerup", 20 + travel, pointerType);
++    expect([menu.mock.calls.length, release.mock.calls.length]).toEqual([opens, opens]);
++    detach();
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -285,6 +285,7 @@
+   elementSuite("🌐️World3dHost", "🎯️gumball-cumulative"),
+   elementSuite("🌐️World3dHost", "📏️modelling", "tsx"),
+   elementSuite("🌐️World3dHost/✂️section-tool", "🧩️component", "tsx"),
++  elementSuite("🕸️NodeGraph/👆️touch-menu", "🧩️component", "tsx"),
+   elementSuite("🌐️World3dHost/📐️measure-tool", "🧩️component", "tsx"),
+   elementSuite("🌐️World3dHost", "🔀️projection-pane", "tsx"),
+   elementSuite("🌐️World3dHost", "🤏️multi-touch", "tsx"),

@@ -1,0 +1,1619 @@
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs	2026-12-23 21:34:17
+@@ -118,6 +118,9 @@
+             (None, either("object", "name"), either("payload", "text"), req_text(args, "extra")?, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+         }
+         "transform-objects" => (None, String::new(), req_text(args, "text")?, String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
++        "crop-pages" => (page_number()?, String::new(), req_text(args, "text")?, text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
++        "stamp-pages" => (None, object_id()?, req_text(args, "text")?, text_arg(args, "extra"), opt_num(args, "x", 1.0), opt_num(args, "y", 0.0), 0.0, 0.0, 0.0, 0.0, 0.0),
++        "remove-stamps" => (None, text_arg(args, "object"), String::new(), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         _ => return Err(fault(format!("unknown pdf page action '{action}'"))),
+     };
+     Ok(payload_edit(action, page, object, text, extra, x, y, width, height, red, green, blue))
+@@ -275,11 +278,23 @@
+         "embed-font" => embed_font_file(snapshot, &extra, &text),
+         "remove-signatures" => Ok(remove_signatures(snapshot)),
+         "transform-objects" => apply_changes(snapshot, &text),
++        "crop-pages" => crop_pages(snapshot, page, &extra, parse_margins(&text)?),
++        "stamp-pages" => stamp_pages(snapshot, &object, &text, &extra, x.max(0.0).round() as u32, y),
++        "remove-stamps" => remove_stamps(snapshot, &object),
+         "replace-page-pick" | "merge-pick" | "font-pick" | "extract-pages" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Ok(Vec::new()),
+         _ => edit_object(snapshot, action, &object, x, y, width, height, red, green, blue, &text),
+     }
+ }
+ 
++/// ✂️ `reset`, or the four displayed margins left, top, right and bottom.
++fn parse_margins(text: &str) -> Result<Option<[f64; 4]>, Fault> {
++    if text.trim() == "reset" {
++        return Ok(None);
++    }
++    let values: Vec<f64> = text.split_whitespace().filter_map(|value| value.parse().ok()).collect();
++    <[f64; 4]>::try_from(values).map(Some).map_err(|_| fault("crop margins are four numbers: left, top, right, bottom"))
++}
++
+ /// 🔏️ The explicit choice of an unsigned copy: every signature entry of the retained graph is removed as an ordinary, undoable edit.
+ fn remove_signatures(snapshot: &PdfSnapshot) -> Vec<PdfMutation> {
+     use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::{diff::PdfPathSegment, mutations::RemoveDictEntry};
+@@ -410,8 +425,16 @@
+         "x": opt_num(args, "worldX", x), "y": opt_num(args, "worldY", y), "screenX": x, "screenY": y,
+         "zoom": opt_num(args, "zoom", 1.0), "button": opt_num(args, "button", 0.0),
+         "shift": pointer_flag(args, "shift"), "toggle": pointer_flag(args, "ctrl") || pointer_flag(args, "meta"),
+-        "cancelled": pointer_flag(args, "cancelled"), "coarse": text_arg(args, "pointerType") == "touch",
++        "cancelled": pointer_flag(args, "cancelled"), "coarse": text_arg(args, "pointerType") == "touch", "trail": pointer_trail(args),
+     }).to_string()
++}
++
++fn pointer_trail(args: Option<&semio_framework_value::DslValue>) -> Vec<[f64; 2]> {
++    let samples = args.and_then(semio_framework_value::DslValue::as_object).into_iter().flatten().find(|(key, _)| key == "worldSamples").and_then(|(_, value)| value.as_array());
++    samples.into_iter().flatten().filter_map(|sample| match sample.as_array()? {
++        [x, y] => Some([x.as_f64()?, y.as_f64()?]),
++        _ => None,
++    }).collect()
+ }
+ 
+ fn pointer_flag(args: Option<&semio_framework_value::DslValue>, name: &str) -> bool {
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔖️page-stamps/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔖️page-stamps/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔖️page-stamps/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔖️page-stamps/🦀️.rs	2026-12-23 21:34:17
+@@ -0,0 +1,187 @@
++//! 🔖️ Page stamps (headers, footers, page numbers, Bates numbers, text watermarks) as marked pagination artifacts, and cropping by margins.
++//! [PDF 32000-1 §14.8.2.2 Real content and artifacts](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf)
++
++use super::*;
++use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::{diff::PdfPageBox, mutations::set_page_box::SetPageBox};
++use semio_s_artifact_stdio_pdf_page_coordinates::PageViewport;
++use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfPropertyList;
++
++//#region 🔖️PageStamps
++/// 🔖️ Where a stamp goes: the three header and footer slots, or across the page.
++pub const STAMP_KINDS: [&str; 7] = ["header-left", "header-center", "header-right", "footer-left", "footer-center", "footer-right", "watermark"];
++/// 🏷️ The property of the artifact that marks a stamp this editor can find and remove.
++pub const STAMP_MARK: &str = "SemioStamp";
++const WATERMARK_STATE: &str = "SemioStampAlpha";
++
++fn stamp_family(kind: &str) -> &str {
++    kind.split('-').next().unwrap_or(kind)
++}
++
++fn subtype(family: &str) -> &'static str {
++    match family {
++        "header" => "Header",
++        "footer" => "Footer",
++        _ => "Watermark",
++    }
++}
++
++fn mark_of(op: &PdfOp) -> Option<&str> {
++    let PdfOp::BeginMarkedContentWithProperties { tag, properties: PdfPropertyList::Inline { entries } } = op else { return None };
++    entries.iter().find(|entry| tag == "Artifact" && entry.key == STAMP_MARK).and_then(|entry| match &entry.value {
++        PdfObject::Name(kind) => Some(kind.as_str()),
++        _ => None,
++    })
++}
++
++/// 🧹️ The content of `page` without the stamps `doomed` picks by slot; `None` when it holds none of them.
++fn unstamped(page: &PdfPage, doomed: impl Fn(&str) -> bool) -> Option<Vec<PdfOp>> {
++    let (mut kept, mut depth, mut found) = (Vec::with_capacity(page.content.len()), 0usize, false);
++    for op in &page.content {
++        let begins = matches!(op, PdfOp::BeginMarkedContent { .. } | PdfOp::BeginMarkedContentWithProperties { .. });
++        if depth > 0 {
++            if begins { depth += 1; } else if matches!(op, PdfOp::EndMarkedContent) { depth -= 1; }
++        } else if mark_of(op).is_some_and(&doomed) {
++            (depth, found) = (1, true);
++        } else {
++            kept.push(op.clone());
++        }
++    }
++    found.then_some(kept)
++}
++
++/// 🔎️ How many pages carry a stamp.
++pub fn stamped_pages(snapshot: &PdfSnapshot) -> usize {
++    snapshot.pages.iter().filter(|page| page.content.iter().any(|op| mark_of(op).is_some())).count()
++}
++
++/// 🗑️ Removes the stamps of `family` (`header`, `footer`, `watermark`, or every one when empty) as one change.
++pub fn remove_stamps(snapshot: &PdfSnapshot, family: &str) -> Result<Vec<PdfMutation>, Fault> {
++    let changes: Vec<PdfMutation> = snapshot.pages.iter().enumerate().filter_map(|(index, page)| unstamped(page, |kind| family.is_empty() || stamp_family(kind) == family).map(|content| PdfMutation::SetPageContent(SetPageContent::over(snapshot, index, pdf_content(content))))).collect();
++    if changes.is_empty() {
++        return Err(fault("the document holds no such stamp"));
++    }
++    Ok(changes)
++}
++
++/// 🔢️ `template` with `{page}`, `{pages}` and the six-digit `{bates}` number filled in.
++pub fn stamp_text(template: &str, number: usize, last: usize) -> String {
++    template.replace("{pages}", &last.to_string()).replace("{page}", &number.to_string()).replace("{bates}", &format!("{number:06}"))
++}
++
++fn selected_pages(snapshot: &PdfSnapshot, selection: &str) -> Result<Vec<usize>, Fault> {
++    let mut pages = if selection.trim().is_empty() { (0..snapshot.pages.len()).collect() } else { parse_page_selection(selection, snapshot.pages.len())? };
++    pages.sort_unstable();
++    pages.dedup();
++    Ok(pages)
++}
++
++/// 🔖️ Stamps the selected pages (empty selects all) with `template` in slot `kind`, numbering them from `start`; a former stamp of the same slot is replaced, and all of it is one change.
++pub fn stamp_pages(snapshot: &PdfSnapshot, kind: &str, template: &str, selection: &str, start: u32, size: f64) -> Result<Vec<PdfMutation>, Fault> {
++    if !STAMP_KINDS.contains(&kind) {
++        return Err(fault(format!("unknown stamp slot '{kind}'")));
++    }
++    if template.trim().is_empty() || template.contains('\n') {
++        return Err(fault("a stamp needs one line of text"));
++    }
++    let pages = selected_pages(snapshot, selection)?;
++    let watermark = kind == "watermark";
++    let size = if size > 0.0 { size } else if watermark { 64.0 } else { 10.0 };
++    let last = (start as usize + pages.len()).saturating_sub(1);
++    let texts: Vec<String> = (0..pages.len()).map(|ordinal| stamp_text(template, start as usize + ordinal, last)).collect();
++    let mut changes = Vec::new();
++    let font = ensure_font(snapshot, &mut changes, &texts.join("\n"))?;
++    let codec = {
++        let fonts = FontMeasurements::new(snapshot);
++        let staged = changes.iter().find_map(|change| match change { PdfMutation::SetFont(change) if change.font.id == font => Some(&change.font), _ => None });
++        let codec = staged.or_else(|| snapshot.font(&font)).and_then(|font| fonts.font_codec(font));
++        codec
++    };
++    if watermark && !snapshot.ext_g_states.iter().any(|state| state.id == WATERMARK_STATE) {
++        changes.push(PdfMutation::SetExtGState(SetExtGState { state: PdfExtGState { id: WATERMARK_STATE.into(), fill_alpha: Some(0.3), stroke_alpha: Some(0.3), ..Default::default() }, index: None }));
++    }
++    let viewports: Vec<PageViewport> = page_viewports(snapshot).collect();
++    for (ordinal, index) in pages.into_iter().enumerate() {
++        let (page, viewport) = (page_of(snapshot, index)?, viewports[index]);
++        let [left, top, width, height] = viewport.clip_rect();
++        let text = &texts[ordinal];
++        let across = line_advance(codec.as_ref(), size, [0.0; 2], 1.0, text) * viewport.unit;
++        let margin = (36.0 * viewport.unit).min(height / 10.0).min(width / 10.0);
++        let (direction, origin) = if watermark {
++            let direction = (std::f64::consts::FRAC_1_SQRT_2, -std::f64::consts::FRAC_1_SQRT_2);
++            (direction, (left + width / 2.0 - direction.0 * across / 2.0, top + height / 2.0 - direction.1 * across / 2.0))
++        } else {
++            let x = match kind.rsplit('-').next() {
++                Some("left") => left + margin,
++                Some("right") => left + width - margin - across,
++                _ => left + (width - across) / 2.0,
++            };
++            let y = if stamp_family(kind) == "header" { top + margin + size * viewport.unit } else { top + height - margin };
++            ((1.0, 0.0), (x, y))
++        };
++        let from = viewport.user_point(origin.0, origin.1);
++        let to = viewport.user_point(origin.0 + direction.0, origin.1 + direction.1);
++        let length = (to.0 - from.0).hypot(to.1 - from.1);
++        let (ux, uy) = ((to.0 - from.0) / length, (to.1 - from.1) / length);
++        let base = unstamped(page, |held| held == kind).map_or_else(|| page.clone(), |content| PdfPage { content: pdf_content(content), ..page.clone() });
++        let mut content = isolated_page_content(&base)?;
++        content.push(PdfOp::BeginMarkedContentWithProperties { tag: "Artifact".into(), properties: PdfPropertyList::Inline { entries: vec![
++            PdfDictEntry { key: "Type".into(), value: PdfObject::Name("Pagination".into()) },
++            PdfDictEntry { key: "Subtype".into(), value: PdfObject::Name(subtype(stamp_family(kind)).into()) },
++            PdfDictEntry { key: STAMP_MARK.into(), value: PdfObject::Name(kind.into()) },
++        ] } });
++        content.push(PdfOp::Save);
++        if watermark {
++            content.push(PdfOp::SetExtGState { name: WATERMARK_STATE.into() });
++        }
++        content.extend([
++            PdfOp::BeginText,
++            PdfOp::SetFont { name: font.clone(), size },
++            PdfOp::SetFillRgb { r: 0.35, g: 0.35, b: 0.35 },
++            PdfOp::SetTextMatrix { matrix: [ux, uy, -uy, ux, from.0, from.1] },
++            PdfOp::ShowText { text: PdfTextString::text(text.clone()) },
++            PdfOp::EndText,
++            PdfOp::Restore,
++            PdfOp::EndMarkedContent,
++        ]);
++        changes.push(PdfMutation::SetPageContent(SetPageContent::over(snapshot, index, pdf_content(content))));
++    }
++    Ok(changes)
++}
++
++fn uncropped(page: &PdfPage) -> PageViewport {
++    PageViewport::new(page.media_box, None, page.rotate, page.user_unit, 0.0)
++}
++
++/// ✂️ The `[left, top, right, bottom]` margins, in the displayed uncropped page, of a canvas rectangle drawn on `page`.
++pub fn crop_margins(snapshot: &PdfSnapshot, page: usize, [x0, y0, x1, y1]: [f64; 4]) -> Option<[f64; 4]> {
++    let drawn = page_viewports(snapshot).nth(page)?;
++    let full = uncropped(snapshot.pages.get(page)?);
++    let [a, b] = [(x0, y0), (x1, y1)].map(|(x, y)| {
++        let (x, y) = drawn.user_point(x, y);
++        full.point(x, y)
++    });
++    let [_, _, width, height] = full.clip_rect();
++    Some([a.0.min(b.0), a.1.min(b.1), width - a.0.max(b.0), height - a.1.max(b.1)].map(|margin| (margin.max(0.0) * 1000.0).round() / 1000.0))
++}
++
++/// ✂️ Sets the crop box of the selected pages (empty selects `page`) from margins as displayed, or removes it for `None`, as one change.
++pub fn crop_pages(snapshot: &PdfSnapshot, page: usize, selection: &str, margins: Option<[f64; 4]>) -> Result<Vec<PdfMutation>, Fault> {
++    let pages = if selection.trim().is_empty() { vec![page] } else { selected_pages(snapshot, selection)? };
++    pages.into_iter().map(|index| {
++        let target = page_of(snapshot, index)?;
++        let rect = match margins {
++            None => None,
++            Some([left, top, right, bottom]) => {
++                let full = uncropped(target);
++                let [_, _, width, height] = full.clip_rect();
++                if width - left - right < 1.0 || height - top - bottom < 1.0 || [left, top, right, bottom].iter().any(|margin| !margin.is_finite() || *margin < 0.0) {
++                    return Err(fault(format!("the crop margins leave nothing of page {}", index + 1)));
++                }
++                let (a, b) = (full.user_point(left, top), full.user_point(width - right, height - bottom));
++                Some([a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)])
++            }
++        };
++        Ok(PdfMutation::SetPageBox(SetPageBox { index, kind: PdfPageBox::Crop, rect }))
++    }).collect()
++}
++//#endregion 🔖️PageStamps
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs	2026-12-23 21:34:17
+@@ -7,13 +7,13 @@
+ 
+ //#region 🎬️ViewActions
+ /// 🎬️ Every view action id, in the order the window lists them.
+-pub const VIEW_ACTION_IDS: [&str; 38] = ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", SHOW_PAGE_RANGE, "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden"];
++pub const VIEW_ACTION_IDS: [&str; 46] = ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", SHOW_PAGE_RANGE, "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts"];
+ 
+ /// ⌨️ The keyboard chords of the view tools; `mod+f` stays the shell's own find surface. [aria-keyshortcuts](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts)
+-pub const VIEW_KEYBINDINGS: [(&str, &str); 23] = [("mod+=", "zoom-in"), ("mod+-", "zoom-out"), ("mod+0", "fit-page"), ("pageup", "previous-page"), ("pagedown", "next-page"), ("mod+g", "next-hit"), ("mod+shift+g", "previous-hit"), ("escape", "cancel-placement"), ("delete,backspace", "delete-selection"), ("enter", "edit-text"), ("arrowleft", "nudge-left"), ("arrowright", "nudge-right"), ("arrowup", "nudge-up"), ("arrowdown", "nudge-down"), ("shift+arrowleft", "nudge-left-far"), ("shift+arrowright", "nudge-right-far"), ("shift+arrowup", "nudge-up-far"), ("shift+arrowdown", "nudge-down-far"), ("mod+shift+]", "bring-to-front"), ("mod+shift+[", "send-to-back"), ("mod+]", "bring-forward"), ("mod+[", "send-backward"), ("mod+d", "duplicate-selection")];
++pub const VIEW_KEYBINDINGS: [(&str, &str); 26] = [("mod+=", "zoom-in"), ("mod+-", "zoom-out"), ("mod+0", "fit-page"), ("pageup", "previous-page"), ("pagedown", "next-page"), ("mod+g", "next-hit"), ("mod+shift+g", "previous-hit"), ("escape", "cancel-placement"), ("delete,backspace", "delete-selection"), ("enter", "edit-text"), ("arrowleft", "nudge-left"), ("arrowright", "nudge-right"), ("arrowup", "nudge-up"), ("arrowdown", "nudge-down"), ("shift+arrowleft", "nudge-left-far"), ("shift+arrowright", "nudge-right-far"), ("shift+arrowup", "nudge-up-far"), ("shift+arrowdown", "nudge-down-far"), ("mod+shift+]", "bring-to-front"), ("mod+shift+[", "send-to-back"), ("mod+]", "bring-forward"), ("mod+[", "send-backward"), ("mod+d", "duplicate-selection"), ("shift+d", "draw-ink"), ("shift+c", "crop-tool"), ("f1", "toggle-shortcuts")];
+ 
+ /// 👓️ The view actions that only change what is shown; a file import does not hold them back. Every other one edits, prepares an edit or, like following a target, may open an address.
+-const VIEW_ONLY_ACTION_IDS: [&str; 14] = ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "toggle-layer", SHOW_PAGE_RANGE];
++const VIEW_ONLY_ACTION_IDS: [&str; 18] = ["set-tool-option", "draw-ink", "crop-tool", "toggle-shortcuts", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "toggle-layer", SHOW_PAGE_RANGE];
+ 
+ pub fn is_view_action(action: &str) -> bool {
+     VIEW_ACTION_IDS.contains(&action)
+@@ -49,6 +49,14 @@
+         "replace-current-hit" => ViewIntent::ReplaceCurrentHit,
+         "replace-every-hit" => ViewIntent::ReplaceEveryHit(text.to_string(), false),
+         "replace-every-hit-hidden" => ViewIntent::ReplaceEveryHit(text.to_string(), true),
++        "set-tool-option" => ViewIntent::SetToolOption(payload["object"].as_str().unwrap_or_default().to_string(), text.to_string()),
++        "draw-ink" => ViewIntent::ArmTool("ink"),
++        "crop-tool" => ViewIntent::ArmTool("crop"),
++        "apply-crop" => ViewIntent::ApplyCrop,
++        "reset-crop" => ViewIntent::ResetCrop,
++        "apply-stamp" => ViewIntent::ApplyStamp(text.to_string()),
++        "remove-page-stamps" => ViewIntent::RemoveStamps,
++        "toggle-shortcuts" => ViewIntent::ToggleShortcuts,
+         "edit-text" => ViewIntent::EditText,
+         "commit-text-edit" | "cancel-text-edit" => ViewIntent::CloseTextEdit,
+         "nudge-left" => ViewIntent::Nudge(-1, 0),
+@@ -64,9 +72,12 @@
+     })
+ }
+ 
++/// 🏷️ The en and de label of every view action, in the order of [`VIEW_ACTION_IDS`].
++pub const VIEW_ACTION_LABELS: [(&str, &str); 46] = [("Zoom In", "Vergrößern"), ("Zoom Out", "Verkleinern"), ("Fit Page", "Seite einpassen"), ("Fit Width", "Breite einpassen"), ("Actual Size", "Originalgröße"), ("Go To Page", "Gehe zu Seite"), ("Previous Page", "Vorherige Seite"), ("Next Page", "Nächste Seite"), ("Search Text", "Text suchen"), ("Match Case", "Groß-/Kleinschreibung"), ("Next Match", "Nächster Treffer"), ("Previous Match", "Vorheriger Treffer"), ("Place On Page", "Auf Seite platzieren"), ("Cancel Placement", "Platzieren abbrechen"), ("Delete Selection", "Auswahl löschen"), ("Show Page Range", "Seitenbereich anzeigen"), ("Show Or Hide Layer", "Ebene ein- oder ausblenden"), ("Follow Link Or Bookmark", "Link oder Lesezeichen folgen"), ("Edit Text", "Text bearbeiten"), ("Apply Text", "Text übernehmen"), ("Discard Text", "Text verwerfen"), ("Nudge Left", "Nach links schieben"), ("Nudge Right", "Nach rechts schieben"), ("Nudge Up", "Nach oben schieben"), ("Nudge Down", "Nach unten schieben"), ("Nudge Left Far", "Weit nach links schieben"), ("Nudge Right Far", "Weit nach rechts schieben"), ("Nudge Up Far", "Weit nach oben schieben"), ("Nudge Down Far", "Weit nach unten schieben"), ("Bring To Front", "In den Vordergrund"), ("Send To Back", "In den Hintergrund"), ("Bring Forward", "Eine Ebene nach vorne"), ("Send Backward", "Eine Ebene nach hinten"), ("Duplicate", "Duplizieren"), ("Replace With", "Ersetzen durch"), ("Replace Match", "Treffer ersetzen"), ("Replace All Matches", "Alle Treffer ersetzen"), ("Replace All Including Hidden Layers", "Alle ersetzen, auch auf ausgeblendeten Ebenen"), ("Set Tool Option", "Werkzeugoption setzen"), ("Draw Freehand", "Freihand zeichnen"), ("Crop Pages", "Seiten zuschneiden"), ("Apply Crop", "Zuschnitt anwenden"), ("Reset Crop", "Zuschnitt zurücksetzen"), ("Add Stamp", "Stempel hinzufügen"), ("Remove Headers, Footers And Watermarks", "Kopf-, Fußzeilen und Wasserzeichen entfernen"), ("Keyboard Shortcuts", "Tastenkürzel")];
++
+ /// 🪟 The view action definitions for the page window, with en and de labels.
+ pub fn view_action_definitions() -> Vec<ActionDefinition> {
+-    let labels = [("Zoom In", "Vergrößern"), ("Zoom Out", "Verkleinern"), ("Fit Page", "Seite einpassen"), ("Fit Width", "Breite einpassen"), ("Actual Size", "Originalgröße"), ("Go To Page", "Gehe zu Seite"), ("Previous Page", "Vorherige Seite"), ("Next Page", "Nächste Seite"), ("Search Text", "Text suchen"), ("Match Case", "Groß-/Kleinschreibung"), ("Next Match", "Nächster Treffer"), ("Previous Match", "Vorheriger Treffer"), ("Place On Page", "Auf Seite platzieren"), ("Cancel Placement", "Platzieren abbrechen"), ("Delete Selection", "Auswahl löschen"), ("Show Page Range", "Seitenbereich anzeigen"), ("Show Or Hide Layer", "Ebene ein- oder ausblenden"), ("Follow Link Or Bookmark", "Link oder Lesezeichen folgen"), ("Edit Text", "Text bearbeiten"), ("Apply Text", "Text übernehmen"), ("Discard Text", "Text verwerfen"), ("Nudge Left", "Nach links schieben"), ("Nudge Right", "Nach rechts schieben"), ("Nudge Up", "Nach oben schieben"), ("Nudge Down", "Nach unten schieben"), ("Nudge Left Far", "Weit nach links schieben"), ("Nudge Right Far", "Weit nach rechts schieben"), ("Nudge Up Far", "Weit nach oben schieben"), ("Nudge Down Far", "Weit nach unten schieben"), ("Bring To Front", "In den Vordergrund"), ("Send To Back", "In den Hintergrund"), ("Bring Forward", "Eine Ebene nach vorne"), ("Send Backward", "Eine Ebene nach hinten"), ("Duplicate", "Duplizieren"), ("Replace With", "Ersetzen durch"), ("Replace Match", "Treffer ersetzen"), ("Replace All Matches", "Alle Treffer ersetzen"), ("Replace All Including Hidden Layers", "Alle ersetzen, auch auf ausgeblendeten Ebenen")];
++    let labels = VIEW_ACTION_LABELS;
+     VIEW_ACTION_IDS.iter().zip(labels).map(|(id, (en, de))| {
+         let args = match *id {
+             "commit-text-edit" => vec![ActionArgDef::text("object", LocalizedLabel::native("Object", "Objekt")).min_length(1).required(), ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).min_length(0).required()],
+@@ -82,6 +93,8 @@
+                 ActionArgDef::number("revision", LocalizedLabel::native("Camera revision", "Kamerarevision")).required(),
+             ],
+             "set-replacement" => vec![ActionArgDef::text("text", LocalizedLabel::native("Replacement", "Ersatz")).min_length(0).required()],
++            "set-tool-option" => vec![ActionArgDef::text("object", LocalizedLabel::native("Option", "Option")).required(), ActionArgDef::text("text", LocalizedLabel::native("Value", "Wert")).min_length(0).required()],
++            "apply-stamp" => vec![ActionArgDef::text("text", LocalizedLabel::native("Stamp (header, footer, page-number, watermark)", "Stempel (header, footer, page-number, watermark)")).required()],
+             "replace-every-hit" | "replace-every-hit-hidden" => vec![ActionArgDef::text("text", LocalizedLabel::native("Notice language", "Sprache der Meldung")).min_length(0)],
+             _ => Vec::new(),
+         };
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs	2026-12-23 21:34:17
+@@ -26,12 +26,16 @@
+ mod thumbnails;
+ pub use self::thumbnails::*;
+ 
++#[path = "🧰️tools/🦀️.rs"]
++mod tools;
++pub use self::tools::*;
++
+ //#region 🔭️View
+ pub const ZOOM_MIN: f64 = 0.1;
+ pub const ZOOM_MAX: f64 = 8.0;
+ pub const ZOOM_STEPS: [f64; 11] = [0.1, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 8.0];
+ /// 📍️ The object kinds the next click on a page places.
+-pub const ARMED_PLACEMENTS: [&str; 13] = ["text", "rectangle", "ellipse", "line", "image", "note", "freeText", "stamp", "text-field", "checkbox-field", "radio-field", "list-field", "button-field"];
++pub const ARMED_PLACEMENTS: [&str; 15] = ["ink", "crop", "text", "rectangle", "ellipse", "line", "image", "note", "freeText", "stamp", "text-field", "checkbox-field", "radio-field", "list-field", "button-field"];
+ const FIT_MARGIN: f64 = 16.0;
+ const PAGE_GAP: f64 = 16.0;
+ 
+@@ -64,6 +68,8 @@
+     pub fixed: bool,
+     /// 🧅️ Newline separated ids of the layer groups this view flips from their default visibility.
+     pub layers: String,
++    /// 🧰️ The encoded [`ToolSettings`] of the pen, crop, stamp and shortcut tools.
++    pub tools: String,
+     /// 📍️ Where a followed destination frames the current page, until the next navigation or zoom step.
+     pub anchor: Option<PageAnchor>,
+ }
+@@ -99,7 +105,7 @@
+ 
+ impl Default for ViewState {
+     fn default() -> Self {
+-        Self { mode: ZoomMode::ActualSize, page: 0, shown: None, revision: 0, query: String::new(), match_case: false, replacement: String::new(), active: None, placement: String::new(), gesture: String::new(), editing: String::new(), fixed: false, layers: String::new(), anchor: None }
++        Self { mode: ZoomMode::ActualSize, page: 0, shown: None, revision: 0, query: String::new(), match_case: false, replacement: String::new(), active: None, placement: String::new(), gesture: String::new(), editing: String::new(), fixed: false, layers: String::new(), tools: String::new(), anchor: None }
+     }
+ }
+ 
+@@ -132,6 +138,13 @@
+     ToggleLayer(String),
+     Follow(String),
+     ShowDestination { page: usize, anchor: Option<PageAnchor>, zoom: Option<f64> },
++    SetToolOption(String, String),
++    ArmTool(&'static str),
++    ToggleShortcuts,
++    ApplyCrop,
++    ResetCrop,
++    ApplyStamp(String),
++    RemoveStamps,
+ }
+ 
+ /// 🎬️ The next view state; `hits` are the hits of the state's own query, so stepping lands the camera on the hit's page.
+@@ -143,8 +156,27 @@
+     let last = snapshot.pages.len().saturating_sub(1);
+     let refit = view.revision.wrapping_add(1);
+     match intent {
+-        ViewIntent::SetPlacement(kind) => next.placement = if ARMED_PLACEMENTS.contains(&kind.as_str()) { kind.clone() } else { String::new() },
+-        ViewIntent::CancelPlacement => { next.placement = String::new(); next.gesture = String::new(); }
++        ViewIntent::SetPlacement(kind) => {
++            next.placement = if ARMED_PLACEMENTS.contains(&kind.as_str()) { kind.clone() } else { String::new() };
++            next.tools = without_pending_crop(&view.tools);
++        }
++        ViewIntent::ArmTool(kind) => {
++            next.placement = if view.placement == *kind { String::new() } else { (*kind).to_string() };
++            next.gesture = String::new();
++            next.tools = without_pending_crop(&view.tools);
++        }
++        ViewIntent::CancelPlacement => { next.placement = String::new(); next.gesture = String::new(); next.tools = without_pending_crop(&view.tools); }
++        ViewIntent::SetToolOption(key, value) => {
++            let mut settings = ToolSettings::decode(&view.tools);
++            settings.set(key, value);
++            next.tools = settings.encode();
++        }
++        ViewIntent::ToggleShortcuts => {
++            let mut settings = ToolSettings::decode(&view.tools);
++            settings.help = !settings.help;
++            next.tools = settings.encode();
++        }
++        ViewIntent::ApplyCrop | ViewIntent::ResetCrop | ViewIntent::ApplyStamp(_) | ViewIntent::RemoveStamps => {}
+         ViewIntent::CloseTextEdit => next.editing = String::new(),
+         ViewIntent::SetReplacement(replacement) => next.replacement.clone_from(replacement),
+         ViewIntent::Follow(_) | ViewIntent::DeleteSelection | ViewIntent::Arrange(_) | ViewIntent::ReplaceCurrentHit | ViewIntent::ReplaceEveryHit(..) | ViewIntent::EditText | ViewIntent::Nudge(..) => {}
+@@ -187,6 +219,13 @@
+     }
+     if next.revision != view.revision { next.shown = None; }
+     next
++}
++
++/// ✂️ The tool settings without a crop rectangle that waits to be applied.
++pub fn without_pending_crop(tools: &str) -> String {
++    let mut settings = ToolSettings::decode(tools);
++    settings.crop = None;
++    settings.encode()
+ }
+ 
+ pub fn clamp_zoom(zoom: f64) -> f64 {
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🧰️tools/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🧰️tools/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🧰️tools/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🧰️tools/🦀️.rs	2026-12-23 21:34:17
+@@ -0,0 +1,90 @@
++//! 🧰️ The settings of the page tools (pen, crop, stamps, shortcut help): ephemeral, local-only, held as JSON in the view transient.
++//! [PDF 32000-1 §12.5.6.13 Ink annotations](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf)
++
++use serde_json::{json, Value};
++
++//#region 🧰️ToolSettings
++/// 🎨️ The pen colours the tool row offers, by id.
++pub const INK_COLORS: [(&str, [f64; 3]); 5] = [("black", [0.0, 0.0, 0.0]), ("red", [0.85, 0.1, 0.1]), ("blue", [0.1, 0.3, 0.85]), ("green", [0.1, 0.55, 0.2]), ("yellow", [0.95, 0.75, 0.0])];
++pub const INK_WIDTH_MINIMUM: f64 = 0.25;
++pub const INK_WIDTH_MAXIMUM: f64 = 24.0;
++
++/// ✂️ A crop rectangle waiting to be applied: its page and its `[left, top, right, bottom]` in canvas units.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct PendingCrop {
++    pub page: usize,
++    pub rect: [f64; 4],
++}
++
++/// 🧰️ What the page tools remember for this view.
++#[derive(Clone, Debug, PartialEq)]
++pub struct ToolSettings {
++    pub ink_color: String,
++    pub ink_width: f64,
++    pub crop: Option<PendingCrop>,
++    pub crop_pages: String,
++    pub stamp_text: String,
++    pub stamp_pages: String,
++    pub stamp_start: u32,
++    pub help: bool,
++}
++
++impl Default for ToolSettings {
++    fn default() -> Self {
++        Self { ink_color: "black".into(), ink_width: 2.0, crop: None, crop_pages: String::new(), stamp_text: String::new(), stamp_pages: String::new(), stamp_start: 1, help: false }
++    }
++}
++
++impl ToolSettings {
++    /// 📖️ The settings `text` holds; anything missing or unreadable keeps its default.
++    pub fn decode(text: &str) -> Self {
++        let mut settings = Self::default();
++        let Ok(value) = serde_json::from_str::<Value>(text) else { return settings };
++        let string = |key: &str| value[key].as_str().map(str::to_owned);
++        settings.ink_color = string("inkColor").unwrap_or(settings.ink_color);
++        settings.ink_width = value["inkWidth"].as_f64().unwrap_or(settings.ink_width);
++        settings.crop_pages = string("cropPages").unwrap_or_default();
++        settings.stamp_text = string("stampText").unwrap_or_default();
++        settings.stamp_pages = string("stampPages").unwrap_or_default();
++        settings.stamp_start = value["stampStart"].as_u64().map_or(settings.stamp_start, |start| start as u32);
++        settings.help = value["help"].as_bool().unwrap_or(false);
++        let rect: Vec<f64> = value["crop"]["rect"].as_array().into_iter().flatten().filter_map(Value::as_f64).collect();
++        settings.crop = value["crop"]["page"].as_u64().zip(<[f64; 4]>::try_from(rect).ok()).map(|(page, rect)| PendingCrop { page: page as usize, rect });
++        settings
++    }
++
++    /// 🖊️ The transient text of the settings; empty while nothing differs from the defaults.
++    pub fn encode(&self) -> String {
++        if *self == Self::default() {
++            return String::new();
++        }
++        json!({ "inkColor": self.ink_color, "inkWidth": self.ink_width, "crop": self.crop.map(|crop| json!({ "page": crop.page, "rect": crop.rect })), "cropPages": self.crop_pages, "stampText": self.stamp_text, "stampPages": self.stamp_pages, "stampStart": self.stamp_start, "help": self.help }).to_string()
++    }
++
++    /// 🎚️ Takes one typed option; a value the option cannot hold leaves it unchanged.
++    pub fn set(&mut self, key: &str, value: &str) {
++        match key {
++            "ink-color" if INK_COLORS.iter().any(|(id, _)| *id == value) => self.ink_color = value.into(),
++            "ink-width" => {
++                if let Some(width) = value.trim().replace(',', ".").parse::<f64>().ok().filter(|width| width.is_finite()) {
++                    self.ink_width = width.clamp(INK_WIDTH_MINIMUM, INK_WIDTH_MAXIMUM);
++                }
++            }
++            "crop-pages" => self.crop_pages = value.trim().into(),
++            "stamp-text" => self.stamp_text = value.into(),
++            "stamp-pages" => self.stamp_pages = value.trim().into(),
++            "stamp-start" => {
++                if let Ok(start) = value.trim().parse::<u32>() {
++                    self.stamp_start = start;
++                }
++            }
++            _ => {}
++        }
++    }
++
++    /// 🎨️ The pen colour as RGB.
++    pub fn ink_rgb(&self) -> [f64; 3] {
++        INK_COLORS.iter().find(|(id, _)| *id == self.ink_color).map_or([0.0; 3], |(_, rgb)| *rgb)
++    }
++}
++//#endregion 🧰️ToolSettings
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/✒️drawing/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/✒️drawing/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/✒️drawing/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/✒️drawing/🦀️.rs	2026-12-23 21:34:17
+@@ -0,0 +1,166 @@
++//! ✒️ Freehand ink and crop-by-drag on the page canvas: the gestures of the armed pen and crop tools, their overlay previews and their keyboard equivalents.
++//! [Pointer events](https://www.w3.org/TR/pointerevents3/)
++
++use super::*;
++
++//#region ✒️Drawing
++pub const INK_MODE: &str = "ink";
++pub const CROP_MODE: &str = "crop";
++/// 📏️ Screen pixels between two kept stroke samples.
++const STROKE_SPACING: f64 = 1.0;
++/// 🧢️ Most samples a stroke keeps; a longer one is thinned to every second sample.
++const STROKE_SAMPLE_LIMIT: usize = 800;
++/// 📏️ Smallest crop rectangle in canvas units.
++const CROP_MINIMUM: f64 = 4.0;
++
++fn clamped(clip: [f64; 4], [x, y]: [f64; 2]) -> [f64; 2] {
++    [x.clamp(clip[0], clip[0] + clip[2]), y.clamp(clip[1], clip[1] + clip[3])]
++}
++
++fn page_clip(snapshot: &PdfSnapshot, page: usize) -> Option<[f64; 4]> {
++    page_viewports(snapshot).nth(page).map(PageViewport::clip_rect)
++}
++
++fn extend(gesture: &mut Gesture, pointer: &Pointer, clip: [f64; 4]) {
++    let zoom = if pointer.zoom > 0.0 { pointer.zoom } else { 1.0 };
++    let samples = if pointer.trail.is_empty() { vec![[pointer.x, pointer.y]] } else { pointer.trail.clone() };
++    for sample in samples {
++        let next = clamped(clip, sample).map(|value| (value * 100.0).round() / 100.0);
++        if gesture.points.last().is_none_or(|last| (next[0] - last[0]).hypot(next[1] - last[1]) * zoom >= STROKE_SPACING) {
++            gesture.points.push(next);
++        }
++    }
++    while gesture.points.len() > STROKE_SAMPLE_LIMIT {
++        let mut index = 0;
++        gesture.points.retain(|_| {
++            index += 1;
++            index % 2 == 1
++        });
++    }
++}
++
++fn ordered([x0, y0]: [f64; 2], [x1, y1]: [f64; 2]) -> [f64; 4] {
++    [x0.min(x1), y0.min(y1), x0.max(x1), y0.max(y1)]
++}
++
++/// ✒️ The `create-annotation` arguments of one finished stroke: its samples in the page's user space, the pen width and colour.
++pub fn ink_call(snapshot: &PdfSnapshot, page: usize, points: &[[f64; 2]], settings: &ToolSettings) -> Option<(&'static str, semio_framework_value::DslValue)> {
++    let viewport = page_viewports(snapshot).nth(page)?;
++    let mut user: Vec<(f64, f64)> = points.iter().map(|[x, y]| viewport.user_point(*x, *y)).collect();
++    if let [(x, y)] = user[..] {
++        user.push((x + 0.1, y));
++    }
++    if user.is_empty() {
++        return None;
++    }
++    let extra = user.iter().map(|(x, y)| format!("{:.2},{:.2}", x, y)).collect::<Vec<_>>().join(",");
++    let [red, green, blue] = settings.ink_rgb();
++    Some(("create-annotation", semio_framework_value::DslValue::from(json!({ "page": page_number(page), "object": "ink", "extra": extra, "width": settings.ink_width, "red": red, "green": green, "blue": blue }))))
++}
++
++/// 🖱️ One pointer tool run while the pen or the crop tool is armed; `None` for every other state.
++pub fn tool_step(snapshot: &PdfSnapshot, view: &ViewState, tool: &str, pointer: &Pointer) -> Option<PointerStep> {
++    if view.placement != INK_MODE && view.placement != CROP_MODE {
++        return None;
++    }
++    let next = |change: &dyn Fn(&mut ViewState)| {
++        let mut next = view.clone();
++        change(&mut next);
++        (next != *view).then_some(next)
++    };
++    let open = Gesture::decode(&view.gesture).filter(|gesture| matches!(gesture.kind, GestureKind::Ink | GestureKind::Crop));
++    Some(match (tool, open) {
++        ("canvasPointerDown", _) if pointer.button == 0.0 => {
++            let Some(page) = page_viewports(snapshot).position(|viewport| viewport.contains(pointer.x, pointer.y)) else { return Some(PointerStep::default()) };
++            let kind = if view.placement == INK_MODE { GestureKind::Ink } else { GestureKind::Crop };
++            let gesture = Gesture { handle: page, points: vec![[pointer.x, pointer.y]], ..Gesture::new(kind, pointer, Vec::new()) };
++            PointerStep { view: next(&|view| view.gesture = gesture.encode()), ..Default::default() }
++        }
++        ("canvasPointerMove", Some(mut gesture)) => {
++            let clip = page_clip(snapshot, gesture.handle)?;
++            drag(&mut gesture, pointer);
++            if gesture.kind == GestureKind::Ink {
++                extend(&mut gesture, pointer, clip);
++            } else {
++                gesture.at = clamped(clip, gesture.at);
++            }
++            PointerStep { view: next(&|view| view.gesture = gesture.encode()), ..Default::default() }
++        }
++        ("canvasPointerUp", Some(mut gesture)) => {
++            let mut step = PointerStep::default();
++            let clip = page_clip(snapshot, gesture.handle)?;
++            if pointer.cancelled {
++                step.view = next(&|view| view.gesture.clear());
++            } else if gesture.kind == GestureKind::Ink {
++                extend(&mut gesture, pointer, clip);
++                step.placement = ink_call(snapshot, gesture.handle, &gesture.points, &ToolSettings::decode(&view.tools));
++                step.view = next(&|view| view.gesture.clear());
++            } else {
++                let rect = ordered(clamped(clip, gesture.origin), clamped(clip, [pointer.x, pointer.y]));
++                let kept = rect[2] - rect[0] >= CROP_MINIMUM && rect[3] - rect[1] >= CROP_MINIMUM;
++                let mut settings = ToolSettings::decode(&view.tools);
++                if kept {
++                    settings.crop = Some(PendingCrop { page: gesture.handle, rect });
++                }
++                step.view = next(&|view| {
++                    view.gesture.clear();
++                    view.tools = settings.encode();
++                });
++            }
++            step
++        }
++        _ => PointerStep::default(),
++    })
++}
++
++/// ⌨️ The crop rectangle the keyboard starts from: the current page inset by a twentieth of its smaller side.
++pub fn default_crop(snapshot: &PdfSnapshot, page: usize) -> Option<PendingCrop> {
++    let [x, y, width, height] = page_clip(snapshot, page)?;
++    let inset = width.min(height) / 20.0;
++    Some(PendingCrop { page, rect: [x + inset, y + inset, x + width - inset, y + height - inset] })
++}
++
++/// ⌨️ Arrows move the bottom right corner of the pending crop by one unit, shift and arrows move its top left corner by ten.
++pub fn nudge_crop(snapshot: &PdfSnapshot, crop: PendingCrop, across: i8, down: i8) -> PendingCrop {
++    let Some([x, y, width, height]) = page_clip(snapshot, crop.page) else { return crop };
++    let [mut left, mut top, mut right, mut bottom] = crop.rect;
++    let (dx, dy) = (f64::from(across), f64::from(down));
++    if across.abs() > 1 || down.abs() > 1 {
++        left = (left + dx).clamp(x, right - CROP_MINIMUM);
++        top = (top + dy).clamp(y, bottom - CROP_MINIMUM);
++    } else {
++        right = (right + dx).clamp(left + CROP_MINIMUM, x + width);
++        bottom = (bottom + dy).clamp(top + CROP_MINIMUM, y + height);
++    }
++    PendingCrop { page: crop.page, rect: [left, top, right, bottom] }
++}
++
++fn stroke_layer(points: &[[f64; 2]], [red, green, blue]: [f64; 3], width: f64) -> Value {
++    let segments: Vec<Value> = points.iter().enumerate().map(|(index, point)| json!({ "kind": if index == 0 { "move" } else { "line" }, "to": point })).collect();
++    json!({ "id": "ink.preview", "segments": segments, "stroke": { "color": [red, green, blue, 1.0], "width": width, "cap": "round" } })
++}
++
++fn crop_layers(clip: [f64; 4], [left, top, right, bottom]: [f64; 4]) -> Vec<Value> {
++    let [x, y, width, height] = clip;
++    let shades = [[x, y, width, top - y], [x, bottom, width, y + height - bottom], [x, top, left - x, bottom - top], [right, top, x + width - right, bottom - top]];
++    let mut layers: Vec<Value> = shades.iter().enumerate().filter(|(_, [_, _, width, height])| *width > 0.0 && *height > 0.0).map(|(index, [x, y, width, height])| {
++        json!({ "id": format!("crop.shade{index}"), "segments": rect_segments(*x, *y, *width, *height), "fill": { "color": [0.0, 0.0, 0.0, 0.35] } })
++    }).collect();
++    layers.push(json!({ "id": "crop.frame", "segments": rect_segments(left, top, right - left, bottom - top), "stroke": { "color": [0.1, 0.45, 0.95, 1.0], "width": 1.5, "dash": [4.0, 3.0], "screenSpace": true } }));
++    layers
++}
++
++/// 🫧️ The overlay of the armed pen or crop tool: the stroke being drawn, or the crop being dragged or waiting. `None` while neither is armed.
++pub fn tool_layers(snapshot: &PdfSnapshot, view: &ViewState) -> Option<Vec<Value>> {
++    if view.placement != INK_MODE && view.placement != CROP_MODE {
++        return None;
++    }
++    let settings = ToolSettings::decode(&view.tools);
++    let open = Gesture::decode(&view.gesture);
++    Some(match open {
++        Some(gesture) if gesture.kind == GestureKind::Ink => page_viewports(snapshot).nth(gesture.handle).map_or_else(Vec::new, |viewport| vec![stroke_layer(&gesture.points, settings.ink_rgb(), settings.ink_width * viewport.unit)]),
++        Some(gesture) if gesture.kind == GestureKind::Crop => page_clip(snapshot, gesture.handle).map_or_else(Vec::new, |clip| crop_layers(clip, ordered(gesture.origin, gesture.at))),
++        _ => settings.crop.filter(|_| view.placement == CROP_MODE).and_then(|crop| page_clip(snapshot, crop.page).map(|clip| crop_layers(clip, crop.rect))).unwrap_or_default(),
++    })
++}
++//#endregion ✒️Drawing
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs	2026-12-23 21:34:17
+@@ -4,6 +4,10 @@
+ use super::*;
+ use serde::{Deserialize, Serialize};
+ 
++#[path = "✒️drawing/🦀️.rs"]
++mod drawing;
++pub use self::drawing::*;
++
+ //#region 🖐️Manipulation
+ /// 📏️ Screen pixels a press has to travel before it becomes a drag.
+ pub const DRAG_THRESHOLD: f64 = 3.0;
+@@ -30,6 +34,8 @@
+     pub toggle: bool,
+     pub cancelled: bool,
+     pub coarse: bool,
++    /// 🐾️ Every canvas position since the last move, oldest first, as a host that batches moves reports it.
++    pub trail: Vec<[f64; 2]>,
+ }
+ 
+ impl Pointer {
+@@ -44,6 +50,8 @@
+     Move,
+     Resize,
+     Marquee,
++    Ink,
++    Crop,
+ }
+ 
+ /// ✋️ The open gesture, held in the ephemeral local transient from press to release.
+@@ -59,11 +67,13 @@
+     pub ids: Vec<String>,
+     pub handle: usize,
+     pub collapse: Option<String>,
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub points: Vec<[f64; 2]>,
+ }
+ 
+ impl Gesture {
+     fn new(kind: GestureKind, pointer: &Pointer, ids: Vec<String>) -> Self {
+-        Self { kind, origin: [pointer.x, pointer.y], screen: [pointer.screen_x, pointer.screen_y], at: [pointer.x, pointer.y], travelled: false, shift: pointer.shift, additive: pointer.shift || pointer.toggle, ids, handle: 0, collapse: None }
++        Self { kind, origin: [pointer.x, pointer.y], screen: [pointer.screen_x, pointer.screen_y], at: [pointer.x, pointer.y], travelled: false, shift: pointer.shift, additive: pointer.shift || pointer.toggle, ids, handle: 0, collapse: None, points: Vec::new() }
+     }
+ 
+     pub fn encode(&self) -> String {
+@@ -303,7 +313,7 @@
+                 }
+                 _ => resized(target.frame, HANDLES[gesture.handle.min(7)], delta, keeps_aspect(target.kind, HANDLES[gesture.handle.min(7)], gesture.shift)),
+             },
+-            GestureKind::Marquee => target.frame,
++            GestureKind::Marquee | GestureKind::Ink | GestureKind::Crop => target.frame,
+         };
+         (target, frame)
+     }).collect()
+@@ -548,6 +558,7 @@
+     let layers = match text_edit_layer(snapshot, &view.editing, locale, &view.layers) {
+         Some(field) => vec![field],
+         None if view.fixed => Vec::new(),
++        None if view.placement == INK_MODE || view.placement == CROP_MODE => tool_layers(snapshot, view).unwrap_or_default(),
+         None => manipulation_layers(snapshot, selected, Gesture::decode(&view.gesture).as_ref(), &view.layers),
+     };
+     (!layers.is_empty()).then(|| Value::Array(layers).to_string())
+@@ -578,12 +589,18 @@
+         (next != *view).then_some(next)
+     };
+     let open = || Gesture::decode(&view.gesture);
++    if let Some(step) = tool_step(snapshot, view, tool, &pointer) {
++        return Ok(step);
++    }
+     Ok(match tool {
+-        "canvasPointerDown" if !view.placement.is_empty() => match placement_call(snapshot, &view.placement, pointer.x, pointer.y) {
++        "canvasPointerDown" if !view.placement.is_empty() && pointer.button == 0.0 => match placement_call(snapshot, &view.placement, pointer.x, pointer.y) {
+             Some(call) => PointerStep { placement: Some(call), view: next(&|view| view.placement.clear()), ..Default::default() },
+             None => PointerStep::default(),
+         },
+         "canvasPointerDown" => {
++            if pointer.button != 0.0 {
++                remember_press(snapshot, &pointer, &view.layers);
++            }
+             let pressed = press_layers(snapshot, selected, &pointer, &view.layers);
+             let gesture = pressed.gesture.map_or_else(String::new, |gesture| gesture.encode());
+             PointerStep { effects: pressed.effects, view: next(&|view| view.gesture.clone_from(&gesture)), ..Default::default() }
+@@ -611,6 +628,21 @@
+         },
+         _ => PointerStep::default(),
+     })
++}
++
++thread_local! {
++    static PRESSED: std::cell::RefCell<Option<([f64; 2], Option<String>)>> = const { std::cell::RefCell::new(None) };
++}
++
++fn remember_press(snapshot: &PdfSnapshot, pointer: &Pointer, toggled: &str) {
++    let hit = hit_test_layers(snapshot, pointer.x, pointer.y, toggled);
++    PRESSED.with(|pressed| *pressed.borrow_mut() = Some(([pointer.x, pointer.y], hit)));
++}
++
++/// 🎯️ The object under the point `at`: what the press there picked under the view it was made in, else what the plain page column holds there.
++pub fn object_under(snapshot: &PdfSnapshot, at: [f64; 2]) -> Option<String> {
++    let remembered = PRESSED.with(|pressed| pressed.borrow().as_ref().filter(|(point, _)| (point[0] - at[0]).abs() < 1e-6 && (point[1] - at[1]).abs() < 1e-6).map(|(_, hit)| hit.clone()));
++    remembered.unwrap_or_else(|| hit_test(snapshot, at[0], at[1]))
+ }
+ 
+ /// 🖱️ The selection effect that picks or toggles one object.
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs	2026-12-23 21:34:17
+@@ -34,3 +34,7 @@
+ #[path = "../../../📝️page-text/🦀️.rs"]
+ mod page_text;
+ pub use self::page_text::*;
++
++#[path = "../../../🔖️page-stamps/🦀️.rs"]
++mod page_stamps;
++pub use self::page_stamps::*;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:34:17
+@@ -1868,6 +1868,9 @@
+ #[path = "🌈️paint-fidelity/🦀️.rs"]
+ mod paint_fidelity;
+ 
++#[path = "🧰️page-tools/🦀️.rs"]
++mod page_tools;
++
+ #[path = "🧊️paint-cache/🦀️.rs"]
+ mod paint_cache;
+ 
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️page-tools.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️page-tools.json
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️page-tools.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️page-tools.json	2026-12-23 21:34:17
+@@ -0,0 +1,19 @@
++{
++  "page": { "media": [0, 0, 200, 300] },
++  "ink": [
++    { "name": "a stroke on an upright page", "rotate": 0, "color": "red", "rgb": [0.85, 0.1, 0.1], "width": 4, "press": [20, 280], "trail": [[30, 270], [40, 260]], "release": [50, 250], "strokes": [[20, 20, 30, 30, 40, 40, 50, 50]] },
++    { "name": "a stroke on a turned page", "rotate": 90, "color": "blue", "rgb": [0.1, 0.3, 0.85], "width": 1.5, "press": [20, 30], "trail": [[40, 50]], "release": [40, 50], "strokes": [[30, 20, 50, 40]] },
++    { "name": "a tap leaves a dot", "rotate": 0, "color": "black", "rgb": [0, 0, 0], "width": 2, "press": [20, 280], "trail": [], "release": [20, 280], "strokes": [[20, 20, 20.1, 20]] },
++    { "name": "a cancelled stroke leaves nothing", "rotate": 0, "color": "black", "rgb": [0, 0, 0], "width": 2, "press": [20, 280], "trail": [[60, 200]], "release": [60, 200], "cancelled": true, "strokes": [] }
++  ],
++  "crop": [
++    { "name": "a drag on an upright page", "rotate": 0, "press": [20, 30], "release": [180, 270], "margins": [20, 30, 20, 30], "box": [20, 30, 180, 270] },
++    { "name": "a drag on a turned page", "rotate": 90, "press": [30, 20], "release": [270, 180], "margins": [30, 20, 30, 20], "box": [20, 30, 180, 270] }
++  ],
++  "cropRange": { "sizes": [[200, 300], [200, 300], [400, 300]], "range": "2-3", "margins": [20, 30, 20, 30], "boxes": [null, [20, 30, 180, 270], [20, 30, 380, 270]] },
++  "stamps": [
++    { "name": "page numbers on a range", "kind": "footer-right", "template": "Page {page} of {pages}", "range": "2-3", "start": 5, "texts": [null, "Page 5 of 6", "Page 6 of 6"] },
++    { "name": "bates numbers on every page", "kind": "header-left", "template": "ACME-{bates}", "range": "", "start": 41, "texts": ["ACME-000041", "ACME-000042", "ACME-000043"] },
++    { "name": "a watermark", "kind": "watermark", "template": "DRAFT", "range": "1,3", "start": 1, "texts": ["DRAFT", null, "DRAFT"] }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧰️page-tools/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧰️page-tools/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧰️page-tools/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧰️page-tools/🦀️.rs	2026-12-23 21:34:17
+@@ -0,0 +1,202 @@
++use super::*;
++use crate::standards::v1_7::subsets::base::io::{export::encode_pdf, import::decode_pdf};
++use semio_framework_value::DslValue;
++use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base as oracle;
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("../🧪️page-tools.json")).expect("page tools fixture")
++}
++
++fn numbers(value: &Value) -> Vec<f64> {
++    value.as_array().expect("numbers").iter().map(|number| number.as_f64().expect("number")).collect()
++}
++
++fn close(left: &[f64], right: &[f64], context: &str) {
++    assert_eq!(left.len(), right.len(), "{context}: {left:?} {right:?}");
++    assert!(left.iter().zip(right).all(|(left, right)| (left - right).abs() < 0.01), "{context}: {left:?} {right:?}");
++}
++
++fn document(sizes: &[[f64; 2]], rotate: i32) -> PdfSnapshot {
++    let mut snapshot = PdfSnapshot::default();
++    for [width, height] in sizes {
++        let mut page = PdfPage::new(*width, *height);
++        page.rotate = rotate;
++        snapshot.pages.push(page);
++    }
++    snapshot
++}
++
++fn pointer(tool: &str, at: &[f64], trail: &[[f64; 2]], cancelled: bool) -> String {
++    let number = DslValue::float;
++    let mut entries = vec![("worldX", number(at[0])), ("worldY", number(at[1])), ("x", number(at[0])), ("y", number(at[1])), ("zoom", number(1.0)), ("button", number(0.0)), ("cancelled", DslValue::Bool(cancelled)), ("pointerType", DslValue::String("pen".into()))];
++    if !trail.is_empty() {
++        entries.push(("worldSamples", DslValue::Array(trail.iter().map(|[x, y]| DslValue::Array(vec![number(*x), number(*y)])).collect())));
++    }
++    edit_from_action(tool, Some(&args(entries))).expect("pointer action").payload
++}
++
++fn step(snapshot: &PdfSnapshot, view: &mut ViewState, tool: &str, payload: &str) -> PointerStep {
++    let step = pointer_step(snapshot, &[], view, tool, payload).expect("pointer step");
++    if let Some(next) = &step.view {
++        view.clone_from(next);
++    }
++    step
++}
++
++fn run(snapshot: &mut PdfSnapshot, action: &str, arguments: DslValue) {
++    let edit = edit_from_action(action, Some(&arguments)).expect("page action");
++    for mutation in apply_payload(snapshot, &edit.action, &edit.payload).expect("page edit") {
++        apply_pdf_mutation(snapshot, &mutation);
++    }
++}
++
++#[test]
++fn freehand_strokes_preview_on_the_overlay_and_commit_one_ink_annotation_each() {
++    for case in fixture()["ink"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let [_, _, width, height] = <[f64; 4]>::try_from(numbers(&fixture()["page"]["media"])).unwrap();
++        let mut snapshot = document(&[[width, height]], case["rotate"].as_i64().unwrap() as i32);
++        let settings = ToolSettings { ink_color: case["color"].as_str().unwrap().into(), ink_width: case["width"].as_f64().unwrap(), ..Default::default() };
++        let mut view = ViewState { placement: INK_MODE.into(), tools: settings.encode(), ..Default::default() };
++        let press = numbers(&case["press"]);
++        step(&snapshot, &mut view, "canvasPointerDown", &pointer("canvasPointerDown", &press, &[], false));
++        let trail: Vec<[f64; 2]> = case["trail"].as_array().unwrap().iter().map(|point| <[f64; 2]>::try_from(numbers(point)).unwrap()).collect();
++        if let Some(last) = trail.last() {
++            let moved = step(&snapshot, &mut view, "canvasPointerMove", &pointer("canvasPointerMove", last, &trail, false));
++            assert!(moved.placement.is_none() && moved.changes.is_empty() && moved.effects.is_empty(), "{name}: a move only previews");
++            let overlay: Value = serde_json::from_str(&interaction_overlay(&snapshot, &[], &view, Locale::En).expect("preview")).unwrap();
++            let stroke = overlay.as_array().unwrap().iter().find(|layer| layer["id"] == "ink.preview").expect("stroke layer");
++            assert_eq!(stroke["stroke"]["width"].as_f64(), case["width"].as_f64(), "{name}");
++            close(&numbers(&stroke["stroke"]["color"])[..3], &numbers(&case["rgb"]), name);
++            assert_eq!(stroke["segments"].as_array().unwrap().len(), trail.len() + 1, "{name}");
++        }
++        let release = numbers(&case["release"]);
++        let released = step(&snapshot, &mut view, "canvasPointerUp", &pointer("canvasPointerUp", &release, &[], case["cancelled"].as_bool().unwrap_or(false)));
++        assert_eq!(view.placement, INK_MODE, "{name}: the pen stays armed");
++        assert!(view.gesture.is_empty(), "{name}");
++        let expected: Vec<Vec<f64>> = case["strokes"].as_array().unwrap().iter().map(numbers).collect();
++        let Some((action, arguments)) = released.placement else {
++            assert!(expected.is_empty(), "{name}");
++            continue;
++        };
++        run(&mut snapshot, action, arguments);
++        assert_eq!(snapshot.pages[0].annotations.len(), 1, "{name}: one annotation per stroke");
++        let bytes = encode_pdf(&snapshot).unwrap();
++        assert_eq!(oracle::reference_annotation_subtypes(&bytes).unwrap()[0], ["Ink"], "{name}");
++        let written = oracle::reference_ink_lists(&bytes).unwrap();
++        assert_eq!(written[0].len(), expected.len(), "{name}");
++        written[0].iter().zip(&expected).for_each(|(written, expected)| close(written, expected, name));
++        assert_eq!(decode_pdf(&bytes).unwrap().pages[0].annotations.len(), 1, "{name}");
++    }
++}
++
++#[test]
++fn a_crop_drag_waits_as_an_overlay_and_applying_it_sets_the_crop_box() {
++    for case in fixture()["crop"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut snapshot = document(&[[200.0, 300.0]], case["rotate"].as_i64().unwrap() as i32);
++        let mut view = ViewState { placement: CROP_MODE.into(), ..Default::default() };
++        let (press, release) = (numbers(&case["press"]), numbers(&case["release"]));
++        step(&snapshot, &mut view, "canvasPointerDown", &pointer("canvasPointerDown", &press, &[], false));
++        step(&snapshot, &mut view, "canvasPointerMove", &pointer("canvasPointerMove", &release, &[], false));
++        assert!(interaction_overlay(&snapshot, &[], &view, Locale::En).expect("drag preview").contains("crop.frame"), "{name}");
++        let released = step(&snapshot, &mut view, "canvasPointerUp", &pointer("canvasPointerUp", &release, &[], false));
++        assert!(released.changes.is_empty() && released.placement.is_none(), "{name}: the document waits for apply");
++        let pending = ToolSettings::decode(&view.tools).crop.expect("pending crop");
++        let margins = crop_margins(&snapshot, pending.page, pending.rect).expect("margins");
++        close(&margins, &numbers(&case["margins"]), name);
++        let text = margins.map(|margin| margin.to_string()).join(" ");
++        run(&mut snapshot, "crop-pages", args(vec![("page", DslValue::float(1.0)), ("text", DslValue::String(text))]));
++        let boxes = oracle::reference_crop_boxes(&encode_pdf(&snapshot).unwrap()).unwrap();
++        close(&boxes[0].expect("crop box"), &numbers(&case["box"]), name);
++        run(&mut snapshot, "crop-pages", args(vec![("page", DslValue::float(1.0)), ("text", DslValue::String("reset".into()))]));
++        assert_eq!(oracle::reference_crop_boxes(&encode_pdf(&snapshot).unwrap()).unwrap(), [None], "{name}");
++    }
++}
++
++#[test]
++fn a_crop_applies_the_same_margins_to_a_page_range() {
++    let fixture = fixture();
++    let case = &fixture["cropRange"];
++    let sizes: Vec<[f64; 2]> = case["sizes"].as_array().unwrap().iter().map(|size| <[f64; 2]>::try_from(numbers(size)).unwrap()).collect();
++    let mut snapshot = document(&sizes, 0);
++    let text = numbers(&case["margins"]).iter().map(f64::to_string).collect::<Vec<_>>().join(" ");
++    run(&mut snapshot, "crop-pages", args(vec![("page", DslValue::float(1.0)), ("text", DslValue::String(text)), ("extra", DslValue::String(case["range"].as_str().unwrap().into()))]));
++    let boxes = oracle::reference_crop_boxes(&encode_pdf(&snapshot).unwrap()).unwrap();
++    for (written, expected) in boxes.iter().zip(case["boxes"].as_array().unwrap()) {
++        match written {
++            Some(written) => close(written, &numbers(expected), "range"),
++            None => assert!(expected.is_null()),
++        }
++    }
++    assert!(crop_pages(&snapshot, 0, "", Some([100.0, 0.0, 100.0, 0.0])).is_err(), "margins that leave nothing are refused");
++}
++
++#[test]
++fn the_keyboard_starts_and_moves_a_crop_rectangle() {
++    let snapshot = document(&[[200.0, 300.0]], 0);
++    let start = default_crop(&snapshot, 0).expect("default crop");
++    close(&start.rect, &[10.0, 10.0, 190.0, 290.0], "inset");
++    close(&nudge_crop(&snapshot, start, -1, -1).rect, &[10.0, 10.0, 189.0, 289.0], "bottom right");
++    close(&nudge_crop(&snapshot, start, 10, 10).rect, &[20.0, 20.0, 190.0, 290.0], "top left");
++}
++
++#[test]
++fn stamps_are_one_change_that_is_found_and_removed_from_the_saved_file() {
++    for case in fixture()["stamps"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut snapshot = document(&[[200.0, 300.0]; 3], 0);
++        run(&mut snapshot, "stamp-pages", args(vec![("object", DslValue::String(case["kind"].as_str().unwrap().into())), ("text", DslValue::String(case["template"].as_str().unwrap().into())), ("extra", DslValue::String(case["range"].as_str().unwrap().into())), ("x", DslValue::float(case["start"].as_f64().unwrap()))]));
++        let expected: Vec<Option<&str>> = case["texts"].as_array().unwrap().iter().map(Value::as_str).collect();
++        let bytes = encode_pdf(&snapshot).unwrap();
++        for (page, expected) in oracle::reference_page_texts(&bytes).unwrap().iter().zip(&expected) {
++            match expected {
++                Some(expected) => assert!(page.contains(expected), "{name}: {page:?}"),
++                None => assert!(page.trim().is_empty(), "{name}: {page:?}"),
++            }
++        }
++        let mut reopened = decode_pdf(&bytes).unwrap();
++        assert_eq!(stamped_pages(&reopened), expected.iter().flatten().count(), "{name}");
++        run(&mut reopened, "remove-stamps", args(Vec::new()));
++        assert_eq!(stamped_pages(&reopened), 0, "{name}");
++        let cleaned = encode_pdf(&reopened).unwrap();
++        assert!(oracle::reference_page_texts(&cleaned).unwrap().iter().all(|page| page.trim().is_empty()), "{name}");
++        assert!(remove_stamps(&reopened, "").is_err(), "{name}");
++    }
++}
++
++#[test]
++fn a_second_stamp_in_the_same_slot_replaces_the_first() {
++    let mut snapshot = document(&[[200.0, 300.0]], 0);
++    for text in ["First", "Second"] {
++        run(&mut snapshot, "stamp-pages", args(vec![("object", DslValue::String("header-center".into())), ("text", DslValue::String(text.into()))]));
++    }
++    let texts = oracle::reference_page_texts(&encode_pdf(&snapshot).unwrap()).unwrap();
++    assert!(texts[0].contains("Second") && !texts[0].contains("First"), "{texts:?}");
++}
++
++#[test]
++fn the_tool_rows_are_named_in_both_languages() {
++    let _ui_arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    let settings = ToolSettings { help: true, ..Default::default() };
++    for (locale, draw, stamp) in [(Locale::En, "Draw freehand", "Add page numbers"), (Locale::De, "Freihand zeichnen", "Seitenzahlen hinzufügen")] {
++        let view = ViewState { placement: INK_MODE.into(), tools: settings.encode(), ..Default::default() };
++        let node = render_view_controls("s.stdio.pdf@1.7/*#editor", &view, 1, 1.0, None, &PLACEMENT_KINDS, locale).expect("view controls");
++        let mut names = String::new();
++        semio_plugin::artifact_app_laws::observe_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node), |node| names.push_str(&format!("{} {:?}\n", node.key.as_str(), node.component)));
++        assert!(names.contains(draw) && names.contains(stamp) && names.contains("shift+d"), "{names}");
++    }
++}
++
++#[test]
++fn a_right_press_picks_the_object_under_the_pointer_and_places_nothing() {
++    let snapshot = sample();
++    let vector = objects(&snapshot).into_iter().find(|object| object.kind == ObjectKind::Vector).expect("vector");
++    let mut view = ViewState { placement: "rectangle".into(), ..Default::default() };
++    let number = DslValue::float;
++    let payload = edit_from_action("canvasPointerDown", Some(&args(vec![("worldX", number(25.0)), ("worldY", number(260.0)), ("x", number(25.0)), ("y", number(260.0)), ("zoom", number(1.0)), ("button", number(2.0))]))).expect("pointer action").payload;
++    let pressed = step(&snapshot, &mut view, "canvasPointerDown", &payload);
++    assert!(pressed.placement.is_none() && !pressed.effects.is_empty());
++    assert_eq!(object_under(&snapshot, [25.0, 260.0]), Some(vector.id));
++    assert_eq!(object_under(&snapshot, [190.0, 10.0]), None);
++}
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs	2026-12-23 21:34:17
+@@ -4,6 +4,10 @@
+ use super::*;
+ 
+ //#region 🧭️ViewControls
++#[path = "🧰️tool-rows/🦀️.rs"]
++mod tool_rows;
++use self::tool_rows::tool_rows;
++
+ pub const VIEW_CONTROLS_WINDOW_KIND_ID: &str = "pdf.view";
+ pub const VIEW_CONTROLS_BODY_KEY: &str = "pdf.view";
+ /// ➕️ Every kind the insert row offers: the armed kinds, and a page that is added at once.
+@@ -173,12 +177,12 @@
+ /// 🎛️ The page, zoom, find and insert rows of `view` over a document of `pages` pages; `search` is the progress of the view's query and `placements` the kinds of [`PLACEMENT_KINDS`] the editor can insert.
+ #[allow(clippy::too_many_arguments)]
+ pub fn render_view_controls(controller_id: &str, view: &ViewState, pages: usize, zoom: f64, search: Option<SearchProgress>, placements: &[&str], locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+-    render_view_controls_of(true, controller_id, view, pages, zoom, search, placements, locale)
++    render_view_controls_of(true, controller_id, view, pages, zoom, search, placements, 0, locale)
+ }
+ 
+ /// 🧭️ [`render_view_controls`], with replacing only if `replaces` and inserting only the `placements` the editor can carry out.
+ #[allow(clippy::too_many_arguments)]
+-pub fn render_view_controls_of(replaces: bool, controller_id: &str, view: &ViewState, pages: usize, zoom: f64, search: Option<SearchProgress>, placements: &[&str], locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++pub fn render_view_controls_of(replaces: bool, controller_id: &str, view: &ViewState, pages: usize, zoom: f64, search: Option<SearchProgress>, placements: &[&str], stamped: usize, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     let label = |en: &'static str, de: &'static str| pick_label(locale, en, de);
+     let current = view.page.min(pages.saturating_sub(1));
+     let page_label = format!("{} (1–{})", label("Page number", "Seitenzahl"), pages.max(1));
+@@ -247,6 +251,9 @@
+     let mut rows = vec![group("pdf-view-pages", label("Pages", "Seiten"), navigation)?, group("pdf-view-zoom", label("Zoom", "Zoom"), zooming)?, group("pdf-view-search", label("Search", "Suche"), finding)?];
+     if !placements.is_empty() {
+         rows.push(group("pdf-view-insert", label("Insert", "Einfügen"), inserting)?);
++    }
++    if replaces && !placements.is_empty() {
++        rows.extend(tool_rows(controller_id, view, stamped, locale)?);
+     }
+     for row in rows {
+         column = column.try_child(row).map_err(|_| controls_error("pdf.view.row"))?;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs	2026-12-23 21:34:17
+@@ -0,0 +1,93 @@
++//! 🧰️ The tool rows of the view controls: pen, crop, page stamps and the keyboard shortcut list, in English and German.
++//! [WAI-ARIA toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
++
++use super::*;
++
++//#region 🧰️ToolRows
++fn option_button(id: &str, label: &str, controller_id: &str, action: &str, object: &str, text: &str, disabled: bool) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    let value = |value: &str| UiText::try_from_str(value).ok_or_else(|| controls_error("pdf.view.text"));
++    let mut arguments = UiMapBuilder::try_new().ok_or_else(|| controls_error("pdf.view.args"))?;
++    for (key, argument) in [("object", object), ("text", text)] {
++        arguments.try_insert(key.to_string(), UiValue::Text(value(argument)?)).map_err(|_| controls_error("pdf.view.args"))?;
++    }
++    ui::button(ui::Label(UiText::clipped(label))).disabled(disabled).try_id(id).map_err(|_| controls_error("pdf.view.button-id"))?
++        .try_on_with(ui::Trigger::Activate, inspector_action(controller_id, action)?, UiValue::Map(arguments.finish())).map_err(|_| controls_error("pdf.view.button-binding"))?
++        .try_build().map_err(|_| controls_error("pdf.view.button"))
++}
++
++fn option_input(id: &str, label: &str, value: &str, controller_id: &str, option: &str) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    let text = |value: &str| UiText::try_from_str(value).ok_or_else(|| controls_error("pdf.view.text"));
++    let mut arguments = UiMapBuilder::try_new().ok_or_else(|| controls_error("pdf.view.args"))?;
++    for (key, argument) in [("field", "text"), ("object", option)] {
++        arguments.try_insert(key.to_string(), UiValue::Text(text(argument)?)).map_err(|_| controls_error("pdf.view.args"))?;
++    }
++    ui::input(ui::InputKind::Text).value(text(value)?).commit(text("blur")?)
++        .try_label(label).map_err(|_| controls_error("pdf.view.input-label"))?
++        .try_id(id).map_err(|_| controls_error("pdf.view.input-id"))?
++        .try_on_with(ui::Trigger::Commit, inspector_action(controller_id, "set-tool-option")?, UiValue::Map(arguments.finish())).map_err(|_| controls_error("pdf.view.input-binding"))?
++        .try_build().map_err(|_| controls_error("pdf.view.input"))
++}
++
++fn mode_toggle(id: &str, label: &str, controller_id: &str, action: &str, on: bool) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    ui::toggle(on).text(ui::Label(UiText::clipped(label)))
++        .try_id(id).map_err(|_| controls_error("pdf.view.toggle-id"))?
++        .try_on(ui::Trigger::Change, inspector_action(controller_id, action)?).map_err(|_| controls_error("pdf.view.toggle-binding"))?
++        .try_build().map_err(|_| controls_error("pdf.view.toggle"))
++}
++
++/// 🧰️ The pen, crop, stamp and help rows of `view`; `stamped` counts the pages that carry a stamp.
++pub fn tool_rows(controller_id: &str, view: &ViewState, stamped: usize, locale: Locale) -> UiAssemblyResult<Vec<semio_ui_contract::BuiltNode>> {
++    let label = |en: &'static str, de: &'static str| pick_label(locale, en, de);
++    let settings = ToolSettings::decode(&view.tools);
++    let (drawing, cropping) = (view.placement == "ink", view.placement == "crop");
++    let mut tools = vec![
++        mode_toggle("pdf-view-draw", label("Draw freehand", "Freihand zeichnen"), controller_id, "draw-ink", drawing)?,
++        mode_toggle("pdf-view-crop", label("Crop pages", "Seiten zuschneiden"), controller_id, "crop-tool", cropping)?,
++        mode_toggle("pdf-view-shortcuts", label("Keyboard shortcuts", "Tastenkürzel"), controller_id, "toggle-shortcuts", settings.help)?,
++    ];
++    if drawing {
++        for (color, _) in INK_COLORS {
++            let name = match color {
++                "black" => label("Black pen", "Schwarzer Stift"),
++                "red" => label("Red pen", "Roter Stift"),
++                "blue" => label("Blue pen", "Blauer Stift"),
++                "green" => label("Green pen", "Grüner Stift"),
++                _ => label("Yellow pen", "Gelber Stift"),
++            };
++            let chosen = if settings.ink_color == color { format!("{name} ✓") } else { name.to_string() };
++            tools.push(option_button(&format!("pdf-view-pen-{color}"), &chosen, controller_id, "set-tool-option", "ink-color", color, false)?);
++        }
++        tools.push(option_input("pdf-view-pen-width", label("Pen width (points)", "Stiftbreite (Punkt)"), &settings.ink_width.to_string(), controller_id, "ink-width")?);
++        tools.push(line("pdf-view-pen-hint", label("Draw on a page with pointer, pen or finger. Escape ends drawing.", "Mit Zeiger, Stift oder Finger auf einer Seite zeichnen. Escape beendet das Zeichnen."), true)?);
++    }
++    if cropping {
++        tools.push(option_input("pdf-view-crop-pages", label("Pages to crop (empty: this page)", "Zuzuschneidende Seiten (leer: diese Seite)"), &settings.crop_pages, controller_id, "crop-pages")?);
++        tools.push(button("pdf-view-crop-apply", label("Apply crop", "Zuschnitt anwenden"), controller_id, "apply-crop", settings.crop.is_none())?);
++        tools.push(button("pdf-view-crop-reset", label("Reset crop", "Zuschnitt zurücksetzen"), controller_id, "reset-crop", false)?);
++        tools.push(line("pdf-view-crop-hint", label("Drag on a page. Enter starts or applies, arrows move the bottom right corner, Shift and arrows the top left corner, Escape cancels.", "Auf einer Seite ziehen. Eingabe beginnt oder wendet an, Pfeile verschieben die Ecke unten rechts, Umschalt und Pfeile die Ecke oben links, Escape bricht ab."), true)?);
++    }
++    let blank = settings.stamp_text.trim().is_empty();
++    let stamps = vec![
++        option_input("pdf-view-stamp-text", label("Text ({page}, {pages}, {bates})", "Text ({page}, {pages}, {bates})"), &settings.stamp_text, controller_id, "stamp-text")?,
++        option_input("pdf-view-stamp-pages", label("Pages (empty: all)", "Seiten (leer: alle)"), &settings.stamp_pages, controller_id, "stamp-pages")?,
++        option_input("pdf-view-stamp-start", label("First number", "Erste Nummer"), &settings.stamp_start.to_string(), controller_id, "stamp-start")?,
++        option_button("pdf-view-stamp-header", label("Add header", "Kopfzeile hinzufügen"), controller_id, "apply-stamp", "", "header", blank)?,
++        option_button("pdf-view-stamp-footer", label("Add footer", "Fußzeile hinzufügen"), controller_id, "apply-stamp", "", "footer", blank)?,
++        option_button("pdf-view-stamp-numbers", label("Add page numbers", "Seitenzahlen hinzufügen"), controller_id, "apply-stamp", "", "page-number", false)?,
++        option_button("pdf-view-stamp-watermark", label("Add watermark", "Wasserzeichen hinzufügen"), controller_id, "apply-stamp", "", "watermark", blank)?,
++        button("pdf-view-stamp-remove", label("Remove headers, footers and watermarks", "Kopf-, Fußzeilen und Wasserzeichen entfernen"), controller_id, "remove-page-stamps", stamped == 0)?,
++        line("pdf-view-stamp-count", &format!("{} {stamped}", label("Stamped pages:", "Gestempelte Seiten:")), true)?,
++    ];
++    let mut rows = vec![group("pdf-view-tools", label("Tools", "Werkzeuge"), tools)?, group("pdf-view-stamps", label("Headers, footers, watermark", "Kopf-, Fußzeilen, Wasserzeichen"), stamps)?];
++    if settings.help {
++        let mut keys = Vec::new();
++        for (index, (chord, action)) in VIEW_KEYBINDINGS.iter().enumerate() {
++            let Some(position) = VIEW_ACTION_IDS.iter().position(|id| id == action) else { continue };
++            let (en, de) = VIEW_ACTION_LABELS[position];
++            keys.push(line(&format!("pdf-view-shortcut-{index}"), &format!("{chord}: {}", label(en, de)), false)?);
++        }
++        rows.push(group("pdf-view-shortcut-list", label("Keyboard shortcuts", "Tastenkürzel"), keys)?);
++    }
++    Ok(rows)
++}
++//#endregion 🧰️ToolRows
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs	2026-12-23 21:34:17
+@@ -70,6 +70,17 @@
+     "apply-redactions",
+     "remove-hidden-information",
+     "set-text",
++    "crop-pages",
++    "stamp-pages",
++    "remove-stamps",
++    "set-tool-option",
++    "draw-ink",
++    "crop-tool",
++    "apply-crop",
++    "reset-crop",
++    "apply-stamp",
++    "remove-page-stamps",
++    "toggle-shortcuts",
+     "move",
+     "resize",
+     "delete",
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs	2026-12-23 21:34:17
+@@ -78,6 +78,7 @@
+ const OPTIONAL_NUMBERS: &[(&str, &[&str])] = &[
+     ("create-annotation", &["x", "y", "width", "height", "red", "green", "blue"]),
+     ("set-annotation-style", &["x", "red", "green", "blue"]),
++    ("stamp-pages", &["x", "y"]),
+     ("set-annotation-border", &["x", "y", "width"]),
+     ("set-annotation-markup", &["x"]),
+     ("set-annotation-kind", &["x", "y", "width", "height", "red", "green", "blue"]),
+@@ -157,6 +158,9 @@
+         action("resize", "Resize", "Größe ändern", vec![page(), object(), x(), y(), width(), height()]),
+         action("delete", "Delete", "Löschen", vec![page(), object()]),
+         action("transform-objects", "Transform Objects", "Objekte transformieren", vec![text()]).with_in_palette(false),
++        action("crop-pages", "Crop Pages By Margins", "Seiten um Ränder zuschneiden", vec![page(), ActionArgDef::text("text", LocalizedLabel::native("Margins left top right bottom, or reset", "Ränder links oben rechts unten, oder reset")).min_length(1).required(), ActionArgDef::text("extra", LocalizedLabel::native("Pages", "Seiten")).min_length(0)]),
++        action("stamp-pages", "Stamp Pages", "Seiten stempeln", vec![ActionArgDef::text("object", LocalizedLabel::native("Slot (header-left, header-center, header-right, footer-left, footer-center, footer-right, watermark)", "Position (header-left, header-center, header-right, footer-left, footer-center, footer-right, watermark)")).min_length(1).required(), ActionArgDef::text("text", LocalizedLabel::native("Text with {page}, {pages}, {bates}", "Text mit {page}, {pages}, {bates}")).min_length(1).required(), ActionArgDef::text("extra", LocalizedLabel::native("Pages", "Seiten")).min_length(0), ActionArgDef::number("x", LocalizedLabel::native("First number", "Erste Nummer")), ActionArgDef::number("y", LocalizedLabel::native("Font size", "Schriftgröße"))]),
++        action("remove-stamps", "Remove Stamps", "Stempel entfernen", vec![ActionArgDef::text("object", LocalizedLabel::native("header, footer, watermark, or all when empty", "header, footer, watermark, leer für alle")).min_length(0)]),
+         action("arrange-objects", "Arrange Objects", "Objekte anordnen", vec![page(), object(), text()]),
+         action("save-image", "Save Image", "Bild speichern", vec![page(), object()]),
+         action("set-text-style", "Set Text Style", "Textstil setzen", vec![page(), object(), text(), x()]),
+@@ -543,7 +547,7 @@
+ pub fn render_view_retaining(min_bytes: usize, snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale, requests: &semio_plugin::WindowResourceRequests<'_>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     let labels = pdf_editor_labels(locale);
+     let shown = shown_pages(snapshot, view);
+-    let still = ViewState { gesture: String::new(), editing: String::new(), ..view.clone() };
++    let still = ViewState { gesture: String::new(), editing: String::new(), tools: String::new(), ..view.clone() };
+     let painted = PAGED_CANVAS.with(|slot| slot.borrow().as_ref().filter(|memo| memo.painted.shown == shown && memo.painted.locale == locale && memo.painted.selected == selected && memo.view.layers == view.layers && memo.painted.snapshot == *snapshot)
+         .map(|memo| (memo.painted.clone(), (memo.pages.window_id() == requests.window_id && memo.viewport == viewport && memo.view == still && memo.overlay == overlay).then(|| memo.pages.clone()))));
+     let (painted, pages) = match painted {
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs	2026-12-23 21:34:17
+@@ -101,7 +101,7 @@
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ //#endregion 🔖️OpCodec
+ //#endregion 🔖️Command
+ 
+@@ -297,6 +297,40 @@
+         }
+     }
+ 
++    fn context_menu_with_request_context(
++        request: &semio_plugin::ContextMenuRequest,
++        doc: &ArtifactView<'_, Self::Snapshot>,
++        _cfg: &ConfigView<'_, Self::Config>,
++        view_state: &semio_plugin::ViewModel,
++        interaction: &semio_plugin::app::InteractionView<'_>,
++        registry: &semio_plugin::AppActionRegistry,
++    ) -> Vec<semio_plugin::ContextMenuItemSpec> {
++        if request.menu.id != "canvas2d" {
++            return Vec::new();
++        }
++        let held = &interaction.selection(crate::editor::page::OBJECT_DOMAIN).ids;
++        let pressed = request.menu.args.as_ref().and_then(semio_framework_value::DslValue::as_object).and_then(|entries| {
++            let at = |key: &str| entries.iter().find(|(name, _)| name == key).and_then(|(_, value)| value.as_f64());
++            Some([at("worldX")?, at("worldY")?])
++        });
++        let under = pressed.map(|at| crate::editor::page::object_under(doc.snapshot, at));
++        let selected: Vec<&String> = match &under {
++            Some(Some(hit)) if !held.contains(hit) => vec![hit],
++            Some(None) => Vec::new(),
++            _ => held.iter().filter(|id| !id.ends_with(":paper")).collect(),
++        };
++        let mut menu = semio_plugin::Menu::of(registry, view_state);
++        if let [only] = selected.as_slice() {
++            if crate::editor::page::find_object(doc.snapshot, only).is_some_and(|object| object.kind == crate::editor::page::ObjectKind::Text) {
++                menu = menu.action("edit-text").separator();
++            }
++        }
++        if !selected.is_empty() {
++            menu = menu.action("duplicate-selection").action("bring-to-front").action("send-to-back").action("delete-selection").separator();
++        }
++        menu.action("draw-ink").action("crop-tool").separator().action("previous-page").action("next-page").action("fit-page").action("fit-width").separator().action("toggle-shortcuts").build()
++    }
++
+     fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_plugin::kernel::UiDirtyScope> {
+         crate::editor::page::object_hover_scope(verb, domains)
+     }
+@@ -374,7 +408,7 @@
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: Pdf17Editor,
+-    tools: ["set-page", "transform-objects", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+@@ -384,7 +418,7 @@
+         }
+     },
+     host_tools: ["insert-image", "replace-image", "apply-redactions", "remove-hidden-information"],
+-    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
++    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
+     work: image_import::native_work,
+     contract: semio_plugin::ToolExecutionContract::bounded_first_step(Self::NATIVE_MAXIMUM_RAW_BYTES, 4_096, NATIVE_STEP_UNITS, Self::NATIVE_MAXIMUM_RAW_BYTES, 7_500),
+ }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs	2026-12-23 21:34:17
+@@ -81,7 +81,7 @@
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ 
+ semio_s_artifact_stdio_pdf_view_lane::view_native!($command);
+ 
+@@ -298,7 +298,7 @@
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: $editor,
+-    tools: ["set-page", "transform-objects", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+@@ -313,7 +313,7 @@
+         }
+     },
+     host_tools: ["apply-redactions", "remove-hidden-information"],
+-    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
++    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
+     work: semio_s_artifact_stdio_pdf_view_lane::bounded_view_work,
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs	2026-12-23 21:34:17
+@@ -234,7 +234,7 @@
+         page::BODY_KEY => return crate::work::render_page_body_peers(body_key, snapshot, revision, controller, None, transient, view_model, locale, page::render_view_hosted, &|_| Vec::new()),
+         page::VIEW_CONTROLS_BODY_KEY => {
+             let search = (!view.query.is_empty()).then(|| with_document_index(snapshot, revision().ok().map(|revision| revision.0), &view.layers, |index| index.results(snapshot, &view.query, view.match_case).0));
+-            page::render_view_controls_of(false, controller, &view, snapshot.pages.len(), page::resolve_zoom(snapshot, &view, NOMINAL_VIEWPORT), search, &[], locale)
++            page::render_view_controls_of(false, controller, &view, snapshot.pages.len(), page::resolve_zoom(snapshot, &view, NOMINAL_VIEWPORT), search, &[], 0, locale)
+         }
+         page::THUMBNAILS_BODY_KEY => page::render_thumbnail_strip_reader(snapshot, &windows, controller, locale, &mut page::page_pictures(snapshot, &view.layers)),
+         page::TEXT_LAYER_BODY_KEY => page::render_text_layer(snapshot, controller, view.page, None, &view.layers, locale),
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🦀️.rs	2026-12-23 21:34:17
+@@ -22,6 +22,7 @@
+     pub end_shown: u32,
+     pub layers: String,
+     pub anchor: String,
++    pub tools: String,
+ }
+ 
+ impl pack::snapshot::ArtifactDsl for PdfViewTransient {
+@@ -96,15 +97,16 @@
+     pub end_shown: Option<u32>,
+     pub layers: Option<String>,
+     pub anchor: Option<String>,
++    pub tools: Option<String>,
+ }
+ 
+-protocol::retained_row_patch!(pub retained_fields for PdfViewTransientDiff => PdfViewTransient { zoom_mode: String, zoom_permille: u32, page: u32, revision: u32, query: String, match_case: bool, active: Option<u32>, placement: String, gesture: String, editing: String, replacement: String, first_shown: u32, end_shown: u32, layers: String, anchor: String });
+-protocol::retained_empty_option_patch!(PdfViewTransientDiff { zoom_mode, zoom_permille, page, revision, query, match_case, active, placement, gesture, editing, replacement, first_shown, end_shown, layers, anchor });
++protocol::retained_row_patch!(pub retained_fields for PdfViewTransientDiff => PdfViewTransient { zoom_mode: String, zoom_permille: u32, page: u32, revision: u32, query: String, match_case: bool, active: Option<u32>, placement: String, gesture: String, editing: String, replacement: String, first_shown: u32, end_shown: u32, layers: String, anchor: String, tools: String });
++protocol::retained_empty_option_patch!(PdfViewTransientDiff { zoom_mode, zoom_permille, page, revision, query, match_case, active, placement, gesture, editing, replacement, first_shown, end_shown, layers, anchor, tools });
+ protocol::retained_patch_diff!(PdfViewTransientDiff => PdfViewTransient);
+ 
+ impl protocol::DiffAlgebra<PdfViewTransient> for PdfViewTransientDiff {
+     fn is_empty(&self) -> bool {
+-        self.zoom_mode.is_none() && self.zoom_permille.is_none() && self.page.is_none() && self.revision.is_none() && self.query.is_none() && self.match_case.is_none() && self.active.is_none() && self.placement.is_none() && self.gesture.is_none() && self.editing.is_none() && self.replacement.is_none() && self.first_shown.is_none() && self.end_shown.is_none() && self.layers.is_none() && self.anchor.is_none()
++        self.zoom_mode.is_none() && self.zoom_permille.is_none() && self.page.is_none() && self.revision.is_none() && self.query.is_none() && self.match_case.is_none() && self.active.is_none() && self.placement.is_none() && self.gesture.is_none() && self.editing.is_none() && self.replacement.is_none() && self.first_shown.is_none() && self.end_shown.is_none() && self.layers.is_none() && self.anchor.is_none() && self.tools.is_none()
+     }
+ }
+ 
+@@ -126,6 +128,7 @@
+             end_shown: self.end_shown.map(|_| base.end_shown),
+             layers: self.layers.as_ref().map(|_| base.layers.clone()),
+             anchor: self.anchor.as_ref().map(|_| base.anchor.clone()),
++            tools: self.tools.as_ref().map(|_| base.tools.clone()),
+         }
+     }
+ }
+@@ -149,6 +152,7 @@
+         self.end_shown = later.end_shown.or(self.end_shown);
+         self.layers = later.layers.or(self.layers.take());
+         self.anchor = later.anchor.or(self.anchor.take());
++        self.tools = later.tools.or(self.tools.take());
+     }
+ 
+     fn apply(&self, unpublished: &mut PdfViewTransient, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
+@@ -168,6 +172,7 @@
+         if let Some(value) = self.end_shown { next.end_shown = value; }
+         if let Some(value) = &self.layers { next.layers.clone_from(value); }
+         if let Some(value) = &self.anchor { next.anchor.clone_from(value); }
++        if let Some(value) = &self.tools { next.tools.clone_from(value); }
+         *unpublished = next;
+         Ok(())
+     }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🔣️.json	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🔣️.json	2026-12-23 21:34:17
+@@ -4,7 +4,7 @@
+   "title": "PdfViewTransient",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["zoomMode", "zoomPermille", "page", "revision", "query", "matchCase", "active", "placement", "gesture", "editing", "replacement", "firstShown", "endShown", "layers", "anchor"],
++  "required": ["zoomMode", "zoomPermille", "page", "revision", "query", "matchCase", "active", "placement", "gesture", "editing", "replacement", "firstShown", "endShown", "layers", "anchor", "tools"],
+   "properties": {
+     "zoomMode": { "type": "string", "x-semio-state": "transient" },
+     "zoomPermille": { "type": "integer", "minimum": 0, "x-semio-state": "transient" },
+@@ -20,6 +20,7 @@
+     "firstShown": { "type": "integer", "minimum": 0, "x-semio-state": "transient" },
+     "endShown": { "type": "integer", "minimum": 0, "x-semio-state": "transient" },
+     "layers": { "type": "string", "x-semio-state": "transient" },
+-    "anchor": { "type": "string", "x-semio-state": "transient" }
++    "anchor": { "type": "string", "x-semio-state": "transient" },
++    "tools": { "type": "string", "x-semio-state": "transient" }
+   }
+ }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🦀️.rs	2026-12-23 21:34:17
+@@ -23,6 +23,7 @@
+     pub end_shown: u32,
+     pub layers: String,
+     pub anchor: String,
++    pub tools: String,
+ }
+ 
+ impl<Op> protocol::MutationKind<PdfViewTransient, Op> for SetView
+@@ -60,6 +61,7 @@
+             end_shown: (base.end_shown != self.end_shown).then_some(self.end_shown),
+             layers: (base.layers != self.layers).then(|| self.layers.clone()),
+             anchor: (base.anchor != self.anchor).then(|| self.anchor.clone()),
++            tools: (base.tools != self.tools).then(|| self.tools.clone()),
+         };
+         if protocol::DiffAlgebra::<PdfViewTransient>::is_empty(&diff) {
+             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The view already holds that state.");
+@@ -67,8 +69,8 @@
+         protocol::MutationOutcome::new(diff)
+     }
+     fn inverse(&self, base: &PdfViewTransient) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+-        Ok(vec![Self { zoom_mode: base.zoom_mode.clone(), zoom_permille: base.zoom_permille, page: base.page, revision: base.revision, query: base.query.clone(), match_case: base.match_case, active: base.active, placement: base.placement.clone(), gesture: base.gesture.clone(), editing: base.editing.clone(), replacement: base.replacement.clone(), first_shown: base.first_shown, end_shown: base.end_shown, layers: base.layers.clone(), anchor: base.anchor.clone() }.into()])
++        Ok(vec![Self { zoom_mode: base.zoom_mode.clone(), zoom_permille: base.zoom_permille, page: base.page, revision: base.revision, query: base.query.clone(), match_case: base.match_case, active: base.active, placement: base.placement.clone(), gesture: base.gesture.clone(), editing: base.editing.clone(), replacement: base.replacement.clone(), first_shown: base.first_shown, end_shown: base.end_shown, layers: base.layers.clone(), anchor: base.anchor.clone(), tools: base.tools.clone() }.into()])
+     }
+ }
+ 
+-protocol::retained_set_record!(SetView => PdfViewTransient, PdfViewTransientDiff, PdfViewTransientMutation { authored: SetView = |leaf| leaf, source_work: 1, patch: |value: SetView| (PdfViewTransientDiff { zoom_mode: Some(value.zoom_mode), zoom_permille: Some(value.zoom_permille), page: Some(value.page), revision: Some(value.revision), query: Some(value.query), match_case: Some(value.match_case), active: Some(value.active), placement: Some(value.placement), gesture: Some(value.gesture), editing: Some(value.editing), replacement: Some(value.replacement), first_shown: Some(value.first_shown), end_shown: Some(value.end_shown), layers: Some(value.layers), anchor: Some(value.anchor) }, 15), patch_work: || Ok(15), inverse: |root: PdfViewTransient| (SetView { zoom_mode: root.zoom_mode, zoom_permille: root.zoom_permille, page: root.page, revision: root.revision, query: root.query, match_case: root.match_case, active: root.active, placement: root.placement, gesture: root.gesture, editing: root.editing, replacement: root.replacement, first_shown: root.first_shown, end_shown: root.end_shown, layers: root.layers, anchor: root.anchor }.into(), 16), inverse_work: || Ok(16) });
++protocol::retained_set_record!(SetView => PdfViewTransient, PdfViewTransientDiff, PdfViewTransientMutation { authored: SetView = |leaf| leaf, source_work: 1, patch: |value: SetView| (PdfViewTransientDiff { zoom_mode: Some(value.zoom_mode), zoom_permille: Some(value.zoom_permille), page: Some(value.page), revision: Some(value.revision), query: Some(value.query), match_case: Some(value.match_case), active: Some(value.active), placement: Some(value.placement), gesture: Some(value.gesture), editing: Some(value.editing), replacement: Some(value.replacement), first_shown: Some(value.first_shown), end_shown: Some(value.end_shown), layers: Some(value.layers), anchor: Some(value.anchor), tools: Some(value.tools) }, 16), patch_work: || Ok(16), inverse: |root: PdfViewTransient| (SetView { zoom_mode: root.zoom_mode, zoom_permille: root.zoom_permille, page: root.page, revision: root.revision, query: root.query, match_case: root.match_case, active: root.active, placement: root.placement, gesture: root.gesture, editing: root.editing, replacement: root.replacement, first_shown: root.first_shown, end_shown: root.end_shown, layers: root.layers, anchor: root.anchor, tools: root.tools }.into(), 17), inverse_work: || Ok(17) });
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🧬️schema/🔣️.json	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🧬️schema/🔣️.json	2026-12-23 21:34:17
+@@ -4,7 +4,7 @@
+   "title": "SetView",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["zoomMode", "zoomPermille", "page", "revision", "query", "matchCase", "active", "placement", "gesture", "editing", "replacement", "firstShown", "endShown", "layers", "anchor"],
++  "required": ["zoomMode", "zoomPermille", "page", "revision", "query", "matchCase", "active", "placement", "gesture", "editing", "replacement", "firstShown", "endShown", "layers", "anchor", "tools"],
+   "properties": {
+     "zoomMode": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Zoom mode", "de": "Zoommodus" }, "description": { "en": "Fit mode of the page view; empty means actual size.", "de": "Anpassungsmodus der Seitenansicht; leer bedeutet Originalgröße." }, "group": "view", "order": 10 } },
+     "zoomPermille": { "type": "integer", "minimum": 0, "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Zoom", "de": "Zoom" }, "description": { "en": "Zoom factor in per mille, used by the factor mode.", "de": "Zoomfaktor in Promille, genutzt vom Faktormodus." }, "step": 1, "precision": 0, "group": "view", "order": 20 } },
+@@ -20,6 +20,7 @@
+     "firstShown": { "type": "integer", "minimum": 0, "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "First painted page", "de": "Erste gezeichnete Seite" }, "description": { "en": "First page of the painted page window.", "de": "Erste Seite des gezeichneten Seitenfensters." }, "step": 1, "precision": 0, "group": "view", "order": 90 } },
+     "endShown": { "type": "integer", "minimum": 0, "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "End of painted pages", "de": "Ende der gezeichneten Seiten" }, "description": { "en": "Page after the painted page window; zero paints around the current page.", "de": "Seite nach dem gezeichneten Seitenfenster; null zeichnet um die aktuelle Seite." }, "step": 1, "precision": 0, "group": "view", "order": 100 } },
+     "layers": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Layers", "de": "Ebenen" }, "description": { "en": "Layer groups this view flips from their default visibility.", "de": "Ebenen, deren Standardsichtbarkeit diese Ansicht umkehrt." }, "group": "view", "order": 110 } },
+-    "anchor": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Position on the page", "de": "Position auf der Seite" }, "description": { "en": "Region a followed destination frames on the page; empty for none.", "de": "Bereich, den ein angesprungenes Ziel auf der Seite zeigt; leer für keinen." }, "group": "view", "order": 120 } }
++    "anchor": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Position on the page", "de": "Position auf der Seite" }, "description": { "en": "Region a followed destination frames on the page; empty for none.", "de": "Bereich, den ein angesprungenes Ziel auf der Seite zeigt; leer für keinen." }, "group": "view", "order": 120 } },
++    "tools": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Tool settings", "de": "Werkzeugeinstellungen" }, "description": { "en": "Pen, crop, stamp and shortcut settings as JSON; empty for the defaults.", "de": "Einstellungen für Stift, Zuschnitt, Stempel und Tastenkürzel als JSON; leer für die Vorgaben." }, "group": "view", "order": 130 } }
+   }
+ }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs	2026-12-23 21:34:17
+@@ -88,7 +88,7 @@
+         "factor" => ZoomMode::Factor(f64::from(transient.zoom_permille) / 1000.0),
+         _ => ZoomMode::ActualSize,
+     };
+-    ViewState { placement: transient.placement.clone(), layers: transient.layers.clone(), anchor: page::PageAnchor::decode(&transient.anchor), gesture: transient.gesture.clone(), editing: transient.editing.clone(), fixed: false, mode, page: transient.page as usize, shown: (transient.first_shown < transient.end_shown).then_some((transient.first_shown as usize, transient.end_shown as usize)), revision: transient.revision, query: transient.query.clone(), match_case: transient.match_case, active: transient.active.map(|at| at as usize), replacement: transient.replacement.clone() }
++    ViewState { placement: transient.placement.clone(), layers: transient.layers.clone(), anchor: page::PageAnchor::decode(&transient.anchor), tools: transient.tools.clone(), gesture: transient.gesture.clone(), editing: transient.editing.clone(), fixed: false, mode, page: transient.page as usize, shown: (transient.first_shown < transient.end_shown).then_some((transient.first_shown as usize, transient.end_shown as usize)), revision: transient.revision, query: transient.query.clone(), match_case: transient.match_case, active: transient.active.map(|at| at as usize), replacement: transient.replacement.clone() }
+ }
+ 
+ /// 🔭️ The mutation that makes the transient hold `view`.
+@@ -100,7 +100,7 @@
+         ZoomMode::Factor(factor) => ("factor", (factor * 1000.0).round() as u32),
+     };
+     let (first_shown, end_shown) = view.shown.map_or((0, 0), |(first, end)| (first as u32, end as u32));
+-    SetView { first_shown, end_shown, layers: view.layers.clone(), anchor: view.anchor.map(page::PageAnchor::encode).unwrap_or_default(), placement: view.placement.clone(), gesture: view.gesture.clone(), editing: view.editing.clone(), zoom_mode: zoom_mode.into(), zoom_permille, page: view.page as u32, revision: view.revision, query: view.query.clone(), match_case: view.match_case, active: view.active.map(|at| at as u32), replacement: view.replacement.clone() }
++    SetView { first_shown, end_shown, layers: view.layers.clone(), anchor: view.anchor.map(page::PageAnchor::encode).unwrap_or_default(), placement: view.placement.clone(), gesture: view.gesture.clone(), editing: view.editing.clone(), zoom_mode: zoom_mode.into(), zoom_permille, page: view.page as u32, revision: view.revision, query: view.query.clone(), match_case: view.match_case, active: view.active.map(|at| at as u32), replacement: view.replacement.clone(), tools: view.tools.clone() }
+ }
+ 
+ /// 🔬️ How an editor's own snapshot becomes the page model the view reduces over: borrowed for the 1.7 model, lifted for a dialect that stores less.
+@@ -166,6 +166,13 @@
+             }
+             let forwarded = |effects| -> Result<ArtifactCommandWorkStep<EditorApp<E>>, Fault> { Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: semio_plugin::kernel::UiDirtyScope::None, effects, ..Default::default() })) };
+             let selected = input.interaction.selection.get(page::OBJECT_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
++            if let Some((next, effects)) = tool_intent(&page_model, &current, &intent) {
++                let emit = Emit { effects, ..Default::default() };
++                return Ok(match next {
++                    Some(next) => ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { transient: vec![PdfViewTransientMutation::SetView(set_view(&next))], ..Default::default() } },
++                    None => ArtifactCommandWorkStep::Complete(emit),
++                });
++            }
+             if let ViewIntent::Nudge(across, down) = intent {
+                 let changes = if self.arranges { page::nudge(&page_model, selected, [f64::from(across), f64::from(down)], &current.layers) } else { Vec::new() };
+                 return forwarded((!changes.is_empty()).then(|| window_action(PAGE_EDIT_REQUEST, page::WINDOW_KIND_ID, "transform-objects", page::change_args(&changes))).into_iter().collect());
+@@ -259,6 +266,52 @@
+     }
+ }
+ 
++/// 🧰️ What an intent of the armed crop tool or of the page stamps asks for: the next view, if it changes, and the page edits to run. `None` for every other intent.
++pub fn tool_intent(snapshot: &PdfSnapshot, view: &ViewState, intent: &ViewIntent) -> Option<(Option<ViewState>, Vec<semio_plugin::Effect>)> {
++    let settings = page::ToolSettings::decode(&view.tools);
++    let edit = |action: &str, args: serde_json::Value| window_action(PAGE_EDIT_REQUEST, page::WINDOW_KIND_ID, action, semio_framework_value::DslValue::from(args));
++    let current = view.page.min(snapshot.pages.len().saturating_sub(1));
++    let cropping = view.placement == page::CROP_MODE;
++    let pending = |crop: page::PendingCrop| {
++        let mut settings = settings.clone();
++        settings.crop = Some(crop);
++        let mut next = view.clone();
++        next.tools = settings.encode();
++        (Some(next), Vec::new())
++    };
++    let cropped = |page_index: usize, margins: String| {
++        let mut next = view.clone();
++        next.placement.clear();
++        next.gesture.clear();
++        next.tools = page::without_pending_crop(&view.tools);
++        (Some(next), vec![edit("crop-pages", serde_json::json!({ "page": page::page_number(page_index), "text": margins, "extra": settings.crop_pages }))])
++    };
++    let apply = || settings.crop.and_then(|crop| page::crop_margins(snapshot, crop.page, crop.rect).map(|[left, top, right, bottom]| cropped(crop.page, format!("{left} {top} {right} {bottom}")))).unwrap_or_default();
++    Some(match intent {
++        ViewIntent::ApplyCrop => apply(),
++        ViewIntent::ResetCrop => cropped(settings.crop.map_or(current, |crop| crop.page), "reset".into()),
++        ViewIntent::EditText if cropping => match settings.crop {
++            Some(_) => apply(),
++            None => page::default_crop(snapshot, current).map(pending).unwrap_or_default(),
++        },
++        ViewIntent::Nudge(across, down) if cropping => settings.crop.or_else(|| page::default_crop(snapshot, current)).map(|crop| pending(page::nudge_crop(snapshot, crop, *across, *down))).unwrap_or_default(),
++        ViewIntent::ApplyStamp(stamp) => {
++            let text = settings.stamp_text.trim();
++            let (slot, text) = match stamp.as_str() {
++                "header" => ("header-center", text),
++                "footer" => ("footer-center", text),
++                "page-number" => ("footer-right", if text.is_empty() { "{page} / {pages}" } else { text }),
++                "watermark" => ("watermark", text),
++                _ => return Some(Default::default()),
++            };
++            let effects = if text.is_empty() { Vec::new() } else { vec![edit("stamp-pages", serde_json::json!({ "object": slot, "text": text, "extra": settings.stamp_pages, "x": settings.stamp_start }))] };
++            (None, effects)
++        }
++        ViewIntent::RemoveStamps => (None, vec![edit("remove-stamps", serde_json::json!({ "object": "" }))]),
++        _ => return None,
++    })
++}
++
+ /// 🧭️ The view and host effects following `target` leads to: a page is shown at its position, an address is opened by the host.
+ pub fn followed(snapshot: &PdfSnapshot, view: &ViewState, target: page::FollowTarget) -> (Option<ViewState>, Vec<semio_plugin::Effect>) {
+     match target {
+@@ -496,7 +549,7 @@
+ pub fn render_view_body(snapshot: &PdfSnapshot, revision: &dyn Fn() -> UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, transient: Option<&PdfViewTransient>, replaces: bool, placements: &[&str], locale: Locale) -> UiAssemblyResult<ComponentTree> {
+     let view = transient.map(view_state).unwrap_or_default();
+     let search = (!view.query.is_empty()).then(|| with_document_index(snapshot, revision().ok().map(|revision| revision.0), &view.layers, |index| index.results(snapshot, &view.query, view.match_case).0));
+-    page::render_view_controls_of(replaces, controller, &view, snapshot.pages.len(), page::resolve_zoom(snapshot, &view, NOMINAL_VIEWPORT), search, placements, locale).map(built_to_component_tree)
++    page::render_view_controls_of(replaces, controller, &view, snapshot.pages.len(), page::resolve_zoom(snapshot, &view, NOMINAL_VIEWPORT), search, placements, page::stamped_pages(snapshot), locale).map(built_to_component_tree)
+ }
+ 
+ /// 🫧️ Declares the two stores a transient lane needs inside an `ArtifactEditor` impl.
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs	2026-12-23 21:34:17
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔮️oracles/🦀️.rs	2026-12-23 21:34:17
+@@ -1054,6 +1054,31 @@
+     pub annotations: Vec<usize>,
+ }
+ 
++/// ✂️ The `/CropBox` of every page, `None` where a page sets none, read through lopdf.
++pub fn reference_crop_boxes(input: &[u8]) -> Result<Vec<Option<[f64; 4]>>, String> {
++    let document = lopdf::Document::load_mem(input).map_err(|error| error.to_string())?;
++    document.get_pages().into_values().map(|id| {
++        let Ok(value) = document.get_dictionary(id).map_err(|error| error.to_string())?.get(b"CropBox") else { return Ok(None) };
++        let numbers: Vec<f64> = reference_resolve(&document, value).as_array().map_err(|error| error.to_string())?.iter().filter_map(|item| item.as_float().ok().map(f64::from)).collect();
++        <[f64; 4]>::try_from(numbers).map(Some).map_err(|_| "a crop box without four numbers".to_string())
++    }).collect()
++}
++
++/// ✒️ The `/InkList` strokes of every ink annotation, page by page, read through lopdf.
++pub fn reference_ink_lists(input: &[u8]) -> Result<Vec<Vec<Vec<f64>>>, String> {
++    let document = lopdf::Document::load_mem(input).map_err(|error| error.to_string())?;
++    reference_annotation_dictionaries(&document).into_iter().map(|page| {
++        let mut strokes = Vec::new();
++        for annotation in page {
++            let Ok(list) = annotation.get(b"InkList") else { continue };
++            for stroke in reference_resolve(&document, list).as_array().map_err(|error| error.to_string())? {
++                strokes.push(reference_resolve(&document, stroke).as_array().map_err(|error| error.to_string())?.iter().filter_map(|item| item.as_float().ok().map(f64::from)).collect());
++            }
++        }
++        Ok(strokes)
++    }).collect()
++}
++
+ /// 🔄️ The `/Rotate` of every page, read through lopdf.
+ pub fn reference_page_rotations(input: &[u8]) -> Result<Vec<i64>, String> {
+     let document = lopdf::Document::load_mem(input).map_err(|error| error.to_string())?;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	2026-12-23 21:34:17
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	2026-12-23 21:34:17
+@@ -589,6 +589,11 @@
+     return dragged;
+   }
+ 
++  /** 🎯️ The world position of the last pointer sample, for a context menu that asks about what lies under the pointer. */
++  pressedWorld(): { readonly worldX: number; readonly worldY: number } | null {
++    return this.lastSample ? { worldX: this.lastSample[3], worldY: this.lastSample[4] } : null;
++  }
++
+   private beginPan(x: number, y: number, button: number): void {
+     this.panning = true;
+     this.panButton = button;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟠️context-menu/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟠️context-menu/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟠️context-menu/🟦️.tsx	2026-12-23 21:34:17
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟠️context-menu/🟦️.tsx	2026-12-23 21:34:17
+@@ -4,7 +4,7 @@
+ import type { useSceneState } from "../🔶️scene/🟦️.tsx";
+ 
+ /** 🟡 Builds onContextMenu of Canvas2dHost. */
+-export function useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize }: { readonly sessionRef: { readonly current: { consumeRightDragged(): boolean } | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "windowInstanceId" | "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "setViewportSize">) {
++export function useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize }: { readonly sessionRef: { readonly current: { consumeRightDragged(): boolean; pressedWorld(): { readonly worldX: number; readonly worldY: number } | null } | null }; readonly requestContextMenu: ((request: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDD28\uFE0Fmodules/\uD83D\uDEC2\uFE0Fmanifest/\uD83D\uDCCB\uFE0Fcontext-menu/\uD83D\uDFE6\uFE0F").UiContextMenuRequest) => Promise<readonly import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").ContextMenuItemSpec[]>) | undefined; readonly node: import("../../../../../../../../../\uD83E\uDDF0\uFE0Fframework/\uD83D\uDCE6\uFE0Fpackages/\uD83D\uDFE6\uFE0Ftypescript/\uD83D\uDFE6\uFE0F").UiComponentSceneNode } & Pick<ReturnType<typeof useSceneState>, "windowInstanceId" | "mapContextMenu" | "shellContextMenuFallback" | "setContextMenu" | "containerRef" | "setViewportSize">) {
+   //#region ContextMenu
+   /** 🖱️ No layer pick/selection is tracked at this level (`Canvas2dScene` carries only camera + `layersJson`) — `hits`/`selection` stay empty per surface convention until layer picking lands here. */
+   const onContextMenu = useCallback(
+@@ -21,7 +21,7 @@
+         const menu = await openSurfaceContextMenu(
+           requestContextMenu,
+           {
+-            menu: { id: "canvas2d", args: null },
++            menu: { id: "canvas2d", args: (event.button === 2 ? sessionRef.current?.pressedWorld() : null) ?? null },
+             surface: { surfaceId: node.surfaceId, kind: "canvas2d", hits: [], selection: [] },
+             windowInstanceId: windowInstanceId ?? undefined,
+             point: { x: event.clientX, y: event.clientY },

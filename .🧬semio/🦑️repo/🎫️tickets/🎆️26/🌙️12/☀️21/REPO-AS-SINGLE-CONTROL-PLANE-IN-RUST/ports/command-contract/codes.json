@@ -1,0 +1,34 @@
+{
+ "edits": [
+  {
+   "file": "📚️library/🏗️build/🚉️land/⌨️command/🟦️.ts",
+   "old": "return result.status===\"queued\"||landRetryLaterV1(result)?3:result.status===\"failed\"?1:result.status===\"refused\"?2:0;",
+   "new": "return result.status===\"queued\"||landRetryLaterV1(result)?75:result.status===\"failed\"?1:result.status===\"refused\"?3:0;"
+  },
+  {
+   "file": "📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts",
+   "old": "detail=(exit===2?\"refused\":\"failed\")",
+   "new": "detail=(exit===3?\"refused\":\"failed\")"
+  },
+  {
+   "file": "📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts",
+   "old": "if(code!==0&&code!==3)red=true;",
+   "new": "if(code!==0&&code!==5&&code!==75)red=true;"
+  },
+  {
+   "file": "📚️library/🏗️build/🚉️land/🔬️gates/🟦️.ts",
+   "old": "typeof code===\"number\"&&code!==0&&code!==3?",
+   "new": "typeof code===\"number\"&&code!==0&&code!==5&&code!==75?"
+  },
+  {
+   "file": "📚️library/🏗️build/📥️inputs/🔭️read-oracle/🚪️cli/🟦️.ts",
+   "old": "return {clean: 0, dirty: 1, unproven: 3}[report.verdict];",
+   "new": "return {clean: 0, dirty: 1, unproven: 5}[report.verdict];"
+  },
+  {
+   "file": "📚️library/🏗️build/📥️inputs/🔭️read-oracle/🚪️cli/🟦️.ts",
+   "old": "2 usage, 3 not proven. */",
+   "new": "2 usage, 5 unproven. */"
+  }
+ ]
+}

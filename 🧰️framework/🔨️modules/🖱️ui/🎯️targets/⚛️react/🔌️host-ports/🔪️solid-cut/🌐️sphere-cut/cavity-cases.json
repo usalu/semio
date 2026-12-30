@@ -1,0 +1,4 @@
+[
+  { "name": "offset cavity", "subject": { "center": [5, -2, 4], "radius": 2 }, "cutter": { "center": [5.4, -2, 4], "radius": 0.75 }, "volumeOverPi": 10.104166666666666 },
+  { "name": "concentric cavity", "subject": { "center": [0, 0, 0], "radius": 1 }, "cutter": { "center": [0, 0, 0], "radius": 0.5 }, "volumeOverPi": 1.1666666666666667 }
+]

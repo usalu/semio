@@ -1,0 +1,97 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs
+index b84b518..54be2d1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs
+@@ -112,19 +112,25 @@ pub fn assert_case_laws(case_ids: &[&str], scene: &StructuralScene, handles: &[H
+ 
+ pub use super::case_laws::{assert_case_dimension_laws, assert_case_dimension_laws_with, assert_case_layout_clear};
+ 
+-/// 🏺️ Compares `actual` with the committed golden at `path`, ignoring trailing whitespace. The golden is written when `SEMIO_UPDATE_GOLDEN` is set (the explicit bless) or when it is missing or empty (the first run, which needs no environment); a first-run write still fails the test once so the new bytes get reviewed, and the next run passes.
++/// 🏺️ Compares `actual` with the committed golden at `path`, ignoring trailing whitespace, and writes it only when `SEMIO_UPDATE_GOLDEN` is set. A missing or empty golden fails and names the file, so no run can pass against bytes an earlier run wrote.
++#[track_caller]
+ pub fn assert_golden(path: impl AsRef<std::path::Path>, actual: &str) {
++    assert_golden_with(path, actual, std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some());
++}
++
++/// 🏺️ [`assert_golden`] with the switch as an argument: `bless` writes the golden, otherwise the file is only read.
++#[track_caller]
++pub fn assert_golden_with(path: impl AsRef<std::path::Path>, actual: &str, bless: bool) {
+     let path = path.as_ref();
+-    let committed = std::fs::read_to_string(path).unwrap_or_default();
+-    let explicit = std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some();
+-    if explicit || committed.trim().is_empty() {
++    if bless {
+         if let Some(parent) = path.parent() {
+-            std::fs::create_dir_all(parent).expect("create golden directory");
++            std::fs::create_dir_all(parent).unwrap_or_else(|error| panic!("golden {}: {error}", path.display()));
+         }
+-        std::fs::write(path, format!("{}\n", actual.trim_end())).expect("bless golden");
+-        assert!(explicit, "golden {} was empty and is now written; review it and rerun", path.display());
++        std::fs::write(path, format!("{}\n", actual.trim_end())).unwrap_or_else(|error| panic!("golden {}: {error}", path.display()));
+         return;
+     }
++    let committed = std::fs::read_to_string(path).unwrap_or_else(|error| panic!("golden {} cannot be read ({error}); write it with SEMIO_UPDATE_GOLDEN=1 and review it", path.display()));
++    assert!(!committed.trim().is_empty(), "golden {} is empty; write it with SEMIO_UPDATE_GOLDEN=1 and review it", path.display());
+     assert_eq!(actual.trim_end(), committed.trim_end(), "golden {} differs; review the change and rerun with SEMIO_UPDATE_GOLDEN=1", path.display());
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+index a7f5779..c8e411b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+@@ -464,17 +464,29 @@ mod diagram_laws {
+ }
+ 
+ #[test]
+-fn an_empty_golden_is_blessed_once_and_then_guards_the_bytes() {
+-    if std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some() {
+-        return;
+-    }
++fn a_golden_is_written_only_on_request_and_a_missing_or_empty_one_fails_by_name() {
+     let dir = std::env::temp_dir().join(format!("semio-golden-{}", std::process::id()));
+     let path = dir.join("nested").join("golden.json");
+-    let check = |text: &'static str| std::panic::catch_unwind(|| test_support::assert_golden(&path, text)).is_ok();
+-    assert!(!check("{\"a\":1}"), "the first run fails once after writing");
++    let refusal = |text: &'static str| {
++        let panic = std::panic::catch_unwind(|| test_support::assert_golden_with(&path, text, false)).err()?;
++        Some(panic.downcast_ref::<String>().cloned().unwrap_or_default())
++    };
++    for _ in 0..2 {
++        let reason = refusal("{\"a\":1}").expect("a missing golden fails in every run");
++        assert!(reason.contains("cannot be read") && reason.contains(&path.display().to_string()), "{reason}");
++        assert!(!path.exists(), "a comparison writes nothing");
++    }
++    std::fs::create_dir_all(path.parent().expect("parent")).expect("directory");
++    std::fs::write(&path, "\n").expect("empty golden");
++    for _ in 0..2 {
++        let reason = refusal("{\"a\":1}").expect("an empty golden fails in every run");
++        assert!(reason.contains("is empty") && reason.contains(&path.display().to_string()), "{reason}");
++        assert_eq!(std::fs::read_to_string(&path).expect("kept"), "\n");
++    }
++    test_support::assert_golden_with(&path, "{\"a\":1}", true);
+     assert_eq!(std::fs::read_to_string(&path).expect("written"), "{\"a\":1}\n");
+-    assert!(check("{\"a\":1}\n"), "the second run passes");
+-    assert!(!check("{\"a\":2}"), "changed bytes fail");
++    assert_eq!(refusal("{\"a\":1}\n"), None, "equal bytes pass");
++    assert!(refusal("{\"a\":2}").is_some_and(|reason| reason.contains("differs")), "changed bytes fail");
+     assert_eq!(std::fs::read_to_string(&path).expect("kept"), "{\"a\":1}\n");
+     std::fs::remove_dir_all(&dir).expect("cleanup");
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+index 1ad4eac..3faf8a2 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -102,12 +102,7 @@ fn golden_digests_match_the_committed_files() {
+     for name in ["compliant_de_office", "noncompliant_de_office", "compliant_de_multipart", "full_showcase"] {
+         let document = fixtures().into_iter().find(|f| f.0 == name).expect("fixture").1;
+         let text = digest(&scene_of(&document).0).join("\n") + "\n";
+-        let path = golden(name);
+-        if std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some() || !path.exists() {
+-            std::fs::create_dir_all(path.parent().expect("dir")).expect("create");
+-            std::fs::write(&path, &text).expect("write golden");
+-        }
+-        assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), text, "{name}: rerun with SEMIO_UPDATE_GOLDEN=1 after an intended change");
++        scene::projection_kit::test_support::assert_golden(golden(name), &text);
+     }
+ }
+ 

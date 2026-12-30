@@ -1,0 +1,22 @@
+{
+  "pointsPerBatch": 2,
+  "batches": 3,
+  "expectedCount": 6,
+  "cases": [
+    {
+      "name": "reordered",
+      "kind": "reordered",
+      "valid": true
+    },
+    {
+      "name": "missing",
+      "kind": "missing",
+      "valid": false
+    },
+    {
+      "name": "duplicate",
+      "kind": "duplicate",
+      "valid": false
+    }
+  ]
+}

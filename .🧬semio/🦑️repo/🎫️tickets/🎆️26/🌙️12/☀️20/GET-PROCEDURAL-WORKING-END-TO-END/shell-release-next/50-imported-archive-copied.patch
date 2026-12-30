@@ -1,0 +1,225 @@
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts
+@@ -221,6 +221,11 @@
+     return this.archives.load(archive, signal, progress);
+   }
+ 
++  /** 📋️ Copies an archive into a new document; see {@link ArchiveTransfer.copy}. */
++  copyDocumentArchive(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
++    return this.archives.copy(archive, signal, progress);
++  }
++
+   /** 🔀️ Merges a read-back archive into the shown document; see {@link ArchiveTransfer.merge}. */
+   mergeDocumentArchive(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<DocumentArchiveMergeV1> {
+     return this.archives.merge(archive, signal, progress);
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🗃️archive-load-host/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🗃️archive-load-host/🟦️.ts
+@@ -55,7 +55,7 @@
+   private cancelSent = false;
+   private terminal: DocumentArchiveLoadStatus | null = null;
+   private outcome: DocumentArchiveLoadOutcome | null = null;
+-  private merge = false;
++  private mode: "load" | "merge" | "copy" = "load";
+   private aheadOfArchive = 0;
+ 
+   constructor(archive: DocumentArchivePack) {
+@@ -67,7 +67,14 @@
+    * replaced; {@link ahead} answers what the program then holds that the archive lacks. */
+   static merging(archive: DocumentArchivePack): DocumentArchiveLoadHost {
+     const host = new DocumentArchiveLoadHost(archive);
+-    host.merge = true;
++    host.mode = "merge";
++    return host;
++  }
++
++  /** 📋️ Copies an archive into a new document with its own identity. */
++  static copying(archive: DocumentArchivePack): DocumentArchiveLoadHost {
++    const host = new DocumentArchiveLoadHost(archive);
++    host.mode = "copy";
+     return host;
+   }
+ 
+@@ -107,7 +114,7 @@
+     const operation = this.admitted;
+     const archive = this.archive ?? { parent_pack: [], parent_spr: [], members: [] };
+     const [kind, command]: readonly [DocumentArchiveLoadSent, AppCommandValue] =
+-      operation === null ? ["admit", this.merge ? { MergeDocumentArchive: { seq, archive } } : { LoadDocumentArchive: { seq, archive } }]
++      operation === null ? ["admit", this.mode === "merge" ? { MergeDocumentArchive: { seq, archive } } : this.mode === "copy" ? { CopyDocumentArchive: { seq, archive } } : { LoadDocumentArchive: { seq, archive } }]
+       : this.terminal ? ["acknowledge", { AcknowledgeDocumentArchiveLoad: { seq, operation } }]
+       : this.cancelRequested && !this.cancelSent ? ["cancel", { CancelDocumentArchiveLoad: { seq, operation } }]
+       : ["poll", { PollDocumentArchiveLoad: { seq, operation } }];
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🧪️tests/📦️archive-copy/🟦️.ts
+@@ -0,0 +1,47 @@
++/** 📋️ Law: a document archive is copied under its own command, stepped, cancellable and pinned to its wire bytes. */
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { encodeAppCommand, decodeAppCommand } from "../../🎛️command-codec/🟦️.ts";
++import { DocumentArchiveLoadHost } from "../../🗃️archive-load-host/🟦️.ts";
++import { ArchiveTransfer } from "../../🧳️archive-transfer/🟦️.ts";
++
++const archive = { parent_pack: [1, 2], parent_spr: [3], members: [] };
++
++test("copy admits its own command, polls, acknowledges and invalidates the root cache", async () => {
++  const commands: unknown[] = []; let seq = 0, forgotten = 0;
++  const ledger = { nextSeq: () => ++seq, send: async (command: any) => {
++    commands.push(command); const value = Object.values(command)[0] as { seq: number; operation?: number };
++    return "PollDocumentArchiveLoad" in command ? [{ DocumentArchiveLoad: { in_reply_to: value.seq, status: { operation: value.operation, state: "ready", completed: 3, total: 3, ahead: 0, fault: [] } } }] : [{ Done: { in_reply_to: value.seq } }];
++  } };
++  const transfer = new ArchiveTransfer(ledger as never, { forget: () => { forgotten++; } } as never, "test");
++  await transfer.copy(archive);
++  expect(commands).toEqual([{ CopyDocumentArchive: { seq: 1, archive } }, { PollDocumentArchiveLoad: { seq: 2, operation: 1 } }, { AcknowledgeDocumentArchiveLoad: { seq: 3, operation: 1 } }]);
++  expect(forgotten).toBe(1);
++});
++
++test("copy cancellation before admission sends nothing", () => {
++  const host = DocumentArchiveLoadHost.copying(archive);
++  host.requestCancel();
++  expect(host.step(() => { throw new Error("must not mint a sequence"); })).toEqual({ kind: "finished", outcome: { kind: "cancelled" } });
++});
++
++test("copy command matches the shared golden wire vector", () => {
++  const vectors = JSON.parse(readFileSync("🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📡️channel/🧲️document-archive-merge.json", "utf8"));
++  const command = { CopyDocumentArchive: { seq: vectors.seq, archive: { parent_pack: Uint8Array.from(vectors.archive.parent_pack), parent_spr: Uint8Array.from(vectors.archive.parent_spr), members: [] } } };
++  expect(Buffer.from(encodeAppCommand(command)).toString("hex")).toBe(vectors.CopyDocumentArchive);
++  expect(decodeAppCommand(Uint8Array.from(Buffer.from(vectors.CopyDocumentArchive, "hex")))).toEqual(command);
++});
++
++test("an admitted copy is cancelled, polled and acknowledged", () => {
++  const host = DocumentArchiveLoadHost.copying(archive); let seq = 0; const next = () => ++seq;
++  expect(host.step(next)).toEqual({ kind: "send", seq: 1, command: { CopyDocumentArchive: { seq: 1, archive } } });
++  host.answer(1, { Done: { in_reply_to: 1 } });
++  host.requestCancel();
++  expect(host.step(next)).toEqual({ kind: "send", seq: 2, command: { CancelDocumentArchiveLoad: { seq: 2, operation: 1 } } });
++  host.answer(2, { Done: { in_reply_to: 2 } });
++  expect(host.step(next)).toEqual({ kind: "send", seq: 3, command: { PollDocumentArchiveLoad: { seq: 3, operation: 1 } } });
++  host.answer(3, { DocumentArchiveLoad: { in_reply_to: 3, status: { operation: 1, state: "cancelled", completed: 0, total: 3, ahead: 0, fault: [] } } });
++  expect(host.step(next)).toEqual({ kind: "send", seq: 4, command: { AcknowledgeDocumentArchiveLoad: { seq: 4, operation: 1 } } });
++  host.answer(4, { Done: { in_reply_to: 4 } });
++  expect(host.step(next)).toEqual({ kind: "finished", outcome: { kind: "cancelled" } });
++});
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🎛️command-codec/🟦️.ts
+@@ -96,6 +96,10 @@
+     out.push(APP_COMMAND_TAGS.LoadDocumentArchive);
+     writeVarintU64(out, cmd.LoadDocumentArchive.seq);
+     writeDocumentArchive(out, cmd.LoadDocumentArchive.archive);
++  } else if ("CopyDocumentArchive" in cmd) {
++    out.push(APP_COMMAND_TAGS.CopyDocumentArchive);
++    writeVarintU64(out, cmd.CopyDocumentArchive.seq);
++    writeDocumentArchive(out, cmd.CopyDocumentArchive.archive);
+   } else if ("MergeDocumentArchive" in cmd) {
+     out.push(APP_COMMAND_TAGS.MergeDocumentArchive);
+     writeVarintU64(out, cmd.MergeDocumentArchive.seq);
+@@ -289,6 +293,8 @@
+       return { ReadWindowConfigs: { seq: readVarintU64(bytes, pos) } };
+     case APP_COMMAND_TAGS.LoadDocumentArchive:
+       return { LoadDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
++    case APP_COMMAND_TAGS.CopyDocumentArchive:
++      return { CopyDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
+     case APP_COMMAND_TAGS.MergeDocumentArchive:
+       return { MergeDocumentArchive: { seq: readVarintU64(bytes, pos), archive: readDocumentArchive(bytes, pos) } };
+     case APP_COMMAND_TAGS.ReadDocumentArchive:
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🧳️archive-transfer/🟦️.ts
+@@ -46,6 +46,12 @@
+     const root = { pack: Uint8Array.from(archive.parent_pack), spr: Uint8Array.from(archive.parent_spr) };
+     await this.drive("loadDocumentArchive", new DocumentArchiveLoadHost(archive), [], signal, progress);
+     this.cache.remember(root.pack, root.spr);
++  }
++
++  /** 📋️ Copies an archive into an independently identified document. */
++  async copy(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
++    await this.drive("copyDocumentArchive", DocumentArchiveLoadHost.copying(archive), [], signal, progress);
++    this.cache.forget();
+   }
+ 
+   /** 🔀️ Merges a read-back of the document this program already shows (design §22.22), stepped through
+--- a/🧰️framework/🔨️modules/🧾️app-channel/🏷️codec-primitives/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧾️app-channel/🏷️codec-primitives/🟦️.ts
+@@ -91,7 +91,7 @@
+   presence: 28, LocalInteractionQuery: 29, LoadWindowConfig: 30, ReadWindowConfigs: 31, LoadDocumentArchive: 32, ReadDocumentArchive: 33,
+   PollDocumentArchiveLoad: 34, CancelDocumentArchiveLoad: 35, AcknowledgeDocumentArchiveLoad: 36,
+   SubmitMediaExport: 37, PollMediaExport: 38, CancelMediaExport: 39, TakeMediaExportChunk: 40, ReadDocumentIdentity: 41, ReadChildHeads: 42, MergeDocumentArchive: 43,
+-  BeginProjectionCapture: 44, PollProjectionCapture: 45, ReadProjectionCapturePage: 46, CancelProjectionCapture: 47, AcknowledgeProjectionCapture: 48,
++  CopyDocumentArchive: 52, BeginProjectionCapture: 44, PollProjectionCapture: 45, ReadProjectionCapturePage: 46, CancelProjectionCapture: 47, AcknowledgeProjectionCapture: 48,
+   ReadDraft: 49, ApplyViewOps: 50, ReadState: 51,
+ } as const;
+ export const APP_FRAME_TAGS = {
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+@@ -105,6 +105,7 @@
+   | { readonly ReadDocument: { readonly seq: number } }
+   | { readonly LoadDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
+   | { readonly MergeDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
++  | { readonly CopyDocumentArchive: { readonly seq: number; readonly archive: DocumentArchivePack } }
+   | { readonly ReadDocumentArchive: { readonly seq: number } }
+   | { readonly PollDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
+   | { readonly CancelDocumentArchiveLoad: { readonly seq: number; readonly operation: number } }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -206,13 +206,13 @@
+       const host = core.sessionRef.current;
+       return host?.pluginId === hostOwner.pluginId && host.app.id === hostOwner.app.id && host.instanceId === hostOwner.instanceId && core.loadedPluginsRef.current.some(entry => entry.handle === owned.handle) && !core.pluginOpInFlightRef.current.has(owned.handle.pluginId);
+     };
+-    const load = owned.handle.loadAppDocumentArchive;
++    const copy = owned.handle.copyAppDocumentArchive;
+     const task = trackDocumentTransfer(picked.name, owned.target.pluginId);
+     let instanceId: number | null = null;
+     let published = false;
+     try {
+       if (!current()) throw new Error("archive-file.owner-retired");
+-      if (!load) throw new Error("document-backbone.archive-loader-unavailable");
++      if (!copy) throw new Error("document-backbone.archive-copy-unavailable");
+       let archive: DocumentArchivePack;
+       try {
+         const bytes = await readBlobBytesBoundedV1(picked, {
+@@ -231,7 +231,7 @@
+       instanceId = await owned.handle.createApp(owned.target.app.id);
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const archiveInstanceId = instanceId;
+-      await load(archiveInstanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
++      await copy(archiveInstanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const program = spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id);
+       const name = freeDocumentNameV1(documentNameV1(picked.name.replace(/(\.[^.]+)+$/u, "")) ?? picked.name, core.localCatalogRef.current.documents);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔗️channel-adapter/🟦️.ts
+@@ -210,6 +210,7 @@
+     readAppDocumentArchive: (instanceId, signal, progress) => requireChannel(instanceId).readDocumentArchive(signal, progress),
+     readAppDocumentIdentity: (instanceId) => requireChannel(instanceId).readDocumentIdentity(),
+     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(archive, signal, progress),
++    copyAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).copyDocumentArchive(archive, signal, progress),
+     mergeAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).mergeDocumentArchive(archive, signal, progress),
+     previewReplacement: async (instanceId, invocation, viewState) => {
+       const frames = await requireChannel(instanceId).previewCommand(encodePackValue({ invocation, ...(viewState === undefined ? {} : { viewState }) }));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts
+@@ -53,7 +53,7 @@
+   try {
+     const command = decodeAppCommand(events[0]!);
+     if (events.length === 1 && "MediaIn" in command) return { actionId: null, seq: null, lane: "Interactive", mediaIn: true, operation: "media-in" };
+-    if (events.length === 1 && ("LoadDocumentArchive" in command || "MergeDocumentArchive" in command || "ReadDocumentArchive" in command ||
++    if (events.length === 1 && ("LoadDocumentArchive" in command || "MergeDocumentArchive" in command || "CopyDocumentArchive" in command || "ReadDocumentArchive" in command ||
+         "PollDocumentArchiveLoad" in command || "CancelDocumentArchiveLoad" in command || "AcknowledgeDocumentArchiveLoad" in command)) {
+       return { actionId: null, seq: null, lane: "Interactive", operation: Object.keys(command)[0]!, adoptsTypedOperation: false };
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts
+@@ -190,6 +190,8 @@
+   /** 🗃️ Atomically restores a complete recursive document archive; `signal` cancels the load, `progress` hears every
+    * polled status (`completed` of `total`). */
+   readonly loadAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<void>;
++  /** 📋️ Copies a complete archive into a detached new document identity, with cancellable progress. */
++  readonly copyAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<void>;
+   /** 🔀️ Merges a read-back of the document the instance already shows: its events join the instance's log and nothing is
+    * replaced; answers what was taken and what the instance is ahead by, or the code of an archive it cannot merge. */
+   readonly mergeAppDocumentArchive?: (instanceId: number, archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void) => Promise<DocumentArchiveMergeV1>;
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📡️channel/🧲️document-archive-merge.json
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/🧫️fixtures/📡️channel/🧲️document-archive-merge.json
+@@ -1,4 +1,5 @@
+ {
++  "CopyDocumentArchive": "3407020102010300",
+   "_comment": "🧲️ Cross-language golden wire vectors of the document-archive merge (CHANNEL_VERSION 22, design §22.22). `MergeDocumentArchive` (tag 43) carries `seq` and the archive in exactly the `LoadDocumentArchive` (tag 32) encoding, so the two commands differ in their tag byte alone; the load status frame (tag 27) states `ahead` as one varint after `total` and before `fault`. Rust proves them in protocol_channel's document_archive_merge_matches_shared_cross_language_json_vectors; TypeScript encodes and decodes the same bytes in 🧪️backbone-envelope-io.",
+   "seq": 7,
+   "archive": { "parent_pack": [1, 2], "parent_spr": [3], "members": [] },

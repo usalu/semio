@@ -1,0 +1,1234 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-12-22 20:24:17
++++ b/Cargo.toml	2026-12-22 20:24:17
+@@ -850,6 +850,7 @@
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⏱️profile/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/📦️packages/🦀️rust",
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/♻️reclaim/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/♻️reclaim/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/♻️reclaim/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/♻️reclaim/🦀️.rs	2026-12-22 20:24:17
+@@ -63,7 +63,7 @@
+ }
+ 
+ fn release(path: &Path) -> bool {
+-    match fs::remove_dir_all(path) {
++    match semio_framework_repo_removal_door::remove_dir_all(path, "sandbox-reclaim") {
+         Ok(()) => true,
+         Err(error) => error.kind() == io::ErrorKind::NotFound,
+     }
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -17,6 +17,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-hash = { workspace = true }
+ semio-framework-native-storage-contract = { path = "../../../📦️artifacts/🏗️native-build/💾️storage/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-process-identity = { path = "../../../🔖️identity/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -37,6 +37,7 @@
+ path = "../../🧪️tests/🚪️public-process/⏱️startup/🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-process-checkout-stamps = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-graph-reset = { path = "../../../📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-fleet-command = { path = "../../../📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs	2026-12-22 20:24:17
+@@ -235,7 +235,7 @@
+ 
+ fn finish(code: i32) -> ! {
+     profile::flush();
+-    std::process::exit(code)
++    std::process::exit(semio_framework_repo_removal_door::refused_exit().map_or(code, i32::from))
+ }
+ 
+ fn refusal(text: &str) -> ! {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../../📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-hash = { workspace = true }
+ semio-framework-schema-validator = { workspace = true }
+ serde_json = { workspace = true }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs	2026-12-22 20:24:17
+@@ -451,7 +451,7 @@
+             for entry in entries.flatten().filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir())) {
+                 let Some(id) = entry.file_name().into_string().ok().filter(|id| digest(id)) else { continue };
+                 if selected.as_ref() == Some(&id) || referenced.iter().any(|(_, reference)| reference == &id) || retirement::held(&entry.path()) { continue; }
+-                if self.pair(&id, PathBuf::new(), "prototype".into()).is_err_and(|error| unreadable(&error)) { let _ = fs::remove_dir_all(entry.path()); }
++                if self.pair(&id, PathBuf::new(), "prototype".into()).is_err_and(|error| unreadable(&error)) { let _ = semio_framework_repo_removal_door::remove_dir_all(entry.path(), "installation"); }
+             }
+             sync_dir(&generations)?;
+         }
+@@ -523,7 +523,7 @@
+                     if retirement::held(&selected) {
+                         return Err(io::Error::new(io::ErrorKind::WouldBlock, "Held installation generation cannot be replaced"));
+                     }
+-                    fs::remove_dir_all(&selected)?;
++                    semio_framework_repo_removal_door::remove_dir_all(&selected, "installation")?;
+                     sync_dir(&generations)?;
+                     copy = true;
+                 }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs	2026-12-22 20:24:17
+@@ -116,7 +116,7 @@
+         for parent in [self.root.clone(), self.root.join(name("directory"))] {
+             let Ok(entries) = fs::read_dir(&parent) else { continue };
+             for entry in entries.flatten().filter(|entry| entry.file_name().to_string_lossy().starts_with(&prefix)) {
+-                let _ = if entry.file_type().is_ok_and(|kind| kind.is_dir()) { fs::remove_dir_all(entry.path()) } else { fs::remove_file(entry.path()) };
++                let _ = if entry.file_type().is_ok_and(|kind| kind.is_dir()) { semio_framework_repo_removal_door::remove_dir_all(entry.path(), "installation") } else { semio_framework_repo_removal_door::remove_file(entry.path(), "installation") };
+             }
+         }
+     }
+@@ -137,7 +137,7 @@
+             let reason = if let Some((key, _)) = named.iter().find(|(_, named)| *named == id) { Some(Reason::Referenced(key.clone())) }
+                 else if running_from(&path, running) || held(&path) { Some(Reason::InUse) }
+                 else if age(&path, now) < grace { Some(Reason::Recent) }
+-                else if fs::remove_dir_all(&path).is_err() { Some(Reason::Busy) }
++                else if semio_framework_repo_removal_door::remove_dir_all(&path, "installation").is_err() { Some(Reason::Busy) }
+                 else { None };
+             match reason { Some(reason) => outcome.kept.push((id, reason)), None => outcome.removed.push(id) }
+         }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs	2026-12-22 20:24:17
+@@ -96,7 +96,7 @@
+             Ok(())
+         })();
+         if let Err(error) = built { let _ = std::fs::remove_dir_all(&staging); return Err(error); }
+-        let _ = std::fs::remove_dir_all(&published);
++        let _ = semio_framework_repo_removal_door::remove_dir_all(&published, "serving-copy");
+         std::fs::rename(&staging, &published).map_err(failed)?;
+         let pointer = self.root.join(format!(".{POINTER}.{}", std::process::id()));
+         std::fs::write(&pointer, format!("{stamp}\n")).and_then(|_| std::fs::rename(&pointer, self.root.join(POINTER))).map_err(failed)?;
+@@ -117,8 +117,8 @@
+         let mut old: Vec<_> = entries.flatten().filter(|entry| entry.file_name().to_str().is_some_and(|name| name != current && stamped(name)))
+             .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path()))).collect();
+         old.sort();
+-        for (_, path) in old.iter().take(old.len().saturating_sub(KEPT - 1)) { let _ = std::fs::remove_dir_all(path); }
+-        for abandoned in entries_with_prefix(&self.root, '.') { let _ = std::fs::remove_dir_all(abandoned); }
++        for (_, path) in old.iter().take(old.len().saturating_sub(KEPT - 1)) { let _ = semio_framework_repo_removal_door::remove_dir_all(path, "serving-copy"); }
++        for abandoned in entries_with_prefix(&self.root, '.') { let _ = semio_framework_repo_removal_door::remove_dir_all(abandoned, "serving-copy"); }
+     }
+ 
+     fn with_files<R>(&self, name: &str, mount: Option<&Path>, cancelled: &dyn Fn() -> bool,
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../../../../../🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-native-storage-backend-selection = { path = "../../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/📦️packages/🦀️rust" }
+ semio-framework-capacity-run-request = { path = "../../../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
+ semio-framework-repo-cache-budget = { path = "../../../../../📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -19,6 +19,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../../🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-hash.workspace = true
+ semio-framework-repo-cargo-lanes = { path = "../../../🛤️lanes/📦️packages/🦀️rust" }
+ serde = { workspace = true, features = ["derive"] }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/🦀️.rs	2026-12-22 20:24:17
+@@ -468,7 +468,7 @@
+ }
+ 
+ /// 🧹️ Removes what a seed left in the lane.
+-pub fn clear_seed(lane_root: &Path) { let _ = std::fs::remove_dir_all(seed_directory(lane_root)); }
++pub fn clear_seed(lane_root: &Path) { let _ = semio_framework_repo_removal_door::remove_dir_all(seed_directory(lane_root), "seeded-lane"); }
+ 
+ /// 🧾️ What one run did with its units.
+ #[derive(Clone, Debug, PartialEq)]
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs	2026-12-22 20:24:17
+@@ -93,7 +93,7 @@
+         }
+         Ok(())
+     }
+-    fn remove_tree(&mut self, path: &Path) { let _ = std::fs::remove_dir_all(path); }
++    fn remove_tree(&mut self, path: &Path) { let _ = semio_framework_repo_removal_door::remove_dir_all(path, "image-shards"); }
+     fn occupied(&mut self, path: &Path) -> bool { std::fs::read_dir(path).is_ok_and(|mut entries| entries.next().is_some()) }
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -19,6 +19,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../../🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-image-detach = { path = "../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/📦️packages/🦀️rust" }
+ semio-framework-hash.workspace = true
+ semio-framework-io-ordered-json = { path = "../../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🎯️targets/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🎯️targets/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🎯️targets/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🎯️targets/🦀️.rs	2026-12-22 20:24:17
+@@ -90,7 +90,7 @@
+             let before = targets.iter().find(|row| &row.path == path).map_or(0, |row| row.last_used_ms);
+             if used_at(target) > before { continue; }
+             drop(taken);
+-            if std::fs::remove_dir_all(target).is_err() { report.held += 1; continue; }
++            if semio_framework_repo_removal_door::remove_dir_all(target, "unit-hashes").is_err() { report.held += 1; continue; }
+             if let Some(parent) = target.parent() { let _ = std::fs::remove_dir(parent); }
+             (options.progress)(done, rows.len(), path);
+         }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -23,6 +23,7 @@
+ path = "../../🧪️tests/🧪️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../../🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-repo-cargo-unit-hashes-policy = { path = "../../🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-repo-cargo-unit-hashes-relief = { path = "../../🪫️relief/📦️packages/🦀️rust" }
+ semio-framework-repo-cargo-unit-hashes-headroom = { path = "../../🏦️headroom/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs	2026-12-22 20:24:17
+@@ -276,7 +276,7 @@
+     let lane = || id.map_or_else(|| base.display().to_string(), str::to_owned);
+     for session in &whole {
+         let bytes = allocated(session);
+-        if !options.dry_run && std::fs::remove_dir_all(session).is_err() { report.held += 1; continue; }
++        if !options.dry_run && semio_framework_repo_removal_door::remove_dir_all(session, "unit-hashes").is_err() { report.held += 1; continue; }
+         report.sessions += 1;
+         report.freed_bytes += bytes;
+         report.lanes.entry(lane()).or_default().1 += bytes;
+@@ -284,7 +284,7 @@
+     for (session, lock) in superseded_sessions(profile, options.now_ms, &whole) {
+         let bytes = allocated(&session) + allocated(&lock);
+         if !options.dry_run {
+-            if std::fs::remove_dir_all(&session).is_err() { report.held += 1; continue; }
++            if semio_framework_repo_removal_door::remove_dir_all(&session, "unit-hashes").is_err() { report.held += 1; continue; }
+             let _ = std::fs::remove_file(&lock);
+         }
+         report.sessions += 1;
+@@ -306,7 +306,7 @@
+     for name in plan {
+         let Some((session, lock, row)) = rows.iter().find(|row| row.2.name == name) else { continue };
+         if !options.dry_run {
+-            if std::fs::remove_dir_all(session).is_err() { report.held += 1; continue; }
++            if semio_framework_repo_removal_door::remove_dir_all(session, "unit-hashes").is_err() { report.held += 1; continue; }
+             let _ = std::fs::remove_file(lock);
+         }
+         report.sessions += 1;
+@@ -396,8 +396,8 @@
+                 let bytes = allocated(unit) + extra.iter().map(|path| allocated(path)).sum::<u64>();
+                 if !options.dry_run {
+                     if cfg!(windows) { drop(lock); }
+-                    if std::fs::remove_dir_all(unit).is_err() { report.held += 1; continue; }
+-                    for path in extra { let _ = if path.is_dir() { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) }; }
++                    if semio_framework_repo_removal_door::remove_dir_all(unit, "unit-hashes").is_err() { report.held += 1; continue; }
++                    for path in extra { let _ = if path.is_dir() { semio_framework_repo_removal_door::remove_dir_all(&path, "unit-hashes") } else { std::fs::remove_file(&path) }; }
+                 }
+                 report.removed += 1;
+                 report.freed_bytes += bytes;
+@@ -659,8 +659,8 @@
+         let extra = siblings(profile, &hash);
+         if !options.dry_run {
+             if cfg!(windows) { drop(lock); }
+-            if std::fs::remove_dir_all(unit_path).is_err() { report.held += 1; continue; }
+-            for path in extra { let _ = if path.is_dir() { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) }; }
++            if semio_framework_repo_removal_door::remove_dir_all(unit_path, "unit-hashes").is_err() { report.held += 1; continue; }
++            for path in extra { let _ = if path.is_dir() { semio_framework_repo_removal_door::remove_dir_all(&path, "unit-hashes") } else { std::fs::remove_file(&path) }; }
+         }
+         report.removed += 1;
+         report.freed_bytes += unit.bytes;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧩️runs/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧩️runs/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧩️runs/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧩️runs/🦀️.rs	2026-12-22 20:24:17
+@@ -93,7 +93,7 @@
+         if !options.dry_run {
+             let now = recency(&path);
+             if now != run.last_used_ms || options.now_ms.saturating_sub(now) < number("heldMilliseconds") { report.held += 1; continue; }
+-            if std::fs::remove_dir_all(&path).is_err() { report.held += 1; continue; }
++            if semio_framework_repo_removal_door::remove_dir_all(&path, "unit-hashes").is_err() { report.held += 1; continue; }
+             (options.progress)(done, candidates.len(), &run.path);
+         }
+         report.removed += 1;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs	2026-12-22 20:24:17
+@@ -110,13 +110,13 @@
+ 
+ fn remove_lane_tree(base: &Path) {
+     let mounted = std::fs::symlink_metadata(base).ok().zip(base.parent().and_then(|parent| std::fs::symlink_metadata(parent).ok())).is_some_and(|(own, parent)| own.dev() != parent.dev());
+-    if !mounted { let _ = std::fs::remove_dir_all(base); return; }
++    if !mounted { let _ = semio_framework_repo_removal_door::remove_dir_all(base, "unit-hashes"); return; }
+     let keep: Vec<&str> = rule("volumeMetadata").as_array().expect("volume metadata").iter().filter_map(Value::as_str).collect();
+     if let Ok(entries) = std::fs::read_dir(base) {
+         for entry in entries.flatten() {
+             if keep.contains(&entry.file_name().to_string_lossy().as_ref()) { continue; }
+             let path = entry.path();
+-            let _ = if path.is_dir() { std::fs::remove_dir_all(&path) } else { std::fs::remove_file(&path) };
++            let _ = if path.is_dir() { semio_framework_repo_removal_door::remove_dir_all(&path, "unit-hashes") } else { semio_framework_repo_removal_door::remove_file(&path, "unit-hashes") };
+         }
+     }
+ }
+@@ -130,7 +130,7 @@
+     if removable {
+         match scope {
+             Scope::Lane => remove_lane_tree(&paths.base),
+-            Scope::Incremental => for directory in incremental_directories(&paths.build, &excluded_names(&paths)) { let _ = std::fs::remove_dir_all(directory); },
++            Scope::Incremental => for directory in incremental_directories(&paths.build, &excluded_names(&paths)) { let _ = semio_framework_repo_removal_door::remove_dir_all(directory, "unit-hashes"); },
+         }
+     }
+     claim.release();
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧽️prune/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧽️prune/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧽️prune/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧽️prune/🦀️.rs	2026-12-22 20:24:17
+@@ -48,7 +48,7 @@
+                     let gone = std::fs::read_to_string(&path).ok().and_then(|body| serde_json::from_str::<Value>(&body).ok()).and_then(|entry| references(&entry)).is_none_or(|digests| lost(store, &digests));
+                     if gone && std::fs::remove_file(&path).is_ok() { pruned.entries += 1; }
+                 }
+-                if names(&directory).is_empty() { let _ = std::fs::remove_dir_all(&directory); }
++                if names(&directory).is_empty() { let _ = semio_framework_repo_removal_door::remove_dir_all(&directory, "unit-hashes"); }
+             }
+         }
+     }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -19,6 +19,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../../🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-filesystem-workspace.workspace = true
+ semio-framework-runtime-language = { path = "../../../../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+ semio-framework-hash.workspace = true
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs	2026-12-22 20:24:17
+@@ -720,7 +720,7 @@
+     let Some(paths) = lane_paths(root, id) else { return false };
+     let Some(claim) = try_claim(&root.join(layout("locks")), &format!("lane-{id}"), None) else { return false };
+     let removable = !lane_live(&paths) && !read_lane(root, id).and_then(|row| row.hold_until_ms).is_some_and(|until| now < until) && still() && lane_removal_unencumbered(&paths.base);
+-    let removed = removable && std::fs::remove_dir_all(&paths.base).is_ok();
++    let removed = removable && semio_framework_repo_removal_door::remove_dir_all(&paths.base, "lanes").is_ok();
+     claim.release();
+     removed
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -23,6 +23,7 @@
+ path = "../../🧪️tests/contracts.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../../🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-process-identity = { path = "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+ semio-framework-repo-cargo-growth = { path = "../../../🌱️growth/📦️packages/🦀️rust" }
+ semio-framework-capacity-run-request = { path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs	2026-12-22 20:24:17
+@@ -400,7 +400,7 @@
+         let Some(rest) = name.strip_prefix(prefix) else { return false };
+         let Some((pid, id)) = rest.split_once('-') else { return false };
+         let Ok(pid) = pid.parse::<u32>() else { return false };
+-        id.len() == 12 && id.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) && !alive(pid) && std::fs::remove_dir_all(entry.path()).is_ok()
++        id.len() == 12 && id.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) && !alive(pid) && semio_framework_repo_removal_door::remove_dir_all(entry.path(), "broker-sessions").is_ok()
+     }).count()
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs	2026-12-22 20:24:17
+@@ -129,7 +129,7 @@
+ /// 🧹 Removes the isolated store directories whose owning launch was killed: the directory names its owner by process id, and a directory of a live owner stays.
+ fn sweep_isolated(base: &Path, alive: &dyn Fn(u32) -> bool) -> usize {
+     let Ok(entries) = std::fs::read_dir(base) else { return 0 };
+-    entries.flatten().filter(|entry| entry.path().join(OWNER).is_file() && std::fs::read_to_string(entry.path().join(OWNER)).ok().and_then(|text| text.trim().parse::<u32>().ok()).is_some_and(|owner| !alive(owner)) && std::fs::remove_dir_all(entry.path()).is_ok()).count()
++    entries.flatten().filter(|entry| entry.path().join(OWNER).is_file() && std::fs::read_to_string(entry.path().join(OWNER)).ok().and_then(|text| text.trim().parse::<u32>().ok()).is_some_and(|owner| !alive(owner)) && semio_framework_repo_removal_door::remove_dir_all(entry.path(), "isolated-targets").is_ok()).count()
+ }
+ 
+ struct Scratch(PathBuf);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust/Cargo.toml	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:18:50
+@@ -0,0 +1,24 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-framework-repo-removal-door"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "The one door before native code removes what a collector chose"
++
++[package.metadata.semio]
++role = "tool"
++id = "repo-removal-door"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[[test]]
++name = "laws"
++path = "../../🧪️tests/🦀️.rs"
++
++[dependencies]
++serde_json = { workspace = true }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🦀️.rs	2026-12-22 20:19:07
+@@ -0,0 +1,172 @@
++//! 🚪️ The one door before native code removes (or detaches) something a collector chose: the same policy document, journal and refusal as the TypeScript door.
++//! @see ./🟦️.ts
++
++use std::collections::HashMap;
++use std::io::{self, Read, Seek, SeekFrom, Write};
++use std::path::{Component, Path, PathBuf};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::LazyLock;
++use std::time::{SystemTime, UNIX_EPOCH};
++
++use serde_json::{json, Value};
++
++static GUARD: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../🧱️scratch-checkout/🧬️schema/🔣️.json")).expect("scratch checkout schema")["const"].clone());
++static JOURNAL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../📒️journal/🧬️schema/🔣️.json")).expect("collector journal schema")["$defs"]["Policy"]["const"].clone());
++static REFUSED: AtomicBool = AtomicBool::new(false);
++
++/// 🌍️ How the door reads one variable of the environment.
++pub type Environment<'a> = &'a dyn Fn(&str) -> Option<String>;
++
++/// 🧾️ What the door knows of the process that wants to remove.
++pub struct Facts<'a> {
++    pub checkout: PathBuf,
++    pub environment: Environment<'a>,
++    pub temporary: Option<Vec<PathBuf>>,
++}
++
++fn words(value: &Value) -> impl Iterator<Item = &str> { value.as_array().into_iter().flatten().filter_map(Value::as_str) }
++
++fn resolve(path: &Path) -> PathBuf {
++    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
++    absolute.components().fold(PathBuf::new(), |mut built, part| {
++        match part { Component::ParentDir => { built.pop(); } Component::CurDir => {} other => built.push(other) }
++        built
++    })
++}
++
++fn both(path: &Path) -> [PathBuf; 2] {
++    let resolved = resolve(path);
++    [std::fs::canonicalize(path).unwrap_or_else(|_| resolved.clone()), resolved]
++}
++
++fn below_scratch(path: &Path) -> bool {
++    let segments: Vec<&str> = words(&GUARD["scratchSegments"]).collect();
++    let parts: Vec<_> = path.components().map(|part| part.as_os_str()).collect();
++    parts.windows(segments.len()).any(|window| window.iter().zip(&segments).all(|(part, segment)| part == segment))
++}
++
++fn temporary_of(temporary: Option<&[PathBuf]>) -> Vec<PathBuf> {
++    let declared = temporary.map_or_else(|| std::iter::once(std::env::temp_dir()).chain(words(&GUARD["temporaryDirectories"]).map(PathBuf::from)).collect(), <[PathBuf]>::to_vec);
++    declared.iter().flat_map(|path| both(path)).collect()
++}
++
++fn throwaway(path: &Path, temporary: &[PathBuf]) -> bool {
++    both(path).iter().any(|row| below_scratch(row) || temporary.iter().any(|parent| row.starts_with(parent)))
++}
++
++/// 🗑️ Whether a path lies below `.cache/scratch` or a temporary folder, so nothing of the machine is lost with it.
++pub fn throwaway_path(path: &Path, temporary: Option<&[PathBuf]>) -> bool { throwaway(path, &temporary_of(temporary)) }
++
++/// 🧱️ Why a process is one of a scratch or test checkout, or `None` for a real one.
++pub fn scratch_checkout_reason(facts: &Facts<'_>) -> Option<&'static str> {
++    let temporary = temporary_of(facts.temporary.as_deref());
++    let set = |key: &str| words(&GUARD[key]).filter_map(|name| (facts.environment)(name)).filter(|value| !value.is_empty()).map(PathBuf::from).collect::<Vec<_>>();
++    if both(&facts.checkout).iter().any(|row| below_scratch(row)) { return Some("scratch-checkout"); }
++    if throwaway(&facts.checkout, &temporary) { return Some("temporary-checkout"); }
++    if set("ledgerEnvironment").iter().any(|path| throwaway(path, &temporary)) { return Some("scratch-ledger"); }
++    let homes = set("homeEnvironment");
++    if homes.iter().any(|path| throwaway(path, &temporary)) { return Some("scratch-home"); }
++    homes.is_empty().then_some("missing-home")
++}
++
++/// 🗣️ The refusal of one reason in one language (`en` or `de`).
++pub fn refusal_text(language: &str, reason: &str) -> String {
++    GUARD["refusal"][language].as_str().unwrap_or_default().replace("{reason}", GUARD["reasons"][reason][language].as_str().unwrap_or_default())
++}
++
++/// 🚦️ The exit code of a command whose removal the door refused, `None` while it refused nothing.
++pub fn refused_exit() -> Option<u8> {
++    REFUSED.load(Ordering::Relaxed).then(|| GUARD["exitCode"].as_u64().and_then(|code| u8::try_from(code).ok()).unwrap_or(3))
++}
++
++fn capacity_directory(environment: Environment<'_>) -> PathBuf {
++    let present = |name: &str| environment(name).filter(|value| !value.is_empty());
++    if let Some(over) = present("SEMIO_HOST_CAPACITY_DIRECTORY") { return PathBuf::from(over); }
++    let home = PathBuf::from(present("HOME").or_else(|| present("USERPROFILE")).unwrap_or_default());
++    let base = if cfg!(target_os = "macos") {
++        home.join("Library").join("Caches")
++    } else if cfg!(windows) {
++        present("LOCALAPPDATA").map_or_else(|| home.join("AppData").join("Local"), PathBuf::from)
++    } else {
++        present("XDG_CACHE_HOME").map(PathBuf::from).filter(|path| path.is_absolute()).unwrap_or_else(|| home.join(".cache"))
++    };
++    base.join("semio").join("host-capacity")
++}
++
++/// 📒️ Where the collector journal of the machine lives: beside its capacity ledger, never in a checkout.
++pub fn journal_path(environment: Environment<'_>) -> PathBuf { capacity_directory(environment).join(JOURNAL["file"].as_str().unwrap_or("collector-journal.jsonl")) }
++
++/// ✂️ Appends one line and trims a journal above `maximum` bytes to the whole lines of its last `retain` bytes; a symbolic link is never followed.
++pub fn append_bounded(path: &Path, line: &str, maximum: u64, retain: u64) -> io::Result<()> {
++    if std::fs::symlink_metadata(path).is_ok_and(|facts| !facts.is_file()) { return Err(io::ErrorKind::InvalidInput.into()); }
++    if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
++    let mut options = std::fs::OpenOptions::new();
++    options.read(true).append(true).create(true);
++    #[cfg(unix)]
++    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
++    let mut file = options.open(path)?;
++    file.write_all(line.as_bytes())?;
++    let length = file.metadata()?.len();
++    if length <= maximum { return Ok(()); }
++    file.seek(SeekFrom::Start(length.saturating_sub(retain.max(line.len() as u64))))?;
++    let mut tail = Vec::new();
++    file.read_to_end(&mut tail)?;
++    let start = tail.iter().position(|byte| *byte == b'\n').map_or(0, |at| at + 1);
++    let temporary = path.with_extension(format!("{}.tmp", std::process::id()));
++    std::fs::write(&temporary, &tail[start..]).and_then(|()| std::fs::rename(&temporary, path)).inspect_err(|_| { let _ = std::fs::remove_file(&temporary); })
++}
++
++fn record(facts: &Facts<'_>, target: &Path, area: &str, bytes: Option<u64>) {
++    let clip = |text: String, at: usize| text.chars().take(at).collect::<String>();
++    let by = words(&JOURNAL["agentEnvironment"]).filter_map(|name| (facts.environment)(name)).find(|value| !value.is_empty()).unwrap_or_else(|| std::env::args().skip(1).collect::<Vec<_>>().join(" "));
++    #[cfg(unix)]
++    let parent = std::os::unix::process::parent_id();
++    #[cfg(not(unix))]
++    let parent = 0u32;
++    let at = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX));
++    let row = json!({"version": 1, "atMs": at, "path": clip(target.display().to_string(), 2048), "bytes": bytes, "area": area, "by": clip(by, 256), "pid": std::process::id(), "parentPid": parent, "checkout": facts.checkout.display().to_string()});
++    let _ = append_bounded(&journal_path(facts.environment), &format!("{row}\n"), JOURNAL["maximumBytes"].as_u64().unwrap_or(0), JOURNAL["retainBytes"].as_u64().unwrap_or(0));
++}
++
++/// 🚪️ A real checkout may remove and the removal is written to the journal; a scratch or test checkout may only remove what is thrown away anyway and gets `PermissionDenied` with both refusals for everything else.
++pub fn guard_removal_with(target: &Path, area: &str, bytes: Option<u64>, facts: &Facts<'_>) -> io::Result<()> {
++    let Some(reason) = scratch_checkout_reason(facts) else {
++        record(facts, target, area, bytes);
++        return Ok(());
++    };
++    if throwaway_path(target, facts.temporary.as_deref()) { return Ok(()); }
++    Err(io::Error::new(io::ErrorKind::PermissionDenied, format!("{} / {} ({})", refusal_text("en", reason), refusal_text("de", reason), target.display())))
++}
++
++/// 🚪️ The door with the facts of this process. A refusal is written to standard error once per reason and target and remembered for `refused_exit`. A cargo test harness never writes to the journal of the user.
++pub fn guard_removal(target: &Path, area: &str) -> io::Result<()> {
++    let harness = std::env::current_exe().ok().as_deref().and_then(Path::parent).and_then(Path::file_name).is_some_and(|name| name == "deps");
++    let own: HashMap<&str, String> = if harness { HashMap::from([("SEMIO_HOST_CAPACITY_DIRECTORY", std::env::temp_dir().join(format!("semio-test-{}", std::process::id())).display().to_string())]) } else { HashMap::new() };
++    let live = |name: &str| std::env::var(name).ok();
++    let checkout = live("SEMIO_WORKSPACE_ROOT").filter(|value| !value.is_empty()).map(PathBuf::from).map_or_else(std::env::current_dir, Ok)?;
++    let facts = Facts { checkout, environment: &live, temporary: None };
++    let verdict = if harness && scratch_checkout_reason(&facts).is_none() {
++        let hermetic = |name: &str| own.get(name).cloned().or_else(|| live(name));
++        record(&Facts { checkout: facts.checkout.clone(), environment: &hermetic, temporary: None }, target, area, None);
++        Ok(())
++    } else {
++        guard_removal_with(target, area, None, &facts)
++    };
++    if let Err(error) = &verdict {
++        REFUSED.store(true, Ordering::Relaxed);
++        eprintln!("{error}");
++    }
++    verdict
++}
++
++/// 🗑️ `std::fs::remove_dir_all` behind the door.
++pub fn remove_dir_all(path: impl AsRef<Path>, area: &str) -> io::Result<()> {
++    guard_removal(path.as_ref(), area)?;
++    std::fs::remove_dir_all(path)
++}
++
++/// 🗑️ `std::fs::remove_file` behind the door.
++pub fn remove_file(path: impl AsRef<Path>, area: &str) -> io::Result<()> {
++    guard_removal(path.as_ref(), area)?;
++    std::fs::remove_file(path)
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/📋️listed.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/📋️listed.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/📋️listed.json	2026-12-22 20:24:18
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/📋️listed.json	2026-12-22 20:24:18
+@@ -1,5 +1,5 @@
+ {
+- "note": "Removers outside the classified roots. Listed so that a new one is noticed; not yet classified and, natively, without a door.",
++ "note": "Script removers outside the classified roots. Listed so that a new one is noticed; not yet classified. Native removers: 🦀️native.json.",
+  "scripts": {
+   "removes": "(?<![A-Za-z0-9_.])(?:rm|rmSync|rmdir|rmdirSync|unlink|unlinkSync|detachDiskImageAsyncV1)\\(",
+   "roots": [
+@@ -186,77 +186,6 @@
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🟦️.ts",
+    "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts"
+-  ]
+- },
+- "native": {
+-  "removes": "\\bremove_dir_all\\(",
+-  "roots": [
+-   "🛍️products/🦑️repo/🔨️modules",
+-   "🔨️modules/🏃️process"
+-  ],
+-  "files": [
+-   "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️rows/🦀️.rs",
+-   "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔒️writer/🦀️.rs",
+-   "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🦀️.rs",
+-   "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs",
+-   "🔨️modules/🏃️process/🧪️testing/🏖️sandbox/♻️reclaim/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🏗️workspace/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🎫️tickets/🔓️lifecycle/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🎫️tickets/🗄️store/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🎯️goals/🗄️store-and-codec/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🐳️devcontainer/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🏗️compile/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎰️jobserver/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🌱️incremental/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🎯️targets/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🏜️idle-targets/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧩️runs/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧽️prune/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🖼️images/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🌱️capture/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔄️refresh/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔒️lease/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️native/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🧪️tests.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️exec/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️native-tools/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📏️cap/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📜️journal/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🕸️retirement/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🗑️orphans/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/💽️physical/🔠️capability/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/💽️physical/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧰️schema-commands/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🗑️removal/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/📝️todos/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🚚️move/🎬️executor/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧱️plumbing/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔬️selfcheck/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🔏️code/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🦀️.rs",
+-   "🛍️products/🦑️repo/🔨️modules/🧑️contributors/🦀️.rs"
+   ]
+  }
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🟦️.test.ts	2026-12-22 20:24:18
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🟦️.test.ts	2026-12-22 20:24:18
+@@ -4,6 +4,7 @@
+ import {guardMachineRemovalV1} from "../🟦️.ts";
+ import fixture from "./🔣️.json" with {type:"json"};
+ import listing from "./📋️listed.json" with {type:"json"};
++import native from "./🦀️native.json" with {type:"json"};
+ import guard from "../../🧱️scratch-checkout/🧪️tests/🔣️.json" with {type:"json"};
+ 
+ const library=join(import.meta.dirname,"../../../..");
+@@ -46,9 +47,32 @@
+  expect(violations({...files,"b.ts":"await unlink(path);"},["b.ts"],["c.ts"],[{file:"a.ts",class:"records",sites:2,reason:"r"},{file:"d.ts",class:"empty",sites:2,reason:""}])).toEqual(["no class or reason: d.ts","no door: b.ts","removals changed, classify again: a.ts","removes more than empty folders: d.ts","removes nothing: c.ts"]);
+ });
+ 
+-test("a new remover outside the classified roots is noticed, in scripts and in native code",()=>{
++type NativeRuleV1=Readonly<{removes:string;call:string;classes:Readonly<Record<string,string>>;door:readonly string[];own:readonly OwnV1[]}>;
++const nativeViolations=(files:Readonly<Record<string,string>>,rule:NativeRuleV1):string[]=>{
++ const sites=(name:string)=>files[name]?.match(new RegExp(rule.removes,"gu"))?.length??0,own=new Map(rule.own.map(row=>[row.file,row]));
++ return[
++  ...Object.keys(files).filter(name=>sites(name)>0&&!own.has(name)).map(name=>"unlisted: "+name),
++  ...rule.door.filter(name=>!files[name]?.includes(rule.call)).map(name=>"no door: "+name),
++  ...rule.own.filter(row=>!(row.class in rule.classes)||row.reason==="").map(row=>"no class or reason: "+row.file),
++  ...rule.own.filter(row=>sites(row.file)!==row.sites).map(row=>"removals changed, classify again: "+row.file),
++  ...rule.own.filter(row=>row.class==="unbuilt"&&rule.door.includes(row.file)).map(row=>"unbuilt behind the door: "+row.file),
++ ].sort();
++};
++
++test("every native removal of a folder goes through the door or carries its class and reason",()=>{
++ const files=Object.fromEntries(native.roots.flatMap(root=>below(join(framework,root),/\.rs$/u)).map(file=>[relative(framework,file).split(sep).join("/"),shipped(readFileSync(file,"utf8"))]));
++ expect(nativeViolations(files,native)).toEqual([]);
++},120000);
++
++test("the native law turns red for a new remover, a door that was taken out and a site nobody classified",()=>{
++ const rule={removes:native.removes,call:native.call,classes:native.classes,door:["b.rs"],own:[{file:"c.rs",class:"temporary",sites:1,reason:"r"}]};
++ const guarded=native.call+"dir_all(path,\"x\");";
++ expect(nativeViolations({"b.rs":guarded,"c.rs":"fs::remove_dir_all(path);"},rule)).toEqual([]);
++ expect(nativeViolations({"a.rs":"std::fs::remove_dir_all(path);","b.rs":"fs::remove_file(path);","c.rs":"fs::remove_dir_all(a);remove_dir_all(b);"},rule)).toEqual(["no door: b.rs","removals changed, classify again: c.rs","unlisted: a.rs"]);
++});
++
++test("a new remover outside the classified roots is noticed in scripts",()=>{
+  expect(unlisted(listing.scripts,/(?<!\.test)\.(?:ts|mjs)$/u,text=>text)).toEqual([]);
+- expect(unlisted(listing.native,/\.rs$/u,shipped)).toEqual([]);
+  expect(shipped("fn a(){}\n#[cfg(test)]\nmod tests{\n fn b(){remove_dir_all(p);}\n}\nfn c(){}")).toBe("fn a(){}\nfn c(){}");
+ },120000);
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️.rs	2026-12-22 20:19:07
+@@ -0,0 +1,39 @@
++//! 🧪️ Laws of the native door against the shared fixture of the scratch-checkout guard.
++//! @see ../../🧱️scratch-checkout/🧪️tests/🔣️.json
++
++use std::path::{Path, PathBuf};
++
++use semio_framework_repo_removal_door::{append_bounded, guard_removal_with, journal_path, scratch_checkout_reason, Facts};
++use serde_json::Value;
++
++fn fixture() -> Value { serde_json::from_str(include_str!("../../🧱️scratch-checkout/🧪️tests/🔣️.json")).expect("shared fixture") }
++
++#[test]
++fn every_case_of_the_shared_fixture_has_its_reason_and_the_door_follows_it() {
++    let fixture = fixture();
++    let temporary: Vec<PathBuf> = fixture["temporary"].as_array().expect("temporary").iter().filter_map(Value::as_str).map(PathBuf::from).collect();
++    for case in fixture["cases"].as_array().expect("cases") {
++        let environment = |name: &str| case["environment"][name].as_str().map(str::to_owned);
++        let facts = Facts { checkout: PathBuf::from(case["workspace"].as_str().expect("workspace")), environment: &environment, temporary: Some(temporary.clone()) };
++        assert_eq!(scratch_checkout_reason(&facts), case["reason"].as_str(), "{}", case["name"]);
++        if case["reason"].is_null() { continue; }
++        assert!(guard_removal_with(Path::new("/private/tmp/own"), "x", None, &facts).is_ok(), "{}", case["name"]);
++        let refused = guard_removal_with(Path::new("/u/person/.l/thing"), "x", None, &facts).expect_err("refused");
++        assert_eq!(refused.kind(), std::io::ErrorKind::PermissionDenied);
++    }
++    let real = |name: &str| match name { "HOME" => Some("/u/person".to_owned()), "SEMIO_AGENT" => Some("agent-a".to_owned()), _ => None };
++    assert!(journal_path(&real).starts_with("/u/person"));
++}
++
++#[test]
++fn a_journal_above_its_bound_keeps_whole_newest_lines_as_a_line_split_does() {
++    let directory = std::env::temp_dir().join(format!("removal-door-journal-{}", std::process::id()));
++    let file = directory.join("journal.jsonl");
++    let lines: Vec<String> = (0..40).map(|index| format!("{{\"n\":{index:04}}}\n")).collect();
++    for line in &lines { append_bounded(&file, line, 100, 60).expect("append"); }
++    let kept = std::fs::read_to_string(&file).expect("journal");
++    assert!(kept.len() <= 100);
++    assert!(lines.concat().ends_with(&kept));
++    assert!(kept.starts_with('{'));
++    std::fs::remove_dir_all(directory).expect("own folder");
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️native.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️native.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️native.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🧪️tests/🦀️native.json	2026-12-22 20:24:18
+@@ -0,0 +1,335 @@
++{
++ "roots": [
++  "🛍️products/🦑️repo/🔨️modules",
++  "🔨️modules/🏃️process"
++ ],
++ "removes": "(?<!removal_door::)\\bremove_dir_all\\(",
++ "call": "semio_framework_repo_removal_door::remove_",
++ "classes": {
++  "door": "The door crate.",
++  "temporary": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder.",
++  "records": "Only bookkeeping folders of the module's own protocol.",
++  "destination": "Only what the call is about to write.",
++  "fixture": "A test harness removing the folder it made.",
++  "request": "Removes what the user named in the command: a ticket, goal, todo, contributor or move.",
++  "unbuilt": "No crate compiles this file yet; it takes the door before it is wired in."
++ },
++ "door": [
++  "🔨️modules/🏃️process/🧪️testing/🏖️sandbox/♻️reclaim/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🎯️targets/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧩️runs/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧽️prune/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🗑️removal/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🔏️code/🦀️.rs",
++  "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🦀️.rs"
++ ],
++ "own": [
++  {
++   "file": "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️rows/🦀️.rs",
++   "class": "records",
++   "sites": 1,
++   "reason": "Strays inside the folder of the capacity ledger itself."
++  },
++  {
++   "file": "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔒️writer/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs",
++   "class": "fixture",
++   "sites": 1,
++   "reason": "A test harness removing the folder it made."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🏗️workspace/🦀️.rs",
++   "class": "fixture",
++   "sites": 2,
++   "reason": "A test harness removing the folder it made."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs",
++   "class": "fixture",
++   "sites": 1,
++   "reason": "A test harness removing the folder it made."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🎫️tickets/🔓️lifecycle/🦀️.rs",
++   "class": "request",
++   "sites": 1,
++   "reason": "Removes what the user named in the command: a ticket, goal, todo, contributor or move."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🎫️tickets/🗄️store/🦀️.rs",
++   "class": "request",
++   "sites": 1,
++   "reason": "Removes what the user named in the command: a ticket, goal, todo, contributor or move."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🎯️goals/🗄️store-and-codec/🦀️.rs",
++   "class": "request",
++   "sites": 1,
++   "reason": "Removes what the user named in the command: a ticket, goal, todo, contributor or move."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs",
++   "class": "temporary",
++   "sites": 2,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🐳️devcontainer/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🏗️compile/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎰️jobserver/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🌱️incremental/🦀️.rs",
++   "class": "unbuilt",
++   "sites": 1,
++   "reason": "No crate compiles this file yet; it takes the door before it is wired in."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🏜️idle-targets/🦀️.rs",
++   "class": "unbuilt",
++   "sites": 1,
++   "reason": "No crate compiles this file yet; it takes the door before it is wired in."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🖼️images/🦀️.rs",
++   "class": "unbuilt",
++   "sites": 1,
++   "reason": "No crate compiles this file yet; it takes the door before it is wired in."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🌱️capture/🦀️.rs",
++   "class": "temporary",
++   "sites": 2,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔄️refresh/🦀️.rs",
++   "class": "destination",
++   "sites": 1,
++   "reason": "The folder of the pin being written, before it is written."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔒️lease/🦀️.rs",
++   "class": "records",
++   "sites": 3,
++   "reason": "Its own lease folder and the staging of that lease."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/🦀️.rs",
++   "class": "temporary",
++   "sites": 2,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️native/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🧪️tests.rs",
++   "class": "fixture",
++   "sites": 1,
++   "reason": "A test harness removing the folder it made."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️exec/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️native-tools/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/🦀️.rs",
++   "class": "door",
++   "sites": 2,
++   "reason": "The door itself."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📏️cap/🦀️.rs",
++   "class": "unbuilt",
++   "sites": 5,
++   "reason": "No crate compiles this file yet; it takes the door before it is wired in."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📜️journal/🦀️.rs",
++   "class": "unbuilt",
++   "sites": 1,
++   "reason": "No crate compiles this file yet; it takes the door before it is wired in."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🕸️retirement/🦀️.rs",
++   "class": "unbuilt",
++   "sites": 1,
++   "reason": "No crate compiles this file yet; it takes the door before it is wired in."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🗑️orphans/🦀️.rs",
++   "class": "unbuilt",
++   "sites": 1,
++   "reason": "No crate compiles this file yet; it takes the door before it is wired in."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/💽️physical/🔠️capability/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/💽️physical/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧰️schema-commands/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/📝️todos/🦀️.rs",
++   "class": "request",
++   "sites": 1,
++   "reason": "Removes what the user named in the command: a ticket, goal, todo, contributor or move."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🚚️move/🎬️executor/🦀️.rs",
++   "class": "request",
++   "sites": 1,
++   "reason": "Removes what the user named in the command: a ticket, goal, todo, contributor or move."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧱️plumbing/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🔬️selfcheck/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs",
++   "class": "temporary",
++   "sites": 1,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs",
++   "class": "temporary",
++   "sites": 4,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🔏️code/🦀️.rs",
++   "class": "temporary",
++   "sites": 6,
++   "reason": "Only what the call itself made: a staging, scratch or replaced copy, or its own temporary folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs",
++   "class": "records",
++   "sites": 2,
++   "reason": "The folder of a change set after it was applied or rolled back."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🦀️.rs",
++   "class": "records",
++   "sites": 2,
++   "reason": "Its own lock folder."
++  },
++  {
++   "file": "🛍️products/🦑️repo/🔨️modules/🧑️contributors/🦀️.rs",
++   "class": "request",
++   "sites": 1,
++   "reason": "Removes what the user named in the command: a ticket, goal, todo, contributor or move."
++  }
++ ]
++}
+\ No newline at end of file
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs	2026-12-22 20:24:17
+@@ -302,7 +302,7 @@
+         if gone(&folder.directory, &ctx.root) && live.is_empty() {
+             for name in folder.names.iter().map(String::as_str).chain(["directory.json", "violations.jsonl"]) { bytes += size(&folder.path.join(name)); }
+             removed += dead.len() as u64 + 1;
+-            if !dry { let _ = fs::remove_dir_all(&folder.path); }
++            if !dry { let _ = semio_framework_repo_removal_door::remove_dir_all(&folder.path, "doctor-repair"); }
+             continue;
+         }
+         for name in dead { bytes += size(&folder.path.join(name)); removed += 1; if !dry { let _ = fs::remove_file(folder.path.join(name)); } }
+@@ -581,7 +581,7 @@
+         if !real.starts_with(&boundary) || real == boundary || session_store::alive(target.pid) || entry(&target.path).is_none_or(|facts| facts.file_type().is_symlink()) { continue; }
+         let (size, _, entries) = allocated_bytes(&target.path, left.max(1));
+         bytes += size; left = left.saturating_sub(entries); removed += 1;
+-        if !dry { fs::remove_dir_all(&target.path).map_err(|error| error.to_string())?; }
++        if !dry { semio_framework_repo_removal_door::remove_dir_all(&target.path, "doctor-repair").map_err(|error| error.to_string())?; }
+     }
+     Ok(if removed == 0 { RepairRun { removed: 0, bytes: 0, status: Some("nothing"), reason: None } } else { RepairRun { removed, bytes, status: None, reason: None } })
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🎮️command/🦀️.rs	2026-12-22 20:24:17
+@@ -141,7 +141,7 @@
+                 let directory = root.join(SEMIO_ROOT).join(REPO_META).join(COVERAGE).join("coverage").join(kind);
+                 std::fs::create_dir_all(&directory).map_err(|error| Stop::Failed(format!("{}: {error}", directory.display())))?;
+                 removed.push(relative(root, &directory).map(|local| text(&local)).unwrap_or_default());
+-                if !dry { std::fs::remove_dir_all(&directory).map_err(|error| Stop::Failed(format!("{}: {error}", directory.display())))?; }
++                if !dry { semio_framework_repo_removal_door::remove_dir_all(&directory, "workspace-cleanup").map_err(|error| Stop::Failed(format!("{}: {error}", directory.display())))?; }
+             }
+             out(&format!("[clean coverage] {state} removals={}", removed.len()));
+             removed.iter().for_each(|path| out(&format!("[clean coverage] {verb} {path}")));
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -26,4 +26,5 @@
+ path = "../../🧪️tests/🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🗑️removal/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🗑️removal/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🗑️removal/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🗑️removal/🦀️.rs	2026-12-22 20:24:17
+@@ -10,7 +10,7 @@
+ 
+ fn delete(path: &Path) -> Result<(), Stop> {
+     let outcome = match std::fs::symlink_metadata(path) {
+-        Ok(state) if state.is_dir() => std::fs::remove_dir_all(path),
++        Ok(state) if state.is_dir() => semio_framework_repo_removal_door::remove_dir_all(path, "workspace-cleanup"),
+         Ok(_) => std::fs::remove_file(path),
+         Err(_) => return Ok(()),
+     };
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs	2026-12-22 20:24:17
+@@ -317,7 +317,7 @@
+     if let Err(error) = written { let _ = fs::remove_dir_all(&temporary); return Err(error.to_string()); }
+     let held = records(store, target);
+     let stay: Vec<String> = kept(&held, policy_number("keep") as usize).into_iter().map(|record| record.sha256.clone()).collect();
+-    for old in held.iter().filter(|record| !stay.contains(&record.sha256)) { let _ = fs::remove_dir_all(&old.directory); }
++    for old in held.iter().filter(|record| !stay.contains(&record.sha256)) { let _ = semio_framework_repo_removal_door::remove_dir_all(&old.directory, "code-snapshots"); }
+     if let Some(fresh) = held.iter().find(|record| record.sha256 == sha && stay.contains(&record.sha256)) { publish_bootstrap(store, fresh).map_err(|error| format!("bootstrap entry: {error}"))?; }
+     Ok(true)
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️native/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-replica-supervisor = { path = "../../../🛟️supervisor/📦️packages/🦀️rust" }
+ semio-framework-schema-validator.workspace = true
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../../📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-framework-replica-sidecars = { path = "../../../🧷️sidecars/📦️packages/🦀️rust" }
+ semio-framework-schema-validator.workspace = true
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🔏️code/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🔏️code/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🔏️code/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🔏️code/🦀️.rs	2026-12-22 20:24:17
+@@ -117,7 +117,7 @@
+ 
+ /// 🛡️ Like `prune`, and never removes a digest of `protect` (the code a running daemon started from, which it still has to publish).
+ pub fn prune_keeping(root: &Path, keep: usize, protect: &[&str]) -> Vec<String> {
+-    list(root).into_iter().skip(keep).filter(|snapshot| !protect.contains(&snapshot.digest.as_str())).filter_map(|snapshot| fs::remove_dir_all(&snapshot.directory).ok().map(|()| snapshot.digest)).collect()
++    list(root).into_iter().skip(keep).filter(|snapshot| !protect.contains(&snapshot.digest.as_str())).filter_map(|snapshot| semio_framework_repo_removal_door::remove_dir_all(&snapshot.directory, "code-snapshots").ok().map(|()| snapshot.digest)).collect()
+ }
+ 
+ /// 📌️ The event schema version this code writes (twin of `eventVersionV1` of the journal).
+@@ -161,12 +161,12 @@
+ pub fn prune_store(store: &Path, keep: usize, protect: &[String], now: u64) -> Vec<String> {
+     let base = store_directory(store);
+     let pinned: Vec<String> = event_pins(store).into_iter().map(|(_, digest)| digest).collect();
+-    let removed = list_store(store).into_iter().skip(keep).filter(|snapshot| !protect.contains(&snapshot.digest) && !pinned.contains(&snapshot.digest)).filter_map(|snapshot| fs::remove_dir_all(&snapshot.directory).ok().map(|()| snapshot.digest)).collect();
++    let removed = list_store(store).into_iter().skip(keep).filter(|snapshot| !protect.contains(&snapshot.digest) && !pinned.contains(&snapshot.digest)).filter_map(|snapshot| semio_framework_repo_removal_door::remove_dir_all(&snapshot.directory, "code-snapshots").ok().map(|()| snapshot.digest)).collect();
+     for entry in fs::read_dir(&base).into_iter().flatten().flatten() {
+         let name = entry.file_name().to_string_lossy().into_owned();
+         if !name.starts_with(".tmp-") && !name.starts_with("._") { continue; }
+         let age = entry.metadata().and_then(|info| info.modified()).ok().and_then(|time| SystemTime::UNIX_EPOCH.checked_add(Duration::from_millis(now)).and_then(|at| at.duration_since(time).ok()));
+-        if age.is_some_and(|age| age > Duration::from_secs(3600)) { let _ = fs::remove_dir_all(entry.path()); }
++        if age.is_some_and(|age| age > Duration::from_secs(3600)) { let _ = semio_framework_repo_removal_door::remove_dir_all(entry.path(), "code-snapshots"); }
+     }
+     removed
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/📦️packages/🦀️rust/Cargo.toml	2026-12-22 20:24:17
+@@ -22,6 +22,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-removal-door = { path = "../../../../📚️library/🏗️build/🧹️cache-gc/🚪️removal-door/📦️packages/🦀️rust" }
+ semio-framework-replica-journal = { path = "../../../📒️journal/📦️packages/🦀️rust" }
+ semio-framework-replica-operations = { path = "../../../🔁️replica/🧮️operations/📦️packages/🦀️rust" }
+ semio-framework-replica-delete-breaker = { path = "../../../🔁️replica/🧯️delete-breaker/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🦀️.rs	2026-12-22 20:24:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗜️compaction/🦀️.rs	2026-12-22 20:24:17
+@@ -508,7 +508,7 @@
+         let file = directory.join(name);
+         let Ok(info) = fs::symlink_metadata(&file) else { return };
+         if now - litter_time(&info) < older_than_ms { return; }
+-        let done = if info.is_dir() { fs::remove_dir_all(&file).is_ok() } else { fs::remove_file(&file).is_ok() };
++        let done = if info.is_dir() { semio_framework_repo_removal_door::remove_dir_all(&file, "compaction").is_ok() } else { semio_framework_repo_removal_door::remove_file(&file, "compaction").is_ok() };
+         if done { files += 1; if !info.is_dir() { bytes += info.len(); } }
+     };
+     for directory in &directories { check(cancelled)?; for name in names(directory) { if name.starts_with("._") || name == ".DS_Store" { remove(directory, &name); } } }

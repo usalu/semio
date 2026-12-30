@@ -80,7 +80,7 @@ semio-s-artifact-norm-en1997-mut-pile-group-resistance = { workspace = true }
 semio-s-artifact-norm-en1997-mut-lab-test = { workspace = true }
 semio-s-artifact-norm-en1997-mut-lab-point = { workspace = true }
 semio-s-artifact-norm-en1997-mut-layer-water = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }

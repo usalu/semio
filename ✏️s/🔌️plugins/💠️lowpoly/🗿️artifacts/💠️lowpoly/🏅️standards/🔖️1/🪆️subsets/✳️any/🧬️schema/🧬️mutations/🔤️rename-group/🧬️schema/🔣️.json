@@ -12,7 +12,7 @@
     "id": {
       "type": "string",
       "x-semio-ui": {
-        "widget": "text",
+        "widget": "reference",
         "role": "target",
         "label": {
           "en": "Group",
@@ -21,6 +21,9 @@
         "description": {
           "en": "The group this mutation addresses.",
           "de": "Die Gruppe, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "group"
         }
       }
     },

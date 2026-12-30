@@ -13,7 +13,7 @@ pub struct ChangeAssumedConstructionQk {
     pub new_assumed_construction_qk: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedConstructionQk where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_assumed_construction_qk::ChangeAssumedConstructionQk> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedConstructionQk where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAssumedConstructionQk> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "assumed-construction-qk",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedConstructio
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAssumedConstructionQk where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_assumed_construction_qk::ChangeAssumedConstructionQk> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAssumedConstructionQk where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAssumedConstructionQk> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_assumed_construction_qk::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_assumed_construction_qk::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

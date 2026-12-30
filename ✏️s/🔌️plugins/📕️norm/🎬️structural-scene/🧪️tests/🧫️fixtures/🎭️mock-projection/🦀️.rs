@@ -150,7 +150,7 @@ pub fn eval(utils: &[(&str, f64)]) -> Evaluation {
     let mut e = Evaluation { report_seq: 1, ..Evaluation::default() };
     for (id, u) in utils {
         let status = if *u > 1.0 { CheckStatus::Fail } else { CheckStatus::Pass };
-        e.entities.insert((*id).into(), EntityEvaluation { checks: vec![CheckSample { check_id: format!("{id}.c1"), utilisation: *u, status }], stale: false, stations: None });
+        e.entities.insert((*id).into(), EntityEvaluation { checks: vec![CheckSample { check_id: format!("{id}.c1"), utilisation: Some(*u), status, severity: status.severity() }], stale: false, stations: None });
     }
     e
 }

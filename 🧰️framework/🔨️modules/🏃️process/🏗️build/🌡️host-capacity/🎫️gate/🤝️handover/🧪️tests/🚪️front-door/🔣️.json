@@ -1,0 +1,106 @@
+[
+ {
+  "name": "the direct parent made the offer",
+  "line": [
+   {
+    "pid": 200,
+    "started": "Mon Dec 28 10:00:05 2026"
+   },
+   {
+    "pid": 100,
+    "started": "Mon Dec 28 10:00:00 2026"
+   }
+  ],
+  "offer": {
+   "fromPid": 200,
+   "fromStarted": "Mon Dec 28 10:00:05 2026"
+  },
+  "claims": 200
+ },
+ {
+  "name": "a front door stands between",
+  "line": [
+   {
+    "pid": 300,
+    "started": "Mon Dec 28 10:00:09 2026"
+   },
+   {
+    "pid": 200,
+    "started": "Mon Dec 28 10:00:05 2026"
+   },
+   {
+    "pid": 100,
+    "started": "Mon Dec 28 10:00:00 2026"
+   }
+  ],
+  "offer": {
+   "fromPid": 200,
+   "fromStarted": "Mon Dec 28 10:00:05 2026"
+  },
+  "claims": 200
+ },
+ {
+  "name": "nobody in the line made it",
+  "line": [
+   {
+    "pid": 300,
+    "started": "Mon Dec 28 10:00:09 2026"
+   },
+   {
+    "pid": 100,
+    "started": "Mon Dec 28 10:00:00 2026"
+   }
+  ],
+  "offer": {
+   "fromPid": 200,
+   "fromStarted": "Mon Dec 28 10:00:05 2026"
+  },
+  "claims": 300
+ },
+ {
+  "name": "the same number was given to another process since",
+  "line": [
+   {
+    "pid": 300,
+    "started": "Mon Dec 28 10:00:09 2026"
+   },
+   {
+    "pid": 200,
+    "started": "Tue Dec 29 08:00:00 2026"
+   },
+   {
+    "pid": 100,
+    "started": "Mon Dec 28 10:00:00 2026"
+   }
+  ],
+  "offer": {
+   "fromPid": 200,
+   "fromStarted": "Mon Dec 28 10:00:05 2026"
+  },
+  "claims": 300
+ },
+ {
+  "name": "no offer",
+  "line": [
+   {
+    "pid": 300,
+    "started": "Mon Dec 28 10:00:09 2026"
+   },
+   {
+    "pid": 200,
+    "started": "Mon Dec 28 10:00:05 2026"
+   }
+  ],
+  "offer": null,
+  "claims": 300
+ },
+ {
+  "name": "no known ancestor",
+  "line": [],
+  "offer": {
+   "fromPid": 200,
+   "fromStarted": "Mon Dec 28 10:00:05 2026"
+  },
+  "claims": null
+ }
+]

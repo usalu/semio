@@ -1,0 +1,56 @@
+Run 20261222T032711136Z-3792-1jl8wq: output and log are kept on this machine in /Users/ueli/Documents/semio/.cache/f/runs/20261222T032711136Z-3792-1jl8wq / Lauf 20261222T032711136Z-3792-1jl8wq: Ausgabe und Protokoll liegen auf dieser Maschine in /Users/ueli/Documents/semio/.cache/f/runs/20261222T032711136Z-3792-1jl8wq
+[capacity] admitted command: 1 job(s), 512 MB reserved (6291 MB available, 3276 MB floor)
+[capacity] admitted command: 1 job(s), 512 MB reserved (6401 MB available, 3276 MB floor)
+fleet head rows 452585 snapshot 1797906941814-000000-g1-m11.json
+
+== differs, all: 3081; norm 2628; uncommitted 3081
+   areas [('✏️s/🔌️plugins/📕️norm/🗿️artifacts', 2584), ('🧰️framework/🛍️products/🦑️repo', 135), ('🧰️framework/🔨️modules/🏃️process', 88), ('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts', 37), ('🧰️framework/🛍️products/💻️os', 28), ('✏️s/🔌️plugins/📕️norm/🧪️tests', 22), ('✏️s/🔌️plugins/📕️norm/📇️registry', 14), ('.🧬semio', 9)]
+   head from [('g1-m11', 1077), ('g1-m02', 696), ('g1-m04', 607), ('g1-m08', 358), ('g1-server', 217), ('g1-m07', 20)]
+
+== Q1 lift restores (mtime before marker), all: 0; norm 0; uncommitted 0
+   areas []
+   head from []
+
+== Q1 of these uncommitted: 0; norm 0; uncommitted 0
+   areas []
+   head from []
+
+== Q1 uncommitted, local exists nowhere else: 0; norm 0; uncommitted 0
+   areas []
+   head from []
+
+== after marker: local newer than head, unknown content (would go out): 852; norm 581; uncommitted 852
+   areas [('✏️s/🔌️plugins/📕️norm/🗿️artifacts', 543), ('🧰️framework/🛍️products/🦑️repo', 116), ('🧰️framework/🔨️modules/🏃️process', 77), ('🧰️framework/🛍️products/💻️os', 23), ('✏️s/🔌️plugins/📕️norm/🧪️tests', 17), ('✏️s/🔌️plugins/📕️norm/📇️registry', 14), ('.🧬semio', 9), ('🧰️framework/🔨️modules/🧵️job', 9)]
+   head from [('g1-m04', 373), ('g1-m08', 314), ('g1-server', 58), ('g1-m11', 18), ('g1-m14', 17), ('g1-m03', 15)]
+
+== after marker: local newer than head, content is an OLDER known version (would overwrite if published): 2042; norm 2041; uncommitted 2042
+   areas [('✏️s/🔌️plugins/📕️norm/🗿️artifacts', 2036), ('✏️s/🔌️plugins/📕️norm/🧪️tests', 5), ('🧰️framework/🔨️modules/🗣️dsl', 1)]
+   head from [('g1-m11', 1059), ('g1-m02', 695), ('g1-m04', 234), ('g1-m08', 44), ('g1-m07', 8), ('g1-server', 1)]
+
+== after marker: head newer than the local write (conflict or head applied): 187; norm 6; uncommitted 187
+   areas [('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts', 36), ('🧰️framework/🛍️products/🦑️repo', 19), ('🧰️framework/🔨️modules/🏃️process', 11), ('✏️s/🔌️plugins/🌊️flow/🧩️extensions', 9), ('✏️s/🔌️plugins/🀄️wfc/🗿️artifacts', 5), ('✏️s/🔌️plugins/📕️norm/🗿️artifacts', 5), ('✏️s/🔌️plugins/📜️imperative/🧩️extensions', 5), ('🧰️framework/🛍️products/💻️os', 5)]
+   head from [('g1-server', 158), ('g1-m01', 7), ('g1-m15', 5), ('g1-m22', 4), ('g1-m07', 4), ('g1-m10', 3)]
+
+== missing here, head put, git says deleted locally (would go out as delete): 4; norm 0; uncommitted 4
+   areas [('🧰️framework/🔨️modules/🏃️process', 3), ('offload-reachable.json', 1)]
+   head from [('g1-m04', 3), ('g1-server', 1)]
+
+== missing here, head put, not a git deletion (never applied or delete of untracked): 0; norm 0; uncommitted 0
+   areas []
+   head from []
+
+== present here, head deleted, written after the delete: 0; norm 0; uncommitted 0
+   areas []
+   head from []
+
+== present here, head deleted, older than the delete: 1; norm 0; uncommitted 1
+   areas [('🧰️framework/🛍️products/🦑️repo', 1)]
+   head from [('g1-server', 1)]
+
+== uncommitted and unknown to the fleet manifest (new files): 737; norm 51; uncommitted 737
+   areas [('.🧬semio', 594), ('🧰️framework/🛍️products/🦑️repo', 45), ('✏️s/🔌️plugins/📕️norm/🗿️artifacts', 43), ('🧰️framework/🔨️modules/🏃️process', 33), ('✏️s/🔌️plugins/📕️norm/🧪️tests', 5), ('✏️s/🔌️plugins/📕️norm/📇️registry', 3), ('🧰️framework/🔨️modules/🌱️value', 3), ('🧰️framework/🔨️modules/🎒️pack', 2)]
+   head from [('-', 737)]
+
+== Q2 102 {('set', 'local work found nowhere else'): 43, ('diverged', 'local work found nowhere else'): 56, ('set', 'already equals the head'): 2, ('diverged', 'already equals the head'): 1}
+only-here areas [('🧰️framework/🛍️products/🦑️repo', 28), ('🧰️framework/🔨️modules/🏃️process', 15), ('✏️s/🔌️plugins/🌊️flow/🧩️extensions', 9), ('🧰️framework/🛍️products/💻️os', 7), ('✏️s/🔌️plugins/🀄️wfc/🗿️artifacts', 5), ('🧰️framework/🔨️modules/📡️replication', 3), ('.🧬semio', 2), ('✏️s/🔌️plugins/🌀️procedural/🗿️artifacts', 2), ('✏️s/🔌️plugins/🌍️gis/🗿️artifacts', 2), ('✏️s/🔌️plugins/🏗️fem/🗿️artifacts', 2)] norm 0
+Run 20261222T032711136Z-3792-1jl8wq ended with exit code 0: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261222T032711136Z-3792-1jl8wq / Lauf 20261222T032711136Z-3792-1jl8wq endete mit Exit-Code 0: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261222T032711136Z-3792-1jl8wq

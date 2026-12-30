@@ -257,11 +257,11 @@
     {
       "id": "future-app-channel-version",
       "change": "protocol",
-      "appChannelVersion": 29,
+      "appChannelVersion": 2147483647,
       "valid": false
     }
   ],
   "executionProtocol": {
-    "appChannelVersion": 28
+    "appChannelVersion": 29
   }
 }

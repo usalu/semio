@@ -1,7 +1,7 @@
 /** 🗣️ English and German wording of the CAD REPL panes, registered with the UI translation port (no default language). */
 
 import { resolveLocalizedLabel, type LabelLocale, type LabelTerminology, type LocalizedLabel } from "@semio-tech/s-spatial-kernel-ts/geometry/localized-label";
-import { reactHostPort, registerUiTranslationBundles, useLabel, useLabelFormatter, useUiTerminology, useUiTranslation } from "@semio-tech/ui-react";
+import { UI_WINDOW_SEARCH, reactHostPort, registerUiTranslationBundles, useLabel, useLabelFormatter, useUiTerminology, useUiTranslation } from "@semio-tech/ui-react";
 
 const row = (normal: string) => ({ label: { normal, beginner: normal } });
 
@@ -78,6 +78,10 @@ export function useCadReplLabels() {
     selection: useLabel(cadReplLabel("cad.repl.selection")),
     selected: (count: number) => selected({ count }),
     editor: useLabel(cadReplLabel("cad.repl.editor")),
+    action: useLabel(UI_WINDOW_SEARCH.action),
+    actionActive: useLabel(UI_WINDOW_SEARCH.actionActive),
+    suggestions: useLabel(UI_WINDOW_SEARCH.suggestions),
+    noMatches: useLabel(UI_WINDOW_SEARCH.noMatches),
     modelDefinition: useLabel(cadReplLabel("cad.repl.modelDefinition")),
     transferFrom: useLabel(cadReplLabel("cad.repl.transferFrom")),
     transferTo: useLabel(cadReplLabel("cad.repl.transferTo")),

@@ -1,0 +1,7 @@
+# APFS primary volume recovery follow-up
+
+The read-only observation and receipt evidence are in native-apfs-sibling-identity.md. The generic remounting receiver now refuses a mounted volume unless the APFS topology identifies the owned semio primary. When it sees an unmounted known image, its recovery selects only the semio device and rechecks the exact container, primary and scratch UUIDs and the mounted root afterward; it does not fall back to another volume or detach when the selected mount fails. This does not repair the currently mounted scratch.
+
+A neutral topology fixture is checked independently by AJV and Python, and a simulated port exercises UUID rechecks and non-force scratch-to-primary sequencing. The extracted receiver test verifies that observing scratch at root is read-only and refuses it. Run 20261230T042121768Z-7171-3vu4io passed 5 tests with 44 assertions; run 20261230T041940171Z-81424-7ro298 passed 15 tests with 100 assertions. These tests use simulated ports; no actual diskutil mount, unmount or setup was run.
+
+The requested automatic setup repair is not implemented. The generic receiver does not carry the Rust setup invocation or compiler policy identity, while the validated setup role is private to the compiler product owner. An explicit branded capability or equivalent private policy-validated owner with the original exclusive receiver and cleanup proofs is needed before performing this mutation. No setup retry should be treated as available until that authority path and its tests exist.

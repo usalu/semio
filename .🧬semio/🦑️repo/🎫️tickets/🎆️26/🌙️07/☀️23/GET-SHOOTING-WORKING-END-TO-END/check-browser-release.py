@@ -1,3 +1,4 @@
+import argparse
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -38,8 +39,44 @@ def member(root, name):
         raise ValueError(f"Expected a physical artifact file {name}")
     return file
 
+def verify_live_product_sources(root, rows):
+    """🔏️ Checks the occupied and absent source paths in the two Shooting source trees."""
+    scopes = ("✏️s/🔌️plugins/🎥️shooting/", "🌎️hub/🧩️compositions/🎥️shooting/")
+    root = root.resolve(strict=True)
+    found_scopes = set()
+    seen = set()
+    for name, expected in rows:
+        scope = next((prefix for prefix in scopes if name.startswith(prefix)), None)
+        if scope is None:
+            continue
+        if name in seen:
+            raise ValueError(f"Shooting provenance contains a duplicate source row: {name}")
+        seen.add(name)
+        key = PurePosixPath(name)
+        if ".." in key.parts or key.as_posix() != name:
+            raise ValueError(f"Unmanaged Shooting source path: {name}")
+        path = root.joinpath(*key.parts)
+        if path.resolve() != path or (path.exists() and not path.is_file()):
+            raise ValueError(f"Expected a physical Shooting source path: {name}")
+        actual = digest(path) if path.is_file() else None
+        if actual != expected:
+            raise ValueError(f"The native component does not match the live Shooting source: {name}")
+        if expected is not None:
+            found_scopes.add(scope)
+    if found_scopes != set(scopes):
+        raise ValueError("Shooting provenance is missing source tree evidence")
+    return len(seen)
+
+
 def main():
-    products = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description="Check the managed Shooting browser component.")
+    parser.add_argument("products", type=Path)
+    parser.add_argument("--copy-icon")
+    parser.add_argument("--source-root", type=Path)
+    parser.add_argument("--live-product-source-root", type=Path)
+    parser.add_argument("--source-pin", nargs=2, action="append", default=[], metavar=("PATH", "SHA256"))
+    options = parser.parse_args()
+    products = options.products
     release = products / "browser/release"
     models = release / "component-models/b84891a5a8031bba4c6fd7d9"
     head = document(models / "head.json")
@@ -67,10 +104,32 @@ def main():
     assert transpile["optimization"] == "applied"
     for filename in ("🧾️receipt.json", "🧾️sources.json", "🛂️.descriptor.semio"):
         assert digest(member(browser, filename)) == digest(member(model, filename)), filename
-    assert descriptor_equal(descriptor(member(browser, "🔣️.json")), descriptor(member(model, "🔣️.json")))
+    browser_descriptor = descriptor(member(browser, "🔣️.json"))
+    assert descriptor_equal(browser_descriptor, descriptor(member(model, "🔣️.json")))
+    if options.copy_icon:
+        icons = [
+            command.get("iconId")
+            for app in browser_descriptor["manifest"]["apps"]
+            for command in app["commands"]
+            if command.get("id") == "copyActiveShot"
+        ]
+        assert icons == [options.copy_icon], f"Unexpected Copy Drawing icon: {icons}"
+    pins = list(options.source_pin)
+    if options.source_root:
+        relative = "✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📋️manifest/🦀️.rs"
+        pins.append((relative, digest(options.source_root / relative)))
+    live_sources = None
+    if pins or options.live_product_source_root:
+        sources = document(member(browser, "🧾️sources.json"))
+        for relative, expected in pins:
+            matches = [sha256 for path, sha256 in sources["rows"] if path == relative]
+            assert matches == [expected], f"Provenance does not identify the accepted source: {relative}"
+        assert sources["sourceTreeDigest"] == provenance["sourceTreeDigest"]
+        if options.live_product_source_root:
+            live_sources = verify_live_product_sources(options.live_product_source_root, sources["rows"])
     assert bytes_receipt.read_bytes() == bytes_text, "Browser receipt changed during independent verification"
     assert document(models / "head.json") == head, "Component model changed during independent verification"
-    print(json.dumps({"generation": head["generation"], "files": len(names), "bytes": total, "wasmOptimizedBytes": (browser / "semio_hub_shooting_component.core.wasm").stat().st_size, "browserReceiptSha256": digest(bytes_receipt), "sourceTreeDigest": provenance["sourceTreeDigest"]}, ensure_ascii=False))
+    print(json.dumps({"generation": head["generation"], "files": len(names), "bytes": total, "wasmOptimizedBytes": (browser / "semio_hub_shooting_component.core.wasm").stat().st_size, "browserReceiptSha256": digest(bytes_receipt), "sourceTreeDigest": provenance["sourceTreeDigest"], "liveProductSourceRows": live_sources}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()

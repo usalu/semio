@@ -1,0 +1,154 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/🔍️backend/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/🔍️backend/🟦️.ts
+@@ -8,7 +8,7 @@
+ import{hostImplementationV1}from"../../../../../../../🧭️invocation/🛰️plan/🟦️.ts";
+ import{loadSelectedOverlayInvocationV1,type BuildInvocationGraphReaderV1}from"../../../../../../../🧭️invocation/🕸️graph/🟦️.ts";
+ import{canonicalJsonV1,readGenerationExternalInputsV1}from"../../../../../../../🕸️graph/🕰️generations/🟨️.mjs";
+-import{buildInvocationGraphSelectionV1}from"../../../../../../../🕸️graph/🚪️admission/🟦️.ts";
++import{buildInvocationGraphSelectionV1,selectionDirectTaskRowsV1}from"../../../../../../../🕸️graph/🚪️admission/🟦️.ts";
+ import{requireBuildGraphExternalInputsV1}from"../../../../../../../🕸️graph/📥️load/🟦️.ts";
+ import{withBoundNxToolingGraphV1,type NxToolingGraphBindingV1,type NxToolingUseWitnessV1}from"../../../../../../../../⚡️caching/🚀️bootstrap/🛠️tools/📥️use/🟦️.ts";
+ import{sameCallerCheckoutV1}from"../../../../../../../../📦️packages/🟦️typescript/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+@@ -35,6 +35,6 @@
+ 
+ /** 🧷️ Retains live Nx toolkit custody around backend admission and the selected overlay read. */
+ export async function loadToolkitBoundOverlayInvocationV1(root:string,args:readonly string[],backend:OverlayBackendBindingV1,witness:NxToolingUseWitnessV1,toolkit:NxToolingGraphBindingV1,original:ScriptInvocation,control:ResourceLeaseControl,read?:BuildInvocationGraphReaderV1){
+- requireIssuedResourceControlInvocationV1(control,original);checkScriptInvocation(original);const selection=buildInvocationGraphSelectionV1(args);if(!sameCallerCheckoutV1(original.capabilities,root)||backend.backend!=="nx"||selection.kind!=="tasks"||selection.tasks.length===0)throw refuseBuildV1("invalid","resident.original-selected-nx-overlay-root-and-tasks");
++ requireIssuedResourceControlInvocationV1(control,original);checkScriptInvocation(original);const selection=buildInvocationGraphSelectionV1(args);if(!sameCallerCheckoutV1(original.capabilities,root)||backend.backend!=="nx"||!selectionDirectTaskRowsV1(selection)?.length)throw refuseBuildV1("invalid","resident.original-selected-nx-overlay-root-and-tasks");
+  return withBoundNxToolingGraphV1(witness,toolkit,control,()=>loadBoundOverlayInvocationV1(root,args,backend,original,control,read));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🕸️graph/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🕸️graph/🟦️.ts
+@@ -1,5 +1,5 @@
+ import{readBuildGraphAncestorSelectionV1}from"../🟦️.ts";
+-import{buildInvocationGraphSelectionV1,buildWholeReadReasonV1,readBuildGraphSelectionV1,type BuildGraphSelectionV1}from"../../🕸️graph/🚪️admission/🟦️.ts";
++import{buildInvocationGraphSelectionV1,buildWholeReadReasonV1,readBuildGraphSelectionV1,type BuildGraphSelectionV1,selectionDirectTaskRowsV1}from"../../🕸️graph/🚪️admission/🟦️.ts";
+ import type { BuildGraphV1 } from "../../🕸️graph/📋️model/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+@@ -13,7 +13,7 @@
+ /** 🫧️ Reads one invocation’s selected tasks through the private overlay authority. */
+ export async function loadSelectedOverlayInvocationV1(root:string,args:readonly string[],original:ScriptInvocation,phaseControl:ResourceLeaseControl,externalInputs:readonly string[],read?:BuildInvocationGraphReaderV1):Promise<BuildGraphV1>{
+  requireIssuedResourceControlInvocationV1(phaseControl,original);checkResourceLeaseControl(phaseControl);checkScriptInvocation(original);
+- const selection=buildInvocationGraphSelectionV1(args);if(selection.kind!=="tasks"||selection.tasks.length===0)throw Error("Selected overlay task invocation required");
++ const selection=buildInvocationGraphSelectionV1(args);if(!selectionDirectTaskRowsV1(selection)?.length)throw Error("Selected overlay task invocation required");
+  const loader=read??(await import("../../🕸️graph/🟦️.ts")).loadBuildGraphV1,graph=await loader(root,original,phaseControl,{selection,reuse:false,graph:{policy:"fresh",externalInputs,overlayOnly:true}});
+  checkResourceLeaseControl(phaseControl);checkScriptInvocation(original);return graph;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🟨️.mjs
+@@ -19,7 +19,7 @@
+ import ownerAdmissionSchema from "../../../🧬️schema/🚪️admission.json" with { type: "json" };
+ import { askOwnerRegistryV1, observeOwnerRegistryAnswerV1, observedOwnerRegistryViewV1, registerOwnerRegistryQuestionV1 } from "../../🧾️registry-reads/🟨️.mjs";
+ import * as nodeFs from "node:fs";
+-import { buildInputSourceRoleV1, buildSourceDemandV1, buildNativeSourceObservationV1 } from "../../🚪️admission/🟦️.ts";
++import { selectionTaskRowsV1, buildInputSourceRoleV1, buildSourceDemandV1, buildNativeSourceObservationV1 } from "../../🚪️admission/🟦️.ts";
+ import {refuseBuildV1} from "../../../📖️texts/🟦️.ts";
+ import {INFERENCE_LIMITS_V1} from "../🧬️schema/🟨️.mjs";
+ import {observationRoundV1} from "../../../👁️observation/🟨️.mjs";
+@@ -365,7 +365,7 @@
+ 
+ async function nativeAuthoredDiscoveryV1(owner,targets,text,declaration,context){
+  if(!context.invocation||!authoredOwnerWorkerEnabledV1()||!targets.length||targets.some(name=>declaration.targets?.[name]?.executor!=="repo:script")||
+-  context.selection?.tasks?.some(task=>task.project===owner.name&&task.configuration!==undefined))return undefined;
++  context.selection&&selectionTaskRowsV1(context.selection)?.some(task=>task.project===owner.name&&task.configuration!==undefined))return undefined;
+  const {workspaceRoot,invocation,phaseControl}=context,scriptPath=join(workspaceRoot,owner.root,SCRIPT_BASENAME);
+  const source=observeDetachedSyncV1(()=>{
+   try{
+@@ -447,7 +447,7 @@
+    if(json.name==="@semio-tech/framework-os-dev")json.targets={...json.targets,...await playgroundPreparationTargets(catalogFiles,workspaceRoot,owner.root,contracts,catalogContributions,context,targets)};
+   const catalog=collectPlaygroundCatalog(catalogFiles,workspaceRoot,catalogContributions);json.targets={...json.targets,...playgroundSiteTargetsForAdmissionV1(owner.root,catalog,workspaceRoot,registry,targets),...authoredTargets};
+  }
+- const selected=Object.fromEntries(targets.map(name=>{if(!json.targets?.[name])throw Error("Unknown admitted build target: "+owner.name+":"+name);const target=targetWithDefaults(json.targets[name],owner.root,existsSync(join(workspaceRoot,owner.root,SCRIPT_BASENAME))),modes=loaded.targetBuildModes(name,target),configuration=(context.selection?.kind==="tasks"?context.selection.tasks.find(task=>task.project===owner.name&&task.target===name)?.configuration:undefined)??modes.defaultConfiguration,overrides=modes.configurations?.[configuration];if(!overrides)throw Error("Unknown selected build configuration: "+configuration);if(Object.keys(overrides).some(key=>["dependsOn","inputs","outputs","configurations","executor","metadata"].includes(key)))throw Error("Build configuration cannot change task identity");buildInputSourceRoleV1(true,false,[target.metadata?.semio?.sourceInputObservation]);return [name,target];})),files=new Set([owner.manifest]),observedFiles=new Set(),catalogProducers=new Set(),dependencies=new Set(),dependencyInputs=new Map(),caretInputs=new Set(),inputRole=buildInputSourceRoleV1(targets.length>0,false,Object.values(selected).map(target=>target.metadata?.semio?.sourceInputObservation));
++ const selected=Object.fromEntries(targets.map(name=>{if(!json.targets?.[name])throw Error("Unknown admitted build target: "+owner.name+":"+name);const target=targetWithDefaults(json.targets[name],owner.root,existsSync(join(workspaceRoot,owner.root,SCRIPT_BASENAME))),modes=loaded.targetBuildModes(name,target),configuration=(context.selection&&selectionTaskRowsV1(context.selection))?.find(task=>task.project===owner.name&&task.target===name)?.configuration??modes.defaultConfiguration,overrides=modes.configurations?.[configuration];if(!overrides)throw Error("Unknown selected build configuration: "+configuration);if(Object.keys(overrides).some(key=>["dependsOn","inputs","outputs","configurations","executor","metadata"].includes(key)))throw Error("Build configuration cannot change task identity");buildInputSourceRoleV1(true,false,[target.metadata?.semio?.sourceInputObservation]);return [name,target];})),files=new Set([owner.manifest]),observedFiles=new Set(),catalogProducers=new Set(),dependencies=new Set(),dependencyInputs=new Map(),caretInputs=new Set(),inputRole=buildInputSourceRoleV1(targets.length>0,false,Object.values(selected).map(target=>target.metadata?.semio?.sourceInputObservation));
+  const {byName,byPackage,byRoot,relativeProject}=observedOwnerRegistryViewV1(workspaceRoot,registry);
+  const addFile=path=>files.add(path),addDependency=path=>{const name=relativeProject(path);if(name&&name!==json.name)dependencies.add(name);},addInput=(project,input)=>{if(!byName.has(project)||typeof input!=="string"||!input)throw Error("Canonical named input owner required");const selected=dependencyInputs.get(project)??new Set();selected.add(input);dependencyInputs.set(project,selected);};
+  for(const provider of providers)addFile(provider.sourcePath);for(const file of catalogFiles){readPhysicalSource(join(workspaceRoot,file));observedFiles.add(file);}for(const contribution of catalogContributions){for(const input of contribution.inputs)addFile(input);addFile(contribution.projectRoot+"/"+PROJECT_BASENAME);if(contribution.project!==json.name)catalogProducers.add(contribution.project);}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎯️source-demand/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎯️source-demand/🟦️.ts
+@@ -57,7 +57,8 @@
+ });
+ test("selected configurations cannot override target input observation identity",async()=>{
+  const api=await import("../../../🕸️graph/🚪️admission/🟦️.ts"),ts=require("typescript"),source=readInferenceSourceV1("owner-discovery"),tree=ts.createSourceFile("owner.mjs",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS),definition=tree.statements.find((node:any)=>ts.isFunctionDeclaration(node)&&node.name?.text==="discoverBuildOwnerAdmissionFactsV1"),statement=definition.body.statements.find((node:any)=>ts.isVariableStatement(node)&&node.declarationList.declarations.some((node:any)=>node.name.getText(tree)==="selected")),schema=JSON.parse(readFileSync(resolve(import.meta.dir,"../../../🧬️schema/📋️project/🔣️.json"),"utf8")),ajv=new AjvDraft07({strict:false}),valid=ajv.compile({...schema.$defs.ExecutionConfiguration,$defs:schema.$defs});
+- for(const row of fixture.targetInputRoles.configurations){expect(valid(row.value)).toBe(row.accepted);const ports={...sharedSourcePortsV1,workspacePackageModuleV1,readTypeScriptPackageProducerV1,targets:["generate"],json:{name:"fixture",targets:{generate:{configurations:{release:row.value}}}},owner:{name:"fixture",root:"fixture"},workspaceRoot:"/fixture",context:{selection:{kind:"tasks",tasks:[{project:"fixture",target:"generate",configuration:"release"}]}},targetWithDefaults:(value:unknown)=>value,existsSync:()=>true,join,SCRIPT_BASENAME:"📜️script.ts",loaded:{targetBuildModes:(_name:string,target:unknown)=>target},buildInputSourceRoleV1:api.buildInputSourceRoleV1},run=()=>evaluateExtractedFunctionV1(statement.getText(tree),"selected",ports);if(row.accepted)expect(run()).toBeDefined();else expect(run).toThrow("configuration cannot change task identity");}
++ const roots=[{project:"fixture",target:"generate",configuration:"release"}];
++ for(const row of fixture.targetInputRoles.configurations)for(const selection of [{kind:"tasks",tasks:roots},{kind:"closure",roots}]){expect(valid(row.value)).toBe(row.accepted);const ports={selectionTaskRowsV1:api.selectionTaskRowsV1,...sharedSourcePortsV1,workspacePackageModuleV1,readTypeScriptPackageProducerV1,targets:["generate"],json:{name:"fixture",targets:{generate:{configurations:{release:row.value}}}},owner:{name:"fixture",root:"fixture"},workspaceRoot:"/fixture",context:{selection},targetWithDefaults:(value:unknown)=>value,existsSync:()=>true,join,SCRIPT_BASENAME:"📜️script.ts",loaded:{targetBuildModes:(_name:string,target:unknown)=>target},buildInputSourceRoleV1:api.buildInputSourceRoleV1},run=()=>evaluateExtractedFunctionV1(statement.getText(tree),"selected",ports);if(row.accepted)expect(run()).toBeDefined();else expect(run).toThrow("configuration cannot change task identity");}
+ });
+ test("named input scans preserve per-target compile matches and scoped exclusions",async()=>{
+  const ts=require("typescript"),source=readInferenceSourceV1("owner-discovery"),tree=ts.createSourceFile("owner.mjs",source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS),definition=tree.statements.find((node:any)=>ts.isFunctionDeclaration(node)&&node.name?.text==="readBuildSourceInputMatchesV1"),picomatch=require("picomatch");expect(definition).toBeDefined();
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧪️tests/🧭️selection-kinds/🟦️.ts
+@@ -0,0 +1,60 @@
++/** 🧭️ Law of the selection kinds: the kinds that name task rows are `tasks` (named rows) and `closure` (roots with their dependencies). Product code that asks for one of them asks for both in the same expression, reads the rows with `selectionTaskRowsV1`, or says that it means the direct selection alone with `selectionDirectTaskRowsV1`.
++ * @see ../../🟦️.ts `selectionTaskRowsV1` */
++import {expect,test} from "bun:test";
++import {readdirSync,readFileSync,statSync} from "node:fs";
++import {join,resolve} from "node:path";
++import {fileURLToPath} from "node:url";
++import ts from "typescript";
++import {buildInvocationGraphSelectionV1,selectionDirectTaskRowsV1,selectionTaskRowsV1} from "../../🟦️.ts";
++import fixture from "./🔣️.json";
++
++const modules=resolve(fileURLToPath(new URL("../../../../../../../",import.meta.url)));
++const taskKinds=Object.entries(fixture.kinds).flatMap(([kind,named])=>named?[kind]:[]);
++const sources=(directory:string):string[]=>readdirSync(directory).flatMap(name=>{const path=join(directory,name);if(name==="node_modules"||name==="target"||name.startsWith("🧪")||name.startsWith("🗑"))return[];if(statSync(path).isDirectory())return sources(path);return/\.(?:ts|mjs)$/u.test(name)&&!name.endsWith(".d.mts")&&!name.endsWith(".d.ts")?[path]:[];});
++
++const both=(expression:string):boolean=>/\??\.tasks\b/u.test(expression)&&/\??\.roots\b/u.test(expression);
++function violations(path:string,text:string):string[]{
++ if(!/selection/iu.test(text))return[];
++ const file=ts.createSourceFile(path,text,ts.ScriptTarget.Latest,true,path.endsWith(".mjs")?ts.ScriptKind.JS:ts.ScriptKind.TS),found:string[]=[];
++ const whole=(node:ts.Node):ts.Node=>{let current=node;while(ts.isExpression(current.parent))current=current.parent;return current;};
++ const visit=(node:ts.Node):void=>{
++  if(ts.isBinaryExpression(node)&&ts.isStringLiteral(node.right)&&taskKinds.includes(node.right.text)&&ts.isPropertyAccessExpression(node.left)&&node.left.name.text==="kind"&&/selection|current/iu.test(node.left.expression.getText(file))){
++   const expression=whole(node).getText(file);
++   if(!expression.includes("excludeDependencies")&&!taskKinds.every(kind=>expression.includes(`"${kind}"`))&&!both(expression))found.push(`${path.slice(modules.length+1)}:${file.getLineAndCharacterOfPosition(node.getStart(file)).line+1}`);
++  }
++  if(ts.isPropertyAccessExpression(node)&&node.name.text==="tasks"&&node.questionDotToken&&/selection$/iu.test(node.expression.getText(file))&&!whole(node).getText(file).includes('"tasks"')&&!both(whole(node).getText(file)))found.push(`${path.slice(modules.length+1)}:${file.getLineAndCharacterOfPosition(node.getStart(file)).line+1}`);
++  ts.forEachChild(node,visit);
++ };
++ visit(file);
++ return found;
++}
++
++test("the law knows every kind the selection schema admits",()=>{
++ const schema=JSON.stringify(JSON.parse(readFileSync(new URL("../../../../🧬️schema/🚪️selection.json",import.meta.url),"utf8")));
++ const admitted=[...schema.matchAll(/"kind":\{"const":"([a-z]+)"\}/gu)].map(match=>match[1]!);
++ expect([...new Set(admitted)].sort()).toEqual(Object.keys(fixture.kinds).sort());
++});
++
++test("an invocation names its task rows in both task kinds",()=>{
++ for(const row of fixture.selections){
++  const selection=buildInvocationGraphSelectionV1(row.arguments);
++  expect(selection.kind,row.arguments.join(" ")).toBe(row.kind as typeof selection.kind);
++  expect(selectionTaskRowsV1(selection)?.map(task=>[task.project,task.target,task.configuration].filter(Boolean).join(":"))??null,row.arguments.join(" ")).toEqual(row.tasks);
++  expect(selectionDirectTaskRowsV1(selection)!==undefined,row.arguments.join(" ")).toBe(row.kind==="tasks");
++  expect(row.tasks!==null).toBe(fixture.kinds[row.kind as keyof typeof fixture.kinds]);
++ }
++});
++
++test("the law sees a branch that forgets a task kind",()=>{
++ const seen=(line:string)=>violations(join(modules,"fixture.ts"),line).length;
++ expect(seen('if(selection.kind!=="tasks")throw 1;')).toBe(1);
++ expect(seen('const rows=selection.kind==="closure"?selection.roots:undefined;')).toBe(1);
++ expect(seen('const rows=context.selection?.tasks?.find(Boolean);')).toBe(1);
++ expect(seen('if(selection.kind!=="tasks"&&selection.kind!=="closure")throw 1;')).toBe(0);
++ expect(seen('const direct=selection.kind==="tasks"&&selection.excludeDependencies===true;')).toBe(0);
++ expect(seen('const rows=selectionTaskRowsV1(selection);')).toBe(0);
++});
++
++test("no product code branches on one task kind alone",()=>{
++ expect(sources(modules).flatMap(path=>violations(path,readFileSync(path,"utf8")))).toEqual([]);
++},60000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🧪️tests/🧭️selection-kinds/🔣️.json
+@@ -0,0 +1,10 @@
++{
++  "kinds": { "all": false, "owners": false, "tasks": true, "closure": true },
++  "selections": [
++    { "arguments": ["run", "app:build"], "kind": "closure", "tasks": ["app:build"] },
++    { "arguments": ["run", "app:build:release"], "kind": "closure", "tasks": ["app:build:release"] },
++    { "arguments": ["run", "app:build", "--exclude-task-dependencies"], "kind": "tasks", "tasks": ["app:build"] },
++    { "arguments": ["inputs", "app:build"], "kind": "tasks", "tasks": ["app:build"] },
++    { "arguments": ["graph"], "kind": "all", "tasks": null }
++  ]
++}

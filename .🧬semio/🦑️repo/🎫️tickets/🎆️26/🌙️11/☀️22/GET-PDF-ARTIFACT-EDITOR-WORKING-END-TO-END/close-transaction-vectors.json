@@ -1,0 +1,587 @@
+{
+  "owner": {
+    "handle": "handle-A",
+    "plugin": "stdio-pdf",
+    "app": "editor",
+    "instance": 7,
+    "runtime": "runtime-A",
+    "client": "client-A",
+    "document": "document-A",
+    "revision": "abababababababababababababababababababababababababababababababab",
+    "controller": "pdf-controller",
+    "scope": {
+      "space": "space-A",
+      "document": "document-A"
+    }
+  },
+  "cases": [
+    {
+      "name": "saved closes both",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "commit",
+        "cleanup-ok"
+      ],
+      "expected": {
+        "outcome": "closed",
+        "program": "none",
+        "attachment": "none",
+        "other": "unchanged",
+        "blank": true,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "complete"
+      }
+    },
+    {
+      "name": "pending persisted before close",
+      "saved": false,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "flush-ok",
+        "prepare-ok",
+        "commit",
+        "cleanup-ok"
+      ],
+      "expected": {
+        "outcome": "closed",
+        "program": "none",
+        "attachment": "none",
+        "other": "unchanged",
+        "blank": true,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "complete"
+      }
+    },
+    {
+      "name": "failure then keep",
+      "saved": false,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "flush-fail",
+        "keep"
+      ],
+      "expected": {
+        "outcome": "kept",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": false,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "failure then explicit discard",
+      "saved": false,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "flush-fail",
+        "discard",
+        "prepare-ok",
+        "commit",
+        "cleanup-ok"
+      ],
+      "expected": {
+        "outcome": "closed",
+        "program": "none",
+        "attachment": "none",
+        "other": "unchanged",
+        "blank": true,
+        "saved": false,
+        "active": false,
+        "sealed": false,
+        "cleanup": "complete"
+      }
+    },
+    {
+      "name": "preparation failure keeps both",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-fail"
+      ],
+      "expected": {
+        "outcome": "failed",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "publication refusal keeps both",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "publish-fail"
+      ],
+      "expected": {
+        "outcome": "failed",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "successor replaces owner while flushing",
+      "saved": false,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "replace",
+        "flush-ok"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "successor",
+        "attachment": "successor",
+        "other": "unchanged",
+        "blank": false,
+        "saved": false,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "revision changes before publication",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "revision-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "second close cannot steal first",
+      "saved": true,
+      "events": [
+        "start",
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "commit",
+        "cleanup-ok"
+      ],
+      "expected": {
+        "outcome": "closed",
+        "program": "none",
+        "attachment": "none",
+        "other": "unchanged",
+        "blank": true,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "complete"
+      }
+    },
+    {
+      "name": "other owner unaffected",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "other-change",
+        "prepare-ok",
+        "commit",
+        "cleanup-ok"
+      ],
+      "expected": {
+        "outcome": "closed",
+        "program": "none",
+        "attachment": "none",
+        "other": "updated",
+        "blank": true,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "complete"
+      }
+    },
+    {
+      "name": "abort sealed owner",
+      "saved": false,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "abort"
+      ],
+      "expected": {
+        "outcome": "aborted",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": false,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "persist reports failure then delayed replacement",
+      "saved": false,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "flush-fail",
+        "replace",
+        "discard"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "successor",
+        "attachment": "successor",
+        "other": "unchanged",
+        "blank": false,
+        "saved": false,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "in flight no publication",
+      "saved": false,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect"
+      ],
+      "expected": {
+        "outcome": "pending",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": false,
+        "active": true,
+        "sealed": true,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale handle-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "handle-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale plugin-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "plugin-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale app-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "app-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale controller-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "controller-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale instance-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "instance-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale runtime-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "runtime-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale client-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "client-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale document-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "document-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "stale scope-change",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "scope-change",
+        "commit"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "original",
+        "attachment": "original",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "successor before quiescence",
+      "saved": true,
+      "events": [
+        "start",
+        "replace",
+        "quiesce"
+      ],
+      "expected": {
+        "outcome": "stale",
+        "program": "successor",
+        "attachment": "successor",
+        "other": "unchanged",
+        "blank": false,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "none"
+      }
+    },
+    {
+      "name": "post-publication cleanup remains owned on refusal",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "commit",
+        "cleanup-fail"
+      ],
+      "expected": {
+        "outcome": "closed",
+        "program": "none",
+        "attachment": "none",
+        "other": "unchanged",
+        "blank": true,
+        "saved": true,
+        "active": false,
+        "sealed": true,
+        "cleanup": "pending"
+      }
+    },
+    {
+      "name": "post-publication cleanup retries to terminal",
+      "saved": true,
+      "events": [
+        "start",
+        "quiesce",
+        "inspect",
+        "prepare-ok",
+        "commit",
+        "cleanup-fail",
+        "cleanup-ok"
+      ],
+      "expected": {
+        "outcome": "closed",
+        "program": "none",
+        "attachment": "none",
+        "other": "unchanged",
+        "blank": true,
+        "saved": true,
+        "active": false,
+        "sealed": false,
+        "cleanup": "complete"
+      }
+    }
+  ]
+}

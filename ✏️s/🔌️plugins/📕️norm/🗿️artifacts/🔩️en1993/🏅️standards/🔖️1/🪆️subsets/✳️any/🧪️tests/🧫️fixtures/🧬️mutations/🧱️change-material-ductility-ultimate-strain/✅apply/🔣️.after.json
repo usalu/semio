@@ -43,8 +43,8 @@
       "id": "member",
       "label": "日本",
       "memberType": "Beam",
-      "sectionId": "unknown",
-      "materialId": "unknown",
+      "sectionId": "duplicate",
+      "materialId": "duplicate",
       "length": 0.5,
       "bucklingLengthY": 0.5,
       "bucklingLengthZ": 0.5,
@@ -80,8 +80,8 @@
   "memberActions": [
     {
       "id": "action",
-      "memberId": "unknown",
-      "loadCaseId": "unknown",
+      "memberId": "member",
+      "loadCaseId": "case",
       "action": {
         "n": 0.5,
         "vy": 0.5,
@@ -96,7 +96,7 @@
     {
       "id": "joint",
       "kind": "Bolted",
-      "memberId": "unknown",
+      "memberId": "member",
       "boltClass": "arbitrary",
       "boltDiameter": 0.5,
       "boltRows": 4294967295,
@@ -115,7 +115,7 @@
       "actions": [
         {
           "id": "joint-action",
-          "loadCaseId": "unknown",
+          "loadCaseId": "case",
           "shear": 0.5,
           "tension": 0.5
         }
@@ -172,7 +172,7 @@
   "fatigueDetails": [
     {
       "id": "fatigue",
-      "memberId": "unknown",
+      "memberId": "member",
       "category": 255,
       "method": "DamageTolerant",
       "spectrum": [
@@ -189,7 +189,7 @@
   "fireExposures": [
     {
       "id": "fire",
-      "memberId": "unknown",
+      "memberId": "member",
       "rating": "R30",
       "protectionThickness": 0.5,
       "sectionFactor": 0.5,
@@ -212,7 +212,7 @@
       "actions": [
         {
           "id": "force\u0000日本",
-          "loadCaseId": "unknown",
+          "loadCaseId": "case",
           "force": 0.5
         }
       ],
@@ -249,7 +249,7 @@
       "actions": [
         {
           "id": "force\u0000日本",
-          "loadCaseId": "unknown",
+          "loadCaseId": "case",
           "force": 0.5
         }
       ],
@@ -340,7 +340,7 @@
       "actions": [
         {
           "id": "force\u0000日本",
-          "loadCaseId": "unknown",
+          "loadCaseId": "case",
           "force": 0.5
         }
       ],
@@ -367,7 +367,7 @@
   "bridgeFatigue": [
     {
       "id": "bridge",
-      "memberId": "unknown",
+      "memberId": "member",
       "lambda": 0.5,
       "phi2": 0.5,
       "deltaSigmaP": 0.5,
@@ -397,13 +397,13 @@
   "towerLegs": [
     {
       "id": "tower",
-      "memberId": "unknown",
+      "memberId": "member",
       "forceCoefficient": 0.5,
       "dynamicFactor": 0.5,
       "actions": [
         {
           "id": "force\u0000日本",
-          "loadCaseId": "unknown",
+          "loadCaseId": "case",
           "force": 0.5
         }
       ],
@@ -433,15 +433,15 @@
   "piles": [
     {
       "id": "pile",
-      "sectionId": "unknown",
-      "materialId": "unknown",
+      "sectionId": "duplicate",
+      "materialId": "duplicate",
       "drivingStress": 0.5,
       "embeddedLength": 0.5,
       "shaftPerimeter": 0.5,
       "actions": [
         {
           "id": "force\u0000日本",
-          "loadCaseId": "unknown",
+          "loadCaseId": "case",
           "force": 0.5
         }
       ],
@@ -460,7 +460,7 @@
   "craneRunways": [
     {
       "id": "crane",
-      "memberId": "unknown",
+      "memberId": "member",
       "wheelContactLength": 0.5,
       "dispersion": 0.5,
       "webThickness": 0.5,
@@ -469,7 +469,7 @@
       "actions": [
         {
           "id": "force\u0000日本",
-          "loadCaseId": "unknown",
+          "loadCaseId": "case",
           "force": 0.5
         }
       ],
@@ -513,7 +513,7 @@
   "materialDuctility": [
     {
       "id": "material-ductility-1",
-      "materialId": "steel-s355",
+      "materialId": "duplicate",
       "elongation": 0.2,
       "ultimateStrain": 1.15
     }

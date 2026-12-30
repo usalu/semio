@@ -41,6 +41,7 @@ interface ChunkCase {
   readonly id: string;
   readonly payload?: string;
   readonly payloadRepeat?: PayloadRepeat;
+  readonly payloadRuns?: readonly PayloadRepeat[];
   readonly chunks?: readonly string[];
   readonly chunkLengths?: readonly number[];
   readonly chunkByteLengths?: readonly number[];
@@ -75,6 +76,7 @@ function loadFixture(): FileOpenImportSnapshot {
 
 function payloadOf(row: ChunkCase): string {
   if (typeof row.payload === "string") return row.payload;
+  if (row.payloadRuns) return row.payloadRuns.map(run => run.character.repeat(run.count)).join("");
   assert.ok(row.payloadRepeat, `${row.id} states neither payload nor payloadRepeat`);
   return row.payloadRepeat.character.repeat(row.payloadRepeat.count);
 }

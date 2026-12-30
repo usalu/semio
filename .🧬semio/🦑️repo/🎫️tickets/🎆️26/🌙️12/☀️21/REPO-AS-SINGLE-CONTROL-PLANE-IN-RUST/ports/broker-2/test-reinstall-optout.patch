@@ -1,0 +1,33 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs	2026-12-22 11:51:28
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🎚️test/🦀️.rs	2026-12-22 11:51:28
+@@ -126,6 +126,8 @@
+         launch.finish(); lane.release(false); return 2;
+     };
+     for (name, value) in &resolution.environment { std::env::set_var(name, value); }
++    let (opt_out, off) = test_reinstall_opt_out();
++    std::env::set_var(opt_out, off);
+     session::hooks::install_incremental(Some("test"));
+     let registry = registry_words(&request.manifest_path);
+     let context = session::hooks::Context { root, source: &session::hooks::source_of(root, Path::new(&request.cwd), &registry), cwd: Path::new(&request.cwd), words: &registry, backing: launch.backing(), fresh: false, configuration: &mode, shared: true, compile: true, hold: false, stop: &interrupt, diagnostic: &crate::repo_cli::write_terminal_diagnostic };
+@@ -146,6 +148,20 @@
+     session::finish();
+     lane.release(false);
+     code
++}
++
++/// 🔒️ The variable and value that keep a stale `repo` started by a test from reinstalling itself; every test process of the cargo verb inherits them.
++/// @see ../../🛂️admission/🧬️schema/🔁️reinstall.json
++fn test_reinstall_opt_out() -> (String, String) {
++    let contract: serde_json::Value = serde_json::from_str(include_str!("../../🛂️admission/🧬️schema/🔁️reinstall.json")).expect("reinstall contract");
++    let text = |name: &str| contract[name].as_str().expect("reinstall contract text").to_owned();
++    (text("optOut"), text("optOutValue"))
++}
++
++#[cfg(test)]
++#[test]
++fn test_processes_carry_the_reinstall_opt_out() {
++    assert_eq!(test_reinstall_opt_out(), ("SEMIO_REPO_SELF_REINSTALL".to_owned(), "off".to_owned()));
+ }
+ 
+ #[cfg(test)]

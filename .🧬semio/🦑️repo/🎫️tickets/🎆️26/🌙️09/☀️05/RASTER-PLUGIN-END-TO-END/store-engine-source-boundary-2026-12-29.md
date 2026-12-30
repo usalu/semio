@@ -1,0 +1,7 @@
+# Store engine source boundary
+
+The sealed browser/Wasm cut failed the unchanged 262,144-byte Store engine source boundary at 263,451 bytes. The closure included the same shared Store composer and unchanged final close-host file as the native closure. This is a closure budget issue, not evidence that the final file caused the change.
+
+The Store composer now expresses 54 read-only forwarding methods through one local `read_delegates!` macro. Each generated method preserves the same name, receiver, return type, target component, ordered shared borrows, `#[inline]` attribute and generated doc link. Only blank-separated orphan doc lines left by previous extractions were removed. The three changed files are 5,872 bytes smaller, projecting 257,579 bytes and 4,565 bytes of headroom against the cited sealed closure. This projection must still be checked against both current target closures because the shared worktree can change.
+
+The language-neutral `store-read-delegates-law.json` captures the 54 pre-edit signatures and component/borrow targets; an independent source comparison passed for all of them. A tiny standalone Rust macro type-check harness passed under a 256 MB capacity grant (run 20261229T141515336Z-70151-eci1xb); it covered generic borrowed returns, iterator returns and shared component arguments, with no package graph or network. Full Store compiler and browser tests remain separate and must not be inferred from this source comparison.

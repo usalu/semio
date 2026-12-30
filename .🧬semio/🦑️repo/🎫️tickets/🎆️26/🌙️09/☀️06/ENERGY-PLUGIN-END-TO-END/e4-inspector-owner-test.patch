@@ -1,0 +1,352 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔍️inspector-and-verb-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔍️inspector-and-verb-laws/🦀️.rs
+@@ -36,130 +36,19 @@
+ /// reduced cleanly and emitted NOTHING — `model_edit`'s probe copied the whole collection verbatim,
+ /// so neither a mutation nor a `kind-unavailable` fault ever reached the caller. A u-value edit must
+ /// now emit EXACTLY ONE `change-fenestration-u-value` and nothing else.
+-#[semio_framework_async_macros::async_test]
+-async fn a_window_u_value_edit_emits_exactly_one_granular_mutation() {
+-    let snapshot = snapshot_of(&inspector_model());
+-    let kinds = emitted_kinds(&snapshot, &fenestration_property(50, "uValueWM2K", "1.4"));
+-    assert_eq!(kinds, vec!["change-fenestration-u-value".to_string()], "a single field edit is a single granular step");
+-    let applied = applied(&snapshot, &fenestration_property(50, "uValueWM2K", "1.4"));
+-    let window = applied.fenestrations.iter().find(|window| window.id == EntityId(50)).expect("the window survives its own edit");
+-    assert!((window.u_value_w_m2k - 1.4).abs() < 1e-12, "the edit reaches the document");
+-}
+ 
+ /// 🪟️ Every fenestration field the inspector binds round-trips through its own granular kind.
+-#[semio_framework_async_macros::async_test]
+-async fn every_fenestration_property_round_trips_through_the_granular_vocabulary() {
+-    let snapshot = snapshot_of(&inspector_model());
+-    let cases: &[(&str, &str, &str)] = &[
+-        ("name", "South Left", "rename-fenestration"),
+-        ("uValueWM2K", "1.4", "change-fenestration-u-value"),
+-        ("shgc", "0.4", "change-fenestration-shgc"),
+-        ("vlt", "0.5", "change-fenestration-vlt"),
+-        ("areaM2", "5.5", "change-fenestration-area"),
+-        ("heightM", "1.7", "change-fenestration-height"),
+-        ("sillHeightM", "0.9", "change-fenestration-sill-height"),
+-        ("frameConductanceWK", "0.3", "change-fenestration-frame-conductance"),
+-        ("dividerConductanceWK", "0.2", "change-fenestration-divider-conductance"),
+-        ("overhangDepthM", "1.0", "change-fenestration-overhang-depth"),
+-        ("overhangOffsetM", "0.5", "change-fenestration-overhang-offset"),
+-        ("finDepthM", "0.8", "change-fenestration-fin-depth"),
+-        ("finOffsetM", "0.1", "change-fenestration-fin-offset"),
+-        ("glazingConstruction", "", "clear-fenestration-glazing-construction"),
+-        ("glazingConstruction", "30", "bind-fenestration-glazing-construction"),
+-    ];
+-    for (property, value, kind) in cases {
+-        let kinds = emitted_kinds(&snapshot, &fenestration_property(50, property, value));
+-        assert_eq!(kinds, vec![(*kind).to_string()], "property {property} must emit exactly {kind}");
+-    }
+-}
+ 
+ /// ⛔️ The refusal triple: an unknown property, an unparsable/out-of-range value, a missing entity.
+-#[semio_framework_async_macros::async_test]
+-async fn a_fenestration_property_verb_refuses_the_three_bad_payloads() {
+-    let snapshot = snapshot_of(&inspector_model());
+-    assert_eq!(refusal(&snapshot, &fenestration_property(50, "nonsense", "1.0")), "app.command.invalid-payload");
+-    assert_eq!(refusal(&snapshot, &fenestration_property(50, "uValueWM2K", "warm")), "app.command.invalid-payload");
+-    assert_eq!(refusal(&snapshot, &fenestration_property(50, "shgc", "1.5")), "app.command.invalid-payload", "a fraction outside 0..=1 is refused");
+-    assert_eq!(refusal(&snapshot, &fenestration_property(9_999, "uValueWM2K", "1.0")), "mutation.target-missing");
+-    assert_eq!(refusal(&snapshot, &fenestration_property(50, "glazingConstruction", "9999")), "mutation.target-missing", "a dangling glazing construction is refused");
+-}
+ 
+ /// 🔁️ Setting a field to the value it already holds opens no revision.
+-#[semio_framework_async_macros::async_test]
+-async fn an_unchanged_property_value_emits_nothing() {
+-    let model = inspector_model();
+-    let snapshot = snapshot_of(&model);
+-    let current = model.fenestrations.iter().find(|window| window.id == EntityId(50)).expect("window 50").u_value_w_m2k;
+-    assert!(emitted_kinds(&snapshot, &fenestration_property(50, "uValueWM2K", &current.to_string())).is_empty());
+-    let zone_volume = model.zones[0].volume_m3;
+-    assert!(emitted_kinds(&snapshot, &zone_property(1, "volumeM3", &zone_volume.to_string())).is_empty());
+-    assert!(emitted_kinds(&snapshot, &surface_property(40, "name", &model.surfaces[0].name.clone())).is_empty());
+-}
+-
+-#[semio_framework_async_macros::async_test]
+-async fn every_surface_property_round_trips_through_the_granular_vocabulary() {
+-    let snapshot = snapshot_of(&inspector_model());
+-    let cases: &[(&str, &str, &str)] = &[
+-        ("name", "South Facade", "rename-surface"),
+-        ("class", "roof", "change-surface-class"),
+-        ("boundary", "adiabatic", "change-surface-boundary-condition"),
+-        ("construction", "32", "change-surface-construction"),
+-        ("sunExposed", "false", "change-surface-sun-exposed"),
+-        ("windExposed", "false", "change-surface-wind-exposed"),
+-        ("multiplier", "3", "change-surface-multiplier"),
+-    ];
+-    for (property, value, kind) in cases {
+-        assert_eq!(emitted_kinds(&snapshot, &surface_property(40, property, value)), vec![(*kind).to_string()], "property {property} must emit exactly {kind}");
+-    }
+-    let adiabatic = applied(&snapshot, &surface_property(40, "boundary", "adiabatic"));
+-    assert_eq!(adiabatic.surfaces[0].outside_boundary_condition, OutsideBoundary::Adiabatic);
+-}
++
+ 
+ /// 🚧️ An `Interzone` boundary needs its partner surface, and the partner has to exist — the union's
+ /// two payload halves are validated together before anything touches the document.
+-#[semio_framework_async_macros::async_test]
+-async fn an_interzone_boundary_carries_and_validates_its_partner_surface() {
+-    let snapshot = snapshot_of(&inspector_model());
+-    let paired = EnergyModelEditorCommand::SetSurfaceProperty { surface: 40, property: "boundary".into(), value: "interzone".into(), partner_surface: 42 };
+-    assert_eq!(emitted_kinds(&snapshot, &paired), vec!["change-surface-boundary-condition".to_string()]);
+-    assert_eq!(applied(&snapshot, &paired).surfaces[0].outside_boundary_condition, OutsideBoundary::Interzone(EntityId(42)));
+-    assert_eq!(refusal(&snapshot, &surface_property(40, "boundary", "interzone")), "app.command.invalid-payload", "an interzone boundary without a partner is refused");
+-    let dangling = EnergyModelEditorCommand::SetSurfaceProperty { surface: 40, property: "boundary".into(), value: "interzone".into(), partner_surface: 9_999 };
+-    assert_eq!(refusal(&snapshot, &dangling), "mutation.target-missing");
+-}
+-
+-#[semio_framework_async_macros::async_test]
+-async fn a_surface_property_verb_refuses_the_three_bad_payloads() {
+-    let snapshot = snapshot_of(&inspector_model());
+-    assert_eq!(refusal(&snapshot, &surface_property(40, "nonsense", "x")), "app.command.invalid-payload");
+-    assert_eq!(refusal(&snapshot, &surface_property(40, "class", "wall")), "app.command.invalid-payload");
+-    assert_eq!(refusal(&snapshot, &surface_property(40, "multiplier", "0")), "app.command.invalid-payload");
+-    assert_eq!(refusal(&snapshot, &surface_property(9_999, "name", "Ghost")), "mutation.target-missing");
+-    assert_eq!(refusal(&snapshot, &surface_property(40, "construction", "9999")), "mutation.target-missing");
+-}
+-
+-#[semio_framework_async_macros::async_test]
+-async fn every_zone_property_round_trips_through_the_granular_vocabulary() {
+-    let snapshot = snapshot_of(&inspector_model());
+-    let cases: &[(&str, &str, &str)] = &[
+-        ("name", "Living", "rename-zone"),
+-        ("volumeM3", "200", "change-zone-volume"),
+-        ("multiplier", "2", "change-zone-multiplier"),
+-        ("conditioned", "false", "change-zone-conditioned"),
+-        ("partOfTotalFloorArea", "false", "change-zone-floor-area-participation"),
+-    ];
+-    for (property, value, kind) in cases {
+-        assert_eq!(emitted_kinds(&snapshot, &zone_property(1, property, value)), vec![(*kind).to_string()], "property {property} must emit exactly {kind}");
+-    }
+-}
+-
+-#[semio_framework_async_macros::async_test]
+-async fn a_zone_property_verb_refuses_the_three_bad_payloads() {
+-    let snapshot = snapshot_of(&inspector_model());
+-    assert_eq!(refusal(&snapshot, &zone_property(1, "nonsense", "x")), "app.command.invalid-payload");
+-    assert_eq!(refusal(&snapshot, &zone_property(1, "volumeM3", "-4")), "app.command.invalid-payload");
+-    assert_eq!(refusal(&snapshot, &zone_property(9_999, "name", "Ghost")), "mutation.target-missing");
+-}
++
++
++
+ 
+ /// 🌉️ The inspector's controls author only `{field, id}` and the host merges `value` — the bridge
+ /// has to read that spelling back, not just the palette's `{property, <entity>}` one.
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔍️inspector/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔍️inspector/🦀️.rs
+@@ -722,3 +722,7 @@
+         _ => return Err(unknown_property("ideal loads system", property)),
+     })
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔍️inspector/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔍️inspector/📦️packages/🦀️rust/Cargo.toml
+@@ -49,3 +49,9 @@
+ semio-s-artifact-energy-model-snapshot = { workspace = true }
+ semio-s-plugin-energy-engine-model = { workspace = true }
+ semio-s-plugin-energy-engine-schedule = { workspace = true }
++
++[dev-dependencies]
++semio-framework-async-macros = { workspace = true }
++semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
++semio-s-artifact-energy-model-examples = { workspace = true }
++semio-s-artifact-energy-model-editor-commands = { workspace = true }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️mounted-bestest/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️mounted-bestest/🦀️.rs
+@@ -140,3 +140,22 @@
+     }
+     laws::close_registered_fixture_app(&mut pane.0, laws::fixture_mounted_policy(), pane.1.cx()).expect("close mounted editor");
+ }
++
++/// 🪟️ The public inspector action reaches the owned window setter through the paid route and history.
++#[semio_framework_async_macros::async_test]
++async fn the_paid_fenestration_action_applies_and_undoes_the_owned_property() {
++    let mut pane = bestest_pane().await;
++    let value = |pane: &Pane| pane.0.snapshot().expect("projection").model.read().fenestrations.iter().find(|row| row.id.0 == 50).expect("window 50").u_value_w_m2k;
++    let before = value(&pane);
++    let rows = pane.0.history_snapshot().await.expect("history").upserts.len();
++    let args = DslValue::Object(vec![("field".into(), DslValue::String("uValueWM2K".into())), ("id".into(), DslValue::uint(50)), ("value".into(), DslValue::String("1.4".into()))]);
++    laws::dispatch_fixture_action(&mut pane.0, "set-fenestration-property", Some(args), &laws::meta("local"), &mut laws::fixture_identity(), pane.1.cx(), MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("inspector action is admitted");
++    laws::settle_registered_typed_operation(&mut pane.0, laws::meta("local").instance_id, laws::fixture_mounted_policy(), &mut laws::fixture_identity(), pane.1.cx()).await.expect("inspector action settles");
++    assert!((value(&pane) - 1.4).abs() < 1e-12);
++    assert_eq!(pane.0.history_snapshot().await.expect("history").upserts.len(), rows + 1);
++    laws::settle_history_verb(&mut pane.0, "undo", laws::meta("local").instance_id, laws::fixture_mounted_policy(), &mut laws::fixture_identity(), pane.1.cx()).await;
++    assert!((value(&pane) - before).abs() < 1e-12);
++    laws::settle_history_verb(&mut pane.0, "redo", laws::meta("local").instance_id, laws::fixture_mounted_policy(), &mut laws::fixture_identity(), pane.1.cx()).await;
++    assert!((value(&pane) - 1.4).abs() < 1e-12);
++    laws::close_registered_fixture_app(&mut pane.0, laws::fixture_mounted_policy(), pane.1.cx()).expect("original caller paid app close");
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔍️inspector/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,165 @@
++//! 🔍️ Owned inspector property and mutation laws.
++use super::*;
++use semio_os_kernel as protocol;
++use semio_s_artifact_energy_model_editor_commands::EnergyModelEditorCommand;
++use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++
++fn inspector_model() -> model::Model { semio_s_artifact_energy_model_examples::demo::model() }
++fn snapshot_of(model: &model::Model) -> EnergyModelSnapshot { EnergyModelSnapshot::from_model(model).expect("admissible fixture model") }
++fn fenestration_property(fenestration: u32, property: &str, value: &str) -> EnergyModelEditorCommand {
++    EnergyModelEditorCommand::SetFenestrationProperty { fenestration, property: property.into(), value: value.into() }
++}
++fn surface_property(surface: u32, property: &str, value: &str) -> EnergyModelEditorCommand {
++    EnergyModelEditorCommand::SetSurfaceProperty { surface, property: property.into(), value: value.into(), partner_surface: 0 }
++}
++fn zone_property(zone: u32, property: &str, value: &str) -> EnergyModelEditorCommand {
++    EnergyModelEditorCommand::SetZoneProperty { zone, property: property.into(), value: value.into() }
++}
++fn steps(snapshot: &EnergyModelSnapshot, command: &EnergyModelEditorCommand) -> Result<Vec<EnergyModelMutation>, Fault> {
++    let latch = snapshot::state::ProjectionFault::default();
++    let view = snapshot.model.read();
++    let rows = view.rows(&latch);
++    let result = match command {
++        EnergyModelEditorCommand::SetFenestrationProperty { fenestration, property, value } => set_fenestration_property(&rows, *fenestration, property, value),
++        EnergyModelEditorCommand::SetSurfaceProperty { surface, property, value, partner_surface } => set_surface_property(&rows, *surface, property, value, *partner_surface),
++        EnergyModelEditorCommand::SetZoneProperty { zone, property, value } => rows.zones.find(|entry| entry.id.0 == *zone).ok_or_else(|| target_missing("zone", *zone)).and_then(|target| set_zone_property(&target, property, value)),
++        _ => panic!("the inspector fixture only accepts window, surface or zone properties"),
++    };
++    latch.finish().expect("fixture model projection");
++    result
++}
++fn emitted_kinds(snapshot: &EnergyModelSnapshot, command: &EnergyModelEditorCommand) -> Vec<String> {
++    use protocol::SemanticMutation as _;
++    steps(snapshot, command).expect("the verb reduces").iter().map(|mutation| mutation.semantics().kind.to_string()).collect()
++}
++fn refusal(snapshot: &EnergyModelSnapshot, command: &EnergyModelEditorCommand) -> String {
++    steps(snapshot, command).err().expect("the verb refuses").code.0.as_str().to_string()
++}
++fn applied(snapshot: &EnergyModelSnapshot, command: &EnergyModelEditorCommand) -> model::Model {
++    use protocol::{ColdMutation as _, Mutation as _};
++    let mut next = snapshot.clone();
++    for mutation in steps(snapshot, command).expect("document verb reduces") {
++        next = protocol::apply_diff_cold(mutation.diff(&next).diff(), &next).expect("diff applies");
++    }
++    next.to_reference().expect("snapshot reference").model
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_window_u_value_edit_emits_exactly_one_granular_mutation() {
++    let snapshot = snapshot_of(&inspector_model());
++    let kinds = emitted_kinds(&snapshot, &fenestration_property(50, "uValueWM2K", "1.4"));
++    assert_eq!(kinds, vec!["change-fenestration-u-value".to_string()], "a single field edit is a single granular step");
++    let applied = applied(&snapshot, &fenestration_property(50, "uValueWM2K", "1.4"));
++    let window = applied.fenestrations.iter().find(|window| window.id == EntityId(50)).expect("the window survives its own edit");
++    assert!((window.u_value_w_m2k - 1.4).abs() < 1e-12, "the edit reaches the document");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn every_fenestration_property_round_trips_through_the_granular_vocabulary() {
++    let snapshot = snapshot_of(&inspector_model());
++    let cases: &[(&str, &str, &str)] = &[
++        ("name", "South Left", "rename-fenestration"),
++        ("uValueWM2K", "1.4", "change-fenestration-u-value"),
++        ("shgc", "0.4", "change-fenestration-shgc"),
++        ("vlt", "0.5", "change-fenestration-vlt"),
++        ("areaM2", "5.5", "change-fenestration-area"),
++        ("heightM", "1.7", "change-fenestration-height"),
++        ("sillHeightM", "0.9", "change-fenestration-sill-height"),
++        ("frameConductanceWK", "0.3", "change-fenestration-frame-conductance"),
++        ("dividerConductanceWK", "0.2", "change-fenestration-divider-conductance"),
++        ("overhangDepthM", "1.0", "change-fenestration-overhang-depth"),
++        ("overhangOffsetM", "0.5", "change-fenestration-overhang-offset"),
++        ("finDepthM", "0.8", "change-fenestration-fin-depth"),
++        ("finOffsetM", "0.1", "change-fenestration-fin-offset"),
++        ("glazingConstruction", "", "clear-fenestration-glazing-construction"),
++        ("glazingConstruction", "30", "bind-fenestration-glazing-construction"),
++    ];
++    for (property, value, kind) in cases {
++        let kinds = emitted_kinds(&snapshot, &fenestration_property(50, property, value));
++        assert_eq!(kinds, vec![(*kind).to_string()], "property {property} must emit exactly {kind}");
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_fenestration_property_verb_refuses_the_three_bad_payloads() {
++    let snapshot = snapshot_of(&inspector_model());
++    assert_eq!(refusal(&snapshot, &fenestration_property(50, "nonsense", "1.0")), "app.command.invalid-payload");
++    assert_eq!(refusal(&snapshot, &fenestration_property(50, "uValueWM2K", "warm")), "app.command.invalid-payload");
++    assert_eq!(refusal(&snapshot, &fenestration_property(50, "shgc", "1.5")), "app.command.invalid-payload", "a fraction outside 0..=1 is refused");
++    assert_eq!(refusal(&snapshot, &fenestration_property(9_999, "uValueWM2K", "1.0")), "mutation.target-missing");
++    assert_eq!(refusal(&snapshot, &fenestration_property(50, "glazingConstruction", "9999")), "mutation.target-missing", "a dangling glazing construction is refused");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn an_unchanged_property_value_emits_nothing() {
++    let model = inspector_model();
++    let snapshot = snapshot_of(&model);
++    let current = model.fenestrations.iter().find(|window| window.id == EntityId(50)).expect("window 50").u_value_w_m2k;
++    assert!(emitted_kinds(&snapshot, &fenestration_property(50, "uValueWM2K", &current.to_string())).is_empty());
++    let zone_volume = model.zones[0].volume_m3;
++    assert!(emitted_kinds(&snapshot, &zone_property(1, "volumeM3", &zone_volume.to_string())).is_empty());
++    assert!(emitted_kinds(&snapshot, &surface_property(40, "name", &model.surfaces[0].name.clone())).is_empty());
++}
++
++#[semio_framework_async_macros::async_test]
++async fn every_surface_property_round_trips_through_the_granular_vocabulary() {
++    let snapshot = snapshot_of(&inspector_model());
++    let cases: &[(&str, &str, &str)] = &[
++        ("name", "South Facade", "rename-surface"),
++        ("class", "roof", "change-surface-class"),
++        ("boundary", "adiabatic", "change-surface-boundary-condition"),
++        ("construction", "32", "change-surface-construction"),
++        ("sunExposed", "false", "change-surface-sun-exposed"),
++        ("windExposed", "false", "change-surface-wind-exposed"),
++        ("multiplier", "3", "change-surface-multiplier"),
++    ];
++    for (property, value, kind) in cases {
++        assert_eq!(emitted_kinds(&snapshot, &surface_property(40, property, value)), vec![(*kind).to_string()], "property {property} must emit exactly {kind}");
++    }
++    let adiabatic = applied(&snapshot, &surface_property(40, "boundary", "adiabatic"));
++    assert_eq!(adiabatic.surfaces[0].outside_boundary_condition, OutsideBoundary::Adiabatic);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn an_interzone_boundary_carries_and_validates_its_partner_surface() {
++    let snapshot = snapshot_of(&inspector_model());
++    let paired = EnergyModelEditorCommand::SetSurfaceProperty { surface: 40, property: "boundary".into(), value: "interzone".into(), partner_surface: 42 };
++    assert_eq!(emitted_kinds(&snapshot, &paired), vec!["change-surface-boundary-condition".to_string()]);
++    assert_eq!(applied(&snapshot, &paired).surfaces[0].outside_boundary_condition, OutsideBoundary::Interzone(EntityId(42)));
++    assert_eq!(refusal(&snapshot, &surface_property(40, "boundary", "interzone")), "app.command.invalid-payload", "an interzone boundary without a partner is refused");
++    let dangling = EnergyModelEditorCommand::SetSurfaceProperty { surface: 40, property: "boundary".into(), value: "interzone".into(), partner_surface: 9_999 };
++    assert_eq!(refusal(&snapshot, &dangling), "mutation.target-missing");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_surface_property_verb_refuses_the_three_bad_payloads() {
++    let snapshot = snapshot_of(&inspector_model());
++    assert_eq!(refusal(&snapshot, &surface_property(40, "nonsense", "x")), "app.command.invalid-payload");
++    assert_eq!(refusal(&snapshot, &surface_property(40, "class", "wall")), "app.command.invalid-payload");
++    assert_eq!(refusal(&snapshot, &surface_property(40, "multiplier", "0")), "app.command.invalid-payload");
++    assert_eq!(refusal(&snapshot, &surface_property(9_999, "name", "Ghost")), "mutation.target-missing");
++    assert_eq!(refusal(&snapshot, &surface_property(40, "construction", "9999")), "mutation.target-missing");
++}
++
++#[semio_framework_async_macros::async_test]
++async fn every_zone_property_round_trips_through_the_granular_vocabulary() {
++    let snapshot = snapshot_of(&inspector_model());
++    let cases: &[(&str, &str, &str)] = &[
++        ("name", "Living", "rename-zone"),
++        ("volumeM3", "200", "change-zone-volume"),
++        ("multiplier", "2", "change-zone-multiplier"),
++        ("conditioned", "false", "change-zone-conditioned"),
++        ("partOfTotalFloorArea", "false", "change-zone-floor-area-participation"),
++    ];
++    for (property, value, kind) in cases {
++        assert_eq!(emitted_kinds(&snapshot, &zone_property(1, property, value)), vec![(*kind).to_string()], "property {property} must emit exactly {kind}");
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_zone_property_verb_refuses_the_three_bad_payloads() {
++    let snapshot = snapshot_of(&inspector_model());
++    assert_eq!(refusal(&snapshot, &zone_property(1, "nonsense", "x")), "app.command.invalid-payload");
++    assert_eq!(refusal(&snapshot, &zone_property(1, "volumeM3", "-4")), "app.command.invalid-payload");
++    assert_eq!(refusal(&snapshot, &zone_property(9_999, "name", "Ghost")), "mutation.target-missing");
++}

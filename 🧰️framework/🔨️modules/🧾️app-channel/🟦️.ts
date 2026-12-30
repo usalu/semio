@@ -20,6 +20,7 @@ import { ArchiveTransfer } from "./🧳️archive-transfer/🟦️.ts";
 import { InteractionCommands } from "./🎚️interaction-commands/🟦️.ts";
 import { MediaCommands } from "./🎬️media-commands/🟦️.ts";
 import { ReplicationCommands } from "./⚖️replication-commands/🟦️.ts";
+import { ReplayCoverageClient } from './🧮️replay-coverage/client.ts';
 import { TransactionCommands } from "./🎫️transaction-commands/🟦️.ts";
 
 //#region 🔖️AppChannelClient
@@ -63,6 +64,7 @@ export class AppChannelClient {
   private readonly media: MediaCommands;
   private readonly replication: ReplicationCommands;
   private readonly transactions: TransactionCommands;
+  private readonly replayCoverage: ReplayCoverageClient;
 
   constructor(handle: AppChannelHandle, sequenceOwner: AppChannelRequestSequence, instanceId: number, appId: string) {
     this.lifecycle = new ChannelLifecycle();
@@ -77,6 +79,7 @@ export class AppChannelClient {
     this.media = new MediaCommands(this.ledger);
     this.replication = new ReplicationCommands(this.ledger);
     this.transactions = new TransactionCommands(this.ledger);
+    this.replayCoverage = new ReplayCoverageClient(this.ledger, instanceId, appId);
     this.pump.start();
   }
 
@@ -223,8 +226,13 @@ export class AppChannelClient {
   }
 
   /** 🔎️ Loads an archive for disposable inspection. */
-  inspectDocumentArchive(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
+  inspectDocumentArchive(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<number> {
     return this.archives.inspect(archive, signal, progress);
+  }
+
+  /** 🔎️ Proves original ordinary frames only after the inspected guest acknowledges each result. */
+  readDocumentReplayCoverage(documentId:string,inspectionOperation:number,frames:readonly Uint8Array[],signal?:AbortSignal,progress?:(completed:number,total:number|null)=>void):Promise<readonly number[]> {
+    return this.replayCoverage.read(documentId,inspectionOperation,frames,signal,progress);
   }
 
   /** 📋️ Copies an archive into a new document; see {@link ArchiveTransfer.copy}. */

@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { OPERATIONS_PER_EDIT_V1, beyondReplayV1 } from "../../../../../../🏪️store/🌐️browser-store/🧱️readable/🟦️.ts";
-import { beyondStorageV1, createStorageLimitV1 } from "../🟦️.ts";
+import { beyondStorageV1, createStorageLimitV1, storageLimitTextV1 } from "../🟦️.ts";
 
 const archive = (operations: number) => new TextEncoder().encode(Array.from({ length: operations }, (_, ordinal) => `\u0019edit-095baeb893b7bf53#${String(ordinal).padStart(3, "0")}`).join(""));
 
@@ -52,4 +52,15 @@ test("an outbox with an edit of more bytes than the bound is not replayed", () =
   const record = (edit: string, ordinal: number, bytes: number) => ({ id: `edit-${edit}#${ordinal}`, payload: { exact: { operation: new Uint8Array(bytes) } } });
   const bound = 100_000, half = bound / 2 + 1;
   expect([beyondReplayV1([record("095baeb893b7bf53", 0, half), record("1111111111111111", 0, half)], bound), beyondReplayV1([record("095baeb893b7bf53", 0, half), record("095baeb893b7bf53", 1, half)], bound)]).toEqual([false, true]);
+});
+
+
+test("stored-file recovery labels are available in both supported languages", () => {
+  const contract = JSON.parse(readFileSync(new URL("../🔣️.json", import.meta.url), "utf8"));
+  for (const key of ["saveStored", "saveStoredPartial", "saveStoredFailed"] as const) {
+    for (const locale of ["en", "de"]) {
+      expect(storageLimitTextV1(locale, key)).toBe(contract.texts[key][locale]);
+      expect(contract.texts[key][locale].length).toBeGreaterThan(0);
+    }
+  }
 });

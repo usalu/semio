@@ -1,0 +1,93 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "task",
+    "candidateReceipt",
+    "candidateDigest",
+    "laneDigest",
+    "laneRoot",
+    "workspace",
+    "state",
+    "raw",
+    "storeReceipt",
+    "storeReceiptSha256",
+    "compiler"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.bim.quarantined-build/v1"
+    },
+    "task": {
+      "const": "@semio-tech/framework-os-dev:build-bim-react-release"
+    },
+    "candidateReceipt": {
+      "$ref": "#/definitions/Digest"
+    },
+    "candidateDigest": {
+      "$ref": "#/definitions/Digest"
+    },
+    "laneDigest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "workspace": {
+      "$ref": "#/definitions/Path"
+    },
+    "state": {
+      "$ref": "#/definitions/Path"
+    },
+    "raw": {
+      "$ref": "#/definitions/Path"
+    },
+    "storeReceipt": {
+      "$ref": "#/definitions/Path"
+    },
+    "storeReceiptSha256": {
+      "$ref": "#/definitions/Digest"
+    },
+    "laneRoot": {
+      "$ref": "#/definitions/Path"
+    },
+    "compiler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceRoot",
+        "provenance",
+        "provenanceSha256",
+        "componentSha256",
+        "componentReceiptSha256"
+      ],
+      "properties": {
+        "sourceRoot": {
+          "$ref": "#/definitions/Path"
+        },
+        "provenance": {
+          "$ref": "#/definitions/Path"
+        },
+        "provenanceSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "componentSha256": {
+          "$ref": "#/definitions/Digest"
+        },
+        "componentReceiptSha256": {
+          "$ref": "#/definitions/Digest"
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    }
+  }
+}

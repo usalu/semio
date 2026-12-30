@@ -31,6 +31,7 @@
     },
     "newAssumedQk": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Assumed construction load q_ca",

@@ -1,0 +1,7 @@
+# Site drawing policy restoration
+
+The schema no longer carried the drawing owner's whitelist, so importing its parser threw before the site suite could collect. Restored a restricted vocabulary of SVG line and shape elements, geometry and presentation attributes, and four theme paints. Script, event handlers, foreign elements and URL-valued paints are rejected. The schema also admits the glyph already present in some declarations as an optional identifier; it does not require glyphs on other declarations. Existing static-local and card fields remain.
+
+WFC now explicitly selects inline drawings. The publisher validates its icon and every editor artwork with the drawing owner before rendering; pages accept a validated map and preserve their existing external-image representation when no map is selected. Its static-local fixture verifies five inline previews, pinned receipt and descriptor, card, disposable promotion and rejection of hostile artwork without replacing the existing candidate.
+
+The [language-neutral cases](site-drawing-policy-cases.json) and [fixture](site-drawing-policy-check.ts) independently compare parser decisions with jsdom DOM inspection, and parse all six WFC drawings. The fixture failed at import before the change and passed afterwards. The bounded owner suite passed all 44 tests (run 20261229T122215168Z-17488-adoccz). The static-local fixture passed again after adding icon validation and hostile-artwork rejection. No browser, native compilation or Pages writes were performed.

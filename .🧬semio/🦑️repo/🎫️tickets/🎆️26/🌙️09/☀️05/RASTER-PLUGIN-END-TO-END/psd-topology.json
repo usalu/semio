@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "budgets": [0, 1, 7],
+  "cases": [
+    { "id": "empty", "records": [], "outcome": "ok", "events": [], "canonical": [] },
+    { "id": "flat-bottom-to-top", "records": [{"section":0,"name":"bottom"},{"section":0,"name":"middle"},{"section":0,"name":"top"}], "outcome": "ok", "events": ["layer:0:bottom","layer:0:middle","layer:0:top"], "canonical": ["0:bottom","0:middle","0:top"] },
+    { "id": "group-order", "records": [{"section":3,"name":"boundary"},{"section":0,"name":"bottom"},{"section":0,"name":"top"},{"section":1,"name":"group"},{"section":0,"name":"above"}], "outcome": "ok", "events": ["begin:0","layer:1:bottom","layer:1:top","end-open:0:group","layer:0:above"], "canonical": ["0:group","1:bottom","1:top","0:above"] },
+    { "id": "nested-and-empty", "records": [{"section":3,"name":"boundary"},{"section":0,"name":"outer-bottom"},{"section":3,"name":"boundary"},{"section":2,"name":"empty"},{"section":0,"name":"outer-top"},{"section":1,"name":"outer"}], "outcome": "ok", "events": ["begin:0","layer:1:outer-bottom","begin:1","end-closed:1:empty","layer:1:outer-top","end-open:0:outer"], "canonical": ["0:outer","1:outer-bottom","1:empty","1:outer-top"] },
+    { "id": "orphan-end", "records": [{"section":1,"name":"orphan"}], "outcome": "malformed", "events": [] },
+    { "id": "unclosed-group", "records": [{"section":3,"name":"boundary"},{"section":0,"name":"child"}], "outcome": "malformed", "events": ["begin:0","layer:1:child"] },
+    { "id": "unknown-section", "records": [{"section":4,"name":"unknown"}], "outcome": "malformed", "events": [] },
+    { "id": "already-nested-record", "records": [{"section":0,"name":"nested","hasGroup":true}], "outcome": "malformed", "events": [] },
+    { "id": "depth-limit", "maximumDepth": 1, "records": [{"section":3,"name":"outer"},{"section":3,"name":"inner"}], "outcome": "limit", "events": ["begin:0"] },
+    { "id": "cancel-before-close", "records": [{"section":3,"name":"boundary"},{"section":0,"name":"child"},{"section":1,"name":"group"}], "cancelAfter": 1, "outcome": "cancelled", "events": ["begin:0"] },
+    { "id": "cancel-before-start", "records": [{"section":0,"name":"child"}], "cancelAfter": 0, "outcome": "cancelled", "events": [] },
+    { "id": "record-limit", "maximumLayers": 1, "records": [{"section":0,"name":"bottom"},{"section":0,"name":"top"}], "outcome": "limit", "events": [] }
+  ]
+}

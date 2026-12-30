@@ -1,0 +1,16 @@
+{
+  "activations": [
+    {
+      "id": "a",
+      "merge": "invertive"
+    },
+    {
+      "id": "b",
+      "merge": "invertive"
+    },
+    {
+      "id": "c",
+      "merge": "replace"
+    }
+  ]
+}

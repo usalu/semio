@@ -1,5 +1,5 @@
 //! ➕️ Funded 3D insertions: creates and connects whose row is cloned stepwise into the diff, with a delete or disconnect as inverse.
-use super::{Spec,Step,Fill,Mode,Verdict,Inverse,Text,Ref,Msg,Msgs,always};
+use super::{Spec,Step,Fill,Mode,Verdict,Inverse,Text,OptText,Ref,Msg,Msgs,always};
 use semio_framework_diagnostic::Severity;
 use super::rows::{never,objects,volumes,references,attractions};
 use super::super::{Puzzle3dMutation as M,Puzzle3dSnapshot,Puzzle3dDiff};
@@ -26,7 +26,7 @@ macro_rules! create{
             pid!(pid,$Var,|p|&p.$field.id);
             pub static SPEC:Spec=Spec{
                 mode:Mode::Fresh{fatal:true},count:$coll::count,is_at,place,invalid:never,check:go,open,open_bytes:$coll::ins_bytes(),row_bytes:size_of::<$Row>(),skeleton,ireserve:1,cascade:None,
-                msgs:Msgs{duplicate:Some(Msg::exists($noun,&[pid])),..Msgs::none()},
+                msgs:Msgs{duplicate:Some(Msg::fixed(Severity::Fatal,"mutation.duplicate-id",concat!($noun," already exists"),&[pid])),..Msgs::none()},
                 dfills:&[Fill::$Fill(Step{n:0,source:row,put:put_diff,when:always})],
                 ifills:&[Fill::T(Step{n:0,source:row_id,put:put_id,when:always})],
             };
@@ -79,11 +79,13 @@ pub mod connect_kind_compatibility{
     fn skeleton(_:&M,_:&Puzzle3dSnapshot,_:usize,_:&mut Inverse){}
     src!(source,Text,40,ConnectKindCompatibility,|p|&p.source);
     src!(target,Text,41,ConnectKindCompatibility,|p|&p.target);
+    src!(id,OptText,42,ConnectKindCompatibility,|p|&p.id);
     fn put_source(d:&mut Puzzle3dDiff,m:&M,_:&Puzzle3dSnapshot,at:usize,v:Text){
         let M::ConnectKindCompatibility(p)=m else{unreachable!("admitted leaf")};
-        if let Some(delta)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()){delta.inserted.push(Puzzle3dKindCompatibilityInsertion{index:at,row:Puzzle3dKindCompatibility{source:v,target:Text::default(),bidirectional:p.bidirectional,important:p.important,specificity:p.specificity}})}
+        if let Some(delta)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()){delta.inserted.push(Puzzle3dKindCompatibilityInsertion{index:at,row:Puzzle3dKindCompatibility{id:None,source:v,target:Text::default(),bidirectional:p.bidirectional,important:p.important,specificity:p.specificity}})}
     }
     fn put_target(d:&mut Puzzle3dDiff,_:&M,_:&Puzzle3dSnapshot,_:usize,v:Text){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.inserted.last_mut()){row.row.target=v}}
+    fn put_row_id(d:&mut Puzzle3dDiff,_:&M,_:&Puzzle3dSnapshot,_:usize,v:OptText){if let Some(row)=d.meta.as_mut().and_then(|m|m.kind_compatibility.as_mut()).and_then(|d|d.inserted.last_mut()){row.row.id=v}}
     fn put_inverse_source(rows:&mut Inverse,_:&M,_:&Puzzle3dSnapshot,_:usize,v:Text){rows.push(M::DisconnectKindCompatibility(DisconnectKindCompatibility{source:v,target:Text::default()}))}
     fn put_inverse_target(rows:&mut Inverse,_:&M,_:&Puzzle3dSnapshot,_:usize,v:Text){if let Some(M::DisconnectKindCompatibility(p))=rows.first_mut(){p.target=v}}
     pid!(pid_source,ConnectKindCompatibility,|p|&p.source);
@@ -91,7 +93,7 @@ pub mod connect_kind_compatibility{
     pub static SPEC:Spec=Spec{
         mode:Mode::Fresh{fatal:false},count,is_at,place,invalid:never,check:go,open,open_bytes:size_of::<Puzzle3dKindCompatibilityInsertion>(),row_bytes:size_of::<Text>(),skeleton,ireserve:1,cascade:None,
         msgs:Msgs{same:Some(Msg::fixed(Severity::Warning,"mutation.no-op","already connected",&[pid_source,pid_target])),..Msgs::none()},
-        dfills:&[Fill::T(Step{n:0,source,put:put_source,when:always}),Fill::T(Step{n:1,source:target,put:put_target,when:always})],
+        dfills:&[Fill::T(Step{n:0,source,put:put_source,when:always}),Fill::T(Step{n:1,source:target,put:put_target,when:always}),Fill::O(Step{n:0,source:id,put:put_row_id,when:always})],
         ifills:&[Fill::T(Step{n:2,source,put:put_inverse_source,when:always}),Fill::T(Step{n:3,source:target,put:put_inverse_target,when:always})],
     };
 }

@@ -196,6 +196,21 @@
         "title": {"type": "string", "maxLength": 200},
         "bases": {"type": "object", "additionalProperties": {"oneOf": [{"$ref": "#/definitions/Sha"}, {"type": "null"}]}},
         "deletes": {"type": "array", "items": {"$ref": "#/definitions/Path"}},
+        "objects": {"description": "Staged write paths mapped to SHA-256 payloads under objects/<digest>.", "type": "object", "additionalProperties": {"$ref": "#/definitions/Sha"}},
+        "requires": {"description": "Exact changeset receipts for prerequisite stage ids.", "type": "object", "additionalProperties": {"$ref": "#/definitions/Sha"}},
+        "closure": {"description": "Identity of an all-or-nothing receipted stage closure.", "$ref": "#/definitions/Sha"},
+        "sourcePins": {"description": "Live source inputs required by a cumulative lock.", "type": "object", "additionalProperties": {"oneOf": [{"$ref": "#/definitions/Sha"}, {"type": "null"}]}},
+        "manifestInventory": {"description": "Digest of the sorted live Cargo manifest inventory.", "$ref": "#/definitions/Sha"},
+        "lockGroup": {
+          "description": "Complete atomic group of bounded Cargo lock stages.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["count", "sha256"],
+          "properties": {
+            "count": {"type": "integer", "minimum": 2, "maximum": 32},
+            "sha256": {"$ref": "#/definitions/Sha"}
+          }
+        },
         "takesBack": {"description": "Paths this stage takes back on purpose from an earlier landing, each with its reason; the landing refuses every other one.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "reason"], "properties": {"path": {"$ref": "#/definitions/Path"}, "reason": {"type": "string", "minLength": 1, "maxLength": 300}}}},
         "after": {"description": "The ids of the stages of the same batch this stage needs landed before it: a batch lands them first whatever the listed order, judges the stage on the overlay that holds those stages, compares a base on a file one of them writes with its output instead of the live file, and leaves the stage out when one of them is left out.", "type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}}
       }

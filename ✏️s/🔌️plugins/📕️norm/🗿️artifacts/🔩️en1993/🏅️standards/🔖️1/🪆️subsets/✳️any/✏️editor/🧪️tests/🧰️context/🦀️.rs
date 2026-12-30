@@ -70,6 +70,24 @@ pub async fn render(app: &mut NormApp, body_key: &str) -> String {
     render_with_windows(app, body_key, Vec::new()).await
 }
 
+/// ⏳️ Whether a rendered checks tree still shows the pending evaluation row.
+pub fn is_pending(rendered: &str) -> bool {
+    rendered.contains("norm-checks.summary.pending") || rendered.contains("Evaluating…") || rendered.contains("Berechnung läuft…")
+}
+
+/// ⏳️ Repaints `body_key` until the live evaluation behind it has settled; bounded, so a stuck evaluation fails the caller instead of hanging it.
+pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+    let mut rendered = render(app, body_key).await;
+    for _ in 0..600 {
+        if !is_pending(&rendered) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        rendered = render(app, body_key).await;
+    }
+    rendered
+}
+
 pub async fn render_with_windows(app: &mut NormApp, body_key: &str, tree_windows: Vec<semio_framework::TreeWindowRequest>) -> String {
     let view = ViewModel { tree_windows, ..semio_s_plugin_norm_app_surface::headless_view(body_key) };
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &view, app.1.cx()).await.expect("render projection")

@@ -1,0 +1,19 @@
+{
+  "kind": "preview",
+  "files": [
+    {
+      "path": "🖍️/entry.js",
+      "bytes": 3,
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "start": true
+    }
+  ],
+  "workers": [
+    "// worker A\n",
+    "// worker B\n"
+  ],
+  "versions": [
+    "7343bbd12ddefaac6269fe194a8993e015737be419eedd4c50f8062e99b20c8b",
+    "271a61113248f488aad712db2c33a05e13a3fd0f1da6a5e2a90609e120afd228"
+  ]
+}

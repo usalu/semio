@@ -47,10 +47,10 @@ pub fn check_hollow_joints(document: &En1993Snapshot, annex: AnnexChoice, scope:
         let brace = (n1 / bi1).max(n2 / bi2);
         let utilisation = face.max(brace);
         let limit_note_en = if violations.is_empty() { "inside the validity range".to_string() } else { format!("OUTSIDE the validity range: {}", violations.join(", ")) };
-        let limit_note_de = if violations.is_empty() { "innerhalb des Gültigkeitsbereichs".to_string() } else { format!("AUSSERHALB des Gültigkeitsbereichs: {}", violations.join(", ")) };
+        let limit_note_de = if violations.is_empty() { "innerhalb des Gültigkeitsbereichs".to_string() } else { format!("AUSSERHALB des Gültigkeitsbereichs: {}", semio_s_plugin_norm_compliance::german_number(violations.join("; "))) };
         let explanation = loc(
             &format!("β={:.3}, γ=b_0/(2 t_0)={:.2}, k_n={:.3}; chord face failure N_1,Rd={:.1} kN, N_2,Rd={:.1} kN (utilisation {face:.3}); brace effective width N_1,Rd={:.1} kN, N_2,Rd={:.1} kN (utilisation {brace:.3}); {limit_note_en}.", beta(&gap), gap.b0 / (2.0 * gap.t0), k_n(&gap), n1_rd / 1e3, n2_rd / 1e3, bi1 / 1e3, bi2 / 1e3),
-            &format!("β={:.3}, γ=b_0/(2 t_0)={:.2}, k_n={:.3}; Gurtflanschversagen N_1,Rd={:.1} kN, N_2,Rd={:.1} kN (Ausnutzung {face:.3}); mittragende Breite der Strebe N_1,Rd={:.1} kN, N_2,Rd={:.1} kN (Ausnutzung {brace:.3}); {limit_note_de}.", beta(&gap), gap.b0 / (2.0 * gap.t0), k_n(&gap), n1_rd / 1e3, n2_rd / 1e3, bi1 / 1e3, bi2 / 1e3),
+            &format!("β={}, γ=b_0/(2 t_0)={}, k_n={}; Gurtflanschversagen N_1,Rd={} kN, N_2,Rd={} kN (Ausnutzung {}); mittragende Breite der Strebe N_1,Rd={} kN, N_2,Rd={} kN (Ausnutzung {}); {limit_note_de}.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", beta(&gap))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", gap.b0 / (2.0 * gap.t0))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", k_n(&gap))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", n1_rd / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", n2_rd / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{face:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", bi1 / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", bi2 / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{brace:.3}"))),
         );
         let mut builder = CheckResult::assess(format!("en1993.1-8.7.4.gap.{}", j.id), "DIN EN 1993-1-8", ClauseId::new("EN 1993-1-8", "7", "7.4"), subject(j, "chordThickness", "Chord thickness", "Gurtwanddicke"), loc("Welded RHS joint with a gap", "Geschweißter RHS-Knoten mit Spalt"))
             .annex(annex)
@@ -63,9 +63,9 @@ pub fn check_hollow_joints(document: &En1993Snapshot, annex: AnnexChoice, scope:
         if utilisation > 1.0 {
             let t0 = j.chord_thickness * utilisation.max(1.0).sqrt();
             builder = builder
-                .remedy(Remedy::at_least(subject(j, "chordThickness", "Chord thickness", "Gurtwanddicke"), length_m(j.chord_thickness), length_m(t0), loc(&format!("Increase the chord wall thickness to at least {:.1} mm (first estimate, N_Rd ~ t_0²).", t0 * 1e3), &format!("Gurtwanddicke auf mindestens {:.1} mm erhöhen (erste Schätzung, N_Rd ~ t_0²).", t0 * 1e3))))
+                .remedy(Remedy::at_least(subject(j, "chordThickness", "Chord thickness", "Gurtwanddicke"), length_m(j.chord_thickness), length_m(t0), loc(&format!("Increase the chord wall thickness to at least {:.1} mm (first estimate, N_Rd ~ t_0²).", t0 * 1e3), &format!("Gurtwanddicke auf mindestens {} mm erhöhen (erste Schätzung, N_Rd ~ t_0²).", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", t0 * 1e3))))))
                 .remedy(Remedy::at_most(subject(j, "brace1Force", "Brace 1 force", "Streben-1-Kraft"), force_n(n1), force_n(n1 / utilisation), loc("Or reduce the brace forces by a better load path.", "Oder die Strebenkräfte durch einen besseren Lastabtrag verringern.")));
         }
-        report.push(builder.build());
+        report.push(forgotten_entries::open(builder, utilisation <= 1.0, &[forgotten_entries::braces(j)]).build());
     }
 }

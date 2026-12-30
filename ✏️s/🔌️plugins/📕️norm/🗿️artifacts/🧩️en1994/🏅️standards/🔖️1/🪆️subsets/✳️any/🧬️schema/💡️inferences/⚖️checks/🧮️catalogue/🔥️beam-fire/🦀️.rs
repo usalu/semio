@@ -167,6 +167,9 @@ pub struct Beam {
     pub rebar: RebarProduct,
 }
 
+/// 🗃️ The kept steel histories and slab fields of [`Beam::evolve`]; loads and strengths do not enter them.
+static SOLUTIONS: super::memo::Memo<(Vec<f64>, Vec<SlabField>)> = super::memo::Memo::new(32);
+
 impl Beam {
     /// 🧱 The slab half cross-section.
     pub fn slab(&self) -> SlabSection {
@@ -190,8 +193,13 @@ impl Beam {
     /// 🔥️ The evolution at the ascending `minutes`.
     pub fn evolve(&self, minutes: &[f64]) -> Evolution {
         let ends: Vec<f64> = minutes.iter().map(|m| m * 60.0).collect();
-        let history = self.steel_history(ends.iter().copied().fold(0.0, f64::max));
-        let fields = slab_fields(&self.slab(), &history, &ends);
+        let slab = self.slab();
+        let key: Vec<f64> = [slab.thickness_m, slab.half_width_m, slab.flange_half_m, self.am_v, self.board_m].into_iter().chain(ends.iter().copied()).collect();
+        let (history, fields) = SOLUTIONS.get(&key, || {
+            let history = self.steel_history(ends.iter().copied().fold(0.0, f64::max));
+            let fields = slab_fields(&slab, &history, &ends);
+            (history, fields)
+        });
         let ks = self.rebar.reduction();
         let points = minutes
             .iter()

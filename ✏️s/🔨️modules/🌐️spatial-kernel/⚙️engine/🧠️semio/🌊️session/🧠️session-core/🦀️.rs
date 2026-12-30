@@ -1698,6 +1698,8 @@ pub fn import_solid_json(&self, format: &str, data: &str, tolerance: f64) -> Str
         let guard = &mut **guard;
         match format {
 
+            "semio-brep-box-v2-glb" => { if data.len()>1_398_104 { Err(BrepModuleError::InvalidArgs("exact box GLB exceeds input bound".into())) } else { decode_base64(data).map_err(BrepModuleError::from).and_then(|bytes| guard.import_recognized_box_glb_sync(&bytes).map(|handle| vec![handle.0]).map_err(BrepModuleError::from)) } },
+            "semio-brep-box-v2" => guard.import_recognized_box_sync(data.as_bytes()).map(|handle| vec![handle.0]).map_err(BrepModuleError::from),
             "obj" => guard.import_obj(data, tolerance).map(|handle| vec![handle.0]).map_err(BrepModuleError::from),
             "stl" => decode_base64(data).map_err(BrepModuleError::from).and_then(|bytes| guard.import_stl(&bytes, tolerance).map(|handle| vec![handle.0]).map_err(BrepModuleError::from)),
             "glb" => decode_base64(data).map_err(BrepModuleError::from).and_then(|bytes| import_glb_via_tessellation(guard, &bytes, tolerance)),

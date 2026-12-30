@@ -1,0 +1,14 @@
+[
+  { "name": "complete", "target": "candidate", "gpu": false, "steps": ["apply", "undo"], "rows": [["apply", "passed"], ["undo", "passed"]], "accepted": true },
+  { "name": "missing", "target": "candidate", "gpu": false, "steps": ["apply", "undo"], "rows": [["apply", "passed"]], "accepted": false },
+  { "name": "duplicate", "target": "candidate", "gpu": false, "steps": ["apply", "undo"], "rows": [["apply", "passed"], ["apply", "passed"]], "accepted": false },
+  { "name": "extra", "target": "candidate", "gpu": false, "steps": ["apply"], "rows": [["apply", "passed"], ["undo", "passed"]], "accepted": false },
+  { "name": "failed", "target": "candidate", "gpu": false, "steps": ["apply"], "rows": [["apply", "failed"]], "accepted": false },
+  { "name": "human needed", "target": "candidate", "gpu": false, "steps": ["apply"], "rows": [["apply", "needs a person"]], "accepted": false },
+  { "name": "not reachable", "target": "candidate", "gpu": false, "steps": ["apply"], "rows": [["apply", "not reachable"]], "accepted": false },
+  { "name": "blocked", "target": "candidate", "gpu": false, "steps": ["apply"], "rows": [["apply", "blocked"]], "accepted": false },
+  { "name": "different site", "target": "retained", "gpu": false, "steps": ["apply"], "rows": [["apply", "passed"]], "accepted": false },
+  { "name": "different GPU route", "target": "candidate", "gpu": true, "steps": ["apply"], "rows": [["apply", "passed"]], "accepted": false },
+  {"name":"both draft recovery scenarios passed","target":"candidate","gpu":false,"steps":["type.unsaved-offer","type.unsaved-replay-crash"],"rows":[["type.unsaved-offer","passed"],["type.unsaved-replay-crash","passed"]],"accepted":true},
+  {"name":"crash replay was not observed","target":"candidate","gpu":false,"steps":["type.unsaved-offer","type.unsaved-replay-crash"],"rows":[["type.unsaved-offer","passed"]],"accepted":false}
+]

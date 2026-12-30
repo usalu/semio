@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-native-receiving-original",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919407989,
+ "digest": "d89ff8e994d4d6a6",
+ "firstError": {
+  "target": "lib:semio_framework_value_native_receiving_original",
+  "message": "couldn't read `🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust/../../🧪️tests/own-recovery.json`: No such file or directory (os error 2)",
+  "file": "🔨️modules/🌱️value/🛬️decode/🧳️owned/🧳️original/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
+  "line": 106
+ }
+}

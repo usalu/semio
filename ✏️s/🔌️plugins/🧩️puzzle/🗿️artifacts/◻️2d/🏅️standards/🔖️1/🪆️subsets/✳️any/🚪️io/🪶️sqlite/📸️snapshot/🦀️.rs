@@ -18,7 +18,7 @@ const EDGE:&[FloatColumn]=&[FloatColumn::Binary64(7),FloatColumn::Binary64(8),Fl
 const REGION:&[FloatColumn]=&[FloatColumn::Binary64(4),FloatColumn::Binary64(5),FloatColumn::Binary64(6),FloatColumn::Binary64(7)];
 const PRESENTATION:&[FloatColumn]=&[FloatColumn::Binary64(12),FloatColumn::Binary64(13),FloatColumn::Binary64(14)];
 const TEMPLATE:&[FloatColumn]=&[FloatColumn::Binary64(9),FloatColumn::Binary64(10),FloatColumn::Binary64(12)];
-fn optional_paged_text(value:Option<&PagedUtf8<{usize::MAX}>>)->Cell<'_>{value.map_or(Cell::Null,Cell::PagedText)}
+fn optional_paged_text(value:Option<&PagedUtf8<{usize::MAX}>>)->Cell<'_>{value.map_or(Cell::Null,|text|Cell::PagedText(text))}
 fn optional_text(value:&Option<PagedUtf8<{usize::MAX}>>)->Cell<'_>{optional_paged_text(value.as_ref())}
 fn allocate_collection<T>(length:usize,control:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>)->Result<PagedList<T,{usize::MAX}>,ValueError>{
  let mut output=PagedList::new();while let Some(bytes)=output.next_capacity_allocation_bytes(length)?{control.checkpoint()?;control.charge(bytes)?;let progress=output.reserve_exact_capacity_one_cold(length,bytes).map_err(|error|ValueError::from(error.refusal()))?;if !progress.progressed{return Err(ValueError::new(ValueRefusalKind::InvariantViolated,"Puzzle paged collection admission did not progress"))}}Ok(output)

@@ -1,0 +1,9 @@
+# Tool-run companion relocation review
+
+`repo limits` against main and companion Cargo manifests succeeded with no over-limit rows: main host 3890/4000 active lines, 223165/262144 source bytes (both near). Companion has no near/over row. The invocation reported using promoted repo implementation snapshot `235cddf6b710` because another promotion was in flight.
+
+Companion enables `semio-framework-tool-run` and tick-wire `testkit` features, declares moved tests’ direct dev dependencies, and links funded trace, stream payload, shared-work and group test modules (`🧰️framework/🔨️modules/⏯️tool-run/🧪️tests/🥣️companion/🦀️.rs:71–81`). All literal module and fixture paths in those modules exist. Funded test’s listed tool-run imports appear in the main crate’s package exports; payload `update` module and source types are public. No obvious unresolved import or feature mismatch found by source inspection.
+
+All four hooks are gated by `feature = "testkit"`: `ToolRunPayloadStream::fixture_original_page_address` returns the same indexed Vec pointer; `ToolRunTraceStore::fixture_replace_record` calls the former direct `data.replace(key, record, false)`; `fixture_compaction_started` reports first state with nonzero rank; `fixture_retirement_pending` reports retiring or nonempty compaction (`📨️payload/🌊️stream/🦀️.rs:109–115`, `🗄️trace-store/🎟️funded/🦀️.rs:446–460`). Tests still compare pointer identity and the large trace seed/release and compaction/retirement assertions are present. The buffered reader loop now precedes original retirement, avoiding the earlier borrow issue.
+
+A complete mechanical comparison against a pre-relocation snapshot was not available during this review, so preservation of every original assertion is not established; source inspection and `repo limits` are not a Rust typecheck. No builds or source edits were started.

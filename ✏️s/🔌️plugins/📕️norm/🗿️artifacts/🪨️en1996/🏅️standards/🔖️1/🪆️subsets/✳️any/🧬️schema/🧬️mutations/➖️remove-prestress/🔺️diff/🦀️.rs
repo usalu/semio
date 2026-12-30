@@ -9,7 +9,7 @@ pub fn diff(payload: &RemovePrestress, base: &En1996Snapshot) -> protocol::Mutat
         return protocol::MutationOutcome::error("mutation.target-missing", format!("wall {} does not exist.", payload.wall_id), [payload.wall_id.clone()]);
     };
     let Some(index) = r0.prestress.iter().position(|row| row.id == payload.id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("prestress {} does not exist.", payload.id), [payload.id.clone()]);
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("tendon {} does not exist.", payload.id), [payload.id.clone()]);
     };
     protocol::MutationOutcome::new(En1996Diff { walls: En1996WallDelta::modification(&payload.wall_id, En1996WallPatch { prestress: En1996PrestressDelta::removal(&r0.prestress, index), ..Default::default() }), ..Default::default() })
 }

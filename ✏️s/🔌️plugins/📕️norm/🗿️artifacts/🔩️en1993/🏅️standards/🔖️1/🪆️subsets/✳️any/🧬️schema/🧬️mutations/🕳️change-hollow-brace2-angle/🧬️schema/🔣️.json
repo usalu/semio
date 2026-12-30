@@ -31,6 +31,7 @@
     },
     "newBrace2Angle": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Brace 2 angle θ_2",

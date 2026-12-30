@@ -31,6 +31,7 @@
     },
     "newRodStressArea": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Rod stress area A_s",

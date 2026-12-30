@@ -1,0 +1,1 @@
+import{readFile}from'node:fs/promises';import{join}from'node:path';let root='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🩺️live-gaps';for await(const p of new Bun.Glob('**/*').scan({cwd:root,onlyFiles:true})){console.log('\nFILE',p,(await readFile(join(root,p),'utf8').catch(()=> '')).slice(0,20000));}

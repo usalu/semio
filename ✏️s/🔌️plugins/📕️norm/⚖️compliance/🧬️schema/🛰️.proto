@@ -10,6 +10,7 @@ enum QuantityKind {
   QUANTITY_KIND_AREA = 2;
   QUANTITY_KIND_VOLUME = 3;
   QUANTITY_KIND_MASS = 4;
+  QUANTITY_KIND_MASS_PER_AREA = 23;
   QUANTITY_KIND_TIME = 5;
   QUANTITY_KIND_TEMPERATURE = 6;
   QUANTITY_KIND_FORCE = 7;
@@ -17,7 +18,10 @@ enum QuantityKind {
   QUANTITY_KIND_STRESS = 9;
   QUANTITY_KIND_MOMENT = 10;
   QUANTITY_KIND_ENERGY = 11;
+  QUANTITY_KIND_ENERGY_PER_AREA = 20;
+  QUANTITY_KIND_POWER_PER_PERSON = 21;
   QUANTITY_KIND_POWER = 12;
+  QUANTITY_KIND_FAN_POWER = 22;
   QUANTITY_KIND_THERMAL_CONDUCTIVITY = 13;
   QUANTITY_KIND_THERMAL_RESISTANCE = 14;
   QUANTITY_KIND_HEAT_TRANSFER_COEFFICIENT = 15;
@@ -25,6 +29,7 @@ enum QuantityKind {
   QUANTITY_KIND_VENTILATION_RATE = 17;
   QUANTITY_KIND_ACCELERATION = 18;
   QUANTITY_KIND_VELOCITY = 19;
+  QUANTITY_KIND_TEMPERATURE_DIFFERENCE = 24;
 }
 message Quantity {
   QuantityKind kind = 1;
@@ -81,14 +86,15 @@ message CheckResult {
   CheckStatus status = 5;
   LocalizedCopy title = 6;
   LocalizedCopy explanation = 7;
-  Quantity computed = 8;
-  Quantity limit = 9;
-  double utilization = 10;
-  AnnexChoice annex = 11;
-  repeated Remedy remedies = 12;
-  repeated string ndps = 13;
-  repeated Station stations = 14;
-  string station_field = 15;
+  optional bool evidence_only = 8;
+  Quantity computed = 9;
+  Quantity limit = 10;
+  double utilization = 11;
+  AnnexChoice annex = 12;
+  repeated Remedy remedies = 13;
+  repeated string ndps = 14;
+  repeated Station stations = 15;
+  string station_field = 16;
 }
 message Station {
   repeated double at = 1;
@@ -97,26 +103,26 @@ message Station {
 }
 message PartVerdict {
   string part = 1;
-  uint64 pass = 2;
-  uint64 warning = 3;
-  uint64 fail = 4;
-  uint64 not_applicable = 5;
-  uint64 unverified = 6;
-  double worst_utilization = 7;
-  bool complies = 8;
-  uint64 info = 9;
+  uint32 pass = 2;
+  uint32 warning = 3;
+  uint32 fail = 4;
+  uint32 not_applicable = 5;
+  uint32 unverified = 6;
+  uint32 info = 7;
+  double worst_utilization = 8;
+  bool complies = 9;
 }
 message CheckReportSummary {
-  uint64 total = 1;
-  uint64 pass = 2;
-  uint64 warning = 3;
-  uint64 fail = 4;
-  uint64 not_applicable = 5;
-  uint64 unverified = 6;
-  double worst_utilization = 7;
-  bool complies = 8;
-  repeated PartVerdict parts = 9;
-  uint64 info = 10;
+  uint32 total = 1;
+  uint32 pass = 2;
+  uint32 warning = 3;
+  uint32 fail = 4;
+  uint32 not_applicable = 5;
+  uint32 unverified = 6;
+  uint32 info = 7;
+  double worst_utilization = 8;
+  bool complies = 9;
+  repeated PartVerdict parts = 10;
 }
 enum NdpStatus {
   NDP_STATUS_VERIFIED = 0;
@@ -126,9 +132,7 @@ message NdpValue {
   bytes value = 1;
 }
 message NdpSource {
-  string document = 1;
-  string edition = 2;
-  string locator = 3;
+  bytes value = 1;
 }
 message NdpAnnexVerification {
   NdpStatus status = 1;

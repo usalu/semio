@@ -9,7 +9,8 @@ pub use semio_framework_value_native_decoding_loan::NativeRetirementDecodeContro
 pub use semio_framework_job_failure::{OriginalNativeDecodeSource,OriginalNativeFrameOutcome,OriginalNativeFrameSource,OriginalNativeFrameStatus,key_original_native_decoder_failure,project_original_native_decoder_failure};
 use semio_framework_job_receiving::{retained_delta,retained_remaining,retained_min,retained_is_subset};
 use semio_framework_trace::TraceEvent;
-use semio_framework_job_context_ledger::{StepLedger,ParkedState,TurnFloor,TurnReserve,OriginalBirthBaseline,NativeReadinessInterruption,NativeReadinessWitness,SourceTurnReference,JobPayloadLedgerReference,StepCancelReference};
+use semio_framework_job_context_ledger::{StepLedger,ParkedState,TurnFloor,TurnReserve,OriginalBirthBaseline,SourceTurnReference,JobPayloadLedgerReference,StepCancelReference};
+pub use semio_framework_job_context_ledger::{NativeReadinessInterruption,NativeReadinessWitness};
 use std::future::Future;
 use std::mem::ManuallyDrop;
 use std::sync::Arc;
@@ -92,6 +93,7 @@ pub struct StepContext<'a> {
     original_decoder:Option<&'a mut OriginalJobDecodeOwner>,
     source_parent: Option<&'a OriginalCallerSourceParent>,
     native_weak_parent:Option<original_native_weak_return::OriginalNativeWeakParent>,
+    retained_loan_storage_ceiling:Option<(usize,usize)>,
 }
 impl<'a> std::ops::Deref for StepContext<'a>{type Target=StepLedger<'a>;fn deref(&self)->&Self::Target{&self.ledger}}
 impl<'a> std::ops::DerefMut for StepContext<'a>{fn deref_mut(&mut self)->&mut Self::Target{&mut self.ledger}}
@@ -106,11 +108,16 @@ impl OriginalRetainedLoanIdentity{
  pub fn capture(cx:&StepContext<'_>)->Self{Self{turn:cx.original_source_turn_identity(),parent:cx.source_parent.map(|parent|parent as*const _ as usize),recipient:cx.retained_progress as*const _ as usize,cursor:cx.preview_sequence as*const _ as usize,ledger:Arc::as_ptr(&cx.payload_ledger)as usize,operation:cx.operation,generation:cx.generation,clock:cx.now_us,deadline:cx.deadline_us}}
  pub fn matches(&self,cx:&StepContext<'_>)->bool{self.turn==cx.original_source_turn_identity()&&self.parent==cx.source_parent.map(|parent|parent as*const _ as usize)&&self.recipient==cx.retained_progress as*const _ as usize&&self.cursor==cx.preview_sequence as*const _ as usize&&self.ledger==Arc::as_ptr(&cx.payload_ledger)as usize&&self.operation==cx.operation&&self.generation==cx.generation&&std::ptr::fn_addr_eq(self.clock,cx.now_us)&&self.deadline==cx.deadline_us}
 }
-struct OriginalRetainedLoan<'a>{target:*mut StepContext<'a>,original:RetainedCloneGrant,identity:OriginalRetainedLoanIdentity}
+struct OriginalRetainedLoan<'a>{target:*mut StepContext<'a>,original:RetainedCloneGrant,storage_ceiling:Option<(usize,usize)>,identity:OriginalRetainedLoanIdentity}
 struct OriginalRetirementLoan<'a>{target:*mut StepContext<'a>,original:bool,identity:OriginalRetainedLoanIdentity}
 impl Drop for OriginalRetirementLoan<'_>{fn drop(&mut self){unsafe{if self.identity.matches(&*self.target){(*self.target).ledger.original_retirement=self.original}}}}
 impl OriginalRetainedLoan<'_>{fn matches_original(&self)->bool{unsafe{self.identity.matches(&*self.target)}}}
-impl Drop for OriginalRetainedLoan<'_>{fn drop(&mut self){if self.matches_original(){unsafe{(*self.target).ledger.retained=self.original}}}}
+impl Drop for OriginalRetainedLoan<'_>{fn drop(&mut self){
+ if self.matches_original(){unsafe{
+  (*self.target).ledger.retained=self.original;
+  (*self.target).retained_loan_storage_ceiling=self.storage_ceiling;
+ }}
+}}
 struct OriginalWorkLoan<'a>{target:*mut StepContext<'a>,fuel:u64,semantic_step_limit:Option<u64>,deadline:u64,loaned:Option<u64>,issued:u64,spent:u128,reserved:u64,cancel:usize,identity:OriginalRetainedLoanIdentity}
 impl OriginalWorkLoan<'_>{fn matches_source(&self)->bool{let cx=unsafe{&*self.target};self.identity.matches(cx)&&self.cancel==cx.original_cancel_token()as*const CancelToken as usize&&cx.work_units_spent>=self.spent&&cx.reserved_return_work>=self.reserved}fn matches_original(&self)->bool{if !self.matches_source(){return false}let cx=unsafe{&*self.target};let physical=cx.work_units_spent-self.spent;let reserved=u128::from(cx.reserved_return_work-self.reserved);physical.checked_sub(reserved).is_some_and(|work|work<=u128::from(self.issued))&&cx.fuel_remaining<=self.issued}}
 /// 🗣️ Says whether the loan lost its context or which stage overspent its issued work.
@@ -278,7 +285,7 @@ impl<'a> StepContext<'a> {
         StepContext::assemble(operation,generation,budget,clock,StepCancelReference::Owned(cancel),JobPayloadLedgerReference::Owned(payload_ledger),now_us,preview_sequence,retained_progress)
     }
     fn assemble(operation: OperationId, generation: Generation, budget: StepBudget, clock: ClockStride, cancel: StepCancelReference<'a>, payload_ledger: JobPayloadLedgerReference<'a>, now_us: fn() -> Option<u64>, preview_sequence: &'a mut u64, retained_progress:&'a mut RetainedCloneProgress) -> StepContext<'a> {
-        StepContext { ledger:StepLedger::assemble(operation,generation,budget,clock,cancel,payload_ledger,now_us,preview_sequence,retained_progress),original_decoder:None,source_parent:None,native_weak_parent:None }
+        StepContext { ledger:StepLedger::assemble(operation,generation,budget,clock,cancel,payload_ledger,now_us,preview_sequence,retained_progress),original_decoder:None,source_parent:None,native_weak_parent:None,retained_loan_storage_ceiling:None }
     }
     pub fn with_payload_authority(operation:OperationId,generation:Generation,budget:StepBudget,cancel:&'a CancelToken,now_us:fn()->Option<u64>,preview_sequence:&'a mut u64,retained_progress:&'a mut RetainedCloneProgress,authority:&'a JobPayloadAuthority)->Result<Self,ValueError>{
         let Some(original)=authority.original()else{return Err(ValueError::literal(ValueRefusalKind::InvalidValue,"original payload authority has already closed"))};
@@ -296,7 +303,16 @@ impl<'a> StepContext<'a> {
         let remaining=requested.map_or(available,|grant|grant.restricted_by(available));
         let ceiling=|paid:usize,remaining:usize|paid.checked_add(remaining).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original retained loan ceiling overflow"));
         let narrowed=RetainedCloneGrant{maximum_items:ceiling(posted.copied_items,remaining.maximum_items)?,maximum_copy_bytes:ceiling(posted.copied_bytes,remaining.maximum_copy_bytes)?,maximum_capacity_bytes:ceiling(posted.retained_capacity_bytes,remaining.maximum_capacity_bytes)?,maximum_release_bytes:ceiling(posted.released_bytes,remaining.maximum_release_bytes)?,maximum_depth:remaining.maximum_depth};
-        let restore=OriginalRetainedLoan{target:std::ptr::addr_of_mut!(*self),original,identity:OriginalRetainedLoanIdentity::capture(self)};self.retained=narrowed;let result=run(self);
+        let storage_ceiling=self.retained_loan_storage_ceiling;
+        let outer=storage_ceiling.unwrap_or((original.maximum_capacity_bytes,original.maximum_release_bytes));
+        let storage=requested.map_or(outer,|grant|(
+            outer.0.min(posted.retained_capacity_bytes.saturating_add(grant.maximum_capacity_bytes)),
+            outer.1.min(posted.released_bytes.saturating_add(grant.maximum_release_bytes)),
+        ));
+        let restore=OriginalRetainedLoan{target:std::ptr::addr_of_mut!(*self),original,storage_ceiling,identity:OriginalRetainedLoanIdentity::capture(self)};
+        self.retained=narrowed;
+        self.retained_loan_storage_ceiling=Some(storage);
+        let result=run(self);
         if restore.matches_original(){return result}
         replaced_context(result,"original retained loan callback replaced its initiating context".into())
     }

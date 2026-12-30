@@ -1,0 +1,42 @@
+[
+  {
+    "name": "exact",
+    "mode": "ok",
+    "valid": true
+  },
+  {
+    "name": "missing stage failure",
+    "mode": "noend",
+    "valid": false
+  },
+  {
+    "name": "repeated workspace",
+    "mode": "duplicate",
+    "valid": false
+  },
+  {
+    "name": "unsafe workspace",
+    "mode": "unsafe",
+    "valid": false
+  },
+  {
+    "name": "missing child",
+    "mode": "nochild",
+    "valid": false
+  },
+  {
+    "name": "bad index",
+    "mode": "index",
+    "valid": false
+  },
+  {
+    "name": "bounded output truncates colon",
+    "mode": "truncated",
+    "valid": true
+  },
+  {
+    "name": "bounded output truncates child exit code",
+    "mode": "shortCode",
+    "valid": true
+  }
+]

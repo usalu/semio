@@ -1,0 +1,24 @@
+{
+  "locale": "en",
+  "node": {
+    "surfaceId": "plan",
+    "controllerId": "editor"
+  },
+  "layers": [
+    {
+      "role": "meta",
+      "utility": "select",
+      "navigator": true
+    }
+  ],
+  "input": {
+    "pointerId": 5,
+    "x": 40,
+    "y": 80,
+    "holdMs": 500
+  },
+  "expected": {
+    "navigator": true,
+    "menus": 1
+  }
+}

@@ -31,6 +31,7 @@
     },
     "newProvidedForce": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Provided tie force T_prov",

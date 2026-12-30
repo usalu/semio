@@ -606,6 +606,17 @@
           ]
         },
         {
+          "mutationId": "change-member-bridge-deck-width",
+          "sourceMutationDirectoryName": "🌉️change-member-bridge-deck-width",
+          "mutationDirectoryName": "🌉️change-member-bridge-deck-width",
+          "scenarios": [
+            {
+              "id": "change-member-bridge-deck-width",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "insert-member-action",
           "sourceMutationDirectoryName": "➕️insert-member-action",
           "mutationDirectoryName": "➕️insert-member-action",
@@ -951,6 +962,28 @@
           ]
         },
         {
+          "mutationId": "change-connection-load-direction",
+          "sourceMutationDirectoryName": "🧭️change-connection-load-direction",
+          "mutationDirectoryName": "🧭️change-connection-load-direction",
+          "scenarios": [
+            {
+              "id": "change-connection-load-direction",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-connection-load-angle",
+          "sourceMutationDirectoryName": "📐️change-connection-load-angle",
+          "mutationDirectoryName": "📐️change-connection-load-angle",
+          "scenarios": [
+            {
+              "id": "change-connection-load-angle",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "insert-connection-action",
           "sourceMutationDirectoryName": "➕️insert-connection-action",
           "mutationDirectoryName": "➕️insert-connection-action",
@@ -979,6 +1012,17 @@
           "scenarios": [
             {
               "id": "change-connection-action-kind",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-connection-action-category",
+          "sourceMutationDirectoryName": "🏢️change-connection-action-category",
+          "mutationDirectoryName": "🏢️change-connection-action-category",
+          "scenarios": [
+            {
+              "id": "change-connection-action-category",
               "directoryName": "✅apply"
             }
           ]
@@ -2403,6 +2447,28 @@
           ]
         },
         {
+          "mutationId": "change-panel-service-class",
+          "sourceMutationDirectoryName": "🧱️change-panel-service-class",
+          "mutationDirectoryName": "🧱️change-panel-service-class",
+          "scenarios": [
+            {
+              "id": "change-panel-service-class",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-panel-load-duration",
+          "sourceMutationDirectoryName": "🧱️change-panel-load-duration",
+          "mutationDirectoryName": "🧱️change-panel-load-duration",
+          "scenarios": [
+            {
+              "id": "change-panel-load-duration",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "change-panel-span",
           "sourceMutationDirectoryName": "🧱️change-panel-span",
           "mutationDirectoryName": "🧱️change-panel-span",
@@ -2625,6 +2691,7 @@
         "change-member-bridge-a",
         "change-member-bridge-b",
         "change-member-bridge-crowd",
+        "change-member-bridge-deck-width",
         "insert-member-action",
         "remove-member-action",
         "change-member-action-kind",
@@ -2656,9 +2723,12 @@
         "change-connection-plate-thickness",
         "change-connection-shear-planes",
         "change-connection-fuk",
+        "change-connection-load-direction",
+        "change-connection-load-angle",
         "insert-connection-action",
         "remove-connection-action",
         "change-connection-action-kind",
+        "change-connection-action-category",
         "change-connection-load-duration",
         "change-connection-action-fk",
         "change-uls-equation",
@@ -2784,6 +2854,8 @@
         "insert-panel",
         "remove-panel",
         "change-panel-strength-class",
+        "change-panel-service-class",
+        "change-panel-load-duration",
         "change-panel-span",
         "change-panel-width",
         "change-panel-load",
@@ -3414,6 +3486,26 @@
           ]
         },
         {
+          "id": "change-member-bridge-deck-width",
+          "capability": "en1995-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-member-bridge-deck-width",
+            "bridgeVersion": 1,
+            "variant": "ChangeMemberBridgeDeckWidth"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1995-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "insert-member-action",
           "capability": "en1995-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -4034,6 +4126,46 @@
           ]
         },
         {
+          "id": "change-connection-load-direction",
+          "capability": "en1995-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-connection-load-direction",
+            "bridgeVersion": 1,
+            "variant": "ChangeConnectionLoadDirection"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1995-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-connection-load-angle",
+          "capability": "en1995-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-connection-load-angle",
+            "bridgeVersion": 1,
+            "variant": "ChangeConnectionLoadAngle"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1995-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "insert-connection-action",
           "capability": "en1995-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -4085,6 +4217,26 @@
             "operation": "change-connection-action-kind",
             "bridgeVersion": 1,
             "variant": "ChangeConnectionActionKind"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1995-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-connection-action-category",
+          "capability": "en1995-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-connection-action-category",
+            "bridgeVersion": 1,
+            "variant": "ChangeConnectionActionCategory"
           },
           "oracleRequirements": [
             {
@@ -5205,6 +5357,46 @@
             "operation": "change-panel-strength-class",
             "bridgeVersion": 1,
             "variant": "ChangePanelStrengthClass"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1995-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-panel-service-class",
+          "capability": "en1995-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-panel-service-class",
+            "bridgeVersion": 1,
+            "variant": "ChangePanelServiceClass"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1995-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-panel-load-duration",
+          "capability": "en1995-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-panel-load-duration",
+            "bridgeVersion": 1,
+            "variant": "ChangePanelLoadDuration"
           },
           "oracleRequirements": [
             {

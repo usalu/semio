@@ -1,0 +1,81 @@
+/** 🧪️ Cache worker in one headless Chromium against a static server on 127.0.0.1:6199: registration, offline start, resume after a lost server, redeploy. `node site-sw.mjs <site copy> <work folder>` (the copy is changed). */
+import { createRequire } from "node:module";
+import { spawn } from "node:child_process";
+import { readFileSync, writeFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+const require = createRequire(new URL("../../../../../../../package.json", import.meta.url));
+const { chromium } = require("playwright-core");
+const [folder, work] = process.argv.slice(2);
+const deadline = setTimeout(() => { console.log("TIMEOUT"); process.exit(2); }, 420000);
+let server;
+const serve = async (secondsPerMb = 0) => {
+  server = spawn("python3", [new URL("./site-serve.py", import.meta.url).pathname.split("/").map(decodeURIComponent).join("/"), folder, join(work, "sw-serve.log")], { env: { ...process.env, SITE_SECONDS_PER_MB: String(secondsPerMb) }, stdio: "ignore" });
+  await new Promise((resolve) => setTimeout(resolve, 800));
+};
+const stop = async () => { server?.kill("SIGKILL"); server = undefined; await new Promise((resolve) => setTimeout(resolve, 500)); };
+const open = async (profile) => chromium.launchPersistentContext(join(work, profile), { headless: true, channel: "chromium", args: ["--js-flags=--max-old-space-size=1024", "--enable-unsafe-webgpu"], viewport: { width: 1440, height: 900 }, locale: "en-US" });
+const text = (page) => page.evaluate(() => document.querySelector("main")?.innerText.replace(/\s+/g, " ").slice(0, 500));
+const base = "http://127.0.0.1:6199/";
+let context;
+try {
+  for (const profile of ["one", "two"]) rmSync(join(work, profile), { recursive: true, force: true });
+  await serve();
+  context = await open("one");
+  let page = context.pages()[0];
+  await page.goto(base);
+  await page.waitForTimeout(3000);
+  console.log("registration", await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state ?? null), "controlled", await page.evaluate(() => Boolean(navigator.serviceWorker.controller)));
+  await page.goto(`${base}#/generation2d`);
+  await page.waitForTimeout(15000);
+  await page.goto(`${base}#/`);
+  await page.reload();
+  await page.waitForTimeout(4000);
+  console.log("after download:", await text(page));
+  await stop();
+  await page.reload();
+  await page.waitForTimeout(3000);
+  console.log("server stopped, start page:", await text(page));
+  const failed = [];
+  page.on("requestfailed", (request) => failed.push(decodeURIComponent(request.url()).slice(base.length)));
+  page.on("response", (response) => response.status() >= 400 && failed.push(`${response.status()} ${decodeURIComponent(response.url()).slice(base.length)}`));
+  await page.goto(`${base}#/generation2d`);
+  await page.waitForTimeout(25000);
+  console.log("offline editor:", await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 200)));
+  console.log("offline failures:", JSON.stringify(failed));
+  await page.screenshot({ path: join(work, "offline-2d.png") });
+  await context.close();
+
+  await serve(0.3);
+  context = await open("two");
+  page = context.pages()[0];
+  await page.goto(`${base}#/generation3d`);
+  await page.waitForTimeout(6000);
+  console.log("downloading:", await text(page));
+  await stop();
+  await page.waitForTimeout(8000);
+  console.log("server lost:", await text(page));
+  await serve();
+  await page.getByRole("button", { name: "Try again" }).click({ timeout: 5000 }).catch(() => console.log("no retry button"));
+  await page.waitForTimeout(12000);
+  console.log("after retry:", (await text(page))?.slice(0, 100));
+
+  await page.goto(`${base}#/`);
+  await page.reload();
+  await page.waitForTimeout(3000);
+  console.log("before redeploy:", (await text(page))?.includes("Ready offline"));
+  const manifest = join(folder, "🔣️site.json");
+  const site = JSON.parse(readFileSync(manifest, "utf8"));
+  const index = readFileSync(join(folder, "index.html"), "utf8").replace("<head>", '<head><meta name="redeploy" content="2">');
+  writeFileSync(join(folder, "index.html"), index);
+  site.files.find((file) => file.path === "index.html").bytes = Buffer.byteLength(index);
+  site.build = createHash("sha256").update(index).digest("hex").slice(0, 16);
+  writeFileSync(manifest, JSON.stringify(site));
+  await page.reload();
+  await page.waitForTimeout(5000);
+  console.log("redeployed page:", await page.evaluate(() => document.querySelector('meta[name="redeploy"]')?.content ?? "old"), "caches", await page.evaluate(() => caches.keys()), (await text(page))?.includes("Ready offline"));
+} finally {
+  clearTimeout(deadline);
+  await context?.close();
+  await stop();
+}

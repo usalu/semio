@@ -17,6 +17,8 @@ struct PackageNameScan { ordinal: usize, leaf: Option<usize>, range: Option<(usi
 pub struct PackageSnapshotInput { index: PackagePathIndex, ledger: PackageLedger, members: PagedList<PagedBytes<{1 << 30}>, 4096>, probe: Option<PackagePathProbe>, name_scan: Option<PackageNameScan>, usable: bool }
 impl PackageSnapshotInput {
     pub fn is_usable(&self) -> bool { self.usable }
+    /// 🛑️ Gates exclusive custody while either previously admitted path cursor remains live.
+    pub(crate) fn path_cursors_idle(&self) -> bool { self.usable && !self.index.is_active() && self.probe.is_none() && self.name_scan.is_none() }
     pub fn member_count(&self) -> usize { self.ledger.files() }
     pub fn total_bytes(&self) -> usize { self.ledger.bytes() }
     /// 📐️ Quotes original page-rank traversal and one borrowed member reference.
@@ -36,6 +38,10 @@ impl PackageSnapshotInput {
         let member = turn.result.map_err(ValueError::from)?.ok_or_else(|| ValueError::invariant("member ordinal disappeared"))?;
         if !effect.performed(1)? { return Err(ValueError::invariant("member reference exceeded Work")); }
         Ok(Some((RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }, member)))
+    }
+    pub(crate) fn lookup_started(&self) -> bool { self.probe.is_some() }
+    pub(crate) fn lookup_matches(&self, key: &[u8]) -> bool {
+        self.probe.as_ref().is_some_and(|probe| probe.matches_key(key))
     }
     pub fn lookup_done(&self) -> bool { self.probe.as_ref().is_some_and(PackagePathProbe::is_done) }
     /// 📐️ Quotes the next read-only path lookup turn.
@@ -62,6 +68,10 @@ impl PackageSnapshotInput {
         if !effect.performed(1)? { return Err(ValueError::invariant("name scan start exceeded Work")); }
         self.name_scan = Some(PackageNameScan { ordinal, leaf: None, range: None, at: 0 });
         Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+    }
+    pub(crate) fn name_started(&self) -> bool { self.name_scan.is_some() }
+    pub(crate) fn name_length(&self) -> Option<usize> {
+        self.name_scan.as_ref()?.range.map(|(_, length)| length)
     }
     pub fn name_done(&self) -> bool { self.name_scan.as_ref().is_some_and(|scan| scan.range.is_some_and(|(_, len)| scan.at == len)) }
     /// 📐️ Quotes the next ordinal, leaf, or path-byte turn.
@@ -119,7 +129,13 @@ impl PackageSnapshotInput {
         if !self.usable { return Err(ValueError::invariant("retired package is not a snapshot input")); }
         self.finish_probe(effect)
     }
-
+    /// 📐️ Quotes cancellation of the current lookup frame.
+    pub fn cancel_lookup_demand() -> RetirementDemand { PackagePathIndex::cancel_lookup_demand() }
+    /// 🧹️ Retires the current lookup while preserving the original package and its member paths.
+    pub fn cancel_lookup(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<Option<RetainedCloneProgress>, ValueError> {
+        if !self.usable { return Err(ValueError::invariant("retired package is not a snapshot input")); }
+        self.index.cancel_lookup(&mut self.probe, effect)
+    }
 }
 
 /// 📦️ A package privately owns paths and provisional/verified member bodies until one final handoff.

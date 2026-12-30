@@ -5,8 +5,8 @@ use semio_s_artifact_norm_en1991_diff::{En1991Diff, En1991SelfWeightElementDelta
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
 pub fn diff(payload: &ChangeSelfWeightAssumedGk, base: &En1991Snapshot) -> protocol::MutationOutcome<En1991Diff> {
-    if !payload.new_assumed_gk.is_finite() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be finite.", Vec::<String>::new());
+    if !(payload.new_assumed_gk.is_finite() && payload.new_assumed_gk >= 0.0) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be at least 0.", Vec::<String>::new());
     }
     let Some(r0) = base.self_weight_elements.iter().find(|row| row.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("self weight element {} does not exist.", payload.id), [payload.id.clone()]);

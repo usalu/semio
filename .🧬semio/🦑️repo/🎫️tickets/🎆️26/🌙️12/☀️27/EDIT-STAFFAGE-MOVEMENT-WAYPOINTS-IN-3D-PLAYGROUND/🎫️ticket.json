@@ -1,0 +1,131 @@
+{
+  "title": "Edit Staffage movement waypoints in 3D Playground",
+  "emoji": "🧭",
+  "status": "closed",
+  "description": "Extend existing projected Playground movement route with keyboard-accessible waypoint handles, contextual waypoint operations, and ground-plane dragging with camera arbitration, preview, commit, and cancel. Keep the 2D and 3D editors on the same scene state and verify on narrow and desktop sizes across browser engines.",
+  "summary": "Add accessible 3D ground drawing from placement context with shared waypoint events, duplicate/undo handling, visible edge-on warning, cancellation and packaged cross-browser verification.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2894"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 07:14:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Extend existing projected Playground movement route with keyboard-accessible waypoint handles, contextual waypoint operations, and ground-plane dragging with camera arbitration, preview, commit, and cancel. Keep the 2D and 3D editors on the same scene state and verify on narrow and desktop sizes across browser engines."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:48:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Implement accessible 3D route waypoint controls with ground-plane dragging, keyboard/context operations, shared path updates and tested camera/touch arbitration.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🛤️route/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🛤️route/🎚️handles/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📍️model-waypoint/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📍️model-waypoint/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/contract.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/waypoint.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/ground.test-draft.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/browser-draft.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/mixed-touch.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/verification.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 07:54:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Enable drawing and adding waypoints directly from the 3D placement context using shared path events, with accessible touch and keyboard controls, ground projection, cancel and camera gesture preservation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:35:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Add accessible 3D ground drawing from placement context with shared waypoint events, duplicate/undo handling, visible edge-on warning, cancellation and packaged cross-browser verification.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🛤️route/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🛤️route/🖊️draw/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🖊️model-draw/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🖊️model-draw/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/draw-contract.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/draw.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/draw-repro.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/draw-browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/draw-cancel.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/draw-edge.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/draw-undo.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EDIT-STAFFAGE-MOVEMENT-WAYPOINTS-IN-3D-PLAYGROUND/draw-verification.md"
+        }
+      ]
+    }
+  ]
+}

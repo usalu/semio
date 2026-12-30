@@ -1,0 +1,1 @@
+export default { test: { environment: "node", include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/📊️table-paste/🧪️tests/🟦️.test.ts"] } };

@@ -1,0 +1,7 @@
+# Oversized planar publication
+
+`layout_ops` now rejects an encoded singleton larger than the job's 4,096-byte operation limit. Recursive output is returned only after every half succeeds, so an oversized row cannot leave a partial vector for the job to enqueue. The framework tick limit is 262,144 bytes, but the job deliberately uses the stricter per-operation bound for the member store.
+
+The framework ignores the bytes of a `JobOutcomeView::Fault`. Before emitting the terminal fault, the job therefore publishes a danger step with an English/German localized `layout-operation-too-large` reason. The pending tick includes the existing `retract_to(0)` and the job keeps restatement pending while the message is delivered and the fault follows. A retarget cancels an obsolete pending fault. The framework's running-fault path discards provisional operations; its finalizing-fault path rejects the publication with a conflict. The framework copies the last progress and steps before retiring a faulted job. A mounted race test is still needed to verify the whole sequence and visible localized step.
+
+The lightweight harness passed the actual recursive splitter and refusal helper using a fake debug codec, including a normal multi-chunk layout, a normal row followed by an oversized row, and pending retraction/message state. A real OpBinary unit test was added but has not been run. No native build or browser test was started.

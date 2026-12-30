@@ -13,6 +13,7 @@ async fn viewer_dialect_matches_the_artifact_coordinate() {
 
 #[semio_framework_async_macros::async_test]
 async fn an_unknown_body_key_falls_back_to_a_text_node() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = En1999Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);

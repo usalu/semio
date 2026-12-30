@@ -16,6 +16,7 @@ import { type Prepared, outlineRuns, penOfShape, prepare, sourceOf } from "../�
 import { pointInside } from "../🎨️depiction/📐️geometry/🟦️.ts";
 import { evaluateDrawing } from "../🧮️evaluation/🟦️.ts";
 import { type PaperShape, featureWidthMm, gapsBetween, releaseMeasureScratch, visibleFeatureWidthMm, whiteSliver } from "./📐️measure/🟦️.ts";
+import { originOf } from "./🧬️variant/🟦️.ts";
 import { RepresentationError, pickRepresentation, scaleAlternatives, supportedScales } from "./🧭️pick/🟦️.ts";
 
 export { DEFAULT_PRINT_PROFILE, PRINT_PROFILES, printProfile } from "./🧾️profiles/🟦️.ts";
@@ -180,8 +181,22 @@ export function coverNote(violation: Violation, language: "en" | "de"): string {
   return violation.coveredBy === undefined ? "" : ` (${language === "de" ? "überdeckt von" : "covered by"} ${violation.coveredBy.join(", ")})`;
 }
 
-/** ✅️ The suitability of an authored representation of the asset drawn at `requested` (paper size follows the requested scale) under a print profile, measured over `poses` (default: all named poses); `minGapMm` and `minFeatureMm` are `Infinity` when there is nothing to measure. Cached. */
+/** ✅️ The suitability of an authored representation of the asset drawn at `requested` (paper size follows the requested scale) under a print profile, measured over `poses` (default: all named poses); `minGapMm` and `minFeatureMm` are `Infinity` when there is nothing to measure. Cached. Under a profile without any floor nothing can fail, so the drawing is only measured, and its other views only made, when the measured stroke is read. */
 export function measureSuitability(asset: Asset, representation: AuthoredRepresentation, requested: number, profile: PrintProfile, poses?: readonly Slug[]): Suitability {
+  if (Math.max(profile.minStrokeMm, profile.minGapMm, profile.minFeatureMm, profile.minHatchSpacingMm) > 0) return measuredSuitability(asset, representation, requested, profile, poses);
+  return {
+    profile,
+    suitable: true,
+    violations: [],
+    get minStrokeMm() {
+      return measuredSuitability(asset, representation, requested, profile, poses).minStrokeMm;
+    },
+    minGapMm: Number.POSITIVE_INFINITY,
+    minFeatureMm: Number.POSITIVE_INFINITY,
+  };
+}
+
+function measuredSuitability(asset: Asset, representation: AuthoredRepresentation, requested: number, profile: PrintProfile, poses?: readonly Slug[]): Suitability {
   let byKey = CACHE.get(asset);
   if (byKey === undefined) CACHE.set(asset, (byKey = new Map()));
   const key = `${representation.denominator}|${thresholdKey(requested, profile)}|${fingerprint(JSON.stringify([representation, asset.rig, asset.poses, poses]))}`;
@@ -195,11 +210,13 @@ export function measureSuitability(asset: Asset, representation: AuthoredReprese
   return result;
 }
 
-/** 🧾️ How a scale request resolves for the asset under the profile: `authored` (exact or derived, with its suitability), `unavailable` (the asset's decision or outside every valid range) or `unsuitable` (measured violations of the profile); see the module description. */
+/** 🧾️ How a scale request resolves for the asset under the profile (a variant of an asset, such as a plant in one stage of its year, prints under the suitability of its origin, see {@link originOf}): `authored` (exact or derived, with its suitability), `unavailable` (the asset's decision or outside every valid range) or `unsuitable` (measured violations of the profile); see the module description. */
 export function resolveRepresentation(asset: Asset, scale: DrawingScale, profile: PrintProfile, poses?: readonly Slug[]): RepresentationResolution {
   const picked = pickRepresentation(asset, scale.denominator);
   if (picked.kind === "unavailable") return picked;
-  const suitability = measureSuitability(asset, picked.representation, picked.requested, profile, poses);
+  const origin = originOf(asset);
+  const measured = origin === asset ? picked : pickRepresentation(origin, scale.denominator);
+  const suitability = measureSuitability(origin, measured.kind === "unavailable" ? picked.representation : measured.representation, picked.requested, profile, poses);
   if (suitability.suitable) return { ...picked, suitability };
   return {
     kind: "unsuitable",

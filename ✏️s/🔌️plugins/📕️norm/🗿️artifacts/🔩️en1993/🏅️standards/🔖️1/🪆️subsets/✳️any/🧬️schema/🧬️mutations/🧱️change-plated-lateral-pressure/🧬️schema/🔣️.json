@@ -31,6 +31,7 @@
     },
     "newLateralPressure": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Uniform lateral pressure p on the panel (EN 1993-1-7, perpendicular to the plate)",

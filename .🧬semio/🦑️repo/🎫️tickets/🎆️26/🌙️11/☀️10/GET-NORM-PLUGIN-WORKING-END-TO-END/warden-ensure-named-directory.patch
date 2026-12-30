@@ -1,0 +1,81 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\223\213\357\270\217contract/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\223\213\357\270\217contract/\360\237\237\246\357\270\217.ts"
+index bfa2695..aebc42b 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\223\213\357\270\217contract/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\223\213\357\270\217contract/\360\237\237\246\357\270\217.ts"
+@@ -17,7 +17,7 @@ export type HostCapacityWaitV1=Readonly<{reason:Exclude<HostReasonV1,"fits"|"red
+ /** ⏱️ The clock and timers of the gate: `now` is the time, `every` repeats `run` each `milliseconds`, `after` runs it once (both return the function that stops the timer) and `delay` resolves after `milliseconds` or rejects with the signal. Holder and requester take them from one port so one manual schedule steps both. */
+ export type HostScheduleV1=Readonly<{now:()=>number;delay:(milliseconds:number,signal:AbortSignal)=>Promise<void>;every:(run:()=>void,milliseconds:number)=>()=>void;after:(run:()=>void,milliseconds:number)=>()=>void}>;
+ 
+-export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
++export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;ensureWarden?:()=>void;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
+ /** 🏁️ What the gate saw of one finished grant: the jobs it ran, the highest megabytes its process tree held at a heartbeat, how long it was actively working (not lent to a queue wait), after how much of that time the tree first came within 5 % of its peak, when it ended and whether its body completed, failed or was cancelled; `phases` are the segments of a run that marked its phases; `executed` says, for a forecast-aware run, whether work had to run (its grant was upgraded or a process of the run asked to start work). */
+ export type HostRunV1=Readonly<{jobs:number;peakMegabytes:number;activeMilliseconds:number;peakAtMilliseconds:number;endedAtMs:number;status:HostRunStatusV1;phases?:readonly HostPhaseSegmentV1[];executed?:boolean;pressured?:boolean;limited?:boolean;needMegabytes?:number}>;
+ /** ⚙️ Everything one admission needs. */
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\237\246\357\270\217.ts"
+index b39db4d..a4d2b37 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\216\253\357\270\217gate/\360\237\237\246\357\270\217.ts"
+@@ -9,7 +9,7 @@ import {observedTreeTotalsV1,type ObservedTreeV1,type ProcessObservationV1} from
+ import {appendFileSync,existsSync,mkdirSync,readdirSync,readFileSync,renameSync,rmdirSync,rmSync,statSync,unlinkSync,utimesSync,writeFileSync} from "node:fs";
+ import {physicalLockBackendV1} from "../../../🔒️leases/📁️physical/🟦️.ts";
+ import {homedir,uptime} from "node:os";
+-import {isAbsolute,join} from "node:path";
++import {isAbsolute,join,resolve} from "node:path";
+ import {beginAdmissionWaitV1,liveChildPidsV1,onScriptProcessWaitEdgeV1,scriptProcessWaitEpisodeV1} from "../../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+ import {checkResourceLeaseControl,requireMaterializedPathV1,type ResourceLeaseControl} from "../../../🔒️leases/🎛️control/🟦️.ts";
+ import {hostAncestorOverrideV1,reclaimHostGrantV1,hostEnvironmentPriorityV1,hostStageRequestV1,hostStageAncestryV1,decideHostHandoverV1,describeHostBlockersV1,hostBlockersV1,hostBootAnchorV1,hostUnderPressureV1,type HostBootAnchorV1,describeHostHandoverRefusalV1,describeHostReasonV1,evaluateHostCapacityV1,withUnmanagedHostV1,followHostGrantPlanV1,formatHostCapacityV1,hostCapacityErrorV1,isCurrentHostGrantV1,isHostCapacityV1,planHostCapacityV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,softHostReasonV1,hostWaitDeadlineMillisecondsV1,hostRequestNeverFitsV1,hostAncestorDeadlockV1,hostNestedLeaseV1,resolveHostWaitDeadlockV1,type HostCapacityPolicyV1,type HostEvaluationV1,type HostGrantV1,type HostGrowthSettleV1,type HostHandoverV1,type HostPlanV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1,type HostDecisionV1,unsatisfiableHostRequestV1} from "../📏️decision/🟦️.ts";
+@@ -457,9 +457,9 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+   const sizing=request.quiet===true?options.upgrade!:request,plan=planHostCapacityV1(policy,{totalMegabytes:1048576},sizing,sizing.preferredJobs);
+   return body(Object.freeze({id:request.id,jobs:plan.jobs,cpu:plan.cpu,reservedMegabytes:0,plan,inherited:false,adopted:false,bypassed:true,environment:Object.freeze({})}));
+  }
+- const wardenModule=options.directory===undefined?await import("../🛡️warden/🔁️loop/🟦️.ts").catch(()=>undefined):undefined;
+- if(wardenModule!==undefined)try{wardenModule.ensureHostWardenV1();}catch{}
+- const wardenState=options.warden??(wardenModule===undefined?undefined:()=>wardenModule.readHostWardenStateV1());
++ const wardenModule=options.directory===undefined||resolve(options.directory)===resolve(hostCapacityDirectoryV1())?await import("../🛡️warden/🔁️loop/🟦️.ts").catch(()=>undefined):undefined;
++ if(wardenModule!==undefined)try{(options.ensureWarden??wardenModule.ensureHostWardenV1)();}catch{}
++ const wardenState=options.warden??(wardenModule===undefined||options.directory!==undefined?undefined:()=>wardenModule.readHostWardenStateV1());
+  const inheritedId=environment[protocol.grantEnvironment];
+  if(inheritedId!==undefined&&!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(inheritedId))throw hostCapacityErrorV1("inheritedIdentifier",{},environment);
+  requireDirectoryCapacityWriterV1(options.directory);
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\224\243\357\270\217.json"
+new file mode 100644
+index 0000000..89c31a7
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\224\243\357\270\217.json"
+@@ -0,0 +1,5 @@
++[
++ {"name":"the machine directory named by the caller ensures a warden","given":"machine","ensured":1},
++ {"name":"the machine directory spelled with a trailing segment ensures a warden","given":"machine/grants/..","ensured":1},
++ {"name":"another ledger directory never starts a warden","given":"other","ensured":0}
++]
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\237\246\357\270\217.ts"
+new file mode 100644
+index 0000000..3f226bf
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\214\241\357\270\217host-capacity/\360\237\247\252\357\270\217tests/\360\237\233\241\357\270\217warden-ensure/\360\237\237\246\357\270\217.ts"
+@@ -0,0 +1,25 @@
++/** 🛡️ Contract: an admission in the machine ledger ensures the host warden whether or not its caller names the directory; any other ledger never starts one.
++ * @see ../../🎫️gate/🟦️.ts */
++import {expect,test} from "bun:test";
++import {mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join,posix} from "node:path";
++import {pinnedBuildPolicyV1} from "../📌️policy/🟦️.ts";
++import {newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostCapacityOptionsV1,type HostSampleV1} from "../../🟦️.ts";
++import cases from "./🔣️.json";
++
++test("the gate ensures the warden of the machine ledger",async()=>{
++ const sandbox=mkdtempSync(join(tmpdir(),"hc-warden-")),before=process.env.SEMIO_HOST_CAPACITY_DIRECTORY,machine=join(sandbox,"machine"),policy=readHostCapacityPolicyV1(pinnedBuildPolicyV1.hostCapacity);
++ process.env.SEMIO_HOST_CAPACITY_DIRECTORY=machine;
++ try{
++  for(const row of cases){
++   let ensured=0;
++   const host={version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:0} as HostSampleV1;
++   const request={id:newHostCapacityIdV1(),operation:"run",priority:"batch" as const,minimumJobs:1,preferredJobs:1,fixedMegabytes:256,perJobMegabytes:0,cpuPerJob:1};
++   const options={directory:sandbox+"/"+row.given,policy,request,control:{signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>{},yieldContinuation:async()=>{}},environment:{LANG:"en_US.UTF-8"},write:()=>{},sample:async()=>({host,swappedOutMegabytes:0}),ensureWarden:()=>{ensured++;}} as HostCapacityOptionsV1;
++   expect(await withHostCapacityV1(options,async handle=>handle.jobs),row.name).toBe(1);
++   expect(ensured,row.name).toBe(row.ensured);
++   expect(posix.normalize("/"+row.given)==="/machine",row.name).toBe(row.ensured===1);
++  }
++ }finally{if(before===undefined)delete process.env.SEMIO_HOST_CAPACITY_DIRECTORY;else process.env.SEMIO_HOST_CAPACITY_DIRECTORY=before;rmSync(sandbox,{recursive:true,force:true});}
++});

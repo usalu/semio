@@ -1,0 +1,538 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🖼️scene-nodes-and-image-upload/🦀️.rs
+@@ -131,7 +131,7 @@
+ /// text lines (`◻️2d` line law, sized with the map) and the `image.src` raster at the node origin. `opacity` is the record's
+ /// after the scope plan, its blend the scope's; paint stays inside `window`. A stroke is at least one pixel wide.
+ pub(super) fn render_canvas_scene_node<'image>(layer: &CanvasLayer, masks: &CanvasMaskCoverage, image_key: impl FnOnce() -> Option<Cow<'image, str>>, tiles: [Option<String>; 2], opacity: f32, viewport: &Viewport, inner: Rect, window: Rect, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
+-    use crate::canvas2d_paint::{affine_stroke_polygons, flatten, Affine, FillRule, LineCap, LineJoin, StrokeGeometry};
++    use crate::canvas2d_paint::{Affine, FillRule, LineCap, LineJoin, StrokeGeometry};
+     let backdrop = ctx.theme.canvas_clear;
+     let blend: Option<&str> = None;
+     let camera = crate::canvas2d_paint::layer_camera(layer.viewport_anchored, Affine::camera(f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom), f64::from(inner.x), f64::from(inner.y), f64::from(inner.w), f64::from(inner.h)), f64::from(inner.x), f64::from(inner.y));
+@@ -161,7 +161,7 @@
+             super::polygon_clipping::polygon_clip_bands(&screen, bounds)
+         } else {
+             let fills: Vec<_> = paths.iter().map(|path| {
+-                let contours = flatten(&path.segments, &camera);
++                let contours = crate::canvas2d_paint::retained::PlacedPath::new(&path.segments, &camera).contours();
+                 let rule = if path.fill_rule.as_deref() == Some("evenodd") { FillRule::EvenOdd } else { FillRule::NonZero };
+                 std::borrow::Cow::Owned(crate::canvas2d_paint::fill_trapezoids(&contours, rule, (bounds[1], bounds[3])))
+             }).chain(masked.iter().map(|covered| Cow::Borrowed(covered.as_slice()))).collect();
+@@ -183,19 +183,20 @@
+     }
+     let layer_order = clipped.as_mut().unwrap_or(&mut *order);
+     let map = Affine::node(layer.transform.as_deref()).then(camera);
+-    let contours = flatten(layer.segments.as_deref().unwrap_or_default(), &map);
++    let placed = crate::canvas2d_paint::retained::PlacedPath::new(layer.segments.as_deref().unwrap_or_default(), &map);
+     let stroke = layer.stroke.as_ref().filter(|stroke| stroke.width.unwrap_or(1.0).is_finite() && stroke.width.unwrap_or(1.0) > 0.0);
+     let rows = (f64::from(window.y), f64::from(window.y + window.h));
++    let shown = [f64::from(window.x), rows.0, f64::from(window.x + window.w), rows.1];
+     let [fill_tile, stroke_tile] = tiles;
+     if let Some(fill) = &layer.fill {
+         if fill.kind.as_deref() == Some("pattern") {
+             if let Some(key) = fill_tile {
+-                let covered = crate::canvas2d_paint::fill_trapezoids(&contours, FillRule::of(layer.fill_rule.as_deref()), rows);
++                let covered = placed.fill(FillRule::of(layer.fill_rule.as_deref()), shown);
+                 layer_order.quad(ctx.draw);
+                 super::pattern_paint::push_canvas_pattern(ctx.draw, &key, &covered, window, fill, &map, opacity);
+             }
+         } else {
+-            push_scene_path_fill(ctx.draw, ctx.theme, &contours, FillRule::of(layer.fill_rule.as_deref()), rows, fill, &map, opacity, blend, backdrop);
++            push_scene_paint(ctx.draw, ctx.theme, &placed.fill(FillRule::of(layer.fill_rule.as_deref()), shown), fill, &map, opacity, blend, backdrop);
+             layer_order.vector();
+         }
+     }
+@@ -212,7 +213,7 @@
+         let color = canvas_apply_blend_mode(blend, backdrop, scene_paint(ctx.theme, stroke.color.as_deref(), stroke.ink.as_ref(), opacity));
+         match stroke.paint.as_ref().filter(|paint| matches!(paint.kind.as_deref(), Some("pattern" | "linearGradient" | "radialGradient" | "conicGradient"))) {
+             Some(paint) => {
+-                let covered: Vec<_> = affine_stroke_polygons(&contours, &geometry, &map)
++                let covered: Vec<_> = placed.stroke(&geometry, shown)
+                     .into_iter()
+                     .flat_map(|polygon| crate::canvas2d_paint::fill_trapezoids(&[crate::canvas2d_paint::Contour { points: polygon.to_vec(), closed: true }], FillRule::NonZero, rows))
+                     .collect();
+@@ -227,7 +228,7 @@
+                 }
+             }
+             None => {
+-                for polygon in affine_stroke_polygons(&contours, &geometry, &map) {
++                for polygon in placed.stroke(&geometry, shown) {
+                     ctx.draw.push_triangle_fan(&screen_points(&polygon), color);
+                 }
+                 layer_order.vector();
+@@ -272,12 +273,6 @@
+         clipped.close(ctx.draw);
+         order.vectors = false;
+     }
+-}
+-
+-/// 🪣️ Pushes a scene node's path fill (`fillStyleToPaint`) over the trapezoids of its outline.
+-#[allow(clippy::too_many_arguments, reason = "one argument per resolved paint/geometry input of the scene node")]
+-fn push_scene_path_fill(draw: &mut semio_ui_draw_contract::DrawList, theme: &Theme, contours: &[crate::canvas2d_paint::Contour], rule: crate::canvas2d_paint::FillRule, clip: (f64, f64), fill: &CanvasFillJson, map: &crate::canvas2d_paint::Affine, opacity: f32, blend: Option<&str>, backdrop: Rgba) {
+-    push_scene_paint(draw, theme, &crate::canvas2d_paint::fill_trapezoids(contours, rule, clip), fill, map, opacity, blend, backdrop);
+ }
+ 
+ /// 🌈️ Paints screen trapezoids with a fill or stroke paint: a solid colour as one fan per trapezoid; a linear, radial or
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/♻️path-cache/🟦️.ts
+@@ -0,0 +1,94 @@
++/** ♻️ Retained `Path2D`s of scene nodes, keyed by content, so a repaint only rebuilds the nodes that changed. A path holds
++ * local coordinates only: transform, style, clip and gradient are applied per paint and never invalidate it. */
++import { pathSegmentsToSvgD, type PathSegment } from "@semio-tech/framework/2d";
++import { countRuntime } from "../../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
++
++const PATH_LIMIT = 4096;
++const PATH_DATA_LIMIT = 8 << 20;
++
++/** 🗃️ A least-recently-used path store, bounded in paths and in path data characters. */
++export class ScenePathCache {
++  private platform: unknown = null;
++  private readonly byData = new Map<string, Path2D>();
++  private bySegments = new WeakMap<readonly PathSegment[], Path2D>();
++  private characters = 0;
++  private readonly limit: number;
++  private readonly dataLimit: number;
++
++  constructor(limit = PATH_LIMIT, dataLimit = PATH_DATA_LIMIT) {
++    this.limit = limit;
++    this.dataLimit = dataLimit;
++  }
++
++  get size(): number {
++    return this.byData.size;
++  }
++
++  path(segments: readonly PathSegment[]): Path2D {
++    if (this.platform !== globalThis.Path2D) {
++      this.platform = globalThis.Path2D;
++      this.byData.clear();
++      this.bySegments = new WeakMap();
++      this.characters = 0;
++    }
++    const held = this.bySegments.get(segments);
++    if (held) return held;
++    const data = pathSegmentsToSvgD(segments);
++    let path = this.byData.get(data);
++    if (path) this.byData.delete(data);
++    else {
++      path = new Path2D(data);
++      countRuntime("canvas.path");
++      this.characters += data.length;
++    }
++    this.byData.set(data, path);
++    for (const oldest of this.byData.keys()) {
++      if (this.byData.size <= this.limit && this.characters <= this.dataLimit) break;
++      this.byData.delete(oldest);
++      this.characters -= oldest.length;
++    }
++    this.bySegments.set(segments, path);
++    return path;
++  }
++}
++
++export const scenePaths = new ScenePathCache();
++
++type LocalBox = readonly [left: number, top: number, right: number, bottom: number];
++
++const boxes = new WeakMap<readonly PathSegment[], LocalBox | null>();
++
++/** 📦️ The control point box of a segment list, `null` with an arc, whose extent its points do not bound. */
++function localBox(segments: readonly PathSegment[]): LocalBox | null {
++  const known = boxes.get(segments);
++  if (known !== undefined) return known;
++  let box: LocalBox | null = [Infinity, Infinity, -Infinity, -Infinity];
++  for (const segment of segments) {
++    const row = segment as { to?: readonly [number, number]; ctrl?: readonly [number, number]; ctrl1?: readonly [number, number]; ctrl2?: readonly [number, number]; rx?: number };
++    if (row.rx !== undefined) {
++      box = null;
++      break;
++    }
++    for (const point of [row.to, row.ctrl, row.ctrl1, row.ctrl2]) {
++      if (point) box = [Math.min(box![0], point[0]), Math.min(box![1], point[1]), Math.max(box![2], point[0]), Math.max(box![3], point[1])];
++    }
++  }
++  boxes.set(segments, box);
++  return box;
++}
++
++/** 🙈️ Whether a path node, grown by `reach` local units, lies wholly outside the surface `ctx` paints; `false` when unsure. */
++export function sceneNodeOffSurface(ctx: CanvasRenderingContext2D, segments: readonly PathSegment[], reach: number): boolean {
++  if (typeof ctx.getTransform !== "function" || !ctx.canvas?.width || !ctx.canvas.height || ctx.globalCompositeOperation !== "source-over") return false;
++  const box = localBox(segments);
++  if (!box) return false;
++  const { a, b, c, d, e, f } = ctx.getTransform();
++  const xs: number[] = [], ys: number[] = [];
++  for (const x of [box[0] - reach, box[2] + reach]) {
++    for (const y of [box[1] - reach, box[3] + reach]) {
++      xs.push(a * x + c * y + e);
++      ys.push(b * x + d * y + f);
++    }
++  }
++  return Math.max(...xs) < -2 || Math.min(...xs) > ctx.canvas.width + 2 || Math.max(...ys) < -2 || Math.min(...ys) > ctx.canvas.height + 2;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/♻️retained/🦀️.rs
+@@ -0,0 +1,164 @@
++//! ♻️ Retained flattening and tessellation of scene paths, keyed by segment content and the linear part of the screen map
++//! at its scale bucket (half an octave, never finer than the screen): a repaint only rebuilds changed nodes, a pan rebuilds
++//! none and a zoom rebuilds only when it leaves the bucket. Retained geometry is flattened at the bucket's scale and scaled down.
++
++use super::*;
++use std::cell::{Cell, OnceCell, RefCell};
++use std::collections::HashMap;
++use std::rc::Rc;
++
++const PATH_LIMIT: usize = 2048;
++const POINT_LIMIT: usize = 1 << 19;
++
++type Polygons = Rc<Vec<Vec<[f64; 2]>>>;
++
++struct ScenePath {
++    contours: Vec<Contour>,
++    low: [f64; 2],
++    high: [f64; 2],
++    fill: OnceCell<(FillRule, Vec<Trapezoid>)>,
++    stroke: RefCell<Option<(StrokeGeometry, Polygons)>>,
++}
++
++#[derive(Default)]
++struct Generations {
++    young: HashMap<Vec<u64>, Rc<ScenePath>>,
++    old: HashMap<Vec<u64>, Rc<ScenePath>>,
++    points: usize,
++}
++
++thread_local! {
++    static PATHS: RefCell<Generations> = RefCell::default();
++    static BUILT: Cell<u64> = const { Cell::new(0) };
++}
++
++/// 🧮️ Paths flattened on this thread so far.
++pub fn built() -> u64 {
++    BUILT.with(Cell::get)
++}
++
++fn key(segments: &[ScenePathSegment], [a, b, c, d]: [f64; 4]) -> Vec<u64> {
++    let mut key = vec![a.to_bits(), b.to_bits(), c.to_bits(), d.to_bits()];
++    for segment in segments {
++        let kind = match segment.kind.as_str() {
++            "move" => 1_u64,
++            "line" => 2,
++            "quad" => 3,
++            "cubic" => 4,
++            "arc" => 5,
++            "close" => 6,
++            _ => 0,
++        };
++        let points = [segment.to, segment.ctrl, segment.ctrl1, segment.ctrl2];
++        let radii = [segment.rx, segment.ry, segment.rotation];
++        let flags = points.iter().map(Option::is_some).chain(radii.iter().map(Option::is_some)).chain([segment.large_arc.unwrap_or(false), segment.sweep.unwrap_or(false)]).fold(kind, |flags, set| flags << 1 | u64::from(set));
++        key.push(flags);
++        key.extend(points.into_iter().flatten().flatten().chain(radii.into_iter().flatten()).map(f64::to_bits));
++    }
++    key
++}
++
++/// 🪜️ The linear part `map` is retained under, and the factor `≤ 1` from there back to `map`: its orientation and shear at
++/// the next half octave of its largest stretch.
++fn bucket(map: &Affine) -> ([f64; 4], f64) {
++    let [a, b, c, d, ..] = map.0;
++    let stretch = map.max_stretch();
++    if !(stretch > 0.0 && stretch.is_finite()) {
++        return ([a, b, c, d], 1.0);
++    }
++    let scale = ((stretch.log2() * 2.0 - 1e-6).ceil() * 0.5).exp2();
++    ([a, b, c, d].map(|value| (value / stretch * 1e7).round() / 1e7 * scale), stretch / scale)
++}
++
++/// 📍️ A retained path placed on screen by the zoom within its bucket and the translation of its map. `window` is
++/// `[left, top, right, bottom]`.
++pub struct PlacedPath {
++    path: Rc<ScenePath>,
++    map: Affine,
++    linear: [f64; 4],
++    zoom: f64,
++}
++
++impl PlacedPath {
++    pub fn new(segments: &[ScenePathSegment], map: &Affine) -> Self {
++        let (linear, zoom) = bucket(map);
++        let [a, b, c, d] = linear;
++        let key = key(segments, linear);
++        let path = PATHS.with(|paths| {
++            let paths = &mut *paths.borrow_mut();
++            if let Some(path) = paths.young.get(&key) {
++                return path.clone();
++            }
++            let path = paths.old.remove(&key).unwrap_or_else(|| {
++                BUILT.with(|built| built.set(built.get() + 1));
++                let contours = flatten(segments, &Affine([a, b, c, d, 0.0, 0.0]));
++                let (mut low, mut high) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
++                for point in contours.iter().flat_map(|contour| &contour.points) {
++                    low = [low[0].min(point[0]), low[1].min(point[1])];
++                    high = [high[0].max(point[0]), high[1].max(point[1])];
++                }
++                Rc::new(ScenePath { contours, low, high, fill: OnceCell::new(), stroke: RefCell::new(None) })
++            });
++            let points: usize = path.contours.iter().map(|contour| contour.points.len()).sum();
++            if paths.young.len() >= PATH_LIMIT || paths.points + points > POINT_LIMIT {
++                paths.old = std::mem::take(&mut paths.young);
++                paths.points = 0;
++            }
++            paths.points += points;
++            paths.young.insert(key, path.clone());
++            path
++        });
++        Self { path, map: *map, linear, zoom }
++    }
++
++    fn shift(&self, [x, y]: [f64; 2]) -> [f64; 2] {
++        [x * self.zoom + self.map.0[4], y * self.zoom + self.map.0[5]]
++    }
++
++    fn off(&self, [left, top, right, bottom]: [f64; 4], reach: f64) -> bool {
++        let (low, high) = (self.shift(self.path.low), self.shift(self.path.high));
++        high[0] + reach < left || low[0] - reach > right || high[1] + reach < top || low[1] - reach > bottom
++    }
++
++    pub fn contours(&self) -> Vec<Contour> {
++        self.path.contours.iter().map(|contour| Contour { points: contour.points.iter().map(|&point| self.shift(point)).collect(), closed: contour.closed }).collect()
++    }
++
++    /// 🪣️ [`fill_trapezoids`] over the window rows, retained while the whole path lies between them.
++    pub fn fill(&self, rule: FillRule, window: [f64; 4]) -> Vec<Trapezoid> {
++        if self.off(window, 1.0) {
++            return Vec::new();
++        }
++        let [_, top, _, bottom] = window;
++        let inside = self.shift(self.path.low)[1] >= top && self.shift(self.path.high)[1] <= bottom;
++        if inside {
++            let (held, trapezoids) = self.path.fill.get_or_init(|| (rule, fill_trapezoids(&self.path.contours, rule, (self.path.low[1] - 1.0, self.path.high[1] + 1.0))));
++            if *held == rule {
++                let ([.., x, y], zoom) = (self.map.0, self.zoom);
++                let (across, down) = (|value: f64| value * zoom + x, |value: f64| value * zoom + y);
++                return trapezoids.iter().map(|t| Trapezoid { top: down(t.top), bottom: down(t.bottom), top_left: across(t.top_left), top_right: across(t.top_right), bottom_left: across(t.bottom_left), bottom_right: across(t.bottom_right) }).collect();
++            }
++        }
++        fill_trapezoids(&self.contours(), rule, (top, bottom))
++    }
++
++    /// 🖊️ [`affine_stroke_polygons`], retained while the stroke geometry stays.
++    pub fn stroke(&self, geometry: &StrokeGeometry, window: [f64; 4]) -> Vec<Vec<[f64; 2]>> {
++        let reach = geometry.width * geometry.miter_limit.max(2.0) * 0.5 * self.map.max_stretch() + 1.0;
++        if self.off(window, reach) {
++            return Vec::new();
++        }
++        let held = self.path.stroke.borrow().as_ref().filter(|(held, _)| held == geometry).map(|(_, polygons)| polygons.clone());
++        let polygons = held.unwrap_or_else(|| {
++            let [a, b, c, d] = self.linear;
++            let polygons = Rc::new(affine_stroke_polygons(&self.path.contours, geometry, &Affine([a, b, c, d, 0.0, 0.0])));
++            *self.path.stroke.borrow_mut() = Some((geometry.clone(), polygons.clone()));
++            polygons
++        });
++        polygons.iter().map(|polygon| polygon.iter().map(|&point| self.shift(point)).collect()).collect()
++    }
++}
++
++#[cfg(test)]
++#[path = "../../🧪️tests/♻️path-reuse/🦀️.rs"]
++mod tests;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
+@@ -3,8 +3,9 @@
+ import { effectSpread, type CompositeEffect } from "@semio-tech/framework/pixels/compositing";
+ import { effectFilter, filterSurface, surfaceEffect, type CanvasEffectCache, type EffectBox } from "./✨️effects/🟦️.ts";
+ export { CanvasEffectCache, effectFilter, surfaceEffect, type EffectBox } from "./✨️effects/🟦️.ts";
+-import { pathSegmentsToSvgD, drawingTextLines, DRAWING_TEXT_LINE_HEIGHT, constantGradientColor, type PathSegment } from "@semio-tech/framework/2d";
+-import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
++import { sceneNodeOffSurface, scenePaths } from "./♻️path-cache/🟦️.ts";
++export { ScenePathCache, scenePaths } from "./♻️path-cache/🟦️.ts";
++import { drawingTextLines, DRAWING_TEXT_LINE_HEIGHT, constantGradientColor, type PathSegment } from "@semio-tech/framework/2d";
+ 
+ type CanvasPoint = readonly [x: number, y: number];
+ 
+@@ -127,11 +128,9 @@
+   return null;
+ }
+ 
+-/** 🖊️ Builds a `Path2D` from the full (possibly multi-contour) segment list — evenodd fill handles holes correctly across contours. */
++/** 🖊️ The retained `Path2D` of the full (possibly multi-contour) segment list — evenodd fill handles holes correctly across contours. */
+ export function buildScenePath(segments: CanvasSceneNode["segments"]): Path2D | null {
+-  if (!segments?.length) return null;
+-  countRuntime("canvas.path");
+-  return new Path2D(pathSegmentsToSvgD(segments));
++  return segments?.length ? scenePaths.path(segments) : null;
+ }
+ 
+ 
+@@ -202,7 +201,6 @@
+     ctx.clip(clip, shape.fillRule === "evenodd" ? "evenodd" : "nonzero");
+   }
+   applySceneTransform(ctx, layer.transform);
+-  const path = buildScenePath(layer.segments);
+   const tile = (asset: string): HTMLImageElement | undefined => {
+     const source = rasterSources?.get(asset);
+     const image = source === undefined ? undefined : imageCache.get(source);
+@@ -232,6 +230,11 @@
+     ctx.lineDashOffset = (layer.stroke!.dashOffset ?? 0) * unit;
+     ctx.miterLimit = layer.stroke!.miterLimit ?? 10;
+   }
++  if (!layer.text && !layer.image && layer.segments?.length && sceneNodeOffSurface(ctx, layer.segments, hasStroke ? (ctx.lineWidth * Math.max(ctx.miterLimit, 2)) / 2 : 0)) {
++    ctx.restore();
++    return;
++  }
++  const path = buildScenePath(layer.segments);
+   if (path) {
+     if (fillPaint) painted(layer.fill, () => ctx.fill(path, layer.fillRule === "nonzero" ? "nonzero" : "evenodd"));
+     if (hasStroke) painted(layer.stroke!.paint, () => ctx.stroke(path));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🦀️.rs
+@@ -11,6 +11,9 @@
+ #[path = "../🖋️ink/🦀️.rs"]
+ pub mod ink;
+ 
++#[path = "♻️retained/🦀️.rs"]
++pub mod retained;
++
+ //#region 🧾️Record
+ /// ✏️ One `CanvasSceneNode.segments` entry in its `◻️2d` `PathSegment` wire form, read leniently: an unknown kind is
+ /// skipped (`pathSegmentsToSvgD` emits nothing for it) and a missing field ends the path where the SVG parser would.
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/♻️path-reuse/🟦️.ts
+@@ -0,0 +1,67 @@
++/** ♻️ The path reuse law over `🧫️fixtures/♻️path-reuse`: paths rebuilt = nodes whose content changed, none under pan or zoom. */
++import { afterEach, expect, it, vi } from "vitest";
++import law from "../🧫️fixtures/♻️path-reuse/🔣️.json" with { type: "json" };
++import { drawSceneNode, ScenePathCache, type CanvasSceneNode } from "../../🎨️paint/🟦️.ts";
++
++class RecordedPath {
++  constructor(readonly data?: string) {}
++}
++
++const host = globalThis as { __semioCounters?: Record<string, number> };
++
++afterEach(() => {
++  vi.unstubAllGlobals();
++  delete host.__semioCounters;
++});
++
++function built(act: () => void): number {
++  const counters: Record<string, number> = (host.__semioCounters = {});
++  act();
++  return counters["canvas.path"] ?? 0;
++}
++
++function frame(nodes: unknown, camera: readonly [number, number, number]): { built: number; painted: (string | undefined)[] } {
++  const [x, y, zoom] = camera;
++  const painted: (string | undefined)[] = [];
++  const context = {
++    canvas: { width: 400, height: 300 },
++    globalCompositeOperation: "source-over",
++    lineWidth: 1,
++    miterLimit: 10,
++    save() {},
++    restore() {},
++    transform() {},
++    setLineDash() {},
++    getTransform: () => ({ a: zoom, b: 0, c: 0, d: zoom, e: x, f: y }),
++    fill() {},
++    stroke: (path: RecordedPath) => void painted.push(path.data),
++  };
++  const count = built(() => {
++    for (const node of JSON.parse(JSON.stringify(nodes)) as CanvasSceneNode[]) drawSceneNode(context as unknown as CanvasRenderingContext2D, { ...node, stroke: law.stroke }, new Map());
++  });
++  return { built: count, painted };
++}
++
++it("rebuilds exactly the changed nodes and nothing under pan or zoom", () => {
++  vi.stubGlobal("Path2D", RecordedPath);
++  const first = frame(law.nodes, [0, 0, 1]);
++  expect(first.built).toBe(law.nodes.length);
++  expect(frame(law.nodes, [law.pan[0]!, law.pan[1]!, 1])).toEqual({ built: 0, painted: first.painted });
++  expect(frame(law.nodes, [0, 0, law.zoom]).built).toBe(0);
++  const changed = law.nodes.map((node, index) => (index === law.change.index ? { ...node, segments: law.change.segments } : node));
++  const next = frame(changed, [0, 0, 1]);
++  expect(next.built).toBe(1);
++  expect(next.painted.filter((data, index) => data !== first.painted[index])).toHaveLength(1);
++});
++
++it("paints nothing and builds nothing for a node off the surface", () => {
++  vi.stubGlobal("Path2D", RecordedPath);
++  expect(frame(law.nodes, [law.away[0]!, law.away[1]!, 1])).toEqual({ built: 0, painted: [] });
++});
++
++it("stays bounded", () => {
++  vi.stubGlobal("Path2D", RecordedPath);
++  const cache = new ScenePathCache(2);
++  expect(built(() => law.nodes.forEach((node) => cache.path(node.segments as never)))).toBe(law.nodes.length);
++  expect(cache.size).toBe(2);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/♻️path-reuse/🦀️.rs
+@@ -0,0 +1,50 @@
++//! ♻️ The path reuse law over `🧫️fixtures/♻️path-reuse`, and retained geometry against the direct paint twin.
++
++use super::*;
++use serde_json::Value;
++
++const LAW: &str = include_str!("../🧫️fixtures/♻️path-reuse/🔣️.json");
++const WINDOW: [f64; 4] = [0.0, 0.0, 400.0, 300.0];
++
++fn segments(value: &Value) -> Vec<ScenePathSegment> {
++    serde_json::from_value(value.clone()).expect("segments")
++}
++
++fn frame(nodes: &[Vec<ScenePathSegment>], map: Affine) -> u64 {
++    let before = built();
++    let geometry = StrokeGeometry { width: 4.0, cap: LineCap::Butt, join: LineJoin::Miter, dash: Vec::new(), dash_offset: 0.0, miter_limit: MITER_LIMIT };
++    for node in nodes {
++        let placed = PlacedPath::new(node, &map);
++        let contours = flatten(node, &map);
++        let area = |trapezoids: &[Trapezoid]| trapezoids.iter().map(|t| ((t.top_right - t.top_left) + (t.bottom_right - t.bottom_left)) * 0.5 * (t.bottom - t.top)).sum::<f64>();
++        assert!((area(&placed.fill(FillRule::EvenOdd, WINDOW)) - area(&fill_trapezoids(&contours, FillRule::EvenOdd, (WINDOW[1], WINDOW[3])))).abs() < 1e-6);
++        let (retained, direct) = (placed.stroke(&geometry, WINDOW), affine_stroke_polygons(&contours, &geometry, &map));
++        assert_eq!(retained.len(), direct.len());
++        for (left, right) in retained.iter().flatten().zip(direct.iter().flatten()) {
++            assert!((left[0] - right[0]).abs() < 1e-6 && (left[1] - right[1]).abs() < 1e-6);
++        }
++    }
++    built() - before
++}
++
++#[test]
++fn only_changed_nodes_rebuild_and_a_pan_or_a_zoom_within_a_bucket_rebuilds_none() {
++    let law: Value = serde_json::from_str(LAW).expect("law");
++    let mut nodes: Vec<_> = law["nodes"].as_array().expect("nodes").iter().map(|node| segments(&node["segments"])).collect();
++    let count = nodes.len() as u64;
++    let pan = [law["pan"][0].as_f64().expect("x"), law["pan"][1].as_f64().expect("y")];
++    let zoom = law["zoom"].as_f64().expect("zoom");
++    let within = law["zoomWithin"].as_f64().expect("zoom within a bucket");
++    assert_eq!(frame(&nodes, Affine::IDENTITY), count);
++    assert_eq!(frame(&nodes, Affine([1.0, 0.0, 0.0, 1.0, pan[0], pan[1]])), 0);
++    let near = Affine([within, 0.0, 0.0, within, 0.0, 0.0]);
++    let before = built();
++    let placed: Vec<_> = nodes.iter().map(|node| PlacedPath::new(node, &near)).collect();
++    assert_eq!(built() - before, 0, "a zoom within the bucket reuses");
++    for (retained, direct) in placed[0].contours().iter().zip(flatten(&nodes[0], &near)) {
++        assert!(retained.points.iter().zip(&direct.points).all(|(left, right)| (left[0] - right[0]).abs() < 1e-6 && (left[1] - right[1]).abs() < 1e-6));
++    }
++    assert_eq!(frame(&nodes, Affine([zoom, 0.0, 0.0, zoom, 0.0, 0.0])), count, "a zoom out of the bucket reflattens");
++    nodes[law["change"]["index"].as_u64().expect("index") as usize] = segments(&law["change"]["segments"]);
++    assert_eq!(frame(&nodes, Affine::IDENTITY), 1);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/♻️path-reuse/🔣️.json
+@@ -0,0 +1,13 @@
++{
++  "nodes": [
++    { "id": "square", "segments": [{ "kind": "move", "to": [10, 10] }, { "kind": "line", "to": [60, 10] }, { "kind": "line", "to": [60, 60] }, { "kind": "close" }] },
++    { "id": "curve", "segments": [{ "kind": "move", "to": [80, 20] }, { "kind": "cubic", "ctrl1": [100, 0], "ctrl2": [140, 90], "to": [160, 40] }] },
++    { "id": "bend", "segments": [{ "kind": "move", "to": [20, 90] }, { "kind": "quad", "ctrl": [60, 140], "to": [100, 90] }, { "kind": "close" }] }
++  ],
++  "change": { "index": 1, "segments": [{ "kind": "move", "to": [80, 20] }, { "kind": "cubic", "ctrl1": [100, 5], "ctrl2": [140, 90], "to": [160, 40] }] },
++  "stroke": { "width": 4, "color": [0, 0, 0, 1] },
++  "pan": [17, -9],
++  "zoomWithin": 0.9,
++  "zoom": 2,
++  "away": [5000, 0]
++}

@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "policy": {
+    "firstPartBytes": 1048576,
+    "partBytes": 8388608
+  },
+  "moduleHex": "0061736d010000000105016000017f0302010007070103616e7300000a06010400412a0b",
+  "result": 42,
+  "cases": [
+    {
+      "name": "single-compressed-part-above-first",
+      "paddingBytes": 2097152,
+      "partBytes": 8388608,
+      "expectedParts": 1
+    },
+    {
+      "name": "large-first-then-regular",
+      "paddingBytes": 8912896,
+      "partBytes": 8388608,
+      "expectedFirst": 1048576
+    },
+    {
+      "name": "configured-small-part-clamps-first",
+      "paddingBytes": 131072,
+      "partBytes": 65536,
+      "expectedFirst": 65536
+    }
+  ],
+  "boundaryPaddingBytes": 1572864
+}

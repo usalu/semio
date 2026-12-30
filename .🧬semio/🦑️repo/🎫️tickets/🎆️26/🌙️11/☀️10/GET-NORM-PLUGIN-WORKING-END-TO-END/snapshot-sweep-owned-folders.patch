@@ -1,0 +1,178 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217checkout-snapshot/\360\237\217\240\357\270\217short-base/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217checkout-snapshot/\360\237\217\240\357\270\217short-base/\360\237\237\246\357\270\217.ts"
+index a8e0158..6c99139 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217checkout-snapshot/\360\237\217\240\357\270\217short-base/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217checkout-snapshot/\360\237\217\240\357\270\217short-base/\360\237\237\246\357\270\217.ts"
+@@ -22,6 +22,9 @@ export function checkoutShortParentV1(root:string,environment:Readonly<Record<st
+  return flavor.join((device===undefined?undefined:candidates.find(candidate=>deviceOf(candidate)===device))??candidates[0]!,hash);
+ }
+ 
++/** 🔖️ Whether a name is one `checkoutShortParentV1` gives a folder: exactly the short hash of a checkout. */
++export const checkoutShortNameV1=(name:string):boolean=>new RegExp(`^[0-9a-f]{${short.hashCharacters}}$`,"u").test(name);
++
+ /** 🗂️ The folder that holds the checkout snapshots (the Cargo build roots) of one checkout: `<short parent>/c`, beside the lanes of the source snapshot and on the same volume. */
+ export const checkoutSnapshotShortBaseV1=(workspace:string,environment:Readonly<Record<string,string|undefined>>=process.env,home?:string,deviceOf?:(path:string)=>number|undefined,flavor:Pick<typeof path,"join"|"dirname"|"resolve"|"sep">=path):string=>flavor.join(checkoutShortParentV1(flavor.resolve(workspace),environment,home,deviceOf,flavor),protocol.directory);
+ 
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\224\243\357\270\217.json"
+new file mode 100644
+index 0000000..70e07e1
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\224\243\357\270\217.json"
+@@ -0,0 +1,66 @@
++{
++ "folders": [
++  {
++   "folder": "aaaa",
++   "lanes": true,
++   "liveRoot": "gone",
++   "removed": true
++  },
++  {
++   "folder": "bbbb",
++   "lanes": true,
++   "liveRoot": "alive",
++   "removed": false
++  },
++  {
++   "folder": "cccc",
++   "lanes": true,
++   "liveRoot": "gone",
++   "held": true,
++   "removed": false
++  },
++  {
++   "folder": "dddd",
++   "lanes": true,
++   "removed": true
++  },
++  {
++   "folder": "eeee",
++   "lanes": true,
++   "empty": true,
++   "removed": true
++  },
++  {
++   "folder": "ffff",
++   "lanes": false,
++   "removed": false
++  },
++  {
++   "folder": "norm-frozen",
++   "lanes": false,
++   "removed": false
++  },
++  {
++   "folder": "norm-copy",
++   "lanes": true,
++   "liveRoot": "gone",
++   "removed": false
++  },
++  {
++   "folder": "ABCD",
++   "lanes": true,
++   "removed": false
++  },
++  {
++   "folder": "abcde",
++   "lanes": true,
++   "removed": false
++  },
++  {
++   "folder": "9a1f",
++   "lanes": true,
++   "linked": true,
++   "removed": false
++  }
++ ]
++}
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\237\246\357\270\217.ts"
+index f9ab1f8..94a9733 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\247\252\357\270\217tests/\360\237\247\271\357\270\217orphans/\360\237\237\246\357\270\217.ts"
+@@ -1,29 +1,38 @@
+-/** 🧹️ Contract: the snapshot folder of a retired checkout (a `repo land` overlay that is gone) is removed together with empty stubs, while a folder whose live root still exists, whose lease a live process holds, or that is younger than the grace period stays.
+- * @see ../../🟦️.ts */
++/** 🧹️ Contract: the sweep removes only folders this repository created (named by a checkout hash, holding a lane base, not a link) whose checkout is gone; anything else under the overlay parent stays, and so does a folder whose live root exists, whose lease a live process holds or that is younger than the grace period.
++ * @see ../../🪨️lane-store/🟦️.ts */
+ import {expect,test} from "bun:test";
+-import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
++import {checkoutShortNameV1,checkoutShortParentV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
+ import {snapshotPruneOrphansV1} from "../../🪨️lane-store/🟦️.ts";
++import vectors from "./🔣️.json" with {type:"json"};
+ 
+-const lane=(parent:string,hash:string,liveRoot:string|undefined,owner?:number)=>{
+- const base=join(parent,hash,"s");mkdirSync(join(base,"repo"),{recursive:true});
+- if(liveRoot!==undefined)writeFileSync(join(base,"repo.receipt.json"),JSON.stringify({liveRoot}));
+- if(owner!==undefined){mkdirSync(join(base,"repo.lock"));writeFileSync(join(base,"repo.lock","owner"),String(owner));}
+- const old=new Date(Date.now()-3600_000);for(const path of [join(base,"repo"),join(base,"repo.receipt.json"),base,join(parent,hash)])if(existsSync(path))utimesSync(path,old,old);
++type Row=Readonly<{folder:string;lanes:boolean;liveRoot?:string;held?:boolean;empty?:boolean;linked?:boolean;removed:boolean}>;
++
++const old=new Date(Date.now()-3600_000);
++
++const make=(parent:string,outside:string,row:Row,alive:string)=>{
++ const folder=row.linked?join(outside,row.folder):join(parent,row.folder),base=join(folder,"s"),repo=join(base,"repo"),receipt=join(base,"repo.receipt.json");
++ mkdirSync(row.lanes?(row.empty?base:repo):join(folder,"work"),{recursive:true});
++ if(row.liveRoot!==undefined)writeFileSync(receipt,JSON.stringify({liveRoot:row.liveRoot==="alive"?alive:join(parent,"gone-root")}));
++ if(row.held){mkdirSync(join(base,"repo.lock"));writeFileSync(join(base,"repo.lock","owner"),String(process.pid));}
++ for(const path of [repo,receipt,base,folder])if(existsSync(path))utimesSync(path,old,old);
++ if(row.linked)symlinkSync(folder,join(parent,row.folder),"junction");
+ };
+ 
+-test("orphan snapshot folders go, held and live ones stay",async()=>{
+- const parent=mkdtempSync(join(tmpdir(),"semio-orphans-")),alive=join(parent,"alive-root");mkdirSync(alive);
++test("only folders of gone checkouts that the repository created are removed",async()=>{
++ const sandbox=mkdtempSync(join(tmpdir(),"semio-orphans-")),parent=join(sandbox,".l"),outside=join(sandbox,"outside"),alive=join(sandbox,"alive-root"),rows=vectors.folders as readonly Row[];
++ mkdirSync(alive);mkdirSync(parent);
+  try{
+-  lane(parent,"aaaa",join(parent,"gone-root"));
+-  lane(parent,"bbbb",alive);
+-  lane(parent,"cccc",join(parent,"gone-root"),process.pid);
+-  lane(parent,"dddd",undefined);
+-  mkdirSync(join(parent,"eeee","s"),{recursive:true});utimesSync(join(parent,"eeee"),new Date(0),new Date(0));
++  for(const row of rows)make(parent,outside,row,alive);
+   const gone=[...(await snapshotPruneOrphansV1(parent,Date.now()))].sort();
+-  expect(gone).toEqual(["aaaa","dddd","eeee"]);
+-  expect(existsSync(join(parent,"bbbb"))).toBe(true);
+-  expect(existsSync(join(parent,"cccc"))).toBe(true);
+- }finally{rmSync(parent,{recursive:true,force:true});}
++  expect(gone).toEqual(rows.filter(row=>row.removed).map(row=>row.folder).sort());
++  for(const row of rows)expect(existsSync(join(parent,row.folder))).toBe(!row.removed);
++  expect(existsSync(join(outside,"9a1f","s","repo"))).toBe(true);
++ }finally{rmSync(sandbox,{recursive:true,force:true});}
++});
++
++test("every name the placement gives a folder is owned",()=>{
++ for(const root of ["/a","/b/c","C:\\work\\semio",tmpdir()])expect(checkoutShortNameV1(checkoutShortParentV1(root,{},"/home/x",()=>undefined).split(/[\\/]/u).at(-1)!)).toBe(true);
+ });
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\252\250\357\270\217lane-store/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\252\250\357\270\217lane-store/\360\237\237\246\357\270\217.ts"
+index 6c8873a..5363ffe 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\252\250\357\270\217lane-store/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\270\357\270\217snapshot/\360\237\252\250\357\270\217lane-store/\360\237\237\246\357\270\217.ts"
+@@ -5,6 +5,7 @@ import {rm as removeSnapshotDirectory} from "node:fs/promises";
+ import {basename,dirname,join,resolve,sep} from "node:path";
+ import policy from "../🔣️.json" with {type:"json"};
+ import {machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
++import {checkoutShortNameV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
+ import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+ import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
+ import {snapshotFolderHeldV1} from "../🧹️lanes/🏃️held.ts";
+@@ -232,7 +233,7 @@ export async function snapshotRetireBaseV1(root:string,environment:NodeJS.Proces
+  });
+ }
+ 
+-/** 🧹️ Removes the snapshot folders of checkouts that are gone: below the overlay parent (`~/.l`), a `<hash>` folder whose snapshot lanes all name a live root that no longer exists (a retired `repo land` overlay) or that holds no lane at all, with no live lease and untouched for the grace period. Returns the removed folder names.
++/** 🧹️ Removes the snapshot folders of checkouts that are gone: below the overlay parent (`~/.l`), a `<hash>` folder that this repository created (its name is a checkout hash and it holds a lane base, so a folder anyone else put there is never touched) whose snapshot lanes all name a live root that no longer exists (a retired `repo land` overlay) or that holds no lane at all, with no live lease and untouched for the grace period. Returns the removed folder names.
+  * @see snapshotPruneV1 */
+ export async function snapshotPruneOrphansV1(parent:string,nowMs:number,limits:SnapshotPolicyV1=rules,graceMs:number=600_000):Promise<readonly string[]>{
+  const gone:string[]=[],suffix=limits.storage.lockSuffix;
+@@ -241,7 +242,7 @@ export async function snapshotPruneOrphansV1(parent:string,nowMs:number,limits:S
+  for(const name of names){
+   const folder=join(parent,name),base=join(folder,limits.storage.directory);
+   if(snapshotHasMountV1(folder,mounts))continue;
+-  if(name.startsWith(".")||statSync(folder,{throwIfNoEntry:false})?.isDirectory()!==true)continue;
++  if(!checkoutShortNameV1(name)||lstatSync(folder,{throwIfNoEntry:false})?.isDirectory()!==true||lstatSync(base,{throwIfNoEntry:false})?.isDirectory()!==true)continue;
+   if(nowMs-(statSync(folder).mtimeMs)<graceMs)continue;
+   await withSnapshotLeaseMutationV1(base,()=>{
+    let entries:string[];try{entries=readdirSync(base);}catch{entries=[];}

@@ -1,5 +1,25 @@
 [
   {
+    "tag": "eurocodes",
+    "anchor": "norm-eurocode",
+    "retained": []
+  },
+  {
+    "tag": "building-energy",
+    "anchor": "norm-energy",
+    "retained": []
+  },
+  {
+    "tag": "product-data",
+    "anchor": "norm-product-data",
+    "retained": []
+  },
+  {
+    "tag": "norm",
+    "anchor": "norm-energy",
+    "retained": []
+  },
+  {
     "tag": "spreadsheets",
     "anchor": "stdio-office",
     "retained": []

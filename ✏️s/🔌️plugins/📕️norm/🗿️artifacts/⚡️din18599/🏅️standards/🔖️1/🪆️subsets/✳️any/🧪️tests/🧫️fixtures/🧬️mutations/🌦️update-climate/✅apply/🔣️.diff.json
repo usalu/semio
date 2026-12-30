@@ -8,7 +8,9 @@
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": null,
   "elements": null,
   "heating": null,
@@ -27,25 +29,24 @@
       16.6,
       18.4,
       17.9,
-      14,
+      14.0,
       9.2,
       4.4,
-      1
+      1.0
     ],
     "gHWM2": [
-      30,
-      50,
-      95,
-      145,
-      185,
-      200,
-      195,
-      170,
-      120,
-      70,
-      35,
-      20
+      30.0,
+      50.0,
+      95.0,
+      145.0,
+      185.0,
+      200.0,
+      195.0,
+      170.0,
+      120.0,
+      70.0,
+      35.0,
+      20.0
     ]
-  },
-  "airTreatmentEvidence": null
+  }
 }

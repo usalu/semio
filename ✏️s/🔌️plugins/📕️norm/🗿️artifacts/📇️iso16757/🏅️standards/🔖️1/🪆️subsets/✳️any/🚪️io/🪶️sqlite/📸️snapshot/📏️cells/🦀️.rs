@@ -15,7 +15,8 @@ const WIDTHS:&[(&str,usize)]=&[
 ("controlled_value",4),("controlled_context",4),("geometry_object",7),("geometry_node",23),("geometry_child",4),
 ("primitive_parameter",7),("space",23),("surface",23),("port",24),("geometry_binding",5),("primitive_kind",4),
 ("primitive_kind_parameter",4),("selection_constraint",7),("part_number_row",3),("part_number_cell",5),
-("part_number_input",5),("extension_entry",5),("extension_value",11),("extension_element",4),("extension_member",5)];
+("part_number_input",5),("extension_entry",5),("extension_value",11),("extension_element",4),("extension_member",5),
+("product_type5",9),("variant_type5",9)];
 fn sum(values:&[usize])->Result<usize>{values.iter().try_fold(0usize,|total,n|total.checked_add(*n).ok_or_else(||ValueError::new(ValueRefusalKind::OwnershipLimit,"ISO semantic cell extent overflow")))}
 struct Census{limits:store::sqlite_snapshot::SqliteDatabaseLimits,rows:usize,bytes:usize}
 impl Census{
@@ -77,11 +78,11 @@ fn catalogue_value(v:&D,c:&mut Census,native:&mut NativeDecodeControl<'_>)->Resu
    "text"=>("Text",intrinsic_text(member(v,"value",native)?)?.len()),
    "identifier"=>("Identifier",intrinsic_text(member(v,"value",native)?)?.len()),
    "enumeration"=>("Enumeration",intrinsic_text(member(v,"value",native)?)?.len()),
-   "controlled"=>("Controlled",sum(&[intrinsic_text(member(v,"value",native)?)?.len(),intrinsic_text(member(v,"list_id",native)?)?.len()])?),
+   "controlled"=>("Controlled",sum(&[intrinsic_text(member(v,"value",native)?)?.len(),intrinsic_text(member(v,"listId",native)?)?.len()])?),
    "quantity"=>{intrinsic_unit(member(v,"unit",native)?,c,native)?;("Quantity",sum(&[8,float_size(intrinsic_float(member(v,"value",native)?)?)])?)},
    "range"=>{let unit=match optional_member(v,"unit",native)?{None|Some(D::Null)=>0,Some(unit)=>{intrinsic_unit(unit,c,native)?;8}};("Range",sum(&[unit,float_size(intrinsic_float(member(v,"min",native)?)?),float_size(intrinsic_float(member(v,"max",native)?)?)])?)},
    "null"=>{let state=intrinsic_text(member(v,"state",native)?)?;if !["Unavailable","Unknown","NotApplicable"].contains(&state){return Err(invalid("ISO intrinsic Null state is unknown"))}("Null",state.len())},
-   "reference"=>("Reference",intrinsic_text(member(v,"target_id",native)?)?.len()),
+   "reference"=>("Reference",intrinsic_text(member(v,"targetId",native)?)?.len()),
    "list"=>("List",0),
    _=>return Err(invalid("ISO catalogue native variant is unknown"))
   };
@@ -114,14 +115,19 @@ fn geometry(tag:&str,r:&R,c:&mut Census,native:&mut NativeDecodeControl<'_>)->Re
 fn optional_geometry(v:Option<&F>,c:&mut Census,native:&mut NativeDecodeControl<'_>)->Result<usize>{
  if matches!(required(v)?,F::Absent){return Ok(0)}let values=statements(v)?;match values{[]=>Ok(0),[(tag,row)]=>{geometry(tag,row,c,native)?;Ok(8)},_=>Err(invalid("ISO optional geometry requires at most one owner"))}
 }
+fn type5(v:Option<&F>,table:&str,c:&mut Census,native:&mut NativeDecodeControl<'_>)->Result<()>{
+ let Some(v)=optional(v)? else{return Ok(())};let v=record(Some(v))?;
+ let assessed=match optional(v.get(1))?{None=>0,Some(value)=>{let a=record(Some(value))?;let result=match scalar::<part_1::RecognitionResult>(a.get(0),native)?{part_1::RecognitionResult::Recognized=>"recognized",part_1::RecognitionResult::NotRecognized=>"notRecognized"};sum(&[result.len(),length(a,1)?,length(a,2)?,length(a,3)?,length(a,4)?])?}};
+ c.row(table,&[16,length(v,0)?,assessed],native)
+}
 fn catalogue(r:&R,c:&mut Census,native:&mut NativeDecodeControl<'_>)->Result<()>{
  for value in list(r.get(4))?{let v=record(Some(value))?;names(record(v.get(1))?,c,native)?;c.row("product_group",&[24,length(v,0)?,optional_length(v,2)?],native)?;}
  for value in list(r.get(5))?{let v=record(Some(value))?;names(record(v.get(3))?,c,native)?;c.row("product_class",&[24,length(v,0)?,length(v,1)?,optional_length(v,2)?],native)?;for(id,table)in[(4,"class_required_property"),(5,"class_optional_property")]{for value in list(v.get(id))?{c.row(table,&[16,text(Some(value))?.len()],native)?;}}}
  for value in list(r.get(6))?{let v=record(Some(value))?;names(record(v.get(2))?,c,native)?;c.row("product_series",&[24,length(v,0)?,length(v,1)?,optional_length(v,4)?],native)?;for(key,value)in mapping(v.get(3))?{catalogue_value(intrinsic(Some(value))?,c,native)?;c.row("series_property",&[24,key.len()],native)?;}}
  for value in list(r.get(7))?{
-  let v=record(Some(value))?;names(record(v.get(2))?,c,native)?;c.row("product",&[24,length(v,0)?,length(v,1)?],native)?;
+  let v=record(Some(value))?;names(record(v.get(2))?,c,native)?;c.row("product",&[24,length(v,0)?,length(v,1)?],native)?;type5(v.get(6),"product_type5",c,native)?;
   for value in list(v.get(3))?{let d=record(Some(value))?;let default=match optional(d.get(2))?{None=>0,Some(value)=>{catalogue_value(intrinsic(Some(value))?,c,native)?;8}};c.row("parameter_domain",&[16,length(d,0)?,default],native)?;for value in list(d.get(1))?{catalogue_value(intrinsic(Some(value))?,c,native)?;c.row("domain_allowed_value",&[24],native)?;}}
-  for value in list(v.get(4))?{let variant=record(Some(value))?;c.row("product_variant",&[16,length(variant,0)?,optional_length(variant,3)?,optional_length(variant,4)?],native)?;for(key,value)in mapping(variant.get(1))?{catalogue_value(intrinsic(Some(value))?,c,native)?;c.row("variant_parameter",&[24,key.len()],native)?;}for value in list(variant.get(2))?{property(record(Some(value))?,c,native)?;c.row("variant_property",&[24],native)?;}}
+  for value in list(v.get(4))?{let variant=record(Some(value))?;c.row("product_variant",&[16,length(variant,0)?,optional_length(variant,3)?,optional_length(variant,4)?],native)?;type5(variant.get(5),"variant_type5",c,native)?;for(key,value)in mapping(variant.get(1))?{catalogue_value(intrinsic(Some(value))?,c,native)?;c.row("variant_parameter",&[24,key.len()],native)?;}for value in list(variant.get(2))?{property(record(Some(value))?,c,native)?;c.row("variant_property",&[24],native)?;}}
   for value in list(v.get(5))?{property(record(Some(value))?,c,native)?;c.row("product_static_property",&[24],native)?;}
  }
  for value in list(r.get(8))?{let v=record(Some(value))?;c.row("product_index",&[16,length(v,0)?,length(v,1)?,optional_length(v,2)?],native)?;for value in list(v.get(3))?{c.row("index_tag",&[16,text(Some(value))?.len()],native)?;}}
@@ -146,7 +152,7 @@ fn geometry_catalogue(r:&R,c:&mut Census,native:&mut NativeDecodeControl<'_>)->R
  }
  for value in list(r.get(1))?{let v=record(Some(value))?;c.row("primitive_kind",&[16,length(v,0)?],native)?;for value in list(v.get(1))?{c.row("primitive_kind_parameter",&[16,text(Some(value))?.len()],native)?;}}Ok(())
 }
-/// 📇️ Admits the exact55-table parent from borrowed native syntax with no secondary document.
+/// 📇️ Admits the exact 57-table parent from borrowed native syntax with no secondary document.
 pub(crate)fn admit_record(root:&R,native:&mut NativeDecodeControl<'_>,limits:store::sqlite_snapshot::SqliteDatabaseLimits)->Result<()>{
  native.scoped_stage(|native|{
   native.begin_stage(0)?;check_catalogue_schema(limits)?;let mut c=Census{limits,rows:0,bytes:0};
@@ -155,8 +161,8 @@ pub(crate)fn admit_record(root:&R,native:&mut NativeDecodeControl<'_>,limits:sto
   let rule=intrinsic(root.get(4))?;let kind=intrinsic_text(member(rule,"kind",native)?)?;
   let rule_bytes=match kind{
    "literal"=>sum(&[7,intrinsic_text(member(rule,"value",native)?)?.len()])?,
-   "table"=>sum(&[5,intrinsic_text(member(rule,"output_column",native)?)?.len()])?,
-   "script"=>sum(&[6,intrinsic_text(member(rule,"function_id",native)?)?.len(),intrinsic_text(member(rule,"source",native)?)?.len()])?,
+   "table"=>sum(&[5,intrinsic_text(member(rule,"outputColumn",native)?)?.len()])?,
+   "script"=>sum(&[6,intrinsic_text(member(rule,"functionId",native)?)?.len(),intrinsic_text(member(rule,"source",native)?)?.len()])?,
    _=>return Err(invalid("ISO native part-number role is unknown"))
   };
   let _=scalar::<u32>(script.get(0),native)?;let _=scalar::<u32>(script.get(1),native)?;let _=scalar::<u64>(script.get(2),native)?;

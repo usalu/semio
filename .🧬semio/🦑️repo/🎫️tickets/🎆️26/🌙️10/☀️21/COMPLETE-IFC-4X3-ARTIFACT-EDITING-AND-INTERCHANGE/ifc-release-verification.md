@@ -2,7 +2,7 @@
 
 ## Current Pages checkpoint
 
-R161 is staged at 20:55 UTC. Chromium verified private IFC4 and IFC2X3 multiline text editing, native export, history and local draft replay. The packaged regression suite passed 107 tests. The managed component route and real multi-user gates remain open. See [the R161 release record](ifc-r161-private-text-release.md).
+R244 is staged and byte-verified in the local Pages checkout. It preserves German decimal entry through language changes and exact IFC export. [R244 evidence](ifc-r244-release.md) The runnable IFC file-editing milestone was met December 27 at 04:26 Europe/Berlin. R237 adds a selected reinforcing-bar directrix preview and includes R236’s exact read-only IFC2x3 positive-length inspector. See [R237 evidence](ifc-r237-release.md) and [R236 evidence](ifc-r236-release.md).
 
 ## Changes and evidence
 
@@ -76,3 +76,23 @@ R168 was staged and independently verified on 29 December at 11:55 UTC (eight fi
 R169 was staged and independently verified on 29 December at 12:04 UTC (eight files, 6,460,356 bytes, `505b6cde555215d4c5bb896d218ef1edfea00a3157668e17aeaa3a2f8d507be1`). The type camera fits its geometry and restores the placed camera. The large preview scheduler rejects obsolete publication and stale mesh picks. [R169 release evidence](ifc-r169-release.md)
 
 R170 was staged and independently verified on 29 December at 12:11 UTC (eight files, 6,460,764 bytes, `878c72ec8bda6ac503d7fd94b7bf4b03c2d20cc65cf7847289db38e06d5acaf2`). Browser unload protection now covers unapplied inspector drafts and detaches after reverting or discarding them. [R170 release evidence](ifc-r170-release.md)
+
+R171 was staged and independently verified on 29 December at 12:17 UTC. Fit View and Home preserve orientation while fitting the current bounds, and extruded type geometry previews with an IFC byte-exact Chromium export. [R171 release evidence](ifc-r171-release.md)
+
+R172 was staged and independently verified at 12:22 UTC (eight files, 6,461,694 bytes, `c4b764fec61c7d04a187c77aecef89c7139d9ac91c3f003fe45e8122beb8dcab`). Revolved type geometry uses the declared angle unit, including a full turn in degrees, and exported byte-identical IFC from Chromium. [R172 release evidence](ifc-r172-release.md)
+
+R173 was staged and independently verified on 29 December at 12:28 UTC (eight files, 6,461,902 bytes, `2d3eb0f5926c04f812b5cbcde55bc18b3b8c42b0a8172f85d4499179b325adce`). IFC4.3 faceted BRep type previews include void shells. Chromium rendered the official basin type and exported its exact source. [R173 release evidence](ifc-r173-release.md)
+
+R174 staged and locally authenticated on December 29 at 12:38 UTC. The mapped CSG primitive type preview, targeted browser export, and preserved open gates are documented in the [R174 release record](ifc-r174-release.md).
+
+R175 staged at 12:46 UTC December 29. Mapped Boolean type previews and independent type section controls passed focused verification. The broad browser sweep is open after the first slice found failures. See the [R175 release record](ifc-r175-release.md).
+
+R176 staged at 12:56 UTC December 29. Type geometry supports distance measurement with section and view reset verified in Chromium. The broader regression sweep remains open. See the [R176 release record](ifc-r176-release.md).
+
+R177 staged at 13:02 UTC December 29. The full standalone inventory passed 71 checks across 57 files and 716 assertions; the duplicate-draft fix passed browser and focused checks. Owner-native acceptance and shared multi-user evidence remain open. See the [R177 release record](ifc-r177-release.md).
+
+R178 staged at 13:11 UTC December 29. Native custom-property and wall-opening creation consume their submitted drafts and pass the actual browser navigation and export check. See the [R178 release record](ifc-r178-release.md).
+
+R179 staged at 13:18 UTC December 29. Straight swept disks and hollow pipes are verified in placed and mapped type previews. See the [R179 release record](ifc-r179-release.md).
+
+R180 staged at 13:30 UTC December 29. Optimized section visibility and projection preserve both directions and the native download. See the [R180 release record](ifc-r180-release.md).

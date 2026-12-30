@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallDeltaActive
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Active wall friction δ_a of the embedded wall", "Eingespannte Wand: Wandreibung aktiv δ_a ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Active wall friction δ_a of the embedded wall", "Eingebettete Wand: Wandreibung aktiv δ_a ändern")
     }
 }
 

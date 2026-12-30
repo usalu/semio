@@ -7,6 +7,7 @@ use semio_framework_job::{ClockStride,StepContext,OriginalWorkFailure};
 use semio_s_artifact_draw_drawing_model::fill_rule::FillRule;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
 use semio_s_artifact_draw_drawing_model::{DrawingLayerNode, FillStyle, StrokeStyle, PathSegment};
+use crate::picture::PicturePixels;
 use crate::raster::{RasterSceneAsset, RasterSceneNode, RasterSceneContent, RasterSceneInput};
 use crate::retirement::ScenePlanCloseJob;
 use std::{collections::VecDeque,sync::Arc};
@@ -56,7 +57,7 @@ impl DrawingSceneSource for SceneRootSubset<'_>{
 /// 🎬️ Resolves one stable source while retaining text and authored paint metadata.
 pub struct DocumentVectorJob<'a>{
  pub source:Option<DocumentVectorSource<'a>>,pub preparation:Option<DocumentSceneCursor>,pub traces:Option<DocumentTraceJob>,texts:Option<DocumentTextJob>,pub algorithms:Option<DocumentBooleanJob>,decorations:Option<DocumentDecorationJob>,progress:DocumentVectorProgress,
- pub output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,cancelled:bool,limits:DocumentAlgorithmLimits,scene_limits:DocumentSceneLimits,roots:Option<SceneRootMask>,pub closing:Option<VectorChildRetirement>,discard:Option<ScenePlanCloseJob>,handoff:Option<DocumentScenePlan>,retired_children:Vec<VectorChildRetirement>,retired_plans:Vec<ScenePlanCloseJob>,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic:bool,step_cpu:bool,
+ pub output:Option<DocumentScenePlan>,failure:Option<DocumentSceneError>,cancelled:bool,limits:DocumentAlgorithmLimits,scene_limits:DocumentSceneLimits,raster_only:bool,roots:Option<SceneRootMask>,pub closing:Option<VectorChildRetirement>,discard:Option<ScenePlanCloseJob>,handoff:Option<DocumentScenePlan>,retired_children:Vec<VectorChildRetirement>,retired_plans:Vec<ScenePlanCloseJob>,pending:RetirementDemand,last_turn_work:u64,last_turn_semantic_work:u64,step_semantic:bool,step_cpu:bool,
 }
 impl<'a> DocumentVectorJob<'a>{
  pub fn new(document:&'a DrawingSnapshot,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->Result<Self,DocumentSceneError>{Self::from_source(DocumentVectorSource::Borrowed(document),limits,algorithms)}
@@ -66,25 +67,42 @@ impl<'a> DocumentVectorJob<'a>{
   if !(1..=1000000000).contains(&algorithms.max_work){return Err(invalid("Invalid document vector work limit"));}
   let preparation=DocumentSceneCursor::new(document,limits)?;
   DocumentBooleanJob::validate_limits(algorithms.booleans)?;DocumentTraceJob::validate_limits(algorithms.trace)?;
-  Ok(Self{preparation:Some(preparation),source:None,traces:None,texts:None,algorithms:None,decorations:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false})
+  Ok(Self{preparation:Some(preparation),source:None,traces:None,texts:None,algorithms:None,decorations:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,raster_only:false,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false})
  }
  /// 🔐️ Owns the genuine immutable store read while preparation retains only source positions.
  pub fn from_snapshot_read(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits)->DocumentVectorJob<'static>{
-  let mut job=DocumentVectorJob{preparation:None,source:Some(DocumentVectorSource::SnapshotRead(read)),traces:None,texts:None,algorithms:None,decorations:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false};
+  Self::from_snapshot_read_mode(read,limits,algorithms,None)
+ }
+ /// 🖼️ Reads and prepares only the raster catalogue for an exact mounted baseline.
+ pub fn from_raster_snapshot_read(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits,traced:bool,baseline_pictures:PicturePixels)->DocumentVectorJob<'static>{
+  Self::from_snapshot_read_mode(read,limits,algorithms,Some((traced,baseline_pictures)))
+ }
+ fn from_snapshot_read_mode(read:store::os_store::snapshot_read::SnapshotRead<DrawingSnapshot>,limits:DocumentSceneLimits,algorithms:DocumentAlgorithmLimits,raster_policy:Option<(bool,PicturePixels)>)->DocumentVectorJob<'static>{
+  let mut job=DocumentVectorJob{preparation:None,source:Some(DocumentVectorSource::SnapshotRead(read)),traces:None,texts:None,algorithms:None,decorations:None,progress:DocumentVectorProgress::default(),output:None,failure:None,cancelled:false,limits:algorithms,scene_limits:limits,raster_only:raster_policy.is_some(),roots:None,closing:None,discard:None,handoff:None,retired_children:Vec::new(),retired_plans:Vec::new(),pending:RetirementDemand{depth:1,..Default::default()},last_turn_work:0,last_turn_semantic_work:0,step_semantic:false,step_cpu:false};
   let admitted=(||->Result<(),DocumentSceneError>{
    if !(1..=1000000000).contains(&algorithms.max_work){return Err(invalid("Invalid document vector work limit"));}
-   DocumentBooleanJob::validate_limits(algorithms.booleans)?;DocumentTraceJob::validate_limits(algorithms.trace)?;
-   job.preparation=Some(DocumentSceneCursor::new(job.source.as_ref().unwrap().document(),limits)?);Ok(())
+   let document=job.source.as_ref().unwrap().document();
+   let cursor=match raster_policy{
+    Some((traced,baseline_pictures))=>DocumentSceneCursor::new_rasters(document,limits,traced,baseline_pictures)?,
+    None=>{
+     DocumentBooleanJob::validate_limits(algorithms.booleans)?;DocumentTraceJob::validate_limits(algorithms.trace)?;
+     DocumentSceneCursor::new(document,limits)?
+    }
+   };
+   job.preparation=Some(cursor);Ok(())
   })();job.failure=admitted.err();job
  }
  /// 🛂️ Checks the captured generation and revision against the store's current event authority.
  pub fn snapshot_authority_matches(&self,generation:u64,revision:[u8;32])->bool{match &self.source{Some(DocumentVectorSource::SnapshotRead(read))=>read.commit_authority_matches(generation,revision),_=>false}}
- fn step(&mut self,document:&impl DrawingSceneSource,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<(),DocumentSceneError>{
+ fn step(&mut self,document:&impl DrawingSceneSource,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>,refinement:Option<RasterRefinementBudget<'_>>)->Result<(),DocumentSceneError>{
   if self.closing.is_some(){if !vector_slot(&mut self.retired_children,work,effect)?{return Ok(());}work.vec_push(&mut self.retired_children,self.closing.take().ok_or_else(DocumentSceneError::held)?).map_err(|_|DocumentSceneError::literal("Vector child archive authority lost"))?;self.step_cpu=true;return Ok(());}
   if self.discard.is_some(){if !vector_slot(&mut self.retired_plans,work,effect)?{return Ok(());}work.vec_push(&mut self.retired_plans,self.discard.take().ok_or_else(DocumentSceneError::held)?).map_err(|_|DocumentSceneError::literal("Vector plan archive authority lost"))?;self.step_cpu=true;return Ok(());}
   if self.handoff.is_some(){if !work.can_step(){return Ok(());}let plan=self.handoff.take().ok_or_else(DocumentSceneError::held)?;match self.progress.phase{"preparing"=>{self.traces=Some(DocumentTraceJob::new(DocumentTraceInput{plan,limits:self.limits.trace}));self.progress.phase="tracing";},"tracing"=>{self.texts=Some(DocumentTextJob::new(plan,self.limits.max_work));self.progress.phase="text";},"text"=>{self.algorithms=Some(DocumentBooleanJob::new(DocumentBooleanInput{plan,limits:self.limits.booleans}));self.progress.phase="algorithms";},"algorithms" if needs_decoration(&plan)=>{self.decorations=Some(DocumentDecorationJob::new(plan));self.progress.phase="decorating";},_=>{self.output=Some(plan);self.progress.phase="complete";self.progress.done=true;}}self.step_cpu=true;return Ok(());}
   match self.progress.phase{
-   "preparing"=>{if self.progress.preparation.done{let(close,plan)=self.preparation.take().ok_or_else(DocumentSceneError::held)?.into_retirement();self.closing=Some(VectorChildRetirement::Preparation(close));self.handoff=plan;self.step_cpu=true;return Ok(());}let child=self.preparation.as_mut().ok_or_else(DocumentSceneError::held)?;let result=child.advance(document,1,work,effect);self.last_turn_work+=child.last_turn_work();self.last_turn_semantic_work+=child.last_turn_semantic_work();self.progress.preparation=result?;}
+   "preparing"=>{if self.progress.preparation.done{let(close,plan)=self.preparation.take().ok_or_else(DocumentSceneError::held)?.into_retirement();self.closing=Some(VectorChildRetirement::Preparation(close));if self.raster_only{
+    self.output=plan;
+    if self.output.as_ref().is_none_or(|output|!output.nodes.is_empty()){return Err(invalid("Raster preparation produced invalid scene geometry"));}self.progress.phase="complete";self.progress.done=true;
+   }else{self.handoff=plan;}self.step_cpu=true;return Ok(());}let child=self.preparation.as_mut().ok_or_else(DocumentSceneError::held)?;let result=child.advance_refining(document,1,work,effect,refinement);self.last_turn_work+=child.last_turn_work();self.last_turn_semantic_work+=child.last_turn_semantic_work();self.progress.preparation=result?;}
    "tracing"=>{if self.traces.as_ref().ok_or_else(DocumentSceneError::held)?.result().is_ok(){let(close,input,plan)=self.traces.take().ok_or_else(DocumentSceneError::held)?.into_retirement();self.closing=Some(VectorChildRetirement::Trace(close));self.discard=Some(ScenePlanCloseJob::new(input));self.handoff=plan;self.step_cpu=true;return Ok(());}let child=self.traces.as_mut().ok_or_else(DocumentSceneError::held)?;let result=child.advance(1,work,effect);self.last_turn_work+=child.last_turn_work();self.last_turn_semantic_work+=child.last_turn_semantic_work();self.progress.tracing=Some(result?);}
    "text"=>{if self.texts.as_ref().ok_or_else(DocumentSceneError::held)?.result().is_ok(){let(close,plan)=self.texts.take().ok_or_else(DocumentSceneError::held)?.into_retirement();self.closing=Some(VectorChildRetirement::Text(close));self.handoff=plan;self.step_cpu=true;return Ok(());}let child=self.texts.as_mut().ok_or_else(DocumentSceneError::held)?;let result=child.advance(1,work,effect);self.last_turn_work+=child.last_turn_work();self.last_turn_semantic_work+=child.last_turn_semantic_work();result?;}
    "algorithms"=>{if self.algorithms.as_ref().ok_or_else(DocumentSceneError::held)?.result().is_ok(){let(close,input,plan)=self.algorithms.take().ok_or_else(DocumentSceneError::held)?.into_retirement();self.closing=Some(VectorChildRetirement::Boolean(close));self.discard=Some(ScenePlanCloseJob::new(input));self.handoff=plan;self.step_cpu=true;return Ok(());}let child=self.algorithms.as_mut().ok_or_else(DocumentSceneError::held)?;let result=child.advance(1,work,effect);self.last_turn_work+=child.last_turn_work();self.last_turn_semantic_work+=child.last_turn_semantic_work();self.progress.resolution=Some(result?);}
@@ -92,12 +110,22 @@ impl<'a> DocumentVectorJob<'a>{
    _=>{}
   }Ok(())
  }
+ /// 🔬️ Confirms that this producer owns only raster preparation or its asset-only result.
+ pub fn is_raster_only(&self)->bool{
+  self.raster_only&&matches!(self.progress.phase,"preparing"|"complete")
+   &&self.preparation.as_ref().is_none_or(|cursor|cursor.raster_only&&cursor.frame_count==0&&cursor.node.is_none()&&cursor.plan.nodes.is_empty()&&cursor.graph_len==0)
+   &&self.output.as_ref().is_none_or(|plan|plan.nodes.is_empty())
+   &&self.handoff.is_none()&&self.traces.is_none()&&self.texts.is_none()&&self.algorithms.is_none()&&self.decorations.is_none()
+ }
  pub fn failure_pending(&self)->bool{self.failure.is_some()||self.preparation.as_ref().is_some_and(DocumentSceneCursor::failure_pending)||self.traces.as_ref().is_some_and(DocumentTraceJob::failure_pending)||self.texts.as_ref().is_some_and(DocumentTextJob::failure_pending)||self.algorithms.as_ref().is_some_and(DocumentBooleanJob::failure_pending)||self.decorations.as_ref().is_some_and(DocumentDecorationJob::failure_pending)}
  pub fn settlement_pending(&self)->bool{if self.progress.done||self.closing.is_some()||self.discard.is_some(){return true;}if self.handoff.is_some(){return true;}match self.progress.phase{"preparing"=>self.preparation.as_ref().is_some_and(DocumentSceneCursor::settlement_pending),"tracing"=>self.traces.as_ref().is_some_and(DocumentTraceJob::settlement_pending),"text"=>self.texts.as_ref().is_some_and(DocumentTextJob::settlement_pending),"algorithms"=>self.algorithms.as_ref().is_some_and(DocumentBooleanJob::settlement_pending),"decorating"=>self.decorations.as_ref().is_some_and(DocumentDecorationJob::settlement_pending),_=>false}}
  pub fn next_work_demand(&self)->RetirementDemand{self.pending}
  pub fn last_turn_work(&self)->u64{self.last_turn_work}
  pub fn last_turn_semantic_work(&self)->u64{self.last_turn_semantic_work}
  pub fn advance_scene_source(&mut self,document:&impl DrawingSceneSource,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{
+  self.advance_scene_source_refining(document,budget,work,effect,None)
+ }
+ fn advance_scene_source_refining(&mut self,document:&impl DrawingSceneSource,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>,refinement:Option<RasterRefinementBudget<'_>>)->Result<DocumentVectorProgress,DocumentSceneError>{
   self.last_turn_work=0;self.last_turn_semantic_work=0;if budget==0||budget as u128>9_007_199_254_740_991{return Err(DocumentSceneError::literal("Invalid document work grant"));}if self.cancelled{return Err(DocumentSceneError::Cancelled);}if let Some(error)=&self.failure{return Err(error.clone());}
   for _ in 0..budget{
    if self.progress.done||effect.actual().is_some(){break;}let d=self.pending;
@@ -105,27 +133,43 @@ impl<'a> DocumentVectorJob<'a>{
    if self.progress.work>=self.limits.max_work&&!self.failure_pending()&&!self.settlement_pending(){let error=DocumentSceneError::literal("Document vector work limit exceeded");self.failure=Some(error.clone());return Err(error);}
    let settling=self.failure_pending();let before=work.receipt();let before_cpu=self.last_turn_work;let before_semantic=self.last_turn_semantic_work;self.step_semantic=false;self.step_cpu=false;let entered=work.enter();
    if entered.is_none(){self.pending=work.next_demand();break;}
-   let result=self.step(document,work,effect);let child_cpu=self.last_turn_work-before_cpu;let child_semantic=self.last_turn_semantic_work-before_semantic;let actual=child_cpu>0||work.receipt()!=before||self.step_cpu||result.is_err();
+   let result=self.step(document,work,effect,refinement);let child_cpu=self.last_turn_work-before_cpu;let child_semantic=self.last_turn_semantic_work-before_semantic;let actual=child_cpu>0||work.receipt()!=before||self.step_cpu||result.is_err();
    if actual{work.note_source(entered==Some(true));if child_cpu==0{self.last_turn_work+=1;}}if !settling&&child_semantic==0&&(self.step_semantic||result.is_err()){self.last_turn_semantic_work+=1;}if !settling{self.progress.work+=self.last_turn_semantic_work-before_semantic;}work.exit();
    self.pending=work.next_demand();if let Err(error)=result{self.failure=Some(error.clone());return Err(error);}
    if work.blocked()||!actual{break;}
   }Ok(self.progress.clone())
  }
- pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;let roots=self.roots;let result=match &roots{Some(mask)=>self.advance_scene_source(&SceneRootSubset{document:source.document(),mask},budget,work,effect),None=>self.advance_scene_source(source.document(),budget,work,effect)};self.source=Some(source);result}
+ pub fn advance(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>)->Result<DocumentVectorProgress,DocumentSceneError>{
+  self.advance_refining(budget,work,effect,None)
+ }
+ fn advance_refining(&mut self,budget:usize,work:&mut RetainedWorkLedger,effect:&mut RetainedAllocationEffect<'_>,refinement:Option<RasterRefinementBudget<'_>>)->Result<DocumentVectorProgress,DocumentSceneError>{
+  let source=self.source.take().ok_or_else(||DocumentSceneError::literal("Borrowed scene producer requires its real source each turn"))?;
+  let roots=self.roots;
+  let result=match &roots{
+   Some(mask)=>self.advance_scene_source_refining(&SceneRootSubset{document:source.document(),mask},budget,work,effect,refinement),
+   None=>self.advance_scene_source_refining(source.document(),budget,work,effect,refinement),
+  };
+  self.source=Some(source);result
+ }
  /// 👁️ The immutable snapshot this job reads.
  pub fn document(&self)->Option<&DrawingSnapshot>{self.source.as_ref().map(DocumentVectorSource::document)}
  /// 🎯️ Restricts a job that has not started to the given strictly ascending roots of its snapshot: only their subtrees are prepared, no assets are copied and node source paths keep the real root index.
  pub fn restrict(&mut self,roots:&[usize])->Result<(),DocumentSceneError>{
+  if self.raster_only{return Err(invalid("Raster preparation has no authored roots"));}
   let mask=SceneRootMask::new(roots).ok_or_else(||invalid("Invalid scene root subset"))?;
   let document=self.source.as_ref().ok_or_else(DocumentSceneError::held)?.document();
   if self.progress.work!=0||self.preparation.is_none()||roots.last().is_some_and(|last|*last>=document.root_count()){return Err(invalid("Invalid scene root subset"));}
   self.preparation=Some(DocumentSceneCursor::new(&SceneRootSubset{document,mask:&mask},self.scene_limits)?);self.roots=Some(mask);Ok(())
  }
  pub fn advance_original(&mut self,cx:&mut StepContext<'_>)->Result<DocumentVectorProgress,OriginalWorkFailure<DocumentSceneError>>{
+  self.advance_original_refining(cx,None)
+ }
+ /// 📏️ Charges only new raster pixels against a mounted job's unchanged baseline byte allowance.
+ pub fn advance_original_refining(&mut self,cx:&mut StepContext<'_>,refinement:Option<RasterRefinementBudget<'_>>)->Result<DocumentVectorProgress,OriginalWorkFailure<DocumentSceneError>>{
   self.last_turn_work=0;self.last_turn_semantic_work=0;
   let idle=self.progress.clone();
   let turn=advance_original_scene(cx, idle, |work, effect| {
-   let result = self.advance(1,work, effect);
+   let result = self.advance_refining(1,work,effect,refinement);
    SceneUnit::new(result, self.last_turn_work, self.last_turn_semantic_work, |progress| progress.done)
   });
   turn.settle(&mut self.last_turn_work,&mut self.last_turn_semantic_work)

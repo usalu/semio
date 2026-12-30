@@ -1,0 +1,688 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts
+index e8add9d..328b087 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts
+@@ -331,7 +331,10 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
+     let noteLocalCatalog = (_catalogJson: string): void => { };
+     const localCatalog = createWgpuLocalCatalog({ dataDir: options.descriptor.hub?.dataDir || undefined, actor: `os-shell-wgpu:${options.mountId}`, onChange: (catalog) => noteLocalCatalog(JSON.stringify(catalog)) });
+     let noteFileDrop = (_file: ReturnType<typeof pickedFiles.hold>): void => { };
+-    const uninstallFileDrop = hostWindow ? installNaturalFileDropV1(hostWindow, async (file) => noteFileDrop(pickedFiles.hold(file))) : () => { };
++    const uninstallFileDrop = hostWindow ? installNaturalFileDropV1(hostWindow, async (file, at) => {
++            const bounds = canvas.getBoundingClientRect();
++            noteFileDrop({ ...pickedFiles.hold(file), ...(at ? { x: at.x - bounds.left, y: at.y - bounds.top } : {}) });
++        }) : () => { };
+     hostWindow?.addEventListener("beforeunload", askBeforeUnload);
+     const releaseHostWindowGuards = (): void => {
+         hostWindow?.removeEventListener("beforeunload", askBeforeUnload);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/📦️packages/🦀️rust/Cargo.toml
+index 5ab0fee..e7bd9b4 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/📦️packages/🦀️rust/Cargo.toml
+@@ -30,6 +30,7 @@ semio-renderer-wgpu-dock = { path = "../../../🛰️dock/📦️packages/🦀
+ semio-renderer-wgpu-engine-board = { path = "../../../🎲️engine-board/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-engine-graph = { path = "../../../🕸️engine-graph/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-host-base = { path = "../../../🏛️host-base/📦️packages/🦀️rust" }
++semio-renderer-wgpu-canvas2d-host = { path = "../../../🔄️canvas2d-host/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-program-bridge = { path = "../../../🪢️program-bridge/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-scene-feeds = { path = "../../../📰️scene-feeds/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-scene-render = { path = "../../../🪞️scene-render/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚚️browser-frame-transport/📋️contract/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚚️browser-frame-transport/📋️contract/🟦️.ts
+index 006c203..f414640 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚚️browser-frame-transport/📋️contract/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚚️browser-frame-transport/📋️contract/🟦️.ts
+@@ -200,7 +200,8 @@ export type BrowserFrameHostPageHidden = { readonly kind: "host-page-hidden"; re
+ /** 🫥️ The page's `window` lost the system focus (the person switched applications or windows): the Worker ends every open
+  * text-editor typing run (`blur`) and blurs the focused pane for its program (`hostEvent{kind: blur}`), React's pane `onBlur`. */
+ /** 🛬️ One OS file the page took from a drop or a pick, held by the page under `token`; the Worker reads its bytes through the host-io range door. */
+-export type BrowserFramePickedFile = { readonly token: number; readonly name: string; readonly size: number; readonly mime: string };
++/** 🗂️ One file the page holds by token; `x` and `y` are the canvas point it was dropped at. */
++export type BrowserFramePickedFile = { readonly token: number; readonly name: string; readonly size: number; readonly mime: string; readonly x?: number; readonly y?: number };
+ 
+ /** 🛬️ OS files dropped onto the page: the shell opens each like Open File, one after the other. */
+ export type BrowserFrameHostFileDrop = { readonly kind: "host-file-drop"; readonly lifecycle: number; readonly files: readonly BrowserFramePickedFile[] };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs
+index 0af7b1f..38ff791 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs
+@@ -117,6 +117,59 @@ pub(super) mod native {
+     }
+ 
+ 
++    /// 🎯️ Where the pointer is inside the window, in logical pixels, asked of AppKit because winit 0.30 reports no drop position.
++    #[cfg(target_os = "macos")]
++    fn drop_position(window: &Window) -> Option<[f32; 2]> {
++        use std::ffi::{CStr, c_char, c_void};
++        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
++        #[repr(C)]
++        #[derive(Clone, Copy)]
++        struct Point { x: f64, y: f64 }
++        #[link(name = "objc")]
++        unsafe extern "C" {
++            fn sel_registerName(name: *const c_char) -> *mut c_void;
++            fn objc_msgSend();
++        }
++        let RawWindowHandle::AppKit(handle) = window.window_handle().ok()?.as_raw() else { return None };
++        let view = handle.ns_view.as_ptr();
++        let selector = |name: &CStr| unsafe { sel_registerName(name.as_ptr()) };
++        let send = objc_msgSend as unsafe extern "C" fn();
++        let get: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void = unsafe { std::mem::transmute(send) };
++        let ns_window = unsafe { get(view, selector(c"window")) };
++        if ns_window.is_null() { return None; }
++        let flipped: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool = unsafe { std::mem::transmute(send) };
++        if !unsafe { flipped(view, selector(c"isFlipped")) } { return None; }
++        let location: unsafe extern "C" fn(*mut c_void, *mut c_void) -> Point = unsafe { std::mem::transmute(send) };
++        let inside = unsafe { location(ns_window, selector(c"mouseLocationOutsideOfEventStream")) };
++        let convert: unsafe extern "C" fn(*mut c_void, *mut c_void, Point, *mut c_void) -> Point = unsafe { std::mem::transmute(send) };
++        let local = unsafe { convert(view, selector(c"convertPoint:fromView:"), inside, std::ptr::null_mut()) };
++        Some([local.x as f32, local.y as f32])
++    }
++
++    /// 🎯️ Where the pointer is inside the window, in logical pixels, asked of user32 because winit 0.30 reports no drop position.
++    #[cfg(target_os = "windows")]
++    fn drop_position(window: &Window) -> Option<[f32; 2]> {
++        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
++        #[repr(C)]
++        struct Point { x: i32, y: i32 }
++        #[link(name = "user32")]
++        unsafe extern "system" {
++            fn GetCursorPos(point: *mut Point) -> i32;
++            fn ScreenToClient(window: isize, point: *mut Point) -> i32;
++        }
++        let RawWindowHandle::Win32(handle) = window.window_handle().ok()?.as_raw() else { return None };
++        let mut point = Point { x: 0, y: 0 };
++        if unsafe { GetCursorPos(&mut point) } == 0 || unsafe { ScreenToClient(handle.hwnd.get(), &mut point) } == 0 { return None; }
++        let scale = window.scale_factor() as f32;
++        Some([point.x as f32 / scale, point.y as f32 / scale])
++    }
++
++    /// 🎯️ X11 and Wayland report no drop position through winit 0.30, so a drop there opens the file.
++    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
++    fn drop_position(_: &Window) -> Option<[f32; 2]> {
++        None
++    }
++
+     #[cfg(target_os = "linux")]
+     fn x11_clipboard_window(window: &Window) -> Option<u32> {
+         use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+@@ -528,7 +581,10 @@ pub(super) mod native {
+                 }
+                 WindowEvent::DroppedFile(path) => {
+                     let _=self.frame_caller.observe_event();
+-                    semio_renderer_wgpu_shell_window_actions::note_host_file_drop(path.clone());
++                    match drop_position(&window) {
++                        Some(at) => semio_renderer_wgpu_shell_window_actions::note_host_media_drop(path.clone(), at),
++                        None => semio_renderer_wgpu_shell_window_actions::note_host_file_drop(path.clone()),
++                    }
+                     if let Some(host) = self.host.as_mut() {
+                         let now = host.now_seconds();
+                         if invalidate_scheduler_redraw(&mut host.scheduler, &mut self.pending_reason, now, InvalidationReason::STRUCTURE).is_some() {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️natural-file-drop/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️natural-file-drop/🟦️.ts
+index db66716..8481b1e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️natural-file-drop/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️natural-file-drop/🟦️.ts
+@@ -72,6 +72,16 @@ describe("OS file drop onto the shell", () => {
+     expect(opened).toEqual(["report.pdf"]);
+   });
+ 
++  it("tells the opener where the files were released", async () => {
++    const target = new EventTarget();
++    const points: unknown[] = [];
++    installNaturalFileDropV1(target, async (_, at) => { points.push(at); });
++    const event = Object.assign(new Event("drop", { cancelable: true }), { dataTransfer: { types: ["Files"], files: files("a.png") }, clientX: 4, clientY: 9 });
++    target.dispatchEvent(event);
++    await new Promise((resolve) => setTimeout(resolve, 0));
++    expect(points).toEqual([{ x: 4, y: 9 }]);
++  });
++
+   it("stops accepting drops after uninstall", () => {
+     const target = new EventTarget();
+     const opened: string[] = [];
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+index 1cf5f9f..b45e4fc 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+@@ -221,6 +221,7 @@ fn render_canvas2d_packet_item(item: &Canvas2dPacketItem<'_>, viewport: &Viewpor
+ 
+ /// ✏️ The canvas's open in-place text field over everything else it painted.
+ fn render_canvas2d_text_field(scene: &UiComponentSceneNode, inner: Rect, viewport: &Viewport, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
++    semio_renderer_wgpu_canvas2d_host::publish_media_intake(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)));
+     let Some(field) = semio_renderer_wgpu_canvas2d_host::text_field(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom))) else { return };
+     let Rect { x, y, w, h } = field.bounds;
+     order.quad(ctx.draw);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts
+index 10c5b14..c527670 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts
+@@ -19,7 +19,7 @@ export function claimNaturalFileDropV1(event: Event, rest: readonly File[]): voi
+ }
+ 
+ /** 🛬️ Accepts dropped OS files and opens them one after the other (the single-flight slot of Open File answers a busy shell); returns the uninstall function. */
+-export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: (file: File) => Promise<void>): () => void {
++export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: (file: File, at?: Readonly<{ x: number; y: number }>) => Promise<void>): () => void {
+   const over = (event: Event): void => {
+     const transfer = (event as DropEventV1).dataTransfer;
+     if (event.defaultPrevented || !carriesOsFilesV1(transfer)) return;
+@@ -32,8 +32,10 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open:
+     if ((event.defaultPrevented && rest === undefined) || !carriesOsFilesV1(transfer)) return;
+     event.preventDefault();
+     const files = rest ?? Array.from(transfer.files ?? []);
++    const { clientX, clientY } = event as Event & { readonly clientX?: number; readonly clientY?: number };
++    const at = clientX === undefined || clientY === undefined ? undefined : { x: clientX, y: clientY };
+     void (async () => {
+-      for (const file of files) await open(file);
++      for (const file of files) await open(file, at);
+     })().catch((error: unknown) => console.warn("[os-shell] dropped file opening failed", error));
+   };
+   target.addEventListener("dragover", over);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+index 12dd526..0f9168a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+@@ -247,6 +247,7 @@ impl ShellState {
+                 import_transfer_next: 1,
+                 #[cfg(not(target_arch = "wasm32"))]
+                 dropped_sources: VecDeque::new(),
++                held_media: VecDeque::new(),
+                 #[cfg(target_arch = "wasm32")]
+                 dropped_files: VecDeque::new(),
+                 #[cfg(not(target_arch = "wasm32"))]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+index 4b3f4e8..61defce 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+@@ -53,6 +53,7 @@ impl OpeningState {
+     /// 📂 Starts native selection or settles the issued loan if a picker already owns the dialog.
+     pub fn queue_original_media(
+         &mut self, program: ProgramBridgeEntry, controller: String, request: NativeOriginalMediaRequest, accept: String,
++        held: Option<std::path::PathBuf>,
+     ) {
+         if self.native_original_media.iter().any(|task| task.controller == controller
+             && task.plugin_id == program.plugin_id && task.package == program.package_id
+@@ -73,7 +74,7 @@ impl OpeningState {
+         let (sender, effects) = tokio::sync::mpsc::channel(1);
+         let answer = ShellDetached::spawn(async move {
+             let source = if id.is_some() {
+-                select_original_media(&program, &worker_request, &accept, &worker_cancel).await
++                select_original_media(&program, &worker_request, &accept, held, &worker_cancel).await
+                     .map(|source| source.map(|(file, name, len)| { let media_type = original_media_type(&name); (file, name, media_type, len) }))
+             } else { Ok(None) };
+             program.deliver_original_media(&worker_request, source, move |effects| {
+@@ -112,6 +113,11 @@ impl OpeningState {
+         receipts
+     }
+ 
++    /// ⏳️ Whether a native transfer is still running; the next held file waits for it.
++    pub fn original_media_running(&self) -> bool {
++        self.active_original_media().is_some()
++    }
++
+     pub(super) fn active_original_media(&self) -> Option<(u64, &NativeOriginalMediaTask)> {
+         self.native_original_media.iter().find_map(|task| task.id.map(|id| (id, task)))
+     }
+@@ -124,7 +130,7 @@ impl OpeningState {
+ }
+ 
+ async fn select_original_media(
+-    program: &ProgramBridgeEntry, request: &NativeOriginalMediaRequest, accept: &str, cancel: &CancelToken,
++    program: &ProgramBridgeEntry, request: &NativeOriginalMediaRequest, accept: &str, held: Option<std::path::PathBuf>, cancel: &CancelToken,
+ ) -> Result<Option<(File, String, u64)>, String> {
+     if cancel.is_cancelled_now() { return Ok(None); }
+     let owner = program.read_app_document_identity(request.instance_id()).await.map_err(|error| error.to_string())?;
+@@ -132,6 +138,7 @@ async fn select_original_media(
+         return Err("original-media.stale-picker-owner".into());
+     }
+     if cancel.is_cancelled_now() { return Ok(None); }
++    if let Some(path) = held { return open_original_media(&path).map(Some); }
+     let selected = ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(original_media_extensions(accept), false)).await;
+     if selected.len() > 1 { return Err("original-media.selection-count".into()); }
+     let Some(path) = selected.into_iter().next() else { return Ok(None); };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
+index 10e6e45..b786eff 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
+@@ -21,6 +21,7 @@ pub struct OpeningState {
+     /// 🛬️ OS files dropped onto the window, oldest first: each answers one deferred Open File action with its path instead of a picker.
+     #[cfg(not(target_arch = "wasm32"))]
+     pub dropped_sources: VecDeque<std::path::PathBuf>,
++    pub held_media: VecDeque<HeldMedia>,
+     /// 🛬️ OS files the browser page took from a drop, oldest first: each answers one deferred Open File action once no open runs, instead of a picker.
+     #[cfg(target_arch = "wasm32")]
+     pub dropped_files: VecDeque<BrowserPickedFile>,
+@@ -57,3 +58,37 @@ pub struct OpeningState {
+     /// the lease a hub document's open admitted and drop it on detach; only the native inference port reads it.
+     pub document_execution_target_lease: Option<semio_os_kernel::os_directory::DocumentExecutionTargetLeaseFieldsV1>,
+ }
++
++/// 📦️ The bytes of a held file.
++pub enum HeldMediaSource {
++    Path(std::path::PathBuf),
++    Picked(crate::BrowserPickedFile),
++}
++
++/// 🧤️ One dropped file waiting for the file request of the action it was dropped for.
++pub struct HeldMedia {
++    pub controller_id: String,
++    pub action: String,
++    pub delivers: String,
++    pub args: semio_framework::DslValue,
++    pub source: HeldMediaSource,
++    pub dispatched_ms: Option<f64>,
++}
++
++impl OpeningState {
++    /// 🎟️ Hands the held file to the request its dispatched action raised.
++    pub fn claim_held_media(&mut self, controller_id: &str, delivers: &str) -> Option<HeldMediaSource> {
++        let front = self.held_media.front()?;
++        if front.dispatched_ms.is_none() || front.controller_id != controller_id || front.delivers != delivers {
++            return None;
++        }
++        self.held_media.pop_front().map(|held| held.source)
++    }
++
++    /// 🚫️ Drops the held file of an action that was refused, so the next one follows at once.
++    pub fn refuse_held_media(&mut self, action: &str) {
++        if self.held_media.front().is_some_and(|held| held.dispatched_ms.is_some() && held.action == action) {
++            self.held_media.pop_front();
++        }
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+index 0b6885a..57f2ac2 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+@@ -5,6 +5,11 @@ use super::*;
+ /// 🌳️ The context-menu hit domain a tree row answers under, the domain React's Tree adapts its rows to.
+ const CONTEXT_MENU_TREE_HIT_DOMAIN: &str = "tree";
+ 
++//#region 🧤️HeldMedia
++/// ⏱️ How long a dispatched drop action may stay without its file request before the file is given up.
++const HELD_MEDIA_REQUEST_WAIT_MS: f64 = 10_000.0;
++//#endregion 🧤️HeldMedia
++
+ //#region ShellInput
+ impl<'ctx> PointerCtx<'ctx> {
+     /// 🔁️ Drains the deferred halves AND re-enters the window bodies until nothing new is armed.
+@@ -109,6 +114,7 @@ impl<'ctx> PointerCtx<'ctx> {
+                 let owned = entry.owner.is_some();
+                 if let Err(error) = self.as_actions().dispatch_action_for_owner(entry.action, entry.owner).await {
+                     if owned { self.prefs.note_dispatch_fault(&error, self.chrome); }
++                    self.opening.refuse_held_media(&id);
+                     debug_log(&format!("[TRACE] wgpu-shell deferred action {id} failed: {error}"));
+                 }
+             }
+@@ -143,9 +149,13 @@ impl<'ctx> PointerCtx<'ctx> {
+         let maximum = issued.get("maximumFileBytes").and_then(semio_framework::DslValue::as_u64).unwrap_or(0);
+         let issued = serde_json::Value::from(issued.clone()).to_string();
+         let mut name = String::new();
++        let held = match self.opening.claim_held_media(&request.controller_id, &request.import_action) {
++            Some(semio_renderer_wgpu_shell_doc_open::HeldMediaSource::Picked(file)) => Some(file),
++            _ => None,
++        };
+         let outcome = match found {
+             None => Err("original-media.invalid-issued-request".to_string()),
+-            Some((program, instance)) => match semio_renderer_wgpu_shell_doc_open::take_browser_media(None, &request.accept, maximum).await {
++            Some((program, instance)) => match semio_renderer_wgpu_shell_doc_open::take_browser_media(held, &request.accept, maximum).await {
+                 Ok(Some((file, mime, bytes))) => {
+                     name = file;
+                     program.deliver_original_media_bytes(instance, &issued, &name, &mime, &bytes).await
+@@ -196,6 +206,36 @@ impl<'ctx> PointerCtx<'ctx> {
+                 self.open_close_dialog(false);
+             }
+         }
++        for dropped in host::take_host_media_drops() {
++            worked += 1;
++            let (name, mime) = match &dropped.source {
++                host::HostMediaSource::Path(path) => (path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(), String::new()),
++                host::HostMediaSource::Picked(row) => (row.1.clone(), row.3.clone()),
++            };
++            match semio_renderer_wgpu_canvas2d_host::media_drop_call(dropped.at, &name, &mime) {
++                Some((controller_id, action, delivers, args)) => {
++                    let source = match dropped.source {
++                        host::HostMediaSource::Path(path) => semio_renderer_wgpu_shell_doc_open::HeldMediaSource::Path(path),
++                        host::HostMediaSource::Picked((token, name, size, mime)) => semio_renderer_wgpu_shell_doc_open::HeldMediaSource::Picked(semio_renderer_wgpu_shell_doc_open::BrowserPickedFile { token, name, size, mime }),
++                    };
++                    let args = semio_framework::DslValue::from(&args);
++                    self.opening.held_media.push_back(semio_renderer_wgpu_shell_doc_open::HeldMedia { controller_id, action, delivers, args, source, dispatched_ms: None });
++                }
++                None => host::return_host_media_drop(dropped),
++            }
++        }
++        if self.opening.held_media.front().is_some_and(|held| held.dispatched_ms.is_some_and(|at| now - at >= HELD_MEDIA_REQUEST_WAIT_MS)) {
++            self.opening.held_media.pop_front();
++        }
++        #[cfg(not(target_arch = "wasm32"))]
++        let busy = self.opening.original_media_running();
++        #[cfg(target_arch = "wasm32")]
++        let busy = false;
++        if let Some(held) = self.opening.held_media.front_mut().filter(|held| !busy && held.dispatched_ms.is_none()) {
++            held.dispatched_ms = Some(now);
++            worked += 1;
++            self.settle.deferred_actions.push(ActionDescriptor { controller_id: held.controller_id.clone(), action: held.action.clone(), args: Some(held.args.clone()) });
++        }
+         #[cfg(not(target_arch = "wasm32"))]
+         for path in host::take_host_file_drops() {
+             worked += 1;
+@@ -271,9 +311,9 @@ impl<'ctx> PointerCtx<'ctx> {
+     /// which nothing evaluated at all (`📓️wgpu-progress-visibility-2026-09-14.md` §3.1).
+     pub fn settle_pump_pending(&self) -> bool {
+         #[cfg(target_arch = "wasm32")]
+-        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.dropped_files.is_empty();
++        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.dropped_files.is_empty() || !self.opening.held_media.is_empty();
+         #[cfg(not(target_arch = "wasm32"))]
+-        let parked = !self.plugins.pending_extension_invocations.is_empty();
++        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.held_media.is_empty();
+         let armed_work = !self.settle.deferred_actions.is_empty() || !self.settle.touch_gestures.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
+             || self.input.suggestion_search.is_some() || self.revealed_window_scope().is_some() || self.settle.deferred_document_load.is_some() || self.settle.held_host_continuation.is_some() || !self.settle.held_host_effects.is_empty() || self.settle.settle_pump.rendering.is_some();
+         let computing = self.surfaces.live_compute_surfaces().any(|(surface_id, _)| !self.settle.settle_pump.watches.get(&surface_id).is_some_and(|watch| watch.standing));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+index 73276f1..e5df525 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+@@ -26,7 +26,7 @@ impl WindowActionsCtx<'_> {
+         }
+         changed
+     }
+-    pub(super) fn queue_original_media(&mut self, controller: &str, args: Option<&DslValue>, accept: &str) -> bool {
++    pub(super) fn queue_original_media(&mut self, controller: &str, args: Option<&DslValue>, accept: &str, import_action: &str) -> bool {
+         let Some(args) = args.filter(|args| args.get("originalMedia").is_some()) else { return false; };
+         let found = self.docs.session.iter().chain(self.docs.spawned_session.iter())
+             .filter(|session| session.app.controller_id == controller)
+@@ -39,7 +39,11 @@ impl WindowActionsCtx<'_> {
+                 semio_framework::Severity::Error, Some("import-failed"));
+             return true;
+         };
+-        self.opening.queue_original_media(program, controller.to_owned(), request, accept.to_owned());
++        let held = match self.opening.claim_held_media(controller, import_action) {
++            Some(semio_renderer_wgpu_shell_doc_open::HeldMediaSource::Path(path)) => Some(path),
++            _ => None,
++        };
++        self.opening.queue_original_media(program, controller.to_owned(), request, accept.to_owned(), held);
+         true
+     }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
+index bbc347f..2a269e8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
+@@ -331,7 +331,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
+                     self.opening.pending_file_opens.push(PendingFileOpen { controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes });
+                     #[cfg(not(target_arch = "wasm32"))]
+                     {
+-                        if self.queue_original_media(controller_id, args.as_ref(), &accept) { continue; }
++                        if self.queue_original_media(controller_id, args.as_ref(), &accept, &import_action) { continue; }
+                         let controller_id = controller_id.to_string();
+                         self.settle.submit_shell_io_future(async move {
+                             let FileOpenAnswer { opened, refusal } =
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs
+index 6f1fc10..95e2da7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs
+@@ -23,12 +23,25 @@ pub struct HostWindowLifecycle {
+     close_approved: bool,
+     dropped: Vec<std::path::PathBuf>,
+     dropped_files: Vec<HostPickedFileRow>,
++    media_drops: Vec<HostMediaDrop>,
+     local_catalog: Option<String>,
+ }
+ 
+ /// 🛬️ One OS file the browser page holds for the shell: the page's token for the `File`, its name, byte size and MIME claim.
+ pub type HostPickedFileRow = (u32, String, u64, String);
+ 
++/// 📦️ What a drop at a known point carries: a path of the native window, or a file the browser page holds.
++pub enum HostMediaSource {
++    Path(std::path::PathBuf),
++    Picked(HostPickedFileRow),
++}
++
++/// 🎯️ One dropped file and where it was released, in the window's logical pixels.
++pub struct HostMediaDrop {
++    pub at: [f32; 2],
++    pub source: HostMediaSource,
++}
++
+ /// 🚪️ A worker cell, so a law's thread owns its own lifecycle notes.
+ pub static HOST_WINDOW_LIFECYCLE: semio_renderer_wgpu_contracts::WorkerCell<HostWindowLifecycle> = semio_renderer_wgpu_contracts::WorkerCell::new(Default::default);
+ 
+@@ -78,6 +91,25 @@ pub fn note_host_file_drop(path: std::path::PathBuf) {
+     HOST_WINDOW_LIFECYCLE.borrow_mut().dropped.push(path);
+ }
+ 
++/// 🎯️ An OS file was dropped at a known point of the window.
++pub fn note_host_media_drop(path: std::path::PathBuf, at: [f32; 2]) {
++    HOST_WINDOW_LIFECYCLE.borrow_mut().media_drops.push(HostMediaDrop { at, source: HostMediaSource::Path(path) });
++}
++
++/// 🎯️ Takes the drops with a point in drop order.
++pub fn take_host_media_drops() -> Vec<HostMediaDrop> {
++    std::mem::take(&mut HOST_WINDOW_LIFECYCLE.borrow_mut().media_drops)
++}
++
++/// ↩️ A dropped file no surface took opens like every other dropped file.
++pub fn return_host_media_drop(drop: HostMediaDrop) {
++    let mut lifecycle = HOST_WINDOW_LIFECYCLE.borrow_mut();
++    match drop.source {
++        HostMediaSource::Path(path) => lifecycle.dropped.push(path),
++        HostMediaSource::Picked(row) => lifecycle.dropped_files.push(row),
++    }
++}
++
+ /// 🛬️ Takes the dropped files in drop order.
+ pub fn take_host_file_drops() -> Vec<std::path::PathBuf> {
+     std::mem::take(&mut HOST_WINDOW_LIFECYCLE.borrow_mut().dropped)
+@@ -92,9 +124,18 @@ pub fn note_host_file_drop_json(json: &str) {
+         size: u64,
+         #[serde(default)]
+         mime: String,
++        x: Option<f32>,
++        y: Option<f32>,
+     }
+     let Ok(rows) = serde_json::from_str::<Vec<Row>>(json) else { return };
+-    HOST_WINDOW_LIFECYCLE.borrow_mut().dropped_files.extend(rows.into_iter().map(|row| (row.token, row.name, row.size, row.mime)));
++    let mut lifecycle = HOST_WINDOW_LIFECYCLE.borrow_mut();
++    for row in rows {
++        let file = (row.token, row.name, row.size, row.mime);
++        match (row.x, row.y) {
++            (Some(x), Some(y)) => lifecycle.media_drops.push(HostMediaDrop { at: [x, y], source: HostMediaSource::Picked(file) }),
++            _ => lifecycle.dropped_files.push(file),
++        }
++    }
+ }
+ 
+ /// 🗂️ The page's local document catalog (`semioWgpuHostLocalCatalog`, the snapshot JSON of the store facet) for the shell's next drain.
+@@ -115,7 +156,7 @@ pub fn take_host_picked_files() -> Vec<HostPickedFileRow> {
+ /// 🚪️ Whether a lifecycle note awaits the shell's next drain.
+ pub fn host_window_lifecycle_pending() -> bool {
+     let lifecycle = HOST_WINDOW_LIFECYCLE.borrow();
+-    lifecycle.close_requested || !lifecycle.dropped.is_empty() || !lifecycle.dropped_files.is_empty() || lifecycle.local_catalog.is_some()
++    lifecycle.close_requested || !lifecycle.dropped.is_empty() || !lifecycle.dropped_files.is_empty() || !lifecycle.media_drops.is_empty() || lifecycle.local_catalog.is_some()
+ }
+ //#endregion 🚪️HostWindowLifecycle
+ //#endregion ShellInput
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs
+index 66d7de3..7868992 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs
+@@ -364,6 +364,12 @@ pub fn retire_window(window_id: &str) -> bool {
+ }
+ //#endregion 🖱️Input
+ 
++//#region 🛬️MediaIntake
++#[path = "../../../🛬️media-intake/🎯️targets/🧊️wgpu/🦀️.rs"]
++mod media_intake;
++pub use media_intake::*;
++//#endregion 🛬️MediaIntake
++
+ //#region ✏️TextEdit
+ #[derive(Clone, Debug, Deserialize)]
+ pub struct TextEditAction {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🎯️targets/🧊️wgpu/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🎯️targets/🧊️wgpu/🦀️.rs
+new file mode 100644
+index 0000000..df03d28
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🎯️targets/🧊️wgpu/🦀️.rs
+@@ -0,0 +1,118 @@
++//! 🛬️ The wgpu twin of `🛬️media-intake`: what a painted canvas declares in the `mediaIntake` record of a meta layer
++//! (`../../🧬️schema`), and the action a file dropped at a screen point calls.
++
++use semio_ui_declaration::ui::UiComponentSceneNode;
++use semio_ui_theme::geometry::Rect;
++use serde::Deserialize;
++use serde_json::{Map, Value};
++
++/// 📍️ One place that takes media.
++#[derive(Clone, Debug, Deserialize)]
++pub struct MediaIntakeRegion {
++    rect: [f64; 4],
++    action: String,
++    delivers: String,
++    #[serde(default)]
++    args: Map<String, Value>,
++    point: [f64; 6],
++}
++
++impl MediaIntakeRegion {
++    /// 🎬️ The action, its file request and its arguments for media placed at a canvas point.
++    pub fn call(&self, [x, y]: [f64; 2]) -> (String, String, Value) {
++        let [a, b, c, d, e, f] = self.point;
++        let mut args = self.args.clone();
++        args.insert("x".into(), Value::from(a * x + c * y + e));
++        args.insert("y".into(), Value::from(b * x + d * y + f));
++        (self.action.clone(), self.delivers.clone(), Value::Object(args))
++    }
++}
++
++/// 🗺️ The intake of one scene.
++#[derive(Clone, Debug, Deserialize)]
++pub struct MediaIntake {
++    accept: String,
++    regions: Vec<MediaIntakeRegion>,
++}
++
++impl MediaIntake {
++    /// 🧲️ Whether a file is taken: by media class or by a declared extension.
++    pub fn claims(&self, name: &str, media_type: &str) -> bool {
++        let name = name.to_ascii_lowercase();
++        let class = media_type.split_once('/').filter(|(class, _)| !class.is_empty()).map(|(class, _)| format!("{}/", class.to_ascii_lowercase()));
++        self.accept.split(',').map(|entry| entry.trim().to_ascii_lowercase()).any(|entry| {
++            class.as_deref().is_some_and(|class| entry.starts_with(class)) || entry.starts_with('.') && name.ends_with(&entry)
++        })
++    }
++
++    /// 🎯️ The topmost region under a canvas point, edges included.
++    pub fn region_at(&self, [x, y]: [f64; 2]) -> Option<&MediaIntakeRegion> {
++        self.regions.iter().rev().find(|region| {
++            let [left, top, width, height] = region.rect;
++            x >= left && x <= left + width && y >= top && y <= top + height
++        })
++    }
++}
++
++#[derive(Deserialize)]
++struct MediaIntakeLayer {
++    #[serde(default, rename = "mediaIntake")]
++    media_intake: Option<MediaIntake>,
++}
++
++/// 🔎️ The intake a scene's layers declare.
++pub fn media_intake(layers_json: &str) -> Option<MediaIntake> {
++    if !layers_json.contains("\"mediaIntake\"") {
++        return None;
++    }
++    serde_json::from_str::<Vec<MediaIntakeLayer>>(layers_json).ok()?.into_iter().find_map(|layer| layer.media_intake)
++}
++
++struct PaintedIntake {
++    host_id: String,
++    controller_id: String,
++    surface_id: String,
++    bounds: Rect,
++    camera: (f64, f64, f64),
++    intake: MediaIntake,
++}
++
++thread_local! {
++    static PAINTED: std::cell::RefCell<Vec<PaintedIntake>> = const { std::cell::RefCell::new(Vec::new()) };
++}
++
++/// 🖼️ Remembers where a painted scene takes media; the latest paint of a surface is on top.
++pub fn publish_media_intake(scene: &UiComponentSceneNode, bounds: Rect, camera: (f64, f64, f64)) {
++    let intake = scene.canvas_2d.as_ref().and_then(|canvas| media_intake(&canvas.folded_layers_json()));
++    PAINTED.with(|cell| {
++        let mut painted = cell.borrow_mut();
++        painted.retain(|entry| entry.host_id != scene.host_id);
++        if let Some(intake) = intake {
++            painted.push(PaintedIntake { host_id: scene.host_id.clone(), controller_id: scene.controller_id.clone(), surface_id: scene.surface_id.clone(), bounds, camera, intake });
++        }
++    });
++}
++
++/// 📨️ The call a file dropped at a screen point makes: controller, action, the file request it raises and its arguments;
++/// `None` outside every declared place or for a file that place does not take.
++pub fn media_drop_call([x, y]: [f32; 2], name: &str, media_type: &str) -> Option<(String, String, String, Value)> {
++    PAINTED.with(|cell| {
++        let painted = cell.borrow();
++        let entry = painted.iter().rev().find(|entry| {
++            let bounds = entry.bounds;
++            x >= bounds.x && x <= bounds.x + bounds.w && y >= bounds.y && y <= bounds.y + bounds.h
++        })?;
++        let (camera_x, camera_y, zoom) = entry.camera;
++        let world = [camera_x + f64::from(x - entry.bounds.x - entry.bounds.w / 2.0) / zoom, camera_y + f64::from(y - entry.bounds.y - entry.bounds.h / 2.0) / zoom];
++        let region = entry.intake.region_at(world).filter(|_| entry.intake.claims(name, media_type))?;
++        let (action, delivers, mut args) = region.call(world);
++        if let Value::Object(args) = &mut args {
++            args.insert("surfaceId".into(), Value::from(entry.surface_id.clone()));
++        }
++        Some((entry.controller_id.clone(), action, delivers, args))
++    })
++}
++
++#[cfg(test)]
++#[path = "../../🧪️tests/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000..0655388
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🦀️.rs
+@@ -0,0 +1,41 @@
++//! 🛬️ The wgpu media intake against the fixture the React host runs.
++
++use super::*;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture")
++}
++
++fn layers(intake: &serde_json::Value) -> String {
++    serde_json::json!([{ "id": "p0:paper" }, { "id": "media-intake", "role": "meta", "mediaIntake": intake }]).to_string()
++}
++
++#[test]
++fn the_shared_files_are_claimed_alike() {
++    let fixture = fixture();
++    let intake = media_intake(&layers(&fixture["intake"])).expect("intake");
++    for case in fixture["claims"].as_array().expect("claims") {
++        assert_eq!(Some(intake.claims(case["name"].as_str().unwrap(), case["type"].as_str().unwrap())), case["claimed"].as_bool(), "{case}");
++    }
++    assert!(media_intake("[{\"id\":\"p0:paper\"}]").is_none());
++}
++
++#[test]
++fn the_shared_drops_call_the_same_action_with_the_same_arguments() {
++    let fixture = fixture();
++    let intake = media_intake(&layers(&fixture["intake"])).expect("intake");
++    for case in fixture["drops"].as_array().expect("drops") {
++        let at = [case["at"][0].as_f64().unwrap(), case["at"][1].as_f64().unwrap()];
++        let call = intake.region_at(at).map(|region| region.call(at));
++        match case["args"].as_object() {
++            None => assert!(call.is_none(), "{case}"),
++            Some(expected) => {
++                let (action, delivers, args) = call.expect("a region");
++                assert_eq!((action.as_str(), delivers.as_str()), ("insert-image", "import-local-image"));
++                for (key, value) in expected {
++                    assert_eq!(args[key].as_f64(), value.as_f64(), "{key} of {case}");
++                }
++            }
++        }
++    }
++}

@@ -1,0 +1,34 @@
+[
+  {
+    "raw": "-9223372036854775808",
+    "expected": null
+  },
+  {
+    "raw": "-1",
+    "expected": null
+  },
+  {
+    "raw": "0",
+    "expected": 0
+  },
+  {
+    "raw": "17",
+    "expected": 17
+  },
+  {
+    "raw": "4294967295",
+    "expected": 4294967295
+  },
+  {
+    "raw": "4294967296",
+    "expected": null
+  },
+  {
+    "raw": "4294967297",
+    "expected": null
+  },
+  {
+    "raw": "9223372036854775807",
+    "expected": null
+  }
+]

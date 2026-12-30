@@ -13,7 +13,7 @@ export type ScenePicture={readonly width:number;readonly height:number;readonly 
 export type PageImage={readonly filter:"dct"|"pngRows";readonly width:number;readonly height:number;readonly colors:1|3;readonly palette:Uint8Array;readonly stream:()=>Uint8Array};
 
 /** 🧭️ What a scene's pictures are needed as: decoded for a screen or whole, or left as their files where a writer passes them on. */
-export type PicturePixels="screen"|"whole"|"svgFiles"|"pageFiles";
+export type PicturePixels="screen"|{readonly screenSide:number}|"whole"|"svgFiles"|"pageFiles";
 
 /** 📨️ Whether a writer takes this picture's file as it is, so that nothing has to be decoded. */
 export const passes=(pictures:PicturePixels,picture:ScenePicture):boolean=>pictures==="svgFiles"||pictures==="pageFiles"&&picture.page!==undefined;

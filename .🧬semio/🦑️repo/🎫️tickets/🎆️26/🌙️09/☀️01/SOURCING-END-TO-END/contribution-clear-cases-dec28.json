@@ -1,0 +1,23 @@
+{
+  "topic": "sourcing.module",
+  "appId": "sourcing-curation",
+  "first": [
+    {
+      "topicContribution": {
+        "topic": "sourcing.module",
+        "payload": {
+          "appId": "sourcing-curation",
+          "moduleId": "demo",
+          "definitionJson": "{\"id\":\"demo\"}"
+        }
+      }
+    }
+  ],
+  "empty": [],
+  "expectedRosters": [
+    [
+      "demo"
+    ],
+    []
+  ]
+}

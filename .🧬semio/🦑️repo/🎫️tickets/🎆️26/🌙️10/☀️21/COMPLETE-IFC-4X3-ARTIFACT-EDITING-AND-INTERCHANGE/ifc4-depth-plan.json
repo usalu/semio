@@ -1,0 +1,44 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "978c4e8ba0eb90352ee6df167b5d5411d30f8bb018a9548511c5c0dffd9fe900",
+    "after": "60542319e8e240530c05d6601142ed13398867e55f25b95dce58b352b23cc88a",
+    "bytes": 404089
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/draft-replay.ts",
+    "before": "c95fd5506f24d01a1c6ec6a2888d917b896b65d2ecdcf6d662765cd5d446a441",
+    "after": "80c10ca4e4ba4d92cf07e074ddfc8da9e3b5f4c57e449df3babda3381850ff47",
+    "bytes": 11694
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "00a9199424a54e0ce27e4806ea4c4cd25a032f19af7bcebf2c8e164219981eeb",
+    "after": "aaa7bdb5f40c81f2b1c9c8b3e515394dc978e70916cd6b9e4cf27a6318aa6513",
+    "bytes": 58056
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "8cd7f93b5485642c37d7d0651c4412c74f003cecd08ea83e9fa8bd0567fe422e",
+    "after": "cf172dd77dc3fb8c641feb39ae11e919e125fde94dbb1f5acdfe67d2415b4a16",
+    "bytes": 64260
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/column-depth-proof.ts",
+    "before": null,
+    "after": "9db347747edaf4df05f24958bd1e7fd5af2ff5354507d70980de17f599a23ee7",
+    "bytes": 4801
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/column-depth-source.ts",
+    "before": null,
+    "after": "21e47d2b92176c83d20a741816f596485c81661b30675e4c939fff15914c48b3",
+    "bytes": 2279
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "adc7538d2bb88e9a859740ba669f5595412456c52bfe1a8e000e2a819f00e721",
+    "after": "1cbe591c774cbdf83de42e225ff82c43423e945203aaa0d1709d4619dd12f67c",
+    "bytes": 62729
+  }
+]

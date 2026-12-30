@@ -1,0 +1,10 @@
+{
+  "privateGeneration": {
+    "en": "Read from the private native generation: its input groups are incomplete, so it answers queries only and nothing runs from it.",
+    "de": "Aus der privaten nativen Generation gelesen: ihre Eingabegruppen sind unvollständig, daher beantwortet sie nur Abfragen, und nichts wird aus ihr ausgeführt."
+  },
+  "preparing": {
+    "en": "The tree moved since the private generation ({reason}): preparing it in full.",
+    "de": "Der Baum hat sich seit der privaten Generation geändert ({reason}): er wird vollständig vorbereitet."
+  }
+}

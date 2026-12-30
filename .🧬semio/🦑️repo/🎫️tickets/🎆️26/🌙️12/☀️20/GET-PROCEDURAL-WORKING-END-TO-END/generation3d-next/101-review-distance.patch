@@ -1,0 +1,193 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🦀️.rs	2026-12-23 03:32:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🦀️.rs	2026-12-23 03:36:57
+@@ -33,7 +33,8 @@
+     /// 🧊️ A solid with every face, edge and vertex it reaches.
+     pub fn solid(body: &Body, solid: SolidId) -> Self {
+         let faces = body.solid_faces(solid);
+-        let edges = solid_unique_edges(body, solid);
++        let mut edges = solid_unique_edges(body, solid);
++        edges.sort_unstable();
+         Self { solids: vec![solid], faces, edges, ..Self::default() }
+     }
+ }
+@@ -64,7 +65,7 @@
+ 
+ #[derive(Clone)]
+ enum Shape {
+-    Taylor { point: Pnt3, du: Vec3, dv: Vec3, half: [f64; 2], rest: f64 },
++    Taylor { point: Pnt3, du: Vec3, dv: Vec3, half: [f64; 2], bend: [f64; 2] },
+     Bezier { columns: usize, controls: Vec<[f64; 4]> },
+ }
+ 
+@@ -94,8 +95,8 @@
+     done: Option<Separation>,
+ }
+ 
+-fn refused(reason: &str) -> KernelError {
+-    KernelError::Operation(format!("distance: {reason}"))
++fn refused(en: &str, de: &str) -> KernelError {
++    KernelError::Operation(format!("brep.measure.distance-unavailable: {en} / {de}"))
+ }
+ 
+ fn axes() -> [Vec3; 3] {
+@@ -140,7 +141,7 @@
+ 
+ fn weighted(point: Pnt3, weight: f64) -> Result<[f64; 4], KernelError> {
+     if !(weight > 0.0 && weight.is_finite()) {
+-        return Err(refused("spline weights must be positive"));
++        return Err(refused("spline weights must be positive", "Spline-Gewichte müssen positiv sein"));
+     }
+     Ok([point.x * weight, point.y * weight, point.z * weight, weight])
+ }
+@@ -195,7 +196,12 @@
+                     let slope = half_angle.tan().abs() * (frame.x.norm() + frame.y.norm());
+                     [slope * range[1].0.abs().max(range[1].1.abs()), slope, 0.0]
+                 }
+-                Surface::Sphere { frame, radius } => [radius.abs() * (frame.x.norm() + frame.y.norm() + frame.z.norm()); 3],
++                Surface::Sphere { frame, radius } => {
++                    let (low, high) = range[1];
++                    let widest = if low <= 0.0 && high >= 0.0 { 1.0 } else { low.cos().abs().max(high.cos().abs()) };
++                    let ring = frame.x.norm() + frame.y.norm();
++                    [radius.abs() * ring * widest, radius.abs() * ring, radius.abs() * (ring + frame.z.norm())]
++                }
+                 Surface::Torus { frame, major_radius, minor_radius } => {
+                     let ring = frame.x.norm() + frame.y.norm();
+                     [(major_radius.abs() + minor_radius.abs()) * ring, minor_radius.abs() * ring, minor_radius.abs() * (ring + frame.z.norm())]
+@@ -206,15 +212,16 @@
+         }
+         Support::Spline { .. } => unreachable!("splines are enclosed by their controls"),
+     };
+-    let rest = 0.5 * (bound[0] * half[0] * half[0] + 2.0 * bound[1] * half[0] * half[1] + bound[2] * half[1] * half[1]);
+-    Shape::Taylor { point, du, dv, half, rest }
++    let mixed = bound[1] * half[0] * half[1];
++    let bend = [bound[0] * half[0] * half[0] + mixed, bound[2] * half[1] * half[1] + mixed];
++    Shape::Taylor { point, du, dv, half, bend }
+ }
+ 
+ impl Cell {
+     fn extent(&self, axis: Vec3) -> (f64, f64) {
+         match &self.shape {
+-            Shape::Taylor { point, du, dv, half, rest } => {
+-                let reach = du.dot(axis).abs() * half[0] + dv.dot(axis).abs() * half[1] + rest;
++            Shape::Taylor { point, du, dv, half, bend } => {
++                let reach = du.dot(axis).abs() * half[0] + dv.dot(axis).abs() * half[1] + 0.5 * (bend[0] + bend[1]);
+                 let middle = coordinate(*point, axis);
+                 (middle - reach, middle + reach)
+             }
+@@ -238,11 +245,7 @@
+     /// 📏️ Approximate lengths of the two parameter directions.
+     fn lengths(&self) -> [f64; 2] {
+         match &self.shape {
+-            Shape::Taylor { du, dv, half, rest, .. } => {
+-                let first = 2.0 * du.norm() * half[0];
+-                let second = 2.0 * dv.norm() * half[1];
+-                if first == 0.0 && second == 0.0 { [2.0 * rest, 2.0 * rest * f64::from(half[1] > 0.0)] } else { [first, second] }
+-            }
++            Shape::Taylor { du, dv, half, bend, .. } => [2.0 * du.norm() * half[0] + bend[0], 2.0 * dv.norm() * half[1] + bend[1]],
+             Shape::Bezier { columns, controls } => {
+                 let points: Vec<Pnt3> = controls.iter().map(euclidean).collect();
+                 let along = |step: usize, same: &dyn Fn(usize) -> bool| (step..points.len()).filter(|&i| same(i)).map(|i| points[i].distance(points[i - step])).fold(0.0, f64::max);
+@@ -338,7 +341,7 @@
+             let mut next = [uv.x, uv.y];
+             if let Some(last) = previous {
+                 for axis in 0..2 {
+-                    if wraps[axis] {
++                    if wraps[axis] && coedge.pcurve.is_none() {
+                         next[axis] -= ((next[axis] - last[axis]) / std::f64::consts::TAU).round() * std::f64::consts::TAU;
+                     }
+                 }
+@@ -360,16 +363,16 @@
+         for side in 0..2 {
+             let leaves = job.enclose(body, side)?;
+             if leaves.is_empty() {
+-                return Err(KernelError::InvalidInput("a shape has no geometry to measure".into()));
++                return Err(KernelError::InvalidInput("a shape has no geometry to measure / eine Form hat keine messbare Geometrie".into()));
+             }
+             roots[side] = job.group(leaves);
+             boxes.push(job.bounds(roots[side]));
+         }
+         let size = (0..3).map(|k| (boxes[0].1[k].max(boxes[1].1[k]) - boxes[0].0[k].min(boxes[1].0[k])).powi(2)).sum::<f64>().sqrt();
+         if !size.is_finite() {
+-            return Err(refused("the geometry must be finite"));
++            return Err(refused("the geometry must be finite", "die Geometrie muss endlich sein"));
+         }
+-        job.tolerance = RELATIVE_TOLERANCE * size.max(1.0);
++        job.tolerance = (RELATIVE_TOLERANCE * size).max(1e-12);
+         job.offer(body, roots[0], roots[1], 0.0);
+         Ok(job)
+     }
+@@ -388,7 +391,7 @@
+     fn curve(&mut self, curve: &Curve3, range: (f64, f64), leaves: &mut Vec<usize>) -> Result<(), KernelError> {
+         let range = (range.0.min(range.1), range.0.max(range.1));
+         if !(range.0.is_finite() && range.1.is_finite()) {
+-            return Err(refused("an unbounded curve has no extent to measure"));
++            return Err(refused("an unbounded curve has no extent to measure", "eine unbegrenzte Kurve hat keine messbare Ausdehnung"));
+         }
+         let Curve3::Nurbs { knots, controls, weights } = curve else {
+             self.supports.push(Support::Curve(curve.clone(), range));
+@@ -419,7 +422,7 @@
+             Surface::Sphere { .. } | Surface::Torus { .. } | Surface::Nurbs { .. } => [surface.domain().0, surface.domain().1],
+         };
+         if !domain.iter().all(|(low, high)| low.is_finite() && high.is_finite()) {
+-            return Err(refused("an untrimmed unbounded face has no extent to measure"));
++            return Err(refused("an untrimmed unbounded face has no extent to measure", "eine unbeschnittene unbegrenzte Fläche hat keine messbare Ausdehnung"));
+         }
+         let pieces: Vec<([(f64, f64); 2], Option<Shape>)> = match &surface {
+             Surface::Nurbs { u_knots, v_knots, controls, weights } => {
+@@ -764,7 +767,7 @@
+ 
+     fn finish(&mut self, body: &Body, lower: f64) -> Result<Option<Separation>, KernelError> {
+         if !self.upper.is_finite() {
+-            return Err(refused("no pair of points was found"));
++            return Err(refused("no pair of points was found", "es wurde kein Punktepaar gefunden"));
+         }
+         let (mut lower, mut upper, mut a, mut b) = (lower, self.upper, self.witness.0, self.witness.1);
+         if upper <= self.tolerance {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json	2026-12-23 03:32:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json	2026-12-23 03:36:57
+@@ -1081,6 +1081,43 @@
+    },
+    "distance": 0,
+    "within": 0.001
++  },
++  {
++   "name": "box above a sphere pole",
++   "a": {
++    "kind": "sphere",
++    "radius": 1,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "box",
++    "size": [
++     1,
++     1,
++     1
++    ],
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     -0.5,
++     -0.5,
++     2
++    ]
++   },
++   "distance": 1,
++   "within": 0.001
+   }
+  ],
+  "insideOut": [

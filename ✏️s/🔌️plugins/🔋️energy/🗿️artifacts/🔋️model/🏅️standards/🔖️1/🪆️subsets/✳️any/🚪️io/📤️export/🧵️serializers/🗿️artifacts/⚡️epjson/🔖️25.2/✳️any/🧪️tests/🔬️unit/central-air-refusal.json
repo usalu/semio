@@ -1,0 +1,20 @@
+[
+  {
+    "name": "ordinary model",
+    "loop": false,
+    "design": false,
+    "refuse": false
+  },
+  {
+    "name": "unrepresented loop",
+    "loop": true,
+    "design": false,
+    "refuse": true
+  },
+  {
+    "name": "unrepresented design",
+    "loop": false,
+    "design": true,
+    "refuse": true
+  }
+]

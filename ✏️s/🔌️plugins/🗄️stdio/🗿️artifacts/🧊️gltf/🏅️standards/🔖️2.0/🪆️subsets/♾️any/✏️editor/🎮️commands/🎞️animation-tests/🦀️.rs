@@ -93,3 +93,26 @@ fn appends_a_channel_to_an_existing_clip_from_the_inspector() {
     let glb = encode_glb(&snapshot).unwrap();
     semio_s_artifact_stdio_gltf_test_oracle::standards::v2_0::subsets::any::round_trip(&glb).expect("independent reader accepts both channels");
 }
+
+#[test]
+fn creates_and_appends_morph_weight_channels(){
+    let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../🧬️schema/🧬️mutations/🧩️composite/🎞️animation/morph-fixture.json")).unwrap();
+    let mut snapshot=parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{"name":"Face","mesh":0,"weights":[0.25,0.75]},{}],"meshes":[{"weights":[0.5,0.125],"primitives":[{"attributes":{},"targets":[{},{}]}]}]}"#).unwrap();
+    let args=|value:&serde_json::Value|semio_framework_pack_json::to_dsl_value(&semio_framework_pack_json::parse(&value.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+    let config=GltfViewConfig::default();
+    let create=plan("gltfAddWeightsAnimation",&DslValue::Null,&snapshot,&config,&["node-0".into()],"test").unwrap();
+    assert_eq!(create.select,Some(vec!["animation-0".into()]));
+    for edit in create.mutations{assert!(semio_s_artifact_stdio_contract::apply_mutation(&mut snapshot,&edit).messages().is_empty());}
+    let clip=&snapshot.document.animations[0];assert_eq!(clip.channels[0].target.path,GltfAnimationPath::Weights);
+    assert_eq!(decode_accessor(&snapshot.document,&snapshot.buffers,clip.samplers[0].output).unwrap().components,serde_json::from_value::<Vec<f64>>(fixture["samples"].clone()).unwrap());
+    let edit=args(&serde_json::json!({"id":"animation-0","row":0,"key":1,"component":1,"field":"keyValue","value":0.5}));
+    for mutation in plan("gltfSetProperty",&edit,&snapshot,&config,&[],"test").unwrap().mutations{assert!(semio_s_artifact_stdio_contract::apply_mutation(&mut snapshot,&mutation).messages().is_empty());}
+    let clip=&snapshot.document.animations[0];assert_eq!(decode_accessor(&snapshot.document,&snapshot.buffers,clip.samplers[0].output).unwrap().components,serde_json::from_value::<Vec<f64>>(fixture["editedSamples"].clone()).unwrap());
+    let add=plan("gltfAddTranslationAnimation",&DslValue::Null,&snapshot,&config,&["node-1".into()],"test").unwrap();
+    for edit in add.mutations{assert!(semio_s_artifact_stdio_contract::apply_mutation(&mut snapshot,&edit).messages().is_empty());}
+    let append=args(&serde_json::json!({"id":"animation-1","value":"Face"}));
+    for edit in plan("gltfAppendWeightsTrack",&append,&snapshot,&config,&["animation-1".into()],"test").unwrap().mutations{assert!(semio_s_artifact_stdio_contract::apply_mutation(&mut snapshot,&edit).messages().is_empty());}
+    assert_eq!(snapshot.document.animations[1].channels[1].target.path,GltfAnimationPath::Weights);
+    assert!(plan("gltfAppendWeightsTrack",&append,&snapshot,&config,&["animation-1".into()],"test").is_err());
+    assert!(plan("gltfAddWeightsAnimation",&DslValue::Null,&snapshot,&config,&["node-1".into()],"test").is_err());
+}

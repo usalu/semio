@@ -1,0 +1,5 @@
+# Retained range publication diagnostic
+
+Native run `20261229T162656470Z-70748-bi2dfo` on snapshot `35ebee377b79` failed with exactly three E0308 errors in `🧵️retained-command/🔄️full-operation/📃️mounted/🦀️.rs:332`; all three returned `ValueError` where the callback requires `OriginalTurnFailure`. The complete bounded log contained no other compiler errors.
+
+The frozen file read back as SHA-256 `66ff37cfcc1c3a98eb5e9ae242139b78da0d6c9c8f90ebc20c7c743271693951`. The current live file already had the three expected `.into()` conversions and read back as `3a06eee48789e81048526531dcf74bae9c749655cf8c2b5b9006dad4fa52659b`. Applying precisely those conversions in memory to the frozen text produced the complete live file byte-for-byte (run `20261229T164009047Z-89641-wzaq8y`). No source edit or build was made by this investigation. The original run stated its input files were unchanged, but direct frozen/live readback proves this file has since changed. Fresh capture and native compilation are necessary to verify the repair and reveal any subsequent compiler errors.

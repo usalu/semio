@@ -1,0 +1,220 @@
+{
+  "cases": [
+    {
+      "id": "exact",
+      "original": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "committed": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "match"
+    },
+    {
+      "id": "changed-payload",
+      "original": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "committed": [
+        {
+          "id": "z",
+          "payload": "0001fe"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "changed-order",
+      "original": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "committed": [
+        {
+          "id": "a",
+          "payload": "102030"
+        },
+        {
+          "id": "z",
+          "payload": "0001ff"
+        }
+      ],
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "missing-operation",
+      "original": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "committed": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        }
+      ],
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "stale-revision",
+      "original": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "committed": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 4
+      },
+      "expected": "stale"
+    },
+    {
+      "id": "different-issuer",
+      "original": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "committed": [
+        {
+          "id": "z",
+          "payload": "0001ff"
+        },
+        {
+          "id": "a",
+          "payload": "102030"
+        }
+      ],
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 5,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "stale"
+    },
+    {
+      "id": "empty",
+      "original": [],
+      "committed": [],
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    }
+  ]
+}

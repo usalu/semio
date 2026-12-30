@@ -166,6 +166,10 @@ type En1990MemberPatch {
   labelDe: JSON
   rdStr: JSON
   rdGeo: JSON
+  rdStrAccidental: JSON
+  rdGeoAccidental: JSON
+  rdStrSeismic: JSON
+  rdGeoSeismic: JSON
   rdEquStab: JSON
   rdEquDestab: JSON
   rdFat: JSON

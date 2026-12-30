@@ -3,10 +3,7 @@
 use super::*;
 
 fn pf_01(c: &Case) -> R {
-    let approach = parse_design_approach(c.text.get("approach").ok_or("missing input approach")?);
-    let sit = c.so("situation", "bsP");
-    let p = resolve_params(approach, c.annex, sit);
-    let u = resolve_upl_params(c.annex, sit);
+    let (p, u) = (c.factors()?, c.upl()?);
     let n = |key: &str, en: &str, de: &str, v: f64| Outcome::number(key, en, de, v);
     Ok(vec![
         n("gamma_g", "γG unfavourable", "γG ungünstig", p.gamma_g),

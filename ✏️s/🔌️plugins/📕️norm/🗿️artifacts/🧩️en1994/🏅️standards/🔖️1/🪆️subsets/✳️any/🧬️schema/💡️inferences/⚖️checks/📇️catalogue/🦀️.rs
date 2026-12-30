@@ -2,7 +2,7 @@
 
 use semio_s_plugin_norm_compliance::design_case::{self, CaseCatalogue, CaseEntry, CaseRow, DesignCase, InputSpec};
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport, CheckResult, ClauseId, LocalizedCopy, Quantity, SubjectRef};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef, UnitId};
 
 #[path = "📚️inputs/🦀️.rs"]
 pub mod case_inputs;
@@ -29,7 +29,7 @@ pub struct Entry {
 /// 📋️ The catalogue entries in presentation order.
 pub static ENTRIES: &[Entry] = &[
     Entry { id: "C94-01", part: "EN 1994-1-1", clause: "6.6.4.2", en: "Headed stud resistance with profiled sheeting", de: "Dübeltragfähigkeit mit Profilblech", inputs: &["d_stud", "h_sc", "fu_stud", "fck", "gamma_v", "h_p", "b_0", "t_sheet", "n_r", "ribs", "p_ed"], eval: evaluators::stud_sheeting },
-    Entry { id: "C94-02", part: "EN 1994-1-5", clause: "6", en: "Patch loading of a web with bending interaction", de: "Lasteinleitung in den Steg mit Biegeinteraktion", inputs: &["h_w", "t_w", "b_f", "t_f", "fyw", "fyf", "s_s", "a_panel", "gamma_m1", "f_ed", "m_ed", "m_rd"], eval: evaluators::patch_loading },
+    Entry { id: "C94-02", part: "EN 1993-1-5", clause: "6", en: "Patch loading of a web with bending interaction", de: "Lasteinleitung in den Steg mit Biegeinteraktion", inputs: &["h_w", "t_w", "b_f", "t_f", "fyw", "fyf", "s_s", "a_panel", "gamma_m1", "f_ed", "m_ed", "m_rd"], eval: evaluators::patch_loading },
     Entry { id: "C94-03", part: "EN 1994-1-1", clause: "6.7.4", en: "Load introduction into a composite column", de: "Lasteinleitung in eine Verbundstütze", inputs: &["kind", "n_intro", "perimeter", "d_min", "l_col", "p_rd"], eval: evaluators::load_introduction },
     Entry { id: "C94-04", part: "EN 1994-1-1", clause: "7.3.1", en: "Deflection of a simply supported composite beam", de: "Durchbiegung eines Verbundträgers als Einfeldträger", inputs: &["l_span", "g_line", "q_line", "i_long", "i_short", "span_ratio"], eval: evaluators::deflection_simple_span },
     Entry { id: "C94-05", part: "EN 1994-1-1", clause: "7.3.1", en: "Deflection of a two-span composite beam", de: "Durchbiegung eines zweifeldrigen Verbundträgers", inputs: &["l_span", "g_line", "q_line", "i_long", "i_short", "span_ratio"], eval: evaluators::deflection_two_span },
@@ -71,20 +71,71 @@ fn case_entry(e: &'static Entry) -> CaseEntry {
     CaseEntry { id: e.id, part: e.part, clause: e.clause, en: e.en, de: e.de, inputs: e.inputs, geometry: geometry::geometry_of(e.id) }
 }
 
-fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome) -> Vec<CheckResult> {
+/// 🔖️ Registry rows an entry rests on although its formula does not read them: clause readings, tables and values the formulas hold as numbers, and the partial factor an input stands for. The deflection and frequency entries rest on the elastic modulus alone, their limit is an entered project requirement.
+fn constant_basis(entry: &str) -> Vec<String> {
+    let ids: &[&str] = match entry {
+        "C94-01" => &["ndp.en1994.gamma-v", "ndp.en1994.c-16.1", "ndp.en1994.c-17.1"],
+        "C94-02" => &["ndp.en1993.gamma-m1", crate::catalogue::registry_rows::PATCH_RESISTANCE],
+        "C94-03" => &["ndp.en1994.c-31.1"],
+        "C94-04" | "C94-05" | "C94-09" => &["ndp.en1993.1-1.e-modulus"],
+        "C94-06" => &[crate::catalogue::registry_rows::CRITICAL_TEMPERATURE],
+        "C94-07" => &["ndp.en1994.gamma-c", "ndp.en1994.c-07.1"],
+        "C94-08" => &["ndp.en1994.c-08.1"],
+        "C94-10" => &["ndp.en1993.gamma-m1", "ndp.en1994.c-51.1", crate::catalogue::registry_rows::LTB_IMPERFECTION],
+        "C94-11" => &["ndp.en1993.1-1.e-modulus", "ndp.en1994.c-05.1", "ndp.en1994.c-06.1"],
+        "C94-12" => &["ndp.en1994.c-45.1"],
+        "C94-13" | "C94-14" | "C94-15" | "C94-16" | "C94-17" | "C94-18" => &["ndp.en1994.c-46.1", "ndp.en1994.1-2.tables"],
+        _ => &[],
+    };
+    let steel = if entry == "C94-06" { crate::catalogue::beam_fire::steel_reduction_ndp_ids() } else { Vec::new() };
+    ids.iter().map(|id| (*id).to_owned()).chain(steel).collect()
+}
+
+/// 🕳️ Inputs whose zero lowers the demand or raises the resistance of every case that lists them.
+const NEEDED: &[&str] = &["p_ed", "f_ed", "m_ed", "n_intro", "g_line", "q_line", "sigma_ed", "psi_vib", "phi_t", "eps_cs", "ys", "y_r", "fire_col_load_level", "fire_beam_load_level"];
+
+/// 🫙️ Inputs whose label says what 0 means.
+const ZERO_IS_NAMED: &[&str] = &["h_p", "fire_fill_ratio", "fire_fill_axis"];
+
+/// 🕳️ The inputs of the case that are entered as 0 and pass `counts`.
+fn zeros(e: &Entry, case: &DesignCase, counts: impl Fn(&str) -> bool) -> Vec<&'static InputSpec> {
+    case_inputs::VOCABULARY.iter().filter(|spec| e.inputs.contains(&spec.key) && counts(spec.key) && case.values.numbers.get(spec.key) == Some(&0.0)).collect()
+}
+
+/// 🕳️ Asks whether the 0 of one input is meant.
+fn zero_remedy(case: &DesignCase, spec: &InputSpec) -> Remedy {
+    let action = LocalizedCopy::new(format!("Zero may be meant or forgotten: check the input {}.", spec.en), format!("Null kann gemeint oder vergessen sein, bitte prüfen: {}.", spec.de));
+    Remedy::advisory(design_case::input_target(&case.id, spec), action)
+}
+
+/// 🕳️ Leaves the row open and names every input of 0.
+fn open(check: CheckBuilder, case: &DesignCase, zeros: Vec<&'static InputSpec>) -> CheckBuilder {
+    zeros.into_iter().fold(check, |check, spec| check.status(CheckStatus::UnverifiedBasis).remedy(zero_remedy(case, spec)))
+}
+
+fn to_results(e: &Entry, annex: AnnexChoice, case: &DesignCase, outcome: Outcome, read: &[&str]) -> Vec<CheckResult> {
+    let constants = constant_basis(e.id);
+    let basis: Vec<&str> = read.iter().copied().chain(constants.iter().map(String::as_str)).collect();
     let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), LocalizedCopy::new(&case.label_en, &case.label_de));
     let clause = ClauseId::new(e.part, e.clause.split('.').next().unwrap_or(e.clause), e.clause);
     let base = |key: &str, en: String, de: String| CheckResult::assess(format!("en1994.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, clause.clone(), subject.clone(), LocalizedCopy::new(en, de)).annex(annex);
     match outcome {
-        Err(reason) => vec![base("input", e.en.into(), e.de.into()).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
+        Err(refusal) => {
+            let mut row = refusal.row::<En1994Cases>(base("input", e.en.into(), e.de.into()), e.id, Some(&case.id));
+            row.remedies.extend(zeros(e, case, |key| !ZERO_IS_NAMED.contains(&key) && !refusal.fields.iter().any(|field| field == key)).into_iter().map(|spec| zero_remedy(case, spec)));
+            vec![row]
+        }
         Ok(rows) => rows
             .into_iter()
             .map(|row| {
-                base(row.key, format!("{} – {}", e.en, row.en), format!("{} – {}", e.de, row.de))
-                    .explanation(LocalizedCopy::new(row.steps.clone(), row.steps))
+                let missing = if row.demand <= row.capacity { zeros(e, case, |key| NEEDED.contains(&key)) } else { Vec::new() };
+                let check = base(row.key, format!("{} – {}", e.en, row.en), format!("{} – {}", e.de, row.de))
+                    .explanation(row.steps)
                     .remedies_attached_by("evaluate_case")
-                    .utilization(Quantity::new(row.kind, row.demand), Quantity::new(row.kind, row.capacity))
-                    .build()
+                    .ndps(&basis)
+                    .utilization(Quantity::new(row.kind, row.demand), Quantity::new(row.kind, row.capacity));
+                let check = open(check, case, missing).build();
+                if row.kind == QuantityKind::Temperature { crate::part_1_2::rated_in_celsius(check, UnitId::Celsius.from_si(row.demand), UnitId::Celsius.from_si(row.capacity)) } else { check }
             })
             .chain(NOT_MODELLED.iter().filter(|gap| gap.entry == e.id).map(|gap| base(gap.key, format!("{} – {}", e.en, gap.title.0), format!("{} – {}", e.de, gap.title.1)).not_applicable(LocalizedCopy::new(gap.reason.0, gap.reason.1)).build()))
             .collect(),
@@ -105,7 +156,10 @@ impl CaseCatalogue for En1994Cases {
 
     fn evaluate(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
         match ENTRIES.iter().find(|e| e.id == entry.id) {
-            Some(e) => to_results(e, annex, case, (e.eval)(&Inputs(case))),
+            Some(e) => {
+                let (outcome, read) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (e.eval)(&Inputs(case)));
+                to_results(e, annex, case, outcome, &read)
+            }
             None => Vec::new(),
         }
     }

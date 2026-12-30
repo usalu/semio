@@ -35,6 +35,7 @@ async fn renders_this_standards_catalogue_headline() {
 
 #[test]
 fn renders_reference_tables_with_examples() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     let windows = semio_plugin::TreeWindows::for_body(&view, BODY_CATALOGUE);
     let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &windows, None).expect("catalogue");
@@ -62,19 +63,6 @@ fn reference_tables_are_populated_from_evaluate_constants() {
         assert!(!table.title_en.is_empty() && !table.title_de.is_empty());
         assert!(!table.rows.is_empty(), "table {} must have at least one row", table.id);
     }
-    let clearance = tables
-        .iter()
-        .find(|t| t.id == "iso16757-2-installation-clearance")
-        .expect("installation clearance table");
-    let cell = clearance.rows[0].cells.get(1).expect("clearance value cell");
-    match cell {
-        semio_s_plugin_norm_app_surface::CatalogueCell::Number { value, .. } => {
-            assert!(
-                (*value - semio_s_artifact_norm_iso16757_checks_common::part_libraries::part_2::INSTALL_CLEARANCE_M).abs() < 1e-12,
-                "clearance cell must equal evaluate() INSTALL_CLEARANCE_M limit"
-            );
-        }
-        other => panic!("expected number cell, got {other:?}"),
-    }
+    assert!(!tables.iter().any(|table| table.clause.part == "2" && table.clause.section == "5.3.5"), "ISO 16757-2 §5.3.5 names the installation space without a value");
 }
 

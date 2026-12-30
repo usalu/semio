@@ -1,0 +1,7 @@
+# Geometry unavailable transition
+
+The active Sourcing rich preview calls `geometry_cache::geometry`, and details presentation calls the same cache for status. A request previously returned `None` when the selected module definition disappeared without releasing that object’s old per-instance, per-detail hold. `measured_for` had the same early return for fine geometry. Pending or stopped work for the now-unavailable object therefore remained in the instance’s queue/progress and could continue evaluating stale geometry.
+
+The cache now forgets the affected object’s previous hold in that instance and detail when definition lookup fails. It clears an orphaned selected key and delegates queue/entry settlement to the existing shared-hold logic, so a second instance retaining the same geometry continues normally. Reintroduction acquires the normal hold and does not inherit the removed stop. This is a preview lifecycle repair, not a funded geometry producer or a stock export registration.
+
+The mounted domain-public geometry law covers two instances sharing coarse/fine entries, cancellation of the first, the actual preview unavailable path, unavailable measurement, reintroduction and removal while preserving the second instance. Its neutral state fixture passed an independent lodash set reference. Rust execution is deferred to the coordinator’s queued native run; source census is requested.

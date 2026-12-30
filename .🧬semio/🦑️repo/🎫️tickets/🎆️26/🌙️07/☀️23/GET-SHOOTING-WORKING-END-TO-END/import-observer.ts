@@ -13,11 +13,32 @@ export function observeBrowserImportsV1():void {
   }
   return element;
  }}) as typeof document.createElement;
+ const readBlob=Blob.prototype.arrayBuffer;
+ if(typeof readBlob==="function")Blob.prototype.arrayBuffer=new Proxy(readBlob,{
+  apply(target,blob,args){
+   const pending=Reflect.apply(target,blob,args) as Promise<ArrayBuffer>;
+   if(blob instanceof File){
+    record("file-array-buffer-start",{name:blob.name,bytes:blob.size});
+    void pending.then(
+     bytes=>{record("file-array-buffer-load",{name:blob.name,bytes:bytes.byteLength});void crypto.subtle.digest("SHA-256",bytes).then(hash=>record("file-array-buffer-sha256",{name:blob.name,bytes:bytes.byteLength,sha256:Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,"0")).join("")}))},
+     (error:unknown)=>record("file-array-buffer-error",{name:blob.name,error:error instanceof Error?error.name:"unknown"}),
+    );
+   }
+   return pending;
+  },
+ });
  window.FileReader=new Proxy(window.FileReader,{construct(target,args,newTarget){
   const reader=Reflect.construct(target,args,newTarget) as FileReader;
+  let input:Blob|undefined;
+  const readArrayBuffer=reader.readAsArrayBuffer;
+  reader.readAsArrayBuffer=function(blob:Blob){input=blob;return readArrayBuffer.call(this,blob)};
   for(const name of ["loadstart","load","error","abort"] as const)reader.addEventListener(name,()=>{
    const result=reader.result;
    record(`reader-${name}`,{bytes:result instanceof ArrayBuffer?result.byteLength:typeof result==="string"?result.length:null,error:reader.error?.name??null});
+   if(name==="load"&&input&&result instanceof ArrayBuffer){
+    const file=input;
+    void crypto.subtle.digest("SHA-256",result).then(hash=>record("reader-array-buffer-sha256",{...(file instanceof File?{name:file.name}:{}),bytes:result.byteLength,sha256:Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,"0")).join("")}));
+   }
   });
   return reader;
  }});

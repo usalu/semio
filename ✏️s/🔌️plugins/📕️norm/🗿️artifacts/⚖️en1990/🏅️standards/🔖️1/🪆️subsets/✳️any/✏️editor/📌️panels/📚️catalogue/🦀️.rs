@@ -20,7 +20,7 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables beside examples (EN 1990 A1.1 / DIN EN 1990/NA ψ + EN 1998-1 γ_I).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1990_field_meta));
     tables.extend([psi_table_en(), psi_table_de(), importance_gamma_i()]);
     tables
 }

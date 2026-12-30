@@ -16,6 +16,8 @@ type Trace = {
     realisation: { kind: "check"; checks: string[] } | { kind: "data" | "design-case" | "not-modelled" } | { kind: "out-of-scope"; edition: string; source: string; reason: { en: string; de: string } };
   }[];
   sections: { id: string; specIds: string[] }[];
+  inputChecks?: { pattern: string; reason: { en: string; de: string } }[];
+  complete?: boolean;
 };
 
 test("all Norm overviews show every authored trace row in its declared section order", () => {
@@ -82,4 +84,17 @@ test("qualified trace check selectors agree with independent SQLite glob matchin
       expect(query.get(selector, selector, id, selector, id)?.matched, selector + " on " + id).toBe(Number(expected));
     }
   } finally { db.close(); }
+});
+
+test("input checks need a whole qualified pattern and a reason in both languages", () => {
+  const validate = semioSchemaAjvV1({ strict: true }).compile({ definitions: schema.definitions, ...schema.properties.inputChecks });
+  const reason = { en: "Judges only the entered data.", de: "Beurteilt nur die eingegebenen Daten." };
+  for (const pattern of ["en1998.site.consistency", "en1998.5.*.owner", "din4108-2.*.*-*"]) {
+    expect(validate([{ pattern, reason }]), pattern).toBe(true);
+  }
+  for (const pattern of ["*", ".owner", "en1998.", "en1998.*", "en1998.5.**"]) {
+    expect(validate([{ pattern, reason }]), pattern).toBe(false);
+  }
+  expect(validate([{ pattern: "en1998.5.*.owner", reason: { en: reason.en } }])).toBe(false);
+  expect(validate([])).toBe(false);
 });

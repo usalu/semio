@@ -1,0 +1,63 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🖇️imprint-face-pairs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🖇️imprint-face-pairs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🖇️imprint-face-pairs/🦀️.rs	2026-12-23 04:35:14
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🖇️imprint-face-pairs/🦀️.rs	2026-12-23 04:35:15
+@@ -149,6 +149,7 @@
+ 
+     /// 📈 Face pairs finished.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
++    #[cfg_attr(not(test), allow(dead_code))]
+     pub(super) fn pairs_done(&self) -> usize {
+         self.next.min(self.pairs_total())
+     }
+@@ -161,6 +162,7 @@
+ 
+     /// 🔍️ The pair the last unit worked on, counted from one, and the imprint edges it minted.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
++    #[cfg_attr(not(test), allow(dead_code))]
+     pub(super) fn detail(&self) -> StageDetail {
+         let (pairs_total, faces_total) = (self.pairs_total(), self.faces_a.len());
+         let pair = if pairs_total == 0 { (0, 0) } else { (self.last / self.faces_b.len() + 1, self.last % self.faces_b.len() + 1) };
+@@ -213,6 +215,7 @@
+ 
+     /// 🧹️ Cancels and releases one owned buffer per call; `true` once nothing is held.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
++    #[cfg_attr(not(test), allow(dead_code))]
+     pub(super) fn close(&mut self) -> bool {
+         self.cancel();
+         if let Some((_, pair)) = &mut self.pair {
+@@ -518,6 +521,7 @@
+ 
+     /// 🔍️ The sub-edges the last unit minted.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
++    #[allow(dead_code)]
+     pub(super) fn minted(&self) -> &[EdgeId] {
+         &self.minted
+     }
+@@ -554,6 +558,7 @@
+ 
+     /// 🧹️ Cancels and releases one owned buffer per call; `true` once nothing is held.
+     // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
++    #[cfg_attr(not(test), allow(dead_code))]
+     pub(super) fn close(&mut self) -> bool {
+         self.cancel();
+         !(self.live.release() || self.faces.release() || self.used.take().is_some() || self.cuts.release() || self.minted.release())
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 04:35:14
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 04:35:15
+@@ -1,6 +1,6 @@
+ //! 🔀 Exact imprint→classify→select→stitch boolean pipeline for solids bounded by planes,
+ //! cylinders, cones, spheres and tori (and NURBS via [`semio_framework_3d_brep_intersect`]'s marching SSI): face-pair
+-//! candidates via AABB overlap → [`intersect_surface_surface`] (W2-A) → the SSI curve's domain
++//! candidates via AABB overlap → [`semio_framework_3d_brep_intersect::intersect_surface_surface`] (W2-A) → the SSI curve's domain
+ //! clipped to both faces' trims → an imprint edge shared by both operands (so stitching needs no
+ //! fuzzy vertex welding, only shared-edge adjacency) → [`semio_framework_3d_brep_construction::euler::split_face_by_chain`]/
+ //! [`semio_framework_3d_brep_construction::euler::split_face_by_interior_curve`] imprint each side → every resulting piece classified
+@@ -43,7 +43,7 @@
+ use std::collections::{HashMap, HashSet};
+ 
+ use semio_framework_3d_brep_construction::euler::{add_shell, add_solid, make_edge, make_vertex, splice_boundary_vertex};
+-use semio_framework_3d_brep_intersect::{intersect_curve_surface, intersect_surface_surface, IntCurve};
++use semio_framework_3d_brep_intersect::{intersect_curve_surface, IntCurve};
+ use semio_framework_3d_brep_construction::primitives::{make_box, make_convex_hull, merge_coplanar_planar_faces, solid_from_triangle_soup};
+ use semio_framework_3d_brep_construction::staged::{drive, drive_solid, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_solid};

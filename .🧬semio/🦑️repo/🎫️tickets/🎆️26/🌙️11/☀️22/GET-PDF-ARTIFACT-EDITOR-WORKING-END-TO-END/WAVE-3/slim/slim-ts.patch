@@ -1,0 +1,110 @@
+--- a/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧬️schema/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧬️schema/🔣️.json
+@@ -1,5 +1,16 @@
+ {
+   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf",
+   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🏗️builder/🌐️vite/🟦️.ts",
+-  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🚀️entry/🟦️.ts"
++  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🚀️entry/🟦️.ts",
++  "prototypeComponent": {
++    "version": 1,
++    "pluginId": "stdio-pdf",
++    "componentPackageId": "semio:stdio-pdf",
++    "productionPackage": "semio-hub-stdio-pdf-component",
++    "alternatePackage": "semio-hub-stdio-pdf-1-7-editor-prototype-component",
++    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️pdf17-editor-prototype/📦️packages/🦀️rust/Cargo.toml",
++    "outputName": "semio_hub_stdio_pdf_1_7_editor_prototype_component.wasm",
++    "variants": ["stdio-pdf-1-7"],
++    "apps": ["s.stdio.pdf@1.7/*#editor"]
++  }
+ }
+--- a/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🚀️entry/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🚀️entry/🟦️.ts
+@@ -15,12 +15,14 @@
+   progress: (event: {readonly completed: number; readonly total: number; readonly work: number}) =>
+     window.dispatchEvent(new CustomEvent("semio:catalog-progress", {detail: event})),
+ };
++const pdfFormats = S_FORMAT_CATALOG_V1.descriptors().filter(format => S_FORMAT_CATALOG_V1.artifactRefOf(format.kindId)?.startsWith("s.stdio.pdf@"));
++const formatCatalog = Object.freeze({...S_FORMAT_CATALOG_V1, descriptors: () => pdfFormats});
+ const variant = import.meta.env.VITE_SEMIO_PLUGIN;
+ if (variant !== "stdio-pdf-1-7") throw new Error("Stdio PDF development requires its selected PDF 1.7 variant");
+ const mounted = await bootFrameworkOsDev({
+   variant,
+   admission,
+-  formatCatalog: S_FORMAT_CATALOG_V1,
++  formatCatalog,
+   catalogRows: composeSpecificOsCatalogV1(window.location.href, admission).rows,
+   brands: [],
+ });
+--- a/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧪️tests/🚪️route/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧪️tests/🚪️route/🟦️.ts
+@@ -75,8 +75,10 @@
+ assert.ok(ports && ts.isObjectLiteralExpression(ports));
+ const field = (name: string) => ports.properties.find(property => property.name?.getText(entry) === name);
+ const formatCatalog = field("formatCatalog");
+-assert.ok(formatCatalog && ts.isPropertyAssignment(formatCatalog));
+-assert.equal(formatCatalog.initializer.getText(entry), "S_FORMAT_CATALOG_V1");
++assert.ok(formatCatalog && ts.isShorthandPropertyAssignment(formatCatalog));
++const pdfFormats = S_FORMAT_CATALOG_V1.descriptors().filter(format => S_FORMAT_CATALOG_V1.artifactRefOf(format.kindId)?.startsWith("s.stdio.pdf@"));
++assert.deepEqual(pdfFormats.flatMap(format => format.extensions), [".pdf"]);
++assert.match(entrySource, /const formatCatalog = Object\.freeze\(\{\.\.\.S_FORMAT_CATALOG_V1, descriptors: \(\) => pdfFormats\}\);/u);
+ const catalogRows = field("catalogRows");
+ assert.ok(catalogRows && ts.isPropertyAssignment(catalogRows) && ts.isPropertyAccessExpression(catalogRows.initializer));
+ assert.equal(catalogRows.initializer.name.text, "rows");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json
+@@ -437,6 +437,7 @@
+           "prototype": {
+             "default": "thin",
+             "local": ["semio-hub-remodel-component"],
++            "shipped": ["semio-hub-stdio-pdf-1-7-editor-prototype-component"],
+             "lean": [
+               "semio-hub-bim-component",
+               "semio-hub-cad-component",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts
+@@ -68,6 +68,12 @@
+  return local?"component-local":lean||browserLean?"component-lean":(request.mode+"-"+targetRole) as keyof typeof protocol.settings;
+ }
+ 
++/** 🚢️ Whether a mode compiles debug assertions and overflow checks: prototype does, except for an invocation that selects only components authored as shipped in their prototype delivery. */
++export function cargoProfileAssertionsV1(mode:CargoProfilePolicyRequestV1["mode"],role:CargoProfilePolicyPlanV1["role"],compositions?:readonly string[]):boolean{
++ const shipped:readonly string[]=protocol.componentLinks.prototype.shipped;
++ return mode==="prototype"&&!(role==="component"&&!!compositions?.length&&compositions.every(name=>shipped.includes(name)));
++}
++
+ /** 🏷️ Forecasts the artifact LTO used in unit history without issuing compiler configuration. */
+ export function cargoArtifactProfileLtoV1(input:Readonly<{mode:CargoProfilePolicyRequestV1["mode"];target:string;compositions:readonly string[]}>):CargoProfileSettingsV1["lto"]{
+  const request:CargoProfilePolicyRequestV1={version:1,mode:input.mode,target:input.target,producer:"artifact",operation:"build",compositions:input.compositions};
+@@ -91,9 +97,9 @@
+ 
+ /** 🧾️ Emits bounded stable Cargo CLI TOML selectors; only the later issued view admits them to a real child. */
+ export function renderCargoProfileConfigurationV1(value:unknown,owner:string,kind:"repository"|"isolated"):CargoProfileRenderedConfigurationV1{
+- const plan=planCargoProfilePolicyV1(value,{owner,kind}),prefix="profile."+plan.profile,target=plan.target,selectors:string[]=[],append=(key:string,value:unknown)=>selectors.push(prefix+"."+key+"="+JSON.stringify(value)),wasm=plan.role==="component"||plan.role==="browser";
++ const plan=planCargoProfilePolicyV1(value,{owner,kind}),prefix="profile."+plan.profile,target=plan.target,selectors:string[]=[],append=(key:string,value:unknown)=>selectors.push(prefix+"."+key+"="+JSON.stringify(value)),wasm=plan.role==="component"||plan.role==="browser",assertions=cargoProfileAssertionsV1(plan.profile,plan.role,plan.request.compositions);
+  if(plan.profile==="prototype")append("inherits","dev");
+- for(const[key,value]of Object.entries({"opt-level":target.optLevel==="s"?"s":Number(target.optLevel),debug:target.debug,"codegen-units":target.codegenUnits,incremental:target.incremental,lto:target.lto,"debug-assertions":plan.profile==="prototype","overflow-checks":plan.profile==="prototype",strip:plan.role==="component"?"symbols":plan.profile==="prototype"?"none":wasm?"symbols":"debuginfo","trim-paths":"object"}))append(key,value);
++ for(const[key,value]of Object.entries({"opt-level":target.optLevel==="s"?"s":Number(target.optLevel),debug:target.debug,"codegen-units":target.codegenUnits,incremental:target.incremental,lto:target.lto,"debug-assertions":assertions,"overflow-checks":assertions,strip:plan.role==="component"?"symbols":plan.profile==="prototype"?"none":wasm?"symbols":"debuginfo","trim-paths":"object"}))append(key,value);
+  for(const[key,value]of Object.entries({"opt-level":Number(plan.host.optLevel),debug:plan.host.debug,"codegen-units":plan.host.codegenUnits,incremental:plan.host.incremental}))append("build-override."+key,value);
+  for(const row of plan.packageOverrides)append("package."+JSON.stringify(row.package)+".opt-level",Number(row.optLevel));
+  for(const row of plan.nativeReleaseCodegenOverrides)append("package."+JSON.stringify(row.package)+".codegen-units",row.codegenUnits);
+@@ -107,7 +113,7 @@
+ /** 🔍️ Refuses effective selected-profile keys or values outside the exact canonical selector tuple. */
+ export function verifyCargoProfileConfigurationV1(rendered:CargoProfileRenderedConfigurationV1,value:unknown):void{
+  const configuration=value as{profile?:Record<string,unknown>};if(!configuration||typeof configuration!=="object"||Array.isArray(configuration))throw Error("Actual effective Cargo configuration required");
+- const plan=rendered.plan,target=plan.target,expected:Record<string,unknown>={...(plan.profile==="prototype"?{inherits:"dev"}:{}),"opt-level":target.optLevel==="s"?"s":Number(target.optLevel),debug:target.debug,"codegen-units":target.codegenUnits,incremental:target.incremental,lto:target.lto,"debug-assertions":plan.profile==="prototype","overflow-checks":plan.profile==="prototype",strip:plan.role==="component"?"symbols":plan.profile==="prototype"?"none":plan.role==="browser"?"symbols":"debuginfo","trim-paths":"object","build-override":{"opt-level":Number(plan.host.optLevel),debug:plan.host.debug,"codegen-units":plan.host.codegenUnits,incremental:plan.host.incremental}};
++ const plan=rendered.plan,target=plan.target,assertions=cargoProfileAssertionsV1(plan.profile,plan.role,plan.request.compositions),expected:Record<string,unknown>={...(plan.profile==="prototype"?{inherits:"dev"}:{}),"opt-level":target.optLevel==="s"?"s":Number(target.optLevel),debug:target.debug,"codegen-units":target.codegenUnits,incremental:target.incremental,lto:target.lto,"debug-assertions":assertions,"overflow-checks":assertions,strip:plan.role==="component"?"symbols":plan.profile==="prototype"?"none":plan.role==="browser"?"symbols":"debuginfo","trim-paths":"object","build-override":{"opt-level":Number(plan.host.optLevel),debug:plan.host.debug,"codegen-units":plan.host.codegenUnits,incremental:plan.host.incremental}};
+  const packages:Record<string,Record<string,number>>={};for(const row of plan.packageOverrides)(packages[row.package]??={})["opt-level"]=Number(row.optLevel);for(const row of plan.nativeReleaseCodegenOverrides)(packages[row.package]??={})["codegen-units"]=row.codegenUnits;if(Object.keys(packages).length)expected.package=packages;
+  const same=(actual:unknown,wanted:unknown):boolean=>{if(actual===wanted)return true;if(!actual||!wanted||typeof actual!=="object"||typeof wanted!=="object"||Array.isArray(actual)||Array.isArray(wanted))return false;const left=Object.keys(actual),right=Object.keys(wanted);return left.length===right.length&&right.every(key=>Object.hasOwn(actual,key)&&same((actual as Record<string,unknown>)[key],(wanted as Record<string,unknown>)[key]));};
+  if(!same(configuration.profile?.[plan.profile],expected))throw Error("Effective Cargo profile differs from exact issued selector table");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧪️tests/🟦️.ts
+@@ -168,3 +168,8 @@
+   for(const name of hot)expect(parsed.profile.prototype.package[name]["opt-level"],owner+" "+name).toBe(3);
+  }
+ });
++
++test("a shipped prototype component compiles thin and without assertions while every other selection keeps them",async()=>{
++ const{renderCargoProfileConfigurationV1}=await import("../🟦️.ts"),render=(compositions:string[])=>renderCargoProfileConfigurationV1({version:1,mode:"prototype",target:"wasm32-wasip2",producer:"artifact",operation:"build",compositions},"🌎️hub/Cargo.toml","repository").selectors;
++ for(const name of links.prototype.shipped){expect(render([name])).toEqual(expect.arrayContaining(["profile.prototype.debug-assertions=false","profile.prototype.overflow-checks=false",'profile.prototype.lto="thin"','profile.prototype.opt-level="s"','profile.prototype.strip="symbols"']));for(const mixed of [[name,"semio-hub-stdio-pdf-component"],["semio-hub-stdio-pdf-component"]])expect(render(mixed)).toEqual(expect.arrayContaining(["profile.prototype.debug-assertions=true","profile.prototype.overflow-checks=true"]));}
++});

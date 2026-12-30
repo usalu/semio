@@ -44,6 +44,8 @@
         "row": {
           "id": "panel-1",
           "strengthClass": "c24",
+          "serviceClass": 1,
+          "loadDuration": "medium",
           "layers": [
             {
               "id": "layer-1",

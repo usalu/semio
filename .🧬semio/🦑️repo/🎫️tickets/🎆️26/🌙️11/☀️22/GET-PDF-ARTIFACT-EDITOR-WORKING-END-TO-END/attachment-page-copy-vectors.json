@@ -1,0 +1,26 @@
+[
+  {
+    "size": 0,
+    "cancelAfter": null
+  },
+  {
+    "size": 1,
+    "cancelAfter": null
+  },
+  {
+    "size": 4096,
+    "cancelAfter": null
+  },
+  {
+    "size": 4097,
+    "cancelAfter": null
+  },
+  {
+    "size": 786469,
+    "cancelAfter": null
+  },
+  {
+    "size": 786469,
+    "cancelAfter": 3
+  }
+]

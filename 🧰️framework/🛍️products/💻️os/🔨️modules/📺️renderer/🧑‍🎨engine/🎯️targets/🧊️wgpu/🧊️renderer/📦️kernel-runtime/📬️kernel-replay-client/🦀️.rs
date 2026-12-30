@@ -87,8 +87,8 @@ impl KernelClient {
     }
 
     /// 📬️ What the background turns of `instance` published since the last take.
-    pub fn take_background_publication(&self, instance: u32) -> Option<BackgroundPublication> {
-        take_background_publication(instance)
+    pub fn take_background_publication(&self, instance: u32, checkout: &BackgroundCheckout) -> Option<BackgroundPublication> {
+        take_background_publication(instance, checkout)
     }
 
     fn submit(&self, request: KernelRequest) -> KernelFuture {
@@ -144,6 +144,7 @@ impl KernelClient {
             KernelOutcome::Exchanged(_) => Err("kernel: unexpected Exchanged response for create_app".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for create_app".into()),
             KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
+            KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
         }
     }
 
@@ -162,6 +163,7 @@ impl KernelClient {
             KernelOutcome::Exchanged(_) => Err("kernel: unexpected Exchanged response for activate_extension".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for activate_extension".into()),
             KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
+            KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
         }
     }
 
@@ -240,6 +242,7 @@ impl KernelClient {
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for command exchange".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for command exchange".into()),
             KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
+            KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
         }
     }
 
@@ -256,25 +259,27 @@ impl KernelClient {
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for exchange".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for exchange".into()),
             KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
+            KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
         }
     }
 
     /// 📨 Submits one bounded current-byte query into ordered pool publication custody.
-    pub async fn exchange_current_byte_query_published(&self, instance: u32, event: Event) -> Result<ExchangeOutcome, ProgramFault> {
+    pub async fn exchange_current_byte_query_published(&self, instance: u32, event: Event) -> Result<Option<ExchangeOutcome>, ProgramFault> {
         let admitted = matches!(&event, Event::Request { from: MessageEndpoint::Shell { instance: origin }, capability, payload, .. } if origin.0 == instance.to_string() && capability == "current-byte-reference-v1" && payload.len() <= 87 && (payload.as_slice() == b"identity" || payload.starts_with(b"semio-blob:")));
         if !admitted {
             self.queue.enqueue_retained(KernelRequest::CloseRejectedEvents { owner: RejectedKernelEvents { events: std::collections::VecDeque::from([event]) } }, Arc::new(ResponseSlot::default())).await;
-            return Err("kernel: invalid current-byte query event".into());
+            return Ok(None);
         }
         let event = match QueuedKernelEvent::try_from_events(vec![event]) {
             Ok(event) => event,
             Err(owner) => {
                 self.queue.enqueue_retained(KernelRequest::CloseRejectedEvents { owner }, Arc::new(ResponseSlot::default())).await;
-                return Err("kernel: invalid current-byte query crossing".into());
+                return Ok(None);
             }
         };
         match self.submit(KernelRequest::ExchangePublished { instance, event }).await {
-            KernelOutcome::Exchanged(result) => result,
+            KernelOutcome::Exchanged(result) => result.map(Some),
+            KernelOutcome::QueryDeclined => Ok(None),
             _ => Err("kernel: unexpected response for current-byte query exchange".into()),
         }
     }
@@ -305,13 +310,14 @@ impl KernelClient {
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for retained advance".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected product replay response for retained advance".into()),
             KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
+            KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
         }
     }
 
     pub async fn mount_product_replay(&self, owner: MountedProductReplayRequest) -> Result<(), MountedProductReplayRequest> {
         match self.submit(KernelRequest::MountProductReplay { owner }).await {
             KernelOutcome::ProductReplayMounted(result) => result,
-            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) => unreachable!("mounted product replay request has one response class"),
+            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) | KernelOutcome::QueryDeclined => unreachable!("mounted product replay request has one response class"),
         }
     }
 
@@ -324,7 +330,7 @@ impl KernelClient {
         match self.submit(KernelRequest::RetireProductReplay { owner }).await {
             KernelOutcome::ProductReplayMounted(Ok(())) => {}
             KernelOutcome::ProductReplayMounted(Err(owner)) => owner.retire(),
-            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) => unreachable!("product replay retirement has one response class"),
+            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) | KernelOutcome::QueryDeclined => unreachable!("product replay retirement has one response class"),
         }
     }
 
@@ -332,7 +338,7 @@ impl KernelClient {
         match self.submit(KernelRequest::RetireProductReplayRefusal { owner }).await {
             KernelOutcome::ProductReplayMounted(Ok(())) => {}
             KernelOutcome::ProductReplayMounted(Err(_)) => unreachable!("typed product refusal has no raw request response"),
-            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) => unreachable!("product replay refusal retirement has one response class"),
+            KernelOutcome::Created(_) | KernelOutcome::Preflighted(_) | KernelOutcome::Exchanged(_) | KernelOutcome::QueryDeclined => unreachable!("product replay refusal retirement has one response class"),
         }
     }
 
@@ -342,6 +348,7 @@ impl KernelClient {
             KernelOutcome::Created(_) => Err("kernel: unexpected Created response for product replay advance".into()),
             KernelOutcome::ProductReplayMounted(_) => Err("kernel: unexpected mount response for product replay advance".into()),
             KernelOutcome::Preflighted(_) => Err("kernel: unexpected preflight response".into()),
+            KernelOutcome::QueryDeclined => Err("kernel: unexpected query refusal".into()),
         }
     }
 }

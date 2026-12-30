@@ -1,0 +1,3 @@
+# Graph import boolean fidelity
+
+Graph import silently converted any non-boolean `sharedWall` or `sharedEntry` edge property to false. It now refuses a present value of the wrong type; absence retains the established false default and actual boolean values are preserved. A language-neutral fixture covers both properties with missing, true, false, string, integer and null values. Ajv validated the expected types against the canonical adjacency schema (one Bun test, 12 assertions, run 20261226T224514907Z-54327-3h53if). A Rust graph route regression was added but not executed because heavy builds were excluded.

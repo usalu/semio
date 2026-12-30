@@ -9,4 +9,4 @@ export interface ChangeTributaryArea {
   newTributaryAreaM2: number;
 }
 
-export const parseChangeTributaryArea: NormWireReader<ChangeTributaryArea> = normWireObject<ChangeTributaryArea>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newTributaryAreaM2: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":100000000})) });
+export const parseChangeTributaryArea: NormWireReader<ChangeTributaryArea> = normWireObject<ChangeTributaryArea>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newTributaryAreaM2: normWireRequired(normWireRange(normWireNumber, {"maximum":100000000,"exclusiveMinimum":0})) });

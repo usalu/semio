@@ -14,6 +14,8 @@ import type { CameraPresetName } from "../🟦️.ts";
 /** ⚙️ The props of {@link ModelFigure}. */
 export type ModelFigureProps = {
   readonly asset: Asset;
+  readonly lighting?: StageOptions["lighting"];
+  readonly outlook?: StageOptions["outlook"];
   readonly query: EvaluationQuery;
   readonly clock?: StaffageClock | null;
   readonly view: View;
@@ -45,7 +47,7 @@ export type ModelFigureProps = {
   readonly className?: string;
 };
 
-const UNSET = { styling: undefined, environment: undefined, thermalQuantity: undefined, forceQuantity: undefined, range: undefined, theme: undefined, flow: undefined, flowConditions: undefined, flowDetail: undefined } as unknown as Partial<StageOptions>;
+const UNSET = { outlook: undefined, styling: undefined, environment: undefined, thermalQuantity: undefined, forceQuantity: undefined, range: undefined, theme: undefined, flow: undefined, flowConditions: undefined, flowDetail: undefined } as unknown as Partial<StageOptions>;
 
 const optionsOf = (props: ModelFigureProps, callbacks: Pick<StageOptions, "onPreset" | "onScale" | "onView" | "onState" | "onFlow" | "onCapture">): StageOptions => {
   const { className: _className, onPreset: _onPreset, onScale: _onScale, onView: _onView, onState: _onState, onFlow: _onFlow, onCapture: _onCapture, ...rest } = props;

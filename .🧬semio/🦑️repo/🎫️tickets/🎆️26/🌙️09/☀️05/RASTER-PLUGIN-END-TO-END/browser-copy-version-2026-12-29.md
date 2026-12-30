@@ -1,0 +1,9 @@
+# Browser copy of a proven version
+
+The library snapshots the requested bytes, holds the source's observed blob references under the new document holder, then asks the Store to publish. The Store hashes the captured bytes before entering its transaction and, inside that transaction, checks the source, marked revision and digest, exact stored checkpoint bytes and the held-reference subset. It creates a new revision-one head/checkpoint from those bytes, stores only those held references, and copies no thumbnail. Any failure invokes acknowledgement of the new holder. The normal duplicate path is unchanged.
+
+The source's references are an append-only union. The transaction copies only the set that was actually held before publication; a concurrent addition remains solely on the source. It fails if the proof changes during acquisition, the stored checkpoint is corrupted or the requested bytes were never proven. Caller byte mutation is isolated at invocation.
+
+The schema-backed neutral fixture passed Ajv (20261229T224628812Z-39457-l7ddo6); an independent SQLite/hashlib model passed (20261229T224548789Z-28605-t3961e). The full library suite passed 12 tests (20261229T224605312Z-33137-ehn2ve); its red test-first run was 20261229T224336181Z-93025-6c8x0k. Browser/IndexedDB concurrency was not run.
+
+Open custody issue: the library assumes its generated document identity is unique, as its existing create/duplicate flow does. The precheck prevents reuse of an already visible identity but cannot make holder acquisition exclusive against a concurrent identical identity from another caller. If such a collision happens, acknowledging the failed claimant could release another document's holder. Correctly closing that edge requires a shared identity/holder reservation authority also respected by create, duplicate and purge; it is not supplied by this change. Do not treat this implementation as fully qualified until that owner is addressed.

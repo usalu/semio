@@ -1,0 +1,70 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🌲️schema-walk/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🌲️schema-walk/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🌲️schema-walk/🦀️.rs	2026-12-22 09:16:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🌲️schema-walk/🦀️.rs	2026-12-22 09:16:40
+@@ -40,8 +40,11 @@
+     paths
+ }
+ 
+-/// 🚧️ The opaque path prefixes of one taxonomy and repository: declared exclusions plus git submodules, NFC.
+-pub fn opaque_prefixes(root: &Path, taxonomy: &Taxonomy) -> Vec<String> { taxonomy.opaque_paths.iter().cloned().chain(git_submodule_paths(root)).map(|prefix| nfc(&prefix)).collect() }
++/// 🏗️ The root directory holding sealed build units: ignored by Git, a copy of sources that must never own a scope.
++const BUILD_UNIT_STORE: &str = "units";
++
++/// 🚧️ The opaque path prefixes of one taxonomy and repository: declared exclusions, git submodules and the sealed build-unit store, NFC.
++pub fn opaque_prefixes(root: &Path, taxonomy: &Taxonomy) -> Vec<String> { taxonomy.opaque_paths.iter().cloned().chain(git_submodule_paths(root)).chain([BUILD_UNIT_STORE.to_owned()]).map(|prefix| nfc(&prefix)).collect() }
+ 
+ struct Walker<'a, 'c, 'l> {
+     context: &'a Context<'c>,
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🟦️.ts	2026-12-22 09:16:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🟦️.ts	2026-12-22 09:16:40
+@@ -287,15 +287,18 @@
+   return paths;
+ }
+ 
++/** 🏗️ The root directory holding sealed build units: ignored by Git, a copy of sources that must never own a scope. */
++const BUILD_UNIT_STORE = "units";
++
+ /**
+  * 🌲️ The ONE walk of the repository tree for schema work: the catalog generator and every law that compares the tree with the catalog read this walk, so their file sets cannot disagree.
+  *
+- * Dot directories, discovery skip directories, symbolic links, declared git submodules and the taxonomy's opaque path exclusions are never entered; `under` narrows the walk to one subtree.
++ * Dot directories, discovery skip directories, symbolic links, declared git submodules, the sealed build-unit store and the taxonomy's opaque path exclusions are never entered; `under` narrows the walk to one subtree.
+  */
+ export function walkSchemaTree(repoRoot: string, taxonomy: SchemaWalkTaxonomy, under = ""): SchemaWalkResult {
+   const directories: string[] = [];
+   const files: string[] = [];
+-  const opaque = [...Object.values(taxonomy.pathExclusions).map((exclusion) => exclusion.path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "")), ...gitSubmodulePaths(repoRoot)].map((prefix) => prefix.normalize("NFC"));
++  const opaque = [...Object.values(taxonomy.pathExclusions).map((exclusion) => exclusion.path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "")), ...gitSubmodulePaths(repoRoot), BUILD_UNIT_STORE].map((prefix) => prefix.normalize("NFC"));
+   const visit = (relDir: string): void => {
+     let entries: import("node:fs").Dirent<string>[];
+     try {
+@@ -321,7 +324,7 @@
+ 
+ /** 🛑️ Inspects the original taxonomy walk with explicit unavailable evidence, progress and cancellation. */
+ export async function inventorySchemaValidationReads(repoRoot: string, taxonomy: Taxonomy = loadCatalogTaxonomy(), observer: SchemaReadObserver = {}): Promise<SchemaValidationReadIndex> {
+-  const root = resolve(repoRoot), files: string[] = [], unavailablePaths: string[] = [], opaque = [...Object.values(taxonomy.pathExclusions).map(exclusion => exclusion.path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "")), ...gitSubmodulePaths(root)].map(prefix => prefix.normalize("NFC"));
++  const root = resolve(repoRoot), files: string[] = [], unavailablePaths: string[] = [], opaque = [...Object.values(taxonomy.pathExclusions).map(exclusion => exclusion.path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "")), ...gitSubmodulePaths(root), BUILD_UNIT_STORE].map(prefix => prefix.normalize("NFC"));
+   let completed = 0;
+   observer.onProgress?.({ phase: "walk", completed, total: null, path: null });
+   const visit = async (directory: string): Promise<void> => {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts	2026-12-22 09:16:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts	2026-12-22 09:16:40
+@@ -57,6 +57,7 @@
+   put(root, `${MODULES}/🧩️alpha/🧪️tests/🧫️fixtures/specimen/🧬️schema/🔣️.json`, { $schema: DIALECT, $id: `${ID_BASE}alpha/specimen.json`, type: "object" });
+   put(root, `${MODULES}/🧩️alpha/node_modules/pkg/🧬️schema/🔣️.json`, { $schema: DIALECT, type: "object" });
+   put(root, `${MODULES}/🧩️alpha/.state/🧬️schema/🔣️.json`, { $schema: DIALECT, type: "object" });
++  put(root, `units/sealed/0/${MODULES}/🧩️alpha/🧬️schema/🔣️.json`, { $schema: DIALECT, $id: `${ID_BASE}alpha/schema.json`, type: "object" });
+   clearSchemaContractCache();
+   return root;
+ }
+@@ -83,7 +84,7 @@
+   const root = definitionTree();
+   const walked = [...walkSchemaTree(root, loadCatalogTaxonomy()).files].sort();
+   expect(schemaTreeFiles(root)).toEqual(walked);
+-  expect(walked.some((path) => path.includes("node_modules") || path.includes("/.state/"))).toBe(false);
++  expect(walked.some((path) => path.includes("node_modules") || path.includes("/.state/") || path.startsWith("units/"))).toBe(false);
+   expect(schemaTreeFiles(root, `${MODULES}/🧩️alpha`)).toEqual(walked.filter((path) => path.startsWith(`${MODULES}/🧩️alpha/`)));
+ });
+ 

@@ -1,0 +1,36 @@
+{
+  "description": "🧭️ This model's own comparison values. DIN V 18599 sets no limit for any of them: a check shows value and comparison as information, never as a verdict, and offers no remedy. The cases are derived by hand.",
+  "lightingPowerWM2": {
+    "WFH": 10,
+    "Office": 12,
+    "School": 15
+  },
+  "heatingSystemEfficiency": 0.85,
+  "coolingToHeatingRatio": 0.5,
+  "hotWater": {
+    "storageOfUseful": 0.25,
+    "distributionOfUseful": 0.2,
+    "storageFloorKwhA": 50,
+    "distributionFloorKwhA": 30
+  },
+  "cases": [
+    {
+      "name": "lighting four times the comparison value",
+      "check": "din18599.4.lighting-power.",
+      "computed": 40,
+      "comparison": 10
+    },
+    {
+      "name": "boiler of 0.4 with lossless distribution",
+      "check": "din18599.5.heating-efficiency",
+      "computed": 0.4,
+      "comparison": 0.85
+    },
+    {
+      "name": "140 m² dwelling: 140 · (16.5 - 7) = 1330 kWh useful, 1200 kWh losses",
+      "check": "din18599.8.dhw",
+      "computedKwh": 2530,
+      "comparisonKwh": 1928.5
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📋️inventory/🔣️.json
+@@ -2,7 +2,7 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "title": "Physical source snapshot enumeration",
+   "definitions": {
+-    "Protocol": {"const":{"argument":"--inventory-source-snapshot-v2","environment":"SEMIO_TOOL_SOURCE_SNAPSHOT","ready":"source-snapshot-inventory-v3","deltaArgument":"--inventory-source-delta-v2","deltaReady":"source-snapshot-delta-v3","maximumRequestBytes":1048576,"maximumRecordBytes":262144,"maximumRows":2000000,"maximumStreamBytes":268435456,"maximumMilliseconds":120000,"maximumWorkers":4}},
++    "Protocol": {"const":{"argument":"--inventory-source-snapshot-v2","environment":"SEMIO_TOOL_SOURCE_SNAPSHOT","ready":"source-snapshot-inventory-v3","deltaArgument":"--inventory-source-delta-v2","deltaReady":"source-snapshot-delta-v3","maximumRequestBytes":1048576,"maximumRecordBytes":262144,"maximumRows":2000000,"maximumStreamBytes":268435456,"maximumMilliseconds":120000,"maximumWorkers":16}},
+     "Relative": {"type":"string","minLength":1,"maxLength":32767,"pattern":"^[^\\\\:\\u0000]+$"},
+     "Paths": {"type":"array","maxItems":65536,"items":{"$ref":"#/definitions/Relative"}},
+     "Request": {

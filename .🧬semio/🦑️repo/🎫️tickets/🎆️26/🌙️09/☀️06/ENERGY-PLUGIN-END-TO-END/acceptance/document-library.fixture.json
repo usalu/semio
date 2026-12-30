@@ -1,0 +1,8 @@
+{
+  "markup": "<section data-semio-document-library><button data-semio-focus=close>Close</button><ul><li data-semio-document-id=alpha><button data-semio-action=open>Open A</button></li><li data-semio-document-id=beta><button data-semio-action=open aria-current=true>Open B</button></li></ul></section><li data-semio-document-id=outside><button data-semio-action=open aria-current=true>Outside</button></li>",
+  "ids": [
+    "alpha",
+    "beta"
+  ],
+  "current": "beta"
+}

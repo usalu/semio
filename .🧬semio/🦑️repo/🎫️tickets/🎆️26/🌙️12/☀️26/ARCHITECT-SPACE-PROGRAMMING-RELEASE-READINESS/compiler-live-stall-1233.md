@@ -1,0 +1,5 @@
+# Live compiler pause at 692 units
+
+Run 20261229T120054309Z-69032-zhe1qh paused at 692 units from 25.5 to 29.5 minutes with zero rustc running and zero admission waiters. The reported wrapper PIDs 36770 and 36816 had exited before a stack could be sampled; their exact wait remains unknown. The same Cargo process resumed to 696 at 30 minutes and 704 at 30.5 minutes. No cancellation or replacement was performed.
+
+At 12:33 UTC repo capacity status reported 3872 MB available, 2457 MB floor and -1402 MB admitted headroom, with disk hard at 14628265984 free bytes; leases status reported no deadlock cycles. Fleet hosts showed store available at that sample, 55 queued and one running, many workers refusing headroom; these facts do not establish that the wrappers were waiting for fleet transport. The log shows a 512 MB growth request refused for semio_plugin_decl_emission after one minute; the build continued to 704 units. Continue observing the live run; do not infer a transport fix from this evidence.

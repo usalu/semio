@@ -1,0 +1,35 @@
+# Firefox preview proof attempt
+
+The staged candidate manifest is exactly 02c9b0dd3c8c8949, preview-only with both editors unavailable. The ticket harness now accepts --firefox, uses a 390/320 px desktop-emulated viewport and keyboard orbit, keeps the Chromium mobile/CDP touch path unchanged, refuses Firefox plus --touch-orbit, and writes Firefox-specific screenshots/metrics. It requests the same geometry, localization, reset, offline-after-load and foreground checks as the Chromium stage; it is not a Firefox mobile/touch claim.
+
+The registered Playwright CLI and the harness @playwright/test both identify 1.64.1. The registered managed install firefox command returned 0 but left no firefox-1555 executable; its reason was not established. The exact test package CLI was then run through managed Bun and successfully installed Firefox 157.0 revision 1555 in the default Playwright browser cache (20261228T120734927Z-316-ahfa7n). No executable was copied or relabelled.
+
+The first managed proof was admitted but failed before launch because that revision was absent. After installation, the single managed retry was admitted with the 1024 MB root browser reservation, launched the exact Firefox binary, and Firefox exited 1 before page load with “Could not find profile folder.” No browser assertions, screenshots, or metrics completed. This is a genuine launch failure; the specific cause is not established, and no Firefox compatibility verdict is claimed. No Pages installation or build was changed.
+
+## Profile path diagnosis
+
+The actual failed Firefox argv used -profile /var/folders/1s/pfk8j2p90t94v1nx_gf8zq3w0000gn/T/playwright_firefoxdev_profile-IVzpSh, a plain ASCII path without ticket-root emoji. A managed Bun environment read reports TMPDIR=/var/folders/1s/pfk8j2p90t94v1nx_gf8zq3w0000gn/T/, TMP and TEMP unset, and Node/Bun os.tmpdir resolving to the same directory without the trailing slash (20261228T120910951Z-5300-3zs0bi). The error reports a missing profile folder after Firefox starts, but the log does not establish whether the folder existed at spawn, its actual permissions or why Firefox could not find it; Playwright removed its temporary directories during failure cleanup. An emoji-profile pathname is disproved for this run, and no supported pathname/profile construction defect was proved. No launch mode, profile path, security or system setting was changed; no retry was launched.
+
+A single independent comparison created its explicit Firefox profile directory before launching a managed persistent context. Firefox still exited 1 before page load with the identical profile-folder message. Receipt `20261228T121215123Z-13373-lt6khg`, raw log `🗑️generated/preview-firefox-explicit-profile-1210.log`. The temporary persistent launcher was reverted to the simpler opt-in Firefox mode. The verified Pages package and Chromium result are unchanged. No Firefox compatibility result has been produced.
+
+## 18:13 UTC isolated Firefox app data
+
+This host reports Darwin 27.3.0 on arm64. The installed Playwright Firefox 157 binary is revision 1555. The earlier failed explicit profile test is consistent with the independently reported startup failure. The bundled application also tries to read its normal macOS application-data directory before it uses the requested Playwright profile. Mozilla fixed this for Firefox 158, and Playwright's corresponding Firefox roll is recorded for its v1.65 line. [Mozilla diagnosis](https://bugzilla.mozilla.org/show_bug.cgi?id=2060476), [Mozilla fix](https://bugzilla.mozilla.org/show_bug.cgi?id=2069536), [Playwright issue](https://github.com/microsoft/playwright/issues/42768), [Playwright Firefox roll](https://github.com/microsoft/playwright/pull/43494).
+
+The current proof isolates both Firefox application-data paths to a fresh ticket scratch directory, using the documented child-process environment and installed browser. It requests the exact installed 13cbe7be4935e90e /poc/ build with 390 px keyboard editing, both geometry descriptions and labels, tilt, contrast, scale, reset, announcements and independent response evidence. No shared tool version, Firefox profile or system settings were edited. Managed session 69574 is pending normal host capacity. [Run log](🗑️generated/preview-pages-firefox-isolated-1813.log).
+
+### Installed Firefox preview passed
+
+Managed session 69574 exited 0 after its 331-second admission wait. The exact installed preview at `/poc/` reached its preview controls in 360 ms and completed a 642 ms loopback interaction run. It requested six resources totaling 1,246,733 declared bytes, with no Wasm. Firefox rendered at 390 px, supported the German keyboard interactions, verified descriptions, scale, tilt, contrast and reset, and continued to accept interaction after disconnect. [Metrics](🗑️generated/proof-13cbe7be4935e90e-pages/preview-firefox-landing-metrics.json), [2D](🗑️generated/proof-13cbe7be4935e90e-pages/preview-2d-firefox-narrow.png), [3D](🗑️generated/proof-13cbe7be4935e90e-pages/preview-3d-firefox-narrow.png).
+
+The ticket launchers now create and clean per-run Firefox app data when the host is macOS. Interactive and scoped-worker harness syntax checks passed `20261228T182129713Z-31408-jbijoj`, `20261228T182129713Z-31409-e7rkl3` and `20261228T182129758Z-31407-5ql6vu`. The separate Firefox scoped-worker reload test is queued in session 68706. This interactive result measures narrow desktop keyboard behavior.
+
+### Scoped worker Firefox attempt
+
+Managed session 68706 started after its 718-second queue wait and reached the exact `13cbe7be4935e90e` ready marker. Both registered workers were active and the expected scoped cache existed. Before offline reload, the test stopped because it expected the old `/sw.js` to control the preview page. Firefox reported no controller and no runtime or network errors at that point. [First scoped worker run](🗑️generated/preview-pages-firefox-offline-reload-1821.log).
+
+The corrected harness captures the actual entry controller before page scripts, allows either the pre-existing root controller or an uncontrolled Firefox page, and rejects any online controller change. It still requires a successful offline navigation from the exact scoped worker, exact artifact bytes for document and assets, and working controls. Managed retry session 63787. [Retry log](🗑️generated/preview-pages-firefox-offline-reload-1834.log).
+
+### Scoped worker Firefox proof passed
+
+Managed retry session 63787 exited 0 after a 258-second admission wait. Firefox recorded a null entry controller and kept that state while edits and cache warm-up completed. With the browser context offline, same-tab reload switched to `/poc/sw.js`. Actual network response bodies matched the installed 2,962-byte document, 764,665-byte script and 450,843-byte stylesheet. Both controls were interactive after reload. The isolated loopback run reported 151 ms to ready controls and 284 ms to a ready cache. [Exact Firefox worker proof](🗑️generated/proof-13cbe7be4935e90e-pages/preview-offline-reload-firefox.json), [screenshot](🗑️generated/proof-13cbe7be4935e90e-pages/preview-offline-reload-firefox.png).

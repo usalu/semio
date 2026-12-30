@@ -1,0 +1,27 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/lane-live.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/lane-live.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/lane-live.json
+@@ -0,0 +1,7 @@
++[
++ {"live": true, "base": true, "invocation": true, "control": true, "accepted": true},
++ {"live": true, "base": false, "invocation": true, "control": true, "accepted": false},
++ {"live": true, "base": true, "invocation": false, "control": true, "accepted": false},
++ {"live": true, "base": true, "invocation": true, "control": false, "accepted": false},
++ {"live": false, "base": true, "invocation": true, "control": true, "accepted": false}
++]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/lane-live.schema.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/lane-live.schema.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🧪️tests/🕸️units/lane-live.schema.json
+@@ -0,0 +1,10 @@
++{
++ "type": "array",
++ "minItems": 2,
++ "items": {
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["live", "base", "invocation", "control", "accepted"],
++  "properties": {"live": {"type": "boolean"}, "base": {"type": "boolean"}, "invocation": {"type": "boolean"}, "control": {"type": "boolean"}, "accepted": {"type": "boolean"}}
++ }
++}

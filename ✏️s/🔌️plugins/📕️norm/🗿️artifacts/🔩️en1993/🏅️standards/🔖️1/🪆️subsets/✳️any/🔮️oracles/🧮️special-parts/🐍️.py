@@ -3,6 +3,7 @@ import importlib.util
 import json
 import math
 import pathlib
+import sys
 
 import numpy as np
 from scipy import integrate, optimize
@@ -74,7 +75,7 @@ def stainless():
         "st_rho_out_weld": rho(1.0, 0.242, lam),
         "st_es": sigma / eps,
         "st_ro_strain": eps,
-        "st_ro_tangent": 1.0 / float(np.gradient(np.array([ (x / e + 0.002 * (x / fy) ** n) for x in (sigma - 0.5, sigma, sigma + 0.5)]), 0.5)[1]),
+        "st_ro_tangent": 1.0 / float(np.polynomial.Polynomial([0.0, 1.0 / e] + [0.0] * (int(n) - 2) + [0.002 / fy**n]).deriv()(sigma)),
         "st_k02_650": float(np.interp(650, theta, k02)),
         "st_ke_650": float(np.interp(650, theta, ke)),
         "st_chi_flex": chi_ap(1.0, 0.49, 0.4),
@@ -138,7 +139,7 @@ def shells():
     lam = math.sqrt(fy / scr)
     q = 25.0
     dw = math.sqrt(r / t) * t / q
-    alpha = 0.62 / (1 + 1.91 * (dw / t) ** 1.44) ** 0.6
+    alpha = 0.62 / (1 + 1.91 * (dw / t) ** 1.44)
     lp = math.sqrt(alpha / 0.4)
     chi = 1.0 if lam <= 0.2 else (1 - 0.6 * (lam - 0.2) / (lp - 0.2) if lam < lp else alpha / lam ** 2)
     ans = {"sh_omega": om, "sh_sigma_cr": scr, "sh_lambda": lam, "sh_alpha": alpha, "sh_chi": chi, "sh_sigma_rd": chi * fy / 1.1}
@@ -277,6 +278,7 @@ def containment():
     ph = lambda x: gamma * k * z0 * (1 - math.exp(-x / z0))
     nx, _ = integrate.quad(lambda x: mu * ph(x), 0, z)
     return {
+        "sh_thin_ratio": 8.0 / 3000.0,
         "ct_ph": ph(z),
         "ct_nx": nx,
         "ct_pv": gamma * z0 * (1 - math.exp(-z / z0)),
@@ -362,7 +364,7 @@ def wired():
     z0 = 28.3 / (0.4 * 0.5 * 18.8)
     ph = integrate.quad(lambda z: 9000.0 * 0.5 * math.exp(-z / z0), 0.0, 6.0)[0]
     fz = 1.35 * 1.25 * 150000.0
-    irf = 1.0e7 + 200.0 * 20.0 ** 3 / 12.0
+    irf = 1.0e7 + 200.0 * 17.0 ** 3 / 12.0
     leff = 3.25 * (irf / 10.0) ** (1 / 3)
     soz = fz / (leff * 10.0)
     tau = 0.2 * soz + (fz * 25.0) * 10.0 / 2.0e6
@@ -371,7 +373,6 @@ def wired():
         "w_brittle": 17.0 / t_max,
         "w_pile_il": 400.0 / (0.8 * 355.0 * t_net / math.sqrt(3.0)),
         "w_cf_shear": 6000.0 / (150.0 * 3.0 * 0.58 * 350.0),
-        "w_thin_shell": (8.0 / 3000.0) * 20.0,
         "w_silo_ph": (ph * 3.0 / 0.008 / 1e6) / 235.0,
         "w_crane_vm": math.sqrt(60.0 ** 2 + soz ** 2 - 60.0 * soz + 3.0 * tau ** 2) / 355.0,
     }
@@ -379,6 +380,7 @@ def wired():
 
 def spec_rows():
     """🧭 The spec-row cross-checks of the sibling folder, loaded by path (the isolated interpreter has no script directory on its path)."""
+    sys.dont_write_bytecode = True
     path = pathlib.Path(__file__).resolve().parent / "🧭️spec-rows" / "🐍️.py"
     spec = importlib.util.spec_from_file_location("en1993_spec_rows", path)
     module = importlib.util.module_from_spec(spec)

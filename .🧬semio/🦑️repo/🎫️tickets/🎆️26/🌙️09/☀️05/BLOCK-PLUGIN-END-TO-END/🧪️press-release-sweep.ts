@@ -14,7 +14,7 @@
  * steps that build on each other (rename, undo, redo; add, select, delete) in the same run.
  */
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -153,9 +153,11 @@ async function target(page: Page, route: string, world: boolean, row: string): P
 
 const out = process.argv[3]!;
 const cases = process.argv[4]!.split(";");
+const failures: string[] = [];
+await mkdir(out, { recursive: true });
 const groups = { block2d: "Handles", block3d: "Vortices", block5d: "Grips" } as const;
 type Route = keyof typeof groups;
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({ channel: process.env.SEMIO_BROWSER_CHANNEL || "chrome" });
 try {
   for (const name of cases) {
     const [kind, route, where] = name.split(":") as [string, Route, string];
@@ -163,7 +165,9 @@ try {
     try {
       const page = await context.newPage();
       const faults: string[] = [];
-      page.on("console", message => { if (message.type() === "error") faults.push(message.text().slice(0, 120)); });
+      page.on("console", message => {
+        if (message.type() === "error" || /openVortexSuggestions|undeclared-action/u.test(message.text())) faults.push(message.text().slice(0, 240));
+      });
       await page.goto(new URL(`/${route}/`, base).href);
       await ready(page);
       const counts = async () => {
@@ -175,12 +179,12 @@ try {
       };
       const before = await counts();
       const world = page.locator(`[data-surface-id="window:${route}-world"]`).first();
-      const at = async (): Promise<{ x: number; y: number }> => {
-        if (where === "marker") {
+      const at = async (): Promise<{ x: number; y: number; markerId?: string }> => {
+        if (where === "marker" || where === "selected-marker") {
           if (route === "block2d") return { x: 720, y: 147 };
           const box = (await world.boundingBox())!;
-          const hit = (JSON.parse((await world.getAttribute("data-vortex-hits")) ?? "[]") as { sx: number; sy: number }[]).at(-1)!;
-          return { x: box.x + hit.sx, y: box.y + hit.sy };
+          const hit = (JSON.parse((await world.getAttribute("data-vortex-hits")) ?? "[]") as { fullId: string; sx: number; sy: number }[]).at(-1)!;
+          return { x: box.x + hit.sx, y: box.y + hit.sy, markerId: hit.fullId };
         }
         if (where === "empty") return route === "block2d" ? { x: 1300, y: 780 } : { x: route === "block5d" ? 1380 : 1300, y: 200 };
         if (where === "plan") return { x: 90, y: 780 };
@@ -194,12 +198,16 @@ try {
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       };
       const spot = await at();
+      if (route !== "block2d" && spot.markerId !== undefined) {
+        const surface = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-surface-id]")?.getAttribute("data-surface-id"), spot);
+        assert.equal(surface, `window:${route}-world`, "The marker must be on the World input surface");
+      }
       const items = async (): Promise<string[]> => (await page.getByRole("menuitem").allTextContents()).filter(item => !/^(File|Edit|View|Actions|Window|Help)$/u.test(item));
       let held: string[] = [];
       let ran = "";
       if (kind === "long") {
         const session = await context.newCDPSession(page);
-        await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [spot] });
+        await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: spot.x, y: spot.y }] });
         await page.waitForTimeout(1200);
         held = await items();
         await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -217,6 +225,35 @@ try {
           await page.waitForTimeout(300);
         }
         await page.mouse.up({ button: "right" });
+      } else if (kind === "keyboard") {
+        const surface = `[data-surface-id="window:${route}-world"]`;
+        const keyTarget = '[aria-keyshortcuts*="Shift+F10"]';
+        const viewport = page.locator(`${surface}${keyTarget}, ${surface} ${keyTarget}`);
+        assert.equal(await viewport.count(), 1, "The World must expose one keyboard context-menu target");
+        if (where === "selected-marker") {
+          const markers = JSON.parse((await world.getAttribute("data-vortices-json")) ?? "[]") as { fullId: string; interactionId?: string }[];
+          assert.ok(markers.find(marker => marker.fullId === spot.markerId)?.interactionId, "The World marker must publish its selection binding");
+          await page.mouse.click(spot.x, spot.y);
+          await page.waitForFunction(({ surface, markerId }) => {
+            const json = document.querySelector(surface)?.getAttribute("data-vortices-json");
+            return (JSON.parse(json ?? "[]") as { fullId: string; selected?: boolean }[])
+              .some(marker => marker.fullId === markerId && marker.selected === true);
+          }, { surface, markerId: spot.markerId }, { timeout: 8000 });
+        } else {
+          await page.mouse.move(spot.x, spot.y, { steps: 4 });
+        }
+        await viewport.focus();
+        assert.equal(await viewport.evaluate(node => node.ownerDocument.activeElement === node), true, "The World keyboard target must have focus");
+        await page.keyboard.press("Shift+F10");
+        const shown = await page.waitForFunction(() => Array.from(document.querySelectorAll('[role="menuitem"]')).some(node =>
+          (node.textContent?.trim().length ?? 0) > 0 && !/^(File|Edit|View|Actions|Window|Help)$/u.test(node.textContent?.trim() ?? "")), undefined, { timeout: 5000 }).then(() => true, () => false);
+        assert.ok(shown, `Keyboard context menu was absent. ${faults.join(" | ")}`);
+        if (where === "selected-marker") {
+          const selectedAction = route === "block3d" ? "Delete vortex" : "Delete grip";
+          await page.getByRole("menuitem", { name: new RegExp(selectedAction, "u") }).waitFor({ timeout: 5000 });
+        }
+        held = await items();
+        await page.keyboard.press("Escape");
       } else {
         await panel(page, "Artifact", true);
         const leaves = page.locator('[role="treeitem"][aria-level="2"]').filter({ hasText: route === "block3d" ? /· v\d+$/u : /g\d+.*°$/u });
@@ -241,8 +278,10 @@ try {
       for (let press = 0; press < 2; press++) await page.keyboard.press("Escape");
       const after = await counts();
       const changed = before.points !== after.points || before.parts !== after.parts;
+      if (changed || held.length === 0 || faults.length > 0) failures.push(name);
       console.log(`${changed ? "CHANGED" : "same   "} ${name} ${JSON.stringify(before)} -> ${JSON.stringify(after)} held=${JSON.stringify(held.slice(0, 3))} open-after=${left.length}${ran ? ` released-on=${ran}` : ""}${faults.length ? ` errors=${faults.length}: ${faults[0]}` : ""}`);
     } catch (error) {
+      failures.push(name);
       console.log(`ERROR   ${name} ${(error as Error).message.split("\n")[0]!.slice(0, 200)}`);
     } finally {
       await context.close();
@@ -251,3 +290,5 @@ try {
 } finally {
   await browser.close();
 }
+
+if (process.env.SEMIO_ENFORCE_WORLD_MENUS === "1") assert.deepEqual(failures, [], "World context menu scenarios");

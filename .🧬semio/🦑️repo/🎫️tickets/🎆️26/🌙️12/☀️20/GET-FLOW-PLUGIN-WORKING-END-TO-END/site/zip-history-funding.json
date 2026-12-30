@@ -1,0 +1,42 @@
+[
+  {
+    "capacity": 32767,
+    "work": 1,
+    "depth": 1,
+    "items": 1,
+    "need": 32768,
+    "expected": false
+  },
+  {
+    "capacity": 32768,
+    "work": 0,
+    "depth": 1,
+    "items": 1,
+    "need": 32768,
+    "expected": false
+  },
+  {
+    "capacity": 32768,
+    "work": 1,
+    "depth": 0,
+    "items": 1,
+    "need": 32768,
+    "expected": false
+  },
+  {
+    "capacity": 32768,
+    "work": 1,
+    "depth": 1,
+    "items": 0,
+    "need": 32768,
+    "expected": false
+  },
+  {
+    "capacity": 32768,
+    "work": 1,
+    "depth": 1,
+    "items": 1,
+    "need": 32768,
+    "expected": true
+  }
+]

@@ -747,6 +747,24 @@ fn facet_request(drawing: serde_json::Value) -> serde_json::Value {
 }
 
 #[test]
+fn layer_opacity_multiplies_material_alpha_and_validates_the_domain() {
+    let _store = mesh_store();
+    let mut mesh = facet(serde_json::json!([[-30, -20, 0], [30, -20, 0], [0, 20, 0]]), None);
+    mesh["primitives"][0]["layer"] = serde_json::json!("Walls");
+    mesh["primitives"][0]["opacity"] = serde_json::json!(0.5);
+    let request = facet_request(serde_json::json!({"layerMappings": [{"source": "Walls", "opacity": 0.5}]}));
+    let markup = render(&request.to_string(), mesh_asset(0x434c_4705, &mesh, 0));
+    assert!(markup.contains("fill-opacity:0.25"), "{markup}");
+    let zero = facet_request(serde_json::json!({"layerMappings": [{"source": "Walls", "opacity": 0}]}));
+    let zero = parse(&render(&zero.to_string(), mesh_asset(0x434c_4706, &mesh, 0)));
+    assert!(zero.paths.iter().any(|path| path.group == "visible-lines"));
+    for value in [-0.001, 1.001] {
+        let invalid = facet_request(serde_json::json!({"layerMappings": [{"source": "Walls", "opacity": value}]}));
+        assert!(super::validation::validate_request(&invalid.to_string()).is_err());
+    }
+}
+
+#[test]
 fn a_facet_takes_the_mean_of_its_vertex_colours() {
     let _store = mesh_store();
     let colors = serde_json::json!([[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1]]);
@@ -881,5 +899,605 @@ fn frame_a_rotated_model_by_its_exact_vertex_bounds() {
             assert!((pose.zoom - expected["zoom"].as_f64().expect("zoom")).abs() < 1e-5, "{} zoom {}", case["id"], pose.zoom);
         }
         retire(&mut export);
+    }
+}
+
+#[test]
+fn icon_assembly_contract_is_admitted_but_not_silently_rendered_as_one_asset() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚚️request/🔣️.json")).unwrap();
+    for (index, case) in fixture["assemblyCases"].as_array().unwrap().iter().enumerate() {
+        let mut request = serde_json::json!({"format":"svg", "width":256, "height":256, "camera":{"position":[0,-10,0], "target":[0,0,0]}});
+        request.as_object_mut().unwrap().extend(case["input"].as_object().unwrap().clone());
+        let text = request.to_string();
+        let admission = super::validation::validate_request(&text);
+        assert_eq!(admission.is_ok(), case["accept"].as_bool().unwrap(), "assembly case {index}");
+        if admission.is_ok() {
+            assert_eq!(super::parse_request(&text).err().as_deref(), Some("native icon assemblies are not yet supported"));
+        }
+    }
+}
+
+#[test]
+fn assembly_bake_keeps_order_identity_and_owned_geometry() {
+    let _store = mesh_store();
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚚️request/🔣️.json")).unwrap();
+    let cases = vectors["assemblyCases"].as_array().unwrap();
+    let source = |id| cases.iter().flat_map(|case| case["input"]["sources"].as_array().into_iter().flatten()).find(|source| source["id"] == id).unwrap().clone();
+    let one: super::request::IconRenderSourceFields = serde_json::from_value(source("one")).unwrap();
+    let placed: super::request::IconRenderSourceFields = serde_json::from_value(source("placed")).unwrap();
+    let fixture = fixture();
+    let curve = serde_json::json!({"version":1,"edges":[{"id":"shared-edge","layer":"Trim","curve":{"kind":"line","origin":[0,0,0],"direction":[1,0,0],"range":[0,1]}}]});
+    let input = |source, generation| {
+        let mut asset = asset(generation, &fixture);
+        asset.appearance.retain_projected_curve_source(serde_json::to_vec(&curve).unwrap());
+        super::IconSvgAssemblyInput { source, asset }
+    };
+    let mut bake = match super::IconSvgAssemblyBake::new(vec![input(one, 0x5341_0001), input(placed, 0x5341_0002)]) { Ok(bake) => bake, Err(_) => panic!("assembly refused") };
+    let mut previous = 0;
+    for _ in 0..1_000_000 {
+        let done = bake.step().expect("bounded extraction");
+        let (completed, total) = bake.progress();
+        assert_eq!(total, 2);
+        assert!(completed >= previous && completed <= total);
+        previous = completed;
+        if done { break }
+    }
+    assert_eq!(bake.progress(), (2, 2));
+    let mut assembly = match bake.finish() { Ok(assembly) => assembly, Err(_) => panic!("assembly unfinished") };
+    assert_eq!(assembly.sources.iter().map(|part| part.source.id.as_str()).collect::<Vec<_>>(), ["one", "placed"]);
+    assert_eq!(assembly.sources[0].source.opacity, Some(0.25));
+    assert_eq!(assembly.sources[1].source.opacity, Some(0.5));
+    assert_eq!(assembly.sources[1].source.transform.unwrap().position, [10.0, 0.0, 0.0]);
+    let bounds = super::request::icon_render_assembly_bounds(assembly.sources.iter().map(|part| (part.source.transform, part.model.bounds))).unwrap();
+    assert_eq!(assembly.bounds, bounds);
+    for part in &assembly.sources { assert_eq!(part.world_bounds, super::request::icon_render_transform_bounds(part.source.transform, part.model.bounds)); }
+    assert!(assembly.sources.iter().all(|part| part.model.triangle_count() > 0 && part.model.curves.len() == 1 && part.model.curves[0].0.id == "shared-edge" && part.model.layers[part.model.curves[0].1 as usize] == "Trim"));
+    while !assembly.close_step() {}
+    assert!(assembly.sources.is_empty());
+}
+
+#[test]
+fn assembly_bake_rejects_duplicate_ids_and_retires_cancelled_inputs() {
+    let _store = mesh_store();
+    let fixture = fixture();
+    let source = || serde_json::from_value::<super::request::IconRenderSourceFields>(serde_json::json!({"id":"same", "assetUrl":"/same.glb"})).unwrap();
+    let inputs = vec![super::IconSvgAssemblyInput { source: source(), asset: asset(0x5341_0010, &fixture) }, super::IconSvgAssemblyInput { source: source(), asset: asset(0x5341_0011, &fixture) }];
+    let mut rejected = match super::IconSvgAssemblyBake::new(inputs) { Ok(_) => panic!("duplicate source admitted"), Err(rejected) => rejected };
+    assert_eq!(rejected.fault, "icon source IDs must be unique");
+    while !rejected.close_step() {}
+    assert!(rejected.sources.is_empty());
+    let source = |id| serde_json::from_value::<super::request::IconRenderSourceFields>(serde_json::json!({"id":id, "assetUrl":"/one.glb"})).unwrap();
+    let inputs = vec![super::IconSvgAssemblyInput { source: source("one"), asset: asset(0x5341_0012, &fixture) }, super::IconSvgAssemblyInput { source: source("two"), asset: asset(0x5341_0013, &fixture) }];
+    let mut bake = match super::IconSvgAssemblyBake::new(inputs) { Ok(bake) => bake, Err(_) => panic!("source refused") };
+    assert!(!bake.step().unwrap());
+    let mut bake = match bake.finish() { Ok(_) => panic!("unfinished work taken"), Err(bake) => bake };
+    while !bake.close_step() {}
+    assert!(bake.terminal_is_empty());
+    assert!(bake.step().is_err());
+    let empty = match super::IconSvgAssemblyBake::new(Vec::new()) { Ok(bake) => bake, Err(_) => panic!("empty assembly refused") };
+    assert!(match empty.finish() { Ok(assembly) => assembly.sources.is_empty(), Err(_) => false });
+}
+
+#[test]
+fn assembly_sources_share_one_svg_projection_and_keep_opacity() {
+    let _store = mesh_store();
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚚️request/🔣️.json")).unwrap();
+    let cases = vectors["assemblyCases"].as_array().unwrap();
+    let source = |id| cases.iter().flat_map(|case| case["input"]["sources"].as_array().into_iter().flatten()).find(|source| source["id"] == id).unwrap().clone();
+    let sources = vec![source("one"), source("placed")];
+    let mut geometry = fixture();
+    geometry["geometry"] = serde_json::json!({"positions":[[-1,0,-1],[1,0,-1],[0,0,1]],"normals":[[0,-1,0],[0,-1,0],[0,-1,0]],"indices":[0,1,2]});
+    let inputs = sources.iter().enumerate().map(|(index, source)| {
+        let mut asset = asset(0x5341_0100 + index as u64, &geometry);
+        let curve = serde_json::json!({"version":1,"edges":[{"id":"shared-edge","layer":"Trim","curve":{"kind":"line","origin":[0,0,0],"direction":[1,0,0],"range":[0,1]}}]});
+        asset.appearance.retain_projected_curve_source(serde_json::to_vec(&curve).unwrap());
+        super::IconSvgAssemblyInput { source: serde_json::from_value(source.clone()).unwrap(), asset }
+    }).collect();
+    let mut bake = match super::IconSvgAssemblyBake::new(inputs) { Ok(bake) => bake, Err(_) => panic!("assembly refused") };
+    while !bake.step().unwrap() {}
+    let assembly = match bake.finish() { Ok(assembly) => assembly, Err(_) => panic!("assembly unfinished") };
+    let request = serde_json::json!({"sources":sources, "format":"svg", "width":256, "height":256, "fit":{"enabled":true,"padding":1.25}, "camera":{"position":[0,-10,0], "target":[0,0,0], "zoom":1}, "drawing":{"fillStyle":"flat", "visibleLines":false, "intersectionLines":false}});
+    let mut export = super::IconSvgExport::with_assembly(&request.to_string(), assembly).unwrap();
+    let (markup, _) = drive(&mut export);
+    assert!(markup.contains("fill-opacity:0.25"), "{markup}");
+    assert!(markup.contains("fill-opacity:0.5"), "{markup}");
+    let mut model = export.take_model().unwrap();
+    assert_eq!(model.sources.iter().map(|source| source.id.as_str()).collect::<Vec<_>>(), ["one", "placed"]);
+    assert_eq!(model.primitives.iter().map(|primitive| primitive.source).collect::<Vec<_>>(), [Some(0), Some(1)]);
+    assert_ne!(model.primitives[0].node, model.primitives[1].node);
+    assert_eq!(model.curves.len(), 2);
+    assert_ne!(model.curves[0].0.id, model.curves[1].0.id);
+    let origin = model.origin.unwrap();
+    for (index, expected) in [0.0, 10.0].into_iter().enumerate() {
+        let point = model.curves[index].0.curve.evaluate(0.0).unwrap();
+        assert!((point[0] + origin[0] - expected).abs() < 1e-6);
+    }
+    while !model.close_step() {}
+    retire(&mut export);
+}
+
+#[test]
+fn assembly_svg_refuses_mismatched_custody_and_retires_it() {
+    let _store = mesh_store();
+    let fixture = fixture();
+    let source: super::request::IconRenderSourceFields = serde_json::from_value(serde_json::json!({"id":"one", "assetUrl":"/one.glb"})).unwrap();
+    let mut bake = match super::IconSvgAssemblyBake::new(vec![super::IconSvgAssemblyInput { source, asset: asset(0x5341_0110, &fixture) }]) { Ok(bake) => bake, Err(_) => panic!("source refused") };
+    while !bake.step().unwrap() {}
+    let assembly = match bake.finish() { Ok(assembly) => assembly, Err(_) => panic!("assembly unfinished") };
+    let request = serde_json::json!({"sources":[{"id":"other", "assetUrl":"/one.glb"}], "format":"svg", "width":256, "height":256, "camera":{"position":[0,-10,0], "target":[0,0,0]}});
+    let mut rejected = match super::IconSvgExport::with_assembly(&request.to_string(), assembly) { Ok(_) => panic!("mismatched custody accepted"), Err(rejected) => rejected };
+    assert_eq!(rejected.fault(), "icon SVG assembly does not match its request");
+    while !rejected.close_step() {}
+    assert!(rejected.terminal_is_empty());
+}
+
+#[test]
+fn empty_assembly_produces_a_valid_blank_svg() {
+    let bake = match super::IconSvgAssemblyBake::new(Vec::new()) { Ok(bake) => bake, Err(_) => panic!("empty assembly refused") };
+    let assembly = match bake.finish() { Ok(assembly) => assembly, Err(_) => panic!("empty assembly unfinished") };
+    let request = serde_json::json!({"sources":[], "format":"svg", "width":64, "height":64, "camera":{"position":[0,-10,0], "target":[0,0,0]}, "drawing":{"background":false}});
+    let mut export = super::IconSvgExport::with_assembly(&request.to_string(), assembly).unwrap();
+    let (markup, _) = drive(&mut export);
+    assert!(markup.contains("<svg") && !markup.contains("<path"), "{markup}");
+    retire(&mut export);
+}
+
+#[test]
+fn transparent_assembly_source_keeps_visible_linework() {
+    let _store = mesh_store();
+    let mut geometry = fixture();
+    geometry["geometry"] = serde_json::json!({"positions":[[-1,0,-1],[1,0,-1],[0,0,1]],"normals":[[0,-1,0],[0,-1,0],[0,-1,0]],"indices":[0,1,2]});
+    let source = serde_json::json!({"id":"zero", "assetUrl":"/zero.glb", "opacity":0});
+    let input = super::IconSvgAssemblyInput { source: serde_json::from_value(source.clone()).unwrap(), asset: asset(0x5341_0120, &geometry) };
+    let mut bake = match super::IconSvgAssemblyBake::new(vec![input]) { Ok(bake) => bake, Err(_) => panic!("source refused") };
+    while !bake.step().unwrap() {}
+    let assembly = match bake.finish() { Ok(assembly) => assembly, Err(_) => panic!("assembly unfinished") };
+    let request = serde_json::json!({"sources":[source], "format":"svg", "width":128, "height":128, "fit":{"enabled":true}, "camera":{"position":[0,-10,0], "target":[0,0,0]}, "drawing":{"fill":false, "visibleLines":true}});
+    let mut export = super::IconSvgExport::with_assembly(&request.to_string(), assembly).unwrap();
+    let (markup, _) = drive(&mut export);
+    assert!(parse(&markup).groups.contains(&"visible-lines".to_owned()), "{markup}");
+    retire(&mut export);
+}
+
+#[test]
+fn assembly_svg_refuses_cutters_until_boolean_is_connected() {
+    let _store = mesh_store();
+    let fixture = fixture();
+    let source = serde_json::json!({"id":"knife", "assetUrl":"/knife.glb", "role":"cutter"});
+    let input = super::IconSvgAssemblyInput { source: serde_json::from_value(source.clone()).unwrap(), asset: asset(0x5341_0130, &fixture) };
+    let mut bake = match super::IconSvgAssemblyBake::new(vec![input]) { Ok(bake) => bake, Err(_) => panic!("source refused") };
+    while !bake.step().unwrap() {}
+    let assembly = match bake.finish() { Ok(assembly) => assembly, Err(_) => panic!("assembly unfinished") };
+    let request = serde_json::json!({"sources":[source], "format":"svg", "width":64, "height":64, "camera":{"position":[0,-10,0], "target":[0,0,0]}});
+    let mut rejected = match super::IconSvgExport::with_assembly(&request.to_string(), assembly) { Ok(_) => panic!("unapplied cutter accepted"), Err(rejected) => rejected };
+    assert_eq!(rejected.fault(), "native icon cutters are not yet supported");
+    while !rejected.close_step() {}
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn assembly_lane_authority_charges_and_retires_under_a_small_plan() {
+    use semio_framework_value::{AuthoringWallet, RetainedCloneGrant};
+    let _store = mesh_store();
+    let mut geometry = fixture();
+    let mut positions = vec![[0.0f32; 3]; 3_000];
+    positions[0] = [-1.0, 0.0, -1.0];
+    positions[1] = [1.0, 0.0, -1.0];
+    positions[1365] = [0.0, 0.0, 1.0];
+    geometry["geometry"] = serde_json::json!({"positions":positions,"normals":vec![[0.0,-1.0,0.0];3_000],"indices":[0u32,1,1365].repeat(300)});
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚚️request/🔣️.json")).unwrap();
+    let source_value = vectors["assemblyCases"].as_array().unwrap().iter().flat_map(|case| case["input"]["sources"].as_array().into_iter().flatten()).find(|source| source["id"] == "one").unwrap().clone();
+    let source = || serde_json::from_value(source_value.clone()).unwrap();
+    let stock = RetainedCloneGrant { maximum_items: 1_000_000, maximum_copy_bytes: 1<<24, maximum_capacity_bytes: 1<<24, maximum_release_bytes: 1<<24, maximum_depth: 64 };
+    for (run, cancel, late) in [(0u64, false, false), (1, true, false), (2, true, true)] {
+        let input = super::IconSvgAssemblyInput { source: source(), asset: asset(0x5341_1000 + run, &geometry) };
+        let mut bake = match super::IconSvgAssemblyBake::new_with_extraction_authority(vec![input]) { Ok(bake) => bake, Err(_) => panic!("source refused") };
+        let mut wallet = AuthoringWallet::new(stock, 1<<24);
+        let mut allocated = 0;
+        let mut released = 0;
+        let mut denied = false;
+        let mut release_denied = false;
+        let mut triangle_denied = false;
+        let mut closing = false;
+        let mut complete = false;
+        for _ in 0..100_000 {
+            let demand = bake.extraction_demand().unwrap();
+            if !denied && demand.capacity_bytes > 0 {
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                assert!(!wallet.run(grant, 1, |effect| bake.step_with_extraction_authority(effect)).unwrap().unwrap().output.unwrap());
+                assert_eq!(bake.take_extraction_receipt(), Default::default());
+                denied = true;
+            }
+            let triangle_page = 256 * std::mem::size_of::<super::model::Triangle>();
+            if !closing && !triangle_denied && demand.capacity_bytes == triangle_page {
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                assert!(!wallet.run(grant, 1, |effect| bake.step_with_extraction_authority(effect)).unwrap().unwrap().output.unwrap());
+                assert_eq!(bake.take_extraction_receipt(), Default::default());
+                triangle_denied = true;
+            }
+            if closing && !release_denied && demand.release_bytes > 0 {
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                assert!(!wallet.run(grant, 1, |effect| bake.close_step_with_extraction_authority(effect)).unwrap().unwrap().output.unwrap());
+                assert_eq!(bake.take_extraction_receipt(), Default::default());
+                release_denied = true;
+            }
+            assert!(demand.capacity_bytes <= 16_384 && demand.copy_bytes <= 16_384 && demand.release_bytes <= 16_384);
+            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+            let done = if closing {
+                wallet.run(grant, 1, |effect| bake.close_step_with_extraction_authority(effect)).unwrap().unwrap().output.unwrap()
+            } else {
+                wallet.run(grant, 1, |effect| bake.step_with_extraction_authority(effect)).unwrap().unwrap().output.unwrap()
+            };
+            let receipt = bake.take_extraction_receipt();
+            assert!(receipt.fits(grant));
+            allocated += receipt.retained_capacity_bytes;
+            released += receipt.released_bytes;
+            let reserved_triangle_page = demand.capacity_bytes == triangle_page && receipt.retained_capacity_bytes == triangle_page;
+            wallet.post(receipt).unwrap();
+            if cancel && !closing && ((!late && allocated > 0) || (late && reserved_triangle_page)) { bake.begin_extraction_close().unwrap(); closing = true; }
+            if done { complete = true; break }
+        }
+        assert!(complete && denied && allocated > 0);
+        if !cancel || late { assert!(triangle_denied); }
+        if cancel { assert!(release_denied && bake.terminal_is_empty()); }
+        else {
+            let assembly = match bake.finish() { Ok(assembly) => assembly, Err(_) => panic!("bake unfinished") };
+            assert_eq!(assembly.sources[0].model.triangle_count(), 300);
+            assert_eq!(assembly.sources[0].model.triangle(256).unwrap().points, [[-1.0,0.0,-1.0],[1.0,0.0,-1.0],[0.0,0.0,1.0]]);
+            assert!(allocated > 2 * 16_384);
+            let request = serde_json::json!({"sources":[source_value.clone()], "format":"svg", "width":64, "height":64, "camera":{"position":[0,-10,0], "target":[0,0,0]}});
+            let mut rejected = match super::IconSvgExport::with_assembly(&request.to_string(), assembly) { Ok(_) => panic!("unfunded merge admitted"), Err(rejected) => rejected };
+            assert_eq!(rejected.fault(), "icon SVG funded triangle merge is not yet supported");
+            let assembly = rejected.take_assembly().unwrap();
+            assert!(rejected.close_step());
+            let mut merge = match super::IconSvgFundedAssemblyMerge::new(assembly) { Ok(merge) => merge, Err(_) => panic!("funded merge refused") };
+            let mut merged = false;
+            for _ in 0..100_000 {
+                let demand = merge.demand().unwrap();
+                assert!(demand.capacity_bytes <= 16_384 && demand.copy_bytes <= 16_384 && demand.release_bytes <= 16_384);
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                let done = wallet.run(grant, 1, |effect| merge.step(effect)).unwrap().unwrap().output.unwrap();
+                let receipt = merge.take_receipt();
+                assert!(receipt.fits(grant));
+                allocated += receipt.retained_capacity_bytes;
+                released += receipt.released_bytes;
+                wallet.post(receipt).unwrap();
+                if done { merged = true; break }
+            }
+            assert!(merged);
+            let mut model = match merge.finish() { Ok(model) => model, Err(_) => panic!("funded merge unfinished") };
+            assert_eq!(model.source_triangle_range(0), Some(0..300));
+            assert_eq!(model.triangle_count(), 300);
+            assert_eq!(model.triangle(256).unwrap().points, [[-1.0,0.0,-1.0],[1.0,0.0,-1.0],[0.0,0.0,1.0]]);
+            assert_eq!(model.primitives[model.triangle(256).unwrap().primitive as usize].source, Some(0));
+            assert_eq!(model.primitives[0].opacity, 0.25);
+            for _ in 0..100_000 {
+                let demand = model.triangle_retirement_demand();
+                assert!(demand.release_bytes <= 16_384);
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                let (done, receipt) = wallet.run(grant, 1, |effect| model.close_step_with_triangle_authority(effect)).unwrap().unwrap().output.unwrap();
+                assert!(receipt.fits(grant));
+                released += receipt.released_bytes;
+                wallet.post(receipt).unwrap();
+                if done { break }
+            }
+            assert!(model.terminal_is_empty());
+        }
+        assert_eq!(allocated, released);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn funded_assembly_merge_preserves_source_ranges_and_cancels_with_custody() {
+    use semio_framework_value::{AuthoringWallet, RetainedCloneGrant};
+    let _store = mesh_store();
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚚️request/🔣️.json")).unwrap();
+    let source = |id| vectors["assemblyCases"].as_array().unwrap().iter().flat_map(|case| case["input"]["sources"].as_array().into_iter().flatten()).find(|source| source["id"] == id).unwrap().clone();
+    let sources = [source("one"), source("placed")];
+    let mut geometry = fixture();
+    geometry["geometry"] = serde_json::json!({"positions":[[-1,0,-1],[1,0,-1],[0,0,1]],"normals":[[0,-1,0],[0,-1,0],[0,-1,0]],"indices":[0,1,2]});
+    let stock = RetainedCloneGrant { maximum_items: 1_000_000, maximum_copy_bytes: 1<<24, maximum_capacity_bytes: 1<<24, maximum_release_bytes: 1<<24, maximum_depth: 64 };
+    for (run, cancel) in [(0u64, false), (1, true)] {
+        let inputs = sources.iter().enumerate().map(|(index, source)| super::IconSvgAssemblyInput { source: serde_json::from_value(source.clone()).unwrap(), asset: asset(0x5341_2000 + run * 2 + index as u64, &geometry) }).collect();
+        let mut wallet = AuthoringWallet::new(stock, 1<<24);
+        let mut allocated = 0;
+        let mut released = 0;
+        let mut bake = match super::IconSvgAssemblyBake::new_with_extraction_authority(inputs) { Ok(bake) => bake, Err(_) => panic!("source refused") };
+        let mut baked = false;
+        for _ in 0..100_000 {
+            let demand = bake.extraction_demand().unwrap();
+            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+            let done = wallet.run(grant, 1, |effect| bake.step_with_extraction_authority(effect)).unwrap().unwrap().output.unwrap();
+            let receipt = bake.take_extraction_receipt();
+            assert!(receipt.fits(grant));
+            allocated += receipt.retained_capacity_bytes;
+            released += receipt.released_bytes;
+            wallet.post(receipt).unwrap();
+            if done { baked = true; break }
+        }
+        assert!(baked);
+        let assembly = match bake.finish() { Ok(assembly) => assembly, Err(_) => panic!("bake unfinished") };
+        let mut merge = match super::IconSvgFundedAssemblyMerge::new(assembly) { Ok(merge) => merge, Err(_) => panic!("funded merge refused") };
+        let mut closing = false;
+        let mut done = false;
+        let mut allocation_denied = false;
+        let mut release_denied = false;
+        for _ in 0..100_000 {
+            let demand = merge.demand().unwrap();
+            assert!(demand.capacity_bytes <= 16_384 && demand.copy_bytes <= 16_384 && demand.release_bytes <= 16_384);
+            if !allocation_denied && demand.capacity_bytes > 0 {
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                assert!(!wallet.run(grant, 1, |effect| merge.step(effect)).unwrap().unwrap().output.unwrap());
+                assert_eq!(merge.take_receipt(), Default::default());
+                allocation_denied = true;
+            }
+            if !release_denied && demand.release_bytes > 0 {
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                let finished = if closing { wallet.run(grant, 1, |effect| merge.close_step(effect)).unwrap().unwrap().output.unwrap() } else { wallet.run(grant, 1, |effect| merge.step(effect)).unwrap().unwrap().output.unwrap() };
+                assert!(!finished);
+                assert_eq!(merge.take_receipt(), Default::default());
+                release_denied = true;
+            }
+            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+            let finished = if closing { wallet.run(grant, 1, |effect| merge.close_step(effect)).unwrap().unwrap().output.unwrap() } else { wallet.run(grant, 1, |effect| merge.step(effect)).unwrap().unwrap().output.unwrap() };
+            let receipt = merge.take_receipt();
+            assert!(receipt.fits(grant));
+            allocated += receipt.retained_capacity_bytes;
+            released += receipt.released_bytes;
+            let copied_triangle = receipt.copied_bytes == std::mem::size_of::<super::model::Triangle>();
+            wallet.post(receipt).unwrap();
+            if cancel && !closing && copied_triangle { merge.begin_close(); closing = true; }
+            if finished { done = true; break }
+        }
+        assert!(done && allocation_denied && release_denied);
+        if !cancel {
+            let mut model = match merge.finish() { Ok(model) => model, Err(_) => panic!("funded merge unfinished") };
+            assert_eq!(model.source_triangle_range(0), Some(0..1));
+            assert_eq!(model.source_triangle_range(1), Some(1..2));
+            assert_eq!(model.triangle_count(), 2);
+            let origin = model.origin.unwrap();
+            for (index, expected) in [(0, -1.0), (1, 8.0)] {
+                let triangle = model.triangle(index).unwrap();
+                assert!((f64::from(triangle.points[0][0]) + origin[0] - expected).abs() < 1e-5);
+                assert_eq!(model.primitives[triangle.primitive as usize].source, Some(index as u16));
+            }
+            assert_eq!(model.primitives[0].opacity, 0.25);
+            assert_eq!(model.primitives[1].opacity, 0.5);
+            {
+                let mut cursor = super::IconSvgProjectionCursor::new(&model).unwrap();
+                assert_eq!(cursor.origin(), origin);
+                let denied = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                assert_eq!(wallet.run(denied, 1, |effect| cursor.step(effect)).unwrap().unwrap().output.unwrap(), super::IconSvgProjectionRead::Working);
+                assert_eq!(cursor.progress(), (0, 2));
+                assert_eq!(cursor.take_receipt(), Default::default());
+                let mut visited = Vec::new();
+                let mut finished = false;
+                for _ in 0..20 {
+                    let demand = cursor.demand().unwrap();
+                    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                    let event = wallet.run(grant, 1, |effect| cursor.step(effect)).unwrap().unwrap().output.unwrap();
+                    if matches!(event, super::IconSvgProjectionRead::Triangle(_)) { assert!(cursor.demand().is_err()); }
+                    let receipt = cursor.take_receipt();
+                    assert!(receipt.fits(grant));
+                    wallet.post(receipt).unwrap();
+                    match event {
+                        super::IconSvgProjectionRead::Triangle(triangle) => visited.push(triangle),
+                        super::IconSvgProjectionRead::Done => { finished = true; break },
+                        super::IconSvgProjectionRead::Working => {},
+                        super::IconSvgProjectionRead::Cancelled => panic!("reader cancelled"),
+                    }
+                }
+                assert!(finished && cursor.progress() == (2, 2));
+                assert_eq!(visited.iter().map(|triangle| (triangle.source, triangle.material_source, triangle.source_face, triangle.model_face)).collect::<Vec<_>>(), [(0, 0, 0, 0), (1, 1, 0, 1)]);
+                for (index, triangle) in visited.iter().enumerate() {
+                    assert_eq!(triangle.points, model.triangle(index).unwrap().points);
+                    assert_eq!(triangle.tint, model.triangle(index).unwrap().tint);
+                    assert_eq!(model.primitives[triangle.primitive as usize].source, Some(index as u16));
+                }
+                let mut cancelled = super::IconSvgProjectionCursor::new(&model).unwrap();
+                let demand = cancelled.demand().unwrap();
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: demand.depth };
+                assert!(matches!(wallet.run(grant, 1, |effect| cancelled.step(effect)).unwrap().unwrap().output.unwrap(), super::IconSvgProjectionRead::Triangle(_)));
+                wallet.post(cancelled.take_receipt()).unwrap();
+                cancelled.cancel();
+                assert_eq!(wallet.run(grant, 1, |effect| cancelled.step(effect)).unwrap().unwrap().output.unwrap(), super::IconSvgProjectionRead::Cancelled);
+                assert_eq!(cancelled.progress(), (1, 2));
+                assert_eq!(cancelled.take_receipt(), Default::default());
+            }
+            {
+                for cancel_section in [false, true] {
+                    let mut section = super::IconSvgFundedSection::new(&model, [0.0,0.0,0.0], [1.0,0.0,0.0]).unwrap();
+                    let mut section_closing = false;
+                    let mut section_done = false;
+                    let mut output_reserved = false;
+                    let mut copy_denied = false;
+                    let mut release_denied = false;
+                    for _ in 0..100_000 {
+                        let demand = section.demand().unwrap();
+                        assert!(demand.capacity_bytes <= 16_384 && demand.copy_bytes <= 16_384 && demand.release_bytes <= 16_384);
+                        if !section_closing && !copy_denied && demand.copy_bytes > 0 {
+                            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                            let progress = section.progress();
+                            assert!(!wallet.run(grant, 1, |effect| section.step(effect)).unwrap().unwrap().output.unwrap());
+                            assert_eq!(section.progress(), progress);
+                            assert_eq!(section.take_receipt(), Default::default());
+                            copy_denied = true;
+                        }
+                        if section_closing && !release_denied && demand.release_bytes > 0 {
+                            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                            assert!(!wallet.run(grant, 1, |effect| section.close_step(effect)).unwrap().unwrap().output.unwrap());
+                            assert_eq!(section.take_receipt(), Default::default());
+                            release_denied = true;
+                        }
+                        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                        let done = if section_closing { wallet.run(grant, 1, |effect| section.close_step(effect)).unwrap().unwrap().output.unwrap() } else { wallet.run(grant, 1, |effect| section.step(effect)).unwrap().unwrap().output.unwrap() };
+                        let receipt = section.take_receipt();
+                        assert!(receipt.fits(grant));
+                        allocated += receipt.retained_capacity_bytes;
+                        released += receipt.released_bytes;
+                        if receipt.retained_capacity_bytes == 64 * std::mem::size_of::<super::IconSvgSectionPiece>() { output_reserved = true; }
+                        let appended = output_reserved && receipt.copied_bytes == std::mem::size_of::<super::IconSvgSectionPiece>();
+                        wallet.post(receipt).unwrap();
+                        if cancel_section && !section_closing && appended { section.begin_close(); section_closing = true; }
+                        if done { section_done = true; break }
+                    }
+                    assert!(section_done && copy_denied);
+                    if cancel_section { assert!(section_closing && release_denied && section.terminal_is_empty()); }
+                    else {
+                        let mut pieces = match section.finish() { Ok(pieces) => pieces, Err(_) => panic!("section unfinished") };
+                        assert!(std::ptr::eq(pieces.model(), &model));
+                        assert!(pieces.tolerance() > 0.0);
+                        assert_eq!(pieces.len(), 2);
+                        match pieces.get(0).unwrap() {
+                            super::IconSvgSectionPiece::Kept { points, crossed, provenance } => {
+                                assert!(*crossed);
+                                assert_eq!((provenance.source, provenance.material_source, provenance.model_face), (0,0,0));
+                                assert!(points.iter().all(|point| point[0] + origin[0] <= pieces.tolerance()));
+                            }
+                            _ => panic!("expected clipped triangle"),
+                        }
+                        match pieces.get(1).unwrap() {
+                            super::IconSvgSectionPiece::Contour { points, provenance } => {
+                                assert_eq!((provenance.source, provenance.material_source, provenance.model_face), (0,0,0));
+                                assert!(points.iter().all(|point| (point[0] + origin[0]).abs() < 1e-10));
+                            }
+                            _ => panic!("expected cut contour"),
+                        }
+                        pieces.begin_close();
+                        assert!(pieces.get(0).is_none());
+                        for _ in 0..1_000 {
+                            let demand = pieces.retirement_demand();
+                            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                            let (done, receipt) = wallet.run(grant, 1, |effect| pieces.close_step(effect)).unwrap().unwrap().output.unwrap();
+                            assert!(receipt.fits(grant)); released += receipt.released_bytes; wallet.post(receipt).unwrap();
+                            if done { break }
+                        }
+                        assert!(pieces.is_empty());
+                    }
+                }
+            }
+            {
+                let oracle: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎥️projection/🔣️.json")).unwrap();
+                let camera = &oracle["perspective"];
+                let request = serde_json::json!({"sources":sources,"format":"svg","width":camera["width"],"height":camera["height"],"camera":{"position":camera["position"],"target":camera["target"],"up":camera["up"],"fov":camera["fov"],"zoom":1,"projection":"perspective"}}).to_string();
+                for cancel_projection in [false, true] {
+                    let mut projection = super::IconSvgFundedProjection::new(&model, &request).unwrap();
+                    let mut projection_closing = false;
+                    let mut projection_done = false;
+                    let mut output_reserved = false;
+                    let mut copy_denied = false;
+                    let mut release_denied = false;
+                    for _ in 0..100_000 {
+                        let demand = projection.demand().unwrap();
+                        if !projection_closing && !copy_denied && demand.copy_bytes > 0 {
+                            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                            let progress = projection.progress();
+                            assert!(!wallet.run(grant, 1, |effect| projection.step(effect)).unwrap().unwrap().output.unwrap());
+                            assert_eq!(projection.progress(), progress);
+                            assert_eq!(projection.take_receipt(), Default::default());
+                            copy_denied = true;
+                        }
+                        if projection_closing && !release_denied && demand.release_bytes > 0 {
+                            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                            assert!(!wallet.run(grant, 1, |effect| projection.close_step(effect)).unwrap().unwrap().output.unwrap());
+                            assert_eq!(projection.take_receipt(), Default::default());
+                            release_denied = true;
+                        }
+                        assert!(demand.capacity_bytes <= 16_384 && demand.copy_bytes <= 16_384 && demand.release_bytes <= 16_384);
+                        let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                        let done = if projection_closing { wallet.run(grant, 1, |effect| projection.close_step(effect)).unwrap().unwrap().output.unwrap() } else { wallet.run(grant, 1, |effect| projection.step(effect)).unwrap().unwrap().output.unwrap() };
+                        if !done && (demand.copy_bytes > 0 || demand.capacity_bytes > 0 || demand.release_bytes > 0) { assert!(projection.demand().is_err()); }
+                        let receipt = projection.take_receipt();
+                        assert!(receipt.fits(grant));
+                        allocated += receipt.retained_capacity_bytes;
+                        released += receipt.released_bytes;
+                        if receipt.retained_capacity_bytes == 32 * std::mem::size_of::<super::IconSvgProjectedFace>() { output_reserved = true; }
+                        let appended = output_reserved && receipt.copied_bytes == std::mem::size_of::<super::IconSvgProjectedFace>();
+                        wallet.post(receipt).unwrap();
+                        if cancel_projection && !projection_closing && appended { projection.begin_close(); projection_closing = true; }
+                        if done { projection_done = true; break }
+                    }
+                    assert!(projection_done && copy_denied);
+                    if cancel_projection { assert!(projection_closing && release_denied && projection.terminal_is_empty()); }
+                    else {
+                        let mut faces = match projection.finish() { Ok(faces) => faces, Err(_) => panic!("projection unfinished") };
+                        assert!(std::ptr::eq(faces.model(), &model));
+                        assert_eq!(faces.len(), 1);
+                        let face = faces.get(0).unwrap();
+                        assert_eq!((face.source, face.material_source, face.source_face, face.model_face), (0, 0, 0, 0));
+                        assert_eq!(face.points().len(), 3);
+                        for (index, point) in face.points().iter().enumerate() {
+                            for axis in 0..3 { assert!((point[axis] - camera["screen"][index][axis].as_f64().unwrap()).abs() < 1e-8); }
+                        }
+                        assert!(super::IconSvgFundedDepth::new(&faces, [f64::NAN,0.0,0.0], super::IconSvgDepthPolicy::Geometry, None).is_err());
+                        for (policy, excluded, z, expected) in [
+                            (super::IconSvgDepthPolicy::Geometry, None, 0.99, true),
+                            (super::IconSvgDepthPolicy::AuthoredOpaque, None, 0.99, false),
+                            (super::IconSvgDepthPolicy::Geometry, Some(0), 0.99, false),
+                            (super::IconSvgDepthPolicy::Geometry, None, 0.9, false),
+                        ] {
+                            let mut depth = super::IconSvgFundedDepth::new(&faces, [0.0,0.0,z], policy, excluded).unwrap();
+                            let denied = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 1 };
+                            assert_eq!(wallet.run(denied, 1, |effect| depth.step(effect)).unwrap().unwrap().output.unwrap(), super::IconSvgDepthStep::Working);
+                            assert_eq!(depth.progress(), (0, 1));
+                            assert_eq!(depth.take_receipt(), Default::default());
+                            let mut answer = None;
+                            let mut completed = false;
+                            for _ in 0..100 {
+                                let demand = depth.demand().unwrap();
+                                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: demand.depth };
+                                let event = wallet.run(grant, 1, |effect| depth.step(effect)).unwrap().unwrap().output.unwrap();
+                                assert!(depth.demand().is_err());
+                                let receipt = depth.take_receipt();
+                                assert!(receipt.fits(grant));
+                                wallet.post(receipt).unwrap();
+                                if let super::IconSvgDepthStep::Complete(hit) = event { answer = hit; completed = true; break }
+                            }
+                            assert!(completed);
+                            assert_eq!(answer.is_some(), expected);
+                            if let Some(hit) = answer {
+                                assert_eq!((hit.source, hit.material_source, hit.source_face, hit.model_face), (0,0,0,0));
+                                assert!((hit.depth - camera["screen"][0][2].as_f64().unwrap()).abs() < 1e-8);
+                            }
+                        }
+                        {
+                            let mut depth = super::IconSvgFundedDepth::new(&faces, [0.0,0.0,0.99], super::IconSvgDepthPolicy::Geometry, None).unwrap();
+                            let demand = depth.demand().unwrap();
+                            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: demand.depth };
+                            assert_eq!(wallet.run(grant, 1, |effect| depth.step(effect)).unwrap().unwrap().output.unwrap(), super::IconSvgDepthStep::Working);
+                            wallet.post(depth.take_receipt()).unwrap();
+                            depth.cancel();
+                            assert_eq!(wallet.run(grant, 1, |effect| depth.step(effect)).unwrap().unwrap().output.unwrap(), super::IconSvgDepthStep::Cancelled);
+                            assert_eq!(depth.take_receipt(), Default::default());
+                        }
+                        faces.begin_close();
+                        assert!(faces.get(0).is_none());
+                        assert!(super::IconSvgFundedDepth::new(&faces, [0.0,0.0,0.99], super::IconSvgDepthPolicy::Geometry, None).is_err());
+                        for _ in 0..1_000 {
+                            let demand = faces.retirement_demand();
+                            let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                            let (done, receipt) = wallet.run(grant, 1, |effect| faces.close_step(effect)).unwrap().unwrap().output.unwrap();
+                            assert!(receipt.fits(grant));
+                            released += receipt.released_bytes;
+                            wallet.post(receipt).unwrap();
+                            if done { break }
+                        }
+                        assert!(faces.is_empty());
+                    }
+                }
+            }
+            for _ in 0..100_000 {
+                let demand = model.triangle_retirement_demand();
+                let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: demand.copy_bytes, maximum_capacity_bytes: demand.capacity_bytes, maximum_release_bytes: demand.release_bytes, maximum_depth: demand.depth };
+                let (finished, receipt) = wallet.run(grant, 1, |effect| model.close_step_with_triangle_authority(effect)).unwrap().unwrap().output.unwrap();
+                assert!(receipt.fits(grant));
+                released += receipt.released_bytes;
+                wallet.post(receipt).unwrap();
+                if finished { break }
+            }
+            assert!(model.terminal_is_empty());
+        } else { assert!(closing && merge.terminal_is_empty()); }
+        assert_eq!(allocated, released);
     }
 }

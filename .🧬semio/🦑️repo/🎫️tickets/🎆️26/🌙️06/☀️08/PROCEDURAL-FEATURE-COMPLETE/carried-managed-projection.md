@@ -1,0 +1,7 @@
+# Managed checkout projection for cargo carried
+
+The carried-source client detects a source rooted at this checkout's managed snapshot base, requires the snapshot receipt and row digest for that workspace, and invokes the existing held-cut generated-output projection. The projection is borrowed around the actual CAS sender; its hold ends after the sender has established CAS custody. Managed-looking nested or escaping aliases fail closed. Ordinary source folders and already-carried manifest digests keep their original sender and renewal paths. Progress names both the verified original and projected digests and forwards projection progress.
+
+A neutral fixture with a SQLite oracle exercises the managed, ordinary and invalid-proof paths, callback lifetime and path-escape refusal. Existing carried-source, remote parser and remote build tests also passed: 25 tests across four suites, 20261228T063444798Z-80983-hcf3ri. The tests use injected projection ports and do not claim a mounted fcd projection or remote execution. No remote action or native build was started by this change.
+
+The live edit is not itself proof that the sealed repo CLI has promoted it. A sealed run taken before promotion continued to use its previous sender. The helper does not establish trusted browser packaging: returned remote wasm remains separate from the model, Cargo provenance and owner receipt chain documented in fcd-carried-build-recovery.md.

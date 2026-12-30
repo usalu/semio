@@ -25,14 +25,15 @@ struct Fields{
  outputs:Option<SealedShared<ModelOutputState>>,
  referenced_model:Option<SealedShared<Option<store::ArtifactLink>>>,
  weather_link:Option<SealedShared<Option<store::ArtifactLink>>>,
+ portable_weather:Option<SealedShared<Option<crate::portable_weather::PortableWeather>>>,
  output:Option<EnergyModelSnapshot>,
 }
 /// 🌱️ Private genesis headers retain every partial physical birth until transfer or funded cancellation.
 pub struct EnergyModelInitialBirth{fields:ManuallyDrop<Option<Fields>>,retirement:RetainedCloneClose,body:Option<usize>,phase:u8,closing:bool}
 impl EnergyModelInitialBirth{
- pub fn new()->Self{Self{fields:ManuallyDrop::new(Some(Fields{schema:None,name:None,version:None,site:None,building:None,shallow:None,ground:None,run_period:None,schedules:None,identity:None,geometry:None,materials:None,loads:None,controls:None,systems:None,generation:None,outputs:None,referenced_model:None,weather_link:None,output:None})),retirement:Default::default(),body:None,phase:0,closing:false}}
- pub fn ready(&self)->bool{!self.closing&&self.phase==20&&self.fields.as_ref().is_some_and(|f|f.output.is_some())}
- pub fn demand(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.closing||self.phase>=20{return Err(invalid());}if self.body.is_some_and(|b|b!=body){return Err(invalid());}let mut d=match self.phase{
+ pub fn new()->Self{Self{fields:ManuallyDrop::new(Some(Fields{schema:None,name:None,version:None,site:None,building:None,shallow:None,ground:None,run_period:None,schedules:None,identity:None,geometry:None,materials:None,loads:None,controls:None,systems:None,generation:None,outputs:None,referenced_model:None,weather_link:None,portable_weather:None,output:None})),retirement:Default::default(),body:None,phase:0,closing:false}}
+ pub fn ready(&self)->bool{!self.closing&&self.phase==21&&self.fields.as_ref().is_some_and(|f|f.output.is_some())}
+ pub fn demand(&self,body:usize)->Result<RetirementDemand,ValueError>{if self.closing||self.phase>=21{return Err(invalid());}if self.body.is_some_and(|b|b!=body){return Err(invalid());}let mut d=match self.phase{
   0=>seal_demand::<String>(12)?,
   1=>seal_demand::<String>(0)?,
   2=>seal_demand::<String>(0)?,
@@ -52,9 +53,10 @@ impl EnergyModelInitialBirth{
   16=>seal_demand::<ModelOutputState>(0)?,
   17=>seal_demand::<Option<store::ArtifactLink>>(0)?,
   18=>seal_demand::<Option<store::ArtifactLink>>(0)?,
-  19=>fixed(4*size_of::<EnergyModelSnapshot>()+1),_=>return Err(invalid()),
+  19=>seal_demand::<Option<crate::portable_weather::PortableWeather>>(0)?,
+  20=>fixed(4*size_of::<EnergyModelSnapshot>()+1),_=>return Err(invalid()),
  };if self.body.is_none(){d.copy_bytes=d.copy_bytes.checked_add(size_of::<usize>()).ok_or_else(invalid)?;}Ok(d)}
- pub fn work_demand(&self)->Result<u64,ValueError>{match self.phase{0..=18=>Ok(SealedShared::<String>::source_admission_work_demand()),19=>Ok(1),_=>Err(invalid())}}
+ pub fn work_demand(&self)->Result<u64,ValueError>{match self.phase{0..=19=>Ok(SealedShared::<String>::source_admission_work_demand()),20=>Ok(1),_=>Err(invalid())}}
  pub fn advance(&mut self,body:usize,effect:&mut RetainedAllocationEffect<'_>)->Result<RetainedCloneStep,ValueError>{let g=effect.grant();let d=self.demand(body)?;if !funds(d,g)||effect.remaining_work_units()?<self.work_demand()?{return Ok(RetainedCloneStep::Progress(Default::default()));}let mut p=receipt(d);self.body=Some(body);let fields=self.fields.as_mut().ok_or_else(invalid)?;
   macro_rules! seal{($f:ident,$t:ty,$v:expr $(,$cap:expr)?)=>{{let(value,progress)=publish::<$t>(effect,$v)?;fields.$f=Some(value);p.retained_capacity_bytes=progress.retained_capacity_bytes$(+$cap)?;}}}
   match self.phase{
@@ -72,12 +74,13 @@ impl EnergyModelInitialBirth{
   11=>seal!(materials,ModelMaterialState,ModelMaterialState{materials:PersistentList::default(),glazing_materials:PersistentList::default(),gas_materials:PersistentList::default(),constructions:PersistentList::default()}),
   12=>seal!(loads,ModelLoadState,ModelLoadState{people:PersistentList::default(),lighting:PersistentList::default(),equipment:PersistentList::default(),infiltrations:PersistentList::default(),mechanical_ventilations:PersistentList::default(),daylight_zones:PersistentList::default(),room_air_models:PersistentList::default()}),
   13=>seal!(controls,ModelControlState,ModelControlState{thermostats:PersistentList::default(),humidistats:PersistentList::default(),setpoint_managers:PersistentList::default(),ideal_loads:PersistentList::default(),zone_equipment:PersistentList::default()}),
-  14=>seal!(systems,ModelSystemState,ModelSystemState{air_loops:PersistentList::default(),plant_loops:PersistentList::default(),outdoor_air_systems:PersistentList::default(),airflow_network:None,electrical_load_centers:PersistentList::default()}),
+  14=>seal!(systems,ModelSystemState,ModelSystemState{air_loops:PersistentList::default(),air_system_designs:PersistentList::default(),plant_loops:PersistentList::default(),outdoor_air_systems:PersistentList::default(),airflow_network:None,electrical_load_centers:PersistentList::default()}),
   15=>seal!(generation,ModelGenerationState,ModelGenerationState{pv_systems:PersistentList::default(),battery_storage:PersistentList::default(),shw_systems:PersistentList::default(),solar_thermal_systems:PersistentList::default(),refrigeration_systems:PersistentList::default(),water_systems:PersistentList::default(),faults:PersistentList::default()}),
   16=>seal!(outputs,ModelOutputState,ModelOutputState{output_variables:PersistentList::default(),sizing_objects:PersistentList::default(),schedules:fields.schedules.take().ok_or_else(invalid)?}),
   17=>seal!(referenced_model,Option<store::ArtifactLink>,None),
   18=>seal!(weather_link,Option<store::ArtifactLink>,None),
-  19=>{fields.output=Some(EnergyModelSnapshot{schema:fields.schema.take().ok_or_else(invalid)?,model:EnergyModelState{identity:fields.identity.take().ok_or_else(invalid)?,geometry:fields.geometry.take().ok_or_else(invalid)?,materials:fields.materials.take().ok_or_else(invalid)?,loads:fields.loads.take().ok_or_else(invalid)?,controls:fields.controls.take().ok_or_else(invalid)?,systems:fields.systems.take().ok_or_else(invalid)?,generation:fields.generation.take().ok_or_else(invalid)?,outputs:fields.outputs.take().ok_or_else(invalid)?},referenced_model:fields.referenced_model.take().ok_or_else(invalid)?,weather_link:fields.weather_link.take().ok_or_else(invalid)?});},_=>return Err(invalid()),
+  19=>seal!(portable_weather,Option<crate::portable_weather::PortableWeather>,None),
+  20=>{fields.output=Some(EnergyModelSnapshot{schema:fields.schema.take().ok_or_else(invalid)?,model:EnergyModelState{identity:fields.identity.take().ok_or_else(invalid)?,geometry:fields.geometry.take().ok_or_else(invalid)?,materials:fields.materials.take().ok_or_else(invalid)?,loads:fields.loads.take().ok_or_else(invalid)?,controls:fields.controls.take().ok_or_else(invalid)?,systems:fields.systems.take().ok_or_else(invalid)?,generation:fields.generation.take().ok_or_else(invalid)?,outputs:fields.outputs.take().ok_or_else(invalid)?},referenced_model:fields.referenced_model.take().ok_or_else(invalid)?,weather_link:fields.weather_link.take().ok_or_else(invalid)?,portable_weather:fields.portable_weather.take().ok_or_else(invalid)?});},_=>return Err(invalid()),
  }self.phase+=1;semio_framework_value::retained_clone::admit_retained_clone_progress(g,p,"actual empty Energy model native genesis")?;Ok(if self.ready(){RetainedCloneStep::Complete(p)}else{RetainedCloneStep::Progress(p)})}
  pub fn take_demand(&self)->Result<RetirementDemand,ValueError>{if !self.ready(){return Err(invalid());}Ok(fixed(2*size_of::<Option<EnergyModelSnapshot>>()+1))}
  pub fn take(&mut self,g:RetainedCloneGrant)->Result<Option<(EnergyModelSnapshot,RetainedCloneProgress)>,ValueError>{let d=self.take_demand()?;if !funds(d,g){return Ok(None);}let output=self.fields.as_mut().and_then(|f|f.output.take()).ok_or_else(invalid)?;self.phase+=1;Ok(Some((output,receipt(d))))}

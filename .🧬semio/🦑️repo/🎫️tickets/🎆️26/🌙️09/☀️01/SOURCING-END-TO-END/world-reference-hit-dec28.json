@@ -1,0 +1,62 @@
+[
+  {
+    "name": "late old retirement cannot erase new hit",
+    "events": [
+      {
+        "owner": "old",
+        "id": "view-1",
+        "expected": "view-1"
+      },
+      {
+        "owner": "new",
+        "id": "view-2",
+        "expected": "view-2"
+      },
+      {
+        "owner": "old",
+        "id": null,
+        "expected": "view-2"
+      },
+      {
+        "owner": "new",
+        "id": null,
+        "expected": null
+      }
+    ],
+    "notifications": [
+      "view-1",
+      "view-2",
+      null
+    ]
+  },
+  {
+    "name": "same id source replacement remains owned",
+    "events": [
+      {
+        "owner": "old",
+        "id": "view-1",
+        "expected": "view-1"
+      },
+      {
+        "owner": "new",
+        "id": "view-1",
+        "expected": "view-1"
+      },
+      {
+        "owner": "old",
+        "id": null,
+        "expected": "view-1"
+      },
+      {
+        "owner": "new",
+        "id": null,
+        "expected": null
+      }
+    ],
+    "notifications": [
+      "view-1",
+      "view-1",
+      null
+    ]
+  }
+]

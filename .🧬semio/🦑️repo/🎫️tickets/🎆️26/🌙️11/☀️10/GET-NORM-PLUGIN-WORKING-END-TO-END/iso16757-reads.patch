@@ -1,0 +1,52 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️part5/🔢️type5-limit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️part5/🔢️type5-limit/🦀️.rs
+@@ -3,21 +3,26 @@
+ 
+ use semio_s_artifact_norm_iso16757_checks_common::{assess, copy, q_dim, subject};
+ use semio_s_artifact_norm_iso16757_model::{Iso16757Snapshot, part_1::Type5Evidence, part_2::{count_type5_elements, solid::{MAX_CATALOGUE_NODES, MAX_SHAPE_NODES}}};
+-use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus};
++use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport, CheckStatus, drain_ndp_reads, ndp_number};
+ use std::collections::HashMap;
++
++/// 📇️ The registry row that holds the largest number of geometric elements of a Type 5 shape.
++const ELEMENT_LIMIT: &str = "ndp.iso16757-5.type5.max-elements";
+ 
+ pub(super) fn check_type5_limit(doc: &Iso16757Snapshot, report: &mut CheckReport) {
+     let mut counts = HashMap::new();
++    let limit = ndp_number(ELEMENT_LIMIT, AnnexChoice::En);
++    let basis = drain_ndp_reads();
+     let mut remaining = MAX_CATALOGUE_NODES;
+     for product in &doc.catalogue.products {
+         let path = format!("catalogue.products[id={}]", product.id);
+         let mut record = |key: String, path: String, evidence: &Type5Evidence| {
+             let count = counts.entry(evidence.geometry_id.clone()).or_insert_with(|| count_type5_elements(&doc.geometry, &evidence.geometry_id, remaining.min(MAX_SHAPE_NODES), |_| { remaining -= 1; true }));
+             let (status, explanation, actual) = match count {
+-                Ok(n) => (if *n <= 3 { CheckStatus::Pass } else { CheckStatus::Fail }, copy(format!("The supported static Type 5 shape contains {n} geometric elements; the limit is three. Class recognition and other requirements are assessed separately."), format!("Die unterstützte statische Typ-5-Form enthält {n} geometrische Elemente; der Grenzwert ist drei. Klassenerkennung und weitere Anforderungen werden gesondert beurteilt.")), *n as f64),
++                Ok(n) => (if *n as f64 <= limit { CheckStatus::Pass } else { CheckStatus::Fail }, copy(format!("The supported static Type 5 shape contains {n} geometric elements; the limit is {limit}. Class recognition and other requirements are assessed separately."), format!("Die unterstützte statische Typ-5-Form enthält {n} geometrische Elemente; der Grenzwert ist {limit}. Klassenerkennung und weitere Anforderungen werden gesondert beurteilt.")), *n as f64),
+                 Err(_) => (CheckStatus::UnverifiedBasis, copy("The element count cannot be established for this shape. Resolve it as supported static solids and unions for this assessment.", "Die Elementanzahl dieser Form kann nicht bestimmt werden. Für diese Beurteilung die Form als unterstützte statische Körper und Vereinigungen auflösen."), 0.0),
+             };
+-            report.push(assess(format!("iso16757.5.type5.elements.{key}"), "5", "5.4", subject(&key, path, &key, &key), copy("Type 5 geometric element limit", "Grenzwert geometrischer Elemente für Typ 5"), explanation, status, q_dim(actual), q_dim(3.0), Vec::new()));
++            report.push(assess(format!("iso16757.5.type5.elements.{key}"), "5", "5.4", subject(&key, path, &key, &key), copy("Type 5 geometric element limit", "Grenzwert geometrischer Elemente für Typ 5"), explanation, status, q_dim(actual), q_dim(limit), Vec::new()).citing(&basis));
+         };
+         if let Some(evidence) = product.type5.as_ref() { record(product.id.clone(), format!("{path}.type5"), evidence); }
+         for variant in &product.variants {
+@@ -63,5 +68,8 @@
+         let expected = match fields[3] { "Pass" => CheckStatus::Pass, "Fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
+         assert_eq!(report.checks[0].status, expected, "{}", fields[0]);
+         assert_eq!(report.checks[1].status, expected, "{} variant", fields[0]);
++        for check in &report.checks {
++            assert_eq!((check.ndps().as_slice(), check.limit.value), (&[ELEMENT_LIMIT.to_owned()][..], 3.0), "{}", fields[0]);
++        }
+     }
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️part5/🔢️type5-limit/cases.tsv
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️part5/🔢️type5-limit/cases.tsv
+@@ -1,6 +1,6 @@
+ id	shape	count	status
+-one	box	1	Pass
+-three	union3	3	Pass
++one	box	1	UnverifiedBasis
++three	union3	3	UnverifiedBasis
+ four	union4	4	Fail
+ difference	difference		UnverifiedBasis
+ unknown	unknown		UnverifiedBasis

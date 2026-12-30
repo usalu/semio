@@ -1,4 +1,4 @@
-//! 🦀️ DIN EN 16798 exhaustive mutation case — the Rust SUBJECT half. `s.norm.din16798` is a semio-native artifact with no
+//! 🦀️ DIN EN 16798 exhaustive mutation case — the Rust SUBJECT half. `s.norm-energy.din16798` is a semio-native artifact with no
 //! third-party reader or writer, so its reference is the independent Python implementation registered as the oracle
 //! `din16798-1-python-independent`; this adapter drives this repository's own production dispatch over the whole
 //! `Din16798Mutation` vocabulary — an indoor-environment building: zones and ventilation systems addressed by their native ids, plus the envelope and cellar scalars.
@@ -171,7 +171,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in semio_s_artifact_norm_din16798_mutations::KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind.to_string())).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind.to_string())).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in subject::rows() {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

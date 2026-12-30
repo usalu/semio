@@ -9,6 +9,8 @@
     ["pane", 1, "pane.controller", "foreign", "pane-top", "foreign", null, null],
     ["pane", 1, "pane.controller", "paintBrush", "retired", "pane.brush", "paintBrush", null],
     ["pane", 1, "pane.controller", "foreign", "pane-perspective", "pane.transform", null, "pane.transform"],
-    ["pane", 1, "pane.controller", "paintBrush", "pane-top", "pane.brush", "paintBrush", "pane.brush"]
+    ["pane", 1, "pane.controller", "paintBrush", "pane-top", "pane.brush", "paintBrush", "pane.brush"],
+    ["pane", 2, "pane.controller", "paintEraser", "pane-top", "", null, "pane.brush", "pane.brush"],
+    ["pane", 1, "pane.controller", "paintEraser", "pane-top", "", "paintEraser", null, "pane.brush"]
   ]
 }

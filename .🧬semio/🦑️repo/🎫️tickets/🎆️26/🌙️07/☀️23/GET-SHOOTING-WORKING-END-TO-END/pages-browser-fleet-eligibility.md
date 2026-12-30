@@ -1,0 +1,5 @@
+# Pages browser fleet eligibility
+
+At 01:44 UTC `repo fleet status --section=hosts` showed g1-m01 and g1-m12 physically free. `repo fleet why-not-ready g1-m01` instead reported the operator-set `SEMIO_READY=off`, while g1-m12 had no running readiness loop and a record 11208 minutes old. The hosts view also reported that m12 was not held awake and its publish ground was unsealed. Physical idle is not readiness or browser capability.
+
+The declared `repo fleet run test-file` operation selects a repository test against a signed checkout cut. No declared operation accepting this receipt-owned static Pages candidate as an immutable scenario input was established. The remote operation schema limits checkout overlay entries to 512 and `carriedSource` to 134217728 bytes; the current receipt describes 1515 files and 173670887 bytes, so neither mechanism was shown to carry the candidate as-is. Those bounds do not rule out a separate purpose-built artifact-input route, but no such route was identified. No network file transfer, worker-state change, browser launch or build was made.

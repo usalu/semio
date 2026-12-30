@@ -6,6 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type * as DomAccessibilityApi from "dom-accessibility-api" with { "resolution-mode": "require" };
 import { BrowserDocumentOpeningV1, BrowserDocumentsV1, useBrowserDocumentStateV1 } from "../../🟦️.tsx";
+import { LocalFilesV1 } from "../../../🗂️local-catalog/📂️files/🟦️.tsx";
+import bounds from "./bounds.json";
 import followers from "../followers.json";
 import { browserDocumentKeyV1, type BrowserDocumentMessageV1, type BrowserFolderV1 } from "../../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 
@@ -24,6 +26,21 @@ function show(locale: "en" | "de", openId: string | null, onOpen = vi.fn(), onFo
 const button = (view: ReturnType<typeof show>, action: string) => view.container.querySelector<HTMLElement>(`[data-semio-browser-document-action="${action}"]`);
 
 describe("the kept documents entry", () => {
+  it.each(bounds)("holds the $owner frame still while the named list scrolls", async ({ owner, locale, limit, axis }) => {
+    const view = owner === "browser" ? show(locale as "en" | "de", null) : render(
+      <LocalFilesV1 locale={locale} documents={[{ ...kept[0]!, schema: "test", storage: "file", target: "test", admittedAtMs: 1, surface: { pluginId: "test", appId: "capture" } }]}
+        activeDocumentId={null} persisted={new Set()} onOpen={vi.fn()} />
+    );
+    try {
+      if (owner === "browser") await waitFor(() => expect(button(view, "reopen")).not.toBeNull());
+      const list = view.container.querySelector("section")!;
+      expect(computeAccessibleName(list)).not.toBe("");
+      expect(list.getAttribute("data-shared-border-scroll")).toBe(axis);
+      expect(list.parentElement?.hasAttribute("data-shared-border-frame")).toBe(true);
+      expect(list.parentElement?.classList.contains(limit)).toBe(true);
+      expect(list.hasAttribute("tabindex")).toBe(false);
+    } finally { view.unmount(); }
+  });
   it("creates a fresh document without forgetting saved documents or reloading", async () => {
     const reload = vi.fn(), onForget = vi.fn(), onNew = vi.fn();
     vi.stubGlobal("location", { reload });

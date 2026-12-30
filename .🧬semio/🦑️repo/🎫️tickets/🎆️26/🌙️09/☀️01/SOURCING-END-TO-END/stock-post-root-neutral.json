@@ -1,0 +1,1 @@
+{"cases":[{"stage":{},"valid":false},{"stage":{"post":7},"valid":true}],"before":{"value":0,"edits":0},"after":{"value":7,"edits":1}}

@@ -1,0 +1,16 @@
+{
+  "folder": "workspace",
+  "files": [
+    "scene.gltf",
+    "models/mesh.bin",
+    "models/albedo.png"
+  ],
+  "hidden": ".skip",
+  "later": "later.gltf",
+  "label": "Cancelled folder scan",
+  "progress": [
+    1,
+    2,
+    3
+  ]
+}

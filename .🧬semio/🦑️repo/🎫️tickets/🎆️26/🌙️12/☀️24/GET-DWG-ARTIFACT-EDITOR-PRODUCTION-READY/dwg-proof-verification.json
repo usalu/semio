@@ -1,0 +1,16 @@
+{
+  "artifacts": {
+    "seed.dwg": "AC1024seed",
+    "edited.dwg": "AC1024edited",
+    "architectural-edited.dwg": "AC1024architecture",
+    "typed-graphic.dwg": "AC1024graphic",
+    "acadrust-verified": "verified\n",
+    "selection-en-US.ok": "verified\n",
+    "selection-de-DE.ok": "verified\n",
+    "proxy-overwrite.ok": "verified\n",
+    "cancelled-transfer.ok": "verified\n",
+    "reopened.png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4AWNgkP//HwADXwIeEHB+EQAAAABJRU5ErkJggg=="
+  },
+  "interactionReceipts": ["selection-en-US.ok", "selection-de-DE.ok", "proxy-overwrite.ok", "cancelled-transfer.ok"],
+  "order": ["browser-round-trip", "visual-round-trip", "browser-architectural", "graphic-fixture", "browser-remaining", "independent-native-read", "proof"]
+}

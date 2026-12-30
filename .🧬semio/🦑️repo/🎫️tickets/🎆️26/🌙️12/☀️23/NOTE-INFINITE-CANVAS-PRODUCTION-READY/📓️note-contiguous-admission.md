@@ -1,0 +1,5 @@
+# Note contiguous input admission
+
+The small-file host path holds the original `Media::Bytes` allocation in `pending_bytes` and invokes `admit_natural_file_decode_owner`; the paged path uses a different owner. The sibling `📥️natural/📦️contiguous/🦀️.rs` admits that same allocation into controlled retirement, after validating the raw byte ceiling and paying a transfer under the original Source. It does not copy the JSON bytes. The JSON receiver must borrow the original allocation throughout receiving and close its receiver before retiring the input owner. The media worker owns integration into the natural decoder and editor admission hook.
+
+A language-neutral corpus covers funded, unfunded, and over-limit admission; AJV and the Bun oracle pass one test with four assertions. The Rust test checks that corpus and the existing JSON fixture with serde_json, exact allocation identity, grant refusal and oversized refusal. It has not been compiled because native capacity is in use. Full small-file and paged cursor tests and browser Open remain pending.

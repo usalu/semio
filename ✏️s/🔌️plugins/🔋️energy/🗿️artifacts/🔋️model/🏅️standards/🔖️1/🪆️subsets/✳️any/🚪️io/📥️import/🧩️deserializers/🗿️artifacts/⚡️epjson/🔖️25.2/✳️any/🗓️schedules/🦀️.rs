@@ -2,9 +2,11 @@
 
 use super::*;
 
-/// 🆔️ Recovers the [`ScheduleId`] the export leaf encoded into a schedule's name.
+/// 🆔️ Recovers the [`ScheduleId`] that the export leaf encoded in a case-insensitive schedule name.
 pub fn schedule_id_from_name(name: &str) -> Option<ScheduleId> {
-    name.strip_prefix("Schedule ").and_then(|rest| rest.parse::<u32>().ok()).map(ScheduleId)
+    let (label, number) = name.split_once(' ')?;
+    if !label.eq_ignore_ascii_case("Schedule") { return None; }
+    number.parse::<u32>().ok().map(ScheduleId)
 }
 
 /// 🗂️ The schedules of the document by lower-cased name.
@@ -16,13 +18,14 @@ impl ScheduleNames {
         self.0.get(&name.to_lowercase()).copied()
     }
 
-    /// 🔗️ The schedule named by `fields[key]`, noticed and replaced by schedule 0 when the document defines none.
-    pub(super) fn reference(&self, fields: &Object, key: &str, kind: &str, subject: &str, notices: &mut Vec<Notice>) -> ScheduleId {
+    /// 🔗️ Resolves only an unambiguous imported schedule; an authored zero remains a valid ID.
+    pub(super) fn reference(&self, fields: &Object, key: &str, kind: &str, subject: &str, notices: &mut Vec<Notice>) -> Option<ScheduleId> {
         let named = text(fields, key).unwrap_or_default();
-        self.find(named).unwrap_or_else(|| {
-            notices.push(notice("epjson.schedule.reference-missing", kind, subject, format!("{key} names the schedule \"{named}\", which was not imported; the value stays without a schedule"), format!("{key} nennt den Zeitplan \"{named}\", der nicht übernommen wurde; der Wert bleibt ohne Zeitplan")));
-            ScheduleId(0)
-        })
+        let result = self.find(named);
+        if result.is_none() {
+            notices.push(notice("epjson.schedule.reference-missing", kind, subject, format!("{key} names the schedule \"{named}\", which was not imported. The dependent object is skipped."), format!("{key} nennt den Zeitplan \"{named}\", der nicht übernommen wurde. Das abhängige Objekt wird übersprungen.")));
+        }
+        result
     }
 }
 
@@ -136,6 +139,26 @@ pub(super) fn decode_schedules(root: &Object, model: &mut Model, notices: &mut V
     let constants: Vec<(&str, &Object)> = objects(root, "Schedule:Constant").into_iter().filter(|(name, _)| !name.eq_ignore_ascii_case(DUAL_SETPOINT_CONTROL_SCHEDULE)).collect();
     let compacts = objects(root, "Schedule:Compact");
     let mut names = ScheduleNames::default();
+    let rows = || constants.iter().map(|(name, _)| ("Schedule:Constant", *name)).chain(compacts.iter().map(|(name, _)| ("Schedule:Compact", *name)));
+    let mut name_counts = std::collections::HashMap::<String, usize>::new();
+    let mut id_counts = std::collections::HashMap::<u32, usize>::new();
+    for (_, name) in rows() {
+        *name_counts.entry(name.to_lowercase()).or_default() += 1;
+        if let Some(id) = schedule_id_from_name(name) {
+            *id_counts.entry(id.0).or_default() += 1;
+        }
+    }
+    let ambiguous = |name: &str| {
+        name_counts.get(&name.to_lowercase()) != Some(&1)
+            || schedule_id_from_name(name).is_some_and(|id| id_counts.get(&id.0) != Some(&1))
+    };
+    for (kind, name) in rows() {
+        if ambiguous(name) {
+            notices.push(notice("epjson.schedule.ambiguous", kind, name, "The schedule is skipped because its name or numeric identity is ambiguous.", "Der Zeitplan wird übersprungen, weil sein Name oder seine numerische Identität mehrdeutig ist."));
+        }
+    }
+    let constants: Vec<_> = constants.iter().copied().filter(|(name, _)| !ambiguous(name)).collect();
+    let compacts: Vec<_> = compacts.iter().copied().filter(|(name, _)| !ambiguous(name)).collect();
     let explicit: std::collections::BTreeSet<u32> = constants.iter().chain(&compacts).filter_map(|(name, _)| schedule_id_from_name(name)).map(|id| id.0).collect();
     let mut minted = 100_000u32;
     let mut mint = move || {
@@ -145,26 +168,28 @@ pub(super) fn decode_schedules(root: &Object, model: &mut Model, notices: &mut V
         }
         ScheduleId(minted)
     };
-    for (kind, name) in constants.iter().map(|(name, _)| ("Schedule:Constant", *name)).chain(compacts.iter().map(|(name, _)| ("Schedule:Compact", *name))) {
+    let mut assign = |kind: &str, name: &str| {
         let id = schedule_id_from_name(name).unwrap_or_else(|| {
             let id = mint();
-            notices.push(notice("epjson.schedule.name-not-kept", kind, name, format!("the model names schedules by number; it becomes schedule {}", id.0), format!("das Modell benennt Zeitpläne mit Nummern; er wird Zeitplan {}", id.0)));
+            notices.push(notice("epjson.schedule.name-not-kept", kind, name, format!("The model uses numeric schedule names. This schedule becomes {}.", id.0), format!("Das Modell verwendet numerische Zeitplannamen. Dieser Zeitplan erhält die Nummer {}.", id.0)));
             id
         });
         names.0.insert(name.to_lowercase(), id);
-    }
-    for (name, fields) in &constants {
-        model.schedules.constants.push(ConstantSchedule { id: names.find(name).unwrap_or(ScheduleId(0)), value: number_or(fields, "hourly_value", 0.0) });
+        id
+    };
+    let constant_rows: Vec<_> = constants.into_iter().map(|(name, fields)| (assign("Schedule:Constant", name), fields)).collect();
+    let compact_rows: Vec<_> = compacts.into_iter().map(|(name, fields)| (assign("Schedule:Compact", name), name, fields)).collect();
+    for (id, fields) in constant_rows {
+        model.schedules.constants.push(ConstantSchedule { id, value: number_or(fields, "hourly_value", 0.0) });
     }
     let mut composed = Vec::new();
-    for (name, fields) in &compacts {
-        let id = names.find(name).unwrap_or(ScheduleId(0));
+    for (id, name, fields) in compact_rows {
         let periods = parse_compact(name, fields.get("data").and_then(Value::as_array).map_or::<&[Value], _>(&[], Vec::as_slice), notices);
         let weeks: Vec<((u8, u8), [[f64; 24]; 7])> = periods.iter().map(|period| (period.end, std::array::from_fn(|slot| period.week[slot].or(period.other).unwrap_or([0.0; 24])))).collect();
         match weeks.as_slice() {
             [] => model.schedules.daily.push(day_schedule(id, [0.0; 24])),
             [(_, week)] if week.iter().all(|day| day == &week[0]) => model.schedules.daily.push(day_schedule(id, week[0])),
-            _ => composed.push((*name, id, weeks)),
+            _ => composed.push((name, id, weeks)),
         }
     }
     for (name, id, weeks) in composed {

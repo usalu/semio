@@ -1,0 +1,287 @@
+M/🏃️process/🪪️agent-sessions/🦀️.rs:169: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+M/🏃️process/🪪️agent-sessions/🦀️.rs:170: filter(|pid| *pid > 0).is_some_and(|pid| unsafe { kill(pid, 0) == 0 } || io::Error::last_os_error().kind() == io::Erro
+M/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🟦️.ts:35: const aliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.Err
+M/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🤝️recovery/🟦️.ts:192: process.kill(id,name);
+M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/👻️orphan/🟦️.ts:17: yed===true||output.writableEnded===true,stop:()=>{process.kill(process.pid,"SIGTERM");}});
+M/🏃️process/🏗️build/🌡️host-capacity/🏆️published-grants/🟦️.ts:38: input.now??Date.now,alive=input.alive??(pid=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.Err
+M/🏃️process/🏗️build/🌡️host-capacity/💿️disk-probe/🟦️.ts:23: nalV1=(pid:number,name:NodeJS.Signals):void=>{try{process.kill(process.platform==="win32"?pid:-pid,name);}catch{try{process
+M/🏃️process/🏗️build/🌡️host-capacity/💿️disk-probe/🟦️.ts:23: cess.platform==="win32"?pid:-pid,name);}catch{try{process.kill(pid,name);}catch{}}};
+M/🏃️process/🏗️build/📜️run-record/🦀️.rs:342: unsafe { kill(-pid, number) };
+M/🏃️process/🏗️build/📜️run-record/🦀️.rs:353: ivors(tree).is_empty() && !(own_group && unsafe { kill(-pid, 0) } == 0) { break done; }
+M/🏃️process/🏗️build/📜️run-record/🦀️.rs:360: if own_group { unsafe { kill(-pid, 9) }; }
+M/🏃️process/🏗️build/📜️run-record/🦀️.rs:1154: ' (1) panicked at a.rs:1:1:\" >&2; echo boom >&2; kill -9 $$"]);
+M/🏃️process/🏗️build/📜️run-record/🟦️.ts:379: mentV1(environment,128+number,pid,number);}catch{}process.kill(process.pid,name);};
+M/🏃️process/🪢️guarded-probe/🟨️.mjs:8: ata}=require("node:worker_threads");const end=()=>process.kill(process.pid,"SIGKILL");setTimeout(end,workerData);require("n
+M/🏃️process/🧪️testing/🏖️sandbox/📁️root/🟦️.ts:89: const) process.once(signal, () => { disposeAll(); process.kill(process.pid, signal); }); }
+M/🏃️process/🧪️testing/🦀️cargo/🎯️exact/🟦️.ts:129: try { process.kill(Number(manifest.pid), 0); return true; }
+M/🏃️process/🧪️testing/🦀️cargo/🎯️exact/🟦️.ts:149: process.kill(Number(manifest.pid), 0);
+M/🏃️process/🧪️testing/🟨️bun/🧹️scratch/📜️script.ts:61: for(const row of left)try{process.kill(row.pid,"SIGKILL");}catch{}
+M/🏃️process/🧪️testing/🟨️bun/🪦️orphans/🟦️.ts:126: named pid is the test's own and its tree ends by `taskkill`). The tree of each goes first; the answer is empty when no
+M/🏃️process/🧪️testing/🟨️bun/🪦️orphans/👷️parent/📜️script.ts:16: process.kill(pid,"SIGKILL");
+M/🏃️process/🔒️leases/📈️standing/🤝️yield/🟦️.ts:76: signal:(pid,signal)=>{try{process.kill(pid,signal);return true;}catch{return false;}},
+M/🏃️process/🪓️termination/🦀️.rs:110: fn kill(pid: i32, number: i32) -> i32;
+M/🏃️process/🪓️termination/🦀️.rs:116: if group > 0 { unsafe { kill(-group, TERM); } }
+M/🏃️process/🪓️termination/🦀️.rs:157: unsafe{kill(-group,TERM);}
+M/🏃️process/🪓️termination/🦀️.rs:165: unsafe { kill(-group, TERM); }
+M/🏃️process/🪓️termination/🦀️.rs:167: if finished && unsafe { kill(-group, 0) } != 0 { return true; }
+M/🏃️process/🪓️termination/🦀️.rs:170: unsafe { kill(-group, KILL); }
+M/🏃️process/🪓️termination/🟦️.ts:27: ed by a test to run the Windows branch against a `taskkill` fixture on any host. */
+M/🏃️process/🪓️termination/🟦️.ts:30: OSIX groups, before ancestry is lost. On Windows `taskkill /T /F` ends the tree (exit 128 = the process is already gon
+M/🏃️process/🪓️termination/🟦️.ts:30: om/windows-server/administration/windows-commands/taskkill */
+M/🏃️process/🪓️termination/🟦️.ts:36: try { status = (host.spawnSync ?? spawnSync)("taskkill", ["/pid", String(rootPid), "/T", "/F"], { stdio: "ignore",
+M/🏃️process/🪓️termination/🟦️.ts:118: ith its whole descendant tree — POSIX groups and `taskkill /T`
+M/🏃️process/🪓️termination/🧹️reaper/🧬️schema/🔣️.json:5: ia `detached`; a Windows process tree ended with `taskkill /T /F`). A POSIX parent killed by SIGKILL cannot clean up,
+M/🏃️process/🪓️termination/🧹️reaper/🧬️schema/🔣️.json:5: g descendants whose parent links are gone, which `taskkill /T` cannot follow; `remove` disarms and closes the job of a
+M/🏃️process/🪓️termination/🧹️reaper/🧬️schema/🔣️.json:5: are not available the sentinel falls back to the taskkill termination and says so in English and German.",
+M/🏃️process/🪓️termination/🧹️reaper/🧬️schema/🔣️.json:11: the owned child {pid} ({cause}); its tree ends by taskkill only", "job-stopped": "the job object of the owned child {p
+M/🏃️process/🪓️termination/🧹️reaper/🧬️schema/🔣️.json:12: e Kind {pid} ({cause}); sein Baum endet nur durch taskkill", "job-stopped": "das Job-Objekt des eigenen Kindes {pid} h
+M/🏃️process/🪓️termination/🚦️guard/🟦️.ts:101: try{(ports.send??((to,name)=>{process.kill(to,name);}))(target,signal);return undefined;}
+M/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json:5: ow `minimumPid` (0, 1 and every negative number: `kill(-1)` is every process of the user), a process group of the cal
+M/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json:9: rs": ["process\\.kill\\(", "[^a-zA-Z_.]kill\\(", "killpg", "\\.kill\\(", "/bin/kill", "Command::new\\(\"kill\"\\)",
+M/🏃️process/🪓️termination/🤝️ask-first/🦀️.rs:3: om/windows-server/administration/windows-commands/taskkill
+M/🏃️process/🪓️termination/🤝️ask-first/🦀️.rs:5: /// 🪟️ The `taskkill` arguments that end the tree below `pid`.
+M/🏃️process/🪓️termination/🤝️ask-first/🦀️.rs:17: est in the kill journal, then ends the tree with `taskkill`; exit 128 means it is already gone.
+M/🏃️process/🪓️termination/🤝️ask-first/🦀️.rs:23: let status = std::process::Command::new("taskkill").args(windows_arguments(pid)).stdout(Stdio::null()).stderr
+M/🏃️process/🪓️termination/🧹️session/🦀️.rs:66: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; fn setsid() -> i32; }
+M/🏃️process/🪓️termination/🧹️session/🦀️.rs:69: pub fn alive(pid: i32) -> bool { unsafe { kill(pid, 0) == 0 || std::io::Error::last_os_error().raw_os_error()
+M/🏃️process/🪓️termination/🧹️session/🦀️.rs:71: str = r#"read line; [ "$line" = done ] && exit 0; kill -s TERM -- "-$1" 2>/dev/null; sleep "$2"; kill -s KILL -- "-$1" 2>/dev/nul
+M/🏃️process/🪓️termination/🧹️session/🦀️.rs:71: 0; kill -s TERM -- "-$1" 2>/dev/null; sleep "$2"; kill -s KILL -- "-$1" 2>/dev/null"#;
+M/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs:21: fn kill(pid: i32, signal: i32) -> i32;
+M/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs:79: unsafe { kill(-group, signal); }
+M/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs:83: unsafe { kill(-group, SIGKILL); }
+M/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs:92: unsafe { kill(-group, SIGKILL); }
+M/🏃️process/🪓️termination/🧬️schema/🔣️.json:5: ILL. Windows has no signal to ask with and keeps `taskkill /T /F`. Every recorded signal names the victim, the signal,
+M/🏃️process/🔖️identity/🦀️.rs:181: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+M/🏃️process/🔖️identity/🦀️.rs:183: pid > 0 && if unsafe { kill(pid, 0) } != 0 { std::io::Error::last_os_error().raw_os_error()
+M/🏃️process/🔖️identity/🟨️.mjs:117: try { (ports.send ?? ((target, name) => { process.kill(target, name); }))(ports.group && platform !== "win32" ? -id
+M/🏃️process/🔖️identity/🟨️.mjs:141: process.kill(pid, 0);
+M/🏃️process/🔖️identity/🟦️.ts:168: try { (ports.send ?? ((target, name) => { process.kill(target, name); }))(ports.group && platform !== "win32" ? -id
+M/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts:4: process.kill(pid, 0);
+M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/🟦️.ts:51: {setTimeout(done,milliseconds);}),alive:pid=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.Err
+M/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/📋️native-read/🚰️pipe.rs:24: fn kill(pid: c_int, signal: c_int) -> c_int;
+M/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/📋️native-read/🚰️pipe.rs:144: if unsafe { kill(pid, SIGKILL) } == 0 { return Ok(()); }
+M/🖱️ui/⌨️tui/🚇️pty/🦀️.rs:483: reached = unsafe { libc::killpg(if foreground > 1 { foreground } else { leader }, libc::S
+M/🖱️ui/⌨️tui/🚇️pty/🦀️.rs:493: reached |= libc::kill(member.pid, signal) == 0;
+M/🖱️ui/⌨️tui/🚇️pty/🦀️.rs:494: if stage == StopStage::Terminate { libc::kill(member.pid, libc::SIGCONT); }
+M/🖱️ui/⌨️tui/🚇️pty/🦀️.rs:498: reached |= unsafe { libc::killpg(leader, signal) } == 0;
+M/🖱️ui/⌨️tui/🚇️pty/🦀️.rs:512: unsafe { libc::killpg(foreground, libc::SIGWINCH) };
+M/🖱️ui/⌨️tui/🚇️pty/🦀️.rs:641: let remaining=ids.iter().filter(|id|unsafe{libc::kill(**id as libc::pid_t,0)}==0).count();
+M/⚙️runtime/🏁️main/🟦️.ts:12: SIGHUP` (the console window closes). An external `taskkill` without `/F` posts the same close event, so listening to a
+🛍️products/💻️os/M/🧑‍💻dev/⚖️parity/🌐️server-pool/🟦️.ts:156: process.kill(pid, "SIGTERM");
+🛍️products/💻️os/M/🌉️mcp/🛰️rendezvous/🦀️.rs:102: /// 🫀️ Whether `pid` still names a live process. `kill(pid, 0)` on unix; on Windows a process whose
+🛍️products/💻️os/M/🌉️mcp/🛰️rendezvous/🦀️.rs:109: fn kill(pid: i32, signal: i32) -> i32;
+🛍️products/💻️os/M/🌉️mcp/🛰️rendezvous/🦀️.rs:112: Ok(pid) => (unsafe { kill(pid, 0) }) == 0,
+R/🤝️shared-worktree/🌿️git/🧯️daemons/🟦️.ts:288: sync()=>null}),kill=machine.kill??((pid,signal)=>{process.kill(pid,signal);});
+R/🤝️shared-worktree/🌿️git/🧯️daemons/🟦️.ts:303: try{kill(pid,"SIGTERM");}catch{return await age(pid)===undefined;}
+R/🤝️shared-worktree/🌿️git/🧯️daemons/🟦️.ts:306: try{kill(pid,"SIGKILL");}catch{return await age(pid)===undefined;}
+R/🤝️shared-worktree/🗺️topology/🐕️watchdog/🐚️.sh:77: while kill -0 "$child" 2>/dev/null; do
+R/🤝️shared-worktree/🗺️topology/🐕️watchdog/🐚️.sh:78: if [ "$waited" -ge "$limit" ]; then kill -9 "$child" 2>/dev/null; return 124; fi
+R/🤝️shared-worktree/🗺️topology/🐕️watchdog/🐚️.sh:114: kill -9 $pids 2>/dev/null
+R/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh:188: killer; shift; "$@" & pid=$!; ( sleep "$seconds"; kill "$pid" 2>/dev/null ) & killer=$!; wait "$pid" 2>/dev/null; kil
+R/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh:188: /dev/null ) & killer=$!; wait "$pid" 2>/dev/null; kill "$killer" 2>/dev/null; return 0; }
+R/🤝️shared-worktree/🖼️fixed-images/🟨️.mjs:38: const alive=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:12: trap 'stopping=1; if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null; fi' TERM INT HUP
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:60: kill -0 "$1" 2>/dev/null || return 0
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:64: kill -TERM "$1" 2>/dev/null; sleep 3; kill -KILL "$1" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:64: kill -TERM "$1" 2>/dev/null; sleep 3; kill -KILL "$1" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:73: [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:78: while [ -n "$stopping" ] && kill -0 "$child" 2>/dev/null; do wait "$child"; rc=$?; done
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:80: kill "$watcher" 2>/dev/null; wait "$watcher" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:107: [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:125: [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:138: kill -0 "$1" 2>/dev/null || return 0
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:141: kill -TERM "$1" 2>/dev/null; sleep 3; kill -KILL "$1" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:141: kill -TERM "$1" 2>/dev/null; sleep 3; kill -KILL "$1" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:148: [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:153: while [ -n "$stopping" ] && kill -0 "$child" 2>/dev/null; do wait "$child"; rc=$?; done
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:155: kill "$bound" 2>/dev/null; wait "$bound" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🐚️.sh:250: [ -z "$stopping" ] || kill -TERM "$child" 2>/dev/null
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs:504: ata}=require("node:worker_threads");const end=()=>process.kill(process.pid,"SIGKILL");setTimeout(end,workerData);require("n
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs:698: uneRunsV1(worktree,now=Date.now(),alive=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs:740: e(record);clearInterval(timer);if(workerData.kill)process.kill(workerData.pid,"SIGKILL");},workerData.pollMs);`;
+R/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs:1785: if(parent>1)setInterval(()=>{try{process.kill(parent,0);}catch(error){if(error.code!=="EPERM")stop();}},20
+R/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs:145: ) -> io::Result<()> { std::process::Command::new("taskkill").args(["/PID", &pid.to_string()]).status().map(|_| ()) }
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts:207: orphaning it with the locks it holds; on Windows `taskkill /T` ends the tree. Falls back to the single process when it
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts:209: if(process.platform==="win32"){try{spawnSync("taskkill",["/PID",String(pid),"/T",...signal==="SIGKILL"?["/F"]:[]],
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts:210: try{process.kill(-pid,signal);return;}catch{}
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts:211: try{process.kill(pid,signal);}catch{}
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs:53: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs:57: unsafe { if kill(-(pid as i32), number) != 0 { kill(pid as i32, number); } }
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs:57: unsafe { if kill(-(pid as i32), number) != 0 { kill(pid as i32, number); } }
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs:64: let mut command = std::process::Command::new("taskkill");
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs:330: (Some(process), _) if hard => { let _ = process.kill(); }
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:343: try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:644: olicy)))(),kill=options.kill??((pid,signal)=>{try{process.kill(pid,signal);return true;}catch{return false;}});
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:655: if(kill(pid,"SIGCONT"))say("resumed","paused.resumed",item,{seconds:Mat
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:941: licyV1,environment=process.env,kill=(pid,signal)=>process.kill(pid,signal)){
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:947: try{kill(pid,"SIGCONT");resumed.push({pid,comm:row.comm});}catch{refused
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:957: for(const pid of first)if(pid>1)try{process.kill(pid,"SIGCHLD");signalled.push(pid);}catch{}
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:960: agentLike(parent.comm,policy.reapParentNames))try{process.kill(pid,"SIGTERM");ended.push({pid,comm:parent.comm});}catch{}}
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:979: export function meshProcessAliveV1(pid){try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:996: platform)),kill=options.kill??((pid,signal)=>{try{process.kill(pid,signal);return true;}catch{return false;}});
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:1032: om/windows-server/administration/windows-commands/taskkill */
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:1034: eshProcessAliveV1,kill=ports.kill??((pid,signal)=>process.kill(pid,signal)),sleep=ports.sleep??(milliseconds=>Atomics.wait(
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:1050: for(const pid of doomed)execute("taskkill",["/PID",String(pid),"/T","/F"]);
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:1073: rocess group, SIGKILL after `graceMilliseconds`; `taskkill /T` on Windows) and the readiness process that `ready.json`
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:1082: if(platform==="windows"){run("taskkill",["/PID",String(pid),"/T",...name==="SIGKILL"?["/F"]:[]]);r
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:1083: try{process.kill(-pid,name);return;}catch{}
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:1084: try{process.kill(pid,name);}catch{}
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs:1388: const meshPidAliveV1=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs:98: let _ = if cfg!(windows) { Command::new("taskkill").args(["/F", "/PID", &pid.to_string()]).output() } else {
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫀️holder/🟨️.mjs:1: s pids and a terminated process stays visible to `kill(pid, 0)` while another one holds a handle: the verdict is the p
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🫀️holder/🟨️.mjs:55: const exists=ports.exists??(value=>{try{process.kill(value,0);return true;}catch(error){return error?.code==="EPE
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs:127: alive:pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM
+R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs:128: signal:(pid,name)=>{try{process.kill(pid,name);return true;}catch{return false;}},
+R/🤝️shared-worktree/🔁️replica/🆕️newer-code/🟦️.ts:74: 1>[0]={exit:code=>{process.exit(code);},kill:()=>{process.kill(process.pid,"SIGKILL");}};
+R/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts:90: const processAlive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.Err
+R/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts:285: &&!parentLives(config.parent,config.parentStart)))process.kill(process.pid,"SIGKILL");
+R/🤝️shared-worktree/🔁️replica/🛟️supervisor/🩺️ready-watchdog/🟦️.ts:83: en it still lives after `graceMs`, with SIGKILL (`taskkill /T` on Windows); the blockers of the worktree `root` get th
+R/🤝️shared-worktree/👷️worker-status/🟨️status.mjs:108: try{process.kill(pid,0);}catch(error){if(error?.code!=="EPERM")return false;}
+R/🤝️shared-worktree/👷️worker-status/🪟️windows/Machines.cs:74: var kill = new ProcessStartInfo("taskkill", "/PID " + process.Id + " /T /F") { UseShellExecute = fals
+R/🎛️dashboard/📚️inventory/🌱️catalog-refresh/🦀️.rs:31: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+R/🎛️dashboard/📚️inventory/🌱️catalog-refresh/🦀️.rs:32: (pid) = i32::try_from(self.child.id()) { unsafe { kill(-pid, 9); } }
+R/🎛️dashboard/🎛️console/🧠️kernel/🎮️control/🦀️.rs:88: let status = Command::new("taskkill.exe").args(["/PID", &pid.to_string()]).args(if group { vec!
+R/🔌️mcp/🏃️process/🦀️.rs:82: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+R/🔌️mcp/🏃️process/🦀️.rs:84: unsafe { kill(-pid, if force { 9 } else { 2 }); }
+R/🧪️test/🎯️acceptance/📋️orchestration/🚦️goal-gate/🟦️.ts:73: else process.kill(-child.pid, "SIGTERM");
+R/💻️client/🛠️developer-tools/👶️child/🦀️.rs:38: for pid in family(child.id()) { unsafe { libc::kill(pid, if overdue { libc::SIGKILL } else { libc::SIGHUP }); l
+R/💻️client/🛠️developer-tools/👶️child/🦀️.rs:38: overdue { libc::SIGKILL } else { libc::SIGHUP }); libc::kill(pid, libc::SIGTERM); } }
+R/💻️client/⌨️cli/⛔️hook-blocked-tools/🐹️.go:161: return true, "blocked: kill $(lsof -t -i:PORT); this can match PID 1 in containers and te
+R/💻️client/⌨️cli/🧵️executor/🐹️.go:82: _ = hideConsoleWindow(exec.Command("taskkill", "/pid", strconv.Itoa(root), "/T", "/F")).Run()
+R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🟦️.ts:37: tory:string,alive:(pid:number)=>boolean=pid=>{try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.Errn
+R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts:39: rent has not reaped it yet: its id still answers `kill(pid,0)` although it can never release anything again. Linux rea
+R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts:107: directory locked; the Windows tree goes through `taskkill`. */
+R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts:109: atform==="win32"&&tree[0]!==undefined){try{spawn("taskkill",["/PID",String(tree[0].pid),"/T","/F"],{stdio:"ignore",win
+R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts:110: for(const row of[...tree].reverse())try{process.kill(row.pid,"SIGKILL");}catch{}
+R/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts:490: try { process.kill(-child.pid, signal); } catch {}
+R/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts:495: if (pids.length) stopNxProcessTree("taskkill", [...pids.flatMap((pid) => ["/pid", String(pid)]), "/f"],
+R/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts:498: for (const pid of descendants) try { process.kill(pid, signal); } catch {}
+R/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧯️surface/🟨️.mjs:30: ))),end=(pid,signal)=>{if(platform==="win32")run("taskkill",["/PID",String(pid),"/T","/F"],{stdio:"ignore"});else try{
+R/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧯️surface/🟨️.mjs:30: String(pid),"/T","/F"],{stdio:"ignore"});else try{process.kill(pid,signal);}catch{}};
+R/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts:32: if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore
+R/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🟦️.ts:33: else try { process.kill(-child.pid, signal); } catch {}
+R/📚️library/⚡️caching/📦️artifacts/🏃️contract-capture/🟦️.ts:16: rocess.platform === "win32") runtimeSpawnSyncV1(["taskkill", "/pid", String(child.pid), "/t", "/f"], { stdout: "ignore
+R/📚️library/⚡️caching/📦️artifacts/🏃️contract-capture/🟦️.ts:19: process.kill(-child.pid, "SIGTERM");
+R/📚️library/⚡️caching/📦️artifacts/🏃️contract-capture/🟦️.ts:23: process.kill(-child.pid!, "SIGKILL");
+R/📚️library/🏗️build/🦀️rust-change/🚦️gate/🟦️.ts:129: ="win32"||child.pid===undefined)child.kill();else process.kill(-child.pid,"SIGTERM");}catch{try{child.kill();}catch{}}};
+R/📚️library/🏗️build/🧱️job-limits/🟦️.ts:68: e process group on POSIX, the whole tree through `taskkill` on Windows. */
+R/📚️library/🏗️build/🧱️job-limits/🟦️.ts:71: if(process.platform==="win32")spawn("taskkill",["/pid",String(pid),"/t","/f"],{stdio:"ignore",windowsHide
+R/📚️library/🏗️build/🧱️job-limits/🟦️.ts:72: else process.kill(-pid,"SIGKILL");
+R/📚️library/🏗️build/🧱️job-limits/🟦️.ts:73: }catch{try{process.kill(pid,"SIGKILL");}catch{}}
+R/📚️library/🏗️build/🧱️job-limits/🟦️.ts:83: each===undefined){breach=found;if(pid!==undefined)kill(pid);}});
+R/📚️library/🏗️build/🧱️job-limits/🟦️.ts:84: onst abort=()=>{cancelled=true;if(pid!==undefined)kill(pid);};
+R/📚️library/🏗️build/🧱️job-limits/🟦️.ts:91: f(pid!==undefined&&process.platform!=="win32")try{process.kill(-pid,"SIGKILL");}catch{}
+R/📚️library/🏗️build/🗓️scheduler/🔒️writer/🚦️queue/🦀️.rs:185: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+R/📚️library/🏗️build/🗓️scheduler/🔒️writer/🚦️queue/🦀️.rs:187: if unsafe { kill(pid as i32, 0) } != 0 {
+R/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🏃️run/🟦️.ts:43: rocess tree is killed (a process group on POSIX, `taskkill /T` on Windows). */
+R/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🏃️run/🟦️.ts:55: if (windows) spawnSync("taskkill", ["/T", "/F", "/PID", String(child.pid)],{windowsHide:true
+R/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🏃️run/🟦️.ts:56: else try { process.kill(-child.pid!, "SIGKILL"); } catch { child.kill("SIGKILL"); }
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪓️deadline/🧵️thread/🟦️.ts:6: sage",(milliseconds:number)=>{setTimeout(()=>{try{process.kill(pid,"SIGKILL");}catch{}},milliseconds);});
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗓️scheduler/🟦️.ts:50: const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.Err
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🕸️graph/🔭️read/🟦️.ts:214: only number[]):void=>{for(const child of pids)try{process.kill(child,"SIGTERM");}catch{}};
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts:711: erything it started that the system still knows: `taskkill /PID <pid> /T /F`. */
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts:714: lier, leaf first, each with `signal`; on Windows `taskkill /F` per process of the plan, because a tree walk by the sys
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts:721: if(platform==="win32")spawn("taskkill",[...readyTaskkillArgumentsV1(pid)],{windowsHide:true,stdio
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts:722: else process.kill(pid,signal);
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts:725: ined)try{input.record?.(row,input.signal);}catch{}kill(pid,input.signal);}
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts:142: ss table, the end of one process (on Windows the `taskkill` command with its arguments), the wait. */
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts:152: nd what is below it), ends every member (Windows `taskkill /PID <pid> /T /F`, POSIX `SIGKILL`, and the process group `
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts:156: nal:"SIGTERM"|"SIGKILL")=>platform==="win32"?run("taskkill",readyTaskkillArgumentsV1(pid)):(()=>{try{process.kill(pid,
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts:156: askkill",readyTaskkillArgumentsV1(pid)):(()=>{try{process.kill(pid,signal);}catch{}})());
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts:171: await Promise.all(ids.map(async pid=>{try{await kill(pid,signal);}catch{}}));
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🟦️.ts:172: .group!==undefined&&platform!=="win32"&&whole)try{process.kill(-input.group,signal);}catch{}
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🧬️schema/🔣️.json:5: e ended well. A stop ends the roster (on Windows `taskkill /PID <pid> /T /F` per recorded member that is still there w
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🧬️schema/🔣️.json:129: "required": ["delay", "window", "orphan", "taskkill", "heir", "owner"],
+R/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧹️containment/🧬️schema/🔣️.json:130: "items": {"$ref": "#/definitions/OrphanCase"}}, "taskkill": {"type": "array", "items": {"$ref": "#/definitions/Taskki
+R/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts:28: const send=(signal:NodeJS.Signals):boolean=>{try{process.kill(-pid,signal);return true;}catch{try{process.kill(pid,signal)
+R/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/👷️worker/🟦️.ts:28: {process.kill(-pid,signal);return true;}catch{try{process.kill(pid,signal);return true;}catch{return false;}}};
+R/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts:367: if(process.platform==="win32")spawnSync("taskkill",["/pid",String(pid),"/T","/F"],{windowsHide:true,stdio:"ig
+R/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts:368: else process.kill(-pid,"SIGKILL");
+R/📚️library/🏗️build/📸️snapshot/🔒️lease/🦀️.rs:21: fn kill(pid: i32, signal: i32) -> i32;
+R/📚️library/🏗️build/📸️snapshot/🔒️lease/🦀️.rs:23: ry_from(pid).is_ok_and(|pid| pid > 0 && (unsafe { kill(pid, 0) } == 0 || std::io::Error::last_os_error().kind() == std
+R/📚️library/🏗️build/🚢️fleet-status/⌨️command/🕸️call/🦀️.rs:121: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+R/📚️library/🏗️build/🚢️fleet-status/⌨️command/🕸️call/🦀️.rs:122: et Ok(pid) = i32::try_from(child.id()) { unsafe { kill(pid, 15); } }
+R/📚️library/🏗️build/🧾️ci-report/🗂️suites/🔣️.json:48: nded completely, by process group on POSIX and by taskkill /T on Windows.",
+R/📚️library/🏗️build/🧾️ci-report/🗂️suites/🔣️.json:49: ig beendet, per Prozessgruppe unter POSIX und per taskkill /T unter Windows."
+R/📚️library/🏗️build/🧾️ci-report/🗂️suites/🔣️.json:125: runner on Windows: toolchain hard links, shim and taskkill tree kill.",
+R/📚️library/🏗️build/🧾️ci-report/🗂️suites/🔣️.json:126: nner unter Windows: Toolchain-Hardlinks, Shim und taskkill-Baumbeendigung."
+R/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs:16: andV1({services=liveServicesV1,kill=(pid,signal)=>process.kill(pid,signal),aliveService=pid=>{try{process.kill(pid,0);retur
+R/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs:16: =>process.kill(pid,signal),aliveService=pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM
+R/📚️library/🏗️build/🏡️resident/⌨️command/🌐️host/🟨️.mjs:41: for(const pid of pids)try{kill(pid,"SIGTERM");}catch{}
+R/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs:302: teger(servicePid)||servicePid<=0)return false;try{process.kill(servicePid,0);return true;}catch(error){return error?.code==
+R/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs:321: umber.isSafeInteger(pid)||pid<=0)return false;try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM
+R/📚️library/🏗️build/🏡️resident/🚪️client/🛑️stop/🦀️.rs:173: unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+R/📚️library/🏗️build/🏡️resident/🚪️client/🛑️stop/🦀️.rs:174: pid) = i32::try_from(pid) { if pid > 1 { unsafe { kill(pid, 15); } } }
+R/📚️library/🏗️build/🏡️resident/📜️journal/🟦️.ts:43: a process id when it is a positive safe integer (`kill(0)` signals the caller's own process group and so always "fin
+R/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs:142: ction abandonServiceV1(pid,{kill=(target,signal)=>process.kill(target,signal),lives=processLivesV1,graceMilliseconds=5000,s
+R/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs:143: try{kill(pid,"SIGTERM");}catch{return false;}
+R/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs:145: if(lives(pid)){try{kill(pid,"SIGKILL");}catch{}}
+R/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs:40: it leads one and to the process itself (POSIX), `taskkill /T` with `/F` for a kill (Windows). */
+R/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs:42: if(platform==="win32"){try{execFileSync("taskkill",["/PID",String(pid),"/T",...signal==="SIGKILL"?["/F"]:[]],
+R/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs:43: for(const target of[-pid,pid])try{process.kill(target,signal);}catch{}
+R/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs:1: on (SIGINT, then SIGKILL after the grace period; `taskkill /T` on Windows).
+R/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🪂️detach/🟨️.mjs:5: tree kill of the caller, `ps`-based on POSIX and `taskkill /T` on Windows, finds no link from the caller to it). Answe
+R/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs:86: job.timer=setTimeout(()=>{target.process.kill("SIGKILL");finish(target,farmFailure("WALK_FARM_REQUEST_TIME
+R/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs:87: gify({id:job.id,row:job.row})+"\n");}catch{target.process.kill("SIGKILL");}
+R/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs:100: hild of children)if(child.jobs.has(job.id)){child.process.kill("SIGKILL");finish(child,signal.reason);}}},{once:true});
+R/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs:104: imer);try{child.process.stdin.end();}catch{}child.process.kill("SIGTERM");}pump();},
+R/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🐕️watchdog/🟨️.mjs:16: try { process.kill(process.pid, "SIGKILL"); } catch {}
+R/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🪦️reaper/🟦️.ts:63: oolProcessStartV1(pid)),end=input.end??(pid=>{try{process.kill(pid,"SIGKILL");}catch{}}),pause=input.pause??(milliseconds=>
+R/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs:6: 2\" } = workerData;\nconst alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { return error?.code =
+R/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🐕️watchdog/🟨️.mjs:6: | !windows && process.ppid !== parentPid) { try { process.kill(process.pid, \"SIGKILL\"); } catch {} process.exit(1); } },
+R/📚️library/🏗️build/🛰️serve/🥾️supervisor/🟦️.ts:26: e (the child is a process group leader on POSIX; `taskkill /T /F` on Windows); the stronger owned-tree termination of
+R/📚️library/🏗️build/🛰️serve/🥾️supervisor/🟦️.ts:29: if(process.platform==="win32"){try{spawnSync("taskkill",["/pid",String(pid),"/T","/F"],{stdio:"ignore",windowsHide
+R/📚️library/🏗️build/🛰️serve/🥾️supervisor/🟦️.ts:30: try{process.kill(-pid,"SIGKILL");}catch{try{process.kill(pid,"SIGKILL");}catc
+R/📚️library/🏗️build/🛰️serve/🥾️supervisor/🟦️.ts:30: try{process.kill(-pid,"SIGKILL");}catch{try{process.kill(pid,"SIGKILL");}catch{}}
+R/📚️library/🏗️build/🛰️serve/🧮️core/🟦️.ts:104: try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.Errn
+R/📚️library/🏗️build/🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs:55: urn; if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore
+R/📚️library/🏗️build/🚪️door/🧯️dependency-heal/🩹️repair/🟨️.mjs:55: stdio: "ignore", windowsHide: true }); else try { process.kill(-child.pid, name); } catch {} };
+R/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts:97: alive:pid=>{try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.Errn
+R/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts:147: alive:pid=>{try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.Errn
+R/📚️library/🏗️build/🏛️sealed/🪦️orphan/🟦️.ts:15: const stop=options.stop??(()=>{process.kill(process.pid,"SIGTERM");setTimeout(()=>process.exit(orphanPol
+R/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts:69: const aliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return(error as{code?:strin
+R/📚️library/🏗️build/🩺️watchdog/🗄️store/🟦️.ts:95: ort const watchAliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.Errn
+R/📚️library/🏗️build/🔧️tools/🏗️bazel/🏃️execution/🏭️runner/🍞️bun/🟦️.ts:12: tdout:"ignore",stderr:"ignore"}),kill=(pid,name)=>process.kill(pid,name))=>{try{if(platform==="win32"){const done=run(["tas
+R/📚️library/🏗️build/🔧️tools/🏗️bazel/🏃️execution/🏭️runner/🍞️bun/🟦️.ts:12: e))=>{try{if(platform==="win32"){const done=run(["taskkill","/PID",String(child.pid),"/T","/F"]);if(done.exitCode!==0&
+R/📚️library/🏗️build/🔧️tools/🏗️bazel/🏃️execution/🏭️runner/🍞️bun/🟦️.ts:12: child.exitCode===null)child.kill("SIGKILL");}else kill(-child.pid,"SIGKILL");}catch{child.kill("SIGKILL");}};
+R/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🟦️.ts:52: if(process.platform==="win32"){spawn("taskkill",["/pid",String(child.pid),"/T","/F"],{stdio:"ignore",windo
+R/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🟦️.ts:53: try{process.kill(-child.pid,"SIGTERM");}catch{try{child.kill("SIGTERM");}catc
+R/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🟦️.ts:54: setTimeout(()=>{try{process.kill(-child.pid!,"SIGKILL");}catch{}},policy.killGraceMillisecond
+R/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts:103: t-changed',{});const writerAlive=(()=>{try{return process.kill(process.ppid,0)===true&&process.ppid>1;}catch{return false;}
+R/📚️library/🏗️build/📐️conformance/🏃️runner/🟦️.ts:127: ined)return;if(process.platform==="win32"){spawn("taskkill",["/pid",String(child.pid),"/T","/F"],{stdio:"ignore",windo
+R/📚️library/🏗️build/📐️conformance/🏃️runner/🟦️.ts:127: "],{stdio:"ignore",windowsHide:true});return;}try{process.kill(-child.pid,name);}catch{try{child.kill(name);}catch{}}};
+R/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts:356: for(const row of mine())try{process.kill(row.pid,"SIGTERM");}catch{}
+R/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts:359: for(const row of mine())try{process.kill(row.pid,"SIGKILL");}catch{}
+R/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts:360: of sliceLabWatcherPidsV1(watcherTable(),work))try{process.kill(pid,"SIGTERM");}catch{}
+R/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts:362: of sliceLabWatcherPidsV1(watcherTable(),work))try{process.kill(pid,"SIGKILL");}catch{}
+R/📚️library/🧪️testing/🧫️private-repository/🟦️.ts:36: ignal,()=>{try{releaseSandboxRootV1(root);}catch{}process.kill(process.pid,signal);});
+R/📚️library/🧪️testing/🏟️fleet-rehearsal/🟦️.ts:136: for(const row of mine())try{process.kill(row.pid,"SIGKILL");}catch{}
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:239: "program": "taskkill",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:243: "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:244: "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum been
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:409: "program": "taskkill",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:413: "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:414: "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum been
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:419: "program": "taskkill",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:423: "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:424: "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum been
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:429: "program": "taskkill",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:433: "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:434: "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum been
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:439: "program": "taskkill",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:443: "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:444: "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum been
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:479: "program": "taskkill",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:483: "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:484: "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum been
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:489: "program": "taskkill",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:493: "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:494: "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum been
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:499: "program": "taskkill",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:503: "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+R/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json:504: "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum been
+R/🚀️launcher/📥️install/🟨️.mjs:195: if (windows) spawn("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], {stdio:"igno
+R/🚀️launcher/📥️install/🟨️.mjs:196: else try { process.kill(-child.pid, "SIGTERM"); } catch { child.kill(); }
+R/🪝️hooks/🛡️tool-policy/🦀️.rs:490: return Some("blocked: kill $(lsof -t -i:PORT); this can match PID 1 in containers and te
+R/🪝️hooks/📦️packages/🐹️go/🛡️blocking/🐹️.go:173: return true, "blocked: kill $(lsof -t -i:PORT); this can match PID 1 in containers and te
+.github/workflows/build-system.yml:23: Python lock call), the process-tree termination (`taskkill /T` on Windows), the native storage, the in-process

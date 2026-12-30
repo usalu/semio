@@ -25,7 +25,7 @@ struct Candidate {
 
 fn candidate(layer_index: usize, id: &str, collection: &'static str, label: (&str, &str), geometry: Geometry, role: MaterialRole, shape: DeformationOverlay, points: [Vec3; 2]) -> Candidate {
     let (layer, en, de) = MODES[layer_index];
-    let name = loc(&format!("{} {id}: {en}", label.0), &format!("{} {id}: {de}", label.1));
+    let name = loc(&format!("{} {}: {en}", label.0, crate::checks::names::short(id)), &format!("{} {}: {de}", label.1, crate::checks::names::short(id)));
     let mut spec = Spec::new(EntityKind::Member, format!("{id}:{layer}"), collection, geometry, role, name, layer);
     spec.deformation = Some(shape);
     Candidate { spec, points }

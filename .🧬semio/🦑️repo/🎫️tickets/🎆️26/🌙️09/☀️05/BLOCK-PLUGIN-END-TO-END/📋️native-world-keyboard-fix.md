@@ -1,0 +1,3 @@
+# Native World keyboard fix
+
+The keyboard chord now goes directly to the existing unpointed context-menu path; explicit suggestion routes remain intact. Ticket-only source-route proof `🐍️verify-native-world-keyboard-menu.py` passed in run `20261229T144840915Z-43952-m53v8y`, using five neutral cases in `🔣️native-world-keyboard-menu.json`. It verifies that the unconditional keyboard branch routes to the context menu and no longer invokes the suggestions helper; it does not execute WGPU, validate menu contents or exercise actual device input. A native mounted interaction test remains required for that behavioral proof.

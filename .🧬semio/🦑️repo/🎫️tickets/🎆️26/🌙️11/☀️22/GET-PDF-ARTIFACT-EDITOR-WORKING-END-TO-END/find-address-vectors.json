@@ -1,0 +1,46 @@
+{
+  "text": "SAME MARKER",
+  "replacement": "CHANGED",
+  "cases": [
+    {
+      "id": "first",
+      "declaredPage": 0,
+      "objectPage": 0,
+      "accepted": true,
+      "expected": [
+        "CHANGED",
+        "SAME MARKER"
+      ]
+    },
+    {
+      "id": "second",
+      "declaredPage": 1,
+      "objectPage": 1,
+      "accepted": true,
+      "expected": [
+        "SAME MARKER",
+        "CHANGED"
+      ]
+    },
+    {
+      "id": "mismatch-first",
+      "declaredPage": 0,
+      "objectPage": 1,
+      "accepted": false,
+      "expected": [
+        "SAME MARKER",
+        "SAME MARKER"
+      ]
+    },
+    {
+      "id": "mismatch-second",
+      "declaredPage": 1,
+      "objectPage": 0,
+      "accepted": false,
+      "expected": [
+        "SAME MARKER",
+        "SAME MARKER"
+      ]
+    }
+  ]
+}

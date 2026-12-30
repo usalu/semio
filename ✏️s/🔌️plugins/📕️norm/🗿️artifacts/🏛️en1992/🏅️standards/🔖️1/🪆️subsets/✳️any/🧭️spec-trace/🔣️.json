@@ -162,7 +162,15 @@
   "FA-14",
   "BR-09",
   "LQ-08",
-  "DI-01"
+  "DI-01",
+  "M-15",
+  "AF-01",
+  "AJ-01",
+  "AJ-02",
+  "AJ-03",
+  "AL-01",
+  "T-05",
+  "V-09"
  ],
  "items": [
   {
@@ -540,16 +548,14 @@
   {
    "id": "A-07",
    "clause": "5.6",
-   "entity": "members[]",
+   "entity": "cases",
    "realisation": {
-    "kind": "check",
-    "checks": [
-     "en1992.annexC.ductility."
-    ]
+    "kind": "design-case",
+    "entry": "A-07"
    },
    "description": {
-    "en": "Plastic analysis with rotation capacity θ_pl,d ≤ k_λ θ_pl,d(tab), k_λ = √(λ/3), and xu/d limited to 0.25 or 0.15; realised as a check family",
-    "de": "Plastische Berechnung mit Rotationsvermögen θ_pl,d ≤ k_λ θ_pl,d(tab), k_λ = √(λ/3), und xu/d begrenzt auf 0,25 bzw. 0,15; umgesetzt als Nachweisfamilie"
+    "en": "Plastic analysis with rotation capacity θ_pl,d ≤ k_λ θ_pl,d(tab), k_λ = √(λ/3), and xu/d limited to 0.25 or 0.15; realised as a design case",
+    "de": "Plastische Berechnung mit Rotationsvermögen θ_pl,d ≤ k_λ θ_pl,d(tab), k_λ = √(λ/3), und xu/d begrenzt auf 0,25 bzw. 0,15; umgesetzt als Bemessungsfall"
    }
   },
   {
@@ -587,7 +593,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1992.5.8.slender."
+     "en1992.5.8.slender.",
+     "en1992.5.8.biaxial."
     ]
    },
    "description": {
@@ -684,13 +691,12 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1992.6.1.flexure.",
-     "en1992.uls.na."
+     "en1992.6.1.flexure."
     ]
    },
    "description": {
-    "en": "Strain-compatibility integrator over the section polygon with bar and tendon lists (6.1); also carries the not-applicable row for a member without a ULS load case",
-    "de": "Dehnungsebenen-Integrator über Querschnittspolygon sowie Stab- und Spanngliedlisten (6.1); trägt zusätzlich die Zeile „nicht anwendbar“ für ein Bauteil ohne Lastfall im Grenzzustand der Tragfähigkeit"
+    "en": "Strain-compatibility integrator over the section polygon with bar and tendon lists (6.1)",
+    "de": "Dehnungsebenen-Integrator über Querschnittspolygon sowie Stab- und Spanngliedlisten (6.1)"
    }
   },
   {
@@ -1006,8 +1012,8 @@
     ]
    },
    "description": {
-    "en": "Basic control perimeters of the column (rectangular, circular, polygon; interior, edge, corner) with the tangent rule for openings within 6d (members[].openings[]); realised as a check family and in the member punching checks",
-    "de": "Rundschnitte der Stütze (rechteckig, kreisförmig, Polygon; innen, Rand, Ecke) mit der Tangentenregel für Öffnungen innerhalb 6d (members[].openings[]); umgesetzt als Nachweisfamilie und in den Durchstanznachweisen der Bauteile"
+    "en": "Basic control perimeters of the column (rectangular, circular, polygon; interior, edge, corner) with the tangent rule for openings within 6d; realised as a check family and in the member punching checks",
+    "de": "Rundschnitte der Stütze (rechteckig, kreisförmig, Polygon; innen, Rand, Ecke) mit der Tangentenregel für Öffnungen innerhalb 6d; umgesetzt als Nachweisfamilie und in den Durchstanznachweisen der Bauteile"
    }
   },
   {
@@ -1021,8 +1027,8 @@
     ]
    },
    "description": {
-    "en": "Load increase factor β = 1 + k (MEd/VEd)(u1/W1) with k from Table 6.1 (Eq. 6.39), Eq. 6.43 for moments about both axes, u1/u1* of edge and corner columns (Eq. 6.44 to 6.46) for an eccentricity towards the interior and the general Eq. 6.39 with the full u1 (never below u1/u1*, so punching is always verified) towards the free edge, from the persisted column moments (members[].punching.momentC1|momentC2), or the fixed values of 6.4.3(6) when the method is simplified; realised as a check family",
-    "de": "Lasterhöhungsfaktor β = 1 + k (MEd/VEd)(u1/W1) mit k nach Tabelle 6.1 (Gl. 6.39), Gl. 6.43 für Momente um beide Achsen, u1/u1* bei Rand- und Eckstützen (Gl. 6.44 bis 6.46) bei Ausmitte zum Innenbereich und die allgemeine Gl. 6.39 mit vollem u1 (nie unter u1/u1*, Durchstanzen wird also immer nachgewiesen) bei Ausmitte zum freien Rand, aus den gespeicherten Stützenmomenten (members[].punching.momentC1|momentC2) oder die festen Werte nach 6.4.3(6) bei vereinfachter Methode; umgesetzt als Nachweisfamilie"
+    "en": "Load increase factor β = 1 + k (MEd/VEd)(u1/W1) with k from Table 6.1 (Eq. 6.39), Eq. 6.43 for moments about both axes, u1/u1* of edge and corner columns (Eq. 6.44 to 6.46) for an eccentricity towards the interior and the general Eq. 6.39 with the full u1 (never below u1/u1*, so punching is always verified) towards the free edge, from the persisted column moments, or the fixed values of 6.4.3(6) when the method is simplified; realised as a check family",
+    "de": "Lasterhöhungsfaktor β = 1 + k (MEd/VEd)(u1/W1) mit k nach Tabelle 6.1 (Gl. 6.39), Gl. 6.43 für Momente um beide Achsen, u1/u1* bei Rand- und Eckstützen (Gl. 6.44 bis 6.46) bei Ausmitte zum Innenbereich und die allgemeine Gl. 6.39 mit vollem u1 (nie unter u1/u1*, Durchstanzen wird also immer nachgewiesen) bei Ausmitte zum freien Rand, aus den gespeicherten Stützenmomenten oder die festen Werte nach 6.4.3(6) bei vereinfachter Methode; umgesetzt als Nachweisfamilie"
    }
   },
   {
@@ -1206,7 +1212,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1992.8.4.anchorage."
+     "en1992.8.4.anchorage.",
+     "en1992.8.4.bar-length."
     ]
    },
    "description": {
@@ -1875,6 +1882,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
+     "en1992.1-2.requirement.",
      "en1992.1-2.nm.",
      "en1992.1-2.a.",
      "en1992.1-2.bmin."
@@ -2167,13 +2175,12 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1992-4.steel.",
-     "en1992-4.na."
+     "en1992-4.steel."
     ]
    },
    "description": {
-    "en": "Steel failure of anchors in tension NRk,s = As fuk and NRd,s = NRk,s/γ_Ms (7.2.1.2); also carries the national annex edition row of the anchor checks",
-    "de": "Stahlversagen von Ankern auf Zug NRk,s = As fuk und NRd,s = NRk,s/γ_Ms (7.2.1.2); trägt zusätzlich die Zeile der Ausgabe des Nationalen Anhangs der Ankernachweise"
+    "en": "Steel failure of anchors in tension NRk,s = As fuk and NRd,s = NRk,s/γ_Ms (7.2.1.2)",
+    "de": "Stahlversagen von Ankern auf Zug NRk,s = As fuk und NRd,s = NRk,s/γ_Ms (7.2.1.2)"
    }
   },
   {
@@ -2388,6 +2395,112 @@
     "en": "Document-level rows of the inference root: duplicate ids and the national annex edition; not reachable from the checks crate.",
     "de": "Zeilen auf Dokumentebene der Ableitungswurzel: doppelte Kennungen und Ausgabe des Nationalen Anhangs; vom Nachweis-Crate aus nicht erreichbar."
    }
+  },
+  {
+   "id": "M-15",
+   "clause": "3.2.4, Annex C Table C.1",
+   "entity": "members[]",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1992.annexC.ductility."
+    ]
+   },
+   "description": {
+    "en": "Ductility class A, B or C of the reinforcing steel with k = ft/fyk and ε_uk at least the minimum values of Table C.1; realised as a check family",
+    "de": "Duktilitätsklasse A, B oder C des Betonstahls mit k = ft/fyk und ε_uk von mindestens den Werten der Tabelle C.1; umgesetzt als Nachweisfamilie"
+   }
+  },
+  {
+   "id": "AF-01",
+   "clause": "Annex F",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "AF-01"
+   },
+   "description": {
+    "en": "Reinforcement for in-plane stress f_tdx = t (σ_x + |τ| cot θ), f_tdy = t (σ_y + |τ| tan θ) and the strut stress |τ| (cot θ + tan θ) ≤ ν fcd; realised as a design case",
+    "de": "Bewehrung für den ebenen Spannungszustand f_tdx = t (σ_x + |τ| cot θ), f_tdy = t (σ_y + |τ| tan θ) und Strebenspannung |τ| (cot θ + tan θ) ≤ ν fcd; umgesetzt als Bemessungsfall"
+   }
+  },
+  {
+   "id": "AJ-01",
+   "clause": "Annex J.1",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "AJ-01"
+   },
+   "description": {
+    "en": "Surface reinforcement A_s,surf ≥ k A_ct,ext with a spacing of at most 150 mm; realised as a design case",
+    "de": "Oberflächenbewehrung A_s,surf ≥ k A_ct,ext mit einem Abstand von höchstens 150 mm; umgesetzt als Bemessungsfall"
+   }
+  },
+  {
+   "id": "AJ-02",
+   "clause": "Annex J.2, 8.3(3)",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "AJ-02"
+   },
+   "description": {
+    "en": "Frame corner with the tie force MEd/z, the mandrel diameter of 8.3(3) and the links of an opening corner; realised as a design case",
+    "de": "Rahmenecke mit der Zugkraft MEd/z, dem Biegerollendurchmesser nach 8.3(3) und den Bügeln einer öffnenden Ecke; umgesetzt als Bemessungsfall"
+   }
+  },
+  {
+   "id": "AJ-03",
+   "clause": "Annex J.3",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "AJ-03"
+   },
+   "description": {
+    "en": "Corbel with the main tie F_Ed a_c/z_0 + H_Ed (1 + z_H/z_0), the closed links k1 A_s,main and the strut stress ≤ k ν' fcd; realised as a design case",
+    "de": "Konsole mit dem Hauptzugband F_Ed a_c/z_0 + H_Ed (1 + z_H/z_0), den geschlossenen Bügeln k1 A_s,main und der Strebenspannung ≤ k ν' fcd; umgesetzt als Bemessungsfall"
+   }
+  },
+  {
+   "id": "AL-01",
+   "clause": "EN 1992-2 Annex LL",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "AL-01"
+   },
+   "description": {
+    "en": "Shell element as a sandwich of two outer layers of thickness 2a, each designed for its in-plane forces with σ_cd ≤ ν fcd; realised as a design case",
+    "de": "Schalenelement als Sandwich aus zwei Außenschichten der Dicke 2a, jede für ihre Scheibenkräfte bemessen mit σ_cd ≤ ν fcd; umgesetzt als Bemessungsfall"
+   }
+  },
+  {
+   "id": "T-05",
+   "clause": "6.3.3",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "T-05"
+   },
+   "description": {
+    "en": "Warping torsion of an I-section with the flange moment B/h_s, its reinforcement and the neutral axis depth x/d ≤ ε_cu/(ε_cu + ε_yd); realised as a design case",
+    "de": "Wölbkrafttorsion eines I-Querschnitts mit dem Gurtmoment B/h_s, dessen Bewehrung und der Druckzonenhöhe x/d ≤ ε_cu/(ε_cu + ε_yd); umgesetzt als Bemessungsfall"
+   }
+  },
+  {
+   "id": "V-09",
+   "clause": "6.2.4(6)",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "V-09"
+   },
+   "description": {
+    "en": "Shear between flange and web without extra reinforcement vEd = ΔFd/(hf Δx) ≤ k fctd with k = 0.4; realised as a design case",
+    "de": "Schub zwischen Gurt und Steg ohne zusätzliche Bewehrung vEd = ΔFd/(hf Δx) ≤ k fctd mit k = 0,4; umgesetzt als Bemessungsfall"
+   }
   }
  ],
  "sections": [
@@ -2414,7 +2527,8 @@
     "D-04",
     "D-05",
     "D-06",
-    "D-07"
+    "D-07",
+    "M-15"
    ],
    "title": {
     "de": "Werkstoffe und Dauerhaftigkeit",
@@ -2463,7 +2577,8 @@
     "ST-02",
     "ST-03",
     "ST-04",
-    "PA-01"
+    "PA-01",
+    "AF-01"
    ],
    "title": {
     "de": "Querschnittswiderstand und Kraftübertragung",
@@ -2491,7 +2606,9 @@
     "P-04",
     "P-05",
     "P-06",
-    "P-07"
+    "P-07",
+    "T-05",
+    "V-09"
    ],
    "title": {
     "de": "Querkraft, Torsion und Durchstanzen",
@@ -2523,7 +2640,10 @@
     "DT-11",
     "DT-12",
     "DT-13",
-    "DT-14"
+    "DT-14",
+    "AJ-01",
+    "AJ-02",
+    "AJ-03"
    ],
    "title": {
     "de": "Bewehrung und konstruktive Regeln",
@@ -2611,7 +2731,8 @@
     "BR-06",
     "BR-07",
     "BR-08",
-    "BR-09"
+    "BR-09",
+    "AL-01"
    ],
    "title": {
     "de": "Brücken",
@@ -2668,5 +2789,78 @@
     "en": "Document integrity"
    }
   }
- ]
+ ],
+ "inputChecks": [
+  {
+   "pattern": "en1992.5.3.span.*",
+   "reason": {
+    "en": "Reports a member without a span; without it no moments, shear forces, tendon eccentricity at midspan or span-to-depth limit can be derived.",
+    "de": "Meldet ein Bauteil ohne Stützweite; ohne sie lassen sich weder Momente und Querkräfte noch die Ausmitte des Spannglieds in Feldmitte noch die Biegeschlankheit ermitteln."
+   }
+  },
+  {
+   "pattern": "en1992.5.1.no-load.*",
+   "reason": {
+    "en": "Reports a member without any action value; its checks would pass with a demand of 0.",
+    "de": "Meldet ein Bauteil ohne jeden Einwirkungswert; seine Nachweise wären mit einer Beanspruchung von 0 erfüllt."
+   }
+  },
+  {
+   "pattern": "en1992.5.1.unread-action.*.*",
+   "reason": {
+    "en": "Names an action of a member that is 0 in every value the combinations read, or whose entered values they do not read.",
+    "de": "Nennt eine Einwirkung eines Bauteils, die in jedem von den Kombinationen gelesenen Wert 0 ist oder deren eingegebene Werte sie nicht lesen."
+   }
+  },
+  {
+   "pattern": "en1992.5.10.force.*",
+   "reason": {
+    "en": "Reports prestressing data without a force; the stress limits of the prestress would pass with 0.",
+    "de": "Meldet Angaben zur Vorspannung ohne Kraft; die Spannungsgrenzen der Vorspannung wären mit 0 erfüllt."
+   }
+  },
+  {
+   "pattern": "en1992.5.10.losses.*",
+   "reason": {
+    "en": "Reports a prestressing force without entered losses; the prestress itself is judged in its own checks.",
+    "de": "Meldet eine Vorspannkraft ohne eingegebene Spannkraftverluste; die Vorspannung selbst wird in eigenen Nachweisen beurteilt."
+   }
+  },
+  {
+   "pattern": "en1992-4.lever-*.*",
+   "reason": {
+    "en": "Reports an anchor whose entered moment gives no force because the embedment depth or the edge distance is missing.",
+    "de": "Meldet einen Dübel, dessen eingegebenes Moment keine Kraft ergibt, weil Verankerungstiefe oder Randabstand fehlt."
+   }
+  },
+  {
+   "pattern": "en1992-4.edge-distance.*",
+   "reason": {
+    "en": "Reports an anchor without an entered edge distance; its concrete failures would be calculated as if no edge were near.",
+    "de": "Meldet einen Dübel ohne eingegebenen Randabstand; seine Betonversagensarten würden berechnet, als läge kein Rand in der Nähe."
+   }
+  },
+  {
+   "pattern": "en1992-4.no-load.*",
+   "reason": {
+    "en": "Reports an anchor without any action value; its checks would pass with a demand of 0.",
+    "de": "Meldet einen Dübel ohne jeden Einwirkungswert; seine Nachweise wären mit einer Beanspruchung von 0 erfüllt."
+   }
+  },
+  {
+   "pattern": "en1992-4.unread-action.*.*",
+   "reason": {
+    "en": "Names an action of an anchor that is 0 in every value the combinations read, or whose entered values they do not read.",
+    "de": "Nennt eine Einwirkung eines Dübels, die in jedem von den Kombinationen gelesenen Wert 0 ist oder deren eingegebene Werte sie nicht lesen."
+   }
+  },
+  {
+   "pattern": "en1992.annex.na-de-edition",
+   "reason": {
+    "en": "States the edition of the German national annex on which the German values rest (row DI-01); no member is judged.",
+    "de": "Nennt die Ausgabe des deutschen Nationalen Anhangs, auf der die deutschen Werte beruhen (Zeile DI-01); es wird kein Bauteil beurteilt."
+   }
+  }
+ ],
+ "complete": true
 }

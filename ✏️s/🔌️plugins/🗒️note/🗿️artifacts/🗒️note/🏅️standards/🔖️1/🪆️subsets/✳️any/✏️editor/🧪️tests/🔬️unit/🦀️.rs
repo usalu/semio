@@ -17,7 +17,7 @@ use semio_plugin::UtilityCategory;
 #[allow(unused_imports)]
 use crate::editor::note::command_enum::args_bridge;
 #[allow(unused_imports)]
-use crate::editor::note::support::{note_active_utility, note_blocks_topology, note_utility, NOTE_INTERACTION_GRANULARITY};
+use crate::editor::note::support::{note_canvas_input, note_blocks_topology, NOTE_INTERACTION_GRANULARITY};
 #[allow(unused_imports)]
 use crate::editor::note::modes::edit;
 #[allow(unused_imports)]
@@ -517,14 +517,39 @@ async fn the_manifest_stitches_every_taxonomy_node() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn utility_registry_declares_canvas_utilities_scoped_to_composite_window() {
+async fn note_tools_and_window_utilities_have_distinct_owners() {
+    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/input-ownership.json")).unwrap();
+    let ids = |key: &str| law[key].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>();
     let definition = create_note_app();
     let utility_ids: Vec<&str> = definition.utilities.iter().map(|utility| utility.id.as_str()).collect();
-    assert_eq!(utility_ids, ["selectDirect", "selectMarquee", "text", "image", "table", "math", "pencil", "eraserStroke", "eraserPoint", "pan"]);
+    assert_eq!(utility_ids, ids("utilities"));
+    let tool_ids: Vec<&str> = definition.tools.iter().map(|tool| tool.id.as_str()).collect();
+    assert_eq!(tool_ids, ids("tools"));
+    let mode = definition.modes.iter().find(|mode| mode.id == edit::NOTE_PLAY_MODE_EDIT).expect("edit mode");
+    assert_eq!(mode.tools.iter().map(|tool| tool.as_str()).collect::<Vec<_>>(), tool_ids);
     let selects: Vec<&str> = definition.utilities.iter().filter(|utility| utility.category == Some(UtilityCategory::Selection)).map(|utility| utility.id.as_str()).collect();
     assert_eq!(selects, ["selectDirect", "selectMarquee"]);
     let composite_window = definition.window_kinds.iter().find(|window| window.id == NOTE_PLAY_WINDOW_COMPOSITE).expect("composite window");
-    assert_eq!(composite_window.utilities.len(), definition.utilities.len(), "every utility is scoped to the composite canvas");
+    assert_eq!(composite_window.utilities.iter().map(|utility| utility.as_str()).collect::<Vec<_>>(), utility_ids);
+    let nav_window = definition.window_kinds.iter().find(|window| window.id == NOTE_PLAY_WINDOW_NAVIGATOR).expect("navigator window");
+    assert!(nav_window.utilities.is_empty());
+    let mut view = semio_plugin::ViewModel::new(semio_plugin::Locale::En, semio_ui_locale::Terminology::Native);
+    view.focused_window_id = Some("focused-sibling".into());
+    view.active_utility_by_window_id.insert("focused-sibling".into(), Some("selectMarquee".into()));
+    for row in law["cases"].as_array().unwrap().iter().filter(|row| row["interactive"] == true) {
+        let window = row["window"].as_str().unwrap().to_string();
+        view.window_id = Some(window.clone());
+        view.active_utility_by_window_id.insert(window, row["utility"].as_str().map(str::to_owned));
+        view.active_tool_id = row["tool"].as_str().map(str::to_owned);
+        assert_eq!(Some(note_canvas_input(&view)), row["expected"].as_str(), "{}", row["name"]);
+    }
+    let labels = note_play_labels(&view);
+    let doc = empty_note_snapshot();
+    let measures = composite::tool_measures(&doc, labels);
+    assert_eq!(measures.len(), 3);
+    for id in ["pencil", "eraserStroke", "eraserPoint"] {
+        assert!(matches!(measures[id].as_slice(), [WindowMeasure::Group {active_utility_id: None, ..}]));
+    }
     let dispatchable = semio_framework::window_kind_actions(&definition, composite_window);
     assert!(dispatchable.iter().any(|action| action.id == semio_framework::SET_ACTIVE_UTILITY_ACTION_ID && matches!(action.kind, Kind::View)));
 }

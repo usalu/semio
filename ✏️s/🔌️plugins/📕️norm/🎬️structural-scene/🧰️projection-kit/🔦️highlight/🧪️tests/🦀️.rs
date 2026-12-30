@@ -1,5 +1,6 @@
 use super::*;
 use crate::projection::{merge, SceneBuilder};
+use crate::projection_kit::worst_percent;
 use norm::{AnnexChoice, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
 use std::sync::Arc;
 
@@ -54,7 +55,7 @@ fn a_sub_entity_without_a_main_entity_stands_in_for_its_owner_and_a_stronger_bin
     let exact = highlight_owners(fragment(&["m1:web", "m1", "m1:flange"]), &rows, Part::Entity("m1"));
     assert_eq!(exact.entities.iter().map(|e| e.utilisation.is_some()).collect::<Vec<_>>(), vec![false, true, false]);
     let mut again = lit.clone();
-    again.entities[0].utilisation = Some(UtilisationBinding { check_id: "own".into(), ratio: 5.0, status: CheckStatus::Fail, per_station: None, stale: false });
+    again.entities[0].utilisation = Some(UtilisationBinding { check_id: "own".into(), ratio: Some(5.0), status: CheckStatus::Fail, per_station: None, stale: false });
     let kept = highlight_owners(again, &rows, Part::Entity("m1"));
     assert_eq!(kept.entities[0].utilisation.as_ref().map(|u| u.check_id.as_str()), Some("own"));
 }
@@ -66,10 +67,27 @@ fn checks_filed_under_no_entity_make_one_global_badge_on_the_whole_and_global_ru
     assert!(badge(Part::Entity("m1")).is_none());
     for part in [Part::All, Part::Global] {
         let Some(Annotation::Label { text, tone, .. }) = badge(part) else { panic!("badge") };
-        assert_eq!((text.en.as_str(), text.de.as_str()), ("2 document-level checks, worst 1.20", "2 Dokument-Prüfungen, größte Ausnutzung 1.20"));
+        assert_eq!((text.en.as_str(), text.de.as_str()), ("2 document-level checks, worst 1.20", "2 Dokument-Prüfungen, größte Ausnutzung 1,20"));
         assert!(matches!(tone, Tone::Error));
     }
     assert!(global_badge(&report(&[("a.m", "m1", 10.0)])).is_none());
+}
+
+#[test]
+fn the_badge_and_the_scene_text_show_a_dash_when_nothing_was_compared() {
+    let mut open = check("g.open", "", 0.0);
+    open.evidence_only = true;
+    let mut rows = CheckReport::default();
+    rows.push(open);
+    let text = |rows: &CheckReport| match global_badge(rows) {
+        Some(Annotation::Label { text, .. }) => (text.en, text.de),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(text(&rows), ("1 document-level check, worst —".to_owned(), "1 Dokument-Prüfung, größte Ausnutzung —".to_owned()));
+    assert_eq!(worst_percent(&rows), "—");
+    rows.push(check("g.zero", "", 0.0));
+    assert_eq!(text(&rows).0, "2 document-level checks, worst 0.00");
+    assert_eq!(worst_percent(&rows), "0 %");
 }
 
 #[test]

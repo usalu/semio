@@ -7,9 +7,10 @@
   "heatedVolumeM3": null,
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
-  "airTreatmentEvidence": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": {
     "removed": [
       {

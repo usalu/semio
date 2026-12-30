@@ -1,0 +1,44 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "95bbd12a142f0fb2e3b3d9bdf13559020593d3c919f580af3468380464f57908",
+    "after": "df1217c28a2d7b2f5c9739e3c6eb86f0c67d3522217da8f273aa39695562877d",
+    "bytes": 49118
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/inherited-material-proof.ts",
+    "before": null,
+    "after": "a18c939e5e0d1247c014f25ff1a458dd5c24250d0cded015131a67585d47d28c",
+    "bytes": 4319
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "3033af319ceed8d2b1941c8b1be0dad83ab835227aa8370e5f769cdc78600751",
+    "after": "6ef4dfd0ddae59532badf465f696a7b34a5f15948d0a6fb3db093f4a676d48fb",
+    "bytes": 43657
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "6a680c26f310c41c44f85df2d9a0d140da050a803fb2fd09ff29e851b24b460e",
+    "after": "4702a54782c1f97508da04d0bee0aad0f62ec3cbc45f6f00bc25169d97d2e8fa",
+    "bytes": 46821
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "7089155ba62c245d74f5f5fa3b83eee36f9a9c411fddaf202240ad91895fe816",
+    "after": "ac6a1d303f06c8eedb6dee17b728199bdc4cca83f16924263712f86129a16a9c",
+    "bytes": 381621
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-panel.ts",
+    "before": "2c294c58c67127302dd49c97abf49631307a672bec66522c66855c30a047ee9d",
+    "after": "0506c99f592294ec10a6c133e7d9a243081d5dad8f6445b98f1193b2b5d63d9c",
+    "bytes": 16064
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-inspector.ts",
+    "before": "688359d7bdaa1daa309b76ea032b8ed3373fbcbb9915caee299f1b099fa17e1b",
+    "after": "68753756d64bca1eedfc01af174abfb866cadb710e1b9c3fa13503fc9d05b23f",
+    "bytes": 10924
+  }
+]

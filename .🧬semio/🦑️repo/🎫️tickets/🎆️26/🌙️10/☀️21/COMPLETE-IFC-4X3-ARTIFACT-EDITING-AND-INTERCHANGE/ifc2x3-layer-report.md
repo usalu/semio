@@ -1,0 +1,18 @@
+# IFC2X3 direct material layer usage
+
+This ticket-only candidate presents an unambiguous directly associated `IfcMaterialLayerSetUsage` as read-only, with source order, bare material names, layer thickness, direction, sense, offset, and the proved project SI length unit. It adds a distinct owner and worker response; it does not widen the existing private-material rename grant. A bounded list contains 1–256 layers; invalid ownership, malformed members, wrong edition, nonpositive thickness, unsupported source shapes and stale revision refuse. Ambiguous or unsupported unit assignments display an unresolved unit. The owner uses exact retained decimal sign and representation, including values below binary64 range. Source bytes and history are untouched.
+
+## Independent originals and red evidence
+
+- Retained IFC2X3 `ceilings.ifc`, SHA-256 `7f86d28f7664357c9f9b5dc2bf3c2aa0dfb5d4f00e7d364263ff0a4374289c56`: represented #104 → relation #233 → usage #105 → set #45 → layers #43 Plasterboard 0.0125 m, #44 Mineral wool 0.05 m; offset 0.0625 m. This fixture has a product representation; this claim does not imply the current preview can render its curved body.
+- Retained IFC2X3 `groups.ifc`, SHA-256 `9e3101c12c680b926aa10d2382850f940620717944c4e26b1533a2814bbe0b59`: represented wall #46 → shared relation #79 (four objects) → usage #78 → set #29 → Brick #28 at 0.24 m, offset −0.12 m.
+- WebIFC 0.0.81 independently checked both source chains, authored order, dimensions and project unit in `20261230T053207315Z-58008-29g38h`. Exact packaged browser red showed unavailable material on both originals in `20261230T053223241Z-58831-n07df3`.
+- IFC2X3 declares `LayerThickness` as `IfcPositiveLengthMeasure`; the IFC4 counterpart uses `IfcNonNegativeLengthMeasure`. This distinction is enforced, rather than projected through binary64.
+
+## Validation and composition
+
+Schema-first neutral test 1/41, including ambiguous associations and SI units, invalid direction, zero, signed underflow and exact `1e-400`, stale revision: `20261230T054255351Z-90547-4sqqr9`. Strict TypeScript: `20261230T054255337Z-90549-1leczu`, zero diagnostics. Combined actual Chromium on IFC2X3/IFC4 originals and existing direct material rename, draft and recovery paths: 16/98, `20261230T054306949Z-91192-i9pm6v`. This includes actual worker stale and shared-rename refusal, active worker cancellation, and byte-exact downloads. Independent WebIFC and earlier IFC4-only stock Firefox proof `20261230T053114392Z-55540-1lc4wp` supplement Chromium.
+
+`ifc2x3-layer-portable.ts` exports `guardedLayer2NonAppUpdates(editionSource)`; pass the already composed IFC4 layer `edition.ts` source with SHA `7ac8867afd96600e85e70e621504e2a15279b3475c0ab77f1e0f6987a17332cc`. The guard verifies and returns earlier edition owner, new proof, edition and worker, independent of app. `ifc2x3-layer-plan.json` SHA-256 `fb531811dc1469ff24b2a85275a1076b37ea17173f2c47dc7dac16cd3500aa90` pins four exact preimages and postimages. Guard and modified-edition refusal passed `20261230T054334534Z-92605-l3s2oy`. `ifc2x3-layer-ui.ts` exports the separately composable exact-anchor `layer2App(source)`; helper SHA `5e149176ae98aad2b22fe81cd5c09cd574e1651f517c4a01f20aab8e0608421c`. Portable module SHA `2778e855b48a7f146ec515de1728f8257284ad302b51136b8231012b00c67548`.
+
+Two independent nine-asset builds authenticated in `20261230T054339428Z-92810-9fikte`; package `🗑️generated/ifc2x3-layer-auth` has inventory SHA `57e8a682e30b623a1f42858ac15810a6e07bb48bc2bc9a7758b952b1833117bc`. Browser and neutral test files are unregistered. No ordinary source was edited.

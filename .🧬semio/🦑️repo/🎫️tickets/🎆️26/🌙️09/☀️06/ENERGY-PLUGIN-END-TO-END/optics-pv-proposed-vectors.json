@@ -1,0 +1,139 @@
+{
+  "vectors": [
+    {
+      "mutationId": "change-glazing-material-solar-reflectance-front",
+      "sourceMutationDirectoryName": "🔅️solar-front",
+      "mutationDirectoryName": "🔅️solar-front",
+      "scenarios": [
+        {
+          "id": "change-glazing-material-solar-reflectance-front-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-glazing-material-solar-reflectance-front-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    },
+    {
+      "mutationId": "change-glazing-material-solar-reflectance-back",
+      "sourceMutationDirectoryName": "🔆️solar-back",
+      "mutationDirectoryName": "🔆️solar-back",
+      "scenarios": [
+        {
+          "id": "change-glazing-material-solar-reflectance-back-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-glazing-material-solar-reflectance-back-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    },
+    {
+      "mutationId": "change-glazing-material-visible-reflectance-front",
+      "sourceMutationDirectoryName": "🔎️visible-front",
+      "mutationDirectoryName": "🔎️visible-front",
+      "scenarios": [
+        {
+          "id": "change-glazing-material-visible-reflectance-front-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-glazing-material-visible-reflectance-front-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    },
+    {
+      "mutationId": "change-glazing-material-visible-reflectance-back",
+      "sourceMutationDirectoryName": "🪞️visible-back",
+      "mutationDirectoryName": "🪞️visible-back",
+      "scenarios": [
+        {
+          "id": "change-glazing-material-visible-reflectance-back-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-glazing-material-visible-reflectance-back-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    },
+    {
+      "mutationId": "change-glazing-material-infrared-transmittance",
+      "sourceMutationDirectoryName": "🌡️infrared-transmittance",
+      "mutationDirectoryName": "🌡️infrared-transmittance",
+      "scenarios": [
+        {
+          "id": "change-glazing-material-infrared-transmittance-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-glazing-material-infrared-transmittance-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    },
+    {
+      "mutationId": "change-pv-system-temperature-coefficient",
+      "sourceMutationDirectoryName": "🌡️change-temperature",
+      "mutationDirectoryName": "🌡️change-temperature",
+      "scenarios": [
+        {
+          "id": "change-pv-system-temperature-coefficient-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-pv-system-temperature-coefficient-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    },
+    {
+      "mutationId": "change-pv-system-faiman-heat-loss-constant",
+      "sourceMutationDirectoryName": "🧊️change-heat-loss",
+      "mutationDirectoryName": "🧊️change-heat-loss",
+      "scenarios": [
+        {
+          "id": "change-pv-system-faiman-heat-loss-constant-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-pv-system-faiman-heat-loss-constant-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    },
+    {
+      "mutationId": "change-pv-system-faiman-heat-loss-wind",
+      "sourceMutationDirectoryName": "💨️change-wind-loss",
+      "mutationDirectoryName": "💨️change-wind-loss",
+      "scenarios": [
+        {
+          "id": "change-pv-system-faiman-heat-loss-wind-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-pv-system-faiman-heat-loss-wind-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    },
+    {
+      "mutationId": "change-pv-system-mounting",
+      "sourceMutationDirectoryName": "🏠️change-mounting",
+      "mutationDirectoryName": "🏠️change-mounting",
+      "scenarios": [
+        {
+          "id": "change-pv-system-mounting-applies",
+          "directoryName": "✅️applies"
+        },
+        {
+          "id": "change-pv-system-mounting-refuses",
+          "directoryName": "⛔️refuses"
+        }
+      ]
+    }
+  ]
+}

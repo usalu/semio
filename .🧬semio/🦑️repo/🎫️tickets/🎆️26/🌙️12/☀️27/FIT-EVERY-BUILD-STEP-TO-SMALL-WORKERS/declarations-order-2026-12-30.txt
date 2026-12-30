@@ -1,0 +1,12 @@
+Run 20261230T105522996Z-38009-vw52ps: output and log are kept on this machine in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105522996Z-38009-vw52ps / Lauf 20261230T105522996Z-38009-vw52ps: Ausgabe und Protokoll liegen auf dieser Maschine in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105522996Z-38009-vw52ps
+[capacity] admitted command: 1 job(s), 512 MB reserved (7774 MB available, 4096 MB floor)
+[capacity] admitted command: 1 job(s), 512 MB reserved (6591 MB available, 4096 MB floor)
+0 files (0 exports): median 37, 90 % 1721, 99 % 2145, highest 2294, over 1000: 376, over 438: 534
+10 files (33 exports): median 32, 90 % 1702, 99 % 2126, highest 2276, over 1000: 376, over 438: 506
+25 files (59 exports): median 29, 90 % 1624, 99 % 2061, highest 2220, over 1000: 376, over 438: 492
+50 files (137 exports): median 21, 90 % 432, 99 % 1981, highest 2142, over 1000: 267, over 438: 362
+100 files (273 exports): median 19, 90 % 374, 99 % 1817, highest 1985, over 1000: 247, over 438: 331
+200 files (554 exports): median 17, 90 % 292, 99 % 885, highest 1792, over 1000: 23, over 438: 224
+400 files (1114 exports): median 16, 90 % 191, 99 % 696, highest 980, over 1000: 0, over 438: 104
+1154 files (2859 exports): median 15, 90 % 135, 99 % 331, highest 641, over 1000: 0, over 438: 8
+Run 20261230T105522996Z-38009-vw52ps ended with exit code 0: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105522996Z-38009-vw52ps / Lauf 20261230T105522996Z-38009-vw52ps endete mit Exit-Code 0: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105522996Z-38009-vw52ps

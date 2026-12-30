@@ -97,7 +97,8 @@ fn valid_control(control: &OriginalMediaControlEvent) -> bool {
             && !media_type.is_empty() && media_type.len() <= 255 && control.extent != 0,
         OriginalMediaWireControl::Complete => control.extent != 0,
         OriginalMediaWireControl::Cancel => true,
-        OriginalMediaWireControl::CustodyPage | OriginalMediaWireControl::CustodyAck(_) => false,
+        OriginalMediaWireControl::CustodyPage => control.extent == 0,
+        OriginalMediaWireControl::CustodyAck(origin) => control.extent == 0 && origin.activation_generation != 0 && origin.action_sequence != 0,
     };
     control.kind == ORIGINAL_MEDIA_COMMAND_KIND && control.owner != 0 && control.seq != 0
         && control.loan.instance_id != 0 && control.extent as usize <= COMMAND_MAXIMUM_BYTES
@@ -114,4 +115,23 @@ fn original_control_bytes(control: &OriginalMediaControlEvent) -> usize {
             OriginalMediaWireControl::Begin { name, media_type } => name.capacity() + media_type.capacity(),
             _ => 0,
         }
+}
+
+#[cfg(test)]
+mod picker_custody_tests {
+    use super::*;
+    use semio_framework::kernel::{OriginalMediaWireLoan, PickerCustodyIdentity};
+
+    fn control(control: OriginalMediaWireControl, extent: u32) -> OriginalMediaControlEvent {
+        OriginalMediaControlEvent { owner: 7, seq: 1, kind: ORIGINAL_MEDIA_COMMAND_KIND, extent, control,
+            loan: OriginalMediaWireLoan { operation_id: "000000000000002a".into(), generation: "0000000000000003".into(), instance_id: 7, document_id: "document".into(), base_revision: "0".repeat(64) } }
+    }
+
+    #[test]
+    fn admits_only_bounded_picker_custody_controls() {
+        assert!(valid_control(&control(OriginalMediaWireControl::CustodyPage, 0)));
+        assert!(!valid_control(&control(OriginalMediaWireControl::CustodyPage, 1)));
+        assert!(valid_control(&control(OriginalMediaWireControl::CustodyAck(PickerCustodyIdentity { activation_generation: 5, action_sequence: 9 }), 0)));
+        assert!(!valid_control(&control(OriginalMediaWireControl::CustodyAck(PickerCustodyIdentity { activation_generation: 5, action_sequence: 0 }), 0)));
+    }
 }

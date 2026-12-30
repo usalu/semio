@@ -1,0 +1,21 @@
+{
+  "windows": [
+    "canvas",
+    "extra-canvas"
+  ],
+  "steps": [
+    {
+      "windowId": "extra-canvas",
+      "accepted": true
+    },
+    {
+      "windowId": "extra-canvas",
+      "accepted": false
+    },
+    {
+      "windowId": "removed",
+      "accepted": false
+    }
+  ],
+  "kind": "retiring"
+}

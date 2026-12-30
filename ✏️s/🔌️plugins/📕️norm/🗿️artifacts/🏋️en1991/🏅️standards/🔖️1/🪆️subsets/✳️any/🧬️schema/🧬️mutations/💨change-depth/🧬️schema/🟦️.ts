@@ -7,4 +7,4 @@ export interface ChangeDepth {
   newDepth: number;
 }
 
-export const parseChangeDepth: NormWireReader<ChangeDepth> = normWireObject<ChangeDepth>({ newDepth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeDepth: NormWireReader<ChangeDepth> = normWireObject<ChangeDepth>({ newDepth: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

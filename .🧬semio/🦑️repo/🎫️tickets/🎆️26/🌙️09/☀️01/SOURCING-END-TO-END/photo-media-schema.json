@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/sourcing/curation/mutation/change-image-media/schema.json",
+  "title": "ChangeImageMedia",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "objectId",
+    "imageId",
+    "media"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeImageMedia"
+    },
+    "objectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "imageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "media": {
+      "$ref": "#/$defs/Media"
+    },
+    "width": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "height": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    }
+  },
+  "$defs": {
+    "Media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uri",
+        "mediaType"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mediaType": {
+          "type": "string",
+          "minLength": 1
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "dependencies": {
+        "byteLength": [
+          "sha256"
+        ],
+        "sha256": [
+          "byteLength"
+        ]
+      }
+    }
+  }
+}

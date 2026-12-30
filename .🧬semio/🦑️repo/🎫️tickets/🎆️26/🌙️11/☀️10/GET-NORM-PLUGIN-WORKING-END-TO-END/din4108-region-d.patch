@@ -1,0 +1,425 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🏗️design-situation-and-shared/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🏗️design-situation-and-shared/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🏗️design-situation-and-shared/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🏗️design-situation-and-shared/🦀️.rs
+@@ -120,8 +120,6 @@
+     Zone2,
+     #[dsl(key = "zone3")]
+     Zone3,
+-    #[dsl(key = "zone4")]
+-    Zone4,
+ }
+ 
+ impl ClimateZoneDe {
+@@ -130,7 +128,6 @@
+             Self::Zone1 => -16.0,
+             Self::Zone2 => -14.0,
+             Self::Zone3 => -12.0,
+-            Self::Zone4 => -10.0,
+         }
+     }
+ 
+@@ -139,7 +136,6 @@
+             Self::Zone1 => 26.0,
+             Self::Zone2 => 28.0,
+             Self::Zone3 => 30.0,
+-            Self::Zone4 => 32.0,
+         }
+     }
+ 
+@@ -148,7 +144,6 @@
+             Self::Zone1 => 3800.0,
+             Self::Zone2 => 3200.0,
+             Self::Zone3 => 2600.0,
+-            Self::Zone4 => 2000.0,
+         }
+     }
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -12,7 +12,6 @@
+     choice("Zone1", "Summer climate region A (cool)", "Sommerklimaregion A (sommerkühl)"),
+     choice("Zone2", "Summer climate region B (moderate)", "Sommerklimaregion B (gemäßigt)"),
+     choice("Zone3", "Summer climate region C (hot)", "Sommerklimaregion C (sommerheiß)"),
+-    choice("Zone4", "Summer climate region D", "Sommerklimaregion D"),
+ ];
+ const USAGE: &[NormFieldChoice] = &[
+     choice("residential", "Residential", "Wohngebäude"),
+@@ -92,8 +91,8 @@
+     choice("wd", "Water absorption wd", "Wasseraufnahme wd"),
+ ];
+ const TENSILE: &[NormFieldChoice] = &[
+-    choice("tk", "Tensile strength tk", "Zugfestigkeit tk"),
+-    choice("tf", "Tensile strength tf", "Zugfestigkeit tf"),
++    choice("tk", "Class tk (meaning not confirmed)", "Klasse tk (Bedeutung nicht bestätigt)"),
++    choice("tf", "Class tf (meaning not confirmed)", "Klasse tf (Bedeutung nicht bestätigt)"),
+ ];
+ const ACOUSTIC: &[NormFieldChoice] = &[
+     choice("sh", "Acoustic class sh", "Schwingungsgruppe sh"),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔽️offered-choices/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔽️offered-choices/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔽️offered-choices/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🧪️tests/🔽️offered-choices/🦀️.rs
+@@ -82,9 +82,25 @@
+ }
+ 
+ #[test]
++fn a_climate_region_the_standard_does_not_have_is_refused_with_its_field() {
++    let mut document = Din4108Snapshot::compliant_etics_dwelling().to_value();
++    assert_eq!(place(&mut document, "climateZone", &DslValue::String("Zone4".into())), 1);
++    let refused = Din4108Snapshot::from_value(document).unwrap_err().to_string();
++    assert!(refused.contains("climateZone") && refused.contains("Zone4"), "{refused}");
++}
++
++#[test]
++fn a_class_without_a_confirmed_meaning_is_marked() {
++    for class in ["tk", "tf"] {
++        let rows = checks(&serde_json::json!([]), "elements[].layers[].tensileClass", class);
++        let marked = rows.iter().filter(|check| check.id.starts_with("din4108-10.app.") && check.explanation.en.contains(&format!("Meaning not confirmed: {class}"))).count();
++        assert!(marked > 0 && rows.iter().all(|check| check.explanation.en.contains("Meaning not confirmed") == check.explanation.de.contains("Bedeutung nicht bestätigt")), "{class}");
++    }
++}
++
++#[test]
+ fn a_summer_limit_that_is_not_recorded_stays_open_and_names_its_field() {
+     for (path, value, field) in [
+-        ("climateZone", "Zone4", "climateZone"),
+         ("zones[].nightVentilation", "high", "nightVentilation"),
+         ("zones[].nightVentilation", "", "nightVentilation"),
+         ("zones[].heaviness", "", "heaviness"),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -87,7 +87,7 @@
+             CatalogueColumn { id: "app", label_en: "Application", label_de: "Anwendung", unit: None },
+             CatalogueColumn { id: "compressive", label_en: "Min compressive", label_de: "Min. Druck", unit: None },
+             CatalogueColumn { id: "water", label_en: "Min water", label_de: "Min. Wasser", unit: None },
+-            CatalogueColumn { id: "tensile", label_en: "Min tensile", label_de: "Min. Zug", unit: None },
++            CatalogueColumn { id: "tensile", label_en: "Min tensile (meaning not confirmed)", label_de: "Min. Zug (Bedeutung nicht bestätigt)", unit: None },
+             CatalogueColumn { id: "acoustic", label_en: "Min acoustic", label_de: "Min. Akustik", unit: None },
+         ],
+         rows: part_10::CATALOGUE_APPLICATION_TYPES
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -281,8 +281,8 @@
+ 
+ 
+ def permissible_solar_entry(snap, zone):
+-    """☀️ S_zul of the living zones of both examples in region B: heavy with increased night ventilation, light without (DIN 4108-2 Table 8); None where no value is recorded, for region D and for high night ventilation."""
+-    if snap["climateZone"] == "Zone4" or zone["nightVentilation"] == "high":
++    """☀️ S_zul of the living zones of both examples in region B: heavy with increased night ventilation, light without (DIN 4108-2 Table 8); None where no value is recorded, for high night ventilation."""
++    if zone["nightVentilation"] == "high":
+         return None
+     assert (snap["climateZone"], snap["usage"]) == ("Zone2", "residential"), snap["climateZone"]
+     column = {("heavy", "moderate"): "heavy.night", ("light", "none"): "light.no-night"}[zone["heaviness"], zone["nightVentilation"]]
+@@ -296,7 +296,7 @@
+     if not entered(zone["floorAreaM2"]) or any(not entered(w[key]) for w in zone["windows"] for key in ("areaM2", "gValue", "shadingFc")):
+         return "fail", []
+     if limit is None:
+-        return "unverifiedBasis", ["climateZone" if snap["climateZone"] == "Zone4" else f"zones[id={zone['id']}].nightVentilation"]
++        return "unverifiedBasis", [f"zones[id={zone['id']}].nightVentilation"]
+     if s_vorhanden(zone) > limit:
+         return "fail", []
+     if s_vorhanden(upright) <= limit:
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+@@ -1,6 +1,6 @@
+ CREATE TABLE din4108_document (
+   id INTEGER PRIMARY KEY CHECK (id = 1),
+-  climate_zone TEXT NOT NULL CHECK (climate_zone IN ('Zone1','Zone2','Zone3','Zone4')),
++  climate_zone TEXT NOT NULL CHECK (climate_zone IN ('Zone1','Zone2','Zone3')),
+   usage TEXT NOT NULL, t_int_c REAL, rh_int REAL,
+   has_mechanical_ventilation INTEGER NOT NULL CHECK (has_mechanical_ventilation IN (0,1)),
+   airtightness_n50 REAL,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs
+@@ -14,7 +14,7 @@
+  Ok(rows)
+ }
+ fn write(root:&R,out:&mut RowWriter<'_,'_>)->Result<(),ValueError>{
+- out.insert_key_float("din4108_document",1,&n::cells(root,[Enumeration(0,&["Zone1","Zone2","Zone3","Zone4"]),Text(1),Real(2),Real(3),Boolean(4),Real(5),Boolean(6)])?,DOCUMENT_FLOATS)?;
++ out.insert_key_float("din4108_document",1,&n::cells(root,[Enumeration(0,&["Zone1","Zone2","Zone3"]),Text(1),Real(2),Real(3),Boolean(4),Real(5),Boolean(6)])?,DOCUMENT_FLOATS)?;
+  for(index,z)in n::list(n::field(root,7)?)?.iter().enumerate(){let z=n::record(z)?;let parent=n::entity(out,"din4108_zone",1,index,&n::cells(z,[Text(0),Real(1),Text(2),Text(3)])?,ZONE_FLOATS)?;
+  for(index,w)in n::list(n::field(z,4)?)?.iter().enumerate(){n::entity(out,"din4108_window",parent,index,&n::cells(n::record(w)?,[Text(0),Text(1),Real(2),Real(3),Real(4),Real(5)])?,WINDOW_FLOATS)?;}}
+  for(index,e)in n::list(n::field(root,8)?)?.iter().enumerate(){let e=n::record(e)?;let parent=n::entity(out,"din4108_element",1,index,&n::cells(e,[Text(0),Text(1),Text(2),Real(3),Real(4),Text(5),Real(6),Real(7),Real(8),Real(9)])?,ELEMENT_FLOATS)?;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+@@ -16,7 +16,7 @@
+ export type Din4108SqliteCaseNumber=ExactFields<CaseNumber,"value">;
+ export type Din4108SqliteCase=Omit<CaseRow,"numbers">&{numbers:Din4108SqliteCaseNumber[]};
+ /** 🧱️ Envelope and test cases with exact number values. */
+-export type Din4108SqliteSnapshot=Omit<ExactFields<Din4108Snapshot,"tIntC"|"rhInt"|"airtightnessN50">,"climateZone"|"zones"|"elements"|"thermalBridges"|"cases">&{climateZone:"Zone1"|"Zone2"|"Zone3"|"Zone4";zones:Din4108SqliteZone[];elements:Din4108SqliteElement[];thermalBridges:Din4108SqliteThermalBridge[];cases:Din4108SqliteCase[]};
++export type Din4108SqliteSnapshot=Omit<ExactFields<Din4108Snapshot,"tIntC"|"rhInt"|"airtightnessN50">,"climateZone"|"zones"|"elements"|"thermalBridges"|"cases">&{climateZone:"Zone1"|"Zone2"|"Zone3";zones:Din4108SqliteZone[];elements:Din4108SqliteElement[];thermalBridges:Din4108SqliteThermalBridge[];cases:Din4108SqliteCase[]};
+ export const DIN4108_SQLITE_SCHEMA:string=sql;
+ const DOCUMENT_FLOATS:readonly Ieee754Column[]=[3,4,6].map(index=>({index,width:64}));
+ const ZONE_FLOATS:readonly Ieee754Column[]=[4].map(index=>({index,width:64}));
+@@ -29,7 +29,7 @@
+ type Entities=Map<bigint,SqliteRow>;
+ type Groups=Map<bigint,SqliteRow[]>;
+ 
+-function climate(value:string):Din4108SqliteSnapshot["climateZone"]{if(value!=="Zone1"&&value!=="Zone2"&&value!=="Zone3"&&value!=="Zone4")throw Error("DIN4108 unsupported climate zone");return value}
++function climate(value:string):Din4108SqliteSnapshot["climateZone"]{if(value!=="Zone1"&&value!=="Zone2"&&value!=="Zone3")throw Error(`DIN4108 climateZone: "${value}" is not one of Zone1, Zone2, Zone3`);return value}
+ function boolean(row:SqliteRow,column:number):boolean{const value=artifactSqliteInteger(row,column);if(value!==0n&&value!==1n)throw Error("DIN4108 requires a boolean integer");return value===1n}
+ async function checkpoint(options:ArtifactSqliteOptions,position:number,total:number):Promise<void>{if(position%256===0)await artifactSqliteCheckpoint(options,"reconstructSnapshot",position,total,position>0)}
+ async function entities(rows:readonly SqliteRow[],columns:number,floats:readonly Ieee754Column[],options:ArtifactSqliteOptions):Promise<Entities>{const result:Entities=new Map();for(let position=0;position<rows.length;position++){await checkpoint(options,position,rows.length);const row=rows[position]!;if(row.values.length!==columns+floats.length*2||row.rowid<=0n||artifactSqliteInteger(row,0)!==row.rowid||result.has(row.rowid))throw Error("DIN4108 requires exact fields and unique positive aliased identities");for(const column of floats)readBinary64(row,column.index,floats);result.set(row.rowid,row)}return result}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -19,8 +19,8 @@
+ type Entities<'a>=BTreeMap<i64,FloatRow<'a>>;
+ type Groups<'a>=BTreeMap<i64,Vec<FloatRow<'a>>>;
+ 
+-fn climate(value:ClimateZoneDe)-> &'static str{match value{ClimateZoneDe::Zone1=>"Zone1",ClimateZoneDe::Zone2=>"Zone2",ClimateZoneDe::Zone3=>"Zone3",ClimateZoneDe::Zone4=>"Zone4"}}
+-fn read_climate(value:&str)->Result<ClimateZoneDe, ValueError>{match value{"Zone1"=>Ok(ClimateZoneDe::Zone1),"Zone2"=>Ok(ClimateZoneDe::Zone2),"Zone3"=>Ok(ClimateZoneDe::Zone3),"Zone4"=>Ok(ClimateZoneDe::Zone4),_=>Err(invalid("DIN4108 unsupported climate zone"))}}
++fn climate(value:ClimateZoneDe)-> &'static str{match value{ClimateZoneDe::Zone1=>"Zone1",ClimateZoneDe::Zone2=>"Zone2",ClimateZoneDe::Zone3=>"Zone3"}}
++fn read_climate(value:&str)->Result<ClimateZoneDe, ValueError>{match value{"Zone1"=>Ok(ClimateZoneDe::Zone1),"Zone2"=>Ok(ClimateZoneDe::Zone2),"Zone3"=>Ok(ClimateZoneDe::Zone3),other=>Err(invalid(format!("DIN4108 climateZone: \"{other}\" is not one of Zone1, Zone2, Zone3")))}}
+ fn boolean(row:FloatRow<'_>,column:usize)->Result<bool, ValueError>{match row.integer(column)?{0=>Ok(false),1=>Ok(true),_=>Err(invalid("DIN4108 requires a boolean integer"))}}
+ fn ordinal(value:usize)->Result<Cell<'static>, ValueError>{Ok(Cell::Integer(i64::try_from(value).map_err(|error| invalid(error.to_string()))?))}
+ fn checkpoint(control:&mut SqliteSnapshotControl<'_>,position:usize,total:usize)->Result<(), ValueError>{if position%256==0{control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,position,total)?;}Ok(())}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -39,7 +39,8 @@
+ for(const text of words.ieee754Binary64Bits)test(`DIN4108 every numeric field retains independent word ${text}`,async()=>{
+  const expected=ownedFixture(),v={bits:BigInt(text)};setEveryWord(expected,v);const db=Database.deserialize(await exportSqliteDatabase(await din4108SnapshotToSqliteDatabase(expected)),{safeIntegers:true});try{const b=Buffer.alloc(8);b.writeBigUInt64BE(v.bits);const scalar=b.readDoubleBE();let checked=0;for(const name of ["document","zone","window","element","layer","segment","thermal_bridge"]){const table=`din4108_${name}`,columns=db.query(`PRAGMA table_info(${table})`).all() as {name:string}[];for(const column of columns.filter(c=>c.name.endsWith("_ieee754_bits"))){const field=column.name.slice(0,-13);for(const row of db.query(`SELECT ${field} AS value,${column.name} AS bits FROM ${table}`).all() as {value:number|null;bits:bigint}[]){expect(BigInt.asUintN(64,row.bits)).toBe(v.bits);expect(row.value).toBe(Number.isNaN(scalar)?null:scalar);checked++}}}expect(checked).toBeGreaterThanOrEqual(24);expect(await din4108SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected)}finally{db.close()}
+ });
+-test("DIN4108 JSON schema preserves the four closed climate choices",()=>{const ajv=new Ajv({strict:false});for(const climateZone of choices.climateZone)expect(ajv.validate(schema,{...fixture,climateZone})).toBe(true);expect(ajv.validate(schema,{...fixture,climateZone:"unknown"})).toBe(false)});
++test("DIN4108 JSON schema preserves the three closed climate choices",()=>{const ajv=new Ajv({strict:false});for(const climateZone of choices.climateZone)expect(ajv.validate(schema,{...fixture,climateZone})).toBe(true);for(const climateZone of choices.refusedClimateZone)expect(ajv.validate(schema,{...fixture,climateZone})).toBe(false)});
++for(const climateZone of choices.refusedClimateZone)test(`DIN4108 refuses a stored climate zone ${climateZone} and names its field`,async()=>{expect(()=>parseDin4108Snapshot({...fixture,climateZone})).toThrow("climateZone");await expect(din4108SnapshotToSqliteDatabase({...ownedFixture(),climateZone} as unknown as Din4108SqliteSnapshot)).rejects.toThrow("climateZone");const db=Database.deserialize(await exportSqliteDatabase(await din4108SnapshotToSqliteDatabase(ownedFixture())));try{expect(()=>db.run("UPDATE din4108_document SET climate_zone=?",[climateZone])).toThrow("CHECK constraint failed");db.run("PRAGMA ignore_check_constraints=ON");db.run("UPDATE din4108_document SET climate_zone=?",[climateZone]);const stored=await importSqliteDatabase(new Uint8Array(db.serialize()));await expect(din4108SnapshotFromSqliteDatabase(stored)).rejects.toThrow("climateZone")}finally{db.close()}});
+ for(const climateZone of choices.climateZone)test(`DIN4108 retains climate choice ${climateZone}`,async()=>{const expected={...ownedFixture(),climateZone} as Din4108SqliteSnapshot;expect(await din4108SnapshotFromSqliteDatabase(await importSqliteDatabase(await exportSqliteDatabase(await din4108SnapshotToSqliteDatabase(expected))))).toEqual(expected)});
+ test("DIN4108 empty collections retain ten independent domain tables",async()=>{const expected={...ownedFixture(),zones:[],elements:[],thermalBridges:[]},database=await din4108SnapshotToSqliteDatabase(expected);expect(database.tables.length).toBe(10);expect(await din4108SnapshotFromSqliteDatabase(await importSqliteDatabase(await exportSqliteDatabase(database)))).toEqual(expected)});
+ test("DIN4108 rejects malformed closed choices booleans structural parents ordinals and exact word companions",async()=>{
+@@ -71,7 +72,7 @@
+ import {exportSqliteDatabase as normSemanticExport,importSqliteDatabase as normSemanticImport} from "@semio-tech/framework/io/sqlite-snapshot";
+ import {independentSqliteExtent as normIndependentExtent} from "@semio-tech/framework/io/sqlite-snapshot/testing/semantic-extent";
+ test("DIN4108 complete independent cells preserve copied limits and required empty metadata",async()=>{
+- expect(normSemanticContract["schemaBytes"]).toEqual(7335);expect(normSemanticContract["tableWidths"]).toEqual({"din4108_case":7,"din4108_case_number":7,"din4108_case_text":5,"din4108_document":14,"din4108_element":25,"din4108_layer":22,"din4108_segment":17,"din4108_thermal_bridge":11,"din4108_window":17,"din4108_zone":9});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":13,"valueBytes":1764},{"id":"emptyCollections","rows":1,"valueBytes":126}]);
++ expect(normSemanticContract["schemaBytes"]).toEqual(7327);expect(normSemanticContract["tableWidths"]).toEqual({"din4108_case":7,"din4108_case_number":7,"din4108_case_text":5,"din4108_document":14,"din4108_element":25,"din4108_layer":22,"din4108_segment":17,"din4108_thermal_bridge":11,"din4108_window":17,"din4108_zone":9});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":13,"valueBytes":1764},{"id":"emptyCollections","rows":1,"valueBytes":126}]);
+  for(const item of normSemanticContract.cases){const source=ownedFixture();if(item.id==="emptyCollections"){source.zones=[];source.elements=[];source.thermalBridges=[];}const database=await normSemanticProject(source),bytes=await normSemanticExport(database);expect(normIndependentExtent(bytes)).toEqual({rows:item.rows,valueBytes:item.valueBytes,schemaBytes:normSemanticContract.schemaBytes,tableWidths:normSemanticContract.tableWidths});const limits={maxRows:item.rows,maxValueBytes:item.valueBytes,maxSchemaBytes:normSemanticContract.schemaBytes,maxTables:10,maxColumns:25};expect(await normSemanticProject(source,limits)).toEqual(database);expect(await normSemanticRestore(await normSemanticImport(bytes),limits)).toEqual(source);
+   for(const short of[{...limits,maxRows:item.rows-1},{...limits,maxValueBytes:item.valueBytes-1},{...limits,maxSchemaBytes:limits.maxSchemaBytes-1},{...limits,maxTables:9},{...limits,maxColumns:24}]){await expect(normSemanticProject(source,short)).rejects.toThrow();await expect(normSemanticRestore(database,short)).rejects.toThrow();}
+  }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+@@ -28,7 +28,7 @@
+ fn sqlite_snapshot_din4108_all_neutral_fields_agree_with_serde_and_empty_domains(){let snapshot=fixture();assert_eq!(serde_json::to_value(&snapshot).unwrap(),serde_json::from_str::<serde_json::Value>(include_str!("🧫️fixtures/🔣️.json")).unwrap());assert_eq!(roundtrip(&snapshot),snapshot);let mut empty=snapshot;empty.zones.clear();empty.elements.clear();empty.thermal_bridges.clear();assert_eq!(database(&empty).tables.len(),10);assert_eq!(roundtrip(&empty),empty);}
+ 
+ #[test]
+-fn sqlite_snapshot_din4108_all_climate_choices_agree_with_independent_serde(){let choices:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🛂️choices.json")).unwrap();let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();for value in choices["climateZone"].as_array().unwrap(){let mut valid=fixture.clone();valid["climateZone"]=value.clone();let text=serde_json::to_string(&valid).unwrap();let snapshot=semio_framework_pack_json::from_json_str::<Din4108Snapshot>(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert_eq!(snapshot,serde_json::from_str::<Din4108Snapshot>(&text).unwrap());assert_eq!(roundtrip(&snapshot),snapshot);}let mut invalid=fixture;invalid["climateZone"]=serde_json::Value::String("unknown".into());let text=serde_json::to_string(&invalid).unwrap();assert!(serde_json::from_str::<Din4108Snapshot>(&text).is_err());assert!(semio_framework_pack_json::from_json_str::<Din4108Snapshot>(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).is_err());}
++fn sqlite_snapshot_din4108_all_climate_choices_agree_with_independent_serde(){let choices:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🛂️choices.json")).unwrap();let fixture:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();for value in choices["climateZone"].as_array().unwrap(){let mut valid=fixture.clone();valid["climateZone"]=value.clone();let text=serde_json::to_string(&valid).unwrap();let snapshot=semio_framework_pack_json::from_json_str::<Din4108Snapshot>(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();assert_eq!(snapshot,serde_json::from_str::<Din4108Snapshot>(&text).unwrap());assert_eq!(roundtrip(&snapshot),snapshot);}for value in choices["refusedClimateZone"].as_array().unwrap(){let mut invalid=fixture.clone();invalid["climateZone"]=value.clone();let text=serde_json::to_string(&invalid).unwrap();assert!(serde_json::from_str::<Din4108Snapshot>(&text).is_err());let refused=semio_framework_pack_json::from_json_str::<Din4108Snapshot>(&text, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_err();assert!(format!("{refused:?}").contains("climateZone"),"{refused:?}");let mut stored=database(&self::fixture());stored.table_mut("din4108_document").unwrap().rows[0].values[1]=SqliteValue::Text(value.as_str().unwrap().into());let refused=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|Din4108Snapshot::from_sqlite_database(&stored,sqlite_control)).unwrap_err();assert!(format!("{refused:?}").contains("climateZone"),"{refused:?}");}}
+ 
+ #[test]
+ fn sqlite_snapshot_din4108_every_numeric_domain_retains_every_neutral_binary64_word(){let corpus:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔢️binary64.json")).unwrap();for word in corpus["ieee754Binary64Bits"].as_array().unwrap(){let mut snapshot=fixture();set_every_word(&mut snapshot,f64::from_bits(word.as_str().unwrap().parse().unwrap()));assert_eq!(database(&roundtrip(&snapshot)),database(&snapshot));}}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json
+@@ -1,5 +1,5 @@
+ {
+-  "schemaBytes": 7335,
++  "schemaBytes": 7327,
+   "tableWidths": {
+     "din4108_case": 7,
+     "din4108_case_number": 7,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+-  "climateZone": "Zone4",
++  "climateZone": "Zone3",
+   "usage": "arbitrary persisted use 世界\u0000",
+   "tIntC": 20.25,
+   "rhInt": -0.5,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🛂️choices.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🛂️choices.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🛂️choices.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🛂️choices.json
+@@ -1 +1 @@
+-{"climateZone":["Zone1","Zone2","Zone3","Zone4"],"choiceColumns":[["din4108_document","climate_zone"]],"booleanColumns":[["din4108_document","has_mechanical_ventilation"],["din4108_document","bb2_details_conform"]],"openWordColumns":[["din4108_document","usage"],["din4108_zone","heaviness"],["din4108_zone","night_ventilation"],["din4108_window","orientation"],["din4108_element","kind"],["din4108_element","adjacent"],["din4108_layer","application_type"],["din4108_layer","compressive_class"],["din4108_layer","water_class"],["din4108_layer","tensile_class"],["din4108_layer","acoustic_class"],["din4108_thermal_bridge","bb2_type"]]}
++{"climateZone":["Zone1","Zone2","Zone3"],"refusedClimateZone":["Zone4","unknown"],"choiceColumns":[["din4108_document","climate_zone"]],"booleanColumns":[["din4108_document","has_mechanical_ventilation"],["din4108_document","bb2_details_conform"]],"openWordColumns":[["din4108_document","usage"],["din4108_zone","heaviness"],["din4108_zone","night_ventilation"],["din4108_window","orientation"],["din4108_element","kind"],["din4108_element","adjacent"],["din4108_layer","application_type"],["din4108_layer","compressive_class"],["din4108_layer","water_class"],["din4108_layer","tensile_class"],["din4108_layer","acoustic_class"],["din4108_thermal_bridge","bb2_type"]]}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔧️part-10-application-types/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔧️part-10-application-types/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔧️part-10-application-types/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔧️part-10-application-types/🦀️.rs
+@@ -101,6 +101,8 @@
+     }
+     let required = required_application_types(element, layer_index);
+     let ok_type = insulation && required.iter().any(|c| *c == layer.application_type.as_str());
++    let unread = [&layer.compressive_class, &layer.tensile_class, &layer.acoustic_class].into_iter().map(String::as_str).filter(|class| ["dg", "tk", "tf", "sk"].contains(class)).collect::<Vec<_>>().join(", ");
++    let (note, note_de) = if unread.is_empty() { (String::new(), String::new()) } else { (format!(" Meaning not confirmed: {unread}."), format!(" Bedeutung nicht bestätigt: {unread}.")) };
+     let mut builder = CheckResult::assess(
+         format!("din4108-10.app.{}.{}", element.id, layer.id),
+         "DIN 4108-10",
+@@ -112,11 +114,11 @@
+     .annex(AnnexChoice::De)
+     .explanation(loc(
+         &format!(
+-            "Application '{}' with classes C/W/T/A {}/{}/{}/{} for {:?}. The minimum classes have not been compared with the printed standard, so the classes are not verified.",
++            "Application '{}' with classes C/W/T/A {}/{}/{}/{} for {:?}. The minimum classes have not been compared with the printed standard, so the classes are not verified.{note}",
+             layer.application_type, layer.compressive_class, layer.water_class, layer.tensile_class, layer.acoustic_class, required
+         ),
+         &format!(
+-            "Anwendung '{}' mit Klassen D/W/Z/A {}/{}/{}/{} für {:?}. Die Mindestklassen sind nicht mit der gedruckten Norm abgeglichen, die Klassen sind daher nicht nachgewiesen.",
++            "Anwendung '{}' mit Klassen D/W/Z/A {}/{}/{}/{} für {:?}. Die Mindestklassen sind nicht mit der gedruckten Norm abgeglichen, die Klassen sind daher nicht nachgewiesen.{note_de}",
+             layer.application_type, layer.compressive_class, layer.water_class, layer.tensile_class, layer.acoustic_class, required
+         ),
+     ));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🚫️input-gaps/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🚫️input-gaps/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🚫️input-gaps/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🚫️input-gaps/🦀️.rs
+@@ -312,17 +312,8 @@
+ /// 🧭️ The window orientations with a solar factor.
+ pub const WINDOW_ORIENTATIONS: &[&str] = &["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+ 
+-/// ☀️ The choice for which no permissible solar entry S_zul is recorded: a climate zone without a summer region, else the construction type, else the night ventilation of the zone.
+-pub fn summer_limit_gap(zone: &ThermalZone, region: Option<char>) -> InputGap {
+-    if region.is_none() {
+-        return InputGap::without_a_limit(
+-            "",
+-            "climateZone".into(),
+-            ("Climate zone", "Klimazone"),
+-            ("Climate zone: DIN 4108-2 has the summer climate regions A, B and C. There is no region D, so no permissible value S_zul is recorded for it.", "Klimazone: DIN 4108-2 kennt die Sommerklimaregionen A, B und C. Eine Region D gibt es nicht, daher ist für sie kein zulässiger Wert S_zul hinterlegt."),
+-            ("Select region A, B or C.", "Region A, B oder C wählen."),
+-        );
+-    }
++/// ☀️ The choice for which no permissible solar entry S_zul is recorded: the construction type, else the night ventilation of the zone.
++pub fn summer_limit_gap(zone: &ThermalZone) -> InputGap {
+     if !["heavy", "medium", "light"].contains(&zone.heaviness.as_str()) {
+         return InputGap::without_a_limit(
+             &zone.id,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️part-2-minimum-insulation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️part-2-minimum-insulation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️part-2-minimum-insulation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️part-2-minimum-insulation/🦀️.rs
+@@ -70,14 +70,13 @@
+     ndp_common(&format!("ndp.din4108-2.table3.{row}.{column}"))
+ }
+ 
+-/// ☀️ Summer climate region A, B or C of DIN 4108-2; the fourth zone of the document is none of them.
++/// ☀️ Summer climate region A, B or C of DIN 4108-2.
+ /// See https://www.baunetzwissen.de/sonnenschutz/fachwissen/bauphysik/klimaregionen-10157503
+-pub fn summer_region(climate: ClimateZoneDe) -> Option<char> {
++pub fn summer_region(climate: ClimateZoneDe) -> char {
+     match climate {
+-        ClimateZoneDe::Zone1 => Some('A'),
+-        ClimateZoneDe::Zone2 => Some('B'),
+-        ClimateZoneDe::Zone3 => Some('C'),
+-        ClimateZoneDe::Zone4 => None,
++        ClimateZoneDe::Zone1 => 'A',
++        ClimateZoneDe::Zone2 => 'B',
++        ClimateZoneDe::Zone3 => 'C',
+     }
+ }
+ 
+@@ -636,9 +635,9 @@
+     let region = summer_region(climate);
+     let (permissible, limit_rows) = record_ndp_reads(|| {
+         let solar = openings.is_empty() && zone_has_solar_control_glazing(zone);
+-        region.and_then(|region| Some((region, s_zul_full(region, &zone.heaviness, &zone.night_ventilation, solar, false)?)))
++        s_zul_full(region, &zone.heaviness, &zone.night_ventilation, solar, false)
+     });
+-    let Some((region, s_z)) = permissible else {
++    let Some(s_z) = permissible else {
+         let check = CheckResult::assess(
+             format!("din4108-2.summer.{}", zone.id),
+             "DIN 4108-2",
+@@ -650,7 +649,7 @@
+         .annex(AnnexChoice::De)
+         .ndps(assumed)
+         .ndps(&factor_rows);
+-        return summer_limit_gap(zone, region).open(check).build();
++        return summer_limit_gap(zone).open(check).build();
+     };
+     let zero_entries = if s_v <= s_z && s_vorhanden_with_steepest_angles(zone, elements) > s_z { zero_angle_entries(zone, &openings) } else { Vec::new() };
+     let assessment = CheckResult::assess(
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
+@@ -386,8 +386,7 @@
+       "enum": [
+         "Zone1",
+         "Zone2",
+-        "Zone3",
+-        "Zone4"
++        "Zone3"
+       ],
+       "x-semio-ui": {
+         "options": {
+@@ -402,10 +401,6 @@
+           "Zone3": {
+             "en": "Summer climate region C (hot)",
+             "de": "Sommerklimaregion C (sommerheiß)"
+-          },
+-          "Zone4": {
+-            "en": "Summer climate region D",
+-            "de": "Sommerklimaregion D"
+           }
+         }
+       },
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
+@@ -66,7 +66,7 @@
+   bb2Type: string;
+ }
+ 
+-export type Din4108ClimateZoneDe = "Zone1" | "Zone2" | "Zone3" | "Zone4";
++export type Din4108ClimateZoneDe = "Zone1" | "Zone2" | "Zone3";
+ 
+ export interface Din4108EnvelopeElement {
+   id: string;
+@@ -104,7 +104,7 @@
+ export const parseDin4108LayerDocument: NormWireReader<Din4108LayerDocument> = normWireObject<Din4108LayerDocument>({ id: normWireRequired(normWireString), materialId: normWireRequired(normWireString), thicknessM: normWireRequired(normWireNumber), lambda: normWireRequired(normWireNumber), mu: normWireRequired(normWireNumber), density: normWireRequired(normWireNumber), applicationType: normWireRequired(normWireString), compressiveClass: normWireRequired(normWireString), waterClass: normWireRequired(normWireString), tensileClass: normWireRequired(normWireString), acousticClass: normWireRequired(normWireString), segments: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerSegment))) });
+ export const parseDin4108ThermalZone: NormWireReader<Din4108ThermalZone> = normWireObject<Din4108ThermalZone>({ id: normWireRequired(normWireString), floorAreaM2: normWireRequired(normWireNumber), heaviness: normWireRequired(normWireString), nightVentilation: normWireRequired(normWireString), windows: normWireRequired(normWireArray(normWireRef(() => parseDin4108ZoneWindow))) });
+ export const parseDin4108ThermalBridge: NormWireReader<Din4108ThermalBridge> = normWireObject<Din4108ThermalBridge>({ id: normWireRequired(normWireString), psi: normWireRequired(normWireNumber), lengthM: normWireRequired(normWireNumber), bb2Type: normWireRequired(normWireString) });
+-export const parseDin4108ClimateZoneDe: NormWireReader<Din4108ClimateZoneDe> = normWireLiteral("Zone1", "Zone2", "Zone3", "Zone4");
++export const parseDin4108ClimateZoneDe: NormWireReader<Din4108ClimateZoneDe> = normWireLiteral("Zone1", "Zone2", "Zone3");
+ export const parseDin4108EnvelopeElement: NormWireReader<Din4108EnvelopeElement> = normWireObject<Din4108EnvelopeElement>({ id: normWireRequired(normWireString), kind: normWireRequired(normWireString), zoneId: normWireRequired(normWireString), orientationDeg: normWireRequired(normWireNumber), inclinationDeg: normWireRequired(normWireNumber), adjacent: normWireRequired(normWireString), areaM2: normWireRequired(normWireNumber), deltaUG: normWireRequired(normWireNumber), deltaUF: normWireRequired(normWireNumber), deltaUR: normWireRequired(normWireNumber), layers: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerDocument))) });
+ export const parseDin4108ZoneWindow: NormWireReader<Din4108ZoneWindow> = normWireObject<Din4108ZoneWindow>({ id: normWireRequired(normWireString), orientation: normWireRequired(normWireString), inclinationDeg: normWireRequired(normWireNumber), areaM2: normWireRequired(normWireNumber), gValue: normWireRequired(normWireNumber), shadingFc: normWireRequired(normWireNumber) });
+ export const parseDin4108LayerSegment: NormWireReader<Din4108LayerSegment> = normWireObject<Din4108LayerSegment>({ id: normWireRequired(normWireString), materialId: normWireRequired(normWireString), fraction: normWireRequired(normWireNumber), lambda: normWireRequired(normWireNumber), mu: normWireRequired(normWireNumber), density: normWireRequired(normWireNumber) });
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+@@ -386,8 +386,7 @@
+       "enum": [
+         "Zone1",
+         "Zone2",
+-        "Zone3",
+-        "Zone4"
++        "Zone3"
+       ],
+       "x-semio-ui": {
+         "options": {
+@@ -402,10 +401,6 @@
+           "Zone3": {
+             "en": "Summer climate region C (hot)",
+             "de": "Sommerklimaregion C (sommerheiß)"
+-          },
+-          "Zone4": {
+-            "en": "Summer climate region D",
+-            "de": "Sommerklimaregion D"
+           }
+         }
+       },
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts
+@@ -66,7 +66,7 @@
+   bb2Type: string;
+ }
+ 
+-export type Din4108ClimateZoneDe = "Zone1" | "Zone2" | "Zone3" | "Zone4";
++export type Din4108ClimateZoneDe = "Zone1" | "Zone2" | "Zone3";
+ 
+ export interface Din4108EnvelopeElement {
+   id: string;
+@@ -104,7 +104,7 @@
+ export const parseDin4108LayerDocument: NormWireReader<Din4108LayerDocument> = normWireObject<Din4108LayerDocument>({ id: normWireRequired(normWireString), materialId: normWireRequired(normWireString), thicknessM: normWireRequired(normWireNumber), lambda: normWireRequired(normWireNumber), mu: normWireRequired(normWireNumber), density: normWireRequired(normWireNumber), applicationType: normWireRequired(normWireString), compressiveClass: normWireRequired(normWireString), waterClass: normWireRequired(normWireString), tensileClass: normWireRequired(normWireString), acousticClass: normWireRequired(normWireString), segments: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerSegment))) });
+ export const parseDin4108ThermalZone: NormWireReader<Din4108ThermalZone> = normWireObject<Din4108ThermalZone>({ id: normWireRequired(normWireString), floorAreaM2: normWireRequired(normWireNumber), heaviness: normWireRequired(normWireString), nightVentilation: normWireRequired(normWireString), windows: normWireRequired(normWireArray(normWireRef(() => parseDin4108ZoneWindow))) });
+ export const parseDin4108ThermalBridge: NormWireReader<Din4108ThermalBridge> = normWireObject<Din4108ThermalBridge>({ id: normWireRequired(normWireString), psi: normWireRequired(normWireNumber), lengthM: normWireRequired(normWireNumber), bb2Type: normWireRequired(normWireString) });
+-export const parseDin4108ClimateZoneDe: NormWireReader<Din4108ClimateZoneDe> = normWireLiteral("Zone1", "Zone2", "Zone3", "Zone4");
++export const parseDin4108ClimateZoneDe: NormWireReader<Din4108ClimateZoneDe> = normWireLiteral("Zone1", "Zone2", "Zone3");
+ export const parseDin4108EnvelopeElement: NormWireReader<Din4108EnvelopeElement> = normWireObject<Din4108EnvelopeElement>({ id: normWireRequired(normWireString), kind: normWireRequired(normWireString), zoneId: normWireRequired(normWireString), orientationDeg: normWireRequired(normWireNumber), inclinationDeg: normWireRequired(normWireNumber), adjacent: normWireRequired(normWireString), areaM2: normWireRequired(normWireNumber), deltaUG: normWireRequired(normWireNumber), deltaUF: normWireRequired(normWireNumber), deltaUR: normWireRequired(normWireNumber), layers: normWireRequired(normWireArray(normWireRef(() => parseDin4108LayerDocument))) });
+ export const parseDin4108ZoneWindow: NormWireReader<Din4108ZoneWindow> = normWireObject<Din4108ZoneWindow>({ id: normWireRequired(normWireString), orientation: normWireRequired(normWireString), inclinationDeg: normWireRequired(normWireNumber), areaM2: normWireRequired(normWireNumber), gValue: normWireRequired(normWireNumber), shadingFc: normWireRequired(normWireNumber) });
+ export const parseDin4108LayerSegment: NormWireReader<Din4108LayerSegment> = normWireObject<Din4108LayerSegment>({ id: normWireRequired(normWireString), materialId: normWireRequired(normWireString), fraction: normWireRequired(normWireNumber), lambda: normWireRequired(normWireNumber), mu: normWireRequired(normWireNumber), density: normWireRequired(normWireNumber) });
+File a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/📦️packages/🟦️typescript/📤️dist/prototype is a unknown type while file b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/📦️packages/🟦️typescript/📤️dist/prototype is a unknown type

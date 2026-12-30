@@ -1,0 +1,73 @@
+{
+  "profiles": {
+    "sheet": [
+      [
+        "construct",
+        "Constructing"
+      ],
+      [
+        "improve",
+        "Improving"
+      ],
+      [
+        "compress",
+        "Compressing"
+      ],
+      [
+        "prepare",
+        "Preparing shapes"
+      ],
+      [
+        "warm",
+        "Preparing placements"
+      ]
+    ],
+    "curve": [
+      [
+        "prepare",
+        "Preparing curve"
+      ],
+      [
+        "warm",
+        "Preparing placements"
+      ],
+      [
+        "place",
+        "Placing curve"
+      ],
+      [
+        "ready",
+        "Curve ready"
+      ]
+    ]
+  },
+  "cases": [
+    {
+      "mode": "sheet",
+      "phase": "compressing",
+      "generation": 4,
+      "stage": 2,
+      "label": "Compressing",
+      "position": 3,
+      "total": 5
+    },
+    {
+      "mode": "curve",
+      "phase": "done",
+      "generation": 5,
+      "stage": 3,
+      "label": "Curve ready",
+      "position": 4,
+      "total": 4
+    },
+    {
+      "mode": "curve",
+      "phase": "placing",
+      "generation": 5,
+      "stage": 2,
+      "label": "Placing curve",
+      "position": 3,
+      "total": 4
+    }
+  ]
+}

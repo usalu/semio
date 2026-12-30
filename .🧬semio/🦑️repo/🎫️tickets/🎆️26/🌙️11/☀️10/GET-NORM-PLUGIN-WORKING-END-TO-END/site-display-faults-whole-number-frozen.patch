@@ -1,0 +1,27 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🟦️.tsx
+@@ -177,7 +177,7 @@
+       setRefusal({ message: null });
+       return;
+     }
+-    const stored = uiNumberTypedValue(typed, displayFactor, precision, [internalValue, ...snaps]);
++    const stored = precision === 0 && displayFactor == null && !Number.isInteger(typed) ? typed : uiNumberTypedValue(typed, displayFactor, precision, [internalValue, ...snaps]);
+     const crossed = uiNumberCrossedBound(stored, min, max, limits);
+     if (crossed) {
+       setRefusal({ message: crossed.refusal ?? null });
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🧪️tests/🧩️component/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🧪️tests/🧩️component/🟦️.tsx
+@@ -9,6 +9,13 @@
+ 
+ // #region 🪜️StepperMatrix
+ describe("Stepper", () => {
++  it("hands a fraction typed into a whole-number field on as typed, so its owner can refuse it in words", () => {
++    const change = vi.fn();
++    const { getByRole, unmount } = render(<Stepper aria-label="Storeys" value={2} precision={0} onChange={change} />);
++    fireEvent.change(getByRole("spinbutton"), { target: { value: "2.5" } });
++    expect(change).toHaveBeenLastCalledWith(2.5);
++    unmount();
++  });
+   it("reports an explicit clear only when requested", () => {
+     const clear = vi.fn(), change = vi.fn();
+     const { getByRole } = render(<Stepper aria-label="Position" value={1} onChange={change} onClear={clear} />);

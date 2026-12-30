@@ -1,0 +1,28 @@
+{
+  "fixtures": [
+    "adam7-37x33.png",
+    "adam7-1x1.png",
+    "adam7-indexed.png"
+  ],
+  "levels": [
+    0,
+    1,
+    9
+  ],
+  "chunkWidths": [
+    1,
+    2,
+    3,
+    11,
+    1024
+  ],
+  "negative": [
+    "short-raw",
+    "long-raw",
+    "bad-adler",
+    "bad-crc",
+    "truncated"
+  ],
+  "padding": "six-nonzero-unused-bits",
+  "surplus": "whole-bytes-before-adler"
+}

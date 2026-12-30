@@ -62,18 +62,84 @@ test.each(cases)("$name", async row => {
   expect({ result, lookups, stages }).toEqual({ result: row.result, lookups: row.lookups, stages: row.stages });
 });
 
-test("concurrent catalog requests share preparation and verify each receipt", async () => {
- let current=false,builds=0,checks=0,flight:Promise<void>|undefined;
- const schedule=async (work:(signal:AbortSignal)=>Promise<void>)=>{if(!flight)flight=work(new AbortController().signal).finally(()=>{flight=undefined;});await flight;};
- const run=()=>coalesceMcpCatalogV1(new AbortController().signal,async()=>{checks++;return current;},schedule,async()=>{builds++;await new Promise(r=>setTimeout(r,5));current=true;});
- await Promise.all([run(),run(),run(),run()]);
- using db=new Database(":memory:");expect(db.query("select 1 builds, 4 consumers").get()).toEqual({builds,consumers:4});expect(checks).toBe(5);
+test.each([true, false])("concurrent catalog requests share exact receipt checks (initially current: %p)", async initiallyCurrent => {
+  let current = initiallyCurrent, builds = 0, checks = 0, flight: Promise<void> | undefined;
+  const schedule = async (work: (signal: AbortSignal) => Promise<void>) => {
+    flight ??= work(new AbortController().signal).finally(() => { flight = undefined; });
+    await flight;
+  };
+  const run = () => coalesceMcpCatalogV1(new AbortController().signal, async () => {
+    checks++;
+    return current;
+  }, schedule, async () => {
+    builds++;
+    current = true;
+  });
+  const results = await Promise.all([run(), run(), run(), run()]);
+  using db = new Database(":memory:");
+  expect(db.query("select 4 consumers, not ? builds, 1 + (not ?) checks").get(Number(initiallyCurrent), Number(initiallyCurrent))).toEqual({ consumers: results.length, builds, checks });
 });
 
-test("a stale receipt after a shared run triggers a fresh attempt", async () => {
- let builds=0,checks=0;
- await coalesceMcpCatalogV1(new AbortController().signal,async()=>++checks>=4,async work=>work(new AbortController().signal),async()=>{builds++;});
- expect(builds).toBe(2);expect(checks).toBe(4);
+test("a stale receipt after repair is checked again inside the same shared flight", async () => {
+  let flights = 0, builds = 0, checks = 0;
+  await coalesceMcpCatalogV1(new AbortController().signal, async () => {
+    checks++;
+    return builds === 2;
+  }, async work => {
+    flights++;
+    await work(new AbortController().signal);
+  }, async () => { builds++; });
+  expect({ flights, builds, checks }).toEqual({ flights: 1, builds: 2, checks: 3 });
+});
+
+test("an unchanged but invalid receipt never produces scheduled success", async () => {
+  let published = false, builds = 0, checks = 0;
+  await expect(coalesceMcpCatalogV1(new AbortController().signal, async () => {
+    checks++;
+    return false;
+  }, async work => {
+    await work(new AbortController().signal);
+    published = true;
+  }, async () => { builds++; })).rejects.toThrow("receipt did not hold");
+  expect({ published, builds, checks }).toEqual({ published: false, builds: policy.maximumAttempts, checks: policy.maximumAttempts + 1 });
+});
+
+test("a cancelled catalog follower cannot accept success or interrupt the owner", async () => {
+  const owner = new AbortController(), follower = new AbortController();
+  const verify = Promise.withResolvers<boolean>();
+  let checks = 0, flight: Promise<void> | undefined;
+  const schedule = async (work: (signal: AbortSignal) => Promise<void>) => {
+    flight ??= work(owner.signal);
+    await flight;
+  };
+  const run = (signal: AbortSignal) => coalesceMcpCatalogV1(signal, async active => {
+    expect(active).toBe(owner.signal);
+    checks++;
+    return verify.promise;
+  }, schedule, async () => { throw Error("the verified catalog is current"); });
+  const leader = run(owner.signal);
+  const leaving = run(follower.signal);
+  follower.abort(new Error("follower cancelled"));
+  verify.resolve(true);
+  await expect(leaving).rejects.toBe(follower.signal.reason);
+  await leader;
+  expect(owner.signal.aborted).toBe(false);
+  expect(checks).toBe(1);
+});
+
+test("a later request rechecks a publication changed after the first flight", async () => {
+  let current = true, checks = 0, builds = 0;
+  const run = () => coalesceMcpCatalogV1(new AbortController().signal, async () => {
+    checks++;
+    return current;
+  }, async work => work(new AbortController().signal), async () => {
+    builds++;
+    current = true;
+  });
+  await run();
+  current = false;
+  await run();
+  expect({ builds, checks }).toEqual({ builds: 1, checks: 3 });
 });
 
 test("cancellation while observing a receipt cannot return success",async()=>{

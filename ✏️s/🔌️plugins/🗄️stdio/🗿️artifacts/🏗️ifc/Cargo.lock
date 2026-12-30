@@ -3451,7 +3451,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-codec",
  "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -3995,6 +3997,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job-payload",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-paged-list",
@@ -4515,6 +4518,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
+ "semio-os-store-backbone",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
  "semio-os-store-ledger",
@@ -6898,6 +6902,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-tool-machine",
 ]
 
 [[package]]
@@ -9524,6 +9529,7 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-pixels-png",
  "semio-framework-schema",
  "semio-framework-schema-composition",
  "semio-framework-schema-registry",
@@ -9536,6 +9542,7 @@ dependencies = [
  "semio-s-artifact-stdio-gltf-exports-proto",
  "semio-s-artifact-stdio-gltf-exports-rust",
  "semio-s-artifact-stdio-gltf-exports-typescript",
+ "semio-s-artifact-stdio-gltf-ktx2",
  "semio-s-artifact-stdio-gltf-model-diff-aggregate",
  "semio-s-artifact-stdio-gltf-model-schema",
  "semio-s-artifact-stdio-gltf-model-snapshot",

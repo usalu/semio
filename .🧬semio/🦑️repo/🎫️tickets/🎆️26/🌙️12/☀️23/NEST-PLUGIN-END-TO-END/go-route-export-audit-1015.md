@@ -1,0 +1,5 @@
+# Go route and host-capacity export
+
+At 10:15 UTC live `🌡️host-capacity/📏️decision/🟦️.ts:113` explicitly exports `describeHostHolderCommandV1`, imported by `🎫️gate/🟦️.ts:19`. Its live SHA-256 is `a6d588ba1e4777d738f5ad72b303deae74cc3a2332c81939dcbddfb19042ed4c`. The terminal missing-export diagnostic therefore does not match this live file. An older promoted implementation, source cut, or intervening change is possible; the diagnostic alone cannot distinguish them.
+
+`repo test-file` is the documented exact-file route, but the reported run routed Go fixtures through an invalid emoji import path and therefore did not execute those tests. `repo units plan --for=go --json` can identify the declared unit, followed by `repo units run --for=go --only=<unit-id>` with source-keyed receipts. This alternative has not been planned or run here, may include dependencies, and cannot be claimed to validate the focused fixture until its actual plan and result are inspected. The events Go package has a go.mod but no conventional `_test.go` files in that package tree. No rebuild or mutation was performed.

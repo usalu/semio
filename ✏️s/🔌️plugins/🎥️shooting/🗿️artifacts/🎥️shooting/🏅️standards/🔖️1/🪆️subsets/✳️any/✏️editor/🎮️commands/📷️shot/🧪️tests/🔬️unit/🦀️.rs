@@ -32,6 +32,38 @@ use crate::editor::shooting::commands::shot::*;
 use crate::editor::shooting::unit_tests::context::{dispatch, shooting_app};
 use crate::editor::shooting::ShootingCommand;
 
+#[test]
+fn restored_identity_uses_the_admitted_command_across_worker_restarts() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔣️recovered-identities.json")).unwrap();
+    let admissions = &fixture["shotAdmissions"];
+    let snapshot = crate::empty_shooting_snapshot();
+    let history = semio_plugin::HistoryView::empty();
+    let config = ShootingConfig::default();
+    let cfg = ConfigView { snapshot: &config, window: None };
+    let payload = add_shot::AddShot { format: "svg".into(), shape: "rectangle".into(), sheet: None };
+    for row in admissions["rows"].as_array().unwrap() {
+        for generation in [1, 2] {
+            let operation = semio_plugin::AppOperationContext {
+                app_instance_id: generation,
+                parent_document_id: admissions["document"].as_str().unwrap().into(),
+                operation_id: 1,
+                generation: u64::from(generation),
+                canonical_base_revision: [0; 32],
+                retained: Default::default(),
+                authoring_seed: row["seed"].as_str().unwrap().into(),
+            };
+            let doc = ArtifactView::with_operation(&snapshot, &history, operation);
+            let emit = add_shot::handle(&payload, &doc, &cfg, &mut ShootingDispatchCtx::default()).unwrap();
+            let [ShootingMutation::CreateSavedCamera(camera), ShootingMutation::CreateShot(shot), ..] = emit.artifact_mutations.as_slice() else {
+                panic!("expected an authored camera and shot");
+            };
+            assert_eq!(camera.saved_camera.id, row["camera"].as_str().unwrap());
+            assert_eq!(shot.shot.id, row["shot"].as_str().unwrap());
+            assert_eq!(shot.shot.camera_id.as_deref(), Some(camera.saved_camera.id.as_str()));
+        }
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn set_active_shot_label_patches_active_shot() {
     let mut app = shooting_app().await;
@@ -205,7 +237,7 @@ async fn sheet_fields_and_new_shots_match_the_neutral_cases() {
         assert_eq!((u64::from(edited.width), u64::from(edited.height)), (case["width"].as_u64().unwrap(), case["height"].as_u64().unwrap()), "{}", case["name"]);
         assert_eq!((edited.resolution, edited.scale), (case["resolution"].as_f64(), case["scale"].as_f64()), "{}", case["name"]);
     }
-    let shot = ShootingShot { id: "s".into(), label: "S".into(), width: 1200, height: 900, format: "svg".into(), shape: "rectangle".into(), background: None, drawing: None, camera_id: None, auto_fit: None, resolution: None, scale: None, section: None };
+    let shot = ShootingShot { id: "s".into(), label: "S".into(), width: 1200, height: 900, format: "svg".into(), shape: "rectangle".into(), background: None, drawing: None, camera_id: None, auto_fit: None, resolution: None, scale: None, sources: None, section: None };
     for case in cases["sheet"]["refused"].as_array().expect("refused") {
         let outcome = sheet_mutations(&shot, case["field"].as_str().unwrap(), case["value"].as_str().unwrap()).expect("sheet field");
         assert!(outcome.is_err(), "{case}");
@@ -216,7 +248,7 @@ async fn sheet_fields_and_new_shots_match_the_neutral_cases() {
 fn a_new_resolution_keeps_the_exact_paper_size() {
     for case in shot_cases()["sheetSizes"]["resolutions"].as_array().expect("resolutions") {
         let size = |key: &str| u32::try_from(case[key].as_u64().unwrap()).unwrap();
-        let shot = ShootingShot { id: "s".into(), label: "S".into(), width: size("width"), height: size("height"), format: "svg".into(), shape: "rectangle".into(), background: None, drawing: None, camera_id: None, auto_fit: None, resolution: case["resolution"].as_f64(), scale: None, section: None };
+        let shot = ShootingShot { id: "s".into(), label: "S".into(), width: size("width"), height: size("height"), format: "svg".into(), shape: "rectangle".into(), background: None, drawing: None, camera_id: None, auto_fit: None, resolution: case["resolution"].as_f64(), scale: None, sources: None, section: None };
         let mut measured = (shot.width, shot.height);
         for mutation in sheet_mutations(&shot, "resolution", &case["next"].to_string()).expect("sheet field").expect("valid resolution") {
             match mutation {

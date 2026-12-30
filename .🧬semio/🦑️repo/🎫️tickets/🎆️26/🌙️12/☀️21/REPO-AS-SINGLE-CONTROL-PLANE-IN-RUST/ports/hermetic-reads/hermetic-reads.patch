@@ -1,0 +1,170 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/👁️presence/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/👁️presence/🧪️tests/🟦️.test.ts
+@@ -8,6 +8,7 @@
+ import {nativePathPresentV1} from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import cases from "./🔣️.json" with {type:"json"};
++import {requireTestToolV1} from "../../../../../🧪️testing/🧰️toolchain/🟦️.ts";
+ 
+ const oracle="import os,sys\ntry:\n os.lstat(sys.argv[1]); print('present')\nexcept FileNotFoundError: print('absent')\nexcept OSError: print('unknown')";
+ 
+@@ -20,6 +21,6 @@
+   chmodSync(directory,row.mode);
+   let found:string;try{found=nativePathPresentV1(path)?"present":"absent";}catch{found="unknown";}
+   expect(found).toBe(row.presence);
+-  expect(spawnSync("python3",["-I","-c",oracle,path],{encoding:"utf8"}).stdout.trim()).toBe(row.presence);
++  expect(spawnSync(requireTestToolV1("python"),["-I","-c",oracle,path],{encoding:"utf8"}).stdout.trim()).toBe(row.presence);
+  }finally{chmodSync(directory,0o700);rmSync(directory,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🏷️custody-record/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🏷️custody-record/🧪️tests/🟦️.test.ts
+@@ -5,8 +5,9 @@
+ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+ import cases from "./🔣️.json" with {type:"json"};
+ import {readNativeImageCustodyRecordV1,requireNativeImageCustodyRecordUnchangedV1} from "../🟦️.ts";
++import {hermeticInvocationEnvironmentV1} from "../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+-const protocol=schema.definitions.ImageCustodyRecordProtocol.const,scratch=()=>mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!),"custody-record-"));
++const protocol=schema.definitions.ImageCustodyRecordProtocol.const,scratch=()=>mkdtempSync(join(resolve(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!),"custody-record-"));
+ 
+ test.each(cases)("image custody record: $name",row=>{
+  const root=scratch();
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/🔗️bundle/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/🔗️bundle/🟦️.test.ts
+@@ -6,6 +6,7 @@
+ import {fileURLToPath} from "node:url";
+ import ts from "typescript";
+ import fixture from "./edges.json";
++import {hermeticInvocationEnvironmentV1} from "../../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+ test("funded retirement uses literal lazy edges recognized by the bundler",async()=>{
+  const file=ts.createSourceFile("command.ts",await Bun.file(new URL("../../🟦️.ts",import.meta.url)).text(),ts.ScriptTarget.Latest,true,ts.ScriptKind.TS),seen:string[]=[];
+@@ -14,6 +15,6 @@
+ });
+ 
+ test("relocated Bun bundle rejects URL-relative imports while literal imports stay lazy and resolve",async()=>{
+- const directory=await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"bundle-"));
++ const directory=await mkdtemp(join(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!,"bundle-"));
+  try{for(const kind of ["url","literal"]){const built=await Bun.build({entrypoints:[fileURLToPath(new URL(`./${kind}.ts`,import.meta.url))],target:"bun",write:false});expect(built.success).toBe(true);const path=join(directory,kind+".mjs");await writeFile(path,await built.outputs[0]!.text());delete (globalThis as any).__fundedOwnerLoads;const entry=await import(path);expect((globalThis as any).__fundedOwnerLoads).toBeUndefined();if(kind==="url")await expect(entry.load()).rejects.toThrow();else{expect(await entry.load()).toBe(7);expect((globalThis as any).__fundedOwnerLoads).toBe(1);}}}finally{delete (globalThis as any).__fundedOwnerLoads;await rm(directory,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/continuation.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/continuation.test.ts
+@@ -12,12 +12,13 @@
+ import {discardSupersededFundedRetirementV1,finishFundedRetirementIntentV1,markFundedRetirementIntentAbsentV1,readFundedRetirementIntentV1,type FundedRetirementIntentV1} from "./📓️intent/🟦️.ts";
+ import {readNativeImageCustodyRecordV1} from "../🏷️custody-record/🟦️.ts";
+ import {stable} from "../../../🌱️birth/🧾️claim-records/🟦️.ts";
++import {hermeticInvocationEnvironmentV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+ const {recordSuffix,pendingSuffix,quarantineSuffix}=schema.definitions.Protocol.const,check=()=>{},order=["fixed.dmg","image.json","substrate-birth.json","custody.json","m"];
+ function owner(url:string,name:string,ports:Record<string,unknown>){const source=ts.createSourceFile("owner.ts",readFileSync(new URL(url,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),node=source.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name);if(!node)throw Error("Missing owner "+name);const code=ts.transpileModule(node.getText(source).replace(/^export /u,"")+";return "+name+";",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return new Function(...Object.keys(ports),code)(...Object.values(ports));}
+ const tree=(root:string):string[]=>readdirSync(root,{recursive:true,withFileTypes:false}).map(String).sort().map(name=>name+(lstatSync(join(root,name)).isFile()?"="+readFileSync(join(root,name),"utf8"):""));
+ function capsule(allocationId:string){
+- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-crash-")),directory=join(root,"child");mkdirSync(directory);mkdirSync(join(directory,"m"));
++ const root=mkdtempSync(join(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!,"funded-crash-")),directory=join(root,"child");mkdirSync(directory);mkdirSync(join(directory,"m"));
+  for(const name of order.slice(0,4))writeFileSync(join(directory,name),name==="custody.json"?'{"version":1,"custody":"published"}\n':name);
+  const digest=(name:string)=>createHash("sha256").update(readFileSync(join(directory,name))).digest("hex"),roster=capturePersistentFundedRetirementRosterV1(directory);
+  const request={version:1 as const,allocation:allocationId,parentIdentity:"parent",directory,filesystemBytes:4096,maximumPhysicalBytes:4096,policySha256:"b".repeat(64)},allocation={id:allocationId,owner:"owner",kind:"compiler-state" as const,bytes:4096,phase:"committed" as const,child:request};
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/replay.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/replay.test.ts
+@@ -8,11 +8,12 @@
+ import refusals from "./🔣️replay-refusal.json" with {type:"json"};
+ import {readNativeImageCustodyRecordV1} from "../🏷️custody-record/🟦️.ts";
+ import {capturePersistentFundedRetirementRosterV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1} from "./🟦️.ts";
++import {hermeticInvocationEnvironmentV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+ const custody='{"version":1,"custody":"published"}\n';
+ test.each(cases)("funded physical replay: $name",async row=>{
+  const source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),owner=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="continuePersistentFundedRetirementV1");if(!owner)throw Error("Mounted physical continuation missing");
+- const js=ts.transpileModule(owner.getText(source)+";return continuePersistentFundedRetirementV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-replay-")),directory=join(root,"child"),quarantine=directory+".funded-retired";
++ const js=ts.transpileModule(owner.getText(source)+";return continuePersistentFundedRetirementV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,root=mkdtempSync(join(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!,"funded-replay-")),directory=join(root,"child"),quarantine=directory+".funded-retired";
+  try{
+   mkdirSync(directory);mkdirSync(join(directory,"m"));for(const name of ["fixed.dmg","substrate-birth.json","image.json",...row.custody?["custody.json"]:[]])writeFileSync(join(directory,name),name==="custody.json"?custody:name);
+   const digest=(name:string)=>createHash("sha256").update(readFileSync(join(directory,name))).digest("hex"),intent={phase:"prepared",request:{directory},claim:null,receiptSha256:digest("image.json"),stageSha256:digest("substrate-birth.json"),roster:capturePersistentFundedRetirementRosterV1(directory)},events:string[]=[];let count=0,armed=row.interrupt>0;
+@@ -27,7 +28,7 @@
+ 
+ test.each(refusals)("funded physical replay refuses $name",async row=>{
+  const source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),owner=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="continuePersistentFundedRetirementV1");if(!owner)throw Error("Mounted physical continuation missing");
+- const js=ts.transpileModule(owner.getText(source)+";return continuePersistentFundedRetirementV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-refuse-")),directory=join(root,"child"),quarantine=directory+".funded-retired";
++ const js=ts.transpileModule(owner.getText(source)+";return continuePersistentFundedRetirementV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,root=mkdtempSync(join(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!,"funded-refuse-")),directory=join(root,"child"),quarantine=directory+".funded-retired";
+  try{
+   mkdirSync(directory);mkdirSync(join(directory,"m"));for(const name of ["fixed.dmg","substrate-birth.json","image.json","custody.json"])writeFileSync(join(directory,name),name==="custody.json"?custody:name);
+   const digest=(name:string)=>createHash("sha256").update(readFileSync(join(directory,name))).digest("hex"),roster=capturePersistentFundedRetirementRosterV1(directory),mount=roster.find(entry=>entry.name==="m")!,witness={root:{dev:mount.device,ino:row.reason==="witness"?"999":mount.inode,mode:mount.mode}},intent={phase:"prepared",request:{directory},claim:["claim","witness","witness-check"].includes(row.reason)?witness:null,receiptSha256:digest("image.json"),stageSha256:digest("substrate-birth.json"),roster},events:string[]=[];
+@@ -39,7 +40,7 @@
+ 
+ test("replay accepts consistent device rebound only after creator verification",async()=>{
+  const source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),owner=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="continuePersistentFundedRetirementV1");if(!owner)throw Error("Mounted physical continuation missing");
+- const js=ts.transpileModule(owner.getText(source)+";return continuePersistentFundedRetirementV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-rebound-")),directory=join(root,"child"),events:string[]=[];
++ const js=ts.transpileModule(owner.getText(source)+";return continuePersistentFundedRetirementV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,root=mkdtempSync(join(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!,"funded-rebound-")),directory=join(root,"child"),events:string[]=[];
+  try{
+   mkdirSync(directory);mkdirSync(join(directory,"m"));for(const name of ["fixed.dmg","substrate-birth.json","image.json","custody.json"])writeFileSync(join(directory,name),name==="custody.json"?custody:name);
+   const digest=(name:string)=>createHash("sha256").update(readFileSync(join(directory,name))).digest("hex"),roster=capturePersistentFundedRetirementRosterV1(directory).map(entry=>({...entry,device:"999999999"})),mount=roster.find(entry=>entry.name==="m")!,intent={phase:"prepared",request:{directory},claim:{root:{dev:mount.device,ino:mount.inode,mode:mount.mode}},receiptSha256:digest("image.json"),stageSha256:digest("substrate-birth.json"),roster};
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/roster.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/roster.test.ts
+@@ -7,8 +7,9 @@
+ import paths from "./🔣️paths.json" with {type:"json"};
+ import roster from "./🔣️roster.json" with {type:"json"};
+ import {capturePersistentFundedRetirementRosterV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1} from "./🟦️.ts";
++import {hermeticInvocationEnvironmentV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+-const scratch=()=>mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR!),"fr-roster-"));
++const scratch=()=>mkdtempSync(join(resolve(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!),"fr-roster-"));
+ const populate=(directory:string,names:readonly string[])=>{mkdirSync(directory);mkdirSync(join(directory,"m"));for(const name of names)writeFileSync(join(directory,name),name==="custody.json"?'{"version":1,"custody":"published"}\n':name);};
+ 
+ test("declared protocol filenames are the roster order",()=>{
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🟦️.test.ts
+@@ -6,9 +6,10 @@
+ import schema from "./🔣️schema.json" with {type:"json"};
+ import cases from "./🔣️cases.json" with {type:"json"};
+ import {capturePersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementSettledV1} from "./🟦️.ts";
++import {hermeticInvocationEnvironmentV1} from "../../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+ test.each(cases)("funded retirement open gate: $name",row=>{
+- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-gate-")),directory=join(root,"child"),p=schema.definitions.Protocol.const;
++ const root=mkdtempSync(join(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!,"funded-gate-")),directory=join(root,"child"),p=schema.definitions.Protocol.const;
+  const names={record:directory+p.recordSuffix,pending:directory+p.pendingSuffix,quarantine:directory+p.quarantineSuffix};
+  using db=new Database(":memory:");
+  try{
+@@ -28,7 +29,7 @@
+ });
+ 
+ test("ordinary long paths remain openable and existing long sidecars still block",()=>{
+- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-long-"));
++ const root=mkdtempSync(join(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!,"funded-long-"));
+  try{
+   const directory=join(root,"x".repeat(240-root.length-1)),record=directory+schema.definitions.Protocol.const.recordSuffix;
+   expect(record.length).toBeGreaterThan(256);
+@@ -39,7 +40,7 @@
+ });
+ 
+ test("detached roster capture preserves identity and refuses foreign or linked entries",()=>{
+- const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-roster-")),directory=join(root,"child");
++ const root=mkdtempSync(join(hermeticInvocationEnvironmentV1().SEMIO_TEST_ARTIFACT_DIR!,"funded-roster-")),directory=join(root,"child");
+  try{
+   mkdirSync(directory);mkdirSync(join(directory,"m"));writeFileSync(join(directory,"fixed.dmg"),"image");writeFileSync(join(directory,"image.json"),"receipt");
+   const expected=capturePersistentFundedRetirementRosterV1(directory);expect(classifyPersistentFundedRetirementRosterV1(expected,expected)).toBe("fixed.dmg");
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🪞️copy-freshness/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🪞️copy-freshness/🧪️tests/🟦️.ts
+@@ -3,11 +3,12 @@
+  * @see ./🔣️.json */
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {cpSync,existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {CopyStaleErrorV1,decideStaleCopyUnitsV1,refreshCopyBuildDirectoryV1,requireCopyBuildFreshV1,type CopyUnitV1} from "../🟦️.ts";
+ import shared from "./🔣️.json";
++import {hermeticRustV1} from "../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+ test("every shared case",()=>{for(const row of shared.cases)for(const mode of ["refresh","check"] as const)expect(Object.fromEntries(decideStaleCopyUnitsV1(row.units as unknown as CopyUnitV1[],row.rootChanged,mode)),row.id+" "+mode).toEqual(row[mode] as never);});
+ 
+@@ -28,7 +29,7 @@
+ 
+ test("a second copy built into the same target ships its own contents: without the refresh Cargo keeps the old unit and the end check refuses it",()=>{
+  const home=mkdtempSync(join(tmpdir(),"semio-copy-")),first=join(home,"c","first"),second=join(home,"c","second"),build=join(home,"build"),target=join(home,"target");
+- const cargo=(root:string,...args:string[])=>{const run=spawnSync("cargo",args,{cwd:root,encoding:"utf8",env:{...Object.fromEntries(Object.entries(process.env).filter(([name])=>!/^(CARGO|RUSTC|RUSTFLAGS)/u.test(name))),CARGO_HOME:join(home,"cargo-home"),CARGO_BUILD_BUILD_DIR:build,CARGO_TARGET_DIR:target,RUSTC_WRAPPER:"",RUSTUP_TOOLCHAIN:process.env.RUSTUP_TOOLCHAIN??readFileSync(join(import.meta.dir,"../../../../../../../rust-toolchain.toml"),"utf8").match(/channel\s*=\s*"([^"]+)"/u)![1]!}});expect(run.status,run.stderr).toBe(0);return run.stderr;};
++ const cargo=(root:string,...args:string[])=>{const rust=hermeticRustV1({CARGO_HOME:join(home,"cargo-home"),CARGO_BUILD_BUILD_DIR:build,CARGO_TARGET_DIR:target,RUSTC_WRAPPER:""}),run=spawnSync(rust.cargo,args,{cwd:root,encoding:"utf8",env:rust.environment});expect(run.status,run.stderr).toBe(0);return run.stderr;};
+  const program=()=>spawnSync(join(target,"release",process.platform==="win32"?"copy-program.exe":"copy-program"),{encoding:"utf8"}).stdout.trim();
+  try{
+   for(const [path,text] of Object.entries(files)){mkdirSync(dirname(join(first,path)),{recursive:true});writeFileSync(join(first,path),text);}

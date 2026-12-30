@@ -1,0 +1,20 @@
+[
+  {
+    "path": "page-1.png",
+    "mode": 0,
+    "kind": "image/png",
+    "size": 48
+  },
+  {
+    "path": "seiten/ä-2.png",
+    "mode": 0,
+    "kind": "image/png",
+    "size": 64
+  },
+  {
+    "path": "index.txt",
+    "mode": 8,
+    "kind": "text/plain",
+    "size": 3200
+  }
+]

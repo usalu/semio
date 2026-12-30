@@ -1,0 +1,45 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🐍️.py	2026-12-22 09:10:53
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🖥️host/🐍️.py	2026-12-22 09:10:53
+@@ -24,6 +24,8 @@
+ import traceback
+ from typing import Any, Callable, Dict, List, Optional
+ 
++sys.dont_write_bytecode = True
++
+ # endregion 🔖️Imports
+ 
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧪️tests/🧼️host-bytecode/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧪️tests/🧼️host-bytecode/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧪️tests/🧼️host-bytecode/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧪️tests/🧼️host-bytecode/🟦️.ts	2026-12-22 09:11:05
+@@ -0,0 +1,29 @@
++/** 🧼️ The Python host leaves no byte-code cache beside the case adapters it imports. */
++import { describe, expect, test } from "bun:test";
++import { spawnSync } from "node:child_process";
++import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join, resolve } from "node:path";
++import { registeredToolExecutableV1 } from "../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
++
++const host = resolve(import.meta.dir, "../../🖥️host/🐍️.py");
++const probe = "import runpy,sys\nif len(sys.argv)>2: runpy.run_path(sys.argv[2])\nsys.path.insert(0,sys.argv[1])\nimport adapter";
++
++function cached(args: readonly string[]): boolean {
++  const folder = mkdtempSync(join(tmpdir(), "semio-host-bytecode-"));
++  try {
++    writeFileSync(join(folder, "adapter.py"), "VALUE = 1\n");
++    const run = spawnSync(registeredToolExecutableV1("python"), ["-I", "-c", probe, folder, ...args], { encoding: "utf8" });
++    expect(run.status, run.stderr).toBe(0);
++    return existsSync(join(folder, "__pycache__"));
++  } finally {
++    rmSync(folder, { recursive: true, force: true });
++  }
++}
++
++describe("python host byte-code", () => {
++  test("a plain import writes a cache, an import after the host does not", () => {
++    expect(cached([])).toBe(true);
++    expect(cached([host])).toBe(false);
++  });
++});

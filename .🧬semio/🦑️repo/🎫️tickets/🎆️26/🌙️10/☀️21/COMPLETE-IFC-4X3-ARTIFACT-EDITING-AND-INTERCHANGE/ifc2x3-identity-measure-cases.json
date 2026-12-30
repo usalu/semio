@@ -1,0 +1,1 @@
+{"cases":[{"id":"original","admitted":true},{"id":"nested","admitted":true},{"id":"exact-scientific","admitted":true},{"id":"scaled","admitted":false},{"id":"near-one","admitted":false},{"id":"translated","admitted":false},{"id":"tiny-origin","admitted":false},{"id":"offset-origin","admitted":false},{"id":"cycle","admitted":false},{"id":"ambiguous-units","admitted":false}]}

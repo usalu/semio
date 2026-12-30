@@ -1,0 +1,7 @@
+# Site delivery provenance audit
+
+The release captures one source cut. SiteScript derives engineProducts with ownedSourceProductsRootV1, then passes renderer-facet Surface, Editor and Node Graph requests and the Flow browser request under that root to Vite. The declared owners match the engine roster. This read-only audit did not establish the completed artifacts or runtime behavior.
+
+The site engine roster also invokes Infinite fonts. Its FontsScript uses the live workspace manifest and the published Cargo executable, then stages to fontAssetPublicationRootV1(products.root, mode), the global products root. It does not resolve the owned source snapshot. playRuntimeAssetSources likewise reads fonts from the global root, so those two paths agree but the site cannot establish that its fonts came from the release cut. A separate prepared-font producer explicitly compiles the retained cut and publishes under products/c/<sourceDigest>/infinite/<mode>/fonts. It requires a PreparedComponentCutV1; selecting the cut font root in the site alone is insufficient without ensuring that producer runs for the same cut.
+
+At the time of this read, the products mount .cache/b/p/m had no global infinite/release/fonts directory and neither of its two visible cut roots had an infinite/release/fonts directory. This is a point-in-time observation while release work is ongoing. No build was started by this audit.

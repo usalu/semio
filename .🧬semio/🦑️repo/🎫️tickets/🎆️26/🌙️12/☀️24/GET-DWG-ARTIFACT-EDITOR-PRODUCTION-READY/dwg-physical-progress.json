@@ -1,0 +1,485 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "PageData",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "PageData",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": true
+    },
+    {
+      "name": "Page",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": true
+    },
+    {
+      "name": "RecordData",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "RecordData",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": true
+    },
+    {
+      "name": "Record",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Record",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": true
+    },
+    {
+      "name": "Geometry",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Geometry",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": true
+    },
+    {
+      "name": "initial byte staging",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "staging",
+        "kind": "staged-bytes",
+        "step": "none",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "generic decode work",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "generic-progress",
+        "step": "none",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "directory only",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Directory",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "padding only",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Padding",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "unfunded cursor",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": false,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "turn still executing",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": false,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "terminal result",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": false
+      },
+      "accepted": false
+    },
+    {
+      "name": "publication phase",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "publish",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "different operation",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-b",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "stale generation",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000002",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "different instance",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 8,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "different sequence",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "11",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "released scope",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": false,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "parent channel closed",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": false
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    },
+    {
+      "name": "sequence overflow",
+      "held": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "10",
+        "active": true,
+        "parentLive": true
+      },
+      "event": {
+        "operationId": "op-a",
+        "generation": "0000000000000001",
+        "instanceId": 7,
+        "seq": "18446744073709551616",
+        "stage": "decode",
+        "kind": "physical-decode",
+        "step": "Page",
+        "funded": true,
+        "returned": true,
+        "nonterminal": true
+      },
+      "accepted": false
+    }
+  ]
+}

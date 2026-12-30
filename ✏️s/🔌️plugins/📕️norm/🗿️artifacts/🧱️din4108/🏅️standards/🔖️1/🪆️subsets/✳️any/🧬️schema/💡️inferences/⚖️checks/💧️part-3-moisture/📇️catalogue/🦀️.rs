@@ -1,14 +1,22 @@
 //! 📇️ DIN 4108-3 period-method inputs and prescriptive construction cases.
 
-use super::{AnnexADryingExposure, annex_a_elevation_in_scope};
-use super::material_limits::CondensateMaterials;
-use super::construction_cases::ventilated_roof::{Opening, Outlet, VentilatedRoof};
-use super::construction_cases::{
+#[path = "../📊️annex-a-period/🌤️exposure.rs"]
+mod exposure;
+pub use exposure::{AnnexADryingExposure, annex_a_elevation_in_scope};
+
+#[path = "../📏️material-limits/🦀️.rs"]
+pub mod material_limits;
+pub use semio_s_artifact_norm_din4108_construction_rules as construction_cases;
+
+use material_limits::CondensateMaterials;
+use construction_cases::ventilated_roof::{Opening, Outlet, VentilatedRoof};
+use construction_cases::{
     AtticCeiling, TimberWallLayers, attic_ceiling_limits, interior_wall_limit, internal_slab_sd_recommendation,
-    perimeter_slab_limit, timber_frame_wall_limits, timber_wall_layer_limits, unventilated_roof_limit, unventilated_roof_minimum_sd, variable_roof_limits,
+    perimeter_slab_limit, timber_frame_wall_limits, timber_wall_layer_limits, unventilated_roof_limit, unventilated_roof_minimum_sd,
 };
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, CaseValues, DesignCase, InputChoice, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId};
+use semio_s_artifact_norm_din4108_roof_cases::hint;
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, SubjectRef, UnitId, ndp_common};
 
 #[path = "masonry-cladding.rs"]
 mod masonry_cladding;
@@ -34,14 +42,8 @@ const TIMBER_EVIDENCE_CHOICES: &[InputChoice] = &[
     InputChoice::new("unknown", "Unconfirmed", "Unbestätigt"),
 ];
 
-const ROOF_VARIABLE_ENTRY: &str = "DINA-12";
 
 const ENTRIES: &[CaseEntry] = &[
-    CaseEntry {
-        id: ROOF_VARIABLE_ENTRY, part: STANDARD, clause: "5.3.4.2.1 / Table 4",
-        en: "Variable vapour-control layer in Figures 8, 11 and 14", de: "Feuchtevariable Dampfbremse nach Bild 8, 11 und 14",
-        inputs: &["variable_roof_figure", "variable_roof_basis", "variable_roof_report", "variable_roof_wet_rh", "variable_roof_wet_sd", "variable_roof_dry_rh", "variable_roof_dry_sd", "variable_roof_room_r", "variable_roof_total_r"], geometry: None,
-    },
     CaseEntry { id: MASONRY_CLADDING_ENTRY, part: STANDARD, clause: "5.3.2.1 / 5.3.1", en: "Masonry or concrete wall with external cladding", de: "Mauerwerks- oder Betonwand mit Außenbekleidung", inputs: &["masonry_cladding_basis", "masonry_cladding_evidence", "masonry_cladding_route", "masonry_cladding_joint", "masonry_cladding_opening"], geometry: None },
     CaseEntry {
         id: SITE_ENTRY, part: STANDARD, clause: "5.2.1",
@@ -113,20 +115,6 @@ const ENTRIES: &[CaseEntry] = &[
 ];
 
 const INPUTS: &[InputSpec] = &[
-    InputSpec::choice("variable_roof_figure", "Roof construction figure", "Bild des Dachaufbaus", &[
-        InputChoice::new("8", "Figure 8", "Bild 8"), InputChoice::new("11", "Figure 11", "Bild 11"), InputChoice::new("14", "Figure 14", "Bild 14"),
-    ]).scope(ROOF_VARIABLE_ENTRY),
-    InputSpec::choice("variable_roof_basis", "Documented applicability", "Nachgewiesene Anwendbarkeit", &[
-        InputChoice::new("confirmed", "Selected figure and variable vapour-control layer verified", "Gewähltes Bild und feuchtevariable Dampfbremse nachgewiesen"),
-        InputChoice::new("unconfirmed", "Application unconfirmed", "Anwendung unbestätigt"),
-    ]).scope(ROOF_VARIABLE_ENTRY),
-    InputSpec::text("variable_roof_report", "Roof assessment and product test reference", "Dachbeurteilung und Produktprüfnachweis").scope(ROOF_VARIABLE_ENTRY),
-    InputSpec::number("variable_roof_wet_rh", "Mean relative humidity of the wet test", "Mittlere relative Luftfeuchte der Feuchtprüfung", UnitId::Percent).scope(ROOF_VARIABLE_ENTRY),
-    InputSpec::number("variable_roof_wet_sd", "Wet-test s_d", "s_d der Feuchtprüfung", UnitId::Metre).scope(ROOF_VARIABLE_ENTRY),
-    InputSpec::number("variable_roof_dry_rh", "Mean relative humidity of the dry test", "Mittlere relative Luftfeuchte der Trockenprüfung", UnitId::Percent).scope(ROOF_VARIABLE_ENTRY),
-    InputSpec::number("variable_roof_dry_sd", "Dry-test s_d", "s_d der Trockenprüfung", UnitId::Metre).scope(ROOF_VARIABLE_ENTRY),
-    InputSpec::number("variable_roof_room_r", "Figure 11 room-side layer resistance in the bay with lowest total resistance", "Raumseitiger Schichtwiderstand im Gefach mit dem kleinsten Gesamtwiderstand nach Bild 11", UnitId::SquareMetreKelvinPerWatt).scope(ROOF_VARIABLE_ENTRY),
-    InputSpec::number("variable_roof_total_r", "Figure 11 total layer resistance in the same bay", "Gesamter Schichtwiderstand desselben Gefachs nach Bild 11", UnitId::SquareMetreKelvinPerWatt).scope(ROOF_VARIABLE_ENTRY),
     InputSpec::choice("masonry_cladding_basis", "Eligible wall, internal plaster, cladding standard and §5.3.1 conditions", "Geeignete Wand, Innenputz, Bekleidungsnorm und Bedingungen nach 5.3.1", &[
         InputChoice::new("confirmed", "All prerequisites documented", "Alle Voraussetzungen nachgewiesen"), InputChoice::new("unconfirmed", "Unconfirmed", "Unbestätigt"),
     ]).scope(MASONRY_CLADDING_ENTRY),
@@ -311,7 +299,7 @@ pub struct Din4108PeriodCases;
 
 impl Din4108PeriodCases {
     /// 📋️ Whether the period and construction catalogue owns this entry.
-    pub(crate) fn contains(id: &str) -> bool {
+    pub fn contains(id: &str) -> bool {
         ENTRIES.iter().any(|entry| entry.id == id)
     }
 }
@@ -331,15 +319,15 @@ impl CaseCatalogue for Din4108PeriodCases {
             SLAB_ENTRY => "slab_build_up",
             ATTIC_ENTRY => "attic_build_up",
             PERIMETER_ENTRY => "perimeter_build_up",
-            TIMBER_WALL_LAYERS_ENTRY => "timber_layers_route",
-            TIMBER_WALL_ENTRY => "timber_wall_route",
+            TIMBER_WALL_LAYERS_ENTRY | TIMBER_WALL_ENTRY => {
+                return DesignCase { id: id.into(), label_en: entry.en.into(), label_de: entry.de.into(), entry_id: entry.id.into(), values: CaseValues::default() };
+            }
             WALL_ENTRY => "wall_build_up",
             MASONRY_CLADDING_ENTRY => "masonry_cladding_route",
             UNVENTILATED_ROOF_ENTRY => "table3_roof_build_up",
             VENTILATED_ROOF_ENTRY => "vent_roof_basis",
             DRYING_RESERVE_ENTRY => "reserve_method",
             ROOF_DIFFUSION_ENTRY => "diffusion_basis",
-            ROOF_VARIABLE_ENTRY => "variable_roof_basis",
             MATERIAL_ENTRY => "condensate_capillarity",
             _ => "roof_exposure",
         };
@@ -348,7 +336,6 @@ impl CaseCatalogue for Din4108PeriodCases {
     }
 
     fn evaluate(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
-        if entry.id == ROOF_VARIABLE_ENTRY { return variable_roof_report(annex, case); }
         let check = CheckResult::assess(
             format!("din4108-3.annex-a.basis.{}", case.id),
             STANDARD, ClauseId::new("DIN 4108-3", if entry.id == ROOF_ENTRY { "Annex A" } else { "5" }, entry.clause),
@@ -362,9 +349,9 @@ impl CaseCatalogue for Din4108PeriodCases {
         if entry.id == MASONRY_CLADDING_ENTRY {
             let result = masonry_cladding::assess(&case.values);
             let status = match result { Some(true) => CheckStatus::Pass, Some(false) => CheckStatus::Fail, None => CheckStatus::UnverifiedBasis };
-            return vec![check.status(status).explanation(LocalizedCopy::new(
-                "For the documented eligible wall and conditions, mortared cladding to DIN 18515-1 needs at least 5% joint area. The stated one-sided ventilation example has a 100 cm²/m opening; other opening sizes remain unverified. This checks only the selected condition.",
-                "Bei dokumentierter Eignung von Wand und Randbedingungen benötigt angemörtelte Bekleidung nach DIN 18515-1 mindestens 5 % Fugenanteil. Das angegebene Beispiel mit einseitiger Belüftung hat eine Öffnung von 100 cm²/m; andere Öffnungsgrößen bleiben ungeprüft. Geprüft wird nur die gewählte Bedingung."
+            return vec![check.status(status).explanation(hint(
+                "For the documented eligible wall and conditions, mortared cladding to DIN 18515-1 needs at least {masonry-cladding.joint-share-min}% joint area. The stated one-sided ventilation example has a {masonry-cladding.opening} cm²/m opening; other opening sizes remain unverified. This checks only the selected condition.",
+                "Bei dokumentierter Eignung von Wand und Randbedingungen benötigt angemörtelte Bekleidung nach DIN 18515-1 mindestens {masonry-cladding.joint-share-min} % Fugenanteil. Das angegebene Beispiel mit einseitiger Belüftung hat eine Öffnung von {masonry-cladding.opening} cm²/m; andere Öffnungsgrößen bleiben ungeprüft. Geprüft wird nur die gewählte Bedingung."
             )).build()];
         }
         if entry.id == ROOF_DIFFUSION_ENTRY {
@@ -374,9 +361,9 @@ impl CaseCatalogue for Din4108PeriodCases {
         if entry.id == MATERIAL_ENTRY {
             let identified = case.values.texts.get("condensate_element").is_some_and(|id| !id.trim().is_empty());
             let status = if identified && material_scope_value(&case.values).is_some() { CheckStatus::Info } else { CheckStatus::UnverifiedBasis };
-            return vec![check.status(status).explanation(LocalizedCopy::new(
-                "Link the material evidence to the envelope element ID. Enter the maximum mass-percent moisture increases. Exclude the wood-wool lightweight and multilayer lightweight boards covered by EN 13168 from the 3% check.",
-                "Baustoffnachweise mit der Hüllbauteil-ID verknüpfen. Maximale Feuchtezunahmen in Masseprozent eingeben. Holzwolle-Leichtbauplatten und Mehrschicht-Leichtbauplatten nach EN 13168 von der 3-%-Prüfung ausnehmen.",
+            return vec![check.status(status).explanation(hint(
+                "Link the material evidence to the envelope element ID. Enter the maximum mass-percent moisture increases. Exclude the wood-wool lightweight and multilayer lightweight boards covered by EN 13168 from the {moisture-increase.wood-products}% check.",
+                "Baustoffnachweise mit der Hüllbauteil-ID verknüpfen. Maximale Feuchtezunahmen in Masseprozent eingeben. Holzwolle-Leichtbauplatten und Mehrschicht-Leichtbauplatten nach EN 13168 von der {moisture-increase.wood-products}-%-Prüfung ausnehmen.",
             )).build()];
         }
         if !matches!(entry.id, SITE_ENTRY | ROOF_ENTRY) {
@@ -416,30 +403,6 @@ impl CaseCatalogue for Din4108PeriodCases {
     }
 }
 
-fn variable_roof_report(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
-    let text = |key| case.values.texts.get(key).map_or("", String::as_str);
-    let num = |key| case.values.numbers.get(key).copied().unwrap_or(f64::NAN);
-    let figure = text("variable_roof_figure");
-    let documented = text("variable_roof_basis") == "confirmed" && !text("variable_roof_report").trim().is_empty();
-    let results = variable_roof_limits(figure, num("variable_roof_wet_rh"), num("variable_roof_wet_sd"), num("variable_roof_dry_rh"), num("variable_roof_dry_sd"), num("variable_roof_room_r"), num("variable_roof_total_r"));
-    let conditions = [
-        ("wet", "Wet-test diffusion thickness", "Diffusionsdicke der Feuchtprüfung", "Wet test at 88–92% RH. Maximum s_d is 0.5 m for Figure 11 and 1.0 m for Figures 8 and 14.", "Feuchtprüfung bei 88–92 % r. F. Höchstwert s_d 0,5 m für Bild 11 und 1,0 m für Bild 8 und 14."),
-        ("dry", "Dry-test diffusion thickness", "Diffusionsdicke der Trockenprüfung", "Dry test at 23–27% RH. Figure 11 requires s_d from 2.0 to 10.0 m. Figures 8 and 14 require at least 4.0 m.", "Trockenprüfung bei 23–27 % r. F. Bild 11 fordert s_d von 2,0 bis 10,0 m. Bild 8 und 14 fordern mindestens 4,0 m."),
-        ("room", "Room-side thermal resistance share", "Raumseitiger Wärmedurchlasswiderstandsanteil", "Use the bay with the lowest total layer resistance. Room-side layers may contribute at most 20%.", "Gefach mit dem kleinsten gesamten Schichtwiderstand zugrunde legen. Raumseitige Schichten dürfen höchstens 20 % beitragen."),
-    ];
-    conditions.into_iter().zip(results).take(if figure == "11" { 3 } else { 2 }).map(|((key, en, de, hint_en, hint_de), result)| {
-        let title = LocalizedCopy::new(en, de);
-        let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), title.clone());
-        let (status, explanation) = match (documented, result) {
-            (true, Some(met)) => (if met { CheckStatus::Pass } else { CheckStatus::Fail }, LocalizedCopy::new(hint_en, hint_de)),
-            (true, None) => (CheckStatus::UnverifiedBasis, LocalizedCopy::new(hint_en, hint_de)),
-            _ => (CheckStatus::UnverifiedBasis, LocalizedCopy::new("Identify the roof figure and provide the assessment and product test reference.", "Dachbild angeben und Aufbaubeurteilung sowie Produktprüfnachweis erfassen.")),
-        };
-        CheckResult::assess(format!("din4108-3.roof-variable-sd.{key}.{}", case.id), STANDARD, ClauseId::new("DIN 4108-3", "5", if key == "room" { "5.3.4.2.1" } else { "Table 4" }), subject, title)
-            .annex(annex).status(status).explanation(explanation).build()
-    }).collect()
-}
-
 fn construction_case(entry: &str, values: &CaseValues) -> (CheckStatus, LocalizedCopy) {
     if entry == VENTILATED_ROOF_ENTRY {
         return ventilated_roof_case(values);
@@ -448,14 +411,15 @@ fn construction_case(entry: &str, values: &CaseValues) -> (CheckStatus, Localize
     let confirmed = |key: &str| values.texts.get(key).is_some_and(|value| value == "confirmed");
     if entry == SLAB_ENTRY {
         let sd_m = number("slab_room_side_sd");
-        return match (confirmed("slab_build_up"), internal_slab_sd_recommendation(sd_m)) {
+        let slab = ndp_common("ndp.din4108-3.slab.inboard-sd-min");
+        return match (confirmed("slab_build_up"), internal_slab_sd_recommendation(ndp_common, sd_m)) {
             (true, Some(true)) => (CheckStatus::Info, LocalizedCopy::new(
-                &format!("Room-side s_d of {sd_m:.2} m meets the 20 m recommendation."),
-                &format!("Der raumseitige s_d-Wert von {sd_m:.2} m erfüllt die Empfehlung von 20 m."),
+                &format!("Room-side s_d of {sd_m:.2} m meets the {slab} m recommendation."),
+                &format!("Der raumseitige s_d-Wert von {} m erfüllt die Empfehlung von {slab} m.", semio_s_plugin_norm_compliance::german_number(format_args!("{sd_m:.2}")), slab = semio_s_plugin_norm_compliance::german_number(slab)),
             )),
             (true, Some(false)) => (CheckStatus::Info, LocalizedCopy::new(
-                &format!("Room-side s_d of {sd_m:.2} m is below the 20 m recommendation."),
-                &format!("Der raumseitige s_d-Wert von {sd_m:.2} m liegt unter der Empfehlung von 20 m."),
+                &format!("Room-side s_d of {sd_m:.2} m is below the {slab} m recommendation."),
+                &format!("Der raumseitige s_d-Wert von {} m liegt unter der Empfehlung von {slab} m.", semio_s_plugin_norm_compliance::german_number(format_args!("{sd_m:.2}")), slab = semio_s_plugin_norm_compliance::german_number(slab)),
             )),
             _ => (CheckStatus::UnverifiedBasis, LocalizedCopy::new(
                 "Confirm the construction under §5.3.3.3 and enter the total room-side s_d.",
@@ -470,16 +434,16 @@ fn construction_case(entry: &str, values: &CaseValues) -> (CheckStatus, Localize
     };
     match entry {
         PERIMETER_ENTRY => {
-            let result = perimeter_slab_limit(number("perimeter_inboard_r_fraction"));
-            return (checked(confirmed("perimeter_build_up"), result), LocalizedCopy::new(
-                "Confirm the slab assembly. The resistance share inward of the waterproofing must be at most 20%.",
-                "Bodenplattenaufbau bestätigen. Der Widerstandsanteil raumseitig der Abdichtung darf höchstens 20 % betragen.",
+            let result = perimeter_slab_limit(ndp_common, number("perimeter_inboard_r_fraction"));
+            return (checked(confirmed("perimeter_build_up"), result), hint(
+                "Confirm the slab assembly. The resistance share inward of the waterproofing must be at most {perimeter.inboard-share-max*100}%.",
+                "Bodenplattenaufbau bestätigen. Der Widerstandsanteil raumseitig der Abdichtung darf höchstens {perimeter.inboard-share-max*100} % betragen.",
             ));
         }
         TIMBER_WALL_LAYERS_ENTRY => {
             let text = |key| values.texts.get(key).map_or("", String::as_str);
             let joints_protected = match text("timber_layers_joints") { "yes" => Some(true), "no" => Some(false), _ => None };
-            let result = (!text("timber_layers_evidence").trim().is_empty()).then(|| timber_wall_layer_limits(TimberWallLayers {
+            let result = (!text("timber_layers_evidence").trim().is_empty()).then(|| timber_wall_layer_limits(ndp_common, TimberWallLayers {
                 route: text("timber_layers_route"), outboard_basis: text("timber_layers_outboard_basis"), inboard_sd: number("timber_layers_inboard_sd"),
                 outboard_sd: number("timber_layers_outboard_sd"), protective_sd: number("timber_layers_protection_sd"), joints_protected,
             })).flatten();
@@ -488,15 +452,16 @@ fn construction_case(entry: &str, values: &CaseValues) -> (CheckStatus, Localize
                 Some(false) => CheckStatus::Fail,
                 None => CheckStatus::UnverifiedBasis,
             };
-            return (status, LocalizedCopy::new(
-                "Document the selected construction and protected details. Room-side s_d must be at least 2 m. The outer diffusion-open layer or required outer sheathing may be at most 0.3 m. The additional water-shedding layer may be at most 0.3 m and the water-repellent render at most 0.7 m.",
-                "Gewählten Aufbau und geschützte Details nachweisen. Raumseitig sind mindestens 2 m s_d erforderlich. Die diffusionsoffene Außenschicht oder erforderliche Außenbeplankung darf höchstens 0,3 m aufweisen. Für die zusätzliche wasserableitende Schicht gelten höchstens 0,3 m und für den wasserabweisenden Putz höchstens 0,7 m.",
+            return (status, hint(
+                "Document the selected construction and protected details. Room-side s_d must be at least {timber-wall-layers.inboard-sd-min} m. The outer diffusion-open layer or required outer sheathing may be at most {timber-wall-layers.outboard-sd-max} m. The additional water-shedding layer may be at most {timber-wall-layers.water-shedding-sd-max} m and the water-repellent render at most {timber-wall-layers.render-sd-max} m.",
+                "Gewählten Aufbau und geschützte Details nachweisen. Raumseitig sind mindestens {timber-wall-layers.inboard-sd-min} m s_d erforderlich. Die diffusionsoffene Außenschicht oder erforderliche Außenbeplankung darf höchstens {timber-wall-layers.outboard-sd-max} m aufweisen. Für die zusätzliche wasserableitende Schicht gelten höchstens {timber-wall-layers.water-shedding-sd-max} m und für den wasserabweisenden Putz höchstens {timber-wall-layers.render-sd-max} m.",
             ));
         }
         TIMBER_WALL_ENTRY => {
             let text = |key| values.texts.get(key).map_or("", String::as_str);
             let evidence = |key| match text(key) { "yes" => Some(true), "no" => Some(false), _ => None };
             let result = (!text("timber_wall_evidence").trim().is_empty()).then(|| timber_frame_wall_limits(
+                ndp_common,
                 text("timber_wall_route"), evidence("timber_wall_airtight"), evidence("timber_wall_rain_excluded"),
                 evidence("timber_wall_flow_blocked"), number("timber_wall_r"), number("timber_wall_sd"),
             )).flatten();
@@ -505,29 +470,30 @@ fn construction_case(entry: &str, values: &CaseValues) -> (CheckStatus, Localize
                 Some(false) => CheckStatus::Fail,
                 None => CheckStatus::UnverifiedBasis,
             };
-            return (status, LocalizedCopy::new(
-                "All routes need a room-side airtight layer. Visible infill needs a room lining s_d of 1–2 m. Interior insulation must exclude wind-driven rain and room airflow, with R at most 1.0 m²·K/W and s_d of 1–2 m above R = 0.5. Rendered exterior insulation needs s_d at most 2 m.",
-                "Alle Varianten benötigen eine raumseitige Luftdichtheitsschicht. Sichtfachwerk benötigt 1–2 m s_d der Innenbekleidung. Innendämmung setzt Schutz vor Schlagregen und Raumluftströmung voraus, mit R höchstens 1,0 m²·K/W und 1–2 m s_d oberhalb R = 0,5. Verputzte Außendämmung benötigt höchstens 2 m s_d.",
+            return (status, hint(
+                "All routes need a room-side airtight layer. Visible infill needs a room lining s_d of {timber-frame-wall.infill.sd-min}–{timber-frame-wall.infill.sd-max} m. Interior insulation must exclude wind-driven rain and room airflow, with R at most {timber-frame-wall.interior.r-max} m²·K/W and s_d of {timber-frame-wall.interior.sd-min}–{timber-frame-wall.interior.sd-max} m above R = {timber-frame-wall.interior.r-without-barrier}. Rendered exterior insulation needs s_d at most {timber-frame-wall.rendered.sd-max} m.",
+                "Alle Varianten benötigen eine raumseitige Luftdichtheitsschicht. Sichtfachwerk benötigt {timber-frame-wall.infill.sd-min}–{timber-frame-wall.infill.sd-max} m s_d der Innenbekleidung. Innendämmung setzt Schutz vor Schlagregen und Raumluftströmung voraus, mit R höchstens {timber-frame-wall.interior.r-max} m²·K/W und {timber-frame-wall.interior.sd-min}–{timber-frame-wall.interior.sd-max} m s_d oberhalb R = {timber-frame-wall.interior.r-without-barrier}. Verputzte Außendämmung benötigt höchstens {timber-frame-wall.rendered.sd-max} m s_d.",
             ));
         }
         WALL_ENTRY => {
-            let result = interior_wall_limit(number("wall_insulation_r"), number("wall_inboard_sd"));
-            return (checked(confirmed("wall_build_up"), result), LocalizedCopy::new(
-                "Confirm the wall assembly. The insulation resistance must be at most 1.0 m²K/W. Above 0.5 m²K/W the combined room-side s_d must be at least 0.5 m.",
-                "Wandaufbau bestätigen. Der Dämmwiderstand darf höchstens 1,0 m²K/W betragen. Über 0,5 m²K/W muss der raumseitige Gesamt-s_d-Wert mindestens 0,5 m betragen.",
+            let result = interior_wall_limit(ndp_common, number("wall_insulation_r"), number("wall_inboard_sd"));
+            return (checked(confirmed("wall_build_up"), result), hint(
+                "Confirm the wall assembly. The insulation resistance must be at most {interior-insulation.resistance-max} m²K/W. Above {interior-insulation.resistance-without-barrier} m²K/W the combined room-side s_d must be at least {interior-insulation.inboard-sd-min} m.",
+                "Wandaufbau bestätigen. Der Dämmwiderstand darf höchstens {interior-insulation.resistance-max} m²K/W betragen. Über {interior-insulation.resistance-without-barrier} m²K/W muss der raumseitige Gesamt-s_d-Wert mindestens {interior-insulation.inboard-sd-min} m betragen.",
             ));
         }
         UNVENTILATED_ROOF_ENTRY => {
             let outboard_sd = number("table3_roof_outboard_sd");
-            let result = unventilated_roof_limit(outboard_sd, number("table3_roof_inboard_sd"), number("table3_roof_inboard_r_fraction"));
-            let explanation = match unventilated_roof_minimum_sd(outboard_sd) {
+            let result = unventilated_roof_limit(ndp_common, outboard_sd, number("table3_roof_inboard_sd"), number("table3_roof_inboard_r_fraction"));
+            let share = ndp_common("ndp.din4108-3.unventilated-roof.inboard-share-max") * 100.0;
+            let explanation = match unventilated_roof_minimum_sd(ndp_common, outboard_sd) {
                 Some(minimum) => LocalizedCopy::new(
-                    &format!("Confirm the Figure 4 or 5 assembly. Table 3 requires room-side s_d ≥ {minimum:.3} m and the room-side resistance share must be at most 20%."),
-                    &format!("Aufbau nach Bild 4 oder 5 bestätigen. Tabelle 3 fordert raumseitig s_d ≥ {minimum:.3} m. Der raumseitige Widerstandsanteil darf höchstens 20 % betragen."),
+                    &format!("Confirm the Figure 4 or 5 assembly. Table 3 requires room-side s_d ≥ {minimum:.3} m and the room-side resistance share must be at most {share}%."),
+                    &format!("Aufbau nach Bild 4 oder 5 bestätigen. Tabelle 3 fordert raumseitig s_d ≥ {} m. Der raumseitige Widerstandsanteil darf höchstens {share} % betragen.", semio_s_plugin_norm_compliance::german_number(format_args!("{minimum:.3}")), share = semio_s_plugin_norm_compliance::german_number(share)),
                 ),
-                None => LocalizedCopy::new(
-                    "Confirm the Figure 4 or 5 assembly and enter the exterior and interior s_d. Table 3 covers exterior s_d up to 2 m.",
-                    "Aufbau nach Bild 4 oder 5 bestätigen und den äußeren und inneren s_d-Wert eingeben. Tabelle 3 erfasst äußere s_d-Werte bis 2 m.",
+                None => hint(
+                    "Confirm the Figure 4 or 5 assembly and enter the exterior and interior s_d. Table 3 covers exterior s_d up to {unventilated-roof.outboard-sd.row-3} m.",
+                    "Aufbau nach Bild 4 oder 5 bestätigen und den äußeren und inneren s_d-Wert eingeben. Tabelle 3 erfasst äußere s_d-Werte bis {unventilated-roof.outboard-sd.row-3} m.",
                 ),
             };
             return (checked(confirmed("table3_roof_build_up"), result), explanation);
@@ -542,10 +508,10 @@ fn construction_case(entry: &str, values: &CaseValues) -> (CheckStatus, Localize
         airtight_layer_sd_m: number("attic_air_seal_sd"),
         room_side_resistance_fraction: number("attic_inboard_r_fraction"),
     };
-    match (confirmed("attic_build_up"), attic_ceiling_limits(ceiling)) {
+    match (confirmed("attic_build_up"), attic_ceiling_limits(ndp_common, ceiling)) {
         (true, Some(limits)) => (if limits.meets_limits { CheckStatus::Pass } else { CheckStatus::Fail }, LocalizedCopy::new(
-            &format!("Figure 17 requires openings ≥ {:.3} m², upper s_d ≤ {:.1} m, airtight layer s_d ≥ 10 m and room-side resistance share ≤ 20%.", limits.minimum_openings_m2, limits.maximum_upper_sd_m),
-            &format!("Bild 17 fordert Öffnungen ≥ {:.3} m², oberen s_d-Wert ≤ {:.1} m, s_d-Wert der Luftdichtheitsschicht ≥ 10 m und raumseitigen Widerstandsanteil ≤ 20%.", limits.minimum_openings_m2, limits.maximum_upper_sd_m),
+            &format!("Figure 17 requires openings ≥ {:.3} m², upper s_d ≤ {:.1} m, airtight layer s_d ≥ {} m and room-side resistance share ≤ {}%.", limits.minimum_openings_m2, limits.maximum_upper_sd_m, limits.minimum_airtight_sd_m, limits.maximum_room_side_fraction * 100.0),
+            &format!("Bild 17 fordert Öffnungen ≥ {} m², oberen s_d-Wert ≤ {} m, s_d-Wert der Luftdichtheitsschicht ≥ {} m und raumseitigen Widerstandsanteil ≤ {}%.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", limits.minimum_openings_m2)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", limits.maximum_upper_sd_m)), semio_s_plugin_norm_compliance::german_number(limits.minimum_airtight_sd_m), semio_s_plugin_norm_compliance::german_number(limits.maximum_room_side_fraction * 100.0)),
         )),
         _ => (CheckStatus::UnverifiedBasis, LocalizedCopy::new(
             "Confirm the Figure 17 construction and enter the opening area and layer values.",
@@ -630,23 +596,23 @@ pub fn period_basis(cases: impl IntoIterator<Item = DesignCase>, element_id: &st
 
 fn roof_diffusion_case(values: &CaseValues) -> (CheckStatus, LocalizedCopy) {
     let text = |key| values.texts.get(key).map_or("", String::as_str);
-    let tight = |key| values.numbers.get(key).is_some_and(|sd| sd.is_finite() && *sd >= 1500.0);
+    let tight = |key: &str, row: &str| values.numbers.get(key).is_some_and(|sd| sd.is_finite() && *sd >= ndp_common(row));
     if !text("diffusion_element").trim().is_empty() && matches!(text("diffusion_figure"), "13" | "14") && text("diffusion_basis") == "confirmed" {
         match text("diffusion_route") {
-            "insulation" if tight("diffusion_layer3_sd") => return (CheckStatus::Info, LocalizedCopy::new(
+            "insulation" if tight("diffusion_layer3_sd", "ndp.din4108-3.roof-diffusion.insulation-sd-min") => return (CheckStatus::Info, LocalizedCopy::new(
                 "The documented diffusion-tight insulation permits lower s_d values in layers 2 and 4. Other roof requirements require separate evidence.",
                 "Die nachgewiesene diffusionsdichte Dämmung erlaubt niedrigere s_d-Werte in Schicht 2 und 4. Weitere Dachanforderungen erfordern eigene Nachweise.",
             )),
-            "barrier" if tight("diffusion_layer4_sd") && text("diffusion_water") == "excluded" => return (CheckStatus::Info, LocalizedCopy::new(
+            "barrier" if tight("diffusion_layer4_sd", "ndp.din4108-3.roof-diffusion.barrier-sd-min") && text("diffusion_water") == "excluded" => return (CheckStatus::Info, LocalizedCopy::new(
                 "The documented vapour barrier and excluded water exposure permit a lower s_d value in layer 2. Other roof requirements require separate evidence.",
                 "Die nachgewiesene Dampfsperre und ausgeschlossene Wassereinwirkung erlauben einen niedrigeren s_d-Wert in Schicht 2. Weitere Dachanforderungen erfordern eigene Nachweise.",
             )),
             _ => {}
         }
     }
-    (CheckStatus::UnverifiedBasis, LocalizedCopy::new(
-        "Identify the roof and document the figure and the selected layer with s_d at least 1,500 m. For the layer 4 route, confirm that persistent standing water and damp covers are excluded.",
-        "Das Dach identifizieren und das Bild sowie die gewählte Schicht mit s_d von mindestens 1.500 m nachweisen. Bei Schicht 4 auch langfristig stehendes Wasser und dauerhaft feuchte Deckschichten ausschließen.",
+    (CheckStatus::UnverifiedBasis, hint(
+        "Identify the roof and document the figure and the selected layer with s_d at least {roof-diffusion.insulation-sd-min} m for layer 3 or {roof-diffusion.barrier-sd-min} m for layer 4. For the layer 4 route, confirm that persistent standing water and damp covers are excluded.",
+        "Das Dach identifizieren und das Bild sowie die gewählte Schicht mit s_d von mindestens {roof-diffusion.insulation-sd-min} m für Schicht 3 oder {roof-diffusion.barrier-sd-min} m für Schicht 4 nachweisen. Bei Schicht 4 auch langfristig stehendes Wasser und dauerhaft feuchte Deckschichten ausschließen.",
     ))
 }
 
@@ -656,7 +622,7 @@ fn drying_reserve_case(values: &CaseValues) -> (CheckStatus, LocalizedCopy) {
         && text("reserve_basis") == "confirmed"
         && !text("reserve_justification").trim().is_empty();
     if text("reserve_method") == "balance" {
-        let minimum = match text("reserve_panel") { "roof" => Some(0.250), "wall" => Some(0.100), _ => None };
+        let minimum = match text("reserve_panel") { "roof" => Some(ndp_common("ndp.din4108-3.drying-reserve.roof")), "wall" => Some(ndp_common("ndp.din4108-3.drying-reserve.wall")), _ => None };
         let mass = values.numbers.get("reserve_mc").zip(values.numbers.get("reserve_mev"));
         if let (true, Some(minimum), Some((&mc, &mev))) = (documented, minimum, mass) {
             let plane = match text("reserve_condensation") {
@@ -669,7 +635,7 @@ fn drying_reserve_case(values: &CaseValues) -> (CheckStatus, LocalizedCopy) {
                 let status = if mev >= required || required - mev <= 4.0 * f64::EPSILON * required.abs().max(mev.abs()).max(1.0) { CheckStatus::Pass } else { CheckStatus::Fail };
                 return (status, LocalizedCopy::new(
                     format!("Annual drying reserve M_ev − M_c = {:.3} kg/m²; minimum {:.3} kg/m² per year. Other moisture checks remain applicable.", mev - mc, minimum),
-                    format!("Jährliche Trocknungsreserve M_ev − M_c = {:.3} kg/m²; Mindestwert {:.3} kg/m² pro Jahr. Andere Feuchteschutznachweise bleiben erforderlich.", mev - mc, minimum),
+                    format!("Jährliche Trocknungsreserve M_ev − M_c = {} kg/m²; Mindestwert {} kg/m² pro Jahr. Andere Feuchteschutznachweise bleiben erforderlich.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", mev - mc)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", minimum))),
                 ));
             }
         }
@@ -702,7 +668,7 @@ fn drying_reserve_case(values: &CaseValues) -> (CheckStatus, LocalizedCopy) {
 fn ventilated_roof_case(values: &CaseValues) -> (CheckStatus, LocalizedCopy) {
     let text = |key| values.texts.get(key).map(String::as_str);
     let number = |key| values.numbers.get(key).copied().unwrap_or(f64::NAN);
-    let missing = || (CheckStatus::NotApplicable, LocalizedCopy::new(
+    let missing = || (CheckStatus::UnverifiedBasis, LocalizedCopy::new(
         "Confirm the construction and provide the applicable geometry, openings and diffusion inputs.",
         "Aufbau bestätigen und zutreffende Geometrie, Öffnungen und Diffusionskennwerte eingeben.",
     ));
@@ -723,21 +689,39 @@ fn ventilated_roof_case(values: &CaseValues) -> (CheckStatus, LocalizedCopy) {
         outlet: Opening { roof_area_m2: number("vent_outlet_tributary"), length_m: number("vent_outlet_length"), free_m2: number("vent_outlet_free") },
         outlet_type, inboard_sd_m: number("vent_sd"), inboard_r_fraction: number("vent_inboard_r"),
     };
-    let Some(limits) = roof.evaluate() else { return missing() };
+    let Some(limits) = roof.evaluate(ndp_common) else { return missing() };
     let extra = if limits.low_slope {
-        (" Opposing edges, at most 10 m airflow length and at most 20% room-side thermal resistance are also required.",
-         " Zusätzlich sind gegenüberliegende Ränder, höchstens 10 m Luftweglänge und höchstens 20 % raumseitiger Wärmedurchlasswiderstand erforderlich.")
-    } else { ("", "") };
+        hint(" Opposing edges, at most {ventilated-roof.low-slope.length-max} m airflow length and at most {ventilated-roof.low-slope.inboard-share-max*100}% room-side thermal resistance are also required.",
+         " Zusätzlich sind gegenüberliegende Ränder, höchstens {ventilated-roof.low-slope.length-max} m Luftweglänge und höchstens {ventilated-roof.low-slope.inboard-share-max*100} % raumseitiger Wärmedurchlasswiderstand erforderlich.")
+    } else { LocalizedCopy::new("", "") };
     let status = if limits.complies { CheckStatus::Pass } else { CheckStatus::Fail };
     (status, LocalizedCopy::new(
-        format!("The free height must reach {:.3} m, free openings {:.4} and {:.4} m², and room-side s_d at least {:.0} m.{}", limits.height_m, limits.inlet_m2, limits.outlet_m2, limits.inboard_sd_m, extra.0),
-        format!("Die freie Höhe muss {:.3} m, die freien Öffnungen {:.4} und {:.4} m² und der raumseitige s_d-Wert mindestens {:.0} m erreichen.{}", limits.height_m, limits.inlet_m2, limits.outlet_m2, limits.inboard_sd_m, extra.1),
+        format!("The free height must reach {:.3} m, free openings {:.4} and {:.4} m², and room-side s_d at least {:.0} m.{}", limits.height_m, limits.inlet_m2, limits.outlet_m2, limits.inboard_sd_m, extra.en),
+        format!("Die freie Höhe muss {} m, die freien Öffnungen {} und {} m² und der raumseitige s_d-Wert mindestens {:.0} m erreichen.{}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", limits.height_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", limits.inlet_m2)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", limits.outlet_m2)), limits.inboard_sd_m, extra.de),
     ))
 }
 
 #[cfg(test)]
 mod reserve_tests {
     use super::*;
+
+    #[test]
+    fn a_ventilated_roof_without_its_geometry_stays_unverified() {
+        let unconfirmed = CaseValues::default().with_text("vent_roof_basis", "unconfirmed");
+        assert_eq!(ventilated_roof_case(&unconfirmed).0, CheckStatus::UnverifiedBasis);
+        let mut values = CaseValues::default().with_text("vent_roof_basis", "confirmed").with_text("vent_outlet_type", "opposite");
+        assert_eq!(ventilated_roof_case(&values).0, CheckStatus::UnverifiedBasis);
+        for (key, value) in [
+            ("vent_slope", 4.0), ("vent_channel_area", 80.0), ("vent_channel_width", 10.0), ("vent_length", 8.0), ("vent_height", 0.06),
+            ("vent_inlet_tributary", 80.0), ("vent_inlet_length", 8.0), ("vent_inlet_free", 0.18),
+            ("vent_outlet_tributary", 80.0), ("vent_outlet_length", 8.0), ("vent_outlet_free", 0.18), ("vent_sd", 110.0), ("vent_inboard_r", 0.15),
+        ] {
+            values.numbers.insert(key.into(), value);
+        }
+        assert_eq!(ventilated_roof_case(&values).0, CheckStatus::Pass);
+        values.numbers.insert("vent_channel_width".into(), 0.0);
+        assert_eq!(ventilated_roof_case(&values).0, CheckStatus::UnverifiedBasis);
+    }
 
     #[test]
     fn annual_drying_reserve_balance_requires_applicability_and_plane() {

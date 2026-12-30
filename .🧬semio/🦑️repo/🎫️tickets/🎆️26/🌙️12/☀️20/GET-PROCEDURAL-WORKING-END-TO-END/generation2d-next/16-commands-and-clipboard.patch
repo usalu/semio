@@ -1,0 +1,1542 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -320,7 +320,38 @@
+                 ActionArgOption::new("outputPreview", LocalizedLabel::native("Preview", "Vorschau")),
+                 ActionArgOption::new("outputExport", LocalizedLabel::native("Export", "Export")),
+             ]).default_value(&"inputSlider"),
++            ActionArgDef::text("neuronKind", LocalizedLabel::native("Operator", "Operator")),
++            ActionArgDef::text("format", LocalizedLabel::native("Format", "Format")),
++            ActionArgDef::text("action", LocalizedLabel::native("Action", "Aktion")),
++            ActionArgDef::number("x", LocalizedLabel::native("X", "X")),
++            ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")),
+         ])
++        .action_args("moveMediaNode", vec![
++            ActionArgDef::text("nodeId", LocalizedLabel::native("Node", "Knoten")).required(),
++            ActionArgDef::number("x", LocalizedLabel::native("X", "X")).required(),
++            ActionArgDef::number("y", LocalizedLabel::native("Y", "Y")).required(),
++        ])
++        .command_args("removeGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required()])
++        .command_args("renameGeneration", vec![
++            ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required(),
++            ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required(),
++        ])
++        .command_args("updateGenerationValues", vec![
++            ActionArgDef::text("questionId", LocalizedLabel::native("Question", "Frage")).required(),
++            ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required(),
++            ActionArgDef::text("generationId", LocalizedLabel::native("Generation", "Generation")),
++            ActionArgDef::index("fieldIndex", LocalizedLabel::native("Field", "Feld")),
++        ])
++        .command_args("selectGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation"))])
++        .action_args("setShowMode", vec![
++            ActionArgDef::select("value", LocalizedLabel::native("Show Mode", "Anzeigemodus"), vec![
++                ActionArgOption::new("preview", LocalizedLabel::native("Preview", "Vorschau")),
++                ActionArgOption::new("wire", LocalizedLabel::native("Wireframe", "Drahtgitter")),
++                ActionArgOption::new("generate", LocalizedLabel::native("Generate", "Generieren")),
++            ]).required().default_value(&"preview"),
++        ])
++        .command_args("setActiveExample", vec![ActionArgDef::text("exampleId", LocalizedLabel::native("Example", "Beispiel")).default_value(&semio_s_artifact_procedural_2d_examples::demo::ID)])
++        .action_args("setEvalOutputs", vec![ActionArgDef::json_text("outputsJson", LocalizedLabel::native("Outputs", "Ausgaben")).required()])
+         .interaction(InteractionDefinition {
+             id: "graph".into(),
+             label: LocalizedLabel::native("Graph", "Graph"),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -4,6 +4,9 @@
+ use semio_framework_2d_compute::EngineHandles;
+ 
+ //#region 🔖️Generation2dPlayApp
++/// 📨️ The request id of a paste handed to the stepped route.
++const PASTE_DISPATCH_REQUEST: u64 = 106;
++
+ /// 🧪️ Unit struct apart from `eval_session`: every former runtime field lives in [`Generation2dConfig`],
+ /// written through [`Generation2dConfigMutation`]s. The eval session is the one piece of state that is
+ /// neither document nor view — it is threaded into every command handler as the `app_commands!`
+@@ -133,6 +136,7 @@
+         let controller = registry.controller_id().to_string();
+         registry.register(Generation2dBoundedCommandJobFactory::new(&controller))?;
+         registry.register(Generation2dFlowEvalJobFactory::new(&controller))?;
++        registry.register(Generation2dGraphEditJobFactory::new(&controller))?;
+         registry.register(Generation2dContributionsJobFactory::new(&controller))
+     }
+ 
+@@ -158,7 +162,7 @@
+ 
+     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+-        if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str()) {
++        if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&original.tool_id.as_str()) && !GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str()) {
+             return Ok(false);
+         }
+         if original.command.command_id() != original.tool_id {
+@@ -166,8 +170,10 @@
+         }
+         let tool_id = original.command.command_id();
+         let contributions = GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&tool_id);
+-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
++        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) { GENERATION2D_GRAPH_EDIT_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
+             Box::new(Generation2dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, proof_invalidated: false, registered: false, invalidation: Default::default() })
++        } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) {
++            Box::new(Generation2dGraphEditWork { session: Generation2dSessionCommandWork::new(tool_id, request.instance_operation_owner.clone()), paste: None })
+         } else if tool_id == "flowDrawTextResolve" {
+             Box::new(text_preview::TextPreviewReplyWork::new(request.instance_operation_owner.clone()))
+         } else if tool_id == "flowDrawTextScan" {
+@@ -201,6 +207,7 @@
+             <Self as ArtifactEditor>::command_from_action,
+             |command| match command {
+                 Generation2dCommand::SetContributions(_) => GENERATION2D_CONTRIBUTIONS_RAW_BYTES,
++                Generation2dCommand::NodeGraphEdit(_) => GENERATION2D_GRAPH_EDIT_RAW_BYTES,
+                 _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+             },
+         ))
+@@ -217,6 +224,7 @@
+         let mut original_fault=original_fault;if !matches!(action,"flowEvalResolve"|"flowDrawTextResolve"|"flowTessellateResolve"){if let Some(fault)=original_fault.take(){return Err(fault)}}
+         let mut args=args.get_or_insert(semio_framework_value::DslValue::Null);
+         let str_arg = |keys: &[&str]| -> Option<String> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_str()).map(str::to_string)) };
++        let named_arg = |keys: &[&str]| -> Option<String> { str_arg(keys).filter(|value| !value.is_empty()) };
+         let f64_arg = |keys: &[&str]| -> Option<f64> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_f64())) };
+         let u64_arg = |keys: &[&str]| -> Option<u64> { keys.iter().find_map(|key| args.get(key).and_then(|value| value.as_u64().or_else(|| value.as_f64().map(|number| number as u64)))) };
+         let pointer_samples = || {
+@@ -233,8 +241,19 @@
+ 
+         match action {
+             "nodeGraphEdit" => {
+-                semio_framework_tool_machine::node_graph_edit_rows(&args).map_err(Fault::from)?;
+-                let operations = args.get("operations").map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into());
++                let paged: Option<String> = args.get("pastePages").and_then(semio_framework_value::DslValue::as_array).map(|pages| pages.iter().filter_map(semio_framework_value::DslValue::as_str).collect());
++                let pasted = paged.map(|text| {
++                    semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([
++                        ("operation".to_string(), semio_framework_value::DslValue::String("paste".into())),
++                        ("text".to_string(), semio_framework_value::DslValue::String(text)),
++                        ("x".to_string(), semio_framework_value::DslValue::float(f64_arg(&["x"]).unwrap_or(0.0))),
++                        ("y".to_string(), semio_framework_value::DslValue::float(f64_arg(&["y"]).unwrap_or(0.0))),
++                    ])])
++                });
++                if pasted.is_none() {
++                    semio_framework_tool_machine::node_graph_edit_rows(&args).map_err(Fault::from)?;
++                }
++                let operations = pasted.as_ref().or_else(|| args.get("operations")).map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into());
+                 let operations_json = match args.get("path") {
+                     Some(path) => format!("{{\"path\":{},\"operations\":{operations}}}", semio_framework_pack_json::to_json_string(path)),
+                     None => operations,
+@@ -242,7 +261,7 @@
+                 Ok(Generation2dCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json }))
+             }
+             "moveMediaNode" => Ok(Generation2dCommand::MoveMediaNode(move_media_node::MoveMediaNode { node_id: str_arg(&["nodeId", "node_id", "id"]).unwrap_or_default(), x: f64_arg(&["x"]).unwrap_or(0.0), y: f64_arg(&["y"]).unwrap_or(0.0) })),
+-            "addWidget" => Ok(Generation2dCommand::AddWidget(add_widget::AddWidget { kind: str_arg(&["kind"]).unwrap_or_else(|| "inputSlider".into()), neuron_kind: str_arg(&["neuronKind", "neuron_kind"]), format: str_arg(&["format"]), action: str_arg(&["action"]), x: f64_arg(&["x"]), y: f64_arg(&["y"]) })),
++            "addWidget" => Ok(Generation2dCommand::AddWidget(add_widget::AddWidget { kind: str_arg(&["kind"]).unwrap_or_else(|| "inputSlider".into()), neuron_kind: named_arg(&["neuronKind", "neuron_kind"]), format: named_arg(&["format"]), action: named_arg(&["action"]), x: f64_arg(&["x"]), y: f64_arg(&["y"]) })),
+             "removeWidget" => Ok(Generation2dCommand::RemoveWidget(remove_widget::RemoveWidget { widget_id: str_arg(&["widgetId", "widget_id", "id"]).unwrap_or_default() })),
+             "connectMediaPorts" => Ok(Generation2dCommand::ConnectMediaPorts(connect_media_ports::ConnectMediaPorts {
+                 source_node_id: str_arg(&["sourceNodeId", "source_node_id"]).unwrap_or_default(),
+@@ -257,7 +276,7 @@
+             "updateGenerationValues" => {
+                 let value = args.get("value").map_or(semio_framework_value::DslValue::Null, |entry| entry.clone());
+                 Ok(Generation2dCommand::UpdateGenerationValues(update_generation_values::UpdateGenerationValues {
+-                    generation_id: str_arg(&["generationId", "generation_id"]),
++                    generation_id: named_arg(&["generationId", "generation_id"]),
+                     question_id: str_arg(&["questionId", "question_id"]).unwrap_or_default(),
+                     field_index: args.get("fieldIndex").filter(|value| !matches!(value, semio_framework_value::DslValue::Null))
+                         .map(|value| semio_framework_artifact_playbook_playbook::generation_field_index(value).ok_or_else(|| Fault::from("Invalid generation field index"))).transpose()?,
+@@ -273,7 +292,7 @@
+             "canvasPointerMove" => Ok(Generation2dCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { samples: pointer_samples() })),
+             "canvasPointerUp" => Ok(Generation2dCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { cancelled: pointer_cancelled() })),
+             "canvasWheel" => Ok(Generation2dCommand::CanvasWheel(canvas_wheel::CanvasWheel {})),
+-            "selectGeneration" => Ok(Generation2dCommand::SelectGeneration(select_generation::SelectGeneration { id: str_arg(&["id"]) })),
++            "selectGeneration" => Ok(Generation2dCommand::SelectGeneration(select_generation::SelectGeneration { id: named_arg(&["id"]) })),
+             "flowEvalTick" => Ok(Generation2dCommand::FlowEvalTick(semio_s_artifact_procedural_2d_preview_eval::FlowEvalTick {
+                 window_id: str_arg(&["windowId", "window_id"]).unwrap_or_default(),
+                 window_kind_id: str_arg(&["windowKindId", "window_kind_id"]).unwrap_or_default(),
+@@ -320,6 +339,46 @@
+         result
+     }
+ 
++    fn clipboard_media_type() -> Option<MediaType> {
++        Some(MediaType { class: MediaClass::TwoD, form: MediaForm::Flow })
++    }
++
++    /// 📋️ The selected nodes and the wires between them.
++    fn copy_fragment(doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
++        use semio_plugin::kernel::{ClipboardError, ClipboardFragment};
++        let selected: Vec<String> = interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().cloned().collect();
++        let copied = node_graph_edit::clipboard::copy(&doc.snapshot.host_snapshot, &selected).ok_or(ClipboardError::EmptySelection)?;
++        if !node_graph_edit::clipboard::fits_clipboard(&copied) {
++            return Err(ClipboardError::Refused(Fault::from("the selection is too large for the clipboard; copy fewer nodes / die Auswahl ist zu groß für die Zwischenablage; weniger Knoten kopieren")));
++        }
++        Ok(ClipboardFragment {
++            schema: node_graph_edit::clipboard::GENERATION2D_CLIPBOARD_SCHEMA.into(),
++            media_type: MediaType { class: MediaClass::TwoD, form: MediaForm::Flow },
++            dsl_text: copied.text,
++            pack_bytes: None,
++            source_app: semio_s_artifact_procedural_2d_model::GENERATION2D_EDITOR_APP_ID.into(),
++            label: format!("{} nodes / Knoten", copied.nodes),
++        })
++    }
++
++    fn cut_operations(doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, interaction: &InteractionView<'_>) -> Vec<Generation2dMutation> {
++        let selected: Vec<String> = interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().cloned().collect();
++        node_graph_edit::clipboard::cut(&doc.snapshot.host_snapshot, &selected).unwrap_or_default()
++    }
++
++    /// 📥️ Pastes onto the top level as one edit; a large fragment is re-dispatched to the stepped `nodeGraphEdit` route.
++    fn paste_emit(doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
++        use node_graph_edit::clipboard::{paste, stepped_arguments, Pasted};
++        match paste(&doc.snapshot.host_snapshot, &fragment.dsl_text, placement).map_err(semio_plugin::kernel::ClipboardError::ParseFailed)? {
++            Pasted::Now(authored) => {
++                let mut emit: Emit<Generation2dMutation, Generation2dConfigMutation, Self::DraftMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
++                emit.effects.extend(node_graph_edit::notice_message(&authored.notices).map(|message| Effect::Notify { message }));
++                Ok(emit)
++            }
++            Pasted::Stepped { pages, at } => Ok(Emit { effects: vec![Effect::DispatchAction { req: semio_plugin::RequestId(PASTE_DISPATCH_REQUEST), action: "nodeGraphEdit".into(), args: Some(stepped_arguments(pages, at)), delay_ms: 0 }], ..Default::default() }),
++        }
++    }
++
+     /// 🕸️ `graph`'s `HierarchyProvider::Topology` — every top-level widget is a "node" (root unless
+     /// nested in a `Widget::Cluster`'s own `tree.neurons`, where each nested `Neuron` becomes a "node"
+     /// parented to its owning cluster's widget id — the DAG-parent-links transitive-hover source: hovering
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️command-arguments-oracle/🟦️.test.ts
+@@ -0,0 +1,41 @@
++/** 🔮️ `ajv` holds the samples of the `🧫️command-arguments` catalogue to the argument lists it names, and the catalogue covers every command row of the editor source. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import Ajv2020 from "ajv/dist/2020.js";
++import fixture from "../🧫️command-arguments/🔣️.json";
++
++type Argument = { id: string; required: boolean; sample: string | number };
++type Row = { args?: Argument[]; exempt?: string };
++
++const commands = fixture.commands as unknown as Record<string, Row>;
++const source = readFileSync(new URL("../../🦀️.rs", import.meta.url), "utf8");
++const rows = [...source.matchAll(/^\s+"(\w+)" as "[\w-]+" => /gm)].map((match) => match[1]!);
++
++const schemaOf = (args: Argument[]) => ({
++  type: "object",
++  additionalProperties: false,
++  required: args.filter((argument) => argument.required).map((argument) => argument.id),
++  properties: Object.fromEntries(args.map((argument) => [argument.id, { type: typeof argument.sample }])),
++});
++
++describe("generation2d command arguments", () => {
++  test("every command row of the editor is in the catalogue", () => {
++    expect([...rows].sort()).toEqual(Object.keys(commands).sort());
++  });
++
++  for (const [command, row] of Object.entries(commands)) {
++    test(command, () => {
++      if (row.exempt) {
++        expect(["input", "chrome", "runtime"]).toContain(row.exempt);
++        return;
++      }
++      const validate = new Ajv2020().compile(schemaOf(row.args!));
++      const all = Object.fromEntries(row.args!.map((argument) => [argument.id, argument.sample]));
++      expect(validate(all)).toBe(true);
++      for (const argument of row.args!.filter((argument) => argument.required)) {
++        const { [argument.id]: _omitted, ...rest } = all;
++        expect(validate(rest)).toBe(false);
++      }
++    });
++  }
++});
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
+@@ -8,26 +8,28 @@
+ fn retained_route_dispositions_are_exact_and_exhaustive() {
+     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+-    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 23);
++    assert_eq!(GENERATION2D_BOUNDED_TOOL_IDS.len(), 22);
++    assert_eq!(GENERATION2D_GRAPH_EDIT_TOOL_IDS, ["nodeGraphEdit"]);
++    assert_eq!(Generation2dGraphEditJobFactory::PUBLICATION_CONTRACTS.len(), 1);
+     assert_eq!(GENERATION2D_FLOW_EVAL_TOOL_IDS.len(), 2);
+     assert_eq!(Generation2dFlowEvalJobFactory::PUBLICATION_CONTRACTS.len(), 2);
+     assert_eq!(GENERATION2D_FLOW_EVAL_RAW_BYTES, semio_framework::kernel::COMMAND_MAXIMUM_BYTES, "a drawing page is not a gesture");
+     assert_eq!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), 1);
+     assert_eq!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 26, "every factory's proofs, aggregated");
+-    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 23);
++    assert_eq!(Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 22);
+     assert_eq!(Generation2dContributionsJobFactory::PUBLICATION_CONTRACTS.len(), 1);
+     assert!(GENERATION2D_CONTRIBUTIONS_TOOL_IDS.iter().all(|tool_id| !GENERATION2D_BOUNDED_TOOL_IDS.contains(tool_id)), "a tool id may be owned by exactly one factory");
+     assert!(GENERATION2D_CONTRIBUTIONS_RAW_BYTES > GENERATION2D_RETAINED_RAW_BYTES, "the contributions route exists precisely because the gesture quota cannot carry it");
+     assert_eq!(generation2d_bounded_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(generation2d_bounded_contract().cancellation, ToolCancellationPolicy::PerOperation);
+     assert!(GENERATION2D_BOUNDED_TOOL_IDS.iter().all(|tool_id| Generation2dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
+-    for migrated in ["nodeGraphEdit", "moveMediaNode", "addWidget", "removeWidget", "connectMediaPorts", "reorganize", "setEvalOutputs", "exportDocument"] {
++    for migrated in ["moveMediaNode", "addWidget", "removeWidget", "connectMediaPorts", "reorganize", "setEvalOutputs", "exportDocument"] {
+         assert!(GENERATION2D_BOUNDED_TOOL_IDS.contains(&migrated), "{migrated} must own an exact retained reducer route");
+         assert!(<Generation2dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().iter().any(|proof| proof.tool_id() == migrated), "{migrated} must carry its bounded first-step proof row");
+     }
+     assert!(
+-        every_command().iter().all(|command| GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&command.command_id())),
+-        "every declared command routes through one of the two retained ladders"
++        every_command().iter().all(|command| GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&command.command_id()) || GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&command.command_id())),
++        "every declared command routes through one retained ladder"
+     );
+ }
+ 
+@@ -318,7 +320,7 @@
+     sorted.sort_unstable();
+     sorted.dedup();
+     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
+-    assert_eq!(ids.len(), GENERATION2D_BOUNDED_TOOL_IDS.len() + GENERATION2D_FLOW_EVAL_TOOL_IDS.len() + GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), "every Generation2dCommand row must be covered by every_command()");
++    assert_eq!(ids.len(), GENERATION2D_BOUNDED_TOOL_IDS.len() + GENERATION2D_GRAPH_EDIT_TOOL_IDS.len() + GENERATION2D_FLOW_EVAL_TOOL_IDS.len() + GENERATION2D_CONTRIBUTIONS_TOOL_IDS.len(), "every Generation2dCommand row must be covered by every_command()");
+ }
+ 
+ #[test]
+@@ -366,6 +368,44 @@
+     for (command, expected_keyword) in commands.iter().zip(expected_keywords) {
+         let printed = protocol::OpText::print_op(command);
+         assert_eq!(printed.split(' ').next().unwrap_or_default(), expected_keyword, "wire keyword drifted for command {}: {printed:?}", command.command_id());
++    }
++}
++
++/// ⚖️ LAW (language-agnostic `🧫️command-arguments`, its samples held by `ajv`): every command of the catalogue that needs ids
++/// or values declares them, each declared argument reaches the command, and every command without them is exempt by name.
++#[test]
++fn every_command_declares_the_arguments_it_takes() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️command-arguments/🔣️.json")).expect("command arguments fixture");
++    let commands = fixture["commands"].as_object().expect("commands");
++    let ids: std::collections::BTreeSet<&str> = every_command().iter().map(|command| command.command_id()).collect();
++    assert_eq!(ids, commands.keys().map(String::as_str).collect(), "the catalogue names every command row");
++    let definition = create_generation2d_app();
++    let printed = |id: &str, args: &serde_json::Map<String, serde_json::Value>| {
++        let mut args: Option<semio_framework_value::DslValue> = Some(serde_json::Value::Object(args.clone()).into());
++        let command = <Generation2dPlayApp as ArtifactEditor>::command_from_action(id, &mut args, &mut None).unwrap_or_else(|fault| panic!("{id}: {fault:?}"));
++        protocol::OpText::print_op(&command)
++    };
++    for (id, row) in commands {
++        let Some(expected) = row.get("args").and_then(serde_json::Value::as_array) else {
++            assert!(matches!(row["exempt"].as_str(), Some("input" | "chrome" | "runtime")), "{id}: an exemption names its reason");
++            continue;
++        };
++        let declared = definition
++            .actions
++            .iter()
++            .find(|action| action.id == *id)
++            .map(|action| action.args.clone())
++            .or_else(|| definition.commands.iter().find(|command| command.id == *id).map(|command| command.args.clone()))
++            .unwrap_or_else(|| panic!("{id}: not in the manifest"));
++        let wanted: Vec<(&str, bool)> = expected.iter().map(|argument| (argument["id"].as_str().expect("argument id"), argument["required"].as_bool().expect("required"))).collect();
++        assert_eq!(declared.iter().map(|argument| (argument.id.as_str(), argument.required)).collect::<Vec<_>>(), wanted, "{id}: declared arguments");
++        let all: serde_json::Map<String, serde_json::Value> = expected.iter().map(|argument| (argument["id"].as_str().expect("argument id").to_string(), argument["sample"].clone())).collect();
++        let complete = printed(id, &all);
++        for argument in all.keys() {
++            let mut rest = all.clone();
++            rest.remove(argument);
++            assert_ne!(printed(id, &rest), complete, "{id}: {argument} reaches the command");
++        }
+     }
+ }
+ 
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json
+@@ -0,0 +1,224 @@
++{
++ "commands": {
++  "nodeGraphEdit": {
++   "exempt": "input"
++  },
++  "moveMediaNode": {
++   "args": [
++    {
++     "id": "nodeId",
++     "required": true,
++     "sample": "n1"
++    },
++    {
++     "id": "x",
++     "required": true,
++     "sample": 3
++    },
++    {
++     "id": "y",
++     "required": true,
++     "sample": 4
++    }
++   ]
++  },
++  "addWidget": {
++   "args": [
++    {
++     "id": "kind",
++     "required": false,
++     "sample": "neuron"
++    },
++    {
++     "id": "neuronKind",
++     "required": false,
++     "sample": "math.multiply"
++    },
++    {
++     "id": "format",
++     "required": false,
++     "sample": "svg"
++    },
++    {
++     "id": "action",
++     "required": false,
++     "sample": "save"
++    },
++    {
++     "id": "x",
++     "required": false,
++     "sample": 5
++    },
++    {
++     "id": "y",
++     "required": false,
++     "sample": 6
++    }
++   ]
++  },
++  "removeWidget": {
++   "args": [
++    {
++     "id": "widgetId",
++     "required": true,
++     "sample": "n1"
++    }
++   ]
++  },
++  "connectMediaPorts": {
++   "args": [
++    {
++     "id": "sourceNodeId",
++     "required": true,
++     "sample": "n1"
++    },
++    {
++     "id": "sourcePortId",
++     "required": true,
++     "sample": "out"
++    },
++    {
++     "id": "targetNodeId",
++     "required": true,
++     "sample": "n2"
++    },
++    {
++     "id": "targetPortId",
++     "required": false,
++     "sample": "in"
++    }
++   ]
++  },
++  "reorganize": {
++   "args": []
++  },
++  "addGeneration": {
++   "args": []
++  },
++  "removeGeneration": {
++   "args": [
++    {
++     "id": "id",
++     "required": true,
++     "sample": "g1"
++    }
++   ]
++  },
++  "renameGeneration": {
++   "args": [
++    {
++     "id": "id",
++     "required": true,
++     "sample": "g1"
++    },
++    {
++     "id": "name",
++     "required": true,
++     "sample": "Copy"
++    }
++   ]
++  },
++  "updateGenerationValues": {
++   "args": [
++    {
++     "id": "questionId",
++     "required": true,
++     "sample": "q1"
++    },
++    {
++     "id": "value",
++     "required": true,
++     "sample": 5
++    },
++    {
++     "id": "generationId",
++     "required": false,
++     "sample": "g1"
++    },
++    {
++     "id": "fieldIndex",
++     "required": false,
++     "sample": 1
++    }
++   ]
++  },
++  "nodeGraphViewport": {
++   "exempt": "chrome"
++  },
++  "setShowMode": {
++   "args": [
++    {
++     "id": "value",
++     "required": true,
++     "sample": "wire"
++    }
++   ]
++  },
++  "generate": {
++   "args": []
++  },
++  "setEvalOutputs": {
++   "args": [
++    {
++     "id": "outputsJson",
++     "required": true,
++     "sample": "{\"a\":1}"
++    }
++   ]
++  },
++  "canvasPointerDown": {
++   "exempt": "input"
++  },
++  "canvasPointerMove": {
++   "exempt": "input"
++  },
++  "canvasPointerUp": {
++   "exempt": "input"
++  },
++  "canvasWheel": {
++   "exempt": "input"
++  },
++  "selectGeneration": {
++   "args": [
++    {
++     "id": "id",
++     "required": false,
++     "sample": "g1"
++    }
++   ]
++  },
++  "flowEvalTick": {
++   "exempt": "runtime"
++  },
++  "flowEvalResolve": {
++   "exempt": "runtime"
++  },
++  "flowDrawTextResolve": {
++   "exempt": "runtime"
++  },
++  "setContributions": {
++   "exempt": "runtime"
++  },
++  "setActiveExample": {
++   "args": [
++    {
++     "id": "exampleId",
++     "required": false,
++     "sample": "demo"
++    }
++   ]
++  },
++  "flowDrawTextScan": {
++   "exempt": "runtime"
++  },
++  "exportDocument": {
++   "args": [
++    {
++     "id": "format",
++     "required": true,
++     "sample": "pdf"
++    }
++   ]
++  }
++ }
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
+@@ -230,7 +230,6 @@
+             "selectGeneration",
+             "flowDrawTextResolve",
+             "flowDrawTextScan",
+-            "nodeGraphEdit",
+             "moveMediaNode",
+             "addWidget",
+             "removeWidget",
+@@ -256,7 +255,22 @@
+         tools: ["flowEvalTick", "flowEvalResolve"]
+     }
+ }
++
++pub(super) struct Generation2dGraphEditJobFactoryProofs;
+ 
++impl Generation2dGraphEditJobFactoryProofs {
++    semio_plugin::bounded_first_step_tool_proofs! {
++        owner: EditorApp<Generation2dPlayApp>,
++        owner_file: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
++        controller: "s.procedural.generation2d@1/*#editor",
++        artifact_schema: "generation.2d",
++        factory: "Generation2dGraphEditJobFactory",
++        factory_type: Generation2dGraphEditJobFactory,
++        contract: generation2d_graph_edit_contract(),
++        tools: ["nodeGraphEdit"]
++    }
++}
++
+ pub(super) struct Generation2dContributionsJobFactoryProofs;
+ 
+ impl Generation2dContributionsJobFactoryProofs {
+@@ -276,6 +290,7 @@
+ pub(super) fn generation2d_bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+     let mut proofs = Generation2dBoundedCommandJobFactoryProofs::bounded_first_step_tool_proofs();
+     proofs.extend(Generation2dFlowEvalJobFactoryProofs::bounded_first_step_tool_proofs());
++    proofs.extend(Generation2dGraphEditJobFactoryProofs::bounded_first_step_tool_proofs());
+     proofs.extend(Generation2dContributionsJobFactoryProofs::bounded_first_step_tool_proofs());
+     proofs
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -19,7 +19,6 @@
+     "selectGeneration",
+     "flowDrawTextResolve",
+     "flowDrawTextScan",
+-    "nodeGraphEdit",
+     "moveMediaNode",
+     "addWidget",
+     "removeWidget",
+@@ -29,6 +28,15 @@
+     "exportDocument",
+ ];
+ 
++/// 🕸️ The graph gesture route: a paste's text arrives under the paged command wire's bound and is placed in steps.
++pub(super) const GENERATION2D_GRAPH_EDIT_TOOL_IDS: &[&str] = &["nodeGraphEdit"];
++
++pub const GENERATION2D_GRAPH_EDIT_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
++
++pub(super) fn generation2d_graph_edit_contract() -> ToolExecutionContract {
++    ToolExecutionContract::bounded_first_step(GENERATION2D_GRAPH_EDIT_RAW_BYTES, 4_096, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
++}
++
+ /// 📤️ The retained download route: the committed drawing leaves as one SVG file.
+ pub(super) const GENERATION2D_DOCUMENT_IO_TOOL_IDS: &[&str] = &["exportDocument"];
+ 
+@@ -85,7 +93,7 @@
+     operation: &AppOperationContext,
+     session: &mut FlowEvalSession,
+ ) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>, Fault> {
+-    if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) {
++    if !GENERATION2D_BOUNDED_TOOL_IDS.contains(&command.command_id()) && !GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&command.command_id()) {
+         return Err(Fault::from("generation2d-command-retained-route-rejected"));
+     }
+     let doc = ArtifactView::with_operation(snapshot, history, operation.clone());
+@@ -165,6 +173,65 @@
+     }
+ }
+ 
++/// 🕸️ `nodeGraphEdit`: one paste onto the top level is placed [`node_graph_edit::PASTE_WIDGETS_PER_STEP`] widgets per step with
++/// progress and cancellation, every other batch runs as the session command it is.
++pub(super) struct Generation2dGraphEditWork {
++    pub(super) session: Generation2dSessionCommandWork,
++    pub(super) paste: Option<node_graph_edit::PasteBuild>,
++}
++
++impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dGraphEditWork {
++    fn tool_id(&self) -> &'static str {
++        self.session.tool_id
++    }
++
++    fn extent(
++        &self,
++        command: &Generation2dCommand,
++        snapshot: &Generation2dSnapshot,
++        interaction: &protocol::InteractionState,
++        _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation2dPlayApp>>>,
++    ) -> Option<usize> {
++        generation2d_bounded_extent(command, snapshot, interaction)
++    }
++
++    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
++        command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
++    }
++
++    fn terminal_frame_release_bytes(&self) -> Option<usize> {
++        Some(size_of::<Self>())
++    }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
++        let Generation2dCommand::NodeGraphEdit(payload) = input.command else { return self.session.step(input, cx) };
++        if cx.is_cancelled() || cx.should_yield() {
++            return Ok(ArtifactCommandWorkStep::Pending { stage: "graphEdit", preview: b"" });
++        }
++        if self.paste.is_none() && !self.session.consumed {
++            self.paste = node_graph_edit::stepped_paste(&input.snapshot.host_snapshot, payload).map_err(semio_framework_job::OriginalTurnFailure::from)?;
++        }
++        let Some(paste) = self.paste.as_mut() else { return self.session.step(input, cx) };
++        if !paste.step() {
++            return Ok(ArtifactCommandWorkStep::Progress { stage: "graphPaste", preview: r#"{"en":"Pasting nodes","de":"Knoten werden eingefügt"}"#.as_bytes() });
++        }
++        let original: Result<_, Fault> = (|| {
++            let authored = paste.finish(&input.snapshot.host_snapshot);
++            let mut emit = node_graph_edit::pasted_emit(authored);
++            let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
++            let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
++            self.session.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
++                owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)?;
++                Ok(())
++            })?;
++            Ok(ArtifactCommandWorkStep::Complete(emit))
++        })();
++        self.paste = None;
++        self.session.consumed = true;
++        original.map_err(semio_framework_job::OriginalTurnFailure::from)
++    }
++}
++
+ /// ⏱️ The `previewEval` run's two hops against the instance's RETAINED sessions: `flowEvalTick`
+ /// evaluates the target its window kind names and records the digest it evaluated, `flowEvalResolve`
+ /// folds one extension answer into that target's session. Both wake the run job. The generate
+@@ -550,7 +617,6 @@
+         ArtifactToolPublicationContract { tool_id: "selectGeneration", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "flowDrawTextResolve", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+         ArtifactToolPublicationContract { tool_id: "flowDrawTextScan", lanes: &[ArtifactToolPublicationLane::HostOnly] },
+-        ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[ArtifactToolPublicationLane::Artifact] },
+         ArtifactToolPublicationContract { tool_id: "moveMediaNode", lanes: &[ArtifactToolPublicationLane::Artifact] },
+         ArtifactToolPublicationContract { tool_id: "addWidget", lanes: &[ArtifactToolPublicationLane::Artifact] },
+         ArtifactToolPublicationContract { tool_id: "removeWidget", lanes: &[ArtifactToolPublicationLane::Artifact] },
+@@ -563,6 +629,49 @@
+ //#endregion 🧵️RetainedCommands
+ 
+ 
++//#region 🕸️GraphEditRoute
++/// 🕸️ Admits graph gestures, a large paste among them, under the paged command wire's full bound.
++pub struct Generation2dGraphEditJobFactory {
++    pub(super) keys: Vec<ToolFactoryKey>,
++}
++
++impl Generation2dGraphEditJobFactory {
++    pub(super) fn new(controller_id: &str) -> Self {
++        Self { keys: GENERATION2D_GRAPH_EDIT_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
++    }
++}
++
++impl semio_framework::ToolJobFactory for Generation2dGraphEditJobFactory {
++    type Payload = ArtifactRetainedCommandPayload<EditorApp<Generation2dPlayApp>>;
++    type Job = ArtifactRetainedCommandJob<EditorApp<Generation2dPlayApp>>;
++
++    fn keys(&self) -> &[ToolFactoryKey] {
++        &self.keys
++    }
++
++    fn payload_schema_id(&self) -> &str {
++        GENERATION2D_RETAINED_PAYLOAD_SCHEMA
++    }
++
++    fn classification(&self) -> InteractiveJobClassification {
++        InteractiveJobClassification::Migrated
++    }
++
++    fn execution_contract(&self) -> ToolExecutionContract {
++        generation2d_graph_edit_contract()
++    }
++
++    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GENERATION2D_GRAPH_EDIT_RAW_BYTES, checkpoint_resume: false);
++}
++
++impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dGraphEditJobFactory {
++    type Owner = EditorApp<Generation2dPlayApp>;
++    const TOOL_IDS: &'static [&'static str] = GENERATION2D_GRAPH_EDIT_TOOL_IDS;
++    const DOCUMENT_SCHEMA: &'static str = GENERATION_2D_SCHEMA;
++    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[ArtifactToolPublicationLane::Artifact] }];
++}
++//#endregion 🕸️GraphEditRoute
++
+ //#region 📨️FlowEvalRoute
+ /// 📨️ Admits the preview hop and the answers it waits for under the paged command wire's full bound.
+ pub struct Generation2dFlowEvalJobFactory {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+@@ -24,7 +24,9 @@
+ 
+ #[path = "🧩️authoring/🦀️.rs"]
+ mod authoring;
+-pub use authoring::{author, notice_message, Authored};
++pub use authoring::{author, notice_message, Authored, PasteBuild, PASTE_WIDGETS_PER_STEP};
++#[path = "📋️clipboard/🦀️.rs"]
++pub mod clipboard;
+ 
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+ #[dsl(keyword = "node-graph-edit")]
+@@ -246,7 +248,23 @@
+     };
+     emit.effects.extend(notice_message(&authored.notices).map(|message| Effect::Notify { message }));
+     Ok(emit)
++}
++
++/// 🧱️ The stepped build of a batch that is one paste onto the top level; `None` for every other batch.
++pub fn stepped_paste(document: &FlowHostSnapshot, payload: &NodeGraphEdit) -> Result<Option<PasteBuild>, Fault> {
++    let (path, rows) = batch(payload)?;
++    match rows.as_slice() {
++        [NodeGraphEditRow::Author(NodeGraphAuthoringRow::Paste { text, x, y })] if path.is_empty() => PasteBuild::begin(document, text, (*x, *y)).map(Some).map_err(|reason| Fault::from(format!("nodeGraphEdit refusal: {reason}"))),
++        _ => Ok(None),
++    }
+ }
+ 
++/// 📦️ The one edit of a finished paste, with what was adjusted as a host notice.
++pub fn pasted_emit(authored: Authored) -> Emit<Generation2dMutation, Generation2dConfigMutation> {
++    let mut emit: Emit<Generation2dMutation, Generation2dConfigMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
++    emit.effects.extend(notice_message(&authored.notices).map(|message| Effect::Notify { message }));
++    emit
++}
++
+ //#region 🧪️Tests
+ //#endregion 🧪️Tests
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️clipboard/🔣️.json
+@@ -0,0 +1,196 @@
++{
++ "document": {
++  "schema": "flow.host_snapshot",
++  "camera": {
++   "x": 0,
++   "y": 0,
++   "zoom": 1
++  },
++  "widgets": [
++   {
++    "kind": "inputSlider",
++    "id": "a",
++    "label": "a",
++    "value": 3,
++    "min": 0,
++    "max": 10,
++    "step": 1
++   },
++   {
++    "kind": "inputSlider",
++    "id": "b",
++    "label": "b",
++    "value": 3,
++    "min": 0,
++    "max": 10,
++    "step": 1
++   },
++   {
++    "kind": "neuron",
++    "id": "add",
++    "neuronKind": "math.add",
++    "params": {},
++    "inputPorts": [],
++    "outputPorts": [],
++    "preview": true
++   },
++   {
++    "kind": "neuron",
++    "id": "mul",
++    "neuronKind": "math.multiply",
++    "params": {},
++    "inputPorts": [],
++    "outputPorts": [],
++    "preview": true
++   }
++  ],
++  "synapses": [
++   {
++    "id": "s1",
++    "from": "a",
++    "to": "add",
++    "fromPort": "number",
++    "toPort": "a"
++   },
++   {
++    "id": "s2",
++    "from": "add",
++    "to": "mul",
++    "fromPort": "sum",
++    "toPort": "a"
++   }
++  ],
++  "layout": {
++   "a": {
++    "x": 0,
++    "y": 0
++   },
++   "b": {
++    "x": 0,
++    "y": 100
++   },
++   "add": {
++    "x": 200,
++    "y": 0
++   },
++   "mul": {
++    "x": 400,
++    "y": 0
++   }
++  }
++ },
++ "cases": [
++  {
++   "id": "two-wired-nodes",
++   "selected": [
++    "a",
++    "add"
++   ],
++   "copy": {
++    "nodes": [
++     "a",
++     "add"
++    ],
++    "wires": [
++     "a:number>add:a"
++    ]
++   },
++   "paste": {
++    "nodes": [
++     "a",
++     "a_2",
++     "add",
++     "add_2",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "a_2:number>add_2:a",
++     "add:sum>mul:a"
++    ]
++   },
++   "cut": {
++    "nodes": [
++     "b",
++     "mul"
++    ],
++    "wires": []
++   }
++  },
++  {
++   "id": "a-handle-id-and-a-selected-wire",
++   "selected": [
++    "mul@a",
++    "s2"
++   ],
++   "copy": {
++    "nodes": [
++     "mul"
++    ],
++    "wires": []
++   },
++   "paste": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul",
++     "mul_2"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "add:sum>mul:a"
++    ]
++   },
++   "cut": {
++    "nodes": [
++     "a",
++     "add",
++     "b"
++    ],
++    "wires": [
++     "a:number>add:a"
++    ]
++   }
++  },
++  {
++   "id": "a-wire-alone-is-no-copy",
++   "selected": [
++    "s1"
++   ],
++   "copy": null,
++   "cut": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "add:sum>mul:a"
++    ]
++   }
++  },
++  {
++   "id": "targets-of-a-level-that-is-gone-touch-nothing-outside-it",
++   "selected": [
++    "gone::a",
++    "gone::s1"
++   ],
++   "copy": null,
++   "cut": {
++    "nodes": [
++     "a",
++     "add",
++     "b",
++     "mul"
++    ],
++    "wires": [
++     "a:number>add:a",
++     "add:sum>mul:a"
++    ]
++   }
++  }
++ ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️oracle/📋️clipboard.test.ts
+@@ -0,0 +1,54 @@
++/** 🔮️ `graphlib` as the independent model of the `🧫️clipboard` cases: a copy is the subgraph induced by the selected nodes, a paste adds it under free ids, a cut removes the selected nodes and wires. */
++import { describe, expect, test } from "bun:test";
++import { Graph } from "graphlib";
++import fixture from "../🧫️clipboard/🔣️.json";
++
++const free = (id: string, taken: Set<string>) => {
++  if (!taken.has(id)) return id;
++  const stem = id.replace(/_\d+$/, "");
++  let serial = 2;
++  while (taken.has(`${stem}_${serial}`)) serial++;
++  return `${stem}_${serial}`;
++};
++
++const documentGraph = () => {
++  const graph = new Graph({ multigraph: true });
++  fixture.document.widgets.forEach((widget) => graph.setNode(widget.id));
++  fixture.document.synapses.forEach((wire) => graph.setEdge(wire.from, wire.to, `${wire.from}:${wire.fromPort}>${wire.to}:${wire.toPort}`, wire.id));
++  return graph;
++};
++
++const read = (graph: Graph) => ({ nodes: graph.nodes().sort(), wires: graph.edges().map((edge) => graph.edge(edge) as string).sort() });
++
++describe("generation2d clipboard", () => {
++  for (const row of fixture.cases) {
++    test(row.id, () => {
++      const selected = new Set(row.selected.map((id) => id.split(/[#@]/)[0]!));
++      const source = documentGraph();
++      const nodes = source.nodes().filter((id) => selected.has(id));
++      const held = source.edges().filter((edge) => nodes.includes(edge.v) && nodes.includes(edge.w));
++      if (row.copy) {
++        expect({ nodes: [...nodes].sort(), wires: held.map((edge) => source.edge(edge) as string).sort() }).toEqual(row.copy);
++        const target = documentGraph();
++        const taken = new Set(target.nodes());
++        const names = new Map<string, string>();
++        for (const id of nodes) {
++          names.set(id, free(id, taken));
++          taken.add(names.get(id)!);
++          target.setNode(names.get(id)!);
++        }
++        for (const edge of held) {
++          const label = (source.edge(edge) as string).replace(`${edge.v}:`, `${names.get(edge.v)}:`).replace(`>${edge.w}:`, `>${names.get(edge.w)}:`);
++          target.setEdge(names.get(edge.v)!, names.get(edge.w)!, label, `copy-${edge.name}`);
++        }
++        expect(read(target)).toEqual(row.paste!);
++      } else {
++        expect(nodes).toEqual([]);
++      }
++      const cut = documentGraph();
++      cut.edges().filter((edge) => selected.has(edge.name!)).forEach((edge) => cut.removeEdge(edge));
++      nodes.forEach((id) => cut.removeNode(id));
++      expect(read(cut)).toEqual(row.cut);
++    });
++  }
++});
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+@@ -353,3 +353,86 @@
+     drop(read);
+     close(app);
+ }
++
++//#region 📋️Clipboard
++/// ⚖️ LAW (language-agnostic `🧫️clipboard`, independently modelled by `🔬️oracle`): copy takes the selected nodes and the wires
++/// between them, paste adds them under free ids, cut removes them, and the inverses of either edit restore the document.
++#[test]
++fn copy_cut_and_paste_edit_and_undo_as_the_fixture_says() {
++    use semio_framework::kernel::{PasteAnchor, PastePlacement};
++    use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++    use semio_s_artifact_procedural_2d_mutations::central_apply::{apply_generation2d_mutation, inverse_generation2d_mutation};
++    use semio_s_artifact_procedural_2d_node_graph_edit::clipboard::{copy, cut, paste, Pasted};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️clipboard/🔣️.json")).expect("clipboard fixture");
++    let decode = || semio_framework_pack_json::from_json_str::<FlowHostSnapshot>(&fixture["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture document");
++    let strings = |value: &serde_json::Value| value.as_array().expect("list").iter().map(|row| row.as_str().expect("text").to_string()).collect::<Vec<_>>();
++    let check = |id: &str, leaves: Vec<Generation2dMutation>, expect: &serde_json::Value| {
++        let before = decode();
++        let mut snapshot = Generation2dSnapshot { host_snapshot: decode(), generation: Default::default() };
++        let mut inverses = Vec::new();
++        for leaf in &leaves {
++            inverses.push(inverse_generation2d_mutation(&snapshot, leaf).expect("inverse"));
++            apply_generation2d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: {messages:?}"));
++        }
++        let mut nodes: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_2d_model::widget_id(widget).to_string()).collect();
++        nodes.sort();
++        let mut wires: Vec<String> = snapshot.host_snapshot.synapses.iter().map(|wire| format!("{}:{}>{}:{}", wire.from, wire.from_port, wire.to, wire.to_port)).collect();
++        wires.sort();
++        assert_eq!(nodes, strings(&expect["nodes"]), "{id}: nodes");
++        assert_eq!(wires, strings(&expect["wires"]), "{id}: wires");
++        for inverse in inverses.into_iter().rev() {
++            for leaf in &inverse {
++                apply_generation2d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: undo {messages:?}"));
++            }
++            inverse.into_iter().for_each(Generation2dMutation::retire_cold);
++        }
++        assert!(snapshot.host_snapshot.widgets == before.widgets && snapshot.host_snapshot.synapses == before.synapses && snapshot.host_snapshot.layout == before.layout, "{id}: undo restores the document");
++        leaves.into_iter().for_each(Generation2dMutation::retire_cold);
++        snapshot.retire_cold();
++        before.retire_cold();
++    };
++    for case in fixture["cases"].as_array().expect("cases") {
++        let id = case["id"].as_str().expect("case id");
++        let document = decode();
++        let selected = strings(&case["selected"]);
++        let copied = copy(&document, &selected);
++        assert_eq!(copied.is_some(), !case["copy"].is_null(), "{id}: copy");
++        if let Some(copied) = copied {
++            assert_eq!(copied.nodes, strings(&case["copy"]["nodes"]).len(), "{id}: copied nodes");
++            let placement = PastePlacement { anchor: PasteAnchor::Original, position: None };
++            let Ok(Pasted::Now(authored)) = paste(&document, &copied.text, &placement) else { panic!("{id}: a small paste lands at once") };
++            check(id, authored.leaves, &case["paste"]);
++        }
++        check(id, cut(&document, &selected).expect("cut"), &case["cut"]);
++        document.retire_cold();
++    }
++}
++
++/// ⚖️ LAW: a paste beyond the inline bound is handed over in bounded pages that give the text back, places its widgets in
++/// steps to the same graph as the one-step paste, and leaves nothing behind when dropped half way.
++#[test]
++fn a_large_paste_is_paged_and_built_in_steps() {
++    use semio_framework::kernel::{PasteAnchor, PastePlacement};
++    use semio_s_artifact_procedural_2d_node_graph_edit::clipboard::{paste, Pasted, PASTE_INLINE_BYTES, PASTE_PAGE_BYTES};
++    let widgets: Vec<serde_json::Value> = (0..150).map(|row| serde_json::json!({ "kind": "inputSlider", "id": format!("n{row}"), "label": "slider", "value": 1, "min": 0, "max": 10, "step": 1 })).collect();
++    let text = serde_json::json!({ "schema": "flow.host_snapshot", "camera": { "x": 0, "y": 0, "zoom": 1 }, "widgets": widgets, "synapses": [], "layout": {} }).to_string();
++    assert!(text.len() > PASTE_INLINE_BYTES);
++    let document = FlowHostSnapshot::default();
++    let Ok(Pasted::Stepped { pages, at }) = paste(&document, &text, &PastePlacement { anchor: PasteAnchor::Original, position: None }) else { panic!("a large paste is stepped") };
++    assert!(pages.iter().all(|page| page.len() <= PASTE_PAGE_BYTES));
++    assert_eq!(pages.concat(), text);
++    let mut dropped = PasteBuild::begin(&document, &text, at).expect("fragment");
++    assert!(!dropped.step());
++    drop(dropped);
++    let mut build = PasteBuild::begin(&document, &text, at).expect("fragment");
++    let mut steps = 1;
++    while !build.step() {
++        steps += 1;
++    }
++    assert_eq!(steps, 150usize.div_ceil(PASTE_WIDGETS_PER_STEP));
++    let authored = build.finish(&document);
++    assert_eq!(authored.leaves.iter().filter(|leaf| matches!(leaf, Generation2dMutation::CreateWidget(_))).count(), 150);
++    authored.leaves.into_iter().for_each(Generation2dMutation::retire_cold);
++    document.retire_cold();
++}
++//#endregion 📋️Clipboard
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📋️clipboard/🦀️.rs
+@@ -0,0 +1,133 @@
++//! 📋️ Copy, cut and paste of graph nodes and the wires between them: the selection becomes a graph fragment (the same JSON the
++//! `paste` authoring row reads), a cut and a paste land as the id-keyed leaves of one edit, and a large paste is handed to the
++//! stepped `nodeGraphEdit` route.
++
++use super::authoring::{author, fragment_corner, is_cluster_port, level_at, path_of, Authored, COPY_STEP};
++use semio_framework::kernel::{PastePlacement, CLIPBOARD_TEXT_MAX_BYTES};
++use semio_framework_artifact_flow_flow::{FlowHostSnapshot, SynapseSpec, Widget};
++use semio_framework_tool_machine::{NodeGraphAuthoringRow, NodeGraphEditRow};
++use semio_framework_value::DslValue;
++use semio_s_artifact_procedural_2d_model::widget_id;
++use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
++use std::collections::BTreeSet;
++
++/// 🪜️ Separates the clusters a selected target sits in from each other and from its own id; the twin of `FLOW_LEVEL_SEPARATOR`.
++const LEVEL_SEPARATOR: &str = "::";
++/// 🏷️ The schema of a copied generation2d graph fragment.
++pub const GENERATION2D_CLIPBOARD_SCHEMA: &str = "procedural.2d.graph-fragment";
++/// 📏️ Longer pasted texts are placed by the stepped route, which reports progress and can be cancelled.
++pub const PASTE_INLINE_BYTES: usize = 8_192;
++/// 📏️ The longest text the stepped route takes, as one public action body; a longer one is placed in one step.
++pub const PASTE_STEPPED_BYTES: usize = 163_840;
++/// 📏️ The most bytes of one page of a stepped paste, below the public action string bound.
++pub const PASTE_PAGE_BYTES: usize = 4_000;
++
++/// 🧺️ The text of one copy and how many nodes it holds.
++pub struct Copied {
++    pub text: String,
++    pub nodes: usize,
++}
++
++/// 🚚️ How one paste lands: placed now, or handed to the stepped route in pages.
++pub enum Pasted {
++    Now(Authored),
++    Stepped { pages: Vec<String>, at: (f64, f64) },
++}
++
++/// 🎯️ The cluster path of the level a selection lives in and the selected ids there, without handle suffixes: a target picked
++/// inside a cluster names its level (`cluster::inner`), a bare id is looked for in the graph.
++fn selection_of(document: &FlowHostSnapshot, selected: &[String]) -> (Vec<String>, BTreeSet<String>) {
++    let targets: Vec<(&str, &str)> = selected
++        .iter()
++        .map(|id| {
++            let target = id.split(['#', '@']).next().unwrap_or(id);
++            target.rsplit_once(LEVEL_SEPARATOR).unwrap_or(("", target))
++        })
++        .collect();
++    let level = targets.iter().map(|(level, _)| *level).find(|level| !level.is_empty()).unwrap_or("");
++    let ids: BTreeSet<String> = targets.iter().filter(|(held, _)| *held == level).map(|(_, id)| id.to_string()).collect();
++    let path = if level.is_empty() { path_of(document, &|id| ids.contains(id)) } else { level.split(LEVEL_SEPARATOR).map(str::to_string).collect() };
++    (path, ids)
++}
++
++/// 📄️ The fragment of the selected nodes and the wires between them; `None` when no node is selected.
++pub fn copy(document: &FlowHostSnapshot, selected: &[String]) -> Option<Copied> {
++    let (path, ids) = selection_of(document, selected);
++    let level = level_at(document, &path)?;
++    let chosen: Vec<Widget> = level.widgets.iter().filter(|widget| ids.contains(widget_id(widget)) && !is_cluster_port(widget)).cloned().collect();
++    if chosen.is_empty() {
++        level.retire_cold();
++        return None;
++    }
++    let held: BTreeSet<String> = chosen.iter().map(|widget| widget_id(widget).to_string()).collect();
++    let nodes = held.len();
++    let mut fragment = FlowHostSnapshot::default();
++    fragment.synapses = level.synapses.iter().filter(|wire| held.contains(&wire.from) && held.contains(&wire.to)).cloned().collect::<Vec<SynapseSpec>>();
++    for id in &held {
++        if let Some(layout) = level.layout.get(id.as_str()) {
++            fragment.layout.insert(id.clone(), layout.clone());
++        }
++    }
++    fragment.replace_widgets(chosen);
++    let text = semio_framework_pack_json::to_json_string(&fragment);
++    fragment.retire_cold();
++    level.retire_cold();
++    Some(Copied { text, nodes })
++}
++
++/// 🧱️ Whether a copied text fits the clipboard.
++pub fn fits_clipboard(copied: &Copied) -> bool {
++    copied.text.len() <= CLIPBOARD_TEXT_MAX_BYTES
++}
++
++/// ✂️ The leaves that remove the selected nodes, with their wires, and the selected wires.
++pub fn cut(document: &FlowHostSnapshot, selected: &[String]) -> Result<Vec<Generation2dMutation>, String> {
++    let (path, ids) = selection_of(document, selected);
++    let Some(level) = level_at(document, &path) else { return Ok(Vec::new()) };
++    let node_ids: Vec<String> = level.widgets.iter().filter(|widget| ids.contains(widget_id(widget)) && !is_cluster_port(widget)).map(|widget| widget_id(widget).to_string()).collect();
++    let synapse_ids: Vec<String> = level.synapses.iter().filter(|wire| ids.contains(&wire.id)).map(|wire| wire.id.clone()).collect();
++    level.retire_cold();
++    Ok(author(document, &path, &[NodeGraphEditRow::Delete { node_ids, synapse_ids }])?.leaves)
++}
++
++/// 📍️ Where the corner of a pasted text goes: the placement's anchoring of its nodes, else one step beside the originals.
++fn target(text: &str, placement: &PastePlacement) -> Result<(f64, f64), String> {
++    let corner = fragment_corner(text)?.unwrap_or_default();
++    let shift = placement.point_translation([[corner.0, corner.1, 0.0]], [COPY_STEP, COPY_STEP, 0.0]);
++    Ok((corner.0 + shift[0], corner.1 + shift[1]))
++}
++
++/// ✂️ `text` cut at character boundaries into pages of at most [`PASTE_PAGE_BYTES`].
++pub fn pages(text: &str) -> Vec<String> {
++    let mut rest = text;
++    let mut pages = Vec::new();
++    while !rest.is_empty() {
++        let mut end = rest.len().min(PASTE_PAGE_BYTES);
++        while !rest.is_char_boundary(end) {
++            end -= 1;
++        }
++        let (page, tail) = rest.split_at(end);
++        pages.push(page.to_string());
++        rest = tail;
++    }
++    pages
++}
++
++/// 📥️ Pastes `text` onto the top level of `document`; a text without graph nodes is refused.
++pub fn paste(document: &FlowHostSnapshot, text: &str, placement: &PastePlacement) -> Result<Pasted, String> {
++    let at = target(text, placement)?;
++    if text.len() > PASTE_INLINE_BYTES && text.len() <= PASTE_STEPPED_BYTES {
++        return Ok(Pasted::Stepped { pages: pages(text), at });
++    }
++    let row = NodeGraphEditRow::Author(NodeGraphAuthoringRow::Paste { text: text.to_string(), x: at.0, y: at.1 });
++    Ok(Pasted::Now(author(document, &[], &[row])?))
++}
++
++/// 📨️ The `nodeGraphEdit` arguments of one stepped paste.
++pub fn stepped_arguments(pages: Vec<String>, at: (f64, f64)) -> DslValue {
++    DslValue::object([
++        ("pastePages".to_string(), DslValue::Array(pages.into_iter().map(DslValue::String).collect())),
++        ("x".to_string(), DslValue::float(at.0)),
++        ("y".to_string(), DslValue::float(at.1)),
++    ])
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧩️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧩️authoring/🦀️.rs
+@@ -14,10 +14,10 @@
+ use semio_s_artifact_procedural_2d_mut_synapses::{connect_synapse, disconnect_synapse};
+ use semio_s_artifact_procedural_2d_mut_widgets::{clear_widget_layout, create_widget, delete_widget, move_widget, replace_widget};
+ use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
+-use std::collections::BTreeSet;
++use std::collections::{BTreeMap, BTreeSet};
+ 
+ /// 🪜️ How far a duplicated or pasted copy steps aside.
+-const COPY_STEP: f64 = 24.0;
++pub(super) const COPY_STEP: f64 = 24.0;
+ const CLUSTER_KIND: &str = "cluster";
+ 
+ /// 📦️ The leaves of one batch and what was adjusted to give them.
+@@ -177,6 +177,168 @@
+     widget
+ }
+ 
++/// 🧺️ The ids a level holds and the new names the copies took.
++struct Copies {
++    taken: BTreeSet<String>,
++    names: BTreeMap<String, String>,
++}
++
++impl Copies {
++    fn of(graph: &FlowHostSnapshot) -> Self {
++        Self { taken: graph.widgets.iter().map(|widget| widget_id(widget).to_string()).collect(), names: BTreeMap::new() }
++    }
++}
++
++/// 📥️ The widgets, wires and places of one pasted fragment and the offset that lands its corner on the target.
++struct Incoming {
++    widgets: Vec<Widget>,
++    wires: Vec<SynapseSpec>,
++    places: BTreeMap<String, (f64, f64)>,
++    offset: (f64, f64),
++}
++
++/// 📄️ The graph a pasted text holds; a text without nodes is refused.
++fn fragment_of(text: &str) -> Result<FlowHostSnapshot, String> {
++    let refusal = || "the pasted text holds no copied graph nodes / Der eingefügte Text enthält keine kopierten Graph-Knoten".to_string();
++    let fragment: FlowHostSnapshot = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| refusal())?;
++    if fragment.widgets.is_empty() {
++        fragment.retire_cold();
++        return Err(refusal());
++    }
++    Ok(fragment)
++}
++
++fn corner_of(fragment: &FlowHostSnapshot) -> Option<(f64, f64)> {
++    fragment.layout.iter().fold(None, |corner: Option<(f64, f64)>, (_, layout)| Some(corner.map_or((layout.x, layout.y), |(x, y)| (x.min(layout.x), y.min(layout.y)))))
++}
++
++/// 📍️ The top-left corner of the pasted nodes (`None` when none has a place); a text without nodes is refused.
++pub(super) fn fragment_corner(text: &str) -> Result<Option<(f64, f64)>, String> {
++    let fragment = fragment_of(text)?;
++    let corner = corner_of(&fragment);
++    fragment.retire_cold();
++    Ok(corner)
++}
++
++fn incoming(text: &str, at: (f64, f64), inside: bool, notices: &mut Vec<Notice>) -> Result<Incoming, String> {
++    let mut fragment = fragment_of(text)?;
++    let corner = corner_of(&fragment).unwrap_or(at);
++    let mut seen = BTreeSet::new();
++    let mut widgets = Vec::new();
++    for widget in std::mem::take(&mut fragment.widgets) {
++        let id = widget_id(&widget).to_string();
++        if id.is_empty() || (inside && is_output(&widget)) || !seen.insert(id.clone()) {
++            notices.push(Notice::new("generation2d.graph.pasteSkipped", &[("subject", id.clone())], format!("Pasted node \"{id}\" was left out."), format!("Der eingefügte Knoten \"{id}\" wurde ausgelassen.")));
++            widget.retire_cold();
++        } else {
++            widgets.push(widget);
++        }
++    }
++    let places = widgets
++        .iter()
++        .enumerate()
++        .map(|(row, widget)| (widget_id(widget).to_string(), fragment.layout.get(widget_id(widget)).map_or((corner.0, corner.1 + row as f64 * 80.0), |layout| (layout.x, layout.y))))
++        .collect();
++    let wires = std::mem::take(&mut fragment.synapses);
++    fragment.retire_cold();
++    Ok(Incoming { widgets, wires, places, offset: (at.0 - corner.0, at.1 - corner.1) })
++}
++
++/// 📏️ The most widgets one step of [`PasteBuild`] places.
++pub const PASTE_WIDGETS_PER_STEP: usize = 64;
++
++/// 🧱️ A paste onto the top level built a few widgets per step, so the caller can yield, report progress and cancel between
++/// them; dropping it retires what it holds and leaves the document untouched.
++pub struct PasteBuild {
++    graph: FlowHostSnapshot,
++    widgets: std::vec::IntoIter<Widget>,
++    wires: Vec<SynapseSpec>,
++    places: BTreeMap<String, (f64, f64)>,
++    offset: (f64, f64),
++    copies: Copies,
++    notices: Vec<Notice>,
++}
++
++impl PasteBuild {
++    /// 🌱️ Reads the pasted text; a text without nodes is refused.
++    pub fn begin(document: &FlowHostSnapshot, text: &str, at: (f64, f64)) -> Result<Self, String> {
++        let mut notices = Vec::new();
++        let Incoming { widgets, wires, places, offset } = incoming(text, at, false, &mut notices)?;
++        Ok(Self { graph: document.clone(), widgets: widgets.into_iter(), wires, places, offset, copies: Copies::of(document), notices })
++    }
++
++    /// ⏳️ Places the next widgets; `true` once every widget and wire is in.
++    pub fn step(&mut self) -> bool {
++        let mut born = Vec::new();
++        let mut level = Level { graph: &mut self.graph, originals: &[], born: &mut born, inside: false, notices: &mut self.notices };
++        level.place_copies(self.widgets.by_ref().take(PASTE_WIDGETS_PER_STEP), &self.places, self.offset, &mut self.copies);
++        if self.widgets.len() > 0 {
++            return false;
++        }
++        level.wire_copies(&self.wires, &self.copies);
++        self.wires.clear();
++        true
++    }
++
++    /// 🏁️ The leaves that turn `document` into the pasted result.
++    pub fn finish(&mut self, document: &FlowHostSnapshot) -> Authored {
++        Authored { leaves: difference(document, &self.graph), notices: std::mem::take(&mut self.notices) }
++    }
++}
++
++impl Drop for PasteBuild {
++    fn drop(&mut self) {
++        std::mem::take(&mut self.graph).retire_cold();
++        self.widgets.by_ref().for_each(Widget::retire_cold);
++    }
++}
++
++/// 🧭️ The cluster path to the level that holds a wanted node; the top level when it holds one or none does.
++pub(super) fn path_of(document: &FlowHostSnapshot, wanted: &dyn Fn(&str) -> bool) -> Vec<String> {
++    if document.widgets.iter().any(|widget| wanted(widget_id(widget))) {
++        return Vec::new();
++    }
++    for widget in &document.widgets {
++        if let Widget::Cluster { id, tree, .. } = widget {
++            if let Some(mut path) = path_in(tree, wanted) {
++                path.insert(0, id.clone());
++                return path;
++            }
++        }
++    }
++    Vec::new()
++}
++
++fn path_in(tree: &Tree, wanted: &dyn Fn(&str) -> bool) -> Option<Vec<String>> {
++    if tree.neurons.iter().any(|neuron| wanted(&neuron.id)) {
++        return Some(Vec::new());
++    }
++    tree.neurons.iter().find_map(|neuron| {
++        let mut path = path_in(neuron.tree.as_deref()?, wanted)?;
++        path.insert(0, neuron.id.clone());
++        Some(path)
++    })
++}
++
++/// 🗺️ A copy of the level `path` leads to; the caller retires it.
++pub(super) fn level_at(document: &FlowHostSnapshot, path: &[String]) -> Option<FlowHostSnapshot> {
++    let Some((head, rest)) = path.split_first() else {
++        return Some(document.clone());
++    };
++    let Widget::Cluster { tree, flow, .. } = document.widgets.iter().find(|widget| widget_id(widget) == head)? else {
++        return None;
++    };
++    let inner = graph_of(tree, flow);
++    let found = level_at(&inner, rest);
++    inner.retire_cold();
++    found
++}
++
++/// 🚪️ Whether a widget is an input or output port of the cluster around it.
++pub(super) fn is_cluster_port(widget: &Widget) -> bool {
++    matches!(widget, Widget::Neuron { neuron_kind, .. } if neuron_kind == INPUT_KIND || neuron_kind == OUTPUT_KIND)
++}
++
+ fn is_output(widget: &Widget) -> bool {
+     matches!(widget, Widget::OutputPreview { .. } | Widget::OutputAction { .. } | Widget::OutputExport { .. })
+ }
+@@ -467,22 +629,35 @@
+ 
+     //#region 🔖️Copies
+     /// 📋️ Adds copies of `widgets` under free ids at `places` moved by `offset`, with the wires running between two of them.
+-    fn add_copies(&mut self, widgets: Vec<Widget>, wires: &[SynapseSpec], places: &[(String, (f64, f64))], offset: (f64, f64)) {
+-        let mut names: Vec<(String, String)> = Vec::new();
++    fn add_copies(&mut self, widgets: Vec<Widget>, wires: &[SynapseSpec], places: &BTreeMap<String, (f64, f64)>, offset: (f64, f64)) {
++        let mut copies = Copies::of(self.graph);
++        self.place_copies(widgets.into_iter(), places, offset, &mut copies);
++        self.wire_copies(wires, &copies);
++    }
++
++    fn place_copies(&mut self, widgets: impl Iterator<Item = Widget>, places: &BTreeMap<String, (f64, f64)>, offset: (f64, f64), copies: &mut Copies) {
+         for widget in widgets {
+             let old = widget_id(&widget).to_string();
+-            let next = free_id(&old, |candidate| self.holds(candidate) || names.iter().any(|(_, new)| new == candidate));
+-            if let Some((_, (x, y))) = places.iter().find(|(id, _)| *id == old) {
++            let next = free_id(&old, |candidate| copies.taken.contains(candidate));
++            if let Some((x, y)) = places.get(&old) {
+                 self.graph.layout.insert(next.clone(), WidgetLayout { x: x + offset.0, y: y + offset.1 });
+             }
+             self.graph.widgets.push(renamed(widget, next.clone()));
+-            names.push((old, next));
++            copies.taken.insert(next.clone());
++            copies.names.insert(old, next);
+         }
+-        let named = |id: &str| names.iter().find(|(old, _)| old == id).map(|(_, new)| new.clone());
++    }
++
++    fn wire_copies(&mut self, wires: &[SynapseSpec], copies: &Copies) {
++        let used: BTreeSet<String> = self.graph.synapses.iter().map(|wire| wire.id.clone()).collect();
++        let mut serial = 0u64;
+         for wire in wires {
+-            if let (Some(from), Some(to)) = (named(&wire.from), named(&wire.to)) {
+-                let id = self.free_wire();
+-                self.graph.synapses.push(SynapseSpec { id, from, to, from_port: wire.from_port.clone(), to_port: wire.to_port.clone() });
++            if let (Some(from), Some(to)) = (copies.names.get(&wire.from), copies.names.get(&wire.to)) {
++                serial += 1;
++                while used.contains(&format!("s{serial}")) {
++                    serial += 1;
++                }
++                self.graph.synapses.push(SynapseSpec { id: format!("s{serial}"), from: from.clone(), to: to.clone(), from_port: wire.from_port.clone(), to_port: wire.to_port.clone() });
+             }
+         }
+     }
+@@ -493,36 +668,14 @@
+             let skipped = (node_ids.len() - chosen.len()).to_string();
+             self.note("generation2d.graph.duplicateSkipped", &skipped, format!("{skipped} node(s) were not duplicated: they are cluster ports or no longer exist."), format!("{skipped} Knoten wurden nicht dupliziert: es sind Cluster-Anschlüsse oder sie existieren nicht mehr."));
+         }
+-        let places: Vec<(String, (f64, f64))> = chosen.iter().filter_map(|widget| self.place(widget_id(widget)).map(|at| (widget_id(widget).to_string(), at))).collect();
++        let places: BTreeMap<String, (f64, f64)> = chosen.iter().filter_map(|widget| self.place(widget_id(widget)).map(|at| (widget_id(widget).to_string(), at))).collect();
+         let wires = self.graph.synapses.clone();
+         self.add_copies(chosen, &wires, &places, (COPY_STEP, COPY_STEP));
+     }
+ 
+     fn paste(&mut self, text: &str, at: (f64, f64)) -> Result<(), String> {
+-        let refusal = || "the pasted text holds no copied graph nodes / Der eingefügte Text enthält keine kopierten Graph-Knoten".to_string();
+-        let mut fragment: FlowHostSnapshot = semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| refusal())?;
+-        if fragment.widgets.is_empty() {
+-            fragment.retire_cold();
+-            return Err(refusal());
+-        }
+-        let corner = fragment.layout.iter().fold(None, |corner: Option<(f64, f64)>, (_, layout)| Some(corner.map_or((layout.x, layout.y), |(x, y)| (x.min(layout.x), y.min(layout.y))))).unwrap_or(at);
+-        let mut widgets = Vec::new();
+-        for widget in std::mem::take(&mut fragment.widgets) {
+-            let id = widget_id(&widget).to_string();
+-            if id.is_empty() || widgets.iter().any(|held| widget_id(held) == id) || (self.inside && is_output(&widget)) {
+-                self.note("generation2d.graph.pasteSkipped", &id, format!("Pasted node \"{id}\" was left out."), format!("Der eingefügte Knoten \"{id}\" wurde ausgelassen."));
+-                widget.retire_cold();
+-            } else {
+-                widgets.push(widget);
+-            }
+-        }
+-        let places: Vec<(String, (f64, f64))> = widgets
+-            .iter()
+-            .enumerate()
+-            .map(|(row, widget)| (widget_id(widget).to_string(), fragment.layout.get(widget_id(widget)).map_or((corner.0, corner.1 + row as f64 * 80.0), |layout| (layout.x, layout.y))))
+-            .collect();
+-        self.add_copies(widgets, &fragment.synapses, &places, (at.0 - corner.0, at.1 - corner.1));
+-        fragment.retire_cold();
++        let Incoming { widgets, wires, places, offset } = incoming(text, at, self.inside, self.notices)?;
++        self.add_copies(widgets, &wires, &places, offset);
+         Ok(())
+     }
+     //#endregion 🔖️Copies

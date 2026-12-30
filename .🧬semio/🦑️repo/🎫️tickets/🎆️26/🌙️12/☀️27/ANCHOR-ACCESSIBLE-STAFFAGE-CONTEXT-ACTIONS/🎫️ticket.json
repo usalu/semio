@@ -1,0 +1,51 @@
+{
+  "title": "Anchor accessible Staffage context actions",
+  "emoji": "📋",
+  "status": "closed",
+  "description": "Anchor and clamp shared context actions with keyboard navigation and outside dismissal for all surfaces.",
+  "summary": "Anchored and clamped shared context menus across assets, 2D and 3D, with keyboard navigation and outside dismissal. Nine focused interaction tests pass; no browser surface was available.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:21:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Anchor and clamp shared context actions with keyboard navigation and outside dismissal for all surfaces."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:25:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Anchored and clamped shared context menus across assets, 2D and 3D, with keyboard navigation and outside dismissal. Nine focused interaction tests pass; no browser surface was available.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🪟️chrome/📋️context/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗃️browse/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📋️context/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📋️context/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/ANCHOR-ACCESSIBLE-STAFFAGE-CONTEXT-ACTIONS/📝️result.md"
+        }
+      ]
+    }
+  ]
+}

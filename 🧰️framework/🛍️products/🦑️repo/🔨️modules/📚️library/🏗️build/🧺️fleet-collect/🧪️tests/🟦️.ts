@@ -4,7 +4,7 @@ import{expect,test}from"bun:test";
 import{Database}from"bun:sqlite";
 import{createHash}from"node:crypto";
 import{spawnSync}from"node:child_process";
-import{existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
+import{statSync,existsSync,mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
 import{FLEET_COLLECT_CLASSES_V1,FLEET_COLLECT_POLICY_V1 as P,createFleetCollectPickupV1,createFleetCollectRequestV1,createFleetCollectWorkerStateV1,fleetCollectLastV1,fleetCollectNamesV1,fleetCollectProblemV1,fleetCollectStateV1,fleetCollectTransitionV1,pickUpFleetCollectV1,readFleetCollectRequestV1,readFleetCollectResultV1,readFleetCollectPickupOwnersV1,waitFleetCollectV1,writeFleetCollectRequestV1,type FleetCollectCollectorV1,type FleetCollectIoV1,type FleetCollectSigningV1,type FleetCollectWorkerPortsV1}from"../🟦️.ts";
@@ -21,6 +21,7 @@ import previewBlobs from"./🧫️fixtures/unreferenced-blobs.json"with{type:"js
 import lockVectors from"./🧫️fixtures/cas-lock-observation.json"with{type:"json"};
 import findingsSchema from"../../🚢️fleet-status/🧬️schema/🔣️.json"with{type:"json"};
 import corpus from"../../🚢️fleet-status/🧪️tests/🧫️fixtures/🔣️.json"with{type:"json"};
+import {casSpaceTakenV1} from "../../🗄️cas/📏️space/🟦️.ts";
 import{formatFleetReportV1,formatFleetSummaryV1,summarizeFleetReportV1,summarizeFleetV1,validateFleetReportV1,validateFleetSummaryV1,type FleetFactsV1}from"../../🚢️fleet-status/🟦️.ts";
 
 const SCHEMA=join(import.meta.dir,"..","🧬️schema","🔣️.json"),HOUR=3600000,NOW=Date.UTC(2026,10,29,12,0,0);
@@ -108,7 +109,7 @@ test("the signed owner preview counts only eligible CAS blobs and preserves ever
   utimesSync(host.objectPath(hashes.get("young")!),new Date(now),new Date(now));
   db.run("create table fixtures (kind text, bytes integer, eligible integer)");
   for(const row of previewBlobs.blobs)db.run("insert into fixtures values (?, ?, ?)",[row.class,row.bytes,+row.eligible]);
-  const expected=db.query("select count(*) as objects, sum(bytes) as bytes from fixtures where kind='unreferenced'").get();
+  const counted=db.query("select count(*) as objects from fixtures where kind='unreferenced'").get() as {objects:number},expected={...counted,bytes:casSpaceTakenV1(statSync(host.objectPath(hashes.get("unreferenced")!)))};
   const {io}=memory(),requester="g1-m14",origin="g1-server",lines:string[]=[];
   const request=createFleetCollectRequestV1({requester,target:origin,classes:[P.unreferencedPreviewClass],dryRun:true,nowMs:now});
   writeFleetCollectRequestV1(io,signingOf(requester),request,now);
@@ -126,7 +127,7 @@ test("the signed owner preview counts only eligible CAS blobs and preserves ever
   }
   const validateResult=ajv.compile({definitions:schema.definitions,$ref:"#/definitions/Result"});
   expect(validateResult(result),JSON.stringify(validateResult.errors)).toBe(true);
-  expect(result?.classes[0]).toMatchObject({class:P.unreferencedPreviewClass,state:"dry-run",bytes:3,unreferencedPreview:expected});
+  expect(result?.classes[0]).toMatchObject({class:P.unreferencedPreviewClass,state:"dry-run",bytes:expected.bytes,unreferencedPreview:expected});
   expect(await host.has([...hashes.values()])).toEqual([true,true,true,true]);
   const status=await runFleetCollectCliV1("/root",["collect","status",request.id,"--language=en"],{},line=>lines.push(line),{io,signing:signingOf(requester),machine:{originId:requester,storeRoot:undefined},now:()=>now});
   expect(status).toBe(0);

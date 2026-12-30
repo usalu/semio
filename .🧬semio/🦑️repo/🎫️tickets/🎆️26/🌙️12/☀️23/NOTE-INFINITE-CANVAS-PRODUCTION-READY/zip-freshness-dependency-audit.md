@@ -1,0 +1,7 @@
+# ZIP source freshness and dependency reach
+
+The descriptor verifier reported the ZIP source as its sole stale input at 10:04 UTC (run `20261228T100418514Z-27616-mmbjk4`), after an earlier pass. `🧰️framework/🔨️modules/🗜️deflate/🦀️.rs` includes that file and the corresponding Cargo package is `semio-framework-deflate`.
+
+The current root `Cargo.lock` records a direct dependency of `semio-framework-replication` on `semio-framework-deflate`, and representative reverse paths to crates seen compiling in the last bounded 250 KB of `note-release-claimed-json-retry.log`: `deflate → replication → store-codec-registry`, `deflate → replication → dsl → store-backbone`, and `deflate → replication → pack → store-space-history` (each abbreviated component has its `semio-framework-` or `semio-os-` package prefix). The same bounded sample includes other store packages which also have reverse dependency paths. Thus a ZIP source change can cascade through these shared crates.
+
+A lockfile describes possible package edges, including edges conditioned by target or features; a `Compiling` line alone does not establish why Cargo rebuilt a particular unit. This audit cannot rule out independent source or configuration changes, identify the actual invalidation cause for any individual unit, or prove that the two captures are current when they finish. The current-source verifier must check each completed capture after all changes and again at qualification; a source edit occurring during either capture remains a freshness risk. No build, process or input was changed.

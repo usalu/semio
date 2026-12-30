@@ -3,17 +3,18 @@ import { expect, test } from "bun:test";
 import { Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from "three";
 import { worldFitBoundsV1 } from "../../../🔍️view-fit/🟦️.ts";
 import { rigAnimatedInstances, worldDrawnScene } from "../../🔲️drawn/🟦️.ts";
+import { readRigLane } from "../../🧬️lane/🟦️.ts";
 import { laneOf } from "../🧰️build.ts";
 import fixture from "../../🧫️fixtures/🎞️rig.json";
 
 const records = [0, 1, 2, 3].map((node) => ({ id: `node-${node}-0`, meshId: "mesh" }));
 
 test("instances under an animated node are marked once, the weights-only node is not", () => {
-  const rig = JSON.stringify(laneOf(fixture));
+  const rig = readRigLane(JSON.stringify(laneOf(fixture))).lane;
   const marked = rigAnimatedInstances(records, rig);
   expect(marked.map((record) => record.animated === true)).toEqual([true, true, true, false]);
   expect(rigAnimatedInstances(records, rig)[0]).toBe(marked[0]!);
-  expect(rigAnimatedInstances(records, undefined)).toBe(records);
+  expect(rigAnimatedInstances(records, null)).toBe(records);
 });
 
 test("a posed instance is fitted where it is drawn", () => {

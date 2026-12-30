@@ -1,0 +1,996 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "cases": [
+    {
+      "id": "blank-identifier",
+      "edits": [
+        {
+          "at": "/catalogue/productIndexes/0/id",
+          "value": ""
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.3.1.uniqueIds",
+          "status": "unverifiedBasis",
+          "path": "catalogue.productIndexes[0].id"
+        }
+      ]
+    },
+    {
+      "id": "blank-language",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/names/alternatives/0/locale",
+          "value": " "
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.1.names",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].names.alternatives[0].locale"
+        },
+        {
+          "check": "iso16757.1.5.1.name.product-cv.de",
+          "status": "fail",
+          "path": "catalogue.products[id=product-cv].names"
+        }
+      ]
+    },
+    {
+      "id": "blank-name",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/names/alternatives/0/text",
+          "value": " "
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.1.name.product-cv.de",
+          "status": "fail",
+          "path": "catalogue.products[id=product-cv].names"
+        }
+      ]
+    },
+    {
+      "id": "unknown-required-value",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/0/value",
+          "value": {
+            "kind": "null",
+            "state": "Unknown"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.2.required.product-cv.prop-dn",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[0].value"
+        },
+        {
+          "check": "iso16757.1.5.3.values.variant:variant-50.prop-dn",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[0].value"
+        },
+        {
+          "check": "iso16757.1.6.valueEntry.catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[0].value",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].propertyValues[0].value"
+        }
+      ]
+    },
+    {
+      "id": "absent-required-value-still-fails",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues",
+          "value": []
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.5.2.required.product-cv.prop-dn",
+          "status": "fail",
+          "path": "catalogue.products[id=product-cv].staticProperties"
+        }
+      ]
+    },
+    {
+      "id": "not-applicable-is-an-entry",
+      "edits": [
+        {
+          "at": "/partNumberInputs",
+          "value": {
+            "dn": {
+              "kind": "decimal",
+              "value": 50.0
+            },
+            "note": {
+              "kind": "null",
+              "state": "NotApplicable"
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "info",
+          "path": "partNumberRule"
+        }
+      ]
+    },
+    {
+      "id": "unknown-variant-parameter",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/parameterValues",
+          "value": {
+            "dn": {
+              "kind": "decimal",
+              "value": 50.0
+            },
+            "kvs": {
+              "kind": "null",
+              "state": "Unknown"
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.1.domain.product-cv.variant-50.kvs",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].parameterValues.kvs"
+        }
+      ]
+    },
+    {
+      "id": "parameter-without-domain",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains",
+          "value": []
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.1.domain.product-cv.variant-50.dn",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].parameterDomains"
+        }
+      ]
+    },
+    {
+      "id": "domain-without-values",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": []
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.1.domain.product-cv.variant-50.dn",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].parameterDomains[0].allowedValues"
+        }
+      ]
+    },
+    {
+      "id": "unknown-allowed-value",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 50.0
+            },
+            {
+              "kind": "null",
+              "state": "Unknown"
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.paramAllowed.product-cv.dn.1",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].parameterDomains[0].allowedValues[1]"
+        },
+        {
+          "check": "iso16757.1.6.1.domain.product-cv.variant-50.dn",
+          "status": "info",
+          "path": "catalogue.products[id=product-cv].variants[id=variant-50].parameterValues.dn"
+        }
+      ]
+    },
+    {
+      "id": "unknown-default-value",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 50.0
+            },
+            {
+              "kind": "null",
+              "state": "Unknown"
+            }
+          ]
+        },
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/defaultValue",
+          "value": {
+            "kind": "null",
+            "state": "Unknown"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.paramDefault.product-cv.dn",
+          "status": "unverifiedBasis",
+          "path": "catalogue.products[id=product-cv].parameterDomains[0].defaultValue"
+        }
+      ]
+    },
+    {
+      "id": "largest-number-of-values-0",
+      "edits": [
+        {
+          "at": "/catalogue/propertyDefinitions/0/cardinality",
+          "value": {
+            "min": 0,
+            "max": 0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.cardinality.prop-dn",
+          "status": "unverifiedBasis",
+          "path": "catalogue.propertyDefinitions[id=prop-dn].cardinality.max"
+        }
+      ]
+    },
+    {
+      "id": "smallest-number-of-values-0-is-none",
+      "edits": [
+        {
+          "at": "/catalogue/propertyDefinitions/0/cardinality",
+          "value": {
+            "min": 0,
+            "max": 1
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.cardinality.prop-dn",
+          "status": "info",
+          "path": "catalogue.propertyDefinitions[id=prop-dn].cardinality.min"
+        }
+      ]
+    },
+    {
+      "id": "exceeded-number-of-values-still-fails",
+      "edits": [
+        {
+          "at": "/catalogue/propertyDefinitions/0/cardinality",
+          "value": {
+            "min": 1,
+            "max": 0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.cardinality.prop-dn",
+          "status": "fail",
+          "path": "catalogue.propertyDefinitions[id=prop-dn].cardinality.min"
+        }
+      ]
+    },
+    {
+      "id": "unit-without-dimension",
+      "edits": [
+        {
+          "at": "/catalogue/propertyDefinitions/0/unit/dimension",
+          "value": {
+            "length": 0,
+            "mass": 0,
+            "time": 0,
+            "temperature": 0
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/unit/dimension",
+          "value": {
+            "length": 0,
+            "mass": 0,
+            "time": 0,
+            "temperature": 0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.unitDim.prop-dn",
+          "status": "unverifiedBasis",
+          "path": "catalogue.propertyDefinitions[id=prop-dn].unit.dimension"
+        },
+        {
+          "check": "iso16757.4.5.1.property.prop-dn",
+          "status": "unverifiedBasis",
+          "path": "dictionary.properties[id=prop-dn].unit.dimension"
+        }
+      ]
+    },
+    {
+      "id": "dimensionless-unit",
+      "edits": [
+        {
+          "at": "/catalogue/propertyDefinitions/0/unit",
+          "value": {
+            "symbol": "-",
+            "dimension": {
+              "length": 0,
+              "mass": 0,
+              "time": 0,
+              "temperature": 0
+            },
+            "siFactor": 1.0
+          }
+        },
+        {
+          "at": "/dictionary/properties/0/unit",
+          "value": {
+            "symbol": "-",
+            "dimension": {
+              "length": 0,
+              "mass": 0,
+              "time": 0,
+              "temperature": 0
+            },
+            "siFactor": 1.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.6.unitDim.prop-dn",
+          "status": "info",
+          "path": "catalogue.propertyDefinitions[id=prop-dn].unit.dimension.length"
+        },
+        {
+          "check": "iso16757.4.5.1.property.prop-dn",
+          "status": "info",
+          "path": "dictionary.properties[id=prop-dn].dataType"
+        }
+      ]
+    },
+    {
+      "id": "blank-constraint-identifier",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/id",
+          "value": ""
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.constraintId.constraint-0",
+          "status": "unverifiedBasis",
+          "path": "selection.constraints[0].id"
+        }
+      ]
+    },
+    {
+      "id": "blank-constraint-value",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/operator",
+          "value": "NotEqual"
+        },
+        {
+          "at": "/selection/constraints/0/value",
+          "value": {
+            "kind": "text",
+            "value": ""
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.constraintVal.constraint-dn",
+          "status": "unverifiedBasis",
+          "path": "selection.constraints[0].value"
+        },
+        {
+          "check": "iso16757.1.4.2.selection",
+          "status": "unverifiedBasis",
+          "path": "selection.constraints[0].value"
+        }
+      ]
+    },
+    {
+      "id": "constraint-greater-than-0",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/operator",
+          "value": "GreaterThan"
+        },
+        {
+          "at": "/selection/constraints/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 0.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.constraintVal.constraint-dn",
+          "status": "unverifiedBasis",
+          "path": "selection.constraints[0].value"
+        },
+        {
+          "check": "iso16757.1.4.2.selection",
+          "status": "unverifiedBasis",
+          "path": "selection.constraints[0].value"
+        }
+      ]
+    },
+    {
+      "id": "selection-without-match-is-information",
+      "edits": [
+        {
+          "at": "/selection/constraints/0/id",
+          "value": ""
+        },
+        {
+          "at": "/selection/constraints/0/value",
+          "value": {
+            "kind": "decimal",
+            "value": 80.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.1.4.2.selection.empty",
+          "status": "info",
+          "path": null
+        }
+      ]
+    },
+    {
+      "id": "empty-value-constraint",
+      "edits": [
+        {
+          "at": "/dictionary/properties/0/valueConstraints/0",
+          "value": {
+            "min": null,
+            "max": null,
+            "allowedValues": []
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.5.1.constraint.prop-dn.0",
+          "status": "unverifiedBasis",
+          "path": "dictionary.properties[id=prop-dn].valueConstraints[0]"
+        }
+      ]
+    },
+    {
+      "id": "value-constraint-from-0-to-0",
+      "edits": [
+        {
+          "at": "/dictionary/properties/0/valueConstraints/0",
+          "value": {
+            "min": 0.0,
+            "max": 0.0,
+            "allowedValues": []
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.5.1.constraint.prop-dn.0",
+          "status": "unverifiedBasis",
+          "path": "dictionary.properties[id=prop-dn].valueConstraints[0].min"
+        },
+        {
+          "check": "iso16757.1.5.3.max.variant:variant-50.prop-dn",
+          "status": "fail",
+          "path": null
+        }
+      ]
+    },
+    {
+      "id": "blank-dictionary-subject",
+      "edits": [
+        {
+          "at": "/dictionary/subjects/0/id",
+          "value": ""
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.3.structure",
+          "status": "unverifiedBasis",
+          "path": "dictionary.subjects[0].id"
+        },
+        {
+          "check": "iso16757.4.5.1.mapping",
+          "status": "unverifiedBasis",
+          "path": "dictionary.subjects[0].id"
+        }
+      ]
+    },
+    {
+      "id": "largest-number-of-targets-0",
+      "edits": [
+        {
+          "at": "/dictionary/subjects",
+          "value": [
+            {
+              "id": "subject-valve",
+              "kind": "ProductClass",
+              "names": {
+                "preferred": {
+                  "locale": "en",
+                  "text": "Control valve"
+                },
+                "shortName": "Valve",
+                "alternatives": [
+                  {
+                    "locale": "de",
+                    "text": "Regelventil"
+                  }
+                ]
+              },
+              "definition": {
+                "locale": "en",
+                "text": "Flow control valve"
+              },
+              "parentId": null
+            },
+            {
+              "id": "subject-actuator",
+              "kind": "ProductClass",
+              "names": {
+                "preferred": {
+                  "locale": "en",
+                  "text": "Actuator"
+                },
+                "shortName": null,
+                "alternatives": [
+                  {
+                    "locale": "de",
+                    "text": "Stellantrieb"
+                  }
+                ]
+              },
+              "definition": {
+                "locale": "en",
+                "text": "Moves the valve"
+              },
+              "parentId": null
+            }
+          ]
+        },
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "rel-part",
+              "kind": "HasPart",
+              "sourceId": "subject-valve",
+              "targetId": "subject-actuator",
+              "cardinality": {
+                "min": 0,
+                "max": 0
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.relCard.rel-part",
+          "status": "unverifiedBasis",
+          "path": "dictionary.relationships[id=rel-part].cardinality.max"
+        }
+      ]
+    },
+    {
+      "id": "exceeded-number-of-targets-fails",
+      "edits": [
+        {
+          "at": "/dictionary/subjects",
+          "value": [
+            {
+              "id": "subject-valve",
+              "kind": "ProductClass",
+              "names": {
+                "preferred": {
+                  "locale": "en",
+                  "text": "Control valve"
+                },
+                "shortName": "Valve",
+                "alternatives": [
+                  {
+                    "locale": "de",
+                    "text": "Regelventil"
+                  }
+                ]
+              },
+              "definition": {
+                "locale": "en",
+                "text": "Flow control valve"
+              },
+              "parentId": null
+            },
+            {
+              "id": "subject-actuator",
+              "kind": "ProductClass",
+              "names": {
+                "preferred": {
+                  "locale": "en",
+                  "text": "Actuator"
+                },
+                "shortName": null,
+                "alternatives": [
+                  {
+                    "locale": "de",
+                    "text": "Stellantrieb"
+                  }
+                ]
+              },
+              "definition": {
+                "locale": "en",
+                "text": "Moves the valve"
+              },
+              "parentId": null
+            }
+          ]
+        },
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "rel-part",
+              "kind": "HasPart",
+              "sourceId": "subject-valve",
+              "targetId": "subject-actuator",
+              "cardinality": {
+                "min": 1,
+                "max": 0
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.4.4.relCard.rel-part",
+          "status": "fail",
+          "path": "dictionary.relationships[id=rel-part].cardinality.max"
+        }
+      ]
+    },
+    {
+      "id": "blank-geometry-identifier",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/id",
+          "value": ""
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.1.objectId.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.id"
+        }
+      ]
+    },
+    {
+      "id": "blank-space-and-port-identifiers",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/spaces/0/id",
+          "value": ""
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/ports/0/id",
+          "value": " "
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.1.objectId.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.spaces[0].id"
+        }
+      ]
+    },
+    {
+      "id": "other-geometry-identifier-still-fails",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/id",
+          "value": "geom-other"
+        },
+        {
+          "at": "/geometry/objects/geom-valve-50/ports/0/id",
+          "value": ""
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.1.objectId.geom-valve-50",
+          "status": "fail",
+          "path": null
+        }
+      ]
+    },
+    {
+      "id": "blank-dimension-of-a-part",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "boolean",
+            "operator": "Union",
+            "children": [
+              {
+                "node": "primitive",
+                "kind": "box",
+                "parameters": {
+                  "width": 0.15,
+                  "height": 0.2,
+                  "depth": 0.1
+                }
+              },
+              {
+                "node": "primitive",
+                "kind": "box",
+                "parameters": {
+                  "width": 0.0,
+                  "height": 0.2,
+                  "depth": 0.1
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.geom-valve-50",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.shape.children[1].parameters.width"
+        }
+      ]
+    },
+    {
+      "id": "blank-dimension-of-the-body-still-fails",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 0.0,
+              "height": 0.2,
+              "depth": 0.1
+            }
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.geom-valve-50",
+          "status": "fail",
+          "path": null
+        }
+      ]
+    },
+    {
+      "id": "surface-without-width",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/surfaces",
+          "value": [
+            {
+              "id": "face",
+              "purpose": "connection",
+              "bounds": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  0.1,
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.5.4.surface.geom-valve-50.face",
+          "status": "fail",
+          "path": "geometry.objects.geom-valve-50.surfaces[id=face].bounds"
+        }
+      ]
+    },
+    {
+      "id": "part-number-input-0",
+      "edits": [
+        {
+          "at": "/partNumberInputs/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 0.0
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "unverifiedBasis",
+          "path": "partNumberInputs.dn"
+        }
+      ]
+    },
+    {
+      "id": "part-number-input-0-of-its-domain",
+      "edits": [
+        {
+          "at": "/partNumberInputs/dn",
+          "value": {
+            "kind": "decimal",
+            "value": 0.0
+          }
+        },
+        {
+          "at": "/catalogue/products/0/parameterDomains/0/allowedValues",
+          "value": [
+            {
+              "kind": "decimal",
+              "value": 50.0
+            },
+            {
+              "kind": "decimal",
+              "value": 0.0
+            }
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "info",
+          "path": "partNumberRule"
+        }
+      ]
+    },
+    {
+      "id": "blank-part-number",
+      "edits": [
+        {
+          "at": "/partNumberRule",
+          "value": {
+            "kind": "literal",
+            "value": " "
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule"
+        }
+      ]
+    },
+    {
+      "id": "blank-script",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": " "
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.8.scriptSource",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        },
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        }
+      ]
+    },
+    {
+      "id": "empty-script",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": ""
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.8.scriptSource",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        },
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        }
+      ]
+    },
+    {
+      "id": "script-of-blanks-tabs-and-line-breaks",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": " \t\n "
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.8.scriptSource",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        },
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        }
+      ]
+    },
+    {
+      "id": "script-recursion-0",
+      "edits": [
+        {
+          "at": "/scriptLimits/maxRecursion",
+          "value": 0
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.8.scriptLimits.recursion",
+          "status": "fail",
+          "path": "scriptLimits.maxRecursion"
+        }
+      ]
+    }
+  ]
+}

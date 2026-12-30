@@ -1,0 +1,5 @@
+# Captured Node JSX owner
+
+Receipt `20261227T063335516Z-90637-jwoh4x` identified missing `📥️source/🔏️closure/🟢️node/🟨️jsx.mjs`. The old Git HEAD Node loader predates this implementation and cannot provide an exact extraction. Root recovered the original from g1-m07 with SHA-256 `c7003614b5e0bda3f4d035ecd6cd358252c627448c1886dd2c673c49299b4039`. The recovered owner imports only `node:crypto` and `../🧬️schema/🔣️.json`; that schema is present and defines `JsxCompiler`.
+
+The loader and strict parser consume the compiler policy, marker, image reader, admission and JSX transform. They serialize the relevant functions into child Node programs, so direct module import success alone does not establish runtime correctness. Existing targeted suite: `repo test-file 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🔬️strict-parse/🧪️tests/🟦️.ts`. It runs the sealed Node parser against TSX vectors and compares an independent TypeScript/JavaScriptCore oracle. Not run in this audit.

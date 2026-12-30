@@ -1,0 +1,5 @@
+# Media checkpoint forwarding
+
+AppChannelClient.submitMediaExport accepted checkpointId but omitted it when calling MediaCommands, which defaulted it to null. The facade now forwards the exact value. The real MediaCommands constructs the SubmitMediaExport command carrying checkpoint_id; Rust receive_owned_media_export accepts a selected checkpoint only for semio.snapshot.pack and captures it through NativeCheckpointExportSource, retaining source identity and snapshot read ownership. The snapshot-read actor already constructs that field directly. Ordinary callers omit the argument and still send null.
+
+A focused Vitest first failed against the old facade and then passed after the change; the expanded test verifies both the facade mock and real MediaCommands with a mocked ledger, Unicode checkpoint, u64 revision above 2^53 and null default. Run 20261228T021519227Z-70162-d1ittl passed (Vitest discovered the same test in the mirrored cache as well). No live checkpoint export or browser was run. Existing sealed Pages artifacts and their exact proof are untouched; a future rebuild from current source will include this fix and needs its own seal.

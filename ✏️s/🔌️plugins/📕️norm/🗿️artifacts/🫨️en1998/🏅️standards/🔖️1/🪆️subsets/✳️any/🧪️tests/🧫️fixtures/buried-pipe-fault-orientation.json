@@ -8,7 +8,7 @@
   {"name": "tension-bending-unknown", "scope": "crossing", "reference": "model-A", "axial": "tension", "bending": "unknown", "compression": "within", "key": "unconfirmed", "status": "UnverifiedBasis"},
   {"name": "tension-bending-invalid", "scope": "crossing", "reference": "model-A", "axial": "tension", "bending": "default", "compression": "above", "key": "unconfirmed", "status": "UnverifiedBasis"},
   {"name": "compression-within", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "unknown", "compression": "within", "key": "compression", "status": "Warning"},
-  {"name": "compression-over", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "at-most-moderate", "compression": "above", "key": "local-instability", "status": "Warning"},
+  {"name": "compression-over", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "at-most-moderate", "compression": "above", "key": "local-instability", "status": "Fail"},
   {"name": "compression-check-unknown", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "at-most-moderate", "compression": "unknown", "key": "unconfirmed", "status": "UnverifiedBasis"},
   {"name": "compression-check-invalid", "scope": "crossing", "reference": "model-B", "axial": "compression", "bending": "at-most-moderate", "compression": "default", "key": "unconfirmed", "status": "UnverifiedBasis"},
   {"name": "tension-ignores-compression-observation", "scope": "crossing", "reference": "model-C", "axial": "tension", "bending": "at-most-moderate", "compression": "above", "key": "tension", "status": "Info"},

@@ -1,0 +1,66 @@
+{
+  "title": "Staffage movement and route editing",
+  "emoji": "🚶",
+  "status": "closed",
+  "description": "Implement Staffage movement paths, walking and riding animation, and route editing.",
+  "summary": "Implemented persisted and shareable per-actor waypoint paths, timeline translation and facing in 2D and 3D, accessible waypoint editing, and movement tests. Native tests passed; repo selection and typecheck tooling issues recorded in blocker g1-m03-418.",
+  "goal": "RUNNING-FRAMEWORK",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-26 21:24:15",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Implement Staffage movement paths, walking and riding animation, and route editing."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-26 21:37:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "summary": "Implemented persisted and shareable per-actor waypoint paths, timeline translation and facing in 2D and 3D, accessible waypoint editing, and movement tests. Native tests passed; repo selection and typecheck tooling issues recorded in blocker g1-m03-418.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗺️routing/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🚶️movement/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🧩️compose/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚶️movement/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚶️movement/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-MOVEMENT-AND-ROUTE-EDITING/📋️summary.md"
+        }
+      ]
+    }
+  ]
+}

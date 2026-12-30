@@ -1,0 +1,73 @@
+[
+  {
+    "name": "success",
+    "state": "finished",
+    "exitCode": 0,
+    "valid": true
+  },
+  {
+    "name": "failed",
+    "state": "finished",
+    "exitCode": 1,
+    "valid": false
+  },
+  {
+    "name": "abandoned",
+    "state": "abandoned",
+    "valid": false
+  },
+  {
+    "name": "running",
+    "state": "running",
+    "valid": false
+  },
+  {
+    "name": "cargo failure",
+    "state": "failed",
+    "exitCode": 1,
+    "valid": false,
+    "firstFailure": {
+      "task": "semio-plugin-actor-host",
+      "line": "error[E0599]: missing method"
+    }
+  },
+  {
+    "name": "memory guard termination",
+    "state": "failed",
+    "exitCode": 137,
+    "valid": false,
+    "terminator": {
+      "by": "warden",
+      "trigger": "swap-churn",
+      "megabytes": 1289,
+      "grantMegabytes": 1280
+    },
+    "diagnostic": "canceled by the host memory guard (swap-churn, 1289 MB used on a 1280 MB grant)."
+  },
+  {
+    "name": "memory guard without a valid extent",
+    "state": "failed",
+    "exitCode": 137,
+    "valid": false,
+    "terminator": {
+      "by": "warden",
+      "trigger": "bad\nnotice",
+      "megabytes": -4
+    },
+    "diagnostic": "canceled by the host memory guard."
+  },
+  {
+    "name": "compiler failure takes priority",
+    "state": "failed",
+    "exitCode": 137,
+    "valid": false,
+    "firstFailure": {
+      "task": "semio-plugin-actor-host",
+      "line": "error[E0599]: missing method"
+    },
+    "terminator": {
+      "by": "warden",
+      "trigger": "swap-churn"
+    }
+  }
+]

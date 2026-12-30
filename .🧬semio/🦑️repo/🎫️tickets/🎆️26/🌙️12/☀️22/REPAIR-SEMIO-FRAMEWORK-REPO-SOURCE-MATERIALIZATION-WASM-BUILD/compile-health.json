@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-source-materialization",
+ "family": "wasm",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919924670,
+ "digest": "3b5af698ddbc3d17",
+ "firstError": {
+  "code": "E0317",
+  "target": "lib:semio_framework_repo_source_materialization",
+  "message": "`if` may be missing an `else` clause",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 117
+ }
+}

@@ -1,0 +1,5 @@
+# Validated assembly owner transfer
+
+PreparedRemodelingAssembly now has private assembly and content fields. Its try_new entry point validates the typed assembly against its real durable children before admitting them; a refusal returns the original assembly and store to the caller. Read-only accessors preserve the admitted invariant, and into_parts transfers the two owners together. prepare_remodeling_component_assembly and the live authored example consume this admission path. The native fixture law now checks that rejecting a dangling reference returns both original owners and leaves the content available.
+
+No separate assembly file format or partially serializable snapshot field was added. This is a consumed owned-storage step, not document persistence. The native law was authored but has not run. Save/reopen requires an atomic snapshot field and its artifact mirror, canonical JSON/DSL/Pack/native and SQLite projections, child reference lifetime accounting, sparse/retained diffs and undo/redo; rendering and export still need to consume that same field.

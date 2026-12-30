@@ -1,0 +1,93 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/🛤️lane/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/🛤️lane/🟦️.ts
+@@ -34,6 +34,25 @@
+  return tasks.some(task=>nxTaskCompilesRustV1(task.target,task.effective));
+ }
+ 
++const unread=(reason:string)=>"Could not read whether this run compiles Rust ("+reason+"); it is treated as compiling Rust. / Ob dieser Lauf Rust übersetzt, ließ sich nicht lesen ("+reason+"); er wird so behandelt, als übersetze er Rust.";
++
++/** ❔️ The answer of `read`; an unknown answer is reported and counts as compiling Rust, never as not compiling it. A cancelled run keeps its failure.
++ * @see ./🧪️tests/🧭️inherited/🔣️.json */
++export async function nxRunCompilesRustV1(read:()=>Promise<boolean>,signal:AbortSignal,notice:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):Promise<boolean>{
++ try{return await read();}catch(error){
++  if(signal.aborted)throw error;
++  notice(unread(error instanceof Error?error.message:String(error)));return true;
++ }
++}
++
++/** 📌️ Whether this run compiles Rust, read from the graph the caller pinned for it. */
++export function nxInheritedRunCompilesRustV1(workspace:string,args:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,mode:"prototype"|"release"):Promise<boolean>{
++ return nxRunCompilesRustV1(async()=>{
++  const{withRepositoryBuildGraphPublicationV1}=await import("../../../../../🏗️build/🕸️graph/📌️retained/🟦️.ts");
++  return withRepositoryBuildGraphPublicationV1(workspace,control,graph=>nxSelectionCompilesRustV1(workspace,graph,args,invocation,mode));
++ },control.signal);
++}
++
+ const uncached={en:"No build cache in this run: the Rust cache image that holds it does not exist, and no selected task compiles Rust, so it is not asked for.",de:"Kein Build-Cache in diesem Lauf: Das Rust-Cache-Abbild, das ihn hält, ist nicht vorhanden, und keine gewählte Aufgabe übersetzt Rust; es wird daher nicht angefordert."};
+ 
+ /** 🚪️ The Rust cache image a graph run works in, or undefined for the direct lane (not asked for, or the host cannot spare it, announced in one bilingual notice). Nothing is created for a run that compiles no Rust. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts
+@@ -469,7 +469,7 @@
+         hold.settleSlots=async()=>(await import("../../🏗️build/🌐️remote-cache/🧶️nx/🪢️slot-settle/🟦️.ts")).settleNxSlotsV1({root:this.root,environment:env,flight,sinceMs});
+       }
+     }
+-    if(bind){const compiles=graphConsumer&&process.env.SEMIO_BUILD_GRAPH_PATH!==undefined&&await(async()=>{const[{loadBuildGraphV1},{nxSelectionCompilesRustV1}]=await Promise.all([import("../../🏗️build/🕸️graph/🟦️.ts"),import("../💾️storage/🔒️enforcement/🔌️nx/🛤️lane/🟦️.ts")]);return nxSelectionCompilesRustV1(this.root,await loadBuildGraphV1(this.root,this.invocation,actualPhase),invocation.args,this.invocation,readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode);})().catch(()=>false);check();const namespace=await bind(toolingIdentity,env.SEMIO_BUILD_GRAPH_DIGEST??null,implementationIdentity,sourceLaunch.watchedRoot,undefined,{compiles,modules:tooling.modulePath});hold.release=namespace.release;Object.assign(env,namespace.environment);}
++    if(bind){const compiles=graphConsumer&&process.env.SEMIO_BUILD_GRAPH_PATH!==undefined&&await(await import("../💾️storage/🔒️enforcement/🔌️nx/🛤️lane/🟦️.ts")).nxInheritedRunCompilesRustV1(this.root,invocation.args,this.invocation,actualPhase,readNativeCallerAuthorityV1(this.invocation.capabilities).original.buildMode);check();const namespace=await bind(toolingIdentity,env.SEMIO_BUILD_GRAPH_DIGEST??null,implementationIdentity,sourceLaunch.watchedRoot,undefined,{compiles,modules:tooling.modulePath});hold.release=namespace.release;Object.assign(env,namespace.environment);}
+     Object.assign(env,sourceLaunch.environment);
+     if(env.NX_DAEMON===undefined&&!invocation.watch&&invocation.args[0]!=="watch"){const admission=await import("../🕸️graph/🏁️startup/🚏️admission/🟦️.ts").then(owner=>owner.nxDaemonAdmissionV1(this.root,env,actualPhase.signal)).catch(()=>({enabled:false,reason:"refused"}));env.NX_DAEMON=admission.enabled?"true":"false";if(profileBootstrap)console.log(`[nx] Daemon ${admission.enabled?"enabled":"off"} (${admission.reason})`);}
+     const{projectOwnedNxProcessEnvelopeV1}=await import("../../🏗️build/🔧️tools/🧶️nx/📨️envelope/🟦️.ts"),carried=projectOwnedNxProcessEnvelopeV1(this.root,this.invocation,invocation.args);env[SCRIPT_PROCESS_INVOCATION_ENV]=scriptProcessEnvironment(carried,env)[SCRIPT_PROCESS_INVOCATION_ENV];
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/🛤️lane/🧪️tests/🧭️inherited/🔣️.json
+@@ -0,0 +1,7 @@
++{
++ "reads": [
++  {"name": "the pinned graph selects a Rust task", "read": "rust", "compiles": true, "reported": false},
++  {"name": "the pinned graph selects no Rust task", "read": "no-rust", "compiles": false, "reported": false},
++  {"name": "the pinned graph cannot be read", "read": "fails", "compiles": true, "reported": true}
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/🛤️lane/🧪️tests/🧭️inherited/🐍️.py
+@@ -0,0 +1,7 @@
++"""🐍️ Independent oracle: an unknown answer counts as compiling and is reported: python3 -I 🐍️.py 🔣️.json"""
++import json
++import sys
++
++with open(sys.argv[1], encoding="utf-8") as source:
++    rows = json.load(source)["reads"]
++print(json.dumps([{"name": row["name"], "compiles": row["read"] != "no-rust", "reported": row["read"] == "fails"} for row in rows]))
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/🛤️lane/🧪️tests/🧭️inherited/🟦️.test.ts
+@@ -0,0 +1,31 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {readFileSync} from "node:fs";
++import {resolve} from "node:path";
++import {nxRunCompilesRustV1} from "../../🟦️.ts";
++import fixture from "./🔣️.json" with {type:"json"};
++
++const answer=async(read:string):Promise<boolean>=>{if(read==="fails")throw new TypeError("Original build graph admission required");return read==="rust";};
++
++test("an unreadable graph counts as compiling Rust and is reported in both languages",async()=>{
++ const oracle=spawnSync("python3",["-I",resolve(import.meta.dir,"./🐍️.py"),resolve(import.meta.dir,"./🔣️.json")],{encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
++ const rows=[];
++ for(const row of fixture.reads){
++  const notices:string[]=[],compiles=await nxRunCompilesRustV1(()=>answer(row.read),new AbortController().signal,line=>notices.push(line));
++  rows.push({name:row.name,compiles,reported:notices.length===1});
++  expect(rows.at(-1),row.name).toEqual({name:row.name,compiles:row.compiles,reported:row.reported});
++  if(row.reported)for(const part of ["whether this run compiles Rust","Ob dieser Lauf Rust übersetzt","Original build graph admission required"])expect(notices[0]).toContain(part);
++ }
++ expect(JSON.parse(oracle.stdout)).toEqual(rows);
++});
++
++test("a cancelled run stays cancelled instead of being answered",async()=>{
++ const stop=new AbortController();stop.abort(Error("cancelled by the test"));
++ await expect(nxRunCompilesRustV1(()=>answer("fails"),stop.signal,()=>{})).rejects.toThrow("Original build graph admission required");
++});
++
++test("the bootstrap reads the inherited graph through its pinned publication and hides nothing",()=>{
++ const bootstrap=readFileSync(resolve(import.meta.dir,"../../../../../../🚀️bootstrap/📜️script.ts"),"utf8");
++ expect(bootstrap).toContain("nxInheritedRunCompilesRustV1(this.root,invocation.args,this.invocation,actualPhase,");
++ expect(bootstrap).not.toContain("loadBuildGraphV1(this.root,this.invocation,actualPhase)");
++});

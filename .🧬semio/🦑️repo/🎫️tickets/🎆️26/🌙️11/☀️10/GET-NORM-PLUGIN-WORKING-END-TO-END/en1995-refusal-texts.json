@@ -1,0 +1,603 @@
+[
+ {
+  "old": "missing input {key}",
+  "code": "input.missing",
+  "keys": [
+   "{key}"
+  ],
+  "en": "The input “{label}” is missing",
+  "de": "Die Eingabe „{label}“ fehlt",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 44
+   },
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 65
+   }
+  ],
+  "note": "same as `Refusal::missing(key)`"
+ },
+ {
+  "old": "input {key} must be a whole number",
+  "code": "input.whole-number",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be a whole number",
+  "de": "„{label}“ muss eine ganze Zahl sein",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 45
+   }
+  ],
+  "note": "classes and counts of `WHOLE_INPUTS`"
+ },
+ {
+  "old": "missing input duration",
+  "code": "input.not-offered",
+  "keys": [
+   "duration"
+  ],
+  "en": "“{s}” is not offered for “{label}”{offers}",
+  "de": "„{s}“ wird für „{label}“ nicht angeboten{offers}",
+  "sites": [
+   {
+    "file": "⚖️kernel/🦀️.rs",
+    "line": 45
+   }
+  ],
+  "note": "today it says missing, but the class is entered and unknown"
+ },
+ {
+  "old": "missing input category",
+  "code": "input.missing-any",
+  "keys": [
+   "category",
+   "psi_2"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 147
+   }
+  ]
+ },
+ {
+  "old": "unknown ψ category {category}",
+  "code": "input.not-offered",
+  "keys": [
+   "category"
+  ],
+  "en": "“{category}” is not offered for “{label}”{offers}",
+  "de": "„{category}“ wird für „{label}“ nicht angeboten{offers}",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 149
+   }
+  ]
+ },
+ {
+  "old": "unknown catalogue entry {entry_id}",
+  "code": "catalogue.unknown-entry",
+  "keys": [],
+  "en": "There is no catalogue entry {entry_id}",
+  "de": "Den Katalogeintrag {entry_id} gibt es nicht",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 385
+   }
+  ],
+  "note": "no entry, so no input and no label"
+ },
+ {
+  "old": "k_mod not allowed for service class",
+  "code": "value.k-mod-not-given",
+  "keys": [
+   "sc"
+  ],
+  "en": "The standard gives no k_mod for this material in the entered service class",
+  "de": "Für diesen Werkstoff gibt die Norm in der angegebenen Nutzungsklasse kein k_mod an",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 449
+   }
+  ]
+ },
+ {
+  "old": "k_mod not allowed for service class",
+  "code": "value.k-mod-not-given",
+  "keys": [
+   "sc"
+  ],
+  "en": "The standard gives no k_mod for this material in the entered service class",
+  "de": "Für diesen Werkstoff gibt die Norm in der angegebenen Nutzungsklasse kein k_mod an",
+  "sites": [
+   {
+    "file": "🧱️cross-sections/🦀️.rs",
+    "line": 38
+   }
+  ]
+ },
+ {
+  "old": "k_mod not allowed for service class",
+  "code": "value.k-mod-not-given",
+  "keys": [
+   "sc",
+   "class_2"
+  ],
+  "en": "The standard gives no k_mod for the material of member 2 in the entered service class",
+  "de": "Für den Werkstoff von Bauteil 2 gibt die Norm in der angegebenen Nutzungsklasse kein k_mod an",
+  "sites": [
+   {
+    "file": "⚖️kernel/🔩️connections/🦀️.rs",
+    "line": 236
+   }
+  ]
+ },
+ {
+  "old": "k_def not allowed",
+  "code": "value.k-def-not-given",
+  "keys": [
+   "material",
+   "sc"
+  ],
+  "en": "The standard gives no k_def for this material in the entered service class",
+  "de": "Für diesen Werkstoff gibt die Norm in der angegebenen Nutzungsklasse kein k_def an",
+  "sites": [
+   {
+    "file": "🧱️cross-sections/🦀️.rs",
+    "line": 58
+   }
+  ]
+ },
+ {
+  "old": "k_def not allowed",
+  "code": "value.k-def-not-given",
+  "keys": [
+   "sc"
+  ],
+  "en": "The standard gives no k_def for this material in the entered service class",
+  "de": "Für diesen Werkstoff gibt die Norm in der angegebenen Nutzungsklasse kein k_def an",
+  "sites": [
+   {
+    "file": "🛋️serviceability/🦀️.rs",
+    "line": 109
+   }
+  ]
+ },
+ {
+  "old": "unknown γM material",
+  "code": "value.gamma-m-not-given",
+  "keys": [
+   "class"
+  ],
+  "en": "The standard gives no partial factor γ_M for the material of this strength class",
+  "de": "Für den Werkstoff dieser Festigkeitsklasse gibt die Norm keinen Teilsicherheitsbeiwert γ_M an",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 479
+   }
+  ]
+ },
+ {
+  "old": "unknown strength class {class}",
+  "code": "input.not-offered",
+  "keys": [
+   "class"
+  ],
+  "en": "“{class}” is not offered for “{label}”{offers}",
+  "de": "„{class}“ wird für „{label}“ nicht angeboten{offers}",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 467
+   }
+  ]
+ },
+ {
+  "old": "unknown strength class {class}",
+  "code": "input.not-offered",
+  "keys": [
+   "class"
+  ],
+  "en": "“{class}” is not offered for “{label}”{offers}",
+  "de": "„{class}“ wird für „{label}“ nicht angeboten{offers}",
+  "sites": [
+   {
+    "file": "🧱️cross-sections/🦀️.rs",
+    "line": 15
+   },
+   {
+    "file": "🧱️cross-sections/🦀️.rs",
+    "line": 34
+   },
+   {
+    "file": "🧱️cross-sections/🦀️.rs",
+    "line": 78
+   }
+  ]
+ },
+ {
+  "old": "unknown strength class {class}",
+  "code": "input.not-offered",
+  "keys": [
+   "class_2"
+  ],
+  "en": "“{class}” is not offered for “{label}”{offers}",
+  "de": "„{class}“ wird für „{label}“ nicht angeboten{offers}",
+  "sites": [
+   {
+    "file": "⚖️kernel/🔩️connections/🦀️.rs",
+    "line": 235
+   }
+  ]
+ },
+ {
+  "old": "unknown strength class for {class}",
+  "code": "value.class-without-density",
+  "keys": [
+   "{class}"
+  ],
+  "en": "No density is known for the entry under “{label}”{offers}",
+  "de": "Für die Angabe unter „{label}“ ist keine Rohdichte bekannt{offers}",
+  "sites": [
+   {
+    "file": "⚖️kernel/🔩️connections/🦀️.rs",
+    "line": 125
+   }
+  ],
+  "note": "`class` is the input key here (`class` or `class_2`), declared by T-70 to T-73"
+ },
+ {
+  "old": "unknown lamella class",
+  "code": "value.lamination-class",
+  "keys": [
+   "class"
+  ],
+  "en": "The strength class of the laminations does not exist{offers}",
+  "de": "Die Festigkeitsklasse der Lamellen gibt es nicht{offers}",
+  "sites": [
+   {
+    "file": "🔥️fire/🦀️.rs",
+    "line": 372
+   },
+   {
+    "file": "🧩️components/🦀️.rs",
+    "line": 356
+   }
+  ]
+ },
+ {
+  "old": "missing input b and h (or area, i_y, w_y)",
+  "code": "input.no-cross-section",
+  "keys": [
+   "b",
+   "h"
+  ],
+  "en": "The cross-section has no area; enter values greater than 0 for: {label}",
+  "de": "Der Querschnitt hat keine Fläche; Werte größer als 0 angeben für: {label}",
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 527
+   }
+  ],
+  "note": "today it says missing, but both are entered and one is 0 or negative; `area`, `i_y`, `w_y` are not declared by these entries"
+ },
+ {
+  "old": "unknown material {material}",
+  "code": "value.gamma-m-not-given",
+  "keys": [
+   "material"
+  ],
+  "en": "The standard gives no partial factor γ_M for the material {material}",
+  "de": "Für den Werkstoff {material} gibt die Norm keinen Teilsicherheitsbeiwert γ_M an",
+  "sites": [
+   {
+    "file": "🧱️cross-sections/🦀️.rs",
+    "line": 50
+   }
+  ]
+ },
+ {
+  "old": "input v_point must lie within 0 to v",
+  "code": "input.inconsistent",
+  "keys": [
+   "v_point",
+   "v"
+  ],
+  "en": "The shear force at the support must not exceed the design shear force",
+  "de": "Die Querkraft am Auflager darf die Bemessungsquerkraft nicht überschreiten",
+  "sites": [
+   {
+    "file": "🧱️cross-sections/🦀️.rs",
+    "line": 217
+   }
+  ]
+ },
+ {
+  "old": "input v must not be negative",
+  "code": "input.negative",
+  "keys": [
+   "v"
+  ],
+  "en": "“{label}” must not be negative",
+  "de": "„{label}“ darf nicht negativ sein",
+  "sites": [
+   {
+    "file": "🧱️cross-sections/🦀️.rs",
+    "line": 223
+   }
+  ]
+ },
+ {
+  "old": "missing input l",
+  "code": "input.missing-any",
+  "keys": [
+   "l",
+   "lef"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "sites": [
+   {
+    "file": "⚖️kernel/📐️stability/🦀️.rs",
+    "line": 166
+   }
+  ],
+  "note": "both the span and the effective length are missing here"
+ },
+ {
+  "old": "the moment line of the member is unknown: give the span l and the load case",
+  "code": "input.moment-line",
+  "keys": [
+   "l",
+   "load_case"
+  ],
+  "en": "The moment along the member is unknown; enter the span and a load case with a known moment line",
+  "de": "Der Momentenverlauf des Bauteils ist unbekannt; die Spannweite und einen Lastfall mit bekannter Momentenlinie angeben",
+  "sites": [
+   {
+    "file": "🪚️varying-sections/🦀️.rs",
+    "line": 159
+   }
+  ],
+  "note": "by hand: `let unknown` is used by two `ok_or`; make it a closure `let unknown = || Refusal::new(..)` and call `ok_or_else(unknown)`"
+ },
+ {
+  "old": "notch geometry requires 0 < h_ef/h ≤ 1 and x ≥ 0",
+  "code": "input.notch",
+  "keys": [
+   "h_ef",
+   "h",
+   "x"
+  ],
+  "en": "The effective depth must be greater than 0 and at most the depth, and the notch offset must not be negative",
+  "de": "Die wirksame Höhe muss größer als 0 und höchstens so groß wie die Höhe sein, und der Ausklinkungsabstand darf nicht negativ sein",
+  "sites": [
+   {
+    "file": "🪚️varying-sections/🦀️.rs",
+    "line": 334
+   }
+  ]
+ },
+ {
+  "old": "load case {case} only defines a moment line",
+  "code": "value.no-deflection",
+  "keys": [
+   "load_case"
+  ],
+  "en": "For the load case {case} there is only a moment line and no deflection; choose a single-span or cantilever load case",
+  "de": "Für den Lastfall {case} gibt es nur eine Momentenlinie und keine Durchbiegung; einen Lastfall für einen Einfeld- oder Kragträger wählen",
+  "sites": [
+   {
+    "file": "🛋️serviceability/🦀️.rs",
+    "line": 53
+   }
+  ]
+ },
+ {
+  "old": "unknown charring material",
+  "code": "value.no-charring-rate",
+  "keys": [
+   "class"
+  ],
+  "en": "No charring rate is known for the material of this strength class",
+  "de": "Für den Werkstoff dieser Festigkeitsklasse ist keine Abbrandrate bekannt",
+  "sites": [
+   {
+    "file": "🔥️fire/🦀️.rs",
+    "line": 51
+   }
+  ]
+ },
+ {
+  "old": "unknown charring material",
+  "code": "value.no-charring-rate",
+  "keys": [
+   "char_material"
+  ],
+  "en": "No charring rate is known for this material{offers}",
+  "de": "Für diesen Werkstoff ist keine Abbrandrate bekannt{offers}",
+  "sites": [
+   {
+    "file": "🔥️fire/🦀️.rs",
+    "line": 63
+   }
+  ]
+ },
+ {
+  "old": "missing input m_fi, n_c_fi or n_t_fi",
+  "code": "input.missing-any",
+  "keys": [
+   "m_fi",
+   "n_c_fi",
+   "n_t_fi"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "sites": [
+   {
+    "file": "🔥️fire/🦀️.rs",
+    "line": 109
+   },
+   {
+    "file": "🔥️fire/🦀️.rs",
+    "line": 268
+   }
+  ]
+ },
+ {
+  "old": "missing input n_layers",
+  "code": "input.out-of-range",
+  "keys": [
+   "n_layers"
+  ],
+  "en": "“{label}” must be at least 1",
+  "de": "„{label}“ muss mindestens 1 sein",
+  "sites": [
+   {
+    "file": "🔥️fire/🦀️.rs",
+    "line": 369
+   },
+   {
+    "file": "🧩️components/🦀️.rs",
+    "line": 350
+   }
+  ],
+  "note": "today it says missing, but it is entered as 0"
+ },
+ {
+  "old": "missing input a1, a2, a3t, a3c, a4t or a4c",
+  "code": "input.missing-any",
+  "keys": [
+   "a1",
+   "a2",
+   "a3t",
+   "a3c",
+   "a4t",
+   "a4c"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "sites": [
+   {
+    "file": "⚖️kernel/🔩️connections/🦀️.rs",
+    "line": 326
+   }
+  ]
+ },
+ {
+  "old": "missing input f_90_ed or a_net_t, a_net_v and f_ed",
+  "code": "input.missing-any",
+  "keys": [
+   "f_90_ed",
+   "a_net_t",
+   "a_net_v",
+   "f_ed"
+  ],
+  "en": "Enter the force perpendicular to the grain for splitting, or both net areas and the design force for block shear",
+  "de": "Für das Aufspalten die Kraft quer zur Faser angeben oder für das Blockscherversagen beide Nettoflächen und die Bemessungskraft",
+  "sites": [
+   {
+    "file": "⚖️kernel/🔩️connections/🦀️.rs",
+    "line": 445
+   }
+  ]
+ },
+ {
+  "old": "missing input rho_m1",
+  "code": "input.missing",
+  "keys": [
+   "rho_m1"
+  ],
+  "en": "The input “{label}” is missing",
+  "de": "Die Eingabe „{label}“ fehlt",
+  "sites": [
+   {
+    "file": "⚖️kernel/🔩️connections/🦀️.rs",
+    "line": 530
+   }
+  ],
+  "note": "same as `Refusal::missing(\"rho_m1\")`"
+ },
+ {
+  "old": "missing input f_f_rd, b_i, h, s or f_d, l_dia, q_v_rd",
+  "code": "input.missing-any",
+  "keys": [
+   "f_f_rd",
+   "b_i",
+   "h",
+   "s",
+   "f_d",
+   "l_dia",
+   "q_v_rd"
+  ],
+  "en": "For a wall, enter the fastener capacity, the panel width, the height and the fastener spacing; for a floor or roof, enter the diaphragm force, length and shear capacity",
+  "de": "Für eine Wand die Tragfähigkeit des Verbindungsmittels, die Tafelbreite, die Höhe und den Verbindungsmittelabstand angeben; für eine Decke oder ein Dach Scheibenkraft, Scheibenlänge und Schubtragfähigkeit",
+  "sites": [
+   {
+    "file": "🧩️components/🦀️.rs",
+    "line": 283
+   }
+  ]
+ },
+ {
+  "old": "unknown system {system}",
+  "code": "input.not-offered",
+  "keys": [
+   "system"
+  ],
+  "en": "“{system}” is not offered for “{label}”{offers}",
+  "de": "„{system}“ wird für „{label}“ nicht angeboten{offers}",
+  "sites": [
+   {
+    "file": "🧩️components/🦀️.rs",
+    "line": 397
+   }
+  ]
+ },
+ {
+  "old": "missing input ds1 and n1",
+  "code": "input.missing",
+  "keys": [
+   "ds1",
+   "n1"
+  ],
+  "en": "Enter at least one load block with its stress range and number of cycles",
+  "de": "Mindestens einen Lastblock mit Spannungsschwingbreite und Lastspielzahl angeben",
+  "sites": [
+   {
+    "file": "⚖️kernel/🌉️bridges/🦀️.rs",
+    "line": 111
+   }
+  ]
+ },
+ {
+  "old": "missing input span_m, ds1, sigma_p_0 or f_v_rk",
+  "code": "input.missing-any",
+  "keys": [
+   "span_m",
+   "ds1",
+   "sigma_p_0",
+   "f_v_rk"
+  ],
+  "en": "Enter the values of at least one bridge check; each check starts with one of these: {label}",
+  "de": "Die Werte mindestens eines Brückennachweises angeben; jeder Nachweis beginnt mit einer dieser Eingaben: {label}",
+  "sites": [
+   {
+    "file": "⚖️kernel/🌉️bridges/🦀️.rs",
+    "line": 163
+   }
+  ]
+ }
+]

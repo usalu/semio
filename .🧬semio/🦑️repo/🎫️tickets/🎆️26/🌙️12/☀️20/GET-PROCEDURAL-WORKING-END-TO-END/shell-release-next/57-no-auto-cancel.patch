@@ -1,0 +1,106 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.ts
+@@ -57,3 +57,25 @@
+   const waiting = Object.keys(statuses ?? {}).filter((id) => statuses[id]?.status === "queued" || statuses[id]?.status === "computing");
+   return waiting.length ? JSON.stringify({ ...statuses, ...Object.fromEntries(waiting.map((id) => [id, { ...statuses[id], status: "error", message }])) }) : null;
+ }
++
++/** 🔌️ The fault codes that say an extension itself is unusable: it did not load or cannot be asked, its shard is gone (a trap
++ * included) or it left a request unanswered beyond the bound. Every other code is its refusal of one request, which proves it lives
++ * and belongs to the program that asked. */
++export const UNUSABLE_EXTENSION_CODES_V1: ReadonlySet<string> = new Set(["extension.missing", "extension.invoke-unavailable", "extension.invoke-failed", "extension.worker-lost", "extension.request-unanswered"]);
++
++/** 🚦️ Records what one settled request says about its extension: unusable lists it, an answer or a refusal of that request clears it,
++ * a cancelled request says nothing. */
++export function noteExtensionOutcomeV1(id: string, code: string | null): void {
++  if (code === "extension.request-cancelled") return;
++  if (code !== null && UNUSABLE_EXTENSION_CODES_V1.has(code)) reportGraphFailure({ kind: "extension", id, code });
++  else resolveGraphFailure("extension", id);
++}
++
++/** ▶️ Whether the program just started an evaluation: what failed before it is asked again. */
++export function startsEvaluationV1(before: string | undefined, now: string | undefined): boolean {
++  return before !== undefined && before !== "running" && now === "running";
++}
++
++export function resolveExtensionFailuresV1(): void {
++  for (const failure of graphFailures().failures) if (failure.kind === "extension") resolveGraphFailure("extension", failure.id);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -61,7 +61,7 @@
+ import { WasmGraphSurface } from "./🧭️wasm-graph-surface/🟦️.tsx";
+ import { GraphAccessibleOutline, graphFocusProblem, type GraphOutlineActions, type GraphOutlineLabels } from "./♿️outline/🟦️.tsx";
+ import { graphEvaluation, GraphEvaluationBar, type GraphEvaluationLabels } from "./⏳️evaluation/🟦️.tsx";
+-import { failedStatusJson, graphFailures, retryGraphFailures, subscribeGraphFailures } from "./🧯️failure/🟦️.ts";
++import { failedStatusJson, graphFailures, resolveExtensionFailuresV1, retryGraphFailures, startsEvaluationV1, subscribeGraphFailures } from "./🧯️failure/🟦️.ts";
+ import { GraphFailureNotice, graphFailureText, type GraphFailureLabels } from "./🧯️failure/🟦️.tsx";
+ import { GraphProvisionalMarks, provisionalMarks, provisionalNodes } from "./✋️provisional/🟦️.tsx";
+ import { useFlowKeys } from "./⌨️flow-keys/🟦️.ts";
+@@ -261,15 +261,12 @@
+   const extensionFailure = shownFailures.find((failure) => failure.kind === "extension");
+   const failedStatus = extensionFailure && levels.scene ? failedStatusJson(levels.scene.statusJson, graphFailureText(extensionFailure, failureLabels)) : null;
+   const scene = useMemo(() => (levels.scene && failedStatus ? { ...levels.scene, statusJson: failedStatus } : levels.scene), [levels.scene, failedStatus]);
+-  const halted = useRef(false);
+   const running = levels.scene ? graphEvaluation(levels.scene) : null;
++  const phaseBefore = useRef(running?.phase);
+   useEffect(() => {
+-    if (!extensionFailure) halted.current = false;
+-    else if (!halted.current && running?.phase === "running") {
+-      halted.current = true;
+-      onAction({ controllerId: node.controllerId, action: running.cancel, args: { surfaceId: node.surfaceId } });
+-    }
+-  }, [extensionFailure, running?.phase, running?.cancel, onAction, node.controllerId, node.surfaceId]);
++    if (startsEvaluationV1(phaseBefore.current, running?.phase)) resolveExtensionFailuresV1();
++    phaseBefore.current = running?.phase;
++  }, [running?.phase]);
+   const inCluster = levels.crumbs.length > 0;
+   const clusterPathLabels: ClusterPathLabels = { path: useLabel("ui.nodeGraph.clusterPath"), root: useLabel("ui.nodeGraph.clusterRoot"), readOnly: useLabel("ui.nodeGraph.clusterReadOnly"), addInput: useLabel("ui.nodeGraph.clusterAddInput"), addOutput: useLabel("ui.nodeGraph.clusterAddOutput"), item: useLabel("ui.nodeGraph.clusterItem"), previousItem: useLabel("ui.nodeGraph.clusterPreviousItem"), nextItem: useLabel("ui.nodeGraph.clusterNextItem"), round: useLabel("ui.nodeGraph.clusterRound"), previousRound: useLabel("ui.nodeGraph.clusterPreviousRound"), nextRound: useLabel("ui.nodeGraph.clusterNextRound"), loading: useLabel("ui.nodeGraph.clusterValuesLoading"), cancel: useLabel("ui.nodeGraph.clusterValuesCancel"), ports: useLabel("ui.nodeGraph.clusterPorts"), inputs: useLabel("ui.nodeGraph.clusterInputs"), outputs: useLabel("ui.nodeGraph.clusterOutputs"), portName: useLabel("ui.nodeGraph.clusterPortName"), list: useLabel("ui.nodeGraph.clusterPortList"), moveUp: useLabel("ui.nodeGraph.clusterPortUp"), moveDown: useLabel("ui.nodeGraph.clusterPortDown"), remove: useLabel("ui.nodeGraph.clusterPortRemove") };
+   const editable = scene?.editable ?? true;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
+@@ -3,7 +3,7 @@
+  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHost}, which re-exports every public name below so import specifiers stay unchanged.
+  */
+ 
+-import { reportGraphFailure, resolveGraphFailure } from "../../🕸️NodeGraph/🧯️failure/🟦️.ts";
++import { noteExtensionOutcomeV1 } from "../../🕸️NodeGraph/🧯️failure/🟦️.ts";
+ import { SemioFaultError, type Effect, type Fault, type InvocationResponse } from "@semio-tech/framework";
+ import { encodeFaultPack } from "@semio-tech/framework/packs";
+ import { type SpawnedAppEntry } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+@@ -162,7 +162,7 @@
+     }
+     completion.assertActive();
+     outcome = { ok: raw };
+-    resolveGraphFailure("extension", extensionId);
++    noteExtensionOutcomeV1(extensionId, null);
+   } catch (error) {
+     completion.assertActive();
+     const fault: Fault = error instanceof SemioFaultError ? error.fault : isShardLostError(error) ? {
+@@ -172,7 +172,7 @@
+       origin: "os", code: "extension.invoke-failed", severity: "error", message: error instanceof Error ? error.message : String(error),
+       scope: { pluginId: extensionId, instanceId: String(instanceId) }, retryable: false,
+     };
+-    if (fault.code !== "extension.request-cancelled") reportGraphFailure({ kind: "extension", id: extensionId, code: fault.code });
++    noteExtensionOutcomeV1(extensionId, fault.code);
+     outcome = { fault: encodeFaultPack(fault) };
+   }
+   completion.assertActive();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
+@@ -12,7 +12,7 @@
+ import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import { dispatchInvokeExtensionEffect } from "../../🔌️extension-runtime/🟦️.ts";
+-import { beginGraphWork, reportGraphFailure } from "../../../🕸️NodeGraph/🧯️failure/🟦️.ts";
++import { beginGraphWork } from "../../../🕸️NodeGraph/🧯️failure/🟦️.ts";
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+ import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
+ import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
+@@ -133,6 +133,5 @@
+     if (isPluginInstanceRetiredV1(error)) return;
+     if (error instanceof Error && error.message === "extension.requester-retired") return;
+     console.error(`[os-shell] extension ${extensionId}.${capability} request ${req} failed after its dispatch`, error);
+-    reportGraphFailure({ kind: "extension", id: extensionId, code: "extension.invoke-failed" });
+   }).finally(releaseExtensionWork).finally(endGraphWork);
+ }

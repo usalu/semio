@@ -22,3 +22,14 @@ Feature: A verified NDP row never carries a contradicting note and never cites a
     Given the committed NDP registry
     When the source document of each row is compared with the row code and the row id prefix
     Then the id prefix equals the code and the document names the same EN number or is a product standard of that family
+
+  @id-ndp-registry-law-crates
+  @level-quick
+  @mode-conformance
+  @seed-1
+  Scenario: The table codegen keeps the registry crates
+    Given the committed NDP registry
+    When the codegen plans the tables of every row
+    Then it adds, deletes and renames no table crate
+    And every table crate is named after a norm artifact and linked by the registry manifest
+    And every table crate imports exactly the row constructors it calls

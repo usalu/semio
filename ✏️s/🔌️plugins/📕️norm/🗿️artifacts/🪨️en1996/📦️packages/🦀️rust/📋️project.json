@@ -64,20 +64,6 @@
         "command": "repo ./📜️script.ts test",
         "forwardAllArgs": true
       }
-    },
-    "regenerate-example-assets": {
-      "executor": "repo:script",
-      "cache": false,
-      "options": {
-        "cwd": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/📦️packages/🦀️rust",
-        "command": "repo ./📜️script.ts regenerate-example-assets",
-        "forwardAllArgs": true
-      },
-      "metadata": {
-        "semio": {
-          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-workspace" }
-        }
-      }
     }
   }
 }

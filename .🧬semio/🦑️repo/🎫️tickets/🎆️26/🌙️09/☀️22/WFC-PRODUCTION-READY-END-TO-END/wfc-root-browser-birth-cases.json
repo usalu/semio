@@ -1,0 +1,54 @@
+{
+  "schema": "semio.wfc.root-browser-birth/v1",
+  "cases": [
+    {
+      "name": "site-live",
+      "args": [
+        "dev",
+        "browser-site",
+        "bitmap",
+        "release"
+      ],
+      "expect": "release"
+    },
+    {
+      "name": "site-pinned",
+      "args": [
+        "dev",
+        "browser-site",
+        "bitmap",
+        "release",
+        "--component-source=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "expect": "release"
+    },
+    {
+      "name": "describe",
+      "args": [
+        "dev",
+        "browser-describe",
+        "wfc"
+      ],
+      "expect": "release"
+    },
+    {
+      "name": "assets-prototype",
+      "args": [
+        "dev",
+        "browser-assets",
+        "prototype"
+      ],
+      "expect": "prototype"
+    },
+    {
+      "name": "bad-site-profile",
+      "args": [
+        "dev",
+        "browser-site",
+        "bitmap",
+        "prototype"
+      ],
+      "expect": "refused"
+    }
+  ]
+}

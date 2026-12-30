@@ -1,0 +1,22 @@
+{
+  "commandBytes": 524288,
+  "mediaPrefix": "data:application/pdf;base64,",
+  "cases": [
+    {
+      "name": "small",
+      "attachmentBytes": 32768,
+      "payloadFitsBeforeEnvelope": true
+    },
+    {
+      "name": "large",
+      "attachmentBytes": 655360,
+      "payloadFitsBeforeEnvelope": false
+    }
+  ],
+  "title": "PICKED",
+  "pages": [
+    "PICKED ONE",
+    "PICKED TWO"
+  ],
+  "attachment": "pick-proof.bin"
+}

@@ -1,0 +1,5 @@
+# Typed sheet empty-text metadata signature
+
+Frozen 4d57 compile run 20261228T202059130Z-29219-g02tqc reported three E0308 mismatches. The live import_sheets_with_empty_text owner still accepted a bare set while its plain-sheet caller supplied None, the XLSX caller supplied Some(&set), and typed_sheet required Option<&set>. Its parameter now matches those existing call sites and preserves the distinction between absent metadata and a present set, including an empty set. A scan of Architect Rust sources found no other callers of this function or typed_sheet.
+
+A neutral four-case fixture and Rust owner regression cover existing null/empty values with absent metadata, explicit empty text and an explicitly blank cell. The native regression was authored but not compiled or run here. The source contract test was red before the signature change (20261228T212732156Z-49569-8kz712); its green run and independent SQLite model passed two tests and ten assertions (20261228T212854699Z-53174-ftnb62). These checks do not replace the coordinated native compile or actual XLSX integration test.

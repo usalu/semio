@@ -1,0 +1,88 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
+@@ -351,9 +351,9 @@
+ export const sealedDriftSessionV1=():SealedDriftSessionV1=>({stats:new Map(),hashes:new Map(),listings:new Map()});
+ /** 🔏️ Reuses a witnessed exact capture whose tree still matches the live source in content, whatever its capture time: an earlier capture of unchanged source is as exact as one taken by the running command, and any drift still refuses.
+  * @see ./🧪️tests/exact-source.json */
+-export function sealedExactSourceV1(workspace:string,receipt:SealedReceiptV1|undefined,policy:SealedPolicyV1,environment:Readonly<Record<string,string|undefined>>,session?:SealedDriftSessionV1):boolean{
++export function sealedExactSourceV1(workspace:string,receipt:SealedReceiptV1|undefined,policy:SealedPolicyV1,environment:Readonly<Record<string,string|undefined>>,session?:SealedDriftSessionV1,sinceMs?:number):boolean{
+  return receipt?.exactSource===true&&receipt.tree!==null&&receipt.capturedAtMs!==undefined
+-  &&sealedTreeDriftV1(workspace,receipt.tree,policy,environment,session).fresh;
++  &&(sinceMs!==undefined&&receipt.capturedAtMs>=sinceMs||sealedTreeDriftV1(workspace,receipt.tree,policy,environment,session).fresh);
+ }
+ /** 📸️ What a capture remembers beyond the bytes of its files: the directories it passed, the listings it read, the absences it found and the packages it found unresolved. */
+ export interface SealedStructureV1{readonly directories:readonly Readonly<{path:string;dev:string;ino:string}>[];readonly observations:readonly(Readonly<{kind:"absent";path:string}>|Readonly<{kind:"directory";path:string;entries:readonly(readonly[string,"d"|"f"])[]}>|Readonly<{kind:"package";specifier?:string;from?:string;candidate?:string|null}>)[]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+@@ -550,7 +550,7 @@
+  if(known&&holds(known))return refusedOrBehind(known.rows,0,"blocked",current);
+  let captures=0;
+  const commandStartedMs=dependencies.commandStartedMs??now(),demanding=dependencies.current===true||dependencies.stage===true,bound=demanding?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds;
+- const adopts=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>dependencies.current===true?sealedExactSourceV1(workspace,value?.receipt,policy,environment):promotionAdoptsV1({fresh:fresh(value)?.fresh===true,capturedAtMs:dependencies.stage===true?undefined:value?.receipt?.capturedAtMs,startedAtMs:commandStartedMs});
++ const adopts=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>dependencies.current===true?sealedExactSourceV1(workspace,value?.receipt,policy,environment,undefined,commandStartedMs):promotionAdoptsV1({fresh:fresh(value)?.fresh===true,capturedAtMs:dependencies.stage===true?undefined:value?.receipt?.capturedAtMs,startedAtMs:commandStartedMs});
+  const served=()=>{const value=usable();return value!==undefined&&adopts(value);};
+  const outcome=await withPromotionLockV1<SealedResolutionV1>(entry,{policy,signal,sleep,now,step,served,demanding,since:commandStartedMs,waiting:(pid,seconds)=>{if(seconds===0||seconds%10===0)say("waiting",{pid:pid??0,seconds,limit:Math.round(bound/1000)});}},async()=>{for(let round=1;;round++){const done=await(async():Promise<SealedResolutionV1|typeof promotionRetryV1>=>{
+   await step("reread");
+@@ -582,7 +582,7 @@
+    if(dependencies.generation===true&&dependencies.generationStartedMs!==undefined){const stale=new Set(stillMoved(workspace,tree,candidate.snapshot,dependencies.generationStartedMs));if(stale.size>0)tree=Object.freeze({...tree,files:tree.files.map(row=>stale.has(row[0])?[row[0],row[1],sealedStaleStampV1] as const:row)});}
+    const changed=dependencies.generation===true?[]:stillMoved(workspace,tree,candidate.snapshot,begun);moving=[...changed,...sealedTreeDriftV1(workspace,tree,policy,environment).changed.filter(path=>tree!.absent.includes(path)),...emptyJsonPathsV1(candidate.snapshot.files)];
+    if(moving.length===0){stable=true;break;}
+-   if(changed.length===0&&attempt===policy.captureRounds){stable=true;break;}
++   if(changed.length===0&&attempt===policy.captureRounds&&(dependencies.current!==true||moving.length===emptyJsonPathsV1(candidate.snapshot.files).length)){stable=true;break;}
+    if(moving.length<best){best=moving.length;stalls=0;}else if(++stalls>=policy.captureAttempts)break;
+    say("recapturing",{files:moving.slice(0,policy.shownBlockedRows).join(", "),round:attempt,rounds:policy.captureRounds});
+    await sleep(Math.max(1,policy.settleMilliseconds),signal);
+@@ -627,7 +627,7 @@
+    }
+    if(!same&&!stored&&(dependencies.loader!==undefined||dependencies.load!==undefined)){await step("load");signal.throwIfAborted();const verdictKey=loadVerdictKeyV1(digest,dependencies.loader??"",policy),known=readLoadVerdictV1(entry,verdictKey),placed=dependencies.load===undefined&&!known&&(!snapshotIntactV1(entry,digest)||!contentsPresentV1(contents,text)),candidateFile=dependencies.load===undefined&&!known?entry.snapshot(digest):undefined;const leased=candidateFile!==undefined&&!dependencies.stage&&!known;if(candidateFile!==undefined){leaseStagedSealedV1(entry,digest,dependencies.loader??"",current?.pointer.digest??null,now());stagedLease=dependencies.stage===true;}if(placed){publishContentsV1();writeSealedFileV1(entry.snapshot(digest),text,0o444);trustWrittenSealedSnapshotV1(entry,digest,policy);}const loaded=known?{ok:true as const,milliseconds:0}:await Promise.resolve(dependencies.load?.(text,digest,signal)??loadCheckOfSnapshotV1(workspace,text,digest,dependencies.loader!,environment,policy,signal,current?.receipt?.validation.loadMilliseconds??null,candidateFile,entry.store)).finally(()=>{if(candidateFile!==undefined&&(leased||signal.aborted)){releaseStagedSealedV1(entry,digest);stagedLease=false;}});if(!loaded.ok&&placed&&!stored)try{rmSync(entry.snapshot(digest),{force:true});}catch{}if(!loaded.ok){if(loaded.loadTimeout!==undefined&&current){say("loadTimeout",{milliseconds:loaded.loadTimeout.milliseconds,attempts:loaded.loadTimeout.attempts,digest:shortDigest(current.pointer.digest)});return result("load-timeout",current,[],captures);}if(round<policy.captureRounds&&tree!==null&&!sealedTreeDriftV1(workspace,tree).fresh)return promotionRetryV1;return block(loaded.rows,tree,loaded.transient===true);}if(!known&&loaded.loader===undefined)writeLoadVerdictV1(entry,verdictKey,loaded.milliseconds,policy);loadMilliseconds=loaded.milliseconds;loaderText=loaded.loader??loaderText;}
+   }
+-  if(dependencies.current===true&&(!tree||!sealedTreeDriftV1(workspace,tree,policy,environment).fresh)){if(stagedLease)releaseStagedSealedV1(entry,digest);return block([{path:"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],tree,true);}
++  if(dependencies.current===true&&!tree){if(stagedLease)releaseStagedSealedV1(entry,digest);return block([{path:"(capture)",line:0,column:0,message:sealedTextV1(languages,"currentExactSource",{},policy)}],tree,true);}
+   try{await step("publish-snapshot");signal.throwIfAborted();}catch(error){if(stagedLease)releaseStagedSealedV1(entry,digest);throw error;}
+   const loaderDigest=stored&&receiptOfDigest?receiptOfDigest.loader:sealedHashV1(loaderText);
+   if(dependencies.stage&&!same){leaseStagedSealedV1(entry,digest,loaderDigest,current?.pointer.digest??null,now());stagedLease=true;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -281,7 +281,7 @@
+  if(stop.signal.aborted){process.exitCode=130;return;}
+  if(currentCommand&&!inheritedGroup&&promotionAccepted){
+   const session=sealedDriftSessionV1();
+-  const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,session));
++  const bad=pointer&&[pointer,...selectedPointers].find(held=>!sealedExactSourceV1(root,readSealedReceiptV1(sealedEntryOfV1(root,held.entry,policy),held.digest),policy,environment,session,startedAtMs));
+   if(!pointer||selectedPointers.length!==allKernels.length||bad||(allKernels.length>0&&!partitionUsableV1(root,partitionGroupV1(pointer,selectedPointers),policy))){
+    promotionAccepted=false;failedEntry??=bad?.entry??entry;failedStatus="unstable";failedReason??=sealedTextV1(languages,"currentExactSource",{},policy);
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/✅️verified-capture/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/✅️verified-capture/🟦️.ts
+@@ -93,7 +93,7 @@
+   expect(reused.status,String(offset)).toBe("fresh");expect(captures).toBe(0);expect(readSealedPointerV1(w.entry)).toEqual(pointer);
+  }
+  setFixtureTreeV1(w.root,"C");
+- const drifted=await resolveSealedImplementationV1(w.root,w.entry,{capture:counting,policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate,current:true,now:()=>Date.now()+10_000});
++ const drifted=await resolveSealedImplementationV1(w.root,w.entry,{capture:counting,policy:testPolicyV1,loader:fixtureLoaderV1,sleep:immediate,current:true,now:()=>Date.now()+100_000});
+  expect(drifted.status).toBe("promoted");expect(captures).toBe(1);expect(labelOfTextV1(readSealedSnapshotV1(w.entry,readSealedPointerV1(w.entry)!)!)).toBe("C");
+ },60_000);
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/run-seal.test.ts
+@@ -0,0 +1,11 @@
++import {expect,test} from "bun:test";
++import {sealedExactSourceV1,sealedPolicyV1,type SealedReceiptV1} from "../🟦️.ts";
++import cases from "./run-seal.json" with {type:"json"};
++
++test("a seal captured for the running command stays exact however the tree moves; an older one does not",()=>{
++ const policy={...sealedPolicyV1,stampedFiles:[]};
++ for(const row of cases){
++  const receipt={exactSource:true,capturedAtMs:row.captured,tree:{files:[["gone/never-there.ts","0".repeat(64),"0:0"]],directories:[],listings:[],absent:[]}} as unknown as SealedReceiptV1;
++  expect(sealedExactSourceV1(process.cwd(),receipt,policy,{},undefined,row.since??undefined),row.name).toBe(row.exact);
++ }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/run-seal.json
+@@ -0,0 +1,6 @@
++[
++  {"name": "captured after the command began", "captured": 12, "since": 10, "exact": true},
++  {"name": "captured at its start", "captured": 10, "since": 10, "exact": true},
++  {"name": "captured before the command", "captured": 9, "since": 10, "exact": false},
++  {"name": "no command bound", "captured": 12, "since": null, "exact": false}
++]

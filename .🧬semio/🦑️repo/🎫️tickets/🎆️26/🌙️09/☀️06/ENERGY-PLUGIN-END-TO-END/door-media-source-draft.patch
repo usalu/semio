@@ -1,0 +1,146 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/👁️source/🦀️.rs
+@@ -0,0 +1,126 @@
++//! 👁️ Paid source custody for the original media snapshot.
++use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++fn demand(copy_bytes: usize) -> RetirementDemand { RetirementDemand { copy_bytes, depth: 1, ..Default::default() } }
++use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, retained_clone::{RetainedCloneRef, RetainedCloneSource}, retirement::controlled::ControlledRetirement};
++use semio_framework_value_snapshot_read::{SnapshotRead, SnapshotReadSourceStaging};
++use std::mem::size_of;
++
++type Read = SnapshotRead<EnergyModelSnapshot>;
++type Source = RetainedCloneSource<EnergyModelSnapshot, Read>;
++
++#[derive(semio_framework_value::RetireOwned)]
++#[value(send_only)]
++struct Owners {
++    read: Option<Read>,
++    staging: SnapshotReadSourceStaging<EnergyModelSnapshot>,
++    source: Option<Source>,
++}
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Phase { Starting, Admitting, Admitted, Retiring }
++
++/// 🧳️ Holds one duplicate of the request read until its paid retirement.
++pub struct MediaSource {
++    owners: ControlledRetirement<Owners>,
++    binding: OriginalSourceBinding,
++    identity: (usize, u16, u64),
++    phase: Phase,
++}
++
++impl MediaSource {
++    /// 🌱️ Creates vacant custody; the caller must fund the full owner birth.
++    pub fn new(read: &Read, cx: &StepContext<'_>) -> Result<Self, ValueError> {
++        let identity = read.lease_identity().ok_or_else(|| ValueError::invariant("media request read has no lease"))?;
++        Ok(Self { owners: ControlledRetirement::retain(Owners { read: None, staging: Default::default(), source: None }), binding: OriginalSourceBinding::borrow(cx), identity, phase: Phase::Starting })
++    }
++
++    fn checked(&self, read: &Read, root: &EnergyModelSnapshot, cx: &StepContext<'_>) -> Result<(), ValueError> {
++        if !self.binding.matches(cx) || read.lease_identity() != Some(self.identity) || !std::ptr::eq(read.get(), root) {
++            return Err(ValueError::invariant("media source identity changed"));
++        }
++        Ok(())
++    }
++
++    /// 🪜️ Advances a single funded duplication or source-admission turn.
++    pub fn advance(&mut self, read: &Read, root: &EnergyModelSnapshot, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.checked(read, root, cx)?;
++        if cx.is_cancelled() || self.phase == Phase::Retiring { return Ok(false); }
++        if cx.should_yield() { return Ok(false); }
++        if self.phase == Phase::Admitted { return Ok(true); }
++        let owners = self.owners.original_mut().ok_or_else(|| ValueError::invariant("media source is closing"))?;
++        if self.phase == Phase::Starting {
++            let mut quote = Read::duplicate_original_demands();
++            quote.copy_bytes = quote.copy_bytes.checked_add(size_of::<Phase>()).ok_or_else(|| ValueError::invariant("media source copy quote overflow"))?;
++            if !cx.retained_work_can_enter(quote) { return Ok(false); }
++            let turn = read.duplicate_original(&mut owners.read, cx.retained_grant());
++            cx.consume_work(turn.work);
++            let mut progress = turn.result.map_err(|error| OriginalTurnFailure::debit_original(error, cx))?;
++            if owners.read.is_some() { self.phase = Phase::Admitting; progress.copied_bytes += size_of::<Phase>(); }
++            cx.consume_retained(progress)?;
++            return Ok(false);
++        }
++        if owners.read.is_some() {
++            let quote = demand(2 * size_of::<Option<Read>>() + size_of::<SnapshotReadSourceStaging<EnergyModelSnapshot>>());
++            if !cx.retained_work_can_enter(quote) { return Ok(false); }
++            let read = owners.read.take().expect("funded media read");
++            if let Err((error, read)) = owners.staging.begin(read) { owners.read = Some(read); return Err(error.into()); }
++            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?;
++            cx.consume_fuel(1);
++        } else if owners.source.as_ref().is_some_and(|source| !source.publication_pending()) && owners.staging.terminal_is_empty() {
++            let quote = demand(size_of::<Phase>());
++            if cx.retained_work_can_enter(quote) { self.phase = Phase::Admitted; cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?; cx.consume_fuel(1); }
++        } else {
++            let quote = owners.staging.next_demand()?;
++            if cx.retained_work_can_enter(quote) {
++                let grant = cx.retained_grant();
++                if let Some((turn, work)) = cx.with_original_source_effect(grant, |_, effect| owners.staging.step(&mut owners.source, effect))? {
++                    cx.consume_work(work);
++                    cx.consume_retained(turn.result.map_err(|error| OriginalTurnFailure::debit_original(error, cx))?.progress())?;
++                }
++            }
++        }
++        Ok(false)
++    }
++
++    /// 🔐️ Borrows only the admitted source from the same immutable request root.
++    pub fn borrow<'a>(&'a self, read: &Read, root: &EnergyModelSnapshot, cx: &StepContext<'_>) -> Result<RetainedCloneRef<'a, EnergyModelSnapshot>, ValueError> {
++        self.checked(read, root, cx)?;
++        if self.phase != Phase::Admitted { return Err(ValueError::invariant("media source is not admitted")); }
++        let owners = self.owners.original().ok_or_else(|| ValueError::invariant("media source is closing"))?;
++        let source = owners.source.as_ref().ok_or_else(|| ValueError::invariant("media source is absent"))?;
++        let read = source.original_authority().ok_or_else(|| ValueError::invariant("media source authority is absent"))?;
++        if !std::ptr::eq(read.get(), root) { return Err(ValueError::invariant("media source root changed")); }
++        source.try_borrow()
++    }
++
++    /// ♻️ Returns duplicate custody on success, refusal, and cancellation.
++    pub fn close(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        self.phase = Phase::Retiring;
++        if self.owners.terminal_is_empty() { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
++        let grant = cx.retained_grant();
++        let body = grant.maximum_copy_bytes;
++        let quote = self.owners.next_demand(body)?;
++        let birth = self.owners.requires_original_birth();
++        if birth || self.owners.requires_original_control() {
++            if cx.retirement_should_yield() || !cx.retained_work_can_enter(quote) { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); }
++            let Some((poll, performed)) = cx.with_original_source_effect(grant, |cx, effect| {
++                cx.with_native_retirement(|native| native.with_original_close(|loan| {
++                    Ok(if birth { self.owners.close_original_birth_step(loan, grant) } else { self.owners.close_original_step(loan, body, effect) })
++                }))
++            })? else { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); };
++            let turn = match poll {
++                Ok(RetainedWorkPoll::Complete(turn)) => turn,
++                Ok(RetainedWorkPoll::Pending { work }) => RetainedWorkOutcome { result: Ok(RetainedCloneStep::Progress(Default::default())), work },
++                Err(error) => { cx.consume_work(performed); return Err(error.into()); }
++            };
++            let progress = semio_framework_job::receive_original_retained_work(cx, turn)?.progress();
++            return Ok(if self.owners.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress } } else { InteractiveJobCloseStep::Pending { progress } });
++        }
++        let step = semio_framework_job::close_original_effect_step(cx, quote, |effect| self.owners.step(body, effect))?;
++        Ok(if self.owners.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { InteractiveJobCloseStep::Pending { progress: step.progress() } })
++    }
++
++    /// 🧹️ Checks that the duplicate and all staged custody have been returned.
++    pub fn terminal_is_empty(&self) -> bool { self.phase == Phase::Retiring && self.owners.terminal_is_empty() }
++}
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🦀️.rs
+@@ -1,2 +1,5 @@
+ //! 🖼️ Bounded retained Energy model elevation preview.
++#[path = "👁️source/🦀️.rs"]
++pub mod source;
++
+ use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/📦️packages/🦀️rust/Cargo.toml
+@@ -18,4 +18,6 @@
+ [dependencies]
+ semio-framework-value = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
+ semio-plugin = { workspace = true }
+ semio-s-artifact-energy-model-snapshot = { workspace = true }

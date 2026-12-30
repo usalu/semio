@@ -1,0 +1,5 @@
+# Typed worker optional session wait
+
+The held WASI run `20261227T080446745Z-42394-jtekfe` reported E0277 and E0308 at the same `session_admission_wait` match. The owner returns `Option<(RetirementDemand, (&'static str, &'static str))>`; applying `?` in the Result-returning driver incorrectly unwrapped that Option and made its match arms incompatible. The live source removes only `?`, retaining the optional demand for the subsequent existing stall and admission diagnostics. The held cut was not edited.
+
+A neutral four-case fixture covers absent operation, funded turn, no pending admission, and an unfunded pending admission. Under a 192 MiB repo reservation, `wait-oracle.py` compiled the exact live match line in a minimal Rust Result/Option context and checked those cases; an independent SQLite truth-table oracle also passed, run `20261227T084504072Z-47609-tcst7r`. This is focused expression verification, not a package or WASI build. The in-flight keep-going model remains responsible for finding independent errors.

@@ -2,8 +2,8 @@
 
 use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, close_original_effect_step};
 use semio_framework_value::{ArtifactOwnedValueRetirementFactory, ErasedSnapshotRetirement, FactoryAuthority, OwnedValueRetirementFactory, retained_clone::RetainedCloneGrant};
-use semio_os_kernel::os_store::snapshot_read::{self, SnapshotRead, SnapshotReadRegistryAliasRetirement, SnapshotReadRegistryHandle};
-use semio_s_artifact_norm_iso16757_editor::ifc_admission;
+use semio_os_kernel::os_store::{SnapshotReadRegistryHandle, snapshot_read::{self, SnapshotRead, SnapshotReadRegistryAliasRetirement}};
+use semio_s_artifact_norm_iso16757_editor::ifc_admission::{self, IfcCataloguePreflight, IfcPreflightStep};
 use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 use std::sync::Arc;
 
@@ -33,9 +33,22 @@ fn issued_snapshot_is_duplicated_captured_and_returned() {
     assert!(caller.turn(stock(), |cx| ifc_admission::capture_source(&mut source, authority.as_ref().unwrap(), &mut captured, &issuer, 7, revision, cx)).unwrap());
     assert!(source.is_none());
     let (mut prepared, mut job, mut authority_owner) = (None, None, None);
-    assert!(!caller.turn(denied, |cx| ifc_admission::prepare_job(&mut captured, authority.as_ref().unwrap(), &mut prepared, 1024, 7, revision, cx)).unwrap());
+    let mut preflight = IfcCataloguePreflight::default();
+    assert!(caller.turn(stock(), |cx| ifc_admission::prepare_job(&mut captured, authority.as_ref().unwrap(), &preflight, &mut prepared, 1024, 7, revision, cx)).is_err());
+    assert_eq!(caller.turn(denied, |cx| preflight.step(authority.as_ref().unwrap(), 65536, 7, revision, cx)).unwrap(), IfcPreflightStep::Pending);
+    assert_eq!(preflight.progress(), (0, 0));
+    assert_eq!(caller.turn(stock(), |cx| preflight.step(authority.as_ref().unwrap(), 65536, 7, revision, cx)).unwrap(), IfcPreflightStep::Progress);
+    assert!(caller.turn(stock(), |cx| ifc_admission::prepare_job(&mut captured, authority.as_ref().unwrap(), &preflight, &mut prepared, 1024, 7, revision, cx)).is_err());
     assert!(captured.is_some() && prepared.is_none());
-    assert!(caller.turn(stock(), |cx| ifc_admission::prepare_job(&mut captured, authority.as_ref().unwrap(), &mut prepared, 1024, 7, revision, cx)).unwrap());
+    assert!(caller.turn(stock(), |cx| preflight.step(authority.as_ref().unwrap(), 65535, 7, revision, cx)).is_err());
+    let ready = (0..65536).any(|_| caller.turn(stock(), |cx| preflight.step(authority.as_ref().unwrap(), 65536, 7, revision, cx)).unwrap() == IfcPreflightStep::Ready);
+    assert!(ready);
+    let counted = preflight.progress();
+    assert_eq!(caller.turn(stock(), |cx| preflight.step(authority.as_ref().unwrap(), 65536, 7, revision, cx)).unwrap(), IfcPreflightStep::Ready);
+    assert_eq!(preflight.progress(), counted);
+    assert!(!caller.turn(denied, |cx| ifc_admission::prepare_job(&mut captured, authority.as_ref().unwrap(), &preflight, &mut prepared, 1024, 7, revision, cx)).unwrap());
+    assert!(captured.is_some() && prepared.is_none());
+    assert!(caller.turn(stock(), |cx| ifc_admission::prepare_job(&mut captured, authority.as_ref().unwrap(), &preflight, &mut prepared, 1024, 7, revision, cx)).unwrap());
     assert!(prepared.as_ref().unwrap().source().unwrap().authority_matches(authority.as_ref().unwrap(), 7, revision));
     assert!(caller.turn(stock(), |cx| ifc_admission::own_job(&mut prepared, &mut job, cx)).unwrap());
     assert!(caller.turn(stock(), |cx| ifc_admission::own_authority(&mut authority, &mut authority_owner, cx)).unwrap());

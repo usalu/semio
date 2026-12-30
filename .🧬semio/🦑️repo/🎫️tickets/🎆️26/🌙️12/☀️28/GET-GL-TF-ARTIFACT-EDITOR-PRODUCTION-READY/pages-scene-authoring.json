@@ -1,0 +1,22 @@
+{
+  "baseNode": "root",
+  "baseTranslation": [1, 2, 3],
+  "camera": {
+    "action": "Add orthographic camera",
+    "node": "camera",
+    "projection": "orthographic",
+    "xmag": 2,
+    "ymag": 2,
+    "znear": 0.01,
+    "zfar": 1000
+  },
+  "light": {
+    "action": "Add spot light",
+    "node": "spot",
+    "kind": "spot",
+    "intensity": 100,
+    "color": [1, 1, 1],
+    "innerConeAngle": 0,
+    "outerConeAngle": 0.7853981633974483
+  }
+}

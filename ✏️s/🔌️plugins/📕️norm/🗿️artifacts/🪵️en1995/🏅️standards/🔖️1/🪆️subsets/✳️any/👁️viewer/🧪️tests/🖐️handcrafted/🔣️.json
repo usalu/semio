@@ -77,11 +77,11 @@
       "role": "fasteners",
       "vocabulary": {
         "en": [
-          "Dowel and nail connection layout — EN 1995-1-1, Section 8",
+          "Fastener layout — EN 1995-1-1, Section 8",
           "Fasteners and distances (8.1, 8.3)"
         ],
         "de": [
-          "Anordnung der Stabdübel und Nägel — EN 1995-1-1, Abschnitt 8",
+          "Anordnung der Verbindungsmittel — EN 1995-1-1, Abschnitt 8",
           "Verbindungsmittel und Abstände (8.1, 8.3)"
         ]
       }

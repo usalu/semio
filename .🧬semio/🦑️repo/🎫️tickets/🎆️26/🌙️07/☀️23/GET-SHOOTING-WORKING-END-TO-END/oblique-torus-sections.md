@@ -1,0 +1,12 @@
+# Oblique torus sections in Shooting
+
+Oblique planes now use the verified analytic torus when the expected and observed section topology agree. Expressing the plane in the torus frame gives two sinusoidal factors whose product determines the squared transverse coordinate. The real angular roots delimit the branches. A full valid turn gives two separate branches. A bounded interval joins its positive and negative branches at the corresponding angular roots. The closed contours can produce two separate caps, one connected cap or a nested hole.
+
+For finite intervals, the sampler removes the square-root endpoint terms analytically with a sine reparameterization. Bounds on the remaining factors and their derivatives determine adaptive sampling at the existing projected screen tolerance. The cap uses the renderer’s even-odd slab triangulation, preserving holes in the projected fill and occlusion. Ambiguous critical intersections and mismatch with the observed mesh topology retain the tessellated path. The earlier transverse and axis-parallel routes are retained.
+
+## Verification
+
+- Combined geometry, projection and Chromium run `20261230T072106424Z-63830-aokgp1` passed **227 tests and 18,891 assertions**. The tilted section vectors cover separate, connected and nested topology plus an affine-placed perspective case. Independent strip integration checks projected area, and a section from the faceted torus alone differs from the verified analytic section beyond the fixture threshold.
+- Chromium and Sharp verified the extra oblique analytic silhouette in preview and PNG and confirmed that the same sample stays transparent with only the faceted mesh. The interval oracle passed 3,000 deterministic cases and independent mathjs expression checks.
+- The release preflight resolved runtime imports from 123 pinned sources, and both release orchestration laws passed. The managed fresh-core and renderer stage remain live and waiting on host capacity. The installed Pages checkout still has previous verified receipt `a463829170d3f5abfbf79b988a19f95ba59782db5b606796949e0a9d6114a673`. No new candidate receipt exists.
+- In parallel, the native sphere/cone/torus representation decoder and private native v2 surface prefix passed syntax and independent fixture checks. The native decoder run `20261230T071414875Z-32755-igv380` was verified live and queued. General B-rep Booleans, native verification and the complete v2 exporter remain open.

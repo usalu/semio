@@ -1,0 +1,621 @@
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json
+new file mode 100644
+index 0000000..954f8b1
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🔣️.json
+@@ -0,0 +1,250 @@
++{
++ "scopes": [
++  "🧰️framework/🛍️products/🦑️repo",
++  "🧰️framework/🔨️modules/🏃️process"
++ ],
++ "bound": [
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🏃️runner/🦀️.rs",
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🟦️.ts",
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧲️adopt/🟦️.ts",
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🟦️.ts",
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧺️packs/🟦️.ts"
++ ],
++ "cases": [
++  {
++   "name": "a bare spawn",
++   "source": "Bun.spawnSync([\"git\",\"commit\"],{cwd});",
++   "unnamed": 1
++  },
++  {
++   "name": "a named git directory",
++   "source": "spawn(\"git\",[\"--git-dir=.git\",\"status\"]);",
++   "unnamed": 0
++  },
++  {
++   "name": "the environment on a later line",
++   "source": "spawn(\"git\",args,\n {env:{GIT_DIR:dir}});",
++   "unnamed": 0
++  },
++  {
++   "name": "a Rust command",
++   "source": "let out = Command::new(\"git\").args(args).current_dir(root).output();",
++   "unnamed": 1
++  },
++  {
++   "name": "a Python list",
++   "source": "subprocess.run([\"git\",\"add\",\"-A\"],cwd=tree)",
++   "unnamed": 1
++  },
++  {
++   "name": "a named Python list",
++   "source": "subprocess.run([\"git\",\"--git-dir=.git\",\"add\"],cwd=tree)",
++   "unnamed": 0
++  },
++  {
++   "name": "a resolved executable",
++   "source": "const file=await resolveGitV1();\nspawn(file,[\"-C\",tree,\"show\"]);",
++   "unnamed": 1
++  },
++  {
++   "name": "the guarded helper",
++   "source": "Bun.spawnSync([\"git\",...call.args],{env:call.env});",
++   "unnamed": 0
++  },
++  {
++   "name": "an indexed field",
++   "source": "const git = left[\"git\"];",
++   "unnamed": 0
++  },
++  {
++   "name": "a list of file names",
++   "source": "let names = &[\"git\", \"git.exe\"];",
++   "unnamed": 0
++  }
++ ],
++ "open": {
++  "🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔑️private-key/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🛡️law/🟦️.ts": 2,
++  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/📐️budget/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🧪️tests/🧭️callers/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🔒️law/🟦️.ts": 3,
++  "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/⚖️law/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧯️ceiling/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🧹️scratch/🧪️tests/🟦️.test.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🧭️routing/🎛️command/🧪️tests/🏠️runtime-store/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🟦️.ts": 2,
++  "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧪️tests/🔭️raw-senders/🟦️.ts": 3,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🚪️public-process/micro-commit-pty.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🚧️quarantine/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/🔍️verify/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔍️replica-verify-verbs/🔍️verify/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🎮️registry/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🔓️lifecycle/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧪️tests/🧹️purge-generated/🐍️.py": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎫️tickets/🧪️tests/🧹️purge-generated/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔢️numstat-parsing/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/🧪️tests/🔬️unit/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🚷️raw-process-spawn/🧪️tests/🐍️oracle/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🧰️direct-tool-declarations/🧪️tests/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/⛓️cpu-last/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🧪️tests/🔒️exclusive-writer/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧭️root/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/⚖️law/🌐️native/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/⚖️law/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🐳️containers/🔁️lifecycle/🟦️.ts": 4,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🧪️tests/🧭️bundle-runtime/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🕸️graph/🔏️seal/🎯️selection/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🕸️graph/🔏️seal/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧾️incremental/🧪️tests/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧾️incremental/🧪️tests/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🩹️patch-integrity/🧪️tests/🟦️.ts": 3,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🧪️tests/🦀️native-dependency-closures/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/⚙️operations/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚦️ci/🧪️tests/🚦️baseline-command/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚦️ci/🧭️baseline/🧪️tests/🧭️baseline-selection/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧪️tests/🎮️playground-engines/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧪️tests/🕸️wasm-bindgen-locks/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/✅️verify/🔷️typescript-project/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🌳️git/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📈️attribution/🧪️tests/🐍️.py": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📈️attribution/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📊️metrics/🔀️deltas/🧪️tests/🐍️.py": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📊️metrics/🔀️deltas/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📊️metrics/🧮️summary/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📋️prepare-commands/🧪️tests/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📤️emit/🧪️tests/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/📤️emit/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🔖️tags/🧪️tests/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🔖️tags/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🔢️counter/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🔸️bullets/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧪️tests/🗄️repo/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧭️path-prefixes/🧪️tests/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/📝️commit/🧭️path-prefixes/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🐳️devcontainer/🦀️.rs": 4,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🔧️setup/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🗂️documents/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧹️ticket-generated/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/📂️source-names/🧪️tests/🕳️hollow/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/🧪️tests/🪪️witness/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🌳️owner-view/🧪️tests/🏝️reach/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🎯️precision/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/📡️feed/🧪️tests/🟦️.test.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/♻️plan-reuse/🧪️tests/🌌️whole/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/♻️plan-reuse/🧪️tests/🕳️excluded-names/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/♻️plan-reuse/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/♻️plan-reuse/🧪️tests/🧭️ignore-sources/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🧪️tests/🌿️tracked-checkout/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🎪️demonstrator-targets/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🧬️generated-imports/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧪️tests/🧾️demonstrator-union/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔀️router/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/📥️intent/🧪️tests/🪢️trim-paths/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧾️registry-consistency/🧪️tests/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🐍️new-file-bases.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🔁️shared-file/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟢️readiness/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🏗️build-outputs/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️ci-report/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/👁️visibility/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🚚️cargo-provider/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🚧️testkit-leaks/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧪️tests/🔬️testkit-feature-gate/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🟦️bun/🧪️tests/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🧩️capabilities/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🧊️frozen/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🧪️tests/🧊️frozen/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/⚡️workspace-negation-closure/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/✂️node-native-typescript/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/❄️frozen-markdown-coordinates/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🍃️artifact-support-leaf-authority/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🏠️owner-projection-policy/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🏺️historical-package-owner-identity/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/📜️historical-document-evidence/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/📦️crate-tree/📝️docs-and-mounts/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/📦️crate-tree/🧬️layout-differential/🟦️.ts": 6,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔄️transaction-v2/🏗️fixture-builders/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔧️build-surfaces/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🎫️ticket-protection/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🏗️shared-fixtures/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/📝️commit-and-budgets/🟦️.ts": 26,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🔬️micro-commit/🔹️buildmicrocommitmetrics-merges-uloc-git/🟦️.ts": 12,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🔬️micro-commit/🟡️installmicrocommitgithooks-writes-portab/🟦️.ts": 8,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🗂️mutation-leaf-case-table/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🛑️taxonomy-cli-cancellation/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🛟️transaction-recovery-authority/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🛫️preflight-reference-basis/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🥾️cross-platform-bootstrap/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧊️fixture-payload/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧪️script-async-runners/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧮️tracked-path-budget/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧰️toolchain-pins/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧱️package-implementation-admission/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧲️rust-physical-reference-context/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧹️ticket-generated-purge/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🪟️windows-command-paths/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🪢️cargo-workspace-root-features/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧹️normalization/🧪️tests/✍️own-file-writers/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🔌️tools/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🔍️candidate-discovery/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️ticket-output-guard/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️ticket-output-guard/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📝️todos/🧪️tests/📇️todo-index/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🐚️bash-three/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/↩️returns/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🐍️.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🐍️merge.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🔧️config.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-repository/🟦️.test.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🟦️.ts": 8,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧯️daemons/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/💽️storage/🧪️storage.test.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/📮️stage.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/📮️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📍️relocate/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔀️merge/🧪️tests/🔍️probe.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔀️merge/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔓️index-lock/🧪️tests/🟦️.ts": 3,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️bootstrap/🧺️packs/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🌅️resume.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧱️incident.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️harness.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧬️held-ancestor.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧬️replay-history.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧷️packgate.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧷️stage-packed.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🩹️heal.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🪨️loose-drain.py": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🪨️loose-drain.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️consolidate/🧪️tests/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧲️adopt/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️packgate/🪨️loose/🧪️tests/🦀️.rs": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🌿️git/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚶️walk/🧪️tests/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧑️contributors/🧪️tests/🔬️unit/🦀️.rs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧩️providers/🧪️tests/🌿️git-version-control/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🪝️hooks/🛡️tool-policy/🦀️.rs": 1
++ }
++}
+\ No newline at end of file
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🟦️.test.ts
+new file mode 100644
+index 0000000..463558e
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️named-starts/🟦️.test.ts
+@@ -0,0 +1,44 @@
++import {expect,test} from "bun:test";
++import {readdirSync,readFileSync} from "node:fs";
++import {join,relative,sep} from "node:path";
++import fixture from "./🔣️.json";
++
++const root=join(import.meta.dir,...Array<string>(8).fill(".."));
++const skipped=new Set(["node_modules","🗑️generated","generated","target","dist",".git",".cache"]);
++const start=/(?:\b(?:spawn|spawnSync|execFile|execFileSync|exec|execSync)\(\s*\[?\s*["'`]git(?![\w.-])|Command::new\(\s*"git"\)|(?:(?<![\w\])&])\[|\b(?:run|call|check_output|Popen)\(\s*\[?)\s*["']git["']\s*,)/u;
++const resolved=/\bspawn(?:Sync)?\(\s*(?:file|executable)\b|Command::new\(file\)/u;
++const named=/--git-dir|GIT_DIR|namedRepository|scopedGit|\bscoped\(|\.\.\.named\b|\.\.\.call\.args|\.\.\.hash\.args|--version|["']init["']|["']clone["']|--no-index/u;
++
++/** 🔎️ The lines of a source that start Git without naming a repository: a call is read up to the end of its statement, at most four lines. */
++export function unnamedGitStartsV1(source:string):number[]{
++ const lines=source.split("\n"),resolves=/resolveGitV1|resolve_git/u.test(source);
++ return lines.flatMap((line,index)=>{
++  if(!start.test(line)&&!(resolves&&resolved.test(line)))return[];
++  let statement=line;
++  for(let next=index+1;next<index+4&&next<lines.length&&!statement.trimEnd().endsWith(";");next++)statement+="\n"+lines[next];
++  return named.test(statement)?[]:[index+1];
++ });
++}
++
++test("the scan tells named and unnamed Git starts apart",()=>{
++ for(const row of fixture.cases)expect(unnamedGitStartsV1(row.source).length,row.name).toBe(row.unnamed);
++});
++
++test("no test or product source starts Git without naming its repository beyond the open list",()=>{
++ const found:Record<string,number>={},bound=new Set(fixture.bound);
++ const walk=(directory:string):void=>{
++  for(const entry of readdirSync(directory,{withFileTypes:true})){
++   if(skipped.has(entry.name))continue;
++   const path=join(directory,entry.name);
++   if(entry.isDirectory()){walk(path);continue;}
++   if(!/\.(ts|rs|py)$/u.test(entry.name))continue;
++   const name=relative(root,path).split(sep).join("/");
++   if(bound.has(name)||name.endsWith("🛡️named-starts/🟦️.test.ts"))continue;
++   const count=unnamedGitStartsV1(readFileSync(path,"utf8")).length;
++   if(count>0)found[name]=count;
++  }
++ };
++ for(const scope of fixture.scopes)walk(join(root,...scope.split("/")));
++ const open=fixture.open as Record<string,number>;
++ expect(Object.entries(found).filter(([name,count])=>count>(open[name]??0))).toEqual([]);
++},300_000);
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🐍️.py
+new file mode 100644
+index 0000000..2b94125
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🐍️.py
+@@ -0,0 +1,39 @@
++"""🛡️ The Python twin of `🟦️.ts`: `scoped(scratch, worktree, args, extra)` answers the arguments and environment of one test Git call, or raises `Refused`. As a program it judges the cases of `🔣️.json` below the folder given."""
++import json,os,re,sys
++
++class Refused(Exception):
++    """🚫️ A Git call that would leave the scratch folder of its test."""
++
++def below(path,root):
++    return path!=root and os.path.commonpath([path,root])==root
++
++def scoped(scratch,worktree,args,extra=None):
++    home,root=os.path.realpath(scratch),os.path.realpath(worktree)
++    def refuse(why):
++        raise Refused("refused git in %s: %s / git in %s verweigert: %s"%(worktree,why,worktree,why))
++    if not below(root,home): refuse("not below %s"%scratch)
++    command=0
++    while command<len(args) and args[command].startswith("-"):
++        if re.match(r"(-C|--git-dir|--work-tree)($|=)",args[command]): refuse("the arguments name a repository")
++        command+=2 if args[command]=="-c" else 1
++    dot=os.path.join(root,".git")
++    if os.path.lexists(dot):
++        repository=os.path.realpath(dot)
++        if os.path.isfile(repository):
++            with open(repository,encoding="utf-8") as handle:
++                repository=os.path.realpath(os.path.join(root,re.sub(r"^gitdir:\s*","",handle.read()).strip()))
++        if not below(repository,home): refuse("its repository %s is not below %s"%(repository,scratch))
++    environment={name:value for name,value in os.environ.items() if not name.upper().startswith("GIT_")}
++    environment.update({"GIT_CEILING_DIRECTORIES":home},**(extra or {}))
++    bound=[] if command<len(args) and args[command] in ("init","clone") else ["--git-dir=.git","--work-tree=."]
++    return ["-C",root]+bound+list(args),environment
++
++if __name__=="__main__":
++    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"🔣️.json"),encoding="utf-8") as handle: cases=json.load(handle)["cases"]
++    base,verdicts=sys.argv[1],[]
++    for case in cases:
++        try:
++            scoped(os.path.join(base,"scratch"),os.path.join(base,case["at"]),case.get("arguments",["status"]))
++            verdicts.append("run")
++        except Refused: verdicts.append("refused")
++    print(json.dumps(verdicts))
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🔣️.json
+new file mode 100644
+index 0000000..4343816
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🔣️.json
+@@ -0,0 +1,13 @@
++{
++ "cases": [
++  {"name": "a scratch worktree with its own repository", "at": "scratch/own", "git": "folder", "verdict": "run"},
++  {"name": "a scratch member without a repository is bound to itself and Git says so", "at": "scratch/member", "git": "none", "verdict": "run"},
++  {"name": "a worktree outside the scratch folder", "at": "outside", "git": "folder", "verdict": "refused"},
++  {"name": "the scratch folder itself", "at": "scratch", "git": "none", "verdict": "refused"},
++  {"name": "a .git file that names a repository outside", "at": "scratch/pointer", "git": "pointer-outside", "verdict": "refused"},
++  {"name": "a .git link to a repository outside", "at": "scratch/link", "git": "link-outside", "verdict": "refused"},
++  {"name": "a scratch name that leads outside", "at": "scratch/escape", "git": "folder-link-outside", "verdict": "refused"},
++  {"name": "arguments that name another repository", "at": "scratch/own", "git": "folder", "arguments": ["--git-dir=/elsewhere", "status"], "verdict": "refused"},
++  {"name": "arguments that change the folder", "at": "scratch/own", "git": "folder", "arguments": ["-C", "/elsewhere", "status"], "verdict": "refused"}
++ ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🟦️.ts
+new file mode 100644
+index 0000000..cc6bbb3
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🟦️.ts
+@@ -0,0 +1,27 @@
++import {existsSync,lstatSync,readFileSync,realpathSync,statSync} from "node:fs";
++import {dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
++
++const physical=(path:string):string=>{try{return realpathSync.native(path);}catch{return resolve(path);}};
++const below=(path:string,root:string):boolean=>{const tail=relative(root,path);return tail!==""&&tail!==".."&&!tail.startsWith(".."+sep)&&!isAbsolute(tail);};
++const creating=new Set(["init","clone"]);
++
++/** 🛡️ The one way a test starts Git: the arguments and environment that bind the call to the worktree's own `.git`, without any inherited `GIT_*`; it throws unless the worktree and the repository it names lie below the scratch folder of the test.
++ * @see ./🧪️.test.ts */
++export function scopedGitV1(scratch:string,worktree:string,args:readonly string[],set:Readonly<Record<string,string>>={}):Readonly<{args:string[];env:Record<string,string>}>{
++ const home=physical(scratch),root=physical(worktree),refuse=(why:string):never=>{throw Error(`refused git in ${worktree}: ${why} / git in ${worktree} verweigert: ${why}`);};
++ if(!below(root,home))refuse(`not below ${scratch}`);
++ let command=0;
++ while(args[command]?.startsWith("-")){
++  if(/^(-C|--git-dir|--work-tree)($|=)/u.test(args[command]!))refuse("the arguments name a repository");
++  command+=args[command]==="-c"?2:1;
++ }
++ const dot=join(root,".git");
++ if(lstatSync(dot,{throwIfNoEntry:false})!==undefined){
++  let repository=physical(dot);
++  if(existsSync(repository)&&statSync(repository).isFile())repository=physical(resolve(dirname(dot),readFileSync(repository,"utf8").replace(/^gitdir:\s*/u,"").trim()));
++  if(!below(repository,home))refuse(`its repository ${repository} is not below ${scratch}`);
++ }
++ const env=Object.fromEntries(Object.entries(process.env).filter((entry):entry is [string,string]=>entry[1]!==undefined&&!entry[0].toUpperCase().startsWith("GIT_")));
++ Object.assign(env,{GIT_CEILING_DIRECTORIES:home},set);
++ return {args:["-C",root,...(creating.has(args[command]??"")?[]:["--git-dir=.git","--work-tree=."]),...args],env};
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🧪️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🧪️.test.ts
+new file mode 100644
+index 0000000..6688dc1
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🧪️.test.ts
+@@ -0,0 +1,36 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdirSync,mkdtempSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {scopedGitV1} from "./🟦️.ts";
++import fixture from "./🔣️.json";
++
++test("a test Git call stays below its scratch folder, as the Python twin and Git itself agree",()=>{
++ const base=realpathSync(mkdtempSync(join(tmpdir(),"scoped-git-"))),scratch=join(base,"scratch");
++ const run=(worktree:string,args:readonly string[])=>{const call=scopedGitV1(scratch,worktree,args);return spawnSync("git",call.args,{env:call.env,encoding:"utf8"});};
++ const clean=Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.startsWith("GIT_")));
++ const init=(at:string)=>{mkdirSync(at,{recursive:true});expect(spawnSync("git",["-C",at,"init","-q"],{env:clean}).status).toBe(0);};
++ try{
++  init(base);init(join(base,"outside"));init(join(scratch,"own"));
++  for(const row of fixture.cases){
++   const at=join(base,row.at);
++   if(row.git==="folder-link-outside"){symlinkSync(join(base,"outside"),at,"junction");continue;}
++   mkdirSync(at,{recursive:true});
++   if(row.git==="pointer-outside")writeFileSync(join(at,".git"),`gitdir: ${join(base,"outside",".git")}\n`);
++   if(row.git==="link-outside")symlinkSync(join(base,"outside",".git"),join(at,".git"),"junction");
++  }
++  for(const row of fixture.cases){
++   const verdict=()=>scopedGitV1(scratch,join(base,row.at),row.arguments??["status"]);
++   if(row.verdict==="refused")expect(verdict,row.name).toThrow("refused git");else expect(verdict,row.name).not.toThrow();
++  }
++  expect(run(join(scratch,"member"),["rev-parse","--absolute-git-dir"]).status,"the repository around the member is not taken").not.toBe(0);
++  expect(run(join(scratch,"own"),["rev-parse","--absolute-git-dir"]).stdout.trim()).toBe(join(scratch,"own",".git"));
++  mkdirSync(join(scratch,"fresh"));
++  expect(run(join(scratch,"fresh"),["init","-q"]).status).toBe(0);
++  expect(run(join(scratch,"fresh"),["rev-parse","--absolute-git-dir"]).stdout.trim()).toBe(join(scratch,"fresh",".git"));
++  const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),base],{encoding:"utf8",env:clean});
++  expect(oracle.status,oracle.stderr).toBe(0);
++  expect(JSON.parse(oracle.stdout)).toEqual(fixture.cases.map(row=>row.verdict));
++ }finally{rmSync(base,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
+index d83bfb5..52a8c1f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
+@@ -17,9 +17,24 @@ pub(crate) fn no() -> bool { false }
+ 
+ fn strings(value: &Value) -> Vec<String> { value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect() }
+ 
+-pub(crate) fn cli(root: &Path, args: &[&str], input: Option<&str>, extra: &[(&str, &str)]) -> String {
++/// 🛡️ The one way a test starts git: bound to the root's own `.git`, without any inherited `GIT_*`; it panics unless the root lies below the temporary directory or the artifact directory of the test run.
++pub(crate) fn scoped(root: &Path, args: &[&str]) -> Command {
++    let physical = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
++    let at = physical(root);
++    let homes: Vec<PathBuf> = [Some(std::env::temp_dir()), std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from)].into_iter().flatten().map(|home| physical(&home)).collect();
++    assert!(homes.iter().any(|home| at != *home && at.starts_with(home)), "refused git outside the scratch folder / git außerhalb des Arbeitsordners verweigert: {}", root.display());
++    assert!(!at.join(".git").is_file() && !at.join(".git").is_symlink(), "refused git on a pointer to another repository / git auf einen Verweis verweigert: {}", root.display());
+     let mut command = Command::new("git");
+-    command.args(args).current_dir(root).envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
++    for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("GIT_")) { command.env_remove(name); }
++    command.arg("-C").arg(&at).env("GIT_CEILING_DIRECTORIES", at.parent().unwrap_or(&at));
++    if !matches!(args.first(), Some(&"init" | &"clone")) { command.args(["--git-dir=.git", "--work-tree=."]); }
++    command.args(args);
++    command
++}
++
++pub(crate) fn cli(root: &Path, args: &[&str], input: Option<&str>, extra: &[(&str, &str)]) -> String {
++    let mut command = scoped(root, args);
++    command.envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).env("GIT_AUTHOR_NAME", "t").env("GIT_AUTHOR_EMAIL", "t@example.test").env("GIT_COMMITTER_NAME", "t").env("GIT_COMMITTER_EMAIL", "t@example.test").env("GIT_CONFIG_GLOBAL", "/dev/null").env("GIT_CONFIG_NOSYSTEM", "1").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+     for (key, value) in extra { command.env(key, value); }
+     let mut child = command.spawn().unwrap();
+     std::io::Write::write_all(&mut child.stdin.take().unwrap(), input.unwrap_or("").as_bytes()).unwrap();
+@@ -36,7 +51,7 @@ pub(crate) fn repository(label: &str) -> PathBuf {
+ 
+ /// 🧦️ Uses the repository as any other git client would, without an override, and fails when a file system monitor daemon then watches it: such a daemon outlives the test run.
+ pub(crate) fn assert_unwatched(root: &Path) {
+-    let plain = |args: &[&str]| Command::new("git").args(args).current_dir(root).env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" }).env("GIT_CONFIG_NOSYSTEM", "1").output().unwrap();
++    let plain = |args: &[&str]| scoped(root, args).env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" }).env("GIT_CONFIG_NOSYSTEM", "1").output().unwrap();
+     assert!(plain(&["status", "--porcelain"]).status.success());
+     assert!(!plain(&["fsmonitor--daemon", "status"]).status.success(), "a daemon watches {}", root.display());
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs
+index 9184039..3d37090 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🩹️.rs
+@@ -136,7 +136,7 @@ fn unmerged_entries_are_counted_by_their_stages() {
+     cli(&root, &["checkout", "-q", "main"], None, &[]);
+     put(&root, "a.txt", "main\n");
+     cli(&root, &["commit", "-q", "-am", "main"], None, &[]);
+-    let merge = std::process::Command::new("git").args(["merge", "other"]).current_dir(&root).envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).env("GIT_CONFIG_GLOBAL", "/dev/null").output().unwrap();
++    let merge = super::tests::scoped(&root, &["merge", "other"]).envs([("GIT_CONFIG_COUNT", "1"), ("GIT_CONFIG_KEY_0", "core.fsmonitor"), ("GIT_CONFIG_VALUE_0", "false")]).env("GIT_CONFIG_GLOBAL", "/dev/null").output().unwrap();
+     assert!(!merge.status.success());
+     assert_eq!(heal::unmerged(&Process, &root, &no), 3);
+     assert_eq!(heal::tracked_entries(&Process, &root, &no).unwrap().iter().filter(|entry| entry.path == "a.txt").count(), 1);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️chaos.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️chaos.py
+index cbeae9a..d659080 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️chaos.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️chaos.py
+@@ -3,11 +3,14 @@
+ usage: 🌪️chaos.py --count N [--message M ...] <worktree> <worktree>...   prints one JSON line and exits 0 when every check holds, 1 otherwise
+ checks per worktree: identical HEAD, `write-tree`, `ls-files -s`, `status --porcelain=v2`; linear history with exactly N commits and every --message once; `fsck --no-dangling` clean; and identical working files (relative path, executable bit, symlink target, sha256) for everything git lists as tracked or untracked-not-ignored, `.cache` excluded.
+ Python 3.9 compatible (no match statements)."""
+-import argparse,hashlib,json,os,subprocess,sys
++import argparse,hashlib,json,os,subprocess,sys,tempfile,importlib.util
++
++_spec=importlib.util.spec_from_file_location("scoped_git",os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","🌿️git","🧪️tests","🛡️scoped-git","🐍️.py"))
++scoped_git=importlib.util.module_from_spec(_spec); _spec.loader.exec_module(scoped_git)
+ 
+ def git(worktree,*args):
+-    environment=dict(os.environ,LC_ALL="C",GIT_CONFIG_GLOBAL=os.devnull,GIT_CONFIG_NOSYSTEM="1")
+-    result=subprocess.run(["git"]+list(args),cwd=worktree,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
++    bound,environment=scoped_git.scoped(tempfile.gettempdir(),worktree,list(args),{"LC_ALL":"C","GIT_CONFIG_GLOBAL":os.devnull,"GIT_CONFIG_NOSYSTEM":"1"})
++    result=subprocess.run(["git"]+bound,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+     return result.returncode,result.stdout.decode("utf8","replace"),result.stderr.decode("utf8","replace")
+ 
+ def must(worktree,*args):
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️harness.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️harness.ts
+index 5acfb89..2550d6e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️harness.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌪️harness.ts
+@@ -9,6 +9,7 @@ import {compileIgnoreV1,foldNameV1,scanSharedV1,type FleetIgnoreV1} from "../../
+ import {forgetGitV1,gitStateV1,gitViewV1,requestRebaseV1} from "../../🌿️git/🟦️.ts";
+ import {createAttesterV1,fleetReportV1,readAttestationV1} from "../../🩺️attest/🟦️.ts";
+ import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,repairV1,seedV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
++import {scopedGitV1} from "../../🌿️git/🧪️tests/🛡️scoped-git/🟦️.ts";
+ 
+ /** 🎲️ A seeded generator (mulberry32): the same seed yields the same sequence on every platform. */
+ export type RngV1=Readonly<{next():number;int(count:number):number;pick<T>(items:readonly T[]):T;chance(probability:number):boolean;hex(length:number):string}>;
+@@ -35,13 +36,15 @@ export function rngV1(seed:number):RngV1{
+  return {next,int,pick:<T>(items:readonly T[]):T=>items[int(items.length)]!,chance:probability=>next()<probability,hex:length=>Array.from({length},()=>"0123456789abcdef"[int(16)]).join("")};
+ }
+ 
+-const environment={...process.env,GIT_AUTHOR_NAME:"t",GIT_AUTHOR_EMAIL:"t@example.test",GIT_COMMITTER_NAME:"t",GIT_COMMITTER_EMAIL:"t@example.test",GIT_CONFIG_GLOBAL:"/dev/null",GIT_CONFIG_NOSYSTEM:"1",GIT_TERMINAL_PROMPT:"0",LC_ALL:"C"};
++const identity={GIT_AUTHOR_NAME:"t",GIT_AUTHOR_EMAIL:"t@example.test",GIT_COMMITTER_NAME:"t",GIT_COMMITTER_EMAIL:"t@example.test",GIT_CONFIG_GLOBAL:"/dev/null",GIT_CONFIG_NOSYSTEM:"1",GIT_TERMINAL_PROMPT:"0",LC_ALL:"C"};
++const environment={...process.env,...identity};
+ const fast={pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0};
+ const settled=(ms:number)=>new Promise<void>(done=>setTimeout(done,ms));
+ 
+ /** 🔧️ Runs the real git CLI in a machine's worktree and never throws. */
+ export function gitV1(who:ChaosMachineV1,args:readonly string[],input?:string,extra:Record<string,string>={}):Readonly<{code:number;out:string;err:string}>{
+- const result=Bun.spawnSync(["git",...args],{cwd:who.options.worktree,env:{...environment,...extra},stdin:input===undefined?undefined:Buffer.from(input),stdout:"pipe",stderr:"pipe"});
++ const call=scopedGitV1(tmpdir(),who.options.worktree,args,{...identity,...extra});
++ const result=Bun.spawnSync(["git",...call.args],{env:call.env,stdin:input===undefined?undefined:Buffer.from(input),stdout:"pipe",stderr:"pipe"});
+  return {code:result.exitCode??-1,out:result.stdout.toString(),err:result.stderr.toString()};
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.py
+index c893402..c4d5866 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.py
+@@ -2,11 +2,14 @@
+ """🐍️ Independent oracle of the concurrent-commit rule. It shares no code with `../🟦️.ts`: with the third-party git command line only (`rev-list --parents`, `log`, `fsck --lost-found`, `status --porcelain`) it checks that the history of a worktree is linear (no merge, one root), that it contains every expected message exactly as many times as given, that every dangling commit is a superseded copy of a message in the history, and that the stage is clean.
+ usage: 🌿️git.py <worktree> <count> <message>...   (the message `--no-status` before them skips the status check: a commit made on a member leaves the stage of the archivist, which wins, without that commit's files)   prints one JSON line {"head":...,"subjects":[...],"dangling":N} and exits 0 when every check holds, 1 otherwise
+ Python 3.9 compatible (no match statements)."""
+-import json,os,subprocess,sys
++import json,os,subprocess,sys,tempfile,importlib.util
++
++_spec=importlib.util.spec_from_file_location("scoped_git",os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","🌿️git","🧪️tests","🛡️scoped-git","🐍️.py"))
++scoped_git=importlib.util.module_from_spec(_spec); _spec.loader.exec_module(scoped_git)
+ 
+ def git(worktree,*args):
+-    environment=dict(os.environ,LC_ALL="C",GIT_CONFIG_GLOBAL=os.devnull,GIT_CONFIG_NOSYSTEM="1")
+-    result=subprocess.run(["git"]+list(args),cwd=worktree,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
++    bound,environment=scoped_git.scoped(tempfile.gettempdir(),worktree,list(args),{"LC_ALL":"C","GIT_CONFIG_GLOBAL":os.devnull,"GIT_CONFIG_NOSYSTEM":"1"})
++    result=subprocess.run(["git"]+bound,env=environment,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+     if result.returncode!=0: raise SystemExit("git %s failed: %s"%(" ".join(args),result.stderr.decode("utf8","replace")))
+     return result.stdout.decode("utf8")
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.ts
+index 4798502..5f1ad2e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🌿️git.ts
+@@ -15,6 +15,7 @@ import * as gitControl from "../../🌿️git/🟦️.ts";
+ import {fleetReportV1,readViewLinesV1} from "../../🩺️attest/🟦️.ts";
+ import {runReplicaCommandV1} from "../⌨️command/🟦️.ts";
+ import {closeReplicaV1,followOnceV1,holdInboundForPublishV1,joinV1,repairRequestedV1,repairV1,requestRepairV1,openReplicaV1,publishOnceV1,runV1,seedV1,statusV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
++import {scopedGitV1} from "../../🌿️git/🧪️tests/🛡️scoped-git/🟦️.ts";
+ 
+ type Machine={name:string;options:ReplicaOptionsV1;events:ReplicaEventV1[];replica?:ReplicaV1};
+ const scratch:string[]=[],fast={pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,space:async()=>({free:2**40,total:2**41})};
+@@ -22,9 +23,10 @@ const temp=(label:string)=>{const path=mkdtempSync(join(process.env.SEMIO_TEST_A
+ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+ const gitAvailable=Bun.spawnSync(["git","--version"]).exitCode===0;
+ const posixTest=process.platform==="win32"||!gitAvailable?test.skip:test;
+-const environment={...process.env,GIT_AUTHOR_NAME:"t",GIT_AUTHOR_EMAIL:"t@example.test",GIT_COMMITTER_NAME:"t",GIT_COMMITTER_EMAIL:"t@example.test",GIT_CONFIG_GLOBAL:devNull,GIT_CONFIG_NOSYSTEM:"1"};
++const identity={GIT_AUTHOR_NAME:"t",GIT_AUTHOR_EMAIL:"t@example.test",GIT_COMMITTER_NAME:"t",GIT_COMMITTER_EMAIL:"t@example.test",GIT_CONFIG_GLOBAL:devNull,GIT_CONFIG_NOSYSTEM:"1"};
+ function cli(who:Machine,args:string[],input?:string,extra:Record<string,string>={}):string{
+- const result=Bun.spawnSync(["git",...args],{cwd:who.options.worktree,env:{...environment,...extra},stdin:input===undefined?undefined:Buffer.from(input),stdout:"pipe",stderr:"pipe"});
++ const call=scopedGitV1(tmpdir(),who.options.worktree,args,{...identity,...extra});
++ const result=Bun.spawnSync(["git",...call.args],{env:call.env,stdin:input===undefined?undefined:Buffer.from(input),stdout:"pipe",stderr:"pipe"});
+  if(result.exitCode!==0)throw Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
+  return result.stdout.toString();
+ }
+@@ -289,7 +291,8 @@ posixTest("an old state that tracks .git/index, the reflog and the config forget
+ posixTest("an entry whose object has not arrived stays queued without an error and is applied once the object exists",async()=>{
+  const {store,machines}=await fleet(["g1-server","g1-m01"]),[, b] = machines as [Machine,Machine];
+  try{
+-  const blob=Bun.spawnSync(["git","hash-object","--stdin"],{cwd:b.options.worktree,env:environment,stdin:Buffer.from("late\n"),stdout:"pipe"}).stdout.toString().trim();
++  const hash=scopedGitV1(tmpdir(),b.options.worktree,["hash-object","--stdin"],identity);
++  const blob=Bun.spawnSync(["git",...hash.args],{env:hash.env,stdin:Buffer.from("late\n"),stdout:"pipe"}).stdout.toString().trim();
+   await appendEventsV1(store,"g1-server",[{version:1,hlc:formatHlcV1({ms:Date.now()+50,counter:0},"g1-server"),operation:"link",path:`${INDEX_PREFIX_V1}late.txt`,target:`100644 ${blob}`,base:null}]);
+   await followOnceV1(b.replica!);
+   expect(b.replica!.queue.size).toBe(1);
+diff --git a/.cargo/config.toml b/.cargo/config.toml
+index 2fed475..f11cf94 100644
+--- a/.cargo/config.toml
++++ b/.cargo/config.toml
+@@ -71,6 +71,8 @@ RUST_MIN_STACK = "67108864"
+ SEMIO_BUILD_MODE = { value = "prototype", force = false }
+ # 🧯️ rustc writes internal-compiler-error dumps into its working directory, which is the shared replica root; route them into the local cache instead.
+ RUSTC_ICE = { value = ".cache/rustc-ice", relative = true }
++# 🚧️ Git never walks from a folder below `.cache` (where test scratch lives) into the checkout around it, in any test or tool a Cargo process starts.
++GIT_CEILING_DIRECTORIES = { value = ".cache", relative = true }
+ 
+ # 🪶️ Workspace crates keep line tables (file:line backtraces); third-party crates carry no debug info. Full DWARF made single debug rlibs exceed 600 MiB and filled the shared rust cache image.
+ [profile.dev]

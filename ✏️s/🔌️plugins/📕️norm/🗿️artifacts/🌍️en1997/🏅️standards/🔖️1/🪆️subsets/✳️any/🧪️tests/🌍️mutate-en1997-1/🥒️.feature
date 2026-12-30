@@ -3,7 +3,7 @@
 @comparison-ordered-json-v1
 @mutations-en1997-1-any
 Feature: Apply every typed EN 1997 mutation against an independent Python implementation
-  `s.norm-eurocode.en1997` is a semio-NATIVE artifact and no third party reads or writes it, so the second producer a
+  `s.norm-eurocode-ground.en1997` is a semio-NATIVE artifact and no third party reads or writes it, so the second producer a
   differential comparison needs is a second IMPLEMENTATION: the shared norm reference engine
   (`✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py`), which `🐍️.py` beside this file feeds with this subset's
   kind list, vectors and carrier. It is written from the repository's own specification of what a semantic
@@ -11,14 +11,14 @@ Feature: Apply every typed EN 1997 mutation against an independent Python implem
   rules) and imports nothing from the Rust it judges.
 
   Both implementations read the SAME committed bytes: every `(before, mutation, after, outcome)` path below is a
-  declared `shared://` fixture, so neither side holds a transcription that could drift. The 147 `✅apply` vectors
-  cover every kind of the current vocabulary (117 typed `change`, 15 `insert`, 15 `remove`; every editable leaf has its own kind and there is no whole-row update) on a spread foundation, piles, a retaining wall and a slope on layered soil; each vector's after-snapshot and
+  declared `shared://` fixture, so neither side holds a transcription that could drift. The 218 `✅apply` vectors
+  cover every kind of the current vocabulary (170 typed `change`, 21 `insert`, 21 `remove`; every editable leaf has its own kind and there is no whole-row update) on a spread foundation, piles, a retaining wall and a slope on layered soil; each vector's after-snapshot and
   diff were written by production dispatch and its mutation is the canonical Rust wire. Each side asserts the same
   laws in role — the applied document must BE the committed after-snapshot, an `applied` vector must move the
   document, and the mutation followed by its OWN computed inverse must restore the before-snapshot exactly, list
   position included. `parity` adds that two implementations, in two languages, reach the same document.
 
-  The 3 refusal rows (`⛔dupe`) re-apply a kind's applied mutation to the
+  The 13 refusal rows (`⛔dupe`) re-apply a kind's applied mutation to the
   after-snapshot it produced: re-inserting an id the collection now holds must be refused `mutation.duplicate-id`
   (Fatal), re-removing a member that is gone `mutation.target-missing` (Error) and re-setting a value the document
   already has must report `mutation.no-op` (Warning). Both sides must refuse under the committed code and leave the
@@ -121,20 +121,24 @@ Feature: Apply every typed EN 1997 mutation against an independent Python implem
       | change-footing-settlement-limit | 🏛️change-footing-settlement-limit | ✅apply  |
       | change-load-case-design-situation | 🏛️change-load-case-design-situation | ✅apply  |
       | change-load-case-vertical-perm | 🏛️change-load-case-vertical-perm | ✅apply  |
-      | change-load-case-vertical-var | 🏛️change-load-case-vertical-var | ✅apply  |
+      | change-variable-action-category | 🏛️change-variable-action-category | ✅apply  |
+      | change-variable-action-vertical | 🏛️change-variable-action-vertical | ✅apply  |
       | change-load-case-horiz-permanent | 🏛️change-load-case-horiz-permanent | ✅apply  |
-      | change-load-case-horiz-variable | 🏛️change-load-case-horiz-variable | ✅apply  |
+      | change-variable-action-horizontal | 🏛️change-variable-action-horizontal | ✅apply  |
       | change-load-case-moment-permanent | 🏛️change-load-case-moment-permanent | ✅apply  |
-      | change-load-case-moment-variable | 🏛️change-load-case-moment-variable | ✅apply  |
+      | change-variable-action-moment | 🏛️change-variable-action-moment | ✅apply  |
+      | change-footing-interface | 🏛️change-footing-interface | ✅apply  |
+      | change-load-case-precautions | 🏛️change-load-case-precautions | ✅apply  |
       | change-pile-pile-type | 🔄️change-pile-pile-type | ✅apply  |
       | change-pile-diameter | 🔄️change-pile-diameter | ✅apply  |
       | change-pile-alpha-s | 🔄️change-pile-alpha-s | ✅apply  |
       | change-pile-unit-shaft-resistance | 🔄️change-pile-unit-shaft-resistance | ✅apply  |
       | change-pile-unit-base-resistance | 🔄️change-pile-unit-base-resistance | ✅apply  |
       | change-pile-compression-permanent | 🔄️change-pile-compression-permanent | ✅apply  |
-      | change-pile-compression-variable | 🔄️change-pile-compression-variable | ✅apply  |
+      | change-pile-action-category | 🔄️change-pile-action-category | ✅apply  |
+      | change-pile-action-compression | 🔄️change-pile-action-compression | ✅apply  |
       | change-pile-tension-permanent | 🔄️change-pile-tension-permanent | ✅apply  |
-      | change-pile-tension-variable | 🔄️change-pile-tension-variable | ✅apply  |
+      | change-pile-action-tension | 🔄️change-pile-action-tension | ✅apply  |
       | change-profile-shaft-resistance | 🔄️change-profile-shaft-resistance | ✅apply  |
       | change-profile-base-resistance | 🔄️change-profile-base-resistance | ✅apply  |
       | change-wall-height | 🗄️change-wall-height | ✅apply  |
@@ -158,7 +162,8 @@ Feature: Apply every typed EN 1997 mutation against an independent Python implem
       | change-slope-circle-radius | ⛰️change-slope-circle-radius | ✅apply  |
       | change-uplift-perm-stabilizing | ⬆️change-uplift-perm-stabilizing | ✅apply  |
       | change-uplift-perm-destabilizing | ⬆️change-uplift-perm-destabilizing | ✅apply  |
-      | change-uplift-var-destabilizing | ⬆️change-uplift-var-destabilizing | ✅apply  |
+      | change-uplift-action-category | ⬆️change-uplift-action-category | ✅apply  |
+      | change-uplift-action-destabilizing | ⬆️change-uplift-action-destabilizing | ✅apply  |
       | change-uplift-pore-pressure | ⬆️change-uplift-pore-pressure | ✅apply  |
       | change-uplift-total-stress | ⬆️change-uplift-total-stress | ✅apply  |
       | change-anchor-wall-id | ⚓️change-anchor-wall-id | ✅apply  |
@@ -256,11 +261,25 @@ Feature: Apply every typed EN 1997 mutation against an independent Python implem
       | change-characteristic-basis-parameter | 🧮️change-characteristic-basis-parameter | ✅apply  |
       | change-characteristic-basis-basis | 🧮️change-characteristic-basis-basis | ✅apply  |
       | change-layer-cpt-nkt | 🥞️change-layer-cpt-nkt | ✅apply  |
+      | change-wall-ground | 🗄️change-wall-ground | ✅apply  |
+      | change-slope-crest-load | ⛰️change-slope-crest-load | ✅apply  |
+      | change-load-case-lengthwise | 🏛️change-load-case-lengthwise | ✅apply  |
+      | change-variable-action-lengthwise | 🏛️change-variable-action-lengthwise | ✅apply  |
+      | change-pile-group-block-factor | 🏗️change-pile-group-block-factor | ✅apply  |
+      | change-pile-shaft-mobilisation | 🔄️change-pile-shaft-mobilisation | ✅apply  |
+      | change-emb-wall-mobilisation | 🧱️change-emb-wall-mobilisation | ✅apply  |
+      | change-anchor-spacing | ⚓️change-anchor-spacing | ✅apply  |
       | change-structure-id | 🏗️change-structure-id | ✅apply  |
       | insert-load-case | ➕️insert-load-case | ✅apply  |
       | remove-load-case | ➖️remove-load-case | ✅apply  |
+      | insert-variable-action | ➕️insert-variable-action | ✅apply  |
+      | remove-variable-action | ➖️remove-variable-action | ✅apply  |
       | insert-test-profile | ➕️insert-test-profile | ✅apply  |
       | remove-test-profile | ➖️remove-test-profile | ✅apply  |
+      | insert-pile-action | ➕️insert-pile-action | ✅apply  |
+      | remove-pile-action | ➖️remove-pile-action | ✅apply  |
+      | insert-uplift-action | ➕️insert-uplift-action | ✅apply  |
+      | remove-uplift-action | ➖️remove-uplift-action | ✅apply  |
       | insert-anchor-test | ➕️insert-anchor-test | ✅apply  |
       | remove-anchor-test | ➖️remove-anchor-test | ✅apply  |
       | insert-lab-point | ➕️insert-lab-point | ✅apply  |
@@ -341,20 +360,24 @@ Feature: Apply every typed EN 1997 mutation against an independent Python implem
       | change-footing-settlement-limit | 🏛️change-footing-settlement-limit | ✅apply  |
       | change-load-case-design-situation | 🏛️change-load-case-design-situation | ✅apply  |
       | change-load-case-vertical-perm | 🏛️change-load-case-vertical-perm | ✅apply  |
-      | change-load-case-vertical-var | 🏛️change-load-case-vertical-var | ✅apply  |
+      | change-variable-action-category | 🏛️change-variable-action-category | ✅apply  |
+      | change-variable-action-vertical | 🏛️change-variable-action-vertical | ✅apply  |
       | change-load-case-horiz-permanent | 🏛️change-load-case-horiz-permanent | ✅apply  |
-      | change-load-case-horiz-variable | 🏛️change-load-case-horiz-variable | ✅apply  |
+      | change-variable-action-horizontal | 🏛️change-variable-action-horizontal | ✅apply  |
       | change-load-case-moment-permanent | 🏛️change-load-case-moment-permanent | ✅apply  |
-      | change-load-case-moment-variable | 🏛️change-load-case-moment-variable | ✅apply  |
+      | change-variable-action-moment | 🏛️change-variable-action-moment | ✅apply  |
+      | change-footing-interface | 🏛️change-footing-interface | ✅apply  |
+      | change-load-case-precautions | 🏛️change-load-case-precautions | ✅apply  |
       | change-pile-pile-type | 🔄️change-pile-pile-type | ✅apply  |
       | change-pile-diameter | 🔄️change-pile-diameter | ✅apply  |
       | change-pile-alpha-s | 🔄️change-pile-alpha-s | ✅apply  |
       | change-pile-unit-shaft-resistance | 🔄️change-pile-unit-shaft-resistance | ✅apply  |
       | change-pile-unit-base-resistance | 🔄️change-pile-unit-base-resistance | ✅apply  |
       | change-pile-compression-permanent | 🔄️change-pile-compression-permanent | ✅apply  |
-      | change-pile-compression-variable | 🔄️change-pile-compression-variable | ✅apply  |
+      | change-pile-action-category | 🔄️change-pile-action-category | ✅apply  |
+      | change-pile-action-compression | 🔄️change-pile-action-compression | ✅apply  |
       | change-pile-tension-permanent | 🔄️change-pile-tension-permanent | ✅apply  |
-      | change-pile-tension-variable | 🔄️change-pile-tension-variable | ✅apply  |
+      | change-pile-action-tension | 🔄️change-pile-action-tension | ✅apply  |
       | change-profile-shaft-resistance | 🔄️change-profile-shaft-resistance | ✅apply  |
       | change-profile-base-resistance | 🔄️change-profile-base-resistance | ✅apply  |
       | change-wall-height | 🗄️change-wall-height | ✅apply  |
@@ -378,7 +401,8 @@ Feature: Apply every typed EN 1997 mutation against an independent Python implem
       | change-slope-circle-radius | ⛰️change-slope-circle-radius | ✅apply  |
       | change-uplift-perm-stabilizing | ⬆️change-uplift-perm-stabilizing | ✅apply  |
       | change-uplift-perm-destabilizing | ⬆️change-uplift-perm-destabilizing | ✅apply  |
-      | change-uplift-var-destabilizing | ⬆️change-uplift-var-destabilizing | ✅apply  |
+      | change-uplift-action-category | ⬆️change-uplift-action-category | ✅apply  |
+      | change-uplift-action-destabilizing | ⬆️change-uplift-action-destabilizing | ✅apply  |
       | change-uplift-pore-pressure | ⬆️change-uplift-pore-pressure | ✅apply  |
       | change-uplift-total-stress | ⬆️change-uplift-total-stress | ✅apply  |
       | change-anchor-wall-id | ⚓️change-anchor-wall-id | ✅apply  |
@@ -476,11 +500,25 @@ Feature: Apply every typed EN 1997 mutation against an independent Python implem
       | change-characteristic-basis-parameter | 🧮️change-characteristic-basis-parameter | ✅apply  |
       | change-characteristic-basis-basis | 🧮️change-characteristic-basis-basis | ✅apply  |
       | change-layer-cpt-nkt | 🥞️change-layer-cpt-nkt | ✅apply  |
+      | change-wall-ground | 🗄️change-wall-ground | ✅apply  |
+      | change-slope-crest-load | ⛰️change-slope-crest-load | ✅apply  |
+      | change-load-case-lengthwise | 🏛️change-load-case-lengthwise | ✅apply  |
+      | change-variable-action-lengthwise | 🏛️change-variable-action-lengthwise | ✅apply  |
+      | change-pile-group-block-factor | 🏗️change-pile-group-block-factor | ✅apply  |
+      | change-pile-shaft-mobilisation | 🔄️change-pile-shaft-mobilisation | ✅apply  |
+      | change-emb-wall-mobilisation | 🧱️change-emb-wall-mobilisation | ✅apply  |
+      | change-anchor-spacing | ⚓️change-anchor-spacing | ✅apply  |
       | change-structure-id | 🏗️change-structure-id | ✅apply  |
       | insert-load-case | ➕️insert-load-case | ✅apply  |
       | remove-load-case | ➖️remove-load-case | ✅apply  |
+      | insert-variable-action | ➕️insert-variable-action | ✅apply  |
+      | remove-variable-action | ➖️remove-variable-action | ✅apply  |
       | insert-test-profile | ➕️insert-test-profile | ✅apply  |
       | remove-test-profile | ➖️remove-test-profile | ✅apply  |
+      | insert-pile-action | ➕️insert-pile-action | ✅apply  |
+      | remove-pile-action | ➖️remove-pile-action | ✅apply  |
+      | insert-uplift-action | ➕️insert-uplift-action | ✅apply  |
+      | remove-uplift-action | ➖️remove-uplift-action | ✅apply  |
       | insert-anchor-test | ➕️insert-anchor-test | ✅apply  |
       | remove-anchor-test | ➖️remove-anchor-test | ✅apply  |
       | insert-lab-point | ➕️insert-lab-point | ✅apply  |

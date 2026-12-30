@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "locale": "en",
+      "cancel": "Cancel opening",
+      "status": "Cancelling opening…"
+    },
+    {
+      "locale": "de",
+      "cancel": "Öffnen abbrechen",
+      "status": "Öffnen wird abgebrochen…"
+    }
+  ]
+}

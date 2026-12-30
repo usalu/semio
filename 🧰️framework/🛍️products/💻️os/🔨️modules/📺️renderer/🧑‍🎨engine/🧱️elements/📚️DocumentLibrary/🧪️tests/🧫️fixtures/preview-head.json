@@ -1,0 +1,5 @@
+{
+  "before": "<svg id=\"old\"/>",
+  "after": "<svg id=\"new\"/>",
+  "staleResult": null
+}

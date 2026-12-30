@@ -1,6 +1,6 @@
 {
   "ChangeDeckLossRelaxation": {
     "deckId": "deck-1",
-    "newValue": 1.225
+    "newValue": 0.225
   }
 }

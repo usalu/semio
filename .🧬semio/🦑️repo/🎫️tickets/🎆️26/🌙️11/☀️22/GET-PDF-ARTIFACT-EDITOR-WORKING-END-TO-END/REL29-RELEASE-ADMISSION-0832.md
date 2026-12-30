@@ -1,0 +1,7 @@
+# Rel29 release admission
+
+Rel28's 1,792 MiB parent repeatedly failed to grow to the 1,881 MiB actor-input-wire forecast. The next lean release explicitly accepts only parents from 2,304 to 2,560 MiB. Its wait process requires both reachable memory and current admission headroom to meet that minimum, plus the ordinary repository disk gate. It polls without reserving memory or starting Cargo until those observations qualify. The ordinary broker still owns admission.
+
+The strict window regressions compare neutral candidate grants against independent SQLite. Before the minimum was wired, the supervisor selected 1,792 MiB despite a declared 2,304 MiB minimum. The new tests cover both limits, inclusive thresholds, an unavailable intermediate amount, invalid grants, and inverted bounds. The focused run passed all seven tests covering release, carrier, full and lean profile selection and disk enforcement.
+
+A single fresh Rel29 wait process started at 08:31:54 UTC, with capture name `rel29`, output `out26` and the established snapshot opt-level 1. Its first report measured 1,371 MiB reachable, −45 MiB current headroom and 11,721,531,392 free bytes against the hard floor of 14,495,514,624 bytes. No compiler reservation or build submission occurred in that first sample. The updated browser groups are ready to start against the new seal when the release produces one. The installed milestone remains available.

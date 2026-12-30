@@ -1,0 +1,10 @@
+[
+  {
+    "stall": "tab discovery",
+    "initialAcknowledgements": 0
+  },
+  {
+    "stall": "save acknowledgement",
+    "initialAcknowledgements": 1
+  }
+]

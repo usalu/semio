@@ -1,0 +1,12 @@
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+import _ from "lodash";
+const file = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🧪️tests/🔬️wgpu-ink-surface/🧫️rich-unchanged.json";
+const law = JSON.parse(await readFile(file, "utf8"));
+const schema = { type:"object", required:["document","plain","changed","cases"], properties:{ document:{type:"object", required:["blocks"]}, plain:{type:"string"}, changed:{type:"string"}, cases:{type:"array",minItems:2,items:{type:"object",required:["exit","expectedActions"],properties:{exit:{enum:["tab","outside"]},expectedActions:{const:0}}}} } };
+const validate = new Ajv().compile(schema); assert(validate(law),JSON.stringify(validate.errors));
+const block=_.get(law,"document.blocks[0]"), lines=_.map(block.paragraphs,paragraph=>_.map(paragraph.runs,"text").join(""));
+assert.equal(lines.join("\n"),law.plain);assert.notEqual(law.changed,law.plain);
+assert.equal(block.paragraphs[0].kind,"heading1");assert.equal(block.paragraphs[1].kind,"check");assert.equal(block.paragraphs[0].runs.length,2);assert.equal(block.paragraphs[1].checked,true);assert.equal(block.paragraphs[0].runs[1].link,"https://example.com");
+console.log(`Fixture validated: ${law.cases.length} exits, independent Lodash plain-text projection and metadata`);

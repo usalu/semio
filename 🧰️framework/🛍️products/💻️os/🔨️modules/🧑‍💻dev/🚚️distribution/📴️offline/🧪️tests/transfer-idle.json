@@ -1,0 +1,17 @@
+{
+  "path": "draw.js",
+  "payload": "export default 27;",
+  "timeout": 30000,
+  "scenarios": [
+    {
+      "phase": "headers",
+      "firstBytes": 0,
+      "alarms": 1
+    },
+    {
+      "phase": "body",
+      "firstBytes": 4,
+      "alarms": 3
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+# Store ByteReference follow-on audit
+
+Read-only bounded scan of production Rust files below `🏪️store` after the 4963 emitter diagnostic. Four source locations mention `ByteReference`: `🚪️io/🦀️.rs`, `🎲️space-members-macro/🦀️.rs`, and the two `🧩️composition/👥️space-member/📥️lifted/🏪️store` trait and artifact-store leaves. The macro uses `$crate::os_spr::ByteReference`; the other three spell `semio_framework_replication::ByteReference`.
+
+The text-io crate manifest and space-member crate manifest both declare `semio-framework-replication = { workspace = true }` in direct dependencies in both held 4963 and live source. Their held/live manifest hashes matched at inspection: `38781f69bf64` and `a87b378dc618`, respectively. Held text-io manifest and source also match their recorded `.snapshot.rows` hashes, so that direct dependency was already in the captured bytes; this is not explained by a later edit to that file. No analogous missing direct dependency was confirmed for the separately owned space-member crate.
+
+This observation conflicts with the reported missing-extern diagnostic and does not prove the actual compiler invocation received the expected `--extern`, selected the expected manifest, or used a fresh plan/artifact. The owning agent was asked to trace the compiler invocation and source receipt before editing. The scan does not prove all transitive owners or macro expansions compile. No source was changed and no compiler was run.
+
+## Library-name correction
+
+The full replication package declares `[lib] name = "protocol"`; a direct unrenamed workspace dependency does not make `semio_framework_replication` the Rust extern name. The earlier conclusion that no analogous issue was confirmed was incomplete. `semio-os-store-space-member` has the same mismatch: its lifted `👥️space-member-trait/🦀️.rs:43` and `🏪️space-member-for-artifact-store/🦀️.rs:72` spell `semio_framework_replication::ByteReference`, while its manifest uses the unrenamed workspace dependency and neither the crate root nor parent imports an alias. Both submodules use `super::*`. The macro location uses `$crate::os_spr::ByteReference`, so it is a separate form rather than this mismatch. The source owner and root agent were informed; this is static evidence, with no compile or source edit.

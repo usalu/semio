@@ -1,0 +1,1 @@
+{"cases":[{"id":"pre-aborted","aborted":true,"pending":true,"outcome":"cancelled"},{"id":"waiting-aborted","aborted":true,"pending":true,"outcome":"cancelled"},{"id":"retired","aborted":false,"pending":false,"outcome":"settled"},{"id":"empty-aborted","aborted":true,"pending":false,"outcome":"cancelled"}]}

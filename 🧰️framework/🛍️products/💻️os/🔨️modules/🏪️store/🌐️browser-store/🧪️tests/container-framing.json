@@ -1,0 +1,42 @@
+[
+  {
+    "length": "4",
+    "header": "null",
+    "canonical": true
+  },
+  {
+    "length": "04",
+    "header": "null",
+    "canonical": false
+  },
+  {
+    "length": "+4",
+    "header": "null",
+    "canonical": false
+  },
+  {
+    "length": " 4",
+    "header": "null",
+    "canonical": false
+  },
+  {
+    "length": "4.0",
+    "header": "null",
+    "canonical": false
+  },
+  {
+    "length": "9007199254740992",
+    "header": "",
+    "canonical": false
+  },
+  {
+    "length": "99999999999999999",
+    "header": "",
+    "canonical": false
+  },
+  {
+    "length": "4",
+    "header": "{}  ",
+    "canonical": true
+  }
+]

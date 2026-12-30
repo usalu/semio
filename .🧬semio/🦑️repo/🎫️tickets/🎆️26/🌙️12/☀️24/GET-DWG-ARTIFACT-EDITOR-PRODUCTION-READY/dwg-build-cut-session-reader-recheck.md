@@ -1,0 +1,5 @@
+# Build-cut session reader provenance
+
+During this check the live session/👓️reading/🟦️.ts initially lacked readBuildCutPlaygroundSessionV1; a repository scan found only its distribution and focused-test consumers, not a moved implementation. The four currently retained local checkout cuts lacked it. Existing ticket vite-custody-restore-1354.md records the prior exact donor replica record 1798344297614-c2c5f57abc6c. readReceivedCutPlaygroundSessionV1 and readCutPlaygroundSessionV1 have different issued-cut/channel signatures and are not demonstrated replacements.
+
+The distribution owner confirmed restoring the exact reader from that verified lost record at 09:56 and holding its claim. The current reader :65–72 verifies requireReceivedBuildCutSelectionV1 both before and after the cut-digest-scoped withSessionV1 read; the latter owns and rechecks the session publication. An independent direct import via repo tools exec --light Bun confirmed the export is a function in 20261228T095649448Z-68707-mr71ei. This is a wiring check, not execution of the held-session proof or evidence about a later immutable capture. No product file was edited in this audit.

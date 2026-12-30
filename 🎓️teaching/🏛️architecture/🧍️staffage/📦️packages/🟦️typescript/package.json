@@ -20,6 +20,7 @@
   },
   "bundleKind": "library",
   "devDependencies": {
+    "sharp": "^0.34.5",
     "typescript": "^5.9.3",
     "vitest": "^4.0.17",
     "@semio-tech/process": "workspace:*"

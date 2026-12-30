@@ -2,7 +2,9 @@
 //! inserted, removed or reordered; from then on the lineage records which identity sits at each index. Only document edits
 //! rewrite it, so history restores it whatever the person marked in between.
 
-use super::config::GltfViewConfig;
+use super::config::{GltfViewConfig, GltfViewConfigMutation};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
+use semio_s_artifact_stdio_gltf_mutations::standards::v2_0::subsets::any::schema::mutations::{self as kinds, GltfMutation};
 use std::collections::BTreeSet;
 
 const DOCUMENTS: usize = 32;
@@ -55,6 +57,19 @@ pub fn decode(runs: &str) -> impl Iterator<Item = u32> + '_ {
     .flat_map(|(start, length)| start..start.saturating_add(length))
 }
 
+fn exact_ids(runs: &str, count: usize) -> Option<Vec<u32>> {
+    let ids: Vec<u32> = decode(runs).take(count.saturating_add(1)).collect();
+    (ids.len() == count).then_some(ids)
+}
+
+/// 🪪️ The authoritative node identities of a rendered revision, including the original untouched order.
+pub fn published_ids(body: &str, count: usize) -> Option<Vec<u32>> {
+    if body.is_empty() {
+        return Some((0..u32::try_from(count).ok()?).collect());
+    }
+    exact_ids(body.split_once(';')?.1, count)
+}
+
 /// 📌️ The identities one mark entry names.
 pub fn marks(entries: &[String], document_id: &str) -> BTreeSet<u32> {
     entry(entries, document_id).and_then(|body| body.rsplit(';').next()).map(|runs| decode(runs).collect()).unwrap_or_default()
@@ -86,8 +101,7 @@ impl Lineage {
         let fresh = || Self { ids: (floor..floor.saturating_add(size)).collect(), next: floor.saturating_add(size), stale: true };
         match entry(&config.nodes, document_id).and_then(|body| body.split_once(';')) {
             Some((next, runs)) => {
-                let ids: Vec<u32> = decode(runs).take(count.saturating_add(1)).collect();
-                if ids.len() == count { Self { ids, next: next.parse().unwrap_or(0).max(floor), stale: false } } else { fresh() }
+                exact_ids(runs, count).map_or_else(fresh, |ids| Self { ids, next: next.parse().unwrap_or(0).max(floor), stale: false })
             }
             None => {
                 let seen = |body: &str| body.split_once(';').and_then(|(seen, _)| seen.parse::<usize>().ok());
@@ -195,6 +209,50 @@ pub fn follow(config: &GltfViewConfig, document_id: &str, count: usize, shifts: 
     let mut lineage = Lineage::of(config, document_id, count);
     lineage.apply(shifts);
     Some(stored(&config.nodes, document_id, Some(lineage.body())))
+}
+
+fn follow_animations(entries: &[String], document_id: &str, count: usize, shifts: &[Shift]) -> Option<Vec<String>> {
+    if shifts.is_empty() { return None; }
+    let body = entry(entries, document_id).unwrap_or_default();
+    let ids = published_ids(body, count)?;
+    let issued = ids.iter().max().map_or(0, |id| id.saturating_add(1));
+    let next = body.split_once(';').and_then(|(next, _)| next.parse::<u32>().ok()).unwrap_or_default().max(issued);
+    let mut lineage = Lineage { ids, next, stale: false };
+    lineage.apply(shifts);
+    Some(stored(entries, document_id, Some(lineage.body())))
+}
+
+/// 🧵️ Follows the document's renumbering in the view configuration published with the edit.
+pub fn follow_edits<'a>(snapshot: &GltfSnapshot, mutations: &mut dyn Iterator<Item = &'a GltfMutation>, config: &GltfViewConfig, document_id: &str) -> Vec<GltfViewConfigMutation> {
+    let (mut nodes, mut animations) = (Vec::new(), Vec::new());
+    for edit in mutations {
+        if let Some(shift) = node_shift(edit) { nodes.push(shift); }
+        else if let Some(shift) = animation_shift(edit) { animations.push(shift); }
+    }
+    follow(config, document_id, snapshot.document.nodes.len(), &nodes).map(GltfViewConfigMutation::Nodes).into_iter()
+        .chain(follow_animations(&config.animations, document_id, snapshot.document.animations.len(), &animations).map(GltfViewConfigMutation::Animations)).collect()
+}
+
+/// 🔀️ How `mutation` renumbers the nodes of a document.
+fn node_shift(mutation: &GltfMutation) -> Option<Shift> {
+    match mutation {
+        GltfMutation::CreateNode(kinds::create_node::CreateNodeMutation::Apply(payload)) => Some(Shift::Created(payload.position)),
+        GltfMutation::DeleteNode(kinds::delete_node::DeleteNodeMutation::Apply(payload)) => Some(Shift::Deleted(payload.index)),
+        GltfMutation::MoveNode(kinds::move_node::MoveNodeMutation::Apply(payload)) => Some(Shift::Moved(payload.index, payload.position)),
+        GltfMutation::ReorderNodes(kinds::reorder_nodes::ReorderNodesMutation::Apply(payload)) => Some(Shift::Reordered(payload.order.clone())),
+        _ => None,
+    }
+}
+
+/// 🔀️ How `mutation` renumbers the animation clips of a document.
+fn animation_shift(mutation: &GltfMutation) -> Option<Shift> {
+    match mutation {
+        GltfMutation::CreateAnimation(kinds::create_animation::CreateAnimationMutation::Apply(payload)) => Some(Shift::Created(payload.position)),
+        GltfMutation::DeleteAnimation(kinds::delete_animation::DeleteAnimationMutation::Apply(payload)) => Some(Shift::Deleted(payload.index)),
+        GltfMutation::MoveAnimation(kinds::move_animation::MoveAnimationMutation::Apply(payload)) => Some(Shift::Moved(payload.index, payload.position)),
+        GltfMutation::ReorderAnimations(kinds::reorder_animations::ReorderAnimationsMutation::Apply(payload)) => Some(Shift::Reordered(payload.order.clone())),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

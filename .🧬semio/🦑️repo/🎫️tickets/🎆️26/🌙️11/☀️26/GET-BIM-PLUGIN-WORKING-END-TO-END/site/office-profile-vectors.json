@@ -1,0 +1,534 @@
+{
+  "spec": {
+    "targets": [
+      "bm-canopy-1",
+      "bm-canopy-2"
+    ],
+    "beamType": "bt-hea-300",
+    "family": "fam-hea-300",
+    "extents": [
+      0.29,
+      0.3,
+      6
+    ],
+    "volume": 0.063762,
+    "tolerance": 0.00001,
+    "beamCount": 3,
+    "section": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0.014
+      ],
+      [
+        0,
+        0.276
+      ],
+      [
+        0,
+        0.29
+      ],
+      [
+        0.14575,
+        0.014
+      ],
+      [
+        0.14575,
+        0.276
+      ],
+      [
+        0.15425,
+        0.014
+      ],
+      [
+        0.15425,
+        0.276
+      ],
+      [
+        0.3,
+        0
+      ],
+      [
+        0.3,
+        0.014
+      ],
+      [
+        0.3,
+        0.276
+      ],
+      [
+        0.3,
+        0.29
+      ]
+    ]
+  },
+  "source": {
+    "beams": {
+      "bm-canopy-1": {
+        "name": "One",
+        "beam_type": "bt-hea-300",
+        "axis": {
+          "Line": {
+            "start": {
+              "x": 12,
+              "y": -2.4
+            },
+            "end": {
+              "x": 18,
+              "y": -2.4
+            }
+          }
+        }
+      },
+      "bm-canopy-2": {
+        "name": "Two",
+        "beam_type": "bt-hea-300",
+        "axis": {
+          "Line": {
+            "start": {
+              "x": 12,
+              "y": -1.2
+            },
+            "end": {
+              "x": 18,
+              "y": -1.2
+            }
+          }
+        }
+      },
+      "beam-other": {
+        "beam_type": "bt-rect"
+      }
+    },
+    "beam_types": {
+      "bt-hea-300": {
+        "profile": {
+          "Family": {
+            "family": "fam-hea-300"
+          }
+        }
+      },
+      "bt-rect": {
+        "profile": {
+          "Rectangle": {
+            "width": 0.2,
+            "depth": 0.4
+          }
+        }
+      }
+    },
+    "families": {
+      "fam-hea-300": {
+        "name": "HEA"
+      }
+    }
+  },
+  "reopened": {
+    "beams": {
+      "bm-canopy-1": {
+        "name": "One",
+        "beam_type": "bt-hea-300",
+        "axis": {
+          "Line": {
+            "start": {
+              "x": 12,
+              "y": -2.4
+            },
+            "end": {
+              "x": 18,
+              "y": -2.4
+            }
+          }
+        }
+      },
+      "bm-canopy-2": {
+        "name": "Two",
+        "beam_type": "bt-hea-300",
+        "axis": {
+          "Line": {
+            "start": {
+              "x": 12,
+              "y": -1.2
+            },
+            "end": {
+              "x": 18,
+              "y": -1.2
+            }
+          }
+        }
+      },
+      "beam-other": {
+        "beam_type": "bt-rect"
+      }
+    },
+    "beam_types": {
+      "bt-hea-300": {
+        "profile": {
+          "Family": {
+            "family": "fam-hea-300"
+          }
+        }
+      },
+      "bt-rect": {
+        "profile": {
+          "Rectangle": {
+            "width": 0.2,
+            "depth": 0.4
+          }
+        }
+      }
+    },
+    "families": {
+      "fam-hea-300": {
+        "name": "HEA"
+      }
+    }
+  },
+  "saved": {
+    "beams": {
+      "bm-canopy-1": {
+        "name": "One",
+        "beam_type": "bt-hea-300",
+        "axis": {
+          "Line": {
+            "start": {
+              "x": 12,
+              "y": -2.4
+            },
+            "end": {
+              "x": 18,
+              "y": -2.4
+            }
+          }
+        }
+      },
+      "bm-canopy-2": {
+        "name": "Two",
+        "beam_type": "bt-hea-300",
+        "axis": {
+          "Line": {
+            "start": {
+              "x": 12,
+              "y": -1.2
+            },
+            "end": {
+              "x": 18,
+              "y": -1.2
+            }
+          }
+        }
+      },
+      "beam-other": {
+        "beam_type": "bt-rect"
+      }
+    },
+    "beam_types": {
+      "bt-hea-300": {
+        "profile": {
+          "Family": {
+            "family": "fam-hea-300"
+          }
+        }
+      },
+      "bt-rect": {
+        "profile": {
+          "Rectangle": {
+            "width": 0.2,
+            "depth": 0.4
+          }
+        }
+      }
+    },
+    "families": {
+      "fam-hea-300": {
+        "name": "HEA"
+      }
+    }
+  },
+  "ifc": {
+    "version": "0.8.4.post1",
+    "first": {
+      "tags": [
+        "beam-other",
+        "bm-canopy-1",
+        "bm-canopy-2"
+      ],
+      "targets": {
+        "bm-canopy-1": {
+          "guid": "BBBBBBBBBBBBBBBBBBBBBB",
+          "type": "bt-hea-300",
+          "family": "fam-hea-300",
+          "profileKind": "Family",
+          "extents": [
+            0.29,
+            0.3,
+            6
+          ],
+          "volume": 0.063762,
+          "section": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0.014
+            ],
+            [
+              0,
+              0.276
+            ],
+            [
+              0,
+              0.29
+            ],
+            [
+              0.14575,
+              0.014
+            ],
+            [
+              0.14575,
+              0.276
+            ],
+            [
+              0.15425,
+              0.014
+            ],
+            [
+              0.15425,
+              0.276
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.3,
+              0.014
+            ],
+            [
+              0.3,
+              0.276
+            ],
+            [
+              0.3,
+              0.29
+            ]
+          ],
+          "watertight": true
+        },
+        "bm-canopy-2": {
+          "guid": "CCCCCCCCCCCCCCCCCCCCCC",
+          "type": "bt-hea-300",
+          "family": "fam-hea-300",
+          "profileKind": "Family",
+          "extents": [
+            0.29,
+            0.3,
+            6
+          ],
+          "volume": 0.063762,
+          "section": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0.014
+            ],
+            [
+              0,
+              0.276
+            ],
+            [
+              0,
+              0.29
+            ],
+            [
+              0.14575,
+              0.014
+            ],
+            [
+              0.14575,
+              0.276
+            ],
+            [
+              0.15425,
+              0.014
+            ],
+            [
+              0.15425,
+              0.276
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.3,
+              0.014
+            ],
+            [
+              0.3,
+              0.276
+            ],
+            [
+              0.3,
+              0.29
+            ]
+          ],
+          "watertight": true
+        }
+      },
+      "guids": {
+        "beam-other": "AAAAAAAAAAAAAAAAAAAAAA",
+        "bm-canopy-1": "BBBBBBBBBBBBBBBBBBBBBB",
+        "bm-canopy-2": "CCCCCCCCCCCCCCCCCCCCCC"
+      }
+    },
+    "saved": {
+      "tags": [
+        "beam-other",
+        "bm-canopy-1",
+        "bm-canopy-2"
+      ],
+      "targets": {
+        "bm-canopy-1": {
+          "guid": "BBBBBBBBBBBBBBBBBBBBBB",
+          "type": "bt-hea-300",
+          "family": "fam-hea-300",
+          "profileKind": "Family",
+          "extents": [
+            0.29,
+            0.3,
+            6
+          ],
+          "volume": 0.063762,
+          "section": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0.014
+            ],
+            [
+              0,
+              0.276
+            ],
+            [
+              0,
+              0.29
+            ],
+            [
+              0.14575,
+              0.014
+            ],
+            [
+              0.14575,
+              0.276
+            ],
+            [
+              0.15425,
+              0.014
+            ],
+            [
+              0.15425,
+              0.276
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.3,
+              0.014
+            ],
+            [
+              0.3,
+              0.276
+            ],
+            [
+              0.3,
+              0.29
+            ]
+          ],
+          "watertight": true
+        },
+        "bm-canopy-2": {
+          "guid": "CCCCCCCCCCCCCCCCCCCCCC",
+          "type": "bt-hea-300",
+          "family": "fam-hea-300",
+          "profileKind": "Family",
+          "extents": [
+            0.29,
+            0.3,
+            6
+          ],
+          "volume": 0.063762,
+          "section": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0.014
+            ],
+            [
+              0,
+              0.276
+            ],
+            [
+              0,
+              0.29
+            ],
+            [
+              0.14575,
+              0.014
+            ],
+            [
+              0.14575,
+              0.276
+            ],
+            [
+              0.15425,
+              0.014
+            ],
+            [
+              0.15425,
+              0.276
+            ],
+            [
+              0.3,
+              0
+            ],
+            [
+              0.3,
+              0.014
+            ],
+            [
+              0.3,
+              0.276
+            ],
+            [
+              0.3,
+              0.29
+            ]
+          ],
+          "watertight": true
+        }
+      },
+      "guids": {
+        "beam-other": "AAAAAAAAAAAAAAAAAAAAAA",
+        "bm-canopy-1": "BBBBBBBBBBBBBBBBBBBBBB",
+        "bm-canopy-2": "CCCCCCCCCCCCCCCCCCCCCC"
+      }
+    }
+  }
+}

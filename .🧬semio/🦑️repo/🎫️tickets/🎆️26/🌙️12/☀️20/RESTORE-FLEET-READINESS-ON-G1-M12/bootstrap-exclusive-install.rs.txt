@@ -1,0 +1,47 @@
+//! 📦 Exclusive publication port for review; integrate with the owned filesystem module.
+
+use std::{fs::File, io, path::{Component, Path}};
+
+/// 🧾 Distinguishes refusal before rename from uncertain durability after rename.
+#[derive(Debug)]
+pub enum InstallError {
+    BeforeRename(io::Error),
+    AfterRename(io::Error),
+}
+
+/// 🔒 Publishes one already-sealed entry under an unused name and retains it on every error.
+///
+/// The caller must exclusively own both names and the anchored directory against every writer,
+/// preserve the staged entry on failure, and sync its entire sealed content before this call.
+/// The directory handle must come from the already-verified physical store directory.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+pub fn install(directory: &File, staged: &str, target: &str) -> Result<(), InstallError> {
+    use std::{ffi::CString, os::fd::AsRawFd};
+    fn name(value: &str) -> io::Result<CString> {
+        let mut components = Path::new(value).components();
+        match (components.next(), components.next()) {
+            (Some(Component::Normal(part)), None) if part == value && value != "." && value != ".." =>
+                CString::new(value).map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "NUL in entry name")),
+            _ => Err(io::Error::new(io::ErrorKind::InvalidInput, "one canonical entry name required")),
+        }
+    }
+    let from = name(staged).map_err(InstallError::BeforeRename)?;
+    let to = name(target).map_err(InstallError::BeforeRename)?;
+    if staged == target { return Err(InstallError::BeforeRename(io::Error::new(io::ErrorKind::InvalidInput, "distinct entry names required"))); }
+    #[cfg(target_os = "macos")]
+    let result = {
+        use std::ffi::{c_char, c_int, c_uint};
+        unsafe extern "C" { fn renameatx_np(from: c_int, from_name: *const c_char, to: c_int, to_name: *const c_char, flags: c_uint) -> c_int; }
+        unsafe { renameatx_np(directory.as_raw_fd(), from.as_ptr(), directory.as_raw_fd(), to.as_ptr(), 4) }
+    };
+    #[cfg(target_os = "linux")]
+    let result = super::linux_rename::rename_at(directory.as_raw_fd(), &from, directory.as_raw_fd(), &to, 1);
+    if result != 0 { return Err(InstallError::BeforeRename(io::Error::last_os_error())); }
+    directory.sync_all().map_err(InstallError::AfterRename)
+}
+
+/// 🚫 Refuses platforms without a qualified exclusive directory-install adapter.
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+pub fn install(_directory: &File, _staged: &str, _target: &str) -> Result<(), InstallError> {
+    Err(InstallError::BeforeRename(io::Error::new(io::ErrorKind::Unsupported, "qualified exclusive directory rename required")))
+}

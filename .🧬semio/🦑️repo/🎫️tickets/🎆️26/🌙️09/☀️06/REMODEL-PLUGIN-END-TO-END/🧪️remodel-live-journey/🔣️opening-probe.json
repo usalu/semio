@@ -1,0 +1,44 @@
+[
+  {
+    "name": "reload announces saved before identifying its document",
+    "status": "saved",
+    "cover": false,
+    "resetWitness": false,
+    "openingComplete": false
+  },
+  {
+    "name": "cover opens while browser storage is saved",
+    "status": "saved",
+    "cover": true,
+    "resetWitness": false,
+    "openingComplete": false
+  },
+  {
+    "name": "cover still blocks an interactive content probe",
+    "status": "opening",
+    "cover": true,
+    "resetWitness": false,
+    "openingComplete": false
+  },
+  {
+    "name": "cover gone allows result inspection",
+    "status": "saved",
+    "cover": false,
+    "resetWitness": false,
+    "openingComplete": true
+  },
+  {
+    "name": "new opening resets the old cover witness",
+    "status": "saved",
+    "cover": false,
+    "resetWitness": true,
+    "openingComplete": false
+  },
+  {
+    "name": "open failure leaves the document unrestored",
+    "status": "unopened",
+    "cover": false,
+    "resetWitness": false,
+    "openingComplete": false
+  }
+]

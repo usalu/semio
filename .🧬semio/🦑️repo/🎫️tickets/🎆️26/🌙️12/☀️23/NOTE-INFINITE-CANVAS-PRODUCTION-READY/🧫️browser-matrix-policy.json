@@ -1,0 +1,66 @@
+{
+  "requests": [
+    [
+      "net::ERR_ABORTED",
+      false
+    ],
+    [
+      "NS_BINDING_ABORTED",
+      false
+    ],
+    [
+      "net::ERR_CONNECTION_REFUSED",
+      true
+    ],
+    [
+      "cancelled by application",
+      true
+    ],
+    [
+      "",
+      true
+    ]
+  ],
+  "documents": [
+    [
+      "{\"blocks\":[1,2]}",
+      "{\"blocks\":[1,2]}",
+      true
+    ],
+    [
+      "{\"blocks\":[1,2]}",
+      "{\"blocks\":[1]}",
+      false
+    ]
+  ],
+  "networkOrigins": [
+    [
+      "http://127.0.0.1:6081/worker-data.json",
+      false
+    ],
+    [
+      "http://localhost:6081/worker-data.json",
+      true
+    ],
+    [
+      "http://127.0.0.1:6083/worker-data.json",
+      true
+    ],
+    [
+      "https://127.0.0.1:6081/worker-data.json",
+      true
+    ],
+    [
+      "https://example.test/worker-data.json",
+      true
+    ],
+    [
+      "blob:http://127.0.0.1:6081/data",
+      false
+    ],
+    [
+      "data:text/plain,cache",
+      false
+    ]
+  ]
+}

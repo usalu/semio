@@ -208,7 +208,7 @@ protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 🩹 Sparse field patch of one `ConnectionAction`.
-    pub En1995ConnectionActionPatch of semio_s_artifact_norm_en1995_model::ConnectionAction { set { kind: semio_s_artifact_norm_en1995_model::ActionKind, load_duration: semio_s_artifact_norm_en1995_model::LoadDurationClass, f_k_n: f64 } }
+    pub En1995ConnectionActionPatch of semio_s_artifact_norm_en1995_model::ConnectionAction { set { kind: semio_s_artifact_norm_en1995_model::ActionKind, category: semio_s_artifact_norm_en1995_model::ImposedCategory, load_duration: semio_s_artifact_norm_en1995_model::LoadDurationClass, f_k_n: f64 } }
 }
 
 protocol::list_delta! {
@@ -222,7 +222,7 @@ protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 🩹 Sparse field patch of one `TimberMember`.
-    pub En1995MemberPatch of semio_s_artifact_norm_en1995_model::TimberMember { set { label_en: String, label_de: String, role: semio_s_artifact_norm_en1995_model::MemberRole, strength_class: semio_s_artifact_norm_en1995_model::StrengthClass, service_class: u8, support: semio_s_artifact_norm_en1995_model::SupportType, b_m: f64, h_m: f64, span_m: f64, support_length_m: f64, bearing_length_m: f64, buckling_length_y_m: f64, buckling_length_z_m: f64, lateral_restraint_spacing_m: f64, notch_depth_m: f64, notch_distance_m: f64, mass_kg_per_m: f64, mass_kg_per_m2: f64, damping_xi: f64, fire_duration_s: f64, bridge_n_obs: f64, bridge_t_l_years: f64, bridge_beta: f64, bridge_a: f64, bridge_b: f64, bridge_crowd_per_m2: f64 } nest { actions: En1995MemberActionDelta } }
+    pub En1995MemberPatch of semio_s_artifact_norm_en1995_model::TimberMember { set { label_en: String, label_de: String, role: semio_s_artifact_norm_en1995_model::MemberRole, strength_class: semio_s_artifact_norm_en1995_model::StrengthClass, service_class: u8, support: semio_s_artifact_norm_en1995_model::SupportType, b_m: f64, h_m: f64, span_m: f64, support_length_m: f64, bearing_length_m: f64, buckling_length_y_m: f64, buckling_length_z_m: f64, lateral_restraint_spacing_m: f64, notch_depth_m: f64, notch_distance_m: f64, mass_kg_per_m: f64, mass_kg_per_m2: f64, damping_xi: f64, fire_duration_s: f64, bridge_n_obs: f64, bridge_t_l_years: f64, bridge_beta: f64, bridge_a: f64, bridge_b: f64, bridge_crowd_per_m2: f64, bridge_deck_width_m: f64 } nest { actions: En1995MemberActionDelta } }
 }
 
 protocol::list_delta! {
@@ -236,7 +236,7 @@ protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 🩹 Sparse field patch of one `TimberConnection`.
-    pub En1995ConnectionPatch of semio_s_artifact_norm_en1995_model::TimberConnection { set { label_en: String, label_de: String, fastener_type: semio_s_artifact_norm_en1995_model::FastenerType, strength_class: semio_s_artifact_norm_en1995_model::StrengthClass, service_class: u8, diameter_m: f64, number: u32, rows: u32, spacing_m: f64, edge_distance_m: f64, end_distance_m: f64, t1_m: f64, t2_m: f64, steel_plate: bool, steel_plate_thickness_m: f64, shear_planes: u32, f_u_k: f64 } nest { actions: En1995ConnectionActionDelta } }
+    pub En1995ConnectionPatch of semio_s_artifact_norm_en1995_model::TimberConnection { set { label_en: String, label_de: String, fastener_type: semio_s_artifact_norm_en1995_model::FastenerType, strength_class: semio_s_artifact_norm_en1995_model::StrengthClass, service_class: u8, diameter_m: f64, number: u32, rows: u32, spacing_m: f64, edge_distance_m: f64, end_distance_m: f64, t1_m: f64, t2_m: f64, steel_plate: bool, steel_plate_thickness_m: f64, shear_planes: u32, f_u_k: f64, load_direction: semio_s_artifact_norm_en1995_model::LoadDirection, load_angle_rad: f64 } nest { actions: En1995ConnectionActionDelta } }
 }
 
 protocol::row_patch! {
@@ -271,7 +271,7 @@ protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 🩹 Sparse field patch of one `Panel`.
-    pub En1995PanelPatch of semio_s_artifact_norm_en1995_model::Panel { set { strength_class: semio_s_artifact_norm_en1995_model::StrengthClass, span_m: f64, width_m: f64, load_pa: f64, fire_duration_s: f64 } nest { layers: En1995PanelLayerDelta } }
+    pub En1995PanelPatch of semio_s_artifact_norm_en1995_model::Panel { set { strength_class: semio_s_artifact_norm_en1995_model::StrengthClass, service_class: u8, load_duration: semio_s_artifact_norm_en1995_model::LoadDurationClass, span_m: f64, width_m: f64, load_pa: f64, fire_duration_s: f64 } nest { layers: En1995PanelLayerDelta } }
 }
 
 protocol::row_patch! {

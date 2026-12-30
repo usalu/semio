@@ -1,0 +1,10 @@
+[
+  {
+    "name": "portable import waits for atomic archive publication",
+    "operation": "open"
+  },
+  {
+    "name": "recovery copy waits for atomic archive publication",
+    "operation": "copyVersion"
+  }
+]

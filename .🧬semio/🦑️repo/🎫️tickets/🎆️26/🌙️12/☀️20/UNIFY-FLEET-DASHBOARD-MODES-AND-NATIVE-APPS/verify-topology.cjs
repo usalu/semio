@@ -1,0 +1,53 @@
+const {chromium}=require("playwright"), fs=require("node:fs"), assert=require("node:assert/strict"), Ajv=require("ajv");
+const origin=process.argv[2]||"http://127.0.0.1:7820";
+const token=process.argv[2]?"fixture-token-for-style-verification":fs.readFileSync(".cache/dashboard/access","utf8").trim();
+const validate=new Ajv({strict:false}).compile(JSON.parse(fs.readFileSync(process.argv[3] || process.env.CATALOG+"/contract.json")));
+(async()=>{
+ const browser=await chromium.launch({channel:"chrome"});
+ try {
+ const p=await browser.newPage({locale:"en", viewport:{width:1370,height:860}});
+ const errors=[];
+ p.on("pageerror", e=>errors.push(e.message));
+ p.on("response",response=>{if(!response.ok()) errors.push(new URL(response.url()).pathname)});
+ await p.goto(origin+"/#view=topology&token="+token);
+ await p.waitForSelector(".circuit",{timeout:60000});
+ const api=async suffix=>(await p.request.get(origin+"/api/state"+suffix,{headers:{Authorization:"Bearer "+token}})).json();
+ const state=await api("");
+ assert(validate(state),JSON.stringify(validate.errors));
+ const inventory=JSON.parse(fs.readFileSync("/Volumes/semio-store/v1/fleet/power/inventory.json"));
+ const origins=fs.readdirSync("/Volumes/semio-store/v1/origins",{withFileTypes:true}).filter(x=>x.isDirectory() && x.name.startsWith("g1-")).map(x=>x.name);
+ const ids=state.nodes.map(n=>n.id);
+ assert.equal(new Set(ids).size,ids.length);
+ for (const id of origins) assert(ids.includes(id),id);
+ for (const row of inventory.outlets) assert(state.outlets.some(o=>o.device===row.id && o.channel===row.channel));
+ assert.equal(await p.locator(".circuit").count(),state.outlets.length);
+ assert.equal(await p.locator(".network [data-node]").count(),ids.length);
+ assert.equal(await p.locator(".device").count(),new Set(state.outlets.map(o=>o.device)).size);
+ assert.equal(await p.locator(".inferred").count(),state.outlets.filter(o=>o.binding==="inferred").length);
+ const capture=async name=>{
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.querySelector("#main").scrollWidth<=innerWidth && document.querySelector(".network").scrollWidth<=document.querySelector(".network").clientWidth+1),true);
+   await p.screenshot({path:__dirname+"/🗑️generated/topology-"+name+".png"});
+ };
+ await capture("wide");
+ assert(state.mesh.length>0);
+ assert(state.nodes.find(node=>node.id==="g1-server")?.online);
+ await p.locator('[data-mode="mesh"]').click();
+ assert.equal(await p.locator(".mesh [data-node]").count(),ids.length);
+ await p.locator('[data-mode="power"]').click();
+ await p.locator(".inferred button.outlet").first().click();
+ await p.locator(".inspector").getByText("Inferred",{exact:true}).waitFor();
+ const historic=await api("?at="+state.fleetAt);
+ assert(historic.outlets.length>0 && historic.fleetAt<=state.fleetAt);
+ const old=await api("?at=1000");
+ assert.equal(old.outlets.length,0);
+ await p.selectOption("#theme","dark");
+ await p.selectOption("#language","de");
+ await p.setViewportSize({width:390,height:844});
+ await capture("narrow");
+ const readOnly=state.nodes.find(n=>n.controllable===false && n.online);
+ await p.locator('.network button[data-node="'+readOnly.id+'"]').first().click();
+ assert.equal(await p.locator('[data-action]').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log({machines:ids.length,reporting:state.nodes.filter(n=>!n.error).length,mesh:state.mesh.length,devices:new Set(state.outlets.map(o=>o.device)).size,outlets:state.outlets.length,fresh:state.outlets.filter(o=>o.fresh).length,unassigned:state.outlets.filter(o=>!o.origin).length});
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error.message.split("#view")[0]);process.exitCode=1});

@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeFatigueStressHisto
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Stress history Δσ in N/mm² as numbers separated by spaces; rainflow counted into the blocks of the damage sum when the spectrum is empty of the fatigue detail", "Ermüdungsdetail: Spannungsgeschichte σ in N/mm² als durch Leerzeichen getrennte Zahlen; wird bei leerem Kollektiv mit Rainflow in die Blöcke der Schadenssumme gezählt ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Stress history Δσ in N/mm² as numbers separated by spaces; rainflow counted into the blocks of the damage sum; the larger damage of spectrum and history governs of the fatigue detail", "Ermüdungsdetail: Spannungsgeschichte σ in N/mm² als durch Leerzeichen getrennte Zahlen; wird mit Rainflow in die Blöcke der Schadenssumme gezählt; die größere Schädigung aus Kollektiv und Spannungsgeschichte ist maßgebend ändern")
     }
 }
 

@@ -1,0 +1,299 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📄️pages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📄️pages/🟦️.ts
+@@ -7,12 +7,13 @@
+ import { browserSupportV1, UNSUPPORTED_BROWSER_TEXTS_V1, unsupportedBrowserScriptV1 } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
+ import { SITE_ELEMENT_ID, siteEditorAddressV1, type EmbeddedSiteV1, type SiteTextsV1 } from "../🟦️.ts";
+ 
+-export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; budgetBytes: number; engines?: readonly string[]; editors: readonly Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; picture: string; example?: string }>[] }>;
++export type PlaygroundSiteV1 = Readonly<{ version: 1; title: SiteTextsV1; purpose: SiteTextsV1; icon: string; origin?: string; card?: string; budgetBytes: number; engines?: readonly string[]; editors: readonly Readonly<{ variant: string; name: SiteTextsV1; purpose: SiteTextsV1; picture: string; example?: string }>[] }>;
+ export type SiteLocaleV1 = keyof SiteTextsV1;
+ 
+ const LOCALES = texts.locales.map((locale) => locale.id) as SiteLocaleV1[];
+ export const SITE_ICON_PATH = "site/icon.svg";
+ export const sitePicturePath = (variant: string): string => `site/${variant}.svg`;
++export const SITE_CARD_PATH = "site/card.png";
+ 
+ const escape = (text: string): string => text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;").replace(/"/gu, "&quot;");
+ const data = (value: unknown): string => JSON.stringify(value).replace(/</gu, "\\u003c");
+@@ -22,6 +23,15 @@
+ const head = (title: SiteTextsV1, description: SiteTextsV1, icon: string): string =>
+   `<title>${escape(joined(title))}</title>\n<meta name="description" content="${escape(joined(description))}">\n<link rel="icon" href="/${icon}" type="image/svg+xml">`;
+ 
++/** 🔗️ The page's own address and its link preview, stated only where the site declares the origin it is published at.
++ * @see https://ogp.me */
++function preview(site: PlaygroundSiteV1, address: string, title: SiteTextsV1, description: SiteTextsV1): string {
++  if (site.origin === undefined) return "";
++  const url = escape(site.origin + address);
++  const properties: readonly (readonly [string, string])[] = [["type", "website"], ["url", url], ["site_name", escape(joined(site.title))], ["title", escape(joined(title))], ["description", escape(joined(description))], ...(site.card === undefined ? [] : ([["image", `${escape(site.origin)}/${SITE_CARD_PATH}`], ["image:width", "1200"], ["image:height", "630"], ["image:alt", escape(joined(site.title))]] as const))];
++  return [`\n<link rel="canonical" href="${url}">`, ...properties.map(([name, content]) => `<meta property="og:${name}" content="${content}">`), `<meta name="twitter:card" content="${site.card === undefined ? "summary" : "summary_large_image"}">`].join("\n");
++}
++
+ const palette = colors.colors as Record<string, string>;
+ 
+ const LANGUAGE_STYLE = `[data-lang=en] span[lang=de],[data-lang=de] span[lang=en]{display:none}`;
+@@ -46,6 +56,7 @@
+ @media (max-width:40rem){li a{display:flex;flex-wrap:wrap;align-items:flex-start}li img{flex:1 1 6rem;width:6rem}li a>span{flex:100 1 11rem;min-width:0}}
+ :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+ span[lang]{display:block}
++[id^=support-]{border:2px solid var(--accent);padding:.75rem}
+ #language-label{font-size:.875rem}
+ #language-label span[lang]{display:inline}#language-label span[lang]+span[lang]::before{content:" / "}
+ ${LANGUAGE_STYLE}
+@@ -77,13 +88,41 @@
+ show(stored()||platform());
+ })();`;
+ 
+-/** ⏳️ Puts an editor page's own loading text into the reader's language before the shell takes over. */
++/** ⏳️ Localizes startup and offers recovery if the editor bundle fails before it takes over. */
+ const SITE_EDITOR_SCRIPT = `(function(){
+ ${SITE_LANGUAGE_SCRIPT}
+ var page=JSON.parse(document.getElementById("semio-site-page").textContent),locale=stored()||platform();
+ apply(locale);if(locale){document.title=page.title[locale];document.querySelector('meta[name="description"]').content=page.description[locale]}
++function offline(){return navigator.onLine===false?"download":"stopped"}
++function stopped(cause){
++  var loading=document.querySelector("#root [data-site-loading]"),failure=document.querySelector("#root [data-site-startup-failure]");
++  if(!loading||!failure||!failure.hidden||document.getElementById("semio-loader")||d.getAttribute("data-semio-browser-support")==="none")return;
++  loading.hidden=true;
++  failure.hidden=false;
++  var messages=failure.querySelectorAll("[data-site-failure]");
++  for(var i=0;i<messages.length;i++)messages[i].hidden=messages[i].getAttribute("data-site-failure")!==cause;
++}
++window.addEventListener("unhandledrejection",function(){stopped(offline())});
++window.addEventListener("error",function(event){
++  var source=event.target;
++  if(source===window)stopped(offline());
++  else if(source instanceof HTMLScriptElement&&(source.getAttribute("src")==="/semio-boot.js"||source.type==="module"&&source.src))stopped("download");
++},true);
++document.querySelector("[data-site-startup-failure] button").addEventListener("click",function(){location.reload()});
+ })();`;
+ 
++/** 🚥️ Activates editor modules after the compatibility notice and host boot script have checked the browser. */
++const SITE_EDITOR_MODULES_SCRIPT = `(function(){
++if(document.documentElement.getAttribute("data-semio-browser-support")==="none")return;
++var waiting=document.querySelectorAll("template[data-site-editor-module]");
++for(var i=0;i<waiting.length;i++){
++  var template=waiting[i],original=template.content.firstElementChild,next=document.createElement(original.localName);
++  for(var j=0;j<original.attributes.length;j++){var attr=original.attributes[j];next.setAttribute(attr.name,attr.value)}
++  if(next.localName==="script"&&!next.hasAttribute("async"))next.async=false;
++  template.replaceWith(next);
++}
++})();`;
++
+ const sized = (text: SiteTextsV1, bytes: number): string => {
+   const megabytes = String(Math.round(bytes / 1_000_000));
+   return megabytes === "0" ? "" : spans({ en: text.en.replace("{size}", megabytes), de: text.de.replace("{size}", megabytes) });
+@@ -99,13 +138,14 @@
+   const cards = site.editors
+     .map((editor) => `<li><a href="${siteEditorAddressV1(site.editors, editor.variant)}${editor.example ? `?example=${editor.example}` : ""}"${size ? ' aria-describedby="first-opening"' : ""}><img src="/${sitePicturePath(editor.variant)}" alt="" width="128" height="96"><span><span class="name">${spans(editor.name)}</span><span class="purpose">${spans(editor.purpose)}</span></span></a></li>`)
+     .join("\n");
+-  const page = { locales: LOCALES, editors: site.editors.length === 1 ? [] : site.editors.map((editor) => editor.variant), title: site.title, description: site.purpose };
++  const title: SiteTextsV1 = options.notFound ? { en: `${texts.notFoundTitle.en} – ${site.title.en}`, de: `${texts.notFoundTitle.de} – ${site.title.de}` } : site.title;
++  const page = { locales: LOCALES, editors: site.editors.length === 1 ? [] : site.editors.map((editor) => editor.variant), title, description: site.purpose };
+   return `<!doctype html>
+ <html>
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+-${head(site.title, site.purpose, SITE_ICON_PATH)}
++${head(title, site.purpose, SITE_ICON_PATH)}${options.notFound ? '\n<meta name="robots" content="noindex">' : preview(site, "/", title, site.purpose)}
+ ${bootHead()}
+ <style>${font}${START_STYLE}</style>
+ <noscript><style>body{visibility:visible!important}</style></noscript>
+@@ -119,11 +159,11 @@
+ </div>
+ </header>
+ <main>
+-${options.notFound ? `<p role="alert">${spans(texts.notFound)}</p>\n` : ""}<p>${spans(site.purpose)}</p>
+-<h2 id="editors-label">${spans(texts.editors)}</h2>
+-${size ? `<p id="first-opening">${size}</p>\n` : ""}<p id="support-none" hidden>${spans(UNSUPPORTED_BROWSER_TEXTS_V1)}</p>
++${options.notFound ? `<p role="alert">${spans(texts.notFound)}</p>\n` : ""}<p id="support-none" hidden>${spans(UNSUPPORTED_BROWSER_TEXTS_V1)}</p>
+ <p id="support-unsaved" hidden>${spans(texts.unsaved)}</p>
+-<nav aria-labelledby="editors-label">
++<p>${spans(site.purpose)}</p>
++<h2 id="editors-label">${spans(texts.editors)}</h2>
++${size ? `<p id="first-opening">${size}</p>\n` : ""}<nav aria-labelledby="editors-label">
+ <ul>
+ ${cards}
+ </ul>
+@@ -138,9 +178,24 @@
+ `;
+ }
+ 
++function prepareShellAssets(shell: string, base: string): string {
++  return shell.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>|<link\b[^>]*>/giu, (tag) => {
++    const end = tag.indexOf(">"), opening = tag.slice(0, end);
++    const relocated = opening.replace(/\b(src|href)=(["'])(.*?)\2/giu, (match, attribute: string, quote: string, value: string) => {
++      if (value.includes("\\") || /^(?:\/\/|[a-z][a-z0-9+.-]*:|#|\?)/iu.test(value)) return match;
++      const relative = value.replace(/^(?:\.\/|\/)/u, "");
++      const path = relative.startsWith("../") ? new URL(relative, "https://site.invalid/").pathname.slice(1) : relative;
++      return attribute + "=" + quote + base + path + quote;
++    }) + tag.slice(end);
++    const module = /^<script\b/iu.test(opening) && /\stype=(["'])module\1/iu.test(opening) && /\ssrc=/iu.test(opening);
++    const preload = /^<link\b/iu.test(opening) && /\srel=(["'])modulepreload\1/iu.test(opening);
++    return module || preload ? `<template data-site-editor-module>${relocated}</template>` : relocated;
++  });
++}
++
+ /** 🚪️ One editor's page: the built shell page with its own title, description, icon and the declaration the entry reads.
+  * The only editor of a site carries the site's title and offers no way to a start page. */
+-export function renderEditorPageV1(shellHtml: string, site: PlaygroundSiteV1, variant: string, options: Readonly<{ firstOpeningBytes?: number }> = {}): string {
++export function renderEditorPageV1(shellHtml: string, site: PlaygroundSiteV1, variant: string, options: Readonly<{ firstOpeningBytes?: number; assetBase?: string }> = {}): string {
+   const editor = site.editors.find((entry) => entry.variant === variant);
+   if (!editor) throw new Error(`Unknown site editor: ${variant}`);
+   if (!/<title>[^<]*<\/title>/u.test(shellHtml) || !shellHtml.includes("</head>")) throw new Error("Built shell page lacks a title or a head");
+@@ -148,13 +203,16 @@
+   if (!mount.test(shellHtml)) throw new Error("Built shell page lacks an empty mount point");
+   const embedded: EmbeddedSiteV1 = { version: 1, current: variant, title: site.title, home: texts.home, switcher: texts.editors, recovery: { title: texts.stoppedTitle, message: texts.stopped, reload: texts.reload, back: texts.back }, editors: site.editors.map(({ variant, name, purpose, example }) => ({ variant, name, purpose, ...(example === undefined ? {} : { example }) })) };
+   const single = site.editors.length === 1, title = single ? site.title : editorTitle(editor.name, site.title), size = sized(texts.firstVisit, options.firstOpeningBytes ?? 0);
+-  const loading = `<div id="root"><style>[data-site-loading]{display:flex;flex-direction:column;gap:.75rem;align-items:center;justify-content:center;box-sizing:border-box;min-height:100%;padding:1rem;text-align:center;font-family:system-ui,sans-serif}[data-site-loading] p{margin:0}[data-site-loading] a{color:inherit;padding:.5rem}[data-site-loading] span[lang]{display:block}${LANGUAGE_STYLE}</style><main data-site-loading><h1>${spans(editor.name)}</h1><p role="status">${spans(texts.loading)}</p>${size ? `<p>${size}</p>` : ""}${single ? "" : `<p><a href="/">${spans(texts.home)}</a></p>`}</main></div>`;
++  const recovery = `<main data-site-startup-failure hidden><h1>${spans(texts.stoppedTitle)}</h1><p role="alert" data-site-failure="stopped">${spans(texts.stopped)}</p><p role="alert" data-site-failure="download" hidden>${spans(texts.downloadFailed)}</p><button type="button">${spans(texts.reload)}</button>${single ? "" : `<a href="/">${spans(texts.back)}</a>`}</main>`;
++  const loading = `<div id="root"><style>html:not([data-semio-styled]) body{visibility:visible}#root>main:not([hidden]){display:flex;flex-direction:column;gap:.75rem;align-items:center;justify-content:center;box-sizing:border-box;min-height:100%;padding:1rem;text-align:center;font-family:system-ui,sans-serif}[data-site-loading] img{display:block;width:min(22rem,65vw,42vh);height:auto}#root>main p{margin:0}#root>main a,#root>main button{color:inherit;font:inherit;padding:.5rem}#root>main a{text-decoration:underline;text-underline-offset:.2em}#root>main button{border:1px solid;min-height:2.75rem;cursor:pointer}html[data-semio-browser-support=none] [data-site-progress]{display:none}:where(#root>main) span[lang]{display:block}${LANGUAGE_STYLE}</style><main data-site-loading><img src="/${sitePicturePath(variant)}" alt="" width="128" height="96" decoding="async"><h1>${spans(editor.name)}</h1><p role="status" data-site-progress>${spans(texts.loading)}</p><noscript><style>[data-site-loading] [role=status]{display:none}</style><p>${spans(texts.noScript)}</p></noscript>${size ? `<p data-site-progress>${size}</p>` : ""}${single ? "" : `<p><a href="/">${spans(texts.home)}</a></p>`}</main>${recovery}</div>`;
+   const script = `<script type="application/json" id="semio-site-page">${data({ title, description: editor.purpose })}</script>\n<script>${SITE_EDITOR_SCRIPT}</script>`;
+-  return shellHtml
++  const base = options.assetBase ?? "/";
++  return prepareShellAssets(shellHtml, base)
+     .replace(mount, () => `${loading}\n${script}`)
+     .replace(/(<html\b[^>]*?)\s+lang="[^"]*"/u, "$1")
+     .replace(/[ \t]*<link\b[^>]*\brel="(?:alternate )?icon"[^>]*>\n?/gu, "")
+     .replace(/<meta\b[^>]*\bname="description"[^>]*>\n?/gu, "")
+-    .replace(/<title>[^<]*<\/title>/u, () => `${head(title, editor.purpose, sitePicturePath(variant))}\n<meta name="${RUNTIME_BASE_META}" content="/">`)
+-    .replace("</head>", () => `<script type="application/json" id="${SITE_ELEMENT_ID}">${data(embedded)}</script>\n<script>${unsupportedBrowserScriptV1()}</script>\n</head>`);
++    .replace(/<title>[^<]*<\/title>/u, () => `${head(title, editor.purpose, sitePicturePath(variant))}${preview(site, siteEditorAddressV1(site.editors, variant), title, editor.purpose)}\n<meta name="${RUNTIME_BASE_META}" content="${escape(base)}">`)
++    .replace("</head>", () => `<script type="application/json" id="${SITE_ELEMENT_ID}">${data(embedded)}</script>\n<script>${unsupportedBrowserScriptV1()}</script>\n</head>`)
++    .replace("</body>", () => `<script>${SITE_EDITOR_MODULES_SCRIPT}</script>\n</body>`);
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts
+@@ -8,7 +8,7 @@
+ import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
+ import { PACKED_SITE_POLICY_V1, packStaticSite } from "../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+-import { renderEditorPageV1, renderStartPageV1, SITE_ICON_PATH, sitePicturePath, type PlaygroundSiteV1 } from "../📄️pages/🟦️.ts";
++import { renderEditorPageV1, renderStartPageV1, SITE_CARD_PATH, SITE_ICON_PATH, sitePicturePath, type PlaygroundSiteV1 } from "../📄️pages/🟦️.ts";
+ 
+ export const SITE_MANIFEST = ".semio-site.json";
+ export type SiteFileV1 = Readonly<{ path: string; bytes: number }>;
+@@ -132,7 +132,7 @@
+ 
+ /** 🔗️ Refuses a page that refers to anything but a file of the site itself. */
+ function checkReferences(page: string, html: string, files: ReadonlySet<string>): void {
+-  const markup = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2>)/gu, "$1$3");
++  const markup = html.replace(/(<(script|style)\b[^>]*>)[\s\S]*?(<\/\2>)/gu, "$1$3").replace(/<link rel="canonical"[^>]*>/gu, "");
+   for (const [, , double, single] of markup.matchAll(/<[a-z][^>]*?\s(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/giu)) {
+     const reference = double ?? single!;
+     if (reference.startsWith("data:") || reference.startsWith("#")) continue;
+@@ -201,6 +201,7 @@
+   await generated("index.html", Buffer.from(only ? renderEditorPageV1(shell, site, only.variant, page) : renderStartPageV1(site, page)));
+   await generated("404.html", Buffer.from(renderStartPageV1(site, { ...page, notFound: true })));
+   await picture(SITE_ICON_PATH, site.icon);
++  if (site.card !== undefined) await picture(SITE_CARD_PATH, site.card);
+   for (const editor of site.editors) {
+     if (!only) await generated(`${editor.variant}/index.html`, Buffer.from(renderEditorPageV1(shell, site, editor.variant, page)));
+     await picture(sitePicturePath(editor.variant), editor.picture);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🧬️schema/🔣️.json
+@@ -11,6 +11,8 @@
+     "title": { "$ref": "#/$defs/SiteTextsV1" },
+     "purpose": { "$ref": "#/$defs/SiteTextsV1" },
+     "icon": { "$ref": "#/$defs/SitePictureV1" },
++    "origin": { "type": "string", "description": "The origin the site is published at; pages state their canonical address and link preview only with it.", "pattern": "^https://[a-z0-9]+(?:[.-][a-z0-9]+)*$" },
++    "card": { "type": "string", "description": "A 1200 x 630 PNG beside the site declaration, shown where a link to the site is shared.", "pattern": "^[^/\\\\]+\\.png$" },
+     "budgetBytes": { "type": "integer", "minimum": 1, "maximum": 1000000000 },
+     "engines": { "type": "array", "description": "The engines the plugin's documents load; a build leaves every other optional engine out.", "uniqueItems": true, "items": { "enum": ["surface", "editor", "graph", "puzzle", "flow"] } },
+     "editors": {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/🔣️.json
+@@ -4,6 +4,7 @@
+   "editors": { "en": "Editors", "de": "Editoren" },
+   "chooseLanguage": { "en": "Choose your language", "de": "Sprache wählen" },
+   "notFound": { "en": "This page does not exist. Choose an editor.", "de": "Diese Seite gibt es nicht. Bitte einen Editor wählen." },
++  "notFoundTitle": { "en": "Page not found", "de": "Seite nicht gefunden" },
+   "firstOpening": { "en": "Opening an editor the first time downloads about {size} MB, once for all editors.", "de": "Beim ersten Öffnen eines Editors werden etwa {size} MB geladen, einmal für alle Editoren." },
+   "firstVisit": { "en": "About {size} MB are downloaded the first time.", "de": "Beim ersten Mal werden etwa {size} MB geladen." },
+   "loading": { "en": "The editor is loading …", "de": "Der Editor wird geladen …" },
+@@ -11,6 +12,7 @@
+   "back": { "en": "Back to the start page", "de": "Zurück zur Startseite" },
+   "reload": { "en": "Reload", "de": "Neu laden" },
+   "stoppedTitle": { "en": "The editor stopped", "de": "Der Editor wurde angehalten" },
+-  "stopped": { "en": "It could not start or could not go on. Work saved in this browser is kept. Reload the page; if this happens again, this version of the editor does not run in your browser.", "de": "Er konnte nicht starten oder nicht weitermachen. In diesem Browser gespeicherte Arbeit bleibt erhalten. Lade die Seite neu; passiert es wieder, läuft diese Version des Editors in deinem Browser nicht." },
++  "stopped": { "en": "It could not start or could not go on. Work saved in this browser is kept. Reload the page; if this happens again, this version of the editor does not run in your browser.", "de": "Er konnte nicht starten oder nicht weitermachen. In diesem Browser gespeicherte Arbeit bleibt erhalten. Die Seite neu laden; passiert es wieder, läuft diese Version des Editors in diesem Browser nicht." },
++  "downloadFailed": { "en": "Part of the editor could not be downloaded. Check the connection and reload the page.", "de": "Ein Teil des Editors konnte nicht geladen werden. Bitte die Verbindung prüfen und die Seite neu laden." },
+   "noScript": { "en": "The editors need JavaScript.", "de": "Die Editoren brauchen JavaScript." }
+ }
+--- a/✏️s/🧑‍💻dev/🎭️variants/🀄️wfc/🌐️site/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/🀄️wfc/🌐️site/🔣️.json
+@@ -9,6 +9,8 @@
+     "de": "Wellenfunktionskollaps füllt eine Fläche oder einen Raum Stück für Stück, sodass jedes Stück zu seinen Nachbarn passt. Fünf Editoren zum Ausprobieren, direkt im Browser."
+   },
+   "icon": "icon.svg",
++  "origin": "https://wfc.semio-tech.com",
++  "card": "card.png",
+   "budgetBytes": 300000000,
+   "engines": [
+     "surface",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts
+@@ -16,6 +16,7 @@
+   const running = new Set<AbortController>();
+   let channel: BroadcastChannel | undefined;
+   let manifest: Promise<{ url: URL; files: readonly PackedFileV1[] } | null> | undefined;
++  let unread = false;
+ 
+   function fault(code: PackedLoadCode, part?: string, cause?: unknown) {
+     return Object.assign(new Error("packed-core." + code + (part ? ": " + part : ""), { cause }), { code, part });
+@@ -24,10 +25,10 @@
+   async function readManifest(coreUrl: string) {
+     const url = new URL("/" + policy.manifestFile, coreUrl);
+     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+-    const response = await fetch(url.href, { cache: "no-cache" });
++    const response = await fetch(url.href, { cache: "no-cache" }).catch((error) => { throw fault("network", policy.manifestFile, error); });
+     if (response.status === 404 || !(response.headers.get("content-type") ?? "").includes("json")) return null;
+     if (!response.ok) throw fault("network", policy.manifestFile);
+-    const value = await response.json();
++    const value = await response.json().catch((error) => { throw fault("corrupt", policy.manifestFile, error); });
+     if (value?.schema !== policy.manifestSchema || !Array.isArray(value.files)) throw fault("corrupt", policy.manifestFile);
+     return { url, files: value.files as readonly PackedFileV1[] };
+   }
+@@ -193,10 +194,21 @@
+     for (const name of await caches.keys()) if (name.startsWith(policy.cachePrefix) && !kept.has(name)) await caches.delete(name);
+   }
+ 
++  function manifestEvent(stage: PackedLoadStage, code?: PackedLoadCode) {
++    listen();
++    channel?.postMessage({ kind: "load", file: policy.manifestFile, stage, loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0, code, part: policy.manifestFile } satisfies PackedLoadEvent);
++  }
++
+   return {
+     async load<Module>(coreUrl: string, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>): Promise<Module | null> {
+       manifest ??= readManifest(coreUrl);
+-      const listed = await manifest.catch((error) => { manifest = undefined; throw error; });
++      const listed = await manifest.catch((error: { code?: PackedLoadCode }) => {
++        manifest = undefined;
++        unread = true;
++        manifestEvent("failed", error.code);
++        throw error;
++      });
++      if (unread) { unread = false; manifestEvent("ready"); }
+       if (!listed) return null;
+       const path = decodeURIComponent(new URL(coreUrl).pathname), entry = listed.files.find((file) => "/" + file.path === path);
+       if (!entry) return null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts
+@@ -42,7 +42,8 @@
+     bar.setAttribute("aria-labelledby", title.id);
+     bar.style.width = "100%";
+     button.type = "button";
+-    button.style.font = "inherit";
++    for (const line of [status, detail]) line.style.margin = "0.5rem 0";
++    button.style.cssText = "font:inherit;color:inherit;background:none;border:1px solid currentColor;padding:0.5rem 1rem;min-height:2.75rem;cursor:pointer";
+     return { root, title, status, bar, detail, button };
+   };
+ 
+@@ -101,6 +102,7 @@
+  * Self-contained on purpose: a page embeds this function's source as a classic script, so it speaks even where no module loads. */
+ export function showUnsupportedBrowserV1(view: Window & typeof globalThis, messages: Readonly<Record<string, string>>, support: BrowserSupportV1): boolean {
+   if (support !== "none") return false;
++  view.document.documentElement.setAttribute("data-semio-browser-support", "none");
+   function show() {
+     var page = view.document;
+     if (page.querySelector("[data-semio=unsupported-browser]")) return;

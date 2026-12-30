@@ -1,0 +1,17 @@
+# Historical Architect Chromium proof
+
+The pre-existing Python listener on port 6042 serves ticket-generated `🗑️generated/poc-host/site-rel-baseline` through `poc-host-scripts/serve.py` (`20261228T142007429Z-43864-e75kzr`). The site's own `PROOF.md` calls it a proof of concept, not a release; it identifies Architect source capture `205b07b81843`, reused engines/site-trial capture `f58975f9e9af`, and a build outside the regular builder and receipt check. It is not the current Pages artifact.
+
+The initial current-grid selector timed out because this historical build presents Register as a Steps block list. A separate read-only inspection observed its documented F2 rename affordance and the two-node graph, with no page or failed-request errors (`20261228T142159934Z-48693-t5r3s5`).
+
+A fresh ephemeral Chromium context then passed the historical checklist (`20261228T142241810Z-50493-oxs5sk`): all five HTML-referenced JS/CSS assets matched the site's on-disk files by SHA-256; Required was changed to Preferred; Reception was renamed to Reception desk; the block-list Register, relationship and Graph reflected the edit; the saved indicator appeared; and all three states persisted after reload. No browser page errors or failed/HTTP-error requests were observed. The browser context was closed, and no server files were edited. These checks do not prove current production or regular-builder provenance.
+
+## German locale probe
+
+One fresh de-CH Chromium context on the same historical preview verified the five referenced JS/CSS asset digests and reached its Reception register and graph node, then stopped at the first localized relationship selector. Neither `Reception ↔ Waiting [Erforderlich]` nor the reversed pair appeared within 20 seconds (receipt 20261228T153605898Z-74307-pg5i05). The script closed its context and browser. No relationship edit, rename, or reload was attempted, so those behaviors remain unverified in this locale. The timeout establishes selector incompatibility, not why the expected label was absent. The reusable historical probe now takes `HISTORICAL_LOCALE`, defaulting to its existing en-GB values. This is not a Pages or current-release result.
+
+## German language diagnosis
+
+A second, read-only fresh de-CH browser context returned `navigator.language = de-CH` and `document.documentElement.lang = de`. Visible shell labels included Datei, Bearbeiten and Adjazenz, while Graph nodes `element-14` and `element-15` exposed German descriptions. The actual historical relationship label was nevertheless `Reception ↔ Waiting [Required]`; section headings likewise included English COLUMNS and PAIRS (receipt 20261228T154018145Z-86491-eycc22). The probe selected the locale correctly; changing its expected German label to English would conceal the historical localization defect.
+
+Current Play source resolves stored locale first, then the first supported language in `navigator.languages`, and passes it to the shell. Current Architect editor's body router passes `view_state.locale` to the adjacency owner, whose `kind_name` selects `Erforderlich`/`Bevorzugt` in German and constructs the matrix label from that result. Its existing German projection regression asserts `[Erforderlich]`; its native run remains pending (see `adjacency-label-preview.md`). These are current source facts, not proof about a current packed component: the release recapture is still underway. No historical or current production runtime was changed.

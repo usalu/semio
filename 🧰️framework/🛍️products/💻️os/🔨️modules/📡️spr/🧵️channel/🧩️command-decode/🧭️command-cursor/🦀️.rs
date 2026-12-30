@@ -17,7 +17,7 @@ impl PagedAppCommandDecodeCursor {
         let outcome = match state {
             PagedAppCommandDecodeState::Header => {
                 let tag = self.reader.read_byte()?;
-                let seq = self.reader.read_varint()?;
+                let seq = if tag == 54 { self.reader.read_canonical_varint()? } else { self.reader.read_varint()? };
                 self.state = match tag {
                     0 => PagedAppCommandDecodeState::ConfigCommand { seq },
                     1 => PagedAppCommandDecodeState::CommandPayload { seq },
@@ -40,6 +40,7 @@ impl PagedAppCommandDecodeCursor {
                     42 => PagedAppCommandDecodeState::ReadChildHeads { seq },
                     49 => PagedAppCommandDecodeState::ReadDraft { seq },
                     51 => PagedAppCommandDecodeState::ReadState { seq },
+                    54 => PagedAppCommandDecodeState::ReplayCoverage { seq },
                     25 => PagedAppCommandDecodeState::SetMergePolicy { seq },
                     26 => PagedAppCommandDecodeState::ResolveConflictId { seq },
                     50 => PagedAppCommandDecodeState::ViewOpsConfig { seq, held: self.reader.read_varint()? },
@@ -117,6 +118,11 @@ impl PagedAppCommandDecodeCursor {
             PagedAppCommandDecodeState::ReadDocumentIdentity { seq } => Some(AppCommand::ReadDocumentIdentity { seq }),
             PagedAppCommandDecodeState::ReadChildHeads { seq } => Some(AppCommand::ReadChildHeads { seq }),
             PagedAppCommandDecodeState::ReadDraft { seq } => Some(AppCommand::ReadDraft { seq }),
+            PagedAppCommandDecodeState::ReplayCoverage { seq } => {
+                let body = self.reader.read_canonical_bounded_bytes(crate::replay_coverage_wire::MAXIMUM_BODY_BYTES)?;
+                if crate::replay_coverage_wire::decode_command_body(seq, &body).is_none() { self.state = PagedAppCommandDecodeState::RejectedFields { fields: vec![body] }; return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.replay-coverage-body"), "invalid replay coverage action")); }
+                Some(AppCommand::ReplayCoverage { seq, body })
+            }
             PagedAppCommandDecodeState::ReadState { seq } => {
                 let query = self.reader.read_bounded_bytes(APP_COMMAND_FIELD_MAXIMUM_BYTES)?;
                 Some(AppCommand::ReadState { seq, query })
@@ -347,7 +353,7 @@ impl PagedAppCommandDecodeCursor {
         if let Some(command) = outcome {
             if !self.reader.terminal_is_empty() {
                 let fields = match command {
-                    AppCommand::ReadState { query: command, .. } | AppCommand::ConfigCommand { command, .. } | AppCommand::ContextMenu { request: command, .. } | AppCommand::ArtifactCommand { command, .. } => vec![command],
+                    AppCommand::ReplayCoverage { body: command, .. } | AppCommand::ReadState { query: command, .. } | AppCommand::ConfigCommand { command, .. } | AppCommand::ContextMenu { request: command, .. } | AppCommand::ArtifactCommand { command, .. } => vec![command],
                     AppCommand::Command { command, view_state, .. } => vec![command, view_state],
                     AppCommand::ApplyViewOps { config_ops, draft_ops, .. } => vec![config_ops, draft_ops],
                     AppCommand::CommandText { line, .. } => vec![line.into_bytes()],

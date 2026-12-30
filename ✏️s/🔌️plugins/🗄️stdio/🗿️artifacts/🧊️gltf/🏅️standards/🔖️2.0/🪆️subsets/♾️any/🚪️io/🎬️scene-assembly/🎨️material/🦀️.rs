@@ -21,9 +21,11 @@ pub(super) const WEBP: &str = "EXT_texture_webp";
 pub(super) fn choose_texture<T>(document: &GltfDocument, texture: usize, mut load: impl FnMut(usize) -> Option<T>, promised: impl Fn(&T) -> Option<&'static str>) -> Option<(usize, T)> {
     let texture = document.textures.get(texture)?;
     for extension in [BASISU, WEBP] {
-        if let Some(index) = json_index(json_member(json_member(texture.extensions.as_ref(), extension), "source")) {
-            if let Some(value) = load(index) { if promised(&value) == Some(extension) || texture.source == Some(index) { return Some((index, value)); } }
+        let declared = json_member(texture.extensions.as_ref(), extension);
+        if let Some(index) = json_index(json_member(declared, "source")) {
+            if let Some(value) = load(index) { if promised(&value) == Some(extension) || (texture.source == Some(index) && !(extension == WEBP && document.extensions_required.iter().any(|required| required == WEBP))) { return Some((index, value)); } }
         }
+        if extension == WEBP && declared.is_some() && document.extensions_required.iter().any(|required| required == WEBP) { return None; }
     }
     let index = texture.source?;
     load(index).map(|value| (index, value))
@@ -37,6 +39,14 @@ fn texture_image(document: &GltfDocument, texture: usize, images: &[ImageAvailab
         ImageAvailability::Missing | ImageAvailability::Other => None,
     };
     choose_texture(document, texture, load, promised).map(|(index, _)| index)
+}
+
+fn optional_webp_fallback(document: &GltfDocument, texture: usize, selected: usize, images: &[ImageAvailability]) -> Option<usize> {
+    if document.extensions_required.iter().any(|required| required == WEBP) { return None; }
+    let texture = document.textures.get(texture)?;
+    let webp = json_index(json_member(json_member(texture.extensions.as_ref(), WEBP), "source"))?;
+    let core = texture.source?;
+    (selected == webp && core != selected && matches!(images.get(core), Some(ImageAvailability::Other))).then_some(core)
 }
 
 fn pair(json: Option<&GltfJson>, default: f64) -> [f64; 2] {
@@ -170,6 +180,7 @@ pub(super) fn record(document: &GltfDocument, material: Option<usize>, uv_sets: 
         out.textures.push(GltfRenderTexture {
             slot: binding.slot,
             image: format!("image-{image}"),
+            fallback_image: optional_webp_fallback(document, binding.texture, image, images).map(|index| format!("image-{index}")),
             texture_coordinate: coordinate,
             sampler: GltfRenderSampler {
                 wrap_s: sampler.map_or(10497, |sampler| code(sampler.wrap_s, &[33071, 33648, 10497])),

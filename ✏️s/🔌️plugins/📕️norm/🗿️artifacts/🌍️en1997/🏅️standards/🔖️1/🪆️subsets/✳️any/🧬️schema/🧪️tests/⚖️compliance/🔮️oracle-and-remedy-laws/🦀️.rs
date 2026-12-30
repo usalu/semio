@@ -80,6 +80,32 @@ fn family_any_dir() -> PathBuf {
     fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any")
 }
 
+/// 🏷️ A committed document keeps the promise of its name: a `-pass` document has no failing row, a `-fail` document has at least one. The Python twin is `🔮️oracles/🚦️check-outcome/🐍️.py --names`.
+#[test]
+fn a_document_named_pass_has_no_failing_row_and_a_document_named_fail_has_one() {
+    use semio_s_artifact_norm_en1997_io::text::snapshot::decode_en1997_snapshot_json;
+    let root = family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome");
+    let (mut seen, mut wrong) = ([0, 0], Vec::new());
+    for entry in std::fs::read_dir(&root).expect("fixtures") {
+        let folder = entry.expect("entry").path();
+        let name = folder.file_name().expect("name").to_string_lossy().into_owned();
+        let promises_fail = match name.rsplit('-').next() {
+            Some("pass") => false,
+            Some("fail") => true,
+            _ => continue,
+        };
+        let text = std::fs::read_to_string(folder.join("🔣️.json")).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let doc = decode_en1997_snapshot_json(&text).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        let failing: Vec<String> = check_project(&doc).checks.iter().filter(|c| c.status == CheckStatus::Fail).map(|c| c.id.clone()).collect();
+        seen[usize::from(promises_fail)] += 1;
+        if failing.is_empty() == promises_fail {
+            wrong.push(format!("{name}: {failing:?}"));
+        }
+    }
+    assert!(seen.iter().all(|count| *count >= 5), "{seen:?}");
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 fn oracle_script() -> PathBuf {
     family_any_dir().join("🔮️oracles/⚖️compliance/🐍️.py")
 }
@@ -135,7 +161,11 @@ fn apply_remedy_required(doc: &mut En1997Snapshot, path: &str, value: f64) {
                 "count" => p.count = value.round().max(1.0) as u32,
                 "diameter" => p.diameter = value,
                 "tensionPermanent" => p.tension_permanent = value,
-                "tensionVariable" => p.tension_variable = value,
+                _ if field.starts_with("variableActions[id=") => {
+                    let (action, effect) = split_id_field(field.trim_start_matches("variableActions[id="));
+                    assert_eq!(effect, "tension");
+                    p.variable_actions.iter_mut().find(|x| x.id == action).expect("action").tension = value;
+                }
                 _ => panic!("unsupported pile field {field}"),
             }
         }
@@ -149,7 +179,11 @@ fn apply_remedy_required(doc: &mut En1997Snapshot, path: &str, value: f64) {
                 "count" => p.count = value.round().max(1.0) as u32,
                 "diameter" => p.diameter = value,
                 "tensionPermanent" => p.tension_permanent = value,
-                "tensionVariable" => p.tension_variable = value,
+                _ if field.starts_with("variableActions[id=") => {
+                    let (action, effect) = split_id_field(field.trim_start_matches("variableActions[id="));
+                    assert_eq!(effect, "tension");
+                    p.variable_actions.iter_mut().find(|x| x.id == action).expect("action").tension = value;
+                }
                 _ => panic!("unsupported pile field {field}"),
             }
         }

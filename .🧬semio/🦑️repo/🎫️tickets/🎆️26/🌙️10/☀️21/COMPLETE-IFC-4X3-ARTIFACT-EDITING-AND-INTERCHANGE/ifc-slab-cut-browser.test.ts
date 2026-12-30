@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 /** 🕳️ Inserts one supported native through-opening in an authored rectangular slab. */
 import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -65,6 +66,7 @@ test("authors a native rectangular slab opening with an exact one-step history",
     expect(await save()).toEqual(edited);
     expect(await capture()).toBe(cutSlab);
     await page.locator("#file").setInputFiles({ name: "slab-cut.ifc", mimeType: "application/x-ifc", buffer: edited });
+    await awaitIfcBrowserOpen(page,"slab-cut.ifc",true);
     await page.locator("#entity").selectOption(plan.host);
     await page.getByRole("button", { name: "Inspect opening #" + openingId, exact: true }).click();
     await page.getByText("Inspect slab opening", { exact: true }).click();

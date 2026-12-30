@@ -34,6 +34,17 @@ fn sqlite_snapshot_en1993_empty_collections_and_annex_variants() {
     }
 }
 
+/// 🏷️ The steel grade, subgrade and reference temperature of a plate survive the way through the tables.
+#[test]
+fn sqlite_snapshot_en1993_keeps_the_toughness_entries_of_a_plate() {
+    let mut snapshot = fixture();
+    for plate in &mut snapshot.plated_panels {
+        (plate.steel_grade, plate.steel_subgrade, plate.design_temperature) = ("S355".into(), "J2".into(), -20.0);
+    }
+    assert!(!snapshot.plated_panels.is_empty());
+    assert_eq!(restore(&project(&snapshot)).unwrap(), snapshot);
+}
+
 fn empty_snapshot() -> En1993Snapshot {
     use semio_framework_value::{DslValue, FromValue, ToValue};
     let mut object = fixture().to_value();

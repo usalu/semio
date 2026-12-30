@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1999Snapshot, Op> for ChangeMemberLtbLength wh
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Lateral-torsional buckling length of the member", "Bauteil: Kipplänge ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Unrestrained length L_LT of the member", "Bauteil: Gabellagerungslänge L_LT ändern")
     }
 }
 

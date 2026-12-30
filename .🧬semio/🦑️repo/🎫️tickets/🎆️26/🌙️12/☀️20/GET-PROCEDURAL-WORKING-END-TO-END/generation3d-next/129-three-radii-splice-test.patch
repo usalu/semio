@@ -1,0 +1,93 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🟦️.test.ts	2026-12-23 03:52:22
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🟦️.test.ts	2026-12-23 03:52:22
+@@ -42,3 +42,9 @@
+   const measured = volume([large, second, small], [width, height, depth], 48, 32);
+   expect(Math.abs(measured - row.volume) / row.volume).toBeLessThan(3e-4);
+ });
++
++test("a smallest edge consumed by the largest radius has the volume of the dense mesh", () => {
++  const { radii, across, volume: expected, tolerance } = law.consumed;
++  const measured = volume(radii as Vec3, [across, across, radii[0]!], 48, 32);
++  expect(Math.abs(measured - expected) / expected).toBeLessThan(tolerance);
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🦀️.rs	2026-12-23 03:52:22
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⚖️corner-three-radii/🦀️.rs	2026-12-23 03:52:22
+@@ -61,3 +61,56 @@
+         }
+     }
+ }
++
++/// 🧱️ A box whose edge along `least` is as long as the largest radius, blended at `corner` through the
++/// one-shot or the budgeted path: that edge's own tangency curves vanish, on some of these corners as
++/// the first edge of a side face's ring.
++fn consumed(corner: usize, [one, two, least]: [usize; 3], law: &Value, budgeted: bool) {
++    let radii: Vec<f64> = law["radii"].as_array().unwrap().iter().map(|radius| radius.as_f64().unwrap()).collect();
++    let size = [0, 1, 2].map(|axis| if axis == least { radii[0] } else { law["across"].as_f64().unwrap() });
++    let point = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { size[axis] } else { 0.0 });
++    let mut kernel = Brep::new();
++    let shape = kernel.box_prim_sync(size[0], size[1], size[2]).unwrap();
++    let mut edges: Vec<Option<GeometryHandle>> = vec![None; 3];
++    for handle in kernel.deconstruct_sync(&shape).unwrap().edges {
++        let bounds = kernel.bounds_sync(&handle).unwrap();
++        let axis = (0..3).find(|&i| bounds.max[i] - bounds.min[i] > 1e-3).unwrap();
++        if (0..3).all(|i| i == axis || (bounds.min[i] - point[i]).abs() < 1e-3) {
++            edges[axis] = Some(handle);
++        }
++    }
++    let edges = edges.into_iter().map(Option::unwrap).collect();
++    let mut by_axis = vec![0.0; 3];
++    (by_axis[one], by_axis[two], by_axis[least]) = (radii[0], radii[1], radii[2]);
++    let operation = BrepOperation::FilletEdges { shape, edges, radius: 0.0, tangent_chain: false, radii: by_axis };
++    let case = format!("{point:?} {one} {two} {least} budgeted {budgeted}");
++    let (out, notices) = if budgeted {
++        let BrepOperationAdmission::Job(mut job) = kernel.operation_job_sync(operation).unwrap() else { panic!("{case}: no job") };
++        loop {
++            if let BrepOperationStep::Ready(handles) = kernel.step_operation_job_sync(&mut job, 1).unwrap_or_else(|error| panic!("{case}: {error}")) {
++                break (handles[0].clone(), job.notices().len());
++            }
++        }
++    } else {
++        let blended = kernel.run_operation_noticed_sync(operation).unwrap_or_else(|error| panic!("{case}: {error}"));
++        (blended.value[0].clone(), blended.notices.len())
++    };
++    assert_eq!(notices, 0, "{case}");
++    let expected = law["volume"].as_f64().unwrap();
++    let volume = kernel.volume_sync(&out).unwrap();
++    assert!((volume - expected).abs() < law["tolerance"].as_f64().unwrap() * expected, "{case}: {volume} vs {expected}");
++    let report: Value = serde_json::from_str(&kernel.validate_sync(&out).unwrap()).unwrap();
++    assert_eq!(report["ok"].as_bool(), Some(true), "{case}: {report}");
++}
++
++#[test]
++fn a_smallest_edge_consumed_by_the_largest_radius_still_closes_the_solid() {
++    let law: Value = serde_json::from_str(LAW).unwrap();
++    for corner in 0..8usize {
++        for axes in [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
++            for budgeted in [false, true] {
++                consumed(corner, axes, &law["consumed"], budgeted);
++            }
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json	2026-12-23 03:52:22
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🧭️corner-radii/🔣️.json	2026-12-23 03:52:22
+@@ -45,5 +45,15 @@
+       "notices": [],
+       "canal": true
+     }
+-  ]
++  ],
++  "consumed": {
++    "radii": [
++      3,
++      2,
++      1
++    ],
++    "across": 8,
++    "volume": 170.55,
++    "tolerance": 0.0003
++  }
+ }

@@ -17,6 +17,9 @@ fn lerp(a: (f64, f64), b: (f64, f64), t: f64) -> (f64, f64) {
     (a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
 }
 
+/// 🪝️ The most ticks a fixed edge shows; along a longer edge the same number stands further apart.
+const MAX_TICKS: f64 = 400.0;
+
 /// 🧭️ The glyph of one panel edge from `a` to `b` (x, z in wall coordinates) with the outward unit direction `out`.
 fn edge_glyph(mesh: &mut MeshBuilder, pose: &WallPose, edge: Edge, a: (f64, f64), b: (f64, f64), out: (f64, f64)) {
     let at = |p: (f64, f64), d: f64| [p.0 + out.0 * d, -GAP, p.1 + out.1 * d];
@@ -32,7 +35,7 @@ fn edge_glyph(mesh: &mut MeshBuilder, pose: &WallPose, edge: Edge, a: (f64, f64)
             mesh.rod(pose, at(a, 0.04), at(b, 0.04), HALF);
             mesh.rod(pose, at(a, 0.10), at(b, 0.10), HALF);
             let length = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt();
-            let n = (length / 0.25).ceil().max(1.0) as u32;
+            let n = (length / 0.25).ceil().clamp(1.0, MAX_TICKS) as u32;
             for i in 0..=n {
                 let t = f64::from(i) / f64::from(n);
                 let (p, q) = (lerp(a, b, t), lerp(a, b, (t + 0.06 / length.max(EPS)).min(1.0)));
@@ -85,7 +88,7 @@ fn annex_e_panel(input: &SceneInput, layout: &Layout, out: &mut Out) {
         spec.opacity = 0.55;
         spec.detail = loc(
             &format!("Edge conditions top, bottom, left, right: {} (F free dashes, S simple one rod, X fixed two rods with hatching); Annex E class {class}, coefficient cells not keyed (unverified basis {basis}), yield-line stand-in α₁ = {alpha:.4}", letters(edges)),
-            &format!("Randbedingungen oben, unten, links, rechts: {} (F frei gestrichelt, S gelenkig ein Stab, X eingespannt zwei Stäbe mit Schraffur); Anhang-E-Klasse {class}, Beiwerttabelle nicht erfasst (ungeprüfte Grundlage {basis}), Bruchlinien-Ersatzwert α₁ = {alpha:.4}", letters(edges)),
+            &format!("Randbedingungen oben, unten, links, rechts: {} (F frei gestrichelt, S gelenkig ein Stab, X eingespannt zwei Stäbe mit Schraffur); Anhang-E-Klasse {class}, Beiwerttabelle nicht erfasst (ungeprüfte Grundlage {basis}), Bruchlinien-Ersatzwert α₁ = {}", letters(edges), semio_s_plugin_norm_compliance::german_number(format_args!("{alpha:.4}"))),
         );
         if let Some(lat) = &lat {
             spec.binding = binding_of(input.report, &format!("en1996.m-31.w-rd.{}.{}", wall.id, lat.load_case));
@@ -101,8 +104,9 @@ pub(crate) fn highlight_annex_e(scene: &mut StructuralScene) {
         if tag != ANNEX_E_TAG {
             return None;
         }
-        Some((entity.utilisation.as_ref()?.ratio, entity))
-    }).max_by(|(left, _), (right, _)| left.total_cmp(right));
+        let bound = entity.utilisation.as_ref()?;
+        Some(((bound.status.severity(), bound.ratio), entity))
+    }).reduce(|best, next| if next.0 > best.0 { next } else { best });
     if let Some((_, panel)) = governing {
         panel.appearance.opacity = 0.8;
         panel.accessible_detail.en.push_str("; governing Annex E case of the building");
@@ -125,7 +129,7 @@ fn chases(input: &SceneInput, layout: &Layout, out: &mut Out) {
             continue;
         }
         let mut mesh = MeshBuilder::default();
-        mesh.cuboid(pose, (x0, x1), (-FACE, chase.depth_m.clamp(FACE, wall.thickness_m)), (y0, y1));
+        mesh.cuboid(pose, (x0, x1), (-FACE, chase.depth_m.max(FACE).min(wall.thickness_m)), (y0, y1));
         let points = mesh.points().to_vec();
         let kind = m::kind_words(chase.kind);
         let mut spec = Spec::new(EntityKind::Solid, id.clone(), mesh.solid(), MaterialRole::Neutral, LAYER_OPENINGS, loc(kind.0, kind.1));
@@ -159,7 +163,7 @@ fn joints(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let mut spec = Spec::new(EntityKind::Solid, id.clone(), mesh.solid(), MaterialRole::Neutral, LAYER_OPENINGS, loc("Movement joint", "Dehnfuge"));
         spec.owner_path = Some(format!("movementJoints[id={}]", joint.id));
         spec.opacity = 0.6;
-        spec.detail = loc(&format!("Movement joint at x = {x:.2} m of {:.2} m (marker width {:.0} mm is not a design value)", wall.length_m, JOINT_WIDTH * 1000.0), &format!("Dehnfuge bei x = {x:.2} m von {:.2} m (Markerbreite {:.0} mm ist kein Bemessungswert)", wall.length_m, JOINT_WIDTH * 1000.0));
+        spec.detail = loc(&format!("Movement joint at x = {x:.2} m of {:.2} m (marker width {:.0} mm is not a design value)", wall.length_m, JOINT_WIDTH * 1000.0), &format!("Dehnfuge bei x = {} m von {} m (Markerbreite {:.0} mm ist kein Bemessungswert)", semio_s_plugin_norm_compliance::german_number(format_args!("{x:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", wall.length_m)), JOINT_WIDTH * 1000.0));
         let spacing = format!("en1996.8.5.joint-spacing.{}", wall.id);
         spec.binding = binding_by(input.report, |c| c.id == spacing || (!is_document_check(&c.id) && owner_entity(input.document, c).as_deref() == Some(id.as_str())));
         spec.channel = Some(ColourChannel::Utilisation);

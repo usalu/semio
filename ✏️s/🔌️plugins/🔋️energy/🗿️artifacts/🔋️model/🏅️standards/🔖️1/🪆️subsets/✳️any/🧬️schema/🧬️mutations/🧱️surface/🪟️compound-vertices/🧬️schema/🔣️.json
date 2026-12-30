@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-surface-with-apertures/schema.json",
+  "title": "ReplaceSurfaceWithApertures",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutation", "id", "newVerticesM", "apertures"],
+  "properties": {
+    "mutation": { "const": "replaceSurfaceWithApertures" },
+    "id": { "type": "integer", "minimum": 0 },
+    "newVerticesM": { "$ref": "#/definitions/hostRing" },
+    "apertures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "newVerticesM"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "newVerticesM": { "$ref": "#/definitions/apertureRing" }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "point": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "hostRing": { "type": "array", "minItems": 3, "items": { "$ref": "#/definitions/point" } },
+    "apertureRing": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/point" },
+      "anyOf": [{ "maxItems": 0 }, { "minItems": 3 }]
+    }
+  }
+}

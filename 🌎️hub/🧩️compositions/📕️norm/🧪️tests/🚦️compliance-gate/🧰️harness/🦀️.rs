@@ -3,7 +3,7 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 
 use semio_s_plugin_norm_app_surface::{apply_remedy_edit, get_value_at_path, parse_path, set_value_at_path};
-use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus, NormFamily, RemedyBound};
+use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, NormFamily, RemedyBound};
 
 /// 🌍️ Families with no annex axis, or with documented identical EN/DE recommended values under evaluate.
 const ANNEX_IDENTICAL_ALLOWLIST: &[&str] = &["din4108", "din18599", "iso16757", "vdi3805"];
@@ -220,18 +220,16 @@ where
     }
 }
 
+/// 🏴️ Whether the annex changes a number: a shared check has another limit or computed value, or a check only one annex asks for has values no check of the other annex has.
 fn annex_values_differ(left: &CheckReport, right: &CheckReport) -> bool {
-    for left_check in &left.checks {
-        if let Some(right_check) = right.checks.iter().find(|check| check.id == left_check.id) {
-            if (left_check.limit.value - right_check.limit.value).abs() > 1e-12 {
-                return true;
-            }
-            if (left_check.computed.value - right_check.computed.value).abs() > 1e-12 {
-                return true;
-            }
-        }
-    }
-    false
+    let same = |a: &CheckResult, b: &CheckResult| (a.limit.value - b.limit.value).abs() <= 1e-12 && (a.computed.value - b.computed.value).abs() <= 1e-12;
+    let differs = |of: &CheckReport, against: &CheckReport| {
+        of.checks.iter().any(|check| match against.checks.iter().find(|other| other.id == check.id) {
+            Some(other) => !same(check, other),
+            None => !against.checks.iter().any(|other| same(check, other)),
+        })
+    };
+    differs(left, right) || differs(right, left)
 }
 
 fn assert_annex_divergence<F>(report: &mut FamilyReport, doc: &F::Document)
@@ -274,7 +272,7 @@ where
     let de_report = F::evaluate(&de_doc);
     let en_report = F::evaluate(&en_doc);
     if !annex_values_differ(&de_report, &en_report) {
-        report.fail("DE vs EN annex produced identical limit/computed values for all shared check ids");
+        report.fail("DE vs EN annex produced identical limit/computed values");
     }
 }
 

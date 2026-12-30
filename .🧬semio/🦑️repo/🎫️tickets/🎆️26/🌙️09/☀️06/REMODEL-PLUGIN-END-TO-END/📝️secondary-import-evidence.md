@@ -1,0 +1,5 @@
+# Fresh backup-import evidence attribution
+
+The `document` step creates a separate `fresh` session, detects recovery/refusal through that page, then closes it in finally. The runner previously attached only `state.session`, which remains the original reconstruction page, to the step's console, screenshot and text. Thus an empty primary console does not establish that the fresh page had no fault.
+
+The ticket journey now snapshots the fresh session's console and visible text on failure before closing it, preserves the existing fresh-page screenshot when available, and attaches those under the failed row's `secondary` field. It rethrows the original failure; a screenshot or close failure is recorded separately without replacing it. The original primary-page evidence and all success conditions remain unchanged. A deterministic fake-session test checked evidence copying and unavailable text, and Node syntax checking passed. This change cannot recover console events from an already completed run; a new exact candidate execution is needed. No browser or product source was changed.

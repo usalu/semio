@@ -1,0 +1,3 @@
+# Native test failure audit
+
+Receipt `20261226T215640697Z-65253-v26p5u` ran three test files concurrently, each separately capacity-admitted. The first SQLite snapshot test child failed after 786 seconds: Cargo exited 101 after a rustc process received SIGTERM. The captured error is a truncated compiler command tail; it does not identify the signal sender or include an independent Rust compiler diagnostic. Other children continued and the parent receipt was still running at inspection. No scheduler or host cause can be asserted from this receipt alone. A smaller supported verification is one exact `repo test-file --language=en -- <path>` invocation at a time; it avoids concurrent test targets but still compiles that file’s dependencies and must pass normal admission.

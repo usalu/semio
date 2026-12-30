@@ -1,0 +1,966 @@
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs	2026-12-23 08:49:53
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs	2026-12-23 08:50:54
+@@ -132,7 +132,12 @@
+         let trust = &record["trust"];
+         if trust["verifiedMs"].is_null() { voice.say(context, "status.health.trust.pending", &[])?; }
+         else if !trust["lostMs"].is_null() && trust["verifiedMs"].as_u64() <= trust["lostMs"].as_u64() { voice.say(context, "status.health.trust.lost", &[("seconds", seconds(&trust["lostMs"])), ("kind", text(&trust["lostKind"]))])?; }
+-        for finding in record["findings"].as_array().into_iter().flatten() { voice.say(context, "status.health.finding", &[("kind", text(&finding["kind"])), ("origin", text(&finding["origin"])), ("count", number(&finding["count"]))])?; }
++        if record["refold"].is_object() { voice.say(context, "status.health.refold", &[("done", number(&record["refold"]["done"])), ("total", number(&record["refold"]["total"]))])?; }
++        for finding in record["findings"].as_array().into_iter().flatten() {
++            if finding["kind"] == "late-limit" { voice.say(context, "status.health.late-limit", &[("origin", text(&finding["origin"]))])?; continue; }
++            if finding["kind"] == "clock-skew" { voice.say(context, "status.health.clock-skew", &[("origin", text(&finding["origin"])), ("seconds", text(&finding["reason"]))])?; continue; }
++            voice.say(context, "status.health.finding", &[("kind", text(&finding["kind"])), ("origin", text(&finding["origin"])), ("count", number(&finding["count"]))])?;
++        }
+         for failure in record["failures"].as_array().into_iter().flatten() { voice.say(context, "status.health.failure", &[("kind", text(&failure["kind"])), ("count", number(&failure["count"])), ("seconds", seconds(&failure["lastMs"]))])?; }
+         for item in record["sidecars"].as_array().into_iter().flatten() { voice.say(context, "status.health.sidecar", &[("name", text(&item["name"])), ("state", format!("@status.sidecar.{}", text(&item["state"]))), ("pid", number(&item["pid"])), ("restarts", number(&item["restarts"])), ("seconds", seconds(&item["sinceMs"])), ("exit", text(&item["lastExit"]))])?; }
+     }
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🕰️hlc/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🕰️hlc/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🕰️hlc/🦀️.rs	2026-12-23 08:49:20
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🕰️hlc/🦀️.rs	2026-12-23 08:38:34
+@@ -54,5 +54,8 @@
+     Ok(if seen.ms > last.ms || (seen.ms == last.ms && seen.counter > last.counter) { Clock { ms: seen.ms, counter: seen.counter } } else { last })
+ }
+ 
++/// ⏳️ The admission rule of every reader of a journal: how many seconds `text` lies ahead of `wall`, or `None` when it is taken in.
++pub fn ahead(text: &str, wall: u64) -> Option<u64> { parse_hlc(text).ok().filter(|seen| seen.ms > wall.saturating_add(policy("futureMilliseconds"))).map(|seen| (seen.ms - wall).div_ceil(1000)) }
++
+ /// 🏆️ Whether a candidate beats the current state of a path: the greater hlc wins, equal never.
+ pub fn wins(candidate: &str, current: Option<&str>) -> bool { current.is_none_or(|current| candidate > current) }
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json	2026-12-23 08:49:20
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json	2026-12-23 08:50:54
+@@ -5,6 +5,14 @@
+   "de"
+  ],
+  "messages": {
++  "fault.late-limit": {
++   "en": "The waiting events of {origin} name more than {reason} paths: every deletion of this machine waits until the clocks agree.",
++   "de": "Die wartenden Ereignisse von {origin} nennen mehr als {reason} Pfade: jede Löschung dieses Rechners wartet, bis die Uhren übereinstimmen."
++  },
++  "fault.clock-skew": {
++   "en": "{origin} wrote events {reason} s ahead of the clock of this machine: they wait until the clocks agree, and none is skipped. Every other origin is followed as usual. Deletions of paths it changed there wait until then; new files and edits of the newest known version are published. Check the clock of this machine and of {origin}.",
++   "de": "{origin} hat Ereignisse geschrieben, die der Uhr dieses Rechners um {reason} s voraus sind: sie warten, bis die Uhren übereinstimmen, und keines wird übersprungen. Alle anderen Ursprünge werden wie gewohnt verfolgt. Löschungen der dort geänderten Pfade warten bis dahin; neue Dateien und Änderungen der neuesten bekannten Fassung werden veröffentlicht. Prüfe die Uhr dieses Rechners und von {origin}."
++  },
+   "fault.read-failed": {
+    "en": "The journal of {origin} cannot be read at {segment} byte {byte} ({reason}). The other origins keep applying; the read is retried every turn.",
+    "de": "Das Journal von {origin} ist bei {segment} Byte {byte} nicht lesbar ({reason}). Die anderen Ursprünge werden weiter angewendet; das Lesen wird in jedem Durchlauf wiederholt."
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🦀️.rs	2026-12-23 08:49:20
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🦀️.rs	2026-12-23 08:50:54
+@@ -26,11 +26,13 @@
+     ApplyFailed "apply-failed",
+     BlobCorrupt "blob-corrupt",
+     BlobMissing "blob-missing",
++    ClockSkew "clock-skew",
+     DriftDeleted "drift-deleted",
+     DriftUnexplained "drift-unexplained",
+     DriftUnrepaired "drift-unrepaired",
+     EventQuarantined "event-quarantined",
+     JournalGap "journal-gap",
++    LateLimit "late-limit",
+     ManifestGap "manifest-gap",
+     ManifestRefold "manifest-refold",
+     ManifestUnprovable "manifest-unprovable",
+@@ -88,6 +90,8 @@
+     pub fn resolve_kind(&mut self, kind: FaultKind) { if !self.rows.is_empty() { self.rows.retain(|_, fault| fault.kind != kind); } }
+ 
+     pub fn resolve_publish_held(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && fault.kind == FaultKind::PublishHeld)); } }
++
++    pub fn resolve_origin(&mut self, origin: &str, kind: FaultKind) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && fault.kind == kind)); } }
+ 
+     pub fn resolve_reads(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && matches!(fault.kind, FaultKind::ReadFailed | FaultKind::NewerCode))); } }
+ 
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts	2026-12-23 08:50:54
+@@ -264,7 +264,8 @@
+   if(report.health.pending!==null)say("status.health.pending",{digest:report.health.pending.code.slice(0,12),reason:report.health.pending.reason});
+   if(report.health.trust.verifiedMs===null)say("status.health.trust.pending");
+   else if(report.health.trust.lostMs!==null&&report.health.trust.verifiedMs<=report.health.trust.lostMs)say("status.health.trust.lost",{seconds:seconds(report.health.trust.lostMs),kind:report.health.trust.lostKind??"-"});
+-  for(const finding of report.health.findings??[])say("status.health.finding",{kind:finding.kind,origin:finding.origin,count:finding.count});
++  if(report.health.refold!==undefined)say("status.health.refold",{done:report.health.refold.done,total:report.health.refold.total});
++  for(const finding of report.health.findings??[])if(finding.kind==="late-limit")say("status.health.late-limit",{origin:finding.origin});else if(finding.kind==="clock-skew")say("status.health.clock-skew",{origin:finding.origin,seconds:finding.reason??"?"});else say("status.health.finding",{kind:finding.kind,origin:finding.origin,count:finding.count});
+   for(const failure of report.health.failures)say("status.health.failure",{kind:failure.kind,count:failure.count,seconds:seconds(failure.lastMs)});
+   for(const item of report.health.sidecars??[])say("status.health.sidecar",{name:item.name,state:`@status.sidecar.${item.state}`,pid:item.pid??"-",restarts:item.restarts,seconds:seconds(item.sinceMs),exit:item.lastExit??"-"});
+  }
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 08:52:06
+@@ -57,6 +57,10 @@
+ 
+ /// 🪞️ One replica: its files, the manifest folded from every origin, the read cursors and the clock.
+ pub struct Replica {
++    pub late: BTreeMap<String, Late>,
++    pub late_news: Vec<(String, u64)>,
++    passed_unchecked: bool,
++    seed_ahead: BTreeSet<String>,
+     applying: applying::Marks,
+     pub bound_sets: Vec<std::collections::BTreeSet<String>>,
+     catch_up: Option<CatchUp>,
+@@ -204,6 +208,28 @@
+ 
+ const BEHIND_FILE: &str = ".cache/f/behind.json";
+ 
++const LATE_MEMO: &str = "late.checked";
++const LATE_REFOLD: &str = "events written ahead of this clock may have been passed over, so the journals are read again once";
++
++/// ⏳️ The first event of an origin that is beyond this clock: the origin is read up to it; while one is held, no delete is published.
++#[derive(Debug, Default)]
++pub struct Late { pub hlc: String, pub seconds: u64, paths: BTreeMap<String, String>, read: Option<semio_framework_replica_journal::event::Cursor>, complete: bool, over: bool }
++
++impl Late {
++    /// 🧺️ Takes a path the late part names; above `limit` paths the set is given up and every delete waits.
++    pub fn name(&mut self, path: String, hlc: String, limit: usize) {
++        if self.over { return; }
++        self.paths.insert(path, hlc);
++        if self.paths.len() > limit { self.over = true; self.paths.clear(); }
++    }
++
++    /// ✋️ Whether a delete of `path` waits for this origin: the late part names it, is not read to its end, or names too much.
++    pub fn holds(&self, path: &str) -> bool { self.over || !self.complete || self.paths.contains_key(path) }
++
++    /// 🏁️ Says whether the late part has been read to its end.
++    pub fn read_to_end(&mut self, complete: bool) { self.complete = complete; }
++}
++
+ /// 🔓️ The bounds of `Replica::held_lines`: contents kept per (origin, path) and paths kept before the memory of the own lines of held origins is cleared.
+ const HELD_LINE_DEPTH: usize = 16;
+ const HELD_LINES: usize = 100_000;
+@@ -229,7 +255,7 @@
+         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
+         let (now, started_ms) = (settings.now.clone(), (settings.now)());
+         let saved = read_repair(&settings.worktree, &settings.origin).unwrap_or_default();
+-        let mut replica = Self { applying: applying::Marks::default(), bound_sets: Vec::new(), catch_up: None, awake: None, drift_stop: saved.stopped, stop_news: None, repair_work: None, repair_copy: None, repair_reads: std::sync::Arc::new(DiskReads), sweep_scan: None, unexplained: saved.unexplained, accepted_lines: saved.accepted, before: None, drift_refold: false, content_hash: None, files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, local_skipped: 0, replay_budget: None, history_wait: None, history: Default::default(), history_blobs: HashMap::new(), waiting: Default::default(), undiscovered: false, pending_shown: String::new(), probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), prestaged: HashMap::new(), compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
++        let mut replica = Self { late: BTreeMap::new(), late_news: Vec::new(), passed_unchecked: false, seed_ahead: BTreeSet::new(), applying: applying::Marks::default(), bound_sets: Vec::new(), catch_up: None, awake: None, drift_stop: saved.stopped, stop_news: None, repair_work: None, repair_copy: None, repair_reads: std::sync::Arc::new(DiskReads), sweep_scan: None, unexplained: saved.unexplained, accepted_lines: saved.accepted, before: None, drift_refold: false, content_hash: None, files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, local_skipped: 0, replay_budget: None, history_wait: None, history: Default::default(), history_blobs: HashMap::new(), waiting: Default::default(), undiscovered: false, pending_shown: String::new(), probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), prestaged: HashMap::new(), compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
+         let loaded = restored.is_some();
+         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
+@@ -242,9 +268,10 @@
+         replica.refresh_previous = recovered;
+         replica.load_ring();
+         replica.sets.restore(replica.memos.get(SETS_MEMO));
++        if loaded { replica.passed_unchecked = !replica.memos.contains_key(LATE_MEMO); } else { replica.memos.insert(LATE_MEMO.to_owned(), b"1".to_vec()); }
+         replica.refresh()?;
+         if let Some(head) = semio_framework_replica_journal::read::read_head(&replica.settings.store, &replica.settings.origin)? {
+-            replica.clock = hlc::merge(replica.clock, &head.hlc, wall(&replica.settings).saturating_add(policy("futureMilliseconds")))?;
++            replica.follow_clock(&head.hlc);
+         }
+         if !loaded { replica.adopt_worktree(); }
+         let marked = replica.adopt_applying()?;
+@@ -255,6 +282,59 @@
+         Ok(replica)
+     }
+ 
++    /// 🕰️ Takes an own hlc into the clock however far ahead it is, so `mint` refuses to write while the wall clock is behind what this machine wrote.
++    #[doc(hidden)]
++    pub fn follow_clock(&mut self, hlc: &str) -> bool { hlc::merge(self.clock, hlc, u64::MAX - policy("futureMilliseconds")).map(|clock| self.clock = clock).is_ok() }
++
++    /// 🔎️ Once per machine, in the first turn that follows or publishes (the daemon runs none while sync is off): a state saved by an engine that passed late events over holds positions behind them, so every journal is folded again, in slices and with nothing published until it ended.
++    pub fn check_passed_over(&mut self) -> Result<(), Error> {
++        if !std::mem::take(&mut self.passed_unchecked) { return Ok(()); }
++        self.memos.insert(LATE_MEMO.to_owned(), b"1".to_vec());
++        if self.refolding || self.cursors.keys().all(|origin| *origin == self.settings.origin) { return Ok(()); }
++        self.proving = None;
++        self.drop_for_refold(LATE_REFOLD.to_owned())
++    }
++
++    /// ⏳️ Stops a slice in front of its first event from beyond this clock and answers the position behind the last event before it (`after` when it is the first).
++    fn admit_by_clock(&mut self, origin: &str, after: Option<semio_framework_replica_journal::event::Cursor>, spans: &mut semio_framework_replica_journal::read::Spans) -> Option<semio_framework_replica_journal::event::Cursor> {
++        let now = wall(&self.settings);
++        let found = (origin != self.settings.origin).then(|| spans.events.iter().enumerate().find_map(|(index, event)| hlc::ahead(&event.hlc, now).map(|seconds| (index, seconds)))).flatten();
++        let Some((stop, seconds)) = found else {
++            self.late.remove(origin);
++            self.faults.resolve_origin(origin, FaultKind::ClockSkew);
++            self.faults.resolve_origin(origin, FaultKind::LateLimit);
++            return Some(spans.cursor);
++        };
++        let hlc = spans.events[stop].hlc.clone();
++        if !self.late.contains_key(origin) { self.late_news.push((origin.to_owned(), seconds)); }
++        let late = self.late.entry(origin.to_owned()).or_default();
++        (late.hlc, late.seconds) = (hlc.clone(), seconds);
++        late.paths.retain(|_, named| *named >= hlc);
++        self.faults.note(faults::Fault { kind: FaultKind::ClockSkew, origin: origin.to_owned(), path: None, segment: None, byte: None, event: Some(hlc), reason: seconds.to_string(), since_ms: now, last_ms: now, count: 0 }, now);
++        let cursor = if stop == 0 { after } else { Some(spans.ends[stop - 1]) };
++        spans.events.truncate(stop);
++        spans.marks.truncate(stop);
++        cursor
++    }
++
++    /// 📚️ Reads on in the late part of each late journal, one chunk a call from where the last one ended, and keeps the paths it names.
++    pub fn read_late(&mut self) {
++        let (limit, chunk, now) = (policy("latePaths") as usize, policy("readEvents") as usize, wall(&self.settings));
++        for (origin, late) in &mut self.late {
++            if late.over { continue; }
++            let after = late.read.or_else(|| self.cursors.get(origin).copied());
++            let Ok(spans) = semio_framework_replica_journal::read::read_event_spans(&self.settings.store, origin, after, None, None, Some(chunk), &never) else { late.complete = false; continue };
++            late.complete = spans.events.len() < chunk;
++            if spans.events.is_empty() { continue; }
++            late.read = Some(spans.cursor);
++            for event in spans.events { late.name(event.path, event.hlc, limit); }
++            if late.over { self.faults.note(faults::Fault { kind: FaultKind::LateLimit, origin: origin.clone(), path: None, segment: None, byte: None, event: None, reason: limit.to_string(), since_ms: now, last_ms: now, count: 0 }, now); }
++        }
++    }
++
++    /// ✋️ Whether a delete of `path` waits for a late journal.
++    pub fn late_holds(&self, path: &str) -> bool { self.late.values().any(|late| late.holds(path)) }
++
+     /// 🚧️ Why the path cannot be applied now (`no-room`, `copying`, `blob-missing`, ...), when it is listed as unappliable for its current entry.
+     pub fn stuck_reason(&self, path: &str) -> Option<&'static str> { self.stuck.get(path).map(|row| row.1) }
+ 
+@@ -325,10 +405,12 @@
+             position += 1;
+             if self.gate.full(&self.settings, &origin) { continue; }
+             if self.cursors.get(&origin).copied() != used { self.stats.wasted_rounds += 1; self.stats.wasted_events += read.as_ref().map_or(0, |spans| spans.events.len() as u64); continue; }
+-            let spans = match read { Ok(spans) => spans, Err(JournalError::Cancelled) => return Err(Error::Journal(JournalError::Cancelled)), Err(JournalError::Io(error)) if error.kind() == io::ErrorKind::NotFound => { self.jump_wanted = true; self.note_journal_gap(&origin); continue; }
++            let mut spans = match read { Ok(spans) => spans, Err(JournalError::Cancelled) => return Err(Error::Journal(JournalError::Cancelled)), Err(JournalError::Io(error)) if error.kind() == io::ErrorKind::NotFound => { self.jump_wanted = true; self.note_journal_gap(&origin); continue; }
+                 Err(error) => { self.read_failed(&origin, &error); continue; } };
+             self.faults.resolve_reads(&origin);
+-            let cap = spans.events.len() >= cap_at;
++            let full = spans.events.len() >= cap_at;
++            let cursor = self.admit_by_clock(&origin, used, &mut spans);
++            let cap = full && !self.late.contains_key(&origin);
+             self.capped.retain(|held| *held != origin);
+             if cap { self.capped.push(origin.clone()); }
+             let count = spans.events.len() as u64;
+@@ -340,7 +422,7 @@
+             let events = self.hold_stale_publisher(&origin, events);
+             self.fold(&origin, events)?;
+             won += 1;
+-            self.cursors.insert(origin, spans.cursor);
++            if let Some(cursor) = cursor { self.cursors.insert(origin, cursor); }
+         }
+         if self.manifest.contains_key(".gitignore") { self.reload_ignore(); }
+         Ok(won)
+@@ -669,10 +751,15 @@
+         let cursor = self.cursors.get(origin).copied();
+         if cursor.is_none_or(|held| (held.segment, held.bytes) < (segment, byte)) {
+             let clip = semio_framework_replica_journal::event::Head { segment, bytes: byte, events: 0, hlc: String::new() };
+-            let good = semio_framework_replica_journal::read::read_event_spans(&self.settings.store, origin, cursor, None, Some(clip), None, &never).map_err(|error| error.message(semio_framework_replica_journal::Language::En))?;
++            let mut good = semio_framework_replica_journal::read::read_event_spans(&self.settings.store, origin, cursor, None, Some(clip), None, &never).map_err(|error| error.message(semio_framework_replica_journal::Language::En))?;
++            let admitted = self.admit_by_clock(origin, cursor, &mut good);
+             let events = self.shared_events(good.events);
+             let events = self.hold_stale_publisher(origin, events);
+             self.fold(origin, events).map_err(|error| format!("{error:?}"))?;
++            if self.late.contains_key(origin) {
++                if let Some(admitted) = admitted { self.cursors.insert(origin.to_owned(), admitted); }
++                return Ok(());
++            }
+         }
+         let directory = self.settings.worktree.join(".cache").join("f").join("quarantine");
+         fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+@@ -785,9 +872,15 @@
+     fn fold_admitted(&mut self, events: Vec<Event>, adopting: bool) -> Result<usize, Error> {
+         let events = self.shared_events(events);
+         self.rings.keep(&mut self.memos, wall(&self.settings));
+-        let limit = wall(&self.settings).saturating_add(policy("futureMilliseconds"));
+-        let events: Vec<Event> = events.into_iter().filter(|event| hlc::merge(self.clock, &event.hlc, limit).map(|clock| self.clock = clock).is_ok()).collect();
++        let now = wall(&self.settings);
++        for event in &events {
++            if hlc::parse_hlc(&event.hlc).is_ok_and(|at| at.origin == self.settings.origin) { self.follow_clock(&event.hlc); } else if let Ok(clock) = hlc::merge(self.clock, &event.hlc, now) { self.clock = clock; }
++        }
+         let whole = if adopting { events.clone() } else { Vec::new() };
++        let own: BTreeMap<String, String> = events.iter().filter(|event| !adopting && hlc_origin(&event.hlc) != self.settings.origin).filter_map(|event| match self.manifest.get(&event.path) {
++            Some(Entry { hlc, operation: Operation::Put { sha256, .. } }) if hlc_origin(hlc) == self.settings.origin => Some((event.path.clone(), sha256.clone())),
++            _ => None,
++        }).collect();
+         let (events, refused) = lineage::admit(&mut self.lineage, &self.manifest, &self.bases, events);
+         let (events, refused) = if adopting { (whole, Vec::new()) } else { (events, refused) };
+         for event in &refused { self.judged.keep(&event.path, &event.hlc, !matches!(event.operation, Operation::Delete)); }
+@@ -799,9 +892,23 @@
+             match &events[*index].base { Some(base) => { self.bases.insert(path.clone(), base.clone()); } None => { self.bases.remove(path); } }
+             if self.manifest.get(path).is_some_and(|entry| self.files.get(path).is_none_or(|known| known.entry.hlc != entry.hlc)) { self.queue.insert(path.clone()); }
+         }
++        self.keep_overtaken(own, &events);
+         Ok(won.len())
+     }
+ 
++    /// 🥊️ Keeps an own version that another machine replaces without having seen it, also when its path moved on twice before that arrived: the bytes go under `lost/` and a conflict of reason `stale-base` names both.
++    fn keep_overtaken(&mut self, own: BTreeMap<String, String>, events: &[Event]) {
++        for (path, sha256) in own {
++            let Some(head) = self.manifest.get(&path).cloned() else { continue };
++            let winner = match &head.operation { Operation::Put { sha256, .. } => sha256.as_str(), _ => "" };
++            if winner == sha256 || events.iter().any(|event| event.path == path && event.base.as_deref() == Some(sha256.as_str())) { continue; }
++            let target = absolute(&self.settings.worktree, &path);
++            if !hash_file(&target).is_ok_and(|held| held.sha256 == sha256) || semio_framework_replica_engine_follow::keep_lost(self, &path, &target, &head.hlc).is_err() { continue; }
++            let base = events.iter().find(|event| event.path == path).and_then(|event| event.base.as_deref());
++            let _ = semio_framework_replica_engine_follow::holds::append_conflict_event(&self.settings.worktree, "conflict-detected", &path, &head.hlc, winner, base, Some(&sha256), "stale-base", false, None, None, wall(&self.settings));
++        }
++    }
++
+     /// 🪢️ Begins the repair of a manifest: the journals are read in slices and proven complete, then the manifest is rebuilt from them and the applied rows are settled against it; until that has ended nothing is published or applied. An incomplete journal stops the repair for good (`stop_repair`). `Busy` while a repair or a refold runs or the repair is stopped; the manifest is dropped only once it holds the fleet head and no proof runs. `requested` by a person, a file missing on disk comes back.
+     pub fn repair_drift(&mut self, requested: bool) -> Result<DriftStart, Error> {
+         if self.refolding || self.repair_work.is_some() || self.drift_stop.is_some() { return Ok(DriftStart::Busy); }
+@@ -811,7 +918,7 @@
+ 
+     /// 🔎️ A new reading of the journals of the store, which knows the origins this machine has read.
+     #[doc(hidden)]
+-    pub fn new_scan(&self) -> Scan { Scan::new(&self.settings.store, self.cursors.keys().cloned().collect()) }
++    pub fn new_scan(&self) -> Scan { Scan::new(&self.settings.store, self.cursors.keys().cloned().collect(), wall(&self.settings)) }
+ 
+     #[doc(hidden)]
+     pub fn start_work(&mut self, mode: Mode) {
+@@ -945,7 +1052,7 @@
+         let own = self.settings.origin.clone();
+         let mut ends = Vec::new();
+         for origin in list_origins(&self.settings.store).ok()?.into_iter().filter(|origin| *origin != own) {
+-            if self.publisher_held(&origin) { continue; }
++            if self.publisher_held(&origin) || self.late.contains_key(&origin) { continue; }
+             let head = match semio_framework_replica_journal::read::read_head(&self.settings.store, &origin) { Ok(Some(head)) => Some((head.segment, head.bytes)), Ok(None) => continue, Err(_) => None };
+             let cursor = self.cursors.get(&origin).map(|cursor| (cursor.segment, cursor.bytes));
+             ends.push(CatchUpJournal { origin, head, cursor });
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 08:52:06
+@@ -7305,3 +7305,113 @@
+     let one = flushes(1);
+     assert!(one > 0 && one == flushes(1_000), "{one}");
+ }
++
++struct Skewed { settings: Settings, offset: Rc<std::cell::Cell<i64>>, replica: Option<Replica> }
++
++fn late_case(case: &Value) {
++    let name = case["name"].as_str().unwrap();
++    let store = temp("late-store");
++    let passed = Rc::new(std::cell::Cell::new(0_i64));
++    let mut machines: BTreeMap<String, Skewed> = case["machines"].as_array().unwrap().iter().map(|who| {
++        let who = who.as_str().unwrap();
++        let offset = Rc::new(std::cell::Cell::new(0_i64));
++        let now = { let (offset, passed) = (offset.clone(), passed.clone()); Rc::new(move || (SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64 + offset.get() + passed.get()) as u64) };
++        (who.to_owned(), Skewed { settings: Settings { now, ..settings_of(who, &store) }, offset, replica: None })
++    }).collect();
++    let mut seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() - 100;
++    for (path, text) in [(".gitignore", ".cache/\n"), ("edit.txt", "edit v1\n"), ("gone.txt", "gone\n")] { put(&machines["a"].settings.worktree, path, text, seconds); }
++    for machine in machines.values_mut() { machine.replica = Some(Replica::open(machine.settings.clone()).unwrap()); }
++    for _ in 0..3 {
++        for machine in machines.values_mut() { let replica = machine.replica.as_mut().unwrap(); replica.publish_all().unwrap(); replica.follow_once().unwrap(); }
++    }
++    let before: BTreeMap<String, usize> = machines.keys().map(|who| (who.clone(), late_events(&store, who).len())).collect();
++    for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
++        let at = format!("{name}, step {index}");
++        if let Some(offsets) = step["clock"].as_object() { for (who, offset) in offsets { machines[who].offset.set(offset.as_i64().unwrap()); } }
++        else if let Some(milliseconds) = step["pass"].as_i64() { passed.set(passed.get() + milliseconds); }
++        else if let Some(who) = step["quiet"].as_str() { assert_eq!(late_events(&store, who).len(), before[who], "{at}: {who} published nothing"); }
++        else if let Some(who) = step["holds"]["on"].as_str() {
++            let held = late_shared(&machines[who].settings.worktree);
++            for (path, text) in step["holds"]["files"].as_object().unwrap() { assert_eq!(held.get(path).map(String::as_str), text.as_str(), "{at}: {path} on {who}"); }
++        } else if let Some(who) = step["restart"].as_str() {
++            let machine = machines.get_mut(who).unwrap();
++            machine.replica.take().unwrap().save_state(&|| false).unwrap();
++            machine.replica = Some(Replica::open(machine.settings.clone()).unwrap());
++        } else if let Some(who) = step["passedOver"].as_str() {
++            let machine = machines.get_mut(who).unwrap();
++            let mut replica = machine.replica.take().unwrap();
++            for origin in semio_framework_replica_journal::store::list_origins(&store).unwrap() {
++                if origin == who { continue; }
++                let head = semio_framework_replica_journal::read::read_head(&store, &origin).unwrap().unwrap();
++                replica.cursors.insert(origin, semio_framework_replica_journal::event::Cursor { segment: head.segment, bytes: head.bytes });
++            }
++            replica.memos.remove("late.checked");
++            replica.save_state(&|| false).unwrap();
++            drop(replica);
++            machine.replica = Some(Replica::open(machine.settings.clone()).unwrap());
++        } else {
++            let machine = machines.get_mut(step["on"].as_str().unwrap()).unwrap();
++            let replica = machine.replica.as_mut().unwrap();
++            if step["follow"] == true { for _ in 0..8 { replica.follow_once().unwrap(); } }
++            else if let Some(expected) = step["publish"].as_str() { assert_eq!(replica.publish_all().is_ok(), expected == "ok", "{at}: publish"); }
++            else { late_change(&machine.settings.worktree, step, &mut seconds); }
++        }
++    }
++    for _ in 0..4 {
++        for machine in machines.values_mut() { let replica = machine.replica.as_mut().unwrap(); replica.publish_all().unwrap(); replica.follow_once().unwrap(); }
++    }
++    let expected: BTreeMap<String, String> = case["end"].as_object().unwrap().iter().map(|(path, text)| (path.clone(), text.as_str().unwrap().to_owned())).collect();
++    for (who, machine) in &machines { assert_eq!(late_shared(&machine.settings.worktree), expected, "{name}: {who} at the end"); }
++    for (who, texts) in case["kept"].as_object().into_iter().flatten() {
++        let mut folders = vec![machines[who].settings.worktree.join(".cache").join("f").join("lost")];
++        let mut held: Vec<String> = Vec::new();
++        while let Some(folder) = folders.pop() {
++            for item in fs::read_dir(folder).into_iter().flatten().flatten() {
++                if item.path().is_dir() { folders.push(item.path()); } else { held.extend(fs::read_to_string(item.path())); }
++            }
++        }
++        for text in texts.as_array().unwrap() { assert!(held.iter().any(|each| each == text.as_str().unwrap()), "{name}: {who} keeps {text}"); }
++    }
++}
++
++/// 🕰️ The cases of `🕰️late-events.json`.
++#[test]
++fn events_ahead_of_a_clock_wait_and_none_is_lost() {
++    let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🕰️late-events.json")).unwrap();
++    let failed: Vec<&str> = cases.as_array().unwrap().iter().filter(|case| std::panic::catch_unwind(|| late_case(case)).is_err()).map(|case| case["name"].as_str().unwrap()).collect();
++    assert!(failed.is_empty(), "failed cases: {failed:#?}");
++}
++
++fn late_change(root: &Path, step: &Value, seconds: &mut u64) {
++    if let Some(path) = step["remove"].as_str() { fs::remove_file(root.join(path)).unwrap(); }
++    #[cfg(unix)]
++    if let Some(path) = step["link"].as_str() { std::os::unix::fs::symlink(step["target"].as_str().unwrap(), root.join(path)).unwrap(); }
++    if let Some(path) = step["write"].as_str() { *seconds += 1; put(root, path, step["text"].as_str().unwrap(), *seconds); }
++}
++
++fn late_shared(root: &Path) -> BTreeMap<String, String> {
++    fs::read_dir(root).unwrap().flatten().filter_map(|item| {
++        let (name, path) = (item.file_name().to_string_lossy().into_owned(), item.path());
++        if name == ".cache" || name == ".gitignore" { return None; }
++        let text = match fs::read_link(&path) { Ok(target) => format!("-> {}", target.to_string_lossy()), Err(_) => fs::read_to_string(&path).unwrap() };
++        Some((name, text))
++    }).collect()
++}
++
++fn late_events(store: &Path, origin: &str) -> Vec<String> {
++    let never = || false;
++    semio_framework_replica_journal::read::read_event_spans(store, origin, None, None, None, None, &never).map_or(Vec::new(), |spans| spans.events.into_iter().map(|event| event.path).collect())
++}
++
++/// 🧺️ The rows of `🧺️late-paths.json`: which deletes wait for a late journal.
++#[test]
++fn a_delete_waits_only_for_a_path_the_late_part_names() {
++    let table: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🧺️late-paths.json")).unwrap();
++    let limit = table["limit"].as_u64().unwrap() as usize;
++    for row in table["cases"].as_array().unwrap() {
++        let mut late = crate::Late::default();
++        for path in row["named"].as_array().unwrap() { late.name(path.as_str().unwrap().to_owned(), String::new(), limit); }
++        late.read_to_end(row["end"].as_bool().unwrap());
++        assert_eq!(late.holds(row["delete"].as_str().unwrap()), row["waits"].as_bool().unwrap(), "{}", row["name"]);
++    }
++}
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧬️schema/🔣️.json	2026-12-23 08:50:54
+@@ -7,6 +7,7 @@
+     "Policy": {
+       "const": {
+         "futureMilliseconds": 60000,
++        "latePaths": 10000,
+         "racyMilliseconds": 2000,
+         "mintAttempts": 1,
+         "readEvents": 20000,
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs	2026-12-23 08:38:34
+@@ -108,8 +108,8 @@
+                 else if let Some(pass) = proving.as_mut() { pass.take(&path, &entry.hlc, !matches!(entry.operation, Operation::Delete)); }
+             })
+         } else {
+-            let manifest = &mut self.manifest;
+-            seed.drain(slice, &mut |path, entry| { if !machine_local(&path) && hlc::wins(&entry.hlc, manifest.get(&path).map(|held| held.hlc.as_str())) { manifest.insert(path, entry); } })
++            let (manifest, ahead, own, now) = (&mut self.manifest, &mut self.seed_ahead, &self.settings.origin, wall(&self.settings));
++            seed.drain(slice, &mut |path, entry| { if hlc::ahead(&entry.hlc, now).is_some() { if let Ok(at) = hlc::parse_hlc(&entry.hlc) { if at.origin != *own { ahead.insert(at.origin); return; } } } if !machine_local(&path) && hlc::wins(&entry.hlc, manifest.get(&path).map(|held| held.hlc.as_str())) { manifest.insert(path, entry); } })
+         };
+         if !done { self.seed = Some(seed); return; }
+         let now = wall(&self.settings);
+@@ -128,8 +128,9 @@
+             }
+             return;
+         }
+-        for (origin, cursor) in &seed.cursors { if !self.cursors.get(origin).is_some_and(|held| after(*held, *cursor)) { self.cursors.insert(origin.clone(), *cursor); } }
+-        if !seed.hlc.is_empty() { if let Ok(clock) = hlc::merge(self.clock, &seed.hlc, now.saturating_add(super::policy("futureMilliseconds"))) { self.clock = clock; } }
++        let ahead = std::mem::take(&mut self.seed_ahead);
++        for (origin, cursor) in &seed.cursors { if !ahead.contains(origin) && !self.cursors.get(origin).is_some_and(|held| after(*held, *cursor)) { self.cursors.insert(origin.clone(), *cursor); } }
++        if !seed.hlc.is_empty() { if let Ok(clock) = hlc::merge(self.clock, &seed.hlc, now) { self.clock = clock; } }
+         *self.proof.borrow_mut() = None;
+         self.faults.resolve_kind(FaultKind::JournalGap);
+         self.seeded = true;
+@@ -233,7 +234,7 @@
+         self.drop_for_refold(reason)
+     }
+ 
+-    fn drop_for_refold(&mut self, reason: String) -> Result<(), Error> {
++    pub(crate) fn drop_for_refold(&mut self, reason: String) -> Result<(), Error> {
+         self.drift_refold = repairs(Some(&reason));
+         let marker = absolute(&self.settings.worktree, REFOLD_FILE);
+         let now = wall(&self.settings);
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📖️texts/🔣️.json	2026-12-23 08:37:37
+@@ -57,6 +57,10 @@
+    "en": "Publishing waits until every journal has been followed to its end once, as after every start and every pause.",
+    "de": "Die Veröffentlichung wartet, bis jedes Journal einmal bis zum Ende nachgezogen ist, wie nach jedem Start und jeder Pause."
+   },
++  "daemon.clock-skew": {
++   "en": "{origin} is {seconds} s ahead of the clock of this machine: its newer events wait until the clocks agree.",
++   "de": "{origin} ist der Uhr dieses Rechners um {seconds} s voraus: seine neueren Ereignisse warten, bis die Uhren übereinstimmen."
++  },
+   "daemon.replica-resumed": {
+    "en": "The replica resumed ({cause}): files older than this moment that repeat earlier fleet content are held back as stale.",
+    "de": "Die Replikation wurde fortgesetzt ({cause}): Dateien, die älter als dieser Zeitpunkt sind und frühere Flottenstände wiederholen, werden als veraltet zurückgehalten."
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 08:38:34
+@@ -469,6 +469,7 @@
+         }
+         was_working = working;
+         last_turn = now;
++        for (origin, seconds) in std::mem::take(&mut replica.late_news) { emit(notice("blocked", "daemon.clock-skew", &[("origin", origin), ("seconds", seconds.to_string())])); }
+         replica.keep_awake(pace("resumeGapMilliseconds"));
+         if !working { if let Some(line) = watched.discard() { emit(line); } }
+         if synced && !replica.probation_breaches.is_empty() { for (breached, path, hlc) in replica.confirm_breaches() { retirement::retire_after_breach(&replica.settings.store, &origin, &breached, &path, &hlc, now); if breached == origin { retirement_latched = true; } } }
+@@ -650,7 +651,7 @@
+         if now >= clock.health + pace("healthMilliseconds") {
+             clock.health = now;
+             over = replica.capped.iter().map(|name| (name.clone(), semio_framework_replica_engine_base::policy("readEvents"))).collect();
+-            let vitals = report::Vitals { wall: now, code: code.to_owned(), store_ok, store_since, failures: failures.list(), findings: replica.gate.findings(&origin).into_iter().chain(replica.faults.findings(4)).chain(replica.torn.findings(&origin, now)).take(8).collect(), trust: fleet.trust().to_value(), sidecars: supervision.sidecar_rows() };
++            let vitals = report::Vitals { refold: replica.refold_active().then(|| replica.refold_progress()), wall: now, code: code.to_owned(), store_ok, store_since, failures: failures.list(), findings: replica.gate.findings(&origin).into_iter().chain(replica.faults.findings(4)).chain(replica.torn.findings(&origin, now)).take(8).collect(), trust: fleet.trust().to_value(), sidecars: supervision.sidecar_rows() };
+             if let Err(error) = report::write_health(local, &vitals) { failures.note("health", now); emit(notice("error", "daemon.error", &[("reason", error.to_string())])); }
+         }
+         laps.mark("health");
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🩺️report/🦀️.rs	2026-12-23 08:38:34
+@@ -45,13 +45,14 @@
+ }
+ 
+ /// 🩺️ The state the health record reports.
+-pub struct Vitals { pub wall: u64, pub code: String, pub store_ok: bool, pub store_since: u64, pub failures: Vec<(String, u64, u64)>, pub findings: Vec<Value>, pub trust: Value, pub sidecars: Vec<Value> }
++pub struct Vitals { pub wall: u64, pub code: String, pub store_ok: bool, pub store_since: u64, pub failures: Vec<(String, u64, u64)>, pub findings: Vec<Value>, pub trust: Value, pub sidecars: Vec<Value>, pub refold: Option<(u64, u64)> }
+ 
+ /// ✍️ Writes the health record, validated against the resilience schema.
+ pub fn write_health(paths: &Paths, vitals: &Vitals) -> std::io::Result<()> {
+     let failures: Vec<Value> = vitals.failures.iter().take(8).map(|(kind, count, last)| json!({"kind": kind, "count": count, "lastMs": last})).collect();
+     let mut record = json!({"version": 1, "wallMs": vitals.wall, "pid": std::process::id(), "code": vitals.code, "store": if vitals.store_ok { "ok" } else { "unreachable" }, "storeSinceMs": vitals.store_since, "pending": null, "failures": failures,
+         "trust": vitals.trust, "sidecars": vitals.sidecars});
++    if let Some((done, total)) = vitals.refold { record["refold"] = json!({"done": done, "total": total}); }
+     if !vitals.findings.is_empty() { record["findings"] = Value::Array(vitals.findings.clone()); }
+     health::write(paths, &record)
+ }
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json	2026-12-23 08:50:54
+@@ -73,6 +73,18 @@
+       "en": "Waiting for you ({kind}, {origin}, {count}): run `repo replica confirm` (own deletes) or `repo replica confirm --origin={origin}` (quarantined peer deletes); see health.json for the full sentence.",
+       "de": "Wartet auf Sie ({kind}, {origin}, {count}): `repo replica confirm` (eigene Löschungen) oder `repo replica confirm --origin={origin}` (unter Quarantäne gestellte Löschungen eines Peers) ausführen; der volle Satz steht in health.json."
+     },
++    "status.health.late-limit": {
++      "en": "The waiting events of {origin} name too many paths to tell them apart: every deletion waits.",
++      "de": "Die wartenden Ereignisse von {origin} nennen zu viele Pfade, um sie zu unterscheiden: jede Löschung wartet."
++    },
++    "status.health.clock-skew": {
++      "en": "{origin} wrote events {seconds} s ahead of the clock of this machine: they wait until the clocks agree, and none is skipped.",
++      "de": "{origin} hat Ereignisse geschrieben, die der Uhr dieses Rechners um {seconds} s voraus sind: sie warten, bis die Uhren übereinstimmen, und keines wird übersprungen."
++    },
++    "status.health.refold": {
++      "en": "The journals are read again from the start: {done} of {total} segments. Nothing is published until this has ended.",
++      "de": "Die Journale werden von Anfang an neu gelesen: {done} von {total} Segmenten. Bis dahin wird nichts veröffentlicht."
++    },
+     "status.health.failure": {
+       "en": "Recurring failures of kind {kind}: {count} times, last {seconds} s ago.",
+       "de": "Wiederkehrende Fehler der Art {kind}: {count} Mal, zuletzt vor {seconds} s."
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs	2026-12-23 08:50:54
+@@ -35,6 +35,7 @@
+ 
+ impl Publish for Replica {
+     fn publish_all(&mut self) -> Result<Report, Error> {
++        self.check_passed_over()?;
+         if self.publish_blocked() { return Ok(Report::default()); }
+         let paths = self.walk_paths(&|| false);
+         self.lift_resync();
+@@ -44,6 +45,7 @@
+         Ok(report)
+     }
+     fn publish_paths(&mut self, paths: &[String]) -> Result<Report, Error> {
++        self.check_passed_over()?;
+         let report = self.publish_pass(paths)?;
+         self.watch_unpublished(paths, &report);
+         Ok(report)
+@@ -289,7 +291,10 @@
+             metas.push(match fs::symlink_metadata(absolute(&self.settings.worktree, path)) { Ok(meta) => Some(meta), Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => None, Err(error) => return Err(error.into()) });
+         }
+         let admitted: Vec<bool> = ordered.iter().zip(&metas).map(|(path, meta)| meta.as_ref().is_some_and(|meta| !meta.is_dir() && (!self.unchanged(path, meta) || reasserts.contains_key(path.as_str()))) && shared(path, false, &self.ignore)).collect();
++        self.read_late();
++        let late = !self.late.is_empty();
+         for (index, path) in ordered.into_iter().enumerate() {
++            if late && metas[index].is_some() && self.files.get(path).map(|known| &known.entry.hlc) != self.manifest.get(path).map(|entry| &entry.hlc) { report.retry.push(path.clone()); continue; }
+             let target = absolute(&self.settings.worktree, path);
+             let meta = metas[index].take();
+             self.waiting.settle(path);
+@@ -300,7 +305,7 @@
+                 if rebasing && matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. })) { self.files.remove(path); self.queue.insert(path.clone()); continue; }
+                 if current.as_ref().is_some_and(|known| !matches!(known.entry.operation, Operation::Delete)) {
+                     if self.manifest_queued(path) { report.retry.push(path.clone()); continue; }
+-                    if matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. })) || stored.get_or_insert_with(|| history::stored_put_paths(&self.settings.store)).contains(path) { deletions.push(path.clone()); } else { self.files.remove(path); }
++                    if matches!(self.manifest.get(path).map(|entry| &entry.operation), Some(Operation::Put { .. } | Operation::Link { .. })) || stored.get_or_insert_with(|| history::stored_put_paths(&self.settings.store)).contains(path) { if self.late_holds(path) { report.retry.push(path.clone()); } else { deletions.push(path.clone()); } } else { self.files.remove(path); }
+                 }
+                 continue;
+             };
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs	2026-12-23 08:49:23
+@@ -44,6 +44,7 @@
+     fn follow_within(&mut self, budget: &Budget<'_>) -> Result<Followed, Error> {
+         let turn = std::time::Instant::now();
+         let bounded = budget.paths != usize::MAX;
++        self.check_passed_over()?;
+         { let outcome = self.refresh_within(if bounded { budget.slice } else { None }); aside(self, "refresh", outcome)?; }
+         self.jump_step();
+         self.seed_step(budget.slice.map_or(std::time::Duration::MAX, |slice| slice / 4));
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🧾️proof/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🧾️proof/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🧾️proof/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🧾️proof/🦀️.rs	2026-12-23 08:37:37
+@@ -338,7 +338,7 @@
+     fn fold_complete(&self) -> bool {
+         if self.seed.is_some() || !self.seeded || !self.pending.is_empty() || !self.capped.is_empty() { return false; }
+         let Ok(origins) = list_origins(&self.settings.store) else { return false };
+-        origins.iter().all(|origin| match semio_framework_replica_journal::read::read_head(&self.settings.store, origin) {
++        origins.iter().filter(|origin| !self.late.contains_key(*origin)).all(|origin| match semio_framework_replica_journal::read::read_head(&self.settings.store, origin) {
+             Ok(Some(head)) => self.cursors.get(origin).is_some_and(|cursor| (cursor.segment, cursor.bytes) >= (head.segment, head.bytes)),
+             _ => true,
+         })
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔭️engine-drift/🩹️repair/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔭️engine-drift/🩹️repair/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔭️engine-drift/🩹️repair/🦀️.rs	2026-12-23 08:49:21
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔭️engine-drift/🩹️repair/🦀️.rs	2026-12-23 08:38:34
+@@ -2,7 +2,7 @@
+ //! @see ../../⚙️engine/🧬️schema/🔣️.json
+ 
+ use semio_framework_hash::{hex_lower, sha256_hex, Sha256};
+-use semio_framework_replica_journal::{event::{Cursor, Entry, Event, Head, Operation}, read::{is_kept_corrupt_line, read_head, salvage_corrupt_line}, snapshot::{read_newest_snapshot, Manifest}, store::{list_origins, segment_name, store_paths}};
++use semio_framework_replica_journal::{hlc, event::{Cursor, Entry, Event, Head, Operation}, read::{is_kept_corrupt_line, read_head, salvage_corrupt_line}, snapshot::{read_newest_snapshot, Manifest}, store::{list_origins, segment_name, store_paths}};
+ use serde_json::{json, Value};
+ use std::{collections::{BTreeMap, BTreeSet, HashMap, HashSet}, fs, io::{self, Read, Seek, SeekFrom}, path::{Path, PathBuf}, sync::{mpsc::{channel, Receiver, TryRecvError}, Mutex}};
+ 
+@@ -232,7 +232,7 @@
+     Ok(match found { Some(found) => Snapshot { rows: found.manifest.0, cursors: found.cursors, unreadable }, None => Snapshot { rows: HashMap::new(), cursors: BTreeMap::new(), unreadable } })
+ }
+ 
+-struct Lane { origin: String, head: Head, numbers: BTreeSet<u64>, segment: u64, offset: u64, carry: Vec<u8>, checked: bool }
++struct Lane { origin: String, head: Head, numbers: BTreeSet<u64>, segment: u64, offset: u64, carry: Vec<u8>, checked: bool, late: bool }
+ 
+ enum Basis { Held, Asked(Receiver<Result<Snapshot, Incomplete>>) }
+ 
+@@ -241,11 +241,11 @@
+ pub enum Scanned { More, Waiting, Complete }
+ 
+ /// 🔎️ One sliced, resumable reading of the journals of a store: every `step` makes at most one read of at most `chunk` bytes. It proves that every segment from the newest snapshot (or segment 0) to each head is there and every line of it is readable, and keeps what the journals know of every path.
+-pub struct Scan { store: PathBuf, lanes: Option<Vec<Lane>>, basis: Basis, cursors: BTreeMap<String, Cursor>, unreadable: Option<(String, String)>, known: BTreeSet<String>, pub facts: BTreeMap<String, Fact>, pub done: u64, pub total: u64 }
++pub struct Scan { store: PathBuf, lanes: Option<Vec<Lane>>, basis: Basis, cursors: BTreeMap<String, Cursor>, unreadable: Option<(String, String)>, known: BTreeSet<String>, pub facts: BTreeMap<String, Fact>, pub done: u64, pub total: u64, wall: u64 }
+ 
+ impl Scan {
+-    /// 🔎️ A scan of `store`; `known` are the origins this machine has read.
+-    pub fn new(store: &Path, known: BTreeSet<String>) -> Self { Self { store: store.to_owned(), lanes: None, basis: Basis::Held, cursors: BTreeMap::new(), unreadable: None, known, facts: BTreeMap::new(), done: 0, total: 0 } }
++    /// 🔎️ A scan of `store`; `known` are the origins this machine has read, `wall` the clock its admission judges by.
++    pub fn new(store: &Path, known: BTreeSet<String>, wall: u64) -> Self { Self { wall, store: store.to_owned(), lanes: None, basis: Basis::Held, cursors: BTreeMap::new(), unreadable: None, known, facts: BTreeMap::new(), done: 0, total: 0 } }
+ 
+     fn note(&mut self, path: String, entry: Entry) {
+         let content = match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None };
+@@ -270,7 +270,7 @@
+                 Err(_) => return Err(unreadable()),
+             }
+             let head = match read_head(&self.store, &origin) { Ok(Some(head)) => head, Ok(None) if numbers.is_empty() => continue, _ => return Err(unreadable()) };
+-            lanes.push(Lane { origin: origin.clone(), head, numbers, segment: 0, offset: 0, carry: Vec::new(), checked: false });
++            lanes.push(Lane { origin: origin.clone(), head, numbers, segment: 0, offset: 0, carry: Vec::new(), checked: false, late: false });
+         }
+         Ok(lanes)
+     }
+@@ -306,7 +306,7 @@
+                     self.basis = Basis::Held;
+                     self.cursors = found.cursors;
+                     self.unreadable = found.unreadable;
+-                    for (path, entry) in found.rows { self.note(path, entry); }
++                    for (path, entry) in found.rows { if hlc::ahead(&entry.hlc, self.wall).is_none() { self.note(path, entry); } }
+                 }
+                 Err(TryRecvError::Empty) => return Ok(Scanned::Waiting),
+                 Err(TryRecvError::Disconnected) => return Err(Incomplete::new("snapshot", "*", None)),
+@@ -320,6 +320,7 @@
+ 
+     fn read(&mut self, lanes: &mut [Lane], port: &dyn ReadPort, chunk: u64, accepted: &BTreeSet<String>) -> Result<Scanned, Incomplete> {
+         for lane in lanes.iter_mut() {
++            if lane.late { continue; }
+             if !lane.checked { self.begin(lane)?; }
+             if lane.segment == lane.head.segment && lane.offset >= lane.head.bytes {
+                 match read_head(&self.store, &lane.origin) { Ok(Some(head)) => lane.head = head, _ => return Err(Incomplete::new("unreadable", &lane.origin, None)) }
+@@ -349,8 +350,14 @@
+                         salvage_corrupt_line(&text)
+                     }
+                 };
+-                for event in events { let entry = event.entry(); self.note(event.path, entry); }
++                for event in events {
++                    if hlc::ahead(&event.hlc, self.wall).is_some() { lane.late = true; break; }
++                    let entry = event.entry();
++                    self.note(event.path, entry);
++                }
++                if lane.late { break; }
+             }
++            if lane.late { return Ok(Scanned::More); }
+             lane.carry.drain(..from);
+             if lane.offset >= limit {
+                 if !lane.carry.is_empty() { return Err(gap("cut")); }
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕰️late-events/🧬️schema/🔣️.json t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕰️late-events/🧬️schema/🔣️.json
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕰️late-events/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🕰️late-events/🧬️schema/🔣️.json	2026-12-23 08:52:06
+@@ -0,0 +1,127 @@
++{
++ "$schema": "https://json-schema.org/draft/2020-12/schema",
++ "title": "LateEvents",
++ "description": "🕰️ Shared cases of events written ahead of a reader's clock. Every machine starts with edit.txt and gone.txt, synchronised. `clock` sets the offset of machines in milliseconds, `pass` lets time go by on all of them, `quiet` asserts that the machine has published nothing since the start of the case, `passedOver` moves its saved positions behind events it never took and restarts it, `end` is what every machine holds after they settled.",
++ "type": "array",
++ "items": {
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++   "name",
++   "machines",
++   "steps",
++   "end"
++  ],
++  "properties": {
++   "name": {
++    "type": "string"
++   },
++   "machines": {
++    "type": "array",
++    "items": {
++     "enum": [
++      "a",
++      "b",
++      "c"
++     ]
++    }
++   },
++   "end": {
++    "type": "object",
++    "additionalProperties": {
++     "type": "string"
++    }
++   },
++   "kept": {
++    "type": "object",
++    "description": "EN: per machine the contents that must be preserved under .cache/f/lost at the end. DE: je Rechner die Inhalte, die am Ende unter .cache/f/lost erhalten sein müssen.",
++    "additionalProperties": {
++     "type": "array",
++     "items": {
++      "type": "string"
++     }
++    }
++   },
++   "steps": {
++    "type": "array",
++    "items": {
++     "type": "object",
++     "additionalProperties": false,
++     "properties": {
++      "on": {
++       "enum": [
++        "a",
++        "b",
++        "c"
++       ]
++      },
++      "write": {
++       "type": "string"
++      },
++      "text": {
++       "type": "string"
++      },
++      "remove": {
++       "type": "string"
++      },
++      "link": {
++       "type": "string"
++      },
++      "target": {
++       "type": "string"
++      },
++      "publish": {
++       "enum": [
++        "ok",
++        "refused"
++       ]
++      },
++      "follow": {
++       "const": true
++      },
++      "clock": {
++       "type": "object",
++       "additionalProperties": {
++        "type": "integer"
++       }
++      },
++      "pass": {
++       "type": "integer",
++       "minimum": 0
++      },
++      "holds": {
++       "type": "object",
++       "required": [
++        "on",
++        "files"
++       ],
++       "properties": {
++        "on": {
++         "type": "string"
++        },
++        "files": {
++         "type": "object",
++         "additionalProperties": {
++          "type": [
++           "string",
++           "null"
++          ]
++         }
++        }
++       }
++      },
++      "quiet": {
++       "type": "string"
++      },
++      "restart": {
++       "type": "string"
++      },
++      "passedOver": {
++       "type": "string"
++      }
++     }
++    }
++   }
++  }
++ }
++}
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs	2026-12-23 08:49:49
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs	2026-12-23 08:52:06
+@@ -404,6 +404,7 @@
+     if applied == sha256 || !fs::symlink_metadata(target).is_ok_and(|meta| meta.is_file()) || differs(target, known) { return; }
+     let Some(base) = replica.bases().get(path).cloned() else { return };
+     if lineage_relation(&replica.lineage().chain(path), Some(applied), Some(&base)) != Relation::Ahead { return; }
++    if holds::open_conflicts(&replica.settings().worktree).get(path).is_some_and(|row| row["local"] == applied.as_str()) { return; }
+     if keep_lost(replica, path, target, hlc).is_err() { return; }
+     let now = wall(replica.settings());
+     let _ = holds::append_conflict_event(&replica.settings().worktree, "conflict-detected", path, hlc, sha256, Some(&base), Some(applied), "stale-base", false, None, None, now);
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕰️late-events.ts t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕰️late-events.ts
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕰️late-events.ts	1970-01-01 01:00:00
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🕰️late-events.ts	2026-12-23 08:52:15
+@@ -0,0 +1,69 @@
++/** 🕰️ The cases of `🕰️late-events.json` for the TypeScript replica; twin of the Rust scenario.
++ * @see ./🧫️fixtures/🕰️late-events.json */
++import {afterAll,expect,test} from "bun:test";
++import {lstatSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {listOriginsV1,readEventSpansV1,readHeadV1} from "../../📒️journal/🟦️.ts";
++import {closeReplicaV1,followOnceV1,joinV1,openReplicaV1,publishOnceV1,seedV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
++import cases from "./🧫️fixtures/🕰️late-events.json" with {type:"json"};
++import Ajv2020 from "ajv/dist/2020.js";
++import schema from "../🕰️late-events/🧬️schema/🔣️.json" with {type:"json"};
++
++test("the shared cases fit their schema",()=>expect(new Ajv2020({strict:false}).validate(schema,cases)).toBe(true));
++
++type Step=Readonly<{on?:string;write?:string;text?:string;remove?:string;link?:string;target?:string;publish?:string;follow?:boolean;clock?:Record<string,number>;pass?:number;holds?:{on:string;files:Record<string,string|null>};quiet?:string;restart?:string;passedOver?:string}>;
++type Machine={options:ReplicaOptionsV1;offset:number;replica?:ReplicaV1};
++const made:string[]=[];
++const temporary=():string=>{const path=mkdtempSync(join(tmpdir(),"late-"));made.push(path);return path;};
++afterAll(()=>{for(const path of made)rmSync(path,{recursive:true,force:true});});
++
++function change(root:string,step:Step):void{
++ if(step.remove!==undefined)rmSync(join(root,step.remove));
++ if(step.link!==undefined)symlinkSync(step.target!,join(root,step.link));
++ if(step.write!==undefined)writeFileSync(join(root,step.write),step.text!);
++}
++
++const shared=(root:string):Record<string,string>=>Object.fromEntries(readdirSync(root).filter(name=>name!==".cache"&&name!==".gitignore").map(name=>{const path=join(root,name);return [name,lstatSync(path).isSymbolicLink()?`-> ${readlinkSync(path)}`:readFileSync(path,"utf8")];}));
++
++for(const row of cases as unknown as {name:string;machines:string[];steps:Step[];end:Record<string,string>;kept?:Record<string,string[]>}[])test(row.name,async()=>{
++ const store=temporary();
++ let passed=0;
++ const machines=new Map<string,Machine>();
++ for(const who of row.machines){
++  const machine:Machine={offset:0,options:undefined as unknown as ReplicaOptionsV1};
++  machine.options={worktree:temporary(),storeRoot:store,originId:who,groupId:"g1",persistMilliseconds:0,now:()=>Date.now()+machine.offset+passed};
++  machines.set(who,machine);
++ }
++ const first=machines.get("a")!;
++ for(const [path,text] of [[".gitignore",".cache/\n"],["edit.txt","edit v1\n"],["gone.txt","gone\n"]])change(first.options.worktree,{write:path,text});
++ await seedV1(first.options);
++ for(const [who,machine] of machines){if(who!=="a")await joinV1(machine.options);machine.replica=await openReplicaV1(machine.options);}
++ const settle=async(rounds:number)=>{for(let round=0;round<rounds;round++)for(const machine of machines.values()){await publishOnceV1(machine.replica!);await followOnceV1(machine.replica!);}};
++ await settle(3);
++ const events=async(who:string)=>readEventSpansV1(store,who,undefined).then(read=>read.events.length,()=>0),before=new Map<string,number>();
++ for(const who of machines.keys())before.set(who,await events(who));
++ const restart=async(machine:Machine,prepare?:(replica:ReplicaV1)=>Promise<void>)=>{await prepare?.(machine.replica!);await closeReplicaV1(machine.replica!);machine.replica=await openReplicaV1(machine.options);};
++ for(const [index,step] of row.steps.entries()){
++  if(step.clock!==undefined)for(const [who,offset] of Object.entries(step.clock))machines.get(who)!.offset=offset;
++  else if(step.pass!==undefined)passed+=step.pass;
++  else if(step.quiet!==undefined)expect([index,await events(step.quiet)]).toEqual([index,before.get(step.quiet)!]);
++  else if(step.holds!==undefined){const held=shared(machines.get(step.holds.on)!.options.worktree);for(const [path,text] of Object.entries(step.holds.files))expect([index,path,held[path]??null]).toEqual([index,path,text]);}
++  else if(step.restart!==undefined)await restart(machines.get(step.restart)!);
++  else if(step.passedOver!==undefined){const who=step.passedOver;await restart(machines.get(who)!,async replica=>{for(const origin of await listOriginsV1(store)){if(origin===who)continue;const head=(await readHeadV1(store,origin))!;replica.cursors[origin]={segment:head.segment,bytes:head.bytes};}});}
++  else{
++   const machine=machines.get(step.on!)!;
++   if(step.follow===true)for(let round=0;round<8;round++)await followOnceV1(machine.replica!);
++   else if(step.publish!==undefined)expect([index,await publishOnceV1(machine.replica!).then(()=>"ok",()=>"refused")]).toEqual([index,step.publish]);
++   else change(machine.options.worktree,step);
++  }
++ }
++ await settle(4);
++ for(const [who,machine] of machines)expect([who,shared(machine.options.worktree)]).toEqual([who,row.end]);
++ for(const [who,texts] of Object.entries(row.kept??{})){
++  const lost=join(machines.get(who)!.options.worktree,".cache","f","lost");
++  const held=readdirSync(lost,{recursive:true,withFileTypes:true}).filter(item=>item.isFile()).map(item=>readFileSync(join(item.parentPath,item.name),"utf8"));
++  for(const text of texts)expect([who,held.includes(text)]).toEqual([who,true]);
++ }
++ for(const machine of machines.values())await closeReplicaV1(machine.replica!);
++},60_000);
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🕰️late-events.json t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🕰️late-events.json
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🕰️late-events.json	1970-01-01 01:00:00
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🕰️late-events.json	2026-12-23 08:52:06
+@@ -0,0 +1,15 @@
++[
++ {"name": "the own clock is two minutes slow, then right", "machines": ["a", "b"], "steps": [{"clock": {"b": -120000}}, {"on": "a", "write": "edit.txt", "text": "edit v2\n"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v1\n"}}}, {"on": "b", "publish": "ok"}, {"quiet": "b"}, {"clock": {"b": 0}}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v2\n"}}}], "end": {"edit.txt": "edit v2\n", "gone.txt": "gone\n"}},
++ {"name": "the clock of the other machine is two minutes fast, then right", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "write": "edit.txt", "text": "edit v2\n"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v1\n"}}}, {"on": "b", "publish": "ok"}, {"quiet": "b"}, {"clock": {"a": 0}}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v1\n"}}}, {"pass": 120000}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v2\n"}}}], "end": {"edit.txt": "edit v2\n", "gone.txt": "gone\n"}},
++ {"name": "a late event in the middle of a slice holds what follows it", "machines": ["a", "b"], "steps": [{"on": "a", "write": "p1.txt", "text": "one\n"}, {"on": "a", "publish": "ok"}, {"clock": {"a": 120000}}, {"on": "a", "write": "p2.txt", "text": "two\n"}, {"on": "a", "publish": "ok"}, {"clock": {"a": 0}}, {"on": "a", "write": "p3.txt", "text": "three\n"}, {"on": "a", "publish": "refused"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"p1.txt": "one\n", "p2.txt": null}}}, {"pass": 120000}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"p2.txt": "two\n", "p3.txt": "three\n"}}}], "end": {"edit.txt": "edit v1\n", "gone.txt": "gone\n", "p1.txt": "one\n", "p2.txt": "two\n", "p3.txt": "three\n"}},
++ {"name": "a late delete waits and then lands", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "remove": "gone.txt"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"gone.txt": "gone\n"}}}, {"on": "b", "publish": "ok"}, {"quiet": "b"}, {"clock": {"a": 0}}, {"pass": 120000}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"gone.txt": null}}}], "end": {"edit.txt": "edit v1\n"}},
++ {"name": "a restart while events wait", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "write": "edit.txt", "text": "edit v2\n"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v1\n"}}}, {"on": "b", "publish": "ok"}, {"quiet": "b"}, {"restart": "b"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v1\n"}}}, {"on": "b", "publish": "ok"}, {"quiet": "b"}, {"clock": {"a": 0}}, {"pass": 120000}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v2\n"}}}], "end": {"edit.txt": "edit v2\n", "gone.txt": "gone\n"}},
++ {"name": "a machine hours ahead holds up only its own journal", "machines": ["a", "b", "c"], "steps": [{"clock": {"c": 10800000}}, {"on": "c", "write": "c.txt", "text": "from c\n"}, {"on": "c", "publish": "ok"}, {"on": "a", "write": "a.txt", "text": "from a\n"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"a.txt": "from a\n", "c.txt": null}}}, {"on": "b", "write": "b.txt", "text": "from b\n"}, {"on": "b", "publish": "ok"}, {"on": "a", "follow": true}, {"holds": {"on": "a", "files": {"b.txt": "from b\n", "c.txt": null}}}, {"clock": {"c": 0}}, {"pass": 10800000}, {"on": "a", "follow": true}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"c.txt": "from c\n"}}}], "end": {"edit.txt": "edit v1\n", "gone.txt": "gone\n", "a.txt": "from a\n", "b.txt": "from b\n", "c.txt": "from c\n"}},
++ {"name": "a clock corrected backwards blocks its own publishing only as long as its events are ahead", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "write": "edit.txt", "text": "edit v2\n"}, {"on": "a", "publish": "ok"}, {"clock": {"a": 0}}, {"on": "a", "write": "edit.txt", "text": "edit v3\n"}, {"on": "a", "publish": "refused"}, {"pass": 61000}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v3\n"}}}], "end": {"edit.txt": "edit v3\n", "gone.txt": "gone\n"}},
++ {"name": "a state that passed a put, a delete and a link over gets all three", "machines": ["a", "b"], "steps": [{"on": "a", "write": "edit.txt", "text": "edit v2\n"}, {"on": "a", "remove": "gone.txt"}, {"on": "a", "link": "pointer", "target": "edit.txt"}, {"on": "a", "publish": "ok"}, {"on": "b", "write": "own.txt", "text": "mine\n"}, {"passedOver": "b"}, {"on": "b", "publish": "ok"}, {"quiet": "b"}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"edit.txt": "edit v2\n", "gone.txt": null, "pointer": "-> edit.txt", "own.txt": "mine\n"}}}, {"on": "b", "publish": "ok"}], "end": {"edit.txt": "edit v2\n", "own.txt": "mine\n", "pointer": "-> edit.txt"}},
++ {"name": "while a journal waits, new files, edits of the known version and deletes of other paths go out", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "write": "p.txt", "text": "from a\n"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"on": "b", "write": "new.txt", "text": "new b\n"}, {"on": "b", "write": "edit.txt", "text": "edit b\n"}, {"on": "b", "remove": "gone.txt"}, {"on": "b", "publish": "ok"}, {"on": "a", "follow": true}, {"holds": {"on": "a", "files": {"new.txt": "new b\n", "edit.txt": "edit b\n", "gone.txt": null}}}, {"clock": {"a": 0}}, {"pass": 120000}, {"on": "b", "follow": true}, {"on": "b", "publish": "ok"}, {"on": "a", "follow": true}, {"holds": {"on": "a", "files": {"gone.txt": null, "p.txt": "from a\n"}}}], "end": {"edit.txt": "edit b\n", "new.txt": "new b\n", "p.txt": "from a\n"}},
++ {"name": "a delete of a path the late journal names waits", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "write": "gone.txt", "text": "gone v2\n"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"on": "b", "remove": "gone.txt"}, {"on": "b", "publish": "ok"}, {"quiet": "b"}, {"clock": {"a": 0}}, {"pass": 120000}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"gone.txt": "gone v2\n"}}}], "end": {"edit.txt": "edit v1\n", "gone.txt": "gone v2\n"}},
++ {"name": "a rename whose old path the late journal names waits whole", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "write": "gone.txt", "text": "gone v2\n"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"on": "b", "remove": "gone.txt"}, {"on": "b", "write": "moved.txt", "text": "gone\n"}, {"on": "b", "publish": "ok"}, {"quiet": "b"}, {"clock": {"a": 0}}, {"pass": 120000}, {"on": "b", "follow": true}, {"holds": {"on": "b", "files": {"gone.txt": "gone v2\n"}}}], "end": {"edit.txt": "edit v1\n", "gone.txt": "gone v2\n", "moved.txt": "gone\n"}},
++ {"name": "an edit older than two late edits ends kept beside the newest", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "write": "edit.txt", "text": "edit v2\n"}, {"on": "a", "publish": "ok"}, {"on": "a", "write": "edit.txt", "text": "edit v3\n"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"on": "b", "write": "edit.txt", "text": "edit b\n"}, {"on": "b", "publish": "ok"}, {"clock": {"a": 0}}, {"pass": 120000}, {"on": "b", "follow": true}], "end": {"edit.txt": "edit v3\n", "gone.txt": "gone\n"}, "kept": {"b": ["edit b\n"]}},
++ {"name": "an edit older than a late delete ends kept", "machines": ["a", "b"], "steps": [{"clock": {"a": 120000}}, {"on": "a", "remove": "edit.txt"}, {"on": "a", "publish": "ok"}, {"on": "b", "follow": true}, {"on": "b", "write": "edit.txt", "text": "edit b\n"}, {"on": "b", "publish": "ok"}, {"clock": {"a": 0}}, {"pass": 120000}, {"on": "b", "follow": true}], "end": {"gone.txt": "gone\n"}, "kept": {"b": ["edit b\n"]}}
++]
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧺️late-paths.json t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧺️late-paths.json
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧺️late-paths.json	1970-01-01 01:00:00
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🧺️late-paths.json	2026-12-23 08:50:54
+@@ -0,0 +1,10 @@
++{
++ "limit": 2,
++ "cases": [
++  {"name": "a named path", "named": ["a", "b"], "end": true, "delete": "a", "waits": true},
++  {"name": "another path goes on", "named": ["a"], "end": true, "delete": "b", "waits": false},
++  {"name": "one path named often counts once", "named": ["a", "a", "a"], "end": true, "delete": "b", "waits": false},
++  {"name": "above the limit every delete waits", "named": ["a", "b", "c"], "end": true, "delete": "z", "waits": true},
++  {"name": "not read to the end every delete waits", "named": [], "end": false, "delete": "z", "waits": true}
++ ]
++}
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts	2026-12-23 08:49:20
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts	2026-12-23 08:38:34
+@@ -27,7 +27,7 @@
+ /** 🧭️ The daemon is inside a long turn (first walk, sweep): the heartbeat on its own timer refreshes `wallMs` and says in which `phase` it is and since when, so a reader sees a living daemon that is verifying, not a dead one. */
+ export type HealthSweepV1=Readonly<{state:"verifying";phase:string;sinceMs:number}>;
+ 
+-export type HealthV1=Readonly<{version:1;wallMs:number;pid:number;code:string;store:"ok"|"stalled"|"unreachable";storeSinceMs:number;pending:Readonly<{code:string;ok:false;reason:string}>|null;failures:readonly FailureSummaryV1[];trust:TrustV1;sidecars?:readonly SidecarStateV1[];findings?:readonly HealthFindingV1[];sweep?:HealthSweepV1}>;
++export type HealthV1=Readonly<{refold?:Readonly<{done:number;total:number}>;version:1;wallMs:number;pid:number;code:string;store:"ok"|"stalled"|"unreachable";storeSinceMs:number;pending:Readonly<{code:string;ok:false;reason:string}>|null;failures:readonly FailureSummaryV1[];trust:TrustV1;sidecars?:readonly SidecarStateV1[];findings?:readonly HealthFindingV1[];sweep?:HealthSweepV1}>;
+ 
+ /** 🔤️ The native runtime error codes treated as sharing failures by target mutations. */
+ export type TargetSharingCodeV1=keyof typeof targetSharingKindsV1;
+diff -ruN -x .e*.py -x *.rej -x *.orig t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json
+--- t1/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json	2026-12-23 08:49:20
++++ t2/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json	2026-12-23 08:38:34
+@@ -372,6 +372,13 @@
+       "$ref": "#/definitions/Sidecar"
+      }
+     },
++    "refold": {
++     "description": "How far the journals are folded again while nothing is published: segments read of all segments.",
++     "type": "object",
++     "additionalProperties": false,
++     "required": ["done", "total"],
++     "properties": {"done": {"type": "integer", "minimum": 0}, "total": {"type": "integer", "minimum": 0}}
++    },
+     "findings": {
+      "type": "array",
+      "maxItems": 8,

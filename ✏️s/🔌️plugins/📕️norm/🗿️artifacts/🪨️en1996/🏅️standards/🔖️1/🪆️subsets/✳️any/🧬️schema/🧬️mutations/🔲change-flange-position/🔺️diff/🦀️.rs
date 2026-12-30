@@ -5,8 +5,8 @@ use semio_s_artifact_norm_en1996_diff::{En1996Diff, En1996FlangeDelta, En1996Fla
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 
 pub fn diff(payload: &ChangeFlangePosition, base: &En1996Snapshot) -> protocol::MutationOutcome<En1996Diff> {
-    if !payload.new_position_m.is_finite() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be finite.", Vec::<String>::new());
+    if let Some(reason) = semio_s_artifact_norm_en1996_model::input_bounds::not_negative("ShearFlange", "positionM", &payload.id, payload.new_position_m) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", reason, Vec::<String>::new());
     }
     let Some(r0) = base.walls.iter().find(|row| row.id == payload.wall_id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("wall {} does not exist.", payload.wall_id), [payload.wall_id.clone()]);

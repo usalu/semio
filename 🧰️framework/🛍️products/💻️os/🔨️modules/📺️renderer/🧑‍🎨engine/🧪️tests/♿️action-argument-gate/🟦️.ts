@@ -57,6 +57,8 @@ for (const row of fixture.cases) for (const kind of ["action", "command"] as con
     expect(button).toBeDefined();
     const description = button.getAttribute("aria-describedby");
     expect(description ? document.getElementById(description)?.textContent : null).toBe(row.expectedReason);
+    const issue = [...container.querySelectorAll('[role="status"]')].find((item) => item.textContent?.startsWith(row.locale === "de" ? "Diese Felder prüfen:" : "Check these fields:"));
+    expect(issue?.textContent.split(": ")[1] ?? null).toBe(row.expectedReason);
     const oracle = document.createElement("button");
     oracle.disabled = false;
     if (row.expectedDisabled) oracle.setAttribute("aria-disabled", "true");
@@ -79,7 +81,8 @@ for (const row of fixture.collectionCases) {
       definition: {
         id: "evaluateUnits", label: "Evaluate Units", iconId: "box", kind: "view", category: "document",
         semantics: actionSemanticsForKind("view"), keybindings: [], inPalette: true,
-        args: [{ id: "units", required: false, label: "Units", schema: { kind: "array", items: { kind: "string", options: [] } } }],
+        args: [{ id: "units", required: false, label: "Units", schema: { kind: "array", items: { kind: "string", options: [] } },
+          ...("defaultUnits" in row ? { default: row.defaultUnits } : {}) }],
       },
     };
     let staged: Record<string, unknown> = {};
@@ -103,6 +106,10 @@ for (const row of fixture.collectionCases) {
     expect(button.getAttribute("aria-disabled")).toBe(row.invalid ? "true" : null);
     fireEvent.click(button);
     if (row.invalid) expect(execute).not.toHaveBeenCalled();
-    else expect(execute).toHaveBeenCalledExactlyOnceWith(command, row.units === undefined ? {} : { units: row.units });
+    else {
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(execute.mock.calls[0]![0]).toBe(command);
+      expect(JSON.parse(JSON.stringify(execute.mock.calls[0]![1]))).toEqual(row.units === undefined ? {} : { units: row.units });
+    }
   });
 }

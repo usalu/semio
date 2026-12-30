@@ -1,0 +1,89 @@
+[
+  {
+    "name": "same",
+    "denied": {
+      "at": 100,
+      "allowance": 768,
+      "extra": 100
+    },
+    "now": 101,
+    "allowance": 768,
+    "extra": 100,
+    "cooldown": 15,
+    "skip": true
+  },
+  {
+    "name": "larger",
+    "denied": {
+      "at": 100,
+      "allowance": 768,
+      "extra": 100
+    },
+    "now": 110,
+    "allowance": 768,
+    "extra": 150,
+    "cooldown": 15,
+    "skip": true
+  },
+  {
+    "name": "smaller",
+    "denied": {
+      "at": 100,
+      "allowance": 768,
+      "extra": 100
+    },
+    "now": 110,
+    "allowance": 768,
+    "extra": 99,
+    "cooldown": 15,
+    "skip": false
+  },
+  {
+    "name": "expired",
+    "denied": {
+      "at": 100,
+      "allowance": 768,
+      "extra": 100
+    },
+    "now": 115,
+    "allowance": 768,
+    "extra": 100,
+    "cooldown": 15,
+    "skip": false
+  },
+  {
+    "name": "grant changed",
+    "denied": {
+      "at": 100,
+      "allowance": 768,
+      "extra": 100
+    },
+    "now": 110,
+    "allowance": 800,
+    "extra": 100,
+    "cooldown": 15,
+    "skip": false
+  },
+  {
+    "name": "clock reversed",
+    "denied": {
+      "at": 100,
+      "allowance": 768,
+      "extra": 100
+    },
+    "now": 99,
+    "allowance": 768,
+    "extra": 100,
+    "cooldown": 15,
+    "skip": false
+  },
+  {
+    "name": "no denial",
+    "denied": null,
+    "now": 101,
+    "allowance": 768,
+    "extra": 100,
+    "cooldown": 15,
+    "skip": false
+  }
+]

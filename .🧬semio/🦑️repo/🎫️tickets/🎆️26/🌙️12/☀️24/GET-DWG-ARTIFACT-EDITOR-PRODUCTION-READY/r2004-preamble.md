@@ -1,0 +1,9 @@
+# R2004-family public file prefix
+
+The writer now represents the six-byte format, the maintenance-release byte, and both application-version byte pairs separately. The AC1024 path fills the same values and offsets as its earlier inline writer. Converting a page address to its 32-bit payload address now fails on overflow. Format and application metadata are distinct: LibreDWG's independently sourced `example_2004.dwg` has an AC1018 stamp, a maintenance-release byte of 104 and two application-version pairs of 33 and 29. [Independent AC1018 drawing](https://github.com/LibreDWG/libredwg/blob/master/test/test-data/example_2004.dwg), [ODA file prefix](https://static.opendesign.com/files/guestdownloads/OpenDesign_Specification_for_.dwg_files.pdf#page=23), [LibreDWG header schema](https://github.com/LibreDWG/libredwg/blob/master/src/header.spec)
+
+The neutral fixture records the first 128 public bytes obtained through a range request in `20261227T024403396Z-45246-jrm2jm` and refreshed against the same ETag in `20261227T024547141Z-60143-6nf6rh`. Only public metadata was read. The fixture preserves two opaque values at 0x34 and 0x38, which are nonzero in this example. The current AC1024 writer continues to emit zero at both positions. Other unmodeled, optional, and protected metadata are outside this encoder profile.
+
+The Rust round-trip fixture asserts the complete 128-byte public prefix. The standalone verifier parses the sample with independent byte reads and compiles the same Rust function in isolation. Its first request mapped to the generic 3,584 MB Cargo grant and was cancelled before it compiled. The scoped retry uses a 256 MB grant in session 14838. The affected Rust modules parsed in `20261227T024535236Z-58422-ejxk8e`. Full native AC1018 save remains gated.
+
+Independent DataView reads matched every recorded field and the complete 128-byte boundary in `20261227T025859718Z-84562-u70mof`.

@@ -32,7 +32,7 @@
     "newSlabBearingDepthM": {
       "type": "number",
       "maximum": 10000,
-      "minimum": 0,
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",

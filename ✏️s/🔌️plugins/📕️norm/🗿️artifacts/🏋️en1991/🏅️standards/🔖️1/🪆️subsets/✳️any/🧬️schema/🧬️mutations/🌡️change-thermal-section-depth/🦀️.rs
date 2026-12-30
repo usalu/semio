@@ -13,7 +13,7 @@ pub struct ChangeThermalSectionDepth {
     pub new_depth: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeThermalSectionDepth where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_thermal_section_depth::ChangeThermalSectionDepth> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeThermalSectionDepth where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeThermalSectionDepth> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "thermal-section-depth",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeThermalSectionDept
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeThermalSectionDepth where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_thermal_section_depth::ChangeThermalSectionDepth> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeThermalSectionDepth where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeThermalSectionDepth> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_thermal_section_depth::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_thermal_section_depth::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

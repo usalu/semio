@@ -1,0 +1,195 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/〽️paths/🦀️.rs	2026-12-23 05:43:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/〽️paths/🦀️.rs	2026-12-23 05:43:18
+@@ -472,6 +472,8 @@
+ struct Splitting {
+     path: Path,
+     curves: Vec<DslValue>,
++    lengths: Vec<DslValue>,
++    total: f64,
+ }
+ 
+ /// 🔪️ The curves a path falls into when cut at fractions of its length. A closed curve starts its first part at the first
+@@ -513,14 +515,17 @@
+         let notices = (ignored > 0).then(|| Notice::new("curve.split.ignored", &[("count", ignored.to_string())], format!("{ignored} cuts were left out: they repeat another cut, lie at an end or lie outside the curve."), format!("{ignored} Schnitte wurden ausgelassen: Sie wiederholen einen anderen, liegen an einem Ende oder außerhalb der Kurve.")));
+         Ok(each(
+             spans.len().max(1),
+-            Splitting { path, curves: Vec::new() },
++            Splitting { path, curves: Vec::new(), lengths: Vec::new(), total: 0.0 },
+             move |state, index, kernel, ledger| {
+                 let part = spans.get(index).map_or_else(|| state.path.clone(), |&(start, end)| state.path.span(start, end));
++                let length = part.length();
+                 let handle = create_path(kernel, &part)?;
+                 state.curves.push(ledger.publish(kernel, handle)?);
++                state.lengths.push(number(length)?);
++                state.total += length;
+                 Ok(())
+             },
+-            move |state, _, _| Ok(noticed(object([("curves", listed(state.curves))]), notices.as_slice())),
++            move |state, _, _| Ok(noticed(object([("curves", listed(state.curves)), ("length", number(state.total)?), ("lengths", listed(state.lengths))]), notices.as_slice())),
+         ))
+     }))
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json	2026-12-23 05:43:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json	2026-12-23 05:43:18
+@@ -22,7 +22,7 @@
+   "brep.curve.project": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Project Curve", "de": "Kurve projizieren"}, "summary": {"en": "Drops a curve onto a surface along its normals.", "de": "Lotet eine Kurve entlang der Normalen auf eine Fläche."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "surface": {"en": "Surface", "de": "Freiformfläche"}, "result": {"en": "Result", "de": "Ergebnis"}}},
+   "brep.curve.rectangle": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Rectangle", "de": "Rechteck"}, "summary": {"en": "A rectangle outline.", "de": "Der Umriss eines Rechtecks."}, "channels": {"width": {"en": "Width", "de": "Breite"}, "height": {"en": "Height", "de": "Höhe"}, "wire": {"en": "Wire", "de": "Linienzug"}}},
+   "brep.curve.trim": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Trim Curve", "de": "Kurve kürzen"}, "summary": {"en": "The part between two fractions of the curve length.", "de": "Der Teil zwischen zwei Anteilen der Kurvenlänge."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "start": {"en": "Start", "de": "Anfang"}, "end": {"en": "End", "de": "Ende"}, "result": {"en": "Result", "de": "Ergebnis"}}},
+-  "brep.curve.split": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Split Curve", "de": "Kurve trennen"}, "summary": {"en": "The parts of a curve cut at fractions of its length.", "de": "Die Teile einer Kurve, getrennt an Anteilen ihrer Länge."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "at": {"en": "Cuts", "de": "Schnitte"}, "curves": {"en": "Curves", "de": "Kurven"}}},
++  "brep.curve.split": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Split Curve", "de": "Kurve trennen"}, "summary": {"en": "The parts of a curve cut at fractions of its length.", "de": "Die Teile einer Kurve, getrennt an Anteilen ihrer Länge."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "at": {"en": "Cuts", "de": "Schnitte"}, "curves": {"en": "Curves", "de": "Kurven"}, "length": {"en": "Total Length", "de": "Gesamtlänge"}, "lengths": {"en": "Lengths", "de": "Längen"}}},
+   "brep.curve.extend": {"group": {"en": "Curves", "de": "Kurven"}, "name": {"en": "Extend Curve", "de": "Kurve verlängern"}, "summary": {"en": "A curve made longer by a length at each end.", "de": "Eine Kurve, an jedem Ende um eine Länge verlängert."}, "channels": {"smooth": {"en": "Keep curvature", "de": "Krümmung halten"}, "curve": {"en": "Curve", "de": "Kurve"}, "start": {"en": "Start", "de": "Anfang"}, "end": {"en": "End", "de": "Ende"}, "result": {"en": "Result", "de": "Ergebnis"}}},
+   "brep.edge": {"group": {"en": "Schemas", "de": "Schemata"}, "name": {"en": "Edge", "de": "Kante"}, "summary": {"en": "Carries one edge.", "de": "Trägt eine Kante."}, "channels": {"edge": {"en": "Edge", "de": "Kante"}, "handle": {"en": "Handle", "de": "Verweis"}, "edgeOut": {"en": "Edge Result", "de": "Kanten-Ergebnis"}, "handleOut": {"en": "Handle Result", "de": "Verweis-Ergebnis"}, "errors": {"en": "Errors", "de": "Fehler"}}},
+   "brep.eval.curveClosestParameter": {"group": {"en": "Evaluate", "de": "Auswerten"}, "name": {"en": "Closest on Curve", "de": "Nächster Kurvenpunkt"}, "summary": {"en": "The point of a curve nearest to a point.", "de": "Der Kurvenpunkt, der einem Punkt am nächsten liegt."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "point": {"en": "Point", "de": "Punkt"}, "parameter": {"en": "Parameter", "de": "Parameterwert"}, "pointOut": {"en": "Point Result", "de": "Punkt-Ergebnis"}, "distance": {"en": "Distance", "de": "Abstand"}}},
+@@ -39,7 +39,7 @@
+   "brep.intersect.curveCurve": {"group": {"en": "Intersect", "de": "Schnitte"}, "name": {"en": "Curve Intersection", "de": "Kurvenschnitt"}, "summary": {"en": "Where two curves meet.", "de": "Wo sich zwei Kurven treffen."}, "channels": {"a": {"en": "First", "de": "Erstes"}, "b": {"en": "Second", "de": "Zweites"}, "tolerance": {"en": "Tolerance", "de": "Toleranz"}, "points": {"en": "Points", "de": "Punkte"}}},
+   "brep.intersect.curveSurface": {"group": {"en": "Intersect", "de": "Schnitte"}, "name": {"en": "Curve Surface Cut", "de": "Kurve-Fläche-Schnitt"}, "summary": {"en": "Where a curve pierces a surface.", "de": "Wo eine Kurve eine Fläche durchstößt."}, "channels": {"curve": {"en": "Curve", "de": "Kurve"}, "surface": {"en": "Surface", "de": "Freiformfläche"}, "tolerance": {"en": "Tolerance", "de": "Toleranz"}, "points": {"en": "Points", "de": "Punkte"}}},
+   "brep.intersect.section": {"group": {"en": "Intersect", "de": "Schnitte"}, "name": {"en": "Section Faces", "de": "Schnittflächen"}, "summary": {"en": "The faces in which a plane cuts a solid.", "de": "Die Flächen, in denen eine Ebene einen Körper schneidet."}, "channels": {"solid": {"en": "Solid", "de": "Körper"}, "planeOrigin": {"en": "Plane Origin", "de": "Ebenenursprung"}, "planeNormal": {"en": "Plane Normal", "de": "Ebenennormale"}, "faces": {"en": "Faces", "de": "Flächen"}}},
+-  "brep.intersect.sectionCurves": {"group": {"en": "Intersections", "de": "Schnittmengen"}, "name": {"en": "Section Curves", "de": "Schnittkurven"}, "summary": {"en": "The closed curves in which a plane cuts a solid.", "de": "Die Ringkurven, in denen eine Ebene einen Körper schneidet."}, "channels": {"solid": {"en": "Solid", "de": "Körper"}, "plane": {"en": "Plane", "de": "Ebene"}, "curves": {"en": "Curves", "de": "Kurven"}, "area": {"en": "Area", "de": "Inhalt"}}},
++  "brep.intersect.sectionCurves": {"group": {"en": "Intersections", "de": "Schnittmengen"}, "name": {"en": "Section Curves", "de": "Schnittkurven"}, "summary": {"en": "The closed curves in which a plane cuts a solid.", "de": "Die Ringkurven, in denen eine Ebene einen Körper schneidet."}, "channels": {"solid": {"en": "Solid", "de": "Körper"}, "plane": {"en": "Plane", "de": "Ebene"}, "curves": {"en": "Curves", "de": "Kurven"}, "area": {"en": "Area", "de": "Inhalt"}, "length": {"en": "Total Length", "de": "Gesamtlänge"}, "lengths": {"en": "Lengths", "de": "Längen"}}},
+   "brep.intersect.split": {"group": {"en": "Intersect", "de": "Schnitte"}, "name": {"en": "Split", "de": "Teilen"}, "summary": {"en": "Splits a solid by a plane into both halves.", "de": "Teilt einen Körper an einer Ebene in beide Hälften."}, "channels": {"solid": {"en": "Solid", "de": "Körper"}, "planeOrigin": {"en": "Plane Origin", "de": "Ebenenursprung"}, "planeNormal": {"en": "Plane Normal", "de": "Ebenennormale"}, "positive": {"en": "Positive Side", "de": "Positive Seite"}, "negative": {"en": "Negative Side", "de": "Negative Seite"}}},
+   "brep.intersect.surfaceSurface": {"group": {"en": "Intersect", "de": "Schnitte"}, "name": {"en": "Surface Intersection", "de": "Flächenschnitt"}, "summary": {"en": "The curves where two surfaces meet.", "de": "Die Kurven, in denen sich zwei Flächen treffen."}, "channels": {"a": {"en": "First", "de": "Erstes"}, "b": {"en": "Second", "de": "Zweites"}, "tolerance": {"en": "Tolerance", "de": "Toleranz"}, "wires": {"en": "Wires", "de": "Linienzüge"}}},
+   "brep.io.exportDwg": {"group": {"en": "IO", "de": "Ein- und Ausgabe"}, "name": {"en": "Export DWG", "de": "DWG ausgeben"}, "summary": {"en": "Writes a shape as a triangle mesh in an AutoCAD DWG file (Base64).", "de": "Schreibt eine Form als Dreiecksnetz in eine AutoCAD-DWG-Datei (Base64)."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "deflection": {"en": "Deflection", "de": "Abweichung"}, "dwg": {"en": "DWG Data", "de": "DWG-Daten"}}},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🍰️slicing/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🍰️slicing/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing/🦀️.rs	2026-12-23 05:43:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing/🦀️.rs	2026-12-23 05:43:28
+@@ -16,8 +16,8 @@
+ }
+ 
+ /// ➰️ Publishes every boundary loop of the faces of one section and answers their enclosed area.
+-fn outlines(kernel: &mut Brep, ledger: &mut Ledger, faces: Vec<GeometryHandle>) -> Result<(Vec<DslValue>, f64), EvalError> {
+-    let (mut curves, mut area) = (Vec::new(), 0.0);
++fn outlines(kernel: &mut Brep, ledger: &mut Ledger, faces: Vec<GeometryHandle>) -> Result<(Vec<DslValue>, f64, Vec<f64>), EvalError> {
++    let (mut curves, mut area, mut lengths) = (Vec::new(), 0.0, Vec::new());
+     for face in faces {
+         let face = ledger.scratch(face);
+         area += kernel.area(&face).map_err(|error| map_kernel_error(&error))?;
+@@ -34,11 +34,13 @@
+                 let (from, to) = if coedge.forward { edge.range } else { (edge.range.1, edge.range.0) };
+                 pieces.push(Piece { curve, from, to });
+             }
+-            let handle = create_path(kernel, &Path { pieces, closed: true })?;
++            let outline = Path { pieces, closed: true };
++            lengths.push(outline.length());
++            let handle = create_path(kernel, &outline)?;
+             curves.push(ledger.publish(kernel, handle)?);
+         }
+     }
+-    Ok((curves, area))
++    Ok((curves, area, lengths))
+ }
+ 
+ /// 🔪️ The closed curves in which a plane cuts a solid, with the enclosed area.
+@@ -50,8 +52,10 @@
+         if faces.is_empty() {
+             return Err(invalid("the plane does not cut the solid"));
+         }
+-        let (curves, area) = outlines(kernel, ledger, faces)?;
+-        Ok(object([("curves", listed(curves)), ("area", number(area)?)]))
++        let (curves, area, lengths) = outlines(kernel, ledger, faces)?;
++        let total = number(lengths.iter().sum())?;
++        let lengths = lengths.into_iter().map(number).collect::<Result<Vec<_>, _>>()?;
++        Ok(object([("curves", listed(curves)), ("area", number(area)?), ("length", total), ("lengths", listed(lengths))]))
+     }))
+ }
+ 
+@@ -82,7 +86,7 @@
+         move |state, index, kernel, ledger| {
+             let height = heights[index];
+             let faces = kernel.section(&solid, (direction * height).to_array(), direction.to_array()).map_err(|error| map_kernel_error(&error))?;
+-            let (curves, area) = outlines(kernel, ledger, faces)?;
++            let (curves, area, _) = outlines(kernel, ledger, faces)?;
+             if !curves.is_empty() {
+                 for curve in curves {
+                     state.curves.push(curve);
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/📏️piece-lengths/🟦️.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/📏️piece-lengths/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/📏️piece-lengths/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/📏️piece-lengths/🟦️.test.ts	2026-12-23 05:43:28
+@@ -0,0 +1,29 @@
++/** 📏️ Checks the lengths the split and section operators report against three.js curve lengths. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { ArcCurve, CurvePath, LineCurve3, Vector3 } from "three";
++
++type Row = { name: string; curve: { line?: number[][]; circle?: number; polygon?: number[][] }; cuts: number[]; lengths: number[] };
++const rows: Row[] = JSON.parse(readFileSync(new URL("./🧫️fixtures/📏️piece-lengths.json", import.meta.url), "utf8"));
++const point = (value: number[]) => new Vector3(...(value as [number, number, number]));
++
++function total(curve: Row["curve"]): number {
++  if (curve.circle !== undefined) return new ArcCurve(0, 0, curve.circle, 0, Math.PI * 2, false).getLength();
++  const points = (curve.line ?? [...curve.polygon!, curve.polygon![0]!]).map(point);
++  const path = new CurvePath<Vector3>();
++  for (let index = 1; index < points.length; index++) path.add(new LineCurve3(points[index - 1]!, points[index]!));
++  return path.getLength();
++}
++
++describe("piece lengths", () => {
++  for (const row of rows)
++    test(row.name, () => {
++      const length = total(row.curve);
++      const closed = row.curve.circle !== undefined;
++      const at = row.cuts.map((cut) => cut * length);
++      const ends = at.length === 0 ? [0, length] : closed ? [...at, at[0]! + length] : [0, ...at, length];
++      const pieces = ends.slice(1).map((end, index) => end - ends[index]!);
++      expect(pieces.length).toBe(row.lengths.length);
++      pieces.forEach((piece, index) => expect(piece).toBeCloseTo(row.lengths[index]!, 3));
++    });
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/📏️piece-lengths/🧫️fixtures/📏️piece-lengths.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/📏️piece-lengths/🧫️fixtures/📏️piece-lengths.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/📏️piece-lengths/🧫️fixtures/📏️piece-lengths.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/📏️piece-lengths/🧫️fixtures/📏️piece-lengths.json	2026-12-23 05:43:28
+@@ -0,0 +1,5 @@
++[
++  {"name": "line cut twice", "curve": {"line": [[0, 0, 0], [10, 0, 0]]}, "cuts": [0.2, 0.5], "lengths": [2, 3, 5]},
++  {"name": "circle cut twice", "curve": {"circle": 1}, "cuts": [0.25, 0.75], "lengths": [3.141592653589793, 3.141592653589793]},
++  {"name": "section of a 2 by 3 box", "curve": {"polygon": [[0, 0, 0], [2, 0, 0], [2, 3, 0], [0, 3, 0]]}, "cuts": [], "lengths": [10]}
++]
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 05:43:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 05:43:18
+@@ -110,11 +110,11 @@
+     {"name": "trim limits a range to the curve", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": -0.5, "end": 0.7}, "expect": [{"channel": "result", "length": 7}], "notices": ["curve.trim.clamped"]},
+     {"name": "trim runs through the seam of a circle", "operator": "brep.curve.trim", "input": {"curve": {"ref": "circle.curve"}, "start": 0.75, "end": 0.25}, "expect": [{"channel": "result", "length": 3.141592653589793}], "notices": ["curve.trim.wrapped"]},
+     {"name": "trim refuses an empty range", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": 0.5, "end": 0.5}, "refusal": "no length"},
+-    {"name": "split a line twice", "operator": "brep.curve.split", "input": {"curve": {"ref": "line.curve"}, "at": {"list": [0.2, 0.5]}}, "expect": [{"channel": "curves", "count": 3, "length": 10}, {"channel": "curves.0", "length": 2}, {"channel": "curves.1", "length": 3}, {"channel": "curves.2", "length": 5}], "notices": []},
++    {"name": "split a line twice", "operator": "brep.curve.split", "input": {"curve": {"ref": "line.curve"}, "at": {"list": [0.2, 0.5]}}, "expect": [{"channel": "length", "number": 10}, {"channel": "lengths.0", "number": 2}, {"channel": "lengths.1", "number": 3}, {"channel": "lengths.2", "number": 5}, {"channel": "curves", "count": 3, "length": 10}, {"channel": "curves.0", "length": 2}, {"channel": "curves.1", "length": 3}, {"channel": "curves.2", "length": 5}], "notices": []},
+     {"name": "split leaves out cuts that cut nothing", "operator": "brep.curve.split", "input": {"curve": {"ref": "line.curve"}, "at": {"list": [0.5, 0.2, 0.5, 1.5, 0]}}, "expect": [{"channel": "curves", "count": 3, "length": 10}], "notices": ["curve.split.ignored"]},
+-    {"name": "split a circle in two", "operator": "brep.curve.split", "input": {"curve": {"ref": "circle.curve"}, "at": {"list": [0.25, 0.75]}}, "expect": [{"channel": "curves", "count": 2, "length": 6.283185307179586}, {"channel": "curves.0", "length": 3.141592653589793}]},
++    {"name": "split a circle in two", "operator": "brep.curve.split", "input": {"curve": {"ref": "circle.curve"}, "at": {"list": [0.25, 0.75]}}, "expect": [{"channel": "length", "number": 6.283185307179586}, {"channel": "lengths.1", "number": 3.141592653589793}, {"channel": "curves", "count": 2, "length": 6.283185307179586}, {"channel": "curves.0", "length": 3.141592653589793}]},
+     {"name": "split a closed wire once", "operator": "brep.curve.split", "input": {"curve": {"ref": "rectangle.wire"}, "at": {"list": [0.3]}}, "expect": [{"channel": "curves", "count": 1, "length": 10}]},
+-    {"name": "split without cuts keeps the curve", "operator": "brep.curve.split", "input": {"curve": {"ref": "line.curve"}, "at": {"list": []}}, "expect": [{"channel": "curves", "count": 1, "length": 10}], "notices": []},
++    {"name": "split without cuts keeps the curve", "operator": "brep.curve.split", "input": {"curve": {"ref": "line.curve"}, "at": {"list": []}}, "expect": [{"channel": "lengths.0", "number": 10}, {"channel": "curves", "count": 1, "length": 10}], "notices": []},
+     {"name": "split refuses a solid", "operator": "brep.curve.split", "input": {"curve": {"ref": "box.solid"}}, "refusal": "curve, edge, wire or face"},
+     {"name": "extend a line at both ends", "operator": "brep.curve.extend", "input": {"curve": {"ref": "line.curve"}, "start": 1, "end": 2}, "expect": [{"channel": "result", "length": 13}], "notices": []},
+     {"name": "extend an arc along its circle", "operator": "brep.curve.extend", "input": {"curve": {"ref": "arc.curve"}, "end": 1.5707963267948966}, "expect": [{"channel": "result", "length": 3.141592653589793}], "notices": []},
+@@ -141,7 +141,7 @@
+     {"name": "project a skew line onto the floor", "operator": "brep.curve.project", "input": {"curve": {"ref": "skewLine.curve"}, "surface": {"ref": "floor.surface"}}, "expect": [{"channel": "result", "length": 5}]},
+     {"name": "project a raised circle onto the floor", "operator": "brep.curve.project", "input": {"curve": {"ref": "highCircle.curve"}, "surface": {"ref": "floor.surface"}}, "expect": [{"channel": "result", "length": 6.283185307179586}]},
+     {"name": "projection to a point is refused", "operator": "brep.curve.project", "input": {"curve": {"ref": "plumbLine.curve"}, "surface": {"ref": "floor.surface"}}, "refusal": "point"},
+-    {"name": "section curve of a box", "operator": "brep.intersect.sectionCurves", "input": {"solid": {"ref": "box.solid"}, "plane": {"plane": [[0, 0, 2], [1, 0, 0], [0, 0, 1]]}}, "expect": [{"channel": "curves", "count": 1}, {"channel": "area", "number": 6}, {"channel": "curves", "length": 10}]},
++    {"name": "section curve of a box", "operator": "brep.intersect.sectionCurves", "input": {"solid": {"ref": "box.solid"}, "plane": {"plane": [[0, 0, 2], [1, 0, 0], [0, 0, 1]]}}, "expect": [{"channel": "length", "number": 10}, {"channel": "lengths.0", "number": 10}, {"channel": "curves", "count": 1}, {"channel": "area", "number": 6}, {"channel": "curves", "length": 10}]},
+     {"name": "section curve of a cylinder", "operator": "brep.intersect.sectionCurves", "input": {"solid": {"ref": "cylinder.solid"}, "plane": {"plane": [[0, 0, 1], [1, 0, 0], [0, 0, 1]]}}, "expect": [{"channel": "area", "number": 3.141592653589793}, {"channel": "curves", "length": 6.283185307179586}]},
+     {"name": "section that misses is refused", "operator": "brep.intersect.sectionCurves", "input": {"solid": {"ref": "box.solid"}, "plane": {"plane": [[0, 0, 9], [1, 0, 0], [0, 0, 1]]}}, "refusal": "cut"},
+     {"name": "contours at three heights", "operator": "brep.intersect.contours", "input": {"solid": {"ref": "box.solid"}, "heights": {"list": [1, 2, 3]}}, "expect": [{"channel": "curves", "count": 3}, {"channel": "areas.2", "number": 6}, {"channel": "levels.1", "number": 2}]},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧭️modelling-operators/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧭️modelling-operators/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧭️modelling-operators/🦀️.rs	2026-12-23 05:43:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧭️modelling-operators/🦀️.rs	2026-12-23 05:43:18
+@@ -100,7 +100,7 @@
+     add(registry, session, id, vec![geometry("curve", id), number("start", id, 0.0), number("end", id, 0.5)], vec![output("result", GEOMETRY)], "Curves", paths::trim, GEOMETRY);
+     let id = "brep.curve.split";
+     let halfway = Value::Dictionary(Dictionary::with_schema("list").insert("0", Value::Dictionary(number_dictionary(0.5))));
+-    add(registry, session, id, vec![geometry("curve", id), list_channel("at", id).with_item_types(&[NUMBER]).with_default(halfway)], vec![outputs("curves", GEOMETRY)], "Curves", paths::split, "list");
++    add(registry, session, id, vec![geometry("curve", id), list_channel("at", id).with_item_types(&[NUMBER]).with_default(halfway)], vec![outputs("curves", GEOMETRY), output("length", NUMBER), outputs("lengths", NUMBER)], "Curves", paths::split, "list");
+     let id = "brep.curve.extend";
+     add(registry, session, id, vec![geometry("curve", id), number("start", id, 0.0), number("end", id, 1.0), ChannelSpec::boolean_default("smooth", false, &[id])], vec![output("result", GEOMETRY)], "Curves", paths::extend, GEOMETRY);
+     let id = "brep.curve.join";
+@@ -112,7 +112,7 @@
+ /// 🍰️ Registers the section, contour, grid and union operators.
+ fn register_slicing(registry: &mut Registry, session: &Session) {
+     let id = "brep.intersect.sectionCurves";
+-    add(registry, session, id, vec![geometry("solid", id), plane("plane", id)], vec![outputs("curves", GEOMETRY), output("area", NUMBER)], "Intersections", slicing::section_curves, "list");
++    add(registry, session, id, vec![geometry("solid", id), plane("plane", id)], vec![outputs("curves", GEOMETRY), output("area", NUMBER), output("length", NUMBER), outputs("lengths", NUMBER)], "Intersections", slicing::section_curves, "list");
+     let id = "brep.intersect.contours";
+     let level = Value::Dictionary(Dictionary::with_schema("list").insert("0", Value::Dictionary(number_dictionary(0.5))));
+     add(

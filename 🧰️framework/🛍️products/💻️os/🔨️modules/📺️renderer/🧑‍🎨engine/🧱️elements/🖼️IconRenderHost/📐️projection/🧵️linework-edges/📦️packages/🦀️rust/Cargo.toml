@@ -16,6 +16,14 @@ workspace = true
 [lib]
 path = "../../🦀️.rs"
 
+[dependencies]
+semio-framework-value = { workspace = true, optional = true }
+semio-framework-value-derive = { workspace = true, optional = true }
+semio-framework-mesh-engine = { workspace = true, optional = true }
+
+[features]
+solid-source = ["dep:semio-framework-value", "dep:semio-framework-value-derive", "dep:semio-framework-mesh-engine"]
+
 [dev-dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }

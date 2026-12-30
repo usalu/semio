@@ -1,0 +1,14 @@
+[
+  {
+    "operation": "cache probe",
+    "offers": 1
+  },
+  {
+    "operation": "worker registration",
+    "offers": 1
+  },
+  {
+    "operation": "registration rejects",
+    "offers": 0
+  }
+]

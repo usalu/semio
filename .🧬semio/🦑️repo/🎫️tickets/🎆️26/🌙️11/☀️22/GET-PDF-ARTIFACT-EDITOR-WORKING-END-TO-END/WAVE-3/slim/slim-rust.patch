@@ -1,0 +1,133 @@
+--- a/🌎️hub/Cargo.toml
++++ b/🌎️hub/Cargo.toml
+@@ -318,6 +318,7 @@
+     "🧩️compositions/🗄️stdio/🧩️extensions/💼️office/🧩️xlsx-prototype/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/📦️packages/🦀️rust",
++    "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️pdf17-editor-prototype/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/✏️editors/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/👁️viewers/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/📦️packages/🦀️rust",
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -13922,6 +13922,23 @@
+ ]
+ 
+ [[package]]
++name = "semio-hub-stdio-pdf-1-7-editor-prototype-component"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-dispatch-macros",
++ "semio-framework-hash",
++ "semio-framework-job",
++ "semio-framework-pack",
++ "semio-framework-tool-run",
++ "semio-framework-value-derive-root",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-pdf",
++]
++
++[[package]]
+ name = "semio-hub-stdio-pdf-1-7-editors"
+ version = "0.1.0"
+ dependencies = [
+--- /dev/null
++++ b/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️pdf17-editor-prototype/🦀️.rs
+@@ -0,0 +1,27 @@
++//! 📘️ Prototype composition of the `stdio-pdf` runtime identity that carries the PDF 1.7 base editor and no other app.
++
++#![recursion_limit = "256"]
++
++use semio_plugin::__semio_dispatch_PluginApp;
++use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};
++use semio_plugin::plugin_app_close_prelude::*;
++use semio_plugin::{ExecutionMode, Plugin, PluginApp, PluginAssemblyError};
++
++semio_framework_dispatch_macros::dyn_enum_close! {
++    /// 🎛️ The one mounted app of this component.
++    pub enum StdioPdf17EditorPrototypeApps: PluginApp {
++        Pdf17Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17::Pdf17Editor>>),
++    }
++}
++
++/// 🔌️ Builds the plugin identity of `stdio-pdf` with the PDF 1.7 base editor only.
++pub fn plugin() -> Result<Plugin<StdioPdf17EditorPrototypeApps>, PluginAssemblyError> {
++    let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, StdioPdf17EditorPrototypeApps>::new("stdio-pdf").label(semio_plugin::LocalizedLabel::native("Stdio PDF", "Stdio PDF")).version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-pdf").schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).depends_on("stdio", semio_framework::tree_pin!());
++    builder = builder.host_artifact(semio_s_artifact_stdio_pdf::declaration(semio_s_artifact_stdio_pdf::definition()?).map_err(PluginAssemblyError::definition)?);
++    builder = builder.editor::<semio_s_artifact_stdio_pdf::editor::pdf17::Pdf17Editor>(semio_s_artifact_stdio_pdf::editor::pdf17::create_pdf17_editor());
++    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_pdf::artifact_kind().id });
++    builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
++    builder.try_build()
++}
++
++semio_plugin::plugin_exports!(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, plugin, StdioPdf17EditorPrototypeApps);
+--- /dev/null
++++ b/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️pdf17-editor-prototype/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,37 @@
++[package]
++workspace = "../../../../../../.."
++name = "semio-hub-stdio-pdf-1-7-editor-prototype-component"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Prototype composition for Stdio PDF: the PDF 1.7 base editor alone"
++
++[lints]
++workspace = true
++
++[package.metadata.component]
++package = "semio:stdio-pdf"
++
++[package.metadata.semio]
++role = "hub"
++deployment-directory = "📘️stdio-pdf"
++depends-on = ["stdio"]
++
++[lib]
++crate-type = ["cdylib"]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework = { workspace = true }
++semio-framework-dispatch-macros = { workspace = true }
++semio-framework-hash = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-framework-pack = { path = "../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-tool-run = { workspace = true }
++semio-framework-value-derive-root = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
++semio-os-kernel = { workspace = true }
++semio-plugin = { workspace = true }
++# 🧩️ Composition Dependencies
++semio-s-artifact-stdio-pdf = { workspace = true }
++# /🧩️ Composition Dependencies
++semio-s-artifact-stdio-contract = { workspace = true }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🦀️.rs
+@@ -116,6 +116,12 @@
+     Ok(if links.get("default").and_then(Json::as_str) == Some("lean") { !listed } else { listed })
+ }
+ 
++/// 🚢️ Whether a mode compiles debug assertions and overflow checks: prototype does, except for a component invocation that selects only components authored as shipped in their prototype delivery.
++fn profile_assertions(policy: &Policy, request: &Request, role: &str) -> bool {
++    let shipped = names(policy.protocol.get("componentLinks").and_then(|all| all.get("prototype")).and_then(|links| links.get("shipped")));
++    request.mode == "prototype" && !(role == "component" && request.compositions.as_ref().is_some_and(|selected| !selected.is_empty() && selected.iter().all(|name| shipped.iter().any(|row| row == name))))
++}
++
+ fn role_of(request: &Request, policy: &Policy) -> String {
+     if request.producer == "artifact" && request.target == "wasm32-wasip2" { "component".into() } else if request.producer == "artifact" && request.target == "wasm32-unknown-unknown" { "browser".into() } else { policy.protocol.get("producers").and_then(|rows| rows.get(&request.producer)).and_then(Json::as_str).unwrap_or_default().to_owned() }
+ }
+@@ -176,8 +182,9 @@
+     append("codegen-units", Json::int(target.codegen_units));
+     append("incremental", Json::Bool(target.incremental));
+     append("lto", target.lto.clone().unwrap_or(Json::Null));
+-    append("debug-assertions", Json::Bool(prototype));
+-    append("overflow-checks", Json::Bool(prototype));
++    let assertions = profile_assertions(policy, &request, &role);
++    append("debug-assertions", Json::Bool(assertions));
++    append("overflow-checks", Json::Bool(assertions));
+     append("strip", Json::str(strip));
+     append("trim-paths", Json::str("object"));
+     append("build-override.opt-level", Json::int(host.opt_level.parse::<i64>().unwrap_or(0)));

@@ -1,0 +1,2691 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📺️output/🦀️.rs
+@@ -0,0 +1,223 @@
++//! 📺️ Presents the output of the tasks of one run as `semioOutputV1` does: whole lines behind their task, chunks passed through, or one block when the task ends.
++//!
++//! @see 🟦️.ts
++//! @see 🔣️.json
++
++use crate::log;
++use serde_json::Value;
++use std::sync::{LazyLock, Mutex, PoisonError};
++
++static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🔣️.json")).expect("output schema"));
++
++fn policy(name: &str) -> &'static Value {
++    &SCHEMA["definitions"]["Policy"]["const"][name]
++}
++
++/// 🗣️ The language a run speaks: one offered language or both, never a default one.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Language {
++    En,
++    De,
++    Both,
++}
++
++impl Language {
++    /// 🔡️ The language code of a single language.
++    pub fn code(self) -> Option<&'static str> {
++        match self {
++            Self::En => Some("en"),
++            Self::De => Some("de"),
++            Self::Both => None,
++        }
++    }
++}
++
++pub(crate) fn fill(template: &str, values: &[(&str, &str)]) -> String {
++    let mut text = String::new();
++    let mut rest = template;
++    while let Some((before, after)) = rest.split_once('{') {
++        text.push_str(before);
++        match after.split_once('}').and_then(|(name, tail)| values.iter().find(|(known, _)| *known == name).map(|(_, value)| (*value, tail))) {
++            Some((value, tail)) => {
++                text.push_str(value);
++                rest = tail;
++            }
++            None => {
++                text.push('{');
++                rest = after;
++            }
++        }
++    }
++    text + rest
++}
++
++/// 💬️ One authored message of a text table in the chosen language; both languages share the line, English first.
++pub(crate) fn spoken(entry: &Value, language: Language, values: &[(&str, &str)]) -> String {
++    let say = |code: &str| fill(entry[code].as_str().expect("authored text"), values);
++    match language.code() {
++        Some(code) => say(code),
++        None => format!("{} / {}", say("en"), say("de")),
++    }
++}
++
++pub(crate) fn prefix(task: &str) -> String {
++    fill(policy("prefix").as_str().expect("output prefix"), &[("task", task)])
++}
++
++/// 🎨️ How task output is presented.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Style {
++    Stream,
++    StreamWithoutPrefixes,
++    Static,
++}
++
++impl Style {
++    /// 🔎️ The style of an authored name; an unknown name chooses nothing.
++    pub fn named(name: &str) -> Option<Self> {
++        match name {
++            "stream" => Some(Self::Stream),
++            "stream-without-prefixes" => Some(Self::StreamWithoutPrefixes),
++            "static" => Some(Self::Static),
++            _ => None,
++        }
++    }
++}
++
++/// 🗒️ What a run says about a task: the warnings about its outputs always, the rest when verbose.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Note {
++    Cached,
++    Uncached,
++    Replay,
++    Failure,
++    UnfilledOutput,
++    LinkedOutput,
++    OutputIsLink,
++}
++
++impl Note {
++    /// 🖋️ The sentence of this note.
++    pub fn text(self, language: Language, values: &[(&str, &str)]) -> String {
++        let name = match self {
++            Self::Cached => "cached",
++            Self::Uncached => "uncached",
++            Self::Replay => "replay",
++            Self::Failure => "failure",
++            Self::UnfilledOutput => "unfilledOutput",
++            Self::LinkedOutput => "linkedOutput",
++            Self::OutputIsLink => "outputIsLink",
++        };
++        spoken(&SCHEMA["definitions"]["Notes"]["const"][name], language, values)
++    }
++}
++
++/// 📡️ The one sink of a run; every write reaches it as a block that no other task interrupts.
++pub struct Output<'a> {
++    sink: &'a (dyn Fn(&[u8]) + Sync),
++    gate: Mutex<()>,
++    style: Option<Style>,
++    selected: &'a [String],
++}
++
++impl<'a> Output<'a> {
++    /// 🧰️ Presents the tasks of one run with the chosen style, if any.
++    pub fn new(style: Option<Style>, selected: &'a [String], sink: &'a (dyn Fn(&[u8]) + Sync)) -> Self {
++        Self { sink, gate: Mutex::new(()), style, selected }
++    }
++
++    /// 🚰️ The channel of one task. Without a chosen style the only selected task streams unprefixed; a continuous task is never held back.
++    pub fn channel(&self, task: &str, continuous: bool) -> Channel<'_> {
++        let sole = self.selected.len() == 1 && self.selected[0] == task;
++        let mut style = self.style.unwrap_or(if sole { Style::StreamWithoutPrefixes } else { Style::Stream });
++        if style == Style::Static && continuous {
++            style = Style::Stream;
++        }
++        let prefix = prefix(task);
++        let held = (style == Style::Static).then(log::Buffer::default);
++        Channel { output: self, task: task.to_owned(), prefix, style, state: Mutex::new(State { pending: String::new(), held }) }
++    }
++
++    fn emit(&self, bytes: &[u8]) {
++        let _held = self.gate.lock().unwrap_or_else(PoisonError::into_inner);
++        (self.sink)(bytes);
++    }
++}
++
++struct State {
++    pending: String,
++    held: Option<log::Buffer>,
++}
++
++/// 🚿️ The output of one task: chunks go in, `close` flushes what is held back.
++pub struct Channel<'a> {
++    output: &'a Output<'a>,
++    task: String,
++    prefix: String,
++    style: Style,
++    state: Mutex<State>,
++}
++
++impl Channel<'_> {
++    fn lines(&self, text: &str) {
++        let mut block = String::with_capacity(text.len() + self.prefix.len());
++        for line in text.split_inclusive('\n') {
++            block.push_str(&self.prefix);
++            block.push_str(line);
++        }
++        self.output.emit(block.as_bytes());
++    }
++
++    /// ➕️ Takes a piece of output.
++    pub fn write(&self, chunk: &str) {
++        if chunk.is_empty() {
++            return;
++        }
++        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
++        if let Some(held) = state.held.as_mut() {
++            held.add(chunk);
++            return;
++        }
++        if self.style == Style::StreamWithoutPrefixes {
++            self.output.emit(chunk.as_bytes());
++            return;
++        }
++        state.pending.push_str(chunk);
++        if let Some(end) = state.pending.rfind('\n').map(|at| at + 1) {
++            let rest = state.pending.split_off(end);
++            self.lines(&state.pending);
++            state.pending = rest;
++        }
++        let maximum = policy("maximumPendingBytes").as_u64().expect("pending limit") as usize;
++        if state.pending.len() > maximum && state.pending.encode_utf16().count() > maximum {
++            state.pending.push('\n');
++            self.lines(&state.pending);
++            state.pending.clear();
++        }
++    }
++
++    /// 🔚️ Writes what is still held: the block of a held task or the unfinished line.
++    pub fn close(&self) {
++        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
++        if let Some(held) = state.held.take() {
++            let mut text = held.text();
++            if !text.is_empty() {
++                if !text.ends_with('\n') {
++                    text.push('\n');
++                }
++                let header = fill(policy("header").as_str().expect("output header"), &[("task", &self.task)]);
++                self.output.emit((header + &text).as_bytes());
++            }
++            return;
++        }
++        if !state.pending.is_empty() {
++            state.pending.push('\n');
++            self.lines(&state.pending);
++            state.pending.clear();
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📺️output/🧪️tests/🦀️.rs
+@@ -0,0 +1,55 @@
++//! 🧪️ The shared output cases, and whole lines under writers on several threads.
++
++use super::{Output, Style};
++use serde_json::Value;
++use std::sync::Mutex;
++
++fn strings(value: &Value) -> Vec<String> {
++    value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect()
++}
++
++#[test]
++fn every_output_style_writes_the_shared_text() {
++    let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🤝️parity/🔣️.json")).unwrap();
++    for case in cases["output"].as_array().unwrap() {
++        let written = Mutex::new(Vec::new());
++        let sink = |bytes: &[u8]| written.lock().unwrap().extend_from_slice(bytes);
++        let selected = strings(&case["selected"]);
++        let output = Output::new(case["style"].as_str().and_then(Style::named), &selected, &sink);
++        let continuous = case["continuous"] == true;
++        let channel = output.channel(case["task"].as_str().unwrap(), continuous);
++        for chunk in strings(&case["chunks"]) {
++            channel.write(&chunk);
++        }
++        if case["style"] == "static" && !continuous {
++            assert!(written.lock().unwrap().is_empty(), "{}", case["name"]);
++        }
++        channel.close();
++        assert_eq!(String::from_utf8(written.lock().unwrap().clone()).unwrap(), case["expected"].as_str().unwrap(), "{}", case["name"]);
++    }
++}
++
++#[test]
++fn lines_of_tasks_on_several_threads_never_interleave() {
++    let written = Mutex::new(Vec::new());
++    let sink = |bytes: &[u8]| written.lock().unwrap().extend_from_slice(bytes);
++    let output = Output::new(Some(Style::Stream), &[], &sink);
++    std::thread::scope(|scope| {
++        for task in ["a", "b", "c"] {
++            let channel = output.channel(task, false);
++            scope.spawn(move || {
++                for _ in 0..500 {
++                    channel.write(task);
++                    channel.write("-line\n");
++                }
++                channel.close();
++            });
++        }
++    });
++    let text = String::from_utf8(written.into_inner().unwrap()).unwrap();
++    assert_eq!(text.lines().count(), 1500);
++    for line in text.lines() {
++        let (task, rest) = line.split_once(": ").unwrap();
++        assert_eq!(rest, format!("{task}-line"));
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🦀️.rs
+@@ -0,0 +1,395 @@
++//! 🚀️ The processes of one task: command texts as `semioCommandsV1` builds them, started as owned process trees in order or together, and the store receipt held around them.
++//!
++//! @see 🟦️.ts
++//! @see ../../../📤️arguments/🧩️interpolation/🟦️.ts
++//! @see ../../../🧾️store-receipt/🟨️.mjs
++//! @see ../🏁️scheduler/🔣️.json
++
++use crate::output::{Language, fill};
++use crate::run::text;
++use crate::{Failure, Stop, Task, check, key};
++use semio_framework_process_owned_child::{Observed, run_observed, tool_streams};
++use semio_framework_repo_outcome::Outcome;
++use serde_json::Value;
++use std::io::{self, PipeReader};
++use std::path::{Component, Path, PathBuf};
++use std::process::{Command, Stdio};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{LazyLock, Mutex, PoisonError};
++use std::time::{SystemTime, UNIX_EPOCH};
++
++static RECEIPT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../🧾️store-receipt/🧬️schema/🔣️.json")).expect("store receipt schema"));
++
++/// 🧵️ One process a task runs.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Process {
++    pub program: PathBuf,
++    pub argv: Vec<String>,
++    pub cwd: PathBuf,
++    pub env: Vec<(String, Option<String>)>,
++}
++
++/// 🚀️ Every process of a task, run in order or together.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Launch {
++    pub processes: Vec<Process>,
++    pub parallel: bool,
++}
++
++/// 🔤️ One declared step of a task: a program with its arguments, or a text for the portable shell.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Text {
++    Shell(String),
++    Program { program: String, args: Vec<String> },
++}
++
++fn refusal(name: &str, task: &Task, key: &str) -> String {
++    text(Language::Both, name, &[("task", &task.id), ("key", key)])
++}
++
++fn truthy(value: &Value) -> bool {
++    match value {
++        Value::Null => false,
++        Value::Bool(value) => *value,
++        Value::Number(value) => value.as_f64() != Some(0.0),
++        Value::String(value) => !value.is_empty(),
++        Value::Array(_) | Value::Object(_) => true,
++    }
++}
++
++fn option(execution: &Value, path: &str) -> Option<String> {
++    let mut value = execution;
++    for part in path.split('.') {
++        value = match value {
++            Value::Object(fields) => fields.get(part)?,
++            Value::Array(items) => items.get(part.parse::<usize>().ok().filter(|index| index.to_string() == part)?)?,
++            _ => return None,
++        };
++    }
++    match value {
++        Value::String(value) => Some(value.clone()),
++        Value::Number(_) | Value::Bool(_) => Some(key::canonical(value)),
++        _ => None,
++    }
++}
++
++fn resolve(base: &Path, path: &str) -> PathBuf {
++    let mut resolved = PathBuf::new();
++    for component in base.join(path).components() {
++        match component {
++            Component::CurDir => {}
++            Component::ParentDir => {
++                resolved.pop();
++            }
++            part => resolved.push(part),
++        }
++    }
++    resolved
++}
++
++/// 🧩️ Fills `{workspaceRoot}`, `{projectRoot}`, `{projectName}` and `{options.*}` into a command line.
++pub fn interpolate(template: &str, workspace: &Path, task: &Task) -> Result<String, String> {
++    let mut filled = String::new();
++    let mut rest = template;
++    while let Some(at) = rest.find('{') {
++        filled.push_str(&rest[..at]);
++        let after = &rest[at + 1..];
++        let token = after.find('}').map(|end| (&after[..end], &after[end + 1..]));
++        let value = match token {
++            Some(("workspaceRoot", _)) => Some(workspace.to_string_lossy().into_owned()),
++            Some(("projectRoot", _)) => Some(resolve(workspace, &task.root).to_string_lossy().into_owned()),
++            Some(("projectName", _)) => Some(task.project.clone()),
++            Some((name, _)) => match name.strip_prefix("options.").filter(|path| !path.is_empty()) {
++                Some(path) => Some(option(&task.definition["execution"], path).ok_or_else(|| refusal("optionRequired", task, path))?),
++                None => None,
++            },
++            None => None,
++        };
++        match (value, token) {
++            (Some(value), Some((_, tail))) => {
++                filled.push_str(&value);
++                rest = tail;
++            }
++            _ => {
++                filled.push('{');
++                rest = after;
++            }
++        }
++    }
++    filled.push_str(rest);
++    Ok(filled)
++}
++
++fn forwarded(task: &Task) -> Result<Vec<String>, String> {
++    let declared = task.definition["execution"]["args"].as_array().into_iter().flatten();
++    let mut arguments = declared.map(|value| value.as_str().map(str::to_owned).ok_or_else(|| refusal("argumentText", task, ""))).collect::<Result<Vec<_>, _>>()?;
++    arguments.extend(task.args.iter().cloned());
++    Ok(arguments)
++}
++
++fn quoted(value: &str) -> String {
++    format!("'{}'", value.replace('\'', "'\\''"))
++}
++
++/// 📜️ Command texts of a task with templates filled and arguments forwarded; the caller decides how a text is started.
++pub fn texts(workspace: &Path, task: &Task) -> Result<Vec<Text>, String> {
++    let execution = &task.definition["execution"];
++    if execution["kind"] == "noop" {
++        return Ok(Vec::new());
++    }
++    let arguments = forwarded(task)?;
++    let required = || refusal("commandRequired", task, "");
++    if let Some(program) = execution.get("program") {
++        return Ok(vec![Text::Program { program: program.as_str().ok_or_else(required)?.to_owned(), args: arguments }]);
++    }
++    let operations: Vec<&Value> = match execution.get("commands").filter(|commands| !commands.is_null()) {
++        Some(commands) => commands.as_array().ok_or_else(required)?.iter().collect(),
++        None => execution.get("command").filter(|command| truthy(command)).into_iter().collect(),
++    };
++    if operations.is_empty() {
++        return Err(required());
++    }
++    operations
++        .into_iter()
++        .map(|operation| -> Result<Text, String> {
++            let line = operation.as_str().or_else(|| operation["command"].as_str()).ok_or_else(required)?;
++            let forward = operation.get("forwardAllArgs").filter(|forward| !forward.is_null()).unwrap_or(&execution["forwardAllArgs"]);
++            let mut source = interpolate(line, workspace, task)?;
++            if *forward != Value::Bool(false) && !truthy(&execution["ownerArguments"]) {
++                for argument in &arguments {
++                    source.push(' ');
++                    source.push_str(&quoted(argument));
++                }
++            }
++            Ok(Text::Shell(source))
++        })
++        .collect()
++}
++
++/// 🔀️ Whether that many processes of a task run together.
++pub fn together(task: &Task, count: usize) -> bool {
++    count > 1 && task.definition["execution"]["parallel"] != Value::Bool(false)
++}
++
++/// 📂️ The folder the processes of a task run in.
++pub fn directory(workspace: &Path, task: &Task) -> Result<PathBuf, String> {
++    let execution = &task.definition["execution"];
++    let Some(cwd) = execution["cwd"].as_str().filter(|cwd| !cwd.is_empty()) else { return Ok(workspace.to_path_buf()) };
++    if execution.get("program").is_some() {
++        return Ok(resolve(workspace, cwd));
++    }
++    Ok(resolve(workspace, &interpolate(cwd, workspace, task)?))
++}
++
++fn decode(pending: &mut Vec<u8>, output: &(dyn Fn(&[u8]) + Sync)) {
++    loop {
++        match std::str::from_utf8(pending) {
++            Ok(_) => {
++                if !pending.is_empty() {
++                    output(pending);
++                    pending.clear();
++                }
++                return;
++            }
++            Err(error) => {
++                let valid = error.valid_up_to();
++                if valid > 0 {
++                    output(&pending[..valid]);
++                }
++                let Some(invalid) = error.error_len() else {
++                    pending.drain(..valid);
++                    return;
++                };
++                output("\u{fffd}".as_bytes());
++                pending.drain(..valid + invalid);
++            }
++        }
++    }
++}
++
++fn drain(pipe: PipeReader, exited: &AtomicBool, output: &(dyn Fn(&[u8]) + Sync)) -> io::Result<()> {
++    let mut pending = Vec::new();
++    let read = tool_streams::relay(pipe, io::sink(), exited, |bytes| {
++        pending.extend_from_slice(bytes);
++        decode(&mut pending, output);
++    });
++    if !pending.is_empty() {
++        output("\u{fffd}".as_bytes());
++    }
++    match read {
++        Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(error),
++        _ => Ok(()),
++    }
++}
++
++struct Exited<'a>(&'a AtomicBool);
++
++impl Drop for Exited<'_> {
++    fn drop(&mut self) {
++        self.0.store(true, Ordering::Release);
++    }
++}
++
++/// 🏃️ Runs one process as an owned tree and reads both its streams at once; a stop asks the whole tree to end and kills what outlasts the declared grace.
++/// @see ../../../../../../../../🔨️modules/🏃️process/🪓️termination/🎟️admitted/🦀️.rs
++pub fn spawn(process: &Process, stop: Stop<'_>, output: &(dyn Fn(&[u8]) + Sync), started: &dyn Fn()) -> Result<i32, Failure> {
++    let failed = |error: io::Error| Failure::Io { path: process.program.display().to_string(), detail: error.to_string() };
++    check(stop)?;
++    let (stdout, out_writer) = io::pipe().map_err(failed)?;
++    let (stderr, err_writer) = io::pipe().map_err(failed)?;
++    let mut command = Command::new(&process.program);
++    command.args(&process.argv).current_dir(&process.cwd).stdin(Stdio::null()).stdout(out_writer).stderr(err_writer);
++    for (name, value) in &process.env {
++        match value {
++            Some(value) => command.env(name, value),
++            None => command.env_remove(name),
++        };
++    }
++    let exited = AtomicBool::new(false);
++    std::thread::scope(|scope| -> Result<i32, Failure> {
++        let readers = [scope.spawn(|| drain(stdout, &exited, output)), scope.spawn(|| drain(stderr, &exited, output))];
++        let release = Exited(&exited);
++        let settled = run_observed(command, &|| stop().then_some(semio_framework_process_owned_child::Stop::Terminate), |_| started(), |child| child.wait());
++        drop(release);
++        for reader in readers {
++            reader.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)).map_err(failed)?;
++        }
++        match settled.map_err(failed)? {
++            Observed::Reaped { reason: None, observation } => Ok(observation.code().unwrap_or_else(|| Outcome::Failed.exit())),
++            _ => Err(Failure::Cancelled),
++        }
++    })
++}
++
++fn attempt(process: &Process, stop: Stop<'_>, output: &(dyn Fn(&[u8]) + Sync), started: &dyn Fn()) -> Result<i32, Failure> {
++    match spawn(process, stop, output, started) {
++        Err(Failure::Io { path, detail }) => {
++            output(fill("[semio] {path}: {detail}\n", &[("path", &path), ("detail", &detail)]).as_bytes());
++            Ok(Outcome::Unavailable.exit())
++        }
++        settled => settled,
++    }
++}
++
++/// 🧵️ Runs the processes of a task, in order until one fails, or together where the first failure stops the others; `started` is told once.
++pub fn execute(launch: &Launch, stop: Stop<'_>, output: &(dyn Fn(&[u8]) + Sync), started: &(dyn Fn() + Sync)) -> Result<i32, Failure> {
++    check(stop)?;
++    let announced = AtomicBool::new(false);
++    let announce = || {
++        if !announced.swap(true, Ordering::SeqCst) {
++            started();
++        }
++    };
++    let done = Outcome::Done.exit();
++    if launch.processes.is_empty() {
++        announce();
++        return Ok(done);
++    }
++    if !launch.parallel || launch.processes.len() < 2 {
++        for process in &launch.processes {
++            let code = attempt(process, stop, output, &announce)?;
++            check(stop)?;
++            if code != done {
++                return Ok(code);
++            }
++        }
++        return Ok(done);
++    }
++    let sibling = AtomicBool::new(false);
++    let first: Mutex<Option<Result<i32, Failure>>> = Mutex::new(None);
++    std::thread::scope(|scope| {
++        for process in &launch.processes {
++            let (sibling, first, announce) = (&sibling, &first, &announce);
++            scope.spawn(move || {
++                let both = || stop() || sibling.load(Ordering::SeqCst);
++                let settled = attempt(process, &both, output, announce);
++                if settled == Ok(done) || settled == Err(Failure::Cancelled) && both() {
++                    return;
++                }
++                first.lock().unwrap_or_else(PoisonError::into_inner).get_or_insert(settled);
++                sibling.store(true, Ordering::SeqCst);
++            });
++        }
++    });
++    match first.into_inner().unwrap_or_else(PoisonError::into_inner) {
++        Some(Err(failure)) => Err(failure),
++        first => {
++            check(stop)?;
++            first.unwrap_or(Ok(done))
++        }
++    }
++}
++
++fn word(name: &str) -> &'static str {
++    RECEIPT["definitions"]["Policy"]["const"][name].as_str().expect("receipt word")
++}
++
++/// 🧾️ The receipt one task start issues: a private pending file beside the declared receipt, settled after the task.
++#[derive(Debug)]
++pub struct Receipt {
++    paths: Option<(PathBuf, PathBuf)>,
++    started: u128,
++}
++
++fn millis(time: SystemTime) -> u128 {
++    time.duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis())
++}
++
++fn declared(workspace: &Path, task: &Task) -> Result<Option<PathBuf>, String> {
++    let (directory, file) = (word("directory"), format!("{}{}", task.target, word("extension")));
++    let receipt = format!("{}/{directory}/{file}", word("projectRootToken"));
++    if !task.definition["outputs"].as_array().into_iter().flatten().any(|output| output.as_str() == Some(receipt.as_str())) {
++        return Ok(None);
++    }
++    let path = resolve(&resolve(workspace, &task.root), &format!("{directory}/{file}"));
++    let maximum = RECEIPT["definitions"]["Policy"]["const"]["maximumPathLength"].as_u64().expect("receipt path limit") as usize;
++    let inside = path.strip_prefix(resolve(workspace, "")).ok().filter(|inside| !inside.as_os_str().is_empty() && inside.to_string_lossy().encode_utf16().count() <= maximum);
++    if Path::new(&task.root).is_absolute() || inside.is_none() {
++        return Err(refusal("receiptOutside", task, ""));
++    }
++    Ok(Some(path))
++}
++
++impl Receipt {
++    /// 🎟️ Issues the receipt of one start; a task that declares none is told of none.
++    pub fn issue(workspace: &Path, task: &Task) -> Result<Self, String> {
++        let paths = declared(workspace, task)?.map(|path| {
++            use std::hash::{BuildHasher, Hasher};
++            let mut pending = path.clone().into_os_string();
++            pending.push(format!(".{:08x}", std::collections::hash_map::RandomState::new().build_hasher().finish() as u32));
++            (path, PathBuf::from(pending))
++        });
++        Ok(Self { paths, started: millis(SystemTime::now()) })
++    }
++
++    /// 🔧️ The environment entry that tells the task where to record, or takes the inherited one away.
++    pub fn environment(&self) -> (String, Option<String>) {
++        (word("environment").to_owned(), self.paths.as_ref().map(|(_, pending)| pending.to_string_lossy().into_owned()))
++    }
++
++    /// 🏁️ Success moves the pending file over the declared receipt, or drops a declared receipt older than this start; failure drops the pending file.
++    pub fn settle(self, succeeded: bool) -> Result<(), Failure> {
++        let Some((declared, pending)) = self.paths else { return Ok(()) };
++        let remove = |path: &Path| match std::fs::remove_file(path) {
++            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(Failure::io(path)(error)),
++            _ => Ok(()),
++        };
++        if !succeeded {
++            return remove(&pending);
++        }
++        match std::fs::rename(&pending, &declared) {
++            Ok(()) => return Ok(()),
++            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(Failure::io(&declared)(error)),
++            Err(_) => {}
++        }
++        match std::fs::symlink_metadata(&declared).and_then(|facts| facts.modified()) {
++            Ok(modified) if millis(modified) < self.started => remove(&declared),
++            Err(error) if error.kind() != io::ErrorKind::NotFound => Err(Failure::io(&declared)(error)),
++            _ => Ok(()),
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🚀️exec/🧪️tests/🦀️.rs
+@@ -0,0 +1,147 @@
++//! 🧪️ The shared command cases, and owned process trees: both streams, whole characters, order, siblings, a stubborn grandchild and the receipt.
++
++use super::{Launch, Process, Receipt, Text, execute, texts, together};
++use crate::output::Language;
++use crate::run::text;
++use crate::{Failure, Task};
++use serde_json::{Value, json};
++use std::path::PathBuf;
++
++fn task(project: &str, root: &str, definition: Value, args: Vec<String>) -> Task {
++    Task { id: format!("{project}:build"), project: project.to_owned(), target: "build".to_owned(), configuration: None, root: root.to_owned(), dependencies: Vec::new(), args, definition }
++}
++
++fn strings(value: &Value) -> Vec<String> {
++    value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect()
++}
++
++fn slashed(text: &str) -> String {
++    text.replace('\\', "/")
++}
++
++#[test]
++fn every_shared_command_case_gives_its_processes() {
++    let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🦀️native/🔣️.json")).unwrap();
++    let workspace = std::env::temp_dir().join("semio-commands");
++    let shown = slashed(&workspace.to_string_lossy());
++    for case in cases["commands"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let planned = task(case["project"].as_str().unwrap(), case["root"].as_str().unwrap(), json!({"execution": case["execution"]}), strings(&case["args"]));
++        let found = texts(&workspace, &planned);
++        let expected = &case["expected"];
++        if let Some(error) = expected["error"].as_str() {
++            let sentence = text(Language::Both, if error == "option-required" { "optionRequired" } else { "commandRequired" }, &[]);
++            assert!(found.unwrap_err().starts_with(sentence.split('{').next().unwrap()), "{name}");
++            continue;
++        }
++        let found = found.unwrap();
++        let processes: Vec<Value> = found
++            .iter()
++            .map(|step| match step {
++                Text::Shell(source) => json!({"shell": slashed(source)}),
++                Text::Program { program, args } => json!({"program": program, "args": args}),
++            })
++            .collect();
++        let wanted: Vec<Value> = expected["processes"]
++            .as_array()
++            .unwrap()
++            .iter()
++            .map(|step| match step["shell"].as_str() {
++                Some(source) => json!({"shell": slashed(&source.replace("{ws}", &shown))}),
++                None => step.clone(),
++            })
++            .collect();
++        assert_eq!(processes, wanted, "{name}");
++        assert_eq!(together(&planned, found.len()), expected["parallel"].as_bool().unwrap(), "{name}");
++    }
++}
++
++#[cfg(unix)]
++mod processes {
++    use super::*;
++    use std::sync::Mutex;
++    use std::sync::atomic::{AtomicBool, Ordering};
++    use std::time::{Duration, Instant};
++
++    fn shell(script: &str) -> Process {
++        Process { program: PathBuf::from("/bin/sh"), argv: vec!["-c".to_owned(), script.to_owned()], cwd: std::env::temp_dir(), env: Vec::new() }
++    }
++
++    fn collect(launch: &Launch) -> (Result<i32, Failure>, Vec<Vec<u8>>) {
++        let chunks = Mutex::new(Vec::new());
++        let code = execute(launch, &|| false, &|bytes| chunks.lock().unwrap().push(bytes.to_vec()), &|| {});
++        (code, chunks.into_inner().unwrap())
++    }
++
++    #[test]
++    fn both_streams_are_read_at_once_far_above_the_pipe_buffer() {
++        let script = "head -c 2000000 /dev/zero | tr '\\0' a & head -c 2000000 /dev/zero | tr '\\0' b >&2 & wait";
++        let (code, chunks) = collect(&Launch { processes: vec![shell(script)], parallel: false });
++        assert_eq!(code, Ok(0));
++        let bytes = chunks.concat();
++        assert_eq!(bytes.iter().filter(|byte| **byte == b'a').count(), 2_000_000);
++        assert_eq!(bytes.iter().filter(|byte| **byte == b'b').count(), 2_000_000);
++    }
++
++    #[test]
++    fn a_character_split_across_reads_stays_whole() {
++        let (code, chunks) = collect(&Launch { processes: vec![shell("printf '\\303'; sleep 0.3; printf '\\251\\n'")], parallel: false });
++        assert_eq!(code, Ok(0));
++        assert!(chunks.iter().all(|chunk| std::str::from_utf8(chunk).is_ok()));
++        assert_eq!(chunks.concat(), "é\n".as_bytes());
++    }
++
++    #[test]
++    fn commands_in_order_stop_at_the_first_failure() {
++        let (code, chunks) = collect(&Launch { processes: vec![shell("exit 2"), shell("echo never")], parallel: false });
++        assert_eq!(code, Ok(2));
++        assert!(chunks.is_empty());
++    }
++
++    #[test]
++    fn the_first_failing_sibling_stops_the_others() {
++        let started = Instant::now();
++        let (code, _) = collect(&Launch { processes: vec![shell("sleep 0.2; exit 3"), shell("sleep 60")], parallel: true });
++        assert_eq!(code, Ok(3));
++        assert!(started.elapsed() < Duration::from_secs(30));
++    }
++
++    #[test]
++    fn a_grandchild_that_ignores_the_stop_is_killed_after_the_grace() {
++        let stop = AtomicBool::new(false);
++        let seen = Mutex::new(String::new());
++        let launch = Launch { processes: vec![shell("trap '' TERM; sh -c \"trap '' TERM; sleep 60\" & echo $!; wait")], parallel: false };
++        let output = |bytes: &[u8]| {
++            let mut seen = seen.lock().unwrap();
++            seen.push_str(&String::from_utf8_lossy(bytes));
++            if seen.ends_with('\n') {
++                stop.store(true, Ordering::SeqCst);
++            }
++        };
++        let started = Instant::now();
++        assert_eq!(execute(&launch, &|| stop.load(Ordering::SeqCst), &output, &|| {}), Err(Failure::Cancelled));
++        assert!(started.elapsed() < Duration::from_secs(30));
++        let grandchild = seen.lock().unwrap().trim().to_owned();
++        let alive = std::process::Command::new("/bin/sh").args(["-c", &format!("kill -0 {grandchild} 2>/dev/null")]).status().unwrap();
++        assert!(!alive.success());
++    }
++}
++
++#[test]
++fn a_receipt_moves_the_pending_file_over_the_declared_one_only_on_success() {
++    let workspace = std::env::temp_dir().join(format!("semio-receipt-{}", std::process::id()));
++    let planned = task("app", "app", json!({"outputs": ["{projectRoot}/.🧾️store/build.json"]}), Vec::new());
++    let directory = workspace.join("app").join(".🧾️store");
++    std::fs::create_dir_all(&directory).unwrap();
++    for (succeeded, kept) in [(true, "new"), (false, "new")] {
++        let receipt = Receipt::issue(&workspace, &planned).unwrap();
++        let pending = receipt.environment().1.unwrap();
++        std::fs::write(&pending, if succeeded { "new" } else { "broken" }).unwrap();
++        receipt.settle(succeeded).unwrap();
++        assert!(!std::path::Path::new(&pending).exists());
++        assert_eq!(std::fs::read_to_string(directory.join("build.json")).unwrap(), kept);
++    }
++    let silent = Receipt::issue(&workspace, &task("app", "app", json!({"outputs": []}), Vec::new())).unwrap();
++    assert_eq!(silent.environment().1, None);
++    std::fs::remove_dir_all(&workspace).unwrap();
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🦀️.rs
+@@ -0,0 +1,812 @@
++//! 🏁️ Runs a planned closure: dependencies before dependents, at most the granted number at once, continuous tasks beside them, cached tasks from the store.
++//!
++//! @see 🟦️.ts
++//! @see 🔣️.json
++//! @see ../../../🟢️readiness/🟦️.ts
++
++use crate::output::{Channel, Language, Note, Output, Style, prefix, spoken};
++use crate::store::{self, Restored, Store, authority};
++use crate::{Closure, Entry, Failure, Stop, Task, check, command, decision, inputs, log, order};
++use semio_framework_repo_outcome::Outcome;
++use serde_json::Value;
++use std::collections::{HashMap, VecDeque};
++use std::panic::{AssertUnwindSafe, catch_unwind};
++use std::path::Path;
++use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
++use std::sync::mpsc::{self, Sender};
++use std::sync::{LazyLock, Mutex, PoisonError};
++use std::thread::Scope;
++use std::time::{Duration, SystemTime, UNIX_EPOCH};
++
++#[path = "🟢️readiness/🦀️.rs"]
++mod readiness;
++
++static TEXTS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🔣️.json")).expect("run texts"));
++
++const POLL: Duration = Duration::from_millis(20);
++const MARKER_WINDOW: usize = 4096;
++
++pub(crate) fn text(language: Language, name: &str, values: &[(&str, &str)]) -> String {
++    spoken(&TEXTS["definitions"]["Texts"]["const"][name], language, values)
++}
++
++/// 🏷️ What happened to one task in a run.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Status {
++    Executed,
++    Restored,
++    Skipped,
++    Failed,
++    Cancelled,
++}
++
++impl Status {
++    /// 🔑️ The word that records and status lines carry.
++    pub fn name(self) -> &'static str {
++        match self {
++            Self::Executed => "executed",
++            Self::Restored => "restored",
++            Self::Skipped => "skipped",
++            Self::Failed => "failed",
++            Self::Cancelled => "cancelled",
++        }
++    }
++}
++
++/// 🗒️ One task of a run record.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct TaskRecord {
++    pub id: String,
++    pub status: Status,
++    pub source: Option<&'static str>,
++    pub key: Option<String>,
++    pub started_ms: u64,
++    pub ended_ms: u64,
++    pub exit_code: Option<i32>,
++    pub reason: Option<String>,
++}
++
++/// 🧾️ What a run did; tasks in the order they ended.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Record {
++    pub exit_code: i32,
++    pub cancelled: bool,
++    pub tasks: Vec<TaskRecord>,
++}
++
++/// 🔐️ The key of a task, or why it has none.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Keyed {
++    Key { key: String },
++    Uncached { reason: String },
++}
++
++/// 🔖️ What an event tells about.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Kind {
++    Start,
++    Ready,
++    Note,
++    End,
++}
++
++/// 📣️ Progress of a run, with the count of ended tasks and the line to show for it, if any.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Event {
++    pub kind: Kind,
++    pub task: String,
++    pub status: Option<Status>,
++    pub done: usize,
++    pub total: usize,
++    pub line: Option<String>,
++}
++
++/// 🔌️ What a run needs from outside.
++pub trait Ports: Sync {
++    /// 🔐️ The key of a task, from its complete declared inputs and the output digests of its dependencies.
++    fn key(&self, task: &Task, dependencies: &[(String, String)], stop: Stop<'_>) -> Result<Keyed, Failure>;
++    /// 🗄️ The action store, when this machine has one.
++    fn store(&self) -> Option<&Store>;
++    /// 🧵️ The processes of a task with their complete environment; `Err` is a form this engine does not start.
++    fn launches(&self, task: &Task) -> Result<command::Launch, String>;
++    /// 📤️ Task output.
++    fn write(&self, bytes: &[u8]);
++    /// 📣️ Status, readiness and note lines.
++    fn event(&self, event: Event);
++}
++
++/// 🎛️ How one run behaves; `parallel` is the number of slots of the grant the caller holds.
++#[derive(Clone, Copy, Debug)]
++pub struct Options {
++    pub parallel: usize,
++    pub bail: bool,
++    pub skip_cache: bool,
++    pub style: Option<Style>,
++    pub verbose: bool,
++    pub language: Language,
++}
++
++struct Shared<'a> {
++    workspace: &'a Path,
++    options: &'a Options,
++    ports: &'a dyn Ports,
++    stop: Stop<'a>,
++    interrupted: AtomicBool,
++    abort: AtomicBool,
++    closing: AtomicBool,
++    done: AtomicUsize,
++    total: usize,
++    output: Output<'a>,
++}
++
++impl Shared<'_> {
++    fn interrupted(&self) -> bool {
++        if (self.stop)() {
++            self.interrupted.store(true, Ordering::SeqCst);
++        }
++        self.interrupted.load(Ordering::SeqCst)
++    }
++
++    fn cancelled(&self) -> bool {
++        self.interrupted() || self.abort.load(Ordering::SeqCst)
++    }
++
++    fn event(&self, kind: Kind, task: &str, status: Option<Status>, line: Option<String>) {
++        self.ports.event(Event { kind, task: task.to_owned(), status, done: self.done.load(Ordering::SeqCst), total: self.total, line });
++    }
++
++    fn note(&self, task: &Task, note: Note, values: &[(&str, &str)]) {
++        if self.options.verbose {
++            self.say(task, note, values);
++        }
++    }
++
++    fn say(&self, task: &Task, note: Note, values: &[(&str, &str)]) {
++        self.event(Kind::Note, &task.id, None, Some(format!("{}[semio] {}", prefix(&task.id), note.text(self.options.language, values))));
++    }
++
++    fn warn(&self, task: &Task, name: &str, values: &[(&str, &str)]) {
++        let mut all = vec![("task", task.id.as_str())];
++        all.extend_from_slice(values);
++        self.event(Kind::Note, &task.id, None, Some(format!("[semio] {}", text(self.options.language, name, &all))));
++    }
++
++    fn reason(&self, failure: &Failure) -> String {
++        match failure {
++            Failure::Cancelled => Status::Cancelled.name().to_owned(),
++            Failure::Lost { en, de } => match self.options.language {
++                Language::En => en.clone(),
++                Language::De => de.clone(),
++                Language::Both => format!("{en} / {de}"),
++            },
++            Failure::Io { path, detail } => format!("{path}: {detail}"),
++            Failure::Invalid(sentence) => sentence.clone(),
++        }
++    }
++}
++
++#[derive(Clone)]
++struct Done {
++    status: Status,
++    digest: Option<String>,
++    source: Option<&'static str>,
++    key: Option<String>,
++    exit_code: Option<i32>,
++    reason: Option<String>,
++    abort: bool,
++}
++
++impl Done {
++    fn new(status: Status) -> Self {
++        Self { status, digest: None, source: None, key: None, exit_code: None, reason: None, abort: false }
++    }
++
++    fn because(status: Status, reason: impl Into<String>) -> Self {
++        Self { reason: Some(reason.into()), ..Self::new(status) }
++    }
++}
++
++enum Message {
++    Ready(usize),
++    Done(usize, Done),
++}
++
++struct Raise<'a>(&'a AtomicBool);
++
++impl Drop for Raise<'_> {
++    fn drop(&mut self) {
++        self.0.store(true, Ordering::SeqCst);
++    }
++}
++
++fn now() -> u64 {
++    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64)
++}
++
++fn continuous(task: &Task) -> bool {
++    task.definition["continuous"] == Value::Bool(true)
++}
++
++fn noop(task: &Task) -> bool {
++    task.definition["execution"]["kind"] == "noop"
++}
++
++fn sorted(closure: &Closure) -> Vec<&Task> {
++    let mut rows: Vec<(&String, &Task)> = closure.tasks.iter().collect();
++    rows.sort_by(|left, right| order(left.0, right.0));
++    rows.into_iter().map(|row| row.1).collect()
++}
++
++/// 🚫️ Every task the engine cannot start, asked before the first task starts.
++pub fn refusals(closure: &Closure, ports: &dyn Ports) -> Vec<(String, String)> {
++    sorted(closure).into_iter().filter(|task| !noop(task)).filter_map(|task| ports.launches(task).err().map(|reason| (task.id.clone(), reason))).collect()
++}
++
++#[derive(Clone)]
++enum Gate {
++    Open(Option<String>),
++    Behind,
++    Stopped,
++}
++
++struct Course<'a> {
++    shared: &'a Shared<'a>,
++    tasks: Vec<&'a Task>,
++    dependencies: Vec<Vec<usize>>,
++    dependents: Vec<Vec<usize>>,
++    waiting: Vec<usize>,
++    gates: Vec<Option<Gate>>,
++    started: Vec<u64>,
++    counted: Vec<bool>,
++    outstanding: usize,
++    arrived: VecDeque<usize>,
++    queue: VecDeque<usize>,
++    slots: usize,
++    free: usize,
++    failed: bool,
++    records: Vec<TaskRecord>,
++}
++
++impl<'a> Course<'a> {
++    fn new(shared: &'a Shared<'a>, closure: &'a Closure) -> Result<Self, Failure> {
++        let tasks = sorted(closure);
++        let count = tasks.len();
++        let index: HashMap<&str, usize> = closure.tasks.keys().filter_map(|id| tasks.binary_search_by(|task| order(&task.id, id)).ok().map(|at| (id.as_str(), at))).collect();
++        let broken = |task: &str, dependency: &str| Failure::Invalid(text(shared.options.language, "dependencyClosure", &[("task", task), ("dependency", dependency)]));
++        let dependencies = tasks.iter().map(|task| task.dependencies.iter().map(|dependency| index.get(dependency.as_str()).copied().ok_or_else(|| broken(&task.id, dependency))).collect::<Result<Vec<_>, _>>()).collect::<Result<Vec<_>, _>>()?;
++        if let Some(missing) = closure.selected.iter().find(|id| !index.contains_key(id.as_str())) {
++            return Err(broken(missing, missing));
++        }
++        let mut creation = Vec::with_capacity(count);
++        let mut visit = vec![0_u8; count];
++        for root in 0..count {
++            if visit[root] != 0 {
++                continue;
++            }
++            visit[root] = 1;
++            let mut pending = vec![(root, 0)];
++            while let Some((at, next)) = pending.pop() {
++                let Some(&dependency) = dependencies[at].get(next) else {
++                    visit[at] = 2;
++                    creation.push(at);
++                    continue;
++                };
++                pending.push((at, next + 1));
++                match visit[dependency] {
++                    0 => {
++                        visit[dependency] = 1;
++                        pending.push((dependency, 0));
++                    }
++                    1 => return Err(broken(&tasks[at].id, &tasks[dependency].id)),
++                    _ => {}
++                }
++            }
++        }
++        let mut dependents = vec![Vec::new(); count];
++        for &at in &creation {
++            for &dependency in &dependencies[at] {
++                dependents[dependency].push(at);
++            }
++        }
++        let waiting: Vec<usize> = dependencies.iter().map(Vec::len).collect();
++        let arrived = creation.iter().copied().filter(|&at| waiting[at] == 0).collect();
++        let counted: Vec<bool> = tasks.iter().map(|task| !continuous(task) || closure.selected.contains(&task.id)).collect();
++        let outstanding = counted.iter().filter(|counted| **counted).count();
++        let slots = shared.options.parallel.max(1);
++        Ok(Self { shared, tasks, dependencies, dependents, waiting, gates: vec![None; count], started: vec![0; count], counted, outstanding, arrived, queue: VecDeque::new(), slots, free: slots, failed: false, records: Vec::with_capacity(count) })
++    }
++
++    fn weight(&self, at: usize) -> usize {
++        if self.tasks[at].definition["parallelism"] == Value::Bool(false) { self.slots } else { 1 }
++    }
++
++    fn open(&mut self, at: usize, gate: Gate) {
++        if self.gates[at].is_some() {
++            return;
++        }
++        self.gates[at] = Some(gate);
++        for &dependent in &self.dependents[at] {
++            self.waiting[dependent] -= 1;
++            if self.waiting[dependent] == 0 {
++                self.arrived.push_back(dependent);
++            }
++        }
++    }
++
++    fn record(&mut self, at: usize, done: Done) {
++        let task = self.tasks[at];
++        let Done { status, digest, source, key, exit_code, reason, .. } = done;
++        let count = self.shared.done.fetch_add(1, Ordering::SeqCst) + 1;
++        if status == Status::Failed {
++            self.failed = true;
++            let why = reason.clone().unwrap_or_else(|| format!("exit {}", exit_code.unwrap_or_else(|| Outcome::Failed.exit())));
++            self.shared.note(task, Note::Failure, &[("reason", &why)]);
++        }
++        self.records.push(TaskRecord { id: task.id.clone(), status, source, key, started_ms: self.started[at], ended_ms: now(), exit_code, reason });
++        let line = format!("[semio] {} {} ({count}/{})", status.name(), task.id, self.shared.total);
++        self.shared.event(Kind::End, &task.id, Some(status), Some(line));
++        if self.counted[at] {
++            self.outstanding -= 1;
++        }
++        let gate = match status {
++            Status::Failed | Status::Skipped => Gate::Behind,
++            Status::Executed | Status::Restored if !continuous(task) => Gate::Open(digest),
++            _ => Gate::Stopped,
++        };
++        self.open(at, gate);
++    }
++
++    fn receive(&mut self, message: Message) {
++        match message {
++            Message::Ready(at) => self.open(at, Gate::Open(Some("none".to_owned()))),
++            Message::Done(at, done) => {
++                let regular = !continuous(self.tasks[at]);
++                if regular {
++                    self.free += self.weight(at);
++                }
++                let abort = done.abort;
++                self.record(at, done);
++                if abort || regular && self.shared.options.bail && self.failed {
++                    self.shared.abort.store(true, Ordering::SeqCst);
++                }
++            }
++        }
++    }
++
++    fn advance<'scope>(&mut self, scope: &'scope Scope<'scope, '_>, sender: &Sender<Message>)
++    where
++        'a: 'scope,
++    {
++        loop {
++            while let Some(at) = self.arrived.pop_front() {
++                self.started[at] = now();
++                let behind = self.dependencies[at].iter().any(|&dependency| matches!(self.gates[dependency], Some(Gate::Behind)));
++                let stopped = self.dependencies[at].iter().any(|&dependency| matches!(self.gates[dependency], Some(Gate::Stopped)));
++                if behind {
++                    self.record(at, Done::because(Status::Skipped, "dependency"));
++                } else if stopped || self.shared.cancelled() {
++                    self.record(at, Done::new(Status::Cancelled));
++                } else if continuous(self.tasks[at]) {
++                    self.start(at, scope, sender);
++                } else {
++                    self.queue.push_back(at);
++                }
++            }
++            while let Some(&at) = self.queue.front() {
++                if self.shared.cancelled() {
++                    self.queue.pop_front();
++                    self.record(at, Done::new(Status::Cancelled));
++                    continue;
++                }
++                let weight = self.weight(at);
++                if weight > self.free {
++                    break;
++                }
++                self.queue.pop_front();
++                self.free -= weight;
++                self.start(at, scope, sender);
++            }
++            if self.arrived.is_empty() {
++                return;
++            }
++        }
++    }
++
++    fn start<'scope>(&mut self, at: usize, scope: &'scope Scope<'scope, '_>, sender: &Sender<Message>)
++    where
++        'a: 'scope,
++    {
++        let (shared, task, sender) = (self.shared, self.tasks[at], sender.clone());
++        let rows: Vec<(String, Option<String>)> = task.dependencies.iter().zip(&self.dependencies[at]).map(|(id, &dependency)| (id.clone(), if let Some(Gate::Open(digest)) = &self.gates[dependency] { digest.clone() } else { None })).collect();
++        let required = !self.dependents[at].is_empty();
++        shared.event(Kind::Start, &task.id, None, None);
++        scope.spawn(move || {
++            let ran = catch_unwind(AssertUnwindSafe(|| if continuous(task) { serve(shared, task, required, at, &sender) } else { work(shared, task, rows) }));
++            let done = ran.unwrap_or_else(|panic| {
++                let detail = panic.downcast_ref::<&str>().copied().map(str::to_owned).or_else(|| panic.downcast_ref::<String>().cloned()).unwrap_or_default();
++                Done::because(Status::Failed, text(shared.options.language, "interrupted", &[("task", &task.id), ("detail", &detail)]))
++            });
++            let _ = sender.send(Message::Done(at, done));
++        });
++    }
++}
++
++/// 🏁️ Executes a planned closure and tells what every task did; only a closure that is not closed is refused.
++pub fn run(workspace: &Path, closure: &Closure, options: &Options, ports: &dyn Ports, stop: Stop<'_>) -> Result<Record, Failure> {
++    let write = |bytes: &[u8]| ports.write(bytes);
++    let shared = Shared {
++        workspace,
++        options,
++        ports,
++        stop,
++        interrupted: AtomicBool::new(false),
++        abort: AtomicBool::new(false),
++        closing: AtomicBool::new(false),
++        done: AtomicUsize::new(0),
++        total: closure.tasks.len(),
++        output: Output::new(options.style, &closure.selected, &write),
++    };
++    let mut course = Course::new(&shared, closure)?;
++    let (sender, receiver) = mpsc::channel();
++    std::thread::scope(|scope| {
++        let _unwound = Raise(&shared.abort);
++        loop {
++            course.advance(scope, &sender);
++            if course.outstanding == 0 && !shared.closing.load(Ordering::SeqCst) {
++                shared.interrupted();
++                shared.closing.store(true, Ordering::SeqCst);
++                shared.abort.store(true, Ordering::SeqCst);
++                continue;
++            }
++            if course.records.len() == shared.total {
++                break;
++            }
++            if let Ok(message) = receiver.recv_timeout(POLL) {
++                course.receive(message);
++                while let Ok(message) = receiver.try_recv() {
++                    course.receive(message);
++                }
++            }
++        }
++    });
++    let cancelled = shared.interrupted();
++    let outcome = if cancelled {
++        Outcome::Cancelled
++    } else if course.failed {
++        Outcome::Failed
++    } else {
++        Outcome::Done
++    };
++    Ok(Record { exit_code: outcome.exit(), cancelled, tasks: course.records })
++}
++
++struct Attempt<'a> {
++    shared: &'a Shared<'a>,
++    task: &'a Task,
++    outputs: inputs::Outputs,
++    refuses_missing: bool,
++    incomplete: bool,
++    dependencies: Vec<(String, String)>,
++    channel: Channel<'a>,
++}
++
++fn work<'a>(shared: &'a Shared<'a>, task: &'a Task, rows: Vec<(String, Option<String>)>) -> Done {
++    let outputs = inputs::output_patterns(task);
++    let optional = task.definition.pointer("/metadata/semio/optionalOutputs") == Some(&Value::Bool(true));
++    let refuses_missing = task.definition["cache"] == Value::Bool(true) && !optional;
++    let known = rows.iter().all(|row| row.1.is_some());
++    let dependencies = rows.into_iter().filter_map(|(id, digest)| digest.map(|digest| (id, digest))).collect();
++    let incomplete = !outputs.unfilled.is_empty() || noop(task) && !known;
++    let attempt = Attempt { shared, task, outputs, refuses_missing, incomplete, dependencies, channel: shared.output.channel(&task.id, false) };
++    let done = attempt.cached(known).unwrap_or_else(|failure| if shared.cancelled() { Done::new(Status::Cancelled) } else { Done::because(Status::Failed, shared.reason(&failure)) });
++    attempt.channel.close();
++    done
++}
++
++impl Attempt<'_> {
++    fn cached(&self, known: bool) -> Result<Done, Failure> {
++        let (shared, task) = (self.shared, self.task);
++        let signal = || shared.cancelled();
++        check(&signal)?;
++        if !self.outputs.unfilled.is_empty() {
++            shared.say(task, Note::UnfilledOutput, &[("pattern", &self.outputs.unfilled.join(", "))]);
++        }
++        let decision = decision::decide(task, shared.options.skip_cache).map_err(Failure::Invalid)?;
++        let store = shared.ports.store();
++        let mut uncached = decision.reason.map(str::to_owned);
++        let mut key = None;
++        if decision.cache {
++            if !self.outputs.unfilled.is_empty() {
++                uncached = Some("unfilled-output".to_owned());
++            } else if store.is_none() {
++                uncached = Some("no-store".to_owned());
++            } else if !known {
++                uncached = Some("unknown-dependency-output".to_owned());
++            } else {
++                match shared.ports.key(task, &self.dependencies, &signal) {
++                    Ok(Keyed::Key { key: found }) => key = Some(found),
++                    Ok(Keyed::Uncached { reason }) => uncached = Some(reason),
++                    Err(Failure::Cancelled) => return Err(Failure::Cancelled),
++                    Err(failure) => {
++                        shared.warn(task, "cacheUnreadable", &[("reason", &shared.reason(&failure))]);
++                        uncached = Some("cache-unreadable".to_owned());
++                    }
++                }
++            }
++        }
++        match &key {
++            Some(key) => shared.note(task, Note::Cached, &[("key", key)]),
++            None => shared.note(task, Note::Uncached, &[("reason", uncached.as_deref().unwrap_or("unkeyed"))]),
++        }
++        let Some((store, key)) = store.zip(key.as_deref()) else { return self.execute(store, None, &signal) };
++        let accepts = match authority(shared.workspace, &task.id, &self.outputs.patterns) {
++            Ok(accepts) => accepts,
++            Err(Failure::Cancelled) => return Err(Failure::Cancelled),
++            Err(failure) => {
++                shared.warn(task, "cacheUnreadable", &[("reason", &shared.reason(&failure))]);
++                return self.execute(Some(store), None, &signal);
++            }
++        };
++        let mut missed = None;
++        match store.lookup(key, &accepts, &signal) {
++            Ok(Some(entry)) => match self.restore(store, &entry, &signal)? {
++                Some(done) => return Ok(done),
++                None => missed = Some(entry),
++            },
++            Ok(None) => {}
++            Err(Failure::Cancelled) => return Err(Failure::Cancelled),
++            Err(failure) => shared.warn(task, "cacheUnreadable", &[("reason", &shared.reason(&failure))]),
++        }
++        let mut entered = false;
++        let mut finished = None;
++        let flown = store.flight(key, &accepts, &signal, &mut |published, held| {
++            entered = true;
++            let done = self.owned(store, key, published.filter(|entry| Some(entry) != missed.as_ref()), held)?;
++            finished = Some(done.clone());
++            Ok(done)
++        });
++        match (flown, finished) {
++            (Err(failure), Some(done)) if matches!(done.status, Status::Executed | Status::Restored) => {
++                shared.warn(task, "cacheUnreadable", &[("reason", &shared.reason(&failure))]);
++                Ok(done)
++            }
++            (Err(failure), _) if !entered && failure != Failure::Cancelled => {
++                shared.warn(task, "cacheUnreadable", &[("reason", &shared.reason(&failure))]);
++                self.execute(Some(store), None, &signal)
++            }
++            (flown, _) => flown,
++        }
++    }
++
++    fn owned(&self, store: &Store, key: &str, published: Option<Entry>, held: Stop<'_>) -> Result<Done, Failure> {
++        if let Some(entry) = published {
++            if let Some(done) = self.restore(store, &entry, held)? {
++                return Ok(done);
++            }
++        }
++        self.execute(Some(store), Some(key), held)
++    }
++
++    fn missed_output(&self, missing: &[String]) -> Option<Done> {
++        (self.refuses_missing && !missing.is_empty()).then(|| Done::because(Status::Failed, text(self.shared.options.language, "missingOutput", &[("paths", &missing.join(", "))])))
++    }
++
++    fn uncaptured(&self, stop: Stop<'_>) -> Result<Done, Failure> {
++        if !self.refuses_missing {
++            return Ok(Done::new(Status::Executed));
++        }
++        let missing = store::missing(self.shared.workspace, &self.outputs.patterns, stop)?;
++        Ok(self.missed_output(&missing).unwrap_or_else(|| Done::new(Status::Executed)))
++    }
++
++    fn restore(&self, store: &Store, entry: &Entry, stop: Stop<'_>) -> Result<Option<Done>, Failure> {
++        let restored = match store.restore(self.shared.workspace, &self.outputs.patterns, entry, stop) {
++            Err(failure @ (Failure::Cancelled | Failure::Lost { .. })) => return Err(failure),
++            Err(failure) => {
++                self.shared.warn(self.task, "cacheUnreadable", &[("reason", &self.shared.reason(&failure))]);
++                return Ok(None);
++            }
++            Ok(restored) => restored,
++        };
++        match restored {
++            Restored::Missing { path } => {
++                self.shared.warn(self.task, "blobMissing", &[("path", &path)]);
++                Ok(None)
++            }
++            Restored::Linked { path } => {
++                self.shared.say(self.task, Note::LinkedOutput, &[("path", &path)]);
++                Ok(None)
++            }
++            Restored::Done => {
++                let replay = store.read_log(&entry.key);
++                check(stop)?;
++                if let Some(replay) = replay {
++                    self.shared.note(self.task, Note::Replay, &[("source", "local")]);
++                    self.channel.write(&replay);
++                }
++                Ok(Some(Done { digest: Some(entry.digest.clone()), source: Some("local"), key: Some(entry.key.clone()), ..Done::new(Status::Restored) }))
++            }
++        }
++    }
++
++    fn execute(&self, store: Option<&Store>, key: Option<&str>, stop: Stop<'_>) -> Result<Done, Failure> {
++        let (shared, task) = (self.shared, self.task);
++        let kept = key.map(|_| Mutex::new(log::Buffer::default()));
++        check(stop)?;
++        if !noop(task) {
++            let mut launch = shared.ports.launches(task).map_err(Failure::Invalid)?;
++            let receipt = command::Receipt::issue(shared.workspace, task).map_err(Failure::Invalid)?;
++            for process in &mut launch.processes {
++                process.env.push(receipt.environment());
++            }
++            let write = |bytes: &[u8]| {
++                let chunk = String::from_utf8_lossy(bytes);
++                let mut log = kept.as_ref().map(|log| log.lock().unwrap_or_else(PoisonError::into_inner));
++                if let Some(log) = log.as_mut() {
++                    log.add(&chunk);
++                }
++                self.channel.write(&chunk);
++            };
++            let ran = command::execute(&launch, stop, &write, &|| {});
++            let settled = receipt.settle(ran == Ok(Outcome::Done.exit()));
++            let code = ran?;
++            settled?;
++            if code != Outcome::Done.exit() {
++                return Ok(Done { exit_code: Some(code), ..Done::new(Status::Failed) });
++            }
++        }
++        let signal = || shared.cancelled();
++        let lost = stop() && !signal();
++        let stop: Stop<'_> = &signal;
++        let Some(store) = store else { return self.uncaptured(stop) };
++        let mut publish = match key.filter(|_| !lost) {
++            Some(key) => match shared.ports.key(task, &self.dependencies, stop) {
++                Ok(Keyed::Key { key: again }) if again == key => Some(key),
++                Err(Failure::Cancelled) => return Err(Failure::Cancelled),
++                _ => {
++                    shared.warn(task, "inputsChanged", &[]);
++                    None
++                }
++            },
++            None => None,
++        };
++        let mut incomplete = self.incomplete;
++        match store.links(shared.workspace, &self.outputs.patterns, stop) {
++            Ok(paths) if paths.is_empty() => {}
++            Err(Failure::Cancelled) => return Err(Failure::Cancelled),
++            found => {
++                let storing = publish.take().is_some();
++                incomplete = true;
++                match found {
++                    Ok(paths) => shared.say(task, Note::OutputIsLink, &[("path", &paths.join(", "))]),
++                    Err(failure) if storing => shared.warn(task, "notStored", &[("reason", &shared.reason(&failure))]),
++                    Err(_) => {}
++                }
++            }
++        }
++        let unkeyed = "0".repeat(64);
++        let capture = |key: Option<&str>| store.capture(shared.workspace, &task.id, key.unwrap_or(&unkeyed), &self.outputs.patterns, key.is_some(), stop);
++        let mut captured = capture(publish);
++        if let Err(failure @ (Failure::Io { .. } | Failure::Invalid(_))) = &captured {
++            if publish.take().is_some() {
++                shared.warn(task, "notStored", &[("reason", &shared.reason(failure))]);
++                captured = capture(None);
++            }
++        }
++        let (entry, missing) = match captured {
++            Ok(captured) => captured,
++            Err(Failure::Io { .. } | Failure::Invalid(_)) => return self.uncaptured(stop),
++            Err(failure) => return Err(failure),
++        };
++        check(stop)?;
++        if let Some(refused) = self.missed_output(&missing) {
++            return Ok(refused);
++        }
++        let mut published = None;
++        if let Some((key, kept)) = publish.zip(kept.as_ref()) {
++            let replay = kept.lock().unwrap_or_else(PoisonError::into_inner).text();
++            match store.publish_log(key, &replay).and_then(|()| store.publish(&entry)) {
++                Ok(()) => published = Some(key.to_owned()),
++                Err(failure) => shared.warn(task, "notStored", &[("reason", &shared.reason(&failure))]),
++            }
++        }
++        Ok(Done { digest: (!incomplete).then_some(entry.digest), key: published, ..Done::new(Status::Executed) })
++    }
++}
++
++fn serve<'a>(shared: &'a Shared<'a>, task: &'a Task, required: bool, at: usize, sender: &Sender<Message>) -> Done {
++    if shared.cancelled() {
++        return Done::new(Status::Cancelled);
++    }
++    let ready = AtomicBool::new(false);
++    let channel = shared.output.channel(&task.id, true);
++    let ran = attend(shared, task, &channel, &ready, at, sender);
++    channel.close();
++    let observed = ready.load(Ordering::SeqCst);
++    let closing = shared.closing.load(Ordering::SeqCst);
++    if closing || shared.cancelled() {
++        let status = match &ran {
++            Err(_) if !closing => Status::Cancelled,
++            _ if shared.interrupted() => Status::Cancelled,
++            _ => Status::Executed,
++        };
++        return if closing || ran.is_ok() { Done::because(status, "stopped") } else { Done::new(status) };
++    }
++    match ran {
++        Err(failure) => Done::because(Status::Failed, shared.reason(&failure)),
++        Ok(code) if !observed || required || code != Outcome::Done.exit() => {
++            let name = if observed { "serviceRequired" } else { "serviceEarly" };
++            Done { exit_code: Some(code), abort: true, ..Done::because(Status::Failed, text(shared.options.language, name, &[("task", &task.id)])) }
++        }
++        Ok(_) => Done::new(Status::Executed),
++    }
++}
++
++fn attend(shared: &Shared<'_>, task: &Task, channel: &Channel<'_>, ready: &AtomicBool, at: usize, sender: &Sender<Message>) -> Result<i32, Failure> {
++    let execution = &task.definition["execution"];
++    let markers: Vec<&str> = match &execution["readyWhen"] {
++        Value::String(marker) => vec![marker.as_str()],
++        Value::Array(markers) => markers.iter().filter_map(Value::as_str).collect(),
++        _ => Vec::new(),
++    };
++    let declaration = if markers.is_empty() { readiness::declared(task, shared.options.language)? } else { None };
++    let mut launch = if noop(task) { command::Launch { processes: Vec::new(), parallel: false } } else { shared.ports.launches(task).map_err(Failure::Invalid)? };
++    let watch = match &declaration {
++        Some(declaration) => Some(declaration.watch(task, launch.processes.first(), shared.options.language)?),
++        None => None,
++    };
++    let receipt = command::Receipt::issue(shared.workspace, task).map_err(Failure::Invalid)?;
++    for process in &mut launch.processes {
++        process.env.push(receipt.environment());
++    }
++    let mark = || {
++        if !ready.swap(true, Ordering::SeqCst) {
++            shared.event(Kind::Ready, &task.id, None, Some(format!("[semio] task-ready {}", task.id)));
++            let _ = sender.send(Message::Ready(at));
++        }
++    };
++    let seen = Mutex::new((String::new(), vec![false; markers.len()]));
++    let over = AtomicBool::new(false);
++    let signal = || shared.cancelled();
++    let ran = std::thread::scope(|scope| {
++        if let Some(watch) = &watch {
++            let (over, mark) = (&over, &mark);
++            scope.spawn(move || watch.probe(&|| over.load(Ordering::SeqCst) || shared.cancelled(), mark));
++        }
++        let _ended = Raise(&over);
++        let write = |bytes: &[u8]| {
++            let chunk = String::from_utf8_lossy(bytes);
++            channel.write(&chunk);
++            if let Some(watch) = &watch {
++                watch.observe(&chunk);
++            } else if !markers.is_empty() {
++                let mut held = seen.lock().unwrap_or_else(PoisonError::into_inner);
++                let (tail, found) = &mut *held;
++                tail.push_str(&chunk);
++                for (marker, found) in markers.iter().zip(found.iter_mut()) {
++                    *found = *found || tail.contains(marker);
++                }
++                if let Some((start, _)) = tail.char_indices().rev().nth(MARKER_WINDOW - 1) {
++                    tail.drain(..start);
++                }
++                if found.iter().all(|found| *found) {
++                    mark();
++                }
++            }
++        };
++        let started = || {
++            if watch.is_none() && markers.is_empty() {
++                mark();
++            }
++        };
++        command::execute(&launch, &signal, &write, &started)
++    });
++    let settled = receipt.settle(ran == Ok(Outcome::Done.exit()));
++    let code = ran?;
++    settled?;
++    Ok(code)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Semio Run Texts",
++  "description": "Every sentence the native run of tasks can say, in every offered language.",
++  "definitions": {
++    "Texts": {
++      "const": {
++        "commandRequired": {"en": "Build command required: {task}", "de": "Build-Befehl erforderlich: {task}"},
++        "optionRequired": {"en": "Build task requires option {key}: {task}", "de": "Die Build-Aufgabe braucht die Option {key}: {task}"},
++        "argumentText": {"en": "Every forwarded argument must be text: {task}", "de": "Jedes weitergereichte Argument muss Text sein: {task}"},
++        "receiptOutside": {"en": "The store receipt must lie inside the workspace: {task}", "de": "Der Speicherbeleg muss im Arbeitsbereich liegen: {task}"},
++        "dependencyClosure": {"en": "Closed task dependencies required: {task} needs {dependency}", "de": "Geschlossene Aufgabenabhängigkeiten erforderlich: {task} braucht {dependency}"},
++        "missingOutput": {"en": "Declared output was not produced: {paths}", "de": "Deklarierte Ausgabe wurde nicht erzeugt: {paths}"},
++        "serviceEarly": {"en": "Continuous task exited before readiness: {task}", "de": "Dauerhafte Aufgabe endete vor ihrer Bereitschaft: {task}"},
++        "serviceRequired": {"en": "Continuous task exited while required by selected tasks: {task}", "de": "Dauerhafte Aufgabe endete, obwohl gewählte Aufgaben sie brauchen: {task}"},
++        "readyDeclaration": {"en": "Invalid readiness declaration: {task}", "de": "Ungültige Bereitschaftsangabe: {task}"},
++        "readyPort": {"en": "{task}: ready port {value} is not a port", "de": "{task}: Bereitschaftsport {value} ist kein Port"},
++        "readyPortAbsent": {"en": "{task}: ready.portEnv {value} has no value; set it or declare `port`", "de": "{task}: ready.portEnv {value} hat keinen Wert; setze ihn oder gib `port` an"},
++        "interrupted": {"en": "The engine failed while it ran {task}: {detail}", "de": "Die Engine ist beim Ausführen von {task} gescheitert: {detail}"},
++        "inputsChanged": {"en": "The inputs of {task} changed while it ran; nothing was stored.", "de": "Die Eingaben von {task} haben sich während des Laufs geändert; es wurde nichts gespeichert."},
++        "notStored": {"en": "The outputs of {task} were not stored: {reason}", "de": "Die Ausgaben von {task} wurden nicht gespeichert: {reason}"},
++        "blobMissing": {"en": "The cached output {path} of {task} is missing or damaged; running the task.", "de": "Die zwischengespeicherte Ausgabe {path} von {task} fehlt oder ist beschädigt; die Aufgabe wird ausgeführt."},
++        "cacheUnreadable": {"en": "The cache of {task} could not be used: {reason}", "de": "Der Cache von {task} konnte nicht genutzt werden: {reason}"}
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🟢️readiness/🦀️.rs
+@@ -0,0 +1,290 @@
++//! 🟢️ The declared readiness of a continuous task: the address it prints and the probe that waits for its answer.
++//!
++//! @see ../../../../🟢️readiness/🟦️.ts
++//! @see ../../../../🧬️schema/🔣️.json
++
++use super::text;
++use crate::command::Process;
++use crate::output::Language;
++use crate::{Failure, Task};
++use serde_json::Value;
++use std::io::{Read, Write};
++use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream};
++use std::sync::{LazyLock, Mutex, PoisonError};
++use std::time::{Duration, Instant};
++
++static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../🧬️schema/🔣️.json")).expect("build schema"));
++
++const HOSTS: [&str; 3] = ["127.0.0.1", "localhost", "0.0.0.0"];
++const WAIT: Duration = Duration::from_millis(20);
++
++fn policy(name: &str) -> u64 {
++    SCHEMA["$defs"]["ReadinessPolicy"]["const"][name].as_u64().expect("readiness policy")
++}
++
++/// 🟢️ A declared readiness.
++pub(super) struct Declaration {
++    port: Option<u16>,
++    port_variable: Option<String>,
++    path: String,
++    printed: bool,
++}
++
++fn port(value: &Value) -> Option<u16> {
++    value.as_f64().filter(|port| port.fract() == 0.0 && (1.0..=65535.0).contains(port)).map(|port| port as u16)
++}
++
++fn variable(name: &str) -> bool {
++    name.starts_with(|first: char| first.is_ascii_alphabetic() || first == '_') && name.chars().all(|part| part.is_ascii_alphanumeric() || "_.-".contains(part))
++}
++
++fn path(path: &str) -> bool {
++    path.starts_with(['/', '?', '#']) && !path.chars().any(|part| part.is_whitespace() || part == '\u{feff}' || part == '\0')
++}
++
++fn admit(declared: &Value) -> Option<Declaration> {
++    let fields = declared.as_object()?;
++    let mut found = Declaration { port: None, port_variable: None, path: String::new(), printed: false };
++    for (name, value) in fields {
++        match name.as_str() {
++            "port" => found.port = Some(port(value)?),
++            "portEnv" => found.port_variable = Some(value.as_str().filter(|name| variable(name))?.to_owned()),
++            "path" => found.path = value.as_str().filter(|text| path(text))?.to_owned(),
++            "printed" => found.printed = value.as_bool()?,
++            _ => return None,
++        }
++    }
++    let addressed = found.port.is_some() || found.port_variable.is_some();
++    (addressed && !(found.printed && fields.contains_key("path"))).then_some(found)
++}
++
++/// 📖️ The readiness a target declares at `metadata.semio.dashboard.ready`.
++pub(super) fn declared(task: &Task, language: Language) -> Result<Option<Declaration>, Failure> {
++    task.definition.pointer("/metadata/semio/dashboard/ready").map(|declared| admit(declared).ok_or_else(|| Failure::Invalid(text(language, "readyDeclaration", &[("task", &task.id)])))).transpose()
++}
++
++impl Declaration {
++    /// 🧭️ The watch of one run: the value of `portEnv` when the environment of the process carries one, else the declared port.
++    pub(super) fn watch(&self, task: &Task, process: Option<&Process>, language: Language) -> Result<Watch, Failure> {
++        let refuse = |name, value: &str| Failure::Invalid(text(language, name, &[("task", &task.id), ("value", value)]));
++        let stated = self.port_variable.as_ref().and_then(|name| match process.and_then(|process| process.env.iter().rev().find(|(known, _)| known == name)) {
++            Some((_, value)) => value.clone(),
++            None => std::env::var(name).ok(),
++        });
++        let port = match stated.filter(|stated| !stated.is_empty()) {
++            Some(stated) => Some(&stated).filter(|text| text.len() <= 5 && text.bytes().all(|byte| byte.is_ascii_digit())).and_then(|text| text.parse::<u16>().ok()).filter(|port| *port > 0).ok_or_else(|| refuse("readyPort", &stated))?,
++            None => self.port.ok_or_else(|| refuse("readyPortAbsent", self.port_variable.as_deref().unwrap_or_default()))?,
++        };
++        Ok(Watch { matcher: Mutex::new(Matcher::new(port, self.path.clone(), self.printed)) })
++    }
++}
++
++#[derive(Clone, Copy)]
++enum Escape {
++    Text,
++    Start,
++    Intermediate,
++    Control,
++    String,
++    StringEnd,
++}
++
++/// 🔎️ Finds the first announced address in visible output however the output is cut into chunks.
++pub(super) struct Matcher {
++    port: u16,
++    path: String,
++    printed: bool,
++    line: String,
++    found: Option<String>,
++    done: bool,
++    state: Escape,
++}
++
++impl Matcher {
++    pub(super) fn new(port: u16, path: String, printed: bool) -> Self {
++        Self { port, path, printed, line: String::new(), found: None, done: false, state: Escape::Text }
++    }
++
++    /// 📜️ Reads raw terminal text: escape sequences vanish, a carriage return, line feed or tab ends the line.
++    pub(super) fn push(&mut self, output: &str) {
++        for character in output.chars() {
++            if self.done {
++                return;
++            }
++            let code = character as u32;
++            match self.state {
++                Escape::Start => {
++                    self.state = match character {
++                        '[' => Escape::Control,
++                        ']' | 'P' | 'X' | '^' | '_' => Escape::String,
++                        _ if (0x20..=0x2f).contains(&code) => Escape::Intermediate,
++                        _ => Escape::Text,
++                    };
++                    continue;
++                }
++                Escape::Intermediate => {
++                    if (0x30..=0x7e).contains(&code) {
++                        self.state = Escape::Text;
++                    }
++                    continue;
++                }
++                Escape::Control => {
++                    if (0x40..=0x7e).contains(&code) {
++                        self.state = Escape::Text;
++                    } else if code == 0x1b {
++                        self.state = Escape::Start;
++                    }
++                    continue;
++                }
++                Escape::String => {
++                    if code == 0x07 || code == 0x9c {
++                        self.state = Escape::Text;
++                    } else if code == 0x1b {
++                        self.state = Escape::StringEnd;
++                    }
++                    continue;
++                }
++                Escape::StringEnd => {
++                    self.state = match character {
++                        '\\' => Escape::Text,
++                        ']' => Escape::String,
++                        _ => Escape::Start,
++                    };
++                    continue;
++                }
++                Escape::Text => {}
++            }
++            if code == 0x1b {
++                self.state = Escape::Start;
++            } else if matches!(character, '\r' | '\n' | '\t') {
++                self.search(true);
++                self.line.clear();
++            } else if !(code < 0x20 || (0x7f..=0x9f).contains(&code)) {
++                self.line.push(character);
++            }
++        }
++        self.search(false);
++    }
++
++    /// 🔭️ Hands out the announced address once.
++    pub(super) fn take(&mut self) -> Option<String> {
++        self.found.take()
++    }
++
++    fn matched(&self) -> Option<(usize, usize)> {
++        self.line.match_indices("http://").find_map(|(start, scheme)| {
++            let rest = &self.line[start + scheme.len()..];
++            let port = format!(":{}", self.port);
++            let host = HOSTS.iter().find(|host| rest.strip_prefix(**host).is_some_and(|after| after.starts_with(&port)))?;
++            let mut end = start + scheme.len() + host.len() + port.len();
++            if self.line[end..].starts_with(|next: char| next.is_ascii_digit()) {
++                return None;
++            }
++            if self.printed {
++                end += self.line[end..].find(|next: char| next.is_whitespace() || next == '\u{feff}').unwrap_or(self.line.len() - end);
++            }
++            Some((start, end))
++        })
++    }
++
++    pub(super) fn search(&mut self, last: bool) {
++        if self.done || self.line.is_empty() {
++            return;
++        }
++        let Some((start, end)) = self.matched() else {
++            if self.line.len() > policy("maximumLineCharacters") as usize {
++                if let Some((keep, _)) = self.line.char_indices().rev().nth(policy("keptLineCharacters") as usize - 1) {
++                    self.line.drain(..keep);
++                }
++            }
++            return;
++        };
++        if !last && end == self.line.len() && (!self.printed || self.line.len() - start <= policy("maximumAddressCharacters") as usize) {
++            return;
++        }
++        let mut address = self.line[start..end].to_owned();
++        if !self.printed {
++            address.push_str(&self.path);
++        }
++        self.found = Some(address);
++        self.done = true;
++    }
++}
++
++/// 🌐️ Asks one announced local address with one bounded GET and accepts any 2xx or 3xx status.
++pub(super) fn answers(address: &str) -> bool {
++    let Some(rest) = address.strip_prefix("http://") else { return false };
++    let Some((host, rest)) = HOSTS.iter().find_map(|host| rest.strip_prefix(*host).and_then(|rest| rest.strip_prefix(':')).map(|rest| (*host, rest))) else { return false };
++    let digits = rest.len() - rest.trim_start_matches(|letter: char| letter.is_ascii_digit()).len();
++    let Some(port) = rest[..digits].parse::<u16>().ok().filter(|port| *port > 0 && digits <= 5) else { return false };
++    let tail = rest[digits..].split('#').next().unwrap_or_default();
++    let target = if tail.starts_with('/') { tail.to_owned() } else { format!("/{tail}") };
++    if target.bytes().any(|byte| byte <= 0x20 || byte == 0x7f) {
++        return false;
++    }
++    let v4 = IpAddr::V4(Ipv4Addr::LOCALHOST);
++    let candidates = if host == "localhost" { vec![IpAddr::V6(Ipv6Addr::LOCALHOST), v4] } else { vec![v4] };
++    let deadline = Instant::now() + Duration::from_millis(policy("probeBudgetMilliseconds"));
++    candidates.into_iter().any(|candidate| status(SocketAddr::new(candidate, port), host, &target, deadline).is_some_and(|status| (200..400).contains(&status)))
++}
++
++fn status(address: SocketAddr, host: &str, target: &str, deadline: Instant) -> Option<u16> {
++    let remaining = || deadline.checked_duration_since(Instant::now()).filter(|left| !left.is_zero());
++    let mut stream = TcpStream::connect_timeout(&address, remaining()?).ok()?;
++    stream.set_write_timeout(Some(remaining()?)).ok()?;
++    stream.write_all(format!("GET {target} HTTP/1.1\r\nHost: {host}:{}\r\nConnection: close\r\n\r\n", address.port()).as_bytes()).ok()?;
++    let mut head = Vec::new();
++    let mut chunk = [0; 512];
++    while !head.windows(2).any(|pair| pair == b"\r\n") {
++        stream.set_read_timeout(Some(remaining()?)).ok()?;
++        let count = stream.read(&mut chunk).ok()?;
++        if count == 0 || head.len() > policy("maximumHeaderBytes") as usize {
++            return None;
++        }
++        head.extend_from_slice(&chunk[..count]);
++    }
++    let line = std::str::from_utf8(head.split(|byte| *byte == b'\r').next()?).ok()?;
++    let mut words = line.split(' ');
++    words.next().filter(|version| version.starts_with("HTTP/"))?;
++    words.next()?.parse().ok()
++}
++
++/// 👁️ Watches the output of one task and probes its announced address.
++pub(super) struct Watch {
++    pub(super) matcher: Mutex<Matcher>,
++}
++
++impl Watch {
++    pub(super) fn observe(&self, output: &str) {
++        self.matcher.lock().unwrap_or_else(PoisonError::into_inner).push(output);
++    }
++
++    /// 🔁️ Waits for an announced address, then asks it with a growing delay until it answers or the watch stops.
++    pub(super) fn probe(&self, stop: &dyn Fn() -> bool, answered: &dyn Fn()) {
++        let pause = |delay: Duration| {
++            let end = Instant::now() + delay;
++            while !stop() && Instant::now() < end {
++                std::thread::sleep(WAIT.min(end.saturating_duration_since(Instant::now())));
++            }
++        };
++        let address = loop {
++            if stop() {
++                return;
++            }
++            let found = self.matcher.lock().unwrap_or_else(PoisonError::into_inner).take();
++            if let Some(address) = found {
++                break address;
++            }
++            pause(WAIT);
++        };
++        let mut delay = policy("firstProbeMilliseconds");
++        while !stop() {
++            if answers(&address) {
++                answered();
++                return;
++            }
++            pause(Duration::from_millis(delay));
++            delay = (delay * 2).min(policy("lastProbeMilliseconds"));
++        }
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🧪️tests/🦀️.rs
+@@ -0,0 +1,686 @@
++//! 🧪️ The shared courses and publish failures, the declared closure sizes, and the rules only this engine has: inputs read again, a damaged blob, a panic.
++
++use super::readiness::{Matcher, answers, declared};
++use super::{Event, Keyed, Kind, Options, Ports, Record, Status, refusals, run, text};
++use crate::command::{Launch, Process};
++use crate::output::Language;
++use crate::store::{Step, Store, Timing};
++use crate::{Closure, Failure, Stop, Task};
++use semio_framework_hash::sha256_hex;
++use semio_framework_repo_outcome::Outcome;
++use serde_json::{Value, json};
++use std::collections::{BTreeMap, HashMap};
++use std::path::PathBuf;
++use std::sync::Mutex;
++use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
++
++struct Folder(PathBuf);
++
++impl Folder {
++    fn new() -> Self {
++        static NEXT: AtomicUsize = AtomicUsize::new(0);
++        let path = std::env::temp_dir().join(format!("semio-run-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
++        std::fs::create_dir_all(path.join("app")).unwrap();
++        Self(path.canonicalize().unwrap())
++    }
++}
++
++impl Drop for Folder {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_dir_all(&self.0);
++    }
++}
++
++#[derive(Default)]
++struct Fake {
++    workspace: PathBuf,
++    scripts: HashMap<String, String>,
++    store: Option<Store>,
++    input: Option<String>,
++    cancel_on_start: Option<String>,
++    change_input_on_output: bool,
++    cancel_on_output: bool,
++    steal_on_output: Option<PathBuf>,
++    fail_key: Option<String>,
++    stop: AtomicBool,
++    written: Mutex<Vec<u8>>,
++    events: Mutex<Vec<Event>>,
++}
++
++impl Ports for Fake {
++    fn key(&self, task: &Task, _dependencies: &[(String, String)], _stop: Stop<'_>) -> Result<Keyed, Failure> {
++        if self.fail_key.as_deref() == Some(task.id.as_str()) {
++            return Err(Failure::Io { path: "app/in.txt".to_owned(), detail: "unreadable".to_owned() });
++        }
++        let input = self.input.as_ref().map_or_else(String::new, |input| std::fs::read_to_string(self.workspace.join(input)).unwrap());
++        Ok(Keyed::Key { key: sha256_hex(format!("{}\n{input}", task.id).as_bytes()) })
++    }
++
++    fn store(&self) -> Option<&Store> {
++        self.store.as_ref()
++    }
++
++    fn launches(&self, task: &Task) -> Result<Launch, String> {
++        let script = self.scripts.get(&task.id).ok_or_else(|| "unknown".to_owned())?;
++        assert!(script != "panic", "launch panic");
++        Ok(Launch { processes: vec![Process { program: PathBuf::from("/bin/sh"), argv: vec!["-c".to_owned(), script.clone()], cwd: self.workspace.clone(), env: Vec::new() }], parallel: false })
++    }
++
++    fn write(&self, bytes: &[u8]) {
++        self.written.lock().unwrap().extend_from_slice(bytes);
++        if let Some(lock) = &self.steal_on_output {
++            std::fs::write(lock, "another owner").unwrap();
++        }
++        if self.cancel_on_output {
++            self.stop.store(true, Ordering::SeqCst);
++        }
++        if self.change_input_on_output {
++            std::fs::write(self.workspace.join("app/in.txt"), "changed").unwrap();
++            std::fs::write(self.workspace.join("go"), "").unwrap();
++        }
++    }
++
++    fn event(&self, event: Event) {
++        if event.kind == Kind::Start && self.cancel_on_start.as_deref() == Some(event.task.as_str()) {
++            self.stop.store(true, Ordering::SeqCst);
++        }
++        self.events.lock().unwrap().push(event);
++    }
++}
++
++impl Fake {
++    fn run(&self, closure: &Closure, parallel: usize, bail: bool) -> Record {
++        let options = Options { parallel, bail, skip_cache: false, style: None, verbose: false, language: Language::En };
++        run(&self.workspace, closure, &options, self, &|| self.stop.load(Ordering::SeqCst)).unwrap()
++    }
++
++    fn lines(&self) -> Vec<String> {
++        self.events.lock().unwrap().iter().filter(|event| event.kind == Kind::Note).filter_map(|event| event.line.clone()).collect()
++    }
++}
++
++fn planned(name: &str, dependencies: Vec<String>, definition: Value) -> (String, Task) {
++    let id = format!("{name}:build");
++    (id.clone(), Task { id, project: name.to_owned(), target: "build".to_owned(), configuration: None, root: "app".to_owned(), dependencies, args: Vec::new(), definition })
++}
++
++fn closure(tasks: Vec<(String, Task)>) -> Closure {
++    let selected = tasks.iter().map(|task| task.0.clone()).collect();
++    Closure { tasks: tasks.into_iter().collect::<BTreeMap<_, _>>(), selected }
++}
++
++fn status(record: &Record, id: &str) -> Status {
++    record.tasks.iter().find(|task| task.id == id).unwrap().status
++}
++
++fn strings(value: &Value) -> Vec<&str> {
++    value.as_array().into_iter().flatten().map(|item| item.as_str().unwrap()).collect()
++}
++
++#[cfg(unix)]
++#[test]
++fn every_shared_course_stays_within_its_allowed_outcomes() {
++    let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🦀️native/🔣️.json")).unwrap();
++    for case in cases["courses"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let folder = Folder::new();
++        let mut fake = Fake { workspace: folder.0.clone(), cancel_on_start: case["cancel"].as_str().map(|task| format!("{task}:build")), ..Fake::default() };
++        let mut tasks = Vec::new();
++        let mut services = Vec::new();
++        for task in case["tasks"].as_array().unwrap() {
++            let short = task["name"].as_str().unwrap();
++            let exit = task["exit"].as_i64().unwrap_or(0);
++            let service = task["continuous"] == true;
++            let script = match (service, task["behaviour"].as_str()) {
++                (true, Some("dies-before-ready")) => format!("exit {exit}"),
++                (true, Some("exits")) => format!("echo READY; exit {exit}"),
++                (true, _) => "echo READY; exec sleep 60".to_owned(),
++                _ if case["cancel"] == task["name"] => "exec sleep 60".to_owned(),
++                _ => format!("sleep 0.1; exit {exit}"),
++            };
++            let mut definition = json!({"execution": {"kind": "command"}});
++            if service {
++                definition["continuous"] = json!(true);
++                definition["execution"]["readyWhen"] = json!("READY");
++                services.push(format!("{short}:build"));
++            }
++            if task["alone"] == true {
++                definition["parallelism"] = json!(false);
++            }
++            let dependencies = strings(&task["deps"]).into_iter().map(|dependency| format!("{dependency}:build")).collect();
++            let row = planned(short, dependencies, definition);
++            fake.scripts.insert(row.0.clone(), script);
++            tasks.push(row);
++        }
++        let mut course = closure(tasks);
++        if let Some(selected) = case["selected"].as_array() {
++            course.selected = selected.iter().map(|task| format!("{}:build", task.as_str().unwrap())).collect();
++        }
++        let record = fake.run(&course, case["parallel"].as_u64().unwrap() as usize, case["bail"] == true);
++        let expected = &case["expected"];
++        for (id, allowed) in expected["statuses"].as_object().unwrap() {
++            assert!(strings(allowed).contains(&status(&record, id).name()), "{name}: {id} is {:?}", status(&record, id));
++        }
++        assert!(expected["exitCodes"].as_array().unwrap().iter().any(|code| code.as_i64() == Some(record.exit_code.into())), "{name}: {}", record.exit_code);
++        let events = fake.events.lock().unwrap();
++        let at = |id: &str, kind: Kind| events.iter().position(|event| event.task == id && event.kind == kind);
++        for pair in expected["ordered"].as_array().unwrap() {
++            let (before, after) = (pair[0].as_str().unwrap(), pair[1].as_str().unwrap());
++            if let Some(later) = at(after, Kind::Start) {
++                let reached = if services.iter().any(|service| service == before) { Kind::Ready } else { Kind::End };
++                assert!(at(before, reached).is_some_and(|earlier| earlier < later), "{name}: {before} before {after}");
++            }
++        }
++        for pair in expected["neverTogether"].as_array().unwrap() {
++            let (left, right) = (pair[0].as_str().unwrap(), pair[1].as_str().unwrap());
++            if let (Some(a), Some(b)) = (at(left, Kind::Start), at(right, Kind::Start)) {
++                assert!(at(left, Kind::End).unwrap() < b || at(right, Kind::End).unwrap() < a, "{name}: {left} beside {right}");
++            }
++        }
++    }
++}
++
++#[test]
++fn the_declared_closure_sizes_end_without_recursion() {
++    let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/scheduler-closure.json")).unwrap();
++    for case in cases.as_array().unwrap() {
++        let count = case["tasks"].as_u64().unwrap() as usize;
++        let stop = case["stop"].as_str().unwrap();
++        let tasks = (0..count)
++            .map(|index| {
++                let dependencies = if case["shape"] == "chain" && index > 0 { vec![format!("t{:05}:build", index - 1)] } else { Vec::new() };
++                let kind = if index == 0 && matches!(stop, "failure" | "bail") { "command" } else { "noop" };
++                planned(&format!("t{index:05}"), dependencies, json!({"execution": {"kind": kind}}))
++            })
++            .collect();
++        let fake = Fake { cancel_on_start: (stop == "cancel").then(|| "t00000:build".to_owned()), ..Fake::default() };
++        let record = fake.run(&closure(tasks), case["parallel"].as_u64().unwrap() as usize, stop == "bail");
++        assert_eq!(i64::from(record.exit_code), case["exitCode"].as_i64().unwrap(), "{case}");
++        assert_eq!(record.tasks.len(), count, "{case}");
++    }
++}
++
++#[test]
++fn a_form_the_engine_does_not_start_is_named_before_the_run() {
++    let fake = Fake::default();
++    let course = closure(vec![planned("a", Vec::new(), json!({"execution": {"kind": "command"}})), planned("b", Vec::new(), json!({"execution": {"kind": "noop"}}))]);
++    assert_eq!(refusals(&course, &fake), vec![("a:build".to_owned(), "unknown".to_owned())]);
++}
++
++fn cached(folder: &Folder, script: &str) -> (Fake, Closure) {
++    std::fs::write(folder.0.join("app/in.txt"), "first").unwrap();
++    let mut fake = Fake { workspace: folder.0.clone(), store: Some(Store::new(folder.0.join(".store"), Timing::default())), input: Some("app/in.txt".to_owned()), ..Fake::default() };
++    fake.scripts.insert("a:build".to_owned(), script.to_owned());
++    (fake, closure(vec![planned("a", Vec::new(), json!({"execution": {"kind": "command"}, "cache": true, "outputs": ["{projectRoot}/out.txt"]}))]))
++}
++
++fn readable(fake: &Fake, input: &str) -> bool {
++    let key = sha256_hex(format!("a:build\n{input}").as_bytes());
++    fake.store().unwrap().lookup(&key, &|_| true, &|| false).unwrap().is_some()
++}
++
++#[cfg(unix)]
++#[test]
++fn a_failed_cache_write_keeps_the_task_green_and_says_so() {
++    let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🦀️native/🔣️.json")).unwrap();
++    for case in cases["publishFailures"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let fail = case["fail"].as_str().unwrap();
++        let folder = Folder::new();
++        let script = if fail == "missing-output" { "echo built" } else { "echo built; echo made > app/out.txt" };
++        let (mut fake, course) = cached(&folder, script);
++        let step = match fail {
++            "blob" => Some(Step::Blob),
++            "log" => Some(Step::Log),
++            "entry" => Some(Step::Entry),
++            _ => None,
++        };
++        fake.store.as_mut().unwrap().fault = Box::new(move |found| if Some(found) == step { Err(std::io::Error::other("disk full")) } else { Ok(()) });
++        let record = fake.run(&course, 1, false);
++        let expected = &case["expected"];
++        assert_eq!(status(&record, "a:build").name(), expected["status"].as_str().unwrap(), "{name}");
++        assert_eq!(i64::from(record.exit_code), expected["exitCode"].as_i64().unwrap(), "{name}");
++        assert_eq!(readable(&fake, "first"), expected["entryReadable"].as_bool().unwrap(), "{name}");
++        let partial = std::fs::read_dir(folder.0.join(".store/tmp")).map_or(0, |files| files.count());
++        assert_eq!(partial as u64, expected["partialFiles"].as_u64().unwrap(), "{name}");
++        match step {
++            Some(_) => assert_eq!(fake.lines().len(), 1, "{name}: {:?}", fake.lines()),
++            None => assert!(record.tasks[0].reason.is_some(), "{name}"),
++        }
++        fake.store.as_mut().unwrap().fault = Box::new(|_| Ok(()));
++        assert_eq!(status(&fake.run(&course, 1, false), "a:build").name(), expected["nextRun"].as_str().unwrap(), "{name}");
++    }
++}
++
++#[cfg(unix)]
++#[test]
++fn unchanged_inputs_are_stored_and_replayed() {
++    let folder = Folder::new();
++    let (fake, course) = cached(&folder, "echo built; echo made > app/out.txt");
++    assert_eq!(status(&fake.run(&course, 1, false), "a:build"), Status::Executed);
++    assert!(readable(&fake, "first"));
++    std::fs::remove_file(folder.0.join("app/out.txt")).unwrap();
++    fake.written.lock().unwrap().clear();
++    let again = fake.run(&course, 1, false);
++    assert_eq!(status(&again, "a:build"), Status::Restored);
++    assert_eq!(fake.written.lock().unwrap().as_slice(), b"built\n");
++    assert_eq!(std::fs::read_to_string(folder.0.join("app/out.txt")).unwrap(), "made\n");
++    assert!(fake.lines().is_empty());
++}
++
++#[cfg(unix)]
++#[test]
++fn an_input_changed_during_the_task_stores_nothing() {
++    for (script, someone) in [("echo go; while [ ! -f go ]; do sleep 0.02; done; echo made > app/out.txt", true), ("echo more >> app/in.txt; echo made > app/out.txt", false)] {
++        let folder = Folder::new();
++        let (mut fake, course) = cached(&folder, script);
++        fake.change_input_on_output = someone;
++        let record = fake.run(&course, 1, false);
++        assert_eq!(status(&record, "a:build"), Status::Executed);
++        assert_eq!(record.exit_code, Outcome::Done.exit());
++        assert_eq!(record.tasks[0].key, None);
++        assert_eq!(fake.lines(), vec![format!("[semio] {}", text(Language::En, "inputsChanged", &[("task", "a:build")]))]);
++        let now = std::fs::read_to_string(folder.0.join("app/in.txt")).unwrap();
++        assert!(!readable(&fake, "first") && !readable(&fake, &now));
++    }
++}
++
++#[cfg(unix)]
++#[test]
++fn a_damaged_blob_is_a_miss_with_one_line() {
++    let folder = Folder::new();
++    let (fake, course) = cached(&folder, "echo made > app/out.txt");
++    fake.run(&course, 1, false);
++    let sha = sha256_hex(b"made\n");
++    std::fs::write(folder.0.join(".store/cas").join(&sha[..2]).join(&sha), "damaged").unwrap();
++    std::fs::remove_file(folder.0.join("app/out.txt")).unwrap();
++    let record = fake.run(&course, 1, false);
++    assert_eq!(status(&record, "a:build"), Status::Executed);
++    assert_eq!(record.exit_code, Outcome::Done.exit());
++    assert_eq!(fake.lines(), vec![format!("[semio] {}", text(Language::En, "blobMissing", &[("task", "a:build"), ("path", "app/out.txt")]))]);
++}
++
++#[test]
++fn a_panic_in_a_worker_fails_its_task_and_never_hangs() {
++    let mut fake = Fake::default();
++    fake.scripts.insert("a:build".to_owned(), "panic".to_owned());
++    let course = closure(vec![planned("a", Vec::new(), json!({"execution": {"kind": "command"}})), planned("b", vec!["a:build".to_owned()], json!({"execution": {"kind": "noop"}}))]);
++    let record = fake.run(&course, 2, false);
++    assert_eq!(status(&record, "a:build"), Status::Failed);
++    assert_eq!(status(&record, "b:build"), Status::Skipped);
++    assert_eq!(record.exit_code, Outcome::Failed.exit());
++}
++
++#[cfg(unix)]
++#[test]
++fn a_cancel_ends_the_running_task_and_the_queued_one() {
++    let mut fake = Fake { cancel_on_output: true, workspace: std::env::temp_dir(), ..Fake::default() };
++    fake.scripts.insert("a:build".to_owned(), "echo go; exec sleep 60".to_owned());
++    fake.scripts.insert("b:build".to_owned(), "exit 0".to_owned());
++    let course = closure(vec![planned("a", Vec::new(), json!({"execution": {"kind": "command"}})), planned("b", Vec::new(), json!({"execution": {"kind": "command"}}))]);
++    let started = std::time::Instant::now();
++    let record = fake.run(&course, 1, false);
++    assert!(started.elapsed() < std::time::Duration::from_secs(30));
++    assert_eq!(status(&record, "a:build"), Status::Cancelled);
++    assert_eq!(status(&record, "b:build"), Status::Cancelled);
++    assert_eq!((record.exit_code, record.cancelled), (Outcome::Cancelled.exit(), true));
++}
++
++fn decided(port: u16, path: &str, printed: bool, chunks: &[&str]) -> Option<String> {
++    let mut matcher = Matcher::new(port, path.to_owned(), printed);
++    let mut found = None;
++    for chunk in chunks {
++        matcher.push(chunk);
++        found = found.or_else(|| matcher.take());
++    }
++    matcher.search(true);
++    found.or_else(|| matcher.take())
++}
++
++#[test]
++fn the_matcher_decides_the_shared_table_however_the_output_is_cut() {
++    let table: Value = serde_json::from_str(include_str!("../../../../../../🎛️dashboard/🧪️tests/🧫️fixtures/🟢️ready/🔣️.json")).unwrap();
++    for row in table["cases"].as_array().unwrap() {
++        let ready = &row["ready"];
++        let (port, path, printed) = (ready["port"].as_u64().unwrap() as u16, ready["path"].as_str().unwrap_or_default(), ready["printed"] == true);
++        let chunks = strings(&row["chunks"]);
++        let joined = chunks.concat();
++        let characters: Vec<String> = joined.chars().map(String::from).collect();
++        for cut in [chunks, vec![joined.as_str()], characters.iter().map(String::as_str).collect()] {
++            assert_eq!(decided(port, path, printed, &cut).as_deref(), row["url"].as_str(), "{}", row["name"]);
++        }
++    }
++}
++
++#[test]
++fn the_shared_declarations_and_ports_are_admitted_and_resolved() {
++    let cases: Value = serde_json::from_str(include_str!("../../../../🟢️readiness/🧪️tests/🔣️.json")).unwrap();
++    let service = |declaration: &Value| planned("a", Vec::new(), json!({"metadata": {"semio": {"dashboard": {"ready": declaration}}}})).1;
++    for row in cases["declarations"].as_array().unwrap() {
++        assert_eq!(declared(&service(&row["declaration"]), Language::En).is_ok(), row["valid"].as_bool().unwrap(), "{}", row["name"]);
++    }
++    for row in cases["resolutions"].as_array().unwrap() {
++        let env = row["environment"].as_object().unwrap().iter().map(|(name, value)| (name.clone(), value.as_str().map(str::to_owned))).collect();
++        let process = Process { program: PathBuf::new(), argv: Vec::new(), cwd: PathBuf::new(), env };
++        let task = service(&row["declaration"]);
++        match declared(&task, Language::En).unwrap().unwrap().watch(&task, Some(&process), Language::En) {
++            Err(Failure::Invalid(sentence)) => assert!(sentence.contains(row["error"].as_str().unwrap()), "{}: {sentence}", row["name"]),
++            Err(failure) => panic!("{failure:?}"),
++            Ok(watch) => {
++                let ready = &row["ready"];
++                let address = format!("http://localhost:{}", ready["port"]);
++                watch.observe(&format!("{address}\n"));
++                assert_eq!(watch.matcher.lock().unwrap().take(), Some(address + ready["path"].as_str().unwrap()), "{}", row["name"]);
++            }
++        }
++    }
++}
++
++#[test]
++fn a_probe_accepts_exactly_the_shared_statuses() {
++    use std::io::{Read, Write};
++    let cases: Value = serde_json::from_str(include_str!("../../../../🟢️readiness/🧪️tests/🔣️.json")).unwrap();
++    for row in cases["answers"].as_array().unwrap() {
++        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
++        let address = format!("http://127.0.0.1:{}{}", listener.local_addr().unwrap().port(), row["path"].as_str().unwrap());
++        let status = row["status"].as_u64().unwrap();
++        let server = std::thread::spawn(move || {
++            let mut stream = listener.accept().unwrap().0;
++            let mut request = Vec::new();
++            let mut chunk = [0; 512];
++            while !request.windows(4).any(|end| end == b"\r\n\r\n") {
++                let count = stream.read(&mut chunk).unwrap();
++                assert!(count > 0);
++                request.extend_from_slice(&chunk[..count]);
++            }
++            stream.write_all(format!("HTTP/1.1 {status} X\r\nContent-Length: 0\r\n\r\n").as_bytes()).unwrap();
++            String::from_utf8(request).unwrap()
++        });
++        assert_eq!(answers(&address), row["ready"].as_bool().unwrap(), "{}", row["name"]);
++        let request = server.join().unwrap();
++        if let Some(probed) = row["probed"].as_str() {
++            assert!(request.starts_with(&format!("GET {probed} HTTP/1.1\r\n")), "{}", row["name"]);
++        }
++    }
++}
++
++fn line(name: &str, values: &[(&str, &str)]) -> String {
++    format!("[semio] {}", text(Language::En, name, values))
++}
++
++fn consumer() -> (String, Task) {
++    planned("b", vec!["a:build".to_owned()], json!({"execution": {"kind": "command"}, "cache": true, "outputs": []}))
++}
++
++#[cfg(unix)]
++#[test]
++fn a_missing_output_fails_the_task_with_and_without_a_store() {
++    for stored in [true, false] {
++        for (script, expected) in [("echo built", Status::Failed), ("echo made > app/out.txt", Status::Executed)] {
++            let folder = Folder::new();
++            let (mut fake, course) = cached(&folder, script);
++            if !stored {
++                fake.store = None;
++            }
++            assert_eq!(status(&fake.run(&course, 1, false), "a:build"), expected, "stored: {stored}");
++        }
++    }
++}
++
++#[cfg(unix)]
++#[test]
++fn a_failing_restore_is_a_miss_with_one_line() {
++    let folder = Folder::new();
++    let (mut fake, course) = cached(&folder, "echo made > app/out.txt");
++    fake.run(&course, 1, false);
++    std::fs::remove_file(folder.0.join("app/out.txt")).unwrap();
++    fake.store.as_mut().unwrap().fault = Box::new(|step| if step == Step::Swap { Err(std::io::Error::other("disk full")) } else { Ok(()) });
++    let record = fake.run(&course, 1, false);
++    assert_eq!(status(&record, "a:build"), Status::Executed);
++    assert_eq!(record.exit_code, Outcome::Done.exit());
++    let lines = fake.lines();
++    assert_eq!(lines.len(), 1, "{lines:?}");
++    assert!(lines[0].starts_with(&line("cacheUnreadable", &[("task", "a:build"), ("reason", "")])) && lines[0].contains("disk full"), "{lines:?}");
++}
++
++#[cfg(unix)]
++#[test]
++fn a_lock_lost_after_a_green_body_keeps_the_task_green() {
++    let folder = Folder::new();
++    let (mut fake, course) = cached(&folder, "echo made > app/out.txt");
++    let lock = folder.0.join(".store/locks").join(format!("{}.lock", sha256_hex(b"a:build\nfirst")));
++    fake.store.as_mut().unwrap().fault = Box::new(move |step| if step == Step::Entry { std::fs::write(&lock, "another owner") } else { Ok(()) });
++    let record = fake.run(&course, 1, false);
++    assert_eq!(status(&record, "a:build"), Status::Executed);
++    assert_eq!(record.exit_code, Outcome::Done.exit());
++    let lines = fake.lines();
++    assert_eq!(lines.len(), 1, "{lines:?}");
++    assert!(lines[0].starts_with(&line("cacheUnreadable", &[("task", "a:build"), ("reason", "")])), "{lines:?}");
++}
++
++#[cfg(unix)]
++#[test]
++fn a_lock_lost_while_the_task_runs_stops_and_fails_it() {
++    let folder = Folder::new();
++    let (mut fake, course) = cached(&folder, "echo go; exec sleep 60");
++    let timing = Timing { heartbeat: std::time::Duration::from_millis(20), ..Timing::default() };
++    fake.store = Some(Store::new(folder.0.join(".store"), timing));
++    fake.steal_on_output = Some(folder.0.join(".store/locks").join(format!("{}.lock", sha256_hex(b"a:build\nfirst"))));
++    let started = std::time::Instant::now();
++    let record = fake.run(&course, 1, false);
++    assert!(started.elapsed() < std::time::Duration::from_secs(30));
++    assert_eq!(status(&record, "a:build"), Status::Failed);
++    assert_eq!(record.exit_code, Outcome::Failed.exit());
++}
++
++#[cfg(unix)]
++#[test]
++fn a_key_that_cannot_be_made_runs_the_task_uncached_with_a_complete_digest() {
++    let folder = Folder::new();
++    let (mut fake, mut course) = cached(&folder, "echo made > app/out.txt");
++    fake.fail_key = Some("a:build".to_owned());
++    fake.scripts.insert("b:build".to_owned(), "exit 0".to_owned());
++    course.tasks.extend([consumer()]);
++    course.selected.push("b:build".to_owned());
++    let record = fake.run(&course, 1, false);
++    assert_eq!(status(&record, "a:build"), Status::Executed);
++    assert_eq!(record.exit_code, Outcome::Done.exit());
++    assert!(record.tasks.iter().any(|task| task.id == "b:build" && task.key.is_some()));
++    assert_eq!(fake.lines(), vec![line("cacheUnreadable", &[("task", "a:build"), ("reason", "app/in.txt: unreadable")])]);
++}
++
++#[cfg(unix)]
++#[test]
++fn outputs_the_store_cannot_read_run_the_task_uncached() {
++    let folder = Folder::new();
++    let (fake, mut course) = cached(&folder, "echo made > app/out.txt");
++    course.tasks.get_mut("a:build").unwrap().definition["outputs"] = json!(["{projectRoot}/out.txt", "{projectRoot}/["]);
++    let record = fake.run(&course, 1, false);
++    assert_eq!(status(&record, "a:build"), Status::Executed);
++    assert_eq!(record.exit_code, Outcome::Done.exit());
++    let lines = fake.lines();
++    assert_eq!(lines.len(), 1, "{lines:?}");
++    assert!(lines[0].starts_with(&line("cacheUnreadable", &[("task", "a:build"), ("reason", "")])), "{lines:?}");
++    assert!(!readable(&fake, "first"));
++}
++
++#[cfg(unix)]
++#[test]
++fn a_conflicting_cache_declaration_fails_the_task() {
++    let folder = Folder::new();
++    let (fake, mut course) = cached(&folder, "echo made > app/out.txt");
++    course.tasks.get_mut("a:build").unwrap().definition["metadata"] = json!({"semio": {"cache": {"version": 1, "class": "live", "reason": "exercises-host-resources"}}});
++    assert_eq!(status(&fake.run(&course, 1, false), "a:build"), Status::Failed);
++}
++
++#[cfg(unix)]
++#[test]
++fn a_restore_that_fails_inside_the_flight_is_a_miss_with_one_line() {
++    let folder = Folder::new();
++    let (mut fake, course) = cached(&folder, "echo made > app/out.txt");
++    fake.run(&course, 1, false);
++    std::fs::remove_file(folder.0.join("app/out.txt")).unwrap();
++    let key = sha256_hex(b"a:build\nfirst");
++    let entry = folder.0.join(".store/ac").join(&key[..2]).join(format!("{key}.json"));
++    let aside = folder.0.join("aside.json");
++    std::fs::rename(&entry, &aside).unwrap();
++    fake.store.as_mut().unwrap().fault = Box::new(move |step| match step {
++        Step::Lock => std::fs::rename(&aside, &entry),
++        Step::Swap => Err(std::io::Error::other("disk full")),
++        _ => Ok(()),
++    });
++    let record = fake.run(&course, 1, false);
++    assert_eq!(status(&record, "a:build"), Status::Executed);
++    assert_eq!(record.exit_code, Outcome::Done.exit());
++    let lines = fake.lines();
++    assert_eq!(lines.len(), 1, "{lines:?}");
++    assert!(lines[0].contains("disk full"), "{lines:?}");
++}
++
++#[cfg(unix)]
++mod chains {
++    use super::*;
++    use crate::inputs::key_outputs;
++    use crate::key::{Parts, action_key};
++    use crate::output::Note;
++    use crate::run::TaskRecord;
++    use crate::tests::on_disk::{assert_tree, lay};
++    use crate::{Entry, OutputFile};
++    use std::path::Path;
++
++    struct Chain<'a> {
++        workspace: &'a Path,
++        store: &'a Store,
++        step: &'a Value,
++        ran: Mutex<Vec<String>>,
++        keys: Mutex<Vec<(String, String)>>,
++        events: Mutex<Vec<Event>>,
++    }
++
++    fn quoted(value: &Value) -> String {
++        format!("'{}'", value.as_str().unwrap().replace('\'', "'\\''"))
++    }
++
++    fn command(action: &Value) -> String {
++        let path = quoted(&action["path"]);
++        let parent = format!("mkdir -p \"$(dirname {path})\"");
++        match action["op"].as_str().unwrap() {
++            "write" => format!("{parent}\nprintf '%s' {} > {path}", quoted(&action["text"])),
++            "mkdir" => format!("mkdir -p {path}"),
++            "link" => format!("{parent}\n[ ! -L {path} ] || rm {path}\nln -s {} {path}", quoted(&action["link"])),
++            "remove" => format!("rm -rf {path}"),
++            other => panic!("unknown operation {other}"),
++        }
++    }
++
++    impl Ports for Chain<'_> {
++        fn key(&self, task: &Task, dependencies: &[(String, String)], _stop: Stop<'_>) -> Result<Keyed, Failure> {
++            let files = strings(&task.definition["inputs"]).into_iter().map(|path| (path.to_owned(), sha256_hex(&std::fs::read(self.workspace.join(path)).unwrap()))).collect();
++            let key = action_key(Parts { task: &task.id, execution: &task.definition["execution"], args: &task.args, outputs: &key_outputs(task), files, environment: Vec::new(), dependencies: dependencies.to_vec() });
++            let mut keys = self.keys.lock().unwrap();
++            if !keys.iter().any(|(project, _)| *project == task.project) {
++                keys.push((task.project.clone(), key.clone()));
++            }
++            Ok(Keyed::Key { key })
++        }
++
++        fn store(&self) -> Option<&Store> {
++            Some(self.store)
++        }
++
++        fn launches(&self, task: &Task) -> Result<Launch, String> {
++            self.ran.lock().unwrap().push(task.project.clone());
++            let actions = self.step["actions"][&task.project].as_array().into_iter().flatten().map(command);
++            let script = std::iter::once("set -e".to_owned()).chain(actions).collect::<Vec<_>>().join("\n");
++            Ok(Launch { processes: vec![Process { program: PathBuf::from("/bin/sh"), argv: vec!["-c".to_owned(), script], cwd: self.workspace.to_path_buf(), env: Vec::new() }], parallel: false })
++        }
++
++        fn write(&self, _bytes: &[u8]) {}
++
++        fn event(&self, event: Event) {
++            self.events.lock().unwrap().push(event);
++        }
++    }
++
++    fn said<'a>(event: &'a Event, note: Note, field: &str) -> Option<&'a str> {
++        let marked = note.text(Language::En, &[(field, "\u{1}")]);
++        let (head, tail) = marked.split_once('\u{1}').unwrap();
++        event.line.as_deref()?.strip_prefix(&format!("{}: [semio] ", event.task))?.strip_prefix(head)?.strip_suffix(tail)
++    }
++
++    fn planned_chain(case: &Value) -> Closure {
++        let tasks: BTreeMap<String, Task> = case["tasks"]
++            .as_array()
++            .unwrap()
++            .iter()
++            .map(|row| {
++                let project = row["project"].as_str().unwrap();
++                let mut execution = if row["noop"] == true { json!({"kind": "noop"}) } else { json!({"kind": "command", "command": format!("tool {project}")}) };
++                if let Some(env) = row.get("env") {
++                    execution["env"] = env.clone();
++                }
++                let dependencies = strings(&row["dependsOn"]).into_iter().map(|other| format!("{other}:build")).collect();
++                let definition = json!({"execution": execution, "cache": row["cache"] != false, "inputs": row["inputs"], "outputs": row["outputs"]});
++                let (id, mut task) = planned(project, dependencies, definition);
++                task.root = project.to_owned();
++                (id, task)
++            })
++            .collect();
++        let last = case["tasks"].as_array().unwrap().last().unwrap()["project"].as_str().unwrap();
++        Closure { tasks, selected: vec![format!("{last}:build")] }
++    }
++
++    fn ended(record: &Record, accepted: impl Fn(&TaskRecord) -> bool) -> Vec<&str> {
++        record.tasks.iter().filter(|task| accepted(task)).map(|task| task.id.trim_end_matches(":build")).collect()
++    }
++
++    #[test]
++    fn every_shared_chain_runs_keys_stores_and_leaves_what_it_states() {
++        let cases: Value = serde_json::from_str(include_str!("../../🧪️tests/🦀️native/🔣️.json")).unwrap();
++        for (case, verbose) in cases["chains"].as_array().unwrap().iter().flat_map(|case| [(case, false), (case, true)]) {
++            let folder = Folder::new();
++            let workspace = folder.0.join("workspace");
++            std::fs::create_dir_all(&workspace).unwrap();
++            let store = Store::new(folder.0.join("store"), Timing::default());
++            if let Some(seed) = case["expected"].get("seed") {
++                let files: Vec<OutputFile> = serde_json::from_value(seed["files"].clone()).unwrap();
++                let word = |name: &str| seed[name].as_str().unwrap().to_owned();
++                store.publish(&Entry { key: word("key"), task: word("task"), files, digest: word("digest") }).unwrap();
++            }
++            let closure = planned_chain(case);
++            for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
++                let name = json!(format!("{}, run {}, verbose {verbose}", case["name"].as_str().unwrap(), index + 1));
++                for path in strings(&step["clear"]) {
++                    let target = workspace.join(path);
++                    match std::fs::symlink_metadata(&target) {
++                        Ok(facts) if facts.is_dir() => std::fs::remove_dir_all(&target).unwrap(),
++                        Ok(_) => std::fs::remove_file(&target).unwrap(),
++                        Err(_) => {}
++                    }
++                }
++                step["plant"].as_array().unwrap().iter().for_each(|node| lay(&workspace, node));
++                let ports = Chain { workspace: &workspace, store: &store, step, ran: Mutex::default(), keys: Mutex::default(), events: Mutex::default() };
++                let options = Options { parallel: 1, bail: false, skip_cache: false, style: None, verbose, language: Language::En };
++                let record = run(&workspace, &closure, &options, &ports, &|| false).unwrap();
++                let wanted = &case["expected"]["steps"][index];
++                assert_eq!(*ports.ran.lock().unwrap(), strings(&wanted["ran"]), "{name}: ran");
++                let keys = ports.keys.lock().unwrap().clone();
++                assert_eq!(keys.iter().map(|row| row.0.as_str()).collect::<Vec<_>>(), strings(&wanted["keyed"]), "{name}: keyed");
++                assert_eq!(json!(keys.into_iter().collect::<BTreeMap<_, _>>()), wanted["keys"], "{name}: keys");
++                assert_eq!(ended(&record, |task| task.status == Status::Executed && task.key.is_some()), strings(&wanted["stored"]), "{name}: stored");
++                assert_eq!(ended(&record, |task| matches!(task.status, Status::Failed | Status::Skipped)), strings(&wanted["failed"]), "{name}: failed");
++                let events = ports.events.lock().unwrap();
++                let reasons: BTreeMap<&str, &str> = events.iter().filter_map(|event| said(event, Note::Uncached, "reason").map(|reason| (event.task.trim_end_matches(":build"), reason))).collect();
++                assert_eq!(json!(reasons), if verbose { wanted["reasons"].clone() } else { json!({}) }, "{name}: reasons");
++                let warnings = [("unfilledOutput", Note::UnfilledOutput, "pattern"), ("linkedOutput", Note::LinkedOutput, "path"), ("outputIsLink", Note::OutputIsLink, "path")];
++                let lines: Vec<Value> = events.iter().flat_map(|event| warnings.iter().filter_map(move |(kind, note, field)| said(event, *note, field).map(|value| json!({"note": kind, "value": value})))).collect();
++                assert_eq!(json!(lines), wanted["lines"], "{name}: lines");
++                let mut tree = wanted["tree"].clone();
++                tree.as_array_mut().unwrap().iter_mut().for_each(|node| {
++                    node.as_object_mut().unwrap().remove("mode");
++                });
++                assert_tree(&workspace, &tree, &name);
++            }
++        }
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🦀️.rs
+@@ -3,6 +3,8 @@
+ //! @see 🟦️.ts
+ //! @see 🧬️schema/🔣️.json
+ 
++#[path = "🚀️exec/🦀️.rs"]
++pub mod command;
+ #[path = "⚖️decision/🦀️.rs"]
+ pub mod decision;
+ #[path = "📥️cache-inputs/🗂️files/🦀️.rs"]
+@@ -11,6 +13,10 @@
+ pub mod key;
+ #[path = "📜️log/🦀️.rs"]
+ pub mod log;
++#[path = "📺️output/🦀️.rs"]
++pub mod output;
++#[path = "🏁️scheduler/🦀️.rs"]
++pub mod run;
+ #[path = "🗄️store/🦀️.rs"]
+ pub mod store;
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📦️packages/🦀️rust/Cargo.toml
+@@ -18,6 +18,7 @@
+ 
+ [dependencies]
+ semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
++semio-framework-process-owned-child = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+ semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+ semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
+ semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }

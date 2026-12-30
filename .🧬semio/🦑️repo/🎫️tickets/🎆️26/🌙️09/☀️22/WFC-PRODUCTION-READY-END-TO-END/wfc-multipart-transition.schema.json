@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed Grid3D multipart commit transition cases",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "terminal",
+      "cancelAt",
+      "visibleBeforeCommit",
+      "result"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "terminal": {
+        "enum": [
+          "complete",
+          "fault"
+        ]
+      },
+      "cancelAt": {
+        "enum": [
+          "before-staging",
+          "between-staged-parts",
+          "before-commit",
+          "never"
+        ]
+      },
+      "visibleBeforeCommit": {
+        "const": false
+      },
+      "result": {
+        "enum": [
+          "cancelled",
+          "committed"
+        ]
+      }
+    }
+  }
+}

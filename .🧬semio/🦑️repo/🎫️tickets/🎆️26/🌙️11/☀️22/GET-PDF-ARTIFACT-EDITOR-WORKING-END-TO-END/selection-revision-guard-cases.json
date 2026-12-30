@@ -1,0 +1,147 @@
+[
+  {
+    "id": "reorder-invalidates",
+    "events": [
+      {
+        "kind": "pick",
+        "doc": "d",
+        "instance": "a",
+        "revision": "r1",
+        "value": "p0"
+      },
+      {
+        "kind": "commit",
+        "doc": "d",
+        "revision": "r2"
+      }
+    ],
+    "query": {
+      "doc": "d",
+      "instance": "a",
+      "revision": "r2"
+    },
+    "expected": null
+  },
+  {
+    "id": "same-instance-windows",
+    "events": [
+      {
+        "kind": "pick",
+        "doc": "d",
+        "instance": "a",
+        "revision": "r1",
+        "value": "p4"
+      }
+    ],
+    "query": {
+      "doc": "d",
+      "instance": "a",
+      "revision": "r1"
+    },
+    "expected": "p4"
+  },
+  {
+    "id": "different-instance",
+    "events": [
+      {
+        "kind": "pick",
+        "doc": "d",
+        "instance": "a",
+        "revision": "r1",
+        "value": "p4"
+      }
+    ],
+    "query": {
+      "doc": "d",
+      "instance": "b",
+      "revision": "r1"
+    },
+    "expected": null
+  },
+  {
+    "id": "undo-same-revision",
+    "events": [
+      {
+        "kind": "pick",
+        "doc": "d",
+        "instance": "a",
+        "revision": "r1",
+        "value": "p1"
+      },
+      {
+        "kind": "commit",
+        "doc": "d",
+        "revision": "r2"
+      },
+      {
+        "kind": "undo",
+        "doc": "d",
+        "revision": "r1"
+      }
+    ],
+    "query": {
+      "doc": "d",
+      "instance": "a",
+      "revision": "r1"
+    },
+    "expected": null
+  },
+  {
+    "id": "new-pick-after-redo",
+    "events": [
+      {
+        "kind": "pick",
+        "doc": "d",
+        "instance": "a",
+        "revision": "r1",
+        "value": "p0"
+      },
+      {
+        "kind": "commit",
+        "doc": "d",
+        "revision": "r2"
+      },
+      {
+        "kind": "redo",
+        "doc": "d",
+        "revision": "r3"
+      },
+      {
+        "kind": "pick",
+        "doc": "d",
+        "instance": "a",
+        "revision": "r3",
+        "value": "p2"
+      }
+    ],
+    "query": {
+      "doc": "d",
+      "instance": "a",
+      "revision": "r3"
+    },
+    "expected": "p2"
+  },
+  {
+    "id": "other-document",
+    "events": [
+      {
+        "kind": "pick",
+        "doc": "d",
+        "instance": "a",
+        "revision": "r1",
+        "value": "p0"
+      },
+      {
+        "kind": "commit",
+        "doc": "other",
+        "revision": "x2"
+      }
+    ],
+    "query": {
+      "doc": "d",
+      "instance": "a",
+      "revision": "r1"
+    },
+    "expected": "p0"
+  }
+]

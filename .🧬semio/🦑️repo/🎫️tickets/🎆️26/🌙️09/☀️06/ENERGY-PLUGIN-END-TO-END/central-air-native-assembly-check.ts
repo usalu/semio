@@ -1,0 +1,30 @@
+import {readFileSync,existsSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+import Parser from 'web-tree-sitter';
+import {parsePatch,applyPatch} from 'diff';
+import Ajv from 'ajv';
+const dir=dirname(fileURLToPath(import.meta.url)),read=(name:string)=>readFileSync(resolve(dir,name),'utf8');
+const fixture=JSON.parse(read('central-air-raw-admission.fixture.json'));
+assert(new Ajv({strict:true}).validate(JSON.parse(read('central-air-raw-admission.schema.json')),fixture));
+const tests=read('central-air-native-reader-tests.rs');
+for(const row of fixture.cases)assert(tests.includes(`"${row.change}"`),`missing native case ${row.change}`);
+const patches=parsePatch(read('central-air-native-assembly.patch'));assert.equal(patches.length,10);
+const cut='/Users/ueli/.l/3f08/c/159c5b290851';
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(fileURLToPath(import.meta.resolve('tree-sitter-wasms/out/tree-sitter-rust.wasm'))));
+for(const patch of patches){
+ const dest=patch.newFileName!.replace(/^b\//,'');const path=resolve(cut,dest);
+ const source=patch.oldFileName==='/dev/null'?'':readFileSync(resolve(cut,patch.oldFileName!.replace(/^a\//,'')),'utf8');
+ if(patch.oldFileName==='/dev/null')assert(!existsSync(path),`target exists ${dest}`);
+ const actual=applyPatch(source,patch);assert.notEqual(actual,false,dest);
+ if(dest.endsWith('.rs'))assert.equal(parser.parse(actual as string).rootNode.hasError(),false,dest);
+ else if(dest.endsWith('.json')) JSON.parse(actual as string);
+ else if(dest.endsWith('Cargo.toml')) Bun.TOML.parse(actual as string);
+ assert(dest.length<=256,`path too long ${dest.length}`);
+}
+const root=patches[0]!;const original=readFileSync(resolve(cut,root.oldFileName!.replace(/^a\//,'')),'utf8');const composed=applyPatch(original,root) as string;
+assert(composed.includes('decode_hvac(root, &mut model, &targets, &schedules, &mut diagnostics);'));
+assert(composed.includes('air_native_commit::remove_owned_notices(&mut diagnostics, &ownership)'));
+assert(composed.includes('epjson.air-system-unsupported')&&composed.includes('epjson.air-system.identity-remapped'));
+console.log(`PASS ${patches.length} exact-cut owner/fixture changes, Rust grammar and ${fixture.cases.length} native scenario branches`);

@@ -1,0 +1,9 @@
+# Supporting files in Tender PDFs
+
+The optional sixth argument to the Tender PDF writer supplies supporting filenames and bytes. A package can contain the editable Tendering source, one optional machine-readable bill and up to 64 support files. PDF 2.0 packages declare these associations as Source, Alternative and Supplement. The name tree sorts the UTF-16BE filenames. Legacy ASCII filenames also remain distinct when a transliteration collides with another name.
+
+Supporting files can contain zero bytes and have a 16 MiB per-file limit. All supporting files together with the optional bill can contain at most 32 MiB, excluding the existing Tendering source. The writer rejects non-leaf filenames, names reserved for the Tendering source and filename collisions after Unicode NFC normalization and lowercase. Supporting payloads are copied verbatim. An invitation’s unpriced setting applies to the tender source and displayed bill, and does not inspect or redact arbitrary supporting files.
+
+Strict recovery validates the association catalog, names, consecutive enclosure references, embedded stream lengths and file limits before recovering the editable tender. The existing source-only PDF 1.7 profile, optional-bill API and unpriced invitation option remain supported.
+
+Eighteen targeted PDF and Layout tests passed. PDF.js independently recovered Unicode, non-BMP and ASCII filenames and all file bytes, including an empty supporting file. Tests checked deterministic output, duplicate and reserved names, per-file and aggregate limits, the maximum file-count catalog, and refusal of altered association roles and duplicate references. Strict TypeScript checking passed for the PDF writer and regression test. The tests exercise the low-level writer and reader, independently of the browser’s file selection and publication controls.

@@ -1,0 +1,166 @@
+{
+  "stage": "q9",
+  "stageSha256": "84d02e1c2da4d9cdd0a5a838f43b9957fb0fd770a3302d4eece348a798bf2012",
+  "entries": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts",
+      "base": "e6e122c6b94b8c180d393d6880b34f4d0b624e21413b392067a4ba3ec0ab669a",
+      "after": "182c1419f9d5d75b96ce585f14fdb0d9a9412b250af98240526c12d615b37001"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts",
+      "base": "ee3b9ae09309678bcc9ef35ea790d60d5b2dcbc2b5a651accad7a27a53c73e91",
+      "after": "954924828b1f04a24c0d2cb75a48b3bd158e0912ae4ac50c2fd75cc2de43fc3e"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🎬️actor-state-and-lanes/🟦️.ts",
+      "base": "bd8f99f5ce3a9d957d7655c81870d2498915a2d9884f0f5439c652bed0ac5e67",
+      "after": "7f553700fb2762d230239990267aaf5ba256bc90f0f8723a58576c6cbd910e12"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📨️messages/🟦️.ts",
+      "base": "79d9bb7cc01efeafa46758b3b27fd30cdc9587e5b9a71ea38f5736200cbd9920",
+      "after": "4d83321648fde6653c53b77f1cf61bf3df4eaa47642459ffa71088e68d6f4ca8"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🔐️activation/🟦️.ts",
+      "base": "c5005e4af3e2a824c116bf55b1e19366ef7e0b7efea5ea5a40a0e99f214865b0",
+      "after": "6091b4ce6e6dc5109f51a48d8f7c20ace9e103fbe822b76ff9852b67c0ffd29c"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧩️hub/🟦️.ts",
+      "base": "c99f5c200aaa34d2dcb00755d487ce8fdad5975cbd411d31ce623de725f7be0a",
+      "after": "2a4e123bd978055af7501e396e3585d664288f8d86964e1537894c464fd00d4b"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🪪️exact-activation/🟦️.ts",
+      "base": "5a4da991462543316ffa09eec446b0fb47833c92298d68875b1240a57706ecaa",
+      "after": "2281016ff4f4967f602d326a0f23083056abcc2016445978776b92a81ddd451d"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts",
+      "base": "0406753e8594238656610f77f9182d717c71ec1aeefe3dad9c5c9672ab2d524d",
+      "after": "1aa186e8ee2ebbe5dcf9c09936ebb6f67e5483df8dbece4b80fa119517894297"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🚪️lifetime/🟦️.ts",
+      "base": "590676279d3d10175db243be0623e568843207a88e5e65b27bd8178c58222412",
+      "after": "f389e08a3825020a8d9e1388c2b0e48eb2b96913fc88aee421fb78cf2004116a"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🚪️lifetime/opening-retirement.test.ts",
+      "base": null,
+      "after": "fad4e57bb8c539cbc50bb6eee4c2f4943f842591cb0d303d9ccd43a0e0cb4398"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🚪️lifetime/opening-retirement.json",
+      "base": null,
+      "after": "296d8122ca4a734609f0b45aa0ab069e09f054a6c82de33e0373252fb32cd0e6"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/🪪️concurrent-activation/🟦️.test.ts",
+      "base": "1c458ecbc250e0177d678409651fc93693e3418aa7ae551163b179e122dd2076",
+      "after": "1ba084ef6d79270e48ae2ab4d1afd00c3bf6a0948ff74bc582f244932154bba1"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/🪪️concurrent-activation/opening-admission.test.ts",
+      "base": null,
+      "after": "d1c2ea30a18b65bf019867bb45c89b0b4f2de7c92342734cce48dd75d52e7cae"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/🪪️concurrent-activation/opening-admission-cases.json",
+      "base": null,
+      "after": "c68b7948162df4c119a4f5ff8474997764303fec980522cb2bab168ed98c97e6"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/🪪️concurrent-activation/opening-route.test.ts",
+      "base": null,
+      "after": "67e5c073e0a2c78d8f58c3579695a750d9438812862d37ace5f965f14ff442e4"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🧪️tests/🪪️concurrent-activation/opening-route-cases.json",
+      "base": null,
+      "after": "2d9b0f8eeb52c4843de2688aab898fa3173c586107b77e0f936c407f3c878e18"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🧬️wit-lowering/🟦️.ts",
+      "base": "b4254eb8007c6ff0d290fc525e726a94ec86d95796a9208c9677088d5ed11427",
+      "after": "57f2bf7f9a9cd72d3d8f33205d66f76904125e004169f64c936a3ccea8758e64"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️component-codec-reply/🟦️.ts",
+      "base": "5c7440109408a2f4974f9f71cb0a2765d6589f62ebb7a645818720eb6c2502f9",
+      "after": "2b7f5f41bda5f16435698226303dc92f6f4fde329f0a500789ac543e7d178635"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🧩️components/🟦️.ts",
+      "base": "786e7d5c21d5c9cc0d66e7e3b7d04781e978c268992bf68569ecc78c3338a84a",
+      "after": "e0886347c083d1c02a1a5529722d6da3bebd803d4cd561945148e199686854df"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧪️shardclient-reserved-response-settlement/📥️segmented-download-and-multiplexing/🟦️.ts",
+      "base": "1e24d691ca4b1ccf6df34664c4f5c1d19f8aa013e1ee1647bc375e72a3d68e53",
+      "after": "3787fb1dcda2ce6cdda2f18aa24169fd7182320168333a12bf83df295fd137cd"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🧰️test-kit/🟦️.ts",
+      "base": "7699b8659e4dbfc316e28bf23571c3e87926264410d35c8beb96c7d6476a99ca",
+      "after": "40cefd62c167cb7152a9e4f590557e44ad40f920b0f495243b69380989a0a6fd"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🛂️routes-and-bridge/🟦️.ts",
+      "base": "2b73ac8ab908b953cb47101f4774e7c80b703cfd63d424a8e9d0bab722982727",
+      "after": "2a8d62ebc657245372db395dc48da7ae25e57a490365efe4b28313753f851112"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🧬️jco-rewrites/🟦️.ts",
+      "base": "5d911fbd6a450193662df6b63ec7182118eba381ff0ee7e841ee44d0997e3636",
+      "after": "400015a8ca54e758536e84345e853088a4ace3de4f8557a8532670ada95c6c8a"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts",
+      "base": "2fbd4b84aa1c0cc8a905b97032e1315f489344d9e0a1d66c685d2c1d25ccf044",
+      "after": "81b939b0d7018eef39b393fddc4c75879afb0f7510f8c7fda234a50569a7040d"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🟦️.ts",
+      "base": "680b6ae988dba05d83b9e54b22efcc1c8339ba3194f7e70b2590ab17b88dfdc5",
+      "after": "ceedfcd47d2adabbf4c99480919f70da91c5556e284702416289bc02e7e4ec62"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/📦️packages/🟦️typescript/🎟️retained-turn/🟦️.ts",
+      "base": "b1a44a3ec368e4f6fa0507663bb4e4cf5110501db79a83c13102b8263546df35",
+      "after": "95b97fb8c97eba7a8ff16460c4205824a61c993c31983ed90761b01c048d698a"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/✂️worker-vm-source/🟦️.ts",
+      "base": "64e7032f2787d918e6ed14366c991addda6d8bfae84052cf6d76926c5c4ad607",
+      "after": "86b72d24910cf1561defabc39a86d579137f18f3acf423eeee0972bb9102ee2f"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/✂️worker-vm-source/🧪️tests/🟦️.test.ts",
+      "base": null,
+      "after": "a4c3358f2ffddd1f22d3cbc5f4ca676bad2b7973cf52633dd1bab41c30d0eae0"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/✂️worker-vm-source/🧪️tests/🔣️.json",
+      "base": null,
+      "after": "42a0223c72723dbcb80bb3a8dd1cfa2fbe61d95de29e2a5e970f11d32924eda7"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🧪️tests/source-runtime.test.ts",
+      "base": null,
+      "after": "6098d31cf06787dd0e95b6a6ce5f333be066789d3018985018827d27c166554a"
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🧪️tests/source-runtime.json",
+      "base": null,
+      "after": "194ccbcb2d2e11efc1c45986063992649fd2b48bab34456204cbb51f1432e199"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/🚪️lifetime/source-identity.test.ts",
+      "base": null,
+      "after": "28cc7d489979332d880c829c9e1a7b6aa23670aa6a959699bd216ff139b140ee"
+    }
+  ]
+}

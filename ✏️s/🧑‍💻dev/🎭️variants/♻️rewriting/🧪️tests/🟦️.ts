@@ -16,12 +16,14 @@ const owned = rows.filter((row) => row.devContribution !== undefined);
 const contribution = loadDevContribution(workspace, owned[0]!)!;
 const siteFile = join(workspace, contribution.site!);
 const site = JSON.parse(readFileSync(siteFile, "utf8"));
+const identity = JSON.parse(readFileSync(join(workspace, "✏️s/🧑‍💻dev/🎭️variants/♻️rewriting/🧩️session-catalog/🧬️schema/🔣️.json"), "utf8"));
 const artifact = "✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/♻️rewriting";
 
 test("the site declares exactly the contribution's editor, in both languages, with its picture, example and engines", () => {
   const validate = new Ajv({ strict: false }).compile({ ...schema, $id: "rewriting-site-test" });
   assert.equal(validate(site), true, JSON.stringify(validate.errors));
   assert.deepEqual(owned.map((row) => row.variant), ["trinity-rewriting"]);
+  assert.deepEqual(identity, { variant: owned[0]!.variant, pluginId: owned[0]!.pluginId, app: owned[0]!.app });
   assert.deepEqual(site.editors.map((editor: { variant: string }) => editor.variant), owned.map((row) => row.variant));
   for (const editor of site.editors) assert.ok([...new Bun.Glob(`🏅️standards/*/🪆️subsets/*/📚️examples/*${editor.example}`).scanSync({ cwd: join(workspace, artifact), onlyFiles: false })].length > 0, editor.example);
   assert.deepEqual(site.engines, ["surface", "editor", "graph"]);

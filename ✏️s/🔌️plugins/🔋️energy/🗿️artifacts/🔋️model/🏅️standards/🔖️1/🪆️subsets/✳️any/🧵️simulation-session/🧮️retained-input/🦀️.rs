@@ -141,6 +141,7 @@ impl CaptureCensus {
             45 => nested!(schedules.time_series, |item: &native::StateTimeSeriesSchedule| (item.values.capacity(), item.values.capacity().saturating_mul(size_of::<f64>()))),
             46 => nested!(glazing_materials, |item: &native::StateGlazingMaterial| (item.name.capacity(), item.name.capacity())),
             47 => nested!(gas_materials, |item: &native::StateGasMaterial| (item.name.capacity(), item.name.capacity())),
+            48 => nested!(air_system_designs, |item: &native::StateAirSystemDesign| (item.terminals.capacity(), item.terminals.capacity().saturating_mul(size_of::<crate::model::AirTerminalDesign>()))),
             _ => return Ok(true),
         }
         Ok(self.lane > CAPTURE_LAST_LANE)
@@ -711,6 +712,19 @@ impl ModelCapture {
                     _ => finish_record!(),
                 }
             }),
+            48 => dynamic!(air_system_designs, source_item, target_item, |item: &native::StateAirSystemDesign| crate::model::AirSystemDesign {
+                id: item.id, air_loop_id: item.air_loop_id, availability_schedule_id: item.availability_schedule_id,
+                setpoint_manager_id: item.setpoint_manager_id, minimum_supply_temperature_c: item.minimum_supply_temperature_c,
+                maximum_supply_temperature_c: item.maximum_supply_temperature_c, fan_pressure_pa: item.fan_pressure_pa,
+                fan_efficiency: item.fan_efficiency, heating: *item.heating.get(), cooling: *item.cooling.get(),
+                economizer: *item.economizer.get(), heat_recovery_effectiveness: *item.heat_recovery_effectiveness.get(),
+                terminals: Vec::new(),
+            }, {
+                match self.substage {
+                    0 => items!(&mut target_item.terminals, &source_item.terminals),
+                    _ => finish_record!(),
+                }
+            }),
             _ => return Ok(true),
         }
         Ok(self.lane > CAPTURE_LAST_LANE)
@@ -767,6 +781,7 @@ impl ModelCapture {
          45=>{if let Some((target,row))=rows!(schedules.time_series){match self.substage{0=>child!(&target.values,&row.values), _=>{}}}},
          46=>{if let Some((target,row))=rows!(glazing_materials){match self.substage{0=>text!(&target.name,&row.name), _=>{}}}},
          47=>{if let Some((target,row))=rows!(gas_materials){match self.substage{0=>text!(&target.name,&row.name), _=>{}}}},
+         48=>{if let Some((target,row))=rows!(air_system_designs){match self.substage{0=>child!(&target.terminals,&row.terminals), _=>{}}}},
          26=>{if let Some((target,row))=self.model.airflow_network.as_ref().zip(source.airflow_network){match self.substage{0=>child!(&target.zone_node_ids,&row.zone_node_ids),1=>child!(&target.link_ids,&row.link_ids),_=>{}}}},
          _=>{},
         }

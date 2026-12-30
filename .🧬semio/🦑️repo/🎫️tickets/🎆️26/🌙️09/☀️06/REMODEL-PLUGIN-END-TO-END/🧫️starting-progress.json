@@ -1,0 +1,19 @@
+{
+  "completedBytes": 8154128,
+  "completedWork": 282314864,
+  "seconds": 60,
+  "cases": [
+    {
+      "locale": "en",
+      "bytes": "8,154,128 of 8,154,128",
+      "work": "282,314,864 work units processed",
+      "cancel": "Cancel"
+    },
+    {
+      "locale": "de",
+      "bytes": "8.154.128 von 8.154.128",
+      "work": "282.314.864 Arbeitseinheiten verarbeitet",
+      "cancel": "Abbrechen"
+    }
+  ]
+}

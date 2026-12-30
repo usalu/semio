@@ -1,0 +1,9 @@
+# WGPU reload deferral recovery
+
+Restored g1-m11 `🧲️shell-plugins/⏳️reload-deferral/🦀️.rs` and its neutral cases exactly, source SHA `a9c28d65b8180e8768d6f7ce7ae7626cf6409ece815bb85937c40212adcef837`. The live caller builds the union of resident and incoming dependency edges and partitions selected changes around active owners. The paired m11 cases require a selected dependent to remain with a blocked prerequisite even through an unchanged intermediate, while not deferring an independent sibling. The m07 direct-selected reverse-edge variant does not satisfy that authored case.
+
+The production crate source closure passed with 10 files. Direct cfg(test) source closure for the restored module passed with its embedded fixture (`20261227T032742099Z-19603-5yltxs`). An independent SQLite recursive reachability query matched all seven neutral cases (`20261227T032724433Z-17092-ua13uk`); this validates the vectors, not execution of Rust code. Full crate cfg(test) closure next encountered missing unrelated `📨️command-dispatch/🧪️tests/🎯️native-actor-source.json` after recovering a missing exact m11 group-metadata fixture. No Cargo build ran.
+
+The remaining native-actor test fixture was restored exactly from g1-m11 (SHA `61330c7c4da5532df55b9af7b25e92f289619af40f1deb4d0d749eefce38ccf3`). Full shell-plugins cfg(test) source closure now completes with 17 files, including the reload case fixture (`20261227T032901109Z-31586-2qjun0`). No native Cargo process ran.
+
+The census non-module refusal belongs to XLSX calculation’s `include!(concat!(env!("OUT_DIR"), "/worksheet_functions.rs"))`. Its manifest declares `🎛️functions/build.rs`, which generates that file and the units table from two existing JSON inputs. The no-compiler source scan therefore cannot resolve this generated output; the actual build-script execution is unverified.

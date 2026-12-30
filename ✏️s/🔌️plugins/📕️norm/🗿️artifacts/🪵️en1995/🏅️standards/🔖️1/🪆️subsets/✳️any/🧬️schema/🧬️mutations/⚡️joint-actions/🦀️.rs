@@ -13,6 +13,8 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod change_connection_action_fk;
 #[path = "../⚖️change-connection-action-kind/🦀️.rs"]
 pub mod change_connection_action_kind;
+#[path = "../🏢️change-connection-action-category/🦀️.rs"]
+pub mod change_connection_action_category;
 #[path = "../⏳️change-connection-load-duration/🦀️.rs"]
 pub mod change_connection_load_duration;
 #[path = "../➕️insert-connection-action/🦀️.rs"]

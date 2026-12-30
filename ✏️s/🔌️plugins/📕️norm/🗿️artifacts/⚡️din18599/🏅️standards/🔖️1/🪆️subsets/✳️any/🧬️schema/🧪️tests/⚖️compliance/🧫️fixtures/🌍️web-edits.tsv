@@ -1,0 +1,7 @@
+path	value	ht_prime	ht_limit	ht_status	qp_kwh	qp_limit_kwh	qp_status	qh_kwh	qc_kwh	floor_status	floor_m2	floor_limit_m2
+		0.239	0.342	UnverifiedBasis	11809	11360	UnverifiedBasis	8537	621	Info	140.0	0.0
+elements[id=wall-n].uValueWM2k	1.5	0.355	0.342	Fail	17006	11360	UnverifiedBasis	13033	358	Info	140.0	0.0
+zones[id=zone-living].areaM2	150	0.239	0.342	UnverifiedBasis	11682	11267	UnverifiedBasis	8428	621	Fail	150.0	140.0
+zones[id=zone-living].areaM2	120	0.239	0.342	UnverifiedBasis	12074	11556	UnverifiedBasis	8766	633	UnverifiedBasis	120.0	0.0
+heating.energyCarrier	biomass	0.239	0.342	UnverifiedBasis	3736	11360	UnverifiedBasis	8537	621	Info	140.0	0.0
+heating.energyCarrier	electricity	0.239	0.342	UnverifiedBasis	16455	11360	UnverifiedBasis	8537	621	Info	140.0	0.0

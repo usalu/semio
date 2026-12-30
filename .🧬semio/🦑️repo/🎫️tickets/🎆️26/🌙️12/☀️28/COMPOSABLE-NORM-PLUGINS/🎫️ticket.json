@@ -1,0 +1,18 @@
+{
+  "title": "Composable Norm Plugins",
+  "emoji": "🧩",
+  "status": "open",
+  "description": "Split norm runtime providers following the stdio composition and runtime grouping model.",
+  "goal": "🎯runningnorm",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-28 03:21:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "5b95ae54f99c58879f2de4f040639aa7ec776a0c",
+      "prompt": "Split norm runtime providers following the stdio composition and runtime grouping model."
+    }
+  ]
+}

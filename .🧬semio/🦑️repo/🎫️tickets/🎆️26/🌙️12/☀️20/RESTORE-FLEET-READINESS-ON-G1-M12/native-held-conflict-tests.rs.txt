@@ -1,0 +1,74 @@
+// 🧪 Draft inputs for the existing ⚙️engine/🧪️tests/🦀️.rs scenario module.
+// Requires the n5 owner-turn candidate plus native-held-conflict-egress.patch.
+// Scratch fixture only; not compiled or run.
+
+fn held_journal_bytes(store: &Path, origin: &str) -> Vec<(String, Vec<u8>)> {
+    let folder = store.join("v1").join("origins").join(origin).join("segments");
+    let mut rows: Vec<_> = fs::read_dir(folder).into_iter().flatten().flatten().map(|item| (item.file_name().to_string_lossy().into_owned(), fs::read(item.path()).unwrap())).collect();
+    rows.sort_by(|a, b| a.0.cmp(&b.0));rows
+}
+
+fn held_conflict_markers(worktree: &Path, now: u64) {
+    let cache = worktree.join(".cache").join("f");
+    let boot = cache.join("boot");
+    fs::create_dir_all(&boot).unwrap();
+    fs::write(boot.join("rebaseline.json"), format!("{{\"version\":1,\"sequence\":1,\"by\":\"guard\",\"atMs\":{now}}}")).unwrap();
+    fs::write(cache.join("publication-hold.json"), r#"{"version":1,"held":true}"#).unwrap();
+}
+
+#[test]
+fn held_stale_inbound_conflict_keeps_local_bytes_and_defers_store_egress() {
+    let (store, time, sc, mut c) = queued_local_file(|now| (now / 1_000) as i64 - 3_600);
+    let local = b"work nobody had\n";
+    let sha = semio_framework_hash::sha256_hex(local);
+    let blob = semio_framework_replica_journal::blob::blob_path(&store, &sha).unwrap();
+    assert!(!blob.exists());
+    let ledger = store.join("v1").join("origins").join("c").join("conflicts.json");
+    assert!(!ledger.exists());
+    let before = held_journal_bytes(&store, "c");
+    held_conflict_markers(&sc.worktree, time.get());
+    c.follow_once().unwrap();
+    assert_eq!(fs::read(sc.worktree.join("notes.txt")).unwrap(), local);
+    assert!(c.queue.contains("notes.txt"), "conflicting path must stay queued");
+    assert!(!blob.exists(), "losing bytes must not enter the shared blob store");
+    assert!(!ledger.exists(), "the shared conflict ledger must not be published");
+    assert_eq!(held_journal_bytes(&store, "c"), before);
+    assert!(c.faults.open().any(|fault| fault.reason.contains("publication held: conflict recording deferred")), "the collision must exercise the guarded follow path");
+    assert!(lost(&sc.worktree).iter().any(|name| name.ends_with("notes.txt")), "the local loss copy is retained");
+}
+
+#[test]
+fn held_inbound_put_over_local_delete_keeps_the_delete_pending() {
+    let (store, time) = faulty_world();
+    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
+    let seconds = time.get() / 1_000;
+    put(&sa.worktree, "notes.txt", "base\n", seconds);
+    let mut a = Replica::open(sa.clone()).unwrap();a.publish_all().unwrap();
+    let mut b = Replica::open(sb.clone()).unwrap();settle(&mut [&mut a, &mut b], 2);
+    fs::remove_file(sb.worktree.join("notes.txt")).unwrap();
+    time.set(time.get() + 2_000);
+    put(&sa.worktree, "notes.txt", "peer update\n", time.get() / 1_000);a.publish_all().unwrap();
+    held_conflict_markers(&sb.worktree, time.get());
+    let before = held_journal_bytes(&store, "b");
+    b.follow_once().unwrap();
+    assert!(!sb.worktree.join("notes.txt").exists(), "local delete must not be consumed");
+    assert!(b.queue.contains("notes.txt"), "inbound put must remain queued");
+    assert!(!store.join("v1").join("origins").join("b").join("conflicts.json").exists());
+    assert_eq!(held_journal_bytes(&store, "b"), before);
+    assert!(b.faults.open().any(|fault| fault.reason.contains("publication held: conflict recording deferred")), "the local-delete case must exercise the guard");
+}
+
+#[test]
+fn held_publisher_keep_defers_conflict_record_without_replacing_local_file() {
+    use semio_framework_replica_engine_refresh::publish::{keep_then_replace, Held};
+    let (store, time, sc, mut c) = queued_local_file(|now| (now / 1_000) as i64 - 3_600);
+    let meta = fs::metadata(sc.worktree.join("notes.txt")).unwrap();
+    let decided = (semio_framework_replica_engine_base::mtime_of(&meta) as u64, meta.len());
+    let sha = semio_framework_hash::sha256_hex(b"work nobody had\n");
+    let head_sha = semio_framework_hash::sha256_hex(b"three\n");
+    held_conflict_markers(&sc.worktree, time.get());
+    assert!(matches!(keep_then_replace(&mut c, "notes.txt", &sha, "0000000000001-000000-a", &head_sha, decided, time.get(), "before-head"), Held::KeptFailed));
+    assert_eq!(fs::read_to_string(sc.worktree.join("notes.txt")).unwrap(), "work nobody had\n");
+    assert!(!semio_framework_replica_journal::blob::blob_path(&store, &sha).unwrap().exists());
+    assert!(!store.join("v1").join("origins").join("c").join("conflicts.json").exists());
+}

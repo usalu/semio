@@ -1,0 +1,353 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/📐️planar/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/📐️planar/🦀️.rs	
+@@ -39,7 +39,7 @@
+ fn unit3(a: [f64; 3]) -> Option<[f64; 3]> { let size = dot3(a, a).sqrt(); (size > 1e-12).then(|| scale3(a, 1.0 / size)) }
+ 
+ /// 🖼️ A host frame and the independent basis used by shared parametric placement.
+-#[derive(Clone, Copy)]
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+ pub struct Frame {
+     origin: [f64; 3], u: [f64; 3], v: [f64; 3], placement_u: [f64; 3], placement_v: [f64; 3], u_min: f64, u_max: f64, v_min: f64, host_area: f64,
+ }
+@@ -59,6 +59,7 @@
+ }
+ 
+ /// 🧮️ Builds the shared polygon frame and placement extent with one host edge per turn.
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+ pub struct FrameScan {
+     phase: u8, index: usize, sum: [f64; 3], frame: Option<Frame>, result: Option<bool>,
+ }
+@@ -67,6 +68,10 @@
+     pub fn new() -> Self { Self { phase: 0, index: 0, sum: [0.0; 3], frame: None, result: None } }
+     /// 🪡️ Inspects at most one host edge or vertex.
+     pub fn advance<R: SpatialRing, G: Geometry>(&mut self, host: &R) -> Result<Option<bool>, R::Error> {
++        self.advance_with(host, G::triangle_area)
++    }
++    /// 📏️ Uses the same staged frame with the owner’s triangle area function.
++    pub fn advance_with<R: SpatialRing>(&mut self, host: &R, triangle_area: fn([f64; 3], [f64; 3], [f64; 3]) -> f64) -> Result<Option<bool>, R::Error> {
+         if self.result.is_some() { return Ok(self.result); }
+         let count = host.len()?;
+         if count < 3 { self.result = Some(false); return Ok(self.result); }
+@@ -96,7 +101,7 @@
+                 if self.index + 1 == count { self.result = Some(true); }
+                 else {
+                     let origin = host.point(0)?; let first = host.point(self.index)?; let second = host.point(self.index + 1)?;
+-                    self.frame.as_mut().expect("frame was built").host_area += G::triangle_area(origin, first, second); self.index += 1;
++                    self.frame.as_mut().expect("frame was built").host_area += triangle_area(origin, first, second); self.index += 1;
+                 }
+             }
+         }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🦀️.rs	
+@@ -5,6 +5,7 @@
+ #[path = "🪟️rings/🦀️.rs"] mod rings;
+ #[path = "🌗️proof/🦀️.rs"] mod proof;
+ pub use planar::Geometry as PlanarGeometry;
++pub use planar::{Frame as OpeningFrame, FrameScan as OpeningFrameScan, SpatialRing as OpeningSpatialRing};
+ /// 🧱️ The model owner supplies the exact interzone boundary identity.
+ pub trait CompoundProofGeometry: PlanarGeometry { fn interzone_partner(surface: &StateSurface) -> Option<u32>; }
+ use proof::MixedProof;
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🦀️.rs	
+@@ -11,7 +11,7 @@
+ #[path = "🏠️candidate/🦀️.rs"] mod candidate;
+ pub use candidate::CandidateHostPlane;
+ #[path = "🪟️compound/🦀️.rs"] mod compound;
+-pub use compound::{CompoundGeometryInput, CompoundGeometryValidation, CompoundProofGeometry, PlanarGeometry};
++pub use compound::{CompoundGeometryInput, CompoundGeometryValidation, CompoundProofGeometry, PlanarGeometry, OpeningFrame, OpeningFrameScan, OpeningSpatialRing};
+ /// 📐️ The authored geometry engine supplies its defining edge sum, normalization and plane tolerance.
+ pub trait OriginalFenestrationPlane:Send+Sync+'static{const TOLERANCE:f64;fn accumulate(sum:&mut[f64;3],a:[f64;3],b:[f64;3]);fn normal(sum:[f64;3])->[f64;3];}
+ /// 📏️ Tests one authored point against the candidate host plane.
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🦀️.rs	
+@@ -5,6 +5,10 @@
+ pub mod contour;
+ #[path = "🚪️walk/🦀️.rs"]
+ pub mod walk;
++#[path = "🚪️frame/🦀️.rs"]
++pub mod frame;
++#[path = "🚪️ring/🦀️.rs"]
++pub mod ring;
+ 
+ const PREVIEW_MAX_RINGS: usize = 1024;
+ const PREVIEW_MAX_VERTICES: usize = 4096;
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/📦️packages/🦀️rust/Cargo.toml	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/📦️packages/🦀️rust/Cargo.toml	
+@@ -20,5 +20,8 @@
+ semio-plugin = { workspace = true }
+ semio-s-artifact-energy-model-snapshot = { workspace = true }
+ 
++semio-s-artifact-energy-model-native-mutations-lifecycle = { workspace = true }
++semio-s-plugin-energy-engine-geometry = { workspace = true }
++
+ [dev-dependencies]
+ serde_json = { workspace = true }
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🦀️.rs	
+@@ -0,0 +1,41 @@
++//! 🧭️ Paid host-frame scan using the mixed-opening proof's shared placement.
++use std::mem::size_of;
++use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
++use semio_s_artifact_energy_model_native_mutations_lifecycle::plane::{OpeningFrame, OpeningFrameScan, OpeningSpatialRing};
++use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++use super::walk::SourceId;
++
++struct HostRing<'a>(&'a [[f64; 3]]);
++impl OpeningSpatialRing for HostRing<'_> {
++    type Error = ValueError;
++    fn len(&self) -> Result<usize, ValueError> { Ok(self.0.len()) }
++    fn point(&self, index: usize) -> Result<[f64; 3], ValueError> { self.0.get(index).copied().ok_or_else(|| ValueError::invariant("energy preview host vertex missing")) }
++}
++
++/// 🔒️ One source-bound frame scans at most one edge or vertex per paid turn.
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
++pub struct FrameWork { host_rank: usize, source: Option<SourceId>, scan: OpeningFrameScan }
++impl FrameWork {
++    pub fn new(host_rank: usize) -> Self { Self { host_rank, source: None, scan: OpeningFrameScan::new() } }
++    pub fn frame(&self) -> Option<OpeningFrame> { self.scan.frame() }
++    pub fn step_paid(&mut self, snapshot: &EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<bool>, semio_plugin::__job::OriginalTurnFailure> {
++        if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
++        let identity = SourceId { operation: cx.operation().0, generation: cx.generation().0, address: snapshot as *const _ as usize };
++        if self.source.is_some_and(|id| id != identity) { return Err(ValueError::invariant("energy preview frame source changed").into()); }
++        let model = snapshot.model.read();
++        let work = model.surfaces.rank_observation_work_demand(self.host_rank)?.checked_mul(4).and_then(|n| n.checked_add(32)).ok_or_else(|| ValueError::invariant("energy preview frame work overflow"))?;
++        let copy = size_of::<Self>() + size_of::<Option<bool>>();
++        if cx.fuel_remaining() < work || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
++        let surface = model.surfaces.get(self.host_rank).ok_or_else(|| ValueError::invariant("energy preview host missing"))?;
++        let before = *self;
++        self.source = Some(identity);
++        let result = match self.scan.advance_with(&HostRing(surface.vertices_m.get()), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2) { Ok(result) => result, Err(error) => { *self = before; return Err(error.into()); } };
++        if let Err(error) = cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }) { *self = before; return Err(error.into()); }
++        cx.consume_fuel(work);
++        Ok(result)
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️ring/🦀️.rs	
+@@ -0,0 +1,52 @@
++//! 🚪️ One paid authored or shared-derived opening vertex per turn.
++use std::mem::size_of;
++use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
++use semio_s_artifact_energy_model_native_mutations_lifecycle::plane::OpeningFrame;
++use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++use super::walk::{Family, SourceId};
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum RingTurn { Point([f64; 3]), End }
++
++/// 🔒️ Binds a typed opening, host and mixed bay to one original request.
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
++pub struct OpeningRingWork { source: Option<SourceId>, family: u8, rank: usize, host: u32, bay: usize, count: usize, vertex: usize, finished: bool, frame: OpeningFrame }
++impl OpeningRingWork {
++    pub fn new(family: Family, rank: usize, host: u32, bay: usize, count: usize, frame: OpeningFrame) -> Result<Self, ValueError> {
++        if count == 0 || bay >= count { return Err(ValueError::invariant("energy preview aperture bay invalid")); }
++        Ok(Self { source: None, family: if family == Family::Window { 0 } else { 1 }, rank, host, bay, count, vertex: 0, finished: false, frame })
++    }
++    /// 🎟️ Emits one exact authored point or one shared derived bay point after its rank quote.
++    pub fn step_paid(&mut self, snapshot: &EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<RingTurn>, semio_plugin::__job::OriginalTurnFailure> {
++        if cx.should_yield() || cx.is_cancelled() || self.finished { return Ok(None); }
++        let identity = SourceId { operation: cx.operation().0, generation: cx.generation().0, address: snapshot as *const _ as usize };
++        if self.source.is_some_and(|id| id != identity) { return Err(ValueError::invariant("energy preview opening source changed").into()); }
++        let model = snapshot.model.read();
++        let rank_work = if self.family == 0 { model.fenestrations.rank_observation_work_demand(self.rank)? } else { model.doors.rank_observation_work_demand(self.rank)? };
++        let work = rank_work.checked_add(8).ok_or_else(|| ValueError::invariant("energy preview opening work overflow"))?;
++        let copy = size_of::<Self>() + size_of::<Option<RingTurn>>();
++        if cx.fuel_remaining() < work || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
++        let (host, area, height, sill, vertices) = if self.family == 0 {
++            let row = model.fenestrations.get(self.rank).ok_or_else(|| ValueError::invariant("energy preview window missing"))?;
++            (row.surface_id.0, row.area_m2, row.height_m, row.sill_height_m, row.vertices_m.get())
++        } else {
++            let row = model.doors.get(self.rank).ok_or_else(|| ValueError::invariant("energy preview door missing"))?;
++            (row.surface_id.0, row.area_m2, row.height_m, row.sill_height_m, row.vertices_m.get())
++        };
++        if host != self.host || ![area,height,sill].iter().all(|v| v.is_finite()) || area <= 0.0 || height <= 0.0 || sill < 0.0 { return Err(ValueError::invariant("energy preview opening properties invalid").into()); }
++        if !vertices.is_empty() && vertices.len() < 3 { return Err(ValueError::invariant("energy preview authored opening ring invalid").into()); }
++        let length = if vertices.is_empty() { 4 } else { vertices.len() };
++        let turn = if self.vertex == length { RingTurn::End } else if self.vertex < length {
++            let point = if vertices.is_empty() { self.frame.derived(self.bay, self.count, area, height, sill, self.vertex) } else { vertices[self.vertex] };
++            if point.iter().any(|v| !v.is_finite() || v.abs() > 1_000_000.0) { return Err(ValueError::invariant("energy preview opening point invalid").into()); }
++            RingTurn::Point(point)
++        } else { return Err(ValueError::invariant("energy preview opening cursor invalid").into()); };
++        let mut next = *self;
++        next.source = Some(identity);
++        match turn { RingTurn::Point(_) => next.vertex = next.vertex.checked_add(1).ok_or_else(|| ValueError::invariant("energy preview vertex overflow"))?, RingTurn::End => next.finished = true }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
++        *self = next;
++        cx.consume_fuel(work);
++        Ok(Some(turn))
++    }
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🦀️.rs	
+@@ -0,0 +1,17 @@
++use super::*;
++#[test]
++fn shared_staged_frame_matches_neutral_mixed_bays() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let host: Vec<[f64; 3]> = serde_json::from_value(fixture["host"].clone()).unwrap();
++    let mut scan = OpeningFrameScan::new();
++    let mut complete = false;
++    for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++    assert!(complete);
++    let frame = scan.frame().unwrap();
++    for (bay, key) in ["windows", "doors"].into_iter().enumerate() {
++        let row = &fixture[key][0];
++        let expected: Vec<[f64; 3]> = serde_json::from_value(fixture["expected"][bay]["polygon"].clone()).unwrap();
++        let actual: Vec<[f64; 3]> = (0..4).map(|vertex| frame.derived(bay, 2, row["area"].as_f64().unwrap(), row["height"].as_f64().unwrap(), row["sill"].as_f64().unwrap(), vertex)).collect();
++        for (a, b) in actual.iter().zip(expected.iter()) { for axis in 0..3 { assert!((a[axis] - b[axis]).abs() < 1e-9); } }
++    }
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️preview/🚪️frame/🧪️tests/🔣️.json	
+@@ -0,0 +1,138 @@
++{
++  "host": [
++    [
++      0,
++      0,
++      0
++    ],
++    [
++      4,
++      0,
++      0
++    ],
++    [
++      4,
++      0,
++      3
++    ],
++    [
++      0,
++      0,
++      3
++    ]
++  ],
++  "windows": [
++    {
++      "id": 10,
++      "area": 1,
++      "height": 1,
++      "sill": 1,
++      "vertices": []
++    }
++  ],
++  "doors": [
++    {
++      "id": 20,
++      "area": 2,
++      "height": 2,
++      "sill": 0,
++      "vertices": []
++    }
++  ],
++  "expected": [
++    {
++      "id": 10,
++      "polygon": [
++        [
++          0.5,
++          0,
++          1
++        ],
++        [
++          1.5,
++          0,
++          1
++        ],
++        [
++          1.5,
++          0,
++          2
++        ],
++        [
++          0.5,
++          0,
++          2
++        ]
++      ]
++    },
++    {
++      "id": 20,
++      "polygon": [
++        [
++          2.5,
++          0,
++          0
++        ],
++        [
++          3.5,
++          0,
++          0
++        ],
++        [
++          3.5,
++          0,
++          2
++        ],
++        [
++          2.5,
++          0,
++          2
++        ]
++      ]
++    }
++  ],
++  "windowOnly": [
++    [
++      1.5,
++      0,
++      1
++    ],
++    [
++      2.5,
++      0,
++      1
++    ],
++    [
++      2.5,
++      0,
++      2
++    ],
++    [
++      1.5,
++      0,
++      2
++    ]
++  ],
++  "overlapDoor": [
++    [
++      1,
++      0,
++      0
++    ],
++    [
++      3,
++      0,
++      0
++    ],
++    [
++      3,
++      0,
++      2
++    ],
++    [
++      1,
++      0,
++      2
++    ]
++  ]
++}

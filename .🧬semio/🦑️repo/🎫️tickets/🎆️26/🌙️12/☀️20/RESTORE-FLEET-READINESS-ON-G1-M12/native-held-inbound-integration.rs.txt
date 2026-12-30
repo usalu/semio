@@ -1,0 +1,36 @@
+// 🧪 Draft integration input for the existing ⚙️engine/🧪️tests/🦀️.rs scenario module.
+// Requires n5 owner-turn, native-held-conflict-egress.patch, then native-held-inbound-custody.patch.
+// No full engine test has been compiled or run for this input.
+
+fn custody_test_journal(store:&Path,origin:&str)->Vec<(String,Vec<u8>)> {
+    let folder=store.join("v1").join("origins").join(origin).join("segments");
+    let mut rows:Vec<_>=fs::read_dir(folder).into_iter().flatten().flatten().map(|row|(row.file_name().to_string_lossy().into_owned(),fs::read(row.path()).unwrap())).collect();
+    rows.sort_by(|a,b|a.0.cmp(&b.0));rows
+}
+
+#[test]
+fn held_stale_regular_file_is_retained_locally_while_peer_file_is_applied() {
+    let (store, time, sc, mut c) = queued_local_file(|now| (now / 1_000) as i64 - 3_600);
+    let cache=sc.worktree.join(".cache").join("f");let boot=cache.join("boot");fs::create_dir_all(&boot).unwrap();
+    fs::write(boot.join("rebaseline.json"),format!("{{\"version\":1,\"sequence\":1,\"by\":\"guard\",\"atMs\":{}}}",time.get())).unwrap();
+    fs::write(cache.join("publication-hold.json"),r#"{"version":1,"held":true}"#).unwrap();
+    let sha=semio_framework_hash::sha256_hex(b"work nobody had\n");
+    let blob=semio_framework_replica_journal::blob::blob_path(&store,&sha).unwrap();assert!(!blob.exists());
+    let ledger=store.join("v1").join("origins").join("c").join("conflicts.json");assert!(!ledger.exists());
+    let journal=custody_test_journal(&store,"c");
+    c.follow_once().unwrap();
+    assert_eq!(fs::read(sc.worktree.join("notes.txt")).unwrap(),b"three\n");
+    assert!(!c.queue.contains("notes.txt"));
+    let base=cache.join("held-inbound-custody");
+    let operations:Vec<_>=fs::read_dir(&base).unwrap().map(|row|row.unwrap().path()).collect();
+    assert_eq!(operations.len(),1);
+    assert_eq!(fs::read(operations[0].join("displaced")).unwrap(),b"work nobody had\n");
+    assert_eq!(fs::read(operations[0].join(&sha)).unwrap(),b"work nobody had\n");
+    assert!(operations[0].join("10-custody.json").exists());assert!(operations[0].join("20-installed.json").exists());
+    assert!(!blob.exists());assert!(!ledger.exists());assert_eq!(custody_test_journal(&store,"c"),journal);assert!(cache.join("publication-hold.json").exists());
+    c.save_state(&||false).unwrap();drop(c);
+    let mut restarted=Replica::open(sc.clone()).unwrap();restarted.follow_once().unwrap();
+    assert_eq!(fs::read(sc.worktree.join("notes.txt")).unwrap(),b"three\n");
+    assert_eq!(fs::read(operations[0].join("displaced")).unwrap(),b"work nobody had\n");
+    assert!(!blob.exists());assert!(!ledger.exists());assert_eq!(custody_test_journal(&store,"c"),journal);
+}

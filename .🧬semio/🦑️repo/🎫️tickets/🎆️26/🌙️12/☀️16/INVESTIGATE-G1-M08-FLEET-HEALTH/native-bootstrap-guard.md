@@ -1,0 +1,5 @@
+# Native Bootstrap Reuse and Install Guard
+
+The observed native setup reuses the installed command after installation verification and an executable --help probe. Its subsequent dependencies ensure succeeded, but repo-mcp:install entered the installed native single-flight guard and panicked because that binary contains the old quiet timing lookups against the newer embedded policy. The installed binary is therefore executable and verified but cannot complete this command. The source policy mismatch has been reconciled; the active generation predates that repair.
+
+The standalone seed routes build operations through the registered implementation and is used by normal setup when no verified native command exists, but using it to sidestep the installed guard has not been shown to preserve the same installation single-flight semantics. No seed override, lock bypass, removal of an installed generation, or daemon restart was attempted. A proper repair needs a side-effect-free policy self-check or another schema-owned, cross-platform bootstrap path that retains installation coordination, plus a successful source-consistent release build and installation.

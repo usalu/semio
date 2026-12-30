@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "window",
+      "types": [
+        "FixedWindow"
+      ],
+      "priorNotes": 0,
+      "unicodeName": "window",
+      "doors": 0,
+      "windows": 1,
+      "direct": "accept",
+      "controlled": "accept"
+    },
+    {
+      "id": "sliding-glazed",
+      "types": [
+        "SlidingDoor",
+        "FixedWindow"
+      ],
+      "priorNotes": 9,
+      "unicodeName": "界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界界",
+      "doors": 1,
+      "windows": 1,
+      "direct": "refuse",
+      "controlled": "warning"
+    },
+    {
+      "id": "opaque",
+      "types": [
+        "NonSlidingDoor"
+      ],
+      "priorNotes": 0,
+      "unicodeName": "Tür",
+      "doors": 1,
+      "windows": 0,
+      "direct": "refuse",
+      "controlled": "warning"
+    },
+    {
+      "id": "mixed",
+      "types": [
+        "SlidingDoor",
+        "NonSlidingDoor",
+        "FixedWindow"
+      ],
+      "priorNotes": 16,
+      "unicodeName": "🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪🚪",
+      "doors": 2,
+      "windows": 1,
+      "direct": "refuse",
+      "controlled": "warning"
+    }
+  ]
+}

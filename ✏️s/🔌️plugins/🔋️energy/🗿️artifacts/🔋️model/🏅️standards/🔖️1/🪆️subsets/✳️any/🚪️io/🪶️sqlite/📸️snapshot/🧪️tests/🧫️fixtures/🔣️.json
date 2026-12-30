@@ -70,6 +70,7 @@
     "ideal_loads",
     "zone_equipment",
     "air_loops",
+    "air_system_designs",
     "plant_loops",
     "outdoor_air_systems",
     "infiltrations",
@@ -334,6 +335,7 @@
         ]
       }
     ],
+    "air_system_designs": [],
     "plant_loops": [
       {
         "id": 35,

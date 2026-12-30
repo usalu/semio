@@ -27,6 +27,7 @@ fn the_elevation_lists_every_opening_with_its_sill_and_position() {
     assert_eq!(column_of(&diagram, "Position from the left edge"), [0.5]);
     assert!(diagram.series.iter().any(|series| series.id() == format!("opening-{}", document.walls[at].openings[0].id)));
     assert_eq!(diagram.id, elevation_id(&document.walls[at].id));
+    assert!(diagram.description.en.contains("with 1 opening and") && diagram.description.de.contains("mit 1 Öffnung und"), "{:?}", diagram.description);
 }
 
 #[test]
@@ -49,5 +50,7 @@ fn the_description_names_the_slenderness_h_over_t() {
     document.walls[at].thickness_m = 0.15;
     let diagram = wall_elevation(&document, &document.walls[at]);
     assert!(diagram.description.en.contains("h/t = 20.0"), "{}", diagram.description.en);
-    assert!(diagram.description.de.contains("h/t = 20.0"));
+    assert!(diagram.description.de.contains("h/t = 20,0"), "{}", diagram.description.de);
+    let note = diagram.annotations.iter().find(|note| note.id == "slenderness").expect("the slenderness is noted");
+    assert_eq!((note.text.en.as_str(), note.text.de.as_str()), ("h/t = 20.0", "h/t = 20,0"));
 }

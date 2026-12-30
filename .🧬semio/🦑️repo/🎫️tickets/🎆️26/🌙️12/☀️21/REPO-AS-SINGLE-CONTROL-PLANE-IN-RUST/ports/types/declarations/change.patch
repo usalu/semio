@@ -1,0 +1,65 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🏁️host/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🏁️host/🟦️.ts
+@@ -38,7 +38,7 @@
+ export async function withRetainedBrowserHostLaunchV1<T>(workspace:string,argv:readonly string[],invocation:ScriptInvocation,control:ResourceLeaseControl,source:RetainedBrowserSourceV1,rows:readonly Readonly<{pluginId:string;cratePath:string}>[],environment:NodeJS.ProcessEnv,body:(value:RetainedBrowserHostLaunchV1)=>Promise<T>):Promise<T>{
+  requireIssuedResourceControlInvocationV1(control,invocation);const original=readOwnedBuildInvocationV1(workspace,invocation,argv),cut=requireRetainedBrowserSourceV1(source,invocation,control);
+  if(!rows.length||new Set(rows.map(row=>row.pluginId)).size!==rows.length||typeof body!=="function")throw Error("Distinct exact boot models required");
+- const inventory=await captureCompilerBuildSourceInventoryV1(original.codeRoot,entry,invocation,control,environment,true);
++ const inventory=await captureCompilerBuildSourceInventoryV1(original.codeRoot,entry,invocation,control,environment);
+  if(resolve(inventory.root)!==resolve(original.codeRoot)||inventory.entry!==entry)throw Error("Exact admitted successor host entry required");
+  const [contractRows,cutRows]=await Promise.all([hostGuestContractRowsV1(inventory.root,control.signal),hostGuestContractRowsV1(cut.sourceRoot,control.signal)]),hostContract=hostGuestContractRowsIdentityV1(contractRows),cutContract=hostGuestContractRowsIdentityV1(cutRows);
+  if(hostContract.schema!==cutContract.schema||hostContract.digest!==cutContract.digest)throw Error("Complete matching admitted host contract required");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🧪️tests/captured-hello.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/🧪️tests/captured-hello.test.ts
+@@ -25,7 +25,7 @@
+  const capabilities=await createBuildBootstrapCapabilitiesV1(root,argv,environment);
+  await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:captured-hello",maximumElapsedMilliseconds:90000},capabilities,Date.now()),async invocation=>{
+   const control=createIssuedResourceControlV1(invocation,"test:captured-hello",60000),entry="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🤝️successor/📥️captured/🟦️.ts";
+-  const captured=await captureCompilerBuildSourceInventoryV1(root,entry,invocation,control,environment,true),rows=await hostGuestContractRowsV1(root,control.signal),inventory=completeRetainedHostContractV1(captured,rows,rows);let hello:string|null=null,diagnostics="",childPid:number|null=null;
++  const captured=await captureCompilerBuildSourceInventoryV1(root,entry,invocation,control,environment),rows=await hostGuestContractRowsV1(root,control.signal),inventory=completeRetainedHostContractV1(captured,rows,rows);let hello:string|null=null,diagnostics="",childPid:number|null=null;
+   const contents=contentStoreDirectoryV1(root),release=leaseBuildSourceContentsV1(contents,inventory.files.map(row=>row.sha256));let used=false;
+   try{used=await withNativeSourceSnapshotV1(executable,inventory,invocation,control,contents,async snapshot=>{
+    try{await withOwnedCommandChannelV1(process.execPath,[...capturedLoaderArgumentsV1(buildSourceClosureStreamLoaderV1,[snapshot.sha256]),...argv],probe,{control,env:{...scriptInvocationEnvironment(invocation,environment),[sourceSnapshotFileVariableV1]:snapshot.file,[contentStoreSchema.definitions.Policy.const.contentsEnvironment]:contents,BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"},output:{maximumBytes:65536,maximumLines:512}},async channel=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts
+@@ -29,7 +29,7 @@
+  if(host===readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot){
+   const placement=await repositoryRegisteredDarwinCompilerPlacementV1(host,control);
+   if(placement){
+-   const checked=await withExistingRepositoryStrictCommandLeasesV1(host,invocation,control,()=>withAdoptedDarwinCompilerChildV1(placement,invocation,control,async(image,actual)=>{return await nativeImageMountedCaseSensitiveV1(image.root,actual.signal)?"sensitive" as const:"fold-safe" as const;},"preflight"),true);
++   const checked=await withExistingRepositoryStrictCommandLeasesV1(host,invocation,control,()=>withAdoptedDarwinCompilerChildV1(placement,invocation,control,async(image,actual)=>{return await nativeImageMountedCaseSensitiveV1(image.root,actual.signal)?"sensitive" as const:"fold-safe" as const;},"preflight"));
+    if(checked===undefined)throw Error("Original mounted compiler command lease required");
+    return checked;
+   }
+@@ -39,7 +39,7 @@
+  const mode=await withExistingRepositoryStrictCommandLeasesV1(host,invocation,control,()=>withExistingRepositoryLeaseNamespaceV1(host,control,leaseDirectory=>withNativePlatformExistingImageReadV1({directory:declaration.directory,leaseDirectory,filesystemBytes:declaration.filesystemBytes,maximumPhysicalBytes:declaration.capacityBytes,control,existingLeaseOnly:true},async read=>{
+   if(read.root!==join(declaration.directory,nativeDirectoryProtocolV1().root)||dirname(read.image)!==declaration.directory)throw Error("Original compiler image required");
+   await read.recheck(control);const backend=nativePlatformExistingImageReadBackendV1(read,control);const observed=backend===DARWIN_RUST_COMPILER_SUBSTRATE_V1.directoryBackend?nativeDirectoryCaseModeV1(dirname(read.image)):backend===DARWIN_RUST_COMPILER_SUBSTRATE_V1.mountedBackend?(await nativeImageMountedCaseSensitiveV1(read.root,control.signal)?"sensitive":"fold-safe"):undefined;if(observed===undefined)throw Error(nativeDirectoryProtocolV1().refusals.caseInsensitive);await read.recheck(control);return observed;
+- })),true);
++ })));
+  checkResourceLeaseControl(control);
+  if(required&&mode===undefined)throw Error("Existing Darwin compiler custody required");
+  return mode;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🛰️remote-operation/📐️policy/🟦️.ts
+@@ -45,9 +45,6 @@
+ /** 🧬️ The head of a sealed generation a worker published and the requester adopts by its manifest digest. */
+ export type RemoteAdoptionV1=Readonly<{manifest:string;origin:string;generation:number;scope:string;identity:string;platform:string;implementation:string;owners?:number}>;
+ 
+-/** 📦️ A bounded content-addressed build output. */
+-export type RemoteArtifactV1=Readonly<{path:string;sha256:string;bytes:number}>;
+-
+ /** 📬️ What the worker answers on the standard output of the action. */
+ export type RemoteOperationResultV1=Readonly<{version:1;kind:"operation";origin:string;operation:string;status:"done"|"failed";exitCode:number;seconds:number;tail:Readonly<{stdout:string;stderr:string}>;cause?:import("../🩻️cause/🟦️.ts").RemoteCauseV1;capture?:import("../🩻️cause/🟦️.ts").RemoteCaptureV1;result?:Readonly<Record<string,unknown>>;artifacts?:readonly RemoteArtifactV1[];nativeSource?:import("../🧾️native-source/🟦️.ts").RemoteNativeSourceEvidenceV1;nativeSignature?:string;adoption?:RemoteAdoptionV1;fault?:RemoteFaultV1}>;
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts
+@@ -18,7 +18,7 @@
+ 
+ export type DiskWatermarkLevelPolicyV1=Readonly<{areas:readonly string[];excludedAreas:readonly string[];priority:"batch"|"interactive";cooldownMilliseconds:number;settleMilliseconds:number;runMaximumMilliseconds:number}>;
+ /** 📐️ The authored policy of the disk watermarks. @see ./🧬️schema/🔣️.json */
+-export type DiskWatermarkPolicyV1=Readonly<{version:1;reclaimMode:"observe"|"enforce";priorityEnvironment:string;escalateStallMilliseconds:number;failureMaximumMilliseconds:number;quietFutileMaximumMilliseconds:number;unmanaged:Readonly<{roots:readonly string[];refreshMilliseconds:number;maximum:number;minimumBytes:number}>;alignBytes:number;platforms:Readonly<Record<"darwin"|"linux"|"win32",DiskWatermarkPlatformV1>>;levels:Readonly<Record<"soft"|"hard",DiskWatermarkLevelPolicyV1>>;usefulBytes:number;reserveBytes:number;lineMaximumCharacters:number;state:Readonly<{file:string;leaseFile:string;staleMilliseconds:number;overrideReadMilliseconds:number}>;admission:Readonly<{heavyOperations:readonly string[];heavyTargetPattern:string;pollMilliseconds:number;progressMilliseconds:number;startGraceMilliseconds:number;maximumWaitMilliseconds:number;hostEmergencyBytes:number}>;floor:Readonly<{engageBelow:Readonly<{basisPoints:number;minimumBytes:number;maximumBytes:number}>;lookaheadSharePercent:number;lookaheadMaximum:Readonly<{basisPoints:number;minimumBytes:number;maximumBytes:number}>;compactBeforeEvict:boolean;sparseImages:readonly Readonly<{id:string}>[]}>;images:Readonly<{partitions:readonly string[];soft:DiskWatermarkRuleV1;hard:DiskWatermarkRuleV1;hysteresis:DiskWatermarkRuleV1;areas:Readonly<Record<string,readonly string[]>>;compactMinimumBytes:number;compactMinimumPercent:number;compactArguments:readonly string[];compactRunMaximumMilliseconds:number;growTargets:Readonly<Record<string,string>>;growEnvironment:string}>;inodes:DiskInodePolicyV1;workerBuildCaches:boolean;workerAreas:readonly string[]}>;
++export type DiskWatermarkPolicyV1=Readonly<{version:1;reclaimMode:"observe"|"enforce";priorityEnvironment:string;escalateStallMilliseconds:number;failureMaximumMilliseconds:number;quietFutileMaximumMilliseconds:number;refusedPasses:number;unmanaged:Readonly<{roots:readonly string[];refreshMilliseconds:number;maximum:number;minimumBytes:number}>;alignBytes:number;platforms:Readonly<Record<"darwin"|"linux"|"win32",DiskWatermarkPlatformV1>>;levels:Readonly<Record<"soft"|"hard",DiskWatermarkLevelPolicyV1>>;usefulBytes:number;reserveBytes:number;lineMaximumCharacters:number;state:Readonly<{file:string;leaseFile:string;staleMilliseconds:number;overrideReadMilliseconds:number}>;admission:Readonly<{heavyOperations:readonly string[];heavyTargetPattern:string;pollMilliseconds:number;progressMilliseconds:number;startGraceMilliseconds:number;maximumWaitMilliseconds:number;hostEmergencyBytes:number}>;floor:Readonly<{engageBelow:Readonly<{basisPoints:number;minimumBytes:number;maximumBytes:number}>;lookaheadSharePercent:number;lookaheadMaximum:Readonly<{basisPoints:number;minimumBytes:number;maximumBytes:number}>;compactBeforeEvict:boolean;sparseImages:readonly Readonly<{id:string}>[]}>;images:Readonly<{partitions:readonly string[];soft:DiskWatermarkRuleV1;hard:DiskWatermarkRuleV1;hysteresis:DiskWatermarkRuleV1;areas:Readonly<Record<string,readonly string[]>>;compactMinimumBytes:number;compactMinimumPercent:number;compactArguments:readonly string[];compactRunMaximumMilliseconds:number;growTargets:Readonly<Record<string,string>>;growEnvironment:string}>;inodes:DiskInodePolicyV1;workerBuildCaches:boolean;workerAreas:readonly string[]}>;
+ /** 📇️ The inode (file slot) watermarks: the hard mark is the larger of `hard.files` and `hard.percent` of the volume, capped at `maximumPercent`; the soft mark is `softMultiplier` times it; a level is left again `hysteresisPercentOfHard` percent of the hard mark above its mark; a heavy command needs `heavyNeedFiles` more; an inode-driven reclaim runs `repo cache gc --resource=inodes --reclaim=<files>` on `areas` for at least `minimumReclaimFiles` file slots, and counts as useful when it freed `usefulFiles`. */
+ export type DiskInodePolicyV1=Readonly<{hard:Readonly<{files:number;percent:number}>;maximumPercent:number;softMultiplier:number;hysteresisPercentOfHard:number;heavyNeedFiles:number;areas:readonly string[];minimumReclaimFiles:number;usefulFiles:number}>;
+ /** 🌡️ How low the free space of the volume is: fine, below the soft watermark, below the hard watermark. */

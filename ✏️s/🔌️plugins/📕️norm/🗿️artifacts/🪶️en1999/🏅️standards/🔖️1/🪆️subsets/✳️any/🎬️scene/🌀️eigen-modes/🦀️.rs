@@ -11,6 +11,8 @@ pub const MODE_AMPLITUDE: f64 = 0.04;
 pub const DEFLECTION_TARGET: f64 = 0.05;
 const LTB_STRIDE: usize = 4;
 const MOMENT_SAMPLES: usize = 40;
+/// 🪝️ Restraints along the member up to which the lateral-torsional mode is solved; closer ones leave no mode to see.
+const MAX_LTB_FIELDS: f64 = 200.0;
 const MEMO_CAPACITY: usize = 512;
 
 type LtbShape = (f64, Vec<(f64, f64, f64)>);
@@ -63,11 +65,23 @@ pub fn moment_line(support: SupportCondition, udl: bool, s: f64) -> f64 {
     }
 }
 
+fn restraint_spacing(member: &AluminiumMember) -> f64 {
+    if member.ltb_length > 1e-6 { member.ltb_length } else { member.length }
+}
+
+/// 🪝️ Whether the restraints along the member lie within [`MAX_LTB_FIELDS`], so that the lateral-torsional mode is solved.
+pub fn restraints_are_covered(member: &AluminiumMember) -> bool {
+    !(member.length / restraint_spacing(member) > MAX_LTB_FIELDS)
+}
+
 /// 🦋️ Lateral-torsional buckling of the moment line scaled to the peak `m_ed`, with the end conditions of the support (fork, fixed root and free tip, fixed ends) and lateral and twist restraints every unrestrained length `L_LT`: `factor` is `Mcr`, the shape the displacement of the section top (shear-centre sway plus half-depth twist).
 pub fn lateral_torsional(member: &AluminiumMember, section: &AluminiumSection, frame: &Frame, udl: bool, m_ed: f64, depth: f64) -> Option<Eigen> {
     let l = member.length;
     let (a, iy, iz, _, _, it, iw) = section_geometry(section);
-    let spacing = if member.ltb_length > 1e-6 { member.ltb_length } else { l };
+    let spacing = restraint_spacing(member);
+    if !restraints_are_covered(member) {
+        return None;
+    }
     let polar_radius_sq = (iy + iz) / a.max(1e-12);
     static TABLE: Memo<Option<std::sync::Arc<LtbShape>>> = std::sync::OnceLock::new();
     let key = bits(&[l, iz, iw, it, polar_radius_sq, spacing, m_ed, f64::from(member.support as u8), f64::from(u8::from(udl))]);

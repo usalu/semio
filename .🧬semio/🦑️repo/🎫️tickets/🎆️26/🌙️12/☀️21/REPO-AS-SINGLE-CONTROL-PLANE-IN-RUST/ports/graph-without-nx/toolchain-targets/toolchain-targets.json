@@ -1,0 +1,275 @@
+{
+  "cases": [
+    {
+      "title": "a script that builds wasm requires the tooling",
+      "name": "wasm",
+      "script": "await buildWasmWebV1 (x)",
+      "target": {
+        "options": {
+          "command": "repo a",
+          "env": {
+            "A": "b"
+          }
+        },
+        "dependsOn": [
+          "x"
+        ]
+      },
+      "expected": {
+        "options": {
+          "command": "repo a",
+          "env": {
+            "A": "b",
+            "SEMIO_WASM_BUILD_REQUIRED": "1"
+          }
+        },
+        "dependsOn": [
+          "x",
+          "workspace:deps-wasm"
+        ]
+      }
+    },
+    {
+      "title": "a longer name is no builder",
+      "name": "wasm",
+      "script": "xbuildWasmWebV1(x)",
+      "target": {
+        "options": {
+          "command": "repo a",
+          "env": {
+            "A": "b"
+          }
+        },
+        "dependsOn": [
+          "x"
+        ]
+      },
+      "expected": {
+        "options": {
+          "command": "repo a",
+          "env": {
+            "A": "b"
+          }
+        },
+        "dependsOn": [
+          "x"
+        ]
+      }
+    },
+    {
+      "title": "another target keeps its shape",
+      "name": "build",
+      "script": "buildWasmWebV1()",
+      "target": {
+        "options": {
+          "command": "repo a",
+          "env": {
+            "A": "b"
+          }
+        },
+        "dependsOn": [
+          "x"
+        ]
+      },
+      "expected": {
+        "options": {
+          "command": "repo a",
+          "env": {
+            "A": "b"
+          }
+        },
+        "dependsOn": [
+          "x"
+        ]
+      }
+    },
+    {
+      "title": "a stored package requires the tooling",
+      "name": "wasm",
+      "target": {
+        "metadata": {
+          "semio": {
+            "wasmPackageSourceV1": {
+              "version": 1
+            }
+          }
+        }
+      },
+      "expected": {
+        "metadata": {
+          "semio": {
+            "wasmPackageSourceV1": {
+              "version": 1
+            }
+          }
+        },
+        "options": {
+          "env": {
+            "SEMIO_WASM_BUILD_REQUIRED": "1"
+          }
+        },
+        "dependsOn": [
+          "workspace:deps-wasm"
+        ]
+      }
+    },
+    {
+      "title": "the host outputs and argument are bound",
+      "name": "build",
+      "platform": "win32",
+      "target": {
+        "cache": true,
+        "options": {
+          "command": "repo s build --host-platform={hostPlatform}",
+          "forwardAllArgs": false
+        },
+        "outputs": [
+          "old"
+        ],
+        "metadata": {
+          "semio": {
+            "hostPlatformOutputsV1": {
+              "version": 1,
+              "outputs": {
+                "darwin": [
+                  "d"
+                ],
+                "linux": [
+                  "l"
+                ],
+                "win32": [
+                  "w"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "cache": true,
+        "options": {
+          "command": "repo s build --host-platform=win32",
+          "forwardAllArgs": false
+        },
+        "outputs": [
+          "w"
+        ],
+        "metadata": {
+          "semio": {
+            "hostPlatformOutputsV1": {
+              "version": 1,
+              "outputs": {
+                "darwin": [
+                  "d"
+                ],
+                "linux": [
+                  "l"
+                ],
+                "win32": [
+                  "w"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "forwarded arguments are refused",
+      "name": "build",
+      "target": {
+        "cache": true,
+        "options": {
+          "command": "repo s build --host-platform={hostPlatform}",
+          "forwardAllArgs": true
+        },
+        "outputs": [
+          "old"
+        ],
+        "metadata": {
+          "semio": {
+            "hostPlatformOutputsV1": {
+              "version": 1,
+              "outputs": {
+                "darwin": [
+                  "d"
+                ],
+                "linux": [
+                  "l"
+                ],
+                "win32": [
+                  "w"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "refusal": "One closed host-bound build command required"
+    },
+    {
+      "title": "a cached target needs outputs on every host",
+      "name": "build",
+      "target": {
+        "cache": true,
+        "options": {
+          "command": "repo s build --host-platform={hostPlatform}",
+          "forwardAllArgs": false
+        },
+        "outputs": [
+          "old"
+        ],
+        "metadata": {
+          "semio": {
+            "hostPlatformOutputsV1": {
+              "version": 1,
+              "outputs": {
+                "darwin": [
+                  "d"
+                ],
+                "linux": [],
+                "win32": [
+                  "w"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "refusal": "requires an output for every host"
+    },
+    {
+      "title": "a second host argument is refused",
+      "name": "build",
+      "target": {
+        "cache": true,
+        "options": {
+          "command": "repo s build --host-platform={hostPlatform} --host-platform={hostPlatform}",
+          "forwardAllArgs": false
+        },
+        "outputs": [
+          "old"
+        ],
+        "metadata": {
+          "semio": {
+            "hostPlatformOutputsV1": {
+              "version": 1,
+              "outputs": {
+                "darwin": [
+                  "d"
+                ],
+                "linux": [
+                  "l"
+                ],
+                "win32": [
+                  "w"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "refusal": "One reserved host argument required"
+    }
+  ]
+}

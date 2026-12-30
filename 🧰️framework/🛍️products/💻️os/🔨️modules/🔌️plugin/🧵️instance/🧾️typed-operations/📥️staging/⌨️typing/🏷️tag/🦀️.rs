@@ -1,24 +1,16 @@
-//! 🏷️ Typed and host action producers share the same original bounded tag capture.
+//! 🏷️ Adapts the mounted app and its retained slots to paid tag capture.
 use semio_plugin_decl_app::ArtifactApp;
 use semio_plugin_decl_emission::ActionMeta;
 use semio_plugin_instance_extension::InstanceExtension;
-use semio_plugin_tool_machine::{ToolTag,OriginalToolTagCapture,OriginalToolTagSource,OriginalToolWindow};
-use semio_framework_value::{DslValue,ValueError,ValueRefusalKind,RetainedCloneProgress,RetainedCloneStep};
-use semio_framework_job::{StepContext,OriginalTurnFailure,close_original_retained_step};
+use semio_plugin_tool_machine::ToolTag;
+use semio_framework_value::DslValue;
+use semio_framework_job::{StepContext,OriginalTurnFailure};
 use crate::typed_bundle::TypedCtx;
 use store::{ReferenceSpaceMember,MemberFactory};
 impl<A:ArtifactApp,M:ReferenceSpaceMember+MemberFactory+'static,X:InstanceExtension> TypedCtx<'_,A,M,X>{
- /// 🪢️ True means the retained tag output is complete; None is the explicitly plain source selection.
+ /// 🪢️ Resolves the mounted app only when a tag source was selected.
  pub async fn capture_original_tool_tag(&mut self,action:&str,args:Option<&DslValue>,meta:&ActionMeta,cx:&mut StepContext<'_>,output:&mut Option<ToolTag>,ready:&mut bool,typing:&mut semio_plugin_instance_original_typing::OriginalTypingDispatch<A>)->Result<bool,OriginalTurnFailure>{
-  if *ready{return Ok(true)}
-  let selected=semio_plugin_tool_machine::original_tool_tag_selection(args);
-  let Some((value,kind))=selected else{if self.tools.original_tool_tag_capture.is_some(){return Ok(false)}if output.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"plain original tool source has occupied tag output").into())}if typing.unit(cx,semio_framework_value::RetirementDemand{copy_bytes:std::mem::size_of::<bool>(),depth:1,..Default::default()})?{*ready=true;}return Ok(*ready)};
-  let window=match meta.view_state.as_deref().and_then(|view|view.window_id.as_deref()){Some(window)=>OriginalToolWindow::Window(window),None=>OriginalToolWindow::Global};
-  let source=OriginalToolTagSource{window,app:self.app.instance_id().await,action,value,kind};
-  if self.tools.original_tool_tag_capture.as_ref().is_some_and(|owner|!owner.accepts(source,cx)){return Ok(false)}
-  if let Some(owner)=self.tools.original_tool_tag_capture.as_mut(){if owner.complete(){if output.is_none(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original captured tag output was removed before source close").into())}if !owner.terminal_is_empty(){cx.with_original_retirement(|same|owner.close_step(same))?;return Ok(false)}let mut d=owner.shell_close_demands();d.copy_bytes+=2*std::mem::size_of::<bool>();let mut done=false;cx.with_original_retirement(|same|close_original_retained_step(same,d,|_|{let result:Result<_,semio_framework_value::ValueError>=(||{self.tools.original_tool_tag_capture.take();*ready=true;done=true;Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,released_bytes:d.release_bytes,..Default::default()}))})();semio_framework_value::RetainedWorkOutcome{result,work:1}}))?;return Ok(done)}}
-  if self.tools.original_tool_tag_capture.is_none(){if output.is_some(){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original tag capture requires an empty retained output").into())}OriginalToolTagCapture::admit(source,cx,&mut self.tool_machines.admissions.tag,&mut self.tools.original_tool_tag_capture)?;return Ok(false)}
-  if !self.tools.original_tool_tag_capture.as_ref().unwrap().accepts(source,cx){return Ok(false)}
-  self.tools.original_tool_tag_capture.as_mut().unwrap().advance(source,output,cx)?;Ok(false)
+  let app=if !*ready&&semio_plugin_tool_machine::original_tool_tag_selection(args).is_some(){Some(self.app.instance_id().await)}else{None};
+  semio_plugin_instance_original_typing::capture_original_tool_tag(app,action,args,meta,cx,output,ready,typing,&mut self.tools.original_tool_tag_capture,&mut self.tool_machines.admissions.tag)
  }
 }

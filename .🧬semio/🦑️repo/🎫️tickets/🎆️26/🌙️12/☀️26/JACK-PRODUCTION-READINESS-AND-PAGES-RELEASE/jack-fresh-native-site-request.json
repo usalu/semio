@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "siteName": "jack-live-cut",
+  "memoryMiB": 1024,
+  "reason": "Initial observer admission adds headroom to a prior 768 MiB Flow orchestration reservation. Native compiler growth uses separate managed admission."
+}

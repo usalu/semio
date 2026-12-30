@@ -1,0 +1,11 @@
+# Canonical Play test host-seal audit
+
+Read-only sample at 08:56 UTC on 2026-12-28. No retry, host start/restart, graph build, or product edit was performed.
+
+The canonical test log `🗑️generated/procedural-site-canonical-play-test.log`, receipt `20261228T072825881Z-50215-in9am7`, says a promotion was in flight at launch and the command chose promoted snapshot `2f0923bf050e`. It captured a planning snapshot, waited 1,808 seconds for the 640 MiB run grant, passed command-import validation, then tried the graph host three times. Each new service failed to retain the requested host seal; the test never executed. The log also reports 212 live checkout files changed after its planning snapshot. A host log at `.cache/f/host-log/host-2f0e512dffb2.log` records repeated matching seal failures.
+
+The error is thrown by `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🔏️host-seal/🟦️.ts:7–14` when repinning the exact supplied 64-hex seal returns no held group or throws. It proves that attempted detached launch could not retain its requested seal; it does not identify whether collection, a race, or another cause removed/refused it, and does not by itself prove a source custody defect.
+
+A separate current `repo service host status --json` answered successfully at 08:56, receipt `20261228T085654342Z-24185-5zdv4r`: PID 29335, instance `9718a2b80c251233`, host tag `4a33ae8bf73a`, implementation `bada4a2042a4…`, reload state current, 3 clients, 2 in flight, slice worker actively reading owners. This is a different host tag from the failure log and demonstrates a responsive registered host, not that the old request's exact seal is recoverable or that a fresh test will select that host. The short promoted snapshot and host implementation fields have different roles; equality or inequality is not established by comparing prefixes.
+
+A fresh canonical invocation may be tried by its owner through ordinary admission once capacity permits, with its own current implementation/seal and consistent source observation; there is no evidence that the prior failed request remains valid. The healthy status alone does not guarantee its future graph plan, execution or source stability. Capture the fresh launch implementation and host identity and actual test result before claiming recovery. Current graph work is active; do not restart the host.

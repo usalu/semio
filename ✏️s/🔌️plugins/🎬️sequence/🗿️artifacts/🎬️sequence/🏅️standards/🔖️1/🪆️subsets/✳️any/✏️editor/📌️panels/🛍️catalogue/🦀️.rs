@@ -55,7 +55,6 @@ pub fn render(host_snapshot: &SequenceHostSnapshot, labels: &SequenceLabels, win
                 sequence_action("addStepToSlot", Some(args))?,
             )
         })?
-        .selected([])?
         .build()
 }
 //#endregion 🔖️Render

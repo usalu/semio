@@ -35,6 +35,7 @@
     },
     "newDeckAccelerationLimit": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Admissible deck acceleration a_max",

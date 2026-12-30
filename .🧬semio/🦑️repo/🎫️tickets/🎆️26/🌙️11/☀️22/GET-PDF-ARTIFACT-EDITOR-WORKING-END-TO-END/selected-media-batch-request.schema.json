@@ -1,0 +1,119 @@
+{
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle",
+        "offset",
+        "maximumPages"
+      ],
+      "properties": {
+        "kind": {
+          "const": "selected-batch-take"
+        },
+        "handle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operation",
+            "generation"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,19}$"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            }
+          }
+        },
+        "offset": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        },
+        "maximumPages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle",
+        "batch",
+        "deliveredBytes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "selected-batch-ack"
+        },
+        "handle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operation",
+            "generation"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,19}$"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            }
+          }
+        },
+        "batch": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,19}$"
+        },
+        "deliveredBytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12288
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "handle"
+      ],
+      "properties": {
+        "kind": {
+          "const": "selected-batch-cancel"
+        },
+        "handle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operation",
+            "generation"
+          ],
+          "properties": {
+            "operation": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,19}$"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

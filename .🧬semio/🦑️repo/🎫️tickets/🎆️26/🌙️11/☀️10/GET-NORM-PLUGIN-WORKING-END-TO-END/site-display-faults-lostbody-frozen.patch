@@ -1,0 +1,48 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx	2026-12-24 17:51:16
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx	2026-12-24 17:51:22
+@@ -3,7 +3,7 @@
+ import { windowDocumentScopeV1, windowIdentityAttributesV1 } from "../🪪️window-identity/🟦️.ts";
+ import type { ShellCoreAfterDockAssembly } from "../../🏗️dock-assembly/🟦️.ts";
+ import { CurrentDocumentUnsavedMarker } from "../../🚪️close-guard/🟦️.tsx";
+-import { type CSSProperties, useMemo } from "../../../⚛️react-port/🟦️.ts";
++import { type CSSProperties, type ReactNode, useMemo } from "../../../⚛️react-port/🟦️.ts";
+ import { type AppDefinition, type LocalizedLabel } from "@semio-tech/framework";
+ import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { childElementId, ChromeAwareWindowScrollSurface, type ModeWindowDescriptor, WindowBodySkeleton } from "@semio-tech/ui-react";
+@@ -29,6 +29,11 @@
+ import { browserXlsxDraftQuery, mountedXlsxDraftQuery } from "./draft-query.ts";
+ import { actorArgumentOptions, argumentOptionsScope, mountedArgumentOptions } from "./argument-options.tsx";
+ 
++/** 🧊️ The body of a window whose core has ended stays readable but takes no input. A living window gets no element around its body: the window lays its body out as its own child. */
++function LostInstanceBody({ lost, children }: { readonly lost: boolean; readonly children: ReactNode }): ReactNode {
++  return lost ? <div className="contents" inert>{children}</div> : children;
++}
++
+ /** 🟡 Builds modeWindows of usePanelHosting. */
+ export function useModeWindows({ openDocumentSessionsRef, session, loadedPlugins, actionPaneExpandedByWindowId, actionPaneStagedArgsByKey, activeUtilityByWindowId, introductionActionWindowSegment, actionPaneFoldedByWindowId, introductionUtilityWindowId, introductionMeasureWindowId, dispatch, hostMode, activeSpawnedEntry, activeSpawnedApp, focusedSpawnedId, world3dWindowViewRegistry, appLabelsOverlay, uiTerminology, uiLocale, spawnedWindowEngagements, spawnedWindowMeasures, onActionStable, utilityGenerationFor, spawnedWindowActivityByWindowId, builtNodeStoreCacheRef, windowIconsById, timeTravelIndicator, introductionUtilityId, localPrograms, selectedSpaceArtifactKinds, onIntentStable, spawnedWindowFault, currentBrowserActorUi, builtNodeStoreFor, windowMeasuresByWindowId, windowEngagementsByWindowId, windowTitlesById, windowUiByWindowId, primaryWorld3dOwner, world3dWindowViews, instanceFault, windowTreeContext, currentLocalDocumentOwner, currentDocumentRuntimeKey, onBrowserActorIntent, extraWindowInstances, registerRevision, browserActorUiVersion, panel, spawnedWorkspacesRef, spawnedWorkspaceGeneration }: Pick<ReturnType<typeof useBrandState>, "session" | "loadedPlugins" | "actionPaneExpandedByWindowId" | "actionPaneStagedArgsByKey" | "activeUtilityByWindowId" | "introductionActionWindowSegment" | "actionPaneFoldedByWindowId" | "introductionUtilityWindowId" | "introductionMeasureWindowId" | "dispatch" | "hostMode" | "activeSpawnedEntry" | "activeSpawnedApp" | "focusedSpawnedId" | "world3dWindowViewRegistry" | "appLabelsOverlay" | "uiTerminology" | "uiLocale" | "spawnedWindowEngagements" | "spawnedWindowMeasures" | "onActionStable" | "utilityGenerationFor" | "spawnedWindowActivityByWindowId" | "builtNodeStoreCacheRef" | "windowIconsById" | "timeTravelIndicator" | "introductionUtilityId" | "localPrograms" | "selectedSpaceArtifactKinds" | "onIntentStable" | "spawnedWindowFault" | "currentBrowserActorUi" | "builtNodeStoreFor" | "windowMeasuresByWindowId" | "windowEngagementsByWindowId" | "windowTitlesById" | "windowUiByWindowId" | "primaryWorld3dOwner" | "world3dWindowViews" | "instanceFault" | "windowTreeContext" | "currentLocalDocumentOwner" | "currentDocumentRuntimeKey" | "onBrowserActorIntent" | "extraWindowInstances" | "registerRevision" | "browserActorUiVersion" | "panel"> & Pick<ShellCoreAfterDockAssembly, "openDocumentSessionsRef" | "spawnedWorkspacesRef"> & { readonly spawnedWorkspaceGeneration: number | null }) {
+   const primaryScope = session === null ? null : windowDocumentScopeV1(openDocumentSessionsRef.current.values(), { pluginId: session.pluginId, appId: session.app.id, instanceId: session.instanceId });
+@@ -152,9 +157,9 @@
+                 <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+                   {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
+                   <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+-                  <div className="contents" inert={instanceFault?.class === "instance-lost"}>
++                  <LostInstanceBody lost={instanceFault?.class === "instance-lost"}>
+                     <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
+-                  </div>
++                  </LostInstanceBody>
+                   </TreeWindowContext.Provider>
+                 </ShellFaultBoundary>
+               </WindowInstanceIdContext.Provider>
+@@ -212,9 +217,9 @@
+                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
+                     <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+-                      <div className="contents" inert={instanceFault?.class === "instance-lost"}>
++                      <LostInstanceBody lost={instanceFault?.class === "instance-lost"}>
+                         <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
+-                      </div>
++                      </LostInstanceBody>
+                     </TreeWindowContext.Provider>
+                   </ShellFaultBoundary>
+                 </WindowInstanceIdContext.Provider>

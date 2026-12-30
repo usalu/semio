@@ -1,0 +1,51 @@
+{
+  "title": "Keep unused emoji font off Staffage startup",
+  "emoji": "🔤",
+  "status": "closed",
+  "description": "Trace the full emoji font transfer on cold direct Staffage routes, use the font cmap to rule out unnecessary downloads while preserving emoji rendering, and validate phone and desktop behavior plus production timing.",
+  "summary": "Restricted the complete emoji face to its cmap coverage. Both engines avoid the 477,596-byte transfer on tested cold model views and retain identical emoji pixels when needed. The packaged comparison lowered median settled resource bodies by 476,222 bytes.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 08:39:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Trace the full emoji font transfer on cold direct Staffage routes, use the font cmap to rule out unnecessary downloads while preserving emoji rendering, and validate phone and desktop behavior plus production timing."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 09:02:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Restricted the complete emoji face to its cmap coverage. Both engines avoid the 477,596-byte transfer on tested cold model views and retain identical emoji pixels when needed. The packaged comparison lowered median settled resource bodies by 476,222 bytes.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-UNUSED-EMOJI-FONT-OFF-STAFFAGE-STARTUP/browser-font.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-UNUSED-EMOJI-FONT-OFF-STAFFAGE-STARTUP/compare-timings.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-UNUSED-EMOJI-FONT-OFF-STAFFAGE-STARTUP/loading.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-UNUSED-EMOJI-FONT-OFF-STAFFAGE-STARTUP/resource-timings.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-UNUSED-EMOJI-FONT-OFF-STAFFAGE-STARTUP/verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-UNUSED-EMOJI-FONT-OFF-STAFFAGE-STARTUP/verify-range.cjs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🎨️palette/🎨️.css"
+        }
+      ]
+    }
+  ]
+}

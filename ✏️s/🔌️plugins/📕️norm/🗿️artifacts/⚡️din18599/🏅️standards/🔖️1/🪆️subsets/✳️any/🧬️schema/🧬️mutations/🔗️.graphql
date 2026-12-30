@@ -1,25 +1,212 @@
-# 🧬️ Din18599 mutation schema — artifact-lane fields only.
+union Din18599Mutation = ChangeBuildingCategory | ChangeAttachment | ChangeUseClass | ChangeMethod | ChangeNetFloorAreaM2 | ChangeHeatedVolumeM3 | ChangeGegQpFactor | ChangeDeltaUWb | ChangeAutomationClass | SpecifyHeatingSystem | SpecifyDhwSystem | UpdateVentilation | UpdateCooling | UpdateLighting | UpdateRenewables | InsertZone | RemoveZone | ChangeZoneLabelEn | ChangeZoneLabelDe | ChangeZoneUsageProfile | ChangeZoneFanSchedule | ChangeZoneOccupants | ChangeZoneAreaM2 | ChangeZoneVolumeM3 | ChangeZoneThetaIHeatC | ChangeZoneThetaICoolC | ChangeZoneInternalGainsWM2 | ChangeZoneLightingPowerWM2 | ChangeZoneThermalMass | InsertElement | RemoveElement | ChangeElementLabelEn | ChangeElementLabelDe | ChangeElementKind | ChangeElementZoneId | ChangeElementAreaM2 | ChangeElementOrientationDeg | ChangeElementTiltDeg | ChangeElementGValue | ChangeElementFc | ChangeElementTransparentAreaRatio | ChangeElementAdjacency | ChangeElementU | UpdateClimate | ChangeThermalBridgeCorrection | ChangeAirTreatmentEvidence | ChangeZoneFacadeDaylight | ChangeZoneLightingRoomIndex | ChangeZoneOccupancyProfile | ChangeConstructionState | ChangeStatedZero | RemoveStatedZero
+type ChangeBuildingCategory {
+  newBuildingCategory: BuildingCategory!
+}
+type ChangeAttachment {
+  newAttachment: Attachment!
+}
+type ChangeUseClass {
+  newUseClass: UseClass!
+}
+type ChangeMethod {
+  newMethod: CalculationMethod!
+}
+type ChangeNetFloorAreaM2 {
+  newNetFloorAreaM2: Float!
+}
+type ChangeHeatedVolumeM3 {
+  newHeatedVolumeM3: Float!
+}
+type ChangeGegQpFactor {
+  newGegQpFactor: Float!
+}
+type ChangeDeltaUWb {
+  newDeltaUWbWM2k: Float!
+}
+type ChangeAutomationClass {
+  newAutomationClass: AutomationClass!
+}
+type SpecifyHeatingSystem {
+  newHeating: HeatingSystem!
+}
+type SpecifyDhwSystem {
+  newDhw: DhwSystem!
+}
+type UpdateVentilation {
+  newVentilation: VentilationSystem!
+}
+type UpdateCooling {
+  newCooling: CoolingSystem!
+}
+type UpdateLighting {
+  newLighting: LightingSystem!
+}
+type UpdateRenewables {
+  newRenewables: Renewables!
+}
+type InsertZone {
+  index: Int!
+  zone: ThermalZone!
+}
+type RemoveZone {
+  id: String!
+}
+type ChangeZoneLabelEn {
+  zoneId: String!
+  newLabelEn: String!
+}
+type ChangeZoneLabelDe {
+  zoneId: String!
+  newLabelDe: String!
+}
+type ChangeZoneUsageProfile {
+  zoneId: String!
+  newUsageProfile: UsageProfile!
+}
+type ChangeZoneFanSchedule {
+  zoneId: String!
+  newFanSchedule: FanOperatingSchedule
+}
+type ChangeZoneOccupants {
+  zoneId: String!
+  newOccupants: Int!
+}
+type ChangeZoneAreaM2 {
+  zoneId: String!
+  newAreaM2: Float!
+}
+type ChangeZoneVolumeM3 {
+  zoneId: String!
+  newVolumeM3: Float!
+}
+type ChangeZoneThetaIHeatC {
+  zoneId: String!
+  newThetaIHeatC: Float!
+}
+type ChangeZoneThetaICoolC {
+  zoneId: String!
+  newThetaICoolC: Float!
+}
+type ChangeZoneInternalGainsWM2 {
+  zoneId: String!
+  newInternalGainsWM2: Float!
+}
+type ChangeZoneLightingPowerWM2 {
+  zoneId: String!
+  newLightingPowerWM2: Float!
+}
+type ChangeZoneThermalMass {
+  zoneId: String!
+  newThermalMassClass: ThermalMassClass!
+  newCWirkWhM2k: Float!
+}
+type InsertElement {
+  index: Int!
+  element: EnvelopeElement!
+}
+type RemoveElement {
+  id: String!
+}
+type ChangeElementLabelEn {
+  elementId: String!
+  newLabelEn: String!
+}
+type ChangeElementLabelDe {
+  elementId: String!
+  newLabelDe: String!
+}
+type ChangeElementKind {
+  elementId: String!
+  newKind: ElementKind!
+}
+type ChangeElementZoneId {
+  elementId: String!
+  newZoneId: String!
+}
+type ChangeElementAreaM2 {
+  elementId: String!
+  newAreaM2: Float!
+}
+type ChangeElementOrientationDeg {
+  elementId: String!
+  newOrientationDeg: Float!
+}
+type ChangeElementTiltDeg {
+  elementId: String!
+  newTiltDeg: Float!
+}
+type ChangeElementGValue {
+  elementId: String!
+  newGValue: Float!
+}
+type ChangeElementFc {
+  elementId: String!
+  newFc: Float!
+}
+type ChangeElementTransparentAreaRatio {
+  elementId: String!
+  newTransparentAreaRatio: Float
+}
+type ChangeElementAdjacency {
+  elementId: String!
+  newAdjacency: Adjacency!
+}
+type ChangeElementU {
+  elementId: String!
+  newUValueWM2k: Float!
+}
+type UpdateClimate {
+  newClimate: MonthlyClimate!
+}
+type ChangeThermalBridgeCorrectionNewThermalBridgeCorrectionBridges {
+  id: String!
+  source: String!
+  lengthM: Float!
+  actualPsiWMk: Float!
+  referencePsiWMk: Float
+}
 
-type FacadeDaylightEvidence { roomDepthM: Float! roomWidthM: Float! openingWidthM: Float! lintelHeightM: Float! workPlaneHeightM: Float! allowExtendedDepth: Boolean! reference: String! }
-type LightingRoomIndexEvidence { roomLengthM: Float! roomWidthM: Float! luminaireHeightM: Float! workPlaneHeightM: Float! reference: String! }
-type ChangeZoneFacadeDaylight { zoneId: String! newFacadeDaylight: FacadeDaylightEvidence }
-type ChangeZoneOccupancyProfile { zoneId: String! newOccupancyProfile: OccupancyProfile }
-type ChangeZoneLightingRoomIndex { zoneId: String! newLightingRoomIndex: LightingRoomIndexEvidence }
-type Din18599Mutation {
-  useClass: String! @state(class: ARTIFACT)
-  heatedAreaM2: Float! @state(class: ARTIFACT)
-  occupants: Int! @state(class: ARTIFACT)
-  hT: Float! @state(class: ARTIFACT)
-  hV: Float! @state(class: ARTIFACT)
-  climate: String! @state(class: ARTIFACT)
-  internalGainsWM2: Float! @state(class: ARTIFACT)
-  solarGainsKwh: Float! @state(class: ARTIFACT)
-  systemLossesKwh: Float! @state(class: ARTIFACT)
-  renewableKwh: Float! @state(class: ARTIFACT)
-  annualLimitKwh: Float! @state(class: ARTIFACT)
-  energyCarrier: String! @state(class: ARTIFACT)
-  referenceQPKwh: Float! @state(class: ARTIFACT)
-  changeZoneFacadeDaylight: ChangeZoneFacadeDaylight @state(class: ARTIFACT)
-  changeZoneOccupancyProfile: ChangeZoneOccupancyProfile @state(class: ARTIFACT)
-  changeZoneLightingRoomIndex: ChangeZoneLightingRoomIndex @state(class: ARTIFACT)
+type ChangeThermalBridgeCorrectionNewThermalBridgeCorrection {
+  category: String!
+  coverageConfirmed: Boolean!
+  bridges: [ChangeThermalBridgeCorrectionNewThermalBridgeCorrectionBridges!]!
+}
+
+type ChangeThermalBridgeCorrection {
+  newThermalBridgeCorrection: ChangeThermalBridgeCorrectionNewThermalBridgeCorrection
+}
+type ChangeAirTreatmentEvidenceNewAirTreatmentEvidence {
+  period: String!
+  process: String!
+  indicatorKwhPerM3H: Float!
+  airflowM3H: Float!
+  indicatorReference: String!
+  airflowReference: String!
+  scope: String!
+}
+
+type ChangeAirTreatmentEvidence {
+  newAirTreatmentEvidence: ChangeAirTreatmentEvidenceNewAirTreatmentEvidence
+}
+type ChangeZoneFacadeDaylight {
+  zoneId: String!
+  newFacadeDaylight: FacadeDaylightEvidence
+}
+type ChangeZoneLightingRoomIndex {
+  zoneId: String!
+  newLightingRoomIndex: LightingRoomIndexEvidence
+}
+type ChangeZoneOccupancyProfile {
+  zoneId: String!
+  newOccupancyProfile: OccupancyProfile
+}
+type ChangeConstructionState {
+  newConstructionState: ConstructionState!
+}
+type ChangeStatedZero {
+  path: String!
+  newReason: String!
+}
+type RemoveStatedZero {
+  path: String!
 }

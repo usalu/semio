@@ -1,0 +1,11 @@
+# WGPU command-page source recovery
+
+The missing native-only `📄️command-pages/🦀️.rs` under `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange` was recovered exclusively from g1-m03 with SHA-256 `f50d633e9869d7273856eb1cc6bca80d47a48db168df304495ad4c0e45bc3997`; its direct parent matched live and g1-m16 (`20261227T075827161Z-87022-bt9ee2`). The matching author test `🧪️tests/🦀️.rs` SHA `3de9f71737d012aea8b8a0494a46bf28b7849a3de330bf26aa5b8dd55ab4c432` and neutral fixture `🔣️.json` SHA `b7e7925c72960f537f55cdde90c6a068f9d1f6fffaf476e51286d1ec37efa5ce` were recovered from the same peer against the exact restored caller. The real source evaluator resolved all 6 records across WASI and Darwin cfg(test) with no missing files (`20261227T080244237Z-93880-0hk7gu`); this is not Rust compilation or an executed behavior test. The tests compare the borrowed source with the existing AppChannel encoder, budgets, cancellation and truncated reads.
+
+## Adjacent bound-source audit
+
+The restored leaf defines `CommandWireSource` and `CommandWireStep`, and contains no `BoundPartialFixedCommandPage`. Broader framework/product Rust search found that symbol only at the replication ingress re-export; no definition appeared in the local retained source cuts. `PartialFixedCommandPage` stores the issued source's full reference identity and length, checks both before each funded fill and finish, initializes at most 255 bytes per turn including padding, and requires funded finish or close before Drop. `RetainedCloneRef` is Copy while borrowing a sealed lease and projected identity; a correct bound wrapper must preserve that borrow and source across every fill and finish, and fund cleanup on cancellation.
+
+The existing ingress unit test still calls `PartialFixedCommandPage::finish_step` without its newly required source argument. Source-closure success does not typecheck that test. The parent owns the missing bound owner and associated tests; this audit made no changes there.
+
+Independent `protobufjs/minimal` encoded and decoded all five neutral fixture envelopes, including 2,100,000 command bytes and maximum u64 sequence (`20261227T080729605Z-1446-ef22cg`). This validates the independent fixture oracle and lengths, not the unexecuted Rust implementation.

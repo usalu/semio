@@ -12,7 +12,7 @@ const { chromium } = createRequire(process.cwd() + "/package.json")("playwright"
 function watchOpening(planId) {
   const opening = { readyMs: null, resultMs: null, usableMs: null, completeMs: null };
   window.opening = opening;
-  const surface = () => document.querySelector(`[data-surface-id^="window:"][data-surface-id$='"${planId}"]']`);
+  const surface = () => document.querySelector(`[data-surface-id="window:${planId}"]`);
   let hash = null, since = 0;
   const watch = () => {
     if (opening.completeMs !== null) return;

@@ -42,7 +42,7 @@ pub fn batten_forces(v_ed: f64, a: f64, n: f64, h0: f64) -> (f64, f64, f64) {
 
 /// 🧱️ Closely spaced built-up members: maximum chain spacing (§6.4.4, Table 6.9) in units of i_min.
 pub fn closely_spaced_max_spacing(back_to_back_angles: bool) -> f64 {
-    if back_to_back_angles { 15.0 } else { 70.0 }
+    semio_s_plugin_norm_compliance::ndp_common(if back_to_back_angles { "ndp.en1993.1-1.6.4.4.spacing.back-to-back" } else { "ndp.en1993.1-1.6.4.4.spacing.star" })
 }
 
 pub fn deflection_limit(span: f64, ratio: f64) -> f64 {
@@ -96,7 +96,8 @@ pub fn pipe_external_pressure_cr(e: f64, nu: f64, t: f64, d: f64) -> f64 {
 }
 
 pub fn spangler_ovalisation(kb: f64, w: f64, d: f64, e: f64, i_wall: f64, e_soil: f64) -> f64 {
-    kb * w * d.powi(3) / (8.0 * e * i_wall + 0.061 * e_soil * d.powi(3))
+    let row = |key: &str| semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1993.4-3.ovalisation.{key}"));
+    kb * w * d.powi(3) / (row("stiffness") * e * i_wall + row("soil") * e_soil * d.powi(3))
 }
 
 pub fn plate_lateral_pressure_stress(k: f64, p: f64, b: f64, t: f64) -> f64 {

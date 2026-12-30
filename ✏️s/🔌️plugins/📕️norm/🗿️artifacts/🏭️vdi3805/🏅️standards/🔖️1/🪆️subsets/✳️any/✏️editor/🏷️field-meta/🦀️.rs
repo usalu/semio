@@ -40,7 +40,18 @@ const TYPE_CODE: &[NormFieldChoice] = &[
     NormFieldChoice { value: "TYPE-A", label_en: "Type A", label_de: "Typ A" },
     NormFieldChoice { value: "TYPE-B", label_en: "Type B", label_de: "Typ B" },
     NormFieldChoice { value: "TYPE-C", label_en: "Type C", label_de: "Typ C" },
-    NormFieldChoice { value: "DEFAULT", label_en: "Default", label_de: "Default" },
+    NormFieldChoice { value: "DEFAULT", label_en: "Default", label_de: "Vorgabe" },
+];
+const MEDIUM: &[NormFieldChoice] = &[
+    NormFieldChoice { value: "water", label_en: "Water", label_de: "Wasser" },
+    NormFieldChoice { value: "air", label_en: "Air", label_de: "Luft" },
+    NormFieldChoice { value: "glycol", label_en: "Glycol mixture", label_de: "Glykolgemisch" },
+    NormFieldChoice { value: "steam", label_en: "Steam", label_de: "Dampf" },
+    NormFieldChoice { value: "refrigerant", label_en: "Refrigerant", label_de: "Kältemittel" },
+];
+const EDITION: &[NormFieldChoice] = &[
+    NormFieldChoice { value: "legacy", label_en: "Previous edition", label_de: "Vorherige Ausgabe" },
+    NormFieldChoice { value: "current", label_en: "Current edition", label_de: "Aktuelle Ausgabe" },
 ];
 const ATTR_KIND: &[NormFieldChoice] = &[
     NormFieldChoice { value: "valveHeating", label_en: "Heating control valve", label_de: "Heizungsstellventil" },
@@ -55,6 +66,16 @@ const fn m(label_en: &'static str, label_de: &'static str, unit: Option<UnitId>)
         Some(unit) => FieldSpec::quantity(label_en, label_de, unit),
         None => FieldSpec::new(label_en, label_de),
     }
+}
+
+/// 🔒️ `spec` shown with its label and without a picker, for a value that follows from other entries.
+const fn derived(spec: FieldSpec) -> FieldSpec {
+    FieldSpec { read_only: true, ..spec }
+}
+
+/// 🔬️ `spec` shown with `precision` decimals, for values far below one.
+const fn fine(spec: FieldSpec, precision: u8) -> FieldSpec {
+    FieldSpec { precision, ..spec }
 }
 
 const TABLE: &[(&str, FieldSpec)] = &[
@@ -84,7 +105,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("catalog.products[].identity.manufacturerCode", m("Manufacturer code", "Herstellercode", None)),
     ("catalog.products[].identity.productGroup", m("Product group", "Produktgruppe", None)),
     ("catalog.products[].title[]", m("Title", "Titel", None)),
-    ("catalog.products[].title[].locale", m("Title locale", "Titel-Locale", None)),
+    ("catalog.products[].title[].locale", m("Title language", "Titelsprache", None)),
     ("catalog.products[].title[].text", m("Title text", "Titeltext", None)),
     ("catalog.products[].sheet", m("Sheet (Blatt)", "Blatt", None)),
     ("catalog.products[].records[]", m("Native record", "Nativsatz", None)),
@@ -95,20 +116,20 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("catalog.products[].configuration.id", m("Configuration id", "Konfigurations-ID", None)),
     ("catalog.products[].configuration.geometryRef", m("Geometry reference", "Geometriereferenz", None)),
     ("catalog.products[].configuration.functionRefs[]", m("Curve reference", "Kennlinienreferenz", None)),
-    ("catalog.products[].configuration.attributes", FieldSpec::choice("Sheet attributes", "Blattattribute", ATTR_KIND)),
-    ("catalog.products[].configuration.attributes.kind", FieldSpec::choice("Attribute kind", "Attributart", ATTR_KIND)),
+    ("catalog.products[].configuration.attributes", m("Sheet attributes", "Blattattribute", None)),
+    ("catalog.products[].configuration.attributes.kind", derived(FieldSpec::choice("Attribute kind", "Attributart", ATTR_KIND))),
     ("catalog.products[].configuration.attributes.dn", m("Nominal diameter DN", "Nennweite DN", None)),
-    ("catalog.products[].configuration.attributes.kvsM3S", m("Flow coefficient kvs", "Durchflusskoeffizient kvs", Some(UnitId::CubicMetrePerSecond))),
+    ("catalog.products[].configuration.attributes.kvsM3S", fine(m("Flow coefficient kvs", "Durchflusskoeffizient kvs", Some(UnitId::CubicMetrePerSecond)), 7)),
     ("catalog.products[].configuration.attributes.pressureClass", FieldSpec::choice("Pressure class", "Druckstufe", PN)),
     ("catalog.products[].configuration.attributes.connectionType", FieldSpec::choice("Connection type", "Anschlussart", CONNECTION)),
-    ("catalog.products[].configuration.attributes.authorityMin", m("Authority min", "Autorität min", None)),
-    ("catalog.products[].configuration.attributes.authorityMax", m("Authority max", "Autorität max", None)),
-    ("catalog.products[].configuration.attributes.standardOutputW", m("Standard heat output Φ", "Normwärmeleistung Φ", Some(UnitId::Watt))),
+    ("catalog.products[].configuration.attributes.authorityMin", m("Minimum authority", "Kleinste Ventilautorität", None)),
+    ("catalog.products[].configuration.attributes.authorityMax", m("Maximum authority", "Größte Ventilautorität", None)),
+    ("catalog.products[].configuration.attributes.standardOutputW", m("Standard output", "Normwärmeleistung", Some(UnitId::Watt))),
     ("catalog.products[].configuration.attributes.heatExponentN", m("Heat exponent n", "Heizexponent n", None)),
     ("catalog.products[].configuration.attributes.lengthM", m("Radiator length", "Heizkörperlänge", Some(UnitId::Metre))),
     ("catalog.products[].configuration.attributes.heightM", m("Radiator height", "Heizkörperhöhe", Some(UnitId::Metre))),
     ("catalog.products[].configuration.attributes.depthM", m("Radiator depth", "Heizkörpertiefe", Some(UnitId::Metre))),
-    ("catalog.products[].configuration.attributes.nominalFlowM3S", m("Nominal flow", "Nennvolumenstrom", Some(UnitId::CubicMetrePerSecond))),
+    ("catalog.products[].configuration.attributes.nominalFlowM3S", fine(m("Nominal flow", "Nennvolumenstrom", Some(UnitId::CubicMetrePerSecond)), 7)),
     ("catalog.products[].configuration.attributes.dnSuction", m("Suction DN", "Saugseitige DN", None)),
     ("catalog.products[].configuration.attributes.dnDischarge", m("Discharge DN", "Druckseitige DN", None)),
     ("catalog.products[].configuration.attributes.nominalHeadM", m("Nominal head", "Nennförderhöhe", Some(UnitId::Metre))),
@@ -116,18 +137,15 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("catalog.products[].configuration.attributes.hydraulicEfficiency", m("Hydraulic efficiency", "Hydraulischer Wirkungsgrad", None)),
     ("catalog.products[].configuration.attributes.qhCurveRef", m("Q-H curve reference", "Q-H-Kennlinienreferenz", None)),
     ("catalog.products[].configuration.attributes.nominalHeatOutputW", m("Nominal heat output", "Nennwärmeleistung", Some(UnitId::Watt))),
-    ("catalog.products[].configuration.attributes.fuelType", FieldSpec::choice("Fuel / energy type", "Brennstoff-/Energieträger", FUEL)),
+    ("catalog.products[].configuration.attributes.fuelType", FieldSpec::choice("Fuel type", "Energieträger", FUEL)),
     ("catalog.products[].configuration.attributes.flowTempMaxC", m("Maximum flow temperature", "Maximale Vorlauftemperatur", Some(UnitId::Celsius))),
     ("catalog.products[].configuration.attributes.returnTempMinC", m("Minimum return temperature", "Minimale Rücklauftemperatur", Some(UnitId::Celsius))),
     ("catalog.products[].configuration.attributes.entries[]", m("Generic attribute", "Generisches Attribut", None)),
     ("catalog.products[].configuration.attributes.entries[].key", m("Attribute key", "Attributschlüssel", None)),
     ("catalog.products[].configuration.attributes.entries[].value", m("Attribute value", "Attributwert", None)),
     ("catalog.products[].configuration.attributes.entries[].unit", m("Attribute unit", "Attributeinheit", None)),
-    ("catalog.products[].configuration.attributes.entries[].key", m("Attribute key", "Attributschlüssel", None)),
-    ("catalog.products[].configuration.attributes.filter_class", FieldSpec::choice("Filter class", "Filterklasse", FILTER)),
-    ("catalog.products[].configuration.attributes.type_code", FieldSpec::choice("Type code", "Typcode", TYPE_CODE)),
-    ("catalog.products[].configuration.attributes.entries[id=filter_class].value", FieldSpec::choice("Filter class", "Filterklasse", FILTER)),
-    ("catalog.products[].configuration.attributes.entries[id=type_code].value", FieldSpec::choice("Type code", "Typcode", TYPE_CODE)),
+    ("catalog.products[].configuration.attributes.entries[key=filter_class].value", FieldSpec::choice("Filter class", "Filterklasse", FILTER)),
+    ("catalog.products[].configuration.attributes.entries[key=type_code].value", FieldSpec::choice("Type code", "Typcode", TYPE_CODE)),
     ("catalog.products[].accessories[]", m("Accessory link", "Zubehörverknüpfung", None)),
     ("catalog.products[].accessories[].accessoryId", m("Accessory product id", "Zubehör-Produkt-ID", None)),
     ("catalog.products[].accessories[].required", m("Accessory required", "Zubehör erforderlich", None)),
@@ -139,67 +157,56 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("geometry", m("Geometry", "Geometrie", None)),
     ("geometry[].id", m("Geometry id", "Geometrie-ID", None)),
     ("geometry[].bbox", m("Bounding box", "Begrenzungsrahmen", None)),
-    ("geometry[].bbox.minX", m("BBox min X", "BBox min X", Some(UnitId::Metre))),
-    ("geometry[].bbox.minY", m("BBox min Y", "BBox min Y", Some(UnitId::Metre))),
-    ("geometry[].bbox.minZ", m("BBox min Z", "BBox min Z", Some(UnitId::Metre))),
-    ("geometry[].bbox.maxX", m("BBox max X", "BBox max X", Some(UnitId::Metre))),
-    ("geometry[].bbox.maxY", m("BBox max Y", "BBox max Y", Some(UnitId::Metre))),
-    ("geometry[].bbox.maxZ", m("BBox max Z", "BBox max Z", Some(UnitId::Metre))),
+    ("geometry[].bbox.minX", m("Bounding box minimum X", "Kleinstes X des Begrenzungsrahmens", Some(UnitId::Metre))),
+    ("geometry[].bbox.minY", m("Bounding box minimum Y", "Kleinstes Y des Begrenzungsrahmens", Some(UnitId::Metre))),
+    ("geometry[].bbox.minZ", m("Bounding box minimum Z", "Kleinstes Z des Begrenzungsrahmens", Some(UnitId::Metre))),
+    ("geometry[].bbox.maxX", m("Bounding box maximum X", "Größtes X des Begrenzungsrahmens", Some(UnitId::Metre))),
+    ("geometry[].bbox.maxY", m("Bounding box maximum Y", "Größtes Y des Begrenzungsrahmens", Some(UnitId::Metre))),
+    ("geometry[].bbox.maxZ", m("Bounding box maximum Z", "Größtes Z des Begrenzungsrahmens", Some(UnitId::Metre))),
     ("geometry[].connections[]", m("Geometry connection", "Geometrieanschluss", None)),
     ("geometry[].connections[].id", m("Connection id", "Anschluss-ID", None)),
-    ("geometry[].connections[].x", m("Connection X", "Anschluss X", Some(UnitId::Metre))),
-    ("geometry[].connections[].y", m("Connection Y", "Anschluss Y", Some(UnitId::Metre))),
-    ("geometry[].connections[].z", m("Connection Z", "Anschluss Z", Some(UnitId::Metre))),
-    ("geometry[].connections[].nx", m("Connection normal X", "Anschlussnormale X", None)),
-    ("geometry[].connections[].ny", m("Connection normal Y", "Anschlussnormale Y", None)),
-    ("geometry[].connections[].nz", m("Connection normal Z", "Anschlussnormale Z", None)),
+    ("geometry[].connections[].medium", FieldSpec::choice("Connection medium", "Anschlussmedium", MEDIUM)),
+    ("geometry[].connections[].position", m("Connection position", "Anschlussposition", Some(UnitId::Metre))),
+    ("geometry[].connections[].position[]", m("Position coordinate X, Y, Z", "Positionskoordinate X, Y, Z", Some(UnitId::Metre))),
+    ("geometry[].connections[].direction", m("Connection direction", "Anschlussrichtung", None)),
+    ("geometry[].connections[].direction[]", m("Direction component X, Y, Z", "Richtungskomponente X, Y, Z", None)),
+    ("geometry[].connections[].diameterMm", m("Connection diameter in mm", "Anschlussdurchmesser in mm", None)),
     ("geometry[].parameters", m("Geometry parameters", "Geometrieparameter", None)),
     ("curves", m("Characteristic curves", "Kennlinien", None)),
     ("curves[].id", m("Curve id", "Kennlinien-ID", None)),
+    ("curves[].xUnit", m("X unit", "X-Einheit", None)),
+    ("curves[].xUnit.symbol", m("X unit symbol", "Zeichen der X-Einheit", None)),
+    ("curves[].xUnit.kind", m("X quantity", "X-Größe", None)),
+    ("curves[].xUnit.delta", m("X is a difference", "X ist eine Differenz", None)),
+    ("curves[].xUnit.siFactor", fine(m("X factor to SI", "X-Faktor nach SI", None), 10)),
+    ("curves[].yUnit", m("Y unit", "Y-Einheit", None)),
+    ("curves[].yUnit.symbol", m("Y unit symbol", "Zeichen der Y-Einheit", None)),
+    ("curves[].yUnit.kind", m("Y quantity", "Y-Größe", None)),
+    ("curves[].yUnit.delta", m("Y is a difference", "Y ist eine Differenz", None)),
+    ("curves[].yUnit.siFactor", fine(m("Y factor to SI", "Y-Faktor nach SI", None), 10)),
     ("curves[].points[]", m("Curve point", "Kennlinienpunkt", None)),
     ("curves[].points[].x", m("Curve point x", "Kennlinienpunkt x", None)),
     ("curves[].points[].y", m("Curve point y", "Kennlinienpunkt y", None)),
+    ("editionProfile[]", FieldSpec::choice("Edition profile of the sheet", "Ausgabenprofil des Blatts", EDITION)),
     ("editionProfile", m("Edition profile", "Ausgabenprofil", None)),
-    ("correctionAsOf", m("Correction as of", "Korrekturstand", None)),
+    ("correctionAsOf", m("Correction as of", "Berichtigungsstand", None)),
     ("correctionAsOf.year", m("Correction year", "Korrekturjahr", None)),
     ("correctionAsOf.month", m("Correction month", "Korrekturmonat", None)),
-    ("strictMode", m("Strict mode", "Strict Mode", None)),
+    ("strictMode", m("Strict mode", "Strenger Modus", None)),
 ];
 
-/// 🏷️ Exact-path / `[]`-wildcard metadata for manufacturer-catalogue fields.
+/// 🗺️ `path` with the row of a map written like the row of a list; a map row reads the same by key and by selector.
+fn table_path(path: &str) -> String {
+    let row = |map: &str| {
+        let row = path.strip_prefix(map)?.strip_prefix('.')?;
+        Some(format!("{map}[]{}", &row[row.find(['.', '[']).unwrap_or(row.len())..]))
+    };
+    ["geometry", "curves", "editionProfile"].into_iter().find_map(row).unwrap_or_else(|| path.to_owned())
+}
+
+/// 🏷️ Exact-path / `[]`-wildcard metadata for manufacturer-catalogue fields; a row that names itself by a `key` may have its own entry.
 fn describe_vdi3805_field(path: &str) -> Option<FieldSpec> {
-    if let Some(meta) = lookup_norm_field_meta(TABLE, path) {
-        return Some(meta);
-    }
-    if let Some(rest) = path.strip_prefix("curves.") {
-        if let Some(points_at) = rest.find(".points") {
-            let suffix = &rest[points_at + 1..];
-            let wild = format!("curves[].{suffix}");
-            if let Some(meta) = lookup_norm_field_meta(TABLE, &wild) {
-                return Some(meta);
-            }
-            if wild.contains("points[].x") || wild.ends_with(".x") {
-                return Some(m("Curve point x", "Kennlinienpunkt x", None));
-            }
-            if wild.contains("points[].y") || wild.ends_with(".y") {
-                return Some(m("Curve point y", "Kennlinienpunkt y", None));
-            }
-            if wild.starts_with("points") {
-                return Some(m("Curve points", "Kennlinienpunkte", None));
-            }
-        }
-        return Some(m("Characteristic curve", "Kennlinie", None));
-    }
-    if path.starts_with("geometry.") {
-        if path.contains(".connections") {
-            return Some(FieldSpec::new("Geometry connection", "Geometrieanschluss"));
-        }
-        return Some(FieldSpec::new("Geometry", "Geometrie"));
-    }
-    if path.starts_with("editionProfile.") {
-        return Some(FieldSpec::new("Edition profile choice", "Ausgabenprofilwahl"));
-    }
-    None
+    lookup_norm_field_meta(TABLE, &table_path(path))
 }
 
 /// 🛡️ Descriptive field metadata admitted by the family's actual native setter vocabulary.
@@ -209,7 +216,11 @@ pub fn vdi3805_field_meta(path: &str) -> Option<FieldSpec> {
         describe_vdi3805_field(path),
         semio_s_artifact_norm_vdi3805_mutations::can_set_field(path),
         ),
-        semio_s_artifact_norm_vdi3805_mutations::EDIT_RULES.can_insert_item(path),
-        semio_s_artifact_norm_vdi3805_mutations::EDIT_RULES.can_remove_item(path, semio_s_artifact_norm_vdi3805_mutations::ID_REMOVALS.iter().map(|rule| rule.path)),
+        semio_s_artifact_norm_vdi3805_mutations::can_insert_item(path),
+        semio_s_artifact_norm_vdi3805_mutations::can_remove_item(path),
     )
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;

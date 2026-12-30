@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1994Snapshot, Op> for ChangeSlabActionXM where
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change slab position of the point force along the span of the slab action", "Deckeneinwirkung: Deckeneinwirkung: Position der Einzellast entlang der Spannweite ändern")
+        semio_ui_locale::LocalizedLabel::native("Change slab position of the point force along the span of the slab action", "Deckeneinwirkung: Position der Einzellast entlang der Spannweite ändern")
     }
     fn target(&self) -> Vec<String> {
         vec![self.slab_id.clone(), self.id.clone()]

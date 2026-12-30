@@ -1,0 +1,9 @@
+# Draw canvas touch and gesture controls
+
+Draw mounts its gesture controls inside the canvas surface. The surface long-press tracker previously ignored touches on controls before counting them. With one finger on the canvas and another on a gesture-bar control, in either order, the tracker incorrectly invoked its held callback and opened a canvas context menu, interrupting the drawing gesture.
+
+The tracker now counts every touch inside the surface before deciding whether that target may start a canvas long press; a second touch cancels the pending press. Native context menus on controls remain outside canvas handling. The neutral fixture specifies both touch orders, with SQLite independently calculating the expected single-touch eligibility. The mounted surface regression failed both cases before the fix.
+
+Validation: the full focused Canvas2d touch suite passed 36/36, including existing one-finger, two-finger, ownership and cancellation tests and a native control-menu check. This exercises mounted pointer events in jsdom, not a physical mobile device. Run: repo tools exec --light vitest -- run --config '<ticket>/draw-longpress-vitest-dec30.mjs' --configLoader native, with SEMIO_TICKET_DIR set to this ticket.
+
+Follow-up: reviewed the tracked pointer lifecycle and did not establish another reproducible defect. The touch, capture-cancel, pointer-type and gesture-bar suites passed together: 4 files, 45 tests, with one Vitest worker. The initial parallel run was cancelled by the host memory warden. An initial sequential configuration also included a Bun-only suite, which Vitest cannot run; it was excluded from the passing Vitest run. Command: repo tools exec --light vitest -- run --maxWorkers 1 --config '<ticket>/draw-touch-adjacent-vitest-dec30.mjs' --configLoader native, with SEMIO_TICKET_DIR set to this ticket.

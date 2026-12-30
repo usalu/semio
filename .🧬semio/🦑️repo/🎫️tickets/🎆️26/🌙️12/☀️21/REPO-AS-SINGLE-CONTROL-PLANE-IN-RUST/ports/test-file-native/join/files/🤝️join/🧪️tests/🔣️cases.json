@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "results": [
+    { "name": "clean pass is shared", "lines": ["test-file.result {\"exit\":0,\"shareable\":true,\"json\":\"{}\",\"human\":{\"en\":\"e\",\"de\":\"d\"}}"], "followed": 0 },
+    { "name": "clean failure is shared", "lines": ["test-file.result {\"exit\":1,\"shareable\":true,\"json\":\"{}\",\"human\":{\"en\":\"e\",\"de\":\"d\"}}"], "followed": 1 },
+    { "name": "no grant is taken over", "lines": ["test-file.result {\"exit\":75,\"shareable\":false,\"json\":\"{}\",\"human\":{\"en\":\"e\",\"de\":\"d\"}}"], "followed": null },
+    { "name": "moved sources are taken over", "lines": ["test-file.result {\"exit\":5,\"shareable\":false,\"json\":\"{}\",\"human\":{\"en\":\"e\",\"de\":\"d\"}}"], "followed": null },
+    { "name": "a leader that published nothing is taken over", "lines": ["running 2 tests"], "followed": null }
+  ],
+  "material": [
+    { "name": "same sources", "change": null, "same": true },
+    { "name": "edited source", "change": "m/a.rs", "same": false },
+    { "name": "new source", "change": "m/new.rs", "same": false },
+    { "name": "build output", "change": "m/target/x", "same": true }
+  ]
+}

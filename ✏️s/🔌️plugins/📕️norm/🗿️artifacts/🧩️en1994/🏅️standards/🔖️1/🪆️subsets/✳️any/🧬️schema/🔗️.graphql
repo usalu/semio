@@ -189,6 +189,14 @@ type Placement {
   z: Float!
   yaw: Float!
 }
+type ColumnAction {
+  id: String!
+  kind: ActionKind!
+  category: String!
+  stage: ActionStage!
+  nKN: Float!
+  mKNm: Float!
+}
 type Stud {
   id: String!
   beamId: String!

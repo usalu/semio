@@ -1,0 +1,819 @@
+[
+ {
+  "id": "ndp.en1992.anchor-interaction-concrete",
+  "code": "EN 1992",
+  "part": "4",
+  "clause": "7.2.3",
+  "symbol": "exponent for concrete failure",
+  "recommended": 1.5,
+  "naDe": 1.5,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-4",
+   "edition": "to be recorded at verification",
+   "locator": "7.2.3"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.anchor-interaction-linear",
+  "code": "EN 1992",
+  "part": "4",
+  "clause": "7.2.3",
+  "symbol": "limit of the linear form",
+  "recommended": 1.2,
+  "naDe": 1.2,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-4",
+   "edition": "to be recorded at verification",
+   "locator": "7.2.3"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.anchor-interaction-steel",
+  "code": "EN 1992",
+  "part": "4",
+  "clause": "7.2.3",
+  "symbol": "exponent for steel failure",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-4",
+   "edition": "to be recorded at verification",
+   "locator": "7.2.3"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.asmax-share",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.2.1.1(3)",
+  "symbol": "A_s,max/A_c",
+  "recommended": 0.04,
+  "naDe": 0.04,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.2.1.1(3)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard. Note: the German annex may give 0.08 (recollection); the program uses 0.04 for both, the stricter value."
+ },
+ {
+  "id": "ndp.en1992.asmin-floor",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.2.1.1(1)",
+  "symbol": "least A_s,min/(b_t d)",
+  "recommended": 0.0013,
+  "naDe": 0.0013,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.2.1.1(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.asmin-tensile-factor",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.2.1.1(1)",
+  "symbol": "factor of f_ctm/f_yk in A_s,min",
+  "recommended": 0.26,
+  "naDe": 0.26,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.2.1.1(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.bar-spacing-aggregate-allowance",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "8.2(2)",
+  "symbol": "k_2 in mm beside d_g",
+  "recommended": 5.0,
+  "naDe": 5.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "8.2(2)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.bar-spacing-min",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "8.2(2)",
+  "symbol": "least clear distance in mm",
+  "recommended": 20.0,
+  "naDe": 20.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "8.2(2)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.bridge-sigma-c-char",
+  "code": "EN 1992",
+  "part": "2",
+  "clause": "7.2(102)",
+  "symbol": "sigma_c/f_ck in bridges",
+  "recommended": 0.6,
+  "naDe": 0.6,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-2",
+   "edition": "to be recorded at verification",
+   "locator": "7.2(102)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard. Note: the program compares a frequent stress with it; the clause may mean the characteristic combination."
+ },
+ {
+  "id": "ndp.en1992.bundle-count-max",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "8.9.1(2)",
+  "symbol": "bars of a bundle",
+  "recommended": 3.0,
+  "naDe": 3.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "8.9.1(2)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard. Note: 4 in compression and at laps."
+ },
+ {
+  "id": "ndp.en1992.bundle-diameter-max",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "8.9.1(2)",
+  "symbol": "phi_n in mm",
+  "recommended": 55.0,
+  "naDe": 55.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "8.9.1(2)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.col-asmax-share",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.5.2(3)",
+  "symbol": "A_s,max/A_c of a column",
+  "recommended": 0.04,
+  "naDe": 0.04,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.5.2(3)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard. Note: at laps 0.08; the German annex may give 0.09 (recollection)."
+ },
+ {
+  "id": "ndp.en1992.col-asmax-share-lap",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.5.2(3)",
+  "symbol": "A_s,max/A_c of a column at laps",
+  "recommended": 0.08,
+  "naDe": 0.08,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.5.2(3)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.col-asmin-floor",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.5.2(2)",
+  "symbol": "least A_s,min/A_c of a column",
+  "recommended": 0.002,
+  "naDe": 0.002,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.5.2(2)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.cover-ground.blinding",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "4.4.1.3(4)",
+  "symbol": "least cover on blinding in mm",
+  "recommended": 40.0,
+  "naDe": 40.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "4.4.1.3(4)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.cover-ground.soil",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "4.4.1.3(4)",
+  "symbol": "least cover against soil in mm",
+  "recommended": 75.0,
+  "naDe": 75.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "4.4.1.3(4)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.deep-beam-mesh-min",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.7(1)",
+  "symbol": "least mesh per face in mm2/m",
+  "recommended": 150.0,
+  "naDe": 150.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.7(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.deep-beam-mesh-share",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.7(1)",
+  "symbol": "mesh per face / A_c",
+  "recommended": 0.001,
+  "naDe": 0.001,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.7(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard. Note: the German annex may give 0.075 % (recollection)."
+ },
+ {
+  "id": "ndp.en1992.ductility.eps-uk-min.a",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "Annex C, Table C.1",
+  "symbol": "least eps_uk, class A",
+  "recommended": 0.025,
+  "naDe": 0.025,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "Annex C, Table C.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.ductility.eps-uk-min.b",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "Annex C, Table C.1",
+  "symbol": "least eps_uk, class B",
+  "recommended": 0.05,
+  "naDe": 0.05,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "Annex C, Table C.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.ductility.eps-uk-min.c",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "Annex C, Table C.1",
+  "symbol": "least eps_uk, class C",
+  "recommended": 0.075,
+  "naDe": 0.075,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "Annex C, Table C.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.ductility.k-min.a",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "Annex C, Table C.1",
+  "symbol": "least k = f_t/f_yk, class A",
+  "recommended": 1.05,
+  "naDe": 1.05,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "Annex C, Table C.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.ductility.k-min.b",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "Annex C, Table C.1",
+  "symbol": "least k = f_t/f_yk, class B",
+  "recommended": 1.08,
+  "naDe": 1.08,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "Annex C, Table C.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.ductility.k-min.c",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "Annex C, Table C.1",
+  "symbol": "least k = f_t/f_yk, class C",
+  "recommended": 1.15,
+  "naDe": 1.15,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "Annex C, Table C.1"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.fatigue-shear.base",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "6.8.7(4)",
+  "symbol": "constant term",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "6.8.7(4)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.fatigue-shear.cap-c50",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "6.8.7(4)",
+  "symbol": "cap up to C50/60",
+  "recommended": 0.9,
+  "naDe": 0.9,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "6.8.7(4)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.fatigue-shear.cap-high",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "6.8.7(4)",
+  "symbol": "cap above C50/60",
+  "recommended": 0.8,
+  "naDe": 0.8,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "6.8.7(4)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.fatigue-shear.slope",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "6.8.7(4)",
+  "symbol": "slope with V_min/V_Rd,c",
+  "recommended": 0.45,
+  "naDe": 0.45,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "6.8.7(4)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.large-bar-surface-share",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "8.8(8)",
+  "symbol": "A_s,surf/A_ct,ext",
+  "recommended": 0.01,
+  "naDe": 0.01,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "8.8(8)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.lateral.aspect-max",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "5.9(3)",
+  "symbol": "h/b, persistent",
+  "recommended": 2.5,
+  "naDe": 2.5,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "5.9(3)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.lateral.aspect-max-transient",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "5.9(3)",
+  "symbol": "h/b, transient",
+  "recommended": 3.5,
+  "naDe": 3.5,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "5.9(3)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.lateral.slenderness-factor",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "5.9(3)",
+  "symbol": "factor of l_0t/b, persistent",
+  "recommended": 50.0,
+  "naDe": 50.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "5.9(3)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.lateral.slenderness-factor-transient",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "5.9(3)",
+  "symbol": "factor of l_0t/b, transient",
+  "recommended": 70.0,
+  "naDe": 70.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "5.9(3)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.links-spacing-max",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.2.2(6)",
+  "symbol": "s_l,max/d",
+  "recommended": 0.75,
+  "naDe": 0.75,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.2.2(6)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard. Note: the German annex has a table by shear level (recollection)."
+ },
+ {
+  "id": "ndp.en1992.min-eccentricity",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "6.1(4)",
+  "symbol": "least e_0 in mm",
+  "recommended": 20.0,
+  "naDe": 20.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "6.1(4)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard. Note: beside h/30."
+ },
+ {
+  "id": "ndp.en1992.prestress-sigma-c-transfer",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "5.10.2.2(5)",
+  "symbol": "sigma_c/f_ck(t) at stressing",
+  "recommended": 0.6,
+  "naDe": 0.6,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "5.10.2.2(5)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.prestress-sigma-c-transfer-proven",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "5.10.2.2(5)",
+  "symbol": "sigma_c/f_ck(t) at stressing of pre-tensioned members with proof",
+  "recommended": 0.7,
+  "naDe": 0.7,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "5.10.2.2(5)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.slab-shear-thickness-min",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.3.2(1)",
+  "symbol": "slab thickness for links in mm",
+  "recommended": 200.0,
+  "naDe": 200.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.3.2(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.support-steel-share",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.2.1.4(1)",
+  "symbol": "support steel / span steel",
+  "recommended": 0.25,
+  "naDe": 0.25,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.2.1.4(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.torsion-link-perimeter-divisor",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.2.3(3)",
+  "symbol": "u/s_max of torsion links",
+  "recommended": 8.0,
+  "naDe": 8.0,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.2.3(3)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.wall-asvmax-share",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.6.2(1)",
+  "symbol": "A_s,vmax/A_c of a wall",
+  "recommended": 0.04,
+  "naDe": 0.04,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.6.2(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.en1992.wall-asvmin-share",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.6.2(1)",
+  "symbol": "A_s,vmin/A_c of a wall",
+  "recommended": 0.002,
+  "naDe": 0.002,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.6.2(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard. Note: the German annex has its own rule (recollection)."
+ },
+ {
+  "id": "ndp.en1992.wall-link-share",
+  "code": "EN 1992",
+  "part": "1-1",
+  "clause": "9.6.4(1)",
+  "symbol": "A_sv/A_c above which a wall needs links",
+  "recommended": 0.02,
+  "naDe": 0.02,
+  "unit": "",
+  "source": {
+   "document": "DIN EN 1992-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "9.6.4(1)"
+  },
+  "status": "unverified",
+  "specRef": "coded limits 2026-12-23: value as used by the artifact",
+  "asWritten": "",
+  "evidence": "source not yet found (recollection). UNVERIFIED: number taken from the program, not read from the printed standard."
+ }
+]

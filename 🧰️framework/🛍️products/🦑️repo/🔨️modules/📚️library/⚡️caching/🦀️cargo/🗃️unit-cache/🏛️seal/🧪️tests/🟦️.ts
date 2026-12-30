@@ -124,7 +124,37 @@ test("the compiler wrapper stand-in names the sealed copy, never the live toolin
  try{
   const cache=join(root,"u"),shim=ensureUnitCacheShimV1(cache),sealed=sealedUnitCacheV1(cache),script=sealed.entries[0]!;
   expect(unitCacheWrapperEnvironmentV1(cache,process.env).SEMIO_UNIT_CACHE_WRAPPER).toBe(shim);expect(script).toBe(sealed.entries[0]!);expect(script.startsWith(join(cache,policy.directory))).toBe(true);expect(script).not.toBe(UNIT_CACHE_SCRIPT_V1);
-  if(process.platform!=="win32"){const text=readFileSync(shim,"utf8");expect(text).toContain(script);expect(text).not.toContain(UNIT_CACHE_SCRIPT_V1);expect(shim,"the stand-in is named by the rule of the launcher: the sealed digest and the runtime").toBe(unitCacheShimPathV1(cache,process.platform,unitCacheSealedShimIdV1(sealed.digest,process.execPath)));}
+  if(process.platform!=="win32"){const text=readFileSync(shim,"utf8");expect(text).toContain(script);expect(text).not.toContain(UNIT_CACHE_SCRIPT_V1);expect(shim,"the stand-in is named by the rule of the launcher: the sealed digest, runtime and selected script").toBe(unitCacheShimPathV1(realpathSync(cache),process.platform,unitCacheSealedShimIdV1(sealed.digest,process.execPath,script)));}
+ }finally{rmSync(root,{recursive:true,force:true});}
+},120000);
+
+test("compiler wrapper modes retain separate immutable POSIX and Windows launchers", () => {
+ const root=scratch(),cache=join(root,"u");
+ const platformBuilders={
+  bundle:(_runtime:string,entry:string)=>entry,
+  compile:(_runtime:string,_entry:string,output:string,bundle:string)=>{writeFileSync(output,bundle);},
+ };
+ try{
+  for(const platform of ["linux","win32"] as const){
+   const shim=(mode:"local"|"fleet")=>ensureUnitCacheShimV1(cache,process.execPath,undefined,platform,platformBuilders,undefined,mode);
+   const fleet=shim("fleet"),fleetText=readFileSync(fleet,"utf8");
+   const local=shim("local"),localText=readFileSync(local,"utf8");
+   expect(local).not.toBe(fleet);
+   if(platform==="linux"){
+    const seal=sealedUnitCacheV1(cache);
+    const scripts=[seal.entries[0]!,sealedUnitCacheV1(cache,process.execPath,"local").entries[0]!];
+    const oracle=spawnSync(python,["-I","-c","import hashlib,sys; print(*(hashlib.sha256((sys.argv[1] + chr(0) + path).encode()).hexdigest()[:8] for path in sys.argv[2:]), sep=chr(10))",process.execPath,...scripts],{encoding:"utf8"});
+    expect(oracle.status,oracle.stderr).toBe(0);
+    expect([fleet,local].map(path=>path.slice(-8))).toEqual(oracle.stdout.trim().split("\n"));
+   }
+   expect(fleetText).toContain(platform==="win32"?"🏁️entry.ts":"📜️script.ts");
+   expect(localText).toContain(platform==="win32"?"🏁️local.ts":"📜️local.ts");
+   expect(readFileSync(fleet,"utf8")).toBe(fleetText);
+   expect(shim("fleet")).toBe(fleet);
+   expect(readFileSync(local,"utf8")).toBe(localText);
+   expect(shim("local")).toBe(local);
+   expect(readFileSync(fleet,"utf8")).toBe(fleetText);
+  }
  }finally{rmSync(root,{recursive:true,force:true});}
 },120000);
 

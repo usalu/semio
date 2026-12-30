@@ -1,0 +1,14 @@
+[
+  {
+    "name": "🔓️release-set",
+    "directory": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🔓️release-set",
+    "entry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🔓️release-set/🦀️.rs",
+    "features": []
+  },
+  {
+    "name": "🫧️containment",
+    "directory": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🫧️containment",
+    "entry": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🫧️containment/🦀️.rs",
+    "features": []
+  }
+]

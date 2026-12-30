@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "language",
+    "waiting",
+    "retry",
+    "sample"
+  ],
+  "properties": {
+    "language": {
+      "enum": [
+        "en",
+        "de"
+      ]
+    },
+    "waiting": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retry": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sample": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "name": "models/../scene.gltf",
+      "key": "scene.gltf",
+      "body": "direct root"
+    },
+    {
+      "name": "folder\\textures/./albedo.bin",
+      "key": "folder/textures/albedo.bin",
+      "body": "original bytes"
+    },
+    {
+      "name": "a/../../escape.bin",
+      "unsafe": true
+    },
+    {
+      "name": "/absolute.bin",
+      "unsafe": true
+    },
+    {
+      "name": "backup.zip",
+      "archive": true
+    },
+    {
+      "name": "large/payload.bin",
+      "key": "large/payload.bin",
+      "body": "0123456789abcdef",
+      "repeat": 300
+    }
+  ]
+}

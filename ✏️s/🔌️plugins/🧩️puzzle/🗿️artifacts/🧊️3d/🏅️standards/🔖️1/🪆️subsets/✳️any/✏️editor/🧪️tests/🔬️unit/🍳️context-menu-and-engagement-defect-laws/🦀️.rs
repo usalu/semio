@@ -520,3 +520,20 @@ async fn outliner_set_verbs_are_idempotent_by_value_and_refuse_a_missing_value()
     }
 }
 //#endregion 🩹️CheckedDefects
+
+/// 🪟️ Escape clears the addressed utility before the shared Fill tool.
+#[semio_framework_async_macros::async_test]
+async fn gesture_scope_escape_clears_utility_before_fill() {
+    let mut app = app().await;
+    let window = "puzzle3d-abort-owner";
+    dispatch(&mut app, SET_ACTIVE_TOOL_ACTION_ID, Some(&json!({"toolId": "fill"})), Some(window)).await.unwrap();
+    dispatch(&mut app, SET_ACTIVE_UTILITY_ACTION_ID, Some(&json!({"utilityId": "brush"})), Some(window)).await.unwrap();
+    let result = dispatch(&mut app, "engagementAbort", None, Some(window)).await.unwrap();
+    assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { window_id, utility_id } if window_id == window && utility_id.is_empty())));
+    assert!(!result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { .. }) || matches!(effect, Effect::DispatchAction { action, .. } if action == semio_framework_tool_run::TOOL_RUN_ABORT_ACTION_ID)));
+    dispatch(&mut app, SET_ACTIVE_UTILITY_ACTION_ID, Some(&json!({"utilityId": ""})), Some(window)).await.unwrap();
+    let next = dispatch(&mut app, "engagementAbort", None, Some(window)).await.unwrap();
+    assert!(next.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { tool_id } if tool_id.is_empty())));
+    assert!(!next.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })));
+    close_app(&mut app).await;
+}

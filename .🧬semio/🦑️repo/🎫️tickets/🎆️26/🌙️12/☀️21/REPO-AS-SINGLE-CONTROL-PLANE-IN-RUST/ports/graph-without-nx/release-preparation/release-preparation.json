@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "prerequisites, component crates and job packages join once, sorted",
+      "components": [
+        "c/a"
+      ],
+      "packages": [
+        "jobs/x",
+        "c/a"
+      ],
+      "target": {
+        "cache": false,
+        "dependsOn": [
+          "workspace:deps"
+        ],
+        "metadata": {
+          "semio": {
+            "orchestrator": true,
+            "release": {
+              "prerequisites": [
+                "workspace:deps",
+                "a:catalog"
+              ],
+              "jobs": [
+                {
+                  "root": "jobs/x"
+                },
+                {
+                  "root": "jobs/none"
+                },
+                {
+                  "root": "c/a"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": [
+        "a:catalog",
+        "gen:c/a",
+        "gen:jobs/x",
+        "workspace:deps"
+      ]
+    },
+    {
+      "name": "a cached release is refused",
+      "components": [],
+      "packages": [],
+      "target": {
+        "cache": true,
+        "dependsOn": [
+          "workspace:deps"
+        ],
+        "metadata": {
+          "semio": {
+            "orchestrator": true,
+            "release": {
+              "prerequisites": [
+                "workspace:deps",
+                "a:catalog"
+              ],
+              "jobs": [
+                {
+                  "root": "jobs/x"
+                },
+                {
+                  "root": "jobs/none"
+                },
+                {
+                  "root": "c/a"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "a release that is no orchestrator is refused",
+      "components": [],
+      "packages": [],
+      "target": {
+        "cache": false,
+        "dependsOn": [
+          "workspace:deps"
+        ],
+        "metadata": {
+          "semio": {
+            "orchestrator": false,
+            "release": {
+              "prerequisites": [
+                "workspace:deps",
+                "a:catalog"
+              ],
+              "jobs": [
+                {
+                  "root": "jobs/x"
+                },
+                {
+                  "root": "jobs/none"
+                },
+                {
+                  "root": "c/a"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "expected": null
+    },
+    {
+      "name": "a release without jobs is refused",
+      "components": [],
+      "packages": [],
+      "target": {
+        "cache": false,
+        "dependsOn": [
+          "workspace:deps"
+        ],
+        "metadata": {
+          "semio": {
+            "orchestrator": true,
+            "release": {
+              "prerequisites": []
+            }
+          }
+        }
+      },
+      "expected": null
+    }
+  ]
+}

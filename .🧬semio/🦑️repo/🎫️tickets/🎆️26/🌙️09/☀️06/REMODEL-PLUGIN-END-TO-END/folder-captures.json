@@ -1,0 +1,44 @@
+[
+  {
+    "id": "small-control",
+    "archive": "current-folder-control/current-three-photos.semio-archive",
+    "document": "01a2b394-7480-78b3-b49c-665fab1c7317",
+    "bytes": 155502,
+    "sha256": "983d8c3a7c4f04e8f7ae38d75fc8e78596417f76c6bc9519d4b02b358982ffd8"
+  },
+  {
+    "id": "photos",
+    "archive": "verified-folder-frontier-capture/current-photos.semio-archive",
+    "document": "01a2b3af-5c9a-7f46-8d34-f5416becb319",
+    "bytes": 5128329,
+    "sha256": "1636d2d50eb4e2a444312e7400d9ffe6c7c860c2313330122c316c41f5c06e75"
+  },
+  {
+    "id": "finished",
+    "archive": "verified-folder-frontier-capture/current-finished.semio-archive",
+    "document": "01a2b3ae-e1c0-772c-99c5-2b7de67cbd7e",
+    "bytes": 8157030,
+    "sha256": "701c69b932fa7ae2a37c2791e18caed5537c9db7b966daab9afc056ad11aa293"
+  },
+  {
+    "id": "glb",
+    "archive": "verified-folder-frontier-capture/current-glb.semio-archive",
+    "document": "01a2b3af-d040-7da6-bf0c-68621e9dd05d",
+    "bytes": 8157030,
+    "sha256": "796ce3e350bdfce44c02844998bdd88ae9f266e91b12f062bf7e12d03505386e"
+  },
+  {
+    "id": "reconstruction",
+    "archive": "archive-probe/remodeling-20261226T160350Z.semio-archive",
+    "document": "01a2b310-452e-7d93-9354-45c1c7abde6d",
+    "bytes": 8764628,
+    "sha256": "486ebda7858bb7a674265a231315b55636097b8fdcb7934bda9710fcca2e44ae"
+  },
+  {
+    "id": "fresh-reconstruction-8fee71",
+    "archive": "fresh-reconstruction-8fee71-ack-1139/remodeling-20261227T115143Z.semio-archive",
+    "document": "01a2b74e-c8a7-7cb6-ac70-7c78828c7327",
+    "bytes": 8154128,
+    "sha256": "2385f0cd2c61548262012fd8823ee26137164fd9af0fc9603a72af3ab5c13f9e"
+  }
+]

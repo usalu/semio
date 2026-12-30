@@ -1,0 +1,44 @@
+[
+  {
+    "name": "same page",
+    "mode": "same",
+    "absolute": 4,
+    "additional": 0,
+    "passes": true
+  },
+  {
+    "name": "different id",
+    "mode": "id",
+    "absolute": 4,
+    "additional": 0,
+    "passes": false
+  },
+  {
+    "name": "different allocation",
+    "mode": "page",
+    "absolute": 4,
+    "additional": 0,
+    "passes": false
+  },
+  {
+    "name": "different ordinal",
+    "mode": "ordinal",
+    "absolute": 4,
+    "additional": 0,
+    "passes": false
+  },
+  {
+    "name": "new page funded",
+    "mode": "page",
+    "absolute": 4,
+    "additional": 4,
+    "passes": true
+  },
+  {
+    "name": "absolute bound remains",
+    "mode": "same",
+    "absolute": 3,
+    "additional": 0,
+    "passes": false
+  }
+]

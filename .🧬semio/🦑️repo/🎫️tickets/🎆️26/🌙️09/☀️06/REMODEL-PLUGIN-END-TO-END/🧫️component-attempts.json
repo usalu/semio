@@ -1,0 +1,5 @@
+[
+  {"name":"recovered","attempts":["tempfail","success"],"result":"success","count":2},
+  {"name":"later true failure","attempts":["tempfail","fatal"],"result":"fatal","count":2},
+  {"name":"first true failure","attempts":["fatal"],"result":"fatal","count":1}
+]

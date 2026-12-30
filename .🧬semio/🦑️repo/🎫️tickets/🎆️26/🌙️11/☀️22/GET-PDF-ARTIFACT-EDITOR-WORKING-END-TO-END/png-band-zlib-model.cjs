@@ -1,0 +1,6 @@
+const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
+const cases=JSON.parse(fs.readFileSync(path.join(__dirname,'png-band-zlib-fixtures.json'),'utf8')),out=path.join(__dirname,'🗑️generated');fs.mkdirSync(out,{recursive:true});
+function crc(b){let c=0xffffffff;for(const x of b){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^(-(c&1)&0xedb88320)}return (c^0xffffffff)>>>0}
+function chunk(kind,data){let k=Buffer.from(kind),n=Buffer.alloc(4),v=Buffer.alloc(4);n.writeUInt32BE(data.length);v.writeUInt32BE(crc(Buffer.concat([k,data])));return Buffer.concat([n,k,data,v])}
+cases.forEach((c,i)=>{const pixels=Buffer.from(c.rgba),stride=c.width*4,rows=[];for(let y=0;y<c.height;y++)rows.push(Buffer.from([0]),pixels.subarray(y*stride,(y+1)*stride));const z=zlib.deflateSync(Buffer.concat(rows));const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(c.width);ihdr.writeUInt32BE(c.height,4);ihdr[8]=8;ihdr[9]=6;let pieces=[];for(let at=0;at<z.length;at+=3)pieces.push(chunk('IDAT',z.subarray(at,at+3)));fs.writeFileSync(path.join(out,'png-band-'+i+'.png'),Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),...pieces,chunk('IEND',Buffer.alloc(0))]));});
+console.log('Node compressed multi-IDAT examples: '+cases.length);

@@ -292,7 +292,7 @@ fn window_measures(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, 
         Ok(Some(work))
     }
 
-    fn mounted_job_prepare_snapshot_read(_operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
+    fn mounted_job_prepare_snapshot_read(_operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _window_transients: &semio_plugin::WindowTransientOwnerRegistry, _view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
         semio_plugin::MountedSnapshotReadPreparation { ready: snapshot.references_drawing(), ..Default::default() }
     }
 

@@ -1,0 +1,5 @@
+# Replay source identity import
+
+The fresh live build stopped on three E0432 errors: Store replay modules imported `OriginalWireSourceIdentity` from `semio_os_spr::io::binary`, where it is not exported. The replication `protocol` facade already re-exports the identity and trait from the same wire-core owner. The SPR facade now explicitly re-exports that identity beside `RetainedWireByteSource`, and all three replay modules import it from the SPR root. No new identity type or conversion was introduced; the original address, extent, range and issuance authority fields remain untouched.
+
+The recorded Cargo log contained those three errors. A static adjacent API check confirmed `JobPayloadStep` is a trait, the retained causal receiver is re-exported, and the methods used by the replay owner have matching signatures. Existing replay tests cover issued authorities and source custody. No compiler or Rust test was run in this task, so the subsequent release build is required to validate compilation and may expose additional diagnostics.

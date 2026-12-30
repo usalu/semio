@@ -13,7 +13,7 @@ pub struct ChangeOrographyFactor {
     pub new_orography_factor: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeOrographyFactor where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_orography_factor::ChangeOrographyFactor> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeOrographyFactor where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeOrographyFactor> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "orography-factor",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeOrographyFactor wh
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeOrographyFactor where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_orography_factor::ChangeOrographyFactor> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeOrographyFactor where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeOrographyFactor> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_orography_factor::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_orography_factor::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

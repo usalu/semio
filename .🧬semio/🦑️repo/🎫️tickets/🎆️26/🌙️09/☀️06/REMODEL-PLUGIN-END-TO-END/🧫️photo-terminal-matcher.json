@@ -1,0 +1,200 @@
+{
+  "admissions": [
+    {
+      "operation": "64",
+      "generation": "0"
+    },
+    {
+      "operation": "65",
+      "generation": "1"
+    },
+    {
+      "operation": "128",
+      "generation": "1"
+    }
+  ],
+  "pages": [
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "64",
+        "generation": "1",
+        "sequence": 0,
+        "attempt": 1
+      },
+      "lane": 0,
+      "bytes": 42
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "64",
+        "generation": "1",
+        "sequence": 1,
+        "attempt": 1
+      },
+      "lane": 13,
+      "bytes": 42
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "64",
+        "generation": "1",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "lane": 8,
+      "bytes": 15
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "64",
+        "generation": "1",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "lane": 10,
+      "bytes": 24
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "65",
+        "generation": "1",
+        "sequence": 0,
+        "attempt": 1
+      },
+      "lane": 8,
+      "bytes": 15
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "65",
+        "generation": "1",
+        "sequence": 1,
+        "attempt": 1
+      },
+      "lane": 10,
+      "bytes": 24
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "128",
+        "generation": "2",
+        "sequence": 0,
+        "attempt": 1
+      },
+      "lane": 0,
+      "bytes": 42
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "128",
+        "generation": "2",
+        "sequence": 1,
+        "attempt": 1
+      },
+      "lane": 13,
+      "bytes": 42
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "128",
+        "generation": "2",
+        "sequence": 2,
+        "attempt": 1
+      },
+      "lane": 8,
+      "bytes": 15
+    },
+    {
+      "token": {
+        "receiver": 1,
+        "operation": "128",
+        "generation": "2",
+        "sequence": 3,
+        "attempt": 1
+      },
+      "lane": 10,
+      "bytes": 24
+    }
+  ],
+  "acks": [
+    {
+      "receiver": 1,
+      "operation": "64",
+      "generation": "1",
+      "sequence": 0,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "64",
+      "generation": "1",
+      "sequence": 1,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "64",
+      "generation": "1",
+      "sequence": 2,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "64",
+      "generation": "1",
+      "sequence": 3,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "65",
+      "generation": "1",
+      "sequence": 0,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "65",
+      "generation": "1",
+      "sequence": 1,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "128",
+      "generation": "2",
+      "sequence": 0,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "128",
+      "generation": "2",
+      "sequence": 1,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "128",
+      "generation": "2",
+      "sequence": 2,
+      "attempt": 1
+    },
+    {
+      "receiver": 1,
+      "operation": "128",
+      "generation": "2",
+      "sequence": 3,
+      "attempt": 1
+    }
+  ]
+}

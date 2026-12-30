@@ -1,0 +1,80 @@
+norm	path	decision	reason
+en1990	✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/README.md	ours	README rewritten from the source; same sections
+en1990	✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🔣️.json	ours	theirs equals HEAD; ours only adds or reshapes
+en1990	✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+en1990	✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/⚖️mutate-en1990-1/🦀️.rs	ours	ours drops .expect on closure lines
+en1991	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/README.md	ours	README updated
+en1991	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌡️thermal-accidental/🦀️.rs	ours	ours corrects a number (1 to 12)
+en1991	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+en1991	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏋️mutate-en1991-1/🦀️.rs	ours	ours drops .expect
+en1991	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔢️change-case-number/🦀️.rs	ours	ours has nullable value fix
+en1991	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️change-case-text/🦀️.rs	ours	ours has nullable value fix
+en1991	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json	ours	ours: Annex E out of scope with source
+en1991	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs	ours	ours: Annex E out of scope with source
+en1992	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/Cargo.lock	merge	ours is cargo-resolved; theirs had one dependency entry the manifest still needs; added
+en1992	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/README.md	ours	README updated
+en1992	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖐️signature/🧪️tests/🔬️unit/🦀️.rs	ours	ours uses the shared retiring projection law
+en1992	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+en1992	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+en1992	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖐️signature/🧪️tests/🔬️unit/🦀️.rs	ours	ours uses the shared retiring projection law
+en1992	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏛️mutate-en1992-1/🥒️.feature	ours	ours has the current vocabulary counts
+en1992	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏛️mutate-en1992-1/🦀️.rs	ours	ours drops .expect; vocabulary count in header
+en1994	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/README.md	ours	README updated
+en1994	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖐️signature/🧪️tests/🔬️unit/🦀️.rs	ours	ours uses the shared retiring projection law
+en1994	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖐️signature/🧪️tests/🔬️unit/🦀️.rs	ours	ours uses the shared retiring projection law
+en1994	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧩️mutate-en1994-1/🦀️.rs	ours	ours drops .expect
+en1995	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/README.md	ours	README updated
+en1995	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪵️mutate-en1995-1/🦀️.rs	ours	ours drops .expect
+en1995	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json	ours	ours: patch fields optional, only row lists required; matches Rust
+en1995	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔢️change-case-number/🦀️.rs	ours	ours has nullable value fix
+en1995	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️change-case-text/🦀️.rs	ours	ours has nullable value fix
+en1995	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+en1996	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪨️mutate-en1996-1/🦀️.rs	ours	ours drops .expect
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/README.md	ours	README rewritten from the source; same sections
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🌀️torsion/🦀️.rs	ours	ours drops an argument the signature no longer takes
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🪶️mutate-en1999-1/🦀️.rs	ours	ours drops .expect
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️free-outline-stability/🦀️.rs	ours	ours drops an argument the signature no longer takes
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs	ours	ours drops an argument the signature no longer takes
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs	ours	ours drops unused bindings and an argument
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs	ours	ours drops an argument the signature no longer takes
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json	ours	ours: protected members now modelled
+en1999	✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs	ours	ours: protected members now modelled
+shared-norm	✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧬️schema/🔣️.json	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🏭️bridge/Cargo.lock	merge	ours is cargo-resolved; theirs had one dependency entry the manifest still needs; added
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️command-args-and-dispatch/🦀️.rs	ours	reason and units parsing moved to EvaluateUnitsArguments::from_action
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🎛️live-editor/🦀️.rs	ours	latency_bench module moved to app-surface/🦀️.rs
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏭️command-and-tool-job-macros/🦀️.rs	ours	reason and units parsing moved to EvaluateUnitsArguments::from_action
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/📚️catalogue-and-inspection/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧵️retained-commands/🦀️.rs	ours	ours: contract per app instead of one shared constant
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/📦️packages/🟦️typescript/📇️registry/🧬️contract/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🔧️verbs/🐍️.py	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/⏪️time-travel/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🌐️browser/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🔬️typescript-package-commands/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🗑️delete-entities/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️bridges.ts	ours	ours: page option refactor
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️hourly.ts	ours	ours: page option refactor
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️overview.ts	ours	ours factors designation() and keeps the part suffix
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️pv.ts	ours	ours: page option refactor
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️selection.ts	ours	punctuation only
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️symbolic.ts	ours	ours: page option refactor
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️type5.ts	ours	ours: page option refactor
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🧬️proto-enums/🔣️.json	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🧬️proto-enums/🛰️.proto	ours	theirs equals HEAD; ours only adds or reshapes
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🧭️payload-bindings/🧫️cases/🔣️.json	ours	ours: current census (round 1)
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪪️document-contract/🔣️.json	ours	ours: current counts (round 1)
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧬️schema-sync/🐍️check.py	ours	ours: rewritten checker (rounds 1 and 3)
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧬️schema-sync/🐍️sync.py	ours	ours: derived roster and refusals
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧬️schema-sync/🟦️.ts	ours	ours: per-norm suite and fixtures
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🧰️law-harness/🟦️.ts	ours	ours: laws run under plain bun
+shared-norm	✏️s/🔌️plugins/📕️norm/🧪️tests/🪪️document-contract/🟦️.ts	ours	theirs equals HEAD; ours only adds or reshapes

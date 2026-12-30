@@ -157,3 +157,32 @@ async fn media_export_request_context_preserves_exact_supplied_owner() {
 
         }.await;for failure in refusals{scope.retire_failure(failure);}scope.retire();result
     }
+
+/// 🪟️ The real editor adapter forwards the exact owner and scope; viewers remain inert.
+#[semio_framework_async_macros::async_test]
+async fn mounted_panel_refresh_forwards_owner_and_acknowledges_only_exact_scope() {
+    let mut scope = crate::app_testing::artifact_app_laws::OriginalFixtureScope::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧬️mutation-fixtures-surface/🧫️mounted-refresh.json")).unwrap();
+    let instance = fixture["instance"].as_u64().unwrap() as u32;
+    let other = fixture["otherInstance"].as_u64().unwrap() as u32;
+    let supplied = ArtifactInstanceOperationOwnerHandle::new(owner("panel"));
+    let pointer = &supplied as *const _ as usize;
+    type Editor = EditorApp<SurfaceEditorFixture>;
+    type Viewer = ViewerApp<SurfaceViewerFixture>;
+    const PANEL: &str = "raster.play.layers";
+    SURFACE_MOUNTED_PANEL.with(|pending| pending.set(Some(PANEL)));
+    assert_eq!(<Editor as ArtifactApp>::mounted_ui_refresh_panel(&supplied, other), None);
+    assert_eq!(<Editor as ArtifactApp>::mounted_ui_refresh_panel(&supplied, instance), Some(PANEL));
+    assert_eq!(SURFACE_MOUNTED_PANEL_OWNER.with(|witness| witness.get()), pointer);
+    assert!(!<Editor as ArtifactApp>::take_mounted_ui_refresh_panel(&supplied, other, PANEL));
+    assert!(!<Editor as ArtifactApp>::take_mounted_ui_refresh_panel(&supplied, instance, "other"));
+    assert_eq!(<Viewer as ArtifactApp>::mounted_ui_refresh_panel(&supplied, instance), None);
+    assert!(!<Viewer as ArtifactApp>::take_mounted_ui_refresh_panel(&supplied, instance, PANEL));
+    assert_eq!(<Editor as ArtifactApp>::mounted_ui_refresh_panel(&supplied, instance), Some(PANEL));
+    assert!(<Editor as ArtifactApp>::take_mounted_ui_refresh_panel(&supplied, instance, PANEL));
+    assert!(!<Editor as ArtifactApp>::take_mounted_ui_refresh_panel(&supplied, instance, PANEL));
+    assert_eq!(<Editor as ArtifactApp>::mounted_ui_refresh_panel(&supplied, instance), None);
+    assert_eq!(SURFACE_MOUNTED_PANEL_OWNER.with(|witness| witness.get()), pointer);
+    assert!(close_owner_completely(&supplied, scope.cx()));
+    scope.retire();
+}

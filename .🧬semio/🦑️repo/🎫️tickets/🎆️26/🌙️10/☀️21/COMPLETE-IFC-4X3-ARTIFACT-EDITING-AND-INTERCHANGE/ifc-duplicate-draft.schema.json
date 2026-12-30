@@ -1,0 +1,1 @@
+{"type":"object","additionalProperties":false,"required":["types","failureModes"],"properties":{"types":{"type":"array","minItems":4,"maxItems":4,"uniqueItems":true,"items":{"enum":["IFCWALL","IFCBEAM","IFCCOLUMN","IFCSLAB"]}},"failureModes":{"type":"array","minItems":5,"maxItems":5,"uniqueItems":true,"items":{"enum":["abort","fail","lateEdit","changedValue","noEdit"]}}}}

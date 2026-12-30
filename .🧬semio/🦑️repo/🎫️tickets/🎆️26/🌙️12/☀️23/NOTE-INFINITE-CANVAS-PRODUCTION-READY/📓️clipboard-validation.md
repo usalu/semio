@@ -1,0 +1,25 @@
+# Ink clipboard input validation
+
+December 27, 2026
+
+The clipboard decoder now checks block geometry and identity fields, each supported block kind, nested groups, typed table rows and text runs, and the shape of carried assets before applying any optimistic edits. A malformed native clipboard flavour yields to an available plain text flavour. Valid block copies still keep their ordering and referenced data.
+
+The shared fixture covers null entries, malformed nested groups and table/text contents, an unknown block kind, and an invalid asset entry. The old implementation accepted null as a block and the mounted paste raised before it could use its plain text flavour in 20261227T044525685Z-51933-dl0572. The focused run 20261227T044711586Z-66418-ho0qa4 passed all 44 tests, including the mounted fallback, correct copy ordering and asset retention. AJV independently validated the block structure contract and classified the same fixture inputs. That pass focused on transferable block structure.
+
+The clipboard decoder now also checks the structure used to render copied widget previews. The shared widget-preview schema declares the fields required by each node type, including children on boxes, endpoints on links and timing fields on clocks. The expanded fixture preserves a valid Kanban preview and refuses missing box contents, invalid button text and a missing link endpoint. The original shared schema accepted the missing box contents in 20261227T045301832Z-37667-cl8zr4. All 46 focused tests passed with the updated runtime and independent schema checks in 20261227T045408934Z-43473-r10hfx.
+
+The mounted FileList regression now also checks the browser fallback when the item collection is empty. The old path selected alternate plain text in 20261227T045540905Z-57288-noxbpf. The intake now prefers the populated file list and still uses the richer item order when available. Run 20261227T045556474Z-59266-np047r passed all 47 tests.
+
+## Preserving connections in copied diagrams
+
+The canvas allocates every copied block ID before resolving copied connector endpoints. Note now declares the two persistent endpoint keys in its connector preview contract. The generic canvas verifies those keys against the existing widget state, redirects copied endpoints to the copied IDs and offsets free points. Attachments outside the copied selection keep their existing IDs. Other widget state fields and the original selection are preserved.
+
+The shared test covers an attachment to a descendant inside a copied group, a free point and an attachment outside the selection. The old clone kept both original target IDs in 20261227T050516350Z-33381-ma8hcd. After the change, 48 focused tests passed in 20261227T050828839Z-53177-xw9zyj, with the mounted canvas producing an edit carrying the copied connector state. Tree-sitter parsed both changed Rust projection files in 20261227T050733381Z-45660-wcpl8m. The Rust connector replay fixture now checks the declared endpoint keys. Its native run and actual release browser persistence are pending.
+
+An overlapping selection now resolves a connector inside a copied group to that group’s copied descendant, even if the original descendant was also selected separately. The ambiguity reproduced in 20261227T051226262Z-97276-veiieg. The fixed 48-test run was 20261227T051307449Z-15406-iafvd4. WGPU now uses the same branch-first policy for paste and keyboard duplication, with a Rust fixture for persistent state, the preview and recursive geometry. Four Rust files parsed in 20261227T051329713Z-19744-t71jn9. Runtime coverage is pending.
+
+The widget-preview clipboard grammar also rejects a string dash pattern or an array containing a nonnumeric entry before a path or link renders. The focused run reproduced the runtime/schema disagreement in 20261227T051648475Z-36771-q2loa7. All 48 tests passed in 20261227T051704355Z-37830-aoko5b, with AJV independently checking both malformed cases against the schema.
+
+The link endpoint runtime and clipboard grammar now share the allowed anchor vocabulary. An authored north-east anchor previously passed the clipboard guard even though the routing table only has automatic and cardinal anchors. That mismatch reproduced in 20261227T053758333Z-30393-ysu30z. The renderer also declines unknown anchors supplied directly by a scene.
+
+The React clipboard applies the same 16 MiB encoded bound as the native canvas before parsing structured data. It considers file transfers first and preserves a separately supplied plain text fallback. The neutral fixture uses multibyte text whose UTF-16 length fits but UTF-8 bytes exceed the limit. Node Buffer independently checks the byte length. The earlier guard parsed the full value, and a denied clipboard write leaked an uncaught error, in 20261227T054017705Z-43895-tpgw03. The host now reports a localized error and keeps the selected blocks if writing the rich flavour fails or exceeds the ceiling. The 112-test renderer run 20261227T054324419Z-69116-9q30e1 passed after these changes and linear paste centring.

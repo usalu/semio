@@ -19,6 +19,8 @@ import { useArchive, useRows } from "../🧭️context/🟦️.tsx";
 import { Bar, Button, Cell, Column, Note, Notice, PageFrame, ProgressNotice, SelectField, Tag, asCells } from "../🪟️chrome/🟦️.tsx";
 import { FigureBoundary, RowPreview, UnavailableNotice, useDarkSurface } from "../🖼️previews/🟦️.tsx";
 import { StaffageFigure } from "../🧍️figure/🟦️.tsx";
+import { useSeasoned } from "../🌍️conditions/🪝️season/🟦️.ts";
+import { SeasonPanel } from "../🌍️conditions/🎛️panel/🟦️.tsx";
 import { flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
 import { DEFAULT_AIR, figureAir, isDefaultAir, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
 import { FlowControls } from "../🎛️viewer/🌬️air/🟦️.tsx";
@@ -54,10 +56,12 @@ type PaneProps = {
 function ComparePaneCard(props: PaneProps): ReactElement {
   const { pane, index, row, ready, clock, scale, frame, theme, editable, canRemove, onChange, onRemove } = props;
   const { t, language, catalog } = useArchive();
-  const styles = useStyles(pane.asset, { style: pane.style, view: pane.view, scale });
-  useStyleLoading(catalog, pane.style === "realistic" ? undefined : row?.entry, editable);
+  const styles = useStyles(pane.asset, { style: pane.style, view: pane.view, viewpoint: pane.viewpoint, scale });
+  const selectedStyleReason = styles.unavailable(pane.style);
+  const styleLoading = useStyleLoading(catalog, row?.entry, editable && (selectedStyleReason === null || selectedStyleReason.why === "failed") ? pane.style : undefined, editable);
   const [inspected, setInspected] = useState<{ readonly value: ItemValue; readonly item: string } | null>(null);
   const asset: Asset | undefined = row?.asset;
+  const seasoned = useSeasoned(asset, styles.styling, true);
   const title = row?.entry.title[language] ?? pane.asset;
   const options = ready.some((candidate) => candidate.entry.id === pane.asset) ? ready : row === undefined ? ready : [row, ...ready];
   const query = useMemo(() => (asset === undefined ? undefined : paneQuery(asset, pane.selection)), [asset, pane.selection]);
@@ -101,8 +105,8 @@ function ComparePaneCard(props: PaneProps): ReactElement {
         ) : !editable ? (
           <RowPreview row={row!} viewpoint={pane.viewpoint} view={pane.view} scale={scale} {...(previewPose === undefined ? {} : { query: previewPose })} compact />
         ) : (
-          <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" compact plain title={title}>{message}</Notice>}>
-            <StaffageFigure asset={asset} {...(query === undefined ? {} : { query })} clock={clock} view={pane.view} style={styles.drawn} {...(styles.styling === undefined ? {} : { styling: styles.styling })} viewpoint={pane.viewpoint} scale={{ denominator: scale }} language={language} theme={theme} {...(frame === undefined ? {} : { frame })} fit="contain" {...figure} onInspect={(value, item) => setInspected(value === null ? null : { value, item: item?.region ?? item?.bone ?? "" })} />
+          <FigureBoundary resetKey={seasoned.asset} fallback={(message) => <Notice kind="error" compact plain title={title}>{message}</Notice>}>
+            <StaffageFigure asset={seasoned.asset!} {...(query === undefined ? {} : { query })} clock={clock} view={pane.view} style={styles.drawn} {...(seasoned.styling === undefined ? {} : { styling: seasoned.styling })} viewpoint={pane.viewpoint} scale={{ denominator: scale }} language={language} theme={theme} {...(frame === undefined ? {} : { frame })} fit="contain" {...figure} onInspect={(value, item) => setInspected(value === null ? null : { value, item: item?.region ?? item?.bone ?? "" })} />
           </FigureBoundary>
         )}
       </div>
@@ -111,6 +115,7 @@ function ComparePaneCard(props: PaneProps): ReactElement {
       </Cell> : null}
       {asset === undefined ? null : (
         <Cell>
+          {seasoned.stage === undefined ? null : <Tag title={t("season.stageName")}>{seasoned.stage[language]}</Tag>}
           <Tag title={t("fact.height")}>{length(asset.dimensions.heightM, language)}</Tag>
           <Tag title={t("compare.width")}>{length(asset.dimensions.widthM, language)}</Tag>
           <Tag title={t("fact.mass")}>{mass(asset.dimensions.massKg, language)}</Tag>
@@ -121,6 +126,9 @@ function ComparePaneCard(props: PaneProps): ReactElement {
         <>
           <Bar><SelectField label={t("compare.view")} value={pane.view} onChange={(next: View) => onChange({ ...pane, view: next })} options={VIEWS.map((candidate) => ({ value: candidate, label: VIEW_NAMES[candidate][language] }))} /></Bar>
           <Bar><SelectField label={t("style.label")} value={pane.style} onChange={(next: StyleId) => onChange({ ...pane, style: next })} options={STYLES.map((candidate) => { const why = styles.unavailable(candidate); const name = styleName(t, candidate); return { value: candidate, label: why === null ? name : `${name} — ${styleReason(t, name, scale, why)}`, ...(why === null ? {} : { disabled: true }) }; })} /></Bar>
+          {selectedStyleReason === null ? null : <Note>{styleReason(t, styleName(t, pane.style), scale, selectedStyleReason)}</Note>}
+          {styleLoading.busy ? <ProgressNotice label={t("style.loadingProgress")} done={styleLoading.done} total={styleLoading.total} cancelLabel={t("action.cancel")} onCancel={styleLoading.cancel} /> : null}
+          {styleLoading.cancelled || styleLoading.failed ? <Bar><Button onClick={styleLoading.retry} icon="rotate-cw">{t("action.retry")}</Button></Bar> : null}
           <Bar><SelectField label={viewpointWord("viewpoints.label", language)} value={pane.viewpoint} onChange={(next: PlanarViewpoint) => onChange({ ...pane, viewpoint: next })} options={PLANAR_VIEWPOINTS.map((candidate) => ({ value: candidate, label: VIEWPOINT_NAMES[candidate][language] }))} /></Bar>
           <Bar>
             <SelectField
@@ -248,6 +256,7 @@ export function ComparePage(props: { readonly view: PaneView }): ReactElement {
       {view.opened ? addressProblems(address.params, "compare").map((problem) => <Notice key={problem.en} kind="info" compact title={problem[language]} />) : null}
       {loading.busy ? <ProgressNotice label={t("state.loadingAssets")} done={loading.done} total={loading.total} cancelLabel={t("action.cancel")} onCancel={loading.cancel} /> : null}
       {loading.cancelled ? <Notice kind="info" compact title={t("state.cancelled.title")} actions={<Button onClick={loading.retry} icon="rotate-cw">{t("action.retry")}</Button>}>{t("state.cancelled.body")}</Notice> : null}
+      {view.opened ? <SeasonPanel wide /> : null}
       {body}
     </PageFrame>
   );

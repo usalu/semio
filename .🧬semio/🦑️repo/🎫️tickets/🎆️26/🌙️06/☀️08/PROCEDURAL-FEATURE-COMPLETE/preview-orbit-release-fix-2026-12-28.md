@@ -1,0 +1,5 @@
+# Preview orbit release fix
+
+The 3D preview now computes its final orbit using the matching pointerup coordinate before clearing capture. Foreign pointer releases remain ignored; cancellation preserves the last sampled move. Neutral event fixtures and React Testing Library exercise release, foreign release and cancellation. The pre-fix test failed two cases as expected (20261228T132454865Z-32639-e1reqy); after the fix 3/3 passed (20261228T132511700Z-33028-ybzyhj), and all 39 React site tests passed (20261228T132546413Z-34103-qnqv7q).
+
+Managed Chromium CDP against installed old build 3cc17e5e00d20a16 independently reproduced pointerdown, move +10, release +20: expected 20, observed 10 (20261228T132532976Z-33710-noap1q). The opt-in --orbit-release harness checks this same sequence on the next package and uses distinct proof filenames. Run run-preview-browser.ts with the staged package path, /poc/, its shared root, --self-contained --orbit-release, plus the desired existing acceptance flags. No package or build was created; source fix awaits packaged-browser verification.

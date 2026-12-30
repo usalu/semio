@@ -1,0 +1,189 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/📜️script.ts
+@@ -19,6 +19,7 @@
+ import {clearV1, planClearV1, readStorageV1, storageTargetsV1} from "./💽️storage/🟨️.mjs";
+ 
+ type WorkerStatusPortsV1 = macos.WorkerStatusPortsV1;
++type WorkerStatusBookingV1 = (ended: AbortSignal) => Promise<void>;
+ type WorkerStatusLifecyclePortsV1 = Readonly<{platform: NodeJS.Platform; ports: WorkerStatusPortsV1}>;
+ const WINDOWS_DIRECTORY = join(dirname(fileURLToPath(import.meta.url)), "🪟️windows");
+ const WORKTREE = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "..");
+@@ -58,7 +59,7 @@
+ };
+ 
+ /** 📜️ Runs one worker status command with explicit sinks and returns its exit code: the reads (`snapshot`, `transcript`, `topology`) work on every platform without the service; `serve` runs the service; the lifecycle (`install`, `start`, `status`, `drain`, `stop`, `rollback`) manages the service of the account on the platform it runs on: the launchd agent on macOS (`🍎️macos`), the systemd user unit on Linux (`🐧️linux`) and, on Windows, the scheduled task through `🪟️windows/Install.ps1` and `Life.ps1` (`install`, `status`; the other commands are refused); on every platform `install` drains the running service only after the new one showed its sign of life (`life <marker>`) and can be cancelled. `install` takes no option and is idempotent: a second run reports `unchanged` on macOS and Linux and ends with 0. */
+-export async function runWorkerStatusScriptV1(args: readonly string[], signal: AbortSignal, write: (text: string) => void, notice: (line: string) => void, environment: Readonly<Record<string, string | undefined>> = process.env, lifecycle?: WorkerStatusLifecyclePortsV1): Promise<number> {
++export async function runWorkerStatusScriptV1(args: readonly string[], signal: AbortSignal, write: (text: string) => void, notice: (line: string) => void, environment: Readonly<Record<string, string | undefined>> = process.env, lifecycle?: WorkerStatusLifecyclePortsV1, book?: WorkerStatusBookingV1): Promise<number> {
+   const [command, ...rest] = args, worktree = workerStatusWorktreeV1(environment), meshDirectory = workerStatusMeshDirectoryV1(environment);
+   const deferred = command === "install" && rest.length === 1 && rest[0] === "--defer-ready", host = lifecycle?.platform ?? process.platform;
+   const json = (value: unknown): void => write(`${JSON.stringify(value)}\n`);
+@@ -87,7 +88,7 @@
+       renameSync(`${marker}.next`, marker);
+       return 0;
+     }
+-    if (command === "serve") return await serveWorkerStatusV1({socket: workerStatusSocketV1(environment), worktree, meshDirectory, signal, environment: environment as NodeJS.ProcessEnv, ...option(rest, "client") === undefined ? {} : {client: option(rest, "client")}});
++    if (command === "serve") return await serveWorkerStatusV1({socket: workerStatusSocketV1(environment), worktree, meshDirectory, signal, environment: environment as NodeJS.ProcessEnv, book, ...option(rest, "client") === undefined ? {} : {client: option(rest, "client")}});
+     if (!["install", "start", "status", "drain", "stop", "rollback"].includes(command ?? "")) {notice(USAGE); return 2;}
+     const platform = host === "darwin" ? macos : host === "linux" ? linux : undefined;
+     if (command === "install" && rest.length > 0 && (!deferred || platform === undefined)) {
+@@ -123,6 +124,6 @@
+ 
+ if (isMainModuleV1(import.meta.url)) {
+   const controller = new AbortController(), stop = onTerminationV1(() => controller.abort());
+-  process.exitCode = await runWorkerStatusScriptV1(process.argv.slice(2), controller.signal, text => {process.stdout.write(text);}, line => {process.stderr.write(`${line}\n`);});
++  process.exitCode = await runWorkerStatusScriptV1(process.argv.slice(2), controller.signal, text => {process.stdout.write(text);}, line => {process.stderr.write(`${line}\n`);}, process.env, undefined, async ended => (await import("./🎟️booking/🟦️.ts")).bookWorkerStatusServiceV1({signal: ended}));
+   stop();
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.mjs
+@@ -34,6 +34,7 @@
+   "status.accounts-failed":["The tool accounts of this machine could not be published: {error}","Die Werkzeugkonten dieser Maschine konnten nicht veröffentlicht werden: {error}"],
+   "status.starting":["The worker status service starts as pid {pid} and binds {socket}","Der Worker-Status-Dienst startet als PID {pid} und bindet {socket}"],
+   "status.listening":["The worker status service listens on {socket}","Der Worker-Status-Dienst lauscht auf {socket}"],
++  "status.booking-failed":["The service could not book its memory in the host capacity ledger: {error}","Der Dienst konnte seinen Speicher nicht im Kapazitätsbuch des Hosts buchen: {error}"],
+   "status.client-exited":["The menu bar client exited with {code}; restart in {delay} ms","Der Menüleisten-Client endete mit {code}; Neustart in {delay} ms"],
+   "status.client-quit":["The menu bar client was quit by the user and stays closed until the next start","Der Menüleisten-Client wurde vom Benutzer beendet und bleibt bis zum nächsten Start geschlossen"],
+   "status.drained":["The worker status service drained and stopped","Der Worker-Status-Dienst wurde geleert und beendet"],
+@@ -265,7 +266,7 @@
+ }
+ 
+ /** 🛎️ The worker status service: answers the requests of `🧬️service.json` on the owner-only `socket`, keeps the optional desktop `client` running (restart with back-off after a failure, closed after a user quit), audits every transcript read, and ends with 0 after a drain or `signal`, or at once when another instance already answers. Its memory is bounded (`🧬️service.json#/$defs/bounds`): a watch connection that does not read gets no further snapshot and is closed after `watchStalledMilliseconds`, journal changes are coalesced per connection, and above `residentBudgetMegabytes` of resident memory (`resident()`, checked every `residentCheckMilliseconds`) the service drains and ends with `recycleExitCode` so that its supervisor starts a fresh process. The socket and the mesh folder default to those of `environment`, the very paths the installer and its probe resolve from the same environment (a service whose environment names no socket binds `<service folder>/status.sock`), and the first line logged is the start (`status.starting`) so a silent service is told apart from one that never ran. Every request is cancelled when its client closes the connection. */
+-export async function serveWorkerStatusV1({environment=process.env,socket=workerStatusSocketV1(environment),worktree,meshDirectory=workerStatusMeshDirectoryV1(environment),client,signal,log=notice=>process.stdout.write(`${new Date().toISOString()} ${notice.en} / ${notice.de}\n`),graphical=graphicalSessionV1,policy=workerStatusPolicyV1,resident=()=>Math.floor(process.memoryUsage.rss()/1048576),label=workerStatusServiceV1[process.platform==="darwin"?"macos":process.platform==="win32"?"windows":"linux"]}){
++export async function serveWorkerStatusV1({environment=process.env,socket=workerStatusSocketV1(environment),worktree,meshDirectory=workerStatusMeshDirectoryV1(environment),client,signal,log=notice=>process.stdout.write(`${new Date().toISOString()} ${notice.en} / ${notice.de}\n`),graphical=graphicalSessionV1,policy=workerStatusPolicyV1,resident=()=>Math.floor(process.memoryUsage.rss()/1048576),book,label=workerStatusServiceV1[process.platform==="darwin"?"macos":process.platform==="win32"?"windows":"linux"]}){
+  log(workerStatusNoticeV1("status.starting",{pid:process.pid,socket}));
+  try{
+   const [answer]=await workerStatusRequestV1(socket,{op:"identity"},{timeoutMs:policy.probeMs});
+@@ -385,6 +386,7 @@
+  await new Promise((done,fail)=>{server.once("error",fail);server.listen(socket,()=>{server.off("error",fail);done();});});
+  if(process.platform!=="win32")chmodSync(socket,0o600);
+  log(workerStatusNoticeV1("status.listening",{socket}));
++ void book?.(lifetime.signal).catch(error=>log(workerStatusNoticeV1("status.booking-failed",{error:String(error?.message??error).slice(0,200)})));
+  signal?.addEventListener("abort",()=>void shutdown(),{once:true});
+  if(signal?.aborted)void shutdown();
+  const storeRoot=()=>{const root=readJson(join(worktree,".cache","f","machine.json"))?.storeRoot;return typeof root==="string"?root:undefined;};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.d.mts
+@@ -57,7 +57,7 @@
+ /** 🍎️ Whether this process runs in a graphical session. */
+ export function graphicalSessionV1(platform?: string, environment?: Readonly<Record<string, string | undefined>>): boolean;
+ /** 🛎️ Runs the worker status service until it drains or `signal` aborts. */
+-export function serveWorkerStatusV1(input: Readonly<{socket?: string; worktree: string; meshDirectory?: string; client?: string; signal?: AbortSignal; environment?: Readonly<Record<string, string | undefined>>; log?: (notice: WorkerStatusNoticeV1) => void; graphical?: () => boolean; policy?: WorkerStatusPolicyV1; resident?: () => number; label?: string}>): Promise<number>;
++export function serveWorkerStatusV1(input: Readonly<{socket?: string; worktree: string; meshDirectory?: string; client?: string; signal?: AbortSignal; environment?: Readonly<Record<string, string | undefined>>; log?: (notice: WorkerStatusNoticeV1) => void; graphical?: () => boolean; policy?: WorkerStatusPolicyV1; resident?: () => number; book?: (ended: AbortSignal) => Promise<void>; label?: string}>): Promise<number>;
+ /** 🪣️ What a watch connection gets: send, hold or close, and its stall state. */
+ export function decideWatchBacklogV1(policy: WorkerStatusPolicyV1, input: Readonly<{backlogBytes: number; stalledSinceMs: number; nowMs: number}>): Readonly<{action: "send" | "hold" | "close"; stalledSinceMs: number}>;
+ /** ♻️ Whether a service of this resident size keeps running or is recycled. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧬️service.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧬️service.json
+@@ -47,8 +47,8 @@
+       ]
+     },
+     "admission": {
+-      "description": "EN: The environment the service definitions of macOS and Linux add so that the resident service starts at once. The service is started by launchd or systemd through `repo`, and `repo` admits every script against the host memory like any other command: 2026-12-19 the new service of g1-m16 ran as a 3 MB process with 0.05 s of CPU for 258 s inside the admission queue of the readiness stage that installed it (launchd state=running, socket ECONNREFUSED, empty log), and 2026-12-20 the old service of g1-m20 held 3340 MB so that the stage behind it never got its 2048 MB. The service needs no admission: it reads journals, ends itself above residentBudgetMegabytes and is a relaunchable service of the memory warden, so SEMIO_HOST_CAPACITY=off (the documented bypass of the host capacity gate) is part of its definition. DE: Die Umgebung, die die Dienstdefinitionen von macOS und Linux ergänzen, damit der residente Dienst sofort startet. Launchd oder systemd starten den Dienst über `repo`, und `repo` lässt jedes Skript wie jeden Befehl gegen den Hostspeicher zu: am 19.12.2026 lief der neue Dienst von g1-m16 258 s lang als 3-MB-Prozess mit 0,05 s CPU in der Zulassungswarteschlange der Bereitschaftsstufe, die ihn installierte (launchd state=running, Socket ECONNREFUSED, leeres Protokoll), und am 20.12.2026 belegte der alte Dienst von g1-m20 3340 MB, sodass die Stufe dahinter ihre 2048 MB nie erhielt. Der Dienst braucht keine Zulassung: er liest Journale, beendet sich oberhalb von residentBudgetMegabytes und ist ein neustartbarer Dienst des Speicherwächters, daher gehört SEMIO_HOST_CAPACITY=off (die dokumentierte Umgehung des Host-Kapazitätstors) zu seiner Definition.",
+-      "const": { "environment": { "SEMIO_HOST_CAPACITY": "off" } }
++      "description": "EN: The environment the service definitions of macOS and Linux add so that the resident service starts at once. The service is started by launchd or systemd through `repo`, and `repo` admits every script against the host memory like any other command: 2026-12-19 the new service of g1-m16 ran as a 3 MB process with 0.05 s of CPU for 258 s inside the admission queue of the readiness stage that installed it (launchd state=running, socket ECONNREFUSED, empty log), and 2026-12-20 the old service of g1-m20 held 3340 MB so that the stage behind it never got its 2048 MB. The service needs no admission: it reads journals, ends itself above residentBudgetMegabytes and is a relaunchable service of the memory warden, so SEMIO_HOST_CAPACITY=off (the documented bypass of the host capacity gate) is part of its definition. DE: Die Umgebung, die die Dienstdefinitionen von macOS und Linux ergänzen, damit der residente Dienst sofort startet. Launchd oder systemd starten den Dienst über `repo`, und `repo` lässt jedes Skript wie jeden Befehl gegen den Hostspeicher zu: am 19.12.2026 lief der neue Dienst von g1-m16 258 s lang als 3-MB-Prozess mit 0,05 s CPU in der Zulassungswarteschlange der Bereitschaftsstufe, die ihn installierte (launchd state=running, Socket ECONNREFUSED, leeres Protokoll), und am 20.12.2026 belegte der alte Dienst von g1-m20 3340 MB, sodass die Stufe dahinter ihre 2048 MB nie erhielt. Der Dienst braucht keine Zulassung: er liest Journale, beendet sich oberhalb von residentBudgetMegabytes und ist ein neustartbarer Dienst des Speicherwächters, daher gehört SEMIO_HOST_CAPACITY=off (die dokumentierte Umgehung des Host-Kapazitätstors) zu seiner Definition. EN: Once it listens, the running service books `booking.reservationMegabytes` itself as an `interactive-service` without queueing (asked again every `booking.retryMilliseconds` while the host has no room), so it is never claimed as an unadmitted run. DE: Sobald er lauscht, bucht der laufende Dienst selbst `booking.reservationMegabytes` als `interactive-service`, ohne sich anzustellen (solange kein Platz ist, alle `booking.retryMilliseconds` erneut), und wird so nie als nicht zugelassener Lauf beansprucht.",
++      "const": { "environment": { "SEMIO_HOST_CAPACITY": "off" }, "booking": { "reservationMegabytes": 256, "label": "fleet:worker-status serve", "retryMilliseconds": 30000 } }
+     },
+     "lifecycle": {
+       "description": "How long an install, start or rollback waits for a freshly started service to answer, and how often it asks; a service that stays silent is started again up to attempts times in all, after backoffMilliseconds doubling each time, each retry waiting retryAnswerMilliseconds, so a slow first start of a loaded machine is no failure. A changed macOS service first proves its sign of life through the life probe (`#/$defs/life`) for at most lifeMilliseconds and reports progress every progressMilliseconds.",
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🎟️booking/🟦️.ts
+@@ -0,0 +1,21 @@
++/** 🎟️ The resident worker status service books itself in the host capacity ledger as an `interactive-service`, so the memory warden never has to claim it as an unadmitted run, which counts as working and holds off the override of a waiting request for as long as the service lives.
++ * @see ../🧬️service.json `#/$defs/admission`
++ * @see ../🧪️booking.test.ts */
++import {setTimeout as sleep} from "node:timers/promises";
++import {hostCapacityDirectoryV1,newHostCapacityIdV1,tryHoldHostCapacityV1,type HostCapacityPolicyV1,type HostCapacityPortsV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
++import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../../📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
++import service from "../🧬️service.json" with {type:"json"};
++
++const {reservationMegabytes,label,retryMilliseconds}=service.$defs.admission.const.booking;
++
++/** 🎟️ Holds the booking of the running service until `signal` aborts and declares it serving, so the ledger charges what it holds. It never waits in the admission queue: a booking the host cannot take at once is asked again every `retryMilliseconds`, and the service runs meanwhile. */
++export async function bookWorkerStatusServiceV1(input:HostCapacityPortsV1&Readonly<{signal:AbortSignal;environment?:Readonly<Record<string,string|undefined>>;directory?:string;policy?:HostCapacityPolicyV1;retryMilliseconds?:number}>):Promise<void>{
++ const {signal}=input,environment=input.environment??process.env,policy=input.policy??BUILD_HOST_CAPACITY_POLICY_V1,directory=input.directory??hostCapacityDirectoryV1(environment);
++ if(!policy.enabled)return;
++ const ended=new Promise<void>(done=>{if(signal.aborted)done();else signal.addEventListener("abort",()=>done(),{once:true});}),control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined};
++ while(!signal.aborted){
++  const booked=await tryHoldHostCapacityV1({...input,directory,policy,environment,control,request:{id:newHostCapacityIdV1(),operation:"interactive-service",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:reservationMegabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,label}},async handle=>{await handle.serve?.();await ended;});
++  if(booked.admit)return booked.finished;
++  await sleep(input.retryMilliseconds??retryMilliseconds,undefined,{signal}).catch(()=>undefined);
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️booking.json
+@@ -0,0 +1,6 @@
++{
++  "grant": { "operation": "interactive-service", "priority": "lent", "reservedMegabytes": 256, "retainReservation": true, "label": "fleet:worker-status serve", "jobs": 1, "cpu": 1 },
++  "host": { "version": 1, "platform": "darwin", "cores": 10, "totalMegabytes": 16384, "pressure": "normal", "swapUsedMegabytes": 0, "swapOutMegabytesPerSecond": 0, "load": 0, "openFiles": 1000, "openFilesMaximum": 245760, "attachedImages": null },
++  "roomyMegabytes": 11000,
++  "fullMegabytes": 100
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🧪️booking.test.ts
+@@ -0,0 +1,66 @@
++/** 🎟️ Contract: the running worker status service holds an `interactive-service` booking of its own, without ever waiting for it, and gives it back when it ends.
++ * @see ./🧪️booking.json
++ * @see ./🎟️booking/🟦️.ts */
++import {afterAll,expect,test} from "bun:test";
++import Ajv from "ajv";
++import {mkdtempSync,readdirSync,readFileSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {setTimeout as sleep} from "node:timers/promises";
++import {readHostCapacityStatusV1,type HostSampleV1} from "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🟦️.ts";
++import hostSchema from "../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json" with {type:"json"};
++import {BUILD_HOST_CAPACITY_POLICY_V1 as policy} from "../../📚️library/🏗️build/🌡️host-capacity/🎛️control/🟦️.ts";
++import {bookWorkerStatusServiceV1} from "./🎟️booking/🟦️.ts";
++import cases from "./🧪️booking.json";
++import {serveWorkerStatusV1} from "./🟨️status.mjs";
++
++const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"wsb-"));roots.push(root);return root;};
++afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
++const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
++const sampled=(available:()=>number)=>async()=>({host:{...cases.host,atMs:Date.now(),availableMegabytes:available()} as HostSampleV1,swappedOutMegabytes:0});
++const rows=async(directory:string,sample:ReturnType<typeof sampled>)=>(await readHostCapacityStatusV1({directory,policy,control,sample})).grants;
++const until=async(met:()=>Promise<boolean>):Promise<boolean>=>{for(let round=0;round<300&&!await met();round++)await sleep(10);return met();};
++
++test("the booking is a serving interactive-service grant of the service process, gone when the service ends",async()=>{
++ const directory=fresh(),ending=new AbortController(),sample=sampled(()=>cases.roomyMegabytes),held=bookWorkerStatusServiceV1({signal:ending.signal,directory,sample,environment:{LANG:"en_US.UTF-8"},observe:async()=>90});
++ try{
++  expect(await until(async()=>(await rows(directory,sample))[0]?.servingSinceMs!==undefined)).toBe(true);
++  const [grant,...others]=await rows(directory,sample);
++  expect(others).toEqual([]);
++  expect(grant).toMatchObject({...cases.grant,pid:process.pid});
++  const ajv=new Ajv({strict:false});ajv.addSchema(hostSchema);
++  expect(ajv.validate(`${hostSchema.$id}#/definitions/Grant`,JSON.parse(readFileSync(join(directory,"grants",`${grant!.id}.json`),"utf8"))),ajv.errorsText()).toBe(true);
++ }finally{ending.abort();await held;}
++ expect(readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".json"))).toEqual([]);
++});
++
++test("a host without room is asked again while the service runs, and the booking follows as soon as there is room",async()=>{
++ const directory=fresh(),ending=new AbortController();let available=cases.fullMegabytes;
++ const sample=sampled(()=>available),held=bookWorkerStatusServiceV1({signal:ending.signal,directory,sample,environment:{LANG:"en_US.UTF-8"},observe:async()=>90,retryMilliseconds:20});
++ try{
++  await sleep(100);
++  expect(await rows(directory,sample)).toEqual([]);
++  expect(readdirSync(join(directory,"queue")).filter(name=>name.endsWith(".json"))).toEqual([]);
++  available=cases.roomyMegabytes;
++  expect(await until(async()=>(await rows(directory,sample)).length===1)).toBe(true);
++ }finally{ending.abort();await held;}
++});
++
++test("a service that is told to end while it is refused ends at once",async()=>{
++ const ending=new AbortController(),held=bookWorkerStatusServiceV1({signal:ending.signal,directory:fresh(),sample:sampled(()=>cases.fullMegabytes),environment:{LANG:"en_US.UTF-8"},retryMilliseconds:60000});
++ await sleep(50);ending.abort();await held;
++});
++
++test("the service books once it listens and ends the booking with itself, and a second instance books nothing",async()=>{
++ const root=fresh(),socketFolder=mkdtempSync("/tmp/wsb-");roots.push(socketFolder);
++ const socket=join(socketFolder,"s.sock"),environment={...process.env,SEMIO_WORKER_STATUS_DIR:join(root,"service")},ending=new AbortController(),booked:AbortSignal[]=[];
++ const options={socket,environment,worktree:join(root,"worktree"),meshDirectory:join(root,"mesh"),signal:ending.signal,log:()=>undefined,book:async(ended:AbortSignal)=>{booked.push(ended);}};
++ const served=serveWorkerStatusV1(options);
++ try{
++  expect(await until(async()=>booked.length===1)).toBe(true);
++  expect(booked[0]!.aborted).toBe(false);
++  expect(await serveWorkerStatusV1(options)).toBe(0);
++  expect(booked.length).toBe(1);
++ }finally{ending.abort();await served;}
++ expect(booked[0]!.aborted).toBe(true);
++});

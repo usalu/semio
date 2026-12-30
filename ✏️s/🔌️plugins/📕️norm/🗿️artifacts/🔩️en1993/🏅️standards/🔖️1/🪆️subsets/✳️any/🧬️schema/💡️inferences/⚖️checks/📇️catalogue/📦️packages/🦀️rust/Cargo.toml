@@ -1,0 +1,25 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-norm-en1993-checks-catalogue"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "EN 1993 design-case catalogue and evaluators"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-s-artifact-norm-en1993-checks-domain = { workspace = true }
+semio-s-artifact-norm-en1993-clauses = { workspace = true }
+semio-s-plugin-norm-compliance = { workspace = true }
+
+[dev-dependencies]
+semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+serde_json = { workspace = true }

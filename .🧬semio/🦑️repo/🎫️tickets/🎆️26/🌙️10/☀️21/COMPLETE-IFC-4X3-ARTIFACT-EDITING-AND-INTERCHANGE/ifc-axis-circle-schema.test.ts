@@ -1,0 +1,1 @@
+import {expect,test} from "bun:test";import Ajv from "ajv/dist/2020";import schema from "./ifc-axis-circle.schema.json";import vectors from "./ifc-axis-circle-cases.json";test("neutral authored circle vectors have a closed schema",()=>{const valid=new Ajv({strict:true}).compile(schema);expect(valid(vectors)).toBe(true);expect(valid({...vectors,unknown:true})).toBe(false)});

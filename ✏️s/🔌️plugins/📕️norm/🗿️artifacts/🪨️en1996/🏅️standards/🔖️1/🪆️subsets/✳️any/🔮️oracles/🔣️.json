@@ -1486,6 +1486,17 @@
           ]
         },
         {
+          "mutationId": "change-concentrated-action",
+          "sourceMutationDirectoryName": "🏷️change-concentrated-action",
+          "mutationDirectoryName": "🏷️change-concentrated-action",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "change-placement-x",
           "sourceMutationDirectoryName": "📍️change-placement-x",
           "mutationDirectoryName": "📍️change-placement-x",
@@ -1920,6 +1931,7 @@
         "change-opening-position",
         "change-concentrated-position",
         "change-concentrated-distance-a1",
+        "change-concentrated-action",
         "change-placement-x",
         "change-placement-y",
         "change-placement-z",
@@ -4320,6 +4332,27 @@
             "operation": "change-concentrated-distance-a1",
             "bridgeVersion": 1,
             "variant": "ChangeConcentratedDistanceA1"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1996-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-concentrated-action",
+          "capability": "en1996-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-concentrated-action",
+            "bridgeVersion": 1,
+            "variant": "ChangeConcentratedAction"
           },
           "oracleRequirements": [
             {

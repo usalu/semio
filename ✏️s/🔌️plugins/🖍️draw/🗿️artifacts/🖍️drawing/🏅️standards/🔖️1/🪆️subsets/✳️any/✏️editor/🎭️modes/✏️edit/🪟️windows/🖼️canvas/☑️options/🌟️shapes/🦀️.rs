@@ -43,14 +43,10 @@ pub fn measure(config: &DrawingCanvasWindowConfig, labels: &DrawingPlayLabels, u
             vec![number("brushSize", labels.brush_size.as_str(), brush.size, [0.5, 500.0, 0.5]), number("brushSmoothing", labels.brush_smoothing.as_str(), brush.smoothing, [0.0, 1.0, 0.05]), number("brushThinning", labels.brush_thinning.as_str(), brush.thinning, [0.0, 1.0, 0.05]), speed_thinning(labels, brush.thinning > 0.0)]
         }
         "eraser" => vec![number("eraserSize", labels.eraser_size.as_str(), config.eraser_size, [1.0, 500.0, 1.0])],
-        "pen" | "pencil" | "shapeRect" | "shapeEllipse" | "shapeLine" | "shapePolygon" | "trace" => Vec::new(),
+        "pen" | "pencil" | "text" | "shapeRect" | "shapeEllipse" | "shapeLine" | "shapePolygon" | "trace" => Vec::new(),
         _ => return None,
     };
     children.push(WindowMeasure::Toggle { id: "drawing-play-measures.shape.keepToolActive".into(), icon_id: "pin".into(), label: Some(labels.keep_tool_active.as_str().into()), pressed: config.keep_tool_active, text: None, on_change: ActionDescriptor { controller_id: DRAWING_EDITOR_APP_ID.into(), action: "setKeepToolActive".into(), args: None } });
-    let mut measure = WindowMeasure::measure_group("drawing-play-measures.shape", labels.shape_options.as_str(), children);
-    if let WindowMeasure::Group { active_utility_id, .. } = &mut measure {
-        *active_utility_id = Some(utility.into());
-    }
-    Some(measure)
+    Some(WindowMeasure::measure_group("drawing-play-measures.shape", labels.shape_options.as_str(), children))
 }
 //#endregion 🔖️Measure

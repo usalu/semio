@@ -10,8 +10,11 @@ pub struct Law {
     pub delta_max: f64,
 }
 
+/// 📏️ The exponent of Crawford and Kulak (1971), 10 per INCH, in 1/mm; from memory, on the safe side of the 10 per mm the registry row still holds.
+const MU_PER_MM: f64 = 10.0 / 25.4;
+
 pub fn law() -> Law {
-    Law { mu: ndp_common("ndp.en1993.1-8.3.12.ic.mu"), lambda: ndp_common("ndp.en1993.1-8.3.12.ic.lambda"), delta_max: ndp_common("ndp.en1993.1-8.3.12.ic.delta-max") }
+    Law { mu: ndp_common("ndp.en1993.1-8.3.12.ic.mu").min(MU_PER_MM), lambda: ndp_common("ndp.en1993.1-8.3.12.ic.lambda"), delta_max: ndp_common("ndp.en1993.1-8.3.12.ic.delta-max") }
 }
 
 /// 🔩️ Force of one bolt at the relative distance `rho = r / r_max` from the centre of rotation; the farthest bolt reaches `r_ult` once `mu delta_max` is large.

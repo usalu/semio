@@ -1,0 +1,372 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -22808,8 +22808,10 @@
+  "semio-framework",
+  "semio-framework-async",
+  "semio-framework-job",
++ "semio-framework-trace",
+  "semio-framework-value",
+  "semio-framework-value-derive",
++ "semio-plugin-abi",
+  "semio-plugin-decl-app",
+  "semio-plugin-plugin-program",
+  "semio-plugin-reactor-app",
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🌀️generation2d/🧪️tests/🏎️speed/🟦️.ts
+@@ -0,0 +1,192 @@
++/** 🏎️ Measures hover, one parameter change, pan and zoom of generation2d on documents of 6, 32 and 200 widgets and writes a table: times from an unarmed page, counters from an armed one. A measurement, not a law: it fails only when a document cannot be built or the guest sends no counters.
++ * @see ../../../../../../../../🧰️framework/🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts */
++import { writeFileSync } from "node:fs";
++import type { Page } from "playwright";
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { journeyServiceOriginV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import { browserLaunchOptionsV1, launchBrowserV1 } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
++
++const SIZES = (process.env.SEMIO_SPEED_SIZES ?? "6,32,200").split(",").map(Number);
++const PLANS: Readonly<Record<number, Readonly<{ first: number; doublings: number; last: number }>>> = { 6: { first: 2, doublings: 0, last: 0 }, 32: { first: 0, doublings: 3, last: 0 }, 200: { first: 2, doublings: 5, last: 8 } };
++const PREVIEW = '[data-surface-id="generation2d.play.preview"] canvas';
++const GRAPH = '[data-surface-id="generation2d.play.main"]';
++const QUIET_MS = 1500;
++const COLUMNS = ["ui.render", "preview.build", "canvas.frame", "canvas.path", "scene.page.read"] as const;
++
++type Paint = { first: number | null; last: number | null };
++type Sample = { paint: Paint; counters: Record<string, number> };
++type Interaction = Readonly<{ name: string; samples: number; run: (page: Page, index: number) => Promise<void> }>;
++
++async function previewCenter(page: Page): Promise<[number, number]> {
++  const box = (await page.locator(PREVIEW).first().boundingBox())!;
++  return [box.x + box.width / 2, box.y + box.height / 2];
++}
++
++const INTERACTIONS: readonly Interaction[] = [
++  {
++    name: "hover (30 moves)", samples: 1,
++    async run(page) {
++      const [x, y] = await previewCenter(page);
++      for (let step = 0; step < 30; step++) await page.mouse.move(x - 75 + step * 5, y);
++    },
++  },
++  { name: "one parameter change", samples: 5, run: (page, index) => page.getByRole("slider").first().press(index % 2 === 0 ? "ArrowRight" : "ArrowLeft") },
++  {
++    name: "pan (10 moves)", samples: 3,
++    async run(page, index) {
++      const [x, y] = await previewCenter(page), way = index % 2 === 0 ? 1 : -1;
++      await page.mouse.move(x, y);
++      await page.mouse.down({ button: "middle" });
++      for (let step = 1; step <= 10; step++) await page.mouse.move(x + way * step * 8, y + way * step * 4);
++      await page.mouse.up({ button: "middle" });
++    },
++  },
++  {
++    name: "zoom (1 wheel tick)", samples: 4,
++    async run(page, index) {
++      await page.mouse.move(...(await previewCenter(page)));
++      await page.mouse.wheel(0, index % 2 === 0 ? -120 : 120);
++    },
++  },
++];
++
++function installProbe(armed: boolean): void {
++  const host = window as unknown as { __semioCounters?: Record<string, number>; __semioSpeed: { start: number; first: number | null; last: number | null; any: number } };
++  if (armed) {
++    localStorage.setItem("SEMIO_RUNTIME_DIAGNOSTICS", "1");
++    host.__semioCounters = {};
++  } else localStorage.removeItem("SEMIO_RUNTIME_DIAGNOSTICS");
++  host.__semioSpeed = { start: 0, first: null, last: null, any: 0 };
++  const clear = CanvasRenderingContext2D.prototype.clearRect;
++  CanvasRenderingContext2D.prototype.clearRect = function (...args) {
++    const now = performance.now();
++    host.__semioSpeed.any = now;
++    if (this.canvas.closest?.('[data-surface-id="generation2d.play.preview"]')) {
++      host.__semioSpeed.first ??= now;
++      host.__semioSpeed.last = now;
++    }
++    clear.apply(this, args);
++  };
++}
++
++async function quiet(page: Page, guest: Record<string, number>, limitMs: number): Promise<void> {
++  const deadline = Date.now() + limitMs;
++  let seen = "", since = Date.now();
++  while (Date.now() < deadline) {
++    await page.waitForTimeout(100);
++    const now = JSON.stringify([await page.evaluate(() => [(window as unknown as { __semioSpeed: { any: number } }).__semioSpeed.any, (window as unknown as { __semioCounters?: unknown }).__semioCounters ?? null]), guest]);
++    if (now !== seen) [seen, since] = [now, Date.now()];
++    else if (Date.now() - since >= QUIET_MS) return;
++  }
++}
++
++async function counters(page: Page, guest: Record<string, number>): Promise<Record<string, number>> {
++  return { ...guest, ...(await page.evaluate(() => (window as unknown as { __semioCounters?: Record<string, number> }).__semioCounters ?? {})) };
++}
++
++async function widgets(page: Page): Promise<number> {
++  return page.evaluate(selector => JSON.parse(document.querySelector(`${selector}[data-host-snapshot-json]`)?.getAttribute("data-host-snapshot-json") ?? '{"widgets":[]}').widgets.length, GRAPH);
++}
++
++async function reach(page: Page, count: number): Promise<void> {
++  const deadline = Date.now() + 120_000;
++  while ((await widgets(page)) !== count) {
++    if (Date.now() > deadline) throw Error(`Expected ${count} widgets, found ${await widgets(page)}`);
++    await page.waitForTimeout(250);
++  }
++}
++
++async function addRectangles(page: Page, count: number): Promise<void> {
++  if (count === 0) return;
++  const shapes = page.locator('[data-ui-node-key="procedural2d-play-catalogue.draw/Shapes"]');
++  if (!(await shapes.isVisible())) await page.locator('[id="framework.panel.catalogue"]').click();
++  const rectangle = page.locator('[data-ui-node-key="procedural2d-play-catalogue.neuron.draw.shape.rect"]');
++  if (!(await rectangle.isVisible())) await shapes.press("ArrowRight");
++  for (let added = 0; added < count; added++) {
++    const before = await widgets(page);
++    await rectangle.getByRole("button").first().click();
++    await reach(page, before + 1);
++  }
++}
++
++async function build(page: Page, size: number, guest: Record<string, number>): Promise<void> {
++  const plan = PLANS[size]!;
++  await page.goto(new URL("/", journeyServiceOriginV1()).href, { waitUntil: "domcontentloaded" });
++  await page.locator("html[data-semio-os-ready]").waitFor({ state: "attached", timeout: 240_000 });
++  await page.waitForTimeout(QUIET_MS);
++  const introduction = page.locator('[id="ui.introduction.skip"]');
++  if (await introduction.isVisible()) await introduction.click();
++  await page.locator('[id="playground.navbar.fixture"]').click();
++  await page.getByRole("option", { name: /demo/iu }).first().click();
++  await reach(page, 4);
++  await addRectangles(page, plan.first);
++  for (let doubling = 0; doubling < plan.doublings; doubling++) {
++    const before = await widgets(page), node = page.locator(`${GRAPH} li[data-graph-outline-node] button`).first();
++    await node.press("ControlOrMeta+a");
++    await node.press("ControlOrMeta+d");
++    await reach(page, before * 2);
++  }
++  await addRectangles(page, plan.last);
++  await reach(page, size);
++  await quiet(page, guest, 120_000);
++}
++
++async function measure(size: number, armed: boolean): Promise<Map<string, Sample[]>> {
++  const browser = await launchBrowserV1(browserLaunchOptionsV1());
++  try {
++    const context = await browser.newContext({ locale: "en-US", viewport: { width: 1600, height: 1000 } }), page = await context.newPage(), guest: Record<string, number> = {};
++    page.on("console", message => {
++      const body = /count ui\.render (\S+)/u.exec(message.text())?.[1];
++      if (body === undefined) return;
++      guest["ui.render"] = (guest["ui.render"] ?? 0) + 1;
++      if (body.endsWith("preview")) guest["preview.build"] = (guest["preview.build"] ?? 0) + 1;
++    });
++    await context.addInitScript(installProbe, armed);
++    await build(page, size, guest);
++    if (armed && !guest["ui.render"]) throw Error("No guest counter line arrived: the served guests predate the counters or their console is not forwarded");
++    const results = new Map<string, Sample[]>();
++    for (const interaction of INTERACTIONS) {
++      const samples: Sample[] = [];
++      for (let index = 0; index < interaction.samples; index++) {
++        const before = await counters(page, guest);
++        const start = await page.evaluate(() => {
++          const speed = (window as unknown as { __semioSpeed: { first: number | null; last: number | null } }).__semioSpeed;
++          speed.first = speed.last = null;
++          return performance.now();
++        });
++        await interaction.run(page, index);
++        await quiet(page, guest, 60_000);
++        const paint = await page.evaluate(from => {
++          const speed = (window as unknown as { __semioSpeed: Paint }).__semioSpeed;
++          return { first: speed.first === null ? null : speed.first - from, last: speed.last === null ? null : speed.last - from };
++        }, start);
++        const after = await counters(page, guest);
++        samples.push({ paint, counters: Object.fromEntries(COLUMNS.map(name => [name, (after[name] ?? 0) - (before[name] ?? 0)])) });
++      }
++      results.set(interaction.name, samples);
++    }
++    return results;
++  } finally {
++    await browser.close();
++  }
++}
++
++function median(values: readonly (number | null)[]): string {
++  const sorted = values.filter((value): value is number => value !== null).sort((a, b) => a - b);
++  return sorted.length === 0 ? "-" : sorted[Math.floor(sorted.length / 2)]!.toFixed(0);
++}
++
++const rows = [`| widgets | interaction | first paint ms | last paint ms | ${COLUMNS.join(" | ")} |`, `|${"---|".repeat(4 + COLUMNS.length)}`];
++
++for (const size of SIZES)
++  test(`generation2d speed ${size} widgets`, async () => {
++    if (!PLANS[size]) throw Error(`No build plan for ${size} widgets`);
++    const timed = await measure(size, false), counted = await measure(size, true);
++    for (const interaction of INTERACTIONS) {
++      const times = timed.get(interaction.name)!, counts = counted.get(interaction.name)!;
++      rows.push(`| ${size} | ${interaction.name} | ${median(times.map(sample => sample.paint.first))} | ${median(times.map(sample => sample.paint.last))} | ${COLUMNS.map(name => median(counts.map(sample => sample.counters[name]!))).join(" | ")} |`);
++    }
++    const table = rows.join("\n") + "\n";
++    process.stdout.write(table);
++    if (process.env.SEMIO_SPEED_TABLE) writeFileSync(process.env.SEMIO_SPEED_TABLE, table);
++  }, 1_800_000);
+--- a/🧰️framework/🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts
+@@ -54,3 +54,17 @@
+   return `${url}${url.includes("?") ? "&" : "?"}${SHARD_WORKER_DIAGNOSTICS_PARAM}=1`;
+ }
+ //#endregion 🔖️Switch
++
++//#region 🔖️Counters
++/** 🧮️ The host-side counter names; guests report `ui.render <body key>` as `[TRACE] count` lines instead.
++ * - `canvas.frame`: one Canvas2d repaint.
++ * - `canvas.path`: one `Path2D` rebuilt from scene segments.
++ * - `scene.page.read`: one `readScene` extension call dispatched. */
++export type RuntimeCounterName = "canvas.frame" | "canvas.path" | "scene.page.read";
++
++/** 🔢️ Adds one to `name` when a harness installed `globalThis.__semioCounters`; without that object nothing is counted or allocated. */
++export function countRuntime(name: RuntimeCounterName): void {
++  const counters = (globalThis as { __semioCounters?: Record<string, number> }).__semioCounters;
++  if (counters) counters[name] = (counters[name] ?? 0) + 1;
++}
++//#endregion 🔖️Counters
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎭️actor/🩺️diagnostics/🧪️tests/🧮️counters/🟦️.test.ts
+@@ -0,0 +1,17 @@
++/** 🧮️ The host runtime counters count only into a harness-installed object. */
++import { strict as assert } from "node:assert";
++import { test } from "../../../../../⚙️runtime/🧪️test/🟦️.ts";
++import { countRuntime, type RuntimeCounterName } from "../../🟦️.ts";
++import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
++
++for (const row of fixture.cases)
++  test(row.name, () => {
++    const host = globalThis as { __semioCounters?: Record<string, number> };
++    if (row.armed) host.__semioCounters = {};
++    try {
++      for (const name of row.counts) countRuntime(name as RuntimeCounterName);
++      assert.deepEqual(host.__semioCounters ?? null, row.expected);
++    } finally {
++      delete host.__semioCounters;
++    }
++  });
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎭️actor/🩺️diagnostics/🧪️tests/🧮️counters/🧫️fixtures/🔣️.json
+@@ -0,0 +1,6 @@
++{
++  "cases": [
++    { "name": "off without a harness object", "armed": false, "counts": ["canvas.path", "canvas.frame"], "expected": null },
++    { "name": "sums per name once armed", "armed": true, "counts": ["canvas.path", "scene.page.read", "canvas.path"], "expected": { "canvas.path": 2, "scene.page.read": 1 } }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
+@@ -14,6 +14,7 @@
+ import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
+ import { hopTrace, type HopTraceDetail } from "@semio-tech/framework-trace";
+ import { commandStallBandTextV1, commandStallHeldSecondsV1, type CommandStallV1 } from "../../🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
++import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
+ 
+ //#region FrameworkOsShell
+ //#region 🐚️ShellMount
+@@ -152,6 +153,7 @@
+     if (typeof invoke !== "function") throw unavailable("extension.invoke-unavailable");
+     const cancellation = beginCancellableExtensionRequest(requesterActorKey);
+     let raw: Uint8Array;
++    if (capability === "readScene") countRuntime("scene.page.read");
+     try {
+       raw = await invoke.call(extensionEntry.handle, capability, requestJson, { originInstanceId: instanceId, signal: cancellation.signal });
+     } finally {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎨️paint/🟦️.ts
+@@ -4,6 +4,7 @@
+ import { effectFilter, filterSurface, surfaceEffect, type CanvasEffectCache, type EffectBox } from "./✨️effects/🟦️.ts";
+ export { CanvasEffectCache, effectFilter, surfaceEffect, type EffectBox } from "./✨️effects/🟦️.ts";
+ import { pathSegmentsToSvgD, drawingTextLines, DRAWING_TEXT_LINE_HEIGHT, constantGradientColor, type PathSegment } from "@semio-tech/framework/2d";
++import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
+ 
+ type CanvasPoint = readonly [x: number, y: number];
+ 
+@@ -126,7 +127,9 @@
+ 
+ /** 🖊️ Builds a `Path2D` from the full (possibly multi-contour) segment list — evenodd fill handles holes correctly across contours. */
+ export function buildScenePath(segments: CanvasSceneNode["segments"]): Path2D | null {
+-  return segments?.length ? new Path2D(pathSegmentsToSvgD(segments)) : null;
++  if (!segments?.length) return null;
++  countRuntime("canvas.path");
++  return new Path2D(pathSegmentsToSvgD(segments));
+ }
+ 
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+@@ -12,6 +12,7 @@
+ import { hitLayersAt, drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, pickSelectArgs, picksOnClick, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
+ import { registerGestureLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+ import { canvasForcedRecordV1, canvasRgbaCssV1, readCanvasSystemColorsV1 } from "../🌓️forced-colors/🟦️.ts";
++import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
+ 
+ //#region 🔖️Canvas2dHost
+ //#region JsonLayersCanvasSession
+@@ -341,6 +342,7 @@
+     const ctx = this.ctx;
+     const canvas = this.canvas;
+     if (!ctx || !canvas) return;
++    countRuntime("canvas.frame");
+     const deviceWidth = canvas.width;
+     const deviceHeight = canvas.height;
+     const logicalWidth = this.logicalWidth;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/📦️packages/🦀️rust/Cargo.toml
+@@ -38,3 +38,5 @@
+ serde = { version = "1.0.219", features = ["derive"] }
+ serde_json = "1.0.140"
+ semio-plugin-runtime-ops-wire = { path = "../../../🛡️wire-limits/📦️packages/🦀️rust" }
++semio-framework-trace = { workspace = true }
++semio-plugin-abi = { path = "../../../../../../🚪️io/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🖥️surface-render/🦀️.rs
+@@ -17,6 +17,15 @@
+ use semio_plugin_runtime_instances::inst_wire_frames::{with_instances_mut, with_instances_turn_mut};
+ #[path="staged.rs"]
+ pub mod staged_context;
++/// 🔢️ Reports one app render of `body_key` as a `[TRACE] count ui.render` line under runtime diagnostics.
++fn count_render(body_key:&str){
++    if !semio_framework_trace::runtime_diagnostics_enabled(){return}
++    let line=format!("[TRACE] count ui.render {body_key}");
++    #[cfg(all(target_arch="wasm32",target_env="p2"))]
++    ::semio_framework_async::poll::resolve_ready(semio_plugin_abi::wasip2::log("debug",&line));
++    #[cfg(not(all(target_arch="wasm32",target_env="p2")))]
++    eprintln!("{line}");
++}
+ /// 📏️ Both bounds are DERIVED from the one language-neutral view-context contract
+ /// (`🛂️manifest/🪟️view-context/🧬️schema/🔣️.json`), not borrowed from the DFF public-action
+ /// admission caps this used to reuse: `MAX_PUBLIC_ACTION_BODY_BYTES` (256 KiB) is smaller
+@@ -115,6 +124,7 @@
+         let is_window = {
+             let original=&mut *instance;
+             let context=original.surface_contexts.borrow(surface).ok_or_else(||plugin_internal_fault(format!("surface {surface} has no host context")))?;
++            count_render(context.body_key);
+             let original_render_result=::semio_framework_async::poll::resolve_ready(original.app.render(context.body_key,None,context.view_state,cx));
+             let Some(())=original_render_result? else{return Ok(None)};
+             context.view_state.window_id.is_some()
+@@ -153,6 +163,7 @@
+     let rendered=with_instances_turn_mut(runtime,|list|{
+         let mut instance=find_instance(list,instance_id)?;
+         instance.surface_contexts.update_view(&view_state);instance.surface_contexts.retire_displaced_step(cx)?;
++        count_render(&resolved_body_key);
+         ::semio_framework_async::poll::resolve_ready(instance.app.render(&resolved_body_key,override_snapshot.as_deref(),&view_state,cx))
+     }).await;
+     retire_decoded_view_state(view_state);
+@@ -324,6 +335,7 @@
+         let mut response = RefreshResponse { requested_effects: polled.unwrap_or_default(), ..RefreshResponse::default() };
+         for entry in &request.windows {
+             let window_view_state = request.view_state.scope_window_instance(&entry.key).ok_or_else(|| plugin_internal_fault(format!("unknown render window instance {}", entry.key)))?;
++            count_render(&entry.body_key);
+             let Some(()) = ::semio_framework_async::poll::resolve_ready(instance.app.render(&entry.body_key,None,&*window_view_state,cx))? else{return Ok(None)};
+             let node=instance.app.original_render_tree_source(cx)?.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"ready window source has no original tree"))?;
+             let (hash, value) = ::semio_framework_async::poll::resolve_ready(ui_refresh_section(&node.root, entry.hash.as_deref()));
+@@ -331,6 +343,7 @@
+         }
+         let panel_view_state = request.view_state.scope_panel();
+         for entry in &request.panels {
++            count_render(&entry.body_key);
+             let Some(()) = ::semio_framework_async::poll::resolve_ready(instance.app.render(&entry.body_key,None,&*panel_view_state,cx))? else{return Ok(None)};
+             let node=instance.app.original_render_tree_source(cx)?.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"ready panel source has no original tree"))?;
+             let (hash, value) = ::semio_framework_async::poll::resolve_ready(ui_refresh_section(&node.root, entry.hash.as_deref()));

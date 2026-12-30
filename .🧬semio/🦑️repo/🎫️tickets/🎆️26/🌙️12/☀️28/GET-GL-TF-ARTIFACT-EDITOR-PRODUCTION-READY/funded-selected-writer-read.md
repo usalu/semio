@@ -1,0 +1,7 @@
+# Funded selected metadata cursor read
+
+The test-only law `projected_cursor_reads_selected_original_root_with_funded_work` drives the existing borrowed projected Pack cursor to its first discovery read of a catalogue-selected original asset extras root. A root-only test prefix translates the cursor's local root path to the neutral schema-backed selected-snapshot fixture. Its unfunded method rejects reads. The test specifies one-short source depth and one-short combined Work denial with no work or output and then an admitted funded read, followed by reverse closure of cursor, root catalogue and retained source.
+
+The selected-snapshot third-party oracle passes, and tree-sitter parses the edited Rust file. The Rust law has not been compiled or run because the native admission capacity remains unavailable. The test deliberately stops after the first real selected-source read; it does not demonstrate full encoding, output parity, whole-snapshot export, or production readiness.
+
+Correction to earlier broad descriptions of direct writer reads: the Pack body preparation first pays for views of the original source and stores them in its Prepared cache. The direct `projection_view` calls in the body routines read that cache, not the unfunded original. The remaining integration gap is to route the complete selected metadata scope through the actual snapshot writer while propagating the source's physical depth quote and respecting its event-specific ownership and funding requirements.

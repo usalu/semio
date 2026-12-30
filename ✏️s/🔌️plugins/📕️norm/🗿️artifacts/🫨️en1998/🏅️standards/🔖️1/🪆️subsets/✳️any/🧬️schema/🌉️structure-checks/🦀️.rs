@@ -6,6 +6,7 @@ extern crate semio_s_plugin_norm_compliance as compliance;
 
 use compliance::{AnnexChoice, CheckReport, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 use model::En1998Snapshot;
+use schema::inputs::{confirm, open, outside_model, require, Need};
 use schema::{part_1, part_2, part_3};
 
 fn q_force(n: f64) -> Quantity { Quantity::new(QuantityKind::Force, n) }

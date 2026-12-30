@@ -82,7 +82,7 @@ impl Process3dDispatchCtx<'_> {
     }
 
     pub fn active_utility(&self) -> Result<&str, Fault> {
-        Ok(self.view_state()?.active_utility_id.as_deref().filter(|utility| !utility.is_empty()).unwrap_or(PROCESS3D_DEFAULT_UTILITY))
+        Ok(self.view_state()?.window_utility(None).unwrap_or(PROCESS3D_DEFAULT_UTILITY))
     }
 }
 /// 🕹️ The `"geometry"` domain declaration: object granularity (stock/step/machine ids, the domain

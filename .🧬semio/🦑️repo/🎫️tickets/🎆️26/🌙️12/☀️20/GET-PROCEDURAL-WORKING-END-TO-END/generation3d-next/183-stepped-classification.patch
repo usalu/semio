@@ -1,0 +1,2028 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📦️axis-bounds/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📦️axis-bounds/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📦️axis-bounds/🦀️.rs	2026-12-22 14:36:25
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📦️axis-bounds/🦀️.rs	2026-12-23 04:32:25
+@@ -11,25 +11,43 @@
+     if faces.is_empty() {
+         return Err(KernelError::MissingEntity("solid has no faces".into()));
+     }
++    if let Some(bounds) = full_sphere_bounds(body, solid) {
++        return Ok(bounds);
++    }
+     let mut points = Vec::new();
+-    if let Some((center, radius, _)) = full_sphere(body, solid) {
+-        let reach = Vec3::new(radius, radius, radius);
+-        points.extend([center + reach, center - reach]);
+-    } else {
+-        for face in faces {
+-            boundary_extrema(body, face, &mut points)?;
+-            surface_extrema(body, face, &mut points)?;
+-        }
++    for face in faces {
++        boundary_extrema(body, face, &mut points)?;
++        surface_extrema(body, face, &mut points)?;
+     }
+-    let Some(&first) = points.first() else {
+-        return Err(KernelError::InvalidInput("solid has no geometry samples".into()));
+-    };
++    bounds_of(&points).ok_or_else(|| KernelError::InvalidInput("solid has no geometry samples".into()))
++}
++
++/// 🔮️ The box of a solid that is one entire sphere, `None` for any other solid.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn full_sphere_bounds(body: &Body, solid: SolidId) -> Option<AxisAlignedBox> {
++    let (center, radius, _) = full_sphere(body, solid)?;
++    let reach = Vec3::new(radius, radius, radius);
++    bounds_of(&[center + reach, center - reach])
++}
++
++/// 🧩️ The share of one face in [`solid_axis_bounds`], for callers that bound a solid one face at a time: the union over its
++/// faces is the solid's box unless [`full_sphere_bounds`] answers. `None` when the face has no geometry samples.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn face_axis_bounds(body: &Body, face: FaceId) -> Result<Option<AxisAlignedBox>, KernelError> {
++    let mut points = Vec::new();
++    boundary_extrema(body, face, &mut points)?;
++    surface_extrema(body, face, &mut points)?;
++    Ok(bounds_of(&points))
++}
++
++fn bounds_of(points: &[Pnt3]) -> Option<AxisAlignedBox> {
++    let &first = points.first()?;
+     let (mut min, mut max) = (first, first);
+     for p in points {
+         min = Pnt3::new(min.x.min(p.x), min.y.min(p.y), min.z.min(p.z));
+         max = Pnt3::new(max.x.max(p.x), max.y.max(p.y), max.z.max(p.z));
+     }
+-    Ok(AxisAlignedBox { min, max })
++    Some(AxisAlignedBox { min, max })
+ }
+ 
+ fn boundary_extrema(body: &Body, face: FaceId, points: &mut Vec<Pnt3>) -> Result<(), KernelError> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs	2026-12-23 04:28:39
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs	2026-12-23 04:32:32
+@@ -105,6 +105,7 @@
+ #[path = "📦️axis-bounds/🦀️.rs"]
+ mod axis_bounds;
+ use axis_bounds::solid_axis_bounds;
++pub use axis_bounds::{face_axis_bounds, full_sphere_bounds};
+ 
+ // #region 🔖️Classify
+ //
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs	2026-12-23 04:28:40
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs	2026-12-23 04:32:14
+@@ -521,7 +521,7 @@
+     }
+ }
+ 
+-/// 🔀 Admits a boolean: runs the microsecond-cheap trivial/box fast paths in place and, when
++/// 🔀 Admits a boolean: drives the stepped screening ([`screen`]) in place and, when
+ /// neither applies, hands back the general engine as a resumable [`BooleanJob`]. This is the
+ /// entry point an interactive host drives; [`boolean_solid`] is the unbudgeted façade over it.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+@@ -532,18 +532,8 @@
+     if a == b {
+         return Err(KernelError::InvalidInput("boolean operands must be distinct solids".into()));
+     }
+-    let bb_a = solid_bounding_box(body, a)?;
+-    let bb_b = solid_bounding_box(body, b)?;
+-    if let Some(id) = whole_sphere_fast_path(body, a, b, op, tol, rec)? {
++    if let Some(id) = screen(body, a, b, op, tol, rec)? {
+         return Ok(BooleanAdmission::Answered(id));
+-    }
+-    if aabb_finite(&bb_a) && aabb_finite(&bb_b) {
+-        if let Some(id) = trivial_topology_fast_path(body, a, b, (&bb_a, &bb_b), op, tol, rec)? {
+-            return Ok(BooleanAdmission::Answered(id));
+-        }
+-        if let Some(id) = box_fast_path(body, a, b, (&bb_a, &bb_b), op, tol, rec)? {
+-            return Ok(BooleanAdmission::Answered(id));
+-        }
+     }
+     Ok(BooleanAdmission::Job(BooleanJob::new(body, a, b, op, tol, rec)?))
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs	2026-12-22 14:35:16
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⚡️fast-paths/🦀️.rs	2026-12-23 04:34:22
+@@ -1,122 +1,343 @@
+-//! ⚡️ Fast paths: the trivial disjoint and contained topology fast path and the exact box fast path with their inside and box tests. See [`super`].
++//! ⚡️ Fast paths, stepped: whole spheres, disjoint and contained operands and the exact box answer, screened one face or one
++//! point test per unit before the general engine runs. See [`super`].
+ 
+ use super::*;
++use semio_framework_3d_brep_construction::staged::Rung;
+ 
+-// #region 🔖️TrivialFastPath
+-/// 🔀 Checks that don't depend on box-ness at all: disjoint operands (gap ≥ tol) and full
+-/// containment (one operand's boundary lies entirely inside/outside the other), verified with a
+-/// real [`point_in_solid`] probe of several boundary points, not just AABB containment (AABB
+-/// containment alone is necessary but not sufficient — used only to decide whether the probe is
+-/// worth running).
+-/// 🐛 Every branch that "returns an operand" returns a DEEP COPY of it ([`copy_solid`],
+-/// [`detached_copy_of_outer_faces`]). The former `clone_solid_shells` minted a second solid/shell
+-/// wrapper over the operand's OWN faces, so one face belonged to two shells at once and the
+-/// operand's lifetime became the result's — see this module's header.
+-/// 🕳️ A tool strictly inside the target cuts a CAVITY: the tool's faces become an inner shell wound
+-/// inward (every face flipped), so the void's signed volume opposes the outer shell's. Unflipped,
+-/// every such cut (`sphere-cut-with-torus` at any radius past the torus) failed validation with
+-/// `void-shell-not-inverted` and the preview had nothing to paint.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn trivial_topology_fast_path(body: &mut Body, a: SolidId, b: SolidId, (bb_a, bb_b): (&AxisAlignedBox, &AxisAlignedBox), op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
+-    let gap = aabb_gap(bb_a, bb_b);
+-    if gap >= tol {
+-        return match op {
+-            BooleanOp::Unite => {
+-                let (mut outer, mut inners) = detached_copy_of_shells(body, a, rec)?;
+-                let (other_outer, other_inners) = detached_copy_of_shells(body, b, rec)?;
+-                outer.extend(other_outer);
+-                inners.extend(other_inners);
+-                Ok(Some(solid_from_outer_faces(body, outer, inners, rec)?))
++// #region 🔖️Containment
++/// 🧭️ What the next unit of a [`Containment`] does.
++enum Proof {
++    Vertices(usize),
++    Samples(usize),
++    Points { next: usize, probe: Option<PointProbe> },
++}
++
++/// 🫙️ Whether every sample of `inner`'s boundary ([`face_vertex_positions`], then [`face_probe_points`]) classifies inside
++/// `outer`: a sampling containment proof, not a box heuristic. `strict` rejects samples on the boundary too, so `inner` can
++/// only be a genuine cavity of `outer`.
++pub(crate) struct Containment {
++    inner: SolidId,
++    outer: SolidId,
++    tol: f64,
++    strict: bool,
++    faces: Vec<FaceId>,
++    seen_vertices: HashSet<VertexId>,
++    seen_edges: HashSet<EdgeId>,
++    points: Vec<Pnt3>,
++    proof: Proof,
++}
++
++impl Containment {
++    /// 🎟️ Plans the proof; nothing is sampled yet.
++    pub(super) fn new(body: &Body, inner: SolidId, outer: SolidId, tol: f64, strict: bool) -> Self {
++        Self { inner, outer, tol, strict, faces: body.solid_faces(inner), seen_vertices: HashSet::new(), seen_edges: HashSet::new(), points: Vec::new(), proof: Proof::Vertices(0) }
++    }
++
++    /// ⏱️ One face of `inner` sampled, or one [`PointProbe`] unit.
++    pub(super) fn advance(&mut self, body: &Body) -> Option<Result<bool, KernelError>> {
++        match &mut self.proof {
++            Proof::Vertices(index) => match self.faces.get(*index) {
++                Some(&face) => {
++                    face_vertex_positions(body, face, &mut self.seen_vertices, &mut self.points);
++                    *index += 1;
++                    None
++                }
++                None => {
++                    self.proof = Proof::Samples(0);
++                    None
++                }
++            },
++            Proof::Samples(index) => match self.faces.get(*index) {
++                Some(&face) => {
++                    face_probe_points(body, face, self.tol, &mut self.seen_edges, &mut self.points);
++                    *index += 1;
++                    None
++                }
++                None => {
++                    self.proof = Proof::Points { next: 0, probe: None };
++                    None
++                }
++            },
++            Proof::Points { next, probe } => {
++                let Some(&point) = self.points.get(*next) else { return Some(Ok(false)) };
++                let (outer, tol) = (self.outer, self.tol);
++                let current = probe.get_or_insert_with(|| PointProbe::new(body, outer, point, tol));
++                let held = match current.advance(body)? {
++                    Ok(PointClassification::Inside) => true,
++                    Ok(PointClassification::OnBoundary) => !self.strict,
++                    Ok(PointClassification::Outside) => false,
++                    Err(error) => return Some(Err(error)),
++                };
++                *probe = None;
++                *next += 1;
++                (!held || *next >= self.points.len()).then_some(Ok(held))
+             }
+-            BooleanOp::Cut => Ok(Some(copy_solid(body, a, rec)?)),
+-            BooleanOp::Intersect => Err(KernelError::Boolean(BooleanError::EmptyResult)),
+-        };
++        }
+     }
+-    if aabb_contains(bb_b, bb_a, tol) && solid_wholly_inside(body, a, b, tol)? {
+-        return match op {
+-            BooleanOp::Unite => Ok(Some(copy_solid(body, b, rec)?)),
+-            BooleanOp::Intersect => Ok(Some(copy_solid(body, a, rec)?)),
+-            BooleanOp::Cut => Err(KernelError::Boolean(BooleanError::EmptyResult)),
+-        };
++
++    /// 🪜️ Releases at most one buffer and returns `true` once a call finds none left.
++    pub(super) fn close(&mut self) -> bool {
++        if let Proof::Points { probe: Some(probe), .. } = &mut self.proof {
++            if !probe.close() {
++                return false;
++            }
++        }
++        !(self.faces.release() || self.seen_vertices.release() || self.seen_edges.release() || self.points.release())
+     }
+-    if aabb_contains(bb_a, bb_b, tol) && solid_wholly_inside(body, b, a, tol)? {
+-        return match op {
+-            BooleanOp::Unite => Ok(Some(copy_solid(body, a, rec)?)),
+-            BooleanOp::Intersect => Ok(Some(copy_solid(body, b, rec)?)),
+-            BooleanOp::Cut if is_single_shell(body, a) && is_single_shell(body, b) && solid_strictly_inside(body, b, a, tol)? => {
++}
++
++/// ♾️ [`Containment`] driven to its verdict: every sample inside `outer` or on it.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub(super) fn solid_wholly_inside(body: &Body, inner: SolidId, outer: SolidId, tol: f64) -> Result<bool, KernelError> {
++    let mut containment = Containment::new(body, inner, outer, tol, false);
++    loop {
++        if let Some(verdict) = containment.advance(body) {
++            return verdict;
++        }
++    }
++}
++// #endregion 🔖️Containment
++
++// #region 🔖️Screen
++/// 📏️ The relative difference under which a six-faced solid's volume is its bounding box's volume.
++const BOX_VOLUME_MATCH: f64 = 1e-9;
++
++/// 🧭️ What the next unit of a [`ScreenState`] does.
++enum Screen {
++    Bounds(usize, usize),
++    Spheres,
++    Separation,
++    Inside(usize, Containment),
++    Cavity(Containment),
++    Volume(usize, usize),
++    Box,
++}
++
++/// ⚡️ The screening of `a op b` before the general engine: bounds per face, then two whole spheres, disjoint operands,
++/// containment proven by [`Containment`] (the box test only decides whether the proof is worth running) and two genuine axis
++/// boxes. Every answer that is an operand is a deep copy of it, never its own faces in a second shell.
++///
++/// 🕳️ A tool strictly inside the target cuts a cavity: the tool's faces become an inner shell wound inward (every face
++/// flipped), so the void's signed volume opposes the outer shell's.
++///
++/// 🔀 When both operands are axis boxes (6 faces, volume matching their bounds), the intersection is the common box, and the
++/// union is one only when the boxes agree on two axis intervals ([`boxes_union_is_a_box`]); anything else is the engine's.
++pub(crate) struct ScreenState {
++    solids: [SolidId; 2],
++    op: BooleanOp,
++    tol: f64,
++    faces: [Vec<FaceId>; 2],
++    bounds: [Option<AxisAlignedBox>; 2],
++    volume: f64,
++    done: usize,
++    total: usize,
++    screen: Screen,
++}
++
++impl ScreenState {
++    /// 🎟️ Plans the screening; nothing is measured yet.
++    pub(super) fn new(body: &Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64) -> Self {
++        let faces = [body.solid_faces(a), body.solid_faces(b)];
++        let total = faces[0].len() + faces[1].len() + 2;
++        Self { solids: [a, b], op, tol, faces, bounds: [None, None], volume: 0.0, done: 0, total, screen: Screen::Bounds(0, 0) }
++    }
++
++    /// 📈 Units run and units known so far; `done` never decreases, `total` grows until the last unit settles it to `done`.
++    pub(super) fn progress(&self) -> (usize, usize) {
++        (self.done, self.total)
++    }
++
++    /// ⏱️ One unit. `Some(Ok(Some(solid)))`: answered; `Some(Ok(None))`: the general engine is owed.
++    pub(super) fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Option<Result<Option<SolidId>, KernelError>> {
++        let verdict = self.unit(body, rec).transpose();
++        self.done += 1;
++        self.total = if verdict.is_some() { self.done } else { self.total.max(self.done + 1) };
++        verdict
++    }
++
++    /// 🪜️ Releases at most one buffer and returns `true` once a call finds none left.
++    pub(super) fn close(&mut self) -> bool {
++        if let Screen::Inside(_, containment) | Screen::Cavity(containment) = &mut self.screen {
++            if !containment.close() {
++                return false;
++            }
++        }
++        !self.faces.release()
++    }
++
++    /// `Ok(None)` means more units remain; `Ok(Some(answer))` ends the screening.
++    fn unit(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<Option<Option<SolidId>>, KernelError> {
++        let [a, b] = self.solids;
++        let tol = self.tol;
++        match &mut self.screen {
++            Screen::Bounds(side, index) => {
++                let (side, index) = (*side, *index);
++                self.screen = self.bound(body, side, index)?;
++                Ok(None)
++            }
++            Screen::Spheres => {
++                if let Some(solid) = whole_sphere_fast_path(body, a, b, self.op, tol, rec)? {
++                    return Ok(Some(Some(solid)));
++                }
++                if !self.bounds.iter().flatten().all(aabb_finite) {
++                    return Ok(Some(None));
++                }
++                self.screen = Screen::Separation;
++                Ok(None)
++            }
++            Screen::Separation => {
++                let (bb_a, bb_b) = self.boxes()?;
++                if aabb_gap(&bb_a, &bb_b) >= tol {
++                    return Ok(Some(Some(apart(body, (a, b), self.op, rec)?)));
++                }
++                if aabb_contains(&bb_b, &bb_a, tol) {
++                    self.screen = Screen::Inside(0, Containment::new(body, a, b, tol, false));
++                } else if aabb_contains(&bb_a, &bb_b, tol) {
++                    self.screen = Screen::Inside(1, Containment::new(body, b, a, tol, false));
++                } else {
++                    return Ok(self.boxes_start());
++                }
++                Ok(None)
++            }
++            Screen::Inside(side, containment) => {
++                let side = *side;
++                let Some(held) = containment.advance(body) else { return Ok(None) };
++                if !held? {
++                    let (bb_a, bb_b) = self.boxes()?;
++                    if side == 0 && aabb_contains(&bb_a, &bb_b, tol) {
++                        self.screen = Screen::Inside(1, Containment::new(body, b, a, tol, false));
++                        return Ok(None);
++                    }
++                    return Ok(self.boxes_start());
++                }
++                if side == 0 {
++                    return match self.op {
++                        BooleanOp::Unite => Ok(Some(Some(copy_solid(body, b, rec)?))),
++                        BooleanOp::Intersect => Ok(Some(Some(copy_solid(body, a, rec)?))),
++                        BooleanOp::Cut => Err(KernelError::Boolean(BooleanError::EmptyResult)),
++                    };
++                }
++                match self.op {
++                    BooleanOp::Unite => Ok(Some(Some(copy_solid(body, a, rec)?))),
++                    BooleanOp::Intersect => Ok(Some(Some(copy_solid(body, b, rec)?))),
++                    BooleanOp::Cut if is_single_shell(body, a) && is_single_shell(body, b) => {
++                        self.screen = Screen::Cavity(Containment::new(body, b, a, tol, true));
++                        Ok(None)
++                    }
++                    BooleanOp::Cut => Ok(Some(None)),
++                }
++            }
++            Screen::Cavity(containment) => {
++                let Some(held) = containment.advance(body) else { return Ok(None) };
++                if !held? {
++                    return Ok(Some(None));
++                }
+                 let outer = detached_copy_of_outer_faces(body, a, rec)?;
+                 let inner = detached_copy_of_outer_faces(body, b, rec)?;
+                 for &face in &inner {
+                     flip_face(body, face);
+                 }
+-                Ok(Some(solid_from_outer_faces(body, outer, vec![inner], rec)?))
++                Ok(Some(Some(solid_from_outer_faces(body, outer, vec![inner], rec)?)))
+             }
+-            BooleanOp::Cut => Ok(None),
+-        };
++            Screen::Volume(side, index) => {
++                let (side, index) = (*side, *index);
++                let bounds = self.bounds[side].as_ref().map_or(0.0, aabb_volume);
++                if !(bounds.is_finite() && bounds > 0.0) {
++                    return Ok(Some(None));
++                }
++                self.volume += face_volume_contribution(body, self.faces[side][index], 1e-6)?;
++                if index + 1 < self.faces[side].len() {
++                    self.screen = Screen::Volume(side, index + 1);
++                    return Ok(None);
++                }
++                if (std::mem::take(&mut self.volume).abs() - bounds).abs() > bounds * BOX_VOLUME_MATCH {
++                    return Ok(Some(None));
++                }
++                self.screen = if side == 0 { Screen::Volume(1, 0) } else { Screen::Box };
++                Ok(None)
++            }
++            Screen::Box => {
++                let (bb_a, bb_b) = self.boxes()?;
++                Ok(Some(box_answer(body, (&bb_a, &bb_b), self.op, tol, rec)?))
++            }
++        }
+     }
+-    Ok(None)
+-}
+ 
+-/// 🐚️ Whether `solid` has no void shell, so its outer faces are its whole boundary.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn is_single_shell(body: &Body, solid: SolidId) -> bool {
+-    body.solids.get(solid).is_some_and(|solid| solid.inners.is_empty())
+-}
++    /// 📦️ Grows the bounds of one operand by one face; an operand that is one whole sphere is bounded at once.
++    fn bound(&mut self, body: &Body, side: usize, index: usize) -> Result<Screen, KernelError> {
++        let Some(&face) = self.faces[side].get(index) else { return Err(KernelError::MissingEntity("solid has no faces".into())) };
++        let sphere = if index == 0 { full_sphere_bounds(body, self.solids[side]) } else { None };
++        let whole = sphere.is_some();
++        if let Some(next) = match sphere {
++            Some(sphere) => Some(sphere),
++            None => face_axis_bounds(body, face)?,
++        } {
++            self.bounds[side] = Some(self.bounds[side].map_or(next, |bounds| aabb_union(&bounds, &next)));
++        }
++        if !whole && index + 1 < self.faces[side].len() {
++            return Ok(Screen::Bounds(side, index + 1));
++        }
++        if self.bounds[side].is_none() {
++            return Err(KernelError::InvalidInput("solid has no geometry samples".into()));
++        }
++        Ok(if side == 0 { Screen::Bounds(1, 0) } else { Screen::Spheres })
++    }
+ 
+-/// 🔀 `true` when every boundary vertex of `inner` classifies strictly `Inside` `outer` — no vertex on
+-/// its boundary — so `inner` can only ever be a genuine cavity of `outer`.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn solid_strictly_inside(body: &Body, inner: SolidId, outer: SolidId, tol: f64) -> Result<bool, KernelError> {
+-    let points = solid_probe_points(body, inner, tol);
+-    if points.is_empty() {
+-        return Ok(false);
++    fn boxes(&self) -> Result<(AxisAlignedBox, AxisAlignedBox), KernelError> {
++        match self.bounds {
++            [Some(a), Some(b)] => Ok((a, b)),
++            _ => Err(KernelError::Operation("boolean screening lost its bounds".into())),
++        }
+     }
+-    for p in points {
+-        if !matches!(local_point_in_solid(body, outer, p, tol)?, PointClassification::Inside) {
+-            return Ok(false);
++
++    /// 📦️ Starts the box test when both operands can be boxes under this operation, otherwise ends the screening.
++    fn boxes_start(&mut self) -> Option<Option<SolidId>> {
++        if self.op == BooleanOp::Cut || self.faces.iter().any(|faces| faces.len() != 6) {
++            return Some(None);
+         }
++        self.total += 13;
++        self.screen = Screen::Volume(0, 0);
++        None
+     }
+-    Ok(true)
+ }
+ 
+-/// 🔀 `true` when every boundary vertex of `inner` classifies as `Inside` or `OnBoundary` against
+-/// `outer` — a real (if sampling-based) containment proof, not an AABB heuristic.
++/// ♾️ [`ScreenState`] driven to its verdict: the answered solid, or `None` when the general engine is owed.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn solid_wholly_inside(body: &Body, inner: SolidId, outer: SolidId, tol: f64) -> Result<bool, KernelError> {
+-    let points = solid_probe_points(body, inner, tol);
+-    if points.is_empty() {
+-        return Ok(false);
++pub(super) fn screen(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
++    let mut state = ScreenState::new(body, a, b, op, tol);
++    loop {
++        if let Some(verdict) = state.advance(body, rec) {
++            return verdict;
++        }
+     }
+-    for p in points {
+-        if !matches!(local_point_in_solid(body, outer, p, tol)?, PointClassification::Inside | PointClassification::OnBoundary) {
+-            return Ok(false);
++}
++// #endregion 🔖️Screen
++
++// #region 🔖️Answers
++/// ↔️ The answer for operands with a gap between their bounds.
++fn apart(body: &mut Body, (a, b): (SolidId, SolidId), op: BooleanOp, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
++    match op {
++        BooleanOp::Unite => {
++            let (mut outer, mut inners) = detached_copy_of_shells(body, a, rec)?;
++            let (other_outer, other_inners) = detached_copy_of_shells(body, b, rec)?;
++            outer.extend(other_outer);
++            inners.extend(other_inners);
++            solid_from_outer_faces(body, outer, inners, rec)
+         }
++        BooleanOp::Cut => copy_solid(body, a, rec),
++        BooleanOp::Intersect => Err(KernelError::Boolean(BooleanError::EmptyResult)),
+     }
+-    Ok(true)
+ }
+-// #endregion 🔖️TrivialFastPath
+ 
+-// #region 🔖️BoxFastPath
+-/// 📏️ The relative difference under which a six-faced solid's volume is its bounding box's volume.
+-const BOX_VOLUME_MATCH: f64 = 1e-9;
+-
+-/// 🔀 When BOTH operands are genuinely axis boxes (6 faces, volume matching their AABB volume),
+-/// `Intersect` is always another axis box (the AABB intersection), and `Unite` is one too — but
+-/// ONLY when the two boxes agree on two of the three axis intervals and merely extend each other
+-/// along the third ([`boxes_union_is_a_box`]); a general partial overlap unions into an L/cross
+-/// shape, which this shortcut must hand back to the general imprint engine rather than silently
+-/// returning the (strictly larger) AABB union. `Cut` is likewise left to the general engine.
+-/// 🐛 The result is built at the union/intersection's own min corner: [`make_box`] always builds
+-/// at the origin, so the shortcut used to return a correctly-SIZED box in the wrong PLACE
+-/// whenever either operand was not itself origin-anchored — invisible to a volume-only assertion.
++/// 🐚️ Whether `solid` has no void shell, so its outer faces are its whole boundary.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn box_fast_path(body: &mut Body, a: SolidId, b: SolidId, (bb_a, bb_b): (&AxisAlignedBox, &AxisAlignedBox), op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
+-    if !matches!(op, BooleanOp::Unite | BooleanOp::Intersect) {
+-        return Ok(None);
+-    }
+-    if !(is_aabb_box_solid(body, a, bb_a)? && is_aabb_box_solid(body, b, bb_b)?) {
+-        return Ok(None);
+-    }
++fn is_single_shell(body: &Body, solid: SolidId) -> bool {
++    body.solids.get(solid).is_some_and(|solid| solid.inners.is_empty())
++}
++
++/// 📦️ The union or intersection of two genuine axis boxes, `None` for a union that is not a box. The result is moved to its
++/// own minimum corner, since [`make_box`] builds at the origin.
++fn box_answer(body: &mut Body, (bb_a, bb_b): (&AxisAlignedBox, &AxisAlignedBox), op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
+     let target = match op {
+         BooleanOp::Unite => {
+             if !boxes_union_is_a_box(bb_a, bb_b, tol) {
+@@ -134,7 +355,7 @@
+             }
+             inter
+         }
+-        BooleanOp::Cut => unreachable!(),
++        BooleanOp::Cut => return Ok(None),
+     };
+     let (w, d, h) = aabb_dims(&target);
+     let built = make_box(body, w, d, h, rec)?;
+@@ -163,18 +384,4 @@
+     }
+     extended <= 1
+ }
+-
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn is_aabb_box_solid(body: &Body, solid: SolidId, bb: &AxisAlignedBox) -> Result<bool, KernelError> {
+-    let faces = body.solid_faces(solid);
+-    if faces.len() != 6 {
+-        return Ok(false);
+-    }
+-    let bv = aabb_volume(bb);
+-    if !(bv.is_finite() && bv > 0.0) {
+-        return Ok(false);
+-    }
+-    let v = solid_volume(body, solid, 1e-6)?;
+-    Ok((v - bv).abs() <= bv * BOX_VOLUME_MATCH)
+-}
+-// #endregion 🔖️BoxFastPath
++// #endregion 🔖️Answers
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🎯️point-probe/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🎯️point-probe/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🎯️point-probe/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🎯️point-probe/🦀️.rs	2026-12-23 04:34:22
+@@ -0,0 +1,156 @@
++//! 🎯️ Point probe: the one point-in-solid of the boolean, one (point, face) test per unit. See [`super`].
++
++use super::*;
++use semio_framework_3d_brep_construction::staged::Rung;
++
++/// 🔀 Six fixed irrational-ish ray directions for the retry consensus of [`PointProbe`], half of them towards negative `z`
++/// so that no single damaged face can shadow every vote.
++const RAY_DIRECTIONS: [[f64; 3]; 6] = [
++    [0.573_576_436_351_046, 0.740_535_693_464_567_5, 0.350_889_803_483_932_2],
++    [0.350_889_803_483_932_2, -0.573_576_436_351_046, -0.740_535_693_464_567_5],
++    [0.267_261_241_941_149_4, 0.534_522_483_882_298_8, 0.801_783_725_737_219],
++    [-0.577_350_269_189_625_8, -0.577_350_269_189_625_8, -0.577_350_269_189_625_7],
++    [0.308_608_313_448_298, 0.904_511_432_523_735, 0.293_892_626_045_885],
++    [-0.843_391_445_261_857, -0.214_298_755_144_806, -0.491_975_172_042_98],
++];
++
++/// 🧭️ The test the next unit runs.
++#[derive(Clone, Copy)]
++enum Stage {
++    Closest(usize),
++    Ray(usize, usize),
++}
++
++/// 🎯️ Where `point` lies against `solid`: within `tol` of a face it is on the boundary, otherwise rays vote by crossing
++/// parity and two equal votes decide. Every trim test goes through [`point_in_face_uv_periodic`] with the `(u, v)` of the
++/// hit, because `classification::point_in_solid` misses every hit on a sphere bounded by its seam and poles alone.
++pub(crate) struct PointProbe {
++    point: Pnt3,
++    tol: f64,
++    faces: Vec<FaceId>,
++    stage: Stage,
++    nearest: f64,
++    hits: Vec<f64>,
++    votes: (u32, u32),
++}
++
++impl PointProbe {
++    /// 🎟️ Plans the probe; no test runs yet.
++    pub(crate) fn new(body: &Body, solid: SolidId, point: Pnt3, tol: f64) -> Self {
++        Self { point, tol, faces: body.solid_faces(solid), stage: Stage::Closest(0), nearest: f64::INFINITY, hits: Vec::new(), votes: (0, 0) }
++    }
++
++    /// ⏱️ One (point, face) test. `None`: more to do. `Some`: the verdict, after which the probe is spent.
++    pub(crate) fn advance(&mut self, body: &Body) -> Option<Result<PointClassification, KernelError>> {
++        match self.stage {
++            Stage::Closest(index) => self.closest(body, index),
++            Stage::Ray(ray, index) => self.ray(body, ray, index).map(Ok).or_else(|| self.undecided()),
++        }
++    }
++
++    /// 🪜️ Releases at most one buffer and returns `true` once a call finds none left.
++    pub(crate) fn close(&mut self) -> bool {
++        !(self.faces.release() || self.hits.release())
++    }
++
++    fn closest(&mut self, body: &Body, index: usize) -> Option<Result<PointClassification, KernelError>> {
++        let Some(&face) = self.faces.get(index) else { return Some(Err(KernelError::MissingEntity("solid has no faces".into()))) };
++        match closest_point_on_face(body, face, self.point) {
++            Ok((_, distance)) => self.nearest = self.nearest.min(distance),
++            Err(error) => return Some(Err(error)),
++        }
++        if index + 1 < self.faces.len() {
++            self.stage = Stage::Closest(index + 1);
++            return None;
++        }
++        if self.nearest <= self.tol {
++            return Some(Ok(PointClassification::OnBoundary));
++        }
++        self.stage = Stage::Ray(0, 0);
++        None
++    }
++
++    fn ray(&mut self, body: &Body, ray: usize, index: usize) -> Option<PointClassification> {
++        let raw = *RAY_DIRECTIONS.get(ray)?;
++        let direction = Vec3::new(raw[0], raw[1], raw[2]);
++        let grazing = self.faces.get(index).is_some_and(|&face| self.cross(body, face, direction));
++        if !grazing && index + 1 < self.faces.len() {
++            self.stage = Stage::Ray(ray, index + 1);
++            return None;
++        }
++        if !grazing {
++            if self.crossings() % 2 == 1 {
++                self.votes.0 += 1;
++            } else {
++                self.votes.1 += 1;
++            }
++            if self.votes.0 >= 2 {
++                return Some(PointClassification::Inside);
++            }
++            if self.votes.1 >= 2 {
++                return Some(PointClassification::Outside);
++            }
++        }
++        self.hits.clear();
++        self.stage = Stage::Ray(ray + 1, 0);
++        None
++    }
++
++    /// ☄️ Collects the trimmed hits of one ray on one face; `true` when the ray grazes it and proves nothing.
++    fn cross(&mut self, body: &Body, face: FaceId, direction: Vec3) -> bool {
++        let Some(face_data) = body.faces.get(face) else { return false };
++        let Some(surface) = body.surfaces.get(face_data.surface) else { return false };
++        let ray = semio_framework_3d_brep_curve::Curve3::Line { origin: self.point, dir: direction };
++        let Ok(hits) = intersect_curve_surface(&ray, surface, self.tol) else { return true };
++        for hit in hits {
++            if hit.t <= 1e-9 {
++                continue;
++            }
++            if surface.normal(hit.u, hit.v).and_then(|normal| normal.normalized()).is_some_and(|normal| normal.dot(direction).abs() < 1e-6) {
++                return true;
++            }
++            if point_in_face_uv_periodic(body, face, Pnt2::new(hit.u, hit.v), self.tol) {
++                self.hits.push(hit.t);
++            }
++        }
++        false
++    }
++
++    fn crossings(&mut self) -> u32 {
++        self.hits.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
++        let merge = self.tol * 10.0;
++        let mut crossings = 0u32;
++        let mut last: Option<f64> = None;
++        for &t in &self.hits {
++            if last.is_none_or(|last| (t - last).abs() > merge) {
++                crossings += 1;
++                last = Some(t);
++            }
++        }
++        crossings
++    }
++
++    /// 🤷️ The answer once every direction has run without two equal votes; `None` while directions remain.
++    fn undecided(&self) -> Option<Result<PointClassification, KernelError>> {
++        let Stage::Ray(ray, _) = self.stage else { return None };
++        if ray < RAY_DIRECTIONS.len() {
++            return None;
++        }
++        Some(match self.votes.0.cmp(&self.votes.1) {
++            std::cmp::Ordering::Greater => Ok(PointClassification::Inside),
++            std::cmp::Ordering::Less => Ok(PointClassification::Outside),
++            std::cmp::Ordering::Equal => Err(KernelError::Operation("local point classification: every retry direction was grazing or degenerate".into())),
++        })
++    }
++}
++
++/// ♾️ [`PointProbe`] driven to its verdict.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub(super) fn local_point_in_solid(body: &Body, solid: SolidId, point: Pnt3, tol: f64) -> Result<PointClassification, KernelError> {
++    let mut probe = PointProbe::new(body, solid, point, tol);
++    loop {
++        if let Some(verdict) = probe.advance(body) {
++            return verdict;
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🏷️classification-and-coincidence/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🏷️classification-and-coincidence/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🏷️classification-and-coincidence/🦀️.rs	2026-12-22 21:11:20
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🏷️classification-and-coincidence/🦀️.rs	2026-12-23 04:32:14
+@@ -1,6 +1,7 @@
+-//! 🏷️ Classification and coincidence: the interior face point, the local point in solid test, the face classification and keep rules and the coincident face detection. See [`super`].
++//! 🏷️ Classification and coincidence: the interior face point, the stepped face classification and keep rules and the coincident face detection. See [`super`].
+ 
+ use super::*;
++use semio_framework_3d_brep_construction::staged::Rung;
+ 
+ // #region 🔖️Scoping
+ // #region 🔖️Classify
+@@ -101,114 +102,6 @@
+     pts
+ }
+ 
+-/// 🔀 Six fixed irrational-ish ray directions for [`local_point_in_solid`]'s retry consensus —
+-/// same role as `classification.rs`'s own private `RAY_RETRY_DIRS` (kept independent since that
+-/// one isn't `pub`).
+-/// 🐛 All six used to have a POSITIVE `z`, so every retry left the query point through the same
+-/// hemisphere: one damaged face in that hemisphere loses every vote at once, and the classifier
+-/// reports `Outside` unanimously rather than disagreeing. Half of them are negated here so the set
+-/// spans both hemispheres and no single face can shadow the whole consensus.
+-const LOCAL_RAY_RETRY_DIRS: [[f64; 3]; 6] = [
+-    [0.573_576_436_351_046, 0.740_535_693_464_567_5, 0.350_889_803_483_932_2],
+-    [0.350_889_803_483_932_2, -0.573_576_436_351_046, -0.740_535_693_464_567_5],
+-    [0.267_261_241_941_149_4, 0.534_522_483_882_298_8, 0.801_783_725_737_219],
+-    [-0.577_350_269_189_625_8, -0.577_350_269_189_625_8, -0.577_350_269_189_625_7],
+-    [0.308_608_313_448_298, 0.904_511_432_523_735, 0.293_892_626_045_885],
+-    [-0.843_391_445_261_857, -0.214_298_755_144_806, -0.491_975_172_042_98],
+-];
+-
+-/// 🔀 Local replacement for `classification::point_in_solid`, needed to work around a confirmed
+-/// bug there rather than editing that file (outside this file's ownership per the ticket brief —
+-/// see the report for the exact diff `classification.rs` would need instead).
+-/// `point_in_face_trim_status`'s `Surface::Sphere` branch builds its own trim "polygon" from the
+-/// face's real 3D VERTICES (`face_boundary_points`) — correct for the pre-this-ticket
+-/// two-hemisphere sphere topology, but wrong for W1-E's new single-face/one-seam sphere (only 2
+-/// real vertices: the two poles), where that "polygon" degenerates to two collinear points, so
+-/// `point_in_polygon_3d` returns `false` for every hit and EVERY ray reports zero crossings.
+-/// Confirmed directly (not assumed): `point_in_solid` on a bare, unsplit unit sphere returns
+-/// `Outside` for `(0,0,0)` (its own center) and for `(2,0,0)` (clearly outside) identically. This
+-/// reimplements the same multi-ray-parity vote, but routes every face's trim test through
+-/// `classification::point_in_face_uv` (the UV-sampled path, unaffected by the bug above) using the
+-/// `(u, v)` [`intersect_curve_surface`] already returns per hit, instead of the broken 3D-vertex
+-/// shortcut.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn local_point_in_solid(body: &Body, solid: SolidId, point: Pnt3, tol: f64) -> Result<PointClassification, KernelError> {
+-    let (_, dist) = closest_point_on_solid(body, solid, point)?;
+-    if dist <= tol {
+-        return Ok(PointClassification::OnBoundary);
+-    }
+-    let faces = body.solid_faces(solid);
+-    let mut inside_votes = 0u32;
+-    let mut outside_votes = 0u32;
+-    for raw_dir in LOCAL_RAY_RETRY_DIRS {
+-        let dir = Vec3::new(raw_dir[0], raw_dir[1], raw_dir[2]);
+-        let ray = semio_framework_3d_brep_curve::Curve3::Line { origin: point, dir };
+-        let mut grazing = false;
+-        let mut hits: Vec<f64> = Vec::new();
+-        for &face in &faces {
+-            let Some(face_data) = body.faces.get(face) else { continue };
+-            let Some(surface) = body.surfaces.get(face_data.surface) else { continue };
+-            let face_hits = match intersect_curve_surface(&ray, surface, tol) {
+-                Ok(h) => h,
+-                Err(_) => {
+-                    grazing = true;
+-                    break;
+-                }
+-            };
+-            for h in face_hits {
+-                if h.t <= 1e-9 {
+-                    continue;
+-                }
+-                if let Some(n) = surface.normal(h.u, h.v) {
+-                    if let Some(nn) = n.normalized() {
+-                        if nn.dot(dir).abs() < 1e-6 {
+-                            grazing = true;
+-                            break;
+-                        }
+-                    }
+-                }
+-                if point_in_face_uv_periodic(body, face, Pnt2::new(h.u, h.v), tol) {
+-                    hits.push(h.t);
+-                }
+-            }
+-            if grazing {
+-                break;
+-            }
+-        }
+-        if grazing {
+-            continue;
+-        }
+-        hits.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+-        let merge_tol = tol * 10.0;
+-        let mut crossings = 0u32;
+-        let mut last: Option<f64> = None;
+-        for t in hits {
+-            if last.is_none_or(|l| (t - l).abs() > merge_tol) {
+-                crossings += 1;
+-                last = Some(t);
+-            }
+-        }
+-        if crossings % 2 == 1 {
+-            inside_votes += 1;
+-        } else {
+-            outside_votes += 1;
+-        }
+-        if inside_votes >= 2 {
+-            return Ok(PointClassification::Inside);
+-        }
+-        if outside_votes >= 2 {
+-            return Ok(PointClassification::Outside);
+-        }
+-    }
+-    if inside_votes > outside_votes {
+-        Ok(PointClassification::Inside)
+-    } else if outside_votes > inside_votes {
+-        Ok(PointClassification::Outside)
+-    } else {
+-        Err(KernelError::Operation("local point classification: every retry direction was grazing or degenerate".into()))
+-    }
+-}
+-
+ /// 🔀 Up to `count` UV points of `face`'s trim spread over its bounding box (the centroid first when it lies inside): a face that touches a solid along a stretch is on its boundary at every one of them, a face that only grazes it at one point is not.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn spread_interior_points(body: &Body, face: FaceId, tol: f64, count: usize) -> Vec<Pnt3> {
+@@ -244,29 +137,92 @@
+     out.into_iter().step_by(stride).take(count).collect()
+ }
+ 
++/// 🧭️ What the next unit of a [`FaceClassification`] does.
++enum Sampling {
++    Interior,
++    Primary(PointProbe),
++    Spread { points: Vec<Pnt3>, next: usize, probe: Option<PointProbe>, inside: usize, outside: usize },
++}
++
++/// 🏷️ The side of `other` a whole face piece lies on: one interior point decides unless it is on the boundary, then up to
++/// six points spread over the trim vote.
++pub(crate) struct FaceClassification {
++    face: FaceId,
++    other: SolidId,
++    tol: f64,
++    sampling: Sampling,
++}
++
++impl FaceClassification {
++    /// 🎟️ Plans the classification of `face`; no test runs yet.
++    pub(super) fn new(face: FaceId, other: SolidId, tol: f64) -> Self {
++        Self { face, other, tol, sampling: Sampling::Interior }
++    }
++
++    /// ⏱️ The interior sample, or one [`PointProbe`] unit.
++    pub(super) fn advance(&mut self, body: &Body) -> Option<Result<PointClassification, KernelError>> {
++        let (face, other, tol) = (self.face, self.other, self.tol);
++        match &mut self.sampling {
++            Sampling::Interior => {
++                let Some(point) = interior_point_of_face(body, face, tol) else { return Some(Err(no_interior_point(body, face))) };
++                self.sampling = Sampling::Primary(PointProbe::new(body, other, point, tol));
++                None
++            }
++            Sampling::Primary(probe) => match probe.advance(body)? {
++                Ok(PointClassification::OnBoundary) => {
++                    self.sampling = Sampling::Spread { points: spread_interior_points(body, face, tol, 6), next: 0, probe: None, inside: 0, outside: 0 };
++                    None
++                }
++                verdict => Some(verdict),
++            },
++            Sampling::Spread { points, next, probe, inside, outside } => {
++                if let Some(&point) = points.get(*next) {
++                    let current = probe.get_or_insert_with(|| PointProbe::new(body, other, point, tol));
++                    match current.advance(body)? {
++                        Ok(PointClassification::Inside) => *inside += 1,
++                        Ok(PointClassification::Outside) => *outside += 1,
++                        Ok(PointClassification::OnBoundary) => {}
++                        Err(error) => return Some(Err(error)),
++                    }
++                    *probe = None;
++                    *next += 1;
++                    if *next < points.len() {
++                        return None;
++                    }
++                }
++                Some(Ok(match (*inside, *outside) {
++                    (0, 0) => PointClassification::OnBoundary,
++                    (inside, outside) if inside >= outside => PointClassification::Inside,
++                    _ => PointClassification::Outside,
++                }))
++            }
++        }
++    }
++
++    /// 🪜️ Releases at most one buffer and returns `true` once a call finds none left.
++    pub(super) fn close(&mut self) -> bool {
++        match &mut self.sampling {
++            Sampling::Interior => true,
++            Sampling::Primary(probe) => probe.close(),
++            Sampling::Spread { points, probe, .. } => !(probe.as_mut().is_some_and(|probe| !probe.close()) || points.release()),
++        }
++    }
++}
++
++fn no_interior_point(body: &Body, face: FaceId) -> KernelError {
++    let outline = body.faces.get(face).and_then(|f| f.outer.zip(body.surfaces.get(f.surface))).map(|(outer, surface)| sample_loop_uv(body, outer, surface, 4).iter().take(14).map(|p| format!("({:.3},{:.3})", p.x, p.y)).collect::<Vec<_>>().join(" ")).unwrap_or_default();
++    KernelError::Boolean(BooleanError::ClassificationAmbiguous(format!("no interior UV sample found for face {face}: outer loop {outline}; holes {:?}", body.faces.get(face).zip(body.faces.get(face).and_then(|f| body.surfaces.get(f.surface))).map(|(f, surface)| f.inners.iter().map(|&l| sample_loop_uv(body, l, surface, 4).iter().take(5).map(|p| format!("({:.2},{:.2})", p.x, p.y)).collect::<Vec<_>>().join(" ")).collect::<Vec<_>>()))))
++}
++
++/// ♾️ [`FaceClassification`] driven to its verdict.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub(super) fn classify_face_against_solid(body: &Body, face: FaceId, other: SolidId, tol: f64) -> Result<PointClassification, KernelError> {
+-    let Some(p) = interior_point_of_face(body, face, tol) else {
+-        let outline = body.faces.get(face).and_then(|f| f.outer.zip(body.surfaces.get(f.surface))).map(|(outer, surface)| sample_loop_uv(body, outer, surface, 4).iter().take(14).map(|p| format!("({:.3},{:.3})", p.x, p.y)).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+-        return Err(KernelError::Boolean(BooleanError::ClassificationAmbiguous(format!("no interior UV sample found for face {face}: outer loop {outline}; holes {:?}", body.faces.get(face).zip(body.faces.get(face).and_then(|f| body.surfaces.get(f.surface))).map(|(f, surface)| f.inners.iter().map(|&l| sample_loop_uv(body, l, surface, 4).iter().take(5).map(|p| format!("({:.2},{:.2})", p.x, p.y)).collect::<Vec<_>>().join(" ")).collect::<Vec<_>>())))));
+-    };
+-    let class = local_point_in_solid(body, other, p, tol)?;
+-    if class != PointClassification::OnBoundary {
+-        return Ok(class);
+-    }
+-    let (mut inside, mut outside) = (0usize, 0usize);
+-    for q in spread_interior_points(body, face, tol, 6) {
+-        match local_point_in_solid(body, other, q, tol)? {
+-            PointClassification::Inside => inside += 1,
+-            PointClassification::Outside => outside += 1,
+-            PointClassification::OnBoundary => {}
++    let mut classification = FaceClassification::new(face, other, tol);
++    loop {
++        if let Some(verdict) = classification.advance(body) {
++            return verdict;
+         }
+     }
+-    Ok(match (inside, outside) {
+-        (0, 0) => PointClassification::OnBoundary,
+-        (i, o) if i >= o => PointClassification::Inside,
+-        _ => PointClassification::Outside,
+-    })
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+@@ -316,22 +272,65 @@
+     })
+ }
+ 
+-pub(super) fn find_coincident_face_pairs(body: &Body, faces_a: &[FaceId], faces_b: &[FaceId], tol: f64) -> Vec<(FaceId, FaceId, bool)> {
+-    let mut out = Vec::new();
+-    for &fa in faces_a {
+-        let Some(face_a) = body.faces.get(fa) else { continue };
+-        let Some(outer_a) = face_a.outer else { continue };
+-        let Some(sa) = body.surfaces.get(face_a.surface) else { continue };
+-        for &fb in faces_b {
+-            let Some(face_b) = body.faces.get(fb) else { continue };
+-            let Some(outer_b) = face_b.outer else { continue };
+-            let Some(sb) = body.surfaces.get(face_b.surface) else { continue };
+-            if surfaces_equal(sa, sb, tol) && loops_coincide(body, outer_a, outer_b, tol) {
+-                if let Some(aligned) = coincident_face_alignment(body, fa, fb, tol) { out.push((fa, fb, aligned)); }
++/// 🧷️ `Some(aligned)` when `fa` and `fb` bound the same region of the same surface.
++fn coincident_pair(body: &Body, fa: FaceId, fb: FaceId, tol: f64) -> Option<bool> {
++    let face_a = body.faces.get(fa)?;
++    let face_b = body.faces.get(fb)?;
++    let (outer_a, outer_b) = (face_a.outer?, face_b.outer?);
++    let (sa, sb) = (body.surfaces.get(face_a.surface)?, body.surfaces.get(face_b.surface)?);
++    if surfaces_equal(sa, sb, tol) && loops_coincide(body, outer_a, outer_b, tol) {
++        coincident_face_alignment(body, fa, fb, tol)
++    } else {
++        None
++    }
++}
++
++/// 🧮️ The coincidence search between two face lists, one (a, b) pair per unit.
++pub(crate) struct PairCursor {
++    faces_a: Vec<FaceId>,
++    faces_b: Vec<FaceId>,
++    next: usize,
++    found: Vec<(FaceId, FaceId, bool)>,
++}
++
++impl PairCursor {
++    /// 🎟️ Plans the search of `faces_a` against `faces_b`.
++    pub(super) fn new(faces_a: Vec<FaceId>, faces_b: Vec<FaceId>) -> Self {
++        Self { faces_a, faces_b, next: 0, found: Vec::new() }
++    }
++
++    /// ⏱️ One (fa, fb) test. `Some`: every coincident pair with its alignment, in (a, b) order.
++    pub(super) fn advance(&mut self, body: &Body, tol: f64) -> Option<Vec<(FaceId, FaceId, bool)>> {
++        let total = self.faces_a.len() * self.faces_b.len();
++        if self.next < total {
++            let (fa, fb) = (self.faces_a[self.next / self.faces_b.len()], self.faces_b[self.next % self.faces_b.len()]);
++            if let Some(aligned) = coincident_pair(body, fa, fb, tol) {
++                self.found.push((fa, fb, aligned));
+             }
++            self.next += 1;
+         }
++        (self.next >= total).then(|| std::mem::take(&mut self.found))
+     }
+-    out
++
++    /// 📈 Pairs tested and pairs in all.
++    pub(super) fn progress(&self) -> (usize, usize) {
++        (self.next, self.faces_a.len() * self.faces_b.len())
++    }
++
++    /// 🪜️ Releases at most one buffer and returns `true` once a call finds none left.
++    pub(super) fn close(&mut self) -> bool {
++        !(self.faces_a.release() || self.faces_b.release() || self.found.release())
++    }
++}
++
++/// ♾️ [`PairCursor`] driven over every pair.
++pub(super) fn find_coincident_face_pairs(body: &Body, faces_a: &[FaceId], faces_b: &[FaceId], tol: f64) -> Vec<(FaceId, FaceId, bool)> {
++    let mut cursor = PairCursor::new(faces_a.to_vec(), faces_b.to_vec());
++    loop {
++        if let Some(found) = cursor.advance(body, tol) {
++            return found;
++        }
++    }
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/👁️mesh-preview-and-shell-helpers/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/👁️mesh-preview-and-shell-helpers/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/👁️mesh-preview-and-shell-helpers/🦀️.rs	2026-12-22 14:35:16
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/👁️mesh-preview-and-shell-helpers/🦀️.rs	2026-12-23 04:32:14
+@@ -1,4 +1,4 @@
+-//! 👁️ Mesh preview and shell helpers: the opt-in mesh preview boolean and the outer face, vertex position and probe point helpers. See [`super`].
++//! 👁️ Mesh preview and shell helpers: the opt-in mesh preview boolean and the outer face, per-face probe point helpers. See [`super`].
+ 
+ use super::*;
+ 
+@@ -112,87 +112,68 @@
+     Ok(shell.faces.clone())
+ }
+ 
++/// 📍️ Appends the loop start vertices of `face` that no face before it has given.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn solid_vertex_positions(body: &Body, solid: SolidId) -> Vec<Pnt3> {
+-    let mut seen: HashSet<VertexId> = HashSet::new();
+-    let mut points = Vec::new();
+-    for face in body.solid_faces(solid) {
+-        let Some(face_ent) = body.faces.get(face) else {
+-            continue;
+-        };
+-        let mut loops = Vec::new();
+-        if let Some(outer) = face_ent.outer {
+-            loops.push(outer);
+-        }
+-        loops.extend(face_ent.inners.iter().copied());
+-        for loop_id in loops {
+-            let Some(loop_ent) = body.loops.get(loop_id) else {
+-                continue;
+-            };
+-            let start = loop_ent.first;
+-            let mut cur = start;
+-            loop {
+-                if let Some((v0, _)) = body.coedge_endpoints(cur) {
+-                    if seen.insert(v0) {
+-                        if let Some(v) = body.vertices.get(v0) {
+-                            points.push(v.position);
+-                        }
++pub(super) fn face_vertex_positions(body: &Body, face: FaceId, seen: &mut HashSet<VertexId>, points: &mut Vec<Pnt3>) {
++    let Some(face_ent) = body.faces.get(face) else { return };
++    for &loop_id in face_ent.outer.iter().chain(&face_ent.inners) {
++        let Some(loop_ent) = body.loops.get(loop_id) else { continue };
++        let start = loop_ent.first;
++        let mut cur = start;
++        loop {
++            if let Some((v0, _)) = body.coedge_endpoints(cur) {
++                if seen.insert(v0) {
++                    if let Some(v) = body.vertices.get(v0) {
++                        points.push(v.position);
+                     }
+                 }
+-                let Some(coedge) = body.coedges.get(cur) else {
+-                    break;
+-                };
+-                cur = coedge.next;
+-                if cur == start {
+-                    break;
+-                }
+             }
++            let Some(coedge) = body.coedges.get(cur) else { break };
++            cur = coedge.next;
++            if cur == start {
++                break;
++            }
+         }
+     }
+-    points
+ }
+ 
+-/// 🔀 Surface samples proving a containment claim: every vertex, seven points along every edge and a grid of interior points on every
+-/// face. Vertices alone prove nothing for a curved solid — a sphere has two, both on its axis.
++/// 🔀 Appends the surface samples of `face` beyond its vertices: seven points along every edge not sampled yet and a grid of
++/// interior points. Together they prove a containment claim; vertices alone prove nothing for a curved solid, a sphere has
++/// two, both on its axis.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub(super) fn solid_probe_points(body: &Body, solid: SolidId, tol: f64) -> Vec<Pnt3> {
+-    let mut points = solid_vertex_positions(body, solid);
+-    let mut seen_edges: HashSet<EdgeId> = HashSet::new();
+-    for face in body.solid_faces(solid) {
+-        for coedge in body.face_coedges(face) {
+-            let Some(edge_id) = body.coedges.get(coedge).map(|c| c.edge) else { continue };
+-            if !seen_edges.insert(edge_id) {
+-                continue;
+-            }
+-            let Some(edge) = body.edges.get(edge_id) else { continue };
+-            let Some(curve) = body.curves3.get(edge.curve) else { continue };
+-            for k in 1..8 {
+-                points.push(curve.eval(edge.range.0 + (edge.range.1 - edge.range.0) * k as f64 / 8.0));
+-            }
+-        }
+-        let Some(face_data) = body.faces.get(face) else { continue };
+-        let (Some(surface), Some(outer)) = (body.surfaces.get(face_data.surface), face_data.outer) else { continue };
+-        let ring = sample_loop_uv(body, outer, surface, 12);
+-        if ring.is_empty() {
++pub(super) fn face_probe_points(body: &Body, face: FaceId, tol: f64, seen_edges: &mut HashSet<EdgeId>, points: &mut Vec<Pnt3>) {
++    for coedge in body.face_coedges(face) {
++        let Some(edge_id) = body.coedges.get(coedge).map(|c| c.edge) else { continue };
++        if !seen_edges.insert(edge_id) {
+             continue;
+         }
+-        let (mut u0, mut u1, mut v0, mut v1) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
+-        for p in &ring {
+-            u0 = u0.min(p.x);
+-            u1 = u1.max(p.x);
+-            v0 = v0.min(p.y);
+-            v1 = v1.max(p.y);
++        let Some(edge) = body.edges.get(edge_id) else { continue };
++        let Some(curve) = body.curves3.get(edge.curve) else { continue };
++        for k in 1..8 {
++            points.push(curve.eval(edge.range.0 + (edge.range.1 - edge.range.0) * k as f64 / 8.0));
+         }
+-        const GRID: usize = 5;
+-        for i in 0..GRID {
+-            for j in 0..GRID {
+-                let uv = Pnt2::new(u0 + (u1 - u0) * (i as f64 + 0.5) / GRID as f64, v0 + (v1 - v0) * (j as f64 + 0.5) / GRID as f64);
+-                if point_in_face_uv_periodic(body, face, uv, tol) {
+-                    points.push(surface.eval(uv.x, uv.y));
+-                }
++    }
++    let Some(face_data) = body.faces.get(face) else { return };
++    let (Some(surface), Some(outer)) = (body.surfaces.get(face_data.surface), face_data.outer) else { return };
++    let ring = sample_loop_uv(body, outer, surface, 12);
++    if ring.is_empty() {
++        return;
++    }
++    let (mut u0, mut u1, mut v0, mut v1) = (f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY);
++    for p in &ring {
++        u0 = u0.min(p.x);
++        u1 = u1.max(p.x);
++        v0 = v0.min(p.y);
++        v1 = v1.max(p.y);
++    }
++    const GRID: usize = 5;
++    for i in 0..GRID {
++        for j in 0..GRID {
++            let uv = Pnt2::new(u0 + (u1 - u0) * (i as f64 + 0.5) / GRID as f64, v0 + (v1 - v0) * (j as f64 + 0.5) / GRID as f64);
++            if point_in_face_uv_periodic(body, face, uv, tol) {
++                points.push(surface.eval(uv.x, uv.y));
+             }
+         }
+     }
+-    points
+ }
+ // #endregion 🔖️ShellHelpers
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 04:28:40
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 04:32:32
+@@ -50,7 +50,9 @@
+ use semio_framework_3d_brep_vector::matrix::{Affine3, Frame3, Mat3};
+ use semio_framework_3d_brep_representation::contract::{MeshTransfer, PointClassification};
+ use semio_framework_3d_brep_queries::bounding_volume::face_aabb;
+-use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_solid, shell_signed_volume, solid_bounding_box, solid_volume, AxisAlignedBox};
++use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, face_axis_bounds, face_volume_contribution, full_sphere_bounds, shell_signed_volume, solid_bounding_box, AxisAlignedBox};
++#[cfg(test)]
++use semio_framework_3d_brep_queries::mass_properties::solid_volume;
+ use semio_framework_3d_brep_tessellation::tessellate_solid;
+ use semio_framework_3d_brep_validation::BodyValidationJob;
+ #[cfg(test)]
+@@ -120,8 +122,12 @@
+ 
+ #[path = "⚡️fast-paths/🦀️.rs"]
+ mod fast_paths;
+-use fast_paths::{box_fast_path, solid_wholly_inside, trivial_topology_fast_path};
++use fast_paths::{screen, solid_wholly_inside};
+ 
++#[path = "🎯️point-probe/🦀️.rs"]
++mod point_probe;
++use point_probe::{local_point_in_solid, PointProbe};
++
+ #[path = "🌐️whole-spheres/🦀️.rs"]
+ mod whole_spheres;
+ use whole_spheres::whole_sphere_fast_path;
+@@ -143,7 +149,7 @@
+ 
+ #[path = "🏷️classification-and-coincidence/🦀️.rs"]
+ mod classification_and_coincidence;
+-use classification_and_coincidence::{classify_face_against_solid, find_coincident_face_pairs, flip_face, keep_coincident_boundary, keep_face, local_point_in_solid, sample_loop_uv};
++use classification_and_coincidence::{classify_face_against_solid, find_coincident_face_pairs, flip_face, keep_coincident_boundary, keep_face, sample_loop_uv};
+ 
+ #[path = "🧵️stitch-and-cleanup/🦀️.rs"]
+ mod stitch_and_cleanup;
+@@ -151,7 +157,7 @@
+ 
+ #[path = "👁️mesh-preview-and-shell-helpers/🦀️.rs"]
+ mod mesh_preview_and_shell_helpers;
+-use mesh_preview_and_shell_helpers::{detached_copy_of_outer_faces, detached_copy_of_shells, outer_faces, solid_from_outer_faces, solid_probe_points};
++use mesh_preview_and_shell_helpers::{detached_copy_of_outer_faces, detached_copy_of_shells, face_probe_points, face_vertex_positions, outer_faces, solid_from_outer_faces};
+ pub use mesh_preview_and_shell_helpers::boolean_solid_mesh_preview;
+ 
+ #[path = "📏️aabb-math-and-stage/🦀️.rs"]
+@@ -196,6 +202,10 @@
+ 
+ #[cfg(test)]
+ pub(crate) use semio_framework_3d_testing_support as test_support;
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️screening/🦀️.rs"]
++mod screening;
+ 
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️differential/🦀️.rs"]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️screening/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️screening/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️screening/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️screening/🟦️.ts	2026-12-23 04:33:38
+@@ -0,0 +1,49 @@
++import { expect, test } from "bun:test";
++import ManifoldModule from "manifold-3d";
++import { Box3, Sphere, Vector3 } from "three";
++import fixture from "../🧫️fixtures/screening/🔣️.json";
++
++type Vec = [number, number, number];
++type Spec = { box?: number[]; sphere?: number; at: number[] };
++
++const vector = (values: number[]) => new Vector3(...(values as Vec));
++
++test("three.js places every fixture point where the point probe must", () => {
++  for (const row of fixture.points) {
++    const spec = row.solid as Spec;
++    const point = vector(row.point);
++    let inside: boolean;
++    let distance: number;
++    if (spec.sphere === undefined) {
++      const box = new Box3(vector(spec.at), vector(spec.at).add(vector(spec.box!)));
++      inside = box.containsPoint(point);
++      distance = inside ? Math.min(...[0, 1, 2].flatMap((axis) => [point.getComponent(axis) - box.min.getComponent(axis), box.max.getComponent(axis) - point.getComponent(axis)])) : box.distanceToPoint(point);
++    } else {
++      const sphere = new Sphere(vector(spec.at), spec.sphere);
++      inside = sphere.containsPoint(point);
++      distance = Math.abs(sphere.distanceToPoint(point));
++    }
++    expect([row.point, distance <= fixture.tolerance ? "boundary" : inside ? "inside" : "outside"]).toEqual([row.point, row.expected]);
++  }
++});
++
++test("manifold-3d reproduces every answered screening volume", async () => {
++  const wasm = await ManifoldModule();
++  wasm.setup();
++  const build = (spec: Spec) => (spec.sphere === undefined ? wasm.Manifold.cube(spec.box as Vec) : wasm.Manifold.sphere(spec.sphere, fixture.circularSegments)).translate(spec.at as Vec);
++  for (const row of fixture.screens) {
++    const a = build(row.a as Spec);
++    const b = build(row.b as Spec);
++    const results = { union: a.add(b), difference: a.subtract(b), intersection: a.intersect(b) };
++    try {
++      for (const operation of ["union", "difference", "intersection"] as const) {
++        const want = row[operation];
++        if (want === "engine") continue;
++        const expected = want === "empty" ? 0 : (want as number);
++        expect([row.id, operation, Math.abs(results[operation].volume() - expected) <= fixture.volumeTolerance * Math.max(expected, 1)]).toEqual([row.id, operation, true]);
++      }
++    } finally {
++      for (const solid of [a, b, ...Object.values(results)]) solid.delete();
++    }
++  }
++}, 120000);
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️screening/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️screening/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️screening/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️screening/🦀️.rs	2026-12-23 04:34:22
+@@ -0,0 +1,190 @@
++use super::classification_and_coincidence::{FaceClassification, PairCursor};
++use super::fast_paths::ScreenState;
++use super::*;
++use semio_framework_3d_brep_construction::primitives::make_sphere;
++use serde_json::Value;
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/screening/🔣️.json")).unwrap()
++}
++
++fn number(value: &Value) -> f64 {
++    value.as_f64().expect("fixture number")
++}
++
++fn triple(value: &Value) -> Vec3 {
++    Vec3::new(number(&value[0]), number(&value[1]), number(&value[2]))
++}
++
++fn solid(body: &mut Body, rec: &mut OpRecorder, spec: &Value) -> SolidId {
++    let built = match spec.get("sphere") {
++        Some(radius) => make_sphere(body, number(radius), rec).unwrap(),
++        None => {
++            let size = triple(&spec["box"]);
++            make_box(body, size.x, size.y, size.z, rec).unwrap()
++        }
++    };
++    let at = triple(&spec["at"]);
++    if at.norm_sq() > 0.0 {
++        transform_solid(body, built, &Affine3::translation(at), rec).unwrap()
++    } else {
++        built
++    }
++}
++
++fn pair(body: &mut Body, rec: &mut OpRecorder, case: &Value) -> (SolidId, SolidId) {
++    (solid(body, rec, &case["a"]), solid(body, rec, &case["b"]))
++}
++
++fn ladder(mut close: impl FnMut() -> bool) {
++    assert!((0..1000).any(|_| close()), "close never finished");
++    assert!(close(), "a closed state holds nothing");
++}
++
++/// 🎯️ One (point, face) test per unit, and the stepped verdict is the driven one.
++#[test]
++fn point_probe_steps_one_face_test_per_unit() {
++    let fixture = fixture();
++    let tol = number(&fixture["tolerance"]);
++    for row in fixture["points"].as_array().unwrap() {
++        let mut body = Body::new();
++        let mut rec = OpRecorder::new();
++        let target = solid(&mut body, &mut rec, &row["solid"]);
++        let at = triple(&row["point"]);
++        let point = Pnt3::new(at.x, at.y, at.z);
++        let expected = match row["expected"].as_str().unwrap() {
++            "inside" => PointClassification::Inside,
++            "outside" => PointClassification::Outside,
++            _ => PointClassification::OnBoundary,
++        };
++        let faces = body.solid_faces(target).len();
++        let mut probe = PointProbe::new(&body, target, point, tol);
++        let mut units = 0;
++        let verdict = loop {
++            units += 1;
++            assert!(units <= faces * 7, "{row}: more units than face tests");
++            if let Some(verdict) = probe.advance(&body) {
++                break verdict.unwrap();
++            }
++        };
++        assert!(units >= faces, "{row}: the boundary test visits every face");
++        assert_eq!(verdict, expected, "{row}");
++        assert_eq!(local_point_in_solid(&body, target, point, tol).unwrap(), expected, "{row}");
++        ladder(|| probe.close());
++    }
++}
++
++/// ⚡️ Screening unit by unit answers as the driven call does, with monotone progress, and can be closed at any unit.
++#[test]
++fn stepped_screening_matches_the_driven_screening() {
++    let fixture = fixture();
++    let tol = number(&fixture["tolerance"]);
++    let tolerance = number(&fixture["volumeTolerance"]);
++    for case in fixture["screens"].as_array().unwrap() {
++        for (name, op) in [("union", BooleanOp::Unite), ("difference", BooleanOp::Cut), ("intersection", BooleanOp::Intersect)] {
++            let id = format!("{} {name}", case["id"].as_str().unwrap());
++            let mut driven_body = Body::new();
++            let mut driven_rec = OpRecorder::new();
++            let (a, b) = pair(&mut driven_body, &mut driven_rec, case);
++            let driven = screen(&mut driven_body, a, b, op, tol, &mut driven_rec);
++
++            let mut body = Body::new();
++            let mut rec = OpRecorder::new();
++            let (a, b) = pair(&mut body, &mut rec, case);
++            let mut state = ScreenState::new(&body, a, b, op, tol);
++            let mut units = 0;
++            let stepped = loop {
++                let (done, total) = state.progress();
++                assert!(done == units && done < total, "{id}: progress {done}/{total} after {units}");
++                let verdict = state.advance(&mut body, &mut rec);
++                units += 1;
++                assert_eq!(state.progress().0, units, "{id}");
++                assert!(verdict.is_some() || state.progress().1 >= total, "{id}: total only grows");
++                if let Some(verdict) = verdict {
++                    break verdict;
++                }
++            };
++            assert_eq!(state.progress(), (units, units), "{id}");
++            assert_eq!(format!("{driven:?}"), format!("{stepped:?}"), "{id}");
++            assert_eq!(driven_body.solids.iter().count(), body.solids.iter().count(), "{id}");
++            assert_eq!(driven_body.faces.iter().count(), body.faces.iter().count(), "{id}");
++            ladder(|| state.close());
++
++            match (&case[name], stepped) {
++                (Value::String(word), outcome) if word == "engine" => assert!(matches!(outcome, Ok(None)), "{id}: {outcome:?}"),
++                (Value::String(_), outcome) => assert!(matches!(outcome, Err(KernelError::Boolean(BooleanError::EmptyResult))), "{id}: {outcome:?}"),
++                (want, outcome) => {
++                    let result = outcome.unwrap().unwrap_or_else(|| panic!("{id}: not answered"));
++                    let volume = solid_volume(&body, result, 1e-4).unwrap();
++                    assert!((volume - number(want)).abs() <= tolerance * number(want), "{id}: {volume} vs {want}");
++                }
++            }
++
++            for stop in 0..units {
++                let mut body = Body::new();
++                let mut rec = OpRecorder::new();
++                let (a, b) = pair(&mut body, &mut rec, case);
++                let before = (body.solids.iter().count(), body.faces.iter().count());
++                let mut state = ScreenState::new(&body, a, b, op, tol);
++                for _ in 0..stop {
++                    assert!(state.advance(&mut body, &mut rec).is_none(), "{id}");
++                }
++                ladder(|| state.close());
++                assert_eq!((body.solids.iter().count(), body.faces.iter().count()), before, "{id}: cancelled at {stop}");
++            }
++        }
++    }
++}
++
++/// 🧷️ One (fa, fb) test per unit.
++#[test]
++fn pair_cursor_tests_one_face_pair_per_unit() {
++    let fixture = fixture();
++    let tol = number(&fixture["tolerance"]);
++    for case in fixture["coincidences"].as_array().unwrap() {
++        let mut body = Body::new();
++        let mut rec = OpRecorder::new();
++        let (a, b) = pair(&mut body, &mut rec, case);
++        let (faces_a, faces_b) = (body.solid_faces(a), body.solid_faces(b));
++        let pairs = faces_a.len() * faces_b.len();
++        let mut cursor = PairCursor::new(faces_a.clone(), faces_b.clone());
++        let mut units = 0;
++        let found = loop {
++            assert_eq!(cursor.progress(), (units, pairs), "{case}");
++            units += 1;
++            if let Some(found) = cursor.advance(&body, tol) {
++                break found;
++            }
++        };
++        assert_eq!(units, pairs, "{case}");
++        assert_eq!(found.iter().filter(|(_, _, aligned)| *aligned).count() as f64, number(&case["aligned"]), "{case}");
++        assert_eq!(found.iter().filter(|(_, _, aligned)| !*aligned).count() as f64, number(&case["opposed"]), "{case}");
++        assert_eq!(found, find_coincident_face_pairs(&body, &faces_a, &faces_b, tol), "{case}");
++        ladder(|| cursor.close());
++    }
++}
++
++/// 🏷️ Every face of one screened operand classifies the same stepped and driven.
++#[test]
++fn stepped_face_classification_matches_the_driven_one() {
++    let fixture = fixture();
++    let tol = number(&fixture["tolerance"]);
++    for case in fixture["screens"].as_array().unwrap() {
++        let mut body = Body::new();
++        let mut rec = OpRecorder::new();
++        let (a, b) = pair(&mut body, &mut rec, case);
++        for face in body.solid_faces(a) {
++            let mut classification = FaceClassification::new(face, b, tol);
++            let mut units = 0;
++            let stepped = loop {
++                units += 1;
++                if let Some(verdict) = classification.advance(&body) {
++                    break verdict;
++                }
++            };
++            assert!(units > 1, "{case}: the sample and the probe are separate units");
++            assert_eq!(format!("{stepped:?}"), format!("{:?}", classify_face_against_solid(&body, face, b, tol)), "{case}");
++            ladder(|| classification.close());
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/screening/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/screening/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/screening/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/screening/🔣️.json	2026-12-23 04:33:38
+@@ -0,0 +1,526 @@
++{
++ "tolerance": 1e-06,
++ "volumeTolerance": 0.005,
++ "circularSegments": 256,
++ "points": [
++  {
++   "solid": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    1,
++    1,
++    1
++   ],
++   "expected": "inside"
++  },
++  {
++   "solid": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    0.1,
++    1.9,
++    0.3
++   ],
++   "expected": "inside"
++  },
++  {
++   "solid": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    3,
++    1,
++    1
++   ],
++   "expected": "outside"
++  },
++  {
++   "solid": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    -1,
++    -1,
++    -1
++   ],
++   "expected": "outside"
++  },
++  {
++   "solid": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    2,
++    1,
++    1
++   ],
++   "expected": "boundary"
++  },
++  {
++   "solid": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    0,
++    0,
++    0
++   ],
++   "expected": "boundary"
++  },
++  {
++   "solid": {
++    "sphere": 1,
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    0,
++    0,
++    0
++   ],
++   "expected": "inside"
++  },
++  {
++   "solid": {
++    "sphere": 1,
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    0.5,
++    0,
++    0
++   ],
++   "expected": "inside"
++  },
++  {
++   "solid": {
++    "sphere": 1,
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    2,
++    0,
++    0
++   ],
++   "expected": "outside"
++  },
++  {
++   "solid": {
++    "sphere": 1,
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    1,
++    0,
++    0
++   ],
++   "expected": "boundary"
++  },
++  {
++   "solid": {
++    "sphere": 1,
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "point": [
++    0,
++    0,
++    1
++   ],
++   "expected": "boundary"
++  }
++ ],
++ "screens": [
++  {
++   "id": "disjoint-boxes",
++   "a": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     5,
++     0,
++     0
++    ]
++   },
++   "union": 16,
++   "difference": 8,
++   "intersection": "empty"
++  },
++  {
++   "id": "disjoint-balls",
++   "a": {
++    "sphere": 1,
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "sphere": 1,
++    "at": [
++     5,
++     0,
++     0
++    ]
++   },
++   "union": 8.377580409572781,
++   "difference": 4.1887902047863905,
++   "intersection": "empty"
++  },
++  {
++   "id": "box-within-box",
++   "a": {
++    "box": [
++     4,
++     4,
++     4
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     1,
++     1,
++     1
++    ]
++   },
++   "union": 64,
++   "difference": 63,
++   "intersection": 1
++  },
++  {
++   "id": "box-around-box",
++   "a": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     1,
++     1,
++     1
++    ]
++   },
++   "b": {
++    "box": [
++     4,
++     4,
++     4
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "union": 64,
++   "difference": "empty",
++   "intersection": 1
++  },
++  {
++   "id": "ball-within-box",
++   "a": {
++    "box": [
++     4,
++     4,
++     4
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "sphere": 1,
++    "at": [
++     2,
++     2,
++     2
++    ]
++   },
++   "union": 64,
++   "difference": 59.81120979521361,
++   "intersection": 4.1887902047863905
++  },
++  {
++   "id": "boxes-along-one-axis",
++   "a": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     1,
++     0,
++     0
++    ]
++   },
++   "union": 12,
++   "difference": "engine",
++   "intersection": 4
++  },
++  {
++   "id": "boxes-across-a-corner",
++   "a": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "box": [
++     2,
++     2,
++     2
++    ],
++    "at": [
++     1,
++     1,
++     1
++    ]
++   },
++   "union": "engine",
++   "difference": "engine",
++   "intersection": 1
++  },
++  {
++   "id": "box-flush-in-a-corner",
++   "a": {
++    "box": [
++     4,
++     4,
++     4
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "union": 64,
++   "difference": "engine",
++   "intersection": 1
++  }
++ ],
++ "coincidences": [
++  {
++   "id": "same-box",
++   "a": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "aligned": 6,
++   "opposed": 0
++  },
++  {
++   "id": "stacked-boxes",
++   "a": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     0,
++     0,
++     1
++    ]
++   },
++   "aligned": 0,
++   "opposed": 1
++  },
++  {
++   "id": "apart-boxes",
++   "a": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "box": [
++     1,
++     1,
++     1
++    ],
++    "at": [
++     3,
++     0,
++     0
++    ]
++   },
++   "aligned": 0,
++   "opposed": 0
++  }
++ ]
++}
+\ No newline at end of file

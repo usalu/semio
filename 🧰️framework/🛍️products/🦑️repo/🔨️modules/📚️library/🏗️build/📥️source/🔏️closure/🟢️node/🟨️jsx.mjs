@@ -52,3 +52,9 @@ export function sourceClosureNodeJsxTextV1(path,text,compiler){
  return result.outputText;
 }
 
+/** 🔗️ Names static imports and reexports emitted by the TSX transform, including JSX pragmas. */
+export function sourceClosureNodeJsxRuntimeImportsV1(path,text,compiler){
+ const emitted=sourceClosureNodeJsxTextV1(path,text,compiler),source=compiler.createSourceFile(path+".js",emitted,compiler.ScriptTarget.ESNext,true,compiler.ScriptKind.JS),names=[];
+ for(const statement of source.statements)if((compiler.isImportDeclaration(statement)||compiler.isExportDeclaration(statement))&&statement.moduleSpecifier&&compiler.isStringLiteral(statement.moduleSpecifier))names.push(statement.moduleSpecifier.text);
+ return [...new Set(names)];
+}

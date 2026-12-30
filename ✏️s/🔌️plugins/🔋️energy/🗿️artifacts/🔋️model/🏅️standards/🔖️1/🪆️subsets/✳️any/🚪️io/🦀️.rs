@@ -254,6 +254,30 @@ mod round_trip;
 #[cfg(test)]
 mod tests {
     #[test]
+    fn energyplus_export_refuses_to_drop_a_central_air_design() {
+        use semio_framework_pack_json::{parse, JsonMemberPolicy::Reject};
+        use semio_framework_value::FromValue;
+        let authored = parse(include_str!("../🧪️tests/🧫️fixtures/🌬️central-air/🔣️.json"), Reject).unwrap();
+        let designs = |document: &semio_framework_value::DslValue| {
+            let rows = document.get("model").and_then(|model| model.get("air_system_designs")).cloned().unwrap();
+            Vec::<crate::model::AirSystemDesign>::from_value(rows).unwrap()
+        };
+        let expected = designs(&authored);
+        let snapshot = crate::snapshot::EnergyModelSnapshot::from_document(authored).unwrap();
+        let idf = crate::export::idf::serialize_bytes(&snapshot).unwrap_err();
+        let epjson = crate::export::epjson::serialize_bytes(&snapshot).unwrap_err().to_string();
+        for error in [idf, epjson] {
+            assert!(error.contains("Save the Energy model as JSON"));
+            assert!(error.contains("zentrale Lüftungsauslegung"));
+        }
+        let bytes = crate::export::json::serialize_bytes(&snapshot).unwrap();
+        let reopened = parse(std::str::from_utf8(&bytes).unwrap(), Reject).unwrap();
+        let actual = designs(&reopened);
+        assert_eq!(actual.len(), expected.len());
+        assert!(actual.iter().zip(&expected).all(|(left, right)| left.same_bits(right)));
+    }
+
+    #[test]
     fn exports_admit_native_and_canonical_json_sources() {
         let entries = super::io_registry::entries();
         for (kind, subset) in [("s.stdio.idf", "*"), ("s.stdio.json", "epjson"), ("s.stdio.zip", "*")] {

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """🛤️ Independent oracle of the light lane. It shares no code with the TypeScript or Rust evaluators: from the fixture alone it recomputes which requests the lane admits, the free memory the heavy requests see and which requests bypass a far head of the heavy queue (the room now below 75 % of its need, waited the batch deadline: at most six requests that fit the room now run ahead of it), with the standard library only.
 
-usage: python3 -I 🐍️.py   prints a JSON list of {"laneAdmits": [...], "heavyView": n, "farAdmits": [...]} per case
+usage: python3 -I 🐍️.py [fixture name]   prints a JSON list of {"laneAdmits": [...], "heavyView": n, "farAdmits": [...]} per case
 Python 3.9 compatible."""
-import json, os
+import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FIXTURE = json.load(open(os.path.join(HERE, "🧫️fixtures", "🔣️.json"), encoding="utf8"))
+FIXTURE = json.load(open(os.path.join(HERE, "🧫️fixtures", sys.argv[1] if len(sys.argv) > 1 else "🔣️.json"), encoding="utf8"))
 
 
 def bypass(case, lane, view):

@@ -18,7 +18,7 @@ impl<Op> protocol::MutationKind<En1992Snapshot, Op> for ChangeDeltaCDev where Op
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "delta-c-dev", kind: "change-delta-c-dev", record: "ChangedDeltaCDev" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change cover allowance for deviation Δc,dev to {}", self.new_delta_c_dev), &format!("Vorhaltemaß Δc,dev auf {} ändern", self.new_delta_c_dev))
+        semio_ui_locale::LocalizedLabel::native(&format!("Change cover allowance for deviation Δc,dev to {}", self.new_delta_c_dev), &format!("Vorhaltemaß Δc,dev auf {} ändern", self.new_delta_c_dev.to_string().replace('.', ",")))
     }
 }
 

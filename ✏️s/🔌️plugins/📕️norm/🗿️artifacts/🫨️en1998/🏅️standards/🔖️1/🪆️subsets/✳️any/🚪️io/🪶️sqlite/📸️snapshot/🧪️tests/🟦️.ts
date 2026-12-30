@@ -5,6 +5,7 @@ import{ownIeee754Fixture,countIeee754FixtureScalars}from"@semio-tech/framework/i
 import fixture from"./🧫️fixtures/🔣️.json";
 import designCases from "./🧫️fixtures/📋️design-cases.json";
 import coverage from"./🧫️fixtures/📐️coverage.json";
+import endLapRotation from "../../../../🧪️tests/🧫️fixtures/frp-end-lap-total-rotation.json";
 import schema from"../../../../🧬️schema/📸️snapshot/🔣️.json";
 import artifactSchema from"../../../../🧬️schema/🔣️.json";
 import*as owner from"../🟦️.ts";
@@ -41,9 +42,9 @@ for(const text of words.ieee754Binary64Bits)test("EN1998 every numeric domain re
  }finally{db.close()}
 });
 for(const deGroundCombo of choices.deGroundCombo)test("EN1998 native ground combination "+deGroundCombo,async()=>{const expected=ownedFixture();expected.site.deGroundCombo=deGroundCombo as typeof expected.site.deGroundCombo;expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected))))).toEqual(expected)});
-test("EN1998 empty ordered domains retain mandatory document and site",async()=>{const expected={...ownedFixture(),buildings:[],bridges:[],assessments:[],silos:[],tanks:[],foundations:[],retainingWalls:[],towers:[],placements:[],soilLayers:[],diaphragms:[],accelerograms:[],piers:[],bearings:[],joints:[],tieBeams:[],slopes:[],isolationSystems:[],pierBases:[],criticalRegions:[]},database=await en1998SnapshotToSqliteDatabase(expected);expect(database.tables.length).toBe(coverage.tableCount);expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(await exportSqliteDatabase(database)))).toEqual(expected)});
+test("EN1998 empty ordered domains retain mandatory document and site",async()=>{const {statedZeros:_,...held}=ownedFixture(),expected={...held,buildings:[],bridges:[],assessments:[],silos:[],tanks:[],foundations:[],retainingWalls:[],towers:[],placements:[],soilLayers:[],diaphragms:[],accelerograms:[],piers:[],bearings:[],joints:[],tieBeams:[],slopes:[],isolationSystems:[],pierBases:[],criticalRegions:[]},database=await en1998SnapshotToSqliteDatabase(expected);expect(database.tables.length).toBe(coverage.tableCount);expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(await exportSqliteDatabase(database)))).toEqual(expected)});
 test("EN1998 rejects malformed mandatory site choices unsigned widths booleans parents ordinals and words",async()=>{
- const bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(ownedFixture()));const edits=["UPDATE en1998_site SET s_ap_r_ieee754_class='nan'","UPDATE en1998_site SET de_ground_combo='unknown'","UPDATE en1998_site SET document_id=99","UPDATE en1998_member SET steel_section_class=256","UPDATE en1998_member SET steel_section_class=-1","UPDATE en1998_member SET detailing_compatible_with_q=2","UPDATE en1998_building SET plan_regular=-1","UPDATE en1998_storey SET correlated_occupancy=2","UPDATE en1998_bridge SET correlated_occupancy=-1","UPDATE en1998_tower SET is_chimney=2","UPDATE en1998_site SET a_gr_ieee754_class='nan'","UPDATE en1998_pier SET stiffness_basis='unknown'","UPDATE en1998_assessment SET analysis_method='unknown'","DELETE FROM en1998_document","DELETE FROM en1998_site"];
+ const bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(ownedFixture()));const edits=["UPDATE en1998_site SET s_ap_r_ieee754_class='nan'","UPDATE en1998_site SET de_ground_combo='unknown'","UPDATE en1998_site SET document_id=99","UPDATE en1998_member SET steel_section_class=256","UPDATE en1998_member SET steel_section_class=-1","UPDATE en1998_member SET detailing_compatible_with_q=2","UPDATE en1998_building SET plan_regular=-1","UPDATE en1998_storey SET correlated_occupancy=2","UPDATE en1998_bridge_variable SET category='traffic'","UPDATE en1998_tower SET is_chimney=2","UPDATE en1998_site SET a_gr_ieee754_class='nan'","UPDATE en1998_pier SET stiffness_basis='unknown'","UPDATE en1998_assessment SET analysis_method='unknown'","DELETE FROM en1998_document","DELETE FROM en1998_site"];
  for(const[table,parent]of[["building","document"],["system","building"],["storey","building"],["storey_variable","storey"],["member","building"],["bridge","document"],["bridge_variable","bridge"],["assessment","document"],["silo","document"],["tank","document"],["foundation","document"],["retaining_wall","document"],["tower","document"],["tower_variable","tower"],["soil_layer","document"],["diaphragm","document"],["accelerogram","document"],["pier","document"],["bearing","document"],["joint","document"]]){edits.push("UPDATE en1998_"+table+" SET "+parent+"_id=99","UPDATE en1998_"+table+" SET ordinal=9")}
  for(const sql of edits){const db=Database.deserialize(bytes);try{db.run("PRAGMA foreign_keys=OFF");db.run("PRAGMA ignore_check_constraints=ON");db.run(sql);await expect(en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).rejects.toThrow()}finally{db.close()}}
  const snapshot=ownedFixture();snapshot.buildings[0]!.members[0]!.steelSectionClass=0.5;await expect(en1998SnapshotToSqliteDatabase(snapshot)).rejects.toThrow();await expect(en1998SnapshotToSqliteDatabase(ownedFixture(),{maxRows:1})).rejects.toThrow();
@@ -124,4 +125,97 @@ test("EN1998 documented effective FRP stress survives the project archive",async
  const validate=semioSchemaAjvV1({strict:true}).compile(schema);expect(validate(authored),JSON.stringify(validate.errors)).toBe(true);const insertion={mutation:"insertCase" as const,index:0,case:authored.cases[0]!};expect(parseEn1998Mutation(insertion)).toEqual(insertion);
  const expected=ownIeee754Fixture(authored,schema) as En1998SqliteSnapshot;const bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected));expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(expected);
  const db=Database.deserialize(bytes);try{expect(db.query("SELECT t.value AS source FROM en1998_case_text t JOIN en1998_case c ON t.case_id=c.id WHERE c.entry_id=? AND t.logical_id=?").get("C98-32","effective_frp_source")).toEqual({source:"record A"})}finally{db.close()}
+});
+
+test("EN1998 FRP end-lap verification retains its rotation components through the project archive", async () => {
+ const [design] = endLapRotation;
+ if (!design) throw new Error("Missing documented end-lap fixture");
+ const endLap = {
+  id: "frp-end-lap",
+  entryId: "C98-66",
+  labelEn: "FRP end-lap chord rotation",
+  labelDe: "Faserverbund-Endstoßrotation",
+  numbers: [
+   { id: "lap_rotation_length", value: design.lap },
+   { id: "lap_rotation_wrap", value: design.wrap },
+   { id: "lap_rotation_bar", value: design.bar },
+   { id: "lap_rotation_yield", value: design.steel_yield },
+   { id: "lap_rotation_concrete", value: design.concrete },
+   { id: "lap_rotation_confinement", value: design.confinement },
+   { id: "lap_rotation_bars", value: design.bars },
+   { id: "lap_total_yield", value: design.yield_rotation },
+   { id: "lap_total_plastic", value: design.plastic_rotation },
+   { id: "lap_total_demand", value: design.demand },
+  ],
+  texts: [
+   { id: "lap_rotation_basis", value: design.lap_basis },
+   { id: "lap_rotation_source", value: design.source },
+   { id: "lap_total_basis", value: design.basis },
+   { id: "lap_total_reference", value: design.reference },
+  ],
+ };
+ const authored = { ...fixture, cases: [endLap] };
+ const validate = semioSchemaAjvV1({ strict: true }).compile(schema);
+ expect(validate(authored), JSON.stringify(validate.errors)).toBe(true);
+ const insertion = { mutation: "insertCase", index: 0, case: endLap };
+ expect(parseEn1998Mutation(insertion)).toEqual(insertion);
+ const expected = ownIeee754Fixture(authored, schema) as En1998SqliteSnapshot;
+ const bytes = await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected));
+ expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(bytes))).toEqual(expected);
+ const database = Database.deserialize(bytes);
+ try {
+  const values = database.query("SELECT n.logical_id AS id, n.value FROM en1998_case_number n JOIN en1998_case c ON n.case_id = c.id WHERE c.entry_id = ? AND n.logical_id LIKE 'lap_total_%' ORDER BY n.logical_id").all("C98-66");
+  expect(values).toEqual([
+   { id: "lap_total_demand", value: design.demand },
+   { id: "lap_total_plastic", value: design.plastic_rotation },
+   { id: "lap_total_yield", value: design.yield_rotation },
+  ]);
+  const reference = database.query("SELECT t.value FROM en1998_case_text t JOIN en1998_case c ON t.case_id = c.id WHERE c.entry_id = ? AND t.logical_id = ?").get("C98-66", "lap_total_reference");
+  expect(reference).toEqual({ value: design.reference });
+ } finally {
+  database.close();
+ }
+});
+
+test("EN1998 tank shell roster survives independent SQLite archive and ordered section replay",async()=>{
+ const roster=(await import("./🧫️fixtures/tank-shell.json")).default;const source={...structuredClone(fixture),tankShellAssessments:roster};const validate=semioSchemaAjvV1({strict:true}).compile(schema);expect(validate(source),JSON.stringify(validate.errors)).toBe(true);
+ const expected=ownIeee754Fixture(source,schema) as En1998SqliteSnapshot,bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected)),db=Database.deserialize(bytes);
+ try{expect(db.query("SELECT a.logical_id AS assessment,a.tank_id AS tank,a.ordinal AS aord,s.logical_id AS section,s.ordinal AS sord,s.bottom_m AS bottom,s.top_m AS top FROM en1998_tank_shell_assessment a JOIN en1998_tank_shell_section s ON s.assessment_id=a.id ORDER BY a.ordinal,s.ordinal").all()).toEqual([{assessment:"shell-1",tank:"tank-id",aord:0,section:"base",sord:0,bottom:0,top:5},{assessment:"shell-1",tank:"tank-id",aord:0,section:"upper",sord:1,bottom:5,top:10}]);expect(db.query("SELECT count(*) AS n FROM en1998_tank_shell_assessment").get()).toEqual({n:2});expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected);}finally{db.close()}
+});
+
+test("EN1998 tank shell numeric words and structural ownership are enforced",async()=>{
+ const roster=(await import("./🧫️fixtures/tank-shell.json")).default;
+ for(const text of words.ieee754Binary64Bits){
+  const expected=ownIeee754Fixture({...fixture,tankShellAssessments:roster},schema) as En1998SqliteSnapshot,word={bits:BigInt(text)};
+  everyWord(expected.tankShellAssessments,word);
+  const bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected)),db=Database.deserialize(bytes,{safeIntegers:true});
+  try{
+   let checked=0;
+   for(const table of ["en1998_tank_shell_assessment","en1998_tank_shell_section"]){
+    const columns=db.query("PRAGMA table_info("+table+")").all() as {name:string}[];
+    for(const column of columns.filter(c=>c.name.endsWith("_ieee754_bits")))for(const row of db.query("SELECT "+column.name+" AS bits FROM "+table).all() as {bits:bigint}[]){expect(BigInt.asUintN(64,row.bits)).toBe(word.bits);checked++}
+   }
+   expect(checked).toBe(22);
+   expect(await en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).toEqual(expected);
+  }finally{db.close()}
+ }
+ const input=ownIeee754Fixture({...fixture,tankShellAssessments:roster},schema) as En1998SqliteSnapshot;
+ const bytes=await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(input));
+ for(const sql of ["UPDATE en1998_tank_shell_assessment SET document_id=99","UPDATE en1998_tank_shell_assessment SET ordinal=9","UPDATE en1998_tank_shell_section SET assessment_id=99","UPDATE en1998_tank_shell_section SET ordinal=9"]){
+  const db=Database.deserialize(bytes);try{db.run("PRAGMA foreign_keys=OFF");db.run("PRAGMA ignore_check_constraints=ON");db.run(sql);await expect(en1998SnapshotFromSqliteDatabase(await importSqliteDatabase(new Uint8Array(db.serialize())))).rejects.toThrow()}finally{db.close()}
+ }
+});
+
+/** 🚦️ An independent SQLite engine accepts exactly the vocabulary of every choice column and refuses an unknown word. */
+test("EN1998 every choice column is closed in the database itself",async()=>{
+ const roster=(await import("./🧫️fixtures/tank-shell.json")).default;
+ const expected=ownIeee754Fixture({...fixture,tankShellAssessments:roster},schema) as En1998SqliteSnapshot;
+ const db=Database.deserialize(await exportSqliteDatabase(await en1998SnapshotToSqliteDatabase(expected)));
+ try{
+  for(const[table,column,words]of choices.columns as [string,string,string[]][]){
+   expect(db.query("SELECT count(*) AS count FROM "+table).get(),table).not.toEqual({count:0});
+   for(const word of words)db.query("UPDATE "+table+" SET "+column+"=?").run(word);
+   for(const word of["unknown",""])expect(()=>db.query("UPDATE "+table+" SET "+column+"=?").run(word),table+"."+column).toThrow("CHECK constraint failed");
+  }
+ }finally{db.close()}
 });

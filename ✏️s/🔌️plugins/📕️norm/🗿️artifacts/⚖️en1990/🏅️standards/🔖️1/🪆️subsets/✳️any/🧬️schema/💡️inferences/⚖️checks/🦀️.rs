@@ -35,6 +35,12 @@ pub mod rail_dynamics;
 #[path = "📇️catalogue/🦀️.rs"]
 pub mod catalogue;
 
+/// 📉️ The governing net deflection of EN 1990 A1.4.3 from its lasting part w1 + w2 − w_c and the variable part w3: the variable load is not always there, so the lasting part governs where w3 reduces it, be it an uplifting w3 or one that presses down an upward camber.
+pub fn governing_net_deflection(lasting: f64, variable: f64) -> f64 {
+    let all = lasting + variable;
+    if lasting.abs() > all.abs() { lasting } else { all }
+}
+
 //#region 🔖️NationalAnnexes
 fn annex_gamma_m(annex: AnnexChoice, material: &str) -> f64 {
     ndp(annex, &format!("ndp.en1990.gM.{material}"))
@@ -142,24 +148,28 @@ fn copy(en: impl Into<String>, de: impl Into<String>) -> LocalizedCopy {
     LocalizedCopy::new(en, de)
 }
 
-/// ✅️ Annex B/C check β ≥ β_target(RC, T) with the failure probability Φ(−β) in the explanation; an unknown RC or period yields a not-applicable result.
+/// ✅️ Annex B/C check β ≥ β_target(RC, T) with the failure probability Φ(−β) in the explanation; an unknown RC or period leaves the basis unverified.
 pub fn check_reliability_index_for(beta: f64, consequence_class: u8, reliability_class: u8, reference_period_years: f64, annex: AnnexChoice) -> CheckResult {
     let subject = SubjectRef::new("", "betaComputed", copy("Reliability index", "Zuverlässigkeitsindex"));
     let builder = CheckResult::assess("en1990.annex-c.beta", "EN 1990 Annex B", ClauseId::new("EN 1990", "Annex B", "Table B2"), subject.clone(), copy("Target reliability index β", "Zielwert des Zuverlässigkeitsindex β")).ndp("ndp.en1990.e90-28.1").annex(annex);
     let Some(target) = target_reliability_index_for(reliability_class, reference_period_years) else {
-        return builder.not_applicable(copy("Reliability class or reference period outside Table B2.", "Zuverlässigkeitsklasse oder Bezugszeitraum außerhalb Tabelle B2.")).build();
+        return builder.evidence_only(CheckStatus::UnverifiedBasis).explanation(copy("Reliability class or reference period outside Table B2.", "Zuverlässigkeitsklasse oder Bezugszeitraum außerhalb Tabelle B2.")).remedy(Remedy::advisory(SubjectRef::new("", "referencePeriodYears", copy("Reference period", "Bezugszeitraum")), copy("Enter a reliability class RC1 to RC3 and a reference period above 0 years.", "Eine Zuverlässigkeitsklasse RC1 bis RC3 und einen Bezugszeitraum über 0 Jahre eintragen."))).build();
     };
     let (pf, pf_target) = (phi_cdf(-beta), phi_cdf(-target));
-    let mut builder = builder.minimum(Quantity::new(QuantityKind::Dimensionless, beta), Quantity::new(QuantityKind::Dimensionless, target)).explanation(copy(
+    let text = copy(
         format!("β = {beta:.2} (P_f = {pf:.2e}) vs β_target = {target:.2} (P_f = {pf_target:.2e}) for RC{reliability_class}, T = {reference_period_years:.0} a, CC{consequence_class}"),
-        format!("β = {beta:.2} (P_f = {pf:.2e}) gegenüber β_Ziel = {target:.2} (P_f = {pf_target:.2e}) für RC{reliability_class}, T = {reference_period_years:.0} a, CC{consequence_class}"),
-    ));
+        format!("β = {} (P_f = {}) gegenüber β_Ziel = {} (P_f = {}) für RC{reliability_class}, T = {reference_period_years:.0} a, CC{consequence_class}", semio_s_plugin_norm_compliance::german_number(format_args!("{beta:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{pf:.2e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{target:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{pf_target:.2e}"))),
+    );
+    let mut builder = builder.ndp_reads().minimum(Quantity::new(QuantityKind::Dimensionless, beta), Quantity::new(QuantityKind::Dimensionless, target)).explanation(text.clone());
+    if let Some(note) = interpolated_target_note(reference_period_years).filter(|_| reaches(beta, target)) {
+        builder = builder.status(CheckStatus::UnverifiedBasis).explanation(copy(format!("{}. {}", text.en, note.en), format!("{}. {}", text.de, note.de)));
+    }
     if beta < target {
         builder = builder.remedy(Remedy::at_least(
             subject,
             Quantity::new(QuantityKind::Dimensionless, beta),
             Quantity::new(QuantityKind::Dimensionless, target),
-            copy(format!("Increase computed β from {beta:.2} to at least {target:.2}, or lower the reliability class."), format!("Berechnetes β von {beta:.2} auf mindestens {target:.2} erhöhen oder Zuverlässigkeitsklasse absenken.")),
+            copy(format!("Increase computed β from {beta:.2} to at least {target:.2}, or lower the reliability class."), format!("Berechnetes β von {} auf mindestens {} erhöhen oder Zuverlässigkeitsklasse absenken.", semio_s_plugin_norm_compliance::german_number(format_args!("{beta:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{target:.2}")))),
         ));
     }
     builder.build()

@@ -1,0 +1,9 @@
+# Browser and WASM readiness audit
+
+The past release run `20261226T204348227Z-40604-c38rc1` recorded stale channel descriptors and missing StdIO BIM publication input; subsequent work restored the StdIO inputs. That run was cancelled, so its record does not establish completion of later WASM or browser targets. The current live declaration has 12 StdIO publication payloads and 12 factory catalogs present.
+
+The engine catalog’s Surface, Editor, NodeGraph and Puzzle source owners each have an existing Cargo manifest, project declaration and WASM script. Each project’s WASM cwd matches its catalog source owner; each script’s relative component directory resolves to an existing component Cargo manifest. Source-tree compileOutputs such as `🕸️bindings/framework_surface.js` and `pkg/framework_editor.js` are currently absent. These are generated paths: the managed engine delivery API requests the produced package from the products store, so absence alone does not demonstrate a failure. Their actual production and receipt validity remain to be tested by the release.
+
+Canvas release asset plan resolves seven trees and eleven declared physical regular source files; none is missing (`20261227T010327571Z-68450-5pzzmb`). The font preparation owner’s actual relative imports resolve to the native Canvas packer script and Infinite’s font publication script. A lightweight recursive textual relative-import scan of engine scripts examined 2,958 files and returned seven apparent misses; inspection showed the relevant browser hits are generated worker/probe source strings, not source module imports. This was not a compiler-backed full linkage proof.
+
+At the observation time `repo leases status --json` showed no waiting leases or wait-for edges. Active grants continue and future admission is not guaranteed. No build was started and no readiness claim is made for captured snapshots, generated outputs, native toolchain, network or later publication.

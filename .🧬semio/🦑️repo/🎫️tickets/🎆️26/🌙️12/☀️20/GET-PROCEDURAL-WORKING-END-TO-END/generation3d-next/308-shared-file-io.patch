@@ -1,0 +1,448 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+@@ -1,6 +1,8 @@
+ //! 🌊️ Flow eval and document IO routes: the flow eval job factory and the document IO contract, work, job factory and retirement. See [`super`].
+ 
+ use super::*;
++use semio_framework_diagnostic::notice::Noticed;
++use semio_plugin::file_transfer::{ImportStep, SteppedFileImport};
+ 
+ //#region 🔖️Generation3dPlayApp
+ //#region 🧵️RetainedCommands
+@@ -312,10 +314,6 @@
+         self.tool_id
+     }
+ 
+-    /// 🧮️ An import replaces the whole graph: it removes every widget the document holds and plants
+-    /// the three-widget import fixture, so its extent is the document's own width plus that fixture —
+-    /// exactly the accounting `Generation3dPreviewCommandWork` does for an example switch. A request
+-    /// and an export author no durable row at all and declare the one-item extent.
+     fn extent(
+         &self,
+         command: &Generation3dCommand,
+@@ -323,9 +321,6 @@
+         interaction: &protocol::InteractionState,
+         _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation3dPlayApp>>>,
+     ) -> Option<usize> {
+-        if matches!(command, Generation3dCommand::ImportDocument(_)) {
+-            return GENERATION3D_RETAINED_CAPACITY.rows_for_items(snapshot.host_snapshot.widgets.len().checked_add(32)?);
+-        }
+         generation3d_bounded_extent(command, snapshot, interaction)
+     }
+ 
+@@ -424,21 +419,6 @@
+                 };
+                 export_document::emit(payload, &doc, meshes.as_deref())?
+             }
+-            Generation3dCommand::ImportDocument(payload) => {
+-                let windows = generation3d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
+-                self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+-                    let (mut emit, replacement_unserved) = import_document::emit_with_replacement_unserved(
+-                        payload, &doc, &cfg, |imported| flow_eval_tick::unserved_kinds(&imported.host_snapshot),
+-                    )?;
+-                    let unserved = replacement_unserved.or_else(|| {
+-                        (!emit.artifact_mutations.is_empty()).then(|| flow_eval_tick::unserved_kinds(&input.snapshot.host_snapshot))
+-                    });
+-                    if let Some(unserved) = unserved.filter(|_| !windows.is_empty()) {
+-                        owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained)?;
+-                    }
+-                    Ok(emit)
+-                })?
+-            }
+             _ => return Err(Fault::from("generation3d-document-io-route-rejected")),
+         };
+         Ok(ArtifactCommandWorkStep::Complete(emit))
+@@ -489,6 +469,60 @@
+     fn next_close_depth_demand(&self)->Result<usize,semio_framework_value::ValueError>{if let Some(obj)=self.obj.as_ref().filter(|obj| !obj.terminal_is_empty()){return Ok(obj.close_demand(0)?.depth)} if let Some(stl)=self.stl.as_ref().filter(|stl| !stl.terminal_is_empty()){return Ok(stl.close_demand(0)?.depth)} self.document.retirement_demands(0).map(|grant|grant.maximum_depth)}
+ 
+     fn terminal_is_empty(&self)->bool{self.closing&&self.obj.as_ref().is_none_or(|obj| obj.terminal_is_empty())&&self.stl.as_ref().is_none_or(|stl| stl.terminal_is_empty())&&self.document.projection.is_none()&&self.document.projected.is_none()&&self.document.writer.is_none()&&self.document.text.is_none()&&self.document.envelope.is_none()&&self.document.candidate.is_none()&&self.document.retirement.is_none()&&self.document.encoding.is_none()}
++}
++
++/// 📥️ The 3D import of one dispatch: the picked file is announced on its first turn, can be cancelled between turns and lands
++/// on the next one as one edit that owes every attached preview an evaluation.
++///
++/// @see ../🎮️commands/📥️import-document/🦀️.rs
++pub struct Generation3dModelImport {
++    instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
++    source: Option<(usize, usize)>,
++}
++
++impl Generation3dModelImport {
++    pub fn new(instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
++        Self { instance_owner, source: None }
++    }
++}
++
++impl SteppedFileImport<EditorApp<Generation3dPlayApp>> for Generation3dModelImport {
++    const TOOL_ID: &'static str = import_document_request::GENERATION3D_IMPORT_ACTION;
++
++    fn extent(&self) -> Option<usize> {
++        Some(GENERATION3D_RETAINED_WORK_ITEMS)
++    }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>) -> Result<ImportStep<EditorApp<Generation3dPlayApp>>, Fault> {
++        let Generation3dCommand::ImportDocument(payload) = input.command else {
++            return Err(Fault::from("generation3d-document-io-route-rejected"));
++        };
++        let source = (input.command as *const Generation3dCommand as usize, input.snapshot as *const Generation3dSnapshot as usize);
++        match self.source {
++            None => {
++                self.source = Some(source);
++                return Ok(ImportStep::Reading { done: 0, total: 1 });
++            }
++            Some(started) if started != source => return Err(Fault::from("generation3d-document-source-changed")),
++            Some(_) => {}
++        }
++        let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
++        let cfg = ConfigView { snapshot: input.config, window: None };
++        let windows = generation3d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
++        let emit = self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
++            let (mut emit, replacement_unserved) = import_document::emit_with_replacement_unserved(payload, &doc, &cfg, |imported| flow_eval_tick::unserved_kinds(&imported.host_snapshot))?;
++            let unserved = replacement_unserved.or_else(|| (!emit.artifact_mutations.is_empty()).then(|| flow_eval_tick::unserved_kinds(&input.snapshot.host_snapshot)));
++            if let Some(unserved) = unserved.filter(|_| !windows.is_empty()) {
++                owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained)?;
++            }
++            Ok(emit)
++        })?;
++        Ok(ImportStep::Landed(Noticed { value: emit, notices: Vec::new() }))
++    }
++
++    fn release(&mut self) {
++        self.source = None;
++    }
+ }
+ 
+ pub struct Generation3dDocumentIoJobFactory {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-document-request/🦀️.rs
+@@ -45,15 +45,12 @@
+         }
+         _ => return Err(Fault::from("Choose a complete texture target")),
+     };
+-    let accept = if target.is_some() { ".png,.jpg,.jpeg".into() } else { document_io::picker_accept_filter().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_IMPORT_ACCEPT), error.to_string()))? };
+-    Ok(Emit::effect(Effect::RequestFileOpen {
+-        max_file_bytes: None,
+-        req: semio_plugin::RequestId(GENERATION3D_IMPORT_REQUEST_ID),
+-        accept,
+-        read_as: Some("dataUrl".into()),
+-        import_action: GENERATION3D_IMPORT_ACTION.into(),
+-        multiple: false,
+-    args: target, }))
++    let accept: String = if target.is_some() { ".png,.jpg,.jpeg".into() } else { document_io::picker_accept_filter().map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new(semio_s_artifact_procedural_3d_model::GENERATION3D_IO_IMPORT_ACCEPT), error.to_string()))? };
++    let mut effect = semio_plugin::file_transfer::open_request(GENERATION3D_IMPORT_REQUEST_ID, &accept, GENERATION3D_IMPORT_ACTION);
++    if let Effect::RequestFileOpen { args, .. } = &mut effect {
++        *args = target;
++    }
++    Ok(Emit::effect(effect))
+ }
+ 
+ pub fn handle(
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
+@@ -7,17 +7,13 @@
+ //! round-trip tested and unreachable from any command, menu or button
+ //! (`📓️audit-user-journey-gaps-2026-09-13.md` §6, P0 #1).
+ //!
+-//! 🧬️ Importing REPLACES the whole document, and it does so the way `🎨️set-active-example` does: as the artifact's
+-//! load effect (`reset_generation3d_document_effect`, an `Effect::LoadDocument` outside undo history). A natural-file
+-//! import is the load/genesis path, never a mutation row diffed between the old and the imported document.
++//! 🧬️ A 3D file joins the graph as one undoable edit. A whole generator document replaces it, the way `🎨️set-active-example`
++//! does: as the artifact's load effect (`reset_generation3d_document_effect`, an `Effect::LoadDocument` outside undo history),
++//! with the camera and the selected generation on the CONFIG lane (`config_load_mutations`).
+ //!
+-//! 📷️ The camera and the selected generation ride the CONFIG lane (`config_load_mutations`), exactly as an example switch
+-//! does: one concrete config leaf per field the loaded document changes.
++//! ⏳️ The shell reports and cancels the transfer; the retained `FileImportWork` announces the import and cancels between turns
++//! (`Generation3dModelImport`). Decoding one file is one step.
+ //!
+-//! ⏳️ Progress and cancellation belong to the transfer: the shell reports chunk progress and cancels
+-//! between chunks as a Tasks-window task (`dispatchOpenedFiles`, `🛠️ShellHelpers/🟦️.tsx`), and a
+-//! cancelled pick's unfinished run gives its framework staging slot to the next pick.
+-//!
+ //! @see ../../../🚪️io/🦀️.rs — `document_io::import_document_bytes`, the composition point this calls.
+ //! @see ../🎨️set/🦀️.rs — the same whole-document replacement, from a bundled example.
+ #![allow(clippy::result_large_err)]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs
+@@ -101,10 +101,9 @@
+ 
+ /// 🎒️ Real bound for one document-IO hop's wire payload: one whole import
+ /// ([`import_document::GENERATION3D_IMPORT_TOTAL_BYTES`]) plus the addressed envelope and the command
+-/// id — the whole public-invocation body the host may send, pinned to
+-/// `PUBLIC_INVOCATION_BODY_BYTES` by `document_io_route_declares_a_reachable_wire_ceiling` rather
+-/// than guessed.
+-pub const GENERATION3D_DOCUMENT_IO_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
++/// id, or one answered model export — what the paged command ingress can assemble, pinned by
++/// `document_io_route_declares_a_reachable_wire_ceiling`.
++pub const GENERATION3D_DOCUMENT_IO_RAW_BYTES: usize = semio_plugin::file_transfer::ONE_REQUEST_COMMAND_BYTES;
+ 
+ pub(super) const GENERATION3D_RETAINED_PAYLOAD_SCHEMA: &str = "generation.3d.tool-command.v1";
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -3,6 +3,7 @@
+ use semio_framework_value::{RetainedCloneGrant, RetainedWorkOutcome, RetainedWorkPoll};
+ use semio_framework_value::retained_clone::{RetainedCloneProgress, RetainedCloneStep};
+ use semio_os_flow::FlowEvalSession;
++use semio_plugin::file_transfer::{FileImportWork, ONE_REQUEST_COMMAND_BYTES, ONE_REQUEST_IMPORT_BYTES};
+ use semio_plugin::retained_command::{ArtifactCommandSnapshotRead, ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
+ use semio_plugin::{ArtifactEditor, ArtifactToolPublicationLane, Effect, Emit, Fault, HierarchyProvider};
+ use semio_s_artifact_procedural_3d_add_widget as add_widget;
+@@ -209,13 +210,13 @@
+     assert_eq!(GENERATION3D_RETAINED_TOOL_IDS.len(), 33);
+     assert_eq!(GENERATION3D_FLOW_EVAL_TOOL_IDS.len(), 5);
+     assert_eq!(GENERATION3D_CONTRIBUTIONS_TOOL_IDS.len(), 1);
+-    assert_eq!(GENERATION3D_DOCUMENT_IO_TOOL_IDS.len(), 3);
+-    assert_eq!(<Generation3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 42, "all four factories' proofs, aggregated");
++    assert_eq!(GENERATION3D_DOCUMENT_IO_TOOL_IDS.len(), 4);
++    assert_eq!(<Generation3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 43, "all four factories' proofs, aggregated");
+     assert_eq!(Generation3dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 33);
+     assert_eq!(Generation3dFlowEvalJobFactory::PUBLICATION_CONTRACTS.len(), 3);
+     assert_eq!(Generation3dFlowResponseJobFactory::PUBLICATION_CONTRACTS.len(), 2);
+     assert_eq!(Generation3dContributionsJobFactory::PUBLICATION_CONTRACTS.len(), 1);
+-    assert_eq!(Generation3dDocumentIoJobFactory::PUBLICATION_CONTRACTS.len(), 3);
++    assert_eq!(Generation3dDocumentIoJobFactory::PUBLICATION_CONTRACTS.len(), 4);
+     assert_eq!(generation3d_bounded_contract().shape, ToolExecutionShape::BoundedFirstStep);
+     assert_eq!(generation3d_bounded_contract().cancellation, ToolCancellationPolicy::PerOperation);
+     assert_eq!(generation3d_flow_eval_contract().shape, ToolExecutionShape::BoundedFirstStep);
+@@ -296,6 +297,7 @@
+         Generation3dCommand::ImportDocumentRequest(import_document_request::ImportDocumentRequest { widget_id: None, channel: None, texture_id: None }),
+         Generation3dCommand::ImportDocument(import_document::ImportDocument { name: "cube.stl".into(), payload: "data:model/stl;base64,aGVsbG8=".into(), widget_id: None, channel: None, texture_id: None }),
+         Generation3dCommand::ExportDocument(export_document::ExportDocument { format: "stl".into(), widget_id: None }),
++        Generation3dCommand::ExportShapesResolve(export_document::ExportShapesResolve { format: "step".into(), data: "ISO-10303-21;".into(), binary: false }),
+         Generation3dCommand::CycleShowMode(cycle_show_mode::CycleShowMode {}),
+         Generation3dCommand::CycleLodMode(cycle_lod_mode::CycleLodMode {}),
+         Generation3dCommand::SelectNextNode(select_next_node::SelectNextNode {}),
+@@ -314,7 +316,9 @@
+     use semio_s_artifact_procedural_3d_import_document::GENERATION3D_IMPORT_TOTAL_BYTES;
+     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
+     assert_eq!(GENERATION3D_IMPORT_TOTAL_BYTES, GENERATION3D_ARTIFACT_STORE_MAXIMUM_BYTES, "the import budget is one Artifact-lane edit, never a literal");
+-    assert_eq!(GENERATION3D_DOCUMENT_IO_RAW_BYTES, semio_framework::PUBLIC_INVOCATION_BODY_BYTES);
++    assert_eq!(GENERATION3D_DOCUMENT_IO_RAW_BYTES, ONE_REQUEST_COMMAND_BYTES);
++    assert!(ONE_REQUEST_IMPORT_BYTES < GENERATION3D_DOCUMENT_IO_RAW_BYTES, "the staged file plus its envelope has to fit the route's body");
++    assert_eq!(<Generation3dPlayApp as ArtifactEditor>::import_maximum_bytes("importDocument"), ONE_REQUEST_IMPORT_BYTES);
+     assert_eq!(generation3d_document_io_contract().max_raw_wire_bytes, GENERATION3D_DOCUMENT_IO_RAW_BYTES, "the registered contract and the factory-side cap are one bound");
+     assert!(GENERATION3D_IMPORT_TOTAL_BYTES < GENERATION3D_DOCUMENT_IO_RAW_BYTES, "one whole import plus its envelope has to fit the route's body");
+     assert!(GENERATION3D_IMPORT_TOTAL_BYTES <= semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES, "the framework staging reassembles every import this route admits");
+@@ -618,11 +622,11 @@
+     let operation=semio_plugin::app::AppOperationContext{ retained: semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 2 << 20, maximum_depth: 128 },app_instance_id:1,parent_document_id:"original-import-state".into(),operation_id:1,generation:1,canonical_base_revision:[1;32],authoring_seed:"original-import-state".into()};
+     let owner=semio_plugin::ArtifactInstanceOperationOwnerHandle::new(<Generation3dPlayApp as ArtifactEditor>::build_instance_operation_owner());
+     let inputs=ArtifactCommandInputs{ snapshot_read:ArtifactCommandSnapshotRead::unavailable(&operation),snapshot_owner: None,command:&command,snapshot:&*snapshot,config:&config,history:&history,interaction:&interaction,hover:&hover,context:None,operation:&operation};
+-    let close=|work:&mut Generation3dDocumentIoWork|close_after_an_empty_grant_pends(work,"original import continuation must retire");
++    let close=|work:&mut FileImportWork<Generation3dModelImport>|work.begin_close();
+     let discard=|mut emit:Emit<semio_s_artifact_procedural_3d_mutations::Generation3dMutation,semio_s_artifact_procedural_3d_editor_config::Generation3dConfigMutation>|{for mutation in std::mem::take(&mut emit.artifact_mutations){mutation.retire_cold();}};
+     let mut checks=Vec::new();
+     for budget in fixture["documentContinuation"]["budgets"].as_array().unwrap(){
+-        let mut work=Generation3dDocumentIoWork::new("importDocument",owner.clone());let mut turns=0usize;let mut first_progress=false;
++        let mut work=FileImportWork::new(Generation3dModelImport::new(owner.clone()));let mut turns=0usize;let mut first_progress=false;
+         let mut emit=loop{turns+=1;assert!(turns<1000000);let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(budget.as_u64().unwrap(),u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),semio_framework_job::root_cancel_token(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx).unwrap(){ArtifactCommandWorkStep::Progress{..}=>{if turns==1{first_progress=true}},ArtifactCommandWorkStep::Complete(emit)=>break emit,_=>panic!("unexpected original import completion")}};
+         let rows=GENERATION3D_RETAINED_CAPACITY.rows(emit.artifact_mutations.len());let admission=rows<=law["maximumStagedRows"].as_u64().unwrap()as usize;
+         assert!(emit.artifact_mutations.is_empty(),"natural-file import publishes its original load/genesis effect");assert_eq!(emit.effects.len(),1);
+@@ -636,9 +640,9 @@
+         let Generation3dCommand::ImportDocument(payload)=&command else{unreachable!()};let parsed_units=turns.saturating_mul(budget.as_u64().unwrap()as usize)>=payload.payload.chars().count();checks.push((budget.as_u64().unwrap(),turns,first_progress,parsed_units,admission,valid,graph,generations,camera,selection,emit.effects.is_empty()));close(&mut work);
+     }
+     let mut no_canceled_publication=true;
+-    for stop in state["cancelAfterHops"].as_array().unwrap(){let mut work=Generation3dDocumentIoWork::new("importDocument",owner.clone());let token=semio_framework_job::root_cancel_token();for _ in 0..stop.as_u64().unwrap(){let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(1,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),token.clone(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx){Ok(ArtifactCommandWorkStep::Progress{..})=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{no_canceled_publication=false;discard(emit);break},_=>{no_canceled_publication=false;break}}}token.cancel_now();let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(8,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),token,||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx){Err(_)=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{no_canceled_publication=false;discard(emit)},_=>no_canceled_publication=false}close(&mut work);}
++    for stop in state["cancelAfterHops"].as_array().unwrap(){let mut work=FileImportWork::new(Generation3dModelImport::new(owner.clone()));let token=semio_framework_job::root_cancel_token();for _ in 0..stop.as_u64().unwrap(){let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(1,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),token.clone(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx){Ok(ArtifactCommandWorkStep::Progress{..})=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{no_canceled_publication=false;discard(emit);break},_=>{no_canceled_publication=false;break}}}token.cancel_now();let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(8,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),token,||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx){Err(_)=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{no_canceled_publication=false;discard(emit)},_=>no_canceled_publication=false}close(&mut work);}
+     let other=Generation3dSnapshotRead::new(<Generation3dPlayApp as ArtifactEditor>::reference_birth().expect("explicit reference snapshot producer")().expect("the reference snapshot births"));let Generation3dCommand::ImportDocument(payload)=&command else{unreachable!()};let changed_command=Generation3dCommand::ImportDocument(import_document::ImportDocument{name:payload.name.clone(),payload:format!("{}\n",payload.payload),widget_id:None,channel:None,texture_id:None});let mut stale_refused=true;
+-    for root in state["staleRoots"].as_array().unwrap(){let mut work=Generation3dDocumentIoWork::new("importDocument",owner.clone());let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(1,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),semio_framework_job::root_cancel_token(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx).unwrap(){ArtifactCommandWorkStep::Progress{..}=>{},ArtifactCommandWorkStep::Complete(emit)=>{stale_refused=false;discard(emit)},_=>stale_refused=false}let stale=if root=="command"{ArtifactCommandInputs{command:&changed_command,snapshot_read:ArtifactCommandSnapshotRead::unavailable(&operation),..inputs}}else{ArtifactCommandInputs{snapshot:&*other,snapshot_read:ArtifactCommandSnapshotRead::unavailable(&operation),..inputs}};let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(8,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),semio_framework_job::root_cancel_token(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&stale,&mut cx){Err(_)=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{stale_refused=false;discard(emit)},_=>stale_refused=false}close(&mut work);}
++    for root in state["staleRoots"].as_array().unwrap(){let mut work=FileImportWork::new(Generation3dModelImport::new(owner.clone()));let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(1,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),semio_framework_job::root_cancel_token(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&inputs,&mut cx).unwrap(){ArtifactCommandWorkStep::Progress{..}=>{},ArtifactCommandWorkStep::Complete(emit)=>{stale_refused=false;discard(emit)},_=>stale_refused=false}let stale=if root=="command"{ArtifactCommandInputs{command:&changed_command,snapshot_read:ArtifactCommandSnapshotRead::unavailable(&operation),..inputs}}else{ArtifactCommandInputs{snapshot:&*other,snapshot_read:ArtifactCommandSnapshotRead::unavailable(&operation),..inputs}};let mut spent=0;let mut cx_receipt=semio_framework_value::retained_clone::RetainedCloneProgress::default();let mut cx=semio_framework_job::StepContext::new(semio_framework_job::allocate_operation_id(),semio_framework_job::Generation(1),semio_framework_job::StepBudget::new(8,u64::MAX,semio_s_artifact_procedural_3d_testkit::retirement_driver::STEP_GRANT),semio_framework_job::root_cancel_token(),||Some(0),&mut spent,&mut cx_receipt);match work.step(&stale,&mut cx){Err(_)=>{},Ok(ArtifactCommandWorkStep::Complete(emit))=>{stale_refused=false;discard(emit)},_=>stale_refused=false}close(&mut work);}
+     let mut owner_closed=false;for _ in 0..1000000{if semio_s_artifact_procedural_3d_testkit::retirement_driver::close_instance_owner_turn::<Generation3dInstanceOperationOwner>(&owner){owner_closed=true;break}}
+     for(budget,turns,progress,parsed_units,admission,valid,graph,generations,camera,selection,effects)in checks{assert!(progress&&turns>1&&parsed_units,"whole TXT parse/conversion/load preparation must yield under scalar grants on the original route");assert!(admission&&valid&&graph&&generations&&camera&&selection&&effects,"canonical original load/config must restore every authored imported semantic field");}
+     assert!(owner_closed);assert!(no_canceled_publication,"canceled import cannot publish any original mutation candidate");assert!(stale_refused,"changed command or snapshot root cannot publish");
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🪟️ Artifact editor impl: the artifact editor implementation of the play app, the dispatch-only editor surface. See [`super`].
+ 
+ use super::*;
++use semio_plugin::file_transfer::{FileImportWork, ONE_REQUEST_IMPORT_BYTES};
+ 
+ //#region 🔖️Generation3dPlayApp
+ 
+@@ -168,6 +169,8 @@
+                 GENERATION3D_RETAINED_RAW_BYTES
+             }, GENERATION3D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation3dPlayApp>>> { if contributions {
+                 Box::new(Generation3dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, registered: false })
++            } else if tool_id == import_document_request::GENERATION3D_IMPORT_ACTION {
++                Box::new(FileImportWork::new(Generation3dModelImport::new(request.instance_operation_owner.clone())))
+             } else if GENERATION3D_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
+                 Box::new(Generation3dDocumentIoWork::new(tool_id, request.instance_operation_owner.clone()))
+             } else if GENERATION3D_FLOW_EVAL_WINDOW_TOOL_IDS.contains(&tool_id) {
+@@ -281,6 +284,10 @@
+         })
+     }
+ 
++    fn import_maximum_bytes(action: &str) -> usize {
++        if action == import_document_request::GENERATION3D_IMPORT_ACTION { ONE_REQUEST_IMPORT_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
++    }
++
+     fn command_id(command: &Generation3dCommand) -> &'static str {
+         command.command_id()
+     }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🗿️artifact-surface/🦀️.rs
+@@ -124,6 +124,19 @@
+     assert_eq!(offered_artifacts(&document_io::EXPORT_FORMATS), claimed_artifacts(export_stdio_kinds()), "the picker and `export_stdio_kinds` must name the same formats");
+ }
+ 
++/// ⚖️ LAW: the files the B-Rep component writes are the fixture's rows, and none of them repeats a mesh row.
++#[test]
++fn shape_export_rows_are_the_fixtures() {
++    let declared: Vec<[&str; 5]> = document_io::SHAPE_EXPORT_FORMATS.iter().map(|row| [row.id, row.label[0], row.label[1], row.mime, row.filename]).collect();
++    let fixture = fixture();
++    let expected = rows(&fixture, "shapeExportFormats");
++    assert_eq!(declared.len(), expected.len());
++    for (row, expected) in declared.iter().zip(&expected) {
++        assert_eq!(row.map(str::to_string), ["id", "labelEn", "labelDe", "mime", "filename"].map(|key| text(expected, key)));
++        assert!(document_io::EXPORT_FORMATS.iter().all(|mesh| mesh.id != row[0]), "{}: offered twice", row[0]);
++    }
++}
++
+ /// ⚖️ LAW: the per-format `geometry:<id>` OUT ports are generated from the one export table — exactly the fixture's textual geometry rows, in table order — and the generic `geometry:out` names no format row.
+ #[test]
+ fn geometry_ports_are_generated_from_the_export_table() {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚪️io/🗿️artifact-surface.json
+@@ -27,19 +27,22 @@
+     { "id": "json", "extension": ".json" },
+     { "id": "txt", "extension": ".txt" }
+   ],
++  "shapeExportFormats": [
++    { "id": "step", "labelEn": "STEP Solid (exact, mm)", "labelDe": "STEP-Körper (exakt, mm)", "mime": "model/step", "filename": "model.step" }
++  ],
+   "acceptFilter": ".stl,.obj,.ply,.gltf,.glb,.dwg,.json,.txt",
+   "pickerAcceptFilter": ".step,.stp,.stl,.obj,.ply,.gltf,.glb,.dwg,.json,.txt",
+   "editorActions": [
+-    { "id": "importDocumentRequest", "kind": "Shell", "inPalette": true, "labelEn": "Import Artifact…", "labelDe": "Artefakt importieren…", "chord": "mod+o" },
+-    { "id": "exportDocument", "kind": "Shell", "inPalette": true, "labelEn": "Export Artifact", "labelDe": "Artefakt exportieren", "chord": "mod+shift+e" },
+-    { "id": "importDocument", "kind": "Mutation", "inPalette": false, "labelEn": "Import Artifact File", "labelDe": "Artefaktdatei importieren" }
++    { "id": "importDocumentRequest", "kind": "Shell", "inPalette": true, "labelEn": "Import File…", "labelDe": "Datei importieren…", "chord": "mod+o" },
++    { "id": "exportDocument", "kind": "Shell", "inPalette": true, "labelEn": "Export Model", "labelDe": "Modell exportieren", "chord": "mod+shift+e" },
++    { "id": "importDocument", "kind": "Mutation", "inPalette": false, "labelEn": "Import File", "labelDe": "Datei importieren" }
+   ],
+   "viewerActions": [
+-    { "id": "exportDocument", "kind": "View", "inPalette": true, "labelEn": "Export Artifact", "labelDe": "Artefakt exportieren", "chord": "mod+shift+e" }
++    { "id": "exportDocument", "kind": "View", "inPalette": true, "labelEn": "Export Model", "labelDe": "Modell exportieren", "chord": "mod+shift+e" }
+   ],
+   "publicationLanes": {
+-    "editor": { "importDocumentRequest": ["HostOnly"], "importDocument": ["Artifact", "Config"], "exportDocument": ["HostOnly"] },
+-    "viewer": { "exportDocument": ["HostOnly"] }
++    "editor": { "importDocumentRequest": ["HostOnly"], "importDocument": ["Artifact", "Config"], "exportDocument": ["HostOnly"], "exportShapesResolve": ["HostOnly"] },
++    "viewer": { "exportDocument": ["HostOnly"], "exportShapesResolve": ["HostOnly"] }
+   },
+   "faultCodes": {
+     "capacity": "generation3d-import-capacity"
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+@@ -188,7 +188,7 @@
+     const TESSELLATE_STEP_BUDGET: usize = 24;
+ 
+     pub fn bundle() -> ExtensionBundle {
+-        owned_bundle(super::geometry_inference::GeometryInferenceContext::new(super::Session::new().capture()))
++        owned_bundle(super::geometry_inference::GeometryInferenceContext::new(semio_s_artifact_stdio_step_geometry::geometry::session::geometry_session().capture()))
+     }
+ 
+     fn owned_bundle(context:super::geometry_inference::GeometryInferenceContext)->ExtensionBundle {
+@@ -205,7 +205,7 @@
+         bundle.resource_owner(BrepExtensionResources { context, claims: ExtensionClaimLedger::default(), export: None }).owned_handler("exportShapes").owned_handler("evaluate").owned_handler("tessellate").owned_handler("evaluateCancel").owned_handler("tessellateCancel")
+     }
+ 
+-    pub fn scoped_bundle()->(ExtensionBundle,neural_engine::SharedRegistry) {let context=super::geometry_inference::GeometryInferenceContext::new(super::Session::new().capture());let scope=context.evaluation().registry().expect("original fixture must admit its registry before reader handoff").clone();(owned_bundle(context),scope)}
++    pub fn scoped_bundle()->(ExtensionBundle,neural_engine::SharedRegistry) {let context=super::geometry_inference::GeometryInferenceContext::new(semio_s_artifact_stdio_step_geometry::geometry::session::geometry_session().capture());let scope=context.evaluation().registry().expect("original fixture must admit its registry before reader handoff").clone();(owned_bundle(context),scope)}
+ 
+     struct BrepExtensionResources { context:super::geometry_inference::GeometryInferenceContext, claims:ExtensionClaimLedger, export:Option<(Vec<u8>,Vec<u8>)> }
+ 
+@@ -215,7 +215,7 @@
+     impl BrepExtensionResources {
+         /// 📤️ Answers one exact or tessellated file of the named shapes; a turn whose grant cannot carry it waits.
+         fn export_shapes(&mut self, request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, Fault> {
+-            use semio_framework_value::{DslValue, RetainedCloneProgress};
++            use semio_framework_value::RetainedCloneProgress;
+             let pending = semio_plugin::ExtensionInvokeStep { payload: None, retained_progress: Default::default(), refusal: None };
+             if cx.should_yield() {
+                 return Ok(pending);
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
+@@ -164,6 +164,7 @@
+         "import-document-request",
+         "import-document",
+         "export-document",
++        "export-shapes-resolve",
+         "cycle-show-mode",
+         "cycle-lod-mode",
+         "select-next-node",
+@@ -218,6 +219,7 @@
+         Generation3dCommand::ImportDocumentRequest(import_document_request::ImportDocumentRequest { widget_id: None, channel: None, texture_id: None }),
+         Generation3dCommand::ImportDocument(import_document::ImportDocument { name: "cube.stl".into(), payload: "data:model/stl;base64,aGVsbG8=".into(), widget_id: None, channel: None, texture_id: None }),
+         Generation3dCommand::ExportDocument(export_document::ExportDocument { format: "stl".into(), widget_id: None }),
++        Generation3dCommand::ExportShapesResolve(export_document::ExportShapesResolve { format: "step".into(), data: "ISO-10303-21;".into(), binary: false }),
+         Generation3dCommand::CycleShowMode(cycle_show_mode::CycleShowMode {}),
+         Generation3dCommand::CycleLodMode(cycle_lod_mode::CycleLodMode {}),
+         Generation3dCommand::SelectNextNode(select_next_node::SelectNextNode {}),
+@@ -418,8 +420,12 @@
+     let action = declared_editor_action(&definition, "exportDocument");
+     let options = declared_select_options(&action, "format");
+     let offered: Vec<&str> = options.iter().map(|option| option.value.as_str()).collect();
+-    let declared: Vec<&str> = document_io::EXPORT_FORMATS.iter().map(|row| row.id).collect();
++    let declared: Vec<&str> = document_io::EXPORT_FORMATS.iter().map(|row| row.id).chain(document_io::SHAPE_EXPORT_FORMATS.iter().map(|row| row.id)).collect();
+     assert_eq!(offered, declared, "the picker and the io roster are one list");
++    for (option, row) in options.iter().skip(document_io::EXPORT_FORMATS.len()).zip(document_io::SHAPE_EXPORT_FORMATS.iter()) {
++        assert_eq!(option.label.resolve(Terminology::Native, Locale::En), row.label[0], "{}: English option label", row.id);
++        assert_eq!(option.label.resolve(Terminology::Native, Locale::De), row.label[1], "{}: German option label", row.id);
++    }
+     for (option, row) in options.iter().zip(document_io::EXPORT_FORMATS.iter()) {
+         assert_eq!(option.label.resolve(Terminology::Native, Locale::En), row.label_en, "{}: English option label", row.id);
+         assert_eq!(option.label.resolve(Terminology::Native, Locale::De), row.label_de, "{}: German option label", row.id);
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+@@ -47,11 +47,11 @@
+     let action = dispatchable.iter().find(|action| action.id == "exportDocument").expect("the viewer declares exportDocument");
+     assert!(action.in_palette, "a reader has to be able to find it");
+     assert_eq!(action.kind, ActionKind::View, "ShellHost's read-only gate swallows a Mutation-kind action on a viewer session");
+-    assert_eq!(action.label.resolve(Terminology::Native, Locale::En), "Export Artifact");
+-    assert_eq!(action.label.resolve(Terminology::Native, Locale::De), "Artefakt exportieren");
++    assert_eq!(action.label.resolve(Terminology::Native, Locale::En), "Export Model");
++    assert_eq!(action.label.resolve(Terminology::Native, Locale::De), "Modell exportieren");
+     let arg = action.args.iter().find(|arg| arg.id == "format").expect("exportDocument carries a format arg");
+     let ArgSchema::String { options, .. } = &arg.schema else { panic!("the format arg is a string select") };
+-    assert_eq!(options.iter().map(|option| option.value.as_str()).collect::<Vec<_>>(), document_io::EXPORT_FORMATS.iter().map(|row| row.id).collect::<Vec<_>>(), "the viewer's picker and the io roster are one list");
++    assert_eq!(options.iter().map(|option| option.value.as_str()).collect::<Vec<_>>(), document_io::EXPORT_FORMATS.iter().map(|row| row.id).chain(document_io::SHAPE_EXPORT_FORMATS.iter().map(|row| row.id)).collect::<Vec<_>>(), "the viewer's picker and the io roster are one list");
+     for (option, row) in options.iter().zip(document_io::EXPORT_FORMATS.iter()) {
+         assert_eq!(option.label.resolve(Terminology::Native, Locale::De), row.label_de, "{}: German option label", row.id);
+     }
+diff -ruN a/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts b/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts
+--- a/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts
++++ b/✏️s/🧪️tests/🏘️plugin-composition/🌀️procedural-formats/🗿️artifact-surface/🟦️.ts
+@@ -155,7 +155,8 @@
+     assert.notEqual(row.labelEn, row.labelDe, `${row.id}: a German label that equals the English one is an untranslated row`);
+     if (row.inPalette) assert.ok(row.chord, `${row.id}: a palette verb is reachable by keyboard too`);
+   }
+-  assert.deepEqual(fixture.publicationLanes.viewer, { exportDocument: ["HostOnly"] });
++  assert.deepEqual(fixture.publicationLanes.viewer, { exportDocument: ["HostOnly"], exportShapesResolve: ["HostOnly"] });
++  assert.deepEqual(fixture.publicationLanes.editor.exportShapesResolve, ["HostOnly"]);
+   assert.deepEqual(fixture.publicationLanes.editor.importDocument, ["Artifact", "Config"]);
+   assert.deepEqual(fixture.publicationLanes.editor.exportDocument, ["HostOnly"]);
+   assert.deepEqual(fixture.publicationLanes.editor.importDocumentRequest, ["HostOnly"]);
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📦️packages/🦀️rust/Cargo.toml
+@@ -24,6 +24,7 @@
+ semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-step.workspace = true
++semio-s-artifact-stdio-step-geometry.workspace = true
+ semio-s-spatial-kernel-semio-session.workspace = true
+ semio-framework-mesh-engine.workspace = true
+ semio-framework-3d-brep-representation = { path = "../../../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/📦️packages/🦀️rust" }

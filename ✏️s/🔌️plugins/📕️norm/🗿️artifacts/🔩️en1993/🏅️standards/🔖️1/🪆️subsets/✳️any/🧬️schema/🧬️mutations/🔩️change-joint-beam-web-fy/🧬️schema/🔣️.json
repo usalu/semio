@@ -31,6 +31,7 @@
     },
     "newBeamWebFy": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Beam web yield strength f_y,wb (0 = not given)",

@@ -1,0 +1,29 @@
+Stack B, approved step 1: adds the manifest of crate semio-framework-content so its Rust tests run; stack-members.txt lists it as a workspace member. Needs one lock refresh (refresh-locks.sh).
+
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,24 @@
++[package]
++workspace = "../../../../.."
++name = "semio-framework-content"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Content references, their blob trees and the doors a component reads them through"
++
++[package.metadata.semio]
++role = "framework"
++id = "content"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-hash = { workspace = true }
++semio-framework-pixels-raster = { path = "../../../🔲️pixels/🖼️image/🧱️raster/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++serde_json = { workspace = true }

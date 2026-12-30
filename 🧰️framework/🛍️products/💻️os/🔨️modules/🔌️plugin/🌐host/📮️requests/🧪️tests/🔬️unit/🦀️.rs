@@ -1,189 +1,10 @@
 use super::*;
 
-#[semio_framework_async_macros::async_test]
-async fn resolve_before_first_poll_leaves_the_future_immediately_ready() {
-    let registry = RequestRegistry::new();
-    let future = registry.request(|req| Effect::CancelJob { job: req.0 });
-    assert_eq!(registry.drain().len(), 1, "request() must queue exactly one effect");
-    registry.resolve(RequestId(1), Ok(b"ok".to_vec()));
-    let mut future = Box::pin(future);
-    let waker = futures_test_waker();
-    let mut cx = Context::from_waker(waker);
-    match future.as_mut().poll(&mut cx) {
-        Poll::Ready(Ok(bytes)) => assert_eq!(bytes, b"ok"),
-        Poll::Ready(Err(fault)) => panic!("expected Ok, got a fault: {fault:?}"),
-        Poll::Pending => panic!("a request resolved before its first poll must be immediately ready"),
+struct CountWake(std::sync::atomic::AtomicUsize);
+impl std::task::Wake for CountWake {
+    fn wake(self: std::sync::Arc<Self>) {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
-}
-
-/// 🧩️ 710 bytes, non-trivial and non-uniform
-#[semio_framework_async_macros::async_test]
-async fn append_chunk_reassembles_a_multi_chunk_body_to_the_exact_original_bytes() {
-    let registry = RequestRegistry::new();
-    let future = registry.request(|req| Effect::CancelJob { job: req.0 });
-    let original: Vec<u8> = (0u8..=255).chain(0u8..=255).chain(0u8..100).collect();
-    for (index, window) in original.chunks(97).enumerate() {
-        let done = (index + 1) * 97 >= original.len();
-        registry.append_chunk(RequestId(1), window, done, 1024 * 1024);
-    }
-    let mut future = Box::pin(future);
-    let waker = futures_test_waker();
-    let mut cx = Context::from_waker(waker);
-    match future.as_mut().poll(&mut cx) {
-        Poll::Ready(Ok(bytes)) => assert_eq!(bytes, original, "every chunk (not just the final one) must survive reassembly"),
-        Poll::Ready(Err(fault)) => panic!("expected Ok, got a fault: {fault:?}"),
-        Poll::Pending => panic!("the request must be Ready once the final (done) chunk arrived"),
-    }
-}
-
-/// 🚫️ 80 > 64 cap — must fault here, not wait for `done`
-#[semio_framework_async_macros::async_test]
-async fn append_chunk_over_cap_faults_instead_of_silently_truncating() {
-    let registry = RequestRegistry::new();
-    let future = registry.request(|req| Effect::CancelJob { job: req.0 });
-    registry.append_chunk(RequestId(1), &[0u8; 40], false, 64);
-    registry.append_chunk(RequestId(1), &[0u8; 40], false, 64);
-    let mut future = Box::pin(future);
-    let waker = futures_test_waker();
-    let mut cx = Context::from_waker(waker);
-    match future.as_mut().poll(&mut cx) {
-        Poll::Ready(Err(fault)) => assert_eq!(fault.code.0, "plugin.request-registry.body-too-large"),
-        Poll::Ready(Ok(bytes)) => panic!("must fault over cap, not silently truncate — got {} bytes", bytes.len()),
-        Poll::Pending => panic!("the over-cap chunk must resolve the request immediately, not wait for `done`"),
-    }
-}
-
-/// 👻️ Never requested
-///
-/// arrives after resolve
-#[semio_framework_async_macros::async_test]
-async fn append_chunk_on_an_unknown_or_already_resolved_id_is_a_harmless_no_op() {
-    let registry = RequestRegistry::new();
-    registry.append_chunk(RequestId(999), &[1, 2, 3], false, 1024);
-    let future = registry.request(|req| Effect::CancelJob { job: req.0 });
-    registry.resolve(RequestId(1), Ok(b"already done".to_vec()));
-    registry.append_chunk(RequestId(1), &[9, 9, 9], true, 1024);
-    let mut future = Box::pin(future);
-    let waker = futures_test_waker();
-    let mut cx = Context::from_waker(waker);
-    match future.as_mut().poll(&mut cx) {
-        Poll::Ready(Ok(bytes)) => assert_eq!(bytes, b"already done", "a late chunk must not clobber an already-resolved result"),
-        other => panic!("expected the original resolution to stand, got {other:?}"),
-    }
-}
-
-#[semio_framework_async_macros::async_test]
-async fn pending_ids_reports_only_unresolved_requests() {
-    let registry = RequestRegistry::new();
-    let _first = registry.request(|req| Effect::CancelJob { job: req.0 });
-    let _second = registry.request(|req| Effect::CancelJob { job: req.0 });
-    assert_eq!(registry.pending_ids().len(), 2);
-    registry.resolve(RequestId(1), Ok(Vec::new()));
-    assert_eq!(registry.pending_ids(), vec![RequestId(2)]);
-}
-
-/// 🚫️ A cancelled instance's future observes neither Ready nor a wake — it simply never
-/// resolves. The slot is gone outright (no leaked entry to poll against later).
-#[semio_framework_async_macros::async_test]
-async fn cancel_instance_removes_only_that_instances_pending_requests() {
-    let registry = RequestRegistry::new();
-    let scoped_to_7 = registry.for_instance(7);
-    let scoped_to_9 = registry.for_instance(9);
-    let _seven_a = scoped_to_7.request(|req| Effect::CancelJob { job: req.0 });
-    let _seven_b = scoped_to_7.request(|req| Effect::CancelJob { job: req.0 });
-    let nine = scoped_to_9.request(|req| Effect::CancelJob { job: req.0 });
-
-    assert_eq!(registry.pending_ids().len(), 3, "all three requests share the one underlying queue");
-    let before = registry.pending_ids().len();
-    let mut cursor = registry.begin_cancel_instance(7);
-    while registry.cancel_instance_step(&mut cursor) != RequestCloseStep::Complete {}
-    let removed = before - registry.pending_ids().len();
-    assert_eq!(removed, 2, "cancel_instance must report exactly the count it removed");
-    assert_eq!(registry.pending_ids(), vec![RequestId(3)], "only instance 9's request must survive");
-
-    let mut nine = Box::pin(nine);
-    let waker = futures_test_waker();
-    let mut cx = Context::from_waker(waker);
-    assert!(matches!(nine.as_mut().poll(&mut cx), Poll::Pending), "the surviving instance's request is unaffected");
-}
-
-#[semio_framework_async_macros::async_test]
-async fn cancel_instance_on_an_instance_with_no_pending_requests_is_a_harmless_no_op() {
-    let registry = RequestRegistry::new();
-    let mut cursor = registry.begin_cancel_instance(42);
-    while registry.cancel_instance_step(&mut cursor) != RequestCloseStep::Complete {}
-    assert!(registry.pending_ids().is_empty());
-}
-
-/// 🔢️ Id 1, instance 0
-///
-/// id 2, instance 3
-#[semio_framework_async_macros::async_test]
-async fn for_instance_shares_the_same_id_counter_as_the_registry_it_was_derived_from() {
-    let registry = RequestRegistry::new();
-    let scoped = registry.for_instance(3);
-    let _first = registry.request(|req| Effect::CancelJob { job: req.0 });
-    let _second = scoped.request(|req| Effect::CancelJob { job: req.0 });
-    let mut cursor = registry.begin_cancel_instance(3);
-    while registry.cancel_instance_step(&mut cursor) != RequestCloseStep::Complete {}
-    assert_eq!(registry.pending_ids(), vec![RequestId(1)]);
-}
-
-/// 🔁️ A continuation draws from the SAME id counter as a parked-future request and queues its
-/// effect on the SAME outbound queue — that shared counter is what makes a minted `req` unable to
-/// collide with a future's, which a hand-written `RequestId(105)` never guaranteed.
-///
-/// id 1
-#[semio_framework_async_macros::async_test]
-async fn request_continuation_queues_one_effect_and_shares_the_request_id_counter() {
-    let registry = RequestRegistry::new();
-    let _parked = registry.request(|req| Effect::CancelJob { job: req.0 });
-    let minted = registry.request_continuation("flowEvalResolve".to_string(), "{}".to_string(), |req| Effect::CancelJob { job: req.0 }).expect("continuation admission");
-    assert_eq!(minted, RequestId(2), "a continuation must not restart or share the parked-future counter");
-    assert_eq!(registry.drain().len(), 2, "both the parked request and the continuation queue exactly one effect each");
-    assert_eq!(registry.pending_ids(), vec![RequestId(1)], "a continuation parks no future, so it is not a pending checkpoint id");
-}
-
-/// 🔁️ `take_continuation` answers exactly once, and only for a continuation id — a parked-future id
-/// stays with `resolve`, which is what keeps the two delivery shapes from stealing each other's work.
-///
-/// id 1, instance 0
-#[semio_framework_async_macros::async_test]
-async fn take_continuation_answers_once_and_never_claims_a_parked_future() {
-    let registry = RequestRegistry::new();
-    let scoped = registry.for_instance(5);
-    let parked = registry.request(|req| Effect::CancelJob { job: req.0 });
-    let minted = scoped.request_continuation("flowTessellateResolve".to_string(), r#"{"nodeHash":8}"#.to_string(), |req| Effect::CancelJob { job: req.0 }).expect("continuation admission");
-    assert!(registry.take_continuation(RequestId(1)).is_none(), "a parked-future id is never a continuation");
-    let taken = registry.take_continuation(minted).expect("the minted id owns a continuation");
-    assert_eq!(taken.instance, 5, "the continuation remembers the instance whose handle minted it");
-    assert_eq!(taken.response_action, "flowTessellateResolve");
-    assert_eq!(taken.request_json, r#"{"nodeHash":8}"#);
-    assert!(registry.take_continuation(minted).is_none(), "a continuation is consumed by its first taker");
-    drop(parked);
-}
-
-/// 🔁️ `resolve` on a continuation id is inert — the continuation survives it intact, so a stray
-/// completion route can never silently consume a redispatch that has not been dispatched yet.
-#[semio_framework_async_macros::async_test]
-async fn resolve_does_not_consume_or_corrupt_a_continuation() {
-    let registry = RequestRegistry::new();
-    let minted = registry.request_continuation("flowEvalResolve".to_string(), "{}".to_string(), |req| Effect::CancelJob { job: req.0 }).expect("continuation admission");
-    registry.resolve(minted, Ok(b"ignored".to_vec()));
-    assert_eq!(registry.take_continuation(minted).map(|taken| taken.response_action), Some("flowEvalResolve".to_string()));
-}
-
-/// 🔁️ `Event::InstanceClose` cancellation sweeps continuations exactly like parked requests: a
-/// closed instance can never be redispatched into.
-#[semio_framework_async_macros::async_test]
-async fn cancel_instance_sweeps_a_continuation_of_that_instance_only() {
-    let registry = RequestRegistry::new();
-    let doomed = registry.for_instance(9).request_continuation("flowEvalResolve".to_string(), "{}".to_string(), |req| Effect::CancelJob { job: req.0 }).expect("continuation admission");
-    let survivor = registry.for_instance(4).request_continuation("flowTessellateResolve".to_string(), "{}".to_string(), |req| Effect::CancelJob { job: req.0 }).expect("continuation admission");
-    let mut cursor = registry.begin_cancel_instance(9);
-    while registry.cancel_instance_step(&mut cursor) != RequestCloseStep::Complete {}
-    assert!(registry.take_continuation(doomed).is_none(), "the closed instance's continuation must be gone");
-    assert!(registry.take_continuation(survivor).is_some(), "another instance's continuation must be untouched");
 }
 
 // 🚫️async: E4 fn-pointer slot — Waker::noop() replaces the hand-rolled RawWakerVTable outright;
@@ -192,161 +13,134 @@ fn futures_test_waker() -> &'static Waker {
     Waker::noop()
 }
 
-/// 📮️ The admitted original result changes only the same occupied pending request.
 #[test]
-fn original_completed_result_preserves_refused_donor_and_redispatch_occupancy(){
- let registry=RequestRegistry::new();let future=registry.for_instance(71).request(|req|Effect::CancelJob{job:req.0});let id=registry.pending_ids()[0];let partial=b"source-page".to_vec();registry.append_chunk(id,&partial,false,1024);assert_eq!(registry.pending_instance(id),Some(71));let original=registry.take_pending_partial(id).unwrap();assert_eq!(original,partial);let mut result=Some(Ok(b"source-result".to_vec()));let pointer=result.as_ref().unwrap().as_ref().unwrap().as_ptr();assert!(!registry.resolve_original(RequestId(u64::MAX),&mut result));assert_eq!(result.as_ref().unwrap().as_ref().unwrap().as_ptr(),pointer);assert!(registry.resolve_original(id,&mut result));assert!(result.is_none());drop(future);
- let req=registry.for_instance(72).request_continuation("receive".into(),"{}".into(),|req|Effect::CancelJob{job:req.0}).unwrap();let continuation=registry.take_continuation(req).unwrap();assert_eq!(registry.instance_of(req),Some(72));assert!(registry.take_continuation(req).is_none());registry.release_completed(req);assert_eq!(registry.instance_of(req),None);drop(continuation);
-}
-
-
-#[test]
-fn retained_request_is_send_preserves_original_body_and_requires_funded_close() {
-    fn is_send<T: Send>() {}
-    is_send::<SharedRequestReceiver>();
-    let law: serde_json::Value = serde_json::from_str(include_str!("retained.json")).unwrap();
-    for kind in law["completionKinds"].as_array().unwrap() {
-        retained_request_receipt_law(&law, kind == "document-original");
-    }
-}
-
-fn retained_request_receipt_law(law: &serde_json::Value, document_original: bool) {
-    use semio_framework_job::{OriginalJobFixtureCaller, OperationId, Generation, RetainedCloneGrant, RetainedCloneProgress};
-    let registry = RequestRegistry::new();
-    let grant=RetainedCloneGrant { maximum_items: 100000, maximum_copy_bytes: 1<<20, maximum_capacity_bytes: 1<<20, maximum_release_bytes: 1<<20, maximum_depth: 128 };
-    let mut caller=OriginalJobFixtureCaller::admit(OperationId(773), Generation(1), grant, semio_framework_job::logical_now_us, u64::MAX, 100000);
-    let instance = law["instance"].as_u64().unwrap() as u32;
-    let mut receiver = if document_original {
-        let host = crate::Host::new(registry.for_instance(instance)).retained_original_host();
-        std::thread::spawn(move || {
-            host.original_open_retained("document".into(), "weather-head".into(), [1; 32], futures_test_waker().clone())
-        }).join().unwrap().unwrap()
-    } else {
-        registry.for_instance(instance).request_retained(futures_test_waker().clone(), |req| Effect::LinkResolve { req, link: "weather-head".into() }).unwrap()
-    };
-    let id = RequestId(1);
-    let identity = receiver.original_open_identity();
-    assert_eq!(identity.is_some(), document_original);
-    if let Some(identity) = identity {
-        assert!(identity.matches_receipt(id.0));
-        assert!(!identity.matches_receipt(id.0 + 1));
-    }
-    let effects = registry.drain();
-    assert!(matches!(effects.as_slice(), [Effect::LinkResolve { req, .. } | Effect::DocumentOriginalOpen { req, .. }] if *req == id));
-    assert_eq!(registry.pending_instance(id), (!document_original).then_some(instance));
-    assert_eq!(registry.original_pending_instance(id), document_original.then_some(instance));
-    assert!(receiver.is_pending());
-    let mut body = Some(Ok(law["body"].as_str().unwrap().as_bytes().to_vec()));
-    let pointer = body.as_ref().unwrap().as_ref().unwrap().as_ptr();
-    assert!(!registry.resolve_original(RequestId(2), &mut body));
-    if document_original {
-        assert!(!registry.resolve_original(id, &mut body));
-        assert_eq!(body.as_ref().unwrap().as_ref().unwrap().as_ptr(), pointer);
-        assert!(registry.resolve_document_original(id, &mut body));
-        registry.release_completed(id);
-        assert_eq!(registry.instance_of(id), Some(instance));
-        registry.release_document_original(id);
-    } else {
-        assert!(!registry.resolve_document_original(id, &mut body));
-        assert_eq!(body.as_ref().unwrap().as_ref().unwrap().as_ptr(), pointer);
-        assert!(registry.resolve_original(id, &mut body));
-        registry.release_document_original(id);
-        assert_eq!(registry.instance_of(id), Some(instance));
-        registry.release_completed(id);
-    }
-    assert!(body.is_none());
-    assert_eq!(registry.instance_of(id), None);
-    let zero=RetainedCloneGrant { maximum_items:0, maximum_copy_bytes:0, maximum_capacity_bytes:0, maximum_release_bytes:0, maximum_depth:0 };
-    let (none,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(zero,|cx|receiver.take_original(cx)).unwrap());
-    assert!(none.is_none());
-    assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));
-    let received = if document_original {
-        caller.retirement_turn(grant, |cx| receiver.take_original_for_retirement(cx))
-    } else {
-        caller.turn(grant, |cx| receiver.take_original(cx))
-    };
-    let mut result = received.unwrap().unwrap().unwrap();
-    assert_eq!(result.as_ptr(),pointer);
-    assert_eq!(result,law["body"].as_str().unwrap().as_bytes());
-    result.clear();
-    drop(result);
-    for _ in 0..law["maximumCloseTurns"].as_u64().unwrap() {
-        if receiver.terminal_is_empty(){break;}
-        let before=caller.cumulative_receipt();
-        let ((),heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn(grant,|cx|{
-            let demand=receiver.close_demands(cx.retained_grant().maximum_copy_bytes)?;
-            semio_framework_job::close_original_source_effect_step(cx,demand,|effect|{let result=receiver.close_step(effect);semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome{result,work:effect.performed_work()})})?;
-            Ok(())
-        }).unwrap());
-        let after=caller.cumulative_receipt();
-        assert_eq!((heap.requested_bytes,heap.released_bytes),(after.retained_capacity_bytes-before.retained_capacity_bytes,after.released_bytes-before.released_bytes));
-    }
-    assert!(receiver.terminal_is_empty());
-    if let Ok(step)=caller.with_source_effect(zero,|effect|receiver.close_step(effect)){assert_eq!(step.unwrap().progress(),RetainedCloneProgress::default());}
-    drop(receiver);
+fn exact_retained_cancel_keeps_other_instances_and_never_delivers_marked_effect() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("retained.json")).unwrap();
+    let close_turns = fixture["maximumCloseTurns"].as_u64().unwrap();
+    let law = &fixture["cancelExact"];
+    let instance=law["instance"].as_u64().unwrap() as u32;let other=law["otherInstance"].as_u64().unwrap() as u32;
+    let grant=RetainedCloneGrant{maximum_items:100000,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:128};
+    let registry=RequestRegistry::new();let scoped=registry.for_instance(instance);let foreign=registry.for_instance(other);let host=crate::Host::new(scoped.clone());let foreign_host=crate::Host::new(foreign.clone());
+    let mut receiver=scoped.request_retained_inert(|req|Effect::BlobWrite{req,media_type:semio_framework::MediaType{class:semio_framework::MediaClass::Data,form:semio_framework::MediaForm::Value},bytes:vec![7;law["payloadBytes"].as_u64().unwrap() as usize]}).unwrap();
+    let mut unrelated=foreign.request_retained_inert(|req|Effect::BlobLoad{req,hash:law["otherHash"].as_str().unwrap().into()}).unwrap();
+    assert_eq!(host.owns_retained_receiver(&receiver),Some(true));assert_eq!(foreign_host.owns_retained_receiver(&receiver),Some(false));assert!(!receiver.register_wake(futures_test_waker()));
+    let partial=receiver.with_reply_lock(||{registry.append_chunk(RequestId(1),b"xy",false,16).unwrap();registry.take_pending_partial(RequestId(1))});assert_eq!(partial.as_deref(),Some(&b"xy"[..]));
+    let mut caller=OriginalJobFixtureCaller::admit(OperationId(941),Generation(1),grant,semio_framework_job::logical_now_us,u64::MAX,100000);
+    let denied=RetainedCloneGrant{maximum_copy_bytes:0,..grant};let blocked=caller.with_source_effect(grant,|effect|{let mut nested=effect.nested_within(denied,1000);receiver.request_cancel(&mut nested)}).ok().unwrap().unwrap();assert_eq!(blocked.progress(),Default::default());assert_eq!(receiver.cancellation_requested(),Some(false));
+    caller.with_source_effect(grant,|effect|receiver.request_cancel(effect)).ok().unwrap().unwrap();assert_eq!(receiver.cancellation_requested(),Some(true));
+    let (identity,_)=caller.with_source_effect(grant,|effect|receiver.cancellation_identity(effect)).ok().unwrap().unwrap().unwrap();
+    assert!(foreign_host.cancel_retained_demand(&identity,false,4096).is_err());
+    let delivered=registry.drain();assert!(matches!(delivered.as_slice(),[Effect::BlobLoad{hash,..}] if hash==law["otherHash"].as_str().unwrap()));
+    for _ in 0..law["heldChurnTurns"].as_u64().unwrap(){foreign.emit(Effect::Notify{message:law["churnMessage"].as_str().unwrap().into()});let churn=registry.drain();assert!(matches!(churn.as_slice(),[Effect::Notify{message}] if message==law["churnMessage"].as_str().unwrap()));}
+    let mut done=false;let mut denied_release=false;for _ in 0..law["maximumTurns"].as_u64().unwrap(){if done{break}let blocked=receiver.with_reply_lock(||caller.with_source_effect(grant,|effect|host.cancel_retained_step(&identity,&mut done,effect)).ok().unwrap().unwrap());assert_eq!(blocked.progress(),Default::default());assert!(!done);foreign.emit(Effect::Notify{message:law["churnMessage"].as_str().unwrap().into()});let churn=registry.drain();assert!(matches!(churn.as_slice(),[Effect::Notify{message}] if message==law["churnMessage"].as_str().unwrap()));let demand=host.cancel_retained_demand(&identity,false,4096).unwrap();if !denied_release&&demand.release_bytes>=law["minimumReleaseBytes"].as_u64().unwrap() as usize{let no_release=RetainedCloneGrant{maximum_release_bytes:0,..grant};let (step,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.with_source_effect(grant,|effect|{let mut nested=effect.nested_within(no_release,1000);host.cancel_retained_step(&identity,&mut done,&mut nested)}).ok().unwrap().unwrap());assert_eq!(step.progress().released_bytes,0);assert_eq!(heap.released_bytes,0);assert!(!done);denied_release=true}caller.with_source_effect(grant,|effect|host.cancel_retained_step(&identity,&mut done,effect)).ok().unwrap().unwrap();}assert!(done&&denied_release);assert_eq!(receiver.cancellation_requested(),Some(true));
+    assert!(registry.drain().is_empty());registry.resolve(RequestId(1),Ok(vec![1]));assert!(receiver.is_disconnected());
+    registry.resolve(RequestId(2),Ok(vec![2]));
+    for r in [&mut receiver,&mut unrelated]{for _ in 0..close_turns{if r.terminal_is_empty(){break}caller.with_source_effect(grant,|effect|r.close_step(effect)).ok().unwrap().unwrap();}assert!(r.terminal_is_empty());}
+    let counter=std::sync::Arc::new(CountWake(std::sync::atomic::AtomicUsize::new(0)));let wake=std::task::Waker::from(counter.clone());assert!(!wake.will_wake(std::task::Waker::noop()));
+    let mut custom=scoped.request_retained(wake,|req|Effect::BlobLoad{req,hash:"custom-wake".into()}).unwrap();assert_eq!(host.owns_retained_receiver(&custom),law["customWakeEligible"].as_bool());
+    assert!(caller.with_source_effect(grant,|effect|custom.request_cancel(effect)).ok().unwrap().is_err());assert_eq!(counter.0.load(std::sync::atomic::Ordering::Relaxed),0);
+    let events=registry.drain();let [Effect::BlobLoad{req,..}]=events.as_slice() else{panic!("custom wake request")};registry.resolve(*req,Ok(vec![3]));assert_eq!(counter.0.load(std::sync::atomic::Ordering::Relaxed),1);
+    for _ in 0..close_turns{if custom.terminal_is_empty(){break}caller.with_source_effect(grant,|effect|custom.close_step(effect)).ok().unwrap().unwrap();}assert!(custom.terminal_is_empty());
     caller.retire(grant);
 }
 
 #[test]
-fn retained_document_original_direct_receipt_obeys_frame_cap_and_custody() {
-    use semio_framework_job::{OriginalJobFixtureCaller, OperationId, Generation, RetainedCloneGrant};
+fn retained_completion_retries_busy_reply_without_moving_the_donor() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
     let law: serde_json::Value = serde_json::from_str(include_str!("retained.json")).unwrap();
-    let cap = semio_framework::kernel::document_original::DOCUMENT_ORIGINAL_PAGE_BYTES + law["receiptFrameOverhead"].as_u64().unwrap() as usize;
-    let grant = RetainedCloneGrant { maximum_items: 100000, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 128 };
-    for excess in [0, 1] {
+    let law = &law["deliveryContention"];
+    assert_eq!(law["expected"], serde_json::json!(["Busy", "Delivered", "Unavailable"]));
+    let bytes: Vec<u8> = serde_json::from_value(law["body"].clone()).unwrap();
+    let registry = RequestRegistry::new();
+    let scoped = registry.for_instance(law["instance"].as_u64().unwrap() as u32);
+    let mut receiver = scoped.request_retained_inert(|req| Effect::CancelJob { job: req.0 }).unwrap();
+    let request = registry.pending_ids()[0];
+    let mut result = Some(Ok(bytes.clone()));
+    let address = result.as_ref().unwrap().as_ref().unwrap().as_ptr();
+    receiver.with_reply_lock(|| assert_eq!(registry.resolve_original(request, &mut result), Err(ReplyDeliveryRefusal::Busy)));
+    assert_eq!(result.as_ref().unwrap().as_ref().unwrap().as_ptr(), address);
+    assert_eq!(registry.resolve_original(request, &mut result), Ok(()));
+    assert!(result.is_none());
+    registry.release_completed(request);
+    let mut later = Some(Ok(vec![0]));
+    assert_eq!(registry.resolve_original(request, &mut later), Err(ReplyDeliveryRefusal::Unavailable));
+    assert_eq!(later.unwrap().unwrap(), vec![0]);
+    let grant = RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    let mut caller = OriginalJobFixtureCaller::admit(OperationId(942), Generation(1), grant, semio_framework_job::logical_now_us, u64::MAX, 100000);
+    let received = caller.bare_turn(grant, |cx| receiver.take_original(cx)).unwrap().unwrap().unwrap();
+    assert_eq!(received.as_ptr(), address);
+    assert_eq!(received, bytes);
+    assert!(caller.bare_turn(grant, |cx| receiver.take_original(cx)).unwrap().is_none());
+    for _ in 0..32 {
+        if receiver.terminal_is_empty() { break; }
+        caller.with_source_effect(grant, |effect| receiver.close_step(effect)).ok().unwrap().unwrap();
+    }
+    assert!(receiver.terminal_is_empty());
+    caller.retire(grant);
+}
+
+#[test]
+fn shared_terminal_chunks_retry_without_losing_prologue_or_overflow_fault() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+    let law: serde_json::Value = serde_json::from_str(include_str!("retained.json")).unwrap();
+    let law = &law["deliveryContention"]["terminalChunks"];
+    let head: Vec<u8> = serde_json::from_value(law["head"].clone()).unwrap();
+    let tail: Vec<u8> = serde_json::from_value(law["tail"].clone()).unwrap();
+    let grant = RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 64 };
+    for row in law["cases"].as_array().unwrap() {
+        let cap = row["cap"].as_u64().unwrap() as usize;
         let registry = RequestRegistry::new();
-        let host = crate::Host::new(registry.for_instance(73)).retained_original_host();
-        let mut receiver = host.original_open_retained("document".into(), "link".into(), [1; 32], futures_test_waker().clone()).unwrap();
-        let mut donor = Some(Ok(vec![42; cap + excess]));
-        let pointer = donor.as_ref().unwrap().as_ref().unwrap().as_ptr();
-        assert!(registry.resolve_document_original(RequestId(1), &mut donor));
-        registry.release_document_original(RequestId(1));
-        let mut caller = OriginalJobFixtureCaller::admit(OperationId(774), Generation(1), grant, semio_framework_job::logical_now_us, u64::MAX, 100000);
-        let result = caller.retirement_turn(grant, |cx| receiver.take_original_for_retirement(cx)).unwrap().unwrap();
-        if excess == 0 {
-            assert!(donor.is_none());
-            let bytes = result.unwrap();
-            assert_eq!(bytes.as_ptr(), pointer);
-            assert_eq!(bytes.len(), cap);
+        let wake = std::sync::Arc::new(CountWake(std::sync::atomic::AtomicUsize::new(0)));
+        let mut receiver = registry.for_instance(84).request_retained(std::task::Waker::from(wake.clone()), |req| Effect::CancelJob { job: req.0 }).unwrap();
+        let request = registry.pending_ids()[0];
+        registry.append_chunk(request, &head, false, cap).unwrap();
+        receiver.with_reply_lock(|| assert_eq!(registry.append_chunk(request, &tail, true, cap), Err(ReplyDeliveryRefusal::Busy)));
+        assert_eq!(wake.0.load(std::sync::atomic::Ordering::Relaxed), 0);
+        registry.append_chunk(request, &tail, true, cap).unwrap();
+        assert_eq!(wake.0.load(std::sync::atomic::Ordering::Relaxed), 1);
+        let mut caller = OriginalJobFixtureCaller::admit(OperationId(943), Generation(1), grant, semio_framework_job::logical_now_us, u64::MAX, 100000);
+        let reply = caller.bare_turn(grant, |cx| receiver.take_original(cx)).unwrap().unwrap();
+        if let Some(code) = row["fault"].as_str() {
+            assert_eq!(reply.unwrap_err().code.0.as_str(), code);
         } else {
-            assert_eq!(donor.as_ref().unwrap().as_ref().unwrap().as_ptr(), pointer);
-            assert!(result.is_err());
+            assert_eq!(serde_json::to_value(reply.unwrap()).unwrap(), row["body"]);
         }
-        for _ in 0..law["maximumCloseTurns"].as_u64().unwrap() {
-            if receiver.terminal_is_empty() { break; }
-            caller.turn(grant, |cx| {
-                let demand = receiver.close_demands(cx.retained_grant().maximum_copy_bytes)?;
-                semio_framework_job::close_original_source_effect_step(cx, demand, |effect| {
-                    let result = receiver.close_step(effect);
-                    semio_framework_value::RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result, work: effect.performed_work() })
-                })?;
-                Ok(())
-            }).unwrap();
-        }
+        registry.append_chunk(request, &tail, true, cap).unwrap();
+        assert_eq!(wake.0.load(std::sync::atomic::Ordering::Relaxed), 1);
+        caller.with_source_effect(grant, |effect| receiver.close_step(effect)).ok().unwrap().unwrap();
         assert!(receiver.terminal_is_empty());
-        drop(receiver);
         caller.retire(grant);
     }
 }
 
 #[test]
-fn retained_upload_requests_use_the_same_instance_epoch_and_keep_page_bytes() {
-    let law: serde_json::Value = serde_json::from_str(include_str!("upload.json")).unwrap();
-    let registry = RequestRegistry::new();
-    let instance = law["instance"].as_u64().unwrap() as u32;
-    let host = crate::Host::new(registry.for_instance(instance)).retained_original_host();
-    let wake = futures_test_waker().clone();
-    let bytes: Vec<u8> = law["bytes"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
-    let _open = host.original_upload_open_retained("document".into(), bytes.len() as u64, "image/png".into(), wake.clone()).unwrap();
-    let _poll = host.original_upload_poll_retained(7, wake.clone()).unwrap();
-    let _page = host.original_upload_page_retained(7, 0, bytes.clone(), wake.clone()).unwrap();
-    let _commit = host.original_upload_commit_retained(7, wake.clone()).unwrap();
-    let _cancel = host.original_upload_cancel_retained(7, wake).unwrap();
-    let effects = registry.drain();
-    assert!(matches!(&effects[0], Effect::DocumentOriginalUploadOpen { document_id, length, media_type, .. } if document_id == "document" && *length == bytes.len() as u64 && media_type == "image/png"));
-    assert!(matches!(&effects[1], Effect::DocumentOriginalUploadPoll { owner: 7, .. }));
-    assert!(matches!(&effects[2], Effect::DocumentOriginalUploadPage { owner: 7, offset: 0, bytes: actual, .. } if actual == &bytes));
-    assert!(matches!(&effects[3], Effect::DocumentOriginalUploadCommit { owner: 7, .. }));
-    assert!(matches!(&effects[4], Effect::DocumentOriginalUploadCancel { owner: 7, .. }));
-    for id in 1..=5 { assert_eq!(registry.original_pending_instance(RequestId(id)), Some(instance)); }
+fn current_range_registration_follows_the_real_pending_slot() {
+    use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller, RetainedCloneGrant};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("current-range-registration.json")).unwrap();
+    let instance=fixture["instance"].as_u64().unwrap() as u32;
+    let registry=RequestRegistry::new();
+    let foreign=RequestRegistry::new();
+    let scope=registry.for_instance(instance).retained_scope();
+    let mut request=Some(crate::CurrentByteRangeRequest { operation:fixture["operation"].as_u64().unwrap(),generation:fixture["generation"].as_u64().unwrap(),revision:[1;32],url:"semio-blob:test".into(),offset:fixture["offset"].as_u64().unwrap(),length:fixture["length"].as_u64().unwrap() as u32 });
+    let mut receiver=scope.issue_range(&mut request,Waker::noop().clone()).expect("range admitted");
+    assert!(request.is_none());
+    let effects=registry.drain();
+    let [Effect::CurrentByteRange{req,..}]=effects.as_slice() else { panic!("range effect") };
+    let req=*req;
+    let registration=registry.retained.current_range_registration(req).expect("pending registration");
+    assert!(registry.retained.current_range_registration_is_pending(&registration));
+    assert!(!foreign.retained.current_range_registration_is_pending(&registration));
+    assert!(registry.retained.current_range_registration(RequestId(fixture["unknownRequest"].as_u64().unwrap())).is_none());
+    assert_eq!(registry.current_range_pending_instance(req),Some(instance));
+    let reply:Vec<u8>=serde_json::from_value(fixture["reply"].clone()).unwrap();
+    registry.resolve_document_original(req,&mut Some(Ok(reply))).unwrap();
+    registry.release_document_original(req);
+    assert!(!registry.retained.current_range_registration_is_pending(&registration));
+    assert!(registry.retained.current_range_registration(req).is_none());
+    let grant=RetainedCloneGrant{maximum_items:4096,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
+    let mut caller=OriginalJobFixtureCaller::admit(OperationId(941),Generation(1),grant,semio_framework_job::logical_now_us,u64::MAX,100000);
+    for _ in 0..32 { if receiver.terminal_is_empty(){break} caller.with_source_effect(grant,|effect|receiver.close_step(effect)).ok().unwrap().unwrap(); }
+    assert!(receiver.terminal_is_empty());
+    caller.retire(grant);
 }

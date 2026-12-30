@@ -12,7 +12,26 @@
       "utility": "select",
       "hover": false
     },
-    "idle": false
+    "idle": false,
+    "held": {
+      "initial": {
+        "id": "wall",
+        "kind": "line",
+        "x0": -50,
+        "y0": 0,
+        "x1": 50,
+        "y1": 0
+      },
+      "replacement": {
+        "id": "next",
+        "kind": "line",
+        "x0": -50,
+        "y0": 0,
+        "x1": 50,
+        "y1": 0
+      },
+      "fillerCount": 2000
+    }
   },
   {
     "name": "an armed tool previews under the pointer",

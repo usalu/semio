@@ -1,0 +1,30 @@
+[
+  {
+    "id": "progress",
+    "action": "sent",
+    "share": 0.6,
+    "visible": true,
+    "cancelled": 0
+  },
+  {
+    "id": "cancel",
+    "action": "cancel",
+    "share": 0,
+    "visible": false,
+    "cancelled": 1
+  },
+  {
+    "id": "drop",
+    "action": "drop",
+    "share": 0,
+    "visible": false,
+    "cancelled": 0
+  },
+  {
+    "id": "stale",
+    "action": "stale",
+    "share": 0,
+    "visible": false,
+    "cancelled": 0
+  }
+]

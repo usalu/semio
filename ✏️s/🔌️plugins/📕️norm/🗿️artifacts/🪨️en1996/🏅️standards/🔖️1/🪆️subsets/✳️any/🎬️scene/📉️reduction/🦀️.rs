@@ -65,7 +65,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let mut spec = Spec::new(EntityKind::Solid, id, mesh.solid(), MaterialRole::Neutral, LAYER_PATTERNS, loc("Reduction factor Φ over the height", "Abminderungsfaktor Φ über die Höhe"));
         spec.detail = loc(
             &format!("Φ_top = {:.3}, Φ_m = {:.3}, Φ_bottom = {:.3}; the depth of the ribbon is Φ·t, linear between the verified sections (EN 1996-1-1 6.1.2.2, Annex G)", prof.phi[0], prof.phi[1], prof.phi[2]),
-            &format!("Φ_oben = {:.3}, Φ_m = {:.3}, Φ_unten = {:.3}; die Tiefe des Bandes ist Φ·t, linear zwischen den nachgewiesenen Schnitten (EN 1996-1-1 6.1.2.2, Anhang G)", prof.phi[0], prof.phi[1], prof.phi[2]),
+            &format!("Φ_oben = {}, Φ_m = {}, Φ_unten = {}; die Tiefe des Bandes ist Φ·t, linear zwischen den nachgewiesenen Schnitten (EN 1996-1-1 6.1.2.2, Anhang G)", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", prof.phi[0])), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", prof.phi[1])), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", prof.phi[2]))),
         );
         spec.binding = binding_of(input.report, &compression_id(&wall.id, &prof.load_case, prof.governing_station()));
         spec.opacity = OPACITY;

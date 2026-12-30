@@ -1,5 +1,48 @@
 //! ⏱️ DIN EN 16798-1 NA.4.1 operative temperatures over occupied hours.
 
+use semio_s_plugin_norm_compliance::{AnnexChoice, ndp_cell};
+
+/// 📋️ The registry values of NA.4.1.2 and NA.4.1.3, read once for a whole year of hours.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct HourlyRule {
+    base_c: f64,
+    slope: f64,
+    outdoor_min_c: f64,
+    outdoor_max_c: f64,
+    band_k: f64,
+    pub departure_max_k: f64,
+    pub exceedance_share_percent: f64,
+}
+
+impl HourlyRule {
+    pub(super) fn read() -> Self {
+        let cell = |key| ndp_cell("ndp.en16798-1.hourly", &[key], AnnexChoice::De);
+        Self {
+            base_c: cell("base"),
+            slope: cell("slope"),
+            outdoor_min_c: cell("outdoor-min"),
+            outdoor_max_c: cell("outdoor-max"),
+            band_k: cell("band"),
+            departure_max_k: cell("departure-max"),
+            exceedance_share_percent: cell("exceedance-share"),
+        }
+    }
+
+    fn comfort_temperature_c(&self, outdoor_mean_c: f64) -> f64 {
+        self.base_c + self.slope * outdoor_mean_c.max(self.outdoor_min_c).min(self.outdoor_max_c)
+    }
+
+    /// ⏳️ Hours of the occupied time during which the band may be left in each direction.
+    pub(super) fn allowed_hours(&self, occupied_hours: f64) -> f64 {
+        occupied_hours * self.exceedance_share_percent / 100.0
+    }
+
+    /// 📏️ Category II degree-hour allowance for each direction.
+    pub(super) fn allowed_degree_hours(&self, occupied_hours: f64) -> f64 {
+        self.allowed_hours(occupied_hours) * self.departure_max_k
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct OccupiedHour {
     pub outdoor_mean_c: f64,
@@ -39,20 +82,14 @@ pub(super) enum CategoryIiTemperatureLimits {
 }
 
 impl HourlyComfort {
-    /// 📏️ Return the Category II degree-hour allowance for each direction.
-    pub(super) fn category_ii_degree_hour_allowance(&self) -> f64 {
-        self.occupied_hours * 0.01 * 2.0
-    }
-
     /// 🧭️ Compare cold and warm excursions separately under NA.4.1.3.
-    pub(super) fn category_ii_temperature_limits(&self) -> CategoryIiTemperatureLimits {
-        const MAX_DEPARTURE_K: f64 = 2.0;
-        let allowed_hours = self.occupied_hours / 100.0;
-        let allowed_degree_hours = self.category_ii_degree_hour_allowance();
+    pub(super) fn category_ii_temperature_limits(&self, rule: &HourlyRule) -> CategoryIiTemperatureLimits {
+        let allowed_hours = rule.allowed_hours(self.occupied_hours);
+        let allowed_degree_hours = rule.allowed_degree_hours(self.occupied_hours);
         let rounding = self.occupied_hours * f64::EPSILON * 8.0;
         let mut at_duration_boundary = false;
         for side in [self.colder, self.warmer] {
-            if side.greatest_k > MAX_DEPARTURE_K
+            if side.greatest_k > rule.departure_max_k
                 || side.hours > allowed_hours + rounding
                 || side.degree_hours > allowed_degree_hours + rounding
             {
@@ -69,11 +106,11 @@ impl HourlyComfort {
 
 /// 🌤️ Return the German national annex comfort temperature for an hourly outdoor mean.
 pub fn german_hourly_comfort_temperature_c(outdoor_mean_c: f64) -> f64 {
-    18.0 + 0.25 * outdoor_mean_c.clamp(16.0, 32.0)
+    HourlyRule::read().comfort_temperature_c(outdoor_mean_c)
 }
 
 /// 🌡️ Accumulate departures from the applicable band in each direction.
-pub(super) fn hourly_comfort(hours: impl IntoIterator<Item = OccupiedHour>) -> Option<HourlyComfort> {
+pub(super) fn hourly_comfort(rule: &HourlyRule, hours: impl IntoIterator<Item = OccupiedHour>) -> Option<HourlyComfort> {
     let mut outcome = HourlyComfort::default();
     for hour in hours {
         let OccupiedHour {
@@ -90,10 +127,10 @@ pub(super) fn hourly_comfort(hours: impl IntoIterator<Item = OccupiedHour>) -> O
         {
             return None;
         }
-        let comfort_c = german_hourly_comfort_temperature_c(outdoor_mean_c);
+        let comfort_c = rule.comfort_temperature_c(outdoor_mean_c);
         outcome.occupied_hours += occupied_fraction;
-        outcome.colder.record(comfort_c - 2.0 - operative_c, occupied_fraction);
-        outcome.warmer.record(operative_c - (comfort_c + 2.0), occupied_fraction);
+        outcome.colder.record(comfort_c - rule.band_k - operative_c, occupied_fraction);
+        outcome.warmer.record(operative_c - (comfort_c + rule.band_k), occupied_fraction);
     }
     (outcome.occupied_hours > 0.0
         && outcome.colder.degree_hours.is_finite()

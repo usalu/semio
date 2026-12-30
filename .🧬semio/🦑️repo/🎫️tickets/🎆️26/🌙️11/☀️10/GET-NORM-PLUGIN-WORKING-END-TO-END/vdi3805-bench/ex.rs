@@ -1,0 +1,4 @@
+#[path="assets_gen.rs"] mod g;use semio_s_artifact_norm_vdi3805_model::*;use semio_s_artifact_norm_vdi3805_inferences::*;
+use semio_framework_value::*;fn main(){let mut docs:Vec<(String,Vdi3805Snapshot)>=g::assets().into_iter().map(|(n,t)|(format!("asset:{n}"),Vdi3805Snapshot::from_value(t).expect(n))).collect();
+for s in [2u16,3,4,5,6,7,8,9,10,16,19,22,29,53,60]{docs.push((format!("data:{s}"),conforming_blatt_dataset(s)));}for s in [2u16,3,4,5,6,7,8,16,19,53,60]{docs.push((format!("data:{s}-fail"),nonconforming_blatt_dataset(s)));}
+for(n,d)in docs{let r=evaluate(&d);println!("DOC\t{n}\tchecks {}\tfailing {}\tunverified {}",r.checks.len(),r.failing().count(),r.unverified().count());for c in &r.checks{println!("CHK\t{n}\t{}\t{:?}\t{}\t{:?}\t{}",c.id,c.status,format!("{} {} {}",c.clause.family,c.clause.part,c.clause.section),c.utilization,c.explanation.en.replace('\n'," "))}}}

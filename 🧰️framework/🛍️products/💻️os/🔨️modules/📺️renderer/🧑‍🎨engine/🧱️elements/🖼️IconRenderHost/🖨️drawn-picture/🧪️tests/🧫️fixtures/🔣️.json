@@ -8,5 +8,10 @@
     { "name": "drawing still renders", "surfaces": { "sheet": null }, "picture": "later" },
     { "name": "finished drawing", "surfaces": { "sheet": "data:text/plain,A" }, "picture": [65] },
     { "name": "one of two finished", "surfaces": { "first": null, "second": "data:text/plain,B" }, "picture": [66] }
+  ],
+  "replacements": [
+    { "name": "a finished drawing replaces an unfinished drawing", "first": null, "second": "data:text/plain,C", "picture": [67] },
+    { "name": "an identical finished drawing has a new owner", "first": "data:text/plain,C", "second": "data:text/plain,C", "picture": [67] },
+    { "name": "an identical pending drawing has a new owner", "first": null, "second": null, "picture": "later" }
   ]
 }

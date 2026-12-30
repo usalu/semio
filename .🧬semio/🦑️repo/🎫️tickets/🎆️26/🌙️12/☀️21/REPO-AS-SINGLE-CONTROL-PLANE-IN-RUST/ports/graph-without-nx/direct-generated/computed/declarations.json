@@ -1,0 +1,454 @@
+{
+ "🧰️framework/🔨️modules/🏃️process/🔌️providers/🟦️.ts": {
+  "sites": [
+   "2fa343e8f632d78b600850991aea79fb"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📦️packaging/🔌️provider/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🔌️provider/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎨️styling/🏗️builder/🐍️python/🔌️provider/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🕸️wasm/🔌️provider/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🛠️repository-tooling/🔌️provider/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo-workspace/🔌️provider/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🔌️provider/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧩️artifact-package/🔌️provider/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟦️typescript/🔌️provider/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts": {
+  "sites": [
+   "4e85c73c31f367638a05085913994fb7"
+  ],
+  "loads": [
+   {
+    "package": "playwright"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🟨️.mjs": {
+  "sites": [
+   "e28e13d69f622df1427cc2bfd05d77a3"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🟨️.mjs"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/🦶️footprint/🟨️.mjs": {
+  "sites": [
+   "966bfe09a88ff274115f30c60d01a75e",
+   "c72cbacceb01bcf987c6b537d47703b6"
+  ],
+  "loads": [
+   {
+    "builtin": "bun:jsc"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs": {
+  "sites": [
+   "fb8aefa347a52e85d8e79a2c6122d9f1"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📍️coordinates/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧬️source-analyses/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧶️bun-lock/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎯️target-policy/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🦀️native-manifests/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🏭️generator-outputs/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🕸️dependency-edges/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/♻️revision/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🚦️invocation/🟨️.mjs"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🟨️.mjs": {
+  "sites": [
+   "7b9976489da1f50b09cf8b893208bd8b",
+   "d97b469604e1b7cd925f8e26bf008e14"
+  ],
+  "loads": [
+   {
+    "path": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🔨️modules/🪪️identity/📁️installation/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧩️composition/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚙️engine/🧭️selection/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📥️inference/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎮️playground/🖥️native-host/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📇️catalog/🚚️deployment/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🟦️typescript/🟨️.mjs"
+   },
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🟦️.ts": {
+  "sites": [
+   "fef99bb77bcf339066ae7167bd2e7353"
+  ],
+  "loads": [
+   {
+    "output": "the artifact the same run has just built"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🟦️.ts": {
+  "sites": [
+   "13aab233ddf8980a9d5f1130a12a5b3b"
+  ],
+  "loads": [
+   {
+    "path": "🌎️hub/📦️packages/🦀️rust/📜️script.ts"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🟦️.ts": {
+  "sites": [
+   "50c8fbacf67eadfa9587281a28ee5792"
+  ],
+  "loads": [
+   {
+    "argument": "--edit-witness-module"
+   }
+  ],
+  "generated": []
+ },
+ "✏️s/🔌️plugins/📕️norm/🧪️tests/🪪️document-contract/🟦️.ts": {
+  "sites": [
+   "b9fb330fcec8b214a33bc2f4d009a14e",
+   "b9fb330fcec8b214a33bc2f4d009a14e"
+  ],
+  "loads": [
+   {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json"
+   },
+   {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts"
+   },
+   {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json"
+   },
+   {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts"
+   },
+   {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json"
+   },
+   {
+    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🟦️.ts": {
+  "sites": [
+   "e719e3865d60f8d9b26f2796bb2a54a3",
+   "e719e3865d60f8d9b26f2796bb2a54a3",
+   "e719e3865d60f8d9b26f2796bb2a54a3"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📽️projection/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎚️config/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/📜️script.ts": {
+  "sites": [
+   "0bb8062266802263a4abd96c888eba51",
+   "0bb8062266802263a4abd96c888eba51",
+   "0bb8062266802263a4abd96c888eba51"
+  ],
+  "loads": [
+   {
+    "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🟦️.ts"
+   },
+   {
+    "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️descriptor-parity/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "✏️s/🧑‍💻dev/🏗️fem/🧪️tests/🔬️typescript-package-commands/🟦️.ts": {
+  "sites": [
+   "a9f9468ee8b2b509f519b13d0d100e76",
+   "a9f9468ee8b2b509f519b13d0d100e76",
+   "a9f9468ee8b2b509f519b13d0d100e76",
+   "a9f9468ee8b2b509f519b13d0d100e76",
+   "a9f9468ee8b2b509f519b13d0d100e76",
+   "a9f9468ee8b2b509f519b13d0d100e76",
+   "a9f9468ee8b2b509f519b13d0d100e76"
+  ],
+  "loads": [
+   {
+    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/⛽️publication-grant/🟦️.ts"
+   },
+   {
+    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/📦️numerical-pages/🟦️.ts"
+   },
+   {
+    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/🔢️scalar-owners/🟦️.ts"
+   },
+   {
+    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧪️tests/📦️physical-owners/🟦️.ts"
+   },
+   {
+    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🧱️elements3d/🧪️tests/🧱️mounted-stiffness/🟦️.ts"
+   },
+   {
+    "path": "✏️s/🧑‍💻dev/🏗️fem/🧪️tests/🪟️window-config-contract/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "✏️s/🧑‍💻dev/📕️norm/🧪️tests/🔬️typescript-package-commands/🟦️.ts": {
+  "sites": [
+   "d19d0e9ca91df4180aa2cacfd7582547"
+  ],
+  "loads": [
+   {
+    "path": "✏️s/🔌️plugins/📕️norm/🪟️results/🎚️config/🧪️tests/🔬️window-ownership/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "✏️s/🧑‍💻dev/🗄️stdio/🧪️tests/📦️artifact-package-graph/🟦️.ts": {
+  "sites": [
+   "35cda34b516c6af03c94fe650c750baa"
+  ],
+  "loads": [
+   {
+    "package": "string-argv"
+   }
+  ],
+  "generated": []
+ },
+ "✏️s/🧑‍💻dev/🪐️space/🧪️tests/🔬️typescript-package-commands/🟦️.ts": {
+  "sites": [
+   "2f38b3e8374983feb842bdab7131b94a"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧪️tests/🧬️schema-owner/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts": {
+  "sites": [
+   "c6862c5408e5ce3b239f204a049e10c4"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/📓️print/🧪️tests/🧬️chart-mutations/🟦️.ts": {
+  "sites": [
+   "fb6e4dd5ced0c2f06ad92445b916e940"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🟦️.ts"
+   },
+   {
+    "path": "🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🧵️worker/🟦️.ts"
+   }
+  ],
+  "generated": [
+   "@semio-tech/ui-styling-tokens:generate"
+  ]
+ },
+ "🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🟦️.ts": {
+  "sites": [
+   "7d9a174f683d9d1976dc084212ee54e4"
+  ],
+  "loads": [
+   {
+    "builtin": "node:worker_threads"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/🏃️runner/🟦️.ts": {
+  "sites": [
+   "646ec7edf34238c02b68b0f321996e22"
+  ],
+  "loads": [
+   {
+    "output": "the script of the caller, which is already loaded"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts": {
+  "sites": [
+   "0f5b60a45f3d54b29999cf15e98b61e8",
+   "0f5b60a45f3d54b29999cf15e98b61e8"
+  ],
+  "loads": [
+   {
+    "path": "🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/💾️disk-store/🟦️.ts"
+   },
+   {
+    "path": "🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/🕸️node-gate/🚀️release-jobs/🟦️.ts"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧒️child/🟨️.mjs": {
+  "sites": [
+   "c380ceeda452fd0d791ff524a6fd4a7c"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔬️inference/🟨️.mjs"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️worker/🟨️.mjs": {
+  "sites": [
+   "2904d1f8b77feafd896ea90b20df3900"
+  ],
+  "loads": [
+   {
+    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️service/🟨️.mjs"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🔀️stream-mux-server/🟦️.ts": {
+  "sites": [
+   "969d6a29148f6234c751538f9e4e4d04"
+  ],
+  "loads": [
+   {
+    "package": "ws"
+   }
+  ],
+  "generated": []
+ },
+ "🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🧵️worker/🟦️.ts": {
+  "sites": [
+   "d8c92355ae129c66511d6488624c1e73"
+  ],
+  "loads": [
+   {
+    "builtin": "node:worker_threads"
+   }
+  ],
+  "generated": []
+ },
+ "✏️s/🧑‍💻dev/📋️forms/🧪️tests/🔬️typescript-package-commands/🟦️.ts": {
+  "sites": [
+   "f2a08fc5922a510f33990e0077806e06"
+  ],
+  "loads": [
+   {
+    "path": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🎚️config/🧪️tests/🔬️window/🟦️.ts"
+   }
+  ],
+  "generated": []
+ }
+}

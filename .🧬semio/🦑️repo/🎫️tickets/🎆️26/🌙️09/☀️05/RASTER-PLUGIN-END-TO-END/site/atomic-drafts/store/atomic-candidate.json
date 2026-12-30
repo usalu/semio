@@ -1,0 +1,343 @@
+{
+  "cases": [
+    {
+      "id": "same-order",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        "a"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "match"
+    },
+    {
+      "id": "reordered",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "a",
+        "z"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "different-edit",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-2",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        "a"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "missing-id",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        null
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "short-group",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "incomplete-operations",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        "a"
+      ],
+      "forwards": 1,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "empty-group",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [],
+      "committedIds": [],
+      "forwards": 0,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "foreign-issuance",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        "a"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 4,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "stale"
+    },
+    {
+      "id": "foreign-authority",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        "a"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 4,
+        "revision": 3
+      },
+      "expected": "stale"
+    },
+    {
+      "id": "changed-revision",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        "a"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 4
+      },
+      "expected": "stale"
+    },
+    {
+      "id": "different-byte",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        "á"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "max-identity",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "committedIds": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "forwards": 1,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "match"
+    },
+    {
+      "id": "oversize-identity",
+      "originalEdit": "edit-1",
+      "committedEdit": "edit-1",
+      "originalIds": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "committedIds": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "forwards": 1,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    },
+    {
+      "id": "oversize-edit",
+      "originalEdit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "committedEdit": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "originalIds": [
+        "z",
+        "a"
+      ],
+      "committedIds": [
+        "z",
+        "a"
+      ],
+      "forwards": 2,
+      "scope": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "current": {
+        "issuance": 1,
+        "authority": 2,
+        "revision": 3
+      },
+      "expected": "different"
+    }
+  ]
+}

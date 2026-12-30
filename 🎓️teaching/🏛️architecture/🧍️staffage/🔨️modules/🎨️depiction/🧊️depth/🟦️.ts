@@ -171,7 +171,7 @@ function extentOf(item: EvaluatedShape): readonly [number, number, number, numbe
 }
 
 const depthOf = (state: EvaluatedState, shape: Shape, viewpoint: PlanarViewpoint): { readonly now: number; readonly then: number } | null =>
-  shape.role === "ground" || state.bones[shape.bone] === undefined ? null : { now: shapeDepth(state, shape, viewpoint), then: restShapeDepth(state.asset, shape, viewpoint, state.representation) };
+  shape.role === "ground" || state.bones[shape.bone] === undefined ? null : { now: shapeDepth(state, shape, viewpoint), then: restShapeDepth(state.asset, shape, viewpoint, state.representation, state.styled) };
 
 /** 🚦️ The topological order of the constraints, among the shapes that nothing holds back the lowest authored index first; `undefined` when they close a cycle. */
 function sorted(count: number, edges: readonly Edge[]): number[] | undefined {

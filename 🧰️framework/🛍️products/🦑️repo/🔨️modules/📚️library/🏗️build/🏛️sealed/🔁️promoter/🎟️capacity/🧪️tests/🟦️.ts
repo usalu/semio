@@ -24,8 +24,8 @@ test("live tooling work runs only while its managed reservation is held",async()
 
 test("small inherited capture reservation is upgraded before publication",async()=>{
  let size=512,declared=0,worked=false;
- await withSealedPromotionCapacityV1({SEMIO_HOST_CAPACITY_GRANT:"parent"},()=>{},undefined,async()=>{worked=true;expect(size).toBeGreaterThanOrEqual(2048);},{read:()=>({id:"parent",reservedMegabytes:size,cpu:1}) as never,declare:(_env,need)=>{declared=need;return true},upgrade:async()=>{size=declared;return "upgraded"}});
- expect(declared).toBe(2048);expect(worked).toBe(true);
+ await withSealedPromotionCapacityV1({SEMIO_HOST_CAPACITY_GRANT:"parent"},()=>{},undefined,async()=>{worked=true;expect(size).toBe(1024);},{size:()=>({megabytes:2048,segmentMegabytes:1024,capMegabytes:2048,basis:"learned"}),read:()=>({id:"parent",reservedMegabytes:size,cpu:1}) as never,declare:(_env,need)=>{declared=need;return true},upgrade:async()=>{size=declared;return "upgraded"}});
+ expect(declared).toBe(1024);expect(worked).toBe(true);
 });
 
 test("undersized standalone grant never enters capture and is released",async()=>{

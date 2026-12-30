@@ -14,6 +14,7 @@ import { createAppExtensionsPanelTab, type MarketplaceExtensionEntry } from "../
 import { AgentChatPanel } from "../../../💬️AgentChatPanel/🟦️.tsx";
 import { TaskManagerWindow, installTasksV1, operationTasksV1, spawnedJobTasksV1, taskManagerToolRunIdV1, toolCallTasksV1, toolRunTasksV1, videoRenderExportTasksV1, iconRenderExportTasksV1, type TaskManagerDocumentTransferV1, type TaskManagerSourcesV1, type TaskManagerTaskV1 } from "../../../🧵️TaskManager/🟦️.tsx";
 import { cancelOperationTaskV1, operationTasksSnapshotV1, subscribeOperationTasksV1 } from "../../🏁️operation-settle/🧵️tasks/🟦️.ts";
+import type { DocumentExportBandSource } from "../../🏁️operation-settle/📥️handoff/🟦️.tsx";
 import { cancelIconExport, iconExportJobsSnapshot, subscribeIconExportJobs, type IconExportRow } from "../../../🖼️IconRenderHost/📤️export/🟦️.ts";
 import { cancelVideoRenderExportV1, subscribeVideoRenderExportJobsV1, videoRenderExportJobsSnapshotV1 } from "../../../🎥️VideoRenderHost/🟦️.ts";
 import { cancelSpawnedJobV1, pluginRuntimeActivationRegistryV1, spawnedJobsSnapshotV1, subscribeSpawnedJobsV1, type SpawnedJobRowV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
@@ -233,6 +234,15 @@ export function useExtensionsAndTaskManager({ canManageExtensions, loadedPlugins
     else if (task.lane === "export") { if (!cancelIconExport(task.id)) cancelVideoRenderExportV1(task.id); }
     else agentBridge.cancelToolCall(task.id.slice("tool:".length));
   };
+  const documentExportBandSource = useMemo<DocumentExportBandSource>(() => ({
+    subscribe: (listener) => {
+      const listeners = taskManagerListenersRef.current;
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    snapshot: () => documentTransferTasksRef.current,
+    cancel: (task) => taskManagerCancelRef.current(task),
+  }), []);
   const taskManagerSuspendRef = useRef<(task: TaskManagerTaskV1, suspend: boolean) => void>(() => undefined);
   taskManagerSuspendRef.current = (task, suspend) => {
     if (task.lane === "toolRun") fireToolRunControl(task, suspend ? "pause" : "resume");
@@ -286,5 +296,5 @@ export function useExtensionsAndTaskManager({ canManageExtensions, loadedPlugins
     for (const listener of [...taskManagerListenersRef.current]) listener();
   }, [agentBridge.conversation, installingPluginIds, toolRunPanelNode, focusedProgram?.pluginId, focusedProgram?.spawnedId]);
   const frameworkTaskManagerTab = useMemo(() => createFrameworkTaskManagerPanelTab(() => <TaskManagerWindow sources={taskManagerSources} />), [taskManagerSources, uiLocale]);
-  return { frameworkExtensionsTab, frameworkChatTab, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef, frameworkTaskManagerTab };
+  return { frameworkExtensionsTab, frameworkChatTab, taskManagerListenersRef, documentTransfersRef, documentTransferFlightRef, documentTransferTasksRef, documentExportBandSource, frameworkTaskManagerTab };
 }

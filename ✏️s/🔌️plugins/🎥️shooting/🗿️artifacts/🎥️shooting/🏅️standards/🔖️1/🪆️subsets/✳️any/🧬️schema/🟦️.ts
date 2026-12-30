@@ -46,6 +46,13 @@ export interface ShootingAsset {
   scale?: [number, number, number];
 }
 
+/** 🧩️ One ordered asset selected by a shot. */
+export interface ShootingShotSource {
+  assetId: string;
+  opacity?: number;
+  role?: "subject" | "cutter";
+}
+
 export interface ShootingShot {
   id: string;
   label: string;
@@ -59,6 +66,7 @@ export interface ShootingShot {
   autoFit?: boolean;
   resolution?: number;
   scale?: number;
+  sources?: ShootingShotSource[];
   section?: ShootingSection;
 }
 
@@ -100,6 +108,7 @@ export interface ShootingLayerMapping {
   target?: string;
   color?: string;
   width?: number;
+  opacity?: number;
   fillColor?: string;
   visible: boolean;
 }
@@ -202,7 +211,7 @@ export const shootingShootingArtifactGuardConstant = <T extends string | number 
 
 export function parseShootingArtifact(value: unknown, at = "$"): ShootingArtifact {
   const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["schema", "assets", "savedCameras", "scene", "shots", "activeShotId", "activeAssetId", "emblem"]);
-  return {
+  const artifact = {
     schema: shootingShootingArtifactGuardString(row["schema"], `${at}.schema`),
     assets: shootingShootingArtifactGuardArray(row["assets"], `${at}.assets`).map((item, index) => parseShootingAsset(item, `${at}.assets[${index}]`)),
     savedCameras: shootingShootingArtifactGuardArray(row["savedCameras"], `${at}.savedCameras`).map((item, index) => parseShootingSavedCamera(item, `${at}.savedCameras[${index}]`)),
@@ -212,6 +221,16 @@ export function parseShootingArtifact(value: unknown, at = "$"): ShootingArtifac
     activeAssetId: shootingShootingArtifactGuardString(row["activeAssetId"], `${at}.activeAssetId`),
     emblem: row["emblem"] === undefined ? undefined : parseArtifactChild(row["emblem"]),
   };
+  validateShootingSourceReferences(artifact.assets, artifact.shots, at);
+  return artifact;
+}
+
+/** 🔗️ Rejects explicit source identities that do not resolve in the owning document. */
+export function validateShootingSourceReferences(assets: readonly { id: string }[], shots: readonly { sources?: readonly ShootingShotSource[] }[], at = "$"): void {
+  const ids = new Set(assets.map((asset) => asset.id));
+  shots.forEach((shot, shotIndex) => shot.sources?.forEach((source, sourceIndex) => {
+    if (!ids.has(source.assetId)) shootingShootingArtifactGuardReject(`${at}.shots[${shotIndex}].sources[${sourceIndex}].assetId`, "asset does not exist");
+  }));
 }
 
 /** 📐️ Validates all three persisted coordinates before constructing their fixed tuple. */
@@ -261,7 +280,7 @@ export function parseShootingAsset(value: unknown, at = "$"): ShootingAsset {
 }
 
 export function parseShootingShot(value: unknown, at = "$"): ShootingShot {
-  const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["id", "label", "width", "height", "format", "shape", "background", "cameraId", "drawing", "autoFit", "resolution", "scale", "section"]);
+  const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["id", "label", "width", "height", "format", "shape", "background", "cameraId", "drawing", "autoFit", "resolution", "scale", "sources", "section"]);
   return {
     id: shootingShootingArtifactGuardString(row["id"], `${at}.id`),
     label: shootingShootingArtifactGuardString(row["label"], `${at}.label`),
@@ -275,8 +294,22 @@ export function parseShootingShot(value: unknown, at = "$"): ShootingShot {
     ...(row.autoFit === undefined ? {} : { autoFit: shootingShootingArtifactGuardBoolean(row.autoFit, `${at}.autoFit`) }),
     ...(row.resolution === undefined ? {} : { resolution: shootingShootingArtifactGuardNumber(row.resolution, `${at}.resolution`, {"minimum": 1, "maximum": 2400}) }),
     ...(row.scale === undefined ? {} : { scale: shootingShootingArtifactGuardNumber(row.scale, `${at}.scale`, {"minimum": Number.MIN_VALUE, "maximum": 1000000}) }),
+    ...(row.sources === undefined ? {} : { sources: parseShootingShotSources(row.sources, `${at}.sources`) }),
     ...(row.section === undefined ? {} : { section: parseShootingSection(row.section, `${at}.section`) }),
   };
+}
+
+/** 🧩️ Parses the ordered selection of distinct stable asset identities. */
+export function parseShootingShotSources(value: unknown, at = "$"): ShootingShotSource[] {
+  const ids = new Set<string>();
+  return shootingShootingArtifactGuardArray(value, at, { maxItems: 256 }).map((item, index) => {
+    const path = `${at}[${index}]`;
+    const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(item, path), path, ["assetId", "opacity", "role"]);
+    const assetId = shootingShootingArtifactGuardString(row.assetId, `${path}.assetId`, { minLength: 1 });
+    if (ids.has(assetId)) shootingShootingArtifactGuardReject(`${path}.assetId`, "asset is selected twice");
+    ids.add(assetId);
+    return { assetId, ...(row.opacity === undefined ? {} : { opacity: shootingShootingArtifactGuardNumber(row.opacity, `${path}.opacity`, { minimum: 0, maximum: 1 }) }), ...(row.role === undefined ? {} : { role: shootingShootingArtifactGuardMember<"subject" | "cutter">(row.role, `${path}.role`, ["subject", "cutter"]) }) };
+  });
 }
 
 /** ✂️ Parses the cut plane of a shot and checks that its normal has a length. */
@@ -313,6 +346,7 @@ export function parseShootingDrawing(value: unknown, at = "$"): ShootingDrawing 
     background: flag("background"),
     fill: flag("fill"),
     ...(row.fillColor === undefined ? {} : { fillColor: color("fillColor") }),
+    ...(row.opacity === undefined ? {} : { opacity: shootingShootingArtifactGuardNumber(row.opacity, `${at}.opacity`, { minimum: 0, maximum: 1 }) }),
     fillOpacity: number("fillOpacity", 1),
     visibleLines: flag("visibleLines"),
     hiddenLines: flag("hiddenLines"),
@@ -356,7 +390,7 @@ export function parseShootingLayerMappings(value: unknown, at = "$"): ShootingLa
 
 /** 🏷️ Parses one layer mapping; `visible` defaults to true and absent optional values stay absent. */
 export function parseShootingLayerMapping(value: unknown, at = "$"): ShootingLayerMapping {
-  const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["source", "target", "color", "width", "fillColor", "visible"]);
+  const row = shootingShootingArtifactGuardClosed(shootingShootingArtifactGuardObject(value, at), at, ["source", "target", "color", "width", "fillColor", "opacity", "visible"]);
   const name = (key: string) => shootingShootingArtifactGuardString(row[key], `${at}.${key}`, { minLength: 1, maxLength: 256 });
   const color = (key: string) => shootingShootingArtifactGuardString(row[key], `${at}.${key}`, { pattern: "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$" });
   return {
@@ -365,6 +399,7 @@ export function parseShootingLayerMapping(value: unknown, at = "$"): ShootingLay
     ...(row.color === undefined ? {} : { color: color("color") }),
     ...(row.width === undefined ? {} : { width: shootingShootingArtifactGuardNumber(row.width, `${at}.width`, { minimum: 0, maximum: 64 }) }),
     ...(row.fillColor === undefined ? {} : { fillColor: color("fillColor") }),
+    ...(row.opacity === undefined ? {} : { opacity: shootingShootingArtifactGuardNumber(row.opacity, `${at}.opacity`, { minimum: 0, maximum: 1 }) }),
     visible: row.visible === undefined ? true : shootingShootingArtifactGuardBoolean(row.visible, `${at}.visible`),
   };
 }

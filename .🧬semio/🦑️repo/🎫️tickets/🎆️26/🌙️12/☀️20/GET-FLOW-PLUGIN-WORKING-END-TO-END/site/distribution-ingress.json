@@ -1,0 +1,43 @@
+[
+  {
+    "argv": [
+      "repo",
+      "dev",
+      "browser-build",
+      "flow",
+      "release"
+    ],
+    "native": false
+  },
+  {
+    "argv": [
+      "repo",
+      "dev",
+      "browser-site",
+      "flow",
+      "release"
+    ],
+    "native": true
+  },
+  {
+    "argv": [
+      "repo",
+      "dev",
+      "browser-site",
+      "flow",
+      "prototype"
+    ],
+    "native": false
+  },
+  {
+    "argv": [
+      "repo",
+      "dev",
+      "browser-site",
+      "flow",
+      "release",
+      "unexpected"
+    ],
+    "native": false
+  }
+]

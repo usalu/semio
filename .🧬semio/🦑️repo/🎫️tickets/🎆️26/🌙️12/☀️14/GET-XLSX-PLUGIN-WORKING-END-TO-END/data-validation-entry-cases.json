@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "locale": "de",
+      "input": "1,5",
+      "type": "number",
+      "value": 1.5,
+      "outcome": "reject"
+    },
+    {
+      "locale": "en",
+      "input": "1,5",
+      "type": "text",
+      "value": "1,5",
+      "outcome": "indeterminate"
+    },
+    {
+      "locale": "en",
+      "input": "",
+      "type": "blank",
+      "value": null,
+      "outcome": "accept"
+    }
+  ],
+  "rule": {
+    "type": "whole",
+    "operator": "between",
+    "lower": "1",
+    "upper": "10",
+    "sqref": "A1",
+    "allowBlank": true,
+    "showErrorMessage": true,
+    "errorStyle": "stop"
+  }
+}

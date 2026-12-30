@@ -13,7 +13,7 @@ pub struct ChangeSiloClaimed {
     pub new_silo_claimed: bool,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSiloClaimed where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_silo_claimed::ChangeSiloClaimed> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSiloClaimed where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeSiloClaimed> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "silo-claimed",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSiloClaimed where 
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeSiloClaimed where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_silo_claimed::ChangeSiloClaimed> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeSiloClaimed where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeSiloClaimed> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_silo_claimed::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_silo_claimed::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

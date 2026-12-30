@@ -1,0 +1,29 @@
+[package]
+workspace = "../../../../../../../.."
+name = "semio-s-artifact-norm-iso16757-ifc-transfer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "ISO 16757 retained IFC snapshot admission and output"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-job = { workspace = true }
+semio-framework-value = { workspace = true }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-norm-iso16757-checks-common = { workspace = true }
+semio-s-artifact-norm-iso16757-model = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+semio-framework-job = { workspace = true, features = ["testkit"] }
+semio-s-artifact-norm-iso16757-model = { workspace = true, features = ["test-support"] }

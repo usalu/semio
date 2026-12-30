@@ -72,7 +72,7 @@ fn anchor(a: &Anchor, origin: &Vec3, input: &SceneInput, out: &mut Out) {
     let cone_shape = shift_geometry(pyramid(hef, left), origin);
     let cone_ref = entity_ref(EntityKind::Solid, &format!("{}:cone", a.id), &format!("{path}.hEf"));
     out.push(Spec::new(EntityKind::Solid, format!("{}:cone", a.id), format!("{path}.hEf"), cone_shape, MaterialRole::Concrete, LAYER_ANCHORS, name("concrete cone", "Betonausbruchkegel"), name(&format!("concrete cone, scr,N = {} mm{}", mm(2.0 * CONE_FACTOR * hef), if a.c1 > 0.0 && a.c1 < CONE_FACTOR * hef { ", cut at the edge" } else { "" }), &format!("Betonausbruchkegel, scr,N = {} mm{}", mm(2.0 * CONE_FACTOR * hef), if a.c1 > 0.0 && a.c1 < CONE_FACTOR * hef { ", am Rand abgeschnitten" } else { "" }))).bound(cone.clone()).translucent(0.3).ghosted(), &[shift(origin, v3(-left.min(CONE_FACTOR * hef), -CONE_FACTOR * hef, -hef)), shift(origin, v3(CONE_FACTOR * hef, CONE_FACTOR * hef, 0.0))]);
-    if cone.as_ref().is_some_and(|b| !super::scene::norm::within_limit(b.ratio)) || all.as_ref().is_some_and(|b| b.status == CheckStatus::Fail) {
+    if cone.as_ref().is_some_and(|b| b.ratio.is_some_and(|ratio| !super::scene::norm::within_limit(ratio))) || all.as_ref().is_some_and(|b| b.status == CheckStatus::Fail) {
         out.annotate(Annotation::FailureGlyph { id: format!("{}:failure", a.id), at: cone_ref, mode: FailureMode::ShearCone, extent: None }, &shift(origin, Vec3::ZERO));
     }
 
@@ -85,7 +85,7 @@ fn anchor(a: &Anchor, origin: &Vec3, input: &SceneInput, out: &mut Out) {
             }
             let at_point = shift(origin, v3(0.0, 0.0, d + lift));
             let glyph = LoadGlyph::Point { at: at_point.clone(), direction: if magnitude > 0.0 { direction } else { mul(&direction, -1.0) }, magnitude: Quantity::new(QuantityKind::Force, magnitude), case: case.clone() };
-            out.push(Spec::new(EntityKind::Load, format!("{}:load-{}-{key}", a.id, action.id), format!("{path}.actions[id={}]", action.id), Geometry::Load(glyph), MaterialRole::Load { kind: load_kind(action.kind) }, LAYER_LOADS, name(&format!("{key} action {}", action.id), &format!("{key} Einwirkung {}", action.id)), name(&format!("{key} action {} = {} kN", action.id, kn(magnitude)), &format!("{key} Einwirkung {} = {} kN", action.id, kn(magnitude)))), &[at_point]);
+            out.push(Spec::new(EntityKind::Load, format!("{}:load-{}-{key}", a.id, action.id), format!("{path}.actions[id={}]", action.id), Geometry::Load(glyph), MaterialRole::Load { kind: load_kind(action.kind) }, LAYER_LOADS, name(&format!("{key} action {}", action.id), &format!("{key} Einwirkung {}", action.id)), name(&format!("{key} action {} = {} kN", action.id, kn(magnitude)), &format!("{key} Einwirkung {} = {} kN", action.id, kn_de(magnitude)))), &[at_point]);
         }
     }
 
@@ -105,7 +105,7 @@ fn shift_geometry(g: Geometry, origin: &Vec3) -> Geometry {
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     for a in &input.document.anchors {
-        if !out.wants(&a.id) {
+        if !out.enter("anchors", &a.id) {
             continue;
         }
         if let Some(origin) = layout.anchor(&a.id) {

@@ -45,3 +45,59 @@ test("no more maps than the texture units allow", async () => {
   expect(bound.length).toBe(13);
   disposeMeshVisuals(visuals);
 });
+
+
+test("optional image fallback waits for the preferred decode and preserves texture settings", async () => {
+  const fixture = (await import("./🧫️fallback.json")).default;
+  const sharp = (await import("sharp")).default;
+  for (const row of fixture.cases) {
+    const values: Record<string, string> = { png: fixture.png, webp: fixture.webp, corruptWebp: fixture.corruptWebp };
+    const primary = values[row.primary]!;
+    const fallback = row.fallback ? values[row.fallback]! : undefined;
+    const decode = async (bytes: Uint8Array, mime: string) => {
+      const { data: pixels, info } = await sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+      return { width: info.width, height: info.height, pixels, mime } as never;
+    };
+    const store = createWorldImageStore(decode);
+    const images = new Map([["preferred", { mime: "image/webp", base64: primary, key: row.primary }], ...(fallback ? [["core", { mime: "image/png", base64: fallback, key: "png" }] as const] : [])]);
+    const material = { baseColorTexture: "preferred", textureFallbacks: row.fallback ? { baseColorTexture: "core" } : {}, textureCoordinates: { baseColorTexture: 1 }, textureTransforms: { baseColorTexture: { scale: [2, 3] } } };
+    const visuals = buildMeshVisuals({ id: "mesh", data, material }, images, undefined, store);
+    for (let turn = 0; turn < 100 && visuals.appearance!.pending; turn++) await Bun.sleep(5);
+    const map = (visuals.appearance!.materials[0] as unknown as MeshPhysicalMaterial).map;
+    expect(visuals.appearance!.pending).toBe(0);
+    if (row.expected) {
+      const expected = await decode(Buffer.from(values[row.expected]!, "base64"), row.expected === "png" ? "image/png" : "image/webp") as any;
+      expect((map?.image as any)?.pixels).toEqual(expected.pixels);
+      expect([map?.channel, map?.repeat.toArray(), visuals.appearance!.fault]).toEqual([1, [2, 3], undefined]);
+    } else {
+      expect(map).toBeNull();
+      expect(visuals.appearance!.fault).toBeDefined();
+    }
+    disposeMeshVisuals(visuals);
+  }
+});
+
+
+test("fallback slot contract accepts scene references and rejects invalid members", async () => {
+  const Ajv = (await import("ajv")).default;
+  const schema = (await import("../../🎨️mesh-render/🧶️surface-material/🧬️texture-fallbacks.json")).default;
+  const validate = new Ajv().compile(schema);
+  expect(validate({ baseColorTexture: "image-0" })).toBe(true);
+  expect(validate({ baseColorTexture: "" })).toBe(false);
+  expect(validate({ unknownTexture: "image-0" })).toBe(false);
+});
+
+
+test("retiring an appearance before a failed decode never starts its fallback", async () => {
+  let reject!: (error: Error) => void;
+  const calls: string[] = [];
+  const decoder = (_bytes: Uint8Array, mime: string) => { calls.push(mime); return new Promise<never>((_resolve, fail) => { reject = fail; }); };
+  const store = createWorldImageStore(decoder, sweep => sweep());
+  const images = new Map([["preferred", { mime: "image/webp", base64: "AAAA", key: "preferred" }], ["core", { mime: "image/png", base64: "AAAA", key: "core" }]]);
+  const visuals = buildMeshVisuals({ id: "mesh", data, material: { baseColorTexture: "preferred", textureFallbacks: { baseColorTexture: "core" } } }, images, undefined, store);
+  disposeMeshVisuals(visuals);
+  reject(new Error("unreadable"));
+  await Bun.sleep(1);
+  expect(calls).toEqual(["image/webp"]);
+  expect(store.size).toBe(0);
+});

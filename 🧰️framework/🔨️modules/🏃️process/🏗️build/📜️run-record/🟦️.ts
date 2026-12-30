@@ -202,12 +202,12 @@ export function startRunV1(root:string,input:Readonly<{command:string;pid?:numbe
  return Object.freeze({id,directory,outputPath,reference:runReferenceTextV1("run.started",{id,path:directory})});
 }
 
-type PatternV1=Readonly<{starts?:string;contains?:readonly string[];excludes?:readonly string[]}>;
+type PatternV1=Readonly<{starts?:string;contains?:readonly string[];excludes?:readonly string[];regex?:string}>;
 const matchesV1=(line:string,pattern:PatternV1):boolean=>{
  if(pattern.starts!==undefined&&!line.startsWith(pattern.starts))return false;
  let at=0;
  for(const fragment of pattern.contains??[]){const found=line.indexOf(fragment,at);if(found<0)return false;at=found+fragment.length;}
- return !(pattern.excludes??[]).some(fragment=>line.includes(fragment));
+ return !(pattern.excludes??[]).some(fragment=>line.includes(fragment))&&(pattern.regex===undefined||new RegExp(pattern.regex,"u").test(line));
 };
 const cutV1=(text:string,characters:number):string=>{
  let end=0;
@@ -295,7 +295,9 @@ function* failureLinesV1(file:string):Generator<string>{
  const handle=openSync(file,"r"),policy=RUN_RECORD_POLICY_V1;
  try{
   const buffer=Buffer.allocUnsafe(policy.failureReadChunkBytes),prefix=Buffer.allocUnsafe(policy.failureLineMaximumBytes);
-  let remaining=policy.failureScanBytes,used=0;
+  const taskRule=(RUN_FAILURE_POLICY_V1.tasks as readonly Readonly<{kinds:readonly string[];scope:string;starts?:string;after:string}>[]).find(rule=>rule.kinds.includes("bun-test")&&rule.scope==="after"&&rule.starts===rule.after);
+  const taskPrefix=Buffer.from(taskRule?.starts??"","utf8"),space=(byte:number)=>byte===32||byte===9||byte===11||byte===12||byte===13;
+  let remaining=policy.failureScanBytes,used=0,skipTaskPadding=false;
   while(remaining>0){
    const read=readSync(handle,buffer,0,Math.min(remaining,buffer.length),null);
    if(read===0)break;
@@ -304,10 +306,20 @@ function* failureLinesV1(file:string):Generator<string>{
    let from=0;
    while(from<read){
     const newline=chunk.indexOf(10,from),end=newline===-1?read:newline;
-    used+=chunk.copy(prefix,used,from,Math.min(end,from+prefix.length-used));
+    let at=from;
+    while(at<end){
+     if(skipTaskPadding){while(at<end&&space(chunk[at]!))at++;if(at===end)break;skipTaskPadding=false;}
+     const copied=chunk.copy(prefix,used,at,Math.min(end,at+prefix.length-used));
+     used+=copied;at+=copied;
+     if(at===end)break;
+     if(taskPrefix.length>0&&used===prefix.length&&prefix.subarray(0,taskPrefix.length).equals(taskPrefix)&&prefix.subarray(taskPrefix.length,used).every(space)){
+      used=taskPrefix.length;skipTaskPadding=true;continue;
+     }
+     break;
+    }
     if(newline===-1)break;
     yield prefix.toString("utf8",0,used);
-    used=0;
+    used=0;skipTaskPadding=false;
     from=end+1;
    }
   }

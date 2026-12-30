@@ -1,0 +1,7 @@
+# Linked geometry in the 3D editor layout
+
+The editor now declares the same mesh-child member roster and child restore projection as the viewer. For the layout it captures child content through the viewer's reference check, which requires the captured child ID, artifact ID, dialect and mesh revision to match the currently authored reference. Missing or invalid geometry is omitted and the localized layout title explicitly reports that linked geometry is unavailable.
+
+Resolved linked meshes are visible in the editor with read-only interaction identities. Primitive interaction identities remain unchanged. Transform, drag, gizmo and pointerless placement reject linked parts or parts placed in linked targets, including mixed selections; the viewer retains its normal picking identity. This slice does not support editing or solving linked mesh geometry, and it does not add child-aware measurement, inspector dimensions or active solver integration. Existing non-layout editor surfaces retain their prior behavior.
+
+The language-neutral interaction fixture covers linked and primitive parts and targets; the independent SQLite identity oracle passes. Native scene and mixed-selection regression tests were added but not run. Seven affected Rust files passed parse-only checks; child restoration, rendering, UI behavior and type integration still require the fleet build and mounted application test.

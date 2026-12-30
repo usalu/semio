@@ -1,0 +1,34 @@
+{
+  "title": "Pages path",
+  "emoji": "📏️",
+  "status": "closed",
+  "description": "Keep Architect Programming Pages staging and its temporary cohort export within the repository's 256-character path budget. Use a short ticket-local preparation root and preserve exact native and site cohort verification.",
+  "summary": "Recorded that nested ticket paths add their full parent slug. The staged cohort will use a standalone short-slug ticket within Architect.",
+  "goal": "ARCHITECT",
+  "parent": "ARCHITECT-SPACE-PROGRAMMING-RELEASE-READINESS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-29 12:25:02",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Keep Architect Programming Pages staging and its temporary cohort export within the repository's 256-character path budget. Use a short ticket-local preparation root and preserve exact native and site cohort verification."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 12:25:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "Recorded that nested ticket paths add their full parent slug. The staged cohort will use a standalone short-slug ticket within Architect.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/ARCHITECT-SPACE-PROGRAMMING-RELEASE-READINESS/PAGES-PATH/path-decision.md"
+        }
+      ]
+    }
+  ]
+}

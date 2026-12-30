@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"name":"bestest-650-zero-fan", "flow":0.4731, "volume":129.6, "pressure":0, "efficiency":1, "fraction":1, "ach":13.141666666666667, "watts":0},
+    {"name":"nonzero-fan", "flow":0.4731, "volume":129.6, "pressure":300, "efficiency":0.6, "fraction":1, "ach":13.141666666666667, "watts":236.55},
+    {"name":"off", "flow":0.4731, "volume":129.6, "pressure":300, "efficiency":0.6, "fraction":0, "ach":0, "watts":0},
+    {"name":"half", "flow":0.4731, "volume":129.6, "pressure":300, "efficiency":0.6, "fraction":0.5, "ach":6.570833333333334, "watts":118.275},
+    {"name":"zero-volume", "flow":0.4731, "volume":0, "pressure":300, "efficiency":0.6, "fraction":1, "ach":null, "watts":236.55},
+    {"name":"invalid-efficiency", "flow":0.4731, "volume":129.6, "pressure":300, "efficiency":0, "fraction":1, "ach":13.141666666666667, "watts":null}
+  ]
+}

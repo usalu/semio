@@ -4,7 +4,7 @@ use crate::remove_roof::RemoveRoof;
 use crate::insert_roof::InsertRoof;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveRoof, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_roof::InsertRoof> {
+pub fn inverse<Op>(payload: &RemoveRoof, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertRoof> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

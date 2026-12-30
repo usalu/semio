@@ -1,0 +1,20 @@
+[
+  {
+    "id": "current",
+    "replaceBefore": "none",
+    "storage": true,
+    "delivery": true
+  },
+  {
+    "id": "replace-before-storage",
+    "replaceBefore": "storage",
+    "storage": false,
+    "delivery": false
+  },
+  {
+    "id": "replace-before-delivery",
+    "replaceBefore": "delivery",
+    "storage": true,
+    "delivery": false
+  }
+]

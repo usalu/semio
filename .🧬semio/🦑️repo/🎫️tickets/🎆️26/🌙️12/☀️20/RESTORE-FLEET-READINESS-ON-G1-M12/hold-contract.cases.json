@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "cases": [
+    {"id":"follow-while-held", "initial":{"hold":false,"rebaseline":true,"files":{"a":"old"},"pending":[],"events":[]}, "actions":[{"op":"hold"},{"op":"put","path":"a","value":"local"},{"op":"receive","path":"a","value":"peer"}], "expected":{"hold":true,"rebaseline":true,"files":{"a":"peer"},"pending":[{"kind":"put","path":"a","value":"local"}],"events":[]}},
+    {"id":"rebaseline-does-not-release", "initial":{"hold":true,"rebaseline":true,"files":{},"pending":[],"events":[]}, "actions":[{"op":"put","path":"new","value":"local"},{"op":"rebaseline-done"},{"op":"restart"}], "expected":{"hold":true,"rebaseline":false,"files":{"new":"local"},"pending":[{"kind":"put","path":"new","value":"local"}],"events":[]}},
+    {"id":"all-event-kinds-held", "initial":{"hold":true,"rebaseline":false,"files":{"old":"x"},"pending":[],"events":[]}, "actions":[{"op":"delete","path":"old"},{"op":"reassert","path":"a","value":"x"},{"op":"stage","path":"index","value":"y"}], "expected":{"hold":true,"rebaseline":false,"files":{},"pending":[{"kind":"delete","path":"old"},{"kind":"reassert","path":"a","value":"x"},{"kind":"stage","path":"index","value":"y"}],"events":[]}},
+    {"id":"release-preserves-pending", "initial":{"hold":true,"rebaseline":false,"files":{},"pending":[],"events":[]}, "actions":[{"op":"put","path":"new","value":"x"},{"op":"release"},{"op":"restart"},{"op":"release"}], "expected":{"hold":false,"rebaseline":false,"files":{"new":"x"},"pending":[{"kind":"put","path":"new","value":"x"}],"events":[]}},
+    {"id":"peer-change-before-release", "initial":{"hold":true,"rebaseline":false,"files":{"a":"base"},"pending":[],"events":[]}, "actions":[{"op":"put","path":"a","value":"local"},{"op":"receive","path":"a","value":"peer"},{"op":"release"}], "expected":{"hold":false,"rebaseline":false,"files":{"a":"peer"},"pending":[{"kind":"put","path":"a","value":"local"}],"events":[]}}
+  ]
+}

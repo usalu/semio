@@ -164,6 +164,16 @@ pub struct AppDefinition {
 }
 
 impl AppDefinition {
+    /// 📐️ The named action's unambiguous vector-picture limit, if it declares that capability.
+    pub fn vector_picture_maximum_pixels(&self, action: &str) -> Option<u32> {
+        let mut found = false; let mut limit = None;
+        for command in self.commands.iter().chain(self.modes.iter().flat_map(|mode| &mode.commands)).filter(|command| command.id == action) {
+            let next = FileDropPort::vector_picture_maximum_pixels(&command.args);
+            if found && next != limit { return if next.is_some() || limit.is_some() { Some(0) } else { None } }
+            found = true; limit = next;
+        }
+        limit
+    }
     /// 🛬️ The first command that takes this dropped file, app-wide commands before the ones of a mode; `None` leaves the file to Open File.
     pub fn file_drop_port(&self, name: &str, mime: &str) -> Option<FileDropPort> {
         self.commands.iter().chain(self.modes.iter().flat_map(|mode| &mode.commands)).filter_map(|command| FileDropPort::declared(&command.id, &command.args)).find(|port| port.takes(name, mime))

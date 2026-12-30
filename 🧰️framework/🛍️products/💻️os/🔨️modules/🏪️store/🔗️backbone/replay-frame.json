@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "id": "empty-batch",
+      "wire": "0101000100080100",
+      "start": 7
+    },
+    {
+      "id": "unsupported-retract",
+      "wire": "010400",
+      "start": null
+    },
+    {
+      "id": "nonminimal",
+      "wire": "010100010008810000",
+      "start": null
+    },
+    {
+      "id": "truncated",
+      "wire": "0101000100080200",
+      "start": null
+    },
+    {
+      "id": "trailing",
+      "wire": "0101000100080000",
+      "start": null
+    }
+  ]
+}

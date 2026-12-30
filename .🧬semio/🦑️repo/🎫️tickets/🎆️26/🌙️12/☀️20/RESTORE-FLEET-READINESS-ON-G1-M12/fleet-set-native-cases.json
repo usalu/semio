@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "cases": [
+    {"name":"enumeration-error", "enumerated":false, "fresh":true, "directRetired":false, "readerAgrees":false, "protocol":4, "allowed":false},
+    {"name":"fresh-retired-legacy", "enumerated":true, "fresh":true, "directRetired":true, "readerAgrees":true, "protocol":1, "allowed":true},
+    {"name":"lifted-legacy", "enumerated":true, "fresh":true, "directRetired":false, "readerAgrees":false, "protocol":1, "allowed":false},
+    {"name":"unreadable-retirement-cached-true", "enumerated":true, "fresh":true, "directRetired":false, "readerAgrees":true, "protocol":1, "allowed":false},
+    {"name":"parked-without-drain-proof", "enumerated":true, "fresh":true, "directRetired":false, "readerAgrees":false, "protocol":1, "allowed":false},
+    {"name":"fresh-capable", "enumerated":true, "fresh":true, "directRetired":false, "readerAgrees":false, "protocol":4, "allowed":true},
+    {"name":"stale-legacy", "enumerated":true, "fresh":false, "directRetired":false, "readerAgrees":false, "protocol":1, "allowed":true}
+  ]
+}

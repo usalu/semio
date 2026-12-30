@@ -1,0 +1,2 @@
+import {resolve} from "node:path";
+export default {resolve:{alias:{"@semio-tech/framework-os-dev/host-ports/document-access":resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/📄️document-access/🟦️.ts")}},cacheDir:resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/vitest-opening-roles"),test:{environment:"node",include:[resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚪️opening/🟦️.ts")],maxWorkers:1}};

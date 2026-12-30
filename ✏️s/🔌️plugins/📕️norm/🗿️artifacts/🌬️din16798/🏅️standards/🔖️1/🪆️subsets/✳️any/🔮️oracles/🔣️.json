@@ -15,7 +15,7 @@
       ],
       "license": "AGPL-3.0-only",
       "testOnly": true,
-      "rationale": "🐍️ No third-party library in any ecosystem reads or writes `s.norm.din16798` — checked against PyPI, which serves no `din16798`, `eurocode`, `vdi3805` or `iso16757` distribution, and whose nearest real packages (`structuralcodes`, `concreteproperties`, `anastruct`) implement design-code formulae and speak no interchange format — so this subset's reference is a SECOND IMPLEMENTATION rather than a third-party distribution. That is why `package` is empty: the entry links no external library and contributes nothing to the dependency ratchet. The implementation is `../🧪️tests/🌬️mutate-din16798-1/🐍️.py` (engine `✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py`), all 41 kinds of `Din16798Mutation` written in Python from `26/08/12/SEMANTIC-MUTATIONS-OVERHAUL`'s `📓️taxonomy.md` (verb table, the `new_<field>` naming mechanic, the addressing convention) and `📓️derivation-rules.md` (shape rules), plus this manifest's own catalog for the closed list of kinds. It imports nothing from the Rust it judges and transliterates none of it — the field a `new*` argument names is resolved by normalised spelling against the document's own keys, exactly as the naming mechanic states. Its reading is pinned by reaching every committed handcrafted `(before, mutation, after, outcome)` vector and by re-emitting the committed `.dsl.semio` artifact byte for byte, neither of which a misreading could do.\n\nUNDER PROTOCOL V2 this registration is classified `cross-semio-implementation` — a required SUPPLEMENTAL oracle that does not discharge `din16798-1-mutate`'s external-oracle requirement for its 41-kind mutation vocabulary; a qualifying third-party reference (`third-party-library` / `third-party-cli` / `standards-reference-tool`) is still owed.\n\n[2026-09-02, D1 — SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION] Promoted from cross-semio-implementation to verified-native-second-implementation: this artifact is semio-native (isSemioNativeArtifact), this reference's own third-party survey above (kept verbatim) already names what was checked and declined, its python implementation differs from the Rust subject, and it covers 100% of this manifest's 1 capability/capabilities with 47 committed fixture vector(s). See .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️02/SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION/📓️d1-native-oracle-discharge.md.",
+      "rationale": "🐍️ No third-party library in any ecosystem reads or writes `s.norm-energy.din16798` — checked against PyPI, which serves no `din16798`, `eurocode`, `vdi3805` or `iso16757` distribution, and whose nearest real packages (`structuralcodes`, `concreteproperties`, `anastruct`) implement design-code formulae and speak no interchange format — so this subset's reference is a SECOND IMPLEMENTATION rather than a third-party distribution. That is why `package` is empty: the entry links no external library and contributes nothing to the dependency ratchet. The implementation is `../🧪️tests/🌬️mutate-din16798-1/🐍️.py` (engine `✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py`), all 67 kinds of `Din16798Mutation` written in Python from `26/08/12/SEMANTIC-MUTATIONS-OVERHAUL`'s `📓️taxonomy.md` (verb table, the `new_<field>` naming mechanic, the addressing convention) and `📓️derivation-rules.md` (shape rules), plus this manifest's own catalog for the closed list of kinds. It imports nothing from the Rust it judges and transliterates none of it — the field a `new*` argument names is resolved by normalised spelling against the document's own keys, exactly as the naming mechanic states. Its reading is pinned by reaching every committed handcrafted `(before, mutation, after, outcome)` vector and by re-emitting the committed `.dsl.semio` artifact byte for byte, neither of which a misreading could do.\n\nUNDER PROTOCOL V2 this registration is classified `cross-semio-implementation` — a required SUPPLEMENTAL oracle that does not discharge `din16798-1-mutate`'s external-oracle requirement for its 67-kind mutation vocabulary; a qualifying third-party reference (`third-party-library` / `third-party-cli` / `standards-reference-tool`) is still owed.\n\n[2026-09-02, D1 — SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION] Promoted from cross-semio-implementation to verified-native-second-implementation: this artifact is semio-native (isSemioNativeArtifact), this reference's own third-party survey above (kept verbatim) already names what was checked and declined, its python implementation differs from the Rust subject, and it covers 100% of this manifest's 1 capability/capabilities with 91 committed fixture vector(s). See .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️02/SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION/📓️d1-native-oracle-discharge.md.",
       "kind": "verified-native-second-implementation",
       "engine": {
         "family": "none",
@@ -25,7 +25,7 @@
       "productionReachable": false,
       "networkDuringExecution": false,
       "nativeSecondImplementation": {
-        "format": "s.norm.din16798",
+        "format": "s.norm-energy.din16798",
         "noThirdPartySurvey": {
           "ecosystemsSearched": [
             "python/pypi"
@@ -49,7 +49,7 @@
         "secondImplementationLanguage": "python",
         "specificationSource": "📓️taxonomy.md; 📓️derivation-rules.md; .dsl.semio",
         "fixtureCoverage": {
-          "vectors": 47,
+          "vectors": 91,
           "capabilitiesCovered": [
             "din16798-1-mutate"
           ]
@@ -102,6 +102,28 @@
       },
       "productionReachable": false,
       "networkDuringExecution": false
+    },
+    {
+      "id": "din16798-1-compliance-independent",
+      "kind": "cross-semio-implementation",
+      "ecosystem": "python",
+      "package": "",
+      "capabilities": [
+        "din16798-1-evaluate"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "rationale": "🚦️ An independent in-repository Python formulation of the DIN EN 16798-1 design outdoor air flow (Tables B.6, B.7, B.9 and B.10 with the national tables) and the hygienic minimum. It is `../🧬️schema/🧪️tests/⚖️compliance/🐍️.py` and imports nothing from the Rust it judges. Labelled honestly as independent formulation, not third-party validation.",
+      "engine": {
+        "family": "none",
+        "implementation": "in-repository independent formulation",
+        "version": "1"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
     }
   ],
   "noOracleDecisions": [],
@@ -112,6 +134,63 @@
       "standardDirectoryName": "🔖️1",
       "subsetDirectoryName": "✳️any",
       "vectors": [
+        {
+          "mutationId": "change-envelope-pressure-test",
+          "sourceMutationDirectoryName": "📐️change-envelope-pressure-test",
+          "mutationDirectoryName": "📐️change-envelope-pressure-test",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-envelope-pressure-test-clear",
+              "directoryName": "🧹clear"
+            },
+            {
+              "id": "change-envelope-pressure-test-noop",
+              "directoryName": "🟰noop"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-site-wind",
+          "sourceMutationDirectoryName": "💨️change-site-wind",
+          "mutationDirectoryName": "💨️change-site-wind",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-site-wind-clear",
+              "directoryName": "🧹clear"
+            },
+            {
+              "id": "change-site-wind-noop",
+              "directoryName": "🟰noop"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-steady-pressure",
+          "sourceMutationDirectoryName": "🌀️change-steady-pressure",
+          "mutationDirectoryName": "🌀️change-steady-pressure",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-steady-pressure-clear",
+              "directoryName": "🧹clear"
+            },
+            {
+              "id": "change-steady-pressure-noop",
+              "directoryName": "🟰noop"
+            }
+          ]
+        },
         {
           "mutationId": "change-annex",
           "sourceMutationDirectoryName": "🌍️change-annex",
@@ -750,6 +829,10 @@
             {
               "id": "change-vent-monthly-fan-evidence-replace",
               "directoryName": "🔄️replace"
+            },
+            {
+              "id": "change-vent-monthly-fan-evidence-noop",
+              "directoryName": "🟰noop"
             }
           ]
         },
@@ -780,6 +863,10 @@
             {
               "id": "change-vent-inspection-evidence-replace",
               "directoryName": "🔄️replace"
+            },
+            {
+              "id": "change-vent-inspection-evidence-noop",
+              "directoryName": "🟰noop"
             }
           ]
         },
@@ -819,9 +906,113 @@
               "directoryName": "✅apply"
             }
           ]
+        },
+        {
+          "mutationId": "change-zone-ventilation-effectiveness",
+          "sourceMutationDirectoryName": "🌡️change-zone-ventilation-effectiveness",
+          "mutationDirectoryName": "🌡️change-zone-ventilation-effectiveness",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-zone-ventilation-effectiveness-noop",
+              "directoryName": "🟰noop"
+            }
+          ]
+        },
+        {
+          "mutationId": "clear-zone-ventilation-effectiveness",
+          "sourceMutationDirectoryName": "🌡️clear-zone-ventilation-effectiveness",
+          "mutationDirectoryName": "🌡️clear-zone-ventilation-effectiveness",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "clear-zone-ventilation-effectiveness-absent",
+              "directoryName": "⏸️absent"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-zone-ventilation-effectiveness-reference",
+          "sourceMutationDirectoryName": "📎️change-zone-ventilation-effectiveness-reference",
+          "mutationDirectoryName": "📎️change-zone-ventilation-effectiveness-reference",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-zone-ventilation-effectiveness-reference-noop",
+              "directoryName": "🟰noop"
+            }
+          ]
+        },
+        {
+          "mutationId": "clear-zone-ventilation-effectiveness-reference",
+          "sourceMutationDirectoryName": "📎️clear-zone-ventilation-effectiveness-reference",
+          "mutationDirectoryName": "📎️clear-zone-ventilation-effectiveness-reference",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "clear-zone-ventilation-effectiveness-reference-absent",
+              "directoryName": "⏸️absent"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-zone-local-air-temperature-c",
+          "sourceMutationDirectoryName": "🌡️change-zone-local-air-temperature-c",
+          "mutationDirectoryName": "🌡️change-zone-local-air-temperature-c",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "change-zone-local-air-temperature-c-noop",
+              "directoryName": "🟰noop"
+            }
+          ]
+        },
+        {
+          "mutationId": "clear-zone-local-air-temperature-c",
+          "sourceMutationDirectoryName": "🌡️clear-zone-local-air-temperature-c",
+          "mutationDirectoryName": "🌡️clear-zone-local-air-temperature-c",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            },
+            {
+              "id": "clear-zone-local-air-temperature-c-absent",
+              "directoryName": "⏸️absent"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-zone-mechanical-cooling",
+          "sourceMutationDirectoryName": "🆒️change-zone-mechanical-cooling",
+          "mutationDirectoryName": "🆒️change-zone-mechanical-cooling",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
         }
       ],
       "kinds": [
+        "change-envelope-pressure-test",
+        "change-site-wind",
+        "change-steady-pressure",
         "change-annex",
         "change-theta-rm",
         "change-outdoor-co2",
@@ -881,14 +1072,21 @@
         "change-vent-inspection-evidence",
         "clear-vent-inspection-evidence",
         "change-zone-unoccupied-ventilation",
-        "clear-zone-unoccupied-ventilation"
+        "clear-zone-unoccupied-ventilation",
+        "change-zone-ventilation-effectiveness",
+        "clear-zone-ventilation-effectiveness",
+        "change-zone-ventilation-effectiveness-reference",
+        "clear-zone-ventilation-effectiveness-reference",
+        "change-zone-local-air-temperature-c",
+        "clear-zone-local-air-temperature-c",
+        "change-zone-mechanical-cooling"
       ]
     }
   ],
   "mutationManifests": [
     {
       "schema": "semio.repository-test.mutation-manifest/v2",
-      "artifact": "s.norm.din16798",
+      "artifact": "s.norm-energy.din16798",
       "standard": "1",
       "subset": "any",
       "standardDirectoryName": "🔖️1",
@@ -2090,6 +2288,212 @@
             "operation": "clear-zone-unoccupied-ventilation",
             "bridgeVersion": 1,
             "variant": "ClearZoneUnoccupiedVentilation"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-envelope-pressure-test",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-envelope-pressure-test",
+            "bridgeVersion": 1,
+            "variant": "ChangeEnvelopePressureTest"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-site-wind",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-site-wind",
+            "bridgeVersion": 1,
+            "variant": "ChangeSiteWind"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-steady-pressure",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-steady-pressure",
+            "bridgeVersion": 1,
+            "variant": "ChangeSteadyPressure"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-ventilation-effectiveness",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-ventilation-effectiveness",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneVentilationEffectiveness"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "clear-zone-ventilation-effectiveness",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "clear-zone-ventilation-effectiveness",
+            "bridgeVersion": 1,
+            "variant": "ClearZoneVentilationEffectiveness"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-ventilation-effectiveness-reference",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-ventilation-effectiveness-reference",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneVentilationEffectivenessReference"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "clear-zone-ventilation-effectiveness-reference",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "clear-zone-ventilation-effectiveness-reference",
+            "bridgeVersion": 1,
+            "variant": "ClearZoneVentilationEffectivenessReference"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-local-air-temperature-c",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-local-air-temperature-c",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneLocalAirTemperatureC"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "clear-zone-local-air-temperature-c",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "clear-zone-local-air-temperature-c",
+            "bridgeVersion": 1,
+            "variant": "ClearZoneLocalAirTemperatureC"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "din16798-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
+          "id": "change-zone-mechanical-cooling",
+          "capability": "din16798-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-zone-mechanical-cooling",
+            "bridgeVersion": 1,
+            "variant": "ChangeZoneMechanicalCooling"
           },
           "oracleRequirements": [
             {

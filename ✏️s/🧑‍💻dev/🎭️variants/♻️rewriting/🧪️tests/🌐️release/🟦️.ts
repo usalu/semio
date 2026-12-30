@@ -302,21 +302,9 @@ smoke("an archived document imports independently after the original is edited",
     await expect(rows.first().getByRole("button", { name: "Open “Original edited”", exact: true })).toBeVisible();
     await documents.getByRole("button", { name: "Back to the document", exact: true }).click();
     await expect(documents).toHaveCount(0, { timeout: 120_000 });
-    const chooseArchive = async () => {
-      await page.getByRole("menuitem", { name: "File", exact: true }).click();
-      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Document…", exact: true }).click()]);
-      await chooser.setFiles({ name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: bytes });
-    };
-    const supersede = page.getByRole("alertdialog", { name: "Save this document first?", exact: true });
-    await chooseArchive();
-    await expect(supersede).toBeVisible({ timeout: 120_000 });
-    await page.keyboard.press("Escape");
-    await expect(supersede).toHaveCount(0, { timeout: 120_000 });
-    await expect(added).toBeVisible();
-    await chooseArchive();
-    await expect(supersede).toBeVisible({ timeout: 120_000 });
-    await supersede.getByRole("button", { name: "Continue without saving", exact: true }).click();
-    await expect(supersede).toHaveCount(0, { timeout: 120_000 });
+    await page.getByRole("menuitem", { name: "File", exact: true }).click();
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Document…", exact: true }).click()]);
+    await chooser.setFiles({ name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: bytes });
     await expect(added).toHaveCount(0, { timeout: 120_000 });
     await expect(page.getByText("Finished after 1 step.", { exact: true })).toBeVisible({ timeout: 120_000 });
     await Promise.race([

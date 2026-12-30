@@ -14,7 +14,7 @@ fn count(root:&R)->Result<usize,ValueError>{let mut rows=1;for id in[7,8,9]{rows
  Ok(rows)
 }
 fn write(root:&R,out:&mut RowWriter<'_,'_>)->Result<(),ValueError>{
- out.insert_key_float("din4108_document",1,&n::cells(root,[Enumeration(0,&["Zone1","Zone2","Zone3","Zone4"]),Text(1),Real(2),Real(3),Boolean(4),Real(5),Boolean(6)])?,DOCUMENT_FLOATS)?;
+ out.insert_key_float("din4108_document",1,&n::cells(root,[Enumeration(0,&["Zone1","Zone2","Zone3"]),Text(1),Real(2),Real(3),Boolean(4),Real(5),Boolean(6)])?,DOCUMENT_FLOATS)?;
  for(index,z)in n::list(n::field(root,7)?)?.iter().enumerate(){let z=n::record(z)?;let parent=n::entity(out,"din4108_zone",1,index,&n::cells(z,[Text(0),Real(1),Text(2),Text(3)])?,ZONE_FLOATS)?;
  for(index,w)in n::list(n::field(z,4)?)?.iter().enumerate(){n::entity(out,"din4108_window",parent,index,&n::cells(n::record(w)?,[Text(0),Text(1),Real(2),Real(3),Real(4),Real(5)])?,WINDOW_FLOATS)?;}}
  for(index,e)in n::list(n::field(root,8)?)?.iter().enumerate(){let e=n::record(e)?;let parent=n::entity(out,"din4108_element",1,index,&n::cells(e,[Text(0),Text(1),Text(2),Real(3),Real(4),Text(5),Real(6),Real(7),Real(8),Real(9)])?,ELEMENT_FLOATS)?;

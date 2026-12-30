@@ -1,0 +1,5 @@
+# Windows FILETIME Light Ingress
+
+Light Bun test launch `20261220T164440620Z-81838-xzmeq0` failed before Bun's test runner because host capacity's Windows memory owner imported missing `windowsFileTimeUnixMillisecondsV1` from the process ancestry native owner. A plain `bun -e` did not exercise this route. The new language-neutral fixture's first attempt `20261220T164537548Z-83228-7061ob` reproduced the same missing-export failure.
+
+The ancestry owner now exports the conversion using its existing FILETIME epoch and supported year range, with integer flooring to milliseconds. The JSON fixture covers the epoch boundary, submillisecond flooring, an ordinary timestamp, the last supported instant and the first out-of-range instant. Ajv validates its schema and SQLite independently evaluates the cases. Focused run `20261220T164608654Z-84104-kc6j4w` passed the fixture and actual light Bun module-load regression: two tests and 16 assertions. No Windows native kernel execution, installer or native Cargo compile is claimed.

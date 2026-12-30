@@ -57,13 +57,13 @@ fn column_centre(m: &RcMember, cw: f64, cd: f64) -> (f64, f64) {
     match m.punching.as_ref().map_or(semio_s_artifact_norm_en1992_model::ColumnPosition::Interior, |p| p.column_position) {
         semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => (l - cw / 2.0, 0.0),
         semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => (l - cw / 2.0, w / 2.0 - cd / 2.0),
-        _ => (l / 2.0, 0.0),
+        semio_s_artifact_norm_en1992_model::ColumnPosition::Interior | semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => (l / 2.0, 0.0),
     }
 }
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     for m in input.document.members.iter().filter(|m| m.kind == MemberKind::FlatSlab) {
-        if !out.wants(&m.id) {
+        if !out.enter("members", &m.id) {
             continue;
         }
         let (Some(pose), Some(p)) = (layout.member(&m.id), m.punching.as_ref()) else { continue };
@@ -102,20 +102,25 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             }
         }
         let column = Geometry::Solid(SolidGeometry { shape: SolidShape::Prism { frame: Frame { origin: base_centre.clone(), ..f.clone() }, base: Polygon2::solid(vec![Vec2::new(-hw, -hd), Vec2::new(hw, -hd), Vec2::new(hw, hd), Vec2::new(-hw, hd)]), height: COLUMN_UNDER_SLAB } });
-        out.push(Spec::new(EntityKind::Solid, format!("{}:column", m.id), path.clone(), column, MaterialRole::Concrete, LAYER_CONCRETE, label("column", "Stütze"), label(&format!("column {} x {} mm, {}", mm(p.column_width), mm(p.column_depth), format!("{:?}", p.column_position).to_lowercase()), &format!("Stütze {} x {} mm, {}", mm(p.column_width), mm(p.column_depth), format!("{:?}", p.column_position).to_lowercase()))).translucent(0.5).with_handles(ids), &[base_centre]);
+        out.push(Spec::new(EntityKind::Solid, format!("{}:column", m.id), path.clone(), column, MaterialRole::Concrete, LAYER_CONCRETE, label("column", "Stütze"), label(&format!("column {} x {} mm, {}", mm(p.column_width), mm(p.column_depth), p.column_position.label().0), &format!("Stütze {} x {} mm, {}", mm(p.column_width), mm(p.column_depth), p.column_position.label().1))).translucent(0.5).with_handles(ids), &[base_centre]);
         for (key, value, axis, name) in moment_glyphs {
             let glyph = LoadGlyph::Moment { at: at(f, cx, cy, moment_top), axis, magnitude: Quantity::new(QuantityKind::Moment, value), case: LoadCaseRef { id: format!("{}-{key}", m.id), kind: LoadKind::Other, psi: None } };
-            let spec = Spec::new(EntityKind::Load, format!("{}:punching-{key}", m.id), path.clone(), Geometry::Load(glyph), MaterialRole::Load { kind: LoadKind::Other }, LAYER_LOADS, label(&format!("unbalanced column moment {name}"), &format!("Stützenmoment {name}")), label(&format!("unbalanced column moment {name} = {:.1} kNm", value / 1e3), &format!("Stützenmoment {name} = {:.1} kNm", value / 1e3))).bound(member_binding.clone());
+            let spec = Spec::new(EntityKind::Load, format!("{}:punching-{key}", m.id), path.clone(), Geometry::Load(glyph), MaterialRole::Load { kind: LoadKind::Other }, LAYER_LOADS, label(&format!("unbalanced column moment {name}"), &format!("Stützenmoment {name}")), label(&format!("unbalanced column moment {name} = {:.1} kNm", value / 1e3), &format!("Stützenmoment {name} = {} kNm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", value / 1e3))))).bound(member_binding.clone());
             out.push(spec, &[at(f, cx, cy, moment_top)]);
         }
         let d = m.effective_depth.max(1e-3);
         let column_position = match p.column_position {
             semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => checks::punching_and_struts::Position::Edge,
             semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => checks::punching_and_struts::Position::Corner,
-            _ => checks::punching_and_struts::Position::Interior,
+            semio_s_artifact_norm_en1992_model::ColumnPosition::Interior => checks::punching_and_struts::Position::Interior,
+            semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => checks::punching_and_struts::Position::WallEnd,
         };
         let rects: Vec<checks::punching_and_struts::OpeningRect> = m.openings.iter().map(|o| checks::punching_and_struts::OpeningRect { x: o.x, y: o.y, width: o.width, depth: o.depth }).collect();
-        let wedges = checks::punching_and_struts::effective_wedges(p.column_width, p.column_depth, d, &rects).unwrap_or_default();
+        let (wedges, mut undrawn) = match checks::punching_and_struts::effective_wedges(p.column_width, p.column_depth, d, &rects) {
+            Ok(wedges) => (wedges, None),
+            Err(refusal) => (Vec::new(), Some(refusal.label())),
+        };
+        let refused = undrawn.is_some();
         let edge_x = m.span;
         let edge_y = m.span / 2.0;
         let mut perimeters = vec![("u0", 0.0, "column perimeter u0", "Stützenumfang u0"), ("u1", 2.0 * d, "control perimeter u1 at 2d", "Rundschnitt u1 im Abstand 2d")];
@@ -123,23 +128,27 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         if let Some(uout) = input.report.checks.iter().find(|c| c.id == format!("en1992.6.4.uout.{}", m.id)).zip(reach) {
             perimeters.push(("u-out", uout.0.utilization * uout.1, "outer control perimeter u_out", "Äußerer Rundschnitt u_out"));
         }
-        for (key, k, en, de) in perimeters {
+        for (key, k, en, de) in perimeters.into_iter().filter(|_| p.column_position != semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd) {
+            if key != "u0" && refused {
+                continue;
+            }
             let mut ring = rounded_ring(cx, cy, hw, hd, k);
             ring = match p.column_position {
                 semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => clip(&ring, |q| edge_x - q.0),
                 semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => clip(&clip(&ring, |q| edge_x - q.0), |q| edge_y - q.1),
-                _ => ring,
+                semio_s_artifact_norm_en1992_model::ColumnPosition::Interior | semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => ring,
             };
             let cut = key != "u0" && !wedges.is_empty();
             if cut {
                 ring = cut_ring(&ring, (cx, cy), &wedges);
             }
-            if ring.len() < 3 {
+            let u = if cut { let (total, lost) = checks::punching_and_struts::perimeter_lengths(column_position, p.column_width, p.column_depth, k, &wedges); total - lost } else { length(&ring) };
+            if ring.len() < 3 || u <= 1e-9 {
+                undrawn = Some(if u <= 1e-9 { checks::punching_and_struts::OpeningRefusal::NoEffectivePerimeter.label() } else { ("The openings leave too little of the control perimeter to draw", "Die Öffnungen lassen zu wenig vom Rundschnitt zum Zeichnen übrig") });
                 continue;
             }
             let points: Vec<Vec3> = ring.iter().map(|&(x, y)| at(f, x, y, LIFT)).collect();
-            let u = if cut { let (total, lost) = checks::punching_and_struts::perimeter_lengths(column_position, p.column_width, p.column_depth, k, &wedges); total - lost } else { length(&ring) };
-            let mut ent = Spec::new(EntityKind::Surface, format!("{}:punching-{key}", m.id), path.clone(), Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Polygon { polygon: ring3(points.clone()) } }), MaterialRole::Neutral, LAYER_PUNCHING, label(en, de), label(&format!("{en}, length {:.2} m", u), &format!("{de}, Länge {:.2} m", u))).bound(member_binding.clone()).translucent(0.45).ghosted();
+            let mut ent = Spec::new(EntityKind::Surface, format!("{}:punching-{key}", m.id), path.clone(), Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Polygon { polygon: ring3(points.clone()) } }), MaterialRole::Neutral, LAYER_PUNCHING, label(en, de), label(&format!("{en}, length {:.2} m", u), &format!("{de}, Länge {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", u))))).bound(member_binding.clone()).translucent(0.45).ghosted();
             if key == "u1" {
                 if let Some(check) = field_check {
                     let local: Vec<[f64; 3]> = ring.iter().map(|&(x, y)| [x, y, 0.0]).collect();
@@ -150,6 +159,11 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             }
             out.push(ent, &points);
         }
+        if let Some((en, de)) = undrawn {
+            let anchor = at(f, cx, cy, m.height / 2.0 + 0.2);
+            let text = label(&format!("control perimeter not drawn. {en}."), &format!("Rundschnitt nicht gezeichnet. {de}."));
+            out.annotate(Annotation::Label { id: format!("{}:punching-undrawn", m.id), anchor: anchor.clone(), text, tone: Tone::Warning }, &anchor);
+        }
         for o in &m.openings {
             let spec_path = format!("members[id={}].openings[id={}]", m.id, o.id);
             let (ox, oy) = (cx + o.x, cy + o.y);
@@ -159,10 +173,10 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             let anchor_z = m.height / 2.0 + LIFT;
             let key = |name: &str| format!("opening-{}-{name}", o.id);
             let grips = [
-                length_grip(&m.id, &opening_ref, &m.label_en, &key("x"), at(f, ox, oy, anchor_z), f.x.clone(), &format!("openings[id={}].x", o.id), o.x, 1.0, (-m.span, m.span), ("opening x", "Öffnung x"), along),
-                length_grip(&m.id, &opening_ref, &m.label_en, &key("y"), at(f, ox, oy, anchor_z), f.y.clone(), &format!("openings[id={}].y", o.id), o.y, 1.0, (-m.span, m.span), ("opening y", "Öffnung y"), along),
-                length_grip(&m.id, &opening_ref, &m.label_en, &key("width"), at(f, ox + ow, oy, anchor_z), f.x.clone(), &format!("openings[id={}].width", o.id), o.width, 2.0, (0.05, m.span), ("opening width", "Öffnungsbreite"), face),
-                length_grip(&m.id, &opening_ref, &m.label_en, &key("depth"), at(f, ox, oy + od, anchor_z), f.y.clone(), &format!("openings[id={}].depth", o.id), o.depth, 2.0, (0.05, m.span), ("opening depth", "Öffnungstiefe"), face),
+                length_grip(&m.id, &opening_ref, (&m.label_en, &m.label_de), &key("x"), at(f, ox, oy, anchor_z), f.x.clone(), &format!("openings[id={}].x", o.id), o.x, 1.0, (-m.span, m.span), ("opening x", "Öffnung x"), along),
+                length_grip(&m.id, &opening_ref, (&m.label_en, &m.label_de), &key("y"), at(f, ox, oy, anchor_z), f.y.clone(), &format!("openings[id={}].y", o.id), o.y, 1.0, (-m.span, m.span), ("opening y", "Öffnung y"), along),
+                length_grip(&m.id, &opening_ref, (&m.label_en, &m.label_de), &key("width"), at(f, ox + ow, oy, anchor_z), f.x.clone(), &format!("openings[id={}].width", o.id), o.width, 2.0, (0.05, m.span), ("opening width", "Öffnungsbreite"), face),
+                length_grip(&m.id, &opening_ref, (&m.label_en, &m.label_de), &key("depth"), at(f, ox, oy + od, anchor_z), f.y.clone(), &format!("openings[id={}].depth", o.id), o.depth, 2.0, (0.05, m.span), ("opening depth", "Öffnungstiefe"), face),
             ];
             let handle_ids: Vec<String> = grips.iter().map(|g| g.id.clone()).collect();
             out.handles.extend(grips.into_iter().map(Grip::build));
@@ -188,12 +202,12 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 let stud_ref = entity_ref(EntityKind::Fastener, &id, &spec_path);
                 let mut grips = Vec::new();
                 if k == 0 {
-                    grips.push(length_grip(&m.id, &stud_ref, &m.label_en, &format!("stud-{}-first", sr.id), at(f, x, y, z1), rail.clone(), &format!("studRows[id={}].spacingFirst", sr.id), sr.spacing_first, 1.0, (0.0, 4.0 * d), ("first stud distance s0", "erster Dübelabstand s0"), along));
+                    grips.push(length_grip(&m.id, &stud_ref, (&m.label_en, &m.label_de), &format!("stud-{}-first", sr.id), at(f, x, y, z1), rail.clone(), &format!("studRows[id={}].spacingFirst", sr.id), sr.spacing_first, 1.0, (0.0, 4.0 * d), ("first stud distance s0", "erster Dübelabstand s0"), along));
                     let radius = dx.hypot(dy).max(1e-3);
-                    grips.push(length_grip(&m.id, &stud_ref, &m.label_en, &format!("stud-{}-angle", sr.id), at(f, x, y, z1 + 0.03), tangent.clone(), &format!("studRows[id={}].angle", sr.id), sr.angle, 1.0 / radius, (-std::f64::consts::TAU, 2.0 * std::f64::consts::TAU), ("rail angle (tangential drag)", "Schienenwinkel (tangentiales Ziehen)"), along));
+                    grips.push(length_grip(&m.id, &stud_ref, (&m.label_en, &m.label_de), &format!("stud-{}-angle", sr.id), at(f, x, y, z1 + 0.03), tangent.clone(), &format!("studRows[id={}].angle", sr.id), sr.angle, 1.0 / radius, (-std::f64::consts::TAU, 2.0 * std::f64::consts::TAU), ("rail angle (tangential drag)", "Schienenwinkel (tangentiales Ziehen)"), along));
                 }
                 if k == 1 {
-                    grips.push(length_grip(&m.id, &stud_ref, &m.label_en, &format!("stud-{}-radial", sr.id), at(f, x, y, z1), rail.clone(), &format!("studRows[id={}].spacingRadial", sr.id), sr.spacing_radial, 1.0, (0.0, 4.0 * d), ("radial stud spacing s_r", "radialer Dübelabstand s_r"), along));
+                    grips.push(length_grip(&m.id, &stud_ref, (&m.label_en, &m.label_de), &format!("stud-{}-radial", sr.id), at(f, x, y, z1), rail.clone(), &format!("studRows[id={}].spacingRadial", sr.id), sr.spacing_radial, 1.0, (0.0, 4.0 * d), ("radial stud spacing s_r", "radialer Dübelabstand s_r"), along));
                     grips.push(stud_row_count_grip(&m.id, &stud_ref, &sr.id, at(f, x, y, z1 + 0.03), sr.count));
                 }
                 if !grips.is_empty() {

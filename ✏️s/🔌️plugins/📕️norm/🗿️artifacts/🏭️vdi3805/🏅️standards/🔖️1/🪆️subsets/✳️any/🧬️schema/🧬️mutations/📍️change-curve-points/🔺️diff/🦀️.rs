@@ -17,5 +17,5 @@ pub fn diff(payload: &ChangeCurvePoints, base: &Vdi3805Snapshot) -> protocol::Mu
     protocol::MutationOutcome::new(Vdi3805Diff {
         curves: Some(Vdi3805CurvesRows { modified: vec![Vdi3805CurvesPatch { key: payload.id.clone(), points: Some(payload.new_points.clone()) }], ..Default::default() }),
         ..Default::default()
-    })
+    }.following(base))
 }

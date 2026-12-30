@@ -1,0 +1,11 @@
+# Cargo lock invalid-manifest diagnosis
+
+Cargo can nest a local manifest parse failure beneath a generic `failed to get` dependency line. The lock resolver previously treated that outer line as a missing registry package and could attempt an online update. The resolver now identifies the local manifest and immediate causal line, preserves a bounded diagnostic, and refuses without an online or registry retry. Existing bilingual refusal templates and native schema parity remain intact.
+
+The closed fixture covers Unix and Windows paths plus an ordinary registry failure. Bun tests compare the fixture to SQLite and validate it with Ajv. The focused run `20261221T024957257Z-79932-mqkbhv` passed three tests and 305 assertions, including failures at the initial probe and after a stale probe, in both refresh modes, with an additional conflicting registry marker. The registry parity and retained nested-cause tests passed.
+
+The broader suite run `20261221T024833876Z-76103-zjyrul` exposed a separate existing immutable-stale recovery fixture mismatch: the fixture expects no update, while the existing path-only recovery attempts one. Two other failures in that intermediate run were addressed by retaining the common schema and updating the expected nested-cause behavior; the focused rerun above verifies both.
+
+The authenticated retained cut `/Users/ueli/.l/3f08/c/ff4eba2eb0c6` already has the same `refresh:false` offline metadata recovery, before this change. The locked-arguments schema explicitly prescribes this recovery and permits path-only changes while rejecting registry/git changes. The recovery fixture’s `immutable stale refuses` expectation is therefore stale; its probe-only mock also lacks the subsequent metadata result and verification necessary to test the actual contract. No production recovery change was made.
+
+The stale fixture now describes the existing metadata-and-verification sequence. A separate closed fixture, verified independently using SQLite, exercises real lockfile writes and confirms that a path-only change succeeds while new registry and git packages are refused and the original lockfile restored. The complete owner suite passed: 20 tests and 487 assertions, run `20261221T025133281Z-84357-3uinoy`.

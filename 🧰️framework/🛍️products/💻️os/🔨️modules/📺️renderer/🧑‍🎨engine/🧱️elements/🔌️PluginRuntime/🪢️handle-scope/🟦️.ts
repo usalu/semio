@@ -1,3 +1,4 @@
+import { SharedRequestActivation, isCapturedRequest } from "../../../🧵️request-activation/🟦️.ts";
 import { operationDiagnosticFanouts, operationFaultFanouts, operationTerminalFanouts } from "../📬️typed-result/🟦️.ts";
 /** 🪢️ Phases 2, 3 and 5 of `loadPluginModule`: the per-handle scope with its instance tables and counters, the instance table and the lazily activated request actor.
  *
@@ -58,7 +59,7 @@ export type PluginHandleScope = Readonly<{
   guestBlobs: { serve?: (instanceId: number, effect: { readonly tag?: string; readonly val?: unknown }) => void };
   /** 🔗️ Serves a guest's `link-resolve` and drops an instance's requests when it closes; set once the completion door of the handle exists. */
   linkedReads: { serve?: (instanceId: number, effect: { readonly tag?: string; readonly val?: unknown }) => void; retire?: (instanceId: number) => void };
-  state: { disposing: boolean; disposal: Promise<void> | null; eventSeq: number; requestActor: Promise<string> | null; extensionRequestSeq: bigint };
+  state: { disposing: boolean; disposal: Promise<void> | null; eventSeq: number; extensionRequestSeq: bigint };
   actorIdByInstance: Map<number, string>;
   appIdByInstance: Map<number,string>;
   closingInstances: Set<number>;
@@ -83,7 +84,7 @@ export function createPluginHandleScope(pluginId: string, manifest: KernelPlugin
   const closingInstances = new Set<number>();
   const openingInstances = new Map<number, Promise<number>>();
   const retiringInstances = new Map<number, Promise<void>>();
-  const state = { disposing: false, disposal: null as Promise<void> | null, eventSeq: 0, requestActor: null as Promise<string> | null, extensionRequestSeq: 0n };
+  const state = { disposing: false, disposal: null as Promise<void> | null, eventSeq: 0, extensionRequestSeq: 0n };
   const documentBindings = new Map<number, ActorDocumentBindingV1>();
   const documentBindingGenerations = new Map<number, bigint>();
   /** 🚪️ One captured lifecycle owner per live instance — `createApp` opens through it so the guest
@@ -179,36 +180,22 @@ export function createRequestActor(scope: PluginHandleScope, isPublished: () => 
   const { pluginId, registry, state } = scope;
   const requestActorId = `${pluginId}#request-${nextRequestActorId++}`;
   let retiring = false;
-  let cancelled = false;
   let retirement: Promise<void> | null = null;
-  /** 📥️ This handle's inbound-request actor — see {@link PluginWasmHandle.invoke}. Activated on the
-   * first call so a program nobody ever calls into costs no worker residency at all. */
-  const ensureRequestActor = (): Promise<string> => {
+  const shared = new SharedRequestActivation(async (_argument, mode) => {
+    await registry.activate(pluginId, requestActorId, "manual" satisfies ActivationReason, null, mode);
+    return requestActorId;
+  }, () => registry.cancel(requestActorId));
+  const ensureRequestActor = (signal?: AbortSignal): Promise<string> => {
     if (state.disposing || retiring) return Promise.reject(new Error("plugin-handle.closed"));
     if (!isPublished()) return Promise.reject(new Error("plugin-handle.unpublished"));
-    state.requestActor ??= (async () => {
-      const actorId = requestActorId;
-      await registry.activate(pluginId, actorId, "manual" satisfies ActivationReason);
-      return actorId;
-    })().catch((error: unknown) => {
-      state.requestActor = null;
-      throw error;
-    });
-    return state.requestActor;
+    return shared.ensure(signal, undefined, isCapturedRequest(signal) ? "deferred" : "normal");
   };
   const retireRequestActor = (): Promise<void> => {
     if (retirement) return retirement;
     retiring = true;
-    const pending = state.requestActor;
-    const attempt = (async () => {
-      if (!pending) return;
-      const actorId = await pending.catch(() => null);
-      if (actorId) {
-        if (!cancelled) { registry.cancel(actorId); cancelled = true; }
-        teardownPluginActor(actorId);
-      }
-      if (state.requestActor === pending) state.requestActor = null;
-    })();
+    const attempt = shared.retire().then(actorId => {
+      if (actorId) { registry.cancel(actorId); teardownPluginActor(actorId); }
+    });
     retirement = attempt.catch(error => { retirement = null; throw error; });
     return retirement;
   };

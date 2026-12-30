@@ -1,0 +1,4087 @@
+[
+ {
+  "id": "ndp.din4108-2.table3.frame-opaque.low-temperature",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min frame-opaque, low-temperature",
+  "recommended": 0.55,
+  "naDe": 0.55,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.frame-opaque.light",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min frame-opaque, light",
+  "recommended": 1.4,
+  "naDe": 1.4,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.frame-opaque.heavy",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min frame-opaque, heavy",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.roller-shutter-box.low-temperature",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min roller-shutter-box, low-temperature",
+  "recommended": 0.7,
+  "naDe": 0.7,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.roller-shutter-box.light",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min roller-shutter-box, light",
+  "recommended": 1.4,
+  "naDe": 1.4,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.roller-shutter-box.heavy",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min roller-shutter-box, heavy",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.wall-unheated.low-temperature",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min wall-unheated, low-temperature",
+  "recommended": 0.35,
+  "naDe": 0.35,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.wall-unheated.light",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min wall-unheated, light",
+  "recommended": 0.8,
+  "naDe": 0.8,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.wall-unheated.heavy",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min wall-unheated, heavy",
+  "recommended": 0.55,
+  "naDe": 0.55,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.wall-exterior.low-temperature",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min wall-exterior, low-temperature",
+  "recommended": 0.55,
+  "naDe": 0.55,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.wall-exterior.light",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min wall-exterior, light",
+  "recommended": 1.75,
+  "naDe": 1.75,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.wall-exterior.heavy",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min wall-exterior, heavy",
+  "recommended": 1.2,
+  "naDe": 1.2,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.roof.low-temperature",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min roof, low-temperature",
+  "recommended": 0.55,
+  "naDe": 0.55,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.roof.light",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min roof, light",
+  "recommended": 1.75,
+  "naDe": 1.75,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.roof.heavy",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min roof, heavy",
+  "recommended": 1.2,
+  "naDe": 1.2,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.floor-exterior.low-temperature",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min floor-exterior, low-temperature",
+  "recommended": 0.55,
+  "naDe": 0.55,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.floor-exterior.light",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min floor-exterior, light",
+  "recommended": 1.75,
+  "naDe": 1.75,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.floor-exterior.heavy",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min floor-exterior, heavy",
+  "recommended": 1.2,
+  "naDe": 1.2,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.floor-other.low-temperature",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min floor-other, low-temperature",
+  "recommended": 0.35,
+  "naDe": 0.35,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.floor-other.light",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min floor-other, light",
+  "recommended": 1.2,
+  "naDe": 1.2,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.floor-other.heavy",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min floor-other, heavy",
+  "recommended": 0.9,
+  "naDe": 0.9,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.other.low-temperature",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min other, low-temperature",
+  "recommended": 0.55,
+  "naDe": 0.55,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.other.light",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min other, light",
+  "recommended": 1.75,
+  "naDe": 1.75,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.other.heavy",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "R_min other, heavy",
+  "recommended": 1.2,
+  "naDe": 1.2,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: column and edition must be read in print. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.a.heavy.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region A",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.a.medium.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region A",
+  "recommended": 0.07,
+  "naDe": 0.07,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.a.light.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region A",
+  "recommended": 0.04,
+  "naDe": 0.04,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.a.heavy.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region A",
+  "recommended": 0.13,
+  "naDe": 0.13,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.a.medium.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region A",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.a.light.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region A",
+  "recommended": 0.06,
+  "naDe": 0.06,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.b.heavy.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region B",
+  "recommended": 0.08,
+  "naDe": 0.08,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.b.medium.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region B",
+  "recommended": 0.06,
+  "naDe": 0.06,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.b.light.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region B",
+  "recommended": 0.03,
+  "naDe": 0.03,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.b.heavy.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region B",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.b.medium.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region B",
+  "recommended": 0.08,
+  "naDe": 0.08,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.b.light.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region B",
+  "recommended": 0.05,
+  "naDe": 0.05,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.c.heavy.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region C",
+  "recommended": 0.06,
+  "naDe": 0.06,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.c.medium.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region C",
+  "recommended": 0.045,
+  "naDe": 0.045,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.c.light.no-night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region C",
+  "recommended": 0.025,
+  "naDe": 0.025,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.c.heavy.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region C",
+  "recommended": 0.08,
+  "naDe": 0.08,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.c.medium.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region C",
+  "recommended": 0.06,
+  "naDe": 0.06,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.c.light.night",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x region C",
+  "recommended": 0.035,
+  "naDe": 0.035,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: the table splits by use and three night ventilation levels, the program only by two. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.f-w.s-se-sw",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "8.3",
+  "symbol": "F_w S | SE | SW",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "8.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 8.3",
+  "asWritten": "",
+  "evidence": "source not yet found: no published clause for this factor is known. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.f-w.e-w",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "8.3",
+  "symbol": "F_w E | W",
+  "recommended": 0.9,
+  "naDe": 0.9,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "8.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 8.3",
+  "asWritten": "",
+  "evidence": "source not yet found: no published clause for this factor is known. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.f-w.ne-nw",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "8.3",
+  "symbol": "F_w NE | NW",
+  "recommended": 0.8,
+  "naDe": 0.8,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "8.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 8.3",
+  "asWritten": "",
+  "evidence": "source not yet found: no published clause for this factor is known. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.f-w.n",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "8.3",
+  "symbol": "F_w N",
+  "recommended": 0.7,
+  "naDe": 0.7,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "8.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 8.3",
+  "asWritten": "",
+  "evidence": "source not yet found: no published clause for this factor is known. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.solar-glazing",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x solar control glazing",
+  "recommended": 0.03,
+  "naDe": 0.03,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: see Table 8. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.passive-cooling",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "S_x passive cooling",
+  "recommended": 0.04,
+  "naDe": 0.04,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: see Table 8. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.f-i.horizontal",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "8.3",
+  "symbol": "F_i at 0 degrees",
+  "recommended": 0.7,
+  "naDe": 0.7,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "8.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 8.3",
+  "asWritten": "",
+  "evidence": "source not yet found: the linear course to 1.0 at 90 degrees is the program's. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.mould.surface-humidity",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "6.2",
+  "symbol": "critical surface humidity",
+  "recommended": 0.8,
+  "naDe": 0.8,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "6.2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 6.2",
+  "asWritten": "",
+  "evidence": "source not yet found: used when the room climate raises the limit. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.mineral-wool",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda mineral_wool",
+  "recommended": 0.035,
+  "naDe": 0.035,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.glass-wool",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda glass_wool",
+  "recommended": 0.035,
+  "naDe": 0.035,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.rock-wool",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda rock_wool",
+  "recommended": 0.035,
+  "naDe": 0.035,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.eps",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda eps",
+  "recommended": 0.035,
+  "naDe": 0.035,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.eps-w",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda eps_w",
+  "recommended": 0.035,
+  "naDe": 0.035,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.xps",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda xps",
+  "recommended": 0.035,
+  "naDe": 0.035,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.pu",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda pu",
+  "recommended": 0.028,
+  "naDe": 0.028,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.pir",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda pir",
+  "recommended": 0.028,
+  "naDe": 0.028,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.brick",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda brick",
+  "recommended": 0.81,
+  "naDe": 0.81,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.masonry",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda masonry",
+  "recommended": 0.81,
+  "naDe": 0.81,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.concrete",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda concrete",
+  "recommended": 2.1,
+  "naDe": 2.1,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.gypsum-plaster",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda gypsum_plaster",
+  "recommended": 0.7,
+  "naDe": 0.7,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.gypsum",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda gypsum",
+  "recommended": 0.7,
+  "naDe": 0.7,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.mineral-render",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda mineral_render",
+  "recommended": 0.7,
+  "naDe": 0.7,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.screed",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda screed",
+  "recommended": 1.4,
+  "naDe": 1.4,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.pe-foil",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda pe_foil",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.timber",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda timber",
+  "recommended": 0.13,
+  "naDe": 0.13,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.wood",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda wood",
+  "recommended": 0.13,
+  "naDe": 0.13,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.softwood",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda softwood",
+  "recommended": 0.13,
+  "naDe": 0.13,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.osb",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda osb",
+  "recommended": 0.13,
+  "naDe": 0.13,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.aerated-concrete",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda aerated_concrete",
+  "recommended": 0.16,
+  "naDe": 0.16,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-4.lambda.lime-sandstone",
+  "code": "DIN 4108-4",
+  "part": "",
+  "clause": "Table 1",
+  "symbol": "lambda lime_sandstone",
+  "recommended": 0.99,
+  "naDe": 0.99,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108-4",
+   "edition": "to be recorded at verification",
+   "locator": "Table 1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-4 Table 1",
+  "asWritten": "",
+  "evidence": "source not yet found: design values depend on product and bulk density. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.delta-u.flat",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "5.1",
+  "symbol": "Delta U_WB without equivalence",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "W/(m2K)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "5.1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 5.1",
+  "asWritten": "",
+  "evidence": "source not yet found: also DIN V 18599-2 6.2.5. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.delta-u.category-a",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "5.1",
+  "symbol": "Delta U_WB category A",
+  "recommended": 0.05,
+  "naDe": 0.05,
+  "unit": "W/(m2K)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "5.1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 5.1",
+  "asWritten": "",
+  "evidence": "source not yet found: also DIN V 18599-2 6.2.5. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.delta-u.category-b",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "5.1",
+  "symbol": "Delta U_WB category B",
+  "recommended": 0.03,
+  "naDe": 0.03,
+  "unit": "W/(m2K)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "5.1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 5.1",
+  "asWritten": "",
+  "evidence": "source not yet found: also DIN V 18599-2 6.2.5. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.moisture-increase.timber",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.2.2",
+  "symbol": "increase of timber moisture",
+  "recommended": 5.0,
+  "naDe": 5.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.2.2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.2.2",
+  "asWritten": "",
+  "evidence": "source not yet found:  UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.moisture-increase.wood-products",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.2.2",
+  "symbol": "increase of wood product moisture",
+  "recommended": 3.0,
+  "naDe": 3.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.2.2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.2.2",
+  "asWritten": "",
+  "evidence": "source not yet found:  UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.annex-a.drying-pressure.1700",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "A.2.6",
+  "symbol": "saturation pressure at the condensation plane, 1700.0 Pa",
+  "recommended": 1700.0,
+  "naDe": 1700.0,
+  "unit": "Pa",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "A.2.6"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 A.2.6",
+  "asWritten": "",
+  "evidence": "source not yet found:  UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.annex-a.drying-pressure.2000",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "A.2.6",
+  "symbol": "saturation pressure at the condensation plane, 2000.0 Pa",
+  "recommended": 2000.0,
+  "naDe": 2000.0,
+  "unit": "Pa",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "A.2.6"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 A.2.6",
+  "asWritten": "",
+  "evidence": "source not yet found:  UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.light-mass",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "areal mass up to which the light column applies",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "kg/m2",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.low-temperature-from",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "room temperature from which the low-temperature column applies",
+  "recommended": 12.0,
+  "naDe": 12.0,
+  "unit": "degC",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.table3.low-temperature-below",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 3",
+  "symbol": "room temperature below which the low-temperature column applies",
+  "recommended": 19.0,
+  "naDe": 19.0,
+  "unit": "degC",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.summer.s-x.solar-glazing-g-max",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "Table 8",
+  "symbol": "g up to which glazing counts as solar control glazing",
+  "recommended": 0.4,
+  "naDe": 0.4,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "Table 8"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 Table 8",
+  "asWritten": "",
+  "evidence": "source not yet found: UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.mould.theta-si-min",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "6.2-6.3",
+  "symbol": "surface temperature at a linear junction",
+  "recommended": 12.6,
+  "naDe": 12.6,
+  "unit": "degC",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "6.2-6.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 6.2-6.3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINM-03. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.mould.r-se",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "6.2-6.3",
+  "symbol": "outer surface resistance of the reference climate",
+  "recommended": 0.04,
+  "naDe": 0.04,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "6.2-6.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 6.2-6.3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINM-03. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.mould.phi-i",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "6.2-6.3",
+  "symbol": "indoor relative humidity of the reference climate",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "6.2-6.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 6.2-6.3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINM-03. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.scope.5.temperature-min",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "5 / 6",
+  "symbol": "room temperature from which section 5 applies",
+  "recommended": 12.0,
+  "naDe": 12.0,
+  "unit": "degC",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "5 / 6"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 5 / 6",
+  "asWritten": "",
+  "evidence": "source not yet found: DINM-01. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-2.scope.6.temperature-min",
+  "code": "DIN 4108-2",
+  "part": "",
+  "clause": "5 / 6",
+  "symbol": "room temperature from which section 6 applies",
+  "recommended": 19.0,
+  "naDe": 19.0,
+  "unit": "degC",
+  "source": {
+   "document": "DIN 4108-2",
+   "edition": "to be recorded at verification",
+   "locator": "5 / 6"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-2 5 / 6",
+  "asWritten": "",
+  "evidence": "source not yet found: DINM-01. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.annex-a.elevation-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.2.1",
+  "symbol": "site elevation up to which the period method applies",
+  "recommended": 700.0,
+  "naDe": 700.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.2.1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.2.1",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-01. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.slab.inboard-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.3.3",
+  "symbol": "s_d room side, recommendation",
+  "recommended": 20.0,
+  "naDe": 20.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.3.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.3.3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-03. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.attic.openings-share-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.5 / Figure 17",
+  "symbol": "openings per attic area",
+  "recommended": 0.002,
+  "naDe": 0.002,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.5 / Figure 17"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.5 / Figure 17",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-04. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.attic.tight-insulation-sd",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.5 / Figure 17",
+  "symbol": "s_d of diffusion-tight insulation",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.5 / Figure 17"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.5 / Figure 17",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-04. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.attic.upper-sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.5 / Figure 17",
+  "symbol": "s_d above the insulation",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.5 / Figure 17"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.5 / Figure 17",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-04. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.attic.upper-sd-max-tight",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.5 / Figure 17",
+  "symbol": "s_d above diffusion-tight insulation",
+  "recommended": 25.0,
+  "naDe": 25.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.5 / Figure 17"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.5 / Figure 17",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-04. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.attic.airtight-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.5 / Figure 17",
+  "symbol": "s_d airtight layer",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.5 / Figure 17"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.5 / Figure 17",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-04. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.attic.inboard-share-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.5 / Figure 17",
+  "symbol": "room-side share of the resistance",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.5 / Figure 17"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.5 / Figure 17",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-04. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.perimeter.inboard-share-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.3.2",
+  "symbol": "room-side share of the resistance",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.3.2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.3.2",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-05. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.interior-insulation.resistance-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.2",
+  "symbol": "resistance of the insulation",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.2",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-06. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.interior-insulation.resistance-without-barrier",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.2",
+  "symbol": "resistance without a room-side s_d requirement",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.2",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-06. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.interior-insulation.inboard-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.2",
+  "symbol": "s_d room side",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.2",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-06. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.unventilated-roof.outboard-sd.row-1",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.2 / Table 3",
+  "symbol": "s_d outside, row 1",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.2 / Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.2 / Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-07. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.unventilated-roof.outboard-sd.row-2",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.2 / Table 3",
+  "symbol": "s_d outside, row 2",
+  "recommended": 0.3,
+  "naDe": 0.3,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.2 / Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.2 / Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-07. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.unventilated-roof.outboard-sd.row-3",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.2 / Table 3",
+  "symbol": "s_d outside, row 3",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.2 / Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.2 / Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-07. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.unventilated-roof.inboard-sd-min.row-1",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.2 / Table 3",
+  "symbol": "s_d room side, row 1",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.2 / Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.2 / Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-07. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.unventilated-roof.inboard-sd-min.row-2",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.2 / Table 3",
+  "symbol": "s_d room side, row 2",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.2 / Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.2 / Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-07. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.unventilated-roof.inboard-sd-factor.row-3",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.2 / Table 3",
+  "symbol": "room-side s_d as a multiple of the outside s_d, row 3",
+  "recommended": 6.0,
+  "naDe": 6.0,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.2 / Table 3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.2 / Table 3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-07. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.unventilated-roof.inboard-share-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1",
+  "symbol": "room-side share of the resistance",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-07. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.low-slope-below",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "slope below which the low-slope rules apply",
+  "recommended": 5.0,
+  "naDe": 5.0,
+  "unit": "deg",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.openings-share-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "openings per roof area",
+  "recommended": 0.002,
+  "naDe": 0.002,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.openings-per-metre-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "openings per metre of eave",
+  "recommended": 0.02,
+  "naDe": 0.02,
+  "unit": "m2/m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.ridge-share-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "ridge openings per roof area",
+  "recommended": 0.0005,
+  "naDe": 0.0005,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.ridge-per-metre-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "openings per metre of ridge",
+  "recommended": 0.005,
+  "naDe": 0.005,
+  "unit": "m2/m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.height-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "free height",
+  "recommended": 0.02,
+  "naDe": 0.02,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.inboard-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "s_d room side",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.low-slope.height-share-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "free height per channel area and width",
+  "recommended": 0.002,
+  "naDe": 0.002,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.low-slope.height-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "free height",
+  "recommended": 0.05,
+  "naDe": 0.05,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.low-slope.inboard-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "s_d room side",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.low-slope.length-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "airflow length",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.ventilated-roof.low-slope.inboard-share-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4 / Figures 15 and 16",
+  "symbol": "room-side share of the resistance",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4 / Figures 15 and 16"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4 / Figures 15 and 16",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-09. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.drying-reserve.roof",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.2.3 / DIN 68800-2",
+  "symbol": "annual drying reserve of roofs",
+  "recommended": 0.25,
+  "naDe": 0.25,
+  "unit": "kg/m2",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.2.3 / DIN 68800-2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.2.3 / DIN 68800-2",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-10. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.drying-reserve.wall",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.2.3 / DIN 68800-2",
+  "symbol": "annual drying reserve of walls",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "kg/m2",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.2.3 / DIN 68800-2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.2.3 / DIN 68800-2",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-10. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-diffusion.insulation-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.10-5.3.4.2.11",
+  "symbol": "s_d of layer 3",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.10-5.3.4.2.11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.10-5.3.4.2.11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-11. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-diffusion.barrier-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.10-5.3.4.2.11",
+  "symbol": "s_d of layer 4",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.10-5.3.4.2.11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.10-5.3.4.2.11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-11. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.wet.rh-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "relative humidity of the wet test",
+  "recommended": 88.0,
+  "naDe": 88.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.wet.rh-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "relative humidity of the wet test",
+  "recommended": 92.0,
+  "naDe": 92.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.wet.sd-max.figure-11",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "s_d wet, figure 11",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.wet.sd-max.figures-8-14",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "s_d wet, figures 8 and 14",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.dry.rh-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "relative humidity of the dry test",
+  "recommended": 23.0,
+  "naDe": 23.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.dry.rh-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "relative humidity of the dry test",
+  "recommended": 27.0,
+  "naDe": 27.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.dry.sd-min.figure-11",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "s_d dry, figure 11",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.dry.sd-max.figure-11",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "s_d dry, figure 11",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.dry.sd-min.figures-8-14",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "s_d dry, figures 8 and 14",
+  "recommended": 4.0,
+  "naDe": 4.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-variable-sd.room.share-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.1 / Table 4",
+  "symbol": "room-side share of the resistance, figure 11",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.1 / Table 4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.1 / Table 4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-12. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.inverted-roof.light-mass",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.13",
+  "symbol": "mass below which the resistance rule applies",
+  "recommended": 250.0,
+  "naDe": 250.0,
+  "unit": "kg/m2",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.13"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.13",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-13. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.inverted-roof.resistance-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.13",
+  "symbol": "resistance below the waterproofing",
+  "recommended": 0.15,
+  "naDe": 0.15,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.13"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.13",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-13. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.height.max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "building height",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.share.max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "cavity share of the resistance",
+  "recommended": 50.0,
+  "naDe": 50.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.share.raised-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "raised cavity share",
+  "recommended": 60.0,
+  "naDe": 60.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.share.raised-height-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "building height for the raised share",
+  "recommended": 8.0,
+  "naDe": 8.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.share.raised-absorptance-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "short-wave absorptance for the raised share",
+  "recommended": 0.9,
+  "naDe": 0.9,
+  "unit": "",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.layer2.sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "s_d of layer 2",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.layer2.tight-insulation-sd",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "s_d of layer 3 that frees layer 2",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.layer4.sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "s_d of layer 4",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-joist.layer4.tight-insulation-sd",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.11 / Figure 14",
+  "symbol": "s_d of layer 3 that frees layer 4",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.11 / Figure 14"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.11 / Figure 14",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-14. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.under-rafter-roof.outboard-sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.9 / Figure 12",
+  "symbol": "s_d outside",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.9 / Figure 12"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.9 / Figure 12",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-15. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.under-rafter-roof.insulation-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.9 / Figure 12",
+  "symbol": "s_d of the insulation",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.9 / Figure 12"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.9 / Figure 12",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-15. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.under-rafter-roof.inboard-share-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.9 / Figure 12",
+  "symbol": "room-side share of the resistance",
+  "recommended": 20.0,
+  "naDe": 20.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.9 / Figure 12"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.9 / Figure 12",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-15. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.retrofit-roof.underlay-sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.8 / Figure 11",
+  "symbol": "s_d of the underlay",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.8 / Figure 11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.8 / Figure 11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-16. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.retrofit-roof.boards-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.8 / Figure 11",
+  "symbol": "board thickness",
+  "recommended": 0.024,
+  "naDe": 0.024,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.8 / Figure 11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.8 / Figure 11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-16. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.retrofit-roof.wool-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.8 / Figure 11",
+  "symbol": "mineral wool thickness",
+  "recommended": 0.12,
+  "naDe": 0.12,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.8 / Figure 11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.8 / Figure 11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-16. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.retrofit-roof.wool-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.8 / Figure 11",
+  "symbol": "mineral wool thickness",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.8 / Figure 11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.8 / Figure 11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-16. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.retrofit-roof.rafters-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.8 / Figure 11",
+  "symbol": "rafter height",
+  "recommended": 0.12,
+  "naDe": 0.12,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.8 / Figure 11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.8 / Figure 11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-16. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.retrofit-roof.rafters-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.8 / Figure 11",
+  "symbol": "rafter height",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.8 / Figure 11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.8 / Figure 11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-16. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.retrofit-roof.above-foam-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.8 / Figure 11",
+  "symbol": "foam thickness above the rafters",
+  "recommended": 0.05,
+  "naDe": 0.05,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.8 / Figure 11"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.8 / Figure 11",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-16. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-above-structure.vapour.sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.10 / Figure 13",
+  "symbol": "s_d of the separate layer",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.10 / Figure 13"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.10 / Figure 13",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-17. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-above-structure.vapour.tight-insulation-sd",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.10 / Figure 13",
+  "symbol": "s_d of the insulation without a layer",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.10 / Figure 13"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.10 / Figure 13",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-17. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-above-structure.share.max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.10 / Figure 13",
+  "symbol": "share of structure and lining",
+  "recommended": 20.0,
+  "naDe": 20.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.10 / Figure 13"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.10 / Figure 13",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-17. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-above-structure.waterproofing.sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.10 / Figure 13",
+  "symbol": "s_d of the waterproofing, recommendation",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.10 / Figure 13"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.10 / Figure 13",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-17. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-above-structure.waterproofing.tight-insulation-sd",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.10 / Figure 13",
+  "symbol": "s_d of the insulation that frees the waterproofing",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.10 / Figure 13"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.10 / Figure 13",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-17. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.fibre-rafter-roof.above-r-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "symbol": "resistance above the rafters",
+  "recommended": 1.6,
+  "naDe": 1.6,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-18. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.fibre-rafter-roof.underlay-sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "symbol": "s_d of the underlay",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-18. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.fibre-rafter-roof.airtight-sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "symbol": "s_d of the airtight layer",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-18. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.fibre-rafter-roof.cavity-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "symbol": "still air layer, figure 7",
+  "recommended": 0.08,
+  "naDe": 0.08,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-18. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.fibre-rafter-roof.inside-r-max.figure-6",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "symbol": "room-side resistance",
+  "recommended": 5.2,
+  "naDe": 5.2,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-18. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.fibre-rafter-roof.inside-r-max.figure-7",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "symbol": "room-side resistance",
+  "recommended": 3.0,
+  "naDe": 3.0,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-18. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.fibre-rafter-roof.inside-sd-min.figure-6",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "symbol": "s_d room side",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-18. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.fibre-rafter-roof.inside-sd-min.figure-7",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "symbol": "s_d room side",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.3-5.3.4.2.4 / Figures 6 and 7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-18. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.exterior.sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "s_d outside",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.exterior.sd-max-tight",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "s_d outside above diffusion-tight foam",
+  "recommended": 25.0,
+  "naDe": 25.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.exterior.tight-insulation-sd",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "s_d of the foam",
+  "recommended": 1500.0,
+  "naDe": 1500.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.thickness.min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "foam thickness",
+  "recommended": 0.08,
+  "naDe": 0.08,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-8.mineral-wool",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "cavity and lining resistance, figure 8, mineral-wool",
+  "recommended": 5.7,
+  "naDe": 5.7,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-8.wood-fibre",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "cavity and lining resistance, figure 8, wood-fibre",
+  "recommended": 5.2,
+  "naDe": 5.2,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-9.mineral-wool",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "cavity and lining resistance, figure 9, mineral-wool",
+  "recommended": 5.2,
+  "naDe": 5.2,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-9.wood-fibre",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "cavity and lining resistance, figure 9, wood-fibre",
+  "recommended": 4.0,
+  "naDe": 4.0,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-10.mineral-wool",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "cavity and lining resistance, figure 10, mineral-wool",
+  "recommended": 4.0,
+  "naDe": 4.0,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.cavity.r-max.figure-10.wood-fibre",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "cavity and lining resistance, figure 10, wood-fibre",
+  "recommended": 4.0,
+  "naDe": 4.0,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-rafter.colour.free-share-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "symbol": "cavity share that frees the colour",
+  "recommended": 20.0,
+  "naDe": 20.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7 / Figures 8-10"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7 / Figures 8-10",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-19. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-diffusion.air.sd-min.figure-8",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7",
+  "symbol": "s_d airtight layer, figure 8",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-20. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-diffusion.air.sd-max.figure-8",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7",
+  "symbol": "s_d airtight layer, figure 8",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-20. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-diffusion.air.sd-min.figures-9-10",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7",
+  "symbol": "s_d airtight layer, figures 9 and 10",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-20. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-diffusion.lining.sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7",
+  "symbol": "s_d of the lining",
+  "recommended": 0.1,
+  "naDe": 0.1,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-20. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-diffusion.lining.sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7",
+  "symbol": "s_d of the lining",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-20. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.roof-foam-diffusion.share.max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.4.2.5-5.3.4.2.7",
+  "symbol": "room-side share of the resistance, figure 10",
+  "recommended": 20.0,
+  "naDe": 20.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.4.2.5-5.3.4.2.7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.4.2.5-5.3.4.2.7",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-20. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-frame-wall.infill.sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.4",
+  "symbol": "s_d room side, visible infill",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-24. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-frame-wall.infill.sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.4",
+  "symbol": "s_d room side, visible infill",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-24. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-frame-wall.interior.r-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.4",
+  "symbol": "interior insulation",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-24. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-frame-wall.interior.r-without-barrier",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.4",
+  "symbol": "interior insulation without a room-side s_d requirement",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "m2K/W",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-24. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-frame-wall.interior.sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.4",
+  "symbol": "s_d room side, interior insulation",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-24. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-frame-wall.interior.sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.4",
+  "symbol": "s_d room side, interior insulation",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-24. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-frame-wall.rendered.sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.4",
+  "symbol": "s_d of rendered exterior insulation",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.4"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.4",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-24. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-wall-layers.inboard-sd-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.3(a)-(c)",
+  "symbol": "s_d room side",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.3(a)-(c)"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.3(a)-(c)",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-27. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-wall-layers.outboard-sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.3(a)-(c)",
+  "symbol": "s_d of the outer sheathing",
+  "recommended": 0.3,
+  "naDe": 0.3,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.3(a)-(c)"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.3(a)-(c)",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-27. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-wall-layers.water-shedding-sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.3(a)-(c)",
+  "symbol": "s_d of the water-shedding layer",
+  "recommended": 0.3,
+  "naDe": 0.3,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.3(a)-(c)"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.3(a)-(c)",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-27. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.timber-wall-layers.render-sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.3(a)-(c)",
+  "symbol": "s_d of the water-repellent render",
+  "recommended": 0.7,
+  "naDe": 0.7,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.3(a)-(c)"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.3(a)-(c)",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-27. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.masonry-cladding.joint-share-min",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.1",
+  "symbol": "joint area of mortared cladding",
+  "recommended": 5.0,
+  "naDe": 5.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.1",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-28. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.masonry-cladding.opening",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "5.3.2.1",
+  "symbol": "opening of one-sided ventilation",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "cm2/m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "5.3.2.1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 5.3.2.1",
+  "asWritten": "",
+  "evidence": "source not yet found: DINA-28. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.rain.coating.ww-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "6.4 / Table 5",
+  "symbol": "water absorption W_w",
+  "recommended": 0.5,
+  "naDe": 0.5,
+  "unit": "kg/(m2 h0.5)",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "6.4 / Table 5"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 6.4 / Table 5",
+  "asWritten": "",
+  "evidence": "source not yet found: rain protection case. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.rain.coating.sd-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "6.4 / Table 5",
+  "symbol": "s_d of the coating",
+  "recommended": 2.0,
+  "naDe": 2.0,
+  "unit": "m",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "6.4 / Table 5"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 6.4 / Table 5",
+  "asWritten": "",
+  "evidence": "source not yet found: rain protection case. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.rain.coating.product-max",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "6.4 / Table 5",
+  "symbol": "product of W_w and s_d",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "kg/(m h0.5)",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "6.4 / Table 5"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 6.4 / Table 5",
+  "asWritten": "",
+  "evidence": "source not yet found: rain protection case. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.rain.joint.height-min.i",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "6.5.2 / Table 7",
+  "symbol": "step height, group I",
+  "recommended": 60.0,
+  "naDe": 60.0,
+  "unit": "mm",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "6.5.2 / Table 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 6.5.2 / Table 7",
+  "asWritten": "",
+  "evidence": "source not yet found: rain protection case. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.rain.joint.height-min.ii",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "6.5.2 / Table 7",
+  "symbol": "step height, group II",
+  "recommended": 80.0,
+  "naDe": 80.0,
+  "unit": "mm",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "6.5.2 / Table 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 6.5.2 / Table 7",
+  "asWritten": "",
+  "evidence": "source not yet found: rain protection case. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.rain.joint.height-min.iii",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "6.5.2 / Table 7",
+  "symbol": "step height, group III",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "mm",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "6.5.2 / Table 7"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 6.5.2 / Table 7",
+  "asWritten": "",
+  "evidence": "source not yet found: rain protection case. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.rain.wall.thickness.i",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "6.5.1 / Table 6 row 2",
+  "symbol": "single-leaf wall, group I",
+  "recommended": 310.0,
+  "naDe": 310.0,
+  "unit": "mm",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "6.5.1 / Table 6 row 2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 6.5.1 / Table 6 row 2",
+  "asWritten": "",
+  "evidence": "source not yet found: rain protection case. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-3.rain.wall.thickness.ii",
+  "code": "DIN 4108-3",
+  "part": "",
+  "clause": "6.5.1 / Table 6 row 2",
+  "symbol": "single-leaf wall, group II",
+  "recommended": 375.0,
+  "naDe": 375.0,
+  "unit": "mm",
+  "source": {
+   "document": "DIN 4108-3",
+   "edition": "to be recorded at verification",
+   "locator": "6.5.1 / Table 6 row 2"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-3 6.5.1 / Table 6 row 2",
+  "asWritten": "",
+  "evidence": "source not yet found: rain protection case. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-8.surface-exposure.hours-min",
+  "code": "DIN 4108-8",
+  "part": "",
+  "clause": "4.2.1",
+  "symbol": "daily hours above the critical surface humidity",
+  "recommended": 12.0,
+  "naDe": 12.0,
+  "unit": "h",
+  "source": {
+   "document": "DIN 4108-8",
+   "edition": "to be recorded at verification",
+   "locator": "4.2.1"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-8 4.2.1",
+  "asWritten": "",
+  "evidence": "source not yet found: DINM-02. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-8.steady-humidity.surface-humidity",
+  "code": "DIN 4108-8",
+  "part": "",
+  "clause": "5.2-5.3",
+  "symbol": "critical surface humidity",
+  "recommended": 80.0,
+  "naDe": 80.0,
+  "unit": "%",
+  "source": {
+   "document": "DIN 4108-8",
+   "edition": "to be recorded at verification",
+   "locator": "5.2-5.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108-8 5.2-5.3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINM-04. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.corrected-psi.figure-222.replacement",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "7.13.3 / 7.26",
+  "symbol": "Psi_ref, figure 222, replacement model",
+  "recommended": 0.08,
+  "naDe": 0.08,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "7.13.3 / 7.26"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 7.13.3 / 7.26",
+  "asWritten": "",
+  "evidence": "source not yet found: DINT-01, corrigendum 1. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.corrected-psi.figure-223.replacement",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "7.13.3 / 7.26",
+  "symbol": "Psi_ref, figure 223, replacement model",
+  "recommended": 0.01,
+  "naDe": 0.01,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "7.13.3 / 7.26"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 7.13.3 / 7.26",
+  "asWritten": "",
+  "evidence": "source not yet found: DINT-01, corrigendum 1. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.corrected-psi.figure-386.replacement",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "7.13.3 / 7.26",
+  "symbol": "Psi_ref, figure 386, replacement model",
+  "recommended": 0.2,
+  "naDe": 0.2,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "7.13.3 / 7.26"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 7.13.3 / 7.26",
+  "asWritten": "",
+  "evidence": "source not yet found: DINT-01, corrigendum 1. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.corrected-psi.figure-388.replacement",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "7.13.3 / 7.26",
+  "symbol": "Psi_ref, figure 388, replacement model",
+  "recommended": 0.22,
+  "naDe": 0.22,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "7.13.3 / 7.26"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 7.13.3 / 7.26",
+  "asWritten": "",
+  "evidence": "source not yet found: DINT-01, corrigendum 1. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.corrected-psi.figure-386.detailed",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "7.13.3 / 7.26",
+  "symbol": "Psi_ref, figure 386, detailed model",
+  "recommended": -0.1,
+  "naDe": -0.1,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "7.13.3 / 7.26"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 7.13.3 / 7.26",
+  "asWritten": "",
+  "evidence": "source not yet found: DINT-01, corrigendum 1. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.corrected-psi.figure-388.detailed",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "7.13.3 / 7.26",
+  "symbol": "Psi_ref, figure 388, detailed model",
+  "recommended": -0.1,
+  "naDe": -0.1,
+  "unit": "W/(mK)",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "7.13.3 / 7.26"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 7.13.3 / 7.26",
+  "asWritten": "",
+  "evidence": "source not yet found: DINT-01, corrigendum 1. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-bb2.pictorial-setback.max",
+  "code": "DIN 4108 Beiblatt 2",
+  "part": "",
+  "clause": "7.23.3",
+  "symbol": "setback, figures 375 and 376",
+  "recommended": 300.0,
+  "naDe": 300.0,
+  "unit": "mm",
+  "source": {
+   "document": "DIN 4108 Beiblatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "7.23.3"
+  },
+  "status": "unverified",
+  "specRef": "DIN 4108 Beiblatt 2 7.23.3",
+  "asWritten": "",
+  "evidence": "source not yet found: DINT-05. UNVERIFIED: number taken from the program, not read from the printed standard."
+ },
+ {
+  "id": "ndp.din4108-11.bond-ageing.days-min",
+  "code": "DIN EN 17990",
+  "part": "",
+  "clause": "1",
+  "symbol": "ageing duration",
+  "recommended": 120.0,
+  "naDe": 120.0,
+  "unit": "d",
+  "source": {
+   "document": "DIN EN 17990",
+   "edition": "to be recorded at verification",
+   "locator": "1"
+  },
+  "status": "unverified",
+  "specRef": "DIN EN 17990 1",
+  "asWritten": "",
+  "evidence": "source not yet found: DINB-02. UNVERIFIED: number taken from the program, not read from the printed standard."
+ }
+]

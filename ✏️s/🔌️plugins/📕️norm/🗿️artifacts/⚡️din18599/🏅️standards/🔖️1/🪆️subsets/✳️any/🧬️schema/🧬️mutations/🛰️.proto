@@ -1,40 +1,269 @@
 syntax = "proto3";
-package semio.s.norm_energy.din18599.mutation;
-
-message FacadeDaylightEvidence { double room_depth_m = 1; double room_width_m = 2; double opening_width_m = 3; double lintel_height_m = 4; double work_plane_height_m = 5; bool allow_extended_depth = 6; string reference = 7; }
-message LightingRoomIndexEvidence { double room_length_m = 1; double room_width_m = 2; double luminaire_height_m = 3; double work_plane_height_m = 4; string reference = 5; }
-message ChangeZoneFacadeDaylight { string zone_id = 1; FacadeDaylightEvidence new_facade_daylight = 2; }
-message ChangeZoneOccupancyProfile { string zone_id = 1; optional string new_occupancy_profile = 2; }
-message ChangeZoneLightingRoomIndex { string zone_id = 1; LightingRoomIndexEvidence new_lighting_room_index = 2; }
-
+package semio.s.norm_energy.din18599;
 message Din18599Mutation {
-  // @state artifact
-  string use_class = 1;
-  // @state artifact
-  double heated_area_m2 = 2;
-  // @state artifact
-  uint32 occupants = 3;
-  // @state artifact
-  double h_t = 4;
-  // @state artifact
-  double h_v = 5;
-  // @state artifact
-  string climate = 6;
-  // @state artifact
-  double internal_gains_w_m2 = 7;
-  // @state artifact
-  double solar_gains_kwh = 8;
-  // @state artifact
-  double system_losses_kwh = 9;
-  // @state artifact
-  double renewable_kwh = 10;
-  // @state artifact
-  double annual_limit_kwh = 11;
-  // @state artifact
-  string energy_carrier = 12;
-  // @state artifact
-  double reference_q_p_kwh = 13;
-  ChangeZoneFacadeDaylight change_zone_facade_daylight = 50;
-  ChangeZoneOccupancyProfile change_zone_occupancy_profile = 52;
-  ChangeZoneLightingRoomIndex change_zone_lighting_room_index = 51;
+  oneof kind {
+    ChangeBuildingCategory change_building_category = 1;
+    ChangeAttachment change_attachment = 2;
+    ChangeUseClass change_use_class = 3;
+    ChangeMethod change_method = 4;
+    ChangeNetFloorAreaM2 change_net_floor_area_m2 = 5;
+    ChangeHeatedVolumeM3 change_heated_volume_m3 = 6;
+    ChangeGegQpFactor change_geg_qp_factor = 7;
+    ChangeDeltaUWb change_delta_u_wb = 8;
+    ChangeAutomationClass change_automation_class = 9;
+    SpecifyHeatingSystem specify_heating_system = 10;
+    SpecifyDhwSystem specify_dhw_system = 11;
+    UpdateVentilation update_ventilation = 12;
+    UpdateCooling update_cooling = 13;
+    UpdateLighting update_lighting = 14;
+    UpdateRenewables update_renewables = 15;
+    InsertZone insert_zone = 16;
+    RemoveZone remove_zone = 17;
+    ChangeZoneLabelEn change_zone_label_en = 18;
+    ChangeZoneLabelDe change_zone_label_de = 19;
+    ChangeZoneUsageProfile change_zone_usage_profile = 20;
+    ChangeZoneFanSchedule change_zone_fan_schedule = 21;
+    ChangeZoneOccupants change_zone_occupants = 22;
+    ChangeZoneAreaM2 change_zone_area_m2 = 23;
+    ChangeZoneVolumeM3 change_zone_volume_m3 = 24;
+    ChangeZoneThetaIHeatC change_zone_theta_i_heat_c = 25;
+    ChangeZoneThetaICoolC change_zone_theta_i_cool_c = 26;
+    ChangeZoneInternalGainsWM2 change_zone_internal_gains_w_m2 = 27;
+    ChangeZoneLightingPowerWM2 change_zone_lighting_power_w_m2 = 28;
+    ChangeZoneThermalMass change_zone_thermal_mass = 29;
+    InsertElement insert_element = 30;
+    RemoveElement remove_element = 31;
+    ChangeElementLabelEn change_element_label_en = 32;
+    ChangeElementLabelDe change_element_label_de = 33;
+    ChangeElementKind change_element_kind = 34;
+    ChangeElementZoneId change_element_zone_id = 35;
+    ChangeElementAreaM2 change_element_area_m2 = 36;
+    ChangeElementOrientationDeg change_element_orientation_deg = 37;
+    ChangeElementTiltDeg change_element_tilt_deg = 38;
+    ChangeElementGValue change_element_g_value = 39;
+    ChangeElementFc change_element_fc = 40;
+    ChangeElementTransparentAreaRatio change_element_transparent_area_ratio = 41;
+    ChangeElementAdjacency change_element_adjacency = 42;
+    ChangeElementU change_element_u = 43;
+    UpdateClimate update_climate = 44;
+    ChangeThermalBridgeCorrection change_thermal_bridge_correction = 45;
+    ChangeAirTreatmentEvidence change_air_treatment_evidence = 46;
+    ChangeZoneFacadeDaylight change_zone_facade_daylight = 47;
+    ChangeZoneLightingRoomIndex change_zone_lighting_room_index = 48;
+    ChangeZoneOccupancyProfile change_zone_occupancy_profile = 49;
+    ChangeConstructionState change_construction_state = 50;
+    ChangeStatedZero change_stated_zero = 51;
+    RemoveStatedZero remove_stated_zero = 52;
+  }
+}
+message ChangeBuildingCategory {
+  BuildingCategory new_building_category = 1;
+}
+message ChangeAttachment {
+  Attachment new_attachment = 1;
+}
+message ChangeUseClass {
+  UseClass new_use_class = 1;
+}
+message ChangeMethod {
+  CalculationMethod new_method = 1;
+}
+message ChangeNetFloorAreaM2 {
+  double new_net_floor_area_m2 = 1;
+}
+message ChangeHeatedVolumeM3 {
+  double new_heated_volume_m3 = 1;
+}
+message ChangeGegQpFactor {
+  double new_geg_qp_factor = 1;
+}
+message ChangeDeltaUWb {
+  double new_delta_u_wb_w_m2k = 1;
+}
+message ChangeAutomationClass {
+  AutomationClass new_automation_class = 1;
+}
+message SpecifyHeatingSystem {
+  HeatingSystem new_heating = 1;
+}
+message SpecifyDhwSystem {
+  DhwSystem new_dhw = 1;
+}
+message UpdateVentilation {
+  VentilationSystem new_ventilation = 1;
+}
+message UpdateCooling {
+  CoolingSystem new_cooling = 1;
+}
+message UpdateLighting {
+  LightingSystem new_lighting = 1;
+}
+message UpdateRenewables {
+  Renewables new_renewables = 1;
+}
+message InsertZone {
+  uint64 index = 1;
+  ThermalZone zone = 2;
+}
+message RemoveZone {
+  string id = 1;
+}
+message ChangeZoneLabelEn {
+  string zone_id = 1;
+  string new_label_en = 2;
+}
+message ChangeZoneLabelDe {
+  string zone_id = 1;
+  string new_label_de = 2;
+}
+message ChangeZoneUsageProfile {
+  string zone_id = 1;
+  UsageProfile new_usage_profile = 2;
+}
+message ChangeZoneFanSchedule {
+  string zone_id = 1;
+  optional FanOperatingSchedule new_fan_schedule = 2;
+}
+message ChangeZoneOccupants {
+  string zone_id = 1;
+  uint32 new_occupants = 2;
+}
+message ChangeZoneAreaM2 {
+  string zone_id = 1;
+  double new_area_m2 = 2;
+}
+message ChangeZoneVolumeM3 {
+  string zone_id = 1;
+  double new_volume_m3 = 2;
+}
+message ChangeZoneThetaIHeatC {
+  string zone_id = 1;
+  double new_theta_i_heat_c = 2;
+}
+message ChangeZoneThetaICoolC {
+  string zone_id = 1;
+  double new_theta_i_cool_c = 2;
+}
+message ChangeZoneInternalGainsWM2 {
+  string zone_id = 1;
+  double new_internal_gains_w_m2 = 2;
+}
+message ChangeZoneLightingPowerWM2 {
+  string zone_id = 1;
+  double new_lighting_power_w_m2 = 2;
+}
+message ChangeZoneThermalMass {
+  string zone_id = 1;
+  ThermalMassClass new_thermal_mass_class = 2;
+  double new_c_wirk_wh_m2k = 3;
+}
+message InsertElement {
+  uint64 index = 1;
+  EnvelopeElement element = 2;
+}
+message RemoveElement {
+  string id = 1;
+}
+message ChangeElementLabelEn {
+  string element_id = 1;
+  string new_label_en = 2;
+}
+message ChangeElementLabelDe {
+  string element_id = 1;
+  string new_label_de = 2;
+}
+message ChangeElementKind {
+  string element_id = 1;
+  ElementKind new_kind = 2;
+}
+message ChangeElementZoneId {
+  string element_id = 1;
+  string new_zone_id = 2;
+}
+message ChangeElementAreaM2 {
+  string element_id = 1;
+  double new_area_m2 = 2;
+}
+message ChangeElementOrientationDeg {
+  string element_id = 1;
+  double new_orientation_deg = 2;
+}
+message ChangeElementTiltDeg {
+  string element_id = 1;
+  double new_tilt_deg = 2;
+}
+message ChangeElementGValue {
+  string element_id = 1;
+  double new_g_value = 2;
+}
+message ChangeElementFc {
+  string element_id = 1;
+  double new_fc = 2;
+}
+message ChangeElementTransparentAreaRatio {
+  string element_id = 1;
+  optional double new_transparent_area_ratio = 2;
+}
+message ChangeElementAdjacency {
+  string element_id = 1;
+  Adjacency new_adjacency = 2;
+}
+message ChangeElementU {
+  string element_id = 1;
+  double new_u_value_w_m2k = 2;
+}
+message UpdateClimate {
+  MonthlyClimate new_climate = 1;
+}
+message ChangeThermalBridgeCorrectionNewThermalBridgeCorrectionBridges {
+  string id = 1;
+  string source = 2;
+  double length_m = 3;
+  double actual_psi_w_mk = 4;
+  optional double reference_psi_w_mk = 5;
+}
+
+message ChangeThermalBridgeCorrectionNewThermalBridgeCorrection {
+  string category = 1;
+  bool coverage_confirmed = 2;
+  repeated ChangeThermalBridgeCorrectionNewThermalBridgeCorrectionBridges bridges = 3;
+}
+
+message ChangeThermalBridgeCorrection {
+  optional ChangeThermalBridgeCorrectionNewThermalBridgeCorrection new_thermal_bridge_correction = 1;
+}
+message ChangeAirTreatmentEvidenceNewAirTreatmentEvidence {
+  string period = 1;
+  string process = 2;
+  double indicator_kwh_per_m3_h = 3;
+  double airflow_m3_h = 4;
+  string indicator_reference = 5;
+  string airflow_reference = 6;
+  string scope = 7;
+}
+
+message ChangeAirTreatmentEvidence {
+  optional ChangeAirTreatmentEvidenceNewAirTreatmentEvidence new_air_treatment_evidence = 1;
+}
+message ChangeZoneFacadeDaylight {
+  string zone_id = 1;
+  optional FacadeDaylightEvidence new_facade_daylight = 2;
+}
+message ChangeZoneLightingRoomIndex {
+  string zone_id = 1;
+  optional LightingRoomIndexEvidence new_lighting_room_index = 2;
+}
+message ChangeZoneOccupancyProfile {
+  string zone_id = 1;
+  optional OccupancyProfile new_occupancy_profile = 2;
+}
+message ChangeConstructionState {
+  ConstructionState new_construction_state = 1;
+}
+message ChangeStatedZero {
+  string path = 1;
+  string new_reason = 2;
+}
+message RemoveStatedZero {
+  string path = 1;
 }

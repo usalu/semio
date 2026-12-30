@@ -1,0 +1,11 @@
+# Mesh cutter admission and dense geometry
+
+Closed mesh operands can now contain the tiny numerical discontinuities commonly found at UV seams. The exact pass still admits already closed meshes directly. When it detects an open edge, a cooperative spatial scan can weld only unresolved boundary endpoints within a scale-relative arithmetic tolerance. The result is checked again for a reciprocal, oriented closed boundary and positive volume. A rounded cylinder seam matches the independent Manifold volume; the same cylinder with a real gap is refused.
+
+Dense convex operands can use a directly constructed BSP from proved supporting planes. The proof uses a bounded spatial tree and tests all needed vertex supports. Complex or uncertified operands use the general bounded Boolean path. A shot retains the same stock partition across its ordered cutters and uses a nondecreasing geometric tolerance. A changed cutter length therefore does not force the renderer to rebuild the partition from a dense, already cut mesh.
+
+The 4,800-triangle cylinder fixture previously exceeded the Boolean work limit. Both differently sized through-cutters now complete inside the existing limit and independently match area and volume against a Manifold cross-section extruded from two separated holes. The full regression run `20261230T052220106Z-18240-da70sl` passed 162 tests and 15,877 assertions, including the Chromium WebGL cut preview and export. The dense test, including its independent reference, took 124 ms in that run. It is a fixture measurement, independent of package startup and authored model import.
+
+The release input scanner resolves all relative imports from 102 pinned sources, and the two release gating laws passed. The scoped browser release producer is still queued in session 75147. The renderer-only producer remains live with no candidate receipt. The installed Pages folder still identifies the previous accepted receipt `a463829170d3f5abfbf79b988a19f95ba59782db5b606796949e0a9d6114a673`.
+
+Native work added cancellation stages for the topology builder, lane allocation receipts for assembly bake, and an uncertified native materializer for the supported analytic subset of the new B-rep wire. They still require exact-head compilation, verification and production routing. This work does not claim production-native mesh cutters or exact B-rep cutting.

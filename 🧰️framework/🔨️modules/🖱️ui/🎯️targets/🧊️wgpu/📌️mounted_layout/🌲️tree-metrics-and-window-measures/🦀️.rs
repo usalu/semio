@@ -233,7 +233,8 @@ fn tree_item_detail_node(tree: &UiTree, item: NodeId) -> Option<NodeId> {
     tree.document_node(props.detail?)
 }
 
-fn tree_section_header_toolbar_node(tree: &UiTree, section: NodeId) -> Option<NodeId> {
+/// 🧰️ Resolves the mounted toolbar node of a tree section.
+pub fn tree_section_header_toolbar_node(tree: &UiTree, section: NodeId) -> Option<NodeId> {
     let document = tree.document()?;
     let record = document.record(tree.document_id(section)?)?;
     let ui_contract::Component::TreeSection(props) = &record.component else { return None };

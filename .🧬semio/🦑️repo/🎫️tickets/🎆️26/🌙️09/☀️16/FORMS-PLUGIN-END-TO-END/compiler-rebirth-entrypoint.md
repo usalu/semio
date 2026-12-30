@@ -1,0 +1,5 @@
+# Compiler child rebirth entrypoint
+
+Read-only kernel selection (`20261228T101929726Z-77857-hbppau`) resolves `cache gc --area=cargo-store` to `cache-ledger`, `dependencies ensure` to `dependencies`, and `tools setup all server` to `runtime`. The cache ledger invokes its own collector kernel, not the runtime's compiler-lane setup call. Although the demand schema lists `cache gc`, that alone does not establish rebirth through this separate route.
+
+The runtime's explicit Darwin `tools setup all` block invokes `rebirthUndersizedDarwinCompilerChildV1`, then provisioning and tool setup. The narrowest source-proven role-scoped invocation found is `SEMIO_LANGUAGE=en SEMIO_COMPILER_CHILD_REBIRTH=opportunistic repo tools setup all server`. This is a real setup operation, not a dry run: opportunistic rebirth attempts immediate exclusive custody and keeps a busy child; authority, funded undersized geometry, declared content, available room and retirement checks still govern the outcome. A successful retirement removes the old child and its rebuildable published binaries. No opt-in command was launched and no storage changed.

@@ -1,0 +1,7 @@
+# Stock projection prefreeze check
+
+Read-only source inspection found no definite public method, type, module or signature mismatch in the current `✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-stock-csv/measure.rs:156–253`. `StockOrderedMutationPair::reduction` and `availability` are public and return the expected retained mutation references (`🧬️schema/🔁️transfer/import-cursor.rs:1153–1169`). `RetainedOwnedProjectionAdmission::admit` has the source, allocation effect and reply parameters and return type used by both pair and reduction admission (`🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/⚙️engine/🔗️projection/🦀️.rs:28–38`).
+
+`RetainedOwnedProjection` publicly exposes the invoked `matches_source`, terminal, close-demand, work-demand, original-birth, shared and original close/recovery methods with corresponding parameter order (`🧰️framework/🔨️modules/🌱️value/🧬️retained-clone/🔗️projection/🦀️.rs:30–67`). The pair projection and admission are reexported through the clone contract (`🧬️retained-clone/🧬️contract/🦀️.rs:4`), then the value facade (`🧬️retained-clone/🦀️.rs:2`, `📦️packages/🦀️rust/🦀️.rs:19–23,63–64`); the original retirement types are exposed there as used. The referenced pair intent matcher is public (`import-cursor.rs:1172–1187`).
+
+This is not a compile or functional verification and does not rule out borrow, trait, feature, mounted dependency or concurrent-change failures outside the inspected additions. No source was edited and no compiler was launched.

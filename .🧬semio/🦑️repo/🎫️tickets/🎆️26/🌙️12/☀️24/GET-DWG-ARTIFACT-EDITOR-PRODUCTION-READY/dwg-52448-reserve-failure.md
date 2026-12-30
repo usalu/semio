@@ -1,0 +1,7 @@
+# Run 52448 runtime reserve refusal
+
+The ordinary CAD pass stopped with NativeBuildReserveShortfallV1 at 2,147,459,072 bytes available against 2,147,483,648 bytes reserve, a 24,576-byte shortfall. No component had been staged. The runtime watchdog in component-pass/🟦️.ts:1077–1094,1239–1243 checks the minimum of compiler write mounts, storage root and Darwin host free space, confirming the reading before refusal. This is filesystem space, not memory.
+
+Immediately after termination, statfs reported /Users/ueli/.l/3f08/x/p-16c1dec9/m on device 16777275 with 2,248,282,112 bytes available of 17,072,914,432 total; its parent and repository are on device 16777231 with 29,794,693,120 bytes available. This strongly indicates image headroom, but the exception did not record per-mount historical measurements, so that inference is not proof of the exact limiting member at failure. The runtime receipt records laneDevice and provisionalBacking as undefined.
+
+The settled-attempt retry at storage-gate/🟦️.ts:103–116 explicitly refuses automatic lane recovery without a matching lane or independently verified provisional backing; the preflight retry at 121–134 handles a different exception. The supported route is managed compiler-image owner headroom recovery and then a normal new release, subject to owner custody and remeasurement. See dwg-compiler-writer-headroom-wait.md and dwg-install-scratch-candidate.md for eligible managed collection and stamped preview limitations. No collector, resize, deletion or new producer was run.

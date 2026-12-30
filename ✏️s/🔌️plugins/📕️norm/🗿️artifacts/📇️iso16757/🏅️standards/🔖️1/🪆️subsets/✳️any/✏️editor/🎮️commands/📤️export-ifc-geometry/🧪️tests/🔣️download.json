@@ -1,0 +1,11 @@
+[
+  { "id": "box", "geometryId": "geom-valve-50", "shape": { "node": "primitive", "kind": "box", "parameters": { "width": 0.15, "height": 0.1, "depth": 0.2 } }, "result": "download" },
+  { "id": "cylinder", "geometryId": "geom-valve-50", "shape": { "node": "primitive", "kind": "cylinder", "parameters": { "radius": 0.05, "height": 0.1 } }, "result": "download" },
+  { "id": "sphere", "geometryId": "geom-valve-50", "shape": { "node": "primitive", "kind": "sphere", "parameters": { "radius": 0.05 } }, "result": "download" },
+  { "id": "reference", "geometryId": "geom-valve-50", "shape": { "node": "reference", "geometryId": "other" }, "result": "norm.iso16757.export-primitive-required" },
+  { "id": "zero radius", "geometryId": "geom-valve-50", "shape": { "node": "primitive", "kind": "sphere", "parameters": { "radius": 0 } }, "result": "norm.iso16757.export-dimensions" },
+  { "id": "no name", "geometryId": "", "shape": { "node": "primitive", "kind": "sphere", "parameters": { "radius": 0.05 } }, "result": "norm.iso16757.geometry-id" },
+  { "id": "deleted object", "geometryId": "gone", "shape": { "node": "primitive", "kind": "sphere", "parameters": { "radius": 0.05 } }, "result": "norm.iso16757.export-geometry-missing" },
+  { "id": "document changed", "geometryId": "geom-valve-50", "shape": { "node": "primitive", "kind": "sphere", "parameters": { "radius": 0.05 } }, "foreignRevision": true, "result": "norm.iso16757.export-document-changed" },
+  { "id": "cancelled before the first step", "geometryId": "geom-valve-50", "shape": { "node": "primitive", "kind": "sphere", "parameters": { "radius": 0.05 } }, "cancelAfterTurns": 0, "result": "cancelled" }
+]

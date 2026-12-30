@@ -25,17 +25,31 @@ pub use semio_s_plugin_norm_app_surface_live_core::*;
 pub use semio_s_plugin_norm_app_surface_visual_chrome::*;
 pub use semio_s_plugin_norm_app_surface_panels::*;
 pub use semio_s_plugin_norm_app_surface_live_editor::*;
-pub use semio_s_plugin_norm_app_surface_visual_chrome::diagrams2d::{render_diagrams, DiagramsWindowSpec};
+pub use semio_s_plugin_norm_app_surface_visual_chrome::diagrams2d::{render_diagram_cards, render_diagrams, DiagramsWindowSpec};
 
 #[path = "🖐️handcrafted-windows/🦀️.rs"]
 mod handcrafted_windows;
 pub use handcrafted_windows::*;
+
+#[path = "🧾️evidence-draft/🦀️.rs"]
+pub mod evidence_draft;
+
+#[path = "0️⃣️stated-zero-field/🦀️.rs"]
+pub mod stated_zero_field;
 
 /// 🧊️ The 3D viewport module path: the viewport3d crate plus the panels crate's toolbar and lane overlays.
 pub mod viewport3d {
     pub use semio_s_plugin_norm_app_surface_panels::{lane_overlays, toolbar};
     pub use semio_s_plugin_norm_app_surface_viewport3d::*;
 }
+
+#[cfg(any(test, feature = "compliance-testing"))]
+#[path = "🧪️tests/⏱️latency-bench/🦀️.rs"]
+pub mod latency_bench;
+
+#[cfg(feature = "compliance-testing")]
+#[path = "🧪️tests/🖱️selection-law/🦀️.rs"]
+pub mod selection_law;
 
 //#region 🧪️Tests
 #[cfg(test)]

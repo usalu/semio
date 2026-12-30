@@ -1,0 +1,12 @@
+{
+  "stock": [{"id":"a","width":100,"height":50,"quantity":3},{"id":"b","width":60,"height":40,"quantity":1}],
+  "committed": [{"stockId":"a","stockCopy":0},{"stockId":"b","stockCopy":0}],
+  "preview": [{"stockId":"a","stockCopy":1,"local":[10,10]}],
+  "nextPreview": [{"stockId":"a","stockCopy":2,"local":[10,10]}],
+  "gap": 6,
+  "sheets": [{"stockId":"a","copy":0,"x":0,"width":100,"height":50},{"stockId":"b","copy":0,"x":106,"width":60,"height":40},{"stockId":"a","copy":1,"x":172,"width":100,"height":50}],
+  "canvasExtent": 520,
+  "candidateWorld": [182,10],
+  "dropWorld": [192,20],
+  "dropLocal": [20,20]
+}

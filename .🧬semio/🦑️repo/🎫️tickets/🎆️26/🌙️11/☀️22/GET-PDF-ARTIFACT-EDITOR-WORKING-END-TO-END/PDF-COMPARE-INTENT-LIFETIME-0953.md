@@ -1,0 +1,7 @@
+# Compare intent lifetime under overlapping picks
+
+The detached event model gives the currently focused PDF one local comparison intent. A newer pick replaces that intent. The file reply can enter decoding once and only under the current intent and exact document source. A finished report installs once under the same intent. Clear cancels a picker or decoder, while explicit picker cancellation can leave the prior displayed report in place. A document edit suppresses its old report and drops the pending intent without making completed results appear on a different revision.
+
+The fixture covers 46 events across same-revision overlap, duplicate or reordered callbacks, clear before and after the picker reply, revision changes during decoding, stale row actions and another editor instance. Ajv validated the neutral fixture and the JavaScript event model agreed with independent SQLite guarded updates for all events in 20261228T095259649Z-64829-te04i1.
+
+No runtime sequencing guarantee follows from this fixture. A mounted owner still needs to issue the intent as part of the current view transaction, carry it through the picker reply and retained Compare admission, and keep it through the terminal report check. Clear must invalidate it before any queued future delivery can publish. The browser journey staged earlier covers a committed revision change, not these same-revision interleavings. COMPARE-SAME-REVISION-ORDER-0937.md inventories the current shell paths.

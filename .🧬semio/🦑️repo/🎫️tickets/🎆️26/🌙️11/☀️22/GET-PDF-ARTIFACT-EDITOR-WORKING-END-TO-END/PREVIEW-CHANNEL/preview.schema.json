@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "JobPreviewEvent",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "version", "state", "schema", "bytes"],
+      "properties": {
+        "operation": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "state": { "const": "published" },
+        "schema": { "type": "string", "minLength": 1 },
+        "bytes": { "type": "string", "contentEncoding": "base64", "maxLength": 5592408 }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "version", "state"],
+      "properties": {
+        "operation": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "state": { "enum": ["replaced", "cancelled", "failed"] }
+      }
+    }
+  ]
+}

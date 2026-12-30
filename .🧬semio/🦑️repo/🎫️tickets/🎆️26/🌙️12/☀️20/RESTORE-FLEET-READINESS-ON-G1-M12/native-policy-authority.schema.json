@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "group",
+    "issuer",
+    "issuedAtMs",
+    "expiresAtMs",
+    "expected"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "group": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "issuer": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}-server$"
+    },
+    "issuedAtMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "expiresAtMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "expected": {
+      "$ref": "native-policy-attestation.schema.json#/definitions/Expected"
+    }
+  }
+}

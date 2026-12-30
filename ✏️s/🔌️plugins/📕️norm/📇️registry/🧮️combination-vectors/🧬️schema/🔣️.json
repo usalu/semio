@@ -1,0 +1,490 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "🧮️ Combination vectors",
+  "description": "🧮️ Language-neutral vectors of the EN 1990 combination rule (6.4.3, 6.5.3) for small statically determinate members with hand arithmetic. Units: m, kN, kN/m, kNm. The partial factors and ψ values are inputs of a vector, not claims about a National Annex. Rule per effect and direction: a permanent load that relieves takes `permanentInf`, a variable load that relieves is left out, the leading action is the one that makes this effect largest. Loads with one `source` are one action: permanent parts share one factor in `fundamental` and are judged one by one in `equilibrium`; variable parts lead together but each part is free. Exactly one accidental load acts at a time; a seismic load acts in both directions. An interaction is one combination of its effects, never a mix of peaks. `fundamentalA` and `fundamentalB` are Eq. 6.10a and 6.10b: 6.10a reduces every variable action by ψ0, also the leading one; 6.10b multiplies `permanentSup` by `xi` and leaves `permanentInf` as it is. Both are checked, and the larger utilisation governs per effect.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "description",
+    "factors",
+    "cases"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "factors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fundamental",
+        "equilibrium"
+      ],
+      "properties": {
+        "fundamental": {
+          "$ref": "#/$defs/factors"
+        },
+        "equilibrium": {
+          "$ref": "#/$defs/factors"
+        },
+        "xi": {
+          "description": "➗️ ξ of Eq. 6.10b; needed when a case holds `fundamentalB`.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "factors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "permanentSup",
+        "permanentInf",
+        "variable"
+      ],
+      "properties": {
+        "permanentSup": {
+          "type": "number"
+        },
+        "permanentInf": {
+          "type": "number"
+        },
+        "variable": {
+          "type": "number"
+        }
+      }
+    },
+    "pattern": {
+      "description": "🔢️ Number of the demand fault the vector exposes.",
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "situation": {
+      "description": "🧭️ 6.10 STR/GEO, 6.10a and 6.10b STR/GEO, 6.10 EQU, 6.11b with ψ1 of the leading action, 6.12b, 6.14b, 6.15b, 6.16b.",
+      "enum": [
+        "fundamental",
+        "fundamentalA",
+        "fundamentalB",
+        "equilibrium",
+        "accidental",
+        "seismic",
+        "characteristic",
+        "frequent",
+        "quasiPermanent"
+      ]
+    },
+    "copy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string"
+        },
+        "de": {
+          "type": "string"
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "patterns",
+        "system",
+        "loads",
+        "effects",
+        "interactions",
+        "situations",
+        "traps"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/copy"
+        },
+        "patterns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pattern"
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "system": {
+          "description": "📐️ `beam`: two supports, loads positive downwards. `cantilever`: fixed at 0, loads positive downwards. `column`: fixed at the base, positions are heights, lateral loads positive towards +x, axial loads positive in compression.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "length",
+            "supports"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "beam",
+                "cantilever",
+                "column"
+              ]
+            },
+            "length": {
+              "type": "number"
+            },
+            "supports": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 1,
+              "maxItems": 2
+            }
+          }
+        },
+        "loads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "source",
+              "class",
+              "psi",
+              "shape"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "class": {
+                "enum": [
+                  "permanent",
+                  "variable",
+                  "accidental",
+                  "seismic"
+                ]
+              },
+              "psi": {
+                "description": "🎚️ ψ0, ψ1, ψ2 of a variable load, else null.",
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "shape": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "from",
+                      "to",
+                      "value"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "uniform"
+                      },
+                      "from": {
+                        "type": "number"
+                      },
+                      "to": {
+                        "type": "number"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "at",
+                      "value"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "point"
+                      },
+                      "at": {
+                        "type": "number"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "axial"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "effects": {
+          "description": "📈️ Characteristic effect of every load at one section; moment positive when sagging (column: base moment of a load towards +x), reaction positive upwards, shear just right of the section, axial force positive in compression.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "at",
+              "characteristic"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "moment",
+                  "shear",
+                  "reaction",
+                  "axial"
+                ]
+              },
+              "at": {
+                "type": "number"
+              },
+              "characteristic": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        "interactions": {
+          "description": "🔗️ Weighted sums of effects of ONE combination; the largest value governs.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "weights"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "weights": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        "situations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/expected"
+          }
+        },
+        "traps": {
+          "description": "🪤️ The result of one wrong rule; an implementation that returns it has the fault.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern",
+              "situation",
+              "target",
+              "side",
+              "value",
+              "hand",
+              "mistake"
+            ],
+            "properties": {
+              "pattern": {
+                "$ref": "#/$defs/pattern"
+              },
+              "situation": {
+                "$ref": "#/$defs/situation"
+              },
+              "target": {
+                "type": "string"
+              },
+              "side": {
+                "enum": [
+                  "max",
+                  "min",
+                  "utilisation"
+                ]
+              },
+              "value": {
+                "type": "number"
+              },
+              "hand": {
+                "type": "string"
+              },
+              "mistake": {
+                "$ref": "#/$defs/copy"
+              }
+            }
+          }
+        }
+      }
+    },
+    "governing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "leading",
+        "factors",
+        "hand"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "leading": {
+          "description": "🥇️ Source of the leading variable action; null when this extreme needs none or several give the same.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "factors": {
+          "description": "✖️ Total factor of every load that has a share in this effect.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "hand": {
+          "type": "string"
+        }
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "situation",
+        "effects",
+        "interactions",
+        "resistances",
+        "utilisations"
+      ],
+      "properties": {
+        "situation": {
+          "$ref": "#/$defs/situation"
+        },
+        "effects": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "max",
+              "min"
+            ],
+            "properties": {
+              "max": {
+                "$ref": "#/$defs/governing"
+              },
+              "min": {
+                "$ref": "#/$defs/governing"
+              }
+            }
+          }
+        },
+        "interactions": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/governing"
+          }
+        },
+        "resistances": {
+          "description": "🛡️ Design resistance of the situation for a positive and for a negative effect, both as magnitudes.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "positive",
+              "negative"
+            ],
+            "properties": {
+              "positive": {
+                "type": "number"
+              },
+              "negative": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "utilisations": {
+          "description": "📶️ The larger of max / positive and −min / negative.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  }
+}

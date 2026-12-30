@@ -1,12 +1,13 @@
 /** 📚️ What crash recovery needs of the browser library: the last state of a document that opened, and a new document to start on
  * instead of one that stops the program on every open. */
 import { createBrowserStoreV1, type BrowserStoreV1 } from "../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
-import { BROWSER_DOCUMENT_FILE_V1, storedDocumentFileV1, type BrowserBlobsV1 } from "../../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
+import { BROWSER_DOCUMENT_FILE_V1, browserLibraryV1, storedDocumentFileV1, type BrowserBlobsV1 } from "../../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
 import { saveBrowserFileV1 } from "../../../../../../🏪️store/🌐️browser-store/📄️files/🟦️.ts";
 import { browserBlobStore } from "../../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
 import { browserLibraryBlobsV1 } from "../../../📚️DocumentLibrary/🚪️opening/🟦️.ts";
 import { openIndexedRecordStoreV1 } from "../../../../../../🏪️store/🌐️browser-store/🗄️indexed-db/🟦️.ts";
-import { BROWSER_LAST_DOCUMENT_KEY_V1 } from "../../../📚️DocumentLibrary/🧭️session/🟦️.ts";
+import { askRecoveryRestoreV1, recoveryRestoreV1, recoveryStorageV1, settleRecoveryRestoreV1 } from "../🟦️.ts";
+import { BROWSER_LAST_DOCUMENT_KEY_V1, rememberRecoveryIntentV1, recoveryIntentAvailableV1 } from "../../../📚️DocumentLibrary/🧭️session/🟦️.ts";
 
 /** 🕰️ What the store holds of one document: when its newest readable state was saved, whether that is an earlier one because the
  * newest cannot be read, and when the last state that opened was saved if it differs from it. */
@@ -20,22 +21,22 @@ export type LibraryRecoveryV1 = Readonly<{
   states(key: string): Promise<LibraryStatesV1 | null>;
   /** 💾️ Saves the newest readable stored state, with its byte files, to a file of the person's. */
   download(key: string): Promise<void>;
-  leave(key: string): Promise<void>;
+  leave(key: string, restore?: string): Promise<void>;
 }>;
 
-type RecoveryStore = Pick<BrowserStoreV1, "proven" | "previous" | "list" | "create" | "read" | "references">;
+type RecoveryStore = BrowserStoreV1;
 
 /** 🚚️ Puts one document file into the person's hands. */
 export type RecoveryFileSaveV1 = (name: string, bytes: Uint8Array) => Promise<unknown>;
 
 const saveFile: RecoveryFileSaveV1 = (name, bytes) => saveBrowserFileV1({ document: globalThis.document }, name, bytes, { description: "semio", mime: BROWSER_DOCUMENT_FILE_V1.mime, extension: BROWSER_DOCUMENT_FILE_V1.extension as `.${string}` });
-const browserBlobs = (): Pick<BrowserBlobsV1, "get"> => browserLibraryBlobsV1(browserBlobStore({ factory: globalThis.indexedDB, storage: globalThis.navigator?.storage }));
+const browserBlobs = (): BrowserBlobsV1 => browserLibraryBlobsV1(browserBlobStore({ factory: globalThis.indexedDB, storage: globalThis.navigator?.storage }));
 
 let shared: Promise<RecoveryStore> | undefined;
 const browserStore = (): Promise<RecoveryStore> => (shared ??= openIndexedRecordStoreV1().then((records) => createBrowserStoreV1(records, {})));
 
 /** 🛟️ {@link LibraryRecoveryV1} over the library's own store. */
-export function libraryRecoveryV1(open: LibraryRecoveryV1["open"], store: () => Promise<RecoveryStore> = browserStore, storage: Pick<Storage, "setItem"> = globalThis.localStorage, identity: () => string = () => crypto.randomUUID(), blobs: () => Pick<BrowserBlobsV1, "get"> = browserBlobs, save: RecoveryFileSaveV1 = saveFile): LibraryRecoveryV1 {
+export function libraryRecoveryV1(open: LibraryRecoveryV1["open"], store: () => Promise<RecoveryStore> = browserStore, storage: Pick<Storage, "setItem"> | undefined = recoveryStorageV1("localStorage"), identity: () => string = () => crypto.randomUUID(), blobs: () => Pick<BrowserBlobsV1, "get"> = browserBlobs, save: RecoveryFileSaveV1 = saveFile, create: (held: RecoveryStore, schema: string) => Promise<string> = (held, schema) => browserLibraryV1(held, browserBlobs(), identity).create("", schema)): LibraryRecoveryV1 {
   return {
     open,
     copy: async (key) => {
@@ -54,10 +55,24 @@ export function libraryRecoveryV1(open: LibraryRecoveryV1["open"], store: () => 
       const file = await storedDocumentFileV1(held, blobs(), key, name);
       await save(file.name, file.bytes);
     },
-    leave: async (key) => {
-      const held = await store(), left = (await held.list()).find((entry) => entry.id === key), fresh = identity();
-      await held.create(fresh, "", left?.schema ?? "");
-      storage.setItem(BROWSER_LAST_DOCUMENT_KEY_V1, fresh);
+    leave: async (key, restore) => {
+      const session = () => recoveryStorageV1("sessionStorage");
+      if (!recoveryIntentAvailableV1(session)) throw new Error("browser-document.preference-unavailable");
+      const held = await store(), left = (await held.list()).find((entry) => entry.id === key);
+      const fresh = await create(held, left?.schema ?? "");
+      const tab = session();
+      if (!tab) throw new Error("browser-document.preference-unavailable");
+      try {
+        if (restore !== undefined) {
+          askRecoveryRestoreV1(tab, restore);
+          if (recoveryRestoreV1(tab) !== restore) throw new Error("browser-document.preference-unavailable");
+        }
+        if (!rememberRecoveryIntentV1(() => tab, fresh)) throw new Error("browser-document.preference-unavailable");
+      } catch (error) {
+        if (restore !== undefined) try { settleRecoveryRestoreV1(tab); } catch {}
+        throw error;
+      }
+      try { storage?.setItem(BROWSER_LAST_DOCUMENT_KEY_V1, fresh); } catch {}
     },
   };
 }

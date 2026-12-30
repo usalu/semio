@@ -167,13 +167,14 @@ export function browserFaultBannerTextV1(language: string | null, code: string, 
   const tongues: readonly ("en" | "de")[] = spoken === "en" || spoken === "de" ? [spoken] : ["en", "de"];
     return tongues.map((tongue) => `${{ en: "wgpu renderer fault", de: "wgpu-Renderer-Fehler" }[tongue]}:\n\n${code}: ${detail}\n\n${fallbackLines(state, tongue)}`).join("\n\n");
 }
-function renderFault(root: HTMLElement, code: string, detail: string, state?: BrowserFrameFallbackState): void {
+function renderFault(root: HTMLElement, code: string, detail: string, state?: BrowserFrameFallbackState): HTMLDivElement {
     console.error(`wgpu renderer fault: ${code}: ${detail}`);
     const banner = document.createElement("div");
     banner.setAttribute("role", "alert");
     banner.style.cssText = "position:fixed;inset:0;padding:24px;background:#2a0a0acc;color:#ffb4b4;font:14px monospace;white-space:pre-wrap;overflow:auto;z-index:9999;";
     banner.textContent = browserFaultBannerTextV1(root.getAttribute("lang"), code, detail, state);
     root.appendChild(banner);
+    return banner;
 }
 function wireInput(root: HTMLElement, canvas: HTMLCanvasElement, transport: BrowserFrameTransport): () => void {
     const abort = new AbortController();
@@ -328,6 +329,7 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
     const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
     let disposed = false;
     let bootComplete = false;
+    let startupFault: HTMLDivElement | undefined;
     let cleanupInput = () => { };
     const fullscreenOwner = wireBrowserFullscreen(root, canvas);
     const hostWindow = root.ownerDocument.defaultView;
@@ -353,6 +355,7 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
     const releaseHostWindowGuards = (): void => {
         hostWindow?.removeEventListener("beforeunload", askBeforeUnload);
         uninstallFileDrop();
+        void pageHostIo.dispose();
         localCatalog.dispose();
     };
     let detachIntrospection = () => { };
@@ -434,7 +437,8 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
             mediaOverlay?.dispose();
             tutorialVideoOverlay?.dispose();
             accessibility?.dispose();
-            renderFault(root, code, detail, fallback);
+            const banner = renderFault(root, code, detail, fallback);
+            if (!bootComplete) startupFault = banner;
             rejectReady(new Error(code + ": " + detail));
         },
     });
@@ -503,7 +507,11 @@ async function createWgpuBrowserHost(root: HTMLElement, options: WgpuBrowserHost
         if (previousInteractiveJobPort)
             setInteractiveJobPort(previousInteractiveJobPort);
         transport.close();
-        retirement = transport.retirement.then(() => { hubDiscovery?.retired(); root.replaceChildren(); onRetired(); });
+        retirement = transport.retirement.then(() => {
+            hubDiscovery?.retired();
+            if (canvas.parentNode === root) root.replaceChildren(...(startupFault?.parentNode === root && !options.signal?.aborted ? [startupFault] : []));
+            onRetired();
+        });
         return retirement;
     };
     const cancel = () => {

@@ -17,6 +17,8 @@ pub mod change_member_bridge_b;
 pub mod change_member_bridge_beta;
 #[path = "../🚶️change-member-bridge-crowd/🦀️.rs"]
 pub mod change_member_bridge_crowd;
+#[path = "../🌉️change-member-bridge-deck-width/🦀️.rs"]
+pub mod change_member_bridge_deck_width;
 //#endregion 🪢️Mounts
 
 pub use semio_s_artifact_norm_en1995_mut_footbridges_more::{change_member_bridge_n_obs, change_member_bridge_tl_years, change_member_damping_xi, change_member_mass_kg_per_m, change_member_mass_kg_per_m2};

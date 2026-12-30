@@ -1,0 +1,137 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🟦️.ts
+@@ -70,7 +70,7 @@
+   return{owners,directories,findings};
+ }
+ 
+-/** 🧮️ Binds original proc-macro reads to the exact selected producer/caller compiler units and immutable tracked capture. */
++/** 🧮️ Binds original proc-macro reads to the exact selected producer/caller compiler units and immutable tracked capture. A file read is a compiler input of its caller; a listed directory is none (rustc cannot checksum one), so the tracked capture and the current listing are its witness. */
+ export function runtimeCompilerResourceInputsV1(observation:RuntimeCargoObservationV1,resource:RuntimeCargoCompilerResourcesV1,context:{readonly root:string;readonly digest:(path:string)=>string|undefined;readonly read:(path:string)=>string|Uint8Array|undefined;readonly entries:(path:string)=>readonly (readonly [string,string,string|null])[]|undefined;readonly fixtureCollections?:readonly string[]}):{readonly inputs:readonly string[];readonly directories:readonly string[];readonly findings:readonly RuntimeGraphFindingV1[];readonly verified:boolean}{
+   return compilerResourceInputs(observation,resource,context,new Map());
+ }
+@@ -91,7 +91,7 @@
+     const input=row.input;if(JSON.stringify(input)!==JSON.stringify(capture.resources?.[index])||!input||!isAbsolute(input.path)||!input.callsite||!isAbsolute(input.callsite.source)||!Number.isInteger(input.callsite.line)||input.callsite.line<1||!producer?.inputs.some(value=>value.kind==="file"&&resolve(value.path)===resolve(input.callsite.source))){fail(resource.path,"Compiler read lost its original source callsite and exact producer input identity");continue}
+     for(const operation of[input.operation])if(!operation||!isAbsolute(operation.source)||!Number.isInteger(operation.line)||operation.line<1||!["read","read_dir"].includes(operation.name)||!producer?.inputs.some(value=>value.kind==="file"&&resolve(value.path)===resolve(operation.source)))fail(resource.path,"Compiler resource internal operation is not the same actual owned helper input");
+     const path=relative(context.root,input.path).replaceAll("\\","/");if(runtimeFixturePathV1(path,context.fixtureCollections))findings.push({code:"runtime-fixture-edge",path,detail:"Actual proc-macro consumed a fixture-owned original input"});
+-    if(context.digest(input.path)!==row.sha256||!row.sha256||!caller?.inputs.some(value=>resolve(value.path)===resolve(input.path)))fail(input.path,"Original compiler resource has no current tracked input digest");
++    if(context.digest(input.path)!==row.sha256||!row.sha256||input.kind!=="directory"&&!caller?.inputs.some(value=>resolve(value.path)===resolve(input.path)))fail(input.path,"Original compiler resource has no current tracked input digest");
+     if(input.kind==="read"){
+       inputs.add(path);const bytes=context.read(input.path);if(!Number.isSafeInteger(input.bytes)||input.bytes<0||!row.sourceExact||row.schemaErrors?.length!==0||row.bytes!==input.bytes||bytes===undefined||byteCount(bytes)!==input.bytes||!validDigest(input.sha256)||row.sha256!==input.sha256||createHash("sha256").update(bytes).digest("hex")!==input.sha256||Object.hasOwn(input,"output")||Object.hasOwn(input,"snapshotOperation"))fail(input.path,"Current original bytes differ from the actual in-place proc-macro consumed-byte witness");
+     }else if(input.kind==="directory"){
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🧪️tests/observation-rows.test.ts
+@@ -0,0 +1,61 @@
++/** 🔭️ Contract: discovery verification accepts the compiler resource rows a wrapped component build records, from this build or an earlier component of its lane, and refuses every row the disk or the compiler units do not witness; Python judges the same receipt. Offline: no compiler runs.
++ * @see ../🔎️verification/🟦️.ts */
++import { expect, test } from "bun:test";
++import { spawnSync } from "node:child_process";
++import { createHash } from "node:crypto";
++import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { blake3 } from "@noble/hashes/blake3.js";
++import { cargoDepInfoChecksumsV1, cargoDepInfoSourcesV1, cargoDirectoryEntriesV1, cargoInputDigestV1 } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
++import { encodeCargoProvenanceV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
++import { runtimeCargoProvenanceV1, runtimeCompilerResourceInputsV1 } from "../🔎️verification/🟦️.ts";
++import fixture from "./🔣️observation-rows.json" with { type: "json" };
++
++type Case = Readonly<{ name: string; accepted: boolean; capturedAtMs?: number; builtAtMs?: number; changeFile?: string; addFile?: string; untracked?: "capture" | "asset"; unbound?: true; operationSource?: string; finding?: string }>;
++const python = Bun.which("python3") ?? Bun.which("python");
++const sha = (value: string | Uint8Array): string => createHash("sha256").update(value).digest("hex");
++
++for (const row of fixture.cases as readonly Case[]) test(row.name, async () => {
++  const root = realpathSync(mkdtempSync(join(tmpdir(), "observation-rows-")));
++  try {
++    const at = (path: string) => join(root, path), put = (path: string, text: string) => { mkdirSync(dirname(at(path)), { recursive: true }); writeFileSync(at(path), text); return at(path); };
++    const helper = put(fixture.helper, "pub fn read() {}\n"), macroSource = put("derive/lib.rs", "// derive\n"), callerSource = put("caller/lib.rs", "// caller\n");
++    const macroManifest = put("derive/Cargo.toml", "[package]\n"), callerManifest = put("caller/Cargo.toml", "[package]\n"), asset = put("inputs/asset.txt", "asset\n"), listed = at("inputs/list");
++    put("inputs/list/a.rs", "a\n"); put("inputs/list/b.rs", "b\n");
++    const capturedAtMs = row.capturedAtMs ?? 12, builtAtMs = row.builtAtMs ?? 10, operation = { source: row.operationSource ?? helper, line: 1 };
++    const entries = cargoDirectoryEntriesV1(listed)!.map(([name, kind, symlinkTarget]) => ({ path: join(listed, name), kind, symlinkTarget }));
++    const inputs = [
++      { kind: "read", path: asset, bytes: 6, sha256: sha("asset\n"), callsite: { source: macroSource, line: 1 }, operation: { ...operation, name: "read" } },
++      { kind: "directory", path: listed, entries, callsite: { source: macroSource, line: 1 }, operation: { ...operation, name: "read_dir" } },
++    ];
++    const capture = put("target/semio-compiler-resources/1-2-3/observation.json", JSON.stringify({ version: 1, kind: "compiler-resource", producer: { manifest: macroManifest, source: macroSource }, caller: { manifest: callerManifest, crate: "caller", source: callerSource }, builtAtMs: capturedAtMs, observedAtMs: capturedAtMs, completed: true, resources: inputs }));
++    const unit = (name: string, kind: string, manifest: string, source: string, sources: readonly string[]) => {
++      const artifact = put(`artifacts/lib${name}.rlib`, name), message = { reason: "compiler-artifact", package_id: name, manifest_path: manifest, features: [], profile: { test: false }, target: { name, src_path: source, kind: [kind] }, filenames: [artifact] };
++      const text = `${artifact}: ${sources.join(" ")}\n` + sources.map((path) => { const bytes = readFileSync(path); return `# checksum:blake3=${Buffer.from(blake3(bytes)).toString("hex")} file_len:${bytes.length} ${path}\n`; }).join("");
++      return { message, observedAtMs: builtAtMs + 1, depInfo: [{ path: at(`artifacts/${name}.d`), sha256: sha(text), baseDirectory: root, sources: cargoDepInfoSourcesV1(text), checksums: cargoDepInfoChecksumsV1(text) }], inputs: sources.map((path) => ({ path, kind: "file", sha256: sha(readFileSync(path)) })), artifacts: [{ path: artifact, sha256: sha(name) }] };
++    };
++    const producer = unit("derive", "proc-macro", macroManifest, macroSource, [macroSource, helper]);
++    const caller = unit("caller", "lib", callerManifest, callerSource, [callerSource, ...row.untracked === "asset" ? [] : [asset], ...row.untracked === "capture" ? [] : [capture]]);
++    const resources = [{ input: inputs[0], sha256: sha("asset\n"), bytes: 6, sourceExact: true, schemaErrors: [] }, { input: inputs[1], sha256: cargoInputDigestV1(listed).sha256, observedEntries: entries }];
++    const receipt = { version: 1, manifest: at("Cargo.toml"), cwd: root, command: "cargo", args: ["build"], buildDirectory: at("target"), builtAtMs, observedAtMs: builtAtMs + 5, status: 0, cancelled: false, units: [producer, caller], buildScripts: [], buildResources: [], invocationInputs: [], compilerResourceRoot: at("target/semio-compiler-resources"),
++      compilerResources: [{ path: capture, sha256: sha(readFileSync(capture)), observedAtMs: builtAtMs + 4, producer: { manifest: macroManifest, source: macroSource }, caller: { manifest: callerManifest, crate: "caller", source: callerSource }, producerUnit: producer.message, callerUnit: row.unbound ? null : caller.message, resources }] };
++    const [observation] = runtimeCargoProvenanceV1(await encodeCargoProvenanceV1(receipt as any));
++    if (row.changeFile) put(row.changeFile, "changed\n");
++    if (row.addFile) put(row.addFile, "c\n");
++    const context = { root, digest: (path: string) => cargoInputDigestV1(path).sha256 ?? undefined, read: (path: string) => { try { return readFileSync(path); } catch { return undefined; } }, entries: (path: string) => cargoDirectoryEntriesV1(path) ?? undefined };
++    const evidence = runtimeCompilerResourceInputsV1(observation!, observation!.compilerResources[0]!, context);
++    expect(evidence.verified, JSON.stringify(evidence.findings)).toBe(row.accepted);
++    if (row.finding) expect(evidence.findings.map((found) => found.detail).join("\n")).toContain(row.finding);
++
++    expect(python, "an independent Python is required").toBeTruthy();
++    const held = (value: ReturnType<typeof unit>) => ({ name: value.message.target.name, inputs: Object.fromEntries(value.inputs.map((input) => [input.path, input.sha256])) });
++    const judged = put("receipt.json", JSON.stringify({ units: [held(producer), held(caller)], rows: [{ producer: "derive", caller: row.unbound ? "none" : "caller", capture, captureSha256: receipt.compilerResources[0]!.sha256, resources: [
++      { kind: "read", path: asset, sha256: sha("asset\n"), operation: operation.source },
++      { kind: "directory", path: listed, entries: entries.map((entry) => [entry.path.slice(listed.length + 1), entry.kind, entry.symlinkTarget]), operation: operation.source },
++    ] }] }));
++    const model = spawnSync(python!, ["-I", join(import.meta.dir, "🐍️observation-rows.py"), judged], { encoding: "utf8" });
++    expect(model.status, model.stderr).toBe(0);
++    expect(JSON.parse(model.stdout)).toBe(row.accepted);
++  } finally { rmSync(root, { recursive: true, force: true }); }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🧪️tests/🔣️observation-rows.json
+@@ -0,0 +1,14 @@
++{
++ "source": "A component receipt as the native build writes it: one proc-macro, one caller, one file it read and one directory it listed. The directory is no compiler input (rustc cannot checksum one), so the tracked capture is its witness.",
++ "helper": "compiler.rs",
++ "cases": [
++  { "name": "a capture written by this build", "accepted": true },
++  { "name": "a capture an earlier component of the same lane wrote before this build started", "capturedAtMs": 2, "builtAtMs": 50, "accepted": true },
++  { "name": "a read file changed after the compile", "changeFile": "inputs/asset.txt", "accepted": false, "finding": "Current original bytes differ" },
++  { "name": "a file added to the listed directory", "addFile": "inputs/list/c.rs", "accepted": false, "finding": "Directory metadata differs" },
++  { "name": "a caller whose dependency file does not list the capture", "untracked": "capture", "accepted": false, "finding": "tracked dep-info bindings" },
++  { "name": "a caller whose dependency file does not list the read file", "untracked": "asset", "accepted": false, "finding": "no current tracked input digest" },
++  { "name": "a caller the build could not bind to one unit", "unbound": true, "accepted": false, "finding": "single exact producer/caller" },
++  { "name": "an operation named by its virtual source path", "operationSource": "/semio/workspace/compiler.rs", "accepted": false, "finding": "internal operation is not the same actual owned helper input" }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🧪️tests/🐍️observation-rows.py
+@@ -0,0 +1,33 @@
++"""🐍 Independent judge of one receipt's compiler resource rows against the disk (standard library only). usage: python -I this.py receipt.json"""
++import hashlib, json, os, sys
++
++receipt = json.load(open(sys.argv[1], encoding="utf8"))
++
++
++def sha(path):
++    with open(path, "rb") as file:
++        return hashlib.sha256(file.read()).hexdigest()
++
++
++def listing(path):
++    rows = sorted(os.scandir(path), key=lambda entry: entry.name.encode("utf8"))
++    return [[entry.name, "symlink" if entry.is_symlink() else "directory" if entry.is_dir() else "file", os.readlink(entry.path) if entry.is_symlink() else None] for entry in rows]
++
++
++def judge(row):
++    units = {unit["name"]: unit for unit in receipt["units"]}
++    producer, caller = units.get(row["producer"]), units.get(row["caller"])
++    if producer is None or caller is None or caller["inputs"].get(row["capture"]) != row["captureSha256"] or sha(row["capture"]) != row["captureSha256"]:
++        return False
++    for read in row["resources"]:
++        if read["operation"] not in producer["inputs"]:
++            return False
++        if read["kind"] == "read":
++            if read["path"] not in caller["inputs"] or sha(read["path"]) != read["sha256"]:
++                return False
++        elif listing(read["path"]) != read["entries"]:
++            return False
++    return True
++
++
++print(json.dumps(all(judge(row) for row in receipt["rows"])))

@@ -1,0 +1,37 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧲️snap/🦀️.rs",
+    "before": "4a4045395e86d5ee57b9de544d4dd77709a7418620158add133762a6a91e9730",
+    "after": "d0d839054f27d228c982741d0c3f34ece127cd9f0c083b3467d55042f834a9fb",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🦀️.rs",
+    "before": "33bfc36d5efc605b70d6d0656f73bad65057544e1414adcab58e42651a66d0f6",
+    "after": "bdf616d37031ef3c4b7ff283bf5a8be304aba6aeceef27ece766824f5c15fba4",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🦀️.rs",
+    "before": "5a6c738c469297e1cf5a2536727d31349e87747558e38861e795115445bedc25",
+    "after": "e38a2c2e11953be9a68b39711f759a073e7e6c31cec3b3902202237323c39cd5",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧲️snap/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "cf33ced536df94f9b144ff28dd55f663c282e6404b1911ef470f6bcc46444461",
+    "after": "9586529b3c87f9160307d62e59d718bdd9de693af175aaedd557105f0507d6a0",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gestures/🧭️session/🧪️tests/🔬️unit/🦀️.rs",
+    "before": "8c1e2615cab6f485f9450d214d9ca0ae83fd4d1f6dc609d724f580ccc0860c20",
+    "after": "11f08899a66db483c4b49e171404af8341de7a824394330cb2c64de1e25f3d4c",
+    "source": "object"
+  }
+]

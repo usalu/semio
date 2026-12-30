@@ -1,0 +1,372 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
+@@ -25,6 +25,26 @@
+     };
+     let literal = schema.map_or_else(|| value.clone(), |schema| DslValue::object([("$schema".to_string(), DslValue::String(schema.into())), ("value".to_string(), value.clone())]));
+     Ok(semio_framework_pack_json::to_json_string(&DslValue::object([(key.to_string(), literal)])))
++}
++
++/// 📐️ Sets `min`, `max` or `step` of the slider `widget` to `number` and clamps its value into the new range. A number that is
++/// not finite, a minimum not below the maximum and a step not above zero are refused with the notice of the `name` graph, and
++/// the widget is left as it was.
++pub fn set_slider_range(name: &str, widget: &mut Widget, key: &str, number: Option<f64>) -> Result<(), Notice> {
++    let subject = format!("{}.{key}", widget_id_for(widget));
++    let refused = |code: &str, en: &str, de: &str| Notice::new(&format!("{name}.graph.{code}"), &[("subject", subject.clone())], format!("{subject} was not changed: {en}."), format!("{subject} wurde nicht geändert: {de}."));
++    let unchanged = || refused("paramUnchanged", "the node takes no such value", "der Knoten nimmt keinen solchen Wert an");
++    let Widget::InputSlider { value, min, max, step, .. } = widget else { return Err(unchanged()) };
++    let Some(number) = number.filter(|number| number.is_finite()) else { return Err(refused("sliderNumberNotFinite", "type a finite number", "bitte eine endliche Zahl eingeben")) };
++    match key {
++        "min" if number < *max => (*min, *value) = (number, value.clamp(number, *max)),
++        "max" if number > *min => (*max, *value) = (number, value.clamp(*min, number)),
++        "step" if number > 0.0 => *step = number,
++        "min" | "max" => return Err(refused("sliderBoundsCrossed", "the minimum must stay below the maximum", "das Minimum muss unter dem Maximum bleiben")),
++        "step" => return Err(refused("sliderStepNotPositive", "the step must be above zero", "die Schrittweite muss größer als null sein")),
++        _ => return Err(unchanged()),
++    }
++    Ok(())
+ }
+ 
+ /// 🪜️ How far a duplicated or pasted copy steps aside.
+@@ -639,14 +659,17 @@
+             self.refused_param(id, key);
+             return Ok(());
+         }
++        if matches!(key, "min" | "max" | "step") {
++            if let Some(widget @ Widget::InputSlider { .. }) = self.graph.widgets.iter_mut().find(|widget| widget_id_for(widget) == id) {
++                self.notices.extend(set_slider_range(self.kind.0, widget, key, number).err());
++                return Ok(());
++            }
++        }
+         let mut operator = false;
+         let mut moved_port = None;
+         let set = self.graph.widgets.iter_mut().find(|widget| widget_id_for(widget) == id).is_some_and(|widget| match widget {
+             Widget::InputSlider { .. } if key == "value" => number.is_some_and(|next| matches!(widget, Widget::InputSlider { value, .. } if *value == next) || set_widget_slider_value(widget, next)),
+-            Widget::InputSlider { label, min, max, step, .. } => match (key, number, text.as_ref()) {
+-                ("min", Some(next), _) => { *min = next; true }
+-                ("max", Some(next), _) => { *max = next; true }
+-                ("step", Some(next), _) => { *step = next; true }
++            Widget::InputSlider { label, .. } => match (key, number, text.as_ref()) {
+                 ("label", _, Some(next)) => { label.clone_from(next); true }
+                 _ => false,
+             },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs
+@@ -1,16 +1,20 @@
+-//! 🧩️ Generation3d command — `patch-flow-widgets`: one numeric field (a slider's `value`) set on several widgets at once.
+-//! The inspector's number field is a continuous control: it rides the framework scrub machine (design §13.1), so every tick
+-//! re-derives the ABSOLUTE `change-slider-value` leaves of the value against the committed document and the release
+-//! commits them as ONE edit. The handler reads the value only, never a gesture.
++//! 🧩️ Generation3d command — `patch-flow-widgets`: one numeric field of several sliders set at once, their `value` or the
++//! `min`, `max` or `step` of their range. The value control is continuous: it rides the framework scrub machine (design
++//! §13.1), so every tick re-derives the ABSOLUTE `change-slider-value` leaves against the committed document and the release
++//! commits them as ONE edit. A range field commits once, as one `update-widget` leaf per slider under the range rule both
++//! generation editors share. The handler reads the value only, never a gesture.
+ 
+ use semio_s_artifact_procedural_3d_editor_config::Generation3dConfig;
+ use semio_s_artifact_procedural_3d_editor_config::Generation3dConfigMutation;
+ use semio_s_artifact_procedural_3d_mut_widgets::change_slider_value::change_slider_value;
++use semio_s_artifact_procedural_3d_mut_widgets::update_widget::UpdateWidget;
+ use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ use semio_framework_artifact_flow_flow::{FlowHostSnapshot, Widget};
++use semio_framework_diagnostic::notice::Notice;
+ use semio_os_flow::FlowEvalSession;
+-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault};
++use semio_s_procedural_core_graph_authoring::{notice_message, set_slider_range};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+@@ -34,8 +38,33 @@
+         .collect()
+ }
+ 
++/// 📐️ The leaves of a `min`, `max` or `step` patch: one `update-widget` per addressed slider the rule changes, and one notice
++/// per slider it refuses.
++pub(crate) fn range_leaves(host_snapshot: &FlowHostSnapshot, payload: &PatchFlowWidgets) -> (Vec<Generation3dMutation>, Vec<Notice>) {
++    let (mut leaves, mut notices) = (Vec::new(), Vec::new());
++    for widget in &host_snapshot.widgets {
++        if !matches!(widget, Widget::InputSlider { id, .. } if payload.widget_ids.contains(id)) {
++            continue;
++        }
++        let mut next = widget.clone();
++        match set_slider_range("generation3d", &mut next, &payload.field, payload.value) {
++            Ok(()) if next != *widget => leaves.push(Generation3dMutation::UpdateWidget(UpdateWidget { widget: next })),
++            Ok(()) => {}
++            Err(notice) => notices.push(notice),
++        }
++    }
++    (leaves, notices)
++}
++
+ pub fn handle(payload: &PatchFlowWidgets, doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+-    Ok(Emit { artifact_mutations: patch_leaves(&doc.snapshot.host_snapshot, payload), ui_scope: semio_s_artifact_procedural_3d_node_graph_edit::slider_gesture_ui_scope(), ..Default::default() })
++    let host_snapshot = &doc.snapshot.host_snapshot;
++    let (leaves, notices) = match payload.field.as_str() {
++        "min" | "max" | "step" => range_leaves(host_snapshot, payload),
++        _ => (patch_leaves(host_snapshot, payload), Vec::new()),
++    };
++    let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation> = Emit { artifact_mutations: leaves, ui_scope: semio_s_artifact_procedural_3d_node_graph_edit::slider_gesture_ui_scope(), ..Default::default() };
++    emit.effects.extend(notice_message(&notices).map(|message| Effect::Notify { message }));
++    Ok(emit)
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🧪️tests/🔬️unit/🦀️.rs
+@@ -12,7 +12,7 @@
+     let patch = |ids: &[&str], field: &str, value: f64| PatchFlowWidgets { widget_ids: ids.iter().map(|id| id.to_string()).collect(), field: field.into(), value: Some(value) };
+     assert_eq!(patch_leaves(&host, &patch(&["height", "radius", "note"], "value", 7.5)), vec![change_slider_value("height", 7.5), change_slider_value("radius", 7.5)]);
+     assert_eq!(patch_leaves(&host, &patch(&["height"], "value", 6.0)), Vec::new(), "the value the slider already holds is no edit");
+-    assert_eq!(patch_leaves(&host, &patch(&["height"], "min", 1.0)), Vec::new(), "only the value field is a scrub of this verb");
++    assert_eq!(patch_leaves(&host, &patch(&["height"], "min", 1.0)), Vec::new(), "a range field is no value scrub");
+     assert_eq!(patch_leaves(&host, &patch(&["height"], "value", f64::NAN)), Vec::new(), "a non-finite value is no edit");
+     host.retire_cold();
+ }
+@@ -22,3 +22,35 @@
+ fn a_value_patch_declares_the_narrow_scope() {
+     assert_ne!(semio_s_artifact_procedural_3d_node_graph_edit::slider_gesture_ui_scope(), semio_framework::kernel::UiDirtyScope::Full, "a slider value must not repaint the whole shell");
+ }
++
++/// 📐️ LAW (language-agnostic `🧫️slider-range`, independently modelled by the graph authoring `🔬️oracle`): a range patch gives the
++/// named range and clamped value as one `update-widget`, or the named refusal and no leaf, in both languages.
++#[test]
++fn a_range_patch_follows_the_shared_slider_range_cases() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️slider-range/🔣️.json")).expect("slider range fixture");
++    let slider = |row: &serde_json::Value| Widget::InputSlider { id: "a".into(), label: "a".into(), value: row["value"].as_f64().unwrap(), min: row["min"].as_f64().unwrap(), max: row["max"].as_f64().unwrap(), step: row["step"].as_f64().unwrap() };
++    let host = FlowHostSnapshot { widgets: vec![slider(&fixture["slider"])], ..Default::default() };
++    let patch = |field: &str, value: Option<f64>| PatchFlowWidgets { widget_ids: vec!["a".into()], field: field.into(), value };
++    for case in fixture["cases"].as_array().expect("cases") {
++        let id = case["id"].as_str().expect("case id");
++        let (leaves, notices) = range_leaves(&host, &patch(case["key"].as_str().expect("key"), case["number"].as_f64()));
++        let codes: Vec<String> = notices.iter().map(|notice| notice.code.0.to_string()).collect();
++        if let Some(code) = case["refused"].as_str() {
++            assert_eq!(codes, [format!("generation3d.graph.{code}")], "{id}");
++            assert!(notices.iter().all(|notice| !notice.text.en.is_empty() && !notice.text.de.is_empty()), "{id}: both languages");
++            assert_eq!(leaves, Vec::new(), "{id}");
++            continue;
++        }
++        assert_eq!(codes, Vec::<String>::new(), "{id}");
++        let next = slider(&case["expect"]);
++        let expected = (next != host.widgets[0]).then(|| Generation3dMutation::UpdateWidget(UpdateWidget { widget: next }));
++        assert_eq!(leaves, expected.into_iter().collect::<Vec<_>>(), "{id}");
++    }
++    for number in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
++        for field in ["min", "max", "step"] {
++            let (leaves, notices) = range_leaves(&host, &patch(field, Some(number)));
++            assert_eq!((leaves.len(), notices.len()), (0, 1), "{field} {number}");
++        }
++    }
++    host.retire_cold();
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🪜️commands-2/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+ pack = { workspace = true }
+ semio-framework-artifact-flow-flow = { workspace = true }
+ semio-framework-artifact-playbook-playbook = { workspace = true }
++semio-framework-diagnostic = { workspace = true }
+ semio-framework-dsl-record = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+@@ -42,6 +43,7 @@
+ semio-s-artifact-procedural-3d-preview-eval = { workspace = true }
+ semio-s-artifact-procedural-3d-set-widget-input = { workspace = true }
+ semio-s-artifact-procedural-3d-transforms = { workspace = true }
++semio-s-procedural-core-graph-authoring = { workspace = true }
+ semio-framework-async = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -133,9 +133,11 @@
+             .try_build()
+             .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.field", "fixed UI inspector admission failed"))?;
+         fields.try_push(highlight_inspector_node(row, is_hovered(&target))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
+-        fields
+-            .try_push(tree_item(&format!("{prefix}.range"), format!("{}: {min}..{max}", labels.range_field.as_str()))?)
+-            .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
++        for (field, label, number) in [("min", labels.min_field.as_str(), *min), ("max", labels.max_field.as_str(), *max), ("step", labels.step_field.as_str(), *step)] {
++            fields
++                .try_push(slider_range_input(&format!("{prefix}.{field}"), label, selected_id, field, number)?)
++                .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
++        }
+     }
+     if let Widget::InputNote { text, .. } = widget {
+         let row = if semio_s_artifact_procedural_3d_set_widget_input::mesh_source_text(host_snapshot, selected_id, "text").is_ok() { mesh_source_input_at(windows, &format!("{prefix}.mesh"), selected_id, "text", text, labels, false)? }
+@@ -481,9 +483,21 @@
+     editable_field(key, label, value, kind, fields, target.as_deref())
+ }
+ 
++/// 📐️ One committed bound or step of a slider, patched on its `field`.
++fn slider_range_input(key: &str, label: &str, widget: &str, field: &str, number: f64) -> UiAssemblyResult<semio_plugin::BuiltNode> {
++    let widget_ids = ui_value_list([semio_s_procedural_core_semantic_ui::ui_value_text(widget)?])?;
++    let fields = vec![("field", semio_s_procedural_core_semantic_ui::ui_value_text(field)?), ("widgetIds", widget_ids)];
++    bound_field("patchFlowWidgets", key, label, &number.to_string(), Some(InputKind::Number), fields, None)
++}
++
+ /// 🎛️ One retained action binding drives the existing labeled input control.
+ fn editable_field(key: &str, label: &str, value: &str, kind: Option<InputKind>, fields: Vec<(&'static str, UiValue)>, target: Option<&str>) -> UiAssemblyResult<semio_plugin::BuiltNode> {
+-    let (action, args) = ActionFactory::new(GENERATION_3D_PLAY_APP_ID).action("setWidgetInput", Some(semio_s_procedural_core_semantic_ui::ui_value_map(fields)?))?;
++    bound_field("setWidgetInput", key, label, value, kind, fields, target)
++}
++
++/// 🔗️ A labeled input or checkbox row whose commit dispatches `verb` with `fields` and the typed value.
++fn bound_field(verb: &str, key: &str, label: &str, value: &str, kind: Option<InputKind>, fields: Vec<(&'static str, UiValue)>, target: Option<&str>) -> UiAssemblyResult<semio_plugin::BuiltNode> {
++    let (action, args) = ActionFactory::new(GENERATION_3D_PLAY_APP_ID).action(verb, Some(semio_s_procedural_core_semantic_ui::ui_value_map(fields)?))?;
+     let control = if kind.is_none() {
+         let control = semio_ui_contract::toggle(value == "true").appearance(semio_ui_contract::ToggleAppearance::Checkbox).try_id(format!("{key}.input")).and_then(|control| control.try_label(label)).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.control", "fixed UI input admission failed"))?;
+         match args { Some(args) => control.try_on_with(Trigger::Change, action, args), None => control.try_on(Trigger::Change, action) }.map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.binding", "fixed UI input admission failed"))?.try_build().map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.control", "fixed UI input admission failed"))?
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
+@@ -38,6 +38,17 @@
+         assert_eq!(binding["action"]["name"], case["control"]["action"]);
+         assert_eq!(binding["args"]["widgetIds"], serde_json::json!([case["widgetId"]]));
+         assert_eq!(binding["args"]["field"], "value");
++        for bound in case["bounds"].as_array().unwrap() {
++            let field = bound["field"].as_str().unwrap();
++            let control = inspector_node(&tree, bound["controlKey"].as_str().unwrap()).unwrap_or_else(|| panic!("{projection}"));
++            assert_eq!(control["component"]["value"], bound["value"]);
++            assert_eq!(control["accessibility"]["label"], bound[locale]);
++            let binding = &control["bindings"][0];
++            assert_eq!(binding["trigger"], "commit");
++            assert_eq!(binding["action"]["name"], case["control"]["action"]);
++            assert_eq!(binding["args"]["widgetIds"], serde_json::json!([case["widgetId"]]));
++            assert_eq!(binding["args"]["field"], field);
++        }
+     }
+     host.retire_cold();
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🔣️.json
+@@ -621,7 +621,12 @@
+       "action": "patchFlowWidgets",
+       "en": "Value",
+       "de": "Wert"
+-    }
++    },
++    "bounds": [
++      {"field": "min", "controlKey": "procedural-play-inspector.min.input", "value": "0", "en": "Minimum", "de": "Minimum"},
++      {"field": "max", "controlKey": "procedural-play-inspector.max.input", "value": "10", "en": "Maximum", "de": "Maximum"},
++      {"field": "step", "controlKey": "procedural-play-inspector.step.input", "value": "0.1", "en": "Step", "de": "Schrittweite"}
++    ]
+   },
+   "textureWindow": {"count": 128, "offset": 125, "rows": 2, "values": ["texture124", "texture125"]},
+   "meshAssetsControls": [
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -310,7 +310,9 @@
+         no_selection: native_en "No selection", native_de "Keine Auswahl", reuse_en "No selection", reuse_de "Keine Auswahl";
+         id_field: native_en "Id", native_de "ID", reuse_en "Id", reuse_de "ID";
+         value_field: native_en "Value", native_de "Wert", reuse_en "Value", reuse_de "Wert";
+-        range_field: native_en "Range", native_de "Bereich", reuse_en "Range", reuse_de "Bereich";
++        min_field: native_en "Minimum", native_de "Minimum", reuse_en "Minimum", reuse_de "Minimum";
++        max_field: native_en "Maximum", native_de "Maximum", reuse_en "Maximum", reuse_de "Maximum";
++        step_field: native_en "Step", native_de "Schrittweite", reuse_en "Step", reuse_de "Schrittweite";
+         widget_group: native_en "Widget", native_de "Element", reuse_en "Widget", reuse_de "Element";
+         input_inspect_source: native_en "Inspect source", native_de "Quelle untersuchen", reuse_en "Inspect source", reuse_de "Quelle untersuchen";
+         input_analyze: native_en "Analyze", native_de "Analysieren", reuse_en "Analyze", reuse_de "Analysieren";
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json
+@@ -61,11 +61,23 @@
+       "reuseEn": "Value",
+       "reuseDe": "Wert"
+     },
+-    "range_field": {
+-      "nativeEn": "Range",
+-      "nativeDe": "Bereich",
+-      "reuseEn": "Range",
+-      "reuseDe": "Bereich"
++    "min_field": {
++      "nativeEn": "Minimum",
++      "nativeDe": "Minimum",
++      "reuseEn": "Minimum",
++      "reuseDe": "Minimum"
++    },
++    "max_field": {
++      "nativeEn": "Maximum",
++      "nativeDe": "Maximum",
++      "reuseEn": "Maximum",
++      "reuseDe": "Maximum"
++    },
++    "step_field": {
++      "nativeEn": "Step",
++      "nativeDe": "Schrittweite",
++      "reuseEn": "Step",
++      "reuseDe": "Schrittweite"
+     },
+     "widget_group": {
+       "nativeEn": "Widget",
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+@@ -373,7 +373,7 @@
+                 .command_args("renameGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required(), ActionArgDef::text("name", LocalizedLabel::native("Name", "Name")).required()])
+                 .command_args("updateGenerationValues", vec![ActionArgDef::text("questionId", LocalizedLabel::native("Question", "Frage")).required(), ActionArgDef::any("value", LocalizedLabel::native("Value", "Wert")).required(), ActionArgDef::text("generationId", LocalizedLabel::native("Generation", "Generation")).hidden(), ActionArgDef::index("fieldIndex", LocalizedLabel::native("Field", "Feld")).hidden()])
+                 .command_args("selectGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation")).required()])
+-                .command_args("patchFlowWidgets", vec![ActionArgDef::text_list("widgetIds", LocalizedLabel::native("Widgets", "Elemente")).required(), ActionArgDef::select("field", LocalizedLabel::native("Widget field", "Elementfeld"), vec![ActionArgOption::new("value", LocalizedLabel::native("Value", "Wert"))]).required().default_value(&"value"), ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required()])
++                .command_args("patchFlowWidgets", vec![ActionArgDef::text_list("widgetIds", LocalizedLabel::native("Widgets", "Elemente")).required(), ActionArgDef::select("field", LocalizedLabel::native("Widget field", "Elementfeld"), vec![ActionArgOption::new("value", LocalizedLabel::native("Value", "Wert")), ActionArgOption::new("min", LocalizedLabel::native("Minimum", "Minimum")), ActionArgOption::new("max", LocalizedLabel::native("Maximum", "Maximum")), ActionArgOption::new("step", LocalizedLabel::native("Step", "Schrittweite"))]).required().default_value(&"value"), ActionArgDef::number("value", LocalizedLabel::native("Value", "Wert")).required()])
+                 .action_args("translateSelection", vec![ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), ActionArgDef::number("dx", LocalizedLabel::native("Move X", "Verschieben X")).default_value(&0.0), ActionArgDef::number("dy", LocalizedLabel::native("Move Y", "Verschieben Y")).default_value(&0.0), ActionArgDef::number("dz", LocalizedLabel::native("Move Z", "Verschieben Z")).default_value(&0.0)])
+                 .action_args("rotateSelection", vec![ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), ActionArgDef::number("ax", LocalizedLabel::native("Axis X", "Achse X")).default_value(&0.0), ActionArgDef::number("ay", LocalizedLabel::native("Axis Y", "Achse Y")).default_value(&0.0), ActionArgDef::number("az", LocalizedLabel::native("Axis Z", "Achse Z")).default_value(&1.0), ActionArgDef::number("angle", LocalizedLabel::native("Angle (rad)", "Winkel (rad)")).default_value(&0.0)])
+                 .action_args("scaleSelection", vec![ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), ActionArgDef::number("sx", LocalizedLabel::native("Scale X", "Skalierung X")).default_value(&1.0), ActionArgDef::number("sy", LocalizedLabel::native("Scale Y", "Skalierung Y")).default_value(&1.0), ActionArgDef::number("sz", LocalizedLabel::native("Scale Z", "Skalierung Z")).default_value(&1.0)])
+@@ -537,7 +537,7 @@
+                 .action_describe("rotateSelection", LocalizedLabel::native("Rotates the given or selected generated objects around an axis by an angle through a rotate transform in the generator graph.", "Dreht die angegebenen oder ausgewählten erzeugten Objekte über eine Dreh-Transformation im Generatorgraphen um eine Achse und einen Winkel."))
+                 .action_describe("scaleSelection", LocalizedLabel::native("Scales the given or selected generated objects by per-axis factors through a scale transform in the generator graph.", "Skaliert die angegebenen oder ausgewählten erzeugten Objekte über eine Skalier-Transformation im Generatorgraphen um Faktoren je Achse."))
+                 .action_describe("deleteSelection", LocalizedLabel::native("Deletes every selected widget from the generator graph together with its connections.", "Löscht alle ausgewählten Widgets samt ihrer Verbindungen aus dem Generatorgraphen."))
+-                .action_describe("patchFlowWidgets", LocalizedLabel::native("Sets one numeric field (such as a slider value) on several widgets at once; one drag of the control is one undo step.", "Setzt ein Zahlenfeld (etwa einen Schiebereglerwert) auf mehreren Widgets zugleich; ein Zug des Bedienelements ist ein Rückgängig-Schritt."))
++                .action_describe("patchFlowWidgets", LocalizedLabel::native("Sets the value, minimum, maximum or step of several sliders at once; one drag or one committed number is one undo step.", "Setzt Wert, Minimum, Maximum oder Schrittweite mehrerer Schieberegler zugleich; ein Zug oder eine bestätigte Zahl ist ein Rückgängig-Schritt."))
+                 .action_destructive("importDocumentRequest")
+                 .action_describe("importDocumentRequest", LocalizedLabel::native("Opens the host's file picker: a STEP, STL, OBJ, glTF, GLB, PLY, DWG or DXF file joins the generator graph, a generator document (.txt or .json) replaces it.", "Öffnet die Dateiauswahl des Hosts: eine STEP-, STL-, OBJ-, glTF-, GLB-, PLY-, DWG- oder DXF-Datei kommt zum Generatorgraphen hinzu, ein Generatordokument (.txt oder .json) ersetzt ihn."))
+                 .action_describe("exportDocument", LocalizedLabel::native("Writes the generated 3D result in the chosen format to a downloaded file on the user's machine.", "Schreibt das erzeugte 3D-Ergebnis im gewählten Format in eine heruntergeladene Datei auf dem Rechner des Nutzers."))
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️slider-range/🔣️.json
+@@ -0,0 +1,18 @@
++{
++ "slider": {"value": 6, "min": 0, "max": 10, "step": 0.5},
++ "cases": [
++  {"id": "minimum-above-the-value-takes-it-along", "key": "min", "number": 7, "expect": {"value": 7, "min": 7, "max": 10, "step": 0.5}},
++  {"id": "minimum-below-the-value-keeps-it", "key": "min", "number": -5, "expect": {"value": 6, "min": -5, "max": 10, "step": 0.5}},
++  {"id": "maximum-below-the-value-takes-it-along", "key": "max", "number": 4, "expect": {"value": 4, "min": 0, "max": 4, "step": 0.5}},
++  {"id": "maximum-above-the-value-keeps-it", "key": "max", "number": 20, "expect": {"value": 6, "min": 0, "max": 20, "step": 0.5}},
++  {"id": "step-changes-alone", "key": "step", "number": 2, "expect": {"value": 6, "min": 0, "max": 10, "step": 2}},
++  {"id": "the-held-bound-is-no-change", "key": "min", "number": 0, "expect": {"value": 6, "min": 0, "max": 10, "step": 0.5}},
++  {"id": "minimum-at-the-maximum", "key": "min", "number": 10, "refused": "sliderBoundsCrossed"},
++  {"id": "minimum-past-the-maximum", "key": "min", "number": 11, "refused": "sliderBoundsCrossed"},
++  {"id": "maximum-at-the-minimum", "key": "max", "number": 0, "refused": "sliderBoundsCrossed"},
++  {"id": "maximum-past-the-minimum", "key": "max", "number": -1, "refused": "sliderBoundsCrossed"},
++  {"id": "step-of-zero", "key": "step", "number": 0, "refused": "sliderStepNotPositive"},
++  {"id": "negative-step", "key": "step", "number": -0.5, "refused": "sliderStepNotPositive"},
++  {"id": "no-number", "key": "max", "number": null, "refused": "sliderNumberNotFinite"}
++ ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🔬️oracle/📐️slider-range.test.ts
+@@ -0,0 +1,29 @@
++/** 🔮️ Independent model of the `🧫️slider-range` cases: `ajv` judges which range is admitted and `lodash` clamps the value into it. */
++import { describe, expect, test } from "bun:test";
++import Ajv from "ajv";
++import clamp from "lodash/clamp";
++import fixture from "../🧫️slider-range/🔣️.json";
++
++const ajv = new Ajv({ $data: true, allErrors: true });
++const admits = ajv.compile({
++  type: "object",
++  required: ["min", "max", "step"],
++  properties: { min: { type: "number" }, max: { type: "number", exclusiveMinimum: { $data: "1/min" } }, step: { type: "number", exclusiveMinimum: 0 } },
++});
++
++const refusal = (next: Record<string, unknown>) => {
++  if (admits(next)) return undefined;
++  const error = admits.errors![0]!;
++  if (error.keyword === "type") return "sliderNumberNotFinite";
++  return error.instancePath === "/step" ? "sliderStepNotPositive" : "sliderBoundsCrossed";
++};
++
++describe("slider range cases", () => {
++  for (const scenario of fixture.cases as any[]) {
++    test(scenario.id, () => {
++      const next = { ...fixture.slider, [scenario.key]: scenario.number };
++      expect(refusal(next)).toBe(scenario.refused);
++      if (!scenario.refused) expect({ ...next, value: clamp(next.value, next.min, next.max) }).toEqual(scenario.expect);
++    });
++  }
++});

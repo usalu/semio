@@ -55,6 +55,7 @@ for (const unsubscribe of stop) unsubscribe();
 const build = await Bun.build({
  entrypoints: ["./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/BLOCK-PLUGIN-END-TO-END/🧪️world-mesh-loading-fixture.tsx"],
  target: "browser", format: "esm", define: { "process.env.NODE_ENV": JSON.stringify("production") },
+ external: ["pdfjs-dist/build/pdf.worker.min.mjs?url"],
 });
 assert.ok(build.success, build.logs.join("\n"));
 const module = await build.outputs[0]!.text();
@@ -120,6 +121,16 @@ try {
  await second.getByText("Replacement loaded").first().waitFor();
  await failed.waitFor({ state: "hidden" });
  await count("second", "0");
+ const http = page.locator("#http");
+ await http.getByRole("progressbar", { name: "Loading meshes" }).waitFor();
+ assert.equal(await page.evaluate(() => (window as Window & { httpRequests: () => number }).httpRequests()), 1);
+ await http.getByRole("button", { name: "Refuse HTTP" }).click();
+ await http.getByText("Mesh loading failed").waitFor();
+ assert.equal(await http.getByText("HTTP loaded").count(), 0);
+ await http.getByRole("button", { name: "Retry mesh loading" }).click();
+ await page.waitForFunction(() => (window as Window & { httpRequests: () => number }).httpRequests() === 2);
+ await http.getByRole("button", { name: "Finish HTTP" }).click();
+ await page.waitForFunction(() => document.querySelectorAll("#http span").length >= 2 && [...document.querySelectorAll("#http span")].filter(node => node.textContent === "HTTP loaded").length === 2);
  console.log("Seventeen shared state and six progress cases passed. Chromium verified duplicate sources, both locales, isolated mesh failures, scoped cancellation and resumption, one retry per failed URL and replacement recovery.");
 } finally {
  await browser.close();

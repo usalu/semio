@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-pack",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919439768,
+ "digest": "381c914bdb24f532",
+ "firstError": {
+  "code": "E0061",
+  "target": "test:pack_record_laws",
+  "message": "this method takes 1 argument but 2 arguments were supplied",
+  "file": "🔨️modules/🎒️pack/📦️packages/🦀️rust/../../🧪️tests/🔬️record-laws/../../🌱️value/🧪️tests/📦️operation-pages/🦀️.rs",
+  "line": 5
+ }
+}

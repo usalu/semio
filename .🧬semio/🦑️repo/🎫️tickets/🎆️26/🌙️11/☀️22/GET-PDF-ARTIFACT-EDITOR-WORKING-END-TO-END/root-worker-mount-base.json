@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "files": {
+    "🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🔣️.json": "14da42a0bbb1e946b297f0b83f3916ab3f01aa319adcb18b5878ab867a0c887a",
+    "🧰️framework/🔨️modules/🔌️plugin-module/🌎️hub-source/🧬️schema/🟦️.ts": "47cfe4983b41a275beea199c90ee3a213e49c4a0b06383e842390b81f5405894",
+    "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/📜️contract/🟦️.ts": "d38c1114ebc24e1ac2f9ffa18541a50cfc3576341c4585019fe4891b6ef7ab37",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts": "84358cb19c5ce6933bc1c0aa7186ccb9668ac959c3127805dd291e8c3d87e899",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🟦️.ts": "12d372ba47b3ccfa85ee5830614bf8d8738a1a960d4a28f55e148de99dd2990e",
+    "🧰️framework/🛍️products/💻️os/🧪️tests/🗄️plugin-module-store/🟦️.ts": "545cbdd06b22b5ac1bc48f8d267c272e59126b62303428be067d2620ba45d24c",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🟦️.ts": "2681323597e61698dfc5d4fd033ccad55817b9d90619f82f5881add68842e2fd",
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/🔌️vite-plugins/🟦️.ts": "ba9e56288fad4c1af882646f1bbb174714da135751bae24e6702bc72a92f22ae"
+  },
+  "pluginSha256": "b49782ffb958ae46ce5ac64ed152ef2b5d5f5c36ba33e5edb6c6ac111360670a",
+  "newFile": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/👷️origin-worker/🟦️.ts"
+}

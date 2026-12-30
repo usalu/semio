@@ -1,0 +1,49 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/native-queries-only.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/native-queries-only.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/native-queries-only.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/native-queries-only.json	2026-12-22 15:49:33
+@@ -0,0 +1,17 @@
++{
++  "version": 1,
++  "args": [
++    "run",
++    "app:build",
++    "--graph-policy=fresh"
++  ],
++  "refused": [
++    "run",
++    "run-many",
++    "affected",
++    "exec",
++    "stage",
++    "capacity",
++    "tools"
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/native_graph_output.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/native_graph_output.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/native_graph_output.rs	2026-12-22 15:49:32
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/native_graph_output.rs	2026-12-22 15:49:33
+@@ -8,7 +8,7 @@
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ pub enum FreshRoute { Graph, Query }
+ 
+-/// 🛤️ Preserves the runtime, promotion and inherited capacity owners before native production.
++/// 🛤️ Preserves the runtime, promotion and inherited capacity owners before native production. Until parity with the TypeScript producer is shown, the native graph answers queries only: no scheduling command reaches it.
+ pub fn fresh_route(owner: Option<&str>, args: &[String], environment: &dyn Fn(&str) -> Option<String>,
+     selected_runtime: bool, promotion_requested: impl FnOnce() -> bool, has_tail: bool,
+ ) -> Option<FreshRoute> {
+@@ -65,6 +65,15 @@
+ 
+ #[cfg(test)]
+ mod tests {
++    #[test]
++    fn a_scheduling_command_never_reaches_the_native_graph() {
++        let case: serde_json::Value = serde_json::from_str(include_str!("../🏭️native-producer/🧪️tests/native-queries-only.json")).unwrap();
++        let args: Vec<String> = case["args"].as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect();
++        for owner in case["refused"].as_array().unwrap() {
++            assert!(super::fresh_route(owner.as_str(), &args, &|_| None, false, || false, false).is_none(), "{owner}");
++        }
++    }
++
+     use super::*;
+ 
+     #[test]

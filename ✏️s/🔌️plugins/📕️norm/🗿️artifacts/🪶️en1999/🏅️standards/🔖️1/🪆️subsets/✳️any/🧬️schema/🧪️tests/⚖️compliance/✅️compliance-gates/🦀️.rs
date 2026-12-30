@@ -9,7 +9,7 @@ fn assert_compliant_up_to_the_basis(report: &semio_s_plugin_norm_compliance::Che
     assert!(report.worst_utilization() <= 1.0, "worst utilisation {}", report.worst_utilization());
     assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
     for check in report.unverified() {
-        assert!(check.ndps.iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps);
+        assert!(check.ndps().iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps());
     }
 }
 
@@ -133,7 +133,10 @@ fn python_oracle_matches_rust_utilizations_within_half_percent() {
     for (label, snap) in [
         ("compliant", En1999Snapshot::compliant_roof_purlin()),
         ("noncompliant", En1999Snapshot::noncompliant_multi_fail()),
-    ] {
+    ]
+    .into_iter()
+    .chain(safe_side::variants())
+    {
         let rust = evaluate_structure(&snap);
         let input = semio_s_artifact_norm_en1999_io::text::snapshot::encode_en1999_snapshot_json(&snap);
         let mut child = semio_s_plugin_norm_compliance::python_oracle::command()
@@ -250,4 +253,26 @@ fn fatigue_and_fire_rows_follow_the_hand_s_n_curve_and_the_fire_ceiling() {
     close(row(overload, "en1999.1-3.fat.fat-1"), damage(90.0e6));
     close(row(overload, "en1999.1-3.fat.range.fat-1"), 90.0e6 / resistance);
     close(row(include_str!("../../../../🧪️tests/🧫️fixtures/🧬️mutations/❄️change-sheet-action-category/✅apply/🔣️.after.json"), "en1999.1-2.fire.fire-1"), 1.0e6);
+}
+
+/// 🏷️ The name of an outcome document is a promise: `-pass` has no failing check, `-fail` has at least one. The oracle side is `broken_promises` of `🔮️oracles/🚦️check-outcome/🐍️.py`.
+#[test]
+fn an_outcome_document_keeps_the_promise_of_its_name() {
+    use semio_s_artifact_norm_en1999_io::text::snapshot::decode_en1999_snapshot_json;
+    let folder = family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome");
+    let (mut passing, mut failing) = (0, 0);
+    for entry in std::fs::read_dir(&folder).expect("the outcome fixtures are readable").map(|entry| entry.expect("directory entry").path()) {
+        let name = entry.file_name().and_then(|n| n.to_str()).expect("a readable name").to_owned();
+        let document = decode_en1999_snapshot_json(&std::fs::read_to_string(entry.join("🔣️.json")).expect("the document is readable")).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let fails: Vec<String> = evaluate_structure(&document).failing().map(|c| c.id.clone()).collect();
+        if name.ends_with("-pass") {
+            passing += 1;
+            assert!(fails.is_empty(), "{name} promises to pass but fails {fails:?}");
+        }
+        if name.ends_with("-fail") {
+            failing += 1;
+            assert!(!fails.is_empty(), "{name} promises to fail but no check fails");
+        }
+    }
+    assert!(passing > 0 && failing > 0, "{passing} passing and {failing} failing documents in {folder:?}");
 }

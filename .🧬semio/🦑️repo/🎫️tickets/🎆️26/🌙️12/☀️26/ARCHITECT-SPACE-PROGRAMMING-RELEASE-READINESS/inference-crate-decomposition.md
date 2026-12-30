@@ -1,0 +1,9 @@
+# Inference crate source boundary decomposition
+
+Release receipt `20261227T011834837Z-57515-bee316` rejected the inference crate at 267,144 bytes against the 262,144-byte boundary. The check-results subdomain owns the portable manifest, diagnostic stream, draft, page writer and staging, and depends on kernel diagnostic types rather than other inference implementations. It is now the `semio-s-artifact-architect-program-check-results` crate, with the original inference root retaining the same public re-exports. No runtime behavior or source boundary was relaxed.
+
+The current Rust subtree moved to the new crate comprises 80,599 bytes; its new 527-byte crate root makes 81,126 bytes total. The failed historical cut predates later check-results changes, so subtracting the current total from that receipt is only an estimate. The real source walker must establish the new exact inference total. This split provides substantially more than the required 5,000-byte margin.
+
+The program workspace explicitly includes the new crate. The four locks that contained the existing inference package (program, Architect bridge, ✏️s and Hub) received only the new local package and the inference dependency edge. Before writing, Python TOML parsing verified each required local package has a unique 0.1.0 identity, and compared the full parsed result to the original with precisely those semantic changes; the standalone program lock includes the crate's `serde_json` dev dependency. Latest bytes were re-read before each change.
+
+Standalone program `cargo metadata --offline --locked --no-deps` passed (receipt `20261227T063335353Z-90607-zxc4pz`). The existing independent Ajv/SQLite check-result stage fixture passed, one test (receipt `20261227T063352374Z-93116-rzyd6g`). These are not Rust compilation or a release result; the parent owns the admitted release retry.

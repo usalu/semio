@@ -10,6 +10,7 @@
         "🏷️rename": "rename-model",
         "🔢️change-version": "change-model-version",
         "🌦️bind-weather-file": "bind-weather-file",
+        "🌧️set-portable-weather": "set-portable-weather",
         "🌤️unbind-weather-file": "unbind-weather-file",
         "🪢️connect-referenced-model": "connect-referenced-model",
         "✂️disconnect-referenced-model": "disconnect-referenced-model",
@@ -57,6 +58,7 @@
         "🗜️change-zone": "change-surface-zone",
         "🧩️change-class": "change-surface-class",
         "🔺️replace-vertices": "replace-surface-vertices",
+        "🪟️compound-vertices": "replace-surface-with-apertures",
         "🧰️change-construction": "change-surface-construction",
         "🔁️change-multiplier": "change-surface-multiplier"
       },
@@ -273,6 +275,9 @@
         "🍥️change-design-supply-air-flow": "change-air-loop-design-supply-air-flow",
         "🪺️add-terminal-zone": "add-air-loop-terminal-zone",
         "🪹️remove-terminal-zone": "remove-air-loop-terminal-zone"
+      },
+      "🎛️air-system-design": {
+        "🛠️configure": "configure-air-system"
       },
       "🏭️plant-loop": {
         "⚗️create": "create-plant-loop",

@@ -2005,7 +2005,7 @@
           "profile": "numerical-v1"
         },
         "theta_deg": {
-          "value": 33.241346284097844,
+          "value": 33.24134627709925,
           "unit": "deg",
           "profile": "numerical-v1",
           "tolerance": 0.002
@@ -2047,7 +2047,7 @@
           "profile": "numerical-v1"
         },
         "theta_deg": {
-          "value": 29.999999555025514,
+          "value": 29.999999999999996,
           "unit": "deg",
           "profile": "numerical-v1",
           "tolerance": 0.002
@@ -2311,13 +2311,13 @@
       ],
       "expected": {
         "janbu": {
-          "value": 0.5577148459125038,
+          "value": 0.5240004909122465,
           "unit": "1",
           "profile": "numerical-v1",
           "tolerance": 0.01
         },
         "f": {
-          "value": 1.7930309858685085,
+          "value": 1.908395158674514,
           "unit": "1",
           "profile": "numerical-v1",
           "tolerance": 0.01

@@ -1,0 +1,359 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🟦️.ts
+@@ -505,19 +505,6 @@
+  }catch(error){await unlink(temporary).catch(()=>{});throw error;}
+ }
+ 
+-/** ⌛️ How long a delete tombstone is kept in the snapshots, in milliseconds (90 days). A tombstone is what makes an older put lose; once no journal segment can hold such a put and no follower can still lack the delete (a follower further behind than the segment retention must rejoin from a snapshot), it only costs space. A snapshot written at hlc `S` therefore leaves out the deletes older than `S - lifetime`, and a follower that rejoins from it treats a live entry older than that horizon which the snapshot lacks as deleted. */
+-export const tombstoneLifetimeMillisecondsV1=90*86_400_000;
+-
+-/** 🕯️ Tells whether a manifest entry is a delete tombstone that a snapshot written at `snapshotHlc` no longer needs. */
+-export function expiredTombstoneV1(entry:FleetManifestEntryV1,snapshotHlc:string):boolean{
+- return entry.operation==="delete"&&parseHlcV1(entry.hlc).ms<parseHlcV1(snapshotHlc).ms-tombstoneLifetimeMillisecondsV1;
+-}
+-
+-/** 🦴️ Tells whether an entry hlc is older than the tombstone horizon of a snapshot written at `snapshotHlc`: a live entry that old which the snapshot lacks was deleted, its tombstone has expired. */
+-export function expiredHorizonV1(entryHlc:string,snapshotHlc:string):boolean{
+- return parseHlcV1(entryHlc).ms<parseHlcV1(snapshotHlc).ms-tombstoneLifetimeMillisecondsV1;
+-}
+-
+ /** 🩹️ What a repair of a segment that was shorter than its head reports: the segment that was sealed short, its real size in bytes and how many complete lines it holds. */
+ export type FleetJournalRepairV1=Readonly<{segment:number;bytes:number;found:number}>;
+ 
+@@ -884,7 +871,6 @@
+     const entry=manifest.get(path);
+     if(entry===undefined)continue;
+     if(!isManifestEntryV1(entry))check("ManifestEntry",entry,"Closed fleet snapshot required");
+-    if(expiredTombstoneV1(entry,hlc))continue;
+     text+=`${first?"":","}${JSON.stringify(path)}:${JSON.stringify(entry)}`;first=false;
+     if(text.length>=snapshotChunk){await handle.write(text);text="";}
+    }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📸️snapshot/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📸️snapshot/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📸️snapshot/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/📸️snapshot/🦀️.rs
+@@ -1,12 +1,10 @@
+-//! 📸️ The snapshots of a store: a full manifest and the cursors it covers as `snapshots/<origin>/<hlc>.json`, written as a stream in sorted order through a temporary file, read back entry by entry without holding the document, with the tombstone horizon; twins of `writeSnapshotV1`, `streamMembersV1`, `readNewestSnapshotV1`, `expiredTombstoneV1` and `expiredHorizonV1`.
++//! 📸️ The snapshots of a store: a full manifest and the cursors it covers as `snapshots/<origin>/<hlc>.json`, written as a stream in sorted order through a temporary file, read back entry by entry without holding the document; every delete row is kept; twins of `writeSnapshotV1`, `streamMembersV1` and `readNewestSnapshotV1`.
+ //! @see ../🟦️.ts
+ 
+ use super::{check, event::{is_path, Cursor, Entry, Operation}, hlc::{is_hlc, is_origin, parse_hlc, require_origin}, store::{ensure_directory, rename_with_retry, stage, store_paths}, Cancelled, Error};
+ use serde_json::Value;
+ use std::{collections::{BTreeMap, HashMap, HashSet}, fs, io::{Read, Write}, path::{Path, PathBuf}};
+ 
+-/// ⌛️ How long a delete tombstone is kept in the snapshots (90 days).
+-pub const TOMBSTONE_LIFETIME_MS: u64 = 90 * 86_400_000;
+ const SNAPSHOT_CHUNK: usize = 1 << 20;
+ 
+ /// 🎯️ What a snapshot needs of a manifest: the paths, a lookup and a store.
+@@ -22,30 +20,6 @@
+     fn keys(&self) -> Vec<String> { self.keys().cloned().collect() }
+     fn get(&self, path: &str) -> Option<Entry> { HashMap::get(self, path).cloned() }
+     fn set(&mut self, path: &str, entry: Entry) { self.insert(path.to_owned(), entry); }
+-}
+-
+-/// 🕯️ Whether an entry is a delete tombstone that a snapshot written at `snapshot_hlc` no longer needs.
+-pub fn expired_tombstone(entry: &Entry, snapshot_hlc: &str) -> Result<bool, Error> { Ok(matches!(entry.operation, Operation::Delete) && expired_horizon(&entry.hlc, snapshot_hlc)?) }
+-
+-/// 🦴️ Whether an entry hlc is older than the tombstone horizon of a snapshot written at `snapshot_hlc`.
+-pub fn expired_horizon(entry_hlc: &str, snapshot_hlc: &str) -> Result<bool, Error> { Ok(parse_hlc(entry_hlc)?.ms + TOMBSTONE_LIFETIME_MS < parse_hlc(snapshot_hlc)?.ms) }
+-
+-/// 🔤️ Compares by UTF-16 code units, the order of JavaScript's `<`.
+-fn utf16(left: &str, right: &str) -> std::cmp::Ordering { left.encode_utf16().cmp(right.encode_utf16()) }
+-
+-fn entry_text(entry: &Entry) -> String {
+-    let (hlc, quote) = (&entry.hlc, |text: &str| Value::String(text.to_owned()).to_string());
+-    match &entry.operation {
+-        Operation::Put { sha256, bytes, executable } => format!("{{\"hlc\":{},\"operation\":\"put\",\"sha256\":{},\"bytes\":{bytes},\"executable\":{executable}}}", quote(hlc), quote(sha256)),
+-        Operation::Link { target } => format!("{{\"hlc\":{},\"operation\":\"link\",\"target\":{}}}", quote(hlc), quote(target)),
+-        Operation::Delete => format!("{{\"hlc\":{},\"operation\":\"delete\"}}", quote(hlc)),
+-    }
+-}
+-
+-fn cursors_text(cursors: &BTreeMap<String, Cursor>) -> String {
+-    let mut keys: Vec<&String> = cursors.keys().collect();
+-    keys.sort_by(|left, right| utf16(left, right));
+-    format!("{{{}}}", keys.iter().map(|key| format!("{}:{{\"segment\":{},\"bytes\":{}}}", Value::String((*key).clone()), cursors[*key].segment, cursors[*key].bytes)).collect::<Vec<_>>().join(","))
+ }
+ 
+ /// 📸️ Writes a full manifest and the cursors it covers as `snapshots/<origin>/<hlc>.json` and returns that file; the document is streamed in sorted order through a temporary file, so the manifest never exists as one string.
+@@ -67,7 +41,6 @@
+             if index % 1024 == 0 { check(cancelled)?; }
+             let Some(entry) = manifest.get(path) else { continue; };
+             if Entry::from_value(&entry.to_value()).is_err() || !is_path(path) { return Err(Error::Refused("snapshot", path.clone())); }
+-            if expired_tombstone(&entry, hlc)? { continue; }
+             text.push_str(&format!("{}{}:{}", if first { "" } else { "," }, Value::String(path.clone()), entry_text(&entry)));
+             first = false;
+             if text.len() >= SNAPSHOT_CHUNK { file.write_all(text.as_bytes())?; text.clear(); }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🟦️.ts
+@@ -9,7 +9,7 @@
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import {storeBlobV1 as storeReadOnlyBlobV1,largeBlobBytesV1 as readOnlyThresholdV1} from "../🟦️.ts";
+-import {SEGMENT_POLICY_V1,expiredHorizonV1,expiredTombstoneV1,repairBlobV1,tombstoneLifetimeMillisecondsV1} from "../🟦️.ts";
++import {SEGMENT_POLICY_V1,repairBlobV1} from "../🟦️.ts";
+ import {appendEventsV1,blobPathV1,reclaimStagingV1,readEventSpansV1,streamMembersV1,foldEventsV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventsV1,quarantineCorruptLineV1,loadKeptCorruptLinesV1,salvageCorruptLineV1,lineStartV1,readHeadV1,readNewestSnapshotV1,replaceOriginFileV1,requireEventV1,requireOriginIdV1,storePathsV1,tickClockV1,winsV1,writeBlobV1,writeSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../🟦️.ts";
+ import {ownProcessIdentityV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ 
+@@ -407,22 +407,16 @@
+   expect(readdirSync(storePathsV1(store).tmp)).toEqual([]);
+  });
+ 
+- test("a snapshot leaves out the deletes older than the lifetime and keeps younger deletes and every live entry",async()=>{
++ test("a snapshot keeps every delete, however old, and every live entry",async()=>{
+   const store=join(temporary(),"store"),day=86_400_000,now=1_790_000_000_000,manifest=new Map<string,FleetManifestEntryV1>();
+   const remove=(age:number):FleetManifestEntryV1=>({hlc:formatHlcV1({ms:now-age,counter:0},"alpha"),operation:"delete"});
+-  manifest.set("old-gone.txt",remove(100*day));
++  manifest.set("old-gone.txt",remove(1000*day));
+   manifest.set("recent-gone.txt",remove(10*day));
+   foldEventsV1(manifest,[put("alpha",now-200*day,0,"old-live.txt"),put("alpha",now-day,0,"new-live.txt")]);
+-  const at=formatHlcV1({ms:now,counter:0},"alpha");
+-  expect(expiredTombstoneV1(manifest.get("old-gone.txt")!,at)).toBe(true);
+-  expect(expiredTombstoneV1(manifest.get("recent-gone.txt")!,at)).toBe(false);
+-  expect(expiredTombstoneV1(manifest.get("old-live.txt")!,at)).toBe(false);
+-  expect(tombstoneLifetimeMillisecondsV1).toBe(90*day);
+-  expect(expiredHorizonV1(manifest.get("old-live.txt")!.hlc,at)).toBe(true);
+-  expect(expiredHorizonV1(manifest.get("new-live.txt")!.hlc,at)).toBe(false);
+-  await writeSnapshotV1(store,"alpha",at,manifest,{});
++  await writeSnapshotV1(store,"alpha",formatHlcV1({ms:now,counter:0},"alpha"),manifest,{});
+   const read=await readNewestSnapshotV1(store);
+-  expect([...read!.manifest.keys()].sort()).toEqual(["new-live.txt","old-live.txt","recent-gone.txt"]);
++  expect([...read!.manifest.keys()].sort()).toEqual(["new-live.txt","old-gone.txt","old-live.txt","recent-gone.txt"]);
++  expect(read!.manifest.get("old-gone.txt")).toEqual(manifest.get("old-gone.txt")!);
+  });
+ });
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🛢️blobs.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ Runs the golden blob store written by the TypeScript client (`🧫️fixtures/golden-blobs.json`): the blob tree, the snapshot text, the newest-snapshot choice, the streaming member reader on malformed and chunked documents, the staging reclaim and the tombstone horizon; plus the copy, verify, repair and cancellation cases that only the Rust client runs.
+ 
+-use super::{blob::{blob_path, chmod_file_only, copy_hashed, copy_verified, repair_blob, store_blob, touch_blob, write_blob, CopyOptions, Repair, StoreOptions, Stored, Sync, LARGE_BLOB_BYTES}, event::{Cursor, Entry}, reclaim::{reclaim_staging, Reclaimed}, snapshot::{expired_horizon, expired_tombstone, read_newest_snapshot, stream_members, write_snapshot}, store::store_paths, Error};
++use super::{blob::{blob_path, chmod_file_only, copy_hashed, copy_verified, repair_blob, store_blob, touch_blob, write_blob, CopyOptions, Repair, StoreOptions, Stored, Sync, LARGE_BLOB_BYTES}, event::{Cursor, Entry}, reclaim::{reclaim_staging, Reclaimed}, snapshot::{read_newest_snapshot, stream_members, write_snapshot}, store::store_paths, Error};
+ use serde_json::Value;
+ use std::{cell::Cell, collections::{BTreeMap, HashSet}, fs, path::{Path, PathBuf}};
+ 
+@@ -128,13 +128,6 @@
+     names.sort();
+     assert_eq!(names, fixture["kept"].as_array().unwrap().iter().map(|name| name.as_str().unwrap().to_owned()).collect::<Vec<_>>());
+     let _ = fs::remove_dir_all(root);
+-}
+-
+-#[test]
+-fn the_tombstone_horizon_vectors_hold() {
+-    let golden = golden();
+-    for row in golden["horizon"].as_array().unwrap() { assert_eq!(expired_tombstone(&Entry::from_value(&row["entry"]).unwrap(), row["snapshot"].as_str().unwrap()).unwrap(), row["expired"].as_bool().unwrap(), "{}", row["entry"]); }
+-    for row in golden["horizons"].as_array().unwrap() { assert_eq!(expired_horizon(row["entry"].as_str().unwrap(), row["snapshot"].as_str().unwrap()).unwrap(), row["expired"].as_bool().unwrap()); }
+ }
+ 
+ #[test]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🧫️fixtures/golden-blobs.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🧫️fixtures/golden-blobs.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🧫️fixtures/golden-blobs.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🧪️tests/🧫️fixtures/golden-blobs.json
+@@ -32,7 +32,7 @@
+  "snapshot": {
+   "name": "v1/snapshots/alpha/1790000000000-000000-alpha.json",
+   "hlc": "1790000000000-000000-alpha",
+-  "text": "{\"version\":1,\"hlc\":\"1790000000000-000000-alpha\",\"manifest\":{\"a.txt\":{\"hlc\":\"1789913600000-000000-alpha\",\"operation\":\"put\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":3,\"executable\":false},\"dir/ü \\\"q\\\".txt\":{\"hlc\":\"1789827200000-000001-alpha\",\"operation\":\"put\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"bytes\":10,\"executable\":true},\"fresh-delete\":{\"hlc\":\"1789568000000-000000-alpha\",\"operation\":\"delete\"},\"link\":{\"hlc\":\"1789913600000-000002-alpha\",\"operation\":\"link\",\"target\":\"dir/a.txt\"}},\"cursors\":{\"alpha\":{\"segment\":1,\"bytes\":7},\"beta\":{\"segment\":2,\"bytes\":30}}}",
++  "text": "{\"version\":1,\"hlc\":\"1790000000000-000000-alpha\",\"manifest\":{\"a.txt\":{\"hlc\":\"1789913600000-000000-alpha\",\"operation\":\"put\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":3,\"executable\":false},\"dir/ü \\\"q\\\".txt\":{\"hlc\":\"1789827200000-000001-alpha\",\"operation\":\"put\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"bytes\":10,\"executable\":true},\"fresh-delete\":{\"hlc\":\"1789568000000-000000-alpha\",\"operation\":\"delete\"},\"link\":{\"hlc\":\"1789913600000-000002-alpha\",\"operation\":\"link\",\"target\":\"dir/a.txt\"},\"old-delete\":{\"hlc\":\"1781360000000-000000-alpha\",\"operation\":\"delete\"}},\"cursors\":{\"alpha\":{\"segment\":1,\"bytes\":7},\"beta\":{\"segment\":2,\"bytes\":30}}}",
+   "manifest": {
+    "a.txt": {
+     "hlc": "1789913600000-000000-alpha",
+@@ -75,7 +75,7 @@
+   "older": "1789913600000-000009-alpha",
+   "newest": {
+    "hlc": "1790000000000-000000-alpha",
+-   "size": 4,
++   "size": 5,
+    "cursors": {
+     "alpha": {
+      "segment": 1,
+@@ -461,51 +461,5 @@
+   "leftAfterOld": [
+    ".nfs0001"
+   ]
+- },
+- "horizon": [
+-  {
+-   "entry": {
+-    "hlc": "1781360000000-000000-alpha",
+-    "operation": "delete"
+-   },
+-   "snapshot": "1790000000000-000000-alpha",
+-   "expired": true
+-  },
+-  {
+-   "entry": {
+-    "hlc": "1789568000000-000000-alpha",
+-    "operation": "delete"
+-   },
+-   "snapshot": "1790000000000-000000-alpha",
+-   "expired": false
+-  },
+-  {
+-   "entry": {
+-    "hlc": "1789913600000-000000-alpha",
+-    "operation": "put",
+-    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+-    "bytes": 3,
+-    "executable": false
+-   },
+-   "snapshot": "1790000000000-000000-alpha",
+-   "expired": false
+-  }
+- ],
+- "horizons": [
+-  {
+-   "entry": "1781360000000-000000-alpha",
+-   "snapshot": "1790000000000-000000-alpha",
+-   "expired": true
+-  },
+-  {
+-   "entry": "1782310400000-000000-alpha",
+-   "snapshot": "1790000000000-000000-alpha",
+-   "expired": false
+-  },
+-  {
+-   "entry": "1782223999999-000000-alpha",
+-   "snapshot": "1790000000000-000000-alpha",
+-   "expired": true
+-  }
+- ]
++ }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -17,7 +17,7 @@
+ import {basename,dirname,join,relative,sep} from "node:path";
+ 
+ import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import {unacceptedKeptLineV1,isEventV1,lineStartV1,loadKeptCorruptLinesV1,quarantineCorruptLineV1,replaceOriginFileV1,appendEventsV1,expiredHorizonV1,blobPathV1,largeBlobBytesV1,readFlatHeadsV1,readEventsV1,storeBlobV1,PrivateKeyRefusedV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
++import {unacceptedKeptLineV1,isEventV1,lineStartV1,loadKeptCorruptLinesV1,quarantineCorruptLineV1,replaceOriginFileV1,appendEventsV1,blobPathV1,largeBlobBytesV1,readFlatHeadsV1,readEventsV1,storeBlobV1,PrivateKeyRefusedV1,ensureStoreDirectoryV1,foldEventsV1,markStoreSeenV1,formatHlcV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,reclaimStagingV1,readHeadV1,readNewestSnapshotV1,requireOriginIdV1,streamMembersV1,storePathsV1,tickClockV1,winsV1,type FleetClockV1,type FleetCursorV1,type FleetEventV1,type FleetHeadV1,type FleetManifestEntryV1} from "../📒️journal/🟦️.ts";
+ import {compileIgnoreV1,foldNameV1,hashFileV1,linkRefusalV1,litterPathV1,localOnlyPathV1,machineLocalV1,refusePathV1,scanSharedV1,sharedV1,sweepLitterV1,type FleetIgnoreV1,type FleetScanEntryV1} from "../🚧️boundary/🟦️.ts";
+ import {compactionDefaultsV1,cursorAheadV1,estimateEventsBehindV1,listSnapshotsV1,snapshotSavesV1,type CompactionSettingsV1,type StoreReportV1} from "../🗜️compaction/🟦️.ts";
+ import {createAttesterV1,reflogEntriesV1,readRestartV1,restartDueV1,fleetReportV1,readAttestationsV1,readRetirementV1,retireAfterProbationBreachV1,liftDrainedRetirementsV1,driftStepV1,DRIFT_UNREPAIRED_MESSAGE_V1,DRIFT_REPAIR_POLICY_V1,type DriftRepairStateV1,type FleetFallbackV1,type FleetGuardsV1} from "../🩺️attest/🟦️.ts";
+@@ -3857,11 +3857,6 @@
+   const entry=staged.entryAt(id);
+   if(!winsV1(entry.hlc,replica.manifest.live(id)?replica.manifest.hlcAt(id):undefined))continue;
+   replica.manifest.write(id,entry);
+-  if(!replica.files.live(id)||!replica.files.sameHlcAs(replica.manifest,id))enqueueId(replica,id);
+- }
+- for(const id of replica.manifest.ids()){
+-  if(staged.live(id)||replica.manifest.operationAt(id)==="delete"||!expiredHorizonV1(replica.manifest.hlcAt(id),snapshot.hlc))continue;
+-  replica.manifest.write(id,{hlc:snapshot.hlc,operation:"delete"});
+   if(!replica.files.live(id)||!replica.files.sameHlcAs(replica.manifest,id))enqueueId(replica,id);
+  }
+  for(const [other,cursor] of Object.entries(snapshot.cursors))if(other!==originId&&cursorAheadV1(cursor,replica.cursors[other]))replica.cursors[other]=cursor;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/README.md
+@@ -1138,7 +1138,7 @@
+ - **Clocks.** Stamps more than 60 s ahead of the wall clock are refused (`ClockAheadV1`, event `clock-refused` at open) instead of freezing the origin; the fleet verdict votes `code` and treats an attestation more than 30 s in the reader's future as stale.
+ - **Journal.** A segment shorter than its head is sealed at its last complete line and the append continues in the next segment; snapshots are refused while a fold needs a rejoin; an event of an unsupported version stalls its origin visibly (`unsupported`) instead of being skipped; existing blobs are rehashed once per process before they are trusted.
+ - **A damaged or missing blob is put back by the fleet.** Reading a blob is verified against its name; a blob that does not hash to its name is never materialised (the copy is removed), and a blob that a live entry references and the store lacks is not an error of the file. Either way the machine keeps the path queued with a back-off, reports `blob-missing` (reason `blob-corrupt` or the hash), counts the failure kind `blob-wanted` (in `status`, `health.json` and the attestation; `fleet` warns `blobs` while it is recent) and announces the hash (at most 64) in `origins/<origin>/wants.json` (`🔁️replica/🩹️blobs`, closed schema, rewritten when the set changes, empty when nothing is wanted; the relay copies it like `attest.json`). Every 20 s each daemon reads the wants of the other origins; a machine that holds a live, applied file for that hash re-hashes it while it copies it to a staged file and replaces the store blob by rename (`repairBlobV1`), event `blob-repaired`. A holder whose file changed writes nothing (the copy must hash to the name), the hash is paid once per blob and five minutes, and a blob nobody can supply stays wanted and visible. A machine that re-saves the same content repairs the blob too: an existing blob is hashed afresh before it is trusted. `bootstrap-settle` stages its blobs verified and stops with `error.bootstrap.blob` on a damaged one, leaving the file where it is.
+-- **Delete tombstones expire after 90 days.** A tombstone is what makes an older put lose; a snapshot written at hlc `S` leaves out the deletes older than `S` minus 90 days (`tombstoneLifetimeMillisecondsV1`), and a follower that rejoins from such a snapshot treats a live entry older than that horizon which the snapshot lacks as deleted (`adoptSnapshot`: the delete wins over a local copy that is older than the snapshot hlc, a newer local edit is kept by the conflict rule). This is safe because the lifetime is far longer than the segment retention: a journal segment holding an older put is retired long before, so no reader can see the put without the delete, and a follower older than the retention has to rejoin from a snapshot anyway. Machines that follow the journal keep their in-memory tombstones until they rebuild. A fresh `join --adopt` still publishes a local file that the store does not know as new work, whatever its age.
++- **Delete rows are kept without limit.** A delete row is what makes an older put lose, so every snapshot carries every one of them, until expiry by what each member has read replaces this. A fresh `join --adopt` still publishes a local file that the store does not know as new work, whatever its age.
+ - **Capabilities that a volume lacks are switches, not guesses.** `symlinks` (default: probed once at open by creating a link in `.cache/f/tmp`) and `caseInsensitive` (default: probed the same way) are options of the replica. A machine that cannot hold symbolic links keeps the link entries in its manifest and applied state (event `skipped`, reason `symlink-unsupported`), never publishes a delete for a link that is missing from its disk, ignores such links in `repair` and `verify`, and shows the difference through `guards.volume.symlinks`, `guards.links` and the fleet warning `symlinks`. On a volume that ignores case, `repair` queues a file whose spelling on disk differs only by case from its manifest entry and the apply renames it (a file written over an existing one keeps the old spelling on APFS and NTFS); a case-only rename made on any machine converges everywhere in either order of its put and delete, because the structural conflict rule retires the old spelling first.
+ - **Preflight lines for the runtime.** `watcher` reads the failure kind `watch` of the running daemon (the recursive watcher stopped, only the scans remain), `visibility` reads the passive apply latency of the replica (p50 and p95 over its samples, warn above 5 s, skip below 5 samples: the same measurement on every operating system, taken where the client caches act), and on Windows `logon` warns when automatic logon is not configured, because the replica task starts only after a logon. A daemon that starts before its store is mounted reports one `store-unreachable` with reason `waiting-for-mount` and starts when the store appears. The Windows entry shim appends everything the boot program prints to `run.log` beside it (cut to its last 20000 lines above 8 MiB).
+ - **Bounds.** `.cache/f/lost/` is pruned by age and to 20000 entries (a flood of false conflicts after a lost state file once pushed out the genuine older copies at 2000), the service log and the native bootstrap log are rotated in place at 64 MiB (4 MiB kept in `.1`), caches of notes are capped.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🧟️returns.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🧟️returns.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🧟️returns.ts
+@@ -0,0 +1,92 @@
++/** 🧟️ A deleted file must not come back from a machine that joins with an old copy of the tree, whether the deletion is recent, older than the 90 days after which a snapshot drops it, or from before the store was seeded. */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {compactionDefaultsV1} from "../../../🗜️compaction/🟦️.ts";
++import {appendEventsV1,blobPathV1,formatHlcV1,readNewestSnapshotV1,type FleetEventV1} from "../../../📒️journal/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,type ReplicaV1} from "../../🟦️.ts";
++import {fleetCompactV1,joinV1,snapshotV1} from "../../🧮️operations/🟦️.ts";
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`expiry-returns-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const day=86_400_000;
++type Returned=Readonly<{published:number;first:boolean;newcomer:boolean}>;
++
++async function world(){
++ const store=temp("store"),clock={now:Date.now()-100*day};
++ for(const origin of ["a","c"]){const directory=join(store,"v1","origins",origin);mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"attest.json"),JSON.stringify({originId:origin,publishCode:99}));}
++ const options=(worktree:string,originId:string)=>({worktree,storeRoot:store,moduleHold:{enabled:false},originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now});
++ const tree=temp("a"),open=():Promise<ReplicaV1>=>openReplicaV1(options(tree,"a"));
++ const write=(worktree:string,path:string,text:string):void=>{const file=join(worktree,path);writeFileSync(file,text);utimesSync(file,clock.now/1000,clock.now/1000);};
++ return {store,clock,options,tree,open,write};
++}
++
++/** 🗜️ Writes enough further events to close the segment that tells the deletion, then compacts the store: afterwards only the snapshot speaks of that time. */
++async function retireTheDeletion(made:Awaited<ReturnType<typeof world>>):Promise<void>{
++ const later=(await readNewestSnapshotV1(made.store))!.manifest.get("later.txt") as Extract<FleetEventV1,{operation:"put"}>;
++ await appendEventsV1(made.store,"a",Array.from({length:4200},(_,count):FleetEventV1=>({version:1,hlc:formatHlcV1({ms:made.clock.now,counter:count+1},"a"),operation:"put",path:"later.txt",sha256:later.sha256,bytes:later.bytes,executable:false,base:later.sha256})));
++ const compacted=await fleetCompactV1(made.store,"a",{...compactionDefaultsV1,safetyHours:1,staleHours:24},"apply",undefined,undefined,()=>Date.now()+2*day);
++ expect(compacted.segments).toBeGreaterThan(0);
++ for(const days of [4,6,8])await fleetCompactV1(made.store,"a",{...compactionDefaultsV1,safetyHours:1,staleHours:24},"apply",undefined,undefined,()=>Date.now()+days*day);
++ expect(existsSync(blobPathV1(made.store,createHash("sha256").update("one\n").digest("hex")))).toBe(false);
++}
++
++/** 🚪️ Joins a machine that holds `gone.txt` from before; reports whether it published the file, whether the first machine has it again and whether a machine that joins afterwards gets it. */
++async function joinWithOldCopy(made:Awaited<ReturnType<typeof world>>,first:ReplicaV1,copiedAtMs:number):Promise<Returned>{
++ const old=temp("c"),file=join(old,"gone.txt");
++ writeFileSync(file,"one\n");utimesSync(file,copiedAtMs/1000,copiedAtMs/1000);
++ await joinV1(made.options(old,"c"));
++ const joined=await openReplicaV1(made.options(old,"c"));
++ let published=0;
++ for(let round=0;round<3;round++){await followOnceV1(joined);made.clock.now+=10_000;published+=(await publishOnceV1(joined)).published;}
++ await closeReplicaV1(joined);
++ for(let round=0;round<3;round++)await followOnceV1(first);
++ const newcomer=temp("d");await joinV1(made.options(newcomer,"d"));
++ return {published,first:existsSync(join(made.tree,"gone.txt")),newcomer:existsSync(join(newcomer,"gone.txt"))};
++}
++
++const gone:Returned={published:0,first:false,newcomer:false};
++
++async function deletedThenJoined(ageDays:number,snapshot:boolean,retired=false):Promise<Returned>{
++ const made=await world(),before=made.clock.now;
++ let first=await made.open();
++ made.write(made.tree,"gone.txt","one\n");await publishOnceV1(first);
++ made.clock.now=Date.now()-ageDays*day;rmSync(join(made.tree,"gone.txt"));await publishOnceV1(first);
++ made.clock.now=Date.now();made.write(made.tree,"later.txt","two\n");await publishOnceV1(first);
++ expect(existsSync(join(made.tree,"gone.txt"))).toBe(false);
++ if(snapshot){
++  await snapshotV1(made.store,"a");
++  const kept=(await readNewestSnapshotV1(made.store))?.manifest.get("gone.txt")?.operation;
++  expect(kept).toBe("delete");
++ }
++ if(retired){await closeReplicaV1(first);await retireTheDeletion(made);first=await made.open();await followOnceV1(first);}
++ const back=await joinWithOldCopy(made,first,before);
++ await closeReplicaV1(first);
++ return back;
++}
++
++test("control: a recent deletion stays when a machine joins with an old copy",async()=>{
++ expect(await deletedThenJoined(1,true)).toEqual(gone);
++});
++
++test("control: an old deletion stays while the journal still tells it and no snapshot dropped it",async()=>{
++ expect(await deletedThenJoined(95,false)).toEqual(gone);
++});
++
++test("control: a recent deletion stays after the journal that told it is retired",async()=>{
++ expect(await deletedThenJoined(1,true,true)).toEqual(gone);
++});
++
++test("a deletion older than 90 days stays after the journal that told it is retired",async()=>{
++ expect(await deletedThenJoined(95,true,true)).toEqual(gone);
++});
++
++/** 🕳️ Belongs to the receive-only start of a joining machine: red until that rule is in. */
++test("a file deleted before the store was seeded stays when a machine joins with its old tree",async()=>{
++ const made=await world(),first=await made.open(),before=made.clock.now;
++ made.clock.now=Date.now();made.write(made.tree,"later.txt","two\n");await publishOnceV1(first);
++ expect(await joinWithOldCopy(made,first,before)).toEqual(gone);
++ await closeReplicaV1(first);
++});

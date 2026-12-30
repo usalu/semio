@@ -1,0 +1,85 @@
+{
+  "owned": {
+    ".nojekyll": "",
+    "index.html": "<html>Home</html>",
+    "404.html": "<html>Fallback</html>",
+    "assets/current.js": "export {};"
+  },
+  "unmanaged": {
+    "CNAME": "3d-to-2d.semio-tech.com\n",
+    "README.md": "Pages checkout",
+    ".git/config": "Local Git data"
+  },
+  "cases": [
+    {
+      "name": "clean",
+      "writes": {},
+      "removes": [],
+      "receiptOmits": [],
+      "missing": [],
+      "unexpected": [],
+      "error": ""
+    },
+    {
+      "name": "stale-root",
+      "writes": {
+        "old.js": ""
+      },
+      "removes": [],
+      "receiptOmits": [],
+      "missing": [],
+      "unexpected": [
+        "old.js"
+      ],
+      "error": "old.js"
+    },
+    {
+      "name": "stale-nested",
+      "writes": {
+        "assets/.old.js": ""
+      },
+      "removes": [],
+      "receiptOmits": [],
+      "missing": [],
+      "unexpected": [
+        "assets/.old.js"
+      ],
+      "error": "assets/.old.js"
+    },
+    {
+      "name": "missing",
+      "writes": {},
+      "removes": [
+        "assets/current.js"
+      ],
+      "receiptOmits": [],
+      "missing": [
+        "assets/current.js"
+      ],
+      "unexpected": [],
+      "error": "assets/current.js"
+    },
+    {
+      "name": "altered-receipt",
+      "writes": {},
+      "removes": [],
+      "receiptOmits": [
+        "assets/current.js"
+      ],
+      "missing": [],
+      "unexpected": [],
+      "error": "receipt differs"
+    },
+    {
+      "name": "wrong-domain",
+      "writes": {
+        "CNAME": "example.net\n"
+      },
+      "removes": [],
+      "receiptOmits": [],
+      "missing": [],
+      "unexpected": [],
+      "error": "CNAME differs"
+    }
+  ]
+}

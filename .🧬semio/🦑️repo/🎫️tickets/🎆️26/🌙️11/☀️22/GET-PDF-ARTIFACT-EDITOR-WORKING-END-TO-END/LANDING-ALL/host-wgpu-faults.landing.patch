@@ -1,0 +1,351 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/🔔️typed-operation-fault-routing.json
+@@ -0,0 +1,10 @@
++{
++  "scenarios": [
++    { "id": "owned-refusal", "adopts": true, "turns": [[{ "operation": 0, "sequence": 0, "code": "gis-map.over-limit", "message": "too large" }]], "expect": { "rejected": "gis-map.over-limit", "published": [], "settled": [] } },
++    { "id": "second-owned-refusal-is-kept", "adopts": true, "turns": [[{ "operation": 0, "sequence": 0, "code": "pdf.page-missing", "message": "first" }, { "operation": 1, "sequence": 0, "code": "pdf.page-locked", "message": "second" }]], "expect": { "rejected": "pdf.page-missing", "published": ["pdf.page-locked"], "settled": [1] } },
++    { "id": "background-refusal", "adopts": false, "turns": [[{ "operation": 0, "sequence": 0, "code": "pdf.page-missing", "message": "nobody waits" }]], "expect": { "rejected": null, "published": ["pdf.page-missing"], "settled": [0] } },
++    { "id": "repeated-page-is-told-once", "adopts": false, "turns": [[{ "operation": 0, "sequence": 3, "code": "pdf.page-missing", "message": "again" }], [{ "operation": 0, "sequence": 3, "code": "pdf.page-missing", "message": "again" }]], "expect": { "rejected": null, "published": ["pdf.page-missing"], "settled": [0] } },
++    { "id": "superseded-owned-refusal", "adopts": true, "turns": [[{ "operation": 0, "sequence": 0, "code": "interactive-job.stale", "message": "superseded" }]], "expect": { "rejected": "interactive-job.stale", "published": [], "settled": [0] } },
++    { "id": "refusal-after-the-call-accepted-the-operation", "adopts": true, "turns": [[{ "operation": 0, "sequence": 0, "code": null, "message": null }], [{ "operation": 0, "sequence": 1, "code": "pdf.page-locked", "message": "later turn" }]], "expect": { "rejected": "pdf.page-locked", "published": [], "settled": [] } }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/fault-routing.test.ts
+@@ -0,0 +1,38 @@
++import { expect, test } from "bun:test";
++import { Buffer } from "node:buffer";
++import fixture from "../🧪️tests/🧫️fixtures/🔔️typed-operation-fault-routing.json";
++import { consumeTypedOperationEffects, TypedOperationRouter, typedOperationFaultError } from "./🟦️.ts";
++
++const page = (receiver: number, step: { operation: number; sequence: number; code: string | null; message: string | null }) => {
++  const text = step.code === null ? "typed-operation-progress" : JSON.stringify({ origin: "app", code: step.code, severity: "error", message: step.message, scope: {}, retryable: false });
++  const body = Buffer.alloc(30);
++  body.writeUInt32LE(receiver, 0);
++  body.writeBigUInt64LE(BigInt(100 + step.operation), 4);
++  body.writeBigUInt64LE(1n, 12);
++  body.writeUInt32LE(step.sequence, 20);
++  body[24] = 1;
++  body[25] = step.code === null ? 0 : 11;
++  const payload = Buffer.from(text);
++  body.writeUInt32LE(payload.length, 26);
++  return { tag: "send-message", val: { target: { tag: "shell", val: String(receiver) }, payload: Array.from(Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), body, payload])) } };
++};
++
++for (const [index, scenario] of fixture.scenarios.entries()) {
++  test(`the React host routes faults: ${scenario.id}`, async () => {
++    const receiver = 500 + index, published: string[] = [], settled: number[] = [];
++    const router = new TypedOperationRouter(() => {}, () => {}, (_receiver, error) => (published.push(error.fault.code), true), (_receiver, operation) => (settled.push(Number(operation) - 100), true));
++    const call = router.open("call", scenario.adopts);
++    const effects = scenario.turns.map((turn) => turn.map((step) => page(receiver, step)));
++    let rejected: string | null = null;
++    try {
++      for (const turn of effects) await call.accept(turn as never);
++      consumeTypedOperationEffects(effects.flat() as never, call);
++      const parked = call.takeFault();
++      if (parked !== null) throw typedOperationFaultError(parked);
++    } catch (error) {
++      rejected = (error as { fault: { code: string } }).fault.code;
++    }
++    call.close();
++    expect({ rejected, published, settled }).toEqual(scenario.expect);
++  });
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/fault-routing.test.ts
+@@ -0,0 +1,43 @@
++import { expect, test } from "bun:test";
++import { Buffer } from "node:buffer";
++import fixture from "../../../../🧱️elements/🔌️PluginRuntime/🧪️tests/🧫️fixtures/🔔️typed-operation-fault-routing.json";
++import { operationFaultSettlers } from "../../../../🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts";
++import { takeOperationPublications, WgpuTypedOperationDrive, wgpuOperationWakes } from "./🟦️.ts";
++
++const page = (receiver: number, step: { operation: number; sequence: number; code: string | null; message: string | null }) => {
++  const text = step.code === null ? "typed-operation-progress" : JSON.stringify({ origin: "app", code: step.code, severity: "error", message: step.message, scope: {}, retryable: false });
++  const body = Buffer.alloc(30);
++  body.writeUInt32LE(receiver, 0);
++  body.writeBigUInt64LE(BigInt(100 + step.operation), 4);
++  body.writeBigUInt64LE(1n, 12);
++  body.writeUInt32LE(step.sequence, 20);
++  body[24] = 1;
++  body[25] = step.code === null ? 0 : 11;
++  const payload = Buffer.from(text);
++  body.writeUInt32LE(payload.length, 26);
++  return { tag: "send-message", val: { target: { tag: "shell", val: String(receiver) }, payload: Array.from(Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), body, payload])) } };
++};
++
++for (const [index, scenario] of fixture.scenarios.entries()) {
++  test(`the wgpu bridge routes faults: ${scenario.id}`, async () => {
++    const receiver = 700 + index, settled: number[] = [];
++    let woken = 0;
++    operationFaultSettlers.set(receiver, new Set([(operation: bigint) => settled.push(Number(operation) - 100)]));
++    wgpuOperationWakes.set(receiver, () => { woken += 1; });
++    const drive = new WgpuTypedOperationDrive(receiver, scenario.adopts);
++    let rejected: string | null = null;
++    try {
++      for (const turn of scenario.turns) await drive.observe([{ uiPatches: [], effects: turn.map((step) => page(receiver, step)), status: { tag: "idle" }, nextWake: null }] as never);
++      drive.settle();
++    } catch (error) {
++      rejected = (error as { fault: { code: string } }).fault.code;
++    }
++    drive.close();
++    const publications = takeOperationPublications(receiver);
++    expect({ rejected, published: publications.map((publication) => publication.refusal?.code), settled }).toEqual(scenario.expect);
++    for (const publication of publications) expect(publication.fault).toBe(`${publication.refusal!.code}: ${publication.refusal!.message}`);
++    expect(woken).toBe(publications.length);
++    operationFaultSettlers.delete(receiver);
++    wgpuOperationWakes.delete(receiver);
++  });
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts
+@@ -1,11 +1,11 @@
+-import { type Effect, GUEST_HOST_ANSWER_CEILING_BYTES, guestAnswerPages, type InvocationResponse, type PluginDispatchHintV1, type PluginManifest, SemioFaultError } from "@semio-tech/framework";
++import { type Effect, type Fault, GUEST_HOST_ANSWER_CEILING_BYTES, guestAnswerPages, type InvocationResponse, type PluginDispatchHintV1, type PluginManifest, SemioFaultError } from "@semio-tech/framework";
+ import { AppChannelClient, decodeAppFrame, decodeFaultFromWire, faultDisplayMessage } from "@semio-tech/framework/app-channel";
+ import { type AppFrameValue, type WindowConfigPackEntry } from "@semio-tech/framework/wire-contracts";
+ import { decodeInvocationResultPacks, decodePackValue, decodePackWire, encodePackValue } from "@semio-tech/framework/packs";
+-import { leftoverShellInvocationFrames, scanTypedOperationPages, type TypedOperationAckEvent, type WireTurnResult, wireTurnStatusTag, type WireVariant } from "../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
++import { leftoverShellInvocationFrames, scanTypedOperationPages, TYPED_OPERATION_LANE_FAULT, type TypedOperationAckEvent, type WireTurnResult, wireTurnStatusTag, type WireVariant } from "../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🔖️turn-result/🟦️.ts";
+ import { pendingTurnEffects, wgpuHostEffect } from "../🎛️contributions-and-effects/🟦️.ts";
+ import { turnDiagnosticsEnabled } from "../../⏱️turn-budget/🟦️.ts";
+-import { TypedOperationRouter, TYPED_OPERATION_DOWNLOAD_CAPACITY } from "../../../../🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts";
++import { consumeTypedOperationEffects, type TypedOperationCall, TypedOperationRouter, typedOperationFaultError, TYPED_OPERATION_DOWNLOAD_CAPACITY } from "../../../../🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts";
+ import { typedOperationResult } from "@semio-tech/framework/actor/wire-turn";
+ import { wgpuCancellationAdmissions } from "../📥️operation-document-load/🟦️.ts";
+ import type { WgpuAttributedDocumentEffect } from "../🔌️plugin-module-loader/🖼️render-and-turn-drivers/attributed-document-effect.ts";
+@@ -42,18 +42,28 @@
+  * otherwise grow without bound; exceeding it fails closed. */
+ export const WGPU_TYPED_OPERATION_EFFECT_CAPACITY = 4_096;
+ 
+-const wgpuDownloadRouters = new Map<number, TypedOperationRouter>();
++const wgpuOperationRouters = new Map<number, TypedOperationRouter>();
+ const wgpuDownloadOwners = new Map<number, Map<bigint, bigint>>();
+ const wgpuCompletedDownloads = new Map<number, { operation: bigint; effect: WireVariant }[]>();
+ 
+-function wgpuDownloadRouter(instanceId: number): TypedOperationRouter {
+-  let router = wgpuDownloadRouters.get(instanceId);
+-  if (!router) { router = new TypedOperationRouter(); wgpuDownloadRouters.set(instanceId, router); }
++/** ⏰️ Wakes the shell of one instance so it takes a publication no call is waiting for. */
++export const wgpuOperationWakes = new Map<number, () => void>();
++
++/** 🧯️ Publishes a refusal no call of this bridge is rejected with; the shell tells it as a notice. */
++function publishWgpuOperationFault(instanceId: number, error: SemioFaultError): boolean {
++  stashOperationPublication(instanceId, { completed: false, fault: `${error.fault.code}: ${error.fault.message}`, refusal: error.fault });
++  wgpuOperationWakes.get(instanceId)?.();
++  return true;
++}
++
++function wgpuOperationRouter(instanceId: number): TypedOperationRouter {
++  let router = wgpuOperationRouters.get(instanceId);
++  if (!router) { router = new TypedOperationRouter(undefined, undefined, publishWgpuOperationFault); wgpuOperationRouters.set(instanceId, router); }
+   return router;
+ }
+ 
+ export function completeWgpuDownload(instanceId: number, operation: bigint): boolean {
+-  const router = wgpuDownloadRouters.get(instanceId);
++  const router = wgpuOperationRouters.get(instanceId);
+   if (!router) return false;
+   const queue = wgpuCompletedDownloads.get(instanceId) ?? [];
+   if (queue.length >= TYPED_OPERATION_DOWNLOAD_CAPACITY) throw new Error("wgpu-download.completion-capacity");
+@@ -73,8 +83,8 @@
+ }
+ 
+ export function retireWgpuDownloads(instanceId: number): void {
+-  wgpuDownloadRouters.get(instanceId)?.closeAll();
+-  wgpuDownloadRouters.delete(instanceId);
++  wgpuOperationRouters.get(instanceId)?.closeAll();
++  wgpuOperationRouters.delete(instanceId);
+   wgpuDownloadOwners.delete(instanceId);
+   wgpuCompletedDownloads.delete(instanceId);
+ }
+@@ -99,11 +109,34 @@
+   readonly #hostEffects = new WeakMap<WireTurnResult, readonly WireVariant[]>();
+ 
+   readonly instanceId: number;
+-
+-  constructor(instanceId: number) { this.instanceId = instanceId; }
++  readonly #call: TypedOperationCall | null;
++  #faultPages: WireVariant[] = [];
++
++  /** 🎟️ `adopts` marks the drive of a call a person waits for: the operations it reveals reject it. */
++  constructor(instanceId: number, adopts = false) {
++    this.instanceId = instanceId;
++    this.#call = adopts ? wgpuOperationRouter(instanceId).open("wgpu-command") : null;
++  }
++
++  /** 🧯️ Rejects the owning call with the first refusal of its operations; the others stay with the router. */
++  settle(): void {
++    if (!this.#call) return;
++    consumeTypedOperationEffects(this.#faultPages.splice(0), this.#call);
++    const parked = this.#call.takeFault();
++    if (parked !== null) throw typedOperationFaultError(parked);
++  }
++
++  /** 🚪️ Ends the drive's call; a refusal it was never rejected with is published instead. */
++  close(): void {
++    if (!this.#call) return;
++    try { this.settle(); }
++    catch (error) { publishWgpuOperationFault(this.instanceId, error as SemioFaultError); }
++    finally { this.#call.close(); }
++  }
+ 
+   /** 📬️ Scans one submitted turn and its native acknowledgement replies, retaining only the submitted turn's deferred count. */
+   async observe(turns: readonly WireTurnResult[]): Promise<void> {
++    const paged: WireTurnResult[] = [];
+     const submitted = turns[0];
+     if (submitted && !this.#hostEffects.has(submitted)) this.#deferredEvents = submitted.deferredEvents ?? 0;
+     for (const turn of turns) {
+@@ -123,18 +156,26 @@
+             next.set(page.token.operation, page.token.generation);
+           } else if (next.get(page.token.operation) === page.token.generation) next.delete(page.token.operation);
+         }
+-        const call = wgpuDownloadRouter(this.instanceId).open("wgpu-download", false);
+-        try { await call.accept(downloads); } finally { call.close(); }
+         wgpuDownloadOwners.set(this.instanceId, next);
+       }
+       this.#hostEffects.set(turn, scan.kept);
+       this.#acknowledgements.push(...scan.acknowledgements);
+       this.#pages += scan.pages.length;
+       this.#terminal ||= scan.terminal;
++      if (scan.pages.length) paged.push(turn);
+     }
+     this.#observations += 1;
+     this.#status = wireTurnStatusTag(turns.at(-1)?.status) === "more-work" ? "more-work" : "other";
+     if (this.#observations % 256 === 0) this.report("heartbeat");
++    for (const turn of paged) {
++      const call = this.#call ?? wgpuOperationRouter(this.instanceId).open("wgpu-drive", false);
++      try {
++        await call.accept(turn.effects);
++        const faults = turn.effects.filter(effect => typedOperationResult(effect)?.lane === TYPED_OPERATION_LANE_FAULT);
++        if (this.#call) this.#faultPages.push(...faults);
++        else consumeTypedOperationEffects(faults, call);
++      } finally { if (!this.#call) call.close(); }
++    }
+   }
+ 
+   /** 📬️ The acknowledgements the NEXT submitted turn owes, handed over exactly once. */
+@@ -187,6 +228,8 @@
+   readonly historyPatch?: NonNullable<InvocationResponse["historyPatch"]>;
+   /** 🧯️ Why the standing drain stopped — the shell tells it as a notice; a refused completion is never silence. */
+   readonly fault?: string;
++  /** 📣️ The structured refusal behind `fault`, so the shell can tell the app's own notice. */
++  readonly refusal?: Fault;
+   /** 🧹️ The bounded lane gave up entries before this one: the shell re-reads the whole history projection. */
+   readonly resync?: true;
+   readonly requestedEffects?: readonly Effect[];
+@@ -210,8 +253,8 @@
+     pendingOperationPublications.set(instanceId, queue);
+     return;
+   }
+-  const fault = queue.reduce<string | undefined>((last, entry) => entry.fault ?? last, undefined);
+-  pendingOperationPublications.set(instanceId, [{ completed: queue.some((entry) => entry.completed), uiScope: { kind: "full" }, resync: true, ...(fault === undefined ? {} : { fault }), ...(requestedEffects.length ? { requestedEffects } : {}) }]);
++  const refused = queue.filter(entry => entry.fault !== undefined);
++  pendingOperationPublications.set(instanceId, [{ completed: queue.some((entry) => entry.completed), uiScope: { kind: "full" }, resync: true, ...(requestedEffects.length ? { requestedEffects } : {}) }, ...refused.map(({ fault, refusal }) => ({ completed: false, fault, refusal }))]);
+ }
+ 
+ /** 🏁️ The publication one `AppChannelClient.onOperationCompleted` completion is — its scope and history patch, each
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
+@@ -2,10 +2,11 @@
+ /** 🖼️ The serialized surface render, the spawned job and typed operation drains and the queued turn driver.
+  *
+  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
++import { SemioFaultError } from "@semio-tech/framework";
+ import { FRAMEWORK_RESERVED_JOB_KIND, createTurnOutcomeBroadcast, type Effect, type PluginDispatchHintV1, type PluginWasmHandle as KernelPluginWasmHandle, type SpawnedJobCompletion, type TurnOutcome } from "@semio-tech/framework";
+ import { decodeAppFrame } from "@semio-tech/framework/app-channel";
+ import { encodePackValue } from "@semio-tech/framework/packs";
+-import { stashOperationProgress, stashOperationPublication, WGPU_TYPED_OPERATION_DRAIN_BUDGET, WGPU_TYPED_OPERATION_EFFECT_CAPACITY, WGPU_TYPED_OPERATION_SETTLE_LIMIT, WgpuTypedOperationDrive } from "../../🧾️typed-operations-and-handle/🟦️.ts";
++import { stashOperationProgress, stashOperationPublication, WGPU_TYPED_OPERATION_DRAIN_BUDGET, WGPU_TYPED_OPERATION_EFFECT_CAPACITY, WGPU_TYPED_OPERATION_SETTLE_LIMIT, WgpuTypedOperationDrive, wgpuOperationWakes } from "../../🧾️typed-operations-and-handle/🟦️.ts";
+ import { admitSpawnedJob, declareWgpuBootSubphase, forgetSpawnedJobs, hasSpawnedJobs, leftoverFriendlyEffects, pendingTurnEffects, registerIsolatedJobCancellation, shellFrameAnswersACaller, stashLeftoverHostEffects, takeSpawnedJobs, WGPU_SPAWNED_JOB_ROUNDS, wgpuHostEffect, type WgpuSpawnedJobDrain } from "../../🎛️contributions-and-effects/🟦️.ts";
+ import { getShardClient, serializeWgpuActorCall, submitTurn } from "../../🧵️shard-and-actor-calls/🟦️.ts";
+ import { registerWgpuActorJobs } from "../../🧵️shard-and-actor-calls/job-arrivals.ts";
+@@ -276,7 +277,7 @@
+       console.error(`wgpu-bridge typed-operation drain failed for instance ${instanceId}`, error);
+       turnOutcomes.push({ instanceId, error });
+       if (drainActorId !== undefined && drainActivation && currentActivation(instanceId, drainActorId, drainActivation)) {
+-        stashOperationPublication(instanceId, { completed: false, fault: error instanceof Error ? error.message : String(error) });
++        stashOperationPublication(instanceId, { completed: false, fault: error instanceof Error ? error.message : String(error), ...(error instanceof SemioFaultError ? { refusal: error.fault } : {}) });
+         requestRuntimeWake();
+       }
+     } finally {
+@@ -389,13 +390,14 @@
+     void drainTypedOperations(instanceId);
+   };
+   const runQueuedTurnSerialized = async (instanceId: number, actorId: string, events: readonly Uint8Array[]): Promise<void> => {
++    let drive: WgpuTypedOperationDrive | undefined;
+     try {
+       requireActorId(instanceId);
+       const route = requireUiRoute(instanceId);
+       const activation = route.lifecycle.activation;
+       const execute = executeFor(actorId);
+       const results: WireTurnResult[] = [];
+-      const drive = new WgpuTypedOperationDrive(instanceId);
++      drive = new WgpuTypedOperationDrive(instanceId, true);
+       const accept = async (turn: WireTurnResult): Promise<void> => {
+         const accepted = [turn, ...await route.accept(turn, execute)];
+         results.push(...accepted);
+@@ -452,10 +454,13 @@
+       const leftover = pendingTurnEffects.get(instanceId) ?? [];
+       const leftoverFriendly = leftover.map((effect) => wgpuHostEffect(effect)).filter((effect): effect is Effect => effect !== null);
+       drive.report("command");
++      drive.settle();
+       turnOutcomes.push({ instanceId, frames: outFrames });
+       if (drive.owesASettle(jobDrain.last ?? results.at(-1))) void drainTypedOperations(instanceId, drive.takeAcknowledgements());
+     } catch (error) {
+       turnOutcomes.push({ instanceId, error });
++    } finally {
++      drive?.close();
+     }
+   };
+   /** 🔀️ Frames every `AppCommand`/`AppFrame` `AppChannelClient` sends through — one `"app-command"`
+@@ -482,12 +487,13 @@
+   };
+   /** 🧺️ Queues an instance's jobs as each turn arrives; the drain queued behind the current call drives whatever that call left undriven. */
+   const ownSpawnedJobs = (instanceId: number, actorId: string): (() => void) => {
++    wgpuOperationWakes.set(instanceId, requestRuntimeWake);
+     const release = registerWgpuActorJobs(actorId, effect => {
+       const taken = admitSpawnedJob(instanceId, effect);
+       if (taken && effect.tag === "spawn-job") void serializeWgpuActorCall(actorId, async () => { if (hasSpawnedJobs(instanceId)) void drainTypedOperations(instanceId); }).catch(error => turnOutcomes.push({ instanceId, error }));
+       return taken;
+     });
+-    return () => { release(); forgetSpawnedJobs(instanceId); };
++    return () => { release(); forgetSpawnedJobs(instanceId); wgpuOperationWakes.delete(instanceId); };
+   };
+   return { ownSpawnedJobs, drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts
+@@ -63,12 +63,12 @@
+         const execute = executeFor(actorId);
+         const turn = await submitTurn(actorId, events);
+         const accepted = [turn, ...await route.accept(turn, execute)];
+-        drive.observe(accepted);
++        await drive.observe(accepted);
+         for (let settle = 0; drive.owesASettle(accepted.at(-1)) && settle < WGPU_TYPED_OPERATION_SETTLE_LIMIT; settle += 1) {
+           const next = await submitTurn(actorId, drive.takeAcknowledgements());
+           const more = [next, ...await route.accept(next, execute)];
+           accepted.push(...more);
+-          drive.observe(more);
++          await drive.observe(more);
+           if (!drive.progressed(more)) break;
+           await yieldWgpuUi();
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🧲️contributions-and-backbone/🟦️.ts
+@@ -63,12 +63,12 @@
+       const drive = new WgpuTypedOperationDrive(instanceId);
+       const turn = await submitTurn(actorId, events);
+       const accepted = [turn, ...await route.accept(turn, execute)];
+-      drive.observe(accepted);
++      await drive.observe(accepted);
+       for (let settle = 0; drive.owesASettle(accepted.at(-1)) && settle < WGPU_TYPED_OPERATION_SETTLE_LIMIT; settle += 1) {
+         const next = await submitTurn(actorId, drive.takeAcknowledgements());
+         const more = [next, ...await route.accept(next, execute)];
+         accepted.push(...more);
+-        drive.observe(more);
++        await drive.observe(more);
+         if (!drive.progressed(more)) break;
+         await yieldWgpuUi();
+       }

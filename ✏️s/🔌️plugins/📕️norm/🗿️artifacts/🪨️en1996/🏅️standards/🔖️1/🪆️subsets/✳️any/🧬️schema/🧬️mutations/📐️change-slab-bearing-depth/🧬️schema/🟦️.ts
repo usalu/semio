@@ -8,4 +8,4 @@ export interface ChangeSlabBearingDepth {
   newSlabBearingDepthM: number;
 }
 
-export const parseChangeSlabBearingDepth: NormWireReader<ChangeSlabBearingDepth> = normWireObject<ChangeSlabBearingDepth>({ id: normWireRequired(normWireString), newSlabBearingDepthM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeSlabBearingDepth: NormWireReader<ChangeSlabBearingDepth> = normWireObject<ChangeSlabBearingDepth>({ id: normWireRequired(normWireString), newSlabBearingDepthM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

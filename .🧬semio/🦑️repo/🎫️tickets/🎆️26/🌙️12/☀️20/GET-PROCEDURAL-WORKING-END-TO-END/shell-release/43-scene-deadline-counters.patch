@@ -1,0 +1,147 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🟦️.ts
+@@ -131,6 +131,15 @@
+   return { ...args, fragment: { ...fragment, packBytes: bytes.map(byte => packUInt(BigInt(byte))) } };
+ }
+ 
++/** ⏲️ Restores the exact counters of a drawing page deadline: the guest sends itself `flowEvalResolve` with integers, the
++ * host carries them as JavaScript numbers, which Pack writes as floats. Only whole numbers from 0 to 2^53 - 1 are restored. */
++export function sceneDeadlineArgumentsWithIntegerCarriers(args: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
++  if (typeof args.drawScene !== "string") return args;
++  const exact = (fields: object, names: readonly string[]) => Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, names.includes(key) && typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? packUInt(BigInt(value)) : value]));
++  const output = args.output;
++  return { ...exact(args, ["nodeHash", "from"]), ...(typeof output === "object" && output !== null && !Array.isArray(output) && { output: exact(output, ["drawDeadline", "from"]) }) };
++}
++
+ export const COMMAND_INGRESS_CAPACITY_FAULT = "renderer.invocation.command-too-large";
+ 
+ /** 🎛️ Refuses a command backing before the mounted actor takes ownership. */
+@@ -151,7 +160,7 @@
+     const args = invocationRecord?.arguments;
+     const owner = (address as { readonly owner?: { readonly app?: { readonly pluginId?: unknown; readonly appId?: unknown } } } | undefined)?.owner?.app;
+     const appPaste = invocationKind === "command" && actionId === "paste" && typeof owner?.pluginId === "string" && typeof owner.appId === "string";
+-    const carried = args && (appPaste ? pasteArgumentsWithIntegerCarriers(args) : importChunkWithIntegerCarriers(args, packUInt));
++    const carried = args && (actionId === "flowEvalResolve" ? sceneDeadlineArgumentsWithIntegerCarriers(args) : appPaste ? pasteArgumentsWithIntegerCarriers(args) : importChunkWithIntegerCarriers(args, packUInt));
+     const command = carried === args ? invocation : { ...invocationRecord, arguments: carried };
+     const wire = hopTrace.time("encode", hopDetail, () => {
+       const capacityFault = () => new SemioFaultError({ origin: "renderer", code: COMMAND_INGRESS_CAPACITY_FAULT, severity: "error", message: "The command backing exceeds the mounted ingress capacity", scope: { instanceId: String(instanceId), ...(typeof owner?.pluginId === "string" && typeof owner.appId === "string" ? { pluginId: owner.pluginId, appId: owner.appId } : {}) }, retryable: false });
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🧪️tests/⏲️scene-deadline/🟦️.test.ts
+@@ -0,0 +1,26 @@
++/** ⏲️ Law: the counters of a drawing page deadline leave the shell as exact integers, and nothing else changes its number form. */
++import { expect, test } from "vitest";
++import Ajv2020 from "ajv/dist/2020";
++import { decodePackValue, isPackInteger } from "@semio-tech/framework/packs";
++import { performInvocation } from "../../🟦️.ts";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++const counters = ["from", "nodeHash", "output.drawDeadline", "output.from"];
++const at = (value: unknown, path: string) => path.split(".").reduce((held, key) => (held as Record<string, unknown> | undefined)?.[key], value);
++const whole = new Ajv2020().compile({ type: "integer", minimum: 0, maximum: Number.MAX_SAFE_INTEGER });
++
++for (const { name, action, arguments: args, exact } of fixture.rows) {
++  test(name, async () => {
++    let wire: Uint8Array | undefined;
++    const invocation = { address: { pluginId: "procedural", appId: "generation2d", modeId: "edit", windowKindId: "generation2d-preview", windowInstanceId: "generation2d-preview", actionId: action }, arguments: args };
++    await performInvocation({ command: async (command: Uint8Array) => ((wire = command), []) } as never, 1, JSON.parse(JSON.stringify(invocation)), "action", { locale: "en", terminology: "native" });
++    const sent = (decodePackValue(wire!) as { arguments: unknown }).arguments;
++    const found = counters.filter((path) => { const value = at(sent, path); return isPackInteger(value) && value.kind === "uint"; });
++    expect(found).toEqual(exact);
++    for (const path of counters.filter((path) => at(args, path) !== undefined)) {
++      const value = at(sent, path);
++      expect(isPackInteger(value) ? Number(value.value) : value).toBe(at(args, path));
++    }
++    if (action === "flowEvalResolve" && "drawScene" in args) expect(found).toEqual(counters.filter((path) => whole(at(args, path))));
++  });
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📥️invocation-frames/🧪️tests/⏲️scene-deadline/🧫️fixtures/🔣️.json
+@@ -0,0 +1,88 @@
++{
++  "rows": [
++    {
++      "name": "the observed page deadline",
++      "action": "flowEvalResolve",
++      "arguments": {
++        "drawScene": "13c2",
++        "nodeHash": 0,
++        "from": 0,
++        "windowId": "generation2d-preview",
++        "windowKindId": "generation2d-preview",
++        "output": {
++          "drawDeadline": 0,
++          "handle": "13c2",
++          "from": 0
++        }
++      },
++      "exact": [
++        "from",
++        "nodeHash",
++        "output.drawDeadline",
++        "output.from"
++      ]
++    },
++    {
++      "name": "a later page and a retry",
++      "action": "flowEvalResolve",
++      "arguments": {
++        "drawScene": "13c2",
++        "nodeHash": 0,
++        "from": 8192,
++        "windowId": "generation2d-preview",
++        "windowKindId": "generation2d-preview",
++        "output": {
++          "drawDeadline": 2,
++          "handle": "13c2",
++          "from": 9007199254740991
++        }
++      },
++      "exact": [
++        "from",
++        "nodeHash",
++        "output.drawDeadline",
++        "output.from"
++      ]
++    },
++    {
++      "name": "fractions, negatives and unsafe numbers stay floats",
++      "action": "flowEvalResolve",
++      "arguments": {
++        "drawScene": "13c2",
++        "nodeHash": 1.5,
++        "from": -1,
++        "windowId": "generation2d-preview",
++        "windowKindId": "generation2d-preview",
++        "output": {
++          "drawDeadline": 9007199254740992,
++          "handle": "13c2",
++          "from": 2
++        }
++      },
++      "exact": [
++        "output.from"
++      ]
++    },
++    {
++      "name": "an evaluation answer without a drawing is untouched",
++      "action": "flowEvalResolve",
++      "arguments": {
++        "nodeHash": 7,
++        "output": {
++          "from": 3
++        }
++      },
++      "exact": []
++    },
++    {
++      "name": "another action is untouched",
++      "action": "setContributions",
++      "arguments": {
++        "drawScene": "13c2",
++        "nodeHash": 7,
++        "from": 3
++      },
++      "exact": []
++    }
++  ]
++}

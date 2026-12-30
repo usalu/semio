@@ -1,4 +1,5 @@
 use super::*;
+use super::unit::filed;
 use scene::projection::{ProjectionContext, SceneProjector};
 use scene::projection_kit::placements_of;
 use scene::tessellation::Lod;
@@ -47,7 +48,7 @@ mod norm_index {
 }
 
 fn report_of(document: &En1999Snapshot) -> CheckReport {
-    checks::evaluate_structure(document)
+    filed(document)
 }
 
 fn start() -> En1999Snapshot {
@@ -118,14 +119,15 @@ fn edit(document: &mut En1999Snapshot, rng: &mut Rng, counter: &mut usize) {
 
 #[test]
 fn incremental_equals_full_on_random_edit_sequences() {
-    let mut rng = Rng(0x9e37_79b9_7f4a_7c15);
-    let (mut projector, mut held, mut document, mut counter) = (SceneProjector::new(Kit::<En1999Kit>::default()), norm_index::Held::default(), start(), 0);
-    for step in 0..60 {
-        edit(&mut document, &mut rng, &mut counter);
-        let report = report_of(&document);
-        let want = full(&document, &report);
-        let got = incremental(&mut projector, &mut held, &document, &report);
-        assert_eq!(got, want, "incremental equals full at step {step}");
+    for mut document in [start(), En1999Snapshot::default()] {
+        let (mut rng, mut projector, mut held, mut counter) = (Rng(0x9e37_79b9_7f4a_7c15), SceneProjector::new(Kit::<En1999Kit>::default()), norm_index::Held::default(), 0);
+        for step in 0..60 {
+            edit(&mut document, &mut rng, &mut counter);
+            let report = report_of(&document);
+            let want = full(&document, &report);
+            let got = incremental(&mut projector, &mut held, &document, &report);
+            assert_eq!(got, want, "incremental equals full at step {step}");
+        }
     }
 }
 
@@ -216,15 +218,20 @@ fn a_plate_thickness_drag_updates_haz_zones_and_class_colouring_through_the_incr
 
 #[test]
 fn a_stiffener_drag_reprojects_the_stiffener_and_its_girder_incrementally() {
-    let (mut projector, mut held, mut document) = (SceneProjector::new(Kit::<En1999Kit>::default()), norm_index::Held::default(), start());
-    let Some(stiffener) = document.transverse_stiffeners.first().map(|s| s.id.clone()) else { return };
+    let (mut projector, mut held, mut document) = (SceneProjector::new(Kit::<En1999Kit>::default()), norm_index::Held::default(), En1999Snapshot::default());
+    let stiffener = document.transverse_stiffeners.first().expect("the new document has a stiffener").id.clone();
+    let shape = |scene: &StructuralScene| scene.entities.iter().find(|e| e.entity.id == stiffener).expect("the stiffener is drawn").geometry.clone();
     let report = report_of(&document);
-    incremental(&mut projector, &mut held, &document, &report);
+    let mut previous = shape(&incremental(&mut projector, &mut held, &document, &report));
     for step in 1..=5 {
         let row = document.transverse_stiffeners.iter_mut().find(|s| s.id == stiffener).expect("stiffener");
         row.thickness += 0.001;
         row.position += 0.1 * step as f64;
         let report = report_of(&document);
-        assert_eq!(incremental(&mut projector, &mut held, &document, &report), full(&document, &report), "incremental equals full after stiffener step {step}");
+        let got = incremental(&mut projector, &mut held, &document, &report);
+        assert_eq!(got, full(&document, &report), "incremental equals full after stiffener step {step}");
+        let now = shape(&got);
+        assert_ne!(now, previous, "the drawn stiffener follows step {step}");
+        previous = now;
     }
 }

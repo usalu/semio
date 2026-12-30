@@ -30,7 +30,7 @@ pub struct ViewportView<'a> {
 }
 
 impl ViewportView<'_> {
-    /// 🎞️ The view with the live lane folded in: the lane's colour field and speed replace the configured ones, and a lane track that the scene has becomes the transport state at its snapped value; an unknown or absent track keeps the explicit playback.
+    /// 🎞️ The view with the live lane folded in: the lane's colour field, speed, camera preset, colour ramp, deformation scale and section replace the configured ones, its hidden layers join them, and a lane track that the scene has becomes the transport state at its snapped value; an unknown or absent track keeps the explicit playback.
     pub fn resolved(&self, scene: &StructuralScene) -> Self {
         let mut config = self.config.clone();
         config.active_field = self.lane.active_field.clone().or(config.active_field);
@@ -211,24 +211,28 @@ pub fn render_toolbar(scene: &StructuralScene, view: &ViewportView, locale: Loca
     tree.build().map(|node| (Some(node), reserved_nodes))
 }
 
-/// ✋️ The id of the touch tree of the viewport panel: the Edit menu and the nudge buttons.
+/// ✋️ The id of the control tree of the viewport panel: the Edit menu of touch devices and the nudge buttons.
 pub const VIEWPORT_TOUCH_ID: &str = "norm-viewport-touch";
 
-/// ✋️ The nudge buttons of the grips of the selection, what tap-to-nudge devices edit a handle with: per grip a minus and a plus row that nudge the bound field by one schema step (Shift and Alt scale are the keyboard's). A row carries the flat gesture that commits the nudged parameter in one `setFields` (the pointer drag's commit, freed from snapping so a step never snaps back), and says the current value as its description; a grip at its limit gets a row that says so. `focused` narrows the list to one grip.
-pub fn nudge_rows(handles: &[Handle], rests: &std::collections::BTreeMap<String, f64>, focused: Option<&str>, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Vec<BuiltNode>> {
-    use crate::accessibility::published_nodes::rest_among;
+/// ✋️ The nudge buttons of the grips of the selection, how a tap or a keyboard moves a handle without dragging it: per grip a minus and a plus row named with grip, direction and step that nudge the bound field by one schema step (Shift and Alt scale are the keyboard's). A row carries the flat gesture that commits the nudged parameter in one `setFields` (the pointer drag's commit, freed from snapping so a step never snaps back), and says the current value as its description; a grip at its limit gets a row that says so. `focused` narrows the list to one grip.
+pub fn nudge_rows(lanes: &LaneOverlays, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Vec<BuiltNode>> {
     use crate::accessibility::screen_reader::handle_value_text;
     use crate::direct_manipulation::{nudge, Modifiers};
     let lang = Lang::of(locale);
     let mut rows = Vec::new();
-    for handle in handles.iter().filter(|handle| focused.map_or(true, |id| id == handle.id)) {
-        let at = rest_among(rests, handle);
+    for handle in lanes.handles.iter().filter(|handle| lanes.focused.as_deref().map_or(true, |id| id == handle.id)) {
+        let at = lanes.rest_of(handle);
         let name = text_of(&handle.accessible_name, locale);
         let value = handle_value_text(handle, at, lang);
         for (id, sign, direction) in [("minus", "\u{2212}", -1.0), ("plus", "+", 1.0)] {
             let to = nudge(handle, at, direction, Modifiers::NONE).s;
             let row_id = format!("norm-viewport.nudge.{}.{id}", handle.id);
-            let label = norm_ui_label(format!("{sign} {name}"))?;
+            let step = handle.writes.first().map_or_else(|| (to - at).abs(), |write| (write.value_at(to) - write.value_at(at)).abs());
+            let unit = handle.writes.first().map_or("", |write| write.unit.as_str());
+            let choice = handle.writes.first().is_some_and(|write| write.quantise.is_some());
+            let verb = if direction < 0.0 { chrome("decrease", "verringern", locale) } else { chrome("increase", "erhöhen", locale) };
+            let amount = if choice { format!("{} {}", chrome("to", "auf", locale), handle_value_text(handle, to, lang)) } else { format!("{} {} {unit}", chrome("by", "um", locale), crate::viewport3d::overlays::number(step, lang == Lang::De, 3)).trim_end().to_string() };
+            let label = norm_ui_label(if lang == Lang::De { format!("{sign} {name}: {amount} {verb}") } else { format!("{sign} {name}: {verb} {amount}") })?;
             rows.push(if (to - at).abs() > f64::EPSILON {
                 let args = action_args_map(vec![("handle", ui_value_text(&handle.id)?), ("s", UiValue::Number(to)), ("origin", UiValue::Number(at)), ("phase", ui_value_text("commit")?), ("ctrl", UiValue::Bool(true))])?;
                 tree_item_with_action(row_id, label, Some(value.clone()), norm_action(controller_id, "setFields", Some(args))?)?
@@ -240,17 +244,34 @@ pub fn nudge_rows(handles: &[Handle], rests: &std::collections::BTreeMap<String,
     Ok(rows)
 }
 
-/// 🖐️ The touch controls of the viewport panel of a live editor: the Edit menu while the view lane holds it open ([`render_touch_menu`] over the entries the published selection, clip and governing check allow, with a row that closes it; its accessibility nodes are published for the screen reader; the shell hook closes it on an outside tap or Escape) and, on a device whose profile asks for nudge buttons, the nudge rows of the selected grips. The tree is a touch tree: every row is at least 44 px tall. `None` when neither applies.
+/// 📢️ The values of the grips of the selection in one line, a polite live region: a step a button or a key takes is read out.
+pub fn nudge_readout(lanes: &LaneOverlays, locale: Locale) -> UiAssemblyResult<Option<BuiltNode>> {
+    use crate::accessibility::screen_reader::handle_value_text;
+    use semio_plugin::HasBase;
+    let lang = Lang::of(locale);
+    let values: Vec<String> = lanes.handles.iter().filter(|handle| lanes.focused.as_deref().map_or(true, |id| id == handle.id)).map(|handle| format!("{}: {}", text_of(&handle.accessible_name, locale), handle_value_text(handle, lanes.rest_of(handle), lang))).collect();
+    if values.is_empty() {
+        return Ok(None);
+    }
+    let builder = ui::text(norm_ui_label(values.join(" · "))?).try_id(format!("{VIEWPORT_TOUCH_ID}.values")).map_err(|_| ui_error("ui.node.id"))?;
+    builder.live(semio_ui_contract::Liveness::Polite).try_build().map(Some).map_err(|_| ui_error("ui.node.build"))
+}
+
+/// 🖐️ The controls of the viewport panel of a live editor beside its surface: the Edit menu while the view lane holds it open ([`render_touch_menu`] over the entries the published selection, clip and governing check allow, with a row that closes it; its accessibility nodes are published for the screen reader; the shell hook closes it on an outside tap or Escape) and the nudge rows of the selected grips, open on a device whose profile asks for nudge buttons and collapsed under one line elsewhere. On such a device and with the menu open the tree is a touch tree: every row is at least 44 px tall. `None` when neither applies.
 pub fn render_touch_controls(view: &ViewportView, device: Option<crate::viewport3d::config::DeviceClass>, domain_id: &str, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Option<BuiltNode>> {
+    let tapped = device.is_some_and(|class| crate::device_profiles::device_profile(class).nudge_buttons);
     let nudges = match device {
-        Some(class) if crate::device_profiles::device_profile(class).nudge_buttons => nudge_rows(&view.lanes.handles, &view.lanes.rests, view.lanes.focused.as_deref(), locale, controller_id)?,
-        _ => Vec::new(),
+        Some(_) => nudge_rows(&view.lanes, locale, controller_id)?,
+        None => Vec::new(),
     };
     crate::note_touch_menu(domain_id, view.lane.menu);
     if !view.lane.menu && nudges.is_empty() {
         return Ok(None);
     }
-    let mut tree = PanelTreeBuilder::new(VIEWPORT_TOUCH_ID)?.presentation(semio_ui_contract::TreePresentation::Touch);
+    let mut tree = PanelTreeBuilder::new(VIEWPORT_TOUCH_ID)?;
+    if tapped || view.lane.menu {
+        tree = tree.presentation(semio_ui_contract::TreePresentation::Touch);
+    }
     if view.lane.menu {
         let context = crate::host_context();
         let entries = crate::touch_menu(context.ids.len(), context.clip_json.is_some(), crate::host_focus());
@@ -265,7 +286,7 @@ pub fn render_touch_controls(view: &ViewportView, device: Option<crate::viewport
         }
         let rows = ui_node_list(pending.by_ref().take(semio_ui_contract::UI_FIXED_LIST_ITEMS).map(Ok))?;
         let id = if page == 0 { format!("{VIEWPORT_TOUCH_ID}.nudge") } else { format!("{VIEWPORT_TOUCH_ID}.nudge.{page}") };
-        tree = tree.section(id, Some(norm_ui_label(chrome("Handles", "Griffe", locale))?), true, rows)?;
+        tree = tree.section(id, Some(norm_ui_label(chrome("Move with buttons", "Mit Knöpfen verschieben", locale))?), tapped, rows)?;
     }
     tree.build().map(Some)
 }
@@ -295,7 +316,7 @@ pub fn render_shortcut_help(windows: &TreeWindows<'_>, locale: Locale, mac: bool
         .try_child(section).map_err(|_| ui_error("ui.node.child"))?.try_build().map_err(|_| ui_error("ui.node.build"))
 }
 
-/// 🎥️ The lowered viewport of a resolved view with the live lanes applied; while the view lane holds a check (a click or a stepping shortcut selected it) or the frame toggle (a double tap) the camera frames the selected entities in the configured preset direction instead of the whole scene.
+/// 🎥️ The lowered viewport of a resolved view with the live lanes applied; the frame target of the view lane chooses what the camera shows (`selection`, `worst` or the whole scene), without one a held check (a click or a stepping shortcut selected it) frames the selected entities; the orbit, pan and zoom of the lane then move that camera.
 pub fn lowered_viewport(scene: &StructuralScene, view: &ViewportView, selected: &[String], lang: Lang) -> crate::viewport3d::lowering::LoweredViewport {
     let measure = MeasureState::default();
     let inputs = ViewportInputs { config: &view.config, selected, hovered: None, measure: &measure, lang };
@@ -309,7 +330,9 @@ pub fn lowered_viewport(scene: &StructuralScene, view: &ViewportView, selected: 
         None => {}
     }
     let camera = &view.lane.camera;
-    lowered.camera = crate::viewport3d::camera::adjust(lowered.camera, camera.yaw, camera.pitch, camera.pan_x, camera.pan_y, camera.zoom.unwrap_or(1.0));
+    if camera.zoom.is_some() || [camera.yaw, camera.pitch, camera.pan_x, camera.pan_y].iter().any(|moved| *moved != 0.0) {
+        lowered.camera = crate::viewport3d::camera::adjust(lowered.camera, camera.yaw, camera.pitch, camera.pan_x, camera.pan_y, camera.zoom.unwrap_or(1.0));
+    }
     lowered
 }
 
@@ -337,15 +360,19 @@ fn viewport_node_count(node: &BuiltNode) -> usize {
 pub fn render_viewport_panel(body_key: &str, scene: &StructuralScene, view: &ViewportView, selected: &[String], domain_id: &str, controller_id: &'static str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let lang = Lang::of(locale);
     let view = &view.resolved(scene);
-    publish_viewport_access(domain_id, scene, selected, &view.lanes.handles, &view.lanes.rests, lang);
+    publish_resting_viewport_access(domain_id, scene, selected, &view.lanes.handles, &|handle| view.lanes.rest_of(handle), lang);
     let lowered = lowered_viewport(scene, view, selected, lang);
     let (toolbar, toolbar_nodes) = render_toolbar(scene, view, locale, controller_id)?;
     let mut children: Vec<BuiltNode> = toolbar.into_iter().collect();
     let touch = if crate::controller_is_live(controller_id) && controller_id.ends_with("#editor") {
         render_touch_controls(view, crate::device_profiles::current_device(), domain_id, locale, controller_id)?
     } else { None };
-    let additional_nodes = toolbar_nodes + touch.as_ref().map_or(0, viewport_node_count) + 1 + VIEWPORT_SCENE_PAGER_NODES + 2 + VIEWPORT_HELP_PAGE_ROWS;
-    children.extend(touch);
+    let additional_nodes = toolbar_nodes + touch.as_ref().map_or(0, viewport_node_count) + usize::from(touch.is_some()) + 1 + VIEWPORT_SCENE_PAGER_NODES + 2 + VIEWPORT_HELP_PAGE_ROWS;
+    let device = crate::device_profiles::current_device();
+    let readout = if touch.is_some() { nudge_readout(&view.lanes, locale)? } else { None };
+    let above = view.lane.menu || device.is_some_and(|class| crate::device_profiles::device_profile(class).nudge_buttons);
+    let (before, after) = if above { (touch.into_iter().chain(readout).collect::<Vec<_>>(), Vec::new()) } else { (Vec::new(), touch.into_iter().chain(readout).collect()) };
+    children.extend(before);
     let windows = view.tree_context.map_or_else(TreeWindows::unhosted, |(host, body)| TreeWindows::for_body(host, body));
     children.push(render_shortcut_help(&windows, locale, cfg!(target_os = "macos"))?);
     let (mut surface, page, total) = render_viewport_page(body_key, &lowered, domain_id, view.config.sun, view.lane.scene_page as usize, additional_nodes, &chrome("Model view", "Modellansicht", locale))?;
@@ -358,5 +385,6 @@ pub fn render_viewport_panel(body_key: &str, scene: &StructuralScene, view: &Vie
         children.push(scene_pager(page, total, locale, controller_id)?);
     }
     children.push(surface);
+    children.extend(after);
     ui::column().try_children(children).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
 }

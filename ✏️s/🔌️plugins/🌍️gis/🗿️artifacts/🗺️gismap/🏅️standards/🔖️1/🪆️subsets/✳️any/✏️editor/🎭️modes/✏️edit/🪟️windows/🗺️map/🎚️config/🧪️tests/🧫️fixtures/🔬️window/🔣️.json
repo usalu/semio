@@ -5,6 +5,24 @@
     { "id": "gis-map-right", "windowKindId": "gis2d-main" },
     { "id": "gis-map-other", "windowKindId": "other-window" }
   ],
+  "utilityCases": [
+    {
+      "focusedWindowId": "gis-map-right", "activeUtilityId": "selectLasso",
+      "utilities": { "gis-map-left": "drawPoint", "gis-map-right": "selectLasso" },
+      "expected": [
+        { "windowId": "gis-map-left", "tool": "drawPoint", "selectionMethod": "rectangle" },
+        { "windowId": "gis-map-right", "tool": "select", "selectionMethod": "lasso" }
+      ]
+    },
+    {
+      "focusedWindowId": "gis-map-right", "activeUtilityId": "measure",
+      "utilities": { "gis-map-left": null, "gis-map-right": "measure" },
+      "expected": [
+        { "windowId": "gis-map-left", "tool": "select", "selectionMethod": "rectangle" },
+        { "windowId": "gis-map-right", "tool": "measure", "selectionMethod": "rectangle" }
+      ]
+    }
+  ],
   "baseConfig": {
     "layerVisibility": {},
     "cameraJson": "{\"x\":0,\"y\":0,\"zoom\":1}",

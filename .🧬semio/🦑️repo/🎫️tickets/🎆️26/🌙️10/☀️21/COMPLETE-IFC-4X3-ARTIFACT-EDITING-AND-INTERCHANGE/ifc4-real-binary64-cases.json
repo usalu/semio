@@ -1,0 +1,21 @@
+{
+  "fixtureSha256": "3a674c18bf1ef2cdf4f0b250cabcc3b16825578fd6414ff8fd71e82bbcda0bbe",
+  "product": 16976,
+  "relation": 25316,
+  "set": 25315,
+  "property": 25317,
+  "cases": [
+    {
+      "token": "90.",
+      "display": "90"
+    },
+    {
+      "token": "1.0000000000000001",
+      "display": "1"
+    },
+    {
+      "token": "-0.",
+      "display": "-0"
+    }
+  ]
+}

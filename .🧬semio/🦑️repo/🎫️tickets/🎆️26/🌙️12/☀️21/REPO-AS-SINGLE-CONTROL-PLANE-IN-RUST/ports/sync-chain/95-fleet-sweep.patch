@@ -1,0 +1,704 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+index de9b741..9bd8b6f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -7,11 +7,11 @@ import {homedir,tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {isAbsolute,resolve} from "node:path";
+ import {groupV1,macosReplicaAgentV1,peerStorePathV1,platformV1,readTopologyV1,responsibleBinaryV1} from "../../🗺️topology/🟦️.ts";
+-import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,OriginTakenV1,ReplicaBusyV1,StateKeptV1,readDriftRecordV1,requestRepairV1,previewRepairOfV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,pendingTextV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
++import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,OriginTakenV1,ReplicaBusyV1,StateKeptV1,readDriftRecordV1,requestRepairV1,previewRepairOfV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,localReplicaV1,pendingTextV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
+ import {releaseTakeBackV1} from "../🪃️take-back/🟦️.ts";
+ import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
+ import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
+-import {attestPathV1,readActivityV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
++import {attestPathV1,readActivityV1,codeDigestV1,fleetReportV1,sweptFleetReportV1,type MachineRecordsV1,type SweptFleetV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
+ import {formatHlcV1,listOriginsV1,parseHlcV1,replaceOriginFileV1,storePathsV1} from "../../📒️journal/🟦️.ts";
+ import {installBootStageV1,readFallbackV1,readHealthV1,selfCheckV1} from "../../🛡️resilience/🟦️.ts";
+ import type {LatencyReportV1} from "../../🎣️tiers/🟦️.ts";
+@@ -34,6 +34,7 @@ import {openConflictsV1,queueResolutionV1} from "../📣️conflicts/🔒️hold
+ import {acknowledgeConflictsV1,listConflictsV1,pendingNoticeV1,publicConflictV1,readLocalConflictsV1,retrieveConflictV1,type ConflictHomeV1} from "../📣️conflicts/🟦️.ts";
+ import {relocateV1,RelocateRefusedV1,type RelocatePhaseV1} from "../📍️relocate/🟦️.ts";
+ import {listAccessV1} from "../../🔐️access/🟦️.ts";
++import {SWEEP_POLICY_V1,withinV1,type MachineAnswerV1} from "../../🩺️attest/🛰️sweep/🟦️.ts";
+ import {editHealthCommandV1} from "../🚒️edit-health/🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ 
+@@ -227,11 +228,15 @@ export function replicaAccessNoticeV1(access:NonNullable<StatusReportV1["access"
+  return {key:`status.access.${access.state==="denied"?"denied":"waiting-for-consent"}`,variables:{worktree:access.worktree,platform:access.platform,hint:`@access.hint.${macos?"macos":"other"}`,...macos?{label,binary:responsibleBinaryV1(plist,"@access.program.unknown")}:{}}};
+ }
+ 
+-function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=>void,agent:Readonly<{label:string;plist:string|undefined}>):void{
++function sayLocal(sync:boolean,running:boolean,pid:number|null,say:(key:string,variables?:Variables)=>void):void{
++ if(sync)say("status.sync.on");else say("status.sync.off");
++ if(running)say("status.daemon.running",{pid:pid??0});else say("status.daemon.stopped");
++}
++
++function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=>void,agent:Readonly<{label:string;plist:string|undefined}>,localSaid:boolean=false):void{
+  if(report.access!==undefined){const notice=replicaAccessNoticeV1(report.access,agent.label,agent.plist);say(notice.key,notice.variables);}
+  say("status.header",{origin:report.originId,group:report.groupId,store:report.storeRoot,state:report.reachable?"@status.reachable":"@status.unreachable"});
+- if(report.sync)say("status.sync.on");else say("status.sync.off");
+- if(report.daemon.running)say("status.daemon.running",{pid:report.daemon.pid??0});else say("status.daemon.stopped");
++ if(!localSaid)sayLocal(report.sync,report.daemon.running,report.daemon.pid,say);
+  if(report.disk!==undefined&&report.disk!==null){
+   const gib=(bytes:number)=>`${(bytes/2**30).toFixed(1)} GiB`;
+   say(report.disk.short?"status.disk.short":"status.disk.ok",{free:gib(report.disk.freeBytes),reserve:gib(report.disk.reserveBytes),waiting:report.queue.incoming});
+@@ -296,7 +301,7 @@ async function showPeerStores(groupId:string,originId:string,say:(key:string,var
+  if(originId!==`${groupId}-server`)return;
+  let peers:readonly (readonly [string,string])[];
+  try{const topology=readTopologyV1(),group=groupV1(topology,groupId);peers=Object.keys(group.peers).sort().map(peer=>[peer,peerStorePathV1(topology,group,peer)] as const);}catch{return;}
+- for(const [peer,path] of peers)if(!await storeReachableV1(path,3000))say("status.peer.unreachable",{group:peer,path,own:groupId});
++ await Promise.all(peers.map(async([peer,path])=>{if(!await storeReachableV1(path,3000))say("status.peer.unreachable",{group:peer,path,own:groupId});}));
+ }
+ 
+ /** 🌱️ The boot fault of an origin (`origins/<origin>/boot-fault.json`, written by the boot program after identical failed ends in a row); `undefined` when there is none or it is unreadable. */
+@@ -304,14 +309,20 @@ async function readBootFaultV1(storeRoot:string,originId:string):Promise<Readonl
+  try{const value=JSON.parse(await readFile(join(dirname(attestPathV1(storeRoot,originId)),"boot-fault.json"),"utf8")) as {originId?:unknown;count?:unknown;reason?:unknown};return value.originId===originId&&Number.isSafeInteger(value.count)&&typeof value.reason==="string"?{count:value.count as number,reason:value.reason}:undefined;}catch{return undefined;}
+ }
+ 
++type MeshProbesV1=Record<string,{atMs?:unknown;ok?:unknown;reason?:unknown;address?:unknown}>;
++
++async function readMeshProbesV1(storeRoot:string,originId:string,signal?:AbortSignal):Promise<MeshProbesV1|undefined>{
++ try{return (JSON.parse(await readFile(join(storeRoot,"v1","origins",originId,"mesh.json"),{encoding:"utf8",signal})) as {probes?:MeshProbesV1}).probes;}catch{return undefined;}
++}
++
+ /** 🛰️ Shows what the mesh sidecars probed: one table of the logins of every machine to every other machine of the roster (`probes` of `origins/<origin>/mesh.json`, one light call of the gate each, no status): the counts, then every pair that cannot log in with its reason, how long ago it was probed and the address tried; a store without any probe says so. @see ../🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json */
+-export async function showMeshLoginsV1(storeRoot:string,say:(key:string,variables?:Variables)=>void,nowMs:number=Date.now()):Promise<void>{
++export async function showMeshLoginsV1(storeRoot:string,say:(key:string,variables?:Variables)=>void,nowMs:number=Date.now(),known?:ReadonlyMap<string,MeshProbesV1|undefined>):Promise<void>{
+  const rows:{from:string;to:string;ok:boolean;reason:string;atMs:number;address?:string}[]=[],observers=new Set<string>();
+  let origins:string[]=[];
+- try{origins=(await readdir(join(storeRoot,"v1","origins"))).sort();}catch{}
++ if(known!==undefined)origins=[...known.keys()].sort();
++ else try{origins=(await readdir(join(storeRoot,"v1","origins"))).sort();}catch{}
+  for(const from of origins){
+-  let probes:Record<string,{atMs?:unknown;ok?:unknown;reason?:unknown;address?:unknown}>|undefined;
+-  try{probes=(JSON.parse(await readFile(join(storeRoot,"v1","origins",from,"mesh.json"),"utf8")) as {probes?:typeof probes}).probes;}catch{}
++  const probes=known!==undefined?known.get(from):await readMeshProbesV1(storeRoot,from);
+   if(probes===undefined||probes===null||typeof probes!=="object")continue;
+   for(const [to,row] of Object.entries(probes).sort(([left],[right])=>left<right?-1:1))if(Number.isSafeInteger(row?.atMs)&&typeof row.ok==="boolean"&&typeof row.reason==="string"){observers.add(from);rows.push({from,to,ok:row.ok,reason:row.reason,atMs:row.atMs as number,...typeof row.address==="string"?{address:row.address}:{}});}
+  }
+@@ -320,6 +331,32 @@ export async function showMeshLoginsV1(storeRoot:string,say:(key:string,variable
+  for(const row of rows.filter(item=>!item.ok))say("fleet.mesh.row",{from:row.from,to:row.to,reason:`@fleet.mesh.reason.${row.reason}`,age:`${Math.max(0,Math.round((nowMs-row.atMs)/1000))}s`,address:row.address??"-"});
+ }
+ 
++type FleetExtraV1=Readonly<{activity:Awaited<ReturnType<typeof readActivityV1>>;fault:Awaited<ReturnType<typeof readBootFaultV1>>;mesh:MeshProbesV1|undefined}>;
++
++const secondsText=(milliseconds:number):string=>String(Math.round(milliseconds/100)/10);
++
++/** 🛰️ Sweeps the fleet and, when `say` is given, prints one line for every machine as its answer arrives. */
++async function sweepFleet(storeRoot:string,signal:AbortSignal,say?:(key:string,variables?:Variables)=>void):Promise<SweptFleetV1<FleetExtraV1>>{
++ const arrived=(answer:MachineAnswerV1<MachineRecordsV1<FleetExtraV1>>):void=>{
++  if(!answer.answered){say!(answer.reason==="deadline"?"fleet.machine.silent":"fleet.machine.failed",{origin:answer.originId,seconds:secondsText(answer.milliseconds),detail:answer.detail});return;}
++  const attestation=answer.value.attestation;
++  if(attestation===undefined)say!("fleet.machine.unattested",{origin:answer.originId});
++  else say!("fleet.machine",{origin:answer.originId,age:`${Math.max(0,Math.round((Date.now()-attestation.wallMs)/1000))}s`,sync:attestation.sync?"@fleet.on":"@fleet.off",code:attestation.code.slice(0,12)});
++ };
++ return sweptFleetReportV1<FleetExtraV1>(storeRoot,{signal,...say===undefined?{}:{arrived},extra:async(originId,stop)=>{
++  const [activity,fault,mesh]=await Promise.all([readActivityV1(storeRoot,originId,stop).catch(()=>undefined),readBootFaultV1(storeRoot,originId),readMeshProbesV1(storeRoot,originId,stop)]);
++  return {activity,fault,mesh};
++ }});
++}
++
++/** ⏳️ Runs one step over the whole store under its deadline and states it when there is no answer. */
++async function fleetStep<T>(step:string,work:()=>Promise<T>,signal:AbortSignal,say:(key:string,variables?:Variables)=>void):Promise<T|undefined>{
++ const answer=await withinV1(work,SWEEP_POLICY_V1.stepDeadlineMilliseconds,signal);
++ if(answer.answered)return answer.value;
++ say(answer.reason==="deadline"?"fleet.step.silent":"fleet.step.failed",{step:`@fleet.step.${step}`,seconds:secondsText(SWEEP_POLICY_V1.stepDeadlineMilliseconds),detail:answer.detail});
++ return undefined;
++}
++
+ /** 🚰️ Says that this machine contributes no code snapshot while sync is off, and how old the newest one of the store is (`.cache/f/code-share.json`, written by the daemon). */
+ async function showCodeShare(worktree:string,say:(key:string,variables?:Variables)=>void):Promise<void>{
+  const record=await readFile(join(worktree,".cache","f","code-share.json"),"utf8").then(text=>JSON.parse(text) as {sharing:boolean;newestMs:number|null},()=>undefined);
+@@ -328,15 +365,16 @@ async function showCodeShare(worktree:string,say:(key:string,variables?:Variable
+  else say("status.code-share.off",{minutes:Math.max(0,Math.round((Date.now()-record.newestMs)/60_000))});
+ }
+ 
+-async function showFleet(report:FleetReportV1,say:(key:string,variables?:Variables)=>void,header:string,storeRoot:string):Promise<void>{
++async function showFleet(report:FleetReportV1,say:(key:string,variables?:Variables)=>void,header:string,storeRoot:string,swept:SweptFleetV1<FleetExtraV1>):Promise<void>{
++ const known=new Map(swept.machines.flatMap(machine=>machine.answered?[[machine.originId,machine.value.extra] as const]:[]));
+  say(header);
+  for(const row of report.rows)say("fleet.row",{origin:row.originId,platform:row.platform??"-",age:row.ageSeconds===null?"-":`${row.ageSeconds}s`,lag:row.behindOrigins===null?"-":`${row.behindOrigins}/${row.incoming}`,basis:row.basis===undefined?"now":`cp:${row.checkpointSeconds??"-"}${row.checkpointSeconds===null||row.checkpointSeconds===undefined?"":"s"}`,sync:row.sync===null?"-":row.sync?"@fleet.on":"@fleet.off",code:row.code??"-",latency:spellLatency(row.latency),verdict:`@fleet.verdict.${row.verdict}`});
+  for(const row of report.rows){
+-  const [activity,fault]=await Promise.all([readActivityV1(storeRoot,row.originId).catch(()=>undefined),readBootFaultV1(storeRoot,row.originId)]);
++  const extra=known.get(row.originId),activity=extra?.activity,fault=extra?.fault;
+   if(activity!==undefined)say("fleet.activity",{origin:row.originId,stage:activity.stage,progress:activity.total>0?`${activity.done}/${activity.total}`:"-",age:`${Math.max(0,Math.round((Date.now()-activity.sinceMs)/1000))}s`,advanced:`${Math.max(0,Math.round((Date.now()-activity.progressMs)/1000))}s`});
+   if(fault!==undefined)say("fleet.boot-fault",{origin:row.originId,count:fault.count,reason:fault.reason});
+  }
+- await showMeshLoginsV1(storeRoot,say);
++ await showMeshLoginsV1(storeRoot,say,Date.now(),new Map([...known].map(([originId,extra])=>[originId,extra.mesh])));
+  for(const item of report.warnings)say(`fleet.warning.${item.kind}`,{origin:item.originId,detail:item.detail});
+  for(const item of report.differing)say(differsKey(report,item),{origin:item.originId,field:item.field,value:item.value?.slice(0,80)??"-",expected:item.expected?.slice(0,80)??"-"});
+  say(report.ok?"fleet.ok":"fleet.failed",{origins:report.rows.length,fresh:report.freshSeconds});
+@@ -689,20 +727,28 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
+  if(parsed.operation==="edit-health")return {exitCode:await editHealthCommandV1({worktree:resolved.worktree,storeRoot,originId:options.originId,languages:replicaLanguagesV1(values["--language"],context.environment),json:parsed.flags.has("--json"),own:parsed.flags.has("--own"),...values["--wait"]===undefined?{}:{waitSeconds:whole("--wait",values["--wait"],0,3600)},write:context.write,signal})};
+  if(parsed.operation==="fleet"){
+   const wait=values["--wait"]===undefined?0:whole("--wait",values["--wait"],0,86400),deadline=Date.now()+wait*1000;
+-  let report=await fleetReportV1(storeRoot,Date.now(),signal);
+-  while(!report.ok&&wait>0&&Date.now()<deadline&&!signal.aborted){
+-   say("fleet.waiting",{seconds:Math.max(0,Math.ceil((deadline-Date.now())/1000)),pending:report.rows.filter(row=>row.verdict!=="ok"&&row.verdict!=="off"&&row.verdict!=="retired").length});
++  const json=parsed.flags.has("--json"),languages=replicaLanguagesV1(parsed.values["--language"],context.environment);
++  if(!json)say("fleet.sweep.header");
++  let swept=await sweepFleet(storeRoot,signal,json?undefined:say),report=swept.report;
++  while(report?.ok!==true&&wait>0&&Date.now()<deadline&&!signal.aborted){
++   say("fleet.waiting",{seconds:Math.max(0,Math.ceil((deadline-Date.now())/1000)),pending:report===undefined?swept.machines.length:report.rows.filter(row=>row.verdict!=="ok"&&row.verdict!=="off"&&row.verdict!=="retired").length+swept.silent.length});
+    await sleepUnlessAborted(Math.min(1000,Math.max(0,deadline-Date.now())),signal);
+-   if(!signal.aborted)report=await fleetReportV1(storeRoot,Date.now(),signal);
++   if(!signal.aborted){swept=await sweepFleet(storeRoot,signal);report=swept.report;}
+   }
+   if(signal.aborted)return {exitCode:130};
+-  if(parsed.flags.has("--json")){requireAttestShapeV1("Report",report,"Closed fleet report required");context.write(JSON.stringify(report));}
+-  else{await showFleet(report,say,"fleet.header",storeRoot);showReadiness(await readinessReportV1(storeRoot),context,replicaLanguagesV1(parsed.values["--language"],context.environment));await showCodeShare(options.worktree,say);}
+-  const blocked=await listAccessV1(storeRoot);
+-  for(const item of blocked)say("fleet.access",{origin:item.originId,worktree:item.worktree,state:item.state});
+-  if(!parsed.flags.has("--json"))await showCodeShare(options.worktree,say);
+-   await showPeerStores(options.groupId,options.originId,say);
+-  return {exitCode:report.ok&&blocked.length===0?0:1};
++  if(json){
++   if(report===undefined){say("fleet.verdict.silent");return {exitCode:1};}
++   requireAttestShapeV1("Report",report,"Closed fleet report required");context.write(JSON.stringify(report));
++  }else{
++   if(report===undefined)say("fleet.verdict.silent");else await showFleet(report,say,"fleet.header",storeRoot,swept);
++   const readiness=await fleetStep("readiness",()=>readinessReportV1(storeRoot),signal,say);
++   if(readiness!==undefined)showReadiness(readiness,context,languages);
++  }
++  const blocked=await fleetStep("access",()=>listAccessV1(storeRoot),signal,say);
++  for(const item of blocked??[])say("fleet.access",{origin:item.originId,worktree:item.worktree,state:item.state});
++  if(!json)await showCodeShare(options.worktree,say);
++  await showPeerStores(options.groupId,options.originId,say);
++  return {exitCode:report?.ok===true&&blocked?.length===0?0:1};
+  }
+  if(parsed.operation==="seed"){
+   say("seed.start",{worktree:resolved.worktree,store:storeRoot,origin:options.originId,group:options.groupId});
+@@ -746,13 +792,25 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
+   return {exitCode:0};
+  }
+  if(parsed.operation==="status"){
+-  const report=await statusV1(options,parsed.flags.has("--deep"),signal);
+-  if(parsed.flags.has("--json"))context.write(JSON.stringify(report));
++  const json=parsed.flags.has("--json");
++  if(!json){
++   const local=await localReplicaV1(options);
++   say("status.local",{origin:options.originId,group:options.groupId,store:storeRoot});
++   sayLocal(local.sync,local.running,local.pid,say);
++   say("fleet.sweep.header");
++  }
++  const swept=await sweepFleet(storeRoot,signal,json?undefined:say);
++  const report=await statusV1(options,parsed.flags.has("--deep"),signal,new Set(swept.silent));
++  if(json)context.write(JSON.stringify(report));
+   else{
+    const agent=macosReplicaAgentV1(context.environment.HOME??homedir());
+-   showStatus(report,say,{label:agent.label,plist:report.access===undefined?undefined:await readFile(agent.plist,"utf8").catch(()=>undefined)});
+-   await noticeConflicts(conflictHomeOf(options.worktree,options.storeRoot,options.originId),say);
+-   if(report.reachable){const fleet=await fleetReportV1(storeRoot,Date.now(),signal).catch(()=>undefined);if(fleet!==undefined&&(fleet.rows.length>0||fleet.warnings.length>0))await showFleet(fleet,say,"status.fleet.header",storeRoot);}
++   showStatus(report,say,{label:agent.label,plist:report.access===undefined?undefined:await readFile(agent.plist,"utf8").catch(()=>undefined)},true);
++   await fleetStep("conflicts",()=>noticeConflicts(conflictHomeOf(options.worktree,options.storeRoot,options.originId),say),signal,say);
++   if(report.reachable){
++    const fleet=swept.report;
++    if(fleet===undefined)say("fleet.verdict.silent");
++    else if(fleet.rows.length>0||fleet.warnings.length>0)await showFleet(fleet,say,"status.fleet.header",storeRoot,swept);
++   }
+    await showPeerStores(options.groupId,options.originId,say);
+   }
+   return {exitCode:0};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+index c18d351..231c6cc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -216,6 +216,54 @@
+       "en": "The code on disk changed; state saved, the service manager starts the new code.",
+       "de": "Der Code auf der Platte hat sich geändert; Zustand gespeichert, der Dienstmanager startet den neuen Code."
+     },
++    "status.local": {
++      "en": "Replica {origin} of group {group}, store {store}",
++      "de": "Replica {origin} der Gruppe {group}, Speicher {store}"
++    },
++    "fleet.sweep.header": {
++      "en": "Machines, as they answer:",
++      "de": "Maschinen, in der Reihenfolge ihrer Antworten:"
++    },
++    "fleet.machine": {
++      "en": "  {origin}: attested {age} ago, sync {sync}, code {code}",
++      "de": "  {origin}: vor {age} bescheinigt, Sync {sync}, Code {code}"
++    },
++    "fleet.machine.unattested": {
++      "en": "  {origin}: no attestation",
++      "de": "  {origin}: keine Bescheinigung"
++    },
++    "fleet.machine.silent": {
++      "en": "  {origin}: no answer within {seconds} s",
++      "de": "  {origin}: keine Antwort innerhalb von {seconds} s"
++    },
++    "fleet.machine.failed": {
++      "en": "  {origin}: no answer: {detail}",
++      "de": "  {origin}: keine Antwort: {detail}"
++    },
++    "fleet.verdict.silent": {
++      "en": "No verdicts: the store did not answer in time.",
++      "de": "Keine Urteile: Der Speicher hat nicht rechtzeitig geantwortet."
++    },
++    "fleet.step.silent": {
++      "en": "{step}: no answer within {seconds} s",
++      "de": "{step}: keine Antwort innerhalb von {seconds} s"
++    },
++    "fleet.step.failed": {
++      "en": "{step}: no answer: {detail}",
++      "de": "{step}: keine Antwort: {detail}"
++    },
++    "fleet.step.readiness": {
++      "en": "Readiness of the workers",
++      "de": "Bereitschaft der Worker"
++    },
++    "fleet.step.access": {
++      "en": "Worktree access records",
++      "de": "Einträge zum Zugriff auf den Arbeitsbaum"
++    },
++    "fleet.step.conflicts": {
++      "en": "Conflicts",
++      "de": "Konflikte"
++    },
+     "fleet.header": {
+       "en": "Fleet: origin platform age lag (origins behind/queued) basis (cp:s = compared at its checkpoint taken s seconds ago, now = compared as it is now) sync code latency (publish p50/p95 ms | apply p50/p95 ms) verdict",
+       "de": "Flotte: Ursprung Plattform Alter Rückstand (Ursprünge zurück/eingereiht) Grundlage (cp:s = verglichen an seinem Prüfpunkt von vor s Sekunden, now = verglichen wie er jetzt ist) Sync Code Latenz (Veröffentlichen p50/p95 ms | Anwenden p50/p95 ms) Urteil"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
+index 0ddcc2f..4843720 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts
+@@ -750,6 +750,10 @@ export async function scriptMainV1(argv:readonly string[]):Promise<number>{
+   const run=args[0]==="run"?await delegate(worktreeRoot):undefined;
+   code=await (run??runReplicaScriptV1)(args,worktreeRoot,process.env,controller.signal,out,err,readStandardInput,run===undefined?module:undefined);
+  }
++ if((globalThis as unknown as Record<symbol,number|undefined>)[Symbol.for("semio.fleet.abandonedReads")]){
++  await Promise.all([process.stdout,process.stderr].map(stream=>new Promise<void>(done=>{stream.write("",()=>done());})));
++  process.exit(code);
++ }
+  for(const name of signals)process.removeListener(name,stop);
+  return code;
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index 8ecd3be..d2c8df2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -62,8 +62,8 @@ import {blamesCheckV1,blamesStartV1,blamesWatchdogV1,judgedByV1,transientStartV1
+ 
+ import {sampleMemoryV1,type MemoryVerdictV1} from "./🧠️memory/🟦️.ts";
+ import {createReplicaClaimNotifierV1,type ReplicaClaimNotifierV1} from "./🏷️claims/🟦️.ts";
+-import {type HeldFoldV1,storeHeldFoldV1,foldInto,foldStoreV1,autoCompactV1,autoLagSnapshotV1,verifyV1,previewRepairOfV1,statusV1,pendingTextV1,createAdmissionStateV1,admitCodeV1} from "./🧮️operations/🟦️.ts";
+-export {seedV1,foldInto,foldStoreV1,storeHeldFoldV1,type HeldFoldV1,joinV1,snapshotV1,compactV1,type FleetCompactResultV1,fleetCompactV1,autoCompactV1,autoLagSnapshotV1,verifyV1,previewRepairOfV1,statusV1,pendingTextV1,dryOpenStateV1,authoredCodeV1,type AdmissionStateV1,createAdmissionStateV1,admitCodeV1,dryOpenReplicaV1,smokeBootV1} from "./🧮️operations/🟦️.ts";
++import {type HeldFoldV1,storeHeldFoldV1,foldInto,foldStoreV1,autoCompactV1,autoLagSnapshotV1,verifyV1,previewRepairOfV1,statusV1,localReplicaV1,pendingTextV1,createAdmissionStateV1,admitCodeV1} from "./🧮️operations/🟦️.ts";
++export {seedV1,foldInto,foldStoreV1,storeHeldFoldV1,type HeldFoldV1,joinV1,snapshotV1,compactV1,type FleetCompactResultV1,fleetCompactV1,autoCompactV1,autoLagSnapshotV1,verifyV1,previewRepairOfV1,statusV1,localReplicaV1,pendingTextV1,dryOpenStateV1,authoredCodeV1,type AdmissionStateV1,createAdmissionStateV1,admitCodeV1,dryOpenReplicaV1,smokeBootV1} from "./🧮️operations/🟦️.ts";
+ import {contentStandingV1,retrying,keepLost,tendConflictsV1,prune,stagedPuts,stagedPutCurrent,materialise,editedAfterRebaselineV1,keepsUnpublishedV1,keptEditV1,keptBaseV1,wanted,tendBlobsV1,stranded,abandonBlob,durabilityOf,restoreTornV1,tornFindingsV1,type Outcome} from "./🛬️materialise/🟦️.ts";
+ import {tornVerdictV1,zeroFileV1} from "./⚓️durable/🟦️.ts";
+ export {tendConflictsV1,tendBlobsV1} from "./🛬️materialise/🟦️.ts";
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️silent-machine/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️silent-machine/🔣️.json
+new file mode 100644
+index 0000000..5e7e6f5
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️silent-machine/🔣️.json
+@@ -0,0 +1,10 @@
++{
++  "answering": ["g1-m01", "g1-m03"],
++  "silent": "g1-m02",
++  "firstLineMilliseconds": 1000,
++  "commands": ["fleet", "status"],
++  "lines": {
++    "en": {"first": {"fleet": "Machines, as they answer:", "status": "Replica g1-server of group g1"}, "silent": "g1-m02: no answer within"},
++    "de": {"first": {"fleet": "Maschinen, in der Reihenfolge ihrer Antworten:", "status": "Replica g1-server der Gruppe g1"}, "silent": "g1-m02: keine Antwort innerhalb von"}
++  }
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️silent-machine/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️silent-machine/🟦️.test.ts
+new file mode 100644
+index 0000000..1921bed
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🔇️silent-machine/🟦️.test.ts
+@@ -0,0 +1,27 @@
++import {afterAll,expect,test} from "bun:test";
++import {execFileSync} from "node:child_process";
++import {closeSync,constants,mkdirSync,mkdtempSync,openSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {runReplicaCommandV1} from "../../⌨️command/🟦️.ts";
++import fixture from "./🔣️.json" with {type:"json"};
++
++const root=mkdtempSync(join(tmpdir(),"silent-machine-")),store=join(root,"store"),worktree=join(root,"server"),hung=join(store,"v1","origins",fixture.silent,"attest.json");
++afterAll(()=>{try{closeSync(openSync(hung,constants.O_WRONLY|constants.O_NONBLOCK));}catch{}rmSync(root,{recursive:true,force:true});});
++
++test.skipIf(process.platform==="win32")("a machine whose record never comes is stated as not answering; the first line is there at once and every other machine has its line before it",async()=>{
++ mkdirSync(join(worktree,".cache","f"),{recursive:true});
++ writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({version:1,originId:"g1-server",groupId:"g1",storeRoot:store,key:"0123456789abcdef0123456789abcdef"}));
++ for(const origin of [...fixture.answering,fixture.silent])mkdirSync(join(store,"v1","origins",origin),{recursive:true});
++ execFileSync("mkfifo",[hung]);
++ for(const command of fixture.commands)for(const language of ["en","de"] as const){
++  const began=performance.now(),lines:{text:string;at:number}[]=[];
++  const result=await runReplicaCommandV1([command,"--worktree",worktree,"--store",store,"--language",language],{root:worktree,environment:{},signal:new AbortController().signal,write:()=>{},notice:text=>{lines.push({text,at:performance.now()-began});}});
++  const expected=fixture.lines[language],silent=lines.findIndex(line=>line.text.includes(expected.silent));
++  expect(lines[0]!.text,`${command} ${language}`).toStartWith(expected.first[command as "fleet"|"status"]);
++  expect(lines[0]!.at).toBeLessThan(fixture.firstLineMilliseconds);
++  expect(silent,`${command} ${language} states the silent machine`).toBeGreaterThan(0);
++  for(const origin of fixture.answering){const at=lines.findIndex(line=>line.text.startsWith(`  ${origin}: `));expect(at).toBeGreaterThan(0);expect(at).toBeLessThan(silent);expect(lines[at]!.at).toBeLessThan(fixture.firstLineMilliseconds);}
++  expect(result.exitCode,command).toBe(command==="fleet"?1:0);
++ }
++},60000);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+index 470016c..724bf73 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+@@ -288,6 +288,7 @@
+         "driftRepair": {"description": "The drift repair of the manifest of this machine, absent before the first one.", "type": "object", "additionalProperties": false, "required": ["attempts", "open", "stopped", "rebuilding"], "properties": {"attempts": {"type": "integer", "minimum": 0}, "open": {"type": "boolean"}, "rebuilding": {"type": "boolean"}, "stopped": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["reason", "origin", "segment"], "properties": {"reason": {"enum": ["gone", "cut", "unreadable", "missing-origin", "snapshot", "record", "damaged-line"]}, "origin": {"type": "string"}, "segment": {"type": ["integer", "null"], "minimum": 0}}}]}}},
+         "version": { "const": 1 },
+         "access": { "$ref": "#/definitions/AccessRecord" },
++        "silent": { "type": "array", "items": { "$ref": "#/definitions/OriginId" } },
+         "originId": { "$ref": "#/definitions/OriginId" },
+         "groupId": { "$ref": "#/definitions/GroupId" },
+         "storeRoot": { "type": "string", "minLength": 1 },
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+index e688688..531b39c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+@@ -7,7 +7,8 @@ import {canaryLimitsV1,canaryReasonV1,createCanaryTrackerV1,decideCanaryV1,maxim
+ import {compileIgnoreV1,hashFileV1,scanSharedV1,sharedV1} from "../../🚧️boundary/🟦️.ts";
+ import {NO_REFUSED_PATHS_V1,codeSnapshotDirectoryV1,existingCompanionsV1,importClosureV1,listStoreCodeV1,moduleSourcesV1,readBeatV1,readHealthV1,readRefusedPathsV1,type SealedCodeV1} from "../../🛡️resilience/🟦️.ts";
+ import {createLagSnapshotV1} from "../../🗜️compaction/🧲️lag-snapshot/🟦️.ts";
+-import {readAttestationV1,readAttestationsV1,readPublishObservationV1,readRetirementsV1} from "../../🩺️attest/🟦️.ts";
++import {readAttestationV1,readAttestationsV1,readPublishObservationV1,readRetirementV1,readRetirementsV1} from "../../🩺️attest/🟦️.ts";
++import {SWEEP_POLICY_V1,withinV1} from "../../🩺️attest/🛰️sweep/🟦️.ts";
+ import {CompactTableV1,ReplicaBookV1,localPathsV1} from "../📇️book/🟦️.ts";
+ import {machineStateUnindexedV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import {BLIND_PUT_POLICY_V1,fallbackCodeV1,PUBLISH_FLOOR_POLICY_V1,heldBatchReleasedV1,publishGateVerdictV1,type PublishObservationV1} from "../../🎣️tiers/🟦️.ts";
+@@ -407,7 +408,7 @@ export async function verifyV1(options:ReplicaOptionsV1,signal?:AbortSignal,sink
+ 
+ async function countLines(file:string,start:number,end:number):Promise<number>{
+  let count=0;
+- for await(const chunk of createReadStream(file,{start,end:end-1}))for(const byte of chunk as Buffer)if(byte===10)count++;
++ for await(const chunk of createReadStream(file,{start,end:end-1,highWaterMark:1<<20}))for(let at=(chunk as Buffer).indexOf(10);at>=0;at=(chunk as Buffer).indexOf(10,at+1))count++;
+  return count;
+ }
+ 
+@@ -439,13 +440,20 @@ async function driftCheck(worktree:string,originId:string):Promise<Pick<StatusRe
+  return record===undefined&&!rebuilding?{}:{driftRepair:{attempts:record?.attempts??0,open:record?.open??false,stopped:record?.stopped?{reason:record.stopped.reason,origin:record.stopped.origin,segment:record.stopped.segment}:null,rebuilding}};
+ }
+ 
++/** 📍️ What the local files alone say about this replica, without the store and without loading the state: the sync switch and the daemon. */
++export async function localReplicaV1(options:ReplicaOptionsV1):Promise<Readonly<{sync:boolean;running:boolean;pid:number|null}>>{
++ const settings=settle(options),[sync,held,pulse]=await Promise.all([syncEnabledV1(settings.worktree),readLock(localPathsV1(settings.worktree).lock),readBeatV1(settings.worktree,settings.now())]),locked=held!==undefined&&!held.stale;
++ return {sync,running:locked||pulse!==undefined,pid:locked&&held.pid>0?held.pid:pulse?.pid??null};
++}
++
+ /** 🩺 Reports per origin how far behind this machine is (events and bytes after its cursor, age of the last hlc), the queue sizes (`deep` also counts local changes not yet published), whether synchronization is on, the number of preserved overwritten files, and how many commits `HEAD` is behind its upstream by the local refs (`null` without a repository or an upstream; no network). */
+-export async function statusV1(options:ReplicaOptionsV1,deep:boolean=false,signal?:AbortSignal):Promise<StatusReportV1>{
++export async function statusV1(options:ReplicaOptionsV1,deep:boolean=false,signal?:AbortSignal,silent:ReadonlySet<string>=new Set()):Promise<StatusReportV1>{
+  const settings=settle(options),paths=localPathsV1(settings.worktree),tables=tablesV1(),local=await loadLocal(paths,tables),reachable=await storeReachableV1(settings.storeRoot),held=await readLock(paths.lock),sync=await syncEnabledV1(settings.worktree),beat=await readHealthV1(settings.worktree),pulse=await readBeatV1(settings.worktree,settings.now());
+  const origins:StatusReportV1["origins"][number][]=[];
+- const retirements=reachable?await readRetirementsV1(settings.storeRoot,signal):{},own=retirements[settings.originId];
++ const listed=reachable?(await listOriginsV1(settings.storeRoot)).filter(origin=>!silent.has(origin)):[];
++ const retirements=Object.fromEntries((await Promise.all(listed.map(async origin=>[origin,await readRetirementV1(settings.storeRoot,origin,signal)] as const))).flatMap(([origin,record])=>record===undefined?[]:[[origin,record] as const])),own=retirements[settings.originId];
+  if(reachable){
+-  for(const origin of await listOriginsV1(settings.storeRoot)){
++  for(const origin of listed){
+    signal?.throwIfAborted();
+    const head=await readHeadV1(settings.storeRoot,origin);
+    if(head===undefined)continue;
+@@ -468,7 +476,7 @@ export async function statusV1(options:ReplicaOptionsV1,deep:boolean=false,signa
+  const behind=await gitBehindV1(settings.worktree,signal);
+  const access=reachable?await readAccessV1(settings.storeRoot,settings.originId):undefined;
+  const space=await (settings.space??readApplySpaceV1)(settings.worktree).catch(()=>undefined),verdict=space===undefined?undefined:judgeApplyV1(space),disk:StatusReportV1["disk"]=verdict===undefined||verdict.reserve===0?null:{freeBytes:Math.max(0,Math.floor(verdict.free)),reserveBytes:verdict.reserve,short:verdict.short};
+- const report:StatusReportV1={...access===undefined?{}:{access},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{},...pulse?.memory===undefined?{}:{memory:pulse.memory}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},disk,lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,...await driftCheck(settings.worktree,settings.originId),...await readPendingRecord(settings.worktree),behind,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars},...beat.findings===undefined?{}:{findings:beat.findings}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
++ const report:StatusReportV1={...access===undefined?{}:{access},...silent.size===0?{}:{silent:[...silent].sort()},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{},...pulse?.memory===undefined?{}:{memory:pulse.memory}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},disk,lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,...await driftCheck(settings.worktree,settings.originId),...await readPendingRecord(settings.worktree),behind,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars},...beat.findings===undefined?{}:{findings:beat.findings}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
+  if(report.store!==null)requireCompactionShapeV1("Store",report.store,"Closed compaction store report required");
+  requireReplicaShapeV1("Status",report,"Closed replica status required");
+  return report;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🟦️.ts
+new file mode 100644
+index 0000000..66c74f8
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🟦️.ts
+@@ -0,0 +1,36 @@
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++
++/** ⏱️ The bound deadlines of a fleet sweep. @see ./🧬️schema/🔣️.json `SweepPolicy` */
++export const SWEEP_POLICY_V1=Object.freeze(schema.definitions.SweepPolicy.const);
++
++export type AnsweredV1<T>=Readonly<{answered:true;value:T}>|Readonly<{answered:false;reason:"deadline"|"failed";detail:string}>;
++export type MachineAnswerV1<T>=AnsweredV1<T>&Readonly<{originId:string;milliseconds:number}>;
++
++const abandonedKey=Symbol.for("semio.fleet.abandonedReads");
++
++/** 🪝️ How many reads were given up on in this process; a command entry that sees any must end the process itself, because a hung file operation would keep it alive. */
++export const abandonedReadsV1=():number=>(globalThis as unknown as Record<symbol,number|undefined>)[abandonedKey]??0;
++
++/** ⌛️ Answers with the result of `work` or, after `milliseconds`, states that there is none; a late or hung read is abandoned, not awaited. Only the caller's `signal` throws. */
++export async function withinV1<T>(work:(signal:AbortSignal)=>Promise<T>,milliseconds:number,signal?:AbortSignal):Promise<AnsweredV1<T>>{
++ signal?.throwIfAborted();
++ const stop=new AbortController();
++ let timer:ReturnType<typeof setTimeout>|undefined,cancel:(()=>void)|undefined;
++ const late=new Promise<AnsweredV1<T>>((done,fail)=>{
++  timer=setTimeout(()=>{(globalThis as unknown as Record<symbol,number>)[abandonedKey]=abandonedReadsV1()+1;done({answered:false,reason:"deadline",detail:""});stop.abort();},milliseconds);
++  cancel=()=>{stop.abort();fail(signal!.reason);};
++  signal?.addEventListener("abort",cancel,{once:true});
++ });
++ try{return await Promise.race([late,work(stop.signal).then((value):AnsweredV1<T>=>({answered:true,value}),(error:unknown):AnsweredV1<T>=>({answered:false,reason:"failed",detail:error instanceof Error?error.message:String(error)}))]);}
++ finally{clearTimeout(timer);signal?.removeEventListener("abort",cancel!);}
++}
++
++/** 🛰️ Reads every machine at once under its own deadline and reports each answer as it arrives; the result keeps the order of `originIds`. */
++export async function sweepMachinesV1<T>(originIds:readonly string[],read:(originId:string,signal:AbortSignal)=>Promise<T>,options:Readonly<{deadlineMilliseconds?:number;signal?:AbortSignal;arrived?:(answer:MachineAnswerV1<T>)=>void}>={}):Promise<readonly MachineAnswerV1<T>[]>{
++ return Promise.all(originIds.map(async originId=>{
++  const began=performance.now(),answered=await withinV1(signal=>read(originId,signal),options.deadlineMilliseconds??SWEEP_POLICY_V1.machineDeadlineMilliseconds,options.signal);
++  const answer:MachineAnswerV1<T>={...answered,originId,milliseconds:Math.round(performance.now()-began)};
++  options.arrived?.(answer);
++  return answer;
++ }));
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧪️tests/🔣️.json
+new file mode 100644
+index 0000000..e69f483
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧪️tests/🔣️.json
+@@ -0,0 +1,97 @@
++{
++  "deadlineMilliseconds": 200,
++  "cases": [
++    {
++      "name": "all answer, arrivals in the order of their delays",
++      "machines": [
++        {
++          "originId": "g1-m01",
++          "delay": 60
++        },
++        {
++          "originId": "g1-m02",
++          "delay": 10
++        }
++      ],
++      "arrivals": [
++        "g1-m02",
++        "g1-m01"
++      ],
++      "silent": []
++    },
++    {
++      "name": "a hung machine is stated and holds nobody up",
++      "machines": [
++        {
++          "originId": "g1-m01",
++          "delay": -1
++        },
++        {
++          "originId": "g1-m02",
++          "delay": 10
++        }
++      ],
++      "arrivals": [
++        "g1-m02",
++        "g1-m01"
++      ],
++      "silent": [
++        [
++          "g1-m01",
++          "deadline"
++        ]
++      ]
++    },
++    {
++      "name": "a failing machine is stated with its reason",
++      "machines": [
++        {
++          "originId": "g1-m01",
++          "delay": 10,
++          "error": "unreadable"
++        },
++        {
++          "originId": "g1-m02",
++          "delay": 60
++        }
++      ],
++      "arrivals": [
++        "g1-m01",
++        "g1-m02"
++      ],
++      "silent": [
++        [
++          "g1-m01",
++          "failed"
++        ]
++      ]
++    },
++    {
++      "name": "nobody answers",
++      "machines": [
++        {
++          "originId": "g1-m01",
++          "delay": -1
++        },
++        {
++          "originId": "g1-m02",
++          "delay": -1
++        }
++      ],
++      "arrivals": [
++        "g1-m01",
++        "g1-m02"
++      ],
++      "silent": [
++        [
++          "g1-m01",
++          "deadline"
++        ],
++        [
++          "g1-m02",
++          "deadline"
++        ]
++      ]
++    }
++  ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧪️tests/🟦️.test.ts
+new file mode 100644
+index 0000000..c5a185b
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,27 @@
++import {expect,test} from "bun:test";
++import Ajv from "ajv";
++import {sweepMachinesV1} from "../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./🔣️.json" with {type:"json"};
++
++for(const row of fixture.cases)test(row.name,async()=>{
++ const arrivals:string[]=[],began=performance.now();
++ const answers=await sweepMachinesV1(row.machines.map(machine=>machine.originId),originId=>new Promise<string>((done,fail)=>{
++  const machine=row.machines.find(item=>item.originId===originId)!;
++  if(machine.delay>=0)setTimeout(()=>"error" in machine?fail(Error(String(machine.error))):done(originId),machine.delay);
++ }),{deadlineMilliseconds:fixture.deadlineMilliseconds,arrived:answer=>arrivals.push(answer.originId)});
++ expect(arrivals).toEqual(row.arrivals);
++ expect(answers.map(answer=>answer.originId)).toEqual(row.machines.map(machine=>machine.originId));
++ const silent=answers.flatMap(answer=>answer.answered?[]:[{originId:answer.originId,reason:answer.reason}]);
++ expect(silent.map(item=>[item.originId,item.reason])).toEqual(row.silent);
++ const valid=new Ajv().compile(schema.definitions.Silence);
++ for(const item of silent)expect(valid(item)).toBe(true);
++ expect(performance.now()-began).toBeLessThan(fixture.deadlineMilliseconds*4);
++});
++
++test("a cancelled sweep throws at once although a machine hangs",async()=>{
++ const stop=new AbortController(),began=performance.now();
++ setTimeout(()=>stop.abort(Error("cancelled")),20);
++ await expect(sweepMachinesV1(["g1-m01"],()=>new Promise<never>(()=>{}),{deadlineMilliseconds:60000,signal:stop.signal})).rejects.toThrow("cancelled");
++ expect(performance.now()-began).toBeLessThan(2000);
++});
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧬️schema/🔣️.json
+new file mode 100644
+index 0000000..fe4718a
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🛰️sweep/🧬️schema/🔣️.json
+@@ -0,0 +1,33 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "semio.repo.fleet-sweep/v1",
++  "definitions": {
++    "SweepPolicy": {
++      "description": "How long one machine, and one step over the whole store, may take before it is stated as not answering.",
++      "const": {
++        "machineDeadlineMilliseconds": 5000,
++        "stepDeadlineMilliseconds": 20000
++      }
++    },
++    "Silence": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "originId",
++        "reason"
++      ],
++      "properties": {
++        "originId": {
++          "type": "string",
++          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
++        },
++        "reason": {
++          "enum": [
++            "deadline",
++            "failed"
++          ]
++        }
++      }
++    }
++  }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts
+index de7fdcc..8ecc7a3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts
+@@ -10,6 +10,7 @@ import {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,StoreStalled
+ import {platformV1} from "../🗺️topology/📖️reader/🟦️.ts";
+ import {nextDelayV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,retirementWatchVerdictV1,silentLatencyV1,type LatencyReportV1,type PublishObservationV1,type TierNameV1} from "../🎣️tiers/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import {SWEEP_POLICY_V1,sweepMachinesV1,withinV1,type MachineAnswerV1} from "./🛰️sweep/🟦️.ts";
+ 
+ /** 🛡️ What a worker measures about the inputs of its own view (see `GitGuardsV1` of the git module): the git `version`, the hash of the `pins`, the `volume` (case and normalisation behaviour, link capability, the Windows long path policy or null), and the counts `infoExclude`, `caseIgnore`, `caseMismatch`, `trackedIgnored`, `trackedRefused`, `links`, `overBudget` and `modeMismatch` (null where the executable bit cannot be read). */
+ export type FleetGuardsV1=Readonly<{version:string|null;pins:string;volume:Readonly<{caseInsensitive:boolean;normalisationInsensitive:boolean;symlinks:boolean;longPaths:boolean|null}>;infoExclude:number;caseIgnore:number;caseMismatch:number;trackedIgnored:number;trackedRefused:number;links:number;overBudget:number;modeMismatch:number|null}>;
+@@ -82,7 +83,7 @@ export type FleetRowV1=Readonly<{originId:string;platform:string|null;sync:boole
+ export type FleetDifferenceV1=Readonly<{originId:string;field:FleetFieldV1;value:string|null;expected:string|null}>;
+ 
+ /** 🗒️ The fleet verdict: `ok` exactly when every origin with sync on is fresh, settled and agrees. */
+-export type FleetReportV1=Readonly<{version:1;ok:boolean;freshSeconds:number;rows:readonly FleetRowV1[];differing:readonly FleetDifferenceV1[];warnings:readonly FleetWarningV1[]}>;
++export type FleetReportV1=Readonly<{version:1;ok:boolean;freshSeconds:number;rows:readonly FleetRowV1[];differing:readonly FleetDifferenceV1[];warnings:readonly FleetWarningV1[];silent?:readonly string[]}>;
+ 
+ /** 🧱️ One term of the manifest digest: a shared path, its operation and the content hash (put) or target (link). */
+ export type FleetTermV1=Readonly<{path:string;operation:"put"|"link"|"delete";value:string}>;
+@@ -736,15 +737,36 @@ async function readPublishedHeadsV1(storeRoot:string,origins:readonly string[],s
+  return Object.fromEntries(observed.filter(row=>row!==undefined));
+ }
+ 
+-async function judgePublishedFleetV1(storeRoot:string,now:number,origins:readonly string[],attestations:Readonly<Record<string,FleetAttestationV1>>,retirements:Readonly<Record<string,RetirementV1>>,registrations:boolean,signal?:AbortSignal,observedHeads?:Readonly<Record<string,FleetHeadV1>>,gaps?:ReplicaGapReaderV1):Promise<FleetReportV1>{
++async function judgePublishedFleetV1(storeRoot:string,now:number,origins:readonly string[],attestations:Readonly<Record<string,FleetAttestationV1>>,retirements:Readonly<Record<string,RetirementV1>>,registrations:boolean,signal?:AbortSignal,observedHeads?:Readonly<Record<string,FleetHeadV1>>,gaps?:ReplicaGapReaderV1,known?:readonly string[]):Promise<FleetReportV1>{
+  const heads=observedHeads??await readPublishedHeadsV1(storeRoot,origins,signal);
+  const cuts=Object.values(attestations).filter(item=>item.sync&&item.checkpoints!==undefined).flatMap(item=>[item.checkpoints!.manifest]).filter(item=>item!==undefined&&recentAt(now,item.wallMs)).map(item=>item!.cursors);
+  const windows=cuts.length>0?await readGapWindowsV1(storeRoot,[...cuts,Object.fromEntries(Object.entries(heads).filter(([origin])=>retirements[origin]?.retired!==true))],signal,heads,gaps):{};
+- const registered:string[]=[];
+- if(registrations)for(const origin of await listOriginsV1(storeRoot)){signal?.throwIfAborted();if(await stat(join(storePathsV1(storeRoot).origins,origin,"fleet-auth.json")).then(()=>true,()=>false))registered.push(origin);}
++ const registered:string[]=[...known??[]];
++ if(registrations)for(const origin of await listOriginsV1(storeRoot)){signal?.throwIfAborted();if(await registeredV1(storeRoot,origin))registered.push(origin);}
+  return judgeFleetV1({now,heads,attestations,retirements,windows,registered});
+ }
+ 
++const registeredV1=(storeRoot:string,originId:string):Promise<boolean>=>stat(join(storePathsV1(storeRoot).origins,originId,"fleet-auth.json")).then(()=>true,()=>false);
++
++export type MachineRecordsV1<Extra>=Readonly<{attestation:FleetAttestationV1|undefined;retirement:RetirementV1|undefined;head:FleetHeadV1|undefined;registered:boolean;extra:Extra}>;
++export type SweptFleetV1<Extra>=Readonly<{report:FleetReportV1|undefined;machines:readonly MachineAnswerV1<MachineRecordsV1<Extra>>[];silent:readonly string[]}>;
++
++/** 🛰️ Reads the records of every machine under its own deadline, reports each as it arrives and judges those that answered. A silent machine makes the report not `ok` and is named in `silent`; `report` is `undefined` when the store itself or the judging does not answer in time. */
++export async function sweptFleetReportV1<Extra=undefined>(storeRoot:string,options:Readonly<{now?:number;deadlineMilliseconds?:number;stepDeadlineMilliseconds?:number;signal?:AbortSignal;arrived?:(answer:MachineAnswerV1<MachineRecordsV1<Extra>>)=>void;extra?:(originId:string,signal:AbortSignal)=>Promise<Extra>}>={}):Promise<SweptFleetV1<Extra>>{
++ const {signal}=options,step=options.stepDeadlineMilliseconds??SWEEP_POLICY_V1.stepDeadlineMilliseconds;
++ const listed=await withinV1(()=>listOriginsV1(storeRoot),step,signal);
++ if(!listed.answered)return {report:undefined,machines:[],silent:[]};
++ const machines=await sweepMachinesV1(listed.value,async(originId,stop):Promise<MachineRecordsV1<Extra>>=>{
++  const [attestation,retirement,head,registered,extra]=await Promise.all([readAttestationV1(storeRoot,originId,stop),readRetirementV1(storeRoot,originId,stop),readCurrentHeadV1(storeRoot,originId,stop),registeredV1(storeRoot,originId),options.extra?.(originId,stop)]);
++  return {attestation,retirement,head,registered,extra:extra as Extra};
++ },{signal,arrived:options.arrived,...options.deadlineMilliseconds===undefined?{}:{deadlineMilliseconds:options.deadlineMilliseconds}});
++ const answered=machines.flatMap(machine=>machine.answered?[[machine.originId,machine.value] as const]:[]),silent=machines.filter(machine=>!machine.answered).map(machine=>machine.originId);
++ const picked=<T>(pick:(records:MachineRecordsV1<Extra>)=>T|undefined):Record<string,T>=>Object.fromEntries(answered.flatMap(([originId,records])=>{const value=pick(records);return value===undefined?[]:[[originId,value] as const];}));
++ const judged=await withinV1(stop=>judgePublishedFleetV1(storeRoot,options.now??Date.now(),answered.map(([originId])=>originId),picked(records=>records.attestation),picked(records=>records.retirement),false,stop,picked(records=>records.head),undefined,answered.filter(([,records])=>records.registered).map(([originId])=>originId)),step,signal);
++ const report=judged.answered?silent.length===0?judged.value:{...judged.value,ok:false,silent}:undefined;
++ return {report,machines,silent};
++}
++
+ /** 🧰️ What the attester reads from the replica every round. */
+ export type AttesterSnapshotV1=Readonly<{sync:boolean;files:number;expected?:number;manifestRows?:number;manifestDigest?:string;manifestFinding?:string;manifestBasis?:"none"|"save"|"journal";manifestHeads?:string;manifestExplained?:Readonly<Record<string,number>>;manifestJudged?:Readonly<{missing:number;extra:number;digest:string}>;publishGround?:"ok"|"unsealed"|"basis"|"register";driftAudit?:Readonly<{running:boolean;startedMs?:number;lastMs?:number;finishedMs?:number;cycles:number;checked:number;matched:number;restored:number;restoredTotal:number;pending:number;recent:number;held:number;skipped:number;bytes?:number;holding?:number;releasedTotal?:number}>;unappliable?:Readonly<{count:number;examples:readonly Readonly<{path:string;reason:string}>[]}>;manifest:string;cursors:Readonly<Record<string,FleetCursorV1>>;incoming:number;checkout?:number;queueBlobs?:readonly string[];hlc:string;buckets?:string;busy?:boolean}>;
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json
+index 1080a3b..318b402 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json
+@@ -1375,6 +1375,12 @@
+             "$ref": "#/definitions/Difference"
+           }
+         },
++        "silent": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/OriginId"
++          }
++        },
+         "warnings": {
+           "type": "array",
+           "items": {

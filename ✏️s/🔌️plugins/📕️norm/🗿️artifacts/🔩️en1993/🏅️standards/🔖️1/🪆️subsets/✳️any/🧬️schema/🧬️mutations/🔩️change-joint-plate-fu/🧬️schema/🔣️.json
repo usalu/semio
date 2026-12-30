@@ -31,6 +31,7 @@
     },
     "newPlateFu": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Plate tensile strength f_u",

@@ -51,3 +51,7 @@ pub fn render(
     }, locale, copies[0].name, copies[1].name)?;
     stack(vec![render_text(labels.instructions)?, editor])
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+mod tests;

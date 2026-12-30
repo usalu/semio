@@ -1,0 +1,1030 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🦀️.rs	2026-12-22 05:18:14
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🦀️.rs	2026-12-23 09:39:57
+@@ -103,6 +103,18 @@
+     PathBuf::from(tool.path).parent().map(Path::to_path_buf)
+ }
+ 
++/// 📍️ The program `repo tools exec` would start for a registered tool that is no runtime, resolved with the same search path and without admission, notice or repair.
++pub(crate) fn located_tool(root:&Path,id:&str)->Option<PathBuf>{
++    let launcher=std::env::current_exe().ok()?.canonicalize().ok()?;
++    let inherited=std::env::var_os("PATH").unwrap_or_default();
++    let path=std::env::join_paths(launcher.parent().map(Path::to_path_buf).into_iter().chain(std::env::split_paths(&inherited))).ok()?.into_string().ok()?;
++    let env=|name:&str|if name=="PATH"{Some(path.clone())}else{std::env::var(name).ok()};
++    let registry=trusted_registry(root)?;
++    let known=array(&registry["tools"]).iter().find(|row|row["id"]==id)?;
++    let tool=tool_resolver(root,registry,Host::current(None,&env)).command(known,known["commands"][0].as_str()).command?;
++    (tool.prefix.is_empty()&&tool.suffix.is_empty()).then(||PathBuf::from(tool.path))
++}
++
+ /// 🔑️ Resolves the managed native provider and verifies its recorded executable before reusing a tool observation.
+ pub(crate) fn verified_native_provider(root:&Path,id:&str,cancelled:&dyn Fn()->bool)->Option<NativeProvider>{
+     let read=crate::repo_cli::script_runtime::namespace::bounded_file;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts	2026-12-20 14:20:10
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts	2026-12-23 09:39:57
+@@ -39,6 +39,11 @@
+   return value as NativeOwnerCapabilities;
+ }
+ 
++/** 🤝️ Whether a native owner wrapper was started with exactly what its caller was issued for: manifest, folder, program, every argument and the Cargo target directory. */
++export function nativeOwnerCallerHoldsV1(original:NativeOwnerCapabilities,root:string,request:Readonly<{manifest:string;cwd:string;command:string}>,arguments_:readonly string[],environment:Readonly<Record<string,string|undefined>>):boolean{
++ return sameCallerCheckoutV1(original,root)&&resolve(root,original.command.manifest)===resolve(root,request.manifest)&&resolve(root,original.command.workingDirectory)===resolve(root,request.cwd)&&original.command.program===request.command&&original.command.arguments.length===arguments_.length&&original.command.arguments.every((argument,index)=>argument===arguments_[index])&&typeof environment.CARGO_TARGET_DIR==="string"&&resolve(root,original.artifactDirectory)===resolve(root,environment.CARGO_TARGET_DIR);
++}
++
+ /** 🧭️ Receives the existing closed build orchestration caller without issuing replacement authority. */
+ export interface NativeOrchestrationCallerV1 {
+  readonly tool?:"nx"|"bazel";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts	2026-12-22 08:36:21
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts	2026-12-23 09:39:57
+@@ -14,7 +14,7 @@
+ import { BundleScript, scriptInvocationBudget, createRenewableIssuedResourceControlV1, createRequestedIssuedResourceControlV1, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import { advanceScriptInvocation, scriptInvocationEnvironment } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import { readNativeCallerAuthorityV1, readNativeOwnerCapabilities, nativeChildDeadlinePolicyV1,sameCallerCheckoutV1,callerSourceCommandArgumentsV1 } from "./📥️invocation/🟦️.ts";
++import { readNativeCallerAuthorityV1, readNativeOwnerCapabilities, nativeChildDeadlinePolicyV1,nativeOwnerCallerHoldsV1,callerSourceCommandArgumentsV1 } from "./📥️invocation/🟦️.ts";
+ import { CARGO_RELAY_BUDGET_ENV, cargoStreamingStatus, runCmdStatus, withRetainedCargoCheckV1 } from "../../../🏃️process/🟦️.ts";
+ import {repositoryCargoTestPolicyV1} from "../../../🏃️process/🦀️cargo/🔣️policy/🟦️.ts";
+ import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+@@ -103,7 +103,7 @@
+       const original=readNativeOwnerCapabilities(this.invocation.capabilities),request=nativeOwnerTestManifestRequestV1(args.slice(1)),path=resolve(this.repoRoot,request.manifest),cwd=resolve(this.repoRoot,request.cwd),transported=consumeOwnerArgumentsV1(process.env),arguments_=[...request.args,...transported.arguments];
+       const policy=this.invocation.policy,control=this.invocation.control,{signal,remainingMilliseconds,publish,yieldContinuation}=control,authority=JSON.stringify({policy,capabilities:original});
+       const retain=():void=>{if(this.invocation.policy!==policy||this.invocation.capabilities!==original||this.invocation.control!==control||control.signal!==signal||control.remainingMilliseconds!==remainingMilliseconds||control.publish!==publish||control.yieldContinuation!==yieldContinuation||JSON.stringify({policy:this.invocation.policy,capabilities:this.invocation.capabilities})!==authority)throw Error("Original native owner invocation changed");if(original.cargoExecutionBackend)requireRepositoryCargoExecutionV1(this.repoRoot,original.cargoExecutionBackend.request,this.invocation);};
+-      if(!sameCallerCheckoutV1(original,this.repoRoot)||resolve(this.repoRoot,original.command.manifest)!==path||resolve(this.repoRoot,original.command.workingDirectory)!==cwd||original.command.program!==request.command||original.command.arguments.length!==arguments_.length||original.command.arguments.some((argument,index)=>argument!==arguments_[index])||typeof transported.environment.CARGO_TARGET_DIR!=="string"||resolve(this.repoRoot,original.artifactDirectory)!==resolve(this.repoRoot,transported.environment.CARGO_TARGET_DIR))throw Error("Original native caller command refused");
++      if(!nativeOwnerCallerHoldsV1(original,this.repoRoot,request,arguments_,transported.environment))throw Error("Original native caller command refused");
+       retain();
+       await advanceScriptInvocation(this.invocation,"native:owner-command","running");
+       retain();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json	2026-12-23 09:39:57
+@@ -17,6 +17,7 @@
+     "capacityWaiting",
+     "sharing",
+     "envelope",
++    "runtimeAnswers",
+     "stepsAside",
+     "declined"
+    ],
+@@ -242,6 +243,7 @@
+         "unsupported",
+         "budget",
+         "caller",
++        "cargo-execution",
+         "descendants",
+         "network"
+        ],
+@@ -434,6 +436,10 @@
+          "type": "string",
+          "minLength": 1
+         },
++        "cargo-execution": {
++         "type": "string",
++         "minLength": 1
++        },
+         "descendants": {
+          "type": "string",
+          "minLength": 1
+@@ -495,6 +501,7 @@
+         "unsupported",
+         "budget",
+         "caller",
++        "cargo-execution",
+         "descendants",
+         "network"
+        ],
+@@ -687,6 +694,10 @@
+          "type": "string",
+          "minLength": 1
+         },
++        "cargo-execution": {
++         "type": "string",
++         "minLength": 1
++        },
+         "descendants": {
+          "type": "string",
+          "minLength": 1
+@@ -699,6 +710,66 @@
+       }
+      }
+     },
++    "runtimeAnswers": {
++     "type": "array",
++     "items": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++       "line",
++       "answer",
++       "overrides"
++      ],
++      "properties": {
++       "line": {
++        "type": "string",
++        "minLength": 1
++       },
++       "answer": {
++        "enum": [
++         "pinned-version",
++         "host-platform-architecture"
++        ]
++       },
++       "overrides": {
++        "type": "array",
++        "minItems": 1,
++        "uniqueItems": true,
++        "items": {
++         "type": "string",
++         "minLength": 1
++        }
++       },
++       "tool": {
++        "type": "string",
++        "minLength": 1
++       },
++       "pin": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++         "file",
++         "pointer",
++         "maximumBytes"
++        ],
++        "properties": {
++         "file": {
++          "type": "string",
++          "minLength": 1
++         },
++         "pointer": {
++          "type": "string",
++          "minLength": 1
++         },
++         "maximumBytes": {
++          "type": "integer",
++          "minimum": 1
++         }
++        }
++       }
++      }
++     }
++    },
+     "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+@@ -707,6 +778,8 @@
+       "budgetVariable",
+       "inherited",
+       "ownerVariable",
++      "argumentsVariable",
++      "manifestBytes",
+       "foreign",
+       "removed",
+       "declaredChildren"
+@@ -745,6 +818,14 @@
+       "ownerVariable": {
+        "type": "string",
+        "minLength": 1
++      },
++      "argumentsVariable": {
++       "type": "string",
++       "minLength": 1
++      },
++      "manifestBytes": {
++       "type": "integer",
++       "minimum": 1
+       },
+       "foreign": {
+        "type": "array",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json	2026-12-23 09:39:57
+@@ -39,6 +39,30 @@
+         "partial": "[repo-tool] nur die Ausgabe des letzten Schritts des angeschlossenen Laufs lässt sich wiedergeben"
+       }
+     },
++    "runtimeAnswers": [
++      {
++        "line": "repo tools exec --light bun -- --version",
++        "answer": "pinned-version",
++        "overrides": [
++          "SEMIO_TOOL_BUN",
++          "SEMIO_RUNTIME"
++        ],
++        "pin": {
++          "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🟦️bun/🧬️schema/🔣️.json",
++          "pointer": "/definitions/Release/const/version",
++          "maximumBytes": 1048576
++        }
++      },
++      {
++        "line": "repo tools exec --light node -- -p \"process.platform.concat(process.arch)\"",
++        "answer": "host-platform-architecture",
++        "overrides": [
++          "SEMIO_TOOL_NODE",
++          "SEMIO_RUNTIME"
++        ],
++        "tool": "node"
++      }
++    ],
+     "envelope": {
+       "policy": {
+         "version": 1,
+@@ -48,6 +72,8 @@
+       "budgetVariable": "SEMIO_BUILD_BUDGET_MS",
+       "inherited": "SEMIO_SCRIPT_PROCESS_INVOCATION",
+       "ownerVariable": "SEMIO_SCRIPT_PROCESS_OWNER",
++      "argumentsVariable": "SEMIO_OWNER_ARGUMENTS",
++      "manifestBytes": 1048576,
+       "foreign": [
+         "SEMIO_SCRIPT_CAPABILITIES",
+         "SEMIO_SCRIPT_POLICY",
+@@ -94,6 +120,7 @@
+         "arguments": "the task was given arguments",
+         "budget": "the build time budget is not a whole number of milliseconds",
+         "caller": "this process carries script authority or a source snapshot",
++        "cargo-execution": "a crate declares its own Cargo execution backend, or its manifest cannot be read",
+         "descendants": "a task starts further tasks that need their own authorization",
+         "network": "CARGO_NET_OFFLINE is neither true nor false",
+         "bounds": "the closure is larger than the declared bounds",
+@@ -145,6 +172,7 @@
+         "arguments": "der Aufgabe wurden Argumente mitgegeben",
+         "budget": "das Zeitbudget des Baus ist keine ganze Zahl von Millisekunden",
+         "caller": "dieser Prozess trägt eine Skriptberechtigung oder einen Quellschnappschuss",
++        "cargo-execution": "eine Crate deklariert ein eigenes Cargo-Ausführungs-Backend, oder ihr Manifest ist nicht lesbar",
+         "descendants": "eine Aufgabe startet weitere Aufgaben, die eine eigene Berechtigung brauchen",
+         "network": "CARGO_NET_OFFLINE ist weder true noch false",
+         "bounds": "der Abschluss übersteigt die deklarierten Grenzen",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs	2026-12-23 09:39:57
+@@ -346,7 +346,7 @@
+     }
+     if executing {
+         let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+-        if let Some(code) = direct(root, language, named, env, run, &plan, &words, &stop, noted) { return Some(code); }
++        if let Some(code) = direct(root, language, env, run, &plan, &words, &stop, noted) { return Some(code); }
+     }
+     let Some(backend) = public_catalogue::storage_backend(root, env, &stop) else { skip("storage-backend"); return live(root, language, phase, &plan, run, &stop, noted); };
+     let budget = machine_state::path(root, [".cache/b"], env);
+@@ -385,7 +385,7 @@
+     if !executing { return printed(phase, answer.document, run, &stop); }
+     let document: Value = serde_json::from_str(&answer.document).ok()?;
+     let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+-    let site = Site { root, language, env, words: &words, stop: &stop, phase, named };
++    let site = Site { root, language, env, words: &words, stop: &stop, phase };
+     direct_engine::serve(&site, args, &plan.request, &document, answer.generation, backend, &budget, deadline, run, noted)
+ }
+ 
+@@ -424,8 +424,13 @@
+ }
+ 
+ /// 📍️ The invocation a run is served for.
+-struct Site<'a> { root: &'a Path, language: &'a str, env: version::Environment<'a>, words: &'a [&'a str], stop: &'a (dyn Fn() -> bool + Sync), phase: &'a str, named: bool }
++struct Site<'a> { root: &'a Path, language: &'a str, env: version::Environment<'a>, words: &'a [&'a str], stop: &'a (dyn Fn() -> bool + Sync), phase: &'a str }
+ 
++/// 📐️ Whether the live rules of a direct run are those this binary was built from; an older binary must not act, or answer for a key, by rules the tree no longer holds.
++fn ruled(root: &Path) -> bool {
++    bounded_file(&root.join(POLICY), DIRECT_LIMIT).and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).is_some_and(|policy| policy["directRun"] == *DIRECT)
++}
++
+ /// 🚥️ Runs `work` under the one machine grant of the steps and the lane of the command words, as every native run does; `None` leaves the request to the planned routes.
+ fn scheduled(site: &Site<'_>, phase: &str, document: &Value, steps: Vec<Step>, parallel: Option<u64>, run: &mut Option<Run>, noted: &mut Option<String>,
+     work: impl FnOnce(Vec<Step>, &mut Option<Run>, &(dyn Fn() -> bool + Sync), &direct_grant::Prepare<'_>) -> i32) -> Option<i32> {
+@@ -497,7 +502,7 @@
+ }
+ 
+ /// 🏁️ Starts a task whose whole closure its own live declarations decide, without the sealed generation, a graph worker or a source snapshot; `None` leaves the request to the planned routes.
+-fn direct(root: &Path, language: &str, named: bool, env: version::Environment<'_>, run: &mut Option<Run>, plan: &Plan, words: &[&str], stop: &(dyn Fn() -> bool + Sync), noted: &mut Option<String>) -> Option<i32> {
++fn direct(root: &Path, language: &str, env: version::Environment<'_>, run: &mut Option<Run>, plan: &Plan, words: &[&str], stop: &(dyn Fn() -> bool + Sync), noted: &mut Option<String>) -> Option<i32> {
+     let phase = rule("Policy")["directPhase"].as_str()?;
+     if recovery(words) { step_aside(phase, language, "recovery", noted); return None; }
+     if !plan.execution.is_empty() { step_aside(phase, language, "flags", noted); return None; }
+@@ -505,8 +510,7 @@
+         ("🏭️native-producer/🧬️schema/task-overlay.json", script_runtime::selected_source::SCHEMA),
+         ("🏭️native-producer/🧬️schema/🔣️.json", include_str!("../🕸️graph/🏭️native-producer/🧬️schema/🔣️.json")),
+     ].iter().all(|(path, contract)| bounded_file(&root.join(GRAPH).join(path), contract.len() as u64).is_some_and(|bytes| bytes == contract.as_bytes())) && direct_envelope::current(root);
+-    let ruled = bounded_file(&root.join(POLICY), DIRECT_LIMIT).and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).is_some_and(|policy| policy["directRun"] == *DIRECT);
+-    if !current || !ruled { step_aside(phase, language, "contract", noted); return None; }
++    if !current || !ruled(root) { step_aside(phase, language, "contract", noted); return None; }
+     let (document, held) = match semio_framework_repo_profile::phase(phase, None, || script_runtime::selected_source::execution(root, plan, stop)) {
+         Ok(found) => found,
+         Err(_) if stop() => return finish(run, 130),
+@@ -528,7 +532,7 @@
+     }
+     let Ok(executable) = std::env::current_exe() else { step_aside(phase, language, "executable", noted); return None; };
+     let Some(executable) = executable.to_str() else { step_aside(phase, language, "executable", noted); return None; };
+-    let steps: Vec<_> = steps.into_iter().map(|step| stepped(step, executable, language, named)).collect();
++    let steps: Vec<_> = steps.into_iter().map(|step| stepped(step, executable, language)).collect();
+     let caller = match issuer(root, words, &steps, env) {
+         Ok(caller) => caller,
+         Err(reason) => {
+@@ -536,7 +540,7 @@
+             return None;
+         }
+     };
+-    let site = Site { root, language, env, words, stop, phase, named };
++    let site = Site { root, language, env, words, stop, phase };
+     scheduled(&site, phase, &document, steps, None, run, noted, |steps, run, cancelled, prepare| {
+         if !held.holds(cancelled) {
+             if cancelled() { return 130; }
+@@ -566,10 +570,9 @@
+     })
+ }
+ 
+-/// 🎟️ Makes one step launchable: a script step runs this executable, and an unnamed tool stays unnamed for nested commands.
+-fn stepped(step: Step, executable: &str, language: &str, named: bool) -> Step {
++/// 🎟️ Makes one step launchable: a script step runs this executable, and the executing tool stays in the environment, named or not, so nested commands land on it as they do under TypeScript.
++fn stepped(step: Step, executable: &str, language: &str) -> Step {
+     let mut env = step.env;
+-    if !named { env.retain(|(name, _)| name != "SEMIO_BUILD_TOOL"); }
+     env.push(("SEMIO_LANGUAGE".to_owned(), language.to_owned()));
+     Step { id: step.id, program: Some(step.program.unwrap_or_else(|| executable.to_owned())), argv: step.argv, cwd: step.cwd, env }
+ }
+@@ -674,7 +677,7 @@
+             let pairs = |value: &Value| value.as_object().unwrap().iter().map(|(key, value)| (key.clone(), value.as_str().unwrap().to_owned())).collect::<Vec<_>>();
+             let words = |value: &Value| value.as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+             let step = Step { id: "a:b".into(), program: case["program"].as_str().map(str::to_owned), argv: words(&case["argv"]), cwd: PathBuf::from("."), env: pairs(&case["env"]) };
+-            let launched = stepped(step, "/bin/repo", "de", case["named"] == true);
++            let launched = stepped(step, "/bin/repo", "de");
+             assert_eq!(launched.program.as_deref(), case["expected"]["program"].as_str(), "{}", case["name"]);
+             assert_eq!(launched.argv, words(&case["expected"]["argv"]), "{}", case["name"]);
+             let env: std::collections::BTreeMap<_, _> = launched.env.into_iter().collect();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_engine.rs	2026-12-23 03:43:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_engine.rs	2026-12-23 09:39:57
+@@ -1,7 +1,7 @@
+ //! ⚙️ Runs a sealed task closure with the native semio engine: every refusal is decided before the first task starts, then one grant, one lane and one custody of the products store hold the whole run.
+ //! @see ../🔧️tools/🐙️semio/🔌️backend/🟦️.ts
+ 
+-use super::{chain, direct_envelope, direct_grant, issuer, kept, namespace, recovery, rule, say, scheduled, step_aside, Refusal, Site, Step};
++use super::{chain, direct_envelope, direct_grant, issuer, kept, namespace, recovery, rule, ruled, say, scheduled, step_aside, Refusal, Site, Step};
+ use crate::repo_cli::{run_record::Run, version};
+ use semio_framework_process_stdio::WorkerOutput;
+ use semio_framework_repo_cache_custody::{write_existing_repository_products, NoBuildCache};
+@@ -151,6 +151,86 @@
+     Some(resolved)
+ }
+ 
++/// 🦀️ The native owner command of an execution the engine can issue: one command text that starts the wrapper, with the arguments handed over in the environment.
++/// @see ../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json
++fn owned(execution: &Value) -> Option<&Value> {
++    let request = &execution["nativeOwnerCommand"];
++    let texts = |value: &Value| value.as_array().is_some_and(|rows| rows.iter().all(Value::is_string));
++    let issued = execution["kind"] == "command" && execution["command"].is_string() && execution["commands"].is_null() && execution["program"].is_null() && execution["ownerArguments"] == true
++        && (execution["args"].is_null() || texts(&execution["args"])) && request["kind"] == "native-owner-command" && texts(&request["arguments"])
++        && ["manifest", "workingDirectory", "program"].iter().all(|field| request[*field].as_str().is_some_and(|text| !text.is_empty()));
++    issued.then_some(request)
++}
++
++/// 📤️ The arguments a wrapper is handed: the declared ones, then those of this run.
++/// @see ../📥️caller/🎫️task/🟦️.ts `buildExecutionArgumentsV1`
++fn handed(task: &engine::Task) -> Vec<String> {
++    let execution = &task.definition["execution"];
++    if execution["forwardAllArgs"] == false { return Vec::new(); }
++    execution["args"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).chain(task.args.iter().cloned()).collect()
++}
++
++/// 🤝️ The command the capabilities of a wrapped task name: the declared words followed by the handed ones, which the wrapper compares with what it was started with.
++fn issued_command(task: &engine::Task) -> Option<Value> {
++    let mut request = owned(&task.definition["execution"])?.clone();
++    request["arguments"].as_array_mut()?.extend(handed(task).into_iter().map(Value::String));
++    Some(request)
++}
++
++/// 🧩️ Whether the wrapper may start the manifest without a Cargo execution backend, which only the TypeScript route issues; an unreadable manifest is not known to.
++/// @see ../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts `issueRepositoryCargoExecutionBackendV1`
++fn backendless(root: &Path, request: &Value) -> bool {
++    let limit = BUILD["directRun"]["envelope"]["manifestBytes"].as_u64().unwrap_or_default();
++    request["manifest"].as_str().and_then(|manifest| super::bounded_file(&root.join(manifest), limit))
++        .and_then(|bytes| String::from_utf8(bytes).ok())
++        .and_then(|text| semio_framework_toml_syntax::parse(&text, &|| false).ok())
++        .is_some_and(|document| document.get("package").get("metadata").get("semio").get("cargo-execution").absent())
++}
++
++/// 🧬️ The processor a native executable is built for, from its Mach-O, ELF or PE header; `None` for a script, a universal binary and everything else.
++fn built_for(program: &Path) -> Option<&'static str> {
++    let mut head = Vec::new();
++    std::io::Read::read_to_end(&mut std::io::Read::take(std::fs::File::open(program).ok()?, 4096), &mut head).ok()?;
++    let word = |at: usize| head.get(at..at.checked_add(2)?).map(|bytes| u16::from_le_bytes([bytes[0], bytes[1]]));
++    if head.starts_with(&[0xcf, 0xfa, 0xed, 0xfe]) {
++        return match head.get(4..8)? { [7, 0, 0, 1] => Some("x64"), [12, 0, 0, 1] => Some("arm64"), _ => None };
++    }
++    if head.starts_with(b"\x7fELF") && head.get(5) == Some(&1) {
++        return match word(18)? { 62 => Some("x64"), 183 => Some("arm64"), _ => None };
++    }
++    if head.starts_with(b"MZ") {
++        let at = usize::try_from(u32::from_le_bytes(head.get(60..64)?.try_into().ok()?)).ok()?;
++        if head.get(at..at.checked_add(4)?) != Some(b"PE\0\0".as_slice()) { return None; }
++        return match word(at.checked_add(4)?)? { 0x8664 => Some("x64"), 0xaa64 => Some("arm64"), _ => None };
++    }
++    None
++}
++
++/// 🖥️ The platform and processor line of a tool that agrees with this binary; a tool built for another processor, as under Rosetta, reports its own.
++fn host_line(own: &str, theirs: Option<&str>) -> Option<String> {
++    let platform = match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", "linux" => "linux", _ => return None };
++    (theirs == Some(own)).then(|| format!("{platform}{own}"))
++}
++
++/// 🪞️ The answer of a declared runtime input that the engine knows without starting it, byte for byte what the TypeScript engine hashes; `None` runs the line.
++/// @see ../🔣️policy.json `directRun.runtimeAnswers`
++/// @see ../🔧️tools/🐙️semio/🚀️exec/🟦️.ts `semioRuntimeOutputV1`
++fn known_answer(root: &Path, line: &str, environment: &dyn Fn(&str) -> Option<String>) -> Option<String> {
++    let row = BUILD["directRun"]["runtimeAnswers"].as_array()?.iter().find(|row| row["line"] == line)?;
++    if row["overrides"].as_array()?.iter().any(|name| name.as_str().and_then(environment).is_some_and(|value| !value.is_empty())) { return None; }
++    match row["answer"].as_str()? {
++        "pinned-version" => {
++            let pin: Value = serde_json::from_slice(&super::bounded_file(&root.join(row["pin"]["file"].as_str()?), row["pin"]["maximumBytes"].as_u64()?)?).ok()?;
++            pin.pointer(row["pin"]["pointer"].as_str()?)?.as_str().map(str::to_owned)
++        }
++        "host-platform-architecture" => {
++            let own = match std::env::consts::ARCH { "aarch64" => "arm64", "x86_64" => "x64", _ => return None };
++            host_line(own, built_for(&crate::repo_cli::tools::located_tool(root, row["tool"].as_str()?)?))
++        }
++        _ => None,
++    }
++}
++
+ /// 🕸️ The closure the engine runs, or every task it must leave to the TypeScript route.
+ fn closure(document: &Value, request: &Value) -> Result<engine::Closure, Vec<Refusal>> {
+     let strings = |value: &Value| value.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>();
+@@ -169,8 +249,8 @@
+         let unserved = [
+             ("orchestration", semio["execution"]["kind"] == "orchestration"),
+             ("rustUnit", !semio["rustUnit"].is_null()),
+-            ("nativeOwnerCommand", !execution["nativeOwnerCommand"].is_null()),
+-            ("ownerArguments", !execution["ownerArguments"].is_null()),
++            ("nativeOwnerCommand", !execution["nativeOwnerCommand"].is_null() && owned(execution).is_none()),
++            ("ownerArguments", !execution["ownerArguments"].is_null() && execution["nativeOwnerCommand"].is_null()),
+             ("repo-exec", target == "repo-exec" && request["exec"].is_null()),
+             ("env", execution["env"].as_object().is_some_and(|rows| rows.values().any(|value| !value.is_string()))),
+         ];
+@@ -226,8 +306,12 @@
+         .filter_map(|(name, value)| value.as_str().map(|value| (name.clone(), value.to_owned()))).collect();
+     env.extend([("SEMIO_WORKSPACE_ROOT", workspace), ("SEMIO_TASK_PROJECT", task.project.as_str()), ("SEMIO_TASK_TARGET", task.target.as_str()), ("SEMIO_BUILD_MODE", mode), ("SEMIO_BUILD_SELECTION_CHAIN", chain), ("SEMIO_LANGUAGE", site.language)]
+         .map(|(name, value)| (name.to_owned(), value.to_owned())));
+-    if site.named { env.push(("SEMIO_BUILD_TOOL".to_owned(), "semio".to_owned())); }
++    env.push(("SEMIO_BUILD_TOOL".to_owned(), "semio".to_owned()));
+     if let Some(configuration) = &task.configuration { env.push(("SEMIO_TASK_CONFIGURATION".to_owned(), configuration.clone())); }
++    if owned(&task.definition["execution"]).is_some() {
++        let variable = BUILD["directRun"]["envelope"]["argumentsVariable"].as_str().ok_or("executor")?;
++        env.push((variable.to_owned(), json!({"version": 1, "arguments": handed(task)}).to_string()));
++    }
+     if task.target == "repo-exec" { env.extend([("SEMIO_PROJECT_NAME", &task.project), ("SEMIO_PROJECT_ROOT", &task.root)].map(|(name, value)| (name.to_owned(), value.clone()))); }
+     texts.into_iter().map(|text| {
+         let (program, argv) = match text {
+@@ -242,13 +326,19 @@
+ }
+ 
+ /// 🌿️ The complete environment of one process: the step, the envelope, the declared Cargo directories, the run record and the held grant.
+-fn process(root: &Path, step: &Step, caller: Option<&direct_envelope::Caller>, record: Option<&Run>, prepare: &direct_grant::Prepare<'_>) -> Result<command::Process, i32> {
++fn process(root: &Path, step: &Step, caller: Option<&direct_envelope::Caller>, request: Option<&Value>, record: Option<&Run>, prepare: &direct_grant::Prepare<'_>) -> Result<command::Process, i32> {
+     let program = PathBuf::from(step.program.as_deref().unwrap_or_default());
+     let cargo = |name: &str| rule("Policy")["cargoDirectories"].as_array().into_iter().flatten().any(|directory| directory == name);
+     let mut command = Command::new(&program);
+     command.env_remove("SEMIO_TASK_RECEIPT");
+     command.envs(step.env.iter().filter(|(name, _)| !cargo(name)).map(|(name, value)| (name, value)));
+-    if let Some(caller) = caller { caller.apply(&mut command, step.env.iter().rev().find(|(name, _)| name == "SEMIO_BUILD_MODE").map_or("prototype", |(_, value)| value)); }
++    let mode = step.env.iter().rev().find(|(name, _)| name == "SEMIO_BUILD_MODE").map_or("prototype", |(_, value)| value);
++    if let Some(caller) = caller {
++        match request {
++            Some(request) => caller.wrapped(&mut command, mode, request),
++            None => caller.apply(&mut command, mode),
++        }
++    }
+     command.envs(step.env.iter().filter(|(name, _)| cargo(name)).map(|(name, value)| (name, root.join(value))));
+     if let Some(record) = record { record.command_environment(&mut command); }
+     if let Ok(own) = std::env::current_exe() { command.env("SEMIO_TOOL_REPO", own); }
+@@ -275,6 +365,10 @@
+     /// 🏃️ The trimmed output of one runtime input; `fresh` runs it again instead of answering from an earlier task.
+     fn answer(&self, line: &str, fresh: bool) -> Result<String, engine::Failure> {
+         if let Some(known) = self.answers.lock().unwrap_or_else(PoisonError::into_inner).get(line).filter(|_| !fresh) { return Ok(known.clone()); }
++        if let Some(known) = known_answer(self.root, line, self.environment) {
++            self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(line.to_owned(), known.clone());
++            return Ok(known);
++        }
+         let failed = |detail: String| engine::Failure::Io { path: line.to_owned(), detail };
+         let runtime = self.runtime.ok_or_else(|| failed("bun".to_owned()))?;
+         let output = Command::new(runtime).args(["exec", line]).current_dir(self.root).output().map_err(|error| failed(error.to_string()))?;
+@@ -351,6 +445,7 @@
+         None
+     };
+     if recovery(words) { return declined("recovery"); }
++    if !ruled(root) || !direct_envelope::current(root) { return declined("contract"); }
+     if let Some(reason) = kept(document) { return declined(reason); }
+     let Ok(flags) = flags(args, env) else { return declined("flags") };
+     if flags.watch { return declined("watch"); }
+@@ -369,6 +464,8 @@
+     let arguments: Vec<String> = request["args"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
+     let chain = chain(&env("SEMIO_BUILD_SELECTION_CHAIN").unwrap_or_default(), &namespace(&selected, &arguments, request.get("exec"), request["configuration"].as_str().filter(|_| request["selection"]["operation"] == "run")))?;
+     let progress = |detail: &str| semio_framework_repo_profile::mark(&format!("{phase}.resource"), Some(detail));
++    let requests: BTreeMap<&str, Value> = closure.tasks.values().filter_map(|task| Some((task.id.as_str(), issued_command(task)?))).collect();
++    if !requests.values().all(|request| backendless(root, request)) { return declined("cargo-execution"); }
+     let mut cacheable = BTreeMap::new();
+     for (id, task) in &closure.tasks {
+         let Ok(decision) = decision::decide(task, flags.skip_cache) else { return declined("executor") };
+@@ -386,7 +483,8 @@
+     if !included.is_empty() && inventory(root, &included).is_none() { return declined("inventory"); }
+     let Ok(executable) = std::env::current_exe() else { return declined("executable") };
+     let shells = closure.tasks.values().any(|task| command::texts(root, task).is_ok_and(|texts| texts.iter().any(|text| matches!(text, command::Text::Shell(line) if super::literal(line).is_none()))))
+-        || cacheable.values().flatten().any(|row| matches!(row, Input::Runtime(_)));
++        || cacheable.values().flatten().filter_map(|row| match row { Input::Runtime(line) => Some(line), _ => None }).collect::<BTreeSet<_>>().into_iter()
++            .any(|line| known_answer(root, line, &|name| std::env::var(name).ok()).is_none());
+     let runtime = if shells { match runtime_executable(root) { Some(path) => Some(path), None => return declined("executable") } } else { None };
+     let mode = document["mode"].as_str().or_else(|| request["authority"].as_str()).unwrap_or_default();
+     let mut planned = Vec::new();
+@@ -397,13 +495,14 @@
+         }
+     }
+     let caller = match issuer(root, words, &planned, env) { Ok(caller) => caller, Err(reason) => return declined(reason) };
++    if !requests.is_empty() && caller.is_none() { return declined("caller"); }
+     let style = flags.style.as_deref().and_then(output::Style::named);
+     let spoken = if language == "de" { output::Language::De } else { output::Language::En };
+     scheduled(site, phase, document, planned, flags.parallel, run, noted, |planned, run, cancelled, prepare| {
+         let write = |text: &str| if let Ok(mut output) = WorkerOutput::stderr(cancelled) { let _ = writeln!(output, "{text}"); };
+         let mut launches: BTreeMap<String, command::Launch> = closure.tasks.keys().map(|id| (id.clone(), command::Launch { processes: Vec::new(), parallel: false })).collect();
+         for step in &planned {
+-            let prepared = match process(root, step, caller.as_ref(), run.as_ref(), prepare) { Ok(prepared) => prepared, Err(code) => return code };
++            let prepared = match process(root, step, caller.as_ref(), requests.get(step.id.as_str()), run.as_ref(), prepare) { Ok(prepared) => prepared, Err(code) => return code };
+             if let Some(launch) = launches.get_mut(&step.id) { launch.processes.push(prepared); }
+         }
+         for (id, launch) in &mut launches { launch.parallel = closure.tasks.get(id).is_some_and(|task| command::together(task, launch.processes.len())); }
+@@ -456,3 +555,7 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/direct-engine.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "🧪️tests/direct-owner.rs"]
++mod owner_tests;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_envelope.rs	2026-12-22 12:17:25
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_envelope.rs	2026-12-23 09:39:57
+@@ -7,6 +7,8 @@
+ 
+ const RESOURCES_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🔣️policy.json";
+ const RESOURCES: &str = include_str!("../../⚡️caching/📦️artifacts/📋️native-orchestration/🔣️policy.json");
++const WRAPPER_PATH: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json";
++const WRAPPER: &str = include_str!("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json");
+ 
+ /// 🎟️ The tool the capabilities of a direct run name.
+ const TOOL: &str = "semio";
+@@ -16,9 +18,9 @@
+ /// 🪪️ One run's authority, fixed before anything starts and handed to every step of it.
+ pub(super) struct Caller { root: String, request: Vec<String>, artifacts: String, intermediates: String, offline: bool, policy: Value, deadline: Option<u64>, resources: Value }
+ 
+-/// 📏️ Whether the live resource policy is the one this binary issues from.
++/// 📏️ Whether the live resource policy and the capabilities a wrapper reads are those this binary issues.
+ pub(super) fn current(root: &Path) -> bool {
+-    super::bounded_file(&root.join(RESOURCES_PATH), RESOURCES.len() as u64).is_some_and(|bytes| bytes == RESOURCES.as_bytes())
++    [(RESOURCES_PATH, RESOURCES), (WRAPPER_PATH, WRAPPER)].iter().all(|(path, contract)| super::bounded_file(&root.join(path), contract.len() as u64).is_some_and(|bytes| bytes == contract.as_bytes()))
+ }
+ 
+ /// 🫱️ Decides before anything starts: `Ok(None)` keeps the envelope this process already received from its parent, `Err` names what only the TypeScript route can provide.
+@@ -56,6 +58,16 @@
+             "native": {"artifactDirectory": self.artifacts, "transport": self.resources["transport"], "child": self.resources["child"], "network": {"offline": self.offline}},
+             "launches": [self.request],
+         }})
++    }
++
++    /// 🦀️ Gives a step that starts a native owner wrapper the same authority in the shape the wrapper reads, with the command it has to match.
++    /// @see ../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts `readNativeOwnerCapabilities`
++    pub(super) fn wrapped(&self, command: &mut Command, mode: &str, request: &Value) {
++        self.apply(command, mode);
++        let mut envelope = self.envelope(mode);
++        envelope["capabilities"] = json!({"version": 1, "buildMode": mode, "repositoryRoot": self.root, "codeRoot": self.root, "artifactDirectory": self.artifacts,
++            "command": request, "transport": self.resources["transport"], "child": self.resources["child"], "network": {"offline": self.offline}});
++        if let Some(name) = RULES["inherited"].as_str() { command.env(name, envelope.to_string()); }
+     }
+ 
+     /// 🌿️ Gives a step the envelope and the environment its capabilities speak of.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_many.rs	2026-12-23 03:43:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_many.rs	2026-12-23 09:39:57
+@@ -71,7 +71,6 @@
+         return finish(run, 0);
+     }
+     let words = crate::repo_cli::build_queries::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+-    let named = super::named(args, env);
+-    let site = Site { root, language, env, words: &words, stop: &stop, phase, named };
++    let site = Site { root, language, env, words: &words, stop: &stop, phase };
+     direct_engine::serve(&site, args, &request, &document, answer.generation, backend, &budget, deadline, run, noted)
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json	2026-12-23 09:39:57
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json	2026-12-23 09:39:57
+@@ -9,6 +9,7 @@
+   "cancelled",
+   "capacity-directory",
+   "capacity-policy",
++  "cargo-execution",
+   "changed",
+   "configuration",
+   "contract",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.json	2026-12-23 09:39:57
+@@ -0,0 +1,44 @@
++{
++ "title": "Native owner commands of the semio engine",
++ "description": "🦀️ A task whose command starts the native owner wrapper: {root} is the workspace, {artifactDirectory} its Cargo target directory, {deadline} the start plus the budget. A case names the run, what it changes in the execution and the words of this run; it expects the words handed to the wrapper and the envelope both engines issue. The other sections hold what may be served, how a child's exit ends the run, one key for both engines, one execution for two runs, a cancelled tree and a hit that starts no process.",
++ "workspace": {
++  "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.0.0\"\n",
++  "crates/held/Cargo.toml": "[package]\nname = \"held\"\nversion = \"0.0.0\"\n\n[package.metadata.semio]\ncargo-execution = \"execution.json\"\n",
++  "crates/broken/Cargo.toml": "[package\n",
++  "made-up/script.ts": "export {};\n"
++ },
++ "task": {"id": "app:check", "project": "app", "target": "check", "root": "crates/app"},
++ "execution": {"kind": "command", "cwd": ".", "command": "repo \"made-up/script.ts\" native owner-command --manifest crates/app/Cargo.toml --cwd crates/app -- \"repo\" \"{root}/made-up/script.ts\" \"native\" \"cargo\" \"check\" \"--manifest\" crates/app/Cargo.toml", "ownerArguments": true, "nativeOwnerCommand": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}},
++ "wrapper": ["--manifest", "crates/app/Cargo.toml", "--cwd", "crates/app", "--", "repo", "{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"],
++ "run": ["run", "app:check"],
++ "cases": [
++  {"name": "a check without words", "mode": "prototype", "environment": {}, "execution": {}, "words": [], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
++  {"name": "the words of the run are handed to the wrapper", "mode": "prototype", "environment": {}, "execution": {}, "words": ["quick", "two words", "--features=a b"], "handed": ["quick", "two words", "--features=a b"], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml", "quick", "two words", "--features=a b"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
++  {"name": "declared words come first", "mode": "prototype", "environment": {}, "execution": {"args": ["--all-features"]}, "words": ["quick"], "handed": ["--all-features", "quick"], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml", "--all-features", "quick"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
++  {"name": "a command that forwards nothing hands nothing", "mode": "prototype", "environment": {}, "execution": {"args": ["--all-features"], "forwardAllArgs": false}, "words": ["quick"], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 0}, "deadlineEpochMilliseconds": null, "capabilities": {"version": 1, "buildMode": "prototype", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": false}}}},
++  {"name": "a release run offline within a budget", "mode": "release", "environment": {"CARGO_NET_OFFLINE": "true", "SEMIO_BUILD_BUDGET_MS": "60000"}, "execution": {}, "words": [], "handed": [], "envelope": {"version": 1, "policy": {"version": 1, "owner": "repository:build", "maximumElapsedMilliseconds": 60000}, "deadlineEpochMilliseconds": "{deadline}", "capabilities": {"version": 1, "buildMode": "release", "repositoryRoot": "{root}", "codeRoot": "{root}", "artifactDirectory": "{artifactDirectory}", "command": {"kind": "native-owner-command", "manifest": "crates/app/Cargo.toml", "workingDirectory": "crates/app", "program": "repo", "arguments": ["{root}/made-up/script.ts", "native", "cargo", "check", "--manifest", "crates/app/Cargo.toml"]}, "transport": {"maximumBytes": 134217728, "maximumLines": 1000000}, "child": {"maximumElapsedMilliseconds": 14400000, "idleMilliseconds": 3600000}, "network": {"offline": true}}}}
++ ],
++ "environment": {"set": {"SEMIO_BUILD_MODE": "{mode}", "CARGO_NET_OFFLINE": "{offline}", "CARGO_TARGET_DIR": "{artifactDirectory}", "SEMIO_WORKSPACE_ROOT": "{root}", "SEMIO_BUILD_TOOL": "semio"}, "removed": ["SEMIO_SCRIPT_CAPABILITIES", "SEMIO_BUILD_GENERATION_PIN"]},
++ "unissued": [
++  {"name": "another wrapper, which takes another authority", "execution": {"nativeOwnerCommand": null}, "executor": "ownerArguments"},
++  {"name": "a wrapper that gets its words appended", "execution": {"ownerArguments": null}, "executor": "nativeOwnerCommand"},
++  {"name": "several commands", "execution": {"command": null, "commands": ["a", "b"]}, "executor": "nativeOwnerCommand"},
++  {"name": "words that are no text", "execution": {"args": [1]}, "executor": "nativeOwnerCommand"}
++ ],
++ "manifests": [
++  {"manifest": "crates/app/Cargo.toml", "backendless": true},
++  {"manifest": "crates/held/Cargo.toml", "backendless": false},
++  {"manifest": "crates/broken/Cargo.toml", "backendless": false},
++  {"manifest": "crates/missing/Cargo.toml", "backendless": false}
++ ],
++ "exits": [
++  {"code": 0, "status": "executed", "run": 0},
++  {"code": 1, "status": "failed", "run": 1},
++  {"code": 101, "status": "failed", "run": 1}
++ ],
++ "key": {"root": "/checkout", "mode": "prototype", "declared": [{"kind": "environment", "name": "SEMIO_BUILD_MODE"}, {"kind": "runtime", "command": "repo tools exec --light node -- -p \"process.platform.concat(process.arch)\""}, {"kind": "runtime", "command": "repo tools exec --light bun -- --version"}], "answers": {"repo tools exec --light node -- -p \"process.platform.concat(process.arch)\"": "linuxx64", "repo tools exec --light bun -- --version": "1.0.0"}, "key": "504e946ca75e9aa34e9243db565aeb343c4df4bec7560276ca046b6187c6c951"},
++ "claims": {"runs": 2, "executions": 1, "command": "echo run >> executions.log; sleep 1"},
++ "cancel": {"exit": 130},
++ "answers": [{"line": "repo tools exec --light node -- -p \"process.platform.concat(process.arch)\"", "overrides": ["SEMIO_TOOL_NODE", "SEMIO_RUNTIME"], "printed": {"darwin arm64": "darwinarm64\n", "darwin x64": "darwinx64\n", "linux arm64": "linuxarm64\n", "linux x64": "linuxx64\n", "win32 arm64": "win32arm64\n", "win32 x64": "win32x64\n"}}, {"line": "repo tools exec --light bun -- --version", "overrides": ["SEMIO_TOOL_BUN", "SEMIO_RUNTIME"], "printed": "{pin}\n"}, {"line": "repo tools exec --light bun -- --version --revision", "overrides": null, "printed": null}],
++ "headers": [{"hex": "cffaedfe0c000001", "processor": "arm64"}, {"hex": "cffaedfe07000001", "processor": "x64"}, {"hex": "cafebabe00000002", "processor": null}, {"hex": "7f454c460201010000000000000000000200b700", "processor": "arm64"}, {"hex": "7f454c4602010100000000000000000002003e00", "processor": "x64"}, {"hex": "4d5a00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000005045000064aa", "processor": "arm64"}, {"hex": "4d5a0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000504500006486", "processor": "x64"}, {"hex": "23212f62696e2f73680a", "processor": null}]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.rs	2026-12-23 09:39:57
+@@ -0,0 +1,226 @@
++//! 🦀️ A task that starts the native owner wrapper gets the shared envelope, ends, keys, shares and cancels as the cases say, and a hit starts no process.
++use super::super::{direct_envelope, rule, Site, Step};
++use super::*;
++
++static OWNER: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("direct-owner.json")).expect("native owner cases"));
++
++fn workspace() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(7).unwrap().to_path_buf() }
++
++struct Scratch(PathBuf);
++
++impl Scratch {
++    fn new(name: &str) -> Self {
++        let directory = std::env::temp_dir().join(format!("semio-direct-owner-{}-{name}", std::process::id()));
++        std::fs::create_dir_all(&directory).expect("scratch directory");
++        for (path, body) in OWNER["workspace"].as_object().unwrap() {
++            let path = path.split('/').fold(directory.clone(), |joined, part| joined.join(part));
++            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++            std::fs::write(path, body.as_str().unwrap()).unwrap();
++        }
++        assert!(Command::new("git").arg("-C").arg(&directory).args(["init", "--quiet"]).status().expect("git").success());
++        Self(directory)
++    }
++}
++
++impl Drop for Scratch {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_dir_all(&self.0);
++    }
++}
++
++fn filled(value: &Value, fields: &[(&str, &str)]) -> Value {
++    let text = fields.iter().fold(value.to_string(), |text, (name, field)| text.replace(&format!("{{{name}}}"), Value::from(*field).to_string().trim_matches('"')));
++    serde_json::from_str(&text).unwrap()
++}
++
++fn merged(base: &Value, changes: &Value) -> Value {
++    let mut merged = base.clone();
++    for (name, value) in changes.as_object().into_iter().flatten() { merged[name] = value.clone(); }
++    merged
++}
++
++fn planned(execution: Value, words: &Value) -> Result<engine::Closure, Vec<Refusal>> {
++    let task = &OWNER["task"];
++    let id = task["id"].as_str().unwrap();
++    let mut row = task.clone();
++    row["definition"] = json!({"execution": execution, "cache": false, "outputs": []});
++    closure(&json!({"plan": {"selected": [id], "tasks": {"dependencies": {id: []}, "continuousDependencies": {}}}, "tasks": [row]}), &json!({"args": words}))
++}
++
++#[test]
++fn a_wrapped_task_is_served_and_every_other_form_names_its_refusal() {
++    assert!(planned(OWNER["execution"].clone(), &json!([])).is_ok());
++    for row in OWNER["unissued"].as_array().unwrap() {
++        let refusals = planned(merged(&OWNER["execution"], &row["execution"]), &json!([])).err().unwrap_or_else(|| panic!("{row}"));
++        assert_eq!(json!(refusals[0].executor), rule("Executors")["refused"][row["executor"].as_str().unwrap()], "{row}");
++    }
++    let scratch = Scratch::new("manifests");
++    for row in OWNER["manifests"].as_array().unwrap() {
++        assert_eq!(json!(backendless(&scratch.0, row)), row["backendless"], "{row}");
++    }
++}
++
++#[test]
++fn the_envelope_and_the_environment_are_the_shared_ones() {
++    let scratch = Scratch::new("envelope");
++    let root = &scratch.0;
++    let text = root.to_str().unwrap();
++    let artifacts = semio_framework_repo_workspace_cleanup::discovery::cargo_directories(root).0;
++    let words: Vec<&str> = OWNER["run"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
++    for case in OWNER["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mode = case["mode"].as_str().unwrap();
++        let env = |key: &str| case["environment"][key].as_str().map(str::to_owned);
++        let execution = filled(&merged(&OWNER["execution"], &case["execution"]), &[("root", text)]);
++        let closure = planned(execution, &case["words"]).unwrap_or_else(|_| panic!("{name}"));
++        let task = closure.tasks.values().next().unwrap();
++        let site = Site { root, language: "en", env: &env, words: &words, stop: &|| false, phase: "test" };
++        let steps: Vec<Step> = steps(root, task, mode, "chain", &site, Path::new("repo"), Some(Path::new("bun"))).unwrap();
++        assert_eq!(steps.len(), 1, "{name}");
++        let caller = direct_envelope::caller(root, &words, &[], &env).unwrap().unwrap();
++        let prepared = process(root, &steps[0], Some(&caller), issued_command(task).as_ref(), None, &|_| Ok(())).unwrap();
++        let value = |key: &str| prepared.env.iter().find(|(known, _)| known == key).and_then(|(_, value)| value.clone());
++        let offline = env("CARGO_NET_OFFLINE").unwrap_or_else(|| "false".to_owned());
++        let fields = [("root", text), ("artifactDirectory", artifacts.to_str().unwrap()), ("mode", mode), ("offline", offline.as_str())];
++        let envelope: Value = serde_json::from_str(&value(BUILD["directRun"]["envelope"]["inherited"].as_str().unwrap()).unwrap()).unwrap();
++        let mut expected = filled(&case["envelope"], &fields);
++        if expected["deadlineEpochMilliseconds"].is_string() { expected["deadlineEpochMilliseconds"] = envelope["deadlineEpochMilliseconds"].clone(); }
++        assert_eq!(envelope, expected, "{name}");
++        let handed: Value = serde_json::from_str(&value(BUILD["directRun"]["envelope"]["argumentsVariable"].as_str().unwrap()).unwrap()).unwrap();
++        assert_eq!(handed, json!({"version": 1, "arguments": case["handed"]}), "{name}");
++        for (key, expected) in filled(&OWNER["environment"]["set"], &fields).as_object().unwrap() {
++            assert_eq!(value(key).as_deref(), expected.as_str(), "{name}: {key}");
++        }
++        for key in OWNER["environment"]["removed"].as_array().unwrap() {
++            assert_eq!(value(key.as_str().unwrap()), None, "{name}: {key}");
++        }
++    }
++}
++
++fn started(program: &str, argv: &[&str], cwd: &Path) -> BTreeMap<String, command::Launch> {
++    let process = command::Process { program: PathBuf::from(program), argv: argv.iter().map(|word| (*word).to_owned()).collect(), cwd: cwd.to_path_buf(), env: Vec::new() };
++    BTreeMap::from([(OWNER["task"]["id"].as_str().unwrap().to_owned(), command::Launch { processes: vec![process], parallel: false })])
++}
++
++fn shell(line: &str, cwd: &Path) -> BTreeMap<String, command::Launch> {
++    started("git", &["-c", &format!("alias.probe=!{line}"), "probe"], cwd)
++}
++
++fn ran(root: &Path, store: Option<&Path>, cache: bool, inputs: &BTreeMap<String, Vec<Input>>, launches: &BTreeMap<String, command::Launch>, stop: engine::Stop<'_>) -> engine::run::Record {
++    let id = OWNER["task"]["id"].as_str().unwrap();
++    let task = engine::Task { id: id.to_owned(), project: "app".to_owned(), target: "check".to_owned(), configuration: None, root: "crates/app".to_owned(), dependencies: Vec::new(), args: Vec::new(), definition: json!({"execution": {"kind": "command"}, "cache": cache, "outputs": []}) };
++    let closure = engine::Closure { tasks: BTreeMap::from([(id.to_owned(), task)]), selected: vec![id.to_owned()] };
++    let options = engine::run::Options { parallel: 1, bail: false, skip_cache: false, style: None, verbose: false, language: output::Language::En };
++    let mut record = None;
++    let ports = Ports { root, store: store.map(|directory| Store::new(directory.to_path_buf(), Default::default())), inputs, launches, runtime: Some(Path::new("/nonexistent/bun")), environment: &|_| None, asked: Mutex::new(HashSet::new()), answers: Mutex::new(HashMap::new()), record: Mutex::new(&mut record), stop };
++    engine::run::run(root, &closure, &options, &ports, stop).unwrap()
++}
++
++#[test]
++fn the_exit_of_the_wrapper_ends_the_run_as_the_shared_cases_say() {
++    let scratch = Scratch::new("exit");
++    for row in OWNER["exits"].as_array().unwrap() {
++        let record = ran(&scratch.0, None, false, &BTreeMap::new(), &shell(&format!("exit {}", row["code"]), &scratch.0), &|| false);
++        assert_eq!((record.tasks[0].status.name(), json!(record.exit_code)), (row["status"].as_str().unwrap(), row["run"].clone()), "{row}");
++    }
++}
++
++#[test]
++fn two_runs_of_one_wrapped_task_execute_it_once() {
++    let scratch = Scratch::new("claims");
++    let row = &OWNER["claims"];
++    let store = scratch.0.join("store");
++    let inputs = BTreeMap::from([(OWNER["task"]["id"].as_str().unwrap().to_owned(), Vec::new())]);
++    let launches = shell(row["command"].as_str().unwrap(), &scratch.0);
++    std::thread::scope(|scope| {
++        for _ in 0..row["runs"].as_u64().unwrap() {
++            scope.spawn(|| assert_eq!(ran(&scratch.0, Some(&store), true, &inputs, &launches, &|| false).exit_code, 0));
++        }
++    });
++    let executions = std::fs::read_to_string(scratch.0.join("executions.log")).unwrap().lines().count();
++    assert_eq!(json!(executions), row["executions"]);
++}
++
++#[cfg(unix)]
++#[test]
++fn cancelling_a_wrapped_task_ends_its_whole_tree() {
++    use std::sync::atomic::{AtomicBool, Ordering};
++    let scratch = Scratch::new("cancel");
++    let pid = scratch.0.join("grandchild");
++    let stopped = AtomicBool::new(false);
++    let launches = started("/bin/sh", &["-c", "sleep 30 & echo $! > grandchild; wait"], &scratch.0);
++    let record = std::thread::scope(|scope| {
++        scope.spawn(|| {
++            while !std::fs::read_to_string(&pid).is_ok_and(|text| text.ends_with('\n')) { std::thread::sleep(Duration::from_millis(20)); }
++            stopped.store(true, Ordering::SeqCst);
++        });
++        ran(&scratch.0, None, false, &BTreeMap::new(), &launches, &|| stopped.load(Ordering::SeqCst))
++    });
++    let grandchild = std::fs::read_to_string(&pid).unwrap().trim().to_owned();
++    let alive = || Command::new("kill").args(["-0", &grandchild]).stderr(std::process::Stdio::null()).status().unwrap().success();
++    let deadline = Instant::now() + Duration::from_secs(5);
++    while alive() && Instant::now() < deadline { std::thread::sleep(Duration::from_millis(20)); }
++    assert_eq!((json!(record.exit_code), alive()), (OWNER["cancel"]["exit"].clone(), false));
++}
++
++#[test]
++fn a_cache_hit_of_a_wrapped_task_starts_no_process() {
++    let scratch = Scratch::new("hit");
++    let rule = BUILD["directRun"]["runtimeAnswers"].as_array().unwrap().iter().find(|row| row["answer"] == "pinned-version").unwrap();
++    let pin = rule["pin"]["file"].as_str().unwrap().split('/').fold(scratch.0.clone(), |joined, part| joined.join(part));
++    std::fs::create_dir_all(pin.parent().unwrap()).unwrap();
++    std::fs::write(&pin, std::fs::read(workspace().join(rule["pin"]["file"].as_str().unwrap())).unwrap()).unwrap();
++    let store = scratch.0.join("store");
++    let inputs = BTreeMap::from([(OWNER["task"]["id"].as_str().unwrap().to_owned(), declared(&OWNER["key"]["declared"].to_string()).unwrap())]);
++    let first = ran(&scratch.0, Some(&store), true, &inputs, &shell("exit 0", &scratch.0), &|| false);
++    let second = ran(&scratch.0, Some(&store), true, &inputs, &started("/nonexistent/bun", &[], &scratch.0), &|| false);
++    assert_eq!((first.tasks[0].status.name(), second.tasks[0].status.name(), second.exit_code), ("executed", "restored", 0));
++}
++
++#[test]
++fn the_shared_parts_of_a_wrapped_task_have_the_typescript_key() {
++    let case = &OWNER["key"];
++    let execution = filled(&OWNER["execution"], &[("root", case["root"].as_str().unwrap())]);
++    let id = OWNER["task"]["id"].as_str().unwrap();
++    let task = engine::Task { id: id.to_owned(), project: "app".to_owned(), target: "check".to_owned(), configuration: None, root: "crates/app".to_owned(), dependencies: Vec::new(), args: Vec::new(), definition: json!({"execution": execution, "cache": true, "outputs": []}) };
++    let inputs = BTreeMap::from([(id.to_owned(), declared(&case["declared"].to_string()).unwrap())]);
++    let launches = BTreeMap::new();
++    let environment = |name: &str| Some(if name == "SEMIO_BUILD_MODE" { case["mode"].as_str().unwrap().to_owned() } else { "overridden".to_owned() });
++    let answers = case["answers"].as_object().unwrap().iter().map(|(line, answer)| (line.clone(), answer.as_str().unwrap().to_owned())).collect();
++    let mut record = None;
++    let ports = Ports { root: &workspace(), store: None, inputs: &inputs, launches: &launches, runtime: None, environment: &environment, asked: Mutex::new(HashSet::new()), answers: Mutex::new(answers), record: Mutex::new(&mut record), stop: &|| false };
++    let keyed = engine::run::Ports::key(&ports, &task, &[], &|| false).expect("key");
++    assert_eq!(keyed, engine::run::Keyed::Key { key: case["key"].as_str().unwrap().to_owned() });
++}
++
++#[test]
++fn a_runtime_input_is_answered_natively_only_for_a_declared_line_without_override() {
++    let root = workspace();
++    let host = format!("{} {}", match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", other => other }, match std::env::consts::ARCH { "aarch64" => "arm64", "x86_64" => "x64", other => other });
++    for row in OWNER["answers"].as_array().unwrap() {
++        let line = row["line"].as_str().unwrap();
++        let answered = known_answer(&root, line, &|_| None);
++        let Some(overrides) = row["overrides"].as_array() else { assert_eq!(answered, None, "{row}"); continue; };
++        let printed = row["printed"].as_str().or_else(|| row["printed"][host.as_str()].as_str()).unwrap();
++        if printed == "{pin}\n" { assert_eq!(answered.as_deref().map(|version| version.split('.').count()), Some(3), "{row}"); }
++        else if answered.is_some() { assert_eq!(answered.as_deref(), Some(printed.trim()), "{row}"); }
++        for name in overrides {
++            assert_eq!(known_answer(&root, line, &|asked| (asked == name).then(|| "elsewhere".to_owned())), None, "{row}");
++        }
++    }
++}
++
++#[test]
++fn a_tool_built_for_another_processor_is_asked_itself() {
++    let scratch = Scratch::new("headers");
++    for (number, row) in OWNER["headers"].as_array().unwrap().iter().enumerate() {
++        let hex = row["hex"].as_str().unwrap();
++        let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap()).collect();
++        let program = scratch.0.join(number.to_string());
++        std::fs::write(&program, bytes).unwrap();
++        assert_eq!(built_for(&program), row["processor"].as_str(), "{row}");
++    }
++    let own = built_for(&std::env::current_exe().unwrap()).expect("this test is a native executable");
++    assert!(host_line(own, Some(own)).is_some_and(|line| line.ends_with(own)));
++    assert_eq!((host_line("x64", Some("arm64")), host_line("arm64", Some("x64")), host_line("x64", None)), (None, None, None));
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.test.ts	2026-12-23 09:39:57
+@@ -0,0 +1,111 @@
++/** 🦀️ Contract: what the engine issues to a native owner wrapper is what the TypeScript issuer makes and the wrapper's own readers admit, and both engines end, key, share and cancel such a task alike. */
++import {afterAll,expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join,resolve} from "node:path";
++import {createNativeBuildCallerCapabilitiesV1} from "../../📥️caller/🟦️.ts";
++import {buildTaskEnvironmentV1} from "../../📥️caller/🎫️task/🟦️.ts";
++import {readDefaultBuildCliPolicyV1} from "../../📜️script.ts";
++import {consumeOwnerArgumentsV1} from "../../📤️arguments/🟨️.mjs";
++import {createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {nativeOwnerCallerHoldsV1,readNativeOwnerCapabilities} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
++import {nativeOwnerTestManifestRequestV1} from "../../../⚡️caching/📦️artifacts/📋️native-orchestration/🗺️owner-test-manifests/🟦️.ts";
++import {semioActionKeyV1} from "../../🔧️tools/🐙️semio/🟦️.ts";
++import {runSemioTasksV1,semioFilesystemInventoryV1,type SemioPortsV1} from "../../🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts";
++import {SemioStoreV1} from "../../🔧️tools/🐙️semio/🗄️store/🟦️.ts";
++import {semioLocalExecutorV1,semioRuntimeOutputV1} from "../../🔧️tools/🐙️semio/🚀️exec/🟦️.ts";
++import {semioTaskBaseEnvironmentV1} from "../../🔧️tools/🐙️semio/🔌️backend/🟦️.ts";
++import buildPolicy from "../../🔣️policy.json" with {type:"json"};
++import corpus from "./direct-owner.json" with {type:"json"};
++
++const repository=resolve(import.meta.dirname,"../../../../../../../.."),made:string[]=[];
++const scratch=(name:string):string=>{const directory=realpathSync(mkdtempSync(join(tmpdir(),`direct-owner-${name}-`)));made.push(directory);return directory;};
++const write=(root:string,path:string,body:string):void=>{mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),body);};
++const filled=<T>(value:T,fields:Record<string,string>):T=>JSON.parse(Object.entries(fields).reduce((text,[name,field])=>text.replaceAll(`{${name}}`,JSON.stringify(field).slice(1,-1)),JSON.stringify(value)));
++afterAll(()=>{for(const directory of made)rmSync(directory,{recursive:true,force:true});});
++
++test("the expected envelope of a wrapped task is the one the TypeScript issuer makes and the wrapper admits",async()=>{
++ const root=scratch("envelope");
++ for(const[path,body]of Object.entries(corpus.workspace))write(root,path,body);
++ for(const row of corpus.cases){
++  const environment={...row.environment,SEMIO_BUILD_MODE:row.mode} as NodeJS.ProcessEnv,capabilities=createNativeBuildCallerCapabilitiesV1(root,corpus.run,"semio",environment),policy=readDefaultBuildCliPolicyV1(environment),now=Date.now();
++  const execution=filled({...corpus.execution,...row.execution},{root}) as Parameters<typeof buildTaskEnvironmentV1>[2];
++  const issued=await withScriptProcessEnvelope(createScriptProcessEnvelope(policy,capabilities,now),async invocation=>buildTaskEnvironmentV1(root,invocation,execution,row.words,environment));
++  const envelope=JSON.parse(issued.SEMIO_SCRIPT_PROCESS_INVOCATION!) as {deadlineEpochMilliseconds:number|null;capabilities:{artifactDirectory:string}};
++  const fields={root,artifactDirectory:envelope.capabilities.artifactDirectory,mode:row.mode,offline:row.environment.CARGO_NET_OFFLINE??"false"};
++  const expected=filled(row.envelope,fields) as unknown as typeof envelope;
++  if(policy.maximumElapsedMilliseconds>0){expect(envelope.deadlineEpochMilliseconds,row.name).toBe(now+policy.maximumElapsedMilliseconds);expected.deadlineEpochMilliseconds=envelope.deadlineEpochMilliseconds;}
++  expect(envelope,row.name).toEqual(expected);
++  expect(JSON.parse(issued[buildPolicy.directRun.envelope.argumentsVariable]!),row.name).toEqual({version:1,arguments:row.handed});
++  for(const[name,value]of Object.entries(filled(corpus.environment.set,fields)))expect(issued[name],`${row.name}: ${name}`).toBe(value);
++  for(const name of corpus.environment.removed)expect(issued[name],`${row.name}: ${name}`).toBeUndefined();
++  const original=readNativeOwnerCapabilities(expected.capabilities),request=nativeOwnerTestManifestRequestV1(filled(corpus.wrapper,fields)),transported=consumeOwnerArgumentsV1(issued);
++  const arguments_=[...request.args,...transported.arguments];
++  expect(nativeOwnerCallerHoldsV1(original,root,request,arguments_,transported.environment),row.name).toBeTrue();
++  expect(nativeOwnerCallerHoldsV1(original,root,request,[...arguments_,"unissued"],transported.environment),row.name).toBeFalse();
++  expect(nativeOwnerCallerHoldsV1(original,root,request,arguments_,{...transported.environment,CARGO_TARGET_DIR:join(root,"elsewhere")}),row.name).toBeFalse();
++ }
++});
++
++test("the shared parts of a wrapped task have one key",async()=>{
++ const row=corpus.key,execution=filled({...corpus.execution},{root:row.root});
++ const environment=row.declared.map(input=>input.kind==="runtime"?[`runtime:${input.command}`,(row.answers as Record<string,string>)[input.command!]!] as const:[input.name!,row.mode] as const);
++ expect(await semioActionKeyV1({task:corpus.task.id,execution,args:[],outputs:[],files:[],environment,dependencies:[]},new AbortController().signal)).toBe(row.key);
++});
++
++const run=(workspace:string,store:SemioStoreV1,command:string,cache:boolean,signal=new AbortController().signal,onEvent?:()=>void)=>{
++ const graph={version:1 as const,dependencies:[],projects:{app:{name:"app",root:".",targets:{check:{execution:{kind:"command" as const,command},cache,outputs:[],inputs:[]}}}}};
++ const ports:SemioPortsV1={workspace,store,inventory:abort=>semioFilesystemInventoryV1(workspace,abort),execute:semioLocalExecutorV1(workspace,()=>({...process.env})),environment:{},now:Date.now,write:()=>{}};
++ return runSemioTasksV1(graph,{tasks:["app:check"]},ports,{signal,onEvent});
++};
++
++test("the exit of the wrapper ends the run as the shared cases say",async()=>{
++ for(const row of corpus.exits){
++  const record=await run(scratch("exit"),new SemioStoreV1(scratch("store")),`exit ${row.code}`,false);
++  expect([record.tasks[0]!.status,record.exitCode],`${row.code}`).toEqual([row.status,row.run]);
++ }
++});
++
++test("two runs of one wrapped task execute it once",async()=>{
++ const workspace=scratch("claims"),store=new SemioStoreV1(scratch("store")),row=corpus.claims;
++ await Promise.all(Array.from({length:row.runs},()=>run(workspace,store,row.command,true)));
++ expect(readFileSync(join(workspace,"executions.log"),"utf8").trim().split("\n")).toHaveLength(row.executions);
++});
++
++test("cancelling a wrapped task ends its whole tree",async()=>{
++ const workspace=scratch("cancel"),pid=join(workspace,"grandchild"),controller=new AbortController();
++ write(workspace,"stand-in.ts",`const child=Bun.spawn([process.execPath,"-e","setTimeout(()=>{},30000)"]);\nawait Bun.write("grandchild",String(child.pid));\nawait child.exited;\n`);
++ const running=run(workspace,new SemioStoreV1(scratch("store")),`"${process.execPath}" stand-in.ts`,false,controller.signal);
++ while(!existsSync(pid)||!readFileSync(pid,"utf8"))await Bun.sleep(20);
++ const grandchild=Number(readFileSync(pid,"utf8")),alive=():boolean=>{try{process.kill(grandchild,0);return true;}catch{return false;}};
++ controller.abort(Error("stopped"));
++ const record=await running.then(found=>found.exitCode,()=>corpus.cancel.exit);
++ for(let waited=0;alive()&&waited<250;waited++)await Bun.sleep(20);
++ expect([record,alive()]).toEqual([corpus.cancel.exit,false]);
++});
++
++test("a runtime input the engine answers itself is what the TypeScript engine puts into the key",async()=>{
++ const host=`${process.platform} ${process.arch}`,directory=mkdtempSync(join(tmpdir(),"owner-runtime-"));
++ try{
++  const run=semioRuntimeOutputV1(directory,process.env);
++  for(const row of corpus.answers){
++   const rule=buildPolicy.directRun.runtimeAnswers.find(entry=>entry.line===row.line);
++   expect(rule?.overrides??null,row.line).toEqual(row.overrides);
++   if(!rule)continue;
++   let printed=typeof row.printed==="string"?row.printed:(row.printed as Record<string,string>)[host]!;
++   if(rule.answer==="pinned-version"){
++    const pin=JSON.parse(readFileSync(join(repository,rule.pin!.file),"utf8")) as Record<string,unknown>;
++    printed=printed.replace("{pin}",rule.pin!.pointer.slice(1).split("/").reduce<unknown>((value,part)=>(value as Record<string,unknown>)[part],pin) as string);
++    expect(Bun.spawnSync([process.execPath,"--version"]).stdout.toString(),row.line).toBe(printed);
++   }else expect(process.platform.concat(process.arch),row.line).toBe(printed.trim());
++   expect(await run(`echo ${printed.trim()} && echo noise 1>&2`,new AbortController().signal),row.line).toBe(printed.trim());
++  }
++ }finally{rmSync(directory,{recursive:true,force:true});}
++ const namedInputs=JSON.parse(readFileSync(join(repository,"nx.json"),"utf8")).namedInputs.sharedGlobals as {runtime?:string}[];
++ expect(namedInputs.flatMap(input=>input.runtime?[input.runtime]:[]).sort()).toEqual(buildPolicy.directRun.runtimeAnswers.map(entry=>entry.line).sort());
++});
++
++test("the executing tool is in the environment of every task, named or not",()=>{
++ const task={id:"app:check",project:"app",target:"check",definition:{execution:{}}} as unknown as Parameters<typeof semioTaskBaseEnvironmentV1>[1];
++ for(const environment of [{},{SEMIO_BUILD_TOOL:"nx"}])expect(semioTaskBaseEnvironmentV1(repository,task,environment).SEMIO_BUILD_TOOL).toBe(corpus.environment.set.SEMIO_BUILD_TOOL);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-route.json	2026-12-22 10:10:45
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-route.json	2026-12-23 09:39:57
+@@ -60,14 +60,13 @@
+     "SEMIO_BUILD_TOOL": "semio",
+     "SEMIO_BUILD_MODE": "release"
+    },
+-   "named": false,
+    "expected": {
+     "argv": [
+      "./📜️script.ts",
+      "build"
+     ],
+     "env": {
+-     "SEMIO_BUILD_MODE": "release",
++     "SEMIO_BUILD_TOOL": "semio", "SEMIO_BUILD_MODE": "release",
+      "SEMIO_LANGUAGE": "de"
+     },
+     "program": "/bin/repo"
+@@ -82,7 +81,6 @@
+    "env": {
+     "SEMIO_BUILD_TOOL": "semio"
+    },
+-   "named": true,
+    "expected": {
+     "argv": [
+      "test"

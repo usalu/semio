@@ -1,0 +1,13 @@
+
+# Raster frontend parity review on the repaired source cut
+
+29 December 2026.
+
+The repaired cut `79d7b2a3d027b2e479635463bd2794e22c6161b9547d21f04caf414329114e63` has 9,310 frontend source rows. At 23:19 the live frontend had 9,311 and differed in 18 paths (digest `bb77ba244d40eda095f9e9003866a4374c210af4294534df65acb3fcbd7e9734`, `20261229T231828206Z-92299-q3ryh2` and comparison witness `20261229T231926806Z-95355-l1i310`). The earlier two-path drift record remains a valid account of its time only. Neither roster yet identifies completed Vite output.
+
+- The shared row-layout update excludes hidden items, resizes nested observers correctly and adjusts row end markers. Its focused suite passed 35 cases (`20261229T230034542Z-50414-7klmse`).
+- The Canvas wrapper offers an optional coalesced pointer batch callback and retains the old single-sample callback. The renderer sends ordered samples through the existing input-event shape. The input-ledger's new `offerBatch` queues all input before sending, preserving discrete gesture begin/end order and the existing split or newest overflow behavior. Five focused Bun tests and the independent SQLite grouping agreed (`20261229T232220309Z-2567-bw72kf`). A stale shortcut law first expected a caller-selected program override. The held and live production functions both deliberately capture the issuing program, so the test now verifies that captured ownership cannot change after issuance. No shortcut production code was changed.
+- The close guard keeps its own selector and alertdialog role in a portal. Document load checks current ownership before choosing files. The new glTF companion selector requires a matching hidden glTF command capability and declared bounds. Raster's image chooser does not declare that model capability. Focused load, landing and owner-lifecycle tests passed 23 cases (`20261229T232229072Z-3015-j6xmsc`).
+- The Draw witness expands to eight files and applies only to Draw builds. The distribution release helper defers its receipt until explicitly published. Raster's ticket stager uses independent static-site publication with a fresh candidate and proof-first Pages staging. The component verification helper adds an asynchronous, bounded source-hashing route while keeping the existing verdict shape. The host-grant ancestry change operates in native project tooling. These edits do not add a Raster component wire field.
+
+The scope review and focused tests support continuing the official build. They do not prove actual mounted rendering, portal focus, file handling, close behavior or publication. Record and compare the real pre/post-Vite source roster again and run the complete packed gates before changing the Pages checkout.

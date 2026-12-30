@@ -1,6 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { join } from "node:path";
+import { readNativeCallerAuthorityV1 } from "@semio-tech/repo-lib/artifacts";
+import { launchSignedNativeAuthorV1, withSignedNativeLaunchesV1 } from "./🪪️native-author/🟦️.ts";
 import assert from "node:assert/strict";
-import { requireIssuedResourceControlInvocationV1, type IssuedScriptInvocationV1 } from "@semio-tech/process/routing";
+import { requireIssuedResourceControlInvocationV1, withRequestedIssuedResourceControlV1, type IssuedScriptInvocationV1 } from "@semio-tech/process/routing";
 import type { ResourceLeaseControl } from "@semio-tech/process/leases";
 import type { SignedLayoutBrowserAuthorV1 } from "./🪪️browser-author/🟦️.ts";
 import { issueLocalCredential } from "../../../🚀️local-bootstrap/🔐️credential-issuance/🟦️.ts";
@@ -35,13 +38,16 @@ const browserProfile = {
   allowedClientClasses: ["react-relay"] as const,
 };
 
+const nativeProfile = { profileId:"layout-original-native", subject:"layout-original-native-author", displayName:"Layout Native Author", allowedClientClasses:["native"] as const };
+
 type HostContext = Parameters<Parameters<typeof withLocalHubHostTaskV1>[2]>[0];
 type DocumentPlan = ReturnType<typeof parseDocumentOpenPlanV1>;
 export type SignedLayoutContinuationV1 = (scope: Readonly<{ control: HostContext["control"]; diagnosticsRoot: string; origin: string; spaceId: string; documentId: string; browserAuthor: SignedLayoutBrowserAuthorV1; plan: DocumentPlan; actorId: string }>) => Promise<void>;
 export type SignedLayoutHubReadyV1 = (scope: Readonly<{ control: ResourceLeaseControl; origin: string }>) => undefined;
 export type SignedLayoutDisposableScopeV1 = Readonly<Parameters<SignedLayoutContinuationV1>[0] & { disposable: true }>;
 export type SignedLayoutDisposableContinuationV1 = (scope: SignedLayoutDisposableScopeV1) => Promise<void>;
-export type SignedLayoutScenarioOptionsV1 = Readonly<{ onReady?: SignedLayoutHubReadyV1; onDisposable?: SignedLayoutDisposableContinuationV1; snapshotSourceRoot?: string }>;
+export type SignedLayoutNativeContinuationV1 = (scope:Readonly<{control:ResourceLeaseControl;origin:string;spaceId:string;documentId:string;stateScopeId:string;expectedEditWitness:string;recheckState:()=>Promise<void>;runtime:Readonly<{variant:string;profile:string;componentSha256:string;binarySha256:string;sourceCutSha256:string;provenanceSha256:string;componentSourceCutSha256:string}>;launch:(onSpawn?:(pid:number)=>void,onReceipt?:(pid:number,line:string)=>void)=>Promise<void>}>)=>Promise<void>;
+export type SignedLayoutScenarioOptionsV1 = Readonly<{ onReady?: SignedLayoutHubReadyV1; onDisposable?: SignedLayoutDisposableContinuationV1; onNative?:SignedLayoutNativeContinuationV1; nativeTimeoutMs?:number; nativeArtifact?:Readonly<{binarySha256:string;componentSha256:string;sourceCutSha256:string}>; snapshotSourceRoot?: string }>;
 
 /** 📣️ Publishes the ready Hub endpoint without transferring its owned lifetime. */
 export function notifySignedLayoutHubReadyV1(control: ResourceLeaseControl, origin: string, onReady: SignedLayoutHubReadyV1): void {
@@ -54,6 +60,7 @@ type SignedLayoutLegacyContinuationV1 = (scope: Readonly<{ invocation: IssuedScr
 /** 🧭️ Runs the signed Layout scenario within the caller's issued process authority. */
 export async function runSignedLayoutOriginalScenarioV1(invocation: IssuedScriptInvocationV1, control: ResourceLeaseControl, continuation?: SignedLayoutContinuationV1, legacy?: SignedLayoutLegacyContinuationV1, options?: SignedLayoutScenarioOptionsV1): Promise<void> {
       requireIssuedResourceControlInvocationV1(control, invocation);
+      if(options?.onNative&&(!options.nativeArtifact||!/^[0-9a-f]{64}$/u.test(options.nativeArtifact.binarySha256)||!/^[0-9a-f]{64}$/u.test(options.nativeArtifact.componentSha256)||!/^[0-9a-f]{64}$/u.test(options.nativeArtifact.sourceCutSha256)))throw Error("Exact caller-selected Native artifact required");
       const phase = control;
       return withBuiltLocalHubHostV1(invocation, phase, (host, initial) =>
         withPublishedIsolatedTrustedCatalogV1(host, initial.control, trustedBootstrapSelectPackages("stdio,layout"), (candidate, actual, receipt, published) =>
@@ -75,7 +82,7 @@ export async function runSignedLayoutOriginalScenarioV1(invocation: IssuedScript
               if (result.status !== 0 || result.signal !== null) throw Error("Signed Layout credential setup failed");
             }
             const profiles = accounts.map((account, index) => ({ profileId: `layout-original-${index}`, subject: `cad-author-${index}`, displayName: account.display, allowedClientClasses: ["native", "mcp"] as const }));
-            const run = await startLocalHub(candidate, [...profiles, browserProfile], { capture: true, credentialSignIn: true });
+            const run = await startLocalHub(candidate, [...profiles, browserProfile, ...(options?.onNative?[nativeProfile]:[])], { capture: true, credentialSignIn: true });
             try {
               const readiness = await waitForReadiness(run, false, TRUSTED_CATALOG_READINESS_STALL_BOUND_MS);
               assert.strictEqual(readiness.artifactAuthority?.ready, true);
@@ -132,6 +139,7 @@ export async function runSignedLayoutOriginalScenarioV1(invocation: IssuedScript
                 return creation;
               };
               const creation = await createLayoutDocument("Isolated Layout original");
+              const originalPath = options?.onNative ? "native-original-" + randomBytes(16).toString("hex") + ".png" : "fixture.png";
               const ready = creation.ready!;
               assert.match(ready.artifactId, /^artifact-[0-9a-f]{32}$/u);
               assert.strictEqual(ready.kindId, target.artifactKind);
@@ -192,7 +200,7 @@ export async function runSignedLayoutOriginalScenarioV1(invocation: IssuedScript
                 assert.strictEqual(Buffer.from(committed.OriginalUploadCommitted.hash).toString("hex"), "ca34dee6d9dfd56b41b755c97cbed748e508266384fdd948caa77ce1addee407");
                 const address = `blake3:${Buffer.from(committed.OriginalUploadCommitted.hash).toString("hex")}`;
                 const linkId = "layout-signed-original-link";
-                const link = { id: linkId, path: "fixture.png", hash: address, width: packUInt(16n), height: packUInt(16n), dpi: packUInt(72n), colorProfile: null, state: null, proxyDataUrl: null };
+                const link = { id: linkId, path: originalPath, hash: address, width: packUInt(16n), height: packUInt(16n), dpi: packUInt(72n), colorProfile: null, state: null, proxyDataUrl: null };
                 const create = [1, 14, ...encodePackValue({ link, index: null })];
                 const remove = [1, 15, ...encodePackValue({ id: linkId })];
                 const varint = (value: number) => { const out = []; do { const byte = value & 127; value = Math.floor(value / 128); out.push(byte | (value ? 128 : 0)); } while (value); return out; };
@@ -241,6 +249,17 @@ export async function runSignedLayoutOriginalScenarioV1(invocation: IssuedScript
               }
               await continuation?.(Object.freeze({ control: context.control, diagnosticsRoot: context.diagnosticsRoot, origin, spaceId, documentId, browserAuthor, plan: browserPlan.plan, actorId: browserPlan.grant.actorId }));
               await legacy?.(Object.freeze({ invocation, context, origin, spaceId, documentId, tokenA, fetchTimed }));
+              if(options?.onNative){
+                const readSession=async(token:string)=>{const response=await fetchTimed(`${origin}/auth/sessions/me`,{headers:{authorization:`Bearer ${token}`}});return{status:response.status,body:await response.text()};};
+                const {userId}=await bindSignedLayoutBrowserAuthorV1(spaceId,{issue:async sequence=>{const envelope=await issueLocalCredential(run,nativeProfile.profileId,"native",sequence+2);try{return envelope.capability;}finally{envelope.capability="";}},readSession,grantAuthor:email=>cmd(tokenA,{kind:"upsert-member",spaceId,email,role:"author"})});
+                const {runRunScript}=await import("../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🟦️.ts");
+                const renderer=join(context.workspace,"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint"),mode=readNativeCallerAuthorityV1(invocation.capabilities).original.buildMode;let sequence=6;
+                const timeout=options.nativeTimeoutMs;if(!Number.isSafeInteger(timeout)||timeout!<1||timeout!>3600000)throw Error("Finite Native journey timeout required");
+                await withRequestedIssuedResourceControlV1(context.control,timeout!,nativeControl=>runRunScript({root:renderer,repoRoot:context.workspace,invocation},["layout",mode,"--app",target.appId],async(launch,appId,stateWitness,runtimeWitness)=>{
+                  if(appId!==target.appId)throw Error("Exact trusted Layout app required");
+                  await withSignedNativeLaunchesV1((onSpawn,onReceipt)=>launchSignedNativeAuthorV1({origin,spaceId,documentId,appId,userId},{issue:async()=>await issueLocalCredential(run,nativeProfile.profileId,"native",sequence++) as any,readSession,launch,...onSpawn?{onSpawn}:{},...onReceipt?{onReceipt}:{}}),nativeLaunch=>options.onNative!(Object.freeze({control:nativeControl,origin,spaceId,documentId,stateScopeId:stateWitness.scopeId,expectedEditWitness:originalPath,recheckState:stateWitness.recheck,runtime:runtimeWitness,launch:nativeLaunch})));
+                },nativeControl,options.nativeArtifact));
+              }
               if (options?.onDisposable) {
                 const disposable = (await createLayoutDocument("Isolated Layout drawing witness")).ready!;
                 assert.match(disposable.artifactId, /^artifact-[0-9a-f]{32}$/u);

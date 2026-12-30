@@ -1,0 +1,7 @@
+# Draw export cancellation and native evidence
+
+The library now passes the operation signal into portable file preparation and verifies it again before opening a file destination. Cancellation releases the caller while a read is pending, skips remaining image reads, and avoids the picker even if a storage adapter ignores the signal. An already issued storage request can still settle in the background. Cancelling leaves the drawing available for export again.
+
+The storage regression initially remained pending after Cancel while the first image was held and now returns the exact cancellation reason without reading the second image. The library suite passed 33 tests and the mounted React suite passed 32 tests with final signal threading. The current watched frontend sources passed an isolated Vite compile.
+
+The remote companion test reached Rust compilation and finished with exit 1, reporting E0425 for ClipboardSource in the framework kernel without identifying the source span. Its exact source snapshot had already been captured. A source scan found no use of that kernel type in the live Draw or framework Rust sources and no safe replacement was inferred. The follow-up request ended before dispatch because the fleet-store listing did not answer in time. The official Draw WASM and frontend jobs are still in host admission. A new accepted fixture or full production candidate remains necessary.

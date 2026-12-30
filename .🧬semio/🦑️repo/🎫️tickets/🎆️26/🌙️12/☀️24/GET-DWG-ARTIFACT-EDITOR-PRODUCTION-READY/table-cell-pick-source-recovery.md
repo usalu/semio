@@ -1,0 +1,29 @@
+# Table cell pick source recovery
+
+The live UI Rust contract unconditionally declares the missing table-cell-pick Rust module and publicly re-exports table_column_window_key, TableCellPick, and WindowTableProjection. This is a runtime compile dependency, not a test-only include. The file is absent in the live workspace, HEAD, three retained local cuts, and the g1-m08, g1-m18, and g1-server peers. The advisory claim query returned no identified owner.
+
+The language-neutral table-picks fixture specifies interaction selection outcomes. The contract test checks table properties and row cell identifiers with serde; the WGPU event tests check pointer selection and focus. Neither defines the exported types, function signature, projection rules, or window-key contract. The three exported names have no other occurrence in the UI subtree, including TypeScript files, so an exact implementation cannot be derived from these tests without inventing behavior.
+
+No source was changed and no compiler or build was started. Recovery requires the authoritative module or its complete schema and API contract; removing the export would alter shared work and is not an established restoration.
+
+Read-only git blame marks the module declaration and export as Not Committed Yet (run 20261227T054007607Z-63835-6h9r6n), so it does not identify their author. Advisory claims were unowned at inspection time; fleet agent inbox and replica change provenance are further attribution avenues.
+
+## Wider live-source audit
+
+A repository-wide source search (tracked and untracked Rust and TypeScript, excluding ticket material; run 20261227T054226540Z-22647-5o18l0) found active consumers outside UI. The Shell WGPU tree-window staging parses cell addresses, derives scoped row and column request keys, and calls the Interpreter reveal function. Plugin instance presence matches parsed table and scope; plugin table and tree window kits produce and parse scoped requests; XLSX clipboard reads the parsed cell scope. Removal of the contract export alone is therefore unsafe.
+
+There is a second unconditional missing source: UI WGPU engine root declares table-reveal.rs and re-exports TableCellReveal. The Interpreter calls Ui::reveal_table_cell. A read-only scan of literal Rust path mounts under UI contract, UI WGPU target, and plugin window kits found exactly these two missing paths at inspection time; this is not a full repository closure scan.
+
+The consuming Rust code establishes a borrowed TableCellPick with window, table, scope, row and column fields, id and parse methods, and a borrowed WindowTableProjection with window and path fields, key and parse methods. The shell expects reveal to report whether it scrolled and optional column offset/count. The XLSX parser verifies its address row and column against the embedded logical coordinates. A fixture verifies per-window and per-body projection, and a presence test verifies table/scope isolation; the general table fixture specifies pointer/keyboard selection. These do not fix address wire syntax, escaping, malformed-input rejection, or exact reveal/scroll policy. No implementation claiming exact recovery is justified from those vectors alone.
+
+A grounded schema-first repair needs authored wire vectors covering round trips, delimiters and arbitrary identifiers, malformed and overflowing ordinals, row/column projection collision and scoping, plus renderer reveal behavior across visible, offscreen, absent, stale and wrong-surface cases. Derive implementations against those vectors and exercise independent oracle plus existing fixture tests. Obtain the author or authoritative missing files and confirm ownership before defining the unspecified wire format; do not create placeholder types or remove the shared declarations. The active frozen cut predates the new declaration, according to coordinator verification; a fresh cut would include the unresolved mounts.
+
+## Concurrent source reconciliation
+
+After a new neutral ABI and test vectors were authored, a different implementation landed concurrently at the exact missing module. The first compiled native fixture probe detected the incompatible cell encoding. The coordinator directed preserving the incoming implementation and aligning the browser worker and neutral schema to it. The canonical cell address is now table-cell:<row>:<column>:<window-byte-length>:<table-byte-length>:<window><table><scope>; a scoped projection is table-window:<window-byte-length>:<window><path>; the column key is table id plus .columns. Fields are nonempty, lengths count UTF-8 bytes, and cell numeric values are canonical u32 decimals. The fixture at the browser test expected path covers Unicode, separators, bounds, and malformed inputs. The Rust serde_json fixture test was mounted in the incoming module. A fresh normal 256 MB capacity-gated Rust probe is queued; the earlier conflicting probe failed, so it is not evidence of success.
+
+The reconciled incoming Rust module compiled with the repository-managed nightly under a 256 MB normal capacity grant (20261227T055657889Z-48516-6jpfe9). A focused standalone probe generated from every neutral cell, projection and column vector, including malformed cases, passed (20261227T055802306Z-51244-k9nuej). The browser worker independently reported 18 passing assertions with its mirror and Ajv schema/expected-value checks. The full Cargo test was not run.
+
+## Live axis exports
+
+After descriptor snapshot 3c88, the live picker contained TableBandAxis and TABLE_COLUMN_WIDTH_PX (mtime 2026-12-27T07:54:38.542Z, SHA-256 92b87d2c651696fdba8106f4a5b8c759f6466853d74b0a65f352df5d90087078). Existing retained-tree, WGPU reveal, and keyboard callers match the current constructor signature. Three independent JavaScript axis examples passed. The focused Rust probe awaits normal host capacity; this is not yet a compiler result. No production source changed during this audit.

@@ -1,0 +1,5 @@
+# EventFeed review menu ingress
+
+The live EventFeed imported a missing `🧱️elements/🗣️Interpreter/🖱️surface-menu/review.ts`; the existing EventFeed accessibility suite could not load (run `20261228T103833747Z-20291-fm0dqe`). No matching owner was found in the four inspected retained cuts or g1-m20. The restored owner uses the existing surface-menu request, mapped plugin actions, shell fallback and window scope; it identifies the clicked event entry and rejects stale async completions after a newer request, dismissal or unmount. It does not mint a placeholder menu.
+
+Two focused actual React DOM cases pass, covering the real entry request/action and an out-of-order response (run `20261228T104057503Z-25271-7lkd6v`); the neutral fixture is AJV-validated and DOM behavior is exercised through jsdom. The wider existing suite now imports but its existing keyboard parity test expects native button activation from synthetic keydown events and reports one invocation rather than three under this jsdom runner (run `20261228T103943673Z-22766-iuvflg`). No claim of full-suite success or actual browser verification is made.

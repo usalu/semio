@@ -1,0 +1,7 @@
+# Snapshot prerequisite proof — 20:20
+
+The snapshot-selection output branch of `verify-batch-lock-1438.ts` carries the reviewed plan's optional `sourcePrerequisites` as `{path, sha256}` rows in its pinned selection. Existing queue/source verifier and stage proof paths are unchanged. `snapshot-conformance.py` now independently hashes each prerequisite as a regular file beneath the held root using the existing no-symlink, path spelling, before/after and stable-file checks. Duplicate, case/Unicode aliases and ancestor collisions with selected writes, deletions or other prerequisites are refused. The proof reports the prerequisite count, including zero when absent. Existing exact descriptor, object and selected-entry checks remain.
+
+The extended Python fixture failed first on the missing contract (`20261229T201940264Z-5001-k2kfr9`), then passed 10 tests covering valid and missing prerequisites, changed content, malformed entries, duplicate/alias/ancestor paths and symlink refusal (`20261229T202002440Z-5824-dpkji6`). The existing Bun independent SHA-256 vectors passed (`20261229T202002453Z-5823-0fwqzh`). The actual selection initializer was parsed and executed in isolation against a neutral plan, including the absent optional field (`20261229T202021262Z-6588-87948p`). It does not execute the full release verifier or prove custody of a real snapshot; the real proof remains to be run on the held release snapshot.
+
+No live source, stage, running queue, browser, Pages, Git state or build was changed.

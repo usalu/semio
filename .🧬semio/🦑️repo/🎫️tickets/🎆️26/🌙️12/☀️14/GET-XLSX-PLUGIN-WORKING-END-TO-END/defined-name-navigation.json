@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "maxCells": 4096,
+  "sheets": [
+    {
+      "name": "Data",
+      "hidden": false
+    },
+    {
+      "name": "Budget",
+      "hidden": false
+    },
+    {
+      "name": "O'Brien",
+      "hidden": false
+    },
+    {
+      "name": "Vault",
+      "hidden": true
+    }
+  ],
+  "cases": [
+    {
+      "name": "GlobalCell",
+      "scope": null,
+      "expression": "'Data'!$B$3",
+      "kind": "range",
+      "status": "navigate",
+      "sheet": "Data",
+      "bounds": [
+        3,
+        2,
+        3,
+        2
+      ],
+      "cells": 1,
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        3,
+        2,
+        3,
+        2
+      ]
+    },
+    {
+      "name": "GlobalArea",
+      "scope": null,
+      "expression": "'Data'!$A$2:$C$4",
+      "kind": "range",
+      "status": "navigate",
+      "sheet": "Data",
+      "bounds": [
+        2,
+        1,
+        4,
+        3
+      ],
+      "cells": 9,
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        2,
+        1,
+        4,
+        3
+      ]
+    },
+    {
+      "name": "Apostrophe",
+      "scope": null,
+      "expression": "'O''Brien'!$C$5",
+      "kind": "range",
+      "status": "navigate",
+      "sheet": "O'Brien",
+      "bounds": [
+        5,
+        3,
+        5,
+        3
+      ],
+      "cells": 1,
+      "projection": "literal",
+      "literalSheet": "O'Brien",
+      "literalBounds": [
+        5,
+        3,
+        5,
+        3
+      ]
+    },
+    {
+      "name": "SharedScope",
+      "scope": null,
+      "expression": "'Data'!$A$1",
+      "kind": "range",
+      "status": "navigate",
+      "sheet": "Data",
+      "bounds": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "cells": 1,
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "SharedScope",
+      "scope": 1,
+      "expression": "'Budget'!$D$4",
+      "kind": "range",
+      "status": "navigate",
+      "sheet": "Budget",
+      "bounds": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "cells": 1,
+      "projection": "literal",
+      "literalSheet": "Budget",
+      "literalBounds": [
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "Boundary",
+      "scope": null,
+      "expression": "'Data'!$A$1:$BL$64",
+      "kind": "range",
+      "status": "navigate",
+      "sheet": "Data",
+      "bounds": [
+        1,
+        1,
+        64,
+        64
+      ],
+      "cells": 4096,
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        1,
+        1,
+        64,
+        64
+      ]
+    },
+    {
+      "name": "TooLarge",
+      "scope": null,
+      "expression": "'Data'!$A$1:$BM$64",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "over-budget",
+      "projection": "none"
+    },
+    {
+      "name": "Relative",
+      "scope": null,
+      "expression": "'Data'!A1",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "relative",
+      "projection": "none"
+    },
+    {
+      "name": "Mixed",
+      "scope": null,
+      "expression": "'Data'!$A1:$B$3",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "relative",
+      "projection": "none"
+    },
+    {
+      "name": "External",
+      "scope": null,
+      "expression": "'[Other.xlsx]Data'!$A$1",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "external",
+      "projection": "none"
+    },
+    {
+      "name": "Union",
+      "scope": null,
+      "expression": "'Data'!$A$1,'Data'!$B$2",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "multiple-areas",
+      "projection": "none"
+    },
+    {
+      "name": "ThreeDimensional",
+      "scope": null,
+      "expression": "'Data:Budget'!$A$1",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "multiple-sheets",
+      "projection": "none"
+    },
+    {
+      "name": "MissingSheet",
+      "scope": null,
+      "expression": "'Missing'!$A$1",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "missing-sheet",
+      "projection": "literal",
+      "literalSheet": "Missing",
+      "literalBounds": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "HiddenSheet",
+      "scope": null,
+      "expression": "'Vault'!$A$1",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "hidden-sheet",
+      "projection": "literal",
+      "literalSheet": "Vault",
+      "literalBounds": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Reversed",
+      "scope": null,
+      "expression": "'Data'!$C$3:$A$1",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "reversed",
+      "projection": "none"
+    },
+    {
+      "name": "WholeRow",
+      "scope": null,
+      "expression": "'Data'!$1:$1",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "whole-row",
+      "projection": "none"
+    },
+    {
+      "name": "Broken",
+      "scope": null,
+      "expression": "#REF!",
+      "kind": "error",
+      "status": "refuse",
+      "reason": "broken",
+      "projection": "none"
+    },
+    {
+      "name": "Formula",
+      "scope": null,
+      "expression": "SUM('Data'!$A$1:$A$2)",
+      "kind": "function",
+      "status": "refuse",
+      "reason": "formula",
+      "projection": "none"
+    },
+    {
+      "name": "HiddenRow",
+      "scope": null,
+      "expression": "'Data'!$A$900",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "hidden-cell",
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        900,
+        1,
+        900,
+        1
+      ]
+    },
+    {
+      "name": "HiddenColumn",
+      "scope": null,
+      "expression": "'Data'!$XFC$1",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "hidden-cell",
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        1,
+        16383,
+        1,
+        16383
+      ]
+    },
+    {
+      "name": "MergedArea",
+      "scope": null,
+      "expression": "'Data'!$H$901:$I$902",
+      "kind": "range",
+      "status": "refuse",
+      "reason": "merged-range",
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        901,
+        8,
+        902,
+        9
+      ]
+    },
+    {
+      "name": "CoveredCell",
+      "scope": null,
+      "expression": "'Data'!$I$902",
+      "kind": "range",
+      "status": "navigate",
+      "sheet": "Data",
+      "sourceBounds": [
+        902,
+        9,
+        902,
+        9
+      ],
+      "bounds": [
+        901,
+        8,
+        901,
+        8
+      ],
+      "cells": 1,
+      "mergedAnchor": true,
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        902,
+        9,
+        902,
+        9
+      ]
+    },
+    {
+      "name": "HiddenName",
+      "scope": null,
+      "expression": "'Data'!$B$1",
+      "kind": "range",
+      "status": "navigate",
+      "sheet": "Data",
+      "bounds": [
+        1,
+        2,
+        1,
+        2
+      ],
+      "cells": 1,
+      "hidden": true,
+      "projection": "literal",
+      "literalSheet": "Data",
+      "literalBounds": [
+        1,
+        2,
+        1,
+        2
+      ]
+    }
+  ],
+  "layout": {
+    "sheet": "Data",
+    "hiddenRows": [
+      900
+    ],
+    "hiddenColumns": [
+      "XFC"
+    ],
+    "merges": [
+      "H901:I902"
+    ]
+  }
+}

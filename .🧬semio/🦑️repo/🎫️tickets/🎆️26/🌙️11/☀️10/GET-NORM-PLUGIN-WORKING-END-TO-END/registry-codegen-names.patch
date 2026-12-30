@@ -1,0 +1,431 @@
+diff -ruN a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🧰️ndp/codegen.py b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🧰️ndp/codegen.py
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🧰️ndp/codegen.py	2026-12-22 06:11:02
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️01/NORM-COMPLETE-VISUAL-EUROCODE-PLUGINS/🧰️ndp/codegen.py	2026-12-22 06:11:02
+@@ -1,97 +1,4 @@
+-import json, sys, pathlib
+-from collections import Counter, defaultdict
+-FILE_CAP = 200000
+-MANIFEST = """[package]
+-workspace = "../../../../../../.."
+-name = "semio-s-plugin-norm-ndp-{key}"
+-version.workspace = true
+-edition.workspace = true
+-rust-version.workspace = true
+-description = "Norm NDP registry rows of the {key} Eurocode part"
++"""🔁️ The NDP table codegen lives next to the registry; this runs it."""
++import pathlib, runpy
+ 
+-[package.metadata.semio]
+-role = "library"
+-
+-[lints]
+-workspace = true
+-
+-[dependencies]
+-semio-s-plugin-norm-ndp-model = {{ path = "../../../../🧱️model/📦️packages/🦀️rust" }}
+-
+-[lib]
+-path = "../../🦀️.rs"
+-"""
+-args = [a for a in sys.argv[1:] if not a.startswith("--")]
+-check = "--check" in sys.argv
+-src, out = args[0], pathlib.Path(args[1])
+-if out.resolve().parent.name != "🔖️ndp" or out.name != "🗃️table.rs": sys.exit(f"refusing output {out}: must be <…>/🔖️ndp/🗃️table.rs")
+-PEND = "to be recorded at verification"
+-d = sorted(json.loads(pathlib.Path(src).read_text(encoding="utf-8"))["entries"], key=lambda e: e["id"])
+-parts = defaultdict(list)
+-for e in d:
+-    prefix = e["id"].split(".")[1]
+-    parts["din4108" if prefix.startswith(("din4108", "en-iso-6946")) else prefix].append(e)
+-def s(x): return json.dumps(x, ensure_ascii=False)
+-def v(x): return "Unset" if x is None else f"Number({float(x)!r})" if isinstance(x, (int, float)) else f"Text({s(x)})"
+-folder = out.with_suffix("")
+-total = 0
+-files = {}
+-for key, es in sorted(parts.items()):
+-    count = Counter(t for e in es for t in (e["code"], e["source"]["document"], e["unit"], e["symbol"]) + (() if e["source"]["edition"] == PEND else (e["source"]["edition"],)) if len(t) > 2)
+-    pool = {t: f"S{i}" for i, (t, n) in enumerate(count.most_common()) if n >= 4}
+-    r = lambda x: pool.get(x) or s(x)
+-    L = [f"//! 🗃️ Static NDP rows of {key} generated from `🔣️.json` by the ticket codegen; sorted by id. Edit the JSON, not this file.", "", "use semio_s_plugin_norm_ndp_model::NdpValue::*;", "use semio_s_plugin_norm_ndp_model::{c, d, NdpEntry};", ""]
+-    L += [f"const {n}: &str = {s(t)};" for t, n in pool.items()]
+-    L += ["", f"/// 📊️ Registered NDPs and table cells of {key}.", "pub const ROWS: &[NdpEntry] = &["]
+-    for e in es:
+-        so = e["source"]
+-        if e["recommended"] == e["naDe"]:
+-            head = f'c({s(e["id"])}, {r(e["code"])}, {s(e["clause"])}, {r(e["symbol"])}, {v(e["recommended"])}, {r(e["unit"])}, {r(so["document"])})'
+-        else:
+-            head = f'd({s(e["id"])}, {r(e["code"])}, {s(e["clause"])}, {r(e["symbol"])}, {v(e["recommended"])}, {v(e["naDe"])}, {r(e["unit"])}, {r(so["document"])})'
+-        if so["edition"] != PEND: head += f".ed({r(so['edition'])})"
+-        if so["locator"] != e["clause"]: head += f".at({s(so['locator'])})"
+-        per = e.get("annexStatus")
+-        if per:
+-            en_v, de_v = per["en"]["status"] == "verified", per["naDe"]["status"] == "verified"
+-            if (e["status"] == "verified") != (en_v and de_v): sys.exit(f"{e['id']}: row status must be verified exactly when both annexes are")
+-            for side, ok in (("en", en_v), ("naDe", de_v)):
+-                if ok and not per[side]["evidence"].strip(): sys.exit(f"{e['id']}: verified annex {side} has no evidence")
+-            if en_v and de_v: head += ".ver()"
+-            elif en_v: head += ".ver_en()"
+-            elif de_v: head += ".ver_de()"
+-        elif e["status"] == "verified": head += ".ver()"
+-        L.append(f"    {head},")
+-    L.append("];")
+-    text = "\n".join(L) + "\n"
+-    n = len(text.encode())
+-    if n > FILE_CAP: sys.exit(f"{key} table {n} bytes exceeds {FILE_CAP}")
+-    total += n
+-    files[folder / key / "🦀️.rs"] = text
+-    files[folder / key / "📦️packages" / "🦀️rust" / "Cargo.toml"] = MANIFEST.format(key=key)
+-    names = sorted(parts)
+-A = ["//! 🗃️ Static NDP table generated from `🔣️.json` by the ticket codegen: the per-Eurocode row crates joined at compile time into one id-sorted slice for binary search. Edit the JSON, not this file.", "", "use super::NdpEntry;", ""]
+-for k in names: A += [f"use semio_s_plugin_norm_ndp_{k} as {k};"]
+-A += ["", f"const PARTS: [&[NdpEntry]; {len(names)}] = [" + ", ".join(f"{k}::ROWS" for k in names) + "];", "",
+-"const LEN: usize = {", "    let mut total = 0;", "    let mut part = 0;", "    while part < PARTS.len() {", "        total += PARTS[part].len();", "        part += 1;", "    }", "    total", "};", "",
+-"const fn join() -> [NdpEntry; LEN] {", "    let mut out = [PARTS[0][0]; LEN];", "    let (mut index, mut part) = (0, 0);", "    while part < PARTS.len() {", "        let mut row = 0;", "        while row < PARTS[part].len() {", "            out[index] = PARTS[part][row];", "            index += 1;", "            row += 1;", "        }", "        part += 1;", "    }", "    out", "}", "",
+-"/// 📊️ All registered NDPs and table cells, sorted by id.", "pub static NDP_TABLE: &[NdpEntry] = &join();"]
+-text = "\n".join(A) + "\n"
+-total += len(text.encode())
+-files[out] = text
+-disk = {p for p in folder.rglob("*") if p.is_file()} | ({out} if out.exists() else set())
+-stale = sorted(disk - set(files))
+-drift = sorted(p for p, x in files.items() if not p.exists() or p.read_bytes() != x.encode("utf-8"))
+-if check:
+-    for p in drift + stale: print("DRIFT" if p in files else "STALE", p)
+-    if drift or stale: sys.exit(f"committed tables differ from a fresh codegen run: {len(drift)} drifted, {len(stale)} stale; run codegen.py")
+-    print("ok: committed tables equal a fresh codegen run,", len(d), "entries")
+-    sys.exit(0)
+-import shutil
+-for p in stale: p.unlink()
+-for old in sorted(folder.rglob("*"), reverse=True):
+-    if old.is_dir() and not any(old.iterdir()): shutil.rmtree(old)
+-for p, x in files.items():
+-    p.parent.mkdir(parents=True, exist_ok=True)
+-    p.write_bytes(x.encode("utf-8"))
+-print("total", total, "entries", len(d))
++runpy.run_path(str(next(pathlib.Path(__file__).resolve().parents[8].glob("✏️s/🔌️plugins/*norm/⚖️compliance/📜️annex-and-tables/*ndp/*codegen/🐍️.py"))), run_name="__main__")
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🐍️.py	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🐍️.py	2026-12-22 06:11:02
+@@ -0,0 +1,122 @@
++"""🏭️ Writes the static NDP tables from the registry `🔣️.json`: one row crate per entry of `🔣️.json` next to this file, and the join of their rows.
++
++`python3 -I 🐍️.py <registry.json> <🔖️ndp/🗃️table.rs> [--check]`; `--check` writes nothing and lists what a run would change.
++"""
++
++import json, pathlib, shutil, sys
++from collections import Counter, defaultdict
++
++TABLES = json.loads((pathlib.Path(__file__).resolve().parent / "🔣️.json").read_text(encoding="utf-8"))["tables"]
++FILE_CAP = 200000
++MANIFEST = """[package]
++workspace = "../../../../../../.."
++name = "semio-s-plugin-norm-ndp-{key}"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Norm NDP registry rows of the {key} Eurocode part"
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[dependencies]
++semio-s-plugin-norm-ndp-model = {{ path = "../../../../🧱️model/📦️packages/🦀️rust" }}
++
++[lib]
++path = "../../🦀️.rs"
++"""
++PEND = "to be recorded at verification"
++
++def s(x): return json.dumps(x, ensure_ascii=False)
++def v(x): return "Unset" if x is None else f"Number({float(x)!r})" if isinstance(x, (int, float)) else f"Text({s(x)})"
++
++def tables(entries):
++    """🗂️ The rows of each table crate, in id order; refuses a code that no crate or two crates hold."""
++    owners = defaultdict(list)
++    for key, codes in TABLES.items():
++        for code in codes:
++            owners[code].append(key)
++    parts = defaultdict(list)
++    for e in sorted(entries, key=lambda e: e["id"]):
++        if len(owners[e["code"]]) != 1: sys.exit(f"{e['id']}: code {e['code']!r} is held by {owners[e['code']] or 'no table'}; declare it once in the codegen tables")
++        parts[owners[e["code"]][0]].append(e)
++    return dict(parts)
++
++def plan(entries, out):
++    """📋️ Every file a run writes for `entries`, by path."""
++    parts = tables(entries)
++    folder = out.with_suffix("")
++    files = {}
++    for key, es in sorted(parts.items()):
++        count = Counter(t for e in es for t in (e["code"], e["source"]["document"], e["unit"], e["symbol"]) + (() if e["source"]["edition"] == PEND else (e["source"]["edition"],)) if len(t) > 2)
++        pool = {t: f"S{i}" for i, (t, n) in enumerate(count.most_common()) if n >= 4}
++        r = lambda x: pool.get(x) or s(x)
++        L = [f"//! 🗃️ Static NDP rows of {key} generated from `🔣️.json` by the ticket codegen; sorted by id. Edit the JSON, not this file.", "", "use semio_s_plugin_norm_ndp_model::NdpValue::*;", "use semio_s_plugin_norm_ndp_model::{c, d, NdpEntry};", ""]
++        L += [f"const {n}: &str = {s(t)};" for t, n in pool.items()]
++        L += ["", f"/// 📊️ Registered NDPs and table cells of {key}.", "pub const ROWS: &[NdpEntry] = &["]
++        for e in es:
++            so = e["source"]
++            if e["recommended"] == e["naDe"]:
++                head = f'c({s(e["id"])}, {r(e["code"])}, {s(e["clause"])}, {r(e["symbol"])}, {v(e["recommended"])}, {r(e["unit"])}, {r(so["document"])})'
++            else:
++                head = f'd({s(e["id"])}, {r(e["code"])}, {s(e["clause"])}, {r(e["symbol"])}, {v(e["recommended"])}, {v(e["naDe"])}, {r(e["unit"])}, {r(so["document"])})'
++            if so["edition"] != PEND: head += f".ed({r(so['edition'])})"
++            if so["locator"] != e["clause"]: head += f".at({s(so['locator'])})"
++            per = e.get("annexStatus")
++            if per:
++                en_v, de_v = per["en"]["status"] == "verified", per["naDe"]["status"] == "verified"
++                if (e["status"] == "verified") != (en_v and de_v): sys.exit(f"{e['id']}: row status must be verified exactly when both annexes are")
++                for side, ok in (("en", en_v), ("naDe", de_v)):
++                    if ok and not per[side]["evidence"].strip(): sys.exit(f"{e['id']}: verified annex {side} has no evidence")
++                if en_v and de_v: head += ".ver()"
++                elif en_v: head += ".ver_en()"
++                elif de_v: head += ".ver_de()"
++            elif e["status"] == "verified": head += ".ver()"
++            L.append(f"    {head},")
++        L.append("];")
++        text = "\n".join(L) + "\n"
++        n = len(text.encode())
++        if n > FILE_CAP: sys.exit(f"{key} table {n} bytes exceeds {FILE_CAP}")
++        files[folder / key / "🦀️.rs"] = text
++        files[folder / key / "📦️packages" / "🦀️rust" / "Cargo.toml"] = MANIFEST.format(key=key)
++    A = ["//! 🗃️ Static NDP table generated from `🔣️.json` by the ticket codegen: the per-Eurocode row crates joined at compile time into one id-sorted slice for binary search. Edit the JSON, not this file.", "", "use super::NdpEntry;", ""]
++    order = sorted(parts, key=lambda k: parts[k][0]["id"])
++    rows = [e["id"] for k in order for e in parts[k]]
++    if rows != sorted(rows): sys.exit("the tables do not join into one id-sorted slice")
++    for k in sorted(parts): A += [f"use semio_s_plugin_norm_ndp_{k} as {k};"]
++    A += ["", f"const PARTS: [&[NdpEntry]; {len(order)}] = [" + ", ".join(f"{k}::ROWS" for k in order) + "];", "",
++    "const LEN: usize = {", "    let mut total = 0;", "    let mut part = 0;", "    while part < PARTS.len() {", "        total += PARTS[part].len();", "        part += 1;", "    }", "    total", "};", "",
++    "const fn join() -> [NdpEntry; LEN] {", "    let mut out = [PARTS[0][0]; LEN];", "    let (mut index, mut part) = (0, 0);", "    while part < PARTS.len() {", "        let mut row = 0;", "        while row < PARTS[part].len() {", "            out[index] = PARTS[part][row];", "            index += 1;", "            row += 1;", "        }", "        part += 1;", "    }", "    out", "}", "",
++    "/// 📊️ All registered NDPs and table cells, sorted by id.", "pub static NDP_TABLE: &[NdpEntry] = &join();"]
++    text = "\n".join(A) + "\n"
++    files[out] = text
++    return files
++
++def main(arguments):
++    """🚪️ Writes or checks the tables of the registry named by the first argument."""
++    args = [a for a in arguments if not a.startswith("--")]
++    src, out = args[0], pathlib.Path(args[1])
++    if out.resolve().parent.name != "🔖️ndp" or out.name != "🗃️table.rs": sys.exit(f"refusing output {out}: must be <…>/🔖️ndp/🗃️table.rs")
++    entries = json.loads(pathlib.Path(src).read_text(encoding="utf-8"))["entries"]
++    files, folder = plan(entries, out), out.with_suffix("")
++    disk = {p for p in folder.rglob("*") if p.is_file()} | ({out} if out.exists() else set())
++    stale = sorted(disk - set(files))
++    drift = sorted(p for p, x in files.items() if not p.exists() or p.read_bytes() != x.encode("utf-8"))
++    if "--check" in arguments:
++        for p in drift + stale: print("DRIFT" if p in files else "STALE", p)
++        if drift or stale: sys.exit(f"committed tables differ from a fresh codegen run: {len(drift)} drifted, {len(stale)} stale; run the codegen")
++        print("ok: committed tables equal a fresh codegen run,", len(entries), "entries")
++        return
++    for p in stale: p.unlink()
++    for old in sorted(folder.rglob("*"), reverse=True):
++        if old.is_dir() and not any(old.iterdir()): shutil.rmtree(old)
++    for p, x in files.items():
++        p.parent.mkdir(parents=True, exist_ok=True)
++        p.write_bytes(x.encode("utf-8"))
++    print("total", sum(len(x.encode()) for p, x in files.items() if p.suffix == ".rs"), "entries", len(entries))
++
++if __name__ == "__main__":
++    main(sys.argv[1:])
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🔣️.json	2026-12-22 06:11:02
+@@ -0,0 +1,17 @@
++{
++  "description": "🗂️ The table crates of the NDP registry, named after the norm artifact that owns their rows, each with the codes (`code` of a row in `../🔣️.json`) it holds. The only place a crate name is decided: a code no crate holds is refused.",
++  "tables": {
++    "din16798": ["EN 16798-1"],
++    "din4108": ["DIN 4108-2", "DIN 4108-3", "EN ISO 6946"],
++    "en1990": ["EN 1990"],
++    "en1991": ["EN 1991"],
++    "en1992": ["EN 1992"],
++    "en1993": ["EN 1993"],
++    "en1994": ["EN 1994"],
++    "en1995": ["EN 1995"],
++    "en1996": ["EN 1996"],
++    "en1997": ["EN 1997"],
++    "en1998": ["EN 1998"],
++    "en1999": ["EN 1999"]
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/📦️packages/🦀️rust/Cargo.toml	2026-12-22 06:11:02
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/📦️packages/🦀️rust/Cargo.toml	2026-12-22 06:11:02
+@@ -4,7 +4,7 @@
+ version.workspace = true
+ edition.workspace = true
+ rust-version.workspace = true
+-description = "Norm NDP registry rows of the DIN EN 16798 part"
++description = "Norm NDP registry rows of the din16798 Eurocode part"
+ 
+ [package.metadata.semio]
+ role = "library"
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/🦀️.rs	2026-12-22 06:11:02
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/🦀️.rs	2026-12-22 06:11:02
+@@ -5,16 +5,14 @@
+ 
+ const S0: &str = "EN 16798-1";
+ const S1: &str = "m2/person";
+-const S2: &str = "l/(s m2)";
+-const S3: &str = "l/(h person)";
+ 
+ /// 📊️ Registered NDPs and table cells of din16798.
+ pub const ROWS: &[NdpEntry] = &[
+-    c("ndp.en16798-1.co2-emission.person", S0, "Annex B", "CO2 emission rate per person, Method 2", Number(20.0), S3, S0).at("Annex B, Method 2 tables B.9 and B.12"),
++    c("ndp.en16798-1.co2-emission.person", S0, "Annex B", "CO2 emission rate per person, Method 2", Number(20.0), "l/(h person)", S0).at("Annex B, Method 2 tables B.9 and B.12"),
+     c("ndp.en16798-1.occupancy.classroom", S0, "Annex B", "typical floor area per person, classroom", Number(2.0), S1, S0),
+     c("ndp.en16798-1.occupancy.meeting", S0, "Annex B", "typical floor area per person, meeting", Number(2.0), S1, S0),
+     c("ndp.en16798-1.occupancy.office", S0, "Annex B", "typical floor area per person, office", Number(10.0), S1, S0),
+     c("ndp.en16798-1.occupancy.retail", S0, "Annex B", "typical floor area per person, retail", Number(7.0), S1, S0),
+-    d("ndp.en16798-1.unoccupied.residential-max", S0, "B.3.2.5", "unoccupied dwelling air flow rate per floor area, upper bound", Number(0.15), Unset, S2, S0),
+-    d("ndp.en16798-1.unoccupied.residential-min", S0, "B.3.2.5", "unoccupied dwelling air flow rate per floor area, lower bound", Number(0.1), Unset, S2, S0),
++    d("ndp.en16798-1.unoccupied.residential-max", S0, "B.3.2.5", "unoccupied dwelling air flow rate per floor area, upper bound", Number(0.15), Unset, "l/(s m2)", S0),
++    d("ndp.en16798-1.unoccupied.residential-min", S0, "B.3.2.5", "unoccupied dwelling air flow rate per floor area, lower bound", Number(0.1), Unset, "l/(s m2)", S0),
+ ];
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/🦀️.rs	2026-12-22 06:11:02
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1993/🦀️.rs	2026-12-22 06:11:02
+@@ -13,14 +13,12 @@
+ const S7: &str = "EN 1993-1-5:2006";
+ const S8: &str = "EN 1993-1-9";
+ const S9: &str = "2005 + AC:2009";
+-const S10: &str = "EN 1993-1-1";
+-const S11: &str = "2005 + AC:2006 + AC:2009";
+ 
+ /// 📊️ Registered NDPs and table cells of en1993.
+ pub const ROWS: &[NdpEntry] = &[
+-    c("ndp.en1993.1-1.alpha-cr-first-order.elastic", S0, "5.2.1(3)", "alpha_cr limit of first-order analysis, elastic analysis", Number(10.0), "", S10).ed(S11).at("5.2.1(3), Eq. (5.1)"),
+-    c("ndp.en1993.1-1.alpha-cr-first-order.plastic", S0, "5.2.1(3)", "alpha_cr limit of first-order analysis, plastic analysis", Number(15.0), "", S10).ed(S11).at("5.2.1(3), Eq. (5.1)"),
+-    c("ndp.en1993.1-1.alpha-cr-min", S0, "5.2.2(5)B", "alpha_cr min", Number(3.0), "", S10).ed(S11).at("5.2.2(5)B and (6)B"),
++    c("ndp.en1993.1-1.alpha-cr-first-order.elastic", S0, "5.2.1(3)", "alpha_cr limit of first-order analysis, elastic analysis", Number(10.0), "", "EN 1993-1-1").ed("2005 + AC:2006 + AC:2009").at("5.2.1(3), Eq. (5.1)"),
++    c("ndp.en1993.1-1.alpha-cr-first-order.plastic", S0, "5.2.1(3)", "alpha_cr limit of first-order analysis, plastic analysis", Number(15.0), "", "EN 1993-1-1").ed("2005 + AC:2006 + AC:2009").at("5.2.1(3), Eq. (5.1)"),
++    c("ndp.en1993.1-1.alpha-cr-min", S0, "5.2.2(5)B", "alpha_cr min", Number(3.0), "", "EN 1993-1-1").ed("2005 + AC:2006 + AC:2009").at("5.2.2(5)B and (6)B"),
+     c("ndp.en1993.1-1.alpha-t", S0, "3.2.6", "alpha_T", Number(1.2e-05), "1/K", S1).ed("EN edition of the cited library table").ver(),
+     c("ndp.en1993.1-1.ductility.elongation", S0, "3.2.2", "elongation at failure lower limit", Number(0.15), "", "EN 1993-1-1:2005").at("3.2.2(1)"),
+     c("ndp.en1993.1-1.ductility.eps-u-factor", S0, "3.2.2", "eps_u / eps_y lower limit", Number(15.0), "", "EN 1993-1-1:2005").at("3.2.2(1)"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/🦀️.rs	2026-12-22 06:11:02
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/🦀️.rs	2026-12-22 06:11:02
+@@ -11,7 +11,9 @@
+ const S5: &str = "DIN EN 1999-1-4/NA";
+ const S6: &str = "k_0.2proof,θ";
+ const S7: &str = "k_E,θ";
+-const S8: &str = "DIN EN 1999-1-2/NA";
++const S8: &str = "EN 1999-1-1";
++const S9: &str = "2007 + A1:2009";
++const S10: &str = "DIN EN 1999-1-2/NA";
+ 
+ /// 📊️ Registered NDPs and table cells of en1999.
+ pub const ROWS: &[NdpEntry] = &[
+@@ -84,9 +86,9 @@
+     c("ndp.en1999.fastener-ic.curve-exponent", S0, "EN 1999-1-1 8.5 (fastener group, instantaneous-centre method; common practice, not an EN 1999 clause)", "k", Number(0.55), "", S1),
+     c("ndp.en1999.fastener-ic.curve-mu", S0, "EN 1999-1-1 8.5 (fastener group, instantaneous-centre method; common practice, not an EN 1999 clause)", "mu = 10*Delta_max", Number(3.4), "", S1),
+     c("ndp.en1999.fire-alpha-c", S0, "EN 1991-1-2 §3.2", "fire_alpha_c", Number(25.0), "", S1),
+-    c("ndp.en1999.fire-emissivity", S0, "EN 1999-1-2 §4.2.5", "fire_emissivity", Number(0.3), "", S8),
+-    c("ndp.en1999.fire-protected-denominator", S0, "EN 1999-1-2 §4.3.4 (protected members)", "k_1", Number(3.0), "", S8),
+-    c("ndp.en1999.fire-protected-exponent", S0, "EN 1999-1-2 §4.3.4 (protected members)", "k_2", Number(10.0), "", S8),
++    c("ndp.en1999.fire-emissivity", S0, "EN 1999-1-2 §4.2.5", "fire_emissivity", Number(0.3), "", S10),
++    c("ndp.en1999.fire-protected-denominator", S0, "EN 1999-1-2 §4.3.4 (protected members)", "k_1", Number(3.0), "", S10),
++    c("ndp.en1999.fire-protected-exponent", S0, "EN 1999-1-2 §4.3.4 (protected members)", "k_2", Number(10.0), "", S10),
+     c("ndp.en1999.fire.k-0.2proof.100", S0, "3.2 (Table 3.1, retention factor at 100 °C)", S6, Number(0.9), "", S3).at("3.2 Table 3.1, θ = 100 °C"),
+     c("ndp.en1999.fire.k-0.2proof.150", S0, "3.2 (Table 3.1, retention factor at 150 °C)", S6, Number(0.75), "", S3).at("3.2 Table 3.1, θ = 150 °C"),
+     c("ndp.en1999.fire.k-0.2proof.20", S0, "3.2 (Table 3.1, retention factor at 20 °C)", S6, Number(1.0), "", S3).at("3.2 Table 3.1, θ = 20 °C"),
+@@ -110,9 +112,9 @@
+     c("ndp.en1999.gamma-0", S0, "EN 1999-1-1 §6.3.3.1", "gamma_0", Number(0.8), "", S1),
+     c("ndp.en1999.gamma-ff", S0, "EN 1999-1-3 §2.2", "gamma_ff", Number(1.0), "", "DIN EN 1999-1-3/NA"),
+     c("ndp.en1999.gamma-g", S0, "EN 1990 Table A1.2(B)", "gamma_g", Number(1.35), "", S1),
+-    c("ndp.en1999.gamma-m-fi", S0, "EN 1999-1-2 §2.3", "gamma_m_fi", Number(1.0), "", S8),
+-    c("ndp.en1999.gamma-m1", S0, "EN 1999-1-1 §6.1.3", "gamma_m1", Number(1.1), "", "EN 1999-1-1").ed("2007 + A1:2009").at("6.1.3(1), Table 6.1, NOTE 1"),
+-    c("ndp.en1999.gamma-m2", S0, "EN 1999-1-1 §6.1.3", "gamma_m2", Number(1.25), "", "EN 1999-1-1").ed("2007 + A1:2009").at("6.1.3(1), Table 6.1, NOTE 1"),
++    c("ndp.en1999.gamma-m-fi", S0, "EN 1999-1-2 §2.3", "gamma_m_fi", Number(1.0), "", S10),
++    c("ndp.en1999.gamma-m1", S0, "EN 1999-1-1 §6.1.3", "gamma_m1", Number(1.1), "", S8).ed(S9).at("6.1.3(1), Table 6.1, NOTE 1"),
++    c("ndp.en1999.gamma-m2", S0, "EN 1999-1-1 §6.1.3", "gamma_m2", Number(1.25), "", S8).ed(S9).at("6.1.3(1), Table 6.1, NOTE 1"),
+     d("ndp.en1999.gamma-mf", S0, "EN 1999-1-3 Table 2.1", "gamma_mf", Number(1.0), Number(1.35), "", "DIN EN 1999-1-3/NA"),
+     c("ndp.en1999.gamma-mw", S0, "EN 1999-1-1 §8.1.1", "gamma_mw", Number(1.25), "", S1),
+     c("ndp.en1999.gamma-q", S0, "EN 1990 Table A1.2(B)", "gamma_q", Number(1.5), "", S1),
+@@ -167,13 +169,13 @@
+     c("ndp.en1999.shell-tau-factor", S0, "EN 1999-1-5 §8 (shear, medium cylinder)", "0.75", Number(0.75), "", S4),
+     c("ndp.en1999.stiffener.edge-slenderness-limit", S0, "6.7.7 (longitudinal stiffeners, edge stiffener flexure)", "λ̄_s,max", Number(1.0), "", S1),
+     c("ndp.en1999.stress-ratio", S0, "project limit (not in EN 1999-1-1 §7.2)", "stress_ratio", Number(0.8), "", "semio assumption, no norm value").ed("none"),
+-    c("ndp.en1999.table-8-2.e-max-offset", S0, "EN 1999-1-1 Table 8.2 (constant term of the maximum end and edge distance 4t + 40 mm)", "e_max offset", Number(0.04), "m", "EN 1999-1-1").ed("2007 + A1:2009").at("8.5.1(4), Table 8.2, e1 and e2, column 4"),
+-    c("ndp.en1999.table-8-2.e-max-per-t", S0, "EN 1999-1-1 Table 8.2 (thickness factor of the maximum end and edge distance 4t + 40 mm)", "e_max/t", Number(4.0), "", "EN 1999-1-1").ed("2007 + A1:2009").at("8.5.1(4), Table 8.2, e1 and e2, column 4"),
+-    c("ndp.en1999.table-8-2.e-min-over-d0", S0, "EN 1999-1-1 Table 8.2 (minimum end distance e1 and edge distance e2)", "e/d0", Number(1.2), "", "EN 1999-1-1").ed("2007 + A1:2009").at("8.5.1(4), Table 8.2, e1 and e2, column 2"),
+-    c("ndp.en1999.table-8-2.p1-max", S0, "EN 1999-1-1 Table 8.2 (upper bound of the maximum pitch p1, the smaller of 14t and 200 mm)", "p1,max", Number(0.2), "m", "EN 1999-1-1").ed("2007 + A1:2009").at("8.5.1(4), Table 8.2, p1, column 4"),
+-    c("ndp.en1999.table-8-2.p1-max-per-t", S0, "EN 1999-1-1 Table 8.2 (thickness factor of the maximum pitch p1, the smaller of 14t and 200 mm)", "p1,max/t", Number(14.0), "", "EN 1999-1-1").ed("2007 + A1:2009").at("8.5.1(4), Table 8.2, p1, column 4"),
+-    c("ndp.en1999.table-8-2.p1-over-d0", S0, "EN 1999-1-1 Table 8.2 (minimum pitch p1 along the load)", "p1/d0", Number(2.2), "", "EN 1999-1-1").ed("2007 + A1:2009").at("8.5.1(4), Table 8.2, p1, column 2"),
+-    c("ndp.en1999.table-8-2.p2-over-d0", S0, "EN 1999-1-1 Table 8.2 (minimum spacing p2 perpendicular to the load)", "p2/d0", Number(2.4), "", "EN 1999-1-1").ed("2007 + A1:2009").at("8.5.1(4), Table 8.2, p2, column 2"),
++    c("ndp.en1999.table-8-2.e-max-offset", S0, "EN 1999-1-1 Table 8.2 (constant term of the maximum end and edge distance 4t + 40 mm)", "e_max offset", Number(0.04), "m", S8).ed(S9).at("8.5.1(4), Table 8.2, e1 and e2, column 4"),
++    c("ndp.en1999.table-8-2.e-max-per-t", S0, "EN 1999-1-1 Table 8.2 (thickness factor of the maximum end and edge distance 4t + 40 mm)", "e_max/t", Number(4.0), "", S8).ed(S9).at("8.5.1(4), Table 8.2, e1 and e2, column 4"),
++    c("ndp.en1999.table-8-2.e-min-over-d0", S0, "EN 1999-1-1 Table 8.2 (minimum end distance e1 and edge distance e2)", "e/d0", Number(1.2), "", S8).ed(S9).at("8.5.1(4), Table 8.2, e1 and e2, column 2"),
++    c("ndp.en1999.table-8-2.p1-max", S0, "EN 1999-1-1 Table 8.2 (upper bound of the maximum pitch p1, the smaller of 14t and 200 mm)", "p1,max", Number(0.2), "m", S8).ed(S9).at("8.5.1(4), Table 8.2, p1, column 4"),
++    c("ndp.en1999.table-8-2.p1-max-per-t", S0, "EN 1999-1-1 Table 8.2 (thickness factor of the maximum pitch p1, the smaller of 14t and 200 mm)", "p1,max/t", Number(14.0), "", S8).ed(S9).at("8.5.1(4), Table 8.2, p1, column 4"),
++    c("ndp.en1999.table-8-2.p1-over-d0", S0, "EN 1999-1-1 Table 8.2 (minimum pitch p1 along the load)", "p1/d0", Number(2.2), "", S8).ed(S9).at("8.5.1(4), Table 8.2, p1, column 2"),
++    c("ndp.en1999.table-8-2.p2-over-d0", S0, "EN 1999-1-1 Table 8.2 (minimum spacing p2 perpendicular to the load)", "p2/d0", Number(2.4), "", S8).ed(S9).at("8.5.1(4), Table 8.2, p2, column 2"),
+     c("ndp.en1999.transverse-load.chi-const", S0, "6.7.5 (transverse load on the web)", "χ_F constant", Number(0.5), "", S1),
+     c("ndp.en1999.transverse-load.fcr-factor", S0, "6.7.5 (transverse load on the web)", "F_cr factor", Number(0.9), "", S1),
+     c("ndp.en1999.transverse-load.kf-base", S0, "6.7.5 (transverse load on the web)", "k_F,0", Number(6.0), "", S1),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py	2026-12-22 06:11:02
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py	2026-12-22 06:11:02
+@@ -1,4 +1,4 @@
+-import json, pathlib, re, sys
++import importlib.util, json, pathlib, re, sys
+ HERE = pathlib.Path(__file__).resolve().parent
+ REGISTRY = HERE.parent.parent / "📜️annex-and-tables" / "🔖️ndp" / "🔣️.json"
+ MARKERS = re.compile(r"contradict|differs|disagree|should be|TODO|FIXME|\?", re.IGNORECASE)
+@@ -49,7 +49,35 @@
+     assert len(foreign_sources(wrong)) == 1
+ 
+ 
+-LAWS = {"ndp-registry-law-notes": notes, "ndp-registry-law-sources": sources}
++def codegen():
++    """🏭️ The table codegen next to the registry."""
++    spec = importlib.util.spec_from_file_location("ndp_codegen", REGISTRY.parent / "🏭️codegen" / "🐍️.py")
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++def crate_changes(generator, rows):
++    """📦️ The table crates a codegen run over `rows` would add and delete, and where the facade manifest and the norm artifacts disagree with them."""
++    out = REGISTRY.parent / "🗃️table.rs"
++    planned = {p.parent.name for p in generator.plan(rows, out) if p.name == "🦀️.rs"}
++    committed = {p.parent.name for p in out.with_suffix("").glob("*/🦀️.rs")}
++    manifest = (REGISTRY.parent / "📦️packages" / "🦀️rust" / "Cargo.toml").read_text(encoding="utf-8")
++    linked = set(re.findall(r"^semio-s-plugin-norm-ndp-(?!model\b)([a-z0-9-]+)\s*=", manifest, re.MULTILINE))
++    artifacts = {json.loads(p.read_text(encoding="utf-8"))["artifact"] for p in (REGISTRY.parents[3] / "🗿️artifacts").glob("*/📜️artifact-definition.json")}
++    return {"added": sorted(planned - committed), "deleted": sorted(committed - planned), "unlinked": sorted(planned ^ linked), "foreign": sorted(planned - artifacts)}
++
++def crates(ctx):
++    generator, rows = codegen(), entries()
++    assert not any(crate_changes(generator, rows).values()), f"the codegen would add, delete or rename a registry crate: {crate_changes(generator, rows)}"
++    assert crate_changes(generator, [x for x in rows if x["code"] != "EN 1999"])["deleted"] == ["en1999"]
++    try:
++        generator.tables([dict(rows[0], code="EN 9999")])
++    except SystemExit:
++        return
++    raise AssertionError("a code no table holds must be refused")
++
++
++LAWS = {"ndp-registry-law-notes": notes, "ndp-registry-law-sources": sources, "ndp-registry-law-crates": crates}
+ 
+ 
+ def adapter():
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🥒️.feature b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🥒️.feature
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🥒️.feature	2026-12-22 06:11:02
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🥒️.feature	2026-12-22 06:11:02
+@@ -22,3 +22,13 @@
+     Given the committed NDP registry
+     When the source document of each row is compared with the row code and the row id prefix
+     Then the id prefix equals the code and the document names the same EN number or is a product standard of that family
++
++  @id-ndp-registry-law-crates
++  @level-quick
++  @mode-conformance
++  @seed-1
++  Scenario: The table codegen keeps the registry crates
++    Given the committed NDP registry
++    When the codegen plans the tables of every row
++    Then it adds, deletes and renames no table crate
++    And every table crate is named after a norm artifact and linked by the registry manifest

@@ -3,10 +3,16 @@
 use semio_framework_job::{OriginalTurnFailure, StepContext, receive_original_retained_work};
 use semio_framework_value::{DslValue, ErasedSnapshotRetirement, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind, retirement::{RetireOwned, controlled::ControlledRetirement}};
 use semio_s_artifact_norm_din16798_model::{HourlyComfortEvidence, HourlyComfortSample};
-use super::hourly_source_reader::ParsedHourlySource;
 
 const KEYS: [&str; 8] = ["simulationValidation", "testReferenceYear", "referencePoint", "temperatureStratified", "referenceHeightM", "referenceHeightJustification", "adjustableClothing", "samples"];
 const SAMPLE_COUNT: usize = 8760;
+
+/// 🎯️ The exact signed zone coordinate and the original decoded value for typed receiving.
+#[derive(semio_framework_value::RetireOwned)]
+pub struct ParsedHourlySource {
+    pub zone_index: usize,
+    pub value: DslValue,
+}
 
 fn invalid(message: &'static str) -> ValueError { ValueError::literal(ValueRefusalKind::InvalidValue, message) }
 

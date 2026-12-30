@@ -28,6 +28,8 @@
   "M-41",
   "M-42",
   "M-43",
+  "M-44",
+  "M-45",
   "M-50",
   "M-51",
   "M-52",
@@ -39,7 +41,9 @@
   "M-82",
   "M-83",
   "M-90",
-  "M-91"
+  "M-91",
+  "M-95",
+  "M-96"
  ],
  "items": [
   {
@@ -49,12 +53,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "m-01."
+     "m-01.",
+     "en1996.3.1.material"
     ]
    },
    "description": {
-    "en": "Normalised unit strength f_b = δ f_b,decl from unit height and width with the shape factor δ, per wall (3.1, EN 772-1)",
-    "de": "Normierte Steindruckfestigkeit f_b = δ f_b,decl aus Steinhöhe und -breite mit dem Formbeiwert δ je Wand (3.1, EN 772-1)"
+    "en": "Normalised unit strength f_b = δ f_b,decl from unit height and width with the shape factor δ, per wall (3.1, EN 772-1); conformity of unit strength, unit dimensions, mortar strength and bed joint with their admissible ranges",
+    "de": "Normierte Steindruckfestigkeit f_b = δ f_b,decl aus Steinhöhe und -breite mit dem Formbeiwert δ je Wand (3.1, EN 772-1); Konformität von Steinfestigkeit, Steinmaßen, Mörtelfestigkeit und Lagerfuge mit ihren zulässigen Bereichen"
    }
   },
   {
@@ -158,8 +163,8 @@
     ]
    },
    "description": {
-    "en": "Effective height h_ef = ρ_n h from the restraint at two, three or four edges (supportSides, slabBearingDepthM, heights) (5.5.1.2)",
-    "de": "Knicklänge h_ef = ρ_n h aus der Halterung an zwei, drei oder vier Rändern (supportSides, slabBearingDepthM, heights) (5.5.1.2)"
+    "en": "Effective height h_ef = ρ_n h from the restraint at two, three or four edges (supported sides, slab bearing depth, heights) (5.5.1.2)",
+    "de": "Knicklänge h_ef = ρ_n h aus der Halterung an zwei, drei oder vier Rändern (gehaltene Seiten, Deckenauflagertiefe, Höhen) (5.5.1.2)"
    }
   },
   {
@@ -184,12 +189,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1996.6.1.2.eccentricity"
+     "en1996.6.1.2.eccentricity",
+     "en1996.6.1.2.compression"
     ]
    },
    "description": {
-    "en": "Eccentricity e_i ≥ 0.05 t and reduction Φ_i = 1 − 2 e_i/t at head and foot of every wall and load case (6.1.2.2)",
-    "de": "Ausmitte e_i ≥ 0,05 t und Abminderung Φ_i = 1 − 2 e_i/t am Wandkopf und Wandfuß jeder Wand und jedes Lastfalls (6.1.2.2)"
+    "en": "Eccentricity e_i ≥ 0.05 t and reduction Φ_i = 1 − 2 e_i/t at head and foot of every wall and load case (6.1.2.2); compression N_Ed ≤ Φ f_d A at the governing height of the wall",
+    "de": "Ausmitte e_i ≥ 0,05 t und Abminderung Φ_i = 1 − 2 e_i/t am Wandkopf und Wandfuß jeder Wand und jedes Lastfalls (6.1.2.2); Druck N_Ed ≤ Φ f_d A in der maßgebenden Höhe der Wand"
    }
   },
   {
@@ -203,8 +209,8 @@
     ]
    },
    "description": {
-    "en": "Mid-height reduction factor Φ_m = A_1 exp(−u²/2) with creep eccentricity e_k, per wall and load case (6.1.2.2, Annex G)",
-    "de": "Abminderungsbeiwert in halber Höhe Φ_m = A_1 exp(−u²/2) mit Kriechausmitte e_k je Wand und Lastfall (6.1.2.2, Anhang G)"
+    "en": "Mid-height reduction factor Φ_m = A_1 exp(−u²/2) with creep eccentricity e_k, per wall and load case (6.1.2.2, Annex G); φ∞ is at least the table value of the unit material",
+    "de": "Abminderungsbeiwert in halber Höhe Φ_m = A_1 exp(−u²/2) mit Kriechausmitte e_k je Wand und Lastfall (6.1.2.2, Anhang G); φ∞ ist mindestens der Tabellenwert des Steinmaterials"
    }
   },
   {
@@ -231,12 +237,13 @@
     "kind": "check",
     "checks": [
      "en1996.5.5.lintel-cover",
-     "en1996.5.4.extent"
+     "en1996.5.4.extent",
+     "en1996.5.4.opening"
     ]
    },
    "description": {
-    "en": "Openings, piers and lintels as typed rows of the wall: the lintel must span its opening and every member must lie inside the wall; unverified NDP basis for the loads (5.5, 6.1, Annex)",
-    "de": "Öffnungen, Pfeiler und Stürze als typisierte Zeilen der Wand: der Sturz muss seine Öffnung überspannen und jedes Bauteil muss innerhalb der Wand liegen; ungeprüfte NDP-Grundlage für die Lasten (5.5, 6.1, Anhang)"
+    "en": "Openings, piers and lintels as typed rows of the wall: the lintel must span its opening and every member must lie inside the wall; unverified NDP basis for the loads (5.5, 6.1, Annex); sill and opening height must fit the wall height",
+    "de": "Öffnungen, Pfeiler und Stürze als typisierte Zeilen der Wand: der Sturz muss seine Öffnung überspannen und jedes Bauteil muss innerhalb der Wand liegen; ungeprüfte NDP-Grundlage für die Lasten (5.5, 6.1, Anhang); Brüstung und Öffnungshöhe müssen in die Wandhöhe passen"
    }
   },
   {
@@ -246,7 +253,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-16"
+     "m-16."
     ]
    },
    "description": {
@@ -261,12 +268,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "m-20."
+     "m-20.",
+     "en1996.6.2.shear"
     ]
    },
    "description": {
-    "en": "In-plane shear resistance V_Rd = f_vd t l_c of every wall with a declared inPlaneShearN, including flange walls and the in-plane moment (6.2)",
-    "de": "Schubtragfähigkeit in Wandebene V_Rd = f_vd t l_c jeder Wand mit angegebenem inPlaneShearN, einschließlich der Flanschwände und des Moments in Wandebene (6.2)"
+    "en": "In-plane shear resistance V_Rd = f_vd t l_c of every wall with an entered in-plane shear, including flange walls and the in-plane moment (6.2); shear and sliding V_Ed ≤ V_Rd of every wall and load case",
+    "de": "Schubtragfähigkeit in Wandebene V_Rd = f_vd t l_c jeder Wand mit angegebenem Scheibenschub, einschließlich der Flanschwände und des Moments in Wandebene (6.2); Schub und Gleiten V_Ed ≤ V_Rd jeder Wand und jedes Lastfalls"
    }
   },
   {
@@ -276,12 +284,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-21"
+     "m-21.",
+     "en1996.9.3.diaphragm"
     ]
    },
    "description": {
-    "en": "Bracing layout of the shear walls with plan positions and declared in-plane shear: centre of stiffness, torsion and governing wall under the rigid or flexible diaphragm rule of the document (5.4, 8.5)",
-    "de": "Aussteifungsanordnung der Schubwände mit Grundrisslage und deklarierter Scheibenschubkraft: Steifigkeitsmittelpunkt, Torsion und maßgebende Wand nach der starren oder biegeweichen Deckenscheibe des Dokuments (5.4, 8.5)"
+    "en": "Bracing layout of the shear walls with plan positions and declared in-plane shear: centre of stiffness, torsion and governing wall under the rigid or flexible diaphragm rule of the document (5.4, 8.5); classification of the floor diaphragm as rigid or flexible (EN 1998-1 4.3.1)",
+    "de": "Aussteifungsanordnung der Schubwände mit Grundrisslage und deklarierter Scheibenschubkraft: Steifigkeitsmittelpunkt, Torsion und maßgebende Wand nach der starren oder biegeweichen Deckenscheibe des Dokuments (5.4, 8.5); Einstufung der Deckenscheibe als starr oder verformbar (EN 1998-1 4.3.1)"
    }
   },
   {
@@ -295,8 +304,8 @@
     ]
    },
    "description": {
-    "en": "One-way lateral flexure M_Ed = w_Ed h²/8 against M_Rd = (f_xd1 + σ_d) t²/6 per wall and load case (wind, earth pressure) (6.3, 6.3.1)",
-    "de": "Einachsige Biegung quer zur Wandebene M_Ed = w_Ed h²/8 gegen M_Rd = (f_xd1 + σ_d) t²/6 je Wand und Lastfall (Wind, Erddruck) (6.3, 6.3.1)"
+    "en": "One-way lateral flexure M_Ed = w_Ed h²/8 against M_Rd = (f_xd1 + σ_d) t²/6 per wall and load case (wind, earth pressure), or against the cracked reinforced section of M-40 when that carries more (6.3, 6.3.1)",
+    "de": "Einachsige Biegung quer zur Wandebene M_Ed = w_Ed h²/8 gegen M_Rd = (f_xd1 + σ_d) t²/6 je Wand und Lastfall (Wind, Erddruck) oder gegen den gerissenen bewehrten Querschnitt nach M-40, wenn dieser mehr trägt (6.3, 6.3.1)"
    }
   },
   {
@@ -310,8 +319,8 @@
     ]
    },
    "description": {
-    "en": "Two-way bending by yield lines M_Ed1, M_Ed2 against f_xd1 Z and f_xd2 Z per wall and load case with wind pressure, edges from supportSides, Annex E coefficient unverified (6.3.2, Annex E)",
-    "de": "Zweiachsige Biegung nach Bruchlinientheorie M_Ed1, M_Ed2 gegen f_xd1 Z und f_xd2 Z je Wand und Lastfall mit Winddruck, Ränder aus supportSides, Beiwert aus Anhang E ungeprüft (6.3.2, Anhang E)"
+    "en": "Two-way bending by yield lines M_Ed1, M_Ed2 against f_xd1 Z and f_xd2 Z per wall and load case with wind pressure, edges from the supported sides, Annex E coefficient unverified (6.3.2, Annex E)",
+    "de": "Zweiachsige Biegung nach Bruchlinientheorie M_Ed1, M_Ed2 gegen f_xd1 Z und f_xd2 Z je Wand und Lastfall mit Winddruck, Ränder aus den gehaltenen Seiten, Beiwert aus Anhang E ungeprüft (6.3.2, Anhang E)"
    }
   },
   {
@@ -336,7 +345,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-33"
+     "m-33."
     ]
    },
    "description": {
@@ -355,8 +364,8 @@
     ]
    },
    "description": {
-    "en": "Basement walls as the walls with isBasement under earth pressure, with the simplified conditions on wall height, soil height and thickness (6.3, EN 1996-3 4, NA-DE)",
-    "de": "Kellerwände als die Wände mit isBasement unter Erddruck, mit den vereinfachten Bedingungen an Wandhöhe, Anschütthöhe und Dicke (6.3, EN 1996-3 4, NA-DE)"
+    "en": "Basement walls as the walls marked as basement walls under earth pressure, with the simplified conditions on wall height, soil height and thickness (6.3, EN 1996-3 4, NA-DE)",
+    "de": "Kellerwände als die als Kellerwand gekennzeichneten Wände unter Erddruck, mit den vereinfachten Bedingungen an Wandhöhe, Anschütthöhe und Dicke (6.3, EN 1996-3 4, NA-DE)"
    }
   },
   {
@@ -366,12 +375,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-40"
+     "m-40.",
+     "en1996.6.6.reinforced"
     ]
    },
    "description": {
-    "en": "Bending of reinforced walls (reinforced, vertical steel, design yield strength and effective depth d declared) with M_Rd = A_s f_yd z, z = d (1 − 0.5 A_s f_yd/(b d f_d)) ≤ 0.95 d and M_Rd ≤ 0.4 f_d b d², no depth is assumed (6.6.1, 6.6.2)",
-    "de": "Biegung bewehrter Wände (reinforced, vertikaler Stahl, Bemessungswert der Streckgrenze und Nutzhöhe d angegeben) mit M_Rd = A_s f_yd z, z = d (1 − 0,5 A_s f_yd/(b d f_d)) ≤ 0,95 d und M_Rd ≤ 0,4 f_d b d², keine Nutzhöhe wird angenommen (6.6.1, 6.6.2)"
+    "en": "Bending of reinforced walls (reinforced, vertical steel, design yield strength and the diameter of the vertical bars declared) with d = t − c − Ø/2 and M_Rd = A_s f_yd z, z = d (1 − 0.5 A_s f_yd/(b d f_d)) ≤ 0.95 d and M_Rd ≤ 0.4 f_d b d², no depth is assumed (6.6.1, 6.6.2); declaration, design yield strength and least and largest reinforcement ratio",
+    "de": "Biegung bewehrter Wände (reinforced, vertikaler Stahl, Bemessungswert der Streckgrenze und Durchmesser der vertikalen Stäbe angegeben) mit d = t − c − Ø/2 und M_Rd = A_s f_yd z, z = d (1 − 0,5 A_s f_yd/(b d f_d)) ≤ 0,95 d und M_Rd ≤ 0,4 f_d b d², keine Nutzhöhe wird angenommen (6.6.1, 6.6.2); Angabe, Bemessungswert der Streckgrenze sowie Mindest- und Höchstbewehrungsgrad"
    }
   },
   {
@@ -381,7 +391,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-41"
+     "m-41."
     ]
    },
    "description": {
@@ -396,7 +406,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-42"
+     "m-42."
     ]
    },
    "description": {
@@ -411,12 +421,38 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-43"
+     "m-43."
     ]
    },
    "description": {
     "en": "Confining columns and tie beams: minimum area, reinforcement, spacing and shear (EN 1996-1-1 8.7, Annex)",
     "de": "Einfassende Pfeiler und Ringbalken: Mindestquerschnitt, Bewehrung, Abstände und Querkraft (EN 1996-1-1 8.7, Anhang)"
+   }
+  },
+  {
+   "id": "M-44",
+   "clause": "3.4, 6.8",
+   "entity": "prestress",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "M-44"
+   },
+   "description": {
+    "en": "Prestressed walls: tendon force after losses, compression and decompression of the wall section under prestress and vertical load (clause not compared with the printed standard)",
+    "de": "Vorgespannte Wände: Spannkraft nach Verlusten, Druck und Dekompression des Wandquerschnitts unter Vorspannung und Vertikallast (Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "M-45",
+   "clause": "8.2.2",
+   "entity": "bars",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "M-45"
+   },
+   "description": {
+    "en": "Anchorage of reinforcement bars (kind Anchorage): bond length l_b = φ f_yd/(4 f_bd) against the bar length; f_bok = 2.0 MPa is unverified (clause not compared with the printed standard)",
+    "de": "Verankerung der Bewehrungsstäbe (Art Anchorage): Verbundlänge l_b = φ f_yd/(4 f_bd) gegen die Stablänge; f_bok = 2,0 MPa ist ungeprüft (Abschnitt nicht mit der gedruckten Norm verglichen)"
    }
   },
   {
@@ -490,8 +526,8 @@
     ]
    },
    "description": {
-    "en": "Lintel deflection δ ≤ l/500 and span-to-depth limit of every lintel row (EN 1996-1-1 7, 8.5.1)",
-    "de": "Sturzdurchbiegung δ ≤ l/500 und Grenzwert des Verhältnisses Stützweite zu Höhe jeder Sturzzeile (EN 1996-1-1 7, 8.5.1)"
+    "en": "Lintel deflection δ ≤ l/500 and span-to-depth limit of every lintel row (EN 1996-1-1 7, 8.5.1); a declared divisor only tightens l/500",
+    "de": "Sturzdurchbiegung δ ≤ l/500 und Grenzwert des Verhältnisses Stützweite zu Höhe jeder Sturzzeile (EN 1996-1-1 7, 8.5.1); ein angegebener Teiler verschärft l/500 nur"
    }
   },
   {
@@ -506,12 +542,13 @@
      "en1996.8.6.chase-distance",
      "en1996.8.6.chase-cumulative",
      "en1996.8.6.chase-extent",
-     "en1996.2.bedjoint"
+     "en1996.2.bedjoint",
+     "en1996.8.1.5.unit-fit"
     ]
    },
    "description": {
-    "en": "Chases and recesses as typed rows (WallChase) checked against the wall, and the bed joint thickness against its mortar type; chases against Tables 8.1 and 8.2 of EN 1996-1-1 8.6.2 (unverified registry rows ndp.en1996.chase.*)",
-    "de": "Schlitze und Aussparungen als typisierte Zeilen (WallChase), geprüft gegen die Wand, und die Lagerfugendicke gegen ihren Mörteltyp; Schlitze nach den Tabellen 8.1 und 8.2 der EN 1996-1-1 8.6.2 (ungeprüfte Registerzeilen ndp.en1996.chase.*)"
+    "en": "Chases and recesses as typed rows (WallChase) checked against the wall, and the bed joint thickness against its mortar type; chases against Tables 8.1 and 8.2 of EN 1996-1-1 8.6.2 (unverified registry rows ndp.en1996.chase.*); unit width and bond overlap (EN 1996-1-1 8.1.5)",
+    "de": "Schlitze und Aussparungen als typisierte Zeilen (WallChase), geprüft gegen die Wand, und die Lagerfugendicke gegen ihren Mörteltyp; Schlitze nach den Tabellen 8.1 und 8.2 der EN 1996-1-1 8.6.2 (ungeprüfte Registerzeilen ndp.en1996.chase.*); Steinbreite und Überbindemaß (EN 1996-1-1 8.1.5)"
    }
   },
   {
@@ -551,7 +588,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-82"
+     "m-82."
     ]
    },
    "description": {
@@ -566,7 +603,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "M-83"
+     "m-83."
     ]
    },
    "description": {
@@ -602,6 +639,34 @@
    "description": {
     "en": "Fire resistance with the declared isotherm depth a_θ of every wall (EN 1996-1-2 3.3, Annex C)",
     "de": "Feuerwiderstand mit der angegebenen Isothermentiefe a_θ jeder Wand (EN 1996-1-2 3.3, Anhang C)"
+   }
+  },
+  {
+   "id": "M-95",
+   "clause": "EN 1998-1 9.3",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "M-95"
+   },
+   "description": {
+    "en": "Behaviour factor q of masonry under earthquake within the range of the bracing system (clause not compared with the printed standard)",
+    "de": "Verhaltensbeiwert q von Mauerwerk unter Erdbeben im Bereich des Aussteifungssystems (Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "M-96",
+   "clause": "EN 1998-1 9.3",
+   "entity": "walls",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1996.9.3.bracing-system"
+    ]
+   },
+   "description": {
+    "en": "The wall provides the bracing system it declares: unreinforced, confined or reinforced masonry (clause not compared with the printed standard)",
+    "de": "Die Wand leistet das angegebene Aussteifungssystem: unbewehrtes, eingefasstes oder bewehrtes Mauerwerk (Abschnitt nicht mit der gedruckten Norm verglichen)"
    }
   }
  ],
@@ -669,7 +734,9 @@
     "M-40",
     "M-41",
     "M-42",
-    "M-43"
+    "M-43",
+    "M-44",
+    "M-45"
    ],
    "title": {
     "de": "Bewehrtes und eingefasstes Mauerwerk",
@@ -713,6 +780,17 @@
    "title": {
     "de": "Feuerwiderstand",
     "en": "Fire resistance"
+   }
+  },
+  {
+   "id": "seismic",
+   "specIds": [
+    "M-95",
+    "M-96"
+   ],
+   "title": {
+    "de": "Erdbeben: Aussteifungssystem",
+    "en": "Seismic: bracing system"
    }
   }
  ]

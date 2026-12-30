@@ -2,9 +2,6 @@
 
 #![allow(async_fn_in_trait)]
 
-extern crate semio_os_kernel as dsl;
-extern crate semio_os_kernel as protocol;
-extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
@@ -81,6 +78,8 @@ pub struct En1991Artifact {
     pub fire_compartment_area: f64,
     #[state(artifact)]
     pub fire_compartment_height: f64,
+    #[state(artifact)]
+    pub fire_enclosing_area: f64,
     #[state(artifact)]
     pub fire_opening_factor: f64,
     #[state(artifact)]
@@ -286,6 +285,7 @@ impl En1991Artifact {
             assumed_h_net: self.assumed_h_net,
             fire_compartment_area: self.fire_compartment_area,
             fire_compartment_height: self.fire_compartment_height,
+            fire_enclosing_area: self.fire_enclosing_area,
             fire_opening_factor: self.fire_opening_factor,
             fire_thermal_inertia: self.fire_thermal_inertia,
             fire_occupancy: self.fire_occupancy.clone(),
@@ -405,6 +405,7 @@ impl En1991Artifact {
             assumed_h_net: snapshot.assumed_h_net,
             fire_compartment_area: snapshot.fire_compartment_area,
             fire_compartment_height: snapshot.fire_compartment_height,
+            fire_enclosing_area: snapshot.fire_enclosing_area,
             fire_opening_factor: snapshot.fire_opening_factor,
             fire_thermal_inertia: snapshot.fire_thermal_inertia,
             fire_occupancy: snapshot.fire_occupancy.clone(),

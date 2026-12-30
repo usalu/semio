@@ -1,0 +1,30 @@
+{
+  "mutation": "configureAirSystem",
+  "airLoopId": 17,
+  "design": {
+    "id": 19,
+    "air_loop_id": 17,
+    "availability_schedule_id": 1,
+    "setpoint_manager_id": 18,
+    "minimum_supply_temperature_c": 13,
+    "maximum_supply_temperature_c": 35,
+    "fan_pressure_pa": 600,
+    "fan_efficiency": 0.6,
+    "heating": {
+      "source": "NaturalGas",
+      "efficiency": 0.9,
+      "capacity_w": 5000
+    },
+    "cooling": null,
+    "economizer": null,
+    "heat_recovery_effectiveness": null,
+    "terminals": [
+      {
+        "zone_id": 1,
+        "supply_flow_m3_s": 0.5,
+        "reheat": null
+      }
+    ]
+  },
+  "index": null
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "name": "semio-s-artifact-wfc-2d-authoring-mutations",
+    "path": "../../🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧰️authoring/📦️packages/🦀️rust"
+  },
+  {
+    "name": "semio-s-artifact-wfc-2d-io",
+    "path": "../../🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust"
+  },
+  {
+    "name": "semio-s-artifact-wfc-2d-fill",
+    "path": "../../🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🔣️fill/📦️packages/🦀️rust"
+  }
+]

@@ -101,7 +101,8 @@
           "steelArea": null,
           "steelDesignStrength": 543500000.0,
           "relativeDisplacement": null,
-          "displacementLimit": null
+          "displacementLimit": null,
+          "displacementLimitSource": null
         }
       }
     ]
@@ -137,6 +138,12 @@
     "modified": []
   },
   "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "tankShellAssessments": {
     "removed": [],
     "inserted": [],
     "moved": [],

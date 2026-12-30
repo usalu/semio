@@ -1,0 +1,24 @@
+[
+  {
+    "locale": "en",
+    "failure": "Saving did not succeed.",
+    "title": "Unsaved changes",
+    "retry": "Try again",
+    "stay": "Stay here",
+    "saveFile": "Save as file",
+    "discard": "Discard and continue",
+    "saving": "Saving “Study” before closing…",
+    "cancel": "Cancel"
+  },
+  {
+    "locale": "de",
+    "failure": "Das Speichern ist nicht gelungen.",
+    "title": "Nicht gespeicherte Änderungen",
+    "retry": "Erneut versuchen",
+    "stay": "Hier bleiben",
+    "saveFile": "Als Datei speichern",
+    "discard": "Verwerfen und fortfahren",
+    "saving": "„Study“ wird vor dem Schließen gespeichert…",
+    "cancel": "Abbrechen"
+  }
+]

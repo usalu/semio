@@ -99,15 +99,18 @@ use semio_s_artifact_norm_en1997_mut_layer_investigation::change_layer_poisson_r
 use semio_s_artifact_norm_en1997_mut_layer::change_layer_soil_type;
 use semio_s_artifact_norm_en1997_mut_layer_investigation::change_layer_spt_n;
 use semio_s_artifact_norm_en1997_mut_load_case::change_load_case_design_situation;
+use semio_s_artifact_norm_en1997_mut_load_case::change_load_case_precautions;
 use semio_s_artifact_norm_en1997_mut_load_case::change_load_case_horiz_permanent;
-use semio_s_artifact_norm_en1997_mut_load_case::change_load_case_horiz_variable;
+use semio_s_artifact_norm_en1997_mut_load_case::change_variable_action_horizontal;
 use semio_s_artifact_norm_en1997_mut_load_case::change_load_case_moment_permanent;
-use semio_s_artifact_norm_en1997_mut_load_case::change_load_case_moment_variable;
+use semio_s_artifact_norm_en1997_mut_load_case::change_variable_action_moment;
 use semio_s_artifact_norm_en1997_mut_load_case::change_load_case_vertical_perm;
-use semio_s_artifact_norm_en1997_mut_load_case::change_load_case_vertical_var;
+use semio_s_artifact_norm_en1997_mut_load_case::change_variable_action_vertical;
+use semio_s_artifact_norm_en1997_mut_load_case::change_variable_action_category;
 use semio_s_artifact_norm_en1997_mut_pile::change_pile_alpha_s;
 use semio_s_artifact_norm_en1997_mut_pile_lateral::change_pile_compression_permanent;
-use semio_s_artifact_norm_en1997_mut_pile_lateral::change_pile_compression_variable;
+use semio_s_artifact_norm_en1997_mut_pile_lateral::change_pile_action_category;
+use semio_s_artifact_norm_en1997_mut_pile_lateral::change_pile_action_compression;
 use semio_s_artifact_norm_en1997_mut_foundations::change_pile_count;
 use semio_s_artifact_norm_en1997_mut_pile::change_pile_diameter;
 use semio_s_artifact_norm_en1997_mut_pile_group_resistance::change_pile_group_base_cohesion;
@@ -123,7 +126,7 @@ use semio_s_artifact_norm_en1997_mut_pile_group::change_pile_group_spacing;
 use semio_s_artifact_norm_en1997_mut_foundations::change_pile_length;
 use semio_s_artifact_norm_en1997_mut_pile::change_pile_pile_type;
 use semio_s_artifact_norm_en1997_mut_pile_tension::change_pile_tension_permanent;
-use semio_s_artifact_norm_en1997_mut_pile_tension::change_pile_tension_variable;
+use semio_s_artifact_norm_en1997_mut_pile_tension::change_pile_action_tension;
 use semio_s_artifact_norm_en1997_mut_pile::change_pile_unit_base_resistance;
 use semio_s_artifact_norm_en1997_mut_pile::change_pile_unit_shaft_resistance;
 use semio_s_artifact_norm_en1997_mut_profile::change_profile_base_resistance;
@@ -140,7 +143,8 @@ use semio_s_artifact_norm_en1997_mut_uplift::change_uplift_perm_destabilizing;
 use semio_s_artifact_norm_en1997_mut_uplift::change_uplift_perm_stabilizing;
 use semio_s_artifact_norm_en1997_mut_uplift::change_uplift_pore_pressure;
 use semio_s_artifact_norm_en1997_mut_uplift::change_uplift_total_stress;
-use semio_s_artifact_norm_en1997_mut_uplift::change_uplift_var_destabilizing;
+use semio_s_artifact_norm_en1997_mut_uplift::change_uplift_action_category;
+use semio_s_artifact_norm_en1997_mut_uplift::change_uplift_action_destabilizing;
 use semio_s_artifact_norm_en1997_mut_wall::change_wall_backfill_gamma;
 use semio_s_artifact_norm_en1997_mut_wall::change_wall_backfill_phi_deg;
 use semio_s_artifact_norm_en1997_mut_foundations_more::change_wall_base_width;
@@ -170,6 +174,8 @@ use semio_s_artifact_norm_en1997_mut_investigation::insert_lab_test;
 use semio_s_artifact_norm_en1997_mut_ground::insert_layer;
 use semio_s_artifact_norm_en1997_mut_investigation::insert_layer_water;
 use semio_s_artifact_norm_en1997_mut_nested_rows::insert_load_case;
+use semio_s_artifact_norm_en1997_mut_nested_rows::insert_variable_action;
+use semio_s_artifact_norm_en1997_mut_nested_rows::remove_variable_action;
 use semio_s_artifact_norm_en1997_mut_foundations_more::insert_pile;
 use semio_s_artifact_norm_en1997_mut_investigation_more::insert_pile_group;
 use semio_s_artifact_norm_en1997_mut_rows::insert_retaining_wall;
@@ -191,6 +197,10 @@ use semio_s_artifact_norm_en1997_mut_investigation_more::remove_pile_group;
 use semio_s_artifact_norm_en1997_mut_rows::remove_retaining_wall;
 use semio_s_artifact_norm_en1997_mut_rows::remove_slope;
 use semio_s_artifact_norm_en1997_mut_nested_rows::remove_test_profile;
+use semio_s_artifact_norm_en1997_mut_nested_rows::insert_pile_action;
+use semio_s_artifact_norm_en1997_mut_nested_rows::remove_pile_action;
+use semio_s_artifact_norm_en1997_mut_nested_rows::insert_uplift_action;
+use semio_s_artifact_norm_en1997_mut_nested_rows::remove_uplift_action;
 use semio_s_artifact_norm_en1997_mut_structures::remove_uplift_case;
 
 /// ⚖️ One value per `En1997Mutation` variant — the closed set the semantics/round-trip
@@ -216,21 +226,23 @@ fn typed_samples(demo: &semio_s_artifact_norm_en1997_model::En1997Snapshot) -> V
         En1997Mutation::Footing(FootingMutation::ChangeFootingSettlementLimit(change_footing_settlement_limit::ChangeFootingSettlementLimit { id: demo.footings[0].id.clone(), new_settlement_limit: 1.5 })),
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseDesignSituation(change_load_case_design_situation::ChangeLoadCaseDesignSituation { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_design_situation: semio_s_artifact_norm_en1997_model::SituationChoice::Transient })),
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseVerticalPerm(change_load_case_vertical_perm::ChangeLoadCaseVerticalPerm { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_vertical_permanent: 1.5 })),
-        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseVerticalVar(change_load_case_vertical_var::ChangeLoadCaseVerticalVar { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_vertical_variable: 1.5 })),
+        En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionCategory(change_variable_action_category::ChangeVariableActionCategory { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), id: nested_footings.load_cases[0].variable_actions[0].id.clone(), new_category: semio_s_artifact_norm_en1997_model::VariableActionCategory::Snow })),
+        En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionVertical(change_variable_action_vertical::ChangeVariableActionVertical { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), id: nested_footings.load_cases[0].variable_actions[0].id.clone(), new_vertical: 1.5 })),
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseHorizPermanent(change_load_case_horiz_permanent::ChangeLoadCaseHorizPermanent { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_horizontal_permanent: 1.5 })),
-        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseHorizVariable(change_load_case_horiz_variable::ChangeLoadCaseHorizVariable { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_horizontal_variable: 1.5 })),
+        En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionHorizontal(change_variable_action_horizontal::ChangeVariableActionHorizontal { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), id: nested_footings.load_cases[0].variable_actions[0].id.clone(), new_horizontal: 1.5 })),
         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentPermanent(change_load_case_moment_permanent::ChangeLoadCaseMomentPermanent { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_moment_permanent: 1.5 })),
-        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentVariable(change_load_case_moment_variable::ChangeLoadCaseMomentVariable { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_moment_variable: 1.5 })),
-        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), reference: Some("drawing".into()), assessment: Some("review".into()), conclusion: Some("adequate".into()) })),
+        En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionMoment(change_variable_action_moment::ChangeVariableActionMoment { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), id: nested_footings.load_cases[0].variable_actions[0].id.clone(), new_moment: 1.5 })),
+        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), reference: Some("drawing".into()), assessment: Some("review".into()), conclusion: Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate) })),
         En1997Mutation::Pile(PileMutation::ChangePilePileType(change_pile_pile_type::ChangePilePileType { id: demo.piles[0].id.clone(), new_pile_type: semio_s_artifact_norm_en1997_model::PileType::Driven })),
         En1997Mutation::Pile(PileMutation::ChangePileDiameter(change_pile_diameter::ChangePileDiameter { id: demo.piles[0].id.clone(), new_diameter: 1.5 })),
         En1997Mutation::Pile(PileMutation::ChangePileAlphaS(change_pile_alpha_s::ChangePileAlphaS { id: demo.piles[0].id.clone(), new_alpha_s: 1.5 })),
         En1997Mutation::Pile(PileMutation::ChangePileUnitShaftResistance(change_pile_unit_shaft_resistance::ChangePileUnitShaftResistance { id: demo.piles[0].id.clone(), new_unit_shaft_resistance: 1.5 })),
         En1997Mutation::Pile(PileMutation::ChangePileUnitBaseResistance(change_pile_unit_base_resistance::ChangePileUnitBaseResistance { id: demo.piles[0].id.clone(), new_unit_base_resistance: 1.5 })),
         En1997Mutation::PileLateral(PileLateralMutation::ChangePileCompressionPermanent(change_pile_compression_permanent::ChangePileCompressionPermanent { id: demo.piles[0].id.clone(), new_compression_permanent: 1.5 })),
-        En1997Mutation::PileLateral(PileLateralMutation::ChangePileCompressionVariable(change_pile_compression_variable::ChangePileCompressionVariable { id: demo.piles[0].id.clone(), new_compression_variable: 1.5 })),
+        En1997Mutation::PileLateral(PileLateralMutation::ChangePileActionCategory(change_pile_action_category::ChangePileActionCategory { pile_id: demo.piles[0].id.clone(), id: demo.piles[0].variable_actions[0].id.clone(), new_category: semio_s_artifact_norm_en1997_model::VariableActionCategory::Snow })),
+        En1997Mutation::PileLateral(PileLateralMutation::ChangePileActionCompression(change_pile_action_compression::ChangePileActionCompression { pile_id: demo.piles[0].id.clone(), id: demo.piles[0].variable_actions[0].id.clone(), new_compression: 1.5 })),
         En1997Mutation::PileTension(PileTensionMutation::ChangePileTensionPermanent(change_pile_tension_permanent::ChangePileTensionPermanent { id: demo.piles[0].id.clone(), new_tension_permanent: 1.5 })),
-        En1997Mutation::PileTension(PileTensionMutation::ChangePileTensionVariable(change_pile_tension_variable::ChangePileTensionVariable { id: demo.piles[0].id.clone(), new_tension_variable: 1.5 })),
+        En1997Mutation::PileTension(PileTensionMutation::ChangePileActionTension(change_pile_action_tension::ChangePileActionTension { pile_id: demo.piles[0].id.clone(), id: demo.piles[0].variable_actions[0].id.clone(), new_tension: 1.5 })),
         En1997Mutation::Profile(ProfileMutation::ChangeProfileShaftResistance(change_profile_shaft_resistance::ChangeProfileShaftResistance { pile_id: nested_piles.id.clone(), id: nested_piles.test_profiles[0].id.clone(), new_shaft_resistance: 1.5 })),
         En1997Mutation::Profile(ProfileMutation::ChangeProfileBaseResistance(change_profile_base_resistance::ChangeProfileBaseResistance { pile_id: nested_piles.id.clone(), id: nested_piles.test_profiles[0].id.clone(), new_base_resistance: 1.5 })),
         En1997Mutation::Wall(WallMutation::ChangeWallHeight(change_wall_height::ChangeWallHeight { id: demo.retaining_walls[0].id.clone(), new_height: 1.5 })),
@@ -254,7 +266,8 @@ fn typed_samples(demo: &semio_s_artifact_norm_en1997_model::En1997Snapshot) -> V
         En1997Mutation::Slope(SlopeMutation::ChangeSlopeCircleRadius(change_slope_circle_radius::ChangeSlopeCircleRadius { id: demo.slopes[0].id.clone(), new_circle_radius: 1.5 })),
         En1997Mutation::Uplift(UpliftMutation::ChangeUpliftPermStabilizing(change_uplift_perm_stabilizing::ChangeUpliftPermStabilizing { id: demo.uplift_cases[0].id.clone(), new_permanent_stabilizing: 1.5 })),
         En1997Mutation::Uplift(UpliftMutation::ChangeUpliftPermDestabilizing(change_uplift_perm_destabilizing::ChangeUpliftPermDestabilizing { id: demo.uplift_cases[0].id.clone(), new_permanent_destabilizing: 1.5 })),
-        En1997Mutation::Uplift(UpliftMutation::ChangeUpliftVarDestabilizing(change_uplift_var_destabilizing::ChangeUpliftVarDestabilizing { id: demo.uplift_cases[0].id.clone(), new_variable_destabilizing: 1.5 })),
+        En1997Mutation::Uplift(UpliftMutation::ChangeUpliftActionCategory(change_uplift_action_category::ChangeUpliftActionCategory { uplift_case_id: demo.uplift_cases[0].id.clone(), id: demo.uplift_cases[0].variable_actions[0].id.clone(), new_category: semio_s_artifact_norm_en1997_model::VariableActionCategory::Snow })),
+        En1997Mutation::Uplift(UpliftMutation::ChangeUpliftActionDestabilizing(change_uplift_action_destabilizing::ChangeUpliftActionDestabilizing { uplift_case_id: demo.uplift_cases[0].id.clone(), id: demo.uplift_cases[0].variable_actions[0].id.clone(), new_destabilizing: 1.5 })),
         En1997Mutation::Uplift(UpliftMutation::ChangeUpliftPorePressure(change_uplift_pore_pressure::ChangeUpliftPorePressure { id: demo.uplift_cases[0].id.clone(), new_pore_pressure: 1.5 })),
         En1997Mutation::Uplift(UpliftMutation::ChangeUpliftTotalStress(change_uplift_total_stress::ChangeUpliftTotalStress { id: demo.uplift_cases[0].id.clone(), new_total_stress: 1.5 })),
         En1997Mutation::Anchor(AnchorMutation::ChangeAnchorWallId(change_anchor_wall_id::ChangeAnchorWallId { id: demo.anchors[0].id.clone(), new_wall_id: "alt".into() })),
@@ -307,8 +320,14 @@ fn typed_samples(demo: &semio_s_artifact_norm_en1997_model::En1997Snapshot) -> V
         En1997Mutation::DesignMore(DesignMoreMutation::ChangeStructureId(change_structure_id::ChangeStructureId { new_structure_id: "alt".into() })),
         En1997Mutation::NestedRows(NestedRowsMutation::InsertLoadCase(insert_load_case::InsertLoadCase { footing_id: nested_footings.id.clone(), index: 0, load_case: { let mut row = nested_footings.load_cases[0].clone(); row.id = "new".into(); row } })),
         En1997Mutation::NestedRows(NestedRowsMutation::RemoveLoadCase(remove_load_case::RemoveLoadCase { footing_id: nested_footings.id.clone(), index: 0 })),
+        En1997Mutation::NestedRows(NestedRowsMutation::InsertVariableAction(insert_variable_action::InsertVariableAction { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), index: 0, variable_action: { let mut row = nested_footings.load_cases[0].variable_actions[0].clone(); row.id = "new".into(); row } })),
+        En1997Mutation::NestedRows(NestedRowsMutation::RemoveVariableAction(remove_variable_action::RemoveVariableAction { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), index: 0 })),
         En1997Mutation::NestedRows(NestedRowsMutation::InsertTestProfile(insert_test_profile::InsertTestProfile { pile_id: nested_piles.id.clone(), index: 0, test_profile: { let mut row = nested_piles.test_profiles[0].clone(); row.id = "new".into(); row } })),
         En1997Mutation::NestedRows(NestedRowsMutation::RemoveTestProfile(remove_test_profile::RemoveTestProfile { pile_id: nested_piles.id.clone(), index: 0 })),
+        En1997Mutation::NestedRows(NestedRowsMutation::InsertPileAction(insert_pile_action::InsertPileAction { pile_id: demo.piles[0].id.clone(), index: 0, pile_action: { let mut row = demo.piles[0].variable_actions[0].clone(); row.id = "new".into(); row } })),
+        En1997Mutation::NestedRows(NestedRowsMutation::RemovePileAction(remove_pile_action::RemovePileAction { pile_id: demo.piles[0].id.clone(), index: 0 })),
+        En1997Mutation::NestedRows(NestedRowsMutation::InsertUpliftAction(insert_uplift_action::InsertUpliftAction { uplift_case_id: demo.uplift_cases[0].id.clone(), index: 0, uplift_action: { let mut row = demo.uplift_cases[0].variable_actions[0].clone(); row.id = "new".into(); row } })),
+        En1997Mutation::NestedRows(NestedRowsMutation::RemoveUpliftAction(remove_uplift_action::RemoveUpliftAction { uplift_case_id: demo.uplift_cases[0].id.clone(), index: 0 })),
         En1997Mutation::NestedRowsMore(NestedRowsMoreMutation::InsertAnchorTest(insert_anchor_test::InsertAnchorTest { anchor_id: nested_anchors.id.clone(), index: 0, anchor_test: { let mut row = nested_anchors.tests[0].clone(); row.id = "new".into(); row } })),
         En1997Mutation::NestedRowsMore(NestedRowsMoreMutation::RemoveAnchorTest(remove_anchor_test::RemoveAnchorTest { anchor_id: nested_anchors.id.clone(), index: 0 })),
         En1997Mutation::NestedRowsMore(NestedRowsMoreMutation::InsertLabPoint(insert_lab_point::InsertLabPoint { lab_test_id: nested_lab_tests.id.clone(), index: 0, lab_point: { let mut row = nested_lab_tests.points[0].clone(); row.id = "new".into(); row } })),
@@ -484,3 +503,16 @@ fn a_field_without_a_declared_target_keeps_its_schema_default() {
     assert!(format!("{mutation:?}").contains("entry_id: \"\""), "{mutation:?}");
 }
 //#endregion 🧪️LinkedDefaultRows
+
+#[test]
+fn nullable_mutation_members_are_required() {
+    use semio_framework_value::{DslValue, FromValue};
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("required-nullable.json")).expect("vectors");
+    for vector in vectors.as_array().expect("vector list") {
+        let (name, valid) = (&vector["name"], vector["valid"].as_bool().expect("valid flag"));
+        let native = En1997Mutation::from_value(DslValue::from(&vector["payload"])).ok();
+        let oracle = serde_json::from_value::<En1997Mutation>(vector["payload"].clone()).ok();
+        assert_eq!(native.is_some(), valid, "{name}");
+        assert_eq!(native, oracle, "{name}");
+    }
+}

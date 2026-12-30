@@ -83,6 +83,9 @@ fn spiral_wedge(xo: f64, yo: f64, tan_phi: f64) -> Option<(f64, f64)> {
     Some((m, a))
 }
 
+/// 🧠️ Largest number of kept passive coefficients; the store empties beyond it, so dragging an angle never fills the memory.
+const KP_CACHE_ROWS: usize = 1024;
+
 /// 📐️ Passive coefficient K_p for a curved (logarithmic spiral) failure surface behind a vertical wall with level ground; the minimum of the spiral moment equilibrium over the pole position.
 /// The wall friction is limited to 2/3 φ for curved failure surfaces. Matches Rankine at δ = 0 and Caquot-Kerisel within 3 % up to δ = φ/2 (conservative), 8 % above at δ = φ.
 pub fn kp_curved(phi_deg: f64, delta_deg: f64) -> f64 {
@@ -94,6 +97,9 @@ pub fn kp_curved(phi_deg: f64, delta_deg: f64) -> f64 {
     }
     let value = kp_curved_search(phi_deg, delta_deg);
     if let Ok(mut map) = cache.lock() {
+        if map.len() >= KP_CACHE_ROWS {
+            map.clear();
+        }
         map.insert(key, value);
     }
     value
@@ -131,14 +137,14 @@ fn kp_curved_search(phi_deg: f64, delta_deg: f64) -> f64 {
     best.0
 }
 
-fn design_phi(c: &Case, phi_deg: f64) -> f64 {
-    (rad(phi_deg).tan() / c.factors().gamma_phi).atan().to_degrees()
+fn design_phi(c: &Case, phi_deg: f64) -> Result<f64, Refusal> {
+    Ok((rad(phi_deg).tan() / c.factors()?.gamma_phi).atan().to_degrees())
 }
 
 fn rw_01(c: &Case) -> R {
     let (gamma, h, phi) = (c.positive("gamma")?, c.positive("h")?, c.positive("phi_deg")?);
-    let (delta, alpha, beta, q) = (c.o("delta_deg", 0.0), c.o("alpha_deg", 0.0), c.o("beta_deg", 0.0), c.o("q", 0.0));
-    let phi = design_phi(c, phi);
+    let (delta, alpha, beta, q) = (c.n("delta_deg")?, c.n("alpha_deg")?, c.n("beta_deg")?, c.n("q")?);
+    let phi = design_phi(c, phi)?;
     let ka = ka_coulomb(phi, delta, alpha, beta);
     let ea = 0.5 * gamma * h * h * ka + ka * q * h;
     let wall_angle = rad(alpha + delta);
@@ -154,9 +160,9 @@ fn rw_01(c: &Case) -> R {
 
 fn rw_02(c: &Case) -> R {
     let (gamma, h, phi) = (c.positive("gamma")?, c.positive("h")?, c.positive("phi_deg")?);
-    let (beta, cohesion, z) = (c.o("beta_deg", 0.0), c.o("c", 0.0), c.o("z", c.n("h")?));
-    let phi = design_phi(c, phi);
-    let cohesion = cohesion / c.factors().gamma_c;
+    let (beta, cohesion, z) = (c.n("beta_deg")?, c.n("c")?, c.n("z")?);
+    let phi = design_phi(c, phi)?;
+    let cohesion = cohesion / c.factors()?.gamma_c;
     let ka = ka_rankine(phi, beta);
     let z0 = if cohesion > 0.0 { 2.0 * cohesion / (gamma * ka.sqrt()) } else { 0.0 };
     let e_z = (ka * gamma * z - 2.0 * cohesion * ka.sqrt()).max(0.0);
@@ -171,17 +177,17 @@ fn rw_02(c: &Case) -> R {
 
 fn rw_03(c: &Case) -> R {
     let (gamma, t, phi) = (c.positive("gamma")?, c.positive("t")?, c.positive("phi_deg")?);
-    let (delta, cohesion, q) = (c.o("delta_deg", 0.0), c.o("c", 0.0), c.o("q", 0.0));
-    let f = c.factors();
-    let phi = design_phi(c, phi);
+    let (delta, cohesion, q) = (c.n("delta_deg")?, c.n("c")?, c.n("q")?);
+    let f = c.factors()?;
+    let phi = design_phi(c, phi)?;
     let cohesion = cohesion / f.gamma_c;
     let kp = kp_curved(phi, delta);
     let ep_k = 0.5 * gamma * t * t * kp + 2.0 * cohesion * t * kp.sqrt() + q * kp * t;
     let g_re = f.gamma_r_e;
-    let mobilised = c.o("mobilisation", 1.0).clamp(0.0, 1.0);
+    let mobilised = c.n("mobilisation")?.clamp(0.0, 1.0);
     Ok(vec![
         Outcome::number("kp_rankine", "Rankine K_p", "Rankine K_p", kp_rankine(phi)),
-        Outcome::number("kp_coulomb", "Coulomb K_p (plane surface)", "Coulomb K_p (ebene Gleitfläche)", kp_coulomb(phi, delta.abs(), 0.0, 0.0)),
+        Outcome::number("kp_coulomb", "Coulomb K_p (plane surface)", "Coulomb K_p (ebene Gleitfläche)", kp_coulomb(phi, delta.abs().min(89.0), 0.0, 0.0)),
         Outcome::number("kp", "K_p curved failure surface", "K_p gekrümmte Gleitfläche", kp),
         Outcome::newton("e_p_k", "E_p,k per metre", "E_p,k je m", ep_k),
         Outcome::newton("e_p_d", "E_p,d = mobilisation·E_p,k/γR,e", "E_p,d = Mobilisierung·E_p,k/γR,e", mobilised * ep_k / g_re),
@@ -190,7 +196,7 @@ fn rw_03(c: &Case) -> R {
 
 fn rw_04(c: &Case) -> R {
     let (phi, gamma, h) = (c.positive("phi_deg")?, c.positive("gamma")?, c.positive("h")?);
-    let (ocr, beta, q) = (c.o("ocr", 1.0), c.o("beta_deg", 0.0), c.o("q", 0.0));
+    let (ocr, beta, q) = (c.n("ocr")?, c.n("beta_deg")?, c.n("q")?);
     let k = k0(phi, ocr, beta);
     Ok(vec![
         Outcome::number("k0", "At-rest K_0", "Ruhedruckbeiwert K_0", k),
@@ -201,8 +207,11 @@ fn rw_04(c: &Case) -> R {
 
 fn rw_05(c: &Case) -> R {
     let (h, ka) = (c.positive("h")?, c.positive("ka")?);
-    let (gamma, gamma_sat) = (c.positive("gamma")?, c.o("gamma_sat", c.n("gamma")? + 2000.0));
-    let (z_w, q, gw) = (c.o("z_w", h), c.o("q", 0.0), c.gamma_w());
+    let (gamma, q) = (c.positive("gamma")?, c.n("q")?);
+    let (z_w, gamma_sat, gw) = match c.choice("water_table", &["none", "level"])? {
+        "none" => (h, gamma, 0.0),
+        _ => (c.n("z_w")?, c.positive("gamma_sat")?, c.gamma_w()?),
+    };
     let dry = z_w.min(h);
     let wet = (h - dry).max(0.0);
     let sigma_eff_base = gamma * dry + (gamma_sat - gw) * wet;
@@ -216,8 +225,7 @@ fn rw_05(c: &Case) -> R {
         Outcome::newton("f_earth", "Earth pressure resultant", "Erddruckresultierende", f_earth),
         Outcome::newton("f_water", "Water pressure resultant", "Wasserdruckresultierende", f_water),
     ];
-    if let (Some(b_strip), Some(a), Some(z)) = (c.opt("strip_b"), c.opt("strip_a"), c.opt("strip_z")) {
-        let q_strip = c.n("strip_q")?;
+    if let Some([q_strip, b_strip, a, z]) = c.group(["strip_q", "strip_b", "strip_a", "strip_z"])? {
         let theta1 = ((a + b_strip) / z).atan();
         let theta2 = (a / z).atan();
         let beta_angle = theta1 - theta2;
@@ -231,11 +239,11 @@ fn rw_06(c: &Case) -> R {
     let b = c.positive("b")?;
     let (w, x_w) = (c.positive("w")?, c.positive("x_w")?);
     let (eah_g, arm_g) = (c.n("eah_g")?, c.positive("arm_g")?);
-    let (eah_q, arm_q) = (c.o("eah_q", 0.0), c.o("arm_q", 1.0));
-    let (eav, x_v) = (c.o("eav", 0.0), c.o("x_v", b));
+    let (eah_q, eav) = (c.n("eah_q")?, c.n("eav")?);
+    let (arm_q, x_v) = (c.beside(eah_q, "arm_q")?, c.beside(eav, "x_v")?);
     let phi_base = c.positive("phi_base_deg")?;
-    let p = c.factors();
-    let u = c.upl();
+    let p = c.factors()?;
+    let u = c.upl()?;
     let h_d = p.gamma_g * eah_g + p.gamma_q * eah_q;
     let v_k = w + eav;
     let r_slide = v_k * rad(phi_base).tan() / p.gamma_phi / p.gamma_r_h;
@@ -251,11 +259,12 @@ fn rw_06(c: &Case) -> R {
     } else {
         (2.0 * v_k / (3.0 * (b / 2.0 - e_total.abs())), 0.0)
     };
+    let (share, rows) = crate::catalogue::foundations::eccentricity::share_without_precautions();
     Ok(vec![
         Outcome::force("sliding", "Sliding H_d vs R_d", "Gleiten H_d gegen R_d", h_d, r_slide),
         Outcome::moment("equ", "Overturning EQU M_dst vs M_stb", "Kippen EQU M_dst gegen M_stb", m_dst, m_stb),
         Outcome::length("e_perm", "Eccentricity of permanent resultant vs B/6", "Ausmitte ständig gegen B/6", e_perm.abs(), b / 6.0),
-        Outcome::length("e_total", "Eccentricity of total resultant vs B/3", "Ausmitte gesamt gegen B/3", e_total.abs(), b / 3.0),
+        Outcome::length("e_total", "Eccentricity of total resultant vs B/3", "Ausmitte gesamt gegen B/3", e_total.abs(), b * share).resting_on(&rows),
         Outcome::pascal("sigma_max", "Base pressure maximum", "Sohlpressung maximal", sigma_max),
         Outcome::pascal("sigma_min", "Base pressure minimum", "Sohlpressung minimal", sigma_min),
     ])
@@ -263,11 +272,11 @@ fn rw_06(c: &Case) -> R {
 
 fn rw_08(c: &Case) -> R {
     let (gamma, h, phi) = (c.positive("gamma")?, c.positive("h")?, c.positive("phi_deg")?);
-    let (delta, alpha, beta) = (c.o("delta_deg", 0.0), c.o("alpha_deg", 0.0), c.o("beta_deg", 0.0));
-    let (kh, kv) = (c.positive("kh")?, c.o("kv", 0.0));
+    let (delta, alpha, beta) = (c.n("delta_deg")?, c.n("alpha_deg")?, c.n("beta_deg")?);
+    let (kh, kv) = (c.positive("kh")?, c.n("kv")?);
     let ka = ka_coulomb(phi, delta, alpha, beta);
     let interface = Interface { phi_deg: phi, delta_deg: delta, wall_deg: 90.0 - alpha, slope_deg: beta };
-    let load = thrust(Side::Active, &interface, gamma, h, Water::NONE, Acceleration { kh, kv }).ok_or("no limit equilibrium: φ − θ − β < 0")?;
+    let load = thrust(Side::Active, &interface, gamma, h, Water::NONE, Acceleration { kh, kv }).ok_or_else(|| Refusal::new("geometry.no-equilibrium", &["phi_deg", "beta_deg", "kh", "kv"], "With this earthquake load and ground slope the backfill has no limit equilibrium; check {label}", "Bei dieser Erdbebeneinwirkung und Geländeneigung hat die Hinterfüllung kein Grenzgleichgewicht; zu prüfen: {label}"))?;
     Ok(vec![
         Outcome::number("kae", "Mononobe-Okabe K_ae (more onerous of ±kv)", "Mononobe-Okabe K_ae (ungünstigeres ±kv)", load.coefficient),
         Outcome::number("ka", "Static K_a", "Statisches K_a", ka),
@@ -278,24 +287,24 @@ fn rw_08(c: &Case) -> R {
 
 fn rw_09(c: &Case) -> R {
     let (k, sigma_v, s_v) = (c.positive("k")?, c.positive("sigma_v")?, c.positive("s_v")?);
-    let (f_star, b) = (c.positive("f_star")?, c.o("b", 1.0));
+    let (f_star, b) = (c.positive("f_star")?, c.positive("b")?);
     let t_max = k * sigma_v * s_v;
     Ok(vec![Outcome::newton("t_max", "Reinforcement tension T_max = K·σv·Sv", "Bewehrungszug T_max = K·σv·Sv", t_max), Outcome::metre("l_e", "Embedment length L_e = T/(2·b·f*·σv)", "Verankerungslänge L_e", t_max / (2.0 * b * f_star * sigma_v))])
 }
 
 fn rw_10(c: &Case) -> R {
-    let (q_line, b, z, ka) = (c.positive("q_total")?, c.positive("b")?, c.o("z", 0.0), c.positive("ka")?);
+    let (q_line, b, z, ka) = (c.positive("q_total")?, c.positive("b")?, c.n("z")?, c.positive("ka")?);
     let spread = b + 2.0 * z;
     let q_z = q_line / spread;
     Ok(vec![Outcome::pascal("q_z", "Surcharge at depth z (45° spread)", "Auflast in Tiefe z (45°-Ausbreitung)", q_z), Outcome::pascal("e_h", "Horizontal pressure K_a·q(z)", "Horizontaldruck K_a·q(z)", ka * q_z)])
 }
 
 pub const ENTRIES: &[Entry] = &[
-    Entry { id: "RW-01", part: "EN 1997-1", clause: "9.5", en: "Active earth pressure, Coulomb", de: "Aktiver Erddruck, Coulomb", inputs: &["gamma", "h", "phi_deg", "delta_deg", "alpha_deg", "beta_deg", "q"], eval: rw_01 },
-    Entry { id: "RW-02", part: "EN 1997-1", clause: "9.5", en: "Active earth pressure, Rankine", de: "Aktiver Erddruck, Rankine", inputs: &["gamma", "h", "phi_deg", "beta_deg", "c", "z"], eval: rw_02 },
+    Entry { id: "RW-01", part: "EN 1997-1", clause: "9.5", en: "Active earth pressure, Coulomb", de: "Aktiver Erddruck, Coulomb", inputs: &["gamma", "h", "phi_deg", "delta_deg", "alpha_deg", "beta_deg", "q", "approach", "situation"], eval: rw_01 },
+    Entry { id: "RW-02", part: "EN 1997-1", clause: "9.5", en: "Active earth pressure, Rankine", de: "Aktiver Erddruck, Rankine", inputs: &["gamma", "h", "phi_deg", "beta_deg", "c", "z", "approach", "situation"], eval: rw_02 },
     Entry { id: "RW-03", part: "EN 1997-1", clause: "9.5", en: "Passive earth pressure, curved failure surface", de: "Passiver Erddruck, gekrümmte Gleitfläche", inputs: &["gamma", "t", "phi_deg", "delta_deg", "c", "q", "mobilisation", "approach", "situation"], eval: rw_03 },
     Entry { id: "RW-04", part: "EN 1997-1", clause: "9.5", en: "At-rest earth pressure", de: "Ruhedruck", inputs: &["phi_deg", "gamma", "h", "ocr", "beta_deg", "q"], eval: rw_04 },
-    Entry { id: "RW-05", part: "EN 1997-1", clause: "9.3", en: "Surcharges and water pressure", de: "Auflasten und Wasserdruck", inputs: &["h", "ka", "gamma", "gamma_sat", "z_w", "q", "gamma_w", "strip_q", "strip_b", "strip_a", "strip_z"], eval: rw_05 },
+    Entry { id: "RW-05", part: "EN 1997-1", clause: "9.3", en: "Surcharges and water pressure", de: "Auflasten und Wasserdruck", inputs: &["h", "ka", "gamma", "q", "water_table", "z_w", "gamma_sat", "gamma_w", "strip_q", "strip_b", "strip_a", "strip_z"], eval: rw_05 },
     Entry { id: "RW-06", part: "EN 1997-1", clause: "9.7", en: "Gravity and cantilever wall verifications", de: "Nachweise Schwergewichts- und Winkelstützwand", inputs: &["b", "w", "x_w", "eah_g", "arm_g", "eah_q", "arm_q", "eav", "x_v", "phi_base_deg", "approach", "situation"], eval: rw_06 },
     Entry { id: "RW-08", part: "EN 1998-5", clause: "7.3", en: "Seismic active earth pressure, Mononobe-Okabe", de: "Seismischer aktiver Erddruck, Mononobe-Okabe", inputs: &["gamma", "h", "phi_deg", "delta_deg", "alpha_deg", "beta_deg", "kh", "kv"], eval: rw_08 },
     Entry { id: "RW-09", part: "EN 1997-1", clause: "9.8", en: "Reinforced soil internal stability", de: "Innere Standsicherheit bewehrter Erde", inputs: &["k", "sigma_v", "s_v", "f_star", "b"], eval: rw_09 },

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-native-encoding-action-tests",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919390621,
+ "digest": "bfd9e59c5a2e84bf",
+ "firstError": {
+  "code": "E0433",
+  "target": "lib:semio_framework_value_native_encoding_action_tests",
+  "message": "cannot find module or crate `semio_framework_test_fixtures` in this scope",
+  "file": "🔨️modules/🌱️value/🛫️encode/🧪️tests/🥣️action/📦️packages/🦀️rust/../../../../🎟️action/🧪️tests/🦀️.rs",
+  "line": 110
+ }
+}

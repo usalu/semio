@@ -107,6 +107,43 @@ async fn render_in(app: &mut context::NormApp, role: &str, locale: Locale) -> St
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, &body_key(handcrafted::VARIANT, false, role), &ViewModel::new(locale, Terminology::Native), app.1.cx()).await.expect("render projection")
 }
 
+/// 📜️ Everything the footing window shows while the host scrolls through the first load case of the first footing.
+async fn first_load_case(app: &mut context::NormApp, locale: Locale) -> String {
+    let footing = app.snapshot().expect("projection").footings[0].clone();
+    let body = body_key(handcrafted::VARIANT, false, handcrafted::ROLE_FOOTING);
+    let entry = format!("{body}.footing.{}", footing.id);
+    let keys = [format!("{body}.footings"), entry.clone(), format!("{entry}.case.{}", footing.load_cases[0].id)];
+    let (slots, rows) = (10, 14);
+    let mut shown = String::new();
+    for (slot, row) in (0..slots).map(|slot| (slot, 0)).chain((0..rows).map(|row| (slots - 1, row))) {
+        let mut view = ViewModel::new(locale, Terminology::Native);
+        view.tree_windows.extend([0, slot, row].into_iter().enumerate().map(|(depth, offset)| semio_plugin::TreeWindowRequest { body_key: body.clone(), node_key: keys[..=depth].join(semio_plugin::TREE_WINDOW_PATH_SEPARATOR), open: Some(true), offset, rows: if depth == 2 { 4 } else { 1 } }));
+        shown.push_str(&semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, &body, &view, app.1.cx()).await.expect("render projection"));
+    }
+    shown
+}
+
+/// 📜️ However many layers, footings and walls the document holds, every one is reached by scrolling and the window stays inside the node budget, in the editor and the viewer, in English and German.
+#[test]
+fn every_entry_of_every_list_is_reached_inside_the_node_budget() {
+    use semio_s_artifact_norm_en1997_model::En1997Snapshot;
+    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
+    let fixture = fixture();
+    let rows = fixture["longLists"]["lists"].as_array().expect("lists");
+    let text = |row: &'static str| move |list: &Value| list[row].as_str().expect("text").to_owned();
+    let owned: Vec<[String; 4]> = rows.iter().map(|list| ["role", "path", "list", "entry"].map(|key| text(key)(list))).collect();
+    let lists: Vec<SignatureList<'_>> = owned.iter().map(|[role, path, list, entry]| SignatureList { role, path, list, entry }).collect();
+    let windows = SignatureWindows::<En1997Snapshot, (semio_s_plugin_norm_compliance::CheckReport, En1997Snapshot)> {
+        body: &|role, _| body_key(handcrafted::VARIANT, false, role),
+        prepare: &|document: En1997Snapshot| (semio_s_artifact_norm_en1997_checks::check_project(&document), document),
+        draw: &|(report, document), body, locale, editor, view| {
+            let cx = handcrafted::Cx { document, report, controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::en1997_field_meta), locale };
+            handcrafted::render(&cx, body, &semio_plugin::TreeWindows::for_body(view, body)).expect("signature window")
+        },
+    };
+    assert_eq!(signature_window_findings(&En1997Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), &windows, &lists), Vec::<String>::new());
+}
+
 #[semio_framework_async_macros::async_test]
 async fn every_signature_window_speaks_the_vocabulary_of_the_standard_in_english_and_german() {
     let fixture = fixture();
@@ -137,7 +174,7 @@ async fn every_signature_window_offers_a_text_alternative_a_table_twin_and_statu
     let profile = render_in(&mut app, handcrafted::ROLE_SOIL_PROFILE, Locale::En).await;
     assert!(profile.contains("soil-profile:log"), "the log is drawn with its table twin");
     let approach = render_in(&mut app, handcrafted::ROLE_DESIGN_APPROACH, Locale::De).await;
-    for status in [CheckStatus::Pass, CheckStatus::Warning, CheckStatus::Fail] {
+    for status in [CheckStatus::Pass, CheckStatus::Warning, CheckStatus::UnverifiedBasis, CheckStatus::Fail] {
         let glyph_and_word = semio_s_plugin_norm_app_surface::status_glyph_text(status, Locale::De);
         assert!(approach.contains(&glyph_and_word), "a verification is a glyph and a word: {glyph_and_word} missing in {approach}");
     }
@@ -222,16 +259,71 @@ async fn footing_precaution_fields_preserve_siblings_in_bulk_and_clear() {
     let case = &app.snapshot().expect("projection").footings[0].load_cases[0];
     assert_eq!(case.precaution_reference.as_deref(), Some("drawing"));
     assert_eq!(case.precaution_assessment.as_deref(), Some("reviewed"));
-    assert_eq!(case.precaution_conclusion.as_deref(), Some("adequate"));
+    assert_eq!(case.precaution_conclusion, Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate));
     context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{base}.precautionReference"), value_json: "null".into() })).await;
     let case = &app.snapshot().expect("projection").footings[0].load_cases[0];
     assert_eq!(case.precaution_reference, None);
     assert_eq!(case.precaution_assessment.as_deref(), Some("reviewed"));
-    assert_eq!(case.precaution_conclusion.as_deref(), Some("adequate"));
-    let shown = render_in(&mut app, handcrafted::ROLE_FOOTING, Locale::En).await;
+    assert_eq!(case.precaution_conclusion, Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate));
+    let shown = first_load_case(&mut app, Locale::En).await;
     assert!(shown.contains("Precaution assessment"), "{shown}");
-    let shown_de = render_in(&mut app, handcrafted::ROLE_FOOTING, Locale::De).await;
+    let shown_de = first_load_case(&mut app, Locale::De).await;
     assert!(shown_de.contains("Beurteilung besonderer Maßnahmen"), "{shown_de}");
+    context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{base}.precautionConclusion"), value_json: "\"notAssessed\"".into() })).await;
+    let case = &app.snapshot().expect("projection").footings[0].load_cases[0];
+    assert_eq!((case.precaution_conclusion, case.precaution_assessment.as_deref()), (None, Some("reviewed")), "the entry for not assessed clears the conclusion only");
+    context::close(&mut app);
+}
+
+/// 🕳️ Every optional field of the schema stands in the properties window and in the sheets while it is empty, and every optional number takes a value there through its own mutation, keeps its neighbours and can be emptied again.
+#[semio_framework_async_macros::async_test]
+async fn every_empty_optional_field_is_offered_and_can_be_emptied_again() {
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_s_artifact_norm_en1997_editor::handcrafted::empty_fields::{sheet_tree, window_tree, OPTIONAL_FIELDS};
+    use semio_s_plugin_norm_app_surface::get_value_at_path;
+    let accepts = |rule: &Value, kind: &str| rule["type"].as_array().is_some_and(|kinds| kinds.iter().any(|one| one == kind)) || rule["anyOf"].as_array().is_some_and(|kinds| kinds.iter().any(|one| one["type"] == kind));
+    let schema: Value = serde_json::from_str(include_str!("../../../🧬️schema/📸️snapshot/🔣️.json")).expect("snapshot schema");
+    let declared: std::collections::BTreeSet<&str> = schema["$defs"].as_object().expect("definitions").values().flat_map(|body| body["properties"].as_object().into_iter().flatten()).filter(|(_, rule)| accepts(rule, "null")).map(|(field, _)| field.as_str()).collect();
+    let offered: std::collections::BTreeSet<&str> = OPTIONAL_FIELDS.iter().map(|path| path.rsplit('.').next().expect("field")).collect();
+    assert_eq!(offered, declared);
+    let mut app = context::app_with_registry().await;
+    let doc = app.snapshot().expect("projection").clone();
+    let id = |path: &str| -> String {
+        let footing = &doc.footings[0];
+        let (case, row) = (&footing.load_cases[0], path.split("[]").next().expect("list"));
+        let first = match row {
+            "footings" if path.contains("variableActions") => return format!("footings[id={}].loadCases[id={}].variableActions[id={}]", footing.id, case.id, case.variable_actions[0].id),
+            "footings" if path.contains("loadCases") => return format!("footings[id={}].loadCases[id={}]", footing.id, case.id),
+            "footings" => &footing.id,
+            "retainingWalls" => &doc.retaining_walls[0].id,
+            "slopes" => &doc.slopes[0].id,
+            "pileGroups" => &doc.pile_groups[0].id,
+            "piles" => &doc.piles[0].id,
+            "embeddedWalls" => &doc.embedded_walls[0].id,
+            "anchors" => &doc.anchors[0].id,
+            other => panic!("no row for {other}"),
+        };
+        format!("{row}[id={first}]")
+    };
+    let concrete = |path: &str| format!("{}.{}", id(path), path.rsplit('.').next().expect("field"));
+    let trees = [window_tree(&doc.to_value()), sheet_tree(doc.to_value())];
+    for path in OPTIONAL_FIELDS.iter().map(|path| concrete(path)) {
+        assert!(trees.iter().all(|tree| get_value_at_path(tree, &path) == Ok(&DslValue::Null)), "{path} is not offered");
+    }
+    let numbers: std::collections::BTreeSet<&str> = schema["$defs"].as_object().expect("definitions").values().flat_map(|body| body["properties"].as_object().into_iter().flatten()).filter(|(_, rule)| accepts(rule, "null") && accepts(rule, "number")).map(|(field, _)| field.as_str()).collect();
+    let paths: Vec<String> = OPTIONAL_FIELDS.iter().filter(|path| numbers.contains(path.rsplit('.').next().expect("field"))).map(|path| concrete(path)).collect();
+    assert_eq!(paths.len(), 15);
+    for path in &paths {
+        context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: path.clone(), value_json: "0.5".into() })).await;
+    }
+    let full = app.snapshot().expect("projection").to_value();
+    for path in &paths {
+        assert!(matches!(get_value_at_path(&full, path), Ok(DslValue::Number(number)) if number.as_f64() == 0.5), "{path} lost its value to a neighbour");
+    }
+    for path in &paths {
+        context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: path.clone(), value_json: "null".into() })).await;
+    }
+    assert_eq!(app.snapshot().expect("projection").to_value(), doc.to_value(), "emptied again the document is the one before");
     context::close(&mut app);
 }
 
@@ -251,5 +343,69 @@ async fn footing_interface_fields_preserve_siblings_in_bulk_and_clear() {
     let footing = &app.snapshot().expect("projection").footings[0];
     assert_eq!(footing.base_interface_friction_deg, None);
     assert_eq!(footing.base_interface_reference.as_deref(), Some("ground report 7"));
+    context::close(&mut app);
+}
+
+/// 🌊️ A load case takes a second variable action, its category and values are edited, and it is removed again; the window labels the group and the category in English and German.
+#[semio_framework_async_macros::async_test]
+async fn a_load_case_holds_several_variable_actions_that_the_window_edits() {
+    use semio_s_artifact_norm_en1997_model::VariableActionCategory;
+    let mut app = context::app_with_registry().await;
+    let footing = &app.snapshot().expect("projection").footings[0];
+    let path = format!("footings[id={}].loadCases[id={}].variableActions", footing.id, footing.load_cases[0].id);
+    let count = footing.load_cases[0].variable_actions.len();
+    let wind = serde_json::json!({"id":"wind-x","category":"wind","vertical":0.0,"horizontal":15000.0,"moment":20000.0}).to_string();
+    context::dispatch(&mut app, En1997Command::InsertItem(insert_item::InsertItem { path: path.clone(), index: count as u32, value_json: Some(wind) })).await;
+    let action = app.snapshot().expect("projection").footings[0].load_cases[0].variable_actions[count].clone();
+    assert_eq!((action.category, action.horizontal), (VariableActionCategory::Wind, 15_000.0));
+    context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{path}[id=wind-x].category"), value_json: "\"snow\"".into() })).await;
+    context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{path}[id=wind-x].vertical"), value_json: "60000".into() })).await;
+    let action = app.snapshot().expect("projection").footings[0].load_cases[0].variable_actions[count].clone();
+    assert_eq!((action.category, action.vertical), (VariableActionCategory::Snow, 60_000.0));
+    let shown = first_load_case(&mut app, Locale::En).await;
+    assert!(shown.contains("Variable action wind-x") && shown.contains("Action category"), "{shown}");
+    let shown_de = first_load_case(&mut app, Locale::De).await;
+    assert!(shown_de.contains("Veränderliche Einwirkung wind-x"), "{shown_de}");
+    context::dispatch(&mut app, En1997Command::RemoveItem(remove_item::RemoveItem { path, index: count as u32 })).await;
+    assert_eq!(app.snapshot().expect("projection").footings[0].load_cases[0].variable_actions.len(), count);
+    context::close(&mut app);
+}
+
+/// 🌊️ A pile and an uplift case take a second variable action, its category and value are edited, and it is removed again; the fields are named in English and German.
+#[semio_framework_async_macros::async_test]
+async fn piles_and_uplift_cases_hold_several_variable_actions_that_the_editor_changes() {
+    use semio_s_artifact_norm_en1997_model::VariableActionCategory;
+    let mut app = context::app_with_registry().await;
+    let before = app.snapshot().expect("projection");
+    for (collection, id, count, row, field) in [
+        ("piles", before.piles[0].id.clone(), before.piles[0].variable_actions.len(), serde_json::json!({"id":"wind-x","category":"wind","compression":150000.0,"tension":80000.0}), "tension"),
+        ("upliftCases", before.uplift_cases[0].id.clone(), before.uplift_cases[0].variable_actions.len(), serde_json::json!({"id":"wind-x","category":"wind","destabilizing":80000.0}), "destabilizing"),
+    ] {
+        let path = format!("{collection}[id={id}].variableActions");
+        context::dispatch(&mut app, En1997Command::InsertItem(insert_item::InsertItem { path: path.clone(), index: count as u32, value_json: Some(row.to_string()) })).await;
+        context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{path}[id=wind-x].category"), value_json: "\"snow\"".into() })).await;
+        context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{path}[id=wind-x].{field}"), value_json: "60000".into() })).await;
+        let after = app.snapshot().expect("projection");
+        let (length, category, value) = if collection == "piles" {
+            let actions = &after.piles[0].variable_actions;
+            (actions.len(), actions[count].category, actions[count].tension)
+        } else {
+            let actions = &after.uplift_cases[0].variable_actions;
+            (actions.len(), actions[count].category, actions[count].destabilizing)
+        };
+        assert_eq!((length, category, value), (count + 1, VariableActionCategory::Snow, 60_000.0), "{collection}");
+        context::dispatch(&mut app, En1997Command::RemoveItem(remove_item::RemoveItem { path, index: count as u32 })).await;
+    }
+    assert_eq!(app.snapshot().expect("projection"), before);
+    for (path, en, de) in [
+        ("piles[0].variableActions[0].category", "Action category (sets ψ0)", "Einwirkungskategorie (bestimmt ψ0)"),
+        ("piles[0].variableActions[0].compression", "Compression variable Q_k", "Druck veränderlich Q_k"),
+        ("piles[0].variableActions[0].tension", "Tension variable Q_t,k", "Zug veränderlich Q_t,k"),
+        ("upliftCases[0].variableActions[0].category", "Action category (sets ψ0)", "Einwirkungskategorie (bestimmt ψ0)"),
+        ("upliftCases[0].variableActions[0].destabilizing", "Variable destabilizing Q_dst,k", "Veränderlich destabilisierend Q_dst,k"),
+    ] {
+        let spec = semio_s_artifact_norm_en1997_editor::field_meta::en1997_field_meta(path).expect(path);
+        assert_eq!((spec.label(Locale::En), spec.label(Locale::De), spec.read_only), (en, de, false), "{path}");
+    }
     context::close(&mut app);
 }

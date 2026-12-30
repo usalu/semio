@@ -34,14 +34,17 @@ pub struct InputSpec {
     pub kind: InputKind,
     pub unit: UnitId,
     pub range: Option<(f64, f64)>,
+    pub needed: bool,
     pub lever: bool,
+    pub whole: bool,
+    pub yes_no: bool,
     pub example: Option<f64>,
     pub example_text: Option<&'static str>,
     pub choices: &'static [InputChoice],
 }
 impl InputSpec {
     const fn base(key: &'static str, en: &'static str, de: &'static str, kind: InputKind, unit: UnitId, choices: &'static [InputChoice]) -> Self {
-        Self { key, en, de, scope: "", kind, unit, range: None, lever: false, example: None, example_text: None, choices }
+        Self { key, en, de, scope: "", kind, unit, range: None, needed: false, lever: false, whole: false, yes_no: false, example: None, example_text: None, choices }
     }
     pub const fn number(key: &'static str, en: &'static str, de: &'static str, unit: UnitId) -> Self { Self::base(key, en, de, InputKind::Number, unit, &[]) }
     pub const fn vector(key: &'static str, en: &'static str, de: &'static str, unit: UnitId) -> Self { Self::base(key, en, de, InputKind::Vector, unit, &[]) }
@@ -49,6 +52,12 @@ impl InputSpec {
     pub const fn choice(key: &'static str, en: &'static str, de: &'static str, choices: &'static [InputChoice]) -> Self { Self::base(key, en, de, InputKind::Choice, UnitId::One, choices) }
     pub const fn text(key: &'static str, en: &'static str, de: &'static str) -> Self { Self::base(key, en, de, InputKind::Text, UnitId::One, &[]) }
     pub const fn range(mut self, min: f64, max: f64) -> Self { self.range = Some((min, max)); self }
+    /// 🕳️ Marks a number whose 0 has no meaning of its own or favours the check: an entered 0 is reported as open and names the input. An input whose label says what 0 means is not marked.
+    pub const fn needed(mut self) -> Self { self.needed = true; self }
+    /// 🔢️ Marks a count or a class: a fraction is refused.
+    pub const fn whole(mut self) -> Self { self.whole = true; self }
+    /// 🔘️ Marks a yes or no answer: only 0 and 1 are accepted.
+    pub const fn yes_no(mut self) -> Self { self.yes_no = true; self }
     pub const fn lever(mut self) -> Self { self.lever = true; self }
     pub const fn example(mut self, value: f64) -> Self { self.example = Some(value); self }
     pub const fn example_text(mut self, value: &'static str) -> Self { self.example_text = Some(value); self }
@@ -314,15 +323,31 @@ pub fn geometry_m<C: CaseCatalogue>(entry: &CaseEntry, values: &CaseValues) -> O
 pub fn input_path(case_id: &str, key: &str, number: bool) -> String {
     format!("cases[id={case_id}].{}[id={key}].value", if number { "numbers" } else { "texts" })
 }
+/// 🎯️ The value row of a declared input as remedy target, for a vector or series its first element; the row need not exist yet.
+pub fn input_target(case_id: &str, row: &InputSpec) -> SubjectRef {
+    let key = if row.is_sequence() { row.element_key(0) } else { row.key.to_owned() };
+    SubjectRef::new(case_id, input_path(case_id, &key, row.is_number()), loc(row.en, row.de))
+}
 //#endregion 🔖️Cases
 
 //#region 🔖️Validation
+/// 🔢️ The sentence, English and German, that refuses a fraction for the count or class `{label}`.
+pub const WHOLE_NUMBER: (&str, &str) = ("“{label}” must be a whole number", "„{label}“ muss eine ganze Zahl sein");
+/// 🔘️ The sentence, English and German, that refuses another number than 0 and 1 for the yes or no answer `{label}`.
+pub const YES_NO: (&str, &str) = ("“{label}” must be 0 or 1", "„{label}“ muss 0 oder 1 sein");
+/// 🏷️ A label as it reads inside a sentence, without the note on how a list is entered.
+pub fn inline_label(label: &str) -> &str {
+    label.trim_end_matches(" (one value per element)").trim_end_matches(" (je ein Wert pro Element)")
+}
 /// ⚠️ Why an input of a case is not acceptable.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CaseIssue {
     UnknownInput { key: String },
     WrongKind { key: String },
     OutOfRange { key: String, value: f64, min: f64, max: f64 },
+    Zero { key: String },
+    Fraction { key: String },
+    NotYesNo { key: String },
     NotAChoice { key: String, value: String },
 }
 /// 🧪 Every issue of `values` against the vocabulary of `entry`; a key that is not a vocabulary row at all is unknown, a number stored as text (or the reverse) is of the wrong kind.
@@ -333,8 +358,14 @@ pub fn issues<C: CaseCatalogue>(entry: &CaseEntry, values: &CaseValues) -> Vec<C
             None => out.push(CaseIssue::UnknownInput { key: key.clone() }),
             Some(row) if !row.is_number() => out.push(CaseIssue::WrongKind { key: key.clone() }),
             Some(row) => {
-                if let Some((min, max)) = row.range.filter(|(min, max)| value < min || value > max) {
+                if let Some((min, max)) = row.range.filter(|(min, max)| !(*min..=*max).contains(value)) {
                     out.push(CaseIssue::OutOfRange { key: key.clone(), value: *value, min, max });
+                } else if row.yes_no && *value != 0.0 && *value != 1.0 {
+                    out.push(CaseIssue::NotYesNo { key: key.clone() });
+                } else if row.whole && value.fract() != 0.0 {
+                    out.push(CaseIssue::Fraction { key: key.clone() });
+                } else if row.needed && *value == 0.0 {
+                    out.push(CaseIssue::Zero { key: key.clone() });
                 }
             }
         }
@@ -362,45 +393,67 @@ fn row_target(value: &SubjectRef) -> SubjectRef {
 fn issue_result<C: CaseCatalogue>(entry: &CaseEntry, case: &DesignCase, annex: AnnexChoice, issue: &CaseIssue) -> CheckResult {
     let (key, number) = match issue {
         CaseIssue::UnknownInput { key } | CaseIssue::WrongKind { key } => (key.as_str(), case.values.numbers.contains_key(key)),
-        CaseIssue::OutOfRange { key, .. } => (key.as_str(), true),
+        CaseIssue::OutOfRange { key, .. } | CaseIssue::Zero { key } | CaseIssue::Fraction { key } | CaseIssue::NotYesNo { key } => (key.as_str(), true),
         CaseIssue::NotAChoice { key, .. } => (key.as_str(), false),
     };
     let row = spec::<C>(entry.id, key);
+    let (label_en, label_de) = row.map_or((key, key), |r| (inline_label(r.en), inline_label(r.de)));
     let target = SubjectRef::new(&case.id, input_path(&case.id, key, number), loc(row.map_or(key, |r| r.en), row.map_or(key, |r| r.de)));
     let builder = CheckResult::assess(
         format!("case.{}.input.{}.{key}", entry.id.to_ascii_lowercase(), case.id),
         entry.part,
         ClauseId::new(entry.part, format!("§{}", entry.clause), entry.clause),
         target.clone(),
-        loc(&format!("{} – input {key}", entry.en), &format!("{} – Eingabe {key}", entry.de)),
+        loc(&format!("{} – input “{label_en}”", entry.en), &format!("{} – Eingabe „{label_de}“", entry.de)),
     )
     .annex(annex)
-    .status(CheckStatus::Fail);
+    .status(if matches!(issue, CaseIssue::Zero { .. }) { CheckStatus::UnverifiedBasis } else { CheckStatus::Fail });
     match issue {
+        CaseIssue::Zero { .. } => {
+            let (en, de) = row.map_or((key, key), |r| (r.en, r.de));
+            builder
+                .explanation(loc(&format!("The input “{label_en}” is 0. A 0 can be meant or forgotten, so the case stays open."), &format!("Die Eingabe „{label_de}“ ist 0. Eine 0 kann gemeint oder vergessen sein, deshalb bleibt der Fall offen.")))
+                .remedy(Remedy::advisory(target, loc(&format!("Check the input {en}."), &format!("Die Eingabe {de} prüfen."))))
+                .build()
+        }
+        CaseIssue::Fraction { .. } => {
+            let (en, de) = row.map_or((key, key), |r| (r.en, r.de));
+            builder
+                .explanation(loc(&format!("{}: {}. The case is not calculated.", entry.id, WHOLE_NUMBER.0.replace("{label}", inline_label(en))), &format!("{}: {}. Der Fall wird nicht berechnet.", entry.id, WHOLE_NUMBER.1.replace("{label}", inline_label(de)))))
+                .remedy(Remedy::advisory(target, loc(&format!("Enter a whole number for {en}."), &format!("Für {de} eine ganze Zahl eingeben."))))
+                .build()
+        }
+        CaseIssue::NotYesNo { .. } => {
+            let (en, de) = row.map_or((key, key), |r| (r.en, r.de));
+            builder
+                .explanation(loc(&format!("{}: {}. The case is not calculated.", entry.id, YES_NO.0.replace("{label}", inline_label(en))), &format!("{}: {}. Der Fall wird nicht berechnet.", entry.id, YES_NO.1.replace("{label}", inline_label(de)))))
+                .remedy(Remedy::advisory(target, loc(&format!("Enter 0 or 1 for {en}."), &format!("Für {de} 0 oder 1 eingeben."))))
+                .build()
+        }
         CaseIssue::UnknownInput { .. } => builder
             .explanation(loc(&format!("Input {key} is not defined by the catalogue."), &format!("Die Eingabe {key} ist im Katalog nicht definiert.")))
             .remedy(Remedy::remove(row_target(&target), loc(&format!("Remove the input {key}; the catalogue does not define it."), &format!("Die Eingabe {key} entfernen; der Katalog definiert sie nicht."))))
             .build(),
         CaseIssue::WrongKind { .. } => builder
-            .explanation(loc(&format!("Input {key} is stored with the wrong kind."), &format!("Die Eingabe {key} ist mit falscher Art gespeichert.")))
-            .remedy(Remedy::remove(row_target(&target), loc(&format!("Remove the wrongly typed input {key} and enter it again with the kind the catalogue declares."), &format!("Die falsch typisierte Eingabe {key} entfernen und mit der im Katalog deklarierten Art neu eingeben."))))
+            .explanation(loc(&format!("The input “{label_en}” is stored with the wrong kind."), &format!("Die Eingabe „{label_de}“ ist mit falscher Art gespeichert.")))
+            .remedy(Remedy::remove(row_target(&target), loc(&format!("Remove the wrongly typed input “{label_en}” and enter it again with the kind the catalogue declares."), &format!("Die falsch typisierte Eingabe „{label_de}“ entfernen und mit der im Katalog deklarierten Art neu eingeben."))))
             .build(),
         CaseIssue::OutOfRange { value, min, max, .. } => {
             let unit = row.map_or(UnitId::One, |r| r.unit);
             let below = value < min;
             let bound = if below { *min } else { *max };
-            let action = loc(&format!("Set {key} to {bound} {}.", unit.symbol()), &format!("{key} auf {bound} {} setzen.", unit.symbol()));
+            let action = loc(&format!("Set “{label_en}” to {bound} {}.", unit.symbol()), &format!("„{label_de}“ auf {bound} {} setzen.", unit.symbol()));
             let remedy = if below { Remedy::at_least(target, quantity(*value), quantity(bound), action) } else { Remedy::at_most(target, quantity(*value), quantity(bound), action) };
             builder
-                .explanation(loc(&format!("Input {key} = {value} is outside {min} … {max} {}.", unit.symbol()), &format!("Die Eingabe {key} = {value} liegt außerhalb {min} … {max} {}.", unit.symbol())))
+                .explanation(loc(&format!("{label_en} = {value} is outside {min} … {max} {}. The case is not calculated.", unit.symbol()), &format!("{label_de} = {value} liegt außerhalb {min} … {max} {}. Der Fall wird nicht berechnet.", unit.symbol())))
                 .remedy(remedy)
                 .build()
         }
         CaseIssue::NotAChoice { value, .. } => {
             let options: Vec<String> = row.map(|r| r.choices.iter().map(|choice| choice.value.to_string()).collect()).unwrap_or_default();
             builder
-                .explanation(loc(&format!("'{value}' is not an option of {key}."), &format!("'{value}' ist keine Option von {key}.")))
-                .remedy(Remedy::one_of(target, options, loc(&format!("Select an option for {key}."), &format!("Option für {key} wählen."))))
+                .explanation(loc(&format!("'{value}' is not an option of “{label_en}”."), &format!("'{value}' ist keine Option von „{label_de}“.")))
+                .remedy(Remedy::one_of(target, options, loc(&format!("Select an option for “{label_en}”."), &format!("Option für „{label_de}“ wählen."))))
                 .build()
         }
     }
@@ -419,24 +472,30 @@ fn lever_remedy<C: CaseCatalogue>(entry: &CaseEntry, case: &DesignCase, utilizat
 }
 /// 🩹 The advisory remedy of a failing catalogue result no lever input could size: it names the declared inputs to revise and is not applicable as a one-click write.
 fn revise_inputs_notice<C: CaseCatalogue>(entry: &CaseEntry, result: &CheckResult) -> Remedy {
-    let keys: Vec<String> = declared::<C>(entry).iter().map(|row| row.key.to_owned()).collect();
-    let list = keys.join(", ");
-    let action = loc(&format!("Revise the inputs of this case ({list}) until the check passes."), &format!("Die Eingaben dieses Falls ({list}) überarbeiten, bis der Nachweis erfüllt ist."));
+    let (en, de): (Vec<&str>, Vec<&str>) = declared::<C>(entry).iter().map(|row| (inline_label(row.en), inline_label(row.de))).unzip();
+    let (en, de) = (en.join(", "), de.join(", "));
+    let action = loc(&format!("Revise the inputs of this case ({en}) until the check passes."), &format!("Die Eingaben dieses Falls ({de}) überarbeiten, bis der Nachweis erfüllt ist."));
     Remedy::advisory(result.subject.clone(), action)
 }
 //#endregion 🔖️Validation
 
 //#region 🔖️Evaluation
-/// 🧮 Evaluates one design case: input issues first, then the catalogue results re-addressed to the case row (a remedy aimed at the catalogue row is dropped: the row is no field); failing results gain a sizing remedy on the first lever input that is set.
+/// 🧮 Evaluates one design case: input issues first; with an input outside its range a fraction for a count or another number than 0 and 1 for a yes or no answer they are the whole result and nothing is calculated, otherwise the catalogue results follow, re-addressed to the case row (a remedy aimed at the catalogue row is dropped: the row is no field); failing results gain a sizing remedy on the first lever input that is set.
 pub fn evaluate_case<C: CaseCatalogue>(case: &DesignCase, annex: AnnexChoice) -> Vec<CheckResult> {
     let subject = case.subject();
     let Some(entry) = entry::<C>(&case.entry_id) else {
         return vec![CheckResult::assess(format!("case.unknown.{}", case.id), "Design case", ClauseId::new("Design case", "§0", "0"), subject, loc("Unknown catalogue entry", "Unbekannter Katalogeintrag"))
             .annex(annex)
-            .not_applicable(loc(&format!("No catalogue entry {}.", case.entry_id), &format!("Kein Katalogeintrag {}.", case.entry_id)))
+            .evidence_only(CheckStatus::UnverifiedBasis)
+            .explanation(loc(&format!("No catalogue entry {}, so the case is not checked.", case.entry_id), &format!("Kein Katalogeintrag {}, der Fall wird deshalb nicht nachgewiesen.", case.entry_id)))
+            .remedy(Remedy::advisory(SubjectRef::new(&case.id, format!("cases[id={}].entryId", case.id), loc("Catalogue entry", "Katalogeintrag")), loc("Choose an existing catalogue entry.", "Einen vorhandenen Katalogeintrag wählen.")))
             .build()];
     };
-    let mut out: Vec<CheckResult> = issues::<C>(&entry, &case.values).iter().map(|issue| issue_result::<C>(&entry, case, annex, issue)).collect();
+    let issues = issues::<C>(&entry, &case.values);
+    let mut out: Vec<CheckResult> = issues.iter().map(|issue| issue_result::<C>(&entry, case, annex, issue)).collect();
+    if issues.iter().any(|issue| matches!(issue, CaseIssue::OutOfRange { .. } | CaseIssue::Fraction { .. } | CaseIssue::NotYesNo { .. })) {
+        return out;
+    }
     for mut result in C::evaluate(&entry, annex, case) {
         let catalogue_row = std::mem::replace(&mut result.subject, subject.clone()).path;
         result.remedies.retain(|remedy| remedy.target.path != catalogue_row);

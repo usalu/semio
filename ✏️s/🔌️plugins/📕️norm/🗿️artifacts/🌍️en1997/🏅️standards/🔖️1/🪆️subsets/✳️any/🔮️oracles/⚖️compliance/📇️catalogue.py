@@ -52,31 +52,35 @@ class Inputs:
         self.annex, self.num, self.text = annex, num, text
         self.de = annex.lower() == "de"
 
-    def get(self, key, default=None):
-        if key in self.num:
-            return self.num[key]
-        if default is None:
-            raise KeyError(key)
-        return default
+    def get(self, key):
+        """🔢️ The entered number; an absent one raises KeyError with its key, no value is ever filled in."""
+        return self.num[key]
+
+    def group(self, *keys):
+        """🧩️ The inputs of one additional check: None without any of them, otherwise all of them."""
+        return tuple(self.num[key] for key in keys) if any(key in self.num for key in keys) else None
+
+    def beside(self, action, key):
+        """⚖️ The companion of an action, asked for while the action is not zero."""
+        return self.num[key] if action else 0.0
 
     def has(self, key):
         return key in self.num
 
     def series(self, prefix):
-        out, i = [], 1
-        while f"{prefix}{i}" in self.num:
-            out.append(self.num[f"{prefix}{i}"])
-            i += 1
-        return out
+        """📏️ The members of a numbered series up to the last one; a gap raises KeyError with its key."""
+        numbers = [key[len(prefix):] for key in self.num if key.startswith(prefix)]
+        last = max((int(number) for number in numbers if number.isdecimal()), default=0)
+        return [self.num[f"{prefix}{i}"] for i in range(1, last + 1)]
 
     def factors(self):
-        return G.factors(self.annex, self.text.get("approach", "da2"), self.text.get("situation", "bsP"))
+        return G.factors(self.annex, self.text["approach"], self.text["situation"])
 
     def upl(self):
-        return G.equ_upl_hyd(self.annex, self.text.get("situation", "bsP"))
+        return G.equ_upl_hyd(self.annex, self.text["situation"])
 
     def gamma_w(self):
-        return self.num.get("gamma_w", 10000.0 if self.de else 9810.0)
+        return self.num["gamma_w"]
 
 
 def pf_01(c):
@@ -86,7 +90,7 @@ def pf_01(c):
 
 def rw_01(c):
     gamma, h, phi = c.get("gamma"), c.get("h"), c.get("phi_deg")
-    delta, alpha, beta, q = c.get("delta_deg", 0.0), c.get("alpha_deg", 0.0), c.get("beta_deg", 0.0), c.get("q", 0.0)
+    delta, alpha, beta, q = c.get("delta_deg"), c.get("alpha_deg"), c.get("beta_deg"), c.get("q")
     f = c.factors()
     phi = math.degrees(math.atan(math.tan(R(phi)) / f["gamma_phi"]))
     ka = G.ka_coulomb(phi, delta, alpha, beta)
@@ -98,27 +102,27 @@ def rw_02(c):
     gamma, h, phi = c.get("gamma"), c.get("h"), c.get("phi_deg")
     f = c.factors()
     phi = math.degrees(math.atan(math.tan(R(phi)) / f["gamma_phi"]))
-    ka = G.ka_rankine(phi, c.get("beta_deg", 0.0))
-    coh = c.get("c", 0.0) / f["gamma_c"]
-    z = c.get("z", h)
+    ka = G.ka_rankine(phi, c.get("beta_deg"))
+    coh = c.get("c") / f["gamma_c"]
+    z = c.get("z")
     z0 = 2 * coh / (gamma * math.sqrt(ka)) if coh > 0 else 0.0
     thrust = 0.5 * (ka * gamma * h - 2 * coh * math.sqrt(ka)) * (h - z0) if h > z0 else 0.0
     return dict(ka=ka, z0=z0, e_z=max(ka * gamma * z - 2 * coh * math.sqrt(ka), 0.0), e_a=thrust)
 
 
 def rw_03(c):
-    gamma, t, phi, delta = c.get("gamma"), c.get("t"), c.get("phi_deg"), c.get("delta_deg", 0.0)
+    gamma, t, phi, delta = c.get("gamma"), c.get("t"), c.get("phi_deg"), c.get("delta_deg")
     f = c.factors()
     phi = math.degrees(math.atan(math.tan(R(phi)) / f["gamma_phi"]))
     kp = G.kp_log_spiral(phi, delta)
-    ep = 0.5 * gamma * t * t * kp + 2 * c.get("c", 0.0) / f["gamma_c"] * t * math.sqrt(kp) + c.get("q", 0.0) * kp * t
-    return dict(kp_rankine=G.kp_rankine(phi), kp_coulomb=G.kp_coulomb(phi, abs(delta)), kp=kp, e_p_k=ep, e_p_d=min(max(c.get("mobilisation", 1.0), 0.0), 1.0) * ep / c.factors()["gamma_r_e"])
+    ep = 0.5 * gamma * t * t * kp + 2 * c.get("c") / f["gamma_c"] * t * math.sqrt(kp) + c.get("q") * kp * t
+    return dict(kp_rankine=G.kp_rankine(phi), kp_coulomb=G.kp_coulomb(phi, abs(delta)), kp=kp, e_p_k=ep, e_p_d=min(max(c.get("mobilisation"), 0.0), 1.0) * ep / c.factors()["gamma_r_e"])
 
 
 def rw_04(c):
     phi, gamma, h = c.get("phi_deg"), c.get("gamma"), c.get("h")
-    k = G.k0(phi, c.get("ocr", 1.0), c.get("beta_deg", 0.0))
-    q = c.get("q", 0.0)
+    k = G.k0(phi, c.get("ocr"), c.get("beta_deg"))
+    q = c.get("q")
     return dict(k0=k, e_bot=k * (gamma * h + q), e_0=0.5 * k * gamma * h * h + k * q * h)
 
 
@@ -132,8 +136,8 @@ def simpson(f, a, b, n=2000):
 
 def rw_05(c):
     h, ka, gamma = c.get("h"), c.get("ka"), c.get("gamma")
-    gamma_sat = c.get("gamma_sat", gamma + 2000.0)
-    z_w, q, gw = c.get("z_w", h), c.get("q", 0.0), c.gamma_w()
+    q = c.get("q")
+    z_w, gamma_sat, gw = (h, gamma, 0.0) if c.text["water_table"] == "none" else (c.get("z_w"), c.get("gamma_sat"), c.gamma_w())
     zw = min(z_w, h)
 
     def sigma_eff(z):
@@ -148,8 +152,8 @@ def rw_05(c):
     f_earth = simpson(earth, 0, zw, 400) + (simpson(earth, zw, h, 400) if h > zw else 0.0)
     f_water = simpson(water, zw, h, 400) if h > zw else 0.0
     out = dict(e_earth_base=earth(h), u_base=water(h), f_earth=f_earth, f_water=f_water)
-    if all(c.has(k) for k in ("strip_b", "strip_a", "strip_z", "strip_q")):
-        b, a, z, qs = c.get("strip_b"), c.get("strip_a"), c.get("strip_z"), c.get("strip_q")
+    if strip := c.group("strip_b", "strip_a", "strip_z", "strip_q"):
+        b, a, z, qs = strip
         t1, t2 = math.atan((a + b) / z), math.atan(a / z)
         beta = t1 - t2
         out["strip_dsigma_h"] = 2 * qs / PI * (beta - math.sin(beta) * math.cos(beta + 2 * t2))
@@ -158,8 +162,8 @@ def rw_05(c):
 
 def rw_06(c):
     b, w, xw = c.get("b"), c.get("w"), c.get("x_w")
-    eg, ag, eq, aq = c.get("eah_g"), c.get("arm_g"), c.get("eah_q", 0.0), c.get("arm_q", 1.0)
-    ev, xv = c.get("eav", 0.0), c.get("x_v", b)
+    eg, ag, eq, ev = c.get("eah_g"), c.get("arm_g"), c.get("eah_q"), c.get("eav")
+    aq, xv = c.beside(eq, "arm_q"), c.beside(ev, "x_v")
     f, u = c.factors(), c.upl()
     hd = f["gamma_g"] * eg + f["gamma_q"] * eq
     rd = (w + ev) * math.tan(R(c.get("phi_base_deg"))) / f["gamma_phi"] / f["gamma_r_h"]
@@ -175,7 +179,7 @@ def rw_06(c):
 
 def rw_08(c):
     gamma, h, phi = c.get("gamma"), c.get("h"), c.get("phi_deg")
-    d, psi, beta, kh, kv = c.get("delta_deg", 0.0), c.get("alpha_deg", 0.0), c.get("beta_deg", 0.0), c.get("kh"), c.get("kv", 0.0)
+    d, psi, beta, kh, kv = c.get("delta_deg"), c.get("alpha_deg"), c.get("beta_deg"), c.get("kh"), c.get("kv")
     ka = G.ka_coulomb(phi, d, psi, beta)
     up, down = G.k_ae(phi, d, psi, beta, kh, kv), G.k_ae(phi, d, psi, beta, kh, -kv)
     e_up, e_down = 0.5 * gamma * (1 - kv) * h * h * up, 0.5 * gamma * (1 + kv) * h * h * down
@@ -186,71 +190,73 @@ def rw_08(c):
 def rw_09(c):
     k, sv, s, fs = c.get("k"), c.get("sigma_v"), c.get("s_v"), c.get("f_star")
     t = k * sv * s
-    return dict(t_max=t, l_e=t / (2 * c.get("b", 1.0) * fs * sv))
+    return dict(t_max=t, l_e=t / (2 * c.get("b") * fs * sv))
 
 
 def rw_10(c):
-    q, b, z, ka = c.get("q_total"), c.get("b"), c.get("z", 0.0), c.get("ka")
+    q, b, z, ka = c.get("q_total"), c.get("b"), c.get("z"), c.get("ka")
     return dict(q_z=q / (b + 2 * z), e_h=ka * q / (b + 2 * z))
 
 
-def _bearing_inputs(c, drained):
+def _bearing_inputs(c, method):
     f = c.factors()
-    b, l, d, v = c.get("b"), c.get("l"), c.get("d", 0.0), c.get("v_d")
-    phi_k = c.get("phi_k_deg", 0.0)
-    phi = math.degrees(math.atan(math.tan(R(phi_k)) / f["gamma_phi"])) if drained else 0.0
-    g2 = c.get("gamma2", c.get("gamma1", 0.0))
-    return f, dict(b=b, l=l, d=d, alpha=c.get("alpha_deg", 0.0), v=v, hb=c.get("hb_d", 0.0), hl=c.get("hl_d", 0.0), eb=c.get("mb_d", 0.0) / v, el=c.get("ml_d", 0.0) / v,
-                   phi=phi, c=c.get("c_k", 0.0) / f["gamma_c"], g_below=c.get("gamma1", g2), q_over=g2 * d)
+    b, l, d, v = c.get("b"), c.get("l"), c.get("d"), c.get("v_d")
+    drained = method != "undrained"
+    phi = math.degrees(math.atan(math.tan(R(c.get("phi_k_deg"))) / f["gamma_phi"])) if drained else 0.0
+    alpha = 0.0 if method == "din4017" else c.get("alpha_deg")
+    return f, dict(b=b, l=l, d=d, alpha=alpha, v=v, hb=c.get("hb_d"), hl=c.get("hl_d"), eb=c.get("mb_d") / v, el=c.get("ml_d") / v,
+                   phi=phi, c=c.get("c_k") / f["gamma_c"] if drained else 0.0, g_below=c.get("gamma1") if drained else 0.0, q_over=c.get("gamma2") * d)
 
 
-def _bearing_out(res, f, v, b, eb, l=1.0, el=0.0):
+def _bearing_out(res, f, v, b, eb, l=1.0, el=0.0, de=False):
     out = {k: res[k] for k in ("nq", "nc", "ng", "sq", "sc", "sg", "iq", "ic", "ig", "bq", "b_eff", "l_eff", "r_over_a", "r_k")}
     out["bearing"] = v / (res["r_k"] / f["gamma_r_v"])
     out["eccentricity_b"] = abs(eb) / (b / 3)
     out["eccentricity_l"] = abs(el) / (l / 3)
-    out["eccentricity_ellipse"] = ((eb / b) ** 2 + (el / l) ** 2) / (1.0 / 9.0)
+    if de:
+        out["eccentricity_ellipse"] = ((eb / b) ** 2 + (el / l) ** 2) / (1.0 / 9.0)
     return out
 
 
 def geo_f01(c):
-    f, i = _bearing_inputs(c, True)
-    res = G.bearing_drained(i["b"], i["l"], i["d"], i["alpha"], i["v"], i["hb"], i["hl"], i["eb"], i["el"], i["phi"], i["c"], i["g_below"], i["q_over"], c.get("include_depth", 0.0) > 0.5)
-    return _bearing_out(res, f, i["v"], i["b"], i["eb"], i["l"], i["el"])
+    f, i = _bearing_inputs(c, "drained")
+    res = G.bearing_drained(i["b"], i["l"], i["d"], i["alpha"], i["v"], i["hb"], i["hl"], i["eb"], i["el"], i["phi"], i["c"], i["g_below"], i["q_over"], c.get("include_depth") > 0.5)
+    return _bearing_out(res, f, i["v"], i["b"], i["eb"], i["l"], i["el"], c.de)
 
 
 def geo_f02(c):
-    f, i = _bearing_inputs(c, False)
+    f, i = _bearing_inputs(c, "undrained")
     res = G.bearing_undrained(i["b"], i["l"], i["d"], i["alpha"], i["v"], i["hb"], i["hl"], i["eb"], i["el"], c.get("cu_k") / f["gamma_cu"], i["q_over"])
-    return _bearing_out(res, f, i["v"], i["b"], i["eb"], i["l"], i["el"])
+    return _bearing_out(res, f, i["v"], i["b"], i["eb"], i["l"], i["el"], c.de)
 
 
 def geo_f03(c):
-    f, i = _bearing_inputs(c, True)
+    f, i = _bearing_inputs(c, "din4017")
     res = G.bearing_din4017(i["b"], i["l"], i["v"], i["hb"], i["hl"], i["eb"], i["el"], i["phi"], i["c"], i["g_below"], i["q_over"])
-    return _bearing_out(res, f, i["v"], i["b"], i["eb"], i["l"], i["el"])
+    return _bearing_out(res, f, i["v"], i["b"], i["eb"], i["l"], i["el"], c.de)
 
 
 def geo_f04(c):
     f = c.factors()
-    hd = f["gamma_g"] * c.get("h_g") + f["gamma_q"] * c.get("h_q", 0.0)
-    if not c.has("cu_k") and not 0 <= c.get("delta_deg") < 90:
+    hd = f["gamma_g"] * c.get("h_g") + f["gamma_q"] * c.get("h_q")
+    undrained = c.group("cu_k", "a_eff")
+    if not undrained and not 0 <= c.get("delta_deg") < 90:
         raise ValueError("input delta_deg must be finite and in [0, 90)")
-    rt = c.get("a_eff") * c.get("cu_k") / f["gamma_cu"] if c.has("cu_k") else c.get("v_k") * math.tan(R(c.get("delta_deg"))) / f["gamma_phi"]
-    rd = rt / f["gamma_r_h"] + c.get("e_p_k", 0.0) * c.get("passive_share", 0.5) / f["gamma_r_e"]
+    rt = undrained[1] * undrained[0] / f["gamma_cu"] if undrained else c.get("v_k") * math.tan(R(c.get("delta_deg"))) / f["gamma_phi"]
+    rd = rt / f["gamma_r_h"] + c.get("e_p_k") * c.beside(c.get("e_p_k"), "passive_share") / f["gamma_r_e"]
     return dict(sliding=hd / rd, r_t_k=rt, h_d=hd)
 
 
 def equ_01(c):
     u = c.upl()
-    return dict(equ=(u["equ_dst"] * c.get("m_dst_g") + u["equ_q"] * c.get("m_dst_q", 0.0)) / (u["equ_stb"] * c.get("m_stb_g") + c.get("m_tension", 0.0)))
+    return dict(equ=(u["equ_dst"] * c.get("m_dst_g") + u["equ_q"] * c.get("m_dst_q")) / (u["equ_stb"] * c.get("m_stb_g") + c.get("m_tension")))
 
 
 def upl_01(c):
     u = c.upl()
-    water = c.get("head") * c.gamma_w() * c.get("area", 1.0) if c.has("head") else 0.0
-    vd = u["upl_dst"] * (c.get("g_dst", 0.0) + water) + u["upl_q"] * c.get("q_dst", 0.0)
-    gs, rd = u["upl_stb"] * c.get("g_stb"), c.get("r_d", 0.0)
+    water = c.get("head") * c.gamma_w() * c.get("area") if c.get("head") else 0.0
+    vd = u["upl_dst"] * (c.get("g_dst") + water) + u["upl_q"] * c.get("q_dst")
+    gs, rd = u["upl_stb"] * c.get("g_stb"), c.get("r_d")
     return dict(uplift=vd / (gs + rd), ballast=max((vd - rd) / u["upl_stb"] - c.get("g_stb"), 0.0))
 
 
@@ -259,7 +265,7 @@ def hyd_01(c):
     i = c.get("delta_h") / c.get("l_flow")
     gp = c.get("gamma_prime")
     out = dict(heave=u["hyd_h"] * i * gw / (u["hyd_stb"] * gp), i=i, i_crit=gp / gw, safety=gp / gw / i)
-    if c.has("d15_f") and c.has("d85_b") and c.has("d15_b"):
+    if c.group("d15_f", "d85_b", "d15_b"):
         out["filter_stability"] = c.get("d15_f") / (4 * c.get("d85_b"))
         out["filter_permeability"] = 4 * c.get("d15_b") / c.get("d15_f")
     return out
@@ -270,9 +276,9 @@ def _layer_sum(c):
 
 
 def sls_01(c):
-    s0, shape = c.get("sigma0"), c.text.get("shape", "rect")
+    s0, shape = c.get("sigma0"), c.text["shape"]
     hs, es = _layer_sum(c)
-    z, total, out = c.get("z_start", 0.0), 0.0, {}
+    z, total, out = c.get("z_start"), 0.0, {}
     for i, (h, e) in enumerate(zip(hs, es), start=1):
         zm = z + h / 2
         if shape == "circle":
@@ -286,7 +292,7 @@ def sls_01(c):
         out[f"sigma_z{i}"] = sz
         total += sz * h / e
         z += h
-    total *= c.get("rigid_factor", 1.0)
+    total *= c.get("rigid_factor")
     out["s"] = total
     if c.has("s_lim"):
         out["serviceability"] = total / c.get("s_lim")
@@ -294,8 +300,9 @@ def sls_01(c):
 
 
 def sls_01b(c):
-    p, e, nu = c.get("p"), c.get("e_m"), c.get("nu", 0.3)
-    shape = c.text.get("shape", "circle_flexible")
+    p, e = c.get("p"), c.get("e_m")
+    shape = c.text["shape"]
+    nu = 0.0 if shape == "factor" else c.get("nu")
     if shape == "circle_rigid":
         s = PI * p * c.get("a") * (1 - nu * nu) / (2 * e)
     elif shape == "factor":
@@ -311,7 +318,8 @@ def tv_of_u(u):
 
 def sls_02(c):
     h, cc, e0, s0, ds = c.get("h"), c.get("cc"), c.get("e0"), c.get("sigma0"), c.get("dsigma")
-    cs, sp = c.get("cs", 0.1 * cc), c.get("sigma_p", s0)
+    sp = c.get("sigma_p")
+    cs = c.get("cs") if sp > s0 or s0 + ds <= sp else 0.0
     k = h / (1 + e0)
     if s0 + ds <= sp:
         s = cs * k * math.log10((s0 + ds) / s0)
@@ -320,7 +328,7 @@ def sls_02(c):
     else:
         s = cc * k * math.log10((s0 + ds) / s0)
     out = dict(s_c=s)
-    if c.has("cv") and c.has("h_dr"):
+    if c.has("t") or c.group("cv", "h_dr"):
         out["t90"] = t90_factor() * c.get("h_dr") ** 2 / c.get("cv")
         if c.has("t"):
             tv = c.get("cv") * c.get("t") / c.get("h_dr") ** 2
@@ -338,7 +346,7 @@ def sls_03(c):
 
 def sls_04(c):
     tilt = abs(c.get("s_a") - c.get("s_b")) / c.get("l")
-    return dict(tilt=tilt * c.get("limit_den", 500.0), tan_omega=tilt)
+    return dict(tilt=tilt * (c.get("limit_den") if c.has("limit_den") else 500.0), tan_omega=tilt)
 
 
 XI_STATIC_EN = {1: (1.40, 1.40), 2: (1.30, 1.20), 3: (1.20, 1.05), 4: (1.10, 1.00)}
@@ -366,7 +374,7 @@ def characteristic(values, xa, xb):
 
 def pile_01(c):
     r = c.series("rm")
-    x1, x2 = xi_static(len(r), c.de, c.get("stiff", 0.0) > 0.5)
+    x1, x2 = xi_static(len(r), c.de, c.get("stiff") > 0.5)
     mean, mn, rk = characteristic(r, x1, x2)
     f = c.factors()
     rd = rk / f["gamma_t"]
@@ -378,7 +386,7 @@ def pile_01(c):
 
 def pile_02(c):
     rb, rs = c.series("rb"), c.series("rs")
-    x3, x4 = (1.0, 1.0) if c.get("empirical", 0.0) > 0.5 else lerp_table(XI_GROUND, len(rb))
+    x3, x4 = (1.0, 1.0) if c.get("empirical") > 0.5 else lerp_table(XI_GROUND, len(rb))
     f = c.factors()
     rbk, rsk = characteristic(rb, x3, x4)[2], characteristic(rs, x3, x4)[2]
     rd = rbk / f["gamma_b"] + rsk / f["gamma_s"]
@@ -396,22 +404,22 @@ def pile_03(c):
         r = c.series("rt")
         rk = characteristic(r, *xi_static(len(r), c.de, False))[2]
     rd = rk / f["gamma_st"]
-    return dict(tension=c.get("f_td") / (rd + c.get("g_pile", 0.0)), r_t_d=rd)
+    return dict(tension=c.get("f_td") / (rd + c.get("g_pile")), r_t_d=rd)
 
 
 def pile_04(c):
-    d, h, e = c.get("d"), c.get("h_d"), c.get("e", 0.0)
+    d, h = c.get("d"), c.get("h_d")
     gr = c.factors()["gamma_r_e"]
     out = {}
-    if c.has("k_s") and c.has("ei"):
+    if c.has("y_lim") or c.group("k_s", "ei"):
         lam = (c.get("k_s") * d / (4 * c.get("ei"))) ** 0.25
         y0 = 2 * h * lam / (c.get("k_s") * d)
         out.update(y0=y0, m_max=0.322 * h / lam, **{"lambda": lam})
         if c.has("y_lim"):
             out["deflection"] = y0 / c.get("y_lim")
-    if c.has("gamma") and c.has("l") and c.has("phi_deg"):
+    if c.group("gamma", "l", "phi_deg", "e"):
         kp = math.tan(R(45 + c.get("phi_deg") / 2)) ** 2
-        hu = 0.5 * c.get("gamma") * d * c.get("l") ** 3 * kp / (e + c.get("l"))
+        hu = 0.5 * c.get("gamma") * d * c.get("l") ** 3 * kp / (c.get("e") + c.get("l"))
         out.update(transverse=h / (hu / gr), h_u=hu)
     if c.has("row"):
         out["p_multiplier"] = 0.8 if c.get("row") <= 1 else 0.4 if c.get("row") <= 2 else 0.3
@@ -419,12 +427,12 @@ def pile_04(c):
 
 
 def pile_05(c):
-    d, beta = c.get("d"), c.get("beta", 0.25)
+    d, beta = c.get("d"), c.get("beta")
     neg = sum(PI * d * beta * s * h for h, s in zip(c.series("h"), c.series("sv")))
     f = c.factors()
     fd = f["gamma_g"] * neg
     out = dict(f_neg_k=neg, f_neg_d=fd)
-    if c.has("f_cd") and c.has("r_c_d"):
+    if c.group("f_cd", "r_c_d"):
         out["downdrag"] = (c.get("f_cd") + fd) / c.get("r_c_d")
     return out
 
@@ -433,14 +441,14 @@ def pile_06(c):
     m, n, s, d = int(c.get("m")), int(c.get("n")), c.get("s"), c.get("d")
     theta = math.degrees(math.atan(d / s))
     eta = 1 - theta * ((m - 1) * n + (n - 1) * m) / (90 * m * n)
-    sx, sy = c.get("sx", s), c.get("sy", s)
+    sx, sy = c.get("sx"), c.get("sy")
     coords = [((i - (n - 1) / 2) * sx, (j - (m - 1) / 2) * sy) for i in range(n) for j in range(m)]
-    v, mx, my = c.get("v", 0.0), c.get("mx", 0.0), c.get("my", 0.0)
+    v, mx, my = c.get("v"), c.get("mx"), c.get("my")
     sxx, syy = sum(x * x for x, _ in coords), sum(y * y for _, y in coords)
     loads = [v / len(coords) + (mx * y / syy if syy else 0.0) + (my * x / sxx if sxx else 0.0) for x, y in coords]
     out = dict(eta=eta, n_max=max(loads), n_min=min(loads))
-    if all(c.has(k) for k in ("block_b", "block_l", "cu_h_sum", "cu_b")):
-        rd = (2 * (c.get("block_b") + c.get("block_l")) * c.get("cu_h_sum") + c.get("block_b") * c.get("block_l") * c.get("nc", 9.0) * c.get("cu_b")) / c.factors()["gamma_b"]
+    if c.group("block_b", "block_l", "cu_h_sum", "cu_b", "nc"):
+        rd = (2 * (c.get("block_b") + c.get("block_l")) * c.get("cu_h_sum") + c.get("block_b") * c.get("block_l") * c.get("nc") * c.get("cu_b")) / c.factors()["gamma_b"]
         out["r_block_d"] = rd
         if v > 0:
             out["block"] = v / rd
@@ -469,7 +477,7 @@ def pile_08(c):
 
 def pile_09(c):
     n, rs, rb, d, ea, l = c.get("n"), c.get("rs_max"), c.get("rb_max"), c.get("d"), c.get("ea"), c.get("l")
-    ss, sb = c.get("s_ref_s", 0.01 * d), c.get("s_ref_b", 0.10 * d)
+    ss, sb = (c.get(key) if c.has(key) else share * d for key, share in (("s_ref_s", 0.01), ("s_ref_b", 0.10)))
     # piecewise-linear mobilisation solved exactly, breakpoints sorted
     knots = sorted({0.0, ss, sb})
     def total(s):
@@ -488,19 +496,26 @@ def pile_09(c):
 
 
 def _wall_coefficients(c):
-    phi, da, dp = c.get("phi_deg"), c.get("delta_a_deg", 0.0), c.get("delta_p_deg", 0.0)
+    phi, da, dp = c.get("phi_deg"), c.get("delta_a_deg"), c.get("delta_p_deg")
     return G.ka_coulomb(phi, da) * math.cos(R(da)), G.kp_log_spiral(phi, dp) * math.cos(R(dp))
 
 
 def rw_07(c):
-    h, gamma, q = c.get("h"), c.get("gamma"), c.get("q", 0.0)
+    h, gamma, q = c.get("h"), c.get("gamma"), c.get("q")
     f = c.factors()
     kah, kph = _wall_coefficients(c)
-    gg, gre = f["gamma_g"], f["gamma_r_e"]
-    cant = c.text.get("kind", "free_earth") == "cantilever"
+    gg, gq, gre = f["gamma_g"], f["gamma_q"], f["gamma_r_e"]
+    cant = c.text["kind"] == "cantilever"
+    if c.text["kind"] == "fixed_earth":
+        beam = rw_12(Inputs(c.annex, {key: value for key, value in c.num.items() if key != "t_provided"}, {**c.text, "water_table": "none"}))
+        out = {key: beam[key] for key in ("m_max_d", "prop_force", "c_force", "y", "x")}
+        out.update(t0=beam["y"] + beam["x"], t_design=beam["t_required"])
+        if c.group("cu_k", "nc"):
+            out["basal_heave"] = (gg * gamma * h + gq * q) / (c.get("cu_k") / f["gamma_cu"] * c.get("nc"))
+        return out
 
     def act_moment(point, depth):
-        return gg * kah * (gamma * (depth ** 3 / 3 - point * depth ** 2 / 2) + q * (depth ** 2 / 2 - point * depth))
+        return kah * (gg * gamma * (depth ** 3 / 3 - point * depth ** 2 / 2) + gq * q * (depth ** 2 / 2 - point * depth))
 
     def pas_moment(point, t):
         return kph * gamma / gre * (t ** 3 / 3 + (h - point) * t ** 2 / 2)
@@ -523,12 +538,12 @@ def rw_07(c):
     t0 = (lo + hi) / 2
     td = 1.2 * t0 if cant else t0
     depth = h + td
-    act = gg * kah * (gamma * depth ** 2 / 2 + q * depth)
+    act = kah * (gg * gamma * depth ** 2 / 2 + gq * q * depth)
     pas = kph * gamma * td ** 2 / (2 * gre)
     prop = 0.0 if cant else act - pas
 
     def shear(z):
-        v = gg * kah * (gamma * z * z / 2 + q * z)
+        v = kah * (gg * gamma * z * z / 2 + gq * q * z)
         if z > h:
             v -= kph * gamma * (z - h) ** 2 / (2 * gre)
         if a is not None and z >= a:
@@ -543,14 +558,14 @@ def rw_07(c):
     out = dict(m_max_d=mmax, t0=t0, t_design=td)
     if not cant:
         out["prop_force"] = prop
-    if c.has("cu_k") and c.has("nc"):
+    if c.group("cu_k", "nc"):
         out["basal_heave"] = (f["gamma_g"] * gamma * h + f["gamma_q"] * q) / (c.get("cu_k") / f["gamma_cu"] * c.get("nc"))
     return out
 
 
 def anc_01(c):
     r = c.series("ra")
-    xi = c.get("xi_a", 1.10)
+    xi = max(c.get("xi_a"), 1.10)
     mean, mn, rk = characteristic(r, xi, xi)
     rd = rk / c.factors()["gamma_a"]
     out = dict(mean=mean, min=mn, r_a_k=rk, r_a_d=rd)
@@ -571,12 +586,12 @@ def anc_02(c):
 def anc_03(c):
     eh, theta = c.get("e_h_d"), c.get("theta_deg")
     ad = eh / math.cos(R(theta))
-    ak = c.get("a_k", ad)
+    ak = c.get("a_k")
     out = dict(a_d=ad, proof=1.25 * ak, lock_off=0.9 * ak)
-    if all(c.has(k) for k in ("t_w", "z_m", "x_m")):
+    if c.group("t_w", "z_m", "x_m", "e1", "e2"):
         tw, zm, xm = c.get("t_w"), c.get("z_m"), c.get("x_m")
-        gamma, phi, e1, e2 = c.get("gamma"), R(c.get("phi_deg")), c.get("e1", 0.0), c.get("e2")
-        weight = gamma * xm * (tw + zm) / 2 + c.get("q", 0.0) * xm
+        gamma, phi, e1, e2 = c.get("gamma"), R(c.get("phi_deg")), c.get("e1"), c.get("e2")
+        weight = gamma * xm * (tw + zm) / 2 + c.get("q") * xm
         eps = math.atan2(zm - tw, xm)
         # slip direction away from the wall and the face normal into the wedge
         dx, dy = math.cos(eps), -math.sin(eps)
@@ -587,21 +602,21 @@ def anc_03(c):
         det = (-math.cos(th)) * qy - qx * math.sin(th)
         a_max = ((e2 - e1) * qy - qx * weight) / det
         out["a_kranz"] = a_max
-        out["kranz"] = ak * c.get("eta_kranz", 1.5) / a_max
+        out["kranz"] = ak * (c.get("eta_kranz") if c.has("eta_kranz") else 1.5) / a_max
     return out
 
 
 def dew_radius(c, s, k, big_h):
     if c.has("r_influence"):
         return c.get("r_influence")
-    return 575 * s * math.sqrt(big_h * k) if c.text.get("radius", "sichardt") == "kusakin" else 3000 * s * math.sqrt(k)
+    return 575 * s * math.sqrt(big_h * k) if c.text["radius"] == "kusakin" else 3000 * s * math.sqrt(k)
 
 
 def dew_01(c):
     k, bh, h, r = c.get("k"), c.get("h_aquifer"), c.get("h_well"), c.get("r_well")
     s = bh - h
     rad = dew_radius(c, s, k, bh)
-    if c.text.get("aquifer", "unconfined") == "confined":
+    if c.text["aquifer"] == "confined":
         q = 2 * PI * k * c.get("thickness") * s / math.log(rad / r)
     else:
         q = PI * k * (bh * bh - h * h) / math.log(rad / r)
@@ -617,9 +632,11 @@ def dew_02(c):
     req = math.sqrt(area / PI)
     out = dict(r_eq=req, q=PI * k * (bh * bh - h * h) / math.log(rad / req))
     xs, ys, qs = c.series("x"), c.series("y"), c.series("qw")
-    if xs and len(xs) == len(ys) == len(qs):
+    if xs or ys or qs or c.group("px", "py", "thickness", "r_well"):
         px, py, d = c.get("px"), c.get("py"), c.get("thickness")
-        out["drawdown"] = sum(qj / (2 * PI * k * d) * math.log(rad / max(math.hypot(x - px, y - py), c.get("r_well", 0.1))) for x, y, qj in zip(xs, ys, qs))
+        count = max(len(xs), len(ys), len(qs), 1)
+        xs, ys, qs = ([c.get(f"{key}{i}") for i in range(1, count + 1)] for key in ("x", "y", "qw"))
+        out["drawdown"] = sum(qj / (2 * PI * k * d) * math.log(rad / max(math.hypot(x - px, y - py), c.get("r_well"))) for x, y, qj in zip(xs, ys, qs))
     return out
 
 
@@ -628,15 +645,13 @@ def dew_03(c):
     return dict(d_sigma=ds, s=ds * c.get("h") / c.get("e_oed"))
 
 
-def _slope_f(c):
-    return G.factors(c.annex, c.text.get("approach", "geo3"), c.text.get("situation", "bsP"))
-
-
 def _slices(c, n=400):
+    """🍰️ Slices of the circle; free water in front of the slope adds its weight, its horizontal thrust `t` towards the crest and the moment `mt` of that thrust about the centre per radius."""
     h, beta = c.get("h"), c.get("beta_deg")
     xc, yc, r = c.get("xc"), c.get("yc"), c.get("r")
-    gamma, gsat = c.get("gamma"), c.get("gamma_sat", c.get("gamma"))
-    gwl, ru, q = c.get("gwl_level", -1000.0), c.get("ru", 0.0), c.get("q", 0.0) * _slope_f(c)["gamma_q"]
+    gamma, ru, q = c.get("gamma"), c.get("ru"), c.get("q") * c.factors()["gamma_q"]
+    table = c.text["water_table"]
+    gwl, gsat = (-1.0e3, gamma) if table == "none" else (c.get("gwl_level"), c.get("gamma_sat"))
     run = h / math.tan(R(beta))
 
     def ground(x):
@@ -655,27 +670,32 @@ def _slices(c, n=400):
         x = xa + (i + 0.5) * dx
         yb, yg = base(x), ground(x)
         ht = max(yg - yb, 0.0)
-        wet = min(max(min(yg, gwl) - yb, 0.0), ht)
-        ponded = max(gwl - yg, 0.0)
+        level = {"none": gwl, "standing": gwl, "horizontal": min(gwl, yg), "parallel": yg - (h - gwl)}[table]
+        wet = min(max(level - yb, 0.0), ht)
+        ponded = max(gwl - yg, 0.0) if table == "standing" else 0.0
         w = gamma * (ht - wet) * dx + gsat * wet * dx + 9810.0 * ponded * dx + q * dx
-        u = ru * gamma * ht * dx if ru > 0 else 9810.0 * max(gwl - yb, 0.0) * dx
-        out.append(dict(b=dx, w=w, alpha=math.asin((xc - x) / r), u=u, x=x, yb=yb, yg=yg))
+        u = ru * gamma * ht * dx if ru > 0 else 9810.0 * max(level - yb, 0.0) * dx
+        y0, y1 = ground(xa + i * dx), ground(xa + (i + 1) * dx)
+        deep, shallow = (max(gwl - y1, 0.0), max(gwl - y0, 0.0)) if table == "standing" else (0.0, 0.0)
+        thrust = 9810.0 * (deep ** 2 - shallow ** 2) / 2
+        lever = (yc - gwl) * thrust + 9810.0 * (deep ** 3 - shallow ** 3) / 3
+        out.append(dict(b=dx, w=w, alpha=math.asin((xc - x) / r), u=u, x=x, yb=yb, yg=yg, t=thrust, mt=lever / r))
     return out, run
 
 
 def _drive_resist(c):
-    f = _slope_f(c)
-    return math.tan(R(c.get("phi_k_deg", 0.0))) / f["gamma_phi"], c.get("c_k", 0.0) / f["gamma_c"]
+    f = c.factors()
+    return math.tan(R(c.get("phi_k_deg"))) / f["gamma_phi"], c.get("c_k") / f["gamma_c"]
 
 
 def slope_01(c):
-    if c.has("arc_deg") and c.has("w") and c.has("x_w"):
-        f = _slope_f(c)
+    if c.group("arc_deg", "w", "x_w"):
+        f = c.factors()
         mr = c.get("cu_k") * c.get("r") * R(c.get("arc_deg")) * c.get("r")
         return dict(undrained_circle=c.get("w") * c.get("x_w") / (mr / f["gamma_cu"]), m_r_k=mr)
     t, cd = _drive_resist(c)
     sl, _ = _slices(c)
-    drive = sum(s["w"] * math.sin(s["alpha"]) for s in sl)
+    drive = sum(s["w"] * math.sin(s["alpha"]) - s["mt"] for s in sl)
     fs = 1.5
     for _ in range(500):
         res = sum((cd * s["b"] + max(s["w"] - s["u"], 0.0) * t) / (math.cos(s["alpha"]) * (1 + math.tan(s["alpha"]) * t / fs)) for s in sl)
@@ -689,15 +709,15 @@ def slope_01(c):
 def slope_01b(c):
     t, cd = _drive_resist(c)
     sl, _ = _slices(c)
-    drive = sum(s["w"] * math.sin(s["alpha"]) for s in sl)
-    res = sum(cd * s["b"] / math.cos(s["alpha"]) + max(s["w"] * math.cos(s["alpha"]) - s["u"] / math.cos(s["alpha"]), 0.0) * t for s in sl)
+    drive = sum(s["w"] * math.sin(s["alpha"]) - s["mt"] for s in sl)
+    res = sum(cd * s["b"] / math.cos(s["alpha"]) + max(s["w"] * math.cos(s["alpha"]) + s["t"] * math.sin(s["alpha"]) - s["u"] / math.cos(s["alpha"]), 0.0) * t for s in sl)
     return dict(fellenius=drive / res, f=res / drive)
 
 
 def slope_02(c):
     t, cd = _drive_resist(c)
     sl, _ = _slices(c)
-    drive = sum(s["w"] * math.tan(s["alpha"]) for s in sl)
+    drive = sum(s["w"] * math.tan(s["alpha"]) - s["t"] for s in sl)
     chord = sl[-1]["x"] - sl[0]["x"] + sl[0]["b"]
     depth = max(s["yg"] - s["yb"] for s in sl)
     b1 = 0.69 if (cd > 0 and t > 0) else 0.31 if t > 0 else 0.5
@@ -714,16 +734,15 @@ def slope_02(c):
 
 
 def slope_03(c):
-    f = _slope_f(c)
+    f = c.factors()
     beta = R(c.get("beta_deg"))
     tk = math.tan(R(c.get("phi_k_deg")))
     td = tk / f["gamma_phi"]
-    g, gs, gw = c.get("gamma", 0.0), c.get("gamma_sat", c.get("gamma", 0.0)), c.gamma_w()
-    if c.get("seepage", 0.0) > 0.5:
-        red = (gs - gw) / gs
+    if c.get("seepage") > 0.5:
+        red = (c.get("gamma_sat") - c.gamma_w()) / c.get("gamma_sat")
         return dict(infinite_slope=math.tan(beta) / (red * td), f_k=red * tk / math.tan(beta))
-    if c.has("c_k") and c.has("z"):
-        coh = c.get("c_k") / g / c.get("z")
+    if c.get("c_k"):
+        g = c.get("gamma")
         fk = c.get("c_k") / (g * c.get("z") * math.sin(beta) * math.cos(beta)) + tk / math.tan(beta)
         fd = c.get("c_k") / f["gamma_c"] / (g * c.get("z") * math.sin(beta) * math.cos(beta)) + td / math.tan(beta)
         return dict(infinite_slope=1 / fd, f_k=fk)
@@ -743,20 +762,21 @@ def slope_04(c):
 
 
 def g_01(c):
-    hs, gs, sats = c.series("h"), c.series("gamma"), c.series("gamma_sat")
-    z, zw, gw = c.get("z"), c.get("z_w", 1e18), c.gamma_w()
+    hs, gs = c.series("h"), c.series("gamma")
+    z = c.get("z")
+    zw, gw = (math.inf, 0.0) if c.text["water_table"] == "none" else (c.get("z_w"), c.gamma_w())
     sigma, top, tphi, thick = 0.0, 0.0, 0.0, 0.0
     for i, (h, g) in enumerate(zip(hs, gs)):
-        gsat = sats[i] if i < len(sats) else g
         bot = min(top + h, z)
         if bot > top:
             dry = max(min(zw, bot) - top, 0.0)
-            sigma += g * dry + gsat * (bot - top - dry)
-            if c.has(f"phi{i + 1}"):
+            wet = bot - top - dry
+            sigma += g * dry + (c.get(f"gamma_sat{i + 1}") * wet if wet > 0 else 0.0)
+            if c.has("phi1"):
                 tphi += math.tan(R(c.get(f"phi{i + 1}"))) * (bot - top)
                 thick += bot - top
         top += h
-    u = gw * max(z - zw, 0.0)
+    u = gw * (z - zw) if z > zw else 0.0
     out = dict(sigma_v=sigma, u=u, sigma_v_eff=sigma - u)
     if thick > 0:
         out["phi_equivalent_deg"] = math.degrees(math.atan(tphi / thick))
@@ -771,7 +791,7 @@ def g_02(c):
     vk = c.get("v_known") if c.has("v_known") else None
     v = vk if vk is not None else s / mean
     t = 1.645 if vk is not None else G.t95(n - 1)
-    kn = t * math.sqrt(1 + 1 / n) if c.text.get("mode", "mean") == "local" else t * math.sqrt(1 / n)
+    kn = t * math.sqrt(1 + 1 / n) if c.text["mode"] == "local" else t * math.sqrt(1 / n)
     out = dict(mean=mean, s=s, v=v, kn=kn, xk=max(mean * (1 - kn * v), 0.0))
     if n < 3 or v > 0.3:
         out["warning"] = 1.0
@@ -782,8 +802,8 @@ def gi_01(c):
     if c.has("d_b"):
         depth, lo, hi = max(5.0, 3 * c.get("d_b")), 0.0, 0.0
     else:
-        depth = max(6.0, 2 * c.get("b"))
-        row = "gc3" if c.get("gk", 2.0) >= 3 else "gc12"
+        depth = max(6.0, 3 * c.get("b"))
+        row = "gc3" if c.get("gk") >= 3 else "gc12"
         lo, hi = (ndp_number(f"ndp.en1997.2.4.2.spacing.{row}.{side}", c.annex) for side in ("min", "max"))
     out = dict(z_a=depth, spacing_min=lo, spacing_max=hi)
     if c.has("z_have"):
@@ -793,13 +813,13 @@ def gi_01(c):
 
 def gi_02(c):
     qc, fs, sv, svp = c.get("qc"), c.get("fs"), c.get("sigma_v0"), c.get("sigma_v0_eff")
-    qt = qc + c.get("u2", 0.0) * (1 - c.get("a", 0.8))
+    qt = qc + c.get("u2") * (1 - c.beside(c.get("u2"), "a"))
     qn, fn = (qt - sv) / svp, fs / (qt - sv) * 100
     return dict(qt=qt, rf=fs / qc * 100, ic=math.hypot(3.47 - math.log10(qn), math.log10(fn) + 1.22))
 
 
 def gi_03(c):
-    nkt = c.get("nkt", ndp_number("ndp.en1997.2.cpt-nkt", c.annex))
+    nkt = c.get("nkt") if c.has("nkt") else ndp_number("ndp.en1997.2.cpt-nkt", c.annex)
     return dict(cu=(c.get("qt") - c.get("sigma_v0")) / nkt, nkt=nkt)
 
 
@@ -808,11 +828,11 @@ def gi_04(c):
 
 
 def gi_05(c):
-    return dict(e_oed=c.get("alpha_e", 4.0) * c.get("qc"))
+    return dict(e_oed=c.get("alpha_e") * c.get("qc"))
 
 
 def gi_06(c):
-    n60 = c.get("n") * c.get("er", 60.0) / 60 * c.get("cb", 1.0) * c.get("cs", 1.0) * c.get("cr", 1.0)
+    n60 = c.get("n") * c.get("er") / 60 * c.get("cb") * c.get("cs") * c.get("cr")
     return dict(n60=n60, n1_60=n60 * min(math.sqrt(1e5 / c.get("sigma_v0_eff")), 1.7))
 
 
@@ -841,7 +861,7 @@ def gi_10(c):
     cc = (e[-2] - e[-1]) / math.log10(s[-1] / s[-2])
     cs = (e[0] - e[1]) / math.log10(s[1] / s[0])
     out = dict(cc=cc, cs=cs)
-    if c.has("h_dr") and c.has("t90"):
+    if c.group("h_dr", "t90"):
         out["cv"] = t90_factor() * c.get("h_dr") ** 2 / c.get("t90")
     return out
 
@@ -859,7 +879,7 @@ def gi_12(c):
 
 
 def gi_14(c):
-    return dict(q_b_k=c.get("k_p", 1.0) * c.get("p_le"), e_oed=c.get("e_m") / c.get("alpha_m", 0.5))
+    return dict(q_b_k=c.get("k_p") * c.get("p_le"), e_oed=c.get("e_m") / c.get("alpha_m"))
 
 
 def gi_15(c):
@@ -887,7 +907,7 @@ def _line_fit(x, y):
 
 
 def gi_17(c):
-    triaxial = c.text.get("kind", "shear") == "triaxial"
+    triaxial = c.text["kind"] == "triaxial"
     x, y = (c.series("p"), c.series("q")) if triaxial else (c.series("sigma"), c.series("tau"))
     b, a, se_b, se_a = _line_fit(x, y)
     t = G.t95(len(x) - 2)
@@ -905,7 +925,7 @@ def gi_17(c):
 
 def pile_10(c):
     ts, tq, d = c.series("ts"), c.series("tq"), c.get("d")
-    s_g = c.get("s_crit_factor", 0.1) * d
+    s_g = c.get("s_crit_factor") * d
     try:
         import numpy as np  # third-party reference when installed
 
@@ -917,7 +937,7 @@ def pile_10(c):
                 r_m = q0 + (q1 - q0) * (s_g - s0) / (s1 - s0)
                 break
     allr = [r_m] + c.series("rm")
-    x1, x2 = xi_static(len(allr), c.de, c.get("stiff", 0.0) > 0.5)
+    x1, x2 = xi_static(len(allr), c.de, c.get("stiff") > 0.5)
     mean, mn, rk = characteristic(allr, x1, x2)
     rd = rk / c.factors()["gamma_t"]
     out = dict(criterion_reached=s_g / ts[-1], s_g=s_g, r_c_m=r_m, mean=mean, min=mn, xi1=x1, xi2=x2, r_c_k=rk, r_c_d=rd, xi_basis_unverified=1.0 if c.de else 0.0)
@@ -930,14 +950,13 @@ def pile_11(c):
     d = c.get("d")
     perimeter, area = math.pi * d, math.pi * d * d / 4
     num, out = dict(c.num), {}
-    j = 1
-    while c.series(f"p{j}_h"):
+    profiles = max(int(key[1:].split("_")[0]) for key in c.num if key.startswith("p") and key[1:].split("_")[0].isdecimal())
+    for j in range(1, profiles + 1):
         h, qs = c.series(f"p{j}_h"), c.series(f"p{j}_qs")
         rs = sum(perimeter * hh * q for hh, q in zip(h, qs))
         rb = c.get(f"p{j}_qb") * area
         num[f"rb{j}"], num[f"rs{j}"] = rb, rs
         out[f"r_b_cal{j}"], out[f"r_s_cal{j}"] = rb, rs
-        j += 1
     out.update(pile_02(Inputs(c.annex, num, c.text)))
     return out
 
@@ -969,7 +988,7 @@ def slope_05(c):
     t, cd = _drive_resist(c)
     sl, _ = _slices(c)
     xc, yc, r, width = c.get("xc"), c.get("yc"), c.get("r"), c.get("width")
-    drive = sum(s["w"] * math.sin(s["alpha"]) for s in sl)
+    drive = sum(s["w"] * math.sin(s["alpha"]) - s["mt"] for s in sl)
     f2 = slope_01(c)["f"]
     arm, area = 0.0, 0.0
     for s in sl:
@@ -988,8 +1007,8 @@ def _flow_net(dh, d, t, per_wall=12, cap=160):
 
     m = min(max(int(per_wall), 4), 40)
     h = d / m
-    nz = min(max(round(t / h), m + 1), cap)
-    half = min(max(round(2 * max(t, d) / h) + m, m + 2), cap)
+    nz = min(max(round(t / h), m + 1), min(cap, 8 * m))
+    half = min(max(round(2 * max(t, d) / h) + m, m + 2), min(cap, 9 * m))
     nx, centre = 2 * half, half
     rows, cols, vals = [], [], []
     rhs = np.zeros(nx * nz)
@@ -1033,8 +1052,8 @@ def _max_gradient(head, h, centre, m, dh):
 
 def hyd_03(c):
     dh, d, t, gp = c.get("delta_h"), c.get("d_embed"), c.get("t_layer"), c.get("gamma_prime")
-    head, h, centre, m = _flow_net(dh, d, t, round(c.get("cells", 12.0)))
-    u, gw, k = c.upl(), c.gamma_w(), c.get("k", 1.0)
+    head, h, centre, m = _flow_net(dh, d, t, round(c.get("cells")))
+    u, gw = c.upl(), c.gamma_w()
     i_exit = 2 * head[0, centre] / h
     width = max(m // 2, 1)
     hm = sum((head[m - 1, i] + head[m, i]) / 2 for i in range(centre, centre + width)) / width
@@ -1043,16 +1062,17 @@ def hyd_03(c):
         piping=u["hyd_h"] * i_exit * gw / (u["hyd_stb"] * gp),
         i_exit=i_exit, i_crit=gp / gw, safety=gp / gw / i_exit, i_max=_max_gradient(head, h, centre, m, dh), h_prism=hm, h_prism_ratio=hm / dh,
         internal_erosion=_max_gradient(head, h, centre, m, dh) * gw / gp, d_required=u["hyd_h"] * gw * hm / (u["hyd_stb"] * gp),
-        q=2 * k * float(head[0, centre:].sum()), cells=float(head.size),
+        cells=float(head.size),
     )
     if c.has("k"):
-        out["v_exit"] = k * i_exit
+        out["q"] = 2 * c.get("k") * float(head[0, centre:].sum())
+        out["v_exit"] = c.get("k") * i_exit
     return out
 
 
 def rw_11(c):
-    h, tb, b, a, ts, phi = c.get("h"), c.get("t_base"), c.get("b"), c.get("a_toe", 0.0), c.get("t_stem"), c.get("phi_deg")
-    gc, gamma, delta, q, dt = c.get("gamma_c", 25000.0), c.get("gamma"), c.get("delta_deg", 2.0 / 3.0 * phi), c.get("q", 0.0), c.get("d_toe", 0.0)
+    h, tb, b, a, ts, phi = c.get("h"), c.get("t_base"), c.get("b"), c.get("a_toe"), c.get("t_stem"), c.get("phi_deg")
+    gc, gamma, delta, q, dt = c.get("gamma_c"), c.get("gamma"), c.get("delta_deg"), c.get("q"), c.beside(a, "d_toe")
     heel = b - a - ts
     height = h + tb
     parts = [(ts * h * gc, a + ts / 2), (b * tb * gc, b / 2), (heel * h * gamma, b - heel / 2), (a * dt * gamma, a / 2)]
@@ -1060,8 +1080,8 @@ def rw_11(c):
     xw = sum(f * x for f, x in parts) / w
     ka = G.ka_coulomb(phi, delta)
     eg, eq = 0.5 * ka * gamma * height ** 2, ka * q * height
-    num = dict(b=b, w=w, x_w=xw, eah_g=eg * math.cos(R(delta)), arm_g=height / 3, eah_q=eq * math.cos(R(delta)), arm_q=height / 2, eav=(eg + eq) * math.sin(R(delta)), x_v=b, phi_base_deg=c.get("phi_base_deg", phi))
-    out = rw_06(Inputs(c.annex, num, {"approach": c.text.get("approach", "da2"), "situation": c.text.get("situation", "bsP")}))
+    num = dict(b=b, w=w, x_w=xw, eah_g=eg * math.cos(R(delta)), arm_g=height / 3, eah_q=eq * math.cos(R(delta)), arm_q=height / 2, eav=(eg + eq) * math.sin(R(delta)), x_v=b, phi_base_deg=c.get("phi_base_deg"))
+    out = rw_06(Inputs(c.annex, num, {key: c.text[key] for key in ("approach", "situation")}))
     if c.has("sigma_rd"):
         out["bearing"] = out["sigma_max"] / c.get("sigma_rd")
     out.update(heel=heel, w=w, x_w=xw, ka=ka, e_ah=num["eah_g"], e_av=num["eav"])
@@ -1077,14 +1097,12 @@ def rw_12(c):
     from scipy.optimize import brentq
 
     h, gamma, phi = c.get("h"), c.get("gamma"), c.get("phi_deg")
-    gw, f = c.gamma_w(), c.factors()
-    gb = c.get("gamma_sat", gamma) - gw
+    f = c.factors()
+    zw, zwf, gw, gb = (math.inf, math.inf, 0.0, gamma) if c.text["water_table"] == "none" else (c.get("z_w"), c.get("z_wf"), c.gamma_w(), c.get("gamma_sat") - c.gamma_w())
     phid = math.degrees(math.atan(math.tan(R(phi)) / f["gamma_phi"]))
-    da, dp = c.get("delta_a_deg", 0.0), c.get("delta_p_deg", 0.0)
+    da, dp = c.get("delta_a_deg"), c.get("delta_p_deg")
     kah, kph = G.ka_coulomb(phid, da) * math.cos(R(da)), G.kp_log_spiral(phid, dp) * math.cos(R(dp))
-    zw = c.get("z_w", math.inf)
-    zwf = c.get("z_wf", zw)
-    q, kind = c.get("q", 0.0), c.text.get("kind", "free_earth")
+    q, kind = c.get("q"), c.text["kind"]
     dry = max(zwf - h, 0.0)
 
     def sv_b(z):
@@ -1155,12 +1173,12 @@ def emb_01(c):
     from scipy.integrate import quad
 
     h, crest, slope, gamma = c.get("h"), c.get("b_crest"), c.get("n_slope"), c.get("gamma")
-    cu, t, e_oed, q = c.get("cu_k"), c.get("t_soft"), c.get("e_oed"), c.get("q", 0.0)
+    cu, t, e_oed, q = c.get("cu_k"), c.get("t_soft"), c.get("e_oed"), c.get("q")
     f = c.factors()
     fill = gamma * h
     run, base, b = slope * h, crest + 2 * slope * h, crest / 2
     cu_d = cu / f["gamma_cu"]
-    phid = math.atan(math.tan(R(c.get("phi_deg", 30.0))) / f["gamma_phi"])
+    phid = math.atan(math.tan(R(c.get("phi_deg"))) / f["gamma_phi"])
     ka = math.tan(math.pi / 4 - phid / 2) ** 2
 
     def sigma(z):
@@ -1230,7 +1248,7 @@ def sls_05(c):
     s_final, h_dr = c.get("s_final"), c.get("h_dr")
     cv = c.get("cv") if c.has("cv") else _tv_of_u_pde(0.9) * c.get("h_dr_lab") ** 2 / c.get("t90_lab")
     out = dict(cv=cv, t50=_tv_of_u_pde(0.5) * h_dr ** 2 / cv, t90=_tv_of_u_pde(0.9) * h_dr ** 2 / cv)
-    if c.has("t"):
+    if c.has("t") or c.has("s_res_lim"):
         u = _consolidation_pde(cv * c.get("t") / h_dr ** 2)
         out.update(u_avg=u, s_t=s_final * u, s_remaining=s_final * (1 - u))
         if c.has("s_res_lim"):
@@ -1241,7 +1259,7 @@ def sls_05(c):
 def pile_12(c):
     m, n, s, d, l, v = (c.get(k) for k in ("m", "n", "s", "d", "l", "v"))
     grow = 2 * c.get("spread") * c.get("raft_depth_factor") * l
-    b, ln = (n - 1) * c.get("sx", s) + d + grow, (m - 1) * c.get("sy", s) + d + grow
+    b, ln = (n - 1) * c.get("sx") + d + grow, (m - 1) * c.get("sy") + d + grow
     p = v / (b * ln)
     z, total = 0.0, 0.0
     for h, e in zip(c.series("h"), c.series("e")):
@@ -1258,7 +1276,7 @@ def _spencer_terms(sl, t, cd, f, lam):
     terms = []
     for s in sl:
         ca, sa = math.cos(s["alpha"]), math.sin(s["alpha"])
-        n_eff = max((s["w"] - s["u"] / ca * (ca + lam * sa) - cd * s["b"] / ca * (sa - lam * ca) / f) / (ca + lam * sa + t / f * (sa - lam * ca)), 0.0)
+        n_eff = max((s["w"] + lam * s["t"] - s["u"] / ca * (ca + lam * sa) - cd * s["b"] / ca * (sa - lam * ca) / f) / (ca + lam * sa + t / f * (sa - lam * ca)), 0.0)
         terms.append((cd * s["b"] / ca + n_eff * t, n_eff + s["u"] / ca, ca, sa))
     return terms
 
@@ -1266,13 +1284,13 @@ def _spencer_terms(sl, t, cd, f, lam):
 def slope_06(c):
     t, cd = _drive_resist(c)
     sl, _ = _slices(c)
-    drive = sum(s["w"] * math.sin(s["alpha"]) for s in sl)
+    drive = sum(s["w"] * math.sin(s["alpha"]) - s["mt"] for s in sl)
     f_bishop = slope_01(c)["f"]
 
     def residual(x):
         f, lam = x
         terms = _spencer_terms(sl, t, cd, f, lam)
-        return (f * drive - sum(sf for sf, _, _, _ in terms), f * sum(n * sa for _, n, _, sa in terms) - sum(sf * ca for sf, _, ca, _ in terms))
+        return (f * drive - sum(sf for sf, _, _, _ in terms), f * (sum(n * sa for _, n, _, sa in terms) - sum(s["t"] for s in sl)) - sum(sf * ca for sf, _, ca, _ in terms))
 
     x = [f_bishop, 0.0]
     try:
@@ -1314,9 +1332,10 @@ ANC_04 = None
 
 def anc_04(c):
     ad, pt = c.get("a_d"), c.get("p_t_k")
-    out = dict(tendon=ad / (pt / c.get("gamma_s", 1.15)))
-    if c.has("l_free"):
-        lmin = c.get("l_min", 3.0 if c.text.get("tendon", "strand") == "bar" else 4.5)
+    out = dict(tendon=ad / (pt / (c.get("gamma_s") if c.has("gamma_s") else 1.15)))
+    if c.group("l_free", "l_min") or c.group("e_t", "a_t"):
+        code = 3.0 if c.text["tendon"] == "bar" else 4.5
+        lmin = max(c.get("l_min"), code)
         out["free_length"] = lmin / c.get("l_free")
     return out
 

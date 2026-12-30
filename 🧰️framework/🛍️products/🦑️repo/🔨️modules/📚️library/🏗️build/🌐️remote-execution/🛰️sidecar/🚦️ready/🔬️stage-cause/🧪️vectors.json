@@ -846,6 +846,161 @@
     "firstError": null,
     "summary": "Ended with exit 1 after: working"
    }
+  },
+  {
+   "name": "g1-m11: a manifest that cargo cannot read because it is missing is named, relative to the checkout",
+   "input": {
+    "lines": [
+     "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`",
+     "referenced by workspace at `/checkout/Cargo.toml`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin-instance-jobs-declarations`",
+     "Caused by:",
+     "  failed to read `/checkout/🧰️framework/👷️jobs/📥️staging/🏛️declarations/📦️packages/🦀️rust/Cargo.toml`",
+     "Caused by:",
+     "  No such file or directory (os error 2)",
+     "Run 20261228T001941585Z-56286-66pnu1 ended with exit code 1: output and log in /checkout/.cache/f/runs/x / Lauf endete mit Exit-Code 1",
+     "Cause: exit 1 after: No such file or directory (os error 2) / Ursache: Exit 1 nach: No such file or directory (os error 2)",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/checkout: 30509 of 233752, inodes 312419480 of 323273909"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 30,
+    "root": "/checkout"
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Missing file: 🧰️framework/👷️jobs/📥️staging/🏛️declarations/📦️packages/🦀️rust/Cargo.toml",
+    "summary": "Missing file: 🧰️framework/👷️jobs/📥️staging/🏛️declarations/📦️packages/🦀️rust/Cargo.toml"
+   }
+  },
+  {
+   "name": "the same missing manifest under another checkout root is the same cause",
+   "input": {
+    "lines": [
+     "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`",
+     "referenced by workspace at `/checkout/Cargo.toml`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin-instance-jobs-declarations`",
+     "Caused by:",
+     "  failed to read `/Users/u/semio/🧰️framework/👷️jobs/📥️staging/🏛️declarations/📦️packages/🦀️rust/Cargo.toml`",
+     "Caused by:",
+     "  No such file or directory (os error 2)",
+     "Run 20261228T001941585Z-56286-66pnu1 ended with exit code 1: output and log in /checkout/.cache/f/runs/x / Lauf endete mit Exit-Code 1",
+     "Cause: exit 1 after: No such file or directory (os error 2) / Ursache: Exit 1 nach: No such file or directory (os error 2)",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/checkout: 30509 of 233752, inodes 312419480 of 323273909"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 30,
+    "root": "/Users/u/semio"
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Missing file: 🧰️framework/👷️jobs/📥️staging/🏛️declarations/📦️packages/🦀️rust/Cargo.toml",
+    "summary": "Missing file: 🧰️framework/👷️jobs/📥️staging/🏛️declarations/📦️packages/🦀️rust/Cargo.toml"
+   }
+  },
+  {
+   "name": "a missing file on Windows is named too",
+   "input": {
+    "lines": [
+     "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`",
+     "referenced by workspace at `/checkout/Cargo.toml`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin-instance-jobs-declarations`",
+     "Caused by:",
+     "  failed to read `C:\\semio\\lib\\Cargo.toml`",
+     "Caused by:",
+     "  The system cannot find the path specified. (os error 3)",
+     "Run 20261228T001941585Z-56286-66pnu1 ended with exit code 1: output and log in /checkout/.cache/f/runs/x / Lauf endete mit Exit-Code 1",
+     "Cause: exit 1 after: No such file or directory (os error 2) / Ursache: Exit 1 nach: No such file or directory (os error 2)",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/checkout: 30509 of 233752, inodes 312419480 of 323273909"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 30,
+    "root": "C:\\semio"
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "Missing file: lib/Cargo.toml",
+    "summary": "Missing file: lib/Cargo.toml"
+   }
+  },
+  {
+   "name": "a manifest that cannot be read for another reason keeps its cause",
+   "input": {
+    "lines": [
+     "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`",
+     "referenced by workspace at `/checkout/Cargo.toml`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin-instance-jobs-declarations`",
+     "Caused by:",
+     "  failed to read `/checkout/🧰️framework/👷️jobs/📥️staging/🏛️declarations/📦️packages/🦀️rust/Cargo.toml`",
+     "Caused by:",
+     "  Permission denied (os error 13)",
+     "Run 20261228T001941585Z-56286-66pnu1 ended with exit code 1: output and log in /checkout/.cache/f/runs/x / Lauf endete mit Exit-Code 1",
+     "Cause: exit 1 after: No such file or directory (os error 2) / Ursache: Exit 1 nach: No such file or directory (os error 2)",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/checkout: 30509 of 233752, inodes 312419480 of 323273909"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 30,
+    "root": "/checkout"
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`",
+    "summary": "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`"
+   }
+  },
+  {
+   "name": "an invalid manifest keeps its cause",
+   "input": {
+    "lines": [
+     "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`",
+     "referenced by workspace at `/checkout/Cargo.toml`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin`",
+     "Caused by:",
+     "  failed to load manifest for dependency `semio-plugin-instance-jobs-declarations`",
+     "Caused by:",
+     "  failed to read `/checkout/🧰️framework/👷️jobs/📥️staging/🏛️declarations/📦️packages/🦀️rust/Cargo.toml`",
+     "Caused by:",
+     "  TOML parse error at line 3, column 1",
+     "Run 20261228T001941585Z-56286-66pnu1 ended with exit code 1: output and log in /checkout/.cache/f/runs/x / Lauf endete mit Exit-Code 1",
+     "Cause: exit 1 after: No such file or directory (os error 2) / Ursache: Exit 1 nach: No such file or directory (os error 2)",
+     "disk facts (free of total, MB) / Plattenfakten (frei von gesamt, MB)",
+     "/checkout: 30509 of 233752, inodes 312419480 of 323273909"
+    ],
+    "exit": 1,
+    "signal": null,
+    "outcome": "stage-failed",
+    "seconds": 30,
+    "root": "/checkout"
+   },
+   "expected": {
+    "kind": "error",
+    "firstError": "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`",
+    "summary": "error: failed to load manifest for workspace member `/checkout/🧰️framework/🧪️test/📦️packages/🦀️rust`"
+   }
   }
  ],
  "pairs": [

@@ -1,0 +1,393 @@
+{
+  "bases": {
+    "DINA-01": {"site_elevation": 500, "period_conditions": "confirmed"},
+    "DINA-02": {"roof_element": "roof", "roof_exposure": "unshaded-dark"},
+    "DINA-03": {"slab_build_up": "confirmed", "slab_room_side_sd": 24},
+    "DINA-04": {"attic_build_up": "confirmed", "attic_area": 90, "attic_openings": 0.2, "attic_air_seal_sd": 15, "attic_inboard_r_fraction": 0.15, "attic_upper_sd": 1, "attic_insulation_sd": 5},
+    "DINA-05": {"perimeter_build_up": "confirmed", "perimeter_inboard_r_fraction": 0.2},
+    "DINA-06": {"wall_build_up": "confirmed", "wall_insulation_r": 0.75, "wall_inboard_sd": 0.5},
+    "DINA-07": {"table3_roof_build_up": "confirmed", "table3_roof_outboard_sd": 0.1, "table3_roof_inboard_sd": 1, "table3_roof_inboard_r_fraction": 0.2},
+    "DINA-08": {"condensate_element": "wall", "condensate_capillarity": "absorbing", "condensate_damage": "resistant", "condensate_timber_increase": 3, "condensate_wood_product_increase": 2},
+    "DINA-09": {"vent_roof_basis": "confirmed", "vent_channel_area": 80, "vent_channel_width": 8, "vent_length": 10, "vent_inlet_tributary": 80, "vent_inlet_length": 8, "vent_inlet_free": 0.2, "vent_outlet_tributary": 80, "vent_outlet_length": 8, "vent_outlet_free": 0.2, "vent_inboard_r": 0.1, "vent_slope": 4, "vent_outlet_type": "opposite", "vent_height": 0.06, "vent_sd": 100},
+    "DINA-10": {"reserve_element": "roof", "reserve_method": "balance", "reserve_basis": "confirmed", "reserve_justification": "calculation R-1", "reserve_panel": "roof", "reserve_condensation": "present", "reserve_plane": "inner sheathing", "reserve_mc": 0.1, "reserve_mev": 0.4},
+    "DINA-11": {"diffusion_element": "roof", "diffusion_figure": "13", "diffusion_basis": "confirmed", "diffusion_route": "insulation", "diffusion_layer3_sd": 1500, "diffusion_layer4_sd": 1500, "diffusion_water": "excluded"},
+    "DINA-12": {"variable_roof_figure": "11", "variable_roof_basis": "confirmed", "variable_roof_report": "report V-1", "variable_roof_wet_rh": 90, "variable_roof_dry_rh": 25, "variable_roof_room_r": 1, "variable_roof_total_r": 5, "variable_roof_wet_sd": 0.5, "variable_roof_dry_sd": 5},
+    "DINA-13": {"inverted_roof_basis": "confirmed", "inverted_roof_record": "record R-1", "inverted_roof_mass": 100, "inverted_roof_resistance": 0.15},
+    "DINA-14": {"joist_roof_basis": "confirmed", "joist_roof_record": "record R-1", "joist_roof_height": 8, "joist_roof_share": 60, "joist_roof_cover": "absent", "joist_roof_absorptance": 0.9, "joist_roof_layer2_sd": 50, "joist_roof_layer4_sd": 50, "joist_roof_layer3_sd": 1500, "joist_roof_layer3_record": "record R-2"},
+    "DINA-15": {"under_rafter_basis": "confirmed", "under_rafter_record": "record R-1", "under_rafter_outboard_sd": 0.5, "under_rafter_insulation_sd": 1500, "under_rafter_room_share": 20},
+    "DINA-16": {"retrofit_roof_basis": "confirmed", "retrofit_roof_record": "record R-1", "retrofit_roof_underlay_sd": 0.5, "retrofit_roof_boards": 0.024, "retrofit_roof_wool": 0.12, "retrofit_roof_rafters": 0.12, "retrofit_roof_cover": "medium-dark", "retrofit_roof_above_material": "foam", "retrofit_roof_above_thickness": 0.05, "retrofit_roof_compression": "yes"},
+    "DINA-17": {"above_roof_basis": "confirmed", "above_roof_record": "record R-1", "above_roof_route": "layer", "above_roof_sd": 100, "above_roof_insulation_sd": 1500, "above_roof_timber": "none", "above_roof_share": 20, "above_roof_cover": "green-or-bedded", "above_roof_waterproofing_sd": 50},
+    "DINA-18": {"fibre_roof_figure": "6", "fibre_roof_basis": "confirmed", "fibre_roof_record": "record R-1", "fibre_roof_underlay": "present", "fibre_roof_underlay_sd": 0.2, "fibre_roof_above_r": 1.6, "fibre_roof_airtight_sd": 0.1, "fibre_roof_cavity": 0.08, "fibre_roof_inside_r": 5.2, "fibre_roof_inside_sd": 2, "fibre_roof_cover": "medium-dark"},
+    "DINA-19": {"foam_roof_figure": "8", "foam_roof_basis": "confirmed", "foam_roof_record": "record R-1", "foam_roof_cavity_material": "mineral-wool", "foam_roof_exterior_sd": 20, "foam_roof_foam_sd": 1500, "foam_roof_thickness": 0.08, "foam_roof_cavity_r": 4, "foam_roof_cavity_share": 20, "foam_roof_cover": "light", "foam_roof_rafter_visibility": "concealed"},
+    "DINA-20": {"foam_diffusion_figure": "8", "foam_diffusion_basis": "confirmed", "foam_diffusion_record": "record R-1", "foam_diffusion_mode": "constant", "foam_diffusion_air_sd": 2, "foam_diffusion_lining_sd": 0.1, "foam_diffusion_room_share": 20},
+    "DINA-21": {"rain_ww": 0.1, "rain_sd": 2, "rain_ww_report": "report W-1", "rain_sd_report": "report D-1"},
+    "DINA-22": {"rain_group": "I", "rain_joint_shape": "figure19", "rain_joint_height": 60, "rain_joint_report": "report J-1"},
+    "DINA-23": {"rain_map_primary": "I", "rain_map_second": "none", "rain_map_reference": "map M-1", "rain_site": "ordinary", "rain_site_reference": "site S-1", "rain_local_group": "none", "rain_local_reference": "record R-1"},
+    "DINA-24": {"timber_wall_route": "infill", "timber_wall_evidence": "record R-1", "timber_wall_airtight": "yes", "timber_wall_sd": 1},
+    "DINA-25": {"aac_roof_record": "record R-1", "aac_roof_build_up": "yes", "aac_roof_waterproofing": "yes", "aac_roof_no_vapour": "yes", "aac_roof_no_insulation": "yes"},
+    "DINA-26": {"rain_wall_group": "I", "rain_wall_type": "single", "rain_wall_thickness": 310, "rain_wall_plaster": "present", "rain_wall_evidence": "record R-1"},
+    "DINA-27": {"timber_layers_route": "cladding", "timber_layers_evidence": "record R-1", "timber_layers_outboard_basis": "diffusion-open", "timber_layers_inboard_sd": 2, "timber_layers_outboard_sd": 0.3, "timber_layers_protection_sd": 0.3, "timber_layers_joints": "yes"},
+    "DINA-28": {"masonry_cladding_basis": "confirmed", "masonry_cladding_evidence": "record R-1", "masonry_cladding_route": "mortared", "masonry_cladding_joint": 5},
+    "DINB-01": {"bond_assembly": "record R-1", "bond_product": "record R-1", "bond_substrate": "record R-1", "bond_laboratory": "record R-1", "bond_report": "record R-1", "bond_methods": "record R-1", "bond_results": "record R-1", "bond_adhesive_kind": "tape", "bond_airtight_layer": "yes", "bond_uv_exposure": "no", "bond_weather_exposure": "no"},
+    "DINB-02": {"bond_ageing_source": "report B-1", "bond_ageing_application": "sheet-overlap", "bond_ageing_conditioning": "aged", "bond_ageing_days": 120},
+    "DINL-01": {"plan_layer": "record R-1", "plan_interfaces": "record R-1", "plan_materials": "record R-1", "plan_assurance": "record R-1"},
+    "DINL-02": {"quality_visual_access": "accessible", "quality_visual": "record R-1", "quality_measurement_access": "accessible", "quality_measurement": "record R-2"},
+    "DINL-03": {"material_sample": "report M-1", "material_pressure": 50, "material_flow": 0.1, "material_area": 2},
+    "DINL-04": {"window_reveal_detail": "window W-1", "window_reveal_evidence": "photo F-1", "window_reveal_sequence": "before", "window_perimeter_evidence": "record R-1", "window_perimeter_seal": "complete"},
+    "DINL-05": {"penetration_detail": "pipe P-1", "penetration_plan": "drawing D-1", "penetration_product": "instructions I-1", "penetration_available": 50, "penetration_required": 40, "penetration_inspection": "record R-1", "penetration_seal": "complete"},
+    "DINL-06": {"uv_detail": "membrane M-1", "uv_observation": "log L-1", "uv_product_basis": "data sheet D-1", "uv_condition": "exposed", "uv_exposure_days": 5, "uv_limit_days": 10},
+    "DINL-07": {"overlap_detail": "overlap O-1", "overlap_inspection": "record R-1", "overlap_method": "tape", "overlap_finding": "complete"},
+    "DINM-01": {"room_subject": "living room", "room_heat_mode": "direct", "room_direct_setpoint": 20, "room_occupied": "yes"},
+    "DINM-02": {"mould_surface": "M-01", "mould_reference": "RH-01", "mould_coverage": "confirmed", "mould_day_1": 11, "mould_day_2": 11, "mould_day_3": 11, "mould_day_4": 11, "mould_day_5": 11},
+    "DINM-03": {"junction_id": "J-1", "junction_scope": "residential", "junction_scope_evidence": "record R-1", "junction_location": "construction", "junction_worst_point": "inner corner", "junction_evidence": "calculation C-1", "junction_theta_i": 20, "junction_theta_e": -5, "junction_rsi": 0.25, "junction_rse": 0.04, "junction_rh": 50, "junction_method": "temperature", "junction_theta_si": 13},
+    "DINM-04": {"mould_steady_source": "M-01", "mould_steady_indoor_c": 20, "mould_steady_surface_c": 15, "mould_steady_indoor_rh": 50},
+    "DINT-01": {"detail_figure": "222", "detail_model": "replacement", "detail_identity": "junction J-1", "detail_calculation": "calculation C-1", "detail_basis": "confirmed", "detail_psi": -0.2},
+    "DINT-02": {"detail_note_evidence": "drawing D-1", "detail_note_material": "yes"},
+    "DINT-03": {"detail_note_evidence": "drawing D-1", "detail_note_wall_minimum": "yes", "detail_note_exterior_insulation": "yes"},
+    "DINT-04": {"detail_note_evidence": "drawing D-1", "detail_note_wall_minimum": "yes", "detail_note_exterior_insulation": "yes"},
+    "DINT-05": {"detail_setback_figure": "375", "detail_setback_evidence": "drawing D-1", "detail_setback_mm": 300},
+    "DINT-06": {"detail_category_a_figure": "2", "detail_category_a_evidence": "drawing D-1"},
+    "G26-01": {"test_protocol": "confirmed", "test_ventilation": "mechanical", "test_volume": 450, "test_pressurisation": 650, "test_depressurisation": 675},
+    "G26-02": {"test_protocol": "confirmed", "test_ventilation": "mechanical", "test_volume": 2000, "test_pressurisation": 650, "test_depressurisation": 675, "test_area": 800},
+    "G26-03": {"test_protocol": "confirmed", "test_ventilation": "mechanical", "test_volume": 450, "test_pressurisation": 650, "test_depressurisation": 675, "test_zone_basis": "selected"},
+    "G26-04": {"test_protocol": "confirmed", "test_ventilation": "mechanical", "test_volume": 450, "test_pressurisation": 650, "test_depressurisation": 675, "test_sample_basis": "confirmed"}
+  },
+  "choices": [
+    {"entry": "DINA-01", "key": "period_conditions", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Info"], "excluded": ["UnverifiedBasis"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-02", "key": "roof_exposure", "same": [], "rounds": [
+      {"with": {}, "expected": {"shaded-or-light": ["Info"], "unshaded-dark": ["Info"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-03", "key": "slab_build_up", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Info"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-04", "key": "attic_build_up", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-05", "key": "perimeter_build_up", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-06", "key": "wall_build_up", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-07", "key": "table3_roof_build_up", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-08", "key": "condensate_capillarity", "same": [{"values": ["absorbing", "limited"], "reason": "The case only records the finding. The moisture check of the linked element tells the two apart."}], "rounds": [
+      {"with": {}, "expected": {"absorbing": ["Info"], "limited": ["Info"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-08", "key": "condensate_damage", "same": [{"values": ["resistant", "damage"], "reason": "The case only records the finding. The moisture check of the linked element tells the two apart."}], "rounds": [
+      {"with": {}, "expected": {"resistant": ["Info"], "damage": ["Info"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-09", "key": "vent_roof_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-09", "key": "vent_outlet_type", "same": [], "rounds": [
+      {"with": {}, "expected": {"opposite": ["Pass"], "mono": ["Fail"], "ridge": ["Fail"]}},
+      {"with": {"vent_slope": 30, "vent_height": 0.02, "vent_sd": 2}, "expected": {"opposite": ["Fail"], "mono": ["Pass"], "ridge": ["Pass"]}}
+    ]},
+    {"entry": "DINA-10", "key": "reserve_method", "same": [], "rounds": [
+      {"with": {"reserve_coldest": 15, "reserve_dew": 10}, "expected": {"temperature": ["Info"], "airtight": ["Info"], "balance": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}},
+      {"with": {"reserve_coldest": 5, "reserve_dew": 10}, "expected": {"temperature": ["UnverifiedBasis"], "airtight": ["Info"], "balance": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-10", "key": "reserve_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-10", "key": "reserve_panel", "same": [], "rounds": [
+      {"with": {}, "expected": {"roof": ["Pass"], "wall": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}},
+      {"with": {"reserve_mev": 0.25}, "expected": {"roof": ["Fail"], "wall": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-10", "key": "reserve_condensation", "same": [], "rounds": [
+      {"with": {}, "expected": {"present": ["Pass"], "none": ["UnverifiedBasis"], "unconfirmed": ["UnverifiedBasis"]}},
+      {"with": {"reserve_mc": 0, "reserve_mev": 0.3}, "expected": {"present": ["UnverifiedBasis"], "none": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-11", "key": "diffusion_figure", "same": [{"values": ["13", "14"], "reason": "The alternative with a diffusion-tight layer has the same conditions in both figures."}], "rounds": [
+      {"with": {}, "expected": {"13": ["Info"], "14": ["Info"]}}
+    ]},
+    {"entry": "DINA-11", "key": "diffusion_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Info"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-11", "key": "diffusion_route", "same": [], "rounds": [
+      {"with": {}, "expected": {"insulation": ["Info"], "barrier": ["Info"]}}
+    ]},
+    {"entry": "DINA-11", "key": "diffusion_water", "same": [{"values": ["possible", "unconfirmed"], "reason": "Only excluded water opens this alternative; without it other proofs remain."}], "rounds": [
+      {"with": {"diffusion_route": "barrier"}, "expected": {"excluded": ["Info"], "possible": ["UnverifiedBasis"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-12", "key": "variable_roof_figure", "same": [{"values": ["8", "14"], "reason": "Table 4 has one row for both figures."}], "rounds": [
+      {"with": {}, "expected": {"8": ["Pass", "Pass"], "11": ["Pass", "Pass", "Pass"], "14": ["Pass", "Pass"]}}
+    ]},
+    {"entry": "DINA-12", "key": "variable_roof_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass", "Pass"], "unconfirmed": ["UnverifiedBasis", "UnverifiedBasis", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-13", "key": "inverted_roof_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-14", "key": "joist_roof_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass", "Pass", "Pass"], "unconfirmed": ["UnverifiedBasis", "UnverifiedBasis", "UnverifiedBasis", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-14", "key": "joist_roof_cover", "same": [], "rounds": [
+      {"with": {}, "expected": {"present": ["Pass", "Fail", "Pass", "Pass"], "absent": ["Pass", "Pass", "Pass", "Pass"], "unknown": ["Pass", "UnverifiedBasis", "Pass", "Pass"]}}
+    ]},
+    {"entry": "DINA-15", "key": "under_rafter_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-16", "key": "retrofit_roof_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-16", "key": "retrofit_roof_cover", "same": [], "rounds": [
+      {"with": {}, "expected": {"medium-dark": ["Pass"], "light": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-16", "key": "retrofit_roof_above_material", "same": [], "rounds": [
+      {"with": {"retrofit_roof_above_thickness": 0.03}, "expected": {"fibre": ["Pass"], "foam": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-16", "key": "retrofit_roof_compression", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-17", "key": "above_roof_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass", "Pass", "Pass"], "unconfirmed": ["UnverifiedBasis", "UnverifiedBasis", "UnverifiedBasis", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-17", "key": "above_roof_route", "same": [], "rounds": [
+      {"with": {"above_roof_sd": 50}, "expected": {"layer": ["Fail", "Pass", "Pass", "Pass"], "fully-bonded": ["Pass", "Pass", "Pass", "Pass"], "tight-insulation": ["Pass", "Pass", "Pass", "Pass"], "unknown": ["UnverifiedBasis", "Pass", "Pass", "Pass"]}},
+      {"with": {"above_roof_sd": 50, "above_roof_insulation_sd": 1000}, "expected": {"layer": ["Fail", "Pass", "Pass", "Warning"], "fully-bonded": ["Pass", "Pass", "Pass", "Warning"], "tight-insulation": ["Fail", "Pass", "Pass", "Warning"], "unknown": ["UnverifiedBasis", "Pass", "Pass", "Warning"]}}
+    ]},
+    {"entry": "DINA-17", "key": "above_roof_timber", "same": [{"values": ["none", "detailing"], "reason": "The insulation plane may contain timber for secondary details."}], "rounds": [
+      {"with": {}, "expected": {"none": ["Pass", "Pass", "Pass", "Pass"], "detailing": ["Pass", "Pass", "Pass", "Pass"], "structural": ["Pass", "Fail", "Pass", "Pass"], "unknown": ["Pass", "UnverifiedBasis", "Pass", "Pass"]}}
+    ]},
+    {"entry": "DINA-17", "key": "above_roof_cover", "same": [], "rounds": [
+      {"with": {}, "expected": {"green-or-bedded": ["Pass", "Pass", "Pass", "Pass"], "other": ["Pass", "Pass", "Pass", "NotApplicable"], "unknown": ["Pass", "Pass", "Pass", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-18", "key": "fibre_roof_figure", "same": [], "rounds": [
+      {"with": {}, "expected": {"6": ["Pass"], "7": ["Fail"]}}
+    ]},
+    {"entry": "DINA-18", "key": "fibre_roof_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-18", "key": "fibre_roof_underlay", "same": [], "rounds": [
+      {"with": {"fibre_roof_underlay_sd": 0.3}, "expected": {"present": ["Fail"], "absent": ["Pass"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-18", "key": "fibre_roof_cover", "same": [], "rounds": [
+      {"with": {}, "expected": {"medium-dark": ["Pass"], "light": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-19", "key": "foam_roof_figure", "same": [], "rounds": [
+      {"with": {"foam_roof_cavity_r": 5.5}, "expected": {"8": ["Pass", "Pass", "Pass", "Pass"], "9": ["Pass", "Pass", "Fail", "Pass"], "10": ["Pass", "Pass", "Fail", "Pass"]}},
+      {"with": {"foam_roof_cavity_r": 5}, "expected": {"8": ["Pass", "Pass", "Pass", "Pass"], "9": ["Pass", "Pass", "Pass", "Pass"], "10": ["Pass", "Pass", "Fail", "Pass"]}}
+    ]},
+    {"entry": "DINA-19", "key": "foam_roof_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass", "Pass", "Pass"], "unconfirmed": ["UnverifiedBasis", "UnverifiedBasis", "UnverifiedBasis", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-19", "key": "foam_roof_cavity_material", "same": [], "rounds": [
+      {"with": {"foam_roof_cavity_r": 5.5}, "expected": {"mineral-wool": ["Pass", "Pass", "Pass", "Pass"], "wood-fibre": ["Pass", "Pass", "Fail", "Pass"], "unknown": ["Pass", "Pass", "UnverifiedBasis", "Pass"]}}
+    ]},
+    {"entry": "DINA-19", "key": "foam_roof_cover", "same": [], "rounds": [
+      {"with": {"foam_roof_cavity_share": 40}, "expected": {"medium-dark": ["Pass", "Pass", "Pass", "Pass"], "light": ["Pass", "Pass", "Pass", "Fail"], "unknown": ["Pass", "Pass", "Pass", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-19", "key": "foam_roof_rafter_visibility", "same": [], "rounds": [
+      {"with": {"foam_roof_figure": "10", "foam_roof_cavity_share": 40}, "expected": {"visible": ["Pass", "Pass", "Pass", "Pass"], "concealed": ["Pass", "Pass", "Pass", "Fail"], "unknown": ["Pass", "Pass", "Pass", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-20", "key": "foam_diffusion_figure", "same": [], "rounds": [
+      {"with": {}, "expected": {"8": ["Pass"], "9": ["Pass", "Pass"], "10": ["Pass", "Pass", "Pass"]}}
+    ]},
+    {"entry": "DINA-20", "key": "foam_diffusion_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-20", "key": "foam_diffusion_mode", "same": [], "rounds": [
+      {"with": {}, "expected": {"constant": ["Pass"], "variable": ["Info"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-22", "key": "rain_group", "same": [], "rounds": [
+      {"with": {"rain_joint_height": 80}, "expected": {"unknown": ["UnverifiedBasis"], "I": ["Pass"], "II": ["Pass"], "III": ["Fail"]}},
+      {"with": {"rain_joint_height": 70}, "expected": {"unknown": ["UnverifiedBasis"], "I": ["Pass"], "II": ["Fail"], "III": ["Fail"]}}
+    ]},
+    {"entry": "DINA-22", "key": "rain_joint_shape", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "figure19": ["Pass"]}}
+    ]},
+    {"entry": "DINA-23", "key": "rain_map_primary", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "I": ["Info"], "II": ["Info"], "III": ["Info"]}}
+    ]},
+    {"entry": "DINA-23", "key": "rain_map_second", "same": [{"values": ["none", "I"], "reason": "The higher of two groups counts, and no group is below group I."}], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "none": ["Info"], "I": ["Info"], "II": ["Info"], "III": ["Info"]}},
+      {"with": {"rain_map_primary": "II"}, "expected": {"unknown": ["UnverifiedBasis"], "none": ["Info"], "I": ["Info"], "II": ["Info"], "III": ["Info"]}}
+    ]},
+    {"entry": "DINA-23", "key": "rain_site", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "ordinary": ["Info"], "exposed": ["Info"]}}
+    ]},
+    {"entry": "DINA-23", "key": "rain_local_group", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "none": ["Info"], "I": ["Info"], "II": ["Info"], "III": ["Info"]}},
+      {"with": {"rain_map_primary": "II"}, "expected": {"unknown": ["UnverifiedBasis"], "none": ["Info"], "I": ["Info"], "II": ["Info"], "III": ["Info"]}}
+    ]},
+    {"entry": "DINA-24", "key": "timber_wall_route", "same": [], "rounds": [
+      {"with": {"timber_wall_rain_excluded": "no", "timber_wall_flow_blocked": "yes", "timber_wall_r": 0.75}, "expected": {"infill": ["Pass"], "interior": ["Fail"], "plastered": ["Pass"], "ventilated": ["Pass"]}},
+      {"with": {"timber_wall_rain_excluded": "yes", "timber_wall_flow_blocked": "yes", "timber_wall_r": 0.75, "timber_wall_sd": 0.5}, "expected": {"infill": ["Fail"], "interior": ["Fail"], "plastered": ["Pass"], "ventilated": ["Pass"]}},
+      {"with": {"timber_wall_rain_excluded": "yes", "timber_wall_flow_blocked": "yes", "timber_wall_r": 0.75, "timber_wall_sd": 3}, "expected": {"infill": ["Fail"], "interior": ["Fail"], "plastered": ["Fail"], "ventilated": ["Pass"]}}
+    ]},
+    {"entry": "DINA-24", "key": "timber_wall_airtight", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-24", "key": "timber_wall_rain_excluded", "same": [], "rounds": [
+      {"with": {"timber_wall_rain_excluded": "yes", "timber_wall_flow_blocked": "yes", "timber_wall_r": 0.75, "timber_wall_route": "interior"}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-24", "key": "timber_wall_flow_blocked", "same": [], "rounds": [
+      {"with": {"timber_wall_rain_excluded": "yes", "timber_wall_flow_blocked": "yes", "timber_wall_r": 0.75, "timber_wall_route": "interior"}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-25", "key": "aac_roof_build_up", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-25", "key": "aac_roof_waterproofing", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-25", "key": "aac_roof_no_vapour", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-25", "key": "aac_roof_no_insulation", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-26", "key": "rain_wall_group", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "I": ["Info"], "II": ["UnverifiedBasis"], "III": ["UnverifiedBasis"]}},
+      {"with": {"rain_wall_thickness": 375}, "expected": {"unknown": ["UnverifiedBasis"], "I": ["UnverifiedBasis"], "II": ["Info"], "III": ["UnverifiedBasis"]}},
+      {"with": {"rain_wall_type": "double"}, "expected": {"unknown": ["UnverifiedBasis"], "I": ["UnverifiedBasis"], "II": ["UnverifiedBasis"], "III": ["Info"]}}
+    ]},
+    {"entry": "DINA-26", "key": "rain_wall_type", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "single": ["Info"], "double": ["UnverifiedBasis"]}},
+      {"with": {"rain_wall_group": "III"}, "expected": {"unknown": ["UnverifiedBasis"], "single": ["UnverifiedBasis"], "double": ["Info"]}}
+    ]},
+    {"entry": "DINA-26", "key": "rain_wall_plaster", "same": [{"values": ["unknown", "absent"], "reason": "The example has interior plaster; without it the example proves nothing, and that is no failure."}], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "present": ["Info"], "absent": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-27", "key": "timber_layers_route", "same": [], "rounds": [
+      {"with": {"timber_layers_protection_sd": 0.5}, "expected": {"cladding": ["Pass"], "small-elements": ["Fail"], "etics-interior": ["Pass"], "etics-both": ["Pass"]}},
+      {"with": {"timber_layers_protection_sd": 0.5, "timber_layers_outboard_sd": 0.5}, "expected": {"cladding": ["Fail"], "small-elements": ["Fail"], "etics-interior": ["Pass"], "etics-both": ["Fail"]}},
+      {"with": {"timber_layers_protection_sd": 0.9}, "expected": {"cladding": ["Pass"], "small-elements": ["Fail"], "etics-interior": ["Fail"], "etics-both": ["Fail"]}}
+    ]},
+    {"entry": "DINA-27", "key": "timber_layers_outboard_basis", "same": [], "rounds": [
+      {"with": {"timber_layers_outboard_sd": 0.5}, "expected": {"diffusion-open": ["Fail"], "documented-product": ["Pass"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-27", "key": "timber_layers_joints", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["Pass"], "no": ["Fail"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-28", "key": "masonry_cladding_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINA-28", "key": "masonry_cladding_route", "same": [], "rounds": [
+      {"with": {"masonry_cladding_joint": 3, "masonry_cladding_opening": 100}, "expected": {"mortared": ["Fail"], "one-sided": ["Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINB-01", "key": "bond_adhesive_kind", "same": [{"values": ["tape", "paste"], "reason": "The scope of DIN 4108-11 names both."}], "rounds": [
+      {"with": {}, "expected": {"tape": ["UnverifiedBasis"], "paste": ["UnverifiedBasis"], "other": ["UnverifiedBasis"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINB-01", "key": "bond_airtight_layer", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["UnverifiedBasis"], "no": ["UnverifiedBasis"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINB-01", "key": "bond_uv_exposure", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["UnverifiedBasis"], "no": ["UnverifiedBasis"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINB-01", "key": "bond_weather_exposure", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["UnverifiedBasis"], "no": ["UnverifiedBasis"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINB-02", "key": "bond_ageing_application", "same": [{"values": ["sheet-overlap", "flexible-junction", "taped-boards"], "reason": "EN 17990 covers all three; the ageing duration is the same."}], "rounds": [
+      {"with": {}, "expected": {"sheet-overlap": ["Info"], "flexible-junction": ["Info"], "taped-boards": ["Info"], "excluded": ["UnverifiedBasis"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINB-02", "key": "bond_ageing_conditioning", "same": [], "rounds": [
+      {"with": {}, "expected": {"aged": ["Info"], "unaged": ["Info"], "field": ["UnverifiedBasis"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINL-02", "key": "quality_visual_access", "same": [{"values": ["unknown", "covered"], "reason": "Only a layer that is still accessible can be checked."}], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis", "Info"], "accessible": ["Info", "Info"], "covered": ["UnverifiedBasis", "Info"]}}
+    ]},
+    {"entry": "DINL-02", "key": "quality_measurement_access", "same": [{"values": ["unknown", "covered"], "reason": "Only a layer that is still accessible can be checked."}], "rounds": [
+      {"with": {}, "expected": {"unknown": ["Info", "UnverifiedBasis"], "accessible": ["Info", "Info"], "covered": ["Info", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINL-04", "key": "window_reveal_sequence", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis", "Pass"], "before": ["Pass", "Pass"], "after": ["Fail", "Pass"]}}
+    ]},
+    {"entry": "DINL-04", "key": "window_perimeter_seal", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["Pass", "UnverifiedBasis"], "complete": ["Pass", "Pass"], "incomplete": ["Pass", "Fail"]}}
+    ]},
+    {"entry": "DINL-05", "key": "penetration_seal", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["Pass", "UnverifiedBasis"], "complete": ["Pass", "Pass"], "incomplete": ["Pass", "Fail"]}}
+    ]},
+    {"entry": "DINL-06", "key": "uv_condition", "same": [{"values": ["covered", "other-protection"], "reason": "Any installed protection counts."}, {"values": ["unknown", "planned"], "reason": "A plan is no finding on the installed work."}], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "covered": ["Pass"], "other-protection": ["Pass"], "exposed": ["Pass"], "planned": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINL-07", "key": "overlap_method", "same": [{"values": ["tape", "adhesive", "weld"], "reason": "The inspection finding decides, not the method."}], "rounds": [
+      {"with": {"overlap_method_detail": "clamped"}, "expected": {"unknown": ["UnverifiedBasis"], "tape": ["Pass"], "adhesive": ["Pass"], "weld": ["Pass"], "other": ["Pass"]}},
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "tape": ["Pass"], "adhesive": ["Pass"], "weld": ["Pass"], "other": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINL-07", "key": "overlap_finding", "same": [{"values": ["unknown", "planned"], "reason": "A plan is no finding on the installed work."}], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "planned": ["UnverifiedBasis"], "complete": ["Pass"], "incomplete": ["Fail"]}}
+    ]},
+    {"entry": "DINM-01", "key": "room_heat_mode", "same": [], "rounds": [
+      {"with": {"room_heated_reference": "hall", "room_connected_setpoint": 15}, "expected": {"direct": ["Info", "Info", "Info"], "connected": ["Info", "NotApplicable", "Info"], "unheated": ["NotApplicable", "NotApplicable", "Info"], "unknown": ["UnverifiedBasis", "UnverifiedBasis", "Info"]}}
+    ]},
+    {"entry": "DINM-01", "key": "room_occupied", "same": [], "rounds": [
+      {"with": {}, "expected": {"yes": ["Info", "Info", "Info"], "no": ["Info", "Info", "NotApplicable"], "unknown": ["Info", "Info", "UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINM-02", "key": "mould_coverage", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Info"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINM-03", "key": "junction_scope", "same": [], "rounds": [
+      {"with": {}, "expected": {"residential": ["Pass"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINM-03", "key": "junction_location", "same": [], "rounds": [
+      {"with": {}, "expected": {"construction": ["Pass"], "window-interface": ["UnverifiedBasis"], "window": ["NotApplicable"], "unknown": ["UnverifiedBasis"]}},
+      {"with": {"junction_method": "factor", "junction_factor": 0.75}, "expected": {"construction": ["Pass"], "window-interface": ["Pass"], "window": ["NotApplicable"], "unknown": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "DINM-03", "key": "junction_method", "same": [], "rounds": [
+      {"with": {"junction_factor": 0.6}, "expected": {"factor": ["Fail"], "temperature": ["Pass"]}}
+    ]},
+    {"entry": "DINT-01", "key": "detail_figure", "same": [], "rounds": [
+      {"with": {"detail_psi": 0.1}, "expected": {"unknown": ["UnverifiedBasis"], "222": ["Fail"], "223": ["Fail"], "386": ["Pass"], "388": ["Pass"]}}
+    ]},
+    {"entry": "DINT-01", "key": "detail_model", "same": [], "rounds": [
+      {"with": {"detail_psi": 0.1, "detail_figure": "386"}, "expected": {"unknown": ["UnverifiedBasis"], "replacement": ["Pass"], "detailed": ["Fail"]}}
+    ]},
+    {"entry": "DINT-01", "key": "detail_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "confirmed": ["Pass"]}}
+    ]},
+    {"entry": "DINT-02", "key": "detail_note_material", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "yes": ["Pass"], "no": ["Fail"]}}
+    ]},
+    {"entry": "DINT-03", "key": "detail_note_wall_minimum", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis", "Pass"], "yes": ["Pass", "Pass"], "no": ["Fail", "Pass"]}}
+    ]},
+    {"entry": "DINT-03", "key": "detail_note_exterior_insulation", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["Pass", "UnverifiedBasis"], "yes": ["Pass", "Pass"], "no": ["Pass", "Fail"]}}
+    ]},
+    {"entry": "DINT-04", "key": "detail_note_wall_minimum", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis", "Pass"], "yes": ["Pass", "Pass"], "no": ["Fail", "Pass"]}}
+    ]},
+    {"entry": "DINT-04", "key": "detail_note_exterior_insulation", "same": [], "rounds": [
+      {"with": {}, "expected": {"unknown": ["Pass", "UnverifiedBasis"], "yes": ["Pass", "Pass"], "no": ["Pass", "Fail"]}}
+    ]},
+    {"entry": "DINT-05", "key": "detail_setback_figure", "same": [{"values": ["375", "376"], "reason": "The interpretation gives one setback for both figures."}], "rounds": [
+      {"with": {}, "expected": {"unknown": ["UnverifiedBasis"], "375": ["Pass"], "376": ["Pass"]}}
+    ]},
+    {"entry": "G26-01", "key": "test_protocol", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "G26-01", "key": "test_ventilation", "same": [], "rounds": [
+      {"with": {"test_depressurisation": 700}, "expected": {"mechanical": ["Pass", "Fail"], "natural": ["Pass", "Pass"]}}
+    ]},
+    {"entry": "G26-02", "key": "test_protocol", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "G26-02", "key": "test_ventilation", "same": [], "rounds": [
+      {"with": {"test_pressurisation": 2500, "test_depressurisation": 2500}, "expected": {"mechanical": ["Fail", "Fail"], "natural": ["Pass", "Pass"]}}
+    ]},
+    {"entry": "G26-03", "key": "test_protocol", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "G26-03", "key": "test_ventilation", "same": [], "rounds": [
+      {"with": {"test_depressurisation": 700}, "expected": {"mechanical": ["Pass", "Fail"], "natural": ["Pass", "Pass"]}}
+    ]},
+    {"entry": "G26-04", "key": "test_protocol", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "G26-04", "key": "test_ventilation", "same": [], "rounds": [
+      {"with": {"test_depressurisation": 700}, "expected": {"mechanical": ["Pass", "Fail"], "natural": ["Pass", "Pass"]}}
+    ]},
+    {"entry": "G26-03", "key": "test_zone_basis", "same": [{"values": ["selected", "different"], "reason": "Either condition allows the separate zone test."}], "rounds": [
+      {"with": {}, "expected": {"selected": ["Pass", "Pass"], "different": ["Pass", "Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]},
+    {"entry": "G26-04", "key": "test_sample_basis", "same": [], "rounds": [
+      {"with": {}, "expected": {"confirmed": ["Pass", "Pass"], "unconfirmed": ["UnverifiedBasis"]}}
+    ]}
+  ]
+}

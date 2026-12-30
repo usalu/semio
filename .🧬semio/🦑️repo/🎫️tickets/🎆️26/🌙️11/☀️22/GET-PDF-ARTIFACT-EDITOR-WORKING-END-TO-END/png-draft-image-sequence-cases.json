@@ -1,0 +1,33 @@
+[
+  {
+    "name": "visible unsupported",
+    "visible": true,
+    "png": false,
+    "turns": [
+      "geometry",
+      "refused"
+    ],
+    "failed": true
+  },
+  {
+    "name": "visible PNG",
+    "visible": true,
+    "png": true,
+    "turns": [
+      "geometry",
+      "decoded",
+      "painted-part",
+      "complete"
+    ],
+    "failed": false
+  },
+  {
+    "name": "outside raster",
+    "visible": false,
+    "png": false,
+    "turns": [
+      "complete"
+    ],
+    "failed": false
+  }
+]

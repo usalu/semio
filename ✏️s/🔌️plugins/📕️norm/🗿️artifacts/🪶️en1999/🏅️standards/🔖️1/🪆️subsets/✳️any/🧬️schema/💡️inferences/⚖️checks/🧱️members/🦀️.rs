@@ -8,9 +8,9 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
-use semio_s_artifact_norm_en1999_model::{AluminiumConnection, AluminiumMaterial, AluminiumMember, AluminiumSection, AluminiumShell, ColdFormedSheet, En1999Snapshot, FatigueDetail, FireScenario, SectionVertex, SupportCondition, WeldRun};
+use semio_s_artifact_norm_en1999_model::{AluminiumConnection, AluminiumMaterial, AluminiumMember, AluminiumSection, AluminiumShell, ColdFormedSheet, En1999Snapshot, FatigueDetail, FireScenario, SectionVertex, SupportCondition, WeldDirection, WeldRun};
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef, UnitId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 
 //#region 🔖️ComplianceHelpers
 
@@ -18,12 +18,20 @@ pub fn q_force(n: f64) -> Quantity { Quantity::new(QuantityKind::Force, n) }
 pub fn q_moment(nm: f64) -> Quantity { Quantity::new(QuantityKind::Moment, nm) }
 pub fn q_stress(pa: f64) -> Quantity { Quantity::new(QuantityKind::Stress, pa) }
 pub fn q_length(m: f64) -> Quantity { Quantity::new(QuantityKind::Length, m) }
-pub fn q_temp(c: f64) -> Quantity { Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(c)) }
+pub fn q_temp(c: f64) -> Quantity { semio_s_plugin_norm_compliance::temperature_c(c) }
 pub fn q_time(s: f64) -> Quantity { Quantity::new(QuantityKind::Time, s) }
 pub fn q_dim(v: f64) -> Quantity { Quantity::new(QuantityKind::Dimensionless, v) }
 pub fn loc(en: &str, de: &str) -> LocalizedCopy { LocalizedCopy::new(en, de) }
 
 pub use semio_s_artifact_norm_en1999_check_parts::*;
+
+#[path = "../📏️buckling-lengths/🦀️.rs"]
+mod buckling_lengths;
+pub use buckling_lengths::*;
+
+#[path = "../🧭️compression/🦀️.rs"]
+mod compression;
+pub use compression::*;
 
 #[path = "../🧱️member-checks/🦀️.rs"]
 mod member_checks;

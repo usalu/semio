@@ -1,0 +1,1 @@
+import {resolve} from "node:path"; export default {cacheDir: resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/vitest-editor-menu"),test:{include:[resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🧪️editor-menu.test.ts")],environment:"jsdom",maxWorkers:1}};

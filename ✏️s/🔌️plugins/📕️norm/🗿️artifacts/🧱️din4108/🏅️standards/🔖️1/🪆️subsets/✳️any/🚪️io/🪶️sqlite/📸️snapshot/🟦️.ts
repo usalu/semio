@@ -16,7 +16,7 @@ export type Din4108SqliteThermalBridge=ExactFields<Din4108ThermalBridge,"psi"|"l
 export type Din4108SqliteCaseNumber=ExactFields<CaseNumber,"value">;
 export type Din4108SqliteCase=Omit<CaseRow,"numbers">&{numbers:Din4108SqliteCaseNumber[]};
 /** 🧱️ Envelope and test cases with exact number values. */
-export type Din4108SqliteSnapshot=Omit<ExactFields<Din4108Snapshot,"tIntC"|"rhInt"|"airtightnessN50">,"climateZone"|"zones"|"elements"|"thermalBridges"|"cases">&{climateZone:"Zone1"|"Zone2"|"Zone3"|"Zone4";zones:Din4108SqliteZone[];elements:Din4108SqliteElement[];thermalBridges:Din4108SqliteThermalBridge[];cases:Din4108SqliteCase[]};
+export type Din4108SqliteSnapshot=Omit<ExactFields<Din4108Snapshot,"tIntC"|"rhInt"|"airtightnessN50">,"climateZone"|"zones"|"elements"|"thermalBridges"|"cases">&{climateZone:"Zone1"|"Zone2"|"Zone3";zones:Din4108SqliteZone[];elements:Din4108SqliteElement[];thermalBridges:Din4108SqliteThermalBridge[];cases:Din4108SqliteCase[]};
 export const DIN4108_SQLITE_SCHEMA:string=sql;
 const DOCUMENT_FLOATS:readonly Ieee754Column[]=[3,4,6].map(index=>({index,width:64}));
 const ZONE_FLOATS:readonly Ieee754Column[]=[4].map(index=>({index,width:64}));
@@ -29,7 +29,7 @@ const CASE_NUMBER:readonly Ieee754Column[]=[{index:4,width:64}];
 type Entities=Map<bigint,SqliteRow>;
 type Groups=Map<bigint,SqliteRow[]>;
 
-function climate(value:string):Din4108SqliteSnapshot["climateZone"]{if(value!=="Zone1"&&value!=="Zone2"&&value!=="Zone3"&&value!=="Zone4")throw Error("DIN4108 unsupported climate zone");return value}
+function climate(value:string):Din4108SqliteSnapshot["climateZone"]{if(value!=="Zone1"&&value!=="Zone2"&&value!=="Zone3")throw Error(`DIN4108 climateZone: "${value}" is not one of Zone1, Zone2, Zone3`);return value}
 function boolean(row:SqliteRow,column:number):boolean{const value=artifactSqliteInteger(row,column);if(value!==0n&&value!==1n)throw Error("DIN4108 requires a boolean integer");return value===1n}
 async function checkpoint(options:ArtifactSqliteOptions,position:number,total:number):Promise<void>{if(position%256===0)await artifactSqliteCheckpoint(options,"reconstructSnapshot",position,total,position>0)}
 async function entities(rows:readonly SqliteRow[],columns:number,floats:readonly Ieee754Column[],options:ArtifactSqliteOptions):Promise<Entities>{const result:Entities=new Map();for(let position=0;position<rows.length;position++){await checkpoint(options,position,rows.length);const row=rows[position]!;if(row.values.length!==columns+floats.length*2||row.rowid<=0n||artifactSqliteInteger(row,0)!==row.rowid||result.has(row.rowid))throw Error("DIN4108 requires exact fields and unique positive aliased identities");for(const column of floats)readBinary64(row,column.index,floats);result.set(row.rowid,row)}return result}

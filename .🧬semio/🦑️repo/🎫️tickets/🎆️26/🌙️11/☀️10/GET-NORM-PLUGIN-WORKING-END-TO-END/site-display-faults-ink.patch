@@ -1,0 +1,89 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🖼️canvas-lowering/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🖼️canvas-lowering/🦀️.rs
+@@ -234,6 +234,17 @@
+         format!("[{red:.4},{green:.4},{blue:.4},{:.4}]", a.clamp(0.0, 1.0))
+     }
+ 
++    /// 🖋️ The colour of one paint; a neutral of the diagram also names the theme ink the canvas host paints instead, so it stays legible on every appearance.
++    fn colour(c: [u8; 3], a: f64) -> String {
++        let ink = [LIGHT_INK, DARK_INK].iter().find_map(|ink| match c {
++            _ if c == ink.text => Some(("foreground", a)),
++            _ if c == ink.axis => Some(("foreground", a * 0.8)),
++            _ if c == ink.grid => Some(("muted", a * 0.35)),
++            _ => None,
++        });
++        ink.map_or_else(|| Self::rgba(c, a), |(role, alpha)| format!("{},\"ink\":{{\"role\":\"{role}\",\"alpha\":{}}}", Self::rgba(c, a), Self::num(alpha)))
++    }
++
+     fn point(p: [f64; 2]) -> String {
+         format!("[{},{}]", Self::num(p[0]), Self::num(p[1]))
+     }
+@@ -258,6 +269,9 @@
+     axis: [u8; 3],
+     grid: [u8; 3],
+ }
++
++const LIGHT_INK: Ink = Ink { text: [20, 20, 20], axis: [60, 60, 60], grid: [205, 205, 205] };
++const DARK_INK: Ink = Ink { text: [235, 235, 235], axis: [200, 200, 200], grid: [90, 90, 90] };
+ 
+ struct Paint {
+     fill: Option<([u8; 3], f64)>,
+@@ -272,7 +286,7 @@
+     };
+     let mut out = format!("{{\"id\":{},\"kind\":\"path\",\"segments\":[{}]", Json::text(id), segs.iter().map(seg).collect::<Vec<_>>().join(","));
+     if let Some((c, a)) = paint.fill {
+-        out.push_str(&format!(",\"fill\":{{\"kind\":\"solid\",\"color\":{}}}", Json::rgba(c, a)));
++        out.push_str(&format!(",\"fill\":{{\"kind\":\"solid\",\"color\":{}}}", Json::colour(c, a)));
+     }
+     if let Some((c, w, dash, a)) = paint.stroke {
+         let pattern = match dash {
+@@ -280,7 +294,7 @@
+             Dash::Dashed => "[8,5]",
+             Dash::Dotted => "[1.5,4]",
+         };
+-        out.push_str(&format!(",\"stroke\":{{\"color\":{},\"width\":{},\"cap\":\"butt\",\"join\":\"round\",\"dash\":{}}}", Json::rgba(c, a), Json::num(w), pattern));
++        out.push_str(&format!(",\"stroke\":{{\"color\":{},\"width\":{},\"cap\":\"butt\",\"join\":\"round\",\"dash\":{}}}", Json::colour(c, a), Json::num(w), pattern));
+     }
+     out.push('}');
+     out
+@@ -300,7 +314,7 @@
+         Json::num(y),
+         Json::text(content),
+         Json::num(size),
+-        Json::rgba(color, 1.0)
++        Json::colour(color, 1.0)
+     )
+ }
+ 
+@@ -484,7 +498,7 @@
+ 
+ /// 🖼️ Lowers one diagram to Canvas2d layers and pick targets.
+ pub fn lower_diagram(diagram: &Diagram2d, options: &LoweringOptions) -> Lowered {
+-    let ink = if options.dark { Ink { text: [235, 235, 235], axis: [200, 200, 200], grid: [90, 90, 90] } } else { Ink { text: [20, 20, 20], axis: [60, 60, 60], grid: [205, 205, 205] } };
++    let ink = if options.dark { DARK_INK } else { LIGHT_INK };
+     let locale = options.locale;
+     let section_only = !diagram.series.is_empty() && diagram.series.iter().all(|s| matches!(s, Series::Section { .. } | Series::Surface3 { .. }));
+     let right = MARGIN_RIGHT + if diagram.legend { LEGEND_WIDTH } else { 0.0 };
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
+@@ -124,6 +124,20 @@
+ }
+ 
+ #[test]
++fn neutral_paints_name_a_theme_ink_and_tones_keep_their_colour() {
++    let lowered = lower_diagram(&diagram(), &options(Locale::En));
++    let layers: Vec<Value> = serde_json::from_str(&lowered.layers_json).expect("canvas layers");
++    for layer in &layers {
++        for paint in ["fill", "stroke"] {
++            let Some(colour) = layer[paint]["color"].as_array() else { continue };
++            let neutral = colour[0] == colour[1] && colour[1] == colour[2];
++            assert_eq!(layer[paint]["ink"]["role"].is_string(), neutral, "{layer}");
++        }
++    }
++    assert!(layers.iter().filter(|layer| layer["kind"] == "text").all(|layer| layer["fill"]["ink"]["role"] == "foreground"));
++}
++
++#[test]
+ fn diagram_scene_matches_the_canvas_path_and_text_contract() {
+     let options = options(Locale::En);
+     let (scene, _) = diagram_scene(&diagram(), &options);

@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+@@ -342,7 +342,7 @@
+   if (targetSpawnedId !== null && !targetWorkspace) return refuse("view-state-unresolved", `spawned workspace=${targetSpawnedId}`);
+   const { baseDispatchViewState, dispatchWindowId: requestedWindowId, dispatchExtraInstances } = targetContributor
+     ? { baseDispatchViewState: targetSession.viewState, dispatchWindowId: "extension", dispatchExtraInstances: [{ id: "extension", windowKindId: targetSession.viewState.activeWindowKindId! }] }
+-    : buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef: dispatchFocus, mountedWindowIds: core.mountedWindowIdsRef.current, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows: targetWorkspace?.windows ?? null });
++    : buildDispatchViewState({ spawnedIdsRef, extraWindowInstancesRef, applyLeftoverInteractionView, uiLocale, uiTerminology, identityRef, activeUtilityByWindowIdRef, activeWindowIdRef: dispatchFocus, treeWindowSchedulerRef: core.treeWindowSchedulerRef, mountedWindowIds: core.mountedWindowIdsRef.current, hostWindowId, targetSpawnedId, targetSession, action, spawnedWindows: targetWorkspace?.windows ?? null });
+   const dispatchWindowId = action.action !== TOOL_RUN_START_ACTION_ID ? requestedWindowId : toolRunStartWindowV1({
+     app: targetSession.app,
+     toolId: (action.args as { readonly toolId?: unknown } | undefined)?.toolId,

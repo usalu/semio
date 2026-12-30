@@ -3,7 +3,12 @@ Usage: python3 -I join-stages.py <CHECK-name> <first stage> <second stage>…   
 import hashlib,json,os,shutil,sys
 H=os.path.expanduser('~/.local/share/semio/');R='/Users/ueli/Documents/semio/';name,*parts=sys.argv[1:];N=H+name+'/'
 sha=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest() if os.path.isfile(p) else None
-assert 'CHECK' in name and len(parts)>1
+assert 'CHECK' in name and parts
+def live(part):
+    d=json.load(open(H+part+'/stage.json'));gone=d.get('deletes') or []
+    return all(sha(R+p)==sha(H+part+'/tree/'+p) for p in d['bases'] if p not in gone) and not any(os.path.exists(R+p) for p in gone)
+for part in [p for p in parts if live(p)]:print('live already, left out:',part);parts.remove(part)
+if not parts:sys.exit('every part is live already')
 bases,held,deletes={},{},set()
 for part in parts:
     S=H+part+'/';stage=json.load(open(S+'stage.json'));gone=set(stage.get('deletes') or [])

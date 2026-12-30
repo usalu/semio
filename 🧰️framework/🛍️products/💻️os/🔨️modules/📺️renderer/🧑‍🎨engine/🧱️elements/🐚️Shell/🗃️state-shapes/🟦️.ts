@@ -68,6 +68,8 @@ export type SpawnedWindowState = {
   readonly spawnedWindowMeasures: Readonly<Record<string, readonly WindowMeasure[]>>;
 };
 
+export type ArgumentDrafts = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+
 /**
  * 🧰️ Per-window Action rail (P1–P5) state: fold/expand chrome, locally-buffered staged arg values
  * (keyed by {@link actionStageKey}, never dispatched until Execute), and the host-owned active utility per
@@ -76,7 +78,7 @@ export type SpawnedWindowState = {
 export type ActionPaneState = {
   readonly foldedByWindowId: Readonly<Record<string, boolean>>;
   readonly expandedByWindowId: Readonly<Record<string, string | null>>;
-  readonly stagedArgsByKey: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly stagedArgsByKey: ArgumentDrafts;
   readonly activeUtilityByWindowId: Readonly<Record<string, string | null>>;
   /** 🛠️ App tool for the active mode, independent of each window’s utility. */
   readonly activeToolId: string | null;
@@ -114,6 +116,8 @@ export type ShellLayoutState = {
   /** 🌱️ Persisted tree section/group expansion, namespaced per {@link PanelTreeUnit}, persisted via `DockUiStateStore`. */
   readonly treeOpenStates: Readonly<Record<string, boolean>>;
   readonly activeWindowId: string | null;
+  /** 🎯️ Session-local focus order, newest first; pruned when window owners retire. */
+  readonly recentWindowIds: readonly string[];
   readonly shellLayout: WindowLayoutNode | null;
   readonly activeExampleId: string;
   readonly mobilePanelPath: readonly string[];
@@ -245,7 +249,7 @@ export type MergeState = {
  */
 export type CommandDraftsV1 = {
   readonly expandedCommandId: string | null;
-  readonly stagedArgsByCommandId: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  readonly stagedArgsByCommandId: ArgumentDrafts;
 };
 
 export type CommandPanelState = CommandDraftsV1 & {

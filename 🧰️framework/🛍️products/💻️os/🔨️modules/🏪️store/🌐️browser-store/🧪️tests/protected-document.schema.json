@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "locks",
+          "writer",
+          "task",
+          "result"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "locks": {
+            "type": "boolean"
+          },
+          "writer": {
+            "type": "boolean"
+          },
+          "task": {
+            "enum": [
+              "complete",
+              "throw"
+            ]
+          },
+          "result": {
+            "enum": [
+              "busy",
+              "done",
+              "failed",
+              "unavailable"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -78,7 +78,7 @@ def read_rows(doc, j, params):
     gm2 = params["gm2"]
 
     def bolt(cls, a_s_mm2):
-        return 0.9 * BOLT_FUB[cls] * a_s_mm2 / gm2
+        return 0.9 * BOLT_FUB.get(cls, 800.0) * a_s_mm2 / gm2
 
     if explicit:
         rows = [dict(kind=r["rowType"], lever=r["lever"] * 1e3, m=r["boltToWeb"] * 1e3, e=r["edgeDistance"] * 1e3, mx=r["extensionToFlange"] * 1e3, ex=r["extensionEdge"] * 1e3, alpha=r["alphaFactor"], pitch=r["pitchToPrevious"] * 1e3, n=r["bolts"], a_s=r["boltStressArea"] * 1e6, lb=r["gripLength"] * 1e3, ft=bolt(r["boltClass"], r["boltStressArea"] * 1e6), group=r["groupWithPrevious"] == 1, col_alpha=0.0, id=r["id"]) for r in explicit]
@@ -107,14 +107,14 @@ def component_method(j, rows, tp, params):
     iso, parts, ks, levers = [], [], [], []
     for r in rows:
         sum_ft = r["n"] * r["ft"]
-        f_col, mode_col = t_stub(min(cp_c, nc_c), nc_c, tfc, fy, m_c, n_c, sum_ft, r["a_s"], r["n"], r["lb"], gm0)
+        f_col, mode_col = t_stub(min(cp_c, nc_c), nc_c, tfc, fy, m_c, n_c, sum_ft, r["a_s"], 1.0, r["lb"], gm0)
         b_t = min(cp_c, nc_c) if mode_col == 1 else nc_c
         f_web = omega_table_6_3(beta, b_t, twc, avc) * b_t * twc * fy / gm0
         cp, nc = end_plate_lengths(r["kind"], r, w, bp)
         m_use = r["mx"] if r["kind"] == "Extended" else r["m"]
         n_pl = min(r["e"], r["ex"]) if r["ex"] > 0 else r["e"]
         n_pl = min(n_pl, 1.25 * m_use)
-        f_pl, mode_pl = t_stub(min(cp, nc), nc, tp, fyp, m_use, n_pl, sum_ft, r["a_s"], r["n"], r["lb"], gm0)
+        f_pl, mode_pl = t_stub(min(cp, nc), nc, tp, fyp, m_use, n_pl, sum_ft, r["a_s"], 1.0, r["lb"], gm0)
         f_wb = web_beam(min(cp, nc) if mode_pl == 1 else nc)
         iso.append(min(f_col, f_pl, f_web, f_wb))
         parts.append((f_col, f_pl, f_web, f_wb, mode_col, mode_pl))
@@ -127,7 +127,7 @@ def component_method(j, rows, tp, params):
 
     def group_capacity(first, last):
         col_cp, col_nc, pl_cp, pl_nc = group_lengths(rows, first, last, m_c, e_c)
-        n_b = sum(rows[i]["n"] for i in range(first, last + 1))
+        n_b = last - first + 1
         sum_ft = sum(rows[i]["n"] * rows[i]["ft"] for i in range(first, last + 1))
         a_s, lb = rows[first]["a_s"], rows[first]["lb"]
         f_col, mode_col = t_stub(min(col_cp, col_nc), col_nc, tfc, fy, m_c, n_c, sum_ft, a_s, n_b, lb, gm0)
@@ -154,6 +154,9 @@ def component_method(j, rows, tp, params):
             if all(rows[i]["group"] for i in range(r + 1, x + 1)):
                 f = min(f, group_capacity(r, x) - sum(forces[r:x]))
         forces.append(max(f, 0.0))
+    for x, force in enumerate(forces):
+        if force > 1.9 * rows[x]["ft"]:
+            forces[x + 1:] = [min(f, force * levers[r] / levers[x]) for r, f in enumerate(forces[x + 1:], x + 1)]
     m_rd = sum(h * f for h, f in zip(levers, forces))
     num, den = sum(k * h * h for k, h in zip(ks, levers)), sum(k * h for k, h in zip(ks, levers))
     z = num / den
@@ -165,16 +168,17 @@ def component_method(j, rows, tp, params):
 
 
 def stiffness_class_ratio(j, s_ini):
-    """🔩 EN 1993-1-8 5.2.2.5: utilisation of the assumed stiffness class (rigid: k_b E I_b / L_b over S_j,ini; pinned: S_j,ini over 0.5 E I_b / L_b; semi-rigid: the larger distance to either limit)."""
+    """🔩 EN 1993-1-8 5.2.2.5: utilisation of the assumed stiffness class (rigid: k_b E I_b / L_b over S_j,ini; pinned: S_j,ini over 0.5 E I_b / L_b; semi-rigid: the larger distance to either limit). In an unbraced frame with K_b / K_c below 0.1 every joint that is not pinned is semi-rigid: a rigid assumption then has the utilisation 0.1 / (K_b / K_c) at least, and the upper limit falls away for a semi-rigid one."""
     ib, lb = j["beamInertia"] * 1e12, j["beamSpan"] * 1e3
     upper = (8.0 if j["bracedFrame"] == 1 else 25.0) * E_MPA * ib / lb
     lower = 0.5 * E_MPA * ib / lb
-    cls = j["assumedClass"]
+    cls, ratio = j["assumedClass"], j["stiffnessRatio"]
+    slender_beams = j["bracedFrame"] != 1 and 0.0 < ratio < 0.1
     if cls == "Rigid":
-        return upper / s_ini
+        return max(upper / s_ini, 0.1 / ratio if slender_beams else 0.0)
     if cls == "Pinned":
         return s_ini / lower
-    return max(lower / s_ini, s_ini / upper)
+    return max(lower / s_ini, 0.0 if slender_beams else s_ini / upper)
 
 
 def joint_component_rows(doc, params):
@@ -391,24 +395,17 @@ def bow_loads(doc, M, first_n):
     return out
 
 
-def variant_peak(frame, effects):
-    return sum(m for _, m in effects.values())
-
-
-def unfavourable(frame, nodal, sway, bows, with_bow):
-    """🔁 The four sign combinations of the sway forces and the bow loads (EN 1993-1-1 5.3.2(10)); the one with the largest sum of the bar peak moments is the unfavourable one (a tie keeps the first). Returns (ends, effects, converged)."""
-    best = None
+def variants(frame, nodal, sway, bows, with_bow):
+    """🔁 The bar effects of every sign combination of the sway forces and the bow loads (EN 1993-1-1 5.3.2(10)); each bar and each check takes its own worst one."""
+    out = []
     for s in ([1.0, -1.0] if sway else [1.0]):
         for q in ([1.0, -1.0] if with_bow and bows else [1.0]):
             loads = {k: (v[0], v[1]) for k, v in nodal.items()}
             for node, force in sway.items():
                 x, z = loads.get(node, (0.0, 0.0))
                 loads[node] = (x + s * force, z)
-            u, ends, converged, _ = frame.solve(loads, {b: q * v for b, v in bows.items()} if with_bow else None)
-            effects = frame.effects(ends)
-            if best is None or variant_peak(frame, effects) > variant_peak(frame, best[1]):
-                best = (ends, effects, converged)
-    return best
+            out.append(frame.effects(frame.solve(loads, {b: q * v for b, v in bows.items()} if with_bow else None)[1]))
+    return out
 
 
 def section_data(doc, bar, M, params):
@@ -433,8 +430,8 @@ def second_order_rows(doc, M, FAM, params):
         first_n = {bar: n for bar, (n, _) in frame.effects(base_ends).items()}
         phi, sway, m_cols, _ = sway_forces(doc, frame, nodal, first_n, phi0)
         bows = bow_loads(doc, M, first_n)
-        _, full, _ = unfavourable(frame, nodal, sway, bows, True)
-        _, sway_only, _ = unfavourable(frame, nodal, sway, bows, False) if bows else (None, full, True)
+        full = variants(frame, nodal, sway, bows, True)
+        sway_only = variants(frame, nodal, sway, bows, False)
     except ValueError:
         return []
     out = []
@@ -444,15 +441,13 @@ def second_order_rows(doc, M, FAM, params):
         fy = material["fy"]
         if cls == 4 or section["kind"] != "RolledI":
             continue
-        n, m = full[bar["id"]]
         w_y = section["wPlY"] if cls <= 2 else section["wElY"]
         w_z = section["wPlZ"] if cls <= 2 else section["wElZ"]
-        eta = M.mn_eta(-n, m, 0.0, section["area"] * fy / params["gm0"], w_y * fy / params["gm0"], w_z * fy / params["gm0"], section["area"], section["b"], section["tf"], cls, section["kind"])
+        eta = max(M.mn_eta(-n, m, 0.0, section["area"] * fy / params["gm0"], w_y * fy / params["gm0"], w_z * fy / params["gm0"], section["area"], section["b"], section["tf"], cls, section["kind"]) for n, m in (v[bar["id"]] for v in full))
         out.append((f"en1993.1-1.5.2.second-order.{bar['id']}", eta, cites))
-        n, m = sway_only[bar["id"]]
-        row = member_interaction(member, section, material, cls, -n, m, M, params)
-        if row is not None:
-            out.append((f"en1993.1-1.5.2.member.{bar['id']}", row, ["ndp.en1993.gamma-m1", "ndp.en1993.1-1.phi0"]))
+        interactions = [member_interaction(member, section, material, cls, -n, m, M, params) for n, m in (v[bar["id"]] for v in sway_only)]
+        if any(row is not None for row in interactions):
+            out.append((f"en1993.1-1.5.2.member.{bar['id']}", max(row for row in interactions if row is not None), ["ndp.en1993.gamma-m1", "ndp.en1993.1-1.phi0"]))
     return out
 
 
@@ -502,21 +497,17 @@ def crane_rows(doc, params, registry):
     return out
 
 
-def finish(rows, FAM):
-    """⚖ Rows to oracle dicts: fail above 1, `unverifiedBasis` when a cited registry row is unverified, else pass."""
+def finish(rows, FAM, annex):
+    """⚖ Rows to oracle dicts with the status of `FAM.verdict`."""
     entries = FAM.registry()
-    out = []
-    for row_id, u, cites in rows:
-        unverified = any(entries[name]["status"] != "verified" for name in cites)
-        out.append({"id": row_id, "utilization": u, "status": "fail" if u > 1.0 + 1e-9 else "unverifiedBasis" if unverified else "pass"})
-    return out
+    return [{"id": row_id, "utilization": u, "status": FAM.verdict(u, FAM.cited(row_id, cites), entries, annex)} for row_id, u, cites in rows]
 
 
 def evaluate(doc, M, FAM, params):
     rows = joint_component_rows(doc, params)
     rows += second_order_rows(doc, M, FAM, params)
     rows += crane_rows(doc, params, FAM.registry())
-    return finish(rows, FAM)
+    return finish(rows, FAM, doc["annex"])
 
 
 def self_check_second_order():
@@ -549,5 +540,39 @@ def self_check_second_order():
     return {"ours": ours, "exact": exact, "pynite": theirs}
 
 
+def self_check_mechanism():
+    """⛓️ The mechanism vectors shared with the Rust side: the null space of extensions, chord rotations and supports by `numpy.linalg.svd` is empty exactly when no joint is named, and a single motion moves the named joints most in the named direction."""
+    import json
+    import pathlib
+    root = next(p for p in pathlib.Path(__file__).resolve().parents if p.name == "✳️any")
+    cases = json.loads((root / "🧬️schema/💡️inferences/⚖️checks/🧪️tests/🕸️frame-mechanism/🔣️.json").read_text(encoding="utf-8"))["cases"]
+    for case in cases:
+        index = {n[0]: i for i, n in enumerate(case["nodes"])}
+        point = {n[0]: np.array(n[1:3], dtype=float) for n in case["nodes"]}
+        rows, turning = [], set()
+        for _, a, b, *ends in case["bars"]:
+            axis = point[b] - point[a]
+            length = np.hypot(*axis)
+            along, across = axis / length, np.array([-axis[1], axis[0]]) / length
+            for vector, turned in [(along, None)] + [(across / length, n) for n, end in zip((a, b), ends) if end != "Pinned"]:
+                row = np.zeros(3 * len(index))
+                row[3 * index[b]:3 * index[b] + 2], row[3 * index[a]:3 * index[a] + 2] = vector, -vector
+                if turned:
+                    row[3 * index[turned] + 2] = -1.0
+                    turning.add(turned)
+                rows.append(row)
+        free = [3 * index[n[0]] + k for n in case["nodes"] for k, flag in enumerate(SUPPORT[n[3]]) if not flag and (k < 2 or n[0] in turning)]
+        matrix = np.array(rows)[:, free]
+        _, sizes, shapes = np.linalg.svd(matrix)
+        rank = int((sizes > 1e-9 * sizes[0]).sum())
+        assert (rank < len(free)) == bool(case["moves"]), (case["name"], sizes)
+        if case["direction"]:
+            assert len(free) - rank == 1, case["name"]
+            motion = {(d // 3, d % 3): abs(v) for d, v in zip(free, shapes[-1]) if d % 3 < 2}
+            most = max(motion.values())
+            assert {i for i, v in motion.items() if v > (1 - 1e-6) * most} == {(index[n], ("horizontal", "vertical").index(case["direction"])) for n in case["moves"]}, (case["name"], motion)
+    return len(cases)
+
+
 def self_check():
-    return {"joint": self_check_joint(), "secondOrder": self_check_second_order()}
+    return {"joint": self_check_joint(), "secondOrder": self_check_second_order(), "mechanism": self_check_mechanism()}

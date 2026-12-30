@@ -4,6 +4,21 @@ pub(crate) mod context;
 use crate::*;
 
 #[test]
+fn transient_fire_case_fields_are_typed_and_editable() {
+    use semio_s_plugin_norm_app_surface::{FieldKind, UnitId, case_input_field_meta};
+    let vocabulary = <semio_s_artifact_norm_en1993_checks::case_catalogue::En1993Cases as semio_s_plugin_norm_compliance::design_case::CaseCatalogue>::vocabulary();
+    let flux = case_input_field_meta(vocabulary, "cases[id=case-c93-36].numbers[id=flux_bar_net].value").unwrap();
+    assert!(matches!(flux.kind, FieldKind::Quantity { stored: UnitId::WattPerSquareMetre, .. }));
+    assert_eq!(flux.label.en, "Constant inward design net heat flux");
+    assert_eq!(flux.label.de, "Konstanter einwärts gerichteter Netto-Wärmestrom");
+    assert!(!flux.read_only);
+    let source = case_input_field_meta(vocabulary, "cases[id=case-c93-36].texts[id=flux_bar_source].value").unwrap();
+    assert!(matches!(source.kind, FieldKind::Text));
+    assert_eq!(source.label.en, "Evidence for full exposure, uniform flux and restraint");
+    assert!(!source.read_only);
+}
+
+#[test]
 fn retained_command_dispositions_match_the_language_neutral_oracle() {
     semio_s_plugin_norm_app_surface::retained_disposition_oracle::assert_fixture(VARIANT);
     let definition = create_en1993_app();
@@ -152,7 +167,7 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_artifact_norm_en1993_inferences::evaluate(&edited);
     assert_eq!(*<En1993Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
+    let worst = semio_s_plugin_norm_compliance::governing_check(&expected.checks).expect("the edited document still has checks");
     let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
@@ -202,7 +217,7 @@ async fn catalogue_case_commands_update_the_document_and_live_report() {
 }
 //#endregion 🛰️LiveWiring
 
-semio_plugin::history_edit_acceptance_law!("norm", crate::En1993PlayApp, || semio_plugin::App { definition: crate::create_en1993_app(), examples: Vec::new() }, "../../..");
+semio_plugin::history_edit_acceptance_law!("norm", crate::En1993PlayApp, || semio_plugin::App { definition: crate::create_en1993_app(), examples: Vec::new() }, "../../../../..");
 
 //#region 📱️Devices
 fn window_roles(child: &semio_plugin::WindowLayoutNode) -> Vec<String> {
@@ -254,9 +269,9 @@ async fn the_editor_adapts_pane_tree_focus_order_and_accessible_names_to_every_d
     for check in &report.checks {
         let en = semio_s_plugin_norm_app_surface::check_accessible_name(check, semio_ui_locale::Locale::En);
         let de = semio_s_plugin_norm_app_surface::check_accessible_name(check, semio_ui_locale::Locale::De);
-        let speaks_utilisation = !matches!(check.status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable | semio_s_plugin_norm_compliance::CheckStatus::Info);
-        assert!(en.contains(&check.title.en) && (en.contains("utilisation") || !speaks_utilisation), "{en}");
-        assert!(de.contains(&check.title.de) && (de.contains("Ausnutzung") || !speaks_utilisation), "{de}");
+        let speaks_utilisation = check.rated_utilisation().is_some();
+        assert!(en.contains(&check.title.en) && (en.contains("utilisation") == speaks_utilisation), "{en}");
+        assert!(de.contains(&check.title.de) && (de.contains("Ausnutzung") == speaks_utilisation), "{de}");
     }
     context::close(&mut app);
 }
@@ -357,4 +372,36 @@ fn compiled_input_metadata_matches_all_native_schema_rows() {
 /// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+}
+
+/// 🛂️ A value the document refuses never reaches the store: the command is refused, nothing changes and the app takes the next edit.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_value_is_refused_before_the_store_and_the_app_lives_on() {
+    let mut app = context::app_with_registry().await;
+    let receiver = semio_plugin::artifact_app_laws::meta("local").instance_id;
+    context::dispatch(&mut app, En1993Command::SetField(set_field::SetField { path: "annex".into(), value_json: "\"En\"".into() })).await;
+    let base = app.snapshot().expect("projection");
+    let first_row = |snapshot: &En1993Snapshot, path: &str| {
+        let tree = semio_framework_value::ToValue::to_value(snapshot);
+        let rows = path.split('.').fold(&tree, |node, key| node.get(key).expect("collection"));
+        semio_framework_pack_json::to_json_string(&rows.as_array().expect("rows")[0])
+    };
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &En1993Command::InsertItem(crate::commands::insert_item::InsertItem { path: "fatigueDetails".into(), index: 0, value_json: Some(first_row(&base, "fatigueDetails")) }), &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+    let refusal = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("the value is refused");
+    assert!(format!("{refusal:?}").contains("norm.editor.value-refused"), "{refusal:?}");
+    assert_eq!(app.snapshot().expect("projection"), base);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let undone = app.snapshot().expect("projection");
+    context::dispatch(&mut app, En1993Command::SetField(set_field::SetField { path: "annex".into(), value_json: "\"En\"".into() })).await;
+    assert_ne!(app.snapshot().expect("projection"), undone, "the app takes the next edit");
+    context::close(&mut app);
+}
+
+/// 📇️ A sentence about a table calls it as the editor does, and no label of a field shows its internal name or the key of a choice.
+#[test]
+fn the_sentences_and_the_editor_share_the_names_of_the_tables() {
+    for (table, en, de) in semio_s_artifact_norm_en1993_checks::COLLECTION_NAMES {
+        let meta = crate::field_meta::en1993_field_meta(table).unwrap_or_else(|| panic!("no label of {table}"));
+        assert_eq!((meta.label.en, meta.label.de), (*en, *de), "{table}");
+    }
 }

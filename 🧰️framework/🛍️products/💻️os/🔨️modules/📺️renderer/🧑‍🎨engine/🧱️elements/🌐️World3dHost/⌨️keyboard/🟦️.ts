@@ -84,18 +84,27 @@ export function worldNudgeDeltaV1(key: string, shift: boolean, step: number = NU
   return key === "ArrowDown" ? [0, -far, 0] : null;
 }
 
+/** 🎛️ Leaves owned and composition keys with their existing editor handler. */
+export function worldKeyboardEligibleV1(input: { readonly bound: boolean; readonly prevented: boolean; readonly composing: boolean }): boolean {
+  return !input.bound && !input.prevented && !input.composing;
+}
+
 /** 🚶️ Collects a run of arrow keys and hands the whole move over once, so that it is one step to undo. */
 export function createNudgeBurstV1<Target>(send: (target: Target, delta: readonly [number, number, number]) => void, ms: number = NUDGE_BURST_MS) {
   let pending: { readonly target: Target; readonly delta: [number, number, number] } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const flush = (): void => {
+  const cancel = (): void => {
     clearTimeout(timer);
-    const due = pending;
     pending = null;
+  };
+  const flush = (): void => {
+    const due = pending;
+    cancel();
     if (due !== null && due.delta.some((value) => value !== 0)) send(due.target, due.delta);
   };
   return {
     flush,
+    cancel,
     add: (target: Target, delta: readonly [number, number, number]): void => {
       if (pending !== null && JSON.stringify(pending.target) !== JSON.stringify(target)) flush();
       const before = pending?.delta ?? [0, 0, 0];

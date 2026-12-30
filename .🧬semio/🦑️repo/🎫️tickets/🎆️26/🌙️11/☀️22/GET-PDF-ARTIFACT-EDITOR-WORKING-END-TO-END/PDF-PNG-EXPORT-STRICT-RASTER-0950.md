@@ -1,0 +1,9 @@
+# Strict PNG image export
+
+The prepared raster layer can contain a JPEG data URL intended for host decoding. PageRaster previously skipped everything other than bounded, readable PNG and PNG export could report success with that image missing. Export now calls draw_export: it keeps the existing inverse, transformed viewport, opacity and source-size predecode guards, intersects the actual raster coverage with all clip masks, and refuses an intersecting image if its PNG source is unsupported, corrupt or above the source pixel bound. It does not add a JPEG decoder. The ordinary draw used by thumbnails keeps best-effort behavior. A visible image absent before layer preparation cannot be detected by this check; this is not a claim of full PDF fidelity.
+
+The new stdio.pdf.png-export-image-unsupported fault is in the existing exhaustive PDF fault catalog with English and German notices suggesting SVG. PngExport clears pending effects and bundle on this refusal, marks itself failed, rejects later advances and refuses an incomplete bundle, so a failed multi-page output cannot be taken. Product unit regressions in page-picture and export cover JPEG, corrupt and valid PNG, opacity, offscreen, clipping, zero size, retained prior page and retry; they have not been compiled or run in a complete crate.
+
+The exact extracted Rust mask overlap implementation and independent SQLite pixel oracle passed six neutral cases in run 20261228T094652127Z-31025-p20669; the existing actual extracted predecode viewport predicate and SQLite oracle passed ten in 20261228T094657656Z-31542-32s16t. The latter ticket source witness was updated only for the refactored decode call. These light checks are not a full package or browser verdict. No Cargo or browser was started.
+
+After preserving the thumbnail decode path, the viewport check passed again in run 20261228T094806969Z-37877-5wib6g.

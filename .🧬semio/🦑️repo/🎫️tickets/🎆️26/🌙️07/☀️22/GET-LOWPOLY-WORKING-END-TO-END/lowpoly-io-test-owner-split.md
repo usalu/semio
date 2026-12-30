@@ -1,0 +1,7 @@
+# Lowpoly IO test owner split
+
+The exact IO library test unit reported 4,089 lines against 4,000 with 34 expanded files. Its existing cross-format IO test module accounted for 611 lines; the scene and exchange modules were 588 and 499 lines respectively. The IO tests use the published scene, exchange and import/export APIs, with no super or private crate references.
+
+The existing 28-case test file remains in place and is now an explicit lowpoly_io_unit integration target in the IO package manifest. Its crate-relative references point to the named IO crate; the former cfg(test) module mount is removed. No test cases, fixture bytes, dependency declarations, workspace members or locks were removed. The target path continues to resolve its original include_str fixtures from the same directory.
+
+Targeted repo limits on the IO library and test file now show 3,476/4,000 and zero over. A Bun TOML parse checked the registered target and reversed only the alias edits to compare the entire test source byte-for-byte against the sealed y original: 28 cases retained, SHA-256 6379e04271bd8941e11016359a67b1d70eb597bb2b9a51710eaa3fa9dcc2af11, run 20261229T170535507Z-96557-4pf2ne. This proves test text and target declaration, not Cargo compilation or execution. A parse-only rustfmt attempt 20261229T170548529Z-97756-lj3kq4 failed because the stable toolchain has no rustfmt component; no installation or heavy build was run. The integration test target still needs its normal managed Cargo test when capacity permits.

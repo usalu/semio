@@ -1,0 +1,45 @@
+{
+  "schema": "semio.bim.packed-preview-followup/v1",
+  "changes": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts",
+      "before": "221e9ae8bd10312224c78f0e3eb820738956e11cb7668cfe19228e0dd7e7c69c",
+      "after": "59ea63ad66fddd796b6026839474c7be285f98e039cac6c2ff675fe8cbf8454d"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📨️protocol/🟦️.ts",
+      "before": null,
+      "after": "ad08e8edf7ebe60e5c5fe5ddf52ade249be198356e4c41b9fdc0583238cd9f6c"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧪️tests/deferred-load-protocol.json",
+      "before": null,
+      "after": "567dfb4cd9f13eec2f5ca6fcb2f94e72f22afbc348ef7fb80c755eeb71153083"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧪️tests/deferred-load-protocol.test.ts",
+      "before": null,
+      "after": "d7ea2aa506c7e1e2b5c490a288ca02bd46056ce04e74d2f19c6fd2472869ab29"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧪️tests/🟦️.ts",
+      "before": "02f49a5bcabd60460f14adbaab5ec7ef8e437261ad777cbc0865da540719156d",
+      "after": "50977453808426891f89c22189e853058c2f9cbb0e53785e56e7cefc4b17b092"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧬️schema/🔣️.json",
+      "before": "87b4d520d29821cdc05e7847e0d89b069b360434bbe4cc9f77bb8d1b2b5f4e7b",
+      "after": "850abc0d760c0b1bac588b519112298a248e4d32c8ef24e345788edf0cf52f0d"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/📖️texts/🔣️.json",
+      "before": "6c8dab74eaad4e0b677e625f348309cc2dfe99b034e5173c7a291729cbab2160",
+      "after": "35a7100e57c8242c3700169bc1a9384c3bd571dfaceeb76b1825e9af1c5fceee"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts",
+      "before": "b99cc64e05a6fb25547289377b5c900760cb752982135abc5f88227d9473a337",
+      "after": "7c23477da14f3ff7b5cb9aba80e98c2a2061f7b5bbcc946b325eebe5b22a3521"
+    }
+  ]
+}

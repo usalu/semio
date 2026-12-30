@@ -1,0 +1,9 @@
+[
+  ["left", "selectLasso", false],
+  ["right", "selectLasso", null],
+  ["right", "selectMarquee", null],
+  ["other", "selectLasso", true],
+  ["other", "pan", null],
+  [null, "selectMarquee", false],
+  ["other", null, null]
+]

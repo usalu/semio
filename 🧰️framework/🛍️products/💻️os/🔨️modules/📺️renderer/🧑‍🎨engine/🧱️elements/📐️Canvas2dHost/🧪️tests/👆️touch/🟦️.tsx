@@ -2,25 +2,34 @@
 import { act, cleanup, render } from "@semio-tech/ui-react/test";
 import { WasmCanvas, type WasmCanvasSession } from "@semio-tech/framework/canvas/react-renderer";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DatabaseSync } from "node:sqlite";
 import { attachTouchContextMenuV1 } from "../../../👆️long-press/🟦️.ts";
 import owners from "../../../⌨️editor-input/🧪️tests/🧫️fixtures/viewport-owner.json";
-import { createMemoryStoragePort } from "@semio-tech/framework";
+import { actionSemanticsForKind, createMemoryStoragePort, type ActionDescriptor, type ActionDispatchLifecycleV1 } from "@semio-tech/framework";
 import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import { createVersionedRegisterV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { inputBarrierForRootV1 } from "../../../🚦️input-order/🟦️.ts";
 import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
-import { beginActiveInput, WindowActiveUtilityContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { beginActiveInput, WindowActiveUtilityContext, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 import { useSceneState } from "../../🔶️scene/🟦️.tsx";
+import { Canvas2dHost } from "../../🟦️.tsx";
+import lateScene from "../🧫️fixtures/canvas-late-scene.json";
+import viewportFixture from "../🧫️fixtures/canvas-viewport-publication.json";
+import { useCanvasViewportPublication } from "../../📏️viewport-publication/🟦️.ts";
+import type { ShellInputActionV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+import { Canvas2dWindowInputContext, resolveCanvas2dWindowInput } from "../../📷️camera-owner/🟦️.ts";
+import { LocalDocumentOwnerContext, LocalDocumentOwnerRegistryV1 } from "../../../🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
 import { canvasGestureFlagsV1 } from "../../🧭️navigation/🟦️.ts";
 import { canvasKeyboardCursorRecordV1 } from "../../🎯️keyboard-cursor/🟦️.tsx";
 import cases from "../🧫️fixtures/window-utility.json";
 import fixture from "../🧫️fixtures/👆️touch.json";
+import controlTouches from "../🧫️fixtures/longpress-control.json";
 
 const rect = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "getBoundingClientRect");
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   HTMLElement.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: 400, bottom: 300, width: 400, height: 300, toJSON: () => ({}) }) as DOMRect;
   Object.assign(HTMLCanvasElement.prototype, { setPointerCapture: () => {}, releasePointerCapture: () => {}, hasPointerCapture: () => false });
 });
@@ -157,4 +166,211 @@ it("stops a long press if handing off the gesture cancels the pointer", () => {
   vi.advanceTimersByTime(510);
   detach();
   expect(claim).not.toHaveBeenCalled();
+});
+
+it.each(controlTouches)("disarms canvas long press for $id", ({ first, second, menus }) => {
+  const { container } = render(<div data-slot="window" data-surface-window-id="original"><div data-surface-id="original"><canvas /><div data-gesture-bar><button>Done</button></div></div></div>);
+  const surface = container.querySelector<HTMLElement>("[data-surface-id]")!;
+  const held = vi.fn(), menu = vi.fn();
+  surface.addEventListener("contextmenu", menu);
+  const detach = attachTouchContextMenuV1(surface, { holdMs: 500, slopPx: 10, held });
+  const down = (selector: string, pointerId: number) => container.querySelector(selector)!.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", pointerId }));
+  const db = new DatabaseSync(":memory:");
+  db.exec("CREATE TABLE touches (id INTEGER PRIMARY KEY)");
+  db.exec("INSERT INTO touches VALUES (1), (2)");
+  expect(db.prepare("SELECT CASE WHEN COUNT(*) = 1 THEN 1 ELSE 0 END AS menus FROM touches").get()?.menus).toBe(menus);
+  db.close();
+  down(first, 1);
+  down(second, 2);
+  vi.advanceTimersByTime(510);
+  expect(held).toHaveBeenCalledTimes(menus);
+  expect(menu).toHaveBeenCalledTimes(menus);
+  detach();
+});
+
+it("preserves a native context menu on a touched gesture control", () => {
+  const { container } = render(<div data-gesture-bar><button>Done</button></div>);
+  const button = container.querySelector("button")!;
+  const detach = attachTouchContextMenuV1(container, { holdMs: 500, slopPx: 10 });
+  button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "touch", pointerId: 1 }));
+  const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+  expect(button.dispatchEvent(menu)).toBe(true);
+  detach();
+});
+
+it("connects the navigator and touch menu when the Draw scene arrives after the host", async () => {
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: lateScene.locale });
+  const sceneNode = (ready: boolean) => ({
+    ...lateScene.node,
+    ...(ready ? { canvas2d: { layersJson: JSON.stringify(lateScene.layers) } } : {}),
+  }) as Parameters<typeof Canvas2dHost>[0]["node"];
+  const view = (ready: boolean) => <ShellScopeProvider scope={scope}><Canvas2dHost node={sceneNode(ready)} onAction={() => {}} /></ShellScopeProvider>;
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const mounted = render(view(false));
+  expect(mounted.container.querySelector("canvas")).toBeNull();
+  mounted.rerender(view(true));
+  await act(async () => {});
+  expect(Boolean(mounted.container.querySelector('[data-slot="canvas-navigator"]'))).toBe(lateScene.expected.navigator);
+
+  const menus = vi.fn();
+  mounted.container.addEventListener("contextmenu", menus);
+  const fireDown = () => {
+    const { pointerId, x, y } = lateScene.input;
+    const event = new MouseEvent("pointerdown", { bubbles: true, cancelable: true, clientX: x, clientY: y });
+    Object.defineProperties(event, { pointerId: { value: pointerId }, pointerType: { value: "touch" } });
+    act(() => void mounted.container.querySelector("canvas")!.dispatchEvent(event));
+  };
+  fireDown();
+  await act(async () => { await vi.advanceTimersByTimeAsync(lateScene.input.holdMs); });
+  expect(menus).toHaveBeenCalledTimes(lateScene.expected.menus);
+
+  mounted.rerender(view(false));
+  mounted.rerender(view(true));
+  await act(async () => {});
+  fireDown();
+  mounted.rerender(view(false));
+  await act(async () => { await vi.advanceTimersByTimeAsync(lateScene.input.holdMs); });
+  expect(menus).toHaveBeenCalledTimes(lateScene.expected.menus);
+});
+
+it("reports the mounted viewport through its exact pane and republishes after document replacement", async () => {
+  const { locale, pluginId, appId, sessionInstanceId, windowId, controllerId, surfaceId, dimensions, attachments } = viewportFixture;
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale });
+  const owners = new LocalDocumentOwnerRegistryV1();
+  const [first, replacement] = attachments.map(attachment => owners.acquire({ pluginId, appId, sessionInstanceId, ...attachment }));
+  let settleFirst!: (result: { kind: string }) => void;
+  const firstPublication = new Promise<{ kind: string }>(resolve => { settleFirst = resolve; });
+  const onAction = vi.fn(async (_action: ActionDescriptor, _lifecycle?: ActionDispatchLifecycleV1) => ({ kind: "applied" }))
+    .mockImplementationOnce(() => firstPublication);
+  const node = { surfaceId, controllerId, canvas2d: { layersJson: "[]" } } as Parameters<typeof Canvas2dHost>[0]["node"];
+  const kind = { id: surfaceId, actions: [] };
+  const actions = (allowed: boolean) => {
+    const kind = allowed ? "view" as const : "mutation" as const;
+    return [{ id: "canvasViewport", kind, label: "Viewport", iconId: "box", semantics: actionSemanticsForKind(kind), inPalette: false, args: [] }];
+  };
+  const view = (owner: typeof first, allowed = true) => <ShellScopeProvider scope={scope}>
+    <WindowInstanceIdContext.Provider value={windowId}>
+      <LocalDocumentOwnerContext.Provider value={owner!}>
+        <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput({ windowKinds: [kind], actions: actions(allowed) }, kind)}>
+          <Canvas2dHost node={node} onAction={onAction} />
+        </Canvas2dWindowInputContext.Provider>
+      </LocalDocumentOwnerContext.Provider>
+    </WindowInstanceIdContext.Provider>
+  </ShellScopeProvider>;
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const mediaQueries = new Map<number, EventTarget>();
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const target = new EventTarget();
+    mediaQueries.set(Number(/([\d.]+)dppx/.exec(query)?.[1]), target);
+    return target;
+  });
+  vi.stubGlobal("devicePixelRatio", dimensions.dpr);
+  const mounted = render(view(first));
+  await act(async () => {});
+  expect(onAction.mock.calls.map(([action]) => action)).toEqual([{
+    controllerId, action: "canvasViewport", args: { viewport: dimensions, sequence: 1 },
+    provenance: { windowId, causedBy: null, origin: "tick" },
+  }]);
+  const firstLifecycle = onAction.mock.calls[0]?.[1];
+  expect(firstLifecycle?.awaitCompletion).toBe(true);
+  expect(firstLifecycle?.isCurrent?.()).toBe(true);
+
+  let previousDpr = dimensions.dpr;
+  for (const dpr of viewportFixture.dprUpdates) {
+    const mediaQuery = mediaQueries.get(previousDpr)!;
+    vi.stubGlobal("devicePixelRatio", dpr);
+    act(() => { mediaQuery.dispatchEvent(new Event("change")); });
+    previousDpr = dpr;
+  }
+  expect(onAction).toHaveBeenCalledTimes(1);
+  await act(async () => { settleFirst({ kind: "applied" }); await firstPublication; });
+  expect(onAction).toHaveBeenCalledTimes(2);
+  const measuredViewport = { ...dimensions, dpr: previousDpr };
+  expect(onAction.mock.calls[1]?.[0].args).toEqual({ viewport: measuredViewport, sequence: 2 });
+
+  owners.retire(first!.identity);
+  expect(firstLifecycle?.isCurrent?.()).toBe(false);
+  mounted.rerender(view(replacement));
+  await act(async () => {});
+  expect(onAction).toHaveBeenCalledTimes(3);
+  expect(onAction.mock.calls[2]?.[0].args).toEqual({ viewport: measuredViewport, sequence: 1 });
+
+  mounted.rerender(view(replacement, false));
+  await act(async () => {});
+  expect(onAction).toHaveBeenCalledTimes(4);
+  expect(onAction.mock.calls[3]?.[0].args).toEqual({ viewport: null, sequence: 2 });
+});
+
+it("withdraws a hidden pane and orders a quick reopen after its in-flight withdrawal", async () => {
+  const { locale, pluginId, appId, sessionInstanceId, windowId, controllerId, surfaceId, dimensions, attachments, lifecycle } = viewportFixture;
+  const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: locale });
+  const owners = new LocalDocumentOwnerRegistryV1();
+  const owner = owners.acquire({ pluginId, appId, sessionInstanceId, ...attachments[0]! });
+  let settleWithdrawal!: (result: { kind: string }) => void;
+  const withdrawal = new Promise<{ kind: string }>(resolve => { settleWithdrawal = resolve; });
+  const onAction = vi.fn(async (_action: ActionDescriptor) => ({ kind: "applied" }))
+    .mockImplementationOnce(async () => ({ kind: "applied" }))
+    .mockImplementationOnce(() => withdrawal);
+  const node = { surfaceId, controllerId, canvas2d: { layersJson: "[]" } } as Parameters<typeof Canvas2dHost>[0]["node"];
+  const kind = { id: surfaceId, actions: [] };
+  const actions = [{ id: "canvasViewport", kind: "view" as const, label: "Viewport", iconId: "box", semantics: actionSemanticsForKind("view"), inPalette: false, args: [] }];
+  const view = (shown: boolean) => <ShellScopeProvider scope={scope}>
+    <WindowInstanceIdContext.Provider value={windowId}>
+      <LocalDocumentOwnerContext.Provider value={owner}>
+        <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput({ windowKinds: [kind], actions }, kind)}>
+          {shown ? <Canvas2dHost node={node} onAction={onAction} /> : null}
+        </Canvas2dWindowInputContext.Provider>
+      </LocalDocumentOwnerContext.Provider>
+    </WindowInstanceIdContext.Provider>
+  </ShellScopeProvider>;
+
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.stubGlobal("devicePixelRatio", dimensions.dpr);
+  const mounted = render(view(true));
+  await act(async () => {});
+  expect(onAction).toHaveBeenCalledTimes(1);
+
+  mounted.rerender(view(false));
+  await act(async () => {});
+  expect(onAction).toHaveBeenCalledTimes(2);
+  expect(onAction.mock.calls[1]?.[0].args).toEqual({ viewport: null, sequence: lifecycle.withdrawalSequence });
+
+  vi.stubGlobal("devicePixelRatio", lifecycle.reopenedDpr);
+  mounted.rerender(view(true));
+  await act(async () => {});
+  expect(onAction).toHaveBeenCalledTimes(2);
+  await act(async () => { settleWithdrawal({ kind: "applied" }); await withdrawal; });
+  expect(onAction).toHaveBeenCalledTimes(3);
+  expect(onAction.mock.calls[2]?.[0].args).toEqual({
+    viewport: { ...dimensions, dpr: lifecycle.reopenedDpr }, sequence: lifecycle.reopenedSequence,
+  });
+  owners.retire(owner.identity);
+  mounted.rerender(view(false));
+  await act(async () => {});
+  expect(onAction).toHaveBeenCalledTimes(3);
+});
+
+it("withdraws a zero-size pane without withdrawing its visible sibling", async () => {
+  const { pluginId, appId, sessionInstanceId, windowId, controllerId, dimensions, attachments, sibling } = viewportFixture;
+  const owners = new LocalDocumentOwnerRegistryV1();
+  const owner = owners.acquire({ pluginId, appId, sessionInstanceId, ...attachments[0]! });
+  const onAction = vi.fn(async (_action: ActionDescriptor) => ({ kind: "applied" }));
+  let right!: ReturnType<typeof useCanvasViewportPublication>;
+  let left!: ReturnType<typeof useCanvasViewportPublication>;
+  function View() {
+    right = useCanvasViewportPublication(windowId, controllerId, true, onAction);
+    left = useCanvasViewportPublication(sibling.windowId, controllerId, true, onAction);
+    return null;
+  }
+  render(<LocalDocumentOwnerContext.Provider value={owner}><View /></LocalDocumentOwnerContext.Provider>);
+  const visible = { width: dimensions.cssWidth, height: dimensions.cssHeight, dpr: dimensions.dpr };
+  await act(async () => { right(visible); left(visible); });
+  await act(async () => { right({ ...visible, height: sibling.hiddenHeight }); });
+  const [rightOpen, leftOpen, rightHidden] = onAction.mock.calls.map(([action]) => action as ShellInputActionV1);
+  expect(rightOpen?.provenance?.windowId).toBe(windowId);
+  expect(leftOpen?.provenance?.windowId).toBe(sibling.windowId);
+  expect(rightHidden?.provenance?.windowId).toBe(windowId);
+  expect(rightHidden?.args).toEqual({ viewport: null, sequence: sibling.hiddenSequence });
+  expect(onAction).toHaveBeenCalledTimes(3);
+  owners.retire(owner.identity);
 });

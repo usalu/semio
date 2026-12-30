@@ -350,6 +350,7 @@
     "cooling_capacity_w": 0.0
    }
   ],
+  "air_system_designs": [],
   "air_loops": [
    {
     "id": 73,
@@ -1312,6 +1313,14 @@
   }
  ],
  "without_effect": [
+  {
+   "field": "air_system_designs.cooling",
+   "reason": "Cooling uses constant rated performance and a fixed sensible heat ratio rather than a full equipment curve."
+  },
+  {
+   "field": "air_system_designs.heat_recovery_effectiveness",
+   "reason": "Heat recovery models sensible exchange without frost control or drive power."
+  },
   {
    "field": "materials.visible_absorptance",
    "reason": "No run simulates visible radiation on opaque surfaces; daylighting uses a daylight factor that never reads it."

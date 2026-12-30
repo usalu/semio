@@ -1,0 +1,587 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+@@ -2156,6 +2156,9 @@
+             }
+         }
+         if let Some(output) = output {
++            if let Some(GeometryOutput::Kernel(run)) = &mut self.result {
++                run.delivered();
++            }
+             self.done = true;
+             self.progress.phase = "complete";
+             return Ok((OperatorJobStep::Done(output), progress));
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+@@ -31,6 +31,8 @@
+     job: Option<Box<BrepStagedOperation>>,
+     held: usize,
+     peak: usize,
++    unhanded: Vec<GeometryHandle>,
++    handed: bool,
+ }
+ 
+ impl KernelRun {
+@@ -40,9 +42,14 @@
+     }
+ 
+     pub(super) fn terminal_is_empty(&self) -> bool {
+-        self.abandoned.is_none() && self.job.is_none()
++        self.abandoned.is_none() && self.job.is_none() && self.unhanded.capacity() == 0
+     }
+ 
++    /// 🤝️ The output left the job: its handles are the caller's now.
++    pub(super) fn delivered(&mut self) {
++        (self.handed, self.held, self.peak) = (true, 0, 0);
++    }
++
+     /// 🎟️ Quotes the next unit.
+     pub(super) fn demand(&self, session: &Session) -> Result<RetirementDemand, ValueError> {
+         if let Some(face) = &self.abandoned { return session.polygon_face_close_demand(face); }
+@@ -56,15 +63,21 @@
+         Ok(RetirementDemand { release_bytes: UNIT_BYTES_FLOOR.saturating_add(self.peak), depth: 1, ..Default::default() })
+     }
+ 
+-    /// ♻️ Releases the retired face, or an unfinished operation and its publication hold; the receipt states every byte.
++    /// ♻️ Releases the retired face, or an unfinished operation and the handles of an output that never left the
++    /// job; the receipt states every byte.
+     pub(super) fn close(&mut self, session: &Session, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError> {
+         if self.abandoned.is_some() { return self.close_abandoned(session, effect).map(Step::Progress); }
+         let demand = self.close_demand(session)?;
+         if !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? { return Ok(Step::Progress(Progress::default())); }
+-        let job = &mut self.job;
++        let (job, unhanded, handed) = (&mut self.job, &mut self.unhanded, self.handed);
+         let (closed, heap) = observe_heap_allocations_on_this_thread(|| {
+             if let (Some(running), false) = (job.as_mut(), session.is_closed()) { session.close_staged_operation(running)?; }
+             *job = None;
++            while let Some(handle) = unhanded.last().filter(|_| !handed && !session.is_closed()) {
++                session.dispose_geometry(handle.as_str()).map_err(|error| ValueError::new(ValueRefusalKind::WorkLimit, error))?;
++                unhanded.pop();
++            }
++            *unhanded = Vec::new();
+             Ok::<_, ValueError>(())
+         });
+         closed?;
+@@ -89,7 +102,7 @@
+     if run.abandoned.is_some() { return run.close_abandoned(session, effect).map(|receipt| (None, receipt, None)); }
+     if !effect.performed(1)? { return Ok((None, Progress::default(), None)); }
+     let (result, heap) = observe_heap_allocations_on_this_thread(|| {
+-        unit(session, kind, input, &mut run.job).map_err(|error| ValueError::new(ValueRefusalKind::InvalidValue, error.to_string()))
++        unit(session, kind, input, &mut run.job, &mut run.unhanded).map_err(|error| ValueError::new(ValueRefusalKind::InvalidValue, error.to_string()))
+     });
+     run.held = run.held.saturating_add(heap.requested_bytes).saturating_sub(heap.released_bytes);
+     run.peak = run.peak.max(run.held);
+@@ -100,7 +113,7 @@
+     }
+ }
+ 
+-fn unit(session: &Session, kind: GeometryOperation, input: &Dictionary, job: &mut Option<Box<BrepStagedOperation>>) -> Result<(Option<Dictionary>, &'static str), EvalError> {
++fn unit(session: &Session, kind: GeometryOperation, input: &Dictionary, job: &mut Option<Box<BrepStagedOperation>>, unhanded: &mut Vec<GeometryHandle>) -> Result<(Option<Dictionary>, &'static str), EvalError> {
+     let Some(running) = job.as_mut() else {
+         let admitted = session.with_kernel_read(|kernel| {
+             if matches!(kind, GeometryOperation::PlanarFacePoints) { return Ok(kernel.staged_planar_face_sync(&read_point_list(input, "points")?)); }
+@@ -112,6 +125,7 @@
+     match session.step_staged_operation(running, COPY_SLOTS)? {
+         BrepStagedStep::Working(phase) => Ok((None, phase)),
+         BrepStagedStep::Ready(handles) => {
++            *unhanded = handles.clone();
+             let channels: &[&str] = match kind {
+                 GeometryOperation::PlanarFacePoints => &["face"],
+                 GeometryOperation::Split => &["positive", "negative"],
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs
+@@ -214,9 +214,45 @@
+                 let retained = output.expect("a mebibyte grant completes a small kernel job");
+                 assert_eq!(law_notices(&direct), law_notices(&retained));
+                 assert!((law_measure(&registry, &direct, "solid") - law_measure(&registry, &retained, "solid")).abs() < 1e-6);
++            }
++        }
++        caller.retire(stock());
++    }
++}
++
++#[test]
++fn a_kernel_job_cancelled_at_every_publication_turn_leaves_the_session_byte_identical() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️cancel-mid-kernel.json")).unwrap();
++    for stop in 1.. {
++        let session = Session::new();
++        let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(97179), Generation(1), stock(), || Some(1000), 1500, 32768);
++        let (mut born, mut free) = (0, 0);
++        let solid = law_solid(&registry, &fixture, &mut caller, &mut born, &mut free).unwrap();
++        let state = || session.with_kernel_read(|kernel| Ok((kernel.live_handles(), format!("{:?}", kernel.representation())))).unwrap();
++        let before = state();
++        let mut job = Some(admit_live_job(&registry, "brep.solid.fillet", law_input(&fixture, Some(&solid))));
++        let (mut published, mut done) = (0, false);
++        while published < stop && !done {
++            match granted_turn(job.as_mut().unwrap(), stock(), &mut caller, &mut born, &mut free) {
++                neural_engine::OperatorJobStep::Done(value) => {
++                    drop(neural_engine::ColdOwner::new(value));
++                    done = true;
++                }
++                _ => published += usize::from(job.as_ref().unwrap().progress().phase == "result-publication"),
+             }
+         }
++        if !done {
++            job.as_mut().unwrap().cancel();
++            assert!(matches!(granted_turn(job.as_mut().unwrap(), stock(), &mut caller, &mut born, &mut free), neural_engine::OperatorJobStep::Cancelled(_)));
++        }
++        close_live_job(&mut job, &mut caller, &mut born, &mut free);
+         caller.retire(stock());
++        if done {
++            assert!(stop > 1, "publication is stepped");
++            break;
++        }
++        assert_eq!(state(), before, "publication turn {stop}");
+     }
+ }
+ 
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+@@ -606,7 +606,7 @@
+     }
+ 
+     /// 🔗️ The solids an operand stands for: a solid itself, or every member of a compound.
+-    fn operand_members(&self, shape: &GeometryHandle) -> Result<Vec<SolidId>, BrepError> {
++    pub(super) fn operand_members(&self, shape: &GeometryHandle) -> Result<Vec<SolidId>, BrepError> {
+         match self.native.entity(shape)? {
+             Entity::Solid(id, _) => Ok(vec![*id]),
+             Entity::Compound(members, _) if !members.is_empty() => Ok(members.clone()),
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs
+@@ -105,7 +105,6 @@
+                     StageStep::Working => Phase::Running(running),
+                     StageStep::Done(output) => {
+                         let transfer = Box::new(BodyTransfer::absorb(output_roots(&output), running.base));
+-                        self.native.unpublished_topology += 1;
+                         Phase::Publishing { running, output, transfer }
+                     }
+                 };
+@@ -113,18 +112,9 @@
+             }
+             Phase::Publishing { running, output, mut transfer } => {
+                 for _ in 0..budget {
+-                    match transfer.step(&running.scratch, &mut self.native.body) {
+-                        Ok(false) => {}
+-                        Ok(true) => {
+-                            self.native.unpublished_topology -= 1;
+-                            job.notices = running.stage.notices();
+-                            let handles = self.register_output(output, &transfer.finish(), running.compound);
+-                            return Ok(BrepStagedStep::Ready(handles));
+-                        }
+-                        Err(error) => {
+-                            self.native.unpublished_topology -= 1;
+-                            return Err(BrepError::Operation(error.to_string()));
+-                        }
++                    if transfer.step(&running.scratch, &mut self.native.body).map_err(|error| BrepError::Operation(error.to_string()))? {
++                        job.notices = running.stage.notices();
++                        return Ok(BrepStagedStep::Ready(self.register_output(output, &transfer.finish(), running.compound)));
+                     }
+                 }
+                 (Phase::Publishing { running, output, transfer }, "result-publication")
+@@ -134,10 +124,9 @@
+         Ok(BrepStagedStep::Working(label))
+     }
+ 
+-    /// ♻️ Abandons an operation. Entities of a partly published result stay unreferenced until the next retention sweep.
++    /// ♻️ Abandons an operation; the session is byte-identical to before its admission, since only the step that answers
++    /// [`BrepStagedStep::Ready`] writes it.
+     pub fn close_staged_operation_sync(&mut self, job: &mut BrepStagedOperation) {
+-        if matches!(job.phase.take(), Some(Phase::Publishing { .. })) {
+-            self.native.unpublished_topology -= 1;
+-        }
++        job.phase = None;
+     }
+ }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
+@@ -6,21 +6,6 @@
+ 
+ // #region 🔖️SyncApi
+ impl Brep {
+-    /// 🔗️ The solid a boolean operand stands for: a solid itself, or the union of a compound's members.
+-    fn operand_solid(&mut self, shape: &GeometryHandle, rec: &mut OpRecorder) -> Result<SolidId, BrepError> {
+-        let members = match self.native.entity(shape)? {
+-            Entity::Solid(id, _) => return Ok(*id),
+-            Entity::Compound(members, _) => members.clone(),
+-            _ => return Err(BrepError::InvalidInput(format!("{} is not a solid or a compound of solids", shape.as_str()))),
+-        };
+-        let mut members = members.into_iter();
+-        let mut fused = members.next().ok_or_else(|| BrepError::InvalidInput(format!("{} is an empty compound", shape.as_str())))?;
+-        for member in members {
+-            let tol = model_tolerance(&self.native.body, &[fused, member]).map_err(|error| map_err(&error))?;
+-            fused = boolean_solid(&mut self.native.body, fused, member, BooleanOp::Unite, tol, rec).map_err(|error| map_err(&error))?;
+-        }
+-        Ok(fused)
+-    }
+     pub fn fuse_sync(&mut self, a: &GeometryHandle, b: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+         self.boolean_sync(a, b, BooleanOp::Unite)
+     }
+@@ -61,14 +46,18 @@
+     /// [`Brep::tessellate_job_sync`]. The microsecond-cheap fast paths are taken here and answer
+     /// immediately; everything else comes back as a job the caller drives with
+     /// [`Brep::step_boolean_job_sync`] so no single call outruns an interactive step ceiling
+-    /// (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`). A compound operand is united during admission.
++    /// (ticket `26/09/09/PROCEDURAL-3D-END-TO-END`). A compound operand is united inside the job's own units; admission writes
++    /// the session only when a fast path answers.
+     /// The tolerance is relative to the operands' size ([`model_tolerance`]).
+     pub fn boolean_job_sync(&mut self, a: &GeometryHandle, b: &GeometryHandle, op: BooleanOp) -> Result<BrepBooleanAdmission, BrepError> {
+         let mut rec = OpRecorder::new();
+-        let sa = self.operand_solid(a, &mut rec)?;
+-        let sb = self.operand_solid(b, &mut rec)?;
+-        let tol = model_tolerance(&self.native.body, &[sa, sb]).map_err(|error| map_err(&error))?;
+-        match boolean_job(&mut self.native.body, sa, sb, op, tol, &mut rec).map_err(|error| map_err(&error))? {
++        let (first, second) = (self.operand_members(a)?, self.operand_members(b)?);
++        if first.len() == 1 && first == second {
++            return Err(map_err(&KernelError::InvalidInput("boolean operands must be distinct solids".into())));
++        }
++        let tol = model_tolerance(&self.native.body, &[first.as_slice(), second.as_slice()].concat()).map_err(|error| map_err(&error))?;
++        let job = BooleanJob::united(&self.native.body, &first, &second, op, tol).map_err(|error| map_err(&error))?;
++        match job.admit(&mut self.native.body, &mut rec).map_err(|error| map_err(&error))? {
+             BooleanAdmission::Answered(solid) => Ok(BrepBooleanAdmission::Answered(self.native.register_solid(solid))),
+             BooleanAdmission::Job(job) => Ok(BrepBooleanAdmission::Job(BrepBooleanJob { job, rec })),
+         }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+@@ -32,7 +32,7 @@
+ pub use semio_framework_3d_brep_boolean::BooleanAdjustment;
+ pub use semio_framework_3d_brep_offset::{blend::BlendAdjustment, OffsetAdjustment};
+ pub use semio_framework_3d_brep_queries::mass_properties::INSIDE_OUT;
+-use semio_framework_3d_brep_boolean::{boolean_job, boolean_solid, BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};
++use semio_framework_3d_brep_boolean::{BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};
+ use {semio_framework_3d_brep_construction::primitives::make_planar_face_from_wire, semio_framework_3d_brep_representation::topology::Wire};
+ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/⏱️operation-jobs/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 🧪️ Operation jobs: 9 tests covering oneshot facade matches fixture; exact integrals of curved results match the original implementation; job driven one unit at a time matches oneshot; and more.
+-use semio_framework_3d_brep_engine::{Brep, BrepError, BrepKernel, BrepOperation, BrepOperationAdmission, BrepOperationProgress, BrepOperationStep, BrepStagedOperation, BrepStagedStep, GeometryHandle, GeometryKind};
++use semio_framework_3d_brep_engine::{BooleanOperation, Brep, BrepBooleanAdmission, BrepError, BrepKernel, BrepOperation, BrepOperationAdmission, BrepOperationProgress, BrepOperationStep, BrepStagedOperation, BrepStagedStep, GeometryHandle, GeometryKind};
+ use serde_json::Value;
+ use std::collections::{BTreeMap, BTreeSet};
+ 
+@@ -663,12 +663,47 @@
+ }
+ 
+ #[test]
+-fn an_abandoned_staged_publication_leaves_no_live_handle() {
++fn cancel_at_every_publication_step_leaves_the_session_byte_identical() {
+     let fixture: Value = serde_json::from_str(STAGED_FIXTURE).unwrap();
+-    let (mut kernel, solid) = prism(&fixture);
+-    let live = kernel.live_handles();
+-    let mut job = kernel.staged_operation_sync(BrepOperation::OffsetSolid { shape: solid, distance: -number(&fixture, "inwardOffset") }).unwrap();
+-    while !matches!(kernel.step_staged_operation_sync(&mut job, 1).unwrap(), BrepStagedStep::Working("result-publication")) {}
+-    kernel.close_staged_operation_sync(&mut job);
+-    assert_eq!(kernel.live_handles(), live);
++    for case in fixture["cancelled"].as_array().unwrap() {
++        for stop in 1.. {
++            let mut kernel = Brep::new();
++            let shape = build(&mut kernel, &case["shape"]);
++            let operation = match case.get("tool") {
++                Some(tool) => BrepOperation::Cut { a: shape, b: build(&mut kernel, tool) },
++                None => BrepOperation::OffsetSolid { shape, distance: -number(case, "inwardOffset") },
++            };
++            let before = snapshot(&kernel);
++            let mut job = kernel.staged_operation_sync(operation).unwrap();
++            let (mut published, mut ready) = (0, false);
++            while published < stop && !ready {
++                match kernel.step_staged_operation_sync(&mut job, 1).unwrap() {
++                    BrepStagedStep::Working(phase) => published += usize::from(phase == "result-publication"),
++                    BrepStagedStep::Ready(_) => ready = true,
++                }
++            }
++            if ready {
++                assert!(stop > 1, "publication is stepped");
++                break;
++            }
++            assert_eq!(snapshot(&kernel), before, "publication step {stop}");
++            kernel.close_staged_operation_sync(&mut job);
++            assert_eq!(snapshot(&kernel), before, "closed at publication step {stop}");
++        }
++    }
+ }
++
++#[test]
++fn a_boolean_admission_over_a_compound_leaves_the_session_byte_identical() {
++    let fixture: Value = serde_json::from_str(STAGED_FIXTURE).unwrap();
++    let case = &fixture["compound"];
++    let mut kernel = Brep::new();
++    let stock = build(&mut kernel, &case["shape"]);
++    let tools = case["tools"].as_array().unwrap().iter().map(|tool| build(&mut kernel, tool)).collect::<Vec<_>>();
++    let compound = kernel.compound_sync(&tools).unwrap();
++    let before = snapshot(&kernel);
++    let admission = kernel.boolean_job_sync(&stock, &compound, BooleanOperation::Cut).unwrap();
++    assert!(matches!(admission, BrepBooleanAdmission::Job(_)));
++    drop(admission);
++    assert_eq!(snapshot(&kernel), before);
++}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🪜️staged-operation/🔣️.json
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/🪜️staged-operation/🔣️.json
+@@ -2,5 +2,10 @@
+   "prism": { "sides": 256, "radius": 10, "height": 4 },
+   "inwardOffset": 1,
+   "offsetVolume": 508.87839887912037,
++  "cancelled": [
++    { "shape": { "box": [2, 2, 2] }, "inwardOffset": 0.25 },
++    { "shape": { "box": [2, 2, 2] }, "tool": { "box": [1, 1, 1], "translate": [1.5, 1.5, 1.5] } }
++  ],
++  "compound": { "shape": { "box": [2, 2, 2] }, "tools": [{ "box": [1, 1, 1], "translate": [1.5, 1.5, 1.5] }, { "box": [1, 1, 1], "translate": [-0.5, -0.5, -0.5] }] },
+   "warped": [[0, 0, 0], [4, 0, 0], [4, 4, 2], [0, 4, 0]]
+ }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🔗️merge-and-remap/🦀️.rs
+@@ -274,7 +274,7 @@
+ /// 🏷️ How a [`BodyTransfer`] labels what it copies.
+ enum TransferLabels {
+     Preserve { started: bool },
+-    Append { base: u64, store: u8, slot: usize, copied: u64, first: u64, next_fresh: u64, fresh: HashMap<u64, u64>, reserved: bool },
++    Append { base: u64, store: u8, slot: usize, copied: u64, first: u64, next_fresh: u64, fresh: HashMap<u64, u64>, reserved: bool, whole: bool },
+ }
+ 
+ /// 🚚️ A resumable [`Body::extract`] or [`Body::absorb`]: the reachability walk from the roots, then (when appending) the
+@@ -298,12 +298,22 @@
+         Self::new(roots, TransferLabels::Preserve { started: false })
+     }
+ 
+-    /// 📥️ The resumable [`Body::absorb`]. The labels the copy needs are reserved in the target before its first entity, so
+-    /// labels minted between two steps never collide with them.
++    /// 📥️ The resumable [`Body::absorb`], all or nothing: the walk and the label count are stepped and only read; the step that
++    /// ends them reserves the labels and copies every entity, so a transfer dropped before it answers `true` left the target
++    /// byte-identical.
+     pub fn absorb(roots: Vec<EntityRef>, scratch_base: u64) -> Self {
+-        Self::new(roots, TransferLabels::Append { base: scratch_base, store: 0, slot: 0, copied: 0, first: 0, next_fresh: 0, fresh: HashMap::new(), reserved: false })
++        Self::appending(roots, scratch_base, true)
+     }
+ 
++    /// 🧺️ [`BodyTransfer::absorb`] into a private target, one slot per step: a dropped transfer leaves a partial copy there.
++    pub fn append(roots: Vec<EntityRef>, scratch_base: u64) -> Self {
++        Self::appending(roots, scratch_base, false)
++    }
++
++    fn appending(roots: Vec<EntityRef>, scratch_base: u64, whole: bool) -> Self {
++        Self::new(roots, TransferLabels::Append { base: scratch_base, store: 0, slot: 0, copied: 0, first: 0, next_fresh: 0, fresh: HashMap::new(), reserved: false, whole })
++    }
++
+     /// ⏱️ One unit: one step of the walk, one slot counted or one slot copied; true once the copy is complete.
+     pub fn step(&mut self, source: &Body, target: &mut Body) -> Result<bool, ValueError> {
+         if let Some(walk) = &mut self.walk {
+@@ -326,7 +336,7 @@
+                 }
+                 Ok(self.copy.step(target, source, Some(keep), &mut |label| label))
+             }
+-            TransferLabels::Append { base, store, slot, copied, first, next_fresh, fresh, reserved } => {
++            TransferLabels::Append { base, store, slot, copied, first, next_fresh, fresh, reserved, whole } => {
+                 let base = *base;
+                 if !*reserved {
+                     macro_rules! count {
+@@ -356,10 +366,12 @@
+                             *reserved = true;
+                         }
+                     }
+-                    return Ok(false);
++                    if !(*reserved && *whole) {
++                        return Ok(false);
++                    }
+                 }
+                 let first = *first;
+-                Ok(self.copy.step(target, source, Some(keep), &mut |label| {
++                let mut relabel = |label: PersistentLabel| {
+                     if label.0 >= base {
+                         return PersistentLabel(first + (label.0 - base));
+                     }
+@@ -367,7 +379,12 @@
+                         *next_fresh += 1;
+                         *next_fresh - 1
+                     }))
+-                }))
++                };
++                let mut complete = self.copy.step(target, source, Some(keep), &mut relabel);
++                while *whole && !complete {
++                    complete = self.copy.step(target, source, Some(keep), &mut relabel);
++                }
++                Ok(complete)
+             }
+         }
+     }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🦀️.rs
+@@ -157,6 +157,10 @@
+                 self.delta.generated.push(label);
+             }
+         }
++        /// 🆕️ [`OpRecorder::record_generated`] for a label the running call just minted, which the log cannot hold yet.
++        pub fn record_minted(&mut self, label: PersistentLabel) {
++            self.delta.generated.push(label);
++        }
+         pub fn record_modified(&mut self, label: PersistentLabel) {
+             if !self.delta.modified.contains(&label) && !self.delta.generated.contains(&label) {
+                 self.delta.modified.push(label);
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏳️resumable-boolean-job/🦀️.rs
+@@ -12,7 +12,7 @@
+ use semio_framework_3d_brep_representation::topology::{BodyTransfer, EntityRef};
+ 
+ // #region ⏱️ResumableBoolean
+-/// 🎞️ Arena slots one unit of a copy or a publication moves, and labels one unit of the history records.
++/// 🎞️ Arena slots one unit of a copy, or of a publication's walk, moves.
+ const SLOTS: usize = 64;
+ 
+ /// ⏱️ What a [`BooleanJob`] is currently doing. Phases run in declaration order; `Complete`, `Cancelled` and `Failed` are
+@@ -162,7 +162,6 @@
+     Stitch(Option<Box<StitchState>>),
+     Validate(Box<BodyValidationJob>),
+     Publishing(Option<Box<BodyTransfer>>),
+-    Recording(Vec<EntityRef>),
+     Ended,
+ }
+ 
+@@ -170,9 +169,9 @@
+ ///
+ /// One unit is at most [`SLOTS`] arena slots (copy, publish), one face, one face pair step, one (point, face) test, one
+ /// stitch or one validation unit, so no unit grows with the number of face pairs. Each operand is copied into a private body
+-/// which the engine imprints destructively, so the operands stay byte-identical and a job cancelled or failed before its
+-/// publication leaves the caller's body untouched. Cancelled during publication, the partly copied entities stay
+-/// unreferenced until the host's retention sweeps them. [`StagedOperation::close`] releases one buffer per call.
++/// which the engine imprints destructively. Publication is all or nothing: its walk is stepped and its last unit appends the
++/// whole result and records its history, so a job cancelled or failed after any earlier unit leaves the caller's body and
++/// history byte-identical. [`StagedOperation::close`] releases one buffer per call.
+ ///
+ /// The `edges` of the progress detail are ids of [`BooleanJob::work_body`].
+ pub struct BooleanJob {
+@@ -274,7 +273,7 @@
+                     data.base = body.labels.next();
+                     BodyTransfer::extract(roots)
+                 } else {
+-                    BodyTransfer::absorb(roots, data.base)
++                    BodyTransfer::append(roots, data.base)
+                 }));
+             }
+             let Some(map) = transfer_unit(transfer, body, &mut data.work)? else { return Ok(None) };
+@@ -507,29 +506,14 @@
+             edges.sort_unstable();
+             faces.sort_unstable();
+             shells.sort_unstable();
+-            let mut created: Vec<EntityRef> = vertices.into_iter().map(EntityRef::Vertex).collect();
+-            created.extend(edges.into_iter().map(EntityRef::Edge));
+-            created.extend(faces.into_iter().map(EntityRef::Face));
+-            created.extend(shells.into_iter().map(EntityRef::Shell));
+-            created.push(EntityRef::Solid(result));
+-            data.expect(created.len().div_ceil(SLOTS));
+-            Ok(Some(Phase::Recording(created)))
+-        }
+-        Phase::Recording(created) => {
+-            for entity in created.split_off(created.len().saturating_sub(SLOTS)) {
+-                let label = match entity {
+-                    EntityRef::Vertex(id) => body.vertices.get(id).map(|item| item.label),
+-                    EntityRef::Edge(id) => body.edges.get(id).map(|item| item.label),
+-                    EntityRef::Face(id) => body.faces.get(id).map(|item| item.label),
+-                    EntityRef::Shell(id) => body.shells.get(id).map(|item| item.label),
+-                    EntityRef::Solid(id) => body.solids.get(id).map(|item| item.label),
+-                    _ => None,
+-                };
+-                if let Some(label) = label {
+-                    rec.record_generated(label);
+-                }
++            let labels = vertices.iter().filter_map(|&id| body.vertices.get(id).map(|item| item.label));
++            let labels = labels.chain(edges.iter().filter_map(|&id| body.edges.get(id).map(|item| item.label)));
++            let labels = labels.chain(faces.iter().filter_map(|&id| body.faces.get(id).map(|item| item.label)));
++            let labels = labels.chain(shells.iter().filter_map(|&id| body.shells.get(id).map(|item| item.label)));
++            for label in labels.chain(body.solids.get(result).map(|item| item.label)) {
++                rec.record_minted(label);
+             }
+-            Ok(created.is_empty().then_some(Phase::Ended))
++            Ok(Some(Phase::Ended))
+         }
+         Phase::Ended => Err(KernelError::Operation("boolean advanced after it ended".into())),
+     }
+@@ -594,6 +578,19 @@
+         Ok(Self { data: Box::new(data), phase: Phase::Copying { transfer: None, side: 0 }, ended: None })
+     }
+ 
++    /// 🚪️ Runs the copy and the screening: the answer of a fast path, else the job for the rest.
++    pub fn admit(mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<BooleanAdmission, KernelError> {
++        loop {
++            match self.phase() {
++                BooleanPhase::Complete => return Ok(BooleanAdmission::Answered(self.published()?)),
++                BooleanPhase::Copying | BooleanPhase::Screening | BooleanPhase::Publishing => {
++                    self.advance(body, rec)?;
++                }
++                _ => return Ok(BooleanAdmission::Job(self)),
++            }
++        }
++    }
++
+     /// 🧭️ The phase the next unit belongs to, or how the job ended.
+     pub fn phase(&self) -> BooleanPhase {
+         if let Some(ended) = self.ended {
+@@ -614,7 +611,7 @@
+             Phase::Classify(..) => BooleanPhase::ClassifyB,
+             Phase::Stitch(_) => BooleanPhase::Stitch,
+             Phase::Validate(_) => BooleanPhase::Validate,
+-            Phase::Publishing(_) | Phase::Recording(_) => BooleanPhase::Publishing,
++            Phase::Publishing(_) => BooleanPhase::Publishing,
+             Phase::Ended => BooleanPhase::Complete,
+         }
+     }
+@@ -743,7 +740,6 @@
+             Phase::Classify(_, _, classification) => classification.as_mut().is_some_and(|classification| !classification.close()),
+             Phase::Stitch(stitch) => stitch.as_mut().is_some_and(|stitch| !stitch.close()),
+             Phase::Validate(validation) => !validation.close(),
+-            Phase::Recording(created) => created.release(),
+             Phase::Pcurves(_) | Phase::Welding(_) | Phase::Apply(..) | Phase::Ended => false,
+         };
+         if held {
+@@ -769,15 +765,6 @@
+ /// back as a resumable [`BooleanJob`].
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn boolean_job(body: &mut Body, a: SolidId, b: SolidId, op: BooleanOp, tol: f64, rec: &mut OpRecorder) -> Result<BooleanAdmission, KernelError> {
+-    let mut job = BooleanJob::new(body, a, b, op, tol, rec)?;
+-    loop {
+-        match job.phase() {
+-            BooleanPhase::Complete => return Ok(BooleanAdmission::Answered(job.published()?)),
+-            BooleanPhase::Copying | BooleanPhase::Screening | BooleanPhase::Publishing => {
+-                job.advance(body, rec)?;
+-            }
+-            _ => return Ok(BooleanAdmission::Job(job)),
+-        }
+-    }
++    BooleanJob::new(body, a, b, op, tol, rec)?.admit(body, rec)
+ }
+ // #endregion ⏱️ResumableBoolean
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️stepped/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️stepped/🦀️.rs
+@@ -127,6 +127,34 @@
+     }
+ }
+ 
++/// ⚛️ Cancelled after any publication unit the body and the history are byte-identical; only the last unit writes them.
++#[test]
++fn cancel_at_every_publication_step_writes_nothing() {
++    for case in fixture()["cases"].as_array().unwrap() {
++        let (before, a, b, op, tol) = admitted(case);
++        for stop in 0.. {
++            let (mut body, mut rec) = (before.clone(), OpRecorder::new());
++            let mut job = BooleanJob::new(&mut body, a, b, op, tol, &mut OpRecorder::new()).unwrap();
++            while job.phase() != BooleanPhase::Publishing {
++                job.advance(&mut body, &mut rec).unwrap();
++            }
++            for _ in 0..stop {
++                if !job.is_terminal() {
++                    job.advance(&mut body, &mut rec).unwrap();
++                }
++            }
++            if job.is_terminal() {
++                assert!(stop > 0 && body != before && !rec.into_delta().is_empty(), "{}", case["id"]);
++                break;
++            }
++            job.cancel();
++            ladder(&mut job);
++            assert_eq!(format!("{body:?}"), format!("{before:?}"), "{} cancelled at publication unit {stop}", case["id"]);
++            assert!(rec.into_delta().is_empty(), "{}", case["id"]);
++        }
++    }
++}
++
+ /// 🔗️ A compound operand is united inside the job and the stock keeps every solid it had.
+ #[test]
+ fn a_compound_operand_is_united_in_the_same_unit_stream() {

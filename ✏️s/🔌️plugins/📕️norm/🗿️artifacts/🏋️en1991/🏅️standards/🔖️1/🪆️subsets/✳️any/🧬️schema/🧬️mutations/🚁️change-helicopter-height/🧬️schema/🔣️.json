@@ -31,6 +31,7 @@
     },
     "newHeight": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Height of the pad above ground",

@@ -1,0 +1,9 @@
+# Thumbnail selection action text budget
+
+The thumbnail panel now encodes contiguous selected positions with its existing range syntax. Selecting 156 adjacent pages produces `1-156` instead of 515 comma-separated bytes. The selected section shows the count. If a disjoint selection exceeds the action text budget, the panel keeps its selection and shows an English or German instruction to select fewer separate ranges. It publishes no partial batch argument. The edit and extraction commands still use their existing inputs and parsers. Thumbnail extract filenames now reflect the compact range text.
+
+The mounted-source check failed before the change and passed afterward. Seven neutral controls passed against an independent SQLite grouping, including exactly 512 bytes, 519 bytes, and 10,000 sparse positions. The pinned Rust compiler parsed the mounted thumbnail file and type-checked the formatter and exact batch parser in a fixture. The Rust executable has not run. [Fixture](thumbnail-range-budget-cases.json)
+
+The optional browser journey now selects 155 and 156 pages, verifies the count and available actions, rotates all 156 pages, and saves the document. MuPDF and pypdf agree on page identity, media box, order and rotation for independent 156-page references. The rotation witness rejects the old unrotated output. The browser journey syntax passes and still needs an exact current build. [Journey](thumbnail-mass-journey.ts)
+
+Page selections use positional IDs. Structural changes still need owned selection rebasing or invalidation. The existing parser eagerly expands compact ranges, so unrestricted sparse batching and paid incremental work still require the typed selection-owner path. [Selection ownership](THUMBNAIL-SELECTION-IDENTITY-AND-BATCH.md) · [Compatibility audit](THUMBNAIL-RANGE-FAILSOFT-AUDIT-1141.md)

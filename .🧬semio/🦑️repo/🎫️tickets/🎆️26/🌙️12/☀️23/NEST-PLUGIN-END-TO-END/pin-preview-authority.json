@@ -1,0 +1,124 @@
+[
+  {
+    "command": "pin",
+    "eligible": 0,
+    "current": 1,
+    "active": 1,
+    "payload": 1,
+    "decoded": 1,
+    "result": "pending"
+  },
+  {
+    "command": "pin",
+    "eligible": 1,
+    "current": 0,
+    "active": 1,
+    "payload": 1,
+    "decoded": 1,
+    "result": "authority"
+  },
+  {
+    "command": "pin",
+    "eligible": 1,
+    "current": 1,
+    "active": 1,
+    "payload": 1,
+    "decoded": 0,
+    "result": "preview"
+  },
+  {
+    "command": "pin-all",
+    "eligible": 1,
+    "current": 1,
+    "active": 1,
+    "payload": 1,
+    "decoded": 0,
+    "result": "preview"
+  },
+  {
+    "command": "pin",
+    "eligible": 1,
+    "current": 1,
+    "active": 1,
+    "payload": 0,
+    "decoded": 0,
+    "result": "reduce"
+  },
+  {
+    "command": "pin",
+    "eligible": 1,
+    "current": 1,
+    "active": 1,
+    "payload": 1,
+    "decoded": 1,
+    "result": "reduce"
+  },
+  {
+    "command": "pin",
+    "eligible": 1,
+    "current": 1,
+    "active": 0,
+    "payload": 1,
+    "decoded": 0,
+    "result": "reduce"
+  },
+  {
+    "command": "unpin",
+    "eligible": 1,
+    "current": 0,
+    "active": 1,
+    "payload": 1,
+    "decoded": 0,
+    "result": "reduce"
+  },
+  {
+    "command": "pointer-up",
+    "tool": "pin",
+    "eligible": 1,
+    "current": 1,
+    "active": 1,
+    "payload": 1,
+    "decoded": 0,
+    "result": "preview"
+  },
+  {
+    "command": "pointer-up",
+    "tool": "pin",
+    "eligible": 1,
+    "current": 0,
+    "active": 1,
+    "payload": 1,
+    "decoded": 1,
+    "result": "authority"
+  },
+  {
+    "command": "pointer-up",
+    "tool": "pin",
+    "eligible": 1,
+    "current": 1,
+    "active": 1,
+    "payload": 1,
+    "decoded": 1,
+    "result": "reduce"
+  },
+  {
+    "command": "pointer-up",
+    "tool": "transform",
+    "eligible": 1,
+    "current": 0,
+    "active": 1,
+    "payload": 1,
+    "decoded": 0,
+    "result": "reduce"
+  },
+  {
+    "command": "pointer-cancel",
+    "tool": "pin",
+    "eligible": 1,
+    "current": 0,
+    "active": 1,
+    "payload": 1,
+    "decoded": 0,
+    "result": "reduce"
+  }
+]

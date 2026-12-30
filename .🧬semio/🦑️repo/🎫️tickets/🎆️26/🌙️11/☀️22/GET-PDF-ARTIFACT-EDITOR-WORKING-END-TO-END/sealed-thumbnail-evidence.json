@@ -1,0 +1,258 @@
+{
+  "reference": [
+    {
+      "step": "en: decoded thumbnails match the independent PDF raster",
+      "pass": true,
+      "evidence": {
+        "phase": "complete",
+        "sha256": "08dc44121185c6f2e2aabdf9834e9bddee2db42d8996b6c62a9b7f025ba1d45a",
+        "images": [
+          {
+            "position": 1,
+            "label": "Page 1 / 3",
+            "width": 96,
+            "height": 96,
+            "color": "red",
+            "bounds": [
+              0.09375,
+              0.14583333333333334,
+              0.40625,
+              0.40625
+            ],
+            "marked": 746,
+            "edgeNeutral": 102,
+            "interiorMismatch": 0,
+            "occupancy": 0.08094618055555555
+          },
+          {
+            "position": 2,
+            "label": "Page 2 / 3",
+            "width": 96,
+            "height": 96,
+            "color": "blue",
+            "bounds": [
+              0.59375,
+              0.6458333333333334,
+              0.90625,
+              0.90625
+            ],
+            "marked": 746,
+            "edgeNeutral": 102,
+            "interiorMismatch": 0,
+            "occupancy": 0.08094618055555555
+          },
+          {
+            "position": 3,
+            "label": "Page 3 / 3",
+            "width": 96,
+            "height": 96,
+            "color": null,
+            "bounds": null,
+            "marked": 0,
+            "edgeNeutral": 0,
+            "interiorMismatch": 0,
+            "occupancy": 0
+          }
+        ]
+      }
+    },
+    {
+      "step": "en thumbnails: no console errors beyond known noise",
+      "pass": true,
+      "evidence": {
+        "faults": []
+      }
+    },
+    {
+      "step": "de: decoded thumbnails match the independent PDF raster",
+      "pass": true,
+      "evidence": {
+        "phase": "complete",
+        "sha256": "08dc44121185c6f2e2aabdf9834e9bddee2db42d8996b6c62a9b7f025ba1d45a",
+        "images": [
+          {
+            "position": 1,
+            "label": "Seite 1 / 3",
+            "width": 96,
+            "height": 96,
+            "color": "red",
+            "bounds": [
+              0.09375,
+              0.14583333333333334,
+              0.40625,
+              0.40625
+            ],
+            "marked": 746,
+            "edgeNeutral": 102,
+            "interiorMismatch": 0,
+            "occupancy": 0.08094618055555555
+          },
+          {
+            "position": 2,
+            "label": "Seite 2 / 3",
+            "width": 96,
+            "height": 96,
+            "color": "blue",
+            "bounds": [
+              0.59375,
+              0.6458333333333334,
+              0.90625,
+              0.90625
+            ],
+            "marked": 746,
+            "edgeNeutral": 102,
+            "interiorMismatch": 0,
+            "occupancy": 0.08094618055555555
+          },
+          {
+            "position": 3,
+            "label": "Seite 3 / 3",
+            "width": 96,
+            "height": 96,
+            "color": null,
+            "bounds": null,
+            "marked": 0,
+            "edgeNeutral": 0,
+            "interiorMismatch": 0,
+            "occupancy": 0
+          }
+        ]
+      }
+    },
+    {
+      "step": "de thumbnails: no console errors beyond known noise",
+      "pass": true,
+      "evidence": {
+        "faults": []
+      }
+    }
+  ],
+  "cases": [
+    [
+      "both localized previews",
+      [],
+      null,
+      true
+    ],
+    [
+      "other PDF bytes",
+      [
+        0,
+        "evidence",
+        "sha256"
+      ],
+      "bbb",
+      false
+    ],
+    [
+      "missing German result",
+      [
+        2,
+        "pass"
+      ],
+      false,
+      false
+    ],
+    [
+      "wrong positional row",
+      [
+        0,
+        "evidence",
+        "images",
+        1,
+        "position"
+      ],
+      1,
+      false
+    ],
+    [
+      "wrong German label",
+      [
+        2,
+        "evidence",
+        "images",
+        1,
+        "label"
+      ],
+      "Page 2 / 3",
+      false
+    ],
+    [
+      "neutral interior pixel",
+      [
+        0,
+        "evidence",
+        "images",
+        0,
+        "interiorMismatch"
+      ],
+      1,
+      false
+    ],
+    [
+      "wrong actual occupancy",
+      [
+        0,
+        "evidence",
+        "images",
+        0,
+        "occupancy"
+      ],
+      0.05,
+      false
+    ],
+    [
+      "wrong vertical bounds",
+      [
+        0,
+        "evidence",
+        "images",
+        1,
+        "bounds"
+      ],
+      [
+        0.6,
+        0.1,
+        0.9,
+        0.35
+      ],
+      false
+    ],
+    [
+      "blank has mark",
+      [
+        2,
+        "evidence",
+        "images",
+        2,
+        "marked"
+      ],
+      1,
+      false
+    ],
+    [
+      "console failed",
+      [
+        3,
+        "evidence",
+        "faults"
+      ],
+      [
+        "fault"
+      ],
+      false
+    ],
+    [
+      "wrong preview dimensions",
+      [
+        0,
+        "evidence",
+        "images",
+        2,
+        "height"
+      ],
+      12,
+      false
+    ]
+  ]
+}

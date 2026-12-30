@@ -1,0 +1,19 @@
+{
+ "limitsMilliseconds": {"ended": 3000, "recording": 20000, "returned": 3000},
+ "cases": [
+  {"name": "a command that ends and leaves nothing behind leaves by itself and says nothing", "script": "exit 0", "status": 0, "says": null},
+  {"name": "a failed command with a leftover timer leaves with its own status and names the timer", "script": "exit 7", "leftover": "timer", "status": 7, "says": {"en": "timers", "de": "Zeitgeber", "phase": "the run returned"}},
+  {"name": "a command ended by a signal with a leftover socket leaves with the status of the signal and names the socket", "script": "kill -TERM $$", "leftover": "socket", "status": 143, "says": {"en": "listening sockets", "de": "horchende Sockets", "phase": "the run returned"}},
+  {"name": "a promise that is never settled after the run is named as such", "script": "exit 6", "leftover": "promise", "status": 6, "says": {"en": "leaving with status 6", "de": "Beendigung mit Status 6", "phase": "the run returned"}},
+  {"name": "finishing work of five seconds is not cut off", "script": "exit 3", "recordingTakes": 5000, "status": 3, "says": null, "atLeast": 5000},
+  {"name": "a result that is never recorded is left after its own longer bound", "script": "exit 3", "recordingTakes": -1, "limits": {"recording": 4000}, "status": 3, "says": {"en": "was being recorded", "de": "eingetragen", "phase": "its result was being recorded"}, "atLeast": 4000},
+  {"name": "a child that runs several times every bound is never cut", "script": "sleep 10; exit 4", "status": 4, "says": null, "atLeast": 10000},
+  {"name": "what the child wrote is whole when a leftover timer makes the wrapper leave", "script": "head -c 8388608 /dev/zero | tr '\\0' x; exit 0", "leftover": "timer", "status": 0, "bytes": 8388608, "says": {"en": "timers", "de": "Zeitgeber", "phase": "the run returned"}}
+ ],
+ "services": [
+  {"name": "a service host", "args": ["service", "host", "run"], "guards": 0},
+  {"name": "a watcher", "args": ["watch", "library:build"], "guards": 0},
+  {"name": "a watching run target", "args": ["run", "library:watch"], "guards": 0},
+  {"name": "a capacity run", "args": ["capacity", "run", "--memory=100", "--", "server"], "guards": 1}
+ ]
+}

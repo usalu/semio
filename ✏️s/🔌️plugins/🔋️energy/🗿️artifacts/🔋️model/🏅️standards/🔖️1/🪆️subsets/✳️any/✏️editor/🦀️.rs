@@ -145,8 +145,7 @@ mod retained_commands;
 use retained_commands::*;
 
 
-#[path = "🔀️file-transfer/🦀️.rs"]
-pub mod file_transfer;
+pub use semio_s_artifact_energy_model_editor_file_transfer as file_transfer;
 
 #[path = "🎞️media-export/🦀️.rs"]
 mod media_export;
@@ -175,9 +174,6 @@ mod tests;
 #[path = "👥️presence/🧬️schema/🦀️.rs"]
 pub mod presence;
 //#endregion 👥️Presence
-
-#[path="../🌱️initialization/🦀️.rs"]
-pub mod original_initial_source;
 
 #[path="🌱️initialization/🦀️.rs"]
 mod original_initialization;

@@ -1,0 +1,18 @@
+{
+  "files": {
+    "a/one.md": "one",
+    "a/sub/two.md": "two",
+    "b.md": "b",
+    "c.md": "c"
+  },
+  "cases": [
+    { "name": "a new folder is listed and needs no confirmation", "changes": [{ "folder": "n/new" }], "bulk": false, "list": ["create n/new"], "confirm": false },
+    { "name": "a folder that has files is not created again", "changes": [{ "folder": "a" }], "bulk": false, "list": [], "confirm": false },
+    { "name": "a file delete is not confirmed", "changes": [{ "delete": "b.md" }], "bulk": false, "list": ["delete b.md"], "confirm": false },
+    { "name": "a folder delete lists every file", "changes": [{ "delete": "a" }], "bulk": false, "list": ["delete a/one.md", "delete a/sub/two.md"], "confirm": true },
+    { "name": "a folder move names each target", "changes": [{ "move": ["a", "z"] }], "bulk": false, "list": ["move a/one.md → z/one.md", "move a/sub/two.md → z/sub/two.md"], "confirm": true },
+    { "name": "a bulk rewrite of one file", "changes": [{ "write": ["b.md", "x"] }], "bulk": true, "list": ["rewrite b.md"], "confirm": false },
+    { "name": "a bulk rewrite of two files", "changes": [{ "write": ["b.md", "x"] }, { "write": ["c.md", "y"] }, { "write": ["a/one.md", "one"] }], "bulk": true, "list": ["rewrite b.md", "rewrite c.md"], "confirm": true },
+    { "name": "an integration of two files", "changes": [{ "write": ["b.md", "bc"] }, { "delete": "c.md" }], "bulk": false, "list": ["rewrite b.md", "delete c.md"], "confirm": false }
+  ]
+}

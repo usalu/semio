@@ -1,0 +1,351 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-22 23:44:47
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-22 23:44:47
+@@ -32,7 +32,7 @@
+ use semio_framework_3d_brep_intersect::intersect_curve_curve;
+ use semio_framework_3d_brep_intersect::intersect_curve_surface;
+ use semio_framework_3d_brep_intersect::intersect_surface_surface;
+-use {semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_planar_face_from_points, make_planar_face_from_wire, make_polyline_wire, make_rectangle_wire, make_regular_polygon_wire, make_sphere, make_torus}, semio_framework_3d_brep_representation::topology::Wire};
++use {semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_planar_face_from_points_fit, make_planar_face_from_wire, make_polyline_wire, make_rectangle_wire, make_regular_polygon_wire, make_sphere, make_torus}, semio_framework_3d_brep_representation::topology::Wire};
+ use semio_framework_3d_brep_construction::sew::{convert_to_nurbs, heal_solid, sew_faces};
+ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-22 23:44:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-22 23:44:47
+@@ -216,10 +216,14 @@
+         Ok(self.native.register_surface(Surface::Plane { frame }))
+     }
+     pub fn planar_face_from_points_sync(&mut self, points: &[EVec3]) -> Result<GeometryHandle, BrepError> {
++        self.planar_face_from_points_fit_sync(points).map(|(handle, _)| handle)
++    }
++    /// 🫓️ [`Self::planar_face_from_points_sync`] together with what was adjusted for points that leave their plane.
++    pub fn planar_face_from_points_fit_sync(&mut self, points: &[EVec3]) -> Result<(GeometryHandle, Vec<PrimitiveAdjustment>), BrepError> {
+         let pts: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
+         let mut rec = OpRecorder::new();
+-        let face = make_planar_face_from_points(&mut self.native.body, &pts, &mut rec).map_err(|error| map_err(&error))?;
+-        Ok(self.native.register_face(face))
++        let (face, adjustment) = make_planar_face_from_points_fit(&mut self.native.body, &pts, &mut rec).map_err(|error| map_err(&error))?;
++        Ok((self.native.register_face(face), adjustment.into_iter().collect()))
+     }
+     pub fn planar_face_from_wire_sync(&mut self, wire: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+         self.boundary_face_sync(wire, true)
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:44:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:44:47
+@@ -1,6 +1,6 @@
+ /** 🔬️ three.js reproduces the analytic fixture of the primitive and curve constructors, including the quintic helix spline. */
+ import { expect, test } from "bun:test";
+-import { LineCurve3, Plane, QuadraticBezierCurve3, Vector3, Vector4 } from "three";
++import { LineCurve3, Plane, QuadraticBezierCurve3, Triangle, Vector3, Vector4 } from "three";
+ import { NURBSCurve } from "three/addons/curves/NURBSCurve.js";
+ import fixture from "../🧫️fixtures/🔣️.json";
+ 
+@@ -75,5 +75,26 @@
+         ? new LineCurve3(through[0]!, through[1]!)
+         : new QuadraticBezierCurve3(through[0]!, through[1]!.clone().multiplyScalar(2).addScaledVector(through[0]!, -0.5).addScaledVector(through[2]!, -0.5), through[2]!);
+     for (const [fraction, expected] of row.samples as [number, number[]][]) expect(curve.getPoint(fraction).distanceTo(vector(expected))).toBeLessThan(fixture.tolerance);
++  });
++}
++
++for (const row of fixture.adjustments.filter((row) => row.operator === "planarFace")) {
++  test(`three.js measures the adjusted face of the ${row.name}`, () => {
++    const corners = row.inputs.points!.map(vector);
++    const [a, b, c, d] = corners as [Vector3, Vector3, Vector3, Vector3];
++    const normal = new Vector3();
++    for (let index = 0; index < 4; index++) normal.add(corners[index]!.clone().cross(corners[(index + 1) % 4]!));
++    const centre = corners.reduce((sum, corner) => sum.add(corner), new Vector3()).divideScalar(4);
++    const plane = new Plane().setFromNormalAndCoplanarPoint(normal.normalize(), centre);
++    expect(Math.max(...corners.map((corner) => Math.abs(plane.distanceToPoint(corner))))).toBeCloseTo(row.deviation!, 9);
++    const at = (u: number, v: number) => a.clone().lerp(b, u).lerp(d.clone().lerp(c, u), v);
++    const cells = 200;
++    let area = 0;
++    for (let i = 0; i < cells; i++)
++      for (let j = 0; j < cells; j++) {
++        const [p, q, r, s] = [at(i / cells, j / cells), at((i + 1) / cells, j / cells), at((i + 1) / cells, (j + 1) / cells), at(i / cells, (j + 1) / cells)];
++        area += new Triangle(p, q, r).getArea() + new Triangle(p, r, s).getArea();
++      }
++    expect(Math.abs(area - row.area!)).toBeLessThan(1e-4);
+   });
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:44:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:44:47
+@@ -115,3 +115,36 @@
+         assert_eq!(kernel.registry_len(), 0, "{case}");
+     }
+ }
++
++#[test]
++fn adjusted_inputs_build_and_say_what_was_adjusted() {
++    for case in fixture()["adjustments"].as_array().unwrap() {
++        let mut kernel = Brep::new();
++        let inputs = &case["inputs"];
++        let (shape, adjustments) = match case["operator"].as_str().unwrap() {
++            "planarFace" => kernel.planar_face_from_points_fit_sync(&points(&inputs["points"])),
++            other => panic!("unknown operator {other}"),
++        }
++        .unwrap_or_else(|error| panic!("{case}: {error}"));
++        let codes: Vec<&str> = adjustments.iter().map(|adjustment| adjustment.code()).collect();
++        assert_eq!(serde_json::json!(codes), case["codes"], "{case}");
++        for adjustment in &adjustments {
++            let (english, german) = adjustment.text();
++            assert!(!english.is_empty() && !german.is_empty() && english != german, "{case}");
++            match adjustment {
++                PrimitiveAdjustment::PointsFlattened { deviation } | PrimitiveAdjustment::FaceBilinear { deviation } => {
++                    assert!((deviation - number(&case["deviation"])).abs() < 1e-9, "{case}: {deviation}");
++                }
++                _ => {}
++            }
++        }
++        if let Some(area) = case["area"].as_f64() {
++            let measured = kernel.area_sync(&shape).unwrap();
++            assert!((measured - area).abs() < 1e-3, "{case}: area {measured}");
++        }
++        if let Some(length) = case["length"].as_f64() {
++            let measured = kernel.length_sync(&shape).unwrap();
++            assert!((measured - length).abs() <= 1e-6 * length, "{case}: length {measured}");
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 23:44:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 23:44:47
+@@ -581,7 +581,7 @@
+    "code": "curve.helix-overlaps"
+   },
+   {
+-   "name": "face from points that leave their plane",
++   "name": "face from five points far off their plane",
+    "operator": "planarFace",
+    "inputs": {
+     "points": [
+@@ -591,19 +591,24 @@
+       0
+      ],
+      [
+-      1,
++      2,
+       0,
+       0
+      ],
+      [
+-      1,
+-      1,
++      2,
++      2,
+       0
+      ],
+      [
+       0,
+-      1,
++      2,
+       1
++     ],
++     [
++      -1,
++      1,
++      0
+      ]
+     ]
+    },
+@@ -805,6 +810,74 @@
+      ]
+     ]
+    ]
++  }
++ ],
++ "adjustments": [
++  {
++   "name": "quad typed a little off its plane",
++   "operator": "planarFace",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      1,
++      1,
++      5e-05
++     ],
++     [
++      0,
++      1,
++      0
++     ]
++    ]
++   },
++   "codes": [
++    "surface.points-flattened"
++   ],
++   "deviation": 1.25e-05,
++   "area": 1.0
++  },
++  {
++   "name": "warped quad",
++   "operator": "planarFace",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      1,
++      1,
++      1
++     ],
++     [
++      0,
++      1,
++      0
++     ]
++    ]
++   },
++   "codes": [
++    "surface.face-bilinear"
++   ],
++   "deviation": 0.20412414523193154,
++   "area": 1.2807892615551744
+   }
+  ]
+-}
+\ No newline at end of file
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-22 23:44:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-22 23:44:47
+@@ -68,11 +68,13 @@
+ }
+ 
+ /// 🔧️ What a constructor changed so that ordinary input still has a result.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++#[derive(Clone, Copy, Debug, PartialEq)]
+ pub enum PrimitiveAdjustment {
+     SplineDegreeReduced { degree: usize },
+     RepeatedPointsMerged { count: usize },
+     ProfileTurnedToPath,
++    PointsFlattened { deviation: f64 },
++    FaceBilinear { deviation: f64 },
+ }
+ 
+ impl PrimitiveAdjustment {
+@@ -82,6 +84,8 @@
+             Self::SplineDegreeReduced { .. } => "curve.spline-degree-reduced",
+             Self::RepeatedPointsMerged { .. } => "curve.repeated-points-merged",
+             Self::ProfileTurnedToPath => "sweep.profile-turned-to-path",
++            Self::PointsFlattened { .. } => "surface.points-flattened",
++            Self::FaceBilinear { .. } => "surface.face-bilinear",
+         }
+     }
+ 
+@@ -91,6 +95,8 @@
+             Self::SplineDegreeReduced { degree } => (format!("Too few points for the spline degree: degree {degree} was used"), format!("Zu wenige Punkte für den Splinegrad: Grad {degree} wurde verwendet")),
+             Self::RepeatedPointsMerged { count } => (format!("Repeated neighbouring points used once: {count} left out"), format!("Wiederholte Nachbarpunkte nur einmal verwendet: {count} ausgelassen")),
+             Self::ProfileTurnedToPath => ("The path starts in the profile plane: the profile was turned perpendicular to the path".into(), "Der Pfad beginnt in der Profilebene: Das Profil wurde senkrecht zum Pfad gedreht".into()),
++            Self::PointsFlattened { deviation } => (format!("The points were moved onto their best-fit plane, by at most {deviation:.3e}"), format!("Die Punkte wurden auf ihre Ausgleichsebene verschoben, höchstens um {deviation:.3e}")),
++            Self::FaceBilinear { deviation } => (format!("The four points are not in one plane (largest distance {deviation:.3e}): a bilinear face through them was built"), format!("Die vier Punkte liegen nicht in einer Ebene (größter Abstand {deviation:.3e}): Eine bilineare Fläche durch sie wurde erzeugt")),
+         }
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-22 23:44:46
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-22 23:44:47
+@@ -20,6 +20,7 @@
+ use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+ use crate::staged::{drive_solid, Plan, StageOutput, StageProgress, StageStep, StagedOperation};
+ use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, EdgeId, FaceId, LoopId, SolidId, VertexId};
++use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::{Curve2, Curve3};
+ use semio_framework_3d_brep_representation::error::KernelError;
+ use semio_framework_3d_brep_surface::Surface;
+@@ -570,10 +571,20 @@
+     make_polyline_wire(body, &points, true, rec)
+ }
+ 
+-/// 🧱 Planar face from a closed point loop (Newell normal); a repeated closing point is dropped, and
+-/// points that are collinear or leave their plane are refused.
++/// 🧱 [`make_planar_face_from_points_fit`] without the report of what was adjusted.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn make_planar_face_from_points(body: &mut Body, points: &[Pnt3], rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
++    make_planar_face_from_points_fit(body, points, rec).map(|(face, _)| face)
++}
++
++/// 🫓️ The largest distance, relative to the loop's extent, up to which points off their best-fit plane are moved onto it.
++pub const PLANE_SNAP: f64 = 1e-4;
++
++/// 🧱 Face from a closed point loop; a repeated closing point is dropped. Points in one plane give a plane face, points within
++/// [`PLANE_SNAP`] of their best-fit plane are moved onto it, and four points farther off span a bilinear face through them.
++/// Collinear points, and five or more points farther off, are refused.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn make_planar_face_from_points_fit(body: &mut Body, points: &[Pnt3], rec: &mut OpRecorder) -> Result<(FaceId, Option<PrimitiveAdjustment>), KernelError> {
+     if points.len() < 3 {
+         return Err(KernelError::InvalidInput("planar face needs at least 3 points".into()));
+     }
+@@ -581,9 +592,49 @@
+     let closed = points.len() > 3 && points[0].distance(points[points.len() - 1]) <= Tol::DEFAULT.value();
+     let points = &points[..points.len() - usize::from(closed)];
+     let normal = newell_normal(points).ok_or(PrimitiveRefusal::FaceDegenerate)?;
+-    require_coplanar(points, normal)?;
+-    let wire = make_polyline_wire(body, points, true, rec)?;
+-    make_planar_face_from_wire(body, &wire, points[0], normal, rec)
++    let mut corners = points.to_vec();
++    let mut adjustment = None;
++    if require_coplanar(points, normal).is_err() {
++        let sum = points.iter().fold(Vec3::ZERO, |sum, &point| sum + (point - points[0]));
++        let centre = points[0] + sum * (1.0 / points.len() as f64);
++        let extent = points.iter().map(|&point| point.distance(centre)).fold(1.0_f64, f64::max);
++        let deviation = points.iter().map(|&point| (point - centre).dot(normal).abs()).fold(0.0_f64, f64::max);
++        if deviation <= PLANE_SNAP * extent {
++            for corner in &mut corners {
++                let height = (*corner - centre).dot(normal);
++                *corner = *corner - normal * height;
++            }
++            adjustment = Some(PrimitiveAdjustment::PointsFlattened { deviation });
++        } else if points.len() == 4 {
++            let face = make_bilinear_face(body, points, rec)?;
++            return Ok((face, Some(PrimitiveAdjustment::FaceBilinear { deviation })));
++        } else {
++            return Err(PrimitiveRefusal::FaceNotPlanar.into());
++        }
++    }
++    let wire = make_polyline_wire(body, &corners, true, rec)?;
++    let face = make_planar_face_from_wire(body, &wire, corners[0], normal, rec)?;
++    Ok((face, adjustment))
++}
++
++/// 🪁️ The bilinear patch through four corners in loop order, bounded by the straight edges between them.
++fn make_bilinear_face(body: &mut Body, corners: &[Pnt3], rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
++    let wire = make_polyline_wire(body, corners, true, rec)?;
++    let knots = KnotVector::clamped_uniform(2, 1);
++    let surface = body.surfaces.insert(Surface::Nurbs {
++        u_knots: knots.clone(),
++        v_knots: knots,
++        controls: vec![vec![corners[0], corners[3]], vec![corners[1], corners[2]]],
++        weights: vec![vec![1.0; 2]; 2],
++    });
++    let face = attach_face(body, surface, &wire.members, false, Tol::DEFAULT, rec);
++    let sides = [((0.0, 0.0), (1.0, 0.0)), ((1.0, 0.0), (0.0, 1.0)), ((1.0, 1.0), (-1.0, 0.0)), ((0.0, 1.0), (0.0, -1.0))];
++    let pcurves: Vec<(Curve2Id, (f64, f64))> = sides
++        .iter()
++        .map(|&((u, v), (du, dv))| (body.curves2.insert(Curve2::Line { origin: Pnt2::new(u, v), dir: Vec2::new(du, dv) }), (0.0, 1.0)))
++        .collect();
++    set_outer_pcurves(body, face, &pcurves);
++    Ok(face)
+ }
+ 
+ /// 🧵️ Builds a one-edge wire over a curve's natural domain, with a single seam vertex when closed.

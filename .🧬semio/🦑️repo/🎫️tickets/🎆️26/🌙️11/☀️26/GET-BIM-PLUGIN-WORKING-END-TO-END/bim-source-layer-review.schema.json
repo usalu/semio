@@ -1,0 +1,66 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "changes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.bim.source-layer-review/v1"
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stage",
+          "path",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "stage": {
+            "enum": [
+              "guest",
+              "host"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/definitions/digest"
+              }
+            ]
+          },
+          "after": {
+            "$ref": "#/definitions/digest"
+          },
+          "source": {
+            "enum": [
+              "live",
+              "object"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

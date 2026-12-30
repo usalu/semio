@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "generation": 7,
+  "revisionByte": 19,
+  "cases": [
+    {
+      "case": "current",
+      "expected": true
+    },
+    {
+      "case": "wrong-generation",
+      "expected": false
+    },
+    {
+      "case": "wrong-revision",
+      "expected": false
+    },
+    {
+      "case": "replaced-generation",
+      "expected": false
+    },
+    {
+      "case": "replaced-revision",
+      "expected": false
+    },
+    {
+      "case": "revoked",
+      "expected": false
+    },
+    {
+      "case": "foreign-issuer",
+      "expected": false
+    }
+  ]
+}

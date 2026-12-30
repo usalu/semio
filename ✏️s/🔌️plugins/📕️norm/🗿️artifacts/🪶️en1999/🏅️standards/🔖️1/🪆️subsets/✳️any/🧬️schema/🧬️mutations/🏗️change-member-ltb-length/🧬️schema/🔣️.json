@@ -37,8 +37,8 @@
       "type": "number",
       "x-semio-ui": {
         "label": {
-          "en": "Lateral-torsional buckling length",
-          "de": "Kipplänge"
+          "en": "Unrestrained length L_LT",
+          "de": "Gabellagerungslänge L_LT"
         },
         "widget": "stepper",
         "unit": "m",

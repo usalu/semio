@@ -2,7 +2,7 @@
 /** 🏛️ Entwerfen mit Bestand landing partner/funding credits — brand-exclusive footer items, not part of the shared `@semio-tech/ui-react` component library. */
 // #endregion 🧲️Header
 
-import { sharedBorderlessBoxProps, type NavbarItem } from "@semio-tech/ui-react";
+import { SharedBorderRow, sharedBorderlessBoxProps, type NavbarItem } from "@semio-tech/ui-react";
 import { demonstratorFooterItems } from "./🪧️brand.ts";
 import { demonstratorFormat, demonstratorText, type DemonstratorLocale } from "./🔨️modules/🌐️locale/🟦️.ts";
 
@@ -23,11 +23,11 @@ function PartnerLogoLink({ logo, locale }: { readonly logo: PartnerLogo; readonl
       href={logo.href}
       target="_blank"
       rel="noopener noreferrer"
-      {...sharedBorderlessBoxProps}
-      className="inline-flex h-tiny items-center hover:opacity-80 transition-opacity"
+      data-shared-border-cell=""
+      className="inline-flex min-h-6 items-center px-single hover:opacity-80 transition-opacity"
       aria-label={demonstratorFormat("demonstrator.footer.newTab", locale, { name: logo.alt })}
     >
-      <span className="inline-flex shrink-0 items-center h-full">
+      <span className="inline-flex shrink-0 items-center h-tiny">
         <img src={logo.src} alt="" className="h-full w-auto dark:hidden" />
         {logo.darkSrc !== undefined && <img src={logo.darkSrc} alt="" className="hidden h-full w-auto dark:block" />}
       </span>
@@ -82,12 +82,12 @@ export function aProjectOfLuhUdkFooterItem(key: string, locale: DemonstratorLoca
     key,
     className: "relative z-40",
     content: (
-      <div role="group" aria-label={demonstratorText("demonstrator.footer.aProjectOf", locale)} className="inline-flex items-center gap-tiny px-single py-half text-xs text-muted-foreground hover:text-foreground hover:bg-hover-window transition-colors">
-        {!iconOnly && <span className="whitespace-nowrap">{demonstratorText("demonstrator.footer.aProjectOf", locale)}</span>}
+      <SharedBorderRow data-slot="partner-credits" framed={false} role="group" aria-label={demonstratorText("demonstrator.footer.aProjectOf", locale)} className="h-full text-xs text-muted-foreground hover:text-foreground">
+        {!iconOnly && <span data-shared-border-cell="" className="flex items-center whitespace-nowrap px-single">{demonstratorText("demonstrator.footer.aProjectOf", locale)}</span>}
         <PartnerLogoLink logo={luh!} locale={locale} />
-        {!iconOnly && <span className="whitespace-nowrap">{demonstratorText("demonstrator.footer.and", locale)}</span>}
+        {!iconOnly && <span data-shared-border-cell="" className="flex items-center whitespace-nowrap px-single">{demonstratorText("demonstrator.footer.and", locale)}</span>}
         <PartnerLogoLink logo={udk!} locale={locale} />
-      </div>
+      </SharedBorderRow>
     ),
   };
 }

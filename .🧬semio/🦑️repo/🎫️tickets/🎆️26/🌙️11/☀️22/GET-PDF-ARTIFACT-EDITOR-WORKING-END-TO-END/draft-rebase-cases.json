@@ -1,0 +1,45 @@
+{
+  "schema": "semio.draft-checkpoint-rebase/v1",
+  "cases": [
+    {
+      "id": "own-acknowledged-b",
+      "base": "A",
+      "pending": "B",
+      "draft": "C",
+      "published": "B",
+      "acknowledged": true,
+      "current": "conflict",
+      "desired": "restore"
+    },
+    {
+      "id": "foreign-b",
+      "base": "A",
+      "pending": "B",
+      "draft": "C",
+      "published": "B",
+      "acknowledged": false,
+      "current": "conflict",
+      "desired": "conflict"
+    },
+    {
+      "id": "old-base",
+      "base": "A",
+      "pending": "B",
+      "draft": "C",
+      "published": "A",
+      "acknowledged": false,
+      "current": "restore",
+      "desired": "restore"
+    },
+    {
+      "id": "published-latest",
+      "base": "A",
+      "pending": "B",
+      "draft": "C",
+      "published": "C",
+      "acknowledged": true,
+      "current": "discard",
+      "desired": "discard"
+    }
+  ]
+}

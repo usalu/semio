@@ -163,7 +163,7 @@ KINDS = [
     "change-slab-action-ym",
 ]
 
-#: 🧫️ The committed specification vectors: each kind's `✅apply` vector as (triad directory, fixture), and each refusal row
+#: 🧫️ The committed specification vectors: each kind's `✅apply` vector as (triad directory, fixture), and each further row
 #: `<kind>-<slug>` as (kind, triad directory, fixture).
 VECTORS = {
     "change-annex": ("🌍️change-annex", "✅apply"),
@@ -299,6 +299,8 @@ VECTORS = {
     "remove-column-middle": ("remove-column", "⛔️remove-column", "🧭️middle"),
     "remove-slab-middle": ("remove-slab", "➖remove-slab", "🧭️middle"),
     "remove-beam-middle": ("remove-beam", "➖️remove-beam", "🧭️middle"),
+    "change-beam-steel-designation-custom": ("change-beam-steel-designation", "🔩️change-beam-steel-designation", "📐️custom"),
+    "remove-beam-interleaved": ("remove-beam", "➖️remove-beam", "🔀️interleaved"),
 }
 
 #: 🗣️ The real committed EN 1994 document, read where the domain already keeps it.

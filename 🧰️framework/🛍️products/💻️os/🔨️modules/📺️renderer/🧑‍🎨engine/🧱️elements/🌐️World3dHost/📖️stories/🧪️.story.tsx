@@ -102,7 +102,7 @@ function GltfStoryHost(): ReactElement {
   const save = (transparent: boolean) => setOptions((held) => ({ ...held, pictureRequest: { id: Date.now(), width: 1920, transparent, filename: "gltf-story" } }));
   return (
     <div style={{ display: "flex", height: "100%", width: "100%", minHeight: "min(32rem, 100dvh)", flexDirection: "column" }}>
-      <SharedBorderRow wrap role="group" aria-label={labels.view} className="max-h-[40%] w-full shrink-0 overflow-y-auto overscroll-contain">
+      <SharedBorderRow wrap role="group" aria-label={labels.view} scrollable={{ frameClassName: "max-h-[40%] w-full shrink-0" }}>
         {(Object.keys(CHOICES) as (keyof typeof CHOICES)[]).map((key) => (
           <select key={key} data-shared-border-cell="" className="min-h-[24px] min-w-0 grow px-single pointer-coarse:min-h-[44px]" aria-label={labels[key]} value={String(options[key])} onChange={(event) => setOptions((held) => ({ ...held, [key]: event.target.value }))}>
             {CHOICES[key].map((value) => <option key={value} value={value}>{labels[value]}</option>)}

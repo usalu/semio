@@ -1,0 +1,118 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+@@ -22,6 +22,7 @@
+ import {generatedOutputDirectoryV1} from "./🚫️generated-output/🟦️.ts";
+ import {requireCapturableFileV1} from "./🔑️private-key/🟦️.ts";
+ import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
++import {checkoutBuildRootNameV1} from "./🪞️build-root/🏷️name/🟦️.ts";
+ export type {CheckoutSettlerV1} from "./🔒️lock-settle/🟦️.ts";
+ 
+ const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;stateDirectory:string;directory:string;retiredDirectories:readonly string[];idCharacters:number;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;scopedHolderTokenBytes:number;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];generatedOutputDirectories:readonly(readonly string[])[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot",string>>>>}>);
+@@ -199,7 +200,7 @@
+   if(!member)return;
+   const row=JSON.parse(member.bytes.toString("utf8")) as ReceiptV1;
+   if(row.version===1&&row.origin===origin&&typeof row.digest==="string"&&row.digest.length===64&&sha256Pattern.test(row.digest)
+-   &&checkoutSnapshotIdV1(row.digest)===id&&[row.files,row.links,row.bytes].every(value=>Number.isSafeInteger(value)&&value>=0)
++   &&(checkoutSnapshotIdV1(row.digest)===id||checkoutBuildRootNameV1(id))&&[row.files,row.links,row.bytes].every(value=>Number.isSafeInteger(value)&&value>=0)
+    &&row.files+row.links<=protocol.maximumFiles&&Object.keys(row).every(key=>["version","origin","digest","files","links","bytes","selection"].includes(key)))return row;
+  }catch{signal.throwIfAborted();}
+ }
+@@ -1324,7 +1325,7 @@
+    await removeAbandonedCheckoutStageV1(base,entry.name);
+    continue;
+   }
+-  if(!snapshotIdPattern.test(entry.name))continue;
++  if(!snapshotIdPattern.test(entry.name)||checkoutBuildRootNameV1(entry.name))continue;
+   const receiptPath=join(base,entry.name,protocol.receiptName),info=await lstat(receiptPath).catch(()=>undefined),receipt=JSON.parse(await readFile(receiptPath,"utf8").catch(()=>"{}")) as {bytes?:number};
+   rows.push({id:entry.name,used:info===undefined?0:info.mtimeMs,bytes:receipt.bytes??0,held:kept.has(entry.name)||(info!==undefined&&Date.now()-info.mtimeMs<(request.quietMs??0))||await liveHoldersV1(base,entry.name)>0});
+  }
+@@ -1348,7 +1349,7 @@
+ export async function requireCheckoutSnapshotRootV1(root:string,origin:string,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<Readonly<{digest:string;files:number;bytes:number}>>{
+  try{
+   const receipt=JSON.parse(await readFile(join(root,protocol.receiptName),"utf8")) as {origin?:string;digest?:string;files:number;bytes:number},digest=await hashFileV1(join(root,protocol.rowsName));
+-  if(receipt.origin===resolve(origin)&&receipt.digest===digest&&basename(root)===checkoutSnapshotIdV1(digest))return Object.freeze({digest,files:receipt.files,bytes:receipt.bytes});
++  if(receipt.origin===resolve(origin)&&receipt.digest===digest&&(basename(root)===checkoutSnapshotIdV1(digest)||checkoutBuildRootNameV1(basename(root))))return Object.freeze({digest,files:receipt.files,bytes:receipt.bytes});
+  }catch{}
+  throw Error(say("notSnapshot",{root,origin},environment));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts
+@@ -21,7 +21,8 @@
+ import {randomBytes} from "node:crypto";
+ import {AsyncLocalStorage} from "node:async_hooks";
+ import {existsSync,lstatSync,mkdirSync,readFileSync,writeFileSync,openSync,fsyncSync,closeSync,renameSync,rmSync} from "node:fs";
+-import {dirname,join,resolve} from "node:path";
++import {basename,dirname,join,resolve} from "node:path";
++import {checkoutBuildRootNameV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪞️build-root/🏷️name/🟦️.ts";
+ import {acquireQueuedResourceLease,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import{acquireNativeStorageOwnerV1,requireNativeStorageReservationV1,type NativeStorageReservationV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+ import type{NativeStoragePolicyV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts";
+@@ -153,6 +154,9 @@
+ export function sourceCutRequiredV1(workspace:string,sourceRoot:string|undefined):boolean{return sourceRoot!==undefined&&resolve(sourceRoot)!==resolve(workspace);}
+ 
+ /** 🪪️ Verifies the one held source-cut authority of a lane request (playground, ordinary descriptor or frozen release) against its invocation and control; with `required` an invocation without any authority is refused with a declared refusal (a managed snapshot source needs a held cut, the live workspace itself has none to hold). */
++/** 🛤️ The source part of a product lane key: in the fixed build root the path alone, so every state of the tree builds in one lane. */
++const compilerProductSourceV1=(sourceCutDigest:string|undefined,sourceRoot:string|undefined)=>sourceCutDigest===undefined?{}:checkoutBuildRootNameV1(basename(sourceRoot!))?{sourceRoot}:{sourceCutDigest,sourceRoot};
++
+ export async function requireHeldSourceCutV1(request:Readonly<{producer:"artifact"|"descriptor-emitter";sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown}>,invocation:ScriptInvocation|undefined,control:ResourceLeaseControl,required:boolean):Promise<Readonly<{sourceCutDigest:string;sourceRoot:string}>|undefined>{
+  const authorities=[request.sourceCut,request.ordinarySourceCut,request.releaseSourceCut].filter(value=>value!==undefined).length;
+  if(authorities>1)throw Error("One source-cut authority required");
+@@ -175,7 +179,7 @@
+ /** 🚏️ Waits for the product lane of an intended build before any store, image, toolchain or lease is opened: the key derives from the pinned toolchain file, so the caller queues holding nothing, with no bound, and reports the holder on every notice. The store entered afterwards takes the lane at once in the usual case; a caller that loses the race to another process yields again (`withRepositoryCompilerStoreProductV1` with `yieldLane`) or, inside a retained store, waits bounded. */
+ export async function awaitCompilerProductLaneV1(workspace:string,mode:BuildMode,control:ResourceLeaseControl,request:Readonly<{manifest:string;command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];sourceRoot?:string;sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown;invocation?:ScriptInvocation}>,options:Readonly<{signal:AbortSignal;report?:PoolReportV1}>):Promise<void>{
+  const held=await requireHeldSourceCutV1(request,request.invocation,control,sourceCutRequiredV1(workspace,request.sourceRoot));const sourceCutDigest=held?.sourceCutDigest,sourceRoot=held?.sourceRoot;
+- const key=await compilerProductKeyV1({version:1,root:workspace,manifest:resolve(workspace,request.manifest),mode,command:request.command,producer:request.producer,arguments:request.arguments,toolchain:compilerProductToolchainDigestV1(workspace),...sourceCutDigest===undefined?{}:{sourceCutDigest,sourceRoot}},control);
++ const key=await compilerProductKeyV1({version:1,root:workspace,manifest:resolve(workspace,request.manifest),mode,command:request.command,producer:request.producer,arguments:request.arguments,toolchain:compilerProductToolchainDigestV1(workspace),...compilerProductSourceV1(sourceCutDigest,sourceRoot)},control);
+  await awaitProductLaneFreeV1(unitCacheRootV1(repositoryCachePartitionRootV1(workspace,"rust")),key,options);
+ }
+ 
+@@ -183,7 +187,7 @@
+ export async function withRepositoryCompilerStoreProductV1<T>(store:RepositoryCompilerStoreV1,control:ResourceLeaseControl,request:Readonly<{manifest:string;command:string;producer:"artifact"|"descriptor-emitter";arguments:readonly string[];crates:readonly string[];yieldLane?:boolean;unitCache?:boolean;sourceCut?:unknown;ordinarySourceCut?:unknown;releaseSourceCut?:unknown}>,body:(view:RepositoryCompilerStoreV1,control:ResourceLeaseControl)=>Promise<T>):Promise<T>{
+  const owner=compilerStoreOwners.get(store);if(!owner?.live||owner.storage!==store.storage||owner.control!==store.control||owner.partition.root!==store.root)throw refuseCachingV1("stale","compiler.retained-store-required");
+  requireIssuedResourceControlInvocationV1(control,owner.invocation);requireNativeStorageReservationV1(owner.storage,owner.control);requireIssuedResourceControlRefinementV1(owner.control,control);
+- const captured=Object.freeze({...request,arguments:Object.freeze([...request.arguments]),crates:Object.freeze([...request.crates])});const held=await requireHeldSourceCutV1(captured,owner.invocation,control,false),sourceCutDigest=held?.sourceCutDigest,sourceRoot=held?.sourceRoot;const product=await compilerProductKeyV1({version:1,root:owner.workspace,manifest:resolve(owner.workspace,captured.manifest),mode:owner.mode,command:captured.command,producer:captured.producer,arguments:captured.arguments,toolchain:compilerProductToolchainDigestV1(owner.workspace),...sourceCutDigest===undefined?{}:{sourceCutDigest,sourceRoot}},control);
++ const captured=Object.freeze({...request,arguments:Object.freeze([...request.arguments]),crates:Object.freeze([...request.crates])});const held=await requireHeldSourceCutV1(captured,owner.invocation,control,false),sourceCutDigest=held?.sourceCutDigest,sourceRoot=held?.sourceRoot;const product=await compilerProductKeyV1({version:1,root:owner.workspace,manifest:resolve(owner.workspace,captured.manifest),mode:owner.mode,command:captured.command,producer:captured.producer,arguments:captured.arguments,toolchain:compilerProductToolchainDigestV1(owner.workspace),...compilerProductSourceV1(sourceCutDigest,sourceRoot)},control);
+  if(!owner.live)throw refuseCachingV1("stale","compiler.retained-store-required");requireNativeStorageReservationV1(owner.storage,owner.control);
+  return withCompilerProductViewV1({host:owner.host,store,control,request:{workspace:owner.workspace,crates:captured.crates,...captured.unitCache===undefined?{}:{unitCache:captured.unitCache},...laneFlavourV1(store.buildDirectory)===undefined?{}:{flavour:laneFlavourV1(store.buildDirectory)!}},product,...captured.yieldLane===true?{yieldLane:true}:{},register:view=>{compilerStoreOwners.set(view,owner);}},(view,actual)=>runCompilerStoreLaneBodyV1(store,view,owner,actual,body));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {withFrozenReleaseSourceLaneV1} from "../../../../📚️library/⚡️caching/📦️artifacts/🏗️native-build/🧊️release-lane/🟦️.ts";
++import {withCheckoutBuildRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪞️build-root/🟦️.ts";
+ import {nativeRepoPublicationV1} from "../📍️publication/🟦️.ts";
+ import {createHash} from "node:crypto";
+ import {lstat,mkdir,mkdtemp,readFile,realpath,rm,writeFile} from "node:fs/promises";
+@@ -235,12 +236,13 @@
+  const {binary,owner}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
+  return withReleaseLeaseNamespaceV1(workspace,invocation,control,async()=>{
+   const prior=priorRepoReleaseForSourceVerificationV1();
++  const built=(cut:SourceCut)=>withCheckoutBuildRootV1(cut,{signal:control.signal,say:line=>console.log(line)},root=>produceFrozenRepoReleaseV1(options,root,prior));
+    const source=process.env[GREEN_GENERATION_POLICY_V1.sourceEnvironment]??"",sourcePolicy=greenInstallSourcePolicyV1(source);
+    if(replay&&sourcePolicy.replay){
+    await withExistingCheckoutSnapshotV1(workspace,replay.root,control.signal,async snapshot=>{
+     if(snapshot.digest!==replay.digest)throw Error("Frozen release replay requires its exact source digest");
+     const state=machinePathV1(workspace,checkoutSnapshotProtocolV1().stateDirectory);
+-    await produceFrozenRepoReleaseV1(options,{...snapshot,state},prior);
++    await built({...snapshot,state});
+    });
+    return;
+   }
+@@ -277,13 +279,14 @@
+  * @see ./🛟️native-fallback/🧬️schema/🔣️.json */
+ async function produceReleaseWithFallbackV1(options:FrozenReleaseOptions,prior:PriorRelease|undefined):Promise<void>{
+  let cut:SourceCut|undefined;
+- if(!await compilerPartitionUsableV1(options)){await produceFrozenRepoReleaseV1(options,await prepareFrozenRepoReleaseCutV1(options,prior,true),prior,true);return;}
++ const built=(cut:SourceCut,native=false)=>withCheckoutBuildRootV1(cut,{signal:options.control.signal,say:line=>console.log(line)},root=>produceFrozenRepoReleaseV1(options,root,prior,native));
++ if(!await compilerPartitionUsableV1(options)){await built(await prepareFrozenRepoReleaseCutV1(options,prior,true),true);return;}
+  try{
+   cut=await prepareFrozenRepoReleaseCutV1(options,prior);
+-  await produceFrozenRepoReleaseV1(options,cut,prior);
++  await built(cut);
+  }catch(error){
+   if(error instanceof FrozenReleasePreflightErrorV1||options.control.signal.aborted||!nativeFallbackDecisionV1(process.platform,error,process.env))throw error;
+-  await produceFrozenRepoReleaseV1(options,cut??await prepareFrozenRepoReleaseCutV1(options,prior,true),prior,true);
++  await built(cut??await prepareFrozenRepoReleaseCutV1(options,prior,true),true);
+  }
+ }
+ 

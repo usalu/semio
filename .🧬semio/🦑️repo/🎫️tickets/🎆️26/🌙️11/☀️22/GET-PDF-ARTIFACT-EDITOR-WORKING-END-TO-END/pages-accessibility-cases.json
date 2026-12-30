@@ -1,0 +1,12 @@
+{
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa"
+  ],
+  "section": "[data-ui-node-key=\"pdf-thumbnails\"] [data-slot=\"tree-section-row\"]",
+  "firstRow": "[data-ui-node-key=\"pdf-thumbnails\"] [data-slot=\"tree-item-row\"][data-tree-window-row=\"0\"]",
+  "preview": "[data-ui-node-key=\"pdf-thumbnails\"] img[src]",
+  "dock": "[data-slot=\"mode-dock-tabs\"]"
+}

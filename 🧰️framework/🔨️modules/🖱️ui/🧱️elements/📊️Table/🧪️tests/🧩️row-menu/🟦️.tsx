@@ -16,6 +16,7 @@ describe("table row menu", () => {
     const view = render(<Table columns={columns} data={rows} onRowClick={() => {}} stickyHeader={stickyHeader} />);
     const bands = [...view.container.querySelectorAll("thead, tbody tr")];
     expect(bands).toHaveLength(3);
+    for (const cell of view.container.querySelectorAll("tbody td > div")) expect(cell.className).not.toMatch(/\bgap-[1-9]/);
     expect(bands.map(band => band.getAttribute("data-shared-border-edges"))).toEqual(["bottom", "bottom", "bottom"]);
   });
 

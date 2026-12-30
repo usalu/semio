@@ -1,0 +1,1538 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/📇️registry/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/📇️registry/🦀️.rs
+@@ -6,6 +6,7 @@
+ use std::collections::{BTreeMap, BTreeSet};
+ use std::path::{Path, PathBuf};
+ use std::sync::LazyLock;
++use std::time::{Duration, Instant, UNIX_EPOCH};
+ 
+ #[path = "../../🔐️authority/📋️sources/🦀️.rs"]
+ pub mod source;
+@@ -21,6 +22,7 @@
+     file: String,
+     maximum: u64,
+     ancestors: usize,
++    verdict: Option<String>,
+ }
+ 
+ static LAW: LazyLock<Law> = LazyLock::new(|| {
+@@ -46,9 +48,36 @@
+         file: policy["file"].as_str().unwrap().into(),
+         maximum: policy["maximumBytes"].as_u64().unwrap(),
+         ancestors: policy["maximumAncestors"].as_u64().unwrap() as usize,
++        verdict: verdict_law(&[OWNER_SCHEMA, GENERATION_SCHEMA, OBSERVATION_SCHEMA]),
+     }
+ });
+ 
++/// 🧾️ Names the law a registry verdict was given under: the schemas and the running executable, which carries the checks written in code. Without a readable executable no verdict is remembered.
++fn verdict_law(schemas: &[&str]) -> Option<String> {
++    let executable = std::fs::metadata(std::env::current_exe().ok()?).ok()?;
++    let modified = executable.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos();
++    let mut parts: Vec<String> = schemas.iter().map(|schema| semio_framework_hash::sha256_hex(schema.as_bytes())).collect();
++    parts.push(format!("{}:{modified}", executable.len()));
++    Some(semio_framework_hash::sha256_hex(parts.join(":").as_bytes()))
++}
++
++/// 📤️ The digest and identity remembered for this registry file under the current law.
++fn recall(file: &EntryFacts) -> Option<(String,String)> {
++    let digest = source::memo::digest(&LAW.file,file)?;
++    let mut held = source::memo::imports(&LAW.file,file)?.into_iter();
++    let (identity, law) = (held.next()?, held.next()?);
++    (Some(&law) == LAW.verdict.as_ref()).then_some((digest,identity))
++}
++
++/// 📝️ Remembers a verdict reached by full validation.
++fn remember(file: &EntryFacts, digest: &str, identity: &str) {
++    if let Some(law) = &LAW.verdict { source::memo::remember(&LAW.file,file,digest,Some(&[identity.to_owned(),law.clone()])); }
++}
++
++/// ⏱️ Where one declared capture spent its time, and whether a remembered verdict spared the validation.
++#[derive(Debug, Default)]
++pub struct RegistryCost { pub read: Duration, pub hash: Duration, pub parse: Duration, pub validate: Duration, pub remembered: bool }
++
+ /// 🚦️ Reports a refused, missing or interrupted registry source observation.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub enum RegistryError { Missing, Unavailable, Changed, Invalid, Cancelled }
+@@ -89,7 +118,7 @@
+         let directory = Workspace::new(workspace).map_err(observation_error)?;
+         if Some(&directory_facts(&directory,cancelled)?) != ancestry.first() { return Err(Changed); }
+         let file = file(&directory,cancelled)?;
+-        let remembered = if selection.is_none() { source::memo::digest(&LAW.file,&file).zip(source::memo::imports(&LAW.file,&file).and_then(|list|list.into_iter().next())) } else { None };
++        let remembered = if selection.is_none() { recall(&file) } else { None };
+         let (identity,source_digest,manifest) = match remembered {
+             Some((digest,identity)) => (identity,digest,None),
+             None => {
+@@ -99,7 +128,7 @@
+                 let text = std::str::from_utf8(&bytes).map_err(|_|Invalid)?;
+                 let (identity,manifest) = identity_for_owner(text,owner,cancelled)?;
+                 let digest = semio_framework_hash::sha256_hex(&bytes);
+-                if selection.is_none() { source::memo::remember(&LAW.file,&file,&digest,Some(&[identity.clone()])); }
++                if selection.is_none() { remember(&file,&digest,&identity); }
+                 (identity,digest,manifest)
+             }
+         };
+@@ -108,39 +137,40 @@
+         Ok((authority,manifest))
+     }
+ 
+-
+-    /// 📂️ Reads the source coordinates of owners under the already authenticated registry revision.
+-    pub fn declared_registry(&self, cancelled: &dyn Fn() -> bool) -> Result<(DeclaredRegistry, Workspace), RegistryError> {
+-        self.recheck(cancelled)?;
+-        let directory = Workspace::new(&self.root).map_err(observation_error)?;
+-        if Some(&directory_facts(&directory,cancelled)?) != self.ancestry.first() { return Err(Changed); }
+-        let mut bytes = Vec::with_capacity(self.file.byte_length() as usize);
+-        let observation = directory.observe_entry_bytes(&LAW.file, LAW.maximum, &self.file, cancelled, &mut |part| bytes.extend_from_slice(part)).map_err(observation_error)?;
+-        if observation != IndexedRead::Observed || semio_framework_hash::sha256_hex(&bytes) != self.source_digest { return Err(Changed); }
+-        let text = std::str::from_utf8(&bytes).map_err(|_| Invalid)?;
+-        let data = decode(text, LAW.maximum as usize, cancelled)?;
+-        let mut provider_roots = BTreeSet::new();
+-        for row in data["catalogProviders"].as_array().ok_or(Invalid)? {
+-            checkpoint(cancelled)?;
+-            provider_roots.insert(string(row,"ownerRoot")?.to_owned());
+-            for root in row["consumerRoots"].as_array().ok_or(Invalid)? {
+-                checkpoint(cancelled)?;
+-                provider_roots.insert(root.as_str().ok_or(Invalid)?.to_owned());
+-            }
+-        }
+-        let mut owners = BTreeMap::new();
+-        for row in data["owners"].as_array().ok_or(Invalid)? {
+-            checkpoint(cancelled)?;
+-            let root = string(row,"root")?;
+-            let manifest = string(row,"manifest")?;
+-            if !manifest.ends_with("/📋️project.json") || !row["packages"].as_array().is_some_and(Vec::is_empty)
+-                || row["nativeRoots"].as_array().is_some_and(|roots| !roots.is_empty()) { continue; }
+-            owners.insert(string(row,"name")?.to_owned(), DeclaredOwner { root: root.into(), manifest: manifest.into() });
+-        }
+-        self.recheck(cancelled)?;
+-        Ok((DeclaredRegistry { owners, provider_roots }, directory))
++    /// 🗂️ Captures the authority and its owner coordinates from one read and one parse of the registry. Bytes whose digest was validated before under the same law are only parsed.
++    pub fn capture_declared(workspace: &Path, observations: Option<&Path>, cancelled: &dyn Fn()->bool) -> Result<(Self,DeclaredRegistry,Workspace,RegistryCost),RegistryError> {
++        let _memo = observations.map(|observations|source::memo::Scope::open(observations,workspace));
++        let ancestry = ancestry(workspace,cancelled)?;
++        let directory = Workspace::new(workspace).map_err(observation_error)?;
++        if Some(&directory_facts(&directory,cancelled)?) != ancestry.first() { return Err(Changed); }
++        let file = file(&directory,cancelled)?;
++        let mut cost = RegistryCost::default();
++        let mut since = Instant::now();
++        let mut lap = || std::mem::replace(&mut since,Instant::now()).elapsed();
++        let bytes = contents(&directory,&file,cancelled)?;
++        cost.read = lap();
++        let source_digest = semio_framework_hash::sha256_hex(&bytes);
++        cost.hash = lap();
++        let data = decode(std::str::from_utf8(&bytes).map_err(|_|Invalid)?,LAW.maximum as usize,cancelled)?;
++        let declared = coordinates(&data,cancelled)?;
++        cost.parse = lap();
++        let identity = match recall(&file).filter(|(digest,_)|*digest == source_digest) {
++            Some((_,identity)) => { cost.remembered = true; identity }
++            None => {
++                let (identity,_) = identity_of(&data,None,cancelled)?;
++                remember(&file,&source_digest,&identity);
++                identity
++            }
++        };
++        cost.validate = lap();
++        let authority = Self { root:workspace.into(), ancestry, file, identity, source_digest };
++        authority.recheck(cancelled)?;
++        Ok((authority,declared,directory,cost))
+     }
+ 
++    /// 📏️ The size of the registry file this authority holds.
++    pub fn byte_length(&self) -> u64 { self.file.byte_length() }
++
+     /// 🪪️ Returns the digest shared with the retained owner's ordered provider identity.
+     pub fn identity(&self) -> &str { &self.identity }
+ 
+@@ -164,12 +194,15 @@
+     provider_roots: BTreeSet<String>,
+ }
+ 
+-/// 📄️ Identifies a declared owner and its workspace-relative project document.
+-pub struct DeclaredOwner { pub root: String, pub manifest: String }
++/// 📄️ Identifies a declared owner, its workspace-relative manifest and whether a project document alone declares it.
++pub struct DeclaredOwner { pub root: String, pub manifest: String, pub plain: bool }
+ 
+ impl DeclaredRegistry {
+     /// 🔎️ Selects a literal declared project outside provider-owned and consumer roots.
+-    pub fn owner(&self, name: &str) -> Option<&DeclaredOwner> {
++    pub fn owner(&self, name: &str) -> Option<&DeclaredOwner> { self.member(name).filter(|row| row.plain) }
++
++    /// 👥️ Selects any registered owner outside provider-owned and consumer roots, crates and package owners included.
++    pub fn member(&self, name: &str) -> Option<&DeclaredOwner> {
+         let row = self.owners.get(name)?;
+         if self.provider_roots.contains(".") || self.provider_roots.contains(&row.root)
+             || row.root.match_indices('/').any(|(at, _)| self.provider_roots.contains(&row.root[..at])) { return None; }
+@@ -177,6 +210,35 @@
+     }
+ }
+ 
++fn contents(directory: &Workspace,file: &EntryFacts,cancelled: &dyn Fn()->bool) -> Result<Vec<u8>,RegistryError> {
++    let mut bytes = Vec::with_capacity(file.byte_length() as usize);
++    let observed = directory.observe_entry_bytes(&LAW.file,LAW.maximum,file,cancelled,&mut |part|bytes.extend_from_slice(part)).map_err(observation_error)?;
++    if observed != IndexedRead::Observed { return Err(Changed); }
++    Ok(bytes)
++}
++
++fn coordinates(data: &JsonValue,cancelled: &dyn Fn()->bool) -> Result<DeclaredRegistry,RegistryError> {
++    let mut provider_roots = BTreeSet::new();
++    for row in data["catalogProviders"].as_array().ok_or(Invalid)? {
++        checkpoint(cancelled)?;
++        provider_roots.insert(string(row,"ownerRoot")?.to_owned());
++        for root in row["consumerRoots"].as_array().ok_or(Invalid)? {
++            checkpoint(cancelled)?;
++            provider_roots.insert(root.as_str().ok_or(Invalid)?.to_owned());
++        }
++    }
++    let mut owners = BTreeMap::new();
++    for row in data["owners"].as_array().ok_or(Invalid)? {
++        checkpoint(cancelled)?;
++        let root = string(row,"root")?;
++        let manifest = string(row,"manifest")?;
++        let plain = manifest.ends_with("/📋️project.json") && row["packages"].as_array().is_some_and(Vec::is_empty)
++            && row["nativeRoots"].as_array().is_none_or(|roots| roots.is_empty());
++        owners.insert(string(row,"name")?.to_owned(), DeclaredOwner { root: root.into(), manifest: manifest.into(), plain });
++    }
++    Ok(DeclaredRegistry { owners, provider_roots })
++}
++
+ fn checkpoint(cancelled: &dyn Fn()->bool) -> Result<(),RegistryError> {
+     if cancelled() { Err(Cancelled) } else { Ok(()) }
+ }
+@@ -268,8 +330,11 @@
+ }
+ 
+ fn identity_for_owner(text:&str, selected:Option<&str>, cancelled:&dyn Fn()->bool) -> Result<(String,Option<String>),RegistryError> {
+-    let registry=decode(text,LAW.maximum as usize,cancelled)?;
+-    LAW.validator.validate_value_observing(&registry,&Default::default(),cancelled).map_err(|error|
++    identity_of(&decode(text,LAW.maximum as usize,cancelled)?,selected,cancelled)
++}
++
++fn identity_of(registry:&JsonValue, selected:Option<&str>, cancelled:&dyn Fn()->bool) -> Result<(String,Option<String>),RegistryError> {
++    LAW.validator.validate_value_observing(registry,&Default::default(),cancelled).map_err(|error|
+         if matches!(error,SchemaError::Cancelled) { Cancelled } else { Invalid })?;
+     let mut names=BTreeMap::new();
+     let mut roots=BTreeSet::new();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/📇️registry/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/📇️registry/🧪️tests/🦀️.rs
+@@ -139,3 +139,54 @@
+     fs::write(fixture.registry(),b"not json").unwrap();
+     assert_eq!(RegistryAuthority::capture_remembered(&fixture.0,&observations,&||false).unwrap_err(),Invalid);
+ }
++
++#[test]
++#[cfg(unix)]
++fn a_declared_capture_skips_validation_only_for_the_same_bytes_under_the_same_law() {
++    let fixture=Fixture::new();
++    let observations=fixture.0.join("observations");
++    let provider=|root:&str|format!(r#"{{"version":1,"owners":[],"catalogProviders":[{{"ownerRoot":"x","sourcePath":"y","consumerRoots":["{root}"]}}]}}"#);
++    let past=std::time::SystemTime::now()-std::time::Duration::from_secs(60);
++    let write=|text:&str|{
++        fs::write(fixture.registry(),text).unwrap();
++        fs::OpenOptions::new().write(true).open(fixture.registry()).unwrap().set_modified(past).unwrap();
++        std::thread::sleep(std::time::Duration::from_millis(2100));
++    };
++    let capture=||RegistryAuthority::capture_declared(&fixture.0,Some(&observations),&||false);
++    let outcome=|result:Result<(RegistryAuthority,DeclaredRegistry,Workspace,RegistryCost),RegistryError>|
++        result.map(|(authority,_,_,cost)|(authority.identity().to_owned(),authority.source_digest().to_owned(),cost.remembered));
++    let plant=|digest:&str,identity:&str,law:&str|{
++        let _memo=source::memo::Scope::open(&observations,&fixture.0);
++        let facts=file(&Workspace::new(&fixture.0).unwrap(),&||false).unwrap();
++        source::memo::remember(&LAW.file,&facts,digest,Some(&[identity.to_owned(),law.to_owned()]));
++    };
++    let law=LAW.verdict.clone().unwrap();
++    write(&provider("a"));
++    let (identity,digest,remembered)=outcome(capture()).unwrap();
++    assert!(!remembered);
++    assert_eq!(outcome(capture()).unwrap(),(identity.clone(),digest.clone(),true));
++    plant(&digest,"planted",&law);
++    assert_eq!(outcome(capture()).unwrap(),("planted".to_owned(),digest.clone(),true));
++    let changed_law=verdict_law(&["another owner schema",GENERATION_SCHEMA,OBSERVATION_SCHEMA]).unwrap();
++    assert_ne!(changed_law,law);
++    plant(&digest,"planted",&changed_law);
++    assert_eq!(outcome(capture()).unwrap(),(identity.clone(),digest.clone(),false));
++    plant(&digest,"planted",&changed_law);
++    assert_eq!(RegistryAuthority::capture_remembered(&fixture.0,&observations,&||false).unwrap().identity(),identity);
++    plant(&"0".repeat(64),"planted",&law);
++    assert_eq!(outcome(capture()).unwrap(),(identity.clone(),digest.clone(),false));
++    write(&provider("b"));
++    let (_,changed,remembered)=outcome(capture()).unwrap();
++    assert_eq!(provider("a").len(),provider("b").len());
++    assert_ne!(changed,digest);
++    assert!(!remembered);
++    let invalid=provider(r#"z","z"#);
++    write(&invalid);
++    assert_eq!(RegistryAuthority::capture_declared(&fixture.0,None,&||false).map(|_|()),Err(Invalid));
++    assert_eq!(capture().map(|_|()),Err(Invalid));
++    plant(&changed,"planted",&law);
++    assert_eq!(capture().map(|_|()),Err(Invalid));
++    write("not json");
++    plant(&changed,"planted",&law);
++    assert_eq!(capture().map(|_|()),Err(Invalid));
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs
+@@ -4,7 +4,7 @@
+ use semio_framework_repo_suites_aggregate::{self as canonical_aggregate, AggregateAuthority};
+ use super::{catalogue, current_catalogue, CatalogueHead, GraphGenerationFiles, HeadError, WorkspaceImplementation, POLICY, SCHEMA};
+ use semio_framework_repo_cache_custody::{graph_generation_absent, read_graph_generations, read_plain_generations, GraphReservationError, GraphServed};
+-pub use semio_framework_repo_graph_registry::{RegistryAuthority, RegistryError};
++pub use semio_framework_repo_graph_registry::{DeclaredRegistry, RegistryAuthority, RegistryCost, RegistryError};
+ use std::path::Path;
+ use std::time::Instant;
+ 
+@@ -105,6 +105,9 @@
+         && !rules["rosterMetacharacters"].as_array()?.iter().filter_map(serde_json::Value::as_str).any(|part|name.contains(part)))
+ }
+ 
++/// 🗃️ Where this machine remembers the registry verdicts it reached.
++pub fn registry_observations() -> Option<std::path::PathBuf> { super::implementation::observation_directory("registry-observations") }
++
+ /// 🪪️ Observes the physical registry and confirms its exact declared project name.
+ pub fn project_owner(root:&Path, name:&str, cancelled:&dyn Fn()->bool) -> Option<RegistryAuthority> {
+     let (registry,manifest)=RegistryAuthority::capture_for_owner(root,Some(name),cancelled).ok()?;
+@@ -384,7 +387,7 @@
+     let private = private_serves.then(|| private_store(workspace, budget_root)).flatten();
+     if private.is_none() && graph_generation_absent(budget_root) { return Err(HeadError::NoLocalGeneration); }
+     let source = measured!("aggregate-capture", (0..CAPTURE_ATTEMPTS).find_map(|_| if stopped() { None } else { AggregateAuthority::capture(workspace, &stopped) })).ok_or_else(failure)?;
+-    let registry_memo = super::implementation::observation_directory("registry-observations");
++    let registry_memo = registry_observations();
+     let registry = measured!("registry-capture", (0..CAPTURE_ATTEMPTS).map(|_| match &registry_memo { Some(directory) => RegistryAuthority::capture_remembered(workspace, directory, &stopped), None => RegistryAuthority::capture(workspace, &stopped) })
+         .find(|attempt| !matches!(attempt, Err(RegistryError::Changed)) || stopped()).unwrap_or(Err(RegistryError::Changed))).map_err(|_| failure())?;
+     let mut oversized = None;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs
+@@ -2,8 +2,8 @@
+ 
+ use semio_framework_filesystem_workspace::{EntryFacts, IndexedRead, Workspace};
+ use semio_framework_hash::{hex_lower, sha256_hex, Sha256};
+-use semio_framework_repo_graph_producer::{assembly, native, seal, targets, Error};
+-use semio_framework_repo_library_build_graph::{projection::{current::HeadError, task_overlay}, public_catalogue::{RegistryAuthority, RegistryError}, run_many_request::{pinned_plan::Plan, ParseError}};
++use semio_framework_repo_graph_producer::{assembly, manifest, native, policy, roster, seal, targets, Error};
++use semio_framework_repo_library_build_graph::{projection::{current::HeadError, task_overlay}, public_catalogue::{registry_observations, DeclaredRegistry, RegistryAuthority, RegistryError}, run_many_request::{pinned_plan::Plan, ParseError}};
+ use serde_json::{json, Value};
+ use std::{collections::{BTreeMap, BTreeSet}, path::Path, sync::LazyLock};
+ 
+@@ -242,7 +242,7 @@
+     registry: RegistryAuthority,
+     workspace: Workspace,
+     sources: BTreeMap<String, Vec<Source>>,
+-    taxonomy: Option<Source>,
++    taxonomy: Option<Option<Source>>,
+     authority: Value,
+     bundle: seal::TaskOverlay,
+ }
+@@ -250,8 +250,7 @@
+ fn prepare<'a>(root: &Path, plan: &'a Plan, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Prepared<'a>, HeadError> {
+     if cancelled() { return Err(HeadError::Cancelled); }
+     let selection = Selection::from_plan(plan)?;
+-    let registry = RegistryAuthority::capture(root, cancelled).map_err(registry_error)?;
+-    let (declared, workspace) = registry.declared_registry(cancelled).map_err(registry_error)?;
++    let (registry, declared, workspace, _) = RegistryAuthority::capture_declared(root, registry_observations().as_deref(), cancelled).map_err(registry_error)?;
+     let (taxonomy, contracts) = generator_contracts(&workspace, cancelled)?;
+     let mut sources: BTreeMap<String, Vec<Source>> = BTreeMap::new();
+     let mut owners: BTreeMap<String, seal::Owner> = BTreeMap::new();
+@@ -320,7 +319,7 @@
+         Some(request)
+     };
+     let (authority, bundle) = overlay(&registry, digest, &pinned.as_ref().unwrap_or(plan).admission, owners, cancelled)?;
+-    Ok(Prepared { request: plan, pinned, registry, workspace, sources, taxonomy, authority, bundle })
++    Ok(Prepared { request: plan, pinned, registry, workspace, sources, taxonomy: Some(taxonomy), authority, bundle })
+ }
+ 
+ fn overlay(registry: &RegistryAuthority, digest: String, admission: &Value, owners: BTreeMap<String, seal::Owner>, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(Value, seal::TaskOverlay), HeadError> {
+@@ -375,8 +374,7 @@
+     if request.request["args"] != json!([]) { return Err("arguments"); }
+     let single = request.single.as_ref().ok_or("selection")?;
+     let exclude = request.request["excludeDependencies"] == true;
+-    let registry = RegistryAuthority::capture(root, cancelled).map_err(|_| "registry")?;
+-    let (members, workspace) = registry.declared_registry(cancelled).map_err(|_| "registry")?;
++    let (registry, members, workspace, _) = RegistryAuthority::capture_declared(root, registry_observations().as_deref(), cancelled).map_err(|_| "registry")?;
+     let (taxonomy, contracts) = generator_contracts(&workspace, cancelled).map_err(declined)?;
+     let mut sources: BTreeMap<String, Vec<Source>> = BTreeMap::new();
+     let mut declarations: BTreeMap<String, Declared> = BTreeMap::new();
+@@ -442,7 +440,7 @@
+     let pinned = Plan::parse_current(&arguments, Some(mode), cancelled).map_err(|_| "selection")?.ok_or("selection")?;
+     let digest = sources_digest(&registry, &taxonomy, &sources).map_err(declined)?;
+     let (authority, bundle) = overlay(&registry, digest, &pinned.admission, owners, cancelled).map_err(declined)?;
+-    Prepared { request, pinned: Some(pinned), registry, workspace, sources, taxonomy, authority, bundle }.run_form(cancelled).map_err(declined)
++    Prepared { request, pinned: Some(pinned), registry, workspace, sources, taxonomy: Some(taxonomy), authority, bundle }.run_form(cancelled).map_err(declined)
+ }
+ 
+ type Reader = fn(&[u8], &str, &[u8], &Plan, &dyn Fn(&[u8]) -> bool, &dyn Fn() -> bool) -> Result<String, HeadError>;
+@@ -457,10 +455,10 @@
+         let authority = self.authority.to_string();
+         let matches = |bytes: &[u8]| bytes == authority.as_bytes()
+             && self.registry.recheck(cancelled).is_ok()
+-            && self.taxonomy.as_ref().map_or_else(
++            && self.taxonomy.as_ref().is_none_or(|held| held.as_ref().map_or_else(
+                 || matches!(self.workspace.entry_facts(native::taxonomy_path(), cancelled), Ok(None)),
+                 |source| source.matches(&self.workspace, cancelled),
+-            )
++            ))
+             && self.sources.values().flatten().all(|source| source.matches(&self.workspace, cancelled))
+             && self.registry.recheck(cancelled).is_ok();
+         reader(&self.bundle.manifest, &self.bundle.manifest_digest, &self.bundle.frames, plan, &matches, cancelled)
+@@ -470,8 +468,130 @@
+ /// 🌱️ Plans the bounded declared-owner closure and holds its observations through rendering.
+ pub(super) fn plan(root: &Path, request: &Plan, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<String, HeadError> {
+     prepare(root, request, cancelled)?.render(cancelled)
++}
++
++/// 🪪️ What one registered owner declares itself, read from its own folder and from nothing else.
++struct Facts { root: String, sources: Vec<Source>, targets: serde_json::Map<String, Value>, leaves: bool }
++
++impl Facts {
++    /// 🔎️ Reads the owner's manifests, holds the absence of those it lacks and requires them to name the registered project.
++    fn read(workspace: &Workspace, members: &DeclaredRegistry, name: &str, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Self, &'static str> {
++        let member = members.member(name).ok_or("unregistered")?;
++        let mut sources = Vec::new();
++        let mut absent = Vec::new();
++        let mut texts = [None, None, None];
++        let files = [roster::PROJECT_BASENAME, "Cargo.toml", execution_rule("packageManifest").as_str().ok_or("contract")?];
++        for (held, file) in texts.iter_mut().zip(files) {
++            let path = if member.root == "." { file.to_owned() } else { format!("{}/{file}", member.root) };
++            match Source::companion(workspace, &path, bound("declarationBytes"), cancelled).map_err(declined)? {
++                Some((source, text)) => { sources.push(source); *held = Some(text); }
++                None => absent.push(path),
++            }
++        }
++        sources.first_mut().ok_or("declaration")?.absent = absent;
++        let [project, cargo, package] = texts;
++        let document = |text: Option<String>| text.map_or_else(|| Ok(json!({})), |text| serde_json::from_str::<Value>(&text).map_err(|_| "declaration"));
++        let (project, package) = (document(project)?, document(package)?);
++        if !project.is_object() { return Err("declaration"); }
++        if execution_rule("packageTargetField").as_str().is_none_or(|field| package.get(field).is_some()) { return Err("sidecar"); }
++        let cargo = match cargo {
++            Some(text) => manifest::toml_json(&semio_framework_toml_syntax::parse(&text, &|| cancelled()).map_err(|_| "declaration")?),
++            None => Value::Null,
++        };
++        let declared = [&project["name"], &cargo["package"]["name"], &package["name"]].into_iter().find_map(Value::as_str).ok_or("declaration")?;
++        if declared != name { return Err("unregistered"); }
++        let targets = match project.get("targets") {
++            None => serde_json::Map::new(),
++            Some(Value::Object(targets)) => targets.clone(),
++            Some(_) => return Err("declaration"),
++        };
++        Ok(Self { root: member.root.clone(), sources, targets, leaves: cargo["package"].is_object() })
++    }
++
++    /// 🎯️ Whether the target is declared or is a leaf every crate package has; inference only adds to these.
++    fn has(&self, target: &str) -> bool {
++        self.targets.contains_key(target) || self.leaves && policy::POLICY.cargo_targets.iter().any(|leaf| leaf == target)
++    }
++}
++
++/// 📚️ What one declared plan read.
++pub(crate) struct Observed { pub files: usize, pub bytes: u64 }
++
++/// 🧷️ Decides one task without its dependencies: the owner, its target, its mode and every literal dependency TypeScript would still refuse when missing.
++/// @see ../../../📚️library/🏗️build/🧮️task-model/🟦️.ts
++fn prepare_declared<'a>(root: &Path, plan: &'a Plan, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(Prepared<'a>, Observed), &'static str> {
++    if cancelled() { return Err("cancelled"); }
++    let selection = Selection::from_plan(plan).map_err(|_| "selection")?;
++    if !selection.direct { return Err("selection"); }
++    if plan.request["args"] != json!([]) { return Err("arguments"); }
++    let single = plan.single.as_ref().ok_or("selection")?;
++    let (registry, members, workspace, _) = RegistryAuthority::capture_declared(root, registry_observations().as_deref(), cancelled)
++        .map_err(|error| if error == RegistryError::Cancelled { "cancelled" } else { "registry" })?;
++    let owner = Facts::read(&workspace, &members, selection.project, cancelled)?;
++    if !owner.has(selection.target) { return Err("target-absent"); }
++    let declared = owner.targets.get(selection.target);
++    let entries = match declared.and_then(|target| target.get("dependsOn")) {
++        None => &[][..],
++        Some(entries) => entries.as_array().ok_or("declaration")?.as_slice(),
++    };
++    if entries.len() > bound("dependenciesPerTarget") { return Err("bounds"); }
++    let mut others: BTreeMap<String, Facts> = BTreeMap::new();
++    for entry in entries {
++        let pattern = entry.as_str().or_else(|| entry["target"].as_str()).ok_or("dependency-form")?;
++        if pattern.starts_with('^') || !pattern.contains(':') { continue; }
++        let mut parts = pattern.split(':');
++        let (Some(project), Some(target)) = (parts.next(), parts.next()) else { return Err("dependency-form"); };
++        let found = if project == selection.project { owner.has(target) } else {
++            if !others.contains_key(project) {
++                if others.len() == bound("owners") { return Err("bounds"); }
++                others.insert(project.to_owned(), Facts::read(&workspace, &members, project, cancelled)?);
++            }
++            others[project].has(target)
++        };
++        if !found { return Err("target-absent"); }
++    }
++    let mut synthetic = json!({"executor":"repo:noop","cache":false,"inputs":[],"outputs":[]});
++    if let Some(mode) = declared.and_then(|target| target.get("defaultConfiguration")) { synthetic["defaultConfiguration"] = mode.clone(); }
++    if let Some(mode) = declared.and_then(|target| target["metadata"]["semio"]["buildMode"].get("fixed")) {
++        synthetic["metadata"] = json!({"semio":{"buildMode":{"fixed":mode}}});
++    }
++    let node = json!({"root":owner.root,"name":selection.project,"dependencies":[],"namedInputs":{}});
++    let spec = targets::Owner { name: selection.project, root: &owner.root, workspace: root.to_str().ok_or("directory")?, owns_script: false, native: false, stage: None };
++    let ordered = vec![selection.target.to_owned()];
++    let project = assembly::project_document(&spec, &node, &json!({ (selection.target): synthetic }), None, &ordered).map_err(|_| "declaration")?;
++    let built = &project["targets"][selection.target];
++    let named = |value: &Value| match value.as_str() { Some("prototype") => Some("prototype"), Some("release") => Some("release"), _ => None };
++    let fixed = named(&built["metadata"]["semio"]["buildMode"]["fixed"]);
++    let requested = named(&plan.admission["tasks"][0]["configuration"]);
++    let mode = match requested {
++        Some(mode) => fixed.is_none_or(|fixed| fixed == mode).then_some(mode),
++        None => single.mode(fixed, named(&built["defaultConfiguration"])),
++    }.ok_or("configuration")?;
++    let pinned = match requested {
++        Some(_) => None,
++        None => {
++            let task = format!("{}:{}:{mode}", selection.project, selection.target);
++            Some(Plan::parse(&["run", &task, "--dry-run", "--exclude-dependencies"], Some(mode), cancelled).map_err(|_| "selection")?.ok_or("selection")?)
++        }
++    };
++    let observed = owner.sources.iter().chain(others.values().flat_map(|facts| &facts.sources))
++        .fold(Observed { files: 1, bytes: registry.byte_length() }, |total, source| Observed { files: total.files + 1, bytes: total.bytes + source.facts.byte_length() });
++    let sealed = seal::Owner { name: selection.project.to_owned(), root: owner.root.clone(), targets: ordered, node, project, edges: Vec::new(), config: None, facts: Vec::new() };
++    let mut sources = BTreeMap::from([(selection.project.to_owned(), owner.sources)]);
++    sources.extend(others.into_iter().map(|(name, facts)| (name, facts.sources)));
++    let digest = sources_digest(&registry, &None, &sources).map_err(declined)?;
++    let (authority, bundle) = overlay(&registry, digest, &pinned.as_ref().unwrap_or(plan).admission, BTreeMap::from([(sealed.name.clone(), sealed)]), cancelled).map_err(declined)?;
++    Ok((Prepared { request: plan, pinned, registry, workspace, sources, taxonomy: None, authority, bundle }, observed))
+ }
+ 
++/// 🌿️ The dry-run plan a request gets from live declarations alone, or the named reason it is planned elsewhere.
++pub(crate) fn declared(root: &Path, request: &Plan, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<String, &'static str> {
++    if request.admission["excludeDependencies"] != true { return plan(root, request, cancelled).map_err(declined); }
++    let (prepared, observed) = prepare_declared(root, request, cancelled)?;
++    semio_framework_repo_profile::mark("declared-plan.read", Some(&format!("{} files, {} bytes", observed.files, observed.bytes)));
++    prepared.render(cancelled).map_err(declined)
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -497,6 +617,59 @@
+ 
+     impl Drop for Sandbox {
+         fn drop(&mut self) { fs::remove_dir_all(&self.0).unwrap(); }
++    }
++
++    #[test]
++    fn declared_plans_equal_the_typescript_documents_and_name_what_they_decline() {
++        let data: Value = serde_json::from_str(include_str!("🧪️tests/declared-plan.json")).unwrap();
++        for case in data["cases"].as_array().unwrap() {
++            let name = case["name"].as_str().unwrap();
++            let workspace = Sandbox::create();
++            for (path, content) in data["workspace"].as_object().unwrap().iter().chain(case["write"].as_object().into_iter().flatten()) {
++                let path = workspace.0.join(path);
++                fs::create_dir_all(path.parent().unwrap()).unwrap();
++                fs::write(path, content.as_str().map_or_else(|| content.to_string(), str::to_owned)).unwrap();
++            }
++            let args: Vec<&str> = case["arguments"].as_array().unwrap().iter().map(|word| word.as_str().unwrap()).collect();
++            let request = Plan::parse_current(&args, case["environment"].as_str(), &|| false).unwrap();
++            assert_eq!(request.is_some(), case["admitted"] != false, "{name}");
++            let Some(request) = request else { continue };
++            let outcome = match case["change"].as_object() {
++                None => declared(&workspace.0, &request, &|| false),
++                Some(change) => prepare_declared(&workspace.0, &request, &|| false).and_then(|(prepared, _)| {
++                    for (path, content) in change { fs::write(workspace.0.join(path), content.as_str().unwrap()).unwrap(); }
++                    prepared.render(&|| false).map_err(super::declined)
++                }),
++            };
++            match case["declined"].as_str() {
++                Some(reason) => assert_eq!(outcome, Err(reason), "{name}"),
++                None => {
++                    let document: Value = serde_json::from_str(&outcome.unwrap_or_else(|error| panic!("{name}: {error}"))).unwrap();
++                    assert_eq!(document, case["expected"], "{name}");
++                }
++            }
++        }
++    }
++
++    #[test]
++    #[ignore = "measures one real crate target of this tree; run with --ignored --nocapture, peak memory with /usr/bin/time -l"]
++    fn measures_the_declared_plan_of_a_real_crate_target() {
++        let task = std::env::var("SEMIO_MEASURE_TASK").unwrap_or_else(|_| "semio-framework-hash:test".to_owned());
++        let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|path| path.join("🧰️framework").is_dir()).unwrap();
++        let memo = Sandbox::create();
++        for round in ["without memo", "filling the memo", "with memo"] {
++            let observations = (round != "without memo").then_some(memo.0.as_path());
++            let cost = RegistryAuthority::capture_declared(root, observations, &|| false).unwrap().3;
++            println!("registry {round}: read {:?}, hash {:?}, parse {:?}, validate {:?}, remembered {}", cost.read, cost.hash, cost.parse, cost.validate, cost.remembered);
++        }
++        for round in ["first", "second"] {
++            let started = std::time::Instant::now();
++            let request = Plan::parse_current(&["run", &task, "--dry-run", "--exclude-dependencies"], None, &|| false).unwrap().unwrap();
++            let (prepared, observed) = prepare_declared(root, &request, &|| false).unwrap_or_else(|reason| panic!("{task}: {reason}"));
++            let decided = started.elapsed();
++            prepared.render(&|| false).unwrap();
++            println!("{round} {task}: {} ms ({} ms to decide), {} files, {} bytes", started.elapsed().as_millis(), decided.as_millis(), observed.files, observed.bytes);
++        }
+     }
+ 
+     #[test]
+@@ -783,8 +956,7 @@
+     fn holds_the_live_script_and_refuses_unresolved_generator_facts() {
+         let root = std::env::current_dir().unwrap().canonicalize().unwrap();
+         let data: Value = serde_json::from_str(include_str!("../../../📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/live-fresh-closure-boundary.json")).unwrap();
+-        let registry = RegistryAuthority::capture(&root, &|| false).unwrap();
+-        let (declared, workspace) = registry.declared_registry(&|| false).unwrap();
++        let (registry, declared, workspace, _) = RegistryAuthority::capture_declared(&root, None, &|| false).unwrap();
+         let owners = data["owners"].as_array().unwrap();
+         let selected = owners[0]["name"].as_str().unwrap();
+         let generator = owners[1]["name"].as_str().unwrap();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+@@ -345,7 +345,7 @@
+         let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+         if let Some(code) = direct(root, language, named, env, run, &plan, &words, &stop, noted) { return Some(code); }
+     }
+-    let Some(backend) = public_catalogue::storage_backend(root, env, &stop) else { skip("storage-backend"); return None; };
++    let Some(backend) = public_catalogue::storage_backend(root, env, &stop) else { skip("storage-backend"); return live(root, language, phase, &plan, run, &stop, noted); };
+     let budget = machine_state::path(root, [".cache/b"], env);
+     let deadline = Instant::now() + public_catalogue::Query::duration();
+     let executing = !plan.dry_run;
+@@ -365,32 +365,55 @@
+         if matches!(read, Err(projection::current::HeadError::Changed | projection::current::HeadError::Incomplete)) && !stop() && Instant::now() < deadline { read = attempt(); }
+     }
+     if stop() { return finish(run, 130); }
+-    let answer = match read { Ok(answer) => answer, Err(error) => return decline(&format!("{error:?}")) };
++    let answer = match read {
++        Ok(answer) => answer,
++        Err(error) => {
++            use projection::current::HeadError::{Changed, Incomplete, NoLocalGeneration};
++            if matches!(error, NoLocalGeneration | Incomplete | Changed) {
++                if let Some(code) = live(root, language, phase, &plan, run, &stop, noted) { return Some(code); }
++            }
++            return decline(&format!("{error:?}"));
++        }
++    };
+     if executing && answer.stale { return decline("Changed"); }
+     if !contract() || public_catalogue::storage_backend(root, env, &stop) != Some(backend) { return decline("Changed"); }
+     let Some(notices) = answer.notices(language, crate::repo_cli::session_store::now()) else { return decline("Unsupported"); };
+     if let Ok(mut output) = WorkerOutput::stderr(&stop) { for notice in notices { let _ = writeln!(output, "{notice}"); } }
+-    if !executing {
+-        let mut bytes = answer.document.into_bytes();
+-        if !bytes.ends_with(b"\n") { bytes.push(b'\n'); }
+-        let written = WorkerOutput::stdout(&stop).and_then(|mut output| {
+-            for chunk in bytes.chunks(32 * 1024) {
+-                if stop() { return Err(std::io::ErrorKind::Interrupted.into()); }
+-                output.write_all(chunk)?;
+-                if let Some(record) = run.as_mut() { record.copy(chunk); }
+-            }
+-            Ok(())
+-        });
+-        let code = if stop() { 130 } else if written.is_ok() { 0 } else { 1 };
+-        if code == 0 { semio_framework_repo_profile::mark(&format!("{phase}.served"), None); }
+-        return finish(run, code);
+-    }
++    if !executing { return printed(phase, answer.document, run, &stop); }
+     let document: Value = serde_json::from_str(&answer.document).ok()?;
+     let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+     let site = Site { root, language, env, words: &words, stop: &stop, phase, named };
+     direct_engine::serve(&site, args, &plan.request, &document, answer.generation, backend, &budget, deadline, run, noted)
+ }
+ 
++/// 🖨️ Writes one plan document to the caller and the run record.
++fn printed(phase: &str, document: String, run: &mut Option<Run>, stop: &(dyn Fn() -> bool + Sync)) -> Option<i32> {
++    let mut bytes = document.into_bytes();
++    if !bytes.ends_with(b"\n") { bytes.push(b'\n'); }
++    let written = WorkerOutput::stdout(stop).and_then(|mut output| {
++        for chunk in bytes.chunks(32 * 1024) {
++            if stop() { return Err(std::io::ErrorKind::Interrupted.into()); }
++            output.write_all(chunk)?;
++            if let Some(record) = run.as_mut() { record.copy(chunk); }
++        }
++        Ok(())
++    });
++    let code = if stop() { 130 } else if written.is_ok() { 0 } else { 1 };
++    if code == 0 { semio_framework_repo_profile::mark(&format!("{phase}.served"), None); }
++    finish(run, code)
++}
++
++/// 🌿️ Answers a dry run from live declarations when no sealed generation can; `None` leaves it, with its reason, to the next route.
++fn live(root: &Path, language: &str, phase: &str, plan: &Plan, run: &mut Option<Run>, stop: &(dyn Fn() -> bool + Sync), noted: &mut Option<String>) -> Option<i32> {
++    if !plan.dry_run || plan.report.is_some() || plan.git.is_some() || plan.single.is_none() { return None; }
++    let phase = format!("{phase}.declared");
++    match semio_framework_repo_profile::phase(&phase, None, || script_runtime::selected_source::declared(root, plan, stop)) {
++        Ok(document) => printed(&phase, document, run, stop),
++        Err(_) if stop() => finish(run, 130),
++        Err(reason) => { step_aside(&phase, language, reason, noted); None }
++    }
++}
++
+ /// ✉️ The authority the steps of one run are started with.
+ fn issuer(root: &Path, words: &[&str], steps: &[Step], env: version::Environment<'_>) -> Result<Option<direct_envelope::Caller>, &'static str> {
+     let tasks: Vec<(&str, &[String])> = steps.iter().map(|step| (step.id.as_str(), step.argv.as_slice())).collect();
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-plan.json
+@@ -0,0 +1,837 @@
++{
++ "title": "Dry runs planned from live declarations",
++ "description": "🌿️ One made-up workspace; every expected document is the one TypeScript's planner answers over the same declarations.",
++ "workspace": {
++  "📋️build-owners.json": {
++   "version": 1,
++   "owners": [
++    {
++     "name": "kernel",
++     "root": "crates/kernel",
++     "manifest": "crates/kernel/Cargo.toml",
++     "packages": []
++    },
++    {
++     "name": "tool",
++     "root": "tools/tool",
++     "manifest": "tools/tool/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "lib",
++     "root": "libs/lib",
++     "manifest": "libs/lib/📋️project.json",
++     "packages": [
++      "@made/lib"
++     ]
++    },
++    {
++     "name": "virtual",
++     "root": "crates/virtual",
++     "manifest": "crates/virtual/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "renamed",
++     "root": "crates/renamed",
++     "manifest": "crates/renamed/Cargo.toml",
++     "packages": []
++    },
++    {
++     "name": "hosted",
++     "root": "provided/hosted",
++     "manifest": "provided/hosted/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "sidecar",
++     "root": "libs/sidecar",
++     "manifest": "libs/sidecar/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "broken",
++     "root": "libs/broken",
++     "manifest": "libs/broken/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "torn",
++     "root": "crates/torn",
++     "manifest": "crates/torn/Cargo.toml",
++     "packages": []
++    },
++    {
++     "name": "gates",
++     "root": "gates",
++     "manifest": "gates/📋️project.json",
++     "packages": []
++    }
++   ],
++   "catalogProviders": [
++    {
++     "ownerRoot": "provided",
++     "sourcePath": "provided/catalog.ts",
++     "consumerRoots": [
++      "provided/consumer"
++     ]
++    }
++   ]
++  },
++  "crates/kernel/Cargo.toml": "[package]\nname = \"kernel\"\nversion = \"0.1.0\"\n",
++  "tools/tool/Cargo.toml": "[package]\nname = \"tool\"\nversion = \"0.1.0\"\n",
++  "tools/tool/📋️project.json": {
++   "name": "tool",
++   "targets": {
++    "lint": {},
++    "wasm-release": {},
++    "profiled": {
++     "defaultConfiguration": "release"
++    },
++    "fixed": {
++     "metadata": {
++      "semio": {
++       "buildMode": {
++        "fixed": "release"
++       }
++      }
++     }
++    },
++    "chain": {
++     "dependsOn": [
++      "^build",
++      "build",
++      {
++       "target": "test",
++       "projects": "self"
++      },
++      "lib:generate",
++      "kernel:check"
++     ]
++    },
++    "broken-edge": {
++     "dependsOn": [
++      "lib:nothing"
++     ]
++    },
++    "object-edge": {
++     "dependsOn": [
++      {
++       "target": "lib:nothing"
++      }
++     ]
++    },
++    "ghost-edge": {
++     "dependsOn": [
++      "ghost:build"
++     ]
++    }
++   }
++  },
++  "libs/lib/📋️project.json": {
++   "name": "lib",
++   "targets": {
++    "generate": {}
++   }
++  },
++  "libs/lib/package.json": {
++   "name": "@made/lib"
++  },
++  "crates/virtual/Cargo.toml": "[workspace]\nmembers = []\n",
++  "crates/virtual/📋️project.json": {
++   "name": "virtual",
++   "targets": {
++    "noop": {}
++   }
++  },
++  "crates/renamed/Cargo.toml": "[package]\nname = \"other-name\"\nversion = \"0.1.0\"\n",
++  "provided/hosted/📋️project.json": {
++   "name": "hosted",
++   "targets": {
++    "build": {}
++   }
++  },
++  "libs/sidecar/📋️project.json": {
++   "name": "sidecar",
++   "targets": {
++    "build": {}
++   }
++  },
++  "libs/sidecar/package.json": {
++   "name": "sidecar",
++   "nx": {
++    "targets": {}
++   }
++  },
++  "libs/broken/📋️project.json": "{",
++  "crates/torn/Cargo.toml": "[package\n",
++  "gates/📋️project.json": {
++   "name": "gates",
++   "targets": {
++    "all": {
++     "executor": "repo:noop",
++     "cache": false,
++     "inputs": [],
++     "dependsOn": [
++      "one"
++     ]
++    },
++    "one": {
++     "executor": "repo:noop",
++     "cache": false,
++     "inputs": []
++    }
++   }
++  }
++ },
++ "cases": [
++  {
++   "name": "crateBuild",
++   "arguments": [
++    "run",
++    "kernel:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "kernel:build:prototype"
++     ],
++     "tasks": {
++      "kernel:build:prototype": {
++       "id": "kernel:build:prototype",
++       "target": {
++        "project": "kernel",
++        "target": "build",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "kernel:build:prototype": []
++     },
++     "continuousDependencies": {
++      "kernel:build:prototype": []
++     }
++    },
++    "selected": [
++     "kernel:build:prototype"
++    ]
++   }
++  },
++  {
++   "name": "crateTestSuffix",
++   "arguments": [
++    "run",
++    "kernel:test:release",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "kernel:test:release"
++     ],
++     "tasks": {
++      "kernel:test:release": {
++       "id": "kernel:test:release",
++       "target": {
++        "project": "kernel",
++        "target": "test",
++        "configuration": "release"
++       }
++      }
++     },
++     "dependencies": {
++      "kernel:test:release": []
++     },
++     "continuousDependencies": {
++      "kernel:test:release": []
++     }
++    },
++    "selected": [
++     "kernel:test:release"
++    ]
++   }
++  },
++  {
++   "name": "crateCheckFlag",
++   "arguments": [
++    "run",
++    "kernel:check",
++    "--dry-run",
++    "--exclude-dependencies",
++    "--configuration=release"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "kernel:check:release"
++     ],
++     "tasks": {
++      "kernel:check:release": {
++       "id": "kernel:check:release",
++       "target": {
++        "project": "kernel",
++        "target": "check",
++        "configuration": "release"
++       }
++      }
++     },
++     "dependencies": {
++      "kernel:check:release": []
++     },
++     "continuousDependencies": {
++      "kernel:check:release": []
++     }
++    },
++    "selected": [
++     "kernel:check:release"
++    ]
++   }
++  },
++  {
++   "name": "crateModeFromEnvironment",
++   "arguments": [
++    "run",
++    "kernel:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "environment": "release",
++   "expected": {
++    "tasks": {
++     "roots": [
++      "kernel:build:release"
++     ],
++     "tasks": {
++      "kernel:build:release": {
++       "id": "kernel:build:release",
++       "target": {
++        "project": "kernel",
++        "target": "build",
++        "configuration": "release"
++       }
++      }
++     },
++     "dependencies": {
++      "kernel:build:release": []
++     },
++     "continuousDependencies": {
++      "kernel:build:release": []
++     }
++    },
++    "selected": [
++     "kernel:build:release"
++    ]
++   }
++  },
++  {
++   "name": "declaredBesideLeaves",
++   "arguments": [
++    "run",
++    "tool:lint",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tool:lint:prototype"
++     ],
++     "tasks": {
++      "tool:lint:prototype": {
++       "id": "tool:lint:prototype",
++       "target": {
++        "project": "tool",
++        "target": "lint",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tool:lint:prototype": []
++     },
++     "continuousDependencies": {
++      "tool:lint:prototype": []
++     }
++    },
++    "selected": [
++     "tool:lint:prototype"
++    ]
++   }
++  },
++  {
++   "name": "leafOfAProjectCrate",
++   "arguments": [
++    "run",
++    "tool:test",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tool:test:prototype"
++     ],
++     "tasks": {
++      "tool:test:prototype": {
++       "id": "tool:test:prototype",
++       "target": {
++        "project": "tool",
++        "target": "test",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tool:test:prototype": []
++     },
++     "continuousDependencies": {
++      "tool:test:prototype": []
++     }
++    },
++    "selected": [
++     "tool:test:prototype"
++    ]
++   }
++  },
++  {
++   "name": "releaseByName", "admitted": false,
++   "arguments": [
++    "run",
++    "tool:wasm-release",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tool:wasm-release:release"
++     ],
++     "tasks": {
++      "tool:wasm-release:release": {
++       "id": "tool:wasm-release:release",
++       "target": {
++        "project": "tool",
++        "target": "wasm-release",
++        "configuration": "release"
++       }
++      }
++     },
++     "dependencies": {
++      "tool:wasm-release:release": []
++     },
++     "continuousDependencies": {
++      "tool:wasm-release:release": []
++     }
++    },
++    "selected": [
++     "tool:wasm-release:release"
++    ]
++   }
++  },
++  {
++   "name": "releaseByDefault",
++   "arguments": [
++    "run",
++    "tool:profiled",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tool:profiled:release"
++     ],
++     "tasks": {
++      "tool:profiled:release": {
++       "id": "tool:profiled:release",
++       "target": {
++        "project": "tool",
++        "target": "profiled",
++        "configuration": "release"
++       }
++      }
++     },
++     "dependencies": {
++      "tool:profiled:release": []
++     },
++     "continuousDependencies": {
++      "tool:profiled:release": []
++     }
++    },
++    "selected": [
++     "tool:profiled:release"
++    ]
++   }
++  },
++  {
++   "name": "releaseByMetadata",
++   "arguments": [
++    "run",
++    "tool:fixed",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tool:fixed:release"
++     ],
++     "tasks": {
++      "tool:fixed:release": {
++       "id": "tool:fixed:release",
++       "target": {
++        "project": "tool",
++        "target": "fixed",
++        "configuration": "release"
++       }
++      }
++     },
++     "dependencies": {
++      "tool:fixed:release": []
++     },
++     "continuousDependencies": {
++      "tool:fixed:release": []
++     }
++    },
++    "selected": [
++     "tool:fixed:release"
++    ]
++   }
++  },
++  {
++   "name": "excludedDependenciesThatExist",
++   "arguments": [
++    "run",
++    "tool:chain",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "tool:chain:prototype"
++     ],
++     "tasks": {
++      "tool:chain:prototype": {
++       "id": "tool:chain:prototype",
++       "target": {
++        "project": "tool",
++        "target": "chain",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "tool:chain:prototype": []
++     },
++     "continuousDependencies": {
++      "tool:chain:prototype": []
++     }
++    },
++    "selected": [
++     "tool:chain:prototype"
++    ]
++   }
++  },
++  {
++   "name": "packageOwner",
++   "arguments": [
++    "run",
++    "lib:generate",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "lib:generate:prototype"
++     ],
++     "tasks": {
++      "lib:generate:prototype": {
++       "id": "lib:generate:prototype",
++       "target": {
++        "project": "lib",
++        "target": "generate",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "lib:generate:prototype": []
++     },
++     "continuousDependencies": {
++      "lib:generate:prototype": []
++     }
++    },
++    "selected": [
++     "lib:generate:prototype"
++    ]
++   }
++  },
++  {
++   "name": "declaredOfAVirtualManifest",
++   "arguments": [
++    "run",
++    "virtual:noop",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "virtual:noop:prototype"
++     ],
++     "tasks": {
++      "virtual:noop:prototype": {
++       "id": "virtual:noop:prototype",
++       "target": {
++        "project": "virtual",
++        "target": "noop",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "virtual:noop:prototype": []
++     },
++     "continuousDependencies": {
++      "virtual:noop:prototype": []
++     }
++    },
++    "selected": [
++     "virtual:noop:prototype"
++    ]
++   }
++  },
++  {
++   "name": "noopClosure",
++   "arguments": [
++    "run",
++    "gates:all:prototype",
++    "--dry-run"
++   ],
++   "expected": {
++    "tasks": {
++     "roots": [
++      "gates:one:prototype"
++     ],
++     "tasks": {
++      "gates:one:prototype": {
++       "id": "gates:one:prototype",
++       "target": {
++        "project": "gates",
++        "target": "one",
++        "configuration": "prototype"
++       }
++      },
++      "gates:all:prototype": {
++       "id": "gates:all:prototype",
++       "target": {
++        "project": "gates",
++        "target": "all",
++        "configuration": "prototype"
++       }
++      }
++     },
++     "dependencies": {
++      "gates:one:prototype": [],
++      "gates:all:prototype": [
++       "gates:one:prototype"
++      ]
++     },
++     "continuousDependencies": {
++      "gates:one:prototype": [],
++      "gates:all:prototype": []
++     }
++    },
++    "selected": [
++     "gates:all:prototype"
++    ]
++   }
++  },
++  {
++   "name": "unknownName",
++   "arguments": [
++    "run",
++    "ghost:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "unregistered",
++   "typescript": "refuses"
++  },
++  {
++   "name": "providedOwner",
++   "arguments": [
++    "run",
++    "hosted:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "unregistered",
++   "typescript": "plans"
++  },
++  {
++   "name": "renamedCrate",
++   "arguments": [
++    "run",
++    "renamed:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "unregistered"
++  },
++  {
++   "name": "unknownTarget",
++   "arguments": [
++    "run",
++    "kernel:lint",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "target-absent",
++   "typescript": "refuses"
++  },
++  {
++   "name": "noLeafWithoutAPackage",
++   "arguments": [
++    "run",
++    "virtual:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "target-absent",
++   "typescript": "refuses"
++  },
++  {
++   "name": "modeAgainstTheName", "admitted": false,
++   "arguments": [
++    "run",
++    "tool:wasm-release",
++    "--dry-run",
++    "--exclude-dependencies",
++    "--configuration=prototype"
++   ],
++   "declined": "configuration",
++   "typescript": "refuses"
++  },
++  {
++   "name": "missingLiteralDependency",
++   "arguments": [
++    "run",
++    "tool:broken-edge",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "target-absent",
++   "typescript": "refuses"
++  },
++  {
++   "name": "missingDependencyInObjectForm",
++   "arguments": [
++    "run",
++    "tool:object-edge",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "target-absent",
++   "typescript": "refuses"
++  },
++  {
++   "name": "dependencyOnAnUnregisteredProject",
++   "arguments": [
++    "run",
++    "tool:ghost-edge",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "unregistered",
++   "typescript": "plans"
++  },
++  {
++   "name": "packageManifestAddsTargets",
++   "arguments": [
++    "run",
++    "sidecar:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "sidecar"
++  },
++  {
++   "name": "brokenProjectDocument",
++   "arguments": [
++    "run",
++    "broken:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "declaration"
++  },
++  {
++   "name": "brokenCargoManifest",
++   "arguments": [
++    "run",
++    "torn:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "declaration"
++  },
++  {
++   "name": "forwardedArguments",
++   "arguments": [
++    "run",
++    "kernel:test",
++    "--dry-run",
++    "--exclude-dependencies",
++    "--",
++    "one"
++   ],
++   "declined": "arguments"
++  },
++  {
++   "name": "declarationRewrittenWhileRead",
++   "arguments": [
++    "run",
++    "tool:lint",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "changed",
++   "change": {
++    "tools/tool/📋️project.json": "{\"name\": \"tool\", \"targets\": {\"lint\": {\"defaultConfiguration\": \"release\"}}}"
++   }
++  },
++  {
++   "name": "manifestAppearsWhileRead",
++   "arguments": [
++    "run",
++    "kernel:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "changed",
++   "change": {
++    "crates/kernel/📋️project.json": "{\"name\": \"kernel\", \"targets\": {}}"
++   }
++  },
++  {
++   "name": "crateRewrittenWhileRead",
++   "arguments": [
++    "run",
++    "kernel:build",
++    "--dry-run",
++    "--exclude-dependencies"
++   ],
++   "declined": "changed",
++   "change": {
++    "crates/kernel/Cargo.toml": "[package]\nname = \"kernel\"\nversion = \"0.1.0\"\n\n"
++   }
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-plan.test.ts
+@@ -0,0 +1,37 @@
++/** 🌿️ Holds the expected documents of the declared plan against TypeScript's own planner over the made-up workspace. */
++import {test,expect} from "bun:test";
++import data from "./declared-plan.json" with {type:"json"};
++import {buildDryRunPlanV1,planBuildTasksV1} from "../../../../📚️library/🏗️build/🧮️task-model/🟦️.ts";
++import {targetBuildModes} from "../../../../📚️library/🏗️build/🎚️mode/🟨️.mjs";
++import {neutralBuildTargetV1} from "../../../../📚️library/🏗️build/🕸️graph/📜️contract/🟦️.ts";
++import {readRunRequestV1} from "../../../../📚️library/🏗️build/🧭️selection/🏃️run-many/🟦️.ts";
++
++type Target=Record<string,unknown>;
++const files=data.workspace as unknown as Record<string,unknown>;
++const json=(path:string):{targets?:Record<string,Target>}|undefined=>{const found=files[path];if(typeof found!=="string")return found as {targets?:Record<string,Target>}|undefined;try{return JSON.parse(found);}catch{return undefined;}};
++const crate=(path:string):boolean=>{try{return typeof files[path]==="string"&&(Bun.TOML.parse(files[path] as string) as {package?:unknown}).package!==undefined;}catch{return false;}};
++const projects=Object.fromEntries(data.workspace["📋️build-owners.json"].owners.map(owner=>{
++ const declared=json(`${owner.root}/📋️project.json`)?.targets??{};
++ const leaves=crate(`${owner.root}/Cargo.toml`)?{build:{},check:{},test:{}}:{};
++ const targets=Object.fromEntries(Object.entries({...leaves,...declared} as Record<string,Target>).map(([name,target])=>[name,neutralBuildTargetV1(targetBuildModes(name,{executor:"repo:noop",...target}))]));
++ return [owner.name,{root:owner.root,targets}];
++}));
++const planned=(row:{arguments:string[];environment?:string})=>{
++ const request=readRunRequestV1(row.arguments);
++ const graph={version:1,projects,dependencies:[]} as never;
++ return buildDryRunPlanV1(planBuildTasksV1(graph,{tasks:[request.task!],configuration:request.configuration,authority:row.environment as "release"|undefined,excludeDependencies:request.excludeDependencies}));
++};
++
++test("every expected document is the one the TypeScript planner answers",()=>{
++ for(const row of data.cases){
++  if("expected" in row)expect(planned(row),row.name).toEqual(row.expected as never);
++ }
++});
++
++test("a declined request is one TypeScript refuses, or one the native plan is stricter about",()=>{
++ for(const row of data.cases){
++  if(!("typescript" in row))continue;
++  if(row.typescript==="refuses")expect(()=>planned(row),row.name).toThrow();
++  else expect(()=>planned(row),row.name).not.toThrow();
++ }
++});

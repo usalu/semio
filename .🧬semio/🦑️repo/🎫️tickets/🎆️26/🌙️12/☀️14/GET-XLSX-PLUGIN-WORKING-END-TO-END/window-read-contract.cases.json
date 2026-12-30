@@ -1,0 +1,47 @@
+[
+  {
+    "id": "unchanged exact",
+    "policy": "exact",
+    "capturedGeneration": 4,
+    "currentGeneration": 4,
+    "otherLanes": false,
+    "expected": "begin-captured",
+    "phase": "before-begin"
+  },
+  {
+    "id": "overtaken exact",
+    "policy": "exact",
+    "capturedGeneration": 4,
+    "currentGeneration": 5,
+    "otherLanes": false,
+    "expected": "stale",
+    "phase": "before-begin"
+  },
+  {
+    "id": "ordinary overtaken",
+    "policy": "refresh",
+    "capturedGeneration": 4,
+    "currentGeneration": 5,
+    "otherLanes": false,
+    "expected": "refresh-then-begin",
+    "phase": "before-begin"
+  },
+  {
+    "id": "mixed exact",
+    "policy": "exact",
+    "capturedGeneration": 4,
+    "currentGeneration": 4,
+    "otherLanes": true,
+    "expected": "invalid",
+    "phase": "before-begin"
+  },
+  {
+    "id": "overtaken after begin",
+    "policy": "exact",
+    "phase": "after-begin",
+    "capturedGeneration": 4,
+    "currentGeneration": 5,
+    "otherLanes": false,
+    "expected": "withdraw-stale"
+  }
+]

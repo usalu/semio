@@ -266,9 +266,9 @@
     {
       "id": "room",
       "volume": 100.0,
-      "ventArea": 2.0,
+      "ventArea": 8.0,
       "ventPressure": 5000.0,
-      "assumedPressure": 60000.0
+      "assumedPressure": 10000.0
     }
   ],
   "thermalSections": [
@@ -296,6 +296,7 @@
   "assumedHNet": 25000.0,
   "fireCompartmentArea": 100.0,
   "fireCompartmentHeight": 3.0,
+  "fireEnclosingArea": 320.0,
   "fireOpeningFactor": 0.04,
   "fireThermalInertia": 1160.0,
   "fireOccupancy": "office",

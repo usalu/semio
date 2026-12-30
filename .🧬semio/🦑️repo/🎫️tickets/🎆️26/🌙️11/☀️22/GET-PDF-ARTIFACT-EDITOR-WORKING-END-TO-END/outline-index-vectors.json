@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "maxRows": 4097,
+  "maxDepth": 33,
+  "entryBytes": 8,
+  "byteLimit": 32776,
+  "workLimit": 4097,
+  "cases": [
+    {
+      "name": "flat",
+      "width": 4097,
+      "depth": 1,
+      "expected": 4097,
+      "limited": false
+    },
+    {
+      "name": "limited",
+      "width": 4098,
+      "depth": 1,
+      "expected": 4097,
+      "limited": true
+    },
+    {
+      "name": "deep",
+      "width": 1,
+      "depth": 33,
+      "expected": 33,
+      "limited": false
+    }
+  ]
+}

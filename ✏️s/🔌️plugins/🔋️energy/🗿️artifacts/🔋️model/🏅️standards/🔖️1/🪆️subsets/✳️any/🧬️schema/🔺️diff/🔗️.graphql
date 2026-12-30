@@ -1,8 +1,9 @@
 # 🔺️ Native prepared branches are complete immutable row collections.
 type EnergyModelDiff {
-  model: EnergyModelBranches!
+  model: EnergyModelBranches
   referencedModel: JSON
   weatherLink: JSON
+  portableWeather: JSON
 }
 type EnergyModelBranches {
   identity: JSON

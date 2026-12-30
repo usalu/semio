@@ -1,0 +1,10 @@
+import pathlib,sqlite3
+b=pathlib.Path("🧰️framework/🔨️modules/🧵️job/⏱️context")
+f=(b/"🪟️facade/🦀️.rs").read_text()
+s=(b/"🛬️owned/🦀️.rs").read_text()
+items=("OriginalObservedReceivingOutcomeExt","OriginalObservedReceivingPoll","OriginalNativeFrameStatus","OriginalNativeFrameOutcome","OriginalNativeFrameSource","NativeRetirementDecodeControl","key_original_native_decoder_failure","project_original_native_decoder_failure")
+db=sqlite3.connect(":memory:")
+db.execute("create table route(name text, present integer)")
+db.executemany("insert into route values(?,?)",[(n,int(n in f)) for n in items]+[("public bounded quote",int("pub fn sliced_receiving_quote" in s))])
+assert db.execute("select count(*) from route where present=0").fetchone()[0]==0,db.execute("select name from route where present=0").fetchall()
+print("job native custody owners publicly routed")

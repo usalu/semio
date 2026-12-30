@@ -1,0 +1,35 @@
+{
+  "dialect": "s.stdio.dwg@ac1018",
+  "version": "AC1018",
+  "create": "new-document",
+  "entities": [
+    {
+      "kind": "line",
+      "start": [
+        0,
+        0
+      ],
+      "end": [
+        20,
+        10
+      ]
+    },
+    {
+      "kind": "text",
+      "at": [
+        2,
+        3
+      ],
+      "height": 2.5,
+      "value": "Room"
+    }
+  ],
+  "assertions": [
+    "born snapshot version is AC1018",
+    "encoded file begins AC1018",
+    "independent reader opens full document",
+    "independent reader observes the line and text",
+    "reopened editor retains both entities",
+    "imported version remains unchanged"
+  ]
+}

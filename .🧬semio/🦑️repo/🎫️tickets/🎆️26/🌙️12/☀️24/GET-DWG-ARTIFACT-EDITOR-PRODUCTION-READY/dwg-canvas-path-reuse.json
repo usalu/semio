@@ -1,0 +1,86 @@
+{
+  "geometry": [
+    {
+      "kind": "move",
+      "to": [
+        3,
+        7
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        5,
+        9
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        6,
+        2
+      ]
+    },
+    {
+      "kind": "close"
+    }
+  ],
+  "moved": [
+    {
+      "kind": "move",
+      "to": [
+        1,
+        4
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        8,
+        9
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "name": "same decoded geometry in two paints",
+      "steps": [
+        "first",
+        "first"
+      ],
+      "builds": 1
+    },
+    {
+      "name": "same content in a distinct record",
+      "steps": [
+        "first",
+        "copy"
+      ],
+      "builds": 2
+    },
+    {
+      "name": "geometry replacement under a stable row identity",
+      "steps": [
+        "first",
+        "moved",
+        "moved"
+      ],
+      "builds": 2
+    },
+    {
+      "name": "empty shape and absent shape",
+      "steps": [
+        "empty",
+        "missing"
+      ],
+      "builds": 0
+    }
+  ],
+  "sharedAlias": {
+    "recordId": "held-alias-review",
+    "segment": 1,
+    "coordinate": 0,
+    "value": 11,
+    "expected": "M 3 7 L 11 9 L 6 2 Z"
+  }
+}

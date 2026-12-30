@@ -1,0 +1,164 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -15,7 +15,7 @@
+ import{repositoryCommandKernelV1,repositoryCommandKernelKeyV1,repositoryCommandMemoryCappedV1,repositoryCommandPartitionPlanV1}from"../../⌨️command/🧭️selection/🟦️.ts";
+ import kernelSchema from"../../⌨️command/🧭️selection/🧬️schema/🔣️.json"with{type:"json"};
+ import{ownedPinEnvironmentV1,scopedPinEnvironmentV1}from"../🪪️pin-scope/🟦️.ts";
+-import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionGroupDigestV1,partitionGroupV1,partitionServesV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
++import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionGroupDigestV1,partitionGroupV1,partitionServesV1,partitionHeldV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
+ import door from"../../🚪️door/🔣️.json"with{type:"json"};
+ import stamps from"../../🧷️format-stamps/🧬️schema/🔣️.json"with{type:"json"};
+ import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedAdoptionEnvironmentV1,sealedCurrentCommandV1,sealedDriftSessionV1,sealedExactSourceV1,sealedStageCommandV1,sealedEntryOfV1,sealedStoreDirectoryV1,sealedExplicitActionV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,publicationPhasedV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
+@@ -61,6 +61,13 @@
+ const doorRoleV1="--semio-role=door";
+ /** ⏭️ A capacity wrapper first runs an authenticated sealed snapshot, then admits its command before optional refresh. */
+ export function deferCapacityRunDriftV1(argv:readonly string[],mode:ImplementationModeV1,current:boolean,restarted:boolean,hasPointer:boolean):boolean{const words=argv.filter(word=>!word.startsWith("--")),args=words[0]==="repo"?words.slice(1):words;return mode==="sealed"&&!current&&!restarted&&hasPointer&&args[0]==="capacity"&&args[1]==="run";}
++
++/** ⏩️ Whether a command demands an implementation newer than the sealed group this checkout can run at once: an install (a current command), a readiness stage, a start again after the implementation moved, `--graph-policy=fresh`, or a test of the live tree. Every other command runs the group and leaves the promotion to one background promoter.
++ * @see ./🧪️tests/serve-at-once.json */
++export function sealedDemandsNewerV1(argv:readonly string[],command:Readonly<{current:boolean;stage:boolean;restarted:boolean}>,policy:SealedPolicyV1=sealedPolicyV1):boolean{
++ const end=argv.indexOf("--"),head=end<0?argv:argv.slice(0,end),words=head.filter((word,at)=>!word.startsWith("-")&&!policy.leadingValueOptions.includes(head[at-1]??"")),first=(words[0]==="repo"?words.slice(1):words)[0]??"";
++ return command.current||command.stage||command.restarted||head.some((word,at)=>word==="--graph-policy=fresh"||word==="fresh"&&head[at-1]==="--graph-policy")||["test",...policy.promotion.verify.operations].includes(first);
++}
+ 
+ /** 📖️ Keeps lightweight tools, fleet observations, scheduler controls, the non-forced `service host stop` and the recovery commands of a worker (`🧬️recovery.json`: `tools setup`, `tools verify`, `doctor`) on the stored implementation, so a machine whose live tree cannot be promoted can still repair itself; a readiness stage (`SEMIO_READY_STAGE`) of the same words is the worker's own flow and still promotes the newest settled tree, falling back to the previous snapshot with a notice. Arguments beyond the tool boundary belong to the invoked tool. */
+ export function diagnosticStoredOnlyV1(argv:readonly string[],mode:ImplementationModeV1,environment:Readonly<Record<string,string|undefined>>={}):boolean{
+@@ -241,7 +248,10 @@
+  let pin:string|undefined,pinned:string|undefined,noneSaid=false,pointer=inheritedGroup?.door??readSealedPointerV1(store);
+  const light=sealedLightCommandV1(argv,door.light.map(row=>row.operation)),restarted=(Number.parseInt(environment[stamps.$defs.Protocol.const.reexecutionEnvironment]??"0",10)||0)>0,deferDrift=deferCapacityRunDriftV1(argv,mode,currentCommand,restarted,pointer!==undefined);
+  if(inheritedToken&&!inheritedGroup){releaseSignals();say("Strict inherited partition admission required / Strikte Zulassung der geerbten Partition erforderlich\n");process.exitCode=1;return;}
+- const verdict=storedOnly||inheritedGroup||deferDrift?{action:"run" as const,start:false,changed:[]}:startVerdictV1(root,store,mode,pointer,light,policy,restarted,currentCommand,stageCommand,startedAtMs,environment);
++ const held=storedOnly||inheritedGroup||deferDrift||sealedDemandsNewerV1(argv,{current:currentCommand,stage:stageCommand,restarted},policy)?undefined:partitionHeldV1(root,entry,allKernels,policy,root),atOnce=held!==undefined;
++ pointer??=held?.door;
++ const servedAtOnceV1=(verdict:ReturnType<typeof startVerdictV1>):ReturnType<typeof startVerdictV1>=>atOnce&&verdict.action==="promote"?{action:"refresh",start:true,changed:verdict.changed}:verdict;
++ const verdict=storedOnly||inheritedGroup||deferDrift?{action:"run" as const,start:false,changed:[]}:servedAtOnceV1(startVerdictV1(root,store,mode,pointer,light,policy,restarted,currentCommand,stageCommand,startedAtMs,environment));
+  if(!inheritedGroup&&verdict.action==="promote"){
+   if(currentCommand)say(sealedTextV1(languages,"current",{command:commandLabel},policy)+"\n");
+   try{
+@@ -266,7 +276,7 @@
+  const selectedPointers:SealedPointerV1[]=[],due:string[]=[];
+  for(const selectedEntry of inheritedGroup?[]:allKernels){
+   const kernelStore=sealedEntryOfV1(root,selectedEntry,policy),selected=readSealedPointerV1(kernelStore);
+-  const kernelVerdict=storedOnly||deferDrift&&selected?{action:"run" as const,start:false}:startVerdictV1(root,kernelStore,mode,selected,light,policy,restarted,currentCommand,stageCommand,startedAtMs,environment);
++  const kernelVerdict=storedOnly||deferDrift&&selected?{action:"run" as const,start:false}:servedAtOnceV1(startVerdictV1(root,kernelStore,mode,selected,light,policy,restarted,currentCommand,stageCommand,startedAtMs,environment));
+   if(kernelVerdict.action==="refresh"&&kernelVerdict.start&&selected&&!inheritedGroup)refreshPointer??=selected;
+   if((kernelVerdict.action==="promote"||kernelVerdict.action==="refresh"&&!kernelVerdict.start)&&(!selected||!promoted.has(selectedEntry)))due.push(selectedEntry);
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts
+@@ -74,16 +74,19 @@
+   if(next){const count=db.query<{count:number},[]>("SELECT COUNT(*) AS count FROM groups").get()?.count??0;if(!row&&count>=schema.$defs.limits.const.groups)throw refuseBuildV1("invalid","sealed.sealed-partition-group-capacity-exceeded");const previous=old&&JSON.stringify(old)!==JSON.stringify(next)?[old,...(row?JSON.parse(row.previous):[])].slice(0,policy.keepPrevious):row?JSON.parse(row.previous):[];db.run("INSERT OR REPLACE INTO groups(id,current,previous) VALUES(?,?,?)",id,JSON.stringify(next),JSON.stringify(previous));}
+   if(livePins(db).length>=schema.$defs.limits.const.readers)throw refuseBuildV1("invalid","sealed.sealed-partition-reader-capacity-exceeded");const token=randomUUID()+"@"+ownProcessIdentityV1().startMs;db.run("INSERT INTO pins(token,pid,value) VALUES(?,?,?)",token,process.pid,JSON.stringify(group));return Object.freeze({token,group,committed:next!==undefined,missing:Object.freeze(expected.filter(entry=>!group.kernels.some(value=>value.entry===entry)))});});
+ }
+-/** 🛟️ Whether a start can run a coherent group that covers its door and kernels without capturing anything: the current or an earlier group of exactly these entries, else a stored group of the same door that covers every requested kernel, that is usable here. A subset group does not serve (the kernels it lacks could not run).
++/** 🛟️ The coherent group a start can run: it covers its door and kernels without capturing anything: the current or an earlier group of exactly these entries, else a stored group of the same door that covers every requested kernel, that is usable here. A subset group does not serve (the kernels it lacks could not run).
+  * @see ../../🧪️tests/🔀️partition/🟦️.ts */
+-export function partitionServesV1(root:string,doorEntry:string,kernelEntries:readonly string[],policy:SealedPolicyV1=sealedPolicyV1,source?:string):boolean{
++export function partitionHeldV1(root:string,doorEntry:string,kernelEntries:readonly string[],policy:SealedPolicyV1=sealedPolicyV1,source?:string):PartitionGroupV1|undefined{
+  const id=groupKey(doorEntry,kernelEntries,resolve(source??root)),expected=[...kernelEntries].sort(),covers=(group:PartitionGroupV1)=>group.door.entry===doorEntry&&expected.every(entry=>group.kernels.some(value=>value.entry===entry));
+  return withPartitionStoreV1(root,policy,db=>{
+   const row=db.query<{current:string;previous:string},[string]>("SELECT current,previous FROM groups WHERE id=?").get(id),own=row?[parse(row.current),...previousGroupsV1(row.previous)]:[];
+-  if(own.some(group=>!!group&&covers(group)&&groupMatchesSourceV1(root,group,policy,source)&&partitionUsableV1(root,group,policy)))return true;
+-  return db.query<{current:string;previous:string},[]>("SELECT current,previous FROM groups").all().flatMap(value=>[parse(value.current),...previousGroupsV1(value.previous)]).some(group=>!!group&&covers(group)&&groupMatchesSourceV1(root,group,policy,source)&&partitionUsableV1(root,group,policy));
++  const serves=(group:PartitionGroupV1|undefined):group is PartitionGroupV1=>!!group&&covers(group)&&groupMatchesSourceV1(root,group,policy,source)&&partitionUsableV1(root,group,policy),mine=own.find(serves);
++  if(mine)return mine;
++  return db.query<{current:string;previous:string},[]>("SELECT current,previous FROM groups").all().flatMap(value=>[parse(value.current),...previousGroupsV1(value.previous)]).filter(serves).sort((left,right)=>right.door.promotedAtMs-left.door.promotedAtMs)[0];
+  });
+ }
++/** 🛟️ Whether a start can run a sealed group without capturing anything, see {@link partitionHeldV1}. */
++export const partitionServesV1=(root:string,doorEntry:string,kernelEntries:readonly string[],policy:SealedPolicyV1=sealedPolicyV1,source?:string):boolean=>partitionHeldV1(root,doorEntry,kernelEntries,policy,source)!==undefined;
+ /** 🧪️ Pins a candidate group for its caller WITHOUT making it current: the snapshots and loaders of the group are retained (a collection never removes a pinned root) and a reader can run exactly this group, while the current group of the same entries stays as it is until a promotion commits the candidate (`acquirePartitionGroupV1`). `undefined` when the candidate is not usable here. */
+ export function pinPartitionCandidateV1(root:string,candidate:PartitionGroupV1,policy:SealedPolicyV1=sealedPolicyV1):string|undefined{
+  if(!partitionUsableV1(root,candidate,policy))return undefined;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/serve-at-once.json
+@@ -0,0 +1,17 @@
++[
++ {"argv":["repo","service","host","start"],"current":false,"stage":false,"restarted":false,"newer":false},
++ {"argv":["repo","service","host","run"],"current":false,"stage":false,"restarted":false,"newer":false},
++ {"argv":["repo","cache","gc","--reclaim=1"],"current":false,"stage":false,"restarted":false,"newer":false},
++ {"argv":["repo","run","project:target"],"current":false,"stage":false,"restarted":false,"newer":false},
++ {"argv":["repo","--tool=semio","run","project:test"],"current":false,"stage":false,"restarted":false,"newer":false},
++ {"argv":["repo","--graph-policy","current","run","a:b"],"current":false,"stage":false,"restarted":false,"newer":false},
++ {"argv":["repo","capacity","run","--","python3","test","--graph-policy=fresh"],"current":false,"stage":false,"restarted":false,"newer":false},
++ {"argv":["repo","run","a:b","--graph-policy=fresh"],"current":false,"stage":false,"restarted":false,"newer":true},
++ {"argv":["repo","--graph-policy","fresh","run","a:b"],"current":false,"stage":false,"restarted":false,"newer":true},
++ {"argv":["repo","test","file","x.ts"],"current":false,"stage":false,"restarted":false,"newer":true},
++ {"argv":["repo","--language","de","test-file","x.ts"],"current":false,"stage":false,"restarted":false,"newer":true},
++ {"argv":["test-rust","crate"],"current":false,"stage":false,"restarted":false,"newer":true},
++ {"argv":["repo","run","repo:install"],"current":true,"stage":false,"restarted":false,"newer":true},
++ {"argv":["repo","run","a:b"],"current":false,"stage":true,"restarted":false,"newer":true},
++ {"argv":["repo","run","a:b"],"current":false,"stage":false,"restarted":true,"newer":true}
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧪️tests/serve-at-once.test.ts
+@@ -0,0 +1,69 @@
++import{expect,test}from"bun:test";
++import{fileURLToPath}from"node:url";
++import{repositoryCommandKernelKeyV1,repositoryCommandKernelV1,repositoryCommandKindNestsV1}from"../../../⌨️command/🧭️selection/🟦️.ts";
++import kernelSchema from"../../../⌨️command/🧭️selection/🧬️schema/🔣️.json"with{type:"json"};
++import{acquirePartitionGroupV1,partitionGroupV1,releasePartitionPinV1}from"../../🔀️partition/📌️retention/🟦️.ts";
++import{readSealedPointerV1,sealedEntryOfV1}from"../../🟦️.ts";
++import{groupWorldV1}from"../../🧪️tests/🧫️fixtures/🧲️group-world.ts";
++import{sealedDemandsNewerV1,startImplementationV1}from"../🟦️.ts";
++import{Database}from"bun:sqlite";
++import cases from"./serve-at-once.json"with{type:"json"};
++
++const argv=["repo","run","project:target"],environment={SEMIO_REPO_SEAL:"sealed",SEMIO_LANGUAGE:"en"};
++const door=repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../🚪️entry/🟦️.ts",import.meta.url)));
++const kernel=repositoryCommandKernelV1(argv.slice(1),environment),kernels=(kernel&&repositoryCommandKindNestsV1(kernel.kind)?Object.values(kernelSchema.properties.kernels.const).map(path=>repositoryCommandKernelKeyV1(fileURLToPath(new URL("../../../⌨️command/"+path,import.meta.url)))):[repositoryCommandKernelKeyV1(kernel!.entry)]);
++
++const start=async(world:ReturnType<typeof groupWorldV1>,promoted:string[],asked:unknown[],alive:number,words:readonly string[]=argv)=>{
++ const prior=process.exitCode,stderr=process.stderr.write.bind(process.stderr),said:string[]=[];
++ process.stderr.write=((text:string)=>{said.push(String(text));return true;}) as never;
++ try{
++  await startImplementationV1(world.root,[...words],environment,{policy:world.policy,refresh:()=>undefined,refreshIdle:()=>false,
++   promotionCapacity:async(incoming,_write,signal,work)=>work({...incoming,SEMIO_HOST_CAPACITY_GRANT:"fixture"},signal??new AbortController().signal),
++   promote:async(_root,entry,_environment)=>{promoted.push(entry);return{status:"fresh",pointer:readSealedPointerV1(sealedEntryOfV1(world.root,entry,world.policy))!};},
++   groupRefresh:(root,entry,list)=>{asked.push({root,entry,list});return alive;}});
++ }finally{process.stderr.write=stderr;process.exitCode=prior;}
++ return said.join("");
++};
++
++test("only an explicit demand for newer source waits for a publication",()=>{
++ using db=new Database(":memory:");
++ const oracle=db.query(`WITH head AS (SELECT key,value FROM json_each(?1) WHERE key<coalesce((SELECT min(key) FROM json_each(?1) WHERE value='--'),1000)),
++  words AS (SELECT value,row_number() OVER (ORDER BY key) AS at FROM head h WHERE value NOT LIKE '-%' AND coalesce((SELECT value FROM head p WHERE p.key=h.key-1),'') NOT IN ('--language','--repo','--tool','--workers','--graph-policy'))
++  SELECT ?2 OR ?3 OR ?4 OR EXISTS(SELECT 1 FROM head h WHERE value='--graph-policy=fresh' OR value='fresh' AND (SELECT value FROM head p WHERE p.key=h.key-1)='--graph-policy')
++  OR coalesce((SELECT value FROM words WHERE at=CASE WHEN (SELECT value FROM words WHERE at=1)='repo' THEN 2 ELSE 1 END),'') IN ('test','test-file','test-rust') AS newer`);
++ for(const row of cases){
++  expect(sealedDemandsNewerV1(row.argv,row),row.argv.join(" ")).toBe(row.newer);
++  expect(Boolean((oracle.get(JSON.stringify(row.argv),Number(row.current),Number(row.stage),Number(row.restarted)) as{newer:number}).newer),row.argv.join(" ")).toBe(row.newer);
++ }
++});
++
++/** 🕰️ A store whose sealed group is a day old and whose tree has moved since. */
++const aged=(world:ReturnType<typeof groupWorldV1>)=>{
++ const held=[door,...kernels].map(name=>world.install(name,"old","same",Date.now()-86_400_000));
++ const admission=acquirePartitionGroupV1(world.root,door,kernels,partitionGroupV1(held[0]!,held.slice(1)),world.policy);releasePartitionPinV1(world.root,admission.token,world.policy);
++};
++
++test("a command runs the sealed group at once when the tree has moved, and one promoter is asked beside it",async()=>{
++ const world=groupWorldV1({},"process.exit(0);"),promoted:string[]=[],asked:unknown[]=[];
++ try{
++  aged(world);
++  const said=await start(world,promoted,asked,process.pid);
++  expect(promoted,"nothing waits for a publication").toEqual([]);expect(asked.length).toBe(1);expect(said).toContain("process "+process.pid);
++  await start(world,promoted,asked,process.pid);expect(asked.length,"one promoter at a time").toBe(1);
++ }finally{world.dispose();}
++});
++
++test("a command that demands the newer source promotes before it runs",async()=>{
++ const world=groupWorldV1({},"process.exit(0);"),promoted:string[]=[];
++ try{aged(world);await start(world,promoted,[],process.pid,[...argv,"--graph-policy=fresh"]);expect(promoted.length).toBeGreaterThan(0);}finally{world.dispose();}
++});
++
++test("pointers captured in another checkout do not make this one wait",async()=>{
++ const world=groupWorldV1({},"process.exit(0);"),promoted:string[]=[],asked:unknown[]=[];
++ try{
++  aged(world);
++  for(const name of[door,...kernels])world.install(name,"lane","same",Date.now()-86_400_000,world.root+"-lane");
++  await start(world,promoted,asked,process.pid);
++  expect(promoted).toEqual([]);
++ }finally{world.dispose();}
++});

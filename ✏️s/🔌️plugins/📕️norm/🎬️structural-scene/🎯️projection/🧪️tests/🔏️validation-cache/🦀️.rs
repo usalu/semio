@@ -19,6 +19,7 @@ impl StructuralProjection for Probe {
         MockProjection::default().project_entity(d, entity, ev, rows, ctx, &mut builder);
         let mut fragment = builder.into_fragment();
         if self.0.get() == 1 && entity.id == "m0" { fragment.entities[0].content_hash.clear(); }
+        if self.0.get() == 9 && entity.id == "m0" { break_axis(&mut fragment.entities[0]); }
         out.absorb(fragment);
     }
     fn project_global(&self, d: &MockDoc, ev: &Evaluation, ctx: &ProjectionContext, out: &mut SceneBuilder) {
@@ -33,15 +34,17 @@ impl StructuralProjection for Probe {
     fn handles(&self, _: &MockDoc, _: &[EntityRef], _: &ProjectionContext) -> Vec<Handle> { Vec::new() }
 }
 
+fn break_axis(entity: &mut SceneEntity) {
+    let Geometry::Member(member) = &mut entity.geometry else { panic!("member") };
+    let Path3::Polyline(line) = &mut member.axis else { panic!("polyline") };
+    line.points.clear();
+    entity.content_hash = entity.compute_hash();
+}
+
 fn alter(scene: &mut StructuralScene, mode: u8) {
     match mode {
         3 => scene.entities[1].appearance.opacity = 0.5,
-        4 => {
-            let Geometry::Member(member) = &mut scene.entities[1].geometry else { panic!("member") };
-            let Path3::Polyline(line) = &mut member.axis else { panic!("polyline") };
-            line.points.clear();
-            scene.entities[1].content_hash = scene.entities[1].compute_hash();
-        }
+        4 => break_axis(&mut scene.entities[1]),
         5 => scene.entities.push(scene.entities[1].clone()),
         6 => scene.layers.clear(),
         7 => scene.owners[0].id = "missing".into(),
@@ -81,6 +84,21 @@ fn post_finish_changes_match_full_validation_and_failed_runs_keep_the_base() {
         assert_eq!(actual, full, "{}", case["change"]);
         assert!(actual.iter().any(|v| v.rule == case["rule"].as_str().unwrap()));
         assert_eq!(projector.previous(), Some(&original));
+        let without_base = SceneProjector::new(Probe(flag.clone())).project_untracked(&doc(1), &eval(&[]), &ctx(1)).expect_err("a first paint checks finish changes too");
+        assert_eq!(without_base, full, "{}", case["change"]);
+    }
+}
+
+#[test]
+fn entities_breaking_a_content_law_are_reported_on_every_equal_key_retry() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
+    for case in fixture["contentCases"].as_array().unwrap() {
+        let flag = Rc::new(Cell::new(9));
+        let mut projector = SceneProjector::new(Probe(flag.clone()));
+        let first = projector.project_untracked(&doc(1), &eval(&[]), &ctx(1)).expect_err("invalid content");
+        let second = projector.project_untracked(&doc(1), &eval(&[]), &ctx(1)).expect_err("a cached fragment stays unvouched");
+        assert_eq!(first, second, "{}", case["change"]);
+        assert!(first.iter().any(|v| v.rule == case["rule"].as_str().unwrap()));
     }
 }
 

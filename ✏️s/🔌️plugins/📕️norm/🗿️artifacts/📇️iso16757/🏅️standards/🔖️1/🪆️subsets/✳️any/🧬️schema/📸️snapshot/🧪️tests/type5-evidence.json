@@ -1,0 +1,7 @@
+{
+  "accepted": [
+    { "geometryId": "geometry", "recognition": null },
+    { "geometryId": "geometry", "recognition": { "result": "recognized", "assessedClassId": "class", "assessedGeometryFingerprint": "sha256:v1:abc", "assessor": "reviewer", "assessedAt": "2026-12-22T12:00:00Z" } }
+  ],
+  "refused": [{ "geometryId": "geometry" }, { "recognition": null }]
+}

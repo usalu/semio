@@ -1,0 +1,5 @@
+# Host effect facade exports
+
+Guest cut `624ed39432fa` failed at `semio_plugin_reactor_app` with E0425 for `semio_framework::kernel::OwnedHostEffect`, including its macro expansion. The producer `🔨️modules/🎠️kernel/🦀️.rs:893–895` declares and publicly exports the ungated host-effect module, but `📦️packages/🦀️rust/🦀️.rs` explicitly reexports a selected kernel facade and omitted its four symbols. The live facade now explicitly reexports `HostEffectOwner`, `OwnedHostEffect`, `host_effect_wire_value` and `host_effect_wire_owner`. No held-cut files were changed.
+
+Source check `20261229T153624500Z-65386-lu1euw` confirmed the four definitions, unconditional kernel exports and facade reexports; facade SHA-256 at that check was `7a60d97ec2c84963122aafee5b42381a2804b83845358465d760518e09c7cab0`. The existing reactor wire round-trip tests import the facade and cover full identities and malformed run IDs; they were not run in this task. Source verification is not a Rust typecheck or proof of a successful subsequent build; no compiler was started.

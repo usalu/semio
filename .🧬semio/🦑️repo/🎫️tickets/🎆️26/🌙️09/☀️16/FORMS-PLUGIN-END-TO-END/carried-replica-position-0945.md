@@ -1,0 +1,3 @@
+# Carried source and replica-position wait
+
+The fleet client chooses replica.cut only when no carried source is supplied; for cargo carried --source it uses an empty cut before the no-cut wait loop (20261228T094547313Z-95408-gw9lcf). Thus carried source intentionally avoids this specific missing local replica-position wait. It still requires a configured fleet reader/replica, eligible worker and signed action, caller-side lock/pin/closure preparation, and the carried manifest and content checks. It does not by itself provide the canonical Forms component publication. No dispatch or state changes were made.

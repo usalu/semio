@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-materials/en1995/mutation/change-connection-load-angle/schema.json",
+  "title": "ChangeConnectionLoadAngle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "connectionId",
+    "newValue"
+  ],
+  "properties": {
+    "connectionId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Connection",
+          "de": "Verbindung"
+        },
+        "description": {
+          "en": "The timber connection this mutation addresses.",
+          "de": "Die Holzverbindung, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "connection"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newValue": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1.5707963267948966,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "role": "value",
+        "label": {
+          "en": "Load to grain angle α",
+          "de": "Winkel α zwischen Kraft und Faser"
+        },
+        "description": {
+          "en": "Read when the load acts at an angle; from above 0 to 90 degrees.",
+          "de": "Gilt, wenn die Kraft unter einem Winkel wirkt; über 0 bis 90 Grad."
+        },
+        "unit": "rad",
+        "displayUnit": "°",
+        "displayFactor": 57.29577951308232,
+        "precision": 2,
+        "step": 0.0174532925,
+        "group": "connection",
+        "order": 20
+      }
+    }
+  }
+}

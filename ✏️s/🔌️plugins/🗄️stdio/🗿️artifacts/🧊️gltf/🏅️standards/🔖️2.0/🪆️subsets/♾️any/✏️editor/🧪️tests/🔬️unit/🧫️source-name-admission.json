@@ -1,0 +1,76 @@
+{
+  "limit": 1048576,
+  "cases": [
+    {
+      "name": "empty",
+      "unit": "",
+      "repeat": 0,
+      "nodes": 1,
+      "admitted": true,
+      "editable": true
+    },
+    {
+      "name": "escaped and non-BMP",
+      "unit": "🧊\"\n",
+      "repeat": 7,
+      "nodes": 2,
+      "admitted": true,
+      "editable": true
+    },
+    {
+      "name": "exact byte boundary",
+      "unit": "🧊",
+      "repeat": 262144,
+      "nodes": 1,
+      "admitted": true,
+      "editable": false
+    },
+    {
+      "name": "one byte beyond",
+      "unit": "x",
+      "repeat": 1048577,
+      "nodes": 1,
+      "admitted": false,
+      "editable": false
+    },
+    {
+      "name": "metadata heavy",
+      "unit": "n",
+      "repeat": 600,
+      "nodes": 2048,
+      "admitted": false,
+      "editable": false
+    },
+    {
+      "name": "small image and buffer addresses",
+      "unit": "相對/source.png",
+      "repeat": 1,
+      "nodes": 0,
+      "images": 1,
+      "buffers": 1,
+      "admitted": true,
+      "editable": true
+    },
+    {
+      "name": "embedded image address above limit",
+      "prefix": "data:image/png;base64,",
+      "unit": "A",
+      "repeat": 1048556,
+      "nodes": 0,
+      "images": 1,
+      "buffers": 0,
+      "admitted": false,
+      "editable": false
+    },
+    {
+      "name": "combined strings above limit",
+      "unit": "b",
+      "repeat": 349526,
+      "nodes": 1,
+      "images": 1,
+      "buffers": 1,
+      "admitted": false,
+      "editable": false
+    }
+  ]
+}

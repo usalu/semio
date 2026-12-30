@@ -1,0 +1,9 @@
+# Mounted 2D preview investigation
+
+The ticket input preview-mount-probe.test.ts mounts the actual Canvas2dHost through the existing canvas renderer test seam. With a stable action callback, a layer redraw retains the session and manually moved camera (20, -4, 3). Replacing the host with a hint and then restoring the scene mounts a new session with the authored camera (0, 0, 1). The bounded Vitest run passed: receipt 20261228T053737842Z-11435-cygwsg.
+
+This test drives the replacement explicitly; it does not prove that a live slider evaluation publishes an absent preview. The generate Rust renderer returns a hint for absent or empty text and a canvas scene otherwise. flow_eval_publication_for can publish Changed(None) when painted evaluation is empty and the retained preview is nonempty. The painted accessor falls back to live evaluation and repaint merges unanswered current rows with converged results. Whether a slider gesture actually crosses that empty state remains unverified. A prior direct session probe also preserved the camera on a layer update.
+
+No production change was made: forcing the canvas to survive every absence without establishing the lifecycle would change the intentional initial hint and could retain view state across document changes. The test exercises React host lifecycle but substitutes the scene/hint transition rather than executing the Rust guest projection or real browser evaluator. A live publication trace or mounted guest projection exercising slider, first open, document switch, explicit framing, and independent windows is still needed before choosing the ownership boundary.
+
+Repo project discovery and repo exec initially failed because the sealed graph was missing and the host digest disagreed; blocker g1-m02-495 was reported. repo tools exec --light provided the bounded inspection and test route without a graph rebuild or native compiler.

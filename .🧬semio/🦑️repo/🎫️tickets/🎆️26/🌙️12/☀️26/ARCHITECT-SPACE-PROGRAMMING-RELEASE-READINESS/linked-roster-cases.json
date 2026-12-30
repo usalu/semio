@@ -1,0 +1,6 @@
+{
+  "owner": "plugin.one",
+  "app": "s.test.program@1/*#editor",
+  "instance": 7,
+  "foreign": "plugin.other"
+}

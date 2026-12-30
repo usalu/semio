@@ -1,0 +1,9 @@
+{
+  "indirect": {"entry": "indirect-assets", "refusal": "Pages payload contains a nonregular entry"},
+  "cases": [
+    {"name": "ordinary release", "files": [90000000, 90000000, 90000000, 90000000, 90000000, 14761609, 22000], "withinLimit": true},
+    {"name": "one byte below the published site limit", "files": [999999999], "withinLimit": true},
+    {"name": "exact published site limit", "files": [999999999, 1], "withinLimit": false},
+    {"name": "retention exceeds the published site limit", "files": [999999999, 2], "withinLimit": false}
+  ]
+}

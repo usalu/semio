@@ -1,0 +1,394 @@
+{
+  "version": 1,
+  "requiredHarnesses": [
+    "resource_choice_pages_match_the_carrier_budget",
+    "resource_choice_chunks_follow_rendered_page_sizes",
+    "generation_witness_follows_only_the_accepted_complete_answer",
+    "single_select_generation_witness_requires_the_exact_current_option",
+    "captured_generations_round_trip_with_an_independent_json_oracle",
+    "coalesced_generations_follow_the_last_input_and_reset",
+    "ranking_preview_counts_all_options_without_projecting_them_all",
+    "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+    "staged_report_discovers_and_sorts_a_late_removed_question"
+  ],
+  "requiredCommands": [
+    "workspace-lib",
+    "retirement-law",
+    "editor-laws"
+  ],
+  "cases": [
+    {
+      "name": "exact-frozen",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "ok"
+      },
+      "accept": true
+    },
+    {
+      "name": "live-current-matching-files",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "live",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    },
+    {
+      "name": "other-frozen-cut",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    },
+    {
+      "name": "changed-dependency-same-forms",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    },
+    {
+      "name": "partial-harnesses",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    },
+    {
+      "name": "duplicate-harness",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question",
+          "resource_choice_pages_match_the_carrier_budget"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    },
+    {
+      "name": "missing-integration",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    },
+    {
+      "name": "expired-cut-hold",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": false,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    },
+    {
+      "name": "invalid-provenance",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": false,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    },
+    {
+      "name": "cancelled",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "workspace-lib",
+          "retirement-law",
+          "editor-laws"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "cancelled"
+      },
+      "accept": false
+    },
+    {
+      "name": "out-of-order-commands",
+      "candidate": {
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "native": {
+        "kind": "managed-cut",
+        "held": true,
+        "cut": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "forms": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "dependency": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "provenance": true,
+        "commands": [
+          "editor-laws",
+          "retirement-law",
+          "workspace-lib"
+        ],
+        "harnesses": [
+          "resource_choice_pages_match_the_carrier_budget",
+          "resource_choice_chunks_follow_rendered_page_sizes",
+          "generation_witness_follows_only_the_accepted_complete_answer",
+          "single_select_generation_witness_requires_the_exact_current_option",
+          "captured_generations_round_trip_with_an_independent_json_oracle",
+          "coalesced_generations_follow_the_last_input_and_reset",
+          "ranking_preview_counts_all_options_without_projecting_them_all",
+          "cached_large_table_pages_saved_columns_and_keeps_off_page_sort",
+          "staged_report_discovers_and_sorts_a_late_removed_question"
+        ],
+        "status": "ok"
+      },
+      "accept": false
+    }
+  ]
+}

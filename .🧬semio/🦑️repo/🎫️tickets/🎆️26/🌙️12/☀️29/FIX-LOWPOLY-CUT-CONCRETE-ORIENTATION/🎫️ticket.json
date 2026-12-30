@@ -1,0 +1,45 @@
+{
+  "title": "Fix Lowpoly Cut Concrete Orientation",
+  "emoji": "🧭",
+  "status": "closed",
+  "description": "Fix the lowpoly cut concrete example being rotated 90 degrees around the x axis because its coordinate system differs from the consuming semio viewer. Trace the example asset and conversion path, correct the source of the mismatch, and add an appropriate regression check.",
+  "summary": "Mapped the CAD-derived concrete forest mesh from Z-up into lowpoly Y-up coordinates with a proper -90° X axis conversion ([x,y,z] → [x,z,-y]). Updated the source export fixture and the paired mesh/DSL assets. Added Rust and TypeScript regression checks for vertical/depth bounds and the +Y top normal. JSON asset consistency and bounds passed a local script. Focused repo Rust and TypeScript tests were attempted but cancelled while queued due compiler lane exhaustion and critical host memory pressure; the Rust graph partition is also unavailable and its refresh timed out.",
+  "goal": "RUNNING-SKETCHPAD",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-29 11:20:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Fix the lowpoly cut concrete example being rotated 90 degrees around the x axis because its coordinate system differs from the consuming semio viewer. Trace the example asset and conversion path, correct the source of the mismatch, and add an appropriate regression check."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 11:48:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "Mapped the CAD-derived concrete forest mesh from Z-up into lowpoly Y-up coordinates with a proper -90° X axis conversion ([x,y,z] → [x,z,-y]). Updated the source export fixture and the paired mesh/DSL assets. Added Rust and TypeScript regression checks for vertical/depth bounds and the +Y top normal. JSON asset consistency and bounds passed a local script. Focused repo Rust and TypeScript tests were attempted but cancelled while queued due compiler lane exhaustion and critical host memory pressure; the Rust graph partition is also unavailable and its refresh timed out.",
+      "files": [
+        {
+          "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️export-concrete-forest-mesh/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌲️hexagonal-cut-concrete-forest-left/🖼️assets/🧊️.mesh.json"
+        },
+        {
+          "path": "✏️s/🔌️plugins/💠️lowpoly/🗿artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌲️hexagonal-cut-concrete-forest-left/🖼️assets/🗣️.dsl.semio"
+        },
+        {
+          "path": "✏️s/🔌️plugins/💠️lowpoly/🗿artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌲️hexagonal-cut-concrete-forest-left/🧪️tests/🧩️example/🦀️.rs"
+        },
+        {
+          "path": "✏️s/🔌️plugins/💠️lowpoly/🗿artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🌲️hexagonal-cut-concrete-forest-left/🧪️tests/🧩️example/🟦️.ts"
+        }
+      ]
+    }
+  ]
+}

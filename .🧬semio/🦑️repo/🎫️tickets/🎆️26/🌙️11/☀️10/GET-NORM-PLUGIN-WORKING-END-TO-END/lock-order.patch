@@ -1,0 +1,170 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/native-preview.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/native-preview.json
+new file mode 100644
+index 0000000..06d645b
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/native-preview.json
+@@ -0,0 +1,7 @@
++{
++  "cases": [
++    {"name": "a unit above the grant of a growable build takes its growth before the slot", "grantMegabytes": 1024, "peakMegabytes": 2048, "growable": true, "wait": true, "growthRequired": true},
++    {"name": "a unit inside the grant takes the slot at once", "grantMegabytes": 8192, "peakMegabytes": 1024, "growable": true, "wait": false, "growthRequired": null},
++    {"name": "a build that cannot grow asks nothing of the host: its admission refuses the unit", "grantMegabytes": 1024, "peakMegabytes": 2048, "growable": false, "wait": false, "growthRequired": null}
++  ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/🟦️.ts
+index f6e181c..6fda3e9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/🟦️.ts
+@@ -11,6 +11,7 @@ import {awaitBrokerHeadroomV1,readBrokerHeadroomV1} from "../../🛰️broker/
+ import {awaitCompileAdmissionV1} from "../../⏳️admit/🟦️.ts";
+ import {Database} from "bun:sqlite";
+ import growthPreview from "./growth-preview.json" with {type:"json"};
++import nativePreview from "./native-preview.json" with {type:"json"};
+ 
+ const roots:string[]=[],servers:Server[]=[];
+ afterAll(()=>{for(const server of servers)server.close();for(const root of roots)rmSync(root,{recursive:true,force:true});});
+@@ -69,3 +70,19 @@ test("the wrapper asks for headroom before it acquires the compile slot",()=>{
+  expect(wrapper).toContain("awaitCompileAdmissionV1(");
+  expect(wrapper).not.toContain("slot=await acquireSlotV1(");
+ });
++
++test("the native preview vectors follow from the grant alone, as an independent SQL oracle derives them",()=>{
++ const db=new Database(":memory:");
++ try{for(const row of nativePreview.cases){
++  const oracle=db.query("select (?1 and ?2 * 1.0 > ?3) as grows").get(row.growable,row.peakMegabytes,row.grantMegabytes) as {grows:number};
++  expect(oracle.grows===1,row.name).toBe(row.growthRequired===true);
++ }}finally{db.close();}
++});
++
++test("a build that waits for growth leaves the compile slot to another build",async()=>{
++ const growing=await fakeBroker(["growth"]),other=await fakeBroker([false]),root=mkdtempSync(join(tmpdir(),"semio-two-builds-"));roots.push(root);
++ const admit=(environment:Record<string,string>,crate:string)=>awaitCompileAdmissionV1({root,slots:1,crate,since:Date.now(),environment,facts,alone:false,report:()=>{},event:()=>{},bounds:{slotMaximumWaitMilliseconds:2000}});
++ const first=await admit(growing.environment,"grows"),second=await admit(other.environment,"small");
++ expect(first.slot).toBeUndefined();expect(second.slot).toBeDefined();expect(second.timedOut).toBeUndefined();
++ second.slot?.release();
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
+index f200f69..0e9a206 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
+@@ -258,6 +258,9 @@ impl Account {
+     /// 🪪️ The memory grant of the build now: what it started with plus what its units grew it by.
+     pub fn allowance(&self) -> Option<u64> { self.base.map(|bytes| bytes.saturating_add(self.grown.load(Ordering::Acquire))) }
+ 
++    /// 🪴️ The grant the build started with, when a unit above it asks the host to grow it.
++    pub fn growable_bytes(&self) -> Option<u64> { self.growth.as_ref().and(self.base).filter(|bytes| *bytes > 0) }
++
+     /// 🚗️ The memory other processes of the build hold beside the compilers; the native broker does not measure it yet.
+     pub fn non_compiler_bytes(&self) -> u64 { 0 }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+index c3f416e..8fa01f3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+@@ -617,13 +617,7 @@ impl Shared {
+         let charged: u64 = book.entries.values().filter(|entry| entry.running).map(|entry| entry.charged_bytes).sum();
+         book.frozen = admission_frozen(book.frozen, charged, budget, None);
+         let now = wall_ms();
+-        let state = State {
+-            budget_bytes: budget,
+-            parent_memory_allowance_bytes: allowance,
+-            frozen: book.frozen,
+-            now_ms: now,
+-            running: book.entries.values().filter(|entry| entry.running).map(|entry| Running { predicted_bytes: entry.predicted_bytes.max(entry.charged_bytes), expected_end_ms: entry.expected_end_ms, heavy: entry.heavy }).collect(),
+-        };
++        let state = self.state(book, budget, allowance, now);
+         let waiting: Vec<(u64, Waiter)> = book.entries.iter().filter(|(id, entry)| !entry.running && owned.is_none_or(|(exact, _)| exact == **id)).map(|(&id, entry)| (id, entry.waiter)).collect();
+         let waiters: Vec<Waiter> = waiting.iter().map(|row| row.1).collect();
+         let order = admission_order(&waiters);
+@@ -661,6 +655,17 @@ impl Shared {
+         Schedule::Settled(started)
+     }
+ 
++    /// 🧾️ What the admission law decides on: the budget under `allowance` and the running units.
++    fn state(&self, book: &Book, budget: u64, allowance: Option<u64>, now: u64) -> State {
++        State {
++            budget_bytes: budget,
++            parent_memory_allowance_bytes: allowance,
++            frozen: book.frozen,
++            now_ms: now,
++            running: book.entries.values().filter(|entry| entry.running).map(|entry| Running { predicted_bytes: entry.predicted_bytes.max(entry.charged_bytes), expected_end_ms: entry.expected_end_ms, heavy: entry.heavy }).collect(),
++        }
++    }
++
+     fn lock(&self) -> std::sync::MutexGuard<'_, Book> { self.book.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) }
+ 
+     fn lines_of(&self, source: &str) -> u64 {
+@@ -701,6 +706,21 @@ fn estimate(shared: &Shared, request: &AdmitRequest) -> (String, Waiter, u64, bo
+     (key, Waiter { predicted_bytes: predicted, expected_wall_ms: expected_wall_ms(&walls), remaining_ms: used.last().map_or(0, |row| row.remaining_ms), arrival: 0, serial: false, heavy }, lines, cold_unit)
+ }
+ 
++/// 🔭️ Answers a probe without queueing the unit: whether it would wait if it asked now, and whether the build's grant must grow for it first, so that its wrapper takes the compile slot only when no growth is ahead of it (lock order: growth, then slot).
++/// @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json (`HeadroomV1`)
++fn headroom(shared: &Shared, request: &AdmitRequest) -> String {
++    let (_, waiter, _, _) = estimate(shared, request);
++    let grows = shared.account.growable_bytes().is_some_and(|grant| waiter.predicted_bytes > grant);
++    let refused = shared.allowance().is_some_and(|allowance| waiter.predicted_bytes > allowance);
++    let wait = grows || !refused && {
++        let book = shared.lock();
++        let waiting: Vec<Waiter> = book.entries.values().filter(|entry| !entry.running).map(|entry| entry.waiter).collect();
++        admission_would_wait(&shared.state(&book, shared.budget(), shared.allowance(), wall_ms()), &waiting, Waiter { arrival: book.next, ..waiter })
++    };
++    let growth = if grows { r#","growthRequired":true"# } else { "" };
++    format!(r#"{{"v":1,"op":"headroom","wait":{wait}{growth},"predictedBytes":{}}}"#, waiter.predicted_bytes)
++}
++
+ type Reading = Box<dyn std::io::Read + Send>;
+ type Writing = Box<dyn ConnectedWriter>;
+ 
+@@ -791,6 +811,10 @@ fn serve(shared: Arc<Shared>, connection: Connection) {
+     let Ok(request) = serde_json::from_str::<Value>(&first) else { return };
+     let (request, owned) = match request["op"].as_str() {
+         Some("admit") => (request, None),
++        Some("probe") => {
++            if let Ok(probe) = serde_json::from_value::<AdmitRequest>(request) { say(&mut writer, &headroom(&shared, &probe)); }
++            return;
++        }
+         Some("growth-attach" | "growth-detach") => {
+             let Some((line, owner)) = admit_owned_connection(&shared, peer, &first, &lines, &mut writer, &gone) else { return; };
+             let Ok(admit) = serde_json::from_str::<Value>(&line) else { return };
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs
+index 8724390..4fd2320 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🌱️growth/🦀️.rs
+@@ -287,3 +287,23 @@ fn a_booking_is_not_given_back_before_the_compiler_settled_after_a_revocation()
+     rig.fake.hold.store(false, Ordering::Release);
+     assert!(until(|| rig.fake.released.load(Ordering::Acquire) == 2));
+ }
++
++#[test]
++fn a_probe_says_that_growth_comes_first_without_queueing_the_unit_or_asking_the_host() {
++    let vectors = json(&std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/⌛️headroom-first/native-preview.json")).unwrap());
++    for (index, row) in vectors["cases"].as_array().unwrap().iter().enumerate() {
++        let megabytes = |field: &str| row[field].as_u64().unwrap() << 20;
++        let rig = start(&format!("probe-{index}"), Fake::new(Mode::Grant, None), Some(megabytes("grantMegabytes")), megabytes("peakMegabytes"), growth::Policy::default(), row["growable"].as_bool().unwrap());
++        let mut probe = request("big");
++        probe["op"] = "probe".into();
++        let mut stream = UnixStream::connect(&rig.endpoint).unwrap();
++        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
++        writeln!(stream, "{probe}").unwrap();
++        let mut answer = String::new();
++        BufReader::new(stream).read_line(&mut answer).unwrap();
++        let reply: Value = serde_json::from_str(&answer).unwrap();
++        assert_eq!((reply["op"].as_str(), reply["wait"].as_bool(), reply["growthRequired"].as_bool()), (Some("headroom"), row["wait"].as_bool(), row["growthRequired"].as_bool()), "{}", row["name"]);
++        let stats = rig.broker.stats();
++        assert_eq!((stats.waiting, stats.running, rig.fake.asks.lock().unwrap().len()), (0, 0, 0), "{}", row["name"]);
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs
+index 86330cf..071e1c7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/🦀️.rs
+@@ -206,7 +206,7 @@ mod socket {
+         let directory = scratch("unknown");
+         let endpoint = directory.join("b.sock");
+         let _broker = broker::Broker::start(broker::Config { endpoint: endpoint.clone(), physical_bytes: 2 << 30, parent_allowance_bytes: None, store: directory.clone(), profile: "dev".into(), warden_directory: None, holds: false, growth: None, hint_directory: None }).unwrap();
+-        for operation in ["probe", "recall", "queue"] {
++        for operation in ["recall", "queue"] {
+             let mut stream = UnixStream::connect(&endpoint).unwrap();
+             stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+             writeln!(stream, "{}", serde_json::json!({ "v": 1, "op": operation })).unwrap();

@@ -1,0 +1,4 @@
+import json,pathlib,struct,zlib
+root=pathlib.Path.cwd();fixture=root/'🧰️framework/🔨️modules/🔲️pixels/📷️png/✍️encode/🎟️work/🧪️tests/🧫️owned-paged.json';row=json.loads(fixture.read_text());w,h=row['width'],row['height'];pixels=bytes(row['rgba']);assert len(pixels)==w*h*4
+chunk=lambda kind,data: struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+raw=b''.join(b'\x00'+pixels[y*w*4:(y+1)*w*4] for y in range(h));png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',w,h,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw,0))+chunk(b'IEND',b'');assert len(png)==row['encodedBytes'];out=root/'.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/28/owned-png-hunk';out.mkdir(parents=True,exist_ok=True);(out/'oracle.png').write_bytes(png);print('stdlib generated bounded fixture PNG, bytes:',len(png))

@@ -68,6 +68,24 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// ⏳️ Whether a rendered checks tree still shows the pending evaluation row.
+    pub fn is_pending(rendered: &str) -> bool {
+        rendered.contains("norm-checks.summary.pending") || rendered.contains("Evaluating…") || rendered.contains("Berechnung läuft…")
+    }
+
+    /// ⏳️ Repaints `body_key` the way the host does, until the live evaluation behind it has settled: a paint waits only `PAINT_BUDGET` for the retained session, so the first paint of a heavy document shows the pending state and a later one the finished checks. Bounded, so a stuck evaluation fails the caller instead of hanging it.
+    pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        rendered
+    }
 }
 
 use crate::*;
@@ -84,6 +102,13 @@ use semio_s_artifact_norm_din16798_editor::panels::document as document_panel;
 use semio_s_artifact_norm_din16798_editor::panels::inspection as inspection_panel;
 use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
 use semio_plugin::InteractiveJobClassification;
+
+#[path = "hourly-original-producer.rs"]
+mod hourly_original_producer;
+#[path = "hourly-source-destination.rs"]
+mod hourly_source_destination;
+#[path = "hourly-store-publication.rs"]
+mod hourly_store_publication;
 
 #[test]
 fn retained_command_dispositions_match_the_language_neutral_oracle() {
@@ -180,6 +205,19 @@ async fn an_unknown_body_key_falls_back_to_a_text_node() {
     context::close(&mut app);
 }
 
+/// 📝️ The records with a draft editor in the Properties window have no second, empty row in the tree above it.
+#[semio_framework_async_macros::async_test]
+async fn records_with_a_draft_editor_have_no_row_in_the_properties_tree() {
+    let mut app = context::app_with_registry().await;
+    let properties = context::render(&mut app, standard().body_key(StandardWindow::Properties, false)).await;
+    assert!(properties.contains("norm-inputs.annex"), "the document rows are shown");
+    for (key, draft) in [("envelopePressureTest", "din16798-envelope-pressure-test.draft"), ("siteWind", "din16798-site-wind.draft"), ("steadyPressure", "din16798-steady-pressure.draft")] {
+        assert!(!properties.contains(&format!("norm-inputs.{key}")), "{key} has a row in the tree");
+        assert!(properties.contains(draft), "{key} has its draft editor");
+    }
+    context::close(&mut app);
+}
+
 #[semio_framework_async_macros::async_test]
 async fn every_declared_body_key_renders() {
     let mut app = context::app_with_registry().await;
@@ -206,8 +244,7 @@ async fn evaluate_commits_a_host_backed_report() {
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, Din16798Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, Din16798Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -217,8 +254,9 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, Din16798Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    context::dispatch(&mut app, Din16798Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
+    assert_eq!(app.snapshot().expect("projection"), before, "a view action leaves the document unchanged");
     context::close(&mut app);
 }
 
@@ -301,6 +339,36 @@ fn the_default_document_publishes_an_accessible_node_for_every_check_handle_and_
 }
 //#endregion ♿️ScreenReader
 
+//#region 🏗️ScaledDocument
+/// 🏗️ The scaled document of the latency bench, checked for content in every build: it reaches the size of the bench, the live scene holds the same entities as the one projected from scratch, and a handle with a free range commits an edit.
+#[test]
+fn the_scaled_bench_document_projects_alike_live_and_in_full_and_commits_a_drag() {
+    use semio_s_plugin_norm_app_surface::direct_manipulation::writes_for;
+    use semio_s_plugin_norm_app_surface::{latency_bench, live_set_fields, viewport3d::picking::granularity, NormLiveEditor};
+    let request = live();
+    let document = latency_bench::scaled::<Din16798PlayApp>(&Din16798Snapshot::default());
+    let report = semio_s_artifact_norm_din16798_inferences::evaluate(&document);
+    let ids = |scene: &semio_s_plugin_norm_structural_scene::StructuralScene| scene.entities.iter().map(|entity| (granularity(entity.entity.kind), entity.entity.id.clone())).collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(ids(&viewport::scene_of(&document, &report)), ids(&viewport::full_scene_of(&document, &report)));
+    let entities = <Din16798PlayApp as NormLiveEditor>::live_entities(&document, &request);
+    assert!(entities.len() >= latency_bench::MIN_ENTITIES, "{} entities", entities.len());
+    let (entity, handle, lo, hi) = entities
+        .iter()
+        .find_map(|entity| {
+            <Din16798PlayApp as NormLiveEditor>::live_handles(&document, std::slice::from_ref(entity), &request).into_iter().find_map(|handle| {
+                let (lo, hi) = handle.limits.as_ref().map_or((0.0, 1.0), |limits| (limits.clamp(-1.0e9), limits.clamp(1.0e9)));
+                (writes_for(&handle, lo) != writes_for(&handle, hi)).then_some((entity, handle, lo, hi))
+            })
+        })
+        .expect("a handle with a free range");
+    let commits = |s: f64, origin: f64| {
+        let gesture = format!(r#"{{"entity":{{"kind":"{}","id":"{}"}},"handle":"{}","s":{s},"origin":{origin},"phase":"commit"}}"#, granularity(entity.kind), entity.id, handle.id);
+        !live_set_fields::<Din16798PlayApp>(&document, "[]", Some(&gesture), None, &request).expect("the drag commits").artifact_mutations.is_empty()
+    };
+    assert!(commits(hi, lo) || commits(lo, hi), "a drag of {} edits the document", handle.id);
+}
+//#endregion 🏗️ScaledDocument
+
 #[test]
 fn visible_examples_have_distinct_bilingual_labels_and_documents() {
     use semio_plugin::ArtifactEditor;
@@ -347,9 +415,8 @@ fn hourly_evidence_draft_routes_raw_json_without_quoting_or_truncation() {
     let result = <semio_s_artifact_norm_din16798_mutations::Din16798Mutation as semio_os_kernel::ColdMutation<Din16798Snapshot>>::diff(op, &document);
     assert!(result.worst_level().is_none());
     evidence["samples"].as_array_mut().unwrap().pop();
-    let short = dispatch(&serde_json::to_string(&evidence).unwrap()).expect("typed but incomplete evidence");
-    let result = <semio_s_artifact_norm_din16798_mutations::Din16798Mutation as semio_os_kernel::ColdMutation<Din16798Snapshot>>::diff(&short.artifact_mutations[0], &document);
-    assert!(result.worst_level().is_some());
+    let refused = dispatch(&serde_json::to_string(&evidence).unwrap()).map_or(true, |short| <semio_s_artifact_norm_din16798_mutations::Din16798Mutation as semio_os_kernel::ColdMutation<Din16798Snapshot>>::diff(&short.artifact_mutations[0], &document).worst_level().is_some());
+    assert!(refused, "a year with a missing hour is refused, by its record or by its mutation");
 }
 
 #[test]
@@ -386,13 +453,13 @@ fn inspection_evidence_field_actions_create_edit_and_remove() {
     let mut result = dispatch(&document, base, initial);
     assert_eq!(result.len(), 1);
     let Din16798Mutation::ChangeVentInspectionEvidence(added) = result.remove(0) else { panic!("expected creation event") };
-    assert_eq!(added.new_inspection_evidence.original_documents, "unknown");
+    assert_eq!(added.new_inspection_evidence.original_documents, semio_s_artifact_norm_din16798_model::OriginalDocumentsState::Unknown);
     document.vent_systems[0].inspection_evidence = Some(added.new_inspection_evidence);
 
     let status_path = format!("{base}.subsequentAlterations");
     let Din16798Mutation::ChangeVentInspectionEvidence(updated) = dispatch(&document, &status_path, r#""noneKnown""#).remove(0) else { panic!("expected edit event") };
-    assert_eq!(updated.new_inspection_evidence.subsequent_alterations, "noneKnown");
-    assert_eq!(updated.new_inspection_evidence.original_documents, "unknown");
+    assert_eq!(updated.new_inspection_evidence.subsequent_alterations, semio_s_artifact_norm_din16798_model::SubsequentAlterationsState::NoneKnown);
+    assert_eq!(updated.new_inspection_evidence.original_documents, semio_s_artifact_norm_din16798_model::OriginalDocumentsState::Unknown);
     document.vent_systems[0].inspection_evidence = Some(updated.new_inspection_evidence);
     assert!(matches!(dispatch(&document, base, "null").remove(0), Din16798Mutation::ClearVentInspectionEvidence(_)));
 }
@@ -418,4 +485,13 @@ fn monthly_fan_and_extended_inspection_edits_preserve_sibling_evidence() {
     let Din16798Mutation::ChangeVentInspectionEvidence(edited) = dispatch(&document, "ventSystems[id=vent-central].inspectionEvidence.fanPowerKw", "1.25") else { panic!("expected inspection edit") };
     assert_eq!(edited.new_inspection_evidence.fan_power_kw, Some(1.25));
     assert_eq!(edited.new_inspection_evidence.fan_power_reference.as_deref(), Some("meter"));
+    document.vent_systems[0].inspection_evidence = Some(edited.new_inspection_evidence);
+    let path = "ventSystems[id=vent-central].inspectionEvidence.fanPerformanceTestReference";
+    let Din16798Mutation::ChangeVentInspectionEvidence(edited) = dispatch(&document, path, r#""Operating point A""#) else { panic!("expected common test reference edit") };
+    assert_eq!(edited.new_inspection_evidence.fan_performance_test_reference.as_deref(), Some("Operating point A"));
+    assert_eq!(edited.new_inspection_evidence.fan_power_kw, Some(1.25));
+    document.vent_systems[0].inspection_evidence = Some(edited.new_inspection_evidence);
+    let Din16798Mutation::ChangeVentInspectionEvidence(cleared) = dispatch(&document, path, "null") else { panic!("expected common test reference clear") };
+    assert!(cleared.new_inspection_evidence.fan_performance_test_reference.is_none());
+    assert_eq!(cleared.new_inspection_evidence.fan_power_reference.as_deref(), Some("meter"));
 }

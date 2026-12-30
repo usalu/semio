@@ -1,0 +1,23 @@
+{
+  "baseline": [
+    {
+      "id": "old"
+    }
+  ],
+  "unchanged": [
+    {
+      "id": "old"
+    }
+  ],
+  "added": [
+    {
+      "id": "old"
+    },
+    {
+      "id": "new"
+    }
+  ],
+  "expected": [
+    "new"
+  ]
+}

@@ -1,0 +1,5 @@
+# Block 2D archive initializer
+
+The initializer refusal means the installed document owners lack their native replay-preparation producer. The live Block 2D editor explicitly implements `document_store_owners_source_demands` and `build_document_store_owners` with `cold_replay_document_store_owners` in `✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs:550`; the viewer installs the same at `👁️viewer/🦀️.rs:70`. These registrations are absent from tracked HEAD and present in the live working tree. A stale guest lacking this change is consistent with the exact staged failure, but the supplied hash alone does not establish its source contents.
+
+The live editor unit test at `✏️editor/🧪️tests/🔬️unit/🦀️.rs:616` saves and loads edited and unedited example archives through the real admission and settlement law, then saves again. Its presence does not establish a current passing result. Rebuild the guest from the live tree and rerun that test plus the browser persistence reopen scenario: successful compilation or registration alone cannot rule out a later replay, publication or receiver failure. No product changes were made.

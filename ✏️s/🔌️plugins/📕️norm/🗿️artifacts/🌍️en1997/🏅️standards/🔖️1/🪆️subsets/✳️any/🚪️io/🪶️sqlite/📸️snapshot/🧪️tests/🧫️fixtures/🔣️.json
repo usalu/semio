@@ -19,11 +19,14 @@
     "en1997_soil_layer",
     "en1997_footing",
     "en1997_foundation_load_case",
+    "en1997_variable_action",
     "en1997_pile",
+    "en1997_pile_variable_action",
     "en1997_pile_test_profile",
     "en1997_retaining_wall",
     "en1997_slope",
     "en1997_uplift_case",
+    "en1997_uplift_variable_action",
     "en1997_anchor",
     "en1997_anchor_test",
     "en1997_embedded_wall",
@@ -38,6 +41,26 @@
     "en1997_investigation",
     "en1997_investigation_reading",
     "en1997_characteristic_basis"
+  ],
+  "choiceColumns": [
+    ["en1997_document", "design_situation"],
+    ["en1997_document", "design_approach"],
+    ["en1997_document", "annex"],
+    ["en1997_soil_layer", "soil_type"],
+    ["en1997_pile_variable_action", "category"],
+    ["en1997_pile", "pile_type"],
+    ["en1997_pile", "concrete_class"],
+    ["en1997_variable_action", "category"],
+    ["en1997_foundation_load_case", "design_situation"],
+    ["en1997_retaining_wall", "earth_pressure_mode"],
+    ["en1997_retaining_wall", "wall_movement"],
+    ["en1997_uplift_variable_action", "category"],
+    ["en1997_anchor", "tendon"],
+    ["en1997_embedded_wall", "kind"],
+    ["en1997_lab_test", "kind"],
+    ["en1997_investigation", "kind"],
+    ["en1997_characteristic_basis", "parameter"],
+    ["en1997_characteristic_basis", "basis"]
   ],
   "snapshot": {
     "structureId": "structure\u0000地盤",
@@ -78,11 +101,24 @@
             "id": "load",
             "designSituation": "persistent",
             "verticalPermanent": 17.8,
-            "verticalVariable": 18.9,
             "horizontalPermanent": 19.1,
-            "horizontalVariable": 20.2,
             "momentPermanent": 21.3,
-            "momentVariable": 22.4
+            "variableActions": [
+              {
+                "id": "live-load",
+                "category": "office",
+                "vertical": 18.9,
+                "horizontal": 20.2,
+                "moment": 22.4
+              },
+              {
+                "id": "wind",
+                "category": "wind",
+                "vertical": 61.1,
+                "horizontal": 62.2,
+                "moment": 63.3
+              }
+            ]
           }
         ]
       }
@@ -98,9 +134,21 @@
         "unitShaftResistance": 26.8,
         "unitBaseResistance": 27.9,
         "compressionPermanent": 28.1,
-        "compressionVariable": 29.2,
         "tensionPermanent": 30.3,
-        "tensionVariable": 31.4,
+        "variableActions": [
+          {
+            "id": "live-load",
+            "category": "office",
+            "compression": 29.2,
+            "tension": 31.4
+          },
+          {
+            "id": "wind",
+            "category": "wind",
+            "compression": 71.1,
+            "tension": 72.2
+          }
+        ],
         "bendingStiffnessEi": 0,
         "horizontalSubgradeModulus": 0,
         "lateralHeadLoad": 0,
@@ -167,7 +215,18 @@
         "id": "uplift",
         "permanentStabilizing": 49.4,
         "permanentDestabilizing": 50.5,
-        "variableDestabilizing": 51.6,
+        "variableActions": [
+          {
+            "id": "live-load",
+            "category": "office",
+            "destabilizing": 51.6
+          },
+          {
+            "id": "wind",
+            "category": "wind",
+            "destabilizing": 73.3
+          }
+        ],
         "porePressure": 52.7,
         "totalStress": 53.8
       }

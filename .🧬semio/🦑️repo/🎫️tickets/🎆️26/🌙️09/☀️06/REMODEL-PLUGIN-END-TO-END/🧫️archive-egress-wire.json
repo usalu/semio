@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "status": "proposal-not-a-registered-port",
+  "port": "semio.document.archive",
+  "identity": {
+    "app_instance_id": 0,
+    "parent_document_id": "doc-α",
+    "operation_id": 23,
+    "base_revision": 300,
+    "generation": 4
+  },
+  "archiveHex": "01030001ff02030401ac0202ceb1046d6573680131012a06706172656e74057363656e650131012a04736c6f74056368696c6403090807",
+  "commands": [
+    {
+      "kind": "submit",
+      "seq": 1,
+      "hex": "25011673656d696f2e646f63756d656e742e6172636869766506646f632dceb1ac0200"
+    },
+    {
+      "kind": "poll",
+      "seq": 2,
+      "hex": "26020006646f632dceb117ac0204"
+    },
+    {
+      "kind": "take",
+      "seq": 3,
+      "hex": "28030006646f632dceb117ac0204"
+    },
+    {
+      "kind": "cancel",
+      "seq": 4,
+      "hex": "27040006646f632dceb117ac0204"
+    }
+  ],
+  "cases": [
+    {
+      "id": "complete",
+      "pages": [
+        "01030001ff02030401ac",
+        "0202ceb1046d6573680131012a06706172656e74057363656e650131012a04736c6f74056368696c6403090807"
+      ],
+      "terminal": [
+        false,
+        true
+      ],
+      "outcome": "publish",
+      "handleGeneration": 4,
+      "expectedTotal": 55
+    },
+    {
+      "id": "cancel-after-page",
+      "pages": [
+        "01030001ff02030401ac"
+      ],
+      "terminal": [
+        false
+      ],
+      "outcome": "retire",
+      "handleGeneration": 4,
+      "expectedTotal": 55
+    },
+    {
+      "id": "stale-generation",
+      "pages": [],
+      "terminal": [],
+      "outcome": "refuse",
+      "handleGeneration": 5,
+      "expectedTotal": 55
+    },
+    {
+      "id": "truncated-eof",
+      "pages": [
+        "01030001ff02030401ac"
+      ],
+      "terminal": [
+        true
+      ],
+      "outcome": "refuse",
+      "handleGeneration": 4,
+      "expectedTotal": 55
+    }
+  ]
+}

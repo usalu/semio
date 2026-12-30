@@ -1,0 +1,36 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-puzzle-5d-geometry-import"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Puzzle 5D bounded geometry import"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "🦀️.rs"
+
+[features]
+testkit = []
+
+[dependencies]
+pack = { workspace = true }
+semio-framework-io-base64 = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+semio-framework-job = { workspace = true }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-os-kernel = { workspace = true }
+semio-plugin = { workspace = true }
+semio-s-artifact-puzzle-5d-document-records = { path = "../../../../../../🧬️schema/🧱️document-records/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-5d-kind-catalogs = { path = "../../../../../../🧬️schema/🗂️kind-catalogs/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-5d-mut-any-5 = { path = "../../../../../../🧬️schema/🧬️mutations/🌱create-part/🧪️tests/🌱️appends-part-c/📦️packages/🦀️rust" }
+semio-s-artifact-puzzle-5d-mut-any-8 = { path = "../../../../../../🧬️schema/🧬️mutations/🔐change-target-volume-locked/🧪️tests/🚫️rejects/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+semio-s-artifact-puzzle-5d-snapshot = { path = "../../../../../../🧬️schema/📸️snapshot/📦️packages/🦀️rust" }

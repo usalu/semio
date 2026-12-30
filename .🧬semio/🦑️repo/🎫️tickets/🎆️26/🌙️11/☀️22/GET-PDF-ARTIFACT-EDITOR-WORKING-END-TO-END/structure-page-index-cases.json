@@ -1,0 +1,73 @@
+[
+  {
+    "name": "retained keys use current page order",
+    "snapshot": [
+      12,
+      34,
+      6
+    ],
+    "raw": [
+      6,
+      12,
+      34
+    ]
+  },
+  {
+    "name": "duplicate current keys refuse ambiguous page references",
+    "snapshot": [
+      8,
+      8,
+      7,
+      null
+    ],
+    "raw": [
+      7,
+      8,
+      451,
+      null
+    ]
+  },
+  {
+    "name": "duplicate raw keys refuse ambiguous page references",
+    "snapshot": [
+      12,
+      34,
+      6
+    ],
+    "raw": [
+      6,
+      6,
+      12
+    ]
+  },
+  {
+    "name": "negative or overflowing key uses traversal",
+    "snapshot": [
+      0,
+      1,
+      2
+    ],
+    "raw": [
+      -1,
+      4294967296,
+      0
+    ]
+  },
+  {
+    "name": "only one raw page may claim a current index",
+    "snapshot": [
+      12,
+      null,
+      4
+    ],
+    "raw": [
+      4,
+      null,
+      null
+    ]
+  },
+  {
+    "name": "many pages do not repeat key search",
+    "repeat": 512
+  }
+]

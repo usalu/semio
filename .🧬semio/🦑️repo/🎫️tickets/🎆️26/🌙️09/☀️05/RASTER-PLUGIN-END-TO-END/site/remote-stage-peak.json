@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "stage": "optimize",
+      "inputBytes": 181558211,
+      "predictedBytes": 6614908929,
+      "megabytes": 6309
+    },
+    {
+      "stage": "transpile",
+      "inputBytes": 8,
+      "predictedBytes": 3443523585,
+      "megabytes": 3285
+    }
+  ]
+}

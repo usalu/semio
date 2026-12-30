@@ -1,0 +1,50 @@
+[
+  {
+    "name": "mixed directory case",
+    "files": [
+      "assets/one.js",
+      "Assets/two.js"
+    ],
+    "refuse": true
+  },
+  {
+    "name": "mixed Unicode directory forms",
+    "files": [
+      "café/one.js",
+      "café/two.js"
+    ],
+    "refuse": true
+  },
+  {
+    "name": "file before directory",
+    "files": [
+      "assets",
+      "assets/two.js"
+    ],
+    "refuse": true
+  },
+  {
+    "name": "directory before file",
+    "files": [
+      "assets/two.js",
+      "assets"
+    ],
+    "refuse": true
+  },
+  {
+    "name": "shared exact directory",
+    "files": [
+      "assets/one.js",
+      "assets/two.js"
+    ],
+    "refuse": false
+  },
+  {
+    "name": "distinct sibling directories",
+    "files": [
+      "assets/one/one.js",
+      "assets/two/two.js"
+    ],
+    "refuse": false
+  }
+]

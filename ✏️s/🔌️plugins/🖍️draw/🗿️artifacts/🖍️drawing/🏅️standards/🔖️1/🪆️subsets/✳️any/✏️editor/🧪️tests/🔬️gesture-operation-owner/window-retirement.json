@@ -1,0 +1,10 @@
+{
+  "instance": 93,
+  "otherInstance": 94,
+  "retired": "left",
+  "survivor": "right",
+  "events": [
+    "retiring",
+    "retiring"
+  ]
+}

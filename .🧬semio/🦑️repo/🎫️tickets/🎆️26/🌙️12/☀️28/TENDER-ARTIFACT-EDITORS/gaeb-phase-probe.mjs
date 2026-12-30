@@ -1,0 +1,3 @@
+import {readFileSync} from 'node:fs';import{resolve}from'node:path';import{pathToFileURL}from'node:url';
+const base=resolve('✏️s/🔌️plugins/📑️tender');const {readXmlDocument}=await import(pathToFileURL(resolve(base,'formats/xml.ts')).href);
+const source=readFileSync(resolve(base,'🗿️artifacts/🧪️exchange/gaeb-basic.x82'),'utf8');for(const p of ['80','81']){const xml=source.replaceAll('/DA82/','/DA'+p+'/').replace('<DP>82</DP>','<DP>'+p+'</DP>');try{let [doc,format]=readXmlDocument(xml);console.log('synthetic',p,'reported',format,'items',doc.items.length,'price',doc.items[1].price)}catch(e){console.log('synthetic',p,'refused',e.message)}}

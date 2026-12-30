@@ -4612,6 +4612,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-acoustic-simulation"
+version = "0.1.0"
+
+[[package]]
 name = "semio-draw-member-decode"
 version = "0.1.0"
 dependencies = [
@@ -5318,6 +5322,7 @@ dependencies = [
  "semio-framework-3d-brep-vector",
  "semio-framework-mesh-engine",
  "semio-framework-number",
+ "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-persistent",
@@ -9667,6 +9672,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-hub-acoustic-component"
+version = "0.1.0"
+dependencies = [
+ "semio-acoustic-simulation",
+ "semio-framework",
+ "semio-framework-2d-compute",
+ "semio-framework-artifact-reference",
+ "semio-framework-composition-admission",
+ "semio-framework-diagnostic",
+ "semio-framework-dispatch-macros",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-job",
+ "semio-framework-job-payload",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-tool-run",
+ "semio-framework-tool-run-tick-wire",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-plugin-tool-run",
+ "semio-s-artifact-stdio-contract",
+ "semio-ui-contract",
+]
+
+[[package]]
 name = "semio-hub-admin-routes"
 version = "0.1.0"
 dependencies = [
@@ -11501,113 +11536,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-async-macros",
- "semio-framework-dispatch-macros",
- "semio-framework-job",
- "semio-framework-pack",
- "semio-framework-test-fixtures",
- "semio-hub-norm-din16798-editor",
- "semio-hub-norm-din16798-viewer",
- "semio-hub-norm-din4108-editor",
- "semio-hub-norm-din4108-viewer",
- "semio-hub-norm-iso16757-editor",
- "semio-hub-norm-iso16757-viewer",
- "semio-hub-norm-vdi3805-editor",
- "semio-hub-norm-vdi3805-viewer",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-norm-contract",
- "semio-s-artifact-norm-din16798",
- "semio-s-artifact-norm-din16798-editor",
- "semio-s-artifact-norm-din16798-examples",
- "semio-s-artifact-norm-din16798-model",
- "semio-s-artifact-norm-din16798-viewer",
- "semio-s-artifact-norm-din4108",
- "semio-s-artifact-norm-din4108-editor",
- "semio-s-artifact-norm-din4108-examples",
- "semio-s-artifact-norm-din4108-model",
- "semio-s-artifact-norm-din4108-viewer",
- "semio-s-artifact-norm-iso16757",
- "semio-s-artifact-norm-iso16757-editor",
- "semio-s-artifact-norm-iso16757-examples",
- "semio-s-artifact-norm-iso16757-model",
- "semio-s-artifact-norm-iso16757-viewer",
- "semio-s-artifact-norm-vdi3805",
- "semio-s-artifact-norm-vdi3805-editor",
- "semio-s-artifact-norm-vdi3805-examples",
- "semio-s-artifact-norm-vdi3805-examples-failing",
- "semio-s-artifact-norm-vdi3805-model",
- "semio-s-artifact-norm-vdi3805-viewer",
- "semio-s-plugin-norm-app-surface",
- "semio-s-plugin-norm-compliance",
- "semio-ui-locale",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "semio-hub-norm-component"
-version = "0.1.0"
-dependencies = [
- "semio-framework-async",
- "semio-framework-pack",
- "semio-hub-norm",
- "semio-plugin",
-]
-
-[[package]]
-name = "semio-hub-norm-din16798-editor"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-dispatch-macros",
- "semio-framework-job",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-norm-din16798-editor",
-]
-
-[[package]]
-name = "semio-hub-norm-din16798-viewer"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-dispatch-macros",
- "semio-framework-job",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-norm-din16798-viewer",
-]
-
-[[package]]
-name = "semio-hub-norm-din4108-editor"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-dispatch-macros",
- "semio-framework-job",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-norm-din4108-editor",
-]
-
-[[package]]
-name = "semio-hub-norm-din4108-viewer"
-version = "0.1.0"
-dependencies = [
- "semio-framework",
- "semio-framework-dispatch-macros",
- "semio-framework-job",
- "semio-os-kernel",
- "semio-plugin",
- "semio-s-artifact-norm-din4108-viewer",
-]
-
-[[package]]
 name = "semio-hub-norm-energy"
 version = "0.1.0"
 dependencies = [
@@ -11617,17 +11545,31 @@ dependencies = [
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-test-fixtures",
+ "semio-hub-norm-energy-din16798-editor",
+ "semio-hub-norm-energy-din16798-viewer",
  "semio-hub-norm-energy-din18599-editor",
  "semio-hub-norm-energy-din18599-editor-registration",
  "semio-hub-norm-energy-din18599-viewer",
  "semio-hub-norm-energy-din18599-viewer-registration",
+ "semio-hub-norm-energy-din4108-editor",
+ "semio-hub-norm-energy-din4108-viewer",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-norm-din16798",
+ "semio-s-artifact-norm-din16798-editor",
+ "semio-s-artifact-norm-din16798-examples",
+ "semio-s-artifact-norm-din16798-model",
+ "semio-s-artifact-norm-din16798-viewer",
  "semio-s-artifact-norm-din18599",
  "semio-s-artifact-norm-din18599-editor",
  "semio-s-artifact-norm-din18599-examples",
  "semio-s-artifact-norm-din18599-model",
  "semio-s-artifact-norm-din18599-viewer",
+ "semio-s-artifact-norm-din4108",
+ "semio-s-artifact-norm-din4108-editor",
+ "semio-s-artifact-norm-din4108-examples",
+ "semio-s-artifact-norm-din4108-model",
+ "semio-s-artifact-norm-din4108-viewer",
  "semio-s-plugin-norm-app-surface",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
@@ -11642,6 +11584,30 @@ dependencies = [
  "semio-framework-pack",
  "semio-hub-norm-energy",
  "semio-plugin",
+]
+
+[[package]]
+name = "semio-hub-norm-energy-din16798-editor"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-norm-din16798-editor",
+]
+
+[[package]]
+name = "semio-hub-norm-energy-din16798-viewer"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-norm-din16798-viewer",
 ]
 
 [[package]]
@@ -11691,6 +11657,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-hub-norm-energy-din4108-editor"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-norm-din4108-editor",
+]
+
+[[package]]
+name = "semio-hub-norm-energy-din4108-viewer"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-norm-din4108-viewer",
+]
+
+[[package]]
 name = "semio-hub-norm-eurocode"
 version = "0.1.0"
 dependencies = [
@@ -11704,10 +11694,6 @@ dependencies = [
  "semio-hub-norm-eurocode-en1990-viewer",
  "semio-hub-norm-eurocode-en1991-editor",
  "semio-hub-norm-eurocode-en1991-viewer",
- "semio-hub-norm-eurocode-en1997-editor",
- "semio-hub-norm-eurocode-en1997-viewer",
- "semio-hub-norm-eurocode-en1998-editor",
- "semio-hub-norm-eurocode-en1998-viewer",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-en1990",
@@ -11720,16 +11706,6 @@ dependencies = [
  "semio-s-artifact-norm-en1991-examples",
  "semio-s-artifact-norm-en1991-model",
  "semio-s-artifact-norm-en1991-viewer",
- "semio-s-artifact-norm-en1997",
- "semio-s-artifact-norm-en1997-editor",
- "semio-s-artifact-norm-en1997-examples",
- "semio-s-artifact-norm-en1997-model",
- "semio-s-artifact-norm-en1997-viewer",
- "semio-s-artifact-norm-en1998",
- "semio-s-artifact-norm-en1998-editor",
- "semio-s-artifact-norm-en1998-examples",
- "semio-s-artifact-norm-en1998-model",
- "semio-s-artifact-norm-en1998-viewer",
  "semio-s-plugin-norm-app-surface",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
@@ -11795,7 +11771,49 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm-eurocode-en1997-editor"
+name = "semio-hub-norm-eurocode-ground"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-async-macros",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-test-fixtures",
+ "semio-hub-norm-eurocode-ground-en1997-editor",
+ "semio-hub-norm-eurocode-ground-en1997-viewer",
+ "semio-hub-norm-eurocode-ground-en1998-editor",
+ "semio-hub-norm-eurocode-ground-en1998-viewer",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-norm-en1997",
+ "semio-s-artifact-norm-en1997-editor",
+ "semio-s-artifact-norm-en1997-examples",
+ "semio-s-artifact-norm-en1997-model",
+ "semio-s-artifact-norm-en1997-viewer",
+ "semio-s-artifact-norm-en1998",
+ "semio-s-artifact-norm-en1998-editor",
+ "semio-s-artifact-norm-en1998-examples",
+ "semio-s-artifact-norm-en1998-model",
+ "semio-s-artifact-norm-en1998-viewer",
+ "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-compliance",
+ "semio-ui-locale",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-hub-norm-eurocode-ground-component"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-hub-norm-eurocode-ground",
+ "semio-plugin",
+]
+
+[[package]]
+name = "semio-hub-norm-eurocode-ground-en1997-editor"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -11807,7 +11825,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm-eurocode-en1997-viewer"
+name = "semio-hub-norm-eurocode-ground-en1997-viewer"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -11819,7 +11837,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm-eurocode-en1998-editor"
+name = "semio-hub-norm-eurocode-ground-en1998-editor"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -11831,7 +11849,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm-eurocode-en1998-viewer"
+name = "semio-hub-norm-eurocode-ground-en1998-viewer"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -12085,7 +12103,50 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm-iso16757-editor"
+name = "semio-hub-norm-product-data"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-async-macros",
+ "semio-framework-dispatch-macros",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-test-fixtures",
+ "semio-hub-norm-product-data-iso16757-editor",
+ "semio-hub-norm-product-data-iso16757-viewer",
+ "semio-hub-norm-product-data-vdi3805-editor",
+ "semio-hub-norm-product-data-vdi3805-viewer",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-norm-iso16757",
+ "semio-s-artifact-norm-iso16757-editor",
+ "semio-s-artifact-norm-iso16757-examples",
+ "semio-s-artifact-norm-iso16757-model",
+ "semio-s-artifact-norm-iso16757-viewer",
+ "semio-s-artifact-norm-vdi3805",
+ "semio-s-artifact-norm-vdi3805-editor",
+ "semio-s-artifact-norm-vdi3805-examples",
+ "semio-s-artifact-norm-vdi3805-examples-failing",
+ "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-artifact-norm-vdi3805-viewer",
+ "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-compliance",
+ "semio-ui-locale",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "semio-hub-norm-product-data-component"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-pack",
+ "semio-hub-norm-product-data",
+ "semio-plugin",
+]
+
+[[package]]
+name = "semio-hub-norm-product-data-iso16757-editor"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -12097,7 +12158,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm-iso16757-viewer"
+name = "semio-hub-norm-product-data-iso16757-viewer"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -12109,7 +12170,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm-vdi3805-editor"
+name = "semio-hub-norm-product-data-vdi3805-editor"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -12121,7 +12182,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-hub-norm-vdi3805-viewer"
+name = "semio-hub-norm-product-data-vdi3805-viewer"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
@@ -17722,7 +17783,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-codec",
  "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -18845,13 +18908,12 @@ dependencies = [
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-graph-dsl",
- "semio-framework-graph-engine",
  "semio-framework-graph-manifest",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
- "semio-os-kernel",
+ "semio-os-vcs",
  "semio-ui-styling",
 ]
 
@@ -20564,6 +20626,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job-payload",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-paged-list",
@@ -21095,12 +21158,14 @@ dependencies = [
 name = "semio-os-store-engine-derived"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
+ "semio-os-store-backbone",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
  "semio-os-store-ledger",
@@ -21887,6 +21952,7 @@ dependencies = [
  "semio-framework-pack-json",
  "semio-framework-pixels-tiles",
  "semio-framework-process-routing-workspace",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-directory",
@@ -22585,13 +22651,11 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-replication-command-ingress",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
+ "semio-plugin-decl-media-ingress",
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -22609,6 +22673,18 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-media-ingress"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -22810,6 +22886,7 @@ dependencies = [
  "semio-plugin-transient-publication",
  "semio-plugin-window-config",
  "semio-plugin-window-config-registry",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -23989,6 +24066,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-tool-machine",
 ]
 
 [[package]]
@@ -40343,8 +40421,10 @@ dependencies = [
  "semio-framework-async",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
+ "semio-framework-replication-mutation",
  "semio-framework-schema",
  "semio-framework-value",
  "semio-framework-value-derive",
@@ -40814,6 +40894,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-block-5d-editor-state",
  "semio-s-artifact-block-5d-io",
  "semio-s-artifact-block-5d-io-read",
  "semio-s-artifact-block-5d-io-write",
@@ -40830,8 +40911,28 @@ dependencies = [
  "semio-s-plugin-block",
  "semio-s-plugin-block-catalog",
  "semio-s-plugin-block-exchange",
+ "semio-s-plugin-block-hubs",
  "semio-ui-contract",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-block-5d-editor-state"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-diagnostic",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-pack",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-plugin-block",
 ]
 
 [[package]]
@@ -41116,6 +41217,12 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-block-5d-diff",
  "semio-s-artifact-block-5d-model",
+ "semio-s-artifact-block-5d-mut-grip-kinds",
+ "semio-s-artifact-block-5d-mut-grips",
+ "semio-s-artifact-block-5d-mut-meta",
+ "semio-s-artifact-block-5d-mut-part-kind",
+ "semio-s-artifact-block-5d-mut-representations",
+ "semio-s-artifact-block-5d-mut-representations-2",
  "semio-s-artifact-block-5d-mutations",
  "semio-s-plugin-block",
 ]
@@ -43599,7 +43706,6 @@ dependencies = [
  "semio-framework-composition-admission",
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
- "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
@@ -43615,6 +43721,7 @@ dependencies = [
  "semio-s-artifact-energy-model-editor-commands",
  "semio-s-artifact-energy-model-editor-config",
  "semio-s-artifact-energy-model-editor-edit",
+ "semio-s-artifact-energy-model-editor-file-transfer",
  "semio-s-artifact-energy-model-editor-inspector",
  "semio-s-artifact-energy-model-editor-interaction",
  "semio-s-artifact-energy-model-editor-panels",
@@ -43766,6 +43873,25 @@ dependencies = [
  "semio-ui-contract",
  "semio-ui-locale",
  "serde",
+]
+
+[[package]]
+name = "semio-s-artifact-energy-model-editor-file-transfer"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-io-base64",
+ "semio-framework-value",
+ "semio-plugin",
+ "semio-s-artifact-energy-model-editor-commands",
+ "semio-s-artifact-energy-model-editor-results",
+ "semio-s-artifact-energy-model-export",
+ "semio-s-artifact-energy-model-import",
+ "semio-s-artifact-energy-model-session",
+ "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-model",
+ "semio-ui-locale",
 ]
 
 [[package]]
@@ -44149,6 +44275,7 @@ dependencies = [
  "semio-s-artifact-energy-model-diff-patch",
  "semio-s-artifact-energy-model-native-derive",
  "semio-s-artifact-energy-model-native-mutations",
+ "semio-s-artifact-energy-model-native-mutations-lifecycle",
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-plugin-energy-engine-model",
  "semio-ui-locale",
@@ -44328,6 +44455,7 @@ dependencies = [
  "semio-s-artifact-energy-model-diff-patch",
  "semio-s-artifact-energy-model-native-derive",
  "semio-s-artifact-energy-model-native-mutations",
+ "semio-s-artifact-energy-model-native-mutations-lifecycle",
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-plugin-energy-engine-geometry",
  "semio-s-plugin-energy-engine-model",
@@ -45149,6 +45277,7 @@ dependencies = [
  "semio-s-artifact-energy-model-native-mutations",
  "semio-s-artifact-energy-model-native-mutations-lifecycle",
  "semio-s-artifact-energy-model-snapshot",
+ "semio-s-plugin-energy-engine-geometry",
  "semio-s-plugin-energy-engine-model",
  "semio-ui-locale",
 ]
@@ -45560,6 +45689,7 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-value",
  "semio-framework-value-persistent",
+ "semio-framework-value-snapshot-projection",
  "semio-os-kernel",
  "semio-s-artifact-energy-model-diff",
  "semio-s-artifact-energy-model-native-mutations",
@@ -45622,6 +45752,7 @@ dependencies = [
  "semio-plugin",
  "semio-plugin-actor-host",
  "semio-plugin-decl-views",
+ "semio-s-artifact-energy-model-native-mutations",
  "semio-s-artifact-energy-model-snapshot",
  "semio-s-artifact-stdio-epw",
  "semio-s-plugin-energy-engine-air-exchange",
@@ -50160,7 +50291,6 @@ dependencies = [
  "semio-framework-dsl-record-derive",
  "semio-framework-pack-json",
  "semio-framework-pixels",
- "semio-framework-tool-machine",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-plugin",
@@ -50188,6 +50318,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-lowpoly-lowpoly-config",
+ "semio-s-artifact-lowpoly-lowpoly-engine",
  "semio-s-artifact-lowpoly-lowpoly-kit",
  "semio-s-artifact-lowpoly-lowpoly-model",
  "semio-s-artifact-lowpoly-lowpoly-mut-geometry",
@@ -50226,6 +50357,7 @@ dependencies = [
  "semio-framework-3d",
  "semio-framework-action-bus",
  "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-job",
@@ -50234,6 +50366,7 @@ dependencies = [
  "semio-framework-schema-registry",
  "semio-framework-tool-machine",
  "semio-framework-value",
+ "semio-framework-value-derive",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
  "semio-os-kernel",
@@ -51628,6 +51761,7 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-din16798-inspection",
  "semio-s-artifact-norm-din16798-model",
  "semio-s-plugin-norm-compliance",
 ]
@@ -51712,6 +51846,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-din16798-inspection"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-din16798-model",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-din16798-io"
 version = "0.1.0"
 dependencies = [
@@ -51785,7 +51927,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -51974,7 +52116,7 @@ dependencies = [
  "semio-s-artifact-norm-din16798-mut-thermal",
  "semio-s-artifact-norm-din16798-mut-ventilation",
  "semio-s-artifact-norm-din16798-mut-zones",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -52081,6 +52223,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -52226,7 +52369,7 @@ dependencies = [
  "semio-s-artifact-stdio-semio-table-member",
  "semio-s-artifact-stdio-semio-table-model",
  "semio-s-artifact-stdio-semio-value-model",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -52256,6 +52399,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
 
@@ -52298,6 +52442,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-artifact-norm-din18599-mut-building-more",
  "semio-ui-locale",
 ]
 
@@ -52312,6 +52457,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-artifact-norm-din18599-mut-building-more",
  "semio-ui-locale",
 ]
 
@@ -52326,6 +52472,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-din18599-diff",
  "semio-s-artifact-norm-din18599-model",
+ "semio-s-artifact-norm-din18599-mut-building-more",
  "semio-ui-locale",
 ]
 
@@ -52369,7 +52516,7 @@ dependencies = [
  "semio-s-artifact-norm-din18599-mut-zone-fields",
  "semio-s-artifact-norm-din18599-mut-zone-rows",
  "semio-s-artifact-norm-din18599-mut-zoning",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -52445,6 +52592,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-din4108-airtightness-plans"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-din4108-bonding-cases"
 version = "0.1.0"
 dependencies = [
@@ -52458,14 +52612,17 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-din4108-airtightness-plans",
  "semio-s-artifact-norm-din4108-bonding-cases",
  "semio-s-artifact-norm-din4108-connection-cases",
  "semio-s-artifact-norm-din4108-construction-rules",
  "semio-s-artifact-norm-din4108-detail-cases",
  "semio-s-artifact-norm-din4108-model",
+ "semio-s-artifact-norm-din4108-moisture-catalogue",
  "semio-s-artifact-norm-din4108-mould-cases",
  "semio-s-artifact-norm-din4108-rain-cases",
  "semio-s-artifact-norm-din4108-roof-cases",
+ "semio-s-artifact-norm-din4108-room-scope",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -52531,6 +52688,7 @@ dependencies = [
  "semio-s-artifact-norm-din4108-model",
  "semio-s-artifact-norm-din4108-mutations",
  "semio-s-artifact-norm-din4108-scene",
+ "semio-s-artifact-norm-din4108-spec-trace",
  "semio-s-plugin-norm-app-surface",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-results-config",
@@ -52618,7 +52776,16 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-moisture-catalogue"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-din4108-construction-rules",
+ "semio-s-artifact-norm-din4108-roof-cases",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -52770,7 +52937,7 @@ dependencies = [
  "semio-s-artifact-norm-din4108-mut-thermal-bridge",
  "semio-s-artifact-norm-din4108-mut-windows",
  "semio-s-artifact-norm-din4108-mut-zones",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -52787,6 +52954,13 @@ name = "semio-s-artifact-norm-din4108-roof-cases"
 version = "0.1.0"
 dependencies = [
  "semio-s-artifact-norm-din4108-construction-rules",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-room-scope"
+version = "0.1.0"
+dependencies = [
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -52815,6 +52989,13 @@ dependencies = [
  "semio-s-artifact-norm-din4108-diff",
  "semio-s-artifact-norm-din4108-model",
  "semio-s-artifact-norm-din4108-mutations",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-din4108-spec-trace"
+version = "0.1.0"
+dependencies = [
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -53074,7 +53255,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-contract",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -53579,7 +53760,7 @@ dependencies = [
  "semio-framework-value",
  "semio-s-artifact-norm-en1990-model",
  "semio-s-artifact-norm-en1990-mutations",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -54048,7 +54229,7 @@ dependencies = [
  "semio-s-artifact-norm-en1991-model-json-schema",
  "semio-s-artifact-norm-en1991-model-proto",
  "semio-s-artifact-norm-en1991-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -55118,7 +55299,7 @@ dependencies = [
  "semio-s-artifact-norm-en1991-mutations-proto",
  "semio-s-artifact-norm-en1991-mutations-protocol",
  "semio-s-artifact-norm-en1991-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -55293,8 +55474,9 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
- "semio-s-artifact-norm-en1992-checks-case-inputs",
+ "semio-s-artifact-norm-en1992-checks-evidence",
  "semio-s-artifact-norm-en1992-checks-specials",
+ "semio-s-artifact-norm-en1992-member-resistance",
  "semio-s-artifact-norm-en1992-model",
  "semio-s-artifact-norm-en1992-spec-trace",
  "semio-s-plugin-norm-compliance",
@@ -55315,6 +55497,17 @@ dependencies = [
  "semio-framework-schema",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-en1992-model",
+ "semio-s-plugin-norm-compliance",
+ "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1992-checks-evidence"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1992-checks-case-inputs",
+ "semio-s-artifact-norm-en1992-checks-specials",
  "semio-s-artifact-norm-en1992-model",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
@@ -55540,6 +55733,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-en1992-member-resistance"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1992-checks-evidence",
+ "semio-s-artifact-norm-en1992-checks-specials",
+ "semio-s-artifact-norm-en1992-model",
+ "semio-s-plugin-norm-compliance",
+ "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-en1992-model"
 version = "0.1.0"
 dependencies = [
@@ -55561,7 +55765,7 @@ dependencies = [
  "semio-s-artifact-norm-en1992-model-json-schema",
  "semio-s-artifact-norm-en1992-model-proto",
  "semio-s-artifact-norm-en1992-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -56147,7 +56351,7 @@ dependencies = [
  "semio-s-artifact-norm-en1992-mutations-json-schema",
  "semio-s-artifact-norm-en1992-mutations-proto",
  "semio-s-artifact-norm-en1992-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-ui-locale",
 ]
 
@@ -56155,7 +56359,7 @@ dependencies = [
 name = "semio-s-artifact-norm-en1992-mutations-edit-rules"
 version = "0.1.0"
 dependencies = [
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -56299,6 +56503,16 @@ dependencies = [
  "semio-s-artifact-norm-en1993-parts",
  "semio-s-artifact-norm-en1993-spec-trace",
  "semio-s-plugin-norm-compliance",
+ "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1993-checks-catalogue"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1993-checks-domain",
+ "semio-s-artifact-norm-en1993-clauses",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -56310,6 +56524,32 @@ dependencies = [
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-os-kernel",
+ "semio-s-artifact-norm-en1993-checks-catalogue",
+ "semio-s-artifact-norm-en1993-checks-domain",
+ "semio-s-artifact-norm-en1993-checks-frame-context",
+ "semio-s-artifact-norm-en1993-clauses",
+ "semio-s-artifact-norm-en1993-frame-eigen",
+ "semio-s-artifact-norm-en1993-model",
+ "semio-s-artifact-norm-en1993-parts",
+ "semio-s-plugin-norm-compliance",
+ "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1993-checks-domain"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1993-checks-frame-context",
+ "semio-s-artifact-norm-en1993-clauses",
+ "semio-s-artifact-norm-en1993-model",
+ "semio-s-artifact-norm-en1993-parts",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1993-checks-frame-context"
+version = "0.1.0"
+dependencies = [
  "semio-s-artifact-norm-en1993-clauses",
  "semio-s-artifact-norm-en1993-frame-eigen",
  "semio-s-artifact-norm-en1993-model",
@@ -56329,6 +56569,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-en1993-checks-core",
  "semio-s-artifact-norm-en1993-checks-special-frames",
+ "semio-s-artifact-norm-en1993-checks-special-parts",
  "semio-s-artifact-norm-en1993-clauses",
  "semio-s-artifact-norm-en1993-clauses-annex",
  "semio-s-artifact-norm-en1993-frame-eigen",
@@ -56352,6 +56593,16 @@ dependencies = [
  "semio-s-artifact-norm-en1993-model",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1993-checks-special-parts"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1993-checks-core",
+ "semio-s-artifact-norm-en1993-checks-special-frames",
+ "semio-s-artifact-norm-en1993-model",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -56741,7 +56992,7 @@ dependencies = [
  "semio-s-artifact-norm-en1993-model-rows-structures",
  "semio-s-artifact-norm-en1993-model-sqlite-ddl",
  "semio-s-artifact-norm-en1993-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -59248,7 +59499,7 @@ dependencies = [
  "semio-s-artifact-norm-en1993-mutations-proto",
  "semio-s-artifact-norm-en1993-mutations-protocol",
  "semio-s-artifact-norm-en1993-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-ui-locale",
 ]
 
@@ -59256,7 +59507,7 @@ dependencies = [
 name = "semio-s-artifact-norm-en1993-mutations-edit-rules"
 version = "0.1.0"
 dependencies = [
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -59454,6 +59705,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-en1994-compliance-fire"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1994-checks",
+ "semio-s-artifact-norm-en1994-checks-catalogue-fatigue",
+ "semio-s-artifact-norm-en1994-compliance-shared",
+ "semio-s-artifact-norm-en1994-model",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1994-compliance-shared"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1994-checks",
+ "semio-s-artifact-norm-en1994-model",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-en1994-diff"
 version = "0.1.0"
 dependencies = [
@@ -59591,6 +59862,8 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-en1994-checks",
  "semio-s-artifact-norm-en1994-checks-catalogue-fatigue",
+ "semio-s-artifact-norm-en1994-compliance-fire",
+ "semio-s-artifact-norm-en1994-compliance-shared",
  "semio-s-artifact-norm-en1994-model",
  "semio-s-plugin-norm-compliance",
 ]
@@ -59664,7 +59937,7 @@ dependencies = [
  "semio-s-artifact-norm-en1994-model-json-schema",
  "semio-s-artifact-norm-en1994-model-proto",
  "semio-s-artifact-norm-en1994-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -60115,7 +60388,7 @@ dependencies = [
  "semio-s-artifact-norm-en1994-mutations-proto",
  "semio-s-artifact-norm-en1994-mutations-protocol",
  "semio-s-artifact-norm-en1994-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-ui-locale",
 ]
 
@@ -60123,7 +60396,7 @@ dependencies = [
 name = "semio-s-artifact-norm-en1994-mutations-edit-rules"
 version = "0.1.0"
 dependencies = [
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -60419,9 +60692,26 @@ dependencies = [
 name = "semio-s-artifact-norm-en1995-kernel"
 version = "0.1.0"
 dependencies = [
+ "semio-s-artifact-norm-en1995-kernel-catalogue-data",
+ "semio-s-artifact-norm-en1995-kernel-primitives",
  "semio-s-artifact-norm-en1995-model",
+ "semio-s-artifact-norm-en1995-strength-tables",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1995-kernel-catalogue-data"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1995-kernel-primitives"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -60446,7 +60736,7 @@ dependencies = [
  "semio-s-artifact-norm-en1995-model-json-schema",
  "semio-s-artifact-norm-en1995-model-proto",
  "semio-s-artifact-norm-en1995-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -61096,7 +61386,7 @@ version = "0.1.0"
 dependencies = [
  "semio-s-artifact-norm-en1995-model",
  "semio-s-artifact-norm-en1995-mutations",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -61203,6 +61493,16 @@ version = "0.1.0"
 dependencies = [
  "semio-s-artifact-norm-en1995-kernel",
  "semio-s-artifact-norm-en1995-model",
+ "semio-s-artifact-norm-en1995-schema-timber-validation",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1995-schema-timber-validation"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1995-kernel",
+ "semio-s-artifact-norm-en1995-model",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -61210,6 +61510,14 @@ dependencies = [
 name = "semio-s-artifact-norm-en1995-spec-trace"
 version = "0.1.0"
 dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1995-strength-tables"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1995-model",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -61511,7 +61819,7 @@ dependencies = [
  "semio-s-artifact-norm-en1996-model-json-schema",
  "semio-s-artifact-norm-en1996-model-proto",
  "semio-s-artifact-norm-en1996-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -61996,7 +62304,7 @@ version = "0.1.0"
 dependencies = [
  "semio-s-artifact-norm-en1996-model",
  "semio-s-artifact-norm-en1996-mutations",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
 ]
 
 [[package]]
@@ -62155,6 +62463,7 @@ dependencies = [
  "semio-s-artifact-norm-en1997-model",
  "semio-s-artifact-norm-en1997-spec-trace",
  "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
 ]
@@ -62177,6 +62486,8 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-en1997-checks-case-inputs",
  "semio-s-artifact-norm-en1997-model",
+ "semio-s-artifact-norm-en1997-pile-factors",
+ "semio-s-artifact-norm-en1997-settlement-formulas",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
 ]
@@ -62191,11 +62502,22 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-norm-en1997-checks-catalogue",
+ "semio-s-artifact-norm-en1997-checks-ground-core",
  "semio-s-artifact-norm-en1997-model",
  "semio-s-artifact-norm-en1997-spec-trace",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1997-checks-ground-core"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1997-checks-catalogue",
+ "semio-s-artifact-norm-en1997-model",
+ "semio-s-plugin-norm-app-surface-live-core",
+ "semio-s-plugin-norm-compliance",
 ]
 
 [[package]]
@@ -62472,7 +62794,7 @@ dependencies = [
  "semio-s-artifact-norm-en1997-model-json-schema",
  "semio-s-artifact-norm-en1997-model-proto",
  "semio-s-artifact-norm-en1997-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -63158,7 +63480,7 @@ dependencies = [
  "semio-s-artifact-norm-en1997-mutations-proto",
  "semio-s-artifact-norm-en1997-mutations-protocol",
  "semio-s-artifact-norm-en1997-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -63182,6 +63504,14 @@ version = "0.1.0"
 [[package]]
 name = "semio-s-artifact-norm-en1997-mutations-typescript"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-artifact-norm-en1997-pile-factors"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1997-model",
+ "semio-s-plugin-norm-compliance",
+]
 
 [[package]]
 name = "semio-s-artifact-norm-en1997-scene"
@@ -63224,6 +63554,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-en1997-settlement-formulas"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-en1997-model",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-en1997-showcase"
 version = "0.1.0"
 dependencies = [
@@ -63254,6 +63592,7 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-norm-en1997-checks",
  "semio-s-artifact-norm-en1997-inferences",
  "semio-s-artifact-norm-en1997-model",
  "semio-s-artifact-norm-en1997-mutations",
@@ -63447,6 +63786,7 @@ dependencies = [
  "semio-s-artifact-norm-en1998-inferences-structural",
  "semio-s-artifact-norm-en1998-model",
  "semio-s-artifact-norm-en1998-schema",
+ "semio-s-artifact-norm-en1998-spec-trace",
  "semio-s-artifact-norm-en1998-structure-checks",
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-mechanics",
@@ -63550,7 +63890,7 @@ dependencies = [
  "semio-s-artifact-norm-en1998-model-json-schema",
  "semio-s-artifact-norm-en1998-model-proto",
  "semio-s-artifact-norm-en1998-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -63918,6 +64258,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-en1998-diff",
  "semio-s-artifact-norm-en1998-model",
+ "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
 
@@ -64716,7 +65057,8 @@ dependencies = [
  "semio-s-artifact-norm-en1998-mutations-typescript",
  "semio-s-artifact-norm-en1998-schema-formulas",
  "semio-s-artifact-norm-en1998-schema-formulas-catalogue",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
+ "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
 
@@ -64948,6 +65290,13 @@ version = "0.1.0"
 
 [[package]]
 name = "semio-s-artifact-norm-en1998-schema-part4"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-en1998-spec-trace"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-compliance",
@@ -65316,7 +65665,7 @@ dependencies = [
  "semio-s-artifact-norm-en1999-model-json-schema",
  "semio-s-artifact-norm-en1999-model-proto",
  "semio-s-artifact-norm-en1999-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -66099,7 +66448,7 @@ dependencies = [
  "semio-s-artifact-norm-en1999-mutations-json-schema",
  "semio-s-artifact-norm-en1999-mutations-proto",
  "semio-s-artifact-norm-en1999-mutations-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -66268,6 +66617,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-norm-iso16757-draft-editor"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-diagnostic",
+ "semio-framework-pack-json",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-norm-iso16757-handcrafted",
+ "semio-s-artifact-norm-iso16757-model",
+ "semio-s-plugin-norm-app-surface",
+ "semio-ui-locale",
+]
+
+[[package]]
 name = "semio-s-artifact-norm-iso16757-editor"
 version = "0.1.0"
 dependencies = [
@@ -66286,9 +66650,11 @@ dependencies = [
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-iso16757-checks-common",
+ "semio-s-artifact-norm-iso16757-draft-editor",
  "semio-s-artifact-norm-iso16757-examples",
  "semio-s-artifact-norm-iso16757-field-meta",
  "semio-s-artifact-norm-iso16757-handcrafted",
+ "semio-s-artifact-norm-iso16757-ifc-transfer",
  "semio-s-artifact-norm-iso16757-inferences",
  "semio-s-artifact-norm-iso16757-io",
  "semio-s-artifact-norm-iso16757-model",
@@ -66327,6 +66693,7 @@ dependencies = [
 name = "semio-s-artifact-norm-iso16757-handcrafted"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-value",
  "semio-os-kernel",
  "semio-plugin",
  "semio-s-artifact-norm-iso16757-model",
@@ -66335,6 +66702,18 @@ dependencies = [
  "semio-s-plugin-norm-compliance",
  "semio-s-plugin-norm-structural-scene",
  "semio-ui-locale",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-iso16757-ifc-transfer"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-job",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-norm-iso16757-checks-common",
+ "semio-s-artifact-norm-iso16757-model",
 ]
 
 [[package]]
@@ -66434,7 +66813,7 @@ dependencies = [
  "semio-s-artifact-norm-iso16757-model-json-schema",
  "semio-s-artifact-norm-iso16757-model-proto",
  "semio-s-artifact-norm-iso16757-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -66575,7 +66954,7 @@ dependencies = [
  "semio-s-artifact-norm-iso16757-mut-definitions",
  "semio-s-artifact-norm-iso16757-mut-products",
  "semio-s-artifact-norm-iso16757-mut-selection",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -66782,6 +67161,27 @@ dependencies = [
  "semio-framework-value-derive",
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-checks",
+ "semio-s-artifact-norm-vdi3805-inferences-check-evidence",
+ "semio-s-artifact-norm-vdi3805-inferences-sheet-checks",
+ "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-vdi3805-inferences-check-evidence"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-vdi3805-checks",
+ "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-plugin-norm-compliance",
+]
+
+[[package]]
+name = "semio-s-artifact-norm-vdi3805-inferences-sheet-checks"
+version = "0.1.0"
+dependencies = [
+ "semio-s-artifact-norm-vdi3805-checks",
+ "semio-s-artifact-norm-vdi3805-inferences-check-evidence",
  "semio-s-artifact-norm-vdi3805-model",
  "semio-s-plugin-norm-compliance",
 ]
@@ -66864,7 +67264,7 @@ dependencies = [
  "semio-s-artifact-norm-vdi3805-model-json-schema",
  "semio-s-artifact-norm-vdi3805-model-proto",
  "semio-s-artifact-norm-vdi3805-model-typescript",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
 ]
 
@@ -66895,6 +67295,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
 
@@ -66909,6 +67310,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-artifact-norm-vdi3805-mut-file",
  "semio-s-artifact-norm-vdi3805-mut-geometry-more",
  "semio-ui-locale",
 ]
@@ -66924,6 +67326,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-artifact-norm-vdi3805-mut-file",
  "semio-ui-locale",
 ]
 
@@ -66938,6 +67341,7 @@ dependencies = [
  "semio-os-kernel",
  "semio-s-artifact-norm-vdi3805-diff",
  "semio-s-artifact-norm-vdi3805-model",
+ "semio-s-artifact-norm-vdi3805-mut-file",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -66964,7 +67368,7 @@ dependencies = [
  "semio-s-artifact-norm-vdi3805-mut-file",
  "semio-s-artifact-norm-vdi3805-mut-geometry",
  "semio-s-artifact-norm-vdi3805-mut-products",
- "semio-s-plugin-norm-app-surface",
+ "semio-s-plugin-norm-app-surface-live-core",
  "semio-s-plugin-norm-compliance",
  "semio-ui-locale",
 ]
@@ -72140,7 +72544,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "semio-s-artifact-puzzle-2d-mutations"
+name = "semio-s-artifact-puzzle-2d-mutation-core"
 version = "0.1.0"
 dependencies = [
  "js-sys",
@@ -72202,6 +72606,88 @@ dependencies = [
  "serde_json",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "semio-s-artifact-puzzle-2d-mutations"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "semio-framework",
+ "semio-framework-2d",
+ "semio-framework-action-bus",
+ "semio-framework-artifact-reference",
+ "semio-framework-async",
+ "semio-framework-canvas",
+ "semio-framework-diagnostic",
+ "semio-framework-dsl",
+ "semio-framework-dsl-record",
+ "semio-framework-dsl-record-derive",
+ "semio-framework-geometry",
+ "semio-framework-graph-drawing",
+ "semio-framework-graph-manifest",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-machine",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-schema",
+ "semio-framework-schema-composition",
+ "semio-framework-schema-registry",
+ "semio-framework-schema-state",
+ "semio-framework-tool-machine",
+ "semio-framework-tool-run",
+ "semio-framework-tool-run-actions",
+ "semio-framework-trace",
+ "semio-framework-value",
+ "semio-framework-value-derive",
+ "semio-framework-value-persistent",
+ "semio-os-command",
+ "semio-os-infinite",
+ "semio-os-kernel",
+ "semio-os-store-one-item",
+ "semio-plugin",
+ "semio-s-artifact-puzzle-2d-mut-any",
+ "semio-s-artifact-puzzle-2d-mut-any-2",
+ "semio-s-artifact-puzzle-2d-mut-any-3",
+ "semio-s-artifact-puzzle-2d-mut-any-4",
+ "semio-s-artifact-puzzle-2d-mutation-core",
+ "semio-s-artifact-puzzle-2d-records",
+ "semio-s-artifact-puzzle-2d-schema",
+ "semio-s-artifact-puzzle-2d-snapshot",
+ "semio-s-artifact-puzzle-3d-inferences",
+ "semio-s-artifact-stdio-dxf",
+ "semio-s-artifact-stdio-json",
+ "semio-s-artifact-stdio-png",
+ "semio-s-artifact-stdio-semio-drawing",
+ "semio-s-artifact-stdio-svg",
+ "semio-s-artifact-stdio-txt",
+ "semio-s-plugin-puzzle-board-scene",
+ "semio-s-plugin-puzzle-jobs",
+ "semio-s-plugin-puzzle-retained",
+ "semio-ui-contract",
+ "semio-ui-locale",
+ "semio-ui-scene",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
+name = "semio-s-artifact-puzzle-2d-owned-json"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-artifact-reference",
+ "semio-framework-diagnostic",
+ "semio-framework-job",
+ "semio-framework-job-publication",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
+ "semio-os-kernel",
+ "semio-s-artifact-puzzle-2d-mut-any-10",
+ "semio-s-artifact-puzzle-2d-snapshot",
 ]
 
 [[package]]
@@ -72720,6 +73206,7 @@ dependencies = [
  "semio-s-artifact-puzzle-2d-mut-any-4",
  "semio-s-artifact-puzzle-2d-mut-any-5",
  "semio-s-artifact-puzzle-2d-mutations",
+ "semio-s-artifact-puzzle-2d-owned-json",
  "semio-s-artifact-puzzle-2d-records",
  "semio-s-artifact-puzzle-2d-schema",
  "semio-s-artifact-puzzle-2d-snapshot",
@@ -73064,6 +73551,7 @@ dependencies = [
  "semio-s-artifact-puzzle-3d-editor-terminology",
  "semio-s-artifact-puzzle-3d-editor-transform",
  "semio-s-artifact-puzzle-3d-editor-window",
+ "semio-s-artifact-puzzle-3d-io",
  "semio-s-artifact-puzzle-3d-model",
  "semio-s-artifact-puzzle-3d-mutations",
  "semio-s-artifact-puzzle-3d-mutations-catalog",
@@ -74125,6 +74613,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-puzzle-5d-geometry-import"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-puzzle-5d-document-records",
+ "semio-s-artifact-puzzle-5d-kind-catalogs",
+ "semio-s-artifact-puzzle-5d-mut-any-5",
+ "semio-s-artifact-puzzle-5d-mut-any-8",
+]
+
+[[package]]
 name = "semio-s-artifact-puzzle-5d-host-admission-tests"
 version = "0.1.0"
 dependencies = [
@@ -74994,6 +75499,7 @@ dependencies = [
  "semio-s-artifact-puzzle-5d-dispatch",
  "semio-s-artifact-puzzle-5d-dispatch-panels",
  "semio-s-artifact-puzzle-5d-document-records",
+ "semio-s-artifact-puzzle-5d-geometry-import",
  "semio-s-artifact-puzzle-5d-interaction",
  "semio-s-artifact-puzzle-5d-kind-catalogs",
  "semio-s-artifact-puzzle-5d-mut-any-2",
@@ -76299,6 +76805,7 @@ dependencies = [
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-pdf",
  "semio-s-artifact-stdio-png",
+ "semio-s-artifact-stdio-psd",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-drawing",
  "semio-s-artifact-stdio-semio-drawing-export",
@@ -78263,6 +78770,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-shooting-mesh-interchange"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-mesh-engine",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-s-artifact-shooting-shooting-inferences",
+]
+
+[[package]]
 name = "semio-s-artifact-shooting-shooting"
 version = "0.1.0"
 dependencies = [
@@ -78926,6 +79444,7 @@ dependencies = [
  "semio-os",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-shooting-mesh-interchange",
  "semio-s-artifact-shooting-shooting-config",
  "semio-s-artifact-shooting-shooting-inferences",
  "semio-s-artifact-shooting-shooting-mut-any",
@@ -89467,6 +89986,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-stdio-psd"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-value",
+]
+
+[[package]]
 name = "semio-s-artifact-stdio-semio"
 version = "0.1.0"
 dependencies = [
@@ -98071,6 +98598,7 @@ dependencies = [
  "semio-s-artifact-stdio-txt",
  "semio-s-artifact-trinity-jack",
  "semio-s-artifact-trinity-jack-semio-content",
+ "semio-s-artifact-trinity-rewriting-text-opcodes",
  "semio-s-trinity-port-graph-rewriting",
  "semio-s-trinity-rewriting-expression",
  "semio-ui-contract",
@@ -98221,6 +98749,10 @@ dependencies = [
  "semio-ui-contract",
  "semio-ui-locale",
 ]
+
+[[package]]
+name = "semio-s-artifact-trinity-rewriting-text-opcodes"
+version = "0.1.0"
 
 [[package]]
 name = "semio-s-artifact-trinity-rewriting-v1"
@@ -101601,10 +102133,14 @@ version = "0.1.0"
 dependencies = [
  "semio-framework",
  "semio-framework-io-base64",
+ "semio-framework-job",
  "semio-framework-replication",
+ "semio-framework-replication-mutation",
  "semio-framework-trace",
+ "semio-framework-value",
  "semio-plugin",
  "semio-s-plugin-block",
+ "semio-s-plugin-block-hubs",
  "semio-s-plugin-puzzle-assembly",
  "semio-ui-locale",
 ]
@@ -102393,7 +102929,6 @@ dependencies = [
  "semio-framework",
  "semio-framework-action-bus",
  "semio-framework-dsl-record",
- "semio-framework-dsl-record-derive",
  "semio-framework-io-base64",
  "semio-framework-job",
  "semio-framework-pack",
@@ -102575,6 +103110,7 @@ dependencies = [
  "semio-framework-dispatch-macros",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job",
  "semio-framework-pack",
  "semio-framework-pack-json",
  "semio-framework-schema",
@@ -102698,6 +103234,7 @@ name = "semio-s-plugin-norm-ndp"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-ndp-din16798",
+ "semio-s-plugin-norm-ndp-din18599",
  "semio-s-plugin-norm-ndp-din4108",
  "semio-s-plugin-norm-ndp-en1990",
  "semio-s-plugin-norm-ndp-en1991",
@@ -102709,11 +103246,20 @@ dependencies = [
  "semio-s-plugin-norm-ndp-en1997",
  "semio-s-plugin-norm-ndp-en1998",
  "semio-s-plugin-norm-ndp-en1999",
+ "semio-s-plugin-norm-ndp-iso16757",
  "semio-s-plugin-norm-ndp-model",
+ "semio-s-plugin-norm-ndp-vdi3805",
 ]
 
 [[package]]
 name = "semio-s-plugin-norm-ndp-din16798"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
+
+[[package]]
+name = "semio-s-plugin-norm-ndp-din18599"
 version = "0.1.0"
 dependencies = [
  "semio-s-plugin-norm-ndp-model",
@@ -102797,8 +103343,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-plugin-norm-ndp-iso16757"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
+
+[[package]]
 name = "semio-s-plugin-norm-ndp-model"
 version = "0.1.0"
+
+[[package]]
+name = "semio-s-plugin-norm-ndp-vdi3805"
+version = "0.1.0"
+dependencies = [
+ "semio-s-plugin-norm-ndp-model",
+]
 
 [[package]]
 name = "semio-s-plugin-norm-results-config"

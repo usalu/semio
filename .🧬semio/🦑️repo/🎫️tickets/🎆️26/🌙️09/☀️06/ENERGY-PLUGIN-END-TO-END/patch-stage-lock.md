@@ -1,0 +1,24 @@
+# Detached patch-stage lock projection
+
+`patch-stage-lock-projection.ts` is an unmounted, pure candidate for the point after `stageLockCoreV1` has run its existing Cargo ingress and checked every required overlay lock with `lockCheckV1`. Given a previously verified patch-stage descriptor and exact existing live lock preimages plus checked overlay postimages, it appends deterministic unified lock sections and hash rows. It returns a new content-addressed patch filename and descriptor, and performs no filesystem publication. The bounded first slice refuses new or deleted locks, paths outside `✏️s/`, duplicate/overlapping rows, invalid paths, stale patch digest, cancelled input, and size/count overflow. It requires the caller to establish that each `before` is an actually existing regular live lock; an empty byte array alone cannot prove existence. It does not implement the guarded stage-lock transaction or expand the path policy.
+
+`patch-stage-lock-oracle.ts` injects neutral lock text into the projection and independently applies the result with the third-party `diff` library and Repo's real `applyToolingPatchImagesV1`. Run `20261230T053519866Z-36108-54dg50` passed seven changed cases: replacement, insertion, deletion, missing final newline, CRLF, empty existing preimage and empty output. Unchanged bytes, duplicate paths, unsupported hub path, traversal, digest mismatch, bounds, pre-cancellation and the proposed schema were checked. It invokes the real `stageLockPlanV1` with a synthetic three-owner inventory to confirm the hub restriction refuses the entire projection. This is not a real Cargo run, lock-resolution proof, memory/latency measurement, or an end-to-end stage-lock test; no files outside ticket artifacts were written.
+
+## Exact scoped live owner observation
+
+Using Repo's actual `stageLockWorkspacesV1` and `stageLockPlanV1` on 529 live manifests found under the Energy model, Energy bridge and hub scopes, with the two existing changed action-split manifests, selected six existing workspaces in `20261230T053436832Z-34370-jqdoaw`:
+
+- `✏️s/🔌️plugins/🔋️energy/🏭️bridge`
+- `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model`
+- `🌎️hub`
+- `🌎️hub/🧩️compositions/📋️forms`
+- `🌎️hub/🧩️compositions/🗄️stdio/🔮️oracles/📦️packages/🦀️rust`
+- `🌎️hub/🧩️compositions/🪵️sourcing`
+
+All six have a live `Cargo.lock` (`20261230T053447665Z-34764-ispn9c`). This is the exact result for that bounded live inventory, not the complete new-manifest overlay inventory; additional roots may be found there. It supersedes the earlier three-lock content search, which only counted locks containing the editor package. Selection does not assert that every regenerated lock will change. Four selected owners lie outside the current patch-stage reader's `✏️s/` path scope, so this bounded projection intentionally refuses the full action closure. Widening that scope requires an explicit owner/security contract and tests; do not silently omit those locks.
+
+## Integration still required
+
+`stageLockCoreV1` currently obtains the ordinary stage by `landChangesetV1`, invokes `withStageOverlayV1`, derives the full inventory and manifest/path dependency closure, runs each workspace through the capacity-gated Cargo ingress, validates `lockCheckV1`, and finally writes full lock files to the normal stage. The patch-stage variant must reuse that planning, ingress and validation with `withPatchOverlayV1`; only after every required workspace succeeds should it call a production version of this projection. It must pin and recheck descriptor bytes, existing patch and blob identity, all create absences, all live lock preimages, manifest inventory and every unstaged transitive manifest input. A lock already staged, a removed/new lock, a root outside the explicitly admitted policy, failure, cancellation, stale input, output size overflow or changed blob must refuse the entire operation without changing the descriptor.
+
+Publication should write a unique content-addressed patch file exclusively, flush it, recheck all authority under an owned stage writer lock, then atomically replace the single descriptor to name its hash; orphan content must be safely retired under the same ownership. The descriptor must never name incomplete bytes, and concurrent writers, symlink substitution, stage directory replacement, crashes and recovery require tests. Poll cancellation and show progress during large lock conversion; this draft checks between rows and every 4,096 lines but still allocates and joins a bounded whole hunk. The full existing stage suite, independent fixture, all lock roots, no-op/retry/idempotence, two concurrent writers, drift at every boundary and Windows/macOS/Linux behavior remain unverified. Guarded `repo land` support is separately required. No Repo bootstrap, Cargo, live stage writes, lockfile changes or policy changes were made.

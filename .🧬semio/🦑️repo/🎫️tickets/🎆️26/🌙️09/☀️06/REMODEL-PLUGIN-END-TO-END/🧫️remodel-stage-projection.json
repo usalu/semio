@@ -1,0 +1,5 @@
+[
+  {"variant":"remodel","rows":[{"variant":"other","devContribution":"other.json"},{"variant":"remodel","devContribution":"remodel.json"}],"contribution":"remodel.json"},
+  {"variant":"remodel","rows":[{"variant":"other","devContribution":"other.json"},{"variant":"remodel"}],"contribution":null},
+  {"variant":"remodel","rows":[{"variant":"other","devContribution":"other.json"}],"contribution":null}
+]

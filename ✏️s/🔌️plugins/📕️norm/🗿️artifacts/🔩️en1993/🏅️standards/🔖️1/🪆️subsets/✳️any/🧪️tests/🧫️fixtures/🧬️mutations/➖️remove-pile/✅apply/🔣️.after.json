@@ -81,6 +81,12 @@
       "name": "Imposed Q",
       "kind": "Imposed",
       "category": "office"
+    },
+    {
+      "id": "w-wind",
+      "name": "Wind",
+      "kind": "Wind",
+      "category": "wind"
     }
   ],
   "memberActions": [
@@ -584,6 +590,6 @@
   "bucklingLengths": [],
   "formingGains": [],
   "materialDuctility": [],
-  "cases": [],
-  "fastenedJoints": []
+  "fastenedJoints": [],
+  "cases": []
 }

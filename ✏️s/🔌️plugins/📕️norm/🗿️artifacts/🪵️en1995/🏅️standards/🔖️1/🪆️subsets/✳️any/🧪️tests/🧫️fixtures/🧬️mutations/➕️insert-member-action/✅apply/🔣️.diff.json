@@ -34,6 +34,7 @@
           "bridgeA": null,
           "bridgeB": null,
           "bridgeCrowdPerM2": null,
+          "bridgeDeckWidthM": null,
           "actions": {
             "removed": [],
             "inserted": [

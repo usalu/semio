@@ -1,0 +1,50 @@
+[
+  {
+    "name": "machine observed",
+    "slot": "machine",
+    "cause": "implementation-behind",
+    "accepted": true
+  },
+  {
+    "name": "aggregate observed",
+    "slot": "aggregate",
+    "cause": "implementation-behind",
+    "accepted": true
+  },
+  {
+    "name": "admission stays closed",
+    "slot": "admission",
+    "cause": "implementation-behind",
+    "accepted": false
+  },
+  {
+    "name": "task result stays closed",
+    "slot": "task",
+    "cause": "implementation-behind",
+    "accepted": false
+  },
+  {
+    "name": "cooldown stays closed",
+    "slot": "cooldown",
+    "cause": "implementation-behind",
+    "accepted": false
+  },
+  {
+    "name": "other unknown stays closed",
+    "slot": "machine",
+    "cause": "invented",
+    "accepted": false
+  },
+  {
+    "name": "ordinary admission",
+    "slot": "admission",
+    "cause": "memory",
+    "accepted": true
+  },
+  {
+    "name": "ordinary aggregate",
+    "slot": "aggregate",
+    "cause": "memory",
+    "accepted": true
+  }
+]

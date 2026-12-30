@@ -28,39 +28,73 @@ export const IMPORT_ARGUMENT_CHUNK_COUNT = "chunkCount";
 export const IMPORT_ARGUMENT_INDEX = "index";
 export const IMPORT_ARGUMENT_TOTAL = "total";
 
+/** 🪪️ The framework-owned run field and control actions for reserved import chunks. */
+export const IMPORT_ARGUMENT_RUN = "importRun";
+export const BEGIN_FILE_IMPORT_STAGING_ACTION_ID = "beginFileImportStaging";
+export const CANCEL_FILE_IMPORT_STAGING_ACTION_ID = "cancelFileImportStaging";
+
 /** 📄️ One chunk of one opened file, positioned in its own run — TS twin of Rust `kernel::ImportChunk`. */
 export type ImportChunk = { readonly payload: string; readonly chunk: number; readonly chunkCount: number };
 
-/** 🍕️ Slices one opened file's contents into the chunks a shell dispatches, so no single import
- * invocation asks the guest for a contiguous block above its own per-request ceiling.
- *
- * 🔤️ Sliced by UTF-8 EXTENT, not by code units: the guest measures `text.len()` in bytes, so a slice
- * counted in UTF-16 units would overrun the cap by up to 3× on non-ASCII text. No slice ever splits a
- * code point, and an empty payload still yields exactly one chunk — a picked empty file is a real pick
- * the guest must be told about.
- *
- * Twin of Rust `kernel::import_payload_chunks`; both drive `🧫️fixtures/📤️file-open-import/🔣️.json`. */
-export function importPayloadChunks(payload: string): readonly ImportChunk[] {
-  if (payload.length > IMPORT_CHUNK_BYTES && !/[^\x00-\x7f]/.test(payload)) {
-    const chunkCount = Math.ceil(payload.length / IMPORT_CHUNK_BYTES);
-    return Array.from({ length: chunkCount }, (_, chunk) => ({ payload: payload.slice(chunk * IMPORT_CHUNK_BYTES, (chunk + 1) * IMPORT_CHUNK_BYTES), chunk, chunkCount }));
-  }
-  const pages: string[] = [];
-  let page = "";
+/** 🧭️ UTF-8 chunk boundaries over the unchanged source string. */
+export type ImportPayloadPlan = { readonly chunkCount: number; chunkAt(index: number): ImportChunk };
+
+const IMPORT_SCAN_CODE_UNITS = 16 * IMPORT_CHUNK_BYTES;
+const NON_ASCII = /[^\x00-\x7f]/u;
+
+function surrogatePairAt(payload: string, index: number): boolean {
+  const high = payload.charCodeAt(index);
+  const low = payload.charCodeAt(index + 1);
+  return high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff;
+}
+
+/** 🍕️ Plans UTF-8 wire chunks in bounded scans without slicing out their payloads. An empty file still has one chunk. */
+export function* planImportPayloadChunks(payload: string): Generator<void, ImportPayloadPlan, void> {
+  const offsets = [0];
   let pageBytes = 0;
-  for (const character of payload) {
-    const code = character.codePointAt(0) ?? 0;
-    const characterBytes = code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-    if (pageBytes + characterBytes > IMPORT_CHUNK_BYTES) {
-      pages.push(page);
-      page = "";
-      pageBytes = 0;
+  let start = 0;
+  while (payload.length > IMPORT_CHUNK_BYTES / 3 && start < payload.length) {
+    let end = Math.min(start + IMPORT_SCAN_CODE_UNITS, payload.length);
+    if (surrogatePairAt(payload, end - 1)) end++;
+
+    if (!NON_ASCII.test(payload.slice(start, end))) {
+      const firstBoundary = start + IMPORT_CHUNK_BYTES - pageBytes;
+      for (let boundary = firstBoundary; boundary < end; boundary += IMPORT_CHUNK_BYTES) offsets.push(boundary);
+      pageBytes = firstBoundary < end ? end - offsets[offsets.length - 1]! : pageBytes + end - start;
+    } else {
+      for (let index = start; index < end;) {
+        const unit = payload.charCodeAt(index);
+        const pair = unit >= 0xd800 && unit <= 0xdbff && surrogatePairAt(payload, index);
+        const width = pair ? 4 : unit < 0x80 ? 1 : unit < 0x800 ? 2 : 3;
+        if (pageBytes + width > IMPORT_CHUNK_BYTES) {
+          offsets.push(index);
+          pageBytes = 0;
+        }
+        pageBytes += width;
+        index += pair ? 2 : 1;
+      }
     }
-    page += character;
-    pageBytes += characterBytes;
+    start = end;
+    if (start < payload.length) yield;
   }
-  if (page.length > 0 || pages.length === 0) pages.push(page);
-  return pages.map((text, chunk) => ({ payload: text, chunk, chunkCount: pages.length }));
+
+  return {
+    chunkCount: offsets.length,
+    chunkAt(index) {
+      const start = offsets[index];
+      if (start === undefined) throw new RangeError("Import chunk index is out of range");
+      return { payload: payload.slice(start, offsets[index + 1]), chunk: index, chunkCount: offsets.length };
+    },
+  };
+}
+
+/** 📦️ Materializes the planned chunks for callers that need the complete list. */
+export function importPayloadChunks(payload: string): readonly ImportChunk[] {
+  const steps = planImportPayloadChunks(payload);
+  let next = steps.next();
+  while (!next.done) next = steps.next();
+  const plan = next.value;
+  return Array.from({ length: plan.chunkCount }, (_, index) => plan.chunkAt(index));
 }
 
 /** 🎒️ The arguments ONE import chunk is dispatched with — `fanOut` is present only when the picker

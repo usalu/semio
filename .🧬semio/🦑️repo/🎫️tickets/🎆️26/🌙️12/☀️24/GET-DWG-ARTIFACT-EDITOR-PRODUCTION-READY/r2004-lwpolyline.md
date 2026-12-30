@@ -1,0 +1,5 @@
+# 🧵 AC1018 LWPOLYLINE frame
+
+Added a standalone R2004 LWPOLYLINE writer using the shared restricted entity common profile. It writes closed state, optional constant width, elevation, thickness and extrusion, vertex positions, bulges and complete per-vertex width pairs. The R2004 reader and archived LibreDWG grammar establish field order; LibreDWG gates vertex IDs to R2010, so any R2004 vertex ID is explicitly refused. Empty or excessive vertex lists, incomplete widths, nonfinite values, negative zero in compressed numeric fields and unsupported common metadata are refused. Vertex coordinate doubles retain their exact bits. The full-file guard remains intact.
+
+A neutral 49-byte fixture exercises two vertices, closed state, elevation, constant width, bulges and per-vertex widths. An independent JavaScript parser verified all field bits, handle boundary and CRC. The Rust regression compares exact bytes, reads the typed body with the R2004 reader and checks ID and partial-width refusal. Focused repo test-rust request g56:54 remains pending; no passing native test or full-file round trip is claimed.

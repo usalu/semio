@@ -9,4 +9,4 @@ export interface ChangeLintelBearingLength {
   newBearingLengthM: number;
 }
 
-export const parseChangeLintelBearingLength: NormWireReader<ChangeLintelBearingLength> = normWireObject<ChangeLintelBearingLength>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newBearingLengthM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeLintelBearingLength: NormWireReader<ChangeLintelBearingLength> = normWireObject<ChangeLintelBearingLength>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newBearingLengthM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

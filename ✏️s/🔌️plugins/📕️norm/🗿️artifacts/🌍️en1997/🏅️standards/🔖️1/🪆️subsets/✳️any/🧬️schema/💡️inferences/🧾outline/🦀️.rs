@@ -73,13 +73,7 @@ impl En1997Outline {
             .checks
             .iter()
             .find(|c| c.id == "en1997.governing.situation")
-            .or_else(|| {
-                report
-                    .checks
-                    .iter()
-                    .filter(|c| c.status != CheckStatus::NotApplicable)
-                    .max_by(|a, b| a.utilization.partial_cmp(&b.utilization).unwrap_or(std::cmp::Ordering::Equal))
-            });
+            .or_else(|| semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|c| c.status != CheckStatus::NotApplicable)));
         let (governing_clause, governing_utilization, governing_situation) = match gov {
             Some(c) if c.id == "en1997.governing.situation" => {
                 let sit = if c.explanation.en.contains("BS-T") {

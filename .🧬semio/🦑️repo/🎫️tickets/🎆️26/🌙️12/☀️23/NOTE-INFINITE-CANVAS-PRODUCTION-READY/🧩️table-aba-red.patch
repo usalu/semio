@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖋️ink-canvas-surface/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖋️ink-canvas-surface/🟦️.tsx
+@@ -48,6 +48,7 @@
+ import connectorKeys from "./📎️connector-keys.json";
+ import connectorViewport from "./📎️connector-viewport.json";
+ import cellAuthority from "./🔢️table-cell-authority.json";
++import tableCausalAba from "./🔢️table-causal-aba.json";
+ import tableDraftLease from "./🔐️table-draft-lease.json";
+ import shortcutFocusFixture from "./⌨️shortcuts.json";
+ import subsetFixture from "./⌨️subset.json";
+@@ -544,6 +545,24 @@
+       expect(mountedIds(host.root)).toEqual(law.afterFirst);
+       expect(host.rendered.getByText("This change was not saved.")).toBeDefined();
+     } finally { window.removeEventListener("error", onError); }
++  });
++
++  it("retains a stale table draft after an A to B to A edit", () => {
++    const law = tableCausalAba;
++    const table = { ...card, id: "aba-table", x: 40, y: 80, kind: "table", locked: false, visible: true, columns: ["Column"], rows: [[{ content: law.initial }]] };
++    const scene = { ...fixture.document, blocks: [table] };
++    const host = open([table.id], "composite", scene);
++    const block = host.root.querySelector<HTMLElement>("[data-ink-block-id=aba-table]")!;
++    act(() => block.focus());
++    fireEvent.keyDown(block, { key: "F2" });
++    const input = host.rendered.getByRole<HTMLInputElement>("textbox", { name: "Row 2, column 1" });
++    fireEvent.change(input, { target: { value: law.draft } });
++    host.rerenderDocument({ ...scene, blocks: [{ ...table, rows: [[{ content: law.intermediate }]] }] });
++    host.rerenderDocument(scene);
++    fireEvent.blur(input);
++    expect(host.events().filter((event) => event.operation === "updateBlock")).toEqual([]);
++    expect(host.rendered.getByRole<HTMLInputElement>("textbox", { name: "Row 2, column 1" }).value).toBe(law.draft);
++    expect(host.rendered.getByText(cellAuthority.notice)).toBeDefined();
+   });
+ 
+   it.each(cellAuthority.cases)("validates table cell ownership after a projected %s change", (change) => {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖋️ink-canvas-surface/🔢️table-causal-aba.json
+@@ -0,0 +1,7 @@
++{
++  "initial": "First",
++  "intermediate": "Remote edit",
++  "draft": "Local edit",
++  "versions": ["v1", "v2", "v3"],
++  "expected": "conflict"
++}

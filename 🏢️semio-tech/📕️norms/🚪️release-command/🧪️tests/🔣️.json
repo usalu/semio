@@ -1,0 +1,12 @@
+[
+  { "name": "capture components", "args": ["build-release-components"], "accepted": true },
+  { "name": "retained components", "args": ["build-release-components", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "accepted": true },
+  { "name": "verify retained catalog", "args": ["verify-release-catalog", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "accepted": true },
+  { "name": "bundle retained catalog", "args": ["bundle-release", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "accepted": true },
+  { "name": "assemble retained bundle", "args": ["assemble-release", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "accepted": true },
+  { "name": "missing cut", "args": ["assemble-release"], "accepted": false },
+  { "name": "unknown stage", "args": ["modules", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "accepted": false },
+  { "name": "bad digest", "args": ["bundle-release", "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "accepted": false },
+  { "name": "extra argument", "args": ["build-release-components", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "extra"], "accepted": false },
+  { "name": "no stage", "args": [], "accepted": false }
+]

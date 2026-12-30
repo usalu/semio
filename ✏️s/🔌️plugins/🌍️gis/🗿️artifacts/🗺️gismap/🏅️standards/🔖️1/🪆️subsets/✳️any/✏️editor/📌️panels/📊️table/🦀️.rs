@@ -103,7 +103,7 @@ fn sort_select(view: &TableView, names: &[&str], labels: &Gis2dPlayLabels) -> Ui
 
 /// 🧰️ A wrapping row of controls above the rows, so none of them can end below the panel's lower edge.
 fn bar<const N: usize>(id: &str, controls: [BuiltNode; N]) -> UiAssemblyResult<BuiltNode> {
-    semio_ui_contract::row().gap(semio_ui_contract::SpaceToken::Sm).wrap(true).try_id(format!("{ROOT}.{id}")).map_err(|_| admission())?.try_children(controls).map_err(|_| admission())?.try_build().map_err(|_| admission())
+    semio_ui_contract::row().wrap(true).try_id(format!("{ROOT}.{id}")).map_err(|_| admission())?.try_children(controls).map_err(|_| admission())?.try_build().map_err(|_| admission())
 }
 
 /// 🔤️ One cell: yes/no in words, numbers with the reader's decimal separator, nothing for an absent value.

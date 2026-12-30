@@ -1,0 +1,39 @@
+{
+  "roots": [
+    "first",
+    "second"
+  ],
+  "cases": [
+    {
+      "id": "first",
+      "target": "direct"
+    },
+    {
+      "id": "second",
+      "target": "direct"
+    },
+    {
+      "id": "first",
+      "target": "page"
+    },
+    {
+      "id": "second",
+      "target": "page"
+    }
+  ],
+  "modes": [
+    true,
+    false
+  ],
+  "uniqueTriggers": 2,
+  "relations": [
+    {
+      "root": "first",
+      "role": "menu"
+    },
+    {
+      "root": "second",
+      "role": "menu"
+    }
+  ]
+}

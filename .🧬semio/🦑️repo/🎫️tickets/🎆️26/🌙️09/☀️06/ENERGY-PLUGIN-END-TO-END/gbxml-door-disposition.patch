@@ -1,0 +1,224 @@
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🦀️.rs
+@@ -36,6 +36,9 @@
+ mod schedules;
+ use schedules::Schedules;
+ 
++/// 🚪️ Typed notice identifying unsupported gbXML door openings.
++pub const UNSUPPORTED_DOORS_CODE: &str = "gbxml.opening.doors-unsupported";
++
+ const ZONE_BASE: u32 = 1;
+ const MATERIAL_BASE: u32 = 1_000;
+ const CONSTRUCTION_BASE: u32 = 100_000;
+@@ -304,7 +307,9 @@
+     }
+ 
+     let mut surfaces: Vec<RawSurface> = Vec::new();
++    let mut unsupported_doors = 0usize;
+     for element in campus.children_named("Surface") {
++        unsupported_doors = unsupported_doors.saturating_add(element.children_named("Opening").filter(|opening| matches!(opening.attr("openingType"), Some("SlidingDoor" | "NonSlidingDoor"))).count());
+         let (_, name) = element.identity();
+         context.audit(element, "Surface", &name, &["Name", "Description", "AdjacentSpaceId", "RectangularGeometry", "PlanarGeometry", "Opening", "CADObjectId"]);
+         let kind = element.attr("surfaceType").unwrap_or_default().to_string();
+@@ -331,6 +336,10 @@
+         surfaces.push(RawSurface { element, name, kind, spaces: adjacent, ring });
+     }
+ 
++    if unsupported_doors != 0 {
++        context.notices.push(Notice::new(UNSUPPORTED_DOORS_CODE, &[("kind", "gbXML".to_string()), ("name", campus_name.clone()), ("count", unsupported_doors.to_string())], format!("{unsupported_doors} door openings are not imported"), format!("{unsupported_doors} Türöffnungen werden nicht importiert")));
++    }
++
+     for index in 0..surfaces.len() {
+         if surfaces[index].kind == "Shade" {
+             continue;
+@@ -477,7 +486,6 @@
+     let window_type = element.attr("windowTypeIdRef").and_then(|id| assemblies.window_types.get(id).copied());
+     let glazed = match kind {
+         "FixedWindow" | "OperableWindow" | "FixedSkylight" | "OperableSkylight" => true,
+-        "SlidingDoor" => window_type.is_some(),
+         _ => false,
+     };
+     if !glazed {
+@@ -795,6 +803,10 @@
+     }
+ }
+ 
++/// 🚫️ The synchronous gbXML refusal keeps unsupported doors distinct from malformed input.
++#[derive(Debug)]
++pub enum StrictGbxmlImportError { UnsupportedDoors, Invalid(semio_framework_diagnostic::TextError) }
++
+ /// 📥️ The io-leaf entry point: gbXML bytes as this artifact's snapshot with every element it skipped or approximated.
+ pub fn deserialize_bytes(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, semio_framework_diagnostic::TextError> {
+     let refused = |message: String| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message, semio_framework_diagnostic::TextSpan::at(1, 1));
+@@ -804,6 +816,16 @@
+     Ok(Noticed { value, notices })
+ }
+ 
++/// 🚫️ Refuses unsupported doors before creating a snapshot.
++pub fn deserialize_bytes_without_doors(bytes: &[u8]) -> Result<Noticed<EnergyModelSnapshot>, StrictGbxmlImportError> {
++    let refused = |message: String| StrictGbxmlImportError::Invalid(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, message, semio_framework_diagnostic::TextSpan::at(1, 1)));
++    let text = std::str::from_utf8(bytes).map_err(|error| refused(format!("gbXML: invalid UTF-8: {error}")))?;
++    let (model, notices) = decode_model(text).map_err(refused)?;
++    if notices.iter().any(|notice| notice.code.as_str() == UNSUPPORTED_DOORS_CODE) { return Err(StrictGbxmlImportError::UnsupportedDoors); }
++    let value = EnergyModelSnapshot::from_model(&model).map_err(|error| refused(format!("gbXML: {error}")))?;
++    Ok(Noticed { value, notices })
++}
++
+ /// 🔎️ Whether a text is a gbXML document rather than another XML format.
+ pub fn is_gbxml(text: &str) -> bool {
+     text.trim_start_matches('\u{feff}').trim_start().starts_with('<') && text.contains("<gbXML")
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🔬️unit/🦀️.rs
+@@ -163,3 +163,19 @@
+         matches_the_independent_reading(&std::fs::read_to_string(folder.join(file)).expect(name), name);
+     }
+ }
++
++#[test]
++fn sliding_doors_are_not_read_as_windows() {
++    let (baseline, _) = decode_model(IMPERIAL).expect("window import");
++    assert_eq!(baseline.fenestrations.len(), 1);
++    let door = IMPERIAL.replacen("openingType=\"FixedWindow\"", "openingType=\"SlidingDoor\"", 1);
++    for text in [door.clone(), door.replace(" windowTypeIdRef=\"wt-1\"", "")] {
++        let (model, notices) = decode_model(&text).expect("door import");
++        assert!(model.fenestrations.is_empty());
++        let notice = notices.iter().find(|notice| notice.code.as_str() == "gbxml.opening.skipped" && crate::export::report::object_of(notice) == ("Opening", "South window")).expect("door loss notice");
++        assert!(notice.text.en.contains("SlidingDoor") && notice.text.de.contains("SlidingDoor"));
++        let receipt = deserialize_bytes(text.as_bytes()).expect("snapshot import");
++        let warnings = crate::export::report::warnings(&receipt.notices);
++        assert!(warnings.iter().any(|warning| warning.code.as_str() == "gbxml.opening.skipped" && warning.message.contains("South window") && warning.severity == semio_framework_diagnostic::Severity::Warning));
++    }
++}
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📄️natural-file/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📄️natural-file/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📄️natural-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📄️natural-file/🦀️.rs
+@@ -15,6 +15,10 @@
+ pub const PAGED_MAXIMUM_BYTES: u32 = 64 * 1024 * 1024;
+ /// 🔑️ The fault-notice code of an import that skipped or approximated something.
+ pub const REPORT_CODE: &str = "energy.import.report";
++/// 🚪️ A loss report with an independently carried unsupported door count.
++pub const REPORT_DOORS_CODE: &str = "energy.import.report-doors";
++/// 🚫️ The strict synchronous import cannot retain unsupported doors.
++pub const UNSUPPORTED_DOORS_REFUSAL_CODE: &str = "energy.import.unsupported-doors";
+ /// 🚫️ The fault-notice code of an XML file that is not gbXML.
+ pub const NOT_GBXML_CODE: &str = "energy.import.not-gbxml";
+ const NOT_UTF8_CODE: &str = "energy.import.not-utf8";
+@@ -24,6 +28,8 @@
+     static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| {
+         vec![
+             (REPORT_CODE, LocalizedLabel::native("Opened with {count} skipped or approximated entries: {objects}", "Geöffnet mit {count} übersprungenen oder angenäherten Einträgen: {objects}")),
++            (REPORT_DOORS_CODE, LocalizedLabel::native("Opened without {doors} unsupported door openings; {count} import notes: {objects}", "Geöffnet ohne {doors} nicht unterstützte Türöffnungen; {count} Importhinweise: {objects}")),
++            (UNSUPPORTED_DOORS_REFUSAL_CODE, LocalizedLabel::native("Nothing was imported: this file contains unsupported door openings.", "Nichts wurde importiert: Diese Datei enthält nicht unterstützte Türöffnungen.")),
+             (NOT_GBXML_CODE, LocalizedLabel::native("Nothing was imported: this XML file is not a gbXML building model.", "Nichts wurde importiert: Diese XML-Datei ist kein gbXML-Gebäudemodell.")),
+             (NOT_UTF8_CODE, LocalizedLabel::native("This text file is not valid UTF-8. Save it as UTF-8 and open it again.", "Diese Textdatei ist kein gültiges UTF-8. Speichern Sie sie als UTF-8 und öffnen Sie sie erneut.")),
+             (IdfImportError::NOT_UTF8_CODE, LocalizedLabel::native("The IDF file is not valid UTF-8.", "Die IDF-Datei ist kein gültiges UTF-8.")),
+@@ -46,6 +52,16 @@
+ 
+ /// 📥️ The snapshot of a file of any accepted format with the notice of what it lost.
+ pub fn decode(bytes: &[u8]) -> Result<(EnergyModelSnapshot, Option<NaturalFileNotice>), MediaError> {
++    if let Ok(text) = std::str::from_utf8(bytes) {
++        if semio_s_artifact_energy_model_import::gbxml::is_gbxml(text) {
++            let imported = semio_s_artifact_energy_model_import::gbxml::deserialize_bytes_without_doors(bytes).map_err(|error| match error {
++                semio_s_artifact_energy_model_import::gbxml::StrictGbxmlImportError::UnsupportedDoors => refused(UNSUPPORTED_DOORS_REFUSAL_CODE),
++                semio_s_artifact_energy_model_import::gbxml::StrictGbxmlImportError::Invalid(error) => refused(error),
++            })?;
++            let notice = report_notice(&imported.notices);
++            return Ok((imported.value, notice));
++        }
++    }
+     decode_with_notice(bytes).map_err(|(error, _)| error)
+ }
+ 
+@@ -72,7 +88,15 @@
+ /// 📣️ The notice of what an import lost: how many entries, and each with its reason in both languages for the shell to pick from.
+ pub fn report_notice(notices: &[semio_framework_diagnostic::notice::Notice]) -> Option<NaturalFileNotice> {
+     use semio_s_artifact_energy_model_export::report::summary;
+-    (!notices.is_empty()).then(|| NaturalFileNotice::new(REPORT_CODE, Severity::Warning).with("count", &notices.len().to_string()).with("objects.en", &summary(notices, false)).with("objects.de", &summary(notices, true)))
++    if notices.is_empty() { return None }
++    let doors = notices.iter().find(|notice| notice.code.as_str() == semio_s_artifact_energy_model_import::gbxml::UNSUPPORTED_DOORS_CODE);
++    let code = if doors.is_some() { REPORT_DOORS_CODE } else { REPORT_CODE };
++    let mut result = NaturalFileNotice::new(code, Severity::Warning);
++    if let Some(doors) = doors {
++        let count = doors.params.0.iter().find(|(name, _)| name == "count").map(|(_, value)| value.as_str()).unwrap_or("?");
++        result = result.with("doors", count);
++    }
++    Some(result.with("count", &notices.len().to_string()).with("objects.en", &summary(notices, false)).with("objects.de", &summary(notices, true)))
+ }
+ 
+ /// 🌊️ The natural decoder: it takes the file in chunks and decodes it after the last one.
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🧪️tests/🔬️unit/🦀️.rs
+@@ -277,3 +277,38 @@
+     let mut preview = ModelPreview::default();
+     assert!(preview.advance(&oversized, 1).is_err());
+ }
++
++#[test]
++fn door_loss_is_counted_beyond_truncated_names_and_direct_import_refuses() {
++    use crate::natural_file::{fault_notices, report_notice, stream, REPORT_DOORS_CODE};
++    let mut notes: Vec<_> = (0..9).map(|i| export::report::notice("test.prior", "Surface", &"界".repeat(120), format!("earlier {i}"), format!("früher {i}"))).collect();
++    notes.push(semio_framework_diagnostic::notice::Notice::new(semio_s_artifact_energy_model_import::gbxml::UNSUPPORTED_DOORS_CODE, &[("kind", "gbXML".to_string()), ("name", "site".to_string()), ("count", "2".to_string())], "doors omitted", "Türen ausgelassen"));
++    let notice = report_notice(&notes).unwrap();
++    assert_eq!(notice.code, REPORT_DOORS_CODE);
++    assert_eq!(notice.severity, semio_framework::Severity::Warning);
++    assert_eq!(notice.params.iter().find(|(name, _)| name == "doors").map(|(_, value)| value.as_str()), Some("2"));
++    assert!(notice.params.iter().all(|(_, value)| value.len() <= 256 && value.is_char_boundary(value.len())));
++    assert!(!notice.params.iter().find(|(name, _)| name == "objects.en").unwrap().1.contains("doors omitted"));
++    for code in [REPORT_DOORS_CODE, crate::natural_file::UNSUPPORTED_DOORS_REFUSAL_CODE] {
++        let (_, label) = fault_notices().iter().find(|(known, _)| *known == code).unwrap();
++        assert!(!label.has_blank_cell());
++    }
++    let text = include_str!("../../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🧫️fixtures/imperial-two-rooms.xml");
++    assert!(matches!(semio_s_artifact_energy_model_import::gbxml::deserialize_bytes_without_doors(text.as_bytes()), Err(semio_s_artifact_energy_model_import::gbxml::StrictGbxmlImportError::UnsupportedDoors)));
++    assert!(decode(text.as_bytes()).err().unwrap().to_string().contains(crate::natural_file::UNSUPPORTED_DOORS_REFUSAL_CODE));
++    let mut decoder = stream();
++    for chunk in text.as_bytes().chunks(127) { decoder.push(chunk).unwrap(); }
++    assert!(decoder.finish().unwrap().is_some());
++    let notice = decoder.take_notice().unwrap();
++    assert_eq!(notice.code, REPORT_DOORS_CODE);
++    assert_eq!(notice.params.iter().find(|(name, _)| name == "doors").map(|(_, value)| value.as_str()), Some("1"));
++    let start = text.find("<Opening id=\"op-d\"").unwrap();
++    let end = start + text[start..].find("</Opening>").unwrap() + "</Opening>".len();
++    let window = [&text[..start], &text[end..]].concat();
++    assert!(decode(window.as_bytes()).is_ok());
++    let sliding = text.replacen("openingType=\"FixedWindow\"", "openingType=\"SlidingDoor\"", 1);
++    let mut decoder = stream(); decoder.push(sliding.as_bytes()).unwrap();
++    assert!(decoder.finish().unwrap().is_some());
++    let notice = decoder.take_notice().unwrap();
++    assert_eq!(notice.params.iter().find(|(name, _)| name == "doors").map(|(_, value)| value.as_str()), Some("2"));
++}
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -117,7 +117,11 @@
+     let epjson = semio_s_artifact_energy_model_export::epjson::epjson_from_model_json(model_json).expect("epJSON");
+     <EnergyModelEditor as ArtifactEditor>::decode_natural_file(epjson.as_bytes()).expect("an epJSON file opens");
+     let gbxml = include_str!("../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🧫️fixtures/imperial-two-rooms.xml");
+-    <EnergyModelEditor as ArtifactEditor>::decode_natural_file(gbxml.as_bytes()).expect("a gbXML file opens");
++    assert!(<EnergyModelEditor as ArtifactEditor>::decode_natural_file(gbxml.as_bytes()).is_err());
++    let start = gbxml.find("<Opening id=\"op-d\"").unwrap();
++    let end = start + gbxml[start..].find("</Opening>").unwrap() + "</Opening>".len();
++    let windows = [&gbxml[..start], &gbxml[end..]].concat();
++    <EnergyModelEditor as ArtifactEditor>::decode_natural_file(windows.as_bytes()).expect("gbXML without doors opens");
+     let error = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(b"<?xml version=\"1.0\"?><project><name>x</name></project>").expect_err("another XML format is refused");
+     assert!(error.to_string().contains("energy.import.not-gbxml"), "{error}");
+ }
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🚪️natural-file-law/🦀️.rs
+@@ -35,7 +35,11 @@
+     let epjson = semio_s_artifact_energy_model_export::epjson::epjson_from_model_json(model_json).expect("epJSON");
+     <EnergyModelEditor as ArtifactEditor>::decode_natural_file(epjson.as_bytes()).expect("an epJSON file opens");
+     let gbxml = include_str!("../../../🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📰️xml/🔖️1.0/🌿️gbxml/🧪️tests/🧫️fixtures/imperial-two-rooms.xml");
+-    <EnergyModelEditor as ArtifactEditor>::decode_natural_file(gbxml.as_bytes()).expect("a gbXML file opens");
++    assert!(<EnergyModelEditor as ArtifactEditor>::decode_natural_file(gbxml.as_bytes()).is_err());
++    let start = gbxml.find("<Opening id=\"op-d\"").unwrap();
++    let end = start + gbxml[start..].find("</Opening>").unwrap() + "</Opening>".len();
++    let windows = [&gbxml[..start], &gbxml[end..]].concat();
++    <EnergyModelEditor as ArtifactEditor>::decode_natural_file(windows.as_bytes()).expect("gbXML without doors opens");
+     let error = <EnergyModelEditor as ArtifactEditor>::decode_natural_file(b"<?xml version=\"1.0\"?><project><name>x</name></project>").expect_err("another XML format is refused");
+     assert!(error.to_string().contains("energy.import.not-gbxml"), "{error}");
+ }

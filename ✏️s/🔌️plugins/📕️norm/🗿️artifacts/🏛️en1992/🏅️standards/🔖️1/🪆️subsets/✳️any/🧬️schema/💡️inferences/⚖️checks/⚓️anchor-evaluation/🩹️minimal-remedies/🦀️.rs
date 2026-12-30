@@ -87,7 +87,7 @@ pub(super) fn plan(id: &str) -> Vec<AnchorField> {
 fn passes(doc: &En1992Snapshot, anchor: &Anchor, id: &str, writes: &[(AnchorField, f64)]) -> bool {
     let mut candidate = anchor.clone();
     writes.iter().for_each(|(field, value)| field.set(&mut candidate, *value));
-    evaluate_anchor_unsolved(doc, &candidate).iter().find(|r| r.id == id).is_some_and(|r| matches!(r.status, CheckStatus::Pass | CheckStatus::Warning | CheckStatus::UnverifiedBasis) && r.utilization <= 1.0)
+    evaluate_anchor_unsolved(doc, &candidate).iter().find(|r| r.id == id).is_some_and(|r| !r.evidence_only && matches!(r.status, CheckStatus::Pass | CheckStatus::Warning | CheckStatus::UnverifiedBasis) && r.utilization <= 1.0)
 }
 
 const JOINT_SCALES: [f64; 6] = [1.25, 1.5, 2.0, 3.0, 5.0, 8.0];
@@ -116,7 +116,7 @@ pub(super) fn attach_minimal_remedies(doc: &En1992Snapshot, anchor: &Anchor, res
         results
             .iter()
             .enumerate()
-            .filter(|(_, r)| r.status == CheckStatus::Fail)
+            .filter(|(_, r)| r.status == CheckStatus::Fail && !r.evidence_only)
             .map(|(index, r)| {
                 let remedies: Vec<Remedy> = plan(&r.id)
                     .into_iter()
@@ -151,11 +151,13 @@ pub(super) fn attach_minimal_remedies(doc: &En1992Snapshot, anchor: &Anchor, res
                         let current = field.get(anchor);
                         let (en, de) = field.name();
                         let (from, to) = (field.display(current), field.display(*value));
+                        let names: Vec<(&str, &str)> = together.iter().filter(|(other, _)| other != field).map(|(other, _)| other.name()).collect();
+                        let others = (names.iter().map(|name| name.0).collect::<Vec<_>>().join(", "), names.iter().map(|name| name.1).collect::<Vec<_>>().join(", "));
                         let mut remedy = Remedy::at_least(
                             SubjectRef::new(&anchor.id, format!("anchors[id={}].{}", anchor.id, field.leaf()), result.subject.label.clone()),
                             field.quantity(current),
                             field.quantity(*value),
-                            l(&format!("Raise the {en} of anchor {} from {from} to {to}; written together with {}, they pass {}.", anchor.id, paths.join(", "), result.id), &format!("{de} von Dübel {} von {from} auf mindestens {to} erhöhen; gemeinsam mit {} geschrieben erfüllen sie {}.", anchor.id, paths.join(", "), result.id)),
+                            l(&format!("Raise the {en} of anchor {} from {from} to {to}; written together with {}, the check “{}” passes.", anchor.id, others.0, result.title.en), &format!("{de} von Dübel {} von {from} auf mindestens {to} erhöhen; gemeinsam mit {} geschrieben ist der Nachweis „{}“ erfüllt.", anchor.id, others.1, result.title.de)),
                         );
                         remedy.options = paths.clone();
                         remedy

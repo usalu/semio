@@ -4,15 +4,39 @@
 
 use super::*;
 
+fn stamp_utility_mount(nodes: &mut [UtilityNode], mount: &str) {
+    for node in nodes {
+        match node {
+            UtilityNode::Toggle { on_change, .. } => {
+                if let Some(semio_framework_value::DslValue::Object(args)) = &mut on_change.args {
+                    args.push(("windowMount".into(), semio_framework_value::DslValue::String(mount.into())));
+                }
+            }
+            UtilityNode::Collection { children, .. } => stamp_utility_mount(children, mount),
+            _ => {}
+        }
+    }
+}
+
 //#region ActionPanelAndUtilities
 //#region 🎬️WindowActionsAndSearchPanes
 impl ShellDockState {
     /// 🪟️ Resolve an exact mounted pane and its app before accepting local input.
     pub fn mounted_window<'a>(&self, docs: &'a DocumentState, plugins: &PluginState, id: &str) -> Option<(&'a ActiveSession, &'a semio_framework::WindowKindDefinition)> {
-        let kind_id = self.dock.window_kind_id(id)?;
         let session = docs.input_session(Some(id), plugins)?;
+        let kind_id = if docs.is_primary_session(session) {
+            self.dock.window_kind_id(id)?
+        } else {
+            if self.dock.window_kind_id(id).is_some() { return None; }
+            session.view_state.window_instances.iter().find(|window| window.id == id)?.window_kind_id.as_str()
+        };
         let kind = session.app.window_kinds.iter().find(|kind| kind.id == kind_id)?;
         Some((session, kind))
+    }
+
+    /// 🎯️ Admits an action only when the exact mounted pane owns its declaration.
+    pub fn window_declares_action(&self, docs: &DocumentState, plugins: &PluginState, id: &str, action: &str) -> bool {
+        self.mounted_window(docs, plugins, id).is_some_and(|(session, kind)| semio_framework::window_kind_actions(&session.app, kind).iter().any(|entry| entry.id == action))
     }
 
     /// 🧰️ A utility must be registered by the app and offered on this pane.
@@ -28,12 +52,13 @@ impl ShellDockState {
     }
 
     /// 🎯️ Applies each window's committed utility request once per revision; a window's first sight only records its revision.
-    pub fn apply_requested_utilities(&self, windows: &mut WindowState, plugins: &PluginState, chrome: &mut ChromeState, docs: &mut DocumentState) {
+    pub fn apply_requested_utilities(&self, windows: &mut WindowState, plugins: &PluginState, chrome: &mut ChromeState, docs: &mut DocumentState, owner: &ActiveSession, view: &semio_framework::ViewModel) -> UiDirtyScope {
         let mut due = Vec::new();
-        for (window_id, engagement) in &windows.window_engagements {
-            let Some((owner, _)) = self.mounted_window(docs, plugins, window_id) else { continue };
-            if !docs.is_primary_session(owner) { continue; }
-            let request = engagement.requested_utility.as_ref();
+        for window in &view.window_instances {
+            let window_id = &window.id;
+            let Some((session, _)) = self.mounted_window(docs, plugins, window_id) else { continue };
+            if session.plugin_id != owner.plugin_id || session.instance_id != owner.instance_id || session.app.id != owner.app.id { continue; }
+            let request = windows.window_engagements.get(window_id).and_then(|engagement| engagement.requested_utility.as_ref());
             let revision = request.map_or(0, |request| request.revision);
             let seen = windows.utility_request_revisions.get(window_id).copied();
             if seen.is_none_or(|seen| revision > seen) {
@@ -45,12 +70,16 @@ impl ShellDockState {
                 }
             }
         }
+        let mut scope = UiDirtyScope::None;
         for (window_id, utility) in due {
             let choice = (!utility.is_empty()).then_some(utility.as_str());
-            if self.utility_owner(docs, plugins, &window_id, choice).is_some() {
+            let Some((_, kind)) = self.utility_owner(docs, plugins, &window_id, choice) else { continue };
+            if windows.active_utility_for_window(&window_id) != choice {
+                scope = scope.merged_with(DocumentState::activation_refresh_scope(owner, Some(kind.id.as_str())));
                 windows.set_active_utility(&window_id, choice, chrome, docs);
             }
         }
+        scope
     }
 
     /// 🎛️ Admit an action draft only for a mounted pane and a visible definition.
@@ -103,6 +132,7 @@ impl ShellDockState {
     /// `resolveUtilityNodes(session.app, kind, activeUtilityByWindowId[instance.id], instance.id, …)`
     /// (`🏛️ShellHost/🟦️.tsx:10249`), which is derived PER PANE, never once for the shell.
     pub fn derive_window_utility_nodes(&self, session: &ActiveSession, window_id: &str, prefs: &PrefsState, windows: &WindowState) -> Vec<UtilityNode> {
+        let Some(mount) = windows.window_control_mounts.get(window_id) else { return Vec::new(); };
         if session.app.utilities.is_empty() {
             return Vec::new();
         }
@@ -131,7 +161,8 @@ impl ShellDockState {
             })
             .collect();
         let active = windows.active_utility_by_window.get(window_id).map(String::as_str);
-        let nodes = semio_ui_declaration::utilities::derive_utility_nodes(&session.app.controller_id, window_id, &specs, active, windows.utility_generation(window_id));
+        let mut nodes = semio_ui_declaration::utilities::derive_utility_nodes(&session.app.controller_id, window_id, &specs, active, windows.utility_generation(window_id));
+        stamp_utility_mount(&mut nodes, mount);
         window_utility_bar_nodes(&nodes)
     }
 }

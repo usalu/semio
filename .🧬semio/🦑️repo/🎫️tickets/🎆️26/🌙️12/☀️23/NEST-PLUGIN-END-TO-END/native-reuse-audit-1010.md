@@ -1,0 +1,5 @@
+# Native reuse check 10:10 UTC
+
+`repo capacity status --json --summary`: 7,518,412,800 free bytes, disk hard, memory headroom -978 MB. Lease status lists one 512 MB tool-query waiter and no cargo waiter in that snapshot; other active grants remain. No current-source bound linked Nest editor binary and successful receipt was established. Running a prior binary would not prove the latest sources.
+
+Ticket evidence records extracted Rust helpers, independent SQLite and schema/oracle tests; these do not cover the mounted editor or complete native run. Session 72049 failed during compilation before Nest tests; the available report says 8213 was compiling but does not state its terminal outcome. Inspect that existing session receipt first. If it did not cover current sources, the supported next route is the smallest relevant `repo test-rust` request in the shared store after normal memory and disk admission, coordinated with release; `repo cargo --parallelism=1` remains a narrower check but does not prove tests or guarantee admission. No new run was started.

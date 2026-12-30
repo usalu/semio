@@ -23,6 +23,7 @@ import { browserRasteriser, browserRecorder, canRasterise, recorderMimes } from 
 import { BROWSER_MP4_LIMIT, browserMp4Fits, canEncodeBrowserMp4, encodeBrowserMp4 } from "./🎞️mp4/🟦️.ts";
 import type { Rasteriser, Recorder } from "./🖼️raster/🟦️.ts";
 import type { SpatialExport, SpatialExportOptions } from "../🧊️spatial/📤️exports/🟦️.ts";
+import { seasonedName, type SeasonLabel } from "../🌍️conditions/🟦️.ts";
 import type { ModelGeometryQuality } from "../../../../🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts";
 
 /** 🗂️ The formats the archive exports: the schema's `ExportFormat` without `component`, which is the embed snippet and no file. */
@@ -47,6 +48,8 @@ export type ExportOptions = DepictionRequest & {
   readonly clip?: Slug;
   readonly animation?: ModelExportRange;
   readonly geometryQuality?: ModelGeometryQuality;
+  /** 🍂️ The season the exported asset is in, part of every file name; its poses and clips name it in captions and metadata. */
+  readonly season?: SeasonLabel;
 };
 
 /** 🧰️ Replaceable host capabilities (tests, workers, native shells). */
@@ -148,17 +151,19 @@ export const spatialFilename = (asset: Asset, format: SpatialExportFormat, what:
 };
 
 /** 📏️ The export file name: `<asset>_<pose | clip-t…>_<viewpoint>_<representation>_<style>_1-<denominator>.<ext>`, so the outputs of the three viewpoints and of the styles never collide; a 3D format is named by {@link spatialFilename}, the name of the library. */
-export function exportFilename(asset: Asset, query: EvaluationQuery, request: DepictionRequest, format: ExportFormat, sheet: "single" | "all-views" = "single"): string {
-  if (isSpatialExport(format)) return spatialFilename(asset, format, query.kind === "pose" ? { pose: query.pose } : query.kind === "clip" ? { clip: query.clip } : {}, request.scale.denominator, request.view, request.style);
+export function exportFilename(asset: Asset, query: EvaluationQuery, request: DepictionRequest & { readonly season?: SeasonLabel }, format: ExportFormat, sheet: "single" | "all-views" = "single"): string {
+  if (isSpatialExport(format)) return seasonedName(spatialFilename(asset, format, query.kind === "pose" ? { pose: query.pose } : query.kind === "clip" ? { clip: query.clip } : {}, request.scale.denominator, request.view, request.style), request.season);
   const what = query.kind === "pose" ? query.pose : query.kind === "clip" ? (format === "png-sequence" || format === "mp4" || format === "webm" ? query.clip : `${query.clip}-${timeTag(query.timeS)}`) : `${query.from}-to-${query.to}`;
   const view = sheet === "all-views" && format === "pdf" ? "all-views" : request.view;
-  return `${slug(asset.id)}_${slug(what)}_${request.viewpoint}_${view}_${request.style}_1-${request.scale.denominator}.${EXTENSION[format]}`;
+  return seasonedName(`${slug(asset.id)}_${slug(what)}_${request.viewpoint}_${view}_${request.style}_1-${request.scale.denominator}.${EXTENSION[format]}`, request.season);
 }
+
+export { seasonedName };
 
 function metadataText(scene: DrawingScene): Record<string, string> {
   const { metadata } = scene;
   return {
-    Title: `${metadata.title.en} / ${metadata.title.de}`,
+    Title: `${metadata.title.en} · ${metadata.queryTitle.en} / ${metadata.title.de} · ${metadata.queryTitle.de}`,
     Software: "semio staffage archive",
     Description: `asset ${metadata.asset}, representation ${metadata.view}, style ${metadata.style}, viewpoint ${VIEWPOINT_PHRASES[metadata.viewpoint].en} (${metadata.viewpoint}), scale 1:${metadata.scale.denominator}, t ${metadata.timeS} s, paper ${scene.widthMm} x ${scene.heightMm} mm`,
     Comment: JSON.stringify({ asset: metadata.asset, query: metadata.query, timeS: metadata.timeS, view: metadata.view, style: metadata.style, viewpoint: metadata.viewpoint, scale: metadata.scale.denominator, mmPerMetre: metadata.mmPerMetre }),
@@ -264,7 +269,10 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
         } };
       }
     }
-    if (isSpatialExport(format)) return await exportSpatialFigure(asset, query, options, format, control);
+    if (isSpatialExport(format)) {
+      const made = await exportSpatialFigure(asset, query, options, format, control);
+      return made.status === "done" ? { ...made, filename: seasonedName(made.filename, options.season) } : made;
+    }
     await ensureViewpoint(options.viewpoint);
     const sheet = options.sheet ?? "single";
     const state = evaluateState(asset, query, depictionOptions(options).representation, options.styling);
@@ -333,7 +341,7 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
       const width = String(count).length;
       for await (const frame of renderFrames(scenes, window, even, rasterise, control, label("Rendering frames", "Bilder werden gerendert"), false))
         entries.push({ name: `${base}_${String(frame.index + 1).padStart(Math.max(width, 4), "0")}.png`, bytes: withPngText(frame.png, { ...text, Comment: JSON.stringify({ ...JSON.parse(text.Comment!), frame: frame.index + 1, fps, timeS: frame.index / fps }) }) });
-      const info = { ...JSON.parse(text.Comment!), frames: count, fps, widthPx: even.widthPx, heightPx: even.heightPx, alpha: first.background === null };
+      const info = { ...JSON.parse(text.Comment!), title: text.Title, frames: count, fps, widthPx: even.widthPx, heightPx: even.heightPx, alpha: first.background === null };
       entries.push({ name: "metadata.json", bytes: encoder.encode(JSON.stringify(info, null, 2)) });
       return done(format, exportFilename(asset, query, options, format), writeZip(entries, text.Description), { frames: count, fps, widthPx: even.widthPx, heightPx: even.heightPx, alpha: first.background === null });
     }
@@ -365,7 +373,9 @@ export async function exportFigure(asset: Asset, query: EvaluationQuery, options
 }
 
 /** 📁️ One 3D download: the pose of a GLB, the clip of an FBX, the pose or clip of a model JSON (each named by the options, else by the current query, else the asset's default), or the bundle of every model; made by the lazily loaded pipeline. */
-async function exportSpatialFigure(asset: Asset, query: EvaluationQuery, options: ExportOptions, format: SpatialExportFormat, control: JobControl | undefined): Promise<ExportResult> {
+async function exportSpatialFigure(authored: Asset, query: EvaluationQuery, options: ExportOptions, format: SpatialExportFormat, control: JobControl | undefined): Promise<ExportResult> {
+  const season = options.season;
+  const asset: Asset = season === undefined ? authored : { ...authored, title: { en: `${authored.title.en} · ${season.text.en}`, de: `${authored.title.de} · ${season.text.de}` } };
   const pose = options.pose ?? (query.kind === "pose" ? query.pose : asset.presentation.defaultPose);
   const clip = options.clip ?? (query.kind === "clip" ? query.clip : asset.presentation.defaultClip);
   const defaultClip = asset.clips.find((candidate) => candidate.id === clip) ?? asset.clips[0];

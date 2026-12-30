@@ -1,0 +1,179 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+index 797128b..ff4dd5b 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+@@ -10,10 +10,10 @@ import {dirname,isAbsolute,join,posix,relative,resolve,sep} from "node:path";
+ import wardenSourceSchema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {fileURLToPath} from "node:url";
+ import {createWardenOfferV1,type WardenOfferV1,type WardenOwnerV1} from "../🤝️handover/🟦️.ts";
++import {HOST_GRANT_LADDER_SUFFIX_V1,mergeHostGrantLadderV1,type HostGrantLadderV1} from "../../🧗️ladder/🟦️.ts";
+ import {currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,readHostTextV1,readLinuxChargesV1,type HostSampleRecordV1,type HostTextReaderV1} from "../../📡️sampling/🟦️.ts";
+ import {systemDarwinFootprintPortV1,type DarwinFootprintPortV1} from "../../🍏️native-footprint/🟦️.ts";
+-import {hostFloorMegabytesV1,isHostCapacityV1,type HostCapacityPolicyV1,type HostGrantV1} from "../../📏️decision/🟦️.ts";
+-import {HOST_GRANT_LADDER_SUFFIX_V1,mergeHostGrantLadderV1,type HostGrantLadderV1} from "../../🧗️ladder/🟦️.ts";
++import {chargedHostMegabytesV1,hostFloorMegabytesV1,isHostCapacityV1,type HostCapacityPolicyV1,type HostGrantV1} from "../../📏️decision/🟦️.ts";
+ import {readWardenHostSampleV1} from "../📡️sample/🟦️.ts";
+ import {readHostProcessRowsV1} from "../../🧺️unmanaged/🟦️.ts";
+ import type {HostCapacityPortsV1} from "../../🎫️gate/📋️contract/🟦️.ts";
+@@ -206,9 +206,8 @@ export function readHostWardenLastCancelV1(directory?:string,nowMs:number=Date.n
+  return undefined;
+ }
+ 
+-/** 🎟️ Reads the live grants of the capacity gate (`grants/<id>.json` beside the warden directory; the `.attached`, `.phases` and `.upgrade` files of a grant are no grants): the id, the pid that holds it, the megabytes booked for it, the start of that process and the parent id of a labeled cargo-growth reservation. The megabytes are the booking, never the lower figure the ledger may charge the grant for admission ({@link chargedHostMegabytesV1}): a limit under which a tree is cancelled is never below what its owner booked. A file that is not a grant is skipped.
+- * @see ../🧪️tests/🎟️booked-limit/🟦️.ts */
+-export function readHostWardenGrantsV1(wardenDirectory:string):readonly HostWardenGrantV1[]{
++/** 🎟️ Reads the live grants of the capacity gate (`grants/<id>.json` beside the warden directory; the `.attached`, `.phases` and `.upgrade` files of a grant are no grants): the id, the pid that holds it, the megabytes booked for it, the start of that process and the parent id of a labeled cargo-growth reservation. With `charge` (the authored capacity policy and the clock) a grant that retains its reservation is booked what the gate charges it (`chargedHostMegabytesV1`, its row merged with the measurements of its sidecar `<id>.stats`), the same figure the decision books and hold-and-wait releases, so the warden tolerates a decayed grant exactly as much as the gate gave away and a grant that grows back past it is the warden's to end when the host cannot carry it; without it, and for every other grant, the whole reservation. A file that is not a grant is skipped. */
++export function readHostWardenGrantsV1(wardenDirectory:string,charge?:Readonly<{policy:HostCapacityPolicyV1;nowMs:number}>):readonly HostWardenGrantV1[]{
+  const folder=join(dirname(wardenDirectory),"grants"),found:HostWardenGrantV1[]=[];
+  try{for(const name of readdirSync(folder)){
+   if(!name.endsWith(".json"))continue;
+@@ -217,7 +216,9 @@ export function readHostWardenGrantsV1(wardenDirectory:string):readonly HostWard
+    const diskGrant=isHostCapacityV1("Grant",value)?value as unknown as HostGrantV1:undefined;
+    const ladder=diskGrant===undefined?undefined:readJson(join(folder,value.id+HOST_GRANT_LADDER_SUFFIX_V1));
+    const row=diskGrant&&isHostCapacityV1("GrantLadder",ladder)?mergeHostGrantLadderV1(diskGrant,ladder as HostGrantLadderV1):diskGrant;
+-   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(value.reservedMegabytes),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&diskGrant!==undefined?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...row?.priority==="speculative"?{speculative:true}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
++   const stats=charge!==undefined&&row?.retainReservation===true&&row.footprintUnknown!==true?readJson(join(folder,value.id+".stats")):undefined;
++   const charged=charge!==undefined&&row?.retainReservation===true?chargedHostMegabytesV1(charge.policy,isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
++   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&diskGrant!==undefined?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...row?.priority==="speculative"?{speculative:true}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
+   }
+  }}catch{}
+  return found;
+@@ -775,7 +776,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
+     lastTree=wardenTreeV1(rows,discoverWardenWorkspacesV1(rows,workspaces),12,found.map(subject=>subject.pid));
+     const stopped=new Map(rows.filter(row=>row.stopped).map(row=>[row.pid,row]));
+     const excluded=stopped.size>0?exclusion(rows):undefined;
+-    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory)))().filter(grant=>live.has(grant.pid)),claimed=markWardenDoorsV1(grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),rows),subjects=withHistory(await measure(rows,flagUnadmitted(rows,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
++    const claimTable=readClaimsOfV1(directory,now),live=new Set(rows.map(row=>row.pid)),listed=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:now})))().filter(grant=>live.has(grant.pid)),claimed=markWardenDoorsV1(grantedWardenSubjectsV1(rows,applyWardenClaimsV1(found,claimTable,now,policy),listed,now,undefined,since),rows),subjects=withHistory(await measure(rows,flagUnadmitted(rows,markWardenSubjectsV1(rows,claimed,tables),listed,[...(options.waiters??(()=>readHostWardenWaitersV1(directory)))(),...[...claimTable.keys()].map(pid=>({pid}))].filter(entry=>live.has(entry.pid)),now),now),now).map(subject=>{
+      if(!subject.suspended||excluded===undefined)return subject;
+      const members=planWardenSignalsV1(rows,{pid:subject.pid,scope:subject.scope??"tree",spareRoot:subject.kind==="granted"},tables,excluded).flatMap(pid=>stopped.get(pid)??[]);
+      if(members.some(row=>row.nonresidentKilobytes===undefined)){
+@@ -828,7 +829,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
+      if(acting){
+       let runawayPids:readonly number[]|undefined,incidentRecheck:Readonly<{sample:HostWardenHostV1;grants:readonly HostWardenGrantV1[]}>|undefined;
+       if(runaway!==undefined&&action.id===runaway.subject.id){
+-       const [refreshed,freshHost]=await Promise.all([ports.table(),ports.sample()]),nowAgain=ports.now(),freshGrants=(options.grants??(()=>readHostWardenGrantsV1(directory)))(),freshSubjects=protectInteractiveWardenSubjectsV1(refreshed,protectedSubjects,freshGrants,nowAgain,tables),freshMeasured={...freshHost,compressedOwnedMegabytes:ownedCompressedWardenV1(refreshed,freshSubjects,tables,exclusion(refreshed))},freshSafety=decideHostMemorySafetyV1(policy,freshMeasured,freshSubjects,{swapSustained:raw.swapMilliseconds>=policy.swapSustainedSeconds*1000,pending,...memoryQuietV1(freshMeasured,nowAgain)}),fresh=findRunawayWardenBranchV1(policy,freshMeasured,refreshed,freshSubjects,freshGrants,nowAgain,protectList(),tables,exclusion(refreshed)),oldPids=new Set(planWardenSignalsV1(rows,{pid:subject.pid,scope:'tree'},tables,exclusion(rows))),oldStarts=new Map(rows.map(row=>[row.pid,row.start] as const)),freshStarts=new Map(refreshed.map(row=>[row.pid,row.start] as const));
++       const [refreshed,freshHost]=await Promise.all([ports.table(),ports.sample()]),nowAgain=ports.now(),freshGrants=(options.grants??(()=>readHostWardenGrantsV1(directory,options.hostPolicy===undefined?undefined:{policy:options.hostPolicy,nowMs:nowAgain})))(),freshSubjects=protectInteractiveWardenSubjectsV1(refreshed,protectedSubjects,freshGrants,nowAgain,tables),freshMeasured={...freshHost,compressedOwnedMegabytes:ownedCompressedWardenV1(refreshed,freshSubjects,tables,exclusion(refreshed))},freshSafety=decideHostMemorySafetyV1(policy,freshMeasured,freshSubjects,{swapSustained:raw.swapMilliseconds>=policy.swapSustainedSeconds*1000,pending,...memoryQuietV1(freshMeasured,nowAgain)}),fresh=findRunawayWardenBranchV1(policy,freshMeasured,refreshed,freshSubjects,freshGrants,nowAgain,protectList(),tables,exclusion(refreshed)),oldPids=new Set(planWardenSignalsV1(rows,{pid:subject.pid,scope:'tree'},tables,exclusion(rows))),oldStarts=new Map(rows.map(row=>[row.pid,row.start] as const)),freshStarts=new Map(refreshed.map(row=>[row.pid,row.start] as const));
+        if(freshSafety.depth!==2||!fresh||fresh.door.pid!==runaway.door.pid||fresh.door.start!==runaway.door.start||fresh.subject.pid!==subject.pid||fresh.subject.start!==subject.start)continue;
+        runawayPids=planWardenSignalsV1(refreshed,{pid:subject.pid,scope:'tree'},tables,exclusion(refreshed)).filter(pid=>oldPids.has(pid)&&oldStarts.has(pid)&&oldStarts.get(pid)!==''&&oldStarts.get(pid)===freshStarts.get(pid));
+        if(!runawayPids.includes(subject.pid))continue;
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎟️booked-limit/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎟️booked-limit/🟦️.ts
+deleted file mode 100644
+index 363e37e..0000000
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎟️booked-limit/🟦️.ts
++++ /dev/null
+@@ -1,47 +0,0 @@
+-/** 🎟️ Contract: the limit a tree is cancelled over is its booking, whatever the ledger charges the grant for admission; SQLite derives the excess.
+- * @see ./🔣️.json */
+-import {Database} from "bun:sqlite";
+-import {afterAll,expect,test} from "bun:test";
+-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+-import {tmpdir} from "node:os";
+-import {join} from "node:path";
+-import {decideHostWardenV1,grantedWardenSubjectsV1,HOST_WARDEN_POLICY_V1,type HostWardenHostV1,type HostWardenRowV1} from "../../🛡️warden/🟦️.ts";
+-import {readHostWardenGrantsV1,runHostWardenLoopV1} from "../../🛡️warden/🔁️loop/🟦️.ts";
+-import {TEST_WARDEN_INPUT_V1,TEST_WARDEN_POLICY_V1} from "../../🛡️warden/🧪️tests/🎛️policy/🟦️.ts";
+-import {chargedHostMegabytesV1,readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
+-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json";
+-import vector from "./🔣️.json";
+-
+-const policy=readHostCapacityPolicyV1(buildPolicy.hostCapacity),now=Date.now(),roots:string[]=[];
+-afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
+-const host:HostWardenHostV1={totalMegabytes:16384,availableMegabytes:2000,swapUsedMegabytes:1000,swapOutMegabytesPerSecond:0,compressedMegabytes:2000,pressure:"normal"};
+-
+-for(const row of vector.enforced)test(row.name,()=>{
+- const directory=mkdtempSync(join(tmpdir(),"booked-limit-"));roots.push(directory);mkdirSync(join(directory,"grants"));mkdirSync(join(directory,"warden"));
+- const admitted=now-("settledAfter" in row?policy.memory.settledAfterMilliseconds!+1000:vector.ageMilliseconds);
+- const grant={id:"retained-run-1",operation:"command",jobs:1,cpu:4,reservedMegabytes:vector.bookedMegabytes,admittedAtMs:admitted,observedMegabytes:row.observedMegabytes,retainReservation:true as const,priority:"batch" as const,pid:4200,startMs:now-600000,bootAtMs:1,arrivedAtMs:admitted,startMs:admitted};
+- writeFileSync(join(directory,"grants",`${grant.id}.json`),JSON.stringify(grant));
+- const tree:HostWardenRowV1[]=[[4200,1,100],[4201,4200,row.usedMegabytes-100]].map(([pid,parent,megabytes])=>({pid:pid!,parent:parent!,memoryKilobytes:megabytes!*1024,elapsedSeconds:600,stopped:false,command:pid===4200?"repo --execute-scheduled-capacity-run-v1 /tmp/.run-1":"cargo test",start:"Tue Dec 22 11:25:30 2026"}));
+- const read=readHostWardenGrantsV1(join(directory,"warden")),subjects=grantedWardenSubjectsV1(tree,[],read.map(({startMs:_,...value})=>value),now),subject=subjects.find(entry=>entry.pid===4200)!;
+- expect(chargedHostMegabytesV1(policy,grant,now),"admission keeps its own charge").toBe(row.chargedMegabytes);
+- expect(subject.megabytes).toBe(row.usedMegabytes);
+- expect(subject.grantMegabytes).toBe(row.limitMegabytes);
+- const oracle=new Database(":memory:");
+- expect(oracle.query("SELECT MAX(0,?1-?2) AS excess").get(row.usedMegabytes,vector.bookedMegabytes)).toEqual({excess:row.excessMegabytes});
+- oracle.close();
+- const decision=decideHostWardenV1(HOST_WARDEN_POLICY_V1,host,subjects,{level:"calm",calmTicks:0});
+- expect(decision.trigger==="grant",JSON.stringify([decision.level,decision.trigger,decision.actions])).toBe(row.over);
+-});
+-
+-test("the running loop publishes the booking as the limit of an unmeasured run",async()=>{
+- const directory=mkdtempSync(join(tmpdir(),"booked-limit-loop-"));roots.push(directory);mkdirSync(join(directory,"grants"));mkdirSync(join(directory,"warden"));
+- const lines:string[]=[],startMs=Date.now()-600000,admitted=Date.now()-vector.ageMilliseconds,start="Tue Dec 22 11:25:30 2026";
+- writeFileSync(join(directory,"grants","retained-run-1.json"),JSON.stringify({id:"retained-run-1",operation:"command",jobs:1,cpu:4,reservedMegabytes:vector.bookedMegabytes,admittedAtMs:admitted,observedMegabytes:null,retainReservation:true,priority:"batch",pid:4200,bootAtMs:1,arrivedAtMs:admitted,startMs:admitted}));
+- const table=[{pid:4200,parent:1,group:4200,memoryKilobytes:1650*1024,elapsedSeconds:Math.floor((Date.now()-startMs)/1000),stopped:false,command:"repo --execute-scheduled-capacity-run-v1 /tmp/.run-1",start}];
+- const result=await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,policy:{...TEST_WARDEN_POLICY_V1,codeCheckMilliseconds:1,idleMilliseconds:60000},hostPolicy:policy,code:"0000000000000000",sources:()=>"0000000000000000",maxTicks:2,
+-  ports:{directory:join(directory,"warden"),now:Date.now,write:line=>lines.push(line),mode:()=>"observe",sample:async()=>({...host,swapFreeMegabytes:2500,swapVolumeFreeMegabytes:35000}),table:async()=>table,signal:()=>{throw Error("unexpected signal");},sleep:async()=>{await Bun.sleep(1);}}});
+- expect(result.reason).toBe("limit");
+- expect(lines.filter(line=>/tick failed|state invalid/.test(line))).toEqual([]);
+- const state=JSON.parse(readFileSync(join(directory,"warden","state.json"),"utf8")) as {grants:{count:number;megabytes:number}};
+- expect(state.grants).toEqual({count:1,megabytes:vector.bookedMegabytes});
+-});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📉️elastic-curve/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📉️elastic-curve/🟦️.ts
+index 9da28b4..9b36bd8 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📉️elastic-curve/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📉️elastic-curve/🟦️.ts
+@@ -122,16 +122,27 @@ test("when every grant waits for its growth the lowest-priority youngest grant i
+ });
+ 
+ const roots:string[]=[];afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
+-test("the warden is limited by the booking, not by the figure the gate books: a decayed grant keeps its whole reservation as its limit",()=>{
++test("the warden tolerates exactly the figure the gate books: a decayed grant is booked its charge, a grant without a valid sidecar and every grant without elastic reservations its whole reservation",()=>{
+  const directory=mkdtempSync(join(tmpdir(),"hcec-"));roots.push(directory);mkdirSync(join(directory,"grants"),{recursive:true});mkdirSync(join(directory,"warden"),{recursive:true});
+  const at=now,ledger=ledgerOf({ages:{NreQzh0D:120}});
+  for(const grant of ledger){
+   writeFileSync(join(directory,"grants",`${grant.id}.json`),JSON.stringify({...grant,peakMegabytes:undefined,observations:undefined,riseMegabytes:undefined,pid:process.pid}));
+   writeFileSync(join(directory,"grants",`${grant.id}.stats`),JSON.stringify({peakMegabytes:grant.peakMegabytes,observations:grant.observations,deviationMegabytes:0,riseMegabytes:grant.riseMegabytes}));
+  }
+- const limits=new Map(readHostWardenGrantsV1(join(directory,"warden")).map(grant=>[grant.id,grant.reservedMegabytes]));
+- for(const grant of ledger)expect(limits.get(grant.id),`${grant.id}: the booking`).toBe(grant.reservedMegabytes);
+- expect(chargedHostMegabytesV1(policy,ledger.find(grant=>grant.id==="NreQzh0D")!,at),"the gate still charges the decayed grant less").toBeLessThan(limits.get("NreQzh0D")!);
++ writeFileSync(join(directory,"grants","nostats__.json"),JSON.stringify({...ledger[1]!,id:"nostats__",peakMegabytes:undefined,observations:undefined,riseMegabytes:undefined,pid:process.pid}));
++ writeFileSync(join(directory,"grants","pinned___.json"),JSON.stringify({...ledger[1]!,id:"pinned___",rebuildBookedAtMs:at-1000000,pid:process.pid}));
++ writeFileSync(join(directory,"grants","pinned___.stats"),JSON.stringify({peakMegabytes:ledger[1]!.peakMegabytes,observations:ledger[1]!.observations,deviationMegabytes:0,riseMegabytes:ledger[1]!.riseMegabytes}));
++ const booked=new Map(readHostWardenGrantsV1(join(directory,"warden"),{policy,nowMs:at}).map(grant=>[grant.id,grant.reservedMegabytes])),plain=new Map(readHostWardenGrantsV1(join(directory,"warden")).map(grant=>[grant.id,grant.reservedMegabytes]));
++ for(const grant of ledger)expect(booked.get(grant.id),`${grant.id}: the figure of the gate`).toBe(chargedHostMegabytesV1(policy,grant,at));
++ expect(booked.get("NreQzh0D")).toBe(expected.cases[4]!.charges.NreQzh0D!);
++ expect(booked.get("nostats__"),"no sidecar: the whole reservation").toBe(5632);
++ expect(booked.get("pinned___"),"active custody: the whole reservation").toBe(5632);
++ expect(booked.get("NreQzh0D")!,"a decayed grant is tolerated less than its reservation").toBeLessThan(5632);
++ for(const grant of ledger)expect(plain.get(grant.id),"without the policy the whole reservation").toBe(grant.reservedMegabytes);
++ for(const grant of ledger){
++  const figure=booked.get(grant.id)!,tolerated=figure+Math.max(512,Math.floor(figure*2500/10000));
++  expect(tolerated,`${grant.id}: what the grant holds is within what the warden tolerates`).toBeGreaterThanOrEqual(grant.observedMegabytes!);
++ }
+ });
+ 
+ test("the policy carries the elastic rule and every field is bounded",()=>{
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪪️footprint/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪪️footprint/🟦️.ts
+index d7ebe6d..e6524f0 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪪️footprint/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪪️footprint/🟦️.ts
+@@ -38,15 +38,24 @@ test("an unknown footprint keeps its full booking until a fresh estimate arrives
+  }finally{db.close();}
+ });
+ 
+-test("the Warden limits a serving grant by its booking, measured, rebuilding or unknown",()=>{
++test("the Warden charges the current serving phase and retains a failed sample's booking",()=>{
+  const now=100000;
++ const policy={...baseline.policy,memory:{...baseline.policy.memory,serving:{afterMilliseconds:500,matureAfterMilliseconds:600000,marginMegabytes:84}}} as Parameters<typeof hostChargeViewV1>[0];
+  const directory=mkdtempSync(join(tmpdir(),"footprint-charge-")),grants=join(directory,"grants"),ward=join(directory,"warden");
+  try{
+   mkdirSync(grants);
+   mkdirSync(ward);
+   const grant={id:"serving-grant-01",operation:"interactive-service",jobs:1,cpu:1,reservedMegabytes:1024,admittedAtMs:now-10000,pid:101,startMs:10,bootAtMs:1,observedMegabytes:300,retainReservation:true as const,priority:"interactive"};
+-  const read=(row:unknown)=>{writeFileSync(join(grants,grant.id+".json"),JSON.stringify(row));return readHostWardenGrantsV1(ward)[0]?.reservedMegabytes;};
+-  for(const row of [grant,{...grant,rebuildBookedAtMs:now-25},{...grant,footprintUnknown:true,observedMegabytes:null}])expect(read(row)).toBe(1024);
++  const put=(suffix:string,row:unknown)=>writeFileSync(join(grants,grant.id+suffix),JSON.stringify(row));
++  const read=()=>readHostWardenGrantsV1(ward,{policy,nowMs:now})[0]?.reservedMegabytes;
++  put(".json",grant);
++  put(".ladder",{servingSinceMs:now-1000});
++  expect(read()).toBe(384);
++  put(".json",{...grant,rebuildBookedAtMs:now-25});
++  expect(read()).toBe(1024);
++  put(".json",{...grant,footprintUnknown:true,observedMegabytes:null});
++  put(".stats",{observations:10,peakMegabytes:300,deviationMegabytes:0});
++  expect(read()).toBe(1024);
+  }finally{rmSync(directory,{recursive:true,force:true});}
+ });
+ 

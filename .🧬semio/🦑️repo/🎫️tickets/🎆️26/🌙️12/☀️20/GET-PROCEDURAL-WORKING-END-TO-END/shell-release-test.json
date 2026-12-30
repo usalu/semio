@@ -1,0 +1,656 @@
+{
+  "waiting": {
+    "a": {
+      "status": "ok"
+    },
+    "b": {
+      "status": "computing"
+    },
+    "c": {
+      "status": "queued",
+      "ports": [
+        "x"
+      ]
+    },
+    "d": {
+      "status": "error",
+      "message": "own"
+    }
+  },
+  "message": "Erweiterung fehlt",
+  "failed": {
+    "a": {
+      "status": "ok"
+    },
+    "b": {
+      "status": "error",
+      "message": "Erweiterung fehlt"
+    },
+    "c": {
+      "status": "error",
+      "ports": [
+        "x"
+      ],
+      "message": "Erweiterung fehlt"
+    },
+    "d": {
+      "status": "error",
+      "message": "own"
+    }
+  },
+  "settled": {
+    "a": {
+      "status": "ok"
+    }
+  },
+  "layout": [
+    {
+      "file": "♿️outline/🟦️.tsx",
+      "present": "var(--chip-row-height) + 0.5rem",
+      "absent": "bottom-2 left-2"
+    },
+    {
+      "file": "🧯️failure/🟦️.tsx",
+      "present": "top: \"7rem\"",
+      "absent": "bottom: \"2.5rem\""
+    },
+    {
+      "file": "🌐️World3dHost/🟦️.tsx",
+      "present": "paddingTop: \"calc(2 * var(--chip-row-height) + var(--spacing-single) + clamp(0px, (768px - 100vw) * 1000, 1.5rem))\"",
+      "absent": "paddingTop: overlayRailSafeArea"
+    },
+    {
+      "file": "🎛️control-port/container.tsx",
+      "present": "(\"wrap\" as const)",
+      "absent": null
+    },
+    {
+      "file": "🪟️panel-reveal-and-tool-tabs/🟦️.ts",
+      "present": "useTimeTravelRevealV1(focusedTimeTravel",
+      "absent": "toolRunPanelReveal"
+    },
+    {
+      "file": "📐️Canvas2dHost/🟦️.tsx",
+      "present": "<ViewFitControlV1 locale={language}",
+      "absent": "bottom-2 left-2"
+    },
+    {
+      "file": "🕸️NodeGraph/🟦️.tsx",
+      "present": "intent?.({ kind: \"fit\", scope }",
+      "absent": null
+    },
+    {
+      "file": "🕸️NodeGraph/🟦️.tsx",
+      "present": "noteEntry.kind === \"variable\" ? variableNameLabel",
+      "absent": null
+    },
+    {
+      "file": "⌨️flow-keys/🟦️.ts",
+      "present": "renamableWidget(live()",
+      "absent": "widget?.kind === \"cluster\" && editText"
+    },
+    {
+      "file": "🎯️flow-pick-spotlight/🟦️.ts",
+      "present": "keyboardPort.current?.rename?.(hovered)) return;",
+      "absent": null
+    },
+    {
+      "file": "♿️outline/🟦️.tsx",
+      "present": "editable && isRenamableKind(node.kind)",
+      "absent": null
+    },
+    {
+      "file": "🧩️content-hosts/🟦️.ts",
+      "present": "beginner: \"Rename node\"",
+      "absent": "beginner: \"Rename cluster\""
+    },
+    {
+      "file": "🌐️World3dHost/🟦️.tsx",
+      "present": "useSurfaceNameV1(useLabel(",
+      "absent": "documentElement.lang : \"en\""
+    },
+    {
+      "file": "🌐️World3dHost/🟦️.tsx",
+      "present": "? \"percentage\" : undefined",
+      "absent": null
+    },
+    {
+      "file": "🔝️Navbar/🟦️.tsx",
+      "present": "navbarCollapseLevelV1(level =>",
+      "absent": null
+    },
+    {
+      "file": "🎨️mesh-render/🟦️.tsx",
+      "present": "world3dClearChrome(framed",
+      "absent": null
+    },
+    {
+      "file": "🔍️view-fit/🎥️flight.tsx",
+      "present": "world3dClearChrome(fitted",
+      "absent": null
+    },
+    {
+      "file": "🧱️node-tree/🟦️.tsx",
+      "present": "semio-window-tree",
+      "absent": null
+    },
+    {
+      "file": "🔄️flow-session-sync/🟦️.ts",
+      "present": "isUnmovedGraphCamera(stored)",
+      "absent": null
+    },
+    {
+      "file": "⏳️on-demand-activation/🟦️.ts",
+      "present": "onDemandNoticeDue(troubledRef.current, status)",
+      "absent": "if (status.phase === \"resolving\") return;"
+    }
+  ],
+  "keys": [
+    {
+      "press": {
+        "key": "!",
+        "code": "Digit1",
+        "shiftKey": true
+      },
+      "intent": {
+        "kind": "fit",
+        "scope": "all"
+      }
+    },
+    {
+      "press": {
+        "key": "+",
+        "code": "Digit1",
+        "shiftKey": true
+      },
+      "intent": {
+        "kind": "fit",
+        "scope": "all"
+      }
+    },
+    {
+      "press": {
+        "key": "\"",
+        "code": "Digit2",
+        "shiftKey": true
+      },
+      "intent": {
+        "kind": "fit",
+        "scope": "selection"
+      }
+    },
+    {
+      "press": {
+        "key": "@",
+        "code": "Digit2",
+        "shiftKey": true
+      },
+      "intent": {
+        "kind": "fit",
+        "scope": "selection"
+      }
+    },
+    {
+      "press": {
+        "key": "+",
+        "code": "BracketRight",
+        "shiftKey": true
+      },
+      "intent": {
+        "kind": "zoom",
+        "direction": 1
+      }
+    },
+    {
+      "press": {
+        "key": "1",
+        "code": "Digit1"
+      },
+      "intent": null
+    },
+    {
+      "press": {
+        "key": "!",
+        "code": "Digit1",
+        "shiftKey": true,
+        "ctrlKey": true
+      },
+      "intent": null
+    },
+    {
+      "press": {
+        "key": "0",
+        "code": "Digit0"
+      },
+      "intent": {
+        "kind": "fit",
+        "scope": "all"
+      }
+    },
+    {
+      "press": {
+        "key": "=",
+        "code": "Digit0",
+        "shiftKey": true
+      },
+      "intent": {
+        "kind": "fit",
+        "scope": "selection"
+      }
+    },
+    {
+      "press": {
+        "key": "F2"
+      },
+      "intent": {
+        "kind": "rename"
+      }
+    }
+  ],
+  "rename": {
+    "snapshot": {
+      "widgets": [
+        {
+          "id": "a",
+          "kind": "cluster",
+          "name": "Tower"
+        },
+        {
+          "id": "b",
+          "kind": "variable",
+          "name": "height"
+        },
+        {
+          "id": "c",
+          "kind": "variable"
+        },
+        {
+          "id": "d",
+          "kind": "inputSlider",
+          "label": "Height"
+        },
+        {
+          "id": "e",
+          "kind": "neuron"
+        }
+      ]
+    },
+    "cases": [
+      {
+        "id": "a",
+        "expected": {
+          "kind": "cluster",
+          "name": "Tower"
+        }
+      },
+      {
+        "id": "b",
+        "expected": {
+          "kind": "variable",
+          "name": "height"
+        }
+      },
+      {
+        "id": "c",
+        "expected": {
+          "kind": "variable",
+          "name": ""
+        }
+      },
+      {
+        "id": "d",
+        "expected": null
+      },
+      {
+        "id": "e",
+        "expected": null
+      },
+      {
+        "id": "missing",
+        "expected": null
+      }
+    ]
+  },
+  "viewFit": [
+    {
+      "locale": "en",
+      "hasSelection": false,
+      "group": "View",
+      "buttons": [
+        {
+          "label": "Zoom to fit",
+          "title": "Zoom to fit (Shift+1)",
+          "keys": "Shift+1",
+          "disabled": false
+        },
+        {
+          "label": "Zoom to selection",
+          "title": "Zoom to selection (Shift+2)",
+          "keys": "Shift+2",
+          "disabled": true
+        }
+      ]
+    },
+    {
+      "locale": "de-CH",
+      "hasSelection": true,
+      "group": "Ansicht",
+      "buttons": [
+        {
+          "label": "Auf Inhalt zoomen",
+          "title": "Auf Inhalt zoomen (Shift+1)",
+          "keys": "Shift+1",
+          "disabled": false
+        },
+        {
+          "label": "Auf Auswahl zoomen",
+          "title": "Auf Auswahl zoomen (Shift+2)",
+          "keys": "Shift+2",
+          "disabled": false
+        }
+      ]
+    }
+  ],
+  "consistency": [
+    {
+      "file": "📎️local-folders/🟦️.tsx",
+      "present": "export function localFolderIdentityReadableV1",
+      "absent": null
+    },
+    {
+      "file": "🟠️close-document/🟦️.ts",
+      "present": "!localFolderIdentityReadableV1(pluginId, instanceId, exampleLoadingProgram)",
+      "absent": null
+    },
+    {
+      "file": "🗄️shell-uri-documents/🟦️.ts",
+      "present": "browseSyncBackbonePath, spawnProgram, setExampleLoadingProgram, documentEdited",
+      "absent": null
+    },
+    {
+      "file": "🟠️mode-windows/🟦️.tsx",
+      "present": "gestureMayBeOpen(instance.id, resolvedEngagement)",
+      "absent": "ownedAction(instance.id))}"
+    },
+    {
+      "file": "⚡️host-effects/🟦️.ts",
+      "present": "droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq)",
+      "absent": "reportDroppedHostEffectsV1(effects, uiLocaleRef.current"
+    },
+    {
+      "file": "✅️check-in-sync/🟦️.tsx",
+      "present": "useAutoCheckinSchedulerState({ setPayloadTransferPaused,",
+      "absent": null
+    },
+    {
+      "file": "🧭️input-funnel/🟦️.ts",
+      "present": "treeWindowSchedulerRef: core.treeWindowSchedulerRef, mountedWindowIds",
+      "absent": null
+    },
+    {
+      "file": "📖️guest-calls/🟦️.ts",
+      "present": "exportOperationPolicy.maximumStallMs",
+      "absent": "maximumDurationMs"
+    },
+    {
+      "file": "🎛️marquee-and-gumball/🟦️.ts",
+      "present": "method, coverage, modellingOptions?.section);",
+      "absent": null
+    },
+    {
+      "file": "🔸️handle-pointer-up/🟦️.ts",
+      "present": "local, rect, camera, modellingOptions?.section);",
+      "absent": null
+    }
+  ],
+  "identityReadable": [
+    {
+      "pluginId": "layout",
+      "instanceId": 2,
+      "loading": "layout:2",
+      "readable": false
+    },
+    {
+      "pluginId": "layout",
+      "instanceId": 2,
+      "loading": null,
+      "readable": true
+    },
+    {
+      "pluginId": "layout",
+      "instanceId": 2,
+      "loading": "draw:2",
+      "readable": true
+    }
+  ],
+  "collapse": [
+    {
+      "widths": [
+        673,
+        593,
+        450,
+        330,
+        300
+      ],
+      "room": 700,
+      "level": 0
+    },
+    {
+      "widths": [
+        673,
+        593,
+        450,
+        330,
+        300
+      ],
+      "room": 634,
+      "level": 1
+    },
+    {
+      "widths": [
+        673,
+        593,
+        450,
+        330,
+        300
+      ],
+      "room": 400,
+      "level": 3
+    },
+    {
+      "widths": [
+        673,
+        593,
+        450,
+        330,
+        300
+      ],
+      "room": 120,
+      "level": 4
+    }
+  ],
+  "clearChrome": [
+    {
+      "name": "no chrome",
+      "position": [
+        6,
+        -6,
+        7
+      ],
+      "target": [
+        0,
+        0,
+        3
+      ],
+      "fov": 45,
+      "width": 461,
+      "height": 413,
+      "inset": 0,
+      "centreRow": 206,
+      "distanceFactor": 1
+    },
+    {
+      "name": "two chip rows",
+      "position": [
+        6,
+        -6,
+        7
+      ],
+      "target": [
+        0,
+        0,
+        3
+      ],
+      "fov": 45,
+      "width": 461,
+      "height": 413,
+      "inset": 77,
+      "centreRow": 245,
+      "distanceFactor": 1.229
+    },
+    {
+      "name": "clamped",
+      "position": [
+        6,
+        -6,
+        7
+      ],
+      "target": [
+        0,
+        0,
+        3
+      ],
+      "fov": 45,
+      "width": 461,
+      "height": 413,
+      "inset": 400,
+      "centreRow": 310,
+      "distanceFactor": 2
+    }
+  ],
+  "openingCamera": {
+    "stored": [
+      {
+        "stored": null,
+        "unmoved": true
+      },
+      {
+        "stored": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "unmoved": true
+      },
+      {
+        "stored": {
+          "x": 1,
+          "y": 0,
+          "zoom": 1
+        },
+        "unmoved": false
+      },
+      {
+        "stored": {
+          "x": 0,
+          "y": 0,
+          "zoom": 0.5
+        },
+        "unmoved": false
+      }
+    ],
+    "fitted": [
+      {
+        "fitted": {
+          "x": 10,
+          "y": -5,
+          "zoom": 2.4
+        },
+        "opened": {
+          "x": 10,
+          "y": -5,
+          "zoom": 1
+        }
+      },
+      {
+        "fitted": {
+          "x": 10,
+          "y": -5,
+          "zoom": 0.4
+        },
+        "opened": {
+          "x": 10,
+          "y": -5,
+          "zoom": 0.4
+        }
+      }
+    ]
+  },
+  "activationNotices": [
+    {
+      "name": "a good start is silent",
+      "steps": [
+        [
+          "brep",
+          "resolving",
+          false
+        ],
+        [
+          "brep",
+          "loading",
+          false
+        ],
+        [
+          "brep",
+          "active",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "a missing one reports its way back once",
+      "steps": [
+        [
+          "brep",
+          "unavailable",
+          true
+        ],
+        [
+          "math",
+          "active",
+          false
+        ],
+        [
+          "brep",
+          "loading",
+          true
+        ],
+        [
+          "brep",
+          "active",
+          true
+        ],
+        [
+          "brep",
+          "active",
+          false
+        ]
+      ]
+    },
+    {
+      "name": "a cancelled one too",
+      "steps": [
+        [
+          "brep",
+          "cancelled",
+          true
+        ],
+        [
+          "brep",
+          "active",
+          true
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+/** 🏠️ Exercises a house model through a browser and compares its camera to the address. */
+import { existsSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { createServer, type Server } from "node:http";
+import { extname, join, resolve, sep } from "node:path";
+import { expect } from "vitest";
+import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
+import { loadPlaywrightV1 } from "../../../../../../🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts";
+
+const workspace = resolve(import.meta.dirname, "../../../../../..");
+const receipt = resolve(import.meta.dirname, "../../📦️packages/🟦️typescript/.🧾️store/build.json");
+const mode = process.env.SEMIO_BUILD_MODE ?? "release";
+const entries: readonly { readonly path: string; readonly kind: string }[] = existsSync(receipt) ? JSON.parse(readFileSync(receipt, "utf8")).entries : [];
+const artifact = entries.find((entry) => entry.kind === "directory" && entry.path.split("/").includes(mode));
+const release = artifact ? resolve(workspace, artifact.path) : "";
+const types: Readonly<Record<string, string>> = { ".css": "text/css", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".wasm": "application/wasm", ".woff": "font/woff", ".woff2": "font/woff2" };
+
+async function measure(reference: boolean) {
+  let base = process.env.TEACHING_ARCHITECTURE_STAFFAGE_URL ?? "";
+  let server: Server | undefined;
+  if (!base && release && existsSync(join(release, "index.html"))) {
+    server = createServer(async (request, response) => {
+      const path = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname);
+      const file = resolve(release, "." + (path === "/" ? "/index.html" : path));
+      const content = file.startsWith(release + sep) ? await readFile(file).catch(() => undefined) : undefined;
+      response.writeHead(content === undefined ? 404 : 200, { "Content-Type": types[extname(file)] ?? "application/octet-stream" }).end(content);
+    });
+    await new Promise<void>((ready) => server!.listen(0, "127.0.0.1", ready));
+    const address = server.address();
+    base = `http://127.0.0.1:${typeof address === "object" && address !== null ? address.port : 0}/`;
+  }
+  expect(base, `build the site for ${mode} or set TEACHING_ARCHITECTURE_STAFFAGE_URL`).not.toBe("");
+  const browser = await (await loadPlaywrightV1(resolve(import.meta.dirname, "../../../../../.."))).chromium.launch({ channel: process.env.TEACHING_ARCHITECTURE_STAFFAGE_BROWSER_CHANNEL ?? "chromium", args: ["--disable-crash-reporter", "--disable-crashpad", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "fr-FR" });
+    const page = await context.newPage();
+    await page.goto(new URL("#/houses/slope-cantilever-house?vp=model&cam=front", base).href, { waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.getByRole("button", { name: "English", exact: true }).click();
+    const stage = page.locator("[data-model-stage]");
+    await stage.locator("canvas").waitFor({ state: "attached", timeout: 180_000 });
+    await page.waitForFunction(() => document.querySelector("[data-model-stage]")?.getAttribute("data-state") === "ready", undefined, { timeout: 180_000 });
+    const surroundings = page.getByRole("checkbox", { name: "Show landscape in model" });
+    await page.locator('[data-model-stage][data-state="ready"][data-season$="-parcel"]').waitFor({ timeout: 60_000 });
+    expect(await surroundings.isChecked()).toBe(false);
+    await surroundings.check();
+    await page.locator('[data-model-stage][data-state="ready"][data-season$="-landscape"]').waitFor({ timeout: 180_000 });
+    const terrainCredit = page.getByText(/EU-DEM v1\.1/);
+    await terrainCredit.waitFor({ state: "visible" });
+    await surroundings.uncheck();
+    await page.locator('[data-model-stage][data-state="ready"][data-season$="-parcel"]').waitFor({ timeout: 180_000 });
+    const outlook = page.getByRole("checkbox", { name: "View from Cantilever room" });
+    await outlook.check();
+    await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("look") === "site");
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.locator('[data-model-stage][data-state="ready"][data-season$="-outlook"][data-preset="site-outlook"]').waitFor({ timeout: 180_000 });
+    const outlookValue = reference
+      ? new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("look") === "site"
+      : await stage.getAttribute("data-preset") === "site-outlook";
+    expect(outlookValue).toBe(true);
+    expect(await outlook.isChecked()).toBe(true);
+    const sky = () => stage.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.style.getPropertyValue("--semio-viewer-background"));
+    const hour = page.locator("[data-house-conditions]").getByRole("spinbutton", { name: "Hour" });
+    await hour.fill("12");
+    await expect.poll(sky).toMatch(/^rgb\((?!14,19,33\))\d+,\d+,\d+\)$/);
+    await hour.fill("0");
+    await expect.poll(sky).toBe("rgb(14,19,33)");
+    await stage.getByRole("combobox", { name: "Camera" }).selectOption("front");
+    await page.waitForFunction(() => !new URLSearchParams(location.hash.split("?")[1]).has("look"));
+    await page.locator('[data-model-stage][data-state="ready"][data-season$="-parcel"]').waitFor({ timeout: 180_000 });
+    const garden = page.locator('[data-section="garden"]');
+    await garden.waitFor({ state: "attached", timeout: 60_000 });
+    expect(await garden.locator("caption").textContent()).toBe("Planting schedule");
+    expect(await garden.locator("thead th").allTextContents()).toEqual(["Species", "Planting layer", "Planting positions", "Height", "Spread", "Flowering", "Modeled stage"]);
+    expect(await garden.locator("tbody tr").count()).toBe(6);
+    const positions = await garden.locator("tbody [data-plant-count]").evaluateAll((cells: Element[]) => cells.map((cell) => Number(cell.getAttribute("data-plant-count"))));
+    expect(positions).toHaveLength(6);
+    expect(positions.every((count: number) => count > 0)).toBe(true);
+    const zones = await garden.locator("[data-plant-zone]").evaluateAll((markers: Element[]) => [...new Set(markers.map((marker) => marker.getAttribute("data-plant-zone")))].sort());
+    expect(zones).toEqual(["A", "B", "C"]);
+    expect(await garden.locator("tbody tr th[scope=row]").count()).toBe(6);
+    expect(await garden.locator("details a[href^=https]").count()).toBeGreaterThan(0);
+    const conditions = page.locator("[data-house-conditions]");
+    await conditions.getByText("Site and garden", { exact: true }).click();
+    await conditions.getByRole("link", { name: /Climate reference.*NASA POWER/ }).waitFor({ state: "visible" });
+    await conditions.getByRole("spinbutton", { name: "Year" }).fill("2025");
+    const bulb = garden.locator("tbody tr").filter({ hasText: "Narcissus triandrus" }).locator("[data-bloom]");
+    await conditions.getByRole("spinbutton", { name: "Month" }).fill("3");
+    await conditions.getByRole("spinbutton", { name: "Day", exact: true }).fill("15");
+    await expect.poll(async () => Number(await bulb.getAttribute("data-bloom")), { timeout: 60_000 }).toBeGreaterThan(0);
+    await conditions.getByRole("spinbutton", { name: "Month" }).fill("7");
+    await expect.poll(() => bulb.getAttribute("data-foliage"), { timeout: 60_000 }).toBe("0");
+    await conditions.getByRole("spinbutton", { name: "Month" }).fill("2");
+    await conditions.getByRole("spinbutton", { name: "Day", exact: true }).fill("15");
+    await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("day") === "46", undefined, { timeout: 60_000 });
+    const solar = conditions.locator("output");
+    await conditions.getByRole("spinbutton", { name: "Hour" }).fill("12");
+    const noon = await solar.textContent();
+    expect(noon).toContain("Solar elevation");
+    await conditions.getByRole("spinbutton", { name: "Hour" }).fill("0");
+    await page.waitForFunction((previous: string | null) => document.querySelector("[data-house-conditions] output")?.textContent !== previous, noon, { timeout: 10_000 });
+    await conditions.getByRole("spinbutton", { name: "Hour" }).fill("12");
+    const cloud = page.locator("[data-house-conditions]").getByRole("slider", { name: "Cloud cover" });
+    await cloud.fill("70");
+    await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("cl") === "70", undefined, { timeout: 60_000 });
+    await conditions.getByRole("spinbutton", { name: "Year" }).fill("2028");
+    await conditions.getByRole("spinbutton", { name: "Day", exact: true }).fill("29");
+    await conditions.getByRole("spinbutton", { name: "Hour" }).fill("8");
+    await page.waitForFunction(() => { const p = new URLSearchParams(location.hash.split("?")[1]); return p.get("date") === "2028-02-29" && p.get("hour") === "8" && p.get("day") === "59"; });
+    await page.goBack();
+    await page.waitForFunction(() => (document.querySelector('[data-house-conditions] input[aria-label="Hour"]') as HTMLInputElement | null)?.value === "12");
+    await page.goForward();
+    await page.waitForFunction(() => (document.querySelector('[data-house-conditions] input[aria-label="Hour"]') as HTMLInputElement | null)?.value === "8");
+    await stage.locator("select").selectOption("plan");
+    await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("cam") === "plan", undefined, { timeout: 60_000 });
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+    await page.waitForFunction(() => document.querySelector("[data-model-stage]")?.getAttribute("data-state") === "ready", undefined, { timeout: 180_000 });
+    const canvas = stage.locator("canvas");
+    expect(await canvas.count()).toBe(1);
+    expect(await canvas.evaluate((element: HTMLCanvasElement) => element.width > 0 && element.height > 0)).toBe(true);
+    expect(await conditions.getByRole("spinbutton", { name: "Month" }).inputValue()).toBe("2");
+    expect(await conditions.getByRole("spinbutton", { name: "Day", exact: true }).inputValue()).toBe("29");
+    expect(await conditions.getByRole("spinbutton", { name: "Year" }).inputValue()).toBe("2028");
+    expect(await conditions.getByRole("spinbutton", { name: "Hour" }).inputValue()).toBe("8");
+    expect(await cloud.inputValue()).toBe("70");
+    const cloudValue = reference ? Number(new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("cl")) : Number(await cloud.inputValue());
+    const camera = reference ? new URLSearchParams(new URL(page.url()).hash.split("?")[1]).get("cam") : await stage.getAttribute("data-preset");
+    expect(camera).toBe("plan");
+    const weatherPanel = page.locator("[data-season-controls]");
+    expect(await weatherPanel.getByRole("spinbutton", { name: "Latitude", exact: true }).count()).toBe(0);
+    await weatherPanel.getByText(/Cima Corgo/).first().waitFor({ state: "visible" });
+    await weatherPanel.locator('[data-quantity="snowM"] input[type="text"]').fill("0");
+    const rain = weatherPanel.getByRole("textbox", { name: /^Daily rainfall/ });
+    await rain.fill("12");
+    await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("rainmm") === "12");
+    await page.locator('[data-model-stage][data-state="ready"][data-season*="-damp-"]').waitFor({ timeout: 180_000 });
+    await rain.fill("0");
+    await page.waitForFunction(() => new URLSearchParams(location.hash.split("?")[1]).get("rainmm") === "0");
+    await page.locator('[data-model-stage][data-state="ready"][data-season*="-clear-"]').waitFor({ timeout: 180_000 });
+    await weatherPanel.getByRole("button", { name: "Restore weather normals" }).click();
+    await page.waitForFunction(() => {
+      const p = new URLSearchParams(location.hash.split("?")[1]);
+      return !p.has("cl") && !p.has("rainmm") && p.get("date") === "2028-02-29" && p.get("hour") === "8" && p.get("cam") === "plan";
+    });
+    await expect.poll(() => conditions.getByRole("spinbutton", { name: "Hour" }).inputValue()).toBe("8");
+    await conditions.getByRole("spinbutton", { name: "Month" }).fill("10");
+    await conditions.getByRole("spinbutton", { name: "Day", exact: true }).fill("29");
+    await conditions.getByRole("spinbutton", { name: "Hour" }).fill("1");
+    const repeated = conditions.getByRole("group", { name: "Repeated hour" });
+    const earlier = repeated.getByRole("radio", { name: "Earlier occurrence" });
+    const later = repeated.getByRole("radio", { name: "Later occurrence" });
+    await earlier.waitFor({ state: "visible" });
+    expect(await earlier.isChecked()).toBe(true);
+    const firstOccurrence = await solar.textContent();
+    await later.check();
+    await page.waitForFunction(() => {
+      const params = new URLSearchParams(location.hash.split("?")[1]);
+      return params.get("date") === "2028-10-29" && params.get("hour") === "1" && params.get("occurrence") === "later";
+    });
+    await expect.poll(() => solar.textContent()).not.toBe(firstOccurrence);
+    const secondOccurrence = await solar.textContent();
+    await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+    await later.waitFor({ state: "visible" });
+    expect(await later.isChecked()).toBe(true);
+    await expect.poll(() => solar.textContent()).toBe(secondOccurrence);
+    return { projection: { camera, cloud: cloudValue, canvas: true, outlook: outlookValue, weatherReset: true } };
+  } finally {
+    await browser.close();
+    server?.close();
+  }
+}
+
+export default defineTestAdapter({ implementation: "typescript", scenarios: { "house-camera": { subject: () => measure(false), oracle: () => measure(true) } } });

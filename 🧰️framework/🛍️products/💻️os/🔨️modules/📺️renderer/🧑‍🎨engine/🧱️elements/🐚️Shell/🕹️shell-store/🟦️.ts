@@ -7,6 +7,8 @@ import { EMPTY_APP_LABELS_OVERLAY, EMPTY_APP_CATALOGUE } from "../../🛠️Shel
 import { readUiPreferences, resolveUiPreferences } from "../../🎚️UiPreferences/🟦️.ts";
 import type { FrameworkOsDefaults, ResolvedShellLocks } from "../🔒️boot-and-locks/🟦️.ts";
 import { commandDraftsForSessionV1 } from "./📝️command-drafts/🟦️.ts";
+import { pruneWindowFocusV1 } from "./🎯️window-focus/🟦️.ts";
+export { recentWindowIdsV1, selectRecentWindowIdV1 } from "./🎯️window-focus/🟦️.ts";
 import { initialPanels, type ShellState } from "../🗃️state-shapes/🟦️.ts";
 import type { ShellAction } from "../🎛️shell-actions/🟦️.ts";
 import { actionPaneReducer, commandPanelReducer, inferenceReducer, mergeReducer, overlayReducer, pluginRuntimeReducer, shellLayoutReducer, spawnedWindowReducer, syncReducer, tutorialReducer, uiPrefsReducer, windowUiReducer } from "../♻️slice-reducers/🟦️.ts";
@@ -47,6 +49,34 @@ export function createLocalInteractionStoreV1(initial: InteractionState = EMPTY_
 
 //#endregion 🕹️LocalInteraction
 /** 🧵️ Root reducer for `FrameworkOsShell` — fans every action out to its owning slice reducer; slices that ignore an action's type return their input unchanged, so unrelated slices keep referential identity. */
+/** 🕹️ Owns the reducer's current state for synchronous readers and React subscribers. */
+export function createShellStoreV1(initial: ShellState) {
+  let state = initial;
+  const listeners = new Set<() => void>();
+  const getSnapshot = () => state;
+  const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+  const pending: ShellAction[] = [];
+  let reducing = false;
+  const dispatch = (action: ShellAction) => {
+    pending.push(action);
+    if (reducing) return;
+    try {
+      while (pending.length) {
+        let next: ShellState;
+        reducing = true;
+        try { next = shellReducer(state, pending.shift()!); } finally { reducing = false; }
+        if (next === state) continue;
+        state = next;
+        for (const listener of [...listeners]) listener();
+      }
+    } catch (error) {
+      pending.length = 0;
+      throw error;
+    }
+  };
+  return { getSnapshot, subscribe, dispatch, ref: { get current() { return state; } } };
+}
+
 export function shellReducer(state: ShellState, action: ShellAction): ShellState {
   const pluginRuntime = pluginRuntimeReducer(state.pluginRuntime, action);
   const previousSession = state.pluginRuntime.session;
@@ -60,7 +90,7 @@ export function shellReducer(state: ShellState, action: ShellAction): ShellState
     spawnedWindow: spawnedWindowReducer(state.spawnedWindow, action),
     actionPane: actionPaneReducer(primaryRetired === null ? state.actionPane : actionPaneReducer(state.actionPane, primaryRetired), action),
     commandPanel: commandPanelReducer(commandDraftsForSessionV1(state.commandPanel, previousSession, nextSession, ownerChanged), action),
-    layout: ownerChanged ? { ...layout, windowTitlesById: {}, windowIconsById: {} } : layout,
+    layout: ownerChanged ? { ...layout, recentWindowIds: pruneWindowFocusV1(layout.recentWindowIds, id => !id.includes("::")), windowTitlesById: {}, windowIconsById: {} } : layout,
     overlays: overlayReducer(state.overlays, action),
     tutorial: tutorialReducer(state.tutorial, action),
     uiPrefs: uiPrefsReducer(state.uiPrefs, action),
@@ -136,6 +166,7 @@ export function initialShellState(_props: {
       panelPathMemory: {},
       treeOpenStates: {},
       activeWindowId: null,
+      recentWindowIds: [],
       shellLayout: null,
       activeExampleId: locks.exampleId ?? "",
       mobilePanelPath: [],

@@ -13,7 +13,7 @@ pub struct ChangeThermalAssumedRange {
     pub new_assumed_range: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeThermalAssumedRange where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_thermal_assumed_range::ChangeThermalAssumedRange> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeThermalAssumedRange where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeThermalAssumedRange> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "thermal-section-assumed-range",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeThermalAssumedRang
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeThermalAssumedRange where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_thermal_assumed_range::ChangeThermalAssumedRange> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeThermalAssumedRange where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeThermalAssumedRange> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_thermal_assumed_range::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_thermal_assumed_range::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

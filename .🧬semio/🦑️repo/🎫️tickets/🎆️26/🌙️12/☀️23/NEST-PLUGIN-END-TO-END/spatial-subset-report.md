@@ -1,0 +1,9 @@
+# 3D subset reports
+
+Saved viewer and JSON/text exports now surface `subsetVolume` for SubsetSum layouts whose engine verifier accepts them. The value comes from the same spatial report as the live best layout; the editor replaces the saved row with the live best row while a run is present. English and German text include the same values. Normal-objective export goldens remain unchanged.
+
+The spatial report sums full solid volumes, and there is no general clipped-volume operation. For an outside or otherwise invalid layout the value is omitted rather than claiming the full solid is clipped. Clipped volume for invalid layouts is outside this displayed metric. Verification may also withhold the value for a geometry-valid layout that violates a non-geometric rule. A separate exact 3D intersection facility is required to complete that behavior.
+
+The language-neutral fixture includes a 20×10×30 box inside a 100×80×60 container (6000 mm³) and shifted halfway outside (3000 mm³ intersection). Three.js Box3 independently confirmed both fixture values. The actual Rust report serializer and localized strings passed `spatial-report-harness.py`, compiled with minimal item and pose stubs. The added production Rust test checks engine calculation, report serialization, and suppression of the outside case; a viewer test checks the report row. The focused `repo test-rust` request remained pending, so neither the actual engine integration nor viewer test has been established by a full build.
+
+Review found one direct `Report` struct construction in `packing_report`, initialized with `None`; its other callers use that constructor. No report export schema is defined under the 3D IO tree; existing JSON fixture files are examples. The `SubsetVolume` type is re-exported by the mesh-formats interface.

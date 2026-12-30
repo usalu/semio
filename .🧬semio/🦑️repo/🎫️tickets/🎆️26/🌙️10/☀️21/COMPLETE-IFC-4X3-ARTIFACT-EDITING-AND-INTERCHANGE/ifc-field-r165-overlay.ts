@@ -1,0 +1,22 @@
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {dirname,resolve} from "node:path";
+import {plugin} from "bun";
+export const app=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts");
+let source=readFileSync(app,"utf8");
+if(createHash("sha256").update(source).digest("hex")!=="2f12ce466208e5225fc10299f21499675eeed106771d8941cc64908bff20c97a")throw Error("R165 app preimage changed");
+function rep(a:string,b:string){if(source.split(a).length!==2)throw Error("field selection anchor: "+a.slice(0,100));source=source.replace(a,b);}
+rep("findingDirty: \"Discard unapplied input and inspect another entity?\"","fieldDirty: \"Discard unapplied text and switch fields?\", fieldDraftLimit: \"Input is too large to switch fields; shorten or apply it first.\", findingDirty: \"Discard unapplied input and inspect another entity?\"");
+rep("findingDirty: \"Nicht übernommene Eingaben verwerfen und ein anderes Element untersuchen?\"","fieldDirty: \"Nicht übernommenen Text verwerfen und das Feld wechseln?\", fieldDraftLimit: \"Die Eingabe ist zu groß für den Feldwechsel; kürzen oder übernehmen Sie sie zuerst.\", findingDirty: \"Nicht übernommene Eingaben verwerfen und ein anderes Element untersuchen?\"");
+rep("const intent=ordinaryIntent??diagnosticIntent;ordinaryIntent=undefined;diagnosticIntent=undefined;","const intent=fieldIntent??ordinaryIntent??diagnosticIntent;fieldIntent=undefined;ordinaryIntent=undefined;diagnosticIntent=undefined;");
+rep("function settleSelectionIntent(accept:boolean):void {if(!ordinaryIntent)","function settleSelectionIntent(accept:boolean):void {if(fieldIntent){settleFieldIntent(accept);return;}if(!ordinaryIntent)");
+rep("function showDiagnostics(view = model?.typePreview?.view ?? placedPreview(model)): void {",`type FieldIntent={owner:Model;view:Preview|undefined;edit:object;selected:string;generation:number;draftEpoch:number;draft:DiagnosticDraftSnapshot;previous:string;target:string;origin:HTMLSelectElement};
+let fieldIntent:FieldIntent|undefined,committedField="";
+function validFieldIntent(i:FieldIntent):boolean {const draft=captureDiagnosticDraft();return i.origin.isConnected&&model===i.owner&&(i.owner.typePreview?.view??placedPreview(i.owner))===i.view&&editIdentity===i.edit&&entity.value===i.selected&&committedEntity===i.selected&&pickGeneration===i.generation&&diagnosticDraftEpoch===i.draftEpoch&&!!draft&&sameDiagnosticDraft(i.draft,draft)&&field.value===i.previous&&committedField===i.previous&&!entity.disabled&&!field.disabled&&i.owner.entities.get(i.selected)?.fields.has(i.target as TextField)===true&&!replaceModel.open&&!draftChooser.open&&!recoveryPanel.isOpen();}
+function settleFieldIntent(accept:boolean):void {const i=fieldIntent;fieldIntent=undefined;if(diagnosticDialog.open)diagnosticDialog.close();if(!i)return;if(accept&&validFieldIntent(i)){field.value=i.target;readField();}if(i.origin.isConnected)i.origin.focus();}
+function requestField(target:string):void {const owner=model;if(!locale||!owner||diagnosticDialog.open||target===committedField||!owner.entities.get(committedEntity)?.fields.has(target as TextField))return;const draft=captureDiagnosticDraft();if(!draft){setStatus("fieldDraftLimit");return;}const i:FieldIntent={owner,view:owner.typePreview?.view??placedPreview(owner),edit:editIdentity,selected:committedEntity,generation:pickGeneration,draftEpoch:diagnosticDraftEpoch,draft,previous:committedField,target,origin:field};if(!validFieldIntent(i)){setStatus("findingStale");return;}fieldIntent=i;if(name.value===loadedTextField){settleFieldIntent(true);return;}const text=labels[locale];diagnosticMessage.textContent=text.fieldDirty;diagnosticKeep.textContent=text.findingKeep;diagnosticDiscard.textContent=text.findingDiscard;diagnosticDialog.showModal();diagnosticKeep.focus();}
+function showDiagnostics(view = model?.typePreview?.view ?? placedPreview(model)): void {`);
+rep("function readField(): void {\n  const key","function readField(): void {\n  committedField=field.value;\n  const key");
+rep("field.onchange = readField;","field.onchange = () => {const target=field.value;field.value=committedField;++pickGeneration;requestField(target);};");
+export const updates=new Map([[app,source]]);
+export function register(){plugin({name:"field-selection-r165",setup(build){build.onLoad({filter:/app[.]ts$/},args=>args.path===app?{contents:updates.get(app)!,loader:"ts",resolveDir:dirname(app)}:undefined);}});}

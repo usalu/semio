@@ -12,9 +12,7 @@ use semio_s_artifact_cad_cad_commands::annotation::{drag_annotation, patch_annot
 const WINDOW: &str = "cad-window-building";
 
 async fn act(app: &mut CadFixtureApp, action: &str, args: Value) {
-    let command = command_from_action(action, Some(&args));
-    dispatch_original_fixture_command(&mut app.0, &command, &window_meta(WINDOW, building::WINDOW_KIND_ID), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
-    settle(app).await;
+    dispatch_edit(app, action, args, window_meta(WINDOW, building::WINDOW_KIND_ID)).await;
 }
 
 async fn undo(app: &mut CadFixtureApp) {
@@ -41,7 +39,7 @@ async fn hiding_and_locking_several_objects_are_each_undone_in_one_step() {
     let ids = walls(&mut app).await;
     for (field, holds) in [("hidden", (|object: &CadObject| !object.visible) as fn(&CadObject) -> bool), ("locked", |object: &CadObject| object.locked)] {
         let before = pane_objects(&app, CadPaneId::Building).await;
-        act(&mut app, "patchSelection", json!({ "objectIds": ids, "field": field, "value": "true" })).await;
+        app_edit(&mut app, "patchSelection", json!({ "objectIds": ids, "field": field, "value": "true" })).await;
         let after = pane_objects(&app, CadPaneId::Building).await;
         assert!(after.iter().filter(|object| ids.contains(&object.id)).all(holds), "{field} is set on both");
         undo(&mut app).await;
@@ -54,7 +52,7 @@ async fn hiding_and_locking_several_objects_are_each_undone_in_one_step() {
 async fn a_cut_takes_only_unlocked_objects_and_a_paste_carries_geometry_into_another_document() {
     let mut app = new_app().await;
     let ids = walls(&mut app).await;
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
     let (snapshot, children) = (app.snapshot().expect("snapshot"), app.test_child_content_view());
     let models = cad_pane_models(&snapshot, &children);
     let copied = cad_clipboard_fragment(&snapshot, &children, &ids, false).expect("copy");
@@ -206,7 +204,7 @@ async fn a_group_is_one_step_across_the_model_and_the_node_tree() {
     let groups = app.snapshot().expect("snapshot").nodes.len();
     let before = pane_objects(&app, CadPaneId::Building).await;
 
-    act(&mut app, "groupSelection", json!({ "objectIds": members })).await;
+    app_edit(&mut app, "groupSelection", json!({ "objectIds": members })).await;
     let grouped = pane_objects(&app, CadPaneId::Building).await;
     let held = nodes_held(&app, &ids).await;
     let node = held[0].clone().expect("the first member is grouped");
@@ -235,7 +233,7 @@ async fn a_group_is_one_step_across_the_model_and_the_node_tree() {
     assert!(members.iter().all(|id| origin(&moved, id)[0] == origin(&grouped, id)[0] + 1.0), "every member moves");
     assert_eq!(origin(&moved, &ids[2]), origin(&grouped, &ids[2]));
 
-    act(&mut app, "ungroupSelection", json!({ "objectIds": [members[0]] })).await;
+    app_edit(&mut app, "ungroupSelection", json!({ "objectIds": [members[0]] })).await;
     assert_eq!(nodes_held(&app, &ids).await, [None, None, None], "ungrouping one member dissolves the whole group");
     assert_eq!(app.snapshot().expect("snapshot").nodes.len(), groups);
     undo(&mut app).await;
@@ -250,7 +248,7 @@ async fn a_group_is_one_step_across_the_model_and_the_node_tree() {
 async fn a_copied_group_is_a_new_group() {
     let mut app = new_app().await;
     let ids = walls(&mut app).await;
-    act(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
+    app_edit(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
     let group = nodes_held(&app, &ids).await[0].clone().expect("grouped");
     let groups = app.snapshot().expect("snapshot").nodes.len();
     let all = |objects: Vec<CadObject>| objects.into_iter().map(|object| (object.id, object.styling.node)).collect::<Vec<_>>();
@@ -301,12 +299,12 @@ async fn a_copied_group_is_a_new_group() {
 async fn a_locked_object_joins_and_leaves_a_group() {
     let mut app = new_app().await;
     let ids = walls(&mut app).await;
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
-    act(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
+    app_edit(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
     let held = nodes_held(&app, &ids).await;
     assert!(held[0].is_some() && held[0] == held[1], "{held:?}");
     assert!(pane_objects(&app, CadPaneId::Building).await.iter().any(|object| object.id == ids[1] && object.locked));
-    act(&mut app, "ungroupSelection", json!({ "objectIds": ids })).await;
+    app_edit(&mut app, "ungroupSelection", json!({ "objectIds": ids })).await;
     assert_eq!(nodes_held(&app, &ids).await, [None, None]);
     close(&mut app);
 }
@@ -398,7 +396,7 @@ async fn deleted_objects_leave_the_selection() {
     let targets = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(ids.iter().map(|id| semio_framework_value::DslValue::object([("id".to_string(), semio_framework_value::DslValue::String(id.clone())), ("granularity".to_string(), semio_framework_value::DslValue::String("object".into()))])).collect()));
     let select = [("domainId", semio_s_artifact_cad_cad_kit::CAD_INTERACTION_DOMAIN), ("targets", targets.as_str()), ("merge", "replace"), ("method", "pick")];
     press(&mut app, "interactionSelect", Some(semio_framework_value::DslValue::object(select.map(|(key, value)| (key.to_string(), semio_framework_value::DslValue::String(value.into())))))).await.expect("select");
-    act(&mut app, "deleteObject", json!({ "objectId": "" })).await;
+    app_edit(&mut app, "deleteObject", json!({ "objectId": "" })).await;
     assert!(pane_objects(&app, CadPaneId::Building).await.iter().all(|object| !ids.contains(&object.id)), "the walls are deleted");
     assert_eq!(selection(&app).await, Vec::<String>::new());
     nothing_to_act_on(&mut app, &ids, "delete").await;
@@ -429,9 +427,9 @@ async fn select_all_takes_what_a_click_could_take() {
     let mut app = new_app().await;
     let ids = walls(&mut app).await;
     let third = walls(&mut app).await.remove(0);
-    act(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
-    act(&mut app, "patchSelection", json!({ "objectIds": [third], "field": "hidden", "value": "true" })).await;
+    app_edit(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
+    app_edit(&mut app, "patchSelection", json!({ "objectIds": [third], "field": "hidden", "value": "true" })).await;
     let takeable = shown(&app).await;
     assert!(takeable.contains(&ids[0]) && takeable.contains(&ids[1]) && !takeable.contains(&third));
     press(&mut app, "selectAll", None).await.expect("select all");
@@ -439,9 +437,9 @@ async fn select_all_takes_what_a_click_could_take() {
     press(&mut app, "engagementAbort", None).await.expect("escape");
     assert_eq!(selection(&app).await, Vec::<String>::new());
 
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "false" })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "false" })).await;
     press(&mut app, "selectAll", None).await.expect("select all");
-    act(&mut app, "deleteObject", json!({ "objectId": "" })).await;
+    app_edit(&mut app, "deleteObject", json!({ "objectId": "" })).await;
     assert_eq!(shown(&app).await, Vec::<String>::new());
     let refused = press(&mut app, "selectAll", None).await;
     assert!(refused.as_ref().is_err_and(|fault| fault.contains("app.selection.nothing-to-select")), "{refused:?}");
@@ -462,7 +460,7 @@ async fn show_all_clears_the_window_and_undoes_document_visibility() {
     assert_eq!(writes.iter().filter_map(semio_framework_value::DslValue::as_str).collect::<Vec<_>>(), ["artifact:{self}", "config:{window}"]);
     let mut app = new_app().await;
     let ids = walls(&mut app).await;
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "hidden", "value": "true" })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "hidden", "value": "true" })).await;
     let targets = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([
         ("id".into(), semio_framework_value::DslValue::String(ids[0].clone())),
         ("granularity".into(), semio_framework_value::DslValue::String("object".into())),
@@ -588,7 +586,7 @@ async fn select_all_of_many_objects_is_bounded() {
     walls(&mut app).await;
     while shown(&app).await.len() < 500 {
         press(&mut app, "selectAll", None).await.expect("select all");
-        act(&mut app, "duplicateObject", json!({})).await;
+        app_edit(&mut app, "duplicateObject", json!({})).await;
     }
     let count = shown(&app).await.len();
     let started = std::time::Instant::now();
@@ -647,7 +645,7 @@ async fn a_pick_of_a_member_takes_the_whole_group() {
     let mut app = new_app().await;
     let ids = walls(&mut app).await;
     let other = walls(&mut app).await.remove(0);
-    act(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
+    app_edit(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
     let pick = |id: &str, granularity: &str, merge: &str| {
         let target = semio_framework_value::DslValue::object([("id".to_string(), semio_framework_value::DslValue::String(id.into())), ("granularity".to_string(), semio_framework_value::DslValue::String(granularity.into()))]);
         let targets = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::Array(vec![target]));
@@ -668,12 +666,12 @@ async fn a_pick_of_a_member_takes_the_whole_group() {
     assert_eq!(selection(&app).await, vec![ids[1].clone()]);
 
     press(&mut app, "interactionSelect", pick(&ids[0], "object", "replace")).await.expect("pick");
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "hidden", "value": "true" })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "hidden", "value": "true" })).await;
     press(&mut app, "interactionSelect", pick(&ids[0], "object", "replace")).await.expect("pick beside a hidden member");
     assert_eq!(selection(&app).await, vec![ids[0].clone()], "a hidden member is not picked along");
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "hidden", "value": "false" })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "hidden", "value": "false" })).await;
 
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
     press(&mut app, "interactionSelect", pick(&ids[0], "object", "replace")).await.expect("pick");
     let before = pane_objects(&app, CadPaneId::Building).await;
     act(&mut app, "translateSelection", json!({ "objectIds": ids, "dx": 1.0, "dy": 0.0, "dz": 0.0 })).await;
@@ -750,7 +748,7 @@ async fn a_move_after_a_group_is_taken_back_before_the_group() {
     let mut app = new_app().await;
     let ids = walls(&mut app).await;
     let mut states = vec![held(&app).await];
-    act(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
+    app_edit(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
     states.push(held(&app).await);
     act(&mut app, "translateSelection", json!({ "objectIds": [ids[0]], "dx": 1.0, "dy": 0.0, "dz": 0.0 })).await;
     states.push(held(&app).await);
@@ -762,9 +760,9 @@ async fn a_move_after_an_ungroup_is_taken_back_before_the_ungroup() {
     let mut app = new_app().await;
     let ids = walls(&mut app).await;
     let mut states = vec![held(&app).await];
-    act(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
+    app_edit(&mut app, "groupSelection", json!({ "objectIds": ids })).await;
     states.push(held(&app).await);
-    act(&mut app, "ungroupSelection", json!({ "objectIds": ids })).await;
+    app_edit(&mut app, "ungroupSelection", json!({ "objectIds": ids })).await;
     states.push(held(&app).await);
     act(&mut app, "translateSelection", json!({ "objectIds": [ids[0]], "dx": 1.0, "dy": 0.0, "dz": 0.0 })).await;
     states.push(held(&app).await);
@@ -806,17 +804,17 @@ async fn an_inspection_edit_is_one_step_none_when_unchanged_and_refused_when_loc
 
     let shown = format!("{:.3} m", of(&built, &ids[0]).origin[2]);
     let steps = member_rows(&mut app).await.len();
-    act(&mut app, "patchSelection", json!({ "objectIds": [ids[0].clone()], "field": "origin.z", "value": shown })).await;
+    app_edit(&mut app, "patchSelection", json!({ "objectIds": [ids[0].clone()], "field": "origin.z", "value": shown })).await;
     assert_eq!(member_rows(&mut app).await.len(), steps, "an unchanged entry is no step");
     assert_eq!(pane_objects(&app, CadPaneId::Building).await, built);
 
-    act(&mut app, "patchSelection", json!({ "objectIds": ids, "field": "origin.z", "value": "2,5 m" })).await;
+    app_edit(&mut app, "patchSelection", json!({ "objectIds": ids, "field": "origin.z", "value": "2,5 m" })).await;
     let moved = pane_objects(&app, CadPaneId::Building).await;
     assert!(ids.iter().all(|id| (of(&moved, id).origin[2] - 2.5).abs() < 1e-12), "both walls take the entry");
     undo(&mut app).await;
     assert_eq!(pane_objects(&app, CadPaneId::Building).await, built, "one undo takes it back from both");
 
-    act(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
+    app_edit(&mut app, "patchObject", json!({ "objectId": ids[1], "field": "locked", "value": "true" })).await;
     let locked = pane_objects(&app, CadPaneId::Building).await;
     let command = command_from_action("patchSelection", Some(&json!({ "objectIds": ids, "field": "origin.z", "value": "4" })));
     let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;

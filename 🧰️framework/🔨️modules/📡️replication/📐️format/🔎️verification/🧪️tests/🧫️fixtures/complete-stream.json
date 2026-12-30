@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "name": "header-without-commit",
+      "end": 32,
+      "complete": false
+    },
+    {
+      "name": "truncated-commit",
+      "end": 165,
+      "complete": false
+    },
+    {
+      "name": "first-commit",
+      "end": 166,
+      "complete": true
+    },
+    {
+      "name": "complete-uncommitted-frame",
+      "end": 180,
+      "complete": false
+    },
+    {
+      "name": "truncated-second-commit",
+      "end": 254,
+      "complete": false
+    },
+    {
+      "name": "second-commit",
+      "end": 255,
+      "complete": true
+    }
+  ]
+}

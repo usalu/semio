@@ -10,7 +10,7 @@ import{meshPlacedImagesV1,meshRetireImagesV1}from"../🟨️.mjs";
 
 const scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
-const layout=["home/.sr/aaaa/fixed.dmg","home/.sr/bbbb/fixed.dmg","home/.l/3f08/x/p-16c1dec9/fixed.dmg","home/.l/3f08/x/q/fixed.dmg","home/cache/state/h1/rust-substrate/compiler-volume/r/fixed.dmg"];
+const layout=["home/.sr/aaaa/fixed.dmg","home/.sr/bbbb/fixed.dmg","home/.l/3f08/x/p-16c1dec9/fixed.dmg","home/.l/3f08/x/q/fixed.dmg","home/cache/state/h1/rust-substrate/compiler-volume/z/fixed.dmg"];
 const build=()=>{
  const root=mkdtempSync(join(tmpdir(),"placed-"));scratch.push(root);
  for(const rel of layout){const path=join(root,rel);mkdirSync(join(dirname(path),"m"),{recursive:true});writeFileSync(path,Buffer.alloc(8192,3));writeFileSync(join(dirname(path),"custody.json"),"{}");}
@@ -37,9 +37,9 @@ test("an idle placed image is removed with its partition folder, and a repositor
  const ports={free:()=>0,mounted:(mount:string)=>mount===holderMount,mountsOf:(image:string)=>image.includes(`${join("x","q")}`)?[holderMount]:[],open:()=>[4242],nested:()=>[],detach:()=>true,cancelled:()=>false,spent:()=>false};
  const rows=meshRetireImagesV1(directory,{name:"placed-images",roots:images},0,Date.now(),Date.now()+60_000,ports);
  const states=Object.fromEntries(rows.map(row=>[row.name,row.state]));
- expect(states).toEqual({aaaa:"removed",bbbb:"quiet","p-16c1dec9":"held",q:"held",r:"removed"});
+ expect(states).toEqual({aaaa:"removed",bbbb:"quiet","p-16c1dec9":"held",q:"held",z:"removed"});
  expect(existsSync(join(home,".sr","aaaa"))).toBe(false);
- expect(existsSync(join(home,"cache","state","h1","rust-substrate","compiler-volume","r"))).toBe(false);
+ expect(existsSync(join(home,"cache","state","h1","rust-substrate","compiler-volume","z"))).toBe(false);
  for(const kept of [join(home,".sr","bbbb","fixed.dmg"),join(home,".l","3f08","x","p-16c1dec9","fixed.dmg"),join(home,".l","3f08","x","q","fixed.dmg"),join(home,".sr","stray.dmg")])expect(existsSync(kept),kept).toBe(true);
  expect(rows.find(row=>row.name==="q")!.notice.en).toContain("4242");
 });

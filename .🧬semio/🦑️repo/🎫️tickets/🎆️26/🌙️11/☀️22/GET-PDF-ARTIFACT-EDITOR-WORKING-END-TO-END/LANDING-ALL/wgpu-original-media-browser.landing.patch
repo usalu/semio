@@ -1,0 +1,369 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts
+new file mode 100644
+index 0000000..b358ab0
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts
+@@ -0,0 +1,15 @@
++/** 🎞️ Delivers the bytes the browser renderer holds for one issued original-media request, through the same sender and
++ * receipts the React host uses. */
++import { pickOriginalMedia } from "../../../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
++import { originalMediaRequest, type OriginalMediaExchange } from "../../../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
++
++/** 📨️ Sends one file under the request `issuedJson` (`args.originalMedia` of the file request) to the instance it names;
++ * resolves once the guest has published it and rejects when the guest or a bound refuses it. */
++export async function deliverOriginalMediaV1(open: (instanceId: number, issued: unknown) => OriginalMediaExchange, instanceId: number, issuedJson: string, name: string, mediaType: string, bytes: Uint8Array): Promise<void> {
++  const issued: unknown = JSON.parse(issuedJson);
++  const request = originalMediaRequest(issued, instanceId);
++  const exchange = open(instanceId, issued);
++  const source = { name, type: mediaType, size: bytes.length, slice: (start: number, end: number) => ({ arrayBuffer: async () => bytes.slice(start, end).buffer as ArrayBuffer }) };
++  const status = await pickOriginalMedia(request, exchange, async () => [source], () => true, () => ({ signal: new AbortController().signal, progress: () => {}, finish: () => {} }));
++  if (status !== "complete") throw new Error("original-media.cancelled");
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🧪️tests/🟦️.ts
+new file mode 100644
+index 0000000..bb29530
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🧪️tests/🟦️.ts
+@@ -0,0 +1,32 @@
++import { describe, expect, test } from "vitest";
++import type { OriginalMediaExchange } from "../../../../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
++import { deliverOriginalMediaV1 } from "../🟦️.ts";
++
++const issued = { kind: 9, maximumFileBytes: 16_384, loan: { operationId: "000000000000005b", generation: "0000000000000004", instanceId: 7, documentId: "plan", baseRevision: "a".repeat(64) } };
++
++const ingress = () => {
++  const seen: string[] = [];
++  const exchange: OriginalMediaExchange = {
++    current: () => true,
++    cross: async (frame, bytes) => { seen.push(frame.kind === "begin" ? `begin ${frame.name} ${frame.mediaType} ${frame.byteLength}` : frame.kind === "page" ? `page ${bytes!.length}` : frame.kind); },
++  };
++  return { seen, open: () => exchange };
++};
++
++describe("wgpu original media delivery", () => {
++  test("the chosen bytes cross as one begin, bounded pages and a complete", async () => {
++    const { seen, open } = ingress();
++    await deliverOriginalMediaV1(open, 7, JSON.stringify(issued), "photo.jpg", "image/jpeg", new Uint8Array(5_000));
++    expect(seen).toEqual(["begin photo.jpg image/jpeg 5000", "page 4096", "page 904", "complete"]);
++  });
++
++  test("a file above the issued limit is refused by name and the loan is cancelled", async () => {
++    const { seen, open } = ingress();
++    await expect(deliverOriginalMediaV1(open, 7, JSON.stringify(issued), "big.png", "image/png", new Uint8Array(20_000))).rejects.toThrow("import-size-limit");
++    expect(seen.at(-1)).toBe("cancel");
++  });
++
++  test("a request issued for another instance never opens an ingress", async () => {
++    await expect(deliverOriginalMediaV1(() => { throw new Error("opened"); }, 8, JSON.stringify(issued), "a.png", "image/png", new Uint8Array(1))).rejects.toThrow("original-media.invalid-issued-request");
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts
+index 9980fc3..38b1b77 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts
+@@ -22,7 +22,7 @@ import type { createContributionsAndBackbone } from "../🧲️contributions-and
+ import { globalInstanceIds } from "./🧰️module-instance-ids/🟦️.ts";
+ 
+ /** 🧷️ Assembles the plugin handle over the closure state of the earlier groups. */
+-export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, ownSpawnedJobs, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects }: { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "ownSpawnedJobs" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
++export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, ownSpawnedJobs, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, openOriginalMediaIngress }: { readonly pluginId: string } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "ownSpawnedJobs" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects" | "openOriginalMediaIngress"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
+   const timerOwners = new Map<number, () => void>();
+   const jobOwners = new Map<number, () => void>();
+   const handle: WgpuPluginHandle = {
+@@ -131,6 +131,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
+     render: (instanceId, surfaceId, bodyKey, viewState) => renderSurface(instanceId, surfaceId, bodyKey, viewState).then((result) => result.node),
+     renderDocument: (instanceId, surfaceId, bodyKey, viewState) => renderSurface(instanceId, surfaceId, bodyKey, viewState).then((result) => JSON.stringify({ document: result.document, effects: jsonEffects(result.effects) })),
+     ...mediaTransportPort((instanceId) => { requireActorId(instanceId); return requireChannel(instanceId); }),
++    openOriginalMediaIngress,
+     readAppDocumentIdentity: async (instanceId) => {
+       requireActorId(instanceId);
+       const identity = await requireChannel(instanceId).readDocumentIdentity();
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
+index 6838632..cdaa7ed 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🖼️render-and-turn-drivers/🟦️.ts
+@@ -17,6 +17,8 @@ import { decodeHostProgress, decodeHostReceipt, HostEffectLedger, hostEffectKey,
+ import { wgpuAttributedDocumentEffectV1, type WgpuAttributedDocumentEffect } from "./attributed-document-effect.ts";
+ import { driveSpawnedJob, spawnedJobCompletedEvent, type SpawnedJobPort } from "../../../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/🧵️spawned-job/🟦️.ts";
+ import { createShardCommandIngressPages } from "@semio-tech/framework-actor/shard-client/wire";
++import { createOriginalMediaExchange } from "../../../../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-exchange.ts";
++import { originalMediaRequest, type OriginalMediaExchange } from "../../../../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+ import { DEFAULT_SHARD_BUDGET } from "@semio-tech/framework-actor/shard-runtime";
+ import type { createInstanceBookkeeping } from "../🪪️descriptor-and-instance-state/🟦️.ts";
+ 
+@@ -485,6 +487,44 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
+     },
+     outcomes: turnOutcomes.stream,
+   };
++  /** 🎞️ The actor-serialized turns that carry one picked file to the guest under its issued loan. */
++  const openOriginalMediaIngress = (instanceId: number, issued: unknown): OriginalMediaExchange => {
++    const request = originalMediaRequest(issued, instanceId);
++    const actorId = requireActorId(instanceId);
++    const activation = requireUiRoute(instanceId).lifecycle.activation;
++    const drive = new WgpuTypedOperationDrive(instanceId);
++    const unsettled: WireTurnResult[] = [];
++    state.eventSeq += 1;
++    const retired = (): boolean => state.disposing || closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId || !currentActivation(instanceId, actorId, activation);
++    const settle = async (): Promise<void> => {
++      if (unsettled.length === 0) return;
++      const turns = unsettled.splice(0);
++      const frames = absorbHostEffects(instanceId, drive.hostEffects(turns));
++      if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
++      if (drive.owesASettle(turns.at(-1)) || hasSpawnedJobs(instanceId)) void drainTypedOperations(instanceId, drive.takeAcknowledgements());
++    };
++    return createOriginalMediaExchange(request, BigInt(instanceId), BigInt(state.eventSeq), {
++      current: () => !retired(),
++      retired,
++      assertOriginalActivation: () => activation.assertActive(),
++      serialize: (run) => serializeWgpuActorCall(actorId, async () => {
++        try { return await run(); }
++        finally { if (!retired()) await settle(); }
++      }),
++      turn: async (crossing) => {
++        const turn = await submitTurn(actorId, [...drive.takeAcknowledgements(), ...(crossing?.events ?? [])], crossing?.page, activation);
++        const accepted = [turn, ...await requireUiRoute(instanceId).accept(turn, executeFor(actorId))];
++        await drive.observe(accepted);
++        unsettled.push(...accepted);
++        if (accepted.some((value) => value.commandIngress?.tag === "fault")) throw new Error("original-media.ingress-fault");
++        const ingress = accepted.findLast((value) => value.commandIngress?.tag === "original-media-ack" || value.commandIngress?.tag === "backpressure")?.commandIngress;
++        return { ingress, deferredEvents: turn.deferredEvents };
++      },
++      settle,
++      yieldTurn: yieldWgpuUi,
++      now: () => performance.now(),
++    });
++  };
+   /** 🧺️ Queues an instance's jobs as each turn arrives; the drain queued behind the current call drives whatever that call left undriven. */
+   const ownSpawnedJobs = (instanceId: number, actorId: string): (() => void) => {
+     wgpuOperationWakes.set(instanceId, requestRuntimeWake);
+@@ -495,5 +535,5 @@ export function createTurnDrivers({ requireUiRoute, executeFor, state, closingIn
+     });
+     return () => { release(); forgetSpawnedJobs(instanceId); wgpuOperationWakes.delete(instanceId); };
+   };
+-  return { ownSpawnedJobs, drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects };
++  return { openOriginalMediaIngress, ownSpawnedJobs, drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects };
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts
+index 9883766..dca01e3 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts
+@@ -14,12 +14,12 @@ import { buildPluginHandle } from "./🔌️plugin-handle/🟦️.ts";
+ export async function loadPluginModule(pluginId: string, moduleUrl: string, signal: AbortSignal | undefined, admittedDescriptor: import("@semio-tech/framework").PluginPackageDescriptor | undefined, consumedTopicsFor: (appId: string) => readonly string[], host?: string, requestRuntimeWake?: () => void): Promise<WgpuPluginHandle> {
+   const { registry, manifest, packageId, componentSha256, shardClient } = await acquirePluginDescriptor({ signal, admittedDescriptor, pluginId, moduleUrl, host });
+   const { requireActorId, requireUiRoute, executeFor, uiRouteByInstance, state, closingInstances, actorIdByInstance, channelRequests, requireChannel, lifecycleByInstance, channelByInstance, openingInstances, retiringInstances, releaseInstance, codecActorId } = createInstanceBookkeeping({ pluginId });
+-  const { ownSpawnedJobs, drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
++  const { ownSpawnedJobs, drainSpawnedJobs, turnOutcomes, drainTypedOperations, channelHandle, deliverTimer, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, openOriginalMediaIngress } = createTurnDrivers({ requireUiRoute, executeFor, state, closingInstances, actorIdByInstance, requireActorId, pluginId, requestRuntimeWake });
+   const { renderSurface } = createRenderSurface({ requireActorId, requireUiRoute, executeFor, uiRouteByInstance, drainTypedOperations });
+   const { captureExtensionCompletion, emptyInvocation } = createExtensionCompletion({ requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes, drainTypedOperations });
+   const { invoke, dispatchInvokeExtension, retireRequestActor } = createRequestActor({ state, pluginId, registry, captureExtensionCompletion });
+   const { pushScopedContributions, documentBackbone, receiveDocumentBackbone } = createContributionsAndBackbone({ pluginId, consumedTopicsFor, emptyInvocation, channelRequests, requireChannel, manifest, requireActorId, requireUiRoute, executeFor, drainSpawnedJobs, turnOutcomes });
+-  const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, ownSpawnedJobs, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects });
++  const { handle } = buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, ownSpawnedJobs, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, openOriginalMediaIngress });
+   loadedWgpuHandles.set(pluginId, handle);
+   return handle;
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts
+index e4e2a38..5db5f6a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🟦️.ts
+@@ -2,6 +2,7 @@ import { packValueFromBase64 } from "@semio-tech/framework/packs";
+ import type { InvocationResponse, PluginDispatchHintV1 } from "@semio-tech/framework";
+ import type { WgpuEphemeralSnapshot, WgpuPluginHandle } from "./🧾️typed-operations-and-handle/🟦️.ts";
+ import { naturalFileMediaInputV1 } from "../../../🧱️elements/🛠️ShellHelpers/🎞️media-import/🟦️.ts";
++import { deliverOriginalMediaV1 } from "./🎞️original-media/🟦️.ts";
+ import { cancelPendingWgpuDocumentEffect, jsonEffects } from "./🎛️contributions-and-effects/🟦️.ts";
+ import { WgpuOperationDocumentLoads, wgpuCancellationAdmissions, wgpuDocumentEffectHandoffs } from "./📥️operation-document-load/🟦️.ts";
+ import { decodeHostCancel, encodeHostProgress } from "../../../../../../../../🔨️modules/🎭️actor/🖼️wire-turn/📨️host-receipt/🟦️.ts";
+@@ -20,6 +21,8 @@ export interface WgpuJsBridge {
+   readonly createApp: (appId: string) => Promise<number>;
+   readonly destroyApp: (instanceId: number) => Promise<void>;
+   readonly readAppDocumentIdentity: (instanceId: number) => Promise<string>;
++  /** 🎞️ Sends the bytes of one file under the `originalMedia` request a guest issued; resolves once published. */
++  readonly deliverOriginalMedia: (instanceId: number, issuedJson: string, name: string, mediaType: string, bytes: Uint8Array) => Promise<void>;
+   /** 🎯️ `order` is the flat (wasm-bindgen-friendly) spelling of `PluginDispatchHintV1.order` — the
+    * input ledger's causal key for this one call; omitted ⇒ arrival order. */
+   readonly handleAction: (instanceId: number, invocationPack: string, contextJson: string, order?: number) => Promise<string>;
+@@ -153,6 +156,7 @@ export function pluginHandleForBridge(handle: WgpuPluginHandle): WgpuJsBridge {
+       return handle.importAppMedia(instanceId, input.port, input.descriptor, bytes);
+     },
+     readHistory: (instanceId) => handle.readHistory(instanceId).then((patch) => JSON.stringify(patch, (_key, value: unknown) => (typeof value === "bigint" ? Number(value) : value))),
++    deliverOriginalMedia: (instanceId, issuedJson, name, mediaType, bytes) => deliverOriginalMediaV1(handle.openOriginalMediaIngress, instanceId, issuedJson, name, mediaType, bytes),
+     readAppDocumentIdentity: (instanceId) => handle.readAppDocumentIdentity(instanceId).then((identity) => JSON.stringify(identity)),
+     codecPackSchemaHash: (artifactKind) => handle.codec({ operation: "pack-schema-hash", artifactKind }),
+     codecPrintMirror: (artifactKind, pack, spr) => handle.codec({ operation: "print-mirror", artifactKind, pair: { pack, spr } }),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts
+index 615d4f0..de79cfb 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🧾️typed-operations-and-handle/🟦️.ts
+@@ -384,6 +384,7 @@ export interface WgpuPluginHandle extends MediaTransportPort {
+   readonly componentSha256: string;
+   readonly createApp: (appId: string) => Promise<number>;
+   readonly destroyApp: (instanceId: number) => Promise<void>;
++  readonly openOriginalMediaIngress: (instanceId: number, issued: unknown) => import("../../../../🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts").OriginalMediaExchange;
+   readonly readAppDocumentIdentity: (instanceId: number) => Promise<{ readonly appInstanceId: number; readonly parentDocumentId: string | null; readonly baseRevision: string }>;
+   /** 🎯️ `dispatch` (`PluginDispatchHintV1`, kernel) is the input ledger's causal `order` for this one
+    * call, threaded into {@link serializeWgpuActorCall} — see its `## order` section; absent ⇒ arrival order. */
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+index c12bf04..45146ae 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🌉️program-bridge-entry/🦀️.rs
+@@ -354,6 +354,19 @@ impl ProgramBridgeEntry {
+         let _=(id,operation,generation);
+     }
+ 
++    /// 🎞️ Sends one picked file's bytes through the page bridge under the `originalMedia` request the guest issued; settles once the guest published or refused it.
++    #[cfg(target_arch = "wasm32")]
++    pub async fn deliver_original_media_bytes(&self, instance_id: u32, issued_json: &str, name: &str, media_type: &str, bytes: &[u8]) -> Result<(), String> {
++        let ProgramBridgeBackend::Js(handle) = &self.backend;
++        let args = Array::new();
++        args.push(&JsValue::from_f64(f64::from(instance_id)));
++        args.push(&JsValue::from_str(issued_json));
++        args.push(&JsValue::from_str(name));
++        args.push(&JsValue::from_str(media_type));
++        args.push(&js_sys::Uint8Array::from(bytes).into());
++        call_js(handle, "deliverOriginalMedia", &args).await.map(|_| ()).map_err(|error| error.to_string())
++    }
++
+     /// 🪪️ Scalar document ownership query shared by native and browser bridges.
+     pub async fn read_app_document_identity(&self, instance_id: u32) -> Result<protocol::AppDocumentIdentity, ProgramFault> {
+         let identity = match &self.backend {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
+index f390785..98e77c4 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
+@@ -80,6 +80,26 @@ async fn read_picked_range(token: u32, start: u64, end: u64) -> Result<Vec<u8>,
+     Ok(bytes)
+ }
+ 
++/// 📤 The bytes of one file the page holds, or of the one the person picks under `accept` when none is given; `None` when the picker is
++/// cancelled, and `import-size-limit` above `maximum`. The page's hold ends here.
++pub async fn take_browser_media(held: Option<BrowserPickedFile>, accept: &str, maximum: u64) -> Result<Option<(String, String, Vec<u8>)>, String> {
++    let file = match held {
++        Some(file) => file,
++        None => {
++            #[derive(serde::Deserialize)]
++            struct Row { token: u32, name: String, size: u64, #[serde(default)] mime: String }
++            let answer = host_io_call(&serde_json::json!({ "op": "request-picked-file", "accept": accept }).to_string(), None).await?;
++            match serde_json::from_str::<Option<Row>>(&answer).map_err(|error| error.to_string())? {
++                Some(row) => BrowserPickedFile { token: row.token, name: row.name, size: row.size, mime: row.mime },
++                None => return Ok(None),
++            }
++        }
++    };
++    let bytes = if file.size > maximum { Err("import-size-limit".to_string()) } else { read_picked_range(file.token, 0, file.size).await };
++    release_browser_picked_file(file.token).await;
++    bytes.map(|bytes| Some((file.name, file.mime, bytes)))
++}
++
+ /// 🗑 Lets the page drop its hold on a picked file.
+ pub async fn release_browser_picked_file(token: u32) {
+     let _ = host_io_call(&serde_json::json!({ "op": "release-picked-file", "token": token }).to_string(), None).await;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+index d063f90..d8fabc0 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -28,7 +28,7 @@ pub use natural_route::{browser_natural_format, route_browser_file, BrowserCatal
+ #[path = "🌐️open.rs"]
+ mod browser_file_open;
+ #[cfg(target_arch = "wasm32")]
+-pub use browser_file_open::{admit_local_catalog_document, retire_local_catalog_document, browser_catalog, local_document_folder_uri, release_browser_picked_file, BrowserOpenedFile};
++pub use browser_file_open::{admit_local_catalog_document, retire_local_catalog_document, browser_catalog, local_document_folder_uri, release_browser_picked_file, take_browser_media, BrowserOpenedFile};
+ 
+ const PICKED_FILE_REFUSALS: &str = include_str!("../../../../../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🔣️.json");
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+index 934c8aa..0b6885a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+@@ -117,7 +117,9 @@ impl<'ctx> PointerCtx<'ctx> {
+             }
+             #[cfg(target_arch = "wasm32")]
+             for request in file_opens {
+-                self.opening.run_file_open_request(request, &self.docs, self.chrome, self.prefs.active_locale()).await;
++                if !self.run_original_media_request(&request).await {
++                    self.opening.run_file_open_request(request, &self.docs, self.chrome, self.prefs.active_locale()).await;
++                }
+             }
+         }
+         if !self.settle.deferred_actions.is_empty() {
+@@ -131,6 +133,40 @@ impl<'ctx> PointerCtx<'ctx> {
+         Ok(worked)
+     }
+ 
++    /// 🎞️ Serves a file request that carries an issued `originalMedia` loan: the file's raw bytes go to the guest through the page bridge instead of a text import; `false` for every other request.
++    #[cfg(target_arch = "wasm32")]
++    async fn run_original_media_request(&mut self, request: &semio_renderer_wgpu_shell_doc_open::PendingFileOpen) -> bool {
++        let Some(issued) = request.args.as_ref().and_then(|args| args.get("originalMedia")) else { return false; };
++        let found = self.docs.session.iter().chain(self.docs.spawned_session.iter())
++            .find(|session| session.app.controller_id == request.controller_id)
++            .and_then(|session| Some((self.plugins.plugins.iter().find(|program| program.plugin_id == session.plugin_id)?.clone(), session.instance_id)));
++        let maximum = issued.get("maximumFileBytes").and_then(semio_framework::DslValue::as_u64).unwrap_or(0);
++        let issued = serde_json::Value::from(issued.clone()).to_string();
++        let mut name = String::new();
++        let outcome = match found {
++            None => Err("original-media.invalid-issued-request".to_string()),
++            Some((program, instance)) => match semio_renderer_wgpu_shell_doc_open::take_browser_media(None, &request.accept, maximum).await {
++                Ok(Some((file, mime, bytes))) => {
++                    name = file;
++                    program.deliver_original_media_bytes(instance, &issued, &name, &mime, &bytes).await
++                }
++                Ok(None) => return true,
++                Err(error) => Err(error),
++            },
++        };
++        match outcome {
++            Ok(()) => self.settle.owe_refresh(UiDirtyScope::Full),
++            Err(error) => {
++                let notice = if error.contains("import-size-limit") { "import-size-limit" } else if error.contains("import-empty") { "import-empty" } else { "import-failed" };
++                debug_log(&format!("[TRACE] wgpu-shell original media refused: {error}"));
++                let refusal = Some(semio_renderer_wgpu_shell_surfaces::FileOpenRefusal { notice, file: name });
++                let import = semio_renderer_wgpu_shell_surfaces::PickedImport { opened: Vec::new(), refusal, controller_id: request.controller_id.clone(), import_action: request.import_action.clone(), args: None, multiple: false };
++                self.opening.begin_import_transfer(import, &self.docs, self.chrome, self.prefs.active_locale());
++            }
++        }
++        true
++    }
++
+     /// 🚪️ Answers the host window's lifecycle notes. It publishes React's unload predicate to the host, holds a requested close the way React's `requestCloseDocument` does (wait up to ten seconds for the store to acknowledge, then ask before discarding, Cancel keeps the document), and turns every OS file dropped onto the window into the Open File action Open File's own picker would have answered.
+     pub fn drain_host_window_lifecycle(&mut self) -> usize {
+         use semio_renderer_wgpu_shell_window_actions as host;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json
+@@ -32181,6 +32181,7 @@
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/⏱️timers/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🍽️ui-intake-and-route/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts",
++            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️operation-document-load/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts",
+@@ -32221,6 +32222,10 @@
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts",
++            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-exchange.ts",
++            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts",
++            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts",
++            "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪝️wire-codec/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🛰️offer/🟦️.ts",
+             "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🎞️avi-mjpeg/🟦️.ts",
+@@ -32732,6 +32737,7 @@
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/⏱️timers/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🍽️ui-intake-and-route/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎛️contributions-and-effects/🟦️.ts",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🎞️original-media/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/📥️operation-document-load/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/📞️extension-and-request-actors/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts",
+@@ -32793,6 +32799,10 @@
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📤️SegmentedDownload/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/⏩️continuation-yield/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-exchange.ts",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts",
++        "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🪝️wire-codec/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔗️AgentBridge/🛰️offer/🟦️.ts",
+         "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎞️media-import/🎞️avi-mjpeg/🟦️.ts",

@@ -1,0 +1,399 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🗄️registry/🦀️.rs
+@@ -47,7 +47,7 @@
+     let Some(e) = entry(entry_id) else {
+         return vec![CheckResult::assess(format!("en1992.{entry_id}.unknown"), "DIN EN 1992", ClauseId::new("EN 1992", "§0", "0"), subject(case), LocalizedCopy::new("Unknown catalogue entry", "Unbekannter Katalogeintrag"))
+             .annex(case.annex)
+-            .not_applicable(LocalizedCopy::new(format!("No catalogue entry {entry_id}."), format!("Kein Katalogeintrag {entry_id}.")))
++            .evidence_only(CheckStatus::UnverifiedBasis).explanation(LocalizedCopy::new(format!("No catalogue entry {entry_id}."), format!("Kein Katalogeintrag {entry_id}."))).remedy(semio_s_plugin_norm_compliance::Remedy::advisory(subject(case), LocalizedCopy::new("Choose an existing catalogue entry.", "Einen vorhandenen Katalogeintrag wählen.")))
+             .build()];
+     };
+     let base = |key: &str, en: &str, de: &str| {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -228,12 +228,12 @@
+     })
+ }
+ 
+-/// 🧮 Evaluate one case against its catalogue entry; missing inputs yield a single not-applicable result.
++/// 🧮 Evaluate one case against its catalogue entry; a refusal yields a single open result that names the inputs.
+ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
+     let Some(e) = entry(entry_id) else {
+         return vec![CheckResult::assess(format!("en1990.{entry_id}.unknown"), "EN 1990", ClauseId::new("EN 1990", "§0", "0"), subject(case), loc("Unknown catalogue entry", "Unbekannter Katalogeintrag"))
+             .annex(case.annex)
+-            .not_applicable(loc(&format!("No catalogue entry {entry_id}."), &format!("Kein Katalogeintrag {entry_id}.")))
++            .evidence_only(CheckStatus::UnverifiedBasis).explanation(loc(&format!("No catalogue entry {entry_id}."), &format!("Kein Katalogeintrag {entry_id}."))).remedy(semio_s_plugin_norm_compliance::Remedy::advisory(subject(case), loc("Choose an existing catalogue entry.", "Einen vorhandenen Katalogeintrag wählen.")))
+             .build()];
+     };
+     let cited: &[&str] = match e.id {
+@@ -256,7 +256,7 @@
+         builder
+     };
+     match evaluated {
+-        Err(reason) => vec![base("input", e.en, e.de).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
++        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1990Cases>(base("input", e.en, e.de), e.id, Some(&case.id), &reason)],
+         Ok((outcomes, shared)) => outcomes
+             .into_iter()
+             .map(|o| {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🧪️tests/🔬️unit/🦀️.rs
+@@ -70,7 +70,7 @@
+             let issues = input["issues"].as_u64().unwrap_or(0) as usize;
+             assert_eq!(results.len(), issues + 1, "{id}");
+             assert!(results[..issues].iter().all(|row| row.status != CheckStatus::Pass), "{id}");
+-            assert_eq!(results[issues].status, CheckStatus::NotApplicable, "{id}");
++            assert_eq!(results[issues].status, CheckStatus::UnverifiedBasis, "{id}");
+         }
+     }
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -238,7 +238,7 @@
+     for entry in registry() {
+         let results = evaluate_case(entry.id, &Case::new("empty", AnnexChoice::De));
+         assert!(!results.is_empty(), "{}", entry.id);
+-        assert!(results.iter().all(|c| c.status == CheckStatus::NotApplicable || entry.inputs.is_empty()), "{}", entry.id);
++        assert!(results.iter().all(|c| c.status == CheckStatus::UnverifiedBasis || entry.inputs.is_empty()), "{}", entry.id);
+     }
+     let ids: Vec<&str> = registry().iter().map(|e| e.id).collect();
+     for n in 1..=30 {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -126,16 +126,16 @@
+ /// 🧾 Raw outcomes of one catalogue entry; `Err` carries the reason when inputs are missing, outside the domain or the id is unknown.
+ pub fn evaluate_outcomes(entry_id: &str, case: &Case) -> R { (entry(entry_id).ok_or_else(|| format!("unknown catalogue entry {entry_id}"))?.eval)(case) }
+ 
+-/// 🧮 Evaluate one case against its catalogue entry; missing inputs yield a single not-applicable result.
++/// 🧮 Evaluate one case against its catalogue entry; a refusal yields a single open result that names the inputs, or a not-applicable one when the National Annex rules the method out.
+ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
+     let Some(e) = entry(entry_id) else {
+-        return vec![CheckResult::assess(format!("en1991.{entry_id}.unknown"), "EN 1991", ClauseId::new("EN 1991", "§0", "0"), subject(case, "id"), copy("Unknown catalogue entry", "Unbekannter Katalogeintrag")).annex(case.annex).not_applicable(copy(&format!("No catalogue entry {entry_id}."), &format!("Kein Katalogeintrag {entry_id}."))).build()];
++        return vec![CheckResult::assess(format!("en1991.{entry_id}.unknown"), "EN 1991", ClauseId::new("EN 1991", "§0", "0"), subject(case, "id"), copy("Unknown catalogue entry", "Unbekannter Katalogeintrag")).annex(case.annex).evidence_only(CheckStatus::UnverifiedBasis).explanation(copy(&format!("No catalogue entry {entry_id}."), &format!("Kein Katalogeintrag {entry_id}."))).remedy(semio_s_plugin_norm_compliance::Remedy::advisory(subject(case, "id"), copy("Choose an existing catalogue entry.", "Einen vorhandenen Katalogeintrag wählen."))).build()];
+     };
+     let id_base = e.id.to_ascii_lowercase();
+     let base = |key: &str, en: &str, de: &str| CheckResult::assess(format!("en1991.{id_base}.{key}.{}", case.id), e.standard, ClauseId::new(e.standard, &format!("§{}", e.clause), e.clause), subject(case, "inputs"), copy(en, de)).annex(case.annex);
+     let (evaluated, read) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (e.eval)(case));
+     match evaluated {
+-        Err(reason) => vec![base("input", e.en, e.de).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
++        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1991Cases>(base("input", e.en, e.de), e.id, Some(&case.id), &reason)],
+         Ok(outcomes) => outcomes
+             .into_iter()
+             .map(|o| {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+@@ -27,9 +27,9 @@
+         if e.inputs.is_empty() || e.id == "E2.03" || e.id == "E2.14" { continue; }
+         let results = evaluate_case(e.id, &de("empty"));
+         assert!(!results.is_empty(), "{}", e.id);
+-        assert!(results.iter().all(|r| r.status == CheckStatus::NotApplicable), "{} must reject an empty case", e.id);
++        assert!(results.iter().all(|r| r.status == if matches!(e.id, "E12.02" | "E12.04") { CheckStatus::NotApplicable } else { CheckStatus::UnverifiedBasis }), "{} must reject an empty case", e.id);
+     }
+-    assert!(evaluate_case("E99.99", &de("x"))[0].status == CheckStatus::NotApplicable);
++    assert!(evaluate_case("E99.99", &de("x"))[0].status == CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -124,7 +124,7 @@
+     }
+     match outcome {
+         Err(reason) if e.id == "C93-33" => vec![base("input", e.en.into(), e.de.into()).status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis).explanation(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
+-        Err(reason) => vec![base("input", e.en.into(), e.de.into()).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
++        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1993Cases>(base("input", e.en.into(), e.de.into()), e.id, Some(&case.id), &reason)],
+         Ok(rows) => rows
+             .into_iter()
+             .map(|row| {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -75,7 +75,7 @@
+         let results = evaluate_design_case(&case, AnnexChoice::En);
+         if expected.is_empty() {
+             assert_eq!(results.len(), 1, "{id}");
+-            assert_eq!(results[0].status, CheckStatus::NotApplicable, "{id}");
++            assert_eq!(results[0].status, CheckStatus::UnverifiedBasis, "{id}");
+             continue;
+         }
+         assert_eq!(results.len(), expected.len(), "{id}");
+@@ -105,7 +105,7 @@
+         let results = evaluate_design_case(&case, AnnexChoice::En);
+         if expected.is_empty() {
+             assert_eq!(results.len(), 1, "{id}");
+-            assert_eq!(results[0].status, CheckStatus::NotApplicable, "{id}");
++            assert_eq!(results[0].status, CheckStatus::UnverifiedBasis, "{id}");
+             continue;
+         }
+         assert_eq!(results.len(), expected.len(), "{id}");
+@@ -130,7 +130,7 @@
+     let status = |value: &str| match value {
+         "pass" => CheckStatus::UnverifiedBasis,
+         "fail" => CheckStatus::Fail,
+-        "not-applicable" => CheckStatus::NotApplicable,
++        "unverified" => CheckStatus::UnverifiedBasis,
+         _ => panic!("unknown fixture status {value}"),
+     };
+ 
+@@ -163,13 +163,13 @@
+ }
+ 
+ #[test]
+-fn a_missing_input_is_a_single_not_applicable_result() {
++fn a_missing_input_is_a_single_open_result() {
+     let entry = design_case::entry::<En1993Cases>("C93-01").expect("entry");
+     let mut case = design_case::seed::<En1993Cases>(&entry, "case-gap");
+     case.values.numbers.remove("p_plate");
+     let results = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(results.len(), 1);
+-    assert_eq!(results[0].status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable);
++    assert_eq!(results[0].status, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+@@ -187,7 +187,7 @@
+     row.numbers.retain(|number| number.id != "p_plate");
+     let incomplete = evaluate_design_case(&DesignCase::from(&row), AnnexChoice::En);
+     assert_eq!(incomplete.len(), 1);
+-    assert_eq!(incomplete[0].status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable);
++    assert_eq!(incomplete[0].status, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+@@ -259,7 +259,7 @@
+         let results = evaluate_design_case(&case, AnnexChoice::En);
+         if expected.is_empty() {
+             assert_eq!(results.len(), 1, "{id}");
+-            assert_eq!(results[0].status, CheckStatus::NotApplicable, "{id}");
++            assert_eq!(results[0].status, CheckStatus::UnverifiedBasis, "{id}");
+             continue;
+         }
+         assert_eq!(results.len(), expected.len(), "{id}");
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -118,8 +118,8 @@
+     let base = |key: &str, en: String, de: String| CheckResult::assess(format!("en1994.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, clause.clone(), subject.clone(), LocalizedCopy::new(en, de)).annex(annex);
+     match outcome {
+         Err(reason) => {
+-            let (check, reason, missing) = (base("input", e.en.into(), e.de.into()), semio_s_plugin_norm_compliance::reason_copy(e.id, &reason), zeros(e, case, |key| !ZERO_IS_NAMED.contains(&key)));
+-            vec![if missing.is_empty() { check.not_applicable(reason) } else { open(check.evidence_only(CheckStatus::UnverifiedBasis).explanation(reason), case, missing) }.build()]
++            let (check, missing) = (base("input", e.en.into(), e.de.into()), zeros(e, case, |key| !ZERO_IS_NAMED.contains(&key)));
++            vec![if missing.is_empty() { semio_s_plugin_norm_compliance::refused::<En1994Cases>(check, e.id, Some(&case.id), &reason) } else { open(check.evidence_only(CheckStatus::UnverifiedBasis).explanation(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)), case, missing).build() }]
+         }
+         Ok(rows) => rows
+             .into_iter()
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -119,7 +119,7 @@
+ 
+     let mut unsupported = demo;
+     unsupported.values = unsupported.values.with_text("fire_col_rating", "R120");
+-    assert_eq!(assess(&unsupported)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(assess(&unsupported)[0].status, CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+@@ -143,7 +143,7 @@
+ 
+     let mut unsupported = demo;
+     unsupported.values = unsupported.values.with_text("fire_col_ext_rating", "R180").with_number("fire_col_load_level", 0.60);
+-    assert_eq!(assess(&unsupported)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(assess(&unsupported)[0].status, CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+@@ -165,13 +165,13 @@
+ }
+ 
+ #[test]
+-fn a_missing_input_is_a_single_not_applicable_result() {
++fn a_missing_input_is_a_single_open_result() {
+     let entry = design_case::entry::<En1994Cases>("C94-01").expect("entry");
+     let mut case = design_case::seed::<En1994Cases>(&entry, "case-gap");
+     case.values.numbers.remove("p_ed");
+     let results = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(results.len(), 1);
+-    assert_eq!(results[0].status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable);
++    assert_eq!(results[0].status, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
+ }
+ 
+ /// ⏱️ A fire longer than our time stepping follows is refused with its field and costs no time.
+@@ -307,13 +307,13 @@
+     assert_eq!(assess(&sample)[0].status, CheckStatus::Fail);
+     sample = demo.clone();
+     sample.values = sample.values.with_text("fire_beam_deck", "profiled").with_number("fire_beam_deck_coverage", 0.849);
+-    assert_eq!(assess(&sample)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(assess(&sample)[0].status, CheckStatus::UnverifiedBasis);
+     sample.values = sample.values.with_text("fire_beam_deck", "closed_voids");
+     assert!(assess(&sample).iter().all(holds));
+     sample = demo.clone();
+     sample.values = sample.values.with_number("fire_beam_slab", 0.119);
+-    assert_eq!(assess(&sample)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(assess(&sample)[0].status, CheckStatus::UnverifiedBasis);
+     sample = demo;
+     sample.values = sample.values.with_number("fire_beam_width", 0.16).with_number("fire_beam_web", 0.01);
+-    assert_eq!(assess(&sample)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(assess(&sample)[0].status, CheckStatus::UnverifiedBasis);
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🦀️.rs
+@@ -322,12 +322,12 @@
+     (entry(entry_id).ok_or_else(|| format!("unknown catalogue entry {entry_id}"))?.eval)(case)
+ }
+ 
+-/// 🧮 Evaluate one case against its catalogue entry; missing inputs yield a single not-applicable result.
++/// 🧮 Evaluate one case against its catalogue entry; a refusal yields a single open result that names the inputs.
+ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
+     let Some(e) = entry(entry_id) else {
+         return vec![CheckResult::assess(format!("en1996.{entry_id}.unknown"), "EN 1996", clause("EN 1996", "§0", "0"), subject(case, "id"), loc("Unknown catalogue entry", "Unbekannter Katalogeintrag"))
+             .annex(case.annex)
+-            .not_applicable(loc(&format!("No catalogue entry {entry_id}."), &format!("Kein Katalogeintrag {entry_id}.")))
++            .evidence_only(CheckStatus::UnverifiedBasis).explanation(loc(&format!("No catalogue entry {entry_id}."), &format!("Kein Katalogeintrag {entry_id}."))).remedy(semio_s_plugin_norm_compliance::Remedy::advisory(subject(case, "id"), loc("Choose an existing catalogue entry.", "Einen vorhandenen Katalogeintrag wählen.")))
+             .build()];
+     };
+     let base = |key: &str, en: &str, de: &str| {
+@@ -345,7 +345,7 @@
+     }
+     let (evaluated, read) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (e.eval)(case));
+     match evaluated {
+-        Err(reason) => vec![base("input", e.en, e.de).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
++        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1996Cases>(base("input", e.en, e.de), e.id, case.subject.as_ref().is_none_or(|(_, path, _)| path.starts_with("cases[")).then_some(case.id.as_str()), &reason)],
+         Ok(outcomes) => outcomes
+             .into_iter()
+             .map(|o| {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+@@ -277,10 +277,10 @@
+ }
+ 
+ #[test]
+-fn missing_input_is_not_applicable_not_a_placeholder() {
++fn missing_input_is_open_not_a_placeholder() {
+     let results = evaluate_case("M-14", &Case::new("empty", AnnexChoice::De));
+     assert_eq!(results.len(), 1);
+-    assert_eq!(results[0].status, CheckStatus::NotApplicable);
++    assert_eq!(results[0].status, CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -99,7 +99,7 @@
+     let base = |key: &str, en: String, de: String| CheckResult::assess(format!("en1998.{}.{key}.{}", e.id.to_ascii_lowercase(), case.id), e.part, clause.clone(), subject.clone(), LocalizedCopy::new(en, de)).annex(annex);
+     match outcome {
+         Err(reason) if matches!(e.id, "C98-56" | "C98-31" | "C98-32" | "C98-33" | "C98-34" | "C98-35") => vec![base("input", e.en.into(), e.de.into()).status(CheckStatus::UnverifiedBasis).explanation(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
+-        Err(reason) => vec![base("input", e.en.into(), e.de.into()).not_applicable(semio_s_plugin_norm_compliance::reason_copy(e.id, &reason)).build()],
++        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1998Cases>(base("input", e.en.into(), e.de.into()), e.id, Some(&case.id), &reason)],
+         Ok(rows) => rows
+             .into_iter()
+             .map(|row| {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧪️tests/🔬️unit/🦀️.rs
+@@ -56,13 +56,13 @@
+ }
+ 
+ #[test]
+-fn a_missing_input_is_a_single_not_applicable_result() {
++fn a_missing_input_is_a_single_open_result() {
+     let entry = design_case::entry::<En1998Cases>("C98-01").expect("entry");
+     let mut case = design_case::seed::<En1998Cases>(&entry, "case-gap");
+     case.values.numbers.remove("mass");
+     let results = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(results.len(), 1);
+-    assert_eq!(results[0].status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable);
++    assert_eq!(results[0].status, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+@@ -129,7 +129,7 @@
+     case.values = case.values.with_number("guy_seismic_stress", 250e6);
+     assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::Fail);
+     case.values = case.values.with_number("guy_mast_height", 40.0);
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+     case.values = case.values.with_text("guy_sag_model", "sag");
+     let result = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(result[0].status, CheckStatus::Fail);
+@@ -140,7 +140,7 @@
+ fn buried_pipe_strain_verification_requires_a_wave_basis_and_sufficient_bond() {
+     let entry = design_case::entry::<En1998Cases>("C98-11").unwrap();
+     let mut case = En1998Cases::new_document_case(&entry, "pipe");
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+     case.values = case.values.with_text("pipe_wave_basis", "stable-welded");
+     let report = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(report.len(), 3);
+@@ -277,7 +277,7 @@
+     use semio_s_plugin_norm_compliance::CheckStatus;
+     let entry = design_case::entry::<En1998Cases>("C98-24").unwrap();
+     let mut case = En1998Cases::new_document_case(&entry, "confinement");
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+     case.values = case.values.with_text("conf_basis", "confirmed");
+     let rows = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(rows[0].status, CheckStatus::Info);
+@@ -291,14 +291,14 @@
+     use semio_s_plugin_norm_compliance::CheckStatus;
+     let entry = design_case::entry::<En1998Cases>("C98-25").unwrap();
+     let mut case = En1998Cases::new_document_case(&entry, "hinge");
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+     case.values = case.values.with_text("cyclic_frp_basis", "confirmed");
+     let rows = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(rows.len(), 1);
+     assert_eq!(rows[0].status, CheckStatus::Info);
+     assert!((rows[0].computed.value - 864_000.0).abs() < 1e-6);
+     case.values = case.values.with_number("cyclic_frp_length", 499.0);
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+@@ -306,14 +306,14 @@
+     use semio_s_plugin_norm_compliance::CheckStatus;
+     let entry = design_case::entry::<En1998Cases>("C98-26").unwrap();
+     let mut case = En1998Cases::new_document_case(&entry, "demand");
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+     case.values = case.values.with_text("conf_demand_basis", "confirmed");
+     let rows = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(rows.len(), 1);
+     assert_eq!(rows[0].status, CheckStatus::Info);
+     assert!((rows[0].computed.value - 490_000.0).abs() < 1e-6);
+     case.values = case.values.with_number("conf_jacket_strain", 0.015);
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+@@ -321,7 +321,7 @@
+     use semio_s_plugin_norm_compliance::CheckStatus;
+     let entry = design_case::entry::<En1998Cases>("C98-27").unwrap();
+     let mut case = En1998Cases::new_document_case(&entry, "splice");
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+     case.values = case.values.with_text("frp_splice_basis", "confirmed");
+     let rows = evaluate_design_case(&case, AnnexChoice::En);
+     assert_eq!(rows.len(), 2);
+@@ -329,7 +329,7 @@
+     assert!((rows[0].computed.value - 1_614_857.142857).abs() < 0.01);
+     assert!((rows[1].computed.value - 0.001414857142857).abs() < 1e-10);
+     case.values = case.values.with_number("frp_splice_existing", 2.0);
+-    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::NotApplicable);
++    assert_eq!(evaluate_design_case(&case, AnnexChoice::En)[0].status, CheckStatus::UnverifiedBasis);
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/table-8-10.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧪️tests/table-8-10.json
+@@ -10,9 +10,9 @@
+     ["t-full","web","confirmed",10,100,355,1.25,1.25,12.5,56.8,"pass","pass"],
+     ["t-partial","throat","confirmed",10,100,355,1.25,1.25,12.5,28.8,"pass","pass"],
+     ["t-fillet","throat","confirmed",28.8,532.5,355,1,1.25,28.8,28.8,"pass","pass"],
+-    ["fillet","web","confirmed",10,100,355,1.25,1.25,null,null,"not-applicable","not-applicable"],
+-    ["rolled","throat","confirmed",10,100,355,1.25,1.25,null,null,"not-applicable","not-applicable"],
+-    ["partial-tee","throat","unconfirmed",10,100,355,1.25,1.25,null,null,"not-applicable","not-applicable"],
++    ["fillet","web","confirmed",10,100,355,1.25,1.25,null,null,"unverified","unverified"],
++    ["rolled","throat","confirmed",10,100,355,1.25,1.25,null,null,"unverified","unverified"],
++    ["partial-tee","throat","unconfirmed",10,100,355,1.25,1.25,null,null,"unverified","unverified"],
+     ["rolled","web","confirmed",0,0,355,1,1,0,160,"pass","pass"]
+   ]
+ }

@@ -1,0 +1,73 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "scene": 0,
+    "scenes": [
+      {
+        "nodes": [
+          0,
+          1,
+          2
+        ]
+      }
+    ],
+    "nodes": [
+      {},
+      {
+        "camera": 0
+      },
+      {
+        "camera": 0
+      }
+    ],
+    "cameras": [
+      {
+        "name": "Survey",
+        "type": "perspective",
+        "perspective": {
+          "yfov": 0.71,
+          "znear": 0.2,
+          "zfar": 250
+        }
+      }
+    ]
+  },
+  "initial": [
+    "camera-lineage-1",
+    "camera-lineage-2"
+  ],
+  "cases": [
+    {
+      "name": "reorder equal camera mounts in an identical model state",
+      "operation": "reorder",
+      "order": [
+        0,
+        2,
+        1
+      ],
+      "expected": [
+        "camera-lineage-2",
+        "camera-lineage-1"
+      ]
+    },
+    {
+      "name": "remove the preceding node",
+      "operation": "delete",
+      "index": 0,
+      "expected": [
+        "camera-lineage-1",
+        "camera-lineage-2"
+      ]
+    },
+    {
+      "name": "remove one of the identical camera mounts",
+      "operation": "delete",
+      "index": 1,
+      "expected": [
+        "camera-lineage-2"
+      ]
+    }
+  ]
+}

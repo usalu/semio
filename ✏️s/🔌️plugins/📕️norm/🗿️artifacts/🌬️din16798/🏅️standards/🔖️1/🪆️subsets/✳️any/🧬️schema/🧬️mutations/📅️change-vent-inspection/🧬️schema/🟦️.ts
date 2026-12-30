@@ -8,4 +8,4 @@ export interface ChangeVentInspection {
   newYearsSinceInspection: number;
 }
 
-export const parseChangeVentInspection: NormWireReader<ChangeVentInspection> = normWireObject<ChangeVentInspection>({ ventId: normWireRequired(normWireString), newYearsSinceInspection: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+export const parseChangeVentInspection: NormWireReader<ChangeVentInspection> = normWireObject<ChangeVentInspection>({ ventId: normWireRequired(normWireString), newYearsSinceInspection: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})) });

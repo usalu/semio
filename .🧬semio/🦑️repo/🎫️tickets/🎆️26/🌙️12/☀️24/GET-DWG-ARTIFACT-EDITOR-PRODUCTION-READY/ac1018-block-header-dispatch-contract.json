@@ -1,0 +1,91 @@
+{
+  "description": "AC1018 BLOCK_HEADER dispatch acceptance contract; metadata is observed source metadata, not defaults",
+  "cases": [
+    {
+      "id": "known-empty",
+      "flags": {
+        "xref64": false,
+        "xrefIndexPlusOne": 0
+      },
+      "preview": [],
+      "reactors": [
+        2
+      ],
+      "basePoint": [
+        1.25,
+        -2.5,
+        3
+      ],
+      "expected": "encode"
+    },
+    {
+      "id": "unknown-flags",
+      "flags": null,
+      "preview": [],
+      "reactors": [
+        2
+      ],
+      "basePoint": [
+        1.25,
+        -2.5,
+        3
+      ],
+      "expected": "reject"
+    },
+    {
+      "id": "unknown-preview",
+      "flags": {
+        "xref64": false,
+        "xrefIndexPlusOne": 0
+      },
+      "preview": null,
+      "reactors": [
+        2
+      ],
+      "basePoint": [
+        1.25,
+        -2.5,
+        3
+      ],
+      "expected": "reject"
+    },
+    {
+      "id": "stale-preview",
+      "flags": {
+        "xref64": true,
+        "xrefIndexPlusOne": 7
+      },
+      "preview": [
+        1,
+        2,
+        3
+      ],
+      "reactors": [
+        2
+      ],
+      "basePoint": [
+        1.25,
+        -2.5,
+        3
+      ],
+      "expected": "reject"
+    },
+    {
+      "id": "zero-reactor",
+      "flags": {
+        "xref64": false,
+        "xrefIndexPlusOne": 0
+      },
+      "preview": [],
+      "reactors": [
+        0
+      ],
+      "basePoint": [
+        1.25,
+        -2.5,
+        3
+      ],
+      "expected": "reject"
+    }
+  ]
+}

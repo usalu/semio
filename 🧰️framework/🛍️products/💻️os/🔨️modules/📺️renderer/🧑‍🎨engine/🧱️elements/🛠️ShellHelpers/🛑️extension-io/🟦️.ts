@@ -1,3 +1,4 @@
+import { InvocationCancellationScope } from "../../../🧵️request-activation/🟦️.ts";
 /** 🛑️ Extension request cancellation, latest-wins, directional and coalescing dispatchers and the Puzzle3d brush mesh upload queue.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHelpers}, which re-exports every public name below so import specifiers stay unchanged.
@@ -87,7 +88,7 @@ export function world3dMarqueeOverlayShape(method: string): "rect" | "polygon" |
  * already handed to the door. `driveInboundRequest` reads the signal at turn boundaries, so a parked
  * multi-turn request is retired and a turn already handed to the worker is never half-abandoned.
  */
-const inFlightExtensionRequestsByActor = new Map<string, Set<AbortController>>();
+const inFlightExtensionRequestsByActor = new InvocationCancellationScope<string>();
 
 /**
  * 🛑️ Action ids a mounted surface has DECLARED as its cancel affordance — the surface reads
@@ -99,37 +100,17 @@ const declaredSurfaceCancelActions = new Map<string, number>();
 
 /** 🛑️ Registers one in-flight extension request and hands back its signal plus a retirement. */
 export function beginCancellableExtensionRequest(actorKey: string): { readonly signal: AbortSignal; readonly finish: () => void } {
-  const controller = new AbortController();
-  let live = inFlightExtensionRequestsByActor.get(actorKey);
-  if (!live) {
-    live = new Set();
-    inFlightExtensionRequestsByActor.set(actorKey, live);
-  }
-  live.add(controller);
-  return {
-    signal: controller.signal,
-    finish: () => {
-      const set = inFlightExtensionRequestsByActor.get(actorKey);
-      if (!set) return;
-      set.delete(controller);
-      if (set.size === 0) inFlightExtensionRequestsByActor.delete(actorKey);
-    },
-  };
+  return inFlightExtensionRequestsByActor.begin(actorKey);
 }
 
 /** 🛑️ Aborts every extension request `actorKey` has in flight. Returns how many were aborted. */
 export function abortExtensionRequestsForActor(actorKey: string, reason: string): number {
-  const live = inFlightExtensionRequestsByActor.get(actorKey);
-  if (!live || live.size === 0) return 0;
-  const aborted = live.size;
-  for (const controller of [...live]) controller.abort(new Error(reason));
-  inFlightExtensionRequestsByActor.delete(actorKey);
-  return aborted;
+  return inFlightExtensionRequestsByActor.abort(actorKey, reason);
 }
 
 /** 🔎️ How many extension requests `actorKey` has in flight — readable so a law can state it. */
 export function inFlightExtensionRequestCount(actorKey: string): number {
-  return inFlightExtensionRequestsByActor.get(actorKey)?.size ?? 0;
+  return inFlightExtensionRequestsByActor.count(actorKey);
 }
 
 /** 🛑️ Declares `actionId` as a mounted surface's live cancel affordance; call the returned

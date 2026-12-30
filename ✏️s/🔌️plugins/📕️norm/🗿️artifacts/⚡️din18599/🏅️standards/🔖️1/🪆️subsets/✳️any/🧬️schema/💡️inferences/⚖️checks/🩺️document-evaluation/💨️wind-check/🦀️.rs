@@ -32,7 +32,7 @@ pub(super) fn check_wind_production(doc: &Din18599Snapshot, report: &mut CheckRe
             copy(&format!("Wind generation, month {month}"), &format!("Windstromertrag, Monat {month}")),
         ).annex(annex).informative(Quantity::energy_kwh(*energy_kwh)).explanation(copy(
             &format!("The reference-height mean {:.2} m/s is adjusted to the hub height of {:.2} m. Each documented class contributes its expected share of the calendar month's net electricity.", evidence.wind_speed_at_10m_mps[index], evidence.hub_height_m),
-            &format!("Das Monatsmittel von {:.2} m/s in Referenzhöhe wird auf die Nabenhöhe von {:.2} m umgerechnet. Jede dokumentierte Klasse trägt ihren erwarteten Anteil zum Nettostrom des Kalendermonats bei.", evidence.wind_speed_at_10m_mps[index], evidence.hub_height_m),
+            &format!("Das Monatsmittel von {} m/s in Referenzhöhe wird auf die Nabenhöhe von {} m umgerechnet. Jede dokumentierte Klasse trägt ihren erwarteten Anteil zum Nettostrom des Kalendermonats bei.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", evidence.wind_speed_at_10m_mps[index])), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", evidence.hub_height_m))),
         )).build());
     }
 }

@@ -13,8 +13,10 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod change_uplift_perm_stabilizing;
 #[path = "../⬆️change-uplift-perm-destabilizing/🦀️.rs"]
 pub mod change_uplift_perm_destabilizing;
-#[path = "../⬆️change-uplift-var-destabilizing/🦀️.rs"]
-pub mod change_uplift_var_destabilizing;
+#[path = "../⬆️change-uplift-action-category/🦀️.rs"]
+pub mod change_uplift_action_category;
+#[path = "../⬆️change-uplift-action-destabilizing/🦀️.rs"]
+pub mod change_uplift_action_destabilizing;
 #[path = "../⬆️change-uplift-pore-pressure/🦀️.rs"]
 pub mod change_uplift_pore_pressure;
 #[path = "../⬆️change-uplift-total-stress/🦀️.rs"]
@@ -36,7 +38,8 @@ use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 pub enum UpliftMutation {
     ChangeUpliftPermStabilizing(change_uplift_perm_stabilizing::ChangeUpliftPermStabilizing),
     ChangeUpliftPermDestabilizing(change_uplift_perm_destabilizing::ChangeUpliftPermDestabilizing),
-    ChangeUpliftVarDestabilizing(change_uplift_var_destabilizing::ChangeUpliftVarDestabilizing),
+    ChangeUpliftActionCategory(change_uplift_action_category::ChangeUpliftActionCategory),
+    ChangeUpliftActionDestabilizing(change_uplift_action_destabilizing::ChangeUpliftActionDestabilizing),
     ChangeUpliftPorePressure(change_uplift_pore_pressure::ChangeUpliftPorePressure),
     ChangeUpliftTotalStress(change_uplift_total_stress::ChangeUpliftTotalStress),
 }

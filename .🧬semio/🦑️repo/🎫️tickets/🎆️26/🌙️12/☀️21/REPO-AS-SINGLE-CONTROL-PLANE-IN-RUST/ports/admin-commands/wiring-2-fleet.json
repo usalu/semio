@@ -1,0 +1,64 @@
+[
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs",
+  "replace": [
+   [
+    "#[path = \"../🩺️why-not-ready/🦀️.rs\"]\nmod readiness;\n",
+    "#[path = \"../🩺️why-not-ready/🦀️.rs\"]\nmod readiness;\n#[path = \"🏷️hostname/🦀️.rs\"]\nmod hostname;\n#[path = \"🕸️call/🦀️.rs\"]\nmod call;\n"
+   ],
+   [
+    "pub fn try_run(argv: &[String]) -> Option<i32> {\n",
+    "pub fn try_run(argv: &[String]) -> Option<i32> {\n    if let Some(code) = hostname::try_run(argv) { return Some(code); }\n    if let Some(code) = call::try_run(argv) { return Some(code); }\n"
+   ]
+  ]
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "replace": [
+   [
+    "semio-framework-schema-validator = { workspace = true }\n",
+    "semio-framework-schema-validator = { workspace = true }\nsemio-framework-repo-outcome = { path = \"../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust\" }\nsemio-framework-replica-sidecars = { path = \"../../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust\" }\n"
+   ]
+  ]
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs",
+  "replace": [
+   [
+    "fn arguments(args: &[String]) -> Option<bool> {\n",
+    "#[path = \"🔭️dependents/🦀️.rs\"]\nmod dependents;\n\nfn arguments(args: &[String]) -> Option<bool> {\n"
+   ],
+   [
+    "    let json = arguments(args)?;\n",
+    "    if let Some(code) = dependents::try_run(args) { return Some(code); }\n    let json = arguments(args)?;\n"
+   ]
+  ]
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "replace": [
+   [
+    "serde_json = { workspace = true }\n",
+    "serde_json = { workspace = true }\nsemio-framework-repo-outcome = { path = \"../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust\" }\nsemio-framework-hash = { path = \"../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust\" }\nsemio-framework-io-ordered-json = { path = \"../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust\" }\nsemio-framework-repo-rust-change-graph = { path = \"../../../📦️packages/🦀️rust\" }\n"
+   ]
+  ]
+ },
+ {
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "replace": [
+   [
+    "semio-framework-repo-cli-fleet-command = { path = \"../../../📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust\" }\n",
+    "semio-framework-repo-cli-fleet-command = { path = \"../../../📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust\" }\nsemio-framework-replica-sidecars = { path = \"../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust\" }\n"
+   ]
+  ]
+ },
+ {
+  "file": "Cargo.toml",
+  "replace": [
+   [
+    "    \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust\",\n",
+    "    \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust\",\n    \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/📦️packages/🦀️rust\",\n"
+   ]
+  ]
+ }
+]

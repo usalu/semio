@@ -1,0 +1,12 @@
+{
+  "workFuel": 4096,
+  "maximumBackingBytes": 1048576,
+  "componentPageBytes": 4096,
+  "jpegQuality": 87,
+  "subsampling": 2,
+  "restartMarkerBlocks": 2,
+  "pairedDimensions": [[17, 17], [17, 19], [31, 31], [64, 48]],
+  "embeddedPhotoDimensions": [257, 193],
+  "largeDimensions": [1400, 1400],
+  "largeContiguousRgbaBytes": 7840000
+}

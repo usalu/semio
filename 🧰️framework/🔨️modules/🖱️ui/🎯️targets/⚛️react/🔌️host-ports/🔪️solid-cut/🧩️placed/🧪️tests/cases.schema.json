@@ -1,0 +1,64 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stock",
+    "cutter",
+    "expectedVolume",
+    "instanceTranslation",
+    "expectedInstanceVolume",
+    "budgetInstances",
+    "disjointTranslation",
+    "poseOffset",
+    "morphOffset",
+    "posedVertexLimit"
+  ],
+  "properties": {
+    "stock": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "cutter": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "expectedVolume": {
+      "type": "number",
+      "minimum": 0
+    },
+    "instanceTranslation": {
+      "type": "number"
+    },
+    "expectedInstanceVolume": {
+      "type": "number",
+      "minimum": 0
+    },
+    "budgetInstances": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "disjointTranslation": {
+      "type": "number"
+    },
+    "poseOffset": {
+      "type": "number"
+    },
+    "morphOffset": {
+      "type": "number"
+    },
+    "posedVertexLimit": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

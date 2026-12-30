@@ -1,0 +1,136 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🟦️.ts
+@@ -87,6 +87,25 @@
+     || spawned.some((entry) => entry.pluginId === source.pluginId && entry.appId === source.appId && entry.instanceId === source.sessionInstanceId);
+ }
+ 
++/** 📑️ The first document origin each program instance mounted. */
++export type ShellFirstMountsV1 = Map<string, ShellDialogOriginV1>;
++
++const programKeyV1 = (origin: ShellDialogOriginV1): string => JSON.stringify([origin.pluginId, origin.appId, origin.sessionInstanceId]);
++
++/** 📌️ Records the first document a program instance is seen with and returns the origin unchanged. */
++export function shellDialogMountSeenV1(first: ShellFirstMountsV1, origin: ShellDialogOriginV1 | null): ShellDialogOriginV1 | null {
++  if (origin?.document && !first.has(programKeyV1(origin))) first.set(programKeyV1(origin), origin);
++  return origin;
++}
++
++/** 🌱️ An origin captured without a document is the same requester once its program has mounted its FIRST document; a
++ * later document (the first one closed or replaced) never adopts it. */
++function adoptFirstDocumentV1(before: ShellDialogOriginV1 | null, now: ShellDialogOriginV1 | null, first: ShellFirstMountsV1 | undefined): ShellDialogOriginV1 | null {
++  if (before === null || now === null || before.document !== null) return before;
++  const initial = first?.get(programKeyV1(before));
++  return initial !== undefined && shellDialogOriginIsCurrentV1(initial, now) && shellDialogOriginIsCurrentV1(before, { ...now, document: null }) ? now : before;
++}
++
+ /** 🎭️ Whether an effect pass may still run: the shell that PRESENTS it is still the primary session's current origin,
+  * and its SOURCE is still the primary app or an exact live spawned app ({@link shellEffectSourceIsCurrentV1}). A program's
+  * own lanes — operation progress, operation completion, deferred effects — are presented by the primary session like
+@@ -95,9 +114,10 @@
+  * "suspended" after Resume; ticket 26/09/23 U5). */
+ export function shellEffectOwnerIsCurrentV1(
+   owner: Readonly<{ presentation: ShellDialogOriginV1 | null; source: ShellDialogOriginV1 | null }>,
+-  current: Readonly<{ presentation: ShellDialogOriginV1 | null; mounted: ShellDialogOriginV1 | null; primary: ShellDialogSessionV1 | null; spawned: readonly Readonly<{ pluginId: string; appId: string; instanceId: number }>[] }>,
++  current: Readonly<{ presentation: ShellDialogOriginV1 | null; mounted: ShellDialogOriginV1 | null; primary: ShellDialogSessionV1 | null; spawned: readonly Readonly<{ pluginId: string; appId: string; instanceId: number }>[]; first?: ShellFirstMountsV1 }>,
+ ): boolean {
+-  return shellDialogOriginIsCurrentV1(owner.presentation, current.presentation) && shellEffectSourceIsCurrentV1(owner.source, current.mounted, current.primary, current.spawned);
++  return shellDialogOriginIsCurrentV1(adoptFirstDocumentV1(owner.presentation, current.presentation, current.first), current.presentation)
++    && shellEffectSourceIsCurrentV1(adoptFirstDocumentV1(owner.source, current.mounted, current.first), current.mounted, current.primary, current.spawned);
+ }
+ 
+ /** 📬️ The owner a late answer or watch update of a guest request is delivered under: the SAME requester (program,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/🟦️.ts
+@@ -11,8 +11,8 @@
+ export type ShellCoreAfterIdentityAndDocumentPorts = ShellCoreAfterShellCoreState & ReturnType<typeof useIdentityAndDocumentPorts>;
+ export function useIdentityAndDocumentPorts(core: ShellCoreAfterShellCoreState) {
+   const { hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, persistProgramDocumentRef, admitProgramRetirementRef, programRetirementsInFlightRef, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, refreshHistorySnapshot, liveDialogRef, dispatch, dialogOpeningRef, identityRef, documentAccess, uiDevice, uiTheme, uiDriver, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef, applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances, agentBridge, identity, setIdentity, identityOffline, setIdentityOffline, hubSessionRefused, setHubSessionRefused, verifiedSessionAuthority, setVerifiedSessionAuthority, verifiedSessionAuthorityRef, sessionRefreshRef, hubSessionPortRef, hubSessionCapability, identityResolution, identityResolutionRef, directoryHomeOwnerRef, directoryHomeRetirementRef, directoryHomeOpeningRef, directoryBootstrapEpochRef, directoryBootstrapUi, setDirectoryBootstrapUi, refreshDirectoryHomeRef, handleDirectoryEventPageRef, handlePreferenceLaneMessageRef, handleDirectoryBootstrapFailureRef, uiLocaleRef, uiTerminologyRef, retireDirectoryHomeOwner, dispatchDirectoryEventsRef, showTransientNoticeRef, dispatchCheckpointRef, replayShellOwnedCommandRef, backgroundSpaceIndexSessionsRef, openDocumentRef, documentAttachmentLanesRef, retireDocumentAttachment, openResolvedArtifactRef, resolveArtifactOpeningRelayRef, resolveArtifactOpeningWithActivationRef, openReadySpaceArtifactCreationRef, spaceArtifactCreationOwnersRef, spaceArtifactCreationUi, setSpaceArtifactCreationUi, spaceArtifactCreationCatalog, setSpaceArtifactCreationCatalog, spaceArtifactCreationCatalogUi, setSpaceArtifactCreationCatalogUi, cancelSpaceArtifactCreationsForRuntime, cancelSpaceArtifactCreation, setDirectoryPendingCommands, directoryCommandResultsRef, setSpaceAdministration, hubWorkspaceOpen, setHubWorkspaceOpen } = useIdentityAgentBridgeAndDirectoryState({ core });
+-  const { captureDialogOrigin, loadDocumentArchive, isCurrentDialogOrigin, openDocumentSessionsRef, hubConnectionPort, spaceAdministrationRef, spaceAdministrationEpochRef, spaceAdministrationMessageRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey, inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef, localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef, presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair } = useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, core });
+-  const { captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts, closeOwnedDialog, makeOwnedDialog, browserActorUiByRuntimeKeyRef, browserActorUiVersion, setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, sharedSpaceAccessVersion, adoptSharedSpaceAccess, collectSpaceDirectoryEvents } = useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, liveDialogRef, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess });
++  const { captureDialogOrigin, firstMountsRef, loadDocumentArchive, isCurrentDialogOrigin, openDocumentSessionsRef, hubConnectionPort, spaceAdministrationRef, spaceAdministrationEpochRef, spaceAdministrationMessageRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey, inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef, localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef, presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair } = useHubPortInferenceAndDocumentBackbone({ hubSessionCapabilityRef, rememberHubSessionCapability, agentBridgeOfferScopeRef, hubEnv, openSpaceId, spaceAdministration, closeDocumentRef, backboneWorkerRef, applyRemoteMergeRef, documentPortsRef, documentAttachmentLane, core });
++  const { captureEffectOwner, isCurrentEffectOwner, captureProgramEffectOwner, documentArchivePorts, closeOwnedDialog, makeOwnedDialog, browserActorUiByRuntimeKeyRef, browserActorUiVersion, setBrowserActorUiVersion, browserActorForSessionV1, publishUiRefreshSectionsV1, retireBrowserActorUi, directoryScopedOwnersRef, spaceDirectoryHistoriesRef, foldSpaceDirectoryRef, sharedSpaceAccessRef, sharedSpaceAccessVersion, adoptSharedSpaceAccess, collectSpaceDirectoryEvents } = useEffectOwnersAndDialogs({ captureDialogOrigin, firstMountsRef, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, liveDialogRef, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess });
+   return {
+     uiDevice, uiTheme, uiDriver, backboneWorkerRef, backboneWorkerStreamsDetachRef, shellSessionIdRef, shellActorIdRef,
+     applyAgentShellCommandRef, agentArtifactRouteRef, agentDeferredPlansRef, setAgentBridgeCensus, agentBridgeInstances,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
+@@ -130,6 +130,7 @@
+     const { extensionId, capability, req } = effect.invokeExtension;
+     if (sealedInstancesRef.current.sealed(requesterHandle, requester.pluginId, requester.instanceId)) return;
+     if (isPluginInstanceRetiredV1(error)) return;
++    if (error instanceof Error && error.message === "extension.requester-retired") return;
+     console.error(`[os-shell] extension ${extensionId}.${capability} request ${req} failed after its dispatch`, error);
+     reportGraphFailure({ kind: "extension", id: extensionId, code: "extension.invoke-failed" });
+   }).finally(releaseExtensionWork).finally(endGraphWork);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts
+@@ -1,7 +1,7 @@
+ /** 📎️ The hub connection port, the inference port and the document backbone ports of the identity and document ports hook. */
+ import { BROWSER_DATA_DIR } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { noteDocumentActivityV1 } from "../../🫀️document-activity/🟦️.ts";
+-import { shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1 } from "../../🗨️dialog-origin/🟦️.ts";
++import { shellDialogMountSeenV1, shellDialogOriginIsCurrentV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogOriginV1, type ShellDialogV1, type ShellFirstMountsV1 } from "../../🗨️dialog-origin/🟦️.ts";
+ import { replaceAttachedDocumentV1 } from "../../🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
+ import { AGENT_CREDENTIAL_INSTALL_ENDPOINT_V1, AgentCredentialInstallUnavailableV1, parseAgentCredentialInstallReceiptV1 } from "@semio-tech/framework/directory/delegations";
+ import { useCallback, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
+@@ -275,15 +275,16 @@
+   }, [bindDocumentBackbone, documentAttachmentLane, beginActorSourceWork, beginDocumentSourceWork, core.documentLoadGateRef]);
+   const loadDocumentPair = useCallback(async (plugin: PluginWasmHandle, instanceId: number, pack: Uint8Array, spr: Uint8Array, current: () => boolean, task?: DocumentArchiveLoadTaskV1): Promise<boolean> =>
+     loadDocumentArchive(plugin, instanceId, spr.length === 0 ? decodeDocumentArchiveBytes(pack) : { parent_pack: Array.from(pack), parent_spr: Array.from(spr), members: [] }, current, task), [loadDocumentArchive]);
++  const firstMountsRef = useRef<ShellFirstMountsV1>(new Map());
+   const captureDialogOrigin = useCallback((target: ActiveSession | null): ShellDialogOriginV1 | null =>
+-    shellDialogOriginV1(target, [...openDocumentSessionsRef.current].map(([runtimeKey, entry]) => ({ runtimeKey, ...entry }))), []);
++    shellDialogMountSeenV1(firstMountsRef.current, shellDialogOriginV1(target, [...openDocumentSessionsRef.current].map(([runtimeKey, entry]) => ({ runtimeKey, ...entry })))), []);
+   const isCurrentDialogOrigin = useCallback((origin: ShellDialogOriginV1 | null): boolean =>
+     shellDialogOriginIsCurrentV1(origin, captureDialogOrigin(core.shellStateRef.current.pluginRuntime.session)), [captureDialogOrigin]);
+-  return { captureDialogOrigin, loadDocumentArchive, isCurrentDialogOrigin, openDocumentSessionsRef, hubConnectionPort, spaceAdministrationRef, spaceAdministrationEpochRef, spaceAdministrationMessageRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey, inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef, localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef, presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair };
++  return { captureDialogOrigin, firstMountsRef, loadDocumentArchive, isCurrentDialogOrigin, openDocumentSessionsRef, hubConnectionPort, spaceAdministrationRef, spaceAdministrationEpochRef, spaceAdministrationMessageRef, inferencePortEpochRef, inferencePortOwnerRef, inferencePortAuthorityRef, retiredSessionDocumentOwnersRef, inferencePortOpeningRef, setInferenceHistoryByRuntimeKey, inferenceHistoryByRuntimeKeyRef, identitySnapshotResolverRef, identityClientInstanceIdRef, identityBootstrapAbortRef, localDataDir, localCatalog, setLocalCatalog, localCatalogRef, localCatalogClientInstanceIdRef, localDocumentOwnersRef, rehydratedLocalDocumentsRef, presenceConnectedAtMsRef, presenceCursorRef, presenceBeatTriggersRef, extensionFetchAbortRef, segmentedDownloadAbortRef, failDocumentBackbone, receiveDocumentBackbone, bindDocumentBackbone, loadDocumentPair };
+ }
+ 
+ /** 💬 Builds the effect owner capture, the document archive ports and the owned dialogs. */
+-export function useEffectOwnersAndDialogs({ captureDialogOrigin, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, liveDialogRef, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess }: Pick<ReturnType<typeof useHubPortInferenceAndDocumentBackbone>, "captureDialogOrigin" | "loadDocumentArchive" | "isCurrentDialogOrigin" | "openDocumentSessionsRef"> & { readonly core: ShellCoreAfterShellCoreState } & Pick<ReturnType<typeof useIdentityAgentBridgeAndDirectoryState>, "spaceArtifactCreationCatalogRef" | "spaceArtifactCreationCatalogUiRef" | "sessionRef" | "historyStore" | "refreshHistorySnapshot" | "liveDialogRef" | "dispatch" | "dialogOpeningRef" | "identityRef" | "documentAccess">) {
++export function useEffectOwnersAndDialogs({ captureDialogOrigin, firstMountsRef, core, spaceArtifactCreationCatalogRef, spaceArtifactCreationCatalogUiRef, sessionRef, historyStore, loadDocumentArchive, refreshHistorySnapshot, liveDialogRef, dispatch, isCurrentDialogOrigin, dialogOpeningRef, openDocumentSessionsRef, identityRef, documentAccess }: Pick<ReturnType<typeof useHubPortInferenceAndDocumentBackbone>, "captureDialogOrigin" | "firstMountsRef" | "loadDocumentArchive" | "isCurrentDialogOrigin" | "openDocumentSessionsRef"> & { readonly core: ShellCoreAfterShellCoreState } & Pick<ReturnType<typeof useIdentityAgentBridgeAndDirectoryState>, "spaceArtifactCreationCatalogRef" | "spaceArtifactCreationCatalogUiRef" | "sessionRef" | "historyStore" | "refreshHistorySnapshot" | "liveDialogRef" | "dispatch" | "dialogOpeningRef" | "identityRef" | "documentAccess">) {
+   /** 🔗️ `inputSeq` is the ledger entry (`🎯️input-ledger`) whose guest answer this owner's effect pass
+    * applies — `onAction` passes its own entry, every other owner (a refresh, a tutorial, a route) is a
+    * root (`null`) — so a guest follow-up (`replayShellCommand`, `dispatchAction`) can carry `causedBy`. */
+@@ -302,7 +303,7 @@
+     return owner.browserActor?.current() !== false
+       && owner.plugin !== null
+       && core.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === owner.session.pluginId)?.handle === owner.plugin
+-      && shellEffectOwnerIsCurrentV1(owner, { presentation: captureDialogOrigin(primary), mounted: captureDialogOrigin(owner.session), primary, spawned: primary === null ? [] : [
++      && shellEffectOwnerIsCurrentV1(owner, { presentation: captureDialogOrigin(primary), mounted: captureDialogOrigin(owner.session), first: firstMountsRef.current, primary, spawned: primary === null ? [] : [
+         ...spawned,
+         ...[...core.contributorInstancesRef.current.values()].filter(entry => entry.instanceId !== undefined && contributorParents.some(parent => entry.ownerId.startsWith(`${parent.pluginId}:${parent.instanceId}:`))).map(entry => ({ pluginId: entry.pluginId, appId: entry.appId, instanceId: entry.instanceId! })),
+       ] });
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🧪️tests/🌱️first-mount/🟦️.test.ts
+@@ -0,0 +1,14 @@
++import { expect, test } from "bun:test";
++import { shellDialogMountSeenV1, shellDialogOriginV1, shellEffectOwnerIsCurrentV1, type ShellDialogSessionV1, type ShellFirstMountsV1 } from "../../🟦️.ts";
++import fixtures from "./🧫️fixtures/🔣️.json" with { type: "json" };
++
++const session = (instanceId: number): ShellDialogSessionV1 => ({ pluginId: "procedural", instanceId, app: { id: "generation2d", controllerId: "generation2d" } });
++const origin = (instanceId: number, document: string | null) => shellDialogOriginV1(session(instanceId), document === null ? [] : [{ session: session(instanceId), runtimeKey: document, clientInstanceId: document }]);
++
++for (const row of fixtures.cases) test(row.name, () => {
++  const first: ShellFirstMountsV1 = new Map();
++  const captured = origin(1, row.captured);
++  for (const document of row.mounts) shellDialogMountSeenV1(first, origin(1, document));
++  const now = origin(row.nowInstance, row.now);
++  expect(shellEffectOwnerIsCurrentV1({ presentation: captured, source: captured }, { presentation: now, mounted: now, primary: session(row.nowInstance), spawned: [], first })).toBe(row.current);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🧪️tests/🌱️first-mount/🧫️fixtures/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "note": "Effect owners around the first document a program mounts. A document is \"runtime\" or null; `mounts` is the order the program's documents are seen in.",
++  "cases": [
++    { "name": "owner from before the first document is still current once it is mounted", "captured": null, "mounts": ["a"], "now": "a", "nowInstance": 1, "current": true },
++    { "name": "owner from before any document is current while none is mounted", "captured": null, "mounts": [], "now": null, "nowInstance": 1, "current": true },
++    { "name": "owner of the mounted document is current", "captured": "a", "mounts": ["a"], "now": "a", "nowInstance": 1, "current": true },
++    { "name": "owner of a replaced document stays stale", "captured": "a", "mounts": ["a", "b"], "now": "b", "nowInstance": 1, "current": false },
++    { "name": "owner of a closed document stays stale", "captured": "a", "mounts": ["a"], "now": null, "nowInstance": 1, "current": false },
++    { "name": "owner from before the first document does not adopt its replacement", "captured": null, "mounts": ["a", "b"], "now": "b", "nowInstance": 1, "current": false },
++    { "name": "owner of another program instance does not adopt the document", "captured": null, "mounts": ["a"], "now": "a", "nowInstance": 2, "current": false }
++  ]
++}

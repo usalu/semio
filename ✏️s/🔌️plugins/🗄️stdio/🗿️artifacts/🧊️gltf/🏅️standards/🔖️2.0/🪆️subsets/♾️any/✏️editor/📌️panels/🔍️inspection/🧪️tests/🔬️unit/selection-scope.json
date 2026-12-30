@@ -1,0 +1,41 @@
+{
+  "document": {
+    "asset": { "version": "2.0" },
+    "nodes": [{ "name": "Turntable" }, {}],
+    "materials": [{ "name": "Ceramic" }],
+    "images": [{ "uri": "sample.png" }],
+    "textures": [{ "source": 0 }]
+  },
+  "cases": [
+    {
+      "selected": ["node-0", "node-1"],
+      "nodes": [0, 1],
+      "en": ["2 selected", "Fields edit “Turntable”. Delete and duplicate apply to selected nodes."],
+      "de": ["2 ausgewählt", "Felder ändern „Turntable“. Löschen und Duplizieren betreffen ausgewählte Knoten."]
+    },
+    {
+      "selected": ["node-0", "material-0"],
+      "nodes": [0],
+      "en": ["2 selected", "Fields edit “Ceramic”. Delete and duplicate apply to selected nodes."],
+      "de": ["2 ausgewählt", "Felder ändern „Ceramic“. Löschen und Duplizieren betreffen ausgewählte Knoten."]
+    },
+    {
+      "selected": ["texture-0", "image-0"],
+      "nodes": [],
+      "en": ["2 selected", "Fields edit “Texture 0”."],
+      "de": ["2 ausgewählt", "Felder ändern „Textur 0“."]
+    },
+    {
+      "selected": ["image-0", "node-99"],
+      "nodes": [],
+      "en": ["2 selected", "Fields edit “Image 0”."],
+      "de": ["2 ausgewählt", "Felder ändern „Bild 0“."]
+    },
+    {
+      "selected": ["node-1"],
+      "nodes": [1],
+      "en": null,
+      "de": null
+    }
+  ]
+}

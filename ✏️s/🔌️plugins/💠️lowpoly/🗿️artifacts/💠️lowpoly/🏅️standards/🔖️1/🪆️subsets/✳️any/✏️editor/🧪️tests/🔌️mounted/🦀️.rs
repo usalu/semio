@@ -1,89 +1,18 @@
-//! 🔌️ Mounted end-to-end journeys (ticket 26/08/29/LOWPOLY-END-TO-END-COMMANDS-IO-AND-MUTATIONS, 2026-09-17):
-//! a registry-backed, instance-bound app driven through the SAME string action lane the React shell uses
-//! (`handle_action` → `command_from_action` → retained job → settle), so the arg bridge, the mesh-domain
-//! selection, the persisted mesh content and undo are exercised together rather than per unit.
+//! 🔌️ Mounted commands exercise argument decoding, mesh selection, document persistence and history. Window actions use their own dispatch route.
 
 extern crate semio_os_kernel as protocol;
 #[path = "../🧰️support/🦀️.rs"]
 mod context;
 
-use semio_s_artifact_lowpoly_lowpoly_editor::*;
-use semio_s_artifact_lowpoly_lowpoly_commands::{paint::LowpolyPaintTick, paint::lowpoly_paint_tick};
-use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::session::lowpoly_paint_drive;
-use semio_s_artifact_lowpoly_lowpoly_mut_paint::{apply_paint_stroke::ApplyPaintStroke, edit_paint_layer::EditPaintLayer};
-use semio_framework_tool_machine::GesturePhase;
-use semio_framework_artifact_reference::io::text::artifact_reference::ArtifactReferenceText;
-use semio_s_artifact_lowpoly_lowpoly_commands::{add_primitive, camera, chrome, engagement, document, media, mesh_edit, object, paint, patch_object, selection, sun, transform, utility, uv};
-use semio_s_artifact_lowpoly_lowpoly_config::{LowpolyConfig, LowpolyConfigMutation, SetActiveObjectEdit, SetPaintUtilityEdit, SetUtilityParamsEdit, SetPaintColorEdit, SetEngagementInputEdit, SetSunEdit};
-use semio_s_artifact_lowpoly_lowpoly_modes::{self as edit, editor::lowpoly::modes::paint as paint_mode};
-use semio_s_artifact_lowpoly_lowpoly_panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel, layers as layers_panel};
-use semio_s_artifact_lowpoly_lowpoly_view::{editor::lowpoly::session::LowpolyScratch, editor::lowpoly::session::LowpolyTransient, editor::lowpoly::session::LowpolyTransientMutation};
-use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
-use semio_s_artifact_lowpoly_lowpoly_view::{resolve_active_object_id, selection_from_interaction, selection_from_state, utility_param_f64, LowpolyView, MESH_GRANULARITY_OBJECT, MESH_INTERACTION_DOMAIN};
-use semio_s_artifact_lowpoly_lowpoly_mutations::LowpolyMutation;
-use semio_s_artifact_lowpoly_lowpoly_model::{snapshot::artifact_kind, snapshot::LowpolyObject, snapshot::LowpolySnapshot, snapshot::LOWPOLY_DOCUMENT_SCHEMA};
-use protocol::Mutation;
-use semio_framework::{InteractiveJobClassification, ToolExecutionContract, ToolFactoryKey, ToolJobFactory, ToolJobFactoryError};
-use semio_framework_job::InteractiveJobCloseStep;
-use semio_plugin::app::{ArtifactOwnedToolJobContext, InteractionView};
-use semio_plugin::retained_command::{ArtifactCommandWork, ArtifactCommandWorkStep, ArtifactRetainedCommandJob, ArtifactRetainedCommandPayload};
-use semio_plugin::ActionArgDef;
-use semio_plugin::ActionArgOption;
-use semio_plugin::ActionDescriptor;
-use semio_plugin::ActionRef;
-use semio_plugin::AppOperationContext;
-use semio_plugin::ArtifactEditor;
-use semio_plugin::ArtifactOwnedToolJobFactory;
-use semio_plugin::ArtifactOwnedToolJobRequest;
-use semio_plugin::ArtifactToolFactoryRegistry;
-use semio_plugin::DraftView;
-use semio_plugin::Editor;
-use semio_plugin::EditorApp;
-use semio_plugin::EphemeralEmit;
-use semio_plugin::GranularityDefinition;
-use semio_plugin::HierarchyProvider;
-use semio_plugin::HoverSpec;
-use semio_plugin::InteractionDefinition;
-use semio_ui_locale::LabelText;
-use semio_ui_locale::LocalizedLabel;
-use semio_plugin::Media;
-use semio_plugin::MediaClass;
-use semio_plugin::MediaError;
-use semio_plugin::MediaForm;
-use semio_plugin::MediaPayload;
-use semio_plugin::MediaType;
-use semio_plugin::MergeMode;
-use semio_plugin::NoDraft;
-use semio_plugin::NoDraftMutation;
-use semio_plugin::SelectionMethod;
-use semio_plugin::SelectionMode;
-use semio_plugin::SelectionSpec;
-use semio_plugin::UtilityCategory;
-use semio_plugin::UtilityDefinition;
-use semio_plugin::WindowEngagement;
-use semio_plugin::WindowEngagementInput;
-use semio_plugin::WindowEngagementOption;
-use semio_plugin::WindowEngagementPossible;
-use semio_plugin::WindowEngagementStatus;
-use semio_plugin::WindowMeasure;
-use std::collections::HashMap;
-use pack::snapshot::ArtifactPack;
-use semio_framework_2d_compute::EngineHandles;
-use camera::set_camera;
-use chrome::toggle_show_edges;
-use engagement::{engagement_input, engagement_submit};
-use document::{replace_snapshot_json, set_snapshot_json};
-use media::{export_mesh, import_mesh_file, load_mesh_request};
-use object::{delete_selection, duplicate_object};
-use mesh_edit::{bevel, decimate, dissolve, extrude, flip_faces, inset, loop_cut, merge, mirror, snap, subdivide, toggle_smooth, triangulate};
-use paint::{add_paint_layer, canvas_pointer_down, canvas_pointer_move, canvas_pointer_up, fill_bucket, paint_at, paint_fill, paint_layer, paint_sample, paint_stroke};
-use selection::{set_active_object, set_active_paint_layer};
-use sun::{set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun};
-use transform::{rotate_selection, scale_selection, translate_selection};
-use utility::set_utility_param;
-use uv::{clear_seam, mark_uv_seam, unwrap_active};
-use semio_plugin::InteractionRef;
 use crate::context::{act, app_with_registry, LowpolyApp};
+use pack::snapshot::ArtifactPack;
+use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
+use semio_s_artifact_lowpoly_lowpoly_model::snapshot::{LowpolyObject, LowpolySnapshot};
+use semio_s_artifact_lowpoly_lowpoly_modes as edit;
+use semio_s_artifact_lowpoly_lowpoly_view::{
+    editor::lowpoly::{session::LowpolyScratch, terminology::LowpolyLabels},
+    LowpolyView, MESH_INTERACTION_DOMAIN,
+};
 
 type Mounted = LowpolyApp;
 
@@ -114,7 +43,7 @@ async fn managed_edit_persistence_and_history_follow_the_neutral_contract() {
     let mut app = mounted();
     let before = object(&app, id);
     act(&mut app, "interactionSelect", select(&[("face", contract["faceId"].as_str().unwrap())])).await;
-    act(&mut app, contract["action"].as_str().unwrap(), contract["arguments"].clone()).await;
+    context::command(&mut app, contract["command"].as_str().unwrap(), contract["arguments"].clone()).await;
     let snapshot = app.0.snapshot().expect("edited snapshot");
     let edited = object(&app, id);
     let packed = LowpolySnapshot::decode_pack(&snapshot.encode_pack()).expect("persisted pack reloads");
@@ -123,7 +52,10 @@ async fn managed_edit_persistence_and_history_follow_the_neutral_contract() {
     let oracle_json = serde_json::to_string(&oracle).expect("independent JSON writer");
     let reloaded: LowpolySnapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::lowpoly_json_decode(&oracle_json).expect("independent JSON reloads");
     let loaded = semio_s_artifact_lowpoly_lowpoly_view::build_doc(&packed, &LowpolyConfig::default(), &LowpolyScratch::default()).expect("persisted geometry opens with fresh scratch");
-    assert_eq!(loaded.snapshot().objects[0].mesh_state, edited.mesh_state);
+    let index = loaded.object_index(id).expect("edited object opens by id");
+    let mesh = loaded.mesh_at(index).expect("edited mesh is loaded");
+    let restored = semio_s_artifact_lowpoly_lowpoly_model::managed_mesh::LowpolyMeshState::from_mesh(mesh.clone());
+    assert_eq!(Some(&restored), edited.mesh_state.as_ref());
     act(&mut app, "undo", serde_json::json!({})).await;
     let undone = object(&app, id);
     act(&mut app, "redo", serde_json::json!({})).await;
@@ -152,7 +84,7 @@ async fn face_pick_extrude_undo_and_extrude_again() {
     let boot_faces = face_count(&before);
     assert!(boot_faces > 6, "concrete forest boot mesh: {boot_faces}");
     act(&mut app, "interactionSelect", select(&[("face", "lowpoly-document.obj-1.face.0")])).await;
-    act(&mut app, "extrude", serde_json::json!({ "extrudeDistance": 0.5 })).await;
+    crate::context::command(&mut app, "extrude", serde_json::json!({ "extrudeDistance": 0.5 })).await;
     let extruded = object(&app, "obj-1");
     assert!(face_count(&extruded) > boot_faces, "extrude adds side faces: {}", face_count(&extruded));
     assert_ne!(extruded.mesh, before.mesh, "the mesh handle follows the content");
@@ -160,7 +92,7 @@ async fn face_pick_extrude_undo_and_extrude_again() {
     let undone = object(&app, "obj-1");
     assert_eq!(undone.mesh, before.mesh, "undo restores the prior handle");
     assert_eq!(face_count(&undone), boot_faces, "undo restores the prior geometry");
-    act(&mut app, "extrude", serde_json::json!({ "extrudeDistance": 0.5 })).await;
+    crate::context::command(&mut app, "extrude", serde_json::json!({ "extrudeDistance": 0.5 })).await;
     let again = object(&app, "obj-1");
     assert!(face_count(&again) > boot_faces, "a mesh edit after undo still applies");
     assert_eq!(again.mesh, extruded.mesh, "the repeated extrude lands the identical geometry again");
@@ -171,7 +103,7 @@ async fn face_pick_extrude_undo_and_extrude_again() {
 async fn artifact_face_action_edits_its_captured_mesh_and_undoes_in_one_step() {
     let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪞️face-row-target/🔣️.json")).unwrap();
     let mut app = mounted();
-    act(&mut app, "addPrimitive", serde_json::json!({ "kind": "plane" })).await;
+    crate::context::command(&mut app, "addPrimitive", serde_json::json!({ "kind": "plane" })).await;
     let snapshot = app.0.snapshot().expect("two mesh owners");
     let active_id = snapshot.objects[0].id.clone();
     let row_id = snapshot.objects[1].id.clone();
@@ -183,7 +115,7 @@ async fn artifact_face_action_edits_its_captured_mesh_and_undoes_in_one_step() {
     let mut args = law["authored"].clone();
     args["objectId"] = serde_json::json!(row_id);
     args["meshRevision"] = serde_json::json!(revision);
-    act(&mut app, "flipFaces", args).await;
+    crate::context::command(&mut app, "flipFaces", args).await;
     assert_eq!(object(&app, &active_id), active_before);
     assert_ne!(object(&app, &row_id).mesh, row_before.mesh);
     act(&mut app, "undo", serde_json::json!({})).await;
@@ -197,13 +129,13 @@ async fn artifact_face_action_edits_its_captured_mesh_and_undoes_in_one_step() {
 async fn add_primitive_pick_translate_and_camera() {
     let mut app = mounted();
     let untouched = object(&app, "obj-1");
-    act(&mut app, "addPrimitive", serde_json::json!({ "kind": "cylinder" })).await;
+    crate::context::command(&mut app, "addPrimitive", serde_json::json!({ "kind": "cylinder" })).await;
     let snapshot = app.0.snapshot().expect("snapshot");
     assert_eq!(snapshot.objects.len(), 2, "addPrimitive creates an object");
     let id = snapshot.objects[1].id.clone();
     let before = object(&app, &id);
     act(&mut app, "interactionSelect", select(&[("object", &semio_s_artifact_lowpoly_lowpoly_view::document_object_row_id(&id))])).await;
-    act(&mut app, "translateSelection", serde_json::json!({ "mode": "mesh", "ids": [semio_s_artifact_lowpoly_lowpoly_view::document_object_row_id(&id)], "dx": 1.0, "dy": 0.0, "dz": 0.0 })).await;
+    crate::context::command(&mut app, "translateSelection", serde_json::json!({ "mode": "mesh", "ids": [semio_s_artifact_lowpoly_lowpoly_view::document_object_row_id(&id)], "dx": 1.0, "dy": 0.0, "dz": 0.0 })).await;
     let moved = object(&app, &id);
     assert_ne!(moved.mesh_state, before.mesh_state, "the picked object moved");
     assert_eq!(moved.mesh_content, before.mesh_content, "an edit preserves literal source text");
@@ -220,10 +152,10 @@ async fn gumball_rotate_scale_and_face_translate_land_through_the_host_shape() {
     let before = object(&app, "obj-1");
     let row = semio_s_artifact_lowpoly_lowpoly_view::document_object_row_id("obj-1");
     act(&mut app, "interactionSelect", select(&[("object", &row)])).await;
-    act(&mut app, "rotateSelection", serde_json::json!({ "mode": "mesh", "ids": [row], "ax": 0.0, "ay": 1.0, "az": 0.0, "angle": 0.5 })).await;
+    crate::context::command(&mut app, "rotateSelection", serde_json::json!({ "mode": "mesh", "ids": [row], "ax": 0.0, "ay": 1.0, "az": 0.0, "angle": 0.5 })).await;
     let rotated = object(&app, "obj-1");
     assert_ne!(rotated.mesh, before.mesh, "a gumball rotate lands");
-    act(&mut app, "scaleSelection", serde_json::json!({ "mode": "mesh", "ids": [row], "sx": 2.0, "sy": 1.0, "sz": 1.0 })).await;
+    crate::context::command(&mut app, "scaleSelection", serde_json::json!({ "mode": "mesh", "ids": [row], "sx": 2.0, "sy": 1.0, "sz": 1.0 })).await;
     let scaled = object(&app, "obj-1");
     assert_ne!(scaled.mesh, rotated.mesh, "a gumball scale lands");
     act(&mut app, "undo", serde_json::json!({})).await;
@@ -232,7 +164,7 @@ async fn gumball_rotate_scale_and_face_translate_land_through_the_host_shape() {
     assert_eq!(object(&app, "obj-1").mesh, before.mesh, "undo pops the rotate as one edit");
     act(&mut app, "interactionSelect", select(&[("face", "lowpoly-document.obj-1.face.0")])).await;
     let mesh_before = object(&app, "obj-1").mesh_state.expect("managed mesh").into_mesh().expect("mesh");
-    act(&mut app, "translateSelection", serde_json::json!({ "mode": "face", "ids": [row, "lowpoly-document.obj-1.face.0"], "dx": 0.0, "dy": 0.0, "dz": 2.0 })).await;
+    crate::context::command(&mut app, "translateSelection", serde_json::json!({ "mode": "face", "ids": [row, "lowpoly-document.obj-1.face.0"], "dx": 0.0, "dy": 0.0, "dz": 2.0 })).await;
     let mesh_after = object(&app, "obj-1").mesh_state.expect("managed mesh").into_mesh().expect("mesh");
     assert_eq!(mesh_after.face_count(), mesh_before.face_count(), "a face translate keeps the topology");
     let moved = (0..mesh_before.vertex_count() as u32).filter(|index| {
@@ -249,17 +181,19 @@ async fn gumball_rotate_scale_and_face_translate_land_through_the_host_shape() {
 #[semio_framework_async_macros::async_test]
 async fn a_host_paint_drag_is_one_edit_and_a_blurred_drag_is_none() {
     let mut app = mounted();
+    let mut meta = context::action_meta();
+    std::sync::Arc::make_mut(meta.view_state.as_mut().unwrap()).active_tool_id = Some("brush".into());
     let before = object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer");
     let edits = crate::context::committed_edits(&mut app).await;
-    act(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.4, "v": 0.5, "phase": "stream" })).await;
-    act(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.45, "v": 0.5, "phase": "stream" })).await;
+    context::act_in_view(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.4, "v": 0.5, "phase": "stream" }), &meta).await;
+    context::act_in_view(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.45, "v": 0.5, "phase": "stream" }), &meta).await;
     assert_eq!(object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer"), before, "a streamed tick never reaches the document");
-    act(&mut app, "paintAt", serde_json::json!({ "phase": "commit" })).await;
+    context::act_in_view(&mut app, "paintAt", serde_json::json!({ "phase": "commit" }), &meta).await;
     assert_ne!(object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer"), before, "the release paints the stroke");
     assert_eq!(crate::context::committed_edits(&mut app).await, edits + 1, "one drag is one edit");
     let painted = object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer");
-    act(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.6, "v": 0.5, "phase": "stream" })).await;
-    act(&mut app, "paintAt", serde_json::json!({ "phase": "abort", "reason": "blur" })).await;
+    context::act_in_view(&mut app, "paintAt", serde_json::json!({ "objectId": "obj-1", "u": 0.6, "v": 0.5, "phase": "stream" }), &meta).await;
+    context::act_in_view(&mut app, "paintAt", serde_json::json!({ "phase": "abort", "reason": "blur" }), &meta).await;
     assert_eq!(object(&app, "obj-1").paint_layers[0].materialized_pixels(256).expect("canonical paint layer"), painted, "a blurred drag paints nothing");
     assert_eq!(crate::context::committed_edits(&mut app).await, edits + 1, "a blurred drag is no edit");
 }
@@ -270,9 +204,9 @@ async fn a_host_paint_drag_is_one_edit_and_a_blurred_drag_is_none() {
 async fn component_selection_reaches_the_model_scene() {
     let mut app = mounted();
     act(&mut app, "interactionSelect", select(&[("vertex", "lowpoly-document.obj-1.vertex.0"), ("vertex", "lowpoly-document.obj-1.vertex.1")])).await;
-    act(&mut app, "snap", serde_json::json!({})).await;
+    crate::context::command(&mut app, "snap", serde_json::json!({})).await;
     act(&mut app, "interactionSelect", select(&[("edge", "lowpoly-document.obj-1.edge.0")])).await;
-    act(&mut app, "bevel", serde_json::json!({ "bevelAmount": 0.1 })).await;
+    crate::context::command(&mut app, "bevel", serde_json::json!({ "bevelAmount": 0.1 })).await;
     let domain_selection = protocol::DomainSelection { granularity: "face".into(), ids: vec!["lowpoly-document.obj-1.face.2".into()], ..Default::default() };
     let snapshot = app.0.snapshot().expect("snapshot");
     let config = LowpolyConfig::default();
@@ -282,7 +216,7 @@ async fn component_selection_reaches_the_model_scene() {
     let loaded = semio_s_artifact_lowpoly_lowpoly_view::build_doc(&snapshot, &config, &scratch).expect("document loads from persisted content");
     assert_eq!(world.granularity, "face");
     assert_eq!(world.active_object_id, "obj-1");
-    edit::windows::model::render(LowpolyView { snapshot: &snapshot, config: &config }, Some(&loaded), "move", &world, &LowpolyLabels::NATIVE_EN, None).expect("the model scene renders from persisted content");
+    edit::windows::model::render(LowpolyView { snapshot: &snapshot, config: &config }, Some(&loaded), "move", &world, &LowpolyLabels::NATIVE_EN, None, &semio_s_artifact_lowpoly_lowpoly_config::ModelCamera::default()).expect("the model scene renders from persisted content");
 }
 
 /// 🔬️ Diagnostic twin: a transient-only threaded command (`snap` with nothing selected) before the first
@@ -290,9 +224,9 @@ async fn component_selection_reaches_the_model_scene() {
 #[semio_framework_async_macros::async_test]
 async fn warmed_extrude_commits() {
     let mut app = mounted();
-    act(&mut app, "snap", serde_json::json!({})).await;
+    crate::context::command(&mut app, "snap", serde_json::json!({})).await;
     act(&mut app, "interactionSelect", select(&[("face", "lowpoly-document.obj-1.face.0")])).await;
-    act(&mut app, "extrude", serde_json::json!({ "extrudeDistance": 0.5 })).await;
+    crate::context::command(&mut app, "extrude", serde_json::json!({ "extrudeDistance": 0.5 })).await;
     assert!(face_count(&object(&app, "obj-1")) > 6);
 }
 
@@ -300,7 +234,7 @@ async fn warmed_extrude_commits() {
 #[semio_framework_async_macros::async_test]
 async fn small_artifact_mutation_commits() {
     let mut app = mounted();
-    act(&mut app, "patchObject", serde_json::json!({ "objectId": "obj-1", "field": "name", "value": "Hull" })).await;
+    crate::context::command(&mut app, "patchObject", serde_json::json!({ "objectId": "obj-1", "field": "name", "value": "Hull" })).await;
     assert_eq!(object(&app, "obj-1").name, "Hull");
 }
 
@@ -308,7 +242,7 @@ async fn small_artifact_mutation_commits() {
 #[semio_framework_async_macros::async_test]
 async fn add_plane_primitive_commits() {
     let mut app = mounted();
-    act(&mut app, "addPrimitive", serde_json::json!({ "kind": "plane" })).await;
+    crate::context::command(&mut app, "addPrimitive", serde_json::json!({ "kind": "plane" })).await;
     assert_eq!(app.0.snapshot().expect("snapshot").objects.len(), 2);
 }
 

@@ -1,0 +1,158 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/🦀️.rs
+@@ -3,9 +3,10 @@
+ //! @see ../🧬️schema/🔣️.json
+ //! @see https://doc.rust-lang.org/std/fs/fn.hard_link.html
+ 
++#[cfg(not(unix))]
++use semio_framework_filesystem_workspace::EntryFacts;
+ use serde_json::Value;
+ use std::collections::{BTreeMap, HashMap, HashSet};
+-use std::os::unix::fs::MetadataExt;
+ use std::path::{Path, PathBuf};
+ use std::sync::LazyLock;
+ 
+@@ -39,6 +40,19 @@
+ }
+ 
+ fn modified_ms(path: &Path) -> Option<u64> { Some(std::fs::symlink_metadata(path).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64) }
++
++/// 🪪️ The file index and the number of names of the object at `path`.
++#[cfg(unix)]
++fn index_and_links(_path: &Path, facts: &std::fs::Metadata) -> (u64, u64) {
++    use std::os::unix::fs::MetadataExt;
++    (facts.ino(), facts.nlink())
++}
++
++/// 🪪️ The file index and the number of names of the object at `path`; an object that cannot be opened counts as shared, so it is kept.
++#[cfg(not(unix))]
++fn index_and_links(path: &Path, _facts: &std::fs::Metadata) -> (u64, u64) {
++    std::fs::File::open(path).ok().and_then(|file| EntryFacts::from_handle(&file, "").ok()).map_or((0, u64::MAX), |facts| (facts.physical_identity().1, facts.link_count()))
++}
+ 
+ fn alive(pid: u64, start_ms: u64) -> bool {
+     if start_ms == 0 { return true; }
+@@ -219,8 +233,9 @@
+ 
+ fn stamp_of(directory: &Path) -> Vec<(String, u64, u64, u128)> {
+     names(directory).into_iter().filter_map(|name| {
+-        let meta = std::fs::symlink_metadata(directory.join(&name)).ok()?;
+-        Some((name, meta.len(), meta.ino(), meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos()))
++        let path = directory.join(&name);
++        let meta = std::fs::symlink_metadata(&path).ok()?;
++        Some((name, meta.len(), index_and_links(&path, &meta).0, meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos()))
+     }).collect()
+ }
+ 
+@@ -247,7 +262,7 @@
+         let path = store.object_path(hash);
+         let meta = std::fs::symlink_metadata(&path).ok();
+         let probe = |pins: &HashMap<String, String>, leases: &HashMap<String, u64>, age_ms: u64, links: u64, keepers: u64| Facts { exists: meta.is_some(), is_file: meta.as_ref().is_some_and(|meta| meta.is_file()), links, keepers, held: held.contains_key(hash), pinned: pins.contains_key(hash), leased: leases.get(hash).is_some_and(|until| *until > options.now_ms), age_ms };
+-        let links = meta.as_ref().map_or(0, MetadataExt::nlink);
++        let links = meta.as_ref().map_or(0, |meta| index_and_links(&path, meta).1);
+         let keepers = if links > 1 && !held.contains_key(hash) { keeper_count(store, hash) } else { 0 };
+         checked += 1;
+         if checked % 64 == 0 { pins.fresh(); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🪦️reclaim/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-filesystem-workspace = { path = "../../../../../../../../../🔨️modules/📁️filesystem/📝️workspace/📦️packages/🦀️rust" }
+ semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+ serde = { workspace = true }
+ serde_json = { workspace = true }
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8700,6 +8700,7 @@
+ name = "semio-framework-repo-cas-reclaim"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-filesystem-workspace",
+  "semio-framework-process-identity",
+  "serde",
+  "serde_json",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs
+@@ -6,7 +6,6 @@
+ use super::watch::{Lane, Plan};
+ use semio_framework_repo_cargo_lanes as lanes;
+ use serde_json::{json, Value};
+-use std::os::unix::fs::MetadataExt;
+ use std::path::{Path, PathBuf};
+ use std::time::UNIX_EPOCH;
+ 
+@@ -100,7 +99,7 @@
+         }
+     };
+     let hold = record.as_ref().and_then(|row| row.hold_until_ms);
+-    let own = std::fs::symlink_metadata(&paths.base).ok().zip(paths.base.parent().and_then(|parent| std::fs::symlink_metadata(parent).ok())).is_some_and(|(base, parent)| base.dev() != parent.dev());
++    let own = own_volume(&paths.base);
+     Some(Lane { live: lanes::lane_live(&paths), retained: lanes::lane_retained(id, last_used_ms, now_ms, hold) || lanes::lane_recent(record.as_ref().and_then(|row| row.flavour.as_deref()), last_used_ms, now_ms), held: hold.is_some_and(|until| until > now_ms), own, id: id.to_owned(), bytes, incremental_bytes, last_used_ms })
+ }
+ 
+@@ -108,9 +107,30 @@
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+ pub enum Scope { Lane, Incremental }
+ 
++/// 💽️ Whether the lane folder is the root of its own volume.
++#[cfg(unix)]
++fn own_volume(base: &Path) -> bool {
++    use std::os::unix::fs::MetadataExt;
++    std::fs::symlink_metadata(base).ok().zip(base.parent().and_then(|parent| std::fs::symlink_metadata(parent).ok())).is_some_and(|(own, parent)| own.dev() != parent.dev())
++}
++
++/// 💽️ Lane volumes are not provisioned off unix; a folder mounted there is a reparse point, which removal does not follow.
++#[cfg(not(unix))]
++fn own_volume(_base: &Path) -> bool { false }
++
++/// 📏️ The bytes a file occupies: its length, or its allocation where that is larger and can be read.
++#[cfg(unix)]
++fn occupied(facts: &std::fs::Metadata) -> u64 {
++    use std::os::unix::fs::MetadataExt;
++    facts.len().max(facts.blocks() * 512)
++}
++
++/// 📏️ The bytes a file occupies, as its length.
++#[cfg(not(unix))]
++fn occupied(facts: &std::fs::Metadata) -> u64 { facts.len() }
++
+ fn remove_lane_tree(base: &Path) {
+-    let mounted = std::fs::symlink_metadata(base).ok().zip(base.parent().and_then(|parent| std::fs::symlink_metadata(parent).ok())).is_some_and(|(own, parent)| own.dev() != parent.dev());
+-    if !mounted { let _ = std::fs::remove_dir_all(base); return; }
++    if !own_volume(base) { let _ = std::fs::remove_dir_all(base); return; }
+     let keep: Vec<&str> = rule("volumeMetadata").as_array().expect("volume metadata").iter().filter_map(Value::as_str).collect();
+     if let Ok(entries) = std::fs::read_dir(base) {
+         for entry in entries.flatten() {
+@@ -205,7 +225,7 @@
+             let path = name.path();
+             let Ok(meta) = std::fs::metadata(&path) else { continue };
+             if !meta.is_file() { continue; }
+-            let bytes = meta.len().max(meta.blocks() * 512);
++            let bytes = occupied(&meta);
+             let modified = modified_ms(&path).unwrap_or(0);
+             let limit = if name.file_name().to_string_lossy().ends_with(word("jsonSuffix")) { retention_ms } else { temporary_ms };
+             if now_ms as i128 - modified as i128 > limit as i128 { drop_file(&path, bytes, &mut result); continue; }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+@@ -128,13 +128,17 @@
+ }
+ 
+ #[cfg(target_os = "linux")]
++#[path = "../../../../../../🔨️modules/📁️filesystem/🛡️durability/🔀️rename/🦀️.rs"]
++mod linux_rename;
++
++/// 🔀️ By system call where the number is known, since musl has no `renameat2`; a kernel without it answers `ENOSYS`, which `exchange` reports as not possible.
++#[cfg(target_os = "linux")]
+ fn exchange_native(first: &Path, second: &Path) -> io::Result<()> {
+     use std::{ffi::CString, os::unix::ffi::OsStrExt};
+-    extern "C" { fn renameat2(old_dir: i32, from: *const std::ffi::c_char, new_dir: i32, to: *const std::ffi::c_char, flags: u32) -> i32; }
+     const AT_FDCWD: i32 = -100;
+     const RENAME_EXCHANGE: u32 = 2;
+     let (from, to) = (CString::new(first.as_os_str().as_bytes())?, CString::new(second.as_os_str().as_bytes())?);
+-    if unsafe { renameat2(AT_FDCWD, from.as_ptr(), AT_FDCWD, to.as_ptr(), RENAME_EXCHANGE) } == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
++    if linux_rename::rename_at(AT_FDCWD, &from, AT_FDCWD, &to, RENAME_EXCHANGE) == 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
+ }
+ 
+ #[cfg(not(any(target_os = "macos", target_os = "linux")))]

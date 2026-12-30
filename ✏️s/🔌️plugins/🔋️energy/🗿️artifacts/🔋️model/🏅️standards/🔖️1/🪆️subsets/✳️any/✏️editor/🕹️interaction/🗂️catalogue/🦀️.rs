@@ -918,6 +918,13 @@ pub fn set(view: &EnergyModelView<'_>, target: &str, field: &str, text: &str) ->
     if key == "daily" && matches!(field, "limits_min" | "limits_max") {
         return set_limits(&row, id(), field == "limits_min", text);
     }
+    if let Some(hour) = field.strip_prefix("hourly_values:").filter(|_| key == "daily") {
+        let hour = hour.parse::<usize>().map_err(|_| unknown(field))?;
+        let mut values = value_of(&row, "hourly_values").and_then(DslValue::as_array).ok_or_else(|| unknown(field))?.to_vec();
+        let value = values.get_mut(hour).ok_or_else(|| unknown(field))?;
+        *value = DslValue::float(parse_number(text)?);
+        return Ok(vec![mutation("replaceDailyScheduleHourlyValues", vec![id(), entry("newHourlyValues", DslValue::Array(values))])?]);
+    }
     let (leaf, edited) = setter_of(key, field).ok_or_else(|| unknown(field))?;
     let mut inputs = Vec::new();
     let present = leaf.inputs.iter().any(|input| input.key.ends_with("Present"));

@@ -80,8 +80,8 @@ export type ShardCommandIngressPage = { readonly cursor: ShardCommandPageCursor;
  * (262 144 B) refused a 272 089-char contributions pack outright — ticket
  * 26/09/09/PROCEDURAL-3D-END-TO-END. */
 export const SHARD_COMMAND_MAXIMUM_PAGES = GUEST_HOST_ANSWER_CEILING_BYTES / ACTOR_BYTE_PAGE_BYTES;
-/** 🚦️ Pages a command of `kind` may occupy: only loading (32) and merging (43) a document archive exceed the answer budget. */
-export const shardCommandMaximumPages = (kind: number): number => (kind === 32 || kind === 43 ? DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES / ACTOR_BYTE_PAGE_BYTES : SHARD_COMMAND_MAXIMUM_PAGES);
+/** 🚦️ Pages a command of `kind` may occupy: loading (32), merging (43), copying (52), and inspecting (53) a document archive exceed the answer budget. */
+export const shardCommandMaximumPages = (kind: number): number => (kind === 32 || kind === 43 || kind === 52 || kind === 53 ? DOCUMENT_ARCHIVE_COMMAND_CEILING_BYTES / ACTOR_BYTE_PAGE_BYTES : SHARD_COMMAND_MAXIMUM_PAGES);
 
 /** 📥️ Splits channel command bytes into the `reactor.stage-command-page` pages shared with Rust — a
  * cursor and the page's live bytes, never a fixed 4 KiB block record. */

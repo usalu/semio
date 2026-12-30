@@ -1,0 +1,273 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\256\357\270\217tessellation/\360\237\224\251\357\270\217fasteners/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\256\357\270\217tessellation/\360\237\224\251\357\270\217fasteners/\360\237\246\200\357\270\217.rs"
+index ab76bcf..f2e20ec 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\256\357\270\217tessellation/\360\237\224\251\357\270\217fasteners/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\256\357\270\217tessellation/\360\237\224\251\357\270\217fasteners/\360\237\246\200\357\270\217.rs"
+@@ -154,17 +154,17 @@ pub fn offsets(pattern: &Option<Pattern>, dir: P, tol: Tolerance, lod: Lod) -> V
+         None | Some(Pattern::Cage { .. }) => vec![[0.0; 3]],
+         Some(Pattern::Points { offsets }) => {
+             let (t, u, w) = basis(dir);
+-            offsets.iter().map(|o| add(mul(t, o.x), add(mul(u, o.y), mul(w, o.z)))).collect()
++            offsets.iter().take(cap).map(|o| add(mul(t, o.x), add(mul(u, o.y), mul(w, o.z)))).collect()
+         }
+-        Some(Pattern::Grid { nx, ny, sx, sy }) => (0..*ny).flat_map(|j| (0..*nx).map(move |i| (i, j))).map(|(i, j)| add(mul(e1, f64::from(i) * sx), mul(cross(dir, e1), f64::from(j) * sy))).collect(),
+-        Some(Pattern::Row { n, s }) => (0..*n).map(|i| mul(e1, f64::from(i) * s)).collect(),
++        Some(Pattern::Grid { nx, ny, sx, sy }) => (0..if *nx == 0 { 0 } else { *ny }).flat_map(|j| (0..*nx).map(move |i| (i, j))).take(cap).map(|(i, j)| add(mul(e1, f64::from(i) * sx), mul(cross(dir, e1), f64::from(j) * sy))).collect(),
++        Some(Pattern::Row { n, s }) => (0..*n).take(cap).map(|i| mul(e1, f64::from(i) * s)).collect(),
+         Some(Pattern::Along { path, spacing }) => {
+             let pts = axis_points(path, tol, lod);
+             let mut out = vec![[0.0; 3]];
+             let (mut carried, mut next) = (0.0, *spacing);
+             for w in pts.windows(2) {
+                 let seg = len(sub(w[1], w[0]));
+-                while carried + seg >= next && seg > 0.0 {
++                while carried + seg >= next && seg > 0.0 && out.len() < cap {
+                     out.push(sub(lerp(w[0], w[1], (next - carried) / seg), pts[0]));
+                     next += spacing;
+                 }
+@@ -173,7 +173,7 @@ pub fn offsets(pattern: &Option<Pattern>, dir: P, tol: Tolerance, lod: Lod) -> V
+             out
+         }
+     };
+-    list.into_iter().take(cap).collect()
++    list
+ }
+ 
+ fn cage_basis(t: P, reference: P, fallback: P) -> (P, P) {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\256\357\270\217tessellation/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\256\357\270\217tessellation/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index 6d49041..adf5b4c 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\256\357\270\217tessellation/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\256\357\270\217tessellation/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -430,3 +430,12 @@ fn derived_values_stay_finite() {
+     assert!(m.positions.iter().flatten().chain(m.normals.iter().flatten()).all(|v| v.is_finite()));
+     assert!(m.indices.iter().all(|&i| (i as usize) < m.positions.len()));
+ }
++
++#[test]
++fn a_huge_or_degenerate_pattern_is_cut_at_the_instance_cap_before_it_is_built() {
++    let path = || Path3::Polyline(Polyline3 { points: vec![Vec3::ZERO, Vec3::new(1.0, 0.0, 0.0)] });
++    for pattern in [Pattern::Grid { nx: u32::MAX, ny: u32::MAX, sx: 0.05, sy: 0.05 }, Pattern::Row { n: u32::MAX, s: 0.05 }, Pattern::Along { path: path(), spacing: 0.0 }, Pattern::Along { path: path(), spacing: 1.0e-12 }] {
++        assert_eq!(offsets(&Some(pattern), [0.0, 0.0, 1.0], TOL, Lod::Lod3).len(), Lod::Lod3.max_instances());
++    }
++    assert!(offsets(&Some(Pattern::Grid { nx: 0, ny: u32::MAX, sx: 0.05, sy: 0.05 }), [0.0, 0.0, 1.0], TOL, Lod::Lod3).is_empty());
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\223\212\357\270\217table-twin/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\223\212\357\270\217table-twin/\360\237\246\200\357\270\217.rs"
+index 9779f70..4a62a09 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\223\212\357\270\217table-twin/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\223\212\357\270\217table-twin/\360\237\246\200\357\270\217.rs"
+@@ -76,6 +76,13 @@ pub fn accessible_description(diagram: &Diagram2d, locale: Locale) -> String {
+         let u = m.utilisation.map_or_else(String::new, |u| format!(", {} {}", chrome("utilisation", "Ausnutzung", locale), format_percent(u, locale)));
+         parts.push(format!("{} ({shape}) {} {}; {}{u}", copy_text(&m.label, locale), chrome("at", "bei", locale), format_number(m.at.x, locale), format_number(m.at.y, locale)));
+     }
++    let too_fine = diagram.axes.iter().enumerate().any(|(i, axis)| {
++        let (lo, hi) = resolve_domain(diagram, i);
++        matches!(axis.ticks, TickRule::Step { step } if !step_fits(lo, hi, step))
++    });
++    if too_fine {
++        parts.push(chrome("The tick step is too small for the range, automatic ticks are shown", "Der Teilstrichabstand ist für den Bereich zu klein, angezeigt werden automatische Teilstriche", locale).to_string());
++    }
+     parts.retain(|p| !p.is_empty());
+     parts.join(". ")
+ }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\226\274\357\270\217canvas-lowering/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\226\274\357\270\217canvas-lowering/\360\237\246\200\357\270\217.rs"
+index fd08af7..2f9274e 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\226\274\357\270\217canvas-lowering/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\226\274\357\270\217canvas-lowering/\360\237\246\200\357\270\217.rs"
+@@ -83,8 +83,20 @@ pub fn nice_ticks(lo: f64, hi: f64, target: usize) -> Vec<f64> {
+     ticks_with_step(lo, hi, step)
+ }
+ 
+-/// 📏️ Multiples of `step` inside `[lo, hi]`.
++/// 🧮️ Most ticks of one axis.
++pub const TICKS_MAX: usize = 200;
++
++/// ✅️ Whether `step` marks `[lo, hi]` with at most [`TICKS_MAX`] ticks.
++pub fn step_fits(lo: f64, hi: f64, step: f64) -> bool {
++    let count = (hi - lo) / step;
++    count >= 0.0 && count < TICKS_MAX as f64
++}
++
++/// 📏️ Multiples of `step` inside `[lo, hi]`; none when the step does not fit the range.
+ pub fn ticks_with_step(lo: f64, hi: f64, step: f64) -> Vec<f64> {
++    if !step_fits(lo, hi, step) {
++        return Vec::new();
++    }
+     let first = (lo / step - 1e-9).ceil() as i64;
+     let last = (hi / step + 1e-9).floor() as i64;
+     (first..=last).map(|i| if i == 0 { 0.0 } else { i as f64 * step }).collect()
+@@ -142,7 +154,8 @@ impl AxisMap {
+     pub fn ticks(&self, rule: &TickRule, minor: bool) -> Vec<f64> {
+         match (rule, self.scale) {
+             (TickRule::Explicit { values }, _) => values.iter().copied().filter(|v| *v >= self.lo && *v <= self.hi).collect(),
+-            (TickRule::Step { step }, _) => ticks_with_step(self.lo, self.hi, *step),
++            (TickRule::Step { step }, _) if step_fits(self.lo, self.hi, *step) => ticks_with_step(self.lo, self.hi, *step),
++            (TickRule::Step { .. }, _) => nice_ticks(self.lo, self.hi, 6),
+             (TickRule::Auto, AxisScale::Log10) => log_ticks(self.lo, self.hi, minor),
+             (TickRule::Auto, _) => nice_ticks(self.lo, self.hi, ((self.p1 - self.p0).abs() / 64.0).round().max(2.0) as usize),
+         }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+index ae62a59..1656ac1 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\223\210\357\270\217diagrams2d/\360\237\247\252\357\270\217tests/\360\237\246\200\357\270\217.rs"
+@@ -323,3 +323,16 @@ fn golden_layers_match_the_committed_fixture() {
+     let parsed: Value = serde_json::from_str(&layers).expect("valid json");
+     assert!(parsed.as_array().expect("array").iter().all(|l| l["id"].is_string()));
+ }
++
++#[test]
++fn a_tick_step_too_small_for_the_range_gives_automatic_ticks_and_says_so() {
++    assert_eq!(ticks_with_step(0.0, 10.0, 5.0), vec![0.0, 5.0, 10.0]);
++    for step in [1.0e-12, 0.0, -1.0, f64::NAN] {
++        assert!(ticks_with_step(0.0, 10.0, step).is_empty(), "{step}");
++        let mut d = diagram();
++        d.axes[0].ticks = TickRule::Step { step };
++        assert!(accessible_description(&d, Locale::En).contains("automatic ticks are shown"), "{step}");
++        assert!(accessible_description(&d, Locale::De).contains("automatische Teilstriche"), "{step}");
++    }
++    assert!(!accessible_description(&diagram(), Locale::En).contains("automatic ticks"));
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\342\231\277\357\270\217description/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\342\231\277\357\270\217description/\360\237\246\200\357\270\217.rs"
+index c67312c..a7f8eeb 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\342\231\277\357\270\217description/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\342\231\277\357\270\217description/\360\237\246\200\357\270\217.rs"
+@@ -1,5 +1,6 @@
+ //! ♿️ Text alternative of the 3D scene and the live-region announcement of a selection, in English and German.
+ 
++use super::parts::PATTERN_INSTANCES_MAX;
+ use super::config::Lang;
+ use super::lowering::LoweringStats;
+ use super::overlays::number;
+@@ -65,6 +66,9 @@ pub fn describe(scene: &StructuralScene, lang: Lang, stats: &LoweringStats, sele
+     if stats.truncated > 0 {
+         text.push_str(&if de { format!(" {} Objekte wegen des Geräte-Budgets ausgeblendet.", stats.truncated) } else { format!(" {} objects hidden to stay within the device budget.", stats.truncated) });
+     }
++    if stats.omitted > 0 {
++        text.push_str(&if de { format!(" {} Verbindungsmittel werden nicht gezeichnet: Je Gruppe sind es höchstens {PATTERN_INSTANCES_MAX}.", stats.omitted) } else { format!(" {} fasteners are not drawn: at most {PATTERN_INSTANCES_MAX} per group.", stats.omitted) });
++    }
+     if let Some((e, u)) = scene.entities.iter().filter_map(|e| e.utilisation.as_ref().and_then(|u| u.ratio.map(|ratio| (e, u, ratio)))).max_by(|a, b| a.2.total_cmp(&b.2)).map(|(e, u, ratio)| (e, (u, ratio))) {
+         let name = pick(&e.accessible_name, lang);
+         text.push_str(&if de { format!(" Höchste Ausnutzung: {name} mit {}, {}.", percent(u.1, lang), status_word(u.0.status, lang)) } else { format!(" Highest utilisation: {name} at {}, {}.", percent(u.1, lang), status_word(u.0.status, lang)) });
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\216\236\357\270\217lowering/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\216\236\357\270\217lowering/\360\237\246\200\357\270\217.rs"
+index ecb456e..015b079 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\216\236\357\270\217lowering/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\216\236\357\270\217lowering/\360\237\246\200\357\270\217.rs"
+@@ -10,6 +10,7 @@ use super::measure::MeasureState;
+ use super::mesh::MeshData;
+ use super::overlays;
+ use super::parts::{entity_points, fnv_hex, Part, PartContext, SceneTessellator};
++use super::parts::pattern_omitted;
+ use super::picking::{entity_address, granularity, resolve, PickTarget};
+ use super::pose::*;
+ use super::scene::{EntityKind, Geometry, LocalizedCopy, PickPolicy, SceneEntity, StructuralScene, StyleState};
+@@ -31,6 +32,7 @@ pub struct LoweringStats {
+     pub instances: usize,
+     pub meshes: usize,
+     pub truncated: usize,
++    pub omitted: u64,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -131,6 +133,7 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
+     order.sort_by_key(|&i| priority(scene.entities[i].entity.kind));
+     let mut placed: HashMap<usize, Vec<Part>> = HashMap::new();
+     let (mut budget, mut truncated) = (profile.instance_budget, 0);
++    let mut omitted = 0_u64;
+     for i in order {
+         let e = &scene.entities[i];
+         let hidden_load = load_kind(e).is_some_and(|k| config.hidden_load_kinds.contains(&k));
+@@ -138,6 +141,7 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
+         let parts = tess.parts(e, &ctx);
+         if parts.len() > budget { truncated += 1; budget = 0; continue; }
+         budget -= parts.len();
++        omitted = omitted.saturating_add(pattern_omitted(e));
+         placed.insert(i, parts);
+     }
+ 
+@@ -228,7 +232,7 @@ pub fn lower_dynamic(scene: &StructuralScene, inputs: &ViewportInputs, playback:
+     };
+     let selection_ids: Vec<String> = scene.entities.iter().filter(|e| selected.contains(&e.entity.id)).filter_map(|e| entity_address(e.entity.kind, &e.entity.id)).collect();
+     let hovered = scene.entities.iter().find(|e| hovered.as_deref() == Some(e.entity.id.as_str())).and_then(|e| entity_address(e.entity.kind, &e.entity.id));
+-    let stats = LoweringStats { entities: placed.len(), instances: instances.len(), meshes: meshes.len(), truncated };
++    let stats = LoweringStats { entities: placed.len(), instances: instances.len(), meshes: meshes.len(), truncated, omitted };
+     let readout = track.map(|t| playback::readout(t, playback.value));
+     LoweredViewport {
+         pick_targets_json: pick_targets(scene, &placed),
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index 49c6282..52f7c89 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -8,6 +8,7 @@ use super::mesh::*;
+ use super::parts::*;
+ use super::fields::{self, FieldSelection, Site};
+ use super::picking::*;
++use super::parts::{pattern_omitted, PATTERN_INSTANCES_MAX};
+ use super::playback::{self, PlaybackCommand, PlaybackState};
+ use super::pose::*;
+ use super::scene::*;
+@@ -824,3 +825,15 @@ fn a_track_with_an_empty_or_undefined_range_is_not_played() {
+         assert_eq!(playback::reduce(&state, &tracks, 1.0, &PlaybackCommand::Select(Some("fire".into()))).track, None, "{max}");
+     }
+ }
++
++#[test]
++fn a_huge_bolt_group_draws_a_bounded_number_and_counts_the_rest() {
++    let group = bolts("g1", 100_000, 100_000);
++    assert_eq!(pattern_omitted(&group), 10_000_000_000 - PATTERN_INSTANCES_MAX as u64);
++    assert_eq!(pattern_omitted(&bolts("g2", 4, 2)), 0);
++    assert_eq!(pattern_omitted(&bolts("g3", u32::MAX, 0)), 0);
++    let scene = scene_of(vec![group]);
++    let stats = LoweringStats { omitted: 5, ..LoweringStats::default() };
++    assert!(describe(&scene, Lang::En, &stats, &[]).contains("5 fasteners are not drawn"));
++    assert!(describe(&scene, Lang::De, &stats, &[]).contains("5 Verbindungsmittel werden nicht gezeichnet"));
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\261\357\270\217parts/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\261\357\270\217parts/\360\237\246\200\357\270\217.rs"
+index bed808b..300ce36 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\261\357\270\217parts/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\261\357\270\217parts/\360\237\246\200\357\270\217.rs"
+@@ -28,6 +28,28 @@ pub struct PartContext<'a> {
+     pub frame: Frame,
+ }
+ 
++/// 🧮️ Most positions of one fastener pattern that are drawn; the description of the viewport says how many are left out.
++pub const PATTERN_INSTANCES_MAX: usize = 1024;
++
++/// 🔢️ Positions a fastener pattern asks for.
++pub fn pattern_count(pattern: &scene::Pattern) -> u64 {
++    match pattern {
++        scene::Pattern::Grid { nx, ny, .. } => u64::from(*nx) * u64::from(*ny),
++        scene::Pattern::Row { n, .. } => u64::from(*n),
++        scene::Pattern::Along { path, spacing } => ((polyline_length(&path_points(path)) / spacing).floor().max(0.0) as u64).saturating_add(1),
++        scene::Pattern::Cage { zones, .. } => zones.iter().map(|z| u64::from(z.count)).sum(),
++        scene::Pattern::Points { offsets } => offsets.len() as u64,
++    }
++}
++
++/// ✂️ Positions of an entity's fastener pattern beyond [`PATTERN_INSTANCES_MAX`].
++pub fn pattern_omitted(entity: &SceneEntity) -> u64 {
++    match &entity.geometry {
++        Geometry::Fastener(g) => g.pattern.as_ref().map_or(0, |p| pattern_count(p).saturating_sub(PATTERN_INSTANCES_MAX as u64)),
++        _ => 0,
++    }
++}
++
+ #[derive(Clone, Debug)]
+ pub struct Part {
+     pub key: String,
+@@ -481,14 +503,14 @@ impl BasicTessellator {
+         let (u, v) = (orthogonal(dir, [1.0, 0.0, 0.0]), cross(dir, orthogonal(dir, [1.0, 0.0, 0.0])));
+         let offsets: Vec<V3> = match &g.pattern {
+             None => vec![[0.0; 3]],
+-            Some(scene::Pattern::Grid { nx, ny, sx, sy }) => (0..*nx).flat_map(|i| (0..*ny).map(move |j| (i, j))).map(|(i, j)| add(mul(u, (i as f64 - (*nx as f64 - 1.0) / 2.0) * sx), mul(v, (j as f64 - (*ny as f64 - 1.0) / 2.0) * sy))).collect(),
+-            Some(scene::Pattern::Row { n, s }) => (0..*n).map(|i| mul(u, (i as f64 - (*n as f64 - 1.0) / 2.0) * s)).collect(),
++            Some(scene::Pattern::Grid { nx, ny, sx, sy }) => (0..if *ny == 0 { 0 } else { *nx }).flat_map(|i| (0..*ny).map(move |j| (i, j))).take(PATTERN_INSTANCES_MAX).map(|(i, j)| add(mul(u, (i as f64 - (*nx as f64 - 1.0) / 2.0) * sx), mul(v, (j as f64 - (*ny as f64 - 1.0) / 2.0) * sy))).collect(),
++            Some(scene::Pattern::Row { n, s }) => (0..*n).take(PATTERN_INSTANCES_MAX).map(|i| mul(u, (i as f64 - (*n as f64 - 1.0) / 2.0) * s)).collect(),
+             Some(scene::Pattern::Along { path, spacing }) => {
+                 let pts = path_points(path);
+                 let total = polyline_length(&pts);
+-                (0..=((total / spacing).floor() as usize)).map(|i| sub(point_at(&pts, i as f64 * spacing / total.max(1e-12)), pts[0])).collect()
++                (0..=((total / spacing).floor() as usize)).take(PATTERN_INSTANCES_MAX).map(|i| sub(point_at(&pts, i as f64 * spacing / total.max(1e-12)), pts[0])).collect()
+             }
+-            Some(scene::Pattern::Cage { zones, .. }) => zones.iter().flat_map(|z| (0..z.count).map(move |i| z.start + i as f64 * z.spacing)).map(|x| mul(dir, x)).collect(),
++            Some(scene::Pattern::Cage { zones, .. }) => zones.iter().flat_map(|z| (0..z.count).map(move |i| z.start + i as f64 * z.spacing)).take(PATTERN_INSTANCES_MAX).map(|x| mul(dir, x)).collect(),
+             Some(scene::Pattern::Points { offsets }) => offsets.iter().map(|o| add(mul(dir, o.x), add(mul(u, o.y), mul(v, o.z)))).collect(),
+         };
+         let cage = matches!(g.pattern, Some(scene::Pattern::Cage { .. }));

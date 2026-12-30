@@ -1,5 +1,6 @@
 /** 🚀️ The first page code of a static site: checks what the browser offers, fetches the split program with visible progress and a retry, then starts the application. */
-import { cachedStaticSitePartV1, STATIC_SITE_PARTS_CACHE, openStaticSitePartCacheV1, readStaticSitePartV1, staticSitePartCacheV1, type StaticSiteManifest } from "../🛰️routes/🟦️.ts";
+import { awaitStaticSiteCacheV1, cachedStaticSitePartV1, STATIC_SITE_PARTS_CACHE, openStaticSitePartCacheV1, readStaticSitePartV1, staticSitePartCacheV1, type StaticSiteManifest } from "../🛰️routes/🟦️.ts";
+import { bootButtonStyle, bootNoticeStyle, bootPanelStyle, bootRowStyle } from "./📐️layout/🟦️.ts";
 import texts from "./🔣️.json" with { type: "json" };
 import { showBootFailureV1 } from "./🚨️failure/🟦️.ts";
 
@@ -23,8 +24,9 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
     root.id = "semio-loader";
     label.setAttribute("role", "status");
     bar.setAttribute("aria-label", text("load"));
-    root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;font:16px system-ui,sans-serif;background:light-dark(#f7f3e3,#001117);color:light-dark(#001117,#f7f3e3);color-scheme:light dark;padding:24px;text-align:center";
-    bar.style.cssText = "width:min(320px,80vw);accent-color:#ff344f";
+    root.style.cssText = bootPanelStyle;
+    label.style.cssText = bootRowStyle;
+    bar.style.cssText = "flex:none;inline-size:min(32rem,100%);accent-color:#ff344f";
     root.append(label, bar);
     document.body.append(root);
     let spoken = "";
@@ -39,7 +41,7 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
     const element = document.createElement("button");
     element.type = "button";
     element.textContent = label;
-    element.style.cssText = "font:inherit;padding:8px 16px;min-height:44px";
+    element.style.cssText = bootButtonStyle;
     element.onclick = () => run(element);
     parent.append(element);
     return element;
@@ -72,15 +74,16 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
     const first = parts[0];
     if (!first) return;
     const cacheName = staticSitePartCacheV1(first.path).name;
-    const cache = await openStaticSitePartCacheV1(globalThis, cacheName);
-    if (cacheName === STATIC_SITE_PARTS_CACHE) {
+    const cache = await openStaticSitePartCacheV1(globalThis, cacheName, signal);
+    if (cache && cacheName === STATIC_SITE_PARTS_CACHE) {
       const wanted = new Set(allParts.map(row => row.path));
-      for (const request of (await cache?.keys().catch(() => [])) ?? []) {
+      for (const request of (await awaitStaticSiteCacheV1(() => cache.keys(), signal)) ?? []) {
         signal.throwIfAborted();
-        if (!wanted.has(new URL(request.url).pathname)) await cache?.delete(request).catch(() => false);
+        if (wanted.has(new URL(request.url).pathname)) continue;
+        if (await awaitStaticSiteCacheV1(() => cache.delete(request), signal) === undefined) break;
       }
     }
-    let received = 0;
+    let received = 0, cacheWriting = true;
     view.bar.max = total;
     const show = (): void => { view.bar.value = received; view.say(`${text("load")}: ${megabytes(received)} ${text("of")} ${megabytes(total)}`); };
     const queue = parts.values();
@@ -97,7 +100,10 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
             show();
           }, globalThis.crypto, signal);
           signal.throwIfAborted();
-          await cache?.put(key, new Response(payload, { headers: { "content-type": "application/gzip" } })).catch(() => undefined);
+          if (cache && cacheWriting) {
+            const written = await awaitStaticSiteCacheV1(() => cache.put(key, new Response(payload, { headers: { "content-type": "application/gzip" } })).then(() => true), signal);
+            if (!written) cacheWriting = false;
+          }
         }
       } catch (error) { controller.abort(error); }
     };
@@ -117,8 +123,11 @@ export function startStaticSiteV1(site: StaticSiteManifest): Promise<void> {
         const notice = document.createElement("div");
         notice.id = "semio-second-tab";
         notice.setAttribute("role", "alert");
-        notice.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483646;display:flex;gap:12px;align-items:center;justify-content:center;font:14px system-ui,sans-serif;background:Canvas;color:CanvasText;color-scheme:light dark;border:1px solid CanvasText;padding:8px 12px";
-        notice.textContent = text("second");
+        notice.style.cssText = bootNoticeStyle + ";inset-block-end:0;z-index:2147483646";
+        const message = document.createElement("span");
+        message.style.cssText = bootRowStyle;
+        message.textContent = text("second");
+        notice.append(message);
         button(notice, text("dismiss"), () => notice.remove());
         document.body.append(notice);
       }

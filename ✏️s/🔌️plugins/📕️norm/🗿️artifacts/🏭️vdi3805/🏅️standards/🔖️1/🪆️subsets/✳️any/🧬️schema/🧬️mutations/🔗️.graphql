@@ -1,14 +1,27 @@
-# 🧬️ Vdi3805 mutation schema — artifact-lane fields only.
+# 🧬️ Vdi3805 mutation schema — one leaf per native mutation; every record a leaf carries is the snapshot's.
 
-type Vdi3805Mutation {
-  manufacturerFile: String! @state(class: ARTIFACT)
-  catalog: String! @state(class: ARTIFACT)
-  editionProfile: [Vdi3805StringMapEntry!]! @state(class: ARTIFACT)
-  correctionAsOf: String! @state(class: ARTIFACT)
-  strictMode: Boolean! @state(class: ARTIFACT)
-  index: String! @state(class: ARTIFACT)
-  geometry: [Vdi3805StringMapEntry!]! @state(class: ARTIFACT)
-  curves: [Vdi3805StringMapEntry!]! @state(class: ARTIFACT)
-}
-
-type Vdi3805StringMapEntry { key: String! value: String! }
+union Vdi3805Mutation = ChangeManufacturerFile | ChangeLimits | ChangeCorrectionAsOf | ChangeStrictMode | ChangeEditionProfile | RemoveEditionProfile | AddProduct | RemoveProduct | RenameProduct | ChangeProductConfiguration | ChangeProductRecords | AddGeometry | RemoveGeometry | ResizeGeometry | AddGeometryConnection | RemoveGeometryConnection | ChangeGeometryParameters | AddCurve | RemoveCurve | ChangeCurvePoints | ChangeCatalogExtensions | ChangeRecordExtensions | ChangeStatedZero | RemoveStatedZero
+type ChangeManufacturerFile { newManufacturerFile: ManufacturerFile! }
+type ChangeLimits { newLimits: SecurityLimits! }
+type ChangeCorrectionAsOf { newCorrectionAsOf: EditionId! }
+type ChangeStrictMode { newStrictMode: Boolean! }
+type ChangeEditionProfile { sheet: String! newChoice: EditionProfileChoice! }
+type RemoveEditionProfile { sheet: String! }
+type AddProduct { product: CatalogueProduct! index: Long }
+type RemoveProduct { id: String! }
+type RenameProduct { id: String! newTitle: [LocalizedText!]! }
+type ChangeProductConfiguration { id: String! newConfiguration: Configuration! }
+type ChangeProductRecords { id: String! recordIndex: Long! newFields: [String!]! }
+type AddGeometry { geometry: ParametricGeometry! }
+type RemoveGeometry { id: String! }
+type ResizeGeometry { id: String! newBbox: BoundingBox! }
+type AddGeometryConnection { id: String! connection: ConnectionPoint! index: Long }
+type RemoveGeometryConnection { id: String! connectionId: String! }
+type ChangeGeometryParameters { id: String! newParameters: [Vdi3805FloatMapEntry!]! }
+type AddCurve { curve: CharacteristicCurve! }
+type RemoveCurve { id: String! }
+type ChangeCurvePoints { id: String! newPoints: [CurvePoint!]! }
+type ChangeCatalogExtensions { newExtensions: ExtensionBag! }
+type ChangeRecordExtensions { id: String! recordIndex: Long! newExtensions: ExtensionBag! }
+type ChangeStatedZero { path: String! newReason: String! }
+type RemoveStatedZero { path: String! }

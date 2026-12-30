@@ -1,0 +1,14 @@
+# Norm Cargo Import Audit
+
+The broader follow-up scanned 45 Norm artifact editor, viewer and model package entry points and 725 recursively `#[path]`-mounted files across the registered standards, including the ISO repair. It found no additional missing literal `semio_*::` references or `extern crate semio_*` names when compared with their package's production and dev dependency declarations. The production-versus-dev comparison identified only references in test paths, which have the corresponding dev dependencies; it did not identify another production candidate. The earlier Hub Norm composition/component scan covered its library owners. Runtime has since added the two ISO editor dependencies as direct path entries; lock preparation is separate and remains Runtime's responsibility.
+
+This bounded scan does not establish that all 15 Play routes compile: it does not resolve implicit `mod` trees, generated code, conditional branches, non-`semio_*` crates, feature activation, workspace or lock resolution, or actual Rust types. It also cannot prove that a dependency declared only for tests is valid for an unrecognized production reference. No Cargo invocation or source modification was made for this follow-up.
+
+Read-only inspection of the ISO facade and Hub Norm component path found two missing direct production crate dependencies in `✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml`:
+
+- `semio-s-artifact-stdio-step-geometry`, owned by `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml`.
+- `semio-s-spatial-kernel-semio-session`, owned by `✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust/Cargo.toml`.
+
+Both are referenced by the editor's unconditionally mounted `📤️step-session/🦀️.rs` and `🎮️commands/📤️export-step-geometry/🦀️.rs`; neither appears in the editor manifest or the ISO artifact root workspace manifest at inspection time. Runtime owns these ISO files and was notified. The Hub Norm library directly depends on the ISO editor app, so this is on the component path. No Cargo lock was modified or compiler launched in this audit.
+
+A bounded inventory compared literal `semio_*::` references in Rust library entry files and recursively mounted `#[path]` files against the dependency names in each manifest under the ISO artifact and Hub Norm composition. Apart from the two ISO editor dependencies above, it identified no absent names. The ISO facade and Hub Norm root's direct crate references were also present. This is a source inventory, not Cargo resolution or a compiler proof; macro expansion, ordinary implicit modules, conditional compilation, renamed crates and current concurrent changes can require further checks.

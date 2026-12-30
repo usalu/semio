@@ -778,6 +778,8 @@ pub struct Din18599Diff {
     #[state(artifact)]
     pub automation_class: Option<semio_s_artifact_norm_din18599_model::AutomationClass>,
     #[state(artifact)]
+    pub construction_state: Option<semio_s_artifact_norm_din18599_model::ConstructionState>,
+    #[state(artifact)]
     pub zones: Option<Din18599ZonesRows>,
     #[state(artifact)]
     pub elements: Option<Din18599ElementsRows>,
@@ -795,6 +797,29 @@ pub struct Din18599Diff {
     pub renewables: Option<Din18599RenewablesPatch>,
     #[state(artifact)]
     pub climate: Option<Din18599ClimatePatch>,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(skip_serializing_if = "Option::is_none"))]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub stated_zeros: Option<semio_s_plugin_norm_compliance::StatedZerosRows>,
+}
+
+impl Din18599Diff {
+    /// 🔗️ This edit together with what it does to the stated zeros of `base`: a statement goes when the edit changes or removes its own entry.
+    pub fn following(mut self, base: &Din18599Snapshot) -> Self {
+        if base.stated().is_empty() {
+            return self;
+        }
+        if let Ok(after) = protocol::apply_diff_cold(&self, base) {
+            self.stated_zeros = Some(semio_s_plugin_norm_compliance::StatedZerosRows::following(base.stated(), &base.zero_entries(), &after.zero_entries())).filter(|rows| !rows.is_empty());
+        }
+        self
+    }
+
+    /// ↩️ The stated zeros of `base` this edit withdraws; its inverse states them again.
+    pub fn withdrawn_zeros(&self, base: &Din18599Snapshot) -> Vec<semio_s_plugin_norm_compliance::StatedZero> {
+        let withdrawn = |path: &String| self.stated_zeros.as_ref().is_some_and(|rows| rows.withdrawn.contains(path));
+        base.stated().iter().filter(|statement| withdrawn(&statement.path)).cloned().collect()
+    }
 }
 
 impl protocol::MutationDiff<Din18599Snapshot> for Din18599Diff {}
@@ -831,6 +856,9 @@ impl protocol::ColdMutationDiff<Din18599Snapshot> for Din18599Diff {
         if other.air_treatment_evidence.is_some() { self.air_treatment_evidence = other.air_treatment_evidence; }
         if other.automation_class.is_some() {
             self.automation_class = other.automation_class;
+        }
+        if other.construction_state.is_some() {
+            self.construction_state = other.construction_state;
         }
         if let Some(theirs) = other.zones {
             match self.zones.as_mut() {
@@ -888,6 +916,12 @@ impl protocol::ColdMutationDiff<Din18599Snapshot> for Din18599Diff {
                 None => self.climate = Some(theirs),
             }
         }
+        if let Some(theirs) = other.stated_zeros {
+            match self.stated_zeros.as_mut() {
+                Some(mine) => mine.absorb(theirs),
+                None => self.stated_zeros = Some(theirs),
+            }
+        }
     }
 
     fn apply(&self, unpublished: &mut Din18599Snapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -924,6 +958,9 @@ impl protocol::ColdMutationDiff<Din18599Snapshot> for Din18599Diff {
         if let Some(value) = &self.automation_class {
             next.automation_class = value.clone();
         }
+        if let Some(value) = &self.construction_state {
+            next.construction_state = value.clone();
+        }
         if let Some(rows) = &self.zones {
             next.zones = rows.commit_onto(&base.zones, capability).map_err(|error| error.under(["zones"]))?;
         }
@@ -954,6 +991,9 @@ impl protocol::ColdMutationDiff<Din18599Snapshot> for Din18599Diff {
         if self.climate.is_some() {
             next.climate_table = semio_s_artifact_norm_din18599_model::din18599_climate_table_child(&next.climate);
         }
+        if let Some(rows) = &self.stated_zeros {
+            next.stated_zeros = Some(rows.applied(base.stated())).filter(|rows| !rows.is_empty());
+        }
         *unpublished = next;
         Ok(())
     }
@@ -961,7 +1001,7 @@ impl protocol::ColdMutationDiff<Din18599Snapshot> for Din18599Diff {
 
 impl protocol::DiffAlgebra<Din18599Snapshot> for Din18599Diff {
     fn is_empty(&self) -> bool {
-        self.building_category.is_none() && self.attachment.is_none() && self.use_class.is_none() && self.method.is_none() && self.net_floor_area_m2.is_none() && self.heated_volume_m3.is_none() && self.geg_qp_factor.is_none() && self.delta_u_wb_w_m2k.is_none() && self.thermal_bridge_correction.is_none() && self.air_treatment_evidence.is_none() && self.automation_class.is_none() && self.zones.as_ref().map_or(true, |rows| rows.is_empty()) && self.elements.as_ref().map_or(true, |rows| rows.is_empty()) && self.heating.is_none() && self.dhw.is_none() && self.ventilation.is_none() && self.cooling.is_none() && self.lighting.is_none() && self.renewables.is_none() && self.climate.is_none()
+        self.building_category.is_none() && self.attachment.is_none() && self.use_class.is_none() && self.method.is_none() && self.net_floor_area_m2.is_none() && self.heated_volume_m3.is_none() && self.geg_qp_factor.is_none() && self.delta_u_wb_w_m2k.is_none() && self.thermal_bridge_correction.is_none() && self.air_treatment_evidence.is_none() && self.automation_class.is_none() && self.construction_state.is_none() && self.zones.as_ref().map_or(true, |rows| rows.is_empty()) && self.elements.as_ref().map_or(true, |rows| rows.is_empty()) && self.heating.is_none() && self.dhw.is_none() && self.ventilation.is_none() && self.cooling.is_none() && self.lighting.is_none() && self.renewables.is_none() && self.climate.is_none() && self.stated_zeros.as_ref().map_or(true, |rows| rows.is_empty())
     }
 }
 
@@ -979,6 +1019,7 @@ impl protocol::ColdDiffAlgebra<Din18599Snapshot> for Din18599Diff {
             thermal_bridge_correction: self.thermal_bridge_correction.as_ref().map(|_| ThermalBridgeCorrectionPatch { value: base.thermal_bridge_correction.clone() }),
             air_treatment_evidence: self.air_treatment_evidence.as_ref().map(|_| AirTreatmentEvidencePatch { value: base.air_treatment_evidence.clone() }),
             automation_class: self.automation_class.as_ref().map(|_| base.automation_class.clone()),
+            construction_state: self.construction_state.as_ref().map(|_| base.construction_state.clone()),
             zones: self.zones.as_ref().map(|rows| rows.inverse(&base.zones)).filter(|rows| !rows.is_empty()),
             elements: self.elements.as_ref().map(|rows| rows.inverse(&base.elements)).filter(|rows| !rows.is_empty()),
             heating: self.heating.as_ref().map(|patch| patch.inverse_from_row(&base.heating)),
@@ -988,6 +1029,7 @@ impl protocol::ColdDiffAlgebra<Din18599Snapshot> for Din18599Diff {
             lighting: self.lighting.as_ref().map(|patch| patch.inverse_from_row(&base.lighting)),
             renewables: self.renewables.as_ref().map(|patch| patch.inverse_from_row(&base.renewables)),
             climate: self.climate.as_ref().map(|patch| patch.inverse_from_row(&base.climate)),
+            stated_zeros: self.stated_zeros.as_ref().map(|rows| rows.inverse(base.stated())),
         }
     }
 }

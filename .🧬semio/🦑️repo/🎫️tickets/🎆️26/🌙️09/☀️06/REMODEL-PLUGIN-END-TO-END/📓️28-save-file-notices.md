@@ -1,0 +1,5 @@
+# Document recovery notices
+
+The navbar Save as file path now reports a localized error when archive creation or file writing fails. A picker cancellation returns `false` and remains silent. Copy retained but not shown is a warning; a copy that could not be saved is an error. The shell bridge now carries severity to the existing transient notice, so both render as assertive alerts and use the 10-second alert duration instead of the 4-second information duration.
+
+The fixture-driven React DOM suite was red before the new notice helper and now passes 11 tests: EN/DE text, roles and live regions, actual lost-writer Save button invocation through the shared save handler, silent cancelled result, and warning/error timer behavior. These are component DOM tests, not a full browser or full shell startup. A scoped strict check of the shell and transfer bridge found no notice-specific errors but exited 2 on four other current diagnostics (ContextMenu TS2554, archive bytes/pack mismatch, missing archive-copy-limit union, missing contributions publisher export); these were reported to their owners. No build or browser launched.

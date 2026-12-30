@@ -1,0 +1,117 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
+@@ -227,13 +227,14 @@
+ 
+ const serviceCapacityCoordinatorsV1=new WeakMap();
+ 
+-/** 🛎️ Shares the service grant across startup and every concurrent plan. */
++/** 🛎️ Shares the service grant across startup and every concurrent plan: the grant is booked until a serve succeeded, and a rebuild that had nothing to take back (another owner of the grant rebuilt it already) never refuses a plan.
++ * @see ../../🧪️tests/🛎️service-capacity/🟦️.ts */
+ export function serviceCapacityCoordinatorV1(capacity){
+  let current=serviceCapacityCoordinatorsV1.get(capacity);if(current)return current;
+  let active=0,state="full",serial=Promise.resolve(),rebuilding;
+  const ready=Promise.resolve(capacity.ready).then(value=>{if(value&&typeof value==="object"&&!value.SEMIO_HOST_CAPACITY_GRANT)state="bypassed";});
+  const enqueue=work=>{const next=serial.then(work,work);serial=next.catch(()=>{});return next;};
+- const serving=()=>enqueue(async()=>{await ready;if(active!==0||state!=="full")return;state="unknown";if(await capacity.serve())state="serving";});
++ const serving=()=>enqueue(async()=>{await ready;if(active!==0||state!=="full")return;state="unknown";state=await capacity.serve()?"serving":"full";});
+  const wait=(promise,signal)=>{
+   if(!signal)return promise;signal.throwIfAborted();
+   return new Promise((resolve,reject)=>{const abort=()=>{signal.removeEventListener("abort",abort);reject(signal.reason??Error("cancelled"));};signal.addEventListener("abort",abort,{once:true});promise.then(value=>{signal.removeEventListener("abort",abort);resolve(value);},error=>{signal.removeEventListener("abort",abort);reject(error);});if(signal.aborted)abort();});
+@@ -243,7 +244,7 @@
+   plan:async(planner,input)=>{
+    const signal=input?.signal;signal?.throwIfAborted();active++;
+    try{
+-    const admitted=enqueue(async()=>{await ready;if(active===0)return;if(state==="serving"||state==="unknown"){const controller=new AbortController();rebuilding=controller;try{if(!await capacity.rebuild(controller.signal))throw Error("Graph service capacity rebuild refused");state="full";}finally{if(rebuilding===controller)rebuilding=undefined;}}});
++    const admitted=enqueue(async()=>{await ready;if(active===0)return;if(state==="serving"||state==="unknown"){const controller=new AbortController();rebuilding=controller;try{await capacity.rebuild(controller.signal);state="full";}finally{if(rebuilding===controller)rebuilding=undefined;}}});
+     await wait(admitted,signal);signal?.throwIfAborted();return await planner.plan(input);
+    }finally{active--;if(active===0){rebuilding?.abort();const idle=serving().catch(()=>{});if(!signal?.aborted)await idle;}}
+   },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🟦️.ts
+@@ -4,21 +4,50 @@
+ import {Database} from "bun:sqlite";
+ import {startServiceCapacityV1,withServiceCapacityV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+ import cancellation from "./🔣️cancel.json" with {type:"json"};
++import table from "./🔣️.json" with {type:"json"};
++import {mkdtempSync,readdirSync,readFileSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {reserveRootCommandCapacityV1} from "../../../🌡️host-capacity/🟦️.ts";
+ 
+ const recorder=(refuse=false)=>{const log:string[]=[];return{log,capacity:{ready:Promise.resolve(),serve:async()=>{log.push("serve");return true;},rebuild:async(signal?:AbortSignal)=>{log.push(signal===undefined?"rebuild":"rebuild+signal");return true;}},planner:{plan:async(input:{signal?:AbortSignal;value:number})=>{log.push("plan");if(refuse)throw new Error("refused");return input.value*2;}}};};
+ 
+-test("a plan runs between rebuild and serve and returns its answer",async()=>{
+- const {log,capacity,planner}=recorder(),signal=new AbortController().signal;
+- expect(await withServiceCapacityV1(planner,capacity).plan({value:21,signal})).toBe(42);
+- expect(log).toEqual(["rebuild+signal","plan","serve"]);
++for(const row of table.cases)test(row.name,async()=>{
++ const log:string[]=[],answers={serve:[...row.serve],rebuild:[...row.rebuild]},answer=(kind:"serve"|"rebuild")=>async()=>{log.push(kind);const next=answers[kind].shift();if(next==="throws")throw new Error("unpublished");return next===true;};
++ const capacity={ready:Promise.resolve(),serve:answer("serve"),rebuild:answer("rebuild")},planner=withServiceCapacityV1({plan:async()=>{log.push("plan");return 1;}},capacity);
++ if(row.start)await startServiceCapacityV1(capacity);
++ for(let at=0;at<row.plans;at++)expect(await planner.plan({})).toBe(1);
++ expect(log).toEqual(row.log);
++ const db=new Database(":memory:");try{expect(db.query("select sum(value='plan') plans, sum(value='rebuild') rebuilds from json_each(?)").get(JSON.stringify(log))).toEqual({plans:row.plans,rebuilds:row.rebuild.length});}finally{db.close();}
+ });
+ 
+-test("a failing plan still gives the build memory back to serving and rethrows",async()=>{
+- const {log,capacity,planner}=recorder(true);
+- await expect(withServiceCapacityV1(planner,capacity).plan({value:1})).rejects.toThrow("refused");
+- expect(log).toEqual(["rebuild","plan","serve"]);
++test("a plan hands its signal to the rebuild, answers and rethrows",async()=>{
++ const {log,capacity,planner}=recorder(),signal=new AbortController().signal,wrapped=withServiceCapacityV1(planner,capacity);
++ await startServiceCapacityV1(capacity);
++ expect(await wrapped.plan({value:21,signal})).toBe(42);
++ expect(log).toEqual(["serve","rebuild+signal","plan","serve"]);
++ const failing=recorder(true),refused=withServiceCapacityV1(failing.planner,failing.capacity);
++ await startServiceCapacityV1(failing.capacity);
++ await expect(refused.plan({value:1})).rejects.toThrow("refused");
++ expect(failing.log).toEqual(["serve","rebuild+signal","plan","serve"]);
+ });
+ 
++test("on the real grant a plan books the memory again, also after another owner rebuilt it",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"sc-"));
++ const sample=async()=>({host:{version:1 as const,atMs:Date.now(),platform:"darwin" as const,cores:10,totalMegabytes:32768,availableMegabytes:20000,pressure:"normal" as const,swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null},swappedOutMegabytes:0});
++ const reservation=reserveRootCommandCapacityV1({label:"graph-service",service:true,megabytes:1536,directory,environment:{},requireAdmission:true,sample,write:()=>undefined});
++ const serving=()=>readdirSync(join(directory,"grants")).filter(name=>name.endsWith(".ladder")).some(name=>JSON.parse(readFileSync(join(directory,"grants",name),"utf8")).servingSinceMs!==undefined);
++ try{
++  const granted=await reservation.granted,capacity={ready:Promise.resolve(granted!.environment),serve:reservation.serve,rebuild:reservation.rebuild},seen:boolean[]=[];
++  const planner=withServiceCapacityV1({plan:async()=>{seen.push(serving());}},capacity);
++  await startServiceCapacityV1(capacity);expect(serving()).toBe(true);
++  await planner.plan({});expect(serving()).toBe(true);
++  expect(await reservation.rebuild()).toBe(true);
++  await planner.plan({});await planner.plan({});
++  expect(seen).toEqual([false,false,false]);expect(serving()).toBe(true);
++ }finally{reservation.release();await reservation.ended();rmSync(directory,{recursive:true,force:true});}
++},30000);
++
+ test("a refusing capacity port never blocks the plan",async()=>{
+  const {log,planner}=recorder();
+  const capacity={ready:Promise.resolve(),serve:async()=>{throw new Error("gone");},rebuild:async()=>{throw new Error("gone");}};
+@@ -28,8 +57,9 @@
+ test("cancelling a rebuild does not start the planner and restores serving",async()=>{
+  const events:string[]=[],controller=new AbortController();let waiting=()=>{};
+  const ready=new Promise<void>(resolve=>{waiting=resolve;});
+- const capacity={rebuild:async(signal:AbortSignal)=>{events.push("rebuild");waiting();await new Promise<void>((_resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));},serve:async()=>{events.push("serve");}};
++ const capacity={rebuild:async(signal:AbortSignal)=>{events.push("rebuild");waiting();await new Promise<void>((_resolve,reject)=>signal.addEventListener("abort",()=>reject(signal.reason),{once:true}));},serve:async()=>{events.push("serve");return true;}};
+  const planner={plan:async()=>{events.push("plan");}};
++ await startServiceCapacityV1(capacity);
+  const result=withServiceCapacityV1(planner,capacity).plan({signal:controller.signal});
+  await ready;controller.abort(new Error(cancellation.cancelReason));
+  await expect(result).rejects.toThrow(cancellation.cancelReason);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🔣️cancel.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🔣️cancel.json
+@@ -1 +1 @@
+-{"expectedEvents":["rebuild","serve"],"cancelReason":"cancelled while waiting"}
++{"expectedEvents":["serve","rebuild"],"cancelReason":"cancelled while waiting"}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🛎️service-capacity/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "cases": [
++    { "name": "the first plan runs under the grant the service was admitted with", "start": false, "serve": [true], "rebuild": [], "plans": 1, "log": ["plan", "serve"] },
++    { "name": "a plan after serving takes the memory back and gives it to serving again", "start": true, "serve": [true, true], "rebuild": [true], "plans": 1, "log": ["serve", "rebuild", "plan", "serve"] },
++    { "name": "a refused serve leaves the grant booked and later plans run", "start": true, "serve": [false, false, false], "rebuild": [], "plans": 2, "log": ["serve", "plan", "serve", "plan", "serve"] },
++    { "name": "a grant another owner already rebuilt does not stop the plan", "start": true, "serve": [true, true, true], "rebuild": [false, true], "plans": 2, "log": ["serve", "rebuild", "plan", "serve", "rebuild", "plan", "serve"] },
++    { "name": "a serve that failed is settled by the next rebuild", "start": true, "serve": ["throws", true], "rebuild": [false], "plans": 1, "log": ["serve", "rebuild", "plan", "serve"] }
++  ]
++}

@@ -41,20 +41,34 @@ pub fn remedy_change_text(remedy: &Remedy, locale: Locale) -> String {
     format!("{} → {} {}", quantity_text(&remedy.current, locale), remedy_bound_symbol(remedy.bound), quantity_text(&remedy.required, locale))
 }
 
-/// 🩹️ Chip rows of one check: choice remedies yield one `setField` row per option, applicable remedies an `applyRemedy` row, the rest a read-only row.
-pub fn remedy_chip_rows(id: &str, check: &CheckResult, locale: Locale, controller_id: Option<&'static str>) -> UiAssemblyResult<Vec<BuiltNode>> {
+/// 🧩️ Whether `remedy` belongs to a joint plan that the chip of the first path of the plan already applies as a whole (see [`crate::remedy_resolutions`]).
+fn shown_by_its_plan(remedy: &Remedy) -> bool {
+    matches!(remedy.bound, RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly) && remedy.options.first().is_some_and(|first| *first != remedy.target.path)
+}
+
+/// 🩹️ Chip rows of one check, a joint plan as one chip: choice remedies yield one `setField` row per option (a read-only window without a label for every option says the remedy alone, never a stored key), applicable remedies an `applyRemedy` row, the rest a read-only row.
+pub fn remedy_chip_rows(id: &str, check: &CheckResult, locale: Locale, controller_id: Option<&'static str>, field_meta: Option<crate::NormFieldMetaFn>) -> UiAssemblyResult<Vec<BuiltNode>> {
     let protocol = protocol_locale(locale);
     let mut rows = Vec::new();
-    for (remedy_index, remedy) in check.remedies.iter().enumerate() {
+    for (remedy_index, remedy) in check.remedies.iter().enumerate().filter(|(_, remedy)| !shown_by_its_plan(remedy)) {
         let action = remedy.action.resolve(&protocol);
         let chip_id = format!("{id}.remedy-{remedy_index}");
         if matches!(remedy.bound, RemedyBound::OneOf) {
             if remedy.options.is_empty() {
                 rows.push(tree_item_desc(&chip_id, norm_ui_label(format!("🩹 {action}"))?, Some(chrome("No options", "Keine Optionen", locale)))?);
             }
+            let choices = match crate::resolve_field_meta(&remedy.target.path, field_meta).map(|spec| spec.kind) {
+                Some(crate::FieldKind::Choice(choices)) => choices,
+                _ => &[],
+            };
+            if controller_id.is_none() && !remedy.options.is_empty() && !remedy.options.iter().all(|option| choices.iter().any(|choice| choice.value == option.as_str())) {
+                rows.push(tree_item_desc(&chip_id, norm_ui_label(format!("🩹 {action}"))?, Some(remedy.target.label.resolve(&protocol).to_string()))?);
+                continue;
+            }
             for (option_index, option) in remedy.options.iter().enumerate() {
-                let label = norm_ui_label(format!("🩹 {} — {option}", chrome("Choose", "Wählen", locale)))?;
-                let description = Some(format!("{action} · {}", remedy.target.path));
+                let shown = choices.iter().find(|choice| choice.value == option.as_str()).map_or_else(|| option.clone(), |choice| chrome(choice.label_en, choice.label_de, locale));
+                let label = norm_ui_label(format!("🩹 {} — {shown}", chrome("Choose", "Wählen", locale)))?;
+                let description = Some(format!("{action} · {}", remedy.target.label.resolve(&protocol)));
                 rows.push(match controller_id {
                     Some(controller_id) => {
                         let args = action_args_map(vec![("path", ui_value_text(&remedy.target.path)?), ("value", ui_value_text(option)?)])?;
@@ -63,7 +77,7 @@ pub fn remedy_chip_rows(id: &str, check: &CheckResult, locale: Locale, controlle
                     None => tree_item_desc(format!("{chip_id}.option-{option_index}"), label, description)?,
                 });
                 if let Some(controller_id) = controller_id.filter(|controller_id| controller_is_live(controller_id)) {
-                    rows.push(preview_row(format!("{chip_id}.option-{option_index}.preview"), &check.id, remedy_index, option_index, option, controller_id, locale)?);
+                    rows.push(preview_row(format!("{chip_id}.option-{option_index}.preview"), &check.id, remedy_index, option_index, &shown, controller_id, locale)?);
                 }
             }
             continue;

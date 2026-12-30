@@ -1,4 +1,35 @@
 {
-  "selection": { "interactive": false },
-  "expectedActions": []
+  "selection": {
+    "interactive": false,
+    "ids": [
+      "committed"
+    ]
+  },
+  "keyboard": {
+    "key": "ArrowRight",
+    "orbitDegrees": -15,
+    "cameraDecimals": 4
+  },
+  "expectedActions": [],
+  "armedNavigation": {
+    "selection": {
+      "ids": [
+        "committed"
+      ],
+      "engagementSessionActive": true,
+      "engagementOnSelection": false
+    },
+    "languages": [
+      {
+        "locale": "en",
+        "keyboard": "arrow keys",
+        "other": "Pfeiltasten"
+      },
+      {
+        "locale": "de",
+        "keyboard": "Pfeiltasten",
+        "other": "arrow keys"
+      }
+    ]
+  }
 }

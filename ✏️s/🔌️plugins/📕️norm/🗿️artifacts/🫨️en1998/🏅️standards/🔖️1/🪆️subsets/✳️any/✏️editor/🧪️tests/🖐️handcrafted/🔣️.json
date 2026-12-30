@@ -179,5 +179,13 @@
         "removeItem"
       ]
     }
+  ],
+  "longLists": [
+    {"role": "storey-stack", "path": "buildings", "list": "{body}.buildings", "entry": "{body}.building."},
+    {"role": "storey-stack", "path": "buildings[0].storeys", "list": "{body}.buildings␟{body}.building.bldg-office", "entry": "{body}.storey.bldg-office."},
+    {"role": "elements", "path": "buildings", "list": "{body}.buildings", "entry": "{body}.building."},
+    {"role": "elements", "path": "buildings[0].members", "list": "{body}.buildings␟{body}.building.bldg-office", "entry": "{body}.member.bldg-office."},
+    {"role": "design-spectrum", "path": "buildings", "list": "{body}.buildings", "entry": "{body}.building."},
+    {"role": "design-spectrum", "path": "buildings[0].systems", "list": "{body}.buildings␟{body}.building.bldg-office", "entry": "{body}.system.bldg-office."}
   ]
 }

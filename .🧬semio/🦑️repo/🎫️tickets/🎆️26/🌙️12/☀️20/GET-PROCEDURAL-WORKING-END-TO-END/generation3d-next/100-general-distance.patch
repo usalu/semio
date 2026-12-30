@@ -1,0 +1,1852 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/📏️analysis-measure/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/📏️analysis-measure/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/📏️analysis-measure/🦀️.rs	2026-12-23 03:17:18
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/📏️analysis-measure/🦀️.rs	2026-12-23 03:22:02
+@@ -30,7 +30,7 @@
+ use semio_s_artifact_procedural_3d_geometry_value::SelectionKind;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetEvaluation;
+ use semio_s_artifact_procedural_3d_geometry_value::WidgetFault;
+-use {semio_framework_3d_brep_engine::{BrepError, GeometryHandle, ShapeRoot, ShapeValue}, semio_framework_3d_brep_representation::contract::PointClassification};
++use {semio_framework_3d_brep_engine::{BrepError, GeometryHandle, Separation, SeparationJob, ShapeRoot, ShapeValue}, semio_framework_3d_brep_representation::contract::PointClassification};
+ use semio_framework_3d_brep_analysis::{bounding_box, edge_table, face_table, mass_properties, point_distance, CurveKind, ShapeScope, SurfaceKind};
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+ use semio_framework_3d_brep_queries::mass_properties::{face_area, solid_mass_properties, solid_volume_oriented, INSIDE_OUT};
+@@ -452,28 +452,100 @@
+     second: Arc<ShapeValue>,
+     session: KernelSession,
+     handles: Vec<GeometryHandle>,
+-    distance: f64,
++    search: Option<SeparationJob>,
+ }
+ 
+-/// 🛤️ The shortest distance between two shapes: both are imported into one fresh session (one unit each), then the kernel measures (one unit).
+-fn distance(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
+-    let prepared = (|| Ok((Pair { first: inputs.shape("a")?.clone(), second: inputs.shape("b")?.clone(), session: KernelSession::new(), handles: Vec::new(), distance: 0.0 }, 3)))();
+-    staged(
+-        kind,
+-        prepared,
+-        |state, index| {
+-            if index < 2 {
+-                let source = if index == 0 { state.first.clone() } else { state.second.clone() };
+-                let imported = state.session.import(&source)?;
+-                state.handles.push(imported.handle);
+-                return Ok(());
+-            }
++/// ⛽️ Cell pairs one unit of fuel examines.
++const DISTANCE_PAIRS_PER_UNIT: usize = 64;
++
++/// 🛤️ The stepped distance search of the widget: two imports, then one batch of cell pairs per unit of fuel.
++struct DistanceJob {
++    quality: Quality,
++    state: Option<Pair>,
++    finished: Option<WidgetEvaluation>,
++}
++
++impl DistanceJob {
++    fn end(&mut self, evaluation: WidgetEvaluation) -> WidgetStep {
++        self.state = None;
++        self.finished = Some(evaluation.clone());
++        WidgetStep::Done(evaluation)
++    }
++
++    fn advance(state: &mut Pair) -> Result<Option<Separation>, WidgetFault> {
++        if state.handles.len() < 2 {
++            let source = if state.handles.is_empty() { state.first.clone() } else { state.second.clone() };
++            let imported = state.session.import(&source)?;
++            state.handles.push(imported.handle);
++            return Ok(None);
++        }
++        if state.search.is_none() {
+             let (a, b) = (nth_handle(&state.handles, 0)?, nth_handle(&state.handles, 1)?);
+-            state.distance = state.session.brep().shape_distance_sync(&a, &b).map_err(|error| kernel_fault(&error))?.distance;
+-            Ok(())
+-        },
+-        |state, quality| Ok((outputs([("distance", GeometryValue::Number(finite(state.distance)?))]), quality)),
+-    )
++            state.search = Some(state.session.brep().plan_shape_distance(&a, &b).map_err(|error| kernel_fault(&error))?);
++            return Ok(None);
++        }
++        let search = state.search.as_mut().ok_or_else(lost_state)?;
++        state.session.brep().step_shape_distance(search, DISTANCE_PAIRS_PER_UNIT).map_err(|error| kernel_fault(&error))
++    }
++}
++
++/// 📣️ Says between which values a distance lies that could not be narrowed to the requested tolerance.
++fn distance_notices(found: &Separation) -> Vec<Notice> {
++    let (lower, upper) = (found.lower.to_string(), found.upper.to_string());
++    (!found.converged())
++        .then(|| {
++            Notice::new(
++                "brep.measure.distance-bounded",
++                &[("lower", lower.clone()), ("upper", upper.clone())],
++                format!("The distance is only bounded: it lies between {lower} and {upper}; the upper bound is shown."),
++                format!("Der Abstand ist nur eingegrenzt: er liegt zwischen {lower} und {upper}; gezeigt wird die obere Schranke."),
++            )
++        })
++        .into_iter()
++        .collect()
++}
++
++impl WidgetJob for DistanceJob {
++    fn step(&mut self, cx: &mut StepContext<'_>) -> Result<Option<WidgetStep>, OriginalTurnFailure> {
++        if let Some(evaluation) = &self.finished {
++            return Ok(Some(WidgetStep::Done(evaluation.clone())));
++        }
++        if unfunded(cx) {
++            return Ok(None);
++        }
++        loop {
++            let Some(state) = self.state.as_mut() else { return Ok(Some(self.end(WidgetEvaluation::faulted(lost_state(), self.quality)))) };
++            let advanced = catch_unwind(AssertUnwindSafe(|| Self::advance(state))).unwrap_or_else(|_| Err(panicked()));
++            spend(cx, 1);
++            match advanced {
++                Err(fault) => return Ok(Some(self.end(WidgetEvaluation::faulted(fault, self.quality)))),
++                Ok(Some(found)) => {
++                    let evaluation = match finite(found.upper) {
++                        Ok(distance) => WidgetEvaluation::ok(outputs([("distance", GeometryValue::Number(distance))]), self.quality).with_notices(distance_notices(&found)),
++                        Err(fault) => WidgetEvaluation::faulted(fault, self.quality),
++                    };
++                    return Ok(Some(self.end(evaluation)));
++                }
++                Ok(None) if cx.should_yield() => return Ok(Some(WidgetStep::Working { progress: 0.5 })),
++                Ok(None) => {}
++            }
++        }
++    }
++
++    fn cancel(&mut self) {
++        if self.finished.is_none() {
++            self.end(WidgetEvaluation::faulted(cancelled(), self.quality));
++        }
++    }
++}
++
++/// 🛤️ The shortest distance between two shapes: both are imported into one fresh session, then searched in steps.
++fn distance(kind: &Kind, inputs: WidgetInputs) -> Box<dyn WidgetJob> {
++    let prepared = (|| Ok::<_, WidgetFault>(Pair { first: inputs.shape("a")?.clone(), second: inputs.shape("b")?.clone(), session: KernelSession::new(), handles: Vec::new(), search: None }))();
++    match prepared {
++        Ok(state) => Box::new(DistanceJob { quality: kind.quality, state: Some(state), finished: None }),
++        Err(fault) => failed(fault, kind.quality),
++    }
+ }
+ 
+ /// 🔖️ The `index`-th imported handle.
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📣️notices/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📣️notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📣️notices/🦀️.rs	2026-12-23 03:17:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📣️notices/🦀️.rs	2026-12-23 03:22:02
+@@ -21,6 +21,7 @@
+     Primitive(PrimitiveAdjustment),
+     LengthUnit(f64),
+     SolidsCombined(usize),
++    DistanceBounded(f64, f64),
+ }
+ 
+ /// 🧾️ The adjustments of one result, in reporting order.
+@@ -53,6 +54,7 @@
+             Self::Primitive(adjustment) => adjustment.code(),
+             Self::LengthUnit(_) => StepAdjustment::LENGTH_UNIT_CONVERTED,
+             Self::SolidsCombined(_) => StepAdjustment::SOLIDS_COMBINED,
++            Self::DistanceBounded(..) => "brep.measure.distance-bounded",
+         }
+     }
+ 
+@@ -63,6 +65,7 @@
+             Self::Primitive(adjustment) => adjustment.parameter_name().filter(|_| index == 0),
+             Self::LengthUnit(_) => ["unit", "millimetres"].get(index).copied(),
+             Self::SolidsCombined(_) => (index == 0).then_some("count"),
++            Self::DistanceBounded(..) => ["lower", "upper"].get(index).copied(),
+         }
+     }
+ 
+@@ -77,6 +80,7 @@
+             Self::Primitive(adjustment) => adjustment.write_parameter(out),
+             Self::LengthUnit(millimetres) => if index == 0 { out.write_str(unit) } else { write!(out, "{millimetres}") },
+             Self::SolidsCombined(count) => write!(out, "{count}"),
++            Self::DistanceBounded(lower, upper) => write!(out, "{}", if index == 0 { lower } else { upper }),
+         }
+     }
+ 
+@@ -87,6 +91,11 @@
+             Self::Primitive(adjustment) => adjustment.write_text(german, out),
+             Self::LengthUnit(millimetres) => StepAdjustment::write_converted(unit, millimetres, german, out),
+             Self::SolidsCombined(count) => StepAdjustment::write_combined(count, german, out),
++            Self::DistanceBounded(lower, upper) => if german {
++                write!(out, "Der Abstand ist nur eingegrenzt: er liegt zwischen {lower} und {upper}; gezeigt wird die obere Schranke.")
++            } else {
++                write!(out, "The distance is only bounded: it lies between {lower} and {upper}; the upper bound is shown.")
++            },
+         }
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 03:17:18
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 03:22:02
+@@ -801,7 +801,10 @@
+                 let port = if face_at_b { "b" } else { "a" };
+                 return Ok(GeometryOutput::PlanarClosest(job, port));
+             }
+-            let distance = session.original_measure_distance(a, b)?;
++            let distance = match session.original_measure_distance(a, b) {
++                Err(error) if error.kind == ValueRefusalKind::UnsupportedOwner => return session.plan_general_distance(a, b).map(|job| GeometryOutput::PlanarClosest(job, "a")),
++                measured => measured?,
++            };
+             return Ok(GeometryOutput::Query { channel: "distance", value: QueryOutput::Number(distance) });
+         }
+         let source = self.geometry_source(input)?.ok_or_else(|| ValueError::invariant("geometry query has no source port"))?;
+@@ -1489,10 +1492,14 @@
+         if let GeometryOutput::PlanarClosest(job, port) = result {
+             let (measurement, receipt) = session.step_planar_closest(geometry_handle(&data.input, port)?, job, effect)?;
+             if let Some(measurement) = measurement {
+-                use semio_framework_3d_brep_engine::PlanarClosestOutput::{Distance, Point};
++                use semio_framework_3d_brep_engine::PlanarClosestOutput::{Bounded, Distance, Point};
+                 let (channel, value) = match measurement {
+                     Point(point) => ("pointOut", QueryOutput::Coordinates("point", point.to_array())),
+                     Distance(distance) => ("distance", QueryOutput::Number(distance)),
++                    Bounded { lower, upper } => {
++                        self.adjustments[0] = Some(Adjustment::DistanceBounded(lower, upper));
++                        ("distance", QueryOutput::Number(upper))
++                    }
+                 };
+                 self.result = Some(GeometryOutput::Query { channel, value });
+                 self.progress.phase = "geometry-query-output";
+diff -ruN a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs	2026-12-23 03:17:18
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs	2026-12-23 03:22:02
+@@ -498,6 +498,11 @@
+     self.with_original_geometry_query(|kernel| kernel.plan_face_distance(a, b))
+ }
+ 
++/// 🌐️ Opens the stepped distance search between any two shapes with an extent.
++pub fn plan_general_distance(&self, a: &str, b: &str) -> Result<brep_engine::PlanarClosestJob, ValueError> {
++    self.with_original_geometry_query(|kernel| kernel.plan_general_distance(a, b))
++}
++
+ /// 📏️ Computes original vertex–curve and certified box distances.
+ pub fn original_measure_distance(&self, a: &str, b: &str) -> Result<f64, ValueError> {
+     self.with_original_geometry_query(|kernel| kernel.original_measure_distance(a, b))
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🎯️nearest-planar/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🎯️nearest-planar/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🎯️nearest-planar/🦀️.rs	2026-12-23 03:17:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🎯️nearest-planar/🦀️.rs	2026-12-23 03:22:14
+@@ -1,13 +1,17 @@
+ //! 🎟️ Retained nearest-point traversal bound to its original live topology.
+ 
+ use super::*;
++use semio_framework_3d_brep_queries::mass_properties::{SeparationJob, SeparationOperand};
+ use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress as Progress, RetirementDemand};
+ 
+ enum ClosestCursor {
+     Face(analysis::PlanarClosest),
+     Solid(analysis::SolidClosest),
++    General(Box<SeparationJob>),
+ }
+ 
++const SEPARATION_PAIRS_PER_TURN: usize = 64;
++
+ /// 🎯️ Holds a projection cursor and its exact engine and topology revision.
+ pub struct PlanarClosestJob {
+     owner: usize,
+@@ -44,6 +48,10 @@
+             (other, Entity::Face(id)) => (*id, other, a, true),
+             _ => return Ok(None),
+         };
++        let surface = self.native.body.faces.get(id).and_then(|face| self.native.body.surfaces.get(face.surface));
++        if !matches!(surface, Some(Surface::Plane { .. })) && !(matches!(surface, Some(Surface::Sphere { .. })) && matches!(other, Entity::Vertex(_))) {
++            return Ok(None);
++        }
+         let cursor = match other {
+             Entity::Vertex(vertex) if self.conic_face_preview_source(id).is_none() => {
+                 let point = self.native.body.vertices.get(*vertex).ok_or_else(|| ValueError::invariant("live distance vertex is missing"))?.position;
+@@ -55,6 +63,28 @@
+         Ok(Some((self.closest_job(ClosestCursor::Face(cursor)), face_at_b)))
+     }
+ 
++    fn separation_operand(&self, handle: &str) -> Result<SeparationOperand, ValueError> {
++        let body = &self.native.body;
++        Ok(match self.native.original_query_entity(handle)? {
++            Entity::Curve(..) => {
++                let (curve, trim) = self.native.original_intersection_curve(handle)?;
++                SeparationOperand { curves: vec![(curve.clone(), trim.unwrap_or_else(|| curve.domain()))], ..Default::default() }
++            }
++            Entity::Surface(..) => return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "distance needs a shape with an extent, not a bare surface")),
++            _ => {
++                let scope = self.shape_scope(&GeometryHandle(handle.to_string())).map_err(|_| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "distance needs a live shape"))?;
++                analysis::separation_operand(body, &scope).map_err(|_| ValueError::invariant("live distance topology is missing"))?
++            }
++        })
++    }
++
++    /// 🌐️ Opens the stepped distance search between any two shapes with an extent.
++    pub fn plan_general_distance(&self, a: &str, b: &str) -> Result<PlanarClosestJob, ValueError> {
++        let job = SeparationJob::new(&self.native.body, self.separation_operand(a)?, self.separation_operand(b)?)
++            .map_err(|_| ValueError::literal(ValueRefusalKind::InvalidValue, "distance needs finite geometry on both sides"))?;
++        Ok(self.closest_job(ClosestCursor::General(Box::new(job))))
++    }
++
+     fn closest_job(&self, cursor: ClosestCursor) -> PlanarClosestJob {
+         PlanarClosestJob { owner: std::ptr::from_ref(self) as usize, revision: self.native.shape_mutation_revision, cursor }
+     }
+@@ -65,6 +95,9 @@
+             return Err(ValueError::invariant("original closest point source changed"));
+         }
+         let entity=self.native.original_query_entity(handle)?;
++        if matches!(job.cursor, ClosestCursor::General(_)) {
++            return Ok(RetirementDemand { depth: self.native.tessellation_source_depth_demand(handle).unwrap_or(1).max(1), ..Default::default() });
++        }
+         let mut demand=match &job.cursor {
+             ClosestCursor::Face(cursor) if matches!(entity,Entity::Face(id) if *id==cursor.source())=>cursor.next_demand(&self.native.body)?,
+             ClosestCursor::Solid(cursor) if solid_closest_source(entity)==Some(cursor.source())=>cursor.next_demand(&self.native.body)?,
+@@ -81,6 +114,9 @@
+         analysis::advance_measure(self.planar_closest_demand(handle, job)?, effect, || match &mut job.cursor {
+             ClosestCursor::Face(cursor)=>cursor.advance(&self.native.body),
+             ClosestCursor::Solid(cursor)=>cursor.step(&self.native.body).map(|point|point.map(analysis::PlanarClosestOutput::Point)),
++            ClosestCursor::General(search)=>search.step(&self.native.body, SEPARATION_PAIRS_PER_TURN)
++                .map(|found|found.map(|found|if found.converged(){analysis::PlanarClosestOutput::Distance(found.upper)}else{analysis::PlanarClosestOutput::Bounded{lower:found.lower,upper:found.upper}}))
++                .map_err(|_|ValueError::literal(ValueRefusalKind::InvalidValue, "distance search failed on this geometry")),
+         })
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔎️analysis-session/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔎️analysis-session/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔎️analysis-session/🦀️.rs	2026-12-23 03:17:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔎️analysis-session/🦀️.rs	2026-12-23 03:22:02
+@@ -4,6 +4,7 @@
+ 
+ use super::{entity_roots, map_err, Brep, BrepError, Entity, GeometryHandle};
+ use semio_framework_3d_brep_analysis::{self as analysis, ClosestPair, ManifoldReport, PointDistance, ShapeAnalysis, ShapeBounds, ShapeKind, ShapeMassProperties, ShapeScope, SurfaceDifferential, TopologyCounts, ValidityReport};
++use semio_framework_3d_brep_queries::mass_properties::{Separation, SeparationJob};
+ use semio_framework_3d_brep_vector::Pnt3;
+ 
+ impl Brep {
+@@ -75,6 +76,17 @@
+     /// 🛤️ Minimum distance between any two shapes with the nearest point on each.
+     pub fn shape_distance_sync(&self, a: &GeometryHandle, b: &GeometryHandle) -> Result<ClosestPair, BrepError> {
+         analysis::shape_distance(&self.native.body, &self.shape_scope(a)?, &self.shape_scope(b)?).map_err(|error| map_err(&error))
++    }
++
++    /// 🚀️ Opens the stepped form of [`Self::shape_distance_sync`].
++    pub fn plan_shape_distance(&self, a: &GeometryHandle, b: &GeometryHandle) -> Result<SeparationJob, BrepError> {
++        let operand = |shape| analysis::separation_operand(&self.native.body, &self.shape_scope(shape)?).map_err(|error| map_err(&error));
++        SeparationJob::new(&self.native.body, operand(a)?, operand(b)?).map_err(|error| map_err(&error))
++    }
++
++    /// ⏱️ Examines up to `budget` cell pairs of a job of this session.
++    pub fn step_shape_distance(&self, job: &mut SeparationJob, budget: usize) -> Result<Option<Separation>, BrepError> {
++        job.step(&self.native.body, budget).map_err(|error| map_err(&error))
+     }
+ 
+     /// 🪜 Nearest point of any shape to `point`; signed (negative inside) for solids and compounds.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 03:17:18
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 03:22:02
+@@ -103,6 +103,7 @@
+ #[path = "🔍️intersection-evaluation-and-measure/🦀️.rs"]
+ mod intersection_evaluation_and_measure;
+ pub use intersection_evaluation_and_measure::PlanarClosestJob;
++pub use semio_framework_3d_brep_queries::mass_properties::{Separation, SeparationJob};
+ pub use semio_framework_3d_brep_analysis::PlanarClosestOutput;
+ 
+ #[path = "🧵️wire-topology/🦀️.rs"]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📍️face-edge-and-solid-distance/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📍️face-edge-and-solid-distance/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📍️face-edge-and-solid-distance/🦀️.rs	2026-12-23 03:17:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📍️face-edge-and-solid-distance/🦀️.rs	2026-12-23 03:22:02
+@@ -29,28 +29,29 @@
+ // #endregion 🔖️FaceEdge
+ 
+ // #region 🔖️Distance
+-/// 📏 Exact minimum distance between two solid regions, `0.0` when they touch or overlap: between planar-faced solids
+-/// with straight edges, between full spheres, and between a full sphere and such a solid. Every other pair is refused.
++/// 📏 Minimum distance between two solid regions, `0.0` when they touch or overlap or one contains the other: exact for
++/// planar-faced solids with straight edges, full spheres and a full sphere beside such a solid, otherwise the realised
++/// upper bound of a [`SeparationJob`].
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn distance_solid_solid(body: &Body, a: SolidId, b: SolidId) -> Result<f64, KernelError> {
+     match (full_sphere(body, a), full_sphere(body, b)) {
+         (Some((ca, ra, _)), Some((cb, rb, _))) => Ok((ca.distance(cb) - ra - rb).max(0.0)),
+-        (Some((center, radius, _)), None) => ball_distance(body, center, radius, b),
+-        (None, Some((center, radius, _))) => ball_distance(body, center, radius, a),
+-        (None, None) => polyhedron_distance(body, a, b),
++        (Some((center, radius, _)), None) if is_polyhedron(body, b)? => ball_distance(body, center, radius, b),
++        (None, Some((center, radius, _))) if is_polyhedron(body, a)? => ball_distance(body, center, radius, a),
++        (None, None) if is_polyhedron(body, a)? && is_polyhedron(body, b)? => polyhedron_distance(body, a, b),
++        _ => Ok(SeparationJob::new(body, SeparationOperand::solid(body, a), SeparationOperand::solid(body, b))?.run(body)?.upper),
+     }
+ }
+ 
+ fn ball_distance(body: &Body, center: Pnt3, radius: f64, solid: SolidId) -> Result<f64, KernelError> {
+     use semio_framework_3d_brep_representation::contract::PointClassification;
+-    require_polyhedron(body, solid)?;
+     if !matches!(crate::classification::point_in_solid(body, solid, center, 1e-9)?, PointClassification::Outside) {
+         return Ok(0.0);
+     }
+     Ok((closest_point_on_solid(body, solid, center)?.1 - radius).max(0.0))
+ }
+ 
+-fn require_polyhedron(body: &Body, solid: SolidId) -> Result<(), KernelError> {
++fn is_polyhedron(body: &Body, solid: SolidId) -> Result<bool, KernelError> {
+     let faces = body.solid_faces(solid);
+     if faces.is_empty() {
+         return Err(KernelError::MissingEntity("solid has no faces".into()));
+@@ -61,16 +62,14 @@
+             body.coedges.get(coedge).and_then(|c| body.edges.get(c.edge)).and_then(|edge| body.curves3.get(edge.curve)).is_some_and(|curve| matches!(curve, Curve3::Line { .. }))
+         });
+         if !planar || !straight {
+-            return Err(KernelError::Operation(CURVED_DISTANCE.to_string()));
++            return Ok(false);
+         }
+     }
+-    Ok(())
++    Ok(true)
+ }
+ 
+ fn polyhedron_distance(body: &Body, a: SolidId, b: SolidId) -> Result<f64, KernelError> {
+     use semio_framework_3d_brep_representation::contract::PointClassification;
+-    require_polyhedron(body, a)?;
+-    require_polyhedron(body, b)?;
+     let (edges_a, edges_b) = (segments(body, a)?, segments(body, b)?);
+     if pierces(body, &edges_a, b)? || pierces(body, &edges_b, a)? {
+         return Ok(0.0);
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🦀️.rs	2026-12-23 03:22:02
+@@ -0,0 +1,813 @@
++//! 📐️ Distance between any two sets of faces, edges, vertices and solids: bounding-volume subdivision gives a
++//! guaranteed lower bound, Newton on the closest pair a realised upper bound.
++//!
++//! Every cell encloses its piece of geometry along any direction (second order Taylor bound on analytic supports,
++//! Bezier control points on splines), so the search is stepped, droppable and reports both bounds at any time.
++//!
++//! 🔗️ [Branch and bound](https://en.wikipedia.org/wiki/Branch_and_bound) · [Blossom](https://en.wikipedia.org/wiki/Blossom_(functional))
++
++use super::*;
++use semio_framework_3d_brep_curve::Curve2;
++use semio_framework_3d_brep_representation::arena::VertexId;
++use std::cmp::Reverse;
++use std::collections::BinaryHeap;
++
++/// 🎯️ Target width of the bounds relative to the size of both operands.
++const RELATIVE_TOLERANCE: f64 = 1e-7;
++/// ⛽️ Cell pairs after which the search answers with the bounds it has.
++const PAIR_BUDGET: usize = 400_000;
++const TRIM_SAMPLES: usize = 64;
++const NEWTON_STEPS: usize = 40;
++
++/// 🧺️ One side of a separation query.
++#[derive(Clone, Debug, Default)]
++pub struct SeparationOperand {
++    pub solids: Vec<SolidId>,
++    pub faces: Vec<FaceId>,
++    pub edges: Vec<EdgeId>,
++    pub vertices: Vec<VertexId>,
++    pub curves: Vec<(Curve3, (f64, f64))>,
++}
++
++impl SeparationOperand {
++    /// 🧊️ A solid with every face, edge and vertex it reaches.
++    pub fn solid(body: &Body, solid: SolidId) -> Self {
++        let faces = body.solid_faces(solid);
++        let edges = solid_unique_edges(body, solid);
++        Self { solids: vec![solid], faces, edges, ..Self::default() }
++    }
++}
++
++/// 📏️ The answer: `upper` is realised by the two points, no pair of points is closer than `lower`.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct Separation {
++    pub lower: f64,
++    pub upper: f64,
++    pub tolerance: f64,
++    pub point_a: [f64; 3],
++    pub point_b: [f64; 3],
++}
++
++impl Separation {
++    /// ✅️ Whether the bounds are as close as requested.
++    pub fn converged(&self) -> bool {
++        self.upper - self.lower <= self.tolerance
++    }
++}
++
++enum Support {
++    Point(Pnt3),
++    Curve(Curve3, (f64, f64)),
++    Face { face: FaceId, surface: Surface, trimmed: bool, segments: Vec<([f64; 2], [f64; 2], f64)> },
++    Spline { curve: Curve3 },
++}
++
++#[derive(Clone)]
++enum Shape {
++    Taylor { point: Pnt3, du: Vec3, dv: Vec3, half: [f64; 2], rest: f64 },
++    Bezier { columns: usize, controls: Vec<[f64; 4]> },
++}
++
++struct Cell {
++    support: usize,
++    range: [(f64, f64); 2],
++    shape: Shape,
++    crossing: Vec<u32>,
++}
++
++enum Node {
++    Group { low: [f64; 3], high: [f64; 3], children: Vec<usize> },
++    Cell(Cell, Option<Vec<usize>>),
++}
++
++/// 🪜️ A resumable separation search; drop it to cancel.
++pub struct SeparationJob {
++    supports: Vec<Support>,
++    nodes: Vec<Node>,
++    heap: BinaryHeap<Reverse<(u64, usize, usize)>>,
++    operands: [SeparationOperand; 2],
++    tolerance: f64,
++    upper: f64,
++    witness: (Pnt3, Pnt3),
++    floor: f64,
++    pairs: usize,
++    done: Option<Separation>,
++}
++
++fn refused(reason: &str) -> KernelError {
++    KernelError::Operation(format!("distance: {reason}"))
++}
++
++fn axes() -> [Vec3; 3] {
++    [Vec3::X, Vec3::Y, Vec3::Z]
++}
++
++fn coordinate(point: Pnt3, axis: Vec3) -> f64 {
++    point.x * axis.x + point.y * axis.y + point.z * axis.z
++}
++
++fn euclidean(control: &[f64; 4]) -> Pnt3 {
++    Pnt3::new(control[0] / control[3], control[1] / control[3], control[2] / control[3])
++}
++
++fn blend(a: [f64; 4], b: [f64; 4], t: f64) -> [f64; 4] {
++    std::array::from_fn(|k| a[k] * (1.0 - t) + b[k] * t)
++}
++
++/// 🌸️ Control point `index` of the Bezier piece `[low, high]` inside knot span `span`, by blossoming.
++fn blossom(knots: &[f64], degree: usize, span: usize, (low, high): (f64, f64), index: usize, control: impl Fn(usize) -> [f64; 4]) -> [f64; 4] {
++    let mut row: Vec<[f64; 4]> = (0..=degree).map(|j| control(span - degree + j)).collect();
++    for round in 1..=degree {
++        let argument = if round <= degree - index { low } else { high };
++        for j in (round..=degree).rev() {
++            let at = j + span - degree;
++            let t = (argument - knots[at]) / (knots[at + degree - round + 1] - knots[at]);
++            row[j] = blend(row[j - 1], row[j], t);
++        }
++    }
++    row[degree]
++}
++
++/// 🧩️ The non-empty knot spans of the domain clipped to `range`, as `(span, low, high)`.
++fn spans(knots: &[f64], degree: usize, (low, high): (f64, f64)) -> Vec<(usize, f64, f64)> {
++    (degree..knots.len().saturating_sub(degree + 1))
++        .filter_map(|span| {
++            let (a, b) = (knots[span].max(low), knots[span + 1].min(high));
++            (b > a).then_some((span, a, b))
++        })
++        .collect()
++}
++
++fn weighted(point: Pnt3, weight: f64) -> Result<[f64; 4], KernelError> {
++    if !(weight > 0.0 && weight.is_finite()) {
++        return Err(refused("spline weights must be positive"));
++    }
++    Ok([point.x * weight, point.y * weight, point.z * weight, weight])
++}
++
++/// ✂️ Splits a Bezier line of controls at its middle.
++fn halve_line(line: &[[f64; 4]]) -> (Vec<[f64; 4]>, Vec<[f64; 4]>) {
++    let mut row = line.to_vec();
++    let (mut left, mut right) = (Vec::with_capacity(row.len()), Vec::with_capacity(row.len()));
++    while !row.is_empty() {
++        left.push(row[0]);
++        right.push(row[row.len() - 1]);
++        row = row.windows(2).map(|pair| blend(pair[0], pair[1], 0.5)).collect();
++    }
++    right.reverse();
++    (left, right)
++}
++
++fn halve_net(columns: usize, controls: &[[f64; 4]], direction: usize) -> [Vec<[f64; 4]>; 2] {
++    let rows = controls.len() / columns;
++    let (count, length) = if direction == 0 { (columns, rows) } else { (rows, columns) };
++    let index = |line: usize, step: usize| if direction == 0 { step * columns + line } else { line * columns + step };
++    let mut out = [controls.to_vec(), controls.to_vec()];
++    for line in 0..count {
++        let (left, right) = halve_line(&(0..length).map(|step| controls[index(line, step)]).collect::<Vec<_>>());
++        for step in 0..length {
++            out[0][index(line, step)] = left[step];
++            out[1][index(line, step)] = right[step];
++        }
++    }
++    out
++}
++
++/// 📐️ Point, first derivatives and second derivative bound of an analytic support over one parameter box.
++fn taylor(support: &Support, range: [(f64, f64); 2]) -> Shape {
++    let at = [0.5 * (range[0].0 + range[0].1), 0.5 * (range[1].0 + range[1].1)];
++    let half = [0.5 * (range[0].1 - range[0].0), 0.5 * (range[1].1 - range[1].0)];
++    let (point, du, dv, bound) = match support {
++        Support::Point(point) => (*point, Vec3::ZERO, Vec3::ZERO, [0.0; 3]),
++        Support::Curve(curve, _) => {
++            let bound = match curve {
++                Curve3::Circle { frame, radius } => radius.abs() * (frame.x.norm() + frame.y.norm()),
++                Curve3::Ellipse { frame, major_radius, minor_radius } => major_radius.abs() * frame.x.norm() + minor_radius.abs() * frame.y.norm(),
++                _ => 0.0,
++            };
++            (curve.eval(at[0]), curve.d1(at[0]), Vec3::ZERO, [bound, 0.0, 0.0])
++        }
++        Support::Face { surface, .. } => {
++            let bound = match surface {
++                Surface::Plane { .. } | Surface::Nurbs { .. } => [0.0; 3],
++                Surface::Cylinder { frame, radius } => [radius.abs() * (frame.x.norm() + frame.y.norm()), 0.0, 0.0],
++                Surface::Cone { frame, half_angle } => {
++                    let slope = half_angle.tan().abs() * (frame.x.norm() + frame.y.norm());
++                    [slope * range[1].0.abs().max(range[1].1.abs()), slope, 0.0]
++                }
++                Surface::Sphere { frame, radius } => [radius.abs() * (frame.x.norm() + frame.y.norm() + frame.z.norm()); 3],
++                Surface::Torus { frame, major_radius, minor_radius } => {
++                    let ring = frame.x.norm() + frame.y.norm();
++                    [(major_radius.abs() + minor_radius.abs()) * ring, minor_radius.abs() * ring, minor_radius.abs() * (ring + frame.z.norm())]
++                }
++            };
++            let d = surface.derivatives(at[0], at[1]);
++            (d.point, d.du, d.dv, bound)
++        }
++        Support::Spline { .. } => unreachable!("splines are enclosed by their controls"),
++    };
++    let rest = 0.5 * (bound[0] * half[0] * half[0] + 2.0 * bound[1] * half[0] * half[1] + bound[2] * half[1] * half[1]);
++    Shape::Taylor { point, du, dv, half, rest }
++}
++
++impl Cell {
++    fn extent(&self, axis: Vec3) -> (f64, f64) {
++        match &self.shape {
++            Shape::Taylor { point, du, dv, half, rest } => {
++                let reach = du.dot(axis).abs() * half[0] + dv.dot(axis).abs() * half[1] + rest;
++                let middle = coordinate(*point, axis);
++                (middle - reach, middle + reach)
++            }
++            Shape::Bezier { controls, .. } => controls.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), control| {
++                let value = coordinate(euclidean(control), axis);
++                (low.min(value), high.max(value))
++            }),
++        }
++    }
++
++    fn center(&self) -> Pnt3 {
++        match &self.shape {
++            Shape::Taylor { point, .. } => *point,
++            Shape::Bezier { controls, .. } => {
++                let sum = controls.iter().map(euclidean).fold(Vec3::ZERO, |sum, point| sum + point.to_vec());
++                Pnt3::new(0.0, 0.0, 0.0) + sum * (1.0 / controls.len() as f64)
++            }
++        }
++    }
++
++    /// 📏️ Approximate lengths of the two parameter directions.
++    fn lengths(&self) -> [f64; 2] {
++        match &self.shape {
++            Shape::Taylor { du, dv, half, rest, .. } => {
++                let first = 2.0 * du.norm() * half[0];
++                let second = 2.0 * dv.norm() * half[1];
++                if first == 0.0 && second == 0.0 { [2.0 * rest, 2.0 * rest * f64::from(half[1] > 0.0)] } else { [first, second] }
++            }
++            Shape::Bezier { columns, controls } => {
++                let points: Vec<Pnt3> = controls.iter().map(euclidean).collect();
++                let along = |step: usize, same: &dyn Fn(usize) -> bool| (step..points.len()).filter(|&i| same(i)).map(|i| points[i].distance(points[i - step])).fold(0.0, f64::max);
++                [along(*columns, &|_| true) * (points.len() / columns - 1) as f64, along(1, &|i| i % columns != 0) * (columns - 1) as f64]
++            }
++        }
++    }
++
++    fn normal(&self) -> Option<Vec3> {
++        match &self.shape {
++            Shape::Taylor { du, dv, .. } => du.cross(*dv).normalized(),
++            Shape::Bezier { columns, controls } => {
++                let last = controls.len() - 1;
++                let rows = controls.len() / columns;
++                if rows < 2 || *columns < 2 {
++                    return None;
++                }
++                (euclidean(&controls[last]) - euclidean(&controls[0])).cross(euclidean(&controls[last + 1 - columns]) - euclidean(&controls[columns - 1])).normalized()
++            }
++        }
++    }
++}
++
++/// ▭️ Whether the segment `a..b` meets the box `range` grown by `margin`.
++fn meets(a: [f64; 2], b: [f64; 2], margin: f64, range: [(f64, f64); 2]) -> bool {
++    let (mut enter, mut leave) = (0.0_f64, 1.0_f64);
++    for axis in 0..2 {
++        let (low, high) = (range[axis].0 - margin, range[axis].1 + margin);
++        let delta = b[axis] - a[axis];
++        if delta == 0.0 {
++            if a[axis] < low || a[axis] > high {
++                return false;
++            }
++            continue;
++        }
++        let (first, second) = ((low - a[axis]) / delta, (high - a[axis]) / delta);
++        enter = enter.max(first.min(second));
++        leave = leave.min(first.max(second));
++    }
++    enter <= leave
++}
++
++fn periodic(surface: &Surface) -> [bool; 2] {
++    [surface.is_u_periodic(), matches!(surface, Surface::Torus { .. })]
++}
++
++fn touches(surface: &Surface, segment: ([f64; 2], [f64; 2], f64), range: [(f64, f64); 2]) -> bool {
++    let turns = |wraps: bool| if wraps { -2..=2 } else { 0..=0 };
++    let [u, v] = periodic(surface);
++    turns(u).any(|i| {
++        turns(v).any(|j| {
++            let shift = [f64::from(i) * std::f64::consts::TAU, f64::from(j) * std::f64::consts::TAU];
++            let moved = |p: [f64; 2]| [p[0] + shift[0], p[1] + shift[1]];
++            meets(moved(segment.0), moved(segment.1), segment.2, range)
++        })
++    })
++}
++
++/// 🔁️ The face classifier over every turn of the periodic parameters, as trim loops may be unwrapped.
++fn inside_trim(body: &Body, face: FaceId, surface: &Surface, parameters: [f64; 2]) -> Result<bool, KernelError> {
++    let wraps = periodic(surface);
++    let turns = |axis: usize| -> Vec<f64> {
++        if !wraps[axis] {
++            return vec![parameters[axis]];
++        }
++        let base = parameters[axis].rem_euclid(std::f64::consts::TAU);
++        vec![base, base - std::f64::consts::TAU, base + std::f64::consts::TAU]
++    };
++    for u in turns(0) {
++        for v in turns(1) {
++            if crate::classification::point_in_face_uv_closure(body, face, Pnt2::new(u, v), 1e-9)? {
++                return Ok(true);
++            }
++        }
++    }
++    Ok(false)
++}
++
++/// ✂️ The trim boundary of a face as parameter segments, each with the slack its chord may miss the curve by.
++fn trim_segments(body: &Body, face: FaceId, surface: &Surface) -> Result<Vec<([f64; 2], [f64; 2], f64)>, KernelError> {
++    let mut out = Vec::new();
++    let wraps = periodic(surface);
++    for coedge_id in body.face_coedges(face) {
++        let coedge = body.coedges.get(coedge_id).ok_or_else(|| KernelError::MissingEntity("coedge".into()))?;
++        let straight = match coedge.pcurve {
++            Some(id) => matches!(body.curves2.get(id), Some(Curve2::Line { .. })),
++            None => matches!(surface, Surface::Plane { .. }) && body.edges.get(coedge.edge).is_some_and(|edge| matches!(body.curves3.get(edge.curve), Some(Curve3::Line { .. }))),
++        };
++        let steps = if straight { 1 } else { TRIM_SAMPLES };
++        let mut previous: Option<[f64; 2]> = None;
++        for i in 0..=steps {
++            let uv = coedge_uv_sample(body, coedge, surface, i as f64 / steps as f64)?;
++            let mut next = [uv.x, uv.y];
++            if let Some(last) = previous {
++                for axis in 0..2 {
++                    if wraps[axis] {
++                        next[axis] -= ((next[axis] - last[axis]) / std::f64::consts::TAU).round() * std::f64::consts::TAU;
++                    }
++                }
++                let slack = if straight { 0.0 } else { (next[0] - last[0]).hypot(next[1] - last[1]) / 16.0 };
++                out.push((last, next, slack));
++            }
++            previous = Some(next);
++        }
++    }
++    Ok(out)
++}
++
++impl SeparationJob {
++    /// 🚀️ Opens a search between two operands of one body.
++    pub fn new(body: &Body, a: SeparationOperand, b: SeparationOperand) -> Result<Self, KernelError> {
++        let mut job = Self { supports: Vec::new(), nodes: Vec::new(), heap: BinaryHeap::new(), operands: [a, b], tolerance: 0.0, upper: f64::INFINITY, witness: (Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(0.0, 0.0, 0.0)), floor: f64::INFINITY, pairs: 0, done: None };
++        let mut roots = [0, 0];
++        let mut boxes = Vec::new();
++        for side in 0..2 {
++            let leaves = job.enclose(body, side)?;
++            if leaves.is_empty() {
++                return Err(KernelError::InvalidInput("a shape has no geometry to measure".into()));
++            }
++            roots[side] = job.group(leaves);
++            boxes.push(job.bounds(roots[side]));
++        }
++        let size = (0..3).map(|k| (boxes[0].1[k].max(boxes[1].1[k]) - boxes[0].0[k].min(boxes[1].0[k])).powi(2)).sum::<f64>().sqrt();
++        if !size.is_finite() {
++            return Err(refused("the geometry must be finite"));
++        }
++        job.tolerance = RELATIVE_TOLERANCE * size.max(1.0);
++        job.offer(body, roots[0], roots[1], 0.0);
++        Ok(job)
++    }
++
++    fn leaf(&mut self, support: usize, range: [(f64, f64); 2], shape: Option<Shape>, crossing: Vec<u32>) -> usize {
++        let shape = shape.unwrap_or_else(|| taylor(&self.supports[support], range));
++        self.nodes.push(Node::Cell(Cell { support, range, shape, crossing }, None));
++        self.nodes.len() - 1
++    }
++
++    fn point(&mut self, point: Pnt3) -> usize {
++        self.supports.push(Support::Point(point));
++        self.leaf(self.supports.len() - 1, [(0.0, 0.0); 2], None, Vec::new())
++    }
++
++    fn curve(&mut self, curve: &Curve3, range: (f64, f64), leaves: &mut Vec<usize>) -> Result<(), KernelError> {
++        let range = (range.0.min(range.1), range.0.max(range.1));
++        if !(range.0.is_finite() && range.1.is_finite()) {
++            return Err(refused("an unbounded curve has no extent to measure"));
++        }
++        let Curve3::Nurbs { knots, controls, weights } = curve else {
++            self.supports.push(Support::Curve(curve.clone(), range));
++            leaves.push(self.leaf(self.supports.len() - 1, [range, (0.0, 0.0)], None, Vec::new()));
++            return Ok(());
++        };
++        let net: Vec<[f64; 4]> = controls.iter().zip(weights).map(|(point, weight)| weighted(*point, *weight)).collect::<Result<_, _>>()?;
++        self.supports.push(Support::Spline { curve: curve.clone() });
++        let support = self.supports.len() - 1;
++        for (span, low, high) in spans(&knots.knots, knots.degree, range) {
++            let piece = (0..=knots.degree).map(|i| blossom(&knots.knots, knots.degree, span, (low, high), i, |j| net[j])).collect();
++            leaves.push(self.leaf(support, [(low, high), (0.0, 0.0)], Some(Shape::Bezier { columns: 1, controls: piece }), Vec::new()));
++        }
++        Ok(())
++    }
++
++    fn surface(&mut self, body: &Body, id: FaceId, leaves: &mut Vec<usize>) -> Result<(), KernelError> {
++        let face = body.faces.get(id).ok_or_else(|| KernelError::MissingEntity("face".into()))?;
++        let surface = face_surface(body, id)?.clone();
++        let trimmed = face.outer.is_some();
++        let segments = if trimmed { trim_segments(body, id, &surface)? } else { Vec::new() };
++        let span = |axis: usize| segments.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), (a, b, slack)| (low.min(a[axis] - slack).min(b[axis] - slack), high.max(a[axis] + slack).max(b[axis] + slack)));
++        let turn = (0.0, std::f64::consts::TAU);
++        let domain = match &surface {
++            Surface::Plane { .. } => [span(0), span(1)],
++            Surface::Cylinder { .. } => [turn, span(1)],
++            Surface::Cone { .. } => [turn, (span(1).0.min(0.0), span(1).1.max(0.0))],
++            Surface::Sphere { .. } | Surface::Torus { .. } | Surface::Nurbs { .. } => [surface.domain().0, surface.domain().1],
++        };
++        if !domain.iter().all(|(low, high)| low.is_finite() && high.is_finite()) {
++            return Err(refused("an untrimmed unbounded face has no extent to measure"));
++        }
++        let pieces: Vec<([(f64, f64); 2], Option<Shape>)> = match &surface {
++            Surface::Nurbs { u_knots, v_knots, controls, weights } => {
++                let net: Vec<Vec<[f64; 4]>> = controls.iter().zip(weights).map(|(row, weight)| row.iter().zip(weight).map(|(point, weight)| weighted(*point, *weight)).collect()).collect::<Result<_, _>>()?;
++                let mut pieces = Vec::new();
++                for (su, u0, u1) in spans(&u_knots.knots, u_knots.degree, domain[0]) {
++                    for (sv, v0, v1) in spans(&v_knots.knots, v_knots.degree, domain[1]) {
++                        let mut piece = Vec::new();
++                        for i in 0..=u_knots.degree {
++                            for j in 0..=v_knots.degree {
++                                piece.push(blossom(&u_knots.knots, u_knots.degree, su, (u0, u1), i, |row| blossom(&v_knots.knots, v_knots.degree, sv, (v0, v1), j, |column| net[row][column])));
++                            }
++                        }
++                        pieces.push(([(u0, u1), (v0, v1)], Some(Shape::Bezier { columns: v_knots.degree + 1, controls: piece })));
++                    }
++                }
++                pieces
++            }
++            _ => vec![(domain, None)],
++        };
++        self.supports.push(Support::Face { face: id, surface: surface.clone(), trimmed, segments });
++        let support = self.supports.len() - 1;
++        for (range, shape) in pieces {
++            if let Some(crossing) = self.classify(body, support, range, None)? {
++                leaves.push(self.leaf(support, range, shape, crossing));
++            }
++        }
++        Ok(())
++    }
++
++    /// 🏷️ `None` when the box lies outside the trim, otherwise the segments that cross it (none means wholly inside).
++    fn classify(&self, body: &Body, support: usize, range: [(f64, f64); 2], parent: Option<&[u32]>) -> Result<Option<Vec<u32>>, KernelError> {
++        let Support::Face { face, surface, trimmed, segments } = &self.supports[support] else { return Ok(Some(Vec::new())) };
++        if !trimmed || parent.is_some_and(<[u32]>::is_empty) {
++            return Ok(Some(Vec::new()));
++        }
++        let crosses = |index: &u32| touches(surface, segments[*index as usize], range);
++        let crossing: Vec<u32> = match parent {
++            Some(parent) => parent.iter().copied().filter(crosses).collect(),
++            None => (0..segments.len() as u32).filter(crosses).collect(),
++        };
++        if !crossing.is_empty() {
++            return Ok(Some(crossing));
++        }
++        let middle = [0.5 * (range[0].0 + range[0].1), 0.5 * (range[1].0 + range[1].1)];
++        Ok(inside_trim(body, *face, surface, middle)?.then(Vec::new))
++    }
++
++    fn enclose(&mut self, body: &Body, side: usize) -> Result<Vec<usize>, KernelError> {
++        let operand = self.operands[side].clone();
++        let mut leaves = Vec::new();
++        for face in operand.faces {
++            self.surface(body, face, &mut leaves)?;
++        }
++        for id in operand.edges {
++            let edge = body.edges.get(id).ok_or_else(|| KernelError::MissingEntity("edge".into()))?;
++            let curve = body.curves3.get(edge.curve).ok_or_else(|| KernelError::MissingEntity("curve".into()))?;
++            self.curve(curve, edge.range, &mut leaves)?;
++            for vertex in [edge.v0, edge.v1] {
++                if let Some(vertex) = body.vertices.get(vertex) {
++                    leaves.push(self.point(vertex.position));
++                }
++            }
++        }
++        for id in operand.vertices {
++            let position = body.vertices.get(id).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.position;
++            leaves.push(self.point(position));
++        }
++        for (curve, range) in operand.curves {
++            self.curve(&curve, range, &mut leaves)?;
++        }
++        Ok(leaves)
++    }
++
++    fn bounds(&self, node: usize) -> ([f64; 3], [f64; 3]) {
++        match &self.nodes[node] {
++            Node::Group { low, high, .. } => (*low, *high),
++            Node::Cell(cell, _) => {
++                let extents = axes().map(|axis| cell.extent(axis));
++                (extents.map(|e| e.0), extents.map(|e| e.1))
++            }
++        }
++    }
++
++    /// 🌳️ A median-split hierarchy over the leaves.
++    fn group(&mut self, mut leaves: Vec<usize>) -> usize {
++        if leaves.len() == 1 {
++            return leaves[0];
++        }
++        let boxes: Vec<_> = leaves.iter().map(|&leaf| self.bounds(leaf)).collect();
++        let low: [f64; 3] = std::array::from_fn(|k| boxes.iter().map(|b| b.0[k]).fold(f64::INFINITY, f64::min));
++        let high: [f64; 3] = std::array::from_fn(|k| boxes.iter().map(|b| b.1[k]).fold(f64::NEG_INFINITY, f64::max));
++        let axis = (0..3).max_by(|&i, &j| (high[i] - low[i]).total_cmp(&(high[j] - low[j]))).unwrap_or(0);
++        let mut keyed: Vec<(f64, usize)> = leaves.iter().zip(&boxes).map(|(&leaf, b)| (b.0[axis] + b.1[axis], leaf)).collect();
++        keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
++        leaves = keyed.into_iter().map(|(_, leaf)| leaf).collect();
++        let upper_half = leaves.split_off(leaves.len() / 2);
++        let children = vec![self.group(leaves), self.group(upper_half)];
++        self.nodes.push(Node::Group { low, high, children });
++        self.nodes.len() - 1
++    }
++
++    fn size(&self, node: usize) -> f64 {
++        match &self.nodes[node] {
++            Node::Group { low, high, .. } => (0..3).map(|k| (high[k] - low[k]).powi(2)).sum::<f64>().sqrt(),
++            Node::Cell(cell, _) => {
++                let [u, v] = cell.lengths();
++                u.hypot(v)
++            }
++        }
++    }
++
++    fn divisible(&self, node: usize) -> bool {
++        matches!(self.nodes[node], Node::Group { .. }) || self.size(node) > 0.25 * self.tolerance
++    }
++
++    fn children(&mut self, body: &Body, node: usize) -> Result<Vec<usize>, KernelError> {
++        let (support, range, crossing, shape, direction) = match &self.nodes[node] {
++            Node::Group { children, .. } => return Ok(children.clone()),
++            Node::Cell(_, Some(children)) => return Ok(children.clone()),
++            Node::Cell(cell, None) => {
++                let [u, v] = cell.lengths();
++                (cell.support, cell.range, cell.crossing.clone(), cell.shape.clone(), usize::from(v > u))
++            }
++        };
++        let middle = 0.5 * (range[direction].0 + range[direction].1);
++        let mut halves = match &shape {
++            Shape::Bezier { columns, controls } => halve_net(*columns, controls, direction).map(|controls| Some(Shape::Bezier { columns: *columns, controls })),
++            Shape::Taylor { .. } => [None, None],
++        };
++        let mut children = Vec::new();
++        for (side, half) in halves.iter_mut().enumerate() {
++            let mut part = range;
++            if side == 0 { part[direction].1 = middle } else { part[direction].0 = middle }
++            if let Some(crossing) = self.classify(body, support, part, Some(&crossing))? {
++                children.push(self.leaf(support, part, half.take(), crossing));
++            }
++        }
++        if let Node::Cell(_, cached) = &mut self.nodes[node] {
++            *cached = Some(children.clone());
++        }
++        Ok(children)
++    }
++
++    /// 📏️ The widest separation of the two nodes along the likely directions.
++    fn gap(&self, a: usize, b: usize) -> f64 {
++        let (first, second) = (self.bounds(a), self.bounds(b));
++        let mut gap = (0..3).map(|k| (first.0[k] - second.1[k]).max(second.0[k] - first.1[k]).max(0.0).powi(2)).sum::<f64>().sqrt();
++        if let (Node::Cell(left, _), Node::Cell(right, _)) = (&self.nodes[a], &self.nodes[b]) {
++            let along = (left.center() - right.center()).normalized();
++            let best = (self.witness.0 - self.witness.1).normalized();
++            for axis in [along, best, left.normal(), right.normal()].into_iter().flatten() {
++                let (x, y) = (left.extent(axis), right.extent(axis));
++                gap = gap.max(x.0 - y.1).max(y.0 - x.1);
++            }
++        }
++        (gap - 1e-3 * self.tolerance).max(0.0)
++    }
++
++    /// 🎯️ A point of the cell's support at `parameters`, with its first derivatives.
++    fn sample(&self, support: usize, parameters: [f64; 2]) -> (Pnt3, [Vec3; 2], usize) {
++        match &self.supports[support] {
++            Support::Point(point) => (*point, [Vec3::ZERO; 2], 0),
++            Support::Curve(curve, _) | Support::Spline { curve } => (curve.eval(parameters[0]), [curve.d1(parameters[0]), Vec3::ZERO], 1),
++            Support::Face { surface, .. } => {
++                let d = surface.derivatives(parameters[0], parameters[1]);
++                (d.point, [d.du, d.dv], 2)
++            }
++        }
++    }
++
++    fn clamp(&self, support: usize, parameters: [f64; 2], range: [(f64, f64); 2]) -> [f64; 2] {
++        match &self.supports[support] {
++            Support::Point(_) => parameters,
++            Support::Curve(_, (low, high)) => [parameters[0].clamp(*low, *high), 0.0],
++            Support::Spline { .. } => [parameters[0].clamp(range[0].0, range[0].1), 0.0],
++            Support::Face { surface, .. } => {
++                let wraps = periodic(surface);
++                let (u, v) = surface.domain();
++                let held = |axis: usize, (low, high): (f64, f64)| if wraps[axis] { parameters[axis] } else { parameters[axis].clamp(low, high) };
++                [held(0, u), held(1, v)]
++            }
++        }
++    }
++
++    fn admits(&self, body: &Body, support: usize, parameters: [f64; 2]) -> bool {
++        let Support::Face { face, surface, trimmed, .. } = &self.supports[support] else { return true };
++        !trimmed || inside_trim(body, *face, surface, parameters).unwrap_or(false)
++    }
++
++    fn accept(&mut self, a: Pnt3, b: Pnt3) {
++        let distance = a.distance(b);
++        if distance < self.upper {
++            self.upper = distance;
++            self.witness = (a, b);
++        }
++    }
++
++    /// 🏹️ Damped Newton on the closest pair, started at the two cell middles.
++    fn descend(&mut self, body: &Body, supports: [usize; 2], ranges: [[(f64, f64); 2]; 2]) {
++        let middle = |range: [(f64, f64); 2]| [0.5 * (range[0].0 + range[0].1), 0.5 * (range[1].0 + range[1].1)];
++        let mut at = [middle(ranges[0]), middle(ranges[1])];
++        let free: Vec<(usize, usize)> = (0..2).flat_map(|side| (0..self.sample(supports[side], at[side]).2).map(move |axis| (side, axis))).collect();
++        let residual = |job: &Self, at: [[f64; 2]; 2]| job.sample(supports[0], at[0]).0 - job.sample(supports[1], at[1]).0;
++        let gradient = |job: &Self, at: [[f64; 2]; 2]| -> Vec<f64> {
++            let (first, second) = (job.sample(supports[0], at[0]), job.sample(supports[1], at[1]));
++            let r = first.0 - second.0;
++            free.iter().map(|&(side, axis)| if side == 0 { r.dot(first.1[axis]) } else { -r.dot(second.1[axis]) }).collect()
++        };
++        let mut damping = 1e-3;
++        for _ in 0..NEWTON_STEPS {
++            let slope = gradient(self, at);
++            let count = free.len();
++            let mut matrix = vec![vec![0.0; count + 1]; count];
++            for column in 0..count {
++                let (side, axis) = free[column];
++                let mut moved = at;
++                let step = 1e-6 * at[side][axis].abs().max(1.0);
++                moved[side][axis] += step;
++                for (row, value) in gradient(self, moved).into_iter().enumerate() {
++                    matrix[row][column] = (value - slope[row]) / step;
++                }
++            }
++            for row in 0..count {
++                matrix[row][row] += damping * (matrix[row][row].abs() + 1e-9);
++                matrix[row][count] = -slope[row];
++            }
++            let Some(step) = solve(matrix) else { break };
++            let mut trial = at;
++            for (&(side, axis), delta) in free.iter().zip(&step) {
++                trial[side][axis] += delta;
++            }
++            trial = [self.clamp(supports[0], trial[0], ranges[0]), self.clamp(supports[1], trial[1], ranges[1])];
++            if residual(self, trial).norm_sq() < residual(self, at).norm_sq() {
++                at = trial;
++                damping *= 0.25;
++            } else {
++                damping *= 8.0;
++                if damping > 1e8 {
++                    break;
++                }
++            }
++        }
++        if self.admits(body, supports[0], at[0]) && self.admits(body, supports[1], at[1]) {
++            let (a, b) = (self.sample(supports[0], at[0]).0, self.sample(supports[1], at[1]).0);
++            self.accept(a, b);
++        }
++    }
++
++    fn offer(&mut self, body: &Body, a: usize, b: usize, parent: f64) {
++        let mut start = None;
++        if let (Node::Cell(left, _), Node::Cell(right, _)) = (&self.nodes[a], &self.nodes[b]) {
++            let middle = |range: [(f64, f64); 2]| [0.5 * (range[0].0 + range[0].1), 0.5 * (range[1].0 + range[1].1)];
++            let (first, second) = (self.sample(left.support, middle(left.range)).0, self.sample(right.support, middle(right.range)).0);
++            if first.distance(second) < self.upper - self.tolerance {
++                if left.crossing.is_empty() && right.crossing.is_empty() {
++                    self.witness = (first, second);
++                    self.upper = first.distance(second);
++                }
++                start = Some(([left.support, right.support], [left.range, right.range]));
++            }
++        }
++        if let Some((supports, ranges)) = start {
++            self.descend(body, supports, ranges);
++        } else if self.pairs % 512 == 0 {
++            if let (Node::Cell(left, _), Node::Cell(right, _)) = (&self.nodes[a], &self.nodes[b]) {
++                let (supports, ranges) = ([left.support, right.support], [left.range, right.range]);
++                self.descend(body, supports, ranges);
++            }
++        }
++        let lower = parent.max(self.gap(a, b));
++        if lower <= self.upper {
++            self.heap.push(Reverse((lower.to_bits(), a, b)));
++        }
++    }
++
++    /// ⏱️ Examines up to `budget` cell pairs; `Some` once the answer stands.
++    pub fn step(&mut self, body: &Body, budget: usize) -> Result<Option<Separation>, KernelError> {
++        if self.done.is_some() {
++            return Ok(self.done);
++        }
++        for _ in 0..budget {
++            let Some(&Reverse((bits, a, b))) = self.heap.peek() else { return self.finish(body, self.floor.min(self.upper)) };
++            let lower = f64::from_bits(bits);
++            if lower >= self.upper - self.tolerance || self.pairs >= PAIR_BUDGET {
++                return self.finish(body, lower.min(self.floor).min(self.upper));
++            }
++            self.heap.pop();
++            self.pairs += 1;
++            let split_first = self.divisible(a) && (!self.divisible(b) || self.size(a) >= self.size(b));
++            if split_first {
++                for child in self.children(body, a)? {
++                    self.offer(body, child, b, lower);
++                }
++            } else if self.divisible(b) {
++                for child in self.children(body, b)? {
++                    self.offer(body, a, child, lower);
++                }
++            } else {
++                self.floor = self.floor.min(lower);
++            }
++        }
++        Ok(None)
++    }
++
++    /// 🔭️ The bounds proven so far.
++    pub fn bounds_so_far(&self) -> (f64, f64) {
++        let lower = self.heap.peek().map_or(self.floor, |Reverse((bits, ..))| f64::from_bits(*bits).min(self.floor));
++        (lower.min(self.upper), self.upper)
++    }
++
++    /// 🪆️ A point of one operand inside a solid of the other: the separation of nested shapes is zero.
++    fn nested(&self, body: &Body) -> Result<Option<Pnt3>, KernelError> {
++        use semio_framework_3d_brep_representation::contract::PointClassification;
++        for side in 0..2 {
++            let (inner, outer) = (&self.operands[side], &self.operands[1 - side]);
++            if outer.solids.is_empty() {
++                continue;
++            }
++            let mut seeds = Vec::new();
++            for &solid in &inner.solids {
++                for shell in body.solid_shells(solid) {
++                    seeds.extend(body.shell_faces(shell).into_iter().flat_map(|face| body.face_coedges(face)).find_map(|coedge| body.coedge_endpoints(coedge)).map(|(vertex, _)| vertex));
++                }
++            }
++            if inner.solids.is_empty() {
++                seeds.extend(inner.vertices.iter().copied());
++                seeds.extend(inner.edges.iter().filter_map(|&edge| body.edges.get(edge)).map(|edge| edge.v0));
++            }
++            let mut points: Vec<Pnt3> = seeds.into_iter().filter_map(|vertex| body.vertices.get(vertex)).map(|vertex| vertex.position).collect();
++            points.extend(inner.curves.iter().map(|(curve, range)| curve.eval(range.0)));
++            for point in points {
++                for &solid in &outer.solids {
++                    if matches!(crate::classification::point_in_solid(body, solid, point, self.tolerance)?, PointClassification::Inside) {
++                        return Ok(Some(point));
++                    }
++                }
++            }
++        }
++        Ok(None)
++    }
++
++    fn finish(&mut self, body: &Body, lower: f64) -> Result<Option<Separation>, KernelError> {
++        if !self.upper.is_finite() {
++            return Err(refused("no pair of points was found"));
++        }
++        let (mut lower, mut upper, mut a, mut b) = (lower, self.upper, self.witness.0, self.witness.1);
++        if upper <= self.tolerance {
++            (lower, upper, b) = (0.0, 0.0, a);
++        } else if let Some(point) = self.nested(body)? {
++            (lower, upper, a, b) = (0.0, 0.0, point, point);
++        }
++        self.heap.clear();
++        self.done = Some(Separation { lower, upper, tolerance: self.tolerance, point_a: a.to_array(), point_b: b.to_array() });
++        Ok(self.done)
++    }
++
++    /// 🏁️ Runs the search to its end.
++    pub fn run(mut self, body: &Body) -> Result<Separation, KernelError> {
++        loop {
++            if let Some(separation) = self.step(body, 4096)? {
++                return Ok(separation);
++            }
++        }
++    }
++}
++
++/// 🧮️ Gaussian elimination with partial pivoting of an augmented system.
++fn solve(mut matrix: Vec<Vec<f64>>) -> Option<Vec<f64>> {
++    let count = matrix.len();
++    for column in 0..count {
++        let pivot = (column..count).max_by(|&i, &j| matrix[i][column].abs().total_cmp(&matrix[j][column].abs()))?;
++        matrix.swap(column, pivot);
++        if matrix[column][column] == 0.0 || !matrix[column][column].is_finite() {
++            return None;
++        }
++        for row in 0..count {
++            if row != column {
++                let factor = matrix[row][column] / matrix[column][column];
++                for k in column..=count {
++                    matrix[row][k] -= factor * matrix[column][k];
++                }
++            }
++        }
++    }
++    Some((0..count).map(|row| matrix[row][count] / matrix[row][row]).collect())
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🧪️tests/🔬️unit/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️general-distance/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 03:22:02
+@@ -0,0 +1,18 @@
++//! 🧪️ The spline enclosure: blossomed Bezier pieces reproduce the B-spline they cover.
++
++use super::*;
++
++#[test]
++fn blossomed_pieces_start_and_end_on_the_curve() {
++    let knots = [0.0, 0.0, 0.0, 1.0, 2.0, 2.0, 2.0];
++    let controls = [Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(1.0, 2.0, 0.0), Pnt3::new(3.0, 2.0, 1.0), Pnt3::new(4.0, 0.0, 1.0)];
++    let curve = Curve3::Nurbs { knots: semio_framework_3d_brep_curve::bspline::KnotVector { knots: knots.to_vec(), degree: 2 }, controls: controls.to_vec(), weights: vec![1.0, 2.0, 0.5, 1.0] };
++    let net: Vec<[f64; 4]> = controls.iter().zip([1.0, 2.0, 0.5, 1.0]).map(|(point, weight)| weighted(*point, weight).unwrap()).collect();
++    for (span, low, high) in spans(&knots, 2, (0.25, 1.75)) {
++        let piece: Vec<[f64; 4]> = (0..=2).map(|i| blossom(&knots, 2, span, (low, high), i, |j| net[j])).collect();
++        assert!(euclidean(&piece[0]).distance(curve.eval(low)) < 1e-12);
++        assert!(euclidean(&piece[2]).distance(curve.eval(high)) < 1e-12);
++        let (left, _) = halve_line(&piece);
++        assert!(euclidean(&left[2]).distance(curve.eval(0.5 * (low + high))) < 1e-12);
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs	2026-12-23 03:17:17
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs	2026-12-23 03:22:02
+@@ -67,8 +67,6 @@
+ /// 🙃️ The solid's face normals point inward, and its magnitude was measured.
+ pub const INSIDE_OUT: Adjustment = Adjustment { code: "brep.measure.inside-out", en: "The solid is inside out: the magnitude of its volume was measured", de: "Der Volumenkörper ist umgestülpt: Gemessen wurde der Betrag seines Volumens" };
+ 
+-/// 📏️ No exact distance exists for this pair of curved solids.
+-pub const CURVED_DISTANCE: Refusal = Refusal { code: "brep.measure.distance-unsupported", en: "an exact distance needs planar solids with straight edges or full spheres", de: "ein exakter Abstand erfordert ebenflächige Körper mit geraden Kanten oder Vollkugeln" };
+ 
+ // #endregion 🔖️Types
+ 
+@@ -80,6 +78,10 @@
+ mod face_edge_and_solid_distance;
+ use face_edge_and_solid_distance::solid_unique_edges;
+ pub use face_edge_and_solid_distance::{closest_point_on_solid, distance_solid_solid, edge_length, face_area, solids_overlap};
++
++#[path = "📐️general-distance/🦀️.rs"]
++mod general_distance;
++pub use general_distance::{Separation, SeparationJob, SeparationOperand};
+ 
+ #[path = "🧮️moment-quadrature-and-triangulation/🦀️.rs"]
+ mod moment_quadrature_and_triangulation;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🎯️planar-closest/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🎯️planar-closest/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🎯️planar-closest/🦀️.rs	2026-12-23 03:17:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🎯️planar-closest/🦀️.rs	2026-12-23 03:22:02
+@@ -104,6 +104,7 @@
+ pub enum PlanarClosestOutput {
+     Point(Pnt3),
+     Distance(f64),
++    Bounded { lower: f64, upper: f64 },
+ }
+ 
+ #[path = "🧺️solid/🦀️.rs"]
+@@ -181,7 +182,7 @@
+     pub fn step(&mut self, body: &Body) -> Result<Option<Pnt3>, ValueError> {
+         match self.advance(body)? {
+             Some(PlanarClosestOutput::Point(point)) => Ok(Some(point)),
+-            Some(PlanarClosestOutput::Distance(_)) => Err(ValueError::invariant("point projection received a scalar")),
++            Some(PlanarClosestOutput::Distance(_) | PlanarClosestOutput::Bounded { .. }) => Err(ValueError::invariant("point projection received a scalar")),
+             None => Ok(None),
+         }
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📏distance/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📏distance/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📏distance/🦀️.rs	2026-12-23 03:17:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📏distance/🦀️.rs	2026-12-23 03:22:02
+@@ -1,17 +1,14 @@
+ //! 📏 Minimum distance between two shapes and between a point and a shape, with the witness points.
+ //!
+ //! Point-to-shape distance is exact per face (analytic closest point with the trim test) and prunes faces
+-//! by the lower bound their bounding boxes give. Shape-to-shape distance is the minimum over closest
+-//! points of one shape's sample points against the other's faces, both ways, and over edge-to-edge
+-//! nearest approaches, then polished by alternating exact projections between the shapes (which converges
+-//! to the true pair for convex shapes); it is `0` when the shapes' solids overlap. For non-convex shapes it
+-//! is certified only up to its sampling, like `distance_solid_solid`.
++//! by the lower bound their bounding boxes give. Shape-to-shape distance is the stepped branch and bound of
++//! [`SeparationJob`]: `distance` is realised by the two points and `lower` is proven.
+ 
+ use super::{ScopeMembers, ShapeKind, ShapeScope};
+ use semio_framework_3d_brep_queries::bounding_volume::face_aabb;
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+-use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, solids_overlap};
+-use semio_framework_3d_brep_representation::arena::{EdgeId, FaceId};
++use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, Separation, SeparationJob, SeparationOperand};
++use semio_framework_3d_brep_representation::arena::FaceId;
+ use semio_framework_3d_brep_curve::curve_ops;
+ use semio_framework_3d_brep_representation::error::KernelError;
+ use semio_framework_3d_brep_representation::topology::Body;
+@@ -22,6 +19,7 @@
+ #[value(crate = "::semio_framework_value")]
+ pub struct ClosestPair {
+     pub distance: f64,
++    pub lower: f64,
+     pub point_a: [f64; 3],
+     pub point_b: [f64; 3],
+ }
+@@ -35,9 +33,6 @@
+     pub signed: Option<f64>,
+ }
+ 
+-const EDGE_SAMPLES: usize = 12;
+-const REFINE_STEPS: usize = 200;
+-
+ fn array(p: Pnt3) -> [f64; 3] {
+     [p.x, p.y, p.z]
+ }
+@@ -109,90 +104,21 @@
+     Ok(PointDistance { distance, closest: array(closest), signed })
+ }
+ 
+-fn samples(body: &Body, members: &ScopeMembers) -> Vec<Pnt3> {
+-    let mut points: Vec<Pnt3> = members.vertices.iter().filter_map(|&v| body.vertices.get(v)).map(|v| v.position).collect();
+-    for &edge in &members.edges {
+-        let Some(edge_ent) = body.edges.get(edge) else { continue };
+-        let Some(curve) = body.curves3.get(edge_ent.curve) else { continue };
+-        for i in 0..=EDGE_SAMPLES {
+-            points.push(curve.eval(edge_ent.range.0 + (edge_ent.range.1 - edge_ent.range.0) * i as f64 / EDGE_SAMPLES as f64));
+-        }
+-    }
+-    points
++/// 🧺️ What a scope contributes to a separation query.
++pub fn separation_operand(body: &Body, scope: &ShapeScope) -> Result<SeparationOperand, KernelError> {
++    let members = scope.members(body)?;
++    Ok(SeparationOperand { solids: members.solids, faces: members.faces, edges: members.edges, vertices: members.vertices, curves: Vec::new() })
+ }
+ 
+-fn edge_pair(body: &Body, a: EdgeId, b: EdgeId) -> Option<(Pnt3, Pnt3, f64)> {
+-    let (ea, eb) = (body.edges.get(a)?, body.edges.get(b)?);
+-    let (ca, cb) = (body.curves3.get(ea.curve)?, body.curves3.get(eb.curve)?);
+-    let mut best: Option<(Pnt3, Pnt3, f64)> = None;
+-    for i in 0..=EDGE_SAMPLES {
+-        let p = ca.eval(ea.range.0 + (ea.range.1 - ea.range.0) * i as f64 / EDGE_SAMPLES as f64);
+-        let q = curve_ops::closest_parameter(cb, eb.range, p, 1e-9);
+-        if best.is_none_or(|(_, _, d)| q.distance < d) {
+-            best = Some((p, q.point, q.distance));
+-        }
++impl From<Separation> for ClosestPair {
++    fn from(found: Separation) -> Self {
++        Self { distance: found.upper, lower: found.lower, point_a: found.point_a, point_b: found.point_b }
+     }
+-    for i in 0..=EDGE_SAMPLES {
+-        let q = cb.eval(eb.range.0 + (eb.range.1 - eb.range.0) * i as f64 / EDGE_SAMPLES as f64);
+-        let p = curve_ops::closest_parameter(ca, ea.range, q, 1e-9);
+-        if best.is_none_or(|(_, _, d)| p.distance < d) {
+-            best = Some((p.point, q, p.distance));
+-        }
+-    }
+-    best
+ }
+ 
+-/// 📏 Minimum distance between `a` and `b` with the nearest point on each.
++/// 📏 Minimum distance between `a` and `b` with the nearest point on each and the proven lower bound.
+ ///
+-/// Fails when either shape has no geometry. Overlapping solids give `0` with `point_a == point_b`.
++/// Fails when either shape has no geometry. Touching or nested solids give `0` with `point_a == point_b`.
+ pub fn shape_distance(body: &Body, a: &ShapeScope, b: &ShapeScope) -> Result<ClosestPair, KernelError> {
+-    let (ma, mb) = (a.members(body)?, b.members(body)?);
+-    let mut best: Option<(Pnt3, Pnt3, f64)> = None;
+-    let mut consider = |pa: Pnt3, pb: Pnt3, distance: f64| {
+-        if best.is_none_or(|(_, _, d)| distance < d) {
+-            best = Some((pa, pb, distance));
+-        }
+-    };
+-    for &sa in &ma.solids {
+-        for &sb in &mb.solids {
+-            if solids_overlap(body, sa, sb)? {
+-                let witness = body.vertices.get(*ma.vertices.first().ok_or_else(|| KernelError::MissingEntity("vertex".into()))?).map(|v| v.position).unwrap_or(Pnt3::new(0.0, 0.0, 0.0));
+-                consider(witness, witness, 0.0);
+-            }
+-        }
+-    }
+-    for p in samples(body, &ma) {
+-        if let Some((q, d)) = nearest(body, &mb, p)? {
+-            consider(p, q, d);
+-        }
+-    }
+-    for q in samples(body, &mb) {
+-        if let Some((p, d)) = nearest(body, &ma, q)? {
+-            consider(p, q, d);
+-        }
+-    }
+-    for &ea in &ma.edges {
+-        for &eb in &mb.edges {
+-            if let Some((p, q, d)) = edge_pair(body, ea, eb) {
+-                consider(p, q, d);
+-            }
+-        }
+-    }
+-    let (mut pa, mut pb, mut distance) = best.ok_or_else(|| KernelError::InvalidInput("a shape has no geometry to measure".into()))?;
+-    for _ in 0..REFINE_STEPS {
+-        if distance <= 1e-14 {
+-            break;
+-        }
+-        let Some((next_a, _)) = nearest(body, &ma, pb)? else { break };
+-        let Some((next_b, next_distance)) = nearest(body, &mb, next_a)? else { break };
+-        if next_distance >= distance {
+-            break;
+-        }
+-        let converged = distance - next_distance <= 1e-14 * distance.max(1.0);
+-        (pa, pb, distance) = (next_a, next_b, next_distance);
+-        if converged {
+-            break;
+-        }
+-    }
+-    Ok(ClosestPair { distance, point_a: array(pa), point_b: array(pb) })
++    Ok(SeparationJob::new(body, separation_operand(body, a)?, separation_operand(body, b)?)?.run(body)?.into())
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🦀️.rs	2026-12-23 03:17:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🦀️.rs	2026-12-23 03:22:02
+@@ -65,7 +65,7 @@
+ pub use tables::{edge_table, face_table, Convexity, CurveKind, Dihedral, EdgeRow, FaceRow, SurfaceKind};
+ #[path = "📏distance/🦀️.rs"]
+ mod distance;
+-pub use distance::{point_distance, shape_distance, ClosestPair, PointDistance};
++pub use distance::{point_distance, separation_operand, shape_distance, ClosestPair, PointDistance};
+ 
+ /// 🧭️ What kind of shape a [`ShapeScope`] names.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, value_derive::ToValue, value_derive::FromValue)]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.rs	2026-12-23 03:17:17
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.rs	2026-12-23 03:22:02
+@@ -2,7 +2,7 @@
+ 
+ use semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_sphere, make_torus};
+ use semio_framework_3d_brep_construction::transform::transform_solid_in_place;
+-use semio_framework_3d_brep_queries::mass_properties::{distance_solid_solid, solid_bounding_box, solid_mass_properties, solid_volume, solid_volume_oriented};
++use semio_framework_3d_brep_queries::mass_properties::{SeparationJob, SeparationOperand, distance_solid_solid, solid_bounding_box, solid_mass_properties, solid_volume, solid_volume_oriented};
+ use semio_framework_3d_brep_representation::arena::SolidId;
+ use semio_framework_3d_brep_representation::topology::history::OpRecorder;
+ use semio_framework_3d_brep_representation::topology::Body;
+@@ -80,15 +80,34 @@
+ }
+ 
+ #[test]
+-fn unsupported_solids_are_refused_by_code() {
+-    for case in fixture()["refusals"].as_array().unwrap() {
++fn curved_separations_are_bounded_around_the_analytic_value() {
++    for case in fixture()["curved"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
+         let mut body = Body::new();
+-        let solid = build(&mut body, &case["shape"]);
+-        let code = case["code"].as_str().unwrap();
+-        let other = build(&mut body, &case["other"]);
+-        let error = distance_solid_solid(&body, solid, other).unwrap_err().to_string();
+-        assert!(error.contains(code) && error.contains(" / "), "{}: {error}", case["name"]);
++        let (a, b) = (build(&mut body, &case["a"]), build(&mut body, &case["b"]));
++        for (first, second) in [(a, b), (b, a)] {
++            let found = SeparationJob::new(&body, SeparationOperand::solid(&body, first), SeparationOperand::solid(&body, second)).unwrap().run(&body).unwrap();
++            let expected = number(&case["distance"]);
++            assert!(found.lower <= expected + 1e-9 && found.upper >= expected - 1e-9, "{name}: {} .. {} misses {expected}", found.lower, found.upper);
++            assert!(found.upper - found.lower < number(&case["within"]), "{name}: {} .. {}", found.lower, found.upper);
++            assert!((distance_solid_solid(&body, first, second).unwrap() - expected).abs() < number(&case["within"]), "{name}");
++        }
+     }
++}
++
++#[test]
++fn a_separation_search_is_stepped() {
++    let case = fixture()["curved"][0].clone();
++    let mut body = Body::new();
++    let (a, b) = (build(&mut body, &case["a"]), build(&mut body, &case["b"]));
++    let mut job = SeparationJob::new(&body, SeparationOperand::solid(&body, a), SeparationOperand::solid(&body, b)).unwrap();
++    let mut turns = 0;
++    while job.step(&body, 1).unwrap().is_none() {
++        let (lower, upper) = job.bounds_so_far();
++        assert!(lower <= number(&case["distance"]) + 1e-9 && upper >= number(&case["distance"]) - 1e-9);
++        turns += 1;
++    }
++    assert!(turns > 0);
+ }
+ 
+ #[test]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.test.ts	2026-12-23 03:17:17
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.test.ts	2026-12-23 03:31:14
+@@ -71,6 +71,22 @@
+   }
+ });
+ 
++function faceted(shape: Shape): Manifold {
++  const { CrossSection } = wasm;
++  const solid =
++    shape.kind === "box" ? Solid.cube(shape.size as [number, number, number])
++    : shape.kind === "sphere" ? Solid.sphere(shape.radius!, 128)
++    : shape.kind === "cylinder" ? Solid.cylinder(shape.height!, shape.radius!, shape.radius!, 128)
++    : shape.kind === "cone" ? Solid.cylinder(shape.height!, shape.radius!, 0, 128)
++    : Solid.revolve(CrossSection.circle(shape.minor!, 64).translate([shape.major!, 0]), 128);
++  return solid.rotate(shape.rotate as [number, number, number]).translate(shape.translate as [number, number, number]);
++}
++
++test("manifold meshes confirm the curved distances within their faceting error", () => {
++  const facetError = 2 * 3.5 * (1 - Math.cos(Math.PI / 64));
++  for (const { name, a, b, distance } of fixture.curved) expect(Math.abs(faceted(a).minGap(faceted(b), distance + 0.1) - distance), name).toBeLessThan(facetError);
++});
++
+ test("three.js meshes wound inward confirm the inside-out magnitudes and centroids", () => {
+   for (const { name, shape, volume, centroid } of fixture.insideOut) {
+     const geometry = shape.kind === "box"
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json	2026-12-23 03:17:17
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json	2026-12-23 03:22:37
+@@ -757,11 +757,44 @@
+    "distance": 0
+   }
+  ],
+- "refusals": [
++ "curved": [
+   {
+-   "name": "cylinder distance",
+-   "code": "brep.measure.distance-unsupported",
+-   "shape": {
++   "name": "sphere over a torus",
++   "a": {
++    "kind": "sphere",
++    "radius": 1,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     5
++    ]
++   },
++   "b": {
++    "kind": "torus",
++    "major": 3,
++    "minor": 0.5,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "distance": 4.330951894845301,
++   "within": 0.001
++  },
++  {
++   "name": "cylinder beside a box",
++   "a": {
+     "kind": "cylinder",
+     "radius": 1,
+     "height": 2,
+@@ -776,7 +809,7 @@
+      0
+     ]
+    },
+-   "other": {
++   "b": {
+     "kind": "box",
+     "size": [
+      1,
+@@ -789,11 +822,265 @@
+      0
+     ],
+     "translate": [
+-     5,
++     3,
++     -0.5,
++     0.5
++    ]
++   },
++   "distance": 2,
++   "within": 0.001
++  },
++  {
++   "name": "skew cylinders",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 4,
++    "rotate": [
+      0,
++     0,
+      0
++    ],
++    "translate": [
++     0,
++     0,
++     0
+     ]
+-   }
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 0.5,
++    "height": 4,
++    "rotate": [
++     90,
++     0,
++     0
++    ],
++    "translate": [
++     4,
++     2,
++     2
++    ]
++   },
++   "distance": 2.5,
++   "within": 0.001
++  },
++  {
++   "name": "box above a cone apex",
++   "a": {
++    "kind": "cone",
++    "radius": 1,
++    "height": 2,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "box",
++    "size": [
++     1,
++     1,
++     1
++    ],
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     -0.5,
++     -0.5,
++     3
++    ]
++   },
++   "distance": 1,
++   "within": 0.001
++  },
++  {
++   "name": "sphere in a torus hole",
++   "a": {
++    "kind": "sphere",
++    "radius": 1,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "torus",
++    "major": 3,
++    "minor": 0.5,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "distance": 1.5,
++   "within": 0.001
++  },
++  {
++   "name": "linked tori",
++   "a": {
++    "kind": "torus",
++    "major": 2,
++    "minor": 0.25,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "torus",
++    "major": 2,
++    "minor": 0.25,
++    "rotate": [
++     90,
++     0,
++     0
++    ],
++    "translate": [
++     2,
++     0,
++     0
++    ]
++   },
++   "distance": 1.5,
++   "within": 0.001
++  },
++  {
++   "name": "cylinder inside a box",
++   "a": {
++    "kind": "box",
++    "size": [
++     4,
++     4,
++     4
++    ],
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "cylinder",
++    "radius": 0.5,
++    "height": 1,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     2,
++     2,
++     1
++    ]
++   },
++   "distance": 0,
++   "within": 0.001
++  },
++  {
++   "name": "cylinder touching a box",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "box",
++    "size": [
++     1,
++     1,
++     1
++    ],
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     1,
++     -0.5,
++     0.5
++    ]
++   },
++   "distance": 0,
++   "within": 0.001
++  },
++  {
++   "name": "sphere cutting a cylinder",
++   "a": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "b": {
++    "kind": "sphere",
++    "radius": 1,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     1.5,
++     0,
++     1
++    ]
++   },
++   "distance": 0,
++   "within": 0.001
+   }
+  ],
+  "insideOut": [

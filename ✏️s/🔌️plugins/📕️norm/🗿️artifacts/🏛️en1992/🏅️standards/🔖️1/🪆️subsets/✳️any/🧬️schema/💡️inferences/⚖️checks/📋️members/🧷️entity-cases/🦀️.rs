@@ -2,11 +2,10 @@
 
 use super::*;
 
-#[path = "📍️reach/🦀️.rs"]
-pub mod reach;
+pub use semio_s_artifact_norm_en1992_checks_evidence::reach;
 
 fn push_case(out: &mut Vec<CheckResult>, subject: &SubjectRef, entry_id: &str, case: &Case) {
-    for mut result in evaluate_case(entry_id, case) {
+    for mut result in evaluate_rows(entry_id, case, false) {
         result.subject = subject.clone();
         result.remedies.clear();
         out.push(result);
@@ -26,7 +25,11 @@ fn layers(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>, a
         let clear = (member.width - 2.0 * member.cover - layer.diameter) / (count - 1.0).max(1.0) - layer.diameter;
         if layer.count > 1 && clear > 0.0 {
             let spacing = base.with_n("clear", clear * 1.0e3);
+            let from = out.len();
             push_case(out, &subject, "B-09", &if layer.aggregate_size > 0.0 { spacing.with_n("dg", layer.aggregate_size * 1.0e3) } else { spacing });
+            let target = member_ref(doc, member, &layer_path(&member.id, &layer.id, "aggregateSize"));
+            let advice = l(&format!("Enter the largest aggregate size of {}/{}.", member.id, layer.id), &format!("Größtkorn von {}/{} angeben.", member.id, layer.id));
+            out[from..].iter_mut().filter(|row| layer.aggregate_size <= 0.0 && row.status == CheckStatus::UnverifiedBasis).for_each(|row| row.remedies.push(Remedy::advisory(target.clone(), advice.clone())));
         }
     }
 }
@@ -41,13 +44,14 @@ fn prestress(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>
     }
 }
 
-fn punching(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>, annex: AnnexChoice) {
-    let Some(spec) = member.punching.as_ref().filter(|p| p.column_width > 0.0 && member.effective_depth > 0.0) else { return };
+fn punching(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>, annex: AnnexChoice, d: f64) {
+    let Some(spec) = member.punching.as_ref().filter(|p| p.column_position != semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd && p.column_width > 0.0 && p.column_depth > 0.0 && d > 0.0) else { return };
     let subject = member_ref(doc, member, &member_path(&member.id, "punching"));
     let case = Case::new(&member.id, annex)
         .with_n("c1", spec.column_width * 1.0e3)
-        .with_n("c2", if spec.column_depth > 0.0 { spec.column_depth * 1.0e3 } else { spec.column_width * 1.0e3 })
-        .with_n("d", member.effective_depth * 1.0e3)
+        .with_n("c2", spec.column_depth * 1.0e3)
+        .with_n("d", d * 1.0e3)
+        .with_n("circular", 0.0)
         .with_s("position", match spec.column_position { semio_s_artifact_norm_en1992_model::ColumnPosition::Interior => "interior", semio_s_artifact_norm_en1992_model::ColumnPosition::Edge => "edge", semio_s_artifact_norm_en1992_model::ColumnPosition::Corner => "corner", semio_s_artifact_norm_en1992_model::ColumnPosition::WallEnd => "wall_end" });
     push_case(out, &subject, "P-01", &case);
 }
@@ -67,10 +71,10 @@ fn grade_subject(id: &str, table: &str, leaf: &str, name: &str) -> SubjectRef {
 }
 
 /// 🧷️ Evaluates the entity-bound catalogue entries of one member.
-pub(super) fn check_entity_cases(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>, annex: AnnexChoice, f_ck: f64, f_yk: f64) {
+pub(super) fn check_entity_cases(doc: &En1992Snapshot, member: &RcMember, out: &mut Vec<CheckResult>, annex: AnnexChoice, f_ck: f64, f_yk: f64, d: f64) {
     layers(doc, member, out, annex, f_ck, f_yk);
     prestress(doc, member, out, annex);
-    punching(doc, member, out, annex);
+    punching(doc, member, out, annex, d);
     cracking(doc, member, out, annex, f_ck);
 }
 

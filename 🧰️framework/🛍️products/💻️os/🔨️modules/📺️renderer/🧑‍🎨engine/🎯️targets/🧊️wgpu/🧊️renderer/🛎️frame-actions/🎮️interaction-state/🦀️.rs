@@ -16,7 +16,7 @@ mod text_touch;
 //#region 📮️RuntimeMailbox
 //#region 🎮️AppInteractionState
 fn paint2d_projection_current(window_utility: Option<&str>, app_tool: Option<&str>, projected: &str) -> bool {
-    window_utility.or(app_tool).unwrap_or("selectLayers") == projected
+    window_utility.filter(|id| !id.is_empty()).or_else(|| app_tool.filter(|id| !id.is_empty())).unwrap_or("selectLayers") == projected
 }
 
 const TEXT_STREAM_CAPACITY: usize = 64;

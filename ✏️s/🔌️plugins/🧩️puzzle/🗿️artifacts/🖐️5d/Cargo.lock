@@ -2652,6 +2652,7 @@ dependencies = [
  "semio-framework-3d-brep-vector",
  "semio-framework-mesh-engine",
  "semio-framework-number",
+ "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-persistent",
@@ -6217,7 +6218,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-codec",
  "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -7201,13 +7204,12 @@ dependencies = [
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
  "semio-framework-graph-dsl",
- "semio-framework-graph-engine",
  "semio-framework-graph-manifest",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-derive",
  "semio-framework-value-native-owned",
- "semio-os-kernel",
+ "semio-os-vcs",
  "semio-ui-styling",
 ]
 
@@ -7748,6 +7750,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job-payload",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-paged-list",
@@ -8262,12 +8265,14 @@ dependencies = [
 name = "semio-os-store-engine-derived"
 version = "0.1.0"
 dependencies = [
+ "semio-framework-replication-ids",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
+ "semio-os-store-backbone",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
  "semio-os-store-ledger",
@@ -9641,13 +9646,11 @@ name = "semio-plugin-decl-media"
 version = "0.1.0"
 dependencies = [
  "semio-framework",
- "semio-framework-hash",
  "semio-framework-job",
  "semio-framework-job-payload",
- "semio-framework-replication-command-ingress",
  "semio-framework-value",
  "semio-framework-value-native-owned",
- "semio-framework-value-persistent",
+ "semio-plugin-decl-media-ingress",
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
@@ -9665,6 +9668,18 @@ dependencies = [
  "semio-plugin-decl-views",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+]
+
+[[package]]
+name = "semio-plugin-decl-media-ingress"
+version = "0.1.0"
+dependencies = [
+ "semio-framework",
+ "semio-framework-hash",
+ "semio-framework-job",
+ "semio-framework-replication-command-ingress",
+ "semio-framework-value",
+ "semio-framework-value-persistent",
 ]
 
 [[package]]
@@ -9855,6 +9870,7 @@ dependencies = [
  "semio-plugin-transient-publication",
  "semio-plugin-window-config",
  "semio-plugin-window-config-registry",
+ "semio-plugin-window-transient",
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
@@ -10684,6 +10700,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-tool-machine",
 ]
 
 [[package]]
@@ -12839,6 +12856,7 @@ dependencies = [
  "semio-s-artifact-puzzle-3d-editor-terminology",
  "semio-s-artifact-puzzle-3d-editor-transform",
  "semio-s-artifact-puzzle-3d-editor-window",
+ "semio-s-artifact-puzzle-3d-io",
  "semio-s-artifact-puzzle-3d-model",
  "semio-s-artifact-puzzle-3d-mutations",
  "semio-s-artifact-puzzle-3d-mutations-catalog",
@@ -13955,6 +13973,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-puzzle-5d-geometry-import"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-puzzle-5d-document-records",
+ "semio-s-artifact-puzzle-5d-kind-catalogs",
+ "semio-s-artifact-puzzle-5d-mut-any-5",
+ "semio-s-artifact-puzzle-5d-mut-any-8",
+ "semio-s-artifact-puzzle-5d-snapshot",
+]
+
+[[package]]
 name = "semio-s-artifact-puzzle-5d-host-admission-tests"
 version = "0.1.0"
 dependencies = [
@@ -14894,6 +14930,7 @@ dependencies = [
  "semio-s-artifact-puzzle-5d-dispatch",
  "semio-s-artifact-puzzle-5d-dispatch-panels",
  "semio-s-artifact-puzzle-5d-document-records",
+ "semio-s-artifact-puzzle-5d-geometry-import",
  "semio-s-artifact-puzzle-5d-interaction",
  "semio-s-artifact-puzzle-5d-kind-catalogs",
  "semio-s-artifact-puzzle-5d-mut-any-2",
@@ -27244,11 +27281,16 @@ dependencies = [
  "semio-s-artifact-stdio-txt",
  "semio-s-artifact-trinity-jack",
  "semio-s-artifact-trinity-jack-semio-content",
+ "semio-s-artifact-trinity-rewriting-text-opcodes",
  "semio-s-trinity-port-graph-rewriting",
  "semio-s-trinity-rewriting-expression",
  "semio-ui-contract",
  "semio-ui-locale",
 ]
+
+[[package]]
+name = "semio-s-artifact-trinity-rewriting-text-opcodes"
+version = "0.1.0"
 
 [[package]]
 name = "semio-s-plugin-block"

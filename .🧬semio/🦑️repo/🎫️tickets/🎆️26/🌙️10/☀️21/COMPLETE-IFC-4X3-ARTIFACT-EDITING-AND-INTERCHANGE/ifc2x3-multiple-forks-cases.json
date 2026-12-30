@@ -1,0 +1,38 @@
+{
+  "title": "Two official occurrence-local copies and branch",
+  "sourceSha256": "727fd6bdef74a7d0a059bc21c24f3c4666b125e80bda64753f19a26b7c6df51e",
+  "targets": [
+    {
+      "product": "246",
+      "relation": "351",
+      "set": "324",
+      "property": "323",
+      "before": "Generic 150mm - Filled",
+      "after": "first copy",
+      "id": "715300"
+    },
+    {
+      "product": "663",
+      "relation": "704",
+      "set": "689",
+      "property": "688",
+      "before": "Street",
+      "after": "second copy",
+      "id": "715301"
+    }
+  ],
+  "branch": {
+    "target": 1,
+    "after": "second branch",
+    "id": "715302",
+    "retiredId": "715301"
+  },
+  "unchangedSets": [
+    "332",
+    "381",
+    "386",
+    "695",
+    "719",
+    "725"
+  ]
+}

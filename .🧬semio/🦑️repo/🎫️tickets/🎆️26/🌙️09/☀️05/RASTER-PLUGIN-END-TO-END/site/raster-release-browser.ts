@@ -781,7 +781,7 @@ export async function verifyRasterTiffChooser(folder: string, signal?: AbortSign
 
 /** 🧪️ Runs every release check before reporting any accumulated failures. */
 export async function verifyRasterRelease(folder: string, signal?: AbortSignal): Promise<void> {
-  await verifyRasterScenarios(folder, undefined, 1, signal);
+  await verifyRasterScenarios(folder, undefined, 1, signal, false, true);
 }
 
 /** 📋️ Proves pixel-exact clipboard commands before the licensed publication can proceed. */
@@ -792,7 +792,7 @@ export async function verifyRasterClipboardRelease(folder: string, signal?: Abor
 const drawing = { emptyExample, exportPixels, menu, waitForImport };
 type RasterPageScenario = { name: string; locale?: string; nativeChooser?: boolean; run: (page: Page) => Promise<void> };
 
-function rasterPageScenariosV1(): readonly RasterPageScenario[] {
+function rasterPageScenariosV1(fullRelease: boolean): readonly RasterPageScenario[] {
   return [
     { name: "New document", run: page => verifyNewDocument(page, drawing) },
     { name: "Import 2000x2000, cancel startup and reload", run: page => verifyImportSize(page, drawing, 2000, 2000) },
@@ -811,7 +811,9 @@ function rasterPageScenariosV1(): readonly RasterPageScenario[] {
     { name: "Rectangle selection and history", run: page => verifyRasterSelection(page, drawing) },
     { name: "Keyboard layer deletion and history", run: page => verifyRasterLayerDelete(page, drawing) },
     { name: "Lossless WebP import", run: page => verifyRasterWebpImport(page, drawing) },
+    ...(fullRelease || process.env.RASTER_SVG_GATE === "1" ? [{ name: "SVG chooser and native drop", nativeChooser: true, run: async (page: Page) => { const { verifyRasterSvgPage } = await import("./raster-svg-gate.ts"); await verifyRasterSvgPage(page, drawing); } }] : []),
     { name: "Native file drop", run: page => verifyRasterFileDropPage(page, drawing) },
+    { name: "File drop with a browser MIME alias", run: page => verifyRasterFileDropPage(page, drawing, true) },
     ...([{ orientation: 2, name: "EXIF-mirrored PNG chooser" }, { orientation: 6, name: "EXIF-oriented PNG chooser" }] as const).map(({ orientation, name }) => ({
       name, nativeChooser: true, run: async (page: Page) => {
         const { verifyRasterOrientedPngChooser } = await import("./raster-png-orientation-gate.ts");
@@ -865,9 +867,22 @@ function rasterPageScenariosV1(): readonly RasterPageScenario[] {
       const { verifyRasterKeyboardReorder } = await import("./raster-reorder-keyboard-gate.ts");
       await verifyRasterKeyboardReorder(page, drawing);
     } },
-    ...(process.env.RASTER_BLEND_PREVIEW === "1" ? [{ name: "Blend mode live preview and history", run: async (page:Page) => {
+    ...(fullRelease || process.env.RASTER_BLEND_PREVIEW === "1" ? [{ name: "Blend mode live preview and history", run: async (page:Page) => {
       const { verifyRasterBlendPreviewV1 } = await import("./raster-blend-preview-gate.ts");
       await verifyRasterBlendPreviewV1(page, drawing);
+    } }] : []),
+    ...(fullRelease || process.env.RASTER_KEYBOARD_RENAME === "1" ? [{ name: "Keyboard layer rename", run: async (page: Page) => {
+      const { verifyRasterKeyboardRenameV1 } = await import("./raster-keyboard-rename-gate.ts");
+      await verifyRasterKeyboardRenameV1(page, drawing);
+    } }] : []),
+    ...(process.env.RASTER_SPARSE_THUMBNAIL === "1" ? [{ name: "Sparse layer thumbnails", run: async (page: Page) => {
+      const { verifyRasterSparseThumbnailV1 } = await import("./raster-sparse-thumbnail-gate.ts");
+      await verifyRasterSparseThumbnailV1(page, drawing);
+    } }] : []),
+    ...(fullRelease || process.env.RASTER_REDUCED_MOTION === "1" ? [{ name: "Reduced motion during image import", run: async (page: Page) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const { verifyRasterReducedMotion } = await import("./raster-reduced-motion-gate.ts");
+      await verifyRasterReducedMotion(page, drawing);
     } }] : []),
     { name: "Space pan", run: page => verifySpacePan(page, drawing) },
     ...([[512, 384], [1600, 1200], [4000, 3000]] as const).map(([width, height]) => ({ name: `Import ${width}x${height}, undo, redo and reload`, run: (page: Page) => verifyImportSize(page, drawing, width, height) })),
@@ -876,7 +891,7 @@ function rasterPageScenariosV1(): readonly RasterPageScenario[] {
 }
 
 /** 📋️ Lists the editor scenarios scheduled for a full packed release run. */
-function rasterReleaseBrowserScenariosV1(): readonly { name: string; run: (browser: Browser, origin: string) => Promise<void> }[] {
+function rasterReleaseBrowserScenariosV1(fullRelease: boolean): readonly { name: string; run: (browser: Browser, origin: string, folder: string) => Promise<void> }[] {
   return [
     { name: "Editable project archive", run: verifyRasterArchive },
     {
@@ -889,14 +904,34 @@ function rasterReleaseBrowserScenariosV1(): readonly { name: string; run: (brows
     { name: "Recent Documents after reload", run: verifyRasterLocalCatalog },
     { name: "JPEG and WebP downloads", run: verifyRasterBitmapExports },
     { name: "PDF and SVG downloads", run: verifyRasterDocumentExports },
+    ...(fullRelease || process.env.RASTER_SCALED_EXPORT === "1" ? [{
+      name: "Scaled PNG and JPEG exports",
+      run: async (browser: Browser, origin: string) => {
+        const { verifyRasterScaledExportsV1 } = await import("./raster-scaled-export-gate.ts");
+        await verifyRasterScaledExportsV1(browser, origin);
+      },
+    }] : []),
+    ...(fullRelease || process.env.RASTER_RECOVERY_HANDOFF === "1" ? [{
+      name: "Two-tab retained follower handoff",
+      run: async (browser: Browser, origin: string, folder: string) => {
+        const { verifyRasterPeerHandoffV1 } = await import("./raster-peer-handoff-gate.ts");
+        await verifyRasterPeerHandoffV1(browser, origin, folder);
+      },
+    }, {
+      name: "Two-tab original writer archive proof",
+      run: async (browser: Browser, origin: string, folder: string) => {
+        const { verifyRasterPeerWriterAckV1 } = await import("./raster-peer-handoff-gate.ts");
+        await verifyRasterPeerWriterAckV1(browser, origin, folder);
+      },
+    }] : []),
   ];
 }
 
-export function rasterReleaseScenarioNamesV1(): readonly string[] {
-  return [...rasterPageScenariosV1(), ...rasterReleaseBrowserScenariosV1()].map(({ name }) => name);
+export function rasterReleaseScenarioNamesV1(fullRelease = false): readonly string[] {
+  return [...rasterPageScenariosV1(fullRelease), ...rasterReleaseBrowserScenariosV1(fullRelease)].map(({ name }) => name);
 }
 
-export async function verifyRasterScenarios(folder: string, filter: RegExp | undefined, repeat: number, signal?: AbortSignal, clipboard = false): Promise<void> {
+export async function verifyRasterScenarios(folder: string, filter: RegExp | undefined, repeat: number, signal?: AbortSignal, clipboard = false, fullRelease = false): Promise<void> {
   signal?.throwIfAborted();
   const { server, origin } = await serveStaticSite(resolve(folder));
   try {
@@ -919,11 +954,11 @@ export async function verifyRasterScenarios(folder: string, filter: RegExp | und
         await browser.close();
       }
     };
-    const pageScenarios = rasterPageScenariosV1();
+    const pageScenarios = rasterPageScenariosV1(fullRelease);
     const scenarios = pageScenarios.map(({ name, locale, nativeChooser, run }) => ({
       name, run: () => runBrowser(browser => withReleasePage(browser, origin, locale ?? "en-US", run, nativeChooser)),
     }));
-    scenarios.push(...rasterReleaseBrowserScenariosV1().map(({ name, run }) => ({ name, run: () => runBrowser(browser => run(browser, origin)) })));
+    scenarios.push(...rasterReleaseBrowserScenariosV1(fullRelease).map(({ name, run }) => ({ name, run: () => runBrowser(browser => run(browser, origin, resolve(folder))) })));
     if (clipboard) scenarios.push({
       name: "Isolated clipboard and history",
       run: async () => {

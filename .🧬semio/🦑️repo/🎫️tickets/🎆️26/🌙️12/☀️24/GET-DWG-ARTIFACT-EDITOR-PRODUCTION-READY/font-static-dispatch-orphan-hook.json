@@ -1,0 +1,29 @@
+{
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🧪️tests/🔬️rust-package-commands/🟦️.ts",
+  "edits": [
+    {
+      "current": "    })))); } finally { lease.release(); }",
+      "incoming": "    })))); } finally { lease.release(); }\n    });"
+    },
+    {
+      "current": "",
+      "incoming": ",published?{onPublished:published}:undefined"
+    },
+    {
+      "current": "",
+      "incoming": "    await withStaticProducerDispatchV1(this.invocation,initialControl,onPublished,async(phaseControl,published)=>{\n"
+    },
+    {
+      "current": "phaseControl = scriptCompilerAdmissionControlV1(this.invocation, \"font-assets:publication\", 0)",
+      "incoming": "initialControl = scriptCompilerAdmissionControlV1(this.invocation, \"font-assets:publication\", 0)"
+    },
+    {
+      "current": "    if (args.length) throw new Error(\"fonts takes no arguments\");\n    if (onPublished !== undefined) throw new Error(\"Static font producer dispatch is unavailable\");\n    const workspace",
+      "incoming": "    if (args.length) throw new Error(\"fonts takes no arguments\");\n    const workspace"
+    },
+    {
+      "current": "",
+      "incoming": "import {withStaticProducerDispatchV1} from \"../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️static-dispatch/🟦️.ts\";\n"
+    }
+  ]
+}

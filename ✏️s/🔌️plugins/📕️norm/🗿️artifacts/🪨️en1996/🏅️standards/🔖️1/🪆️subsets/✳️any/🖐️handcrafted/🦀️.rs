@@ -4,10 +4,11 @@
 
 use semio_framework_value::ToValue;
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
-use semio_s_artifact_norm_en1996_model::{En1996Snapshot, MasonryWall};
+use semio_s_artifact_norm_en1996_model::{En1996Snapshot, MasonryWall, WallLoadCase};
 use semio_s_artifact_norm_en1996_scene::handcrafted;
+pub use semio_s_artifact_norm_en1996_scene::pick_load_case;
 use semio_s_artifact_norm_en1996_scene_diagrams::diagrams;
-use semio_s_plugin_norm_app_surface::{chrome, norm_ui_label, pane_column, pane_row, pane_tabs, pane_tabs_active, pane_window, pick_diagrams, render_signature_window, render_text, signature_entity_of, signature_field_rows, signature_insert_row, signature_remove_row, signature_status_row, signature_table_row, blocks, NormFieldMetaFn, SignatureContext, SignatureGroup, UnitSystem, Workspace, WorkspaceMode};
+use semio_s_plugin_norm_app_surface::{chrome, norm_ui_label, pane_column, pane_row, pane_tabs, pane_tabs_active, pane_window, pick_diagrams, render_signature_window, render_text, signature_entity_of, signature_field_rows, signature_insert_row, signature_status_row, signature_table_row, ui_error, blocks, NormFieldMetaFn, SignatureContext, SignatureEntry, SignatureGroup, SignatureSection, UnitSystem, Workspace, WorkspaceMode};
 use semio_s_plugin_norm_app_surface::handcrafted_panels::number_text;
 use semio_s_plugin_norm_compliance::CheckReport;
 use semio_ui_locale::Locale;
@@ -106,8 +107,26 @@ pub fn pick_wall<'a>(document: &'a En1996Snapshot, selected: &[String]) -> Optio
         .or_else(|| document.walls.first())
 }
 
+/// 🆕️ The first id `prefix1`, `prefix2`, … that no entry of the document carries, so a new row never repeats the id of a remaining one.
+fn free_id<'a>(prefix: &str, taken: impl Iterator<Item = &'a str>) -> String {
+    let taken: std::collections::BTreeSet<&str> = taken.collect();
+    (1..).map(|n| format!("{prefix}{n}")).find(|id| !taken.contains(id.as_str())).unwrap_or_default()
+}
+
+/// 🏷️ The wall as the user named it, its id while it has no name in this language.
+fn wall_name(wall: &MasonryWall, locale: Locale) -> String {
+    let name = chrome(&wall.label_en, &wall.label_de, locale);
+    if name.trim().is_empty() { wall.id.clone() } else { name }
+}
+
+/// 🔢️ Which load case of how many the rows belong to, in the language of the window.
+pub fn load_case_text(wall: &MasonryWall, picked: Option<(usize, &WallLoadCase)>, locale: Locale) -> String {
+    let text = semio_s_artifact_norm_en1996_scene::load_case_text(wall, picked);
+    chrome(&text.en, &text.de, locale)
+}
+
 fn signature_context<'a>(ctx: &Ctx<'a>, tree: &'a semio_framework_value::DslValue) -> SignatureContext<'a> {
-    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering }
+    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering, windows: ctx.windows }
 }
 
 fn empty(ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
@@ -120,6 +139,38 @@ fn status_group(ctx: &Ctx<'_>, base: &str, entity: &str) -> UiAssemblyResult<Sig
         None => vec![semio_plugin::tree_item_desc(format!("{base}.status"), norm_ui_label(chrome("No check", "Kein Nachweis", ctx.locale))?, None)?],
     };
     Ok(SignatureGroup { key: format!("{base}.status-group"), title: chrome("Governing check", "Maßgebender Nachweis", ctx.locale), rows })
+}
+
+/// 📜️ A document list shown entry by entry: its path and ids, the fields of one entry and the wording of its rows.
+struct EntryList<'r> {
+    key: String,
+    title: String,
+    path: String,
+    ids: Vec<&'r str>,
+    entry: &'static str,
+    name: (&'static str, &'static str),
+    fields: &'static [&'static str],
+    new_row: String,
+    add: (&'static str, &'static str),
+    remove: (&'static str, &'static str),
+}
+
+/// 📜️ The scrolling section of `list`: one disclosure per entry, the first one open, and the insert row after the last while the window edits, so every entry stays reachable however long the list is.
+fn entry_list<'r>(body: &'r str, signature: SignatureContext<'r>, locale: Locale, list: EntryList<'r>) -> SignatureSection<'r> {
+    let EntryList { key, title, path, ids, entry, name, fields, new_row, add, remove } = list;
+    let total = ids.len() + usize::from(signature.controller.is_some());
+    SignatureSection::listed(key, title, total, move |index| {
+        let Some(id) = ids.get(index) else { return signature_insert_row(body, &signature, &path, ids.len(), &new_row, add.0, add.1)?.ok_or_else(|| ui_error("ui.node.child")) };
+        SignatureEntry {
+            id: format!("{body}.{entry}.{id}"),
+            title: format!("{} {id}", chrome(name.0, name.1, locale)),
+            open: index == 0,
+            values: None,
+            paths: fields.iter().map(|field| format!("{path}[id={id}].{field}")).collect(),
+            remove: Some((path.as_str(), index, remove)),
+        }
+        .build(body, &signature)
+    })
 }
 
 fn stations(ctx: &Ctx<'_>, base: &str, key: &str, symbols: [&str; 3], values: &[f64]) -> UiAssemblyResult<Vec<BuiltNode>> {
@@ -135,9 +186,16 @@ fn column_values<'a>(diagram: &'a semio_s_plugin_norm_structural_scene::Diagram2
 }
 //#endregion 🔖️Context
 
+/// 📏️ A length with two decimals in the notation of `locale`.
+fn metres(value: f64, locale: Locale) -> String {
+    let text = format!("{value:.2}");
+    if locale == Locale::De { semio_s_plugin_norm_compliance::german_number(text) } else { text }
+}
+
 //#region 🔖️Elevation
-fn new_opening_json(count: usize) -> String {
-    format!("{{\"id\":\"o{}\",\"widthM\":0.9,\"heightM\":2.1,\"sillHeightM\":0.0,\"positionM\":0.5}}", count + 1)
+fn new_opening_json(document: &En1996Snapshot) -> String {
+    let id = free_id("o", document.walls.iter().flat_map(|wall| &wall.openings).map(|opening| opening.id.as_str()));
+    format!("{{\"id\":\"{id}\",\"widthM\":0.9,\"heightM\":2.1,\"sillHeightM\":0.0,\"positionM\":0.5}}")
 }
 
 /// 🪟️ The wall panel window: the elevation with openings and supports, the geometry rows of EN 1996-1-1 5.5.1.2 (length, height, thickness, held sides, bearing depth) and one row group per opening with insert and remove.
@@ -146,18 +204,24 @@ pub fn render_elevation(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode
     let tree = ctx.document.to_value();
     let signature = signature_context(ctx, &tree);
     let drawing = handcrafted::wall_elevation(ctx.document, wall);
-    let mut opening_rows = Vec::new();
-    for (index, opening) in wall.openings.iter().enumerate() {
-        opening_rows.extend(signature_field_rows(body, &signature, &["widthM", "heightM", "sillHeightM", "positionM"].map(|field| format!("walls[id={}].openings[id={}].{field}", wall.id, opening.id)))?);
-        opening_rows.extend(signature_remove_row(body, &signature, &format!("walls[id={}].openings", wall.id), index, &format!("Remove opening {}", opening.id), &format!("Öffnung {} entfernen", opening.id))?);
-    }
-    opening_rows.extend(signature_insert_row(body, &signature, &format!("walls[id={}].openings", wall.id), wall.openings.len(), &new_opening_json(wall.openings.len()), "Add an opening", "Öffnung hinzufügen")?);
+    let openings = entry_list(body, signature, ctx.locale, EntryList {
+        key: format!("{body}.openings"),
+        title: chrome("Openings (5.5.1.2, 8.1.2)", "Öffnungen (5.5.1.2, 8.1.2)", ctx.locale),
+        path: format!("walls[id={}].openings", wall.id),
+        ids: wall.openings.iter().map(|opening| opening.id.as_str()).collect(),
+        entry: "opening",
+        name: ("Opening", "Öffnung"),
+        fields: &["widthM", "heightM", "sillHeightM", "positionM"],
+        new_row: new_opening_json(ctx.document),
+        add: ("Add an opening", "Öffnung hinzufügen"),
+        remove: ("Remove the opening", "Öffnung entfernen"),
+    });
     let groups = vec![
-        SignatureGroup { key: format!("{body}.geometry"), title: chrome("Wall and supports (5.5.1.2)", "Wand und Auflager (5.5.1.2)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&wall.id, "walls", &["lengthM", "heightM", "thicknessM", "supportSides", "slabBearingDepthM"]))? },
-        SignatureGroup { key: format!("{body}.openings"), title: chrome("Openings (5.5.1.2, 8.1.2)", "Öffnungen (5.5.1.2, 8.1.2)", ctx.locale), rows: opening_rows },
-        status_group(ctx, body, &wall.id)?,
+        SignatureGroup { key: format!("{body}.geometry"), title: chrome("Wall and supports (5.5.1.2)", "Wand und Auflager (5.5.1.2)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&wall.id, "walls", &["lengthM", "heightM", "thicknessM", "supportSides", "slabBearingDepthM"]))? }.into(),
+        openings,
+        status_group(ctx, body, &wall.id)?.into(),
     ];
-    let alternative = format!("{} {}: {:.2} m × {:.2} m, t = {:.0} mm, {} {}, {} {}.", chrome("Wall", "Wand", ctx.locale), wall.id, wall.length_m, wall.height_m, wall.thickness_m * 1000.0, wall.support_sides, chrome("held sides", "gehaltene Seiten", ctx.locale), wall.openings.len(), chrome("openings", "Öffnungen", ctx.locale));
+    let alternative = format!("{}: {} m × {} m, t = {:.0} mm, {} {}, {} {}.", wall_name(wall, ctx.locale), metres(wall.length_m, ctx.locale), metres(wall.height_m, ctx.locale), wall.thickness_m * 1000.0, wall.support_sides, chrome("held sides", "gehaltene Seiten", ctx.locale), wall.openings.len(), if wall.openings.len() == 1 { chrome("opening", "Öffnung", ctx.locale) } else { chrome("openings", "Öffnungen", ctx.locale) });
     render_signature_window(body, &chrome("Wall panel — openings and supports", "Wandtafel — Öffnungen und Auflager", ctx.locale), &alternative, groups, &[drawing], ctx.controller, ctx.windows, ctx.locale)
 }
 //#endregion 🔖️Elevation
@@ -176,7 +240,7 @@ pub fn render_reduction(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode
         status_group(ctx, body, &wall.id)?,
     ];
     let alternative = match phi.as_slice() {
-        [top, middle, bottom] => format!("{} {}: Φ {} {}, {} {}, {} {}.", chrome("Wall", "Wand", ctx.locale), wall.id, chrome("top", "Kopf", ctx.locale), number_text(*top, ctx.locale), chrome("middle", "Mitte", ctx.locale), number_text(*middle, ctx.locale), chrome("bottom", "Fuß", ctx.locale), number_text(*bottom, ctx.locale)),
+        [top, middle, bottom] => format!("{}: Φ {} {}, {} {}, {} {}.", wall_name(wall, ctx.locale), chrome("top", "Kopf", ctx.locale), number_text(*top, ctx.locale), chrome("middle", "Mitte", ctx.locale), number_text(*middle, ctx.locale), chrome("bottom", "Fuß", ctx.locale), number_text(*bottom, ctx.locale)),
         _ => chrome("Φ is not available for this wall.", "Φ ist für diese Wand nicht verfügbar.", ctx.locale),
     };
     render_signature_window(body, &chrome("Slenderness reduction factor Φ", "Schlankheitsabminderung Φ", ctx.locale), &alternative, groups, &drawn, ctx.controller, ctx.windows, ctx.locale)
@@ -184,54 +248,67 @@ pub fn render_reduction(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode
 //#endregion 🔖️Reduction
 
 //#region 🔖️Eccentricity
-fn new_load_json(count: usize) -> String {
-    format!("{{\"id\":\"c{}\",\"forceN\":50000.0,\"bearingAreaM2\":0.0,\"bearingLengthM\":0.2,\"distanceA1M\":0.5,\"positionM\":0.5}}", count + 1)
+fn new_load_json(document: &En1996Snapshot) -> String {
+    let id = free_id("c", document.walls.iter().flat_map(|wall| &wall.load_cases).flat_map(|case| &case.concentrated).map(|load| load.id.as_str()));
+    format!("{{\"id\":\"{id}\",\"forceN\":50000.0,\"bearingAreaM2\":0.0,\"bearingLengthM\":0.2,\"distanceA1M\":0.5,\"positionM\":0.5,\"action\":\"Permanent\"}}")
 }
 
-/// 🪟️ The eccentricity window: e at the top, middle (e_mk with initial, wind and creep parts) and bottom of the wall as table rows and the e(z) curve with its limits 0.05 t and 0.2 t, the declared eccentricities and the concentrated loads of the first load case with insert and remove.
+/// 🪟️ The eccentricity window: e at the top, middle (e_mk with initial, wind and creep parts) and bottom of the wall as table rows and the e(z) curve with its limits 0.05 t and 0.2 t, the declared eccentricities and the concentrated loads of the selected, else the first load case, named with its number, with insert and remove.
 pub fn render_eccentricity(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
     let Some(wall) = pick_wall(ctx.document, ctx.selected) else { return empty(ctx) };
     let tree = ctx.document.to_value();
     let signature = signature_context(ctx, &tree);
     let drawn = pick_diagrams(&diagrams(ctx.document, ctx.report, Some(&wall.id)), &["ecc:"]);
     let ecc = drawn.first().map(|diagram| column_values(diagram, "Eccentricity").to_vec()).unwrap_or_default();
-    let mut load_rows = Vec::new();
-    if let Some(case) = wall.load_cases.first() {
-        let collection = format!("walls[id={}].loadCases[id={}].concentrated", wall.id, case.id);
-        for (index, load) in case.concentrated.iter().enumerate() {
-            load_rows.extend(signature_field_rows(body, &signature, &["forceN", "bearingLengthM", "distanceA1M", "positionM"].map(|field| format!("{collection}[id={}].{field}", load.id)))?);
-            load_rows.extend(signature_remove_row(body, &signature, &collection, index, &format!("Remove load {}", load.id), &format!("Last {} entfernen", load.id))?);
-        }
-        load_rows.extend(signature_insert_row(body, &signature, &collection, case.concentrated.len(), &new_load_json(case.concentrated.len()), "Add a concentrated load", "Einzellast hinzufügen")?);
-    }
+    let picked = pick_load_case(wall, ctx.selected);
+    let case_text = load_case_text(wall, picked, ctx.locale);
+    let (key, title) = (format!("{body}.loads"), format!("{} – {case_text}", chrome("Concentrated loads (6.1.3)", "Einzellasten (6.1.3)", ctx.locale)));
+    let loads = match picked {
+        Some((_, case)) => entry_list(body, signature, ctx.locale, EntryList {
+            key,
+            title,
+            path: format!("walls[id={}].loadCases[id={}].concentrated", wall.id, case.id),
+            ids: case.concentrated.iter().map(|load| load.id.as_str()).collect(),
+            entry: "load",
+            name: ("Load", "Last"),
+            fields: &["forceN", "action", "bearingLengthM", "distanceA1M", "positionM"],
+            new_row: new_load_json(ctx.document),
+            add: ("Add a concentrated load", "Einzellast hinzufügen"),
+            remove: ("Remove the load", "Last entfernen"),
+        }),
+        None => SignatureGroup { key, title, rows: Vec::new() }.into(),
+    };
     let groups = vec![
-        SignatureGroup { key: format!("{body}.stations"), title: chrome("e at top, middle and bottom (6.1.2.2)", "e an Kopf, Mitte und Fuß (6.1.2.2)", ctx.locale), rows: stations(ctx, body, "ecc", ["e_top", "e_mk", "e_bottom"], &ecc)? },
-        SignatureGroup { key: format!("{body}.declared"), title: chrome("Declared eccentricities", "Angesetzte Ausmitten", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&wall.id, "walls", &["eccentricityTopM", "eccentricityBottomM", "slabBearingDepthM", "thicknessM"]))? },
-        SignatureGroup { key: format!("{body}.loads"), title: chrome("Concentrated loads (6.1.3)", "Einzellasten (6.1.3)", ctx.locale), rows: load_rows },
-        status_group(ctx, body, &wall.id)?,
+        SignatureGroup { key: format!("{body}.stations"), title: chrome("e at top, middle and bottom (6.1.2.2)", "e an Kopf, Mitte und Fuß (6.1.2.2)", ctx.locale), rows: stations(ctx, body, "ecc", ["e_top", "e_mk", "e_bottom"], &ecc)? }.into(),
+        SignatureGroup { key: format!("{body}.declared"), title: chrome("Declared eccentricities", "Angesetzte Ausmitten", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&wall.id, "walls", &["eccentricityTopM", "eccentricityBottomM", "slabBearingDepthM", "thicknessM"]))? }.into(),
+        loads,
+        status_group(ctx, body, &wall.id)?.into(),
     ];
     let alternative = match ecc.as_slice() {
-        [top, middle, bottom] => format!("{} {}: e {} {} mm, {} {} mm, {} {} mm.", chrome("Wall", "Wand", ctx.locale), wall.id, chrome("top", "Kopf", ctx.locale), number_text(top * 1000.0, ctx.locale), chrome("middle", "Mitte", ctx.locale), number_text(middle * 1000.0, ctx.locale), chrome("bottom", "Fuß", ctx.locale), number_text(bottom * 1000.0, ctx.locale)),
+        [top, middle, bottom] => format!("{}: e {} {} mm, {} {} mm, {} {} mm.", wall_name(wall, ctx.locale), chrome("top", "Kopf", ctx.locale), number_text(top * 1000.0, ctx.locale), chrome("middle", "Mitte", ctx.locale), number_text(middle * 1000.0, ctx.locale), chrome("bottom", "Fuß", ctx.locale), number_text(bottom * 1000.0, ctx.locale)),
         _ => chrome("The eccentricity is not available for this wall.", "Die Ausmitte ist für diese Wand nicht verfügbar.", ctx.locale),
     };
+    let alternative = format!("{alternative} {}: {case_text}.", chrome("Concentrated loads", "Einzellasten", ctx.locale));
     render_signature_window(body, &chrome("Eccentricity at top, middle and bottom", "Ausmitte an Kopf, Mitte und Fuß", ctx.locale), &alternative, groups, &drawn, ctx.controller, ctx.windows, ctx.locale)
 }
 //#endregion 🔖️Eccentricity
 
 //#region 🔖️Lateral
-/// 🪟️ The lateral-load window: the coefficient α₁ and the lateral capacity over the aspect ratio of the wall panel (EN 1996-1-1, 6.3) with the typed rows of the wind and earth action of the first load case and the geometry of the panel.
+/// 🪟️ The lateral-load window: the coefficient α₁ and the lateral capacity over the aspect ratio of the wall panel (EN 1996-1-1, 6.3) with the typed rows of the wind and earth action of the selected, else the first load case, named with its number, and the geometry of the panel.
 pub fn render_lateral(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
     let Some(wall) = pick_wall(ctx.document, ctx.selected) else { return empty(ctx) };
     let tree = ctx.document.to_value();
     let signature = signature_context(ctx, &tree);
     let drawn = pick_diagrams(&diagrams(ctx.document, ctx.report, Some(&wall.id)), &["lateral-alpha:", "lateral-capacity:"]);
-    let action_paths: Vec<String> = wall.load_cases.first().map(|case| ["qPWindPa", "cPe", "hKEarthN"].map(|field| format!("walls[id={}].loadCases[id={}].{field}", wall.id, case.id)).to_vec()).unwrap_or_default();
+    let picked = pick_load_case(wall, ctx.selected);
+    let case_text = load_case_text(wall, picked, ctx.locale);
+    let action_paths: Vec<String> = picked.map(|(_, case)| ["qPWindPa", "cPe", "hKEarthN"].map(|field| format!("walls[id={}].loadCases[id={}].{field}", wall.id, case.id)).to_vec()).unwrap_or_default();
     let groups = vec![
-        SignatureGroup { key: format!("{body}.actions"), title: chrome("Wind and earth action (6.3)", "Wind- und Erddruckeinwirkung (6.3)", ctx.locale), rows: signature_field_rows(body, &signature, &action_paths)? },
+        SignatureGroup { key: format!("{body}.actions"), title: format!("{} – {case_text}", chrome("Wind and earth action (6.3)", "Wind- und Erddruckeinwirkung (6.3)", ctx.locale)), rows: signature_field_rows(body, &signature, &action_paths)? },
         SignatureGroup { key: format!("{body}.panel"), title: chrome("Panel geometry and supports", "Tafelgeometrie und Auflager", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&wall.id, "walls", &["lengthM", "heightM", "thicknessM", "supportSides", "soilHeightM"]))? },
         status_group(ctx, body, &wall.id)?,
     ];
-    let alternative = format!("{} {}: {:.2} m × {:.2} m, {} {}.", chrome("Wall", "Wand", ctx.locale), wall.id, wall.length_m, wall.height_m, wall.support_sides, chrome("held sides", "gehaltene Seiten", ctx.locale));
+    let alternative = format!("{}: {} m × {} m, {} {}. {}: {case_text}.", wall_name(wall, ctx.locale), metres(wall.length_m, ctx.locale), metres(wall.height_m, ctx.locale), wall.support_sides, chrome("held sides", "gehaltene Seiten", ctx.locale), chrome("Wind and earth action", "Wind- und Erddruckeinwirkung", ctx.locale));
     render_signature_window(body, &chrome("Lateral loads on the wall panel", "Horizontallasten auf die Wandtafel", ctx.locale), &alternative, groups, &drawn, ctx.controller, ctx.windows, ctx.locale)
 }
 //#endregion 🔖️Lateral
@@ -251,3 +328,9 @@ pub fn render(role: &str, body: &str, ctx: &Ctx<'_>) -> Option<UiAssemblyResult<
 pub fn role_of_body(viewer: bool, body: &str) -> Option<&'static str> {
     [ROLE_ELEVATION, ROLE_REDUCTION, ROLE_ECCENTRICITY, ROLE_LATERAL].into_iter().find(|role| blocks::body_key(VARIANT, viewer, role) == body)
 }
+
+//#region 🧪️SelectionCases
+#[cfg(test)]
+#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
+pub mod selection_cases;
+//#endregion 🧪️SelectionCases

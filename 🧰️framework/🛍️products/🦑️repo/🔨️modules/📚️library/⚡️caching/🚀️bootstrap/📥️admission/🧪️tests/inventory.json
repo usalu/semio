@@ -1,0 +1,17 @@
+{
+  "tracked": [
+    ".🧬semio/modules/collection/ignored.json",
+    "app/modules/collection/keep.json",
+    "other/nonstructural.json",
+    "app/modules/nested/modules/collection/nested.json",
+    "app/modules/collection/line\nbreak.patch",
+    "nested/.🧬semio/modules/collection/ignored.json"
+  ],
+  "fresh": "new/modules/collection/fresh.json",
+  "expected": [
+    "app/modules/collection/keep.json",
+    "app/modules/collection/line\nbreak.patch",
+    "app/modules/nested/modules/collection/nested.json",
+    "new/modules/collection/fresh.json"
+  ]
+}

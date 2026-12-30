@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "queued",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": true
+    },
+    {
+      "id": "old-target",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 5,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "new-target-owed",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": true
+    },
+    {
+      "id": "no-target",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": null,
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "painted",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": true,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "cancelled",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": true,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "halted",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": true,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "fault",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": true,
+      "pending": false
+    },
+    {
+      "id": "settled",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": false,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "instance-changed",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 8,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "revision-changed",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r2",
+        "peer": "p1",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "peer-changed",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p2",
+        "scene": 11
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    },
+    {
+      "id": "scene-changed",
+      "current": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 11
+      },
+      "target": {
+        "instance": 7,
+        "generation": 4,
+        "revision": "r1",
+        "peer": "p1",
+        "scene": 12
+      },
+      "working": true,
+      "painted": false,
+      "cancelled": false,
+      "halted": false,
+      "fault": false,
+      "pending": false
+    }
+  ]
+}

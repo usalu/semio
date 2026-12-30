@@ -124,20 +124,26 @@ export function createPendingPicturesV1() {
 /** 🎞️ The stand-in of `file` through the browser's own scaled decode, with the size its pixels have as displayed. */
 export async function decodePendingPictureV1(file: Blob, current: () => boolean): Promise<Readonly<{ image: ImageBitmap; width: number; height: number }> | undefined> {
   if (!current() || typeof createImageBitmap !== "function") return undefined;
-  let webp = false;
-  if (file.type === "image/webp" || file.type === "" || file.type === "application/octet-stream") {
+  let webp = false, media = file.type;
+  const neutral = media === "" || media === "application/octet-stream";
+  if (media === "image/webp" || neutral) {
     const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
     if (!current()) return undefined;
     webp = head.length >= 12 && head[0] === 82 && head[1] === 73 && head[2] === 70 && head[3] === 70 && head[8] === 87 && head[9] === 69 && head[10] === 66 && head[11] === 80;
+    if (neutral) {
+      if (webp) media = "image/webp";
+      else if (head.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => head[index] === value)) media = "image/png";
+      else if (head.length >= 3 && head[0] === 255 && head[1] === 216 && head[2] === 255) media = "image/jpeg";
+    }
   }
-  if (!webp && !file.type.startsWith("image/")) return undefined;
+  if (!webp && !media.startsWith("image/")) return undefined;
   const stated = await readStatedPictureSizeV1(file);
   if (!current() || !stated || !stated.width || !stated.height) return undefined;
   const longest = Math.max(stated.width, stated.height), shortest = Math.min(stated.width, stated.height);
   if (longest > shortest * PENDING_PICTURE_SIDE_V1) return undefined;
   if (!webp) {
     const width = Math.min(shortest, Math.floor(PENDING_PICTURE_SIDE_V1 * shortest / longest));
-    const image = await createImageBitmap(file, { resizeWidth: width, resizeQuality: "medium" });
+    const image = await createImageBitmap(media === file.type ? file : new Blob([file], { type: media }), { resizeWidth: width, resizeQuality: "medium" });
     if (!current()) { image.close(); return undefined; }
     const turned = image.width > image.height !== stated.width > stated.height && image.width !== image.height;
     return { image, width: turned ? stated.height : stated.width, height: turned ? stated.width : stated.height };

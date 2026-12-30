@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {"id": "late-open-row-on-a-pass", "built": "pass", "builtOn": [], "citing": [["open"]], "status": "unverifiedBasis", "listed": ["open"], "named": []},
+    {"id": "late-open-row-on-a-warning", "built": "warning", "builtOn": [], "citing": [["open"]], "status": "unverifiedBasis", "listed": ["open"], "named": []},
+    {"id": "late-open-row-on-a-fail", "built": "fail", "builtOn": [], "citing": [["open"]], "status": "fail", "listed": [], "named": []},
+    {"id": "late-own-assumption-on-a-pass", "built": "pass", "builtOn": [], "citing": [["own"]], "status": "unverifiedBasis", "listed": ["own"], "named": ["own"]},
+    {"id": "late-own-assumption-on-a-warning", "built": "warning", "builtOn": [], "citing": [["own"]], "status": "unverifiedBasis", "listed": ["own"], "named": ["own"]},
+    {"id": "late-own-assumption-on-a-fail", "built": "fail", "builtOn": [], "citing": [["own"]], "status": "fail", "listed": [], "named": ["own"]},
+    {"id": "late-verified-row-on-a-pass", "built": "pass", "builtOn": [], "citing": [["verified"]], "status": "pass", "listed": [], "named": []},
+    {"id": "a-second-citation-extends-the-one-sentence", "built": "pass", "builtOn": ["open"], "citing": [["open2"], ["open", "open2"]], "status": "unverifiedBasis", "listed": ["open", "open2"], "named": []},
+    {"id": "an-assumption-cited-again-is-named-once", "built": "pass", "builtOn": ["own"], "citing": [["own"], ["own", "open"]], "status": "unverifiedBasis", "listed": ["own", "open"], "named": ["own"]},
+    {"id": "citing-nothing-changes-nothing", "built": "warning", "builtOn": ["open"], "citing": [[]], "status": "unverifiedBasis", "listed": ["open"], "named": []}
+  ]
+}

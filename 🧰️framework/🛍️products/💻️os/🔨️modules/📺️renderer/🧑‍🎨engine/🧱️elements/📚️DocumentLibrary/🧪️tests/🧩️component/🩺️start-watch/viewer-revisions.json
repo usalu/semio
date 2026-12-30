@@ -1,0 +1,50 @@
+[
+  {
+    "name": "unchanged head",
+    "opened": 4,
+    "events": [
+      4,
+      3
+    ],
+    "head": 4,
+    "stopped": false,
+    "shown": 0
+  },
+  {
+    "name": "save before subscribe",
+    "opened": 4,
+    "events": [],
+    "head": 5,
+    "stopped": false,
+    "shown": 1
+  },
+  {
+    "name": "save during head read",
+    "opened": 4,
+    "events": [
+      6,
+      5
+    ],
+    "head": 5,
+    "stopped": false,
+    "shown": 1
+  },
+  {
+    "name": "retired before head returns",
+    "opened": 4,
+    "events": [],
+    "head": 5,
+    "stopped": true,
+    "shown": 0
+  },
+  {
+    "name": "retired with a pending notification",
+    "opened": 4,
+    "events": [
+      5
+    ],
+    "head": 5,
+    "stopped": true,
+    "shown": 0
+  }
+]

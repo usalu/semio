@@ -4,12 +4,6 @@ use semio_framework_pack_json::{parse, JsonMemberPolicy, Value};
 const IMPERIAL: &str = include_str!("../🧫️fixtures/imperial-two-rooms.xml");
 const EXPECTED: &str = include_str!("../🧫️fixtures/expected.json");
 
-macro_rules! bim_fixture {
-    ($folder:literal) => {
-        include_str!(concat!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/", $folder, "/gbxml.xml"))
-    };
-}
-
 fn expected() -> Value {
     parse(EXPECTED, JsonMemberPolicy::Reject).expect("expected.json")
 }
@@ -132,7 +126,11 @@ fn air_change_rates_become_infiltration_weighted_by_space_volume() {
 
 #[test]
 fn the_bim_gbxml_exports_open() {
-    for (case, text) in [("bim-box", bim_fixture!("🏠️box")), ("bim-stack", bim_fixture!("🧱️stack")), ("bim-zoning", bim_fixture!("🏘️zoning"))] {
+    for (case, text) in [
+        ("bim-box", include_str!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/🏠️box/gbxml.xml")),
+        ("bim-stack", include_str!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/🧱️stack/gbxml.xml")),
+        ("bim-zoning", include_str!("../../../../../../../../../../../../../../../../🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🌿️gbxml/🏘️zoning/gbxml.xml")),
+    ] {
         matches_the_independent_reading(text, case);
     }
 }

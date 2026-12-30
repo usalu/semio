@@ -91,7 +91,7 @@ slow-timeout = { period = "1200s", terminate-after = 1 }
 
 
 [[profile.quick.overrides]]
-filter = 'package(semio-hub-norm)'
+filter = 'package(semio-hub-norm-energy)'
 slow-timeout = { period = "1800s", terminate-after = 1 }
 
 
@@ -101,7 +101,7 @@ slow-timeout = { period = "1800s", terminate-after = 1 }
 
 
 [[profile.quick.overrides]]
-filter = 'package(semio-hub-norm-energy)'
+filter = 'package(semio-hub-norm-eurocode-ground)'
 slow-timeout = { period = "1800s", terminate-after = 1 }
 
 
@@ -112,6 +112,11 @@ slow-timeout = { period = "1800s", terminate-after = 1 }
 
 [[profile.quick.overrides]]
 filter = 'package(semio-hub-norm-eurocode-materials)'
+slow-timeout = { period = "1800s", terminate-after = 1 }
+
+
+[[profile.quick.overrides]]
+filter = 'package(semio-hub-norm-product-data)'
 slow-timeout = { period = "1800s", terminate-after = 1 }
 
 

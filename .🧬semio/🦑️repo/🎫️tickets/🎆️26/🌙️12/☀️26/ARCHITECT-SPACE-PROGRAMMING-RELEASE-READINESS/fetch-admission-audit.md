@@ -1,0 +1,3 @@
+# Managed Cargo fetch admission
+
+The managed `repo cargo` request parser accepts store, configuration, parallelism, capture, source-root/digest and offload; unknown options are refused. There is no request-level memory override. `--parallelism=1` is already its minimum positive value. The retained Cargo session requires paid compiler capacity and attaches the scheduler broker. No lower-memory approved fetch route was established. `repo run workspace:deps-cargo` is the documented registry funding route, but this inspection did not establish a smaller reservation for it. No lease-free cache recovery was proven.

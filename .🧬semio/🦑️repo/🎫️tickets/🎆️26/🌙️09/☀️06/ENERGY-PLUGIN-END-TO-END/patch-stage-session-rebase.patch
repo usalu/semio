@@ -1,0 +1,185 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🧬️schema/🔣️.json
+@@ -81,6 +81,40 @@
+           }
+         }
+       }
++    },
++    "creates": {
++      "type": "array",
++      "maxItems": 64,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "path",
++          "pre",
++          "post",
++          "content"
++        ],
++        "properties": {
++          "path": {
++            "type": "string",
++            "minLength": 1,
++            "maxLength": 256
++          },
++          "pre": {
++            "type": "null"
++          },
++          "post": {
++            "type": "string",
++            "pattern": "^[0-9a-f]{64}$"
++          },
++          "content": {
++            "type": "string",
++            "minLength": 1,
++            "maxLength": 128,
++            "pattern": "^[A-Za-z0-9._-]+$"
++          }
++        }
++      }
+     }
+   }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts
+@@ -10,7 +10,8 @@
+ 
+ type FileRow=Readonly<{path:string;pre:string;post:string}>;
+ type InputRow=Readonly<{path:string;sha256:string}>;
+-type Descriptor=Readonly<{version:1;lane:string;patch:string;patchSha256:string;files:readonly FileRow[];inputs?:readonly InputRow[]}>;
++type CreateRow=Readonly<{path:string;pre:null;post:string;content:string}>;
++type Descriptor=Readonly<{version:1;lane:string;patch:string;patchSha256:string;files:readonly FileRow[];inputs?:readonly InputRow[];creates?:readonly CreateRow[]}>;
+ const maximum=16*1024*1024;
+ 
+ /** 🛡️ Reads a bounded regular file with stable physical identity. */
+@@ -30,8 +31,16 @@
+  return current;
+ }
+ 
++/** 🚫️ Refuses an occupied destination and links or non-directories in any existing ancestor. */
++export function patchStageAbsentPathV1(root:string,path:string,policy:LandPolicyV1):string {
++ if(isAbsolute(path)||path.includes("\\")||path.includes(":")||path.split("/").some(part=>!part||part==="."||part==="..")||!path.startsWith("✏️s/")||landPathV1(root,root,path,policy)!==path)throw Error("owned relative source path required");
++ let current=realpathSync(root);const parts=path.split("/");
++ for(let i=0;i<parts.length;i++){current=join(current,parts[i]!);const entry=lstatSync(current,{throwIfNoEntry:false});if(entry===undefined)break;if(i===parts.length-1||entry.isSymbolicLink()||!entry.isDirectory())throw Error("create destination occupied or linked");}
++ return current;
++}
++
+ /** 🧾️ Reads exact bounded patch input into an ordinary in-memory land changeset. */
+-export function readPatchStageV1(root:string,directory:string,policy:LandPolicyV1):Readonly<{changeset:LandChangesetV1;digest:string;verify:()=>void;inputPaths:readonly string[];verifyInputs:(root:string)=>void}> {
++export function readPatchStageV1(root:string,directory:string,policy:LandPolicyV1):Readonly<{changeset:LandChangesetV1;digest:string;verify:()=>void;inputPaths:readonly string[];verifyInputs:(root:string)=>void;verifyOutput:(root:string)=>void}> {
+  const descriptorBytes=stableFileV1(join(directory,"patch-stage.json"),maximum),document=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(descriptorBytes));
+  if(validateJsonSchemaSubset(schema as never,document,schema as never).length)throw Error("invalid patch stage descriptor");
+  const desc=document as Descriptor,patchBytes=stableFileV1(join(directory,desc.patch),maximum);
+@@ -50,7 +59,7 @@
+  }
+  const inputs=desc.inputs??[],seen=new Set(rows.keys()),physical=new Set<string>();
+  const identity=(file:string)=>{const stat=lstatSync(file);return `${stat.dev}:${stat.ino}`;};
+- if(rows.size+inputs.length>policy.limits.maximumEntries)throw Error("patch input count exceeded");
++ if(rows.size+inputs.length+(desc.creates?.length??0)>policy.limits.maximumEntries)throw Error("patch input count exceeded");
+  for(const row of desc.files)physical.add(identity(patchStageSourcePathV1(root,row.path,policy)));
+  for(const row of inputs){
+   if(seen.has(row.path))throw Error("duplicate or overlapping input path");seen.add(row.path);
+@@ -59,9 +68,18 @@
+   if(total>maximum)throw Error("patch input byte limit exceeded");
+   if(landHashV1(bytes)!==row.sha256)throw refuseStageRunV1("stale","stage.pinned-input-changed",{path:row.path});
+  }
+- const output=applyToolingPatchImagesV1(source,patch);if(output.size!==rows.size||[...output.values()].reduce((sum,bytes)=>sum+bytes.byteLength,0)>policy.limits.maximumBytes)throw Error("patch file set or size changed");
+- const bases:Record<string,string>={},entries=[];
++ const creates=desc.creates??[],createBytes=new Map<string,Uint8Array>(),contentNames=new Set<string>(["patch-stage.json",desc.patch]);
++ for(const row of creates){
++  if(damagedNameV1(row.path))throw refuseLandV1("invalid","path.damaged",{path:escapedNameV1(row.path)});
++  if([...seen].some(path=>path===row.path||path.startsWith(row.path+"/")||row.path.startsWith(path+"/"))||contentNames.has(row.content))throw Error("duplicate or overlapping create path or content");seen.add(row.path);contentNames.add(row.content);
++  patchStageAbsentPathV1(root,row.path,policy);
++  const blob=stableFileV1(join(directory,row.content),maximum,true);total+=blob.length;
++  if(total>maximum||landHashV1(blob)!==row.post)throw Error("create postimage changed");createBytes.set(row.path,blob);
++ }
++ const output=applyToolingPatchImagesV1(source,patch);if(output.size!==rows.size||[...output.values(),...createBytes.values()].reduce((sum,bytes)=>sum+bytes.byteLength,0)>policy.limits.maximumBytes)throw Error("patch file set or size changed");
++ const bases:Record<string,string|null>={},entries=[];
+  for(const [path,bytes] of output){const row=rows.get(path);if(!row||landHashV1(bytes)!==row.post)throw Error("patch postimage changed");bases[path]=row.pre;entries.push({path,op:"write" as const,base:row.pre,after:row.post,area:landAreaOfV1(path,policy).area});}
++ for(const row of creates){const bytes=createBytes.get(row.path)!;output.set(row.path,bytes);bases[row.path]=null;entries.push({path:row.path,op:"write" as const,base:null,after:row.post,area:landAreaOfV1(row.path,policy).area});}
+  entries.sort((a,b)=>a.path.localeCompare(b.path));
+  const stage={version:1 as const,id:"patch",lane:desc.lane,title:"patch",bases,deletes:[]};
+  const verifyInputs=(sourceRoot:string)=>{
+@@ -69,6 +87,7 @@
+   const held=new Set(desc.files.map(row=>identity(patchStageSourcePathV1(sourceRoot,row.path,policy))));
+   for(const row of inputs){const file=patchStageSourcePathV1(sourceRoot,row.path,policy),bytes=stableFileV1(file,maximum,true),key=identity(file);if(held.has(key))throw Error("duplicate or overlapping input identity");held.add(key);if(landHashV1(bytes)!==row.sha256)throw refuseStageRunV1("stale","stage.pinned-input-changed",{path:row.path});}
+  };
+- const verify=()=>{for(const row of desc.files)if(landHashV1(stableFileV1(patchStageSourcePathV1(root,row.path,policy),maximum))!==row.pre)throw Error("source preimage changed");verifyInputs(root);};
+- return {changeset:{stage,entries,bytes:output},digest:landHashV1(descriptorBytes),verify,inputPaths:inputs.map(row=>row.path),verifyInputs};
++ const verify=()=>{for(const row of desc.files)if(landHashV1(stableFileV1(patchStageSourcePathV1(root,row.path,policy),maximum))!==row.pre)throw Error("source preimage changed");for(const row of creates){patchStageAbsentPathV1(root,row.path,policy);if(landHashV1(stableFileV1(join(directory,row.content),maximum,true))!==row.post)throw Error("create postimage changed");}verifyInputs(root);};
++ const verifyOutput=(sourceRoot:string)=>{for(const row of [...desc.files,...creates])if(landHashV1(stableFileV1(patchStageSourcePathV1(sourceRoot,row.path,policy),maximum))!==row.post)throw Error("overlay postimage changed");};
++ return {changeset:{stage,entries,bytes:output},digest:landHashV1(descriptorBytes),verify,inputPaths:inputs.map(row=>row.path),verifyInputs,verifyOutput};
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts
+@@ -9,7 +9,7 @@
+ import {stageBatchInputsV1,stageClosedLockInputsV1,type StageClosedLockSelectionV1} from "./🧺️batch-input/🟦️.ts";
+ import {landOverlayBaseV1} from "../🏠️overlay-base/🟦️.ts";
+ import {landBuildOverlayV1,landCloneTreeV1,landOverlayMarkerV1,landRemoveOverlayV1,landReplaceOverlayFileV1,landUpdateTreeV1} from "../🪟️overlay/🟦️.ts";
+-import {readPatchStageV1} from "./🩹️patch/🟦️.ts";
++import {readPatchStageV1,patchStageAbsentPathV1,patchStageSourcePathV1} from "./🩹️patch/🟦️.ts";
+ import {connectChangeJournalV1} from "../../🏡️resident/📜️journal/🟦️.ts";
+ import {STAGE_SYNC_POLICY_V1,readStageSyncManifestV1,stageBreatheV1,stagePlanSyncV1,stageSyncPaceV1,stageSyncRowsV1,stageSyncTreeV1,writeStageSyncManifestV1,type StageSyncHooksV1,type StageSyncJournalV1,type StageSyncManifestV1,type StageSyncPlanV1} from "./🔁️change-sync/🟦️.ts";
+ import {STAGE_POOL_POLICY_V1,stagePoolCountV1,stagePoolUnfinishedV1,stagePoolHolderNameV1,stagePoolSetAsideV1,stagePoolTakeV1,writeStagePoolMarkerV1,type StagePoolPolicyV1} from "./🎰️pool/🟦️.ts";
+@@ -60,7 +60,7 @@
+ 
+ /** 🧱️ Makes the sibling folders of the live checkout that the land overlay only links (`realFolders`) real folders of the overlay and puts the staged writes and deletes below them on top; the real folders of an earlier run are set aside while the land build runs (it removes what it does not clone) and put back before they are brought up to date, by the rows of the change journal or by a walk (`plan`). A folder `hooks.omitted` names stays empty; `after` runs before the staged writes. A run that dies here leaves an unfinished overlay, which the next run never trusts.
+  * @see ./🧪️tests/📌️interrupted-run/🟦️.ts */
+-function stageRealFoldersV1(root:string,overlay:string,changeset:LandChangesetV1,rule:typeof STAGE_RUN_PROTOCOL_V1,plan:StageSyncPlanV1,signal:AbortSignal|undefined,notice:(line:string)=>void,language:StageRunLanguageV1,exclusive:boolean=false,hooks:StageSyncHooksV1={},after:()=>Promise<void>=async()=>{}):Readonly<{outside:LandChangesetV1;restore:()=>Promise<void>}>{
++function stageRealFoldersV1(root:string,overlay:string,changeset:LandChangesetV1,rule:typeof STAGE_RUN_PROTOCOL_V1,plan:StageSyncPlanV1,signal:AbortSignal|undefined,notice:(line:string)=>void,language:StageRunLanguageV1,exclusive:boolean=false,hooks:StageSyncHooksV1={},after:()=>Promise<void>=async()=>{},beforeWrite:(path:string,base:string|null)=>void=()=>{}):Readonly<{outside:LandChangesetV1;restore:()=>Promise<void>}>{
+  const keep=overlay+rule.realSuffix,inside=(path:string):boolean=>rule.realFolders.includes(path.split("/")[0]!);
+  const outside=Object.freeze({...changeset,entries:Object.freeze(changeset.entries.filter(entry=>!inside(entry.path)))}) as LandChangesetV1;
+  if(exclusive)mkdirSync(dirname(keep),{recursive:true});
+@@ -87,7 +87,7 @@
+    await after();
+    for(const entry of changeset.entries)if(inside(entry.path)){
+     const path=join(overlay,entry.path);
+-    if(entry.op==="write")landReplaceOverlayFileV1(path,changeset.bytes.get(entry.path)!);else rmSync(path,{force:true});
++    if(entry.op==="write"){beforeWrite(entry.path,entry.base);if(entry.base===null){mkdirSync(dirname(path),{recursive:true});writeFileSync(path,changeset.bytes.get(entry.path)!,{flag:"wx"});}else landReplaceOverlayFileV1(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});
+    }
+   }finally{if(identity!==undefined)rmSync(keep,{recursive:true,force:true});}
+   rmSync(keep,{recursive:true,force:true});
+@@ -290,13 +290,13 @@
+    const plan=Object.freeze({...walked,linked:(relative:string):boolean=>omitted.has(relative.replaceAll("\\","/"))||walked.linked(relative)}) as StageSyncPlanV1;
+    notice(text("progress.sync.full",{reason:plan.mode==="full"?plan.reason:""}));
+    throwIfCancelled(request.signal);
+-   const real=stageRealFoldersV1(request.root,overlay,patch.changeset,rule,plan,request.signal,notice,request.language,true);
++   const real=stageRealFoldersV1(request.root,overlay,patch.changeset,rule,plan,request.signal,notice,request.language,true,{},async()=>{},(path,base)=>{patch.verify();if(base===null)patchStageAbsentPathV1(overlay,path,policy);else patchStageSourcePathV1(overlay,path,policy);});
+    try{await (ports.build??landBuildOverlayV1)(request.root,overlay,real.outside,{...request.signal?{signal:request.signal}:{}},stageLandPolicyV1(policy,rule));}
+    finally{await real.restore();}
+    throwIfCancelled(request.signal);
+    for(const path of omitted){const target=join(overlay,path),held=lstatSync(target,{throwIfNoEntry:false});if(held?.isSymbolicLink())unlinkSync(target);else if(held!==undefined)rmSync(target,{recursive:true,force:true});}
+    notice(text("progress.sync.done",{seconds:seconds(begin,now)}));
+-   patch.verify();patch.verifyInputs(overlay);
++   patch.verify();patch.verifyInputs(overlay);patch.verifyOutput(overlay);
+    if((door(overlay)==="live")!==live)throw Error("patch live door changed");
+    return await body(overlay,{patch,live},policy);
+   }finally{await landRemoveOverlayV1(overlay,{},policy);}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🧪️tests/🟦️.test.ts
+@@ -122,3 +122,20 @@
+   }
+  }finally{rmSync(dir,{recursive:true,force:true});}
+ });
++
++test("patch stage creates only absent owned paths and rechecks every authority",()=>{
++ const dir=mkdtempSync(join(tmpdir(),"patch-create-")),root=join(dir,"root"),stage=join(dir,"stage"),{path,before,after,patch}=fixture;
++ try {
++  mkdirSync(join(root,"✏️s"),{recursive:true});mkdirSync(stage);writeFileSync(join(root,path),before);writeFileSync(join(stage,"input.patch"),patch);
++  const content="pub fn action() {}\n",target="✏️s/new/action.rs";writeFileSync(join(stage,"created.rs"),content);
++  const descriptor={version:1,lane:"ifc",patch:"input.patch",patchSha256:hash(patch),files:[{path,pre:hash(before),post:hash(after)}],creates:[{path:target,pre:null,post:hash(content),content:"created.rs"}]};
++  const write=()=>writeFileSync(join(stage,"patch-stage.json"),JSON.stringify(descriptor));write();
++  expect(applyPatch(before,patch)).toBe(after);const result=readPatchStageV1(root,stage,readLandPolicyV1());
++  expect(result.changeset.entries.find(e=>e.path===target)?.base).toBeNull();expect(Buffer.from(result.changeset.bytes.get(target)!).toString()).toBe(content);result.verify();
++  mkdirSync(join(root,"✏️s/new"));writeFileSync(join(root,target),"foreign");expect(()=>result.verify()).toThrow();expect(()=>readPatchStageV1(root,stage,readLandPolicyV1())).toThrow();rmSync(join(root,target));
++  rmSync(join(root,"✏️s/new"),{recursive:true});symlinkSync(join(root,"✏️s"),join(root,"✏️s/new"));expect(()=>readPatchStageV1(root,stage,readLandPolicyV1())).toThrow();rmSync(join(root,"✏️s/new"));
++  writeFileSync(join(stage,"created.rs"),"drift");expect(()=>result.verify()).toThrow();writeFileSync(join(stage,"created.rs"),content);
++  descriptor.creates[0]!.post=hash("wrong");write();expect(()=>readPatchStageV1(root,stage,readLandPolicyV1())).toThrow();descriptor.creates[0]!.post=hash(content);
++  descriptor.creates[0]!.path="../escape";write();expect(()=>readPatchStageV1(root,stage,readLandPolicyV1())).toThrow();descriptor.creates[0]!.path=path;write();expect(()=>readPatchStageV1(root,stage,readLandPolicyV1())).toThrow();descriptor.creates[0]!.path=target;writeFileSync(join(stage,"second.rs"),content);descriptor.creates.push({...descriptor.creates[0]!,path:target+"/child",content:"second.rs"});write();expect(()=>readPatchStageV1(root,stage,readLandPolicyV1())).toThrow();
++ } finally {rmSync(dir,{recursive:true,force:true});}
++});

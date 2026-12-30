@@ -1,0 +1,5 @@
+# Forms commands XLSX dependency route
+
+The commands crate does not directly reference the XLSX composer or model in its mounted command sources; its direct dependencies on both were removed. The commands-exchange crate mounts export-responses, which calls encode_xlsx. It now depends on the existing semio-s-artifact-stdio-xlsx-base-io package directly and calls that leaf at the same io::export::serializers::encode_xlsx path. The former composer reexports exactly that IO module from the same package (20261227T092211359Z-47636-qs0pm4), preserving the physical codec and signature. A direct relative dependency path avoids editing the shared Forms workspace manifest.
+
+Language-neutral route fixture forms-xlsx-command-route.json was red 20261227T092240342Z-48678-iczraf and green 20261227T092308231Z-49519-0uxdyq, using Bun TOML parsing. Independent Python tomllib and path resolution agreed (20261227T092328265Z-50056-q07hlo). No Cargo build or lockfile edit was performed; the parent owns the coordinated offline lock refresh and actual compilation.

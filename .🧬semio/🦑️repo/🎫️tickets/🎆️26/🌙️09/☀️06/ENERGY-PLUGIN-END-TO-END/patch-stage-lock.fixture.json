@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "name": "middle",
+      "before": "one\ntwo\nthree\n",
+      "after": "one\n2\nthree\n"
+    },
+    {
+      "name": "insert-first",
+      "before": "b\nc\n",
+      "after": "a\nb\nc\n"
+    },
+    {
+      "name": "delete-last",
+      "before": "a\nb\n",
+      "after": "a\n"
+    },
+    {
+      "name": "no-final-newline",
+      "before": "alpha\nlast",
+      "after": "alpha\nnew"
+    },
+    {
+      "name": "crlf",
+      "before": "a\r\nb\r\n",
+      "after": "a\r\nc\r\n"
+    },
+    {
+      "name": "empty-original",
+      "before": "",
+      "after": "new\n"
+    },
+    {
+      "name": "empty-output",
+      "before": "old\n",
+      "after": ""
+    },
+    {
+      "name": "unchanged",
+      "before": "same\n",
+      "after": "same\n"
+    }
+  ]
+}

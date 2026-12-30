@@ -46,6 +46,13 @@ export interface ShootingAsset {
   scale?: [number, number, number];
 }
 
+/** 🧩️ One ordered asset selected by a shot. */
+export interface ShootingShotSource {
+  assetId: string;
+  opacity?: number;
+  role?: "subject" | "cutter";
+}
+
 export interface ShootingShot {
   id: string;
   label: string;
@@ -59,6 +66,7 @@ export interface ShootingShot {
   autoFit?: boolean;
   resolution?: number;
   scale?: number;
+  sources?: ShootingShotSource[];
   section?: ShootingSection;
 }
 
@@ -100,6 +108,7 @@ export interface ShootingLayerMapping {
   target?: string;
   color?: string;
   width?: number;
+  opacity?: number;
   fillColor?: string;
   visible: boolean;
 }

@@ -51,13 +51,29 @@
             "type": "string"
           },
           "x-semio-ui": {
-            "widget": "text",
+            "widget": "reference",
             "role": "value",
             "label": {
               "en": "Members",
               "de": "Mitglieder"
+            },
+            "ref": {
+              "kind": "object",
+              "domain": "mesh",
+              "granularity": "object"
             }
           }
+        }
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Group",
+          "de": "Gruppe"
+        },
+        "description": {
+          "en": "The group to create.",
+          "de": "Die zu erstellende Gruppe."
         }
       }
     }

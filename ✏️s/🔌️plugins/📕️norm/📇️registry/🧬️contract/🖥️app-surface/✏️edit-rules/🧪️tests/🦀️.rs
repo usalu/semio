@@ -173,3 +173,25 @@ fn a_parent_replacement_uses_companions_relative_to_its_own_concrete_boundary() 
     }));
     assert_eq!(tree, DslValue::from(&case["tree"]));
 }
+
+/// 🔤️ Every picked text becomes the value its declared input schema names, below an object or a list row too, and a text that is no clean value is refused naming the field.
+#[test]
+fn a_picked_text_is_typed_by_the_declared_input_schema() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🪆️nested-edit/🧫️cases/🔣️.json")).expect("language-neutral cases");
+    for case in fixture["pickedText"].as_array().expect("picked text cases") {
+        let name = case["name"].as_str().expect("name");
+        let mut input = case["schema"].clone();
+        input["x-semio-ui"] = serde_json::json!({ "label": { "en": "Value", "de": "Wert" } });
+        let schema = serde_json::json!({ "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": input } }).to_string();
+        let input = semio_framework::mutation_input_defs(&schema, &|_: &str| None::<DslValue>).unwrap_or_else(|error| panic!("{name}: {error}")).into_iter().next().expect("one input");
+        let (path, text) = (case["path"].as_str().expect("path"), case["text"].as_str().expect("text"));
+        let segments = if path.is_empty() { Vec::new() } else { parse_path(path).expect("path") };
+        let (leaf, nullable) = picked_text::leaf_of(input.schema, input.nullable, &segments).unwrap_or_else(|| panic!("{name}: the schema declares the leaf"));
+        assert_eq!(nullable, case["nullable"].as_bool().unwrap_or_default(), "{name}");
+        match (typed_text(&leaf, "field", text), case.get("value")) {
+            (Ok(value), Some(expected)) => assert_eq!(value, DslValue::from(expected), "{name}"),
+            (Err(error), None) => assert!(error.contains("'field'") && error.contains(text), "{name}: {error}"),
+            (result, expected) => panic!("{name}: {result:?} instead of {expected:?}"),
+        }
+    }
+}

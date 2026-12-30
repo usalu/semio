@@ -1,0 +1,138 @@
+[
+  {
+    "utility": "uvSelect",
+    "opensFill": false,
+    "tool": "fill",
+    "ownsPaint": false,
+    "control": "uvSelect"
+  },
+  {
+    "utility": "uvLasso",
+    "opensFill": false,
+    "tool": "fill",
+    "ownsPaint": false,
+    "control": "uvLasso"
+  },
+  {
+    "utility": "uvMove",
+    "opensFill": false,
+    "tool": "fill",
+    "ownsPaint": false,
+    "control": "uvMove"
+  },
+  {
+    "utility": "uvRotate",
+    "opensFill": false,
+    "tool": "fill",
+    "ownsPaint": false,
+    "control": "uvRotate"
+  },
+  {
+    "utility": "uvScale",
+    "opensFill": false,
+    "tool": "fill",
+    "ownsPaint": false,
+    "control": "uvScale"
+  },
+  {
+    "utility": null,
+    "opensFill": true,
+    "tool": "fill",
+    "ownsPaint": true,
+    "control": "fill"
+  },
+  {
+    "utility": "uvMove",
+    "window": "first",
+    "focused": "second",
+    "windows": {
+      "first": null,
+      "second": "uvSelect"
+    },
+    "opensFill": true,
+    "tool": "fill",
+    "ownsPaint": true,
+    "control": "fill"
+  },
+  {
+    "utility": null,
+    "window": "first",
+    "focused": "second",
+    "windows": {
+      "first": "uvMove",
+      "second": null
+    },
+    "opensFill": false,
+    "tool": "fill",
+    "ownsPaint": false,
+    "control": "uvMove"
+  },
+  {
+    "utility": "uvSelect",
+    "window": "second",
+    "focused": "first",
+    "windows": {
+      "first": "uvRotate",
+      "second": null
+    },
+    "opensFill": true,
+    "tool": "fill",
+    "ownsPaint": true,
+    "control": "fill"
+  },
+  {
+    "utility": null,
+    "window": "second",
+    "focused": "first",
+    "windows": {
+      "first": null,
+      "second": "uvScale"
+    },
+    "opensFill": false,
+    "tool": "fill",
+    "ownsPaint": false,
+    "control": "uvScale"
+  },
+  {
+    "utility": null,
+    "tool": null,
+    "ownsPaint": false,
+    "opensFill": false,
+    "control": ""
+  },
+  {
+    "utility": null,
+    "tool": "brush",
+    "ownsPaint": true,
+    "opensFill": false,
+    "control": "brush"
+  },
+  {
+    "utility": null,
+    "tool": "select",
+    "ownsPaint": false,
+    "opensFill": false,
+    "control": "select"
+  },
+  {
+    "utility": "uvMove",
+    "tool": null,
+    "ownsPaint": false,
+    "opensFill": false,
+    "control": "uvMove"
+  },
+  {
+    "utility": "move",
+    "tool": "fill",
+    "ownsPaint": false,
+    "opensFill": false,
+    "control": "move"
+  },
+  {
+    "utility": null,
+    "tool": "",
+    "ownsPaint": false,
+    "opensFill": false,
+    "control": ""
+  }
+]

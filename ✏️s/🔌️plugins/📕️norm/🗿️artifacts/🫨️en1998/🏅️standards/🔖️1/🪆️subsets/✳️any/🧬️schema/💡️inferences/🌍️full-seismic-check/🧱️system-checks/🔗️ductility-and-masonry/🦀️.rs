@@ -17,7 +17,7 @@ pub fn check_member_ductility(
         let mpath = format!("{}.members[id={}]", bpath, member.id);
         let mat = member.material;
         if mat == semio_s_artifact_norm_en1998_model::StructuralMaterial::Rc {
-            let min_b = part_1::rc_column_min_b_m(gov_dc);
+            let (min_b, min_b_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::rc_column_min_b_m(gov_dc));
             if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Column {
                 let ok = member.min_dimension_m + 1e-12 >= min_b;
                 let mut c = CheckResult::assess(
@@ -29,44 +29,21 @@ pub fn check_member_ductility(
                 )
                 .minimum(q_len(member.min_dimension_m), q_len(min_b))
                 .annex(annex)
-                .explanation(lc(&format!("b={:.3} m, required≥{min_b:.3} m", member.min_dimension_m), &format!("b={:.3} m, erforderlich≥{min_b:.3} m", member.min_dimension_m)));
+                .ndps(&min_b_ndps)
+                .explanation(lc(&format!("b={:.3} m, required≥{min_b:.3} m", member.min_dimension_m), &format!("b={} m, erforderlich≥{} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", member.min_dimension_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{min_b:.3}")))));
                 if !ok {
                     c = c.remedy(Remedy::at_least(
                         SubjectRef::new(bid, format!("{mpath}.minDimensionM"), lc("Min dimension", "Mindestabmessung")),
                         q_len(member.min_dimension_m),
                         q_len(min_b),
-                        lc(&format!("Increase column min dimension to {min_b:.3} m.",), &format!("Stützenmindestabmessung auf {min_b:.3} m erhöhen.")),
+                        lc(&format!("Increase column min dimension to {min_b:.3} m.",), &format!("Stützenmindestabmessung auf {} m erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{min_b:.3}")))),
                     ));
                 }
                 report.push(c.build());
             }
             
-            {
-                let mut c = CheckResult::assess(
-                    format!("en1998.1.{bid}.{}.member.{}.rc.rhoPrimeAbs", system.id, member.id),
-                    "DIN EN 1998-1",
-                    ClauseId::new("EN 1998-1", "1", "5.4.3"),
-                    SubjectRef::new(bid, format!("{mpath}.rhoPrime"), lc(&member.id, &member.id)),
-                    lc("RC reinforcement ρ′", "Stahlbetonbewehrung ρ′"),
-                )
-                .utilization(q_dim(member.rho_prime), q_dim(member.rho.max(1e-6)))
-                .annex(annex)
-                .explanation(lc(
-                    &format!("ρ′={:.4}, ρ={:.4}", member.rho_prime, member.rho),
-                    &format!("ρ′={:.4}, ρ={:.4} (Bewehrung)", member.rho_prime, member.rho),
-                ));
-                if member.rho_prime > member.rho + 1e-12 {
-                    c = c.remedy(Remedy::at_most(
-                        SubjectRef::new(bid, format!("{mpath}.rhoPrime"), lc("ρ′", "ρ′")),
-                        q_dim(member.rho_prime),
-                        q_dim(member.rho),
-                        lc("Reduce ρ′ to at most ρ.", "ρ′ auf höchstens ρ senken."),
-                    ));
-                }
-                report.push(c.build());
-            }
 if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
-                let min_b = part_1::rc_beam_min_b_m(gov_dc);
+                let (min_b, min_b_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::rc_beam_min_b_m(gov_dc));
                 let ok = member.min_dimension_m + 1e-12 >= min_b;
                 let mut c = CheckResult::assess(
                     format!("en1998.1.{bid}.{}.member.{}.rc.beamMinB", system.id, member.id),
@@ -77,21 +54,22 @@ if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
                 )
                 .minimum(q_len(member.min_dimension_m), q_len(min_b))
                 .annex(annex)
+                .ndps(&min_b_ndps)
                 .explanation(lc(
                     &format!("b={:.3} m, required≥{min_b:.3} m", member.min_dimension_m),
-                    &format!("b={:.3} m, erforderlich≥{min_b:.3} m", member.min_dimension_m),
+                    &format!("b={} m, erforderlich≥{} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", member.min_dimension_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{min_b:.3}"))),
                 ));
                 if !ok {
                     c = c.remedy(Remedy::at_least(
                         SubjectRef::new(bid, format!("{mpath}.minDimensionM"), lc("Min dimension", "Mindestabmessung")),
                         q_len(member.min_dimension_m),
                         q_len(min_b),
-                        lc(&format!("Increase beam min width to {min_b:.3} m."), &format!("Balkenmindestbreite auf {min_b:.3} m erhöhen.")),
+                        lc(&format!("Increase beam min width to {min_b:.3} m."), &format!("Balkenmindestbreite auf {} m erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{min_b:.3}")))),
                     ));
                 }
                 report.push(c.build());
             }
-            let (rho_min, rho_max) = part_1::rc_rho_limits(member.role.as_str(), gov_dc);
+            let ((rho_min, rho_max), rho_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::rc_rho_limits(member.role.as_str(), gov_dc));
             let ok_rho = member.rho + 1e-12 >= rho_min && member.rho <= rho_max + 1e-12;
             let mut c = CheckResult::assess(
                 format!("en1998.1.{bid}.{}.member.{}.rc.rho", system.id, member.id),
@@ -102,7 +80,8 @@ if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
             )
             .utilization(q_dim(member.rho), q_dim(if member.rho < rho_min { rho_min } else { rho_max }))
             .annex(annex)
-            .explanation(lc(&format!("ρ={:.4}, limits [{rho_min:.4}, {rho_max:.4}]", member.rho), &format!("ρ={:.4}, Grenzen [{rho_min:.4}, {rho_max:.4}]", member.rho)));
+                .ndps(&rho_ndps)
+            .explanation(lc(&format!("ρ={:.4}, limits [{rho_min:.4}, {rho_max:.4}]", member.rho), &format!("ρ={}, Grenzen [{}; {}]", semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", member.rho)), semio_s_plugin_norm_compliance::german_number(format_args!("{rho_min:.4}")), semio_s_plugin_norm_compliance::german_number(format_args!("{rho_max:.4}")))));
             if !ok_rho {
                 c = c.status(semio_s_plugin_norm_compliance::CheckStatus::Fail);
             }
@@ -111,44 +90,19 @@ if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
                     SubjectRef::new(bid, format!("{mpath}.rho"), lc("ρ", "ρ")),
                     q_dim(member.rho),
                     q_dim(rho_min),
-                    lc(&format!("Increase ρ to at least {rho_min:.4}.",), &format!("ρ auf mindestens {rho_min:.4} erhöhen.")),
+                    lc(&format!("Increase ρ to at least {rho_min:.4}.",), &format!("ρ auf mindestens {} erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{rho_min:.4}")))),
                 ));
             } else if member.rho > rho_max + 1e-12 {
                 c = c.remedy(Remedy::at_most(
                     SubjectRef::new(bid, format!("{mpath}.rho"), lc("ρ", "ρ")),
                     q_dim(member.rho),
                     q_dim(rho_max),
-                    lc(&format!("Reduce ρ to at most {rho_max:.4}.",), &format!("ρ auf höchstens {rho_max:.4} senken.")),
+                    lc(&format!("Reduce ρ to at most {rho_max:.4}.",), &format!("ρ auf höchstens {} senken.", semio_s_plugin_norm_compliance::german_number(format_args!("{rho_max:.4}")))),
                 ));
             }
             report.push(c.build());
 
-            {
-                let mut sc = CheckResult::assess(
-                    format!("en1998.1.{bid}.{}.member.{}.rc.noSteelClass", system.id, member.id),
-                    "DIN EN 1998-1",
-                    ClauseId::new("EN 1998-1", "1", "5"),
-                    SubjectRef::new(bid, format!("{mpath}.steelSectionClass"), lc(&member.id, &member.id)),
-                    lc("RC member has no steel section class", "Stahlbetonbauteil ohne Stahl-Querschnittsklasse"),
-                )
-                .utilization(q_dim(member.steel_section_class as f64), q_dim(0.5))
-                .annex(annex)
-                .explanation(lc(
-                    &format!("steelSectionClass={} (must be 0 for RC)", member.steel_section_class),
-                    &format!("Stahl-Querschnittsklasse={} (muss 0 für Stahlbeton sein)", member.steel_section_class),
-                ));
-                if member.steel_section_class != 0 {
-                    sc = sc.status(semio_s_plugin_norm_compliance::CheckStatus::Fail).remedy(Remedy::exactly(
-                        SubjectRef::new(bid, format!("{mpath}.steelSectionClass"), lc("Steel section class", "Stahl-Querschnittsklasse")),
-                        q_dim(member.steel_section_class as f64),
-                        q_dim(0.0),
-                        lc("Set steelSectionClass to 0 for RC members.", "Stahl-Querschnittsklasse für Stahlbeton auf 0 setzen."),
-                    ));
-                }
-                report.push(sc.build());
-            }
-
-            let w_min = part_1::rc_omega_wd_min(gov_dc);
+            let (w_min, w_min_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::rc_omega_wd_min(gov_dc));
             if w_min > 0.0 && member.role == semio_s_artifact_norm_en1998_model::MemberKind::Column {
                 let ok = member.omega_wd + 1e-12 >= w_min;
                 let mut c = CheckResult::assess(
@@ -160,64 +114,61 @@ if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
                 )
                 .minimum(q_dim(member.omega_wd), q_dim(w_min))
                 .annex(annex)
-                .explanation(lc(&format!("ω_wd={:.3}, required≥{w_min:.3}", member.omega_wd), &format!("ω_wd={:.3}, erforderlich≥{w_min:.3}", member.omega_wd)));
+                .ndps(&w_min_ndps)
+                .explanation(lc(&format!("ω_wd={:.3}, required≥{w_min:.3}", member.omega_wd), &format!("ω_wd={}, erforderlich≥{}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", member.omega_wd)), semio_s_plugin_norm_compliance::german_number(format_args!("{w_min:.3}")))));
                 if !ok {
                     c = c.remedy(Remedy::at_least(
                         SubjectRef::new(bid, format!("{mpath}.omegaWd"), lc("ω_wd", "ω_wd")),
                         q_dim(member.omega_wd),
                         q_dim(w_min),
-                        lc(&format!("Increase ω_wd to at least {w_min:.3}.",), &format!("ω_wd auf mindestens {w_min:.3} erhöhen.")),
+                        lc(&format!("Increase ω_wd to at least {w_min:.3}.",), &format!("ω_wd auf mindestens {} erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{w_min:.3}")))),
                     ));
                 }
                 report.push(c.build());
             }
             if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
                 let ratio = if member.rho > 1e-12 { member.rho_prime / member.rho } else { 0.0 };
-                let ok = ratio + 1e-12 >= 0.5;
+                let share = semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en1.rc.beam.compression-steel-share");
+                let ok = ratio + 1e-12 >= share;
                 let mut c = CheckResult::assess(
                     format!("en1998.1.{bid}.{}.member.{}.rc.rhoPrime", system.id, member.id),
                     "DIN EN 1998-1",
                     ClauseId::new("EN 1998-1", "1", "5.4.3.1.2"),
                     SubjectRef::new(bid, format!("{mpath}.rhoPrime"), lc(&member.id, &member.id)),
-                    lc("Beam ρ′/ρ ≥ 0.5", "Träger ρ′/ρ ≥ 0.5"),
+                    lc(&format!("Beam ρ′/ρ ≥ {share}"), &format!("Träger ρ′/ρ ≥ {share}", share = semio_s_plugin_norm_compliance::german_number(share))),
                 )
-                .minimum(q_dim(ratio), q_dim(0.5))
+                .minimum(q_dim(ratio), q_dim(share))
                 .annex(annex)
-                .explanation(lc(&format!("beam reinforcement ratio ρ′/ρ={ratio:.3}"), &format!("Träger-Bewehrungsverhältnis ρ′/ρ={ratio:.3}")));
+                .ndp("ndp.en1998.en1.rc.beam.compression-steel-share")
+                .explanation(lc(&format!("beam reinforcement ratio ρ′/ρ={ratio:.3}"), &format!("Träger-Bewehrungsverhältnis ρ′/ρ={}", semio_s_plugin_norm_compliance::german_number(format_args!("{ratio:.3}")))));
                 if !ok {
-                    let req = 0.5 * member.rho;
+                    let req = share * member.rho;
                     c = c.remedy(Remedy::at_least(
                         SubjectRef::new(bid, format!("{mpath}.rhoPrime"), lc("ρ′", "ρ′")),
                         q_dim(member.rho_prime),
                         q_dim(req),
-                        lc(&format!("Increase ρ′ to at least {req:.4}.",), &format!("ρ′ auf mindestens {req:.4} erhöhen.")),
+                        lc(&format!("Increase ρ′ to at least {req:.4}.",), &format!("ρ′ auf mindestens {} erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{req:.4}")))),
                     ));
                 }
                 report.push(c.build());
             }
             if member.role != semio_s_artifact_norm_en1998_model::MemberKind::Column {
-                let mut c = CheckResult::assess(
-                    format!("en1998.1.{bid}.{}.member.{}.rc.omegaWdBeam", system.id, member.id),
-                    "DIN EN 1998-1",
-                    ClauseId::new("EN 1998-1", "1", "5.4.3.2.2"),
-                    SubjectRef::new(bid, format!("{mpath}.omegaWd"), lc(&member.id, &member.id)),
-                    lc("RC beam confinement ω_wd (recorded)", "Stahlbetonbalken-Umschnürung ω_wd (dokumentiert)"),
-                )
-                .utilization(q_dim(member.omega_wd), q_dim(0.30))
-                .annex(annex)
-                .explanation(lc(
-                    &format!("ω_wd={:.3} (beam; limit 0.30 for excessive confinement steel)", member.omega_wd),
-                    &format!("ω_wd={:.3} (Balken; Grenze 0.30 für übermässige Umschnürung)", member.omega_wd),
-                ));
-                if member.omega_wd > 0.30 {
-                    c = c.remedy(Remedy::at_most(
-                        SubjectRef::new(bid, format!("{mpath}.omegaWd"), lc("ω_wd", "ω_wd")),
-                        q_dim(member.omega_wd),
-                        q_dim(0.30),
-                        lc("Reduce beam ω_wd to at most 0.30.", "Balken-ω_wd auf höchstens 0.30 senken."),
-                    ));
-                }
-                report.push(c.build());
+                report.push(
+                    CheckResult::assess(
+                        format!("en1998.1.{bid}.{}.member.{}.rc.omegaWdBeam", system.id, member.id),
+                        "DIN EN 1998-1",
+                        ClauseId::new("EN 1998-1", "1", "5.4.3.2.2"),
+                        SubjectRef::new(bid, format!("{mpath}.omegaWd"), lc(&member.id, &member.id)),
+                        lc("RC beam confinement ω_wd (recorded)", "Stahlbetonbalken-Umschnürung ω_wd (dokumentiert)"),
+                    )
+                    .informative(q_dim(member.omega_wd))
+                    .annex(annex)
+                    .explanation(lc(
+                        &format!("ω_wd={:.3} as entered; no limit for beams is known to this repository", member.omega_wd),
+                        &format!("ω_wd={} wie eingegeben; diesem Repository ist keine Grenze für Balken bekannt", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", member.omega_wd))),
+                    ))
+                    .build(),
+                );
             }
         }
         if mat == semio_s_artifact_norm_en1998_model::StructuralMaterial::Steel {
@@ -232,7 +183,7 @@ if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
             )
             .utilization(q_dim(if ok { (member.steel_section_class as f64).min(max_class as f64) } else { member.steel_section_class as f64 }), q_dim(max_class as f64))
             .annex(annex)
-            .explanation(lc(&format!("class={}, max for q={q:.2} is {max_class}", member.steel_section_class), &format!("Klasse={}, max für q={q:.2} ist {max_class}", member.steel_section_class)));
+            .explanation(lc(&format!("class={}, max for q={q:.2} is {max_class}", member.steel_section_class), &format!("Klasse={}, max für q={} ist {max_class}", member.steel_section_class, semio_s_plugin_norm_compliance::german_number(format_args!("{q:.2}")))));
             if !ok {
                 c = c.remedy(Remedy::at_most(
                     SubjectRef::new(bid, format!("{mpath}.steelSectionClass"), lc("Section class", "Querschnittsklasse")),
@@ -241,7 +192,7 @@ if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
                     lc(&format!("Use section class ≤ {max_class} (or reduce q0).",), &format!("Querschnittsklasse ≤ {max_class} verwenden (oder q0 senken).")),
                 ));
             }
-            report.push(c.build());
+            report.push(if member.steel_section_class == 0 { require(CheckResult::assess(format!("en1998.1.{bid}.{}.member.{}.steel.class", system.id, member.id), "DIN EN 1998-1", ClauseId::new("EN 1998-1", "1", "6.5"), SubjectRef::new(bid, format!("{mpath}.steelSectionClass"), lc(&member.id, &member.id)), lc("Steel section class vs q", "Stahl-Querschnittsklasse vs q")).annex(annex), &[Need::new(bid, &mpath, "steelSectionClass", "section class of the steel member", "Querschnittsklasse des Stahlbauteils", 0.0)]) } else { c }.build());
         }
 
         let ok = member.detailing_compatible_with_q;
@@ -255,8 +206,8 @@ if member.role == semio_s_artifact_norm_en1998_model::MemberKind::Beam {
         .status(if ok { semio_s_plugin_norm_compliance::CheckStatus::Pass } else { semio_s_plugin_norm_compliance::CheckStatus::Fail })
         .annex(annex)
         .explanation(lc(
-            &format!("Member {} detailing_compatible_with_q={ok} for q={q:.2}", member.id),
-            &format!("Bauteil {} detailing_compatible_with_q={ok} für q={q:.2}", member.id),
+            &format!("The detailing of member {} is {}declared to be compatible with q={q:.2}.", member.id, if ok { "" } else { "not " }),
+            &format!("Die Durchbildung des Bauteils {} ist {}als passend zu q={} angegeben.", member.id, if ok { "" } else { "nicht " }, semio_s_plugin_norm_compliance::german_number(format_args!("{q:.2}"))),
         ));
         if !ok {
             mcheck = mcheck.remedy(Remedy::exactly(
@@ -302,8 +253,8 @@ pub fn check_simple_masonry(
         .annex(annex)
         .ndps(if claiming { &part_1::MASONRY_NDP_IDS[..] } else { &[] })
         .explanation(lc(
-            &format!("claims={}, wall ratio={:.4}{}, required≥{:.4}", claiming, ratio, location.0, limit),
-            &format!("Beansprucht={}, Wandanteil={:.4}{}, erforderlich≥{:.4}", claiming, ratio, location.1, limit),
+            &format!("Rules for simple masonry buildings claimed: {}; wall ratio {:.4}{}, required ≥ {:.4}", names::yes_no(claiming).0, ratio, location.0, limit),
+            &format!("Regeln für einfache Mauerwerksbauten in Anspruch genommen: {}; Wandanteil {}{}, erforderlich ≥ {}", names::yes_no(claiming).1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", ratio)), location.1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", limit))),
         ));
         if claiming && ratio + 1e-12 < limit {
             m = m.status(semio_s_plugin_norm_compliance::CheckStatus::Fail);
@@ -312,17 +263,19 @@ pub fn check_simple_masonry(
                     SubjectRef::new(bid, format!("{bpath}.members[id={id}].wallLengthM"), lc("Wall length", "Wandlänge")),
                     q_len(length),
                     q_len(length + (limit - ratio) * area / thickness),
-                    lc(&format!("Lengthen wall {id} to at least {:.2} m.", length + (limit - ratio) * area / thickness), &format!("Wand {id} auf mindestens {:.2} m verlängern.", length + (limit - ratio) * area / thickness)),
+                    lc(&format!("Lengthen wall {id} to at least {:.2} m.", length + (limit - ratio) * area / thickness), &format!("Wand {id} auf mindestens {} m verlängern.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", length + (limit - ratio) * area / thickness)))),
                 )),
                 None => m.remedy(Remedy::at_least(
                     SubjectRef::new(bid, format!("{bpath}.masonryWallAreaRatio"), lc("Wall area ratio", "Wandflächenanteil")),
                     q_dim(building.masonry_wall_area_ratio),
                     q_dim(limit),
-                    lc(&format!("Increase masonry wall area ratio to at least {limit:.3}."), &format!("Mauerwerks-Wandanteil auf mindestens {limit:.3} erhöhen.")),
+                    lc(&format!("Increase masonry wall area ratio to at least {limit:.3}."), &format!("Mauerwerks-Wandanteil auf mindestens {} erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.3}")))),
                 )),
             };
-        } else {
+        } else if claiming {
             m = m.status(semio_s_plugin_norm_compliance::CheckStatus::Pass);
+        } else {
+            m = m.not_applicable(lc("The building does not claim the rules for simple masonry buildings and the system is not of masonry.", "Das Gebäude nimmt die Regeln für einfache Mauerwerksbauten nicht in Anspruch, und das System ist nicht aus Mauerwerk."));
         }
         report.push(m.build());
     }
@@ -338,7 +291,7 @@ fn walls_in_group(building: &semio_s_artifact_norm_en1998_model::En1998Building,
 }
 
 /// 🎚️ Reports the global displacement ductility μ_δ the behaviour factor q asks for (EN 1998-1 4.4.2 with the relation μ_δ = 2 q − 1 for T1 ≥ T_C and 1 + 2 (q − 1) T_C/T1 for T1 < T_C) and the diaphragm force of the governing storey amplified for transfers (4.4.2.5); both are the ductility and horizontal element parts of SEI-46 and SEI-48.
-pub fn check_global_ductility_and_diaphragm(annex: AnnexChoice, report: &mut CheckReport, bid: &str, bpath: &str, blabel: &LocalizedCopy, system: &semio_s_artifact_norm_en1998_model::En1998System, q: f64, t1: f64, tc: f64, forces: &[f64], diaphragm_rows: bool) {
+pub fn check_global_ductility_and_diaphragm(annex: AnnexChoice, report: &mut CheckReport, bid: &str, bpath: &str, blabel: &LocalizedCopy, system: &semio_s_artifact_norm_en1998_model::En1998System, q: f64, t1: f64, tc: f64, forces: &[f64], modal: &[Need], diaphragm_rows: bool, shear_ndps: &[&'static str]) {
     let mu = if t1 >= tc { 2.0 * q - 1.0 } else if t1 > 0.0 { 1.0 + 2.0 * (q - 1.0) * tc / t1 } else { f64::NAN };
     let spath = format!("{bpath}.systems[id={}]", system.id);
     if mu.is_finite() {
@@ -346,9 +299,10 @@ pub fn check_global_ductility_and_diaphragm(annex: AnnexChoice, report: &mut Che
             CheckResult::assess(format!("en1998.1.{bid}.{}.ductility", system.id), "DIN EN 1998-1", ClauseId::new("EN 1998-1", "1", "4.4.2"), SubjectRef::new(bid, format!("{spath}.q0"), blabel.clone()), lc("Global displacement ductility demanded by q", "Globale Verschiebungsduktilität, die q verlangt"))
                 .informative(q_dim(mu))
                 .annex(annex)
+                .ndps(&ndps_ending(shear_ndps, &[".tc", ".cracked-stiffness-factor"]))
                 .explanation(lc(
                     &format!("μ_δ = {mu:.2} for q = {q:.2}, T1 = {t1:.3} s, T_C = {tc:.3} s ({}); the local ductility is checked by the member detailing checks", if t1 >= tc { "2 q − 1" } else { "1 + 2 (q − 1) T_C/T1" }),
-                    &format!("μ_δ = {mu:.2} für q = {q:.2}, T1 = {t1:.3} s, T_C = {tc:.3} s ({}); die lokale Duktilität prüfen die Bauteil-Konstruktionsregeln", if t1 >= tc { "2 q − 1" } else { "1 + 2 (q − 1) T_C/T1" }),
+                    &format!("μ_δ = {} für q = {}, T1 = {} s, T_C = {} s ({}); die lokale Duktilität prüfen die Bauteil-Konstruktionsregeln", semio_s_plugin_norm_compliance::german_number(format_args!("{mu:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{q:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{t1:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{tc:.3}")), if t1 >= tc { "2 q − 1" } else { "1 + 2 (q − 1) T_C/T1" }),
                 ))
                 .build(),
         );
@@ -360,14 +314,15 @@ pub fn check_global_ductility_and_diaphragm(annex: AnnexChoice, report: &mut Che
     let id = "ndp.en1998.en1.diaphragm.transfer-factor";
     let factor = semio_s_plugin_norm_compliance::ndp_number(id, annex);
     report.push(
-        CheckResult::assess(format!("en1998.1.{bid}.{}.diaphragm", system.id), "DIN EN 1998-1", ClauseId::new("EN 1998-1", "1", "4.4.2.5"), SubjectRef::new(bid, format!("{spath}.baseShearResistanceN"), blabel.clone()), lc("Diaphragm force of the governing storey, amplified for transfers", "Scheibenkraft des maßgebenden Geschosses, für Umlagerungen vergrößert"))
+        open(CheckResult::assess(format!("en1998.1.{bid}.{}.diaphragm", system.id), "DIN EN 1998-1", ClauseId::new("EN 1998-1", "1", "4.4.2.5"), SubjectRef::new(bid, format!("{spath}.baseShearResistanceN"), blabel.clone()), lc("Diaphragm force of the governing storey, amplified for transfers", "Scheibenkraft des maßgebenden Geschosses, für Umlagerungen vergrößert"))
             .informative(q_force(factor * governing))
             .annex(annex)
             .explanation(lc(
                 &format!("F_i = {governing:.0} N at storey {} of {}, transfer amplification {factor:.2} gives {:.0} N; no diaphragm is modelled for this building, so the diaphragm and chord resistance is not checked", index + 1, forces.len(), factor * governing),
-                &format!("F_i = {governing:.0} N im Geschoss {} von {}, Umlagerungsfaktor {factor:.2} ergibt {:.0} N; für dieses Gebäude ist keine Scheibe modelliert, Scheiben- und Gurtwiderstand werden daher nicht nachgewiesen", index + 1, forces.len(), factor * governing),
-            ))
+                &format!("F_i = {governing:.0} N im Geschoss {} von {}, Umlagerungsfaktor {} ergibt {:.0} N; für dieses Gebäude ist keine Scheibe modelliert, Scheiben- und Gurtwiderstand werden daher nicht nachgewiesen", index + 1, forces.len(), semio_s_plugin_norm_compliance::german_number(format_args!("{factor:.2}")), factor * governing),
+            )), modal)
             .ndp(id)
+            .ndps(shear_ndps)
             .build(),
     );
 }

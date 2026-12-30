@@ -1,0 +1,161 @@
+{
+  "evaluatedOutput": [
+    {
+      "result": "result",
+      "port": "Number",
+      "value": 17,
+      "text": "Number 2, neuron, value 17",
+      "matches": false
+    },
+    {
+      "result": "result",
+      "port": "Number",
+      "value": 17,
+      "text": "Number 2, neuron, result Number 170, ready",
+      "matches": false
+    },
+    {
+      "result": "result",
+      "port": "Number",
+      "value": 17,
+      "text": "Number 2, neuron, result Number 17.5, ready",
+      "matches": false
+    },
+    {
+      "result": "result",
+      "port": "Number",
+      "value": 17,
+      "text": "Number 2, neuron, result Number 17 (number), ready",
+      "matches": true
+    },
+    {
+      "result": "Ergebnis",
+      "port": "Zahl",
+      "value": 17,
+      "text": "Zahl 2, Neuron, Ergebnis Zahl 17, bereit",
+      "matches": true
+    },
+    {
+      "result": "Ergebnis",
+      "port": "Zahl",
+      "value": 17,
+      "text": "Zahl 2, Neuron, Ergebnis Zahl 17,5, bereit",
+      "matches": false
+    }
+  ],
+  "manifest": "fixture-manifest-v1",
+  "cases": [
+    {
+      "id": "candidate-first-visit",
+      "binding": true,
+      "case": "first-visit",
+      "language": "en",
+      "status": "passed",
+      "errors": [],
+      "requestFailures": [],
+      "screenshot": true,
+      "changed": false,
+      "written": true
+    },
+    {
+      "id": "origin-only",
+      "binding": false,
+      "case": "first-visit",
+      "language": "en",
+      "status": "passed",
+      "errors": [],
+      "requestFailures": [],
+      "screenshot": true,
+      "changed": false,
+      "written": false
+    },
+    {
+      "id": "other-case",
+      "binding": true,
+      "case": "warm-open",
+      "language": "en",
+      "status": "passed",
+      "errors": [],
+      "requestFailures": [],
+      "screenshot": true,
+      "changed": false,
+      "written": false
+    },
+    {
+      "id": "german-case",
+      "binding": true,
+      "case": "first-visit",
+      "language": "de",
+      "status": "passed",
+      "errors": [],
+      "requestFailures": [],
+      "screenshot": true,
+      "changed": false,
+      "written": false
+    },
+    {
+      "id": "failed-case",
+      "binding": true,
+      "case": "first-visit",
+      "language": "en",
+      "status": "failed",
+      "errors": [],
+      "requestFailures": [],
+      "screenshot": true,
+      "changed": false,
+      "written": false
+    },
+    {
+      "id": "page-error",
+      "binding": true,
+      "case": "first-visit",
+      "language": "en",
+      "status": "passed",
+      "errors": [
+        "failure"
+      ],
+      "requestFailures": [],
+      "screenshot": true,
+      "changed": false,
+      "written": false
+    },
+    {
+      "id": "request-error",
+      "binding": true,
+      "case": "first-visit",
+      "language": "en",
+      "status": "passed",
+      "errors": [],
+      "requestFailures": [
+        "503"
+      ],
+      "screenshot": true,
+      "changed": false,
+      "written": false
+    },
+    {
+      "id": "missing-screenshot",
+      "binding": true,
+      "case": "first-visit",
+      "language": "en",
+      "status": "passed",
+      "errors": [],
+      "requestFailures": [],
+      "screenshot": false,
+      "changed": false,
+      "written": false
+    },
+    {
+      "id": "manifest-changed",
+      "binding": true,
+      "case": "first-visit",
+      "language": "en",
+      "status": "passed",
+      "errors": [],
+      "requestFailures": [],
+      "screenshot": true,
+      "changed": true,
+      "written": false
+    }
+  ]
+}

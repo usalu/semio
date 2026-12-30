@@ -228,7 +228,7 @@ async fn every_declared_action_has_a_handler() {
 }
 
 /// ⚖️ Manifest laws: every command is declared once with an interactive job, every keybinding resolves to a declared action and
-/// every tool is a canvas utility with a name in both languages.
+/// every app tool and window utility has a name in both languages.
 #[semio_framework_async_macros::async_test]
 async fn commands_keybindings_and_utilities_are_declared() {
     let definition = create_dwg_ac1024_editor();

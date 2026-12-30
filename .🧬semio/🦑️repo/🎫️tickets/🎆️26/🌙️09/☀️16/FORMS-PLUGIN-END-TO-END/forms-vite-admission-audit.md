@@ -1,0 +1,11 @@
+# Forms preview admission audit
+
+Read-only source inspection, 2026-12-27. No bundle, native build or browser job was started.
+
+At inspection run 20261227T045859612Z-64257-thtu6a, the Forms development contribution did not declare a site, while distribution BuildScript rejects preview when its contributed site is absent. The Forms owner is adding its own site manifest; rerun the real configuration check after that change. Contributed site paths are confined to the declared owner root by the contribution loader.
+
+The distribution script reads playground JSON from SEMIO_PLUGIN_CATALOG. It forwards that environment variable into Vite for local-site builds only. The Forms Vite configuration imports specificOsDevBuildInventoryV1, whose plugin and playground TypeScript projections come directly from the canonical generated S catalog. The current coordinator selects that same catalog directory, so the lack of environment forwarding alone does not break this preview. A different supplied catalog root could instead split the distribution selection from the statically imported Vite inventory; this audit does not establish support for arbitrary catalog roots. Run 20261227T050305494Z-71427-ybxz04 confirms the release Vite config resolves its ordinary playground session via playgroundSessionsRootV1 and imports that session for production component selection. Catalog publication tests assert generated session targets depend on catalog generation and receive its catalog root. Actual freshness and session/component identity must still be verified by the queued owner receipts.
+
+The Forms component manifest names plugin forms and deployment directory 📋️forms, matching the registered Forms Pages required paths. Production component admission checks the selected session and component identity and reads the component receipt. Exact produced core modules cannot be confirmed until the component owner completes.
+
+The static pack installs the local document/blob router before application scripts and workers; without this packed router, a plain static server gives 404 for the local backbone route. Existing router fixture evidence is recorded elsewhere in this ticket. This source inspection found no additional deterministic startup blocker beyond the site declaration; it does not prove a successful current browser boot.

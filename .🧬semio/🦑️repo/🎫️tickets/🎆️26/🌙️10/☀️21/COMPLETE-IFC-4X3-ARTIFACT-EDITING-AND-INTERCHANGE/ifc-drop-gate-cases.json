@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "id": "idle",
+      "modal": "none",
+      "operation": "none",
+      "allowed": true
+    },
+    {
+      "id": "draft chooser",
+      "modal": "draft",
+      "operation": "none",
+      "allowed": false
+    },
+    {
+      "id": "recovery panel",
+      "modal": "recovery",
+      "operation": "none",
+      "allowed": false
+    },
+    {
+      "id": "replacement confirmation",
+      "modal": "replace",
+      "operation": "none",
+      "allowed": false
+    },
+    {
+      "id": "diagnostic dialog",
+      "modal": "diagnostic",
+      "operation": "none",
+      "allowed": false
+    },
+    {
+      "id": "opening can be superseded",
+      "modal": "none",
+      "operation": "opening",
+      "allowed": true
+    },
+    {
+      "id": "other operation",
+      "modal": "none",
+      "operation": "other",
+      "allowed": false
+    }
+  ]
+}

@@ -8,4 +8,4 @@ export interface ChangeColumnSteelAreaM2 {
   newSteelAM2: number;
 }
 
-export const parseChangeColumnSteelAreaM2: NormWireReader<ChangeColumnSteelAreaM2> = normWireObject<ChangeColumnSteelAreaM2>({ id: normWireRequired(normWireString), newSteelAM2: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeColumnSteelAreaM2: NormWireReader<ChangeColumnSteelAreaM2> = normWireObject<ChangeColumnSteelAreaM2>({ id: normWireRequired(normWireString), newSteelAM2: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

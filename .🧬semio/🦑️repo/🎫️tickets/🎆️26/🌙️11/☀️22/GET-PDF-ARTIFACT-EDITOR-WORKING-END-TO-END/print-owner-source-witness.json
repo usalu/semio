@@ -1,0 +1,70 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs",
+    "includes": [
+      "tool == \"export-document\"",
+      "bounded_view_work::<Pdf17Editor>(tool)"
+    ]
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs",
+    "includes": [
+      "view_work::<E>(tool_id, bounded_native_edit_work::<E>)"
+    ]
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/📇️registry/🧬️contract/✏️editing/🧰️editor-traits-and-retained-copies/🦀️.rs",
+    "includes": [
+      "BoundedArtifactCommandWork::new(tool_id,bounded_native_edit_reduce::<E>"
+    ]
+  },
+  {
+    "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔖️checkpoint-and-work-contract/🦀️.rs",
+    "includes": [
+      "pub struct BoundedArtifactCommandWork",
+      "fn reports_progress(&self) -> bool {\n        false",
+      "(self.reducer)(command, snapshot, config, history, interaction, hover, context, operation)"
+    ]
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs",
+    "includes": [
+      "pub fn print_effects(",
+      "ReplayShellCommand { action_id: PRINT_COMMAND_ID",
+      "pub struct ExportWork",
+      "cx.is_cancelled()",
+      "ArtifactCommandWorkStep::Progress"
+    ]
+  },
+  {
+    "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🔗️wit-bindings/🔀️conversion/🦀️.rs",
+    "includes": [
+      "E::ReplayShellCommand(inner) => {",
+      "Some(bytes) => decode_dsl(&bytes).await",
+      "store::pack_rt::decode_wire_value(bytes).ok()"
+    ]
+  },
+  {
+    "file": "🧰️framework/🔨️modules/📡️replication/⚙️codec/🦀️.rs",
+    "includes": [
+      "max_segment_len: 256 * 1024 * 1024",
+      "max_items: 64_000_000",
+      "max_total_alloc: 4 * 1024 * 1024 * 1024"
+    ]
+  },
+  {
+    "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧵️shard/🚚️process-transport/🦀️.rs",
+    "includes": [
+      "pub const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024",
+      "if payload.len() > MAX_FRAME_BYTES"
+    ]
+  },
+  {
+    "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖨️print/🟦️.ts",
+    "includes": [
+      "URL.createObjectURL(new Blob([page]",
+      "URL.revokeObjectURL(source)",
+      "frame.srcdoc = printDocumentHtmlV1(sources)"
+    ]
+  }
+]

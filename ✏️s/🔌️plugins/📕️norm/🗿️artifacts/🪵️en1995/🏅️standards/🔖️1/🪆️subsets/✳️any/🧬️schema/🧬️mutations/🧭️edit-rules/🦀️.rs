@@ -1,6 +1,6 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the EN1995 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
+use semio_s_plugin_norm_app_surface_live_core::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
 use semio_s_artifact_norm_en1995_model::En1995Snapshot;
 use semio_s_artifact_norm_en1995_mutations::En1995Mutation;
 
@@ -30,6 +30,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "connections[].actions[].loadDuration", kind: "change-connection-load-duration", selectors: &[SelectorKey::Id("connectionId"), SelectorKey::Id("actionId")], value: "newValue" },
         SetFieldRule { path: "members[].actions[].loadDuration", kind: "change-member-load-duration", selectors: &[SelectorKey::Id("memberId"), SelectorKey::Id("actionId")], value: "newValue" },
         SetFieldRule { path: "connections[].actions[].kind", kind: "change-connection-action-kind", selectors: &[SelectorKey::Id("connectionId"), SelectorKey::Id("actionId")], value: "newValue" },
+        SetFieldRule { path: "connections[].actions[].category", kind: "change-connection-action-category", selectors: &[SelectorKey::Id("connectionId"), SelectorKey::Id("actionId")], value: "newValue" },
         SetFieldRule { path: "members[].actions[].kind", kind: "change-member-action-kind", selectors: &[SelectorKey::Id("memberId"), SelectorKey::Id("actionId")], value: "newValue" },
         SetFieldRule { path: "members[].massKgPerM", kind: "change-member-mass-kg-per-m", selectors: &[SelectorKey::Id("memberId")], value: "newValue" },
         SetFieldRule { path: "members[].massKgPerM2", kind: "change-member-mass-kg-per-m2", selectors: &[SelectorKey::Id("memberId")], value: "newValue" },
@@ -64,7 +65,10 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "connections[].fastenerType", kind: "change-connection-fastener-type", selectors: &[SelectorKey::Id("connectionId")], value: "newValue" },
         SetFieldRule { path: "connections[].steelPlate", kind: "change-connection-steel-plate", selectors: &[SelectorKey::Id("connectionId")], value: "newValue" },
         SetFieldRule { path: "members[].bridgeCrowdPerM2", kind: "change-member-bridge-crowd", selectors: &[SelectorKey::Id("memberId")], value: "newValue" },
+        SetFieldRule { path: "members[].bridgeDeckWidthM", kind: "change-member-bridge-deck-width", selectors: &[SelectorKey::Id("memberId")], value: "newValue" },
         SetFieldRule { path: "connections[].fUK", kind: "change-connection-fuk", selectors: &[SelectorKey::Id("connectionId")], value: "newValue" },
+        SetFieldRule { path: "connections[].loadDirection", kind: "change-connection-load-direction", selectors: &[SelectorKey::Id("connectionId")], value: "newValue" },
+        SetFieldRule { path: "connections[].loadAngleRad", kind: "change-connection-load-angle", selectors: &[SelectorKey::Id("connectionId")], value: "newValue" },
         SetFieldRule { path: "connections[].strengthClass", kind: "change-connection-strength-class", selectors: &[SelectorKey::Id("connectionId")], value: "newValue" },
         SetFieldRule { path: "members[].strengthClass", kind: "change-member-strength-class", selectors: &[SelectorKey::Id("memberId")], value: "newValue" },
         SetFieldRule { path: "ulsEquation", kind: "change-uls-equation", selectors: &[], value: "newValue" },
@@ -109,6 +113,8 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "fasteners[].offsetYM", kind: "change-fastener-offset-y", selectors: &[SelectorKey::Id("fastenerId")], value: "newValue" },
         SetFieldRule { path: "fasteners[].loadAngleRad", kind: "change-fastener-load-angle", selectors: &[SelectorKey::Id("fastenerId")], value: "newValue" },
         SetFieldRule { path: "panels[].strengthClass", kind: "change-panel-strength-class", selectors: &[SelectorKey::Id("panelId")], value: "newValue" },
+        SetFieldRule { path: "panels[].serviceClass", kind: "change-panel-service-class", selectors: &[SelectorKey::Id("panelId")], value: "newValue" },
+        SetFieldRule { path: "panels[].loadDuration", kind: "change-panel-load-duration", selectors: &[SelectorKey::Id("panelId")], value: "newValue" },
         SetFieldRule { path: "panels[].spanM", kind: "change-panel-span", selectors: &[SelectorKey::Id("panelId")], value: "newValue" },
         SetFieldRule { path: "panels[].widthM", kind: "change-panel-width", selectors: &[SelectorKey::Id("panelId")], value: "newValue" },
         SetFieldRule { path: "panels[].loadPa", kind: "change-panel-load", selectors: &[SelectorKey::Id("panelId")], value: "newValue" },

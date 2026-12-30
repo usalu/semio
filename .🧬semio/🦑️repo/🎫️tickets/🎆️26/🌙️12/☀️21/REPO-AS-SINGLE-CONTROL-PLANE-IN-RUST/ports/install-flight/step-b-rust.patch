@@ -1,0 +1,69 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/📦️packages/🦀️rust/Cargo.toml
+@@ -16,6 +16,7 @@
+ semio-framework-process-owned-child = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+ semio-framework-repo-cargo-request = { path = "../../../🦀️cargo/📥️request/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-launcher-context = { path = "../../../../../../⌨️cli/🧭️repo-cli/🔖️version/📦️packages/🦀️rust" }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
+ semio-framework-repo-launcher-workspaces = { path = "../../../../../../🚀️launcher/📦️workspaces/📦️packages/🦀️rust" }
+ semio-framework-repo-installation = { path = "../../../../../../💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust" }
+ serde_json.workspace = true
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8888,6 +8888,7 @@
+  "semio-framework-repo-cli-launcher-context",
+  "semio-framework-repo-installation",
+  "semio-framework-repo-launcher-workspaces",
++ "semio-framework-repo-outcome",
+  "serde_json",
+ ]
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+@@ -40,7 +40,7 @@
+ const RECAPTURE: &str = "Attempt {attempt} of {maximum}: waiting for the source tree to settle, then capturing it again and rebuilding the affected crates. / Versuch {attempt} von {maximum}: es wird auf einen ruhigen Quellbaum gewartet, dann wird er erneut erfasst und die betroffenen Crates werden neu gebaut.";
+ const INSTALL_STAGE: &str = "repo install";
+ const CHANGED: &str = "The compile error is in {file}, a source in flux (still changing: {changing}); gave up after {attempts} recaptures. / Der Compilerfehler liegt in {file}, einer Quelle im Fluss (ändert sich noch: {changing}); nach {attempts} Neuerfassungen aufgegeben.";
+-const TRANSIENT: &str = "The repo install ended transiently ({status}: preempted for memory or stopped by a signal); running it again in {seconds} s ({attempt} of {maximum}). / Die Installation von repo endete vorübergehend ({status}: für Speicher verdrängt oder durch ein Signal gestoppt); sie läuft in {seconds} s erneut ({attempt} von {maximum}).";
++const TRANSIENT: &str = "The repo install ended {outcome} ({status}; cause: {cause}); running it again in {seconds} s ({attempt} of {maximum}). / Die Installation von repo endete mit {outcome} ({status}; Ursache: {cause}); sie läuft in {seconds} s erneut ({attempt} von {maximum}).";
+ const NO_GENERATION: &str = "none";
+ 
+ fn text(key: &str) -> &'static str { POLICY[key].as_str().expect("reinstall policy text") }
+@@ -288,6 +288,13 @@
+     Ok((status, text))
+ }
+ 
++/// 🔎 What an ended install child says ended it: its last line that names an exit or says nothing ran, else its last line.
++pub(super) fn cause(output: &str) -> &str {
++    let mut lines = output.lines().rev().map(str::trim).filter(|line| !line.is_empty());
++    let last = lines.clone().next().unwrap_or("-");
++    lines.find(|line| line.contains("nothing ran") || line.contains("(exit ")).unwrap_or(last)
++}
++
+ /// ⏳ The pause before the next run of an install child that ended transiently (`tempfailExitCode` or `terminatedExitCode` when the caller did not cancel): doubles from `retryPauseSeconds` up to `retryPauseMaximumSeconds`; `None` for any other end or once `retryMaximum` runs were repeated.
+ pub(super) fn transient_pause(code: Option<i32>, cancelled: bool, repeated: u64) -> Option<std::time::Duration> {
+     let transient = !cancelled && code.is_some_and(|code| [number("tempfailExitCode"), number("terminatedExitCode")].contains(&(code as u64)));
+@@ -324,7 +331,7 @@
+         if let Some(pause) = transient_pause(code, cancelled(), repeated) {
+             holding.enter(flight::turn::Phase::Pausing);
+             repeated += 1;
+-            install_note(log, &TRANSIENT.replace("{status}", &status.to_string()).replace("{seconds}", &pause.as_secs().to_string()).replace("{attempt}", &repeated.to_string()).replace("{maximum}", &number("retryMaximum").to_string()), write);
++            install_note(log, &TRANSIENT.replace("{outcome}", semio_framework_repo_outcome::Outcome::of_status(status).key()).replace("{cause}", cause(&output)).replace("{status}", &status.to_string()).replace("{seconds}", &pause.as_secs().to_string()).replace("{attempt}", &repeated.to_string()).replace("{maximum}", &number("retryMaximum").to_string()), write);
+             let until = std::time::Instant::now() + pause;
+             while std::time::Instant::now() < until && !cancelled() { std::thread::sleep(std::time::Duration::from_millis(number("pollMilliseconds"))); }
+             if cancelled() { return Outcome::Cancelled; }
+@@ -506,6 +513,14 @@
+     use std::path::{Path, PathBuf};
+ 
+     #[test]
++    fn the_cause_of_a_repeat_is_what_the_child_said() {
++        let refused = "[implementation] x; nothing ran (exit 75). Wait.\nRun 1 ended with exit code 75: log\n";
++        assert_eq!(super::cause(refused), "[implementation] x; nothing ran (exit 75). Wait.");
++        assert_eq!(super::cause("building\nstopped\n\n"), "stopped");
++        assert_eq!(super::cause(""), "-");
++    }
++
++    #[test]
+     fn install_notes_use_only_their_owned_diagnostic_sink() {
+         let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🔁️reinstall/🔣️.json")).unwrap();
+         let directory = std::env::temp_dir().join(format!("semio-install-notes-{}", std::process::id()));

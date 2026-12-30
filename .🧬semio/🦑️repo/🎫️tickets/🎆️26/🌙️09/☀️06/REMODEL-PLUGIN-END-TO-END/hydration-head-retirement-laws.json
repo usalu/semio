@@ -1,0 +1,12 @@
+{
+  "contract": "hydration-head-original-retirement/v1",
+  "fields": ["except", "then", "redo", "checkpoint", "alternative", "changes", "checkpoints", "alternatives", "snapshotPack", "decodedSnapshot"],
+  "recordKinds": ["change", "checkpoint", "alternative"],
+  "deniedAxes": ["items", "copy", "capacity", "release", "depth"],
+  "cases": [
+    {"name": "empty", "records": [], "hasSnapshot": false},
+    {"name": "all-owned", "records": ["change", "checkpoint", "alternative"], "hasSnapshot": true},
+    {"name": "multiple-checkpoints", "records": ["checkpoint", "checkpoint"], "hasSnapshot": true}
+  ],
+  "laws": ["denied-retains-identical-owner", "one-selected-original-per-funded-step", "backing-after-elements", "snapshot-through-original-issuer", "terminal-only-after-all-owners"]
+}

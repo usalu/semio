@@ -1,0 +1,117 @@
+{
+  "description": "🧮️ EN 1999 cases on the loads of the shared combination vectors (`📇️registry/🧮️combination-vectors`), for what they do not cover: Eq. 6.10a/b, and fire with psi2 for every variable action. The factors 1.35, 1.0 and 1.5 come from the shared document, xi from here; all are test inputs, not values of a National Annex. A relieving permanent action takes neither xi nor K_FI.",
+  "xi": 0.85,
+  "cases": [
+    {
+      "id": "roof-uplift-610ab",
+      "shared": "roof-uplift",
+      "situation": "fundamental",
+      "effects": {
+        "M-mid": {
+          "max": {
+            "value": 20.4525,
+            "hand": "6.10b: 0.85*1.35*9 + 1.5*6.75; 6.10a: 1.35*9 + 1.5*0.5*6.75 = 17.2125"
+          },
+          "min": {
+            "value": -18.0,
+            "hand": "1.0*9 - 1.5*18"
+          }
+        }
+      },
+      "interactions": {}
+    },
+    {
+      "id": "column-interaction-610ab",
+      "shared": "column-interaction",
+      "situation": "fundamental",
+      "effects": {
+        "N-base": {
+          "max": {
+            "value": 909.0,
+            "hand": "6.10b: 0.85*1.35*400 + 1.5*300; 6.10a: 1.35*400 + 1.5*0.7*300 = 855"
+          },
+          "min": {
+            "value": 400.0,
+            "hand": "1.0*400"
+          }
+        },
+        "M-base": {
+          "max": {
+            "value": 90.0,
+            "hand": "1.5*60"
+          },
+          "min": {
+            "value": 0.0,
+            "hand": "no wind"
+          }
+        }
+      },
+      "interactions": {
+        "compression-and-bending": {
+          "value": 1.116,
+          "hand": "6.10b, wind leading: (0.85*1.35*400 + 1.5*0.7*300)/1500 + 1.5*60/150"
+        },
+        "bending-with-relieving-compression": {
+          "value": 0.8333333333333334,
+          "hand": "-1.0*400/600 + 1.5*60/60"
+        }
+      }
+    },
+    {
+      "id": "column-impact-610ab",
+      "shared": "column-impact",
+      "situation": "fundamental",
+      "effects": {
+        "N-base": {
+          "max": {
+            "value": 885.0,
+            "hand": "6.10a: 1.35*500 + 1.5*0.7*200; 6.10b: 0.85*1.35*500 + 1.5*200 = 873.75"
+          },
+          "min": {
+            "value": 500.0,
+            "hand": "1.0*500"
+          }
+        },
+        "M-base": {
+          "max": {
+            "value": 30.0,
+            "hand": "1.5*20"
+          },
+          "min": {
+            "value": 0.0,
+            "hand": "no wind"
+          }
+        }
+      },
+      "interactions": {}
+    },
+    {
+      "id": "column-fire",
+      "shared": "column-impact",
+      "situation": "accidental",
+      "effects": {
+        "N-base": {
+          "max": {
+            "value": 560.0,
+            "hand": "500 + 0.3*200"
+          },
+          "min": {
+            "value": 500.0,
+            "hand": "500, imposed load left out"
+          }
+        },
+        "M-base": {
+          "max": {
+            "value": 80.0,
+            "hand": "40*2 + 0.0*20"
+          },
+          "min": {
+            "value": -80.0,
+            "hand": "-40*2"
+          }
+        }
+      },
+      "interactions": {}
+    }
+  ]
+}

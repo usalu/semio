@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Packed rendition",
+  "description": "UTF-8 authored rendition JSON compressed as an RFC 1950 zlib stream and encoded as RFC 4648 base64.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "codec",
+    "data"
+  ],
+  "properties": {
+    "codec": {
+      "const": "deflate-base64"
+    },
+    "data": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "contentMediaType": "application/zlib"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Draw selection outline: multiple activation
+
+Draw publishes a selection outline for its editor canvas in `✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️canvas/🦀️.rs:454,623`. In `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🌳️outline/🟦️.tsx:202`, the outline is an `aria-multiselectable` listbox. Keyboard Space independently sends an invertive selection (`:97`).
+
+The click/virtual-click option path at `:224` uses replacement selection unless its local multiple toggle is enabled. That toggle is nested inside `focused && hasPager` at `:234`, so an ordinary outline whose rows fit on one page has no way to enable it. A user activating options through touch or screen-reader virtual clicks cannot accumulate selection through this outline. This is separate from the canvas's touch gesture bar and does not claim that every selection route is unavailable.
+
+Smallest mounted regression: extend `📐️Canvas2dHost/🧪️tests/🌳️outline/🟦️.tsx`, using its three-row nonpaged `outline` at `:9`. Focus the listbox, activate Select multiple, click two options, and assert two `interactionSelect` calls with `merge: invertive`; turn it off and assert the next click sends `replace`. The existing test at `:74` covers this control only with a paged outline. Keep the pagination controls conditional on actual pages. The coordinating agent owns the fix and test; this audit made no runtime changes.

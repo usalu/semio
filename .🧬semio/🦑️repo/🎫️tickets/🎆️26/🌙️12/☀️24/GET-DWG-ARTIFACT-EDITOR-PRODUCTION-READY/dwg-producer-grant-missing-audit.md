@@ -1,0 +1,5 @@
+# Missing producer grant owner
+
+`🏗️build/📸️snapshot/🪪️site-grant/🟦️.ts:95–112` adds a per-producer scope with a dynamic import of missing `../🪪️producer-grant/🟦️.ts` at line 108. Its marker, exact source holder/digest and retained graph are checked at 109–110. The ordinary issued `withSnapshotSiteSourceV1` route is separate above that extension. The four surviving twelve-hex retained cuts were checked: none contains the producer-grant file or the current site-grant path. The graph projection imports referenced by the incomplete extension do exist.
+
+A scoped source scan of non-test TypeScript in repo library, OS modules and s/dev found no external calls to the producer scope APIs. This is not a complete workspace or test proof. A guarded hold/removal of the incomplete producer extension, preserving the existing ordinary issued site route and rejecting the producer feature until its authority owner exists, is a candidate; inspect tests and other consumers first. No grant authority should be fabricated. No claim or source change was made.

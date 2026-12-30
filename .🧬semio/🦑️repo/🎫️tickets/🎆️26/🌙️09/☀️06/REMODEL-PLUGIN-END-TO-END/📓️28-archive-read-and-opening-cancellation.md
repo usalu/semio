@@ -1,0 +1,13 @@
+# Archive read and Library opening cancellation
+
+Archive read observes cancellation after publishing initial progress, immediately after reply delivery and after reporting the received byte count. Initial progress cancellation sends no read. Cancellation before final ownership publishes neither copied caller bytes nor the cached root. A successful read keeps guest and caller buffers independent of the cache.
+
+Library opening observes cancellation after the saved checkpoint lookup, after empty-document archive capture and after native identity lookup. This stops entry into the respective native load, saved checkpoint write and attachment operations. The existing discard branch still retires the temporary program on each refusal.
+
+The five neutral archive timings reproduced three failures on the existing transfer. A successful-read Node structured-clone comparison confirmed exact bytes while mutation of the guest and caller buffers left the cache intact. After repair, all 13 transfer cases passed (104 assertions). Library read, capture and identity cancellation cases independently recorded the operation sequence in SQLite. They originally advanced into load, write and attach, then all passed after the repair. Full opening and duplicate scopes passed 15 cases (66 assertions), including refused oversized copy preservation. Archive red `20261228T175548810Z-96005-dd9aw6`, green `20261228T175606627Z-96666-x6eymm`. Library red `20261228T175721842Z-99310-kzxrmw`, green `20261228T175736742Z-99808-6e0r1f`.
+
+These checks exercise live functions with controlled replies. Large archive Copy admission and a complete browser release remain separate.
+
+The mounted Library shell now feeds initial and final native readback byte counts into its existing transfer UI and refuses to encode or record a readback after cancellation. Both exact extracted production cases first failed, then passed against neutral progress and SQLite event ordering. The moved focused suite passed 2/10 and strict TypeScript for the combined archive wire, transfer and Library roots passed. Combined earlier scope 43/202. Two controlled mounted Chromium/WebKit cases also withdrew a pending readback, discarded exactly once, released provisional references and kept saved source archive and blob bytes in independently reopened IndexedDB. That actor double does not run the native wire or large Copy.
+
+Progress red `20261228T180043309Z-6682-mq2uwq`, focused `20261228T180436853Z-16185-hnszpm`, strict `20261228T180538617Z-17657-kh5vc4`, combined `20261228T175938099Z-4425-uxaf9g`. Browser result see `📓️28-library-readback-cancel-browser.md`.

@@ -37,3 +37,4 @@ test-support = ["dep:serde", "semio-s-artifact-norm-iso16757-model/test-support"
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["compliance-testing"] }
 serde = { workspace = true }
+serde_json = { workspace = true }

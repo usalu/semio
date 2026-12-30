@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "an attached writer", "owner": 14, "first": "drawing-a", "second": "drawing-b", "commit": true },
+    { "name": "an attachment that refuses", "owner": 19, "first": "drawing-c", "second": "drawing-d", "commit": false }
+  ],
+  "recovery": { "key": "recovery-drawing", "other": "other-drawing", "epoch": 37, "previous": 14, "successor": 15 }
+}

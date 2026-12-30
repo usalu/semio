@@ -1,17 +1,14 @@
 //! 🔭️ Time and design-model views of the EN 1992 scene: prestress loss over time, creep and shrinkage curve, bar fatigue range and the strut-and-tie model of deep beams.
 
 use super::*;
+use super::test_report::report_of;
 use model::{En1992Snapshot, MemberKind};
 use scene::projection_kit::test_support::revision;
 use scene::{ColourChannel, Validate};
 use semio_s_artifact_norm_en1992_checks as checks;
 
 fn built_of(document: &En1992Snapshot) -> Built {
-    let mut report = CheckReport::default();
-    for member in &document.members {
-        report.extend(checks::evaluate_member(document, member));
-    }
-    build(&SceneInput { document, report: &report, placements: &[], revision: revision() })
+    build(&SceneInput { document, report: &report_of(document), placements: &[], revision: revision() })
 }
 
 fn deep_beam() -> En1992Snapshot {
@@ -101,14 +98,6 @@ fn the_deep_beam_scene_carries_two_struts_and_a_tie_and_slender_beams_none() {
     assert!(!slender.scene.entities.iter().any(|e| e.entity.id.contains(":stm-")));
 }
 
-fn report_of(document: &En1992Snapshot) -> CheckReport {
-    let mut report = CheckReport::default();
-    for member in &document.members {
-        report.extend(checks::evaluate_member(document, member));
-    }
-    report
-}
-
 fn column_of<'a>(diagram: &'a scene::Diagram2d, name: &str) -> &'a [f64] {
     &diagram.table_twin.columns.iter().find(|c| c.header.en == name).unwrap_or_else(|| panic!("no column {name}")).values
 }
@@ -184,6 +173,7 @@ fn the_deep_beam_has_a_tie_check_a_truss_diagram_and_the_tie_area_of_the_check()
     let member = document.members.iter().find(|m| m.kind == MemberKind::Beam).expect("beam");
     let built = build(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
     let diagram = built.diagrams.iter().find(|d| d.id == format!("strut-and-tie:{}", member.id)).expect("truss diagram");
+    assert_eq!(built.diagrams.iter().filter(|d| d.id == diagram.id).count(), 1, "one model of the deep beam");
     assert_eq!(diagram.validate(), Ok(()));
     let truss = strut_and_tie::truss(&document, member).expect("truss");
     let forces = column_of(diagram, "Axial force");
@@ -217,7 +207,7 @@ fn check_with(report: &CheckReport, family: &str) -> Seen {
 fn the_strut_and_node_checks_need_the_bearing_width_and_follow_it_and_the_equilibrium() {
     let without = report_of(&deep_beam());
     for family in ["strut", "node-cct", "node-ccc"] {
-        assert_eq!(check_with(&without, family).status, "NotApplicable", "{family} without a bearing width");
+        assert_eq!(check_with(&without, family).status, "UnverifiedBasis", "{family} without a bearing width");
     }
     let (narrow, wide) = (report_of(&deep_beam_on_plates(0.1)), report_of(&deep_beam_on_plates(0.2)));
     for family in ["strut", "node-cct", "node-ccc"] {
@@ -231,12 +221,16 @@ fn the_strut_and_node_checks_need_the_bearing_width_and_follow_it_and_the_equili
     let strut = limit("ST-01", &checks::Case::new("t", annex).with_n("fck", 30.0).with_s("kind", "cracked"), "sigma_rd_max");
     let (u_cct, u_ccc, u_strut) = (check_with(&wide, "node-cct").utilization, check_with(&wide, "node-ccc").utilization, check_with(&wide, "strut").utilization);
     assert!((u_ccc / u_cct - 2.0 * cct / ccc).abs() < 1e-9, "the load node carries the whole load, the support node half");
-    assert!((u_cct / u_strut - strut / cct).abs() < 1e-9, "R = F_c sin(theta) at the support node");
+    let document = deep_beam_on_plates(0.2);
+    let truss = strut_and_tie::truss(&document, document.members.iter().find(|m| m.kind == MemberKind::Beam).expect("beam")).expect("truss");
+    let theta = (truss.nodes[2].1 - truss.nodes[0].1).atan2(truss.nodes[2].0 - truss.nodes[0].0);
+    assert!((u_cct / u_strut - theta.sin().powi(2) * strut / cct).abs() < 1e-9, "R = F_c sin(theta) on the plate a, F_c on the strut width a sin(theta)");
 }
 
 #[test]
 fn the_truss_diagram_and_the_scene_colour_the_nodes_by_the_node_checks() {
-    let document = deep_beam_on_plates(0.02);
+    let plate = 0.02 * check_with(&report_of(&deep_beam_on_plates(0.02)), "node-cct").utilization / 1.5;
+    let document = deep_beam_on_plates(plate);
     let report = report_of(&document);
     let built = build(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
     let member = document.members.iter().find(|m| m.kind == MemberKind::Beam).expect("beam");
@@ -248,7 +242,7 @@ fn the_truss_diagram_and_the_scene_colour_the_nodes_by_the_node_checks() {
         assert_eq!(node.bound_check.as_deref(), Some(check.id.as_str()));
         assert!((node.utilisation.expect("utilisation") - check.utilization).abs() < 1e-12);
     }
-    assert!(check_with(&report, "node-cct").utilization > 1.0, "a 20 mm plate overstresses the support node");
+    assert!(check_with(&report, "node-cct").utilization > 1.0, "the plate is chosen for a support node stressed to 1.5 times its limit");
     assert_eq!(format!("{:?}", diagram.markers.iter().find(|m| m.id == "node-0").expect("node").tone), "Error");
     assert!(built.scene.annotations.iter().any(|a| a.id().ends_with(":stm-node-0")) && built.scene.annotations.iter().any(|a| a.id().ends_with(":stm-node-2")));
 }

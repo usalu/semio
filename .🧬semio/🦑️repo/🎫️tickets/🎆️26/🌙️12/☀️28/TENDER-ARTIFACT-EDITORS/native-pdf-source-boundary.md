@@ -1,0 +1,11 @@
+# Native Tender PDF editable-source boundary
+
+The standalone Tender model owns `PdfEditableSource` and `PdfSourceFile` in `pdf_source.rs`. Explicit admission bounds the editable Tender JSON and optional original bytes independently to 2 MiB, decodes and validates the editable bytes, and requires their Tender content to equal the document supplied for export. It borrows the exact input bytes rather than re-encoding them, and returns distinct fixed safe names and MIME types for the editable document and original bytes. A consumer can check the admitted Tender content against its requested content with `matches` before constructing attachments.
+
+This boundary does not prove document identity or association of arbitrary original bytes: the retained editor/host must obtain both from the same authoritative `TenderSnapshot` and explicitly opt in before calling it. It does not expose a PDF action or claim that supporting attachments absent from that snapshot are retained. The ticket-only real writer draft now calls this boundary instead of duplicating source admission; it remains uncompiled and unconnected because the writer's Store dependency is broken. Source extraction and actual PDF round-trip remain unverified.
+
+The language-agnostic `🧪️tests/pdf-source.json` fixes names, MIME types, byte values and the source limit. The Rust test checks unchanged source bytes, distinct files, optional original omission, mismatched and malformed documents, oversize refusal, and compares the whitespace-preserving source with the original fixture using third-party `serde_json`. Test-first execution failed before the new types existed. The warm standalone Tender Rust suite passed 25/25 after implementation; the existing TypeScript Layout flow suite passed 3/3. No PDF build or serialization was attempted.
+
+## Shared PDF attachment contract
+
+The native editable source now uses the existing Tender PDF attachment name `tendering.json`. The TypeScript PDF.js enclosure test uses the same language-neutral name and MIME fixture as Rust and checks that PDF.js extracts the original Tender and the writer declares the expected embedded MIME. The three PDF enclosure tests and all 25 Rust Tendering tests passed. This checks compatibility of the enclosure contract. The native writer still needs to emit and reopen a real PDF.

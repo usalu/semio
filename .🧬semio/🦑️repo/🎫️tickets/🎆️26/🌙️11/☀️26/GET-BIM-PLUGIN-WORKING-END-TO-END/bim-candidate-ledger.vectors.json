@@ -1,0 +1,65 @@
+{
+  "baseline": [
+    {
+      "kind": "file",
+      "path": "a/old",
+      "content": "old",
+      "executable": true
+    },
+    {
+      "kind": "file",
+      "path": "gone",
+      "content": "gone",
+      "executable": false
+    },
+    {
+      "kind": "link",
+      "path": "link",
+      "target": "a/old"
+    }
+  ],
+  "changes": [
+    {
+      "path": "a/old",
+      "op": "write",
+      "base": "old",
+      "after": "new"
+    },
+    {
+      "path": "gone",
+      "op": "delete",
+      "base": "gone"
+    },
+    {
+      "path": "z/new",
+      "op": "write",
+      "base": null,
+      "after": "added"
+    }
+  ],
+  "expected": [
+    {
+      "kind": "file",
+      "path": "a/old",
+      "content": "new",
+      "executable": true
+    },
+    {
+      "kind": "link",
+      "path": "link",
+      "target": "a/old"
+    },
+    {
+      "kind": "file",
+      "path": "z/new",
+      "content": "added",
+      "executable": false
+    }
+  ],
+  "digest": "f55c47bbc57fad091d7147a1bb8f26eba6dd2f3e6e12871fb562f9821be491c6",
+  "entries": [
+    "a",
+    "link",
+    "z"
+  ]
+}

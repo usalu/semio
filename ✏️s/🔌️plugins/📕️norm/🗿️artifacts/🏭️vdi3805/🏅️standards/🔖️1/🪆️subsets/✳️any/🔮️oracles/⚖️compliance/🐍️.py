@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Independent VDI 3805 Part 1 + Blatt 2/3/5/6 (+ representative generic) oracle."""
+"""Independent VDI 3805 Part 1 + Blatt 2/3/4/6 oracle.
+
+`pass` says that the entries meet the values of this program. Most of these values have no read source, so the report leaves such a row open either way. The least kvs per size and the limits of the heat exponent stand in the registry of normative values; `--self-check` compares the tables here with them. `fails` says that the entries are wrong whatever the printed sheet allows: they contradict each other, or no physical quantity can take the value.
+"""
 
 from __future__ import annotations
 
@@ -11,15 +14,6 @@ from pathlib import Path
 VALVE_DN_SERIES = [10, 15, 20, 25, 32, 40, 50, 65, 80, 100, 125, 150, 200, 250, 300]
 RADIATOR_N_MIN = 1.1
 RADIATOR_N_MAX = 1.5
-
-SHEET_MANDATORY = {
-    4: ["dn", "pressure_class", "connection_type", "outer_diameter_m", "wall_thickness_m"],
-    7: ["dn", "pressure_class", "connection_type", "volume_m3"],
-    8: ["product_group", "type_code", "dn", "pressure_class"],
-    16: ["product_group", "type_code", "airflow_m3_s", "pressure_drop_pa"],
-    53: ["product_group", "type_code", "dn", "nominal_heat_output_w", "cop"],
-    60: ["dn", "pressure_class", "connection_type", "axial_force_n"],
-}
 
 
 def valve_min_kvs_m3_h(dn: int) -> float:
@@ -109,7 +103,7 @@ def oracle_checks(doc: dict) -> list[dict]:
         and bool(catalog.get("products"))
         and record_count == actual
     )
-    checks.append({"id": "structure", "pass": structure_ok, "actual": actual, "declared": record_count})
+    checks.append({"id": "structure", "pass": structure_ok, "fails": record_count != actual, "actual": actual, "declared": record_count})
 
     for product in catalog.get("products") or []:
         attrs = (product.get("configuration") or {}).get("attributes") or {}
@@ -125,66 +119,41 @@ def oracle_checks(doc: dict) -> list[dict]:
                 kvs_m3_s = float(kv["kvs"]) / 3600.0
             kvs_h = kvs_m3_s * 3600.0
             min_kvs = valve_min_kvs_m3_h(dn if dn in VALVE_DN_SERIES else 50)
-            checks.append({"id": f"dn:{article}", "pass": dn in VALVE_DN_SERIES, "dn": dn})
-            checks.append({"id": f"kvs:{article}", "pass": kvs_h + 1e-12 >= min_kvs, "kvs_m3_h": kvs_h, "min": min_kvs})
+            checks.append({"id": f"dn:{article}", "pass": dn in VALVE_DN_SERIES, "fails": False, "dn": dn})
+            checks.append({"id": f"kvs:{article}", "pass": kvs_h + 1e-12 >= min_kvs, "fails": kvs_h < 0, "kvs_m3_h": kvs_h, "min": min_kvs})
             pc = attrs.get("pressureClass") or attrs.get("pressure_class") or kv.get("pressure_class") or ""
-            checks.append({"id": f"pn:{article}", "pass": bool(pc), "pressureClass": pc})
+            checks.append({"id": f"pn:{article}", "pass": bool(pc), "fails": False, "pressureClass": pc})
             amin = float(attrs.get("authorityMin", attrs.get("authority_min", kv.get("authority_min", 0))) or 0)
             amax = float(attrs.get("authorityMax", attrs.get("authority_max", kv.get("authority_max", 0))) or 0)
-            checks.append({"id": f"authority:{article}", "pass": amin < amax and 0 <= amin and amax <= 1})
+            checks.append({"id": f"authority:{article}", "pass": amin < amax and 0 <= amin and amax <= 1, "fails": not (amin < amax and 0 <= amin and amax <= 1)})
 
         if sheet == 6 or kind == "radiator":
             phi = float(attrs.get("standardOutputW", attrs.get("standard_output_w", kv.get("standard_output_w", 0))) or 0)
             n = float(attrs.get("heatExponentN", attrs.get("heat_exponent_n", kv.get("n", 0))) or 0)
-            checks.append({"id": f"phi:{article}", "pass": phi >= 1.0, "phi": phi})
-            checks.append({"id": f"n:{article}", "pass": RADIATOR_N_MIN <= n <= RADIATOR_N_MAX, "n": n})
+            checks.append({"id": f"phi:{article}", "pass": phi >= 1.0, "fails": phi < 0, "phi": phi})
+            checks.append({"id": f"n:{article}", "pass": RADIATOR_N_MIN <= n <= RADIATOR_N_MAX, "fails": n < 0, "n": n})
 
         if sheet == 4 or kind == "pumpHeating":
             q = float(attrs.get("nominalFlowM3S", attrs.get("nominal_flow_m3_s", kv.get("nominal_flow_m3_s", 0))) or 0)
             eta = float(attrs.get("hydraulicEfficiency", attrs.get("hydraulic_efficiency", kv.get("hydraulic_efficiency", 0))) or 0)
-            checks.append({"id": f"q:{article}", "pass": q >= 1e-6, "q": q})
-            checks.append({"id": f"eta:{article}", "pass": 0.0 < eta <= 1.0, "eta": eta})
+            checks.append({"id": f"q:{article}", "pass": q >= 1e-6, "fails": q < 0, "q": q})
+            checks.append({"id": f"eta:{article}", "pass": 0.0 < eta <= 1.0, "fails": not 0.0 < eta <= 1.0, "eta": eta})
 
         if sheet == 3 or kind == "heatGenerator":
             qn = float(attrs.get("nominalHeatOutputW", attrs.get("nominal_heat_output_w", kv.get("nominal_heat_output_w", 0))) or 0)
             fuel = attrs.get("fuelType") or attrs.get("fuel_type") or kv.get("fuel_type") or ""
-            checks.append({"id": f"qn:{article}", "pass": qn >= 1.0, "qn": qn})
-            checks.append({"id": f"fuel:{article}", "pass": bool(fuel), "fuel": fuel})
-
-        if sheet == 53:
-            cop = float(attrs.get("cop") or kv.get("cop") or 0)
-            entries = attrs.get("entries") or []
-            if cop == 0.0:
-                for e in entries:
-                    if str(e.get("key", "")).lower() == "cop":
-                        try:
-                            cop = float(e.get("value") or 0)
-                        except ValueError:
-                            cop = 0.0
-            checks.append({"id": f"cop:{article}", "pass": 1.0 <= cop <= 10.0, "cop": cop})
-
-        if sheet in SHEET_MANDATORY and kind in (None, "generic"):
-            missing = []
-            for key in SHEET_MANDATORY[sheet]:
-                if key == "product_group":
-                    group = (product.get("identity") or {}).get("productGroup") or (product.get("identity") or {}).get("product_group") or kv.get("product_group")
-                    if not group:
-                        missing.append(key)
-                elif not kv.get(key):
-                    entries = attrs.get("entries") or []
-                    if not any(str(e.get("key", "")).lower() == key and e.get("value") for e in entries):
-                        missing.append(key)
-            checks.append({"id": f"mandatory:{sheet}:{article}", "pass": not missing, "missing": missing})
+            checks.append({"id": f"qn:{article}", "pass": qn >= 1.0, "fails": qn < 0, "qn": qn})
+            checks.append({"id": f"fuel:{article}", "pass": bool(fuel), "fails": False, "fuel": fuel})
 
         geom = (product.get("configuration") or {}).get("geometryRef") or (product.get("configuration") or {}).get("geometry_ref")
         if geom:
-            checks.append({"id": f"geom:{article}", "pass": geom in (doc.get("geometry") or {}), "ref": geom})
+            checks.append({"id": f"geom:{article}", "pass": geom in (doc.get("geometry") or {}), "fails": geom not in (doc.get("geometry") or {}), "ref": geom})
     return checks
 
 
 def compare_report(oracle: list[dict], report: dict | None) -> list[dict]:
     if not report:
-        return [{"id": c["id"], "oracle_pass": c["pass"], "rust_pass": None} for c in oracle]
+        return [{"id": c["id"], "oracle_fails": c["fails"], "rust_fails": None} for c in oracle]
     rust = {c["id"]: c for c in report.get("checks") or []}
     out = []
     for c in oracle:
@@ -196,15 +165,27 @@ def compare_report(oracle: list[dict], report: dict | None) -> list[dict]:
                     break
             if rid:
                 break
-        rust_pass = None
+        rust_fails = None
         if rid:
             status = rust[rid].get("status") or rust[rid].get("Status")
-            rust_pass = status in ("Pass", "pass", "Ok")
-        out.append({"id": c["id"], "oracle_pass": c["pass"], "rust_pass": rust_pass, **{k: v for k, v in c.items() if k not in {"id", "pass"}}})
+            rust_fails = str(status).lower() == "fail"
+        out.append({"id": c["id"], "oracle_fails": c["fails"], "rust_fails": rust_fails, **{k: v for k, v in c.items() if k not in {"id", "fails"}}})
     return out
 
 
+def self_check() -> None:
+    """📇️ The tables of this oracle beside the registry rows the program reads."""
+    registry = next(path for parent in Path(__file__).resolve().parents if (path := parent / "⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json").is_file())
+    rows = {entry["id"]: entry for entry in json.loads(registry.read_text(encoding="utf8"))["entries"]}
+    own = {f"ndp.vdi3805-2.kvs-min.dn{dn}": valve_min_kvs_m3_h(dn) for dn in VALVE_DN_SERIES} | {"ndp.vdi3805-6.heat-exponent-min": RADIATOR_N_MIN, "ndp.vdi3805-6.heat-exponent-max": RADIATOR_N_MAX}
+    for name, value in own.items():
+        assert rows[name]["recommended"] == rows[name]["naDe"] == value, name
+
+
 def main() -> int:
+    if sys.argv[1:] == ["--self-check"]:
+        self_check()
+        return 0
     if len(sys.argv) == 3 and sys.argv[1] == "--synced-records":
         request = json.loads(Path(sys.argv[2]).read_text())
         print(json.dumps(synced_records(request["product"], request.get("configuration")), ensure_ascii=False))

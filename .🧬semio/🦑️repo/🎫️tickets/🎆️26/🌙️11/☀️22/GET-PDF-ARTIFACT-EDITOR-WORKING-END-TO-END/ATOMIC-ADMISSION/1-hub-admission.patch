@@ -1,0 +1,860 @@
+diff --git a/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs b/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs
+index d49b22e..47c97e4 100644
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs
+@@ -34,9 +34,8 @@ use semio_hub_state::HubState;
+ use semio_hub_ledgers::socket_grants::{SESSION_PROTOCOL_V1, SocketAudienceV1, SocketSubjectV1, SocketBindingValidityV1, SocketGrantRecordV1, SocketGrantAdmissionV1, SocketLiveLeaseV1};
+ use crate::socket_grants::socket_live_authority;
+ use semio_hub_route_models::document_socket::{encode_document_fanout, submit_admitted_batch};
+-use protocol::atomic_hub::{AtomicSocketEdit, client_atomic_part};
++use protocol::atomic_hub::{AtomicScope, AtomicSocketEdit, AtomicSocketStep, client_atomic_part};
+ 
+-const ATOMIC_SOCKET_PERSISTENCE_ENABLED: bool = false;
+ use semio_hub_ledgers::guard::AuthOutcome;
+ use semio_hub_ledgers::access_grants::{socket_text_bounded, document_open_checkpoint};
+ use semio_hub_session_routes::access_grants::{socket_binding_validity, authenticate_document_credential};
+@@ -46,7 +45,7 @@ use semio_hub_session_routes::session_agent::agent_delegation_for_session;
+ use semio_hub_runtime::lifecycle::hub_shutdown_close_frame;
+ use db::storage::PayloadStorage as _;
+ use protocol::ArtifactId as ProtocolArtifactId;
+-use semio_hub_route_models::document_socket::{AGENT_COMMAND_PATIENCE_MS, AdmittedCommandsV1, ClientFrameStepV1, DOCUMENT_SOCKET_FRAME_DEADLINE, DocumentPlanBootstrapV1, DocumentWsV1Query, HUB_CATCH_UP_ORIGIN, SocketRebootstrapControl, admit_writes, best_effort_frontier, close_socket, credential_from_protocol_header, document_socket_gate, encode, error_frame, messages_for_error, plan_seeded_hello_frontier, socket_grant_from_protocol_header, submit_commands, transient_apply_refusal_messages, undeclared_batch_refusal, wire_frontier_to_db, wire_rebootstrap};
++use semio_hub_route_models::document_socket::{AGENT_COMMAND_PATIENCE_MS, ATOMIC_PART_IDLE_DEADLINE, AdmittedCommandsV1, ClientFrameStepV1, DOCUMENT_SOCKET_FRAME_DEADLINE, DocumentPlanBootstrapV1, DocumentWsV1Query, HUB_CATCH_UP_ORIGIN, SocketRebootstrapControl, admit_writes, best_effort_frontier, close_socket, credential_from_protocol_header, document_socket_gate, encode, encode_messages, error_frame, messages_for_error, plan_seeded_hello_frontier, socket_grant_from_protocol_header, submit_commands, transient_apply_refusal_messages, undeclared_batch_refusal, wire_frontier_to_db, wire_rebootstrap};
+ 
+ #[path = "🔒️member-query/🦀️.rs"]
+ pub(crate) mod member_query;
+@@ -320,16 +319,10 @@ async fn handle_client_frame(
+                 return ClientFrameStepV1::after_send(sender.send(error_frame("frontier-document-mismatch", "advertised frontier names a different document than this socket").await).await.is_ok());
+             }
+             let core_document = db_core_document_id(db_id);
+-            if !ATOMIC_SOCKET_PERSISTENCE_ENABLED {
+-                return match db::sync::handle_frontier_advertise(&state.db.storage().await.wal().await, core_document, &frontier, ActorId(HUB_CATCH_UP_ORIGIN.into())).await {
+-                    Ok(Some(catch_up)) => ClientFrameStepV1::after_send(sender.send(encode(&catch_up, document_id).await).await.is_ok()),
+-                    Ok(None) | Err(_) => ClientFrameStepV1::Continue,
+-                };
+-            }
+             let storage = state.db.storage().await;
+             let wal = storage.wal().await;
+-            let Ok(replayed) = db::sync::replay_sync_state(&wal, core_document).await else { return ClientFrameStepV1::End; };
+-            let Ok(tail) = db::sync::grouped_frontier_frames(&replayed, &db::sync::from_frontier_summary(&frontier), ActorId(HUB_CATCH_UP_ORIGIN.into())).await else { return ClientFrameStepV1::End; };
++            let Ok(replayed) = db::sync::replay_sync_state(&wal, core_document).await else { return ClientFrameStepV1::Continue; };
++            let Ok(tail) = db::sync::grouped_frontier_frames(&replayed, &db::sync::from_frontier_summary(&frontier), ActorId(HUB_CATCH_UP_ORIGIN.into())).await else { return ClientFrameStepV1::Continue; };
+             for batch in tail {
+                 let Ok(packets) = encode_document_fanout(&batch, document_id).await else { return ClientFrameStepV1::End; };
+                 for packet in packets {
+@@ -504,6 +497,7 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
+         let _ = sender.send(error_frame("schema-hash-mismatch", "hello codec identity does not match the durable document descriptor").await).await;
+         return;
+     }
++    let document_schema = descriptor.artifact_schema.clone();
+     let key = document_scope_key_v1(&scope);
+     let color = state.acquire_color(&space_id, &actor.0);
+ 
+@@ -751,11 +745,16 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
+     let mut authorization_tick = tokio::time::interval(std::time::Duration::from_secs(1));
+ 
+     let mut atomic_ingress = AtomicSocketEdit::default();
++    let mut atomic_ingress_since: Option<tokio::time::Instant> = None;
+     let mut original_upload = original_upload::OriginalUpload::default();
+     loop {
+         tokio::select! {
+             _ = authorization_tick.tick() => {
+                 original_upload.expire().await;
++                if atomic_ingress_since.is_some_and(|since| since.elapsed() > ATOMIC_PART_IDLE_DEADLINE) {
++                    let _ = sender.send(Message::Close(Some(CloseFrame { code: 1013, reason: "atomic-group-deadline".into() }))).await;
++                    break;
++                }
+                 match socket_live_authority(&state, &socket_grant, &socket_live.id).await {
+                     Ok(_) => {
+                         #[cfg(test)]
+@@ -784,7 +783,7 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
+                     Some(Ok(Message::Binary(bytes))) => {
+                         let atomic = match client_atomic_part(&bytes) {
+                             Ok(None) => None,
+-                            Ok(Some((batch_id, part))) if ATOMIC_SOCKET_PERSISTENCE_ENABLED => Some((batch_id, part)),
++                            Ok(Some(part)) => Some(part),
+                             _ => {
+                                 let _ = sender.send(Message::Close(Some(CloseFrame { code: 4401, reason: "invalid-atomic-document-packet".into() }))).await;
+                                 break;
+@@ -793,11 +792,28 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
+                         if let Some((batch_id, physical)) = atomic {
+                             let page_authority = match socket_live_authority(&state, &socket_grant, &socket_live.id).await {
+                                 Ok(admission) => admission,
+-                                Err(_) => break,
++                                Err(_) => {
++                                    let _ = sender.send(Message::Close(Some(CloseFrame { code: 4401, reason: "unauthorized".into() }))).await;
++                                    break;
++                                }
+                             };
+-                            let group = match atomic_ingress.push(batch_id, physical, &document_id, &actor.0) {
+-                                Ok(None) => continue,
+-                                Ok(Some(group)) => group,
++                            let group = match atomic_ingress.push_scoped(batch_id, physical, AtomicScope { document: &document_id, actor: &actor.0, schema: &document_schema }) {
++                                Ok(AtomicSocketStep::Pending) => {
++                                    atomic_ingress_since = Some(tokio::time::Instant::now());
++                                    continue;
++                                }
++                                Ok(AtomicSocketStep::Sealed(group)) => {
++                                    atomic_ingress_since = None;
++                                    group
++                                }
++                                Ok(AtomicSocketStep::Refused(refusal)) => {
++                                    atomic_ingress_since = None;
++                                    let messages = encode_messages(&[protocol::MutationMessage::error(refusal.code(), refusal.reason())]);
++                                    let frontier = best_effort_frontier(&handle).await;
++                                    let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(ApplyOutcome::Rejected { reason: refusal.reason().into(), messages }) }], frontier };
++                                    if sender.send(encode(&ack, &document_id).await).await.is_err() { break; }
++                                    continue;
++                                }
+                                 Err(_) => {
+                                     let _ = sender.send(Message::Close(Some(CloseFrame { code: 4401, reason: "invalid-atomic-document-group".into() }))).await;
+                                     break;
+@@ -815,13 +831,27 @@ async fn serve_document_socket(sender: &mut SplitSink<WebSocket, Message>, recei
+                                     continue;
+                                 }
+                             }
++                            #[cfg(any(test, feature = "testkit"))]
++                            if let Some(live_gate) = &state.live_gate {
++                                live_gate.socket_command_received.add_permits(1);
++                                live_gate.socket_command_release.acquire().await.expect("whole edit admission test release").forget();
++                            }
+                             let _authority = match socket_live_authority(&state, &socket_grant, &socket_live.id).await {
+                                 Ok(admission) => admission,
+-                                Err(_) => break,
++                                Err(_) => {
++                                    let _ = sender.send(Message::Close(Some(CloseFrame { code: 4401, reason: "unauthorized".into() }))).await;
++                                    break;
++                                }
+                             };
+                             let batch = match db::document::CommandBatch::from_verified_atomic(group, &db_id) {
+                                 Ok(batch) => batch,
+-                                Err(_) => break,
++                                Err(error) => {
++                                    let frontier = best_effort_frontier(&handle).await;
++                                    let outcome = ApplyOutcome::Rejected { reason: error.to_string(), messages: messages_for_error(&error) };
++                                    let ack = ServerFrame::Ack { batch_id, stages: vec![AckStage::Applied { outcome: Box::new(outcome) }], frontier };
++                                    if sender.send(encode(&ack, &document_id).await).await.is_err() { break; }
++                                    continue;
++                                }
+                             };
+                             let admitted = tokio::time::timeout(document_socket_frame_deadline(&state), async {
+                                 admit_writes(&gate, &principal, &tenant, &db_id, &batch.envelopes, now_ms().max(0) as u64).await?;
+diff --git b/🌎️hub/🏗️bootstrap/🔌️document-socket/🧬️schema/🧩️atomic-admission/🔣️.json b/🌎️hub/🏗️bootstrap/🔌️document-socket/🧬️schema/🧩️atomic-admission/🔣️.json
+new file mode 100644
+index 0000000..16e3dda
+--- /dev/null
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🧬️schema/🧩️atomic-admission/🔣️.json
+@@ -0,0 +1,49 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/hub/document-socket/atomic-admission/v1.json",
++  "title": "Atomic Document Admission V1",
++  "description": "What a document socket commits as one whole edit. Every row belongs to the socket's own document, is written by the socket's own actor, carries the schema the document's descriptor declares in both directions, and shares one original media transaction. Anything that names, creates or commits a child or member artifact as a row (another document, a child or member schema, a path map or history row) is refused before any write, each with its own code. Operation identities are unique; the owner checks that, since JSON Schema cannot. The hub does not read a row's payload, so a reference inside the document's own operation is document data and grants nothing over the artifact it names. Owner `📡️replication/…/🔗️causal/🏪️atomic-hub.rs` `atomic_scope_refusal`.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["scope", "rows"],
++  "properties": {
++    "scope": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["document", "actor", "schema"],
++      "properties": { "document": { "type": "string", "minLength": 1 }, "actor": { "type": "string", "minLength": 1 }, "schema": { "type": "string", "minLength": 1 } }
++    },
++    "rows": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["mutationId", "document", "actor", "diffSchema", "inverseSchema", "transaction"],
++        "properties": {
++          "mutationId": { "type": "string", "minLength": 1 },
++          "document": { "const": { "$data": "/scope/document" } },
++          "actor": { "const": { "$data": "/scope/actor" } },
++          "diffSchema": { "const": { "$data": "/scope/schema" } },
++          "inverseSchema": { "const": { "$data": "/scope/schema" } },
++          "transaction": {
++            "allOf": [
++              { "const": { "$data": "/rows/0/transaction" } },
++              {
++                "type": "object",
++                "additionalProperties": false,
++                "required": ["id", "tool"],
++                "properties": { "id": { "type": "string", "minLength": 1 }, "tool": { "type": "string", "pattern": "^.+#original-media$" } }
++              }
++            ]
++          }
++        }
++      }
++    }
++  },
++  "$defs": {
++    "Refusal": {
++      "enum": ["atomic.scope.foreign-artifact", "atomic.scope.foreign-actor", "atomic.scope.foreign-schema", "atomic.scope.mixed-transaction", "atomic.scope.duplicate-operation"]
++    }
++  }
++}
+diff --git a/🌎️hub/🏗️bootstrap/🔌️document-socket/🧱️types/🦀️.rs b/🌎️hub/🏗️bootstrap/🔌️document-socket/🧱️types/🦀️.rs
+index 55ce5ce..2f305bd 100644
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🧱️types/🦀️.rs
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🧱️types/🦀️.rs
+@@ -192,6 +192,10 @@ pub fn document_socket_gate(policy: db::security::RoleBasedPolicy) -> db::securi
+ /// session 14c, H13's transient probe: batch 24 committed at head 6144, no Ack).
+ pub const DOCUMENT_SOCKET_FRAME_DEADLINE: std::time::Duration = std::time::Duration::from_secs(30);
+ 
++/// ⏳️ How long a socket may hold an unfinished whole edit without its next part before it closes `1013 atomic-group-deadline`: nothing of
++/// it reached the engine, and its author sends the whole edit again after reconnecting.
++pub const ATOMIC_PART_IDLE_DEADLINE: std::time::Duration = std::time::Duration::from_secs(30);
++
+ /// ⏳️ How long an agent's document `Commands` frame waits for its session's `agent-command` budget before it is refused
+ /// (the MCP gateway's relay-acknowledgement wait): pacing keeps an honest agent's commits whole, and the wait sits before the
+ /// socket re-reads its authority, so a revocation that lands while a frame waits still fences it.
+diff --git a/🌎️hub/🏗️bootstrap/🦀️.rs b/🌎️hub/🏗️bootstrap/🦀️.rs
+index d4499c6..14c7bb7 100644
+--- a/🌎️hub/🏗️bootstrap/🦀️.rs
++++ b/🌎️hub/🏗️bootstrap/🦀️.rs
+@@ -5,7 +5,7 @@
+ //! The WebSocket endpoint speaks `protocol_wire`'s binary lane-tagged `ClientFrame`/`ServerFrame`
+ //! frames directly (see `protocol/wire/rs/lib.rs`) — the server-side counterpart to
+ //! `framework/sync`'s client actors (CW5). Command-lane persistence/ordering flows through
+-//! `db::Database::hello`/`ArtifactHandle::submit`/`db::sync::handle_frontier_advertise`;
++//! `db::Database::hello`/`ArtifactHandle::submit`/`db::sync::grouped_frontier_frames`;
+ //! preview-lane and presence frames are ephemeral, best-effort fan-out this crate owns directly via
+ //! a per-document `tokio::sync::broadcast` registry (never durable, matching the preview lane's
+ //! contract). "Space" is a namespacing convention this crate applies on top of `db`'s flat document
+diff --git a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🏛️laws/📦️packages/🦀️rust/Cargo.toml b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🏛️laws/📦️packages/🦀️rust/Cargo.toml
+index 55ace8e..7548e89 100644
+--- a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🏛️laws/📦️packages/🦀️rust/Cargo.toml
++++ b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🏛️laws/📦️packages/🦀️rust/Cargo.toml
+@@ -55,6 +55,7 @@ tokio-tungstenite = "0.26"
+ directory = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", package = "semio-os-kernel", features = ["durable-group-testing"] }
+ db = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/📦️packages/🦀️rust", package = "semio-os-kernel-db", features = ["claimed-backend-laws"] }
+ serde_json = { workspace = true }
++db_storage = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗄️storage/📦️packages/🦀️rust", package = "semio-os-kernel-db-storage", features = ["testkit"] }
+ rusqlite = { version = "0.38.0", features = ["bundled"] }
+ semio-framework = { path = "../../../../../../../🧰️framework/📦️packages/🦀️rust" }
+ protocol = { path = "../../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+diff --git a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🦀️.rs b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🦀️.rs
+index 8622e13..7142784 100644
+--- a/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🦀️.rs
++++ b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🦀️.rs
+@@ -31,3 +31,5 @@ mod hostile_generative;
+ include!("⚡️quick-hostile-laws/🦀️.rs");
+ 
+ include!("🐢️long-hostile-laws/🦀️.rs");
++
++include!("🧩️atomic-admission-laws/🦀️.rs");
+diff --git b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🧩️atomic-admission-laws/🦀️.rs b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🧩️atomic-admission-laws/🦀️.rs
+new file mode 100644
+index 0000000..15f6a2f
+--- /dev/null
++++ b/🌎️hub/🧪️tests/🔬️bin-unit/🎲️hostile-input/🔬️unit/🧩️atomic-admission-laws/🦀️.rs
+@@ -0,0 +1,308 @@
++/// 🧩️ Laws of whole-edit admission over a real hub socket, for the one-document part of the hub audit's test list.
++#[cfg(test)]
++mod atomic_admission_laws {
++    use std::sync::Arc;
++    use axum::extract::{Path, State};
++    use directory::os_directory::DocumentScope;
++    use futures::{SinkExt, StreamExt};
++    use protocol::atomic_group::{ATOMIC_BACKBONE_PART_BYTES, ATOMIC_EDIT_PREFIX_BYTES, AtomicBackboneKey, AtomicBackbonePart, AtomicBackboneSender};
++    use protocol::atomic_hub::{AtomicSocketEdit, server_atomic_part};
++    use protocol::{AckStage, ActorId, ApplyOutcome, ArtifactDiff, ArtifactId, CausalPayload, ClientFrame, HybridLogicalTimestamp, InverseMutation, Lane, MutationEnvelope, MutationId, MutationMessage, RuntimeFrontierSummary, SchemaId, ServerFrame, TransactionRef};
++    use semio_framework_hash::Sha256;
++    use semio_hub_route_models::state::TestLiveGate;
++    use semio_hub_route_testkit::{STUDIO, announce_document_for_test, bearer_headers, client_binary, document_socket_request, run_socket_test, seed_author_token, socket_hello, spawn_server, test_state};
++    use semio_hub_runtime::lifecycle::hub_worker_pool;
++    use semio_hub_runtime::presence::db_artifact_id;
++    use semio_hub_session_routes::access_grants::issue_document_socket_grant_fixture;
++    use semio_hub_session_routes::session_agent::post_session_sign_out;
++    use semio_hub_state::HubState;
++    use tokio_tungstenite::tungstenite::Message;
++
++    type Socket = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
++
++    enum Heard {
++        Part(Vec<u8>),
++        Frame(ServerFrame),
++        Closed(u16),
++    }
++
++    fn law() -> serde_json::Value {
++        serde_json::from_str(include_str!("../../../../🧫️fixtures/🧩️atomic-admission/🔣️.json")).expect("atomic admission fixture")
++    }
++
++    fn text(value: &serde_json::Value) -> String {
++        value.as_str().expect("fixture text").to_owned()
++    }
++
++    fn document() -> String {
++        text(&law()["scope"]["document"])
++    }
++
++    fn rows(actor: &str, fill: u8, case: Option<&serde_json::Value>) -> Vec<MutationEnvelope> {
++        let law = law();
++        let schema = text(&law["scope"]["schema"]);
++        let transaction = TransactionRef { id: text(&law["transaction"]["id"]), tool: text(&law["transaction"]["tool"]) };
++        let size = law["rowBytes"].as_u64().expect("row bytes") as usize;
++        (0..law["rows"].as_u64().expect("rows") as usize).map(|index| {
++            let mut row = MutationEnvelope {
++                mutation_id: MutationId(format!("edit#{index}")),
++                document_id: ArtifactId(document()),
++                actor: ActorId(actor.into()),
++                dependencies: if index == 0 { Vec::new() } else { vec![MutationId(format!("edit#{}", index - 1))] },
++                observed: None,
++                target: Vec::new(),
++                diff: ArtifactDiff { schema: SchemaId(schema.clone()), payload: CausalPayload::try_from_slice(&vec![fill + index as u8; size]).expect("forward") },
++                inverse: InverseMutation { schema: SchemaId(schema.clone()), payload: CausalPayload::try_from_slice(&[]).expect("inverse") },
++                timestamp: HybridLogicalTimestamp::new(index as u64, 0),
++                transaction: Some(transaction.clone()),
++                verb: Some("insert-image".into()),
++                line: None,
++            };
++            if let Some(case) = case.filter(|case| case["row"].as_u64() == Some(index as u64)) {
++                match case["field"].as_str() {
++                    Some("document") => row.document_id = ArtifactId(text(&case["value"])),
++                    Some("actor") => row.actor = ActorId(text(&case["value"]).into()),
++                    Some("diffSchema") => row.diff.schema = SchemaId(text(&case["value"])),
++                    Some("inverseSchema") => row.inverse.schema = SchemaId(text(&case["value"])),
++                    Some("transactionId") => row.transaction = Some(TransactionRef { id: text(&case["value"]), tool: transaction.tool.clone() }),
++                    Some("transactionTool") => row.transaction = Some(TransactionRef { id: transaction.id.clone(), tool: text(&case["value"]) }),
++                    Some("transaction") => row.transaction = None,
++                    Some("mutationId") => row.mutation_id = MutationId(text(&case["value"])),
++                    _ => {}
++                }
++            }
++            row
++        }).collect()
++    }
++
++    fn frames(batch_id: u64, rows: &[MutationEnvelope]) -> Vec<Vec<u8>> {
++        let mut prefix = [0; ATOMIC_EDIT_PREFIX_BYTES];
++        let width = AtomicBackboneSender::edit_prefix("edit", &mut prefix).expect("edit identity");
++        let mut body = prefix[..width].to_vec();
++        body.extend(protocol::encode_envelopes(rows));
++        let key = AtomicBackboneKey { digest: Sha256::digest(&body), extent: body.len() as u32 };
++        body.chunks(ATOMIC_BACKBONE_PART_BYTES).enumerate().map(|(ordinal, chunk)| {
++            let mut frame = vec![0, 8];
++            frame.extend_from_slice(&batch_id.to_le_bytes());
++            frame.extend_from_slice(&AtomicBackbonePart { key, ordinal: ordinal as u16 }.encode_header().expect("part header"));
++            frame.extend_from_slice(chunk);
++            frame
++        }).collect()
++    }
++
++    async fn hear(socket: &mut Socket) -> Heard {
++        loop {
++            match tokio::time::timeout(std::time::Duration::from_secs(5), socket.next()).await.expect("socket answer deadline") {
++                Some(Ok(Message::Binary(bytes))) if bytes.starts_with(&[0, 16]) => return Heard::Part(bytes.to_vec()),
++                Some(Ok(Message::Binary(bytes))) => return Heard::Frame(protocol::decode_server_frame(&bytes).await.expect("server frame").1),
++                Some(Ok(Message::Close(Some(close)))) => return Heard::Closed(close.code.into()),
++                Some(Ok(_)) => {}
++                other => panic!("the socket ended without a close frame: {other:?}"),
++            }
++        }
++    }
++
++    async fn open(address: std::net::SocketAddr, token: &str) -> Socket {
++        let url = format!("ws://{address}/scopes/{STUDIO}%2F{}/document/ws", document());
++        let (mut socket, _) = tokio_tungstenite::connect_async(document_socket_request(&url, token)).await.expect("socket upgrade");
++        socket.send(client_binary(&socket_hello(), Lane::Command).await).await.expect("socket hello");
++        loop {
++            if let Heard::Frame(ServerFrame::Session { .. }) = hear(&mut socket).await {
++                return socket;
++            }
++        }
++    }
++
++    async fn send(socket: &mut Socket, frames: &[Vec<u8>]) {
++        for frame in frames {
++            socket.send(Message::Binary(frame.clone().into())).await.expect("part sent");
++        }
++    }
++
++    /// 🧾️ The answer to `batch`: whether it was accepted and persisted, and the codes it was refused with.
++    async fn answer(socket: &mut Socket, batch: u64) -> (bool, Vec<String>) {
++        loop {
++            match hear(socket).await {
++                Heard::Frame(ServerFrame::Ack { batch_id, stages, .. }) if batch_id == batch => {
++                    let persisted = stages.iter().any(|stage| matches!(stage, AckStage::Persisted));
++                    let mut accepted = false;
++                    let mut codes = Vec::new();
++                    for stage in &stages {
++                        if let AckStage::Applied { outcome } = stage {
++                            match outcome.as_ref() {
++                                ApplyOutcome::Accepted => accepted = persisted,
++                                ApplyOutcome::Rejected { messages, .. } if !messages.is_empty() => {
++                                    let decoded: Vec<MutationMessage> = semio_framework_pack_json::from_json_str(std::str::from_utf8(messages).expect("messages text"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("messages");
++                                    codes.extend(decoded.iter().map(|message| message.code.0.to_string()));
++                                }
++                                _ => {}
++                            }
++                        }
++                    }
++                    return (accepted, codes);
++                }
++                Heard::Closed(code) => panic!("the socket closed {code} before answering batch {batch}"),
++                _ => {}
++            }
++        }
++    }
++
++    async fn closes(socket: &mut Socket) -> u16 {
++        loop {
++            if let Heard::Closed(code) = hear(socket).await {
++                return code;
++            }
++        }
++    }
++
++    async fn relayed(socket: &mut Socket) -> Vec<MutationEnvelope> {
++        let mut assembly = AtomicSocketEdit::default();
++        loop {
++            match hear(socket).await {
++                Heard::Part(packet) => {
++                    let (_, part) = server_atomic_part(&packet).expect("relay packet").expect("relay part");
++                    if let Some(edit) = assembly.push_relayed(part, &document()).expect("relayed part") {
++                        return edit.into_parts().1;
++                    }
++                }
++                Heard::Closed(code) => panic!("the socket closed {code} before the relay"),
++                Heard::Frame(_) => {}
++            }
++        }
++    }
++
++    async fn head(state: &HubState) -> u64 {
++        state.db.document(&db_artifact_id(&DocumentScope::new(STUDIO, &document()))).await.expect("document handle").frontier().await.expect("frontier").head_seq
++    }
++
++    /// 🌱️ An announced document, its author's session and the actor that session writes as, on a fresh server.
++    async fn seeded(state: HubState) -> (HubState, std::net::SocketAddr, String, String) {
++        let token = seed_author_token(&state).await;
++        announce_document_for_test(&state, STUDIO, &document()).await;
++        let receipt = issue_document_socket_grant_fixture(Path((STUDIO.to_string(), document())), bearer_headers(&token), State(state.clone())).await.expect("issue socket grant").0;
++        let address = spawn_server(state.clone()).await;
++        (state, address, token, receipt.actor_id)
++    }
++
++    #[test]
++    fn a_whole_edit_commits_once_and_reaches_a_second_socket_whole() {
++        run_socket_test(|| async {
++            let (state, address, token, actor) = seeded(test_state().await).await;
++            let (mut author, mut reader) = (open(address, &token).await, open(address, &token).await);
++            let rows = rows(&actor, 1, None);
++            let parts = frames(7, &rows);
++            assert!(parts.len() > 1, "the edit crosses in parts");
++            send(&mut author, &parts).await;
++            assert_eq!(answer(&mut author, 7).await, (true, Vec::new()));
++            let received = relayed(&mut reader).await;
++            assert_eq!(received.len(), rows.len());
++            assert!(received.iter().zip(&rows).all(|(got, sent)| got.mutation_id == sent.mutation_id && got.diff == sent.diff));
++            assert_eq!(head(&state).await, rows.len() as u64);
++        });
++    }
++
++    #[test]
++    fn every_row_outside_the_socket_scope_is_refused_by_name_before_any_write() {
++        run_socket_test(|| async {
++            let (state, address, token, actor) = seeded(test_state().await).await;
++            let mut author = open(address, &token).await;
++            let law = law();
++            for (batch, case) in law["cases"].as_array().expect("cases").iter().enumerate().filter(|(_, case)| !case["code"].is_null()) {
++                send(&mut author, &frames(batch as u64, &rows(&actor, 1, Some(case)))).await;
++                assert_eq!(answer(&mut author, batch as u64).await, (false, vec![text(&case["code"])]), "{}", case["name"]);
++                assert_eq!(head(&state).await, 0, "{} wrote nothing", case["name"]);
++            }
++            send(&mut author, &frames(99, &rows(&actor, 1, None))).await;
++            assert_eq!(answer(&mut author, 99).await, (true, Vec::new()), "the socket still admits its own edit");
++        });
++    }
++
++    #[test]
++    fn a_session_revoked_between_parts_commits_nothing() {
++        run_socket_test(|| async {
++            let (state, address, token, actor) = seeded(test_state().await).await;
++            let mut author = open(address, &token).await;
++            let parts = frames(1, &rows(&actor, 1, None));
++            send(&mut author, &parts[..1]).await;
++            assert_eq!(post_session_sign_out(bearer_headers(&token), State(state.clone()), axum::body::Bytes::new()).await, axum::http::StatusCode::NO_CONTENT);
++            let _ = author.send(Message::Binary(parts[1].clone().into())).await;
++            assert_eq!(closes(&mut author).await, 4401);
++            assert_eq!(head(&state).await, 0);
++        });
++    }
++
++    #[test]
++    fn a_session_revoked_after_the_last_part_and_before_submit_commits_nothing() {
++        run_socket_test(|| async {
++            let mut state = test_state().await;
++            let gate = Arc::new(TestLiveGate::default());
++            state.live_gate = Some(gate.clone());
++            let (state, address, token, actor) = seeded(state).await;
++            let mut author = open(address, &token).await;
++            send(&mut author, &frames(1, &rows(&actor, 1, None))).await;
++            tokio::time::timeout(std::time::Duration::from_secs(5), gate.socket_command_received.acquire()).await.expect("assembled deadline").expect("assembled").forget();
++            assert_eq!(post_session_sign_out(bearer_headers(&token), State(state.clone()), axum::body::Bytes::new()).await, axum::http::StatusCode::NO_CONTENT);
++            gate.socket_command_release.add_permits(1);
++            assert_eq!(closes(&mut author).await, 4401);
++            assert_eq!(head(&state).await, 0);
++        });
++    }
++
++    #[test]
++    fn an_exact_resend_is_acknowledged_and_a_changed_payload_under_the_same_identities_is_refused() {
++        run_socket_test(|| async {
++            let (state, address, token, actor) = seeded(test_state().await).await;
++            let original = rows(&actor, 1, None);
++            let mut first = open(address, &token).await;
++            send(&mut first, &frames(1, &original)).await;
++            assert_eq!(answer(&mut first, 1).await, (true, Vec::new()));
++            drop(first);
++            let mut second = open(address, &token).await;
++            send(&mut second, &frames(2, &original)).await;
++            assert_eq!(answer(&mut second, 2).await, (true, Vec::new()), "a resend after a lost answer is answered again");
++            assert_eq!(head(&state).await, original.len() as u64);
++            let mut third = open(address, &token).await;
++            send(&mut third, &frames(3, &rows(&actor, 40, None))).await;
++            assert!(!answer(&mut third, 3).await.0, "the same identities with other content are refused");
++            assert_eq!(head(&state).await, original.len() as u64);
++        });
++    }
++
++    #[test]
++    fn a_failed_durable_write_is_never_answered_as_accepted() {
++        run_socket_test(|| async {
++            let mut state = test_state().await;
++            let memory = db::storage::MemoryStorage::new(hub_worker_pool()).await.expect("memory storage");
++            let faulty = db_storage::FaultStorage::new(Arc::new(db::storage::DbBackend::Memory(memory))).await;
++            let backend = Arc::new(db::storage::DbBackend::Fault(Box::new(faulty)));
++            state.db = Arc::new(db::Database::open(hub_worker_pool(), db::DbConfig::for_profile(db::Profile::Test), backend.clone()).await.expect("open database"));
++            let (_state, address, token, actor) = seeded(state).await;
++            let mut author = open(address, &token).await;
++            let db::storage::DbBackend::Fault(faulty) = backend.as_ref() else { panic!("fault backend") };
++            faulty.set_script(db_storage::FaultScript { fail_nth_sync: Some(faulty.sync_calls().await + 1), ..Default::default() }).await;
++            send(&mut author, &frames(1, &rows(&actor, 1, None))).await;
++            assert!(!answer(&mut author, 1).await.0);
++        });
++    }
++
++    #[test]
++    fn a_connection_lost_between_parts_commits_nothing_and_the_replayed_edit_arrives_whole() {
++        run_socket_test(|| async {
++            let (state, address, token, actor) = seeded(test_state().await).await;
++            let original = rows(&actor, 1, None);
++            let parts = frames(1, &original);
++            let mut lost = open(address, &token).await;
++            send(&mut lost, &parts[..1]).await;
++            drop(lost);
++            assert_eq!(head(&state).await, 0);
++            let restarted = spawn_server(state.clone()).await;
++            let mut again = open(restarted, &token).await;
++            send(&mut again, &parts).await;
++            assert_eq!(answer(&mut again, 1).await, (true, Vec::new()));
++            let mut joiner = open(restarted, &token).await;
++            let genesis = RuntimeFrontierSummary { document_id: ArtifactId(document()), head_edit_ordinal: 0, head_edit_id: String::new(), last_commit_seq: 0, chain_hash: [0; 32] };
++            joiner.send(client_binary(&ClientFrame::FrontierAdvertise { frontier: genesis }, Lane::Command).await).await.expect("advertise");
++            assert_eq!(relayed(&mut joiner).await.len(), original.len());
++        });
++    }
++}
+diff --git b/🌎️hub/🧪️tests/🧩️atomic-admission/🟦️.test.ts b/🌎️hub/🧪️tests/🧩️atomic-admission/🟦️.test.ts
+new file mode 100644
+index 0000000..be215a6
+--- /dev/null
++++ b/🌎️hub/🧪️tests/🧩️atomic-admission/🟦️.test.ts
+@@ -0,0 +1,27 @@
++/** ⚖️ The shared admission cases agree with the published schema, judged by Ajv (third party), and name only declared refusals. */
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import law from "../🧫️fixtures/🧩️atomic-admission/🔣️.json" with { type: "json" };
++import schema from "../../🏗️bootstrap/🔌️document-socket/🧬️schema/🧩️atomic-admission/🔣️.json" with { type: "json" };
++
++const rowsOf = (change: (typeof law.cases)[number]) =>
++  Array.from({ length: law.rows }, (_, index) => {
++    const row: Record<string, unknown> = { mutationId: `edit#${index}`, document: law.scope.document, actor: law.scope.actor, diffSchema: law.scope.schema, inverseSchema: law.scope.schema, transaction: { ...law.transaction } };
++    if (change.field === null || change.row !== index) return row;
++    if (change.field === "transactionId") row.transaction = { ...law.transaction, id: change.value };
++    else if (change.field === "transactionTool") row.transaction = { ...law.transaction, tool: change.value };
++    else row[change.field] = change.value;
++    return row;
++  });
++
++test("every admission case is judged the same by the published schema", () => {
++  const { $defs, ...body } = schema;
++  const validate = new Ajv({ $data: true, strict: false }).compile(body);
++  for (const row of law.cases) {
++    const rows = rowsOf(row);
++    const unique = new Set(rows.map((entry) => entry.mutationId)).size === rows.length;
++    expect(validate({ scope: law.scope, rows }) && unique, row.name).toBe(row.code === null);
++    if (row.code !== null) expect($defs.Refusal.enum, row.name).toContain(row.code);
++  }
++  expect(new Set(law.cases.flatMap((row) => row.code ?? []))).toEqual(new Set($defs.Refusal.enum));
++});
+diff --git b/🌎️hub/🧪️tests/🧫️fixtures/🧩️atomic-admission/🔣️.json b/🌎️hub/🧪️tests/🧫️fixtures/🧩️atomic-admission/🔣️.json
+new file mode 100644
+index 0000000..0be778a
+--- /dev/null
++++ b/🌎️hub/🧪️tests/🧫️fixtures/🧩️atomic-admission/🔣️.json
+@@ -0,0 +1,20 @@
++{
++  "scope": { "document": "atomic-admission", "actor": "socket-actor", "schema": "test.v1" },
++  "transaction": { "id": "tx-1", "tool": "s.test@1/*#editor#original-media" },
++  "rows": 4,
++  "rowBytes": 30000,
++  "cases": [
++    { "name": "the socket's own edit", "row": 0, "field": null, "value": null, "code": null },
++    { "name": "another document", "row": 1, "field": "document", "value": "other-document", "code": "atomic.scope.foreign-artifact" },
++    { "name": "a row for a child artifact", "row": 3, "field": "document", "value": "atomic-admission.child-1", "code": "atomic.scope.foreign-artifact" },
++    { "name": "another actor", "row": 2, "field": "actor", "value": "someone-else", "code": "atomic.scope.foreign-actor" },
++    { "name": "a child's own schema", "row": 1, "field": "diffSchema", "value": "drawing.document", "code": "atomic.scope.foreign-schema" },
++    { "name": "a member event", "row": 1, "field": "diffSchema", "value": "semio.db.member-event.v1", "code": "atomic.scope.foreign-schema" },
++    { "name": "a path map write", "row": 2, "field": "inverseSchema", "value": "db.pathmap.v1", "code": "atomic.scope.foreign-schema" },
++    { "name": "a history transition", "row": 3, "field": "diffSchema", "value": "semio.history.transition", "code": "atomic.scope.foreign-schema" },
++    { "name": "a second transaction", "row": 2, "field": "transactionId", "value": "tx-2", "code": "atomic.scope.mixed-transaction" },
++    { "name": "a row without a transaction", "row": 1, "field": "transaction", "value": null, "code": "atomic.scope.mixed-transaction" },
++    { "name": "another tool", "row": 0, "field": "transactionTool", "value": "s.test@1/*#editor#move", "code": "atomic.scope.mixed-transaction" },
++    { "name": "an operation named twice", "row": 3, "field": "mutationId", "value": "edit#1", "code": "atomic.scope.duplicate-operation" }
++  ]
++}
+diff --git a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🏪️atomic-hub.rs b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🏪️atomic-hub.rs
+index 8f6a4bb..4fde30c 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🏪️atomic-hub.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🏪️atomic-hub.rs
+@@ -24,6 +24,86 @@ pub fn client_atomic_part(bytes: &[u8]) -> Result<Option<(u64, &[u8])>, &'static
+     Ok(Some((u64::from_le_bytes(id.try_into().unwrap()), physical)))
+ }
+ 
++/// 📤️ Splits the hub's relayed packet into its frontier metadata and its physical part; `None` for any other frame.
++pub fn server_atomic_part(bytes: &[u8]) -> Result<Option<(&[u8], &[u8])>, &'static str> {
++    let Some(body) = bytes.strip_prefix(&SERVER_PREFIX) else { return Ok(None); };
++    let length = u16::from_le_bytes(body.get(..2).ok_or("atomic relay frame extent")?.try_into().unwrap()) as usize;
++    let rest = &body[2..];
++    if length > rest.len() { return Err("atomic relay frontier"); }
++    Ok(Some(rest.split_at(length)))
++}
++
++/// 🚧️ What one socket may commit as a whole edit: rows of its own document, written by its own actor, in the schema the document's
++/// descriptor declares. Schema `🌎️hub/🏗️bootstrap/🔌️document-socket/🧬️schema/🧩️atomic-admission/🔣️.json`.
++#[derive(Clone, Copy, Debug)]
++pub struct AtomicScope<'a> {
++    pub document: &'a str,
++    pub actor: &'a str,
++    pub schema: &'a str,
++}
++
++/// ⛔️ Why a well formed group is refused outright, before anything is written. A child or member artifact is another document,
++/// written in its own schema, and no socket holds authority to create or commit one through this route.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum AtomicScopeRefusal {
++    ForeignArtifact,
++    ForeignActor,
++    ForeignSchema,
++    MixedTransaction,
++    DuplicateOperation,
++}
++
++impl AtomicScopeRefusal {
++    pub fn code(self) -> &'static str {
++        match self {
++            Self::ForeignArtifact => "atomic.scope.foreign-artifact",
++            Self::ForeignActor => "atomic.scope.foreign-actor",
++            Self::ForeignSchema => "atomic.scope.foreign-schema",
++            Self::MixedTransaction => "atomic.scope.mixed-transaction",
++            Self::DuplicateOperation => "atomic.scope.duplicate-operation",
++        }
++    }
++
++    pub fn reason(self) -> &'static str {
++        match self {
++            Self::ForeignArtifact => "a whole edit writes only the document of its socket; a child, member or other artifact is refused",
++            Self::ForeignActor => "a whole edit is written by the actor of its socket alone",
++            Self::ForeignSchema => "a whole edit holds only operations of the document's own schema; member, child, path map and history rows are refused",
++            Self::MixedTransaction => "a whole edit is one original media transaction",
++            Self::DuplicateOperation => "a whole edit names each operation once",
++        }
++    }
++}
++
++/// 🔎️ The first way `rows` leave `scope`, if they do.
++pub fn atomic_scope_refusal(rows: &[MutationEnvelope], scope: AtomicScope<'_>) -> Option<AtomicScopeRefusal> {
++    if rows.iter().any(|row| row.document_id.0 != scope.document) {
++        return Some(AtomicScopeRefusal::ForeignArtifact);
++    }
++    if rows.iter().any(|row| row.actor.0.as_str() != scope.actor) {
++        return Some(AtomicScopeRefusal::ForeignActor);
++    }
++    if rows.iter().any(|row| row.diff.schema.0 != scope.schema || row.inverse.schema.0 != scope.schema) {
++        return Some(AtomicScopeRefusal::ForeignSchema);
++    }
++    let transaction = rows.first().and_then(|row| row.transaction.as_ref()).filter(|transaction| !transaction.id.is_empty() && is_atomic_backbone_tool(&transaction.tool));
++    if transaction.is_none() || rows.iter().any(|row| row.transaction.as_ref() != transaction) {
++        return Some(AtomicScopeRefusal::MixedTransaction);
++    }
++    let mut seen = std::collections::HashSet::with_capacity(rows.len());
++    if rows.iter().any(|row| row.mutation_id.0.is_empty() || !seen.insert(row.mutation_id.0.as_str())) {
++        return Some(AtomicScopeRefusal::DuplicateOperation);
++    }
++    None
++}
++
++/// 🚦️ What one client part left the hub with.
++pub enum AtomicSocketStep {
++    Pending,
++    Sealed(VerifiedAtomicEdit),
++    Refused(AtomicScopeRefusal),
++}
++
+ /// 📚️ Retains one in-order group under its owning authenticated document socket.
+ #[derive(Default)]
+ pub struct AtomicSocketEdit {
+@@ -35,17 +115,44 @@ pub struct AtomicSocketEdit {
+ 
+ impl AtomicSocketEdit {
+     pub fn push(&mut self, id: u64, physical: &[u8], document: &str, actor: &str) -> Result<Option<VerifiedAtomicEdit>, &'static str> {
++        self.opened(id, physical, document, Some(actor))
++    }
++
++    /// 📨️ Admits a part whose author its own lane already vouches for: the local guest's port, or the hub's fanout.
++    pub fn push_relayed(&mut self, physical: &[u8], document: &str) -> Result<Option<VerifiedAtomicEdit>, &'static str> {
++        self.opened(0, physical, document, None)
++    }
++
++    /// 🛂️ The hub's admission: an error is a malformed packet, a refusal a well formed group outside this socket's scope.
++    pub fn push_scoped(&mut self, id: u64, physical: &[u8], scope: AtomicScope<'_>) -> Result<AtomicSocketStep, &'static str> {
++        let Some(complete) = self.gather(id, physical, scope.document, Some(scope.actor))? else { return Ok(AtomicSocketStep::Pending) };
++        let (edit_id, events) = super::open_atomic_backbone(&complete).map_err(|_| "atomic document packet payload")?;
++        if events.is_empty() {
++            return Err("atomic document packet payload");
++        }
++        Ok(match atomic_scope_refusal(&events, scope) {
++            Some(refusal) => AtomicSocketStep::Refused(refusal),
++            None => AtomicSocketStep::Sealed(VerifiedAtomicEdit { edit_id, events }),
++        })
++    }
++
++    fn opened(&mut self, id: u64, physical: &[u8], document: &str, actor: Option<&str>) -> Result<Option<VerifiedAtomicEdit>, &'static str> {
++        let Some(complete) = self.gather(id, physical, document, actor)? else { return Ok(None) };
++        super::decode_atomic_backbone(&complete, document, actor).map(Some).map_err(|_| "atomic document packet author or payload")
++    }
++
++    fn gather(&mut self, id: u64, physical: &[u8], document: &str, actor: Option<&str>) -> Result<Option<Self>, &'static str> {
+         let (part, bytes) = AtomicBackbonePart::parse(physical).map_err(|_| "atomic document packet part")?;
+         if part.ordinal as usize != self.pages.len() || self.identity.is_some_and(|prior| prior != (id, part.key)) ||
+-            self.scope.as_ref().is_some_and(|(old_document, old_actor)| old_document != document || old_actor != actor) {
++            self.scope.as_ref().is_some_and(|(old_document, old_actor)| old_document != document || old_actor != actor.unwrap_or_default()) {
+             return Err("atomic document packet order or identity");
+         }
+         if self.scope.is_none() {
+-            if document.is_empty() || actor.is_empty() || document.len() > DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES ||
+-                actor.len() > DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES {
++            if document.is_empty() || actor.is_some_and(str::is_empty) || document.len() > DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES ||
++                actor.unwrap_or_default().len() > DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES {
+                 return Err("atomic document packet scope extent");
+             }
+-            self.scope = Some((document.to_owned(), actor.to_owned()));
++            self.scope = Some((document.to_owned(), actor.unwrap_or_default().to_owned()));
+         }
+         self.identity = Some((id, part.key));
+         for block in bytes.chunks(4096) { self.digest.update(block); }
+@@ -53,7 +160,7 @@ impl AtomicSocketEdit {
+         if self.pages.len() < part.key.count() { return Ok(None); }
+         let complete = std::mem::take(self);
+         if complete.digest.clone().finalize() != part.key.digest { return Err("atomic document packet digest"); }
+-        super::decode_atomic_backbone(&complete, document, Some(actor)).map(Some).map_err(|_| "atomic document packet author or payload")
++        Ok(Some(complete))
+     }
+ }
+ 
+@@ -144,20 +251,40 @@ impl AtomicWalEdit {
+         if frontier.len() > DOCUMENT_BACKBONE_BATCH_MAXIMUM_IDENTIFIER_BYTES * 2 + 128 {
+             return Err("atomic relay frontier");
+         }
++        Ok(self.parts(rows)?.into_iter().enumerate().map(|(ordinal, part)| {
++            let meta = if ordinal == 0 { frontier } else { &[] };
++            let mut message = Vec::with_capacity(4 + meta.len() + part.len());
++            message.extend_from_slice(&SERVER_PREFIX);
++            message.extend_from_slice(&(meta.len() as u16).to_le_bytes());
++            message.extend_from_slice(meta);
++            message.extend(part);
++            message
++        }).collect())
++    }
++
++    /// 📤️ Frames one authored edit for the hub socket under `batch_id`. The same edit and rows always give the same bytes.
++    pub fn client_frames(&self, batch_id: u64, rows: &[MutationEnvelope]) -> Result<Vec<Vec<u8>>, &'static str> {
++        Ok(self.parts(rows)?.into_iter().map(|part| {
++            let mut message = Vec::with_capacity(10 + part.len());
++            message.extend_from_slice(&CLIENT_PREFIX);
++            message.extend_from_slice(&batch_id.to_le_bytes());
++            message.extend(part);
++            message
++        }).collect())
++    }
++
++    /// 🧩️ Cuts the sealed edit into its physical parts, the unit every lane carries.
++    pub fn parts(&self, rows: &[MutationEnvelope]) -> Result<Vec<Vec<u8>>, &'static str> {
+         let prepared = self.prepare(rows)?;
+         let mut digest = Sha256::new();
+         for bytes in prepared.chunks(4096) { digest.update(bytes); }
+         let key = AtomicBackboneKey { digest: digest.finalize(), extent: prepared.len() as u32 };
+         prepared.chunks(ATOMIC_BACKBONE_PART_BYTES).enumerate().map(|(ordinal, body)| {
+-            let meta = if ordinal == 0 { frontier } else { &[] };
+             let header = (AtomicBackbonePart { key, ordinal: ordinal as u16 }).encode_header().map_err(|_| "atomic relay frame extent")?;
+-            let mut message = Vec::with_capacity(4 + meta.len() + header.len() + body.len());
+-            message.extend_from_slice(&SERVER_PREFIX);
+-            message.extend_from_slice(&(meta.len() as u16).to_le_bytes());
+-            message.extend_from_slice(meta);
+-            message.extend_from_slice(&header);
+-            message.extend_from_slice(body);
+-            Ok(message)
++            let mut part = Vec::with_capacity(header.len() + body.len());
++            part.extend_from_slice(&header);
++            part.extend_from_slice(body);
++            Ok(part)
+         }).collect()
+     }
+ }
+diff --git a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs
+index 6f8fd8b..bd1bc81 100644
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🦀️.rs
+@@ -221,9 +221,9 @@ pub fn decode_verified_atomic_backbone_at_document(
+     decode_atomic_backbone(bytes, document, None)
+ }
+ 
+-fn decode_atomic_backbone(
+-    bytes: &(impl ByteReadSource + ?Sized), document: &str, actor: Option<&str>,
+-) -> Result<VerifiedAtomicEdit, semio_framework_replication_error::ProtocolError> {
++fn open_atomic_backbone(
++    bytes: &(impl ByteReadSource + ?Sized),
++) -> Result<(String, Vec<MutationEnvelope>), semio_framework_replication_error::ProtocolError> {
+     if !atomic_group::AtomicBackboneSender::matches_prepared(bytes) {
+         return Err(document_backbone_batch_malformed(0, "atomic-group-prefix"));
+     }
+@@ -238,6 +238,13 @@ fn decode_atomic_backbone(
+         ..Default::default()
+     };
+     let events = decode_document_backbone_envelopes_bounded(&batch, ceiling, ceiling)?;
++    Ok((edit_id, events))
++}
++
++fn decode_atomic_backbone(
++    bytes: &(impl ByteReadSource + ?Sized), document: &str, actor: Option<&str>,
++) -> Result<VerifiedAtomicEdit, semio_framework_replication_error::ProtocolError> {
++    let (edit_id, events) = open_atomic_backbone(bytes)?;
+     let Some((author, transaction)) = events.first().and_then(|event| event.transaction.as_ref().map(|tx| (&event.actor, tx))) else {
+         return Err(document_backbone_batch_malformed(0, "atomic-group-transaction"));
+     };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/🧪️tests/🔬️unit/📬️atomic-media-replay/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/🧪️tests/🔬️unit/📬️atomic-media-replay/🦀️.rs
+index 43fb157..b5fa076 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/🧪️tests/🔬️unit/📬️atomic-media-replay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🛢️db/🗿️artifact/⚙️engine/🧪️tests/🔬️unit/📬️atomic-media-replay/🦀️.rs
+@@ -53,6 +53,8 @@ async fn original_group_replays_from_one_durable_boundary() {
+ 
+     let (mut engine, _) = ArtifactEngine::open_retained(document.clone(), storage.clone(), ArtifactEngineConfig::default(), 3).await.unwrap();
+     assert_eq!(ArtifactLedgerPoint::of_snapshot(&engine.checkpoint_publication_snapshot().await), point);
++    assert_eq!(engine.submit(batch(), options(), 4).await.unwrap().frontier, receipt.frontier);
++    assert!(AtomicSocketEdit::default().push(1, &frames[1][4..], &document.0, author).is_err());
+     let wal = storage.wal().await;
+     let tail = artifact_ledger_tail(&wal, &core_document, &ArtifactLedgerPoint::genesis(), &point, None, Arc::new(std::sync::atomic::AtomicBool::new(false))).await.unwrap();
+     let [commit] = tail.as_slice() else { panic!("expected one grouped commit") };

@@ -69,7 +69,7 @@ async fn an_empty_document_offers_the_first_steps() {
     let mut a = app().await;
     let rows: Vec<String> = a.snapshot().expect("projection").objects.iter().map(|object| semio_s_artifact_lowpoly_lowpoly_view::document_object_row_id(&object.id)).collect();
     crate::context::select(&mut a, &rows.iter().map(|row| ("object", row.as_str())).collect::<Vec<_>>()).await;
-    crate::context::act(&mut a, "deleteSelection", serde_json::json!({})).await;
+    crate::context::command(&mut a, "deleteSelection", serde_json::json!({})).await;
     assert!(a.snapshot().expect("projection").objects.is_empty());
     let shown = crate::context::render(&mut a, "lowpoly.play.main").await;
     for step in ["lowpoly.empty.addPrimitive", "lowpoly.empty.loadMeshRequest"] {

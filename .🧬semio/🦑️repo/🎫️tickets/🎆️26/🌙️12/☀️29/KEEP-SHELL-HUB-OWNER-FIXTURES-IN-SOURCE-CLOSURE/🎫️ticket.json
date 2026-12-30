@@ -1,0 +1,42 @@
+{
+  "title": "Keep Shell Hub Owner Fixtures in Source Closure",
+  "emoji": "🧪",
+  "status": "closed",
+  "description": "Move canonical WGPU Shell hub owner and guest identity test fixtures from ticket-only paths into the Shell test source closure; preserve byte identity, historical fixtures, and independent fixture validation.",
+  "summary": "Moved Shell Hub test fixtures into the existing test owner and verified byte identity and all ten independent SQLite expectations; no Rust compilation was run.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-29 14:54:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Move canonical WGPU Shell hub owner and guest identity test fixtures from ticket-only paths into the Shell test source closure; preserve byte identity, historical fixtures, and independent fixture validation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 14:56:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "Moved Shell Hub test fixtures into the existing test owner and verified byte identity and all ten independent SQLite expectations; no Rust compilation was run.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔖️identity-and-types/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔖️identity-and-types/🧪️tests/guest.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔖️identity-and-types/🧪️tests/owner.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️29/KEEP-SHELL-HUB-OWNER-FIXTURES-IN-SOURCE-CLOSURE/shell-hub-fixtures.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+import {renderCargoProfileConfigurationV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+import {join,parse} from "node:path";
+import {mkdirSync} from "node:fs";
+const workspace=fileURLToPath(new URL("../../../../../../../",import.meta.url));
+const scratch=fileURLToPath(new URL("./🗑️generated/release-target",import.meta.url));
+const manifest="🌎️hub/Cargo.toml";
+const component="semio-hub-tender-component";
+const target="wasm32-wasip2";
+const {selectors}=renderCargoProfileConfigurationV1({version:1,mode:"release",target,producer:"wasm-component",operation:"build",compositions:[component]},manifest,"repository");
+mkdirSync(scratch,{recursive:true});
+const env={...process.env,CARGO_TARGET_DIR:scratch,SEMIO_BUILD_MODE:"release",CARGO_TARGET_WASM32_WASIP2_RUSTFLAGS:"-Z threads=1 -Z share-generics=yes -C link-arg=--max-memory=536870912 -C link-arg=-zstack-size=8388608 -C llvm-args=-threads=1"};
+const result=spawnSync("cargo",["build","--locked","--manifest-path",join(workspace,manifest),"-p",component,"--lib","--target",target,"--release","-j1",...selectors.flatMap(value=>["--config",value]),"--config",`profile.release.package.${component}.codegen-units=128`],{cwd:parse(workspace).root,stdio:"inherit",env});
+if(result.error)throw result.error;
+process.exitCode=result.status??1;

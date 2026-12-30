@@ -1,0 +1,133 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
+@@ -23,11 +23,12 @@
+         return None
+     if annex == "de" and "method_1" in method and pollution == "very_low":
+         return None
+-    if usage == "residential" or (usage in RESIDENTIAL and "method_2" in method):
++    if usage == "residential":
+         return None
+     if "method_2" in method:
+-        ppm = (CO2_ABOVE_DE if annex == "de" else CO2_ABOVE)[cat]
+-        flow = occupants * 20_000 / ppm / 3.6
++        bedroom = usage == "residential_bedroom"
++        ppm = (CO2_ABOVE_DE if annex == "de" else CO2_ABOVE_BEDROOM if bedroom else CO2_ABOVE)[cat]
++        flow = occupants * (13_600 if bedroom else 20_000) / ppm / 3.6
+     elif usage in RESIDENTIAL:
+         if cat == 4:
+             return None
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs
+@@ -27,7 +27,7 @@
+         }) {
+             Ok(Some((_, required))) => {
+                 corrected_zones += 1;
+-                let emission = part_1::co2_emission_ndp(VentMethod::parse(&zone.vent_method), zone.occupants);
++                let emission = part_1::co2_emission_ndp(VentMethod::parse(&zone.vent_method), zone.occupants, &zone.usage_type);
+                 co2_emission = co2_emission.or(emission);
+                 let open = emission.is_some_and(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, doc.annex));
+                 q_confirmed += if open { assigned } else { assigned.max(required) };
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
+@@ -466,10 +466,6 @@
+                 "Select living room or bedroom to apply the residential supply-air design basis in Tables B.11 and B.12.",
+                 "Wohnzimmer oder Schlafzimmer wählen, um die Wohnraum-Zuluftgrundlage nach Tabellen B.11 und B.12 anzuwenden.",
+             ),
+-            OutdoorAirBasisGap::ResidentialEmissionRate => (
+-                "Table B.12 sets the CO₂ increment for the room. Use Method 1 or Method 3 for the supply airflow until the occupant CO₂ emission rate is documented.",
+-                "Tabelle B.12 legt den CO₂-Anstieg für den Raum fest. Für den Zuluftvolumenstrom Verfahren 1 oder 3 verwenden, bis die CO₂-Emission je Person belegt ist.",
+-            ),
+             OutdoorAirBasisGap::GermanVeryLowPollutionEvidence => (
+                 "NA.6.2 requires written client approval, product-selection documentation and an indoor-air acceptance plan for the very-low-pollution design class.",
+                 "Für die Auslegung als sehr schadstoffarm nach NA.6.2 sind die schriftliche Zustimmung des Bauherrn, die Dokumentation der Bauproduktauswahl und ein Abnahmeplan für die Raumluft erforderlich.",
+@@ -503,7 +499,7 @@
+         }
+         Ok(None) => ("DIN EN 16798-1", ClauseId::new("EN 16798-1", governing_clause, "q")),
+     };
+-    let co2_emission = co2_emission_ndp(method, zone.occupants).filter(|_| q_design.is_ok());
++    let co2_emission = co2_emission_ndp(method, zone.occupants, &zone.usage_type).filter(|_| q_design.is_ok());
+     let co2_emission_open = q >= q_hygiene && co2_emission.is_some_and(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, annex.choice));
+     if co2_emission_open {
+         explanation_en.push_str(" Unverified basis: the CO₂ emission rate per person awaits a check against EN 16798-1 Annex B.");
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs
+@@ -274,8 +274,9 @@
+     }
+ 
+     /// 🫁 Registry id of the CO₂ emission rate per person [l/h] that Method 2 dilutes, EN 16798-1:2019 Annex B; `None` where no occupant emission enters the airflow. The value is an unverified registry row until it is double-keyed from the print.
+-    pub fn co2_emission_ndp(method: VentMethod, occupants: u32) -> Option<&'static str> {
+-        (method == VentMethod::Method2LimitConcentration && occupants > 0).then_some("ndp.en16798-1.co2-emission.person")
++    pub fn co2_emission_ndp(method: VentMethod, occupants: u32, usage_type: &str) -> Option<&'static str> {
++        let id = if usage_type == "residential_bedroom" { "ndp.en16798-1.co2-emission.bedroom" } else { "ndp.en16798-1.co2-emission.person" };
++        (method == VentMethod::Method2LimitConcentration && occupants > 0).then_some(id)
+     }
+ 
+     /// 📋️ An airflow design basis that cannot supply a numerical target for the given inputs.
+@@ -285,7 +286,6 @@
+         GermanMethod3,
+         GermanResidentialBasis,
+         ResidentialRoomType,
+-        ResidentialEmissionRate,
+         GermanVeryLowPollutionEvidence,
+         NoPositiveCo2Gradient,
+     }
+@@ -303,7 +303,12 @@
+     #[allow(clippy::too_many_arguments, reason = "the design basis uses the annex, room and physical zone inputs")]
+     pub fn required_outdoor_air_for_room(annex: AnnexChoice, method: VentMethod, occupants: u32, area_m2: f64, cat: ComfortCategory, usage: OccupancyType, pollution: PollutionClass, usage_type: &str) -> Result<f64, OutdoorAirBasisGap> {
+         if annex == AnnexChoice::En && usage == OccupancyType::Residential {
+-            residential_co2_above_outdoor_ppm(usage_type, cat).ok_or(OutdoorAirBasisGap::ResidentialRoomType)?;
++            let gradient = residential_co2_above_outdoor_ppm(usage_type, cat).ok_or(OutdoorAirBasisGap::ResidentialRoomType)?;
++            if method == VentMethod::Method2LimitConcentration {
++                let Some(id) = co2_emission_ndp(method, occupants, usage_type) else { return Ok(0.0) };
++                let emission = semio_s_plugin_norm_compliance::ndp_number_opt(id, annex).ok_or(OutdoorAirBasisGap::OutsideDefaultTable)?;
++                return Ok(f64::from(occupants) * emission * 1000.0 / gradient);
++            }
+         }
+         required_outdoor_air_for_method(annex, method, occupants, area_m2, cat, usage, pollution, co2_above_outdoor_ppm(annex, cat))
+     }
+@@ -355,7 +360,7 @@
+                 return Err(OutdoorAirBasisGap::GermanVeryLowPollutionEvidence);
+             }
+         }
+-        if annex == AnnexChoice::En && usage == OccupancyType::Residential && method == VentMethod::Method2LimitConcentration { return Err(OutdoorAirBasisGap::ResidentialEmissionRate); }
++        if annex == AnnexChoice::En && usage == OccupancyType::Residential && method == VentMethod::Method2LimitConcentration { return Err(OutdoorAirBasisGap::ResidentialRoomType); }
+         let people = f64::from(occupants);
+         let outside = OutdoorAirBasisGap::OutsideDefaultTable;
+         match (method, usage) {
+@@ -375,7 +380,7 @@
+             (VentMethod::Method3PredefinedRates, _) => Err(outside),
+             (VentMethod::Method2LimitConcentration, _) if occupants == 0 => Ok(0.0),
+             (VentMethod::Method2LimitConcentration, _) if co2_limit_above_ppm.is_finite() && co2_limit_above_ppm > 0.0 => {
+-                let co2_emission_l_h = co2_emission_ndp(method, occupants).and_then(|id| semio_s_plugin_norm_compliance::ndp_number_opt(id, annex)).ok_or(outside)?;
++                let co2_emission_l_h = co2_emission_ndp(method, occupants, "").and_then(|id| semio_s_plugin_norm_compliance::ndp_number_opt(id, annex)).ok_or(outside)?;
+                 Ok(people * co2_emission_l_h * 1000.0 / co2_limit_above_ppm)
+             }
+             (VentMethod::Method2LimitConcentration, _) => Err(OutdoorAirBasisGap::NoPositiveCo2Gradient),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs
+@@ -401,8 +401,23 @@
+         let airflow = part_1::required_outdoor_air_for_room(AnnexChoice::En, VentMethod::Method2LimitConcentration, 1, 25.0, cat, OccupancyType::Residential, PollutionClass::Low, c[0]);
+         let expected = c[2].parse::<f64>().ok();
+         assert_eq!(part_1::residential_co2_above_outdoor_ppm(c[0], cat), expected, "{row}");
+-        let gap = if expected.is_some() { part_1::OutdoorAirBasisGap::ResidentialEmissionRate } else { part_1::OutdoorAirBasisGap::ResidentialRoomType };
+-        assert_eq!(airflow, Err(gap), "{row}");
++        match expected {
++            Some(gradient) => close(airflow.unwrap(), c[3].parse::<f64>().unwrap() * 1000.0 / gradient, 1e-10, row),
++            None => assert_eq!(airflow, Err(part_1::OutdoorAirBasisGap::ResidentialRoomType), "{row}"),
++        }
++    }
++}
++
++#[test]
++fn a_bedroom_cites_its_own_co2_emission_row() {
++    let mut document = semio_s_artifact_norm_din16798_model::Din16798Snapshot::residential_method3();
++    document.annex = AnnexChoice::En;
++    document.zones[0].vent_method = "method_2_limit_concentration".into();
++    let id = format!("din16798-1.vent.{}", document.zones[0].id);
++    for (room, row) in [("residential_living", "ndp.en16798-1.co2-emission.person"), ("residential_bedroom", "ndp.en16798-1.co2-emission.bedroom")] {
++        document.zones[0].usage_type = room.into();
++        let report = check_full_environment(&document);
++        assert_eq!(*report.checks.iter().find(|check| check.id == id).unwrap().ndps(), [row], "{room}");
+     }
+ }
+ 

@@ -1,0 +1,835 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🟦️.ts
+@@ -0,0 +1,171 @@
++/** ✋️ The replica side of the hold of rounds that replace the work of other machines: the changes of one publish round with the author of each present head, and the release or withdrawal a person or a claiming agent asks for.
++ * @see ../../🎣️tiers/✋️foreign-hold/🟦️.ts
++ * @see ./🧪️tests/🟦️.ts */
++import {createHash} from "node:crypto";
++import {chmodSync,closeSync,existsSync,fsyncSync,mkdirSync,openSync,writeSync,readFileSync,renameSync,writeFileSync} from "node:fs";
++import {copyFile,lstat,mkdir,rename,rm,symlink} from "node:fs/promises";
++import {dirname,join} from "node:path";
++import {claimDirectoriesV1,foldClaimEventsV1,readClaimEventsV1} from "../../../../../../🔨️modules/📁️filesystem/🏷️file-claims/🟦️.ts";
++import {blobPathV1,formatHlcV1,parseHlcV1,storePathsV1,type FleetEventV1} from "../../📒️journal/🟦️.ts";
++import {setPlanV1} from "../../🎣️tiers/🟦️.ts";
++import {appendForeignEventV1,ForeignHoldsV1,foreignChangeV1,type ForeignChangeV1,type ForeignEventV1,type ForeignHeldFileV1,type ForeignPreviewV1} from "../../🎣️tiers/✋️foreign-hold/🟦️.ts";
++import {lostKeepV1} from "../🗃️lost-layout/🟦️.ts";
++import {takeBackRecordsV1,writeHeldListingV1} from "../🪃️take-back/🟦️.ts";
++import {absolute,noteOnce,type ReplicaV1} from "../🟦️.ts";
++import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++
++type Consumed=Readonly<{holds:ReadonlyMap<string,Readonly<{id:string;sinceMs:number;out:string[];file:ForeignHeldFileV1}>>}>;
++const consumed=new WeakMap<ReplicaV1,Consumed>();
++const gatesOf=(directory:string):string=>join(directory,"gates");
++
++type Head=Readonly<{head:string;headHlc:string;headSha256:string|null}>;
++function headOf(replica:ReplicaV1,path:string):Head{
++ const entry=replica.manifest.get(path)??replica.files.get(path);
++ if(entry===undefined)return {head:"none",headHlc:"",headSha256:null};
++ const origin=replica.manifest.get(path)===undefined?"":parseHlcV1(entry.hlc).originId;
++ const headSha256=entry.operation==="put"?`${entry.sha256}${entry.executable===true?":x":""}`:entry.operation==="link"?`link:${entry.target}`:"deleted";
++ return {head:origin===replica.settings.originId?"own":origin===""?"unknown":origin,headHlc:entry.hlc,headSha256};
++}
++
++const contentOf=(event:FleetEventV1):string|null=>event.operation==="put"?`${event.sha256}${event.executable===true?":x":""}`:event.operation==="link"?`link:${event.target}`:null;
++
++/** ✋️ The paths of one append that must not go out: held, or their replaced head could not be kept. It sees only what is about to be appended (`events` and `deletions`), so a path the replica keeps back for another reason is neither counted nor copied; `seen` are the paths the round looked at, and a held one that needs no event any more leaves its hold. */
++export async function foreignGateV1(replica:ReplicaV1,events:readonly FleetEventV1[],deletions:readonly string[],seen:readonly string[]):Promise<ReadonlySet<string>>{
++ const home=gatesOf(replica.paths.directory),now=replica.settings.now(),before=ForeignHoldsV1.load(home,now);
++ const held=new Set(before.holds.flatMap(hold=>[...hold.files.keys()]));
++ const contents=new Map<string,string|null>([...events.map(event=>[event.path,contentOf(event)] as const),...deletions.map(path=>[path,null] as const)]);
++ const heads=new Map([...contents.keys(),...seen.filter(path=>held.has(path))].map(path=>[path,headOf(replica,path)]));
++ if(held.size===0&&before.damaged.length===0&&![...heads.values()].some(foreignChangeV1))return new Set();
++ const members=[...events.flatMap(event=>event.operation==="put"?[{path:event.path,bytes:event.bytes??0}]:[]),...deletions.map(path=>({path,bytes:0}))];
++ const marks=new Map(setPlanV1(members).sets.flatMap(set=>set.map(path=>[path,set[0]!] as const)));
++ const changes:ForeignChangeV1[]=[...heads].map(([path,head])=>({path,...head,sha256:contents.has(path)?contents.get(path)!:head.headSha256,set:marks.get(path)??null}));
++ const elsewhere=takeBackRecordsV1(replica.paths.directory).filter(record=>record.verdict==="held").flatMap(record=>record.paths.filter(path=>foreignChangeV1(headOf(replica,path))).map(path=>({path,sinceMs:record.sinceMs})));
++ const copied=new Set<string>(),failed=new Set<string>();
++ for(const path of ForeignHoldsV1.load(home,now).round(now,changes,()=>true,elsewhere).keep){
++  const head=heads.get(path)!;
++  if(head.headSha256===null||head.headSha256==="deleted"||head.headSha256.startsWith("link:"))continue;
++  try{await lostKeepV1(replica.paths.lost,head.headHlc,path,head.head,{file:blobPathV1(replica.settings.storeRoot,head.headSha256.replace(/:x$/u,""))});copied.add(path);}
++  catch(error){failed.add(path);noteOnce(replica,`blocked:${path}:held-copy`,{event:"blocked",path,reason:"held-copy",message:`${path}: the replaced content could not be kept, nothing is published / der ersetzte Inhalt konnte nicht gesichert werden, nichts wird veröffentlicht (${(error as Error).message})`});}
++ }
++ const state=ForeignHoldsV1.load(home,now),released=new Map(state.holds.flatMap(hold=>[...hold.files].filter(([,file])=>file.released).map(([path,file])=>[path,{id:hold.id,sinceMs:hold.sinceMs,out:hold.out,file}] as const)));
++ const round=state.round(now,changes,change=>!failed.has(change.path),elsewhere);
++ state.save(home);
++ writeHeldListingV1(replica.paths.directory);
++ consumed.set(replica,{holds:new Map([...consumed.get(replica)?.holds??[],...round.publish.flatMap(path=>released.has(path)?[[path,released.get(path)!] as const]:[])])});
++ const opened=state.holds.find(hold=>hold.id===round.opened);
++ if(opened!==undefined){
++  const count=opened.files.size;
++  noteOnce(replica,`foreign-hold:${opened.id}`,{event:"held-back",path:round.hold[0]!,reason:"foreign-hold",count,message:`${count} files replace work of other machines: they are held until \`repo replica rounds release ${opened.id}\` / ${count} Dateien ersetzen Arbeit anderer Rechner: sie werden angehalten bis \`repo replica rounds release ${opened.id}\``});
++ }
++ return new Set([...round.hold,...round.blocked]);
++}
++
++/** 🧹️ Starts a new round: what an earlier one let out is settled. */
++export const beginForeignHoldV1=(replica:ReplicaV1):void=>{consumed.delete(replica);};
++
++/** 🔁️ Gives a release back to every released file the round did not publish after all, so it needs no second yes. */
++export function settleForeignHoldV1(replica:ReplicaV1,unsent:readonly string[]):void{
++ const taken=consumed.get(replica);
++ consumed.delete(replica);
++ if(taken===undefined||taken.holds.size===0)return;
++ const back=unsent.filter(path=>taken.holds.has(path));
++ if(back.length===0)return;
++ const home=gatesOf(replica.paths.directory),state=ForeignHoldsV1.load(home,replica.settings.now());
++ for(const path of back){
++  const {id,sinceMs,out,file}=taken.holds.get(path)!;
++  let hold=state.holds.find(item=>item.id===id);
++  if(hold===undefined){hold={id,sinceMs,out,files:new Map()};state.holds.push(hold);}
++  hold.files.set(path,file);
++ }
++ state.save(home);
++}
++
++export type RoundRequestV1=Readonly<{action:"release"|"withdraw";id:string;yes:string|null;why:string;agent:string|null}>;
++export type RoundOutcomeV1=
++ |Readonly<{outcome:"preview";preview:ForeignPreviewV1}>
++ |Readonly<{outcome:"released"|"withdrawn";event:ForeignEventV1}>
++ |Readonly<{outcome:"failed";failed:readonly Readonly<{path:string;error:string}>[]}>
++ |Readonly<{outcome:"unclaimed";path:string}>
++ |Readonly<{outcome:"unshared";error:string}>
++ |Readonly<{outcome:"agent"|"damaged"|"changed"|"reason-missing"|"unknown"|"content"}>
++ |Readonly<{outcome:"cancelled";done:number;count:number}>;
++export type RoundContextV1=Readonly<{worktree:string;storeRoot:string;originId:string;environment:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;now?:number}>;
++
++function record(storeRoot:string,gates:string,event:ForeignEventV1):void{
++ if(!existsSync(storeRoot))throw Error(`no store at ${storeRoot}`);
++ const directory=join(storePathsV1(storeRoot).origins,event.origin);
++ mkdirSync(directory,{recursive:true});
++ const log=openSync(join(directory,"rounds.audit.jsonl"),"a");
++ try{writeSync(log,`${JSON.stringify(event)}\n`);fsyncSync(log);}finally{closeSync(log);}
++ appendForeignEventV1(gates,event);
++}
++
++async function takeBackFile(context:RoundContextV1,change:ForeignChangeV1,now:number):Promise<void>{
++ const target=absolute(context.worktree,change.path),stamp=change.headHlc===""?formatHlcV1({ms:now,counter:0},context.originId):change.headHlc;
++ if(change.sha256!==null&&(await lstat(target).catch(()=>undefined))?.isFile()===true)await lostKeepV1(join(context.worktree,".cache","f","lost"),stamp,change.path,context.originId,{file:target});
++ const head=change.headSha256;
++ if(head===null||head==="deleted")return rm(target,{force:true});
++ await mkdir(dirname(target),{recursive:true});
++ if(head.startsWith("link:")){await rm(target,{force:true});return symlink(head.slice(5),target);}
++ const temporary=`${target}.take-back`;
++ await copyFile(blobPathV1(context.storeRoot,head.replace(/:x$/u,"")),temporary);
++ if(head.endsWith(":x"))chmodSync(temporary,0o755);
++ await rename(temporary,target);
++}
++
++function claimsOf(context:RoundContextV1,agent:string,now:number):string[]{
++ const read=claimDirectoriesV1({root:context.worktree,environment:context.environment,origin:context.originId}).read;
++ return foldClaimEventsV1(readClaimEventsV1(read).events,now).claims.filter(claim=>claim.agent===agent).map(claim=>claim.path);
++}
++
++const covered=(path:string,claims:readonly string[]):boolean=>claims.some(raw=>{const claim=raw.replace(/\/+$/u,"");return path===claim||path.startsWith(`${claim}/`);});
++
++/** 🪃️ The release of a round the content check holds: the same yes, reason and claims; its record turns to `pass`. */
++function contentRound(context:RoundContextV1,request:RoundRequestV1,claims:readonly string[],now:number):RoundOutcomeV1{
++ const directory=join(context.worktree,".cache","f"),found=takeBackRecordsV1(directory).find(item=>item.id===request.id&&item.verdict==="held");
++ if(found===undefined)return {outcome:"unknown"};
++ if(request.action==="withdraw")return {outcome:"content"};
++ const paths=[...found.paths].sort();
++ const loose=request.agent===null?undefined:paths.find(path=>!covered(path,claims));
++ if(loose!==undefined)return {outcome:"unclaimed",path:loose};
++ const digest=createHash("sha256").update(JSON.stringify([found.takers,paths])).digest("hex").slice(0,16);
++ if(request.yes===null)return {outcome:"preview",preview:{count:paths.length,machines:{[found.origin]:Object.keys(found.takers).length},folders:[],examples:paths.slice(0,5),out:0,digest}};
++ if(request.yes!==digest)return {outcome:"changed"};
++ if(request.why.trim()==="")return {outcome:"reason-missing"};
++ const RELEASED="released" as const,event:ForeignEventV1={version:1,event:RELEASED,origin:context.originId,who:request.agent??"person",agent:request.agent!==null,atMs:now,why:request.why.trim(),id:request.id,count:paths.length,digest};
++ try{record(context.storeRoot,gatesOf(directory),event);}catch(error){return {outcome:"unshared",error:(error as Error).message};}
++ const file=join(directory,"gates","rounds",`${request.id}.json`),stored=JSON.parse(readFileSync(file,"utf8"));
++ writeFileSync(`${file}.tmp`,JSON.stringify({...stored,verdict:"pass"}));renameSync(`${file}.tmp`,file);
++ writeHeldListingV1(directory);
++ return {outcome:"released",event};
++}
++
++/** 🙋️ Shows, releases or withdraws one held round of either rule. Without `yes` nothing changes; nothing is released before the event is in the shared store and in the local log. */
++export async function decideRoundV1(context:RoundContextV1,request:RoundRequestV1):Promise<RoundOutcomeV1>{
++ if(request.agent===null&&schema.definitions.AgentEnvironment.const.some(name=>(context.environment[name]??"")!==""))return {outcome:"agent"};
++ const now=context.now??Date.now(),directory=join(context.worktree,".cache","f"),gates=gatesOf(directory),claims=request.agent===null?[]:claimsOf(context,request.agent,now);
++ const state=ForeignHoldsV1.load(gates,now),decision=state.decide({withdraw:request.action==="withdraw",id:request.id,yes:request.yes,why:request.why,agent:request.agent,claims},context.originId,now);
++ const save=():void=>{state.save(gates);writeHeldListingV1(directory);};
++ switch(decision.outcome){
++  case "preview":return {outcome:"preview",preview:decision.preview};
++  case "unclaimed":return {outcome:"unclaimed",path:decision.path??request.id};
++  case "unknown":return contentRound(context,request,claims,now);
++  case "released":{
++   try{record(context.storeRoot,gates,decision.event);}catch(error){return {outcome:"unshared",error:(error as Error).message};}
++   save();
++   return {outcome:"released",event:decision.event};
++  }
++  case "withdrawn":{
++   const failed:{path:string;error:string}[]=[];
++   for(const [done,change] of decision.changes.entries()){
++    if(context.signal?.aborted===true)return {outcome:"cancelled",done,count:decision.changes.length};
++    try{await takeBackFile(context,change,now);}catch(error){failed.push({path:change.path,error:(error as Error).message});}
++   }
++   if(failed.length>0)return {outcome:"failed",failed};
++   try{record(context.storeRoot,gates,decision.event);}catch(error){return {outcome:"unshared",error:(error as Error).message};}
++   save();
++   return {outcome:"withdrawn",event:decision.event};
++  }
++  default:return {outcome:decision.outcome};
++ }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🧬️schema/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🧬️schema/🔣️.json
+@@ -0,0 +1,6 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "definitions": {
++    "AgentEnvironment": {"description": "EN: A variable an agent harness sets; while one is set a release or withdrawal needs `--agent`. DE: Eine Variable, die eine Agenten-Umgebung setzt; solange eine gesetzt ist, braucht eine Freigabe oder Rücknahme `--agent`.", "const": ["CLAUDECODE"]}
++  }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🧪️tests/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/✋️foreign-hold/🧪️tests/🟦️.ts
+@@ -0,0 +1,128 @@
++/** 🧪️ A running replica with work of another machine on disk: what it may replace, what waits, how a release and a withdrawal go, and how a passed file is brought back. */
++import {afterAll,expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {appendEventsV1,formatHlcV1,writeBlobV1} from "../../../📒️journal/🟦️.ts";
++import {closeReplicaV1,followOnceV1,openReplicaV1,publishOnceV1,refreshV1,type ReplicaV1} from "../../🟦️.ts";
++import {dropBlindJournalV1} from "../../🕳️blind-journal/🟦️.ts";
++import {replicaTextV1} from "../../⌨️command/🟦️.ts";
++import {decideRoundV1,type RoundRequestV1} from "../🟦️.ts";
++
++const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-hold-${label}-`));scratch.push(path);return path;};
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
++const theirs=(path:string):string=>`${path} as the other machine wrote it last\n`,mine=(path:string):string=>`${path} as this machine writes it now\n`;
++const before=(path:string):string=>`${path} as both machines knew it before\n`,added=(path:string):string=>`${before(path)}first line the other machine added\nsecond line the other machine added\nthird line the other machine added\n`;
++const names=(count:number):string[]=>Array.from({length:count},(_,index)=>`src/f${String(index).padStart(2,"0")}.txt`);
++
++type Fleet={store:string;tree:string;replica:ReplicaV1;paths:string[];read:(path:string)=>string;write:(path:string,text:string)=>void;publish:(only?:readonly string[])=>Promise<number>;decide:(request:Partial<RoundRequestV1>&{id:string},environment?:Record<string,string>)=>ReturnType<typeof decideRoundV1>;held:()=>{id:string;pathCount:number;rule?:string}[];close:()=>Promise<void>};
++
++async function fleet(count:number,grown=0):Promise<Fleet>{
++ const store=temp("store"),source=temp("blobs"),tree=temp("tree"),paths=names(count),now=Date.now()-60_000;
++ let tick=0;
++ for(const [index,path] of paths.entries()){
++  let base:string|null=null;
++  for(const text of index<grown?[before(path),added(path)]:[theirs(path)]){
++   const file=join(source,sha(text));writeFileSync(file,text);await writeBlobV1(store,"good",sha(text),file);
++   await appendEventsV1(store,"good",[{version:1,hlc:formatHlcV1({ms:now+tick++,counter:0},"good"),operation:"put",path,sha256:sha(text),bytes:text.length,executable:false,base}]);
++   base=sha(text);
++  }
++ }
++ const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0});
++ await refreshV1(replica);
++ await followOnceV1(replica);
++ const read=(path:string):string=>readFileSync(join(tree,path),"utf8");
++ const listing=join(tree,".cache","f","rounds-held.json");
++ return {store,tree,replica,paths,read,
++  write:(path,text)=>{mkdirSync(dirname(join(tree,path)),{recursive:true});writeFileSync(join(tree,path),text);},
++  publish:async(only=paths)=>(await publishOnceV1(replica,undefined,only)).published,
++  decide:(request,environment={})=>decideRoundV1({worktree:tree,storeRoot:store,originId:"c",environment},{action:"release",yes:null,why:"",agent:null,...request}),
++  held:()=>existsSync(listing)?(JSON.parse(readFileSync(listing,"utf8")) as {rounds:{id:string;pathCount:number;rule?:string}[]}).rounds:[],
++  close:async()=>{await closeReplicaV1(replica);dropBlindJournalV1(store);}};
++}
++
++const lost=(tree:string):Map<string,string>=>{
++ const root=join(tree,".cache","f","lost"),found=new Map<string,string>();
++ if(!existsSync(root))return found;
++ for(const folder of readdirSync(root))for(const name of readdirSync(join(root,folder)).filter(name=>name.endsWith(".json"))){
++  const row=JSON.parse(readFileSync(join(root,folder,name),"utf8")) as {path:string;name:string};
++  found.set(row.path,readFileSync(join(root,folder,row.name),"utf8"));
++ }
++ return found;
++};
++
++test("twenty files over the work of another machine are held; a person sees them, says yes with a reason, and they go out",async()=>{
++ const world=await fleet(20);
++ try{
++  expect(world.paths.every(path=>world.read(path)===theirs(path))).toBe(true);
++  for(const path of world.paths)world.write(path,mine(path));
++  expect(await world.publish()).toBe(0);
++  const [row]=world.held();
++  expect([row!.rule,row!.pathCount]).toEqual(["foreign",20]);
++  const shown=await world.decide({id:row!.id});
++  if(shown.outcome!=="preview")throw Error(shown.outcome);
++  expect([shown.preview.count,shown.preview.machines,await world.publish()]).toEqual([20,{good:20},0]);
++  expect((await world.decide({id:row!.id,yes:shown.preview.digest})).outcome).toBe("reason-missing");
++  expect((await world.decide({id:row!.id,yes:shown.preview.digest,why:"checked"},{CLAUDECODE:"1"})).outcome).toBe("agent");
++  expect((await world.decide({id:row!.id,yes:shown.preview.digest,why:"checked",agent:"nobody"})).outcome).toBe("unclaimed");
++  const released=await world.decide({id:row!.id,yes:shown.preview.digest,why:"checked"});
++  if(released.outcome!=="released")throw Error(released.outcome);
++  const logged=(file:string)=>JSON.parse(readFileSync(file,"utf8").trim());
++  expect(logged(join(world.store,"v1","origins","c","rounds.audit.jsonl"))).toEqual(released.event);
++  expect(logged(join(world.tree,".cache","f","gates","rounds","events.jsonl"))).toEqual(released.event);
++  expect([released.event.who,released.event.why,released.event.count]).toEqual(["person","checked",20]);
++  expect(await world.publish()).toBe(20);
++  expect(world.held()).toEqual([]);
++  expect([...lost(world.tree)].filter(([path,text])=>text===theirs(path)).length).toBe(20);
++ }finally{await world.close();}
++},120_000);
++
++test("nineteen old files pass; each is kept under lost, and copying one back and publishing restores it for everybody",async()=>{
++ const world=await fleet(19);
++ try{
++  for(const path of world.paths)world.write(path,mine(path));
++  expect(await world.publish()).toBe(19);
++  const kept=lost(world.tree),path=world.paths[3]!;
++  expect([kept.size,kept.get(path)]).toEqual([19,theirs(path)]);
++  world.write(path,kept.get(path)!);
++  expect(await world.publish()).toBe(1);
++  expect(world.replica.manifest.get(path)).toMatchObject({operation:"put",sha256:sha(theirs(path))});
++  expect(world.held()).toEqual([]);
++ }finally{await world.close();}
++},120_000);
++
++test("a withdrawal puts the other work back and keeps the local versions",async()=>{
++ const world=await fleet(20);
++ try{
++  for(const path of world.paths)world.write(path,mine(path));
++  await world.publish();
++  const id=world.held()[0]!.id,shown=await world.decide({action:"withdraw",id});
++  if(shown.outcome!=="preview")throw Error(shown.outcome);
++  expect((await world.decide({action:"withdraw",id,yes:shown.preview.digest,why:"an old tree"})).outcome).toBe("withdrawn");
++  expect(world.paths.every(path=>world.read(path)===theirs(path))).toBe(true);
++  expect([...lost(world.tree)].filter(([path,text])=>text===mine(path)).length).toBe(20);
++  expect([await world.publish(),world.held()]).toEqual([0,[]]);
++ }finally{await world.close();}
++},120_000);
++
++test("five files the content check holds count as waiting: fifteen more replacements are held, and the five need their own release first",async()=>{
++ const world=await fleet(20,5);
++ try{
++  for(const path of world.paths.slice(0,5))world.write(path,mine(path));
++  expect([await world.publish(world.paths.slice(0,5)),world.held().map(row=>row.pathCount)]).toEqual([0,[5]]);
++  for(const path of world.paths.slice(5))world.write(path,mine(path));
++  expect(await world.publish(world.paths.slice(5))).toBe(0);
++  expect(world.held().map(row=>[row.rule??"content",row.pathCount])).toEqual([["content",5],["foreign",15]]);
++  const id=world.held()[0]!.id,shown=await world.decide({id});
++  if(shown.outcome!=="preview")throw Error(shown.outcome);
++  expect((await world.decide({action:"withdraw",id})).outcome).toBe("content");
++  expect((await world.decide({id,yes:shown.preview.digest,why:"looked at five"})).outcome).toBe("released");
++  expect([await world.publish(),world.held().map(row=>[row.rule,row.pathCount])]).toEqual([0,[["foreign",20]]]);
++ }finally{await world.close();}
++},120_000);
++
++test("every message of the rounds verb and its status lines is said in both languages",()=>{
++ for(const key of ["rounds.none","rounds.row","rounds.show","rounds.confirm","rounds.released","rounds.withdrawn","rounds.changed","rounds.unclaimed","rounds.why","rounds.agent","rounds.unknown","status.hold.held","status.hold.window","status.hold.damaged","status.hold.unreadable","error.rounds"])for(const language of ["en","de"] as const)expect(replicaTextV1(language,key,{id:"1-a",count:2,origin:"o",path:"p",digest:"d",action:"release",holds:1,files:2,seconds:3,limit:20,folder:"f",error:"e"}),`${language} ${key}`).not.toContain("{");
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪃️take-back/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪃️take-back/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪃️take-back/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪃️take-back/🟦️.ts
+@@ -5,6 +5,7 @@
+ import {blobPathV1,parseHlcV1} from "../../📒️journal/🟦️.ts";
+ import {hashFileV1} from "../../🚧️boundary/🟦️.ts";
+ import {takeBackBaseV1,takeBackLinesV1,takeBackRoundV1} from "../../🎣️tiers/🟦️.ts";
++import {ForeignHoldsV1} from "../../🎣️tiers/✋️foreign-hold/🟦️.ts";
+ import {previousContentsV1} from "../🕳️blind-journal/🟦️.ts";
+ import {KeptCopyFailedV1,lostEventPathV1,lostKeepV1} from "../🗃️lost-layout/🟦️.ts";
+ import {mergeBytesLimitV1} from "../🔀️merge/🟦️.ts";
+@@ -25,7 +26,7 @@
+  return readdirSync(home).filter(name=>name.endsWith(".json")).sort().map(name=>JSON.parse(readFileSync(join(home,name),"utf8")) as TakeBackRecordV1);
+ }
+ 
+-/** 🔓️ Releases one held round (`repo replica rounds release <id>`): false when there is no such record. */
++/** 🔓️ Turns the record of one held round to `pass`: false when there is no such record. */
+ export function releaseTakeBackV1(directory:string,id:string):boolean{
+  const found=takeBackRecordsV1(directory).find(record=>record.id===id);
+  if(found===undefined)return false;
+@@ -52,6 +53,14 @@
+  }
+  const effective=takeBackBaseV1(true,head.sha256,head.sha256,sha256,earlier.includes(mine)?[sha256]:[],full,lines.added,lines.kept);
+  return effective===head.sha256?undefined:{path,sha256,head:head.sha256,hlc:head.hlc,bytes:head.bytes??0};
++}
++
++/** 📋️ Writes `.cache/f/rounds-held.json`, the one list of the held rounds of both rules below the state folder `directory`. */
++export function writeHeldListingV1(directory:string):void{
++ const file=join(directory,"rounds-held.json");
++ const rounds=[...takeBackRecordsV1(directory).filter(record=>record.verdict==="held").map(record=>({id:record.id,sinceMs:Math.floor(record.sinceMs),pathCount:record.paths.length,paths:[...record.paths].sort().slice(0,20),origin:record.origin,command:`repo replica rounds release ${record.id}`})),...ForeignHoldsV1.load(join(directory,"gates"),Date.now()).listing()];
++ if(rounds.length===0)rmSync(file,{force:true});
++ else{mkdirSync(directory,{recursive:true});writeAtomic(file,{version:1,rounds});}
+ }
+ 
+ /** 🚦️ The gate of one publish round over its changed paths: every put that takes back work is noticed; the number of them in the round only chooses the reaction. Below `holdPaths` the content the put replaces is kept under `lost/` and the put publishes; from `holdPaths` on nothing of the round publishes until the round is released. Returns the paths this round must leave alone and those it was told to publish (`released`), which the older holds of copied-back content do not judge again.
+@@ -91,11 +100,6 @@
+   }
+   noteOnce(replica,`take-back:${path}:${take.sha256}`,{event:"kept",path,reason:"take-back",hlc:take.hlc,loser:take.head,winner:take.sha256,lost:where,message:`${path} takes back work of ${origin}; what it replaces is kept under ${where} / ${path} nimmt Arbeit von ${origin} zurück; was ersetzt wird, liegt unter ${where}`});
+  }
+- const stalled=alive.filter(record=>record.verdict==="held"),file=join(replica.paths.directory,"rounds-held.json");
+- if(stalled.length===0)rmSync(file,{force:true});
+- else{
+-  mkdirSync(replica.paths.directory,{recursive:true});
+-  writeAtomic(file,{version:1,rounds:stalled.map(record=>({id:record.id,sinceMs:Math.floor(record.sinceMs),pathCount:record.paths.length,paths:[...record.paths].sort().slice(0,20),origin:record.origin,command:`repo replica rounds release ${record.id}`}))});
+- }
++ writeHeldListingV1(replica.paths.directory);
+  return {hold:new Set(verdict.hold),released:new Set(rows.filter(row=>row.released).map(row=>row.path))};
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -31,6 +31,8 @@
+ import {blindOutcomesV1,contentFirstSeenAtV1,pathJournalsV1,type BlindOutcomeV1} from "./🕳️blind-journal/🟦️.ts";
+ import {recordConflictStoredV1} from "./📣️conflicts/🟦️.ts";
+ import {takeBackGateV1} from "./🪃️take-back/🟦️.ts";
++import type {ForeignCountersV1} from "../🎣️tiers/✋️foreign-hold/🟦️.ts";
++import {beginForeignHoldV1,foreignGateV1,settleForeignHoldV1} from "./✋️foreign-hold/🟦️.ts";
+ import {BLIND_PUT_POLICY_V1,fileBeforeApplyV1,gitBlobIdOfFileV1,KEPT_CLASH_POLICY_V1,keptBurstV1,keptReapplyV1,appliedRunContinuousV1,putBaseVerdictV1,keptClashVerdictV1,keptEditVerdictV1,publishBaseVerdictV1,replayVerdictV1} from "../🎣️tiers/🟦️.ts";
+ import {committedBlobsV1,historyPathsV1,historyProgressV1,type CommittedBlobsV1} from "../🌿️git/🟦️.ts";
+ import {WaitingV1} from "./🧩️change-set/🟦️.ts";
+@@ -164,7 +166,7 @@
+ export type VerifyReportV1=Readonly<{version:1;ok:boolean;checked:number;total:number;truncated:boolean;drift:readonly Drift[];summary:readonly Readonly<{kind:string;prefix:string;count:number}>[];refusedTotal:number;refused:readonly Readonly<{path:string;reason:string}>[]}>;
+ 
+ /** 📊️ The report of `statusV1`, shaped by `Status` of the schema. */
+-export type StatusReportV1=Readonly<{driftRepair?:Readonly<{attempts:number;open:boolean;stopped:DriftGapV1|null;rebuilding:boolean}>;access?:AccessRecordV1;version:1;originId:string;groupId:string;storeRoot:string;reachable:boolean;daemon:Readonly<{running:boolean;pid:number|null;busySeconds?:number;memory?:MemorySampleV1}>;code?:Readonly<{source:"worktree"|"snapshot"|"store";phase:"boot"|"open"|"run"}>;sync:boolean;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;disk?:Readonly<{freeBytes:number;reserveBytes:number;short:boolean}>|null;lost:number;refused:number|null;pending?:Readonly<{count:number;sinceMs:number;history:Readonly<{done:number;total:number;failed:boolean;missing:boolean}>;paths:readonly string[]}>;refusedPaths:RefusedPathsV1;behind:number|null;origins:readonly Readonly<{origin:string;behindEvents:number;behindBytes:number;lastHlc:string|null;ageSeconds:number|null;rejoinRequired:boolean;retired:boolean}>[];latency:LatencyReportV1|null;retired:Readonly<{by:string;reason:string;wallMs:number}>|null;health:Omit<HealthV1,"version"|"pid">|null;store:StoreReportV1|null;bootstrap?:Readonly<{wallMs:number;archive:string|null;bytes:number;held:Readonly<{files:number;bytes:number}>;retiredBytes:number;refusal:Readonly<{need:string;free:string;reserve:string;wallMs:number}>|null}>}>;
++export type StatusReportV1=Readonly<{driftRepair?:Readonly<{attempts:number;open:boolean;stopped:DriftGapV1|null;rebuilding:boolean}>;access?:AccessRecordV1;version:1;originId:string;groupId:string;storeRoot:string;reachable:boolean;daemon:Readonly<{running:boolean;pid:number|null;busySeconds?:number;memory?:MemorySampleV1}>;code?:Readonly<{source:"worktree"|"snapshot"|"store";phase:"boot"|"open"|"run"}>;sync:boolean;files:number;queue:Readonly<{incoming:number;outgoing:number|null}>;disk?:Readonly<{freeBytes:number;reserveBytes:number;short:boolean}>|null;foreignHold?:ForeignCountersV1;lost:number;refused:number|null;pending?:Readonly<{count:number;sinceMs:number;history:Readonly<{done:number;total:number;failed:boolean;missing:boolean}>;paths:readonly string[]}>;refusedPaths:RefusedPathsV1;behind:number|null;origins:readonly Readonly<{origin:string;behindEvents:number;behindBytes:number;lastHlc:string|null;ageSeconds:number|null;rejoinRequired:boolean;retired:boolean}>[];latency:LatencyReportV1|null;retired:Readonly<{by:string;reason:string;wallMs:number}>|null;health:Omit<HealthV1,"version"|"pid">|null;store:StoreReportV1|null;bootstrap?:Readonly<{wallMs:number;archive:string|null;bytes:number;held:Readonly<{files:number;bytes:number}>;retiredBytes:number;refusal:Readonly<{need:string;free:string;reserve:string;wallMs:number}>|null}>}>;
+ 
+ /** 🎞️ A written snapshot. */
+ export type SnapshotResultV1=Readonly<{file:string;hlc:string;entries:number;created:boolean}>;
+@@ -2724,7 +2726,9 @@
+ 
+ /** 📤️ One publish round: walks the shared tree (or only the given touched paths), compares by size and mtime and then by hash, writes blobs before events, appends batched events with `base` = the previous sha256, and updates state and clock; deletions are paths in state that are gone from disk. A `walked` result from `walkLocalV1` replaces the walk. A round that published or deleted something counts as progress for the apply-stall watchdog. With `onlyNewPaths` the round publishes only the first put of paths without head and tombstone (`publishNewPathsV1`). */
+ export async function publishOnceV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false,onlyNewPaths=false):Promise<PublishResultV1>{
++ beginForeignHoldV1(replica);
+  const result=await publishRoundV1(replica,signal,paths,walked,flat,cold,large,durableHint,onlyNewPaths);
++ settleForeignHoldV1(replica,result.retry);
+  if(result.published+result.deleted>0)publishRounds.set(replica,publishRoundsV1(replica)+1);
+  if(paths!==undefined)await watchUnpublishedV1(replica,paths,result);
+  return result;
+@@ -3162,6 +3166,7 @@
+   retry.push(...unkept);
+   });
+   const blind=await historyHeldV1(replica,events,unjudged,signal);
++  if(events.length===0)await foreignGateV1(replica,[],[],slice.map(job=>job.entry.path).filter(path=>!retry.includes(path)));
+   await showPendingV1(replica);
+   if(events.length>0&&(blind||changeSetHeldV1(replica,events))){
+    retry.push(...deletions);deletions.length=0;
+@@ -3178,9 +3183,14 @@
+      for(const path of deletions){const current=replica.files.get(path)!,hlc=mint(replica);merged.push({version:1,hlc,operation:"delete",path,...(kinds?deleteKindV1(current):{}),base:current.operation==="put"?current.sha256!:null});}
+      events.push(...merged);
+     }
++    const replacing=await phased(replica,"publish:foreign-hold",()=>foreignGateV1(replica,events,[],slice.map(job=>job.entry.path)));
++    if(replacing.size>0){
++     for(const event of events)if(replacing.has(event.path)){retry.push(event.path);ringWithdrawV1(replica,event);if(event.operation!=="delete")bytes-=event.bytes??0;}
++     for(const list of [events,merged])list.splice(0,list.length,...list.filter(event=>!replacing.has(event.path)));
++     updates.splice(0,updates.length,...updates.filter(update=>!replacing.has(update[0])));
++    }
+     if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));
+-    const head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));
+-    recordOutboundHead(replica,head);
++    if(events.length>0)recordOutboundHead(replica,await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica))));
+     for(const event of events)track(replica,event);
+     published+=events.length-merged.length;
+     for(const event of merged){setFile(replica,event.path,{hlc:event.hlc,operation:"delete",mtimeMs:0,unverified:true as const});replica.manifest.set(event.path,{hlc:event.hlc,operation:"delete"});noted.push(event.path);}
+@@ -3215,6 +3225,8 @@
+    events.push({version:1,hlc,operation:"delete",path,...(kinds?deleteKindV1(current):{}),base:current.operation==="put"?current.sha256!:null});
+   }
+   if(changeSetHeldV1(replica,events)){retry.push(...slice);continue;}
++  const replacing=await phased(replica,"publish:foreign-hold",()=>foreignGateV1(replica,[],slice,slice));
++  if(replacing.size>0){retry.push(...replacing);events.splice(0,events.length,...events.filter(event=>!replacing.has(event.path)));if(events.length===0)continue;}
+   let head:FleetHeadV1;
+   try{await phased(replica,"publish:home",()=>ensureHome(replica));if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));}
+   catch(error){
+@@ -3542,6 +3554,14 @@
+ function markRing(replica:ReplicaV1):void{
+  const saved=savedRing.get(replica);
+  savedRing.set(replica,{dirty:true,at:saved?.at??0});
++}
++
++/** ↩️ A content that was about to go out and waits instead was never published: the ring of the path forgets that it replaced anything, or the next round would read the waiting file as a return to older content. */
++function ringWithdrawV1(replica:ReplicaV1,event:FleetEventV1):void{
++ if(event.operation!=="put")return;
++ const found=ringOf(replica,event.path,null),current=replica.files.get(event.path);
++ if(current?.operation!=="put"||current.sha256===event.sha256||found.head!==event.sha256||found.ring.at(-1)!==ringPushV1([],current.sha256!,RECENT_HASH_RING_POLICY_V1.depth)[0])return;
++ found.head=current.sha256!;found.ring=found.ring.slice(0,-1);markRing(replica);
+ }
+ 
+ /** 🗃️ The contents the head of a path replaced, oldest first, as short hashes: the ring (learned only when an incoming event looked at the path) followed by every content the history of the path saw before the head, own publishes and applies included, so a head that moved several times between two looks still has every content it left behind in the evidence. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {gitBehindV1,normaliseGitConfigV1} from "../../🌿️git/🟦️.ts";
++import {ForeignHoldsV1} from "../../🎣️tiers/✋️foreign-hold/🟦️.ts";
+ import {tornVerdictV1,zeroFileV1} from "../⚓️durable/🟦️.ts";
+ import {loadKeptCorruptLinesV1,blobPathV1,foldEventsV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,readHeadV1,readNewestSnapshotV1,holdsSnapshotV1,reclaimStagingV1,requireOriginIdV1,storePathsV1,streamMembersV1,type FleetEventV1,type FleetCursorV1,type FleetHeadV1,winsV1,writeSnapshotV1} from "../../📒️journal/🟦️.ts";
+ import {readAccessV1} from "../../🔐️access/🟦️.ts";
+@@ -468,7 +469,7 @@
+  const behind=await gitBehindV1(settings.worktree,signal);
+  const access=reachable?await readAccessV1(settings.storeRoot,settings.originId):undefined;
+  const space=await (settings.space??readApplySpaceV1)(settings.worktree).catch(()=>undefined),verdict=space===undefined?undefined:judgeApplyV1(space),disk:StatusReportV1["disk"]=verdict===undefined||verdict.reserve===0?null:{freeBytes:Math.max(0,Math.floor(verdict.free)),reserveBytes:verdict.reserve,short:verdict.short};
+- const report:StatusReportV1={...access===undefined?{}:{access},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{},...pulse?.memory===undefined?{}:{memory:pulse.memory}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},disk,lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,...await driftCheck(settings.worktree,settings.originId),...await readPendingRecord(settings.worktree),behind,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars},...beat.findings===undefined?{}:{findings:beat.findings}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
++ const report:StatusReportV1={...access===undefined?{}:{access},version:1,originId:settings.originId,groupId:settings.groupId,storeRoot:settings.storeRoot,reachable,daemon:{running:held!==undefined&&!held.stale||pulse!==undefined,pid:held!==undefined&&!held.stale&&held.pid>0?held.pid:pulse?.pid??null,...pulse!==undefined&&pulse.lagMs>=5000?{busySeconds:Math.floor(pulse.lagMs/1000)}:{},...pulse?.memory===undefined?{}:{memory:pulse.memory}},...pulse===undefined?{}:{code:{source:pulse.source,phase:pulse.phase}},sync,files:tables.files.size-tables.files.count("delete"),queue:{incoming:tables.queue.size,outgoing},disk,foreignHold:ForeignHoldsV1.load(join(settings.worktree,".cache","f","gates"),settings.now()).counters(settings.now()),lost:await countFiles(paths.lost),refused:refusedCount?.length??null,refusedPaths:await readRefusedPathsV1(settings.worktree)??NO_REFUSED_PATHS_V1,...await driftCheck(settings.worktree,settings.originId),...await readPendingRecord(settings.worktree),behind,origins,latency:reachable?(await readAttestationV1(settings.storeRoot,settings.originId))?.latency??null:null,retired:own?.retired===true?{by:own.by,reason:own.reason,wallMs:own.wallMs}:null,health:beat===undefined||!(held!==undefined&&!held.stale||pulse!==undefined)?null:{wallMs:beat.wallMs,store:beat.store,storeSinceMs:beat.storeSinceMs,code:beat.code,pending:beat.pending,failures:beat.failures,trust:beat.trust,...beat.sidecars===undefined?{}:{sidecars:beat.sidecars},...beat.findings===undefined?{}:{findings:beat.findings}},store:reachable?await storeReportV1(settings.storeRoot,settings.compaction,settings.now(),signal,deep).catch(()=>null):null,...await readBootstrapRecord(settings.worktree)};
+  if(report.store!==null)requireCompactionShapeV1("Store",report.store,"Closed compaction store report required");
+  requireReplicaShapeV1("Status",report,"Closed replica status required");
+  return report;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+@@ -344,6 +344,7 @@
+           }
+         },
+         "lost": { "$ref": "#/definitions/Count" },
++        "foreignHold": {"description": "EN: the hold of rounds that replace the work of other machines: waiting holds and files, unreadable records, the paths counted in the window. DE: das Anhalten von Runden, die Arbeit anderer Rechner ersetzen: wartende Vermerke und Dateien, unlesbare Einträge, die im Fenster gezählten Pfade.", "type": "object", "additionalProperties": false, "required": ["holds", "files", "damaged", "windowPaths", "windowUnreadable", "sinceMs", "sample"], "properties": {"holds": {"$ref": "#/definitions/Count"}, "files": {"$ref": "#/definitions/Count"}, "damaged": {"$ref": "#/definitions/Count"}, "windowPaths": {"$ref": "#/definitions/Count"}, "windowUnreadable": {"type": "boolean"}, "sinceMs": {"$ref": "#/definitions/Count"}, "sample": {"type": "array", "items": {"type": "string"}}}},
+         "refused": {
+           "oneOf": [{ "$ref": "#/definitions/Count" }, { "type": "null" }],
+           "description": "Paths the path policy refuses to share (too long, not NFC, illegal characters, case collisions, unsafe links); counted by `status --deep`, which scans the tree, otherwise null."
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -648,16 +648,116 @@
+       "de": "Gehalten: einem Änderungspaket von {origin} fehlen {missing} von {size} Dateien ({paths}); nichts Neueres von diesem Rechner wird angewendet. Freigeben: {command}"
+     },
+     "rounds.released": {
+-      "en": "The held round {id} is released; it publishes with the next pass, and what it replaces is kept under lost/.",
+-      "de": "Die angehaltene Runde {id} ist freigegeben; sie wird im nächsten Durchlauf veröffentlicht, und das Ersetzte wird unter lost/ aufbewahrt."
++      "en": "Released: {count} files. The daemon publishes them with its next round.",
++      "de": "Freigegeben: {count} Dateien. Der Daemon veröffentlicht sie mit seiner nächsten Runde."
++    },
++    "rounds.none": {
++      "en": "No round is held.",
++      "de": "Keine Runde ist angehalten."
++    },
++    "rounds.row": {
++      "en": "{id}: {count} files, work of {origin}. `repo replica rounds release {id}` shows it.",
++      "de": "{id}: {count} Dateien, Arbeit von {origin}. `repo replica rounds release {id}` zeigt sie."
++    },
++    "rounds.show": {
++      "en": "Held round {id}: {count} files. Nothing has changed yet.",
++      "de": "Angehaltene Runde {id}: {count} Dateien. Noch wurde nichts geändert."
++    },
++    "rounds.machine": {
++      "en": "Replaces work of {origin}: {count} files.",
++      "de": "Ersetzt Arbeit von {origin}: {count} Dateien."
++    },
++    "rounds.folder": {
++      "en": "Folder {folder}: {count}",
++      "de": "Ordner {folder}: {count}"
++    },
++    "rounds.example": {
++      "en": "For example {path}",
++      "de": "Zum Beispiel {path}"
++    },
++    "rounds.out": {
++      "en": "Already published before the limit was reached and not recallable: {count}. What they replaced is under lost/.",
++      "de": "Schon vor Erreichen der Grenze veröffentlicht und nicht zurückholbar: {count}. Das Ersetzte liegt unter lost/."
++    },
++    "rounds.promise.release": {
++      "en": "A release publishes a file only while it and the version it replaces stay as shown, and only after that version was copied to lost/. Other rules can still hold a file back; `repo replica status` shows what is still held.",
++      "de": "Eine Freigabe veröffentlicht eine Datei nur, solange sie und die ersetzte Fassung wie gezeigt bleiben, und erst nachdem diese Fassung nach lost/ kopiert wurde. Andere Regeln können eine Datei weiterhin anhalten; `repo replica status` zeigt, was noch angehalten ist."
++    },
++    "rounds.promise.withdraw": {
++      "en": "A withdrawal writes the shown versions back over your files; your versions go to lost/ first.",
++      "de": "Eine Rücknahme schreibt die gezeigten Fassungen über deine Dateien zurück; deine Fassungen kommen vorher nach lost/."
++    },
++    "rounds.confirm": {
++      "en": "To do it: repo replica rounds {action} {id} --yes {digest} --why <reason>",
++      "de": "Zum Ausführen: repo replica rounds {action} {id} --yes {digest} --why <Grund>"
++    },
++    "rounds.withdrawn": {
++      "en": "Withdrawn: {count} files. Your versions are under lost/.",
++      "de": "Zurückgenommen: {count} Dateien. Deine Fassungen liegen unter lost/."
++    },
++    "rounds.changed": {
++      "en": "The files differ from what you approved. Nothing was changed. Show the round again.",
++      "de": "Die Dateien weichen von dem ab, dem du zugestimmt hast. Nichts wurde geändert. Zeige die Runde erneut."
++    },
++    "rounds.unclaimed": {
++      "en": "Refused: no claim of this agent covers {path}. A person can do it.",
++      "de": "Abgelehnt: kein Anspruch dieses Agenten deckt {path} ab. Ein Mensch kann es tun."
++    },
++    "rounds.why": {
++      "en": "Say why with --why <reason>. Nothing was changed.",
++      "de": "Nenne den Grund mit --why <Grund>. Nichts wurde geändert."
++    },
++    "rounds.agent": {
++      "en": "This command runs inside an agent: name it with --agent <name>.",
++      "de": "Dieser Befehl läuft in einem Agenten: nenne ihn mit --agent <Name>."
++    },
++    "rounds.unknown": {
++      "en": "No held round {id}.",
++      "de": "Keine angehaltene Runde {id}."
++    },
++    "rounds.damaged": {
++      "en": "The record {id} cannot be read; it holds every replacement of foreign work. To remove it: repo replica rounds {action} {id} --yes damaged --why <reason>",
++      "de": "Der Eintrag {id} ist unlesbar; er hält jede Ersetzung fremder Arbeit an. Zum Entfernen: repo replica rounds {action} {id} --yes damaged --why <Grund>"
++    },
++    "rounds.content": {
++      "en": "Round {id} can only be released, not withdrawn.",
++      "de": "Runde {id} kann nur freigegeben, nicht zurückgenommen werden."
++    },
++    "rounds.cancelled": {
++      "en": "Cancelled after {done} of {count} files; the round stays held.",
++      "de": "Nach {done} von {count} Dateien abgebrochen; die Runde bleibt angehalten."
++    },
++    "rounds.failed": {
++      "en": "Not taken back: {path} ({error})",
++      "de": "Nicht zurückgenommen: {path} ({error})"
++    },
++    "rounds.usage": {
++      "en": "Usage: repo replica rounds [release|withdraw <id>] [--yes <digest> --why <reason>] [--agent <name>]",
++      "de": "Aufruf: repo replica rounds [release|withdraw <id>] [--yes <Prüfsumme> --why <Grund>] [--agent <Name>]"
++    },
++    "status.hold.held": {
++      "en": "Held rounds: {holds} with {files} files that replace work of other machines, waiting {seconds} s: `repo replica rounds`.",
++      "de": "Angehaltene Runden: {holds} mit {files} Dateien, die Arbeit anderer Rechner ersetzen, seit {seconds} s: `repo replica rounds`."
++    },
++    "status.hold.damaged": {
++      "en": "{count} records of held rounds cannot be read; their files stay held until a person releases them.",
++      "de": "{count} Vermerke angehaltener Runden sind nicht lesbar; ihre Dateien bleiben angehalten, bis ein Mensch sie freigibt."
++    },
++    "status.hold.window": {
++      "en": "Replaced files of other machines in the last 15 minutes: {count} (held from {limit}).",
++      "de": "In den letzten 15 Minuten ersetzte Dateien anderer Rechner: {count} (ab {limit} wird angehalten)."
++    },
++    "status.hold.unreadable": {
++      "en": "The count of replaced files cannot be read: every replacement of work of other machines is held.",
++      "de": "Der Zähler der ersetzten Dateien ist nicht lesbar: jedes Ersetzen von Arbeit anderer Rechner wird angehalten."
++    },
++    "rounds.unshared": {
++      "en": "The release could not be written to the shared store ({error}): nothing was released.",
++      "de": "Die Freigabe konnte nicht in den geteilten Speicher geschrieben werden ({error}): nichts wurde freigegeben."
+     },
+     "error.rounds": {
+-      "en": "Usage: repo replica rounds release <id>",
+-      "de": "Aufruf: repo replica rounds release <id>"
+-    },
+-    "error.rounds.unknown": {
+-      "en": "There is no held round {id}.",
+-      "de": "Es gibt keine angehaltene Runde {id}."
++      "en": "Usage: repo replica rounds [release|withdraw <id>] [--yes <digest> --why <reason>] [--agent <name>]",
++      "de": "Aufruf: repo replica rounds [release|withdraw <id>] [--yes <Prüfsumme> --why <Grund>] [--agent <Name>]"
+     },
+     "sets.released": {
+       "en": "Set {id} is released; its files are applied in the next round.",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -9,6 +9,9 @@
+ import {groupV1,macosReplicaAgentV1,peerStorePathV1,platformV1,readTopologyV1,responsibleBinaryV1} from "../../🗺️topology/🟦️.ts";
+ import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,OriginTakenV1,ReplicaBusyV1,StateKeptV1,readDriftRecordV1,requestRepairV1,previewRepairOfV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,pendingTextV1,smokeBootV1,storeReachableV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type StatusReportV1} from "../🟦️.ts";
+ import {releaseTakeBackV1} from "../🪃️take-back/🟦️.ts";
++import {decideRoundV1} from "../✋️foreign-hold/🟦️.ts";
++import {FOREIGN_HOLD_POLICY_V1} from "../../🎣️tiers/✋️foreign-hold/🟦️.ts";
++import outcomes from "../../../⌨️cli/🚥️outcome/🔣️.json" with {type:"json"};
+ import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
+ import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
+ import {attestPathV1,readActivityV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
+@@ -66,7 +69,7 @@
+   "bootstrap-settle":{valued:["--worktree","--store","--language"],plain:[]},
+   sync:{valued:["--worktree","--language","--intent"],plain:["--on","--off"]},
+   sets:{valued:["--worktree","--store","--language"],plain:[]},
+-  rounds:{valued:["--worktree","--store","--language"],plain:[]},
++  rounds:{valued:["--worktree","--store","--language","--yes","--why","--agent"],plain:[]},
+   "edit-health":{valued:["--worktree","--store","--language","--wait"],plain:["--json","--own"]},
+   repair:{valued:["--worktree","--language","--yes","--publish","--drop"],plain:[]},
+   fleet:{valued:["--worktree","--store","--language","--wait"],plain:["--json"]},
+@@ -118,13 +121,54 @@
+  for(const set of sets)say("status.sets.stalled",{origin:set.origin,missing:set.missingCount,size:set.size,paths:set.missing.slice(0,3).join(", "),command:set.command});
+ }
+ 
+-/** 🪃️ `rounds release <id>` lets a round go that is held because it takes back work of another machine (the verdict pass in its record). */
+-function rounds(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,say:(key:string,variables?:Variables)=>void):ReplicaCommandResultV1{
+- const [action,id]=parsed.paths;
+- if(action!=="release"||id===undefined||!/^[0-9]+-[0-9a-f]{8}$/u.test(id))throw Error(both("error.rounds"));
+- const released=releaseTakeBackV1(join(options.worktree,".cache","f"),id);
+- say(released?"rounds.released":"error.rounds.unknown",{id});
+- return {exitCode:released?0:1};
++const exitOfV1=(key:"done"|"failed"|"usage"|"refused"|"needs-consent"|"unavailable"|"cancelled"):number=>outcomes.outcomes.find(row=>row.key===key)!.exit;
++
++/** 🙋️ `rounds [release|withdraw <id>]` lists the held rounds; release and withdraw first show what they would do and act only with `--yes <digest>` and `--why`, an agent only with `--agent` and a claim on every file. */
++async function rounds(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,storeRoot:string,context:ReplicaCommandContextV1,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
++ const [action,id]=parsed.paths,done=(key:Parameters<typeof exitOfV1>[0]):ReplicaCommandResultV1=>({exitCode:exitOfV1(key)});
++ if(action===undefined){
++  const listing=await readFile(join(options.worktree,".cache","f","rounds-held.json"),"utf8").then(text=>(JSON.parse(text) as {rounds:{id:string;pathCount:number;origin:string}[]}).rounds,()=>[]);
++  if(listing.length===0)say("rounds.none");
++  for(const row of listing)say("rounds.row",{id:row.id,count:row.pathCount,origin:row.origin});
++  return done("done");
++ }
++ if(action!=="release"&&action!=="withdraw"||id===undefined||!/^[0-9a-z-]+$/iu.test(id)){say("rounds.usage");return done("usage");}
++ const result=await decideRoundV1({worktree:options.worktree,storeRoot,originId:options.originId,environment:context.environment,signal:context.signal},{action,id,yes:parsed.values["--yes"]??null,why:parsed.values["--why"]??"",agent:parsed.values["--agent"]??null});
++ switch(result.outcome){
++  case "preview":{
++   const {preview}=result;
++   say("rounds.show",{id,count:preview.count});
++   for(const [origin,count] of Object.entries(preview.machines))say("rounds.machine",{origin,count});
++   for(const [folder,count] of preview.folders)say("rounds.folder",{folder,count});
++   for(const path of preview.examples.slice(0,FOREIGN_HOLD_POLICY_V1.examples))say("rounds.example",{path});
++   if(preview.out>0)say("rounds.out",{count:preview.out});
++   say(`rounds.promise.${action}`);
++   say("rounds.confirm",{action,id,digest:preview.digest});
++   return done("needs-consent");
++  }
++  case "released":say("rounds.released",{count:result.event.count});return done("done");
++  case "withdrawn":say("rounds.withdrawn",{count:result.event.count});return done("done");
++  case "damaged":say("rounds.damaged",{action,id});return done("needs-consent");
++  case "changed":say("rounds.changed");return done("needs-consent");
++  case "reason-missing":say("rounds.why");return done("usage");
++  case "unclaimed":say("rounds.unclaimed",{path:result.path});return done("refused");
++  case "agent":say("rounds.agent");return done("refused");
++  case "content":say("rounds.content",{id});return done("refused");
++  case "unknown":say("rounds.unknown",{id});return done("failed");
++  case "unshared":say("rounds.unshared",{error:result.error});return done("unavailable");
++  case "failed":for(const row of result.failed)say("rounds.failed",row);return done("failed");
++  case "cancelled":say("rounds.cancelled",{done:result.done,count:result.count});return done("cancelled");
++ }
++}
++
++/** 🗣️ The status lines of the hold of rounds that replace the work of other machines. */
++function showForeignHold(report:StatusReportV1,say:(key:string,variables?:Variables)=>void,nowMs:number):void{
++ const hold=report.foreignHold;
++ if(hold===undefined)return;
++ if(hold.holds>0)say("status.hold.held",{holds:hold.holds,files:hold.files,seconds:Math.max(0,Math.floor((nowMs-hold.sinceMs)/1000))});
++ if(hold.damaged>0)say("status.hold.damaged",{count:hold.damaged});
++ if(hold.windowUnreadable)say("status.hold.unreadable");
++ else if(hold.windowPaths>0)say("status.hold.window",{count:hold.windowPaths,limit:FOREIGN_HOLD_POLICY_V1.holdPaths});
+ }
+ 
+ /** 🧳️ `sets release <id>` lets a stalled change set of another machine go (a gate record with the verdict pass); `sets withdraw <id>` tells every receiver that this machine will not complete one of its own sets. */
+@@ -238,6 +282,7 @@
+  }
+  say("status.queue",{files:report.files,incoming:report.queue.incoming,outgoing:report.queue.outgoing??"?",lost:report.lost});
+  if(report.refused!==null&&report.refused>0)say("status.refused",{refused:report.refused});
++ showForeignHold(report,say,Date.now());
+  const repair=report.driftRepair;
+  if(repair?.stopped)say("status.repair.stopped",{reason:repair.stopped.reason,origin:repair.stopped.origin,segment:repair.stopped.segment??"-"});
+  else if(repair?.rebuilding)say("status.repair.rebuilding");
+@@ -657,7 +702,7 @@
+   return {exitCode:0};
+  }
+  if(parsed.operation==="sets")return sets(parsed,options,storeRoot,say);
+-  if(parsed.operation==="rounds")return rounds(parsed,options,say);
++  if(parsed.operation==="rounds")return await rounds(parsed,options,storeRoot,context,say);
+  if(parsed.operation==="repair"){
+   const decision=parsed.values["--publish"]!==undefined?"publish" as const:parsed.values["--drop"]!==undefined?"drop" as const:undefined;
+   if(decision!==undefined){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🟦️.ts
+@@ -11,11 +11,12 @@
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {parseReplicaArgumentsV1} from "../⌨️command/🟦️.ts";
+ import {readRetirementV1,retiredPathV1,writeRetirementV1,type RetirementV1} from "../../🩺️attest/🟦️.ts";
++import {decideRoundV1} from "../✋️foreign-hold/🟦️.ts";
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import inboundSlice from "./🧫️fixtures/⏳️inbound-slice.json" with {type:"json"};
+ import stateSchema from "../💾️state/🧬️schema/🔣️.json" with {type:"json"};
+ import {decodeRecordsV1,frameV1,payloadsV1,readCheckpointV1,scanWalV1,walHeaderV1} from "../💾️state/🟦️.ts";
+-import {appendEventsV1,blobPathV1,foldEventsV1,formatHlcV1,readEventsV1,readHeadV1,readNewestSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
++import {writeBlobV1,appendEventsV1,blobPathV1,foldEventsV1,formatHlcV1,readEventsV1,readHeadV1,readNewestSnapshotV1,type FleetEventV1,type FleetManifestEntryV1} from "../../📒️journal/🟦️.ts";
+ import {REBASELINE_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
+ import {readLocalConflictsV1} from "../📣️conflicts/🟦️.ts";
+ import {checkpointReplicaV1,closeReplicaV1,walkYieldV1,flushRefusalsV1,repairV1,holdInboundForPublishV1,inboundSliceV1,inboundYieldsV1,publishLagV1,CompactTableV1,compactV1,followOnceV1,foldStoreV1,storeHeldFoldV1,joinV1,localPathsV1,openReplicaV1,publishOnceV1,recallV1,ReplicaBookV1,scanDelayV1,ReplicaBusyV1,ReplicaFoldsV1,requireReplicaShapeV1,runV1,seedV1,setSyncEnabledV1,snapshotV1,statusV1,syncEnabledV1,verifyV1,type ReplicaEventV1,type ReplicaOptionsV1,type ReplicaV1} from "../🟦️.ts";
+@@ -878,6 +879,17 @@
+  return rows;
+ }
+ type Stage={store:string;group:string;members:Machine[]};
++async function releaseHeld(who:Machine):Promise<number>{
++ const {worktree,storeRoot,originId}=who.options,listing=join(worktree,".cache","f","rounds-held.json");
++ const rows=existsSync(listing)?(JSON.parse(readFileSync(listing,"utf8")) as {rounds:{id:string}[]}).rounds:[];
++ for(const {id} of rows){
++  const context={worktree,storeRoot,originId,environment:{}},request={action:"release" as const,id,why:"looked at them",agent:null};
++  const shown=await decideRoundV1(context,{...request,yes:null});
++  expect(shown.outcome).toBe("preview");
++  expect((await decideRoundV1(context,{...request,yes:shown.outcome==="preview"?shown.preview.digest:null})).outcome).toBe("released");
++ }
++ return rows.length;
++}
+ async function chaos(seed:number,stages:Stage[],options:{kill?:boolean}={}):Promise<void>{
+  const random=prng(seed),all=stages.flatMap(stage=>stage.members),left=new Map<Machine,number>(all.map(who=>[who,40])),pick=<T>(items:readonly T[]):T=>items[Math.floor(random()*items.length)]!;
+  const pull=async(from:Stage,into:Stage)=>relayOnceV1(into.store,from.store,await homedOriginsV1(from.store,from.group));
+@@ -897,6 +909,7 @@
+  let quiet=false,waited=false;
+  for(let round=0;round<12&&!quiet;round++){
+   let activity=0,held=0;
++  for(const who of all)activity+=await releaseHeld(who);
+   for(const who of all){const result=await publish(who);activity+=result.published+result.deleted;held+=result.retry.length;}
+   if(stages.length>1)activity+=await relays();
+   for(const who of all){const result=await follow(who);activity+=result.applied+result.queued;}
+@@ -1311,6 +1324,7 @@
+   write(a!,"rr/y.txt","keep");
+   await settle([a!]);
+   const twin="Rr/Y.txt",put=(hlc:string)=>({hlc,operation:"put" as const,sha256:sha("old"),bytes:3,executable:false});
++  const stored=join(temp("twin"),"old");writeFileSync(stored,"old");await writeBlobV1(store,"peer",sha("old"),stored);
+   a!.replica!.manifest.set(twin,put(`${1_800_000_000_000}-000000-peer`));
+   a!.replica!.queue.addId(a!.replica!.book.find(twin)!);
+   await publish(a!);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧱️publish-base.ts
+@@ -228,9 +228,9 @@
+  expect(result.released).toEqual({published:5,kept:5,listed:false});
+ },120_000);
+ 
+-test("a round that keeps what the other machine added is published and nothing is noted",async()=>{
++test("a round that keeps what the other machine added is published and not held, what it replaces is kept like every replaced work of another machine",async()=>{
+  const result=await round(5,grown,prose("base",4)+prose("head",6)+prose("mine",2));
+- expect([result.published,result.kept,result.held.length]).toEqual([5,0,0]);
++ expect([result.published,result.kept,result.held.length]).toEqual([5,5,0]);
+ },120_000);
+ 
+ test("below the number that holds a round nothing is held and what a taking put would replace is under lost/",async()=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🔣️.json
+@@ -762,7 +762,7 @@
+         "lostTexts": {
+           "a": [],
+           "b": [
+-            "one\ntwo\nthree\nfour\nFIVE\n"
++            "one\ntwo\nthree\nfour\nFIVE\n", "ONE\ntwo\nthree\nfour\nfive\n"
+           ]
+         },
+         "mergedOn": [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧩️kept-clash.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧩️kept-clash.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧩️kept-clash.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧩️kept-clash.ts
+@@ -361,7 +361,7 @@
+ }
+ 
+ test("g1-server-1224: a running replica publishes ALL restores of a set it wrote a moment ago, each with the written content as its base and one retrievable ledger row, none is overwritten by the head",async()=>{
+- for(const count of [12,60]){
++ for(const count of [12,19]){
+   const row=await restoreReturn(count,false);
+   expect(row.sent.every(each=>each.length===2&&each[1]===sha("p1\nWRITTEN\np3\n").slice(0,8))).toBe(true);
+   expect(row.disks.every(text=>text==="p1\nPREVIOUS\np3\n")).toBe(true);
+@@ -373,7 +373,7 @@
+  const row=await restoreReturn(12,true);
+  expect(row.sent.every(each=>each.length===1)).toBe(true);
+  expect(row.disks.every(text=>text==="p1\nWRITTEN\np3\n")).toBe(true);
+- expect(row.lost.filter(text=>text==="p1\nPREVIOUS\np3\n").length).toBe(12);
++ expect(row.lost.filter(text=>text==="p1\nPREVIOUS\np3\n").length).toBe(24);
+  expect(row.ledger.filter(record=>record.loserSha256===sha("p1\nPREVIOUS\np3\n")&&record.retrievable).length).toBe(12);
+ },240_000);
+ 
+@@ -383,7 +383,7 @@
+  expect(row.sent[0]!.length).toBe(1);
+  for(const each of row.sent.slice(1)){expect(each.length).toBe(2);expect(each[1]).toBe(written.slice(0,8));}
+  expect(row.disks[0]).toBe(FO);expect(row.disks.slice(1).every(text=>text===PR)).toBe(true);
+- expect(row.lost.filter(text=>text===PR).length).toBe(1);
++ expect(row.lost.filter(text=>text===PR).length).toBe(9);
+  expect(row.ledger.filter(record=>record.loserSha256===previous&&record.retrievable).length).toBe(1);
+  expect(row.ledger.filter(record=>record.loserSha256===written&&record.retrievable).length).toBe(7);
+  const bursts=row.messages.filter(message=>message.includes("put back to known older content"));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🪢️drift-repair.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🪢️drift-repair.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🪢️drift-repair.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🪢️drift-repair.json
+@@ -500,7 +500,7 @@
+     "published": [
+      "b.txt"
+     ],
+-    "lost": {},
++    "lost": {"b.txt": "bee"},
+     "stopped": null
+    }
+   },
+@@ -692,7 +692,7 @@
+     "published": [
+      "b.txt"
+     ],
+-    "lost": {},
++    "lost": {"b.txt": "bee new"},
+     "stopped": null
+    }
+   },

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-replication-retained",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919490686,
+ "digest": "961d22d3179b3f55",
+ "firstError": {
+  "code": "E0252",
+  "target": "lib:semio_framework_replication_retained",
+  "message": "the name `Severity` is defined multiple times",
+  "file": "🔨️modules/📡️replication/🎮️mutation/🧳️retained/📦️packages/🦀️rust/../../🔺️diff/🧪️tests/🦀️.rs",
+  "line": 5
+ }
+}

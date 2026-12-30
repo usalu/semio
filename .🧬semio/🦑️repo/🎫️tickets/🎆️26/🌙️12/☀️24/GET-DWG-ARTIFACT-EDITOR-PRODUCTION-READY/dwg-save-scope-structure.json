@@ -1,0 +1,29 @@
+{
+  "scope": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+  "paths": [
+    {
+      "owner": [
+        "saveNaturalFile"
+      ],
+      "calls": [
+        "persistAttachedProgramDocument",
+        "findOriginalNaturalFileV1",
+        "downloadMediaExportBlob",
+        "deliverNaturalMediaFileV1"
+      ]
+    },
+    {
+      "owner": [
+        "commit",
+        "publish"
+      ],
+      "calls": [
+        "sameOriginalNaturalRevisionV1",
+        "holdOriginalNaturalFileV1",
+        "publishOpenedProgram",
+        "forgetOriginalNaturalFileV1",
+        "forgetOriginalNaturalFileV1"
+      ]
+    }
+  ]
+}

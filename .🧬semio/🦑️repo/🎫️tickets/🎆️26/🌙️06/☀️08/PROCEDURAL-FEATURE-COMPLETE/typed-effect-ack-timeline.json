@@ -1,0 +1,86 @@
+{
+  "format": "semio.proposed-ack-timeline",
+  "version": 1,
+  "cases": [
+    {
+      "name": "valid split page after effect",
+      "steps": [
+        "effect",
+        "page",
+        "ack",
+        "success",
+        "deliver"
+      ],
+      "expect": "delivered"
+    },
+    {
+      "name": "valid split effect after page",
+      "steps": [
+        "page",
+        "ack",
+        "effect",
+        "success",
+        "deliver"
+      ],
+      "expect": "delivered"
+    },
+    {
+      "name": "page hidden behind terminal",
+      "steps": [
+        "effect",
+        "hide-page",
+        "ack",
+        "success",
+        "deliver"
+      ],
+      "expect": "blocked"
+    },
+    {
+      "name": "foreign page cannot acknowledge owner",
+      "steps": [
+        "effect",
+        "foreign-page",
+        "ack",
+        "success",
+        "deliver"
+      ],
+      "expect": "blocked"
+    },
+    {
+      "name": "page acknowledged then refusal",
+      "steps": [
+        "effect",
+        "page",
+        "ack",
+        "refusal",
+        "deliver"
+      ],
+      "expect": "retired"
+    },
+    {
+      "name": "listener refusal preserves original",
+      "steps": [
+        "effect",
+        "page",
+        "ack",
+        "success",
+        "listener-refuses",
+        "deliver"
+      ],
+      "expect": "held"
+    },
+    {
+      "name": "listener later accepts",
+      "steps": [
+        "effect",
+        "page",
+        "ack",
+        "success",
+        "listener-refuses",
+        "listener-accepts",
+        "deliver"
+      ],
+      "expect": "delivered"
+    }
+  ]
+}

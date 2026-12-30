@@ -1,0 +1,1436 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
+index 83e2e6c..7d15fe3 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
+@@ -8,6 +8,8 @@ use semio_plugin::__value::DslValue;
+ /// 🖼️ The one declaration of the image files the editor takes: the picker offers them and the page accepts them dropped or pasted.
+ pub const IMAGE_ACCEPT: &str = "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif";
+ pub const IMPORT: &str = "import-local-image";
++/// 📏️ The largest image file the editor takes, the bound its picker requests carry.
++pub const IMAGE_MAXIMUM_BYTES: usize = semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::png_source::PNG_GRAPH_MAXIMUM_BYTES;
+ pub const INSERT: &str = "insert-image";
+ pub const REPLACE: &str = "replace-image";
+ const BINARY_PREFIX: &str = "data:application/octet-stream;base64,";
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+index 1c93687..c23178a 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -478,6 +478,7 @@ fn the_page_window_declares_every_shown_page_as_a_place_for_images() {
+     let view = ViewState { page: 1, ..Default::default() };
+     let layer = media_intake_layer(&snapshot, 0..2, &view).unwrap();
+     assert_eq!((layer["role"].as_str(), layer["mediaIntake"]["accept"].as_str()), (Some("meta"), Some("image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif")));
++    assert_eq!(layer["mediaIntake"]["maximumBytes"].as_u64(), Some(512 * 1024));
+     let regions = layer["mediaIntake"]["regions"].as_array().unwrap();
+     assert_eq!(regions.len(), 2);
+     for (index, (region, viewport)) in regions.iter().zip(page_viewports(&snapshot)).enumerate() {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+index ede5516..d110cb0 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -490,7 +490,7 @@ pub fn media_intake_layer(snapshot: &PdfSnapshot, shown: std::ops::Range<usize>,
+             let (origin, across, down) = (viewport.user_point(0.0, 0.0), viewport.user_point(1.0, 0.0), viewport.user_point(0.0, 1.0));
+             json!({ "rect": viewport.clip_rect(), "current": index == view.page, "action": INSERT, "delivers": IMPORT, "args": { "page": page_number(index), "width": 0.0, "height": 0.0 }, "point": [across.0 - origin.0, across.1 - origin.1, down.0 - origin.0, down.1 - origin.1, origin.0, origin.1] })
+         }).collect();
+-        json!({ "id": "media-intake", "role": "meta", "mediaIntake": { "accept": IMAGE_ACCEPT, "regions": regions } })
++        json!({ "id": "media-intake", "role": "meta", "mediaIntake": { "accept": IMAGE_ACCEPT, "maximumBytes": IMAGE_MAXIMUM_BYTES, "regions": regions } })
+     })
+ }
+ 
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🍎️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🍎️.rs
+new file mode 100644
+index 0000000..fa77fe9
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🍎️.rs
+@@ -0,0 +1,113 @@
++//! 🍎️ Reads the images of the general `NSPasteboard`: copied image files first (a file also carries its icon as an image), then
++//! PNG, JPEG, and TIFF converted to PNG by AppKit.
++
++use super::{file_media, ClipboardMedia};
++use std::ffi::{c_char, c_void, CStr};
++use std::io;
++
++type Object = *mut c_void;
++const PNG_FILE_TYPE: usize = 4;
++const TIFF_WORKING_FACTOR: usize = 64;
++
++#[link(name = "objc")]
++unsafe extern "C" {
++    fn objc_getClass(name: *const c_char) -> Object;
++    fn sel_registerName(name: *const c_char) -> *mut c_void;
++    fn objc_msgSend();
++}
++
++#[link(name = "AppKit", kind = "framework")]
++unsafe extern "C" {}
++
++unsafe fn send<R>(object: Object, method: &CStr) -> R {
++    let function: unsafe extern "C" fn(Object, *mut c_void) -> R = unsafe { std::mem::transmute(objc_msgSend as unsafe extern "C" fn()) };
++    unsafe { function(object, sel_registerName(method.as_ptr())) }
++}
++
++unsafe fn send_with<A, R>(object: Object, method: &CStr, argument: A) -> R {
++    let function: unsafe extern "C" fn(Object, *mut c_void, A) -> R = unsafe { std::mem::transmute(objc_msgSend as unsafe extern "C" fn()) };
++    unsafe { function(object, sel_registerName(method.as_ptr()), argument) }
++}
++
++unsafe fn class(name: &CStr) -> Object {
++    unsafe { objc_getClass(name.as_ptr()) }
++}
++
++unsafe fn string(value: &CStr) -> Object {
++    unsafe { send_with(class(c"NSString"), c"stringWithUTF8String:", value.as_ptr()) }
++}
++
++unsafe fn text(value: Object) -> Option<String> {
++    if value.is_null() {
++        return None;
++    }
++    let characters: *const c_char = unsafe { send(value, c"UTF8String") };
++    (!characters.is_null()).then(|| unsafe { CStr::from_ptr(characters) }.to_string_lossy().into_owned())
++}
++
++unsafe fn image(data: Object, name: &str, maximum: usize) -> ClipboardMedia {
++    let length: usize = unsafe { send(data, c"length") };
++    if length > maximum {
++        return ClipboardMedia::TooLarge;
++    }
++    let address: *const u8 = unsafe { send(data, c"bytes") };
++    if address.is_null() || length == 0 {
++        return ClipboardMedia::Unsupported;
++    }
++    ClipboardMedia::Image { name: name.to_string(), bytes: unsafe { std::slice::from_raw_parts(address, length) }.to_vec() }
++}
++
++pub(super) fn read(maximum: usize) -> io::Result<Vec<ClipboardMedia>> {
++    unsafe {
++        let _pool: Object = send(class(c"NSAutoreleasePool"), c"new");
++        let pasteboard: Object = send(class(c"NSPasteboard"), c"generalPasteboard");
++        if pasteboard.is_null() {
++            return Err(io::Error::other("native pasteboard unavailable"));
++        }
++        let items: Object = send(pasteboard, c"pasteboardItems");
++        let count: usize = if items.is_null() { 0 } else { send(items, c"count") };
++        let (mut files, mut named) = (Vec::new(), false);
++        for index in 0..count {
++            let item: Object = send_with(items, c"objectAtIndex:", index);
++            let url: Object = send_with(item, c"stringForType:", string(c"public.file-url"));
++            if url.is_null() {
++                continue;
++            }
++            named = true;
++            let url: Object = send_with(class(c"NSURL"), c"URLWithString:", url);
++            if let Some(path) = if url.is_null() { None } else { text(send(url, c"path")) } {
++                files.extend(file_media(std::path::Path::new(&path), maximum));
++            }
++        }
++        if named {
++            return Ok(files);
++        }
++        for (kind, name) in [(c"public.png", "clipboard.png"), (c"public.jpeg", "clipboard.jpg")] {
++            let data: Object = send_with(pasteboard, c"dataForType:", string(kind));
++            if !data.is_null() {
++                return Ok(vec![image(data, name, maximum)]);
++            }
++        }
++        let tiff: Object = send_with(pasteboard, c"dataForType:", string(c"public.tiff"));
++        if !tiff.is_null() {
++            let length: usize = send(tiff, c"length");
++            if length > maximum.saturating_mul(TIFF_WORKING_FACTOR) {
++                return Ok(vec![ClipboardMedia::TooLarge]);
++            }
++            let representation: Object = send_with(class(c"NSBitmapImageRep"), c"imageRepWithData:", tiff);
++            if representation.is_null() {
++                return Ok(vec![ClipboardMedia::Unsupported]);
++            }
++            let properties: Object = send(class(c"NSDictionary"), c"dictionary");
++            let convert: unsafe extern "C" fn(Object, *mut c_void, usize, Object) -> Object = std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
++            let png = convert(representation, sel_registerName(c"representationUsingType:properties:".as_ptr()), PNG_FILE_TYPE, properties);
++            return Ok(vec![if png.is_null() { ClipboardMedia::Unsupported } else { image(png, "clipboard.png", maximum) }]);
++        }
++        let other = [c"com.compuserve.gif", c"org.webmproject.webp", c"public.svg-image", c"com.microsoft.bmp", c"public.heic"];
++        let unsupported = other.iter().any(|kind| {
++            let data: Object = send_with(pasteboard, c"dataForType:", string(kind));
++            !data.is_null()
++        });
++        Ok(if unsupported { vec![ClipboardMedia::Unsupported] } else { Vec::new() })
++    }
++}
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🦀️.rs
+new file mode 100644
+index 0000000..5db7187
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🦀️.rs
+@@ -0,0 +1,181 @@
++//! 🖼️ One-shot clipboard image reader: a helper run of this executable reads the system clipboard, bounded by the caller's byte
++//! limit, and the answer is collected on its own thread, never on the event loop. Linux has no reader yet.
++
++use std::io::{self, Read, Write};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::mpsc::{channel, Receiver};
++use std::time::Duration;
++
++#[cfg(target_os = "macos")]
++#[path = "🍎️.rs"]
++mod platform;
++#[cfg(target_os = "windows")]
++#[path = "🪟️.rs"]
++mod platform;
++
++/// 🚩️ Enters the one-shot media helper; the byte limit follows as the next argument.
++pub const CLIPBOARD_MEDIA_FLAG: &str = "--native-clipboard-media";
++
++const IMAGE: u8 = 1;
++const TOO_LARGE: u8 = 2;
++const UNSUPPORTED: u8 = 3;
++const MAXIMUM_RECORDS: usize = 32;
++const HELPER_WAIT: Duration = Duration::from_secs(10);
++
++/// 🧾️ One image on the clipboard, or why one cannot be taken.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum ClipboardMedia {
++    Image { name: String, bytes: Vec<u8> },
++    TooLarge,
++    Unsupported,
++}
++
++/// ✍️ One record of the helper's answer: tag, name length and name, byte length and bytes.
++pub fn write_record(output: &mut impl Write, media: &ClipboardMedia) -> io::Result<()> {
++    let (tag, name, bytes): (u8, &str, &[u8]) = match media {
++        ClipboardMedia::Image { name, bytes } => (IMAGE, name, bytes),
++        ClipboardMedia::TooLarge => (TOO_LARGE, "", &[]),
++        ClipboardMedia::Unsupported => (UNSUPPORTED, "", &[]),
++    };
++    let name_length = u16::try_from(name.len()).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "clipboard file name is too long"))?;
++    let length = u32::try_from(bytes.len()).map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "clipboard image is too long"))?;
++    output.write_all(&[tag])?;
++    output.write_all(&name_length.to_le_bytes())?;
++    output.write_all(name.as_bytes())?;
++    output.write_all(&length.to_le_bytes())?;
++    output.write_all(bytes)
++}
++
++/// 📖️ The records of a whole answer; a truncated, unknown or oversized record refuses all of it.
++pub fn read_records(mut wire: &[u8], maximum: usize) -> io::Result<Vec<ClipboardMedia>> {
++    let invalid = || io::Error::new(io::ErrorKind::InvalidData, "malformed clipboard helper answer");
++    let mut records = Vec::new();
++    while !wire.is_empty() {
++        let mut head = [0u8; 3];
++        wire.read_exact(&mut head)?;
++        let mut name = vec![0; usize::from(u16::from_le_bytes([head[1], head[2]]))];
++        wire.read_exact(&mut name)?;
++        let mut length = [0u8; 4];
++        wire.read_exact(&mut length)?;
++        let length = u32::from_le_bytes(length) as usize;
++        if length > maximum || length > wire.len() || records.len() == MAXIMUM_RECORDS {
++            return Err(invalid());
++        }
++        let (bytes, rest) = wire.split_at(length);
++        wire = rest;
++        records.push(match head[0] {
++            IMAGE => ClipboardMedia::Image { name: String::from_utf8(name).map_err(|_| invalid())?, bytes: bytes.to_vec() },
++            TOO_LARGE => ClipboardMedia::TooLarge,
++            UNSUPPORTED => ClipboardMedia::Unsupported,
++            _ => return Err(invalid()),
++        });
++    }
++    Ok(records)
++}
++
++/// 🧮️ Width, height and straight RGBA rows of a 24 or 32 bit device-independent bitmap (`BITMAPINFOHEADER` or later); a 32 bit
++/// bitmap whose alpha is zero everywhere is opaque.
++pub fn dib_rgba(dib: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
++    let word = |at: usize| dib.get(at..at + 4).map(|bytes| u32::from_le_bytes(bytes.try_into().expect("four bytes")));
++    let header = word(0)? as usize;
++    let width = word(4)? as i32;
++    let height = word(8)? as i32;
++    let bits = u16::from_le_bytes(dib.get(14..16)?.try_into().ok()?);
++    let compression = word(16)?;
++    if header < 40 || width <= 0 || height == 0 || !matches!((bits, compression), (24, 0) | (32, 0) | (32, 3)) {
++        return None;
++    }
++    let (across, up) = (width as usize, height.unsigned_abs() as usize);
++    if across.checked_mul(up)? > 1 << 24 {
++        return None;
++    }
++    let pixel = usize::from(bits / 8);
++    let stride = (across * pixel).div_ceil(4) * 4;
++    let offset = header + if compression == 3 && header == 40 { 12 } else { 0 };
++    let pixels = dib.get(offset..offset.checked_add(stride.checked_mul(up)?)?)?;
++    let mut rgba = Vec::with_capacity(across * up * 4);
++    for line in 0..up {
++        let source = if height > 0 { up - 1 - line } else { line };
++        for value in pixels[source * stride..source * stride + across * pixel].chunks_exact(pixel) {
++            rgba.extend([value[2], value[1], value[0], if pixel == 4 { value[3] } else { 255 }]);
++        }
++    }
++    if rgba.chunks_exact(4).all(|value| value[3] == 0) {
++        rgba.chunks_exact_mut(4).for_each(|value| value[3] = 255);
++    }
++    Some((width as u32, up as u32, rgba))
++}
++
++static HELPER: AtomicBool = AtomicBool::new(false);
++
++/// 🪪️ The entrypoint that serves [`CLIPBOARD_MEDIA_FLAG`] says so; without it this executable is never started as a helper.
++pub fn register_clipboard_media_helper() {
++    HELPER.store(true, Ordering::Release);
++}
++
++/// ❔️ Whether clipboard images can be read here.
++pub fn clipboard_media_available() -> bool {
++    cfg!(any(target_os = "macos", target_os = "windows")) && HELPER.load(Ordering::Acquire)
++}
++
++/// 📤️ Serves one helper run.
++#[cfg(any(target_os = "macos", target_os = "windows"))]
++pub fn run_clipboard_media_helper(output: &mut impl Write, maximum: usize) -> io::Result<()> {
++    platform::read(maximum)?.iter().take(MAXIMUM_RECORDS).try_for_each(|media| write_record(output, media))
++}
++
++/// 📂️ An image file named on the clipboard: taken when the editor reads its format and it fits, `None` for any other file.
++#[cfg(any(target_os = "macos", target_os = "windows"))]
++fn file_media(path: &std::path::Path, maximum: usize) -> Option<ClipboardMedia> {
++    let extension = path.extension()?.to_str()?.to_ascii_lowercase();
++    match extension.as_str() {
++        "png" | "jpg" | "jpeg" | "jpe" | "jfif" => {
++            let mut bytes = Vec::new();
++            std::fs::File::open(path).ok()?.take(maximum as u64 + 1).read_to_end(&mut bytes).ok()?;
++            Some(if bytes.len() > maximum { ClipboardMedia::TooLarge } else { ClipboardMedia::Image { name: path.file_name()?.to_string_lossy().into_owned(), bytes } })
++        }
++        "gif" | "tif" | "tiff" | "webp" | "bmp" | "heic" | "svg" => Some(ClipboardMedia::Unsupported),
++        _ => None,
++    }
++}
++
++/// 📨️ Asks a helper run for the clipboard's images; the answer arrives on the returned channel, empty when there is none, the
++/// helper failed or it did not finish in time.
++pub fn request_clipboard_media(maximum: usize) -> Receiver<Vec<ClipboardMedia>> {
++    let (answer, receiver) = channel();
++    std::thread::spawn(move || {
++        let _ = answer.send(helper_answer(maximum).unwrap_or_default());
++    });
++    receiver
++}
++
++fn helper_answer(maximum: usize) -> io::Result<Vec<ClipboardMedia>> {
++    let mut child = std::process::Command::new(std::env::current_exe()?)
++        .arg(CLIPBOARD_MEDIA_FLAG)
++        .arg(maximum.to_string())
++        .stdin(std::process::Stdio::null())
++        .stdout(std::process::Stdio::piped())
++        .stderr(std::process::Stdio::null())
++        .spawn()?;
++    let mut output = child.stdout.take().ok_or_else(|| io::Error::other("clipboard helper has no output"))?;
++    let (sent, received) = channel();
++    let limit = (maximum as u64 + 65_542) * MAXIMUM_RECORDS as u64;
++    std::thread::spawn(move || {
++        let mut wire = Vec::new();
++        let _ = sent.send((&mut output).take(limit).read_to_end(&mut wire).map(|_| wire));
++    });
++    let wire = received.recv_timeout(HELPER_WAIT);
++    if wire.is_err() {
++        let _ = child.kill();
++    }
++    let status = child.wait()?;
++    let wire = wire.map_err(|_| io::Error::from(io::ErrorKind::TimedOut))??;
++    if !status.success() {
++        return Err(io::Error::other("clipboard helper failed"));
++    }
++    read_records(&wire, maximum)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000..010f7c4
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🧪️tests/🦀️.rs
+@@ -0,0 +1,55 @@
++//! 🖼️ The helper's wire format and the DIB conversion against fixed bytes.
++
++use super::*;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).expect("fixture")
++}
++
++fn bytes(value: &serde_json::Value) -> Vec<u8> {
++    value.as_array().expect("bytes").iter().map(|byte| byte.as_u64().expect("byte") as u8).collect()
++}
++
++fn record(case: &serde_json::Value) -> ClipboardMedia {
++    match case["kind"].as_str().unwrap() {
++        "image" => ClipboardMedia::Image { name: case["name"].as_str().unwrap().to_string(), bytes: bytes(&case["bytes"]) },
++        "tooLarge" => ClipboardMedia::TooLarge,
++        _ => ClipboardMedia::Unsupported,
++    }
++}
++
++#[test]
++fn records_are_written_and_read_back() {
++    for case in fixture()["records"].as_array().unwrap() {
++        let mut wire = Vec::new();
++        write_record(&mut wire, &record(case)).unwrap();
++        assert_eq!(wire, bytes(&case["wire"]), "{case}");
++        assert_eq!(read_records(&wire, 4).unwrap(), [record(case)], "{case}");
++    }
++}
++
++#[test]
++fn a_truncated_or_oversized_answer_is_refused() {
++    let wire = bytes(&fixture()["records"][0]["wire"]);
++    assert!(read_records(&wire[..wire.len() - 1], 4).is_err());
++    assert!(read_records(&wire, 3).is_err());
++    assert!(read_records(&[], 4).unwrap().is_empty());
++}
++
++#[test]
++fn a_device_independent_bitmap_becomes_straight_rgba() {
++    for case in fixture()["dibs"].as_array().unwrap() {
++        let mut dib = Vec::new();
++        dib.extend(40u32.to_le_bytes());
++        dib.extend((case["width"].as_i64().unwrap() as i32).to_le_bytes());
++        dib.extend((case["height"].as_i64().unwrap() as i32).to_le_bytes());
++        dib.extend(1u16.to_le_bytes());
++        dib.extend((case["bits"].as_u64().unwrap() as u16).to_le_bytes());
++        dib.extend([0u8; 24]);
++        case["rows"].as_array().unwrap().iter().for_each(|row| dib.extend(bytes(row)));
++        let (width, height, rgba) = dib_rgba(&dib).expect("conversion");
++        assert_eq!((width as i64, height as i64), (case["width"].as_i64().unwrap(), case["height"].as_i64().unwrap().abs()));
++        assert_eq!(rgba, bytes(&case["rgba"]), "{case}");
++    }
++    assert!(dib_rgba(&[40, 0, 0, 0]).is_none());
++}
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🧪️tests/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..6877f4d
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "records": [
++    { "kind": "image", "name": "photo.png", "bytes": [137, 80, 78, 71], "wire": [1, 9, 0, 112, 104, 111, 116, 111, 46, 112, 110, 103, 4, 0, 0, 0, 137, 80, 78, 71] },
++    { "kind": "tooLarge", "name": "", "bytes": [], "wire": [2, 0, 0, 0, 0, 0, 0] },
++    { "kind": "unsupported", "name": "", "bytes": [], "wire": [3, 0, 0, 0, 0, 0, 0] }
++  ],
++  "dibs": [
++    { "name": "bottom-up 24 bit", "width": 2, "height": 2, "bits": 24, "rows": [[0, 0, 255, 0, 255, 0, 0, 0], [255, 0, 0, 255, 255, 255, 0, 0]], "rgba": [0, 0, 255, 255, 255, 255, 255, 255, 255, 0, 0, 255, 0, 255, 0, 255] },
++    { "name": "top-down 32 bit without alpha", "width": 2, "height": -1, "bits": 32, "rows": [[1, 2, 3, 0, 4, 5, 6, 0]], "rgba": [3, 2, 1, 255, 6, 5, 4, 255] },
++    { "name": "32 bit with alpha", "width": 1, "height": 1, "bits": 32, "rows": [[10, 20, 30, 40]], "rgba": [30, 20, 10, 40] }
++  ]
++}
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🪟️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🪟️.rs
+new file mode 100644
+index 0000000..4c84e9f
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🖼️clipboard-media/🪟️.rs
+@@ -0,0 +1,119 @@
++//! 🪟️ Reads the images of the Win32 clipboard: copied image files (`CF_HDROP`) first, then the registered `PNG` format, then a
++//! device-independent bitmap (`CF_DIBV5`, `CF_DIB`) encoded as PNG by this repository's encoder.
++
++use super::{dib_rgba, file_media, ClipboardMedia};
++use std::ffi::c_void;
++use std::io;
++use std::os::windows::ffi::OsStringExt;
++use std::ptr;
++
++type Handle = *mut c_void;
++const CF_BITMAP: u32 = 2;
++const CF_DIB: u32 = 8;
++const CF_HDROP: u32 = 15;
++const CF_DIBV5: u32 = 17;
++const BITMAP_WORKING_LIMIT: usize = 80 * 1024 * 1024;
++
++#[link(name = "user32")]
++unsafe extern "system" {
++    fn OpenClipboard(window: Handle) -> i32;
++    fn CloseClipboard() -> i32;
++    fn IsClipboardFormatAvailable(format: u32) -> i32;
++    fn GetClipboardData(format: u32) -> Handle;
++    fn RegisterClipboardFormatW(name: *const u16) -> u32;
++}
++
++#[link(name = "kernel32")]
++unsafe extern "system" {
++    fn GlobalSize(memory: Handle) -> usize;
++    fn GlobalLock(memory: Handle) -> *mut c_void;
++    fn GlobalUnlock(memory: Handle) -> i32;
++}
++
++#[link(name = "shell32")]
++unsafe extern "system" {
++    fn DragQueryFileW(drop: Handle, index: u32, name: *mut u16, length: u32) -> u32;
++}
++
++struct Clipboard;
++impl Drop for Clipboard {
++    fn drop(&mut self) {
++        unsafe { CloseClipboard() };
++    }
++}
++
++fn data(format: u32, maximum: usize) -> Option<Result<Vec<u8>, ClipboardMedia>> {
++    if unsafe { IsClipboardFormatAvailable(format) } == 0 {
++        return None;
++    }
++    let memory = unsafe { GetClipboardData(format) };
++    if memory.is_null() {
++        return None;
++    }
++    let length = unsafe { GlobalSize(memory) };
++    if length > maximum {
++        return Some(Err(ClipboardMedia::TooLarge));
++    }
++    let address = unsafe { GlobalLock(memory) };
++    if address.is_null() {
++        return None;
++    }
++    let bytes = unsafe { std::slice::from_raw_parts(address.cast::<u8>(), length) }.to_vec();
++    unsafe { GlobalUnlock(memory) };
++    Some(Ok(bytes))
++}
++
++fn files(maximum: usize) -> Option<Vec<ClipboardMedia>> {
++    if unsafe { IsClipboardFormatAvailable(CF_HDROP) } == 0 {
++        return None;
++    }
++    let drop = unsafe { GetClipboardData(CF_HDROP) };
++    if drop.is_null() {
++        return None;
++    }
++    let count = unsafe { DragQueryFileW(drop, u32::MAX, ptr::null_mut(), 0) };
++    Some((0..count).filter_map(|index| {
++        let length = unsafe { DragQueryFileW(drop, index, ptr::null_mut(), 0) };
++        let mut name = vec![0u16; length as usize + 1];
++        unsafe { DragQueryFileW(drop, index, name.as_mut_ptr(), length + 1) };
++        name.truncate(length as usize);
++        file_media(std::path::Path::new(&std::ffi::OsString::from_wide(&name)), maximum)
++    }).collect())
++}
++
++fn encoded(dib: &[u8], maximum: usize) -> ClipboardMedia {
++    let Some((width, height, pixels)) = dib_rgba(dib) else { return ClipboardMedia::Unsupported };
++    let Ok(mut job) = semio_framework_pixels::png_encoding::PngEncodeJob::new(semio_framework_pixels::RasterImage { width, height, pixels }) else { return ClipboardMedia::Unsupported };
++    loop {
++        match job.advance() {
++            Ok(step) if step.done => break,
++            Ok(_) => {}
++            Err(_) => return ClipboardMedia::Unsupported,
++        }
++    }
++    match job.into_result() {
++        Ok(result) if result.data.len() > maximum => ClipboardMedia::TooLarge,
++        Ok(result) => ClipboardMedia::Image { name: "clipboard.png".to_string(), bytes: result.data },
++        Err(_) => ClipboardMedia::Unsupported,
++    }
++}
++
++pub(super) fn read(maximum: usize) -> io::Result<Vec<ClipboardMedia>> {
++    if unsafe { OpenClipboard(ptr::null_mut()) } == 0 {
++        return Err(io::Error::last_os_error());
++    }
++    let _clipboard = Clipboard;
++    if let Some(files) = files(maximum) {
++        return Ok(files);
++    }
++    let name: Vec<u16> = "PNG\0".encode_utf16().collect();
++    if let Some(png) = data(unsafe { RegisterClipboardFormatW(name.as_ptr()) }, maximum) {
++        return Ok(vec![png.map_or_else(|refusal| refusal, |bytes| ClipboardMedia::Image { name: "clipboard.png".to_string(), bytes })]);
++    }
++    for format in [CF_DIBV5, CF_DIB] {
++        if let Some(dib) = data(format, BITMAP_WORKING_LIMIT) {
++            return Ok(vec![dib.map_or_else(|refusal| refusal, |dib| encoded(&dib, maximum))]);
++        }
++    }
++    Ok(if unsafe { IsClipboardFormatAvailable(CF_BITMAP) } != 0 { vec![ClipboardMedia::Unsupported] } else { Vec::new() })
++}
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🦀️.rs
+index efd7444..23afbd5 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🏃️host/🦀️.rs
+@@ -7,6 +7,9 @@ pub mod linux_clipboard_read;
+ #[cfg(target_os = "linux")]
+ pub use linux_clipboard_read::focus as x11_clipboard_focus;
+ 
++#[cfg(not(target_arch = "wasm32"))]
++#[path = "🖼️clipboard-media/🦀️.rs"]
++pub mod clipboard_media;
+ #[cfg(target_os = "macos")]
+ #[path = "📋️native-read/🦀️.rs"]
+ pub mod native_read;
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust/Cargo.toml
+index 9fedd5c..dd46ca8 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🧭️hosting/📦️packages/🦀️rust/Cargo.toml
+@@ -62,3 +62,6 @@ semio-ui-contract-values = { path = "../../../../../🧬️contract/🌱️value
+ semio-ui-text = { path = "../../../../../🔤️typography/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-ui-wgpu-mounted-layout = { path = "../../../📌️mounted_layout/📦️packages/🦀️rust", features = ["testkit"] }
+ serde_json = "1.0.140"
++
++[target.'cfg(target_os = "windows")'.dependencies]
++semio-framework-pixels = { path = "../../../../../../🔲️pixels/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🦀️.rs
+index fffe984..48148cf 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⌨️native-entrypoint/🦀️.rs
+@@ -50,6 +50,20 @@ pub fn run_native_entrypoint(services: Vec<semio_os_kernel::os_directory::client
+         }
+         let _ = semio_ui_wgpu_hosting::host::windows_read::configure_native_clipboard_helper();
+     }
++    #[cfg(any(target_os = "macos", target_os = "windows"))]
++    {
++        use semio_ui_wgpu_hosting::host::clipboard_media::{register_clipboard_media_helper, run_clipboard_media_helper, CLIPBOARD_MEDIA_FLAG};
++        let mut arguments = std::env::args_os().skip(1);
++        if arguments.next().is_some_and(|flag| flag == std::ffi::OsStr::new(CLIPBOARD_MEDIA_FLAG)) {
++            let maximum = arguments.next().and_then(|value| value.to_str().and_then(|value| value.parse().ok()));
++            let mut output = std::io::stdout().lock();
++            let result = maximum.ok_or_else(|| std::io::Error::other("clipboard helper needs a byte limit"))
++                .and_then(|maximum| run_clipboard_media_helper(&mut output, maximum))
++                .and_then(|()| std::io::Write::flush(&mut output));
++            std::process::exit(if result.is_ok() { 0 } else { 1 });
++        }
++        register_clipboard_media_helper();
++    }
+     crate::native_launch::install_native_launch_admission().expect("Native launch admission refused");
+     crate::install_plugin_catalog_v1(catalog).expect("Native renderer catalog refused");
+     use crate::{run_native, run_smoke};
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🔁️runtime-apply/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🔁️runtime-apply/🦀️.rs
+index 20ef6d4..84ecd95 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🔁️runtime-apply/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🔁️runtime-apply/🦀️.rs
+@@ -187,7 +187,7 @@ fn drive_clipboard_dispatch(interaction: &mut AppInteractionState, cx: &mut semi
+         let docs = &mut interaction.shell.docs;
+         let input = &mut interaction.input;
+         if docs.native_clipboard.advance(
+-            docs.workspace_clipboard.as_ref().map(|fragment| fragment.dsl_text.as_str()),
++            docs.workspace_clipboard.as_ref().map(|fragment| if fragment.dsl_text.is_empty() { fragment.label.as_str() } else { fragment.dsl_text.as_str() }),
+             input.original_clipboard_source,
+             input.original_clipboard_has_capacity(),
+             cx,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs
+index 38ff791..56a530c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪟️winit-app/🚀️native-winit-app/🦀️.rs
+@@ -164,7 +164,7 @@ pub(super) mod native {
+         Some([point.x as f32 / scale, point.y as f32 / scale])
+     }
+ 
+-    /// 🎯️ X11 and Wayland report no drop position through winit 0.30, so a drop there opens the file.
++    /// 🎯️ X11 and Wayland report no drop position through winit 0.30, so a drop there lands in the middle of the visible page part.
+     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+     fn drop_position(_: &Window) -> Option<[f32; 2]> {
+         None
+@@ -579,12 +579,20 @@ pub(super) mod native {
+                     }
+                     return;
+                 }
++                WindowEvent::HoveredFile(_) => {
++                    semio_renderer_wgpu_shell_window_actions::note_host_media_hover(Some(drop_position(&window)));
++                    window.request_redraw();
++                    return;
++                }
++                WindowEvent::HoveredFileCancelled => {
++                    semio_renderer_wgpu_shell_window_actions::note_host_media_hover(None);
++                    window.request_redraw();
++                    return;
++                }
+                 WindowEvent::DroppedFile(path) => {
+                     let _=self.frame_caller.observe_event();
+-                    match drop_position(&window) {
+-                        Some(at) => semio_renderer_wgpu_shell_window_actions::note_host_media_drop(path.clone(), at),
+-                        None => semio_renderer_wgpu_shell_window_actions::note_host_file_drop(path.clone()),
+-                    }
++                    semio_renderer_wgpu_shell_window_actions::note_host_media_hover(None);
++                    semio_renderer_wgpu_shell_window_actions::note_host_media_drop(path.clone(), drop_position(&window));
+                     if let Some(host) = self.host.as_mut() {
+                         let now = host.now_seconds();
+                         if invalidate_scheduler_redraw(&mut host.scheduler, &mut self.pending_reason, now, InvalidationReason::STRUCTURE).is_some() {
+@@ -670,6 +678,12 @@ pub(super) mod native {
+         /// ♿️ The platform tree follows the latest presented publication; every assistive-technology action is
+         /// handed to the shell as the accessibility event it is, exactly like a browser mirror event.
+         fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
++            if semio_renderer_wgpu_shell_window_actions::host_media_hovering() {
++                if let Some(window) = self.window.as_ref() {
++                    semio_renderer_wgpu_shell_window_actions::note_host_media_hover(Some(drop_position(window)));
++                    window.request_redraw();
++                }
++            }
+             #[cfg(target_os = "linux")]
+             if self.close_pending { if let Some(focus) = self.x11_clipboard_focus.as_mut() { focus.revoke(); } }
+             if self.frame_caller.finishing(){let _=self.frame_caller.finish_event_step();self.recompute_control_flow(event_loop);return;}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+index b45e4fc..5020cbf 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🖌️canvas2d/🔷️shape-fills-and-render/🦀️.rs
+@@ -222,6 +222,13 @@ fn render_canvas2d_packet_item(item: &Canvas2dPacketItem<'_>, viewport: &Viewpor
+ /// ✏️ The canvas's open in-place text field over everything else it painted.
+ fn render_canvas2d_text_field(scene: &UiComponentSceneNode, inner: Rect, viewport: &Viewport, order: &mut CanvasPaintOrder, ctx: &mut FrameworkWidgetContext<'_>) {
+     semio_renderer_wgpu_canvas2d_host::publish_media_intake(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom)));
++    if let Some((Rect { x, y, w, h }, label)) = semio_renderer_wgpu_canvas2d_host::media_hover_outline(&scene.host_id) {
++        order.quad(ctx.draw);
++        for [left, top, right, bottom] in [[x, y, x + w, y], [x, y + h, x + w, y + h], [x, y, x, y + h], [x + w, y, x + w, y + h]] {
++            ctx.draw.push_line(left, top, right, bottom, ctx.theme.accent, 2.0);
++        }
++        draw_text(ctx, &label, x.max(inner.x) + 8.0, y.max(inner.y) + 20.0, 14.0, ctx.theme.text);
++    }
+     let Some(field) = semio_renderer_wgpu_canvas2d_host::text_field(scene, inner, (f64::from(viewport.x), f64::from(viewport.y), f64::from(viewport.zoom))) else { return };
+     let Rect { x, y, w, h } = field.bounds;
+     order.quad(ctx.draw);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+index 4291405..44fd799 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+@@ -248,6 +248,10 @@ impl ShellState {
+                 #[cfg(not(target_arch = "wasm32"))]
+                 dropped_sources: VecDeque::new(),
+                 held_media: VecDeque::new(),
++                media_inserted: 0,
++                media_announcement: None,
++                #[cfg(not(target_arch = "wasm32"))]
++                media_paste: None,
+                 #[cfg(target_arch = "wasm32")]
+                 browser_original_media: None,
+                 #[cfg(target_arch = "wasm32")]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
+index d2c3c47..fb8dc71 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🌐️open.rs
+@@ -106,6 +106,7 @@ pub struct BrowserOriginalMediaTask {
+     controller_id: String,
+     import_action: String,
+     file: String,
++    held: bool,
+     cancelled: std::rc::Rc<std::cell::Cell<bool>>,
+     progress: std::rc::Rc<std::cell::Cell<(u64, u64)>>,
+     answer: ShellDetached<Result<bool, String>>,
+@@ -126,27 +127,28 @@ pub struct BrowserOriginalMediaPoll {
+     pub controller_id: String,
+     pub import_action: String,
+     pub file: String,
++    pub held: bool,
+     pub result: Result<bool, String>,
+ }
+ 
+ impl OpeningState {
+     /// 📤 Starts sending one file's bytes to the program that issued `issued_json`.
+     #[allow(clippy::too_many_arguments)]
+-    pub fn start_browser_original_media(&mut self, program: ProgramBridgeEntry, instance: u32, issued_json: String, controller_id: String, import_action: String, file: String, media_type: String, bytes: Vec<u8>) {
++    pub fn start_browser_original_media(&mut self, program: ProgramBridgeEntry, instance: u32, issued_json: String, controller_id: String, import_action: String, file: String, media_type: String, bytes: Vec<u8>, held: bool) {
+         let id = self.import_transfer_next;
+         self.import_transfer_next = id.wrapping_add(1).max(1);
+         let cancelled = std::rc::Rc::new(std::cell::Cell::new(false));
+         let progress = std::rc::Rc::new(std::cell::Cell::new((0, bytes.len() as u64)));
+         let (worker_cancelled, worker_progress, name) = (cancelled.clone(), progress.clone(), file.clone());
+         let answer = ShellDetached::spawn(async move { program.deliver_original_media_bytes(instance, &issued_json, &name, &media_type, &bytes, worker_cancelled, worker_progress).await });
+-        self.browser_original_media = Some(BrowserOriginalMediaTask { id, controller_id, import_action, file, cancelled, progress, answer });
++        self.browser_original_media = Some(BrowserOriginalMediaTask { id, controller_id, import_action, file, held, cancelled, progress, answer });
+     }
+ 
+     /// ⏱️ The ended transfer, once.
+     pub fn poll_browser_original_media(&mut self) -> Option<BrowserOriginalMediaPoll> {
+         let result = self.browser_original_media.as_mut()?.answer.take()?;
+         let task = self.browser_original_media.take()?;
+-        Some(BrowserOriginalMediaPoll { controller_id: task.controller_id, import_action: task.import_action, file: task.file, result })
++        Some(BrowserOriginalMediaPoll { controller_id: task.controller_id, import_action: task.import_action, file: task.file, held: task.held, result })
+     }
+ 
+     /// 🛑 Stops the transfer the task manager named.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+index 3a6c9e1..040ffb8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+@@ -4,6 +4,8 @@ use semio_framework::kernel::Effect;
+ use semio_renderer_wgpu_program_bridge::NativeOriginalMediaRequest;
+ use std::{fs::File, path::Path, sync::{Arc, atomic::{AtomicU64, Ordering}}};
+ 
++type MediaReader = Box<dyn std::io::Read + Send>;
++
+ /// 🗂️ The file name extensions of a declared `accept` list, as the native chooser takes them.
+ pub fn original_media_extensions(accept: &str) -> Vec<String> {
+     accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect()
+@@ -28,6 +30,7 @@ pub struct NativeOriginalMediaTask {
+     component: Option<String>,
+     progress: Arc<(AtomicU64, AtomicU64)>,
+     observed: (u64, u64),
++    held: bool,
+     effects: tokio::sync::mpsc::Receiver<Vec<Effect>>,
+     answer: ShellDetached<Result<bool, String>>,
+ }
+@@ -43,6 +46,7 @@ impl NativeOriginalMediaTask {
+ }
+ 
+ pub struct NativeOriginalMediaPoll {
++    pub held: bool,
+     pub controller: String,
+     pub job: String,
+     pub effects: Vec<Effect>,
+@@ -53,8 +57,9 @@ impl OpeningState {
+     /// 📂 Starts native selection or settles the issued loan if a picker already owns the dialog.
+     pub fn queue_original_media(
+         &mut self, program: ProgramBridgeEntry, controller: String, request: NativeOriginalMediaRequest, accept: String,
+-        held: Option<std::path::PathBuf>,
++        held: Option<HeldMediaSource>,
+     ) {
++        let from_hold = held.is_some();
+         if self.native_original_media.iter().any(|task| task.controller == controller
+             && task.plugin_id == program.plugin_id && task.package == program.package_id
+             && task.component == program.component_sha256 && task.request.same_loan(&request)) { return; }
+@@ -86,7 +91,7 @@ impl OpeningState {
+             }).await
+         });
+         self.native_original_media.push(NativeOriginalMediaTask { id, cancel, controller, plugin_id, request,
+-            package, component, progress, observed: (0, 0), effects, answer });
++            package, component, progress, observed: (0, 0), held: from_hold, effects, answer });
+     }
+ 
+     /// ⏱️ Releases every ready turn's host effects under its original controller.
+@@ -104,7 +109,7 @@ impl OpeningState {
+             let now = task.progress();
+             let settled = result.is_some();
+             if settled || task.observed != now || !effects.is_empty() {
+-                receipts.push(NativeOriginalMediaPoll { controller: task.controller.clone(), job: task.request.job(),
++                receipts.push(NativeOriginalMediaPoll { held: task.held, controller: task.controller.clone(), job: task.request.job(),
+                     effects: if mounted && unchanged { effects } else { Vec::new() }, result });
+             }
+             task.observed = now;
+@@ -130,15 +135,22 @@ impl OpeningState {
+ }
+ 
+ async fn select_original_media(
+-    program: &ProgramBridgeEntry, request: &NativeOriginalMediaRequest, accept: &str, held: Option<std::path::PathBuf>, cancel: &CancelToken,
+-) -> Result<Option<(File, String, u64)>, String> {
++    program: &ProgramBridgeEntry, request: &NativeOriginalMediaRequest, accept: &str, held: Option<HeldMediaSource>, cancel: &CancelToken,
++) -> Result<Option<(MediaReader, String, u64)>, String> {
+     if cancel.is_cancelled_now() { return Ok(None); }
+     let owner = program.read_app_document_identity(request.instance_id()).await.map_err(|error| error.to_string())?;
+     if !request.matches_document(owner.app_instance_id, owner.parent_document_id.as_deref()) {
+         return Err("original-media.stale-picker-owner".into());
+     }
+     if cancel.is_cancelled_now() { return Ok(None); }
+-    if let Some(path) = held { return open_original_media(&path).map(Some); }
++    match held {
++        Some(HeldMediaSource::Path(path)) => return open_original_media(&path).map(Some),
++        Some(HeldMediaSource::Bytes { name, bytes }) => {
++            let length = bytes.len() as u64;
++            return Ok(Some((Box::new(std::io::Cursor::new(bytes)), name, length)));
++        }
++        _ => {}
++    }
+     let selected = ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(original_media_extensions(accept), false)).await;
+     if selected.len() > 1 { return Err("original-media.selection-count".into()); }
+     let Some(path) = selected.into_iter().next() else { return Ok(None); };
+@@ -146,10 +158,39 @@ async fn select_original_media(
+     open_original_media(&path).map(Some)
+ }
+ 
+-fn open_original_media(path: &Path) -> Result<(File, String, u64), String> {
++fn open_original_media(path: &Path) -> Result<(MediaReader, String, u64), String> {
+     let name = path.file_name().and_then(std::ffi::OsStr::to_str).ok_or("original-media.filename")?.to_owned();
+     let file = File::open(path).map_err(|error| error.to_string())?;
+     let meta = file.metadata().map_err(|error| error.to_string())?;
+     if !meta.is_file() { return Err("original-media.file-kind".into()); }
+-    Ok((file, name, meta.len()))
++    Ok((Box::new(file), name, meta.len()))
++}
++
++/// 📋️ A paste waiting for the clipboard helper: the paste to run instead when the clipboard holds no image.
++pub struct PendingMediaPaste {
++    controller_id: String,
++    paste: ActionDescriptor,
++    maximum: u64,
++    answer: std::sync::mpsc::Receiver<Vec<ui_host::clipboard_media::ClipboardMedia>>,
++}
++
++impl OpeningState {
++    /// 📤️ Starts reading the clipboard's images off the event loop; `false` while an earlier read is still out.
++    pub fn begin_media_paste(&mut self, controller_id: String, paste: ActionDescriptor, maximum: u64) -> bool {
++        if self.media_paste.is_some() { return false; }
++        let answer = ui_host::clipboard_media::request_clipboard_media(maximum as usize);
++        self.media_paste = Some(PendingMediaPaste { controller_id, paste, maximum, answer });
++        true
++    }
++
++    /// ⏱️ The finished read, once: controller, the paste it stands for, the byte limit and what the clipboard held.
++    pub fn poll_media_paste(&mut self) -> Option<(String, ActionDescriptor, u64, Vec<ui_host::clipboard_media::ClipboardMedia>)> {
++        let media = match self.media_paste.as_ref()?.answer.try_recv() {
++            Ok(media) => media,
++            Err(std::sync::mpsc::TryRecvError::Empty) => return None,
++            Err(std::sync::mpsc::TryRecvError::Disconnected) => Vec::new(),
++        };
++        let pending = self.media_paste.take()?;
++        Some((pending.controller_id, pending.paste, pending.maximum, media))
++    }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+index 2beba80..6c1ecd1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -12,7 +12,9 @@ pub use native_media_save::NativeMediaSaveTask;
+ #[path = "🎞️original-picker.rs"]
+ mod native_original_media;
+ #[cfg(not(target_arch = "wasm32"))]
+-pub use native_original_media::{NativeOriginalMediaPoll, NativeOriginalMediaTask};
++pub use native_original_media::{NativeOriginalMediaPoll, NativeOriginalMediaTask, PendingMediaPaste};
++#[cfg(not(target_arch = "wasm32"))]
++pub use ui_host::clipboard_media::{clipboard_media_available, ClipboardMedia};
+ #[cfg(not(target_arch = "wasm32"))]
+ #[path = "📂️open.rs"]
+ mod native_file_open;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
+index ec0dc3e..09f1eeb 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🧬️component/🦀️.rs
+@@ -22,6 +22,10 @@ pub struct OpeningState {
+     #[cfg(not(target_arch = "wasm32"))]
+     pub dropped_sources: VecDeque<std::path::PathBuf>,
+     pub held_media: VecDeque<HeldMedia>,
++    pub media_inserted: u32,
++    pub media_announcement: Option<String>,
++    #[cfg(not(target_arch = "wasm32"))]
++    pub media_paste: Option<crate::PendingMediaPaste>,
+     #[cfg(target_arch = "wasm32")]
+     pub browser_original_media: Option<crate::BrowserOriginalMediaTask>,
+     /// 🛬️ OS files the browser page took from a drop, oldest first: each answers one deferred Open File action once no open runs, instead of a picker.
+@@ -65,6 +69,7 @@ pub struct OpeningState {
+ pub enum HeldMediaSource {
+     Path(std::path::PathBuf),
+     Picked(crate::BrowserPickedFile),
++    Bytes { name: String, bytes: Vec<u8> },
+ }
+ 
+ /// 🧤️ One dropped file waiting for the file request of the action it was dropped for.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧬️component/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧬️component/🦀️.rs
+index 5d4c5bb..542f3e8 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📄️docs/🧬️component/🦀️.rs
+@@ -83,7 +83,7 @@ impl DocumentState {
+                 if text.len() > semio_framework::kernel::CLIPBOARD_TEXT_MAX_BYTES {
+                     return Err("clipboard.external-text-limit");
+                 }
+-                if let Some(retained) = retained.filter(|fragment| paste_text::same_clipboard_text(&fragment.dsl_text, &text)) {
++                if let Some(retained) = retained.filter(|fragment| paste_text::same_clipboard_text(if fragment.dsl_text.is_empty() { &fragment.label } else { &fragment.dsl_text }, &text)) {
+                     Some(retained.to_value())
+                 } else {
+                     Some(DslValue::object([
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+index 7969111..831c6ba 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔁️deferred-menus/🦀️.rs
+@@ -152,12 +152,13 @@ impl<'ctx> PointerCtx<'ctx> {
+             Some(semio_renderer_wgpu_shell_doc_open::HeldMediaSource::Picked(file)) => Some(file),
+             _ => None,
+         };
++        let from_hold = held.is_some();
+         let picked = match found {
+             None => Err("original-media.invalid-issued-request".to_string()),
+             Some(found) => semio_renderer_wgpu_shell_doc_open::take_browser_media(held, &request.accept, maximum).await.map(|file| file.map(|file| (found, file))),
+         };
+         match picked {
+-            Ok(Some(((program, instance), (file, media_type, bytes)))) => self.opening.start_browser_original_media(program, instance, issued, request.controller_id.clone(), request.import_action.clone(), file, media_type, bytes),
++            Ok(Some(((program, instance), (file, media_type, bytes)))) => self.opening.start_browser_original_media(program, instance, issued, request.controller_id.clone(), request.import_action.clone(), file, media_type, bytes, from_hold),
+             Ok(None) => {}
+             Err(error) => self.refuse_original_media(&request.controller_id, &request.import_action, String::new(), &error),
+         }
+@@ -179,7 +180,10 @@ impl<'ctx> PointerCtx<'ctx> {
+     fn settle_browser_original_media(&mut self) -> usize {
+         let Some(ended) = self.opening.poll_browser_original_media() else { return 0; };
+         match ended.result {
+-            Ok(true) => self.settle.owe_refresh(UiDirtyScope::Full),
++            Ok(true) => {
++                self.opening.media_inserted += u32::from(ended.held);
++                self.settle.owe_refresh(UiDirtyScope::Full);
++            }
+             Ok(false) => {
+                 let text = semio_renderer_wgpu_shell_doc_open::import_transfer_notice("import-cancelled", &ended.file, self.prefs.active_locale());
+                 self.chrome.show_transient_notice(text, semio_framework::Severity::Info, Some("shell.documentTransfer.import-cancelled"));
+@@ -189,6 +193,38 @@ impl<'ctx> PointerCtx<'ctx> {
+         1
+     }
+ 
++    /// 📋️ Turns a finished clipboard read into held images at the paste target, a notice, or the ordinary paste.
++    #[cfg(not(target_arch = "wasm32"))]
++    fn settle_media_paste(&mut self) -> usize {
++        use semio_renderer_wgpu_shell_doc_open::{ClipboardMedia, HeldMedia, HeldMediaSource};
++        let Some((controller_id, paste, maximum, media)) = self.opening.poll_media_paste() else { return 0; };
++        self.opening.media_announcement = None;
++        let german = self.prefs.locale_id == "de";
++        let mut handled = false;
++        for item in media {
++            let refusal = match item {
++                ClipboardMedia::Image { name, bytes } => {
++                    let mime = if name.to_ascii_lowercase().ends_with(".png") { "image/png" } else { "image/jpeg" };
++                    if let Some((controller_id, action, delivers, args)) = semio_renderer_wgpu_canvas2d_host::media_call(None, Some(&controller_id), &name, mime) {
++                        let args = semio_framework::DslValue::from(&args);
++                        self.opening.held_media.push_back(HeldMedia { controller_id, action, delivers, args, source: HeldMediaSource::Bytes { name, bytes }, dispatched_ms: None });
++                        handled = true;
++                    }
++                    continue;
++                }
++                ClipboardMedia::TooLarge => ("tooLarge", "import-size-limit"),
++                ClipboardMedia::Unsupported => ("unsupported", "import-failed"),
++            };
++            handled = true;
++            let text = semio_renderer_wgpu_canvas2d_host::media_label(refusal.0, german).replace("{limit}", &(maximum / 1024).to_string());
++            self.chrome.show_transient_notice(text, semio_framework::Severity::Error, Some(&format!("shell.documentTransfer.{}", refusal.1)));
++        }
++        if !handled {
++            self.settle.deferred_actions.push(paste);
++        }
++        1
++    }
++
+     /// 🚪️ Answers the host window's lifecycle notes. It publishes React's unload predicate to the host, holds a requested close the way React's `requestCloseDocument` does (wait up to ten seconds for the store to acknowledge, then ask before discarding, Cancel keeps the document), and turns every OS file dropped onto the window into the Open File action Open File's own picker would have answered.
+     pub fn drain_host_window_lifecycle(&mut self) -> usize {
+         use semio_renderer_wgpu_shell_window_actions as host;
+@@ -220,13 +256,20 @@ impl<'ctx> PointerCtx<'ctx> {
+                 self.open_close_dialog(false);
+             }
+         }
++        if let Some(hover) = host::take_host_media_hover() {
++            worked += 1;
++            semio_renderer_wgpu_canvas2d_host::set_media_hover(hover, self.prefs.locale_id == "de");
++        }
++        #[cfg(not(target_arch = "wasm32"))]
++        { worked += self.settle_media_paste(); }
+         for dropped in host::take_host_media_drops() {
+             worked += 1;
++            self.opening.media_announcement = None;
+             let (name, mime) = match &dropped.source {
+                 host::HostMediaSource::Path(path) => (path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(), String::new()),
+                 host::HostMediaSource::Picked(row) => (row.1.clone(), row.3.clone()),
+             };
+-            match semio_renderer_wgpu_canvas2d_host::media_drop_call(dropped.at, &name, &mime) {
++            match semio_renderer_wgpu_canvas2d_host::media_call(dropped.at, None, &name, &mime) {
+                 Some((controller_id, action, delivers, args)) => {
+                     let source = match dropped.source {
+                         host::HostMediaSource::Path(path) => semio_renderer_wgpu_shell_doc_open::HeldMediaSource::Path(path),
+@@ -245,6 +288,11 @@ impl<'ctx> PointerCtx<'ctx> {
+         let busy = self.opening.original_media_running();
+         #[cfg(target_arch = "wasm32")]
+         let busy = self.opening.browser_original_media.is_some();
++        if !busy && self.opening.held_media.is_empty() && self.opening.media_inserted > 0 {
++            let count = std::mem::take(&mut self.opening.media_inserted).to_string();
++            self.opening.media_announcement = Some(semio_renderer_wgpu_canvas2d_host::media_label("inserted", self.prefs.locale_id == "de").replace("{count}", &count));
++            worked += 1;
++        }
+         if let Some(held) = self.opening.held_media.front_mut().filter(|held| !busy && held.dispatched_ms.is_none()) {
+             held.dispatched_ms = Some(now);
+             worked += 1;
+@@ -327,7 +375,7 @@ impl<'ctx> PointerCtx<'ctx> {
+         #[cfg(target_arch = "wasm32")]
+         let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.dropped_files.is_empty() || !self.opening.held_media.is_empty() || self.opening.browser_original_media.is_some();
+         #[cfg(not(target_arch = "wasm32"))]
+-        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.held_media.is_empty();
++        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.held_media.is_empty() || self.opening.media_paste.is_some();
+         let armed_work = !self.settle.deferred_actions.is_empty() || !self.settle.touch_gestures.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
+             || self.input.suggestion_search.is_some() || self.revealed_window_scope().is_some() || self.settle.deferred_document_load.is_some() || self.settle.held_host_continuation.is_some() || !self.settle.held_host_effects.is_empty() || self.settle.settle_pump.rendering.is_some();
+         let computing = self.surfaces.live_compute_surfaces().any(|(surface_id, _)| !self.settle.settle_pump.watches.get(&surface_id).is_some_and(|watch| watch.standing));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs
+index c6f2403..b3083f3 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/⌨️keyboard-and-palette/🔎️pump-activation/🦀️.rs
+@@ -308,6 +308,16 @@ impl<'ctx> PointerCtx<'ctx> {
+         };
+         let mounted: Vec<WindowScopeInstanceV1> = self.dock.dock.window_instances().into_iter().map(|(id, window_kind_id)| WindowScopeInstanceV1 { id, window_kind_id }).collect();
+         let focused = self.windows.active_window_id.clone().or_else(|| session.view_state.active_window_kind_id.clone());
++        #[cfg(not(target_arch = "wasm32"))]
++        if descriptor.action == "paste" && semio_renderer_wgpu_shell_doc_open::clipboard_media_available() && !semio_renderer_wgpu_canvas2d_host::text_edit_open() {
++            if let Some(maximum) = semio_renderer_wgpu_canvas2d_host::media_paste_limit(&session.app.controller_id) {
++                let mut paste = descriptor.clone();
++                if let Some(window) = focused.as_deref().filter(|id| mounted.iter().any(|entry| entry.id == *id)) { scope_action_to_window(&mut paste, window); }
++                if self.opening.begin_media_paste(session.app.controller_id.clone(), paste, maximum) {
++                    return Ok(true);
++                }
++            }
++        }
+         let (target_kind, target_window_id) = match route_app_keybinding_v1(&session.plugin_id, &session.app, session.view_state.active_mode_id.as_deref(), &mounted, focused.as_deref(), &descriptor.action, false) {
+             AppKeybindingRouteV1::Suppressed => return Ok(false),
+             AppKeybindingRouteV1::Command => {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs
+index a31221a..2b963ac 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪀️view-panels/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -337,6 +337,9 @@ impl<'ctx> PanelsViewCtx<'ctx> {
+             if let Some(notice) = self.transient_notice_accessibility_node(nodes.len() as u64 + 1).filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
+                 nodes.push(notice);
+             }
++            if let Some(text) = self.opening.media_announcement.clone().filter(|_| nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY) {
++                nodes.push(chrome_status_accessibility_node(nodes.len() as u64 + 1, "shell.mediaIntake.announcement", text));
++            }
+             for (surface_id, text) in semio_renderer_wgpu_engine_board::paint2d::paint2d_keyboard_announcements() {
+                 if nodes.len() < SHELL_CHROME_ACCESSIBLE_NAME_CAPACITY {
+                     nodes.push(chrome_status_accessibility_node(nodes.len() as u64 + 1, &format!("shell.paint2d.announcement.{surface_id}"), text));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+index e5df525..82d3fb7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+@@ -13,6 +13,7 @@ impl WindowActionsCtx<'_> {
+             self.settle.owe_refresh(scope);
+             match receipt.result {
+                 Some(Ok(true)) => {
++                    self.opening.media_inserted += u32::from(receipt.held);
+                     self.as_session().reread_history_projection().await;
+                     self.settle.owe_refresh(UiDirtyScope::Full);
+                 }
+@@ -39,10 +40,7 @@ impl WindowActionsCtx<'_> {
+                 semio_framework::Severity::Error, Some("import-failed"));
+             return true;
+         };
+-        let held = match self.opening.claim_held_media(controller, import_action) {
+-            Some(semio_renderer_wgpu_shell_doc_open::HeldMediaSource::Path(path)) => Some(path),
+-            _ => None,
+-        };
++        let held = self.opening.claim_held_media(controller, import_action);
+         self.opening.queue_original_media(program, controller.to_owned(), request, accept.to_owned(), held);
+         true
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs
+index 95e2da7..44f66b9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🖱️pointer-input/🦀️.rs
+@@ -24,6 +24,8 @@ pub struct HostWindowLifecycle {
+     dropped: Vec<std::path::PathBuf>,
+     dropped_files: Vec<HostPickedFileRow>,
+     media_drops: Vec<HostMediaDrop>,
++    media_hover: Option<Option<[f32; 2]>>,
++    media_hover_changed: bool,
+     local_catalog: Option<String>,
+ }
+ 
+@@ -38,7 +40,7 @@ pub enum HostMediaSource {
+ 
+ /// 🎯️ One dropped file and where it was released, in the window's logical pixels.
+ pub struct HostMediaDrop {
+-    pub at: [f32; 2],
++    pub at: Option<[f32; 2]>,
+     pub source: HostMediaSource,
+ }
+ 
+@@ -91,8 +93,28 @@ pub fn note_host_file_drop(path: std::path::PathBuf) {
+     HOST_WINDOW_LIFECYCLE.borrow_mut().dropped.push(path);
+ }
+ 
+-/// 🎯️ An OS file was dropped at a known point of the window.
+-pub fn note_host_media_drop(path: std::path::PathBuf, at: [f32; 2]) {
++/// 🫳️ OS files are dragged over the window (at the point the system reports, if any), or the drag ended (`None`).
++pub fn note_host_media_hover(hover: Option<Option<[f32; 2]>>) {
++    let mut lifecycle = HOST_WINDOW_LIFECYCLE.borrow_mut();
++    if lifecycle.media_hover != hover {
++        lifecycle.media_hover = hover;
++        lifecycle.media_hover_changed = true;
++    }
++}
++
++/// ❔️ Whether a file drag is over the window.
++pub fn host_media_hovering() -> bool {
++    HOST_WINDOW_LIFECYCLE.borrow().media_hover.is_some()
++}
++
++/// 🫳️ The drag state, once per change.
++pub fn take_host_media_hover() -> Option<Option<Option<[f32; 2]>>> {
++    let mut lifecycle = HOST_WINDOW_LIFECYCLE.borrow_mut();
++    std::mem::take(&mut lifecycle.media_hover_changed).then(|| lifecycle.media_hover)
++}
++
++/// 🎯️ An OS file was dropped onto the window, at the point the system reports, if any.
++pub fn note_host_media_drop(path: std::path::PathBuf, at: Option<[f32; 2]>) {
+     HOST_WINDOW_LIFECYCLE.borrow_mut().media_drops.push(HostMediaDrop { at, source: HostMediaSource::Path(path) });
+ }
+ 
+@@ -132,7 +154,7 @@ pub fn note_host_file_drop_json(json: &str) {
+     for row in rows {
+         let file = (row.token, row.name, row.size, row.mime);
+         match (row.x, row.y) {
+-            (Some(x), Some(y)) => lifecycle.media_drops.push(HostMediaDrop { at: [x, y], source: HostMediaSource::Picked(file) }),
++            (Some(x), Some(y)) => lifecycle.media_drops.push(HostMediaDrop { at: Some([x, y]), source: HostMediaSource::Picked(file) }),
+             _ => lifecycle.dropped_files.push(file),
+         }
+     }
+@@ -156,7 +178,7 @@ pub fn take_host_picked_files() -> Vec<HostPickedFileRow> {
+ /// 🚪️ Whether a lifecycle note awaits the shell's next drain.
+ pub fn host_window_lifecycle_pending() -> bool {
+     let lifecycle = HOST_WINDOW_LIFECYCLE.borrow();
+-    lifecycle.close_requested || !lifecycle.dropped.is_empty() || !lifecycle.dropped_files.is_empty() || !lifecycle.media_drops.is_empty() || lifecycle.local_catalog.is_some()
++    lifecycle.close_requested || !lifecycle.dropped.is_empty() || !lifecycle.dropped_files.is_empty() || !lifecycle.media_drops.is_empty() || lifecycle.media_hover_changed || lifecycle.local_catalog.is_some()
+ }
+ //#endregion 🚪️HostWindowLifecycle
+ //#endregion ShellInput
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs
+index 7868992..7eb8be0 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs
+@@ -467,6 +467,11 @@ fn settle_text_edit(commit: bool, input: &mut semio_ui_wgpu_input::InputState<Ac
+     })
+ }
+ 
++/// ✏️ Whether a text field is open on a canvas, so a paste belongs to it.
++pub fn text_edit_open() -> bool {
++    TEXT_EDIT.with(|cell| cell.borrow().as_ref().is_some_and(|slot| !slot.settled))
++}
++
+ /// ⌨️ The keys the open field takes.
+ pub enum TextEditKey<'a> {
+     Insert(&'a str),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🎯️targets/🧊️wgpu/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🎯️targets/🧊️wgpu/🦀️.rs
+index df03d28..2194729 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🎯️targets/🧊️wgpu/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🎯️targets/🧊️wgpu/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 🛬️ The wgpu twin of `🛬️media-intake`: what a painted canvas declares in the `mediaIntake` record of a meta layer
+-//! (`../../🧬️schema`), and the action a file dropped at a screen point calls.
++//! (`../../🧬️schema`), and the action a dropped or pasted file calls.
+ 
+ use semio_ui_declaration::ui::UiComponentSceneNode;
+ use semio_ui_theme::geometry::Rect;
+@@ -15,6 +15,8 @@ pub struct MediaIntakeRegion {
+     #[serde(default)]
+     args: Map<String, Value>,
+     point: [f64; 6],
++    #[serde(default)]
++    current: bool,
+ }
+ 
+ impl MediaIntakeRegion {
+@@ -32,10 +34,35 @@ impl MediaIntakeRegion {
+ #[derive(Clone, Debug, Deserialize)]
+ pub struct MediaIntake {
+     accept: String,
++    #[serde(default, rename = "maximumBytes")]
++    maximum_bytes: Option<u64>,
+     regions: Vec<MediaIntakeRegion>,
+ }
+ 
+ impl MediaIntake {
++    /// 📏️ The largest file the declaring action takes, when it says.
++    pub fn maximum_bytes(&self) -> Option<u64> {
++        self.maximum_bytes
++    }
++
++    /// 📋️ Where a paste lands: the centre of the visible part of the current region, or of the most visible one.
++    pub fn paste_target(&self, [x, y, w, h]: [f64; 4]) -> Option<(&MediaIntakeRegion, [f64; 2])> {
++        let shown = |region: &MediaIntakeRegion| {
++            let [left, top, width, height] = region.rect;
++            let from = [left.max(x), top.max(y)];
++            let extent = [(left + width).min(x + w) - from[0], (top + height).min(y + h) - from[1]];
++            (extent[0] > 0.0 && extent[1] > 0.0).then(|| (extent[0] * extent[1], [from[0] + extent[0] / 2.0, from[1] + extent[1] / 2.0]))
++        };
++        let mut best: Option<(bool, f64, &MediaIntakeRegion, [f64; 2])> = None;
++        for region in &self.regions {
++            let Some((area, at)) = shown(region) else { continue };
++            if best.as_ref().is_none_or(|(current, largest, ..)| (region.current, area) > (*current, *largest)) {
++                best = Some((region.current, area, region, at));
++            }
++        }
++        best.map(|(_, _, region, at)| (region, at))
++    }
++
+     /// 🧲️ Whether a file is taken: by media class or by a declared extension.
+     pub fn claims(&self, name: &str, media_type: &str) -> bool {
+         let name = name.to_ascii_lowercase();
+@@ -93,18 +120,41 @@ pub fn publish_media_intake(scene: &UiComponentSceneNode, bounds: Rect, camera:
+     });
+ }
+ 
+-/// 📨️ The call a file dropped at a screen point makes: controller, action, the file request it raises and its arguments;
+-/// `None` outside every declared place or for a file that place does not take.
+-pub fn media_drop_call([x, y]: [f32; 2], name: &str, media_type: &str) -> Option<(String, String, String, Value)> {
++impl PaintedIntake {
++    fn world(&self, [x, y]: [f32; 2]) -> [f64; 2] {
++        let (camera_x, camera_y, zoom) = self.camera;
++        [camera_x + f64::from(x - self.bounds.x - self.bounds.w / 2.0) / zoom, camera_y + f64::from(y - self.bounds.y - self.bounds.h / 2.0) / zoom]
++    }
++
++    fn contains(&self, [x, y]: [f32; 2]) -> bool {
++        x >= self.bounds.x && x <= self.bounds.x + self.bounds.w && y >= self.bounds.y && y <= self.bounds.y + self.bounds.h
++    }
++
++    fn visible(&self) -> [f64; 4] {
++        let from = self.world([self.bounds.x, self.bounds.y]);
++        let to = self.world([self.bounds.x + self.bounds.w, self.bounds.y + self.bounds.h]);
++        [from[0], from[1], to[0] - from[0], to[1] - from[1]]
++    }
++
++    fn placed(&self, at: Option<[f32; 2]>) -> Option<(&MediaIntakeRegion, [f64; 2])> {
++        match at {
++            Some(at) => {
++                let world = self.world(at);
++                self.intake.region_at(world).map(|region| (region, world))
++            }
++            None => self.intake.paste_target(self.visible()),
++        }
++    }
++}
++
++/// 📨️ The call a file makes: controller, action, the file request it raises and its arguments. With a point, the surface under
++/// it; without one (a paste, or a drop on a system that reports none), the latest painted surface of `controller_id` or of any
++/// controller, centred in its visible page part. `None` outside every declared place or for a file that place does not take.
++pub fn media_call(at: Option<[f32; 2]>, controller_id: Option<&str>, name: &str, media_type: &str) -> Option<(String, String, String, Value)> {
+     PAINTED.with(|cell| {
+         let painted = cell.borrow();
+-        let entry = painted.iter().rev().find(|entry| {
+-            let bounds = entry.bounds;
+-            x >= bounds.x && x <= bounds.x + bounds.w && y >= bounds.y && y <= bounds.y + bounds.h
+-        })?;
+-        let (camera_x, camera_y, zoom) = entry.camera;
+-        let world = [camera_x + f64::from(x - entry.bounds.x - entry.bounds.w / 2.0) / zoom, camera_y + f64::from(y - entry.bounds.y - entry.bounds.h / 2.0) / zoom];
+-        let region = entry.intake.region_at(world).filter(|_| entry.intake.claims(name, media_type))?;
++        let entry = painted.iter().rev().find(|entry| controller_id.is_none_or(|id| entry.controller_id == id) && at.is_none_or(|at| entry.contains(at)))?;
++        let (region, world) = entry.placed(at).filter(|_| entry.intake.claims(name, media_type))?;
+         let (action, delivers, mut args) = region.call(world);
+         if let Value::Object(args) = &mut args {
+             args.insert("surfaceId".into(), Value::from(entry.surface_id.clone()));
+@@ -113,6 +163,47 @@ pub fn media_drop_call([x, y]: [f32; 2], name: &str, media_type: &str) -> Option
+     })
+ }
+ 
++/// 📏️ The largest file the surface a paste would go to takes; `None` when `controller_id` has none or declares no limit.
++pub fn media_paste_limit(controller_id: &str) -> Option<u64> {
++    PAINTED.with(|cell| cell.borrow().iter().rev().find(|entry| entry.controller_id == controller_id).filter(|entry| entry.placed(None).is_some()).and_then(|entry| entry.intake.maximum_bytes()))
++}
++
++thread_local! {
++    static HOVER: std::cell::Cell<Option<(Option<[f32; 2]>, bool)>> = const { std::cell::Cell::new(None) };
++}
++
++/// 🫳️ A file drag is over the window (`hover` holds its point when the system reports one) or has ended (`None`).
++pub fn set_media_hover(hover: Option<Option<[f32; 2]>>, german: bool) {
++    HOVER.with(|cell| cell.set(hover.map(|at| (at, german))));
++}
++
++/// 🎯️ The screen rectangle and label to draw over `host_id` while files are dragged: the region under the pointer, or, without a
++/// point, the one a drop would land in.
++pub fn media_hover_outline(host_id: &str) -> Option<(Rect, String)> {
++    let (at, german) = HOVER.with(std::cell::Cell::get)?;
++    PAINTED.with(|cell| {
++        let painted = cell.borrow();
++        let entry = match at {
++            Some(at) => painted.iter().rev().find(|entry| entry.contains(at)),
++            None => painted.last(),
++        }
++        .filter(|entry| entry.host_id == host_id)?;
++        let [left, top, width, height] = entry.placed(at)?.0.rect;
++        let (camera_x, camera_y, zoom) = entry.camera;
++        let x = entry.bounds.x + entry.bounds.w / 2.0 + ((left - camera_x) * zoom) as f32;
++        let y = entry.bounds.y + entry.bounds.h / 2.0 + ((top - camera_y) * zoom) as f32;
++        Some((Rect::new(x, y, (width * zoom) as f32, (height * zoom) as f32), media_label("drop", german)))
++    })
++}
++
++const MEDIA_LABELS: &str = include_str!("../../🗣️labels/🔣️.json");
++
++/// 🗣️ One notice or label of the media intake, the same text the React host shows.
++pub fn media_label(key: &str, german: bool) -> String {
++    let labels: Value = serde_json::from_str(MEDIA_LABELS).expect("media intake labels");
++    labels[if german { "de" } else { "en" }][key].as_str().unwrap_or_default().to_string()
++}
++
+ #[cfg(test)]
+ #[path = "../../🧪️tests/🦀️.rs"]
+ mod tests;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json
+index e67bb8b..a19e548 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json
+@@ -1,4 +1,4 @@
+ {
+-  "en": { "drop": "Drop to insert here", "inserted": "Images inserted: {count}" },
+-  "de": { "drop": "Zum Einfügen hier ablegen", "inserted": "Eingefügte Bilder: {count}" }
++  "en": { "drop": "Drop to insert here", "inserted": "Files inserted: {count}", "tooLarge": "The image on the clipboard is larger than {limit} KiB and was not inserted.", "unsupported": "This image on the clipboard cannot be inserted. Copy it as PNG or JPEG." },
++  "de": { "drop": "Zum Einfügen hier ablegen", "inserted": "Eingefügte Dateien: {count}", "tooLarge": "Das Bild in der Zwischenablage ist grösser als {limit} KiB und wurde nicht eingefügt.", "unsupported": "Dieses Bild aus der Zwischenablage kann nicht eingefügt werden. Kopiere es als PNG oder JPEG." }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts
+index 365b34c..5bbc313 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts
+@@ -9,7 +9,7 @@ export type MediaRectV1 = readonly [number, number, number, number];
+ /** 📍️ One place that takes media: its rectangle, the action to run there, the file request that action raises and the affine
+  * map `[a, b, c, d, e, f]` from a canvas point to the action's `x` and `y`. */
+ export type MediaIntakeRegionV1 = Readonly<{ rect: MediaRectV1; current?: boolean; action: string; delivers: string; args?: Readonly<Record<string, unknown>>; point: readonly [number, number, number, number, number, number] }>;
+-export type MediaIntakeV1 = Readonly<{ accept: string; regions: readonly MediaIntakeRegionV1[] }>;
++export type MediaIntakeV1 = Readonly<{ accept: string; maximumBytes?: number; regions: readonly MediaIntakeRegionV1[] }>;
+ export type MediaIntakeCallV1 = Readonly<{ action: string; delivers: string; args: Readonly<Record<string, unknown>> }>;
+ 
+ const numbers = (value: unknown, count: number): boolean => Array.isArray(value) && value.length === count && value.every(Number.isFinite);
+@@ -23,7 +23,7 @@ function admittedRegion(value: unknown): value is MediaIntakeRegionV1 {
+ export function mediaIntakeV1(layers: readonly unknown[]): MediaIntakeV1 | null {
+   for (const layer of layers) {
+     const record = (layer as { role?: unknown; mediaIntake?: Partial<MediaIntakeV1> } | null)?.role === "meta" ? (layer as { mediaIntake?: Partial<MediaIntakeV1> }).mediaIntake : undefined;
+-    if (record && typeof record.accept === "string" && Array.isArray(record.regions)) return { accept: record.accept, regions: record.regions.filter(admittedRegion) };
++    if (record && typeof record.accept === "string" && Array.isArray(record.regions)) return { accept: record.accept, ...(Number.isSafeInteger(record.maximumBytes) ? { maximumBytes: record.maximumBytes } : {}), regions: record.regions.filter(admittedRegion) };
+   }
+   return null;
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🟦️.ts
+index 096cd15..4361f8b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🟦️.ts
+@@ -11,6 +11,7 @@ describe("media intake", () => {
+   test("the record is found in a meta layer and matches its schema", () => {
+     expect(new Ajv().validate(schema, cases.intake)).toBe(true);
+     expect(intake.regions).toHaveLength(2);
++    expect(intake.maximumBytes).toBe(524_288);
+     expect(mediaIntakeV1([{ id: "p0:paper" }])).toBeNull();
+     expect(mediaIntakeV1([{ role: "meta", mediaIntake: { accept: "image/png" } }])).toBeNull();
+   });
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🦀️.rs
+index 0655388..3ee6fa0 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🦀️.rs
+@@ -39,3 +39,32 @@ fn the_shared_drops_call_the_same_action_with_the_same_arguments() {
+         }
+     }
+ }
++
++#[test]
++fn the_shared_pastes_land_in_the_same_place() {
++    let fixture = fixture();
++    let intake = media_intake(&layers(&fixture["intake"])).expect("intake");
++    assert_eq!(intake.maximum_bytes(), fixture["intake"]["maximumBytes"].as_u64());
++    for case in fixture["pastes"].as_array().expect("pastes") {
++        let visible: Vec<f64> = case["visible"].as_array().unwrap().iter().filter_map(serde_json::Value::as_f64).collect();
++        let target = intake.paste_target([visible[0], visible[1], visible[2], visible[3]]);
++        match case["page"].as_u64() {
++            None => assert!(target.is_none(), "{case}"),
++            Some(page) => {
++                let (region, at) = target.expect("a target");
++                assert_eq!(region.call(at).2["page"].as_u64(), Some(page), "{case}");
++                assert_eq!(at, [case["at"][0].as_f64().unwrap(), case["at"][1].as_f64().unwrap()], "{case}");
++            }
++        }
++    }
++}
++
++#[test]
++fn every_notice_has_both_languages() {
++    for key in ["drop", "inserted", "tooLarge", "unsupported"] {
++        for german in [false, true] {
++            assert!(!media_label(key, german).is_empty(), "{key} {german}");
++        }
++    }
++    assert_ne!(media_label("unsupported", false), media_label("unsupported", true));
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🧫️fixtures/🔣️.json
+index 27871f7..2098500 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+-  "intake": {"accept": "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif", "regions": [{"rect": [0, 0, 200, 100], "action": "insert-image", "delivers": "import-local-image", "args": {"page": 1, "width": 0, "height": 0}, "point": [1, 0, 0, -1, 0, 100]}, {"rect": [0, 120, 100, 200], "current": true, "action": "insert-image", "delivers": "import-local-image", "args": {"page": 2, "width": 0, "height": 0}, "point": [0, 0.5, 0.5, 0, -50, 10]}]},
++  "intake": {"maximumBytes": 524288, "accept": "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif", "regions": [{"rect": [0, 0, 200, 100], "action": "insert-image", "delivers": "import-local-image", "args": {"page": 1, "width": 0, "height": 0}, "point": [1, 0, 0, -1, 0, 100]}, {"rect": [0, 120, 100, 200], "current": true, "action": "insert-image", "delivers": "import-local-image", "args": {"page": 2, "width": 0, "height": 0}, "point": [0, 0.5, 0.5, 0, -50, 10]}]},
+   "claims": [
+     {"name": "photo.png", "type": "image/png", "claimed": true},
+     {"name": "photo.JFIF", "type": "", "claimed": true},
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json
+index 6eab7dd..bb1a9fb 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json
+@@ -7,6 +7,7 @@
+   "additionalProperties": false,
+   "properties": {
+     "accept": { "type": "string", "minLength": 1 },
++    "maximumBytes": { "type": "integer", "minimum": 1 },
+     "regions": {
+       "type": "array",
+       "items": {

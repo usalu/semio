@@ -388,6 +388,21 @@ pub fn dispatch_armed(app: &mut Puzzle5dTestApp, action: &str, args: Option<&Val
     outcome
 }
 
+/// 🎛️ Dispatches a command with its independently selected app tool and window utility.
+pub fn dispatch_scoped(app: &mut Puzzle5dTestApp, action: &str, window_id: &str, explicit_window: bool, tool_id: Option<&str>, utility_id: Option<&str>) -> Result<InvocationResult, Fault> {
+    let mut view = window_view(world3d::WINDOW_KIND_ID, window_id);
+    view.active_tool_id = tool_id.map(str::to_string);
+    view.active_utility_by_window_id.insert(window_id.to_string(), utility_id.map(str::to_string));
+    view.active_utility_id = utility_id.map(str::to_string);
+    let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(view)), ..meta("local") };
+    let outcome = semio_plugin::with_authoring_identity!(|identity| {
+        let result = dispatch_declared(app, action, action_args(None, explicit_window.then_some(window_id)), &action_meta, &mut identity);
+        settle(app, result, &mut identity)
+    });
+    if let Some(view) = action_meta.view_state.and_then(|view| std::sync::Arc::try_unwrap(view).ok()) { retire_view(view); }
+    outcome
+}
+
 /// ♻️ Retires the two ordered roots of one host view synchronously, so dropping the view never aborts an unretired ownership.
 pub fn retire_view(mut view: ViewModel) {
     std::mem::take(&mut view.active_utility_by_window_id).retire_cold();

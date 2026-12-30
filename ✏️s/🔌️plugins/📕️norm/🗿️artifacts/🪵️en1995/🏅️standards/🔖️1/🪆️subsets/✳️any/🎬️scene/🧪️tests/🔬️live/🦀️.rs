@@ -1,3 +1,4 @@
+use super::unit::report_of;
 use super::*;
 use scene::projection::{ProjectionContext, SceneProjector};
 use scene::projection_kit::placements_of;
@@ -44,10 +45,6 @@ mod norm_index {
             Evaluation { report_seq: self.1, reports: self.0.clone(), ..Evaluation::default() }
         }
     }
-}
-
-fn report_of(document: &En1995Snapshot) -> CheckReport {
-    schema::checks::timber::evaluate_structure(document)
 }
 
 fn start() -> En1995Snapshot {

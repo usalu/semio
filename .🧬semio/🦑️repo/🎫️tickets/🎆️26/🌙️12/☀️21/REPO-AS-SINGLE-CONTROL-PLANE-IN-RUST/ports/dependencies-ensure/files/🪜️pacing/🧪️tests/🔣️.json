@@ -1,0 +1,155 @@
+{
+  "declared": [
+    "🌎️hub",
+    ".",
+    "✏️s"
+  ],
+  "steps": [
+    {
+      "id": "all",
+      "selection": {
+        "kind": "all"
+      },
+      "expected": [
+        [
+          "."
+        ],
+        [
+          "✏️s"
+        ],
+        [
+          "🌎️hub"
+        ],
+        null
+      ]
+    },
+    {
+      "id": "one-scope",
+      "selection": {
+        "kind": "scope",
+        "owner": "✏️s"
+      },
+      "expected": [
+        null
+      ]
+    },
+    {
+      "id": "two-scopes",
+      "selection": {
+        "kind": "scopes",
+        "owners": [
+          "🌎️hub",
+          "."
+        ]
+      },
+      "expected": [
+        [
+          "."
+        ],
+        [
+          "🌎️hub"
+        ],
+        null
+      ]
+    }
+  ],
+  "pacing": {
+    "intervalMilliseconds": 100,
+    "calls": [
+      0,
+      1,
+      99,
+      100,
+      150,
+      250
+    ],
+    "custodyAt": [
+      0,
+      100,
+      250
+    ]
+  },
+  "unasked": [
+    {
+      "id": "published server",
+      "published": true,
+      "freeBytes": 0,
+      "floorBytes": 100,
+      "expected": "report"
+    },
+    {
+      "id": "room",
+      "published": false,
+      "freeBytes": 101,
+      "floorBytes": 100,
+      "expected": "run"
+    },
+    {
+      "id": "exactly the floor",
+      "published": false,
+      "freeBytes": 100,
+      "floorBytes": 100,
+      "expected": "run"
+    },
+    {
+      "id": "one byte below",
+      "published": false,
+      "freeBytes": 99,
+      "floorBytes": 100,
+      "expected": "hold"
+    }
+  ],
+  "later": [
+    {
+      "id": "refusal",
+      "error": {
+        "cause": {
+          "purpose": "dependency-admission-refusal"
+        },
+        "message": "later"
+      },
+      "expected": "later"
+    },
+    {
+      "id": "wrapped",
+      "error": {
+        "message": "outer",
+        "cause": {
+          "cause": {
+            "purpose": "dependency-admission-refusal"
+          },
+          "message": "later"
+        }
+      },
+      "expected": "later"
+    },
+    {
+      "id": "aggregated",
+      "error": {
+        "message": "outer",
+        "errors": [
+          {
+            "message": "x"
+          },
+          {
+            "cause": {
+              "purpose": "dependency-admission-refusal"
+            },
+            "message": "later"
+          }
+        ]
+      },
+      "expected": "later"
+    },
+    {
+      "id": "failure",
+      "error": {
+        "message": "boom",
+        "cause": {
+          "purpose": "other"
+        }
+      },
+      "expected": null
+    }
+  ]
+}

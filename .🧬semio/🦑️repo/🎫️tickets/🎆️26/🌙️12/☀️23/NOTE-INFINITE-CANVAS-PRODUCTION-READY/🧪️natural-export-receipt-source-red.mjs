@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const plugin="\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f4bb}\uFE0Fos/\u{1f528}\uFE0Fmodules/\u{1f50c}\uFE0Fplugin/";
+const renderer="\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f4bb}\uFE0Fos/\u{1f528}\uFE0Fmodules/\u{1f4fa}\uFE0Frenderer/\u{1f9d1}\u200D\u{1f3a8}engine/";
+const owner=readFileSync(plugin+"\u{1f9f5}\uFE0Finstance/\u{1f4c4}\uFE0Fdocs/\u{1f4e5}\uFE0Fstaging/\u{1f5bc}\uFE0Frender/\u{1f980}\uFE0F.rs","utf8");
+const ladder=readFileSync(plugin+"\u{1f9f5}\uFE0Finstance/\u{1f4c4}\uFE0Fdocs/\u{1f4e5}\uFE0Fstaging/\u{1f512}\uFE0Fclose-ladder/\u{1f980}\uFE0F.rs","utf8");
+const wire=readFileSync(plugin+"\u269B\uFE0Freactor/\u{1f3c3}\uFE0Fruntime/\u{1f504}\uFE0Fexchange/\u{1f500}\uFE0Fplugin-exchange/\u{1f39e}\uFE0Fmedia-commands/\u{1f980}\uFE0F.rs","utf8");
+const bridge=readFileSync(renderer+"\u{1f9f1}\uFE0Felements/\u{1f309}\uFE0FProgramBridge/\u{1f3af}\uFE0Ftargets/\u{1f9ca}\uFE0Fwgpu/\u{1f9f3}\uFE0Fwasm-program-exchange/\u{1f39b}\uFE0Fhandle-doors/\u{1f980}\uFE0F.rs","utf8");
+assert.match(owner,/segmented_closures\.insert_admitted\(operation_id/);
+assert.match(owner,/media_closures\.insert_admitted\(operation_id/);
+assert.match(ladder,/original\.terminal_is_empty\(\)/);
+assert.match(wire,/Ok\(\(\)\) => frames\.push\(protocol::AppFrame::Done/);
+console.log("Positive current source: both exact owners enter close lanes; generic Done is emitted at admission.");
+assert.equal(/pub async fn cancel_media_export\([^\n]*\) -> Result<\(\), ProgramFault>/.test(bridge),false,"RED: bridge cancellation exposes no typed paid close receipt");

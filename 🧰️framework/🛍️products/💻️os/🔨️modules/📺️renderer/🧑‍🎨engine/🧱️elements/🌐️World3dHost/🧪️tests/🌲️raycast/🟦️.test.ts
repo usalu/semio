@@ -1,8 +1,8 @@
 /** 🌲️ Picking through the instance hierarchy and over a held pose, compared with three.js's own raycasts. */
 import { expect, test } from "bun:test";
-import { BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Vector3 } from "three";
+import { BoxGeometry, BufferGeometry, GLBufferAttribute, InstancedMesh, LineSegments, Points, Matrix4, Mesh, MeshBasicMaterial, Raycaster, SphereGeometry, Vector3 } from "three";
 import { worldInstanceCandidates, worldInstancedRaycast, worldSurfaceRaycast } from "../../🎨️mesh-render/🌲️surface-raycast/🟦️.ts";
-import { markWorldDeformed } from "../../🎨️mesh-render/🌲️surface-raycast/🧭️deformed/🟦️.ts";
+import { markWorldDeformed, raycastWorldDeformed, raycastWorldMorphLine, raycastWorldMorphPoints } from "../../🎨️mesh-render/🌲️surface-raycast/🧭️deformed/🟦️.ts";
 
 const grid = () => {
   const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial(), 10_000);
@@ -48,4 +48,17 @@ test("a held pose is picked at three.js's distance and a changing one at its box
   const moving: { distance: number }[] = [];
   worldSurfaceRaycast.call(mesh as never, ray as never, moving as never);
   expect(moving[0]!.distance).toBeCloseTo(10 - geometry.boundingBox!.max.z, 6);
+});
+
+
+test("deformed GPU-only positions are not read on the CPU", () => {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new GLBufferAttribute({} as WebGLBuffer, 5126, 3, 4, 3));
+  const ray = new Raycaster(new Vector3(0, 0, 10), new Vector3(0, 0, -1));
+  const hits: Parameters<Mesh["raycast"]>[1] = [];
+  markWorldDeformed(geometry, "held");
+  raycastWorldDeformed(new Mesh(geometry), ray, hits);
+  raycastWorldMorphLine.call(new LineSegments(geometry), ray, hits);
+  raycastWorldMorphPoints.call(new Points(geometry), ray, hits);
+  expect(hits).toEqual([]);
 });

@@ -86,7 +86,6 @@ async fn scene_svg_handles_invalid_utf8_hex_color_boundaries() {
 async fn icon_render_request_forwards_camera_projection() {
     let snapshot = default_snapshot();
     let shot = active_shot(&snapshot).expect("default fixture shot");
-    let asset = active_asset(&snapshot).expect("default fixture asset");
     let camera = crate::ShootingCamera {
         position: [12.0, -12.0, 9.0],
         target: [0.0, 0.0, 0.0],
@@ -95,7 +94,7 @@ async fn icon_render_request_forwards_camera_projection() {
         up: None,
         projection: Some("orthographic".into()),
     };
-    let request: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&shooting_icon_render_request_json(&snapshot, shot, asset, &camera, false), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("icon render request json");
+    let request: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&shooting_icon_render_request_json(&snapshot, shot, &camera, false).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("icon render request json");
     assert_eq!(request["camera"]["projection"], semio_framework_pack_json::Value::from("orthographic"));
     assert_eq!(request["camera"]["zoom"], semio_framework_pack_json::Value::from(18.0));
 }
@@ -108,8 +107,7 @@ fn icon_render_request_respects_sun_enabled_fixture() {
         snapshot.scene.sun.enabled = case["enabled"].as_bool().expect("enabled");
         snapshot.scene.sun.intensity = case["intensity"].as_f64().expect("intensity");
         let shot = active_shot(&snapshot).expect("shot");
-        let asset = active_asset(&snapshot).expect("asset");
-        let request = semio_framework_pack_json::parse(&shooting_icon_render_request_json(&snapshot, shot, asset, &crate::ShootingCamera::default(), false), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("render request");
+        let request = semio_framework_pack_json::parse(&shooting_icon_render_request_json(&snapshot, shot, &crate::ShootingCamera::default(), false).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("render request");
         assert_eq!(request["lights"]["sunIntensity"].as_f64(), case["expected"].as_f64(), "{}", case["name"]);
     }
 }
@@ -124,11 +122,58 @@ fn icon_render_request_forwards_asset_transform_fixture() {
         asset.orientation = Some(std::array::from_fn(|axis| case["transform"]["rotation"][axis].as_f64().expect("rotation")));
         asset.scale = Some(std::array::from_fn(|axis| case["transform"]["scale"][axis].as_f64().expect("scale")));
         let shot = active_shot(&snapshot).expect("shot");
-        let asset = snapshot.assets.first().expect("transformed asset");
-        let request = semio_framework_pack_json::parse(&shooting_icon_render_request_json(&snapshot, shot, asset, &crate::ShootingCamera::default(), false), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("request");
+        let request = semio_framework_pack_json::parse(&shooting_icon_render_request_json(&snapshot, shot, &crate::ShootingCamera::default(), false).unwrap(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("request");
         for field in ["position", "rotation", "scale"] {
             for (actual, expected) in request["transform"][field].as_array().expect("request transform").iter().zip(case["transform"][field].as_array().expect("fixture transform")) {
                 assert_eq!(actual.as_f64(), expected.as_f64(), "{}", case["id"]);
+            }
+        }
+    }
+}
+
+#[test]
+fn icon_render_request_projects_ordered_sources_and_empty_assemblies() {
+    use semio_framework_pack_json::{parse, JsonMemberPolicy::Reject};
+    let fixture = parse(include_str!("../🧫️fixtures/🧩️shot-request/🔣️.json"), Reject).expect("shot request fixture");
+    let mut snapshot = default_snapshot();
+    let seed = snapshot.assets[0].clone();
+    snapshot.assets = ["first", "second"].iter().map(|name| {
+        let source = &fixture[*name];
+        crate::ShootingAsset {
+            id: source["assetId"].as_str().unwrap().into(),
+            url: source["url"].as_str().unwrap().into(),
+            origin: std::array::from_fn(|axis| source["origin"][axis].as_f64().unwrap()),
+            ..seed.clone()
+        }
+    }).collect();
+    snapshot.active_asset_id = "base".into();
+    let camera = crate::ShootingCamera::default();
+    let mut shot = active_shot(&snapshot).unwrap().clone();
+    let active = parse(&shooting_icon_render_request_json(&snapshot, &shot, &camera, false).unwrap(), Reject).unwrap();
+    assert_eq!(active["assetUrl"].as_str(), Some("/mesh/first.glb"));
+    assert!(active.get("sources").is_none());
+    for case in fixture["cases"].as_array().unwrap() {
+        shot.sources = Some(case["selection"].as_array().unwrap().iter().map(|row| crate::ShootingShotSource {
+            asset_id: row["assetId"].as_str().unwrap().into(), opacity: row["opacity"].as_f64(), role: row["role"].as_str().map(str::to_owned),
+        }).collect());
+        let request = shooting_icon_render_request_json(&snapshot, &shot, &camera, false);
+        if case["missing"].as_bool() == Some(true) {
+            assert!(request.is_none());
+            continue;
+        }
+        let request = parse(&request.unwrap(), Reject).unwrap();
+        assert!(request.get("assetUrl").is_none());
+        assert!(request.get("transform").is_none());
+        let sources = request["sources"].as_array().unwrap();
+        let expected = case["expected"].as_array().unwrap();
+        assert_eq!(sources.len(), expected.len());
+        for (actual, expected) in sources.iter().zip(expected) {
+            assert_eq!(actual["id"], expected["id"]);
+            assert_eq!(actual["assetUrl"], expected["assetUrl"]);
+            assert_eq!(actual["role"].as_str(), expected["role"].as_str());
+            assert_eq!(actual["opacity"].as_f64(), expected["opacity"].as_f64());
+            for axis in 0..3 {
+                assert_eq!(actual["transform"]["position"][axis].as_f64(), expected["position"][axis].as_f64());
             }
         }
     }

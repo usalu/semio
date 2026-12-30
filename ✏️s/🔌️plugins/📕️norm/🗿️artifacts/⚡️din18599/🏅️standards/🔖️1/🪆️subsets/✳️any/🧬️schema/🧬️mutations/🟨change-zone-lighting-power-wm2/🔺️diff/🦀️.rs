@@ -17,5 +17,5 @@ pub fn diff(payload: &ChangeZoneLightingPowerWM2, base: &Din18599Snapshot) -> pr
     protocol::MutationOutcome::new(Din18599Diff {
         zones: Some(Din18599ZonesRows::modification(&payload.zone_id, Din18599ZonesPatch { lighting_power_w_m2: Some(payload.new_lighting_power_w_m2), ..Default::default() })),
         ..Default::default()
-    })
+    }.following(base))
 }

@@ -1,0 +1,13 @@
+{
+  "original": "drawing-original",
+  "copy": "drawing-copy",
+  "leaf": "Aé🌍",
+  "assetKey": "pixel",
+  "assetContent": "iVBORw0KGgo=",
+  "schema": "drawing.document",
+  "copyGrants": [
+    { "issued": 65536, "lookup": 768, "remaining": 90000, "expected": 64768 },
+    { "issued": 131072, "lookup": 768, "remaining": 90000, "expected": 65536 },
+    { "issued": 65536, "lookup": 768, "remaining": 123, "expected": 123 }
+  ]
+}

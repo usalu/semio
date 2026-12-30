@@ -4,7 +4,7 @@ use crate::remove_tie_run::RemoveTieRun;
 use crate::insert_tie_run::InsertTieRun;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveTieRun, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_tie_run::InsertTieRun> {
+pub fn inverse<Op>(payload: &RemoveTieRun, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertTieRun> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

@@ -1,0 +1,7 @@
+# Clean dependency-preservation workspace drift
+
+The failure originates in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🟦️bun/🟨️.cjs:459`: the read-only preservation path refuses when the generated `workspaces` array differs from the native patterns regenerated from `semio.workspace` source ownership. The error reports only the manifest path, not either array or their delta.
+
+A read-only call to that exact physical ownership implementation, against the live teaching scope, returned 140 expected patterns and 140 published patterns with identical membership and order. The current manifest SHA-256 is `54cd443f78dc8ebe5e2921ff05972f23c41c551ccf8c5495d56176e0773aa214`; its modification time is 2026-12-28 12:56:13 UTC, and the current file has no Git diff. This is evidence that the present checkout is settled, not evidence of which entries differed during the earlier failed read. The exact earlier delta cannot be recovered from the error or current manifest alone.
+
+No source edit is indicated now. Retry the previously authorized cleanup after the shared tree settles. If drift recurs, capture both arrays at the moment of refusal and compare both set and order; `repo dependencies sync --scope 🎓️teaching` and `repo dependencies lock --scope 🎓️teaching` reach the owned publisher (`withPublishedBunWorkspaceOwnershipV1`), but also install or relock dependencies and the publisher currently visits all scopes. They were not run in this diagnostic pass. No teaching files were edited.

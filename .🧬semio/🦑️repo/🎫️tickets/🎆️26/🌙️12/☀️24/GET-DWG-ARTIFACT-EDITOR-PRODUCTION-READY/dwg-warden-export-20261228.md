@@ -1,0 +1,5 @@
+# Warden export recovery check
+
+Release 45704 failed after admission with a missing coveredUnadmittedWardenClaimsV1 named export. At live inspection the warden owner already exported the guarded function and its loop imported it; no runtime edit was made. A fresh Bun import of both actual modules passed (20261228T081544897Z-16264-2ypztu). The failed process and current source therefore differ, but this check alone does not determine the replay or module loading sequence.
+
+The existing grant-covers-life suite initially could not load its missing handoff.json fixture (20261228T081544891Z-16263-6z4xjr). Claimed and authored a neutral 10-case fixture against the existing independent SQLite oracle covering exact explicit and queued child admission, stale births, synthetic/absent child, multiple children, and the wrapper footprint boundary. The unchanged suite then passed 12 tests, 115 assertions (20261228T081642149Z-18648-6f9rzy). Runtime admission policy, process and release were not changed. The fixture claim remains held.

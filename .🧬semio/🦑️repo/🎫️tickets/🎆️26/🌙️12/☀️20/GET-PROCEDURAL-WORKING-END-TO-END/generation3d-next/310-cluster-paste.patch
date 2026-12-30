@@ -1,0 +1,2124 @@
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🔮️oracles/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🔮️oracles/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🔮️oracles/🔣️.json	2026-12-22 03:02:24
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🔮️oracles/🔣️.json	2026-12-23 06:44:51
+@@ -9,7 +9,7 @@
+       "capabilities": [
+         "procedural-generation3d-1-any-editor-config-mutate"
+       ],
+-      "rationale": "`Generation3dConfigMutation` is the config state lane of `s.procedural.generation3d`'s ✏️editor/🎚️config surface: it holds the LOD tier, the preview shading mode, the flow-graph canvas camera, the 3d preview camera, the sun and the selected generation. This is this repository's own editor state record, not a published format, so no third party implements it. What is under test is that each kind (`set-sun`, `set-show-mode`, `set-preview-camera`, `set-lod-mode`, `set-camera`, `set-selected-generation`) changes exactly its own part of `Generation3dConfig`, that a kind declaring `no-op` leaves a record that already holds its value untouched with a warned `mutation.no-op`, and that every kind's computed inverse, read off the pre-mutation record, restores it exactly. Confidence comes from one committed, handcrafted (before, mutation, after, diff, outcome) vector per kind and declared outcome class under `../🧫️fixtures/`, exercised end to end through the production dispatch bridge, and from the inverse law as a metamorphic property.",
++      "rationale": "`Generation3dConfigMutation` is the config state lane of `s.procedural.generation3d`'s ✏️editor/🎚️config surface: it holds the LOD tier, the preview shading mode, the flow-graph canvas camera, the 3d preview camera, the sun, the selected generation and the open cluster path. This is this repository's own editor state record, not a published format, so no third party implements it. What is under test is that each kind (`set-sun`, `set-show-mode`, `set-preview-camera`, `set-lod-mode`, `set-camera`, `set-selected-generation`, `set-cluster-path`) changes exactly its own part of `Generation3dConfig`, that a kind declaring `no-op` leaves a record that already holds its value untouched with a warned `mutation.no-op`, and that every kind's computed inverse, read off the pre-mutation record, restores it exactly. Confidence comes from one committed, handcrafted (before, mutation, after, diff, outcome) vector per kind and declared outcome class under `../🧫️fixtures/`, exercised end to end through the production dispatch bridge, and from the inverse law as a metamorphic property.",
+       "substitutes": [
+         "specification-vectors",
+         "metamorphic-laws"
+@@ -50,7 +50,8 @@
+         "set-preview-camera",
+         "set-lod-mode",
+         "set-camera",
+-        "set-selected-generation"
++        "set-selected-generation",
++        "set-cluster-path"
+       ],
+       "vectors": []
+     }
+@@ -178,6 +179,26 @@
+               "qualifyingKind": "third-party-library"
+             }
+           ]
++        },
++        {
++          "id": "set-cluster-path",
++          "capability": "procedural-generation3d-1-any-editor-config-mutate",
++          "payloadSchema": "🧬️schema/🔣️.json",
++          "outcomes": [
++            "applied",
++            "no-op"
++          ],
++          "productionDispatch": {
++            "operation": "set-cluster-path",
++            "bridgeVersion": 1,
++            "variant": "SetClusterPath"
++          },
++          "oracleRequirements": [
++            {
++              "capability": "procedural-generation3d-1-any-editor-config-mutate",
++              "qualifyingKind": "third-party-library"
++            }
++          ]
+         }
+       ]
+     }
+@@ -203,8 +224,8 @@
+           "role": "expected-before",
+           "path": "../🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/⬅️before/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:be3d23f29d95eb23b4692a1e547e5efa0edb7b6eb761ee70171099eb034390cb",
+-          "bytes": 350
++          "sha256": "sha256:57fddc3a5dde047c111c700f92a06e60437da40e7fbc5cd1e032838582e3938c",
++          "bytes": 371
+         },
+         {
+           "role": "mutation",
+@@ -217,15 +238,15 @@
+           "role": "expected-after",
+           "path": "../🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/➡️after/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:11e962598d1eefd293f7c051fde4006abcba54061e568fb690ae74976564eb87",
+-          "bytes": 349
++          "sha256": "sha256:a0393f6c7b8e0370481f899b32175fb3bcdac0759db3322876b68042c5d487e4",
++          "bytes": 370
+         },
+         {
+           "role": "expected-diff",
+           "path": "../🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/🔺️diff/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:11e962598d1eefd293f7c051fde4006abcba54061e568fb690ae74976564eb87",
+-          "bytes": 349
++          "sha256": "sha256:1a7b047e8f66e4cbacbdee709f7b374ac24b484292ce9985b17b934272027c6a",
++          "bytes": 190
+         },
+         {
+           "role": "declared-outcome",
+@@ -267,8 +288,8 @@
+           "role": "expected-before",
+           "path": "../🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/⬅️before/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:be3d23f29d95eb23b4692a1e547e5efa0edb7b6eb761ee70171099eb034390cb",
+-          "bytes": 350
++          "sha256": "sha256:57fddc3a5dde047c111c700f92a06e60437da40e7fbc5cd1e032838582e3938c",
++          "bytes": 371
+         },
+         {
+           "role": "mutation",
+@@ -281,15 +302,15 @@
+           "role": "expected-after",
+           "path": "../🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/➡️after/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:e386e9ec334ff1da3779fb737e6c9d8d3145a5ead8dc45fa5cf60a08aff847a9",
+-          "bytes": 353
++          "sha256": "sha256:7a277c40479e5de8604546a905e7a2a5e54b7536e1837733498c2616c675ded1",
++          "bytes": 374
+         },
+         {
+           "role": "expected-diff",
+           "path": "../🧪️tests/🧫️fixtures/👁️set-show/✅️set/🔺️diff/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:e386e9ec334ff1da3779fb737e6c9d8d3145a5ead8dc45fa5cf60a08aff847a9",
+-          "bytes": 353
++          "sha256": "sha256:e409b87baf94f897ba2dc053c05c43b28375dda7b5e0662aa92916bac622c409",
++          "bytes": 166
+         },
+         {
+           "role": "declared-outcome",
+@@ -331,8 +352,8 @@
+           "role": "expected-before",
+           "path": "../🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/⬅️before/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:be3d23f29d95eb23b4692a1e547e5efa0edb7b6eb761ee70171099eb034390cb",
+-          "bytes": 350
++          "sha256": "sha256:57fddc3a5dde047c111c700f92a06e60437da40e7fbc5cd1e032838582e3938c",
++          "bytes": 371
+         },
+         {
+           "role": "mutation",
+@@ -345,15 +366,15 @@
+           "role": "expected-after",
+           "path": "../🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/➡️after/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:2d535c6c201676477f86b6b2c2c94006151593fc8842436b0b84c7b3efcef756",
+-          "bytes": 351
++          "sha256": "sha256:471b5664b215f25d7b0f67b6b085a3a1767d1940d111ea4fa0b809c3c4c0b616",
++          "bytes": 372
+         },
+         {
+           "role": "expected-diff",
+           "path": "../🧪️tests/🧫️fixtures/📷️set/✅️set/🔺️diff/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:2d535c6c201676477f86b6b2c2c94006151593fc8842436b0b84c7b3efcef756",
+-          "bytes": 351
++          "sha256": "sha256:82d223bc9bceb3a3d6ad187710d1baf5e9b26db0bfabf07773d36d840b5c10e8",
++          "bytes": 289
+         },
+         {
+           "role": "declared-outcome",
+@@ -395,8 +416,8 @@
+           "role": "expected-before",
+           "path": "../🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/⬅️before/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:be3d23f29d95eb23b4692a1e547e5efa0edb7b6eb761ee70171099eb034390cb",
+-          "bytes": 350
++          "sha256": "sha256:57fddc3a5dde047c111c700f92a06e60437da40e7fbc5cd1e032838582e3938c",
++          "bytes": 371
+         },
+         {
+           "role": "mutation",
+@@ -409,15 +430,15 @@
+           "role": "expected-after",
+           "path": "../🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/➡️after/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:34c9376f27682afe1d06ada4042416e970a25713400ee940ee72c4efe8ca18e4",
+-          "bytes": 348
++          "sha256": "sha256:31d11384de92e1389c5c9e9cd368d3c99a4d8c03a29ab592f19ac690bb7c2d2c",
++          "bytes": 369
+         },
+         {
+           "role": "expected-diff",
+           "path": "../🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/🔺️diff/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:34c9376f27682afe1d06ada4042416e970a25713400ee940ee72c4efe8ca18e4",
+-          "bytes": 348
++          "sha256": "sha256:097e1e584078d9cc8941be0c200ae21f0315c4d2fb1472649155c3b6d37efc06",
++          "bytes": 161
+         },
+         {
+           "role": "declared-outcome",
+@@ -459,8 +480,8 @@
+           "role": "expected-before",
+           "path": "../🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/⬅️before/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:be3d23f29d95eb23b4692a1e547e5efa0edb7b6eb761ee70171099eb034390cb",
+-          "bytes": 350
++          "sha256": "sha256:57fddc3a5dde047c111c700f92a06e60437da40e7fbc5cd1e032838582e3938c",
++          "bytes": 371
+         },
+         {
+           "role": "mutation",
+@@ -473,15 +494,15 @@
+           "role": "expected-after",
+           "path": "../🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/➡️after/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:99848281b466bba86c78741e8544e5c653e951b7367d4e678f69703d09918591",
+-          "bytes": 353
++          "sha256": "sha256:9355dd2acf634f0d4f62e716551ef0641cef6b80cf2da0a6d19b88a671885527",
++          "bytes": 374
+         },
+         {
+           "role": "expected-diff",
+           "path": "../🧪️tests/🧫️fixtures/🕸️set/✅️set/🔺️diff/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:99848281b466bba86c78741e8544e5c653e951b7367d4e678f69703d09918591",
+-          "bytes": 353
++          "sha256": "sha256:121b658ed7f44ebcd068a6a5758438cb0333b45f955aa34af5ce087b53d1110c",
++          "bytes": 207
+         },
+         {
+           "role": "declared-outcome",
+@@ -523,8 +544,8 @@
+           "role": "expected-before",
+           "path": "../🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/⬅️before/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:be3d23f29d95eb23b4692a1e547e5efa0edb7b6eb761ee70171099eb034390cb",
+-          "bytes": 350
++          "sha256": "sha256:57fddc3a5dde047c111c700f92a06e60437da40e7fbc5cd1e032838582e3938c",
++          "bytes": 371
+         },
+         {
+           "role": "mutation",
+@@ -537,15 +558,15 @@
+           "role": "expected-after",
+           "path": "../🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/➡️after/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:52ef07b2c36b5f155da556a9f0c190c4b061981b219b56d337e997fbd4c237de",
+-          "bytes": 360
++          "sha256": "sha256:8352681af516b4e3bf7019d68f44c394c567180619668fb9e9b7dd4e8e78ec11",
++          "bytes": 381
+         },
+         {
+           "role": "expected-diff",
+           "path": "../🧪️tests/🧫️fixtures/🧬️set/✅️set/🔺️diff/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:52ef07b2c36b5f155da556a9f0c190c4b061981b219b56d337e997fbd4c237de",
+-          "bytes": 360
++          "sha256": "sha256:31beba5b6ffbc3c60c7f07551206daf1ccef80e6043ee6aca1e9cd0d92a21e1d",
++          "bytes": 185
+         },
+         {
+           "role": "declared-outcome",
+@@ -587,8 +608,8 @@
+           "role": "expected-before",
+           "path": "../🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/⬅️before/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:2d535c6c201676477f86b6b2c2c94006151593fc8842436b0b84c7b3efcef756",
+-          "bytes": 351
++          "sha256": "sha256:471b5664b215f25d7b0f67b6b085a3a1767d1940d111ea4fa0b809c3c4c0b616",
++          "bytes": 372
+         },
+         {
+           "role": "mutation",
+@@ -601,15 +622,15 @@
+           "role": "expected-after",
+           "path": "../🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/➡️after/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:2d535c6c201676477f86b6b2c2c94006151593fc8842436b0b84c7b3efcef756",
+-          "bytes": 351
++          "sha256": "sha256:471b5664b215f25d7b0f67b6b085a3a1767d1940d111ea4fa0b809c3c4c0b616",
++          "bytes": 372
+         },
+         {
+           "role": "expected-diff",
+           "path": "../🧪️tests/🧫️fixtures/📷️set/🟰️set/🔺️diff/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:2d535c6c201676477f86b6b2c2c94006151593fc8842436b0b84c7b3efcef756",
+-          "bytes": 351
++          "sha256": "sha256:76431d4473c0a68b2caf8dfc9939f4e50c16a66d9d8826e7027b3d87a9b5890f",
++          "bytes": 159
+         },
+         {
+           "role": "declared-outcome",
+@@ -651,8 +672,8 @@
+           "role": "expected-before",
+           "path": "../🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/⬅️before/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:99848281b466bba86c78741e8544e5c653e951b7367d4e678f69703d09918591",
+-          "bytes": 353
++          "sha256": "sha256:9355dd2acf634f0d4f62e716551ef0641cef6b80cf2da0a6d19b88a671885527",
++          "bytes": 374
+         },
+         {
+           "role": "mutation",
+@@ -665,15 +686,15 @@
+           "role": "expected-after",
+           "path": "../🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/➡️after/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:99848281b466bba86c78741e8544e5c653e951b7367d4e678f69703d09918591",
+-          "bytes": 353
++          "sha256": "sha256:9355dd2acf634f0d4f62e716551ef0641cef6b80cf2da0a6d19b88a671885527",
++          "bytes": 374
+         },
+         {
+           "role": "expected-diff",
+           "path": "../🧪️tests/🧫️fixtures/🕸️set/🟰️set/🔺️diff/🔣️.json",
+           "mediaType": "application/json",
+-          "sha256": "sha256:99848281b466bba86c78741e8544e5c653e951b7367d4e678f69703d09918591",
+-          "bytes": 353
++          "sha256": "sha256:76431d4473c0a68b2caf8dfc9939f4e50c16a66d9d8826e7027b3d87a9b5890f",
++          "bytes": 159
+         },
+         {
+           "role": "declared-outcome",
+@@ -694,6 +715,134 @@
+       "reproducible": true,
+       "family": "config-state-lane",
+       "notes": "Setting the camera to the one the config already holds is the leaf's warned no-op."
++    },
++    {
++      "id": "set-cluster-path-applied",
++      "class": "handcrafted",
++      "target": {
++        "artifact": "s.procedural.generation3d",
++        "standard": "1",
++        "subset": "any",
++        "surface": "✏️editor/🎚️config"
++      },
++      "mutation": "set-cluster-path",
++      "outcome": "applied",
++      "units": {
++        "length": "unitless",
++        "angle": "unitless"
++      },
++      "files": [
++        {
++          "role": "expected-before",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/⬅️before/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:57fddc3a5dde047c111c700f92a06e60437da40e7fbc5cd1e032838582e3938c",
++          "bytes": 371
++        },
++        {
++          "role": "mutation",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/✅️set/🦠️mutation/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:fc75f4c8f33d7e4f9f087106d4ce7f6f48f709f83fb15f93d024260637bddbf7",
++          "bytes": 100
++        },
++        {
++          "role": "expected-after",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/➡️after/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:9355dd2acf634f0d4f62e716551ef0641cef6b80cf2da0a6d19b88a671885527",
++          "bytes": 374
++        },
++        {
++          "role": "expected-diff",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/✅️set/🔺️diff/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:121b658ed7f44ebcd068a6a5758438cb0333b45f955aa34af5ce087b53d1110c",
++          "bytes": 207
++        },
++        {
++          "role": "declared-outcome",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/✅️set/🎯️outcome/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:7a5a7d68df9ad1703f7e5415caa03230228f1a6a4edf85b60d86f8ee5391f8ab",
++          "bytes": 44
++        }
++      ],
++      "provenance": {
++        "source": "authored",
++        "license": "public-domain (handcrafted by this repository)",
++        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
++        "security": "scanned-clean",
++        "privacy": "no-personal-data"
++      },
++      "comparisonProfile": "ordered-json-v1",
++      "reproducible": true,
++      "family": "config-state-lane",
++      "notes": "Opening a nested cluster replaces the open path."
++    },
++    {
++      "id": "set-cluster-path-no-op",
++      "class": "handcrafted",
++      "target": {
++        "artifact": "s.procedural.generation3d",
++        "standard": "1",
++        "subset": "any",
++        "surface": "✏️editor/🎚️config"
++      },
++      "mutation": "set-cluster-path",
++      "outcome": "no-op",
++      "units": {
++        "length": "unitless",
++        "angle": "unitless"
++      },
++      "files": [
++        {
++          "role": "expected-before",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/⬅️before/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:9355dd2acf634f0d4f62e716551ef0641cef6b80cf2da0a6d19b88a671885527",
++          "bytes": 374
++        },
++        {
++          "role": "mutation",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/🟰️set/🦠️mutation/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:fc75f4c8f33d7e4f9f087106d4ce7f6f48f709f83fb15f93d024260637bddbf7",
++          "bytes": 100
++        },
++        {
++          "role": "expected-after",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/➡️after/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:9355dd2acf634f0d4f62e716551ef0641cef6b80cf2da0a6d19b88a671885527",
++          "bytes": 374
++        },
++        {
++          "role": "expected-diff",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/🟰️set/🔺️diff/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:76431d4473c0a68b2caf8dfc9939f4e50c16a66d9d8826e7027b3d87a9b5890f",
++          "bytes": 159
++        },
++        {
++          "role": "declared-outcome",
++          "path": "../🧪️tests/🧫️fixtures/🕸️set/🟰️set/🎯️outcome/🔣️.json",
++          "mediaType": "application/json",
++          "sha256": "sha256:d2a81b51136af5be8326cbd98957610a34e7017ac480f0a877898fbdc0b356a6",
++          "bytes": 114
++        }
++      ],
++      "provenance": {
++        "source": "authored",
++        "license": "public-domain (handcrafted by this repository)",
++        "attribution": "Handcrafted before/mutation/after vector authored against this state lane's own schema; the diff and diagnostics are the production dispatch's, reviewed against the after-snapshot.",
++        "security": "scanned-clean",
++        "privacy": "no-personal-data"
++      },
++      "comparisonProfile": "ordered-json-v1",
++      "reproducible": true,
++      "family": "config-state-lane",
++      "notes": "Reporting the path the config already holds is the leaf's warned no-op."
+     }
+   ]
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs	2026-12-20 16:36:14
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🦀️.rs	2026-12-23 06:44:51
+@@ -131,6 +131,8 @@
+     pub sun_json: String,
+     /// 🧬️ The selected generation id.
+     pub selected_generation_id: Option<String>,
++    /// 🗂️ The ids of the clusters the graph window has open, outermost first, joined by `::`.
++    pub cluster_path: String,
+ }
+ 
+ //#region 🔖️ArtifactCodec
+@@ -199,11 +201,17 @@
+             preview_camera: Generation3dPreviewCamera::default(),
+             sun_json: default_sun_json(),
+             selected_generation_id: None,
++            cluster_path: String::new(),
+         }
+     }
+ }
+ 
+ impl Generation3dConfig {
++    /// 🪜️ The ids of the open clusters, outermost first; empty at the top level.
++    pub fn cluster(&self) -> Vec<String> {
++        self.cluster_path.split("::").filter(|id| !id.is_empty()).map(str::to_string).collect()
++    }
++
+     /// 🔍️ Parses `sun_json` — falls back to `WorldSunConfig::default()` on any malformed/legacy value.
+     pub fn sun(&self) -> semio_plugin::WorldSunConfig {
+         semio_framework_pack_json::from_json_str(&self.sun_json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap_or_default()
+@@ -237,6 +245,7 @@
+     pub preview_camera: Option<Generation3dPreviewCamera>,
+     pub sun_json: Option<String>,
+     pub selected_generation_id: Option<Generation3dSelectedGenerationChange>,
++    pub cluster_path: Option<String>,
+ }
+ 
+ /// 🔺️ One change of the nullable `selected_generation_id`: the inner `None` clears it.
+@@ -256,6 +265,7 @@
+         self.preview_camera = other.preview_camera.or_else(|| self.preview_camera.take());
+         self.sun_json = other.sun_json.or_else(|| self.sun_json.take());
+         self.selected_generation_id = other.selected_generation_id.or_else(|| self.selected_generation_id.take());
++        self.cluster_path = other.cluster_path.or_else(|| self.cluster_path.take());
+     }
+ 
+     fn apply(&self, unpublished: &mut Generation3dConfig, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
+@@ -267,7 +277,7 @@
+             preview_camera: self.preview_camera.clone().unwrap_or_else(|| base.preview_camera.clone()),
+             sun_json: self.sun_json.clone().unwrap_or_else(|| base.sun_json.clone()),
+             selected_generation_id: self.selected_generation_id.clone().map_or_else(|| base.selected_generation_id.clone(), |change| change.id),
+-            ..base.clone()
++            cluster_path: self.cluster_path.clone().unwrap_or_else(|| base.cluster_path.clone()),
+         };
+         Ok(())
+     }
+@@ -275,7 +285,7 @@
+ 
+ impl protocol::DiffAlgebra<Generation3dConfig> for Generation3dConfigPatch {
+     fn is_empty(&self) -> bool {
+-        self.lod_mode.is_none() && self.show_mode.is_none() && self.camera.is_none() && self.preview_camera.is_none() && self.sun_json.is_none() && self.selected_generation_id.is_none()
++        self.lod_mode.is_none() && self.show_mode.is_none() && self.camera.is_none() && self.preview_camera.is_none() && self.sun_json.is_none() && self.selected_generation_id.is_none() && self.cluster_path.is_none()
+     }
+ }
+ 
+@@ -288,6 +298,7 @@
+             preview_camera: self.preview_camera.as_ref().map(|_| base.preview_camera.clone()),
+             sun_json: self.sun_json.as_ref().map(|_| base.sun_json.clone()),
+             selected_generation_id: self.selected_generation_id.as_ref().map(|_| Generation3dSelectedGenerationChange { id: base.selected_generation_id.clone() }),
++            cluster_path: self.cluster_path.as_ref().map(|_| base.cluster_path.clone()),
+         }
+     }
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🦀️.rs	2026-12-20 16:33:20
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 06:44:51
+@@ -64,6 +64,14 @@
+ }
+ 
+ #[test]
++fn config_set_cluster_path_round_trips_and_names_the_open_clusters() {
++    let base = Generation3dConfig::default();
++    assert!(base.cluster().is_empty());
++    let next = config_round_trip(&base, &Generation3dConfigMutation::SetClusterPath(SetClusterPath { value: "outer::inner".into() }));
++    assert_eq!(next.cluster(), ["outer", "inner"]);
++}
++
++#[test]
+ fn config_op_text_round_trips_every_variant() {
+     semio_os_store_test_support::assert_op_line_round_trip(&Generation3dConfigMutation::SetLodMode(SetLodMode { value: "coarse".into() }));
+     semio_os_store_test_support::assert_op_line_round_trip(&Generation3dConfigMutation::SetShowMode(SetShowMode { value: "wireframe".into() }));
+@@ -71,6 +79,7 @@
+     semio_os_store_test_support::assert_op_line_round_trip(&Generation3dConfigMutation::SetPreviewCamera(SetPreviewCamera { camera: Generation3dPreviewCamera { position: [1.0, 2.0, 3.0], target: [4.0, 5.0, 6.0], fov: 45.0 } }));
+     semio_os_store_test_support::assert_op_line_round_trip(&Generation3dConfigMutation::SetSun(SetSun { json: "{}".into() }));
+     semio_os_store_test_support::assert_op_line_round_trip(&Generation3dConfigMutation::SetSelectedGeneration(SetSelectedGeneration { selected_generation_id: Some("g1".into()) }));
++    semio_os_store_test_support::assert_op_line_round_trip(&Generation3dConfigMutation::SetClusterPath(SetClusterPath { value: "outer::inner".into() }));
+ }
+ 
+ /// 📜️ Every leaf descriptor's `owner` must name a REAL directory that is an immediate child of this
+@@ -91,5 +100,5 @@
+ #[test]
+ fn config_leaf_descriptors_cover_every_variant_in_tag_order() {
+     let kinds: Vec<&str> = <Generation3dConfigMutation as Mutation<Generation3dConfig>>::DESCRIPTORS.iter().map(|descriptor| descriptor.semantic_kind).collect();
+-    assert_eq!(kinds, vec!["set-lod-mode", "set-show-mode", "set-camera", "set-preview-camera", "set-sun", "set-selected-generation"]);
++    assert_eq!(kinds, vec!["set-lod-mode", "set-show-mode", "set-camera", "set-preview-camera", "set-sun", "set-selected-generation", "set-cluster-path"]);
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":90,\"elevation\":30}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🌞️set-sun/✅️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -4,5 +4,6 @@
+   "camera": null,
+   "previewCamera": null,
+   "sunJson": "{\"azimuth\":90,\"elevation\":30}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": null
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/👁️set-show/✅️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -4,5 +4,6 @@
+   "camera": null,
+   "previewCamera": null,
+   "sunJson": null,
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": null
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 35.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/✅️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -16,5 +16,6 @@
+     "fov": 35.0
+   },
+   "sunJson": null,
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": null
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 35.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/⬅️before/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 35.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/📷️set/🟰️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -4,5 +4,6 @@
+   "camera": null,
+   "previewCamera": null,
+   "sunJson": null,
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": null
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🔬️set-lod/✅️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -4,5 +4,6 @@
+   "camera": null,
+   "previewCamera": null,
+   "sunJson": null,
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": null
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/✅️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -8,5 +8,6 @@
+   },
+   "previewCamera": null,
+   "sunJson": null,
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": null
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/⬅️before/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -4,5 +4,6 @@
+   "camera": null,
+   "previewCamera": null,
+   "sunJson": null,
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": null
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🎯️outcome/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🎯️outcome/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🎯️outcome/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,4 @@
++{
++  "status": "applied",
++  "messages": []
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,25 @@
++{
++  "lodMode": "coarse",
++  "showMode": "shaded",
++  "camera": {
++    "x": 0.0,
++    "y": 0.0,
++    "zoom": 1.0
++  },
++  "previewCamera": {
++    "position": [
++      6.0,
++      6.0,
++      6.0
++    ],
++    "target": [
++      0.0,
++      0.0,
++      0.0
++    ],
++    "fov": 45.0
++  },
++  "sunJson": "{\"azimuth\":135,\"elevation\":45}",
++  "selectedGenerationId": null,
++  "clusterPath": "outer::inner"
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,25 @@
++{
++  "lodMode": "coarse",
++  "showMode": "shaded",
++  "camera": {
++    "x": 0.0,
++    "y": 0.0,
++    "zoom": 1.0
++  },
++  "previewCamera": {
++    "position": [
++      6.0,
++      6.0,
++      6.0
++    ],
++    "target": [
++      0.0,
++      0.0,
++      0.0
++    ],
++    "fov": 45.0
++  },
++  "sunJson": "{\"azimuth\":135,\"elevation\":45}",
++  "selectedGenerationId": null,
++  "clusterPath": ""
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,9 @@
++{
++  "lodMode": null,
++  "showMode": null,
++  "camera": null,
++  "previewCamera": null,
++  "sunJson": null,
++  "selectedGenerationId": null,
++  "clusterPath": "outer::inner"
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🦠️mutation/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🦠️mutation/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🦠️mutation/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,5 @@
++{
++  "SetClusterPath": {
++    "value": "outer::inner"
++  }
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🎯️outcome/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🎯️outcome/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🎯️outcome/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🎯️outcome/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,9 @@
++{
++  "status": "no-op",
++  "messages": [
++    {
++      "level": "warning",
++      "code": "mutation.no-op"
++    }
++  ]
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/➡️after/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,25 @@
++{
++  "lodMode": "coarse",
++  "showMode": "shaded",
++  "camera": {
++    "x": 0.0,
++    "y": 0.0,
++    "zoom": 1.0
++  },
++  "previewCamera": {
++    "position": [
++      6.0,
++      6.0,
++      6.0
++    ],
++    "target": [
++      0.0,
++      0.0,
++      0.0
++    ],
++    "fov": 45.0
++  },
++  "sunJson": "{\"azimuth\":135,\"elevation\":45}",
++  "selectedGenerationId": null,
++  "clusterPath": "outer::inner"
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/⬅️before/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,25 @@
++{
++  "lodMode": "coarse",
++  "showMode": "shaded",
++  "camera": {
++    "x": 0.0,
++    "y": 0.0,
++    "zoom": 1.0
++  },
++  "previewCamera": {
++    "position": [
++      6.0,
++      6.0,
++      6.0
++    ],
++    "target": [
++      0.0,
++      0.0,
++      0.0
++    ],
++    "fov": 45.0
++  },
++  "sunJson": "{\"azimuth\":135,\"elevation\":45}",
++  "selectedGenerationId": null,
++  "clusterPath": "outer::inner"
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🔺️diff/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,9 @@
++{
++  "lodMode": null,
++  "showMode": null,
++  "camera": null,
++  "previewCamera": null,
++  "sunJson": null,
++  "selectedGenerationId": null,
++  "clusterPath": null
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🦠️mutation/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🦠️mutation/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🦠️mutation/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🦠️mutation/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,5 @@
++{
++  "SetClusterPath": {
++    "value": "outer::inner"
++  }
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/➡️after/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/➡️after/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/➡️after/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/➡️after/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": "generation-2"
++  "selectedGenerationId": "generation-2",
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/⬅️before/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/⬅️before/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/📸️snapshot/⬅️before/🔣️.json	2026-12-23 06:44:51
+@@ -20,5 +20,6 @@
+     "fov": 45.0
+   },
+   "sunJson": "{\"azimuth\":135,\"elevation\":45}",
+-  "selectedGenerationId": null
++  "selectedGenerationId": null,
++  "clusterPath": ""
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/🔺️diff/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/🔺️diff/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/🔺️diff/🔣️.json	2026-11-11 00:46:36
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/🔺️diff/🔣️.json	2026-12-23 06:44:51
+@@ -6,5 +6,6 @@
+   "sunJson": null,
+   "selectedGenerationId": {
+     "id": "generation-2"
+-  }
++  },
++  "clusterPath": null
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/📜️.wit new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/📜️.wit
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/📜️.wit	2026-12-20 17:06:19
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/📜️.wit	2026-12-23 06:44:51
+@@ -26,6 +26,7 @@
+         preview-camera: preview-camera,
+         sun-json: string,
+         selected-generation-id: string,
++        cluster-path: string,
+     }
+ }
+ 
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql	2026-12-20 17:06:19
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔗️.graphql	2026-12-23 06:44:51
+@@ -5,6 +5,7 @@
+   previewCamera: Generation3dPreviewCamera! @state(class: CONFIG)
+   sunJson: String! @state(class: CONFIG)
+   selectedGenerationId: String @state(class: CONFIG)
++  clusterPath: String! @state(class: CONFIG)
+ }
+ type CameraJson {
+   x: Float!
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json	2026-12-20 16:34:22
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🔣️.json	2026-12-23 06:44:51
+@@ -9,7 +9,8 @@
+     "showMode",
+     "camera",
+     "previewCamera",
+-    "sunJson"
++    "sunJson",
++    "clusterPath"
+   ],
+   "properties": {
+     "lodMode": {
+@@ -119,6 +120,24 @@
+         },
+         "group": "target",
+         "order": 60
++      }
++    },
++    "clusterPath": {
++      "type": "string",
++      "x-semio-state": "config",
++      "x-semio-ui": {
++        "widget": "text",
++        "role": "value",
++        "label": {
++          "en": "Open cluster",
++          "de": "Geöffneter Cluster"
++        },
++        "description": {
++          "en": "The clusters the graph window has open, outermost first, joined by ::.",
++          "de": "Die im Graphfenster geöffneten Cluster, der äußerste zuerst, mit :: verbunden."
++        },
++        "group": "view",
++        "order": 70
+       }
+     }
+   },
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto	2026-12-20 17:06:19
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🛰️.proto	2026-12-23 06:44:51
+@@ -13,6 +13,8 @@
+   string sun_json = 5;
+   // @state config
+   optional string selected_generation_id = 6;
++  // @state config
++  string cluster_path = 7;
+ }
+ message CameraJson {
+   double x = 1;
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts	2026-12-20 16:34:22
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🟦️.ts	2026-12-23 06:44:51
+@@ -12,6 +12,7 @@
+   sunJson: string;
+   /** 👉️ @state config */
+   selectedGenerationId?: string;
++  clusterPath: string;
+ }
+ 
+ export type CameraJson = { x: number; y: number; zoom: number };
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🦀️.rs	2026-12-20 16:34:21
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🦀️.rs	2026-12-23 06:44:51
+@@ -19,6 +19,8 @@
+     pub sun_json: String,
+     #[state(config)]
+     pub selected_generation_id: Option<String>,
++    #[state(config)]
++    pub cluster_path: String,
+ }
+ 
+ //region 📎 App-schema descriptor
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🔣️.json	2026-12-20 16:33:20
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🔣️.json	2026-12-23 06:44:51
+@@ -74,6 +74,18 @@
+           "$ref": "https://json.schemas.assets.semio-tech.com/app/procedural/3d/config/mutation/set-selected-generation/schema.json"
+         }
+       }
++    },
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "SetClusterPath"
++      ],
++      "properties": {
++        "SetClusterPath": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/app/procedural/3d/config/mutation/set-cluster-path/schema.json"
++        }
++      }
+     }
+   ]
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,24 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path",
++  "semanticKind": "set-cluster-path",
++  "displayName": "Set Cluster Path",
++  "emoji": "🗂️",
++  "aggregateVariant": "SetClusterPath",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "set-cluster-path",
++  "binaryTag": 8,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "apply-only",
++  "outcomeClasses": [
++    "applied",
++    "no-op"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "text",
++    "binary",
++    "json-schema"
++  ]
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🦀️.rs	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🦀️.rs	2026-12-23 06:44:51
+@@ -0,0 +1,36 @@
++//! 🗂️ Sets the cluster path the graph window has open, so a paste lands inside it.
++
++use super::{Generation3dConfigPatch, Generation3dConfig, Generation3dConfigMutation};
++
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[dsl(keyword = "cluster-path")]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct SetClusterPath {
++    pub value: String,
++}
++
++impl protocol::MutationKind<Generation3dConfig, Generation3dConfigMutation> for SetClusterPath {
++    const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "cluster-path", kind: "set-cluster-path", record: "SetClusterPath" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native("Set Cluster Path", "Clusterpfad setzen")
++    }
++
++    fn target(&self) -> Vec<String> {
++        vec!["clusterPath".into()]
++    }
++}
++
++impl protocol::ColdMutationKind<Generation3dConfig, Generation3dConfigMutation> for SetClusterPath {
++    fn diff(&self, base: &Generation3dConfig) -> protocol::MutationOutcome<Generation3dConfigPatch> {
++        if base.cluster_path == self.value {
++            return protocol::MutationOutcome::new(Generation3dConfigPatch::default()).warning("mutation.no-op", "That cluster is already open.");
++        }
++        protocol::MutationOutcome::new(Generation3dConfigPatch { cluster_path: Some(self.value.clone()), ..Default::default() })
++    }
++    fn inverse(&self, base: &Generation3dConfig) -> Result<Vec<Generation3dConfigMutation>, semio_framework_value::ValueError> {
++        Ok(vec![Self { value: base.cluster_path.clone() }.into()])
++    }
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🧬️schema/🔣️.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🧬️schema/🔣️.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🧬️schema/🔣️.json	2026-12-23 06:44:51
+@@ -0,0 +1,9 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/app/procedural/3d/config/mutation/set-cluster-path/schema.json",
++  "title": "SetClusterPath",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["value"],
++  "properties": { "value": { "type": "string", "x-semio-ui": {"widget": "text", "role": "value", "label": {"en": "Open cluster", "de": "Geöffneter Cluster"}, "description": {"en": "Cluster ids, outermost first, joined by ::.", "de": "Cluster-Kennungen, die äußerste zuerst, mit :: verbunden."}, "group": "view", "order": 10} } }
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🦀️.rs	2026-12-20 16:33:20
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🦀️.rs	2026-12-23 06:44:51
+@@ -1,6 +1,6 @@
+ //! 🎚️ Generation3d editor config — the closed semantic mutation aggregate.
+ //!
+-//! Six authored leaf directories, one per settled view-state interaction. Every leaf is an
++//! Seven authored leaf directories, one per settled view-state interaction. Every leaf is an
+ //! immediate child of this aggregate's own mutation root, so `dsl::Mutations`'s leaf-ownership
+ //! contract holds and not one descriptor is provisional.
+ 
+@@ -18,8 +18,11 @@
+ mod set_sun;
+ #[path = "🧬️set-selected-generation/🦀️.rs"]
+ mod set_selected_generation;
++#[path = "🗂️set-cluster-path/🦀️.rs"]
++mod set_cluster_path;
+ 
+ pub use set_camera::SetCamera;
++pub use set_cluster_path::SetClusterPath;
+ pub use set_lod_mode::SetLodMode;
+ pub use set_preview_camera::SetPreviewCamera;
+ pub use set_selected_generation::SetSelectedGeneration;
+@@ -44,6 +47,8 @@
+     SetSun(SetSun),
+     #[dsl(key = "selected-generation")]
+     SetSelectedGeneration(SetSelectedGeneration),
++    #[dsl(key = "cluster-path")]
++    SetClusterPath(SetClusterPath),
+ }
+ 
+ 
+@@ -56,6 +61,7 @@
+             Self::SetPreviewCamera(SetPreviewCamera { camera }) => Self::SetPreviewCamera(SetPreviewCamera { camera: std::mem::replace(&mut post.preview_camera, camera) }),
+             Self::SetSun(SetSun { json }) => Self::SetSun(SetSun { json: std::mem::replace(&mut post.sun_json, json) }),
+             Self::SetSelectedGeneration(SetSelectedGeneration { selected_generation_id }) => Self::SetSelectedGeneration(SetSelectedGeneration { selected_generation_id: std::mem::replace(&mut post.selected_generation_id, selected_generation_id) }),
++            Self::SetClusterPath(SetClusterPath { value }) => Self::SetClusterPath(SetClusterPath { value: std::mem::replace(&mut post.cluster_path, value) }),
+         })
+     }
+ 
+@@ -67,6 +73,7 @@
+             Self::SetPreviewCamera(SetPreviewCamera { camera }) => { let _ = camera; 0 },
+             Self::SetSun(SetSun { json }) => json.len(),
+             Self::SetSelectedGeneration(SetSelectedGeneration { selected_generation_id }) => selected_generation_id.as_ref().map_or(0, String::len),
++            Self::SetClusterPath(SetClusterPath { value }) => value.len(),
+         }
+     }
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs	2026-12-23 06:44:51
+@@ -18,7 +18,8 @@
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
+-use semio_s_procedural_core_graph_authoring::{author, notice_message, GraphDocument, GraphLeaf};
++use semio_s_procedural_core_graph_authoring::{author, notice_message, open_path, paste, paste_target, Authored, GraphDocument, GraphLeaf, PasteBuild};
++use semio_framework::kernel::PastePlacement;
+ use semio_s_artifact_procedural_3d_mut_synapses::{connect_synapse::ConnectSynapse, disconnect_synapse::DisconnectSynapse};
+ use semio_s_artifact_procedural_3d_mut_widgets::{create_widget::CreateWidget, delete_widget::DeleteWidget, delete_widget_position::DeleteWidgetPosition, move_widget::MoveWidget, update_widget::UpdateWidget};
+ 
+@@ -44,6 +45,57 @@
+ /// 🏷️ The schema of a copied generation3d graph fragment.
+ pub const GENERATION3D_CLIPBOARD_SCHEMA: &str = "procedural.3d.graph-fragment";
+ 
++/// 📏️ Longer pasted texts are placed by the stepped route, which reports progress and can be cancelled.
++pub const PASTE_INLINE_BYTES: usize = 8_192;
++/// 📏️ The longest text the stepped route takes, as one public action body; a longer one is placed in one step.
++pub const PASTE_STEPPED_BYTES: usize = 163_840;
++/// 📏️ The most bytes of one page of a stepped paste, below the public action string bound.
++pub const PASTE_PAGE_BYTES: usize = 4_000;
++
++/// 🚚️ How one paste lands: placed now, or handed to the stepped route in pages.
++pub enum Pasted {
++    Now(Authored<Generation3dMutation>),
++    Stepped { pages: Vec<String>, path: Vec<String>, at: (f64, f64) },
++}
++
++/// ✂️ `text` cut at character boundaries into pages of at most [`PASTE_PAGE_BYTES`].
++pub fn pages(text: &str) -> Vec<String> {
++    let mut rest = text;
++    let mut pages = Vec::new();
++    while !rest.is_empty() {
++        let mut end = rest.len().min(PASTE_PAGE_BYTES);
++        while !rest.is_char_boundary(end) {
++            end -= 1;
++        }
++        let (page, tail) = rest.split_at(end);
++        pages.push(page.to_string());
++        rest = tail;
++    }
++    pages
++}
++
++/// 📥️ Pastes `text` into the cluster `path` leads to, or onto the top level; a long text takes the stepped route.
++pub fn paste_fragment(document: &FlowHostSnapshot, path: &[String], text: &str, placement: &PastePlacement) -> Result<Pasted, String> {
++    if text.len() > PASTE_INLINE_BYTES && text.len() <= PASTE_STEPPED_BYTES {
++        return Ok(Pasted::Stepped { pages: pages(text), path: open_path(document, path).to_vec(), at: paste_target(text, placement)? });
++    }
++    paste(&GRAPH, document, path, text, placement).map(Pasted::Now)
++}
++
++/// 📨️ The `nodeGraphEdit` arguments of one stepped paste.
++pub fn stepped_arguments(pages: Vec<String>, path: &[String], at: (f64, f64)) -> semio_framework_value::DslValue {
++    use semio_framework_value::DslValue;
++    let mut entries = vec![
++        ("pastePages".to_string(), DslValue::Array(pages.into_iter().map(DslValue::String).collect())),
++        ("x".to_string(), DslValue::float(at.0)),
++        ("y".to_string(), DslValue::float(at.1)),
++    ];
++    if !path.is_empty() {
++        entries.push(("path".to_string(), DslValue::Array(path.iter().cloned().map(DslValue::String).collect())));
++    }
++    DslValue::object(entries)
++}
++
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+ #[dsl(keyword = "graph-edit")]
+ pub struct NodeGraphEdit {
+@@ -225,3 +277,18 @@
+     Ok(emit)
+ }
+ 
++/// 🧱️ The stepped build of a batch that is one paste, at whatever cluster level it names; `None` for every other batch.
++pub fn stepped_paste(document: &FlowHostSnapshot, payload: &NodeGraphEdit) -> Result<Option<PasteBuild<Generation3dMutation>>, Fault> {
++    let (path, rows) = batch(payload)?;
++    match rows.as_slice() {
++        [NodeGraphEditRow::Author(NodeGraphAuthoringRow::Paste { text, x, y })] => PasteBuild::begin(&GRAPH, document, &path, text, (*x, *y)).map(Some).map_err(|reason| Fault::from(format!("nodeGraphEdit refusal: {reason}"))),
++        _ => Ok(None),
++    }
++}
++
++/// 📦️ The one edit of a finished paste, with what was adjusted as a host notice.
++pub fn pasted_emit(authored: Authored<Generation3dMutation>) -> Emit<Generation3dMutation, Generation3dConfigMutation> {
++    let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
++    emit.effects.extend(notice_message(&authored.notices).map(|message| Effect::Notify { message }));
++    emit
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 06:44:51
+@@ -15,6 +15,8 @@
+ #[cfg(test)] use semio_framework::kernel::UiDirtyScope;
+ #[cfg(test)] use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ #[cfg(test)] use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
++#[cfg(test)]
++use semio_s_procedural_core_graph_authoring::open_path;
+ 
+ const SLIDER_GESTURE_FIXTURE_JSON: &str = include_str!("../../../../../🧪️tests/🧫️fixtures/🎚️slider-gesture.json");
+ 
+@@ -297,3 +299,43 @@
+     shared::a_large_paste_is_built_in_steps(&GRAPH, replay);
+ }
+ //#endregion 🧩️SharedGraphLaws
++
++/// ⚖️ LAW: a paste beyond the inline bound is handed over in bounded pages that give the text back, with the open cluster.
++#[test]
++fn a_large_paste_is_paged() {
++    use semio_framework::kernel::{PasteAnchor, PastePlacement};
++    let widgets: Vec<serde_json::Value> = (0..150).map(|row| serde_json::json!({ "kind": "inputSlider", "id": format!("n{row}"), "label": "slider", "value": 1, "min": 0, "max": 10, "step": 1 })).collect();
++    let text = serde_json::json!({ "schema": "flow.host_snapshot", "camera": { "x": 0, "y": 0, "zoom": 1 }, "widgets": widgets, "synapses": [], "layout": {} }).to_string();
++    assert!(text.len() > PASTE_INLINE_BYTES);
++    let document = FlowHostSnapshot::default();
++    let placement = PastePlacement { anchor: PasteAnchor::Original, position: None };
++    let Ok(Pasted::Stepped { pages, path, .. }) = paste_fragment(&document, &[], &text, &placement) else { panic!("a large paste is stepped") };
++    assert!(path.is_empty() && pages.iter().all(|page| page.len() <= PASTE_PAGE_BYTES));
++    assert_eq!(pages.concat(), text);
++    document.retire_cold();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️clipboard/🔣️.json")).expect("clipboard fixture");
++    let document: FlowHostSnapshot = semio_framework_pack_json::from_json_str(&fixture["inside"]["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture document");
++    for case in fixture["inside"]["cases"].as_array().expect("cases") {
++        let open: Vec<String> = case["path"].as_array().expect("path").iter().map(|id| id.as_str().expect("id").to_string()).collect();
++        let Ok(Pasted::Stepped { pages, at, path }) = paste_fragment(&document, &open, &text, &placement) else { panic!("a large paste is stepped") };
++        assert_eq!(path, open_path(&document, &open));
++        let arguments = stepped_arguments(pages, &path, at);
++        assert_eq!(arguments.get("path").is_some(), !path.is_empty());
++    }
++    document.retire_cold();
++}
++
++/// ⚖️ LAW: a stepped paste of far more nodes than the retained routes' 32-item work capacity lands as one edit — that capacity
++/// bounds a work's declared extent, the publication is admitted by the store's own rows of the whole gesture.
++#[semio_framework_async_macros::async_test]
++async fn a_stepped_paste_beyond_the_work_capacity_lands_as_one_edit() {
++    let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
++    let widgets: Vec<serde_json::Value> = (0..150).map(|row| serde_json::json!({ "kind": "inputSlider", "id": format!("pasted{row}"), "label": "slider", "value": 1, "min": 0, "max": 10, "step": 1 })).collect();
++    let text = serde_json::json!({ "schema": "flow.host_snapshot", "camera": { "x": 0, "y": 0, "zoom": 1 }, "widgets": widgets, "synapses": [], "layout": {} }).to_string();
++    let mut app = app().await;
++    let held = snapshot(&app).host_snapshot.widgets.len();
++    let before = edit_rows(&mut app).await.len();
++    send(&mut app, serde_json::json!({ "pastePages": pages(&text), "x": 0, "y": 0 })).await;
++    assert_eq!(snapshot(&app).host_snapshot.widgets.len(), held + 150);
++    assert_eq!(edit_rows(&mut app).await.len() - before, 1, "one paste, one edit");
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs	2026-12-20 16:34:20
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🎨️set-active-example/🦀️.rs	2026-12-23 06:44:51
+@@ -33,6 +33,7 @@
+         lod_mode: previous.lod_mode.clone(),
+         show_mode: previous.show_mode.clone(),
+         sun_json: previous.sun_json.clone(),
++        cluster_path: previous.cluster_path.clone(),
+     }
+ }
+ 
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️set-cluster-view/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️set-cluster-view/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️set-cluster-view/🦀️.rs	1970-01-01 01:00:00
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🗂️set-cluster-view/🦀️.rs	2026-12-23 06:44:51
+@@ -0,0 +1,18 @@
++//! 🗂️ Generation3d command — `set-cluster-view`: the cluster the graph window has open, so a paste lands inside it.
++
++use semio_framework_value_derive::{FromValue, ToValue};
++use semio_os_flow::FlowEvalSession;
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_s_artifact_procedural_3d_editor_config::{Generation3dConfig, Generation3dConfigMutation, SetClusterPath};
++use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
++use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
++
++#[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "set-cluster-view")]
++pub struct SetClusterView {
++    pub cluster_path: String,
++}
++
++pub fn handle(payload: &SetClusterView, _doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
++    Ok(Emit::config(vec![Generation3dConfigMutation::SetClusterPath(SetClusterPath { value: payload.cluster_path.clone() })]))
++}
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-20 16:36:14
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-23 06:44:51
+@@ -22,6 +22,8 @@
+ pub mod select_generation;
+ #[path = "📷️set-camera/🦀️.rs"]
+ pub mod set_camera;
++#[path = "🗂️set-cluster-view/🦀️.rs"]
++pub mod set_cluster_view;
+ #[path = "🔁️cycle-show-mode/🦀️.rs"]
+ pub mod cycle_show_mode;
+ #[path = "👁️set-show-mode/🦀️.rs"]
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 06:44:51
+@@ -6,7 +6,7 @@
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
+ use semio_s_artifact_procedural_3d_editor_config::{Generation3dConfig,Generation3dConfigMutation};
+-use semio_s_artifact_procedural_3d_editor_commands::{add_generation,cycle_lod_mode,cycle_show_mode,edit_mesh_selection,flow_eval_release,flow_eval_resolve,flow_tessellate_cancel_resolve,flow_tessellate_resolve,import_document_request,knife_mesh_selection,node_graph_viewport,patch_flow_widgets,remove_generation,remove_widget,rename_generation,reorganize,select_generation,set_active_example,set_camera,set_lod_mode,set_show_mode,set_sun_azimuth,set_sun_elevation,set_sun_intensity,toggle_sun,translate_selection,update_generation_values};
++use semio_s_artifact_procedural_3d_editor_commands::{add_generation,cycle_lod_mode,cycle_show_mode,edit_mesh_selection,flow_eval_release,flow_eval_resolve,flow_tessellate_cancel_resolve,flow_tessellate_resolve,import_document_request,knife_mesh_selection,node_graph_viewport,patch_flow_widgets,remove_generation,remove_widget,rename_generation,reorganize,select_generation,set_active_example,set_camera,set_cluster_view,set_lod_mode,set_show_mode,set_sun_azimuth,set_sun_elevation,set_sun_intensity,toggle_sun,translate_selection,update_generation_values};
+ use semio_s_artifact_procedural_3d_navigate_graph::{activate_selection,select_downstream_node,select_next_node,select_previous_node,select_upstream_node};
+ use semio_s_artifact_procedural_3d_add_widget as add_widget;
+ use semio_s_artifact_procedural_3d_delete_selection as delete_selection;
+@@ -69,7 +69,8 @@
+         "activateSelection" as "activate-selection" => activate_selection::ActivateSelection,
+         "editMeshSelection" as "edit-mesh-selection" => edit_mesh_selection::EditMeshSelection,
+         "knifeMeshSelection" as "knife-mesh-selection" => knife_mesh_selection::KnifeMeshSelection,
+-        "setWidgetInput" as "set-widget-input" => set_widget_input::SetWidgetInput}
++        "setWidgetInput" as "set-widget-input" => set_widget_input::SetWidgetInput,
++        "setClusterView" as "set-cluster-view" => set_cluster_view::SetClusterView}
+ }
+ 
+ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Generation3dCommand {
+@@ -117,8 +118,19 @@
+     match action {
+         "setActiveExample" => Ok(Generation3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_arg(&["exampleId", "example_id", "value"]).unwrap_or_default() })),
+         "nodeGraphEdit" => {
+-            semio_framework_tool_machine::node_graph_edit_rows(&args).map_err(Fault::from)?;
+-            let operations = args.get("operations").map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into());
++            let paged: Option<String> = args.get("pastePages").and_then(semio_framework_value::DslValue::as_array).map(|pages| pages.iter().filter_map(semio_framework_value::DslValue::as_str).collect());
++            let pasted = paged.map(|text| {
++                semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([
++                    ("operation".to_string(), semio_framework_value::DslValue::String("paste".into())),
++                    ("text".to_string(), semio_framework_value::DslValue::String(text)),
++                    ("x".to_string(), semio_framework_value::DslValue::float(f64_arg(&["x"]).unwrap_or(0.0))),
++                    ("y".to_string(), semio_framework_value::DslValue::float(f64_arg(&["y"]).unwrap_or(0.0))),
++                ])])
++            });
++            if pasted.is_none() {
++                semio_framework_tool_machine::node_graph_edit_rows(&args).map_err(Fault::from)?;
++            }
++            let operations = pasted.as_ref().or_else(|| args.get("operations")).map(semio_framework_pack_json::to_json_string).unwrap_or_else(|| "[]".into());
+             let operations_json = match args.get("path") {
+                 Some(path) => format!("{{\"path\":{},\"operations\":{operations}}}", semio_framework_pack_json::to_json_string(path)),
+                 None => operations,
+@@ -259,6 +271,10 @@
+             }))
+         }
+         "nodeGraphViewport" => Ok(Generation3dCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: parse_flow_viewport(&args)? })),
++        "setClusterView" => {
++            let path = args.get("view").and_then(|view| view.get("path")).and_then(semio_framework_value::DslValue::as_array);
++            Ok(Generation3dCommand::SetClusterView(set_cluster_view::SetClusterView { cluster_path: path.map(|ids| ids.iter().filter_map(semio_framework_value::DslValue::as_str).collect::<Vec<_>>().join("::")).unwrap_or_default() }))
++        }
+         "setLodMode" => Ok(Generation3dCommand::SetLodMode(set_lod_mode::SetLodMode { value: str_arg(&["value", "lodMode", "lod_mode"]).unwrap_or_default() })),
+         "setShowMode" => Ok(Generation3dCommand::SetShowMode(set_show_mode::SetShowMode { value: str_arg(&["value", "showMode", "show_mode"]).unwrap_or_default() })),
+         "cycleShowMode" => Ok(Generation3dCommand::CycleShowMode(cycle_show_mode::CycleShowMode {})),
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs	2026-12-20 16:36:14
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs	2026-12-23 06:44:51
+@@ -22,7 +22,7 @@
+     session: &mut FlowEvalSession,
+     gumball: &mut semio_s_artifact_procedural_3d_transforms::GumballGestures,
+ ) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation, NoDraftMutation>, Fault> {
+-    if !GENERATION3D_RETAINED_TOOL_IDS.contains(&command.command_id()) && !GENERATION3D_FLOW_EVAL_TOOL_IDS.contains(&command.command_id()) {
++    if !GENERATION3D_RETAINED_TOOL_IDS.contains(&command.command_id()) && !GENERATION3D_GRAPH_EDIT_TOOL_IDS.contains(&command.command_id()) && !GENERATION3D_FLOW_EVAL_TOOL_IDS.contains(&command.command_id()) {
+         return Err(Fault::from("generation3d-command-retained-route-rejected"));
+     }
+     if let Some(gesture) = generation3d_gumball_gesture(command) {
+@@ -238,6 +238,135 @@
+     fn terminal_is_empty(&self)->bool{self.source_read.as_ref().is_none_or(|read|read.terminal_is_empty())}
+ }
+ 
++/// 🕸️ `nodeGraphEdit`: one paste is placed [`semio_s_procedural_core_graph_authoring::PASTE_WIDGETS_PER_STEP`] widgets per step with
++/// progress and cancellation, every other batch runs as the session command it is.
++pub(super) struct Generation3dGraphEditWork {
++    pub(super) session: Generation3dSessionCommandWork,
++    pub(super) paste: Option<semio_s_procedural_core_graph_authoring::PasteBuild<Generation3dMutation>>,
++}
++
++impl ArtifactCommandWork<EditorApp<Generation3dPlayApp>> for Generation3dGraphEditWork {
++    fn tool_id(&self) -> &'static str {
++        self.session.tool_id
++    }
++
++    fn extent(
++        &self,
++        command: &Generation3dCommand,
++        snapshot: &Generation3dSnapshot,
++        interaction: &protocol::InteractionState,
++        _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation3dPlayApp>>>,
++    ) -> Option<usize> {
++        generation3d_bounded_extent(command, snapshot, interaction)
++    }
++
++    fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
++        command_work_step_demands::<EditorApp<Generation3dPlayApp>>()
++    }
++
++    fn terminal_frame_release_bytes(&self) -> Option<usize> {
++        Some(size_of::<Self>())
++    }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
++        let Generation3dCommand::NodeGraphEdit(payload) = input.command else { return self.session.step(input, cx) };
++        if cx.is_cancelled() || cx.should_yield() {
++            return Ok(ArtifactCommandWorkStep::Pending { stage: "graphEdit", preview: b"" });
++        }
++        if self.paste.is_none() && !self.session.consumed {
++            self.paste = node_graph_edit::stepped_paste(&input.snapshot.host_snapshot, payload).map_err(semio_framework_job::OriginalTurnFailure::from)?;
++        }
++        let Some(paste) = self.paste.as_mut() else { return self.session.step(input, cx) };
++        if !paste.step() {
++            return Ok(ArtifactCommandWorkStep::Progress { stage: "graphPaste", preview: r#"{"en":"Pasting nodes","de":"Knoten werden eingefügt"}"#.as_bytes() });
++        }
++        let original: Result<_, Fault> = (|| {
++            let authored = paste.finish(&input.snapshot.host_snapshot);
++            let mut emit = node_graph_edit::pasted_emit(authored);
++            let windows = generation3d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
++            let unserved = flow_eval_tick::unserved_kinds(&input.snapshot.host_snapshot);
++            self.session.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
++                owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)?;
++                Ok(())
++            })?;
++            Ok(ArtifactCommandWorkStep::Complete(emit))
++        })();
++        self.paste = None;
++        self.session.consumed = true;
++        original.map_err(semio_framework_job::OriginalTurnFailure::from)
++    }
++
++    fn begin_close(&mut self) {
++        self.paste = None;
++        self.session.begin_close();
++    }
++
++    fn close_step(&mut self, cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_framework_job::InteractiveJobCloseStep, semio_framework_job::OriginalTurnFailure> {
++        self.session.close_step(cx)
++    }
++
++    fn next_close_copy_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
++        self.session.next_close_copy_byte_demand()
++    }
++
++    fn next_close_capacity_byte_demand(&self, maximum_copy_bytes: usize) -> Result<usize, semio_framework_value::ValueError> {
++        self.session.next_close_capacity_byte_demand(maximum_copy_bytes)
++    }
++
++    fn next_close_release_byte_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
++        self.session.next_close_release_byte_demand()
++    }
++
++    fn next_close_depth_demand(&self) -> Result<usize, semio_framework_value::ValueError> {
++        self.session.next_close_depth_demand()
++    }
++
++    fn terminal_is_empty(&self) -> bool {
++        self.paste.is_none() && self.session.terminal_is_empty()
++    }
++}
++
++/// 🕸️ Admits graph gestures, a large paste among them, under the paged command wire's full bound.
++pub struct Generation3dGraphEditJobFactory {
++    pub(super) keys: Vec<ToolFactoryKey>,
++}
++
++impl Generation3dGraphEditJobFactory {
++    pub(super) fn new(controller_id: &str) -> Self {
++        Self { keys: GENERATION3D_GRAPH_EDIT_TOOL_IDS.iter().map(|tool_id| ToolFactoryKey::new(controller_id, *tool_id)).collect() }
++    }
++}
++
++impl semio_framework::ToolJobFactory for Generation3dGraphEditJobFactory {
++    type Payload = ArtifactRetainedCommandPayload<EditorApp<Generation3dPlayApp>>;
++    type Job = ArtifactRetainedCommandJob<EditorApp<Generation3dPlayApp>>;
++
++    fn keys(&self) -> &[ToolFactoryKey] {
++        &self.keys
++    }
++
++    fn payload_schema_id(&self) -> &str {
++        GENERATION3D_RETAINED_PAYLOAD_SCHEMA
++    }
++
++    fn classification(&self) -> InteractiveJobClassification {
++        InteractiveJobClassification::Migrated
++    }
++
++    fn execution_contract(&self) -> ToolExecutionContract {
++        generation3d_graph_edit_contract()
++    }
++
++    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GENERATION3D_GRAPH_EDIT_RAW_BYTES, checkpoint_resume: false);
++}
++
++impl semio_plugin::ArtifactOwnedToolJobFactory for Generation3dGraphEditJobFactory {
++    type Owner = EditorApp<Generation3dPlayApp>;
++    const TOOL_IDS: &'static [&'static str] = GENERATION3D_GRAPH_EDIT_TOOL_IDS;
++    const DOCUMENT_SCHEMA: &'static str = GENERATION_3D_SCHEMA;
++    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[ArtifactToolPublicationLane::Artifact] }];
++}
++
+ pub struct Generation3dBoundedCommandJobFactory {
+     pub(super) keys: Vec<ToolFactoryKey>,
+ }
+@@ -278,7 +407,6 @@
+     const DOCUMENT_SCHEMA: &'static str = GENERATION_3D_SCHEMA;
+     const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
+         ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+-        ArtifactToolPublicationContract { tool_id: "nodeGraphEdit", lanes: &[ArtifactToolPublicationLane::Artifact] },
+         ArtifactToolPublicationContract { tool_id: "deleteSelection", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Interaction] },
+         ArtifactToolPublicationContract { tool_id: "removeWidget", lanes: &[ArtifactToolPublicationLane::Artifact] },
+         ArtifactToolPublicationContract { tool_id: "addWidget", lanes: &[ArtifactToolPublicationLane::Artifact] },
+@@ -293,6 +421,7 @@
+         ArtifactToolPublicationContract { tool_id: "renameGeneration", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "updateGenerationValues", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "nodeGraphViewport", lanes: &[ArtifactToolPublicationLane::Config] },
++        ArtifactToolPublicationContract { tool_id: "setClusterView", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "setLodMode", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "setShowMode", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "toggleSun", lanes: &[ArtifactToolPublicationLane::Config] },
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs	2026-12-23 06:44:51
+@@ -36,7 +36,6 @@
+ /// `Generation3dBoundedCommandJobFactory::PUBLICATION_CONTRACTS`.
+ pub const GENERATION3D_RETAINED_TOOL_IDS: &[&str] = &[
+     "setActiveExample",
+-    "nodeGraphEdit",
+     "deleteSelection",
+     "removeWidget",
+     "addWidget",
+@@ -68,6 +67,7 @@
+     "activateSelection",
+     "editMeshSelection",
+     "knifeMeshSelection",
++    "setClusterView",
+ ];
+ 
+ /// ⏱️ The preview run's hop tool ids — a HOST route, never a user gesture: nobody clicks a tick,
+@@ -117,6 +117,15 @@
+ /// `tessellate_envelope_fits_the_declared_wire_bound`, so the transfer unit and this bound are one
+ /// fact. 64 KiB is the guest-contiguous page the answer already crosses in, never a rubber stamp.
+ pub const GENERATION3D_FLOW_EVAL_RAW_BYTES: usize = 65_536;
++
++/// 🕸️ The graph gesture route: a paste's text arrives under the paged command wire's bound and is placed in steps.
++pub const GENERATION3D_GRAPH_EDIT_TOOL_IDS: &[&str] = &["nodeGraphEdit"];
++
++pub const GENERATION3D_GRAPH_EDIT_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
++
++pub fn generation3d_graph_edit_contract() -> ToolExecutionContract {
++    ToolExecutionContract::bounded_first_step(GENERATION3D_GRAPH_EDIT_RAW_BYTES, 4_096, GENERATION3D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
++}
+ 
+ pub const GENERATION3D_PREVIEW_TOOL_IDS: &[&str] = &["setActiveExample", "addGeneration", "removeGeneration", "renameGeneration", "updateGenerationValues", "selectGeneration"];
+ 
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs	2026-12-20 16:36:14
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs	2026-12-23 06:44:51
+@@ -17,7 +17,6 @@
+         contract: generation3d_bounded_contract(),
+         tools: [
+             "setActiveExample",
+-            "nodeGraphEdit",
+             "setWidgetInput",
+             "deleteSelection",
+             "removeWidget",
+@@ -32,6 +31,7 @@
+             "renameGeneration",
+             "updateGenerationValues",
+             "nodeGraphViewport",
++            "setClusterView",
+             "setLodMode",
+             "setShowMode",
+             "toggleSun",
+@@ -52,6 +52,20 @@
+         ]
+     }
+ }
++pub(super) struct Generation3dGraphEditJobFactoryProofs;
++
++impl Generation3dGraphEditJobFactoryProofs {
++    semio_plugin::bounded_first_step_tool_proofs! {
++        owner: EditorApp<Generation3dPlayApp>,
++        owner_file: "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
++        controller: "s.procedural.generation3d@1/*#editor",
++        artifact_schema: "generation.3d",
++        factory: "Generation3dGraphEditJobFactory",
++        factory_type: Generation3dGraphEditJobFactory,
++        contract: generation3d_graph_edit_contract(),
++        tools: ["nodeGraphEdit"]
++    }
++}
+ //#endregion 🧵️RetainedCommands
+ 
+ //#region 🧩️ContributionsRoute
+@@ -215,6 +229,7 @@
+ /// 🧾️ The bounded-command and contributions factories' first-step proofs, in registration order.
+ pub(super) fn generation3d_bounded_contributions_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+     let mut proofs = Generation3dBoundedCommandJobFactoryProofs::bounded_first_step_tool_proofs();
++    proofs.extend(Generation3dGraphEditJobFactoryProofs::bounded_first_step_tool_proofs());
+     proofs.extend(Generation3dContributionsJobFactoryProofs::bounded_first_step_tool_proofs());
+     proofs
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 06:44:51
+@@ -8,7 +8,7 @@
+ use semio_plugin::{ArtifactEditor, ArtifactToolPublicationLane, Effect, Emit, Fault, HierarchyProvider};
+ use semio_s_artifact_procedural_3d_add_widget as add_widget;
+ use semio_s_artifact_procedural_3d_delete_selection as delete_selection;
+-use semio_s_artifact_procedural_3d_editor_commands::{add_generation, cycle_lod_mode, cycle_show_mode, edit_mesh_selection, import_document_request, knife_mesh_selection, node_graph_viewport, patch_flow_widgets, remove_generation, remove_widget, rename_generation, reorganize, select_generation, set_active_example, set_camera, set_lod_mode, set_show_mode, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun, translate_selection, update_generation_values};
++use semio_s_artifact_procedural_3d_editor_commands::{add_generation, cycle_lod_mode, cycle_show_mode, edit_mesh_selection, import_document_request, knife_mesh_selection, node_graph_viewport, patch_flow_widgets, remove_generation, remove_widget, rename_generation, reorganize, select_generation, set_active_example, set_camera, set_cluster_view, set_lod_mode, set_show_mode, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun, translate_selection, update_generation_values};
+ use semio_s_artifact_procedural_3d_editor_config::{Generation3dConfig, Generation3dConfigMutation};
+ use semio_s_artifact_procedural_3d_editor_selection as selection;
+ use semio_s_artifact_procedural_3d_export_document as export_document;
+@@ -197,7 +197,7 @@
+     assert_eq!(sorted.len(), ids.len(), "duplicate command ids in {ids:?}");
+     assert_eq!(
+         ids.len(),
+-        GENERATION3D_RETAINED_TOOL_IDS.len() + GENERATION3D_FLOW_EVAL_TOOL_IDS.len() + GENERATION3D_CONTRIBUTIONS_TOOL_IDS.len() + GENERATION3D_DOCUMENT_IO_TOOL_IDS.len(),
++        GENERATION3D_RETAINED_TOOL_IDS.len() + GENERATION3D_GRAPH_EDIT_TOOL_IDS.len() + GENERATION3D_FLOW_EVAL_TOOL_IDS.len() + GENERATION3D_CONTRIBUTIONS_TOOL_IDS.len() + GENERATION3D_DOCUMENT_IO_TOOL_IDS.len(),
+         "every Generation3dCommand row must be covered by every_command()"
+     );
+ }
+@@ -208,10 +208,13 @@
+     use semio_plugin::ArtifactOwnedToolJobFactory;
+     let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
+     assert_eq!(GENERATION3D_RETAINED_TOOL_IDS.len(), 33);
++    assert_eq!(GENERATION3D_GRAPH_EDIT_TOOL_IDS, ["nodeGraphEdit"]);
++    assert_eq!(Generation3dGraphEditJobFactory::PUBLICATION_CONTRACTS.len(), 1);
++    assert_eq!(generation3d_graph_edit_contract().max_raw_wire_bytes, GENERATION3D_GRAPH_EDIT_RAW_BYTES);
+     assert_eq!(GENERATION3D_FLOW_EVAL_TOOL_IDS.len(), 5);
+     assert_eq!(GENERATION3D_CONTRIBUTIONS_TOOL_IDS.len(), 1);
+     assert_eq!(GENERATION3D_DOCUMENT_IO_TOOL_IDS.len(), 5);
+-    assert_eq!(<Generation3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 44, "all four factories' proofs, aggregated");
++    assert_eq!(<Generation3dPlayApp as ArtifactEditor>::bounded_first_step_tool_proofs().len(), 45, "all six factories' proofs, aggregated");
+     assert_eq!(Generation3dBoundedCommandJobFactory::PUBLICATION_CONTRACTS.len(), 33);
+     assert_eq!(Generation3dFlowEvalJobFactory::PUBLICATION_CONTRACTS.len(), 3);
+     assert_eq!(Generation3dFlowResponseJobFactory::PUBLICATION_CONTRACTS.len(), 2);
+@@ -226,6 +229,7 @@
+     assert!(GENERATION3D_FLOW_RESPONSE_TOOL_IDS.iter().all(|tool_id| Generation3dFlowResponseJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
+     assert!(GENERATION3D_DOCUMENT_IO_TOOL_IDS.iter().all(|tool_id| Generation3dDocumentIoJobFactory::PUBLICATION_CONTRACTS.iter().any(|contract| contract.tool_id == *tool_id)));
+     let mut sorted_ids = GENERATION3D_RETAINED_TOOL_IDS.to_vec();
++    sorted_ids.extend_from_slice(GENERATION3D_GRAPH_EDIT_TOOL_IDS);
+     sorted_ids.extend_from_slice(GENERATION3D_FLOW_EVAL_TOOL_IDS);
+     sorted_ids.extend_from_slice(GENERATION3D_CONTRIBUTIONS_TOOL_IDS);
+     sorted_ids.extend_from_slice(GENERATION3D_DOCUMENT_IO_TOOL_IDS);
+@@ -309,6 +313,7 @@
+         Generation3dCommand::EditMeshSelection(edit_mesh_selection::EditMeshSelection { cuts: 1, operation: "extrude".into(), amount: 0.1, dx: 0.0, dy: 0.0, dz: 0.0, ..Default::default() }),
+         Generation3dCommand::KnifeMeshSelection(knife_mesh_selection::KnifeMeshSelection { start: [0.0, -1.0, 0.0], end: [0.0, 1.0, 0.0] }),
+         Generation3dCommand::SetWidgetInput(set_widget_input::SetWidgetInput { widget_id: "shape".into(), channel: "width".into(), value: "2".into(), component: None, ..Default::default() }),
++        Generation3dCommand::SetClusterView(set_cluster_view::SetClusterView { cluster_path: "c".into() }),
+     ]
+ }
+ 
+@@ -715,4 +720,83 @@
+             assert_ne!(printed(id, &rest).as_ref(), Some(&complete), "{id}: {argument} reaches the command");
+         }
+     }
++}
++
++/// ⚖️ LAW (the `inside` cases of the shared `🧫️clipboard` table, independently modelled by its `🔬️oracle`): the graph window
++/// reports the cluster it has open with `setClusterView`, and a clipboard paste lands there, else on the top level.
++#[test]
++fn a_clipboard_paste_lands_in_the_cluster_the_graph_window_has_open() {
++    use protocol::{ColdMutation, Mutation};
++    use semio_framework_value::DslValue;
++    use semio_plugin::kernel::{ClipboardFragment, PasteAnchor, PastePlacement};
++    use semio_s_artifact_procedural_3d_mutations::central_apply::apply_generation3d_mutation;
++    let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️clipboard/🔣️.json")).expect("clipboard fixture");
++    let inside = &fixture["inside"];
++    let fragment = ClipboardFragment { schema: node_graph_edit::GENERATION3D_CLIPBOARD_SCHEMA.into(), media_type: semio_plugin::MediaType { class: semio_plugin::MediaClass::ThreeD, form: semio_plugin::MediaForm::Flow }, dsl_text: inside["fragment"].to_string(), pack_bytes: None, source_app: "test".into(), label: "test".into() };
++    let placement = PastePlacement { anchor: PasteAnchor::Original, position: None };
++    let history = semio_plugin::HistoryView::empty();
++    let strings = |value: &serde_json::Value| value.as_array().expect("list").iter().map(|row| row.as_str().expect("text").to_string()).collect::<Vec<_>>();
++    for case in inside["cases"].as_array().expect("cases") {
++        let id = case["id"].as_str().expect("case id");
++        let host_snapshot = semio_framework_pack_json::from_json_str(&inside["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("case document");
++        let mut snapshot = Generation3dSnapshot { host_snapshot, generation: Default::default() };
++        let mut config = Generation3dConfig::default();
++        let mut args: Option<DslValue> = Some(serde_json::json!({ "surfaceId": "graph", "view": { "path": case["path"], "picks": [] } }).into());
++        let command = <Generation3dPlayApp as ArtifactEditor>::command_from_action("setClusterView", &mut args, &mut None).expect("the cluster view decodes");
++        let mut session = FlowEvalSession::new();
++        let doc = semio_plugin::ArtifactView::new(&snapshot, &history);
++        let emitted = command.dispatch(&doc, &semio_plugin::ConfigView { snapshot: &config, window: None }, &mut session).expect("the cluster view is kept");
++        for mutation in &emitted.config_mutations {
++            config = protocol::apply_diff_cold(&mutation.diff(&config).into_parts().0, &config).expect("config diff applies");
++        }
++        assert_eq!(config.cluster(), strings(&case["path"]), "{id}: open cluster");
++        let pasted = <Generation3dPlayApp as ArtifactEditor>::paste_emit(&doc, &semio_plugin::ConfigView { snapshot: &config, window: None }, &fragment, &placement).expect("the fragment pastes");
++        drop(doc);
++        for leaf in pasted.artifact_mutations {
++            apply_generation3d_mutation(&mut snapshot, &leaf).unwrap_or_else(|messages| panic!("{id}: {messages:?}"));
++            leaf.retire_cold();
++        }
++        let mut nodes: Vec<String> = snapshot.host_snapshot.widgets.iter().map(|widget| semio_s_artifact_procedural_3d_model::widget_id(widget).to_string()).collect();
++        nodes.sort();
++        assert_eq!(nodes, strings(&case["nodes"]), "{id}: nodes");
++        let mut inner: Vec<String> = snapshot.host_snapshot.widgets.iter().find_map(|widget| match widget {
++            Widget::Cluster { id, tree, .. } if case["inner"]["cluster"] == id.as_str() => Some(tree.neurons.iter().map(|neuron| neuron.id.clone()).collect()),
++            _ => None,
++        }).expect("cluster");
++        inner.sort();
++        assert_eq!(inner, strings(&case["inner"]["nodes"]), "{id}: inner nodes");
++        snapshot.retire_cold();
++    }
++}
++
++/// ⚖️ LAW: a clipboard paste above the inline bound is handed to the stepped `nodeGraphEdit` route as pages, and the decoded
++/// command builds it into the cluster the graph window has open.
++#[test]
++fn a_large_clipboard_paste_is_handed_to_the_stepped_route() {
++    use semio_plugin::kernel::{ClipboardFragment, PasteAnchor, PastePlacement};
++    let _serial = semio_s_artifact_procedural_3d_testkit::test_serial::lock();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️clipboard/🔣️.json")).expect("clipboard fixture");
++    let inside = &fixture["inside"];
++    let widgets: Vec<serde_json::Value> = (0..150).map(|row| serde_json::json!({ "kind": "inputSlider", "id": format!("p{row}"), "label": "slider", "value": 1, "min": 0, "max": 10, "step": 1 })).collect();
++    let text = serde_json::json!({ "schema": "flow.host_snapshot", "camera": { "x": 0, "y": 0, "zoom": 1 }, "widgets": widgets, "synapses": [], "layout": {} }).to_string();
++    let fragment = ClipboardFragment { schema: node_graph_edit::GENERATION3D_CLIPBOARD_SCHEMA.into(), media_type: semio_plugin::MediaType { class: semio_plugin::MediaClass::ThreeD, form: semio_plugin::MediaForm::Flow }, dsl_text: text, pack_bytes: None, source_app: "test".into(), label: "test".into() };
++    let history = semio_plugin::HistoryView::empty();
++    let host_snapshot = semio_framework_pack_json::from_json_str(&inside["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("case document");
++    let snapshot = Generation3dSnapshot { host_snapshot, generation: Default::default() };
++    let config = Generation3dConfig { cluster_path: "c".into(), ..Default::default() };
++    let doc = semio_plugin::ArtifactView::new(&snapshot, &history);
++    let pasted = <Generation3dPlayApp as ArtifactEditor>::paste_emit(&doc, &semio_plugin::ConfigView { snapshot: &config, window: None }, &fragment, &PastePlacement { anchor: PasteAnchor::Original, position: None }).expect("the fragment is handed over");
++    drop(doc);
++    assert!(pasted.artifact_mutations.is_empty());
++    let [Effect::DispatchAction { action, args, .. }] = pasted.effects.as_slice() else { panic!("one stepped dispatch") };
++    let command = <Generation3dPlayApp as ArtifactEditor>::command_from_action(action, &mut args.clone(), &mut None).expect("the paged paste decodes");
++    let Generation3dCommand::NodeGraphEdit(payload) = command else { panic!("a graph edit") };
++    let mut build = node_graph_edit::stepped_paste(&snapshot.host_snapshot, &payload).expect("admitted").expect("a stepped paste");
++    while !build.step() {}
++    let authored = build.finish(&snapshot.host_snapshot);
++    assert!(!authored.leaves.is_empty());
++    authored.leaves.into_iter().for_each(Generation3dMutation::retire_cold);
++    drop(build);
++    snapshot.retire_cold();
+ }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️work-capacity/🦀️.rs	2026-12-23 06:44:51
+@@ -48,7 +48,7 @@
+     let interaction = protocol::InteractionState::default();
+     let capacity = GENERATION3D_RETAINED_CAPACITY;
+     let instance_owner = semio_plugin::ArtifactInstanceOperationOwnerHandle::new(<Generation3dPlayApp as ArtifactEditor>::build_instance_operation_owner());
+-    for tool_id in GENERATION3D_RETAINED_TOOL_IDS.iter().chain(GENERATION3D_FLOW_EVAL_TOOL_IDS).copied() {
++    for tool_id in GENERATION3D_RETAINED_TOOL_IDS.iter().chain(GENERATION3D_GRAPH_EDIT_TOOL_IDS).chain(GENERATION3D_FLOW_EVAL_TOOL_IDS).copied() {
+         if tool_id == "flowEvalTick" {
+             continue;
+         }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json	2026-12-23 06:44:51
+@@ -199,6 +199,9 @@
+   "nodeGraphViewport": {
+    "exempt": "chrome"
+   },
++  "setClusterView": {
++   "exempt": "chrome"
++  },
+   "setLodMode": {
+    "args": [
+     {
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs	2026-12-23 06:44:51
+@@ -1,6 +1,9 @@
+ //! 🪟️ Artifact editor impl: the artifact editor implementation of the play app, the dispatch-only editor surface. See [`super`].
+ 
+ use super::*;
++
++/// 📨️ The request id of the stepped paste `paste_emit` dispatches.
++const PASTE_DISPATCH_REQUEST: u64 = 106;
+ use semio_plugin::file_transfer::ONE_REQUEST_IMPORT_BYTES;
+ 
+ //#region 🔖️Generation3dPlayApp
+@@ -137,6 +140,7 @@
+     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
+         let controller = registry.controller_id().to_string();
+         registry.register(Generation3dBoundedCommandJobFactory::new(&controller))?;
++        registry.register(Generation3dGraphEditJobFactory::new(&controller))?;
+         registry.register(Generation3dFlowEvalJobFactory::new(&controller))?;
+         registry.register(Generation3dFlowResponseJobFactory::new(&controller))?;
+         registry.register(Generation3dContributionsJobFactory::new(&controller))?;
+@@ -146,6 +150,7 @@
+     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+         if !GENERATION3D_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str())
++            && !GENERATION3D_GRAPH_EDIT_TOOL_IDS.contains(&original.tool_id.as_str())
+             && !GENERATION3D_FLOW_EVAL_TOOL_IDS.contains(&original.tool_id.as_str())
+             && !GENERATION3D_CONTRIBUTIONS_TOOL_IDS.contains(&original.tool_id.as_str())
+             && !GENERATION3D_DOCUMENT_IO_TOOL_IDS.contains(&original.tool_id.as_str())
+@@ -161,6 +166,8 @@
+                 GENERATION3D_CONTRIBUTIONS_RAW_BYTES
+             } else if GENERATION3D_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
+                 GENERATION3D_DOCUMENT_IO_RAW_BYTES
++            } else if GENERATION3D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) {
++                GENERATION3D_GRAPH_EDIT_RAW_BYTES
+             } else if GENERATION3D_FLOW_RESPONSE_TOOL_IDS.contains(&tool_id) {
+                 preview_eval::response_wire::MAXIMUM_WIRE_BYTES
+             } else if GENERATION3D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) {
+@@ -169,6 +176,8 @@
+                 GENERATION3D_RETAINED_RAW_BYTES
+             }, GENERATION3D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation3dPlayApp>>> { if contributions {
+                 Box::new(Generation3dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, registered: false })
++            } else if GENERATION3D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) {
++                Box::new(Generation3dGraphEditWork { session: Generation3dSessionCommandWork::new(tool_id, request.instance_operation_owner.clone()), paste: None })
+             } else if tool_id == import_document_request::GENERATION3D_IMPORT_ACTION {
+                 Box::new(Generation3dImportWork::new(request.instance_operation_owner.clone()))
+             } else if GENERATION3D_DOCUMENT_IO_TOOL_IDS.contains(&tool_id) {
+@@ -277,7 +286,8 @@
+                 <Self as ArtifactEditor>::command_from_action,
+                 |command| match command {
+                     Generation3dCommand::SetContributions(_) => GENERATION3D_CONTRIBUTIONS_RAW_BYTES,
+                     Generation3dCommand::ImportDocument(_) | Generation3dCommand::ExportShapesResolve(_) => GENERATION3D_DOCUMENT_IO_RAW_BYTES,
++                    Generation3dCommand::NodeGraphEdit(_) => GENERATION3D_GRAPH_EDIT_RAW_BYTES,
+                     _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+                 },
+             ),
+@@ -376,12 +386,17 @@
+         semio_s_procedural_core_graph_authoring::cut(&node_graph_edit::GRAPH, &doc.snapshot.host_snapshot, &selected).unwrap_or_default()
+     }
+ 
+-    /// 📥️ Pastes onto the top level as one edit, with what was adjusted as a host notice.
+-    fn paste_emit(doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
+-        let authored = semio_s_procedural_core_graph_authoring::paste(&node_graph_edit::GRAPH, &doc.snapshot.host_snapshot, &[], &fragment.dsl_text, placement).map_err(semio_plugin::kernel::ClipboardError::ParseFailed)?;
+-        let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation, Self::DraftMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
+-        emit.effects.extend(semio_s_procedural_core_graph_authoring::notice_message(&authored.notices).map(|message| Effect::Notify { message }));
+-        Ok(emit)
++    /// 📥️ Pastes into the cluster the graph window has open, else onto the top level, as one edit; a large fragment is re-dispatched to the stepped `nodeGraphEdit` route.
++    fn paste_emit(doc: &ArtifactView<'_, Generation3dSnapshot>, cfg: &ConfigView<'_, Generation3dConfig>, fragment: &semio_plugin::kernel::ClipboardFragment, placement: &semio_plugin::kernel::PastePlacement) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation, Self::DraftMutation>, semio_plugin::kernel::ClipboardError> {
++        use node_graph_edit::{paste_fragment, stepped_arguments, Pasted};
++        match paste_fragment(&doc.snapshot.host_snapshot, &cfg.snapshot.cluster(), &fragment.dsl_text, placement).map_err(semio_plugin::kernel::ClipboardError::ParseFailed)? {
++            Pasted::Now(authored) => {
++                let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation, Self::DraftMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
++                emit.effects.extend(semio_s_procedural_core_graph_authoring::notice_message(&authored.notices).map(|message| Effect::Notify { message }));
++                Ok(emit)
++            }
++            Pasted::Stepped { pages, path, at } => Ok(Emit { effects: vec![Effect::DispatchAction { req: semio_plugin::RequestId(PASTE_DISPATCH_REQUEST), action: "nodeGraphEdit".into(), args: Some(stepped_arguments(pages, &path, at)), delay_ms: 0 }], ..Default::default() }),
++        }
+     }
+ 
+     /// 🕸️ Publishes the graph's namespaced widgets, handles and wires.
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-procedural-generation3d-1-any-editor-config/🥒️.feature new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-procedural-generation3d-1-any-editor-config/🥒️.feature
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-procedural-generation3d-1-any-editor-config/🥒️.feature	2026-12-20 17:05:35
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-procedural-generation3d-1-any-editor-config/🥒️.feature	2026-12-23 06:44:51
+@@ -3,7 +3,7 @@
+ @comparison-ordered-json-v1
+ @mutations-procedural-generation3d-1-any-editor-config
+ Feature: Apply every config state-lane mutation of s.procedural.generation3d's ✏️editor/🎚️config to its committed vector
+-  `Generation3dConfigMutation` is the config lane of this subset's editor: it holds the LOD tier, the preview shading mode, the flow-graph canvas camera, the 3d preview camera, the sun and the selected generation. It is this
++  `Generation3dConfigMutation` is the config lane of this subset's editor: it holds the LOD tier, the preview shading mode, the flow-graph canvas camera, the 3d preview camera, the sun, the selected generation and the open cluster path. It is this
+   repository's own state record, so the case records the no-oracle decision `procedural-generation3d-1-any-editor-config-state-lane-semantics` in
+   `✏️editor/🎚️config/🔮️oracles/🔣️.json` and asserts every law inside the subject handlers through the shared
+   `semio_s_plugin_stdio_test_oracle::law::vector` module: the applied snapshot is the committed after-snapshot, the
+@@ -27,6 +27,7 @@
+       | set-lod-mode |
+       | set-camera |
+       | set-selected-generation |
++      | set-cluster-path |
+ 
+   @id-inverse
+   @level-exhaustive
+@@ -43,6 +44,7 @@
+       | set-lod-mode |
+       | set-camera |
+       | set-selected-generation |
++      | set-cluster-path |
+ 
+   @id-keep
+   @level-exhaustive
+@@ -55,3 +57,4 @@
+       | id |
+       | set-preview-camera |
+       | set-camera |
++      | set-cluster-path |
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-procedural-generation3d-1-any-editor-config/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-procedural-generation3d-1-any-editor-config/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-procedural-generation3d-1-any-editor-config/🦀️.rs	2026-12-20 16:15:17
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🎚️mutate-procedural-generation3d-1-any-editor-config/🦀️.rs	2026-12-23 06:44:51
+@@ -61,6 +61,14 @@
+             outcome: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🧬️set/✅️set/🎯️outcome/🔣️.json"),
+             observable: true,
+         },
++        "set-cluster-path" => Vector {
++            before: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/⬅️before/🔣️.json"),
++            mutation: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🦠️mutation/🔣️.json"),
++            after: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/📸️snapshot/➡️after/🔣️.json"),
++            diff: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🔺️diff/🔣️.json"),
++            outcome: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/✅️set/🎯️outcome/🔣️.json"),
++            observable: true,
++        },
+         other => return Err(format!("no committed vector for {other:?}")),
+     })
+ }
+@@ -82,6 +90,14 @@
+             after: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/📸️snapshot/➡️after/🔣️.json"),
+             diff: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/🔺️diff/🔣️.json"),
+             outcome: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🕸️set/🟰️set/🎯️outcome/🔣️.json"),
++            observable: false,
++        },
++        "set-cluster-path" => Vector {
++            before: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/⬅️before/🔣️.json"),
++            mutation: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🦠️mutation/🔣️.json"),
++            after: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/📸️snapshot/➡️after/🔣️.json"),
++            diff: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🔺️diff/🔣️.json"),
++            outcome: include_str!("../../✏️editor/🎚️config/🧪️tests/🧫️fixtures/🗂️set-cluster/🟰️set/🎯️outcome/🔣️.json"),
+             observable: false,
+         },
+         other => return Err(format!("no committed no-op vector for {other:?}")),
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎛️generate-mode-interactions.json new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎛️generate-mode-interactions.json
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎛️generate-mode-interactions.json	2026-12-20 16:36:15
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎛️generate-mode-interactions.json	2026-12-23 06:44:51
+@@ -44,7 +44,7 @@
+       "id": "procedural-main",
+       "bodyKey": "procedural.play.main",
+       "surfaceKind": "canvas2d",
+-      "actions": ["nodeGraphEdit", "nodeGraphViewport", "setLodMode"],
++      "actions": ["nodeGraphEdit", "nodeGraphViewport", "setClusterView", "setLodMode"],
+       "utilities": [],
+       "rowVerbs": []
+     }
+diff -ruN base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+--- base/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs	2026-12-23 06:44:51
+@@ -87,6 +87,7 @@
+     use semio_s_artifact_procedural_3d_editor_commands::import_document_request;
+     use semio_s_artifact_procedural_3d_node_graph_edit as node_graph_edit;
+     use semio_s_artifact_procedural_3d_editor_commands::node_graph_viewport;
++    use semio_s_artifact_procedural_3d_editor_commands::set_cluster_view;
+     use semio_s_artifact_procedural_3d_editor_commands::patch_flow_widgets;
+     use semio_s_artifact_procedural_3d_editor_commands::remove_generation;
+     use semio_s_artifact_procedural_3d_editor_commands::remove_widget;
+@@ -222,6 +223,7 @@
+                 .shell_command("exportDocument", LocalizedLabel::native("Export Model", "Modell exportieren"), "transfer")
+                 .shell_command("cancelExport", LocalizedLabel::native("Cancel Export", "Export abbrechen"), "transfer")
+                 .command(CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
++                .action_with(ActionDefinition::new("setClusterView", LocalizedLabel::native("Set Cluster View", "Clusteransicht festlegen"), ActionKind::View, "camera").with_in_palette(false))
+                 .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera").with_in_palette(false))
+                 .action_with(ActionDefinition::new("setLodMode", LocalizedLabel::native("Set Lod Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
+                 
+@@ -262,6 +264,7 @@
+                 .action_interactive_job("renameGeneration", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("updateGenerationValues", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
++                .action_interactive_job("setClusterView", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setLodMode", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setShowMode", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("cycleShowMode", InteractiveJobClassification::Migrated)
+@@ -398,6 +401,7 @@
+                     vec![
+                         "nodeGraphEdit".into(),
+                         "nodeGraphViewport".into(),
++                        "setClusterView".into(),
+                         "setLodMode".into(),
+                         "selectNextNode".into(),
+                         "selectPreviousNode".into(),
+@@ -524,6 +528,7 @@
+                 .action_describe("cycleLodMode", LocalizedLabel::native("Switches the 3D preview to the next level of detail in turn; only the view changes.", "Wechselt die 3D-Vorschau reihum zur nächsten Detailstufe; nur die Ansicht ändert sich."))
+                 .action_audience("nodeGraphEdit", semio_plugin::CapabilityAudience::Input)
+                 .action_audience("nodeGraphViewport", semio_plugin::CapabilityAudience::Chrome)
++                .action_audience("setClusterView", semio_plugin::CapabilityAudience::Chrome)
+                 .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
+                 .action_destructive("reorganize")
+                 
+diff -ruN base/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs new/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
+--- base/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs	2026-12-23 06:44:51
++++ new/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs	2026-12-23 06:44:51
+@@ -176,6 +176,7 @@
+         "edit-mesh-selection",
+         "knife-mesh-selection",
+         "set-widget-input",
++        "set-cluster-view",
+     ];
+     let commands = every_command();
+     assert_eq!(commands.len(), expected_keywords.len(), "every_command() and expected_keywords must stay in the same declaration order");
+@@ -232,6 +233,7 @@
+         Generation3dCommand::EditMeshSelection(edit_mesh_selection::EditMeshSelection { cuts: 1, operation: "extrude".into(), amount: 0.1, dx: 0.0, dy: 0.0, dz: 0.0, ..Default::default() }),
+         Generation3dCommand::KnifeMeshSelection(knife_mesh_selection::KnifeMeshSelection { start: [0.0, -1.0, 0.0], end: [0.0, 1.0, 0.0] }),
+         Generation3dCommand::SetWidgetInput(set_widget_input::SetWidgetInput { widget_id: "shape".into(), channel: "width".into(), value: "2".into(), component: None, ..Default::default() }),
++        Generation3dCommand::SetClusterView(set_cluster_view::SetClusterView { cluster_path: "c".into() }),
+     ]
+ }
+ 
+diff -ruN base/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/📥️editor-imports/🦀️.rs new/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/📥️editor-imports/🦀️.rs
+--- base/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/📥️editor-imports/🦀️.rs	2026-12-20 12:22:54
++++ new/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/📥️editor-imports/🦀️.rs	2026-12-23 06:44:51
+@@ -21,6 +21,7 @@
+ use semio_s_artifact_procedural_3d_editor_commands::import_document_request;
+ use semio_s_artifact_procedural_3d_node_graph_edit as node_graph_edit;
+ use semio_s_artifact_procedural_3d_editor_commands::node_graph_viewport;
++use semio_s_artifact_procedural_3d_editor_commands::set_cluster_view;
+ use semio_s_artifact_procedural_3d_editor_commands::patch_flow_widgets;
+ use semio_s_artifact_procedural_3d_editor_commands::remove_generation;
+ use semio_s_artifact_procedural_3d_editor_commands::remove_widget;
+diff -ruN base/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🌀️procedural.json new/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🌀️procedural.json
+--- base/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🌀️procedural.json	2026-12-22 05:38:41
++++ new/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🌀️procedural.json	2026-12-23 06:44:51
+@@ -9,6 +9,7 @@
+     "https://json.schemas.assets.semio-tech.com/app/procedural/2d/transient/mutations.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🧬️mutations/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/app/procedural/2d/transient/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🫧️transient/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/app/procedural/3d/config/mutation/set-camera/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🕸️set-camera/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/app/procedural/3d/config/mutation/set-cluster-path/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🗂️set-cluster-path/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/app/procedural/3d/config/mutation/set-lod-mode/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🔬️set-lod-mode/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/app/procedural/3d/config/mutation/set-preview-camera/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/📷️set-preview-camera/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/app/procedural/3d/config/mutation/set-selected-generation/schema.json": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/🧬️schema/🧬️mutations/🧬️set-selected-generation/🧬️schema/🔣️.json",

@@ -19,3 +19,14 @@ As a finite point-in-time check, `lstat` was performed only on each of the three
 ## Reproduced by official dependency ensure after successful scoped sync
 
 At 14:48 UTC a fresh official all-scope ensure acquired capacity and reached `source.served`, then terminated with the exact reference `27bc568c` (`20261228T144825901Z-20305-835xp5`). The earlier two-scope synchronization completed successfully first. Doctor’s supported repair dry run identified one stale agent session, with no repair for the retirement marker or missing Rust and graph partition image owners. The observed gate remains a specific state requiring original storage custody. This result narrows the root cause without identifying the concrete funded child path. No retirement or mounted storage was changed.
+
+## Later ensure observation
+
+Official run `20261229T180459367Z-73079-z6ul8v` again exited 1 with the same sanitized reference after dependency-preservation verification and `build:source-admission`; its output likewise does not disclose the exact child, sidecar or allocation. Fresh read-only `repo doctor --only=storage,dependencies --json` at 1798569208236 reported both probes OK and only a host-free-space warning (8% free); it did not identify this retirement or offer an exact owner repair. This absence in the broad doctor report does not negate the opener refusal. No marker, journal, mapping, or peer state was changed. The `resumePersistentNativeFundedChildV1` route remains conditional on original authenticated custody, not an independently established standalone recovery command for this case.
+
+
+## Direct scoped producer and recovery ownership
+
+repo dev browser-describe stdio is a documented direct component-owner route that captures release sources while keeping committed descriptor custody on the live owner. It admitted 768 MB and published browser support, but then exited 1 before snapshot/build on the same Unsettled funded retirement retained gate. The native dev entry emitted no run ID; exact output is 🗑️generated/native-stdio-browser-describe.log. No descriptor was produced and no repeat was started.
+
+Read-only cache status did not identify the affected child, fleet storage section exposed no image rows, and current lease status showed no funded-retirement holder. A separate live raster producer holds its own images; this does not establish that it owns the marker. Source inspection identifies an automatic compiler artifact-cache victim path that obtains its own exclusive victim and catalogue leases, recovers exact original charge and binding, then calls retireNativePlatformFundedChildStorageV1. The latter calls resumeFundedChild only under accepted physical-cleanup enrollment and matching parent, allocation and claim, then settles the verified parent charge. No supported standalone command or evidence ties this particular refusal to that cache catalogue. Do not edit sidecars or release another owner.

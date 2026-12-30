@@ -211,11 +211,9 @@ pub struct Puzzle3dWindowTransient {
     pub activation: String,
 }
 
-/// 🏛️ The host activation this window is under: the mode-wide active tool wins, then the window's own
-/// active utility (`ViewModel::for_window_instance` stamps `active_utility_id` from the per-window
-/// map), else nothing. The two are mutually exclusive by the shell's own rule.
+/// 🏛️ Transient input belongs to the gesture the addressed window actually resolves.
 pub fn host_activation(view: Option<&semio_plugin::ViewModel>) -> String {
-    view.and_then(|view| view.active_tool_id.clone().or_else(|| view.active_utility_id.clone())).unwrap_or_default()
+    view.and_then(|view| view.window_input()).unwrap_or_default().to_owned()
 }
 
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned)]

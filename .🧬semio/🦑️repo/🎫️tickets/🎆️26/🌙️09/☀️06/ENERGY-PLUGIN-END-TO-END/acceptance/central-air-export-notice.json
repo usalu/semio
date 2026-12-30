@@ -1,0 +1,7 @@
+{
+  "code": "energy.export.central-air",
+  "cases": [
+    {"format": "idf", "locale": "en", "text": "EnergyPlus idf cannot preserve the central-air design. In Export model, choose JSON."},
+    {"format": "epjson", "locale": "de", "text": "EnergyPlus epjson kann die zentrale Lüftungsauslegung nicht erhalten. Unter Modell exportieren JSON auswählen."}
+  ]
+}

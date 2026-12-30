@@ -1,0 +1,7 @@
+# Guarded backend fix preparation — 29 December
+
+backend-fixes-dry-run.cjs checks all four exact source fragments before writing either target; default invocation is read-only. Its dry run succeeded. It adapts the nonprojected Vite listener callback without confusing its recheck with captured inputs, calls the held recheck after listener drainage before cache publication, and preserves the projected path. It also makes the optimizer environment lookup optional. Application is deferred until the coordinator confirms source capture.
+
+backend-optimizer-cases.json contains four neutral cases. backend-optimizer-probe.cjs extracts the actual optimization guard with the installed TypeScript parser and validates the cases with AJV. The current unmodified source failed the missing-environment case with a TypeError as expected; rerun the same repo tools exec --light node command after applying. This is a focused guard probe, not an end-to-end optimizer test.
+
+For the Vite service, the existing owner suite 💾️storage/🧪️tests/🟦️.ts:57–79 starts two actual nonprojected Vite listeners, checks responses, and aborts and joins both. Run it through repo test-file when admitted. Existing 📥️inputs/🧪️tests/🔬️readiness/🟦️.ts exercises artifact ownership/cancellation. Additional held-input mutation/recheck failure should be tested in the service owner before claiming full validation. No backend source was changed or service restarted.

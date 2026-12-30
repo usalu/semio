@@ -1,0 +1,82 @@
+[
+  {
+    "name": "blank layer groups before and after",
+    "groups": [
+      [],
+      [
+        1,
+        2
+      ],
+      [],
+      [
+        3
+      ],
+      []
+    ],
+    "budget": 2,
+    "drawn": [
+      1,
+      2,
+      3
+    ],
+    "turns": 4
+  },
+  {
+    "name": "one object crosses turns",
+    "groups": [
+      [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    ],
+    "budget": 2,
+    "drawn": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "turns": 3
+  },
+  {
+    "name": "empty page has no decode step",
+    "groups": [],
+    "budget": 1,
+    "drawn": [],
+    "turns": 1
+  },
+  {
+    "name": "only empty paint objects yield",
+    "groups": [
+      [],
+      [],
+      []
+    ],
+    "budget": 1,
+    "drawn": [],
+    "turns": 3
+  },
+  {
+    "name": "all layer groups share one lease",
+    "groups": [
+      [
+        1
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "budget": 20,
+    "drawn": [
+      1,
+      2,
+      3
+    ],
+    "turns": 1
+  }
+]

@@ -1,0 +1,9 @@
+# Single component fresh lane, 02:26
+
+The authored component subcommand accepts `repo <🔌️plugin/🏗️build/🧩️driver-stages/📜️script.ts> component --manifest <repo-relative-Cargo.toml> [--published-emitter <binary:receipt:index-sha256>] [--facet <model|browser>] --fresh-lane` in that order (`📋️contract/🟦️.ts`). `ComponentScript` obtains source root from issued Original authority and requires a managed snapshot root when it differs from repository (`📜️script.ts:19–26`). An arbitrary path or environment is not that authority.
+
+The inferred graph-owned component target hardcodes its `component --manifest` command without fresh lane and sets `forwardAllArgs:false` (`🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs:96–105`). No supported operator invocation was established that both supplies `--fresh-lane` to this target and binds an existing exact held release cut. A direct component invocation under the correct issued snapshot authority is a programmatic route, but this audit did not establish the necessary supported CLI issuer.
+
+More importantly `freshLane` selects an isolated fresh Cargo lane; product reuse is independently enabled by driver and its condition in `component-pass/🟦️.ts:1536` does not test freshLane. No `consume` is passed by `ComponentScript`, so a retained product can bypass the native compiler and provide only derived provenance. The component command also describes and materializes products; no proof it leaves an existing candidate or shared publication outputs untouched. A fresh lane therefore cannot guarantee a full native receipt or serve as independent reproduction.
+
+If a future owned receipt-capturing route builds under the same held cut, toolchain/profile/config and resolved inputs, separately bind a full actual compiler receipt and compare its raw component SHA with the candidate; equality is an observed outcome, never assumed. Preserve candidate custody and all normal gates. No build or source changes occurred.

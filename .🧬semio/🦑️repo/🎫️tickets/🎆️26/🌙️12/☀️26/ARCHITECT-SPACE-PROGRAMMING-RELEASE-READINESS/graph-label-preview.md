@@ -1,0 +1,7 @@
+# Graph label preview
+
+Graph scene projection previously cloned every full authored element name into the node record before publishing it. It now applies the existing `UiText::clipped` display policy before allocating the graph label. The shared UI contract currently permits 512 UTF-8 bytes including the ellipsis. Short names and stable IDs are unchanged, and the original authored name remains intact. Graph node labels remain optional strings in the scene payload.
+
+The shared fixture covers short text, exact and over-limit ASCII, multibyte boundaries, and a 2 MiB authored name. The Ajv/TextEncoder/TextDecoder oracle also reads the canonical contract budget; its Bun test passed (20 assertions, receipt `20261226T234941621Z-1772-dplcnk`). An isolated lightweight Rust harness compiled the actual graph projection and canonical `UiText` clipping functions with stand-in scene/domain types and passed short, multibyte and 2 MiB cases (receipt `20261226T235045390Z-4812-d05h72`); scratch was removed. A native regression additionally checks the real scene encode/decode route, but full workspace native execution remains pending.
+
+The graph module is mounted through the Architect exchange test crate. The exact native request for the label, weight and position regressions is active under `20261226T235331828Z-12364-lf7cvp`. A direct module test-file request correctly reported that the included module has no test target of its own.

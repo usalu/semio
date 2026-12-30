@@ -1,6 +1,77 @@
 //! 🚰️ VDI 3805 valve, radiator and pump sheet checks.
 
 use super::*;
+use semio_s_artifact_norm_vdi3805_checks::names::{attribute_field_name, unit_sign};
+
+/// 💧️ The density of cold water [kg/m³], the water pump data are given for.
+const WATER_KG_M3: f64 = 1000.0;
+/// 🌍️ The acceleration of gravity [m/s²].
+const GRAVITY_M_S2: f64 = 9.81;
+
+/// 💧 A volume flow in m³/h as a row compares it. The shared quantities know no volume flow, so the title of the row names the unit.
+fn hourly(flow_m3_h: f64) -> Quantity {
+    Quantity::new(QuantityKind::Dimensionless, flow_m3_h)
+}
+
+/// 🎚️ Orders the authority limits within 0 to 1; a lower limit of 0 is never proposed, because it reads like a forgotten entry.
+fn authority_remedies(article: &str, attrs: &ValveHeatingAttributes) -> Vec<Remedy> {
+    let (first, second) = (attrs.authority_min.clamp(0.0, 1.0), attrs.authority_max.clamp(0.0, 1.0));
+    let (low, high) = (first.min(second), first.max(second));
+    let (low, high) = if low < high { (low, high) } else if low < 1.0 { (low, 1.0) } else { (0.0, 1.0) };
+    if low == 0.0 {
+        return vec![Remedy::advisory(
+            SubjectRef::new(article, attr_leaf_path(article, "authorityMin"), copy("Minimum authority", "Kleinste Ventilautorität")),
+            copy("Enter both authority limits from the supplier data, above 0 and at most 1.", "Beide Grenzen der Ventilautorität aus den Herstellerdaten eintragen, über 0 und höchstens 1."),
+        )];
+    }
+    let write = |leaf: &str, name: LocalizedCopy, current: f64, required: f64| Write { target: SubjectRef::new(article, attr_leaf_path(article, leaf), name), kind: QuantityKind::Dimensionless, current, required };
+    let writes = [
+        write("authorityMin", copy("Minimum authority", "Kleinste Ventilautorität"), attrs.authority_min, low),
+        write("authorityMax", copy("Maximum authority", "Größte Ventilautorität"), attrs.authority_max, high),
+    ];
+    joint(
+        SubjectRef::new(article, product_path(article, "configuration.attributes"), copy("Valve authority range", "Ventilautoritätsbereich")),
+        writes.into_iter().filter(|write| write.current != write.required).collect(),
+        copy("Order the authority limits within 0 to 1.", "Grenzen der Ventilautorität innerhalb von 0 bis 1 ordnen."),
+    )
+}
+
+/// 📈️ Brings the highest curve point to kvs: lowers every point above it, or raises the highest one.
+fn kvs_curve_remedies(curve_id: &str, curve: &CharacteristicCurve, kvs: f64) -> Vec<Remedy> {
+    let action = copy("Match the highest curve point to kvs.", "Höchsten Kennlinienpunkt an kvs angleichen.");
+    if !(kvs > 0.0) {
+        return vec![Remedy::advisory(curve_subject(curve_id), action)];
+    }
+    let above: Vec<usize> = (0..curve.points.len()).filter(|index| curve.points[*index].y > kvs).collect();
+    let highest = (0..curve.points.len()).max_by(|a, b| curve.points[*a].y.total_cmp(&curve.points[*b].y));
+    let moved = if above.is_empty() { highest.into_iter().collect() } else { above };
+    let writes = moved.into_iter().map(|index| Write { target: curve_point_subject(curve_id, index, "y"), kind: QuantityKind::Dimensionless, current: curve.points[index].y, required: kvs }).collect();
+    joint(curve_subject(curve_id), writes, action)
+}
+
+/// 📍️ Moves a point to x ≥ 0 and into 0 ≤ y ≤ `top`.
+fn point_remedies(curve_id: &str, index: usize, point: &CurvePoint, top: f64) -> Vec<Remedy> {
+    let writes = [("x", point.x, point.x.max(0.0)), ("y", point.y, point.y.max(0.0).min(top.max(0.0)))]
+        .into_iter()
+        .filter(|(_, current, required)| current != required)
+        .map(|(axis, current, required)| Write { target: curve_point_subject(curve_id, index, axis), kind: QuantityKind::Dimensionless, current, required })
+        .collect();
+    joint(curve_subject(curve_id), writes, copy("Move the point into the admitted range.", "Punkt in den zulässigen Bereich verschieben."))
+}
+
+/// ⚙️ Caps an efficiency above 1; a missing one comes from the supplier.
+fn efficiency_remedy(article: &str, efficiency: f64) -> Remedy {
+    let target = SubjectRef::new(article, attr_leaf_path(article, "hydraulicEfficiency"), copy("Hydraulic efficiency", "Hydraulischer Wirkungsgrad"));
+    if efficiency > 1.0 {
+        return Remedy::at_most(target, Quantity::new(QuantityKind::Dimensionless, efficiency), Quantity::new(QuantityKind::Dimensionless, 1.0), copy("Lower the hydraulic efficiency to at most 1.", "Hydraulischen Wirkungsgrad auf höchstens 1 senken."));
+    }
+    Remedy::advisory(target, copy("Enter the hydraulic efficiency from the supplier data.", "Hydraulischen Wirkungsgrad aus den Herstellerdaten eintragen."))
+}
+
+/// 📈️ A flow characteristic over the stroke is judged against kvs by its name or by its units, so a new name does not switch the comparison off.
+fn is_kvs_curve(curve_id: &str, curve: &CharacteristicCurve) -> bool {
+    curve_id.contains("kvs") || (curve.x_unit.symbol == "%" && (curve.y_unit.symbol == "m3/h" || curve.y_unit.kind == VdiQuantityKind::Volume))
+}
 
 pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct, attrs: &ValveHeatingAttributes) -> Vec<CheckResult> {
     let mut out = Vec::new();
@@ -14,10 +85,10 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
         .annex(ANNEX)
         .utilization(Quantity::new(QuantityKind::Dimensionless, if dn_ok { 1.0 } else { 2.0 }), Quantity::new(QuantityKind::Dimensionless, 1.0));
     if dn_ok {
-        dn_builder = dn_builder.explanation(copy(format!("DN {} is in the admitted series.", attrs.dn), format!("DN {} liegt in der zugelassenen Reihe.", attrs.dn)));
+        dn_builder = dn_builder.explanation(copy(format!("DN {} is in the series of this program.", attrs.dn), format!("DN {} liegt in der Reihe dieses Programms.", attrs.dn)));
     } else {
         dn_builder = dn_builder
-            .explanation(copy(format!("DN {} is not in the VDI 3805 Blatt 2 series.", attrs.dn), format!("DN {} ist nicht in der VDI-3805-Blatt-2-Reihe.", attrs.dn)))
+            .explanation(copy(format!("DN {} is not in the series of this program.", attrs.dn), format!("DN {} ist nicht in der Reihe dieses Programms.", attrs.dn)))
             .remedy(Remedy::exactly(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.dn"), copy("Nominal diameter", "Nennweite")),
                 Quantity::new(QuantityKind::Dimensionless, attrs.dn as f64),
@@ -25,45 +96,51 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
                 copy(format!("Change DN from {} to {}.", attrs.dn, nearest), format!("DN von {} auf {} ändern.", attrs.dn, nearest)),
             ));
     }
-    out.push(dn_builder.build());
+    out.push(unsourced(dn_builder.build(), "the series of nominal diameters", "die Reihe der Nennweiten"));
 
-    let min_kvs = valve_min_kvs_m3_h(if dn_ok { attrs.dn } else { nearest });
+    let kvs_row = kvs_min_row(if dn_ok { attrs.dn } else { nearest });
+    let min_kvs = registry_limit(&kvs_row);
     let kvs_h = attrs.kvs_m3_h();
-    let mut kvs_builder = CheckResult::assess(format!("vdi3805.2.kvs.{article}"), part.clone(), clause("2", "4.2.2"), subject.clone(), copy("Flow coefficient kvs", "Durchflusskoeffizient kvs"))
+    let mut kvs_builder = CheckResult::assess(format!("vdi3805.2.kvs.{article}"), part.clone(), clause("2", "4.2.2"), subject.clone(), copy("Flow coefficient kvs in m³/h", "Durchflusskoeffizient kvs in m³/h"))
         .annex(ANNEX)
-        .minimum(Quantity::new(QuantityKind::Volume, attrs.kvs_m3_s), Quantity::new(QuantityKind::Volume, min_kvs / 3600.0));
+        .minimum(hourly(kvs_h), hourly(min_kvs));
     if kvs_h + 1e-12 >= min_kvs {
-        kvs_builder = kvs_builder.explanation(copy(format!("kvs = {kvs_h:.3} m³/h ≥ {min_kvs:.3} m³/h for DN {}.", attrs.dn), format!("kvs = {kvs_h:.3} m³/h ≥ {min_kvs:.3} m³/h für DN {}.", attrs.dn)));
+        kvs_builder = kvs_builder.explanation(copy(format!("kvs = {kvs_h:.3} m³/h ≥ {min_kvs:.3} m³/h for DN {}.", attrs.dn), format!("kvs = {} m³/h ≥ {} m³/h für DN {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{kvs_h:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{min_kvs:.3}")), attrs.dn)));
     } else {
         kvs_builder = kvs_builder
-            .explanation(copy(format!("kvs = {kvs_h:.3} m³/h below Blatt 2 minimum {min_kvs:.3} m³/h.",), format!("kvs = {kvs_h:.3} m³/h unter Blatt-2-Minimum {min_kvs:.3} m³/h.")))
+            .explanation(copy(format!("kvs = {kvs_h:.3} m³/h is below the minimum {min_kvs:.3} m³/h of this program.",), format!("kvs = {} m³/h liegt unter dem Minimum {} m³/h dieses Programms.", semio_s_plugin_norm_compliance::german_number(format_args!("{kvs_h:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{min_kvs:.3}")))))
             .remedy(Remedy::at_least(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.kvsM3S"), copy("Flow coefficient kvs", "Durchflusskoeffizient kvs")),
                 Quantity::new(QuantityKind::Volume, attrs.kvs_m3_s),
                 Quantity::new(QuantityKind::Volume, min_kvs / 3600.0),
-                copy(format!("Increase kvs from {kvs_h:.3} m³/h to at least {min_kvs:.3} m³/h."), format!("kvs von {kvs_h:.3} m³/h auf mindestens {min_kvs:.3} m³/h erhöhen.")),
+                copy(format!("Increase kvs from {kvs_h:.3} m³/h to at least {min_kvs:.3} m³/h."), format!("kvs von {} m³/h auf mindestens {} m³/h erhöhen.", semio_s_plugin_norm_compliance::german_number(format_args!("{kvs_h:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{min_kvs:.3}")))),
             ));
     }
-    out.push(kvs_builder.build());
+    if attrs.dn == 0 && kvs_h + 1e-12 >= min_kvs {
+        kvs_builder = left_open(kvs_builder, vec![SubjectRef::new(article, attr_leaf_path(article, "dn"), copy("Nominal diameter", "Nennweite"))]);
+    }
+    out.push(rests_on_rows(kvs_h < 0.0, kvs_builder.build(), &[&kvs_row]));
 
-    let pc_ok = !attrs.pressure_class.is_empty();
+    let pc_ok = !attrs.pressure_class.trim().is_empty();
     let mut pc = CheckResult::assess(format!("vdi3805.2.pn.{article}"), part.clone(), clause("2", "4.2.3"), subject.clone(), copy("Pressure class", "Druckstufe"))
         .annex(ANNEX)
         .status(if pc_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if pc_ok {
-        pc = pc.explanation(copy(format!("Pressure class {} present.", attrs.pressure_class), format!("Druckstufe {} vorhanden.", attrs.pressure_class)));
+        let name = semio_s_artifact_norm_vdi3805_checks::names::pressure_class_name(&attrs.pressure_class);
+        pc = pc.explanation(copy(format!("Pressure class: {}.", name.en), format!("Druckstufe: {}.", name.de)));
     } else {
         pc = pc
             .explanation(copy("Pressure class is empty.", "Druckstufe fehlt."))
             .remedy(Remedy::one_of(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.pressureClass"), copy("Pressure class", "Druckstufe")),
-                vec!["PN6".into(), "PN10".into(), "PN16".into(), "PN25".into()],
+                codes(PRESSURE_CLASS_CODES),
                 copy("Set pressure class to a PN series value (e.g. PN16).", "Druckstufe auf einen PN-Wert setzen (z. B. PN16)."),
             ));
     }
-    out.push(pc.build());
+    out.push(unsourced(pc.build(), "the list of pressure classes", "die Liste der Druckstufen"));
 
     let ct = attrs.connection_type.as_str();
+    let ct_name = semio_s_artifact_norm_vdi3805_checks::names::connection_type_name(ct);
     let ct_ord = CONNECTION_TYPE_CODES.iter().position(|c| *c == ct).map(|i| (i + 1) as f64).unwrap_or(0.0);
     let ct_ok = ct_ord > 0.0;
     let mut ct_check = CheckResult::assess(format!("vdi3805.2.connectionType.{article}"), part.clone(), clause("2", "4.2.5"), subject.clone(), copy("Connection type", "Anschlussart"))
@@ -71,34 +148,36 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
         .minimum(Quantity::new(QuantityKind::Dimensionless, ct_ord), Quantity::new(QuantityKind::Dimensionless, 1.0))
         .status(if ct_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if ct_ok {
-        ct_check = ct_check.explanation(copy(format!("connectionType `{ct}` is in the Blatt 2 code list."), format!("connectionType `{ct}` ist in der Blatt-2-Codeliste.")));
+        ct_check = ct_check.explanation(copy(format!("Connection type {} is in the code list of this program.", ct_name.en), format!("Die Anschlussart {} steht in der Codeliste dieses Programms.", ct_name.de)));
     } else {
         ct_check = ct_check
             .explanation(copy(
-                if ct.is_empty() { "Mandatory connectionType omitted from record 210.".into() } else { format!("connectionType `{ct}` is not in the Blatt 2 code list.") },
-                if ct.is_empty() { "Pflichtfeld connectionType fehlt im Satz 210.".into() } else { format!("connectionType `{ct}` ist nicht in der Blatt-2-Codeliste.") },
+                if ct.is_empty() { "The mandatory connection type is missing in record 210.".into() } else { format!("Connection type `{ct}` is not in the code list of this program.") },
+                if ct.is_empty() { "Die Pflichtangabe Anschlussart fehlt in Satz 210.".into() } else { format!("Die Anschlussart `{ct}` steht nicht in der Codeliste dieses Programms.") },
             ))
             .remedy(Remedy::one_of(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.connectionType"), copy("Connection type", "Anschlussart")),
                 CONNECTION_TYPE_CODES.iter().map(|s| (*s).to_string()).collect(),
-                copy("Set connectionType to a Blatt code-list value (e.g. flange).", "connectionType auf einen Blatt-Codelistenwert setzen (z. B. flange)."),
+                copy("Choose a connection type of the code list.", "Anschlussart aus der Codeliste wählen."),
             ));
     }
-    out.push(ct_check.build());
+    out.push(unsourced(ct_check.build(), "the list of connection types", "die Liste der Anschlussarten"));
 
     if !attrs.pressure_class.is_empty() && !PRESSURE_CLASS_CODES.iter().any(|c| *c == attrs.pressure_class.as_str()) {
-        out.push(
+        out.push(unsourced(
             CheckResult::assess(format!("vdi3805.2.pn.domain.{article}"), part.clone(), clause("2", "4.2.3"), subject.clone(), copy("Pressure class domain", "Druckstufen-Wertebereich"))
                 .annex(ANNEX)
                 .status(CheckStatus::Fail)
-                .explanation(copy(format!("pressureClass `{}` is not an admitted PN code.", attrs.pressure_class), format!("pressureClass `{}` ist kein zugelassener PN-Code.", attrs.pressure_class)))
+                .explanation(copy(format!("Pressure class `{}` is not an admitted PN code.", attrs.pressure_class), format!("Die Druckstufe `{}` ist kein zugelassener PN-Code.", attrs.pressure_class)))
                 .remedy(Remedy::one_of(
                     SubjectRef::new(article, product_path(article, "configuration.attributes.pressureClass"), copy("Pressure class", "Druckstufe")),
                     PRESSURE_CLASS_CODES.iter().map(|s| (*s).to_string()).collect(),
                     copy("Choose an admitted PN class (PN6…PN40).", "Zugelassene PN-Klasse wählen (PN6…PN40)."),
                 ))
                 .build(),
-        );
+            "the list of pressure classes",
+            "die Liste der Druckstufen",
+        ));
     }
 
     let auth_ok = attrs.authority_min < attrs.authority_max && attrs.authority_min >= 0.0 && attrs.authority_max <= 1.0;
@@ -106,16 +185,14 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
         .annex(ANNEX)
         .status(if auth_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if auth_ok {
-        auth = auth.explanation(copy(format!("Authority [{}, {}] is valid.", attrs.authority_min, attrs.authority_max), format!("Autorität [{}, {}] ist gültig.", attrs.authority_min, attrs.authority_max)));
+        auth = auth.explanation(copy(format!("Authority [{}, {}] is valid.", attrs.authority_min, attrs.authority_max), format!("Autorität [{}; {}] ist gültig.", semio_s_plugin_norm_compliance::german_number(attrs.authority_min), semio_s_plugin_norm_compliance::german_number(attrs.authority_max))));
     } else {
         auth = auth
-            .explanation(copy(format!("Authority [{}, {}] is invalid.", attrs.authority_min, attrs.authority_max), format!("Autorität [{}, {}] ist ungültig.", attrs.authority_min, attrs.authority_max)))
-            .remedy(Remedy::exactly(
-                SubjectRef::new(article, product_path(article, "configuration.attributes.authorityMax"), copy("Authority max", "Autorität max")),
-                Quantity::new(QuantityKind::Dimensionless, attrs.authority_max),
-                Quantity::new(QuantityKind::Dimensionless, (attrs.authority_min + 0.2).min(1.0).max(attrs.authority_min + 0.05)),
-                copy("Set authorityMax above authorityMin within [0, 1].", "authorityMax oberhalb von authorityMin im Intervall [0, 1] setzen."),
-            ));
+            .explanation(copy(format!("Authority [{}, {}] is invalid.", attrs.authority_min, attrs.authority_max), format!("Autorität [{}; {}] ist ungültig.", semio_s_plugin_norm_compliance::german_number(attrs.authority_min), semio_s_plugin_norm_compliance::german_number(attrs.authority_max))));
+        auth = remedied(auth, authority_remedies(article, attrs));
+    }
+    if auth_ok && attrs.authority_min == 0.0 {
+        auth = open_unless_stated(auth, document, vec![SubjectRef::new(article, attr_leaf_path(article, "authorityMin"), copy("Minimum authority", "Kleinste Ventilautorität"))]);
     }
     out.push(auth.build());
 
@@ -126,103 +203,87 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
                 .annex(ANNEX)
                 .status(if mono { CheckStatus::Pass } else { CheckStatus::Fail });
             if mono {
-                c = c.explanation(copy(format!("Curve {curve_id} is non-decreasing.",), format!("Kennlinie {curve_id} ist monoton steigend.")));
-            } else if let Some((idx, current_y, required_y)) = mono_increasing_remedy(curve) {
-                let axis = if curve.points.get(idx).is_some_and(|p| curve.points.get(idx - 1).is_some_and(|prev| p.x + 1e-12 < prev.x)) {
-                    "x"
-                } else {
-                    "y"
-                };
-                let (cur, req) = if axis == "x" {
-                    let prev = curve.points[idx - 1].x;
-                    (curve.points[idx].x, prev)
-                } else {
-                    (current_y, required_y)
-                };
-                c = c
-                    .explanation(copy(format!("Curve {curve_id} is not monotonic.",), format!("Kennlinie {curve_id} ist nicht monoton.")))
-                    .remedy(Remedy::exactly(
-                        SubjectRef::new(curve_id, curve_point_path(curve_id, idx, axis), copy("Curve point", "Kennlinienpunkt")),
-                        Quantity::new(QuantityKind::Dimensionless, cur),
-                        Quantity::new(QuantityKind::Dimensionless, req),
-                        copy(
-                            format!("Raise points[{idx}].{axis} so the curve is non-decreasing."),
-                            format!("points[{idx}].{axis} anheben, damit die Kennlinie monoton steigt."),
-                        ),
-                    ));
+                c = c.explanation(copy(format!("Curve `{curve_id}` never falls."), format!("Kennlinie `{curve_id}` fällt nie.")));
+            } else {
+                c = c.explanation(copy(format!("Curve `{curve_id}` is not monotonic."), format!("Kennlinie `{curve_id}` ist nicht monoton.")));
+                c = remedied(c, curve_order_remedies(curve_id, curve, Course::Rising, copy("Raise the points that run back.", "Zurücklaufende Punkte anheben.")));
             }
-            out.push(c.build());
-            if curve_id.contains("kvs") {
+            if mono {
+                c = open_curve(c, document, curve_id, curve, true);
+            }
+            out.push(unsourced(c.build(), "a rule for the course of the curve", "eine Regel für den Verlauf der Kennlinie"));
+            if is_kvs_curve(curve_id, curve) {
                 let ymax = curve.points.iter().map(|p| p.y).fold(0.0_f64, f64::max);
-                let span_ok = (ymax - attrs.kvs_m3_h()).abs() <= attrs.kvs_m3_h().max(1.0) * 0.05 + 1e-9;
-                let mut ks = CheckResult::assess(format!("vdi3805.2.curve.kvsMatch.{article}.{curve_id}"), part.clone(), clause("2", "5.1"), subject.clone(), copy("kvs curve endpoint", "kvs-Kennlinienendpunkt"))
+                let band = registry_limit(KVS_BAND);
+                let span_ok = attrs.kvs_m3_h() >= 0.0 && (ymax - attrs.kvs_m3_h()).abs() <= attrs.kvs_m3_h().max(1.0) * band + 1e-9;
+                let mut ks = CheckResult::assess(format!("vdi3805.2.curve.kvsMatch.{article}.{curve_id}"), part.clone(), clause("2", "5.1"), subject.clone(), copy("kvs curve endpoint in m³/h", "kvs-Kennlinienendpunkt in m³/h"))
                     .annex(ANNEX)
-                    .minimum(Quantity::new(QuantityKind::Volume, ymax / 3600.0), Quantity::new(QuantityKind::Volume, attrs.kvs_m3_s * 0.95));
+                    .minimum(hourly(ymax), hourly(attrs.kvs_m3_h() * (1.0 - band)))
+                    .status(if span_ok { CheckStatus::Pass } else { CheckStatus::Fail });
+                let ceiling = attrs.kvs_m3_h() + attrs.kvs_m3_h().max(1.0) * band;
+                if !span_ok && ymax > ceiling {
+                    ks = ks.utilization(hourly(ymax), hourly(ceiling));
+                }
                 if span_ok {
-                    ks = ks.explanation(copy(format!("Curve max y={ymax:.3} matches kvs={:.3} m³/h.", attrs.kvs_m3_h()), format!("Kennlinien-Max y={ymax:.3} entspricht kvs={:.3} m³/h.", attrs.kvs_m3_h())));
+                    ks = ks.explanation(copy(format!("The largest y of the curve, {ymax:.3}, matches kvs = {:.3} m³/h.", attrs.kvs_m3_h()), format!("Das größte y der Kennlinie, {}, entspricht kvs = {} m³/h.", semio_s_plugin_norm_compliance::german_number(format_args!("{ymax:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", attrs.kvs_m3_h())))));
                 } else {
                     ks = ks
-                        .explanation(copy(format!("Curve max y={ymax:.3} disagrees with kvs={:.3} m³/h.", attrs.kvs_m3_h()), format!("Kennlinien-Max y={ymax:.3} weicht von kvs={:.3} m³/h ab.", attrs.kvs_m3_h())))
-                        .remedy(Remedy::exactly(
-                            SubjectRef::new(curve_id, curve_point_path(curve_id, curve.points.len().saturating_sub(1), "y"), copy("Curve end y", "Kennlinienende y")),
-                            Quantity::new(QuantityKind::Dimensionless, ymax),
-                            Quantity::new(QuantityKind::Dimensionless, attrs.kvs_m3_h()),
-                            copy("Align the kvs curve endpoint with configuration.attributes.kvs.", "kvs-Kennlinienendpunkt an configuration.attributes.kvs angleichen."),
-                        ));
+                        .explanation(copy(format!("The largest y of the curve, {ymax:.3}, departs from kvs = {:.3} m³/h.", attrs.kvs_m3_h()), format!("Das größte y der Kennlinie, {}, weicht von kvs = {} m³/h ab.", semio_s_plugin_norm_compliance::german_number(format_args!("{ymax:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", attrs.kvs_m3_h())))));
+                    ks = remedied(ks, kvs_curve_remedies(curve_id, curve, attrs.kvs_m3_h()));
                 }
-                out.push(ks.build());
+                out.push(rests_on_rows(attrs.kvs_m3_h() < 0.0, ks.build(), &[KVS_BAND]));
                 for (pi, pt) in curve.points.iter().enumerate() {
-                    let upper = attrs.kvs_m3_h() * 1.05 + 1e-9;
+                    let upper = attrs.kvs_m3_h() * (1.0 + registry_limit(KVS_BAND)) + 1e-9;
                     let in_band = pt.y >= -1e-12 && pt.y <= upper && pt.x >= -1e-12;
                     let mut pb = CheckResult::assess(format!("vdi3805.2.curve.point.{article}.{curve_id}.{pi}"), part.clone(), clause("2", "5.1"), subject.clone(), copy("Curve point envelope", "Kennlinienpunkt-Hüllkurve"))
                         .annex(ANNEX)
                         .utilization(Quantity::new(QuantityKind::Dimensionless, pt.y.max(0.0)), Quantity::new(QuantityKind::Dimensionless, upper.max(1e-9)));
                     if in_band {
-                        pb = pb.explanation(copy(format!("Point[{pi}]=({:.3},{:.3}) within kvs envelope.", pt.x, pt.y), format!("Punkt[{pi}]=({:.3},{:.3}) innerhalb der kvs-Hüllkurve.", pt.x, pt.y)));
+                        pb = pb.explanation(copy(format!("Point {} ({:.3}, {:.3}) lies within the kvs envelope.", pi + 1, pt.x, pt.y), format!("Punkt {} ({}; {}) liegt innerhalb der kvs-Hüllkurve.", pi + 1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", pt.x)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", pt.y)))));
                     } else {
-                        pb = pb
-                            .status(CheckStatus::Fail)
-                            .explanation(copy(format!("Point[{pi}] y={:.3} outside [0, {:.3}].", pt.y, upper), format!("Punkt[{pi}] y={:.3} außerhalb [0, {:.3}].", pt.y, upper)))
-                            .remedy(Remedy::exactly(
-                                SubjectRef::new(curve_id, curve_point_path(curve_id, pi, "y"), copy("Curve point y", "Kennlinienpunkt y")),
-                                Quantity::new(QuantityKind::Dimensionless, pt.y),
-                                Quantity::new(QuantityKind::Dimensionless, attrs.kvs_m3_h().min(pt.y.max(0.0))),
-                                copy("Bring the curve point back inside the kvs envelope.", "Kennlinienpunkt zurück in die kvs-Hüllkurve bringen."),
-                            ));
+                        pb = pb.status(CheckStatus::Fail).explanation(copy(
+                            format!("Point {} ({:.3}, {:.3}) lies outside x ≥ 0 and 0 ≤ y ≤ {upper:.3}.", pi + 1, pt.x, pt.y),
+                            format!("Punkt {} ({}; {}) liegt außerhalb von x ≥ 0 und 0 ≤ y ≤ {}.", pi + 1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", pt.x)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", pt.y)), semio_s_plugin_norm_compliance::german_number(format_args!("{upper:.3}"))),
+                        ));
+                        pb = remedied(pb, point_remedies(curve_id, pi, pt, attrs.kvs_m3_h()));
                     }
-                    out.push(pb.build());
+                    if in_band {
+                        pb = open_unless_stated(pb, document, blank_axes(curve_id, pi, pt, true));
+                    }
+                    out.push(rests_on_rows(pt.x < -1e-12 || pt.y < -1e-12, pb.build(), &[KVS_BAND]));
                 }
-                let symbol_ok = curve.x_unit.symbol == "%"
-                    && (curve.y_unit.symbol == "m3/h" || curve.y_unit.symbol == "m³/h");
-                let delta_ok = curve.x_unit.delta && !curve.y_unit.delta;
-                let factor_ok = curve.x_unit.si_factor > 0.0 && curve.y_unit.si_factor > 0.0;
-                let units_ok = symbol_ok && delta_ok && factor_ok;
+                let (x_met, x_contradicts, mut repairs) = unit_conditions(curve_id, "x", &curve.x_unit, &[("%", true, 0.01)]);
+                let (y_met, y_contradicts, y_repairs) = unit_conditions(curve_id, "y", &curve.y_unit, &[("m3/h", false, 1.0 / 3600.0)]);
+                repairs.extend(y_repairs);
+                let units_ok = repairs.is_empty();
                 let mut xu = CheckResult::assess(format!("vdi3805.2.curve.units.{article}.{curve_id}"), part.clone(), clause("2", "5.1"), subject.clone(), copy("Curve unit metadata", "Kennlinien-Einheitenmetadaten"))
                     .annex(ANNEX)
-                    .minimum(
-                        Quantity::new(QuantityKind::Dimensionless, if units_ok { curve.x_unit.si_factor.min(curve.y_unit.si_factor) } else { 0.0 }),
-                        Quantity::new(QuantityKind::Dimensionless, 1e-12),
-                    )
+                    .minimum(Quantity::new(QuantityKind::Dimensionless, (x_met + y_met) as f64), Quantity::new(QuantityKind::Dimensionless, 6.0))
                     .status(if units_ok { CheckStatus::Pass } else { CheckStatus::Fail });
                 if units_ok {
                     xu = xu.explanation(copy(
-                        format!("Units {}/{} (delta/abs) with SI factors {}/{}.", curve.x_unit.symbol, curve.y_unit.symbol, curve.x_unit.si_factor, curve.y_unit.si_factor),
-                        format!("Einheiten {}/{} (delta/abs) mit SI-Faktoren {}/{}.", curve.x_unit.symbol, curve.y_unit.symbol, curve.x_unit.si_factor, curve.y_unit.si_factor),
+                        format!("Units {} (difference) and {} (absolute) with the factors {} and {} to SI.", unit_sign(&curve.x_unit.symbol), unit_sign(&curve.y_unit.symbol), curve.x_unit.si_factor, curve.y_unit.si_factor),
+                        format!("Einheiten {} (Differenz) und {} (absolut) mit den Faktoren {} und {} nach SI.", unit_sign(&curve.x_unit.symbol), unit_sign(&curve.y_unit.symbol), semio_s_plugin_norm_compliance::german_number(curve.x_unit.si_factor), semio_s_plugin_norm_compliance::german_number(curve.y_unit.si_factor)),
                     ));
                 } else {
                     xu = xu
                         .explanation(copy(
-                            "kvs curve units must be % (delta) over m3/h (absolute) with positive si_factor.",
-                            "kvs-Kennlinieneinheiten müssen % (delta) über m3/h (absolut) mit positivem si_factor sein.",
-                        ))
-                        .remedy(Remedy::exactly(
-                            SubjectRef::new(curve_id, format!("curves[id={curve_id}].xUnit.symbol"), copy("X unit symbol", "X-Einheitensymbol")),
-                            Quantity::new(QuantityKind::Dimensionless, 0.0),
-                            Quantity::new(QuantityKind::Dimensionless, 1.0),
-                            copy("Set xUnit.symbol to `%` (delta) and yUnit.symbol to `m3/h` with positive si_factor.", "xUnit.symbol auf `%` (delta) und yUnit.symbol auf `m3/h` mit positivem si_factor setzen."),
+                            "The kvs curve needs % (difference) on x and m³/h (absolute) on y, each with its factor to SI.",
+                            "Die kvs-Kennlinie braucht % (Differenz) auf x und m³/h (absolut) auf y, jeweils mit ihrem Faktor nach SI.",
                         ));
+                    xu = remedied(xu, repairs);
                 }
-                out.push(xu.build());
+                out.push(unsourced_unless(x_contradicts || y_contradicts, xu.build(), "the units of the kvs curve", "die Einheiten der kvs-Kennlinie"));
+            } else {
+                out.push(
+                    CheckResult::assess(format!("vdi3805.2.curve.kvsMatch.{article}.{curve_id}"), part.clone(), clause("2", "5.1"), subject.clone(), copy("kvs curve endpoint", "kvs-Kennlinienendpunkt"))
+                        .annex(ANNEX)
+                        .not_applicable(copy(
+                            format!("Neither the name nor the units of `{curve_id}` identify a kvs curve, so it is not compared with kvs."),
+                            format!("Weder Name noch Einheiten von `{curve_id}` weisen eine kvs-Kennlinie aus; sie wird nicht mit kvs verglichen."),
+                        ))
+                        .build(),
+                );
             }
         }
     }
@@ -241,38 +302,39 @@ pub(super) fn check_radiator(product: &CatalogueProduct, attrs: &RadiatorAttribu
         phi = phi.explanation(copy(format!("Φ = {:.0} W at 75/65/20 °C.", attrs.standard_output_w), format!("Φ = {:.0} W bei 75/65/20 °C.", attrs.standard_output_w)));
     } else {
         phi = phi
-            .explanation(copy("Standard output missing or non-positive.", "Normwärmeleistung fehlt oder ist nicht positiv."))
+            .explanation(copy("The standard output is missing or below 1 W.", "Die Normwärmeleistung fehlt oder liegt unter 1 W."))
             .remedy(Remedy::at_least(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.standardOutputW"), copy("Standard output", "Normwärmeleistung")),
                 Quantity::new(QuantityKind::Power, attrs.standard_output_w),
-                Quantity::new(QuantityKind::Power, 500.0),
-                copy("Set standardOutputW to the EN 442 / Blatt 6 rated output in watts.", "standardOutputW auf die EN-442-/Blatt-6-Nennleistung in Watt setzen."),
+                Quantity::new(QuantityKind::Power, 1.0),
+                copy("Enter the standard output from the supplier data, at least 1 W.", "Normwärmeleistung aus den Herstellerdaten eintragen, mindestens 1 W."),
             ));
     }
-    out.push(phi.build());
+    out.push(unsourced_unless(attrs.standard_output_w < 0.0, phi.build(), "a smallest standard output", "eine kleinste Normwärmeleistung"));
 
-    let n_ok = attrs.heat_exponent_n >= RADIATOR_N_MIN && attrs.heat_exponent_n <= RADIATOR_N_MAX;
+    let (n_min, n_max) = (registry_limit(HEAT_EXPONENT_MIN), registry_limit(HEAT_EXPONENT_MAX));
+    let n_ok = attrs.heat_exponent_n >= n_min && attrs.heat_exponent_n <= n_max;
     let mut n = CheckResult::assess(format!("vdi3805.6.n.{article}"), part.clone(), clause("6", "4.2"), subject.clone(), copy("Heat exponent n", "Heizexponent n"))
         .annex(ANNEX)
         .utilization(
             Quantity::new(QuantityKind::Dimensionless, attrs.heat_exponent_n),
-            Quantity::new(QuantityKind::Dimensionless, RADIATOR_N_MAX),
+            Quantity::new(QuantityKind::Dimensionless, n_max),
         )
         .status(if n_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if n_ok {
-        n = n.explanation(copy(format!("n = {:.3} within [{RADIATOR_N_MIN}, {RADIATOR_N_MAX}].", attrs.heat_exponent_n), format!("n = {:.3} im Bereich [{RADIATOR_N_MIN}, {RADIATOR_N_MAX}].", attrs.heat_exponent_n)));
+        n = n.explanation(copy(format!("n = {:.3} within [{n_min}, {n_max}].", attrs.heat_exponent_n), format!("n = {} im Bereich [{}; {}].", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", attrs.heat_exponent_n)), semio_s_plugin_norm_compliance::german_number(n_min), semio_s_plugin_norm_compliance::german_number(n_max))));
     } else {
-        let required = attrs.heat_exponent_n.clamp(RADIATOR_N_MIN, RADIATOR_N_MAX);
+        let required = attrs.heat_exponent_n.clamp(n_min, n_max);
         n = n
-            .explanation(copy(format!("n = {:.3} outside Blatt 6 range.", attrs.heat_exponent_n), format!("n = {:.3} außerhalb des Blatt-6-Bereichs.", attrs.heat_exponent_n)))
+            .explanation(copy(format!("n = {:.3} lies outside {n_min} to {n_max}.", attrs.heat_exponent_n), format!("n = {} liegt außerhalb von {} bis {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", attrs.heat_exponent_n)), semio_s_plugin_norm_compliance::german_number(n_min), semio_s_plugin_norm_compliance::german_number(n_max))))
             .remedy(Remedy::exactly(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.heatExponentN"), copy("Heat exponent", "Heizexponent")),
                 Quantity::new(QuantityKind::Dimensionless, attrs.heat_exponent_n),
-                Quantity::new(QuantityKind::Dimensionless, if attrs.heat_exponent_n == 0.0 { 1.3 } else { required }),
-                copy(format!("Set heatExponentN into [{RADIATOR_N_MIN}, {RADIATOR_N_MAX}] (typical 1.3)."), format!("heatExponentN in [{RADIATOR_N_MIN}, {RADIATOR_N_MAX}] setzen (typisch 1,3).")),
+                Quantity::new(QuantityKind::Dimensionless, required),
+                copy(format!("Set the heat exponent n within {n_min} to {n_max} (typically 1.3)."), format!("Heizexponent n zwischen {} und {} setzen (typisch 1,3).", semio_s_plugin_norm_compliance::german_number(n_min), semio_s_plugin_norm_compliance::german_number(n_max))),
             ));
     }
-    out.push(n.build());
+    out.push(rests_on_rows(attrs.heat_exponent_n < 0.0, n.build(), &[HEAT_EXPONENT_MIN, HEAT_EXPONENT_MAX]));
 
     for (leaf, en, de, value, min_v) in [
         ("lengthM", "Radiator length", "Heizkörperlänge", attrs.length_m, 0.1),
@@ -289,20 +351,21 @@ pub(super) fn check_radiator(product: &CatalogueProduct, attrs: &RadiatorAttribu
         .annex(ANNEX)
         .minimum(Quantity::new(QuantityKind::Length, value), Quantity::new(QuantityKind::Length, min_v));
         if value + 1e-12 >= min_v {
-            dim = dim.explanation(copy(format!("{en} = {value:.3} m."), format!("{de} = {value:.3} m.")));
+            dim = dim.explanation(copy(format!("{en} = {value:.3} m."), format!("{de} = {} m.", semio_s_plugin_norm_compliance::german_number(format_args!("{value:.3}")))));
         } else {
             dim = dim
-                .explanation(copy(format!("{en} missing or below {min_v} m."), format!("{de} fehlt oder unter {min_v} m.")))
+                .explanation(copy(format!("{en} missing or below {min_v} m."), format!("{de} fehlt oder unter {} m.", semio_s_plugin_norm_compliance::german_number(min_v))))
                 .remedy(Remedy::at_least(
                     SubjectRef::new(article, attr_leaf_path(article, leaf), copy(en, de)),
                     Quantity::new(QuantityKind::Length, value),
                     Quantity::new(QuantityKind::Length, min_v),
-                    copy(format!("Set {leaf} to at least {min_v} m."), format!("{leaf} auf mindestens {min_v} m setzen.")),
+                    copy(format!("Set {} to at least {min_v} m.", en.to_lowercase()), format!("{de} auf mindestens {} m setzen.", semio_s_plugin_norm_compliance::german_number(min_v))),
                 ));
         }
-        out.push(dim.build());
+        out.push(unsourced_unless(value < 0.0, dim.build(), "a smallest size", "eine kleinste Abmessung"));
     }
     let ct = attrs.connection_type.as_str();
+    let ct_name = semio_s_artifact_norm_vdi3805_checks::names::connection_type_name(ct);
     let ct_ord = CONNECTION_TYPE_CODES.iter().position(|c| *c == ct).map(|i| (i + 1) as f64).unwrap_or(0.0);
     let ct_ok = ct_ord > 0.0;
     let mut ct_check = CheckResult::assess(format!("vdi3805.6.connectionType.{article}"), part_label(6), clause("6", "4.4"), subject.clone(), copy("Connection type", "Anschlussart"))
@@ -310,18 +373,64 @@ pub(super) fn check_radiator(product: &CatalogueProduct, attrs: &RadiatorAttribu
         .minimum(Quantity::new(QuantityKind::Dimensionless, ct_ord), Quantity::new(QuantityKind::Dimensionless, 1.0))
         .status(if ct_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if ct_ok {
-        ct_check = ct_check.explanation(copy(format!("connectionType `{ct}` admitted."), format!("connectionType `{ct}` zugelassen.")));
+        ct_check = ct_check.explanation(copy(format!("Connection type {} is admitted.", ct_name.en), format!("Die Anschlussart {} ist zugelassen.", ct_name.de)));
     } else {
         ct_check = ct_check
-            .explanation(copy("connectionType missing or not in Blatt code list.", "connectionType fehlt oder nicht in der Blatt-Codeliste."))
+            .explanation(copy("The connection type is missing or not in the code list.", "Die Anschlussart fehlt oder steht nicht in der Codeliste."))
             .remedy(Remedy::one_of(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.connectionType"), copy("Connection type", "Anschlussart")),
                 CONNECTION_TYPE_CODES.iter().map(|s| (*s).to_string()).collect(),
-                copy("Set connectionType to a Blatt code-list value.", "connectionType auf einen Blatt-Codelistenwert setzen."),
+                copy("Choose a connection type of the code list.", "Anschlussart aus der Codeliste wählen."),
             ));
     }
-    out.push(ct_check.build());
+    out.push(unsourced(ct_check.build(), "the list of connection types", "die Liste der Anschlussarten"));
     out
+}
+
+/// ⚡️ A pump cannot give water more power than its motor has: P ≥ ρ · g · Q · H, with cold water at 1000 kg/m³ and nominal flow and head as one operating point. Physics, no clause of VDI 3805: an impossible motor power fails, any other stays open, because the losses are not in this bound.
+fn hydraulic_power(product: &CatalogueProduct, attrs: &PumpHeatingAttributes) -> CheckResult {
+    let article = product.id.as_str();
+    let entry = |leaf: &str| SubjectRef::new(article, attr_leaf_path(article, leaf), attribute_field_name(leaf));
+    let motor = || entry("motorPowerW");
+    let check = CheckResult::assess(format!("vdi3805.4.hydraulicPower.{article}"), part_label(4), semio_s_plugin_norm_compliance::ClauseId::new("P ≥ ρ · g · Q · H", "", ""), subject_product(product), copy("Motor power and hydraulic power (physics)", "Motorleistung und hydraulische Leistung (Physik)")).annex(ANNEX);
+    let missing: Vec<SubjectRef> = [
+        (attrs.nominal_flow_m3_s > 0.0, entry("nominalFlowM3S")),
+        (attrs.nominal_head_m > 0.0, entry("nominalHeadM")),
+        (attrs.motor_power_w != 0.0, motor()),
+    ]
+    .into_iter()
+    .filter_map(|(entered, field)| (!entered).then_some(field))
+    .collect();
+    if !missing.is_empty() {
+        let LocalizedCopy { en, de } = labels(&missing);
+        return left_open(check, missing).explanation(copy(format!("Without a value above 0: {en}. The check stays open."), format!("Ohne Wert über 0: {de}. Der Nachweis bleibt offen."))).build();
+    }
+    let (needed, held) = (WATER_KG_M3 * GRAVITY_M_S2 * attrs.nominal_flow_m3_s * attrs.nominal_head_m, attrs.motor_power_w);
+    let impossible = held < needed;
+    let (end_en, end_de) = if impossible {
+        ("A pump cannot give more power than its motor. One of the three entries is wrong.", "Eine Pumpe kann nicht mehr Leistung abgeben als ihr Motor. Einer der drei Einträge ist falsch.")
+    } else {
+        ("This does not show that the motor is large enough, because the losses of the pump are not included. The check stays open.", "Das belegt nicht, dass der Motor ausreicht, denn die Verluste der Pumpe sind nicht enthalten. Der Nachweis bleibt offen.")
+    };
+    let check = check
+        .minimum(Quantity::new(QuantityKind::Power, held), Quantity::new(QuantityKind::Power, needed))
+        .status(if impossible { CheckStatus::Fail } else { CheckStatus::UnverifiedBasis })
+        .explanation(copy(
+            format!("Nominal flow and head as one operating point give water of 1000 kg/m³ a hydraulic power of {needed:.2} W; the motor has {held} W. {end_en} This is physics, not a clause of VDI 3805."),
+            format!("Nennvolumenstrom und Nennförderhöhe als ein Betriebspunkt ergeben bei Wasser mit 1000 kg/m³ eine hydraulische Leistung von {} W; der Motor hat {} W. {end_de} Das ist Physik, keine Bestimmung der VDI 3805.", semio_s_plugin_norm_compliance::german_number(format_args!("{needed:.2}")), semio_s_plugin_norm_compliance::german_number(held)),
+        ));
+    if !impossible {
+        return check.build();
+    }
+    let least = needed.ceil();
+    check
+        .remedy(Remedy::at_least(
+            motor(),
+            Quantity::new(QuantityKind::Power, held),
+            Quantity::new(QuantityKind::Power, least),
+            copy(format!("Check flow, head and motor power against the supplier data; the motor needs at least {least} W."), format!("Volumenstrom, Förderhöhe und Motorleistung mit den Herstellerdaten vergleichen; der Motor braucht mindestens {} W.", semio_s_plugin_norm_compliance::german_number(least))),
+        ))
+        .build()
 }
 
 pub(super) fn check_pump(document: &Vdi3805Snapshot, product: &CatalogueProduct, attrs: &PumpHeatingAttributes) -> Vec<CheckResult> {
@@ -329,47 +438,42 @@ pub(super) fn check_pump(document: &Vdi3805Snapshot, product: &CatalogueProduct,
     let article = product.id.as_str();
     let subject = subject_product(product);
     let part = part_label(4);
-    let mut flow = CheckResult::assess(format!("vdi3805.4.q.{article}"), part.clone(), clause("4", "4.1"), subject.clone(), copy("Nominal volume flow", "Nennvolumenstrom"))
+    let mut flow = CheckResult::assess(format!("vdi3805.4.q.{article}"), part.clone(), clause("4", "4.1"), subject.clone(), copy("Nominal volume flow in m³/h", "Nennvolumenstrom in m³/h"))
         .annex(ANNEX)
-        .minimum(Quantity::new(QuantityKind::Volume, attrs.nominal_flow_m3_s), Quantity::new(QuantityKind::Volume, 1e-6));
+        .minimum(hourly(attrs.nominal_flow_m3_s * 3600.0), hourly(1e-6 * 3600.0));
     if attrs.nominal_flow_m3_s >= 1e-6 {
-        flow = flow.explanation(copy(format!("Q = {:.4} m³/s.", attrs.nominal_flow_m3_s), format!("Q = {:.4} m³/s.", attrs.nominal_flow_m3_s)));
+        flow = flow.explanation(copy(format!("The nominal flow is {:.3} m³/h.", attrs.nominal_flow_m3_s * 3600.0), format!("Der Nennvolumenstrom beträgt {} m³/h.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", attrs.nominal_flow_m3_s * 3600.0)))));
     } else {
         flow = flow
-            .explanation(copy("Nominal flow missing.", "Nennvolumenstrom fehlt."))
+            .explanation(copy("The nominal flow is missing or below 0.000001 m³/s.", "Der Nennvolumenstrom fehlt oder liegt unter 0,000001 m³/s."))
             .remedy(Remedy::at_least(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.nominalFlowM3S"), copy("Nominal flow", "Nennvolumenstrom")),
                 Quantity::new(QuantityKind::Volume, attrs.nominal_flow_m3_s),
-                Quantity::new(QuantityKind::Volume, 0.0025),
-                copy("Set nominalFlowM3S to the rated pump flow in m³/s.", "nominalFlowM3S auf den Nennvolumenstrom in m³/s setzen."),
+                Quantity::new(QuantityKind::Volume, 1e-6),
+                copy("Enter the nominal flow from the supplier data, at least 0.000001 m³/s.", "Nennvolumenstrom aus den Herstellerdaten eintragen, mindestens 0,000001 m³/s."),
             ));
     }
-    out.push(flow.build());
+    out.push(unsourced_unless(attrs.nominal_flow_m3_s < 0.0, flow.build(), "a smallest nominal flow", "einen kleinsten Nennvolumenstrom"));
 
     let eta_ok = attrs.hydraulic_efficiency > 0.0 && attrs.hydraulic_efficiency <= 1.0;
     let mut eta = CheckResult::assess(format!("vdi3805.4.eta.{article}"), part.clone(), clause("4", "4.2"), subject.clone(), copy("Hydraulic efficiency", "Hydraulischer Wirkungsgrad"))
         .annex(ANNEX)
-        .minimum(Quantity::new(QuantityKind::Dimensionless, attrs.hydraulic_efficiency), Quantity::new(QuantityKind::Dimensionless, 1.0))
+        .utilization(Quantity::new(QuantityKind::Dimensionless, attrs.hydraulic_efficiency), Quantity::new(QuantityKind::Dimensionless, 1.0))
         .status(if eta_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if eta_ok {
-        eta = eta.explanation(copy(format!("η = {:.3}.", attrs.hydraulic_efficiency), format!("η = {:.3}.", attrs.hydraulic_efficiency)));
+        eta = eta.explanation(copy(format!("The hydraulic efficiency is {:.3}.", attrs.hydraulic_efficiency), format!("Der hydraulische Wirkungsgrad beträgt {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", attrs.hydraulic_efficiency)))));
     } else {
         eta = eta
-            .explanation(copy("Hydraulic efficiency must be in (0, 1].", "Hydraulischer Wirkungsgrad muss in (0, 1] liegen."))
-            .remedy(Remedy::exactly(
-                SubjectRef::new(article, product_path(article, "configuration.attributes.hydraulicEfficiency"), copy("Efficiency", "Wirkungsgrad")),
-                Quantity::new(QuantityKind::Dimensionless, attrs.hydraulic_efficiency),
-                Quantity::new(QuantityKind::Dimensionless, 0.45),
-                copy("Set hydraulicEfficiency to a value in (0, 1], e.g. 0.45.", "hydraulicEfficiency auf einen Wert in (0, 1] setzen, z. B. 0,45."),
-            ));
+            .explanation(copy("Hydraulic efficiency must be in (0, 1].", "Hydraulischer Wirkungsgrad muss in (0; 1] liegen."))
+            .remedy(efficiency_remedy(article, attrs.hydraulic_efficiency));
     }
     out.push(eta.build());
 
-    for (leaf, en, de, value, min_v, kind) in [
-        ("dnSuction", "Suction DN", "Saugseitige DN", attrs.dn_suction as f64, 10.0, QuantityKind::Dimensionless),
-        ("dnDischarge", "Discharge DN", "Druckseitige DN", attrs.dn_discharge as f64, 10.0, QuantityKind::Dimensionless),
-        ("nominalHeadM", "Nominal head", "Nennförderhöhe", attrs.nominal_head_m, 0.5, QuantityKind::Length),
-        ("motorPowerW", "Motor power", "Motorleistung", attrs.motor_power_w, 10.0, QuantityKind::Power),
+    for (leaf, en, de, value, min_v, kind, unit) in [
+        ("dnSuction", "Suction DN", "Saugseitige DN", attrs.dn_suction as f64, 10.0, QuantityKind::Dimensionless, ""),
+        ("dnDischarge", "Discharge DN", "Druckseitige DN", attrs.dn_discharge as f64, 10.0, QuantityKind::Dimensionless, ""),
+        ("nominalHeadM", "Nominal head", "Nennförderhöhe", attrs.nominal_head_m, 0.5, QuantityKind::Length, " m"),
+        ("motorPowerW", "Motor power", "Motorleistung", attrs.motor_power_w, 10.0, QuantityKind::Power, " W"),
     ] {
         let mut c = CheckResult::assess(
             format!("vdi3805.4.{leaf}.{article}"),
@@ -381,89 +485,65 @@ pub(super) fn check_pump(document: &Vdi3805Snapshot, product: &CatalogueProduct,
         .annex(ANNEX)
         .minimum(Quantity::new(kind, value), Quantity::new(kind, min_v));
         if value + 1e-12 >= min_v {
-            c = c.explanation(copy(format!("{en} = {value}."), format!("{de} = {value}.")));
+            c = c.explanation(copy(format!("{en} = {value}{unit}."), format!("{de} = {}{unit}.", semio_s_plugin_norm_compliance::german_number(value))));
         } else {
             c = c
-                .explanation(copy(format!("{en} must be ≥ {min_v}."), format!("{de} muss ≥ {min_v} sein.")))
+                .explanation(copy(format!("{en} must be ≥ {min_v}{unit}."), format!("{de} muss ≥ {}{unit} sein.", semio_s_plugin_norm_compliance::german_number(min_v))))
                 .remedy(Remedy::at_least(
                     SubjectRef::new(article, attr_leaf_path(article, leaf), copy(en, de)),
                     Quantity::new(kind, value),
                     Quantity::new(kind, min_v),
-                    copy(format!("Set {leaf} to at least {min_v}."), format!("{leaf} auf mindestens {min_v} setzen.")),
+                    copy(format!("{en}: set at least {min_v}{unit}."), format!("{de} auf mindestens {}{unit} setzen.", semio_s_plugin_norm_compliance::german_number(min_v))),
                 ));
         }
-        out.push(c.build());
+        out.push(unsourced_unless(value < 0.0, c.build(), "this smallest value", "diesen Mindestwert"));
     }
 
-    let qh_ref = attrs.qh_curve_ref.clone().or_else(|| product.configuration.function_refs.first().cloned());
+    out.push(hydraulic_power(product, attrs));
+
+    let named = attrs.qh_curve_ref.clone().filter(|curve_id| !curve_id.trim().is_empty());
+    let qh_ref = named.clone().or_else(|| product.configuration.function_refs.first().cloned());
+    let resolved = named.as_deref().is_some_and(|curve_id| document.curves.contains_key(curve_id));
     let mut qhref = CheckResult::assess(format!("vdi3805.4.qhCurveRef.{article}"), part.clone(), clause("4", "5.1"), subject.clone(), copy("Q-H curve reference", "Q-H-Kennlinienreferenz"))
-        .annex(ANNEX);
-    match qh_ref.as_deref() {
-        Some(curve_id) if document.curves.contains_key(curve_id) => {
-            qhref = qhref
-                .minimum(Quantity::new(QuantityKind::Dimensionless, 1.0), Quantity::new(QuantityKind::Dimensionless, 1.0))
-                .status(CheckStatus::Pass)
-                .explanation(copy(format!("qhCurveRef `{curve_id}` resolves."), format!("qhCurveRef `{curve_id}` ist auflösbar.")));
-        }
-        Some(curve_id) => {
-            qhref = qhref
-                .minimum(Quantity::new(QuantityKind::Dimensionless, 0.0), Quantity::new(QuantityKind::Dimensionless, 1.0))
-                .status(CheckStatus::Fail)
-                .explanation(copy(format!("qhCurveRef `{curve_id}` is dangling."), format!("qhCurveRef `{curve_id}` ist hängend.")))
-                .remedy(Remedy::one_of(
-                    SubjectRef::new(article, product_path(article, "configuration.attributes.qhCurveRef"), copy("Q-H curve reference", "Q-H-Kennlinienreferenz")),
-                    document.curves.keys().cloned().collect(),
-                    copy("Point qhCurveRef at an existing curve id.", "qhCurveRef auf eine vorhandene Kennlinien-ID setzen."),
-                ));
-        }
-        None => {
-            qhref = qhref
-                .minimum(Quantity::new(QuantityKind::Dimensionless, 0.0), Quantity::new(QuantityKind::Dimensionless, 1.0))
-                .status(CheckStatus::Fail)
-                .explanation(copy("qhCurveRef omitted.", "qhCurveRef fehlt."))
-                .remedy(Remedy::one_of(
-                    SubjectRef::new(article, product_path(article, "configuration.attributes.qhCurveRef"), copy("Q-H curve reference", "Q-H-Kennlinienreferenz")),
-                    document.curves.keys().cloned().collect(),
-                    copy("Set qhCurveRef to an existing curve id.", "qhCurveRef auf eine vorhandene Kennlinien-ID setzen."),
-                ));
-        }
+        .annex(ANNEX)
+        .minimum(Quantity::new(QuantityKind::Dimensionless, if resolved { 1.0 } else { 0.0 }), Quantity::new(QuantityKind::Dimensionless, 1.0))
+        .explanation(match (&named, &qh_ref) {
+            (Some(curve_id), _) if resolved => copy(format!("The Q-H curve `{curve_id}` exists."), format!("Die Q-H-Kennlinie `{curve_id}` existiert.")),
+            (Some(curve_id), _) => copy(format!("The Q-H curve `{curve_id}` does not exist."), format!("Die Q-H-Kennlinie `{curve_id}` existiert nicht.")),
+            (None, Some(curve_id)) => copy(format!("The reference to the Q-H curve is missing. The first curve reference `{curve_id}` is assessed instead."), format!("Der Verweis auf die Q-H-Kennlinie fehlt. Stattdessen wird der erste Kennlinienverweis `{curve_id}` bewertet.")),
+            (None, None) => copy("The reference to the Q-H curve is missing.", "Der Verweis auf die Q-H-Kennlinie fehlt."),
+        });
+    if !resolved {
+        qhref = qhref.remedy(choice(
+            SubjectRef::new(article, product_path(article, "configuration.attributes.qhCurveRef"), copy("Q-H curve reference", "Q-H-Kennlinienreferenz")),
+            document.curves.keys().take(MOST_CHOICES + 1).cloned().collect(),
+            copy("Choose an existing curve.", "Vorhandene Kennlinie wählen."),
+        ));
     }
-    out.push(qhref.build());
+    out.push(unsourced_unless(named.is_some(), qhref.build(), "the reference to the Q-H curve as a mandatory entry", "den Verweis auf die Q-H-Kennlinie als Pflichtangabe"));
     if let Some(curve_id) = qh_ref.as_ref() {
         if let Some(curve) = document.curves.get(curve_id) {
             let mono = curve.points.windows(2).all(|w| w[1].x >= w[0].x && w[1].y <= w[0].y);
-            let rising = curve.points.windows(2).filter(|w| w[1].y > w[0].y + 1e-12).count() as f64;
+            let (steps, falling) = (curve.points.len().saturating_sub(1), curve.points.windows(2).filter(|w| w[1].x >= w[0].x && w[1].y <= w[0].y).count());
             let mut c = CheckResult::assess(format!("vdi3805.4.qh.{article}"), part.clone(), clause("4", "5.1"), subject.clone(), copy("Q-H curve shape", "Q-H-Kennlinie"))
                 .annex(ANNEX)
-                .minimum(Quantity::new(QuantityKind::Dimensionless, if mono { 0.0 } else { rising }), Quantity::new(QuantityKind::Dimensionless, 0.0))
+                .minimum(Quantity::new(QuantityKind::Dimensionless, (falling + 1) as f64), Quantity::new(QuantityKind::Dimensionless, (steps + 1) as f64))
                 .status(if mono { CheckStatus::Pass } else { CheckStatus::Fail });
             if mono {
-                c = c.explanation(copy("Q-H head is non-increasing with flow.", "Förderhöhe fällt mit dem Volumenstrom nicht an."));
+                c = c.explanation(copy(format!("Curve `{curve_id}`: the head does not rise with the flow."), format!("Kennlinie `{curve_id}`: Die Förderhöhe steigt nicht mit dem Volumenstrom.")));
             } else {
-                c = c.explanation(copy("Q-H curve must not rise with flow.", "Q-H-Kennlinie darf mit dem Volumenstrom nicht steigen."));
-                if let Some((idx, current_y, required_y)) = mono_decreasing_y_remedy(curve) {
-                    c = c.remedy(Remedy::exactly(
-                        SubjectRef::new(curve_id, curve_point_path(curve_id, idx, "y"), copy("Q-H point y", "Q-H-Punkt y")),
-                        Quantity::new(QuantityKind::Dimensionless, current_y),
-                        Quantity::new(QuantityKind::Dimensionless, required_y),
-                        copy("Lower the rising head point so Q-H is non-increasing.", "Ansteigenden Förderhöhenpunkt absenken, damit Q-H nicht steigt."),
-                    ));
-                } else if let Some(pt) = curve.points.first() {
-                    c = c.remedy(Remedy::exactly(
-                        SubjectRef::new(curve_id, curve_point_path(curve_id, 0, "y"), copy("Q-H point y", "Q-H-Punkt y")),
-                        Quantity::new(QuantityKind::Dimensionless, pt.y),
-                        Quantity::new(QuantityKind::Dimensionless, pt.y),
-                        copy("Resample the Q-H curve so head is non-increasing with flow.", "Q-H-Kennlinie so neu abtasten, dass die Förderhöhe mit dem Volumenstrom nicht steigt."),
-                    ));
-                }
+                c = c.explanation(copy(format!("Curve `{curve_id}`: the points must be ordered by flow and the head must not rise with it."), format!("Kennlinie `{curve_id}`: Die Punkte müssen nach dem Volumenstrom geordnet sein, und die Förderhöhe darf nicht mit ihm steigen.")));
+                c = remedied(c, curve_order_remedies(curve_id, curve, Course::Falling, copy("Move the points that run back or rise.", "Zurücklaufende oder ansteigende Punkte verschieben.")));
             }
-            out.push(c.build());
+            if mono {
+                c = open_curve(c, document, curve_id, curve, false);
+            }
+            out.push(unsourced(c.build(), "a rule for the course of the curve", "eine Regel für den Verlauf der Kennlinie"));
 
-            let x_symbol_ok = curve.x_unit.symbol == "%" || curve.x_unit.symbol == "m3/h" || curve.x_unit.symbol == "m³/h";
-            let y_symbol_ok = curve.y_unit.symbol == "m";
-            let delta_ok = curve.x_unit.delta == (curve.x_unit.symbol == "%") && !curve.y_unit.delta;
-            let factor_ok = curve.x_unit.si_factor > 0.0 && curve.y_unit.si_factor > 0.0;
-            let units_ok = x_symbol_ok && y_symbol_ok && delta_ok && factor_ok;
+            let (x_met, x_contradicts, mut repairs) = unit_conditions(curve_id, "x", &curve.x_unit, &[("%", true, 0.01), ("m3/h", false, 1.0 / 3600.0)]);
+            let (y_met, y_contradicts, y_repairs) = unit_conditions(curve_id, "y", &curve.y_unit, &[("m", false, 1.0)]);
+            repairs.extend(y_repairs);
+            let units_ok = repairs.is_empty();
             let mut u = CheckResult::assess(
                 format!("vdi3805.4.qh.units.{article}.{curve_id}"),
                 part.clone(),
@@ -472,30 +552,21 @@ pub(super) fn check_pump(document: &Vdi3805Snapshot, product: &CatalogueProduct,
                 copy("Q-H curve units", "Q-H-Kennlinieneinheiten"),
             )
             .annex(ANNEX)
-            .minimum(
-                Quantity::new(QuantityKind::Dimensionless, if units_ok { curve.x_unit.si_factor.min(curve.y_unit.si_factor) } else { 0.0 }),
-                Quantity::new(QuantityKind::Dimensionless, 1e-12),
-            )
+            .minimum(Quantity::new(QuantityKind::Dimensionless, (x_met + y_met) as f64), Quantity::new(QuantityKind::Dimensionless, 6.0))
             .status(if units_ok { CheckStatus::Pass } else { CheckStatus::Fail });
             if units_ok {
                 u = u.explanation(copy(
-                    format!("Q-H units {}/{} (delta={} / abs) with SI factors {}/{}.", curve.x_unit.symbol, curve.y_unit.symbol, curve.x_unit.delta, curve.x_unit.si_factor, curve.y_unit.si_factor),
-                    format!("Q-H-Einheiten {}/{} (delta={} / abs) mit SI-Faktoren {}/{}.", curve.x_unit.symbol, curve.y_unit.symbol, curve.x_unit.delta, curve.x_unit.si_factor, curve.y_unit.si_factor),
+                    format!("Units {} and {} with the factors {} and {} to SI.", unit_sign(&curve.x_unit.symbol), unit_sign(&curve.y_unit.symbol), curve.x_unit.si_factor, curve.y_unit.si_factor),
+                    format!("Einheiten {} und {} mit den Faktoren {} und {} nach SI.", unit_sign(&curve.x_unit.symbol), unit_sign(&curve.y_unit.symbol), semio_s_plugin_norm_compliance::german_number(curve.x_unit.si_factor), semio_s_plugin_norm_compliance::german_number(curve.y_unit.si_factor)),
                 ));
             } else {
-                u = u
-                    .explanation(copy(
-                        "Q-H curve units must be % (delta) or m3/h over head in m (absolute) with positive si_factor.",
-                        "Q-H-Kennlinieneinheiten müssen % (delta) oder m3/h über Förderhöhe in m (absolut) mit positivem si_factor sein.",
-                    ))
-                    .remedy(Remedy::exactly(
-                        SubjectRef::new(curve_id, format!("curves[id={curve_id}].yUnit.symbol"), copy("Y unit symbol", "Y-Einheitensymbol")),
-                        Quantity::new(QuantityKind::Dimensionless, 0.0),
-                        Quantity::new(QuantityKind::Dimensionless, 1.0),
-                        copy("Set yUnit.symbol to `m` (absolute) and xUnit to `%` (delta) or `m3/h`.", "yUnit.symbol auf `m` (absolut) und xUnit auf `%` (delta) oder `m3/h` setzen."),
-                    ));
+                u = u.explanation(copy(
+                    "The Q-H curve needs % (difference) or m³/h (absolute) on x and m (absolute) on y, each with its factor to SI.",
+                    "Die Q-H-Kennlinie braucht % (Differenz) oder m³/h (absolut) auf x und m (absolut) auf y, jeweils mit ihrem Faktor nach SI.",
+                ));
+                u = remedied(u, repairs);
             }
-            out.push(u.build());
+            out.push(unsourced_unless(x_contradicts || y_contradicts, u.build(), "the units of the Q-H curve", "die Einheiten der Q-H-Kennlinie"));
             for (axis, pt) in curve.points.iter().enumerate() {
                 let mut pb = CheckResult::assess(
                     format!("vdi3805.4.qh.point.{article}.{curve_id}.{axis}"),
@@ -505,26 +576,17 @@ pub(super) fn check_pump(document: &Vdi3805Snapshot, product: &CatalogueProduct,
                     copy("Q-H curve point", "Q-H-Kennlinienpunkt"),
                 )
                 .annex(ANNEX)
-                .minimum(Quantity::new(QuantityKind::Dimensionless, pt.x), Quantity::new(QuantityKind::Dimensionless, 0.0))
-                .utilization(
-                    Quantity::new(QuantityKind::Dimensionless, pt.y.max(0.0)),
-                    Quantity::new(QuantityKind::Dimensionless, curve.points.first().map(|p| p.y.max(1e-9)).unwrap_or(1.0)),
-                )
+                .minimum(Quantity::new(QuantityKind::Dimensionless, pt.x.min(pt.y)), Quantity::new(QuantityKind::Dimensionless, 0.0))
                 .status(if pt.x >= -1e-12 && pt.y >= -1e-12 { CheckStatus::Pass } else { CheckStatus::Fail });
                 if pt.x < -1e-12 || pt.y < -1e-12 {
-                    pb = pb
-                        .explanation(copy("Q-H points must have non-negative flow and head.", "Q-H-Punkte müssen nicht-negativen Volumenstrom und Förderhöhe haben."))
-                        .remedy(Remedy::at_least(
-                            SubjectRef::new(curve_id, curve_point_path(curve_id, axis, "y"), copy("Q-H point y", "Q-H-Punkt y")),
-                            Quantity::new(QuantityKind::Dimensionless, pt.y),
-                            Quantity::new(QuantityKind::Dimensionless, 0.0),
-                            copy("Set Q-H point coordinates to non-negative values.", "Q-H-Punktkoordinaten auf nicht-negative Werte setzen."),
-                        ));
+                    pb = pb.explanation(copy("Flow and head of a point must not be negative.", "Volumenstrom und Förderhöhe eines Punkts dürfen nicht negativ sein."));
+                    pb = remedied(pb, point_remedies(curve_id, axis, pt, f64::INFINITY));
                 } else {
                     pb = pb.explanation(copy(
-                        format!("Q-H point {axis} at Q={:.4}, H={:.4}.", pt.x, pt.y),
-                        format!("Q-H-Punkt {axis} bei Q={:.4}, H={:.4}.", pt.x, pt.y),
+                        format!("Point {} at Q = {:.4}, H = {:.4}.", axis + 1, pt.x, pt.y),
+                        format!("Punkt {} bei Q = {}; H = {}.", axis + 1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", pt.x)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", pt.y))),
                     ));
+                    pb = open_unless_stated(pb, document, blank_axes(curve_id, axis, pt, false));
                 }
                 out.push(pb.build());
             }

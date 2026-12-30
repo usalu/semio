@@ -41,13 +41,21 @@ export type EffectView = {
   readonly content: EffectBox | null;
   readonly draft: boolean;
   readonly stamp: string;
+  readonly parentScope?: string;
 };
 export type EffectBitmap = { readonly bitmap: HTMLCanvasElement; readonly region: EffectBox };
 
 /** ⏱️ Quiet time after the last zoom step before the exact result is filtered. */
 export const EFFECT_SETTLE_MILLISECONDS = 120;
 const MAX_EXTENT = 8192;
+const MAX_PIXELS = 16_777_216;
 const DRAFT_SCALE = 0.5;
+
+/** 📐️ Maximum uniform scale with two device pixels of rounding space per dimension. */
+const fitPreviewArea = (width: number, height: number): number => {
+  const area = MAX_PIXELS - 4, padding = 2 * (width + height);
+  return 2 * area / (padding + Math.sqrt(padding * padding + 4 * area * width * height));
+};
 
 const serials = new WeakMap<object, string>();
 const serialOf = (source: unknown): string => {
@@ -62,6 +70,7 @@ const contains = (outer: EffectBox, inner: EffectBox): boolean => outer[0] <= in
 
 type Entry = {
   sources: readonly unknown[];
+  parentScope: string | undefined;
   content: string;
   key: string;
   scaleX: number;
@@ -72,11 +81,13 @@ type Entry = {
   settling: string | null;
   settled: string | null;
   timer: ReturnType<typeof setTimeout> | null;
+  refinement: ReturnType<typeof setTimeout> | null;
 };
 
 /** 🗃️ One filtered bitmap per scope, in the scope's own coordinates: panning only moves it, a zoom shows it scaled until the
  * zoom settles, and only changed content, effect or scale filter again. A scope wider than the view keeps a window of one
- * and a half views around it. Where the canvas has no `filter`, a reduced result shows at once and the exact one is filtered
+ * and a half views around it, shrinking the margin or preview scale to fit the pixel budget. Where the canvas has no `filter`,
+ * a reduced result shows at once and the exact one is filtered
  * in chunks between tasks, then announced through `refined`. */
 export class CanvasEffectCache {
   private readonly entries = new Map<string, Entry>();
@@ -89,14 +100,31 @@ export class CanvasEffectCache {
     this.refined = refined;
   }
   show(scope: string, request: EffectView, render: (surface: CanvasRenderingContext2D) => void): EffectBitmap | null {
-    const factor = request.draft ? DRAFT_SCALE : 1, scaleX = request.scaleX * factor, scaleY = request.scaleY * factor;
+    const factor = request.draft ? DRAFT_SCALE : 1;
     const spread = effectSpread(request.effect), [left, top, right, bottom] = request.view;
     const content: EffectBox | null = request.content ? [request.content[0] - spread, request.content[1] - spread, request.content[2] + spread, request.content[3] + spread] : null;
-    const needed = content ? overlap(content, request.view) : request.view;
-    if (empty(needed)) return null;
-    const previous = this.entries.get(scope), key = JSON.stringify([request.effect, request.draft, request.stamp]);
-    const same = previous !== undefined && previous.key === key && this.unchanged(previous, request.sources);
+    const visible: EffectBox = [left - spread, top - spread, right + spread, bottom + spread];
+    const needed = content ? overlap(content, visible) : visible;
+    const previous = this.entries.get(scope);
+    if (empty(needed)) {
+      if (previous && previous.refinement !== null) {
+        this.discard(previous);
+        this.entries.delete(scope);
+      } else if (previous && previous.timer !== null) {
+        clearTimeout(previous.timer);
+        previous.timer = null;
+        previous.settling = null;
+      }
+      return null;
+    }
+    const desiredX = request.scaleX * factor, desiredY = request.scaleY * factor;
+    const neededWidth = (needed[2] - needed[0]) * desiredX, neededHeight = (needed[3] - needed[1]) * desiredY;
+    const fit = Math.min(1, (MAX_EXTENT - 2) / neededWidth, (MAX_EXTENT - 2) / neededHeight, fitPreviewArea(neededWidth, neededHeight));
+    const scaleX = desiredX * fit, scaleY = desiredY * fit;
+    const key = JSON.stringify([request.effect, request.draft, request.stamp]);
+    const same = previous !== undefined && !previous.stale && previous.key === key && this.unchanged(previous, request.sources);
     if (previous && same && contains(previous.region, needed)) {
+      previous.parentScope = request.parentScope;
       if (previous.scaleX === scaleX && previous.scaleY === scaleY) return { bitmap: previous.surface.canvas, region: previous.region };
       const wanted = `${scaleX}:${scaleY}`;
       if (previous.settled !== wanted) {
@@ -106,20 +134,42 @@ export class CanvasEffectCache {
     }
     const width = (right - left) / 2 + spread, height = (bottom - top) / 2 + spread, window: EffectBox = [left - width, top - height, right + width, bottom + height];
     const bounded = content ? overlap(content, window) : window;
-    const x = Math.floor(bounded[0] * scaleX), y = Math.floor(bounded[1] * scaleY);
-    const columns = Math.min(MAX_EXTENT, Math.ceil(bounded[2] * scaleX) - x), rows = Math.min(MAX_EXTENT, Math.ceil(bounded[3] * scaleY) - y);
+    const minX = Math.floor(bounded[0] * scaleX), minY = Math.floor(bounded[1] * scaleY);
+    const rightEdge = Math.ceil(needed[2] * scaleX), bottomEdge = Math.ceil(needed[3] * scaleY);
+    const requiredColumns = rightEdge - Math.floor(needed[0] * scaleX);
+    const requiredRows = bottomEdge - Math.floor(needed[1] * scaleY);
+    const wantedColumns = Math.min(MAX_EXTENT, Math.ceil(bounded[2] * scaleX) - minX);
+    const wantedRows = Math.min(MAX_EXTENT, Math.ceil(bounded[3] * scaleY) - minY);
+    const marginFit = Math.min(1, Math.sqrt(MAX_PIXELS / (wantedColumns * wantedRows)));
+    const columns = Math.min(Math.floor(MAX_PIXELS / requiredRows), Math.max(requiredColumns, Math.floor(wantedColumns * marginFit)));
+    const rows = Math.min(wantedRows, Math.floor(MAX_PIXELS / columns));
+    const x = Math.max(minX, rightEdge - columns), y = Math.max(minY, bottomEdge - rows);
     const region: EffectBox = [x / scaleX, y / scaleY, (x + columns) / scaleX, (y + rows) / scaleY];
     const painted = this.create();
     painted.canvas.width = columns;
     painted.canvas.height = rows;
     painted.setTransform(scaleX, 0, 0, scaleY, -x, -y);
     render(painted);
-    if (previous) this.discard(previous);
+    if (previous) { this.discard(previous); this.entries.delete(scope); }
     const surface = previous?.surface ?? this.create();
-    const entry: Entry = { sources: request.sources, content: request.sources.map(serialOf).join("\n"), key, scaleX, scaleY, region, surface, stale: false, settling: null, settled: null, timer: null };
+    const entry: Entry = { sources: request.sources, parentScope: request.parentScope, content: request.sources.map(serialOf).join("\n"), key, scaleX, scaleY, region, surface, stale: false, settling: null, settled: null, timer: null, refinement: null };
     this.entries.set(scope, entry);
-    this.filter(entry, painted, surfaceEffect(request.effect, { a: scaleX, b: 0, c: 0, d: scaleY }));
+    try {
+      this.filter(entry, painted, surfaceEffect(request.effect, { a: scaleX, b: 0, c: 0, d: scaleY }));
+    } catch (error) {
+      this.discard(entry);
+      this.entries.delete(scope);
+      throw error;
+    }
     return { bitmap: surface.canvas, region };
+  }
+  /** 🧹️ Retires entries for effects absent from the current visible scene records. */
+  retain(scopes: ReadonlySet<string>): void {
+    for (const [scope, entry] of this.entries) {
+      if (scopes.has(scope)) continue;
+      this.discard(entry);
+      this.entries.delete(scope);
+    }
   }
   clear(): void {
     for (const entry of this.entries.values()) this.discard(entry);
@@ -134,14 +184,28 @@ export class CanvasEffectCache {
   private discard(entry: Entry): void {
     entry.stale = true;
     if (entry.timer !== null) clearTimeout(entry.timer);
+    if (entry.refinement !== null) clearTimeout(entry.refinement);
+    entry.timer = null;
+    entry.refinement = null;
+  }
+  private announce(entry: Entry): void {
+    let parent = entry.parentScope;
+    while (parent !== undefined) {
+      const composite = this.entries.get(parent);
+      if (!composite || composite.stale) break;
+      this.discard(composite);
+      parent = composite.parentScope;
+    }
+    this.refined();
   }
   private settle(entry: Entry, scale: string): void {
     if (entry.settling === scale) return;
     if (entry.timer !== null) clearTimeout(entry.timer);
     entry.settling = scale;
     entry.timer = setTimeout(() => {
+      entry.timer = null;
       entry.settled = scale;
-      this.refined();
+      this.announce(entry);
     }, EFFECT_SETTLE_MILLISECONDS);
   }
   private filter(entry: Entry, painted: CanvasRenderingContext2D, effect: CompositeEffect): void {
@@ -166,13 +230,17 @@ export class CanvasEffectCache {
   private refine(entry: Entry, image: ImageData, effect: CompositeEffect): void {
     const job = jobOf(image, effect);
     const turn = (): void => {
+      entry.refinement = null;
       if (entry.stale) return;
       job.advance(CHUNK);
-      if (!job.done()) { setTimeout(turn, 0); return; }
+      if (!job.done()) {
+        entry.refinement = setTimeout(turn, 0);
+        return;
+      }
       image.data.set(job.result().pixels);
       entry.surface.putImageData(image, 0, 0);
-      this.refined();
+      this.announce(entry);
     };
-    setTimeout(turn, 0);
+    entry.refinement = setTimeout(turn, 0);
   }
 }

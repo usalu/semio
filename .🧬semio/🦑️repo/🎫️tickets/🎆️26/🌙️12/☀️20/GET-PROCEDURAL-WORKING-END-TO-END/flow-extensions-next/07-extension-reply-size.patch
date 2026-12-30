@@ -1,0 +1,336 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🦀️.rs
+@@ -27,6 +27,10 @@
+ use crate::failure::DecodeFailure;
+ use pack::intrinsic::RetainedIntrinsicInput;
+ const MAXIMUM:usize=semio_framework_trace::GUEST_HOST_ANSWER_CEILING_BYTES;
++/// 📐️ What decoding one answer may allocate: the materializer counts every backing of the decoded values once, beside the wire.
++const MAXIMUM_DECODED:usize=4*MAXIMUM;
++/// 🧱️ Refuses a backing that no turn of this host could ever fund, instead of waiting for it for ever.
++fn fundable(cx:&StepContext<'_>,demand:semio_framework_value::RetirementDemand)->Result<(),OriginalTurnFailure>{let(ceiling,_)=cx.original_turn_ceiling();if demand.capacity_bytes>ceiling.maximum_capacity_bytes||demand.release_bytes>ceiling.maximum_release_bytes||demand.depth>ceiling.maximum_depth{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"extension answer needs a larger backing than any turn of this host grants").into())}Ok(())}
+ type Grammar=JsonGrammarCursor<DslValue>;
+ #[doc(hidden)]
+ pub enum CompletedResult{Response(ResponseFields),Request(Result<Vec<u8>,semio_framework::Fault>)}
+@@ -40,7 +44,7 @@
+  pub fn new(event:Event,continuation:requests::ExtensionContinuation)->Self{Self::with_inputs(event,Some(continuation),Vec::new(),0)}
+  pub fn new_request(event:Event,partial:Vec<u8>)->Self{let phase=if matches!(event,Event::Completed{result:semio_framework::kernel::RequestOutcome::Err(_),..}|Event::DocumentOriginalCompleted{result:semio_framework::kernel::RequestOutcome::Err(_),..}){3}else{8};Self::with_inputs(event,None,partial,phase)}
+  pub fn partial(inputs:&Inputs)->&[u8]{match inputs.continuation.as_ref(){Some(continuation)=>continuation.partial.as_ref().unwrap(),None=>&inputs.partial}}
+- fn wire_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let inputs=self.inputs.as_mut().unwrap();let partial=Self::partial(inputs);let tail=Self::outcome_bytes(inputs);let total=partial.len().checked_add(tail.len()).filter(|size|*size<=MAXIMUM).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original answer exceeds the declared input ceiling"))?;if partial.is_empty(){return Ok(true)}if inputs.wire.capacity()==0{Self::reserve(&mut inputs.wire,total,cx)?;return Ok(false)}if self.wire_offset==total{return Ok(true)}let grant=cx.retained_grant();let length=(total-self.wire_offset).min(64);if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<length{return Ok(false)}let mut page=[0;64];for(index,byte)in page[..length].iter_mut().enumerate(){let offset=self.wire_offset+index;*byte=if offset<partial.len(){partial[offset]}else{tail[offset-partial.len()]}}inputs.wire.extend_from_slice(&page[..length]);self.wire_offset+=length;cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:length,..Default::default()})?;Ok(false)}
++ fn wire_step(&mut self,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{let inputs=self.inputs.as_mut().unwrap();let partial=Self::partial(inputs);let tail=Self::outcome_bytes(inputs);let total=partial.len().checked_add(tail.len()).filter(|size|*size<=MAXIMUM).ok_or_else(||ValueError::literal(ValueRefusalKind::OwnershipLimit,"original answer exceeds the declared input ceiling"))?;if partial.is_empty(){return Ok(true)}if inputs.wire.capacity()==0{fundable(cx,semio_framework_value::RetirementDemand{capacity_bytes:total,..Default::default()})?;Self::reserve(&mut inputs.wire,total,cx)?;return Ok(false)}if self.wire_offset==total{return Ok(true)}let grant=cx.retained_grant();let length=(total-self.wire_offset).min(64);if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<length{return Ok(false)}let mut page=[0;64];for(index,byte)in page[..length].iter_mut().enumerate(){let offset=self.wire_offset+index;*byte=if offset<partial.len(){partial[offset]}else{tail[offset-partial.len()]}}inputs.wire.extend_from_slice(&page[..length]);self.wire_offset+=length;cx.consume_fuel(1);cx.consume_retained(RetainedCloneProgress{copied_items:1,copied_bytes:length,..Default::default()})?;Ok(false)}
+  fn take_wire(inputs:&mut Inputs)->Vec<u8>{if Self::partial(inputs).is_empty(){match inputs.event.as_mut().unwrap(){Event::Completed{result:semio_framework::kernel::RequestOutcome::Ok(bytes),..}|Event::DocumentOriginalCompleted{result:semio_framework::kernel::RequestOutcome::Ok(bytes),..}=>std::mem::take(bytes),_=>unreachable!()}}else{std::mem::take(&mut inputs.wire)}}
+  fn admit_issue(&mut self,cx:&mut StepContext<'_>)->Result<Option<OriginalTurnFailure>,OriginalTurnFailure>{if !self.issue_place.as_ref().is_some_and(|place|place.ready()){if self.issue_place.is_none(){*self.issue_place=Some(Default::default());}self.issue_place.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original response failure place"))?.prepare(cx)?;return Ok(None)}let place=self.issue_place.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original response failure place"))?;if !place.pending(){let original=&mut *self.issue;place.with_body(cx,|_,slot|{*slot=original.take();Ok(())})?;}let admitted=semio_framework_job::admit_original_domain_failure(place,cx)?;if self.issue_place.as_ref().is_some_and(|place|place.terminal_is_empty()){*self.issue_place=None;}Ok(admitted)}
+  fn correlation_step(&mut self,cx:&mut StepContext<'_>)->Result<Option<DslValue>,OriginalTurnFailure>{
+@@ -77,11 +81,12 @@
+   let fault=self.phase==3;
+   if self.pack.is_none(){
+    if !fault && !self.wire_step(cx)?{return Ok(None)}let grant=RetainedCloneGrant{maximum_items:1,..cx.retained_grant()};if cx.should_yield()||grant.maximum_items==0{return Ok(None)}let inputs=self.inputs.as_mut().unwrap();
+-   let limits=pack::PackLimits{max_file_len:MAXIMUM as u64,max_segment_len:MAXIMUM as u64,max_symbols:MAXIMUM as u32,max_depth:128,max_items:MAXIMUM as u64,max_total_alloc:MAXIMUM as u64};
+-   let Some((made,performed))=cx.with_original_effect(grant,|_,effect|{let bytes=if fault{let Some(Event::Completed{result:semio_framework::kernel::RequestOutcome::Err(bytes),..}|Event::DocumentOriginalCompleted{result:semio_framework::kernel::RequestOutcome::Err(bytes),..})=inputs.event.as_mut()else{unreachable!()};std::mem::take(bytes)}else{Self::take_wire(inputs)};RetainedIntrinsicBody::new(RetainedIntrinsicInput::OwnedBytes(bytes),limits,MAXIMUM,effect)})?else{return Ok(None)};cx.consume_work(performed);
++   let limits=pack::PackLimits{max_file_len:MAXIMUM as u64,max_segment_len:MAXIMUM_DECODED as u64,max_symbols:MAXIMUM as u32,max_depth:128,max_items:MAXIMUM as u64,max_total_alloc:MAXIMUM_DECODED as u64};
++   let limits=pack::intrinsic::limits_releasable_within(limits,cx.original_turn_ceiling().0.maximum_release_bytes).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"this host grants no turn that could release a decoded answer"))?;
++   let Some((made,performed))=cx.with_original_effect(grant,|_,effect|{let bytes=if fault{let Some(Event::Completed{result:semio_framework::kernel::RequestOutcome::Err(bytes),..}|Event::DocumentOriginalCompleted{result:semio_framework::kernel::RequestOutcome::Err(bytes),..})=inputs.event.as_mut()else{unreachable!()};std::mem::take(bytes)}else{Self::take_wire(inputs)};RetainedIntrinsicBody::new(RetainedIntrinsicInput::OwnedBytes(bytes),limits,MAXIMUM_DECODED,effect)})?else{return Ok(None)};cx.consume_work(performed);
+    match made{Ok(owner)=>*self.pack=Some(owner),Err((error,RetainedIntrinsicInput::OwnedBytes(bytes)))=>{inputs.wire=bytes;*self.issue=Some(DecodeFailure::Pack(error,Default::default()));self.phase=250},Err(_)=>unreachable!()}return Ok(None)
+   }
+-  let owner=self.pack.as_mut().unwrap();let demand=match owner.original_step_demands(){Ok(demand)=>demand,Err(error)=>{*self.issue=Some(DecodeFailure::Pack(error,Default::default()));self.phase=250;return Ok(None)}};let grant=cx.retained_grant();if !permits(cx,grant,demand){return Ok(None)}let Some(call)=through(cx,false,|effect|owner.advance_original_step(effect,false))?else{return Ok(None)};let progress=call.progress;match call.result{Ok(step)if step.complete=>{if !metadata(cx)?{return Ok(None)}let inputs=self.inputs.as_mut().unwrap();if fault{inputs.fault_value=owner.take_output();self.phase=4}else{inputs.output=owner.take_output();self.phase=5}},Ok(_)=>{},Err(error)=>{*self.issue=Some(DecodeFailure::Pack(error,progress));self.phase=250}}Ok(None)
++  let owner=self.pack.as_mut().unwrap();let demand=match owner.original_step_demands(){Ok(demand)=>demand,Err(error)=>{*self.issue=Some(DecodeFailure::Pack(error,Default::default()));self.phase=250;return Ok(None)}};fundable(cx,demand)?;let grant=cx.retained_grant();if !permits(cx,grant,demand){return Ok(None)}let Some(call)=through(cx,false,|effect|owner.advance_original_step(effect,false))?else{return Ok(None)};let progress=call.progress;match call.result{Ok(step)if step.complete=>{if !metadata(cx)?{return Ok(None)}let inputs=self.inputs.as_mut().unwrap();if fault{inputs.fault_value=owner.take_output();self.phase=4}else{inputs.output=owner.take_output();self.phase=5}},Ok(_)=>{},Err(error)=>{*self.issue=Some(DecodeFailure::Pack(error,progress));self.phase=250}}Ok(None)
+  }
+  fn fields_step(&mut self,cx:&mut StepContext<'_>)->Result<Option<CompletedResult>,OriginalTurnFailure>{
+   let inputs=self.inputs.as_mut().unwrap();let count=match inputs.correlation.as_ref(){Some(DslValue::Object(fields))=>fields.len(),_=>0};
+--- a/🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🔀️ Neutral extension routing: where a guest's `Effect::InvokeExtension` goes and how the extension actor's answer settles into the JSON text or the fault the requester is completed with. One law shared by every shell and host — the wgpu `ProgramBridge`, the browser's `dispatchInvokeExtension` (same fixture `🏛️ShellHost/🧪️tests/🧫️fixtures/🔣️extension-invocation.json`) and the headless MCP gateway — so no host copies the refusal codes, scopes or ceilings.
++//! 🔀️ Neutral extension routing: where a guest's `Effect::InvokeExtension` goes and how the extension actor's answer settles into its own wire bytes or the fault the requester is completed with. One law shared by every shell and host — the wgpu `ProgramBridge`, the browser's `dispatchInvokeExtension` (same fixture `🏛️ShellHost/🧪️tests/🧫️fixtures/🔣️extension-invocation.json`) and the headless MCP gateway — so no host copies the refusal codes, scopes or ceilings.
+ 
+ use crate::{Fault, FaultCode, FaultOrigin, FaultScope};
+ 
+@@ -56,15 +56,11 @@
+     }
+ }
+ 
+-/// ⚖️ Settles the actor's answer into the capability's JSON text, or the fault the requester is completed with. `decode_fault` reads the actor's fault bytes; undecodable ones are `extension.answer-not-a-fault`.
+-pub fn settle_extension_answer(answer: ExtensionAnswer, extension_id: &str, capability: &str, instance: u32, decode_fault: impl Fn(&[u8]) -> Option<Fault>) -> Result<String, Fault> {
++/// ⚖️ Settles the actor's answer into its wire bytes, unchanged, or the fault the requester is completed with. A capability answers in its own wire form, a binary `pack` value for every retained capability, so no host reads it as text; the requester refuses one it cannot decode. `decode_fault` reads the actor's fault bytes; undecodable ones are `extension.answer-not-a-fault`.
++pub fn settle_extension_answer(answer: ExtensionAnswer, extension_id: &str, capability: &str, instance: u32, decode_fault: impl Fn(&[u8]) -> Option<Fault>) -> Result<Vec<u8>, Fault> {
+     match answer {
+         ExtensionAnswer::Ok(bytes) if bytes.len() > EXTENSION_ANSWER_CEILING_BYTES => Err(extension_fault("extension.answer-too-large", format!("extension answer of {} B exceeds the {EXTENSION_ANSWER_CEILING_BYTES}-byte host-answer ceiling", bytes.len()), extension_id, None)),
+-        ExtensionAnswer::Ok(bytes) => {
+-            let text = String::from_utf8(bytes).map_err(|error| extension_fault("extension.invoke-failed", error.to_string(), extension_id, Some(instance)))?;
+-            semio_framework_pack_json::parse(&text, semio_framework_pack_json::JsonMemberPolicy::Replace).map_err(|error| extension_fault("extension.invoke-failed", error.to_string(), extension_id, Some(instance)))?;
+-            Ok(text)
+-        }
++        ExtensionAnswer::Ok(bytes) => Ok(bytes),
+         ExtensionAnswer::Fault(bytes) => Err(decode_fault(&bytes).unwrap_or_else(|| extension_fault("extension.answer-not-a-fault", format!("extension {extension_id} refused {capability} with {} undecodable bytes", bytes.len()), extension_id, None))),
+         ExtensionAnswer::Unanswered => Err(extension_fault("extension.request-unanswered", format!("extension {extension_id} did not answer {capability} within 1 of 1 turns"), extension_id, None)),
+         ExtensionAnswer::Failed(message) => Err(extension_fault("extension.invoke-failed", message, extension_id, Some(instance))),
+@@ -161,7 +157,7 @@
+     match answer {
+         ExtensionAnswer::Ok(bytes) if bytes.len() <= EXTENSION_LANE_LEAF_BYTES => Ok(bytes),
+         ExtensionAnswer::Ok(bytes) => Err(extension_fault("extension.lane-leaf", format!("{capability} answer of {} B from {extension_id} exceeds one {EXTENSION_LANE_LEAF_BYTES}-byte leaf", bytes.len()), extension_id, Some(instance))),
+-        other => settle_extension_answer(other, extension_id, capability, instance, decode_fault).map(String::into_bytes),
++        other => settle_extension_answer(other, extension_id, capability, instance, decode_fault),
+     }
+ }
+ //#endregion 🚚️BinaryLane
+@@ -223,18 +219,13 @@
+     use super::*;
+ 
+     #[test]
+-    fn extension_answer_accepts_json_and_returns_the_original_text() {
++    fn an_ok_answer_reaches_the_requester_byte_for_byte() {
+         let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔣️extension-invocation.json")).unwrap();
+-        for row in fixture["answerJsonValidation"].as_array().unwrap() {
+-            let text = row["text"].as_str().unwrap();
+-            let accepted = row["accepted"].as_bool().unwrap();
+-            assert_eq!(serde_json::from_str::<serde_json::Value>(text).is_ok(), accepted, "{text}");
+-            let answer = settle_extension_answer(ExtensionAnswer::Ok(text.as_bytes().to_vec()), "flow-extension-text", "evaluate", 7, |_| None);
+-            if accepted {
+-                assert_eq!(answer.unwrap(), text);
+-            } else {
+-                assert_eq!(answer.unwrap_err().code.0, "extension.invoke-failed");
+-            }
++        for row in fixture["answerPassThrough"].as_array().unwrap() {
++            let hex = row["hex"].as_str().unwrap();
++            let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap()).collect();
++            let answer = settle_extension_answer(ExtensionAnswer::Ok(bytes.clone()), "flow-extension-text", "evaluate", 7, |_| None);
++            assert_eq!(answer.unwrap(), bytes, "{row}");
+         }
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🔀️ The headless extension router: settles a guest's `Effect::InvokeExtension` with the extension actor's answer and completes the requester, one turn after another, until the guest raises none. The routing law is the framework's neutral [`semio_framework::kernel::extension_routing`], the same one the wgpu bridge and the browser shell obey (`🏛️ShellHost` fixture `🔣️extension-invocation.json`). See [`super`].
+ 
+ use super::*;
+-use semio_framework::kernel::extension_routing::{extension_fault, extension_session, route_extension_invoke, settle_extension_answer, stamp_extension_session, ExtensionAnswer, ExtensionRoute, ExtensionSessions, ExtensionTarget, EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES};
++use semio_framework::kernel::extension_routing::{extension_session, route_extension_invoke, settle_extension_answer, stamp_extension_session, ExtensionAnswer, ExtensionRoute, ExtensionSessions, ExtensionTarget, EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES};
+ use semio_framework::kernel::{Effect, Event, MessageEndpoint, PluginInstanceId, RequestId, RequestOutcome};
+ use semio_framework_value::serde_json;
+ use semio_os_mcp_port::channel_port::MOUNTED_PREVIEW_REQUIRED_FAULT_CODE;
+@@ -23,12 +23,6 @@
+     }
+ }
+ 
+-/// 📦️ A capability's JSON answer as the pack the requester decodes.
+-pub(crate) fn json_to_pack(json: &str) -> Result<Vec<u8>, String> {
+-    let value = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+-    Ok(store::pack_rt::encode_wire_value(&value))
+-}
+-
+ /// 🧯️ A fault as the pack a failed completion carries.
+ pub(crate) fn fault_to_pack(fault: &semio_framework::Fault) -> Vec<u8> {
+     store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(fault))
+@@ -69,8 +63,8 @@
+         if req.0 == EXTENSION_NOTIFICATION_REQUEST {
+             let targets = if extension_id.is_empty() { sessions().targets(&session) } else { vec![extension_id.clone()] };
+             for target in targets {
+-                let (Ok(route), Ok(payload)) = (route_extension_invoke(actors.target(&target), requester_plugin, requester_instance, &target, capability, request.len()), json_to_pack(&request)) else { continue };
+-                actors.answer(&target, route, RequestId(NOTIFICATIONS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed)), capability, payload, requester_instance, scope)?;
++                let Ok(route) = route_extension_invoke(actors.target(&target), requester_plugin, requester_instance, &target, capability, request.len()) else { continue };
++                actors.answer(&target, route, RequestId(NOTIFICATIONS.fetch_sub(1, std::sync::atomic::Ordering::Relaxed)), capability, request.as_bytes().to_vec(), requester_instance, scope)?;
+             }
+             continue;
+         }
+@@ -79,16 +73,13 @@
+         }
+         let settled = match route_extension_invoke(actors.target(extension_id), requester_plugin, requester_instance, extension_id, capability, request.len()) {
+             Err(fault) => Err(fault),
+-            Ok(route) => match json_to_pack(&request) {
+-                Err(message) => Err(extension_fault("extension.invoke-failed", message, extension_id, Some(requester_instance))),
+-                Ok(payload) => {
+-                    let answer = actors.answer(extension_id, route, *req, capability, payload, requester_instance, scope)?;
+-                    settle_extension_answer(answer, extension_id, capability, requester_instance, |bytes| semio_framework_diagnostic::try_decode_fault_bytes(bytes))
+-                }
+-            },
++            Ok(route) => {
++                let answer = actors.answer(extension_id, route, *req, capability, request.as_bytes().to_vec(), requester_instance, scope)?;
++                settle_extension_answer(answer, extension_id, capability, requester_instance, |bytes| semio_framework_diagnostic::try_decode_fault_bytes(bytes))
++            }
+         };
+         let result = match settled {
+-            Ok(text) => json_to_pack(&text).map(RequestOutcome::Ok).unwrap_or_else(|message| RequestOutcome::Err(fault_to_pack(&extension_fault("extension.invoke-failed", message, extension_id, Some(requester_instance))))),
++            Ok(bytes) => RequestOutcome::Ok(bytes),
+             Err(fault) => RequestOutcome::Err(fault_to_pack(&fault)),
+         };
+         completions.push(Event::Completed { req: *req, result });
+@@ -320,10 +311,22 @@
+     }
+ 
+     #[test]
+-    fn an_ok_answer_completes_the_requester_with_its_pack() {
+-        let mut actors = Scripted(Some(ExtensionAnswer::Ok(br#"{"ok":true}"#.to_vec())));
++    fn an_ok_answer_completes_the_requester_with_its_own_bytes() {
++        let mut actors = Scripted(Some(ExtensionAnswer::Ok(vec![0xff, 0x00, 0x08])));
+         let events = settle_extension_effects("procedural", 3, &[invoke(9)], &mut actors, &ActivationScope::detached()).unwrap();
+-        assert!(matches!(events.as_slice(), [Event::Completed { req: RequestId(9), result: RequestOutcome::Ok(bytes) }] if !bytes.is_empty()));
++        assert!(matches!(events.as_slice(), [Event::Completed { req: RequestId(9), result: RequestOutcome::Ok(bytes) }] if *bytes == [0xff, 0x00, 0x08]));
++    }
++
++    #[test]
++    fn the_extension_is_asked_with_the_request_text_itself() {
++        struct Heard(Vec<u8>);
++        impl ExtensionActors for Heard {
++            fn target(&self, _: &str) -> Option<ExtensionTarget<'_>> { Some(ExtensionTarget { host: None, instance: Some(7) }) }
++            fn answer(&mut self, _: &str, _: ExtensionRoute, _: RequestId, _: &str, payload: Vec<u8>, _: u32, _: &ActivationScope) -> Result<ExtensionAnswer, Fault> { self.0 = payload; Ok(ExtensionAnswer::Unanswered) }
++        }
++        let mut actors = Heard(Vec::new());
++        settle_extension_effects("procedural", 3, &[invoke(9)], &mut actors, &ActivationScope::detached()).unwrap();
++        assert_eq!(actors.0, br#"{"x":1}"#);
+     }
+ 
+     #[test]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🔀️extension-invoke/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🔀️extension-invoke/🦀️.rs
+@@ -69,17 +69,14 @@
+     }
+     let request = stamp_extension_session(capability, request_json, &session);
+     let result = match invoke_answer(requester, instance_id, extension_id, capability, &request).await {
+-        Ok(json) => match wasm_program_exchange::json_to_pack(&json) {
+-            Ok(pack) => semio_framework::kernel::RequestOutcome::Ok(pack),
+-            Err(message) => semio_framework::kernel::RequestOutcome::Err(wasm_program_exchange::fault_to_pack(&extension_fault("extension.invoke-failed", message, extension_id, Some(instance_id)))),
+-        },
++        Ok(bytes) => semio_framework::kernel::RequestOutcome::Ok(bytes),
+         Err(fault) => semio_framework::kernel::RequestOutcome::Err(wasm_program_exchange::fault_to_pack(&fault)),
+     };
+     requester.complete_extension_request(instance_id, req, result).await
+ }
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+-async fn invoke_answer(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, request_json: &str) -> Result<String, Fault> {
++async fn invoke_answer(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, request_json: &str) -> Result<Vec<u8>, Fault> {
+     let answer = exchange(requester, instance_id, extension_id, capability, request_json.as_bytes().to_vec()).await?;
+     settle_extension_answer(answer, extension_id, capability, instance_id, |bytes| wasm_program_exchange::fault_from_pack(bytes))
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+@@ -668,12 +668,6 @@
+     /// 🧯️ The fault a pack of fault bytes decodes to; `None` for anything else.
+     pub fn fault_from_pack(bytes: &[u8]) -> Option<semio_framework::Fault> {
+         decode_wire::<semio_framework::Fault>(bytes).ok()
+-    }
+-
+-    /// 🔁️ A capability's JSON answer as the pack the requester's actor decodes (the browser's `encodePackValue(JSON.parse(..))`).
+-    pub fn json_to_pack(json: &str) -> Result<Vec<u8>, String> {
+-        let value = semio_framework_pack_json::from_json_str::<DslValue>(json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+-        Ok(encode_wire(&value))
+     }
+ 
+     /// 📨️ One inbound `Event::Request` to the extension actor `instance` and the `Effect::Respond` the same exchange raised for it.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🧪️tests/🔀️extension-invoke/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🧪️tests/🔀️extension-invoke/🦀️.rs
+@@ -55,12 +55,10 @@
+ }
+ 
+ #[test]
+-fn an_answer_settles_to_its_json_text_and_every_failure_to_the_browsers_fault() {
+-    let fixture_response = fixture()["response"].to_string();
+-    assert_eq!(settle_extension_answer(ExtensionAnswer::Ok(fixture_response.clone().into_bytes()), "e", "evaluate", 7, no_fault), Ok(fixture_response));
++fn an_answer_settles_to_its_own_bytes_and_every_failure_to_the_browsers_fault() {
++    let binary = vec![0xff, 0xfe, 0x00, 0x08];
++    assert_eq!(settle_extension_answer(ExtensionAnswer::Ok(binary.clone()), "e", "evaluate", 7, no_fault), Ok(binary));
+     let failure = |answer| settle_extension_answer(answer, "e", "evaluate", 7, no_fault).unwrap_err();
+-    assert_eq!(code(&failure(ExtensionAnswer::Ok(vec![0xff, 0xfe]))), "extension.invoke-failed");
+-    assert_eq!(code(&failure(ExtensionAnswer::Ok(b"not json".to_vec()))), "extension.invoke-failed");
+     let too_large = failure(ExtensionAnswer::Ok(vec![b' '; EXTENSION_ANSWER_CEILING_BYTES + 1]));
+     assert_eq!(code(&too_large), "extension.answer-too-large");
+     assert_eq!(too_large.scope.instance_id, None);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔣️extension-invocation.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/🔣️extension-invocation.json
+@@ -12,12 +12,11 @@
+     { "capability": "manifest", "request": {} }
+   ],
+   "response": { "text": "HI" },
+-  "answerJsonValidation": [
+-    {"text": " { \"text\": \"HI\" } ", "accepted": true},
+-    {"text": "{\"text\":\"old\",\"text\":\"HI\"}", "accepted": true},
+-    {"text": "null", "accepted": true},
+-    {"text": "{\"text\":}", "accepted": false},
+-    {"text": "null true", "accepted": false}
++  "answerPassThrough": [
++    { "name": "pack map with a byte member", "hex": "000101111001046d65736808040000803f" },
++    { "name": "not UTF-8", "hex": "fffe00c328" },
++    { "name": "JSON text stays text", "hex": "7b2274657874223a224849227d" },
++    { "name": "empty", "hex": "" }
+   ],
+   "completion": {
+     "surface": "preview",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧪️tests/🟦️.ts
+@@ -27,6 +27,16 @@
+  expect(source).not.toContain("RetainedIntrinsicDocument");
+ });
+ 
++test("a reply whose decoded copy passes the answer ceiling is one Pack byte value", () => {
++ const {bytes, fill, answerCeilingBytes, wirePrefixHex} = law.largeReply;
++ const wire = encodePackValue(new Uint8Array(bytes).fill(fill));
++ const prefix = wirePrefixHex.length / 2;
++ expect(Buffer.from(wire.subarray(0, prefix)).toString("hex")).toBe(wirePrefixHex);
++ expect(wire.byteLength).toBe(prefix + bytes);
++ expect(wire.byteLength).toBeLessThanOrEqual(answerCeilingBytes);
++ expect(wire.byteLength + bytes).toBeGreaterThan(answerCeilingBytes);
++});
++
+ test("Completed decodes both WIT completion arms as Pack", () => {
+  const bytes = encodeFaultPack(law.fault);
+  expect(Buffer.from(bytes).toString("hex")).toBe(law.faultWireHex);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧪️tests/🦀️.rs
+@@ -95,3 +95,47 @@
+   for turn in 0..semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns(){let before=cx.retained_progress();let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||input.close_step(&mut cx));let after=cx.retained_progress();assert_eq!((heap.requested_bytes,heap.released_bytes),(after.retained_capacity_bytes-before.retained_capacity_bytes,after.released_bytes-before.released_bytes));if result.unwrap(){break}assert!(turn+1<semio_plugin_testing_laws::OriginalFixtureCaller::maximum_turns())}assert!(input.closed);let(_,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||drop(input));assert_eq!((heap.requested_bytes,heap.released_bytes),(0,0));let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
+  }
+ }
++
++#[test]
++fn original_completed_decodes_a_reply_whose_decoded_copy_passes_the_answer_ceiling() {
++    use semio_framework::kernel::{RequestId, RequestOutcome};
++
++    let law: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let large = &law["largeReply"];
++    let prefix = large["wirePrefixHex"].as_str().unwrap();
++    let length = large["bytes"].as_u64().unwrap() as usize;
++    let fill = large["fill"].as_u64().unwrap() as u8;
++    let mut wire: Vec<u8> = (0..prefix.len()).step_by(2).map(|offset| u8::from_str_radix(&prefix[offset..offset + 2], 16).unwrap()).collect();
++    wire.resize(wire.len() + length, fill);
++    let ceiling = large["answerCeilingBytes"].as_u64().unwrap() as usize;
++    assert!(wire.len() <= ceiling && wire.len() + length > ceiling);
++
++    let continuation = requests::ExtensionContinuation { instance: 971, response_action: "flowTessellateResolve".into(), request_json: law["request"].to_string(), partial: Ok(Vec::new()) };
++    let mut input = CompletedInput::new(Event::Completed { req: RequestId(72), result: RequestOutcome::Ok(wire) }, continuation);
++    let mut caller = semio_plugin_testing_laws::OriginalFixtureCaller::admit().unwrap();
++    let mut cx = caller.context();
++    let result = (0..1usize << 23).find_map(|_| {
++        if input.phase != 2 {
++            return input.step(&mut cx).unwrap();
++        }
++        let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, ..cx.retained_grant() };
++        cx.with_retained_loan(grant, |turn| {
++            assert!(input.step(turn)?.is_none());
++            Ok(())
++        }).unwrap();
++        None
++    }).expect("the large answer reached its response action");
++    let CompletedResult::Response(fields) = result else { panic!("expected response action"); };
++    assert!(fields.2.is_none());
++    let Some(semio_framework_value::DslValue::Bytes(decoded)) = fields.1.as_ref().unwrap().get("output") else { panic!("expected a byte value"); };
++    assert!(decoded.len() == length && decoded.iter().all(|byte| *byte == fill));
++
++    let mut fields = ControlledRetirement::new(fields).map_err(|_| ()).unwrap();
++    for _ in 0..1usize << 23 {
++        if fields.terminal_is_empty() { break; }
++        semio_framework_job::close_original_effect_step(&mut cx, fields.selected_demand(64).unwrap(), |effect| fields.step(64, effect)).unwrap();
++    }
++    assert!(fields.terminal_is_empty());
++    assert!((0..1usize << 23).any(|_| input.close_step(&mut cx).unwrap()));
++    assert!(input.closed);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1 +1 @@
+-{"request":{"requestId":"native-mesh-1","input":"source","ok":"untrusted","output":{"untrusted":true},"fault":"untrusted"},"fault":{"retainedProgress":{"copiedItems":7,"copiedBytes":64,"retainedCapacityBytes":128,"releasedBytes":32},"origin":"extension","code":"mesh.original-source","severity":"error","message":"original source refused","scope":{"pluginId":"geometry","appId":"widget","instanceId":"71","module":"mesh","bodyKey":"scene"},"span":{"line":2,"column":3,"length":4},"source":{"offset":19,"byte":255,"depth":6},"domain":{"source":"native-page","page":3.0,"details":{"sameOwner":true}},"causes":[{"message":"original page remained resident","code":"mesh.page","retainedProgress":{"copiedItems":1,"copiedBytes":64,"retainedCapacityBytes":64,"releasedBytes":0}}],"params":{"resource":"native-mesh-1","phase":"receiver"},"retryable":true},"expected":{"requestId":"native-mesh-1","input":"source","ok":false,"output":null},"maximumPageBytes":64,"admission":"sameEventAndContinuationUntilReceiverSlotSourceAndMetadataAdmitted","parked":{"partial":"original-prologue-","terminal":"terminal","expected":"original-prologue-terminal"},"reply":{"cancellable":true,"done":false,"output":null,"phase":"input-parse","unitsDone":16,"unitsTotal":17},"replyWireHex":"010b696e7075742d70617273650101111006070b63616e63656c6c61626c65020704646f6e650107066f7574707574120705706861736506000709756e697473446f6e650410070a756e697473546f74616c0411","faultWireHex":"0e023731056572726f7209657874656e73696f6e0867656f6d65747279046d657368146d6573682e6f726967696e616c2d736f75726365096d6573682e706167650d6e61746976652d6d6573682d310b6e61746976652d706167651f6f726967696e616c20706167652072656d61696e6564207265736964656e74176f726967696e616c20736f757263652072656675736564087265636569766572057363656e6506776964676574010111100c07066361757365730c0110030704636f6465060607076d6573736167650609071072657461696e656450726f67726573731004070b636f7069656442797465730440070b636f706965644974656d730401070d72656c656173656442797465730400071572657461696e65644361706163697479427974657304400704636f646506050706646f6d61696e1003070764657461696c731001070973616d654f776e6572020704706167650500000000000008400706736f75726365060807076d657373616765060a07066f726967696e06020706706172616d73100207057068617365060b07087265736f757263650607071072657461696e656450726f67726573731004070b636f7069656442797465730440070b636f706965644974656d730407070d72656c656173656442797465730420071572657461696e6564436170616369747942797465730480010709726574727961626c6502070573636f7065100507056170704964060d0707626f64794b6579060c070a696e7374616e63654964060007066d6f64756c6506040708706c7567696e496406030708736576657269747906010706736f75726365100307046279746504ff0107056465707468040607066f6666736574041307047370616e10030706636f6c756d6e040307066c656e677468040407046c696e650402"}
++{"request":{"requestId":"native-mesh-1","input":"source","ok":"untrusted","output":{"untrusted":true},"fault":"untrusted"},"fault":{"retainedProgress":{"copiedItems":7,"copiedBytes":64,"retainedCapacityBytes":128,"releasedBytes":32},"origin":"extension","code":"mesh.original-source","severity":"error","message":"original source refused","scope":{"pluginId":"geometry","appId":"widget","instanceId":"71","module":"mesh","bodyKey":"scene"},"span":{"line":2,"column":3,"length":4},"source":{"offset":19,"byte":255,"depth":6},"domain":{"source":"native-page","page":3.0,"details":{"sameOwner":true}},"causes":[{"message":"original page remained resident","code":"mesh.page","retainedProgress":{"copiedItems":1,"copiedBytes":64,"retainedCapacityBytes":64,"releasedBytes":0}}],"params":{"resource":"native-mesh-1","phase":"receiver"},"retryable":true},"expected":{"requestId":"native-mesh-1","input":"source","ok":false,"output":null},"maximumPageBytes":64,"admission":"sameEventAndContinuationUntilReceiverSlotSourceAndMetadataAdmitted","parked":{"partial":"original-prologue-","terminal":"terminal","expected":"original-prologue-terminal"},"reply":{"cancellable":true,"done":false,"output":null,"phase":"input-parse","unitsDone":16,"unitsTotal":17},"replyWireHex":"010b696e7075742d70617273650101111006070b63616e63656c6c61626c65020704646f6e650107066f7574707574120705706861736506000709756e697473446f6e650410070a756e697473546f74616c0411","faultWireHex":"0e023731056572726f7209657874656e73696f6e0867656f6d65747279046d657368146d6573682e6f726967696e616c2d736f75726365096d6573682e706167650d6e61746976652d6d6573682d310b6e61746976652d706167651f6f726967696e616c20706167652072656d61696e6564207265736964656e74176f726967696e616c20736f757263652072656675736564087265636569766572057363656e6506776964676574010111100c07066361757365730c0110030704636f6465060607076d6573736167650609071072657461696e656450726f67726573731004070b636f7069656442797465730440070b636f706965644974656d730401070d72656c656173656442797465730400071572657461696e65644361706163697479427974657304400704636f646506050706646f6d61696e1003070764657461696c731001070973616d654f776e6572020704706167650500000000000008400706736f75726365060807076d657373616765060a07066f726967696e06020706706172616d73100207057068617365060b07087265736f757263650607071072657461696e656450726f67726573731004070b636f7069656442797465730440070b636f706965644974656d730407070d72656c656173656442797465730420071572657461696e6564436170616369747942797465730480010709726574727961626c6502070573636f7065100507056170704964060d0707626f64794b6579060c070a696e7374616e63654964060007066d6f64756c6506040708706c7567696e496406030708736576657269747906010706736f75726365100307046279746504ff0107056465707468040607066f6666736574041307047370616e10030706636f6c756d6e040307066c656e677468040407046c696e650402","largeReply":{"bytes":5242880,"fill":7,"answerCeilingBytes":8388608,"wirePrefixHex":"00010111088080c002"}}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/📥️receiving/📦️completed/🧬️schema/🔣️.json
+@@ -1 +1 @@
+-{"$schema":"http://json-schema.org/draft-07/schema#","title":"Original Completed Receiving Law","type":"object","required":["request","fault","expected","maximumPageBytes","admission","parked","reply","replyWireHex","faultWireHex"],"properties":{"request":{"type":"object"},"fault":{"type":"object"},"expected":{"type":"object"},"maximumPageBytes":{"const":64},"admission":{"const":"sameEventAndContinuationUntilReceiverSlotSourceAndMetadataAdmitted"},"parked":{"type":"object","required":["partial","terminal","expected"],"properties":{"partial":{"type":"string"},"terminal":{"type":"string"},"expected":{"type":"string"}},"additionalProperties":false},"reply":{"type":"object"},"replyWireHex":{"type":"string","pattern":"^([a-f0-9]{2})+$"},"faultWireHex":{"type":"string","pattern":"^([a-f0-9]{2})+$"}},"additionalProperties":false}
++{"$schema":"http://json-schema.org/draft-07/schema#","title":"Original Completed Receiving Law","type":"object","required":["request","fault","expected","maximumPageBytes","admission","parked","reply","replyWireHex","faultWireHex","largeReply"],"properties":{"request":{"type":"object"},"fault":{"type":"object"},"expected":{"type":"object"},"maximumPageBytes":{"const":64},"admission":{"const":"sameEventAndContinuationUntilReceiverSlotSourceAndMetadataAdmitted"},"parked":{"type":"object","required":["partial","terminal","expected"],"properties":{"partial":{"type":"string"},"terminal":{"type":"string"},"expected":{"type":"string"}},"additionalProperties":false},"reply":{"type":"object"},"replyWireHex":{"type":"string","pattern":"^([a-f0-9]{2})+$"},"faultWireHex":{"type":"string","pattern":"^([a-f0-9]{2})+$"},"largeReply":{"type":"object","required":["bytes","fill","answerCeilingBytes","wirePrefixHex"],"additionalProperties":false,"properties":{"bytes":{"type":"integer","minimum":4194305},"fill":{"type":"integer","minimum":0,"maximum":255},"answerCeilingBytes":{"const":8388608},"wirePrefixHex":{"type":"string","pattern":"^([a-f0-9]{2})+$"}}}},"additionalProperties":false}

@@ -154,17 +154,17 @@ pub fn offsets(pattern: &Option<Pattern>, dir: P, tol: Tolerance, lod: Lod) -> V
         None | Some(Pattern::Cage { .. }) => vec![[0.0; 3]],
         Some(Pattern::Points { offsets }) => {
             let (t, u, w) = basis(dir);
-            offsets.iter().map(|o| add(mul(t, o.x), add(mul(u, o.y), mul(w, o.z)))).collect()
+            offsets.iter().take(cap).map(|o| add(mul(t, o.x), add(mul(u, o.y), mul(w, o.z)))).collect()
         }
-        Some(Pattern::Grid { nx, ny, sx, sy }) => (0..*ny).flat_map(|j| (0..*nx).map(move |i| (i, j))).map(|(i, j)| add(mul(e1, f64::from(i) * sx), mul(cross(dir, e1), f64::from(j) * sy))).collect(),
-        Some(Pattern::Row { n, s }) => (0..*n).map(|i| mul(e1, f64::from(i) * s)).collect(),
+        Some(Pattern::Grid { nx, ny, sx, sy }) => (0..if *nx == 0 { 0 } else { *ny }).flat_map(|j| (0..*nx).map(move |i| (i, j))).take(cap).map(|(i, j)| add(mul(e1, f64::from(i) * sx), mul(cross(dir, e1), f64::from(j) * sy))).collect(),
+        Some(Pattern::Row { n, s }) => (0..*n).take(cap).map(|i| mul(e1, f64::from(i) * s)).collect(),
         Some(Pattern::Along { path, spacing }) => {
             let pts = axis_points(path, tol, lod);
             let mut out = vec![[0.0; 3]];
             let (mut carried, mut next) = (0.0, *spacing);
             for w in pts.windows(2) {
                 let seg = len(sub(w[1], w[0]));
-                while carried + seg >= next && seg > 0.0 {
+                while carried + seg >= next && seg > 0.0 && out.len() < cap {
                     out.push(sub(lerp(w[0], w[1], (next - carried) / seg), pts[0]));
                     next += spacing;
                 }
@@ -173,7 +173,7 @@ pub fn offsets(pattern: &Option<Pattern>, dir: P, tol: Tolerance, lod: Lod) -> V
             out
         }
     };
-    list.into_iter().take(cap).collect()
+    list
 }
 
 fn cage_basis(t: P, reference: P, fallback: P) -> (P, P) {

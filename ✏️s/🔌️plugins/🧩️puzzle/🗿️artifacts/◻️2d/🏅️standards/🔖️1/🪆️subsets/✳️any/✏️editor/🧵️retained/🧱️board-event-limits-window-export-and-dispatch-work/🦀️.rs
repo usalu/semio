@@ -85,7 +85,7 @@ impl<A: Puzzle2dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
         let gesture = context.map_or(&detached, |context| context.gesture());
         let revision=puzzle2d_revision_hex(&input.operation.canonical_base_revision);
         let base_revision=std::str::from_utf8(&revision).expect("lowercase hexadecimal is ASCII");
-        let (emit, ephemeral) = puzzle2d_dispatch_emit::<A>(command, snapshot, config, &window_config, &window_transient, window_kind, view_state, puzzle2d_active_utility(view_state), &selection, &input.operation.authoring_seed, base_revision, gesture, None)?;
+        let (emit, ephemeral) = puzzle2d_dispatch_emit::<A>(command, snapshot, config, &window_config, &window_transient, window_kind, view_state, puzzle2d_active_utility(view_state), context.and_then(|context| context.original_tool_run()), &selection, &input.operation.authoring_seed, base_revision, gesture, None)?;
         self.consumed = true;
         Ok(semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral })
     
@@ -111,6 +111,7 @@ pub fn puzzle2d_dispatch_emit<A: Puzzle2dEditor>(
     window_kind: &str,
     view_state: Option<&semio_plugin::ViewModel>,
     active_utility: &str,
+    tool_run: Option<semio_plugin::OriginalToolRunView<'_>>,
     selection: &protocol::DomainSelection,
     authoring_seed: &str,
     base_revision: &str,
@@ -147,6 +148,8 @@ pub fn puzzle2d_dispatch_emit<A: Puzzle2dEditor>(
             window_id,
             window_kind,
             active_utility,
+            view_state,
+            tool_run,
             selection,
             effects: &mut effects,
             recorder: &mut recorder,

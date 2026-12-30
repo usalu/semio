@@ -1,0 +1,9 @@
+# Read-only dependency and cache eviction audit
+
+The requested release needs approximately 2.8 GB of physical disk. No confirmed unreferenced generation with measured physical reclaim was established from quick facts; do not delete any generation based on directory age or apparent size. Seven installed dependency generation markers exist under /Users/ueli/Library/Caches/semio/state/3f08bbea/b/d/m/j. The workspace links for the root, hub, mit-bestand, s and semio-tech directly resolve to 2284918eb79014cc363f, 262a864388e999ae3481, 5f90e628af1956567810, b2b112e7b49f312b8e3d and d86890ae77d5bb11851a, respectively: all are vetoed.
+
+319660908815ccdf1ee8 is an older teaching generation whose current teaching node_modules resolves to another machine-state location. Its binding metadata references the older root generation 0b4372cf46a543e4a28b. These are inspection candidates only: neither inactive process ownership nor pin/lease freedom nor physical block ownership was established. In particular 0b4372 is not unreferenced within the generation metadata. Do not remove either.
+
+The supported cache collector has a read-only dry-run and excludes leased/recent entries. Scoped dry runs for run-records and dependencies returned no plans. The quick ledger reports only recorded/partial sizes: 566,001,664 bytes potentially evictable overall and 665,477,120 bytes blocked; that is neither a verified physical-byte release nor enough to meet 2.8 GB. Partition generation usage was not measured, and the reported image envelope/resize values are not proof that deleting a live image is safe.
+
+repo cache dedupe --dry-run --area=dependency-generations is a supported targeted duplicate-content inspection; it walks and hashes files and reports at most an estimated CoW saving, so it was not started under the quick-facts constraint. No global scan, deletion, image resize or cache collection was performed.

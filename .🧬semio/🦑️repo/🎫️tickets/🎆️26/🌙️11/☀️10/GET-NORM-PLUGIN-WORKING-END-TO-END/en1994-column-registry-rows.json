@@ -1,0 +1,59 @@
+[
+ {
+  "id": "ndp.en1994.1-1.column.buckling-curves",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 6.7.3.5, Table 6.5",
+  "symbol": "imperfection factor α of the most favourable buckling curve of a composite column (0.21 a, 0.34 b, 0.49 c): filled section up to and above the reinforcement limit, I-section with concrete about the strong and the weak axis",
+  "recommended": "filled 0.21 0.34; i-section 0.34 0.49",
+  "naDe": "filled 0.21 0.34; i-section 0.34 0.49",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 6.7.3.5, Table 6.5"
+  },
+  "status": "unverified",
+  "specRef": "columns about both axes and initial bow, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "imperfection factor α of the most favourable buckling curve of a composite column (0.21 a, 0.34 b, 0.49 c): filled section up to and above the reinforcement limit, I-section with concrete about the strong and the weak axis: filled 0.21 0.34; i-section 0.34 0.49 as used by the artifact",
+  "evidence": "from memory, to be compared with the printed standard; UNVERIFIED: source not yet found, check it against the clause before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.column.curve-a-reinforcement",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 6.7.3.5, Table 6.5",
+  "symbol": "largest reinforcement ratio A_s/A_c of a filled section on buckling curve a",
+  "recommended": 0.03,
+  "naDe": 0.03,
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 6.7.3.5, Table 6.5"
+  },
+  "status": "unverified",
+  "specRef": "columns about both axes and initial bow, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "largest reinforcement ratio A_s/A_c of a filled section on buckling curve a: 0.03 as used by the artifact",
+  "evidence": "from memory, to be compared with the printed standard; UNVERIFIED: source not yet found, check it against the clause before release; the German value is the one the program uses, not looked up"
+ },
+ {
+  "id": "ndp.en1994.1-1.column.initial-bow",
+  "code": "EN 1994",
+  "part": "1-1",
+  "clause": "EN 1994-1-1 6.7.3.4, Table 6.5",
+  "symbol": "length over the initial bow e_0 of a composite column by buckling curve",
+  "recommended": "a 300; b 200; c 150",
+  "naDe": "a 300; b 200; c 150",
+  "unit": "",
+  "source": {
+   "document": "EN 1994-1-1",
+   "edition": "to be recorded at verification",
+   "locator": "EN 1994-1-1 6.7.3.4, Table 6.5"
+  },
+  "status": "unverified",
+  "specRef": "columns about both axes and initial bow, 2026-12-24: a number of the code without a registry entry",
+  "asWritten": "length over the initial bow e_0 of a composite column by buckling curve: a 300; b 200; c 150 as used by the artifact",
+  "evidence": "from memory, to be compared with the printed standard; UNVERIFIED: source not yet found, check it against the clause before release; the German value is the one the program uses, not looked up"
+ }
+]

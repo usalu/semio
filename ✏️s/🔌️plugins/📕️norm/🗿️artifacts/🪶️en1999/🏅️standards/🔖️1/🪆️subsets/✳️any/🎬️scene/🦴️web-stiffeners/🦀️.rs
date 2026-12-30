@@ -18,9 +18,9 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let d = input.document;
     for st in &d.transverse_stiffeners {
         let Some(member) = d.members.iter().find(|m| m.id == st.girder_id) else { continue };
-        let (Some(pose), Some(section)) = (layout.member(&member.id), d.sections.iter().find(|s| s.id == member.section_id)) else { continue };
+        let (Some(pose), Some(section)) = (layout.host(&member.id), d.sections.iter().find(|s| s.id == member.section_id)) else { continue };
         let h_w = section.height - 2.0 * section.flange_thickness;
-        if matches!(section.kind, semio_s_artifact_norm_en1999_model::SectionKind::Chs | semio_s_artifact_norm_en1999_model::SectionKind::Free) || h_w <= 1e-6 || section.web_thickness <= 1e-6 || st.width <= 1e-6 || st.thickness <= 1e-6 || member.length <= 1e-6 {
+        if matches!(section.kind, semio_s_artifact_norm_en1999_model::SectionKind::Chs | semio_s_artifact_norm_en1999_model::SectionKind::Free) || h_w <= 1e-6 || section.web_thickness <= 1e-6 || st.width <= 1e-6 || st.thickness <= 1e-6 {
             continue;
         }
         if !out.own("transverseStiffeners", &st.id) {
@@ -31,7 +31,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let at = |x: f64, y: f64, z: f64| along(&along(&along(&f.origin, &f.x, x), &f.y, y), &f.z, z);
         let (start, end) = (at((st.position - 0.5 * st.thickness).max(0.0), 0.0, 0.0), at((st.position + 0.5 * st.thickness).min(member.length), 0.0, 0.0));
         let sides: &[(f64, &str)] = if st.sides == semio_s_artifact_norm_en1999_model::StiffenerSides::Two { &[(1.0, ""), (-1.0, MIRROR_MARK)] } else { &[(1.0, "")] };
-        let name = loc(&format!("Transverse stiffener {} at x = {:.2} m: {:.0} × {:.0} mm, {}", st.id, st.position, st.width * 1e3, st.thickness * 1e3, if st.sides == semio_s_artifact_norm_en1999_model::StiffenerSides::Two { "two-sided" } else { "one-sided" }), &format!("Quersteife {} bei x = {:.2} m: {:.0} × {:.0} mm, {}", st.id, st.position, st.width * 1e3, st.thickness * 1e3, if st.sides == semio_s_artifact_norm_en1999_model::StiffenerSides::Two { "zweiseitig" } else { "einseitig" }));
+        let name = loc(&format!("Transverse stiffener {} at x = {:.2} m: {:.0} × {:.0} mm, {}", st.id, st.position, st.width * 1e3, st.thickness * 1e3, if st.sides == semio_s_artifact_norm_en1999_model::StiffenerSides::Two { "two-sided" } else { "one-sided" }), &format!("Quersteife {} bei x = {} m: {:.0} × {:.0} mm, {}", st.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", st.position)), st.width * 1e3, st.thickness * 1e3, if st.sides == semio_s_artifact_norm_en1999_model::StiffenerSides::Two { "zweiseitig" } else { "einseitig" }));
         for (sign, mark) in sides {
             let id = format!("{}{mark}", st.id);
             out.push(

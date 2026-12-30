@@ -1,0 +1,164 @@
+[
+  {
+    "args": [
+      "trial"
+    ],
+    "expected": {
+      "directory": "trial",
+      "retentionDiagnostics": false,
+      "editorFocus": false,
+      "initialExample": false,
+      "svg": false,
+      "drag": false,
+      "retention": false,
+      "baselineSvg": false,
+      "baselineSvgMenu": false,
+      "directCold": false,
+      "browser": "chromium"
+    }
+  },
+  {
+    "args": [
+      "trial",
+      "--initial-example",
+      "--drag"
+    ],
+    "expected": {
+      "directory": "trial",
+      "initialExample": true,
+      "svg": false,
+      "drag": true,
+      "retention": false,
+      "baselineSvg": false,
+      "baselineSvgMenu": false,
+      "retentionDiagnostics": false,
+      "editorFocus": false,
+      "directCold": false,
+      "browser": "chromium"
+    }
+  },
+  {
+    "args": [
+      "trial",
+      "--svg",
+      "--retention",
+      "--drag"
+    ],
+    "expected": {
+      "directory": "trial",
+      "initialExample": false,
+      "svg": true,
+      "drag": true,
+      "retention": true,
+      "baselineSvg": false,
+      "baselineSvgMenu": false,
+      "retentionDiagnostics": false,
+      "editorFocus": false,
+      "directCold": false,
+      "browser": "chromium"
+    }
+  },
+  {
+    "args": [
+      "trial",
+      "--initial-example",
+      "--baseline-svg"
+    ],
+    "expected": {
+      "directory": "trial",
+      "initialExample": true,
+      "svg": false,
+      "drag": false,
+      "retention": false,
+      "baselineSvg": true,
+      "baselineSvgMenu": false,
+      "retentionDiagnostics": false,
+      "editorFocus": false,
+      "directCold": false,
+      "browser": "chromium"
+    }
+  },
+  {
+    "args": [
+      "trial",
+      "--initial-example",
+      "--baseline-svg-menu"
+    ],
+    "expected": {
+      "directory": "trial",
+      "initialExample": true,
+      "svg": false,
+      "drag": false,
+      "retention": false,
+      "baselineSvg": false,
+      "baselineSvgMenu": true,
+      "retentionDiagnostics": false,
+      "editorFocus": false,
+      "directCold": false,
+      "browser": "chromium"
+    }
+  },
+  {
+    "args": [
+      "trial",
+      "--editor-focus",
+      "--retention",
+      "--retention-diagnostics"
+    ],
+    "expected": {
+      "directory": "trial",
+      "retentionDiagnostics": true,
+      "editorFocus": true,
+      "initialExample": false,
+      "svg": false,
+      "drag": false,
+      "retention": true,
+      "baselineSvg": false,
+      "baselineSvgMenu": false,
+      "directCold": false,
+      "browser": "chromium"
+    }
+  },
+  {
+    "args": [
+      "trial",
+      "--direct-cold",
+      "--initial-example",
+      "--drag",
+      "--retention"
+    ],
+    "expected": {
+      "directory": "trial",
+      "retentionDiagnostics": false,
+      "editorFocus": false,
+      "initialExample": true,
+      "svg": false,
+      "drag": true,
+      "retention": true,
+      "baselineSvg": false,
+      "baselineSvgMenu": false,
+      "directCold": true,
+      "browser": "chromium"
+    }
+  },
+  {
+    "args": [
+      "trial",
+      "--browser=webkit",
+      "--retention"
+    ],
+    "expected": {
+      "directory": "trial",
+      "retentionDiagnostics": false,
+      "editorFocus": false,
+      "initialExample": false,
+      "svg": false,
+      "drag": false,
+      "retention": true,
+      "baselineSvg": false,
+      "baselineSvgMenu": false,
+      "directCold": false,
+      "browser": "webkit"
+    }
+  }
+]

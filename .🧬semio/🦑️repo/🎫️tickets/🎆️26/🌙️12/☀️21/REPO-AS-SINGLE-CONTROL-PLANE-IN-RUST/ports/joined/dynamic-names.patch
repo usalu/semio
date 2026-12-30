@@ -1,0 +1,105 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔤️exports/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔤️exports/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {dirname,join} from "node:path";
+ import ts from "typescript";
+ 
+-/** 📥️ One name a module takes from another: by import or re-export; `value` when the runtime needs it, false when only types use it. */
++/** 📥️ One name a module takes from another: by import, re-export or a literal dynamic import whose names are read at once; `value` when the runtime needs it, false when only types use it. */
+ export type ModuleWantV1=Readonly<{from:string;name:string;line:number;value:boolean}>;
+ /** 📇️ What one source declares for others and takes from others: `stars` are `export * from` specifiers; `open` marks a source whose names cannot be listed by reading it (CommonJS, `export =`). */
+ export type ModuleNamesV1=Readonly<{names:ReadonlySet<string>;stars:readonly string[];open:boolean;wants:readonly ModuleWantV1[]}>;
+@@ -37,9 +37,30 @@
+    else{const name=(node as ts.DeclarationStatement).name;if(name&&ts.isIdentifier(name))names.add(name.text);}
+   }
+  }
++ if(text.includes("import("))dynamicWants(source,want);
+  return{names,stars,wants:typesOnly(source,wants,imported),open};
+ }
+ 
++/** 🛬️ The names taken straight from `await import("…")`, by destructuring or member access; a name with a default value is optional. */
++function dynamicWants(source:ts.SourceFile,want:(from:string,name:string,node:ts.Node,value:boolean)=>void):void{
++ const awaited=(node:ts.Expression):string|undefined=>{
++  while(ts.isParenthesizedExpression(node))node=node.expression;
++  const call=ts.isAwaitExpression(node)?node.expression:undefined;
++  return call&&ts.isCallExpression(call)&&call.expression.kind===ts.SyntaxKind.ImportKeyword&&call.arguments[0]&&ts.isStringLiteralLike(call.arguments[0])?call.arguments[0].text:undefined;
++ };
++ const visit=(node:ts.Node):void=>{
++  if(ts.isVariableDeclaration(node)&&node.initializer&&ts.isObjectBindingPattern(node.name)){
++   const from=awaited(node.initializer);
++   if(from!==undefined)for(const element of node.name.elements){const name=element.propertyName??element.name;if(!element.dotDotDotToken&&!element.initializer&&(ts.isIdentifier(name)||ts.isStringLiteral(name)))want(from,name.text,element,true);}
++  }else if(ts.isPropertyAccessExpression(node)&&!node.questionDotToken){
++   const from=awaited(node.expression);
++   if(from!==undefined)want(from,node.name.text,node,true);
++  }
++  ts.forEachChild(node,visit);
++ };
++ ts.forEachChild(source,visit);
++}
++
+ /** 🏷️ Takes the runtime need from every import whose local name only type positions use. */
+ function typesOnly(source:ts.SourceFile,wants:readonly ModuleWantV1[],imported:readonly {local:string;at:number}[]):readonly ModuleWantV1[]{
+  const unused=new Set(imported.filter(row=>wants[row.at]!.value).map(row=>row.local));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🔣️.json
+@@ -80,10 +80,11 @@
+   "names": {
+     "entry": "tools/names.ts",
+     "files": {
+-      "tools/names.ts": "import {kept,lost,type Shape,type Gone,Only} from \"./hub.ts\";\nimport missing from \"./leaf.ts\";\nimport {other,absent} from \"./again.ts\";\nexport const all=[kept,lost,missing,other,absent];\nexport const typed=(value:Only):Shape|Gone=>value;\n",
++      "tools/names.ts": "import \"./late.ts\";\nimport {kept,lost,type Shape,type Gone,Only} from \"./hub.ts\";\nimport missing from \"./leaf.ts\";\nimport {other,absent} from \"./again.ts\";\nexport const all=[kept,lost,missing,other,absent];\nexport const typed=(value:Only):Shape|Gone=>value;\n",
+       "tools/hub.ts": "export * from \"./leaf.ts\";\nexport const kept=1;\n",
+       "tools/leaf.ts": "export interface Shape{a:number}\nexport const renamed=2;\n",
+-      "tools/again.ts": "export {renamed as other,absent} from \"./leaf.ts\";\n"
++      "tools/again.ts": "export {renamed as other,absent} from \"./leaf.ts\";\n",
++      "tools/late.ts": "const {kept:again,dropped,fallback=1}=await import(\"./hub.ts\");\nconsole.log(JSON.stringify([typeof again,typeof dropped,typeof (await import(\"./leaf.ts\")).gone,fallback]));\n"
+     },
+     "gaps": [
+       [
+@@ -110,7 +111,23 @@
+         "tools/again.ts",
+         "absent (tools/leaf.ts)",
+         true
++      ],
++      [
++        "tools/late.ts",
++        "dropped (tools/hub.ts)",
++        true
++      ],
++      [
++        "tools/late.ts",
++        "gone (tools/leaf.ts)",
++        true
+       ]
++    ],
++    "late": [
++      "number",
++      "undefined",
++      "undefined",
++      1
+     ]
+   }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
+@@ -56,6 +56,8 @@
+  const linked=spawnSync(process.execPath,[join(tree,"tools/again.ts")],{encoding:"utf8"});
+  expect(linked.status).not.toBe(0);
+  expect(linked.stderr).toContain("absent");
++ const taken=spawnSync(process.execPath,[join(tree,"tools/late.ts")],{encoding:"utf8"});
++ expect(JSON.parse(taken.stdout)).toEqual(cases.names.late);
+ });
+ 
+ test("a missing package refuses only when Cargo read the package store of the install, a stale lock always",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🩹️pointer-repair/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🩹️pointer-repair/🟦️.ts
+@@ -3,7 +3,8 @@
+ import{danglingDependencyEntryV1}from"../♻️collection/🟦️.ts";
+ import{readConcurrentPointerV1}from"../🚦️concurrent/💾️storage/🟦️.ts";
+ import{dependencyConsumerIdV1,observeDependencyConsumerV1,readDependencyConsumerV1,resolveDependencyBindingsV1,type DependencyBindingV1,type DependencyConsumerV1}from"../🔗️consumers/🟦️.ts";
+-import{sealInstalledGenerationV1,type IncrementalControlV1}from"../🧾️incremental/💾️storage/🟦️.ts";
++import type{IncrementalControlV1}from"../🧾️incremental/🟦️.ts";
++import{sealInstalledGenerationV1}from"../🧾️incremental/💾️storage/🟦️.ts";
+ import{beginDependencyPublicationV1,commitDependencyPublicationV1,type DependencyPublicationRowV1}from"../📣️publication/🟦️.ts";
+ import{parse}from"../🧷️standing/🟦️.ts";
+ 

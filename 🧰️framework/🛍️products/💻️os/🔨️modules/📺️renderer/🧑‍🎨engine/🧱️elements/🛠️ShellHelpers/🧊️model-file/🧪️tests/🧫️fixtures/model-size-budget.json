@@ -1,0 +1,14 @@
+{
+  "name": "repeated-triangle.obj",
+  "vertices": "v 0 0 0\nv 1 0 0\nv 0 1 0\n",
+  "face": "f 1 2 3\n",
+  "triangles": 512,
+  "maximumBytes": 4400,
+  "wideObj": { "vertices": 192, "triangles": 190 },
+  "plyList": {
+    "values": 4096,
+    "header": "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nelement metadata 1\nproperty list uint int flags\nend_header\n",
+    "geometry": "0 0 0\n1 0 0\n0 1 0\n3 0 1 2\n",
+    "triangles": 1
+  }
+}

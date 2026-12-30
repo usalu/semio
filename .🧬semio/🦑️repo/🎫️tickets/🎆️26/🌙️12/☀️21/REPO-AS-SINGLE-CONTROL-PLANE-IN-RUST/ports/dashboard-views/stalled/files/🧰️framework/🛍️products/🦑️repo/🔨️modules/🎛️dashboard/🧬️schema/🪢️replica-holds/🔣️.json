@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReplicaHolds",
+  "description": "EN: the two records the replica writes below `.cache/f` while it holds something back (`sets-stalled.json`, `rounds-held.json`), as the dashboard reads them; a missing file means nothing is held. DE: die zwei Aufzeichnungen, die das Replikat unter `.cache/f` schreibt, solange es etwas zurückhält, wie das Dashboard sie liest; eine fehlende Datei bedeutet, dass nichts zurückgehalten wird.",
+  "$defs": {
+    "StalledSets": {
+      "type": "object", "additionalProperties": false, "required": ["version", "sets"],
+      "properties": {
+        "version": { "const": 1 },
+        "sets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "origin", "size", "seen", "missingCount", "missing", "sinceMs", "command"], "properties": { "id": { "type": "string" }, "origin": { "type": "string" }, "size": { "type": "integer", "minimum": 0 }, "seen": { "type": "integer", "minimum": 0 }, "missingCount": { "type": "integer", "minimum": 0 }, "missing": { "type": "array", "maxItems": 20, "items": { "type": "string" } }, "sinceMs": { "type": "integer", "minimum": 0 }, "command": { "type": "string" } } } }
+      }
+    },
+    "HeldRounds": {
+      "type": "object", "additionalProperties": false, "required": ["version", "rounds"],
+      "properties": {
+        "version": { "const": 1 },
+        "rounds": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "sinceMs", "pathCount", "paths", "origin", "command"], "properties": { "id": { "type": "string", "pattern": "^[0-9]+-[0-9a-f]{8}$" }, "sinceMs": { "type": "integer", "minimum": 0 }, "pathCount": { "type": "integer", "minimum": 0 }, "paths": { "type": "array", "maxItems": 20, "items": { "type": "string" } }, "origin": { "type": "string" }, "command": { "type": "string" } } } }
+      }
+    }
+  },
+  "x-messages": {
+    "set": { "en": "Sync holds back {origin}: {missing} of {size} files have not arrived ({paths}).", "de": "Sync hält {origin} zurück: {missing} von {size} Dateien sind nicht angekommen ({paths})." },
+    "round": { "en": "Sync holds a publish round of {count} files that would take back newer work of {origin} ({paths}).", "de": "Sync hält eine Veröffentlichungsrunde mit {count} Dateien zurück, die neuere Arbeit von {origin} zurücknehmen würde ({paths})." },
+    "release": { "en": "To release it: {command}", "de": "Zum Freigeben: {command}" },
+    "unreadable": { "en": "The sync record {file} cannot be read; what sync holds back is unknown.", "de": "Die Sync-Aufzeichnung {file} ist nicht lesbar; was Sync zurückhält, ist unbekannt." }
+  },
+  "x-policy": { "namedPaths": 3, "recordBytes": 1048576, "refreshMilliseconds": 5000 }
+}

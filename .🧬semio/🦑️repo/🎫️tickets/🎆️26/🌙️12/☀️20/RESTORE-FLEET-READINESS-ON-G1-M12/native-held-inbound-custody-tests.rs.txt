@@ -1,0 +1,55 @@
+// 🧪 Draft tests to include in the proposed held_custody module; not compiled.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{io::Write, sync::atomic::{AtomicU64, Ordering}};
+    static COUNT: AtomicU64 = AtomicU64::new(0);
+    fn world() -> (PathBuf, PathBuf, String) {
+        let parent=option_env!("CARGO_TARGET_TMPDIR").map_or_else(std::env::temp_dir,PathBuf::from);
+        let root=parent.join(format!("custody-{}-{}",std::process::id(),COUNT.fetch_add(1,Ordering::Relaxed)));
+        let tmp=root.join(".cache").join("f").join("tmp");fs::create_dir_all(&tmp).unwrap();
+        fs::write(root.join("document.txt"),b"local before").unwrap();
+        let stage=tmp.join("peer");fs::write(&stage,b"peer content").unwrap();
+        (root,stage,semio_framework_hash::sha256_hex(b"peer content"))
+    }
+    #[cfg(unix)]
+    #[test]
+    fn install_keeps_displaced_inode_and_snapshot_including_old_handle_writes() {
+        let (root,stage,sha)=world();
+        let mut old=fs::OpenOptions::new().append(true).open(root.join("document.txt")).unwrap();
+        let Installed::Installed(op)=retain_and_install(&root,Path::new("document.txt"),&stage,&sha,12,"0000000000001-000000-a").unwrap() else { panic!("expected install") };
+        old.write_all(b" late").unwrap();old.sync_all().unwrap();
+        assert_eq!(fs::read(root.join("document.txt")).unwrap(),b"peer content");
+        assert_eq!(fs::read(op.join("displaced")).unwrap(),b"local before late");
+        let local=semio_framework_hash::sha256_hex(b"local before");
+        assert_eq!(fs::read(op.join(local)).unwrap(),b"local before");
+        assert!(op.join("20-installed.json").exists());recover_pending(&root).unwrap();
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn concurrent_new_target_is_never_overwritten() {
+        let (root,stage,sha)=world();let target=root.join("document.txt");
+        let result=retain_and_install_with(&root,Path::new("document.txt"),&stage,&sha,12,"0000000000001-000000-a",&mut |phase,_| {if phase=="custody" {fs::write(&target,b"new local")?;}Ok(())}).unwrap();
+        let Installed::TargetExists(op)=result else { panic!("expected collision") };
+        assert_eq!(fs::read(&target).unwrap(),b"new local");assert_eq!(fs::read(op.join("displaced")).unwrap(),b"local before");
+        assert!(recover_pending(&root).is_err());assert_eq!(fs::read(&target).unwrap(),b"new local");
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn interrupted_move_recovers_only_into_an_absent_target() {
+        let (root,stage,sha)=world();let mut saved=None;
+        let result=retain_and_install_with(&root,Path::new("document.txt"),&stage,&sha,12,"0000000000001-000000-a",&mut |phase,op| {if phase=="displaced" {saved=Some(op.to_owned());return Err(io::Error::other("injected crash"));}Ok(())});
+        assert!(result.is_err());assert!(!root.join("document.txt").exists());
+        recover_pending(&root).unwrap();assert_eq!(fs::read(root.join("document.txt")).unwrap(),b"local before");
+        assert!(saved.unwrap().join("30-restored.json").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn installed_without_receipt_never_restores_over_peer() {
+        let (root,stage,sha)=world();
+        let result=retain_and_install_with(&root,Path::new("document.txt"),&stage,&sha,12,"0000000000001-000000-a",&mut |phase,_| if phase=="installed" {Err(io::Error::other("injected crash"))} else {Ok(())});
+        assert!(result.is_err());assert_eq!(fs::read(root.join("document.txt")).unwrap(),b"peer content");
+        assert!(recover_pending(&root).is_err());assert_eq!(fs::read(root.join("document.txt")).unwrap(),b"peer content");
+        fs::remove_dir_all(root).unwrap();
+    }
+}

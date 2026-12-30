@@ -1,0 +1,12 @@
+# Standalone IFC Pages R214
+
+R214 was staged December 29 at 17:15 UTC. The checkout has eight byte-verified assets totaling 6,517,768 bytes. Inventory SHA-256 `ce74dd84caa3f8fcdd21d4bbbe7fe70648fd94544afa116fdaf2e17e49b54260`. The user retains commit and push.
+
+The IFC4.3 viewer now renders product #131, a directly placed curvilinear triangle extrusion, in both official angle-unit samples. The admitted profile uses three near-equal-radius 60-degree arcs with near-equilateral centers, checked source intersections and a convex sampled ring. Small endpoint differences in the source are bounded by declared precision and the world-space tessellation grant. Native IFC export preserves the authored records.
+
+- Exact combined Chromium checked both #77 and #131 highlight correctly in both official files and exact original download bytes. Product #180 still reports its unsupported profile. Browser test 1 group and 18 assertions `20261229T171513771Z-71023-x1hmo9`.
+- Independent IfcOpenShell observed about 4.225067 m³ for #131. Analytic arc integration with bounded straight joins measured about 4.228626 m³. Degree/radian Three.js and refusal cases passed 9 groups and 40 assertions `20261229T171319139Z-24366-87q5ig`, and the semicircle and indexed-profile regression passed 15 groups and 63 assertions `20261229T171332225Z-29549-k2oxwu`. [Source pins, test conditions and numeric evidence](ifc-curvilinear-triangle-plan.md)
+- The current ordinary geometry entry point renders the two supported products in each fixture, with 296 triangles for the degrees file and 292 for the radians file `20261229T171631930Z-3846-tpvgt6`. The remaining ellipse profile has conflicting authored trim direction flags. [Ellipse orientation audit](ifc-partial-ellipse-orientation-audit.md)
+- Combined strict check `20261229T171402561Z-41824-yx5s6a`, authenticated builds `20261229T171416208Z-47617-nexmg4`, guarded source install `20261229T171536527Z-80461-gjw1er`, ordinary build and strict check `20261229T171542151Z-83115-ipjwht` and `20261229T171542081Z-83114-wtjxmb`, stage `20261229T171553015Z-87341-1wj3kj`, and independent installed comparison `20261229T171631930Z-3847-bnu0oj`.
+
+R213's native text authoring passed Chromium, stock Firefox and independent WebIFC. The latest whole managed Chromium run is R210 with 113 passing tests. Managed native Rust compilation and authenticated shared IFC editing remain open. [R213 evidence](ifc-r213-release.md) · [R210 regression evidence](ifc-r210-release.md)

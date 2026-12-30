@@ -1,0 +1,12 @@
+[
+  {
+    "package": "semio-os-store-engine",
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📦️packages/🦀️rust/Cargo.toml",
+    "sourceBytes": 262144
+  },
+  {
+    "package": "semio-os-store-engine-core",
+    "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📦️packages/🦀️rust/Cargo.toml",
+    "sourceBytes": 262144
+  }
+]

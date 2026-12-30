@@ -68,6 +68,18 @@ export function parseRemoteCacheActionResultV1(bytes:Uint8Array):RemoteCacheActi
  return Object.freeze({references,trees});
 }
 
+/** 🧻️ The inline standard error of an action result that holds nothing else (an exit code of zero aside), the form a piece of live output is stored in; `undefined` for a result with any other field and for a malformed message. */
+export function remoteCacheLoneErrorOutputV1(bytes:Uint8Array):Uint8Array|undefined{
+ let output:Uint8Array|undefined;
+ try{
+  for(const field of fields(bytes)){
+   if(field.number===7&&field.wire===2&&output===undefined)output=field.data;
+   else if(!(field.number===4&&field.wire===0&&field.value===0))return undefined;
+  }
+ }catch{return undefined;}
+ return output;
+}
+
 /** 🔖️ `parseRemoteCacheActionResultV1` that also answers which digests are stable when the output files named in `volatile` are left out (see `RemoteCacheStableResultV1`). Throws with the first problem. */
 export function parseRemoteCacheStableResultV1(bytes:Uint8Array,volatile:readonly string[]):RemoteCacheStableResultV1{return decodeActionResult(bytes,volatile);}
 

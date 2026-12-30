@@ -41,10 +41,12 @@ fn cold_section_reproduces_the_plastic_sum_and_the_stiffness_sum() {
     let r = resistance(&g, &cold, &s, 4.0);
     let expected = g.steel_area() * s.fy + g.concrete_area() * s.fck + g.as_m2 * s.fsk;
     assert!(rel(r.n_pl, expected) < 1e-9);
-    let i_a = 2.0 * (0.2 * 0.013 * (0.1 - 0.0065_f64).powi(2) + 0.2 * 0.013_f64.powi(3) / 12.0) + 0.0085 * (0.2_f64 - 0.026).powi(3) / 12.0;
+    let i_strong = 2.0 * (0.2 * 0.013 * (0.1 - 0.0065_f64).powi(2) + 0.2 * 0.013_f64.powi(3) / 12.0) + 0.0085 * (0.2_f64 - 0.026).powi(3) / 12.0;
+    let i_a = 2.0 * 0.013 * 0.2_f64.powi(3) / 12.0 + (0.2 - 0.026) * 0.0085_f64.powi(3) / 12.0;
+    assert!(rel(g.steel_second_moment(), i_strong) < 1e-9 && rel(g.steel_second_moment_weak(), i_a) < 1e-9);
     let i_c = 0.4_f64.powi(4) / 12.0 - i_a;
     let ei = E_A * i_a + 30e6 / 2.5e-3 * i_c + E_S * g.as_m2 * 0.15 * 0.15;
-    assert!(rel(r.ei, ei) < 0.05, "{} vs {ei}", r.ei);
+    assert!(r.weak && rel(r.ei, ei) < 0.05, "{} vs {ei}", r.ei);
     assert!(r.chi > 0.0 && r.chi <= 1.0 && rel(r.n_rd, r.chi * r.n_pl) < 1e-12);
     assert!(r.m_pl > 0.0);
 }
@@ -125,4 +127,14 @@ fn rebar_product_wire_values_round_trip_and_cite_thirteen_registry_rows() {
         assert_eq!(product.ndp_ids().len(), 13);
         assert!(product.ndp_ids().iter().all(|id| semio_s_plugin_norm_compliance::ndp_number_opt(id, semio_s_plugin_norm_compliance::AnnexChoice::En).is_some() && !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, semio_s_plugin_norm_compliance::AnnexChoice::En)));
     }
+}
+
+/// 🗃️ A kept temperature field equals the solved one, whatever changed in the numbers it does not depend on, and a wider flange gets its own.
+#[test]
+fn a_kept_field_is_the_solved_field() {
+    let (section, ends) = (column(), [600.0, 1800.0]);
+    let solved = solve_fields(&section, &ends);
+    assert_eq!(temperature_fields(&section, &ends), solved);
+    assert_eq!(temperature_fields(&EncasedI { as_m2: 2.0 * section.as_m2, cover: 1.1 * section.cover, ..section }, &ends), solved);
+    assert_ne!(temperature_fields(&EncasedI { b: 0.9 * section.b, ..section }, &ends), solved);
 }

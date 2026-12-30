@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "name": "a folder with nested buffers and textures",
+      "files": ["scene/buffers/triangle.BIN", "notes.txt", "scene/model.gltf", "scene/textures/color.png", "chair.glb"],
+      "log": [{"open": "notes.txt"}, {"import": ["scene/model.gltf", "scene/buffers/triangle.BIN", "scene/textures/color.png"]}, {"import": ["chair.glb"]}]
+    },
+    {
+      "name": "standalone image with a binary mesh",
+      "files": ["color.png", "chair.glb"],
+      "log": [{"open": "color.png"}, {"import": ["chair.glb"]}]
+    },
+    {
+      "name": "companions with ambiguous primary models",
+      "files": ["color.png", "first.gltf", "second.gltf"],
+      "log": [{"import": ["first.gltf", "second.gltf", "color.png"]}]
+    }
+  ]
+}

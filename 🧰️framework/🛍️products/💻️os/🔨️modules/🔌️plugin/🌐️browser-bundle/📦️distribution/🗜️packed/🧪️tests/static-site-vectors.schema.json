@@ -1,0 +1,87 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cores",
+    "wasm",
+    "answer",
+    "published"
+  ],
+  "properties": {
+    "cores": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "outcome",
+          "opens"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "outcome": {
+            "enum": [
+              "retry",
+              "cancel"
+            ]
+          },
+          "opens": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "wasm": {
+      "type": "array",
+      "minItems": 8,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "answer": {
+      "type": "integer"
+    },
+    "published": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "path",
+          "type",
+          "gzip"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "type": {
+            "enum": [
+              "application/wasm",
+              "application/octet-stream"
+            ]
+          },
+          "gzip": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

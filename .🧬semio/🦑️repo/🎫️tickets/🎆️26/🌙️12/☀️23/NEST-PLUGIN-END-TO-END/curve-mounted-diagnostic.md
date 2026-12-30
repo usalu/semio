@@ -1,0 +1,7 @@
+# Curved Rails mounted diagnostic
+
+Run the ticket `nest-release/mount-smoke.mjs` with `--dom-evidence --curve` followed by the same staged-site, independently accepted source/component digests, two build roots and two native result paths required by its existing verification. The existing verifier runs before the browser and the diagnostic uses the staged 2D route only. Set `NEST_BROWSER_CHANNEL=chrome` if the intended local Chrome installation is required. Screenshots and DOM evidence are written under the ticket generated folder.
+
+The diagnostic selects Curved Rails through the picker, activates Layout, selects the target in the Artifact tree, checks its accessible text input and localized English help, reads five exact source copy IDs, nudges right by one millimetre and then left, and checks all raw coordinates and copy IDs. It also requires a visible canvas, the served Nest WebAssembly core and no captured page, request or HTTP errors. Layout tab focus follows the existing mounted 3D shortcut fallback.
+
+Node syntax checks and the Playwright synthetic-page self-test pass, including invalid coordinate parser cases. The synthetic page exercises the diagnostic and is not application or release evidence. No fresh staged release containing the example was available for this pass; all actual selectors, focus delivery and app behavior remain to be verified on that release. No product files were changed.

@@ -32,7 +32,7 @@
   },
   "execution": "declarative",
   "executionProtocol": {
-    "appChannelVersion": 28
+    "appChannelVersion": 29
   },
   "quotas": {},
   "contributions": {

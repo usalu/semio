@@ -1,0 +1,20 @@
+id	value	source
+ndp.din18599.gmodg.section15.primary-energy-factor	0.55	GModG §15 (1), §18 (1)
+ndp.din18599.gmodg.section16.ratio	1.0	GModG §16
+ndp.din18599.gmodg.annex1.delta-u-wb	0.05	GModG Annex 1 item 2
+ndp.din18599.gmodg.annex1.u.wall-outdoor	0.28	GModG Annex 1 item 1.1
+ndp.din18599.gmodg.annex1.u.ground-unheated	0.35	GModG Annex 1 item 1.2
+ndp.din18599.gmodg.annex1.u.roof	0.20	GModG Annex 1 item 1.3
+ndp.din18599.gmodg.annex1.u.window	1.3	GModG Annex 1 item 1.4
+ndp.din18599.gmodg.annex1.u.roof-glazing	1.4	GModG Annex 1 item 1.5
+ndp.din18599.gmodg.annex1.u.roof-dome	2.7	GModG Annex 1 item 1.6
+ndp.din18599.gmodg.annex1.u.door	1.8	GModG Annex 1 item 1.7
+ndp.din18599.gmodg.annex3.opaque.normal	0.28	GModG Annex 3 no. 1
+ndp.din18599.gmodg.annex3.opaque.reduced	0.50	GModG Annex 3 no. 1
+ndp.din18599.gmodg.annex3.transparent.normal	1.5	GModG Annex 3 no. 2
+ndp.din18599.gmodg.annex3.transparent.reduced	2.8	GModG Annex 3 no. 2
+ndp.din18599.gmodg.annex3.curtain-wall.normal	1.5	GModG Annex 3 no. 3
+ndp.din18599.gmodg.annex3.curtain-wall.reduced	3.0	GModG Annex 3 no. 3
+ndp.din18599.gmodg.annex3.roof-glazing.normal	2.5	GModG Annex 3 no. 4
+ndp.din18599.gmodg.annex3.roof-glazing.reduced	3.1	GModG Annex 3 no. 4
+ndp.din18599.gmodg.annex3.weight	0.5	GModG Annex 3, components to unheated rooms (attics excepted) or ground

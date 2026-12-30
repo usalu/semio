@@ -1,0 +1,117 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/📐️measure-tool/🧫️fixtures/🔣️.json
+@@ -0,0 +1,18 @@
++{
++  "measures": [
++    { "from": [0, 0, 0], "to": [3, 4, 0], "distance": 5, "en": "Measurement 1: distance 5, dx 3, dy 4, dz 0 (model units)", "de": "Messung 1: Abstand 5, dx 3, dy 4, dz 0 (Modelleinheiten)" },
++    { "from": [1.5, 2, -1], "to": [1, 2, 11], "distance": 12.010412149464314, "en": "Measurement 1: distance 12.01, dx -0.5, dy 0, dz 12 (model units)", "de": "Messung 1: Abstand 12,01, dx -0,5, dy 0, dz 12 (Modelleinheiten)" }
++  ],
++  "steps": [
++    { "event": "toggle", "active": true, "pending": false, "count": 0 },
++    { "event": "pick", "point": [0, 0, 0], "active": true, "pending": true, "count": 0 },
++    { "event": "pick", "point": [3, 4, 0], "active": true, "pending": false, "count": 1 },
++    { "event": "pick", "point": [1, 1, 1], "active": true, "pending": true, "count": 1 },
++    { "event": "pick", "point": [2, 1, 1], "active": true, "pending": false, "count": 2 },
++    { "event": "pick", "point": [5, 5, 5], "active": true, "pending": true, "count": 2 },
++    { "event": "end", "active": false, "pending": false, "count": 2 },
++    { "event": "pick", "point": [9, 9, 9], "active": false, "pending": false, "count": 2 },
++    { "event": "toggle", "active": true, "pending": false, "count": 2 },
++    { "event": "clear", "active": true, "pending": false, "count": 0 }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/📐️measure-tool/🧪️tests/🧩️component/🟦️.tsx
+@@ -0,0 +1,83 @@
++// @vitest-environment jsdom
++/** 🧪️ The measuring tool: its steps, its figures (three.js is the oracle), its words, its drawing, its controls and its presses. */
++
++import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
++import { PerspectiveCamera, Vector3 } from "three";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import fixture from "../../🧫️fixtures/🔣️.json";
++import { useWorld3dMeasureTool, World3dMeasureTool, WORLD3D_MEASURE_START, world3dMeasureAnnotations, world3dMeasureFigures, world3dMeasureStep, world3dMeasureText, type World3dMeasureState } from "../../🟦️.tsx";
++import type { World3dPoint } from "../../../🎯️tool-pick/🟦️.ts";
++
++afterEach(cleanup);
++
++const two: World3dMeasureState = { active: true, first: null, list: [{ from: [0, 0, 0], to: [3, 4, 0] }, { from: [1, 1, 1], to: [2, 1, 1] }] };
++
++describe("world 3d measuring tool", () => {
++  it.each(fixture.measures)("measures $from to $to", ({ from, to, distance, en, de }) => {
++    const measurement = { from: from as unknown as World3dPoint, to: to as unknown as World3dPoint };
++    const figures = world3dMeasureFigures(measurement);
++    expect(figures.distance).toBeCloseTo(distance, 12);
++    expect(figures.distance).toBeCloseTo(new Vector3(...measurement.from).distanceTo(new Vector3(...measurement.to)), 12);
++    expect([figures.dx, figures.dy, figures.dz]).toEqual(new Vector3(...measurement.to).sub(new Vector3(...measurement.from)).toArray());
++    expect(world3dMeasureText(measurement, 1, "en")).toBe(en);
++    expect(world3dMeasureText(measurement, 1, "de")).toBe(de);
++  });
++
++  it("takes two points per measurement and keeps them until cleared", () => {
++    let state = WORLD3D_MEASURE_START;
++    for (const { event, point, active, pending, count } of fixture.steps) {
++      state = world3dMeasureStep(state, event === "pick" ? { type: "pick", point: point as unknown as World3dPoint } : { type: event as "toggle" | "end" | "clear" });
++      expect([state.active, state.first !== null, state.list.length]).toEqual([active, pending, count]);
++    }
++  });
++
++  it("draws every measurement and the point being taken", () => {
++    const items = world3dMeasureAnnotations({ ...two, first: [5, 5, 5] }, [6, 6, 6]);
++    expect(items.map((item) => item.kind)).toEqual(["dimension", "dimension", "marker", "marker"]);
++    expect(items[0]).toMatchObject({ from: [0, 0, 0], to: [3, 4, 0], text: { en: "5", de: "5" } });
++    expect(new Set(items.map((item) => item.id)).size).toBe(4);
++    expect(world3dMeasureAnnotations({ ...two, active: false }, [6, 6, 6]).map((item) => item.kind)).toEqual(["dimension", "dimension"]);
++  });
++
++  it("is turned on by a labelled button, lists the measurements, says its state and clears them in one click", () => {
++    const onEvent = vi.fn();
++    const { getByRole, rerender, getAllByRole, queryByRole } = render(<World3dMeasureTool state={WORLD3D_MEASURE_START} locale="en" onEvent={onEvent} />);
++    fireEvent.click(getByRole("button", { name: "Measure" }));
++    expect(onEvent).toHaveBeenLastCalledWith({ type: "toggle" });
++    expect(queryByRole("button", { name: "Clear measurements" })).toBeNull();
++    rerender(<World3dMeasureTool state={{ ...two, first: [0, 0, 0] }} locale="en" onEvent={onEvent} />);
++    expect(getByRole("status").textContent).toBe("Measuring: first point set, pick the second point");
++    expect(getAllByRole("listitem").map((row) => row.textContent)).toEqual(["Measurement 1: distance 5, dx 3, dy 4, dz 0 (model units)", "Measurement 2: distance 1, dx 1, dy 0, dz 0 (model units)"]);
++    rerender(<World3dMeasureTool state={two} locale="en" onEvent={onEvent} />);
++    expect(getByRole("status").textContent).toBe("Measurement 2: distance 1, dx 1, dy 0, dz 0 (model units)");
++    fireEvent.click(getByRole("button", { name: "Clear measurements" }));
++    expect(onEvent).toHaveBeenLastCalledWith({ type: "clear" });
++  });
++
++  it("takes a press that does not travel as a snapped point and leaves a drag to the orbit, without any command", () => {
++    const camera = new PerspectiveCamera(50, 1, 0.1, 100);
++    camera.position.set(0, 0, 10);
++    camera.updateMatrixWorld();
++    const host = document.createElement("div");
++    host.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 200 }) as DOMRect;
++    const meshes = [{ id: "m", data: { positions: [-1, 0, 0, 1, 0, 0, 0, 1, 0], normals: [], indices: [0, 1, 2], vertexIds: [0, 1, 2] } }];
++    const instances = [{ id: "m" }];
++    const screen = (point: World3dPoint) => {
++      const projected = new Vector3(...point).project(camera);
++      return { clientX: ((projected.x + 1) / 2) * 200, clientY: ((1 - projected.y) / 2) * 200, button: 0, buttons: 0, preventDefault: () => {} };
++    };
++    const { result } = renderHook(() => useWorld3dMeasureTool({ instances, meshes, cameraRef: { current: camera }, hostRef: { current: host }, section: undefined }));
++    expect(result.current.down(screen([-1, 0, 0]))).toBe(false);
++    act(() => result.current.send({ type: "toggle" }));
++    for (const point of [[-1, 0, 0], [1, 0, 0]] as const) {
++      const at = screen(point);
++      expect(result.current.down({ ...at, clientX: at.clientX + 3 })).toBe(true);
++      act(() => void result.current.up({ ...at, clientX: at.clientX + 3 }));
++    }
++    expect(result.current.state.list).toEqual([{ from: [-1, 0, 0], to: [1, 0, 0] }]);
++    const start = screen([-1, 0, 0]);
++    result.current.down(start);
++    act(() => void result.current.up({ ...start, clientX: start.clientX + 40 }));
++    expect(result.current.state.first).toBeNull();
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -285,6 +285,7 @@
+   elementSuite("🌐️World3dHost", "🎯️gumball-cumulative"),
+   elementSuite("🌐️World3dHost", "📏️modelling", "tsx"),
+   elementSuite("🌐️World3dHost/✂️section-tool", "🧩️component", "tsx"),
++  elementSuite("🌐️World3dHost/📐️measure-tool", "🧩️component", "tsx"),
+   elementSuite("🌐️World3dHost", "🔀️projection-pane", "tsx"),
+   elementSuite("🌐️World3dHost", "🤏️multi-touch", "tsx"),
+   elementSuite("🌐️World3dHost", "🧲️marquee-frame", "tsx"),

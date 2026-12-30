@@ -1,0 +1,9 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "type":"array","minItems":1,
+  "items":{"type":"object","additionalProperties":false,"required":["name","faults","foreign","expected"],"properties":{
+    "name":{"type":"string","minLength":1},
+    "faults":{"type":"array","minItems":1,"uniqueItems":true,"items":{"enum":["backup","after-digest","after-gate","after-target","before-commit","rollback","crash:after-target"]}},
+    "foreign":{"enum":["none","target","gate"]},"expected":{"enum":["restored","held"]}
+  }}
+}

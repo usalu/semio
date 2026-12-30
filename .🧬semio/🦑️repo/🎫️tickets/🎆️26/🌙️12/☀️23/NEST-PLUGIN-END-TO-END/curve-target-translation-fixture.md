@@ -1,0 +1,5 @@
+# Curve target translation fixture
+
+curve-target-translation.json defines six language-neutral gesture cases; curve-target-translation-oracle.py evaluates coordinates independently in SQLite. The expected translation applies one authored pointer delta to every point, including a fractional case distinguishing independent per-point snapping. It also covers cancellation, stale captured curve refusal, preservation of concurrently changed gap and pin, and one-vertex-only movement. The staging distance is an independent transient witness, not part of the linear document. All six SQLite cases passed. This oracle does not execute product Rust or validate its input event routing.
+
+Current vertex gesture uses linear:vertex:<index>, one serialized plan in drag_linear_base and a frozen projection; linear_drag_base requires captured/current curve equality, allows unrelated current gap and element updates, and ChangeLinear guards the current plan. A whole target should recognize linear:target explicitly, with empty distances, while retaining those current values. The proposed separate upper translation grip and lower vertex grip require hit-testing integration coverage.

@@ -1,0 +1,399 @@
+{
+  "steps": [
+    {
+      "op": "start",
+      "instance": 1,
+      "document": "one",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "a1",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 2,
+      "document": "two",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "b1",
+      "scanned": 32
+    },
+    {
+      "op": "continue",
+      "instance": 1,
+      "document": "one",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "a1",
+      "next": "a2",
+      "scanned": 64
+    },
+    {
+      "op": "continue",
+      "instance": 2,
+      "document": "two",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "b1",
+      "next": "b2",
+      "scanned": 64
+    },
+    {
+      "op": "continue",
+      "instance": 1,
+      "document": "one",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "a1",
+      "accepted": false
+    },
+    {
+      "op": "start",
+      "instance": 1,
+      "document": "one",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000002",
+      "token": "a3",
+      "scanned": 32
+    },
+    {
+      "op": "continue",
+      "instance": 1,
+      "document": "one",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "a2",
+      "accepted": false
+    },
+    {
+      "op": "continue",
+      "instance": 2,
+      "document": "two",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "b2",
+      "accepted": true,
+      "scanned": 96
+    },
+    {
+      "op": "continue",
+      "instance": 1,
+      "document": "other",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000002",
+      "token": "a3",
+      "accepted": false
+    },
+    {
+      "op": "continue",
+      "instance": 1,
+      "document": "one",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000002",
+      "token": "a3",
+      "next": "a4",
+      "scanned": 64
+    },
+    {
+      "op": "close",
+      "instance": 2
+    },
+    {
+      "op": "start",
+      "instance": 2,
+      "document": "two",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "b3",
+      "scanned": 32
+    },
+    {
+      "op": "continue",
+      "instance": 2,
+      "document": "two",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "b2",
+      "accepted": false
+    },
+    {
+      "op": "continue",
+      "instance": 1,
+      "document": "one",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000002",
+      "token": "a4",
+      "accepted": true,
+      "scanned": 96
+    },
+    {
+      "op": "continue",
+      "instance": 2,
+      "document": "two",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000001",
+      "token": "b3",
+      "next": "b4",
+      "scanned": 64
+    },
+    {
+      "op": "start",
+      "instance": 100,
+      "document": "long-lived",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "z1",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 101,
+      "document": "concurrent-101",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x101",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 102,
+      "document": "concurrent-102",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x102",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 103,
+      "document": "concurrent-103",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x103",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 104,
+      "document": "concurrent-104",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x104",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 105,
+      "document": "concurrent-105",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x105",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 106,
+      "document": "concurrent-106",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x106",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 107,
+      "document": "concurrent-107",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x107",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 108,
+      "document": "concurrent-108",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x108",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 109,
+      "document": "concurrent-109",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x109",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 110,
+      "document": "concurrent-110",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x110",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 111,
+      "document": "concurrent-111",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x111",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 112,
+      "document": "concurrent-112",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x112",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 113,
+      "document": "concurrent-113",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x113",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 114,
+      "document": "concurrent-114",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x114",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 115,
+      "document": "concurrent-115",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x115",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 116,
+      "document": "concurrent-116",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x116",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 117,
+      "document": "concurrent-117",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x117",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 118,
+      "document": "concurrent-118",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x118",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 119,
+      "document": "concurrent-119",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x119",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 120,
+      "document": "concurrent-120",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x120",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 121,
+      "document": "concurrent-121",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x121",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 122,
+      "document": "concurrent-122",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x122",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 123,
+      "document": "concurrent-123",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x123",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 124,
+      "document": "concurrent-124",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x124",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 125,
+      "document": "concurrent-125",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x125",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 126,
+      "document": "concurrent-126",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x126",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 127,
+      "document": "concurrent-127",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x127",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 128,
+      "document": "concurrent-128",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x128",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 129,
+      "document": "concurrent-129",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x129",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 130,
+      "document": "concurrent-130",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x130",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 131,
+      "document": "concurrent-131",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x131",
+      "scanned": 32
+    },
+    {
+      "op": "start",
+      "instance": 132,
+      "document": "concurrent-132",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "x132",
+      "scanned": 32
+    },
+    {
+      "op": "continue",
+      "instance": 100,
+      "document": "long-lived",
+      "revision": "0000000000000000000000000000000000000000000000000000000000000000",
+      "token": "z1",
+      "next": "z2",
+      "scanned": 64
+    }
+  ]
+}

@@ -17,8 +17,7 @@ families = importlib.util.module_from_spec(spec_h)
 spec_h.loader.exec_module(families)
 
 SIGMA = 5.670374419e-8
-CONCENTRATED_DE = {"A1": 1.0, "A2": 1.0, "A3": 1.0, "B1": 1.0, "B2": 1.5, "B3": 4.0, "C1": 4.0, "C2": 4.0, "C3": 4.0, "C4": 4.0, "C5": 4.0, "C6": 10.0, "D1": 4.0, "D2": 4.0, "D3": 4.0, "E1": 7.0, "T1": 2.0, "T2": 3.0, "Z": 2.0, "F": 20.0, "G": 90.0, "H": 1.0}
-CONCENTRATED_EN = {"A": 2.0, "B": 4.5, "C1": 4.0, "C2": 4.0, "C3": 4.0, "C4": 4.0, "C5": 4.5, "D1": 4.0, "D2": 7.0, "E1": 7.0, "F": 20.0, "G": 90.0, "H": 1.0}
+CONCENTRATED_DE, CONCENTRATED_EN = ({category: big for category, (_, big) in table.items()} for table in (comp.IMPOSED_DE, comp.IMPOSED_EN))
 PARTITION = {"de": 0.8, "en": 0.5}
 CONSTRUCTION = {"storage": 0.2, "scaffolding": 1.0, "formwork": 1.0, "personnel": 1.0}
 BRIDGE_SHIFT = {1: (-3.0, 16.0), 2: (4.0, 4.0), 3: (8.0, 2.0)}
@@ -28,7 +27,19 @@ VEHICLE_STIFFNESS = 300e3
 COMBUSTION = 0.8
 VB0_DE = {1: 22.5, 2: 25.0, 3: 27.5, 4: 30.0}
 CSCD_SIMPLE_HEIGHT = 15.0
-OPENING_TOLERANCE = 0.005
+
+
+def fire_range():
+    """🚧 Range of the parametric fire of Annex A, from the registry."""
+    row = lambda name: comp.ndp(f"1-2.parametric-{name}", "en")
+    return {"O": (row("o-min"), row("o-max")), "qtd": (row("qtd-min"), row("qtd-max")), "Af": (0.0, row("area-max")), "H": (0.0, row("height-max")), "b": (row("b-min"), row("b-max"))}
+
+
+def local_fire_max():
+    """🚧 Largest diameter (m) and heat release rate (W) of a localised fire, from the registry."""
+    return comp.ndp("1-2.local-diameter-max", "en"), comp.ndp("1-2.local-power-max", "en") * 1e6
+
+
 T_LIM_H = 20.0 / 60.0
 FRACTILE_MJ = {"dwelling": 948.0, "residential": 948.0, "office": 511.0, "hospital": 280.0, "school": 347.0, "hotel": 377.0, "library": 1824.0, "shopping": 730.0, "mall": 730.0, "theatre": 365.0, "transport": 122.0}
 
@@ -66,7 +77,7 @@ def heating_c(t_star):
 
 
 def compartment(af, height):
-    """🚪 Square compartment with 20 % wall openings (the production model): A_t, A_v, h_eq and O."""
+    """🚪 Square compartment with 20 % wall openings: A_t, A_v, h_eq and O, for the comparison of the two Annex A curves."""
     af, height = max(af, 1.0), max(height, 0.5)
     wall = 4.0 * math.sqrt(af) * height
     at, av = 2.0 * af + wall, 0.2 * wall
@@ -96,8 +107,40 @@ def parametric_gas_c(t_h, af, at, av, heq, b, qfd_mj):
     return max(theta_max - slope * (t_h * g_vent - x * t_star_max), 20.0), theta_max
 
 
+def parametric_fire_rows(doc, rows, status, values):
+    """🔥 The Annex A rows: O and the range of the model are no verdicts, and outside the range neither the gas temperature nor the net heat flux is; without the entered enclosing area A_t none of them can be computed."""
+    qfd = characteristic_fire_load(doc) * COMBUSTION * delta_q1(doc["fireCompartmentArea"])
+    at, o_in, area = doc["fireEnclosingArea"], doc["fireOpeningFactor"], max(doc["fireCompartmentArea"], 1.0)
+    rows["en1991.1-2.opening-factor"], status["en1991.1-2.opening-factor"], values["en1991.1-2.opening-factor"] = 0.0, "info", o_in
+    rows["en1991.1-2.validity"], status["en1991.1-2.validity"] = 0.0, "unverifiedBasis"
+    if at == 0:
+        for key in ("en1991.1-2.gas-temperature", "en1991.1-2.h-net"):
+            rows[key], status[key] = 0.0, "unverifiedBasis"
+        return
+    theta, theta_max = parametric_gas_c(doc["fireDuration"] / 3600.0, area, at, o_in * at, 1.0, doc["fireThermalInertia"], qfd / 1e6)
+    required_k = max(theta, theta_max) + 273.15
+    given = {"O": o_in, "qtd": qfd / 1e6 * area / at, "Af": doc["fireCompartmentArea"], "H": doc["fireCompartmentHeight"], "b": doc["fireThermalInertia"]}
+    inside = all(low - 1e-9 <= given[name] <= high + 1e-9 for name, (low, high) in fire_range().items())
+    for key, required, assumed in (("en1991.1-2.gas-temperature", required_k, doc["assumedGasTemperature"]), ("en1991.1-2.h-net", h_net(required_k, 35.0), doc["assumedHNet"])):
+        if not inside:
+            rows[key], status[key] = 0.0, "unverifiedBasis"
+        elif assumed > 0:
+            rows[key] = required / assumed
+            status[key] = registry_status(rows[key])
+
+
 def vb_of(doc):
     return VB0_DE[int(doc.get("windZone", 2))] if str(doc.get("annex", "de")).lower() == "de" else doc["enVb"]
+
+
+def registry_status(utilisation):
+    """🔖 Status of a covering check whose required value rests on unverified registry values: a fail stays a fail, everything else is `unverifiedBasis`."""
+    return "fail" if utilisation > 1.0 + 1e-9 else "unverifiedBasis"
+
+
+def reduced_status(status, row):
+    """🪶 A wind pressure that covers only thanks to an entered factor below 1 has no verified basis; a fail stays a fail."""
+    return "unverifiedBasis" if status != "fail" and row["assumed"] + 1e-9 < row.get("unreduced", 0.0) else status
 
 
 def covered(required, assumed):
@@ -111,7 +154,8 @@ def evaluate(doc, status=None, values=None):
     rows = {}
     status = {} if status is None else status
     values = {} if values is None else values
-    for row in comp.snapshot_checks(doc):
+    entered = comp.snapshot_checks(doc)
+    for row in entered:
         if row["assumed"] > 0:
             rows[row["id"]] = row["required"] / row["assumed"]
     de = str(doc.get("annex", "de")).lower() == "de"
@@ -123,7 +167,14 @@ def evaluate(doc, status=None, values=None):
         if floor["category"] in table and floor["assumedQkConcentrated"] > 0:
             rows[f"en1991.1-1.concentrated.{floor['id']}"] = 1000.0 * table[floor["category"]] / floor["assumedQkConcentrated"]
         if floor["assumedPartitions"] > 0:
-            rows[f"en1991.1-1.partitions.{floor['id']}"] = 1000.0 * PARTITION["de" if de else "en"] / floor["assumedPartitions"]
+            key = f"en1991.1-1.partitions.{floor['id']}"
+            rows[key] = 1000.0 * PARTITION["de" if de else "en"] / floor["assumedPartitions"]
+            status[key] = registry_status(rows[key])
+    for key in [k for k in rows if k.startswith(("en1991.1-1.imposed.", "en1991.1-1.floor-force.", "en1991.1-1.concentrated.", "en1991.1-1.self-weight.", "en1991.1-3.snow.", "en1991.1-4.wind."))]:
+        status[key] = registry_status(rows[key])
+    for row in entered:
+        if row["id"] in status:
+            status[row["id"]] = reduced_status(status[row["id"]], row)
     mode = doc.get("fireMode", "none")
     if mode == "none":
         rows["en1991.1-2.fire.none"], status["en1991.1-2.fire.none"] = 0.0, "notApplicable"
@@ -132,45 +183,38 @@ def evaluate(doc, status=None, values=None):
         if theta is not None and doc["assumedGasTemperature"] > 0:
             theta_k = theta + 273.15
             rows["en1991.1-2.gas-temperature"] = theta_k / doc["assumedGasTemperature"]
+            status["en1991.1-2.gas-temperature"] = registry_status(rows["en1991.1-2.gas-temperature"])
             alpha_c = 50.0 if doc["fireCurve"] == "hydrocarbon" else 25.0
             if doc["assumedHNet"] > 0:
                 rows["en1991.1-2.h-net"] = h_net(theta_k, alpha_c) / doc["assumedHNet"]
+                status["en1991.1-2.h-net"] = registry_status(rows["en1991.1-2.h-net"])
     if mode in ("nominal", "parametric"):
         key = "en1991.1-2.fire-load"
         if de:
-            rows[key], status[key] = 0.0, "notApplicable"
+            rows[key], status[key] = 0.0, "unverifiedBasis"
             if mode == "parametric":
                 temperature = "en1991.1-2.gas-temperature"
-                rows[temperature], status[temperature] = 0.0, "notApplicable"
+                rows[temperature], status[temperature] = 0.0, "unverifiedBasis"
         elif doc["assumedQfD"] > 0:
             qfk = characteristic_fire_load(doc)
             qfd = qfk * COMBUSTION * delta_q1(doc["fireCompartmentArea"])
             rows[key] = qfd / doc["assumedQfD"]
             if rows[key] <= 1.0:
                 status[key] = "unverifiedBasis"
-    if mode == "parametric" and not de:
-        qfk = characteristic_fire_load(doc)
-        qfd = qfk * COMBUSTION * delta_q1(doc["fireCompartmentArea"])
-        at, av, heq, o_geom = compartment(doc["fireCompartmentArea"], doc["fireCompartmentHeight"])
-        o_in = doc["fireOpeningFactor"]
-        av_eff = o_in * at / math.sqrt(heq) if o_in > 1e-9 else av
-        theta, theta_max = parametric_gas_c(doc["fireDuration"] / 3600.0, max(doc["fireCompartmentArea"], 1.0), at, av_eff, heq, doc["fireThermalInertia"], qfd / 1e6)
-        required_k = max(theta, theta_max) + 273.15
-        rows["en1991.1-2.opening-factor"] = abs(o_in - o_geom) / OPENING_TOLERANCE
-        o_eff = o_in if o_in > 1e-9 else av / at * math.sqrt(heq)
-        q_td = qfd / 1e6 * max(doc["fireCompartmentArea"], 1.0) / at
-        rows["en1991.1-2.validity"] = max(q_td / 1000.0, 50.0 / q_td, o_eff / 0.20, 0.02 / o_eff)
-        status["en1991.1-2.validity"] = "warning" if rows["en1991.1-2.validity"] > 1.0 else "pass"
-        if doc["assumedGasTemperature"] > 0:
-            rows["en1991.1-2.gas-temperature"] = required_k / doc["assumedGasTemperature"]
-        if doc["assumedHNet"] > 0:
-            rows["en1991.1-2.h-net"] = h_net(required_k, 35.0) / doc["assumedHNet"]
+    if mode == "parametric" and not de and not doc["fireOpeningFactor"] > 0:
+        rows["en1991.input.fireOpeningFactor"], status["en1991.input.fireOpeningFactor"] = 1.0, "fail"
+    elif mode == "parametric" and not de and doc["fireEnclosingArea"] != 0 and not doc["fireEnclosingArea"] > 2.0 * doc["fireCompartmentArea"]:
+        rows["en1991.input.fireEnclosingArea"], status["en1991.input.fireEnclosingArea"] = 1.0, "fail"
+    elif mode == "parametric" and not de:
+        parametric_fire_rows(doc, rows, status, values)
     for element in doc.get("dynamicElements", []):
         h = element["height"]
         n1 = element["firstFrequency"] if element["firstFrequency"] > 0 else 46.0 / h
         required = 1.0 if h < CSCD_SIMPLE_HEIGHT else comp.structural_factor(h, element["width"], doc["terrainCategory"], vb_of(doc), element["logDecrement"], n1)["cscd"]
         if element["assumedCscd"] > 0:
-            rows[f"en1991.1-4.dyn-cscd.{element['id']}"] = required / element["assumedCscd"]
+            key = f"en1991.1-4.dyn-cscd.{element['id']}"
+            rows[key] = required / element["assumedCscd"]
+            status[key] = registry_status(rows[key])
     if doc.get("thermalElementType") in ("building", "bridge") and doc.get("assumedDeltaT", 0) > 0:
         t_max, t_min, t0 = doc["tMax"], doc["tMin"], doc["t0"]
         if doc["thermalElementType"] == "bridge":
@@ -184,18 +228,72 @@ def evaluate(doc, status=None, values=None):
         if n is not None:
             m = abs(doc["deltaTM"])
             rows["en1991.1-5.thermal"] = max(n + OMEGA_M * m, OMEGA_N * n + m) / doc["assumedDeltaT"]
+            status["en1991.1-5.thermal"] = registry_status(rows["en1991.1-5.thermal"])
     if doc.get("constructionActivity") in CONSTRUCTION and doc.get("assumedConstructionQk", 0) > 0:
         rows["en1991.1-6.construction"] = 1000.0 * CONSTRUCTION[doc["constructionActivity"]] / doc["assumedConstructionQk"]
+        status["en1991.1-6.construction"] = registry_status(rows["en1991.1-6.construction"])
     for case in doc.get("accidentalCases", []):
         for i, impact in enumerate(case.get("impact", [])):
             if impact["assumedForce"] > 0:
-                rows[f"en1991.1-7.impact.{case['id']}.{i}"] = impact["vehicleSpeed"] * math.sqrt(VEHICLE_STIFFNESS * impact["vehicleMass"]) / impact["assumedForce"]
-    hazard_rows(doc, rows)
+                key = f"en1991.1-7.impact.{case['id']}.{i}"
+                rows[key] = impact["vehicleSpeed"] * math.sqrt(VEHICLE_STIFFNESS * impact["vehicleMass"]) / impact["assumedForce"]
+                status[key] = registry_status(rows[key])
+    hazard_rows(doc, rows, status)
     collection_rows(doc, rows, status, values)
     wave3_rows(doc, rows, status, values)
     rail_silo_rows(doc, rows, status, values)
     families.hazards(doc, rows, status, values, comp)
+    for key, fields in zero_entries(doc).items():
+        if key.startswith("en1991.1-2.local-flux.") and f"en1991.1-2.local-flame.{key.split('.', 3)[3]}" in rows:
+            rows[key] = 0.0
+        if key in rows:
+            values[f"{key}.zero"] = fields
+            if status.get(key, "fail" if rows[key] > 1.0 + 1e-9 else "pass") != "fail":
+                status[key] = "unverifiedBasis"
     return rows
+
+
+def zero_entries(doc):
+    """🕳️ The rows whose demand falls with an entry of 0, and those entries: a load, height, factor or temperature of the clause's formula that is 0 may be forgotten, so the row proves nothing in favour of the document."""
+    found = {}
+
+    def rests(key, *entries):
+        fields = [field for field, value in entries if value == 0]
+        if fields:
+            found[f"en1991.{key}"] = fields
+
+    temperatures = [(leaf, doc.get(leaf, 1.0)) for leaf in ("tMax", "tMin")]
+    orography = ("orographyFactor", doc.get("orographyFactor", 1.0))
+    rests("1-5.thermal", *temperatures, ("t0", doc.get("t0", 1.0)))
+    rests("4.silo-hopper", ("siloHopperAngleDeg", doc.get("siloHopperAngleDeg", 1.0)))
+    for r in doc.get("windFaces", []):
+        slender_front = r["zone"].strip().upper() == "D" and doc["height"] > doc["width"]
+        rests(f"1-4.wind.{r['id']}", orography, ("z", r["z"] if slender_front else 1.0))
+    for r in doc.get("windBridges", []):
+        rests(f"1-4.bridge-wind.{r['id']}", orography, ("parapetHeight", r["parapetHeight"] if r["parapetKind"] == 2 else 1.0))
+    for r in doc.get("dynamicElements", []):
+        rests(f"1-4.vortex-shedding.{r['id']}", orography)
+    for r in doc.get("thermalSections", []):
+        rests(f"1-5.section-range.{r['id']}", *temperatures)
+    for r in doc.get("tieRuns", []):
+        rests(f"1-7.tie-force.{r['id']}", *((leaf, r[leaf]) for leaf in ("deadLoad", "imposedLoad", "psi")))
+    for r in doc.get("fallingLoads", []):
+        rests(f"1-6.falling-load.{r['id']}", ("dropHeight", r["dropHeight"]))
+    for r in doc.get("internalExplosions", []):
+        rests(f"1-7.gas-explosion.{r['id']}", ("ventPressure", r["ventPressure"]))
+    for r in doc.get("rotatingMachines", []):
+        rests(f"3.machine-force.{r['id']}", ("eccentricity", r["eccentricity"]))
+    for r in doc.get("localFires", []):
+        rests(f"1-2.local-flux.{r['id']}", ("ceilingHeight", r["ceilingHeight"]))
+    pitches = {roof["id"]: roof["pitchDeg"] for roof in doc.get("roofs", [])}
+    for r in doc.get("snowGuards", []):
+        rests(f"1-3.snow-guard.{r['id']}", ("pitchDeg", pitches.get(r["roofId"], 1.0)))
+    for r in doc.get("railDerailments", []):
+        rests(f"2.derail-offset.{r['id']}", ("offset", r["offset"]))
+    for r in doc.get("railLoadGroups", []):
+        for row, leaf in (("axle", "factorVertical"), ("udl", "factorVertical"), ("longitudinal", "factorLongitudinal"), ("lateral", "factorLateral")):
+            rests(f"2.rail-group-{row}.{r['id']}", (leaf, r[leaf]))
+    return found
 
 FOOTBRIDGE_Q = (2000.0, 120000.0, 30.0, 2500.0, 5000.0)
 FOOTBRIDGE_H = (0.10, 10000.0)
@@ -203,7 +301,7 @@ FOOTBRIDGE_WALK = (1.7, 2.1)
 FOOTBRIDGE_COMFORT_V = 5.0
 RAIL_PHI = {"careful": (1.44, 0.82, 1.67), "standard": (2.16, 0.73, 2.0)}
 BETA_3 = {"grab": 0.5, "magnet": 1.0}
-TEST_LOAD = {"static": 1.1, "dynamic": 1.25}
+TEST_LOAD = {"static": 1.25, "dynamic": 1.1}
 K_MEAN = 1.1
 
 
@@ -222,15 +320,11 @@ def rail_phi(maintenance, length):
 
 
 def collection_rows(doc, rows, status, values):
-    """🧾 The row collections (craneHoists, footbridges, railDynamics, loadDispersals, bulkSolids, rotatingMachines) the way the report emits them: informative values read from the registry rows are `unverifiedBasis` at utilisation 0, a registry read is drained by the next informative row (so a second row of the same computation passes), an inadmissible input is a `fail` at utilisation 1 and ends its row."""
-    pending = []
-
-    def info(key, value, reads=()):
-        pending.extend(reads)
+    """🧾 The row collections (craneHoists, footbridges, railDynamics, loadDispersals, bulkSolids, rotatingMachines) the way the report emits them: an informative value that rests on a registry row is `unverifiedBasis` at utilisation 0 and any other one passes, whatever row precedes it, an inadmissible input is a `fail` at utilisation 1 and ends its row."""
+    def info(key, value, registry=True):
         rows[key] = 0.0
-        status[key] = "unverifiedBasis" if pending else "pass"
+        status[key] = "unverifiedBasis" if registry else "info"
         values[key] = value
-        pending.clear()
 
     def invalid(collection, row_id, leaf):
         rows[f"en1991.input.{collection}.{row_id}.{leaf}"] = 1.0
@@ -244,9 +338,7 @@ def collection_rows(doc, rows, status, values):
 
     for r in doc.get("craneHoists", []):
         beta = BETA_3.get(r["releaseDevice"])
-        if beta is not None:
-            pending.append("beta-3")
-        else:
+        if beta is None:
             invalid("craneHoists", r["id"], "releaseDevice")
         if not (math.isfinite(r["releaseFraction"]) and 0.0 <= r["releaseFraction"] <= 1.0):
             invalid("craneHoists", r["id"], "releaseFraction")
@@ -255,7 +347,6 @@ def collection_rows(doc, rows, status, values):
         if not positive(r["ratedLoad"]):
             invalid("craneHoists", r["id"], "ratedLoad")
             continue
-        pending.extend(["test-static", "test-dynamic"])
         for name, factor in TEST_LOAD.items():
             info(f"en1991.3.hoist-test-{name}.{r['id']}", factor * r["ratedLoad"])
     for r in doc.get("footbridges", []):
@@ -265,15 +356,16 @@ def collection_rows(doc, rows, status, values):
             continue
         length, width = r["loadedLength"], r["deckWidth"]
         q = footbridge_q(length)
-        pending.append("registry")
         info(f"en1991.2.footbridge-load.{r['id']}", q)
-        info(f"en1991.2.footbridge-horizontal.{r['id']}", max(FOOTBRIDGE_H[0] * q * length * width, FOOTBRIDGE_H[1]))
+        info(f"en1991.2.footbridge-horizontal.{r['id']}", max(FOOTBRIDGE_H[0] * q * length * width, FOOTBRIDGE_H[1], 0.6 * 1.5 * SERVICE_AXLE if r.get("assumedServiceAxle", 0.0) > 0.0 else 0.0))
         if positive(r["naturalFrequency"]):
             low, high = FOOTBRIDGE_WALK
-            info(f"en1991.2.footbridge-walking.{r['id']}", r["naturalFrequency"], ("walk",))
+            info(f"en1991.2.footbridge-walking.{r['id']}", r["naturalFrequency"])
             required = r["naturalFrequency"] < FOOTBRIDGE_COMFORT_V
             values[f"en1991.2.footbridge-walking.{r['id']}.comfort-required"] = required
             values[f"en1991.2.footbridge-walking.{r['id']}.resonant"] = required and low <= r["naturalFrequency"] <= high
+        else:
+            invalid("footbridges", r["id"], "naturalFrequency")
     for r in doc.get("railDynamics", []):
         valid = positive(r["determinantLength"])
         if not valid:
@@ -290,19 +382,19 @@ def collection_rows(doc, rows, status, values):
             invalid("loadDispersals", r["id"], bad)
             continue
         spread = 2.0 * (r["pavementThickness"] + 0.5 * r["slabThickness"])
-        info(f"en1991.2.dispersal-footprint.{r['id']}", (r["wheelLength"] + spread) * (r["wheelWidth"] + spread), ("ratio",))
+        info(f"en1991.2.dispersal-footprint.{r['id']}", (r["wheelLength"] + spread) * (r["wheelWidth"] + spread))
     for r in doc.get("bulkSolids", []):
         phi = r["internalFriction"]
         if not (math.isfinite(phi) and 0.0 < phi < math.pi / 2):
             invalid("bulkSolids", r["id"], "internalFriction")
             continue
-        info(f"en1991.4.bulk-k-mean.{r['id']}", K_MEAN * (1.0 - math.sin(phi)), ("k-mean",))
+        info(f"en1991.4.bulk-k-mean.{r['id']}", K_MEAN * (1.0 - math.sin(phi)))
     for r in doc.get("rotatingMachines", []):
         bad = next((leaf for leaf, ok in (("mass", positive(r["mass"])), ("eccentricity", not_negative(r["eccentricity"])), ("frequency", positive(r["frequency"]))) if not ok), None)
         if bad:
             invalid("rotatingMachines", r["id"], bad)
             continue
-        info(f"en1991.3.machine-force.{r['id']}", r["mass"] * r["eccentricity"] * (2.0 * math.pi * r["frequency"]) ** 2)
+        info(f"en1991.3.machine-force.{r['id']}", r["mass"] * r["eccentricity"] * (2.0 * math.pi * r["frequency"]) ** 2, registry=False)
 
 
 FLM1_FACTORS = (0.7, 0.3)
@@ -325,13 +417,13 @@ def hasemi_flux(diameter, power, ceiling, distance):
 
 
 def wave3_rows(doc, rows, status, values):
-    """🧷 Fatigue models, support collisions, localised fires and snow guards the way the report emits them: a covering check cites the unverified registry values (status `unverifiedBasis` when it covers, `fail` above a utilisation of 1), the snow guard, the flame length and the plume temperature read no registry value (`pass`)."""
+    """🧷 Fatigue models, support collisions, localised fires and snow guards the way the report emits them: a covering check cites the unverified registry values (status `unverifiedBasis` when it covers, `fail` above a utilisation of 1), the snow guard rests on the roof snow load and therefore on its registry values, the flame length and the plume temperature rest on the registered Annex C constants."""
     bridge = doc.get("structureKind") == "bridge"
 
-    def covers(key, required, assumed, cited=True):
+    def covers(key, required, assumed):
         rows[key] = required / assumed
         values[key] = required
-        status[key] = "fail" if rows[key] > 1.0 + 1e-9 else "unverifiedBasis" if cited else "pass"
+        status[key] = registry_status(rows[key])
 
     def invalid(collection, row_id, leaf):
         rows[f"en1991.input.{collection}.{row_id}.{leaf}"] = 1.0
@@ -378,15 +470,18 @@ def wave3_rows(doc, rows, status, values):
         flame = -1.02 * diameter + 0.0148 * power ** 0.4
         origin = -1.02 * diameter + 0.00524 * power ** 0.4
         key = f"en1991.1-2.local-flame.{r['id']}"
-        rows[key], status[key], values[key] = 0.0, "pass", max(flame, 0.0)
+        rows[key], status[key], values[key] = 0.0, "unverifiedBasis", max(flame, 0.0)
         if ceiling <= 0:
             continue
         if flame >= ceiling:
-            covers(f"en1991.1-2.local-flux.{r['id']}", hasemi_flux(diameter, power, ceiling, r["horizontalDistance"]), r["assumedFlux"])
+            key = f"en1991.1-2.local-flux.{r['id']}"
+            covers(key, hasemi_flux(diameter, power, ceiling, r["horizontalDistance"]), r["assumedFlux"])
+            if diameter > local_fire_max()[0] or power > local_fire_max()[1]:
+                rows[key], status[key] = 0.0, "unverifiedBasis"
         elif ceiling > origin:
             key = f"en1991.1-2.local-plume.{r['id']}"
             theta = min(20.0 + 0.25 * (0.8 * power) ** (2.0 / 3.0) * (ceiling - origin) ** (-5.0 / 3.0), 900.0)
-            rows[key], status[key], values[key] = 0.0, "pass", theta + 273.15
+            rows[key], status[key], values[key] = 0.0, "unverifiedBasis", theta + 273.15
     sk = {row["id"]: row for row in comp.snapshot_checks(doc)}
     for r in doc.get("snowGuards", []):
         roof = next((x for x in doc.get("roofs", []) if x["id"] == r["roofId"]), None)
@@ -394,10 +489,10 @@ def wave3_rows(doc, rows, status, values):
             invalid("snowGuards", r["id"], "roofId")
         elif r["slopeLength"] > 0 and f"en1991.1-3.snow.{roof['id']}" in sk:
             snow = sk[f"en1991.1-3.snow.{roof['id']}"]["required"]
-            covers(f"en1991.1-3.snow-guard.{r['id']}", snow * r["slopeLength"] * math.sin(math.radians(roof["pitchDeg"])), r["assumedForce"], cited=False)
+            covers(f"en1991.1-3.snow-guard.{r['id']}", snow * r["slopeLength"] * math.sin(math.radians(roof["pitchDeg"])), r["assumedForce"])
 
 
-DERAIL_I_N_M = 45000.0
+DERAIL_I_FACTOR = 1.4
 DERAIL_II_FACTOR = 1.4
 DERAIL_LENGTH_M = 20.0
 DERAIL_OFFSET_LIMIT_M = 1.5 * 1.435
@@ -407,7 +502,9 @@ RAIL_GROUPS = ["gr11", "gr12", "gr13", "gr14", "gr15", "gr16", "gr17", "gr21", "
 TRACTION = (33000.0, 1000000.0)
 BRAKING = (20000.0, 6000000.0)
 NOSING = 100000.0
-SERVICE_AXLE = 40000.0
+SERVICE_AXLE = 80000.0
+SW2_GROUPS = ("gr16", "gr17", "gr26", "gr27")
+SW2_UDL, SW2_BRAKING, SW2_LOADED_M = 150000.0, 35000.0, 50.0
 DUST_VENT = (3.264e-5, -0.569, 0.27, -0.5, 0.753, 0.1)
 DUST_DOMAIN = (("kst", "kst", 10.0, 300.0), ("pMax", "pMax", 500000.0, 1000000.0), ("volume", "volume", 0.1, 10000.0), ("staticOpeningPressure", "pStat", 10000.0, 100000.0), ("designPressure", "pRed", 10000.0, 200000.0))
 
@@ -420,14 +517,14 @@ def dust_vent_area(kst, p_max, volume, p_stat, p_red):
 
 
 def rail_silo_rows(doc, rows, status, values):
-    """🚂 Rail derailments (EN 1991-2 6.7.1), rail load groups (Table 6.11), footbridge service vehicles (5.6.3) and dust explosions (vent area after EN 14491) the way the report emits them: `unverifiedBasis` when a registry value is cited, `pass` when none is, `fail` above a utilisation of 1."""
+    """🚂 Rail derailments (EN 1991-2 6.7.1), rail load groups (Table 6.11), footbridge service vehicles (5.6.3) and dust explosions (vent area after EN 14491) the way the report emits them: every row rests on a registry value, so it is `unverifiedBasis` when it covers and `fail` above a utilisation of 1."""
     bridge = doc.get("structureKind") == "bridge"
     alpha = doc.get("railAlpha", 1.0)
 
-    def covers(key, required, assumed, cited=True):
+    def covers(key, required, assumed):
         rows[key] = required / assumed
         values[key] = required
-        status[key] = "fail" if rows[key] > 1.0 + 1e-9 else "unverifiedBasis" if cited else "pass"
+        status[key] = registry_status(rows[key])
 
     def invalid(collection, row_id, leaf):
         rows[f"en1991.input.{collection}.{row_id}.{leaf}"] = 1.0
@@ -442,10 +539,13 @@ def rail_silo_rows(doc, rows, status, values):
             continue
         given = {"kst": r["kst"], "pMax": r["pMax"], "volume": r["volume"], "staticOpeningPressure": r["staticOpeningPressure"], "designPressure": r["designPressure"]}
         outside = next((leaf for leaf, _, low, high in DUST_DOMAIN if not (math.isfinite(given[leaf]) and low <= given[leaf] <= high)), None)
-        if outside is None and given["designPressure"] < given["staticOpeningPressure"]:
-            outside = "designPressure"
+        contradictory = given["designPressure"] < given["staticOpeningPressure"] and outside in (None, "designPressure")
+        if contradictory or outside is not None and not positive(given[outside]):
+            invalid("dustExplosions", r["id"], "designPressure" if contradictory else outside)
+            continue
         if outside is not None:
-            invalid("dustExplosions", r["id"], outside)
+            key = f"en1991.4.dust-vent-area.{r['id']}"
+            rows[key], status[key], values[key] = 0.0, "unverifiedBasis", r["ventArea"]
             continue
         covers(f"en1991.4.dust-vent-area.{r['id']}", dust_vent_area(r["kst"], r["pMax"], r["volume"], r["staticOpeningPressure"], r["designPressure"]), r["ventArea"])
     for r in doc.get("railLoadGroups", []):
@@ -458,17 +558,18 @@ def rail_silo_rows(doc, rows, status, values):
         if bad is not None:
             invalid("railLoadGroups", r["id"], bad)
             continue
-        covers(f"en1991.2.rail-group-axle.{r['id']}", r["factorVertical"] * alpha * LM71_AXLE, r["assumedAxleLoad"], cited=False)
-        covers(f"en1991.2.rail-group-udl.{r['id']}", r["factorVertical"] * alpha * LM71_UDL, r["assumedUdl"], cited=False)
+        covers(f"en1991.2.rail-group-axle.{r['id']}", r["factorVertical"] * alpha * LM71_AXLE, r["assumedAxleLoad"])
+        covers(f"en1991.2.rail-group-udl.{r['id']}", r["factorVertical"] * max(alpha * LM71_UDL, SW2_UDL if r["loadGroup"] in SW2_GROUPS else 0.0), r["assumedUdl"])
         span = doc.get("bridgeSpan", 0.0)
         if positive(span):
-            longitudinal = max(min(TRACTION[0] * span, TRACTION[1]), min(BRAKING[0] * span, BRAKING[1]))
+            longitudinal = alpha * max(min(TRACTION[0] * span, TRACTION[1]), min(BRAKING[0] * span, BRAKING[1]))
+            longitudinal = max(longitudinal, SW2_BRAKING * min(span, SW2_LOADED_M)) if r["loadGroup"] in SW2_GROUPS else longitudinal
             covers(f"en1991.2.rail-group-longitudinal.{r['id']}", r["factorLongitudinal"] * longitudinal, r["assumedLongitudinal"])
-        covers(f"en1991.2.rail-group-lateral.{r['id']}", r["factorLateral"] * alpha * NOSING, r["assumedLateral"])
+        covers(f"en1991.2.rail-group-lateral.{r['id']}", r["factorLateral"] * max(alpha, 1.0) * NOSING, r["assumedLateral"])
     for r in doc.get("railDerailments", []):
         if not bridge:
             continue
-        line = DERAIL_I_N_M if r["situation"] == "i" else DERAIL_II_FACTOR * alpha * LM71_UDL if r["situation"] == "ii" else None
+        line = DERAIL_I_FACTOR * alpha * LM71_UDL if r["situation"] == "i" else DERAIL_II_FACTOR * alpha * LM71_UDL if r["situation"] == "ii" else None
         if line is None:
             invalid("railDerailments", r["id"], "situation")
         elif not positive(r["assumedLineLoad"]):
@@ -493,32 +594,40 @@ def rail_silo_rows(doc, rows, status, values):
 
 HELICOPTER_C = 3000.0
 TIE_FACTOR = {0: 0.4, 1: 0.8}
-TIE_CAP = 75000.0
+TIE_MIN = 75000.0
 GRAVITY = 9.80665
 
 
-def hazard_rows(doc, rows):
-    """🚁 Spec rows E16.04-E16.06 and E17.03, E17.05, E17.06 from the clauses: C sqrt(m), the lesser of factor (g + psi q) s L and 75 kN, psi_0 = 1 sum per stage, energy balance of a falling mass, N Delta / h and the entered derailment force."""
+def hazard_rows(doc, rows, status):
+    """🚁 Spec rows E16.04-E16.06 and E17.03, E17.05, E17.06 from the clauses: C sqrt(m), the greater of factor (g + psi q) s L and 75 kN, psi_0 = 1 sum per stage, energy balance of a falling mass, N Delta / h and the entered derailment force."""
     for r in doc.get("helicopterLandings", []):
         if r["mass"] > 0 and r["assumedForce"] > 0:
-            rows[f"en1991.1-7.helicopter-force.{r['id']}"] = HELICOPTER_C * math.sqrt(r["mass"]) / r["assumedForce"]
+            key = f"en1991.1-7.helicopter-force.{r['id']}"
+            rows[key] = HELICOPTER_C * math.sqrt(r["mass"]) / r["assumedForce"]
+            status[key] = registry_status(rows[key])
     for r in doc.get("tieRuns", []):
         if r["kind"] in TIE_FACTOR and r["providedForce"] > 0 and r["spacing"] > 0 and r["span"] > 0:
-            rows[f"en1991.1-7.tie-force.{r['id']}"] = min(TIE_FACTOR[r["kind"]] * (r["deadLoad"] + r["psi"] * r["imposedLoad"]) * r["spacing"] * r["span"], TIE_CAP) / r["providedForce"]
+            key = f"en1991.1-7.tie-force.{r['id']}"
+            rows[key] = max(TIE_FACTOR[r["kind"]] * (r["deadLoad"] + r["psi"] * r["imposedLoad"]) * r["spacing"] * r["span"], TIE_MIN) / r["providedForce"]
+            status[key] = registry_status(rows[key])
     stages = {st["id"]: st for st in doc.get("constructionStages", [])}
     for stage_id, stage in stages.items():
         loads = [l["magnitude"] for l in doc.get("constructionLoads", []) if l["stage"] == stage_id]
         if loads and stage["assumedQk"] > 0:
-            rows[f"en1991.1-6.stage-combination.{stage_id}"] = sum(loads) / stage["assumedQk"]
+            key = f"en1991.1-6.stage-combination.{stage_id}"
+            rows[key] = sum(loads) / stage["assumedQk"]
+            status[key] = registry_status(rows[key])
     for r in doc.get("fallingLoads", []):
-        if r["mass"] > 0 and r["stoppingDistance"] > 0 and r["assumedForce"] > 0:
-            rows[f"en1991.1-6.falling-load.{r['id']}"] = r["mass"] * GRAVITY * (r["dropHeight"] + r["stoppingDistance"]) / r["stoppingDistance"] / r["assumedForce"]
+        if r["mass"] > 0 and r["stoppingDistance"] > 0 and r["dropHeight"] >= 0:
+            rows[f"en1991.1-6.falling-load.{r['id']}"], status[f"en1991.1-6.falling-load.{r['id']}"] = 0.0, "unverifiedBasis"
     for r in doc.get("executionImperfections", []):
-        if r["height"] > 0 and r["assumedForce"] > 0:
-            rows[f"en1991.1-6.execution-imperfection.{r['id']}"] = r["verticalLoad"] * r["tolerance"] / r["height"] / r["assumedForce"]
+        if r["height"] > 0 and r["tolerance"] > 0 and r["verticalLoad"] > 0:
+            rows[f"en1991.1-6.execution-imperfection.{r['id']}"], status[f"en1991.1-6.execution-imperfection.{r['id']}"] = 0.0, "unverifiedBasis"
     for r in doc.get("derailmentCases", []):
         if r["designForceX"] > 0 and r["assumedForce"] > 0:
-            rows[f"en1991.1-7.derailment-force.{r['id']}"] = r["designForceX"] / r["assumedForce"]
+            key = f"en1991.1-7.derailment-force.{r['id']}"
+            rows[key] = r["designForceX"] / r["assumedForce"]
+            status[key] = registry_status(rows[key])
 
 
 def self_check_rail_silo():
@@ -526,23 +635,62 @@ def self_check_rail_silo():
     import sympy as sp
 
     rs = {"structureKind": "bridge", "bridgeSpan": 30.0, "railAlpha": 1.21,
-          "railDerailments": [{"id": "a", "situation": "i", "assumedLineLoad": 90000.0, "loadedLength": 40.0, "offset": 1.0}, {"id": "b", "situation": "ii", "assumedLineLoad": 67760.0, "loadedLength": 10.0, "offset": 4.3050}, {"id": "c", "situation": "x", "assumedLineLoad": 1.0, "loadedLength": 1.0, "offset": 0.0}],
+          "railDerailments": [{"id": "a", "situation": "i", "assumedLineLoad": 271040.0, "loadedLength": 40.0, "offset": 1.0}, {"id": "b", "situation": "ii", "assumedLineLoad": 67760.0, "loadedLength": 10.0, "offset": 4.3050}, {"id": "c", "situation": "x", "assumedLineLoad": 1.0, "loadedLength": 1.0, "offset": 0.0}],
           "railLoadGroups": [{"id": "g", "loadGroup": "gr11", "factorVertical": 0.8, "factorLongitudinal": 0.5, "factorLateral": 1.0, "assumedAxleLoad": 242000.0, "assumedUdl": 77440.0, "assumedLongitudinal": 990000.0, "assumedLateral": 60500.0}, {"id": "h", "loadGroup": "gr99", "factorVertical": 1.0, "factorLongitudinal": 1.0, "factorLateral": 1.0, "assumedAxleLoad": 1.0, "assumedUdl": 1.0, "assumedLongitudinal": 1.0, "assumedLateral": 1.0}],
-          "footbridges": [{"id": "s", "loadedLength": 20.0, "deckWidth": 3.0, "assumedServiceAxle": 80000.0}, {"id": "n", "loadedLength": 20.0, "deckWidth": 3.0, "assumedServiceAxle": 0.0}],
+          "footbridges": [{"id": "s", "loadedLength": 20.0, "deckWidth": 3.0, "assumedServiceAxle": 160000.0}, {"id": "n", "loadedLength": 20.0, "deckWidth": 3.0, "assumedServiceAxle": 0.0}],
           "dustExplosions": [{"id": "u", "kst": 150.0, "pMax": 800000.0, "volume": 100.0, "ventArea": 6.174588305006346, "staticOpeningPressure": 20000.0, "designPressure": 50000.0}, {"id": "v", "kst": 350.0, "pMax": 800000.0, "volume": 100.0, "ventArea": 1.0, "staticOpeningPressure": 20000.0, "designPressure": 50000.0}]}
     r_rows, r_status, r_values = {}, {}, {}
     rail_silo_rows(rs, r_rows, r_status, r_values)
     assert abs(r_rows["en1991.2.derail-line-load.a"] - 0.5) < 1e-12 and abs(r_rows["en1991.2.derail-length.a"] - 0.5) < 1e-12
     assert abs(r_rows["en1991.2.derail-line-load.b"] - float(sp.Rational(14, 10) * sp.Float(1.21) * 80000 / 67760)) < 1e-9 and r_status["en1991.2.derail-offset.b"] == "fail"
     assert r_status["en1991.input.railDerailments.c.situation"] == "fail" and r_status["en1991.input.railLoadGroups.h.loadGroup"] == "fail"
-    assert abs(r_rows["en1991.2.rail-group-axle.g"] - 0.8 * 1.21 * 250000.0 / 242000.0) < 1e-12 and r_status["en1991.2.rail-group-axle.g"] == "pass"
-    assert abs(r_rows["en1991.2.rail-group-longitudinal.g"] - 0.5 * 990000.0 / 990000.0) < 1e-12 and abs(r_rows["en1991.2.rail-group-lateral.g"] - 1.21 * 100000.0 / 60500.0) < 1e-12
+    assert abs(r_rows["en1991.2.rail-group-axle.g"] - 0.8 * 1.21 * 250000.0 / 242000.0) < 1e-12 and r_status["en1991.2.rail-group-axle.g"] == "unverifiedBasis"
+    assert abs(r_rows["en1991.2.rail-group-longitudinal.g"] - 0.5 * 1.21) < 1e-12 and abs(r_rows["en1991.2.rail-group-lateral.g"] - 1.21 * 100000.0 / 60500.0) < 1e-12
     assert r_status["en1991.2.rail-group-lateral.g"] == "fail" and abs(r_rows["en1991.2.footbridge-service.s"] - 0.5) < 1e-12 and "en1991.2.footbridge-service.n" not in r_rows
     kst, p_max, volume, p_stat, p_red = sp.symbols("kst p_max volume p_stat p_red", positive=True)
     area = (sp.Float(3.264e-5) * p_max * kst * p_red ** sp.Float(-0.569) + sp.Float(0.27) * (p_stat - sp.Float(0.1)) * p_red ** sp.Rational(-1, 2)) * volume ** sp.Float(0.753)
     symbolic = float(area.subs({kst: 150, p_max: 8.0, volume: 100, p_stat: 0.2, p_red: 0.5}))
     assert abs(symbolic - dust_vent_area(150.0, 800000.0, 100.0, 20000.0, 50000.0)) < 1e-12 and abs(symbolic - 3.087294152503173) < 1e-9, symbolic
-    assert abs(r_rows["en1991.4.dust-vent-area.u"] - symbolic / 6.174588305006346) < 1e-12 and "en1991.input.dustExplosions.v.kst" in r_rows
+    assert abs(r_rows["en1991.4.dust-vent-area.u"] - symbolic / 6.174588305006346) < 1e-12 and r_status["en1991.4.dust-vent-area.v"] == "unverifiedBasis" and r_rows["en1991.4.dust-vent-area.v"] == 0.0
+
+
+def self_check_examples():
+    """🏷️ A `-pass` document has no failing row and a `-fail` document at least one; the lane, the roof load case and the hydraulic radius a document enters never lower a requirement."""
+    folder = pathlib.Path(__file__).resolve().parents[2] / "🧪️tests" / "🧫️fixtures" / "🚦️check-outcome"
+    counts = {"pass": 0, "fail": 0}
+    for path in sorted(folder.glob("*/🔣️.json")):
+        promise = path.parent.name.rsplit("-", 1)[-1]
+        if promise not in counts:
+            continue
+        status = {}
+        rows = evaluate(json.loads(path.read_text(encoding="utf8")), status, {})
+        failing = [key for key, value in rows.items() if status.get(key, "fail" if value > 1.0 + 1e-9 else "pass") == "fail"]
+        assert bool(failing) == (promise == "fail"), (path.parent.name, failing)
+        counts[promise] += 1
+    assert counts["pass"] >= 6 and counts["fail"] >= 8, counts
+    facade = json.loads((folder / "actions-all-pass" / "🔣️.json").read_text(encoding="utf8"))
+    facade["windFaces"] = [{**facade["windFaces"][0], "cS": 0.8, "cD": 1.2}]
+    wind = next(row for row in comp.snapshot_checks(facade) if row["id"].startswith("en1991.1-4.wind."))
+    assert abs(wind["unreduced"] / wind["required"] - 1.0 / 0.8) < 1e-12
+    for share, status, expected in ((0.9, "pass", "unverifiedBasis"), (1.1, "pass", "pass"), (0.7, "fail", "fail")):
+        assert reduced_status(status, {**wind, "assumed": share * wind["unreduced"]}) == expected, share
+    uphill = json.loads((folder / "families-pass" / "🔣️.json").read_text(encoding="utf8"))
+    u_status = {}
+    u_rows = evaluate(dict(uphill, orographyFactor=-1.0), u_status, {})
+    assert u_status["en1991.input.windBridges.wb-1.orographyFactor"] == u_status["en1991.input.dynamicElements.tower.orographyFactor"] == "fail" and not any(key.startswith(("en1991.1-4.wind.", "en1991.1-4.bridge-wind", "en1991.1-4.vortex-")) for key in u_rows)
+    assert evaluate(dict(uphill, orographyFactor=0.5), {}, {}) == evaluate(dict(uphill, orographyFactor=1.0), {}, {})
+    forgotten = json.loads((folder / "forgotten-entries" / "🔣️.json").read_text(encoding="utf8"))
+    states, numbers = {}, {}
+    evaluate(forgotten, states, numbers)
+    named = {key.removesuffix(".zero"): fields for key, fields in numbers.items() if key.endswith(".zero")}
+    assert len(named) == 21 and [key for key in named if states[key] != "unverifiedBasis"] == ["en1991.1-7.tie-force.tie-short"], {key: states[key] for key in named}
+    entered = json.loads((folder / "governing-values-fail" / "🔣️.json").read_text(encoding="utf8"))
+    face = next(f for f in entered["windFaces"] if f["zone"] == "F")
+    faces = [{**f, "cPe10": -0.9, "cPe1": -2.0} if f is face else f for f in entered["windFaces"]]
+    governing = {**entered, "bridgeLane": 1, "siloHydraulicRadius": entered["siloDiameter"] / 4.0, "windFaces": faces}
+    first, second = evaluate(entered, {}, {}), evaluate(governing, {}, {})
+    for key in ("2.lm1-tandem", "2.lm1-udl", f"1-4.wind.{face['id']}", "4.silo-pressure", "4.silo-patch", "4.silo-wall-friction", "4.silo-discharge", "4.silo-discharge-friction"):
+        assert abs(first[f"en1991.{key}"] - second[f"en1991.{key}"]) < 1e-12, key
 
 
 def self_check():
@@ -573,9 +721,14 @@ def self_check():
     mass_kg, drop, stop = 100.0, 2.0, 0.1
     arrest = integrate.solve_ivp(lambda t, y: [y[1], GRAVITY - (mass_kg * GRAVITY * (drop + stop) / stop) / mass_kg * (1.0 if y[0] >= 0 else 0.0)], (0, 0.04), [0.0, math.sqrt(2 * GRAVITY * drop)], rtol=1e-10, atol=1e-12, max_step=1e-5)
     assert abs(float(np.max(arrest.y[0])) - stop) / stop < 1e-3, float(np.max(arrest.y[0]))
-    tie_doc = {"tieRuns": [{"id": "t", "kind": 1, "providedForce": 75000.0, "spacing": 5.0, "span": 6.0, "deadLoad": 5000.0, "imposedLoad": 3000.0, "psi": 0.3}]}
+    tie_doc = {"tieRuns": [{"id": "t", "kind": 1, "providedForce": 141600.0, "spacing": 5.0, "span": 6.0, "deadLoad": 5000.0, "imposedLoad": 3000.0, "psi": 0.3}]}
     tie_rows = {}
-    hazard_rows(tie_doc, tie_rows)
+    tie_status = {}
+    hazard_rows(tie_doc, tie_rows, tie_status)
+    assert tie_status["en1991.1-7.tie-force.t"] == "unverifiedBasis" and registry_status(1.01) == "fail"
+    assert abs(tie_rows["en1991.1-7.tie-force.t"] - 1.0) < 1e-12
+    tie_doc["tieRuns"][0] |= {"kind": 0, "providedForce": 75000.0}
+    hazard_rows(tie_doc, tie_rows, tie_status)
     assert abs(tie_rows["en1991.1-7.tie-force.t"] - 1.0) < 1e-12
     for eta in (0.05, 0.5, 2.0, 8.0):
         closed = 1.0 / eta - (1.0 - math.exp(-2.0 * eta)) / (2.0 * eta * eta)
@@ -595,12 +748,12 @@ def self_check():
     state, numbers = {}, {}
     evaluate({**collection_doc, "annex": "de", "floors": [], "tMax": 37.0, "tMin": -24.0}, state, numbers)
     assert abs(numbers["en1991.3.hoist-release.h"] - (1.0 - 0.4 * 1.5)) < 1e-12 and state["en1991.3.hoist-release.h"] == "unverifiedBasis"
-    assert state["en1991.3.hoist-test-static.h"] == "unverifiedBasis" and state["en1991.3.hoist-test-dynamic.h"] == "pass"
-    assert abs(numbers["en1991.3.hoist-test-static.h"] - 110000.0) < 1e-9 and abs(numbers["en1991.3.hoist-test-dynamic.h"] - 125000.0) < 1e-9
+    assert state["en1991.3.hoist-test-static.h"] == "unverifiedBasis" and state["en1991.3.hoist-test-dynamic.h"] == "unverifiedBasis"
+    assert abs(numbers["en1991.3.hoist-test-static.h"] - 125000.0) < 1e-9 and abs(numbers["en1991.3.hoist-test-dynamic.h"] - 110000.0) < 1e-9
     assert state["en1991.input.craneHoists.bad.releaseDevice"] == "fail" and state["en1991.input.craneHoists.bad.releaseFraction"] == "fail" and state["en1991.input.craneHoists.bad.ratedLoad"] == "fail"
     assert abs(numbers["en1991.2.footbridge-load.f"] - 3500.0) < 1e-9 and abs(numbers["en1991.2.footbridge-horizontal.f"] - 0.1 * 3500.0 * 50.0 * 3.0) < 1e-9
-    assert numbers["en1991.2.footbridge-walking.f.resonant"] is True and numbers["en1991.2.footbridge-walking.f.comfort-required"] is True and state["en1991.2.footbridge-horizontal.f"] == "pass"
-    assert abs(numbers["en1991.2.rail-dynamic.r"] - (1.44 / (4.0 - 0.2) + 0.82)) < 1e-12 and state["en1991.2.rail-dynamic.r"] == "pass"
+    assert numbers["en1991.2.footbridge-walking.f.resonant"] is True and numbers["en1991.2.footbridge-walking.f.comfort-required"] is True and state["en1991.2.footbridge-horizontal.f"] == "unverifiedBasis"
+    assert abs(numbers["en1991.2.rail-dynamic.r"] - (1.44 / (4.0 - 0.2) + 0.82)) < 1e-12 and state["en1991.2.rail-dynamic.r"] == "unverifiedBasis"
     assert abs(numbers["en1991.2.dispersal-footprint.d"] - 1.0) < 1e-12 and abs(numbers["en1991.4.bulk-k-mean.b"] - 0.55) < 1e-12
     omega = 2.0 * np.pi * 25.0
     swing = integrate.solve_ivp(lambda t, y: [y[1], -omega ** 2 * y[0]], (0, 0.01), [0.002, 0.0], rtol=1e-12, atol=1e-14, dense_output=True)
@@ -633,6 +786,7 @@ def self_check():
     assert abs(w_rows["en1991.2.collision-x.c"] - 0.5) < 1e-12 and "en1991.2.collision-y.d" not in w_rows and w_status["en1991.input.supportCollisions.d.positionX"] == "fail"
     assert abs(w_rows["en1991.1-2.local-flux.e"] - flux / 100000.0) < 1e-9 and w_status["en1991.input.snowGuards.g.roofId"] == "fail"
     self_check_rail_silo()
+    self_check_examples()
     print(json.dumps({"impactOde": peak, "impactClosed": ours, "sigma": constants.Stefan_Boltzmann}))
 
 

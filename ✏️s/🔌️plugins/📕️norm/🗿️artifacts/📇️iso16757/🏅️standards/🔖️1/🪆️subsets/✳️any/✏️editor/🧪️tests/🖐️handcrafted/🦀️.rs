@@ -138,6 +138,7 @@ async fn the_editor_windows_raise_the_commands_the_fixture_lists() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_read_only_surface_raises_no_document_command_and_keeps_every_window() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut app = context::app_with_registry().await;
     let document = app.snapshot().expect("projection");
     let report = semio_s_artifact_norm_iso16757_inferences::evaluate(&document);
@@ -158,6 +159,7 @@ async fn the_read_only_surface_raises_no_document_command_and_keeps_every_window
 
 #[semio_framework_async_macros::async_test]
 async fn the_symbolic_preview_is_a_second_diagram_of_the_same_object() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut app = context::app_with_registry().await;
     let mut document = app.snapshot().expect("projection");
     let object = document.geometry.objects.get_mut(OBJECT).expect("object");
@@ -168,11 +170,11 @@ async fn the_symbolic_preview_is_a_second_diagram_of_the_same_object() {
     let symbolic = semio_s_artifact_norm_iso16757_scene::diagrams::preview(&document, &report, OBJECT, true).expect("symbolic preview");
     assert_ne!(detailed.id, symbolic.id);
     let picked = vec![PRODUCT.to_owned()];
-    let windows = TreeWindows::unhosted();
     for (locale, title, explanation) in [
         (Locale::En, "Symbolic geometry on the XY plane", "The represented symbol extends outside the XY plane."),
         (Locale::De, "Symbolgeometrie in der XY-Ebene", "Das dargestellte Symbol ragt aus der XY-Ebene."),
     ] {
+        let windows = TreeWindows::unhosted();
         let context = Context { surface: Surface::Play, document: &document, report: &report, picked: &picked, locale, windows: &windows };
         let node = handcrafted::render(handcrafted::GEOMETRY, &context).expect("geometry window");
         let shown = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("geometry projection");
@@ -208,6 +210,12 @@ async fn the_class_hierarchy_renames_a_product_and_selects_a_class_through_set_f
     set(&mut app, &format!("catalogue.products[id={PRODUCT}].names.preferred.text"), "\"Renamed valve\"").await;
     let after = app.snapshot().expect("projection");
     assert_eq!(after.catalogue.products.iter().find(|product| product.id == PRODUCT).expect("product").names.preferred.text, "Renamed valve");
+    set(&mut app, &format!("catalogue.products[id={PRODUCT}].names.alternatives[0].text"), "\"Umbenanntes Ventil\"").await;
+    for role in [handcrafted::CLASSES, handcrafted::SHEET] {
+        let shown = render_in(&mut app, role, Locale::De).await;
+        assert!(shown.contains("Umbenanntes Ventil") && shown.contains("names.alternatives[0].text"), "{role}: {shown}");
+        assert!(!shown.contains(&format!("{}.edit.use-class", Surface::Play.body_key(role))) && !shown.contains(".selection.use-"), "{role} offers a selection that already holds");
+    }
     set(&mut app, "selection.classId", "\"class-valve\"").await;
     assert_eq!(app.snapshot().expect("projection").selection.class_id.as_str(), "class-valve");
     context::close(&mut app);
@@ -270,11 +278,19 @@ async fn the_ports_window_edits_each_direction_component() {
     context::close(&mut app);
 }
 
+/// 📦️ `shown` followed by the texts of its packed scene documents: the settings of a draft editor travel as bytes.
+fn unpacked(shown: &str) -> String {
+    shown.split("\"bytes\":[").skip(1).fold(shown.to_owned(), |text, rest| {
+        let bytes: Vec<u8> = rest.split(']').next().unwrap_or_default().split(',').filter_map(|byte| byte.parse().ok()).collect();
+        text + &String::from_utf8_lossy(&bytes)
+    })
+}
+
 #[semio_framework_async_macros::async_test]
 async fn symbolic_geometry_draft_imports_and_removes_a_symbol() {
     let mut app = context::app_with_registry().await;
     for (locale, title) in [(Locale::En, "Save symbolic geometry"), (Locale::De, "Symbolgeometrie speichern")] {
-        let shown = render_in(&mut app, handcrafted::GEOMETRY, locale).await;
+        let shown = unpacked(&render_in(&mut app, handcrafted::GEOMETRY, locale).await);
         assert!(shown.contains(title), "{shown}");
         assert!(shown.contains("symbolicDraft"), "{shown}");
     }
@@ -309,4 +325,26 @@ async fn decimal_selection_condition_is_visible_and_undoable_in_both_languages()
     semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(app.snapshot().expect("undo removal"), after);
     context::close(&mut app);
+}
+
+#[test]
+fn a_selected_geometry_object_or_variant_shows_its_own_geometry() {
+    let mut document = semio_s_artifact_norm_iso16757_model::Iso16757Snapshot::reference_fixture();
+    let mut other = document.geometry.objects.get(OBJECT).expect("object").clone();
+    other.id = "geom-other".into();
+    document.geometry.objects.cold_insert(other.id.clone(), other);
+    let mut second = document.catalogue.products.iter().find(|product| product.id == PRODUCT).expect("product").clone();
+    second.id = "product-other".into();
+    second.variants.truncate(1);
+    second.variants[0].geometry_id = Some("geom-other".into());
+    document.catalogue.products.push(second);
+    let focus = |id: &str| handcrafted::projection::focus(&document, &[id.to_owned()]);
+    for id in ["geom-other", "geom-other:port-port-in", "product-other"] {
+        let found = focus(id);
+        assert_eq!((found.product.as_deref(), found.geometry.as_deref()), (Some("product-other"), Some("geom-other")), "{id}");
+    }
+    let found = focus(OBJECT);
+    assert_eq!((found.product.as_deref(), found.geometry.as_deref()), (Some(PRODUCT), Some(OBJECT)));
+    document.catalogue.products.retain(|product| product.id != "product-other");
+    assert_eq!(handcrafted::projection::focus(&document, &["geom-other".to_owned()]).geometry.as_deref(), Some("geom-other"), "an object no product names is still shown");
 }

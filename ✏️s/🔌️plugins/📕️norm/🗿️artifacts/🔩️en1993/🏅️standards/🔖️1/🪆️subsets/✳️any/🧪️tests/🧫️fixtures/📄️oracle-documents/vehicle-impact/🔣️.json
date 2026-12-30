@@ -1,0 +1,197 @@
+{
+  "annex": "En",
+  "reliabilityClass": "RC2",
+  "materials": [
+    {
+      "id": "mat-s460",
+      "grade": "S460",
+      "fy": 460000000.0,
+      "fu": 550000000.0,
+      "eModulus": 210000000000.0,
+      "gModulus": 81000000000.0,
+      "subgrade": "K2",
+      "kind": "Carbon",
+      "rambergOsgoodN": 0.0
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec-heb260",
+      "designation": "HEB 260",
+      "kind": "RolledI",
+      "h": 0.26,
+      "b": 0.26,
+      "tw": 0.01,
+      "tf": 0.0175,
+      "r": 0.024,
+      "area": 0.0118,
+      "shearAreaY": 0.00589,
+      "shearAreaZ": 0.00276,
+      "iy": 0.0001492,
+      "iz": 5.135e-05,
+      "it": 1.259e-06,
+      "iw": 7.362e-07,
+      "wElY": 0.001149,
+      "wElZ": 0.000395,
+      "wPlY": 0.001288,
+      "wPlZ": 0.000602,
+      "areaNet": 0.0106,
+      "fabrication": "Unset"
+    }
+  ],
+  "members": [
+    {
+      "id": "member-column",
+      "label": "Column under vehicle impact",
+      "memberType": "BeamColumn",
+      "sectionId": "sec-heb260",
+      "materialId": "mat-s460",
+      "length": 4.0,
+      "bucklingLengthY": 4.0,
+      "bucklingLengthZ": 4.0,
+      "ltbLength": 4.0,
+      "ltbRestraintSpacing": 4.0,
+      "loadApplication": "ShearCenter",
+      "endMomentRatioPsi": 0.0,
+      "momentDiagram": "Linear",
+      "deflectionLimitRatio": 300,
+      "analysis": "Elastic",
+      "stainlessForming": "Unset",
+      "designTemperature": 0.0,
+      "toughnessStressRatio": 0.75,
+      "radiationShift": 0.0,
+      "stressShift": 0.0,
+      "marginShift": 0.0,
+      "strainRateShift": 0.0,
+      "coldFormingRadius": 0.0,
+      "webMaterialId": "",
+      "torsionLoad": "Point",
+      "torquePosition": 0.5,
+      "warpingSupport": "Fork"
+    }
+  ],
+  "loadCases": [
+    {
+      "id": "g-permanent",
+      "name": "Permanent G",
+      "kind": "Permanent",
+      "category": "self"
+    },
+    {
+      "id": "q-imposed",
+      "name": "Stored goods Q",
+      "kind": "Imposed",
+      "category": "storage"
+    },
+    {
+      "id": "w-wind",
+      "name": "Wind",
+      "kind": "Wind",
+      "category": "wind"
+    },
+    {
+      "id": "a-impact",
+      "name": "Vehicle impact A",
+      "kind": "Accidental",
+      "category": "impact"
+    }
+  ],
+  "memberActions": [
+    {
+      "id": "act-g",
+      "memberId": "member-column",
+      "loadCaseId": "g-permanent",
+      "action": {
+        "n": 500000.0,
+        "vy": 0.0,
+        "vz": 0.0,
+        "my": 0.0,
+        "mz": 0.0,
+        "t": 0.0
+      }
+    },
+    {
+      "id": "act-q",
+      "memberId": "member-column",
+      "loadCaseId": "q-imposed",
+      "action": {
+        "n": 600000.0,
+        "vy": 0.0,
+        "vz": 0.0,
+        "my": 0.0,
+        "mz": 0.0,
+        "t": 0.0
+      }
+    },
+    {
+      "id": "act-w",
+      "memberId": "member-column",
+      "loadCaseId": "w-wind",
+      "action": {
+        "n": 0.0,
+        "vy": 0.0,
+        "vz": 5000.0,
+        "my": 20000.0,
+        "mz": 0.0,
+        "t": 0.0
+      }
+    },
+    {
+      "id": "act-a",
+      "memberId": "member-column",
+      "loadCaseId": "a-impact",
+      "action": {
+        "n": 0.0,
+        "vy": 0.0,
+        "vz": 130000.0,
+        "my": 520000.0,
+        "mz": 0.0,
+        "t": 0.0
+      }
+    }
+  ],
+  "joints": [],
+  "fatigueDetails": [],
+  "fireExposures": [
+    {
+      "id": "fire-column",
+      "memberId": "member-column",
+      "rating": "R30",
+      "protectionThickness": 0.008,
+      "sectionFactor": 180,
+      "mu0": 0.75,
+      "protectionConductivity": 0.2,
+      "protectionDensity": 800,
+      "protectionSpecificHeat": 1700,
+      "designTemperature": 550.0
+    }
+  ],
+  "coldFormedMembers": [],
+  "platedPanels": [],
+  "siloShells": [],
+  "tensionComponents": [],
+  "bridgeFatigue": [],
+  "towerLegs": [],
+  "piles": [],
+  "craneRunways": [],
+  "storeys": [],
+  "restraints": [],
+  "builtUpMembers": [],
+  "weldGroups": [],
+  "parametricSections": [],
+  "hollowJoints": [],
+  "jointRows": [],
+  "frameNodes": [],
+  "frameBars": [],
+  "placements": [],
+  "jointPlates": [],
+  "foundationBlocks": [],
+  "frameActions": [],
+  "frameMemberBases": [],
+  "fatigueStresses": [],
+  "bucklingLengths": [],
+  "formingGains": [],
+  "materialDuctility": [],
+  "fastenedJoints": [],
+  "cases": []
+}

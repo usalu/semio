@@ -158,6 +158,12 @@ impl ArtifactPack for DemoSnapshot {
 }
 
 impl semio_os_store_text_io::ArtifactStoreSnapshot for DemoSnapshot {
+    fn archive_byte_references(&self, output: &mut [semio_os_spr::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> {
+        if !admit(1) { return None; }
+        let n = u8::try_from(self.n?).ok()?;
+        *output.first_mut()? = semio_os_spr::ByteReference { root: [n; 32], byte_size: u64::from(n) };
+        Some(1)
+    }
     fn native_pack_source(&self) -> Option<semio_os_store_text_io::OriginalSnapshotPackView<'_>> {
         Some(semio_os_store_text_io::OriginalSnapshotPackView { source: self, spec: <Self as semio_framework_dsl_record::BorrowedDslRecord>::RECORD, envelope: <Self as ArtifactDsl>::envelope_id() })
     }

@@ -1,5 +1,5 @@
 /** 🧾️ CAD renderer REPL: the transition dispatch, the command suggestions, the numeric entry and line submission and the command input key handler. */
-import { humanizeEngagementStepId, reactHostPort, type KeyboardEvent } from "@semio-tech/ui-react";
+import { searchSuggestionKey, humanizeEngagementStepId, reactHostPort, type KeyboardEvent } from "@semio-tech/ui-react";
 import { defaultModelDefinitionId } from "@semio-tech/s-spatial-kernel-ts/geometry/definition-catalog";
 import { shippedActionCatalog } from "../../../🎬️actions/🧬️action-contract/🟦️.ts";
 import { listKeyedInteractionTransitions, interactionInNumericEntryState, interactionNumericEntryApplyEvent, interactionNumericEntryCommitEvent, interactionNumericEntryExplicitLockValue, interactionStepFinalizeEvent, parseNumericCommandLine, type InteractionKeybindRow } from "../../../🎬️actions/🎰️interaction-state/🟦️.ts";
@@ -9,7 +9,7 @@ import type { ReplCoreAfter3 } from "../🎯️selection-pointer/🟦️.ts";
 // #region 🪩️Repl
 /** 🧾️ Builds the command palette suggestions and the command input handlers of the REPL. */
 export function useReplCommandPalette(core: ReplCoreAfter3) {
-  const { labelText, activeIndex, activeModelDefinitionId, cmdLine, cmdRef, confirmInteractionSelection, documentModel, handleEscapeKey, interactionId, lastFinalizedInteractionId, modelDefinitionScope, onActionSubmit, onInteractionId, onTransitionRun, repeatLastFinalizedInteraction, rt, rtRef, scopedInteractions, setActiveIndex, setCmdLine, setInteractionMenuOpen, snapshot, spec } = core;
+  const { labelText, activeIndex, activeModelDefinitionId, cmdLine, cmdRef, confirmInteractionSelection, documentModel, handleEscapeKey, interactionId, interactionMenuOpen, lastFinalizedInteractionId, modelDefinitionScope, onActionSubmit, onInteractionId, onTransitionRun, repeatLastFinalizedInteraction, rt, rtRef, scopedInteractions, setActiveIndex, setCmdLine, setInteractionMenuOpen, snapshot, spec } = core;
   const dispatchTransition = reactHostPort.useCallback(
     (row: InteractionKeybindRow) => {
       onTransitionRun?.(row);
@@ -193,6 +193,14 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
 
   const onInputKeyDown = reactHostPort.useCallback(
     (e: KeyboardEvent<HTMLInputElement>) => {
+      const intent = searchSuggestionKey(e.nativeEvent, allSuggestions.length > 0, interactionMenuOpen, completionSuffix);
+      if (intent === "pass") return;
+      if (intent === "open" || intent === "close") {
+        e.preventDefault();
+        e.stopPropagation();
+        setInteractionMenuOpen(intent === "open");
+        return;
+      }
       if (e.key === "Escape") {
         e.preventDefault();
         handleEscapeKey();
@@ -224,14 +232,9 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
         setActiveIndex((i) => (i - 1 + filtered.length) % filtered.length);
         return;
       }
-      if (e.key === "Tab" && filtered.length) {
+      if (intent === "complete") {
         e.preventDefault();
-        const suffix = replActiveCompletionSuffix(cmdLine, filtered, activeIndex);
-        if (suffix) {
-          setCmdLine(replActionTextWithoutSpaces(cmdLine + suffix));
-          return;
-        }
-        runSuggestion(filtered[activeIndex] ?? filtered[0]!);
+        setCmdLine(replActionTextWithoutSpaces(cmdLine + completionSuffix));
         return;
       }
       if (e.key === "Enter") {
@@ -261,6 +264,10 @@ export function useReplCommandPalette(core: ReplCoreAfter3) {
       allSuggestions,
       filtered,
       activeIndex,
+      completionSuffix,
+      interactionMenuOpen,
+      setInteractionMenuOpen,
+      setCmdLine,
       runSuggestion,
       trySubmitLine,
       tryCommitNumericEntry,

@@ -1,4 +1,4 @@
-//! 🪨️ Crack pattern: the tension-face elevation of a bending member with one line per predicted crack at the crack spacing s_r,max (EN 1992-1-1 7.3.4), each line coded by its width w_k read from the stations of the crack-width check against the limit w_max, with the table twin.
+//! 🪨️ Crack pattern: the tension-face elevation of a bending member with one line per predicted crack at the crack spacing s_r,max (EN 1992-1-1 7.3.4), those around the widest one where there are too many to draw, each line coded by its width w_k read from the stations of the crack-width check against the limit w_max, with the table twin.
 
 use super::kit::*;
 use super::layout::Class;
@@ -39,34 +39,66 @@ pub fn width_class(wk: f64, w_max: f64) -> WidthClass {
     }
 }
 
-/// 📐️ Crack positions centred inside the cracked zone `[lo, hi]` with spacing `sr_max`, at most `limit` of them.
-pub fn crack_positions(lo: f64, hi: f64, sr_max: f64, limit: usize) -> Vec<f64> {
-    if sr_max <= 0.0 || hi <= lo {
-        return Vec::new();
-    }
-    let count = (((hi - lo) / sr_max).floor() as usize).min(limit);
-    let offset = (hi - lo - sr_max * count as f64) / 2.0;
-    (0..count).map(|i| lo + offset + sr_max * (i as f64 + 0.5)).collect()
+/// 🔢️ How many cracks at the spacing `sr_max` the cracked zone `[lo, hi]` holds.
+pub fn crack_count(lo: f64, hi: f64, sr_max: f64) -> usize {
+    if sr_max > 0.0 && hi > lo { ((hi - lo) / sr_max).floor() as usize } else { 0 }
 }
 
-/// 🪨️ The predicted cracks, the spacing s_r,max, the limit w_max and the neutral-axis depth of one member, all from the crack-width check stations.
-pub fn pattern(input: &SceneInput, m: &RcMember, sec: &super::checks::Sec) -> Option<(Vec<Crack>, f64, f64, f64)> {
+/// 📐️ The cracks centred inside the cracked zone `[lo, hi]` with spacing `sr_max`; of more than `limit` the neighbours around the position `widest` are kept.
+pub fn crack_positions(lo: f64, hi: f64, sr_max: f64, widest: f64, limit: usize) -> Vec<f64> {
+    let predicted = crack_count(lo, hi, sr_max);
+    let count = predicted.min(limit);
+    let start = lo + (hi - lo - sr_max * predicted as f64) / 2.0;
+    let first = ((widest - start) / sr_max - limit as f64 / 2.0).round().clamp(0.0, (predicted - count) as f64) as usize;
+    (first..first + count).map(|i| start + sr_max * (i as f64 + 0.5)).collect()
+}
+
+/// 📍️ The parameter with the largest width; of equally wide ones the nearest to `middle`.
+pub fn widest_at(params: &[f64], widths: &[f64], middle: f64) -> f64 {
+    let peak = widths.iter().copied().fold(0.0, f64::max);
+    params.iter().zip(widths).filter(|(_, w)| **w >= peak * (1.0 - 1e-9)).map(|(s, _)| *s).min_by(|a, b| (a - middle).abs().total_cmp(&(b - middle).abs())).unwrap_or(middle)
+}
+
+/// 🪨️ The crack pattern of one member from the crack-width check stations: the cracks that are drawn, how many are `predicted`, the spacing s_r,max, the limit w_max, the neutral-axis depth and whether the top face is in tension.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CrackPattern {
+    pub cracks: Vec<Crack>,
+    pub predicted: usize,
+    pub sr_max: f64,
+    pub w_max: f64,
+    pub neutral_axis: f64,
+    pub hogging: bool,
+}
+
+impl CrackPattern {
+    /// ✂️ What the diagram and the scene say when cracks are left out; `None` when all are drawn.
+    pub fn shortened(&self) -> Option<LocalizedCopy> {
+        let (drawn, predicted) = (self.cracks.len(), self.predicted);
+        (predicted > MAX_LINES).then(|| loc(&format!("{drawn} of {predicted} predicted cracks are drawn, those around the widest one"), &format!("{drawn} von {predicted} berechneten Rissen sind gezeichnet, die um den breitesten")))
+    }
+}
+
+/// 🪨️ The [`CrackPattern`] of one member; `None` without a crack-width check or a cracked zone.
+pub fn pattern(input: &SceneInput, m: &RcMember) -> Option<CrackPattern> {
     let id = format!("en1992.7.3.crack.{}", m.id);
     let check = input.report.checks.iter().find(|r| r.id == id && r.status != norm::CheckStatus::NotApplicable && !r.stations.is_empty())?;
-    let state = mechanics::crack_state(sec, m, &input.document.action_factors())?;
+    let state = mechanics::crack_state(input.document, m)?;
     let w_max = check.limit.value;
     let params: Vec<f64> = (0..=SAMPLES).map(|i| i as f64 / SAMPLES as f64).collect();
     let widths: Vec<f64> = projection_kit::field_along(check, &params).into_iter().map(|u| u * w_max).collect();
     let zone: Vec<f64> = params.iter().zip(&widths).filter(|(_, w)| **w > 1e-6).map(|(s, _)| *s).collect();
     let (&lo, &hi) = (zone.first()?, zone.last()?);
-    let cracks = crack_positions(lo * m.span, hi * m.span, state.sr_max, MAX_LINES)
+    let widest = widest_at(&params, &widths, (lo + hi) / 2.0) * m.span;
+    let (lo, hi) = (lo * m.span, hi * m.span);
+    let cracks = crack_positions(lo, hi, state.sr_max, widest, MAX_LINES)
         .into_iter()
         .map(|x| {
             let wk = widths[((x / m.span) * SAMPLES as f64).round().clamp(0.0, SAMPLES as f64) as usize];
             Crack { x, wk, class: width_class(wk, w_max) }
         })
+        .filter(|crack| crack.wk > 1e-6)
         .collect();
-    Some((cracks, state.sr_max, w_max, state.x))
+    Some(CrackPattern { cracks, predicted: crack_count(lo, hi, state.sr_max), sr_max: state.sr_max, w_max, neutral_axis: state.x, hogging: state.hogging })
 }
 
 fn style(class: WidthClass) -> Stroke {
@@ -78,22 +110,24 @@ fn style(class: WidthClass) -> Stroke {
 }
 
 /// 📈️ The crack pattern diagram of a bending member with a crack-width check; `None` for columns and members without cracks.
-pub fn diagram(input: &SceneInput, m: &RcMember, sec: &super::checks::Sec, kind: EntityKind, path: &str, pose_class: Class) -> Option<Diagram2d> {
+pub fn diagram(input: &SceneInput, m: &RcMember, kind: EntityKind, path: &str, pose_class: Class) -> Option<Diagram2d> {
     if pose_class == Class::Upright {
         return None;
     }
-    let (cracks, sr_max, w_max, x_na) = pattern(input, m, sec)?;
+    let shown = pattern(input, m)?;
+    let (part_en, part_de) = shown.shortened().map_or_else(Default::default, |part| (format!(" {}.", part.en), format!(" {}.", part.de)));
+    let CrackPattern { cracks, sr_max, w_max, neutral_axis, .. } = shown;
     if cracks.is_empty() {
         return None;
     }
-    let depth = (m.height - x_na).max(0.05);
+    let depth = (m.height - neutral_axis).max(0.05);
     let check_id = format!("en1992.7.3.crack.{}", m.id);
     let mut g = Diagram2d {
         id: format!("crack-pattern:{}", m.id),
         title: loc(&format!("{} - Crack pattern", m.label_en), &format!("{} - Rissbild", m.label_de)),
         description: loc(
-            &format!("Tension-face elevation: one line per predicted crack at s_r,max = {} mm up to the neutral axis, coded by w_k against w_max = {:.2} mm (dotted up to half the limit, dashed within, solid above); widths are read from the stations of check {check_id}.", mm(sr_max), w_max * 1000.0),
-            &format!("Ansicht der Zugseite: eine Linie je berechnetem Riss im Abstand s_r,max = {} mm bis zur Nulllinie, nach w_k gegen w_max = {:.2} mm codiert (gepunktet bis zur halben Grenze, gestrichelt innerhalb, durchgezogen darüber); die Breiten stammen aus den Prüfstellen der Nachweise {check_id}.", mm(sr_max), w_max * 1000.0),
+            &format!("Tension-face elevation: one line per predicted crack at s_r,max = {} mm up to the neutral axis, coded by w_k against w_max = {:.2} mm (dotted up to half the limit, dashed within, solid above); widths are read from the stations of check {check_id}.{part_en}", mm(sr_max), w_max * 1000.0),
+            &format!("Ansicht der Zugseite: eine Linie je berechnetem Riss im Abstand s_r,max = {} mm bis zur Nulllinie, nach w_k gegen w_max = {} mm codiert (gepunktet bis zur halben Grenze, gestrichelt innerhalb, durchgezogen darüber); die Breiten stammen aus den Prüfstellen des Nachweises {check_id}.{part_de}", mm(sr_max), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w_max * 1000.0))),
         ),
         axes: vec![
             diagram_parts::axis("Position along the span", "Lage entlang der Spannweite", QuantityKind::Length, "m", AxisScale::Linear, None),

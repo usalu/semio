@@ -31,6 +31,7 @@
     },
     "newBrace2Width": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Brace 2 width b_2",

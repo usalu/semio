@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "capturedWindow",
+          "liveWindow",
+          "capturedConfig",
+          "liveConfig",
+          "displayedSheet",
+          "requestedSheet",
+          "accepted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capturedWindow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "liveWindow": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capturedConfig": {
+            "type": "string",
+            "minLength": 1
+          },
+          "liveConfig": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displayedSheet": {
+            "type": "string",
+            "minLength": 1
+          },
+          "requestedSheet": {
+            "type": "string",
+            "minLength": 1
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "limit": 1048576,
+  "cases": [
+    {
+      "name": "nested metadata above former depth",
+      "unit": "🧊\"\n",
+      "repeat": 64,
+      "depth": 80,
+      "expectEditable": true
+    },
+    {
+      "name": "unbounded metadata text",
+      "unit": "q",
+      "repeat": 41943040,
+      "depth": 6,
+      "expectEditable": false,
+      "conversionRefused": true
+    },
+    {
+      "name": "single member beyond output limit",
+      "unit": "A",
+      "repeat": 2097152,
+      "depth": 7,
+      "expectEditable": false
+    },
+    {
+      "name": "metadata escaping alone exceeds text limit",
+      "unit": "\u0000",
+      "repeat": 196608,
+      "depth": 3,
+      "expectEditable": false
+    }
+  ]
+}

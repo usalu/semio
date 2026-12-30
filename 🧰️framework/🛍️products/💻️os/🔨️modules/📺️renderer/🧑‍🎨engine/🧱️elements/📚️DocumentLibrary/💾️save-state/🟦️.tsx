@@ -3,7 +3,7 @@ import * as React from "../../⚛️react-port/🟦️.ts";
 import { saveFailureTextV1 } from "../../🛠️ShellHelpers/💾️saved-state/🟦️.ts";
 import { browserStoreTextV1 } from "../../../../../🏪️store/🌐️browser-store/🟦️.ts";
 import { documentLibraryTextV1 } from "../🟦️.tsx";
-import { Icon } from "@semio-tech/ui-react";
+import { Icon, SharedBorderRow } from "@semio-tech/ui-react";
 
 export type BrowserSaveStatePropsV1 = Readonly<{
   locale: string;
@@ -15,7 +15,7 @@ export type BrowserSaveStatePropsV1 = Readonly<{
   handover?: "giving" | "lost" | "busy";
   cut?: boolean;
   onOpenCopy?(): void;
-  onTakeOver(): void;
+  onTakeOver(): void | Promise<void>;
   onRetry?(): void;
   onSaveFile(): void;
 }>;
@@ -38,15 +38,26 @@ export function browserSaveTruthV1(input: Readonly<{ entry: boolean; store: "sav
 
 /** 💾️ The save state of the open document, one cell of the top bar: saved, saving, or why not, with a file as the way out. */
 export function BrowserSaveStateV1({ locale, missing, unsaved, failure, viewer, cut, handover, onTakeOver, onSaveFile, onOpenCopy, onRetry }: BrowserSaveStatePropsV1): React.ReactElement {
+  const [takingOver,setTakingOver]=React.useState(false), flight=React.useRef(false), mounted=React.useRef(true);
+  React.useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
+  const takeOver=()=>{
+    if(flight.current)return;
+    flight.current=true;setTakingOver(true);
+    let action:void | Promise<void>;
+    try{action=onTakeOver();}catch(error){action=Promise.reject(error);}
+    void Promise.resolve(action).catch(error=>console.error("[os-shell] takeover failed",error)).finally(()=>{flight.current=false;if(mounted.current)setTakingOver(false);});
+  };
   const stored = (key: Parameters<typeof browserStoreTextV1>[1]) => localizedLabelTextV1({ en: browserStoreTextV1("en", key), de: browserStoreTextV1("de", key) }, locale);
-  const text = handover ? documentLibraryTextV1(locale, handover === "giving" ? "handingOver" : handover) : cut ? documentLibraryTextV1(locale, "cut") : viewer ? stored("follower") : failure ? saveFailureTextV1(failure, locale) : missing ? documentLibraryTextV1(locale, "notYet") : stored(unsaved ? "saving" : "saved");
+  const text = takingOver ? documentLibraryTextV1(locale, "takingOver") : handover ? documentLibraryTextV1(locale, handover === "giving" ? "handingOver" : handover) : cut ? documentLibraryTextV1(locale, "cut") : viewer ? stored("follower") : failure ? saveFailureTextV1(failure, locale) : missing ? documentLibraryTextV1(locale, "notYet") : stored(unsaved ? "saving" : "saved");
   const routine = !handover && !cut && !viewer && !failure;
-  return <div role="status" aria-live="polite" data-semio-save-state={saveStateNameV1({ handover, viewer, cut, failure, missing, unsaved })} className="flex h-full min-w-0 items-center gap-single px-single text-xs text-muted-foreground">
-    <span className={routine ? "max-w-[32ch] truncate max-sm:sr-only" : "max-w-[32ch] truncate"} title={text}>{text}</span>
-    {routine ? <Icon icon={missing || unsaved ? "refresh-cw" : "check"} size="small" className="shrink-0 sm:hidden" aria-hidden /> : null}
-    {viewer || failure?.code === "browser-follower" ? <button type="button" className="shrink-0 px-single underline" onClick={onTakeOver}>{documentLibraryTextV1(locale, "takeOver")}</button> : null}
-    {failure && onRetry ? <button type="button" className="shrink-0 px-single underline" onClick={onRetry}>{documentLibraryTextV1(locale, "tryAgain")}</button> : null}
-    {failure || handover === "lost" ? <button type="button" className="shrink-0 px-single underline" onClick={onSaveFile}>{documentLibraryTextV1(locale, "save")}</button> : null}
-    {handover === "lost" ? <button type="button" className="shrink-0 px-single underline" onClick={onOpenCopy}>{documentLibraryTextV1(locale, "openCopy")}</button> : null}
-  </div>;
+  return <SharedBorderRow scrollable={{ frameClassName: "h-full shrink" }} role="status" aria-live="polite" aria-busy={takingOver} data-semio-save-state={saveStateNameV1({ handover, viewer, cut, failure, missing, unsaved })} className="h-full whitespace-nowrap text-xs text-muted-foreground [scrollbar-width:none]">
+    <span data-shared-border-cell="" className="flex items-center px-single">
+      <span className={routine ? "max-w-[32ch] truncate max-sm:sr-only" : "max-w-[32ch] truncate"} title={text}>{text}</span>
+      {routine ? <Icon icon={missing || unsaved ? "refresh" : "check"} size="small" className="shrink-0 sm:hidden" aria-hidden /> : null}
+    </span>
+    {viewer || failure?.code === "browser-follower" ? <button data-shared-border-cell="" type="button" className="px-single underline" disabled={takingOver} onClick={takeOver}>{documentLibraryTextV1(locale, "takeOver")}</button> : null}
+    {failure && onRetry ? <button data-shared-border-cell="" type="button" className="px-single underline" onClick={onRetry}>{documentLibraryTextV1(locale, "tryAgain")}</button> : null}
+    {failure || handover === "lost" ? <button data-shared-border-cell="" type="button" className="px-single underline" onClick={onSaveFile}>{documentLibraryTextV1(locale, "save")}</button> : null}
+    {handover === "lost" && onOpenCopy ? <button data-shared-border-cell="" type="button" className="px-single underline" onClick={onOpenCopy}>{documentLibraryTextV1(locale, "openCopy")}</button> : null}
+  </SharedBorderRow>;
 }

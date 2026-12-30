@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-anchor-test-pull-out-res/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-anchor-test-pull-out-res/schema.json",
   "title": "ChangeAnchorTestPullOutRes",
   "type": "object",
   "additionalProperties": false,
@@ -56,6 +56,7 @@
     },
     "newPullOutResistance": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Suitability-test pull-out resistance R_a,m",

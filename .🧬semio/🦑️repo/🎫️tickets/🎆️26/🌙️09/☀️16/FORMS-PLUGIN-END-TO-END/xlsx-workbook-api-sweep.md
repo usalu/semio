@@ -1,0 +1,5 @@
+# XLSX workbook command API sweep
+
+The previously suspected async registration mismatch is not a defect. workbook.rs uses EditorBuilder, whose surface_builder_forward macro generates synchronous EditorBuilder wrappers and resolves the underlying AppBuilder futures. Both action_interactive_job and command are explicitly listed (surface/🦀️.rs:184,186; 20261228T130506452Z-34137-am51v4 and 20261228T130515929Z-34700-a3g2a2). The caller create_xlsx_editor remains synchronous; no edit is needed.
+
+The workbook project_worksheet_visibility, project_worksheet_index, and validate_worksheet_name definitions and public reexport are present in schema/inferences/workbook (20261228T130323797Z-29722-9lvdqa). The editor command enum SetWorksheetPane exists; its separate missing mutation variant/owner is assigned to another worker. The lock function is now present and is reexported through the model facade. This narrow source inspection is not compiler verification and does not establish that all XLSX imports are sound. No production edits were made in this sweep.

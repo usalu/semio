@@ -1,4 +1,5 @@
-import { loadUiSurfaceLifetimeFixture, loadSurfaceHostRetentionFixture } from "@semio-tech/ui/testing/fixtures";
+import activation from "./activation.json" with { type: "json" };
+import { disclosures, loadCompositeInputFixtures, loadUiSurfaceLifetimeFixture, loadSurfaceHostRetentionFixture } from "@semio-tech/ui/testing/fixtures";
 type TestSource = { readonly url: string };
 
 /** 🪪️ Every interpreted container carries its authored stable DOM id — including the two wrapper roles
@@ -42,6 +43,74 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       bindings: triggers.map((trigger) => ({ trigger, action: { name: "setGridSpacing", scope: "puzzle3d-play", version: 1 }, args: {}, capability: null })),
     };
   }
+
+  describe("authored disclosure", () => {
+    afterEach(cleanup);
+    it.each(disclosures)("keeps $role content mounted and honours its initial state", ({ role, label, open: initial, axis }) => {
+      const open = initial ?? true;
+      const root = container(0, "details", role, label, [1]);
+      root.component.defaultOpen = initial;
+      root.layout = { kind: "stack", axis, gap: "none", padding: { all: "none" }, align: "stretch", justify: "start", grow: false, wrap: axis === "horizontal" };
+      const view = mount([root, node(1, "value", { type: "text", value: "30 mm" })], 0);
+      const toggle = view.getByRole("button", { name: label });
+      const region = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+      const value = view.getByText("30 mm");
+      expect(region.contains(value)).toBe(true);
+      expect(region.hidden).toBe(!open);
+      expect(toggle.getAttribute("aria-expanded")).toBe(String(open));
+      toggle.focus();
+      fireEvent.click(toggle);
+      expect(region.hidden).toBe(open);
+      expect(document.activeElement).toBe(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe(String(!open));
+      fireEvent.click(toggle);
+      expect(region.hidden).toBe(!open);
+      expect(view.getByText("30 mm")).toBe(value);
+    });
+  });
+
+  describe("authored group layout", () => {
+    afterEach(cleanup);
+    it("keeps the axis and wrap declared by each composite without gaps", async () => {
+      for (const snapshot of await loadCompositeInputFixtures()) {
+        const view = mount(snapshot.nodes, snapshot.root);
+        for (const item of snapshot.nodes) {
+          if (item.component.type !== "container" || !("axis" in item.layout) || ("role" in item.component && item.component.role === "field")) continue;
+          const frame = view.container.querySelector<HTMLElement>(`[data-ui-node-id="${item.id}"]`)!;
+          expect(frame.dataset.uiAxis, item.key).toBe(item.layout.axis);
+          expect(frame.hasAttribute("data-shared-border-wrap"), item.key).toBe(item.layout.wrap);
+          expect(frame.style.gap, item.key).toMatch(/^0(px)?$/);
+          expect(frame.style.padding, item.key).toMatch(/^0(px)?$/);
+        }
+        view.unmount();
+      }
+    });
+  });
+
+  describe("activatable containers", () => {
+    afterEach(cleanup);
+    it.each(activation)("uses one shared frame for $key and disabled=$disabled", ({ key, disabled, count }) => {
+      const store = new UiDocumentStore(SURFACE);
+      const item = (id: number) => ({ ...container(id, "choice-" + id, "plain", "Choice", []), disabled, bindings: stepper(id, "choice", 0, 1, ["activate"]).bindings });
+      const parent = { ...container(1, "choices", "plain", null, [2, 3]), layout: { kind: "stack", axis: "horizontal", gap: "sm", padding: { all: "sm" }, align: "stretch", justify: "start", grow: false, wrap: false } };
+      store.loadSnapshot({ surface: SURFACE, revision: 1, root: 1, nodes: [parent, item(2), item(3)] });
+      const onIntent = vitest.vi.fn();
+      const view = render(createElement(UiNodeView, { store, id: 1, context: { store, onAction: () => {}, onIntent } }));
+      const button = view.container.querySelector<HTMLElement>('[data-ui-node-key="choice-2"]')!;
+      if (key === "click") fireEvent.click(button);
+      else {
+        fireEvent.keyDown(button, { key });
+        fireEvent.keyDown(button, { key, repeat: true });
+        fireEvent.keyUp(button, { key });
+      }
+      expect(onIntent).toHaveBeenCalledTimes(count);
+      expect(button.tabIndex).toBe(disabled ? -1 : 0);
+      expect(button.getAttribute("aria-label")).toBe("Choice");
+      expect(button.getAttribute("aria-disabled")).toBe(String(disabled));
+      expect(button.classList.contains("border")).toBe(false);
+      expect(button.closest("[data-shared-border-cells]")).not.toBeNull();
+    });
+  });
 
   describe("🪜️ interpreted number steppers", () => {
     afterEach(() => cleanup());

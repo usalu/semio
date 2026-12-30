@@ -3,6 +3,28 @@ use super::{account,caller,close,measured,quantum,OriginalJobDecodeOwner,Origina
 use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress,RetirementDemand};
 use serde_json::Value;
 
+static DEADLINE_CLOCK:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(0);
+fn deadline_clock()->Option<u64>{Some(DEADLINE_CLOCK.load(std::sync::atomic::Ordering::SeqCst))}
+
+#[test]
+fn typed_scoped_witness_distinguishes_deadline_and_resumes(){
+ use semio_framework_job::{Generation,NativeReadinessInterruption,OperationId};
+ DEADLINE_CLOCK.store(0,std::sync::atomic::Ordering::SeqCst);
+ let mut caller=OriginalJobFixtureCaller::admit(OperationId(759),Generation(1),super::stock(),deadline_clock,u64::MAX,1_000_000);let mut decoder=caller.admitted_decoder();
+ let quote=(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:4},4096);
+ let mut results=Vec::with_capacity(2);
+ for expire in [true,false]{for _ in 0..64{let mut finished=false;caller.refreshed_turn_with_decoder(super::quantum(),&mut decoder,|cx|cx.with_original_work_loan(100_000,if expire{100}else{300},|cx|{
+  let mut out=None;let(opened,reason)=account(cx,|cx|cx.with_native_receiving_exact_value_interruption(&mut out,quote,false,|native,_,witness|{
+   if expire{DEADLINE_CLOCK.store(200,std::sync::atomic::Ordering::SeqCst);for _ in 0..8192{if native.checkpoint().is_err(){break}}assert_eq!(witness.interruption(),Some(NativeReadinessInterruption::Deadline));}
+   else{native.checkpoint()?;assert_eq!(witness.interruption(),None);}
+   Ok(23u64)
+  }))?;
+  if opened{let issued=cx.receiving_issued_grant().unwrap();cx.consume_receiving_retained(issued,cx.receiving_child_progress())?;let value=account(cx,|_|out.take().unwrap().into_result().unwrap());results.push((reason,value));finished=true;}Ok(())
+ })).unwrap();if finished{break}}
+ }
+ assert_eq!(results,[(Some(NativeReadinessInterruption::Deadline),23),(None,23)]);close(caller,decoder);
+}
+
 #[test]
 fn typed_receiving_values_use_the_actual_original_scope_and_exact_quote(){
  let law:Value=serde_json::from_str(include_str!("🧫️fixtures/typed-receiving.json")).unwrap();
@@ -17,6 +39,74 @@ fn typed_receiving_values_use_the_actual_original_scope_and_exact_quote(){
   });}
   let (grant,value)=received.expect("typed receiving scope admitted");assert_eq!(value,law["value"].as_u64().unwrap());if exact{assert_eq!(grant,quote.0)}
  }
+ close(caller,decoder);
+}
+
+#[test]
+fn exact_typed_receiving_reuses_only_its_own_held_capacity() {
+ let law:Value=serde_json::from_str(include_str!("🧫️fixtures/receiving-held-capacity.json")).unwrap();
+ let n=|key:&str|law[key].as_u64().unwrap() as usize;
+ let mut caller=caller();
+ let turn=super::stock();
+ caller.birth_returns(turn);
+ let mut decoder=caller.admitted_decoder();
+ let quote=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:n("quotedCapacity"),maximum_release_bytes:n("quotedRelease"),maximum_depth:4};
+ let admission=RetainedCloneGrant{maximum_release_bytes:turn.maximum_release_bytes/2,..turn};
+ let mut admitted=false;
+ for _ in 0..n("maximumTurns"){
+  caller.turn_with_decoder(admission,&mut decoder,|cx|{
+   admitted=cx.original_receiving_scope_held()||cx.admit_original_receiving_scope()?;
+   Ok(())
+  }).unwrap();
+  if admitted{break}
+ }
+ assert!(admitted);
+ let mut received=None;
+ for _ in 0..n("maximumTurns"){
+  caller.turn_with_decoder(turn,&mut decoder,|cx|{
+   let serial=cx.original_receiving_scope_serial().unwrap();
+   let pressure=cx.retained_grant().maximum_capacity_bytes.saturating_sub(n("freshCapacity"));
+   assert!(cx.retained_grant().maximum_release_bytes>=pressure);
+   let allocation=account(cx,|_|Vec::<u8>::with_capacity(pressure));
+   let before=super::testkit::return_budget_snapshot(cx);
+   assert_eq!(cx.retained_grant().maximum_capacity_bytes,n("freshCapacity"));
+   assert!(before.held_capacity_bytes>=quote.maximum_capacity_bytes);
+   let (resident,_)=cx.native_receiving_resident_allowance()?.unwrap();
+   assert!(resident.maximum_capacity_bytes>=quote.maximum_capacity_bytes);
+   assert!(resident.maximum_release_bytes>=quote.maximum_release_bytes);
+   for narrow in [RetainedCloneGrant{maximum_capacity_bytes:n("freshCapacity"),..turn},RetainedCloneGrant{maximum_depth:quote.maximum_depth-1,..turn}]{
+    cx.with_retained_loan(narrow,|cx|{
+     let (resident,_)=cx.native_receiving_resident_allowance()?.unwrap();
+     assert!(resident.maximum_capacity_bytes<=narrow.maximum_capacity_bytes);
+     assert!(resident.maximum_release_bytes<=narrow.maximum_release_bytes);
+     assert!(resident.maximum_depth<=narrow.maximum_depth);
+     let mut denied=None;
+     assert!(!cx.with_native_receiving_exact_scope_value(&mut denied,(quote,4096),|_,_|->Result<(),semio_framework_value::ValueError>{panic!("nested ceiling must bound held credit")})?);
+     assert!(denied.is_none());
+     Ok(())
+    })?;
+   }
+   let mut output=None;
+   if cx.with_native_receiving_exact_scope_value(&mut output,(quote,4096),|_,grant|Ok(grant))?{
+    assert!(cx.receiving_issued_grant().is_none(),"the original construction scope settled its own receipt");
+    received=Some(output.unwrap().into_result().unwrap());
+    assert_eq!(cx.original_receiving_scope_serial(),Some(serial));
+    let after=super::testkit::return_budget_snapshot(cx);
+    assert!(after.conserved());
+    assert_eq!(after.held_capacity_bytes,before.held_capacity_bytes);
+    assert!(after.held_items>0&&after.held_copy_bytes>0&&after.held_fuel>0);
+    cx.with_original_retirement(|cx|cx.narrow_original_scope())?;
+    let retirement=super::testkit::return_budget_snapshot(cx);
+    assert_eq!((retirement.held_items,retirement.held_copy_bytes,retirement.held_fuel),(0,0,0));
+    assert_eq!((retirement.held_capacity_bytes,retirement.held_release_bytes),(after.held_capacity_bytes,after.held_release_bytes));
+    assert!(retirement.conserved());
+   }
+   account(cx,|_|drop(allocation));
+   Ok(())
+  }).unwrap();
+  if received.is_some(){break}
+ }
+ assert_eq!(received,Some(quote));
  close(caller,decoder);
 }
 

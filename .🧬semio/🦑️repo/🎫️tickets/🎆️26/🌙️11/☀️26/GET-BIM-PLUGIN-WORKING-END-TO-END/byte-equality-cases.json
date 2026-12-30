@@ -1,0 +1,6 @@
+[
+  { "left": [], "right": [], "equal": true },
+  { "left": [0, 1, 255], "right": [0, 1, 255], "equal": true },
+  { "left": [0, 1, 255], "right": [0, 1, 254], "equal": false },
+  { "left": [1], "right": [1, 0], "equal": false }
+]

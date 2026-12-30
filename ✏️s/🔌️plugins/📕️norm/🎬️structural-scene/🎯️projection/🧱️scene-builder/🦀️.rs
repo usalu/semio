@@ -237,7 +237,7 @@ impl EntityDraft<'_> {
     /// 🌡️ Binds the governing check (highest utilisation) and per-station samples, switches the colour channel to utilisation and marks pending entities stale.
     pub fn utilise(mut self, ev: &EntityEvaluation) -> Self {
         if let Some(w) = ev.worst() {
-            self.entity.utilisation = Some(UtilisationBinding { check_id: w.check_id.clone(), ratio: w.utilisation, status: w.status, per_station: ev.stations.clone(), stale: ev.stale });
+            self.entity.utilisation = Some(UtilisationBinding { check_id: w.check_id.clone(), ratio: ev.reported_utilisation(), status: w.status, per_station: ev.stations.clone(), stale: ev.stale });
             self.entity.appearance.channel = ColourChannel::Utilisation;
         }
         if ev.stale {
@@ -310,12 +310,13 @@ pub fn assemble_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: 
     scene.validate().map(|()| scene)
 }
 
-/// ✅️ Assembles and checks the finished scene against a previously validated scene.
-pub(crate) fn assemble_reusing_validated_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: &ProjectionContext, previous: Option<&StructuralScene>, finish: impl FnOnce(&mut StructuralScene)) -> Result<StructuralScene, Vec<Violation>> {
+/// ✅️ Assembles and checks the finished scene; `lawful[i]` says that the entities of `fragments[i]` passed their local laws, so those `finish` left alone are not checked again, nor are those equal to an entity of the previously validated `previous`.
+pub(crate) fn assemble_reusing_validated_with(fragments: &[Arc<Fragment>], revision: SceneRevision, ctx: &ProjectionContext, lawful: &[bool], previous: Option<&StructuralScene>, finish: impl FnOnce(&mut StructuralScene)) -> Result<StructuralScene, Vec<Violation>> {
     let mut scene = merge(fragments, revision);
     finish(&mut scene);
     apply_visibility(&mut scene, ctx);
-    scene.validate_against(previous).map(|()| scene)
+    let vouched = fragments.iter().zip(lawful).flat_map(|(fragment, checked)| fragment.entities.iter().map(move |entity| checked.then_some(entity)));
+    scene.validate_vouched(previous, vouched).map(|()| scene)
 }
 
 /// 🎬️ Assembly with the neutral global parts only.

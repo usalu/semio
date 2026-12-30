@@ -1,0 +1,11 @@
+import pathlib,sqlite3
+b=pathlib.Path("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin")
+v=(b/"🗃️document/🧾️store-replacement-vocabulary/🦀️.rs").read_text()
+a=(b/"🗃️document/🗄️document-archive-load/🦀️.rs").read_text()
+r=(b/"🗃️document/🦀️.rs").read_text()
+e=(b/"🧵️instance/📄️docs/🦠️envelope/📥️staging/🦠️envelope-jobs/🦀️.rs").read_text()
+db=sqlite3.connect(":memory:")
+db.execute("create table owner(name text, good integer)")
+db.executemany("insert into owner values(?,?)",[("alias",int("pub type MountedArchiveAuthority" in v and "semio_framework_value_native_owned::NativeAllocationIdentity" in v)),("replacement",int("mounted_archive: Option<MountedArchiveAuthority>" in v)),("archive",int("mounted_archive: Option<crate::MountedArchiveAuthority>" in a)),("export",int("MountedArchiveAuthority" in r)),("envelope",int("mounted_archive: Option<semio_plugin_document_media::MountedArchiveAuthority>" in e))])
+assert db.execute("select count(*) from owner where good=0").fetchone()[0]==0,db.execute("select name from owner where good=0").fetchall()
+print("archive identity remains opaque and shared")

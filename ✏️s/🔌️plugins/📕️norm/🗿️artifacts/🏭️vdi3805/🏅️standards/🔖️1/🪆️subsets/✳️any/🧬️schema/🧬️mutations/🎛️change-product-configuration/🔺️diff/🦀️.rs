@@ -33,5 +33,5 @@ pub fn diff(payload: &ChangeProductConfiguration, base: &Vdi3805Snapshot) -> pro
     protocol::MutationOutcome::new(Vdi3805Diff {
         products: Some(Vdi3805ProductsRows::modification(&payload.id, Vdi3805ProductsPatch { configuration: Some(payload.new_configuration.clone()), records: mirrored_records(product, &payload.new_configuration), ..Default::default() })),
         ..Default::default()
-    })
+    }.following(base))
 }

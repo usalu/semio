@@ -1,0 +1,34 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 20af26e..4909245 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6365,7 +6365,8 @@ fn case_k_plain_burst_of_own_re_applies_goes_out_and_one_foreign_older_file_hold
+     let own = plain_burst_world(3, 1, 3_456_000, &[true, true, true]);
+     assert_eq!(own.sent, vec![2, 2, 2], "each file: its own first put and the re-apply");
+     assert!(own.disks.iter().all(|text| text == "w1\nOLD\nw3\nw4\n"), "{:?}", own.disks);
+-    assert!(own.finding.is_empty() && own.lost.is_empty(), "nothing is held or replaced: {} {:?}", own.finding, own.lost);
++    assert!(own.finding.is_empty(), "nothing is held: {}", own.finding);
++    assert_eq!(own.lost.len(), 3, "what the other machine wrote is kept under lost/: {:?}", own.lost);
+     let mixed = plain_burst_world(3, 1, 3_456_000, &[true, true, false]);
+     assert!(mixed.disks.iter().all(|text| text == WORLD_HEAD), "the whole burst is held, the head replaces every file: {:?} {:?}", mixed.disks, mixed.sent);
+     assert!(mixed.finding.contains("3 files") && mixed.finding.contains("Konflikt"), "{}", mixed.finding);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️set-backlog.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️set-backlog.json
+index c4eb691..996d442 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️set-backlog.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🧫️fixtures/⏱️set-backlog.json
+@@ -1,5 +1,5 @@
+ {
+-  "description": "EN: A joiner applies a journal of one origin whose events are all members of marked change sets (`sets` sets of `members` puts each, every set marked with `{id, size}` like the grouping publisher does). A bounded follow turn (`sliceMilliseconds`) judges and commits as many sets as fit into half of its slice, so the backlog needs at most `maxTurns` turns, and no turn takes longer than `maxTurnFactor` times the slice. A set whose first event is older than the horizon (900 s) is released without a look at the disk and its members apply like plain files (`aged`, no commit ledger rows). The tree digest and the number of paths come from the independent Python oracle. Before the fix a turn judged every open set (one disk hash per member) and committed one set, so 430 open sets kept the workers 100 to 450 seconds in one turn and a backlog of 35 000 events never drained. DE: Ein Beitretender wendet ein Journal eines Ursprungs an, dessen Ereignisse alle Mitglieder markierter Änderungssätze sind (`sets` Sätze zu je `members` Puts, jeder mit `{id, size}` markiert wie vom gruppierenden Publisher). Ein begrenzter Follow-Turn (`sliceMilliseconds`) beurteilt und übernimmt so viele Sätze, wie in die Hälfte seines Slice passen; der Rückstau braucht höchstens `maxTurns` Turns und kein Turn dauert länger als `maxTurnFactor` mal der Slice. Ein Satz, dessen erstes Ereignis älter als der Horizont (900 s) ist, wird ohne Blick auf die Platte freigegeben und seine Mitglieder werden wie einzelne Dateien angewendet (`aged`, keine Ledger-Zeilen). Baum-Digest und Pfadzahl stammen vom unabhängigen Python-Orakel.",
++  "description": "EN: A joiner applies a journal of one origin whose events are all members of marked change sets (`sets` sets of `members` puts each, every set marked with `{id, size}` like the grouping publisher does). A bounded follow turn (`sliceMilliseconds`) judges and commits as many sets as fit into half of its slice, so the backlog needs at most `maxTurns` turns, and no turn takes longer than `maxTurnFactor` times the slice. No set is released by its age: one whose first event is older than the horizon (900 s) is judged and committed like any other (`aged`). The tree digest and the number of paths come from the independent Python oracle. Before the fix a turn judged every open set (one disk hash per member) and committed one set, so 430 open sets kept the workers 100 to 450 seconds in one turn and a backlog of 35 000 events never drained. DE: Ein Beitretender wendet ein Journal eines Ursprungs an, dessen Ereignisse alle Mitglieder markierter Änderungssätze sind (`sets` Sätze zu je `members` Puts, jeder mit `{id, size}` markiert wie vom gruppierenden Publisher). Ein begrenzter Follow-Turn (`sliceMilliseconds`) beurteilt und übernimmt so viele Sätze, wie in die Hälfte seines Slice passen; der Rückstau braucht höchstens `maxTurns` Turns und kein Turn dauert länger als `maxTurnFactor` mal der Slice. Kein Satz wird seines Alters wegen freigegeben: einer, dessen erstes Ereignis älter als der Horizont (900 s) ist, wird wie jeder andere beurteilt und übernommen (`aged`). Baum-Digest und Pfadzahl stammen vom unabhängigen Python-Orakel.",
+   "origin": "g1-m02",
+   "sets": 240,
+   "members": 10,
+@@ -17,7 +17,7 @@
+       "name": "aged",
+       "ageSeconds": 7200,
+       "maxTurns": 12,
+-      "committed": false
++      "committed": true
+     }
+   ],
+   "expected": {

@@ -1,0 +1,3 @@
+# NodeGraph language selection
+
+NodeGraph and its separately exported flow canvas host defer mounting until the translation provider has a chosen language; localized child components preserve hook order without a default language. Locale fixture tests cover unset and selected state, plus English and German SSR: light Vitest run `20261226T235206655Z-47449-uehznl` passed all three. Existing outline and shortcut suites passed 48 tests in `20261226T235232105Z-52071-bz423i`. The first mounted test attempted a real WASM canvas in jsdom and encountered missing browser/WASM support; the final mounted transition checks the empty-scene state, and SSR checks real graph markup. Shared strict project verification remains pending.

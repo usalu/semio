@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "preparation-before",
+      "phase": "before",
+      "steps": 0,
+      "hooks": 0,
+      "expected": "resume"
+    },
+    {
+      "id": "first-step",
+      "phase": "before",
+      "steps": 1,
+      "hooks": 0,
+      "expected": "cancel"
+    },
+    {
+      "id": "preparation-after",
+      "phase": "after",
+      "steps": 1,
+      "hooks": 0,
+      "expected": "resume"
+    },
+    {
+      "id": "hook-nonterminal",
+      "phase": "after",
+      "steps": 1,
+      "hooks": 1,
+      "expected": "resume"
+    },
+    {
+      "id": "cancelled-terminal",
+      "phase": "terminal",
+      "steps": 1,
+      "hooks": 1,
+      "expected": "accept"
+    },
+    {
+      "id": "duplicate-hook",
+      "phase": "after",
+      "steps": 1,
+      "hooks": 2,
+      "expected": "reject"
+    },
+    {
+      "id": "extra-work",
+      "phase": "after",
+      "steps": 2,
+      "hooks": 0,
+      "expected": "reject"
+    }
+  ]
+}

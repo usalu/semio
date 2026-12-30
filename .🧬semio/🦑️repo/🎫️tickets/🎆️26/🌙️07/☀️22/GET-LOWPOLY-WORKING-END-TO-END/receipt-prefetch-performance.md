@@ -1,0 +1,7 @@
+# Lowpoly startup receipt prefetch
+
+Prototype `t` contains a 23,943,266-byte compressed Lowpoly core, a 7,692,231-byte application chunk and a 4,428,908-byte Surface engine. Its generated actor bridge waits for the host and component factory imports, then fetches the receipt, then requests the content-addressed core. The receipt is already memoized as a promise. Starting that same receipt request alongside the imports removes a serial network wait without changing digest-based core URLs or the existing fallback. The generated bridge owner is `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts`.
+
+A language-neutral event fixture and a controlled independent test checked the actual `t` bridge with the exact generator insertion. The receipt began before the delayed imports resolved, was requested once, and both digest and rebuild-stamp fallback URLs passed. SQLite independently checked the expected schedule. The regular generated bridge test initially could not load an unrelated missing live `🧾️app-channel/🧮️replay-coverage/client.ts`; its status must be checked after that dependency is restored. No browser timing measurement has established the size of the improvement.
+
+The site also contains two byte-identical pairs: an 884,562-byte icon catalogue and a 152,308-byte font, each published at two paths. This establishes duplicated site storage, not that the browser downloads both or that either alias can be removed safely.

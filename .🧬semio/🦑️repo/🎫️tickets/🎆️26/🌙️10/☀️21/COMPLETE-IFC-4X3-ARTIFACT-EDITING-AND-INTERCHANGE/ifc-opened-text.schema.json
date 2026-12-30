@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "tag",
+      "type",
+      "result"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "tag": {
+        "enum": [
+          "input",
+          "textarea"
+        ]
+      },
+      "type": {
+        "type": "string"
+      },
+      "value": {
+        "type": "string"
+      },
+      "repeat": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 8193
+      },
+      "initialRepeat": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 8193
+      },
+      "disabled": {
+        "type": "boolean"
+      },
+      "readonly": {
+        "type": "boolean"
+      },
+      "multiple": {
+        "type": "boolean"
+      },
+      "result": {
+        "enum": [
+          "ok",
+          "reject",
+          "read-reject"
+        ]
+      }
+    }
+  }
+}

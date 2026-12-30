@@ -1,0 +1,51 @@
+[package]
+workspace = "../../../../../../.."
+name = "semio-hub-norm-eurocode-ground-component"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+build = "build.rs"
+description = "The `norm-eurocode-ground` plugin component: the one cdylib of `semio-hub-norm-eurocode-ground`, holding only its entry point"
+
+[lints]
+workspace = true
+
+[package.metadata.component]
+package = "semio:norm-eurocode-ground"
+
+[package.metadata.semio]
+role = "hub"
+deployment-directory = "⛰️norm-eurocode-ground"
+component-kind = "plugin"
+
+[[package.metadata.semio.playground]]
+variant = "en1997"
+compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
+app = "s.norm-eurocode-ground.en1997@1/*#editor"
+ports = { react = 6101, wgpu = 6201 }
+
+[[package.metadata.semio.playground]]
+variant = "en1998"
+compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
+app = "s.norm-eurocode-ground.en1998@1/*#editor"
+ports = { react = 6102, wgpu = 6202 }
+
+[package.metadata.semio.sources]
+artifacts = ["../../../../../../../../✏️s/🔌️plugins/📕️norm/🗿️artifacts"]
+
+[[package.metadata.semio.build-script.files]]
+path = "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component/📦️packages/🦀️rust/build.rs"
+sha256 = "deb0a7f898ec8614efd43a1751ab513c0f5c7f1758f5bbdb26a15706cc2efda8"
+
+[[package.metadata.semio.build-script.files]]
+path = "🌎️hub/🧩️compositions/📕️norm/🏗️builder/🦀️.rs"
+sha256 = "f1790d23efd80bb1e1ddf717de387fa9aa71bed387697d694e8078a288dd726f"
+
+[lib]
+crate-type = ["cdylib"]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pack = { path = "../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+semio-hub-norm-eurocode-ground = { path = "../../../📦️packages/🦀️rust" }
+semio-plugin = { workspace = true }

@@ -1,0 +1,117 @@
+//! 🏷️ What the texts of the EN 1999 checks call an entry: the label of the editor form in English and German, without a closing remark such as (0 = table). No text shows the stored name of a field.
+
+/// 🏷️ The entries of a document as `(path, English label, German label)`; a test of the editor compares them with its form.
+pub const FIELD_NAMES: [(&str, &str, &str); 95] = [
+    ("sections[].height", "Section height h", "Querschnittshöhe h"),
+    ("sections[].width", "Section width b", "Querschnittsbreite b"),
+    ("sections[].flangeThickness", "Flange thickness t_f", "Flanschdicke t_f"),
+    ("sections[].webThickness", "Web thickness t_w", "Stegdicke t_w"),
+    ("sections[].outerDiameter", "Outer diameter D", "Außendurchmesser D"),
+    ("sections[].elements[].width", "Plate width b", "Blechbreite b"),
+    ("sections[].elements[].thickness", "Plate thickness t", "Blechdicke t"),
+    ("sections[].elements[].outstand", "Outstand plate", "Auskragendes Blech"),
+    ("sections[].elements[].welded", "Welded plate", "Geschweißtes Blech"),
+    ("sections[].elements[].weldPosition", "Weld position from the element root", "Schweißnahtlage ab Elementanschluss"),
+    ("sections[].elements[].weldProcess", "Welding process", "Schweißverfahren"),
+    ("sections[].elements[].weldTJunction", "Weld in a T-junction", "Naht im T-Stoß"),
+    ("sections[].elements[].weldDirection", "Weld direction", "Schweißrichtung"),
+    ("sections[].elements[].edgeStiffenerDepth", "Edge stiffener depth", "Randsteifentiefe"),
+    ("sections[].elements[].edgeStiffenerThickness", "Edge stiffener thickness", "Randsteifendicke"),
+    ("members[].length", "Member length L", "Bauteillänge L"),
+    ("members[].bucklingLengthY", "Buckling length L_cr,y", "Knicklänge L_cr,y"),
+    ("members[].bucklingLengthZ", "Buckling length L_cr,z", "Knicklänge L_cr,z"),
+    ("members[].bucklingLengthT", "Torsional buckling length L_cr,T", "Drillknicklänge L_cr,T"),
+    ("members[].ltbLength", "Unrestrained length L_LT", "Gabellagerungslänge L_LT"),
+    ("members[].c1", "Moment factor C_1", "Momentenbeiwert C_1"),
+    ("members[].restrainedLtb", "Restrained against lateral-torsional buckling", "Gegen Biegedrillknicken gehalten"),
+    ("members[].bearingLength", "Stiff bearing length s_s", "Lasteinleitungslänge s_s"),
+    ("members[].transverseWeld", "Localized transverse weld", "Örtliche Querschweißnaht"),
+    ("members[].transverseWeldOffset", "Transverse weld distance x_s from the end", "Quernahtabstand x_s vom Ende"),
+    ("members[].support", "Support condition", "Lagerungsart"),
+    ("connections[].bolts.diameter", "Bolt diameter d", "Schraubendurchmesser d"),
+    ("connections[].bolts.rows", "Bolt rows", "Schraubenreihen"),
+    ("connections[].bolts.boltsPerRow", "Bolts per row", "Schrauben je Reihe"),
+    ("connections[].bolts.edgeDistance", "Edge distance e_1", "Randabstand e_1"),
+    ("connections[].bolts.pitch", "Bolt pitch p_1", "Schraubenabstand p_1"),
+    ("connections[].bolts.gauge", "Bolt gauge p_2", "Schraubenabstand p_2"),
+    ("connections[].bolts.plateThickness", "Connection plate thickness", "Anschlussblechdicke"),
+    ("connections[].welds.fillerAlloy", "Weld filler alloy", "Schweißzusatz"),
+    ("connections[].welds.throat", "Weld throat a", "Kehlnahtdicke a"),
+    ("connections[].welds.length", "Weld length ℓ", "Nahtlänge ℓ"),
+    ("connections[].welds.betaW", "Correlation factor β_w", "Korrelationsfaktor β_w"),
+    ("connections[].welds.direction", "Weld direction", "Schweißrichtung"),
+    ("connections[].welds.hazExtent", "HAZ width b_haz override", "WEZ-Breite b_haz abweichend"),
+    ("connections[].loadEccentricity", "Load eccentricity to the fastener group centroid", "Lastexzentrizität zum Schwerpunkt der Verbindungsmittelgruppe"),
+    ("connections[].holeStagger", "Hole stagger s", "Lochversatz s"),
+    ("connections[].forceMethod", "Fastener force distribution method", "Verfahren der Kraftverteilung auf die Verbindungsmittel"),
+    ("coldFormed[].thickness", "Sheet thickness t", "Blechdicke t"),
+    ("coldFormed[].width", "Flat width b", "Flachbreite b"),
+    ("coldFormed[].span", "Sheet span L", "Blechstützweite L"),
+    ("coldFormed[].welded", "Sheet welded", "Blech geschweißt"),
+    ("shells[].welded", "Circumferential weld in the wall", "Rundnaht in der Wand"),
+    ("shells[].fabricationClass", "Fabrication quality class", "Ausführungsqualitätsklasse"),
+    ("shells[].radius", "Shell mid-surface radius r", "Schalenradius r"),
+    ("shells[].thickness", "Shell thickness t", "Schalendicke t"),
+    ("shells[].length", "Shell meridian length L", "Schalenmeridianlänge L"),
+    ("fireScenarios[].thetaA", "Start temperature of the member θ_a", "Starttemperatur des Bauteils θ_a"),
+    ("fireScenarios[].durationS", "Fire duration", "Branddauer"),
+    ("fireInsulations[].thickness", "Insulation thickness d_p", "Bekleidungsdicke d_p"),
+    ("fireInsulations[].conductivity", "Conductivity λ_p", "Wärmeleitfähigkeit λ_p"),
+    ("fireInsulations[].specificHeat", "Specific heat c_p", "Spezifische Wärmekapazität c_p"),
+    ("fireInsulations[].density", "Density ρ_p", "Rohdichte ρ_p"),
+    ("fatigueDetails[].deltaSigmaC", "Reference fatigue strength Δσ_C", "Bezugsschwingfestigkeit Δσ_C"),
+    ("fatigueDetails[].deltaSigmaEd", "Stress range Δσ_Ed", "Spannungsschwingbreite Δσ_Ed"),
+    ("fatigueDetails[].m1", "S–N slope m1", "S–N-Neigung m1"),
+    ("fatigueDetails[].m2", "S–N slope m2", "S–N-Neigung m2"),
+    ("fatigueDetails[].detailCategory", "Annex J detail category", "Annex-J-Kerbfall"),
+    ("fatigueDetails[].nCycles", "Number of cycles N", "Lastwechselzahl N"),
+    ("fatigueCategories[].detailCategory", "Detail category", "Kerbfallklasse"),
+    ("fatigueCategories[].detailType", "Detail type", "Detailtyp"),
+    ("fatigueCategories[].locationX", "Location x along the member", "Lage x am Bauteil"),
+    ("fatigueCategories[].m1", "S-N slope m1", "Wöhler-Neigung m1"),
+    ("fatigueCategories[].m2", "S-N slope m2", "Wöhler-Neigung m2"),
+    ("patchLoads[].position", "Load position", "Lastlage"),
+    ("patchLoads[].x", "Position x", "Position x"),
+    ("patchLoads[].bearingLength", "Bearing length s_s", "Lasteinleitungslänge s_s"),
+    ("patchLoads[].webHeight", "Web height h_w", "Steghöhe h_w"),
+    ("patchLoads[].webAngle", "Web slope φ", "Stegneigung φ"),
+    ("patchLoads[].cornerRadius", "Corner radius r", "Eckradius r"),
+    ("patchLoads[].load", "Transverse force F_Ed", "Querkraft F_Ed"),
+    ("ringStiffeners[].x", "Axial position x", "Axiale Lage x"),
+    ("ringStiffeners[].depth", "Ring depth", "Ringhöhe"),
+    ("ringStiffeners[].thickness", "Ring thickness", "Ringdicke"),
+    ("ringStiffeners[].internal", "Internal ring", "Innenliegender Ring"),
+    ("sheetProfiles[].pitch", "Rib pitch p", "Rippenabstand p"),
+    ("sheetProfiles[].topFlange", "Top flange width b_t", "Obergurtbreite b_t"),
+    ("sheetProfiles[].bottomFlange", "Bottom flange width b_b", "Untergurtbreite b_b"),
+    ("sheetProfiles[].webHeight", "Profile height h", "Profilhöhe h"),
+    ("transverseStiffeners[].position", "Position along the girder", "Lage entlang des Trägers"),
+    ("transverseStiffeners[].width", "Stiffener width b_st", "Steifenbreite b_st"),
+    ("transverseStiffeners[].thickness", "Stiffener thickness t_st", "Steifendicke t_st"),
+    ("transverseStiffeners[].sides", "Sides of the web", "Stegseiten"),
+    ("weldRuns[].start", "Run start / position x_s", "Nahtanfang / Lage x_s"),
+    ("weldRuns[].length", "Run length", "Nahtlänge"),
+    ("weldRuns[].offset", "Weld position across the element", "Nahtlage quer zum Element"),
+    ("weldRuns[].throat", "Weld throat a", "Kehlnahtdicke a"),
+    ("weldRuns[].process", "Welding process", "Schweißverfahren"),
+    ("weldRuns[].tJunction", "T-junction weld", "Schweißnaht im T-Stoß"),
+    ("weldRuns[].direction", "Weld direction", "Schweißrichtung"),
+    ("weldRuns[].hazExtent", "HAZ extent b_haz override", "WEZ-Breite b_haz abweichend"),
+];
+
+/// 🏷️ The English and the German name of the entry at the document path `path`; the ids of the rows below the first one follow in brackets. A path without an entry gives a general name.
+pub fn field_name(path: &str) -> (String, String) {
+    let (mut pattern, mut ids) = (String::new(), Vec::new());
+    let mut rest = path;
+    while let Some((before, after)) = rest.split_once('[') {
+        let (selector, next) = after.split_once(']').unwrap_or((after, ""));
+        pattern.push_str(before);
+        pattern.push_str("[]");
+        ids.push(selector.trim_start_matches("id="));
+        rest = next;
+    }
+    pattern.push_str(rest);
+    let (_, en, de) = FIELD_NAMES.iter().find(|name| name.0 == pattern).copied().unwrap_or(("", "Entry", "Eingabe"));
+    let inner = ids.get(1..).filter(|ids| !ids.is_empty()).map_or_else(String::new, |ids| format!(" ({})", ids.join(", ")));
+    (format!("{en}{inner}"), format!("{de}{inner}"))
+}

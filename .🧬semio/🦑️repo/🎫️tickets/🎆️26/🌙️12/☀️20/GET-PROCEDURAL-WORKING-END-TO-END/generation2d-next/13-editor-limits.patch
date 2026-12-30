@@ -1,0 +1,253 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧬️generation/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🧬️generation/🦀️.rs
+@@ -9,7 +9,8 @@
+ 
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_framework_artifact_playbook_playbook::{apply_generation_mutation, generation_operations, select_generation, GenerationPlayState};
+-use semio_os_flow::forms_bridge::flow_host_snapshot_to_form_spec;
++use semio_os_flow::forms::FlowFormProducer;
++use semio_os_flow::forms_bridge::{flow_host_snapshot_to_form_spec, flow_widget_form_field, variable_input_targets};
+ use semio_framework_value::FromValue;
+ use semio_plugin::{ArtifactView, ConfigView, Emit};
+ 
+@@ -19,8 +20,46 @@
+ }
+ 
+ pub fn handle_generation(action: &str, args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Generation2dGenerationCommandResult {
++    let spec = flow_host_snapshot_to_form_spec(&doc.snapshot.host_snapshot, &PlaybookFlowFormProducer);
++    handle_generation_with(action, args, &spec, doc, cfg)
++}
++
++/// 📏️ The most widgets one step of [`GenerationFormBuild`] reads.
++pub const GENERATION_FORM_WIDGETS_PER_STEP: usize = 64;
++
++type FormField = <PlaybookFlowFormProducer as FlowFormProducer>::Field;
++
++/// 🧱️ The generation form of a document of any size, built a few widgets per step so the caller can yield, report
++/// progress and cancel between them.
++#[derive(Default)]
++pub struct GenerationFormBuild {
++    next: usize,
++    fields: Vec<FormField>,
++}
++
++impl GenerationFormBuild {
++    /// ⏳️ Reads the next widgets; `true` once every widget was read. Actions that ask nothing of the form are done at once.
++    pub fn step(&mut self, action: &str, snapshot: &Generation2dSnapshot) -> bool {
++        if !matches!(action, "addGeneration" | "updateGenerationValues") {
++            return true;
++        }
++        let widgets = &snapshot.host_snapshot.widgets;
++        let end = widgets.len().min(self.next + GENERATION_FORM_WIDGETS_PER_STEP);
++        let targets = variable_input_targets(&snapshot.host_snapshot);
++        self.fields.extend(widgets[self.next..end].iter().filter_map(|widget| flow_widget_form_field(widget, &targets, &PlaybookFlowFormProducer)));
++        self.next = end;
++        end == widgets.len()
++    }
++
++    /// 🏁️ The command's result over the finished form.
++    pub fn finish(&mut self, action: &str, args: Option<&semio_framework_value::DslValue>, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Generation2dGenerationCommandResult {
++        let spec = PlaybookFlowFormProducer.finish(std::mem::take(&mut self.fields));
++        handle_generation_with(action, args, &spec, doc, cfg)
++    }
++}
++
++fn handle_generation_with(action: &str, args: Option<&semio_framework_value::DslValue>, spec: &<PlaybookFlowFormProducer as FlowFormProducer>::Form, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Generation2dGenerationCommandResult {
+     let projection = doc.snapshot;
+-    let spec = flow_host_snapshot_to_form_spec(&projection.host_snapshot, &PlaybookFlowFormProducer);
+     let mut state = projection.generation.as_state().clone();
+     state.selected_generation_id = cfg.snapshot.selected_generation_id.clone();
+     let result = (|| {
+@@ -33,7 +72,7 @@
+                 publishes_preview: true,
+             };
+         }
+-        let Some(operations) = generation_operations(action, args, &state, &spec) else {
++        let Some(operations) = generation_operations(action, args, &state, spec) else {
+             return Generation2dGenerationCommandResult { emit: Emit::default(), publishes_preview: false };
+         };
+         for operation in &operations {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -176,7 +176,7 @@
+         } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) {
+             Box::new(Generation2dFlowEvalWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false,proof_captured:false,proof_token:None,receiver:None,closing:false })
+         } else if GENERATION2D_PREVIEW_TOOL_IDS.contains(&tool_id) {
+-            Box::new(Generation2dGenerationCommandWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false })
++            Box::new(Generation2dGenerationCommandWork { tool_id, instance_owner: request.instance_operation_owner.clone(), consumed: false, form: Default::default() })
+         } else {
+             Box::new(Generation2dSessionCommandWork::new(tool_id, request.instance_operation_owner.clone()))
+         } })
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -199,28 +199,20 @@
+ // payload module is imported at file top under its own flat name.
+ //#endregion 🔖️Commands
+ 
+-//#region 🔖️Manifest
+-/// 🧬️ Routes a generation command of the editor's command enum to the shared generation transition.
+-pub fn prepare_command(command: &Generation2dCommand, doc: &ArtifactView<'_, Generation2dSnapshot>, cfg: &ConfigView<'_, Generation2dConfig>) -> Option<generation::Generation2dGenerationCommandResult> {
++/// 🧬️ The action id and arguments of a generation command; `None` for any other command.
++pub(crate) fn generation_action(command: &Generation2dCommand) -> Option<(&'static str, Option<semio_framework_value::DslValue>)> {
++    use semio_framework_value::DslValue;
+     match command {
+-        Generation2dCommand::AddGeneration(_) => Some(generation::handle_generation("addGeneration", None, doc, cfg)),
+-        Generation2dCommand::RemoveGeneration(payload) => {
+-            let args = semio_framework_value::DslValue::object([("id".into(), semio_framework_value::DslValue::String(payload.id.clone()))]);
+-            Some(generation::handle_generation("removeGeneration", Some(&args), doc, cfg))
+-        }
+-        Generation2dCommand::RenameGeneration(payload) => {
+-            let args = semio_framework_value::DslValue::object([("id".into(), semio_framework_value::DslValue::String(payload.id.clone())), ("name".into(), semio_framework_value::DslValue::String(payload.name.clone()))]);
+-            Some(generation::handle_generation("renameGeneration", Some(&args), doc, cfg))
+-        }
+-        Generation2dCommand::UpdateGenerationValues(payload) => Some(generation::handle_generation("updateGenerationValues", Some(&payload.arguments()), doc, cfg)),
+-        Generation2dCommand::SelectGeneration(payload) => {
+-            let args = semio_framework_value::DslValue::object([("id".into(), payload.id.clone().map_or(semio_framework_value::DslValue::Null, semio_framework_value::DslValue::String))]);
+-            Some(generation::handle_generation("selectGeneration", Some(&args), doc, cfg))
+-        }
++        Generation2dCommand::AddGeneration(_) => Some(("addGeneration", None)),
++        Generation2dCommand::RemoveGeneration(payload) => Some(("removeGeneration", Some(DslValue::object([("id".into(), DslValue::String(payload.id.clone()))])))),
++        Generation2dCommand::RenameGeneration(payload) => Some(("renameGeneration", Some(DslValue::object([("id".into(), DslValue::String(payload.id.clone())), ("name".into(), DslValue::String(payload.name.clone()))])))),
++        Generation2dCommand::UpdateGenerationValues(payload) => Some(("updateGenerationValues", Some(payload.arguments()))),
++        Generation2dCommand::SelectGeneration(payload) => Some(("selectGeneration", Some(DslValue::object([("id".into(), payload.id.clone().map_or(DslValue::Null, DslValue::String))])))),
+         _ => None,
+     }
+ }
+ 
++//#region 🔖️Manifest
+ pub fn create_generation2d_app() -> semio_plugin::AppDefinition {
+     let mut definition = Editor::builder(GENERATION2D_DIALECT)
+         .document(["semio", "procedural", "2d"])
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -46,9 +46,8 @@
+ /// 🧮️ The ONE declared quantity of every generation2d retained route: at most 32 point-invertible
+ /// durable items per gesture. The preflight ceiling below, every `extent` a work answers, both
+ /// durable lanes' one-item store footprint and the bounded proof's work units are all read off it —
+-/// never spelled again. The preview ladder walks one item per fixture widget plus its own two
+-/// framing steps, which is why the declaration is 32 items and not one
+-/// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
++/// never spelled again. No extent grows with the document: work that reads every widget runs in
++/// bounded steps.
+ const GENERATION2D_RETAINED_CAPACITY: ArtifactRetainedWorkCapacity = ArtifactRetainedWorkCapacity::for_invertible_items(32);
+ 
+ pub(super) const GENERATION2D_RETAINED_WORK_ITEMS: usize = GENERATION2D_RETAINED_CAPACITY.work_items();
+@@ -428,6 +427,7 @@
+     pub(super) tool_id: &'static str,
+     pub(super) instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
+     pub(super) consumed: bool,
++    pub(super) form: generation::GenerationFormBuild,
+ }
+ 
+ impl ArtifactCommandWork<EditorApp<Generation2dPlayApp>> for Generation2dGenerationCommandWork {
+@@ -437,12 +437,12 @@
+ 
+     fn extent(
+         &self,
+-        _command: &Generation2dCommand,
++        command: &Generation2dCommand,
+         snapshot: &Generation2dSnapshot,
+-        _interaction: &protocol::InteractionState,
++        interaction: &protocol::InteractionState,
+         _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<EditorApp<Generation2dPlayApp>>>,
+     ) -> Option<usize> {
+-        GENERATION2D_RETAINED_CAPACITY.rows_for_items(snapshot.host_snapshot.widgets.len().checked_add(2)?)
++        generation2d_bounded_extent(command, snapshot, interaction)
+     }
+ 
+     fn work_demands(&self, _input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _maximum_copy_bytes: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+@@ -453,15 +453,22 @@
+         Some(size_of::<Self>())
+     }
+ 
+-    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, _cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+         let original: Result<_, Fault> = (|| {
+         if self.consumed {
+             return Err(Fault::from("generation2d-generation-command-work-repeated"));
+         }
++        let (action, args) = generation_action(input.command).ok_or_else(|| Fault::from("generation2d-generation-command-route-rejected"))?;
++        if cx.is_cancelled() || cx.should_yield() {
++            return Ok(ArtifactCommandWorkStep::Pending { stage: "generationForm", preview: b"" });
++        }
++        if !self.form.step(action, input.snapshot) {
++            return Ok(ArtifactCommandWorkStep::Progress { stage: "generationForm", preview: r#"{"en":"Reading the graph inputs","de":"Eingaben des Graphen werden gelesen"}"#.as_bytes() });
++        }
+         self.consumed = true;
+         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
+         let cfg = ConfigView { snapshot: input.config, window: None };
+-        let result = prepare_command(input.command, &doc, &cfg).ok_or_else(|| Fault::from("generation2d-generation-command-route-rejected"))?;
++        let result = self.form.finish(action, args.as_ref(), &doc, &cfg);
+         let mut emit = result.emit;
+         if result.publishes_preview {
+             let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌿️vcs/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌿️vcs/🦀️.rs
+@@ -85,7 +85,8 @@
+     use semio_framework_value::DslValue;
+     use std::collections::{HashMap, HashSet};
+ 
+-    fn variable_input_targets(source: &dyn FlowSnapshotSource) -> HashSet<&str> {
++    /// 🎯️ The widgets a wire feeds: a variable among them asks nothing.
++    pub fn variable_input_targets(source: &dyn FlowSnapshotSource) -> HashSet<&str> {
+         source.synapses().iter().map(|wire| wire.to.as_str()).collect()
+     }
+ 
+@@ -134,14 +135,20 @@
+     /// 🫴️ Hands each original widget's fields directly to the selected actual producer.
+     pub fn flow_host_snapshot_to_form_spec<P:crate::forms::FlowFormProducer>(host_snapshot:&dyn semio_framework_artifact_flow_flow::FlowSnapshotSource,producer:&P)->P::Form {
+      let targets = variable_input_targets(host_snapshot);
+-     let fields=host_snapshot.widgets().iter().filter_map(|widget|match widget {
++     let fields=host_snapshot.widgets().iter().filter_map(|widget|flow_widget_form_field(widget,&targets,producer)).collect();
++     producer.finish(fields)
++    }
++
++    /// 🧱️ The field one widget contributes to the form, `None` for a widget that asks nothing; a caller that must stay
++    /// interactive builds a large form this way, a few widgets at a time.
++    pub fn flow_widget_form_field<P:crate::forms::FlowFormProducer>(widget:&Widget,targets:&HashSet<&str>,producer:&P)->Option<P::Field> {
++     match widget {
+       Widget::InputSlider {id,label,value,min,max,step}=>Some(producer.slider(id,label,*value,*min,*max,*step)),
+       Widget::InputNote {id,text}=>Some(producer.note(id,text)),
+       Widget::InputImage {id,src}=>Some(producer.image(id,src)),
+       Widget::Variable {id,name,schema} if !targets.contains(id.as_str())=>producer.variable(id,name,schema),
+       _=>None,
+-     }).collect();
+-     producer.finish(fields)
++     }
+     }
+ 
+     /// 🏷️ Widget "kind" tags recognized when patching a single generation value into a raw fixture-JSON widget.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/✏️host-authoring/🪄️ghost-widget-and-widget-editing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/✏️host-authoring/🪄️ghost-widget-and-widget-editing/🦀️.rs
+@@ -57,7 +57,9 @@
+         let before = self.host_snapshot.widgets.len();
+         let touching: Vec<String> = self.host_snapshot.synapses.iter().filter(|s| s.from == widget_id || s.to == widget_id).map(|s| s.id.clone()).collect();
+         let had_layout = self.host_snapshot.layout.contains_key(widget_id);
+-        self.host_snapshot.widgets.retain(|w| widget_id_for(w) != widget_id);
++        let (removed, kept): (Vec<Widget>, Vec<Widget>) = std::mem::take(&mut self.host_snapshot.widgets).into_iter().partition(|w| widget_id_for(w) == widget_id);
++        self.host_snapshot.widgets = kept;
++        removed.into_iter().for_each(Widget::retire_cold);
+         if self.host_snapshot.widgets.len() == before {
+             return Err(FlowCoreError::UnknownWidget(widget_id.to_string()));
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🗜️clusters/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🗜️clusters/🦀️.rs
+@@ -116,6 +116,7 @@
+             }
+         }
+         kind_infos.retire_cold();
++        widgets.into_iter().for_each(Widget::retire_cold);
+         channels.into_iter().for_each(|channels| channels.retire_cold());
+         let (sum_x, sum_y, layout_count) = selected.iter().filter_map(|id| self.host_snapshot.layout.get(id)).fold((0.0, 0.0, 0usize), |(sx, sy, count), layout| (sx + layout.x, sy + layout.y, count + 1));
+         let count = layout_count.max(1) as f64;
+@@ -136,7 +137,9 @@
+             params: Default::default(),
+             flow: FlowGui { camera: CameraJson { x: 0.0, y: 0.0, zoom: 1.0 }, nodes: inner_layout.into_iter().map(|(id, layout)| (id, FlowNodeGui { layout, chrome: NodeChrome::Plain { preview: true } })).collect(), previews: vec![] },
+         };
+-        self.host_snapshot.widgets.retain(|widget| !selected.contains(widget_id_for(widget)));
++        let (grouped, kept): (Vec<Widget>, Vec<Widget>) = std::mem::take(&mut self.host_snapshot.widgets).into_iter().partition(|widget| selected.contains(widget_id_for(widget)));
++        self.host_snapshot.widgets = kept;
++        grouped.into_iter().for_each(Widget::retire_cold);
+         let clustered = FlowMutation::AddWidget(AddWidget { index: u32::try_from(self.host_snapshot.widgets.len()).unwrap_or(u32::MAX), widget: cluster.clone() });
+         self.host_snapshot.widgets.push(cluster);
+         for id in &selected {

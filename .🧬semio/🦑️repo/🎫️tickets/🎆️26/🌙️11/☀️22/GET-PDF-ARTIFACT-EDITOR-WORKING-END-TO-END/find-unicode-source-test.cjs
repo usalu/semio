@@ -1,0 +1,15 @@
+const fs = require('node:fs');
+const cp = require('node:child_process');
+const path = require('node:path');
+const root = '✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/';
+const search = fs.readFileSync(root+'🔭️view/🔍️search/🦀️.rs','utf8');
+const tests = fs.readFileSync(root+'🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs','utf8');
+const a=search.indexOf('fn folded_scalar('), b=search.indexOf('/// 🔎 Hits in reading order',a);
+const c=tests.indexOf('#[test]\nfn find_and_replace_respects_folded_scalar_boundaries()'), d=tests.indexOf('#[test]',c+7);
+if (a<0||b<0||c<0||d<0) throw Error('source anchors changed');
+const output = path.join(__dirname,'🗑️generated','find-unicode-native');fs.mkdirSync(output,{recursive:true});
+const input=path.join(output,'source.rs'), binary=path.join(output,'source-test');
+fs.writeFileSync(input,'#[derive(Debug)]\npub struct SearchHit { pub page: usize, pub object: String, pub offset: usize }\n'+search.slice(a,b)+tests.slice(c,d));
+const build=cp.spawnSync('rustup',['run','nightly-2026-07-20','rustc','--edition=2024','--test',input,'-o',binary],{stdio:'inherit'});
+if(build.status!==0)process.exit(build.status??1);
+const run=cp.spawnSync(binary,[],{stdio:'inherit'});const red=process.argv[2]==='red';if(red ? run.status===0 : run.status!==0)process.exit(1);console.log(red?'expected red observed':'extracted source test passed');

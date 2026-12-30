@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { readFileSync,writeFileSync,mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { validateJobEvidence } from "./acceptance-evidence.mjs";
+const read=p=>JSON.parse(readFileSync(p,"utf8"));
+const fixture=read(new URL("./compare-evidence-cases.json",import.meta.url));
+const Ajv=createRequire(process.cwd()+"/package.json")("ajv"), validate=new Ajv().compile(read(new URL("./compare-evidence.schema.json",import.meta.url)));
+assert.ok(validate(fixture),JSON.stringify(validate.errors));
+const words={en:{changed:"Text changed",added:"Page added",same:"The text of both documents is the same.",pending:"Comparing…"},de:{changed:"Text geändert",added:"Seite hinzugefügt",same:"Der Text beider Dokumente ist gleich.",pending:"Vergleich läuft…"}};
+const build=c=>{
+ const w=words[c.lang],label=(s,evidence)=>({step:c.lang+": "+s,pass:true,evidence});
+ const status=file=>label("comparison announces bounded work and retires its status",{file,absentAtStart:true,retired:true,observed:[{text:w.pending,visible:true,live:"polite",role:null,count:1,tree:true,idleMessage:false}]});
+ const changed=label("comparison names the changed word and the added page, as difflib does",{report:w.changed+" brown red "+w.added,difflib:'[["replace",["brown"],["red"]],["insert",[],["A"]]]'});
+ const highlight=label("activating a difference highlights it on the page",{});
+ const same=label("comparing a document with itself reports no difference",{report:w.same});
+ const console={step:c.lang+" compare: no console errors beyond known noise",pass:true,evidence:{faults:[],intended:[]}};
+ let rows=c.mode==="compare-status"?[status("earlier.pdf"),changed,highlight,status("later.pdf"),same,console]:[changed,highlight,same,console];
+ switch(c.change){
+  case "unrelated":rows=[{step:"unrelated",pass:true}];break;
+  case "missing-result":rows=rows.filter(r=>!r.step.includes("comparing a document with itself"));break;
+  case "wrong-locale":rows[0].step=rows[0].step.replace(c.lang+":",(c.lang==="en"?"de:":"en:"));break;
+  case "bad-report":changed.evidence.report="No comparison yet";break;
+  case "bad-oracle":changed.evidence.difflib="brown";break;
+  case "bad-same":same.evidence.report="old report";break;
+  case "not-retired":rows[0].evidence.retired=false;break;
+  case "fault":console.evidence.faults=["fault"];break;
+  case "missing-status":rows=rows.filter(r=>!r.step.includes("comparison announces"));break;
+  case "hidden-status":rows[0].evidence.observed[0].visible=false;break;
+  case "wrong-file":rows[0].evidence.file="later.pdf";break;
+  case "duplicate-status":rows[0].evidence.observed[0].count=2;break;
+  case "idle-overlap":rows[0].evidence.observed[0].idleMessage=true;break;
+  case "missing-idle-proof":delete rows[0].evidence.observed[0].idleMessage;break;
+ }
+ return rows;
+};
+const observed=fixture.cases.map(c=>{const job={name:c.mode+"-"+c.lang,script:"sweep-wave3.ts",args:["compare-"+c.lang],env:c.mode==="compare-status"?{PDF_EXPECT_COMPARE_STATUS:"1"}:{}};const rows=build(c);return {case:c,job,rows,actual:validateJobEvidence(job,rows).pass};});
+mkdirSync(new URL("./🗑️generated/compare-evidence/",import.meta.url),{recursive:true});
+writeFileSync(new URL("./🗑️generated/compare-evidence/observed.json",import.meta.url),JSON.stringify(observed));
+for(const r of observed)assert.equal(r.actual,r.case.expected,r.case.id);
+console.log("compare acceptance evidence:",observed.length,"cases passed");

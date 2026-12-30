@@ -1,0 +1,481 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs
+index 2c85d65..0383d66 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🦀️.rs
+@@ -81,9 +81,9 @@ pub fn place_sampled_image(snapshot: &PdfSnapshot, placement: ImagePlacement, ra
+         rgb.extend_from_slice(&sample[..3]);
+         alpha.push(sample[3]);
+     }
+-    let rgb = PdfImageBody::Samples { packed: rgb };
++    let rgb = PdfImageBody::Samples { packed: rgb.into() };
+     let alpha = alpha.iter().any(|sample| *sample != 255)
+-        .then(|| PdfImageBody::Samples { packed: alpha });
++        .then(|| PdfImageBody::Samples { packed: alpha.into() });
+     place_image_bodies(snapshot, fit_placement(snapshot, placement, [raster.width, raster.height]), page, raster.width, raster.height, rgb, alpha)
+ }
+ 
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
+index 49c521f..5faa511 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
+@@ -163,7 +163,7 @@ pub fn replace_image_samples(snapshot: &PdfSnapshot, object_id: &str, width: f64
+         let mut image = image.clone();
+         image.width = pixel_width;
+         image.height = pixel_height;
+-        image.body=PdfImageBody::Samples {packed:packed.clone()};
++        image.body=PdfImageBody::Samples {packed:packed.clone().into()};
+         image.bits_per_component = 8;
+         image.color_space = Some(color_space);
+         return Ok(vec![PdfMutation::SetImage(SetImage { image, index: None })]);
+@@ -173,7 +173,7 @@ pub fn replace_image_samples(snapshot: &PdfSnapshot, object_id: &str, width: f64
+     let Some(PdfOp::InlineImage { image }) = content.get_mut(object.end) else { return Err(fault(format!("pdf image '{object_id}' is not a stored image"))) };
+     image.width = pixel_width;
+     image.height = pixel_height;
+-    image.body=PdfImageBody::Samples {packed};
++    image.body=PdfImageBody::Samples {packed:packed.into()};
+     image.bits_per_component = 8;
+     image.color_space = Some(color_space);
+     Ok(vec![PdfMutation::SetPageContent(SetPageContent::over(snapshot, object.page, pdf_content(content)))])
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+index e35eca0..55db899 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+@@ -426,7 +426,7 @@ fn set_image_replaces_samples_and_keeps_the_placement() {
+     )
+     .expect("edit");
+     apply(&mut snapshot, edit);
+-    assert_eq!(snapshot.images[0].body,crate::standards::v1_7::subsets::base::schema::snapshot::PdfImageBody::Samples {packed:vec![255,0,0,0,255,0,0,0,255,255,0,0]});
++    assert_eq!(snapshot.images[0].body,crate::standards::v1_7::subsets::base::schema::snapshot::PdfImageBody::Samples {packed:vec![255,0,0,0,255,0,0,0,255,255,0,0].into()});
+     let image = objects(&snapshot).into_iter().find(|object| object.kind == ObjectKind::Image).expect("image");
+     assert!((image.x - 60.0).abs() < 0.01 && (image.y - 70.0).abs() < 0.01);
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧊️paint-cache/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧊️paint-cache/🦀️.rs
+index 885db8f..2b89602 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧊️paint-cache/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧊️paint-cache/🦀️.rs
+@@ -85,7 +85,7 @@ fn a_changed_resource_is_never_painted_stale() {
+     let original = document(count(&fixture()["pageCounts"][0]));
+     let pages = original.pages.len();
+     let mut recoloured = original.clone();
+-    recoloured.images[0].body = PdfImageBody::Samples { packed: vec![200; 12] };
++    recoloured.images[0].body = PdfImageBody::Samples { packed: vec![200; 12].into() };
+     let mut refonted = recoloured.clone();
+     refonted.fonts[0] = PdfFont::standard("F1", "Courier");
+     let expected: Vec<_> = [&original, &recoloured, &refonted].into_iter().map(cold).collect();
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧽️redaction/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧽️redaction/🦀️.rs
+index ac1249d..6de7e94 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧽️redaction/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧽️redaction/🦀️.rs
+@@ -537,7 +537,7 @@ impl Walk<'_> {
+             }
+         }
+         let packed = pack_samples(size.0, size.1, components, depth, &values).map_err(|_| refusal())?;
+-        Ok(PdfImageBody::Samples { packed })
++        Ok(PdfImageBody::Samples { packed: packed.into() })
+     }
+ 
+     /// 🖼️ A private copy of image `id` with the covered samples cleared, including its soft and stencil masks.
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖋️content/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖋️content/🦀️.rs
+index 15b29b4..aee88ff 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖋️content/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖋️content/🦀️.rs
+@@ -480,10 +480,10 @@ fn parse_inline_image(data: &[u8], tokens: &mut ContentTokenCursor, resources: &
+         width, height, bits_per_component, color_space, image_mask,
+         decode: entries.iter().find(|e| e.key == "Decode").and_then(|e| e.value.as_array()).map(nums).unwrap_or_default(),
+         interpolate: entries.iter().any(|e| e.key == "Interpolate" && e.value.as_bool() == Some(true)),
+-        body:PdfImageBody::Samples {packed:Vec::new()},
++        body:PdfImageBody::Samples {packed:Vec::new().into()},
+         extra: entries.into_iter().filter(|e| !matches!(e.key.as_str(), "Width" | "Height" | "BitsPerComponent" | "ColorSpace" | "ImageMask" | "Decode" | "Interpolate" | "Filter" | "DecodeParms" | "Length")).collect(),
+     };
+-    image.body=if let Some(filter)=filters.iter().find(|filter|filter.is_image_codec()) {let kind=match filter {crate::standards::v1_7::subsets::base::schema::snapshot::PdfStreamFilter::Dct {..}=>"s.stdio.jpeg",crate::standards::v1_7::subsets::base::schema::snapshot::PdfStreamFilter::Jpx=>"s.stdio.jpeg2000",crate::standards::v1_7::subsets::base::schema::snapshot::PdfStreamFilter::Ccitt {..}=>"s.stdio.ccitt",crate::standards::v1_7::subsets::base::schema::snapshot::PdfStreamFilter::Jbig2 {..}=>"s.stdio.jbig2",_=>unreachable!()};PdfImageBody::Artifact {reference:resources.admit(kind,PdfObject::Stream {dict:Vec::new(),data:crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&decoded),filters})?}}else{PdfImageBody::Samples {packed:admit_packed_samples(width, height, components, sample_bits, decoded)?}};
++    image.body=if let Some(filter)=filters.iter().find(|filter|filter.is_image_codec()) {let kind=match filter {crate::standards::v1_7::subsets::base::schema::snapshot::PdfStreamFilter::Dct {..}=>"s.stdio.jpeg",crate::standards::v1_7::subsets::base::schema::snapshot::PdfStreamFilter::Jpx=>"s.stdio.jpeg2000",crate::standards::v1_7::subsets::base::schema::snapshot::PdfStreamFilter::Ccitt {..}=>"s.stdio.ccitt",crate::standards::v1_7::subsets::base::schema::snapshot::PdfStreamFilter::Jbig2 {..}=>"s.stdio.jbig2",_=>unreachable!()};PdfImageBody::Artifact {reference:resources.admit(kind,PdfObject::Stream {dict:Vec::new(),data:crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&decoded),filters})?}}else{PdfImageBody::Samples {packed:admit_packed_samples(width, height, components, sample_bits, decoded)?.into()}};
+     Ok(PdfOp::InlineImage { image: Box::new(image) })
+ }
+ 
+@@ -915,7 +915,7 @@ pub fn print_content<'a>(ops: impl IntoIterator<Item = &'a PdfOp>, fonts: &dyn F
+                 if image.interpolate {
+                     out.extend_from_slice(b" /I true");
+                 }
+-                let (data,filters)=match &image.body {PdfImageBody::Samples {packed}=>{image.packed_samples().transpose().map_err(|reason|PdfEngineError::Unsupported(reason.into()))?;(packed.clone(),Vec::new())},PdfImageBody::Artifact {reference}=>{let PdfObject::Stream {data,filters,..}=fonts.content_artifact(reference)? else {return Err(PdfEngineError::Unsupported("inline image artifact is not a native stream".into()));};if !filters.iter().any(|filter|filter.is_image_codec()){return Err(PdfEngineError::Unsupported("referenced image artifact has no native image codec".into()));}(data.to_vec_owner(),filters)}};
++                let (data,filters)=match &image.body {PdfImageBody::Samples {packed}=>{image.packed_samples().transpose().map_err(|reason|PdfEngineError::Unsupported(reason.into()))?;(packed.to_vec(),Vec::new())},PdfImageBody::Artifact {reference}=>{let PdfObject::Stream {data,filters,..}=fonts.content_artifact(reference)? else {return Err(PdfEngineError::Unsupported("inline image artifact is not a native stream".into()));};if !filters.iter().any(|filter|filter.is_image_codec()){return Err(PdfEngineError::Unsupported("referenced image artifact has no native image codec".into()));}(data.to_vec_owner(),filters)}};
+                 let (encoded, filter_entries) = encode_stream(&data, &filters);
+                 for entry in filter_entries.iter().chain(image.extra.iter()) {
+                     out.push(b' ');
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🎞️controlled/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🎞️controlled/🦀️.rs
+index a9907d5..42feb2d 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🎞️controlled/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🎞️controlled/🦀️.rs
+@@ -136,7 +136,7 @@ impl ControlledImageCursor {
+         let bodies = match &mut self.backing {
+             ImageBacking::Samples { cursors: [first, second], .. } => {
+                 [first.take_packed()?, second.take_packed().expect("complete replayed PDF image")]
+-                    .map(|packed| PdfImageBody::Samples { packed })
++                    .map(|packed| PdfImageBody::Samples { packed: packed.into() })
+             }
+             ImageBacking::Dct { identity, .. } => {
+                 let reference = identity.reference();
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
+index 50a37d3..a85198d 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
+@@ -50,7 +50,7 @@ pub fn lift_image(id: &str, dict: &[PdfDictEntry], data: &[u8], filters: &[PdfSt
+         image_mask,
+         decode: numbers_of(dict_get(dict, "Decode")),
+         interpolate: dict_get(dict, "Interpolate").and_then(PdfObject::as_bool).unwrap_or(false),
+-        body:PdfImageBody::Samples {packed:Vec::new()},
++        body:PdfImageBody::Samples {packed:Vec::new().into()},
+         soft_mask: dict_get(dict, "SMask").and_then(|reference| id_of(reference)),
+         soft_mask_in_data: dict_i64(dict, "SMaskInData").map(|v| v as u32),
+         mask,
+@@ -62,7 +62,7 @@ pub fn lift_image(id: &str, dict: &[PdfDictEntry], data: &[u8], filters: &[PdfSt
+     };
+     image.body=match codec {
+         Some(filter)=>{let kind=match filter {PdfStreamFilter::Dct {..}=>"s.stdio.jpeg",PdfStreamFilter::Jpx=>"s.stdio.jpeg2000",PdfStreamFilter::Ccitt {..}=>"s.stdio.ccitt",PdfStreamFilter::Jbig2 {..}=>"s.stdio.jbig2",_=>unreachable!()};let reference=NativePdfArtifactResources::default().admit(kind,PdfObject::Stream {dict:dict.to_vec(),data:crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(data),filters:filters.to_vec()})?;PdfImageBody::Artifact {reference}},
+-        None=>if let Some(reference)=sampled_artifact_reference(dict,data,filters)? {PdfImageBody::Artifact {reference}} else {PdfImageBody::Samples {packed:admit_packed_samples(image.width,image.height,image.components(),image.depth(),data.to_vec())?}},
++        None=>if let Some(reference)=sampled_artifact_reference(dict,data,filters)? {PdfImageBody::Artifact {reference}} else {PdfImageBody::Samples {packed:admit_packed_samples(image.width,image.height,image.components(),image.depth(),data.to_vec())?.into()}},
+     };Ok(image)
+ 
+ }
+@@ -389,7 +389,7 @@ mod sample_tests {
+         let [image, role] = image.take_images("Im0", None).unwrap();
+         assert_eq!(image, role);
+         assert!(image.interpolate && !image.image_mask);
+-        assert_eq!(image.body, PdfImageBody::Samples { packed: vec![255, 0, 4, 0, 128, 5] });
++        assert_eq!(image.body, PdfImageBody::Samples { packed: vec![255, 0, 4, 0, 128, 5].into() });
+ 
+         let mut partial = ControlledImageCursor::new(&stream).unwrap().unwrap();
+         for _ in 0..10 { let _ = partial.advance(data, ONE); }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🧪️tests/🔬️unit/🦀️.rs
+index 425ce92..12686fa 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🧪️tests/🔬️unit/🦀️.rs
+@@ -14,7 +14,7 @@ use crate::standards::v1_7::subsets::base::io::foreign_artifacts::PdfArtifactRes
+ #[allow(unused_imports)]
+ use crate::standards::v1_7::subsets::base::schema::graph_source::ObjectSource;
+ #[allow(unused_imports)]
+-use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfDictEntry, PdfImageBody, PdfImageMask};
++use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfDictEntry, PdfImageBody, PdfImageMask, PdfSampleBytes};
+ use crate::standards::v1_7::subsets::base::modules::images::*;
+ 
+ #[test]
+@@ -35,3 +35,74 @@ fn pdf_semantic_body_foreign_artifact_custody_is_explicit_and_independent() {
+     use crate::standards::v1_7::subsets::base::io::foreign_artifacts::admit_pdf_artifact;
+     let mut snapshot=PdfSnapshot::default();let object=PdfObject::Stream {dict:Vec::new(),data:stream_bytes(&vec![255,216,255,217]),filters:vec![PdfStreamFilter::Dct {color_transform:None}]};let reference=admit_pdf_artifact(&mut snapshot,"s.stdio.jpeg",object.clone()).unwrap();assert_eq!(NativePdfArtifactResources::from_objects(&snapshot.objects).resolve(&reference).unwrap(),object);assert!(NativePdfArtifactResources::default().resolve(&reference).is_err());let bytes=snapshot.objects[0].value.clone();snapshot.objects.clear();snapshot.objects.push(PdfIndirectObject{id:ObjRef{num:99,gen:0},value:bytes});assert_eq!(NativePdfArtifactResources::from_objects(&snapshot.objects).resolve(&reference).unwrap(),object);
+ }
++
++fn sharing_cases()->Vec<serde_json::Value> {
++    let fixture:serde_json::Value=serde_json::from_str(fixture_text!("../../../../🔨️modules/🖼️images/🧪️tests/🔬️unit/🧫️fixtures/🧱️sample-sharing/🔣️.json")).unwrap();
++    fixture["cases"].as_array().unwrap().clone()
++}
++
++fn sharing_image(row:&serde_json::Value)->(PdfImage,Vec<u8>) {
++    let number=|key:&str|row[key].as_u64().unwrap() as u32;
++    let samples:Vec<u8>=serde_json::from_value(row["samples"].clone()).unwrap();
++    let (width,height,body)=(number("width"),number("height"),samples.clone());
++    let image=if number("components")==3{PdfImage::rgb8("Im1",width,height,body)}else{PdfImage::gray8("Im1",width,height,body)};
++    (image,samples)
++}
++
++fn samples_of(image:&PdfImage)->&PdfSampleBytes {
++    let PdfImageBody::Samples {packed}=&image.body else {panic!("the image holds its samples")};
++    packed
++}
++
++#[test]
++fn image_clones_share_samples_until_one_holder_is_edited() {
++    use crate::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
++    use semio_framework_value::RetireOwned;
++    for row in sharing_cases() {
++        let (image,samples)=sharing_image(&row);
++        let (index,value)=(row["edit"]["index"].as_u64().unwrap() as usize,row["edit"]["value"].as_u64().unwrap() as u8);
++        let mut current=PdfSnapshot::default();
++        current.images.push(image);
++        let mut duplicate=current.images[0].clone();
++        duplicate.id="Im2".to_string();
++        current.images.push(duplicate);
++        let earlier=current.clone();
++        let plain=current.images[0].clone();
++        for holder in [&earlier.images[0],&earlier.images[1],&current.images[0],&current.images[1]] {assert!(samples_of(holder).same_allocation(samples_of(&plain)));}
++        assert_eq!(samples_of(&plain).retirement_cold_bytes(),Some(0));
++        let PdfImageBody::Samples {packed}=&mut current.images[0].body else {panic!("the image holds its samples")};
++        packed[index]=value;
++        let mut edited=samples.clone();
++        edited[index]=value;
++        assert_eq!(&samples_of(&current.images[0])[..],&edited[..]);
++        assert!(!samples_of(&current.images[0]).same_allocation(samples_of(&plain)));
++        assert!(samples_of(&current.images[0]).retirement_cold_bytes().is_some_and(|bytes|bytes>=edited.len()));
++        for holder in [&earlier.images[0],&earlier.images[1],&current.images[1],&plain] {
++            assert_eq!(&samples_of(holder)[..],&samples[..]);
++            assert!(samples_of(holder).same_allocation(samples_of(&plain)));
++        }
++    }
++}
++
++#[test]
++fn shared_image_samples_encode_as_plain_octets_and_export_through_independent_lopdf() {
++    use crate::standards::v1_7::subsets::base::io::export::encode_pdf;
++    use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfPage, PdfSnapshot};
++    use pack::value::{DslValue, FromValue, ToValue};
++    use semio_framework_pack_json::{from_json_str, to_json_string, ArtifactCanonicalJsonTree, JsonMemberPolicy};
++    for row in sharing_cases() {
++        let (image,samples)=sharing_image(&row);
++        assert_eq!(serde_json::from_str::<serde_json::Value>(&to_json_string(&image.body)).unwrap(),row["body"]);
++        assert_eq!(from_json_str::<PdfImageBody>(&row["body"].to_string(),JsonMemberPolicy::Reject).unwrap(),image.body);
++        assert_eq!(image.body.to_value(),DslValue::Object(vec![("kind".to_string(),DslValue::String("samples".to_string())),("packed".to_string(),pack::value::bytes::to_value(&samples))]));
++        assert_eq!(PdfImageBody::from_value(image.body.to_value()).unwrap(),image.body);
++        let tree:&dyn ArtifactCanonicalJsonTree=samples_of(&image);
++        assert_eq!(tree.canonical_tree_octets(),Some(samples.as_slice()));
++        let mut snapshot=PdfSnapshot::default();
++        snapshot.pages.push(PdfPage::new(20.0,20.0));
++        snapshot.images.push(image);
++        let bytes=encode_pdf(&snapshot).unwrap();
++        assert_eq!(semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_image_sample_streams(&bytes).unwrap(),vec![(8,samples)]);
++        assert_eq!(encode_pdf(&snapshot.clone()).unwrap(),bytes);
++    }
++}
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🧪️tests/🔬️unit/🧫️fixtures/🧱️sample-sharing/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🧪️tests/🔬️unit/🧫️fixtures/🧱️sample-sharing/🔣️.json
+new file mode 100644
+index 0000000..de5b1bf
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🧪️tests/🔬️unit/🧫️fixtures/🧱️sample-sharing/🔣️.json
+@@ -0,0 +1,51 @@
++{
++  "cases": [
++    {
++      "name": "rgb",
++      "width": 2,
++      "height": 2,
++      "components": 3,
++      "samples": [
++        255,
++        0,
++        0,
++        0,
++        255,
++        0,
++        0,
++        0,
++        255,
++        9,
++        8,
++        7
++      ],
++      "edit": {
++        "index": 4,
++        "value": 17
++      },
++      "body": {
++        "kind": "samples",
++        "packed": "/wAAAP8AAAD/CQgH"
++      }
++    },
++    {
++      "name": "gray",
++      "width": 3,
++      "height": 1,
++      "components": 1,
++      "samples": [
++        0,
++        127,
++        255
++      ],
++      "edit": {
++        "index": 2,
++        "value": 1
++      },
++      "body": {
++        "kind": "samples",
++        "packed": "AH//"
++      }
++    }
++  ]
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧪️tests/🔬️unit/🦀️.rs
+index ea93617..338acf3 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧪️tests/🔬️unit/🦀️.rs
+@@ -141,7 +141,7 @@ fn rich_document() -> PdfSnapshot {
+         PdfOp::Transform { matrix: [40.0, 0.0, 0.0, 30.0, 100.0, 100.0] },
+         PdfOp::PaintXObject { name: "Im1".into() },
+         PdfOp::PaintXObject { name: "Fm1".into() },
+-        PdfOp::InlineImage { image: Box::new(PdfInlineImage { width: 2, height: 1, bits_per_component: 8, color_space: Some(PdfColorSpace::DeviceGray), image_mask: false, decode: Vec::new(), interpolate: false, body:PdfImageBody::Samples {packed:vec![0,255]}, extra: Vec::new() }) },
++        PdfOp::InlineImage { image: Box::new(PdfInlineImage { width: 2, height: 1, bits_per_component: 8, color_space: Some(PdfColorSpace::DeviceGray), image_mask: false, decode: Vec::new(), interpolate: false, body:PdfImageBody::Samples {packed:vec![0,255].into()}, extra: Vec::new() }) },
+         PdfOp::BeginMarkedContentWithProperties { tag: "Span".into(), properties: PdfPropertyList::Named { name: "MC0".into() } },
+         PdfOp::BeginText,
+         PdfOp::SetFont { name: "Synth".into(), size: 14.0 },
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖋️content/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖋️content/🦀️.rs
+index 122a96e..3032369 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖋️content/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖋️content/🦀️.rs
+@@ -27,7 +27,7 @@ fn write_inline(out: &mut Projection<'_, '_>, image: &PdfInlineImage) -> Result<
+ }
+ fn read_inline(reader: &mut Reader<'_, '_, '_>, key: i64) -> Result<PdfInlineImage,ValueError> {
+     let row = reader.take("pdf_inline_image", key, 11)?; let mut decode = Vec::new(); for value in reader.children("pdf_inline_decode", 1, 2, key)? { let value = reader.take("pdf_inline_decode", value.rowid, 4)?; decode.push(value.real(3)?); }
+-    let body=match row.text(7)? {"samples"=>{null_except(row,8..9,&[])?;PdfImageBody::Samples {packed:reader.blob(row,10)?}},"artifact"=>{null_except(row,10..11,&[])?;PdfImageBody::Artifact {reference:artifact_reference::read(reader,row.integer(8)?)?}},_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown PDF inline image body"))};
++    let body=match row.text(7)? {"samples"=>{null_except(row,8..9,&[])?;PdfImageBody::Samples {packed:reader.blob(row,10)?.into()}},"artifact"=>{null_except(row,10..11,&[])?;PdfImageBody::Artifact {reference:artifact_reference::read(reader,row.integer(8)?)?}},_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown PDF inline image body"))};
+     Ok(PdfInlineImage { width: integer(row, 1)?, height: integer(row, 2)?, bits_per_component: integer(row, 3)?, color_space: optional_integer(row, 4)?.map(|key| color::read_color(reader, key)).transpose()?, image_mask: boolean(row, 5)?, decode, interpolate: boolean(row, 6)?, body, extra: cos::read_dictionary(reader, row.integer(9)?)? })
+ }
+ 
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖼️resource/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖼️resource/🦀️.rs
+index 0c540e7..b91915b 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖼️resource/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖼️resource/🦀️.rs
+@@ -19,7 +19,7 @@ pub fn write_image(out: &mut Projection<'_, '_>, image: &PdfImage) -> Result<i64
+ }
+ pub fn read_image(reader: &mut Reader<'_, '_, '_>, key: i64) -> Result<PdfImage,ValueError> {
+     let row = reader.take("pdf_image",key,20)?;
+-    let body=match row.text(8)? {"samples"=>{null_except(row,9..10,&[])?;PdfImageBody::Samples {packed:reader.blob(row,19)?}},"artifact"=>{null_except(row,19..20,&[])?;PdfImageBody::Artifact {reference:artifact_reference::read(reader,row.integer(9)?)?}},_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown PDF image body"))};
++    let body=match row.text(8)? {"samples"=>{null_except(row,9..10,&[])?;PdfImageBody::Samples {packed:reader.blob(row,19)?.into()}},"artifact"=>{null_except(row,19..20,&[])?;PdfImageBody::Artifact {reference:artifact_reference::read(reader,row.integer(9)?)?}},_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown PDF image body"))};
+     let mask = match row.optional_text(12)? { None => { null_except(row,13..14,&[])?; None }, Some("stencil") => Some(PdfImageMask::Stencil { image:reader.text(row,13)? }), Some("colorKey") => { null_except(row,13..14,&[])?; let mut ranges = Vec::new(); for value in reader.children("pdf_image_color_key",1,2,key)? { let value = reader.take("pdf_image_color_key",value.rowid,4)?; ranges.push(integer(value,3)?); } Some(PdfImageMask::ColorKey { ranges }) }, _ => return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown PDF image mask kind")) };
+     Ok(PdfImage { id:reader.text(row,1)?,width:integer(row,2)?,height:integer(row,3)?,color_space:optional_integer(row,4)?.map(|value|color::read_color(reader,value)).transpose()?,bits_per_component:integer(row,5)?,image_mask:boolean(row,6)?,decode:color::read_reals(reader,"pdf_image_real",key,"decode")?,interpolate:boolean(row,7)?,body,soft_mask:reader.optional_text(row,10)?,soft_mask_in_data:optional_typed_integer(row,11)?,mask,matte:if boolean(row,14)? { Some(color::read_reals(reader,"pdf_image_real",key,"matte")?) } else { None },intent:reader.optional_text(row,15)?,optional_content:reader.optional_text(row,16)?,struct_parent:optional_typed_integer(row,17)?,extra:cos::read_dictionary(reader,row.integer(18)?)? })
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖋️content-operators/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖋️content-operators/📦️packages/🦀️rust/🦀️.rs
+index 36f53d2..3f38b36 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖋️content-operators/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖋️content-operators/📦️packages/🦀️rust/🦀️.rs
+@@ -12,4 +12,4 @@ pub use colour_and_graphics_state::{PdfColorSpace, PdfExtGState, PdfFunction, Pd
+ 
+ #[path = "../../../🖼️xobjects/🦀️.rs"]
+ mod xobjects;
+-pub use xobjects::{pack_samples, packed_sample_geometry, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfPackedSamples, PdfTransparencyGroup};
++pub use xobjects::{pack_samples, packed_sample_geometry, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfPackedSamples, PdfSampleBytes, PdfTransparencyGroup};
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🦀️.rs
+index 7883e1e..d36ddfa 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🦀️.rs
+@@ -4,6 +4,10 @@ use super::colour_and_graphics_state::PdfColorSpace;
+ use super::content_operators::PdfOp;
+ use semio_s_artifact_stdio_pdf_model_object::{PdfDictEntry, PdfMatrix, PdfRect, PDF_IDENTITY_MATRIX};
+ 
++#[path = "🧱️sample-bytes/🦀️.rs"]
++mod sample_bytes;
++pub use sample_bytes::PdfSampleBytes;
++
+ //#region 🔖️XObjects
+ /// 🖼️ An image body is its native packed rows (§8.9.3) or an admitted foreign image.
+ ///
+@@ -14,7 +18,7 @@ use semio_s_artifact_stdio_pdf_model_object::{PdfDictEntry, PdfMatrix, PdfRect,
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(tag="kind",rename_all="camelCase",rename_all_fields="camelCase")]
+ pub enum PdfImageBody {
+-    Samples { #[value(with="pack::value::bytes", serialize_controlled_with="pack::value::bytes::to_value_controlled", deserialize_controlled_with="pack::value::bytes::from_value_controlled", retire_with="std::mem::drop")] packed:Vec<u8> },
++    Samples { packed:PdfSampleBytes },
+     Artifact { reference:semio_framework_artifact_reference::ArtifactRef },
+ }
+ 
+@@ -127,7 +131,7 @@ impl PdfImage {
+     pub fn gray8(id:impl Into<String>,width:u32,height:u32,packed:Vec<u8>)->Self {Self::packed(id,width,height,PdfColorSpace::DeviceGray,8,packed)}
+     /// 🖼️ Creates an image from its native packed rows.
+     pub fn packed(id:impl Into<String>,width:u32,height:u32,color_space:PdfColorSpace,bits_per_component:u32,packed:Vec<u8>)->Self {
+-        Self {id:id.into(),width,height,color_space:Some(color_space),bits_per_component,image_mask:false,decode:Vec::new(),interpolate:false,body:PdfImageBody::Samples {packed},soft_mask:None,soft_mask_in_data:None,mask:None,matte:None,intent:None,optional_content:None,struct_parent:None,extra:Vec::new()}
++        Self {id:id.into(),width,height,color_space:Some(color_space),bits_per_component,image_mask:false,decode:Vec::new(),interpolate:false,body:PdfImageBody::Samples {packed:packed.into()},soft_mask:None,soft_mask_in_data:None,mask:None,matte:None,intent:None,optional_content:None,struct_parent:None,extra:Vec::new()}
+     }
+     /// 🎨️ The colour components of one pixel: one for a stencil mask, else its colour space's.
+     pub fn components(&self)->u32 {if self.image_mask {1} else {self.color_space.as_ref().and_then(PdfColorSpace::components).unwrap_or(1)}}
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🧱️sample-bytes/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🧱️sample-bytes/🦀️.rs
+new file mode 100644
+index 0000000..dd37d4c
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🧱️sample-bytes/🦀️.rs
+@@ -0,0 +1,88 @@
++//! 🧱️ Packed image samples shared by reference count: contiguous for every reader, copied only when a shared body is edited.
++
++use semio_framework_pack_json::{ArtifactCanonicalJsonNode, ArtifactCanonicalJsonTree, ArtifactCanonicalOctets};
++use semio_framework_value::native_decoding::owned::{tree::NativeValueSource, NativeMappedReceiver, NativeOctets, NativeReceiveMap};
++use semio_framework_value::retained_clone::{retained_clone_grant_admits, OriginalEffectReply, OriginalEffectReplyComplete, RetainedAlias, RetainedAliasCursor, RetainedClone, RetainedCloneProgress, RetainedCloneStep};
++use semio_framework_value::retirement::arc_custody::{ArcLease, ArcLeaseRetirement};
++use semio_framework_value::{shared_retirement_allocation_bytes, DslValue, FromValue, NativeDecodeControl, NativeEncodeControl, NativeReceive, OriginalRetirementFailure, RetainedAllocationEffect, RetirementDemand, RetireOwned, ToValue, ValueEdit, ValueError};
++use std::mem::size_of;
++use std::ops::{Deref, DerefMut};
++use std::sync::Arc;
++
++/// 🤝️ The sample bytes of one image body. Clones and retained clones alias one allocation; mutable access first gives
++/// this holder a private copy. Values, Pack and JSON are those of the intrinsic octets in [`pack::value::bytes`].
++#[derive(Clone)]
++pub struct PdfSampleBytes(ArcLease<Vec<u8>>);
++
++impl PdfSampleBytes {
++    /// 🔗️ Tests whether both holders alias the same sample allocation.
++    pub fn same_allocation(&self,other:&Self)->bool {self.0.0.as_ref().zip(other.0.0.as_ref()).is_some_and(|(left,right)|Arc::ptr_eq(left,right))}
++}
++
++impl From<Vec<u8>> for PdfSampleBytes {fn from(bytes:Vec<u8>)->Self {Self(ArcLease::new(Arc::new(bytes)))}}
++impl Deref for PdfSampleBytes {type Target=[u8];fn deref(&self)->&[u8] {match &self.0.0 {Some(source)=>source.as_slice(),None=>&[]}}}
++impl DerefMut for PdfSampleBytes {fn deref_mut(&mut self)->&mut [u8] {match &mut self.0.0 {Some(source)=>Arc::make_mut(source),None=>&mut []}}}
++impl AsRef<[u8]> for PdfSampleBytes {fn as_ref(&self)->&[u8] {self}}
++impl std::fmt::Debug for PdfSampleBytes {fn fmt(&self,formatter:&mut std::fmt::Formatter<'_>)->std::fmt::Result {(**self).fmt(formatter)}}
++impl PartialEq for PdfSampleBytes {fn eq(&self,other:&Self)->bool {self.same_allocation(other)||**self==**other}}
++impl Eq for PdfSampleBytes {}
++
++impl ToValue for PdfSampleBytes {
++    fn to_value(&self)->DslValue {pack::value::bytes::to_value(self)}
++    fn to_value_controlled(&self,control:&mut NativeEncodeControl<'_>)->Result<DslValue,ValueError> {pack::value::bytes::to_value_controlled(self,control)}
++}
++
++impl FromValue for PdfSampleBytes {
++    fn from_value(value:DslValue)->Result<Self,ValueError> {pack::value::bytes::from_value(value).map(Self::from)}
++    fn from_value_controlled(value:&DslValue,control:&mut NativeDecodeControl<'_>)->Result<Self,ValueError> {
++        let bytes=pack::value::bytes::from_value_controlled(value,control)?;
++        control.charge(shared_retirement_allocation_bytes::<Vec<u8>>())?;
++        Ok(Self::from(bytes))
++    }
++    fn edit_value_at_path(&mut self,path:&[&str],edit:ValueEdit)->Result<(),ValueError> {
++        let mut value=self.to_value();
++        value.edit_value_at_path(path,edit)?;
++        *self=Self::from_value(value)?;
++        Ok(())
++    }
++}
++
++impl ArtifactCanonicalJsonTree for PdfSampleBytes {
++    fn canonical_tree_node(&self)->Result<ArtifactCanonicalJsonNode<'_>,ValueError> {ArtifactCanonicalOctets::from_ref(self).canonical_tree_node()}
++    fn canonical_tree_octets(&self)->Option<&[u8]> {Some(self)}
++}
++
++impl NativeReceiveMap<NativeOctets> for PdfSampleBytes {fn from_native(value:NativeOctets)->Self {Self::from(value.0)}}
++impl<I:NativeValueSource+?Sized> NativeReceive<I> for PdfSampleBytes {
++    type Receiver=NativeMappedReceiver<I,NativeOctets,Self>;
++    fn receiver()->Self::Receiver {Self::Receiver::new()}
++}
++
++impl RetireOwned for PdfSampleBytes {
++    type RetirementCursor=ArcLeaseRetirement<Vec<u8>>;
++    fn retirement_seed(self)->Self::RetirementCursor {self.0.retirement_seed()}
++    fn retirement_birth_bytes(&self)->Option<usize> {self.0.retirement_birth_bytes()}
++    fn retirement_cold_bytes(&self)->Option<usize> {self.0.retirement_cold_bytes()}
++    fn retirement_cold_release(self)->Result<usize,Self> {self.0.retirement_cold_release().map_err(Self)}
++    fn controlled_retirement_supported()->bool {ArcLease::<Vec<u8>>::controlled_retirement_supported()}
++}
++
++impl RetainedAlias for PdfSampleBytes {
++    fn alias_demand(&self)->RetirementDemand {RetirementDemand {copy_bytes:size_of::<Self>()+size_of::<Option<Self>>(),depth:1,..Default::default()}}
++    fn alias_work_demand(&self)->u64 {1}
++    fn admit_alias_into<'reply>(&self,output:&mut Option<Self>,effect:&mut RetainedAllocationEffect<'_>,reply:OriginalEffectReply<'reply,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'reply,RetainedCloneStep,OriginalRetirementFailure>,ValueError> {
++        if output.is_some() {return Err(ValueError::invariant("image sample alias output is occupied"));}
++        if effect.invocation().is_none() {return Err(ValueError::invariant("image sample alias lacks its original invocation"));}
++        let demand=self.alias_demand();
++        if !retained_clone_grant_admits(effect.grant(),demand)||effect.remaining_work_units()?<self.alias_work_demand() {return Ok(reply.complete(Ok(RetainedCloneStep::Progress(Default::default()))));}
++        if !effect.performed(self.alias_work_demand())? {return Err(ValueError::invariant("image sample alias exceeded its original work"));}
++        *output=Some(self.clone());
++        Ok(reply.complete(Ok(RetainedCloneStep::Complete(RetainedCloneProgress {copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()}))))
++    }
++    fn recover_alias_into<'reply>(&self,_output:&mut Option<Self>,_effect:&mut RetainedAllocationEffect<'_>,_reply:OriginalEffectReply<'reply,RetainedCloneStep,OriginalRetirementFailure>)->Result<OriginalEffectReplyComplete<'reply,RetainedCloneStep,OriginalRetirementFailure>,ValueError> {Err(ValueError::invariant("image sample alias has no unresolved callback"))}
++}
++
++impl RetainedClone for PdfSampleBytes {
++    type Cursor=RetainedAliasCursor<Self>;
++    fn retained_clone_cursor()->Self::Cursor {Default::default()}
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🦀️.rs
+index 45c4426..92c6d58 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🦀️.rs
+@@ -6,7 +6,7 @@ pub use semio_s_artifact_stdio_pdf_model_object::{PdfAction, PdfActionKind, PdfD
+ pub use semio_s_artifact_stdio_pdf_model_object::{PdfDate, PdfEmbeddedFile, PdfEncryption, PdfEncryptionAlgorithm, PdfInfo, PdfMarkInfo, PdfOpenAction, PdfOptionalContent, PdfOptionalContentGroup, PdfOutputIntent, PdfPageLayout, PdfPageMode, PdfViewerPreferences};
+ pub use semio_s_artifact_stdio_pdf_model_graphics::{pdf_content, PdfContent, PdfProgram, PDF_CONTENT_MAXIMUM_OPERATORS, PdfInlineImage, PdfLineCap, PdfLineJoin, PdfOp, PdfPropertyList, PdfTextArrayItem, PdfTextString};
+ pub use semio_s_artifact_stdio_pdf_model_graphics::{PdfColorSpace, PdfExtGState, PdfFunction, PdfNamedColorSpace, PdfNamedProperties, PdfPattern, PdfPatternKind, PdfShading, PdfShadingKind, PdfSoftMask};
+-pub use semio_s_artifact_stdio_pdf_model_graphics::{pack_samples, packed_sample_geometry, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfPackedSamples, PdfTransparencyGroup};
++pub use semio_s_artifact_stdio_pdf_model_graphics::{pack_samples, packed_sample_geometry, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfPackedSamples, PdfSampleBytes, PdfTransparencyGroup};
+ pub use semio_s_artifact_stdio_pdf_model_font::{
+     PdfBaseEncoding, PdfCMap, PdfCharProc, PdfCidFont, PdfCidMapping, PdfCidSystemInfo, PdfCidToGid, PdfCidVerticalRun, PdfCidWidthRun, PdfCodespaceRange, PdfEmbeddedCMap, PdfEncodingDifference, PdfFont, PdfFontDescriptor, PdfFontKind,
+     PdfFontProgram, PdfSimpleEncoding, PdfToUnicode, PdfToUnicodeMapping,

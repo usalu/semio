@@ -41,6 +41,8 @@ semio_ui_locale::app_labels! {
         uv_project_box: native_en "Box", native_de "Quader", reuse_en "Box", reuse_de "Quader";
         uv_project_view: native_en "From View", native_de "Aus der Ansicht", reuse_en "From View", reuse_de "Aus der Ansicht";
         uv_project_camera: native_en "Camera", native_de "Kamera", reuse_en "Camera", reuse_de "Kamera";
+        uv_model_source: native_en "Model window", native_de "Modellfenster", reuse_en "Model window", reuse_de "Modellfenster";
+        uv_model_source_placeholder: native_en "Choose a model window", native_de "Modellfenster auswählen", reuse_en "Choose a model window", reuse_de "Modellfenster auswählen";
         uv_project_cylinder: native_en "Cylinder", native_de "Zylinder", reuse_en "Cylinder", reuse_de "Zylinder";
         uv_project_x: native_en "Planar X", native_de "Planar X", reuse_en "Planar X", reuse_de "Planar X";
         uv_project_y: native_en "Planar Y", native_de "Planar Y", reuse_en "Planar Y", reuse_de "Planar Y";

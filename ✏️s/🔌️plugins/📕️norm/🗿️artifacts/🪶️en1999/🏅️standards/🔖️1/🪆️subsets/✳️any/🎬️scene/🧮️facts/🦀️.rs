@@ -22,15 +22,17 @@ impl Band {
     }
 }
 
-/// 🔩️ The alloy band of a member's material at the thickest wall of its section: the very lookup the member checks perform.
+/// 🔩️ The alloy band of a member's material for the walls of its section: the very lookup the member checks perform.
 pub fn alloy_of(document: &En1999Snapshot, material_id: &str, section: &AluminiumSection) -> Option<AlloyProps> {
     let material = document.materials.iter().find(|m| m.id == material_id)?;
-    part_1_1::resolve_alloy_for_thickness(&material.designation, part_1_1::max_thickness(section))
+    part_1_1::resolve_alloy_for_section(&material.designation, material.product_form, section)
 }
 
-pub fn member_parts<'a>(document: &'a En1999Snapshot, member: &AluminiumMember) -> Option<(&'a AluminiumSection, AlloyProps)> {
-    let section = document.sections.iter().find(|s| s.id == member.section_id)?;
-    Some((section, alloy_of(document, &member.material_id, section)?))
+/// 🪶️ The section and alloy the member checks calculate with, see [`part_1_1::resisting_section`].
+pub fn member_parts(document: &En1999Snapshot, member: &AluminiumMember) -> Option<(AluminiumSection, AlloyProps)> {
+    let section = part_1_1::resisting_section(document.sections.iter().find(|s| s.id == member.section_id)?);
+    let alloy = alloy_of(document, &member.material_id, &section)?;
+    Some((section, alloy))
 }
 
 fn shift(section: &AluminiumSection) -> (f64, f64) {
@@ -79,7 +81,7 @@ pub fn eta_of(report: &CheckReport, member: &str, section: &AluminiumSection, al
         .find_map(|e| {
             let id = format!("en1999.6.1.4.class.{member}.{}", e.id);
             let reported = report.checks.iter().find(|c| c.id == id)?;
-            let raw = part_1_1::element_beta_over_eps(e, alloy.f_o_pa, 1.0);
+            let raw = part_1_1::element_beta_over_eps(&part_1_1::judged_plate(section, e), alloy.f_o_pa, 1.0);
             (raw > 1e-12).then(|| (reported.computed.value / raw).clamp(0.05, 1.0))
         })
         .unwrap_or(1.0)
@@ -98,6 +100,15 @@ pub fn classify(element: &PlateElement, alloy: &AlloyProps, eta: f64) -> Classif
     let beta_over_eps = part_1_1::element_beta_over_eps(element, alloy.f_o_pa, eta);
     let limits = part_1_1::class_limits(alloy.buckling_class_a, element.outstand, element.welded);
     Classified { beta_over_eps, limits, class: part_1_1::class_of(beta_over_eps, limits), rho: part_1_1::rho_c(beta_over_eps, alloy.buckling_class_a, element.outstand, element.welded) }
+}
+
+/// ⭕️ Classification of the wall of a round tube, `None` for any other section: the values its member checks reduce the section with.
+pub fn classify_tube(section: &AluminiumSection, alloy: &AlloyProps) -> Option<Classified> {
+    part_1_1::is_tube(section).then(|| {
+        let beta_over_eps = part_1_1::tube_beta(section) / part_1_1::epsilon(alloy.f_o_pa);
+        let limits = part_1_1::class_limits(alloy.buckling_class_a, false, false);
+        Classified { beta_over_eps, limits, class: part_1_1::class_of(beta_over_eps, limits), rho: part_1_1::rho_c(beta_over_eps, alloy.buckling_class_a, false, false) }
+    })
 }
 
 pub fn class_number(class: SectionClass) -> f64 {

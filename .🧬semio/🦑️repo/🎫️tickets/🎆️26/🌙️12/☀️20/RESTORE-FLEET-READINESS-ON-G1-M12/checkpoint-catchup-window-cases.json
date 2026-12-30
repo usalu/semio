@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "baseline": {
+    "start": {"segment": 2, "bytes": 10},
+    "head": {"segment": 4, "bytes": 20, "events": 2, "segmentSha256": "623c3f2d5a02400a836a5ea049eaad20c6dd2cc830f0deef1ed6ddb1bfbe6d94"},
+    "segments": [
+      {"segment": 2, "bytes": 20, "sha256": "e327f825f648c0393525cc12aa3760b4843202f8587ac136b35504dc1506c34e"},
+      {"segment": 3, "bytes": 10, "sha256": "4118946987fb1d845059af859b746833b8f8e9686f106b4cdfd6d81ba6cd46cd"}
+    ],
+    "contents": {"2": "{\"p\":\"a\"}\n{\"p\":\"b\"}\n", "3": "{\"p\":\"c\"}\n", "4": "{\"p\":\"d\"}\n{\"p\":\"e\"}\n"}
+  },
+  "cases": [
+    {"name": "lagging-multiple-segments", "changes": [], "valid": true},
+    {"name": "first-segment-end", "changes": [{"path": "/start/bytes", "value": 20}], "valid": true},
+    {"name": "first-interior", "changes": [{"path": "/start/bytes", "value": 5}], "valid": false},
+    {"name": "same-terminal-boundary", "changes": [{"path": "/start/segment", "value": 4}, {"path": "/segments", "value": []}], "valid": true},
+    {"name": "same-terminal-end", "changes": [{"path": "/start/segment", "value": 4}, {"path": "/start/bytes", "value": 20}, {"path": "/segments", "value": []}], "valid": true},
+    {"name": "same-terminal-interior", "changes": [{"path": "/start/segment", "value": 4}, {"path": "/start/bytes", "value": 5}, {"path": "/segments", "value": []}], "valid": false},
+    {"name": "past-terminal", "changes": [{"path": "/start/segment", "value": 5}], "valid": false},
+    {"name": "cursor-past-file", "changes": [{"path": "/start/bytes", "value": 21}], "valid": false},
+    {"name": "missing-segment", "changes": [{"path": "/segments", "value": [{"segment": 2, "bytes": 20, "sha256": "e327f825f648c0393525cc12aa3760b4843202f8587ac136b35504dc1506c34e"}]}], "valid": false},
+    {"name": "gap", "changes": [{"path": "/segments/1/segment", "value": 4}], "valid": false},
+    {"name": "duplicate", "changes": [{"path": "/segments/1/segment", "value": 2}], "valid": false},
+    {"name": "earlier-digest", "changes": [{"path": "/segments/0/sha256", "value": "0000000000000000000000000000000000000000000000000000000000000000"}], "valid": false},
+    {"name": "terminal-digest", "changes": [{"path": "/head/segmentSha256", "value": "0000000000000000000000000000000000000000000000000000000000000000"}], "valid": false},
+    {"name": "terminal-events", "changes": [{"path": "/head/events", "value": 1}], "valid": false},
+    {"name": "short-physical", "changes": [{"path": "/contents/3", "value": "{\"p\":\"c\"}"}], "valid": false},
+    {"name": "reported-size-lie", "changes": [{"path": "/contents/3", "value": "{\"p\":\"c\"}"}], "lieSize": true, "valid": false},
+    {"name": "changed-same-size", "changes": [{"path": "/contents/2", "value": "{\"p\":\"z\"}\n{\"p\":\"b\"}\n"}], "valid": false},
+    {"name": "tail-misaligned", "changes": [{"path": "/contents/4", "value": "{\"p\":\"d\"}\n{\"p\":\"e\"}X"}], "valid": false},
+    {"name": "cancel", "changes": [], "cancel": true, "valid": false}
+  ]
+}

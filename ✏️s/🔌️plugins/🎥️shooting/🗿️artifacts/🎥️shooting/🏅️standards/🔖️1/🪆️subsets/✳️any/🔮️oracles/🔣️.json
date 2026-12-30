@@ -451,6 +451,12 @@
           ]
         },
         {
+          "mutationId": "set-shot-sources",
+          "sourceMutationDirectoryName": "🧩️set-shot-sources",
+          "mutationDirectoryName": "🧩️set-shot-sources",
+          "scenarios": [{"id": "selects-shot-close-sources", "directoryName": "🧩️selects"}]
+        },
+        {
           "mutationId": "set-shot-section",
           "sourceMutationDirectoryName": "🔪️set-shot-section",
           "mutationDirectoryName": "🔪️set-shot-section",
@@ -498,7 +504,8 @@
         "patch-shot-camera",
         "set-shot-auto-fit",
         "set-shot-sheet",
-        "set-shot-section"
+        "set-shot-section",
+        "set-shot-sources"
       ]
     }
   ],
@@ -1234,6 +1241,14 @@
               "qualifyingKind": "verified-native-second-implementation"
             }
           ]
+        },
+        {
+          "id": "set-shot-sources",
+          "capability": "shooting-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": ["applied", "no-op", "rejected"],
+          "productionDispatch": {"operation": "set-shot-sources", "bridgeVersion": 1, "variant": "SetShotSources"},
+          "oracleRequirements": [{"capability": "shooting-1-mutate", "qualifyingKind": "verified-native-second-implementation"}]
         },
         {
           "id": "set-shot-section",

@@ -1,0 +1,123 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🐍️.py
+@@ -0,0 +1,98 @@
++#!/usr/bin/env python3
++"""🐍️ Second implementation of the `graph.image-missing` rows of the doctor oracle: finding, report and both renderings from the rules, texts, policy and facts alone."""
++
++import json
++import re
++from pathlib import Path
++
++TESTS = Path(__file__).resolve().parent
++MODULE = TESTS.parent
++PREFIX = "graph image missing"
++
++
++def read(*parts):
++    """📖️ One committed JSON document of the doctor."""
++    return json.loads(MODULE.joinpath(*parts).read_text(encoding="utf-8"))
++
++
++RULES = read("📖️rules", "🔣️.json")
++TEXTS = read("📖️texts", "🔣️.json")
++POLICY = read("🔣️policy.json")
++
++
++def fill(template, values):
++    """🧩️ Replaces every `{name}` placeholder that has a value."""
++    return re.sub(r"\{(\w+)\}", lambda match: str(values.get(match.group(1), match.group(0))), template)
++
++
++def text(language, key, **values):
++    """🗨️ One rendering text in one language."""
++    return fill(TEXTS[key][language], values)
++
++
++def report_of(facts):
++    """📋️ The report of facts whose one reportable condition is a missing partition image."""
++    commands = POLICY["graph"]["provisionCommands"]
++    data = {"partitions": ", ".join(facts["graph"]["missingImages"]), "command": commands.get(facts["platform"], commands["default"])}
++    identifier = "graph.image-missing"
++    rule = RULES[identifier]
++
++    def localized(value):
++        return {language: fill(value[language], data) for language in value}
++
++    finding = {
++        "id": identifier,
++        "area": rule["area"],
++        "owner": rule["owner"],
++        "severity": rule["severities"][0],
++        "subject": "graph",
++        "data": data,
++        "title": localized(rule["title"]),
++        "detail": localized(rule["detail"]),
++        "fix": {"kind": rule["fix"]["kind"], "command": fill(rule["fix"]["command"], data), "note": localized(rule["fix"]["note"])},
++    }
++    return {
++        "version": 1,
++        "atMs": facts["atMs"],
++        "platform": facts["platform"],
++        "verdict": "blocked",
++        "counts": {"error": 1, "warn": 0, "info": 0},
++        "probes": facts["probes"],
++        "findings": [finding],
++        "waits": [],
++        "processes": [],
++        "repairs": [],
++    }
++
++
++def render(language, report):
++    """📄️ The lines of a report without waits, processes, repairs and probes."""
++    lines = [
++        text(language, "header", verdict=text(language, "verdictBlocked")),
++        text(language, "counts", **report["counts"]),
++        "",
++        "## " + text(language, "headingFindings"),
++    ]
++    for row in report["findings"]:
++        lines.append(text(language, "findingLine", severity=text(language, "severityError"), title=row["title"][language], area=row["area"], owner=row["owner"]))
++        lines.append(text(language, "detailLine", detail=row["detail"][language]))
++        lines.append(text(language, "fixCommand", command=row["fix"]["command"], note=row["fix"]["note"][language]))
++    return lines + ["", "## " + text(language, "headingProbes")]
++
++
++def main():
++    """🚀️ Compares every row of the oracle that has this prefix and fails when there is none."""
++    facts = {case["name"]: case["facts"] for case in read("🧪️tests", "🧫️fixtures", "🔣️.json")["cases"] if case["name"].startswith(PREFIX)}
++    rows = [row for row in read("🧪️tests", "🧫️fixtures", "📄️oracle.json")["cases"] if row["name"].startswith(PREFIX)]
++    assert rows and {row["name"] for row in rows} == set(facts), "oracle rows and fixture cases differ"
++    for row in rows:
++        report = report_of(facts[row["name"]])
++        assert json.loads(row["report"]) == report, row["name"] + ": report"
++        english = render("en", report)
++        assert row["en"] == english, row["name"] + ": en"
++        assert row["both"] == english + ["", ""] + render("de", report), row["name"] + ": both"
++    print(f"ok {len(rows)}")
++
++
++if __name__ == "__main__":
++    main()
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🦀️.rs
+@@ -132,19 +132,6 @@
+ }
+ 
+ #[test]
+-fn zz_temporary_print_oracle_rows() {
+-    let fixture = read(include_str!("🧫️fixtures/🔣️.json"));
+-    for case in fixture.g("cases").as_array().iter().filter(|case| case.g("name").s().starts_with("graph image missing")) {
+-        let analysed = analysis::analyze(case.g("facts"));
+-        let built = analysis::build_report(case.g("facts"), &analysed, case.g("repairs").as_array());
+-        let row = Json::obj().with("name", case.g("name").clone()).with("report", Json::Str(built.pretty())).with("en", Json::Arr(report::format_in("en", &built).into_iter().map(Json::Str).collect())).with("both", Json::Arr(report::format(&built, &["en", "de"]).into_iter().map(Json::Str).collect()));
+-        let found: Vec<String> = analysed.findings.iter().map(|row| format!("{}:{}", row.id, row.severity)).collect();
+-        println!("ORACLEROW {}", row.compact());
+-        println!("FOUND {:?} VERDICT {}", found, built.g("verdict").s());
+-    }
+-}
+-
+-#[test]
+ fn published_backing_loss_blocks_doctor_without_a_pending_publication() {
+     let finding = |state, publication| {
+         let partition = Json::obj().with("id", Json::str("leases"))

@@ -1,0 +1,16 @@
+[package]
+name = "ticket-png-source-law"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[lib]
+path = "law.rs"
+
+[dependencies]
+semio-framework-job = { path = "../../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+semio-framework-value = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-framework-pixels = { path = "../../../../../../../../🧰️framework/🔨️modules/🔲️pixels/📦️packages/🦀️rust" }
+semio-framework-io-base64 = { path = "../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+serde_json = "1"

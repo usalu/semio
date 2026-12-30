@@ -343,7 +343,7 @@ export { Aside, NotFound, RouteLink, Spinner, navigateOwnedRoute, parseOwnedRout
 export { Badge, EmptyState, ErrorView, StatCard, StatusChip, UI_ELEMENT_REGISTRY, type BadgeProps, type EmptyStateProps, type ErrorViewProps, type StatCardProps, type StatusChipProps, type StatusTone } from "./🚦️status-surface/🟦️.tsx";
 export { Section, type SectionProps } from "./🖲️section/🟦️.tsx";
 export { DesktopTitlebar, NavbarTrailingChromeSlot, publishShellNavbarTrailingEndWidthPx, readDocumentFullscreenActive, toggleDocumentFullscreen, type DesktopTitlebarProps, useDocumentFullscreen } from "./🖥️fullscreen/🟦️.tsx";
-export { WINDOW_SEARCH_USER, engagementActionTokenEquals, isSearchSuggestionActionTarget, searchActiveCompletionSuffix, searchCompletionSuffix } from "./🔎️window-search/🟦️.ts";
+export { engagementActionTokenEquals, isSearchSuggestionActionTarget, searchActiveCompletionSuffix, searchCompletionSuffix } from "./🔎️window-search/🟦️.ts";
 export { ChromeAwareWindowScrollSurface, shellChromeSectionTitleClassName, windowChromeControlButtonClass, windowControlsCapActiveSplitClass, windowEngagementMaxWidthPx, windowMeasureControlClass, windowMeasureGroupChildrenClass, windowMeasureGroupHeaderClass, windowMeasureLabelClass, windowMeasureSectionClass, windowMeasureTileClass, windowMeasureTileNestedClass, windowMeasureToggleClass, windowMeasureToggleCompactClass, windowMeasuresStackInnerClass, windowRailChromeLabelActionClass } from "./🧱️window-chrome/🟦️.tsx";
 
 export { CatalogIcon, type CatalogIconProps } from "@semio-tech/ui/elements/Icons";

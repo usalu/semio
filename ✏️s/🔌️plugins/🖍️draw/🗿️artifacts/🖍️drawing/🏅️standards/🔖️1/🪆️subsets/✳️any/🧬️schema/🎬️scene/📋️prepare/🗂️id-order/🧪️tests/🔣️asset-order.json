@@ -1,0 +1,56 @@
+{
+  "ids": [
+    "small",
+    "zeta",
+    "échantillon",
+    "other",
+    "échantillon",
+    "雪"
+  ],
+  "eligible": [
+    1,
+    2,
+    4,
+    5
+  ],
+  "cases": [
+    {
+      "chunks": [
+        "é",
+        "chan",
+        "tillon"
+      ],
+      "ordinal": 2
+    },
+    {
+      "chunks": [
+        "雪"
+      ],
+      "ordinal": 5
+    },
+    {
+      "chunks": [
+        "ze",
+        "ta"
+      ],
+      "ordinal": 1
+    },
+    {
+      "chunks": [
+        "small"
+      ],
+      "ordinal": null
+    },
+    {
+      "chunks": [
+        "é",
+        "chan"
+      ],
+      "ordinal": null
+    },
+    {
+      "chunks": [],
+      "ordinal": null
+    }
+  ]
+}

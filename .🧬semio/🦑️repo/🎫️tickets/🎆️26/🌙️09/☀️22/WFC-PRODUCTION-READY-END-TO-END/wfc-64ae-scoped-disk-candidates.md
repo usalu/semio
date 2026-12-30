@@ -1,0 +1,7 @@
+# 64ae scoped disk candidates
+
+Read-only bounded observation at `20261229T220824612Z-39499-jcvpit`: the only compiler lane with recorded logical size above 300 MiB was the old 46e2 WFC lane `pd65359` (8,625,377,196 logical bytes), and its exact managed plan reported `held` in the preceding [disk preflight](wfc-46e2-retired-lane-disk-preflight.md). The restart hold is independently renewable and the owner must recheck it; no safe removal is inferred from absence of live markers.
+
+The existing ticket generated root has 435 top-level regular files totaling 216,171,722 bytes before physical allocation adjustment (`20261229T220831255Z-39654-tfdn35`), less than the requested 300 MiB even if every file were disposable; those include active and historical diagnostic evidence, so this is not a deletion plan. Shallow inspection of two named generated compiler dependency directories saw many nonregular entries and no demonstrated >300 MiB of uniquely owned blocks (`20261229T220838077Z-39923-auren9`); links and shared owners must not be counted as reclaimable. Browser caches, active receipts, other workers and large trees were not disturbed.
+
+No clearly retired, owner-approved >300 MiB candidate was established by this bounded search. The root owner separately controls any ordinary repository dry-run and exact fresh eligibility rechecks. No cleanup, build, source edit or hold change was performed.

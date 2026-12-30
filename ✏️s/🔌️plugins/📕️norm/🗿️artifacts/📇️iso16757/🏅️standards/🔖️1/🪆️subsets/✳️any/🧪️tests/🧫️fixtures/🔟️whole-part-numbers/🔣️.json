@@ -1,0 +1,100 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "check": "iso16757.5.6.10.partNumber",
+  "openPath": "partNumberRule.source",
+  "cases": [
+    {
+      "id": "reference",
+      "source": "dn * 10 + 50",
+      "dn": 50.0,
+      "partNumber": "550"
+    },
+    {
+      "id": "whole-quotient",
+      "source": "dn / 5",
+      "dn": 50.0,
+      "partNumber": "10"
+    },
+    {
+      "id": "whole-input-with-a-fraction-in-between",
+      "source": "dn * 2",
+      "dn": 50.5,
+      "partNumber": "101"
+    },
+    {
+      "id": "binary-representation-error",
+      "source": "dn * 10",
+      "dn": 1.1,
+      "partNumber": "11"
+    },
+    {
+      "id": "binary-representation-error-of-a-sum",
+      "source": "(0.1 + 0.2) * 10 + dn",
+      "dn": 50.0,
+      "partNumber": "53"
+    },
+    {
+      "id": "half",
+      "source": "dn / 4",
+      "dn": 50.0,
+      "notWhole": {
+        "en": "12.5",
+        "de": "12,5"
+      }
+    },
+    {
+      "id": "just-below-the-next-whole-number",
+      "source": "dn / 1000",
+      "dn": 50999.0,
+      "notWhole": {
+        "en": "50.999",
+        "de": "50,999"
+      }
+    },
+    {
+      "id": "periodic",
+      "source": "dn / 3",
+      "dn": 50.0,
+      "notWhole": {
+        "en": "16.666666666666668",
+        "de": "16,666666666666668"
+      }
+    },
+    {
+      "id": "negative",
+      "source": "0 - dn / 4",
+      "dn": 50.0,
+      "notWhole": {
+        "en": "-12.5",
+        "de": "-12,5"
+      }
+    },
+    {
+      "id": "below-one",
+      "source": "dn / 1000",
+      "dn": 50.0,
+      "notWhole": {
+        "en": "0.05",
+        "de": "0,05"
+      }
+    },
+    {
+      "id": "fraction-of-the-input",
+      "source": "dn",
+      "dn": 50.5,
+      "notWhole": {
+        "en": "50.5",
+        "de": "50,5"
+      }
+    },
+    {
+      "id": "small-fraction-of-a-large-number",
+      "source": "dn * 1000000 + 0.001",
+      "dn": 50.0,
+      "notWhole": {
+        "en": "50000000.001",
+        "de": "50000000,001"
+      }
+    }
+  ]
+}

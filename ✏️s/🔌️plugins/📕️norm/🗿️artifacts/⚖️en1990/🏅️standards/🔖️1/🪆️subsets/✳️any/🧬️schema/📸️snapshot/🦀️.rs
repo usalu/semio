@@ -168,6 +168,10 @@ impl En1990Snapshot {
                 label_de: "Büroträger B1".into(),
                 rd_str: 250_000.0,
                 rd_geo: 250_000.0,
+                rd_str_accidental: 0.0,
+                rd_geo_accidental: 0.0,
+                rd_str_seismic: 0.0,
+                rd_geo_seismic: 0.0,
                 rd_equ_stab: 200_000.0,
                 rd_equ_destab: 180_000.0,
                 rd_fat: 0.0,
@@ -229,7 +233,7 @@ impl En1990Snapshot {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto") };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// ⚖️ Kind of a permanent action: unfavourable, favourable or prestress.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
@@ -383,6 +387,10 @@ pub struct Member {
     pub label_de: String,
     pub rd_str: f64,
     pub rd_geo: f64,
+    pub rd_str_accidental: f64,
+    pub rd_geo_accidental: f64,
+    pub rd_str_seismic: f64,
+    pub rd_geo_seismic: f64,
     pub rd_equ_stab: f64,
     pub rd_equ_destab: f64,
     pub rd_fat: f64,

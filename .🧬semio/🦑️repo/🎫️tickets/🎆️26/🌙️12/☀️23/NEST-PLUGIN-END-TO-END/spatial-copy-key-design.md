@@ -1,0 +1,13 @@
+# Spatial interactive copy identity migration
+
+Interactive copy keys use `copy:{rawPartId}#{zeroBasedCopy}`. Parse the prefix first and split only at the final `#`; require a nonempty raw ID and canonical decimal u32 (no leading zeros except zero). Part and target keys remain `part:{rawId}` and `container:{rawId}`. This makes a part named `container:x` copy 0 distinct from a target named `x#0`; Unicode and all separators remain part of raw IDs. No untagged alias is accepted. Persisted placement keys, mutation payloads, and diff identifiers remain unchanged.
+
+The runtime change must be one batch: viewer scene key_id/parse_key; selection classification in inspector and dispatch; action, selection, held/peer/preview producers and consumers; tree and marker labels using raw human-readable IDs rather than interactive prefixes; Rust tests and interactive-only fixture fields; ticket spatial-copy-selection-check.py; copy-selection-order.json and spatial-stock-preview.json; scene/paint interaction fixtures and isolated checks. Do not rewrite archive/diff fixtures or text containing partId/copy fields. Viewer coordination with mesh_reopen completed.
+
+The pointerless action accepts the selected interactive key through the same parser; its target text input remains raw `targetId#oneBasedCopy; x; y; z`. A full producer/consumer audit is required before switching the runtime parser. The fixture and independent check here are a draft; no runtime key change has been applied.
+
+## Implemented and checked
+
+The runtime selection codec now emits canonical `copy:{rawPartId}#{zeroBasedCopy}` keys and right-splits the final separator. Target and part kind keys retain their distinct prefixes; displayed labels and persisted `(partId, copy)` identities are unchanged. Scene/paint, the artifact tree, inspector classification, selection and preview fixtures, and their SQLite oracles use the new interaction identity. The inspector only offers pointerless placement when the selected copy is in stock, uncommitted, and loading step is All; the reducer also rejects filtered steps.
+
+Independent Python copy-key vectors and the extracted actual Rust encoder/decoder pass the Unicode, separator, canonical-number and target-collision cases. The SQLite stock-order oracle with extracted Rust selection passes eight cases and an empty-stock case. The SQLite stock-preview oracle and extracted stock-filtering function pass. Rust parse-only checks pass for the seven modified scene, paint, inspector, artifact and test files. The added viewer and inspector native unit tests have not been run in the full package; no native build was started under the coordinator's disk constraint.

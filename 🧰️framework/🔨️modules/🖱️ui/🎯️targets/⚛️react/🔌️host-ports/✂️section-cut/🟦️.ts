@@ -423,6 +423,12 @@ function* trapezoids(frame: SectionFrame, tolerance: number, edges: readonly Sec
   return { triangles, inside };
 }
 
+/** 🪜️ Triangulates verified analytic boundaries with the same even-odd rule as mesh sections. */
+export function* triangulateSectionLoops(frame: SectionFrame, tolerance: number, edges: readonly SectionSegment[]): Generator<void, SectionTriangle[]> {
+  const { triangles } = yield* trapezoids(frame, tolerance, edges, []);
+  return triangles;
+}
+
 /**
  * 📏️ The separate pieces of an even-odd area whose contours do not cross, in the order of their outer contours: the loops
  * of an outer contour and its holes, and the piece's width: the shorter side of the rectangle with its area and the length
@@ -459,15 +465,16 @@ export function sectionPieces(loops: readonly (readonly SectionPoint2[])[]): { l
     for (const ring of rings) {
       const points = loops[ring]!;
       let twice = 0;
+      const origin = points[0]!;
       for (let index = 0; index < points.length; index++) {
         const a = points[index]!, b = points[(index + 1) % points.length]!;
-        twice += a[0] * b[1] - b[0] * a[1];
+        twice += (a[0] - origin[0]) * (b[1] - origin[1]) - (b[0] - origin[0]) * (a[1] - origin[1]);
         length += Math.hypot(b[0] - a[0], b[1] - a[1]);
       }
       area += (ring === outer ? 0.5 : -0.5) * Math.abs(twice);
     }
     const positive = Math.max(0, area), rest = length * length - 16 * positive;
-    return { loops: rings, width: rest >= 0 ? (length - Math.sqrt(rest)) / 4 : Math.sqrt(positive) };
+    return { loops: rings, width: rest >= 0 ? (positive === 0 ? 0 : (4 * positive) / (length + Math.sqrt(rest))) : Math.sqrt(positive) };
   });
 }
 

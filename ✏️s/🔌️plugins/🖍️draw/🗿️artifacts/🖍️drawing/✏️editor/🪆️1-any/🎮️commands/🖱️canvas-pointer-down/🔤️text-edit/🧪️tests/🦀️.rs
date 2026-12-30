@@ -130,15 +130,22 @@ fn enter_on_a_selected_text_opens_it_in_place() {
 }
 
 #[test]
-fn a_double_click_on_a_selected_path_opens_its_nodes() {
-    for utility in ["selectDirect", "selectLasso"] {
+fn a_double_click_on_a_selected_path_addresses_its_window() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("window-target.json")).unwrap();
+    for row in rows.as_array().unwrap() {
         let mut session = session();
-        session.active_utility_id = utility.into();
+        session.active_utility_id = row["utility"].as_str().unwrap().into();
+        session.window_id = row["window"].as_str().map(str::to_string);
         session.interaction.ids = vec!["initial-layer".into()];
         let base = DrawingToolBase { document: std::sync::Arc::new(default_drawing_document("text-edit", None)), operation: Some(operation()) };
-        let emit = session.finish_draft_or_edit_text(base).unwrap();
-        assert!(emit.artifact_mutations.is_empty());
-        assert!(matches!(emit.effects.as_slice(), [Effect::SetActiveUtility { utility_id, .. }] if utility_id == "editNodes"), "{utility}");
+        match row["expected"].as_str() {
+            Some(expected) => {
+                let emit = session.finish_draft_or_edit_text(base).unwrap();
+                assert!(emit.artifact_mutations.is_empty());
+                assert!(matches!(emit.effects.as_slice(), [Effect::SetActiveUtility { window_id, utility_id }] if window_id == expected && utility_id == "editNodes"));
+            }
+            None => assert!(session.finish_draft_or_edit_text(base).is_err()),
+        }
     }
 }
 

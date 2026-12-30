@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """📚️ Independent EN 1994 catalogue oracle (stdlib only): numeric strip integration, numeric double integration of curvature and RK4 time stepping, written without reference to the Rust closed forms. Prints the spec worked examples E1-01..E1-12 as JSON."""
 from __future__ import annotations
+import importlib.util
+import functools
 import json, math, sys
 
 from pathlib import Path
@@ -14,6 +16,9 @@ def registry_number(row: str) -> float:
 
 EA = 210e9
 ES = 210e9
+_SPEC = importlib.util.spec_from_file_location("en1994_registry_rows", Path(__file__).resolve().parents[1] / "🔖️registry-rows" / "🐍️.py")
+ROWS = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(ROWS)
 
 
 def strips(top, bot, width, n):
@@ -135,13 +140,12 @@ def protected_temperature(t_end, am_v, d_p, lam_p, c_p, rho_p):
             return 545 + 17820 / (th - 731)
         return 650
 
-    phi = c_p * rho_p / (ca(20) * 7850) * d_p * am_v
-
     def rate(t, th):
         g = theta_g(t)
+        phi = c_p * rho_p / (ca(th) * 7850) * d_p * am_v
         dg = (theta_g(t + 0.5) - theta_g(t - 0.5 if t > 0.5 else 0.0)) / (1.0 if t > 0.5 else 0.5)
         r = (lam_p / d_p) * am_v / (ca(th) * 7850) * (g - th) / (1 + phi / 3) - (math.exp(phi / 10) - 1) * dg
-        return max(r, 0.0) if g - th > 0 else r
+        return max(r, 0.0) if dg > 0 else r
 
     th, t, dt = 20.0, 0.0, 1.0
     while t < t_end - 1e-9:
@@ -448,24 +452,26 @@ def rebar_resistance(n):
 def chi_lt_root(m_pl, mcr, h_over_b, welded):
     """🌀 EN 1993-1-1 6.3.2.2 with Table 6.4 curves a/b (rolled) and c/d (welded), as the smaller root of lambda^2 chi^2 - 2 phi chi + 1 = 0 instead of the closed form 1/(phi + sqrt(phi^2 - lambda^2))."""
     lam = math.sqrt(m_pl / mcr)
-    alpha = {(False, True): 0.21, (False, False): 0.34, (True, True): 0.49, (True, False): 0.76}[(welded, h_over_b <= 2.0)]
-    phi = 0.5 * (1 + alpha * (lam - 0.2) + lam * lam)
+    curve = ROWS.table("1-1.ltb.imperfection")
+    alpha = curve["welded" if welded else "rolled"][0 if h_over_b <= curve["depth-limit"][0] else 1]
+    phi = 0.5 * (1 + alpha * (lam - curve["plateau"][0]) + lam * lam)
     roots = [(phi - sg * math.sqrt(max(phi * phi - lam * lam, 0.0))) / (lam * lam) for sg in (1, -1)]
     return lam, min(1.0, min(r for r in roots if r > 0))
 
 
 def patch_loading_a(hw, tw, bf, tf, fyw, fyf, ss, a, gamma):
     """🧷 EN 1993-1-5 section 6 type a: both m2 variants are evaluated and the one consistent with lambda_F > 0.5 is kept."""
-    kf = 6 + 2 * (hw / a) ** 2
-    fcr = 0.9 * kf * EA * tw ** 3 / hw
+    row = ROWS.table("1-1.patch.resistance")
+    kf = row["buckling"][0] + row["buckling"][1] * (hw / a) ** 2
+    fcr = row["critical"][0] * kf * EA * tw ** 3 / hw
     m1 = fyf * bf / (fyw * tw)
     def at(m2):
         ly = min(ss + 2 * tf * (1 + math.sqrt(m1 + m2)), a)
         return ly, math.sqrt(ly * tw * fyw / fcr)
     ly, lam = at(0.0)
-    if lam > 0.5:
-        ly, lam = at(0.02 * (hw / tf) ** 2)
-    chi = min(0.5 / lam, 1.0)
+    if lam > row["slenderness"][0]:
+        ly, lam = at(row["stretch"][0] * (hw / tf) ** 2)
+    chi = min(row["reduction"][0] / lam, 1.0)
     return chi * ly * tw * fyw / gamma, chi, ly
 
 
@@ -552,7 +558,8 @@ def creep_shrinkage(sec, ys, beff, hc, fck_mpa, phi, psi_l, eps_cs, length, g, q
 
 
 def critical_temperature(mu0):
-    return 39.19 * math.log(1 / (0.9674 * mu0 ** 3.833) - 1) + 482
+    row = functools.partial(ROWS.value, "1-2.critical-temperature")
+    return row("factor") * math.log(1 / (row("scale") * mu0 ** row("exponent")) - 1) + row("offset")
 
 
 def critical_temperature_by_inversion(mu0):
@@ -583,13 +590,14 @@ def vectors():
     v["mpl_partial_sb"] = half
     ma = 628.4e-6 * fy
     v["mpl_linear"] = ma + (full - ma) * 0.5
-    v["eta_min_8m"] = max(1 - (355 / 355) * (0.75 - 0.03 * 8), 0.4)
+    degree = functools.partial(ROWS.value, "1-1.connection.min-degree")
+    v["eta_min_8m"] = max(1 - (degree("reference-strength") / 355) * (degree("constant") - degree("slope") * 8), degree("floor"))
     d, fu = 0.019, 450e6
     v["prd1"] = 0.8 * fu * math.pi * d * d / 4 / 1.25
     v["prd2"] = 0.29 * 1.0 * d * d * math.sqrt(30e6 * 33e9) / 1.25
     v["prd_sheet"] = min(v["prd1"], v["prd2"]) * min(0.7 * (0.1 / 0.05) * (0.095 / 0.05 - 1), 0.85)
     v["prd_two_per_rib"] = min(v["prd1"], v["prd2"]) * min(0.7 / math.sqrt(2) * (0.1 / 0.05) * (0.095 / 0.05 - 1), 0.70)
-    v["stud_gap"] = max(5 * d / 0.60, 0.60 / min(6 * 0.085, 0.8))
+    v["stud_gap"] = max(5 * d / 0.60, 0.60 / min(ROWS.value("1-1.stud.max-spacing", "slab-factor") * 0.085, ROWS.value("1-1.stud.max-spacing", "limit") / 1e3))
     v["asf_req"] = (81656 / 0.150 / 0.200) * 0.100 / (500e6 / 1.15)
     av = 5381e-6 - 2 * 0.150 * 0.0107 + (0.0071 + 2 * 0.015) * 0.0107
     v["vpl"] = av * fy / math.sqrt(3)
@@ -612,10 +620,11 @@ def vectors():
     xs = nc / (0.85 * 20e6)
     v["slab_partial"] = nc * (h - 0.5 * xs - ep + (ep - e) * 0.6) + min(1.25 * 4000 * (1 - 0.6), 4000)
     v["slab_mk"] = 1.0 * 0.125 / 1.25 * (200e6 * ap / 1.0 + 0.04e6)
-    k_v = min(2.0, 1 + math.sqrt(200 / 125))
-    rho_v = min(ap / (0.4 * 0.125), 0.02)
-    v_c = 0.18 / 1.5 * k_v * (100 * rho_v * 30) ** (1 / 3)
-    v_min = 0.035 * k_v ** 1.5 * math.sqrt(30)
+    shear = functools.partial(ROWS.value, "1-1.slab.punching")
+    k_v = min(shear("size-limit"), 1 + math.sqrt(shear("size") / 125))
+    rho_v = min(ap / (0.4 * 0.125), shear("ratio-limit"))
+    v_c = shear("strength") / 1.5 * k_v * (100 * rho_v * 30) ** (1 / 3)
+    v_min = shear("minimum") * k_v ** 1.5 * math.sqrt(30)
     v["slab_vv"] = max(v_c, v_min) * 1e6 * 0.4 * 0.125
     n0 = EA / 33e9
     nl = n0 * (1 + 1.1 * 2.5)
@@ -638,7 +647,7 @@ def vectors():
     v["cont_end_unequal_mb"] = -continuous([8.0, 6.0], [q, q], e1, e1, 0.0)[0][1]
     v["enc_mb"], v["enc_md"] = encased_polygon()
     v["beta1_k01"], v["beta2_k01"] = beta_factors(0.1)
-    v["girder_cross_ribbed"], v["girder_cross_solid"], v["girder_as_min"] = 2.5 * 0.022, 4.0 * 0.022, 0.002 * 0.25
+    v["girder_cross"], v["girder_as_min"] = 4.0 * 0.022, 0.002 * 0.25
     v["delta_sigma_ts_example"] = registry_number("ndp.en1994.1-1.tension-stiffening") * (0.30 * 30.0 ** (2.0 / 3.0) * 1e6) / ((0.02 * 8e-4) / (0.01 * 2e-4) * 0.015)
     v["end_plate_open"] = end_plate_bearing(0.85 * 30e6 / 1.5, 0.2, 0.1, 1.0, 0.25)
     v["end_plate_capped"] = end_plate_bearing(0.85 * 30e6 / 1.5, 0.1, 0.1, 5.0, 5.0)
@@ -662,7 +671,8 @@ def vectors():
     v["chi_lt_rolled_lambda"], v["chi_lt_rolled"] = chi_lt_root(500e3, 1500e3, 1.8, False)
     v["chi_lt_welded"] = chi_lt_root(500e3, 1500e3, 3.0, True)[1]
     v["patch_f_rd"], v["patch_chi"], v["patch_ly"] = patch_loading_a(0.6, 0.008, 0.2, 0.014, 355e6, 355e6, 0.1, 1.0, 1.0)
-    v["patch_interaction"] = (0.8 * 150e3 / v["patch_f_rd"] + 300e3 / 450e3) / 1.4
+    share, limit = ROWS.table("1-1.patch.resistance")["interaction"]
+    v["patch_interaction"] = (share * 150e3 / v["patch_f_rd"] + 300e3 / 450e3) / limit
     mass = (10e3 + 0.3 * 15e3) / 9.80665
     v["vibration_mass"] = mass
     v["vibration_f1"] = beam_frequency_fd(8.0, EA * 6e-4, mass)

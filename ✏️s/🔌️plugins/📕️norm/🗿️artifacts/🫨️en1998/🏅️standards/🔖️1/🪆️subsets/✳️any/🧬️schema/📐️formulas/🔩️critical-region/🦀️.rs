@@ -36,14 +36,30 @@ fn class_key(class: DuctilityClass) -> Option<&'static str> {
     }
 }
 
-/// 🔩 The system whose ductility class governs the detailing of a building: the strictest class, the last of equals.
-pub fn governing_system(systems: &[En1998System]) -> Option<&En1998System> {
+/// 🔩 What governs the detailing of a building: the strictest ductility class of its systems, and the basic behaviour factor q₀·αu/α1 and the period T₁ of the ductile system that asks for the largest curvature ductility. A column belongs to the systems of both directions, so none of them may be left out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Governing {
+    pub class: DuctilityClass,
+    pub q0: f64,
+    pub t1_s: f64,
+}
+
+/// 🔩 Basic value of the behaviour factor of a system, `q₀·αu/α1`: Table 5.1 of EN 1998-1 holds αu/α1, the entered q₀ does not.
+pub fn basic_behaviour_factor(system: &En1998System) -> f64 {
+    system.q0 * system.alpha_u_over_alpha_1.max(1.0)
+}
+
+/// 🔩 The [`Governing`] class, factor and period of the systems with the periods of their directions; `None` without a system.
+pub fn governing_system(systems: &[En1998System], periods: &part_1::Periods, tc: f64) -> Option<Governing> {
     let rank = |class: DuctilityClass| match class {
         DuctilityClass::Dch => 2,
         DuctilityClass::Dcm => 1,
         DuctilityClass::Dcl => 0,
     };
-    systems.iter().max_by_key(|s| rank(s.ductility_class))
+    let class = systems.iter().map(|s| s.ductility_class).max_by_key(|class| rank(*class))?;
+    let demand = |s: &En1998System| curvature_ductility(basic_behaviour_factor(s), periods.of(s.direction), tc);
+    let system = systems.iter().filter(|s| (s.ductility_class == DuctilityClass::Dcl) == (class == DuctilityClass::Dcl)).max_by(|a, b| demand(a).total_cmp(&demand(b)))?;
+    Some(Governing { class, q0: basic_behaviour_factor(system), t1_s: periods.of(system.direction) })
 }
 
 /// 🔩 Curvature ductility factor μ_φ = 2 q₀ − 1 for T₁ ≥ T_C and 1 + 2 (q₀ − 1) T_C/T₁ for T₁ < T_C (EN 1998-1 5.2.3.4(3)); NaN without a period.
@@ -73,7 +89,7 @@ pub fn nu_d(r: &En1998CriticalRegion) -> f64 {
     r.axial_force_n / (r.section_width_m * r.section_depth_m * r.concrete_design_strength_mpa * 1.0e6)
 }
 
-/// 🔩 Detailing limits and provided values of a critical region of a beam or column of the ductility class, `None` for DCL, a wall or brace, or a missing section; `q0`, `t1` and `tc` give μ_φ of Eq. (5.15).
+/// 🔩 Detailing limits and provided values of a critical region of a beam or column of the ductility class, `None` for DCL, a wall or brace, or a missing section; `q0` (with αu/α1), `t1` and `tc` give μ_φ of Eq. (5.15), see [`governing_system`].
 pub fn detail(r: &En1998CriticalRegion, role: MemberKind, class: DuctilityClass, q0: f64, t1: f64, tc: f64, annex: AnnexChoice) -> Option<Detailing> {
     let key = class_key(class)?;
     let column = match role {
@@ -86,7 +102,7 @@ pub fn detail(r: &En1998CriticalRegion, role: MemberKind, class: DuctilityClass,
     }
     let n = |name: &str| ndp_number(&format!("ndp.en1998.en1.rc.{name}"), annex);
     let (large, core) = (r.section_width_m.max(r.section_depth_m), r.core_width_m.min(r.core_depth_m));
-    let whole_height = column && r.clear_length_m / large < n("column.critical-length.full-height-slenderness");
+    let whole_height = column && r.clear_length_m > 0.0 && r.clear_length_m / large < n("column.critical-length.full-height-slenderness");
     let critical_length_m = if !column {
         n(&format!("beam.critical-length.depth-factor.{key}")) * r.section_depth_m
     } else if whole_height {

@@ -1,0 +1,5 @@
+# Selected PDF and XLSX preflight — cut 968fe4f70180
+
+The repository manifestClosureV1 over the five exact Norms roots, scope package and tests none, returns 1,962 path crates including 56 PDF and 43 XLSX package names. PDF mutation owners and XLSX worksheet/calculation owners are in this conservative closure. It walks declared possible manifest dependencies and is not an authoritative target/feature Cargo unit graph; it does not prove each owner will compile for WASI.
+
+Earlier actual PDF checking saw 75 leaf custody failures in a run concurrent with a mutation-authority projection rewrite; prior audit records that cross-generation mismatch as a candidate, not an established cause, and its follow-up never reached rustc. No fresh PDF authority failure or passing PDF owner compile is established for this immutable cut. The shared authority domain schema matches current live bytes, but that is not proof of PDF leaf custody. XLSX split is owned by Startup; no exact new over-budget compile unit was measured in this read-only check. No source was changed and no Cargo or browser job was run.

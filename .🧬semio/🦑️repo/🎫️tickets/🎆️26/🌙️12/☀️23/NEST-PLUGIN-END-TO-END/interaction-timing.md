@@ -1,0 +1,5 @@
+# Mounted interaction timing evidence
+
+When `--dom-evidence` is enabled, the mounted observation starts fresh browser PerformanceObservers immediately before example selection and ends them after the requested interactions, or marks the interval interrupted on failure. The controls JSON records the page time origin, exact start/end and duration, supported and unavailable entry types, and bounded aggregate counts and maxima for long tasks and browser-admitted Event Timing entries. The Event Timing observer requests the standard 16 ms minimum threshold; results cover only entries admitted and delivered by the browser, not every input or a complete latency distribution. A bounded two-animation-frame/250 ms flush follows the recorded interval and does not extend it. No performance threshold changes pass or failure.
+
+`interaction-timing-check.mjs` passed synthetic observer-boundary, aggregation, flush and unsupported-type cases. The mounted observation module imported successfully. No real Chrome or product performance claim was produced by this check.

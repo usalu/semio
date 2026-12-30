@@ -24,8 +24,6 @@ name = "ifc-admission"
 path = "../../📤️ifc-admission/🧪️tests/🦀️.rs"
 
 [dependencies]
-semio-s-spatial-kernel-semio-session = { path = "../../../../../../../../../../../🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/📦️packages/🦀️rust" }
-semio-s-artifact-stdio-step-geometry = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust" }
 semio-framework = { workspace = true }
 semio-framework-2d-compute = { workspace = true }
 semio-framework-dsl-record = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
@@ -40,9 +38,11 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-iso16757-checks-common = { workspace = true }
 semio-s-artifact-norm-iso16757-examples = { workspace = true }
+semio-s-artifact-norm-iso16757-draft-editor = { workspace = true }
+semio-s-artifact-norm-iso16757-ifc-transfer = { workspace = true }
+semio-s-artifact-norm-iso16757-spec-trace = { workspace = true }
 semio-s-artifact-norm-iso16757-field-meta = { workspace = true }
 semio-s-artifact-norm-iso16757-handcrafted = { workspace = true }
-semio-s-artifact-norm-iso16757-spec-trace = { workspace = true }
 semio-s-artifact-norm-iso16757-inferences = { workspace = true }
 semio-s-artifact-norm-iso16757-io = { workspace = true }
 semio-s-artifact-norm-iso16757-model = { workspace = true }
@@ -55,6 +55,8 @@ semio-framework-pack-json = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-norm-iso16757-scene = { workspace = true }
 semio-s-plugin-norm-structural-scene = { workspace = true }
+semio-s-artifact-stdio-step-geometry = { workspace = true }
+semio-s-spatial-kernel-semio-session = { workspace = true }
 
 [dev-dependencies]
 semio-framework-job = { workspace = true, features = ["testkit"] }

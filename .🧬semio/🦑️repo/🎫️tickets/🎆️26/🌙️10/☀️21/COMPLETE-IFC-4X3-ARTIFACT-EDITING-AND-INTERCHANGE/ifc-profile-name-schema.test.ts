@@ -1,0 +1,1 @@
+import {expect,test} from "bun:test";import Ajv from "ajv/dist/2020";import schema from "./ifc-profile-name.schema.json";import vectors from "./ifc-profile-name-cases.json";test("profile path vector is closed and language neutral",()=>{const valid=new Ajv({strict:true}).compile(schema);expect(valid(vectors)).toBe(true);expect(valid({...vectors,unknown:true})).toBe(false)});

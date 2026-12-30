@@ -1,0 +1,11 @@
+[
+ {
+  "file": "Cargo.toml",
+  "replace": [
+   [
+    "    \"🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/📦️packages/🦀️rust\",\n",
+    "    \"🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/📦️packages/🦀️rust\",\n    \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/💥️broken/📦️packages/🦀️rust\",\n    \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/📦️packages/🦀️rust\",\n    \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/📦️packages/🦀️rust\",\n"
+   ]
+  ]
+ }
+]

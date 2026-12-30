@@ -31,6 +31,8 @@
           "steelPlateThicknessM": null,
           "shearPlanes": null,
           "fUK": null,
+          "loadDirection": null,
+          "loadAngleRad": null,
           "actions": {
             "removed": [],
             "inserted": [],
@@ -40,6 +42,7 @@
                 "id": "g",
                 "patch": {
                   "kind": "imposed",
+                  "category": null,
                   "loadDuration": null,
                   "fKN": null
                 }

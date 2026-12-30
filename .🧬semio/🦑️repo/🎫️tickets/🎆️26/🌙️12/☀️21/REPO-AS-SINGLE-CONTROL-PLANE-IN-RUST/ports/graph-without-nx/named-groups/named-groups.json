@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "name": "plain project: the authored repeat of the project tree is dropped",
+      "facts": {
+        "root": "a",
+        "owner": "a",
+        "runner": "r",
+        "tools": [
+          "javascript"
+        ],
+        "toolchains": {
+          "javascript": {
+            "files": [
+              "lock"
+            ],
+            "environment": [
+              "CI"
+            ],
+            "commands": [
+              "node -v"
+            ]
+          }
+        },
+        "runtimeStateDirectories": [
+          "state"
+        ],
+        "generatedDirectories": [
+          "out"
+        ],
+        "ephemeralOwnerGlobs": [],
+        "opacity": {
+          "prefixes": [
+            ".p",
+            ".d"
+          ],
+          "digestHex": 8
+        },
+        "exampleCollections": [
+          "🧫️fixtures",
+          "🧫️examples",
+          "🧪️fixtures",
+          "🧪️examples"
+        ],
+        "moduleMember": "🔨️modules",
+        "default": [
+          "{workspaceRoot}/a/**/*",
+          "extra"
+        ],
+        "production": [],
+        "exclusions": [
+          "!{projectRoot}/dist"
+        ]
+      },
+      "expected": {
+        "default": [
+          "{projectRoot}/**/*",
+          {
+            "runtime": "node -p \"process.platform.concat(process.arch)\""
+          },
+          "{workspaceRoot}/lock",
+          {
+            "env": "CI"
+          },
+          {
+            "runtime": "node -v"
+          },
+          "!{workspaceRoot}/state/**/*",
+          "!{projectRoot}/**/out/**/*",
+          "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+          "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*",
+          "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+          "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*",
+          "!{workspaceRoot}/r/**/🧪️tests/**/*",
+          "extra",
+          "!{projectRoot}/dist"
+        ],
+        "production": [
+          "{projectRoot}/**/*",
+          {
+            "runtime": "node -p \"process.platform.concat(process.arch)\""
+          },
+          "{workspaceRoot}/lock",
+          {
+            "env": "CI"
+          },
+          {
+            "runtime": "node -v"
+          },
+          "!{workspaceRoot}/state/**/*",
+          "!{projectRoot}/**/out/**/*",
+          "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+          "!{projectRoot}/**/.p[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*",
+          "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]",
+          "!{projectRoot}/**/.d[a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9][a-f0-9]/**/*",
+          "!{workspaceRoot}/r/**/🧪️tests/**/*",
+          "extra",
+          "!{projectRoot}/dist",
+          "!{projectRoot}/**/🧪️tests/**/*",
+          "!{projectRoot}/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+          "!{projectRoot}/**/!(🔨️modules)/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+          "!{workspaceRoot}/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+          "!{workspaceRoot}/**/!(🔨️modules)/{🧫️fixtures,🧫️examples,🧪️fixtures,🧪️examples}/**/*",
+          "!{projectRoot}/**/*.feature",
+          "!{projectRoot}/**/*.stories.{ts,tsx}"
+        ]
+      }
+    }
+  ]
+}

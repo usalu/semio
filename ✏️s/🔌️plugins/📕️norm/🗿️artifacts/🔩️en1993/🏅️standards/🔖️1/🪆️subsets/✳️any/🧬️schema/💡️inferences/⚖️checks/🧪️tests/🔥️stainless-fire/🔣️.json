@@ -1,0 +1,11 @@
+{
+  "specificHeat": [[20, 455.485], [500, 534.0], [1000, 573.0]],
+  "cases": [
+    {"name": "entered temperature governs", "designTemperature": 550.0, "protectionThickness": 0.02, "rating": "R60", "mu0": 0.3, "temperature": 550.0, "k02": 0.515, "status": "unverifiedBasis"},
+    {"name": "calculated heating governs behind protection", "designTemperature": 20.0, "protectionThickness": 0.02, "rating": "R60", "mu0": 0.3, "temperature": 504.84, "k02": 0.5376, "status": "unverifiedBasis"},
+    {"name": "bare member, R30, entered temperature too low", "designTemperature": 550.0, "protectionThickness": 0.0, "rating": "R30", "mu0": 0.3, "temperature": 820.01, "k02": 0.244, "status": "fail"},
+    {"name": "bare member, R60, entered temperature too low", "designTemperature": 550.0, "protectionThickness": 0.0, "rating": "R60", "mu0": 0.3, "temperature": 938.35, "k02": 0.1093, "status": "fail"},
+    {"name": "entered temperature above the heating", "designTemperature": 700.0, "protectionThickness": 0.02, "rating": "R60", "mu0": 0.3, "temperature": 700.0, "k02": 0.4, "status": "unverifiedBasis"},
+    {"name": "thick protection, R90", "designTemperature": 20.0, "protectionThickness": 0.04, "rating": "R90", "mu0": 0.3, "temperature": 340.45, "k02": 0.6238, "status": "unverifiedBasis"}
+  ]
+}

@@ -3,10 +3,9 @@
 use crate::editor::gltf::commands::records::{lights, member, LIGHTS};
 use crate::editor::gltf::commands::extensions::{slot_info, transform_of, TEXTURE_SLOTS, UNLIT};
 use crate::editor::gltf::commands::{FieldKind, EXTENSION_FIELDS};
-use crate::editor::gltf::commands::{hex_of_linear, node_fields};
+use crate::editor::gltf::commands::{chosen_nodes, hex_of_linear, node_fields};
 use crate::viewer::gltf::surface::panels::{input_row, label};
-#[path = "🖼️thumbnail/🦀️.rs"]
-mod thumbnail;
+use crate::viewer::gltf::surface::thumbnail;
 #[path = "🎞️keyframes/🦀️.rs"]
 mod keyframes;
 #[path = "🦴️rigging/🦀️.rs"]
@@ -18,6 +17,7 @@ use crate::viewer::gltf::surface::{entity_index, text};
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
 use semio_plugin::{Buildable, HasBase, HasChildren, tree_item_desc, tree_item_with_action, ActionFactory, BuiltNode, PanelTreeBuilder, PluginAssemblyError, TreeWindows, UiAssemblyResult, UiText, UiValue};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfAlphaMode, GltfCameraProjection, GltfDocument, GltfInterpolation, GltfJson, GltfSnapshot};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::data_uri;
 use semio_ui_locale::Locale;
 
 fn full() -> PluginAssemblyError {
@@ -90,7 +90,7 @@ fn picture(snapshot: &GltfSnapshot, key: &str, index: usize, locale: Locale) -> 
             let bytes = snapshot.buffers.get(view.buffer)?.get(view.byte_offset..view.byte_offset.checked_add(view.byte_length)?)?;
             thumbnail::of_bytes(bytes, image.mime_type.as_deref().unwrap_or("image/png"))?
         }
-        (Some(uri), None) if uri.starts_with("data:") => {
+        (Some(uri), None) if data_uri::has_scheme(uri) => {
             let mime = image.mime_type.as_deref().filter(|mime| mime.starts_with("image/"))?;
             let bytes = semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::decode_data_uri(uri).ok()?;
             thumbnail::of_bytes(&bytes, mime)?
@@ -201,6 +201,9 @@ fn node_rows(document: &GltfDocument, id: &str, index: usize, locale: Locale) ->
     }
     if let Some(mesh) = node.mesh {
         rows.extend(mesh_rows(document, mesh, Some(index), locale));
+        if node.matrix.is_none() && document.meshes.get(mesh).is_some_and(|mesh| mesh.primitives.first().is_some_and(|primitive| !primitive.targets.is_empty())) {
+            rows.push(button(locale, "animate-weights", "Animate morph weights", "Morph-Gewichte animieren", "gltfAddWeightsAnimation", vec![("id", id.into())]));
+        }
     }
     if let Some(skin) = node.skin {
         rows.extend(rigging::skin_rows(document, skin, locale));
@@ -440,6 +443,7 @@ fn animation_rows(document: &GltfDocument, id: &str, index: usize, locale: Local
         ("add-translation", "Add translation channel — node name or number", "Positionskanal hinzufügen — Knotenname oder Nummer", "gltfAppendTranslationTrack"),
         ("add-rotation", "Add rotation channel — node name or number", "Drehungskanal hinzufügen — Knotenname oder Nummer", "gltfAppendRotationTrack"),
         ("add-scale", "Add scale channel — node name or number", "Skalierungskanal hinzufügen — Knotenname oder Nummer", "gltfAppendScaleTrack"),
+        ("add-weights", "Add morph-weight channel — node name or number", "Morph-Gewicht-Kanal hinzufügen — Knotenname oder Nummer", "gltfAppendWeightsTrack"),
     ] {
         rows.push(input(key, text(locale, en, de), InputKind::Text, "", action, vec![("id", id.into())]));
     }
@@ -530,20 +534,29 @@ pub fn focus(selected: &[String]) -> String {
 }
 
 fn entity_name(document: &GltfDocument, id: &str, locale: Locale) -> String {
+    let at = |family| entity_index(id, family);
     let named = |name: &Option<String>, en: &str, de: &str, index: usize| name.clone().unwrap_or_else(|| format!("{} {index}", text(locale, en, de)));
-    entity_index(id, "node")
-        .and_then(|index| document.nodes.get(index).map(|node| named(&node.name, "Node", "Knoten", index)))
-        .or_else(|| entity_index(id, "material").and_then(|index| document.materials.get(index).map(|material| named(&material.name, "Material", "Material", index))))
-        .unwrap_or_else(|| id.to_string())
+    at("node").and_then(|index| document.nodes.get(index).map(|node| named(&node.name, "Node", "Knoten", index)))
+        .or_else(|| at("material").and_then(|index| document.materials.get(index).map(|material| named(&material.name, "Material", "Material", index))))
+        .or_else(|| at("mesh").and_then(|index| document.meshes.get(index).map(|mesh| named(&mesh.name, "Mesh", "Mesh", index))))
+        .or_else(|| at("camera").and_then(|index| document.cameras.get(index).map(|camera| named(&camera.name, "Camera", "Kamera", index))))
+        .or_else(|| at("scene").and_then(|index| document.scenes.get(index).map(|scene| named(&scene.name, "Scene", "Szene", index))))
+        .or_else(|| at("texture").and_then(|index| document.textures.get(index).map(|texture| named(&texture.name, "Texture", "Textur", index))))
+        .or_else(|| at("image").and_then(|index| document.images.get(index).map(|image| named(&image.name, "Image", "Bild", index))))
+        .or_else(|| at("animation").and_then(|index| document.animations.get(index).map(|animation| named(&animation.name, "Animation", "Animation", index))))
+        .unwrap_or_else(|| if at("asset").is_some() { text(locale, "Document", "Dokument").to_string() } else { id.to_string() })
 }
 
-/// 🧮️ With several entities selected: how many, which one the fields edit, and which actions reach all of them.
+/// 🧮️ Describes the focused fields and the node actions available with several entities selected.
 fn selection_row(document: &GltfDocument, selected: &[String], id: &str, locale: Locale) -> Option<Row> {
     let count = selected.len();
     (count > 1).then(|| {
         let name: String = entity_name(document, id, locale).chars().take(24).collect();
-        let shared = text(locale, "Hide, duplicate, delete and the 3D handles act on all.", "Ausblenden, Duplizieren, Löschen und 3D-Griffe wirken auf alle.");
-        Row::Fact(format!("{count} {}", text(locale, "selected", "ausgewählt")), format!("{} “{name}”. {shared}", text(locale, "Fields edit", "Felder ändern")))
+        let mut detail = format!("{}{name}{}", text(locale, "Fields edit “", "Felder ändern „"), text(locale, "”.", "“."));
+        if !chosen_nodes(document, selected).is_empty() {
+            detail.push_str(text(locale, " Delete and duplicate apply to selected nodes.", " Löschen und Duplizieren betreffen ausgewählte Knoten."));
+        }
+        Row::Fact(format!("{count} {}", text(locale, "selected", "ausgewählt")), detail)
     })
 }
 

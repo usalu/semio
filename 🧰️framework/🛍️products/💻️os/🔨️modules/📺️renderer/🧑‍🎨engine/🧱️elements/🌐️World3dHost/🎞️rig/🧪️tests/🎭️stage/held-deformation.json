@@ -1,0 +1,28 @@
+{
+  "positions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "jointX": 0.5,
+  "meshOffset": 2,
+  "ray": [
+    0.75,
+    0.25,
+    4
+  ],
+  "repeat": 5,
+  "jointEditX": 1.5,
+  "boneTextureUpdates": [
+    0,
+    0,
+    1,
+    0
+  ]
+}

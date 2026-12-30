@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-repo-cargo-jobserver",
+ "family": "wasm",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919924576,
+ "digest": "225f43fff0ceb8b8",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_framework_repo_cargo_jobserver",
+  "message": "unresolved import `channel`",
+  "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🎰️jobserver/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 218
+ }
+}

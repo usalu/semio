@@ -1,0 +1,5 @@
+# Retained Architect runtime fallback
+
+The prior component cache and CAS audit recorded in `descriptor-fallback-audit.md` found no qualified Architect component locator. A bounded current inventory of `.cache/b/p/m/browser/{release,prototype}/modules` and the prototype `component-models` directory found no Architect-named output. The real Pages checkout contains CNAME and README but no installed application. A descriptor pair exists in the live hub composition, but its presence is not a verified component or complete host stack.
+
+The retained prototype descriptor emitter described in `descriptor-emitter-fallback.md` is an emitter tool, not an Architect component. Normal activation requires a valid session and component freshness, and the release local-site session additionally holds each exact release model and verifies source provenance, descriptor pair, channel and closure. No existing command or qualified receipt was found that pairs an older Architect Wasm with an authenticated matching host, descriptor and source authority. Consequently no practical isolated fallback was established. No build, staging or workspace mutation was attempted.

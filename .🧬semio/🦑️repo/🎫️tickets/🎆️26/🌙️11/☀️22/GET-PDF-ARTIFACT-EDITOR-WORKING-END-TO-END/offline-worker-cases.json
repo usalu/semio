@@ -1,0 +1,44 @@
+{
+  "paths": [
+    {
+      "path": "/",
+      "expected": true
+    },
+    {
+      "path": "/index.html",
+      "expected": true
+    },
+    {
+      "path": "/%F0%9F%A7%B6%EF%B8%8Fbundles/core.js",
+      "expected": true
+    },
+    {
+      "path": "/documents/my.pdf",
+      "expected": false
+    },
+    {
+      "path": "/_semio/plugin-modules/a.js",
+      "expected": false
+    },
+    {
+      "path": "/semio-release-worker.js",
+      "expected": false
+    },
+    {
+      "path": "/renderer-modules/drafts/private.json",
+      "expected": false
+    },
+    {
+      "path": "/%2e%2e/core.js",
+      "expected": false
+    },
+    {
+      "path": "/renderer-modules/a%2Fb.js",
+      "expected": false
+    },
+    {
+      "path": "/renderer-modules/file.js?x=1",
+      "expected": false
+    }
+  ]
+}

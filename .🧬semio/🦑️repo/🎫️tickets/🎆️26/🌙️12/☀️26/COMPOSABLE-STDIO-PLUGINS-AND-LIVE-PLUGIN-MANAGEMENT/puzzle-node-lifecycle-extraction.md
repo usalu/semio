@@ -1,0 +1,5 @@
+# Puzzle 2D node lifecycle and create preparation
+
+CreateNode and DeleteNode, their physical diffs and cold inverses are owned by semio-s-artifact-puzzle-2d-node-lifecycle. It depends on existing lower 2D node/edge and handle mutations, records, schema and snapshot; it does not depend on create/delete preparation. The aggregate reexports the same public modules. The create-node preparation and candidate subtree are owned by semio-s-artifact-puzzle-2d-create-node-preparation; create-node inverse remains mounted in aggregate because it depends on literal-ID inverse. Existing candidate and preparation behavioral tests remain mounted by connect-handles preparation.
+
+Normal local Cargo graph run 20261229T184813628Z-95458-8r3g7y reported 693 packages, 8271 edges and no findings from the create preparation owner. Effective WASI run 20261229T184902255Z-4671-5l2r3t passed four neutral tests: lifecycle 7 files / 12589 bytes / 225 lines, preparation 5 / 61583 / 650; the concurrently modified mutation aggregate measured 23 / 292402 / 4148 against 32 / 262144 / 4000 and remains over budget. Rust compile and behavioral tests are pending coordinated lock regeneration.

@@ -1,0 +1,49 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217testing/\360\237\216\237\357\270\217caller/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217testing/\360\237\216\237\357\270\217caller/\360\237\246\200\357\270\217.rs"
+index 6bcad8b..f989c9b 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217testing/\360\237\216\237\357\270\217caller/\360\237\246\200\357\270\217.rs"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217testing/\360\237\216\237\357\270\217caller/\360\237\246\200\357\270\217.rs"
+@@ -70,7 +70,7 @@ impl OriginalFixtureCaller{
+ }
+ thread_local!{static UI_ARENA:std::cell::RefCell<(usize,Option<semio_ui_contract_values::testkit::UiArenaFixture>)>=const{std::cell::RefCell::new((0,None))};}
+ 
+-/// 🏟️ Holds the process-wide UI value arena for this thread while a fixture renders: the first holder opens the real arena Source and serializes against every other test thread, nested holders on the same thread share it, and the last one returns it. See [`semio_ui_contract_values::testkit::UiArenaFixture`].
++/// 🏟️ Holds the process-wide UI value arena for this thread while a fixture renders: the first holder opens the real arena Source and serializes against every other test thread, nested holders on the same thread share it, and the last one returns it. See [`semio_ui_contract_values::testkit::UiArenaFixture`]. The last handle retires the built nodes a window dropped, as the reactor does, before the arena closes.
+ pub struct FixtureUiArena(());
+ impl FixtureUiArena{
+  /// 🚪️ Opens the arena for this thread, or joins the one this thread already holds.
+@@ -80,7 +80,10 @@ impl FixtureUiArena{
+   Self(())
+  }
+ }
+-impl Drop for FixtureUiArena{fn drop(&mut self){let last=UI_ARENA.with(|slot|{let mut slot=slot.borrow_mut();slot.0-=1;if slot.0==0{slot.1.take()}else{None}});drop(last)}}
++impl Drop for FixtureUiArena{fn drop(&mut self){let last=UI_ARENA.with(|slot|{let mut slot=slot.borrow_mut();slot.0-=1;if slot.0==0{slot.1.take()}else{None}});if last.is_some(){while !semio_ui_contract::close_built_node_page_one(){}}drop(last)}}
++#[cfg(test)]
++#[path="🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+ 
+ /// 🪙️ One fixture-lifetime original caller: owns the caller and its single lent context so a fixture app threads the same `cx` through every call and pays the caller's terminal retirement once, at an explicit [`OriginalFixtureScope::retire`] or else when the scope drops (a scope dropped while panicking pays nothing).
+ pub struct OriginalFixtureScope{context:Option<StepContext<'static>>,caller:*mut OriginalFixtureCaller}
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217testing/\360\237\216\237\357\270\217caller/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217testing/\360\237\216\237\357\270\217caller/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..e27f3a0
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\222\273\357\270\217os/\360\237\224\250\357\270\217modules/\360\237\224\214\357\270\217plugin/\360\237\247\252\357\270\217testing/\360\237\216\237\357\270\217caller/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,18 @@
++use super::FixtureUiArena;
++use semio_ui_contract::{button, column, ActionId, Buildable, HasBase, HasChildren, Label, Trigger, UiMapBuilder, UiText, UiValue};
++
++#[test]
++fn the_arena_closes_over_built_nodes_that_were_dropped_instead_of_retired() {
++    let arena = FixtureUiArena::admit();
++    let mut arguments = UiMapBuilder::try_new().expect("arena admits one argument map");
++    arguments.push("id".to_string(), UiValue::Text(UiText::clipped("row"))).expect("one argument");
++    let action = ActionId::try_v1("fixture", "open").expect("bounded action id");
++    let start = button(Label::try_from("Open").expect("bounded label"))
++        .try_on_with(Trigger::Activate, action, UiValue::Map(arguments.finish()))
++        .unwrap_or_else(|_| panic!("one binding"))
++        .try_build()
++        .unwrap_or_else(|_| panic!("button"));
++    let node = column().try_children([start]).unwrap_or_else(|_| panic!("one child")).try_build().unwrap_or_else(|_| panic!("column"));
++    drop(node);
++    drop(arena);
++}

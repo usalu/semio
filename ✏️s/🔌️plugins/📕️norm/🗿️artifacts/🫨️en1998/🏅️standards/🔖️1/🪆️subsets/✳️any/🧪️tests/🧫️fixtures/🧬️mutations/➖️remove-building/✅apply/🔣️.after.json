@@ -26,11 +26,10 @@
       "vRdN": 2000000.0,
       "bearingDRdM": 0.4,
       "permanentGkN": 8000000.0,
-      "correlatedOccupancy": true,
       "variables": [
         {
           "id": "br-q1",
-          "category": "f",
+          "category": "trafficRoadSevere",
           "qkN": 1500000.0
         }
       ],
@@ -41,7 +40,8 @@
       "deckEiNm2": 0.0,
       "importanceClass": 2.0,
       "verticalPeriodS": 0.0,
-      "pierCrackedInertiaRatio": 1.0
+      "pierCrackedInertiaRatio": 1.0,
+      "bearingOffsetDisplacementM": 0.0
     }
   ],
   "assessments": [
@@ -76,7 +76,10 @@
       "shearCrackingBeforeYield": 0.0,
       "shearForceDemandN": 0.0,
       "intermediateSteelAreaM2": 0.0,
-      "analysisMethod": "derived"
+      "analysisMethod": "derived",
+      "retrofitChordRotationYieldRad": 0.0,
+      "retrofitChordRotationUltimateRad": 0.0,
+      "retrofitCapacitySource": ""
     }
   ],
   "silos": [
@@ -189,5 +192,6 @@
   "isolationSystems": [],
   "pierBases": [],
   "criticalRegions": [],
-  "cases": []
+  "cases": [],
+  "tankShellAssessments": []
 }

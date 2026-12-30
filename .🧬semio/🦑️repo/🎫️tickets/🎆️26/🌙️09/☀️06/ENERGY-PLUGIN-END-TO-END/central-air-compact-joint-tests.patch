@@ -1,0 +1,48 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🌬️air/🧪️integration/🦀️.rs
+@@
+     assert_eq!(checked, vectors.get("cases").and_then(Value::as_array).unwrap().len() - 1);
+ }
++
++#[test]
++fn compact_schedule_and_air_graph_keep_independent_ownership() {
++    let template = semio_framework_pack_json::parse(include_str!("../🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    let input = renamed(&renamed(&renamed(&template, "Central Run Switch", "Schedule 11"), "Central Supply Temperature", "Schedule 12"), "Central Always On", "Schedule 13");
++    for conflict in [false, true] {
++        let mut document = input.clone();
++        if !conflict { object(&mut document, &["Schedule:Constant"]).remove("Schedule 11"); }
++        let mut data = Vec::new();
++        for field in ["Through: 12/31", "For: AllDays", "Until: 24:00", "1"] {
++            let mut item = Object::new(); item.insert("field", Value::from(field)); data.push(Value::Object(item));
++        }
++        let mut row = Object::new(); row.insert("data", Value::Array(data));
++        let mut group = Object::new(); group.insert(if conflict { "schedule 011" } else { "Schedule 11" }, Value::Object(row));
++        object(&mut document, &[]).insert("Schedule:Compact", Value::Object(group));
++        let result = decode_model(&document).unwrap();
++        assert!(result.model.air_loops.is_empty() && result.model.air_system_designs.is_empty());
++        assert!(result.diagnostics.iter().any(|n| n.code.as_str() == "epjson.air-system-unsupported"));
++        assert!(result.diagnostics.iter().any(|n| n.code.as_str() == "epjson.object.unknown-type" && object_of(n).0 == "OtherEquipment"));
++        if conflict {
++            assert!(result.diagnostics.iter().any(|n| n.code.as_str() == "epjson.schedule.ambiguous"));
++            assert!(!result.model.schedules.daily.iter().any(|row| row.id.0 == 11));
++        } else {
++            assert!(result.model.schedules.daily.iter().any(|row| row.id.0 == 11));
++            assert!(!result.diagnostics.iter().any(|n| n.code.as_str() == "epjson.schedule.unsupported-compact"));
++        }
++    }
++}
++
++#[test]
++fn unrelated_invalid_compact_notice_survives_air_graph_commit() {
++    let template = semio_framework_pack_json::parse(include_str!("../🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    let mut document = renamed(&renamed(&renamed(&template, "Central Run Switch", "Schedule 11"), "Central Supply Temperature", "Schedule 12"), "Central Always On", "Schedule 13");
++    let mut item = Object::new(); item.insert("field", Value::from("Through: 12/31"));
++    let mut row = Object::new(); row.insert("data", Value::Array(vec![Value::Object(item)]));
++    let mut group = Object::new(); group.insert("Schedule 99", Value::Object(row));
++    object(&mut document, &[]).insert("Schedule:Compact", Value::Object(group));
++    let result = decode_model(&document).unwrap();
++    assert_eq!(result.model.air_system_designs.len(), 1);
++    assert!(result.diagnostics.iter().any(|n| n.code.as_str() == "epjson.schedule.unsupported-compact" && object_of(n).1 == "Schedule 99"));
++    assert!(result.diagnostics.iter().any(|n| n.code.as_str() == "epjson.object.unknown-type" && object_of(n).0 == "OtherEquipment"));
++}
+*** End Patch

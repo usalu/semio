@@ -1,4 +1,5 @@
 use super::*;
+use super::unit::filed;
 use scene::Validate;
 
 /// 🏷️ The camelCase token of a section kind, as the third-party oracles read it.
@@ -24,19 +25,19 @@ fn polyline_count(diagram: &scene::Diagram2d, prefix: &str) -> usize {
 }
 
 pub(super) fn oracle_extras(document: &En1999Snapshot, all: &[scene::Diagram2d]) -> String {
-    let report = checks::evaluate_structure(document);
+    let report = filed(document);
     let params = checks::na_de::AnnexParams::for_choice(document.annex);
     let connections: Vec<String> = document
         .connections
         .iter()
         .filter_map(|c| {
             let material = document.materials.iter().find(|m| m.id == c.material_id)?;
-            let band = |a: f64| checks::part_1_1::resolve_alloy_for_thickness(&material.designation, c.bolts.plate_thickness.max(a / 0.7));
+            let band = |a: f64| checks::part_1_1::resolve_alloy_for_thickness(&material.designation, material.product_form, c.bolts.plate_thickness.max(a / 0.7));
             let (plate, at) = (band(0.0)?, band(c.welds.throat)?);
             let b = &c.bolts;
             Some(format!(
-                "{{\"id\":\"{}\",\"d\":{},\"e\":{},\"p1\":{},\"p2\":{},\"rows\":{},\"perRow\":{},\"ecc\":{},\"method\":\"{}\",\"mu\":{},\"exponent\":{},\"clear\":{},\"filler\":\"{}\",\"betaW\":{},\"gammaMw\":{},\"gammaM2\":{},\"plateT\":{},\"fu\":{},\"rhoHaz\":{},\"throat\":{},\"fuAt\":{},\"rhoAt\":{}}}",
-                c.id, b.diameter, b.edge_distance, b.pitch, b.gauge, b.rows, b.bolts_per_row, c.load_eccentricity, c.force_method.code(), semio_s_plugin_norm_compliance::ndp_common(checks::joints::IC_CURVE_MU_ROW), semio_s_plugin_norm_compliance::ndp_common(checks::joints::IC_CURVE_EXPONENT_ROW), b.edge_distance >= checks::joints::hole_diameter(b.diameter) / 2.0, c.welds.filler_alloy, c.welds.beta_w, params.gamma_mw, params.gamma_m2, b.plate_thickness, plate.f_u_pa, plate.rho_u_haz, c.welds.throat, at.f_u_pa, at.rho_u_haz
+                "{{\"id\":\"{}\",\"d\":{},\"e\":{},\"p1\":{},\"p2\":{},\"rows\":{},\"perRow\":{},\"ecc\":{},\"method\":\"{}\",\"mu\":{},\"exponent\":{},\"clear\":{},\"alloy\":\"{}\",\"filler\":\"{}\",\"betaW\":{},\"gammaMw\":{},\"gammaM2\":{},\"plateT\":{},\"fu\":{},\"rhoHaz\":{},\"throat\":{},\"fuAt\":{},\"rhoAt\":{}}}",
+                c.id, b.diameter, b.edge_distance, b.pitch, b.gauge, b.rows, b.bolts_per_row, c.load_eccentricity, c.force_method.code(), semio_s_plugin_norm_compliance::ndp_common(checks::joints::IC_CURVE_MU_ROW), semio_s_plugin_norm_compliance::ndp_common(checks::joints::IC_CURVE_EXPONENT_ROW), b.edge_distance >= checks::joints::hole_diameter(b.diameter) / 2.0, material.designation, c.welds.filler_alloy, c.welds.beta_w, params.gamma_mw, params.gamma_m2, b.plate_thickness, plate.f_u_pa, plate.rho_u_haz, c.welds.throat, at.f_u_pa, at.rho_u_haz
             ))
         })
         .collect();
@@ -45,12 +46,12 @@ pub(super) fn oracle_extras(document: &En1999Snapshot, all: &[scene::Diagram2d])
         .iter()
         .filter_map(|s| {
             let material = document.materials.iter().find(|m| m.id == s.material_id)?;
-            let alloy = checks::part_1_1::resolve_alloy_for_thickness(&material.designation, s.thickness)?;
+            let alloy = checks::part_1_1::resolve_alloy_for_thickness(&material.designation, material.product_form, s.thickness)?;
             let demand = |suffix: &str| report.checks.iter().find(|c| c.id == format!("en1999.1-4.{suffix}.{}", s.id)).map_or(0.0, |c| c.computed.value.abs());
             let samples: Vec<String> = all
                 .iter()
                 .find(|d| d.id == format!("sheet-resistance:{}", s.id))
-                .map(|d| d.table_twin.columns[0].values.iter().filter_map(|t| checks::part_1_1::resolve_alloy_for_thickness(&material.designation, *t)).map(|a| format!("{{\"fo\":{},\"classA\":{},\"rhoHaz\":{},\"eps\":{}}}", a.f_o_pa, a.buckling_class_a, a.rho_o_haz, checks::part_1_1::epsilon(a.f_o_pa))).collect())
+                .map(|d| d.table_twin.columns[0].values.iter().filter_map(|t| checks::part_1_1::resolve_alloy_for_thickness(&material.designation, material.product_form, *t)).map(|a| format!("{{\"fo\":{},\"classA\":{},\"rhoHaz\":{},\"eps\":{}}}", a.f_o_pa, a.buckling_class_a, a.rho_o_haz, checks::part_1_1::epsilon(a.f_o_pa))).collect())
                 .unwrap_or_default();
             Some(format!(
                 "{{\"id\":\"{}\",\"width\":{},\"thickness\":{},\"welded\":{},\"classA\":{},\"eps\":{},\"gammaM1\":{},\"nEd\":{},\"mEd\":{},\"vEd\":{},\"samples\":[{}]}}",
@@ -94,13 +95,14 @@ pub(super) fn oracle_extras(document: &En1999Snapshot, all: &[scene::Diagram2d])
         .iter()
         .filter_map(|m| {
             let (section, alloy) = facts::member_parts(document, m).filter(|(s, _)| !checks::is_free(s))?;
+            let section = &section;
             if !all.iter().any(|d| d.id == format!("torsional:{}", m.id)) {
                 return None;
             }
             let haz = checks::haz_overrides(&checks::runs_of(&document.weld_runs, &m.id));
             let base = checks::part_1_1::EffCtx { f_o_pa: alloy.f_o_pa, class_a: alloy.buckling_class_a, eta_web: facts::eta_of(&report, &m.id, section, &alloy), local: true, haz_rho: None, haz_extents: &haz };
             let a_loc = checks::part_1_1::props(section, &base).a;
-            let k0 = if section.elements.iter().any(|e| e.welded) && a_loc > 0.0 { checks::part_1_1::props(section, &checks::part_1_1::EffCtx { haz_rho: Some(alloy.rho_o_haz), ..base }).a / a_loc } else { 1.0 };
+            let k0 = checks::kappa_start(section, checks::part_1_1::props(section, &checks::part_1_1::EffCtx { haz_rho: Some(alloy.rho_o_haz), ..base }).a, a_loc).map_or_else(|| "null".to_owned(), |k| k.to_string());
             let (alpha, lam0) = checks::part_1_1::buckling_curve(alloy.buckling_class_a);
             let (alpha_t, lam0_t) = checks::part_1_1::torsional_curve(alloy.buckling_class_a);
             let (_, i_y, i_z, _, _, i_t, i_w) = checks::part_1_1::section_geometry(section);
@@ -115,8 +117,8 @@ pub(super) fn oracle_extras(document: &En1999Snapshot, all: &[scene::Diagram2d])
             let l_cr = if m.buckling_length_t > 0.0 { m.buckling_length_t } else { k_support * m.length };
             let g1 = checks::na_de::AnnexParams::for_choice(document.annex).gamma_m1;
             Some(format!(
-                "{{\"id\":\"{}\",\"alpha\":{alpha},\"lam0\":{lam0},\"alphaT\":{alpha_t},\"lam0T\":{lam0_t},\"k0\":{k0},\"aLoc\":{a_loc},\"fo\":{},\"g1\":{g1},\"it\":{i_t},\"iw\":{i_w},\"i0Sq\":{i0_sq},\"lcr\":{l_cr}}}",
-                m.id, alloy.f_o_pa
+                "{{\"id\":\"{}\",\"alpha\":{alpha},\"lam0\":{lam0},\"alphaT\":{alpha_t},\"lam0T\":{lam0_t},\"k0\":{k0},\"classA\":{},\"aLoc\":{a_loc},\"fo\":{},\"g1\":{g1},\"it\":{i_t},\"iw\":{i_w},\"i0Sq\":{i0_sq},\"lcr\":{l_cr}}}",
+                m.id, alloy.buckling_class_a, alloy.f_o_pa
             ))
         })
         .collect();
@@ -126,7 +128,7 @@ pub(super) fn oracle_extras(document: &En1999Snapshot, all: &[scene::Diagram2d])
 #[test]
 fn the_bolt_group_diagram_draws_one_hole_per_fastener_and_drags_the_edge_distance_and_the_pitch() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let conn = &document.connections[0];
     let diagram = find(&document, &report, &conn.id, &format!("bolt-group:{}", conn.id));
     assert_eq!(diagram.validate(), Ok(()));
@@ -148,11 +150,11 @@ fn a_pure_weld_has_no_bolt_group_and_a_pure_bolting_no_weld_diagram() {
     let mut document = compliant();
     let id = document.connections[0].id.clone();
     document.connections[0].kind = model::ConnectionKind::Welded;
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let ids: Vec<String> = diagrams(&document, &report, Some(&id)).into_iter().map(|d| d.id).collect();
     assert!(ids.contains(&format!("weld-resistance:{id}")) && !ids.contains(&format!("bolt-group:{id}")), "{ids:?}");
     document.connections[0].kind = model::ConnectionKind::Bolted;
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let ids: Vec<String> = diagrams(&document, &report, Some(&id)).into_iter().map(|d| d.id).collect();
     assert!(!ids.contains(&format!("weld-resistance:{id}")) && ids.contains(&format!("bolt-group:{id}")), "{ids:?}");
 }
@@ -160,7 +162,7 @@ fn a_pure_weld_has_no_bolt_group_and_a_pure_bolting_no_weld_diagram() {
 #[test]
 fn the_weld_resistance_diagram_pins_the_throat_marker_to_the_check_and_drags_the_throat() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let conn = &document.connections[0];
     let diagram = find(&document, &report, &conn.id, &format!("weld-resistance:{}", conn.id));
     assert_eq!(diagram.validate(), Ok(()));
@@ -178,7 +180,7 @@ fn the_weld_resistance_diagram_pins_the_throat_marker_to_the_check_and_drags_the
 #[test]
 fn the_sheet_diagrams_follow_the_checks_and_drag_the_width_and_the_thickness() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let sheet = &document.cold_formed[0];
     let local = find(&document, &report, &sheet.id, &format!("sheet-local:{}", sheet.id));
     assert_eq!(local.validate(), Ok(()));
@@ -267,7 +269,7 @@ pub(super) fn instantaneous_centre() -> En1999Snapshot {
 #[test]
 fn the_instantaneous_centre_method_unloads_the_governing_bolt_in_plan_and_the_check_agrees() {
     let (elastic, ductile) = (eccentric(), instantaneous_centre());
-    let (report_e, report_d) = (checks::evaluate_structure(&elastic), checks::evaluate_structure(&ductile));
+    let (report_e, report_d) = (filed(&elastic), filed(&ductile));
     let conn = &ductile.connections[0];
     let diagram = find(&ductile, &report_d, &conn.id, &format!("bolt-group:{}", conn.id));
     assert_eq!(diagram.validate(), Ok(()));
@@ -275,13 +277,13 @@ fn the_instantaneous_centre_method_unloads_the_governing_bolt_in_plan_and_the_ch
     assert!(shear.1.utilization < shear.0.utilization, "ductile redistribution unloads the governing fastener");
     let top = diagram.markers.iter().map(|m| m.utilisation.expect("utilisation")).fold(0.0, f64::max);
     assert!((top - shear.1.utilization).abs() < 1e-12, "the governing fastener carries the check utilisation");
-    assert!(shear.1.explanation.en.contains("instantaneousCentre"));
+    assert!(shear.1.explanation.en.contains("(instantaneous-centre method)"));
 }
 
 #[test]
 fn an_eccentric_shear_draws_unequal_force_arrows_and_the_governing_bolt_in_plan() {
     let document = eccentric();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let conn = &document.connections[0];
     let diagram = find(&document, &report, &conn.id, &format!("bolt-group:{}", conn.id));
     assert_eq!(diagram.validate(), Ok(()));
@@ -302,7 +304,7 @@ fn an_eccentric_shear_draws_unequal_force_arrows_and_the_governing_bolt_in_plan(
 fn the_scene_draws_one_force_arrow_per_bolt_and_highlights_the_governing_bolt_only_when_the_forces_differ() {
     use scene::projection_kit::test_support::{entity, revision};
     let project_of = |document: &En1999Snapshot| {
-        let report = checks::evaluate_structure(document);
+        let report = filed(document);
         project(&SceneInput { document, report: &report, placements: &[], revision: revision() })
     };
     let base = compliant();
@@ -351,7 +353,7 @@ fn the_axial_shell_pattern_has_the_lorenz_half_wave_and_the_bay_window() {
 fn every_shell_gets_a_buckling_mode_sibling_with_a_surface_overlay_and_the_critical_load_factor() {
     use scene::projection_kit::test_support::{entity, revision};
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
     assert_eq!(scene.validate(), Ok(()));
     assert!(!document.shells.is_empty());
@@ -389,7 +391,7 @@ fn profiled() -> En1999Snapshot {
 fn a_profiled_sheet_is_drawn_as_its_ribs_and_its_diagram_drags_the_profile() {
     use scene::projection_kit::test_support::{entity, revision};
     let document = profiled();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let sheet = &document.cold_formed[0];
     let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
     let drawn = entity(&scene, &sheet.id);
@@ -422,7 +424,7 @@ fn a_hole_stagger_offsets_every_second_bolt_line_and_the_plan_draws_the_critical
     document.connections[0].bolts.bolts_per_row = 3;
     document.connections[0].bolts.gauge = 0.040;
     document.connections[0].hole_stagger = 0.030;
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let conn = &document.connections[0];
     let diagram = find(&document, &report, &conn.id, &format!("bolt-group:{}", conn.id));
     assert_eq!(diagram.validate(), Ok(()));
@@ -435,6 +437,25 @@ fn a_hole_stagger_offsets_every_second_bolt_line_and_the_plan_draws_the_critical
     assert_eq!(path.len(), 5, "edge, three holes, edge");
     let stagger = diagram.markers.iter().find_map(|m| m.binding.as_ref().filter(|b| b.path.ends_with("holeStagger")).map(|b| (m.at.x, b.map.base, b.map.k))).expect("stagger marker");
     near(stagger.1 + stagger.2 * stagger.0, 0.030, 1e-12, "stagger from the marker");
+}
+
+#[test]
+fn strip_temperatures_are_shown_for_a_bare_member_only() {
+    let mut document = compliant();
+    let fire = document.fire_scenarios[0].id.clone();
+    let shown = |document: &En1999Snapshot| {
+        let report = filed(document);
+        let scene = project(&SceneInput { document, report: &report, placements: &[], revision: scene::projection_kit::test_support::revision() });
+        let strips = scene.entities.iter().filter(|e| e.entity.id.starts_with(&format!("{fire}:field-"))).count();
+        let drawn = diagrams(document, &report, None).iter().filter(|d| d.id == format!("fire-field:{fire}") || d.id == format!("fire-strips:{fire}")).count();
+        (strips > 0, scene.tracks.iter().any(|t| t.id == "fire"), drawn)
+    };
+    assert!(document.fire_insulations[0].thickness > 0.0);
+    assert_eq!(shown(&document), (false, false, 0), "the insulated member has one temperature");
+    document.fire_insulations[0].thickness = 0.0;
+    assert_eq!(shown(&document), (true, true, 2));
+    document.fire_insulations.clear();
+    assert_eq!(shown(&document), (true, true, 2));
 }
 
 #[test]

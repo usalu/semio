@@ -1,0 +1,69 @@
+{
+  "structureId": null,
+  "geotechnicalCategory": null,
+  "designSituation": null,
+  "designApproach": null,
+  "annex": null,
+  "groundwaterLevel": null,
+  "investigationDepth": null,
+  "layers": null,
+  "footings": null,
+  "piles": null,
+  "retainingWalls": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": [
+      {
+        "id": "wall-W1",
+        "patch": {
+          "height": null,
+          "embedment": null,
+          "baseWidth": null,
+          "stemThickness": null,
+          "backfillPhiDeg": null,
+          "backfillGamma": null,
+          "wallFrictionDeg": null,
+          "earthPressureMode": null,
+          "wallMovement": null,
+          "ocr": null,
+          "concreteGamma": null,
+          "surcharge": null,
+          "verticalPermanent": null,
+          "horizontalPermanent": null,
+          "seismicKh": null,
+          "seismicKv": null,
+          "reinforcementSpacing": null,
+          "reinforcementWidth": null,
+          "reinforcementFriction": null,
+          "backfillSlopeDeg": 10.0,
+          "clearBackfillSlopeDeg": null,
+          "backBatterDeg": 5.0,
+          "clearBackBatterDeg": null,
+          "baseFrictionDeg": 28.0,
+          "clearBaseFrictionDeg": null,
+          "backfillSaturatedGamma": 20500.0,
+          "clearBackfillSaturatedGamma": null,
+          "weightArm": 1.6,
+          "clearWeightArm": null
+        }
+      }
+    ]
+  },
+  "slopes": null,
+  "upliftCases": null,
+  "anchors": null,
+  "embeddedWalls": null,
+  "pileGroups": null,
+  "labTests": null,
+  "layerWaters": null,
+  "placements": null,
+  "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "investigations": null,
+  "characteristicBases": null
+}

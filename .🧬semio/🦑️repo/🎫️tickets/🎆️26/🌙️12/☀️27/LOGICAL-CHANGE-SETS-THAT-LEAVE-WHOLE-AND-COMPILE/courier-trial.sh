@@ -4,9 +4,10 @@
 set -u; (( $# >= 2 )) || { sed -n 2p $0; exit 2; }
 BINARY=${1:A} S=${2:A} T=${0:A:h} STAGE=${3:-$HOME/.local/share/semio/set-courier-3-stage} ROOT=/Users/ueli/Documents/semio
 [[ $S == /Users/Shared/* || $S == /Users/*/Documents/* || $S == /Users/*/Library/* || -e $S ]] && { echo "refused: the scratch folder must be a new folder away from the store, the repository and Library"; exit 2; }
+NW="${0:A:h}/../FIT-EVERY-BUILD-STEP-TO-SMALL-WORKERS/no-write-to-live.sh"; [[ -x $NW ]] || { echo "no lock against writes into live, nothing ran"; exit 9; }
 mkdir -p "$S/overlay"; cd $ROOT || exit 2
 W="🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree"
-python3 -I - "$S/overlay" "$STAGE/tree" "$W" <<'P'
+"$NW" python3 -I - "$S/overlay" "$STAGE/tree" "$W" <<'P'
 import os,sys
 O,U,W=sys.argv[1:];R=os.getcwd();F=[os.path.relpath(os.path.join(d,n),U) for d,_,f in os.walk(U) for n in f];D={"",os.path.dirname(W)}
 for f in F+[W+"/x"]:
@@ -21,7 +22,7 @@ for d in sorted(D,key=len):
       r=(d+"/"+n).lstrip("/")
       if r!=W and r not in D and r not in F and not(d=="" and n.startswith(".")) and not os.path.lexists(O+"/"+r):os.symlink(R+"/"+r,O+"/"+r)
 P
-cp -cR "$W" "$S/overlay/$W"; (cd "$STAGE/tree" && find . -type f | while read -r f; do mkdir -p "$S/overlay/$(dirname "$f")"; cp "$f" "$S/overlay/$f"; done)
+"$NW" cp -cR "$W" "$S/overlay/$W" && (cd "$STAGE/tree" && find . -type f | while read -r f; do "$NW" mkdir -p "$S/overlay/$(dirname "$f")" && "$NW" cp "$f" "$S/overlay/$f" || exit 1; done) || { echo "the overlay could not be laid"; exit 3; }
 BUN=$HOME/Library/Caches/semio/runtimes/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f/bun
 PROFILE="(version 1)(allow default)(deny file-write*)(allow file-write* (subpath \"$S\") (literal \"/dev/null\") (literal \"/dev/tty\") (subpath \"/dev/fd\"))(deny process-exec (literal \"/bin/launchctl\"))(deny signal)(allow signal (target same-sandbox))(deny network* (remote ip))(deny network* (local ip))"
 sandbox-exec -p "$PROFILE" python3 -I -u "$T/base-trial.py" "$BINARY" "$S" --expect=today --preflight-only || exit 3

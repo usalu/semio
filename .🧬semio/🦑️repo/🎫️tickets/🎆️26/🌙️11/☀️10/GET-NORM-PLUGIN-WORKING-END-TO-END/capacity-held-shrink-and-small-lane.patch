@@ -1,0 +1,575 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📉️held-shrink/🔣️.json
+@@ -0,0 +1,55 @@
++{
++ "version": 1,
++ "description": "Proposal: a compile grant past its peak keeps its observed peak of the last windowMilliseconds plus one compiler unit, never more than it reserved; a unit compiled here grows it again through the broker; a grant without an observation is never shrunk. Recorded on g1-m08, 2026-12-22: a release build reserved 3184 MB and its process tree held 5-163 MB in samples every 30 s.",
++ "windowMilliseconds": 300000,
++ "unitMegabytes": 1088,
++ "cases": [
++  {
++   "name": "the recorded offloaded release build",
++   "grant": {
++    "reservedMegabytes": 3184,
++    "ageMilliseconds": 1800000,
++    "observedPeakMegabytes": 163
++   },
++   "expectedReservedMegabytes": 1251
++  },
++  {
++   "name": "a missing observation leaves the reservation",
++   "grant": {
++    "reservedMegabytes": 3184,
++    "ageMilliseconds": 1800000,
++    "observedPeakMegabytes": null
++   },
++   "expectedReservedMegabytes": 3184
++  },
++  {
++   "name": "a grant younger than the window keeps its reservation",
++   "grant": {
++    "reservedMegabytes": 3184,
++    "ageMilliseconds": 299000,
++    "observedPeakMegabytes": 163
++   },
++   "expectedReservedMegabytes": 3184
++  },
++  {
++   "name": "a shrink never raises a reservation",
++   "grant": {
++    "reservedMegabytes": 3184,
++    "ageMilliseconds": 1800000,
++    "observedPeakMegabytes": 2500
++   },
++   "expectedReservedMegabytes": 3184
++  },
++  {
++   "name": "a unit that compiles here grows the shrunk grant again",
++   "grant": {
++    "reservedMegabytes": 3184,
++    "ageMilliseconds": 1800000,
++    "observedPeakMegabytes": 163
++   },
++   "unitRequestMegabytes": 2048,
++   "expectedReservedMegabytes": 1251,
++   "expectedGrowMegabytes": 960
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛤️guaranteed-lane/🔣️.json
+@@ -0,0 +1,62 @@
++{
++ "version": 1,
++ "description": "Proposal: lightLane.guaranteedMegabytes keeps a lane for requests up to 512 MB that heavy reservations not yet resident cannot close; physical memory above the floor still bounds it. Today the first two busy cases answer wait (live decision, 2026-12-22).",
++ "totalMegabytes": 16384,
++ "guaranteedMegabytes": 512,
++ "cases": [
++  {
++   "name": "an idle budget admits through the lane",
++   "heavyReservedMegabytes": [
++    2048,
++    2048
++   ],
++   "heavyObservedMegabytes": 100,
++   "heavyAgeMilliseconds": 20000,
++   "availableMegabytes": 6900,
++   "requestMegabytes": 512,
++   "expected": "admit"
++  },
++  {
++   "name": "reserved and unused memory does not close the lane for 512 MB",
++   "heavyReservedMegabytes": [
++    3184,
++    3184,
++    2174,
++    1808
++   ],
++   "heavyObservedMegabytes": 100,
++   "heavyAgeMilliseconds": 20000,
++   "availableMegabytes": 6900,
++   "requestMegabytes": 512,
++   "expected": "admit"
++  },
++  {
++   "name": "reserved and unused memory does not close the lane for 256 MB",
++   "heavyReservedMegabytes": [
++    3184,
++    3184,
++    2174,
++    1808
++   ],
++   "heavyObservedMegabytes": 100,
++   "heavyAgeMilliseconds": 20000,
++   "availableMegabytes": 6900,
++   "requestMegabytes": 256,
++   "expected": "admit"
++  },
++  {
++   "name": "the floor still holds",
++   "heavyReservedMegabytes": [
++    3184,
++    3184,
++    2174,
++    1808
++   ],
++   "heavyObservedMegabytes": 100,
++   "heavyAgeMilliseconds": 20000,
++   "availableMegabytes": 2600,
++   "requestMegabytes": 512,
++   "expected": "wait"
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/📉️held-shrink/🟦️.ts
+@@ -0,0 +1,24 @@
++/** 📉️ Contract: a grant past its peak keeps its observed peak plus one compiler unit; SQLite derives the same numbers.
++ * @see ../../📏️decision/🟦️.ts (`hostHeldReservationMegabytesV1`)
++ * @see ./🔣️.json */
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import * as decision from "../../📏️decision/🟦️.ts";
++import fixture from "./🔣️.json";
++
++test("SQLite derives the expected reservations",()=>{
++ const db=new Database(":memory:");
++ try{
++  for(const row of fixture.cases){
++   const {reservedMegabytes,ageMilliseconds,observedPeakMegabytes}=row.grant;
++   const found=db.query("select case when ?3 is null or ?2<?4 then ?1 else min(?1,?3+?5) end as mb").get(reservedMegabytes,ageMilliseconds,observedPeakMegabytes,fixture.windowMilliseconds,fixture.unitMegabytes) as {mb:number};
++   expect(found.mb,row.name).toBe(row.expectedReservedMegabytes);
++   if("unitRequestMegabytes" in row)expect(observedPeakMegabytes!+row.unitRequestMegabytes!-found.mb,row.name).toBe(row.expectedGrowMegabytes!);
++  }
++ }finally{db.close();}
++});
++
++for(const row of fixture.cases)test(row.name,()=>{
++ const held=(decision as unknown as Record<string,(grant:object,rule:object)=>number>).hostHeldReservationMegabytesV1;
++ expect(held?.(row.grant,{windowMilliseconds:fixture.windowMilliseconds,unitMegabytes:fixture.unitMegabytes}),row.name).toBe(row.expectedReservedMegabytes);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🛤️guaranteed-lane/🟦️.ts
+@@ -0,0 +1,18 @@
++/** 🛤️ Contract: reservations that are not resident never close the lane for requests up to the guaranteed size; the floor still holds.
++ * @see ../../📏️decision/🛤️light-lane/🦀️.rs
++ * @see ./🔣️.json */
++import {expect,test} from "bun:test";
++import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
++import {evaluateHostCapacityV1,readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
++import fixture from "./🔣️.json";
++
++const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,lightLane:{megabytes:2048,scaleBasisPoints:625,maximumRequestMegabytes:1024,guaranteedMegabytes:fixture.guaranteedMegabytes}}),now=10_000_000;
++
++for(const row of fixture.cases)test(row.name,()=>{
++ const at=now-row.heavyAgeMilliseconds;
++ const grants=row.heavyReservedMegabytes.map((reserved,index)=>({id:"g"+index,operation:"cargo",jobs:1,cpu:1,reservedMegabytes:reserved,observedMegabytes:row.heavyObservedMegabytes,admittedAtMs:at,arrivedAtMs:at,priority:"batch"}));
++ const host={version:1,atMs:now,platform:"darwin",cores:10,totalMegabytes:fixture.totalMegabytes,availableMegabytes:row.availableMegabytes,pressure:"normal",swapUsedMegabytes:500,swapOutMegabytesPerSecond:0,load:3};
++ const request={id:"small",operation:"command",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:row.requestMegabytes,perJobMegabytes:0,cpuPerJob:1};
++ const found=evaluateHostCapacityV1(policy,host as never,grants as never,[{request,arrivedAtMs:now-780_000,pid:9}] as never,now);
++ expect(found.decisions[0]!.verdict,row.name).toBe(row.expected);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️foreseeable-hold/🔣️.json
+@@ -0,0 +1,103 @@
++{
++ "version": 1,
++ "description": "Proposal: a waiting head holds back smaller requests only while running grants of known remaining time free what it lacks within boundMilliseconds. Numbers of g1-m08, 2026-12-22 09:40-09:53: a 3968 MB release build held up to 2.7 GB admitted ahead while 1664 MB norm checks missed by 16-118 MB; at 721 s it had 2733 MB spare behind cargo 2392, command 1500 and a resident service 596.",
++ "boundMilliseconds": 600000,
++ "cases": [
++  {
++   "name": "a running check that ends soon makes the start foreseeable",
++   "needMegabytes": 3968,
++   "spareMegabytes": 2733,
++   "running": [
++    {
++     "megabytes": 2392,
++     "remainingMilliseconds": 300000
++    },
++    {
++     "megabytes": 596,
++     "remainingMilliseconds": null
++    }
++   ],
++   "expectedHolds": true
++  },
++  {
++   "name": "running grants of unknown duration make no start foreseeable",
++   "needMegabytes": 3968,
++   "spareMegabytes": 2733,
++   "running": [
++    {
++     "megabytes": 2392,
++     "remainingMilliseconds": null
++    },
++    {
++     "megabytes": 1500,
++     "remainingMilliseconds": null
++    },
++    {
++     "megabytes": 596,
++     "remainingMilliseconds": null
++    }
++   ],
++   "expectedHolds": false
++  },
++  {
++   "name": "an end beyond the bound is not foreseeable",
++   "needMegabytes": 3968,
++   "spareMegabytes": 2733,
++   "running": [
++    {
++     "megabytes": 2392,
++     "remainingMilliseconds": 2400000
++    },
++    {
++     "megabytes": 596,
++     "remainingMilliseconds": null
++    }
++   ],
++   "expectedHolds": false
++  },
++  {
++   "name": "a resident service never frees what the head lacks",
++   "needMegabytes": 3968,
++   "spareMegabytes": 2733,
++   "running": [
++    {
++     "megabytes": 596,
++     "remainingMilliseconds": null
++    }
++   ],
++   "expectedHolds": false
++  },
++  {
++   "name": "the known ends must cover the whole lack",
++   "needMegabytes": 3968,
++   "spareMegabytes": 2733,
++   "running": [
++    {
++     "megabytes": 512,
++     "remainingMilliseconds": 60000
++    },
++    {
++     "megabytes": 600,
++     "remainingMilliseconds": 120000
++    },
++    {
++     "megabytes": 2392,
++     "remainingMilliseconds": null
++    }
++   ],
++   "expectedHolds": false
++  },
++  {
++   "name": "a head that fits holds nothing back",
++   "needMegabytes": 3968,
++   "spareMegabytes": 4000,
++   "running": [
++    {
++     "megabytes": 2392,
++     "remainingMilliseconds": 300000
++    }
++   ],
++   "expectedHolds": false
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🚧️foreseeable-hold/🟦️.ts
+@@ -0,0 +1,22 @@
++/** 🚧️ Contract: a head holds smaller requests back only while its start is foreseeable; SQLite derives the same answers.
++ * @see ../../🪂️horizon/🟦️.ts (`hostHeadHoldsV1`)
++ * @see ./🔣️.json */
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import * as horizon from "../../🪂️horizon/🟦️.ts";
++import fixture from "./🔣️.json";
++
++test("SQLite derives the expected holds",()=>{
++ const db=new Database(":memory:");
++ try{
++  for(const row of fixture.cases){
++   const found=db.query("select ?2>?3 and coalesce((select sum(json_extract(value,'$.megabytes')) from json_each(?1) where json_extract(value,'$.remainingMilliseconds')<=?4),0)>=?2-?3 as holds").get(JSON.stringify(row.running),row.needMegabytes,row.spareMegabytes,fixture.boundMilliseconds) as {holds:number};
++   expect(found.holds===1,row.name).toBe(row.expectedHolds);
++  }
++ }finally{db.close();}
++});
++
++for(const row of fixture.cases)test(row.name,()=>{
++ const holds=(horizon as unknown as Record<string,(facts:object,bound:number)=>boolean>).hostHeadHoldsV1;
++ expect(holds?.(row,fixture.boundMilliseconds),row.name).toBe(row.expectedHolds);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🛤️claim-after-grant/🔣️.json
+@@ -0,0 +1,86 @@
++{
++ "version": 1,
++ "description": "Proposal (blocker g1-m08-641): a lane is claimed with the capacity grant, never while queued. Recorded: a 4448 MB run (minimum 1664) waited over 35 minutes holding lane p93ecc, a fifth lane was refused host-free and a test run waited over 20 minutes.",
++ "lanes": [
++  "pc1c69",
++  "p24983",
++  "pa8bbe",
++  "p93ecc"
++ ],
++ "cases": [
++  {
++   "name": "a queued run holds no lane",
++   "runs": [
++    {
++     "id": "a",
++     "granted": true,
++     "lane": "pc1c69"
++    },
++    {
++     "id": "b",
++     "granted": true,
++     "lane": "p24983"
++    },
++    {
++     "id": "c",
++     "granted": true,
++     "lane": "pa8bbe"
++    },
++    {
++     "id": "en1993",
++     "granted": false,
++     "lane": null
++    },
++    {
++     "id": "test",
++     "granted": true,
++     "lane": null
++    }
++   ],
++   "expected": {
++    "a": "pc1c69",
++    "b": "p24983",
++    "c": "pa8bbe",
++    "en1993": null,
++    "test": "p93ecc"
++   }
++  },
++  {
++   "name": "four granted runs leave the fifth without a lane",
++   "runs": [
++    {
++     "id": "a",
++     "granted": true,
++     "lane": "pc1c69"
++    },
++    {
++     "id": "b",
++     "granted": true,
++     "lane": "p24983"
++    },
++    {
++     "id": "c",
++     "granted": true,
++     "lane": "pa8bbe"
++    },
++    {
++     "id": "d",
++     "granted": true,
++     "lane": "p93ecc"
++    },
++    {
++     "id": "e",
++     "granted": true,
++     "lane": null
++    }
++   ],
++   "expected": {
++    "a": "pc1c69",
++    "b": "p24983",
++    "c": "pa8bbe",
++    "d": "p93ecc",
++    "e": null
++   }
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🛤️claim-after-grant/🟦️.ts
+@@ -0,0 +1,11 @@
++/** 🛤️ Contract: a lane belongs only to a run that holds its capacity grant.
++ * @see ../../🟦️.ts (`laneAssignmentV1`)
++ * @see ./🔣️.json */
++import {expect,test} from "bun:test";
++import * as pool from "../../🟦️.ts";
++import fixture from "./🔣️.json";
++
++for(const row of fixture.cases)test(row.name,()=>{
++ const assign=(pool as unknown as Record<string,(lanes:readonly string[],runs:readonly object[])=>object>).laneAssignmentV1;
++ expect(assign?.(fixture.lanes,row.runs),row.name).toEqual(row.expected);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🥇️first-come/🔣️.json
+@@ -0,0 +1,141 @@
++{
++ "version": 1,
++ "description": "Proposal: a new lane goes to waiting runs in the order they started waiting, never to whoever polls first. Recorded: DIN EN 16798 waited 4800 s while EN 1998, which started later, got a lane. Room is freeMib - floorMib - runningGrowthMib; each admitted run takes needMib of it; the first that does not fit holds back all later ones; a dead waiter is skipped; equal start times order by id.",
++ "cases": [
++  {
++   "name": "room short by 56 MiB admits nobody",
++   "freeMib": 22225,
++   "floorMib": 13824,
++   "runningGrowthMib": 2024,
++   "waiting": [
++    {
++     "id": "en1998",
++     "sinceMs": 1200000,
++     "needMib": 6433,
++     "alive": true
++    },
++    {
++     "id": "din16798",
++     "sinceMs": 0,
++     "needMib": 6433,
++     "alive": true
++    }
++   ],
++   "expected": []
++  },
++  {
++   "name": "one lane fits and goes to the longest waiting",
++   "freeMib": 23020,
++   "floorMib": 13824,
++   "runningGrowthMib": 0,
++   "waiting": [
++    {
++     "id": "en1998",
++     "sinceMs": 1200000,
++     "needMib": 6433,
++     "alive": true
++    },
++    {
++     "id": "din16798",
++     "sinceMs": 0,
++     "needMib": 6433,
++     "alive": true
++    }
++   ],
++   "expected": [
++    "din16798"
++   ]
++  },
++  {
++   "name": "two lanes fit in order",
++   "freeMib": 28000,
++   "floorMib": 13824,
++   "runningGrowthMib": 0,
++   "waiting": [
++    {
++     "id": "en1998",
++     "sinceMs": 1200000,
++     "needMib": 6433,
++     "alive": true
++    },
++    {
++     "id": "din16798",
++     "sinceMs": 0,
++     "needMib": 6433,
++     "alive": true
++    }
++   ],
++   "expected": [
++    "din16798",
++    "en1998"
++   ]
++  },
++  {
++   "name": "a smaller later request does not pass the head",
++   "freeMib": 20000,
++   "floorMib": 13824,
++   "runningGrowthMib": 0,
++   "waiting": [
++    {
++     "id": "din16798",
++     "sinceMs": 0,
++     "needMib": 6433,
++     "alive": true
++    },
++    {
++     "id": "en1998",
++     "sinceMs": 1200000,
++     "needMib": 4096,
++     "alive": true
++    }
++   ],
++   "expected": []
++  },
++  {
++   "name": "a dead head is skipped",
++   "freeMib": 23020,
++   "floorMib": 13824,
++   "runningGrowthMib": 0,
++   "waiting": [
++    {
++     "id": "din16798",
++     "sinceMs": 0,
++     "needMib": 6433,
++     "alive": false
++    },
++    {
++     "id": "en1998",
++     "sinceMs": 1200000,
++     "needMib": 6433,
++     "alive": true
++    }
++   ],
++   "expected": [
++    "en1998"
++   ]
++  },
++  {
++   "name": "equal start times order by id",
++   "freeMib": 23020,
++   "floorMib": 13824,
++   "runningGrowthMib": 0,
++   "waiting": [
++    {
++     "id": "b",
++     "sinceMs": 5,
++     "needMib": 6433,
++     "alive": true
++    },
++    {
++     "id": "a",
++     "sinceMs": 5,
++     "needMib": 6433,
++     "alive": true
++    }
++   ],
++   "expected": [
++    "a"
++   ]
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🥇️first-come/🟦️.ts
+@@ -0,0 +1,23 @@
++/** 🥇️ Contract: room for a new lane goes to waiting runs first come, first served.
++ * @see ../../🟦️.ts (`laneOrderV1`)
++ * @see ./🔣️.json */
++import {Database} from "bun:sqlite";
++import {expect,test} from "bun:test";
++import * as pool from "../../🟦️.ts";
++import vectors from "./🔣️.json";
++
++type Case=(typeof vectors.cases)[number];
++/** 🧮️ Third-party oracle: SQLite running sum over the living waiters in arrival order. */
++function oracle(row:Case):string[]{
++ const database=new Database(":memory:");
++ database.run("create table waiting(id text,since integer,need integer,alive integer)");
++ for(const one of row.waiting)database.run("insert into waiting values(?,?,?,?)",[one.id,one.sinceMs,one.needMib,Number(one.alive)]);
++ return database.query<{id:string},[number]>("select id from (select id,since,sum(need) over (order by since,id rows unbounded preceding) total from waiting where alive) where total<=? order by since,id").all(row.freeMib-row.floorMib-row.runningGrowthMib).map(one=>one.id);
++}
++for(const row of vectors.cases){
++ test("oracle: "+row.name,()=>{expect(oracle(row)).toEqual(row.expected);});
++ test("contract: "+row.name,()=>{
++  const laneOrderV1=(pool as unknown as {laneOrderV1:(roomMib:number,waiting:Case["waiting"])=>string[]}).laneOrderV1;
++  expect(laneOrderV1(row.freeMib-row.floorMib-row.runningGrowthMib,row.waiting)).toEqual(row.expected);
++ });
++}

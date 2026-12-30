@@ -1,0 +1,7 @@
+# Architect initial graph framing
+
+The active graph scene previously always carried the origin as a persisted viewport. The renderer computed an opening fit but forced the engine to accept it only when its separate following test already saw clipped content; early zero-size and scene/resize handoffs could therefore leave the origin in place. The same following path could reframe on ordinary content changes.
+
+The Graph-window contract now represents an unset viewport separately from an explicitly saved camera, including the origin. A first measured nonempty scene gets one fitted camera and the engine is explicitly instructed to adopt it. Later scene syncs retain the shown camera. Resizing can reframe only an untouched automatic fit, never an explicitly saved or moved camera; selection-reply guarding is retained. The config mutation and inverse can set or clear the optional camera.
+
+The neutral two-node vector models a 280-pixel graph pane, narrower than the 360-pixel world extent; the independent SQLite bound calculation and production TypeScript first-fit/lifecycle suite passed 2 tests, 13 assertions. The graph config schema + independent JSON Patch test passed 1 test, 12 assertions. NodeGraph limits and Architect limits exit 0; offline locked no-deps Architect metadata exits 0. Native codec/scene tests were added but not run, and no new firmware or 1440-pixel browser capture was built or observed.

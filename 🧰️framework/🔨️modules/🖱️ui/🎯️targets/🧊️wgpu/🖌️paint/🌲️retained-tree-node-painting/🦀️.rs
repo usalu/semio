@@ -138,7 +138,10 @@ pub(super) fn retained_tree_node_step(
             };
             let color = if retained.drop_ready().is_some_and(|(owner, _)| owner == tree_id) { foreground_on_fill(theme, theme.text_element, false, true) } else { theme.text_element };
             let offset = TREE_TOGGLE_WIDTH + TREE_ICON_SIZE + theme.gap_standard * 2.0;
-            let toolbar_reserve = section.header_toolbar.as_ref().map_or(0.0, |_| metrics.control_width + theme.gap_standard);
+            let toolbar_reserve = retained.explicit_child(tree_id, &section.id)
+                .and_then(|section| semio_ui_wgpu_mounted_layout::tree_section_header_toolbar_node(retained, section))
+                .and_then(|toolbar| retained.accepted_layout(toolbar))
+                .map_or(0.0, |layout| layout.width + theme.gap_standard);
             let header_font_size = if tree.presentation == ui_contract::TreePresentation::Compact { SIZE_TINY } else { theme.font_size_small };
             let label_bounds = Rect::new(bounds.x + offset, header_y + (header_height - header_font_size) * 0.5, (bounds.w - offset - toolbar_reserve).max(0.0), header_font_size);
             let shouted = label.as_str().to_uppercase();

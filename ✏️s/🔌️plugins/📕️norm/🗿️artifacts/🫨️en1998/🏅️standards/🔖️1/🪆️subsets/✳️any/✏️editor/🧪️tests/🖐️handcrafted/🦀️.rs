@@ -133,8 +133,11 @@ async fn every_signature_window_offers_a_text_alternative_a_table_twin_and_statu
         let shown = render_in(&mut app, role, Locale::En).await;
         assert!(shown.contains(&format!("{role}.signature")), "{role} is one signature tree");
     }
-    let stack = render_in(&mut app, handcrafted::ROLE_STOREY_STACK, Locale::De).await;
-    assert!(stack.contains("✔") || stack.contains("▲") || stack.contains("✖"), "a verification is a glyph and a word");
+    for locale in [Locale::En, Locale::De] {
+        let stack = render_in(&mut app, handcrafted::ROLE_STOREY_STACK, locale).await;
+        let glyph_and_word = semio_s_plugin_norm_app_surface::status_glyph_text(semio_s_plugin_norm_compliance::CheckStatus::Pass, locale);
+        assert!(stack.contains(&format!("{glyph_and_word} · ")), "a verification is a glyph and a word: {glyph_and_word}");
+    }
     let spectrum = render_in(&mut app, handcrafted::ROLE_DESIGN_SPECTRUM, Locale::En).await;
     assert!(spectrum.contains("●"), "the chosen option is marked with a glyph and the word selected, not a colour");
     context::close(&mut app);
@@ -152,6 +155,28 @@ async fn the_editor_windows_raise_the_commands_the_fixture_lists() {
         }
     }
     context::close(&mut app);
+}
+
+/// 📜️ The storeys have no stiffness here, so that the 200 of the longest list cost no eigenvalue analysis per paint.
+#[test]
+fn every_entry_of_every_list_is_reached_inside_the_node_budget() {
+    use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
+    let fixture = fixture();
+    let mut document = En1998Snapshot::compliant_de_office();
+    document.buildings[0].storeys.iter_mut().for_each(|storey| (storey.stiffness_x, storey.stiffness_y) = (0.0, 0.0));
+    let text = |row: &'static str, list: &Value| list[row].as_str().expect("text").to_owned();
+    let rows: Vec<[String; 4]> = fixture["longLists"].as_array().expect("lists").iter().map(|list| ["role", "path", "list", "entry"].map(|row| text(row, list))).collect();
+    let lists: Vec<SignatureList<'_>> = rows.iter().map(|[role, path, list, entry]| SignatureList { role, path, list, entry }).collect();
+    let windows = SignatureWindows::<En1998Snapshot, (semio_s_plugin_norm_compliance::CheckReport, En1998Snapshot)> {
+        body: &|role, _| body_key(handcrafted::VARIANT, false, role),
+        prepare: &|document: En1998Snapshot| (semio_s_artifact_norm_en1998_inferences::evaluate(&document), document),
+        draw: &|(report, document), body, locale, editor, view| {
+            let cx = handcrafted::Cx { document, report, controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::en1998_field_meta), locale };
+            handcrafted::render(&cx, body, &semio_plugin::TreeWindows::for_body(view, body)).expect("signature window")
+        },
+    };
+    assert_eq!(signature_window_findings(&document, &windows, &lists), Vec::<String>::new());
 }
 //#endregion 🔖️Rendering
 

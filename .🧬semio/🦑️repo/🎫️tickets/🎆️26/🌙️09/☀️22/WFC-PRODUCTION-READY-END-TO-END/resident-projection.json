@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "identity": {
+    "action": "action-A",
+    "receipt": "receipt-A",
+    "physical": "physical-A"
+  },
+  "cases": [
+    {
+      "id": "denied",
+      "events": [
+        {
+          "op": "deny"
+        }
+      ],
+      "expected": {
+        "state": "idle",
+        "reads": 0,
+        "actual": 0,
+        "commits": 0,
+        "result": null,
+        "sourceError": null,
+        "settlementError": null,
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "cancel-before-observation",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "cancel"
+        }
+      ],
+      "expected": {
+        "state": "cancelled",
+        "reads": 0,
+        "actual": 0,
+        "commits": 0,
+        "result": null,
+        "sourceError": null,
+        "settlementError": null,
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "ready",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "observe",
+          "value": "view-A"
+        },
+        {
+          "op": "accept"
+        }
+      ],
+      "expected": {
+        "state": "ready",
+        "reads": 1,
+        "actual": 1,
+        "commits": 1,
+        "result": "view-A",
+        "sourceError": null,
+        "settlementError": null,
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "pending-retains-result",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "observe",
+          "value": "view-A"
+        },
+        {
+          "op": "pending"
+        },
+        {
+          "op": "pending"
+        }
+      ],
+      "expected": {
+        "state": "settling",
+        "reads": 1,
+        "actual": 1,
+        "commits": 0,
+        "result": "view-A",
+        "sourceError": null,
+        "settlementError": null,
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "pending-then-ready",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "observe",
+          "value": "view-A"
+        },
+        {
+          "op": "pending"
+        },
+        {
+          "op": "accept"
+        }
+      ],
+      "expected": {
+        "state": "ready",
+        "reads": 1,
+        "actual": 1,
+        "commits": 1,
+        "result": "view-A",
+        "sourceError": null,
+        "settlementError": null,
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "pending-then-cancel",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "observe",
+          "value": "view-A"
+        },
+        {
+          "op": "pending"
+        },
+        {
+          "op": "cancel"
+        },
+        {
+          "op": "accept"
+        }
+      ],
+      "expected": {
+        "state": "cancelled",
+        "reads": 1,
+        "actual": 1,
+        "commits": 0,
+        "result": "view-A",
+        "sourceError": null,
+        "settlementError": null,
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "source-refused",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "observe",
+          "value": "!bad-path"
+        },
+        {
+          "op": "accept"
+        }
+      ],
+      "expected": {
+        "state": "refused",
+        "reads": 1,
+        "actual": 1,
+        "commits": 0,
+        "result": null,
+        "sourceError": "bad-path",
+        "settlementError": null,
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "paired-refusals",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "observe",
+          "value": "!bad-path"
+        },
+        {
+          "op": "refuse",
+          "value": "settlement"
+        }
+      ],
+      "expected": {
+        "state": "refused",
+        "reads": 1,
+        "actual": 1,
+        "commits": 0,
+        "result": null,
+        "sourceError": "bad-path",
+        "settlementError": "settlement",
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "settlement-refused",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "observe",
+          "value": "view-A"
+        },
+        {
+          "op": "refuse",
+          "value": "settlement"
+        }
+      ],
+      "expected": {
+        "state": "refused",
+        "reads": 1,
+        "actual": 1,
+        "commits": 0,
+        "result": "view-A",
+        "sourceError": null,
+        "settlementError": "settlement",
+        "mismatches": 0
+      }
+    },
+    {
+      "id": "wrong-owner",
+      "events": [
+        {
+          "op": "admit"
+        },
+        {
+          "op": "wrong-owner",
+          "identity": {
+            "action": "other",
+            "receipt": "receipt-A",
+            "physical": "physical-A"
+          }
+        },
+        {
+          "op": "wrong-owner",
+          "identity": {
+            "action": "action-A",
+            "receipt": "other",
+            "physical": "physical-A"
+          }
+        },
+        {
+          "op": "observe",
+          "value": "view-A"
+        },
+        {
+          "op": "pending"
+        },
+        {
+          "op": "wrong-owner",
+          "identity": {
+            "action": "action-A",
+            "receipt": "receipt-A",
+            "physical": "other"
+          }
+        },
+        {
+          "op": "accept"
+        }
+      ],
+      "expected": {
+        "state": "ready",
+        "reads": 1,
+        "actual": 1,
+        "commits": 1,
+        "result": "view-A",
+        "sourceError": null,
+        "settlementError": null,
+        "mismatches": 3
+      }
+    }
+  ]
+}

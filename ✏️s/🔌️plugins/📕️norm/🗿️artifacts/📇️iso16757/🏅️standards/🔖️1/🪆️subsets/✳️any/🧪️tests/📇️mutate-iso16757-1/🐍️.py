@@ -63,7 +63,7 @@ KINDS = [
     "retire-geometry-object",
 ]
 
-#: 🧫️ The committed specification vectors: each kind's `✅apply` vector as (triad directory, fixture), and each refusal row
+#: 🧫️ The committed specification vectors: each kind's `✅apply` vector as (triad directory, fixture), and each second vector
 #: `<kind>-<slug>` as (kind, triad directory, fixture).
 VECTORS = {
     "change-exchange-process": ("🔄️change-exchange-process", "✅apply"),
@@ -105,6 +105,7 @@ VECTORS = {
     "retire-product-middle": ("retire-product", "🚫️retire-product", "🧭️middle"),
     "retire-product-group-middle": ("retire-product-group", "🧹️retire-product-group", "🧭️middle"),
     "retire-property-definition-middle": ("retire-property-definition", "🧽️retire-property-definition", "🧭️middle"),
+    "change-script-limits-every": ("change-script-limits", "🚦️change-script-limits", "🎚️every"),
 }
 
 #: 🗣️ The real committed ISO 16757 document, read where the domain already keeps it.

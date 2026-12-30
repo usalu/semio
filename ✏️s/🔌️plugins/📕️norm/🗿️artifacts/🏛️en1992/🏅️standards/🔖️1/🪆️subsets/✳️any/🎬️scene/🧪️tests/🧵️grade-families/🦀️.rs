@@ -1,21 +1,9 @@
 use super::*;
+use super::test_report::report_of;
 use checks::catalogue_demo_cases;
 use model::En1992Snapshot;
-use norm::design_case::DesignCase;
 use scene::projection_kit::test_support::{assert_diagram_laws, assert_scene_laws, revision};
 use scene::{Tone, Validate};
-
-fn report_of(document: &En1992Snapshot) -> CheckReport {
-    let mut report = CheckReport::default();
-    for member in &document.members {
-        report.extend(checks::evaluate_member(document, member));
-    }
-    report.extend(checks::evaluate_material_cases(document));
-    for case in &document.cases {
-        report.extend(checks::evaluate_design_case(&DesignCase::from(case), document.annex));
-    }
-    report
-}
 
 fn built_of(document: &En1992Snapshot) -> (Built, CheckReport) {
     let report = report_of(document);
@@ -56,7 +44,7 @@ fn the_concrete_diagram_is_table_3_1_of_the_catalogue_and_its_grip_drags_f_ck() 
 }
 
 #[test]
-fn the_steel_law_ends_at_k_f_yd_and_the_ductility_point_follows_the_grade_and_table_c1() {
+fn the_steel_law_ends_below_k_f_yd_and_the_ductility_point_follows_the_grade_and_table_c1() {
     let mut document = En1992Snapshot::compliant_office_frame();
     let id = document.reinforcement_grades[0].id.clone();
     let (built, report) = built_of(&document);
@@ -66,11 +54,12 @@ fn the_steel_law_ends_at_k_f_yd_and_the_ductility_point_follows_the_grade_and_ta
     let (eps_yd, eps_ud) = material_laws::steel_strains(&document, grade).expect("strains");
     assert!((ultimate.at.x - 0.9 * grade.eps_uk * 1.0e3).abs() < 1e-9 && (ultimate.at.x - eps_ud).abs() < 1e-9);
     let f_yd = material_laws::steel_stress(&document, grade, eps_yd, 1.0).expect("f_yd");
-    assert!((ultimate.at.y - grade.k * f_yd).abs() < 1e-6 * f_yd, "inclined branch ends at k f_yd");
+    let at_limit = f_yd + (grade.k - 1.0) * f_yd * (eps_ud - eps_yd) / (eps_ud / 0.9 - eps_yd);
+    assert!((ultimate.at.y - at_limit).abs() < 1e-6 * f_yd && ultimate.at.y < grade.k * f_yd, "the inclined branch reaches k f_yd only at ε_uk and ends at ε_ud");
     let plane = diagram(&built, &format!("ductility-class:{id}"));
     let point = marker(plane, "grade");
     assert!(point.bound_check.as_deref().is_some_and(|c| c.starts_with("en1992.annexC.ductility.")));
-    let (k_min, eps_min) = grade.ductility.table_c1_minima();
+    let (k_min, eps_min) = checks::part_1_1::ductility_minima(document.annex, grade.ductility);
     let met = |d: &Diagram2d| d.table_twin.columns.iter().find(|c| c.header.en == "Class met (1 = yes)").expect("column").values.clone();
     let own = match grade.ductility {
         model::DuctilityClass::A => 0,
@@ -211,7 +200,7 @@ fn the_integrity_diagram_marks_a_dangling_reference_and_the_member_carries_the_l
     let broken = built_of(&document).0;
     let g = diagram(&broken, "integrity:document");
     assert_eq!(g.markers.iter().filter(|m| m.tone == Tone::Error).count(), 1);
-    assert!(g.markers.iter().any(|m| m.id == format!("ref-{id}-1") && m.tone == Tone::Error));
+    assert!(g.markers.iter().any(|m| m.id == format!("reference:ref-{id}-1") && m.tone == Tone::Error));
     assert!(broken.scene.annotations.iter().any(|a| a.id() == format!("{id}:integrity-label")));
     assert_eq!(g.table_twin.columns[2].values[0], 0.0);
 }
@@ -237,7 +226,7 @@ fn the_ledger_is_one_marker_per_check_with_the_utilisation_of_the_report() {
     assert_eq!(g.validate(), Ok(()));
     for m in &g.markers {
         let id = m.bound_check.as_deref().expect("bound");
-        assert!((m.utilisation.expect("utilisation") - check(&report, id).utilization).abs() < 1e-12);
+        assert_eq!(m.utilisation, check(&report, id).rated_utilisation(), "{id}");
     }
     assert!(g.markers.iter().any(|m| m.tone == Tone::Error), "a failing member has an error marker");
 }

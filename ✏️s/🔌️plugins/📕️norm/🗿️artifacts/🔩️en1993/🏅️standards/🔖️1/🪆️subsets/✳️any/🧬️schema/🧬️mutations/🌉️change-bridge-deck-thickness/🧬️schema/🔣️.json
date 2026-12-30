@@ -31,6 +31,7 @@
     },
     "newDeckThickness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Orthotropic deck plate thickness t_d (0 = no deck)",

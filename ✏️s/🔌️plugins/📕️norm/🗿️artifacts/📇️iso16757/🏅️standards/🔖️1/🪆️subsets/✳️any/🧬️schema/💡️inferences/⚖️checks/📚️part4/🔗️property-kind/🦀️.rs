@@ -8,7 +8,7 @@ use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus};
 enum Verdict { Consistent, Conflict, Unknown }
 
 fn property_kind(definition: &PropertyDefinition, dictionary: &Dictionary, budget: &mut usize) -> Verdict {
-    let Some(id) = &definition.dictionary_property_id else { return Verdict::Unknown };
+    let Some(id) = definition.dictionary_property_id.as_ref().filter(|id| !id.trim().is_empty()) else { return Verdict::Unknown };
     let mut matched = None;
     for item in &dictionary.properties {
         let Some(next) = budget.checked_sub(1) else { return Verdict::Unknown };
@@ -33,7 +33,6 @@ pub(super) fn check_property_kinds(doc: &Iso16757Snapshot, report: &mut CheckRep
             Verdict::Unknown => (CheckStatus::UnverifiedBasis, copy("A unique linked dictionary property with a comparable kind cannot be established within the review budget.", "Eine eindeutige verknüpfte Wörterbucheigenschaft mit vergleichbarer Art lässt sich innerhalb des Prüfbudgets nicht bestimmen.")),
         };
         report.push(assess(format!("iso16757.4.4.5.propertyKind.{index}"), "4", "4.5.2", subject(&definition.id, format!("catalogue.propertyDefinitions[{index}].kind"), &definition.id, &definition.id), copy("Dictionary property kind", "Wörterbuch-Eigenschaftsart"), explanation, status, q_dim(0.0), q_dim(0.0), Vec::new()));
-        if budget == 0 { break; }
     }
 }
 

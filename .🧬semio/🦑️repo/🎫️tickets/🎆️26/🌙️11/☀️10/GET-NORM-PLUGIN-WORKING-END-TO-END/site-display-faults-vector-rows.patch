@@ -1,0 +1,24 @@
+--- a/✏️s/🧪️tests/🧪️mutation-vectors/🦀️.rs
++++ b/✏️s/🧪️tests/🧪️mutation-vectors/🦀️.rs
+@@ -6,8 +6,8 @@
+ //! nested `📸️snapshot/⬅️before/🔣️.json` tree cost 51. A bundle holds nothing else; a `🧾️wire-witness`
+ //! case carries the mutation only. The bundles are read at test runtime, so no fixture byte enters a compilation unit, and
+ //! the subset's independent Python engine replays the same bytes. Every vector lands on its committed after-snapshot under
+-//! exactly its committed messages: an `applied` one moves the document by exactly the committed diff, its own inverse
+-//! restores the before-snapshot and the inverse diffs sum to the negative diff; a `no-op` one keeps the document under the
++//! exactly its committed messages: an `applied` one moves the document by exactly the committed diff, its own inverse,
++//! never longer than its leaf schema declares, restores the before-snapshot and the inverse diffs sum to the negative diff; a `no-op` one keeps the document under the
+ //! committed diff; a `rejected` one is refused at error or fatal level and keeps it. Every mutation crosses the JSON wire
+ //! and the binary op codec unchanged, every kind is covered by an applied vector or a wire witness, and every leaf
+ //! descriptor declares exactly the outcome classes production dispatch reaches from its vectors.
+@@ -253,6 +253,10 @@
+         let restored = steps.iter().rev().fold(applied, |document, operation| step(&document, operation).0);
+         if steps.is_empty() || restored != before {
+             breaches.push(format!("{name}: the mutation's own inverse ({} step(s)) does not restore the before-snapshot", steps.len()));
++        }
++        let declared_rows = Mutation::<S>::inverse_rows(mutation);
++        if steps.len() > declared_rows {
++            breaches.push(format!("{name}: the mutation's own inverse has {} step(s) where its leaf schema declares {declared_rows} (x-semio-inverse-rows); a store refuses to publish it as mutation.too-large", steps.len()));
+         }
+     }
+     let again = step(&after, mutation).1;

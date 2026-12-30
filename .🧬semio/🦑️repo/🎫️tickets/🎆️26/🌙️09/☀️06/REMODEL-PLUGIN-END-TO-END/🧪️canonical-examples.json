@@ -1,0 +1,27 @@
+{
+  "controlId": "playground.navbar.fixture",
+  "empty": { "id": "", "en": "No example", "de": "Kein Beispiel" },
+  "examples": [
+    {
+      "id": "demo",
+      "en": "Demo",
+      "de": "Demo",
+      "frames": 0,
+      "streamIds": []
+    },
+    {
+      "id": "demo-session",
+      "en": "Demo Session",
+      "de": "Demo-Sitzung",
+      "frames": 0,
+      "streamIds": ["left-capture", "right-capture"]
+    },
+    {
+      "id": "synthetic-orbit",
+      "en": "Synthetic Orbit",
+      "de": "Synthetischer Orbit",
+      "frames": 36,
+      "streamIds": ["synthetic-orbit"]
+    }
+  ]
+}

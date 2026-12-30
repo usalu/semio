@@ -1,0 +1,1 @@
+export default { test: { include: ["🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx", "🧱️elements/🖌️Paint2dHost/🧪️tests/🫥️pending-import/shell-preview.test.tsx"], environment: "jsdom", maxWorkers: 1 } };

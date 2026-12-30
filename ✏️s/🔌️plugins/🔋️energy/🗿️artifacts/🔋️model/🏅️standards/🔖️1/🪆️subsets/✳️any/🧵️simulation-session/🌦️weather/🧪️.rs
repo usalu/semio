@@ -15,6 +15,28 @@ fn linked_weather_uses_original_pack_and_matches_independent_csv_for_two_sources
 #[test]
 fn annual_linked_weather_decodes_under_original_one_mib_birth_grants(){ capture_sources(*ANNUAL,&[0.0],8760); }
 
+#[test]
+fn portable_station_preview_handles_page_splits_and_invalid_headers(){
+ let link=store::ArtifactLink{target:semio_framework_artifact_reference::ArtifactRef::parse_uri("linked-denver!s.stdio.epw@energyplus/*").unwrap(),pin:store::LinkPin::Checkpoint{id:"checkpoint".into()},role:"weather".into()};
+ let mut text=semio_framework_value::paged::PagedUtf8::default();for piece in ["LOC", "ATION,Zü", "rich,ZH,CHE,source,066700,47.38,8.56,1,426\n"]{text.try_push_str(piece).unwrap();}
+ let mut capture=crate::snapshot::portable_weather::PortableWeather{link,source:text};assert_eq!(portable::portable_station_name(&capture).as_deref(),Some("Zürich"));
+ capture.source=semio_framework_value::paged::PagedUtf8::try_from_str("LOCATION,short").unwrap();assert_eq!(portable::portable_station_name(&capture),None);
+ capture.source=semio_framework_value::paged::PagedUtf8::try_from_str(&format!("LOCATION,{}", "x".repeat(4097))).unwrap();assert_eq!(portable::portable_station_name(&capture),None);
+}
+
+#[test]
+fn portable_annual_source_is_funded_and_matches_the_csv_and_epw_oracles(){
+ let text=*ANNUAL;
+ let capture=crate::snapshot::portable_weather::PortableWeather{link:store::ArtifactLink{target:semio_framework_artifact_reference::ArtifactRef::parse_uri("linked-denver!s.stdio.epw@energyplus/*").unwrap(),pin:store::LinkPin::Checkpoint{id:"checkpoint".into()},role:"weather".into()},source:semio_framework_value::paged::PagedUtf8::try_from_str(text).unwrap()};
+ let expected=semio_s_plugin_energy_epw::parse(text).unwrap();
+ let independent:Vec<f64>=csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(text.as_bytes()).records().skip(8).map(|row|row.unwrap()[6].parse().unwrap()).collect();
+ let mut source=portable::PortableWeather::new();let mut original=OriginalEnergyCaller::new(OperationId(711),Generation(1));let grant=crate::sim::ENERGY_BATCH_GRANT;let mut output=None;
+ for _ in 0..1_000_000{if original.turn(grant,32,u64::MAX,|cx|{for _ in 0..32{if cx.should_yield(){break}if source.step(cx,&capture,&mut output)?{return Ok(true)}}Ok(false)}).unwrap(){break}}
+ let actual=output.as_ref().expect("portable annual source must complete");assert_eq!(actual,&expected);assert_eq!(actual.records.iter().map(|row|row.dry_bulb_c).collect::<Vec<_>>(),independent);assert_eq!(source.progress(),(text.len() as u64,8760));
+ for _ in 0..1_000_000{if source.terminal_is_empty(){break}original.turn(grant,32,u64::MAX,|cx|cx.with_original_retirement(|cx|source.close_step(cx))).unwrap();}assert!(source.terminal_is_empty());
+ let mut retained=ControlledRetirement::new((output.take(),capture)).ok().unwrap();for _ in 0..1_000_000{if retained.terminal_is_empty(){break}original.turn(grant,32,u64::MAX,|cx|cx.with_original_retirement(|cx|semio_framework_job::close_original_retained_step(cx,retained.selected_demand(4096)?,|grant|retained.step(grant)))).unwrap();}assert!(retained.terminal_is_empty());original.finish();
+}
+
 fn capture_sources(text:&str,offsets:&[f64],records:usize){
  let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();
  let expected:Vec<f64>=csv::ReaderBuilder::new().has_headers(false).flexible(true).from_reader(text.as_bytes()).records().skip(8).map(|row|row.unwrap()[6].parse().unwrap()).collect();
@@ -36,7 +58,7 @@ fn capture_sources(text:&str,offsets:&[f64],records:usize){
   original.turn(grant,1,u64::MAX,|cx|source.step(cx,&mut output)).unwrap();
   assert!(output.is_none());
   let mut reply=Some(Ok(bytes));
-  assert!(registry.resolve_original(RequestId(1),&mut reply));
+  assert!(registry.resolve_original(RequestId(1),&mut reply).is_ok());
   assert!(reply.is_none());
   registry.release_completed(RequestId(1));
   for _ in 0..law["maximumTurns"].as_u64().unwrap(){

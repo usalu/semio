@@ -1,0 +1,632 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-22 09:24:34
+@@ -70,6 +70,11 @@
+     checks.into_iter().reduce(|best, check| if check.verdict_cmp(best).is_gt() { check } else { best })
+ }
+ 
++/// 📶️ The utilisation a group reports: that of the governing check among those that have a ratio, `None` when none has one. The status of the group stays the one of [`governing_check`].
++pub fn reported_utilisation<'a>(checks: impl IntoIterator<Item = &'a CheckResult>) -> Option<f64> {
++    governing_check(checks.into_iter().filter(|check| check.rated_utilisation().is_some())).and_then(CheckResult::rated_utilisation)
++}
++
+ /// 🧮️ Utilisation reported for a demand against a vanishing or non-finite capacity; keeps wire JSON finite.
+ pub const UTILIZATION_CAP: f64 = 1.0e6;
+ 
+@@ -398,6 +403,13 @@
+     /// ⚖️ Orders two checks by verdict: [`CheckStatus::severity`], then utilisation; the greater one governs.
+     pub fn verdict_cmp(&self, other: &Self) -> std::cmp::Ordering {
+         self.status.severity().cmp(&other.status.severity()).then(self.utilization.total_cmp(&other.utilization))
++    }
++
++    /// 📶️ The utilisation ratio of this row, `None` when nothing was compared: not applicable, informative, evidence only or a bare status.
++    pub fn rated_utilisation(&self) -> Option<f64> {
++        let compared = self.utilization > 0.0 || self.limit.value != 0.0 || !self.stations.is_empty();
++        let applicable = !self.evidence_only && !matches!(self.status, CheckStatus::NotApplicable | CheckStatus::Info);
++        (applicable && compared && self.utilization.is_finite()).then_some(self.utilization)
+     }
+ 
+     /// 📍️ Largest station utilisation, when stations are present.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🐍️.py	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🐍️.py	2026-12-22 09:24:34
+@@ -22,6 +22,12 @@
+     """👑️ The item that stands for the group: most severe status, then highest utilisation, then the first; `verdict` reads `(status, utilisation)` of an item."""
+     def rank(item: Any) -> Tuple[int, float]:
+         status, utilisation = verdict(item)
+-        return severity(status), utilisation
++        return severity(status), -1.0 if utilisation is None else utilisation
+ 
+     return max(items, key=rank, default=None)
++
++
++def reported_utilisation(items: Iterable[Any], verdict) -> Optional[float]:
++    """📶️ The utilisation a group reports: that of the governing item among those with a ratio, None when none has one."""
++    best = governing([item for item in items if verdict(item)[1] is not None], verdict)
++    return None if best is None else verdict(best)[1]
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🟦️.ts b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🟦️.ts	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🟦️.ts	2026-12-22 09:24:34
+@@ -2,7 +2,7 @@
+ import order from "./🧬️schema/🔣️.json";
+ 
+ export type VerdictStatus = "fail" | "warning" | "unverifiedBasis" | "pass" | "info" | "notApplicable";
+-export type Verdict = { status: VerdictStatus; utilisation: number };
++export type Verdict = { status: VerdictStatus; utilisation: number | null };
+ 
+ export const verdictOrder = order.enum as readonly VerdictStatus[];
+ 
+@@ -18,6 +18,12 @@
+   return items.reduce<T | undefined>((best, item) => {
+     if (best === undefined) return item;
+     const [a, b] = [verdict(item), verdict(best)];
+-    return (severity(a.status) - severity(b.status) || a.utilisation - b.utilisation) > 0 ? item : best;
++    return (severity(a.status) - severity(b.status) || (a.utilisation ?? -1) - (b.utilisation ?? -1)) > 0 ? item : best;
+   }, undefined);
++}
++
++/** 📶️ The utilisation a group reports: that of the governing item among those with a ratio, null when none has one. */
++export function reportedUtilisation<T>(items: readonly T[], verdict: (item: T) => Verdict): number | null {
++  const best = governing(items.filter((item) => verdict(item).utilisation !== null), verdict);
++  return best === undefined ? null : verdict(best).utilisation;
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🐍️.py	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🐍️.py	2026-12-22 09:24:34
+@@ -40,5 +40,19 @@
+             verdicts.severity("passed")
+ 
+ 
++class Reported(unittest.TestCase):
++    def test_the_reported_utilisation_agrees_with_numpy_lexsort(self):
++        path = HERE.parent / "🧫️fixtures" / "📶️reported-utilisation" / "🔣️.json"
++        for case in json.loads(path.read_text(encoding="utf8"))["cases"]:
++            read = lambda check: (check["status"], check["utilisation"])
++            self.assertEqual(verdicts.reported_utilisation(case["checks"], read), case["reported"], case["id"])
++            rated = [check for check in case["checks"] if check["utilisation"] is not None]
++            if rated:
++                keys = (numpy.arange(len(rated)), [-check["utilisation"] for check in rated], [-verdicts.severity(check["status"]) for check in rated])
++                self.assertEqual(rated[int(numpy.lexsort(keys)[0])]["utilisation"], case["reported"], case["id"])
++            else:
++                self.assertIsNone(case["reported"], case["id"])
++
++
+ if __name__ == "__main__":
+     unittest.main()
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🟦️.test.ts b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🟦️.test.ts
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🟦️.test.ts	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧪️tests/🟦️.test.ts	2026-12-22 09:24:34
+@@ -1,7 +1,8 @@
+ /** 🧪️ The TypeScript verdict order over the same vectors as the Rust and Python twins. */
+ import { describe, expect, test } from "bun:test";
+ import vectors from "../🧫️fixtures/⚖️governing/🔣️.json";
+-import { governing, severity, verdictOrder, type Verdict } from "../🟦️";
++import { governing, reportedUtilisation, severity, verdictOrder, type Verdict } from "../🟦️";
++import ratios from "../🧫️fixtures/📶️reported-utilisation/🔣️.json";
+ 
+ describe("verdict order", () => {
+   for (const item of vectors.cases) {
+@@ -14,4 +15,14 @@
+     expect([...verdictOrder].sort((a, b) => severity(b) - severity(a))).toEqual([...verdictOrder]);
+     expect(() => severity("passed" as never)).toThrow();
+   });
++});
++
++describe("reported utilisation", () => {
++  for (const item of ratios.cases) {
++    test(item.id, () => {
++      const checks = item.checks as (Verdict & { id: string })[];
++      expect(governing(checks, (check) => check)?.id ?? null).toBe(item.governing);
++      expect(reportedUtilisation(checks, (check) => check)).toBe(item.reported);
++    });
++  }
+ });
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧫️fixtures/📶️reported-utilisation/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧫️fixtures/📶️reported-utilisation/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧫️fixtures/📶️reported-utilisation/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🚦️verdict-order/🧫️fixtures/📶️reported-utilisation/🔣️.json	2026-12-22 09:24:34
+@@ -0,0 +1,101 @@
++{
++  "description": "\ud83d\udcf6\ufe0f Language-neutral vectors of the reported utilisation: `governing` stands for the status of the group, `reported` is the ratio it shows; a null utilisation is a row without a ratio.",
++  "cases": [
++    {
++      "id": "warning-without-ratio-over-a-checked-row",
++      "checks": [
++        {
++          "id": "note",
++          "status": "warning",
++          "utilisation": null
++        },
++        {
++          "id": "row",
++          "status": "pass",
++          "utilisation": 0.93
++        }
++      ],
++      "governing": "note",
++      "reported": 0.93
++    },
++    {
++      "id": "nothing-has-a-ratio",
++      "checks": [
++        {
++          "id": "note",
++          "status": "warning",
++          "utilisation": null
++        },
++        {
++          "id": "evidence",
++          "status": "pass",
++          "utilisation": null
++        }
++      ],
++      "governing": "note",
++      "reported": null
++    },
++    {
++      "id": "the-worst-rated-row-not-the-highest-ratio",
++      "checks": [
++        {
++          "id": "note",
++          "status": "fail",
++          "utilisation": null
++        },
++        {
++          "id": "open",
++          "status": "unverifiedBasis",
++          "utilisation": 0.4
++        },
++        {
++          "id": "row",
++          "status": "pass",
++          "utilisation": 0.93
++        }
++      ],
++      "governing": "note",
++      "reported": 0.4
++    },
++    {
++      "id": "governing-row-with-ratio-reports-its-own",
++      "checks": [
++        {
++          "id": "row",
++          "status": "fail",
++          "utilisation": 1.2
++        },
++        {
++          "id": "note",
++          "status": "warning",
++          "utilisation": null
++        }
++      ],
++      "governing": "row",
++      "reported": 1.2
++    },
++    {
++      "id": "a-zero-ratio-is-a-ratio",
++      "checks": [
++        {
++          "id": "note",
++          "status": "warning",
++          "utilisation": null
++        },
++        {
++          "id": "row",
++          "status": "pass",
++          "utilisation": 0.0
++        }
++      ],
++      "governing": "note",
++      "reported": 0.0
++    },
++    {
++      "id": "empty",
++      "checks": [],
++      "governing": null,
++      "reported": null
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:34
+@@ -826,3 +826,22 @@
+     assert!(check.explanation.en.contains("Own assumption, no norm value: EN 1999-1-1 7.2.1(1)"), "{}", check.explanation.en);
+     assert!(check.explanation.de.contains("Eigene Annahme, kein Normwert: EN 1999-1-1 7.2.1(1)"), "{}", check.explanation.de);
+ }
++
++#[test]
++fn the_reported_utilisation_follows_the_vectors() {
++    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../🚦️verdict-order/🧫️fixtures/📶️reported-utilisation/🔣️.json")).expect("vectors");
++    for case in vectors["cases"].as_array().expect("cases") {
++        let checks: Vec<CheckResult> = case["checks"].as_array().expect("checks").iter().map(|row| {
++            let status: CheckStatus = serde_json::from_value(serde_json::Value::String(format!("{}{}", row["status"].as_str().expect("status")[..1].to_uppercase(), &row["status"].as_str().expect("status")[1..]))).expect("known status");
++            let builder = CheckResult::assess(row["id"].as_str().expect("id"), "Part", ClauseId::new("Z", "1", "1"), subject(), title());
++            let mut check = match row["utilisation"].as_f64() {
++                Some(value) => builder.utilization(dimensionless(value), dimensionless(1.0)).build(),
++                None => builder.evidence_only(CheckStatus::Pass).build(),
++            };
++            check.status = status;
++            check
++        }).collect();
++        assert_eq!(governing_check(&checks).map(|check| check.id.as_str()), case["governing"].as_str(), "{}", case["id"]);
++        assert_eq!(reported_utilisation(&checks), case["reported"].as_f64(), "{}", case["id"]);
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🗣️description/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🗣️description/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🗣️description/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🗣️description/🦀️.rs	2026-12-22 09:24:34
+@@ -35,7 +35,8 @@
+ fn utilisation_text(e: &SceneEntity) -> Option<(String, String)> {
+     e.utilisation.as_ref().map(|u| {
+         let (en, de) = status(u.status);
+-        (format!("utilisation {}, {en}{}", percent(u.ratio), if u.stale { ", stale" } else { "" }), format!("Ausnutzung {}, {de}{}", percent(u.ratio), if u.stale { ", veraltet" } else { "" }))
++        let (of_en, of_de) = u.ratio.map_or_else(Default::default, |ratio| (format!("utilisation {}, ", percent(ratio)), format!("Ausnutzung {}, ", percent(ratio))));
++        (format!("{of_en}{en}{}", if u.stale { ", stale" } else { "" }), format!("{of_de}{de}{}", if u.stale { ", veraltet" } else { "" }))
+     })
+ }
+ 
+@@ -55,10 +56,10 @@
+         Some(b) if b.1.ratio >= c.1.ratio => Some(b),
+         _ => Some(c),
+     });
+-    if let Some((e, u)) = worst {
++    if let Some((e, u, ratio)) = worst.and_then(|(e, u)| u.ratio.map(|ratio| (e, u, ratio))) {
+         let (se, sd) = status(u.status);
+-        en.push_str(&format!(" Governing utilisation {} at {} ({se}).", percent(u.ratio), e.accessible_name.en));
+-        de.push_str(&format!(" Maßgebende Ausnutzung {} bei {} ({sd}).", percent(u.ratio), e.accessible_name.de));
++        en.push_str(&format!(" Governing utilisation {} at {} ({se}).", percent(ratio), e.accessible_name.en));
++        de.push_str(&format!(" Maßgebende Ausnutzung {} bei {} ({sd}).", percent(ratio), e.accessible_name.de));
+     }
+     let failing = scene.entities.iter().filter(|e| e.utilisation.as_ref().is_some_and(|u| u.status == CheckStatus::Fail)).count();
+     if failing > 0 {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🦀️.rs	2026-12-22 09:24:34
+@@ -112,6 +112,14 @@
+     }
+ }
+ 
++impl EntityEvaluation {
++    /// 📶️ The ratio the entity reports: that of the governing sample among those with a ratio; a sample of 0 has none.
++    pub fn reported_utilisation(&self) -> Option<f64> {
++        let rated = Self { checks: self.checks.iter().filter(|c| c.utilisation > 0.0).cloned().collect(), ..Self::default() };
++        rated.worst().map(|c| c.utilisation)
++    }
++}
++
+ impl Evaluation {
+     pub fn of(&self, id: &str) -> EntityEvaluation {
+         self.entities.get(id).cloned().unwrap_or_default()
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧱️scene-builder/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧱️scene-builder/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧱️scene-builder/🦀️.rs	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🧱️scene-builder/🦀️.rs	2026-12-22 09:24:34
+@@ -237,7 +237,7 @@
+     /// 🌡️ Binds the governing check (highest utilisation) and per-station samples, switches the colour channel to utilisation and marks pending entities stale.
+     pub fn utilise(mut self, ev: &EntityEvaluation) -> Self {
+         if let Some(w) = ev.worst() {
+-            self.entity.utilisation = Some(UtilisationBinding { check_id: w.check_id.clone(), ratio: w.utilisation, status: w.status, per_station: ev.stations.clone(), stale: ev.stale });
++            self.entity.utilisation = Some(UtilisationBinding { check_id: w.check_id.clone(), ratio: ev.reported_utilisation(), status: w.status, per_station: ev.stations.clone(), stale: ev.stale });
+             self.entity.appearance.channel = ColourChannel::Utilisation;
+         }
+         if ev.stale {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:34
+@@ -27,7 +27,7 @@
+             stations: vec![0.0, 0.5, 1.0],
+         }),
+         appearance: Appearance::role(MaterialRole::Steel),
+-        utilisation: Some(UtilisationBinding { check_id: "c1".into(), ratio: 0.64, status: CheckStatus::Pass, per_station: Some(vec![StationValue { at: 0.0, value: 0.1 }, StationValue { at: 1.0, value: 0.64 }]), stale: false }),
++        utilisation: Some(UtilisationBinding { check_id: "c1".into(), ratio: Some(0.64), status: CheckStatus::Pass, per_station: Some(vec![StationValue { at: 0.0, value: 0.1 }, StationValue { at: 1.0, value: 0.64 }]), stale: false }),
+         label: Some(copy("B1")),
+         accessible_name: copy("Member B1"),
+         accessible_detail: copy("I-shape, 4.00 m"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🎨️appearance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🎨️appearance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🎨️appearance/🦀️.rs	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🎨️appearance/🦀️.rs	2026-12-22 09:24:34
+@@ -23,7 +23,7 @@
+     /// 🌡️ Per-entity result colouring input: the governing ratio, not a colour.
+     pub struct UtilisationBinding {
+         pub check_id: String,
+-        pub ratio: f64,
++        pub ratio: Option<f64>,
+         pub status: CheckStatus,
+         pub per_station: Option<Vec<StationValue>>,
+         pub stale: bool,
+@@ -280,7 +280,9 @@
+ impl Validate for UtilisationBinding {
+     fn check(&self, path: &str, out: &mut Vec<Violation>) {
+         non_empty(out, &at(path, "checkId"), &self.check_id);
+-        non_negative(out, &at(path, "ratio"), self.ratio);
++        if let Some(ratio) = self.ratio {
++            non_negative(out, &at(path, "ratio"), ratio);
++        }
+         if let Some(stations) = &self.per_station {
+             each(stations, path, "perStation", out);
+             expect(out, &at(path, "perStation"), stations.windows(2).all(|w| w[0].at < w[1].at), "strictly-ascending");
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🔗️.graphql b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🔗️.graphql
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🔗️.graphql	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🔗️.graphql	2026-12-22 09:24:34
+@@ -155,7 +155,7 @@
+ 
+ type UtilisationBinding {
+   checkId: String!
+-  ratio: Float!
++  ratio: Float
+   status: CheckStatus!
+   perStation: [StationValue!]
+   stale: Boolean!
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🛰️.proto b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🛰️.proto
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🛰️.proto	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🛰️.proto	2026-12-22 09:24:34
+@@ -150,7 +150,7 @@
+ 
+ message UtilisationBinding {
+   string check_id = 1;
+-  double ratio = 2;
++  optional double ratio = 2;
+   CheckStatus status = 3;
+  optional StationValue per_station = 4;
+   bool stale = 5;
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🟦️.ts b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🟦️.ts	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🟦️.ts	2026-12-22 09:24:34
+@@ -122,7 +122,7 @@
+ 
+ export interface UtilisationBinding {
+   checkId: string;
+-  ratio: number;
++  ratio: number | null;
+   status: CheckStatus;
+   perStation: StationValue[] | null;
+   stale: boolean;
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-22 09:24:30
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-22 09:24:34
+@@ -19,7 +19,7 @@
+ }
+ 
+ pub fn binding_of_check(c: &CheckResult) -> UtilisationBinding {
+-    UtilisationBinding { check_id: c.id.clone(), ratio: c.utilization.max(0.0), status: status(c.status), per_station: Some(station_values(c)).filter(|v| !v.is_empty()), stale: false }
++    UtilisationBinding { check_id: c.id.clone(), ratio: c.rated_utilisation().map(|ratio| ratio.max(0.0)), status: status(c.status), per_station: Some(station_values(c)).filter(|v| !v.is_empty()), stale: false }
+ }
+ 
+ /// 🌡️ `base` re-aimed at one sample of its own check: `ratio` replaces the governing ratio, so a part of the entity is toned by its own value (failure beyond the limit, warning from 0.9). A part is a pass only when its check is one: under a check that warns, rests on an unverified basis or fails, a part within its limit is a warning.
+@@ -31,12 +31,14 @@
+         CheckStatus::Pass if ratio < 0.9 => CheckStatus::Pass,
+         _ => CheckStatus::Warning,
+     };
+-    UtilisationBinding { check_id: base.check_id.clone(), ratio, status, per_station: None, stale: base.stale }
++    UtilisationBinding { check_id: base.check_id.clone(), ratio: Some(ratio), status, per_station: None, stale: base.stale }
+ }
+ 
+-/// 📶️ The governing binding among the checks accepted by `keep`.
++/// 📶️ The governing binding among the checks accepted by `keep`: status of the governing check, ratio by [`norm::reported_utilisation`].
+ pub fn binding_where(report: &CheckReport, keep: impl Fn(&CheckResult) -> bool) -> Option<UtilisationBinding> {
+-    worst_where(report, keep).map(binding_of_check)
++    let governing = worst_where(report, &keep)?;
++    let ratio = norm::reported_utilisation(report.checks.iter().filter(|c| keep(c))).map(|ratio| ratio.max(0.0));
++    Some(UtilisationBinding { ratio, ..binding_of_check(governing) })
+ }
+ 
+ /// 📶️ The governing binding of any of the document rows `ids`.
+@@ -74,5 +76,5 @@
+ 
+ /// 🗣️ The bilingual suffix `, utilisation 0.83` an accessible detail appends to a bound entity.
+ pub fn utilisation_words(binding: &Option<UtilisationBinding>) -> (String, String) {
+-    binding.as_ref().map_or_else(Default::default, |b| (format!(", utilisation {:.2}", b.ratio), format!(", Ausnutzung {:.2}", b.ratio)))
++    binding.as_ref().and_then(|b| b.ratio).map_or_else(Default::default, |ratio| (format!(", utilisation {ratio:.2}"), format!(", Ausnutzung {ratio:.2}")))
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs	2026-12-22 09:24:34
+@@ -54,7 +54,7 @@
+     let exact = highlight_owners(fragment(&["m1:web", "m1", "m1:flange"]), &rows, Part::Entity("m1"));
+     assert_eq!(exact.entities.iter().map(|e| e.utilisation.is_some()).collect::<Vec<_>>(), vec![false, true, false]);
+     let mut again = lit.clone();
+-    again.entities[0].utilisation = Some(UtilisationBinding { check_id: "own".into(), ratio: 5.0, status: CheckStatus::Fail, per_station: None, stale: false });
++    again.entities[0].utilisation = Some(UtilisationBinding { check_id: "own".into(), ratio: Some(5.0), status: CheckStatus::Fail, per_station: None, stale: false });
+     let kept = highlight_owners(again, &rows, Part::Entity("m1"));
+     assert_eq!(kept.entities[0].utilisation.as_ref().map(|u| u.check_id.as_str()), Some("own"));
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:34
+@@ -115,7 +115,7 @@
+     let drawn = draw::<Toy>(&case, &pose(), &report("c1", 130.0), "cases", "cases", &MaterialRole::Concrete).expect("draw");
+     let ids: Vec<&str> = drawn.entities.iter().map(|e| e.entity.id.as_str()).collect();
+     assert_eq!(ids, ["c1", "c1:support-a", "c1:support-b", "c1:load"]);
+-    assert!(drawn.entities.iter().all(|e| e.utilisation.as_ref().is_some_and(|u| (u.ratio - 1.3).abs() < 1e-9)));
++    assert!(drawn.entities.iter().all(|e| e.utilisation.as_ref().is_some_and(|u| u.ratio.is_some_and(|ratio| (ratio - 1.3).abs() < 1e-9))));
+     assert_eq!(drawn.entities[0].handles.len(), 6);
+     assert!(drawn.points.iter().all(|p| p.x.is_finite() && p.y.is_finite() && p.z.is_finite()));
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:34
+@@ -103,7 +103,7 @@
+     close_all(&segment_values(&check, 4), &[0.6, 0.9, 0.9, 0.65]);
+     close_all(&field_at_points(&check, &[[0.125, 5.0, 5.0]]), &[0.4]);
+     let binding = binding_of_check(&check);
+-    assert_eq!(binding.ratio, 0.9);
++    assert_eq!(binding.ratio, Some(0.9));
+     assert_eq!(binding.per_station.as_ref().map(Vec::len), Some(4));
+     assert!(binding.per_station.unwrap().windows(2).all(|w| w[0].at < w[1].at));
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️viewport-panels/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️viewport-panels/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️viewport-panels/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️viewport-panels/🦀️.rs	2026-12-22 09:24:34
+@@ -32,7 +32,7 @@
+         entity: EntityRef::new(kind, id, format!("{}[id={id}]", granularity(kind))),
+         geometry,
+         appearance,
+-        utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio, status, per_station: None, stale: false }),
++        utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio: Some(ratio), status, per_station: None, stale: false }),
+         label: None,
+         accessible_name: copy(&format!("Entity {id}"), &format!("Objekt {id}")),
+         accessible_detail: copy("detail", "Detail"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs	2026-12-22 09:24:34
+@@ -80,7 +80,7 @@
+     let options = scene.entities.iter().enumerate().map(|(index, e)| (format!("scene:{}", e.entity.id), entity_node(e, lang, index + 1, size, selected.contains(&e.entity.id)), 1));
+     let governing = |handle: &Handle| {
+         let owner = scene.entities.iter().find(|e| e.entity.id == handle.entity.id).or_else(|| scene.entities.iter().find(|e| base_id(&e.entity.id) == base_id(&handle.entity.id)));
+-        owner.and_then(|e| e.utilisation.as_ref()).map(|u| (u.ratio, u.status))
++        owner.and_then(|e| e.utilisation.as_ref()).and_then(|u| u.ratio.map(|ratio| (ratio, u.status)))
+     };
+     let sliders = handles.iter().map(|handle| (format!("handle:{}", handle.id), handle_node(handle, Some(rest_parameter(handle)), governing(handle), lang), 1));
+     publish_all(list.chain(options).chain(sliders))
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📣️live-region/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📣️live-region/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📣️live-region/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📣️live-region/🦀️.rs	2026-12-22 09:24:34
+@@ -35,7 +35,7 @@
+ pub struct Utilisation {
+     pub id: String,
+     pub name: LocalizedCopy,
+-    pub ratio: f64,
++    pub ratio: Option<f64>,
+     pub status: CheckStatus,
+ }
+ 
+@@ -58,9 +58,9 @@
+ pub fn announce_evaluation(results: &[Utilisation]) -> Announcement {
+     let failing = results.iter().filter(|u| u.status == CheckStatus::Fail).count();
+     let warning = results.iter().filter(|u| u.status == CheckStatus::Warning).count();
+-    let worst = results.iter().filter(|u| u.status != CheckStatus::NotApplicable).max_by(|a, b| a.ratio.total_cmp(&b.ratio));
++    let worst = results.iter().filter(|u| u.status != CheckStatus::NotApplicable).filter_map(|u| u.ratio.map(|ratio| (u, ratio))).max_by(|a, b| a.1.total_cmp(&b.1));
+     let (en_tail, de_tail) = match worst {
+-        Some(w) => (format!(" Highest utilisation: {} at {}, {}.", w.name.en, percent(w.ratio, false), status_word(w.status, Lang::En)), format!(" Höchste Ausnutzung: {} mit {}, {}.", w.name.de, percent(w.ratio, true), status_word(w.status, Lang::De))),
++        Some((w, ratio)) => (format!(" Highest utilisation: {} at {}, {}.", w.name.en, percent(ratio, false), status_word(w.status, Lang::En)), format!(" Höchste Ausnutzung: {} mit {}, {}.", w.name.de, percent(ratio, true), status_word(w.status, Lang::De))),
+         None => (String::new(), String::new()),
+     };
+     let text = LocalizedCopy::new(
+@@ -74,16 +74,16 @@
+ pub fn announce_changes(before: &[Utilisation], after: &[Utilisation]) -> Vec<Announcement> {
+     after.iter().filter_map(|now| {
+         let was = before.iter().find(|b| b.id == now.id);
+-        let changed = was.is_none_or(|b| b.status != now.status || (b.ratio - now.ratio).abs() >= RATIO_STEP);
++        let changed = was.is_none_or(|b| b.status != now.status || b.ratio.zip(now.ratio).map_or(b.ratio.is_some() != now.ratio.is_some(), |(a, b)| (a - b).abs() >= RATIO_STEP));
+         if !changed {
+             return None;
+         }
+         let new_failure = now.status == CheckStatus::Fail && was.is_none_or(|b| b.status != CheckStatus::Fail);
+-        let (en_from, de_from) = was.map_or((String::new(), String::new()), |b| (format!("from {} ", percent(b.ratio, false)), format!("von {} ", percent(b.ratio, true))));
++        let (en_from, de_from) = was.and_then(|b| b.ratio).map_or((String::new(), String::new()), |ratio| (format!("from {} ", percent(ratio, false)), format!("von {} ", percent(ratio, true))));
+         let w = words(now.status);
+         Some(Announcement {
+             key: format!("utilisation:{}", now.id),
+-            text: LocalizedCopy::new(format!("{} utilisation {en_from}to {}, {}", now.name.en, percent(now.ratio, false), w.en), format!("{} Ausnutzung {de_from}auf {}, {}", now.name.de, percent(now.ratio, true), w.de)),
++            text: now.ratio.map_or_else(|| LocalizedCopy::new(format!("{}: {}", now.name.en, w.en), format!("{}: {}", now.name.de, w.de)), |ratio| LocalizedCopy::new(format!("{} utilisation {en_from}to {}, {}", now.name.en, percent(ratio, false), w.en), format!("{} Ausnutzung {de_from}auf {}, {}", now.name.de, percent(ratio, true), w.de))),
+             politeness: if new_failure { Politeness::Assertive } else { Politeness::Polite },
+         })
+     }).collect()
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs	2026-12-22 09:24:34
+@@ -191,7 +191,7 @@
+             entity: EntityRef::new(EntityKind::Group, id, format!("groups[id={id}]")),
+             geometry: Geometry::Group { members: Vec::new() },
+             appearance: Appearance::role(MaterialRole::Steel),
+-            utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio, status, per_station: None, stale: false }),
++            utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio: Some(ratio), status, per_station: None, stale: false }),
+             label: None,
+             accessible_name: LocalizedCopy::new(format!("Entity {id}"), format!("Objekt {id}")),
+             accessible_detail: LocalizedCopy::new("Steel beam, 6 m", "Stahlträger, 6 m"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/♿️description/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/♿️description/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/♿️description/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/♿️description/🦀️.rs	2026-12-22 09:24:34
+@@ -41,7 +41,7 @@
+ /// 🗣️ The accessible name of a viewport entity, the one source of the screen-reader option and the viewport instance label: its name, then the spoken utilisation when it has one.
+ pub fn entity_spoken_name(entity: &SceneEntity, lang: Lang) -> String {
+     let name = pick(&entity.accessible_name, lang);
+-    entity.utilisation.as_ref().map_or_else(|| name.to_owned(), |u| format!("{name}, {}", spoken_utilisation(u.ratio, u.status, lang)))
++    entity.utilisation.as_ref().map_or_else(|| name.to_owned(), |u| format!("{name}, {}", u.ratio.map_or_else(|| status_word(u.status, lang).to_string(), |ratio| spoken_utilisation(ratio, u.status, lang))))
+ }
+ 
+ /// ♿️ "Member B1 selected, utilisation 64 %, passes" for an interaction address; `None` when it resolves to no scene entity.
+@@ -50,8 +50,8 @@
+     let e = scene.entities.iter().find(|e| e.entity.id == entity.id)?;
+     let name = pick(&e.accessible_name, lang);
+     Some(match (&e.utilisation, lang) {
+-        (Some(u), Lang::En) => format!("{name} selected, utilisation {}, {}", percent(u.ratio, lang), status_word(u.status, lang)),
+-        (Some(u), Lang::De) => format!("{name} ausgewählt, Ausnutzung {}, {}", percent(u.ratio, lang), status_word(u.status, lang)),
++        (Some(u), Lang::En) => format!("{name} selected, {}", u.ratio.map_or_else(|| status_word(u.status, lang).to_string(), |ratio| format!("utilisation {}, {}", percent(ratio, lang), status_word(u.status, lang)))),
++        (Some(u), Lang::De) => format!("{name} ausgewählt, {}", u.ratio.map_or_else(|| status_word(u.status, lang).to_string(), |ratio| format!("Ausnutzung {}, {}", percent(ratio, lang), status_word(u.status, lang)))),
+         (None, Lang::En) => format!("{name} selected"),
+         (None, Lang::De) => format!("{name} ausgewählt"),
+     })
+@@ -65,9 +65,9 @@
+     if stats.truncated > 0 {
+         text.push_str(&if de { format!(" {} Objekte wegen des Geräte-Budgets ausgeblendet.", stats.truncated) } else { format!(" {} objects hidden to stay within the device budget.", stats.truncated) });
+     }
+-    if let Some((e, u)) = scene.entities.iter().filter_map(|e| e.utilisation.as_ref().map(|u| (e, u))).max_by(|a, b| a.1.ratio.total_cmp(&b.1.ratio)) {
++    if let Some((e, u)) = scene.entities.iter().filter_map(|e| e.utilisation.as_ref().and_then(|u| u.ratio.map(|ratio| (e, u, ratio)))).max_by(|a, b| a.2.total_cmp(&b.2)).map(|(e, u, ratio)| (e, (u, ratio))) {
+         let name = pick(&e.accessible_name, lang);
+-        text.push_str(&if de { format!(" Höchste Ausnutzung: {name} mit {}, {}.", percent(u.ratio, lang), status_word(u.status, lang)) } else { format!(" Highest utilisation: {name} at {}, {}.", percent(u.ratio, lang), status_word(u.status, lang)) });
++        text.push_str(&if de { format!(" Höchste Ausnutzung: {name} mit {}, {}.", percent(u.1, lang), status_word(u.0.status, lang)) } else { format!(" Highest utilisation: {name} at {}, {}.", percent(u.1, lang), status_word(u.0.status, lang)) });
+     }
+     let names: Vec<String> = selection.iter().filter_map(|a| match resolve(scene, a) { Some(PickTarget::Entity { entity, .. }) => scene.entities.iter().find(|e| e.entity.id == entity.id).map(|e| pick(&e.accessible_name, lang).to_string()), _ => None }).collect();
+     if !names.is_empty() {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs	2026-12-22 09:24:34
+@@ -145,7 +145,7 @@
+     let mut mesh_ids: BTreeSet<String> = BTreeSet::new();
+     let mut instances: Vec<Value> = Vec::new();
+     let selected_util = scene.entities.iter().position(|e| selected.contains(&e.entity.id) && e.utilisation.is_some());
+-    let worst_util = scene.entities.iter().enumerate().filter(|(i, e)| placed.contains_key(i) && e.utilisation.is_some()).max_by(|a, b| { let rank = |e: &SceneEntity| e.utilisation.as_ref().map_or((0, 0.0), |u| (u.status.severity(), u.ratio)); let (a, b) = (rank(a.1), rank(b.1)); a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)) }).map(|(i, _)| i);
++    let worst_util = scene.entities.iter().enumerate().filter(|(i, e)| placed.contains_key(i) && e.utilisation.is_some()).max_by(|a, b| { let rank = |e: &SceneEntity| e.utilisation.as_ref().map_or((0, -1.0), |u| (u.status.severity(), u.ratio.unwrap_or(-1.0))); let (a, b) = (rank(a.1), rank(b.1)); a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)) }).map(|(i, _)| i);
+     let with_fields = |i: &usize| placed.contains_key(i) && fields::resolve(&scene.entities[*i], &selection).is_some();
+     let selected_field = (0..scene.entities.len()).find(|i| with_fields(i) && selected.contains(&scene.entities[*i].entity.id));
+     let any_field = (0..scene.entities.len()).find(with_fields);
+@@ -187,7 +187,7 @@
+             if focus == Some(i) && field_values.is_none() && !part.ghost {
+                 let values = match stations {
+                     Some((st, (t0, t1))) => (0..part.mesh.vertex_count()).map(|v| Some(station_value(st, t0 + part.mesh.point(v)[2].clamp(0.0, 1.0) * (t1 - t0)))).collect(),
+-                    None => vec![e.utilisation.as_ref().map(|u| u.ratio); part.mesh.vertex_count()],
++                    None => vec![e.utilisation.as_ref().and_then(|u| u.ratio); part.mesh.vertex_count()],
+                 };
+                 field_values = Some((mesh_id.clone(), values));
+             }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎨️colour/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎨️colour/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎨️colour/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎨️colour/🦀️.rs	2026-12-22 09:24:34
+@@ -82,7 +82,7 @@
+ /// 🖍️ Flat base colour of an entity under the window configuration; entities with scalar fields are baked per vertex by the lowering and fall back to their role colour here.
+ pub fn entity_rgb(entity: &SceneEntity, config: &Viewport3dWindowConfig, role: &MaterialRole) -> Rgb {
+     let base = match (&entity.appearance.channel, &entity.utilisation) {
+-        (ColourChannel::Utilisation, Some(u)) => ramp_rgb(config.ramp, u.ratio, config.domain_max),
++        (ColourChannel::Utilisation, Some(u)) => u.ratio.map_or_else(|| status_rgb(u.status), |ratio| ramp_rgb(config.ramp, ratio, config.domain_max)),
+         (ColourChannel::Status, Some(u)) => status_rgb(u.status),
+         (ColourChannel::Custom { rgb }, _) => [f64::from(rgb.r) / 255.0, f64::from(rgb.g) / 255.0, f64::from(rgb.b) / 255.0],
+         _ => role_rgb(role),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs	2026-12-22 09:24:34
+@@ -129,10 +129,10 @@
+         }
+         let Some(u) = &e.utilisation else { continue };
+         let at = entity_anchor(&e.geometry);
+-        let ratio = (number(u.ratio, false, 2), number(u.ratio, true, 2));
++        let ratio = u.ratio.map_or_else(Default::default, |ratio| (format!(" {}", number(ratio, false, 2)), format!(" {}", number(ratio, true, 2))));
+         match u.status {
+-            super::scene::CheckStatus::Fail => items.push(marker(format!("status:{}", e.entity.id), at, World3dMarkerShape::Cross, World3dText::new(format!("Fails {}", ratio.0), format!("Versagt {}", ratio.1)), World3dTone::Danger)),
+-            super::scene::CheckStatus::Warning => items.push(marker(format!("status:{}", e.entity.id), at, World3dMarkerShape::Cross, World3dText::new(format!("Near limit {}", ratio.0), format!("Nahe Grenze {}", ratio.1)), World3dTone::Warning)),
++            super::scene::CheckStatus::Fail => items.push(marker(format!("status:{}", e.entity.id), at, World3dMarkerShape::Cross, World3dText::new(format!("Fails{}", ratio.0), format!("Versagt{}", ratio.1)), World3dTone::Danger)),
++            super::scene::CheckStatus::Warning => items.push(marker(format!("status:{}", e.entity.id), at, World3dMarkerShape::Cross, World3dText::new(format!("Near limit{}", ratio.0), format!("Nahe Grenze{}", ratio.1)), World3dTone::Warning)),
+             _ => {}
+         }
+         if u.stale {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:31
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:24:34
+@@ -37,7 +37,7 @@
+         entity: EntityRef::new(kind, id, format!("{}[id={id}]", granularity(kind))),
+         geometry,
+         appearance,
+-        utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio, status, per_station: None, stale: false }),
++        utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio: Some(ratio), status, per_station: None, stale: false }),
+         label: None,
+         accessible_name: copy(&format!("Entity {id}"), &format!("Objekt {id}")),
+         accessible_detail: copy("detail", "Detail"),

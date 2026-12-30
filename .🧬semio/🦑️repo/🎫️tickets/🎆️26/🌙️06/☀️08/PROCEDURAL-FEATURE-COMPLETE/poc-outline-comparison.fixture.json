@@ -1,0 +1,77 @@
+[
+  {
+    "name": "historical-faint-grid",
+    "expected": [
+      232.33,
+      232.33,
+      215.33,
+      215.33
+    ],
+    "stale": [
+      220.67,
+      220.67,
+      215.33,
+      24.67
+    ],
+    "accept": true
+  },
+  {
+    "name": "old-black-edge",
+    "expected": [
+      232,
+      232,
+      215,
+      215
+    ],
+    "stale": [
+      220,
+      220,
+      215,
+      215
+    ],
+    "accept": false
+  },
+  {
+    "name": "half-strength-ambiguous",
+    "expected": [
+      100,
+      100,
+      100,
+      100
+    ],
+    "stale": [
+      100,
+      100,
+      100,
+      50
+    ],
+    "accept": false
+  },
+  {
+    "name": "weak-new-reference",
+    "expected": [
+      31,
+      100,
+      100,
+      100
+    ],
+    "stale": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "accept": false
+  },
+  {
+    "name": "missing-witness",
+    "expected": null,
+    "stale": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "accept": false
+  }
+]

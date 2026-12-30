@@ -236,6 +236,7 @@ export async function adaptPluginHandle(pluginId: string, lease: { readonly hand
     readAppDocumentIdentity: (instanceId) => requireChannel(instanceId).readDocumentIdentity(),
     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(archive, signal, progress),
     inspectAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).inspectDocumentArchive(archive, signal, progress),
+    readAppDocumentReplayCoverage: (instanceId, documentId, inspectionOperation, frames, signal, progress) => requireChannel(instanceId).readDocumentReplayCoverage(documentId, inspectionOperation, frames, signal, progress),
     copyAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).copyDocumentArchive(archive, signal, progress),
     mergeAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).mergeDocumentArchive(archive, signal, progress),
     readWindowConfigPacks: (instanceId) => requireChannel(instanceId).readWindowConfigs(),

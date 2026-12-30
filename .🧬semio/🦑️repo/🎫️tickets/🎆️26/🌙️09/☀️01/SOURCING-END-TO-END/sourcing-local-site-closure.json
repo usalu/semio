@@ -1,0 +1,19 @@
+{
+  "variant": "sourcing",
+  "consumer": "sourcing",
+  "topic": "sourcing.module",
+  "contributors": [
+    "sourcing-module-beams",
+    "sourcing-module-concrete-slabs",
+    "sourcing-module-concrete-walls",
+    "sourcing-module-doors",
+    "sourcing-module-hybrid-slabs",
+    "sourcing-module-slabs",
+    "sourcing-module-steel-profiles",
+    "sourcing-module-windows",
+    "sourcing-module-wood-beams",
+    "sourcing-module-wood-columns",
+    "sourcing-module-wood-slabs",
+    "sourcing-module-wood-walls"
+  ]
+}

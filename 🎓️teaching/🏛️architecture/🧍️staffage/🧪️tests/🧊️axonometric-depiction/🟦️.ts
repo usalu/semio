@@ -15,6 +15,7 @@ import { evaluate as mathEvaluate } from "mathjs";
 import { strict as assert } from "node:assert";
 import { defineTestAdapter } from "@semio-tech/framework/test/adapter";
 import { poseModel, tessellate, transformPoint } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
+import { tessellateWithin } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🔺️tessellation/🎯️deviation/🟦️.ts";
 import { VIEWS, type DrawingItem, type DrawingScene, type View } from "../../🔨️modules/🔗️contracts/🟦️.ts";
 import { PLANAR_VIEWPOINTS } from "../../🧬️schema/🟦️.ts";
 import { AXONOMETRIC_NAMES, defaultDepictionOptions, depict, depictAsync, loadAxonometric, modelScene } from "../../🔨️modules/🎨️depiction/🟦️.ts";
@@ -269,11 +270,11 @@ describe("🧊️ pens, levels of detail and what is to scale", () => {
     expect([...thermal].filter((id) => !own.has(id))).toEqual([]);
   });
 
-  it("the tessellation follows the scale: the chord is 0.04 paper millimetres, so a smaller scale has coarser triangles", () => {
-    expect(qualityAt(50).chordM).toBeCloseTo(0.002, 12);
-    expect(qualityAt(500).chordM).toBeCloseTo(0.02, 12);
-    expect(qualityAt(1).chordM).toBe(0.0005);
-    expect(qualityAt(10000).chordM).toBe(0.05);
+  it("the tessellation follows the scale: the tolerance is 0.02 paper millimetres, so a smaller scale has coarser triangles", () => {
+    expect(qualityAt(50).chordM).toBeCloseTo(0.001, 12);
+    expect(qualityAt(500).chordM).toBeCloseTo(0.01, 12);
+    expect(qualityAt(1).chordM).toBeCloseTo(0.00002, 12);
+    expect(qualityAt(10000).chordM).toBeCloseTo(0.2, 12);
   });
 
   it("the vertical axis is to scale: the overall dimension is the true height times mm per metre and equals the height of the evaluated state within the catalog tolerance", () => {
@@ -290,7 +291,7 @@ describe("🧊️ pens, levels of detail and what is to scale", () => {
   });
 
   it("the ground outline is to scale along the axes: its sides measure the footprint of the posed model plus 0.3 m on each side, along the ahead and the lateral axis", async () => {
-    const doc = await tessellate(await modelOf(asset, { style: "realistic", scale: 100, poses: [POSE], clips: [], view: "light-solid" }), qualityAt(100));
+    const doc = await tessellate(await modelOf(asset, { style: "realistic", scale: 100, poses: [POSE], clips: [], view: "light-solid" }), { chordM: 0.0001, minSegments: 96, maxSegments: 256 });
     const world = poseModel(doc, POSE).world;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
     for (const node of doc.nodes) {
@@ -322,16 +323,19 @@ describe("🧊️ the volume is posed by the evaluated state", () => {
   it("the posed vertices of every bone equal the kernel's pose of the neutral model (placementsOf against poseModel), in the stand pose and a stride", async () => {
     for (const pose of [POSE, "stride-left-forward"]) {
       const state = stateAt(50, pose);
-      const doc = await tessellate(await modelOf(asset, { style: "realistic", scale: 50, poses: [pose], clips: [], view: "light-solid" }), qualityAt(50));
+      const doc = await modelOf(asset, { style: "realistic", scale: 50, poses: [pose], clips: [], view: "light-solid" });
       const world = poseModel(doc, pose).world;
       const frame = frameDataOf({ asset, views: ["light-line"], theme: "light", mm: 0.05, longestMm: 10, looks: { thermal: undefined, forces: undefined, moments: undefined, fixed: { "light-line": lineLook("light", "light-line") } }, slots: new Slots() }, state, {});
       const soup = poseSoup(asset, frame, new Map(), 50);
       const key = (p: readonly number[]): string => p.map((v) => Math.round(v * 1e7)).join(",");
       for (const bone of asset.rig.bones) {
-        const mesh = doc.meshes.find((m) => m.id === doc.nodes.find((n) => n.id === bone.id)?.mesh);
-        if (mesh === undefined) continue;
+        const rigid = doc.solids.filter((solid) => solid.node === bone.id && solid.weights === undefined);
+        if (rigid.length === 0) continue;
         const kernel = new Set<string>();
-        for (const primitive of mesh.primitives) for (let i = 0; i < primitive.positions.length; i += 3) kernel.add(key(transformPoint(world[bone.id]!, [primitive.positions[i]!, primitive.positions[i + 1]!, primitive.positions[i + 2]!])));
+        for (const solid of rigid) {
+          const { positions } = tessellateWithin(solid, qualityAt(50).chordM);
+          for (let i = 0; i < positions.length; i += 3) kernel.add(key(transformPoint(world[bone.id]!, [positions[i]!, positions[i + 1]!, positions[i + 2]!])));
+        }
         const ours = new Set<string>();
         for (const part of soup.parts.filter((p) => p.bone === bone.id && p.solid!.weights === undefined)) {
           const used = new Set<number>();
@@ -602,7 +606,7 @@ export default defineTestAdapter({
       },
       oracle: () => ({
         projection: {
-          chordM: [50, 500, 1, 10000].map((scale) => Number(mathEvaluate(`max(0.0005, min(0.05, 0.04 * ${scale} / 1000))`))),
+          chordM: [50, 500, 1, 10000].map((scale) => Number(mathEvaluate(`0.02 * ${scale} / 1000`))),
           ground: Object.fromEntries(SCALES.map((scale) => [scale, r9(Number(mathEvaluate(`${(asset.representations as any)[`${scale}`].pens.ground} * 1`)))])),
         },
       }),

@@ -1,0 +1,7 @@
+# Descriptor pair emission
+
+The coordinator's existing-pair checks found JSON and pack disagreement: both carry channel 25, but manifest.label is localized in JSON and a string in pack. This audit inspected the current emitter; it did not modify the pair or run native emission.
+
+The emitter at 🔌️plugin/🖨️describe/🛂️descriptor-emission/🦀️.rs:567–574 decodes the guest pack into PackageDescriptor, derives one final DSL value, formats JSON from that value and packs its recursively key-sorted equivalent. The JSON bridge recursively preserves object structure, while CanonicalDescriptorValue::new only orders object keys. LocalizedLabel::to_value at 🧰️framework/🔨️modules/🖱️ui/🌐️locale/🏷️label/🦀️.rs:278–306 emits the full terminology/locale object. The emitter publishes the two outputs together at descriptor-emission/🦀️.rs:590. This source does not exhibit the observed localized-label asymmetry; a newly built emitter still needs native execution to prove the actual resulting pair.
+
+The TypeScript component stage verifies the new pair at 🖨️describe/🧩️component-stage/🟦️.ts:119 before settlement. Its write mode at :132–138 compares the committed bytes, parses the committed JSON for drift, and replaces both when unequal; it does not first require the old pack to pass pair verification. Thus the reported valid old JSON and disagreeing pack do not themselves prevent that supported repair. The new pair must pass the canonical verifier, channel check and catalog generation after the admitted current-source describe completes.

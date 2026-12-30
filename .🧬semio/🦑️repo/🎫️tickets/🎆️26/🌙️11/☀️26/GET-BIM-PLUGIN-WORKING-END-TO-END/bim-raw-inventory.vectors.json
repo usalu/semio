@@ -1,0 +1,56 @@
+[
+  {
+    "name": "accepts exact compiler bytes",
+    "actual": {
+      "index.html": "shell",
+      "assets/model.bin": "model"
+    },
+    "expected": {
+      "index.html": "shell",
+      "assets/model.bin": "model"
+    },
+    "valid": true
+  },
+  {
+    "name": "refuses additional Git state",
+    "actual": {
+      "index.html": "shell",
+      ".git/extra": "state"
+    },
+    "expected": {
+      "index.html": "shell"
+    },
+    "valid": false
+  },
+  {
+    "name": "refuses changed file",
+    "actual": {
+      "index.html": "shell changed"
+    },
+    "expected": {
+      "index.html": "shell"
+    },
+    "valid": false
+  },
+  {
+    "name": "refuses case-aliased paths",
+    "actual": {
+      "Room": "file"
+    },
+    "expected": {
+      "Room": "file",
+      "ROOM": "file"
+    },
+    "valid": false
+  },
+  {
+    "name": "refuses parent path entries",
+    "actual": {
+      "index.html": "shell"
+    },
+    "expected": {
+      "../index.html": "shell"
+    },
+    "valid": false
+  }
+]

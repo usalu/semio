@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 13160,
+  "schemaBytes": 21195,
   "tableWidths": {
     "en1990_accidental_action": 4,
     "en1990_action": 5,
@@ -11,7 +11,7 @@
     "en1990_effect": 10,
     "en1990_factor_override": 10,
     "en1990_fatigue_spectrum": 15,
-    "en1990_member": 96,
+    "en1990_member": 108,
     "en1990_permanent_action": 5,
     "en1990_placement": 16,
     "en1990_reliability_analysis": 26,
@@ -24,7 +24,7 @@
     {
       "id": "full",
       "rows": 31,
-      "valueBytes": 4547
+      "valueBytes": 4811
     },
     {
       "id": "emptyCollections",

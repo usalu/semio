@@ -1,17 +1,430 @@
 # 🧬️ Iso16757 snapshot schema — artifact-lane fields only.
 
 type Iso16757Snapshot {
-  catalogue: String! @state(class: ARTIFACT)
-  dictionary: String! @state(class: ARTIFACT)
-  geometry: String! @state(class: ARTIFACT)
-  selection: String! @state(class: ARTIFACT)
-  partNumberRule: String! @state(class: ARTIFACT)
-  partNumberInputs: [Iso16757StringMapEntry!]! @state(class: ARTIFACT)
-  scriptLimits: String! @state(class: ARTIFACT)
-  exchangeProcess: String! @state(class: ARTIFACT)
+  catalogue: Iso16757Catalogue! @state(class: ARTIFACT)
+  dictionary: Iso16757Dictionary! @state(class: ARTIFACT)
+  geometry: Iso16757GeometryCatalogue! @state(class: ARTIFACT)
+  selection: Iso16757SelectionRequest! @state(class: ARTIFACT)
+  partNumberRule: Iso16757PartNumberRule! @state(class: ARTIFACT)
+  partNumberInputs: [Iso16757CatalogueValueEntry!]! @state(class: ARTIFACT)
+  scriptLimits: Iso16757ScriptLimits! @state(class: ARTIFACT)
+  exchangeProcess: Iso16757ExchangeProcess! @state(class: ARTIFACT)
 }
 
-type Iso16757StringMapEntry { key: String! value: String! }
+enum Iso16757ConstraintOperator { Equal NotEqual LessThan GreaterThan InRange }
+
+enum Iso16757NullState { Unavailable Unknown NotApplicable }
+
+enum Iso16757PropertyKind { Static Dynamic Selection External }
+
+enum Iso16757SubjectKind { ProductGroup ProductClass ProductSpecialization CatalogueMetadata ManufacturerMetadata PropertyBlock Port Inlet Outlet InOutlet }
+
+enum Iso16757BooleanOperator { Union Intersection Difference }
+
+enum Iso16757SpaceKind { Overall Operation Access PlacementTransportation Installation }
+
+enum Iso16757ExchangeProcess { CreateFromDictionary ProvideCatalogue DetermineProduct IntegrateIntoSystem ExchangeSystemModel }
+
+enum Iso16757EditionProfile { Part1_2015 Part2_2016 Part4_2025 Part5_2025 FullPublished }
+
+enum Iso16757RelationshipKind { IsSubtypeOf HasPart HasBlock IsDependentOn IsSubkindOf }
+
+type Iso16757StringMapEntry {
+  key: String!
+  value: String!
+}
+
+type Iso16757NumberEntry {
+  key: String!
+  value: Float!
+}
+
+type Iso16757CatalogueValueEntry {
+  key: String!
+  value: Iso16757CatalogueValue!
+}
+
+type Iso16757GeometryObjectEntry {
+  key: String!
+  value: Iso16757GeometryObject!
+}
+
+type Iso16757AccessoryRelationshipEntry {
+  key: String!
+  value: [Iso16757AccessoryRelationship!]!
+}
+
+type Iso16757CompositionRelationshipEntry {
+  key: String!
+  value: [Iso16757CompositionRelationship!]!
+}
+
+type Iso16757LocalizedText {
+  locale: String!
+  text: String!
+}
+
+type Iso16757Names {
+  preferred: Iso16757LocalizedText!
+  shortName: String
+  alternatives: [Iso16757LocalizedText!]!
+}
+
+type Iso16757DimensionSignature {
+  length: Int!
+  mass: Int!
+  time: Int!
+  temperature: Int!
+}
+
+type Iso16757CatalogueUnit {
+  symbol: String!
+  dimension: Iso16757DimensionSignature!
+  siFactor: Float!
+}
+
+type Iso16757Cardinality {
+  min: Long!
+  max: Long
+}
+
+type Iso16757BooleanValue {
+  value: Boolean!
+}
+
+type Iso16757IntegerValue {
+  value: Long!
+}
+
+type Iso16757DecimalValue {
+  value: Float!
+}
+
+type Iso16757TextValue {
+  value: String!
+}
+
+type Iso16757IdentifierValue {
+  value: String!
+}
+
+type Iso16757EnumerationValue {
+  value: String!
+}
+
+type Iso16757ControlledValue {
+  value: String!
+  listId: String!
+}
+
+type Iso16757QuantityValue {
+  value: Float!
+  unit: Iso16757CatalogueUnit!
+}
+
+type Iso16757RangeValue {
+  min: Float!
+  max: Float!
+  unit: Iso16757CatalogueUnit
+}
+
+type Iso16757NullValue {
+  state: Iso16757NullState!
+}
+
+type Iso16757ReferenceValue {
+  targetId: String!
+}
+
+type Iso16757ListValue {
+  items: [Iso16757CatalogueValue!]!
+}
+
+union Iso16757CatalogueValue = Iso16757BooleanValue | Iso16757IntegerValue | Iso16757DecimalValue | Iso16757TextValue | Iso16757IdentifierValue | Iso16757EnumerationValue | Iso16757ControlledValue | Iso16757QuantityValue | Iso16757RangeValue | Iso16757NullValue | Iso16757ReferenceValue | Iso16757ListValue
+
+type Iso16757ProductGroup {
+  id: String!
+  names: Iso16757Names!
+  dictionarySubjectId: String
+}
+
+type Iso16757ProductClass {
+  id: String!
+  groupId: String!
+  parentId: String
+  names: Iso16757Names!
+  requiredPropertyIds: [String!]!
+  optionalPropertyIds: [String!]!
+}
+
+type Iso16757ProductSeries {
+  id: String!
+  classId: String!
+  names: Iso16757Names!
+  sharedPropertyValues: [Iso16757CatalogueValueEntry!]!
+  geometryId: String
+}
+
+type Iso16757PropertyValue {
+  definitionId: String!
+  value: Iso16757CatalogueValue!
+  functionId: String
+}
+
+type Iso16757ParameterDomain {
+  parameterId: String!
+  allowedValues: [Iso16757CatalogueValue!]!
+  defaultValue: Iso16757CatalogueValue
+}
+
+type Iso16757ProductVariant {
+  id: String!
+  parameterValues: [Iso16757CatalogueValueEntry!]!
+  propertyValues: [Iso16757PropertyValue!]!
+  articleNumber: String
+  geometryId: String
+  type5: Iso16757Type5Evidence
+}
+
+type Iso16757Product {
+  id: String!
+  seriesId: String!
+  names: Iso16757Names!
+  parameterDomains: [Iso16757ParameterDomain!]!
+  variants: [Iso16757ProductVariant!]!
+  staticProperties: [Iso16757PropertyValue!]!
+  type5: Iso16757Type5Evidence
+}
+
+type Iso16757ProductIndex {
+  id: String!
+  productId: String!
+  variantId: String
+  searchTags: [String!]!
+}
+
+type Iso16757PropertyDefinition {
+  id: String!
+  names: Iso16757Names!
+  dataType: String!
+  unit: Iso16757CatalogueUnit
+  cardinality: Iso16757Cardinality!
+  kind: Iso16757PropertyKind!
+  dictionaryPropertyId: String
+}
+
+type Iso16757DictionaryRef {
+  id: String!
+  version: String!
+}
+
+type Iso16757Lifecycle {
+  revision: String!
+  status: String!
+  validFrom: String
+  validTo: String
+}
+
+type Iso16757CatalogueMetadata {
+  names: Iso16757Names!
+  lifecycle: Iso16757Lifecycle!
+  editionProfile: Iso16757EditionProfile!
+}
+
+type Iso16757Manufacturer {
+  id: String!
+  names: Iso16757Names!
+}
+
+type Iso16757AccessoryRelationship {
+  accessoryProductId: String!
+  required: Boolean!
+  quantity: Iso16757Cardinality!
+  compatibilityCondition: String
+}
+
+type Iso16757CompositionRelationship {
+  componentProductId: String!
+  quantity: Long!
+}
+
+type Iso16757DescriptiveObject {
+  id: String!
+  mediaType: String!
+  uri: String!
+  language: String
+  checksum: String
+}
+
+type Iso16757ExtensionBag {
+  fields: [Iso16757StringMapEntry!]!
+}
+
+type Iso16757Catalogue {
+  id: String!
+  metadata: Iso16757CatalogueMetadata!
+  manufacturer: Iso16757Manufacturer!
+  dictionary: Iso16757DictionaryRef!
+  productGroups: [Iso16757ProductGroup!]!
+  productClasses: [Iso16757ProductClass!]!
+  productSeries: [Iso16757ProductSeries!]!
+  products: [Iso16757Product!]!
+  productIndexes: [Iso16757ProductIndex!]!
+  propertyDefinitions: [Iso16757PropertyDefinition!]!
+  accessories: [Iso16757AccessoryRelationshipEntry!]!
+  compositions: [Iso16757CompositionRelationshipEntry!]!
+  descriptiveObjects: [Iso16757DescriptiveObject!]!
+  extensions: Iso16757ExtensionBag!
+}
+
+type Iso16757Subject {
+  id: String!
+  kind: Iso16757SubjectKind!
+  names: Iso16757Names!
+  definition: Iso16757LocalizedText!
+  parentId: String
+}
+
+type Iso16757Relationship {
+  id: String!
+  kind: Iso16757RelationshipKind!
+  sourceId: String!
+  targetId: String!
+  cardinality: Iso16757Cardinality!
+}
+
+type Iso16757ValueConstraint {
+  min: Float
+  max: Float
+  allowedValues: [String!]!
+}
+
+type Iso16757DictionaryProperty {
+  id: String!
+  names: Iso16757Names!
+  kind: Iso16757PropertyKind!
+  dataType: String!
+  unit: Iso16757CatalogueUnit
+  applicableSubjectIds: [String!]!
+  valueConstraints: [Iso16757ValueConstraint!]!
+}
+
+type Iso16757ControlledValueList {
+  id: String!
+  values: [String!]!
+  contextSubjectIds: [String!]!
+}
+
+type Iso16757Dictionary {
+  reference: Iso16757DictionaryRef!
+  subjects: [Iso16757Subject!]!
+  relationships: [Iso16757Relationship!]!
+  properties: [Iso16757DictionaryProperty!]!
+  controlledLists: [Iso16757ControlledValueList!]!
+  metaSubjects: [Iso16757Subject!]!
+}
+
+type Iso16757BoundingBox {
+  min: [Float!]!
+  max: [Float!]!
+}
+
+type Iso16757SpaceEnvelope {
+  id: String!
+  kind: Iso16757SpaceKind!
+  bounds: Iso16757BoundingBox!
+}
+
+type Iso16757SurfaceDefinition {
+  id: String!
+  purpose: String!
+  bounds: Iso16757BoundingBox!
+}
+
+type Iso16757PortDefinition {
+  id: String!
+  medium: String!
+  position: [Float!]!
+  direction: [Float!]!
+  portType: String!
+}
+
+type Iso16757PrimitiveNode {
+  kind: String!
+  parameters: [Iso16757NumberEntry!]!
+}
+
+type Iso16757TransformNode {
+  translation: [Float!]!
+  rotationDeg: [Float!]!
+  child: Iso16757GeometryNode!
+}
+
+type Iso16757BooleanNode {
+  operator: Iso16757BooleanOperator!
+  children: [Iso16757GeometryNode!]!
+}
+
+type Iso16757ReferenceNode {
+  geometryId: String!
+}
+
+union Iso16757GeometryNode = Iso16757PrimitiveNode | Iso16757TransformNode | Iso16757BooleanNode | Iso16757ReferenceNode
+
+type Iso16757GeometryObject {
+  id: String!
+  shape: Iso16757GeometryNode
+  symbolic: Iso16757GeometryNode
+  spaces: [Iso16757SpaceEnvelope!]!
+  surfaces: [Iso16757SurfaceDefinition!]!
+  ports: [Iso16757PortDefinition!]!
+  parameterBindings: [Iso16757StringMapEntry!]!
+}
+
+type Iso16757PrimitiveKind {
+  id: String!
+  parameters: [String!]!
+}
+
+type Iso16757GeometryCatalogue {
+  objects: [Iso16757GeometryObjectEntry!]!
+  primitiveRegistry: [Iso16757PrimitiveKind!]!
+}
+
+type Iso16757SelectionConstraint {
+  id: String!
+  propertyId: String!
+  operator: Iso16757ConstraintOperator!
+  value: Iso16757CatalogueValue!
+}
+
+type Iso16757SelectionRequest {
+  classId: String!
+  constraints: [Iso16757SelectionConstraint!]!
+  seriesId: String
+}
+
+type Iso16757LiteralRule {
+  value: String!
+}
+
+type Iso16757TableRule {
+  rows: [[Iso16757StringMapEntry!]!]!
+  outputColumn: String!
+}
+
+type Iso16757ScriptRule {
+  functionId: String!
+  source: String!
+}
+
+union Iso16757PartNumberRule = Iso16757LiteralRule | Iso16757TableRule | Iso16757ScriptRule
+
+type Iso16757ScriptLimits {
+  maxSteps: Long!
+  maxRecursion: Long!
+  timeoutMs: Long!
+}
 
 enum Iso16757RecognitionResult { recognized notRecognized }
 

@@ -158,10 +158,155 @@ impl semio_framework_dsl_record::receiving::owned::OwnedFieldReceiving<PendingRe
 fn local_snapshot_relay_preserves_pending_work(){
  let expected=OriginalRecord{text:"pending".into(),items:Vec::new()};let source=wire(&expected);let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);
  let(mut owner,_)=OriginalSnapshotRecordReceiving::<PendingRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();
- owner.phase=3;*owner.generic.value=Some(FieldValue::Record(Default::default()));
+ owner.phase=3;owner.binding=Some(PendingCursor);*owner.generic.value=Some(FieldValue::Record(Default::default()));
  let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_local_poll(&source,&mut native,4096,effect)));
  assert!(matches!(poll,RetainedWorkPoll::Pending{work:7}));assert_eq!((born,released),(0,0));assert_eq!(owner.phase,3);
  let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_poll(&source,&mut native,4096,effect)));
  assert!(matches!(poll,RetainedWorkPoll::Pending{work:7}));assert_eq!((born,released),(0,0));assert_eq!(owner.phase,3);
- retire(owner,stock());
+ let((poll,_),born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_local_batch(&source,&mut native,4096,effect)));
+ assert!(matches!(poll,RetainedWorkPoll::Pending{..}));assert_eq!((born,released),(0,0));assert_eq!(owner.phase,3);
+ for _ in 0..1000{if owner.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}
+ assert!(owner.terminal_is_empty());
+}
+
+#[derive(semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
+struct CancelRecord{text:String}
+#[derive(Default)]
+struct CancelCursor;
+static CANCEL_ACTIONS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingField for CancelRecord{
+ type Cursor=CancelCursor;
+ fn receiving_cursor()->Self::Cursor{CancelCursor}
+}
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingRecord for CancelRecord{}
+impl semio_framework_dsl_record::receiving::owned::OwnedFieldReceiving<CancelRecord> for CancelCursor{
+ fn demands(&self,_:&Option<FieldValue>,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{depth:1,..Default::default()})}
+ fn select_advance(&self,_:&Option<FieldValue>,_:usize,_:u64)->Result<OwnedAdvanceSelection,ValueError>{Ok(OwnedAdvanceSelection::Local{work:1})}
+ fn advance_local(&mut self,_:&mut Option<FieldValue>,_:usize,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedPoll{assert!(effect.performed(1).unwrap());CANCEL_ACTIONS.fetch_add(1,std::sync::atomic::Ordering::SeqCst);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneProgress{copied_items:1,..Default::default()}),work:1})}
+ fn is_ready(&self)->bool{false}
+ fn take_into(&mut self,_:&mut Option<CancelRecord>,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedTake{RetainedWorkPoll::Pending{work:0}}
+ fn close_demands(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
+ fn close_work_demand(&self,_:usize)->Result<u64,ValueError>{Ok(0)}
+ fn close_step(&mut self,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedClose{RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(Default::default()),work:0})}
+ fn terminal_is_empty(&self)->bool{true}
+}
+#[test]
+fn local_snapshot_batch_cancels_between_settled_typed_actions(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️cancel-batch.json")).unwrap();let expected=law["completedActions"].as_u64().unwrap() as usize;
+ CANCEL_ACTIONS.store(0,std::sync::atomic::Ordering::SeqCst);let source=wire(&OriginalRecord{text:"cancel".into(),items:Vec::new()});let mut observer=|_|false;let mut native=NativeDecodeControl::new(64<<20,&mut observer);
+ let(mut owner,_)=OriginalSnapshotRecordReceiving::<CancelRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();owner.phase=3;owner.binding=Some(CancelCursor);*owner.generic.value=Some(FieldValue::Record(Default::default()));
+ let((poll,_),born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_local_batch(&source,&mut native,4096,effect)));
+ let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{..}=>panic!("completed action was parked")};let failure=turn.result.unwrap_err();assert_eq!(failure.refusal_kind(),Some(ValueRefusalKind::Canceled));assert_eq!(CANCEL_ACTIONS.load(std::sync::atomic::Ordering::SeqCst),expected);assert_eq!(turn.work,expected as u128);assert_eq!(failure.retained_progress().copied_items,expected);assert_eq!((born,released),(failure.retained_progress().retained_capacity_bytes,failure.retained_progress().released_bytes));assert!(!owner.is_ready());
+ for _ in 0..1000{if owner.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}
+ assert!(owner.terminal_is_empty());
+}
+
+#[derive(semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
+struct ScopedRecord{text:String}
+#[derive(Default)]
+struct ScopedCursor{boxes:[Option<Box<u8>>;2]}
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingField for ScopedRecord{type Cursor=ScopedCursor;fn receiving_cursor()->Self::Cursor{Self::Cursor::default()}}
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingRecord for ScopedRecord{}
+impl semio_framework_dsl_record::receiving::owned::OwnedFieldReceiving<ScopedRecord> for ScopedCursor{
+ fn demands(&self,_:&Option<FieldValue>,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{capacity_bytes:1,depth:1,..Default::default()})}
+ fn select_advance(&self,_:&Option<FieldValue>,_:usize,_:u64)->Result<OwnedAdvanceSelection,ValueError>{Ok(if self.boxes.iter().all(Option::is_some){OwnedAdvanceSelection::Nested{work:1,items:1}}else{OwnedAdvanceSelection::Local{work:1}})}
+ fn advance_local(&mut self,_:&mut Option<FieldValue>,_:usize,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedPoll{assert!(effect.actual().is_none());assert!(effect.performed(1).unwrap());let slot=self.boxes.iter_mut().find(|value|value.is_none()).unwrap();*slot=Some(Box::new(1));*effect.actual()=Some(1);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneProgress{copied_items:1,retained_capacity_bytes:1,..Default::default()}),work:1})}
+ fn is_ready(&self)->bool{false}
+ fn take_into(&mut self,_:&mut Option<ScopedRecord>,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedTake{RetainedWorkPoll::Pending{work:0}}
+ fn close_demands(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{release_bytes:1,depth:1,..Default::default()})}
+ fn close_work_demand(&self,_:usize)->Result<u64,ValueError>{Ok(1)}
+ fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedClose{assert!(effect.performed(1).unwrap());drop(self.boxes.iter_mut().find(|value|value.is_some()).unwrap().take());RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneProgress{copied_items:1,released_bytes:1,..Default::default()}),work:1})}
+ fn terminal_is_empty(&self)->bool{self.boxes.iter().all(Option::is_none)}
+}
+struct ScopedWork;
+impl semio_framework_value_native_owned::native_decoding::OriginalWorkRecipient for ScopedWork{
+ type Context<'turn,'source>=() where 'source:'turn;
+ fn source_turn<'turn,'source>(&self,_:&())->Option<semio_framework_value_native_owned::native_decoding::OriginalSourceTurnIdentity> where 'source:'turn{None}
+ fn validate_context<'turn,'source>(&self,_:&())->Result<(),ValueError> where 'source:'turn{Ok(())}
+ fn admits<'reply,'turn,'source>(&mut self,_:&mut (),reply:semio_framework_value_native_owned::native_decoding::OriginalWorkQuote<'reply>,_:u64,_:u64)->semio_framework_value_native_owned::native_decoding::OriginalWorkQuoteComplete<'reply> where 'source:'turn{reply.complete(Ok(true))}
+ fn settle_partial<'reply,'turn,'source>(&mut self,_:&mut (),reply:semio_framework_value_native_owned::native_decoding::OriginalWorkPartialCheck<'reply>)->semio_framework_value_native_owned::native_decoding::OriginalWorkPartialCheckComplete<'reply> where 'source:'turn{reply.complete(Ok(()))}
+ fn recover_partial<'reply,'turn,'source>(&mut self,_:&mut (),reply:semio_framework_value_native_owned::native_decoding::OriginalWorkPartialCheck<'reply>)->semio_framework_value_native_owned::native_decoding::OriginalWorkPartialCheckComplete<'reply> where 'source:'turn{reply.pending()}
+}
+#[test]
+fn scoped_snapshot_batch_uses_separate_paid_effects(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️cancel-batch.json")).unwrap();let count=law["scopedEffects"].as_u64().unwrap() as usize;let source=wire(&OriginalRecord{text:"scoped".into(),items:Vec::new()});let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);let(mut owner,_)=OriginalSnapshotRecordReceiving::<ScopedRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();owner.phase=3;owner.binding=Some(ScopedCursor::default());*owner.generic.value=Some(FieldValue::Record(Default::default()));
+ let mut work=semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority::new(ScopedWork);let((poll,held),born,released)=semio_framework_trace_memory_testing::observe_backing(||work.with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|Ok::<_,ValueError>(owner.step_scoped_local_batch(&source,native,4096,stock(),16)))).unwrap().unwrap());
+ let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{..}=>panic!("fixture unexpectedly parked")};let progress=turn.result.unwrap();assert!(held.is_none());assert_eq!(progress.copied_items,count);assert_eq!((born,released),(count,0));assert_eq!(progress.retained_capacity_bytes,count);assert_eq!(turn.work,(count*2) as u128);
+ for _ in 0..1000{if owner.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}assert!(owner.terminal_is_empty());
+}
+#[test]
+fn scoped_snapshot_batch_yields_paid_prefix_and_resumes(){
+ let source=wire(&OriginalRecord{text:"yield".into(),items:Vec::new()});let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);let(mut owner,_)=OriginalSnapshotRecordReceiving::<ScopedRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();owner.phase=3;owner.binding=Some(ScopedCursor::default());*owner.generic.value=Some(FieldValue::Record(Default::default()));
+ let mut work=semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority::new(ScopedWork);
+ for expected in [1,2]{let((poll,held),born,released)=semio_framework_trace_memory_testing::observe_backing(||work.with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|Ok::<_,ValueError>(owner.step_scoped_local_batch_until(&source,native,4096,stock(),16,&mut |_|Ok(false))))).unwrap().unwrap());let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{..}=>panic!("settled prefix was parked")};let progress=turn.result.unwrap();assert!(held.is_none());assert_eq!((progress.copied_items,progress.retained_capacity_bytes,born,released),(1,1,1,0));assert_eq!(owner.binding.as_ref().unwrap().boxes.iter().filter(|value|value.is_some()).count(),expected);}
+ for _ in 0..1000{if owner.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}assert!(owner.terminal_is_empty());
+}
+#[test]
+fn scoped_snapshot_batch_preserves_first_pending(){
+ let source=wire(&OriginalRecord{text:"pending".into(),items:Vec::new()});let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);let(mut owner,_)=OriginalSnapshotRecordReceiving::<PendingRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();owner.phase=3;owner.binding=Some(PendingCursor);*owner.generic.value=Some(FieldValue::Record(Default::default()));
+ let mut work=semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority::new(ScopedWork);let(poll,held)=work.with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|Ok::<_,ValueError>(owner.step_scoped_local_batch(&source,native,4096,stock(),16)))).unwrap().unwrap();assert!(matches!(poll,RetainedWorkPoll::Pending{..}));assert!(held.is_none());
+ for _ in 0..1000{if owner.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}assert!(owner.terminal_is_empty());
+}
+#[derive(semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
+struct LaterPendingRecord{text:String}
+#[derive(Default)]
+struct LaterPendingCursor(ScopedCursor);
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingField for LaterPendingRecord{type Cursor=LaterPendingCursor;fn receiving_cursor()->Self::Cursor{Self::Cursor::default()}}
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingRecord for LaterPendingRecord{}
+impl semio_framework_dsl_record::receiving::owned::OwnedFieldReceiving<LaterPendingRecord> for LaterPendingCursor{
+ fn demands(&self,_:&Option<FieldValue>,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{capacity_bytes:usize::from(self.0.boxes[0].is_none()),depth:1,..Default::default()})}
+ fn select_advance(&self,_:&Option<FieldValue>,_:usize,_:u64)->Result<OwnedAdvanceSelection,ValueError>{Ok(OwnedAdvanceSelection::Local{work:1})}
+ fn advance_local(&mut self,source:&mut Option<FieldValue>,body:usize,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedPoll{if self.0.boxes[0].is_some(){RetainedWorkPoll::Pending{work:0}}else{self.0.advance_local(source,body,effect)}}
+ fn is_ready(&self)->bool{false}
+ fn take_into(&mut self,_:&mut Option<LaterPendingRecord>,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedTake{RetainedWorkPoll::Pending{work:0}}
+ fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{self.0.close_demands(body)}
+ fn close_work_demand(&self,body:usize)->Result<u64,ValueError>{self.0.close_work_demand(body)}
+ fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedClose{self.0.close_step(effect)}
+ fn terminal_is_empty(&self)->bool{self.0.terminal_is_empty()}
+}
+#[test]
+fn scoped_snapshot_batch_keeps_later_pending_quote(){
+ let source=wire(&OriginalRecord{text:"pending later".into(),items:Vec::new()});let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);let(mut owner,_)=OriginalSnapshotRecordReceiving::<LaterPendingRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();owner.phase=3;owner.binding=Some(LaterPendingCursor::default());*owner.generic.value=Some(FieldValue::Record(Default::default()));
+ let grant=stock();let mut work=semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority::new(ScopedWork);let((poll,held),born,released)=semio_framework_trace_memory_testing::observe_backing(||work.with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|Ok::<_,ValueError>(owner.step_scoped_local_batch(&source,native,4096,grant,16)))).unwrap().unwrap());let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{..}=>panic!("prefix was lost")};let progress=turn.result.unwrap();let(remaining,body,units,demand)=held.expect("later Pending keeps its exact quote");assert_eq!((progress.copied_items,progress.retained_capacity_bytes,born,released),(1,1,1,0));assert_eq!(remaining.maximum_items,grant.maximum_items-1);assert_eq!(remaining.maximum_capacity_bytes,grant.maximum_capacity_bytes-1);assert_eq!((body,units),(4096,14));assert_eq!(demand.capacity_bytes,0);
+ for _ in 0..1000{if owner.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}assert!(owner.terminal_is_empty());
+}
+#[test]
+fn scoped_record_marker_is_a_proven_part_of_the_batch(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️cancel-batch.json")).unwrap();let marked=law["allocationMarker"].as_u64().unwrap() as usize;let total=law["allocationTotal"].as_u64().unwrap() as usize;let reported=RetainedCloneProgress{retained_capacity_bytes:total,..Default::default()};
+ assert!(validate_record_allocation(Some(marked),Default::default(),reported,Some(total)).is_ok());assert!(validate_record_allocation(Some(total+1),Default::default(),reported,Some(total)).is_err());assert!(validate_record_allocation(Some(marked),Default::default(),reported,Some(total-1)).is_err());assert!(validate_record_allocation(Some(marked),RetainedCloneProgress{retained_capacity_bytes:1,..Default::default()},reported,Some(total)).is_err());
+}
+#[test]
+fn scoped_record_pack_charges_its_full_observed_backing_once(){
+ let source=wire(&OriginalRecord{text:"scoped Pack backing".into(),items:vec!["one".into(),"two".into()]});let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);let(mut owner,_)=OriginalSnapshotRecordReceiving::<OriginalRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();let mut work=semio_framework_value_native_owned::native_decoding::OriginalWorkAuthority::new(ScopedWork);let mut physical=semio_framework_value_native_owned::native_decoding::OriginalConstructionAuthority::new(crate::original_close::ConstructionStock::new(stock()));let(mut charged,mut observed)=(0usize,0usize);
+ for _ in 0..10000{if owner.record_is_ready(){break}let before=native.owned_bytes();let(turn,born,released)=semio_framework_trace_memory_testing::observe_backing(||work.with_loan(&mut (),|loan|native.with_work_recipient(loan,|native|physical.with_loan(&mut (),|loan|native.with_construction_recipient(loan,|native|Ok::<_,ValueError>(owner.step_scoped_record(&source,native,4096,65536))))?)).unwrap().unwrap());let progress=turn.result.unwrap();assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));assert_eq!(native.owned_bytes()-before,progress.retained_capacity_bytes);charged+=progress.retained_capacity_bytes;observed+=born;}
+ assert!(owner.record_is_ready());assert!(charged>0);assert_eq!(charged,observed);assert_eq!(physical.into_recipient().ok().unwrap().submitted.retained_capacity_bytes,charged);
+ for _ in 0..10000{if owner.record.as_ref().is_some_and(|record|record.terminal_is_empty())&&owner.generic.terminal_is_empty(){break}let(progress,born,released)=close_once(&mut owner);assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}
+ assert!(owner.record.as_ref().is_some_and(|record|record.terminal_is_empty()));let demand=owner.close_demands(1).unwrap();assert_eq!(demand.copy_bytes,std::mem::size_of::<bool>());let exact=RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes,..stock()};let(poll,born,released)=funded_invoked(exact,|effect|{let mut effect=effect.reborrow(exact,1).unwrap();semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(1,&mut effect))});let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>panic!("terminal header clear parked")};assert_eq!((progress.copied_items,progress.copied_bytes,born,released),(1,demand.copy_bytes,0,0));assert!(owner.record.is_none());
+ for _ in 0..10000{if owner.terminal_is_empty(){break}let(progress,born,released)=close_once(&mut owner);assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}assert!(owner.terminal_is_empty());
+}
+#[derive(semio_framework_dsl_record_derive::DslRecord,semio_framework_value::RetireOwned)]
+struct LazyRecord{text:String}
+struct LazyCursor{closed:bool}
+static LAZY_BIRTHS:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+static LAZY_CLOSES:std::sync::atomic::AtomicUsize=std::sync::atomic::AtomicUsize::new(0);
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingField for LazyRecord{type Cursor=LazyCursor;fn receiving_cursor()->Self::Cursor{LAZY_BIRTHS.fetch_add(1,std::sync::atomic::Ordering::SeqCst);LazyCursor{closed:false}}}
+impl semio_framework_dsl_record::receiving::owned::DslOwnedReceivingRecord for LazyRecord{}
+impl semio_framework_dsl_record::receiving::owned::OwnedFieldReceiving<LazyRecord> for LazyCursor{
+ fn demands(&self,_:&Option<FieldValue>,_:usize)->Result<RetirementDemand,ValueError>{Ok(Default::default())}
+ fn select_advance(&self,_:&Option<FieldValue>,_:usize,_:u64)->Result<OwnedAdvanceSelection,ValueError>{Ok(OwnedAdvanceSelection::Local{work:1})}
+ fn advance_local(&mut self,_:&mut Option<FieldValue>,_:usize,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedPoll{RetainedWorkPoll::Pending{work:0}}
+ fn is_ready(&self)->bool{false}
+ fn take_into(&mut self,_:&mut Option<LazyRecord>,_:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedTake{RetainedWorkPoll::Pending{work:0}}
+ fn close_demands(&self,_:usize)->Result<RetirementDemand,ValueError>{Ok(RetirementDemand{depth:1,..Default::default()})}
+ fn close_work_demand(&self,_:usize)->Result<u64,ValueError>{Ok(1)}
+ fn close_step(&mut self,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_dsl_record::receiving::owned::OwnedClose{assert!(effect.performed(1).unwrap());self.closed=true;LAZY_CLOSES.fetch_add(1,std::sync::atomic::Ordering::SeqCst);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(RetainedCloneProgress{copied_items:1,..Default::default()}),work:1})}
+ fn terminal_is_empty(&self)->bool{self.closed}
+}
+#[test]
+fn typed_cursor_birth_is_paid_and_skipped_for_generic_paths(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️cancel-batch.json")).unwrap();let births=law["lazyBirths"].as_u64().unwrap() as usize;LAZY_BIRTHS.store(0,std::sync::atomic::Ordering::SeqCst);LAZY_CLOSES.store(0,std::sync::atomic::Ordering::SeqCst);let source=wire(&OriginalRecord{text:"lazy".into(),items:Vec::new()});let mut observer=|_|true;let mut native=NativeDecodeControl::new(64<<20,&mut observer);
+ for projection in [false,true]{let(mut owner,_)=OriginalSnapshotRecordReceiving::<LazyRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();if projection{owner.phase=3;*owner.generic.value=Some(FieldValue::Record(Default::default()));let mut record=None;owner.take_record_into(&mut record,stock()).unwrap();assert!(record.is_some());retire(record.take().unwrap(),stock());}for _ in 0..1000{if owner.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}assert!(owner.terminal_is_empty());}assert_eq!(LAZY_BIRTHS.load(std::sync::atomic::Ordering::SeqCst),0);assert_eq!(LAZY_CLOSES.load(std::sync::atomic::Ordering::SeqCst),0);
+ let(mut owner,_)=OriginalSnapshotRecordReceiving::<LazyRecord>::admit(&source,"test.original",PackLimits::default(),&native,stock()).unwrap().unwrap();owner.phase=3;*owner.generic.value=Some(FieldValue::Record(Default::default()));let demand=owner.demands(&source,4096).unwrap();let denied=RetainedCloneGrant{maximum_copy_bytes:demand.copy_bytes-1,..stock()};let turn=funded_invoked(denied,|effect|{let mut exact=effect.reborrow(denied,1).unwrap();owner.step_local_poll(&source,&mut native,4096,&mut exact)});assert!(matches!(turn,RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok(progress),..}) if progress==Default::default()));assert_eq!(LAZY_BIRTHS.load(std::sync::atomic::Ordering::SeqCst),0);
+ let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.step_local_poll(&source,&mut native,4096,effect)));let turn=match poll{RetainedWorkPoll::Complete(turn)=>turn,RetainedWorkPoll::Pending{..}=>panic!("header birth parked")};let progress=turn.result.unwrap();assert_eq!((progress.copied_items,progress.copied_bytes,turn.work),(1,demand.copy_bytes,1));assert_eq!((born,released),(0,0));assert_eq!(LAZY_BIRTHS.load(std::sync::atomic::Ordering::SeqCst),births);
+ for _ in 0..1000{if owner.terminal_is_empty(){break}let(poll,born,released)=funded_invoked(stock(),|effect|semio_framework_trace_memory_testing::observe_backing(||owner.close_poll(4096,effect)));let progress=match poll{RetainedWorkPoll::Complete(turn)=>turn.result.unwrap().progress(),RetainedWorkPoll::Pending{..}=>Default::default()};assert_eq!((born,released),(progress.retained_capacity_bytes,progress.released_bytes));}assert!(owner.terminal_is_empty());assert_eq!(LAZY_CLOSES.load(std::sync::atomic::Ordering::SeqCst),births);
 }

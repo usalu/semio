@@ -1,0 +1,191 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🌉️apply/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🌉️apply/🦀️.rs
+@@ -147,6 +147,9 @@
+             if snapshot.generation.generations.iter().any(|entry| entry.id == payload.generation.id) {
+                 return Err("generation2d-replay.generation-duplicate");
+             }
++            if payload.index.is_some_and(|at| at > snapshot.generation.generations.len()) {
++                return Err("generation2d-replay.generation-index");
++            }
+             let mut selected = String::new();
+             selected.try_reserve_exact(payload.generation.id.len()).map_err(|_| "generation2d-replay.selected-generation-preflight")?;
+             for character in payload.generation.id.chars() {
+@@ -154,10 +157,12 @@
+             }
+             {
+                 let generations = &mut snapshot.generation.cold_builder_mut().expect("unique cold generation owner").generations;
+-                let at = payload.index.unwrap_or(generations.len()).min(generations.len());
++                let at = payload.index.unwrap_or(generations.len());
+                 generations.insert(at, generation2d_copy_generation(&payload.generation)?);
+             }
+-            snapshot.generation.cold_builder_mut().expect("unique cold generation owner").selected_generation_id = Some(selected);
++            if payload.index.is_none() {
++                snapshot.generation.cold_builder_mut().expect("unique cold generation owner").selected_generation_id = Some(selected);
++            }
+             None
+         }
+         Generation2dMutation::DeleteGeneration(payload) => {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-provisional/✏️dispatch/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-provisional/✏️dispatch/🦀️.rs
+@@ -24,7 +24,7 @@
+    Generation2dMutation::ChangeSchema(v)=>host(HostScratchEdit::SetSchema{schema:v.schema}),
+    Generation2dMutation::ChangeSliderValue(v)=>host(HostScratchEdit::SetSlider{id:v.id,value:v.value}),
+    Generation2dMutation::MoveNodes(v)=>host(HostScratchEdit::MoveNodes{ids:v.ids,dx:v.dx,dy:v.dy}),
+-   Generation2dMutation::CreateGeneration(v)=>generation(GenerationFoldInput::Add{generation:v.generation,index:v.index}),
++   Generation2dMutation::CreateGeneration(v)=>generation(match v.index{Some(index)=>GenerationFoldInput::Insert{generation:v.generation,index},None=>GenerationFoldInput::Add{generation:v.generation,index:None}}),
+    Generation2dMutation::DeleteGeneration(v)=>generation(GenerationFoldInput::Remove{id:v.id}),
+    Generation2dMutation::RenameGeneration(v)=>generation(GenerationFoldInput::Rename{id:v.id,name:v.name}),
+    Generation2dMutation::ChangeGenerationValue(v)=>generation(GenerationFoldInput::SetValue{id:v.id,key:v.question_id,value:v.value}),
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🔣️.json
+@@ -122,6 +122,33 @@
+           }
+         ],
+         "selectedGenerationId": "g3",
++        "previewText": null
++      },
++      "after2d": {
++        "generations": [
++          {
++            "id": "g3",
++            "name": "Third",
++            "values": {
++              "x": 3
++            }
++          },
++          {
++            "id": "g1",
++            "name": "First",
++            "values": {
++              "a": 1
++            }
++          },
++          {
++            "id": "g2",
++            "name": "Second",
++            "values": {
++              "b": 2
++            }
++          }
++        ],
++        "selectedGenerationId": "g1",
+         "previewText": null
+       }
+     },
+@@ -185,6 +212,33 @@
+         ],
+         "selectedGenerationId": "g3",
+         "previewText": null
++      },
++      "after2d": {
++        "generations": [
++          {
++            "id": "g1",
++            "name": "First",
++            "values": {
++              "a": 1
++            }
++          },
++          {
++            "id": "g2",
++            "name": "Second",
++            "values": {
++              "b": 2
++            }
++          },
++          {
++            "id": "g3",
++            "name": "Third",
++            "values": {
++              "x": 3
++            }
++          }
++        ],
++        "selectedGenerationId": "g1",
++        "previewText": null
+       }
+     },
+     {
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🦀️.rs
+@@ -13,7 +13,7 @@
+ /// 🌱️ Actual owned fields move from the native procedural mutation into this shared domain edit.
+ #[derive(semio_framework_value::RetireOwned)]
+ pub enum GenerationFoldInput{
+- Add{generation:FormGeneration,index:Option<usize>},Remove{id:String},Rename{id:String,name:String},
++ Add{generation:FormGeneration,index:Option<usize>},Insert{generation:FormGeneration,index:usize},Remove{id:String},Rename{id:String,name:String},
+  SetValue{id:String,key:String,value:DslValue},Select{id:Option<String>},Preview{text:Option<String>},
+ }
+ #[derive(Clone,Copy,Debug,PartialEq,Eq)]
+@@ -42,7 +42,7 @@
+  pub fn outcome(&self)->Option<GenerationFoldOutcome>{self.outcome}
+  fn finish(&mut self,outcome:GenerationFoldOutcome){self.outcome=Some(outcome);self.phase=Phase::Ready}
+  fn input(&self)->Result<&GenerationFoldInput,ValueError>{self.fields.input.as_ref().ok_or_else(invalid)}
+- fn id(&self)->Result<&str,ValueError>{match self.input()?{GenerationFoldInput::Add{generation,..}=>Ok(&generation.id),GenerationFoldInput::Remove{id}|GenerationFoldInput::Rename{id,..}|GenerationFoldInput::SetValue{id,..}=>Ok(id),GenerationFoldInput::Select{id:Some(id)}=>Ok(id),_=>Err(invalid())}}
++ fn id(&self)->Result<&str,ValueError>{match self.input()?{GenerationFoldInput::Add{generation,..}|GenerationFoldInput::Insert{generation,..}=>Ok(&generation.id),GenerationFoldInput::Remove{id}|GenerationFoldInput::Rename{id,..}|GenerationFoldInput::SetValue{id,..}=>Ok(id),GenerationFoldInput::Select{id:Some(id)}=>Ok(id),_=>Err(invalid())}}
+  fn key(&self)->Result<&str,ValueError>{match self.input()?{GenerationFoldInput::SetValue{key,..}=>Ok(key),_=>Err(invalid())}}
+  fn validate(&self,state:&GenerationPlayState)->Result<(),ValueError>{if self.closing||self.binding.is_some_and(|binding|binding!=state as*const GenerationPlayState as usize){Err(invalid())}else{Ok(())}}
+  fn pair<'a>(&'a self,state:&'a GenerationPlayState)->Result<Option<(&'a str,&'a str)>,ValueError>{comparison_pair(self.phase,self.target,self.fallback,self.input()?,state)}
+@@ -77,9 +77,10 @@
+   if matches!(self.phase,Phase::Bind|Phase::Dispatch|Phase::StartRows|Phase::Selection|Phase::LookupBirth|Phase::Equality|Phase::LookupCloseBirth|Phase::EntryBirth|Phase::Map|Phase::Commit){if !pay(effect,1)?{return Ok(false)}self.progress=local_progress(d)}
+   match self.phase{
+    Phase::Bind=>{self.binding=Some(state as*const GenerationPlayState as usize);self.phase=match self.input()?{GenerationFoldInput::Preview{..}|GenerationFoldInput::Select{id:None}=>{self.fields.order=Some(OriginalTextOrdering::new());Phase::Compare},_=>Phase::Find}},
+-   Phase::Find=>{let fields=&self.fields;let key=match fields.input.as_ref().ok_or_else(invalid)?{GenerationFoldInput::Add{generation,..}=>generation.id.as_str(),GenerationFoldInput::Remove{id}|GenerationFoldInput::Rename{id,..}|GenerationFoldInput::SetValue{id,..}|GenerationFoldInput::Select{id:Some(id)}=>id,_=>return Err(invalid())};let turn=self.scan.advance(&state.generations,key,generation_id,effect);self.progress=self.scan.step_progress();if turn.result?{self.target=self.scan.result();self.phase=Phase::Dispatch}},
++   Phase::Find=>{let fields=&self.fields;let key=match fields.input.as_ref().ok_or_else(invalid)?{GenerationFoldInput::Add{generation,..}|GenerationFoldInput::Insert{generation,..}=>generation.id.as_str(),GenerationFoldInput::Remove{id}|GenerationFoldInput::Rename{id,..}|GenerationFoldInput::SetValue{id,..}|GenerationFoldInput::Select{id:Some(id)}=>id,_=>return Err(invalid())};let turn=self.scan.advance(&state.generations,key,generation_id,effect);self.progress=self.scan.step_progress();if turn.result?{self.target=self.scan.result();self.phase=Phase::Dispatch}},
+    Phase::Dispatch=>{match self.input()?{
+     GenerationFoldInput::Add{index,..}=>if self.target.is_some(){self.finish(GenerationFoldOutcome::Duplicate)}else if index.is_some_and(|index|index>state.generations.len()){self.finish(GenerationFoldOutcome::Index)}else{self.replace_selection=true;self.fields.copy=Some(FlowTextCopyWork::new());self.phase=Phase::Copy},
++    GenerationFoldInput::Insert{index,..}=>if self.target.is_some(){self.finish(GenerationFoldOutcome::Duplicate)}else if *index>state.generations.len(){self.finish(GenerationFoldOutcome::Index)}else{self.phase=Phase::StartRows},
+     _ if self.target.is_none()=>self.finish(GenerationFoldOutcome::Missing),
+     GenerationFoldInput::SetValue{..}=>self.phase=Phase::LookupBirth,
+     _=>{self.fields.order=Some(OriginalTextOrdering::new());self.phase=Phase::Compare},
+@@ -100,6 +101,7 @@
+    Phase::TakeCopy=>{let turn=self.fields.copy.as_mut().ok_or_else(invalid)?.take_original(effect);self.progress=turn.result.as_ref().map_or_else(|error|error.retained_progress(),|output|output.as_ref().map_or(Default::default(),|(_,p)|*p));if let Some((text,p))=turn.result?{self.fields.selection=Some(text);self.progress=p;self.phase=Phase::StartRows}},
+    Phase::StartRows=>{let input=self.fields.input.take().ok_or_else(invalid)?;match input{
+     GenerationFoldInput::Add{generation,index}=>{let at=index.unwrap_or(state.generations.len());match ScratchRowsWork::new(ScratchRowsKind::Insert,at,Some(generation)){Ok(rows)=>self.fields.rows=Some(rows),Err((error,generation))=>{self.fields.input=Some(GenerationFoldInput::Add{generation:generation.ok_or_else(invalid)?,index});return Err(error)}}},
++    GenerationFoldInput::Insert{generation,index}=>{match ScratchRowsWork::new(ScratchRowsKind::Insert,index,Some(generation)){Ok(rows)=>self.fields.rows=Some(rows),Err((error,generation))=>{self.fields.input=Some(GenerationFoldInput::Insert{generation:generation.ok_or_else(invalid)?,index});return Err(error)}}},
+     GenerationFoldInput::Remove{id}=>{self.fields.input=Some(GenerationFoldInput::Remove{id});self.fields.rows=Some(ScratchRowsWork::new(ScratchRowsKind::Remove,self.target.ok_or_else(invalid)?,None).map_err(|(error,_)|error)?)},
+     input=>{self.fields.input=Some(input);return Err(invalid())},
+    }self.phase=Phase::Rows},
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🧪️tests.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🧪️tests.rs
+@@ -5,10 +5,11 @@
+ use super::retained_host_scratch::HostScratchDomain;
+ use semio_framework_job::close_original_effect_step;
+ fn state(value:&serde_json::Value)->GenerationPlayState{semio_framework_pack_json::from_json_str(&value.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()}
+-fn input(row:&serde_json::Value)->GenerationFoldInput{
++fn after(domain:HostScratchDomain,row:&serde_json::Value)->&serde_json::Value{if domain==HostScratchDomain::Generation2d&&!row["after2d"].is_null(){&row["after2d"]}else{&row["after"]}}
++fn input(domain:HostScratchDomain,row:&serde_json::Value)->GenerationFoldInput{
+  let text=|key:&str|row[key].as_str().unwrap().to_owned();let optional=|key:&str|row[key].as_str().map(str::to_owned);
+  match row["kind"].as_str().unwrap(){
+-  "add"=>GenerationFoldInput::Add{generation:semio_framework_pack_json::from_json_str::<FormGeneration>(&row["generation"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap(),index:row["index"].as_u64().map(|index|index as usize)},
++  "add"=>{let generation=semio_framework_pack_json::from_json_str::<FormGeneration>(&row["generation"].to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();match row["index"].as_u64().map(|index|index as usize){Some(index)if domain==HostScratchDomain::Generation2d=>GenerationFoldInput::Insert{generation,index},index=>GenerationFoldInput::Add{generation,index}}},
+   "remove"=>GenerationFoldInput::Remove{id:text("id")},"rename"=>GenerationFoldInput::Rename{id:text("id"),name:text("name")},
+   "setValue"=>GenerationFoldInput::SetValue{id:text("id"),key:text("key"),value:row["value"].clone().into()},
+   "select"=>GenerationFoldInput::Select{id:optional("id")},"preview"=>GenerationFoldInput::Preview{text:optional("text")},_=>panic!("unknown closed generation event")
+@@ -31,11 +32,11 @@
+ fn original_generation_fold_matches_central_apply_with_one_fuel_frames_and_full_physical_close(){
+  let corpus:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let policy:serde_json::Value=serde_json::from_str(include_str!("../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();let domain=super::host_scratch_test_domain();
+  for row in corpus["cases"].as_array().unwrap(){
+-  let expected=state(&row["after"]);if let Some(wire)=wire(domain,&row["mutation"]){let original=state(&row["before"]);let(next,accepted)=super::generation_fold_test_original(&original,&wire);assert_eq!(next,expected,"{}",row["name"]);assert_eq!(accepted,matches!(row["outcome"].as_str().unwrap(),"applied"|"unchanged"));discard(original);discard(next)}discard(expected);
++  let expected=state(after(domain,row));if let Some(wire)=wire(domain,&row["mutation"]){let original=state(&row["before"]);let(next,accepted)=super::generation_fold_test_original(&original,&wire);assert_eq!(next,expected,"{}",row["name"]);assert_eq!(accepted,matches!(row["outcome"].as_str().unwrap(),"applied"|"unchanged"));discard(original);discard(next)}discard(expected);
+   for profile in [1usize,512]{for cut in [None,Some(0usize),Some(1),Some(2)]{
+-   let((mut source,edit),seed)=semio_framework_trace::observe_heap_allocations_on_this_thread(||(state(&row["before"]),input(&row["mutation"])));assert!(!seed.overflowed);let mut caller=ScratchCaller::new(&policy,profile,seed.requested_bytes-seed.released_bytes);let mut work=caller.turn(|cx|Ok(GenerationFoldWork::new(edit,cx)));let mut ready=false;
++   let((mut source,edit),seed)=semio_framework_trace::observe_heap_allocations_on_this_thread(||(state(&row["before"]),input(domain,&row["mutation"])));assert!(!seed.overflowed);let mut caller=ScratchCaller::new(&policy,profile,seed.requested_bytes-seed.released_bytes);let mut work=caller.turn(|cx|Ok(GenerationFoldWork::new(edit,cx)));let mut ready=false;
+    for opportunity in 0..16384{if cut==Some(opportunity){caller.cancel();let cancelled=caller.turn(|cx|work.step(&mut source,cx));assert!(!cancelled);break}ready=caller.turn(|cx|work.step(&mut source,cx));if ready{break}}
+-   let body_calls=caller.calls;let actual=state(&row["after"]);let same=source==actual;discard(actual);let outcome=work.outcome().map(GenerationFoldOutcome::code);work.begin_close();
++   let body_calls=caller.calls;let actual=state(after(domain,row));let same=source==actual;discard(actual);let outcome=work.outcome().map(GenerationFoldOutcome::code);work.begin_close();
+    for _ in 0..16384{if work.terminal_is_empty(){break}caller.turn(|cx|cx.with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;let d=work.next_close_demands(body)?;close_original_effect_step(same,d,|effect|work.close_step(body,effect))?;Ok(())}));}
+    assert!(work.terminal_is_empty());drop(work);caller.close(source);let total_calls=caller.finish();if cut.is_none(){assert!(ready,"{} did not become ready (body {}, all {})",row["name"],body_calls,total_calls);assert!(same,"{}",row["name"]);assert_eq!(outcome,Some(row["outcome"].as_str().unwrap()))}
+   }}
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🧬️schema.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🧬️schema.json
+@@ -178,6 +178,9 @@
+           },
+           "after": {
+             "$ref": "#/$defs/state"
++          },
++          "after2d": {
++            "$ref": "#/$defs/state"
+           }
+         }
+       }

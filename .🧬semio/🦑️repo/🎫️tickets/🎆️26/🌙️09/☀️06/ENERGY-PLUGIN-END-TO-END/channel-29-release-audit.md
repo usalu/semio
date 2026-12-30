@@ -1,0 +1,13 @@
+# Channel 29 release audit
+
+The retained progress record identifies the immutable capture db105dca7afffafbc9a6fc6887581f52a9d7e9c7f54fc9893d7d4c86c5c0047b as channel 29 in TypeScript and Rust; consult release-20261229-progress.md for the correct complete digest and receipts. Its component publication and prepared bundle remain pending in that record, so no channel 29 bundle, Play export, or Pages stage can yet be verified from these observations.
+
+release-browser-chain.md documents the selected browser component receipts and held source proof through the prepared local-bundle route. It explicitly requires a held output generation or same-invocation handoff to Play; Play cannot infer an exact generation from a replaceable owner path. The earlier Play audit says a complete prepared build and final Pages format remained unproved.
+
+open-tab-release-upgrade.md describes a strict predecessor/candidate test that verifies byte-identical saved archives, waiting worker ownership, and subsequent reopening, but explicitly reports that the revised full application replay remains outstanding. This is a preservation requirement and test design, not proof that channel 29 staging preserves previous delivery.
+
+The checked records do not establish whether the published Editor, Surface or NodeGraph binaries embed or depend on channel 28, nor whether all current manifests and tests are free of a 28 pin. A source scan attempt failed because rg is not registered as a repo tool. Treat renderer compatibility and any pin census as unresolved until the actual artifacts and captured sources are checked; no release or staging was changed.
+
+## Published renderer and source inspection
+
+The managed Bun probe `20261229T144750567Z-38555-7fv70x` parsed the frozen Cargo lockfiles and inspected all three published WASM modules. The Editor and Surface lockfile closures contain no application-channel crates, and neither module exposes a channel or reactor symbol. The Node Graph lockfile closure includes the OS channel through its broader dependencies. Its sole import or export matching channel or reactor terminology is `graphsession_hoveredChannelJson`, whose implementation encodes DAG hover facts via `encode_dag_hover_json`. The Node Graph directory has a single change between its published build cut and the release cut, a TypeScript presence-overlay scrolling property. No renderer protocol source or WASM-facing wrapper code changed in that directory. A read-only scan found no channel-28 constant, equality guard, or manifest field in the Play static site and the ticket's acceptance and staging sources. These checks cover source and symbol boundaries. Full browser execution is still required to prove the package combination.

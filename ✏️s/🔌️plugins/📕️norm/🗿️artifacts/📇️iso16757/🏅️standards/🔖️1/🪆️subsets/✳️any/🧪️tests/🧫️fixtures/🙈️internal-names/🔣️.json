@@ -1,0 +1,616 @@
+{
+  "samples": [
+    {
+      "id": "label",
+      "text": "Missing entry: Width of a box ('geom-1', no. 2). 5 kPa, 3 kWh.",
+      "found": []
+    },
+    {
+      "id": "path",
+      "text": "geometry.objects.geom-1.shape[id=a] is empty",
+      "found": [
+        "[id=",
+        "geometry."
+      ]
+    },
+    {
+      "id": "field",
+      "text": "geometryId auf ein Objekt setzen",
+      "found": [
+        "geometryId"
+      ]
+    },
+    {
+      "id": "stored-choice",
+      "text": "Change exchange process to IntegrateIntoSystem",
+      "found": [
+        "IntegrateIntoSystem"
+      ]
+    },
+    {
+      "id": "end-of-a-sentence",
+      "text": "Enter the id of the dictionary. The catalogue. Geometry.",
+      "found": []
+    },
+    {
+      "id": "text-choice",
+      "text": "portType: inlet or inOutlet",
+      "found": [
+        "portType",
+        "inOutlet"
+      ]
+    }
+  ],
+  "blank": [
+    "id",
+    "text",
+    "locale",
+    "uri",
+    "mediaType",
+    "medium",
+    "portType",
+    "source",
+    "functionId",
+    "dataType",
+    "symbol",
+    "purpose",
+    "revision",
+    "status",
+    "version",
+    "articleNumber",
+    "outputColumn"
+  ],
+  "cases": [
+    {
+      "id": "script-blank",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "script-divides-by-zero",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "1 / 0"
+        }
+      ]
+    },
+    {
+      "id": "script-refused",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "fs::read(1)"
+        }
+      ]
+    },
+    {
+      "id": "script-incomplete",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn +"
+        }
+      ]
+    },
+    {
+      "id": "script-missing-input",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "other * 2"
+        }
+      ]
+    },
+    {
+      "id": "script-not-whole",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn / 3"
+        }
+      ]
+    },
+    {
+      "id": "script-huge",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "dn * 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 * 99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+        }
+      ]
+    },
+    {
+      "id": "script-too-deep",
+      "edits": [
+        {
+          "at": "/partNumberRule/source",
+          "value": "((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((dn))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))"
+        }
+      ]
+    },
+    {
+      "id": "function-blank",
+      "edits": [
+        {
+          "at": "/partNumberRule/functionId",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "table-without-match",
+      "edits": [
+        {
+          "at": "/partNumberRule",
+          "value": {
+            "kind": "table",
+            "rows": [
+              {
+                "dn": "80",
+                "article": "CV-80"
+              }
+            ],
+            "outputColumn": "article"
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-without-column",
+      "edits": [
+        {
+          "at": "/partNumberRule",
+          "value": {
+            "kind": "table",
+            "rows": [
+              {
+                "dn": "50"
+              }
+            ],
+            "outputColumn": "article"
+          }
+        }
+      ]
+    },
+    {
+      "id": "table-twice",
+      "edits": [
+        {
+          "at": "/partNumberRule",
+          "value": {
+            "kind": "table",
+            "rows": [
+              {
+                "dn": "50",
+                "article": "A"
+              },
+              {
+                "dn": "50",
+                "article": "B"
+              }
+            ],
+            "outputColumn": "article"
+          }
+        }
+      ]
+    },
+    {
+      "id": "limits-zero",
+      "edits": [
+        {
+          "at": "/scriptLimits",
+          "value": {
+            "maxSteps": 0,
+            "maxRecursion": 0,
+            "timeoutMs": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "limits-low",
+      "edits": [
+        {
+          "at": "/scriptLimits",
+          "value": {
+            "maxSteps": 1,
+            "maxRecursion": 1,
+            "timeoutMs": 50
+          }
+        }
+      ]
+    },
+    {
+      "id": "limits-high",
+      "edits": [
+        {
+          "at": "/scriptLimits",
+          "value": {
+            "maxSteps": 4000000000,
+            "maxRecursion": 4000000000,
+            "timeoutMs": 1000000000
+          }
+        }
+      ]
+    },
+    {
+      "id": "process-dictionary",
+      "edits": [
+        {
+          "at": "/exchangeProcess",
+          "value": "CreateFromDictionary"
+        },
+        {
+          "at": "/dictionary/subjects",
+          "value": []
+        },
+        {
+          "at": "/dictionary/properties",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "process-catalogue",
+      "edits": [
+        {
+          "at": "/exchangeProcess",
+          "value": "ProvideCatalogue"
+        },
+        {
+          "at": "/catalogue/propertyDefinitions",
+          "value": []
+        },
+        {
+          "at": "/catalogue/products",
+          "value": []
+        },
+        {
+          "at": "/catalogue/productClasses",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "process-product",
+      "edits": [
+        {
+          "at": "/selection/classId",
+          "value": ""
+        },
+        {
+          "at": "/catalogue/productIndexes",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "process-system",
+      "edits": [
+        {
+          "at": "/exchangeProcess",
+          "value": "IntegrateIntoSystem"
+        },
+        {
+          "at": "/geometry/objects",
+          "value": {}
+        },
+        {
+          "at": "/catalogue/products/0/variants/0/geometryId",
+          "value": null
+        },
+        {
+          "at": "/catalogue/productSeries/0/geometryId",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "process-model",
+      "edits": [
+        {
+          "at": "/exchangeProcess",
+          "value": "ExchangeSystemModel"
+        },
+        {
+          "at": "/geometry/objects",
+          "value": {}
+        },
+        {
+          "at": "/catalogue/products",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "edition-part",
+      "edits": [
+        {
+          "at": "/catalogue/metadata/editionProfile",
+          "value": "Part5_2025"
+        }
+      ]
+    },
+    {
+      "id": "shape-missing",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "dimension-missing",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "height": 0.2,
+              "depth": 0.1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "primitive-unknown",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "primitive",
+            "kind": "cone",
+            "parameters": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "shape-cycle",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "reference",
+            "geometryId": "geom-valve-50"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reference-dead",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/shape",
+          "value": {
+            "node": "reference",
+            "geometryId": "geom-gone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "object-renamed",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/id",
+          "value": "geom-other"
+        }
+      ]
+    },
+    {
+      "id": "binding-blank",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/parameterBindings/width",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "binding-differs",
+      "edits": [
+        {
+          "at": "/catalogue/products/0/variants/0/propertyValues/1/value/value",
+          "value": 90.0
+        }
+      ]
+    },
+    {
+      "id": "symbol-unresolved",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/symbolic",
+          "value": {
+            "node": "reference",
+            "geometryId": "geom-gone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "primitive-key-renamed",
+      "edits": [
+        {
+          "at": "/geometry/primitiveRegistry/0/parameters",
+          "value": [
+            "width",
+            "height",
+            "length"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "primitive-keys-missing",
+      "edits": [
+        {
+          "at": "/geometry/primitiveRegistry/1/parameters",
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "port-far",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/ports/0/position",
+          "value": [
+            1000000000.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "port-both-ways",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/ports/0/portType",
+          "value": "inOutlet"
+        }
+      ]
+    },
+    {
+      "id": "media-blank",
+      "edits": [
+        {
+          "at": "/catalogue/descriptiveObjects",
+          "value": [
+            {
+              "id": "media-1",
+              "mediaType": "",
+              "uri": "",
+              "language": null,
+              "checksum": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "host-unknown",
+      "edits": [
+        {
+          "at": "/catalogue/accessories",
+          "value": {
+            "product-gone": []
+          }
+        },
+        {
+          "at": "/catalogue/compositions",
+          "value": {
+            "product-cv": [
+              {
+                "componentProductId": "product-gone",
+                "quantity": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "relationships",
+      "edits": [
+        {
+          "at": "/dictionary/relationships",
+          "value": [
+            {
+              "id": "rel-IsSubtypeOf",
+              "kind": "IsSubtypeOf",
+              "sourceId": "subject-valve",
+              "targetId": "subject-gone",
+              "cardinality": {
+                "min": 0,
+                "max": 1
+              }
+            },
+            {
+              "id": "rel-HasPart",
+              "kind": "HasPart",
+              "sourceId": "subject-valve",
+              "targetId": "subject-valve",
+              "cardinality": {
+                "min": 1,
+                "max": 1
+              }
+            },
+            {
+              "id": "rel-HasBlock",
+              "kind": "HasBlock",
+              "sourceId": "subject-valve",
+              "targetId": "subject-gone",
+              "cardinality": {
+                "min": 2,
+                "max": 1
+              }
+            },
+            {
+              "id": "rel-IsDependentOn",
+              "kind": "IsDependentOn",
+              "sourceId": "subject-valve",
+              "targetId": "subject-valve",
+              "cardinality": {
+                "min": 3,
+                "max": 1
+              }
+            },
+            {
+              "id": "rel-IsSubkindOf",
+              "kind": "IsSubkindOf",
+              "sourceId": "subject-valve",
+              "targetId": "subject-gone",
+              "cardinality": {
+                "min": 4,
+                "max": 1
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "context-elsewhere",
+      "edits": [
+        {
+          "at": "/dictionary/controlledLists/0/contextSubjectIds",
+          "value": [
+            "subject-gone"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dictionary-elsewhere",
+      "edits": [
+        {
+          "at": "/catalogue/dictionary",
+          "value": {
+            "id": "other-dict",
+            "version": "1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "id-twice",
+      "edits": [
+        {
+          "at": "/catalogue/productGroups/0/id",
+          "value": "class-valve"
+        }
+      ]
+    }
+  ]
+}

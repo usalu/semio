@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "action": "keep",
+      "draft": "Spatial draft",
+      "selection": "70",
+      "result": "Spatial draft"
+    },
+    {
+      "action": "escape",
+      "draft": "Retain on Escape",
+      "selection": "70",
+      "result": "Retain on Escape"
+    },
+    {
+      "action": "stale",
+      "draft": "Original pending",
+      "selection": "70",
+      "result": "Newer pending draft"
+    },
+    {
+      "action": "discard",
+      "draft": "Discard for building",
+      "selection": "24",
+      "result": "Grasshopper Building"
+    }
+  ]
+}

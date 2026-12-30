@@ -1,0 +1,32 @@
+# German Flow labels: live source preflight
+
+Read-only source review, no browser or compiler. The earlier palette/operator findings in `goal-gap-audit.md` are partly stale: the current `🌊️flow/🗂️catalogue/🌐️translations/🔣️.json` has German built-in palette names and section titles, and three artifact operators with German fixed-channel labels. `flow_builtin_translations` adds those words to the normal presentation surface (`🌊️flow/🗂️catalogue/🦀️.rs:258–291`); the editor catalogue resolves them by locale (`✏️editor/📌️panels/🛍️catalogue/🦀️.rs:61–104`). The editor's Main surface also applies descriptor-declared artifact field and mutation-argument labels in the selected locale (`✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/🦀️.rs:145–159,205–208`). The historical claim that all such labels are raw is therefore not supported by current source.
+
+A narrower visible gap remains for **built-in widget ports**. A normally inserted `InputSlider` supplies its output `number` with the English label `Number` in `🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🏷️widget-labels-and-io-ports/🦀️.rs:473–478`; the slider's DAG conversion also constructs `Number` (`…/🗺️dag-node-conversion/🦀️.rs:112`). The editor's `dag_host_snapshot_to_workflow` copies those port labels into the scene (`✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/🦀️.rs:62–75`), and the later `name_declared_ports` handles only artifact neurons. The graph outline uses catalogue channel translations only when the widget has `neuronKind`, then falls back to the scene port label (`🕸️NodeGraph/♿️outline/🟦️.tsx:94–114`); a slider is an `InputSlider`, not a neuron. Thus its normal German outline port is still `Number`, where `Zahl` is the appropriate German UI word. The same source constructs `Image` for the built-in image output, likewise lacking the neuron-specific translation path; `Bild` is the corresponding word. User-authored node labels should not be automatically translated.
+
+A later repair belongs in the shared Flow presentation/port-label owner that has widget kind and locale, with the editor and viewer scene paths consuming the same localized labels; the stored machine port IDs and user-authored labels remain stable. A language-agnostic fixture should cover built-in ports in both languages and a real German outline/connection accessibility test should observe the emitted scene. This is a source-level reachability finding, not a measured browser outcome.
+
+## Shared port-label repair
+
+The schema-owned built-in catalogue now declares English and German words for the slider, image and note output ports. Shared `flow::catalogue::flow_label_builtin_ports` reads the existing built-in translation surface, matches the real widget ID and fixed output port ID, and modifies only the display label. Editor and viewer call it on their emitted scene nodes. It does not change inputs, machine IDs, arbitrary neuron ports, authored widget names or unknown-locale labels. The viewer imports the actual existing `FlowSnapshotSource` trait; the helper uses `widget_id_for` from its real facade root.
+
+The neutral JSON fixture is shared by the ticket-local SQLite source/wiring test and a new fixture-driven Rust behavior test. The SQLite test first failed on missing words (`20261229T163602777Z-38962-96veb4`) and passed after the repair, 1 test / 6 assertions (`20261229T164006343Z-47100-ilt0td`). The Rust test exercises both languages, untouched inputs/IDs/authored labels and an unsupported locale, but it has not been compiled or run. The browser outline has not been tested against a rebuilt Flow candidate. No descriptor, frozen cut or native build was touched.
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue/🦀️.rs` SHA-256 `da25029f4710f3fdaf3f35b1c0d114524da0fe30a645a73baaee0dc3d50e7119`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue/🌐️translations/🔣️.json` SHA-256 `da7c44859475b822bfe33dbb7332a877881760a055596601dfa092474f92fe88`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue/🧪️tests/🔣️ports.json` SHA-256 `cfe34b76ea5152d5ae8eb83332f0e4c0f0c228b736d2fe4960946556db87f531`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗂️catalogue/🧪️tests/🔌️built-in-ports.rs` SHA-256 `78675521415676a9fa7b41d5b48a241cf33e01e396b5db1758d09ff8f4658db8`
+- `✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🌊️main/🦀️.rs` SHA-256 `d9211d5680275600ec1deb1e9a50ecfa2613817648a48f8d29844d58abc21607`
+- `✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🌊️main/🦀️.rs` SHA-256 `9821751e7def81ce4b53d8406ad6a73da13ce67d9966423aa153a8148b1b77ea`
+
+## Opt-in accessible candidate diagnostic
+
+`builtin-port-diagnostic.ts` uses the real receipt-pinned local site server, component admission, localized fresh browser contexts and the existing shared EN/DE port fixture. It opens the public first visit, inserts the slider, image and note through the graph spotlight, verifies each resulting widget kind, then reads the actual outline port list item's Playwright accessibility snapshot. `ArrowDown` expands results: the image operator and built-in image share a displayed name, and their accessible option names differ because the operator includes its ID. It checks both locales and observes page and release-request failures; it emits no acceptance or promotion proof. The older cut predating the labels is expected to fail the German check.
+
+Run only after the fixed candidate is published: `repo tools exec --light bun -- <ticket>/builtin-port-diagnostic.ts <published-candidate-folder> chrome`. The no-argument invocation resolved imports and produced the intended usage refusal (`20261229T164346112Z-55589-li5j2g`). The earlier SQLite-backed shared fixture check passed (`20261229T164006343Z-47100-ilt0td`). No browser was started; actual spotlight matching, screenshot/outline and candidate behavior remain unverified.
+
+Diagnostic SHA-256 `f79257f595461d425feb00bf998127499d0f795cae27d5d276b9a1109775b209`.
+
+### Correction to old port literal
+
+`IoPortSpec::named` stores its abbreviation as `label` (`…/➡️directed/🧬️schema/🖼️presentation/🦀️.rs:130–134`); the old slider and image scene labels are `Num` and `Img`, while `Number` and `Image` are their full names. The earlier paragraph naming the old fallback literals was inaccurate. The repair keys on the unchanged `number` and `image` IDs and still supplies `Number`/`Zahl` and `Image`/`Bild`. This correction is source-only; the diagnostic has not yet run.

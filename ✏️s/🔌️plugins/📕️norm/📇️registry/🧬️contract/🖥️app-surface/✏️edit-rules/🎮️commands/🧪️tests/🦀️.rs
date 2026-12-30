@@ -25,6 +25,38 @@ fn sibling_writes_replay_against_the_preceding_typed_parent() {
 }
 
 #[test]
+fn a_number_typed_into_a_count_field_reaches_the_family_as_a_count() {
+    let source = model::document();
+    let reaching = |typed: f64| {
+        let mut seen = None;
+        let _ = handle_set_field(&source, "configuration.count", DslValue::float(typed), |_, edit| {
+            if let NormEdit::SetField { value, .. } = edit { seen = Some(value.clone()) }
+            Err::<Vec<model::Operation>, String>("observed".into())
+        });
+        seen
+    };
+    assert_eq!(reaching(6.0), Some(DslValue::uint(6)));
+    assert_eq!(reaching(0.0), Some(DslValue::uint(0)));
+    assert_eq!(reaching(0.5), None);
+}
+
+#[test]
+fn a_count_refuses_what_it_cannot_hold_with_a_sentence_and_keeps_every_other_kind() {
+    use semio_framework_value::DslValue;
+    for typed in [4.5, -1.0, 1e300] {
+        let refused = coerce_like("studs", &DslValue::uint(1), &DslValue::float(typed)).unwrap_err();
+        assert!(refused.contains("“studs” takes whole numbers only") && refused.contains(" / „studs“ nimmt nur ganze Zahlen"), "{refused}");
+        assert_eq!(unresolved(refused).code.0, "norm.editor.whole-number");
+    }
+    let too_large = name_the_range("lanes", &DslValue::uint(300), "newLanes.expected an exact u8 integer, found UInt(300)".into());
+    assert!(too_large.contains("from 0 to 255; 300 was entered"), "{too_large}");
+    assert_eq!(coerce_like("n", &DslValue::Null, &DslValue::float(6.0)), Ok(DslValue::uint(6)));
+    assert_eq!(coerce_like("n", &DslValue::Null, &DslValue::float(0.5)), Ok(DslValue::float(0.5)));
+    assert_eq!(coerce_like("flag", &DslValue::Bool(false), &DslValue::float(1.0)), Ok(DslValue::Bool(true)));
+    assert_eq!(coerce_like("kind", &DslValue::String("a".into()), &DslValue::String("b".into())), Ok(DslValue::String("b".into())));
+}
+
+#[test]
 fn typed_bundle_refuses_errors_and_fatals_but_preserves_warning_operations() {
     let source = model::document();
     let writes = [FieldWrite::number("configuration.a", 3.0), FieldWrite::number("configuration.b", 4.0)];
@@ -82,7 +114,10 @@ fn public_typed_admission_keeps_exact_values_and_refuses_a_coercible_raw_draft()
 #[test]
 fn ui_numeric_adaptation_precedes_exact_typed_admission() {
     let source = model::document();
-    let writes = [FieldWrite::number("configuration.a", 3.0), FieldWrite::number("configuration.count", 5.6)];
+    let fraction = [FieldWrite::number("configuration.a", 3.0), FieldWrite::number("configuration.count", 5.6)];
+    let refused = resolve_set_fields(&source, &fraction, model::resolve).expect_err("a count is never rounded");
+    assert!(refused.contains("“configuration.count” takes whole numbers only"), "{refused}");
+    let writes = [FieldWrite::number("configuration.a", 3.0), FieldWrite::number("configuration.count", 6.0)];
     let operations = resolve_set_fields(&source, &writes, model::resolve).expect("UI numeric adaptation");
     assert_eq!(model::replay(&source, &operations).configuration, model::Configuration { a: 3.0, b: 2.0, count: 6 });
     assert_eq!(source, model::document());

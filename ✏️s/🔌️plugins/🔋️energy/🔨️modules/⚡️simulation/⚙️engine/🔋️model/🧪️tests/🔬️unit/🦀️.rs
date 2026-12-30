@@ -243,3 +243,16 @@ fn zone_equipment_designs_are_accepted_and_refused_as_the_fixture_states() {
     }
     assert!(ZoneEquipmentDesign::from_parts(ZoneEquipmentDesign::default().parts()).is_some());
 }
+
+#[test]
+fn economizer_json_and_dsl_fields_round_trip() {
+    use semio_framework_dsl_record::{BorrowedDslField, BorrowedShape, DslField};
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("../🧫️fixtures/🌬️air-economizer.json")).unwrap();
+    assert!(matches!(AirEconomizerDesign::SHAPE, BorrowedShape::Statements(_)));
+    for json in cases {
+        let value: AirEconomizerDesign = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(value).unwrap(), json);
+        let encoded = DslField::to_value(&value);
+        assert_eq!(<AirEconomizerDesign as DslField>::from_value(&encoded).unwrap(), value);
+    }
+}

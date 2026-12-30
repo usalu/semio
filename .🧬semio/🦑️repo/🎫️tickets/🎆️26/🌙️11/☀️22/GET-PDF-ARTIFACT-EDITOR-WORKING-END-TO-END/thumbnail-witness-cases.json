@@ -1,0 +1,8 @@
+[
+  {"name":"red correct","expected":{"color":"red","bounds":[0.1,0.15,0.4,0.4],"occupancy":0.075},"actual":{"width":96,"height":96,"color":"red","bounds":[0.104,0.156,0.406,0.406],"occupancy":0.076},"pass":true},
+  {"name":"wrong page","expected":{"color":"red","bounds":[0.1,0.15,0.4,0.4],"occupancy":0.075},"actual":{"width":96,"height":96,"color":"blue","bounds":[0.6,0.65,0.9,0.9],"occupancy":0.075},"pass":false},
+  {"name":"vertical inversion","expected":{"color":"red","bounds":[0.1,0.15,0.4,0.4],"occupancy":0.075},"actual":{"width":96,"height":96,"color":"red","bounds":[0.1,0.6,0.4,0.85],"occupancy":0.075},"pass":false},
+  {"name":"blank","expected":{"color":null,"bounds":null,"occupancy":0},"actual":{"width":96,"height":96,"color":null,"bounds":null,"occupancy":0},"pass":true},
+  {"name":"blank with color","expected":{"color":null,"bounds":null,"occupancy":0},"actual":{"width":96,"height":96,"color":"red","bounds":[0.1,0.15,0.4,0.4],"occupancy":0.075},"pass":false},
+  {"name":"missing image","expected":{"color":null,"bounds":null,"occupancy":0},"actual":null,"pass":false}
+]

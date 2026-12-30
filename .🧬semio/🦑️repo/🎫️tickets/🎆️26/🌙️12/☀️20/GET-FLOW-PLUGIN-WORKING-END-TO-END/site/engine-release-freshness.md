@@ -1,0 +1,5 @@
+# Direct Flow engine acquisition
+
+The direct repo dev browser-build flow release route applies the authored site engine selection and distributionArtifactInputsV1 before buildViteArtifact. Each managed WASM package request is keyed by release mode and canonical source-owner path and expects the corresponding Cargo.toml:wasm-package owner, bounded files and bytes. The Vite owner holds the artifact group under shared leases, validates manifest ownership and inventory, and inspects physical files.
+
+The traced direct Vite request does not carry a source-cut digest and no engine source-freshness comparison or automatic producer rebuild was found in that path. The current published bytes can be consumed when their artifact custody and inventory pass; that is not evidence that they match the latest source cut. Generated graph release prerequisites are a separate route and may rerun producers according to their task freshness. The current read-only owner and byte inventory is an ahead-of-time physical check, but no public standalone per-engine source-provenance checker was established. No build or artifact change was made.

@@ -1,0 +1,12 @@
+[
+  {
+    "stage": "beforeBirth",
+    "frame": true,
+    "donor": false
+  },
+  {
+    "stage": "candidate",
+    "frame": false,
+    "donor": true
+  }
+]

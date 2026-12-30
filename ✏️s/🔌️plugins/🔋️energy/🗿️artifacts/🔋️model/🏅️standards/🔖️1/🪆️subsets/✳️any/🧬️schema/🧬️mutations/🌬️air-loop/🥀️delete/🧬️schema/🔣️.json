@@ -43,12 +43,25 @@
     "key": "id",
     "inverse": "CreateAirLoop",
     "restriction": {
-      "row": "StateOutdoorAirSystem",
-      "branch": "systems",
-      "collection": "outdoor_air_systems",
-      "field": "air_loop_id",
-      "storage": "direct",
-      "kind": "references"
+      "kind": "all",
+      "sources": [
+        {
+          "row": "StateOutdoorAirSystem",
+          "branch": "systems",
+          "collection": "outdoor_air_systems",
+          "field": "air_loop_id",
+          "storage": "direct",
+          "kind": "references"
+        },
+        {
+          "kind": "references",
+          "row": "StateAirSystemDesign",
+          "branch": "systems",
+          "collection": "air_system_designs",
+          "field": "air_loop_id",
+          "storage": "direct"
+        }
+      ]
     },
     "labels": {
       "en": "Delete air loop",

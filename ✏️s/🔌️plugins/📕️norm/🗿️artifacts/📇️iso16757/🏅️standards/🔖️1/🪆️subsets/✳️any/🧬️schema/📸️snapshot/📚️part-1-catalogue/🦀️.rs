@@ -121,7 +121,7 @@ pub enum RecognitionResult {
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "Self::admit", validate_controlled = "Self::admit_controlled")]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 pub struct RecognitionAssessment {
     pub result: RecognitionResult,
@@ -131,13 +131,25 @@ pub struct RecognitionAssessment {
     pub assessed_at: String,
 }
 
+impl RecognitionAssessment {
+    /// 🛂️ Refuses an assessment time the schema's pattern refuses.
+    pub fn admit(&self) -> Result<(), semio_framework_value::ValueError> {
+        if valid_type5_assessed_at(&self.assessed_at) { Ok(()) } else { Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue, "the assessment time is not a UTC calendar instant")) }
+    }
+
+    fn admit_controlled(&self, control: &mut semio_framework_value::native_decoding::NativeDecodeControl<'_>) -> Result<(), semio_framework_value::ValueError> {
+        control.step()?;
+        self.admit()
+    }
+}
+
 /// 🖼️ Type 5 geometry and optional recognition evidence.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase")]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-pub struct Type5Evidence { pub geometry_id: String, pub recognition: Option<RecognitionAssessment> }
+pub struct Type5Evidence { pub geometry_id: String, #[value(required)] pub recognition: Option<RecognitionAssessment> }
 
 /// 📅️ Accepts a valid UTC Gregorian assessment timestamp.
 pub fn valid_type5_assessed_at(value: &str) -> bool {
@@ -337,15 +349,29 @@ pub struct SelectionRequest {
     pub series_id: Option<String>,
 }
 
+/// 🙅️ Why a product index does not match the selection.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SelectionMiss {
+    MissingProperty { index: String, property: String },
+    ConstraintNotMet { index: String, property: String },
+}
+
+impl SelectionMiss {
+    /// 🗣️ The cause in English and German, as a part of a sentence.
+    pub fn words(&self) -> (String, String) {
+        match self {
+            Self::MissingProperty { index, property } => (format!("the product of index '{index}' has no property '{property}'"), format!("das Produkt des Index '{index}' hat keine Eigenschaft '{property}'")),
+            Self::ConstraintNotMet { index, property } => (format!("the property '{property}' of index '{index}' does not meet its constraint"), format!("die Eigenschaft '{property}' des Index '{index}' erfüllt ihre Bedingung nicht")),
+        }
+    }
+}
+
 /// ✅️ Selection outcome.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
-#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[value(rename_all = "camelCase")]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[derive(Clone, Debug, PartialEq)]
 pub struct SelectionResult {
     pub matches: Vec<ProductIndex>,
     pub ambiguity: bool,
-    pub explanations: Vec<String>,
+    pub misses: Vec<SelectionMiss>,
 }
 
 /// 🏗️ BIM embedding workflow state.

@@ -1,0 +1,183 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs	2026-12-23 21:16:52
+@@ -2,6 +2,7 @@
+ 
+ use super::*;
+ use semio_framework_pixels_tiles::EncodeJob;
++use semio_os_spr::{ByteTreeReader, ByteTreeWriter};
+ use serde_json::Value;
+ use std::collections::BTreeMap;
+ 
+@@ -235,19 +236,165 @@
+     let digest: String = semio_framework_hash::hash(lines.join("\n").as_bytes()).as_bytes().iter().map(|byte| format!("{byte:02x}")).collect();
+     assert_eq!(digest, fixture["digest"].as_str().unwrap());
+     references.sort_unstable();
+-    assert_eq!(parse_image_reference_lines(&lines), Ok(references));
+-    let named = parse_image_reference_lines(&[fixture["mixed"]["line"].as_str().unwrap().to_string()]).unwrap();
++    let roots: Vec<BlobLink> = references.iter().map(|image| BlobLink::Image(image_link(&TiledImageRef { width: image.width, height: image.height, root: image.root }))).collect();
++    assert_eq!(reference_line_links(&lines), Ok(roots));
++    let named: Vec<(BlobAddress, u32, u32)> = reference_line_links(&[fixture["mixed"]["line"].as_str().unwrap().to_string()])
++        .unwrap()
++        .into_iter()
++        .filter_map(|link| match link {
++            BlobLink::Image(TileLink { hash, kind: TileBlobKind::Root { width, height } }) => Some((hash, width, height)),
++            _ => None,
++        })
++        .collect();
+     let expected = fixture["mixed"]["images"].as_array().unwrap();
+     assert_eq!(named.len(), expected.len());
+-    for (image, row) in named.iter().zip(expected) {
+-        assert_eq!(image.root.iter().map(|byte| format!("{byte:02x}")).collect::<String>(), row["root"].as_str().unwrap());
+-        assert_eq!((u64::from(image.width), u64::from(image.height)), (row["width"].as_u64().unwrap(), row["height"].as_u64().unwrap()));
++    for ((root, width, height), row) in named.iter().zip(expected) {
++        assert_eq!(root.iter().map(|byte| format!("{byte:02x}")).collect::<String>(), row["root"].as_str().unwrap());
++        assert_eq!((u64::from(*width), u64::from(*height)), (row["width"].as_u64().unwrap(), row["height"].as_u64().unwrap()));
+     }
+     for row in fixture["broken"].as_array().unwrap() {
+         let broken: Vec<String> = match row["lines"].as_array() {
+             Some(lines) => lines.iter().map(|line| line.as_str().unwrap().to_string()).collect(),
+             None => vec![lines.join(",")],
+         };
+-        assert_eq!(parse_image_reference_lines(&broken).unwrap_err().code(), "blob.references-unreadable", "{}", row["name"]);
++        assert_eq!(reference_line_links(&broken).unwrap_err().code(), "blob.references-unreadable", "{}", row["name"]);
+     }
+ }
++
++struct ByteFile {
++    bytes: Vec<u8>,
++    link: ByteTreeLink,
++    blobs: Blobs,
++    leaves: Vec<BlobAddress>,
++}
++
++fn byte_file(size: usize) -> ByteFile {
++    let bytes: Vec<u8> = (0..size).map(|at| (at % 251) as u8).collect();
++    let mut blobs = Blobs::new();
++    let mut writer = ByteTreeWriter::default();
++    writer.push(&bytes, &mut |hash, blob| drop(blobs.insert(hash, blob))).unwrap();
++    let reference = writer.finish(&mut |hash, blob| drop(blobs.insert(hash, blob))).unwrap();
++    let leaves = bytes.chunks(semio_os_spr::BYTE_CHUNK_BYTES).map(|chunk| *semio_framework_hash::hash(chunk).as_bytes()).collect();
++    ByteFile { link: byte_link(&reference).unwrap(), bytes, blobs, leaves }
++}
++
++fn size_of(row: &Value) -> usize {
++    row["size"].as_u64().unwrap() as usize
++}
++
++fn hex(address: &BlobAddress) -> String {
++    address.iter().map(|byte| format!("{byte:02x}")).collect()
++}
++
++fn count(row: &Value, name: &str) -> usize {
++    row[name].as_u64().unwrap() as usize
++}
++
++fn read_file(link: ByteTreeLink, size: u64, local: &Blobs) -> Option<Vec<u8>> {
++    let mut reader = ByteTreeReader::new(&semio_os_spr::ByteReference { root: link.hash, byte_size: size }).unwrap();
++    while let Some(next) = reader.next() {
++        reader.accept(local.get(&next.hash)?).unwrap();
++    }
++    reader.into_bytes()
++}
++
++#[test]
++fn a_byte_file_named_by_a_reference_line_round_trips_between_two_replicas() {
++    let fixture = fixture();
++    for row in [&fixture["bytes"], &fixture["bytes"]["single"]] {
++        let file = byte_file(size_of(row));
++        assert_eq!(hex(&file.link.hash), row["root"].as_str().unwrap());
++        let links = reference_line_links(&[format!("{}:{}b", row["root"].as_str().unwrap(), size_of(row))]).unwrap();
++        assert_eq!(links, vec![BlobLink::Bytes(file.link)]);
++        let (mut author, mut reader, mut hub, mut received) = (BlobUpload::default(), BlobFetch::default(), Hub::default(), Blobs::new());
++        author.add(links.clone());
++        upload(&mut author, &mut hub, &file.blobs, None, None).unwrap();
++        assert_eq!(hub.held, file.blobs);
++        reader.add(links);
++        download(&mut reader, &mut hub, &mut received, None, None).unwrap();
++        assert_eq!(read_file(file.link, size_of(row) as u64, &received), Some(file.bytes));
++    }
++}
++
++#[test]
++fn a_byte_file_upload_resumes_and_a_cancelled_one_sends_the_rest_later() {
++    let fixture = fixture();
++    let case = &fixture["bytes"];
++    let file = byte_file(size_of(case));
++    assert_eq!(file.blobs.len(), count(case, "blobs"));
++    for (lose_after, expected) in [(None, &case["upload"]["cold"]), (Some(count(&case["upload"]["resumed"], "connectionLostAfterPuts")), &case["upload"]["resumed"])] {
++        let (mut transfer, mut hub) = (BlobUpload::default(), Hub::default());
++        transfer.add([file.link]);
++        upload(&mut transfer, &mut hub, &file.blobs, lose_after, None).unwrap();
++        assert_eq!((hub.puts, &hub.held), (count(expected, "puts"), &file.blobs));
++    }
++    let cancelled = &case["upload"]["cancelled"];
++    let (mut transfer, mut hub) = (BlobUpload::default(), Hub::default());
++    transfer.add([file.link]);
++    let mut load = |hash: &BlobAddress| file.blobs.get(hash).cloned();
++    while hub.puts < count(cancelled, "puts") {
++        for frame in transfer.advance(&mut load).unwrap() {
++            if hub.puts == count(cancelled, "puts") {
++                break;
++            }
++            for reply in hub.handle(frame, false) {
++                transfer.receive(&reply).unwrap();
++            }
++        }
++    }
++    transfer.reset();
++    assert!(transfer.complete() && transfer.advance(&mut load).unwrap().is_empty(), "a cancelled upload sends nothing more");
++    let before = hub.puts;
++    transfer.add([file.link]);
++    upload(&mut transfer, &mut hub, &file.blobs, None, None).unwrap();
++    assert_eq!((hub.puts - before, &hub.held), (count(cancelled, "remaining"), &file.blobs));
++}
++
++#[test]
++fn a_damaged_or_missing_blob_of_a_byte_file_never_reaches_the_hub() {
++    let fixture = fixture();
++    let cases = &fixture["bytes"]["upload"];
++    let file = byte_file(size_of(&fixture["bytes"]));
++    let mut without_leaf = file.blobs.clone();
++    without_leaf.remove(&file.leaves[count(&cases["missingLeaf"], "leaf")]);
++    let mut damaged_leaf = file.blobs.clone();
++    damaged_leaf.get_mut(&file.leaves[count(&cases["damagedLeaf"], "leaf")]).unwrap()[0] ^= 1;
++    let mut damaged_node = file.blobs.clone();
++    damaged_node.get_mut(&file.link.hash).unwrap()[0] ^= 1;
++    for (local, case) in [(without_leaf, &cases["missingLeaf"]), (damaged_leaf, &cases["damagedLeaf"]), (damaged_node, &cases["damagedNode"])] {
++        let (mut transfer, mut hub) = (BlobUpload::default(), Hub::default());
++        transfer.add([file.link]);
++        let fault = upload(&mut transfer, &mut hub, &local, None, None).unwrap_err();
++        assert_eq!(fault.code(), case["code"].as_str().unwrap());
++        assert!(hub.held.iter().all(|(hash, bytes)| file.blobs.get(hash) == Some(bytes)));
++    }
++}
++
++#[test]
++fn a_replica_fetches_a_byte_file_resumes_refuses_damage_and_reports_a_missing_leaf() {
++    let fixture = fixture();
++    let cases = &fixture["bytes"]["download"];
++    let size = size_of(&fixture["bytes"]);
++    let file = byte_file(size);
++    for (lose_after, expected) in [(None, &cases["cold"]), (Some(count(&cases["resumed"], "connectionLostAfterReplies")), &cases["resumed"])] {
++        let mut hub = Hub { held: file.blobs.clone(), puts: 0 };
++        let (mut fetch, mut local) = (BlobFetch::default(), Blobs::new());
++        fetch.add([file.link]);
++        download(&mut fetch, &mut hub, &mut local, lose_after, None).unwrap();
++        assert_eq!((local.len(), read_file(file.link, size as u64, &local)), (count(expected, "fetched"), Some(file.bytes.clone())));
++    }
++    let mut hub = Hub { held: file.blobs.clone(), puts: 0 };
++    let (mut fetch, mut local) = (BlobFetch::default(), Blobs::new());
++    fetch.add([file.link]);
++    let fault = download(&mut fetch, &mut hub, &mut local, None, Some(count(&cases["corrupted"], "flippedReply"))).unwrap_err();
++    assert_eq!(fault.code(), cases["corrupted"]["code"].as_str().unwrap());
++    assert!(local.iter().all(|(hash, bytes)| file.blobs.get(hash) == Some(bytes)));
++    let missing = &cases["missingLeaf"];
++    let mut held = file.blobs.clone();
++    held.remove(&file.leaves[count(missing, "leaf")]);
++    let (mut fetch, mut local) = (BlobFetch::default(), Blobs::new());
++    fetch.add([file.link]);
++    download(&mut fetch, &mut Hub { held, puts: 0 }, &mut local, None, None).unwrap();
++    assert_eq!((local.len(), fetch.absent()), (count(missing, "fetched"), count(missing, "absent")));
++    assert_eq!(read_file(file.link, size as u64, &local), None);
++}

@@ -35,6 +35,7 @@
     },
     "newMaterialStrengthK": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Characteristic material strength X_k (E90.10)",

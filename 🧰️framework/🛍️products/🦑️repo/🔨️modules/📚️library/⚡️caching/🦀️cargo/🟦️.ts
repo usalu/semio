@@ -12,7 +12,7 @@ import { COMPONENT_PROFILE_POLICIES, SHIPPED_COMPONENT_PROFILE } from "../../../
 import { readFactoryShardRosterV1 } from "../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🔎️discovery/🧩️factory-shards/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
 import { declaredComponentDeploymentDirectoryV1 } from "../../📇️catalog/🚚️deployment/🟦️.ts";
-import { refuseCachingV1 } from "../📖️texts/🟦️.ts";
+import { refuseCachingV1, refuseCargoManifestV1 } from "../📖️texts/🟦️.ts";
 
 
 //#region 🧩️ReleaseComponentPlan
@@ -30,7 +30,10 @@ export type ComponentWorkspaceV1 = Readonly<{ manifest: string; packages: readon
  * `workspaces` restricts the result to those workspace directories. */
 export function componentWorkspacesV1(repoRoot: string, workspaces?: readonly string[]): ComponentWorkspaceV1[] {
   const skipped = new Set<string>([...(JSON.parse(readFileSync(join(repoRoot, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🔣️policy.json"), "utf8")).generatedDirectories as string[]), ".🧬semio", "temp"]);
-  const owners = new Map<string, Map<string, string>>(), pluginIds = new Map<string, string>(), toml = (path: string): any => runtimeParseTomlV1(readFileSync(path, "utf8"));
+  const owners = new Map<string, Map<string, string>>(), pluginIds = new Map<string, string>(), toml = (path: string): any => {
+    const text = readFileSync(path, "utf8");
+    try { return runtimeParseTomlV1(text); } catch (cause) { throw refuseCargoManifestV1(path, cause); }
+  };
   const factoryMembers = new Set<string>();
   const workspaceOf = (manifest: string, declared: unknown): string => {
     if (typeof declared === "string") return resolve(dirname(manifest), declared, "Cargo.toml");

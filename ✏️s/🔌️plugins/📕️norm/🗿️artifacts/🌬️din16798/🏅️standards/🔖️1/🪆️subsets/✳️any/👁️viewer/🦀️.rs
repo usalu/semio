@@ -33,7 +33,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_din
 
 semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(Din16798ViewBoundedCommandJobFactory, Din16798Viewer);
 
-semio_s_plugin_norm_app_surface::norm_viewer_surface!(Din16798Viewer, Din16798ViewCommand, owner = "norm", variant = "din16798", report = |d: &Din16798Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), scene = |d: &Din16798Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_din16798_scene::live_scene_of(d, r), diagrams = |d: &Din16798Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("din16798", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_din16798_scene::diagrams(d, r, focus)).to_vec());
+semio_s_plugin_norm_app_surface::norm_viewer_surface!(Din16798Viewer, Din16798ViewCommand, owner = "norm", variant = "din16798", report = |d: &Din16798Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), scene = |d: &Din16798Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_din16798_scene::live_scene_of(d, r), diagrams = |d: &Din16798Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("din16798", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_din16798_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(Din16798Viewer, cases = crate::handcrafted::selection_cases::cases);
 //#endregion 🔖️Command
 
 //#region 🔖️Viewer
@@ -76,7 +78,7 @@ impl ArtifactViewer for Din16798Viewer {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::ViewerApp<Din16798Viewer>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
-        controller: "s.norm.din16798@1/*#viewer",
+        controller: "s.norm-energy.din16798@1/*#viewer",
         artifact_schema: "semio.norm.din16798/v1",
         factory: "Din16798ViewBoundedCommandJobFactory",
         factory_type: Din16798ViewBoundedCommandJobFactory,
@@ -131,17 +133,6 @@ impl ArtifactViewer for Din16798Viewer {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        if handcrafted::is_signature_body(false, body_key) {
-            let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
-            let report = <Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::view_report(doc.snapshot, &request);
-            let lane = <Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::view_lane(transient.snapshot);
-            let picked = interaction.selection(<Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::INTERACTION_DOMAIN).ids.clone();
-            let focus = semio_s_plugin_norm_app_surface::NormViewerFrame::new(report.clone(), lane, &picked).diagram_focus();
-            let cx = handcrafted::Cx { document: doc.snapshot, report: &report, controller: None, meta_fn: None, locale: view_state.locale, focus: focus.as_deref() };
-            if let Some(rendered) = handcrafted::render(false, body_key, &cx, view_state) {
-                return rendered.map(|built| Some(semio_plugin::built_to_component_tree(built))).map_err(Into::into);
-            }
-        }
         semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
     }
 
@@ -150,10 +141,20 @@ impl ArtifactViewer for Din16798Viewer {
         match body_key {
             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if StandardWindows::viewer("din16798").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+            key if StandardWindows::viewer("din16798").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::din16798_field_meta)).map(semio_plugin::built_to_component_tree),
+            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
         }
     }
+}
+
+/// 🖐️ A signature window of the viewer for the focused room; `None` for any other body.
+fn signature_window(body_key: &str, document: &Din16798Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
+    if !handcrafted::is_signature_body(false, body_key) {
+        return None;
+    }
+    let focus = frame.diagram_focus();
+    let cx = handcrafted::Cx { document, report: &frame.report, controller: None, meta_fn: Some(field_meta::din16798_field_meta), locale: view_state.locale, focus: focus.as_deref() };
+    handcrafted::render(false, body_key, &cx, view_state)
 }
 //#endregion 🔖️Viewer
 
@@ -198,6 +199,8 @@ mod handcrafted_tests;
 //#endregion 🧪️Tests
 
 //#region 🪢️Mounts
+#[path = "../✏️editor/🏷️field-meta/🦀️.rs"]
+pub mod field_meta;
 #[path = "."]
 pub mod config {
     #[path = "🎚️config/🧬️schema/🦀️.rs"]

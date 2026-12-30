@@ -32,6 +32,7 @@ pub struct EnergyModelView<'a>{
  pub ideal_loads:&'a PersistentList<StateIdealLoadsSystem>,
  pub zone_equipment:&'a PersistentList<StateZoneEquipmentAssignment>,
  pub air_loops:&'a PersistentList<StateModelAirLoop>,
+ pub air_system_designs:&'a PersistentList<StateAirSystemDesign>,
  pub plant_loops:&'a PersistentList<StatePlantLoopConfig>,
  pub outdoor_air_systems:&'a PersistentList<StateOutdoorAirSystem>,
  pub airflow_network:Option<&'a StateAirflowNetworkDefinition>,
@@ -80,6 +81,7 @@ impl EnergyModelState{
  ideal_loads:&state.controls.ideal_loads,
  zone_equipment:&state.controls.zone_equipment,
  air_loops:&state.systems.air_loops,
+ air_system_designs:&state.systems.air_system_designs,
  plant_loops:&state.systems.plant_loops,
  outdoor_air_systems:&state.systems.outdoor_air_systems,
  airflow_network:state.systems.airflow_network.as_ref().map(|source|source.get()),
@@ -161,6 +163,7 @@ pub struct EnergyRowsView<'a>{
  pub humidistats:Rows<'a,StateHumidistat,Humidistat>,
  pub ideal_loads:Rows<'a,StateIdealLoadsSystem,IdealLoadsSystem>,
  pub air_loops:Rows<'a,StateModelAirLoop,ModelAirLoop>,
+ pub air_system_designs:Rows<'a,StateAirSystemDesign,AirSystemDesign>,
  pub plant_loops:Rows<'a,StatePlantLoopConfig,PlantLoopConfig>,
  pub schedules:&'a StateScheduleSet,
 }
@@ -185,6 +188,7 @@ impl EnergyModelView<'_>{
   humidistats:Rows::over(self.humidistats,fault),
   ideal_loads:Rows::over(self.ideal_loads,fault),
   air_loops:Rows::over(self.air_loops,fault),
+  air_system_designs:Rows::over(self.air_system_designs,fault),
   plant_loops:Rows::over(self.plant_loops,fault),
  schedules:self.schedules,
  }}

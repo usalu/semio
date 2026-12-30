@@ -1,0 +1,53 @@
+bun test v1.4.2 (744846f84)
+
+🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🧟️returns.ts:
+78 | test("control: a recent deletion stays after the journal that told it is retired",async()=>{
+79 |  expect(await deletedThenJoined(1,true,true)).toEqual(gone);
+80 | });
+81 | 
+82 | test("a deletion older than 90 days stays after the journal that told it is retired",async()=>{
+83 |  expect(await deletedThenJoined(95,true,true)).toEqual(gone);
+                                                    ^
+error: expect(received).toEqual(expected)
+
+@@ -2,4 +2,4 @@
+    "first": false,
+-   "newcomer": false,
+-   "published": 0,
++   "newcomer": true,
++   "published": 1,
+  }
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/private/tmp/claude-501/s/571118119844/scratchpad/tree-expiry/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🧟️returns.ts:83:48)
+(fail) a deletion older than 90 days stays after the journal that told it is retired [355.10ms]
+84 | });
+85 | 
+86 | test("a file deleted before the store was seeded stays when a machine joins with its old tree",async()=>{
+87 |  const made=await world(),first=await made.open(),before=made.clock.now;
+88 |  made.clock.now=Date.now();made.write(made.tree,"later.txt","two\n");await publishOnceV1(first);
+89 |  expect(await joinWithOldCopy(made,first,before)).toEqual(gone);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "first": false,
+-   "newcomer": false,
+-   "published": 0,
++   "first": true,
++   "newcomer": true,
++   "published": 1,
+  }
+
+- Expected  - 3
++ Received  + 3
+
+      at <anonymous> (/private/tmp/claude-501/s/571118119844/scratchpad/tree-expiry/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🧟️returns.ts:89:51)
+(fail) a file deleted before the store was seeded stays when a machine joins with its old tree [182.49ms]
+
+ 3 pass
+ 2 fail
+ 16 expect() calls
+Ran 5 tests across 1 file. [1.84s]

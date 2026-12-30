@@ -1,28 +1,56 @@
 //! 🎮️ Norm edit commands, remedies and atomic typed mutation staging.
 
 use super::*;
-use semio_s_plugin_norm_compliance::UnitId;
 
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 pub(crate) mod tests;
 
 //#region 🔖️Commands
-fn unresolved(error: String) -> Fault {
-    Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.edit-unresolved"), error)
+pub(crate) fn unresolved(error: String) -> Fault {
+    let code = if error.contains(WHOLE_NUMBERS) { "norm.editor.whole-number" } else { "norm.editor.edit-unresolved" };
+    Fault::new(FaultOrigin::App, FaultCode::new(code), error)
+}
+
+const WHOLE_NUMBERS: &str = "takes whole numbers only";
+
+/// 📏️ The largest number every whole value up to which a typed number still states exactly.
+const EXACT_WHOLE_LIMIT: f64 = 9_007_199_254_740_991.0;
+
+/// 🔢️ The sentence, in English and German, for a whole number outside what the field `path` can hold.
+fn outside_range(path: &str, entered: f64, from: i64, to: u64) -> String {
+    let german = semio_s_plugin_norm_compliance::german_number(entered);
+    format!("“{path}” {WHOLE_NUMBERS} from {from} to {to}; {entered} was entered. / „{path}“ nimmt nur ganze Zahlen von {from} bis {to} an; eingegeben wurde {german}.")
+}
+
+/// 🚧️ Names the field and its range when the family refuses a whole number as too large or too small for the field's type.
+fn name_the_range(path: &str, value: &semio_framework_value::DslValue, error: String) -> String {
+    let semio_framework_value::DslValue::Number(number) = value else { return error };
+    let range = [("u8", 0, u64::from(u8::MAX)), ("u16", 0, u64::from(u16::MAX)), ("u32", 0, u64::from(u32::MAX)), ("i8", i64::from(i8::MIN), i8::MAX as u64), ("i16", i64::from(i16::MIN), i16::MAX as u64), ("i32", i64::from(i32::MIN), i32::MAX as u64)]
+        .into_iter()
+        .find(|(kind, ..)| error.contains(&format!("expected an exact {kind} integer")));
+    match range {
+        Some((_, from, to)) => outside_range(path, number.as_f64(), from, to),
+        None => error,
+    }
 }
 
 /// ✏️ Generic `setField` — `{path, value}` over the document value tree, resolved by the family to concrete kinds.
 ///
 /// 📐️ **SI convention:** snapshot scalar quantity fields MUST store SI (m, N, Pa, …). `applyRemedy` writes
 /// `Remedy.required.value` (already SI) straight into `remedy.target.path`. Family agents must not store mm/kN/MPa
-/// in snapshot fields — display units are UI-only via [`format_quantity`] / [`FieldSpec::unit`]. Temperature fields stored in °C are the
-/// one exception: the report still carries K and the write converts back ([`remedy_value`]).
+/// in snapshot fields — display units are UI-only via [`format_quantity`] / [`FieldSpec::unit`].
 pub fn handle_set_field<D, M, F>(document: &D, path: &str, value: semio_framework_value::DslValue, resolve: F) -> Result<Emit<M, NoConfigMutation>, Fault>
 where
+    D: semio_framework_value::ToValue,
     F: FnOnce(&D, &NormEdit) -> Result<Vec<M>, String>,
 {
-    commit_snapshot_fields(resolve(document, &NormEdit::SetField { path: path.to_string(), value }).map_err(unresolved)?)
+    let value = match get_value_at_path(&semio_framework_value::ToValue::to_value(document), path) {
+        Ok(stored) => coerce_like(path, stored, &value).map_err(unresolved)?,
+        Err(_) => value,
+    };
+    let resolved = resolve(document, &NormEdit::SetField { path: path.to_string(), value: value.clone() });
+    commit_snapshot_fields(resolved.map_err(|error| unresolved(name_the_range(path, &value, error)))?)
 }
 
 /// ➕ Generic `insertItem` — `{path, index, value?}`.
@@ -55,7 +83,7 @@ pub fn remedy_edit(report: &CheckReport, check_id: &str, remedy_index: usize, op
     match remedy_resolution(report, check_id, remedy_index, option_index, tree)? {
         RemedyEdit::Set { path, value } => Ok((path, value)),
         RemedyEdit::Remove { path } => Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.remedy-removes-row"), format!("remedy {remedy_index} on '{check_id}' removes the row '{path}' and writes no value"))),
-        RemedyEdit::Insert { path, .. } => Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.remedy-inserts-row"), format!("remedy {remedy_index} on '{check_id}' inserts a row into '{path}' and writes no value"))),
+        RemedyEdit::Insert { path, .. } => Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.remedy-inserts-row"), format!("remedy {remedy_index} on '{check_id}' inserts a row into '{path}' and writes no value"))),
     }
 }
 
@@ -81,13 +109,6 @@ fn remedy_row(remedy: &Remedy, rows: &[semio_framework_value::DslValue]) -> Resu
     }
 }
 
-/// 🌡️ The number a numeric remedy writes into the field that now holds `field`: a temperature `Quantity` is absolute (K) and `current` reads that field, so a field holding the same temperature in °C takes `required` in °C; every other field takes `required` unchanged.
-fn remedy_value(remedy: &Remedy, field: &semio_framework_value::DslValue) -> f64 {
-    let offset = UnitId::Celsius.to_si(0.0);
-    let celsius = remedy.required.kind == QuantityKind::Temperature && matches!(field, semio_framework_value::DslValue::Number(number) if (remedy.current.value - number.as_f64() - offset).abs() < 1e-9);
-    if celsius { remedy.required.value - offset } else { remedy.required.value }
-}
-
 /// 🩹 Resolves a remedy into its [`RemedyEdit`]: [`RemedyBound::Remove`] selects the row of the target path (it must exist), [`RemedyBound::Insert`] appends its typed row to the list of the target path, every other bound writes a value like [`remedy_edit`].
 pub fn remedy_resolution(report: &CheckReport, check_id: &str, remedy_index: usize, option_index: usize, tree: &semio_framework_value::DslValue) -> Result<RemedyEdit, Fault> {
     let check = report.checks.iter().find(|check| check.id == check_id).ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-missing-check"), format!("check '{check_id}' not in report")))?;
@@ -108,8 +129,8 @@ pub fn remedy_resolution(report: &CheckReport, check_id: &str, remedy_index: usi
             return Ok(RemedyEdit::Remove { path });
         }
         RemedyBound::Insert => {
-            let rows = current.as_array().ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("norm.apply-remedy-insert-path"), format!("insert remedy {remedy_index} on '{check_id}' must target a list, not '{path}'")))?;
-            let value = remedy_row(remedy, rows).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("norm.apply-remedy-insert-row"), format!("insert remedy {remedy_index} on '{check_id}': {error}")))?;
+            let rows = current.as_array().ok_or_else(|| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-insert-path"), format!("insert remedy {remedy_index} on '{check_id}' must target a list, not '{path}'")))?;
+            let value = remedy_row(remedy, rows).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-insert-row"), format!("insert remedy {remedy_index} on '{check_id}': {error}")))?;
             return Ok(RemedyEdit::Insert { path, index: rows.len(), value });
         }
         RemedyBound::OneOf => {
@@ -135,24 +156,25 @@ pub fn remedy_resolution(report: &CheckReport, check_id: &str, remedy_index: usi
             }
         }
         RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly => {
-            let required = remedy_value(remedy, current);
+            let required = remedy.field_number(match current { semio_framework_value::DslValue::Number(number) => Some(number.as_f64()), _ => None });
             match current {
-                semio_framework_value::DslValue::Bool(_) => semio_framework_value::DslValue::Bool(required >= 0.5),
-                semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(_)) => {
-                    if !required.is_finite() || required < 0.0 {
-                        return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-uint"), format!("required {} is not a u64 for '{path}'", required)));
-                    }
-                    semio_framework_value::DslValue::uint(required.round() as u64)
-                }
-                semio_framework_value::DslValue::Number(semio_framework_value::Number::Int(_)) => {
-                    if !required.is_finite() {
-                        return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-int"), format!("required {} is not an i64 for '{path}'", required)));
-                    }
-                    semio_framework_value::DslValue::int(required.round() as i64)
-                }
-                semio_framework_value::DslValue::String(_) => semio_framework_value::DslValue::String(format!("{}", required)),
-                _ => semio_framework_value::DslValue::float(required),
+            semio_framework_value::DslValue::Bool(_) => semio_framework_value::DslValue::Bool(required >= 0.5),
+            semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(_)) => {
+                let count = whole_limit(&remedy.bound, required).filter(|count| *count >= 0.0);
+                let Some(count) = count else {
+                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-uint"), format!("required {} is not a u64 for '{path}'", required)));
+                };
+                semio_framework_value::DslValue::uint(count as u64)
             }
+            semio_framework_value::DslValue::Number(semio_framework_value::Number::Int(_)) => {
+                let Some(count) = whole_limit(&remedy.bound, required) else {
+                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-int"), format!("required {} is not an i64 for '{path}'", required)));
+                };
+                semio_framework_value::DslValue::int(count as i64)
+            }
+            semio_framework_value::DslValue::String(_) => semio_framework_value::DslValue::String(format!("{}", required)),
+            _ => semio_framework_value::DslValue::float(required),
+        }
         }
     };
     Ok(RemedyEdit::Set { path, value })
@@ -227,6 +249,39 @@ where
 }
 //#endregion 🔖️Commands
 
+//#region 🔢️WholeNumberLaw
+/// 🔢️ The law every norm's set-field command keeps: at each whole-number leaf of `document`, typed as a number field sends it
+/// (`6.0`), `set` never refuses the value for its number kind. Returns the refused paths with their reason.
+pub fn whole_number_refusals<D: semio_framework_value::ToValue>(document: &D, set: impl Fn(&D, String, String) -> Result<(), String>) -> Vec<String> {
+    use semio_framework_value::{DslValue, Number};
+    fn leaves(value: &DslValue, path: String, found: &mut Vec<(String, i64)>) {
+        match value {
+            DslValue::Number(Number::UInt(number)) => found.push((path, *number as i64)),
+            DslValue::Number(Number::Int(number)) => found.push((path, *number)),
+            DslValue::Object(entries) => entries.iter().for_each(|(key, item)| leaves(item, if path.is_empty() { key.clone() } else { format!("{path}.{key}") }, found)),
+            DslValue::Array(items) => {
+                if let Some(first) = items.first() {
+                    let row = match first.get("id") {
+                        Some(DslValue::String(id)) => format!("{path}[id={id}]"),
+                        _ => format!("{path}[0]"),
+                    };
+                    leaves(first, row, found);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    leaves(&semio_framework_value::ToValue::to_value(document), String::new(), &mut found);
+    found
+        .into_iter()
+        .filter_map(|(path, number)| set(document, path.clone(), format!("{number}.0")).err().map(|reason| (path, reason)))
+        .filter(|(_, reason)| ["expected an exact", "expected exact", "expected a number", WHOLE_NUMBERS].iter().any(|kind| reason.contains(kind)))
+        .map(|(path, reason)| format!("{path}: {reason}"))
+        .collect()
+}
+//#endregion 🔢️WholeNumberLaw
+
 //#region 🫧️LiveEdits
 /// 🧱️ Validates a write bundle: non-empty, within [`semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES`], no path twice, every number finite.
 pub fn validate_writes(writes: &[FieldWrite]) -> Result<(), String> {
@@ -247,16 +302,44 @@ pub fn validate_writes(writes: &[FieldWrite]) -> Result<(), String> {
     Ok(())
 }
 
-/// 🔢️ Carries a numeric write over to the leaf's own number kind (counts stay integers) and a `true` or `false` choice token over to a flag leaf; other kinds pass through.
-pub fn coerce_like(current: &semio_framework_value::DslValue, value: &semio_framework_value::DslValue) -> semio_framework_value::DslValue {
+/// 🔢️ Carries a numeric write over to the leaf's own number kind, and `true`, `false`, `1` or `0` over to a flag leaf; a count takes exact whole numbers only, also as typed text such as `3,0`, and refuses a fraction, a sign or a size it cannot hold with its field; a whole number for an unstated leaf is written as a whole number, which a fractional field reads too; other kinds pass through. Nothing is ever rounded.
+pub fn coerce_like(path: &str, current: &semio_framework_value::DslValue, value: &semio_framework_value::DslValue) -> Result<semio_framework_value::DslValue, String> {
     use semio_framework_value::{DslValue, Number};
-    match (current, value) {
-        (DslValue::Number(Number::UInt(_)), DslValue::Number(number)) if number.as_f64() >= 0.0 => DslValue::uint(number.as_f64().round() as u64),
-        (DslValue::Number(Number::Int(_)), DslValue::Number(number)) => DslValue::int(number.as_f64().round() as i64),
-        (DslValue::Number(Number::Float(_)), DslValue::Number(number)) => DslValue::float(number.as_f64()),
-        (DslValue::Bool(_), DslValue::String(token)) if token == "true" || token == "false" => DslValue::Bool(token == "true"),
+    let count = matches!(current, DslValue::Number(Number::UInt(_) | Number::Int(_)));
+    let number = match value {
+        DslValue::Number(number) => Some(number.as_f64()),
+        DslValue::String(token) if count => token.trim().replace(',', ".").parse::<f64>().ok(),
+        _ => None,
+    };
+    Ok(match (current, number, value) {
+        (_, Some(number), _) if count && number.fract() != 0.0 => {
+            let german = semio_s_plugin_norm_compliance::german_number(number);
+            return Err(format!("“{path}” {WHOLE_NUMBERS}, in steps of 1; {number} was entered. / „{path}“ nimmt nur ganze Zahlen in Schritten von 1 an; eingegeben wurde {german}."));
+        }
+        (_, Some(number), _) if count && number.abs() > EXACT_WHOLE_LIMIT => return Err(outside_range(path, number, -(EXACT_WHOLE_LIMIT as i64), EXACT_WHOLE_LIMIT as u64)),
+        (DslValue::Number(Number::UInt(_)), Some(number), _) if number < 0.0 => return Err(outside_range(path, number, 0, EXACT_WHOLE_LIMIT as u64)),
+        (DslValue::Number(Number::UInt(_)), Some(number), _) => DslValue::uint(number as u64),
+        (DslValue::Null, Some(number), DslValue::Number(_)) if number.fract() == 0.0 && number.abs() <= EXACT_WHOLE_LIMIT => {
+            if number < 0.0 { DslValue::int(number as i64) } else { DslValue::uint(number as u64) }
+        }
+        (DslValue::Bool(_), Some(number), DslValue::Number(_)) if number == 0.0 || number == 1.0 => DslValue::Bool(number == 1.0),
+        (DslValue::Number(Number::Int(_)), Some(number), _) => DslValue::int(number as i64),
+        (DslValue::Number(Number::Float(_)), Some(number), _) => DslValue::float(number),
+        (DslValue::Bool(_), _, DslValue::String(token)) if token == "true" || token == "false" => DslValue::Bool(token == "true"),
         _ => value.clone(),
-    }
+    })
+}
+
+/// 🧮️ The count a numeric remedy asks for: a lower limit rounds up, an upper limit down, an exact value must be whole.
+pub fn whole_limit(bound: &RemedyBound, value: f64) -> Option<f64> {
+    let nearest = value.round();
+    let whole = match bound {
+        _ if (value - nearest).abs() <= 1e-9 * nearest.abs().max(1.0) => nearest,
+        RemedyBound::AtLeast => value.ceil(),
+        RemedyBound::AtMost => value.floor(),
+        _ => return None,
+    };
+    whole.is_finite().then_some(whole)
 }
 
 /// 🧪️ Resolves ordered intents against one privately owned typed projection, admitting every operation before exposing the bundle.
@@ -301,8 +384,11 @@ where
     resolve_norm_edits(document, edits, |current, edit| match edit {
         NormEdit::SetField { path, value } => {
             let tree = semio_framework_value::ToValue::to_value(current);
-            let value = get_value_at_path(&tree, path).map_or_else(|_| value.clone(), |stored| coerce_like(stored, value));
-            resolve(current, &NormEdit::SetField { path: path.clone(), value })
+            let value = match get_value_at_path(&tree, path) {
+                Ok(stored) => coerce_like(path, stored, value)?,
+                Err(_) => value.clone(),
+            };
+            resolve(current, &NormEdit::SetField { path: path.clone(), value: value.clone() }).map_err(|error| name_the_range(path, &value, error))
         }
         _ => resolve(current, edit),
     })
@@ -349,7 +435,13 @@ fn remedy_severity(status: &CheckStatus) -> u8 {
     }
 }
 
-/// ⚖️ The remedy law over one document: every remedy of every check of its report must (1) carry EN and DE text, (2) be an advisory (`applicable: false`, no options) or name an existing field, numeric for `AtLeast` / `AtMost` / `Exactly` and with at least one option for `OneOf`, (3) apply without a fault and yield a document that decodes (so an enum token, a count and a text field stay valid), (4) write a finite value inside the field's hard range (`limits(path)`, the field meta range; the schema types are enforced by the decode) and (5) lower the check's utilisation or its severity when the report is evaluated again (a `Remove` and the fix of an invalid-input check, id with `.input.`, may drop the check). Returns one finding per violation, empty when the law holds.
+/// 🧾️ Whether applying `remedy` settled an evidence row that stays open because its registry value is unverified: such a row has no utilisation and keeps its status, so the only visible improvement is that it no longer asks for a change of the same field.
+fn settles_open_evidence(check: &CheckResult, remedy: &Remedy, updated: &CheckResult) -> bool {
+    let open = |row: &CheckResult| row.evidence_only && row.status == CheckStatus::UnverifiedBasis;
+    open(check) && open(updated) && updated.remedies.iter().all(|left| left.target.path != remedy.target.path)
+}
+
+/// ⚖️ The remedy law over one document: every remedy of every check of its report must (1) carry EN and DE text, (2) be an advisory (`applicable: false`, no options) or name an existing field, numeric for `AtLeast` / `AtMost` / `Exactly` and with at least one option for `OneOf`, (3) apply without a fault and yield a document that decodes (so an enum token, a count and a text field stay valid), (4) write a finite value inside the field's hard range (`limits(path)`, the field meta range; the schema types are enforced by the decode) and (5) lower the check's utilisation or its severity when the report is evaluated again, or settle an evidence row that stays open on an unverified basis ([`settles_open_evidence`]) (a `Remove` and the fix of an invalid-input check, id with `.input.`, may drop the check). Returns one finding per violation, empty when the law holds.
 pub fn remedy_law_findings<S>(label: &str, document: &S, evaluate: impl Fn(&S) -> CheckReport, limits: impl Fn(&str) -> Option<(f64, f64)>) -> Vec<String>
 where
     S: semio_framework_value::ToValue + semio_framework_value::FromValue,
@@ -423,7 +515,7 @@ where
                     None => findings.push(format!("{at}: the check vanished after applying option {option}")),
                     Some(updated) => {
                         let lowered = remedy_severity(&updated.status) < remedy_severity(&check.status) || updated.utilization < check.utilization;
-                        if !lowered {
+                        if !lowered && !settles_open_evidence(check, remedy, updated) {
                             findings.push(format!("{at}: option {option} does not help: {:?} u {:.4} -> {:?} u {:.4}", check.status, check.utilization, updated.status, updated.utilization));
                         }
                     }

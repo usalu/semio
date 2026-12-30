@@ -38,6 +38,11 @@ fn lowpoly_export_media(port: &str, doc: &ArtifactView<'_, LowpolySnapshot>) -> 
     }
 }
 
+/// 🎛️ Resolve the addressed window utility before the app tool, preserving an empty selection.
+pub(crate) fn active_control(view: &semio_plugin::ViewModel) -> &str {
+    view.window_input().unwrap_or_default()
+}
+
 fn lowpoly_render(
     body_key: &str,
     doc: &ArtifactView<'_, LowpolySnapshot>,
@@ -59,7 +64,7 @@ fn lowpoly_render(
     let config = focused.as_ref().unwrap_or(config);
     scratch.set_selection_object_id(selected_object);
     let labels = semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly_play_labels(view_state);
-    let active_control = view_state.active_tool_id.as_deref().filter(|tool| !tool.is_empty()).or_else(|| view_state.active_utility_id.as_deref().filter(|utility| !utility.is_empty())).unwrap_or("move");
+    let active_control = active_control(view_state);
     if matches!(body_key, LOWPOLY_PLAY_BODY_MAIN | LOWPOLY_PLAY_BODY_UV) {
         scratch.refresh_texture_cache(projection);
     }
@@ -73,19 +78,23 @@ fn lowpoly_render(
             let shown = operation_preview::of(projection, config, &world_selection);
             let view = shown.document.as_ref().map_or(view, |document| LowpolyView { snapshot: document, config });
             let lines = with_seams(shown.lines, view.snapshot);
-            edit::windows::model::render(view, loaded.as_ref(), active_control, &shown.selection, labels, lines)
+            edit::windows::model::render(view, loaded.as_ref(), active_control, &shown.selection, labels, lines, &crate::model_window_config::current(cfg.window).camera())
         }
         LOWPOLY_PLAY_BODY_UV => {
+            let local = crate::uv_window_config::current(cfg.window);
+            let settings = local.settings();
             let window = view_state.window_id.clone().unwrap_or_default();
             let object = projection.objects.iter().find(|object| object.id == world_selection.active_object_id);
             let mesh = object.and_then(|object| semio_s_artifact_lowpoly_lowpoly_engine::cached_mesh(object).ok()).map(|mesh| {
                 let chosen = semio_s_artifact_lowpoly_lowpoly_model::snapshot::LowpolySelection { mode: world_selection.granularity.clone(), ids: world_selection.component_ids.clone(), ..Default::default() };
-                let typed = uv::transform_uv::pending(config).and_then(|pending| uv::transform_uv::transformed(&mesh.halfedge, &mesh_edit::component_selection(&chosen), config, &pending).ok());
+                let typed = uv::transform_uv::pending(&settings).and_then(|pending| uv::transform_uv::transformed(&mesh.halfedge, &mesh_edit::component_selection(&chosen), config, &pending).ok());
                 typed.map_or_else(|| std::sync::Arc::clone(&mesh.halfedge), std::sync::Arc::new)
             });
             paint_mode::windows::uv::render(
                 &paint_mode::windows::uv::UvWindow {
-                    config,
+                    settings: &settings,
+                    camera: local.has_camera.then_some([local.camera_x, local.camera_y, local.zoom]),
+                    fit_revision: local.fit_revision,
                     mesh: mesh.as_deref(),
                     granularity: &world_selection.granularity,
                     ids: &world_selection.component_ids,
@@ -151,6 +160,18 @@ fn lowpoly_clipboard_scratch(snapshot: &LowpolySnapshot, config: &LowpolyConfig,
 pub struct LowpolyPlayApp;
 
 impl ArtifactEditor for LowpolyPlayApp {
+    fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
+        registry.register::<crate::model_window_config::LowpolyModelWindowOwner>()?;
+        registry.register::<crate::uv_window_config::LowpolyUvWindowOwner>()
+    }
+
+    fn retained_typed_window_config_target<'a>(_verb: &str, command: &'a LowpolyCommand, view: Option<&'a semio_plugin::ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
+        match command {
+            LowpolyCommand::ProjectUv(payload) => crate::model_window_config::project_source(payload, view),
+            _ => Ok(None),
+        }
+    }
+
     /// 📏️ A model file arrives as one base64 payload, larger than the framework's default import extent.
     fn import_maximum_bytes(action: &str) -> usize {
         if action == "importMeshFile" || action == "importPaintTexture" { semio_s_artifact_lowpoly_lowpoly_commands::media::LOWPOLY_MESH_FILE_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
@@ -161,7 +182,18 @@ impl ArtifactEditor for LowpolyPlayApp {
             notices.extend([("lowpoly.snapshot-json.capacity", semio_ui_locale::LocalizedLabel::native("Snapshot JSON must be at most 2 MiB. Import a smaller document.", "Snapshot-JSON darf höchstens 2 MiB groß sein. Importieren Sie ein kleineres Dokument.")), ("lowpoly.snapshot-json.invalid", semio_ui_locale::LocalizedLabel::native("The snapshot JSON is invalid. Check the file and export it again.", "Das Snapshot-JSON ist ungültig. Prüfen Sie die Datei und exportieren Sie sie erneut."))]);
             notices.extend([
                 ("lowpoly.camera.plane-invalid", semio_ui_locale::LocalizedLabel::native("The UV camera needs finite coordinates and a positive zoom.", "Die UV-Kamera benötigt endliche Koordinaten und einen positiven Zoom.")),
+                ("lowpoly.uv.parameter-invalid", semio_ui_locale::LocalizedLabel::native("The UV setting is invalid.", "Die UV-Einstellung ist ungültig.")),
+                ("lowpoly.uv.nothing-to-transform", semio_ui_locale::LocalizedLabel::native("Set a UV transform first.", "Legen Sie zuerst eine UV-Transformation fest.")),
+                ("lowpoly.uv.window-required", semio_ui_locale::LocalizedLabel::native("Choose a UV window first.", "Wählen Sie zuerst ein UV-Fenster aus.")),
+                ("lowpoly.uv.window-kind-required", semio_ui_locale::LocalizedLabel::native("Choose a UV window first.", "Wählen Sie zuerst ein UV-Fenster aus.")),
                 ("lowpoly.camera.pose-incomplete", semio_ui_locale::LocalizedLabel::native("Provide the camera position, target and field of view.", "Geben Sie Kameraposition, Ziel und Sichtfeld an.")),
+                ("lowpoly.camera.pose-invalid", semio_ui_locale::LocalizedLabel::native("The camera pose is invalid.", "Die Kameraposition ist ungültig.")),
+                ("lowpoly.camera.view-unknown", semio_ui_locale::LocalizedLabel::native("The camera view is unknown.", "Die Kameraansicht ist unbekannt.")),
+                ("lowpoly.model.window-required", semio_ui_locale::LocalizedLabel::native("Choose a model window first.", "Wählen Sie zuerst ein Modellfenster aus.")),
+                ("lowpoly.model.window-kind-required", semio_ui_locale::LocalizedLabel::native("Choose a model window first.", "Wählen Sie zuerst ein Modellfenster aus.")),
+                ("lowpoly.model.source-required", semio_ui_locale::LocalizedLabel::native("Choose a model window for the projection.", "Wählen Sie ein Modellfenster für die Projektion aus.")),
+                ("lowpoly.model.source-invalid", semio_ui_locale::LocalizedLabel::native("The selected model window is unavailable.", "Das ausgewählte Modellfenster ist nicht verfügbar.")),
+                ("lowpoly.model.source-ambiguous", semio_ui_locale::LocalizedLabel::native("Choose which model window to project from.", "Wählen Sie das Modellfenster für die Projektion aus.")),
             ]);
             notices
         });
@@ -418,17 +450,27 @@ impl ArtifactEditor for LowpolyPlayApp {
         doc: &ArtifactView<'_, LowpolySnapshot>,
         cfg: &ConfigView<'_, LowpolyConfig>,
         interaction: &InteractionView<'_>,
-        _view_state: Option<&semio_plugin::ViewModel>,
+        view_state: Option<&semio_plugin::ViewModel>,
         _draft: &DraftView<'_, Self::Draft>,
         _engines: &EngineHandles,
     ) -> Result<Emit<LowpolyMutation, LowpolyConfigMutation, Self::DraftMutation>, Fault> {
+        if let Some(result) = crate::uv_window_config::window_emit(command, view_state, cfg.window) { return result; }
         let domain_selection = interaction.selection(MESH_INTERACTION_DOMAIN);
         let active = semio_s_artifact_lowpoly_lowpoly_view::active_object_for_selection(doc.snapshot, cfg.snapshot, domain_selection);
         let selection = selection_from_interaction(&active, interaction);
         let mut scratch = LowpolyScratch::from_transient(&LowpolyTransient::default(), selection);
+        scratch.set_model_camera(crate::model_window_config::from_snapshot(cfg.window));
         scratch.set_selection_object_id(semio_s_artifact_lowpoly_lowpoly_view::selection_object_id(doc.snapshot, domain_selection));
         scratch.set_selected_object_ids(domain_selection.ids.iter().filter_map(|raw| semio_s_artifact_lowpoly_lowpoly_view::parse_mesh_target_id(raw)).filter(|(_, component)| component.is_none()).map(|(id, _)| id).collect());
-        let emit = command.dispatch(doc, cfg, &mut scratch)?;
+        if let Some(result) = crate::model_window_config::model_emit(command, view_state, cfg.window, doc, cfg, &scratch) { return result; }
+        let emit = if let LowpolyCommand::TransformUv(payload) = command {
+            let (payload, reset) = crate::uv_window_config::resolve_transform(payload, view_state, cfg.window)?;
+            let mut emit = transform_uv::handle(&payload, doc, cfg, &mut scratch)?;
+            emit.window_config_mutations.extend(reset);
+            emit
+        } else {
+            command.dispatch(doc, cfg, &mut scratch)?
+        };
         semio_s_artifact_lowpoly_lowpoly_commands::object::refuse_locked(cfg.snapshot, &emit.artifact_mutations)?;
         Ok(emit)
     }
@@ -461,25 +503,27 @@ impl ArtifactEditor for LowpolyPlayApp {
 
     fn window_engagements(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, WindowEngagement> {
         let config = cfg.snapshot;
-        let active_control = view_state.active_tool_id.as_deref().filter(|tool| !tool.is_empty()).or_else(|| view_state.active_utility_id.as_deref().filter(|utility| !utility.is_empty())).unwrap_or("move");
+        let active_control = active_control(view_state);
         let labels = semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly_play_labels(view_state);
         let engagement = lowpoly_window_engagement(LowpolyView { snapshot: doc.snapshot, config }, active_control, labels);
-        let textured = paint_mode::windows::uv::engagement(engagement.clone(), config, labels, &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::default());
-        HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), engagement), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), textured)])
+        let settings = crate::uv_window_config::current(cfg.window).settings();
+        let textured = paint_mode::windows::uv::engagement(engagement.clone(), config, labels, &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::default(), &settings);
+        addressed_window_value(view_state, engagement, textured)
     }
 
     /// 🎯️ The live engagement: granularity switches pressed to the mesh domain's state, the selected
     /// component count in the status line.
     fn window_engagements_with_request_context(doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel, _transient: &semio_plugin::TransientView<'_, LowpolyTransient>, interaction: &InteractionView<'_>) -> HashMap<String, WindowEngagement> {
         let config = cfg.snapshot;
-        let active_control = view_state.active_tool_id.as_deref().filter(|tool| !tool.is_empty()).or_else(|| view_state.active_utility_id.as_deref().filter(|utility| !utility.is_empty())).unwrap_or("move");
+        let active_control = active_control(view_state);
         let labels = semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly_play_labels(view_state);
         let select = semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::from_interaction(interaction);
         let world = semio_s_artifact_lowpoly_lowpoly_view::world_selection_from_state(doc.snapshot, config, interaction.selection(MESH_INTERACTION_DOMAIN), interaction.active_granularity(MESH_INTERACTION_DOMAIN));
         let selected = if world.granularity == MESH_GRANULARITY_OBJECT { world.object_ids.len() } else { world.component_ids.len() };
         let engagement = lowpoly_window_engagement_with_selection(LowpolyView { snapshot: doc.snapshot, config }, active_control, labels, &select, selected);
-        let textured = paint_mode::windows::uv::engagement(engagement.clone(), config, labels, &select);
-        HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), engagement), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), textured)])
+        let settings = crate::uv_window_config::current(cfg.window).settings();
+        let textured = paint_mode::windows::uv::engagement(engagement.clone(), config, labels, &select, &settings);
+        addressed_window_value(view_state, engagement, textured)
     }
 
     fn tool_measures(_doc: &ArtifactView<'_, LowpolySnapshot>, cfg: &ConfigView<'_, LowpolyConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
@@ -497,7 +541,9 @@ impl ArtifactEditor for LowpolyPlayApp {
         let config = cfg.snapshot;
         let labels = semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly_play_labels(view_state);
         let measures = lowpoly_window_measures(config, labels, &semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::default());
-        HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), measures), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), paint_mode::windows::uv::window_measures(config, labels, active_texture_side(doc.snapshot, config)))])
+        let settings = crate::uv_window_config::current(cfg.window).settings();
+        let textured = paint_mode::windows::uv::window_measures(config, labels, active_texture_side(doc.snapshot, config), &settings, &view_state.window_instances);
+        addressed_window_value(view_state, measures, textured)
     }
 
     /// 🎛️ The live measures: the granularity/selection-mode toggles read the mesh domain's current
@@ -507,9 +553,20 @@ impl ArtifactEditor for LowpolyPlayApp {
         let labels = semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::lowpoly_play_labels(view_state);
         let select = semio_s_artifact_lowpoly_lowpoly_options::select::SelectState::from_interaction(interaction);
         let measures = lowpoly_window_measures(config, labels, &select);
-        HashMap::from([(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN.into(), measures), (paint_mode::windows::uv::LOWPOLY_PLAY_WINDOW_UV.into(), paint_mode::windows::uv::window_measures(config, labels, active_texture_side(doc.snapshot, config)))])
+        let settings = crate::uv_window_config::current(cfg.window).settings();
+        let textured = paint_mode::windows::uv::window_measures(config, labels, active_texture_side(doc.snapshot, config), &settings, &view_state.window_instances);
+        addressed_window_value(view_state, measures, textured)
     }
 }
+fn addressed_window_value<T>(view: &semio_plugin::ViewModel, main: T, uv: T) -> HashMap<String, T> {
+    let Some(id) = view.window_id.as_deref() else { return HashMap::new() };
+    match view.window_instances.iter().find(|window| window.id == id).map(|window| window.window_kind_id.as_str()) {
+        Some(edit::windows::model::LOWPOLY_PLAY_WINDOW_MAIN) => HashMap::from([(id.to_string(), main)]),
+        Some(crate::uv_window_config::LOWPOLY_UV_KIND) => HashMap::from([(id.to_string(), uv)]),
+        _ => HashMap::new(),
+    }
+}
+
 /// 📏️ The paint texture side of the active object, what one UV texel step is measured in.
 fn active_texture_side(snapshot: &LowpolySnapshot, config: &LowpolyConfig) -> usize {
     let active = semio_s_artifact_lowpoly_lowpoly_view::resolve_active_object_id(snapshot, config);

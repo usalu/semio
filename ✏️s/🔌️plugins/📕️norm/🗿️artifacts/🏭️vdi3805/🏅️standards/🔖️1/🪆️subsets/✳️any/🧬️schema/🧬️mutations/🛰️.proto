@@ -1,23 +1,57 @@
 syntax = "proto3";
-package semio.s.norm.vdi3805.mutation;
+package semio.s.norm_product_data.vdi3805;
+
+// 🧬️ Vdi3805 mutation schema — one leaf per native mutation; every record a leaf carries is the snapshot's.
 
 message Vdi3805Mutation {
-  // @state artifact
-  string manufacturer_file = 1;
-  // @state artifact
-  string catalog = 2;
-  // @state artifact
-  map<string, string> edition_profile = 3;
-  // @state artifact
-  string correction_as_of = 4;
-  // @state artifact
-  bool strict_mode = 5;
-  // @state artifact
-  string index = 6;
-  // @state artifact
-  map<string, string> geometry = 7;
-  // @state artifact
-  map<string, string> curves = 8;
-  // @state artifact
-  string limits = 9;
+  oneof kind {
+    ChangeManufacturerFile change_manufacturer_file = 1;
+    ChangeLimits change_limits = 2;
+    ChangeCorrectionAsOf change_correction_as_of = 3;
+    ChangeStrictMode change_strict_mode = 4;
+    ChangeEditionProfile change_edition_profile = 5;
+    RemoveEditionProfile remove_edition_profile = 6;
+    AddProduct add_product = 7;
+    RemoveProduct remove_product = 8;
+    RenameProduct rename_product = 9;
+    ChangeProductConfiguration change_product_configuration = 10;
+    ChangeProductRecords change_product_records = 11;
+    AddGeometry add_geometry = 12;
+    RemoveGeometry remove_geometry = 13;
+    ResizeGeometry resize_geometry = 14;
+    AddGeometryConnection add_geometry_connection = 15;
+    RemoveGeometryConnection remove_geometry_connection = 16;
+    ChangeGeometryParameters change_geometry_parameters = 17;
+    AddCurve add_curve = 18;
+    RemoveCurve remove_curve = 19;
+    ChangeCurvePoints change_curve_points = 20;
+    ChangeCatalogExtensions change_catalog_extensions = 21;
+    ChangeRecordExtensions change_record_extensions = 22;
+    ChangeStatedZero change_stated_zero = 23;
+    RemoveStatedZero remove_stated_zero = 24;
+  }
 }
+message ChangeManufacturerFile { ManufacturerFile new_manufacturer_file = 1; }
+message ChangeLimits { SecurityLimits new_limits = 1; }
+message ChangeCorrectionAsOf { EditionId new_correction_as_of = 1; }
+message ChangeStrictMode { bool new_strict_mode = 1; }
+message ChangeEditionProfile { string sheet = 1; EditionProfileChoice new_choice = 2; }
+message RemoveEditionProfile { string sheet = 1; }
+message AddProduct { CatalogueProduct product = 1; optional uint64 index = 2; }
+message RemoveProduct { string id = 1; }
+message RenameProduct { string id = 1; repeated LocalizedText new_title = 2; }
+message ChangeProductConfiguration { string id = 1; Configuration new_configuration = 2; }
+message ChangeProductRecords { string id = 1; uint64 record_index = 2; repeated string new_fields = 3; }
+message AddGeometry { ParametricGeometry geometry = 1; }
+message RemoveGeometry { string id = 1; }
+message ResizeGeometry { string id = 1; BoundingBox new_bbox = 2; }
+message AddGeometryConnection { string id = 1; ConnectionPoint connection = 2; optional uint64 index = 3; }
+message RemoveGeometryConnection { string id = 1; string connection_id = 2; }
+message ChangeGeometryParameters { string id = 1; map<string, double> new_parameters = 2; }
+message AddCurve { CharacteristicCurve curve = 1; }
+message RemoveCurve { string id = 1; }
+message ChangeCurvePoints { string id = 1; repeated CurvePoint new_points = 2; }
+message ChangeCatalogExtensions { ExtensionBag new_extensions = 1; }
+message ChangeRecordExtensions { string id = 1; uint64 record_index = 2; ExtensionBag new_extensions = 3; }
+message ChangeStatedZero { string path = 1; string new_reason = 2; }
+message RemoveStatedZero { string path = 1; }

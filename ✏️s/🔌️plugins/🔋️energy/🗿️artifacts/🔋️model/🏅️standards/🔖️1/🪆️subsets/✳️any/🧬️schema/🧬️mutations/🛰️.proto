@@ -101,6 +101,11 @@ message BindWeatherFile {
   semio.framework.schema.artifact_link.ArtifactLink link = 1;
 }
 
+message SetPortableWeather {
+  optional bytes weather_link = 1;
+  optional bytes portable_weather = 2;
+}
+
 message UnbindWeatherFile {}
 
 message ConnectReferencedModel {
@@ -208,6 +213,9 @@ message ChangeSurfaceClass {
   uint32 id = 1;
   string new_class = 2;
 }
+
+message CompoundApertureVertices { uint32 id = 1; repeated Vertex3 new_vertices_m = 2; }
+message ReplaceSurfaceWithApertures { uint32 id = 1; repeated Vertex3 new_vertices_m = 2; repeated CompoundApertureVertices apertures = 3; }
 
 message ReplaceSurfaceVertices {
   uint32 id = 1;
@@ -1044,6 +1052,65 @@ message ChangeAirLoopDesignSupplyAirFlow {
   double new_design_supply_air_flow_m3_s = 2;
 }
 
+enum AirHeatingSource {
+  AIR_HEATING_SOURCE_UNSPECIFIED = 0;
+  ELECTRICITY = 1;
+  NATURAL_GAS = 2;
+  HEAT_PUMP = 3;
+}
+
+message AirHeatingCoilDesign {
+  AirHeatingSource source = 1;
+  double efficiency = 2;
+  double capacity_w = 3;
+}
+
+message AirCoolingCoilDesign {
+  double capacity_w = 1;
+  double cop = 2;
+  double sensible_heat_ratio = 3;
+}
+
+message AirEconomizerDesign {
+  enum DifferentialControl {
+    DIFFERENTIAL_CONTROL_UNSPECIFIED = 0;
+    DIFFERENTIAL_DRY_BULB = 1;
+    DIFFERENTIAL_ENTHALPY = 2;
+  }
+  oneof mode {
+    DifferentialControl differential = 1;
+    double fixed_dry_bulb_lockout_c = 2;
+  }
+}
+
+message AirTerminalDesign {
+  uint32 zone_id = 1;
+  double supply_flow_m3_s = 2;
+  AirHeatingCoilDesign reheat = 3;
+}
+
+message AirSystemDesign {
+  uint32 id = 1;
+  uint32 air_loop_id = 2;
+  uint32 availability_schedule_id = 3;
+  uint32 setpoint_manager_id = 4;
+  double minimum_supply_temperature_c = 5;
+  double maximum_supply_temperature_c = 6;
+  double fan_pressure_pa = 7;
+  double fan_efficiency = 8;
+  AirHeatingCoilDesign heating = 9;
+  AirCoolingCoilDesign cooling = 10;
+  AirEconomizerDesign economizer = 11;
+  optional double heat_recovery_effectiveness = 12;
+  repeated AirTerminalDesign terminals = 13;
+}
+
+message ConfigureAirSystem {
+  uint32 air_loop_id = 1;
+  AirSystemDesign design = 2;
+  optional uint32 index = 3;
+}
+
 message AddAirLoopTerminalZone {
   uint32 id = 1;
   uint32 zone_id = 2;
@@ -1691,19 +1758,19 @@ message EnergyModelMutation {
   oneof kind {
     RenameModel rename_model = 1;
     ChangeModelVersion change_model_version = 2;
-    ChangeSiteLatitude change_site_latitude = 924;
-    ChangeSiteLongitude change_site_longitude = 925;
-    ChangeSiteElevation change_site_elevation = 926;
-    ChangeSiteTimeZone change_site_time_zone = 927;
-    ChangeSiteNorthAxis change_site_north_axis = 928;
-    ChangeGroundBuilding change_ground_building = 929;
-    ChangeGroundShallow change_ground_shallow = 930;
-    ChangeGroundDeep change_ground_deep = 931;
-    ChangeRunStartMonth change_run_start_month = 932;
-    ChangeRunStartDay change_run_start_day = 933;
-    ChangeRunEndMonth change_run_end_month = 934;
-    ChangeRunEndDay change_run_end_day = 935;
-    ChangeRunYear change_run_year = 936;
+    ChangeSiteLatitude change_site_latitude = 16;
+    ChangeSiteLongitude change_site_longitude = 17;
+    ChangeSiteElevation change_site_elevation = 18;
+    ChangeSiteTimeZone change_site_time_zone = 19;
+    ChangeSiteNorthAxis change_site_north_axis = 20;
+    ChangeGroundBuilding change_ground_building = 21;
+    ChangeGroundShallow change_ground_shallow = 22;
+    ChangeGroundDeep change_ground_deep = 23;
+    ChangeRunStartMonth change_run_start_month = 24;
+    ChangeRunStartDay change_run_start_day = 25;
+    ChangeRunEndMonth change_run_end_month = 26;
+    ChangeRunEndDay change_run_end_day = 27;
+    ChangeRunYear change_run_year = 28;
     ReplaceAirflowNetwork replace_airflow_network = 6;
     AddOutputVariable add_output_variable = 7;
     RemoveOutputVariable remove_output_variable = 8;
@@ -1891,6 +1958,7 @@ message EnergyModelMutation {
     ChangeOutdoorAirSystemAirLoop change_outdoor_air_system_air_loop = 624;
     ChangeOutdoorAirSystemMinOaFlow change_outdoor_air_system_min_oa_flow = 625;
     ChangeOutdoorAirSystemEconomizerEnabled change_outdoor_air_system_economizer_enabled = 626;
+    ConfigureAirSystem configure_air_system = 627;
     CreateElectricalLoadCenter create_electrical_load_center = 700;
     DeleteElectricalLoadCenter delete_electrical_load_center = 701;
     RenameElectricalLoadCenter rename_electrical_load_center = 702;
@@ -1999,6 +2067,8 @@ message EnergyModelMutation {
     DeleteGlazingMaterial delete_glazing_material = 938;
     CreateGasMaterial create_gas_material = 939;
     DeleteGasMaterial delete_gas_material = 940;
+    SetPortableWeather set_portable_weather = 941;
+    ReplaceSurfaceWithApertures replace_surface_with_apertures = 942;
   }
 }
 

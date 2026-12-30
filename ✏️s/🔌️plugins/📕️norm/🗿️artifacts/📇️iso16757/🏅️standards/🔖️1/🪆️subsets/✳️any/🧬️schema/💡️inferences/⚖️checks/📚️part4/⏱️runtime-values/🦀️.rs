@@ -1,13 +1,14 @@
 //! ⏱️ ISO 16757-4:2025 §4.5.2 catalogue runtime-property values.
 
-use semio_s_artifact_norm_iso16757_checks_common::{assess, copy, q_dim, subject};
-use semio_s_artifact_norm_iso16757_model::{Iso16757Snapshot, part_1::{Catalogue, PropertyKind}, part_4::Dictionary};
+use semio_s_artifact_norm_iso16757_checks_common::{assess, copy, entries::{open, value_missing}, q_dim, subject};
+use semio_s_artifact_norm_iso16757_model::{CatalogueValue, Iso16757Snapshot, part_1::{Catalogue, PropertyKind}, part_4::Dictionary};
 use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Verdict { Static, Runtime, Unknown }
 
 fn value_kind(catalogue: &Catalogue, dictionary: &Dictionary, id: &str, budget: &mut usize) -> Verdict {
+    if id.trim().is_empty() { return Verdict::Unknown; }
     let mut definition = None;
     for item in &catalogue.property_definitions {
         let Some(next) = budget.checked_sub(1) else { return Verdict::Unknown };
@@ -35,7 +36,12 @@ fn value_kind(catalogue: &Catalogue, dictionary: &Dictionary, id: &str, budget: 
 
 pub(super) fn check_runtime_values(doc: &Iso16757Snapshot, report: &mut CheckReport) {
     let mut budget = 100_000;
-    let mut record = |id: &str, key: String, path: String| {
+    let mut record = |id: &str, value: &CatalogueValue, key: String, path: String| {
+        if value_missing(value) {
+            let field = subject(id, path, "Catalogue value", "Katalogwert");
+            report.push(open(format!("iso16757.4.4.5.runtimeValue.{key}"), "4", "4.5.2", copy("Catalogue runtime-property value", "Katalogwert einer Laufzeiteigenschaft"), &[field]));
+            return;
+        }
         let verdict = value_kind(&doc.catalogue, &doc.dictionary, id, &mut budget);
         let (status, explanation) = match verdict {
             Verdict::Static => (CheckStatus::Pass, copy("The recorded catalogue value has a static property kind. Other property requirements are assessed separately.", "Der erfasste Katalogwert hat eine statische Eigenschaftsart. Weitere Eigenschaftenanforderungen werden gesondert beurteilt.")),
@@ -45,12 +51,12 @@ pub(super) fn check_runtime_values(doc: &Iso16757Snapshot, report: &mut CheckRep
         report.push(assess(format!("iso16757.4.4.5.runtimeValue.{key}"), "4", "4.5.2", subject(id, path, id, id), copy("Catalogue runtime-property value", "Katalogwert einer Laufzeiteigenschaft"), explanation, status, q_dim(0.0), q_dim(0.0), Vec::new()));
     };
     for series in &doc.catalogue.product_series {
-        for (id, _) in series.shared_property_values.iter() { record(id, format!("series.{}.{}", series.id, id), format!("catalogue.productSeries[id={}].sharedPropertyValues[{id}]", series.id)); }
+        for (id, value) in series.shared_property_values.iter() { record(id, value, format!("series.{}.{}", series.id, id), format!("catalogue.productSeries[id={}].sharedPropertyValues.{id}", series.id)); }
     }
     for product in &doc.catalogue.products {
-        for (index, value) in product.static_properties.iter().enumerate() { record(&value.definition_id, format!("product.{}.{index}", product.id), format!("catalogue.products[id={}].staticProperties[{index}]", product.id)); }
+        for (index, value) in product.static_properties.iter().enumerate() { record(&value.definition_id, &value.value, format!("product.{}.{index}", product.id), format!("catalogue.products[id={}].staticProperties[{index}]", product.id)); }
         for variant in &product.variants {
-            for (index, value) in variant.property_values.iter().enumerate() { record(&value.definition_id, format!("variant.{}.{}.{index}", product.id, variant.id), format!("catalogue.products[id={}].variants[id={}].propertyValues[{index}]", product.id, variant.id)); }
+            for (index, value) in variant.property_values.iter().enumerate() { record(&value.definition_id, &value.value, format!("variant.{}.{}.{index}", product.id, variant.id), format!("catalogue.products[id={}].variants[id={}].propertyValues[{index}]", product.id, variant.id)); }
         }
     }
 }

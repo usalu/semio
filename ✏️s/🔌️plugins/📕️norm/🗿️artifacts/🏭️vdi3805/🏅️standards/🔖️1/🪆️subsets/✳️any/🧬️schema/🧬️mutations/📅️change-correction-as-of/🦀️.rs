@@ -17,7 +17,7 @@ impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for ChangeCorrectionAsOf wh
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "correction-as-of", kind: "change-correction-as-of", record: "ChangedCorrectionAsOf" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change correction date to {}-{:02}", self.new_correction_as_of.year, self.new_correction_as_of.month), &format!("Korrekturstand auf {}-{:02} ändern", self.new_correction_as_of.year, self.new_correction_as_of.month))
+        semio_ui_locale::LocalizedLabel::native(&format!("Change correction date to {}-{:02}", self.new_correction_as_of.year, self.new_correction_as_of.month), &format!("Berichtigungsstand auf {}-{:02} ändern", self.new_correction_as_of.year, self.new_correction_as_of.month))
     }
 }
 

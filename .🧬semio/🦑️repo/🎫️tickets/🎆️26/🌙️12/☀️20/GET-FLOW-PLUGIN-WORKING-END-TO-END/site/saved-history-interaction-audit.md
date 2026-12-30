@@ -1,0 +1,21 @@
+# Flow undo and redo after restoring a saved document
+
+Read-only source review. No candidate browser or native test was run.
+
+The assembled Flow suite exercises keyboard undo/redo while the same app is open (`flow-acceptance.ts:702–713,778–803`) and imports, renames and reopens a saved archive while checking graph structure and calculated values (`:831–881`). It does not issue undo or redo after the restored document is opened. Consequently its archive assertion can pass with the right graph snapshot while the persisted undo/redo cursor or the active keyboard route is wrong. This is a concrete acceptance gap, not an observed product failure.
+
+The live keyboard path is distinct from graph-specific editing: `🕸️NodeGraph/⌨️keymap/🟦️.ts:2` assigns history chords to the shell; `🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx:442` resolves the focused non-viewer app through `historyVerbForChordV1`, and the instance reserved route owns undo/redo and distinguishes ordinary steps from crossing a kept document load (`🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🧊️reserved-routes/🦀️.rs:414–459`). This needs actual mounted app, stored archive, actor identity and shell keyboard focus together.
+
+There is a lower-layer law, not Flow browser proof: `🏪️store/🧪️tests/🌅️bin-05/🔬️unit/📄️document-text-wire-and-command-error-laws/🦀️.rs:110–150` applies two demo mutations, undoes the second, round-trips the Pack and SPR into a fresh store, and proves redo and subsequent undo positions. `✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📐️edit-rules/🧪️tests/🔬️unit/🦀️.rs:38–58` proves Flow edit inverses in isolation. Neither establishes the actual released Flow save/restore/keyboard chain. No current result for those Rust tests is asserted here.
+
+A focused bilingual candidate check can extend the existing helper: create an empty Flow, insert a distinct slider, wait for the browser save state, undo it through the graph, wait for that state to save, reload/open the **same** stored document and verify the node remains absent, then focus `[data-surface-id="flow.play.main"][data-host-snapshot-json]`, send the fixture redo chord and poll for the exact original node ID to return. Save/reload once more, undo, and verify absence. Capture the save state and ensure the same document and local actor are used throughout; an actor change is a separately diagnosed condition because undo is actor-selective. Run in English and German and collect page errors and failed requests with the existing helpers. A restore failure or loss of the redo position must not be hidden by creating a new document or by inspecting only final widget counts.
+
+## Standalone candidate diagnostic
+
+`saved-history-diagnostic.ts` serves only receipt-pinned files, admits the existing component roster and tests both languages in distinct fresh contexts. It records exact document and actor identity, inserts a slider, saves an undone position, reloads and redoes, reloads and undoes, then reloads the undone position again. It checks the original node ID and keeps the receipt unchanged. It does not write an acceptance or promotion proof. Call with `repo tools exec --light bun -- <ticket>/saved-history-diagnostic.ts <published-candidate-folder> chrome`. The browser-local owner explicitly persists its actor and last document key across reload (`📚️DocumentLibrary/🪝️shell/🟦️.tsx:157–170,604–607`). The diagnostic requires the saved state to remain visible across a two-second observation before reload; it also checks the state after reload, which is the actual persistence witness.
+
+The SQLite-backed independent helper test passed 1 test / 10 assertions (run `20261229T162624638Z-14160-j0uv8l`); the diagnostic parsed in Bun (`20261229T162636189Z-14880-rvm65t`) and its imports resolved to the expected no-argument refusal (`20261229T162641225Z-15128-h71ns7`). The actual bilingual candidate diagnostic remains unrun; this is not browser proof.
+
+- `saved-history-diagnostic.ts` SHA-256 `0e9dc05cb7d3cd776a00caf7cebbd5f69cef04a09559672d7263c13907a44c25`
+- `site/saved-history-check.ts` SHA-256 `e422635bfb204c5e071c06519b6755fa428463bbdbd2a636968b7164365ce5c0`
+- `site/saved-history-check.test.ts` SHA-256 `1921e6fceb5b38b3c004fff185ab6cd94e768835cb426badc5caf5404ff8d940`

@@ -1,0 +1,158 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts
+index 0a21a92e177524fc1e5bf49336a132bd47216078..e75419d11a90d14d990327acec656432c626fe68 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🟦️.ts
+@@ -1,6 +1,7 @@
+ import {concurrentEditOfV1,concurrentEditV1,STALE_IMPLEMENTATION_CODES_V1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+ import {OBSERVATION_LIMITS_V1} from "../../../👁️observation/🟨️.mjs";
+ import {graphCarriedV1,graphReasonOfV1,type GraphReasonV1} from "../../🏭️native-producer/📖️texts/🟨️.mjs";
++import {errorTextV1,isRepoErrorV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import graphSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
+ 
+@@ -8,17 +9,23 @@ import graphSchema from "../../🧬️schema/🔣️.json" with {type:"json"};
+ export const ownerIsolationPolicyV1=schema.$defs.Policy.const;
+ const texts=schema.$defs.Texts.const,fill=(template:string,values:Readonly<Record<string,string|number>>)=>template.replace(/\{(\w+)\}/gu,(_,name:string)=>String(values[name]));
+ const both=(text:{readonly en:string;readonly de:string},values:Readonly<Record<string,string|number>>)=>({en:fill(text.en,values),de:fill(text.de,values)});
+-const causeOf=(error:unknown)=>String((error as {message?:unknown}|null)?.message??error).split("\n")[0]!.slice(0,ownerIsolationPolicyV1.causeCharacters);
++const cutV1=(text:string)=>text.split("\n")[0]!.slice(0,ownerIsolationPolicyV1.causeCharacters);
++const causeOf=(error:unknown)=>cutV1(String((error as {message?:unknown}|null)?.message??error));
++const wordsOfV1=(error:unknown):OwnerWordsV1=>({en:cutV1(errorTextV1(error,"en")),de:cutV1(errorTextV1(error,"de"))});
++const bothWithV1=(text:OwnerWordsV1,values:Readonly<Record<string,string|number>>,cause:OwnerWordsV1):OwnerWordsV1=>({en:fill(text.en,{...values,cause:cause.en}),de:fill(text.de,{...values,cause:cause.de})});
+ 
+-/** 🧾️ One owner of a named failure: its own failure code, the first line of its reason, the first observed path it rests on, the typed fault it carries, and the root-cause owner it cascades from (only when the failures name one). */
+-export interface OwnerEntryV1 {readonly name:string;readonly code:string;readonly reason:string;readonly path?:string;readonly fault?:GraphReasonV1;readonly causedBy?:string}
++/** 🗣️ One text in every language. */
++export type OwnerWordsV1=Readonly<{en:string;de:string}>;
++
++/** 🧾️ One owner of a named failure: its own failure code, the first line of its reason, the sentence of that reason in every language when it is a refusal of a catalog (`words`; `reason` is then its machine line), the first observed path it rests on, the typed fault it carries, and the root-cause owner it cascades from (only when the failures name one). */
++export interface OwnerEntryV1 {readonly name:string;readonly code:string;readonly reason:string;readonly words?:OwnerWordsV1;readonly path?:string;readonly fault?:GraphReasonV1;readonly causedBy?:string}
+ 
+ /** 🛟️ The named, bilingual failure of one or several owners whose inference reproduces on stable inputs (or kept racing a peer's edit through every round). */
+ export interface OwnerFailureV1 extends Error {readonly code:"BUILD_OWNER_FAILED";readonly owners:readonly OwnerEntryV1[];readonly rounds:number;readonly stable:boolean;readonly text:{readonly en:string;readonly de:string};readonly observed?:readonly unknown[]}
+ 
+ const pathOfRowV1=(row:unknown):string|undefined=>{const path=(row as {path?:unknown}|null)?.path;return typeof path==="string"&&path.length>0?path:undefined;};
+ const pathOfV1=(observed?:readonly unknown[])=>(observed??[]).map(pathOfRowV1).find(path=>path!==undefined);
+-const entryOfV1=(name:string,code:string,reason:string,observed?:readonly unknown[],fault?:GraphReasonV1):OwnerEntryV1=>{const path=pathOfV1(observed);return {name,code,reason,...path===undefined?{}:{path},...fault===undefined?{}:{fault}};};
++const entryOfV1=(name:string,code:string,reason:string,observed?:readonly unknown[],fault?:GraphReasonV1,words?:OwnerWordsV1):OwnerEntryV1=>{const path=pathOfV1(observed);return {name,code,reason,...words===undefined?{}:{words},...path===undefined?{}:{path},...fault===undefined?{}:{fault}};};
+ const codeOfV1=(error:unknown)=>String((error as {code?:unknown;name?:unknown}|null)?.code??(error as {name?:unknown}|null)?.name??"Error");
+ 
+ /** 🔎️ Answers whether a failure is the named failure of an owner. */
+@@ -66,8 +73,8 @@ export function churnOfFailureV1(path:string|undefined,failure:unknown):unknown{
+ 
+ /** 🏷️ Names the failure of one owner in English and German; the message carries both languages. */
+ export function ownerFailureV1(owner:string,error:unknown,rounds:number,stable:boolean,observed?:readonly unknown[]):OwnerFailureV1{
+- const text=both(stable?texts.stable:texts.unsettled,{owner,rounds,cause:causeOf(error)});
+- return Object.assign(new Error(text.en+" / "+text.de,{cause:error}),{code:ownerIsolationPolicyV1.code,owners:[entryOfV1(owner,codeOfV1(error),causeOf(error),observed,graphReasonOfV1(error))],rounds,stable,text,...observed===undefined?{}:{observed}}) as OwnerFailureV1;
++ const words=wordsOfV1(error),text=bothWithV1(stable?texts.stable:texts.unsettled,{owner,rounds},words);
++ return Object.assign(new Error(text.en+" / "+text.de,{cause:error}),{code:ownerIsolationPolicyV1.code,owners:[entryOfV1(owner,codeOfV1(error),causeOf(error),observed,graphReasonOfV1(error),isRepoErrorV1(error)?words:undefined)],rounds,stable,text,...observed===undefined?{}:{observed}}) as OwnerFailureV1;
+ }
+ 
+ /** 🧩️ Joins the failures of several owners into one named failure (a single failure stays as it is): every owner keeps its own code, reason and observed path; an owner whose observed rows lie in the sources of another failed owner (`ownerOfPath`, as the admission resolves them) cascades from the root-cause owner it rests on, and the text groups it under that root; owners without such a dependency are root causes with a failure of their own. */
+@@ -78,7 +85,7 @@ export function joinOwnerFailuresV1(failures:readonly OwnerFailureV1[],ownerOfPa
+  const rootOf=(name:string)=>{const seen=new Set([name]);let at=name;for(let step=next.get(at);step!==undefined;step=next.get(at)){if(seen.has(step))return undefined;seen.add(step);at=step;}return at===name?undefined:at;};
+  const entries=owners.map(owner=>{const causedBy=rootOf(owner.name);return causedBy===undefined?owner:{...owner,causedBy};});
+  const roots=entries.filter(owner=>owner.causedBy===undefined);
+- const lineOf=(owner:OwnerEntryV1)=>({en:fill(texts.owner.en,{owner:owner.name,code:owner.code,reason:owner.reason,path:owner.path??texts.unobserved.en}),de:fill(texts.owner.de,{owner:owner.name,code:owner.code,reason:owner.reason,path:owner.path??texts.unobserved.de})});
++ const lineOf=(owner:OwnerEntryV1)=>({en:fill(texts.owner.en,{owner:owner.name,code:owner.code,reason:owner.words?.en??owner.reason,path:owner.path??texts.unobserved.en}),de:fill(texts.owner.de,{owner:owner.name,code:owner.code,reason:owner.words?.de??owner.reason,path:owner.path??texts.unobserved.de})});
+  const groupOf=(root:OwnerEntryV1)=>{const cascades=entries.filter(owner=>owner.causedBy===root.name).map(lineOf),own=lineOf(root);return {en:own.en+(cascades.length?" ["+fill(texts.cascaded.en,{owners:cascades.map(item=>item.en).join("; ")})+"]":""),de:own.de+(cascades.length?" ["+fill(texts.cascaded.de,{owners:cascades.map(item=>item.de).join("; ")})+"]":"")};};
+  const groups=roots.map(groupOf),values={count:entries.length,roots:roots.length};
+  const text={en:fill(texts.several.en,{...values,owners:groups.map(group=>group.en).join("; ")}),de:fill(texts.several.de,{...values,owners:groups.map(group=>group.de).join("; ")})};
+@@ -86,7 +93,7 @@ export function joinOwnerFailuresV1(failures:readonly OwnerFailureV1[],ownerOfPa
+ }
+ 
+ /** 🗣️ The bilingual line saying an owner is left out of a read that does not need it. */
+-export function ownerWithheldTextV1(owner:string,failure:OwnerFailureV1):{readonly en:string;readonly de:string}{return both(texts.withheld,{owner,cause:failure.text.en.replace(/\s+$/u,"")});}
++export function ownerWithheldTextV1(owner:string,failure:OwnerFailureV1):{readonly en:string;readonly de:string}{return bothWithV1(texts.withheld,{owner},{en:failure.text.en.trimEnd(),de:failure.text.de.trimEnd()});}
+ 
+ /** 🚦️ Whether a failure belongs to the follow-up of another layer (restart, withheld source, membership, an edit the inventory follows, abort) and is never an owner's own. */
+ export function isForeignFailureV1(error:unknown,aborted:boolean=false):boolean{
+@@ -133,16 +140,16 @@ export async function ownerRetryPlanV1(input:{readonly rows:readonly unknown[];r
+ }
+ 
+ /** 📨️ What a farm child sends instead of a reference when an owner failed on inputs that settled (or kept moving): the named failure and the rows it consumed, bounded by the declared reply rows. */
+-export interface OwnerFailureReplyV1{readonly message:string;readonly rounds:number;readonly stable:boolean;readonly code:string;readonly reason:string;readonly text:{readonly en:string;readonly de:string};readonly observed:readonly unknown[];readonly fault?:{readonly code:string;readonly values:Readonly<Record<string,string>>}}
+-export function ownerFailureReplyV1(failure:OwnerFailureV1):OwnerFailureReplyV1{const [owner]=failure.owners,fault=graphReasonOfV1(failure);return {...fault===undefined?{}:{fault},message:failure.message,rounds:failure.rounds,stable:failure.stable,code:owner!.code,reason:owner!.reason,text:failure.text,observed:(failure.observed??[]).slice(0,ownerIsolationPolicyV1.replyRows)};}
++export interface OwnerFailureReplyV1{readonly message:string;readonly rounds:number;readonly stable:boolean;readonly code:string;readonly reason:string;readonly words?:OwnerWordsV1;readonly text:{readonly en:string;readonly de:string};readonly observed:readonly unknown[];readonly fault?:{readonly code:string;readonly values:Readonly<Record<string,string>>}}
++export function ownerFailureReplyV1(failure:OwnerFailureV1):OwnerFailureReplyV1{const [owner]=failure.owners,fault=graphReasonOfV1(failure);return {...fault===undefined?{}:{fault},message:failure.message,rounds:failure.rounds,stable:failure.stable,code:owner!.code,reason:owner!.reason,...owner!.words===undefined?{}:{words:owner!.words},text:failure.text,observed:(failure.observed??[]).slice(0,ownerIsolationPolicyV1.replyRows)};}
+ 
+ /** 📩️ The named failure of `owner` rebuilt from the reply of a farm child; an answer of another shape is not a failure of the owner (`undefined`). */
+ export function ownerFailureOfReplyV1(owner:string,reply:unknown):OwnerFailureV1|undefined{
+  const value=reply as Partial<OwnerFailureReplyV1>|null;
+  if(value===null||typeof value!=="object"||typeof value.message!=="string"||typeof value.stable!=="boolean"||typeof value.code!=="string"||typeof value.reason!=="string"||!Number.isInteger(value.rounds)||typeof value.text?.en!=="string"||typeof value.text?.de!=="string"||!Array.isArray(value.observed))return undefined;
+  const observed=value.observed.slice(0,ownerIsolationPolicyV1.replyRows);
+- const carried=graphCarriedV1(value.fault);
+- return Object.assign(new Error(value.message,carried===undefined?undefined:{cause:carried}),{code:ownerIsolationPolicyV1.code,owners:[entryOfV1(owner,value.code,value.reason,observed,carried?.fault)],rounds:value.rounds as number,stable:value.stable,text:value.text,observed}) as OwnerFailureV1;
++ const carried=graphCarriedV1(value.fault),words=typeof value.words?.en==="string"&&typeof value.words.de==="string"?value.words:undefined;
++ return Object.assign(new Error(value.message,carried===undefined?undefined:{cause:carried}),{code:ownerIsolationPolicyV1.code,owners:[entryOfV1(owner,value.code,value.reason,observed,carried?.fault,words)],rounds:value.rounds as number,stable:value.stable,text:value.text,observed}) as OwnerFailureV1;
+ }
+ 
+ /** 🔁️ Observes one owner with retries: a failure whose consumed rows changed after they were read (or were written within the racy window) observes the owner again after a settle pause, up to the declared rounds; only a failure that reproduces on rows that held becomes the named failure of that owner, and every foreign failure is thrown unchanged.
+@@ -168,7 +175,7 @@ export async function observeOwnerWithRetryV1<T>(input:{
+    if(plan.decision==="stable")throw ownerFailureV1(input.owner,error,round,true,rows);
+    if(plan.decision==="unsettled")throw churnOfFailureV1(await firstChangedRowPathV1(rows,input.hold),ownerFailureV1(input.owner,error,round,false,rows));
+    const milliseconds=plan.milliseconds;
+-   input.onRetry?.({owner:input.owner,round,milliseconds,text:both(texts.retry,{owner:input.owner,round,milliseconds,cause:causeOf(error)})});
++   input.onRetry?.({owner:input.owner,round,milliseconds,text:bothWithV1(texts.retry,{owner:input.owner,round,milliseconds},wordsOfV1(error))});
+    await pause(milliseconds);
+   }
+  }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧪️tests/🟦️.ts
+index 67797656173c6f03456731b6cccd37221ba3ecfe..5b2ccd4e123d1d124f08b458a776be361575456b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🛟️owner-isolation/🧪️tests/🟦️.ts
+@@ -13,7 +13,8 @@ import {observeOwnerFactsMemoizedV1,selectedAdmissionFactsV1} from "../../🟦
+ import {loadedGraphAdmissionFormatV1} from "../../../🔐️authority/🟦️.ts";
+ import {canonicalTestAggregatePolicyV1 as aggregate,deriveCanonicalTestAggregateV1,readCanonicalTestRoutesV1,requireCanonicalTestAggregateV1} from "../../../../../⚡️caching/🗂️suites/🧮️aggregate/🟦️.ts";
+ import {concurrentEditOfV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+-import {isOwnerFailureV1,joinOwnerFailuresV1,observeOwnerWithRetryV1,heavyQuestionCancelledV1,ownerFailureDecisionV1,ownerFailureV1,ownerIsolationPolicyV1,registryPendingFailureV1,stableOwnerFailureHoldsV1,ownerFailureOfReplyV1,ownerFailureReplyV1} from "../🟦️.ts";
++import {isOwnerFailureV1,joinOwnerFailuresV1,observeOwnerWithRetryV1,heavyQuestionCancelledV1,ownerFailureDecisionV1,ownerFailureV1,ownerIsolationPolicyV1,registryPendingFailureV1,stableOwnerFailureHoldsV1,ownerFailureOfReplyV1,ownerFailureReplyV1,ownerWithheldTextV1} from "../🟦️.ts";
++import {refuseBuildV1} from "../../../../📖️texts/🟦️.ts";
+ import {graphFaultV1} from "../../../🏭️native-producer/📖️texts/🟨️.mjs";
+ import {isClosedOwnerRegistryInvalidationV1,registryFaultTextV1,withOwnerRegistryCustodyV1} from "../../🧭️registry-follow/🟦️.ts";
+ import {revalidatedWithheldOwnersV1,transientWithheldReasonV1,withheldRevalidationV1} from "../🔁️revalidation/🟨️.mjs";
+@@ -294,6 +295,12 @@ test("a stable owner failure whose rows hold ends the repair walk at once, any o
+  expect(stableOwnerFailureHoldsV1(Error("boom"),true)).toBe(false);
+ });
+ 
++test("an owner that fails by a refusal of a catalog is named by its sentence in each language, alone, joined with others and across the reply of a farm child, never by its machine line",()=>{
++ const refusal=refuseBuildV1("failed","resident.the-machine-daemon-has-no-usable-socket",{base:"/run/semio",socketMaximumBytes:"103"}),single=ownerFailureV1("a",refusal,1,true),carried=ownerFailureOfReplyV1("a",JSON.parse(JSON.stringify(ownerFailureReplyV1(single))))!,other=ownerFailureV1("b",Error("boom"),1,true);
++ expect(carried.owners).toEqual(single.owners);
++ for(const text of [single.text,carried.text,joinOwnerFailuresV1([carried,other]).text,ownerWithheldTextV1("a",single)]){expect(text.en).toContain("no usable socket path below /run/semio");expect(text.de).toContain("keinen nutzbaren Socket-Pfad");expect(text.de).not.toContain("no usable socket path");expect(text.en+text.de).not.toContain(refusal.message);}
++});
++
+ const fileRow=(path:string)=>({kind:"file",path,fact:{mtimeMs:0,ctimeMs:0}});
+ const coded=(message:string,code:string)=>Object.assign(Error(message),{code});
+ const ownerOfFirstSegment=(path:string)=>path.split("/")[0];
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧭️registry-follow/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧭️registry-follow/🟦️.ts
+index 1000da40654aee7c67e395f1300aff2de370587f..96868a6fa67935446957e2c2f5c2c8edd5baf95d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧭️registry-follow/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧭️registry-follow/🟦️.ts
+@@ -4,6 +4,7 @@ import {buildRepairCommandV1} from "../../../⚙️operations/🔤️options/
+ import {GRAPH_LIMITS_V1} from "../../🔐️authority/🟦️.ts";
+ import {followBoundV1} from "../🔁️inventory-rounds/🟦️.ts";
+ import {readBuildOwnerRegistryTextV1,readBuildOwnerRegistryV1} from "../../🚪️admission/🟦️.ts";
++import {errorTextV1,errorTextsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+ import graphSchema from "../../🧬️schema/🔣️.json" with{type:"json"};
+ import {posix} from "node:path";
+ import {createReadTakenMemoV1,emitGraphPassNoticeV1} from "../♻️pass-reuse/🟦️.ts";
+@@ -72,8 +73,8 @@ function settleSnapshotOwnerRegistryV1(root:string,sourceRoot:string,producer:{r
+ /** 🧱️ The typed refusal of a read whose dependency still names an owner root without a row at the final check, in English and German; its text is declared by the graph schema.
+  * @see ../../🧬️schema/🔣️.json */
+ export function ownerRegistryRefusalV1(input:{roots:readonly string[];rounds:number;moved:boolean;cause:unknown}):Error{
+-  const text=graphSchema.definitions.OwnerRegistryRefusal.const,fill=(template:string)=>template.replace("{roots}",input.roots.join(", ")).replace("{rounds}",String(input.rounds)).replace("{moved}",String(input.moved)).replace("{command}",buildRepairCommandV1("build-owners-sync")).replace("{cause}",String((input.cause as Error)?.message??input.cause).slice(0,400));
+-  return Object.assign(new Error(fill(text.en)+" | "+fill(text.de),{cause:input.cause}),{code:text.code,roots:[...input.roots]});
++  const text=graphSchema.definitions.OwnerRegistryRefusal.const,fill=(template:string,language:string)=>template.replace("{roots}",input.roots.join(", ")).replace("{rounds}",String(input.rounds)).replace("{moved}",String(input.moved)).replace("{command}",buildRepairCommandV1("build-owners-sync")).replace("{cause}",()=>errorTextV1(input.cause,language).slice(0,400));
++  return Object.assign(new Error(fill(text.en,"en")+" | "+fill(text.de,"de"),{cause:input.cause}),{code:text.code,roots:[...input.roots]});
+ }
+ 
+ /** 🧾️ The text that names the pending or vanished owner roots of a registry fault: the raw fault itself, or the reasons of a named failure whose owners all failed on a registry fault (a failure that also holds a real owner fault is never a registry fault). */
+@@ -119,7 +120,7 @@ export type RegistryCarryV1=Readonly<{takenMemo:TakenMemoV1;budget:RoundBudgetV1
+ /** 🔎️ The reasons the repair of a refused read left each named root without a row, plus the error the repair itself met (it is never swallowed), so the refusal says what stands in the way. */
+ function registryRepairCauseV1(root:string,roots:readonly string[],fault:Error,failure:unknown):Error{
+   const reasons=roots.map(path=>{try{return path+": "+explainOwnerlessRoot(root,path);}catch(error){return path+": "+(error as Error).message;}});
+-  const repair=failure===undefined?"":"; the repair failed: "+((failure as Error)?.message??String(failure));
++  const repair=failure===undefined?"":"; the repair failed: "+errorTextsV1(failure);
+   return Object.assign(new Error("["+reasons.join("; ")+repair+"] "+fault.message),{cause:fault});
+ }
+ 

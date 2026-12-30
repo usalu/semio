@@ -1,0 +1,469 @@
+{
+ "edits": [
+  {
+   "file": "⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs",
+   "old": "use semio_framework_repo_cli_event_stream::{graphql_events, render, Event, Format, EXIT_OK};",
+   "new": "use semio_framework_repo_cli_event_stream::{graphql_events, render, Event, Format};",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs",
+   "old": "/// ⚙️ The persistent settings every verb reads.",
+   "new": "impl CliError {\n    /// 🚦️ The outcome this error stands for.\n    pub fn outcome(&self) -> semio_framework_repo_outcome::Outcome {\n        use semio_framework_repo_outcome::Outcome;\n        match self { Self::InvalidOperand(_) => Outcome::Usage, Self::Message(_) => Outcome::Failed, Self::Exit(code) => Outcome::of(*code) }\n    }\n}\n\n/// ⚙️ The persistent settings every verb reads.",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs",
+   "old": "        Err(CliError::Exit(2))",
+   "new": "        Err(CliError::Exit(semio_framework_repo_outcome::Outcome::Usage.exit()))",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs",
+   "old": "        events.push(Event::finish(EXIT_OK, \"ok\"));",
+   "new": "        events.push(Event::finish(semio_framework_repo_outcome::Outcome::Done.exit(), \"ok\"));",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs",
+   "old": "    /// 💬️ A string flag, empty when it is not visible.",
+   "new": "    /// 🗣️ The voice of the request: its explicit language, else what the process environment chose.\n    pub fn voice(&self) -> semio_framework_repo_outcome::Voice {\n        use semio_framework_repo_outcome::Voice;\n        self.parsed.explicit_language().map_or_else(|| Voice::of_process(&[]), Voice::of_code)\n    }\n\n    /// 💬️ A string flag, empty when it is not visible.",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "use semio_framework_repo_cli_event_stream::{EXIT_CANCELED, EXIT_ERROR};",
+   "new": "use semio_framework_repo_outcome::Outcome;",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "fn language(invocation: &Invocation<'_>) -> &'static str {\n    invocation.control().map_or(\"en\", |control| control.language)\n}",
+   "new": "fn text(invocation: &Invocation<'_>, key: &str, values: &[(&str, &str)]) -> String {\n    invocation.voice().render(|language| agent_clients::text(key, language, values))\n}",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "    let language = language(invocation);\n    let root = invocation.root();\n    match",
+   "new": "    let root = invocation.root();\n    match",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "invocation.println(&agent_clients::text(\"writeCurrent\", language, &[]));",
+   "new": "let line = text(invocation, \"writeCurrent\", &[]);\n                invocation.println(&line);",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "for path in changed { invocation.println(&agent_clients::text(\"wrote\", language, &[(\"path\", path)])); }",
+   "new": "for path in changed {\n                let line = text(invocation, \"wrote\", &[(\"path\", &path)]);\n                invocation.println(&line);\n            }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "let line = agent_clients::text(if entry.missing { \"missing\" } else { \"drift\" }, language, &[(\"path\", entry.path), (\"client\", entry.client)]);",
+   "new": "let line = text(invocation, if entry.missing { \"missing\" } else { \"drift\" }, &[(\"path\", &entry.path), (\"client\", &entry.client)]);",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "return Err(CliError::Exit(EXIT_ERROR)); }\n            invocation.println(&agent_clients::text(\"match\", language, &[]));",
+   "new": "return Err(CliError::Exit(Outcome::Failed.exit())); }\n            let line = text(invocation, \"match\", &[]);\n            invocation.println(&line);",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "let _ = writeln!(invocation.err, \"{}\", agent_clients::text(\"usage\", language, &[]));\n            Err(CliError::Exit(EXIT_ERROR))",
+   "new": "let line = text(invocation, \"usage\", &[]);\n            let _ = writeln!(invocation.err, \"{line}\");\n            Err(CliError::Exit(Outcome::Usage.exit()))",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/🧼️workspace-verbs/🦀️.rs",
+   "old": "Err(cleanup::Stop::Cancelled) => Err(CliError::Exit(EXIT_CANCELED)),",
+   "new": "Err(cleanup::Stop::Cancelled) => Err(CliError::Exit(Outcome::Cancelled.exit())),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs",
+   "old": "use semio_framework_repo_cli_event_stream::{Event, Format, EXIT_CANCELED, EXIT_OK};",
+   "new": "use semio_framework_repo_cli_event_stream::{Event, Format};",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs",
+   "old": "CliError::Exit(EXIT_CANCELED)",
+   "new": "CliError::Exit(semio_framework_repo_outcome::Outcome::Cancelled.exit())",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/⚖️statute-verbs/🦀️.rs",
+   "old": "Event::finish(EXIT_OK, \"ok\")",
+   "new": "Event::finish(semio_framework_repo_outcome::Outcome::Done.exit(), \"ok\")",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/📡️event-stream/🦀️.rs",
+   "old": "/// 🚦️ The exit code of a successful stream.\npub const EXIT_OK: i32 = 0;\n/// 💥️ The exit code of a failed stream.\npub const EXIT_ERROR: i32 = 1;\n/// ❓️ The exit code of a misused command.\npub const EXIT_USAGE: i32 = 2;\n/// 🛑️ The exit code of a cancelled stream.\npub const EXIT_CANCELED: i32 = 130;\n\n",
+   "new": "",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚦️verbs/📦️export/🦀️.rs",
+   "old": "CliError::Exit(130)",
+   "new": "CliError::Exit(semio_framework_repo_outcome::Outcome::Cancelled.exit())",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "script_runtime::observe_cancellation() else { return Some(2); };",
+   "new": "script_runtime::observe_cancellation() else { return Some(semio_framework_repo_outcome::Outcome::Unavailable.exit()); };",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "Outcome::Refused(message) => { eprintln!(\"{message}\"); return Some(2); }",
+   "new": "Outcome::Refused(message) => { eprintln!(\"{message}\"); return Some(semio_framework_repo_outcome::Outcome::Refused.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "Outcome::RefusedPlan { output, notices } => (output, notices, false, 2),",
+   "new": "Outcome::RefusedPlan { output, notices } => (output, notices, false, semio_framework_repo_outcome::Outcome::Refused.exit()),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "Outcome::Cancelled => return Some(130),",
+   "new": "Outcome::Cancelled => return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "{ return Some(130); }\n        }\n        let mut diagnostics",
+   "new": "{ return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()); }\n        }\n        let mut diagnostics",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "return Some(1); } }\n        if channel.is_none()",
+   "new": "return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); } }\n        if channel.is_none()",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "\"{output}\").is_err() { return Some(1); }",
+   "new": "\"{output}\").is_err() { return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "Outcome::Cancelled => Some(130),\n        }",
+   "new": "Outcome::Cancelled => Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),\n        }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/📊️execution-status/🦀️.rs",
+   "old": "if let Err(error) = status::adopt_policy(root) { eprintln!(\"{error}\"); return Some(1); }",
+   "new": "if let Err(error) = status::adopt_policy(root) { eprintln!(\"{error}\"); return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/📊️execution-status/🦀️.rs",
+   "old": "Err(error) => { eprintln!(\"{error}\"); return Some(1); }",
+   "new": "Err(error) => { eprintln!(\"{error}\"); return Some(semio_framework_repo_outcome::Outcome::Failed.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🪪️session/🦀️.rs",
+   "old": "Err(error) => { eprintln!(\"{error}\"); return Some(2); }",
+   "new": "Err(error) => { eprintln!(\"{error}\"); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "use semio_framework_repo_cli_event_stream::{go_json, graphql_events, render, Event, Format, EXIT_ERROR, EXIT_OK};",
+   "new": "use semio_framework_repo_cli_event_stream::{go_json, graphql_events, render, Event, Format};\nuse semio_framework_repo_outcome::{Outcome, Voice};",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "    run_on_root(argv, &mut stdout, &mut stderr, is_tty, selected, true)\n}",
+   "new": "    run_on_root(argv, &mut stdout, &mut stderr, is_tty, selected, true, None)\n}\n\n/// 🧲️ Runs one invocation in this process under the caller's control; every byte goes to the given streams.\npub fn run_captured(argv: &[String], root: &std::path::Path, control: semio_framework_repo_cli_command_framework::CommandControl, out: &mut dyn Write, err: &mut dyn Write) -> i32 {\n    run_on_root(argv, out, err, false, Some(root), false, Some(control))\n}",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "    run_on_root(argv, out, err, is_tty, None, false)",
+   "new": "    run_on_root(argv, out, err, is_tty, None, false, None)",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "selected_root: Option<&std::path::Path>, process: bool) -> i32 {",
+   "new": "selected_root: Option<&std::path::Path>, process: bool, attached: Option<semio_framework_repo_cli_command_framework::CommandControl>) -> i32 {",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "            let _ = writeln!(err, \"{message}\");\n            return EXIT_ERROR;\n        }\n    };\n    if selected_root.is_some()",
+   "new": "            let _ = writeln!(err, \"{message}\");\n            return Outcome::Usage.exit();\n        }\n    };\n    if selected_root.is_some()",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "        let _ = writeln!(err, \"--repo specified twice / --repo zweimal angegeben\");\n        return EXIT_ERROR;",
+   "new": "        let voice = parsed.explicit_language().map_or_else(|| Voice::of_process(argv), Voice::of_code);\n        let _ = writeln!(err, \"{}\", voice.say(\"--repo specified twice\", \"--repo zweimal angegeben\"));\n        return Outcome::Usage.exit();",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "                Err(message)=>{let _=writeln!(err,\"{message}\");return 2;}\n            };\n            let _=writeln!(err,\"{}\",super::help::unknown_domain_command(&parsed,word,language));\n            return EXIT_ERROR;",
+   "new": "                Err(message)=>{let _=writeln!(err,\"{message}\");return Outcome::Usage.exit();}\n            };\n            let _=writeln!(err,\"{}\",super::help::unknown_domain_command(&parsed,word,language));\n            return Outcome::Usage.exit();",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "            Ok(help) => { let _ = writeln!(out, \"{help}\"); EXIT_OK }\n            Err(message) => { let _ = writeln!(err, \"{message}\"); 2 }",
+   "new": "            Ok(help) => { let _ = writeln!(out, \"{help}\"); Outcome::Done.exit() }\n            Err(message) => { let _ = writeln!(err, \"{message}\"); Outcome::Usage.exit() }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "            Err(message) => { let _ = writeln!(err, \"{message}\"); return 2; }\n        };\n        let _ = out.write_all(help.as_bytes());\n        return EXIT_OK;",
+   "new": "            Err(message) => { let _ = writeln!(err, \"{message}\"); return Outcome::Usage.exit(); }\n        };\n        let _ = out.write_all(help.as_bytes());\n        return Outcome::Done.exit();",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "            let _ = writeln!(err, \"{message}\");\n            return 2;\n        }\n    }\n    let selected = parsed.selected();",
+   "new": "            let _ = writeln!(err, \"{message}\");\n            return Outcome::Usage.exit();\n        }\n    }\n    let selected = parsed.selected();",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "let Some(action) = selected.action else { return EXIT_ERROR; };",
+   "new": "let Some(action) = selected.action else { return Outcome::Usage.exit(); };",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "let current = match std::env::current_dir() { Ok(path) => path, Err(error) => { let _ = writeln!(err, \"{error}\"); return EXIT_ERROR; } };",
+   "new": "let current = match std::env::current_dir() { Ok(path) => path, Err(error) => { let _ = writeln!(err, \"{error}\"); return Outcome::Unavailable.exit(); } };",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "select_repo_root(&current, selection) { Ok(path) => path, Err(error) => { let _ = writeln!(err, \"{error}\"); return EXIT_ERROR; } };",
+   "new": "select_repo_root(&current, selection) { Ok(path) => path, Err(error) => { let _ = writeln!(err, \"{error}\"); return Outcome::Usage.exit(); } };",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "let control = if blocker_table || process &&",
+   "new": "let control = if attached.is_some() { attached } else if blocker_table || process &&",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "            Err(error) => { let _ = writeln!(err, \"{error}\"); return EXIT_ERROR; }\n        };\n        let Some(cancelled)",
+   "new": "            Err(error) => { let _ = writeln!(err, \"{error}\"); return Outcome::Usage.exit(); }\n        };\n        let Some(cancelled)",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "            let _ = writeln!(err, \"{name} requires process cancellation / {name} benötigt Prozessabbruch\");\n            return EXIT_ERROR;",
+   "new": "            let voice = Voice::of_code(language);\n            let _ = writeln!(err, \"{name}: {}\", voice.say(\"process cancellation is not available\", \"Prozessabbruch ist nicht verfügbar\"));\n            return Outcome::Unavailable.exit();",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "        Ok(()) => EXIT_OK,\n        Err(CliError::InvalidOperand(operand))",
+   "new": "        Ok(()) => Outcome::Done.exit(),\n        Err(CliError::InvalidOperand(operand))",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs",
+   "old": "            let _ = writeln!(invocation.err, \"{message}\");\n            EXIT_ERROR\n        }\n        Err(CliError::Exit(code)) => code,\n        Err(CliError::Message(message)) => {\n            let _ = writeln!(invocation.err, \"{message}\");\n            EXIT_ERROR\n        }",
+   "new": "            let _ = writeln!(invocation.err, \"{message}\");\n            Outcome::Usage.exit()\n        }\n        Err(CliError::Exit(code)) => code,\n        Err(CliError::Message(message)) => {\n            let _ = writeln!(invocation.err, \"{message}\");\n            Outcome::Failed.exit()\n        }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🦀️.rs",
+   "old": "run_selected, test_verb_lines_json",
+   "new": "run_captured, run_selected, test_verb_lines_json",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚦️dispatcher/🦀️.rs",
+   "old": "            eprintln!(\"Repository installation unavailable / Repository-Installation nicht verfügbar: {error}\");\n            std::process::exit(2);",
+   "new": "            let voice = semio_framework_repo_outcome::Voice::of_process(&[]);\n            eprintln!(\"{}: {error}\", voice.say(\"Repository installation unavailable\", \"Repository-Installation nicht verfügbar\"));\n            std::process::exit(semio_framework_repo_outcome::Outcome::Unavailable.exit());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "use semio_framework_repo_cli::repo_cli::{self, entrypoint};",
+   "new": "use semio_framework_repo_cli::repo_cli::{self, entrypoint};\nuse semio_framework_repo_outcome::{Outcome, Voice};",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        eprintln!(\"The cache gc --lease route is not supported. / Der Pfad cache gc --lease wird nicht unterstützt.\");\n        finish(2);",
+   "new": "        eprintln!(\"{}\", Voice::of_process(&argv).say(\"The cache gc --lease route is not supported.\", \"Der Pfad cache gc --lease wird nicht unterstützt.\"));\n        finish(Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        finish(0);\n    }\n    entrypoint::order_repository_prefix",
+   "new": "        finish(Outcome::Done.exit());\n    }\n    entrypoint::order_repository_prefix",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        eprintln!(\"{}\", fault.line());\n        finish(4);",
+   "new": "        eprintln!(\"{}\", fault.line());\n        finish(Outcome::NeedsConsent.exit());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "            eprintln!(\"This command needs Unicode arguments. / Dieser Befehl benötigt Unicode-Argumente.\");\n            2",
+   "new": "            eprintln!(\"{}\", Voice::of_process(&argv).say(\"This command needs Unicode arguments.\", \"Dieser Befehl benötigt Unicode-Argumente.\"));\n            Outcome::Usage.exit()",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "Err(error) => { eprintln!(\"{error}\"); 1 }",
+   "new": "Err(error) => { eprintln!(\"{error}\"); Outcome::Failed.exit() }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "            Ok(()) => 0,\n",
+   "new": "            Ok(()) => Outcome::Done.exit(),\n",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };",
+   "new": "let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(Outcome::Unavailable.exit()); };",
+   "count": "any"
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        } else { std::process::exit(2); }\n",
+   "new": "        } else { std::process::exit(Outcome::Unavailable.exit()); }\n",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        }\n        std::process::exit(2);\n    }\n    if original.len() == 1 && original[0] == \"--render-tool-verification-v1\"",
+   "new": "        }\n        std::process::exit(Outcome::Unavailable.exit());\n    }\n    if original.len() == 1 && original[0] == \"--render-tool-verification-v1\"",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        let code = repo_cli::observe_cache_verification_cancellation().and_then(|stop| semio_framework_process_checkout_stamps::worker::try_run(original, &stop));\n        std::process::exit(code.unwrap_or(2));\n",
+   "new": "        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(Outcome::Unavailable.exit()); };\n        std::process::exit(semio_framework_process_checkout_stamps::worker::try_run(original, &stop).unwrap_or(Outcome::Usage.exit()));\n"
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "            .and_then(|stop| semio_framework_repo_dependency_ownership::worker::try_run(original, &stop));\n        std::process::exit(code.unwrap_or(2));\n",
+   "new": "            .and_then(|stop| semio_framework_repo_dependency_ownership::worker::try_run(original, &stop));\n        std::process::exit(code.unwrap_or(Outcome::Unavailable.exit()));\n"
+  },
+  {
+   "file": "⌨️cli/🧪️tests/🚦️native-startup/🦀️.rs",
+   "old": "#[cfg(target_os = \"macos\")]\n#[test]\nfn the_operating_system_confirms_reads_and_processes",
+   "new": "#[test]\nfn declined_checkout_generation_arguments_are_a_usage_outcome() {\n    let (root, _) = fixture();\n    for arguments in [&[\"--checkout-generation-v0\"][..], &[\"--checkout-generation-v1\", \"extra\"][..]] {\n        let mut command = Command::new(env!(\"CARGO_BIN_EXE_repo\"));\n        command.args(arguments).current_dir(root).env(\"SEMIO_WORKSPACE_ROOT\", root).env(\"SEMIO_REPO_SELF_REINSTALL\", \"off\");\n        let home = confine(&mut command);\n        let output = command.output().expect(\"start\");\n        let _ = std::fs::remove_dir_all(&home);\n        assert_eq!(output.status.code(), Some(2), \"{arguments:?}: {}\", String::from_utf8_lossy(&output.stderr));\n        assert!(output.stdout.is_empty(), \"{arguments:?}\");\n    }\n}\n\n#[cfg(target_os = \"macos\")]\n#[test]\nfn the_operating_system_confirms_reads_and_processes"
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        }\n        std::process::exit(2);\n    }\n}\n",
+   "new": "        }\n        std::process::exit(Outcome::Unavailable.exit());\n    }\n}\n",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "    eprintln!(\"{text}\");\n    finish(2)",
+   "new": "    eprintln!(\"{text}\");\n    finish(Outcome::Usage.exit())",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "            eprintln!(\"Repository installation unavailable / Repository-Installation nicht verfügbar: {error}\");\n            finish(2);",
+   "new": "            eprintln!(\"{}: {error}\", Voice::of_process(&[]).say(\"Repository installation unavailable\", \"Repository-Installation nicht verfügbar\"));\n            finish(Outcome::Unavailable.exit());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        eprintln!(\"Repository build backend unavailable. Prepare the retained launcher with: {install} / Repository-Build-Backend fehlt. Bereite den Starter vor mit: {install}\");\n        return 2;",
+   "new": "        eprintln!(\"{}: {install}\", Voice::of_process(&[]).say(\"Repository build backend unavailable. Prepare the retained launcher with\", \"Repository-Build-Backend fehlt. Bereite den Starter vor mit\"));\n        return Outcome::Unavailable.exit();",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "            eprintln!(\"Cannot start {} / Start fehlgeschlagen: {error}\", program.display());\n            2",
+   "new": "            eprintln!(\"{} {}: {error}\", Voice::of_process(&[]).say(\"Cannot start\", \"Start fehlgeschlagen:\"), program.display());\n            Outcome::Unavailable.exit()",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🅿️parking/🚪️door/🦀️.rs",
+   "old": "use serde_json::Value;",
+   "new": "use semio_framework_repo_outcome::{Outcome as Exited, Voice};\nuse serde_json::Value;",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🅿️parking/🚪️door/🦀️.rs",
+   "old": "fn say(language: &str, text: (&str, &str)) -> String { if language == \"de\" { text.1 } else { text.0 }.to_owned() }\n\n",
+   "new": "",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🅿️parking/🚪️door/🦀️.rs",
+   "old": "    let language = env(\"SEMIO_LANGUAGE\").unwrap_or_default();",
+   "new": "    let voice = Voice::choose(args, env, semio_framework_runtime_language::system_languages).unwrap_or(Voice::Both);",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🅿️parking/🚪️door/🦀️.rs",
+   "old": "eprintln!(\"{}\", say(&language, PARKED)); }",
+   "new": "eprintln!(\"{}\", voice.say(PARKED.0, PARKED.1)); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🅿️parking/🚪️door/🦀️.rs",
+   "old": "    let message = match super::wait(&ledger, &limits, &me, cancelled) {\n        Outcome::Go => return None,\n        Outcome::Refused { limit } => say(&language, FULL).replace(\"{limit}\", &limit.to_string()),\n        Outcome::PublicationFailed => say(&language, UNAVAILABLE),\n        Outcome::ObservationFailed => say(&language, UNREADABLE),\n        Outcome::Cancelled | Outcome::Abandoned => return Some(130),\n    };\n    eprintln!(\"{message}\");\n    Some(75)",
+   "new": "    let (message, ended) = match super::wait(&ledger, &limits, &me, cancelled) {\n        Outcome::Go => return None,\n        Outcome::Refused { limit } => (voice.say(FULL.0, FULL.1).replace(\"{limit}\", &limit.to_string()), Exited::Deferred),\n        Outcome::PublicationFailed => (voice.say(UNAVAILABLE.0, UNAVAILABLE.1), Exited::Unavailable),\n        Outcome::ObservationFailed => (voice.say(UNREADABLE.0, UNREADABLE.1), Exited::Unavailable),\n        Outcome::Cancelled | Outcome::Abandoned => return Some(Exited::Cancelled.exit()),\n    };\n    eprintln!(\"{message}\");\n    Some(ended.exit())",
+   "count": 1
+  },
+  {
+   "file": "📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🚪️public/🦀️.rs",
+   "old": "exec::DEFERRED=>Some(2),",
+   "new": "exec::DEFERRED=>Some(semio_framework_repo_outcome::Outcome::Deferred.exit()),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/📡️event-stream/🦀️.rs",
+   "old": "events.push(Event::finish(EXIT_OK, \"ok\"));",
+   "new": "events.push(Event::finish(semio_framework_repo_outcome::Outcome::Done.exit(), \"ok\"));",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/📡️event-stream/🦀️.rs",
+   "old": "events.push(Event::finish(EXIT_ERROR, \"error\"));",
+   "new": "events.push(Event::finish(semio_framework_repo_outcome::Outcome::Failed.exit(), \"error\"));",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🚪️entrypoint/🦀️.rs",
+   "old": "        std::process::exit(0);\n",
+   "new": "        std::process::exit(Outcome::Done.exit());\n",
+   "count": "any"
+  }
+ ],
+ "crates": [
+  "⌨️cli/📡️event-stream/📦️packages/🦀️rust/Cargo.toml",
+  "⌨️cli/🧭️repo-cli/🎮️command-framework/📦️packages/🦀️rust/Cargo.toml",
+  "⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml"
+ ]
+}

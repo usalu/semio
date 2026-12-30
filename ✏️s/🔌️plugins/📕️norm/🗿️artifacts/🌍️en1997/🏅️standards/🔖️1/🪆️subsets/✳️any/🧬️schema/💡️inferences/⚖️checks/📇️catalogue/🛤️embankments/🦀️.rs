@@ -21,11 +21,11 @@ pub fn centre_settlement(q: f64, half_crest: f64, run: f64, t: f64, e_oed: f64) 
 fn emb_01(c: &Case) -> R {
     let (h, crest, slope, gamma) = (c.positive("h")?, c.positive("b_crest")?, c.positive("n_slope")?, c.positive("gamma")?);
     let (cu, t, e_oed) = (c.positive("cu_k")?, c.positive("t_soft")?, c.positive("e_oed")?);
-    let (p, q) = (c.factors(), c.o("q", 0.0));
+    let (p, q) = (c.factors()?, c.n("q")?);
     let fill = gamma * h;
     let (run, base) = (slope * h, crest + 2.0 * slope * h);
     let cu_d = cu / p.gamma_cu;
-    let phi_d = (rad(c.o("phi_deg", 30.0)).tan() / p.gamma_phi).atan();
+    let phi_d = (rad(c.positive("phi_deg")?).tan() / p.gamma_phi).atan();
     let ka = (std::f64::consts::FRAC_PI_4 - phi_d / 2.0).tan().powi(2);
     let thrust_g = 0.5 * ka * gamma * h * h;
     let thrust_q = ka * q * h;

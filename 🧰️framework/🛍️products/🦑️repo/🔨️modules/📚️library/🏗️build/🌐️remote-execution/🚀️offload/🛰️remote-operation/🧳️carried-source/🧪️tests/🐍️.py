@@ -23,7 +23,7 @@ def packs(ordered, minimum, maximum):
 
 
 def cargo(case, tree):
-    words = ["cargo", "--store=shared", f"--configuration={case['configuration']}", *([f"--parallelism={case['parallelism']}"] if "parallelism" in case else []), "--", case["action"], "--locked", *(["--keep-going"] if case["action"] == "check" else [])]
+    words = ["cargo", "--store=shared", f"--configuration={case['configuration']}", "--fresh-lane", *([f"--parallelism={case['parallelism']}"] if "parallelism" in case else []), "--", case["action"], "--locked", *(["--keep-going"] if case["action"] == "check" else [])]
     if "target" in case:
         words += ["--target", case["target"]]
     if case["action"] != "test":

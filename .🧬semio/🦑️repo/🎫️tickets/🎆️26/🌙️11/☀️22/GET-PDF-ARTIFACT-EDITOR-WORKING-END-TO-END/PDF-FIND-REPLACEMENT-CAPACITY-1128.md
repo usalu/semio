@@ -1,0 +1,7 @@
+# Find replacement capacity
+
+The mounted Find matcher checks the accumulated UTF-8 bytes before every reservation and fills the result with fallible, bounded growth. It distinguishes a missing hit, a complete empty replacement, the configured capacity, and allocation refusal. Match selection, accepted Unicode scalar boundaries and non-overlapping Replace All semantics remain unchanged.
+
+A document replacement uses the existing 16 MiB snapshot edit byte limit as the budget for replacement text. Each successfully planned run consumes its new text size. A larger run is refused intact and counted beside the editor's existing refused runs. Later runs may use the remaining budget. A selected hit returns the capacity or allocation failure and produces no edit. This protects the generated replacement strings, without establishing an aggregate bound for page copies, PDF operators, font work or an incremental Replace All operation.
+
+The old implementation failed the over-limit case in `112647166Z-70518-k6zsv8`. The mounted matcher passed ten neutral UTF-8 cases against an independent JavaScript model and forced allocation refusal/retry in `112755150Z-83286-bqqh03`. The harness checked allocation requests against each byte ceiling, including only a prefix, a preserved gap and the trailing source bytes. The nine continuation cases and seeded index test passed again in `112755101Z-83285-w0yuok` and `112755097Z-83287-ialoef`. Exact whole-crate and browser validation remain pending.

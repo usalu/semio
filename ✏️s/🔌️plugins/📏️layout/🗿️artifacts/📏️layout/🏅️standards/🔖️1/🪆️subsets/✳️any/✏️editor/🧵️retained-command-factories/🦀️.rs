@@ -70,6 +70,9 @@ pub(super) fn dispatch_from_window(command: &LayoutCommand, doc: &ArtifactView<'
 /// 🖐️ Runs a canvas pointer command through the window's pointer gesture; `None` leaves the command to its app-wide handler
 /// (a hover at rest, or a press on another surface).
 fn pointer_step(command: &LayoutCommand, doc: &ArtifactView<'_, LayoutSnapshot>, config: &blueprint::config::LayoutWindowConfig, page_id: &str, selected: &[String], resizable: bool, tool: &str, transient: &blueprint::transient::LayoutWindowTransient) -> Result<Option<gesture::GestureStep>, Fault> {
+    if tool == semio_s_artifact_layout_layout_editor_commands::modes::edit::windows::pan::UTILITY_ID {
+        return Ok(matches!(command, LayoutCommand::CanvasPointerDown(_) | LayoutCommand::CanvasPointerMove(_) | LayoutCommand::CanvasPointerUp(_)).then(gesture::GestureStep::default));
+    }
     let open = transient.pointer.as_deref();
     let (phase, sample) = match command {
         LayoutCommand::CanvasPointerDown(payload) => match payload.sample(config) {
@@ -282,8 +285,8 @@ impl semio_plugin::retained_command::ArtifactCommandWork<EditorApp<LayoutPlayApp
             LayoutCommand::AbortTransform(payload) => Some(gumball::LayoutGumballVerb { phase: Some("abort"), ..payload.verb() }),
             _ => None,
         };
-        let resizable = window.and_then(|view| view.active_tool_id.as_deref()).is_none_or(|tool| tool.is_empty() || tool == semio_s_artifact_layout_layout_editor_commands::modes::edit::tools::select::TOOL_ID);
-        let tool = window.and_then(|view| view.active_tool_id.as_deref()).unwrap_or_default();
+        let tool = window.map(super::layout_play_app::canvas_mode).unwrap_or_default();
+        let resizable = tool.is_empty() || tool == semio_s_artifact_layout_layout_editor_commands::modes::edit::tools::select::TOOL_ID;
         let pointer = pointer_step(input.command, &doc, &config, page_id, selected, resizable, tool, &transient)?;
         let mut transform_tool = None;
         let mut duplicate_run = None;

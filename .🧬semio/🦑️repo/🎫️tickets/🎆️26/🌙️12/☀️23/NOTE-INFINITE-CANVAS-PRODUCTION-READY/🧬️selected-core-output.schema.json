@@ -1,0 +1,104 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "generation",
+    "profile",
+    "core",
+    "selected",
+    "gzip",
+    "observations"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "generation": {
+      "type": "object",
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "profile": {
+      "enum": [
+        "prototype",
+        "release"
+      ]
+    },
+    "core": {
+      "type": "string",
+      "minLength": 1
+    },
+    "selected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "sha256",
+        "blake3"
+      ],
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "blake3": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "gzip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "blake3"
+      ],
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blake3": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "observations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compressedMaxChunk",
+        "decodedMaxChunk"
+      ],
+      "properties": {
+        "compressedMaxChunk": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decodedMaxChunk": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "pinned",
+    "components": [
+      "flow",
+      "note",
+      "graph"
+    ],
+    "pinned": true,
+    "expected": [
+      {
+        "components": [
+          "flow"
+        ],
+        "retainedSupport": false
+      },
+      {
+        "components": [
+          "note"
+        ],
+        "retainedSupport": false
+      },
+      {
+        "components": [
+          "graph"
+        ],
+        "retainedSupport": true
+      }
+    ]
+  },
+  {
+    "id": "live",
+    "components": [
+      "flow",
+      "note",
+      "graph"
+    ],
+    "pinned": false,
+    "expected": [
+      {
+        "components": [
+          "flow",
+          "note",
+          "graph"
+        ],
+        "retainedSupport": true
+      }
+    ]
+  },
+  {
+    "id": "single",
+    "components": [
+      "flow"
+    ],
+    "pinned": true,
+    "expected": [
+      {
+        "components": [
+          "flow"
+        ],
+        "retainedSupport": true
+      }
+    ]
+  }
+]

@@ -143,6 +143,7 @@ use semio_s_artifact_norm_en1996_mut_plan::change_in_plane_moment;
 use semio_s_artifact_norm_en1996_mut_positions::change_opening_position;
 use semio_s_artifact_norm_en1996_mut_positions::change_concentrated_position;
 use semio_s_artifact_norm_en1996_mut_positions::change_concentrated_distance_a1;
+use semio_s_artifact_norm_en1996_mut_positions::change_concentrated_action;
 
 /// 📥️ Decodes one committed mutation JSON document into [`En1996Mutation`] — the bridge the repository test host reaches, since it links no codec of its own.
 pub fn decode_en1996_mutation_json(text: &str) -> Result<En1996Mutation, String> {

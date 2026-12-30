@@ -22,10 +22,17 @@ function* openShellSteps(triangles:SolidTriangle[]):IfcIoSteps<void>{
 
 /** 🧩️ Connected domains, actual shell subtypes and shared-face occurrences retain original progress and grants. */
 export function* ifcFaceBasedSurfaceSteps(graph:IfcGeometryGraph,model:IfcEntity,world:IfcMatrix,scale:number,maxValues:number):IfcIoSteps<Pick<IfcTriangleMesh,'positions'|'indices'>>{
- yield;exact(model,['IFCFACEBASEDSURFACEMODEL']);if(!(scale>0)||!Number.isFinite(scale)||!ifcMatrixOrientation(world))reject('Finite positive SI scale and nonsingular world frame required');const field=(entity:IfcEntity,owner:string,name:string)=>ifcGeometryFieldSteps(graph,entity,owner,name),members=ifcAggregate(yield* field(model,'IFCFACEBASEDSURFACEMODEL','FbsmFaces'));if(!members.length)reject('A surface model requires connected face sets');
+ yield;exact(model,['IFCFACEBASEDSURFACEMODEL']);return yield* surfaceGroupsSteps(graph,model,world,scale,maxValues,false);
+}
+/** 🐚️ Shell-based surfaces retain their declared open/closed shell topology. */
+export function* ifcShellBasedSurfaceSteps(graph:IfcGeometryGraph,model:IfcEntity,world:IfcMatrix,scale:number,maxValues:number):IfcIoSteps<Pick<IfcTriangleMesh,'positions'|'indices'>>{
+ yield;exact(model,['IFCSHELLBASEDSURFACEMODEL']);return yield* surfaceGroupsSteps(graph,model,world,scale,maxValues,true);
+}
+function* surfaceGroupsSteps(graph:IfcGeometryGraph,model:IfcEntity,world:IfcMatrix,scale:number,maxValues:number,shellOnly:boolean):IfcIoSteps<Pick<IfcTriangleMesh,'positions'|'indices'>>{
+ if(!(scale>0)||!Number.isFinite(scale)||!ifcMatrixOrientation(world))reject('Finite positive SI scale and nonsingular world frame required');const field=(entity:IfcEntity,owner:string,name:string)=>ifcGeometryFieldSteps(graph,entity,owner,name),members=ifcAggregate(yield* field(model,shellOnly?'IFCSHELLBASEDSURFACEMODEL':'IFCFACEBASEDSURFACEMODEL',shellOnly?'SbsmBoundary':'FbsmFaces'));if(!members.length)reject('A surface model requires connected face sets');if(shellOnly&&members.length!==1)reject('A shell-based preview requires one shell');
  const work=new IfcPlanarFaceWork(graph,maxValues),triangles:SolidTriangle[]=[],validation:SolidTriangle[]=[],groups:{kind:string;triangles:SolidTriangle[]}[]=[],seenGroups=new Set<bigint>(),domains=new Map<string,FaceDomain[]>();
  for(const value of members){
-  yield;const group=graph.ref(value);exact(group,['IFCCONNECTEDFACESET','IFCOPENSHELL','IFCCLOSEDSHELL']);if(seenGroups.has(group.id))reject('FbsmFaces requires UNIQUE source references');seenGroups.add(group.id);const faces=ifcAggregate(yield* field(group,'IFCCONNECTEDFACESET','CfsFaces'));if(!faces.length)reject('A connected face set requires faces');const seenFaces=new Set<bigint>(),parents:number[]=[],ranks:number[]=[],firstVertex=new Map<number,number>(),groupTriangles:SolidTriangle[]=[];
+  yield;const group=graph.ref(value);exact(group,shellOnly?['IFCOPENSHELL','IFCCLOSEDSHELL']:['IFCCONNECTEDFACESET','IFCOPENSHELL','IFCCLOSEDSHELL']);if(seenGroups.has(group.id))reject('FbsmFaces requires UNIQUE source references');seenGroups.add(group.id);const faces=ifcAggregate(yield* field(group,'IFCCONNECTEDFACESET','CfsFaces'));if(!faces.length)reject('A connected face set requires faces');const seenFaces=new Set<bigint>(),parents:number[]=[],ranks:number[]=[],firstVertex=new Map<number,number>(),groupTriangles:SolidTriangle[]=[];
   for(let at=0;at<faces.length;at++){
    yield;const face=graph.ref(faces[at]);if(seenFaces.has(face.id))reject('CfsFaces requires UNIQUE source references');seenFaces.add(face.id);parents.push(at);ranks.push(0);const admitted=yield* work.faceSteps(face);
    for(const ring of admitted.rings)for(const id of ring){yield;const first=firstVertex.get(id);if(first===undefined)firstVertex.set(id,at);else{let a=yield* rootSteps(parents,at),b=yield* rootSteps(parents,first);if(a!==b){if(ranks[a]!<ranks[b]!)[a,b]=[b,a];parents[b]=a;if(ranks[a]===ranks[b])ranks[a]++;}}}

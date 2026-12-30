@@ -17,16 +17,18 @@ def clamp(value, low, high):
 def b04(case):
     n, annex = case["num"], case["annex"]
     phi = n["phi"]
-    fbd = n["fbd"] if "fbd" in n else fbd_of(annex, n["fck"], phi, case["text"].get("bond", "good") == "good")
+    fbd = min(n.get("fbd", math.inf), fbd_of(annex, n["fck"], phi, case["text"].get("bond", "good") == "good"))
     sigma = n["sigma_sd"] if "sigma_sd" in n else fyd_of(annex, n.get("fyk", 500.0))
     lb = phi / 4 * sigma / fbd
     compression = case["text"].get("loading", "tension") == "compression"
-    a6 = 1.0 if compression else clamp(math.sqrt(n.get("rho1", 50.0) / 25), 1.0, 1.5)
+    share = n.get("rho1", 50.0)
+    german = ((1.2, 1.4), (1.4, 2.0))[phi >= 16][share > 100 / 3]
+    a6 = 1.0 if compression or share <= 0 else german if annex == "De" else clamp(math.sqrt(share / 25), 1.0, 1.5)
     a2 = 1.0 if compression else clamp(1 - 0.15 * (n.get("cd", 3 * phi) - phi) / phi, 0.7, 1.0)
     a3 = 1.0 if compression else clamp(n.get("alpha3", 1.0), 0.7, 1.0)
-    a5 = clamp(1 - 0.04 * n.get("p_transverse", 0.0), 0.7, 1.0)
+    a5 = 1.0 if compression else clamp(1 - 0.04 * n.get("p_transverse", 0.0), 0.7, 1.0)
     l0_min = max(0.3 * a6 * lb, 15 * phi, 200.0)
-    l0 = max(n.get("alpha1", 1.0) * a2 * a3 * a5 * a6 * lb, l0_min)
+    l0 = max(clamp(n.get("alpha1", 1.0), 0.7, 1.0) * max(a2 * a3 * a5, 0.7) * a6 * lb, l0_min)
     values = {"l0": l0 * MM, "l0_min": l0_min * MM}
     if "l_available" in n:
         values["util"] = l0 / n["l_available"]
@@ -38,17 +40,18 @@ def b04(case):
 
 
 def b05(case):
-    n = case["num"]
-    return {"phi_n": min(n["phi"] * math.sqrt(n["nb"]), 55.0) * MM, "nb@util": n["nb"] / (4.0 if case["text"].get("situation", "other") == "compression" else 3.0)}
+    n, annex = case["num"], case["annex"]
+    return {"phi_n": min(n["phi"] * math.sqrt(n["nb"]), ndp("ndp.en1992.bundle-diameter-max", annex)) * MM, "nb@util": n["nb"] / (4.0 if case["text"].get("situation", "other") == "compression" else ndp("ndp.en1992.bundle-count-max", annex))}
 
 
 def b06(case):
     n = case["num"]
     if n["phi"] <= 32:
         return {"applicable": 0.0}
-    values = {"as_surf": 0.01 * n["act_ext"] / 1e6, "eta2": (132 - n["phi"]) / 100}
+    share = ndp("ndp.en1992.large-bar-surface-share", case["annex"])
+    values = {"as_surf": share * n["act_ext"] / 1e6, "eta2": (132 - n["phi"]) / 100}
     if "as_surf_provided" in n:
-        values["util"] = 0.01 * n["act_ext"] / n["as_surf_provided"]
+        values["util"] = share * n["act_ext"] / n["as_surf_provided"]
     return values
 
 
@@ -58,16 +61,16 @@ def b08(case):
 
 
 def b09(case):
-    n = case["num"]
-    return {"clear@cap": max(n["phi"], n.get("dg", 16.0) + 5, 20.0) * MM}
+    n, annex = case["num"], case["annex"]
+    return {"clear@cap": max(n["phi"], n.get("dg", 16.0) + ndp("ndp.en1992.bar-spacing-aggregate-allowance", annex), ndp("ndp.en1992.bar-spacing-min", annex)) * MM}
 
 
 def dt02(case):
     n = case["num"]
-    a_l = n["z"] * (n.get("cot_theta", 2.5) - n.get("cot_alpha", 0.0)) / 2
+    a_l = n["z"] * (n.get("cot_theta", 3.0 if case["annex"] == "De" else 2.5) - n.get("cot_alpha", 0.0)) / 2
     values = {"a_l": a_l * MM, "f_ed": n["v_ed"] * a_l / n["z"] + n.get("n_ed", 0.0)}
     if "as_support" in n:
-        values["as_support@cap"] = 0.25 * n["as_span"] / 1e6
+        values["as_support@cap"] = ndp("ndp.en1992.support-steel-share", case["annex"]) * n["as_span"] / 1e6
     return values
 
 
@@ -76,7 +79,7 @@ def dt03(case):
     fyk = n.get("fyk", 500.0)
     rho_min = 0.16 * row_of(n["fck"], FCTM) / fyk if annex == "De" else 0.08 * math.sqrt(n["fck"]) / fyk
     alpha = math.radians(n.get("alpha_deg", 90.0))
-    s_l = 0.75 * n["d"] * (1 + 1 / math.tan(alpha))
+    s_l = ndp("ndp.en1992.links-spacing-max", annex) * n["d"] * (1 + 1 / math.tan(alpha))
     values = {"rho_w_min": rho_min, "sl_max": s_l * MM, "st_max": min(0.75 * n["d"], 600.0) * MM}
     if "asw" in n and "s" in n:
         values["rho_w@cap"] = rho_min
@@ -85,8 +88,8 @@ def dt03(case):
 
 
 def dt04(case):
-    n = case["num"]
-    limit = min(n["u"] / 8, 0.75 * n["d"], n["b"])
+    n, annex = case["num"], case["annex"]
+    limit = min(n["u"] / ndp("ndp.en1992.torsion-link-perimeter-divisor", annex), ndp("ndp.en1992.links-spacing-max", annex) * n["d"], n["b"])
     values = {"s_max": limit * MM}
     if "s" in n:
         values["util"] = n["s"] / limit
@@ -95,7 +98,7 @@ def dt04(case):
 
 def dt05(case):
     n = case["num"]
-    required = 0.01 * n["act_ext"]
+    required = ndp("ndp.en1992.large-bar-surface-share", case["annex"]) * n["act_ext"]
     values = {"as_surf": required / 1e6}
     if "as_provided" in n:
         values["util"] = required / n["as_provided"]
@@ -107,7 +110,7 @@ def dt05(case):
 def dt06(case):
     n, annex = case["num"], case["annex"]
     h, d = n["h"], n["d"]
-    a_min = max(0.26 * row_of(n["fck"], FCTM) / n.get("fyk", 500.0) * 1000 * d, 0.0013 * 1000 * d)
+    a_min = max(ndp("ndp.en1992.asmin-tensile-factor", annex) * row_of(n["fck"], FCTM) / n.get("fyk", 500.0) * 1000 * d, ndp("ndp.en1992.asmin-floor", annex) * 1000 * d)
     s_max = min(3 * h, 400.0)
     if annex == "De" and h >= 250:
         s_max = min(ndp("ndp.en1992.slab-smax-cracked", annex), s_max)
@@ -122,7 +125,7 @@ def dt06(case):
 
 def dt07(case):
     n = case["num"]
-    values = {"h_links@cap": 200.0 * MM}
+    values = {"h_links@cap": ndp("ndp.en1992.slab-shear-thickness-min", case["annex"]) * MM}
     if "v_rd_max" in n:
         values["min_links@cap"] = n["v_rd_max"] / 3
     if "v_rd_c" in n:
@@ -144,17 +147,18 @@ def dt08(case):
 def dt10(case):
     n = case["num"]
     ac = n["ac"]
-    values = {"asv_min": 0.002 * ac / 1e6, "asv_max": 0.04 * ac / 1e6, "sv_max": min(3 * n["tw"], 400.0) * MM}
+    least, most, links = (ndp(f"ndp.en1992.wall-{key}", case["annex"]) for key in ("asvmin-share", "asvmax-share", "link-share"))
+    values = {"asv_min": least * ac / 1e6, "asv_max": most * ac / 1e6, "sv_max": min(3 * n["tw"], 400.0) * MM}
     if "asv" in n:
-        values["asv@cap"] = 0.002 * ac / 1e6
+        values["asv@cap"] = least * ac / 1e6
         values["ash_min"] = max(0.25 * n["asv"], 0.001 * ac) / 1e6
-        values["links@util"] = n["asv"] / (0.02 * ac)
+        values["links@util"] = n["asv"] / (links * ac)
     return values
 
 
 def dt11(case):
     n = case["num"]
-    required = max(0.001 * n["ac_per_m"], 150.0)
+    required = max(ndp("ndp.en1992.deep-beam-mesh-share", case["annex"]) * n["ac_per_m"], ndp("ndp.en1992.deep-beam-mesh-min", case["annex"]))
     values = {"as_mesh": required / 1e6, "s_max": min(2 * n["h"], 300.0) * MM}
     if "as_provided" in n:
         values["util"] = required / n["as_provided"]
@@ -166,7 +170,7 @@ def dt12(case):
     if case["text"].get("kind", "strip") == "pile_cap_2":
         tie = n["n_ed"] / 2 * (n["s"] / 2 - n["c"] / 4) / (0.9 * n["d"])
     else:
-        tie = n["n_ed"] * (n["b"] - n["a"]) / (8 * n["d"])
+        tie = n["n_ed"] * (n["b"] - n["a"]) / (8 * 0.9 * n["d"])
     required = tie / fyd_of(annex, n.get("fyk", 500.0))
     values = {"f_td": tie, "as_tie": required / 1e6}
     if "as_provided" in n:
@@ -176,7 +180,7 @@ def dt12(case):
 
 def dt13(case):
     n, annex = case["num"], case["annex"]
-    phi_m = n["f_bt"] * (1 / n["a_b"] + 1 / (2 * n["phi"])) / fcd_of(annex, n["fck"])
+    phi_m = n["f_bt"] * (1 / n["a_b"] + 1 / (2 * n["phi"])) / fcd_of(annex, min(n["fck"], 55.0))
     values = {"phi_m_min": phi_m * MM}
     if "phi_m" in n:
         values["util"] = phi_m / n["phi_m"]

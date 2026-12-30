@@ -1,0 +1,32 @@
+{
+  "lines": [
+    "[TRACE] without receiving information",
+    "[TRACE] receiving exit=receiving:ran admitted=Some(true) exact=true first",
+    "[TRACE] receiving exit=receiving:no-plan admitted=Some(false) exact=true first refusal",
+    "[TRACE] receiving exit=receiving:ran admitted=Some(true) exact=false normal",
+    "[TRACE] receiving exit=receiving:ran admitted=Some(true) exact=true later"
+  ],
+  "groups": [
+    {
+      "exit": "ran",
+      "exact": true,
+      "count": 2,
+      "first": 1,
+      "last": 4
+    },
+    {
+      "exit": "no-plan",
+      "exact": true,
+      "count": 1,
+      "first": 2,
+      "last": 2
+    },
+    {
+      "exit": "ran",
+      "exact": false,
+      "count": 1,
+      "first": 3,
+      "last": 3
+    }
+  ]
+}

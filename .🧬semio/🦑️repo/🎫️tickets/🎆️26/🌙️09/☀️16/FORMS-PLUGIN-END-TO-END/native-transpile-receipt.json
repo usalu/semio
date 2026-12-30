@@ -1,0 +1,20 @@
+{
+  "project": "@semio-tech/os-plugin-native-transpile-rs",
+  "target": "release-tool",
+  "binary": "fixture-only",
+  "manifest": "{\"version\":1}\n",
+  "platforms": [
+    {
+      "platform": "darwin",
+      "name": "semio-native-transpile"
+    },
+    {
+      "platform": "linux",
+      "name": "semio-native-transpile"
+    },
+    {
+      "platform": "win32",
+      "name": "semio-native-transpile.exe"
+    }
+  ]
+}

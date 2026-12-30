@@ -6,18 +6,172 @@
     "file": "semio_s_plugin_cad_spatial_shape_component.js"
   },
   "automatic": [
-    { "method": "HEAD", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/%F0%9F%A7%A9%EF%B8%8Fextension-modules/%F0%9F%94%B7%EF%B8%8Fcad-extension-spatial-shape/%F0%9F%8C%89%EF%B8%8Fbridge.js?init=1" },
-    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/%F0%9F%A7%A9%EF%B8%8Fextension-modules/%F0%9F%94%B7%EF%B8%8Fcad-extension-spatial-shape/%F0%9F%94%A3%EF%B8%8F.json?init=1" },
-    { "method": "GET", "status": 404, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" },
-    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8001/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" },
-    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/deadbeef0000/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" },
-    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/notes.js" },
-    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/%FF" }
+    {
+      "method": "HEAD",
+      "status": 200,
+      "url": "http://127.0.0.1:8000/r/28179412df91/%F0%9F%A7%A9%EF%B8%8Fextension-modules/%F0%9F%94%B7%EF%B8%8Fcad-extension-spatial-shape/%F0%9F%8C%89%EF%B8%8Fbridge.js?init=1"
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "url": "http://127.0.0.1:8000/r/28179412df91/%F0%9F%A7%A9%EF%B8%8Fextension-modules/%F0%9F%94%B7%EF%B8%8Fcad-extension-spatial-shape/%F0%9F%94%A3%EF%B8%8F.json?init=1"
+    },
+    {
+      "method": "GET",
+      "status": 404,
+      "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js"
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "url": "http://127.0.0.1:8001/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js"
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "url": "http://127.0.0.1:8000/r/deadbeef0000/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js"
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/notes.js"
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/%FF"
+    }
   ],
   "probes": [
-    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" },
-    { "method": "GET", "status": 200, "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js" }
+    {
+      "method": "GET",
+      "status": 200,
+      "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js"
+    },
+    {
+      "method": "GET",
+      "status": 200,
+      "url": "http://127.0.0.1:8000/r/28179412df91/🧩️extension-modules/🔷️cad-extension-spatial-shape/semio_s_plugin_cad_spatial_shape_component.js"
+    }
   ],
-  "expectedAutomaticFiles": ["🔣️.json"],
-  "expectedFilesWithProbes": ["🔣️.json", "semio_s_plugin_cad_spatial_shape_component.js"]
+  "expectedAutomaticFiles": [
+    "🔣️.json"
+  ],
+  "expectedFilesWithProbes": [
+    "🔣️.json",
+    "semio_s_plugin_cad_spatial_shape_component.js"
+  ],
+  "guestProof": [
+    {
+      "id": "exact",
+      "factoryChannel": 29,
+      "channel": 29,
+      "descriptor": [
+        1,
+        2,
+        3
+      ],
+      "pack": [
+        1,
+        2,
+        3
+      ],
+      "result": "accepted"
+    },
+    {
+      "id": "channel",
+      "factoryChannel": 28,
+      "channel": 29,
+      "descriptor": [
+        1,
+        2,
+        3
+      ],
+      "pack": [
+        1,
+        2,
+        3
+      ],
+      "result": "channel"
+    },
+    {
+      "id": "pack",
+      "factoryChannel": 29,
+      "channel": 29,
+      "descriptor": [
+        1,
+        2,
+        4
+      ],
+      "pack": [
+        1,
+        2,
+        3
+      ],
+      "result": "descriptor"
+    }
+  ],
+  "runtimeDiagnostics": [
+    {
+      "id": "clean strict",
+      "strict": true,
+      "errors": [],
+      "accepted": true
+    },
+    {
+      "id": "uncaught strict error",
+      "strict": true,
+      "errors": [
+        "uncaught extension activation"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "strict console error",
+      "strict": true,
+      "errors": [
+        "extension console error"
+      ],
+      "accepted": false
+    },
+    {
+      "id": "missing-route diagnostic",
+      "strict": false,
+      "errors": [
+        "Failed to load resource: 404"
+      ],
+      "accepted": true
+    },
+    {
+      "id": "bounded strict diagnostics",
+      "strict": true,
+      "errors": [
+        "extension error 1",
+        "extension error 2",
+        "extension error 3",
+        "extension error 4",
+        "extension error 5",
+        "extension error 6",
+        "extension error 7",
+        "extension error 8",
+        "extension error 9",
+        "extension error 10",
+        "extension error 11",
+        "extension error 12",
+        "extension error 13",
+        "extension error 14",
+        "extension error 15",
+        "extension error 16",
+        "extension error 17",
+        "extension error 18",
+        "extension error 19",
+        "extension error 20",
+        "extension error 21",
+        "extension error 22",
+        "extension error 23",
+        "extension error 24"
+      ],
+      "accepted": false
+    }
+  ]
 }

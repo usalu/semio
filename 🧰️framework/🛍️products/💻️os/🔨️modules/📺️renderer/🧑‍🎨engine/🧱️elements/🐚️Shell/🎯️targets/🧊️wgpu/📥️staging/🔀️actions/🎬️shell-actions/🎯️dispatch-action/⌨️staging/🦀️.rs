@@ -79,6 +79,14 @@ impl<'ctx> ActionsCtx<'ctx> {
         let search = action.args.as_ref().and_then(|args| args.get("searchWindow")).and_then(|value| value.as_str());
         if search.is_some_and(|window_id| !self.accepts_search_command(window_id, action)) { return Ok(()); }
         if let Some(key) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()) {
+            if !key.starts_with("os:") {
+                if let Some(window) = search {
+                    if !self.commands.parked_command_drafts.projects(self.docs.input_session(Some(window), self.plugins)) { return Ok(()); }
+                } else {
+                    let generation = action.args.as_ref().and_then(|args| args.get("draftGeneration")).and_then(DslValue::as_str);
+                    if !self.commands.parked_command_drafts.admits(key, generation) { return Ok(()); }
+                }
+            }
             let window = search.or(self.windows.active_window_id.as_deref());
             let command = self.docs.palette_command(window, self.chrome, self.plugins, key, None).filter(|entry| semio_framework::args_require_staged_form(&entry.definition.args));
             if let Some(entry) = command {
@@ -104,6 +112,10 @@ impl<'ctx> ActionsCtx<'ctx> {
         let search = action.args.as_ref().and_then(|args| args.get("searchWindow")).and_then(|value| value.as_str());
         if search.is_some_and(|window_id| !self.accepts_search_command(window_id, action)) { return Ok(()); }
         if let Some(key) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|value| value.as_str()) {
+            if search.is_none() {
+                let generation = action.args.as_ref().and_then(|args| args.get("draftGeneration")).and_then(DslValue::as_str);
+                if !self.commands.parked_command_drafts.admits(key, generation) { return Ok(()); }
+            }
             let window = search.or(self.windows.active_window_id.as_deref());
             if let Some(entry) = self.docs.palette_command(window, self.chrome, self.plugins, key, None).filter(|entry| !semio_framework::args_require_staged_form(&entry.definition.args)) {
                 if let Some(window_id) = search { self.reset_idle_search_after_command(window_id)?; }
@@ -112,7 +124,14 @@ impl<'ctx> ActionsCtx<'ctx> {
                         self.apply_os_command(&entry.definition.id, None).await?;
                     }
                     _ => {
-                        self.dispatch_command(semio_framework::manifest::CommandInvocation { address: entry.address, arguments: Default::default() }).await?;
+                        let invocation = semio_framework::manifest::CommandInvocation { address: entry.address, arguments: Default::default() };
+                        if let Some(window_id) = search {
+                            let owner = self.docs.input_session(Some(window_id), self.plugins).cloned().ok_or("command has no mounted app owner")?;
+                            let view = self.as_session().live_view_state(&owner).for_window_instance(window_id).map(LiveViewState).ok_or("command.window-owner")?;
+                            self.dispatch_session_command_with_view(invocation, owner, Some(view)).await?;
+                        } else {
+                            self.dispatch_command(invocation).await?;
+                        }
                     }
                 }
             }
@@ -132,7 +151,8 @@ impl<'ctx> ActionsCtx<'ctx> {
     pub(super) async fn framework_stage_command_arg(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
         if let (Some(command), Some(arg)) = (args.get("command").and_then(Value::as_str), args.get("arg").and_then(Value::as_str)) {
-            if self.docs.palette_command(self.windows.active_window_id.as_deref(), self.chrome, self.plugins, command, Some(arg)).is_none() { return Ok(()); }
+            if !self.commands.parked_command_drafts.admits(command, args.get("draftGeneration").and_then(Value::as_str))
+                || self.docs.palette_command(self.windows.active_window_id.as_deref(), self.chrome, self.plugins, command, Some(arg)).is_none() { return Ok(()); }
             let staged = self.commands.staged_command_args.entry(command.to_string()).or_default();
             let value = staged_arg_value(&args, staged.get(arg));
             staged.insert(arg.to_string(), value);
@@ -144,7 +164,10 @@ impl<'ctx> ActionsCtx<'ctx> {
     pub(super) async fn framework_reset_staged_command(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         if let Some(value) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|v| v.as_str()) {
             if self.docs.palette_command(self.windows.active_window_id.as_deref(), self.chrome, self.plugins, value, None).is_none() { return Ok(()); }
-            self.commands.staged_command_args.remove(value);
+            let generation = action.args.as_ref().and_then(|args| args.get("draftGeneration")).and_then(DslValue::as_str);
+            if self.commands.parked_command_drafts.admits(value, generation) {
+                self.commands.staged_command_args.remove(value);
+            }
         }
         Ok(())
     }
@@ -152,9 +175,12 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// 🚀 Executes the staged command.
     pub(super) async fn framework_execute_staged_command(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         if let Some(key) = action.args.as_ref().and_then(|args| args.get("value")).and_then(|v| v.as_str()).map(ToOwned::to_owned) {
+            let generation = action.args.as_ref().and_then(|args| args.get("draftGeneration")).and_then(DslValue::as_str);
+            if !self.commands.parked_command_drafts.admits(&key, generation) { return Ok(()); }
             if let Some(entry) = self.docs.palette_command(self.windows.active_window_id.as_deref(), self.chrome, self.plugins, &key, None) {
                 let staged = self.commands.staged_command_args.get(&key).cloned().unwrap_or_default();
                 let Some(effective) = resolved_execute_args(&entry.definition.args, &staged) else { return Ok(()) };
+                let draft_owner = self.commands.parked_command_drafts.owner();
                 match &entry.address.owner {
                     semio_framework::manifest::CommandOwnerAddress::Os => {
                         let command_id = entry.definition.id.clone();
@@ -166,25 +192,28 @@ impl<'ctx> ActionsCtx<'ctx> {
                         self.dispatch_command(semio_framework::manifest::CommandInvocation { address: entry.address.clone(), arguments }).await?;
                     }
                 }
-                self.commands.staged_command_args.remove(&key);
-                if self.commands.expanded_command_id.as_deref() == Some(key.as_str()) {
-                    self.commands.expanded_command_id = None;
-                }
+                self.commands.finish_command_draft(draft_owner, &key);
             }
         }
         Ok(())
     }
 
+    fn action_form_target<'a>(&self, args: &'a Value) -> Option<(&'a str, &'a str)> {
+        let window = args.get("window")?.as_str()?;
+        let mount = args.get("windowMount")?.as_str()?;
+        let action = args.get("action")?.as_str()?;
+        self.windows.window_control_mounts.accepts(window, Some(mount)).then_some((window, action))
+    }
+
     /// 📂 Expands or collapses an action row.
     pub(super) async fn framework_set_action_expanded(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
-        if let (Some(window_id), Some(action_id)) = (args.get("window").and_then(Value::as_str), args.get("action").and_then(Value::as_str)) {
-            if !self.dock.accepts_action_draft(self.docs, self.plugins, window_id, Some(action_id), None) { return Ok(()); }
-            if self.windows.action_panel_expanded.get(window_id).map(String::as_str) == Some(action_id) {
-                self.windows.action_panel_expanded.remove(window_id);
-            } else {
-                self.windows.action_panel_expanded.insert(window_id.to_string(), action_id.to_string());
-            }
+        let Some((window, action)) = self.action_form_target(&args) else { return Ok(()); };
+        if !self.dock.accepts_action_draft(self.docs, self.plugins, window, Some(action), None) { return Ok(()); }
+        if self.windows.action_panel_expanded.get(window).map(String::as_str) == Some(action) {
+            self.windows.action_panel_expanded.remove(window);
+        } else {
+            self.windows.action_panel_expanded.insert(window.into(), action.into());
         }
         self.as_window_actions().republish_window_action_panes()
     }
@@ -192,36 +221,28 @@ impl<'ctx> ActionsCtx<'ctx> {
     /// ✍ Stages one action argument.
     pub(super) async fn framework_stage_action_arg(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
-        if let (Some(window_id), Some(action_id), Some(arg_id)) = (args.get("window").and_then(Value::as_str), args.get("action").and_then(Value::as_str), args.get("arg").and_then(Value::as_str)) {
-            if !self.dock.accepts_action_draft(self.docs, self.plugins, window_id, Some(action_id), Some(arg_id)) { return Ok(()); }
-            let (window_id, action_id, arg_id) = (window_id.to_string(), action_id.to_string(), arg_id.to_string());
-            let value = staged_arg_value(&args, self.commands.staged_map_for(&window_id, &action_id).get(&arg_id));
-            self.commands.stage_arg(&window_id, &action_id, &arg_id, value);
-        }
+        let Some(((window, action), arg)) = self.action_form_target(&args).zip(args.get("arg").and_then(Value::as_str)) else { return Ok(()); };
+        if !self.dock.accepts_action_draft(self.docs, self.plugins, window, Some(action), Some(arg)) { return Ok(()); }
+        let value = staged_arg_value(&args, self.commands.staged_action_args.get(window).and_then(|actions| actions.get(action)).and_then(|draft| draft.get(arg)));
+        self.commands.stage_arg(window, action, arg, value);
         self.as_window_actions().republish_window_action_panes()
     }
 
     /// 🧼 Clears the staged action arguments.
     pub(super) async fn framework_reset_action_args(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
-        if let (Some(window_id), Some(action_id)) = (args.get("window").and_then(Value::as_str), args.get("action").and_then(Value::as_str)) {
-            if !self.dock.accepts_action_draft(self.docs, self.plugins, window_id, Some(action_id), None) { return Ok(()); }
-            let (window_id, action_id) = (window_id.to_string(), action_id.to_string());
-            self.commands.reset_staged_args(&window_id, &action_id);
-        }
+        let Some((window, action)) = self.action_form_target(&args) else { return Ok(()); };
+        if !self.dock.accepts_action_draft(self.docs, self.plugins, window, Some(action), None) { return Ok(()); }
+        self.commands.reset_staged_args(window, action);
         self.as_window_actions().republish_window_action_panes()
     }
 
     /// 🎯 Executes the staged action.
     pub(super) async fn framework_execute_staged_action(&mut self, action: &ActionDescriptor) -> Result<(), String> {
         let args = action.args.as_ref().map(dsl_value_as_json).unwrap_or(Value::Null);
-        if let (Some(window_id), Some(action_id)) = (args.get("window").and_then(Value::as_str), args.get("action").and_then(Value::as_str)) {
-            let (window_id, action_id) = (window_id.to_string(), action_id.to_string());
-            self.execute_staged_action(&window_id, &action_id).await?;
-        }
-        Ok(())
+        let Some((window, action)) = self.action_form_target(&args) else { return Ok(()); };
+        self.execute_staged_action(window, action).await
     }
-
 
     /// 🔎️ Keeps what a catalogue's search field holds and shows the rows it keeps.
     pub(super) async fn framework_set_catalogue_query(&mut self, action: &ActionDescriptor) -> Result<(), String> {

@@ -49,3 +49,7 @@ export function parseBrowserDocumentQuery(value: unknown): BrowserDocumentQueryR
 export function sameBrowserDocumentQuery(left: BrowserDocumentQueryOwner, right: BrowserDocumentQueryOwner): boolean {
   return left.spaceId === right.spaceId && left.documentId === right.documentId && left.clientInstanceId === right.clientInstanceId && left.verifiedSurfaceId === right.verifiedSurfaceId && left.activationGeneration === right.activationGeneration && left.surfaceKey === right.surfaceKey && left.surfaceRevision === right.surfaceRevision;
 }
+
+export { beginCurrentByteFileReadV1, CURRENT_BYTE_REFERENCE_CAPABILITY, decodeCurrentByteReferencesV1, type CurrentByteReferenceQuery } from "./current-byte-files.ts";
+export { CURRENT_BYTE_RANGE_MAXIMUM_BYTES, decodeCurrentByteRange, type CurrentByteRange } from "./current-byte-range-effect.ts";
+export { decodeRetainedByteRangePlan, RETAINED_BYTE_RANGE_ENCODING } from "./retained-byte-range-plan.ts";

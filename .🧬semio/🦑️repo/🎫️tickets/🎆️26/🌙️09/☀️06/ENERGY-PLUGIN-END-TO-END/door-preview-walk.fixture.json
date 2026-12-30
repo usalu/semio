@@ -1,0 +1,55 @@
+{
+  "hosts": [
+    7,
+    9
+  ],
+  "windows": [
+    7,
+    9,
+    7
+  ],
+  "doors": [
+    7,
+    9
+  ],
+  "expected": [
+    {
+      "host": 7,
+      "windows": [
+        0,
+        2
+      ],
+      "doors": [
+        0
+      ]
+    },
+    {
+      "host": 9,
+      "windows": [
+        1
+      ],
+      "doors": [
+        1
+      ]
+    }
+  ],
+  "admissionCases": [
+    {
+      "name": "no fuel",
+      "deny": "fuel"
+    },
+    {
+      "name": "no copy budget",
+      "deny": "copy"
+    },
+    {
+      "name": "no item",
+      "deny": "item"
+    },
+    {
+      "name": "cancelled",
+      "deny": "cancel"
+    }
+  ],
+  "changedGenerationMustRefuse": true
+}

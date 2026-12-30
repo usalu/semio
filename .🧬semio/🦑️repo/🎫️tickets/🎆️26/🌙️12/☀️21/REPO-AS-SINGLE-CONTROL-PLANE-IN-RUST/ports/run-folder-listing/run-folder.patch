@@ -1,0 +1,31 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🧪️tests/🦀️.rs
+@@ -3,10 +3,27 @@
+ use std::io::Write;
+ 
+ fn run_directory(root: &Path) -> PathBuf {
+-    std::fs::read_dir(root.join(".cache/f/runs")).unwrap().map(|entry| entry.unwrap().path()).find(|path| path.is_dir()).unwrap()
++    run_folder(std::fs::read_dir(root.join(".cache/f/runs")).unwrap().map(|entry| entry.unwrap().path()))
+ }
+ 
++/// 🗂️ The run folder among the entries of the runs folder; dotted names such as `.active` are the ledger's own.
++fn run_folder(entries: impl IntoIterator<Item = PathBuf>) -> PathBuf {
++    entries.into_iter().find(|path| path.is_dir() && !path.file_name().is_some_and(|name| name.to_string_lossy().starts_with('.'))).unwrap()
++}
++
+ #[test]
++fn the_run_folder_is_found_when_the_listing_names_the_ledger_first() {
++    let artifacts = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
++    let runs = artifacts.join(format!("te-list-{}", std::process::id()));
++    let (ledger, run) = (runs.join(".active"), runs.join("20260101T000000000Z-1-abc123"));
++    std::fs::create_dir_all(&ledger).unwrap();
++    std::fs::create_dir_all(&run).unwrap();
++    let found = run_folder([ledger, run.clone()]);
++    let _ = std::fs::remove_dir_all(&runs);
++    assert_eq!(found, run);
++}
++
++#[test]
+ fn recognizes_light_and_preserves_every_tool_operand() {
+     let args = ["--tool=bazel", "tools", "exec", "--cwd", "door with space", "--light", "node.exe", "--language=de", "--", "--help", "--workers=fake", "", "🎫️"].map(String::from);
+     let Invocation::Ready(selected) = tool_policy::arguments(&args, &|_| None, valid_build_options) else { panic!("native tool syntax refused"); };

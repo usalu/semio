@@ -64,6 +64,36 @@ fn brush_width_follows_pen_pressure_and_falls_back_to_speed_for_a_mouse() {
 }
 
 #[test]
+fn a_stationary_pen_dab_keeps_its_widest_pressure() {
+    let fixture = fixture();
+    let case = &fixture["stationary"];
+    let mut session = session("brush", &fixture);
+    let point = [0.0, 0.0];
+    session.press(pointer("brush", point)).unwrap();
+    for pressure in case["pressures"].as_array().unwrap() {
+        session.paint(vec![(point, pressure.as_f64())]).unwrap();
+    }
+    let layer = created_layer(session.release("canvasPointerUp", pointer("brush", point), base(&DrawingSnapshot::default())).unwrap());
+    let width = width_at(&path_segments(&layer), 0.0);
+    assert!((width - case["width"].as_f64().unwrap()).abs() < 0.6, "{width}");
+}
+
+#[test]
+fn a_short_pen_stroke_keeps_the_last_sampled_pressure() {
+    let fixture = fixture();
+    let case = &fixture["short"];
+    let mut session = session("brush", &fixture);
+    let points = case["points"].as_array().unwrap().iter().map(|point| [point[0].as_f64().unwrap(), point[1].as_f64().unwrap()]).collect::<Vec<_>>();
+    session.press(pointer("brush", points[0])).unwrap();
+    for (point, pressure) in points.iter().zip(case["pressures"].as_array().unwrap()) {
+        session.paint(vec![(*point, pressure.as_f64())]).unwrap();
+    }
+    let layer = created_layer(session.release("canvasPointerUp", pointer("brush", points[1]), base(&DrawingSnapshot::default())).unwrap());
+    let width = width_at(&path_segments(&layer), points[1][0]);
+    assert!((width - case["endWidth"].as_f64().unwrap()).abs() < 0.6, "{width}");
+}
+
+#[test]
 fn eraser_leaves_no_layer_and_asks_for_one_erase_whatever_the_pressure() {
     let fixture = fixture();
     let points = trail(&fixture);

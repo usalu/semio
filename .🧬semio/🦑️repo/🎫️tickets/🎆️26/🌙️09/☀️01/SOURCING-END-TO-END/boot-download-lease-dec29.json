@@ -1,0 +1,44 @@
+[
+  {
+    "name": "completed",
+    "mode": "complete",
+    "chunkBytes": [
+      140000,
+      140000,
+      80000
+    ],
+    "notices": [
+      140000,
+      280000,
+      360000
+    ],
+    "released": true
+  },
+  {
+    "name": "cancelled",
+    "mode": "cancel",
+    "chunkBytes": [
+      140000,
+      140000,
+      80000
+    ],
+    "notices": [
+      140000
+    ],
+    "released": true
+  },
+  {
+    "name": "interrupted body",
+    "mode": "error",
+    "chunkBytes": [
+      140000,
+      140000,
+      80000
+    ],
+    "notices": [
+      140000,
+      "failed"
+    ],
+    "released": true
+  }
+]

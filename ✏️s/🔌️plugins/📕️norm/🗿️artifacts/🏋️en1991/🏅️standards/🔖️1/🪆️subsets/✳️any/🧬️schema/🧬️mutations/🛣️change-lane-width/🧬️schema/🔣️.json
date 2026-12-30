@@ -31,6 +31,7 @@
     },
     "newWidth": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Lane width w_l",

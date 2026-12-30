@@ -1,0 +1,20 @@
+import { modelGltfFileSetStepsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { modelFileSetV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🟦️.ts";
+const fixture=JSON.parse(readFileSync("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set.json","utf8"));
+const primary=new File([JSON.stringify(fixture.document)],"model.gltf"), companion=new File([Uint8Array.from(fixture.resources[0].bytes)],fixture.resources[0].path);
+let release!:(bytes:ArrayBuffer)=>void, started!:()=>void;
+const held=new Promise<ArrayBuffer>(resolve=>{release=resolve}), begun=new Promise<void>(resolve=>{started=resolve});
+const slow=new File([JSON.stringify(fixture.document)],"model.gltf");
+const pendingRead=()=>{started(); return held;};
+Object.defineProperty(slow,"arrayBuffer",{value:pendingRead}); Object.defineProperty(slow,"slice",{value:()=>({arrayBuffer:pendingRead})});
+const abort=new AbortController();const pending=modelFileSetV1([slow,companion],1048576,{signal:abort.signal,progress:()=>{}}); await begun;abort.abort();
+let outcome:unknown; try{outcome=await Promise.race([pending.then(()=>"success",error=>error),new Promise<string>(resolve=>setTimeout(()=>resolve("timeout"),50))]);} finally {release(new TextEncoder().encode(JSON.stringify(fixture.document)).buffer);await pending.catch(()=>{});}
+assert.ok(outcome instanceof Error && outcome.name==="AbortError",`set read did not abort: ${outcome}`);
+const progress:number[]=[];
+const result=await modelFileSetV1([primary,companion],1048576,{signal:new AbortController().signal,progress:(done,total)=>progress.push(done/total)});
+assert.ok("file" in result[0]!);
+const expected=modelGltfFileSetStepsV1([{name:primary.name,bytes:new TextEncoder().encode(JSON.stringify(fixture.document))},{name:companion.name,bytes:Uint8Array.from(fixture.resources[0].bytes)}],1048576);let step=expected.next();while(!step.done)step=expected.next();
+assert.deepEqual(new Uint8Array(await result[0].file.arrayBuffer()),step.value); assert.equal(progress.at(-1),1); assert.ok(progress.some(v=>v>0&&v<=.5));assert.ok(progress.every((v,i)=>v>=0&&v<=1&&(!i||v>=progress[i-1]!)));
+console.log("set pending-read abort and monotonic byte progress passed");

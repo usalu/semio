@@ -1,0 +1,156 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/👁️viewer-surface/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/👁️viewer-surface/🦀️.rs
+@@ -27,6 +27,11 @@
+     fn view_scene(document: &Self::Snapshot, report: &NormViewReport, view: &ViewOptions) -> StructuralScene;
+     fn view_diagrams(document: &Self::Snapshot, report: &NormViewReport, focus: Option<&str>) -> Vec<semio_s_plugin_norm_structural_scene::Diagram2d>;
+     fn view_lane(transient: &Self::Transient) -> ViewLane;
++
++    /// 🎯️ The model the viewport paints for `selection`; a norm whose model shows what is selected overrides it.
++    fn view_picked_scene(document: &Self::Snapshot, report: &NormViewReport, view: &ViewOptions, _selection: &NormSelection) -> StructuralScene {
++        Self::view_scene(document, report, view)
++    }
+     fn lane_event(command: &Self::Command) -> Option<LaneEvent>;
+ 
+     /// 🖐️ The signature window `body` for the report, the selection and the lane of `frame`; `None` for any other body and for a norm whose signature windows do not depend on the selection.
+@@ -88,7 +93,7 @@
+ pub fn render_norm_viewer<V: NormViewerSurface>(body_key: &str, doc: &ArtifactView<'_, V::Snapshot>, cfg: &ConfigView<'_, V::Config>, view: &semio_plugin::ViewModel, transient: &semio_plugin::TransientView<'_, V::Transient>, interaction: &semio_plugin::app::InteractionView<'_>) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+     let frame = NormViewerFrame::new(V::view_report(doc.snapshot, &semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref())), V::view_lane(transient.snapshot), &interaction.selection(V::INTERACTION_DOMAIN).ids);
+     let rendered = match body_key {
+-        key if key == V::VIEWPORT_BODY => frame.render_viewport(body_key, &V::view_scene(doc.snapshot, &frame.report, &view_options_of(&frame.lane)), V::INTERACTION_DOMAIN, V::CONTROLLER, view),
++        key if key == V::VIEWPORT_BODY => frame.render_viewport(body_key, &V::view_picked_scene(doc.snapshot, &frame.report, &view_options_of(&frame.lane), &frame.selection), V::INTERACTION_DOMAIN, V::CONTROLLER, view),
+         key if key == V::CHECKS_BODY => frame.render_checks(&semio_plugin::TreeWindows::for_body(view, body_key), V::INTERACTION_DOMAIN, V::CONTROLLER, view.locale),
+         key if key == V::DIAGRAMS_BODY => frame.render_diagrams(body_key, &V::view_diagrams(doc.snapshot, &frame.report, frame.diagram_focus().as_deref()), &semio_plugin::TreeWindows::for_body(view, body_key), view.locale),
+         _ => match V::view_signature(body_key, doc.snapshot, &frame, view) {
+@@ -326,7 +331,7 @@
+ /// 🧩️ Implements [`NormViewerSurface`] for a viewer from its report, scene and command enum (row `ViewportAct`).
+ #[macro_export]
+ macro_rules! norm_viewer_surface {
+-    ($viewer:ty, $command:ident, owner = $owner:literal, variant = $variant:literal, report = $report:expr, scene = $scene:expr, diagrams = $diagrams:expr $(, signature = $signature:path)?) => {
++    ($viewer:ty, $command:ident, owner = $owner:literal, variant = $variant:literal, report = $report:expr, scene = $scene:expr, diagrams = $diagrams:expr $(, signature = $signature:path)? $(, picked_scene = $picked:path)?) => {
+         impl $crate::NormViewerSurface for $viewer {
+             const VARIANT: &'static str = $variant;
+             const CONTROLLER: &'static str = concat!("s.", $owner, ".", $variant, "@1/*#viewer");
+@@ -360,6 +365,10 @@
+             $(fn view_signature(body: &str, document: &<$viewer as semio_plugin::ArtifactViewer>::Snapshot, frame: &$crate::NormViewerFrame, view: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
+                 $signature(body, document, frame, view)
+             })?
++
++            $(fn view_picked_scene(document: &<$viewer as semio_plugin::ArtifactViewer>::Snapshot, report: &$crate::NormViewReport, view: &semio_s_plugin_norm_structural_scene::projection::ViewOptions, selection: &$crate::NormSelection) -> semio_s_plugin_norm_structural_scene::StructuralScene {
++                $picked(document, report, view, selection)
++            })?
+         }
+     };
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️viewport/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️viewport/🦀️.rs
+@@ -2,15 +2,14 @@
+ 
+ use semio_plugin::{BuiltNode, UiAssemblyResult, WindowKindDefinition};
+ use semio_ui_locale::{Locale, LocalizedLabel};
+-use semio_s_artifact_norm_en1996_model::{En1996Snapshot, MasonryWall as En1996Wall};
+-use semio_s_artifact_norm_en1996_scene::{live_scene_of, live_scene_showing, shown_handles};
+-use semio_s_artifact_norm_en1996_scene_kit::selected_load_case;
++use semio_s_artifact_norm_en1996_model::En1996Snapshot;
++use semio_s_artifact_norm_en1996_scene::{chosen_load_case, live_scene_of, live_scene_showing, shown_handles};
+ use semio_s_plugin_norm_app_surface::direct_manipulation::InsertSpec;
+ use semio_s_plugin_norm_app_surface::viewport3d::lane_overlays::{LaneOverlays, PaletteEntry};
+ use semio_s_plugin_norm_app_surface::viewport3d::toolbar::{render_viewport_panel, ViewportView};
+ use semio_s_plugin_norm_app_surface::{interaction_domain_id, LaneFrame, NormSelection};
+ use semio_s_plugin_norm_compliance::CheckReport;
+-use semio_s_plugin_norm_structural_scene::projection_kit::{base_id, placements_of};
++use semio_s_plugin_norm_structural_scene::projection_kit::placements_of;
+ use semio_s_plugin_norm_structural_scene::{EntityRef, Handle, StructuralScene};
+ 
+ //#region 🔖️Constants
+@@ -41,13 +40,6 @@
+ /// 🕹️ The drag handles of the selected entities of `document`.
+ pub fn handles_of(document: &En1996Snapshot, selection: &[EntityRef]) -> Vec<Handle> {
+     semio_s_artifact_norm_en1996_scene::handles(document, &placements_of(document), selection)
+-}
+-
+-/// 🏋️ The wall and the id of the load case the selection names; a selected wall is asked before the others, because load case ids repeat from wall to wall.
+-pub fn chosen_load_case<'a>(document: &'a En1996Snapshot, selected: &[String]) -> Option<(&'a str, &'a str)> {
+-    let picked = |wall: &En1996Wall| selected.iter().any(|id| base_id(id) == wall.id);
+-    let chosen = |wall: &'a En1996Wall| selected_load_case(wall, selected).map(|(_, case)| (wall.id.as_str(), case.id.as_str()));
+-    document.walls.iter().filter(|wall| picked(wall)).find_map(chosen).or_else(|| document.walls.iter().find_map(chosen))
+ }
+ 
+ /// 🕹️ The grips the viewport offers for the selection: those of the selected entities, with a selected load case also those of the floor of its wall, and of the floor span grips only the one of the shown load case.
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -186,6 +186,13 @@
+     live::scene(&KitDoc { snapshot: document, placements: &placements, view: &view_showing(load_case) }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision, load_case }))
+ }
+ 
++/// 🏋️ The wall and the id of the load case the selection names; a selected wall is asked before the others, because load case ids repeat from wall to wall.
++pub fn chosen_load_case<'a>(document: &'a En1996Snapshot, selected: &[String]) -> Option<(&'a str, &'a str)> {
++    let picked = |wall: &model::MasonryWall| selected.iter().any(|id| projection_kit::base_id(id) == wall.id);
++    let chosen = |wall: &'a model::MasonryWall| kit::selected_load_case(wall, selected).map(|(_, case)| (wall.id.as_str(), case.id.as_str()));
++    document.walls.iter().filter(|wall| picked(wall)).find_map(chosen).or_else(|| document.walls.iter().find_map(chosen))
++}
++
+ fn summary(input: &SceneInput) -> LocalizedCopy {
+     let d = input.document;
+     let worst = projection_kit::worst_percent(input.report);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️viewport/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️viewport/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,5 +1,6 @@
+ use crate::modes::edit::windows::viewport::*;
+ use crate::unit_tests::context;
++use semio_s_artifact_norm_en1996_scene::chosen_load_case;
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn definition_declares_this_windows_body_key() {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -33,7 +33,13 @@
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(En1996ViewBoundedCommandJobFactory, En1996Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1996Viewer, En1996ViewCommand, owner = "norm-eurocode-materials", variant = "en1996", report = |d: &En1996Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1996_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1996_inferences::live::progress(request.owner())), scene = |d: &En1996Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1996_scene::live_scene_of(d, r), diagrams = |d: &En1996Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1996", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1996_scene_diagrams::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++/// 🏋️ The model with the floor span of the load case the selection names.
++fn picked_scene(document: &En1996Snapshot, report: &semio_s_plugin_norm_app_surface::NormViewReport, _view: &semio_s_plugin_norm_structural_scene::projection::ViewOptions, selection: &semio_s_plugin_norm_app_surface::NormSelection) -> semio_s_plugin_norm_structural_scene::StructuralScene {
++    let load_case = semio_s_artifact_norm_en1996_scene::chosen_load_case(document, &selection.entities).map(|(_, case)| case);
++    semio_s_artifact_norm_en1996_scene::live_scene_showing(document, report, load_case)
++}
++
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1996Viewer, En1996ViewCommand, owner = "norm-eurocode-materials", variant = "en1996", report = |d: &En1996Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1996_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1996_inferences::live::progress(request.owner())), scene = |d: &En1996Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1996_scene::live_scene_of(d, r), diagrams = |d: &En1996Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1996", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1996_scene_diagrams::diagrams(d, r, focus)).to_vec(), signature = signature_window, picked_scene = picked_scene);
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(En1996Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+@@ -59,3 +59,15 @@
+     let app = create_en1996_viewer();
+     assert_eq!(workspace.app_disagreement(true, &app.default_mode_id, app.modes.iter(), &app.named_layouts), None);
+ }
++
++#[test]
++fn the_viewer_model_shows_the_floor_span_of_the_selected_load_case() {
++    use semio_s_plugin_norm_app_surface::NormViewerSurface;
++    let document = semio_s_artifact_norm_en1996_model::En1996Snapshot::full_showcase();
++    let report = <crate::En1996Viewer as NormViewerSurface>::view_report(&document, &semio_s_plugin_norm_compliance::LiveRequest::painting(None));
++    let wall = document.walls.iter().find(|wall| wall.load_cases.len() > 1).expect("a wall with a second load case");
++    let selection = semio_s_plugin_norm_app_surface::NormSelection::resolve(&report, None, &[wall.load_cases[1].id.clone()]);
++    let options = semio_s_plugin_norm_structural_scene::projection::ViewOptions::none();
++    let picked = <crate::En1996Viewer as NormViewerSurface>::view_picked_scene(&document, &report, options, &selection);
++    assert!(picked != <crate::En1996Viewer as NormViewerSurface>::view_scene(&document, &report, options));
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -33,7 +33,14 @@
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(En1990ViewBoundedCommandJobFactory, En1990Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1990Viewer, En1990ViewCommand, owner = "norm-eurocode", variant = "en1990", report = |d: &En1990Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), scene = |d: &En1990Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, view| semio_s_artifact_norm_en1990_scene::live_scene_of(d, r, view), diagrams = |d: &En1990Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1990", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1990_scene_diagrams::diagrams(d, r, focus, None)).to_vec());
++/// ⚖️ The model with the design values of the combination the selected check belongs to.
++fn picked_scene(document: &En1990Snapshot, report: &semio_s_plugin_norm_app_surface::NormViewReport, view: &semio_s_plugin_norm_structural_scene::projection::ViewOptions, selection: &semio_s_plugin_norm_app_surface::NormSelection) -> semio_s_plugin_norm_structural_scene::StructuralScene {
++    let combination = selection.check.and_then(|index| report.checks.get(index)).and_then(|check| semio_s_artifact_norm_en1990_scene_combinations::id_for_check(document, check));
++    let view = view.clone().with_some(semio_s_plugin_norm_structural_scene::projection::ViewKey::Combination, combination.map(semio_s_plugin_norm_structural_scene::projection::ViewValue::Id));
++    semio_s_artifact_norm_en1990_scene::live_scene_of(document, report, &view)
++}
++
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1990Viewer, En1990ViewCommand, owner = "norm-eurocode", variant = "en1990", report = |d: &En1990Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1990_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1990_inferences::live::progress(request.owner())), scene = |d: &En1990Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, view| semio_s_artifact_norm_en1990_scene::live_scene_of(d, r, view), diagrams = |d: &En1990Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1990", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1990_scene_diagrams::diagrams(d, r, focus, None)).to_vec(), picked_scene = picked_scene);
+ //#endregion 🔖️Command
+ 
+ //#region 🔖️Viewer

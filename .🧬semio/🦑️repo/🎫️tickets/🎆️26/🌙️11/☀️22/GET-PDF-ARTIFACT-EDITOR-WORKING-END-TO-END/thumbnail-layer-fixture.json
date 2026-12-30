@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "at-limit",
+      "marks": 20000
+    },
+    {
+      "name": "over-limit",
+      "marks": 20001
+    }
+  ],
+  "pageSize": [
+    100,
+    100
+  ],
+  "pages": 2
+}

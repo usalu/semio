@@ -50,6 +50,17 @@
     "first": "efa",
     "replay": "abc"
   },
+  "reborrow": {
+    "start": 4094,
+    "end": 4100,
+    "turns": [
+      { "width": 0, "bytes": "" },
+      { "width": 1, "bytes": "c" },
+      { "width": 2, "bytes": "d" },
+      { "width": 3, "bytes": "efa" },
+      { "width": 1, "bytes": "b" }
+    ]
+  },
   "cancel": {
     "start": 0,
     "end": 4200,

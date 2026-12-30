@@ -1,0 +1,140 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/📏️tree/🟦️.ts	2026-12-22 20:07:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/📏️tree/🟦️.ts	2026-12-22 20:07:46
+@@ -1,8 +1,8 @@
+ import{guardMachineRemovalV1}from "../../../../../🏗️build/🧹️cache-gc/🚪️removal-door/🟦️.ts";
+ import {existsSync,lstatSync,readdirSync,realpathSync} from "node:fs";
+-import {rm} from "node:fs/promises";
++import {rename,rm} from "node:fs/promises";
+ import {dirname,join,relative,resolve,sep,basename} from "node:path";
+-import {setImmediate as yieldTurn} from "node:timers/promises";
++import {setImmediate as yieldTurn,setTimeout as delay} from "node:timers/promises";
+ import {CACHE_RUNTIME_V1} from "../../../../💾️storage/🧾️ledger/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+@@ -83,10 +83,24 @@
+  if(reason!==null)throw Error(`${cargoGcRefusalTextV1(reason,"en",path,root)}\n${cargoGcRefusalTextV1(reason,"de",path,root)}`);
+ }
+ 
++/** 🧷️ The physical operations of a removal that a refilling compiler or a full disk can interrupt. */
++export type ResilientRemovalPortsV1=Readonly<{rm(path:string):Promise<unknown>;rename(from:string,to:string):Promise<unknown>;sleep(milliseconds:number):Promise<unknown>}>;
++const RESILIENT_PORTS:ResilientRemovalPortsV1=Object.freeze({rm:(path:string)=>rm(path,{recursive:true,force:true}),rename,sleep:(milliseconds:number)=>delay(milliseconds)});
++
++/** 🔁️ Removes a tree and survives its refill: `ENOTEMPTY` is retried with the declared backoff, then the tree is renamed aside and removed there; what still refills stays as that sibling for a later collection. Every other error is thrown. */
++export async function removeTreeResilientV1(path:string,ports:ResilientRemovalPortsV1=RESILIENT_PORTS):Promise<void>{
++ const gone=async(target:string):Promise<boolean>=>{try{await ports.rm(target);return true;}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOTEMPTY")throw error;return false;}};
++ for(const wait of schema.definitions.Policy.const.refillBackoffMilliseconds){if(await gone(path))return;await ports.sleep(wait);}
++ if(await gone(path))return;
++ const aside=`${path}.removing-${process.pid}-${Date.now()}`;
++ await ports.rename(path,aside);
++ await gone(aside);
++}
++
+ /** 🗑️ Deletes a candidate using the owner's physical removal operation when supplied, after the removal guard when a root is given. */
+ export async function removeCargoGcTreeV1(path:string,control:CargoGcControlV1,root?:string):Promise<void>{
+  control.signal?.throwIfAborted();
+  if(root!==undefined){assertCargoGcRemovalV1(path,root);guardMachineRemovalV1(path,"cargo-units");}
+  if(control.remove)await control.remove(path);
+- else await rm(path,{recursive:true,force:true});
++ else await removeTreeResilientV1(path);
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/📏️tree/🧬️schema/🔣️.json	2026-12-22 20:07:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/📏️tree/🧬️schema/🔣️.json	2026-12-22 20:07:46
+@@ -8,7 +8,8 @@
+      ".cache",
+      ".🧬semio/🦑️repo/⚡️cache"
+     ],
+-    "worktreeMarker": ".git"
++    "worktreeMarker": ".git",
++    "refillBackoffMilliseconds": [50, 100, 200]
+    }
+   },
+   "Messages": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🪢️supersession/🧪️tests/🟦️.ts	2026-12-22 20:07:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🪢️supersession/🧪️tests/🟦️.ts	2026-12-22 20:07:46
+@@ -112,16 +112,18 @@
+ });
+ 
+ test("a hit on a key refreshes its stored time (claim), so a key in use stays inside the grace",async()=>{
+- const{lookupUnitV1}=await import("../../../💾️store/🟦️.ts"),root=directory("hit"),tree=directory("tree-hit");mkdirSync(join(root,layout.temporary),{recursive:true});write(tree,{"h/lib.rs":"h v2"});
++ const{lookupUnitV1}=await import("../../../💾️store/🟦️.ts"),{casRootV1}=await import("../../../../../../🏗️build/🗄️cas/🗃️store/🟦️.ts"),{putCasObjectSyncV1}=await import("../../../../../../🏗️build/🗄️cas/🗃️store/🔁️sync/🟦️.ts"),root=directory("hit"),tree=directory("tree-hit"),before=process.env.SEMIO_CAS_ROOT;process.env.SEMIO_CAS_ROOT=directory("cas-hit");
++ const output={name:"o",sha256:putCasObjectSyncV1(casRootV1(),Buffer.from("o")),bytes:1,executable:false};mkdirSync(join(root,layout.temporary),{recursive:true});write(tree,{"h/lib.rs":"h v2"});
+  const slot="a".repeat(64);
+  const place=join(root,layout.entries,k("old").slice(0,2),k("old"));mkdirSync(place,{recursive:true});
+- writeFileSync(join(place,"000000000001000-v.json"),JSON.stringify({version:1,key:k("old"),slot,retention:declareV1({kind:"rust-unit",toolchain:sha("t1"),sources:[{path:"h/lib.rs",sha256:sha("h v1")}],externs:[]}),crate:"c",dependencies:[],environment:[],outputs:[],stderr:null,stdout:null,createdMs:1000}));
++ writeFileSync(join(place,"000000000001000-v.json"),JSON.stringify({version:1,key:k("old"),slot,retention:declareV1({kind:"rust-unit",toolchain:sha("t1"),sources:[{path:"h/lib.rs",sha256:sha("h v1")}],externs:[]}),crate:"c",dependencies:[],environment:[],outputs:[output],stderr:null,stdout:null,createdMs:1000}));
+  const context={cwd:root,laneRoot:undefined,environment:{},stampDirectory:undefined};
+  expect(lookupUnitV1(root,k("old"),context)?.key).toBe(k("old"));
+  const rows=await scanUnitDeclarationsV1(root);expect(Date.now()-rows[0]!.storedAt,"the lookup rewrote its stored time").toBeLessThan(10_000);
+  expect((await retireStaleUnitsV1(root,{workspace:tree,mode:"enforce",nowMs:Date.now()+1000,graceMilliseconds:60_000})).removedKeys,"stale but in use within the grace").toBe(0);
+  expect((await retireStaleUnitsV1(root,{workspace:tree,mode:"enforce",nowMs:Date.now()+120_000,graceMilliseconds:60_000})).removedKeys,"stale once the grace passed").toBe(1);
+  expect(claimUnitV1(root,k("absent"),{nowMs:5000}),"a missing key").toBe(false);
++ if(before===undefined)delete process.env.SEMIO_CAS_ROOT;else process.env.SEMIO_CAS_ROOT=before;
+ });
+ 
+ test("publishing a unit records its declaration: workspace sources with digests, the digests of the files it consumed and the toolchain, never registry files or generated roots",()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📌️pins/🟦️.ts	2026-12-22 20:07:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📌️pins/🟦️.ts	2026-12-22 20:07:46
+@@ -2,7 +2,7 @@
+ import {readFile} from "node:fs/promises";
+ import {join} from "node:path";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+-import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
++import {CAS_POLICY_V1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
+ import {createCasSlicerV1,type CasSlicerV1} from "../⏳️slices/🟦️.ts";
+ import {processIdentityForPidV1,requireProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+@@ -13,12 +13,17 @@
+ /** 📌️ Directory of the pin files of the store; one file per holder, rewritten atomically. */
+ export const casPinDirectoryV1=(root:string):string=>join(root,"v1","p");
+ 
+-/** 📌️ Pins `digests` for `holder` until `nowMs + ttlMs` (capped by the policy's lease maximum); a pin or lease protects objects from eviction, and a holder that died loses it at once. Re-pinning with the same holder replaces its earlier set (renewal). The set may hold a few hundred thousand digests: it is validated, deduplicated and ordered in slices of `slicer` (bucketed by the first two hex digits, so the order is the plain sorted one) and written as one piece, so the event loop of a server that pins its whole index is never held for seconds. */
+-export async function pinCasV1(root:string,policy:Pick<CasPolicyV1,"leaseMaxMs">,holder:string,digests:readonly string[],ttlMs:number,nowMs:number,pid:number=process.pid,slicer?:CasSlicerV1):Promise<void>{
++/** 📌️ Pins `digests` for `holder` until `nowMs + ttlMs` (capped by the policy's lease maximum); a pin or lease protects objects from eviction, and a holder that died loses it at once. With `limitBytes` the pin covers only the oldest digests (the given order) whose objects fit the bound; the newer ones are shed, a missing object costs nothing. Re-pinning with the same holder replaces its earlier set (renewal). The set may hold a few hundred thousand digests: it is validated, deduplicated and ordered in slices of `slicer` (bucketed by the first two hex digits, so the order is the plain sorted one) and written as one piece, so the event loop of a server that pins its whole index is never held for seconds. */
++export async function pinCasV1(root:string,policy:Pick<CasPolicyV1,"leaseMaxMs">&Partial<Pick<CasPolicyV1,"fanOutHexLength">>,holder:string,digests:readonly string[],ttlMs:number,nowMs:number,pid:number=process.pid,slicer?:CasSlicerV1,limitBytes?:number):Promise<void>{
+  if(!HOLDER.test(holder))throw refuseBuildV1("invalid","cas.valid-pin-holder-required");
+  const turn=slicer??createCasSlicerV1(8),buckets=new Map<string,Set<string>>();
++ const fanOut=policy.fanOutHexLength??CAS_POLICY_V1.fanOutHexLength;let covered=0;
+  for(const digest of digests){
+   if(!DIGEST.test(digest))throw refuseBuildV1("invalid","cas.valid-digest-required");
++  if(limitBytes!==undefined&&!buckets.get(digest.slice(0,2))?.has(digest)){
++   covered+=await lstat(join(root,"v1","o",digest.slice(0,fanOut),digest.slice(fanOut))).then(info=>info.size,error=>{if((error as NodeJS.ErrnoException).code==="ENOENT")return 0;throw error;});
++   if(covered>limitBytes)break;
++  }
+   const prefix=digest.slice(0,2);let bucket=buckets.get(prefix);if(bucket===undefined)buckets.set(prefix,bucket=new Set());bucket.add(digest);
+   await turn.turn();
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📌️pins/🧪️tests/🟦️.ts	2026-12-22 20:07:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📌️pins/🧪️tests/🟦️.ts	2026-12-22 20:07:46
+@@ -49,7 +49,7 @@
+  }
+ });
+ 
+-test("a pin names its holder by pid and creation time: a reused pid frees it, a pin from before the start time was recorded is judged by its pid alone",async()=>{
++test("a pin names its holder by pid and creation time: a reused pid frees it, a pin with a malformed start time is refused",async()=>{
+  const root=mkdtempSync(join(tmpdir(),"semio-pin-id-")),directory=casPinDirectoryV1(root),digest="a".repeat(64);
+  try{
+   await pinCasV1(root,{leaseMaxMs:3_600_000},"mine",[digest],60_000,Date.now());
+@@ -58,11 +58,6 @@
+   writeFileSync(join(directory,"reused.json"),JSON.stringify({version:1,holder:"reused",pid:process.pid,startMs:1_000,expiresAtMs:Date.now()+60_000,digests:["b".repeat(64)]}));
+   expect([...(await readCasPinsV1(root,Date.now())).keys()]).toEqual([digest]);
+   expect(existsSync(join(directory,"reused.json"))).toBe(false);
+-  writeFileSync(join(directory,"legacy.json"),JSON.stringify({version:1,holder:"legacy",pid:process.pid,expiresAtMs:Date.now()+60_000,digests:["c".repeat(64)]}));
+-  expect([...(await readCasPinsV1(root,Date.now())).keys()].sort()).toEqual([digest,"c".repeat(64)].sort());
+-  writeFileSync(join(directory,"legacy.json"),JSON.stringify({version:1,holder:"legacy",pid:2_000_000_000,expiresAtMs:Date.now()+60_000,digests:["c".repeat(64)]}));
+-  expect([...(await readCasPinsV1(root,Date.now())).keys()]).toEqual([digest]);
+-  expect(existsSync(join(directory,"legacy.json"))).toBe(false);
+   writeFileSync(join(directory,"bad.json"),JSON.stringify({version:1,holder:"bad",pid:process.pid,startMs:"x",expiresAtMs:Date.now()+60_000,digests:["d".repeat(64)]}));
+   await expect(readCasPinsV1(root,Date.now())).rejects.toThrow(/startMs/u);
+  }finally{rmSync(root,{recursive:true,force:true});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📒️ledger/🟦️.ts	2026-12-22 20:07:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📒️ledger/🟦️.ts	2026-12-22 20:07:46
+@@ -38,7 +38,8 @@
+  for(const name of names)if(SEGMENT.test(name)&&name!==BASE){try{if(nowMs-(await stat(join(directory,name))).mtimeMs>=policy.ledgerQuietMs)quiet.push(name);}catch{}}
+  const rows=[...folded].filter(([digest])=>live.has(digest)).sort((left,right)=>left[0]<right[0]?-1:1).map(([d,t])=>JSON.stringify({d,t})).join("\n");
+  const target=join(directory,BASE),temporary=join(directory,`.${BASE}.${process.pid}.${Math.random().toString(36).slice(2)}`);
+- try{await writeFile(temporary,rows?rows+"\n":"");await rename(temporary,target);}catch(error){await unlink(temporary).catch(()=>undefined);throw error;}
++ const text=rows?rows+"\n":"";
++ if(await readFile(target,"utf8").catch(()=>undefined)!==text)try{await writeFile(temporary,text);await rename(temporary,target);}catch(error){await unlink(temporary).catch(()=>undefined);throw error;}
+  for(const name of quiet)await unlink(join(directory,name)).catch(()=>undefined);
+  return quiet.length;
+ }

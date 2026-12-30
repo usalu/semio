@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "name": "native ring torus",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "name": "partial sweep",
+      "mutation": "partial",
+      "accepted": false
+    },
+    {
+      "name": "mismatched trim",
+      "mutation": "trim",
+      "accepted": false
+    },
+    {
+      "name": "reversed winding",
+      "mutation": "winding",
+      "accepted": false
+    },
+    {
+      "name": "wrong curve geometry",
+      "mutation": "circle",
+      "accepted": false
+    },
+    {
+      "name": "flipped surface",
+      "mutation": "flipped",
+      "accepted": false
+    },
+    {
+      "name": "extra shell face",
+      "mutation": "ambiguous",
+      "accepted": false
+    },
+    {
+      "name": "wrong vertex",
+      "mutation": "vertex",
+      "accepted": false
+    }
+  ]
+}

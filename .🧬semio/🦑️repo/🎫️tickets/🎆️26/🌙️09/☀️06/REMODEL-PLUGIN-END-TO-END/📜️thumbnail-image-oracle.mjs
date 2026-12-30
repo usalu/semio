@@ -1,0 +1,13 @@
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+const require = createRequire(process.cwd() + "/package.json");
+const { PNG } = require("pngjs");
+const sharp = require("sharp");
+const path = "✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️thumbnails/🧪️tests/🧫️fixtures/🔣️.json";
+const fixture = JSON.parse(readFileSync(path, "utf8"));
+const png = new PNG({ width: fixture.width, height: fixture.height });
+png.data = Buffer.from(fixture.pixels);
+const encoded = PNG.sync.write(png);
+const result = await sharp(encoded).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+if (result.info.width !== fixture.width || result.info.height !== fixture.height || !result.data.equals(Buffer.from(fixture.pixels))) throw Error("independent decoder disagrees with fixture");
+console.log("pngjs/sharp agree on " + fixture.width + "×" + fixture.height + " RGBA fixture; " + encoded.length + " bytes");

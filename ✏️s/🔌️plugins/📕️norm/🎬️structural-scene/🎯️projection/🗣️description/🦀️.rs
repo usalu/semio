@@ -1,6 +1,7 @@
 //! 🗣️ Text alternative of a scene in English and German: a summary paragraph and a per-entity listing for screen readers and the table twin.
 
 use crate::{CheckStatus, EntityKind, LocalizedCopy, SceneEntity, StructuralScene};
+use semio_s_plugin_norm_compliance::{german_number, percent_text};
 
 /// 🏷️ Plural display name and default layer id of an entity kind.
 pub fn kind_text(kind: EntityKind) -> (&'static str, &'static str, &'static str) {
@@ -28,14 +29,11 @@ fn status(s: CheckStatus) -> (&'static str, &'static str) {
     }
 }
 
-fn percent(ratio: f64) -> String {
-    format!("{:.0} %", ratio * 100.0)
-}
-
 fn utilisation_text(e: &SceneEntity) -> Option<(String, String)> {
     e.utilisation.as_ref().map(|u| {
         let (en, de) = status(u.status);
-        (format!("utilisation {}, {en}{}", percent(u.ratio), if u.stale { ", stale" } else { "" }), format!("Ausnutzung {}, {de}{}", percent(u.ratio), if u.stale { ", veraltet" } else { "" }))
+        let (of_en, of_de) = u.ratio.map_or_else(Default::default, |ratio| (format!("utilisation {}, ", percent_text(ratio)), format!("Ausnutzung {}, ", german_number(percent_text(ratio)))));
+        (format!("{of_en}{en}{}", if u.stale { ", stale" } else { "" }), format!("{of_de}{de}{}", if u.stale { ", veraltet" } else { "" }))
     })
 }
 
@@ -55,10 +53,10 @@ pub fn describe(scene: &StructuralScene) -> LocalizedCopy {
         Some(b) if b.1.ratio >= c.1.ratio => Some(b),
         _ => Some(c),
     });
-    if let Some((e, u)) = worst {
+    if let Some((e, u, ratio)) = worst.and_then(|(e, u)| u.ratio.map(|ratio| (e, u, ratio))) {
         let (se, sd) = status(u.status);
-        en.push_str(&format!(" Governing utilisation {} at {} ({se}).", percent(u.ratio), e.accessible_name.en));
-        de.push_str(&format!(" Maßgebende Ausnutzung {} bei {} ({sd}).", percent(u.ratio), e.accessible_name.de));
+        en.push_str(&format!(" Governing utilisation {} at {} ({se}).", percent_text(ratio), e.accessible_name.en));
+        de.push_str(&format!(" Maßgebende Ausnutzung {} bei {} ({sd}).", german_number(percent_text(ratio)), e.accessible_name.de));
     }
     let failing = scene.entities.iter().filter(|e| e.utilisation.as_ref().is_some_and(|u| u.status == CheckStatus::Fail)).count();
     if failing > 0 {

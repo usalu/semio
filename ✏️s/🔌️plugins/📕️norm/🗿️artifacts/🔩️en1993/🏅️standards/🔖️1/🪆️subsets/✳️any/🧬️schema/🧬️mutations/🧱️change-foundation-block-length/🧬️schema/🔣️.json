@@ -31,6 +31,7 @@
     },
     "newBlockLength": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Block length a_2 (along the plate length)",

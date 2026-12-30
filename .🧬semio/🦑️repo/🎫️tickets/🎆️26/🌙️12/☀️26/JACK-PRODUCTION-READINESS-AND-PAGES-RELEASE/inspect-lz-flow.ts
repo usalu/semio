@@ -1,0 +1,3 @@
+import{readdir,readFile}from'node:fs/promises';const root=process.cwd(),runs=root+'/.cache/f/runs';
+for(const n of await readdir(runs)){if(!n.startsWith('20261229T'))continue;const s=await readFile(`${runs}/${n}/run.json`,'utf8').catch(()=> '');if(n==='20261229T114136695Z-18236-460kcg'||/browser-tools.*flow/i.test(s)){console.log('RUN',n,s.slice(0,1200));const l=await readFile(`${runs}/${n}/output.log`,'utf8').catch(()=> '');console.log('TAIL',l.slice(-4500));}}
+for(const n of await readdir(import.meta.dir+'/🗑️generated'))if(/flow.*\.log|\.log.*flow/i.test(n)){const s=await readFile(import.meta.dir+'/🗑️generated/'+n,'utf8').catch(()=> '');console.log('FLOWLOG',n,'length',s.length,'TAIL',s.slice(-1500));}

@@ -1,0 +1,348 @@
+[
+  {
+    "title": "captured text and offset survive live query changes",
+    "payload": {
+      "kind": "replace-match",
+      "query": "First",
+      "replacement": "",
+      "page": 2,
+      "object": "p1:t0",
+      "offset": 6,
+      "matchCase": false
+    },
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": {
+      "kind": "replace-match",
+      "query": "First",
+      "replacement": "",
+      "page": 2,
+      "object": "p1:t0",
+      "offset": 6,
+      "matchCase": false
+    }
+  },
+  {
+    "title": "captured visibility survives live layer changes",
+    "payload": {
+      "kind": "replace-all",
+      "query": "First",
+      "replacement": "Changed",
+      "layers": [
+        "layerA"
+      ],
+      "hidden": false,
+      "matchCase": true,
+      "locale": "de"
+    },
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": {
+      "kind": "replace-all",
+      "query": "First",
+      "replacement": "Changed",
+      "layers": [
+        "layerA"
+      ],
+      "hidden": false,
+      "matchCase": true,
+      "locale": "de"
+    }
+  },
+  {
+    "title": "hidden variant stays distinct",
+    "payload": {
+      "kind": "replace-all",
+      "query": "First",
+      "replacement": "Changed",
+      "layers": [],
+      "hidden": true,
+      "matchCase": true,
+      "locale": "de"
+    },
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": {
+      "kind": "replace-all",
+      "query": "First",
+      "replacement": "Changed",
+      "layers": [],
+      "hidden": true,
+      "matchCase": true,
+      "locale": "de"
+    }
+  },
+  {
+    "title": "revision differs at final byte",
+    "payload": {
+      "kind": "replace-match",
+      "query": "First",
+      "replacement": "",
+      "page": 2,
+      "object": "p1:t0",
+      "offset": 6,
+      "matchCase": false
+    },
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111112"
+    },
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": null
+  },
+  {
+    "title": "different document, same revision",
+    "payload": {
+      "kind": "replace-match",
+      "query": "First",
+      "replacement": "",
+      "page": 2,
+      "object": "p1:t0",
+      "offset": 6,
+      "matchCase": false
+    },
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": {
+      "instance": 7,
+      "document": "beta",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": null
+  },
+  {
+    "title": "different instance, same document and revision",
+    "payload": {
+      "kind": "replace-all",
+      "query": "First",
+      "replacement": "Changed",
+      "layers": [
+        "layerA"
+      ],
+      "hidden": false,
+      "matchCase": true,
+      "locale": "de"
+    },
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": {
+      "instance": 8,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": null
+  },
+  {
+    "title": "preview carries no committed authority",
+    "payload": {
+      "kind": "replace-match",
+      "query": "First",
+      "replacement": "",
+      "page": 2,
+      "object": "p1:t0",
+      "offset": 6,
+      "matchCase": false
+    },
+    "render": null,
+    "admitted": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": null
+  },
+  {
+    "title": "missing command admission authority",
+    "payload": {
+      "kind": "replace-all",
+      "query": "First",
+      "replacement": "Changed",
+      "layers": [
+        "layerA"
+      ],
+      "hidden": false,
+      "matchCase": true,
+      "locale": "de"
+    },
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": null,
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": null
+  },
+  {
+    "title": "inactive or absent target",
+    "payload": null,
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "editing": true,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": null
+  },
+  {
+    "title": "read only surface",
+    "payload": {
+      "kind": "replace-match",
+      "query": "First",
+      "replacement": "",
+      "page": 2,
+      "object": "p1:t0",
+      "offset": 6,
+      "matchCase": false
+    },
+    "render": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "admitted": {
+      "instance": 7,
+      "document": "alpha",
+      "revision": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "editing": false,
+    "live": {
+      "query": "Second",
+      "replacement": "New",
+      "page": 3,
+      "object": "p2:t0",
+      "offset": 1,
+      "layers": "hidden",
+      "matchCase": true
+    },
+    "expected": null
+  }
+]

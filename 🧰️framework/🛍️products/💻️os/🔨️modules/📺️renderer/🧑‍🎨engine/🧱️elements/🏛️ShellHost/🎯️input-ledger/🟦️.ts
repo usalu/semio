@@ -583,6 +583,8 @@ export type GestureSampleLaneV1<Sample, Extra> = GestureBarrierLaneV1 & {
   readonly begin: (gestureId: number, sample: Sample, extra: Extra) => void;
   /** 🖱️ pointermove: appended to the owed live batch (inside or outside a gesture — hover moves batch too). */
   readonly offer: (sample: Sample) => void;
+  /** 🧺️ Appends one ordered delivery before the first sample can start a send. */
+  readonly offerBatch: (samples: readonly Sample[]) => void;
   /** 🖱️ pointerup: discrete, always sent, always after every owed sample. */
   readonly end: (sample: Sample, extra: Extra) => void;
   /** 🖱️ pointerleave / capture loss: a cancel, never a forged release. No-op outside a gesture. */
@@ -608,6 +610,7 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
   const maxBatch = Math.max(1, ports.maxBatch ?? GESTURE_LANE_MAX_BATCH_V1);
   type Owed = { phase: "task"; run: () => void | Promise<unknown> } | { phase: "begin"; gestureId: number; sample: Sample; extra: Extra } | { phase: "live"; gestureId: number | null; samples: Sample[] } | { phase: "end"; gestureId: number; sample: Sample; extra: Extra } | { phase: "cancel"; gestureId: number; sample: Sample | null };
   const owed: Owed[] = [];
+  let head = 0;
   let inFlight = false;
   let sent = 0;
   let active: number | null = null;
@@ -619,8 +622,11 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
 
   const pump = (): void => {
     if (inFlight) return;
-    const next = owed.shift();
+    const next = owed[head];
     if (next === undefined) return;
+    head += 1;
+    if (head === owed.length) { owed.length = 0; head = 0; }
+    else if (head >= 64 && head * 2 >= owed.length) { owed.splice(0, head); head = 0; }
     inFlight = true;
     sent += 1;
     let settled: void | Promise<unknown>;
@@ -645,6 +651,15 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
       });
   };
 
+  const append = (sample: Sample): void => {
+    const tail = owed[owed.length - 1];
+    if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && (tail.samples.length < maxBatch || ports.overflow?.() === "newest")) {
+      if (tail.samples.length >= maxBatch) tail.samples.shift();
+      tail.samples.push(sample);
+    }
+    else owed.push({ phase: "live", gestureId: active, samples: [sample] });
+  };
+
   return {
     begin(gestureId, sample, extra) {
       active = gestureId;
@@ -653,12 +668,11 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
       pump();
     },
     offer(sample) {
-      const tail = owed[owed.length - 1];
-      if (tail !== undefined && tail.phase === "live" && tail.gestureId === active && (tail.samples.length < maxBatch || ports.overflow?.() === "newest")) {
-        if (tail.samples.length >= maxBatch) tail.samples.shift();
-        tail.samples.push(sample);
-      }
-      else owed.push({ phase: "live", gestureId: active, samples: [sample] });
+      append(sample);
+      pump();
+    },
+    offerBatch(samples) {
+      for (const sample of samples) append(sample);
       pump();
     },
     end(sample, extra) {
@@ -685,10 +699,10 @@ export function createGestureSampleLaneV1<Sample, Extra>(ports: GestureSampleLan
       owed.push({ phase: "task", run });
       pump();
     },
-    pending: () => inFlight || owed.length > 0,
+    pending: () => inFlight || head < owed.length,
     held: () => press?.promise ?? null,
     inFlight: () => inFlight,
-    owed: () => owed.reduce((count, item) => count + (item.phase === "live" ? item.samples.length : 1), 0),
+    owed: () => owed.slice(head).reduce((count, item) => count + (item.phase === "live" ? item.samples.length : 1), 0),
     sent: () => sent,
     activeGesture: () => active,
   };

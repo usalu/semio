@@ -1,0 +1,24 @@
+{
+  "roots": {
+    "✏️s/retained.rs": "pub fn kept() -> u8 { 5 }\n",
+    "✏️s/owner.ts": "export const selector = 'previous';\n",
+    "✏️s/ws/member/src/lib.rs": "pub fn version() -> u8 { 1 }\n",
+    "✏️s/ws/Cargo.toml": "[workspace]\nmembers = [\"member\"]\nresolver = \"2\"\n",
+    "✏️s/ws/Cargo.lock": "version = 4\n\n[[package]]\nname = \"sheet-model\"\nversion = \"0.1.0\"\n",
+    "✏️s/ws/member/Cargo.toml": "[package]\nname = \"sheet-model\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  },
+  "first": {
+    "✏️s/ws/member/src/lib.rs": "pub fn version() -> u8 { 2 }\n"
+  },
+  "second": {
+    "✏️s/owner.ts": "export const selector = 'shown';\n"
+  },
+  "expected": {
+    "✏️s/retained.rs": "pub fn kept() -> u8 { 5 }\n",
+    "✏️s/owner.ts": "export const selector = 'shown';\n",
+    "✏️s/ws/member/src/lib.rs": "pub fn version() -> u8 { 2 }\n",
+    "✏️s/ws/Cargo.toml": "[workspace]\nmembers = [\"member\"]\nresolver = \"2\"\n",
+    "✏️s/ws/Cargo.lock": "version = 4\n\n[[package]]\nname = \"sheet-model\"\nversion = \"0.1.0\"\n",
+    "✏️s/ws/member/Cargo.toml": "[package]\nname = \"sheet-model\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"
+  }
+}

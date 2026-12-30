@@ -137,6 +137,7 @@ impl En1995Snapshot {
                 bridge_a: 0.0,
                 bridge_b: 0.0,
                 bridge_crowd_per_m2: 0.0,
+                bridge_deck_width_m: 0.0,
                 actions: vec![
                     CharacteristicAction {
                         id: "g".into(),
@@ -185,16 +186,20 @@ impl En1995Snapshot {
                 steel_plate_thickness_m: 0.0,
                 shear_planes: 1,
                 f_u_k: 400_000_000.0,
+                load_direction: LoadDirection::NotEntered,
+                load_angle_rad: 0.0,
                 actions: vec![
                     ConnectionAction {
                         id: "g".into(),
                         kind: ActionKind::Permanent,
+                        category: ImposedCategory::NotImposed,
                         load_duration: LoadDurationClass::Permanent,
                         f_k_n: 8_000.0,
                     },
                     ConnectionAction {
                         id: "q".into(),
                         kind: ActionKind::Imposed,
+                        category: ImposedCategory::A,
                         load_duration: LoadDurationClass::Medium,
                         f_k_n: 10_000.0,
                     },
@@ -256,6 +261,7 @@ impl En1995Snapshot {
                     bridge_a: 0.0,
                     bridge_b: 0.0,
                     bridge_crowd_per_m2: 0.0,
+                    bridge_deck_width_m: 0.0,
                     actions: vec![
                         CharacteristicAction {
                             id: "g".into(),
@@ -313,6 +319,7 @@ impl En1995Snapshot {
                     bridge_a: 0.0,
                     bridge_b: 0.0,
                     bridge_crowd_per_m2: 0.0,
+                    bridge_deck_width_m: 0.0,
                     actions: vec![CharacteristicAction {
                         id: "g".into(),
                         kind: ActionKind::Permanent,
@@ -347,9 +354,12 @@ impl En1995Snapshot {
                 steel_plate_thickness_m: 0.0,
                 shear_planes: 1,
                 f_u_k: 600_000_000.0,
+                load_direction: LoadDirection::NotEntered,
+                load_angle_rad: 0.0,
                 actions: vec![ConnectionAction {
                     id: "q".into(),
                     kind: ActionKind::Imposed,
+                    category: ImposedCategory::C,
                     load_duration: LoadDurationClass::Medium,
                     f_k_n: 8_000.0,
                 }],
@@ -402,7 +412,8 @@ impl En1995Snapshot {
                 bridge_a: 15.0,
                 bridge_b: 4.0,
                 bridge_crowd_per_m2: 1.0,
-                actions: vec![],
+                bridge_deck_width_m: 0.0,
+                actions: vec![CharacteristicAction { id: "g".into(), kind: ActionKind::Permanent, category: ImposedCategory::NotImposed, load_duration: LoadDurationClass::Permanent, q_line_n_per_m: 1765.8, f_point_n: 0.0, m_k_nm: 0.0, v_k_n: 0.0, n_k_n: 0.0, n_t_k_n: 0.0, f_c90_k_n: 0.0 }],
             }],
             connections: vec![],
             placements: vec![],
@@ -453,7 +464,8 @@ impl En1995Snapshot {
                 bridge_a: 9.0,
                 bridge_b: 5.5,
                 bridge_crowd_per_m2: 5.0,
-                actions: vec![],
+                bridge_deck_width_m: 0.0,
+                actions: vec![CharacteristicAction { id: "g".into(), kind: ActionKind::Permanent, category: ImposedCategory::NotImposed, load_duration: LoadDurationClass::Permanent, q_line_n_per_m: 588.6, f_point_n: 0.0, m_k_nm: 0.0, v_k_n: 0.0, n_k_n: 0.0, n_t_k_n: 0.0, f_c90_k_n: 0.0 }],
             }],
             connections: vec![],
             placements: vec![],
@@ -477,7 +489,7 @@ impl En1995Snapshot {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1995_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1995_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1995_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1995_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 🪵 Timber strength properties in SI (Pa, kg/m³) from EN 338 / EN 14080 tables.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -808,7 +820,7 @@ pub enum ActionKind {
     Accidental,
 }
 
-/// 🏢 Category of an action for the combination factors psi (EN 1990 Table A1.1): imposed load categories A to H and the snow row for sites above 1000 m a.s.l.
+/// 🏢 Category of an action for the combination factors psi (EN 1990 Table A1.1): imposed load categories A to H and the snow rows for sites up to and above 1000 m a.s.l.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -824,6 +836,7 @@ pub enum ImposedCategory {
     F,
     G,
     H,
+    SnowLow,
     SnowHigh,
 }
 
@@ -883,6 +896,7 @@ pub struct CharacteristicAction {
 pub struct ConnectionAction {
     pub id: String,
     pub kind: ActionKind,
+    pub category: ImposedCategory,
     pub load_duration: LoadDurationClass,
     #[dsl(unit = "N")]
     pub f_k_n: f64,
@@ -931,6 +945,9 @@ pub enum StrengthClass {
     Gl32c,
     Lvl32,
     Clt100,
+    T14,
+    T22,
+    T30,
 }
 
 impl StrengthClass {
@@ -973,6 +990,9 @@ impl StrengthClass {
             Self::Gl32c => "GL32c",
             Self::Lvl32 => "LVL32",
             Self::Clt100 => "CLT100",
+            Self::T14 => "T14",
+            Self::T22 => "T22",
+            Self::T30 => "T30",
         }
     }
     /// 🔎 The catalogue entry of an id, `None` for an id outside the catalogue.
@@ -1014,6 +1034,9 @@ impl StrengthClass {
             "GL32c" => Some(Self::Gl32c),
             "LVL32" => Some(Self::Lvl32),
             "CLT100" => Some(Self::Clt100),
+            "T14" => Some(Self::T14),
+            "T22" => Some(Self::T22),
+            "T30" => Some(Self::T30),
             _ => None,
         }
     }
@@ -1056,6 +1079,9 @@ impl StrengthClass {
             Self::Gl32c => if german { "GL32c — Brettschichtholz kombiniert" } else { "GL32c — glulam combined" },
             Self::Lvl32 => if german { "LVL 32 — Furnierschichtholz" } else { "LVL 32 — laminated veneer lumber" },
             Self::Clt100 => if german { "BSP 100 — Brettsperrholz" } else { "CLT 100 — cross-laminated timber" },
+            Self::T14 => if german { "T14 — Nadelholz-Festigkeitsklasse aus Zugversuchen" } else { "T14 — softwood strength class from tension tests" },
+            Self::T22 => if german { "T22 — Nadelholz-Festigkeitsklasse aus Zugversuchen" } else { "T22 — softwood strength class from tension tests" },
+            Self::T30 => if german { "T30 — Nadelholz-Festigkeitsklasse aus Zugversuchen" } else { "T30 — softwood strength class from tension tests" },
         }
     }
 }
@@ -1114,6 +1140,9 @@ pub struct TimberMember {
     pub bridge_b: f64,
     /// 📑️ Pedestrian crowd density for Annex B (1/m²).
     pub bridge_crowd_per_m2: f64,
+    /// 📏️ Width of the deck whose crowd load the girder carries [m]; 0 is not entered.
+    #[dsl(unit = "m")]
+    pub bridge_deck_width_m: f64,
     #[dsl(table)]
     pub actions: Vec<CharacteristicAction>,
 }
@@ -1129,6 +1158,18 @@ pub enum FastenerType {
     Screw,
     Bolt,
     Dowel,
+}
+
+/// 🧭️ Direction of the load of a timber connection against the grain of its members; [`LoadDirection::AtAngle`] reads `load_angle_rad`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum LoadDirection {
+    NotEntered,
+    AlongGrain,
+    AtAngle,
 }
 
 /// 🔗 Dowel-type timber connection (nails/screws/bolts/dowels) — SI base units.
@@ -1164,6 +1205,8 @@ pub struct TimberConnection {
     pub shear_planes: u32,
     #[dsl(unit = "Pa")]
     pub f_u_k: f64,
+    pub load_direction: LoadDirection,
+    pub load_angle_rad: f64,
     #[dsl(table)]
     pub actions: Vec<ConnectionAction>,
 }
@@ -1301,6 +1344,8 @@ pub struct PanelLayer {
 pub struct Panel {
     pub id: String,
     pub strength_class: StrengthClass,
+    pub service_class: u8,
+    pub load_duration: LoadDurationClass,
     #[dsl(table)]
     pub layers: Vec<PanelLayer>,
     #[dsl(unit = "m")]

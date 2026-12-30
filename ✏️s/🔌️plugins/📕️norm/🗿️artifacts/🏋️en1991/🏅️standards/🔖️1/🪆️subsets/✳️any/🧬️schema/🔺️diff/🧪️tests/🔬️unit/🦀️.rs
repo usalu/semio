@@ -1,7 +1,7 @@
 use semio_s_artifact_norm_en1991_mut_gravity_floors::GravityFloorsMutation;
 use semio_s_artifact_norm_en1991_diff::*;
 use semio_s_artifact_norm_en1991_mutations::En1991Mutation;
-use protocol::{apply_diff_cold, DiffAlgebra, Mutation as _, MutationDiff};
+use protocol::{apply_diff_cold, DiffAlgebra};
 use protocol::ColdMutationDiff;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 

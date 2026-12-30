@@ -66,7 +66,7 @@ pub mod derived_composition {
 pub use derived_composition::*;
 //#endregion 🎹️DerivedComposition
 
-pub use semio_s_artifact_stdio_epw_snapshot::standards::energyplus::subsets::any::io::natural::{decode_epw, encode_epw, parse_location_line, parse_record_line, sniff_real_bytes};
+pub use semio_s_artifact_stdio_epw_snapshot::standards::energyplus::subsets::any::io::natural::{decode_epw, encode_epw, parse_location_fields, parse_location_line, parse_record_fields, parse_record_line, sniff_real_bytes};
 
 //#region 🧪️Tests
 

@@ -1,0 +1,86 @@
+{
+  "limit": 262144,
+  "packages": [
+    {
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📚️worksheet-name/📦️packages/🦀️rust/Cargo.toml",
+      "files": [
+        "🦀️.rs",
+        "blank-original.rs",
+        "blank-payload.rs",
+        "collector.rs",
+        "slot.rs",
+        "metadata-lookahead.rs",
+        "metadata-count.rs",
+        "metadata-collector.rs",
+        "metadata-owner.rs"
+      ],
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📚️worksheet-name"
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📚️worksheet-name/🧱️foundation/📦️packages/🦀️rust/Cargo.toml",
+      "files": [
+        "blank-document.rs",
+        "part-fields.rs",
+        "sheet-entry.rs",
+        "metadata-field.rs",
+        "metadata-view.rs",
+        "metadata-groups.rs",
+        "workbook-frame.rs",
+        "xml-parts-frame.rs",
+        "opc-frame.rs"
+      ],
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/📚️worksheet-name"
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧭️edit-rules/📦️packages/🦀️rust/Cargo.toml",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🧭️edit-rules",
+      "files": [
+        "🦀️.rs",
+        "projections.rs"
+      ]
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎯️cell-selection/📦️packages/🦀️rust/Cargo.toml",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎯️cell-selection",
+      "files": [
+        "🦀️.rs"
+      ]
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🔎️find/📦️packages/🦀️rust/Cargo.toml",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🔎️find",
+      "files": [
+        "discovery.rs",
+        "job.rs",
+        "matcher.rs",
+        "scan.rs",
+        "selection.rs",
+        "view.rs",
+        "visibility.rs",
+        "🦀️.rs"
+      ]
+    },
+    {
+      "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/👁️viewer/📦️packages/🦀️rust/Cargo.toml",
+      "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/👁️viewer",
+      "files": [
+        "🎚️config/🧬️schema/🦀️.rs",
+        "🎭️modes/👁️view/🦀️.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/cartesian-geometry.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/chart-cache.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/link-preview.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/note-preview.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/picture-metadata.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/picture-raster.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/pie-geometry.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/thread-preview.rs",
+        "🎭️modes/👁️view/🪟️windows/🪟️main/🦀️.rs",
+        "👥️presence/🧬️schema/🦀️.rs",
+        "🦀️.rs"
+      ]
+    }
+  ],
+  "base": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/📦️packages/🦀️rust/🦀️.rs",
+  "maxFiles": 32,
+  "maxLines": 4000
+}

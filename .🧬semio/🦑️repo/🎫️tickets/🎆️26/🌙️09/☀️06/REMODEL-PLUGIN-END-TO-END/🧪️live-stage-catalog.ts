@@ -1,0 +1,15 @@
+import * as plugin from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs";
+import { sharedCatalogV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🟨️.mjs";
+import { fileURLToPath } from "node:url";
+import {readFileSync} from "node:fs";
+await plugin.libraryBootstrap;
+const root=process.argv[2] ?? fileURLToPath(new URL("../../../../../../../",import.meta.url));
+const registry=JSON.parse(readFileSync(root+"/📋️build-owners.json","utf8"));
+const providers=registry.catalogProviders.filter(row=>row.consumerRoots.some(r=>"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript".startsWith(r+"/") ));
+const context={workspaceRoot:root,preparationControl:{advance:async()=>{}}};
+const shared=await sharedCatalogV1(root,registry,providers,context);
+const target="stage-local-site-remodel-react-release";
+const rows=plugin.cacheInternals.collectPlaygroundCatalog(shared.files,root,shared.contributions);
+console.log(JSON.stringify({providers:providers.length,files:shared.files.length,remodelManifest:shared.files.filter(x=>x.includes("🌎️hub/🧩️compositions/📸️remodel/🧩️component")),rows:rows.filter(x=>x.variant==='remodel').map(x=>({variant:x.variant,pluginId:x.pluginId,devContribution:x.devContribution}))}));
+const generated=await plugin.cacheInternals.playgroundPreparationTargets(shared.files,root,"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript",{},shared.contributions,context,[target]);
+console.log(JSON.stringify({present:!!generated[target],dependsOn:generated[target]?.dependsOn,admission:generated[target]?.metadata?.semio?.runtimeInputAdmission}));

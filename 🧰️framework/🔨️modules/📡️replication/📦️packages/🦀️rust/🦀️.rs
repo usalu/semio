@@ -65,7 +65,7 @@ pub use semio_framework_value as value;
 
 pub mod causal {
     pub use semio_framework_replication_causal::{CausalIdentityObservation,RetainedDagObservation};
-    pub use semio_framework_replication_causal::RetainedMutationPayloadComparison;
+    pub use semio_framework_replication_causal::{RetainedMutationPayloadComparison, RetainedTransitionRowComparison, ScopedTransitionRowComparison};
     pub use semio_framework_replication_causal::binary::retained::RetainedCausalBatchReceiver;
     pub use semio_framework_replication_causal::original_seeds;
     pub use semio_framework_replication_causal::{CausalPayload, ArtifactDiff, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES, FrontierComparison, FrontierSummary, InsertResult, InverseMutation, MUTATION_DAG_CAPACITY, MUTATION_DAG_IDENTIFIER_BYTES, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_id_for_edit_operation, mutation_ids_for_edit};
@@ -127,7 +127,7 @@ pub mod format {
 }
 
 pub mod ids {
-    pub use semio_framework_replication_ids::{ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+    pub use semio_framework_replication_ids::{ActorId, ArtifactId, ArtifactVersion, EDIT_MAXIMUM_BYTES, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
 }
 
 pub mod io {

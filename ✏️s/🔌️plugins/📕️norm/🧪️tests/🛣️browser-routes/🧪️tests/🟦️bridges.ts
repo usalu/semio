@@ -1,6 +1,6 @@
 /** 🌉️ Verifies the extended DIN V 18599 thermal-bridge evidence workflow in each locale. */
 import { expect, test } from "bun:test";
-import { fillNormDraft, normRouteBaseUrlV1, normRouteChromiumV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
+import { fillNormDraft, normRouteBaseUrlV1, normRouteChromiumV1, openNormRoutePageV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
 import { NORM_ROUTE_POLICY_V1 as policy } from "../⚖️verdict/🟦️.ts";
 import routeCases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
@@ -17,7 +17,7 @@ for (const [locale, properties, save, category, coverage, yes, no, unlisted, rem
   served(`the DIN V 18599 editor saves and clears the extended thermal-bridge correction in ${locale}`, async () => {
     const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
     try {
-      const page = await browser.newPage({ locale, viewport: { width: 1440, height: 1000 } });
+      const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
       await page.goto(new URL("#din18599", origin!).href, { waitUntil: "commit" });
       const shell = page.locator('[data-shell-id="din18599"][data-shell-ready]');
       await shell.waitFor({ timeout: policy.shellWaitMs });

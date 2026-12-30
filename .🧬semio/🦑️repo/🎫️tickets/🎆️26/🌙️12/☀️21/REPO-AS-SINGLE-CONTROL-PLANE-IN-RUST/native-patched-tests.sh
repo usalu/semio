@@ -1,0 +1,3 @@
+#!/bin/sh
+export CARGO_HOME=/private/tmp/claude-501/s/021920679700/scratchpad/cargo-home SEMIO_NATIVE_TARGET=/private/tmp/claude-501/s/021920679700/scratchpad/native CARGO_RESOLVER_LOCKFILE_PATH=/private/tmp/claude-501/s/021920679700/scratchpad/native/lock/Cargo.lock
+exec sh "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMPLETE-ANDROID-APP-FOR-THE-REPO-DASHBOARD/gateway-native.sh" test --offline --no-fail-fast -j 2 -p semio-framework-capacity-ledger -p semio-framework-capacity-run-admission -p semio-framework-capacity-decision -p semio-framework-process-identity -p semio-framework-repo-tool-report -p semio-framework-repo-doctor -p semio-framework-repo-cli-build-request -p semio-framework-repo-cli

@@ -1,0 +1,45 @@
+{
+  "title": "Staffage planar playback performance",
+  "emoji": "⚡",
+  "status": "closed",
+  "description": "Measure and optimize active floor-plan and elevation playback for 10–100 placements while preserving route, interaction and export accuracy.",
+  "summary": "Isolated planar route updates from static stage rendering and enabled the existing fair 5 ms drawing budget. Documented active Chromium measurements, browser interaction and export checks, and 21 focused passing tests.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 02:33:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Measure and optimize active floor-plan and elevation playback for 10–100 placements while preserving route, interaction and export accuracy."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:59:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Isolated planar route updates from static stage rendering and enabled the existing fair 5 ms drawing budget. Documented active Chromium measurements, browser interaction and export checks, and 21 focused passing tests.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/⏱️clock-frame-budget/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PLANAR-PLAYBACK-PERFORMANCE/report.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PLANAR-PLAYBACK-PERFORMANCE/🧪️playback.cjs"
+        }
+      ]
+    }
+  ]
+}

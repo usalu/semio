@@ -1,0 +1,3 @@
+# ZIP import diagnostics
+
+The semantic ZIP deserializer discarded `TableImport.diagnostics`, silently accepting unknown tables or rejected rows. The route now returns the table diagnostics, including the table name and row, with its imported snapshot. A neutral JSON fixture defines an unknown archive entry; the Rust route test constructs a physical ZIP with the independent `zip` crate and asserts the diagnostic. That test has not run because native Cargo was excluded. The independent Bun test used Ajv, fflate ZIP encoding/decoding and SQLite JSON to validate the same neutral corpus and passed (run 20261226T215146201Z-94816-7981j4).

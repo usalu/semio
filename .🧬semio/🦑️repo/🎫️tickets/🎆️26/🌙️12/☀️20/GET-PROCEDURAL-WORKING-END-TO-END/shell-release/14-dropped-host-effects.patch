@@ -1,0 +1,41 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -66,7 +66,7 @@
+   spaceIndexOpeningArgsV1
+ } from "../🧾️space-artifact-creation/🟦️.ts";
+ import type { ShellCoreAfterSpawnedSession } from "../🛫️spawned-session/🟦️.ts";
+-import { reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
++import { droppedPassIsPersonsV1, reportDroppedHostEffectsV1 } from "../📣️dropped-host-effects/🟦️.ts";
+ import { applyOpenWindowEffect } from "./🪟️open-window-effect/🟦️.ts";
+ import { applyOpenDialogEffect, applySetActiveToolEffect, applySetActiveUtilityEffect, notifyProgramToolChange } from "./🎛️view-state-effects/🟦️.ts";
+ import { applyLoadDocumentEffect, applyRequestFileOpenEffect } from "./📥️document-load-effects/🟦️.ts";
+@@ -123,8 +123,9 @@
+       let nextViewState = baseSession.viewState;
+       let provable = effects.every((effect) => effect === "requestSync" || "notify" in effect || "downloadMediaExport" in effect || "loadDocument" in effect || ("replayShellCommand" in effect && effect.replayShellCommand.actionId === DOCUMENT_RESTORED_ACTION_ID));
+       const published = () => { if (provable && isCurrentEffectOwner(effectOwner)) observe?.("applied"); };
+-      for (const effect of effects) {
+-        if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
++      const reportDropped = (lost: readonly Effect[]) => reportDroppedHostEffectsV1(lost.filter((effect) => effect !== "requestSync"), droppedPassIsPersonsV1(core.inputLedgerRef.current.recent(), effectOwner.inputSeq), uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code));
++      for (const [index, effect] of effects.entries()) {
++        if (!isCurrentEffectOwner(effectOwner)) { reportDropped(effects.slice(index)); return; }
+         if (effect === "requestSync") continue;
+         if ("notify" in effect) {
+           if (effect.notify.message) showTransientNoticeRef.current(effect.notify.message, "warning");
+@@ -140,7 +141,7 @@
+           continue;
+         }
+         if ("setActiveUtility" in effect) {
+-          nextViewState = applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState });
++          nextViewState = applySetActiveUtilityEffect({ writeUtilityRegister, activeWindowIdRef, effect, nextViewState, answeredSeq: effectOwner.inputSeq });
+           continue;
+         }
+         if ("setActiveTool" in effect) {
+@@ -244,7 +245,7 @@
+         }
+       }
+       const nextSession = { ...baseSession, viewState: nextViewState };
+-      if (!isCurrentEffectOwner(effectOwner)) { reportDroppedHostEffectsV1(effects, uiLocaleRef.current, (text, kind, code) => showTransientNoticeRef.current(text, kind, code)); return; }
++      if (!isCurrentEffectOwner(effectOwner)) { reportDropped(nextViewState === baseSession.viewState ? [] : effects); return; }
+       const contributor = [...core.contributorInstancesRef.current.values()].find(entry => entry.pluginId === baseSession.pluginId && entry.instanceId === baseSession.instanceId);
+       if (contributor) {
+         contributor.viewState = nextViewState;

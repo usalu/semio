@@ -1,0 +1,42 @@
+{
+  "title": "Fix component drawing validation",
+  "emoji": "🧱",
+  "status": "closed",
+  "description": "Fix authored component extent and thermal-region drawing findings.",
+  "summary": "Corrected 1:500 overlapping hose regions, radiator bracket depth and boiler adapter height; all three assets pass authored validation.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:27:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Fix authored component extent and thermal-region drawing findings."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:29:10",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Corrected 1:500 overlapping hose regions, radiator bracket depth and boiler adapter height; all three assets pass authored validation.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-brine-water-heat-pump/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-panel-radiator-pallet/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🧱️components/used-wall-hung-gas-boiler/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIX-COMPONENT-DRAWING-VALIDATION/📝️result.md"
+        }
+      ]
+    }
+  ]
+}

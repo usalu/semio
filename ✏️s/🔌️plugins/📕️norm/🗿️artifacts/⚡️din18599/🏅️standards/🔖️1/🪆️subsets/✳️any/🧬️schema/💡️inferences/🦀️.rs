@@ -68,6 +68,7 @@ impl protocol::InferenceSpec<Din18599Snapshot> for Din18599Inference {
                 "thermalBridgeCorrection",
                 "airTreatmentEvidence",
                 "automationClass",
+                "constructionState",
                 "zones",
                 "elements",
                 "heating",
@@ -78,6 +79,7 @@ impl protocol::InferenceSpec<Din18599Snapshot> for Din18599Inference {
                 "renewables",
                 "climate",
                 "climateTable",
+                "statedZeros",
             ],
         }]
     }
@@ -104,7 +106,7 @@ mod tests;
 //#region 🔖️ComplianceReport
 use semio_s_plugin_norm_compliance::CheckReport;
 use semio_s_artifact_norm_din18599_checks::evaluate_document;
-pub use semio_s_artifact_norm_din18599_checks::evaluate_scoped;
+pub use semio_s_artifact_norm_din18599_checks::{evaluate_scoped, CARRIER_CHOICES, USAGE_PROFILE_CHOICES};
 use semio_s_plugin_norm_compliance::incremental_evaluation::owned;
 
 /// 📋️ Full annual balancing / GEG evaluation per DIN V 18599.

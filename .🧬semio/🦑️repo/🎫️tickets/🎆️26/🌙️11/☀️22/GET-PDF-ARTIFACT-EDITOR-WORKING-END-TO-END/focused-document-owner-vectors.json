@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "mutation": "same",
+      "current": true
+    },
+    {
+      "mutation": "unrelated-owner",
+      "current": true
+    },
+    {
+      "mutation": "replacement-same-values",
+      "current": false
+    },
+    {
+      "mutation": "client-change",
+      "current": false
+    },
+    {
+      "mutation": "document-change",
+      "current": false
+    },
+    {
+      "mutation": "scope-change",
+      "current": false
+    },
+    {
+      "mutation": "focus-plugin",
+      "current": false
+    },
+    {
+      "mutation": "focus-app",
+      "current": false
+    },
+    {
+      "mutation": "focus-controller",
+      "current": false
+    },
+    {
+      "mutation": "focus-instance",
+      "current": false
+    },
+    {
+      "mutation": "handle-change",
+      "current": false
+    },
+    {
+      "mutation": "ambiguous-instance",
+      "current": false
+    },
+    {
+      "mutation": "entry-removed",
+      "current": false
+    },
+    {
+      "mutation": "scope-document-change",
+      "current": false
+    },
+    {
+      "mutation": "entry-controller-change",
+      "current": false
+    },
+    {
+      "mutation": "entry-app-change",
+      "current": false
+    },
+    {
+      "mutation": "entry-instance-change",
+      "current": false
+    },
+    {
+      "mutation": "entry-plugin-change",
+      "current": false
+    },
+    {
+      "mutation": "runtime-rename",
+      "current": false
+    },
+    {
+      "mutation": "duplicate-other-handle",
+      "current": false
+    }
+  ]
+}

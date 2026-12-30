@@ -1,0 +1,10 @@
+{
+  "cases": [
+    {"name": "png", "bytes": [137,80,78,71,13,10,26,10], "mime": "image/png"},
+    {"name": "jpeg", "bytes": [255,216,255], "mime": "image/jpeg"},
+    {"name": "webp", "bytes": [82,73,70,70,0,0,0,0,87,69,66,80,0], "mime": "image/webp"},
+    {"name": "webp-short", "bytes": [82,73,70,70,0,0,0,0,87,69,66,80], "mime": null},
+    {"name": "empty", "bytes": [], "mime": null},
+    {"name": "ktx2", "bytes": [171,75,84,88,32,50,48,187,13,10,26,10], "mime": null}
+  ]
+}

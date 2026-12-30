@@ -1,0 +1,82 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/change-building-analysis-method/schema.json",
+  "title": "ChangeBuildingAnalysisMethod",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newAnalysisMethod"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeBuildingAnalysisMethod"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Building",
+          "de": "Gebäude"
+        },
+        "description": {
+          "en": "The building this mutation addresses, by id.",
+          "de": "Das adressierte Element (Gebäude), per Kennung."
+        },
+        "ref": {
+          "kind": "building"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newAnalysisMethod": {
+      "type": "string",
+      "enum": [
+        "derived",
+        "lf",
+        "mrs",
+        "pushover",
+        "nlth"
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Analysis method of the seismic action effects",
+          "de": "Berechnungsverfahren der Erdbebeneinwirkungen"
+        },
+        "group": "value",
+        "order": 20,
+        "widget": "select",
+        "options": {
+          "derived": {
+            "en": "Derived from the model",
+            "de": "Aus dem Modell abgeleitet"
+          },
+          "lf": {
+            "en": "Lateral force",
+            "de": "Ersatzkraftverfahren"
+          },
+          "mrs": {
+            "en": "Modal response spectrum",
+            "de": "Modales Antwortspektrenverfahren"
+          },
+          "pushover": {
+            "en": "Nonlinear static (pushover)",
+            "de": "Nichtlinear statisch (Pushover)"
+          },
+          "nlth": {
+            "en": "Nonlinear time history",
+            "de": "Nichtlineare Zeitverlaufsberechnung"
+          }
+        }
+      },
+      "x-semio-rust": {
+        "type": "semio_s_artifact_norm_en1998_model::AnalysisMethodChoice"
+      }
+    }
+  }
+}

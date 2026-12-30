@@ -21,7 +21,7 @@ import fixture from "../../🧫️fixtures/🪦️successor-chains/🔣️.json"
 const picked = vi.hoisted(() => ({ files: [] as File[], downloads: [] as Blob[] }));
 const stored = vi.hoisted(() => new Map<string, { bytes: Uint8Array; holder: string }>());
 vi.mock("../../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async (original) => ({ ...(await original<object>()), requestFileSelectionV1: async () => picked.files, downloadMediaExportBytes: () => {}, downloadMediaExportBlob: (_name: string, blob: Blob) => picked.downloads.push(blob), shellSegmentedDownloadSinkFactory: async (_name: string, type: string) => {
-  const parts: Uint8Array[] = [];
+  const parts: Uint8Array<ArrayBuffer>[] = [];
   return { async write(bytes: Uint8Array) { parts.push(bytes.slice()); }, async close() { picked.downloads.push(new Blob(parts, { type })); }, async abort() { parts.length = 0; } };
 } }));
 vi.mock("../../../📤️document-transfer-tabs/🫧️byte-files/🟦️.ts", async original => ({
@@ -50,10 +50,11 @@ function shell(options: { byteFile?: typeof attachmentFixture.attachment; before
     ], windowKinds: [], modes: [], breadcrumb: [],
   };
   const archive = { parent_pack: new Uint8Array([1]), parent_spr: new Uint8Array([2]), members: [] };
+  let nextInstance = 9;
   const handle = {
     pluginId: "bim",
     manifest: { apps: [app] },
-    createApp: vi.fn(async () => 9),
+    createApp: vi.fn(async () => nextInstance++),
     destroyApp: vi.fn(async () => {}),
     readAppDocumentArchive: vi.fn(async (_instanceId: number) => archive),
     loadAppDocumentArchive: vi.fn(async (_instanceId: number, _archive: typeof archive) => {}),
@@ -152,7 +153,7 @@ describe("retrying a document transfer after a guest restart", () => {
     view.restart();
     view.notices[0]!.action!.run();
     await vi.waitFor(() => expect(view.notices.map((notice) => notice.code)).toEqual(["shell.documentTransfer.import-failed", "shell.documentTransfer.imported"]));
-    expect(view.sessionRef.current.instanceId).toBe(9);
+    expect(view.sessionRef.current.instanceId).toBe(10);
   });
 
   it("exports attachments from a disposable instance loaded with the exact captured archive", async () => {
@@ -186,7 +187,7 @@ describe("retrying a document transfer after a guest restart", () => {
     expect(view.notices.map(notice => notice.code)).toEqual(["shell.documentTransfer.imported"]);
     expect(observed).toHaveBeenCalledOnce();
     expect(view.handle.readDecodedState).toHaveBeenCalledWith(9, { part: "archive-byte-references-v1" });
-    expect(view.sessionRef.current.instanceId).toBe(9);
+    expect(view.sessionRef.current.instanceId).toBe(10);
   });
 
   it("releases staged attachments when the replacement cannot be published", async () => {
@@ -198,6 +199,7 @@ describe("retrying a document transfer after a guest restart", () => {
     await view.state.importDocumentArchive();
     expect(view.notices.map(notice => notice.code)).toEqual(["shell.documentTransfer.import-failed"]);
     expect(view.handle.destroyApp).toHaveBeenCalledWith(9);
+    expect(view.handle.destroyApp).toHaveBeenCalledWith(10);
     expect(await archiveByteFileStoreV1().get(row.root)).toBeUndefined();
     expect(view.sessionRef.current.instanceId).toBe(7);
   });
@@ -209,8 +211,9 @@ describe("retrying a document transfer after a guest restart", () => {
     const view = shell({ byteFile: row, afterPublish: async () => { throw new Error("post-publication failure"); } });
     picked.files = [await portableFile(encodeDocumentArchiveBytes(view.archive), row)];
     expect(await view.state.importDocumentArchive()).toBeUndefined();
-    expect(view.sessionRef.current.instanceId).toBe(9);
-    expect(view.handle.destroyApp).not.toHaveBeenCalledWith(9);
+    expect(view.sessionRef.current.instanceId).toBe(10);
+    expect(view.handle.destroyApp).toHaveBeenCalledWith(9);
+    expect(view.handle.destroyApp).not.toHaveBeenCalledWith(10);
     expect(console.error).toHaveBeenCalledWith("[os-shell] opened program post-publication step failed", expect.any(Error));
     expect(await archiveByteFileStoreV1().get(row.root)).toBeDefined();
     expect(view.notices.map(notice => notice.code)).toEqual(["shell.documentTransfer.imported"]);
@@ -231,4 +234,18 @@ describe("retrying a document transfer after a guest restart", () => {
     guestSuccessorsV1.adopted(view.handle, 7, 8);
     expect(shown(action)).toContain("failed");
   });
+});
+
+it("does not download an archive when a close export is cancelled during capture", async () => {
+  const view = shell(), cancel = new AbortController();
+  let finish!: (archive: typeof view.archive) => void, started!: () => void;
+  const capturing = new Promise<void>(resolve => { started = resolve; });
+  view.handle.readAppDocumentArchive.mockImplementationOnce(async () => { started(); return new Promise(resolve => { finish = resolve; }); });
+  const saving = view.state.exportDocumentArchive({ handle: view.handle as never, target: view.session as never, signal: cancel.signal });
+  await capturing;
+  cancel.abort();
+  finish(view.archive);
+  expect(await saving).toBe("failed");
+  expect(picked.downloads).toHaveLength(0);
+  expect(view.notices.map(notice => notice.code)).toContain("shell.documentTransfer.export-cancelled");
 });

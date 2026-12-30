@@ -1,0 +1,5 @@
+# Compiler idle-lane ownership at 12:47
+
+The active Forms descriptor remains compiling on its authenticated image (20261227T124635430Z-5172-isdzx7); an exclusive resize is not eligible while the live holder remains. The native auto-reclaim shared with repo cache gc separately calls collectIdleLanesV1 after other cache reclamation (20261227T124728193Z-7169-bxzt9y). Lane retirement excludes live, restart-held, compiler-active and unresolved lanes and rechecks the lane claim and retained evidence (20261227T124707773Z-6309-gojwmx, 20261227T124657407Z-5815-isnvde). The guest headroom path can also shed eligible idle lanes on the same filesystem under its own custody.
+
+A zero result from the specific cargo-unit-hashes preview alone does not establish whether the separate lane phase has an eligible candidate. The earlier documented scoped owner preview is repo cache gc --area=unit-cache --dry-run --reclaim=1GiB; its current result and actual lane eligibility are not established here. No collector, resize, build or storage mutation was run.

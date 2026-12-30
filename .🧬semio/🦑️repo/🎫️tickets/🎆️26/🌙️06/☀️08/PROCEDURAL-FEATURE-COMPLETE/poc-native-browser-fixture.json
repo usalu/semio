@@ -1,0 +1,31 @@
+{
+  "engines": [
+    {
+      "value": "chromium",
+      "suffix": "",
+      "chromiumFlags": true
+    },
+    {
+      "value": "webkit",
+      "suffix": "-webkit",
+      "chromiumFlags": false
+    },
+    {
+      "value": "firefox",
+      "suffix": "-firefox",
+      "chromiumFlags": false
+    }
+  ],
+  "invalid": [
+    "--browser=",
+    "--browser=bad",
+    "--browser=Firefox"
+  ],
+  "required": [
+    "worker",
+    "suspending",
+    "promising",
+    "streaming",
+    "decompression"
+  ]
+}

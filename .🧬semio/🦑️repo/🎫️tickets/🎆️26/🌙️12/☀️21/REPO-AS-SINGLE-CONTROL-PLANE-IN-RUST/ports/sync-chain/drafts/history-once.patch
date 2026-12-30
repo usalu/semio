@@ -1,0 +1,288 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs	2026-12-23 09:35:11
+@@ -4815,9 +4815,8 @@
+     }
+ }
+ 
+-/// 📚️ A missing history set never lets a changed file leave without the new one, however long it lasts; the finding of an overdue file is raised once.
+-#[test]
+-fn a_missing_history_holds_past_the_limit_and_an_overdue_file_is_found_once() {
++/// 📚️ A published importer in a commit, then a new module it imports, with the history unreadable: no reader of it starts, so it arrives only when the test lets it.
++fn importer_and_new_module_without_history() -> (Settings, Replica, Rc<std::cell::Cell<u64>>, [String; 2], PathBuf) {
+     let (store, time) = faulty_world();
+     let sa = timed("a", &store, &time);
+     let mut a = Replica::open(sa.clone()).unwrap();
+@@ -4827,22 +4826,40 @@
+     git_in(&sa.worktree, &["init", "-q"]);
+     git_in(&sa.worktree, &["add", "importer.ts"]);
+     git_in(&sa.worktree, &["commit", "-q", "-m", "old"]);
+-    a.replay_budget = Some(std::time::Duration::ZERO);
++    let unreadable = sa.worktree.join(".git").join("reftable");
++    fs::create_dir_all(&unreadable).unwrap();
+     put(&sa.worktree, "importer.ts", "import './module'\n", time.get() / 1_000);
+     put(&sa.worktree, "module.ts", "new\n", time.get() / 1_000);
+-    let paths = ["importer.ts".to_owned(), "module.ts".to_owned()];
++    (sa, a, time, ["importer.ts".to_owned(), "module.ts".to_owned()], unreadable)
++}
++
++/// 📚️ The history that arrives after a round judged does not let a round without the new file publish its importer alone.
++#[test]
++fn a_history_that_arrives_after_a_round_judged_keeps_the_importer_with_its_new_file() {
++    let (sa, mut a, time, paths, unreadable) = importer_and_new_module_without_history();
++    assert_eq!(a.publish_paths(&paths).unwrap().published, 0);
++    fs::remove_dir(&unreadable).unwrap();
++    let tip = semio_framework_replica_git::history_paths::tip_of(&sa.worktree, &["HEAD".to_owned()]).unwrap().unwrap();
++    let keys = [semio_framework_replica_git::history_paths::path_key("importer.ts")].into_iter().collect();
++    semio_framework_replica_git::history_paths::Set { tip, keys }.store(&sa.worktree.join(".cache").join("f").join("history-paths.txt")).unwrap();
++    time.set(time.get() + 1_000);
++    let alone = a.publish_paths(&paths[..1]).unwrap();
++    assert_eq!((alone.published, alone.retry), (0, paths[..1].to_vec()));
++    assert_eq!(a.publish_paths(&paths).unwrap().published, 2);
++}
++
++/// 📚️ A missing history set never lets a changed file leave without the new one, however long it lasts; the finding of an overdue file is raised once.
++#[test]
++fn a_missing_history_holds_past_the_limit_and_an_overdue_file_is_found_once() {
++    let (sa, mut a, time, paths, unreadable) = importer_and_new_module_without_history();
+     for _ in 0..4 {
+         time.set(time.get() + 100_000);
+-        a.history = Default::default();
+         assert_eq!(a.publish_paths(&paths).unwrap().published, 0);
+-        a.history = Default::default();
+-        a.history_wait = Some(std::time::Duration::ZERO);
+-        let _ = fs::remove_file(sa.worktree.join(".cache").join("f").join("history-paths.txt"));
+         assert_eq!(a.publish_paths(&paths[..1]).unwrap().published, 0, "a round without the new file waits as well");
+     }
+     assert!(fs::read_to_string(sa.worktree.join(".cache").join("f").join("publish-pending.json")).unwrap().contains("\"missing\":true"));
++    fs::remove_dir(&unreadable).unwrap();
+     a.replay_budget = Some(std::time::Duration::from_secs(3_600));
+-    a.history_wait = None;
+     assert_eq!(a.publish_paths(&paths).unwrap().published, 2);
+     put(&sa.worktree, "ghost.ts", "g\n", time.get() / 1_000);
+     for round in 0..3 {
+@@ -4891,7 +4908,7 @@
+             let missing = step.get("missing").map(&names).unwrap_or_default();
+             for path in names(&step["settled"]).iter().chain(&names(&step["pending"])).chain(&missing) { waiting.settle(path); }
+             for path in names(&step["pending"]) { waiting.note(&path, at, limit); }
+-            if missing.is_empty() { waiting.unblock(); } else { waiting.block(at, missing.iter().cloned()); }
++            if missing.is_empty() { waiting.unblock(at, limit); } else { waiting.block(at, missing.iter().cloned()); }
+             assert_eq!((waiting.holds(at, limit), waiting.overdue(at, limit)), (step["holds"].as_bool().unwrap(), names(&step["overdue"])), "{} at {at}", case["name"]);
+         }
+     }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs	2026-12-23 09:35:11
+@@ -778,7 +778,7 @@
+         if (!events.is_empty() || !unjudged.is_empty() || self.waiting.blocked.is_some()) && fs::symlink_metadata(self.settings.worktree.join(".git")).is_ok() {
+             let set = history_set.get_or_insert_with(|| self.history.current(Process, &self.settings.worktree, &self.settings.worktree.join(".cache").join("f").join("history-paths.txt"), &ancestry_policy().refs, self.history_wait.unwrap_or(replay_budget)));
+             blind = matches!(set, Err(Committed::Error));
+-            if blind { self.waiting.block(wall_ms as u64, events.iter().map(|event| event.path.clone()).chain(unjudged)); } else { self.waiting.unblock(); }
++            if blind { self.waiting.block(wall_ms as u64, events.iter().map(|event| event.path.clone()).chain(unjudged)); } else { self.waiting.unblock(wall_ms as u64, held_set_limit); }
+         }
+         self.show_pending(wall_ms as u64, held_set_limit);
+         let changes_known = self.undiscovered && (events.iter().any(|event| event.base.is_some()) || !deletions.is_empty());
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-23 09:35:11
+@@ -278,13 +278,17 @@
+  return (waitingFor(replica).blocked?.paths.size??0)>0||waitingFor(replica).young(replica.settings.now())||undiscoveredOf.has(replica)&&events.some(event=>"base" in event&&event.base!==null&&event.base!==undefined);
+ }
+ 
++/** 📚️ The history set as one round reads it: asked once, so every judgement of the round and the gate before it publishes get the same answer, also when the set arrives in between. */
++type HistoryReadingV1=()=>ReturnType<typeof historyPathsV1>;
++const historyReadingV1=(worktree:string,signal?:AbortSignal):HistoryReadingV1=>{let reading:ReturnType<typeof historyPathsV1>|undefined;return()=>reading??=historyPathsV1(worktree,{signal,waitMilliseconds:BLIND_PUT_POLICY_V1.replayTimeoutMilliseconds});};
++
+ /** 📚️ Whether the round may not judge what it publishes: the history set of the tip is missing. Asked whenever something is about to leave or is already held for it.
+  * @see ./🧩️change-set/🧬️schema/🔣️.json `ChangeSetCase` */
+-async function historyHeldV1(replica:ReplicaV1,events:readonly FleetEventV1[],unjudged:readonly string[],signal?:AbortSignal):Promise<boolean>{
++async function historyHeldV1(replica:ReplicaV1,events:readonly FleetEventV1[],unjudged:readonly string[],listed:HistoryReadingV1):Promise<boolean>{
+  const waiting=waitingFor(replica),{worktree}=replica.settings;
+  if(events.length===0&&unjudged.length===0&&waiting.blocked===undefined||!existsSync(join(worktree,".git")))return false;
+- const held=await historyPathsV1(worktree,{signal,waitMilliseconds:BLIND_PUT_POLICY_V1.replayTimeoutMilliseconds})==="error";
+- if(held)waiting.block(replica.settings.now(),[...events.map(event=>event.path),...unjudged]);else waiting.unblock();
++ const held=await listed()==="error";
++ if(held)waiting.block(replica.settings.now(),[...events.map(event=>event.path),...unjudged]);else waiting.unblock(replica.settings.now());
+  return held;
+ }
+ 
+@@ -2470,7 +2474,7 @@
+ type ReplayV1=Readonly<{verdict:"replay"|"retry";head:FleetManifestEntryV1|null;later?:true;missing?:true}>;
+ 
+ /** 🧬️ Asks committed git history (`committedPathsV1` once for the paths no manifest head names: a path no commit ever touched cannot replay a committed version and publishes; then `committedBlobsV1`, one batch per round, a time limit, cancellable, optional locks off) about the puts of one slice that have no base and replace a different head of another origin (`replayVerdictV1`): a path whose manifest knows no head is asked first by git and only when git holds the bytes by the journal (`blindOutcomesV1`), which holds the path when it cannot be read. A git error or timeout answers `retry`; a round checks at most `replayMaximumPaths` such puts and holds the rest for later rounds (reported once with the count), never publishing them unchecked; a replica without `.git` and bytes git does not know publish as today. */
+-async function replayLookupV1(replica:ReplicaV1,slice:readonly Job[],prepared:readonly (Prepared|undefined)[],signal?:AbortSignal):Promise<ReadonlyMap<string,ReplayV1>>{
++async function replayLookupV1(replica:ReplicaV1,slice:readonly Job[],prepared:readonly (Prepared|undefined)[],listed:HistoryReadingV1,signal?:AbortSignal):Promise<ReadonlyMap<string,ReplayV1>>{
+  const answers=new Map<string,ReplayV1>(),candidates:{path:string;sha256:string;file:string;head:FleetManifestEntryV1|undefined}[]=[];
+  for(const [index,item] of prepared.entries()){
+   const {entry,current}=slice[index]!;
+@@ -2484,7 +2488,7 @@
+   }else if(head?.operation!=="delete")candidates.push({path:entry.path,sha256:item.sha256,file:absolute(replica.settings.worktree,entry.path),head:undefined});
+  }
+  if(candidates.length===0)return answers;
+- const touched=await historyPathsV1(replica.settings.worktree,{signal,waitMilliseconds:BLIND_PUT_POLICY_V1.replayTimeoutMilliseconds});
++ const touched=await listed();
+  if(touched==="no-git")return answers;
+  for(let index=candidates.length-1;index>=0;index--){
+   const candidate=candidates[index]!;
+@@ -2900,7 +2904,7 @@
+  const deleting=new Set(deletions);
+  let fenced:Promise<CatchUpV1>|undefined;
+  const fence=():Promise<CatchUpV1>=>fenced??=catchUpV1(replica,signal);
+- const unjudged:string[]=[];
++ const unjudged:string[]=[],listed=historyReadingV1(worktree,signal);
+  const waiting=waitingFor(replica),rowless=(index:number):number=>newPathOf(replica,replica.book.name(found.ids[index]!))?0:1;
+  waiting.prune(replica.settings.now(),path=>!existsSync(absolute(worktree,path)));
+  const order=Array.from({length:found.length},(_,index)=>index).sort((left,right)=>rowless(left)-rowless(right)||left-right);
+@@ -2974,7 +2978,7 @@
+   const storeHeads=await headLookupV1(replica,slice,prepared,signal);
+   let burstNoted=false;
+   const runs=await phased(replica,"publish:runs",()=>contentFirstSeenLookupV1(replica,slice,prepared,signal));
+-  const replays=await phased(replica,"publish:replay",()=>replayLookupV1(replica,slice,prepared,signal));
++  const replays=await phased(replica,"publish:replay",()=>replayLookupV1(replica,slice,prepared,listed,signal));
+   prepared.forEach((item,index)=>{
+    const job=slice[index]!,{entry,current}=job;
+    if(item===undefined){retry.push(entry.path);return;}
+@@ -3184,7 +3188,7 @@
+   for(let at=updates.length-1;at>=0;at--)if(unkept.has(updates[at]![0]))updates.splice(at,1);
+   retry.push(...unkept);
+   });
+-  const blind=await historyHeldV1(replica,events,unjudged,signal);
++  const blind=await historyHeldV1(replica,events,unjudged,listed);
+   await showPendingV1(replica);
+   if(events.length>0&&(blind||changeSetHeldV1(replica,events))){
+    retry.push(...deletions);deletions.length=0;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🟦️.ts	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🟦️.ts	2026-12-23 09:35:11
+@@ -14,10 +14,10 @@
+  }
+  /** 📚️ The history set of the tip is missing: the publisher's own fault, so no limit lets anything it cannot judge leave; `paths` are what it holds back. */
+  block(now:number,paths:Iterable<string>):void{const held=this.blocked??={since:now,paths:new Set<string>()};for(const path of paths)held.paths.add(path);}
+- /** 📚️ The history set is there again. */
+- unblock():void{this.blocked=undefined;}
++ /** 📚️ The history set is there again: a held path this round did not look at is still undecided, as any other, until it is judged or the limit passes. */
++ unblock(now:number):void{const held=this.blocked;this.blocked=undefined;for(const path of held?.paths??[])this.note(path,now);}
+  /** ✅️ The path is looked at again: it is open only if it is noted again. */
+- settle(path:string):void{const row=this.rows.get(path);if(row!==undefined)row.open=false;}
++ settle(path:string):void{const row=this.rows.get(path);if(row!==undefined)row.open=false;this.blocked?.paths.delete(path);}
+  /** 🧹️ Forgets paths that are gone or were left alone for the limit. */
+  prune(now:number,gone:(path:string)=>boolean):void{for(const [path,row] of this.rows)if(gone(path)||now-row.last>=this.limitMs)this.rows.delete(path);}
+  /** ⏳️ Whether a path that was not stable or is held for churn is still young. */
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🦀️.rs	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🦀️.rs	2026-12-23 09:35:11
+@@ -20,10 +20,13 @@
+     }
+     /// 📚️ The history set of the tip is missing: the publisher's own fault, so no limit lets anything it cannot judge leave; `paths` are what it holds back.
+     pub fn block(&mut self, now: u64, paths: impl IntoIterator<Item = String>) { self.blocked.get_or_insert_with(|| (now, BTreeSet::new())).1.extend(paths); }
+-    /// 📚️ The history set is there again.
+-    pub fn unblock(&mut self) { self.blocked = None; }
++    /// 📚️ The history set is there again: a held path this round did not look at is still undecided, as any other, until it is judged or the limit passes.
++    pub fn unblock(&mut self, now: u64, limit: u64) { for path in self.blocked.take().into_iter().flat_map(|(_, paths)| paths) { self.note(&path, now, limit); } }
+     /// ✅️ The path is looked at again: it is open only if it is noted again.
+-    pub fn settle(&mut self, path: &str) { if let Some(row) = self.rows.get_mut(path) { row.open = false; } }
++    pub fn settle(&mut self, path: &str) {
++        if let Some(row) = self.rows.get_mut(path) { row.open = false; }
++        if let Some((_, paths)) = &mut self.blocked { paths.remove(path); }
++    }
+     /// 🧹️ Forgets paths that are gone or were left alone for the limit.
+     pub fn prune(&mut self, now: u64, limit: u64, gone: impl Fn(&str) -> bool) { self.rows.retain(|path, row| !gone(path) && now.saturating_sub(row.last) < limit); }
+     /// ⏳️ Whether a path that was not stable or is held for churn is still young.
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🗣️status.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🗣️status.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🗣️status.ts	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🗣️status.ts	2026-12-23 09:35:11
+@@ -1,12 +1,15 @@
+ /** 🗣️ What `status` says about waiting files, in both languages; and the finding of an overdue file, which is raised once however many rounds pass.
+  * @see ../🧬️schema/🔣️.json `ChangeSetCase` */
+ import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {createHash} from "node:crypto";
+ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import texts from "../../📖️texts/🔣️.json";
+ import {closeReplicaV1,openReplicaV1,publishOnceV1,refreshV1} from "../../🟦️.ts";
+ import {pendingTextV1,statusV1} from "../../🧮️operations/🟦️.ts";
++import {scopedGitV1} from "../../../🌿️git/🧪️tests/🛡️scoped-git/🟦️.ts";
+ 
+ const scratch:string[]=[],temp=(label:string):string=>{const path=mkdtempSync(join(tmpdir(),`replica-say-${label}-`));scratch.push(path);return path;};
+ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+@@ -44,5 +47,34 @@
+   }
+   expect(said.length).toBe(1);
+   expect(said[0]).toContain("ghost.ts");
++ }finally{await closeReplicaV1(replica);}
++},60_000);
++
++test("a history that arrives between judging a new file and publishing does not let its importer leave alone",async()=>{
++ const store=temp("store"),tree=temp("tree"),git=(...args:string[]):string=>{
++  const call=scopedGitV1(tmpdir(),tree,["-c","commit.gpgsign=false",...args],{GIT_AUTHOR_NAME:"t",GIT_AUTHOR_EMAIL:"t@example.test",GIT_COMMITTER_NAME:"t",GIT_COMMITTER_EMAIL:"t@example.test"}),run=spawnSync("git",call.args,{env:call.env,encoding:"utf8"});
++  expect(run.status,run.stderr).toBe(0);
++  return run.stdout.trim();
++ };
++ let arrive=():void=>{};
++ const replica=await openReplicaV1({worktree:tree,storeRoot:store,originId:"c",groupId:"g1",moduleHold:{enabled:false},echoRevertSeconds:0,pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>Date.now()},event=>{if(event.event==="blocked"&&event.reason==="replay-check"&&event.path==="module.ts")arrive();});
++ const write=(path:string,bytes:string):void=>writeFileSync(join(tree,path),bytes),published=async(...paths:string[]):Promise<number>=>(await publishOnceV1(replica,undefined,paths)).published;
++ try{
++  await refreshV1(replica);
++  write("importer.ts","old\n");
++  expect(await published("importer.ts")).toBe(1);
++  git("init","-q");git("add","importer.ts");git("commit","-q","-m","old");
++  const unreadable=join(tree,".git","reftable"),tip=git("rev-parse","HEAD");
++  mkdirSync(unreadable);
++  write("importer.ts","import './module'\n");write("module.ts","new\n");
++  arrive=()=>{
++   rmSync(unreadable,{recursive:true});
++   mkdirSync(join(tree,".cache","f"),{recursive:true});
++   writeFileSync(join(tree,".cache","f","history-paths.txt"),`${tip}\n${createHash("sha256").update("importer.ts").digest("hex").slice(0,32)}\n`);
++   arrive=()=>{};
++  };
++  expect(await published("importer.ts","module.ts")).toBe(0);
++  expect(await published("importer.ts")).toBe(0);
++  expect(await published("importer.ts","module.ts")).toBe(2);
+  }finally{await closeReplicaV1(replica);}
+ },60_000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🟦️.ts	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🟦️.ts	2026-12-23 09:35:11
+@@ -15,7 +15,7 @@
+   const missing=(step as {missing?:string[]}).missing??[];
+   for(const path of [...step.settled,...step.pending,...missing])waiting.settle(path);
+   for(const path of step.pending)waiting.note(path,step.at);
+-  if(missing.length>0)waiting.block(step.at,missing);else waiting.unblock();
++  if(missing.length>0)waiting.block(step.at,missing);else waiting.unblock(step.at);
+   expect({at:step.at,holds:waiting.holds(step.at),overdue:waiting.overdue(step.at)}).toEqual({at:step.at,holds:step.holds,overdue:step.overdue});
+  }
+ });
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 09:35:11
+@@ -31,6 +31,16 @@
+       {"at": 0, "pending": ["a"], "settled": [], "holds": true, "overdue": []},
+       {"at": 100000, "pending": ["a", "b"], "settled": [], "holds": true, "overdue": []},
+       {"at": 121000, "pending": ["a", "b"], "settled": [], "holds": true, "overdue": ["a"]}
++    ]},
++    {"name": "a history that arrives in a round without the new file keeps the set back until that file is judged", "steps": [
++      {"at": 0, "pending": [], "missing": ["importer.ts", "module.ts"], "settled": [], "holds": true, "overdue": []},
++      {"at": 1000, "pending": [], "settled": ["importer.ts"], "holds": true, "overdue": []},
++      {"at": 2000, "pending": [], "settled": ["importer.ts", "module.ts"], "holds": false, "overdue": []}
++    ]},
++    {"name": "a file held for the history that nothing looks at again is left after the limit", "steps": [
++      {"at": 0, "pending": [], "missing": ["module.ts"], "settled": [], "holds": true, "overdue": []},
++      {"at": 1000, "pending": [], "settled": [], "holds": true, "overdue": []},
++      {"at": 121000, "pending": [], "settled": [], "holds": false, "overdue": []}
+     ]}
+   ]
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧬️schema/🔣️.json	2026-12-23 09:34:40
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧬️schema/🔣️.json	2026-12-23 09:35:11
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "title": "ChangeSetCase",
+-  "description": "EN: one publish round is one change set. A path the publisher itself is still deciding on (the committed history is not read yet, the file was not stable, it is held for churn) keeps the whole set back, so a changed file never leaves before the new file it needs. After `heldSetMilliseconds` of `BlindPutPolicy` the set leaves without it and the finding names it; a path that stays undecided does not hold again until it was left alone for that long. A missing history set of the current tip is not a reason about one file: while it lasts no put and no link leaves, and no delete in a round that has one; a round of deletes only leaves. It holds without a limit and `status` says why (`missing` of a step names what is held; a step without it has the set). A publisher cannot tell which changes of one round belong together, so the whole round waits. Not covered: a writer that saves the importer in one round and creates the module in a later one. DE: Eine Veröffentlichungsrunde ist ein Änderungssatz. Solange der Publisher über einen Pfad noch entscheidet, wartet der ganze Satz; nach der Frist geht er ohne ihn hinaus und der Befund nennt ihn. Nicht abgedeckt: Wer den Importeur in einer Runde speichert und das Modul erst in einer späteren anlegt.",
++  "description": "EN: one publish round is one change set. A path the publisher itself is still deciding on (the committed history is not read yet, the file was not stable, it is held for churn) keeps the whole set back, so a changed file never leaves before the new file it needs. After `heldSetMilliseconds` of `BlindPutPolicy` the set leaves without it and the finding names it; a path that stays undecided does not hold again until it was left alone for that long. A missing history set of the current tip is not a reason about one file: while it lasts no put and no link leaves, and no delete in a round that has one; a round of deletes only leaves. It holds without a limit and `status` says why (`missing` of a step names what is held; a step without it has the set). The set is read once per round. When it has arrived, a held path that the round does not look at stays undecided like any other until it is judged or the limit passes. A publisher cannot tell which changes of one round belong together, so the whole round waits. Not covered: a writer that saves the importer in one round and creates the module in a later one. DE: Eine Veröffentlichungsrunde ist ein Änderungssatz. Solange der Publisher über einen Pfad noch entscheidet, wartet der ganze Satz; nach der Frist geht er ohne ihn hinaus und der Befund nennt ihn. Nicht abgedeckt: Wer den Importeur in einer Runde speichert und das Modul erst in einer späteren anlegt. Die Liste der Geschichte wird je Runde einmal gelesen. Ist sie da, bleibt ein zurückgehaltener Pfad, den die Runde nicht ansieht, unentschieden wie jeder andere, bis er beurteilt ist oder die Frist endet.",
+   "$ref": "#/definitions/ChangeSetCase",
+   "definitions": {
+     "ChangeSetCase": {

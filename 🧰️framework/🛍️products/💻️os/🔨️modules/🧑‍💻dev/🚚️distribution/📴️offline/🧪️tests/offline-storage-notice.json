@@ -1,0 +1,32 @@
+{
+  "worker": [
+    {
+      "operation": "open",
+      "storage": true
+    },
+    {
+      "operation": "match",
+      "storage": true
+    },
+    {
+      "operation": "put",
+      "storage": true
+    },
+    {
+      "operation": "network",
+      "storage": false
+    }
+  ],
+  "locales": [
+    {
+      "locale": "en",
+      "message": "Could not save for offline use.",
+      "retry": "Try again"
+    },
+    {
+      "locale": "de",
+      "message": "Für die Offline-Nutzung konnte nicht gespeichert werden.",
+      "retry": "Erneut versuchen"
+    }
+  ]
+}

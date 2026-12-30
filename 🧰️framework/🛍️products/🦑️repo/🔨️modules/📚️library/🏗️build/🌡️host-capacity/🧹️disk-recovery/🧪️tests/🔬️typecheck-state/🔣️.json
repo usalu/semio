@@ -1,0 +1,12 @@
+{
+ "digests": [
+  {"checkout": "/Users/ueli/.l/3f08/s/repo-2", "name": "5fe449dc6836"},
+  {"checkout": "/Users/ueli/.l/3f08/s/broken-sweep", "name": "0e1f6521d1ff"}
+ ],
+ "entries": [
+  {"id": "gone and old", "exists": false, "ageHours": 30, "config": true, "goes": true},
+  {"id": "gone but written today", "exists": false, "ageHours": 2, "config": true, "goes": false},
+  {"id": "old, its checkout is there", "exists": true, "ageHours": 900, "config": true, "goes": false},
+  {"id": "old, says no checkout", "exists": false, "ageHours": 900, "config": false, "goes": false}
+ ]
+}

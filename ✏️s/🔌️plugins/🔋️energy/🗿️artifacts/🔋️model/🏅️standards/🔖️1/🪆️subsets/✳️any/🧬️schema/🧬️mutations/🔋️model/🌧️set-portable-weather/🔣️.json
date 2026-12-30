@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔋️model/🌧️set-portable-weather",
+  "semanticKind": "set-portable-weather",
+  "displayName": "Set Portable Weather",
+  "emoji": "🌧️",
+  "aggregateVariant": "SetPortableWeather",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "set-portable-weather",
+  "binaryTag": 404,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": [
+    "applied",
+    "no-op",
+    "rejected"
+  ],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": [
+    "rust",
+    "json-schema",
+    "text",
+    "binary"
+  ]
+}

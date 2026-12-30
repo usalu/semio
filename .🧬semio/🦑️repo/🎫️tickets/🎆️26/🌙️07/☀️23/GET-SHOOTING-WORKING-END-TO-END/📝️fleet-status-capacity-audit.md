@@ -1,0 +1,5 @@
+# Fleet status service capacity charge
+
+At 21:36 UTC, repo capacity status reported live PID 6306 as a warden-adopted unadmitted-run grant with priority lent, retainReservation true, and a 1,024 MB ceiling. The warden observes the Bun parent and its SemioWorkerStatus child. A separate capacity status --charges query reported 82 MB credited and 256 MB unrealized, totaling 338 MB committed for that grant. Thus the whole nominal 1,024 MB is not charged to the current admission decision.
+
+The host capacity policy sets retainedKeepMegabytes and the elastic marginMinimumMegabytes to 256; idle handling can use its own timed, measured floor. The warden creates synthetic retained lent custody for live unadmitted trees. repo capacity exposes status and new-run admission, not a supported command for resizing or reclassifying this live grant; repo serve supervises its own declared targets and does not establish an in-place adoption route for this fleet service. No daemon, process, grant, policy, or readiness was changed.

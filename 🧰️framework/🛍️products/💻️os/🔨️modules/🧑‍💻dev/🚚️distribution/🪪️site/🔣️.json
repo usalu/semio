@@ -26,7 +26,23 @@
         "preview": "Machbarkeitsnachweis: Eine Zeichnung fasst etwa 30 bis 60 Bleistiftstriche, dichtes Kritzeln deutlich weniger. Bitte exportieren.",
         "previewFaults": "Draw kann hängen bleiben. Die Zeichnung ist gespeichert: „Weiter“ wählen.\nMit Pinsel passt mehr. Draw warnt, bevor es voll ist: dann speichern, neu beginnen.\nVor großen Änderungen „Dokument exportieren“: Die Kopie öffnet sich hier wieder.\nSVG/JSON öffnen sich hier bis etwa 48 KB.\nGroße Dateien in eine leere Zeichnung importieren.\nSpätere Versionen öffnen diese Dateien evtl. nicht.\nPlatz für etwa 7.700 Änderungen und 1.024 Ebenen.\nNach über 100 Änderungen in einem Schritt geht nur noch SVG/JSON-Export.\nBekannte Fehler:\n• Gruppiert? Die Gruppe in der Liste anklicken.\n• Ein neuer Verlauf kann neben der Form beginnen.\n• Fetter Text fehlt. Bilder können nicht eingefügt werden.\n• Nach einem Beispiel vor Werkzeugtasten auf die Zeichenfläche klicken."
       }
-    }
+    },
+    "social": {
+      "image": "social.png",
+      "width": 1200,
+      "height": 630,
+      "source": "✏️s/🧑‍💻dev/🎭️variants/🖍️draw/🌐️site/social.png"
+    },
+    "icons": [
+      {
+        "size": 192,
+        "source": "✏️s/🧑‍💻dev/🎭️variants/🖍️draw/🌐️site/icon-192.png"
+      },
+      {
+        "size": 512,
+        "source": "✏️s/🧑‍💻dev/🎭️variants/🖍️draw/🌐️site/icon-512.png"
+      }
+    ]
   },
   "stdio-gltf": {
     "name": "semio · glTF",
@@ -57,10 +73,21 @@
         "previewFaults": "Hier bearbeitete Modelle lassen sich in späteren Versionen vielleicht nicht öffnen."
       }
     },
-    "social": { "image": "social.png", "width": 1200, "height": 630, "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/social.png" },
+    "social": {
+      "image": "social.png",
+      "width": 1200,
+      "height": 630,
+      "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/social.png"
+    },
     "icons": [
-      { "size": 192, "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/icon-192.png" },
-      { "size": 512, "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/icon-512.png" }
+      {
+        "size": 192,
+        "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/icon-192.png"
+      },
+      {
+        "size": 512,
+        "source": "✏️s/🧑‍💻dev/🎭️variants/🧊️stdio-gltf/🌐️site/icon-512.png"
+      }
     ],
     "readme": {
       "en": "This repository holds the built website of the semio glTF editor: it opens, shows and changes glTF and GLB models in the browser. Models stay on your device; nothing is uploaded. The files are generated, so changes belong in the semio source repository, not here. Licences are listed in LICENSES.txt.",

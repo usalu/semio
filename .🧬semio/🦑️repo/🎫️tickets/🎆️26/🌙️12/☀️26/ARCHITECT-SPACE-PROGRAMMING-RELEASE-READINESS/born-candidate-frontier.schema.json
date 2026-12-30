@@ -1,0 +1,53 @@
+{
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "items",
+          "work",
+          "capacity",
+          "availableItems",
+          "availableWork",
+          "case",
+          "mayAdvance"
+        ],
+        "properties": {
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "work": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "availableItems": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "availableWork": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "case": {
+            "type": "string"
+          },
+          "mayAdvance": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

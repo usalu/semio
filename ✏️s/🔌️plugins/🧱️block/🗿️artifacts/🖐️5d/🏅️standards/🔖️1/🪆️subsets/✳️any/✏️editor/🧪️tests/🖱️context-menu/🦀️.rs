@@ -43,6 +43,14 @@ async fn every_level_is_readable_in_both_languages_and_names_what_it_deletes() {
         assert_readable(&empty, "empty space");
         assert!(found(&empty, "deleteSelection").is_none());
         assert_eq!(label(&empty, "export-more").as_deref(), fixture()["languages"][language]["moreFormats"].as_str());
+        let imports = found(&empty, "import").expect("the import group");
+        assert_eq!(imports.label.as_deref(), fixture()["languages"][language]["importGroup"].as_str());
+        let rows = imports.children.as_deref().expect("the import choices");
+        assert_eq!(rows.iter().map(|row| row.id.as_str()).collect::<Vec<_>>(), ["openImportMesh", "openImportSnapshot", "openImportBrep"]);
+        let brep = found(rows, "openImportBrep").unwrap();
+        assert_eq!(brep.label.as_deref(), fixture()["languages"][language]["importBrep"].as_str());
+        assert_eq!(brep.action.as_deref(), Some("openImportBrep"));
+
     }
     for _ in 0..fixture()["kindCount"].as_u64().unwrap() {
         dispatch(&mut app, Block5dCommand::AddGripKind(add_grip_kind::AddGripKind {})).await;
@@ -113,4 +121,11 @@ async fn a_selected_grip_offers_kind_duplicate_copy_cut_focus_delete_in_that_ord
     let rows: Vec<&str> = menu.iter().filter(|item| item.separator != Some(true)).map(|item| item.id.as_str()).collect();
     let expected: Vec<String> = fixture()["gripRows"].as_array().unwrap().iter().map(|row| row.as_str().unwrap().to_string()).collect();
     assert_eq!(rows, expected);
+}
+
+#[test]
+fn brep_import_menu_command_requires_original_media() {
+    let app = create_block5d_app();
+    let picker = app.commands.iter().find(|command| command.id == "openImportBrep").expect("declared picker");
+    assert!(matches!(picker.required_host_ingress.as_ref(), Some(semio_framework::manifest::HostIngress::OriginalMedia)));
 }

@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "name": "first-match",
+      "code": "0002",
+      "mappings": [
+        {
+          "low": 2,
+          "high": 3,
+          "text": "A"
+        },
+        {
+          "low": 2,
+          "high": 2,
+          "text": "Z"
+        }
+      ],
+      "expected": "A"
+    },
+    {
+      "name": "shifted",
+      "code": "0003",
+      "mappings": [
+        {
+          "low": 2,
+          "high": 4,
+          "text": "xyA"
+        }
+      ],
+      "expected": "xyB"
+    },
+    {
+      "name": "missing",
+      "code": "01",
+      "mappings": [
+        {
+          "low": 2,
+          "high": 2,
+          "text": "X"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "empty-range",
+      "code": "03",
+      "mappings": [
+        {
+          "low": 2,
+          "high": 4,
+          "text": ""
+        }
+      ],
+      "expected": ""
+    }
+  ]
+}

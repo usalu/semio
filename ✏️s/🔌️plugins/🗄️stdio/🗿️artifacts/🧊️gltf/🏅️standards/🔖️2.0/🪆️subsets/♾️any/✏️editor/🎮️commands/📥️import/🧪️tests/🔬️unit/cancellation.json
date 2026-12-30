@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "kind": "raw",
+      "bytes": 10000,
+      "cancelAt": 2
+    },
+    {
+      "kind": "base64",
+      "bytes": 10000,
+      "cancelAt": 4
+    },
+    {
+      "kind": "base64",
+      "bytes": 10000,
+      "cancelAt": 8
+    },
+    {
+      "kind": "raw",
+      "bytes": 10000,
+      "cancelAt": 0
+    },
+    {
+      "kind": "base64",
+      "bytes": 10000,
+      "cancelAt": 0
+    }
+  ]
+}

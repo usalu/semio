@@ -37,8 +37,8 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Isotherm depth a_θ",
-          "de": "Isothermentiefe a_θ"
+          "en": "Isotherm depth a_θ (0 = none)",
+          "de": "Isothermentiefe a_θ (0 = keine)"
         },
         "unit": "m",
         "step": 0.005,

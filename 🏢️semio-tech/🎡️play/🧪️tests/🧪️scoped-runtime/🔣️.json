@@ -1,0 +1,11 @@
+{
+  "entries": [
+    { "pluginId": "fixture-a", "packageId": "semio:fixture-a", "cratePath": "fixture/a/🧩️component/📦️packages/🦀️rust", "packageName": "fixture-a", "wasmOut": "fixture_a.wasm", "directoryName": "📕️fixture-a", "role": "plugin", "consumes": [], "dependsOn": ["fixture-b"], "capabilities": [], "contributes": [], "activationEvents": [], "extensionPoints": [], "executionMode": "isolated" },
+    { "pluginId": "fixture-b", "packageId": "semio:fixture-b", "cratePath": "fixture/b/🧩️component/📦️packages/🦀️rust", "packageName": "fixture-b", "wasmOut": "fixture_b.wasm", "directoryName": "📗️fixture-b", "role": "extension", "consumes": [], "dependsOn": [], "capabilities": [], "contributes": [], "activationEvents": [], "extensionPoints": [], "executionMode": "isolated" },
+    { "pluginId": "fixture-c", "packageId": "semio:fixture-c", "cratePath": "fixture/c/🧩️component/📦️packages/🦀️rust", "packageName": "fixture-c", "wasmOut": "fixture_c.wasm", "directoryName": "📙️fixture-c", "role": "plugin", "consumes": [], "dependsOn": [], "capabilities": [], "contributes": [], "activationEvents": [], "extensionPoints": [], "executionMode": "isolated" }
+  ],
+  "playgrounds": [
+    { "variant": "din4108", "pluginId": "fixture-a", "cratePath": "fixture/a/🧩️component/📦️packages/🦀️rust", "app": "fixture-a", "aliases": [], "ports": { "react": 7001, "wgpu": 7101 }, "examples": [], "engines": [], "assets": [] }
+  ],
+  "expectedIds": ["fixture-a", "fixture-b"]
+}

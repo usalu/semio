@@ -1,0 +1,184 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts
+@@ -1,5 +1,5 @@
+ import{createHash,randomBytes}from"node:crypto";
+-import{chmodSync,closeSync,constants,copyFileSync,existsSync,fsyncSync,lstatSync,utimesSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync,writeSync}from"node:fs";
++import{chmodSync,closeSync,constants,copyFileSync,existsSync,fsyncSync,lstatSync,utimesSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,renameSync,rmSync,statSync,writeFileSync,writeSync}from"node:fs";
+ import{dirname,join,resolve}from"node:path";
+ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+ 
+@@ -105,6 +105,12 @@ export function collectContentsV1(store:ContentStoreV1,named:ReadonlySet<string>
+  }
+  return{removed,bytes};
+ }
++/** 🔎️ Adds every content digest a manifest or receipt file names (`"sha256"`, `"proven"`) to `named` through one window of at least 75 bytes, the length of the longest match: what it holds is the window, never the file, and every digest is a string of its own, because a slice of a read text keeps that whole text alive.
++ * @see ./🟦️.test.ts */
++export function collectNamedDigestsV1(path:string,named:Set<string>,window:Buffer=Buffer.allocUnsafe(65536),read:typeof readSync=readSync):void{
++ const file=openSync(path,"r");
++ try{for(let held=0;;){const got=read(file,window,held,window.length-held,null);if(got<=0)return;const length=held+got;for(const found of window.toString("latin1",0,length).matchAll(/"(?:sha256|proven)":"[0-9a-f]{64}"/gu)){const start=found.index+found[0].length-65;named.add(window.toString("latin1",start,start+64));}held=Math.min(length,74);window.copyWithin(0,length-held,length);}}finally{closeSync(file);}
++}
+ /** 🧾️ The contents a manifest text names. */
+ export function manifestContentsV1(text:string):readonly string[]{
+  const manifest=JSON.parse(text) as ManifestV1;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts
+@@ -1,6 +1,6 @@
+ import{expect,test}from"bun:test";
+ import{spawnSync}from"node:child_process";
+-import{chmodSync,existsSync,mkdtempSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync}from"node:fs";
++import{chmodSync,existsSync,mkdtempSync,readSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync}from"node:fs";
+ import{tmpdir}from"node:os";
+ import{dirname,join}from"node:path";
+ import{fileURLToPath}from"node:url";
+@@ -8,7 +8,7 @@ import vectors from"./🧪️tests/vectors.json"with{type:"json"};
+ import native from"../../📥️source/🔏️closure/🧱️materialization/🧪️tests/manifest.json"with{type:"json"};
+ import sealedPolicy from"../🔣️.json"with{type:"json"};
+ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+-import{contentStoreDirectoryV1,ContentStoreV1,collectContentsV1,contentPathV1,leaseContentsV1,leasedContentsV1,manifestContentsV1,manifestDigestV1,manifestTextV1,ownSourcesUnaffectedV1,pinContentsV1,pinnedContentsV1,sha256V1,stateDigestV1,stateLineV1,type ManifestV1,type StateV1}from"./🟦️.ts";
++import{collectNamedDigestsV1,contentStoreDirectoryV1,ContentStoreV1,collectContentsV1,contentPathV1,leaseContentsV1,leasedContentsV1,manifestContentsV1,manifestDigestV1,manifestTextV1,ownSourcesUnaffectedV1,pinContentsV1,pinnedContentsV1,sha256V1,stateDigestV1,stateLineV1,type ManifestV1,type StateV1}from"./🟦️.ts";
+ 
+ const here=dirname(fileURLToPath(import.meta.url)),oracle=JSON.parse(spawnSync("python3",["-I",here+"/🐍️.py",here],{encoding:"utf8"}).stdout);
+ const text=(k:string)=>vectors.contents[k as keyof typeof vectors.contents]!,con=(k:string)=>sha256V1(text(k));
+@@ -91,3 +91,13 @@ test("every text exists in English and German",()=>{
+ test("the store directory a build tool names equals the cache directory of the sealed policy",()=>{
+  expect(schema.definitions.Policy.const.store).toBe(sealedPolicy.cacheDirectory);expect(contentStoreDirectoryV1("/w")).toBe("/w/"+sealedPolicy.cacheDirectory);
+ });
++
++test("the digests a manifest names equal the Python oracle through every window size, and no read asks for more than the window",()=>{
++ const directory=mkdtempSync(join(tmpdir(),"named-")),file=join(directory,"manifest.json");
++ writeFileSync(file,JSON.stringify(vectors.named.manifest));
++ try{for(const size of vectors.named.windows){
++  const named=new Set<string>(),asked:number[]=[];
++  collectNamedDigestsV1(file,named,Buffer.alloc(size),((descriptor:number,buffer:Buffer,offset:number,length:number,position:null)=>{asked.push(offset+length);return readSync(descriptor,buffer,offset,length,position);}) as typeof readSync);
++  expect([...named].sort(),String(size)).toEqual(oracle.named);expect(Math.max(...asked)).toBeLessThanOrEqual(size);expect(asked.length).toBeGreaterThanOrEqual(Math.ceil(statSync(file).size/size));
++ }}finally{rmSync(directory,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🐍️.py
+@@ -1,5 +1,5 @@
+ """Independent oracle: canonical manifest text, entry digests, state digest, unique contents, collection result."""
+-import hashlib,json,sys
++import hashlib,json,re,sys
+ here=sys.argv[1]
+ v=json.load(open(here+"/🧪️tests/vectors.json",encoding="utf8"))
+ sha=lambda b:hashlib.sha256(b if isinstance(b,bytes) else b.encode("utf8")).hexdigest()
+@@ -12,4 +12,13 @@ state=sha(json.dumps([[k,digests[k]] for k in sorted(digests)],separators=(",","
+ used=set()
+ for e in v["entries"]:
+     used|={con[k] for _,k,_ in e["files"]}
+-print(json.dumps({"digests":digests,"state":state,"distinct":len(used),"contents":con},ensure_ascii=False))
++named=set()
++def walk(value):
++    if isinstance(value,dict):
++        for key,child in value.items():
++            if key in("sha256","proven") and isinstance(child,str) and re.fullmatch("[0-9a-f]{64}",child): named.add(child)
++            walk(child)
++    elif isinstance(value,list):
++        for child in value: walk(child)
++walk(v["named"]["manifest"])
++print(json.dumps({"named":sorted(named),"digests":digests,"state":state,"distinct":len(used),"contents":con},ensure_ascii=False))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/vectors.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/vectors.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/vectors.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/vectors.json
+@@ -67,6 +67,20 @@
+    ]
+   }
+  ],
++ "named": {
++  "windows": [75, 76, 97, 150, 65536],
++  "manifest": {
++   "files": [
++    {"path": "a.ts", "sha256": "1111111111111111111111111111111111111111111111111111111111111111"},
++    {"path": "🧰️ü.ts", "sha256": "2222222222222222222222222222222222222222222222222222222222222222", "proven": "3333333333333333333333333333333333333333333333333333333333333333"},
++    {"path": "b.ts", "sha256": "1111111111111111111111111111111111111111111111111111111111111111"},
++    {"path": "short.ts", "sha256": "444444444444444444444444444444444444444444444444444444444444444"},
++    {"path": "upper.ts", "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
++    {"path": "other.ts", "digest": "5555555555555555555555555555555555555555555555555555555555555555"},
++    {"path": "quoted.ts", "text": "\"sha256\":\"6666666666666666666666666666666666666666666666666666666666666666\""}
++   ]
++  }
++ },
+  "next": {
+   "entry": "k1",
+   "files": [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+@@ -6,7 +6,7 @@ import{SqliteDatabaseV1}from"../../../../../../../📦️packages/🟦️typescr
+ import{partitionDigestVariableV1,partitionRootVariableV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
+ import{sealedEntryOfV1}from"../🟦️.ts";
+ import contentStoreSchemaV1 from"../🌳️state/🧬️schema/🔣️.json"with{type:"json"};
+-import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
++import{collectNamedDigestsV1,byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
+ import{closureAbsentVersionV1,closureTargetSchemesV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
+ import{lastProvenFallbackV1}from"./🛟️last-proven/🟦️.ts";
+ import{strictParseProgressTextV1,strictParseRowsV1}from"../../📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts";
+@@ -436,7 +436,8 @@ export function collectNamedContentsV1(store:string,now:number,policy:SealedPoli
+  const marker=join(store,"contents","collected.json");
+  try{if(now-(JSON.parse(readFileSync(marker,"utf8")) as{atMs:number}).atMs<60000)return{removed:0,bytes:0};}catch{}
+  const named=new Set<string>();
+- try{for(const name of readdirSync(store)){const directory=join(store,name);let files:string[];try{files=readdirSync(directory);}catch{continue;}for(const file of files){if(!/^[0-9a-f]{64}\.json$/u.test(file))continue;try{for(const found of readFileSync(join(directory,file),"utf8").matchAll(/"(?:sha256|proven)":"([0-9a-f]{64})"/gu))named.add(found[1]!);}catch{}}}}catch{return{removed:0,bytes:0};}
++ const window=Buffer.allocUnsafe(65536);
++ try{for(const name of readdirSync(store)){const directory=join(store,name);let files:string[];try{files=readdirSync(directory);}catch{continue;}for(const file of files){if(!/^[0-9a-f]{64}\.json$/u.test(file))continue;try{collectNamedDigestsV1(join(directory,file),named,window);}catch{}}}}catch{return{removed:0,bytes:0};}
+  const content=new ContentStoreV1(store),swept=collectContentsV1(content,named,new Set([...leasedContentsV1(content,now,contentStoreSchemaV1.definitions.Policy.const.lease.maximumMilliseconds),...pinnedContentsV1(content)]),now,policy.quietMilliseconds);
+  try{writeSealedFileV1(marker,JSON.stringify({atMs:now}));}catch{}
+  return swept;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts
+@@ -18,7 +18,7 @@ export type PublicationDueLikeV1=(()=>Promise<void>)&Partial<Readonly<{mode:()=>
+ export const publicationSegmentedV1=(due:PublicationDueLikeV1|undefined):boolean=>due?.mode?.()==="segmented";
+ type Ports=Readonly<{background?:boolean;rules?:PublicationRulesV1;phased?:boolean;progressiveGrowth?:boolean;check?:(directory:string,megabytes:number,ceilingMegabytes:number)=>number;read?:typeof readLiveHostCapacityReservationV1;reserve?:typeof reserveRootCommandCapacityV1;declare?:typeof declareHostCapacityNeedV1;upgrade?:typeof upgradeBuildCapacityV1;size?:(directory:string,environment:Environment,megabytes:number)=>PublicationSizeV1;guard?:(environment:Environment,signal:AbortSignal,directory:string,learn?:(peakMegabytes:number,outgrown:boolean)=>void)=>Promise<Readonly<{signal:AbortSignal;close:()=>void}>|undefined>}>;
+ 
+-const PUBLICATION_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication"),CHECK_LINEAGE_V1=hostEstimateLineageV1("command","tooling-check"),STOPPED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-stopped"),SEGMENTED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-segmented");
++const PUBLICATION_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication"),CHECK_LINEAGE_V1=hostEstimateLineageV1("command","tooling-check"),STOPPED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-windowed-stopped"),SEGMENTED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-windowed-segmented");
+ 
+ /** 🎓️ Sizes the publication of this machine from what its earlier publications held: the learned peak plus a bounded margin, capped by a fraction of its physical memory (`publicationSizeV1`); the peaks of the runs the memory guard stopped are a separate class, so a stop teaches a lower bound and never compounds the next reservation, and the peaks of segmented runs are another, which right-sizes the segmented reservation from what one entry really held.
+  * @see ./📐️size/🟦️.ts */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/phased.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/phased.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/phased.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/phased.test.ts
+@@ -43,8 +43,8 @@ test("the peak of a run is stored under the check class, or under the publicatio
+ test("a stopped check that outgrew its reservation teaches the stopped class as a lower bound, never the publication class",async()=>{
+  const directory=fresh();let learn!:(peak:number,outgrown:boolean)=>void;
+  await withSealedPromotionCapacityV1({SEMIO_HOST_CAPACITY_DIRECTORY:directory},()=>{},undefined,async()=>{learn(900,true);},{phased:true,check:()=>256,read:()=>undefined,reserve:()=>handle([]),guard:async(_admitted,signal,_directory,report)=>{learn=report!;return{signal,close:()=>{}};}});
+- await settled(()=>readHostEstimateStoreV1(directory).classes["command:tooling-publication-stopped"]!==undefined);
+- expect(readHostEstimateStoreV1(directory).classes["command:tooling-publication-stopped"]!.samples.map(row=>row.peakMegabytes)).toEqual([900]);
++ await settled(()=>readHostEstimateStoreV1(directory).classes["command:tooling-publication-windowed-stopped"]!==undefined);
++ expect(readHostEstimateStoreV1(directory).classes["command:tooling-publication-windowed-stopped"]!.samples.map(row=>row.peakMegabytes)).toEqual([900]);
+  expect(readHostEstimateStoreV1(directory).classes["command:tooling-publication"]).toBeUndefined();
+  expect(readHostEstimateStoreV1(directory).classes["command:tooling-check"]).toBeUndefined();
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/degrade.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/degrade.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/degrade.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/degrade.test.ts
+@@ -37,7 +37,7 @@ test("the size follows the stored peaks of the machine under the cap of its memo
+  expect(sizedPublicationV1(directory,environment,5120)).toMatchObject({megabytes:2048,basis:"capped"});
+  for(const peak of[3754,3942,3962,4031])await teach("tooling-publication",peak);
+  expect(sizedPublicationV1(directory,environment,1536)).toMatchObject({megabytes:2048,basis:"capped"});
+- await teach("tooling-publication-stopped",6555);
++ await teach("tooling-publication-windowed-stopped",6555);
+  expect(sizedPublicationV1(directory,environment,1536)).toMatchObject({megabytes:2048,basis:"capped"});
+  expect(readHostEstimateStoreV1(directory).classes["command:tooling-publication"]!.samples.map(row=>row.peakMegabytes)).not.toContain(6555);
+  expect(sizedPublicationV1(directory,{...environment,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"32768"},5120).megabytes).toBe(2048);
+@@ -83,7 +83,7 @@ test("a phased promotion that is due grows in the fair queue; a partial growth t
+   await new Promise(next=>setTimeout(next,50));
+   const classes=readHostEstimateStoreV1(directory).classes;
+   expect(classes["command:tooling-publication"]?.samples.map(row=>row.peakMegabytes)).toEqual((expected==="full"?[2100]:undefined) as never);
+-  expect(classes["command:tooling-publication-segmented"]?.samples.map(row=>row.peakMegabytes)).toEqual((expected==="segmented"?[2100]:undefined) as never);
++  expect(classes["command:tooling-publication-windowed-segmented"]?.samples.map(row=>row.peakMegabytes)).toEqual((expected==="segmented"?[2100]:undefined) as never);
+   expect(classes["command:tooling-check"]).toBeUndefined();
+  }
+ });
+@@ -135,7 +135,7 @@ test("a publication whose queue stands still is deferred at the deferral time, a
+ 
+ test("the segmented reservation is right-sized from the segmented peaks the machine stored, between the floor and the first size",async()=>{
+  const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384"},policy=BUILD_HOST_CAPACITY_POLICY_V1;let at=Date.now();
+- const teach=async(peak:number)=>updateHostEstimateStoreV1(directory,policy,store=>recordHostOutcomeV1(policy,store,hostEstimateLineageV1("command","tooling-publication-segmented"),{operation:"command",jobs:1,peakMegabytes:peak,defaultMegabytes:2048,activeMilliseconds:1000,peakAtMilliseconds:1000,endedAtMs:at++,keepPeak:true}),{now:Date.now});
++ const teach=async(peak:number)=>updateHostEstimateStoreV1(directory,policy,store=>recordHostOutcomeV1(policy,store,hostEstimateLineageV1("command","tooling-publication-windowed-segmented"),{operation:"command",jobs:1,peakMegabytes:peak,defaultMegabytes:2048,activeMilliseconds:1000,peakAtMilliseconds:1000,endedAtMs:at++,keepPeak:true}),{now:Date.now});
+  expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(1024);
+  await teach(800);
+  expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(880);

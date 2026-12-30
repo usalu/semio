@@ -1,0 +1,54 @@
+{
+  "cases": [
+    {
+      "name": "unshared",
+      "kind": "none",
+      "deleted": true
+    },
+    {
+      "name": "another image",
+      "kind": "image",
+      "deleted": false
+    },
+    {
+      "name": "accessor",
+      "kind": "accessor",
+      "deleted": false
+    },
+    {
+      "name": "sparse index",
+      "kind": "sparse-index",
+      "deleted": false
+    },
+    {
+      "name": "sparse value",
+      "kind": "sparse-value",
+      "deleted": false
+    },
+    {
+      "name": "draco",
+      "kind": "draco",
+      "deleted": false
+    },
+    {
+      "name": "fractional draco",
+      "kind": "draco-fraction",
+      "deleted": true
+    },
+    {
+      "name": "missing view",
+      "kind": "missing",
+      "deleted": false
+    },
+    {
+      "name": "duplicate outer first wins",
+      "kind": "duplicate-outer",
+      "deleted": true
+    },
+    {
+      "name": "duplicate inner first wins",
+      "kind": "duplicate-inner",
+      "deleted": true
+    }
+  ]
+}

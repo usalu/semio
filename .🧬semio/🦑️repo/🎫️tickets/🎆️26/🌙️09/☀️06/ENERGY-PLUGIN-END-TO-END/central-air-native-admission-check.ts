@@ -1,0 +1,18 @@
+import {readFileSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+import Parser from 'web-tree-sitter';
+import Ajv from 'ajv';
+const dir=dirname(fileURLToPath(import.meta.url));const read=(name:string)=>readFileSync(resolve(dir,name),'utf8');
+const fixture=JSON.parse(read('central-air-native-admission.fixture.json'));
+const validate=new Ajv({strict:true}).compile(JSON.parse(read('central-air-native-admission.schema.json')));
+assert(validate(fixture),JSON.stringify(validate.errors));
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(fileURLToPath(import.meta.resolve('tree-sitter-wasms/out/tree-sitter-rust.wasm'))));
+for(const name of ['central-air-native-admission.rs','central-air-native-commit.rs','central-air-native-reader.rs'])assert.equal(parser.parse(read(name)).rootNode.hasError(),false,name);
+const root='✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any';
+const decoder=readFileSync(`${root}/🦀️.rs`,'utf8'),schedules=readFileSync(`${root}/🗓️schedules/🦀️.rs`,'utf8');
+assert(decoder.includes('const ZONE_BASE: u32 = 1;')&&decoder.includes('const HVAC_BASE: u32 = 6_000;'));
+assert(schedules.includes('label.eq_ignore_ascii_case("Schedule")')&&schedules.includes('id_counts.get(&id.0) != Some(&1)'));
+const cut=process.argv[2];if(cut)for(const path of [`${root}/🦀️.rs`,`${root}/🗓️schedules/🦀️.rs`])assert.equal(readFileSync(path,'utf8'),readFileSync(resolve(cut,path),'utf8'),`source drift: ${path}`);
+console.log(`PASS fixture schema, ${fixture.cases.length} vectors, source schedule identity anchors and detached Rust grammar`);

@@ -1,0 +1,118 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🪟️clear-chrome/🟦️.ts
+@@ -0,0 +1,33 @@
++/** 🪟️ Keeps a framed model out from under the window chrome: the rows of chips over the top of a 3D view are not part of the room a fit may use.
++ *
++ * 🧱️ Child module of {@link ../🟦️.ts | the view fit}.
++ */
++
++export type ChromeFitPose = { readonly position: readonly [number, number, number]; readonly target: readonly [number, number, number] };
++
++export const WORLD3D_CHROME_SHARE_MAXIMUM = 0.5;
++
++type Triple = [number, number, number];
++
++const dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
++
++/** ⬇️ `fitted`, a pose that fills the whole view, moved back and up so the model fills only the part below `topInset` pixels. */
++export function world3dClearChrome(fitted: ChromeFitPose, up: readonly [number, number, number], fov: number, height: number, topInset: number): { position: Triple; target: Triple } {
++  const share = Math.min(topInset / height, WORLD3D_CHROME_SHARE_MAXIMUM);
++  const offset = [0, 1, 2].map((axis) => fitted.position[axis]! - fitted.target[axis]!);
++  const length = Math.hypot(...offset);
++  const back = offset.map((value) => value / length);
++  const along = dot(up, back);
++  const raised = [0, 1, 2].map((axis) => up[axis]! - back[axis]! * along);
++  const norm = Math.hypot(...raised);
++  if (!(share > 0) || !(length > 0) || !(norm > 1e-6)) return { position: [...fitted.position], target: [...fitted.target] };
++  const distance = length / (1 - share);
++  const lift = distance * Math.tan((fov * Math.PI) / 360) * share;
++  const target = [0, 1, 2].map((axis) => fitted.target[axis]! + (raised[axis]! / norm) * lift) as Triple;
++  return { target, position: [0, 1, 2].map((axis) => target[axis]! + back[axis]! * distance) as Triple };
++}
++
++/** 📏️ The pixels the chrome takes from the top of a view: down to the end of the overlay rail that stacks its controls below the chip rows. */
++export function world3dChromeInset(rail: HTMLElement | null): number {
++  return rail ? rail.offsetTop + rail.offsetHeight : 0;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🟦️.tsx
+@@ -3,6 +3,7 @@
+  * 🧱️ Child module of {@link ../🟦️.tsx | World3dHost}; the mesh style palette, the instance celebration store, the mesh parsing and residency, the mesh geometry and appearance and the GLB bounds and styling live in its child folders, and every importer names the owner of the item it uses.
+  */
+ 
++import { world3dClearChrome } from "../🔍️view-fit/🪟️clear-chrome/🟦️.ts";
+ import * as React from "../../⚛️react-port/🟦️.ts";
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ComponentProps } from "../../⚛️react-port/🟦️.ts";
+ import { clearColorResolveCache, resolveColorHex, tokenVar } from "@semio-tech/ui-styling";
+@@ -76,6 +77,7 @@
+   bounds,
+   userMoved,
+   onFitted,
++  topInset,
+ }: {
+   readonly groupRef: React.RefObject<Group | null>;
+   readonly fitKey: string;
+@@ -84,6 +86,7 @@
+   readonly bounds: readonly [readonly number[], readonly number[]] | null;
+   readonly userMoved: boolean;
+   readonly onFitted: (state: WorldCameraState) => void;
++  readonly topInset?: () => number;
+ }): null {
+   const { camera: sceneCamera, controls, invalidate, size } = useThree();
+   const appliedKeyRef = useRef("");
+@@ -111,7 +114,8 @@
+     if (radius <= 0) return;
+     appliedKeyRef.current = fitKey;
+     const aspect = (sceneCamera as { aspect?: number }).aspect ?? 1;
+-    const fitted = fitCameraFromBounds(center, radius, camera, padding, aspect, size);
++    const framed = fitCameraFromBounds(center, radius, camera, padding, aspect, size);
++    const fitted = camera.projection === "orthographic" ? framed : { ...framed, ...world3dClearChrome(framed, camera.up ?? [0, 0, 1], camera.fov ?? 45, size.height, topInset?.() ?? 0) };
+     const orbit = controls as { target: Vector3; update?: () => void } | null;
+     const target = orbit?.target ?? targetScratch;
+     target.set(fitted.target[0], fitted.target[1], fitted.target[2]);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔍️view-fit/🎥️flight.tsx
+@@ -5,6 +5,7 @@
+ import { usePrefersReducedMotion } from "../⏯️tool-run-trace/🟦️.tsx";
+ import { canvasFitKeyScopeV1 } from "../../📐️Canvas2dHost/🧭️navigation/🟦️.ts";
+ import { fitCameraFromBounds, world3dBoundsRadius, WORLD3D_FRAME_BOUNDS_MARGIN, type WorldInstanceRecord, type WorldMeshRecord, type WorldParsedCameraState } from "../🔭️scene-schema/🟦️.ts";
++import { world3dClearChrome } from "./🪟️clear-chrome/🟦️.ts";
+ import { worldFitBoundsV1, worldViewFitShareV1, type WorldBoundsV1 } from "./🟦️.ts";
+ import type { WorldCameraState } from "@semio-tech/framework/infinite/world/r3f";
+ 
+@@ -12,7 +13,7 @@
+ 
+ export type WorldViewFitRequestV1 = (scope: "all" | "selection") => boolean;
+ 
+-export function WorldViewFit({ requestRef, hostRef, groupRef, instances, meshes, selectedIds, camera, onFitted }: {
++export function WorldViewFit({ requestRef, hostRef, groupRef, instances, meshes, selectedIds, camera, onFitted, topInset }: {
+   readonly requestRef?: RefObject<WorldViewFitRequestV1 | null>;
+   readonly hostRef: RefObject<HTMLDivElement | null>;
+   readonly groupRef: RefObject<Group | null>;
+@@ -21,12 +22,13 @@
+   readonly selectedIds: readonly string[];
+   readonly camera: WorldParsedCameraState;
+   readonly onFitted: (state: WorldCameraState) => void;
++  readonly topInset?: () => number;
+ }): null {
+-  const { camera: rig, controls, invalidate } = useThree();
++  const { camera: rig, controls, invalidate, size } = useThree();
+   const reducedMotion = usePrefersReducedMotion();
+   const flight = useRef<Flight | null>(null);
+-  const latest = useRef({ instances, meshes, selectedIds, camera });
+-  latest.current = { instances, meshes, selectedIds, camera };
++  const latest = useRef({ instances, meshes, selectedIds, camera, height: size.height, topInset });
++  latest.current = { instances, meshes, selectedIds, camera, height: size.height, topInset };
+   useEffect(() => {
+     const fit: WorldViewFitRequestV1 = (scope) => {
+       const now = latest.current;
+@@ -40,7 +42,8 @@
+       const orbit = controls as { target: Vector3 } | null;
+       const from = { position: [rig.position.x, rig.position.y, rig.position.z], target: orbit ? [orbit.target.x, orbit.target.y, orbit.target.z] : now.camera.target, zoom: rig.zoom } as WorldCameraState;
+       const fitted = fitCameraFromBounds(center, Math.max(world3dBoundsRadius(minimum, maximum), 0.5), { ...now.camera, ...from }, WORLD3D_FRAME_BOUNDS_MARGIN, (rig as { aspect?: number }).aspect ?? 1);
+-      flight.current = { startedAt: performance.now(), from, to: { ...now.camera, position: fitted.position, target: fitted.target, zoom: fitted.zoom } };
++      const clear = now.camera.projection === "orthographic" ? fitted : world3dClearChrome(fitted, now.camera.up ?? [0, 0, 1], now.camera.fov ?? 45, now.height, now.topInset?.() ?? 0);
++      flight.current = { startedAt: performance.now(), from, to: { ...now.camera, position: clear.position, target: clear.target, zoom: fitted.zoom } };
+       invalidate();
+       return true;
+     };

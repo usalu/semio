@@ -15,9 +15,7 @@ const HOPS: usize = 4096;
 
 async fn act(app: &mut CadFixtureApp, action: &str, args: Value) {
     let (window, kind) = if args.get("pane").and_then(Value::as_str) == Some("building") { ("cad-window-building", building::WINDOW_KIND_ID) } else { (WINDOW, shape::WINDOW_KIND_ID) };
-    let command = command_from_action(action, Some(&args));
-    dispatch_original_fixture_command(&mut app.0, &command, &window_meta(window, kind), POLICY, &mut fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
-    settle(app).await;
+    dispatch_edit(app, action, args, window_meta(window, kind)).await;
 }
 
 async fn open_house(app: &mut CadFixtureApp) {
@@ -461,7 +459,7 @@ async fn a_reopened_document_takes_every_edit() {
     history(&mut app, "redo").await;
     assert_eq!(pane_objects(&app.0, CadPaneId::Shape).await, created, "redo after a reload");
     eprintln!("reload width");
-    act(&mut app, "patchSelection", json!({ "objectIds": [id], "field": "shape.width", "value": "5" })).await;
+    app_edit(&mut app, "patchSelection", json!({ "objectIds": [id], "field": "shape.width", "value": "5" })).await;
     assert_ne!(pane_objects(&app.0, CadPaneId::Shape).await, created, "a width edit after a reload");
     eprintln!("reload import");
     let held = pane_objects(&app.0, CadPaneId::Shape).await.len();
@@ -473,18 +471,18 @@ async fn a_reopened_document_takes_every_edit() {
     create(&mut app, "solid.sphere", &[[140.0, 100.0, 0.0], [141.0, 100.0, 0.0]], "2").await;
     eprintln!("reload duplicate");
     let held = pane_objects(&app.0, CadPaneId::Shape).await.len();
-    act(&mut app, "duplicateObject", json!({ "objectId": id })).await;
+    app_edit(&mut app, "duplicateObject", json!({ "objectId": id })).await;
     assert_eq!(pane_objects(&app.0, CadPaneId::Shape).await.len(), held + 1, "a copy after a reload");
     eprintln!("reload layer");
     let layers = app.snapshot().expect("snapshot").layers.len();
-    act(&mut app, "addLayer", json!({ "name": "After reload" })).await;
+    app_edit(&mut app, "addLayer", json!({ "name": "After reload" })).await;
     assert_eq!(app.snapshot().expect("snapshot").layers.len(), layers + 1, "a layer after a reload");
     let ids: std::collections::HashSet<String> = pane_objects(&app.0, CadPaneId::Shape).await.into_iter().map(|object| object.id).collect();
     assert_eq!(ids.len(), pane_objects(&app.0, CadPaneId::Shape).await.len(), "no id twice");
     let counted = |id: &str| id.rsplit_once('-').is_some_and(|(_, tail)| tail.parse::<u64>().is_ok());
     assert!(ids.iter().filter(|id| !saved.iter().any(|object| &object.id == *id)).all(|id| !counted(id)), "new ids are not counters: {ids:?}");
     eprintln!("reload delete");
-    act(&mut app, "deleteObject", json!({ "objectId": id })).await;
+    app_edit(&mut app, "deleteObject", json!({ "objectId": id })).await;
     assert!(!pane_objects(&app.0, CadPaneId::Shape).await.iter().any(|object| object.id == id), "a deletion after a reload");
     host.begin_retire().expect("retire the actor port");
     app.0.detach_backbone().await.expect("detach the actor port");
@@ -636,7 +634,7 @@ async fn a_deletion_is_undone_and_redone() {
         }
         let app = next.as_mut().map_or(&mut first, |(app, _)| app);
         eprintln!("delete law reload={reload}");
-        act(app, "deleteObject", json!({ "objectId": id })).await;
+        app_edit(app, "deleteObject", json!({ "objectId": id })).await;
         assert!(!held(&pane_objects(&app.0, CadPaneId::Shape).await), "deleted");
         let answer = semio_plugin::artifact_app_laws::try_settle_history_verb(&mut app.0, "undo", TEST_INSTANCE, POLICY, &mut fixture_identity(), app.1.cx()).await;
         eprintln!("delete law undo answered {answer:?}");
@@ -662,7 +660,7 @@ async fn a_deletion_after_a_reload_is_undone_and_redone() {
     let id = created.last().expect("the box").id.clone();
     let held = |objects: &[CadObject]| objects.iter().any(|object| object.id == id);
     let (mut app, host) = reopened(&mut first).await;
-    act(&mut app, "deleteObject", json!({ "objectId": id })).await;
+    app_edit(&mut app, "deleteObject", json!({ "objectId": id })).await;
     assert!(!held(&pane_objects(&app.0, CadPaneId::Shape).await), "deleted");
     history(&mut app, "undo").await;
     assert!(held(&pane_objects(&app.0, CadPaneId::Shape).await), "undo of the deletion");
@@ -682,7 +680,7 @@ async fn a_repeated_deletion_is_undone() {
     let id = created.last().expect("the box").id.clone();
     let held = |objects: &[CadObject]| objects.iter().any(|object| object.id == id);
     for turn in 0..2 {
-        act(&mut app, "deleteObject", json!({ "objectId": id })).await;
+        app_edit(&mut app, "deleteObject", json!({ "objectId": id })).await;
         assert!(!held(&pane_objects(&app.0, CadPaneId::Shape).await), "deletion {turn}");
         history(&mut app, "undo").await;
         assert!(held(&pane_objects(&app.0, CadPaneId::Shape).await), "undo of deletion {turn}");
@@ -701,7 +699,7 @@ async fn a_document_saved_with_an_undone_step_takes_edits_after_a_reload() {
     let (mut app, host) = reopened(&mut first).await;
     assert_eq!(pane_objects(&app.0, CadPaneId::Shape).await, kept, "the saved state");
     eprintln!("undone law delete");
-    act(&mut app, "deleteObject", json!({ "objectId": id })).await;
+    app_edit(&mut app, "deleteObject", json!({ "objectId": id })).await;
     let after = pane_objects(&app.0, CadPaneId::Shape).await;
     assert!(!after.iter().any(|object| object.id == id), "a deletion after the reload");
     history(&mut app, "undo").await;
@@ -724,7 +722,7 @@ async fn an_edit_after_an_undo_takes_its_place() {
     let id = kept.last().expect("the box").id.clone();
     create(&mut app, "primitive.box", &[[110.0, 100.0, 0.0], [112.0, 103.0, 0.0]], "2").await;
     history(&mut app, "undo").await;
-    act(&mut app, "deleteObject", json!({ "objectId": id })).await;
+    app_edit(&mut app, "deleteObject", json!({ "objectId": id })).await;
     assert!(!pane_objects(&app.0, CadPaneId::Shape).await.iter().any(|object| object.id == id), "a deletion after an undo");
     history(&mut app, "undo").await;
     assert_eq!(pane_objects(&app.0, CadPaneId::Shape).await, kept);
@@ -742,7 +740,12 @@ async fn an_undone_document_takes(action: &str, args: impl Fn(&str, usize) -> Va
     let (mut app, host) = reopened(&mut first).await;
     for attempt in 1..=2 {
         let before = pane_objects(&app.0, CadPaneId::Shape).await;
-        act(&mut app, action, args(&id, attempt)).await;
+        let input = args(&id, attempt);
+        match action {
+            "patchSelection" => app_edit(&mut app, action, input).await,
+            "translateSelection" => act(&mut app, action, input).await,
+            _ => panic!("missing dispatch scope for {action}"),
+        }
         let after = pane_objects(&app.0, CadPaneId::Shape).await;
         assert_ne!(after, before, "{action} attempt {attempt}");
         history(&mut app, "undo").await;
@@ -832,9 +835,9 @@ async fn steps_made_before_a_reload_are_undone_and_redone_after_it() {
         states.push(create(&mut first, "primitive.box", &[[side, 100.0, 0.0], [side + 2.0, 103.0, 0.0]], "2").await);
     }
     let id = states.last().expect("held").last().expect("the last box").id.clone();
-    act(&mut first, "patchSelection", json!({ "objectIds": [id], "field": "origin.x", "value": "150" })).await;
+    app_edit(&mut first, "patchSelection", json!({ "objectIds": [id], "field": "origin.x", "value": "150" })).await;
     states.push(pane_objects(&first.0, CadPaneId::Shape).await);
-    act(&mut first, "deleteObject", json!({ "objectId": id })).await;
+    app_edit(&mut first, "deleteObject", json!({ "objectId": id })).await;
     states.push(pane_objects(&first.0, CadPaneId::Shape).await);
     let (mut app, host) = reopened(&mut first).await;
     for step in (0..5).rev() {
@@ -867,7 +870,7 @@ async fn a_new_edit_abandons_redo_in_every_pane_model() {
     assert!(pane_objects(&app.0, CadPaneId::Building).await.len() > walls.len(), "a wall in the building model");
     history(&mut app, "undo").await;
     assert_eq!(pane_objects(&app.0, CadPaneId::Building).await, walls);
-    act(&mut app, "deleteObject", json!({ "objectId": id })).await;
+    app_edit(&mut app, "deleteObject", json!({ "objectId": id })).await;
     let deleted = pane_objects(&app.0, CadPaneId::Shape).await;
     history(&mut app, "undo").await;
     assert_eq!(pane_objects(&app.0, CadPaneId::Shape).await, boxed);

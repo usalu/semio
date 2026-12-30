@@ -16,7 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [features]
-oracle-wiring = ["dep:semio-s-plugin-norm-mechanics", "dep:serde_json", "semio-s-plugin-norm-compliance/compliance-testing"]
+oracle-wiring = ["dep:serde_json", "semio-s-plugin-norm-compliance/compliance-testing"]
 
 [dependencies]
 semio-s-artifact-norm-en1993-spec-trace = { workspace = true }
@@ -30,7 +30,7 @@ semio-s-artifact-norm-en1993-clauses = { workspace = true }
 semio-s-artifact-norm-en1993-model = { workspace = true }
 semio-s-artifact-norm-en1993-parts = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
-semio-s-plugin-norm-mechanics = { workspace = true, optional = true }
+semio-s-plugin-norm-mechanics = { workspace = true }
 serde_json = { workspace = true, optional = true }
 
 [dev-dependencies]
@@ -40,6 +40,5 @@ semio-s-artifact-norm-en1993-model = { workspace = true, features = ["test-suppo
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 semio-s-plugin-norm-app-surface = { workspace = true }
-semio-s-plugin-norm-mechanics = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true, features = ["test-support", "compliance-testing"] }
 serde_json = { workspace = true }

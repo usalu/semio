@@ -89,3 +89,20 @@ test("picker negotiation removes caller input and uses only the addressed hidden
     expect(result.arguments, row.name).toEqual(row.expected === null ? { note: "preserved" } : { note: "preserved", [field]: encoding });
   }
 });
+
+test("retained byte ranges are negotiated only for the exact hidden action and signed host", () => {
+  const field = "retainedByteRangeTransport";
+  for (const row of fixture.variants) {
+    const action: ActionInvocation = {
+      address: { pluginId: row.foreign ? "another-plugin" : fixture.pluginId, appId: fixture.appId, modeId: "edit", windowKindId: "world", windowInstanceId: "world", actionId: row.otherCommand ? "exportOther" : "exportBrepSource" },
+      arguments: { note: "preserved", [field]: "caller-supplied" },
+    };
+    const owner = {
+      pluginId: fixture.pluginId,
+      app: { id: fixture.appId, windowKinds: [{ id: "world", actions: [{ id: "exportBrepSource", args: row.declared
+        ? [{ id: field, presentation: { kind: row.hidden ? "hidden" : "segmented" } }] : [] }] }] },
+    };
+    const accepted = browserMediaInvocationV1(action, owner, { byteRange: row.available });
+    expect(accepted.arguments, row.name).toEqual(row.expected === null ? { note: "preserved" } : { note: "preserved", [field]: "retained-byte-range-v1" });
+  }
+});

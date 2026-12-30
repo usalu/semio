@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-framework-pack-record-encode-cursor-tests",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919439474,
+ "digest": "0e711e8ee6b4abc3",
+ "firstError": {
+  "target": "lib:semio_framework_pack_record_encode_cursor_tests",
+  "message": "couldn't find file `🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../w_tests/../../🦀️.rs`",
+  "file": "🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 23
+ }
+}

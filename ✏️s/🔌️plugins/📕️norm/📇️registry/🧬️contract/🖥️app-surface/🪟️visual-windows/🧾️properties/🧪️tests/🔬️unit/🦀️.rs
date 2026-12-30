@@ -1,9 +1,13 @@
 use semio_plugin::{TreeWindowRequest, ViewModel};
 use crate::*;
 use semio_framework_value::DslValue;
-use super::shown_in;
+use super::{entries_section, fit_surface, node_count, render_node, selected_title, shown_in, InspectorContext, PROPERTIES_NODE_LIMIT};
 use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 
+#[path = "../../../../🧪️tests/🔬️picker-choices/🖱️reach/🦀️.rs"]
+mod reach;
+
+const PICKER_ENTRIES: &str = include_str!("../🧫️fixtures/🎚️picker-entries/🔣️.json");
 const GOLDEN: &str = include_str!("../🔮️oracles/🔣️.json");
 
 fn project(node: BuiltNode) -> String {
@@ -221,7 +225,7 @@ fn feedback_binds_checks_and_remedies_to_the_exact_field_path() {
     let report = failing_report();
     let feedback = field_feedback(&report, "members[id=b1].length", Locale::De).expect("feedback");
     assert_eq!((feedback.check_id.as_str(), feedback.status, feedback.title.as_str()), ("b1.bending", CheckStatus::Fail, "Biegetragfähigkeit"));
-    assert!((feedback.utilization - 1.12).abs() < 1e-9);
+    assert!((feedback.utilization.expect("compared") - 1.12).abs() < 1e-9);
     let chip = feedback.remedy.expect("remedy");
     assert_eq!((chip.remedy_index, chip.applicable, chip.action.as_str()), (0, true, "Träger verlängern"));
     assert_eq!(chip.required, "22.0 mm");
@@ -241,15 +245,120 @@ fn entity_feedback_rolls_up_by_id_and_by_path_prefix() {
 }
 
 #[test]
+fn feedback_has_no_ratio_when_nothing_was_compared() {
+    let mut report = CheckReport::default();
+    let base = |id: &str| CheckResult::assess(id, "Part", ClauseId::new("EN 1993", "1-1", "1"), SubjectRef::new("b1", "members[id=b1].length", LocalizedCopy::new("Beam", "Träger")), LocalizedCopy::new("Title", "Titel")).annex(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    report.push(base("info").informative(Quantity::length_m(5.0)).build());
+    assert_eq!(field_feedback(&report, "members[id=b1].length", Locale::En).expect("field").utilization, None);
+    assert_eq!(entity_feedback(&report, "b1", "members[id=b1]").expect("entity").utilization, None);
+    report.push(base("pass").utilization(Quantity::length_m(0.0), Quantity::length_m(1.0)).build());
+    assert_eq!(field_feedback(&report, "members[id=b1].length", Locale::En).expect("field").utilization, Some(0.0));
+    assert_eq!(entity_feedback(&report, "b1", "members[id=b1]").expect("entity").utilization, Some(0.0));
+}
+
+#[test]
 fn glyphs_never_rely_on_colour_alone() {
-    assert_eq!(utilization_text(CheckStatus::Fail, 1.124), "✗ 112 %");
-    assert_eq!(utilization_text(CheckStatus::Pass, 0.64), "✓ 64 %");
+    assert_eq!(utilization_text(CheckStatus::Fail, Some(1.124), Locale::En), "✗ 112 %");
+    assert_eq!(utilization_text(CheckStatus::Pass, Some(0.64), Locale::En), "✓ 64 %");
+    assert_eq!(utilization_text(CheckStatus::Fail, Some(0.0), Locale::De), "✗ 0,0 %");
+    assert_eq!(utilization_text(CheckStatus::Info, None, Locale::De), "ℹ —");
     assert_eq!(status_glyph(CheckStatus::Warning), "⚠");
     assert_eq!(status_glyph(CheckStatus::NotApplicable), "∅");
 }
 //#endregion ✅️Feedback
 
 //#region 🪟️Inspector
+/// 🔢️ A picker over a number or a yes/no leaf shows the chosen option exactly like one over a text leaf, editable and read-only, also past the options a select holds.
+#[test]
+fn a_picker_shows_the_label_of_the_chosen_option_whatever_the_leaf_stores() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let options: Vec<FieldOption> = (1..=40).map(|zone| zone.to_string()).chain(["true".to_string(), "false".to_string()]).map(|token| FieldOption { label: format!("Option {token}"), value: token }).collect();
+    for read_only in [false, true] {
+        let mut view = FieldView::new("windZone", "Wind zone", FieldControl::Choice(options.clone()));
+        view.read_only = read_only;
+        let shown = |value: DslValue| field_controls(&view, &value, "row", "norm", Locale::En, &TreeWindows::unhosted()).expect("controls").into_iter().map(project).collect::<String>();
+        for (stored, token) in [(DslValue::uint(2), "2"), (DslValue::uint(40), "40"), (DslValue::Bool(true), "true"), (DslValue::Bool(false), "false")] {
+            assert_eq!(picked_label(&view, &stored), Some(format!("Option {token}")));
+            assert_eq!(shown(stored.clone()), shown(text(token)), "{token}, read-only {read_only}");
+            assert!(shown(stored).contains(&format!("Option {token}")), "{token}, read-only {read_only}");
+        }
+        assert_ne!(shown(DslValue::uint(2)), shown(DslValue::uint(1)), "read-only {read_only}");
+        assert_eq!(picked_label(&view, &DslValue::Null), None, "an unset leaf picks nothing");
+    }
+}
+
+fn numbered(count: usize) -> Vec<FieldOption> {
+    (1..=count).map(|at| FieldOption { value: at.to_string(), label: format!("Option {at}") }).collect()
+}
+
+/// 🚪️ LAW: whatever the number of options and the stored value, every option can be picked; only a list the host cannot address keeps a select, and that one says how many options it misses.
+#[test]
+fn every_option_of_a_picker_is_reachable_or_counted_as_missing() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: serde_json::Value = serde_json::from_str(PICKER_ENTRIES).expect("picker entries fixture");
+    let count = |value: &serde_json::Value| value.as_u64().expect("count") as usize;
+    assert_eq!(count(&fixture["selectEntries"]), semio_plugin::REFERENCE_SELECT_ITEMS_MAX);
+    assert_eq!(count(&fixture["windowPathCharacters"]), semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS);
+    let too_deep = ["x".repeat(semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS)];
+    for case in fixture["cases"].as_array().expect("cases") {
+        let (total, missing) = (count(&case["options"]), count(&case["missing"]));
+        let current = case["current"].as_str().expect("current");
+        let stored = if current.is_empty() { DslValue::Null } else { text(current) };
+        let options = numbered(total);
+        let view = FieldView::new("zones[id=z1].use", "Use", FieldControl::Choice(options.clone()));
+        let (entries, left) = select_entries(&options, current);
+        assert_eq!((entries.len(), left), (count(&case["entries"]), missing), "{case}");
+        assert_eq!(opens_choice_list(&view, &stored, "row", &TreeWindows::unhosted()), missing > 0, "{case}");
+        let every: std::collections::BTreeSet<String> = options.iter().map(|option| option.value.clone()).collect();
+        assert!(reach::reachable(&view, &stored, "row", &[]).expect("picker").is_superset(&every), "{case}");
+        let cut = reach::reachable(&view, &stored, "row", &too_deep).expect("deep picker");
+        assert_eq!(every.difference(&cut).count(), missing, "{case}");
+        for (locale, note) in [(Locale::En, "Choices not shown"), (Locale::De, "Nicht gezeigte Auswahlmöglichkeiten")] {
+            let windows = TreeWindows::unhosted();
+            let shown: String = windows.within(&too_deep[0], || field_controls(&view, &stored, "row", "norm", locale, &windows)).expect("deep picker").into_iter().map(project).collect();
+            assert_eq!(shown.contains(&format!("{note}: {missing}")), missing > 0, "{case}: {shown}");
+        }
+    }
+}
+
+/// 🗃️ A long picker of a bulk edit writes every selected row, and a read-only one stays one text row.
+#[test]
+fn a_long_picker_keeps_the_bulk_write_and_the_read_only_row() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut view = FieldView::new("zones[id=z1].use", "Use", FieldControl::Choice(numbered(44)));
+    let open = TreeWindowRequest { body_key: BODY.into(), node_key: choice_list_key("row"), open: Some(true), offset: 40, rows: 4 };
+    let host = ViewModel { tree_windows: vec![open], ..ViewModel::new(Locale::De, semio_ui_locale::Terminology::Native) };
+    let shown = |view: &FieldView| field_controls(view, &text("41"), "row", "norm", Locale::De, &TreeWindows::for_body(&host, BODY)).expect("controls").into_iter().map(project).collect::<String>();
+    let single = shown(&view);
+    assert!(single.contains("44 Auswahlmöglichkeiten") && single.contains("setField") && !single.contains("setFields") && single.contains("Option 41") && single.contains("✓"), "{single}");
+    view.bulk = Some(BulkTarget { collection: "zones".into(), ids: vec!["z1".into(), "z2".into()], field: "use".into() });
+    let bulk = shown(&view);
+    assert!(bulk.contains("setFields") && bulk.contains("z1\\nz2"), "{bulk}");
+    view.read_only = true;
+    let read_only = shown(&view);
+    assert!(read_only.contains("Option 41") && !read_only.contains("setField") && !read_only.contains("Option 42"), "{read_only}");
+}
+
+/// 🪆️ In the whole properties window a reference to one of 40 entities opens its list below the lists around it, down to the last entity.
+#[test]
+fn the_inspector_opens_a_long_reference_list_inside_its_row() {
+    use semio_plugin::TREE_WINDOW_PATH_SEPARATOR as SEP;
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let sections = (1..=40).map(|at| DslValue::object([("id".into(), text(&format!("s{at}")))])).collect();
+    let member = DslValue::object([("id".into(), text("b1")), ("sectionId".into(), text("s2"))]);
+    let tree = DslValue::object([("sections".into(), DslValue::Array(sections)), ("members".into(), DslValue::Array(vec![member]))]);
+    let row_id = "norm-inputs.members[id=b1].sectionId";
+    let mut keys: Vec<String> = ["", "members", "members[id=b1]"].map(inputs_section_id).into();
+    keys.push(choice_list_key(row_id));
+    let request = |depth: usize| TreeWindowRequest { body_key: BODY.into(), node_key: keys[..=depth].join(SEP), open: Some(true), offset: if depth == 3 { 32 } else { 0 }, rows: 8 };
+    let view = ViewModel { tree_windows: (0..keys.len()).map(request).collect(), ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+    let json = project(render_inspector_value(&tree, &CheckReport::default(), Locale::En, "norm.mock", Some(member_meta), &TreeWindows::for_body(&view, BODY), &InspectorOptions::new(UnitSystem::Engineering, Tier::Expert)).expect("inspector"));
+    for at in 33..=40 {
+        assert!(json.contains(&format!("{row_id}.choices.option.s{at}")), "s{at}: {json}");
+    }
+    assert!(!json.contains(&format!("{row_id}.select")), "no cut select: {json}");
+}
+
 #[test]
 fn the_inspector_commits_every_control_through_set_field_with_unit_scaling_and_labels() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
@@ -363,20 +472,20 @@ fn a_multi_selection_shows_the_common_value_or_mixed_and_its_controls_raise_one_
     let row = |id: &str, x: f64, kind: &str| DslValue::object(vec![("id".to_string(), DslValue::String(id.into())), ("xM".to_string(), DslValue::float(x)), ("kind".to_string(), DslValue::String(kind.into()))]);
     let tree = DslValue::object(vec![("beams".to_string(), DslValue::Array(vec![row("b1", 1.0, "steel"), row("b2", 2.0, "steel"), row("b3", 3.0, "timber")]))]);
     let both = ["b1".to_string(), "b2".to_string()];
-    let json = |locale| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_bulk_inspector(&tree, "beams", &both, locale, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).expect("bulk inspector"))).expect("projection");
+    let json = |locale| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_bulk_inspector(&tree, "beams", &both, locale, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).expect("bulk inspector"))).expect("projection");
     let english = json(Locale::En);
     assert!(english.contains("2 selected") && english.contains("Mixed"), "xM differs between b1 and b2: {english}");
     assert!(english.contains("setFields") && english.contains("b1\\nb2") && english.contains("xM"), "a control writes every selected row: {english}");
     assert!(!english.contains("\"setField\""), "no single-row write remains: {english}");
     assert!(json(Locale::De).contains("2 ausgewählt") && json(Locale::De).contains("Gemischt"));
-    let same = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_bulk_inspector(&tree, "beams", &["b1".to_string(), "b2".to_string()], Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).expect("bulk"))).expect("projection");
+    let same = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_bulk_inspector(&tree, "beams", &["b1".to_string(), "b2".to_string()], Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).expect("bulk"))).expect("projection");
     assert!(same.contains("steel"), "kind is the same in both rows: {same}");
     let mixed_kind = ["b2".to_string(), "b3".to_string()];
     assert_eq!(bulk_rows(&tree, "beams", &mixed_kind, false).iter().filter(|line| line.mixed).count(), 2);
-    assert!(render_selection_inspector(&tree, &["b1".to_string()], Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).unwrap().is_none(), "one row keeps the single-row inspector");
-    let shown = render_selection_inspector(&tree, &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).unwrap().expect("two rows open the bulk inspector");
+    assert!(render_selection_inspector(&tree, &["b1".to_string()], Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).unwrap().is_none(), "one row keeps the single-row inspector");
+    let shown = render_selection_inspector(&tree, &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).unwrap().expect("two rows open the bulk inspector");
     assert!(semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(shown)).is_ok());
-    assert!(render_bulk_inspector(&tree, "nope", &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).is_err());
+    assert!(render_bulk_inspector(&tree, "nope", &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).is_err());
 }
 
 #[test]
@@ -387,23 +496,12 @@ fn hourly_comfort_evidence_is_summarized_without_materializing_hours() {
     let state = OutlinerState::default();
     let windows = TreeWindows::unhosted();
     for (locale, title, action) in [(Locale::En, "Hourly samples", "Remove hourly evidence"), (Locale::De, "Stundenwerte", "Stundennachweis entfernen")] {
-        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &value };
+        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm-energy.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &value, pinned: None, opened: None, site: false };
         let rendered = project(render_node(&context, "zones[id=zone-office].hourlyComfort", &value, 0).unwrap());
         assert!(rendered.contains(title) && rendered.contains("8760") && rendered.contains(action), "{rendered}");
         assert!(rendered.contains("setField"));
         assert!(!rendered.contains("samples["));
         assert!(rendered.len() < 20000);
-    }
-}
-
-#[test]
-fn hourly_comfort_draft_uses_raw_json_and_localized_explicit_apply() {
-    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
-    for (locale, apply, name) in [(Locale::En, "Import hourly evidence", "Hourly comfort evidence JSON"), (Locale::De, "Stundennachweis importieren", "JSON für den Stundennachweis zum Raumklima")] {
-        let properties = tree_item_desc("hourly-fixture", norm_ui_label("Properties").unwrap(), None).unwrap();
-        let node = with_hourly_comfort_draft(properties, "zones[id=zone-office].hourlyComfort", locale, semio_plugin::UiPublicationRevision(7)).unwrap();
-        let rendered = project(node);
-        assert!(rendered.contains(apply) && rendered.contains(name) && rendered.contains("valueJson") && rendered.contains("setField"), "{rendered}");
     }
 }
 
@@ -421,7 +519,7 @@ fn local_comfort_record_offers_add_edit_clear_and_remove_in_both_languages() {
     let state = OutlinerState::default();
     for (locale, index) in [(Locale::En, 0), (Locale::De, 1)] {
         let windows = TreeWindows::unhosted();
-        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: Some(local_meta), preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &record };
+        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm-energy.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: Some(local_meta), preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &record, pinned: None, opened: None, site: false };
         let path = "zones[id=zone-office].localThermalComfort";
         let absent = project(render_node(&context, path, &DslValue::Null, 0).unwrap());
         assert!(absent.contains(fixture["locales"][index]["add"].as_str().unwrap()) && absent.contains("setField"), "{absent}");
@@ -438,7 +536,7 @@ fn omitted_optional_zone_records_remain_creatable() {
     let report = CheckReport::default();
     let state = OutlinerState::default();
     let windows = TreeWindows::unhosted();
-    let context = InspectorContext { outliner: OutlinerContext { report: &report, locale: Locale::En, controller_id: "s.norm.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &root };
+    let context = InspectorContext { outliner: OutlinerContext { report: &report, locale: Locale::En, controller_id: "s.norm-energy.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &root, pinned: None, opened: None, site: false };
     let rendered = project(entries_section(&context, "zones[id=zone-office]", "Zone".into(), &[], true, 0).unwrap());
     assert!(rendered.contains("Add local comfort evidence") && rendered.contains("No hourly evidence"), "{rendered}");
 }
@@ -449,12 +547,106 @@ fn omitted_inspection_evidence_remains_creatable_in_both_locales() {
     let root = DslValue::Null;
     let report = CheckReport::default();
     let state = OutlinerState::default();
-    let windows = TreeWindows::unhosted();
     for (locale, title) in [(Locale::En, "Add inspection evidence"), (Locale::De, "Inspektionsnachweise hinzufügen")] {
-        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &root };
+        let windows = TreeWindows::unhosted();
+        let context = InspectorContext { outliner: OutlinerContext { report: &report, locale, controller_id: "s.norm-energy.din16798@1/*#editor", windows: &windows, state: &state }, meta_fn: None, preset: UnitSystem::Engineering, tier: Tier::Expert, clause_links: false, root: &root, pinned: None, opened: None, site: false };
         let rendered = project(entries_section(&context, "ventSystems[id=vent-central]", "Ventilation system".into(), &[], true, 0).unwrap());
         for expected in [title, "setField", "inspectionEvidence", "originalDocuments", "subsequentAlterations", "supplyAirflowM3H", "extractAirflowM3H"] {
             assert!(rendered.contains(expected), "{rendered}");
         }
+    }
+}
+
+#[test]
+fn a_selection_names_one_entity_at_any_depth_by_id_path_or_check() {
+    let tree = DslValue::Object(vec![("zones".into(), DslValue::Array(vec![DslValue::Object(vec![("id".into(), DslValue::String("z1".into())), ("components".into(), DslValue::Array(vec![DslValue::Object(vec![("id".into(), DslValue::String("c1".into())), ("name".into(), DslValue::String("North wall".into()))])]))])]))]);
+    let report = CheckReport::default();
+    for wanted in ["c1", "zones[id=z1].components[id=c1]"] {
+        let (path, value) = selected_entity(&tree, &report, &[wanted.to_string()]).expect("one row");
+        assert_eq!(path, "zones[id=z1].components[id=c1]");
+        assert_eq!(selected_title(&path, value, Locale::En), "North wall");
+    }
+    assert!(selected_entity(&tree, &report, &[]).is_none());
+    assert!(selected_entity(&tree, &report, &["z1".to_string(), "c1".to_string()]).is_none());
+}
+
+#[test]
+fn a_tree_over_the_surface_limit_gives_its_last_rows_back_and_keeps_its_first_section() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let section = |id: &str| {
+        let view = ViewModel { tree_windows: vec![TreeWindowRequest { body_key: BODY.into(), node_key: id.into(), open: Some(true), offset: 0, rows: 60 }], ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+        let rows: Vec<usize> = (0..60).collect();
+        semio_plugin::tree_window_section(&TreeWindows::for_body(&view, BODY), id, semio_ui_contract::Label::try_from(id).expect("label"), true, &rows, |row| semio_plugin::tree_item_desc(format!("{id}.{row}"), "row", None)).expect("section")
+    };
+    let tree = ui::column().try_children([section("first"), section("second"), section("third")]).map_err(|_| "children").expect("children").try_build().map_err(|_| "column").expect("column");
+    let first = tree.children[0].children.len();
+    let fitted = fit_surface(tree).expect("fitted");
+    assert!(node_count(&fitted) <= PROPERTIES_NODE_LIMIT, "{}", node_count(&fitted));
+    assert_eq!(node_count(&fitted), PROPERTIES_NODE_LIMIT, "no more rows than needed give way");
+    assert_eq!(fitted.children[0].children.len(), first);
+    semio_plugin::retire_unplaced(fitted);
+}
+
+#[test]
+fn the_rows_scrolled_to_survive_the_cut_while_a_selection_is_open() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let number = || DslValue::Bool(true);
+    let row = |id: &str| DslValue::Object(std::iter::once(("id".to_string(), DslValue::String(id.into()))).chain((0..26).map(|at| (format!("v{at}"), number()))).collect());
+    let tree = DslValue::Object(std::iter::once(("members".to_string(), DslValue::Array(vec![row("b1")]))).chain((0..37).map(|at| (format!("d{at}"), number()))).collect());
+    let request = |node_key: String, offset: u32, rows: u32| TreeWindowRequest { body_key: BODY.into(), node_key, open: Some(true), offset, rows };
+    let view = ViewModel { tree_windows: vec![request(inputs_section_id(""), 20, 18), request(inputs_section_id("members[id=b1]"), 0, 27)], ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+    let mut options = InspectorOptions::new(UnitSystem::Engineering, Tier::Expert);
+    options.outliner.selected = vec!["b1".to_string()];
+    let json = project(render_inspector_value(&tree, &CheckReport::default(), Locale::En, "norm.mock", None, &TreeWindows::for_body(&view, BODY), &options).expect("inspector"));
+    for at in 19..37 {
+        assert!(json.contains(&format!("\"norm-inputs.d{at}\"")), "Document row {at}: {json}");
+    }
+}
+
+#[test]
+fn the_groups_of_the_selected_row_open_with_it() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let design = DslValue::Object(vec![("my".into(), DslValue::Bool(true))]);
+    let tree = DslValue::Object(vec![("memberActions".into(), DslValue::Array(vec![DslValue::Object(vec![("id".into(), DslValue::String("act-1".into())), ("design".into(), design)])]))]);
+    let shown = |selected: &[&str]| {
+        let mut options = InspectorOptions::new(UnitSystem::Engineering, Tier::Expert);
+        options.outliner.selected = selected.iter().map(|id| id.to_string()).collect();
+        project(render_inspector_value(&tree, &CheckReport::default(), Locale::En, "norm.mock", None, &TreeWindows::unhosted(), &options).expect("inspector"))
+    };
+    let field = "norm-inputs.memberActions[id=act-1].design.my";
+    assert!(shown(&["act-1"]).contains(field), "the selected row's group is open");
+    assert!(!shown(&[]).contains(field), "without a selection the group stays closed");
+}
+
+#[test]
+fn a_selected_row_keeps_its_section_beside_its_parts_its_check_field_and_its_placement() {
+    let row = |id: &str, extra: Vec<(String, DslValue)>| DslValue::Object([("id".to_string(), DslValue::String(id.into()))].into_iter().chain(extra).collect());
+    let tree = DslValue::Object(vec![
+        ("memberActions".into(), DslValue::Array(vec![row("act-1", vec![("design".into(), DslValue::Object(vec![("my".into(), DslValue::Bool(true))]))])])),
+        ("placements".into(), DslValue::Array(vec![row("act-1", vec![])])),
+    ]);
+    let report = CheckReport::default();
+    for selected in [&["act-1"][..], &["act-1:my"], &["act-1", "act-1:my", "memberActions[id=act-1].design"]] {
+        let selected: Vec<String> = selected.iter().map(|id| id.to_string()).collect();
+        assert_eq!(selected_entity(&tree, &report, &selected).map(|(path, _)| path).as_deref(), Some("memberActions[id=act-1]"), "{selected:?}");
+    }
+    assert_eq!(selected_entity(&tree, &report, &["memberActions[id=act-1].design".to_string()]).map(|(path, _)| path).as_deref(), Some("memberActions[id=act-1].design"));
+    assert_eq!(selected_entity(&tree, &report, &["act-1:opening-win-1".to_string()]).map(|(path, _)| path).as_deref(), Some("memberActions[id=act-1]"), "a part of a row without its own section shows the row");
+    assert_eq!(selected_entity(&tree, &report, &["project-site".to_string()]).map(|(path, _)| path).as_deref(), Some(""), "the project site names the document");
+    assert!(selected_entity(&tree, &report, &["z9".to_string()]).is_none(), "a pick that names no row pins no section, so the window shows the document and never the previous row");
+}
+
+#[test]
+fn a_picked_project_site_shows_the_document_afresh() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let tree = DslValue::Object(vec![("snowZone".into(), DslValue::Bool(true))]);
+    let key = inputs_section_id("project-site");
+    for (locale, title) in [(Locale::En, "Document (1)"), (Locale::De, "Dokument (1)")] {
+        let closed = TreeWindowRequest { body_key: BODY.into(), node_key: inputs_section_id(""), open: Some(false), offset: 0, rows: 8 };
+        let view = ViewModel { tree_windows: vec![closed], ..ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
+        let mut options = InspectorOptions::new(UnitSystem::Engineering, Tier::Expert);
+        options.outliner.selected = vec!["project-site".to_string()];
+        let json = project(render_inspector_value(&tree, &CheckReport::default(), locale, "norm.mock", None, &TreeWindows::for_body(&view, BODY), &options).expect("inspector"));
+        assert!(json.contains(&format!("\"{key}\"")) && json.contains(title) && json.contains("norm-inputs.snowZone") && !json.contains("\"norm-inputs-root\""), "open although the plain document section was closed: {json}");
     }
 }

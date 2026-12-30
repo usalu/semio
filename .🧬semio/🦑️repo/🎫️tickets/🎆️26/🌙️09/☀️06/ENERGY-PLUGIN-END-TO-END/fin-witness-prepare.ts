@@ -1,0 +1,13 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { strict as assert } from "node:assert";
+import { readPatchStageV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts";
+import { readLandPolicyV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts";
+const root=process.cwd(), stage=resolve(import.meta.dir,"🗑️generated/fin"), result=readPatchStageV1(root,stage,readLandPolicyV1());
+const paths=[...result.changeset.bytes.keys()].filter(x=>x.endsWith("📐️geometry/🦀️.rs"));assert.equal(paths.length,1);const source=Buffer.from(result.changeset.bytes.get(paths[0]!)!).toString();
+const start=source.indexOf("pub(super) type Vec3"), stop=source.indexOf("/// 📐️ Declared convention #3",start);assert(start>=0&&stop>start);const helpers=source.slice(start,stop);
+const mark="pub fn rectangular_aperture_width(", at=source.indexOf(mark);assert(at>=0&&source.indexOf(mark,at+1)<0);let open=source.indexOf("{",at), depth=0, end=open;for(;end<source.length;end++){if(source[end]==="{")depth++;else if(source[end]==="}"&&--depth===0){end++;break;}}assert.equal(depth,0);const width=source.slice(at,end);assert(width.includes("surface_normal(host)?")&&width.includes("surface_basis(normal)"));
+const fixture=JSON.parse(readFileSync(resolve(import.meta.dir,"bestest-fin-geometry.fixture.json"),"utf8"));const vec=(v:number[][])=>"["+v.map(p=>"["+p.map(n=>Number(n).toFixed(12)).join(",")+"]").join(",")+"]";
+const cases=fixture.cases.map((row:any)=>`{ let host=${vec(row.host)}; let window=${vec(row.window)}; let found=geometry::rectangular_aperture_width(&host,&window); assert_eq!(found.is_some(),${row.accepted},${JSON.stringify(row.id)}); ${row.accepted?`assert!((found.unwrap()-${Number(row.width).toFixed(12)}).abs()<1e-8,${JSON.stringify(row.id)});`:``} }`).join("\n");
+const witness="mod geometry {\n"+helpers+"\n"+width+"\n}\nfn main(){\n"+cases+"\nprintln!(\"PASS seven fixture cases\");\n}\n";const out=resolve(import.meta.dir,"🗑️generated/fin-witness.rs");writeFileSync(out,witness);result.verify();console.log(JSON.stringify({source:paths[0],sourceSha256:createHash("sha256").update(source).digest("hex"),helperSha256:createHash("sha256").update(helpers).digest("hex"),functionSha256:createHash("sha256").update(width).digest("hex"),fixtureSha256:createHash("sha256").update(readFileSync(resolve(import.meta.dir,"bestest-fin-geometry.fixture.json"))).digest("hex"),cases:fixture.cases.length,out}));

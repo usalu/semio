@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { expect, test } from "bun:test";
 import { chromium } from "playwright";
 import { readFile, writeFile } from "node:fs/promises";
@@ -33,6 +34,7 @@ test("wall insertion and later edits preserve the retained IFC source and append
     const source = "\uFEFF" + generated.replace("#" + scenario.baseWall + "=", scenario.tag + "#" + scenario.baseWall + "=")
       .replace("FILE_SCHEMA(", "FILE_SCHEMA( /* Schema retained */ ").replace(/\r?\n/gu, "\r\n");
     await page.locator("#file").setInputFiles({ name: "authored-source.ifc", mimeType: "application/x-ifc", buffer: Buffer.from(source) });
+    await awaitIfcBrowserOpen(page,"authored-source.ifc",true);
     await page.locator("#entity").selectOption(String(scenario.baseWall));
     expect(await readDownload()).toEqual(Buffer.from(source));
     const exported = await add(dimensions.second);

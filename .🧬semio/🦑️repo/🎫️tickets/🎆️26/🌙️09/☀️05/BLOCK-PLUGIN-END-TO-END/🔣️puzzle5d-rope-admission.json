@@ -19,10 +19,10 @@
       "const": 32
     },
     "maxCodepoints": {
-      "const": 256
+      "const": 512
     },
     "maxUtf8Bytes": {
-      "const": 1024
+      "const": 2048
     },
     "cases": {
       "type": "array",

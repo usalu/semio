@@ -1,0 +1,5 @@
+# Dropped-picker lifetime review
+
+The held file remains in an exact plugin/instance/input-sequence scope through execute and immediate effects and is removed in finally; a repeated authorized take returns null. A concrete earlier gate misses that owner: applyRequestFileOpenEffect at document-load-effects/🟦️.ts:320 checks preselectedFilesV1 and fileChooserAllowedV1 before the held-picker lookup at line 377. When transient user activation has expired, the effect returns chooser-blocked despite a held file; the offered retry runs after the original withDroppedPickV1 scope settles and therefore cannot recover that file. This is a source-level conditional defect, not a browser reproduction.
+
+A second conditional branch occurs when originalMedia selects localPicture for an actor-free session with no hub: lines 350–356 skip the line 377 held lookup and line 462 requests a chooser. Whether a currently selected app triggers that combination was not established. The final browser gate should exercise an accepted actual picker drop after activation expires and the eligible local-picture case if present. No source was changed or browser run.

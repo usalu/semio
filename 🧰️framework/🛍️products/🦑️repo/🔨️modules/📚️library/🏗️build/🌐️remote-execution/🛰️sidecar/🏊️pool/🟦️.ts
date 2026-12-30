@@ -1,5 +1,7 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+import{statfsSync}from"node:fs";
 import{cpus}from"node:os";
+import poolSchema from"./🧬️schema/🔣️.json"with{type:"json"};
 import{join}from"node:path";
 import{runOwnerPoolV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs";
 import{acquireOwnerPoolGuardV1}from"../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔒️guard/🟦️.ts";
@@ -10,27 +12,30 @@ import{hostAskClaimV1}from"../../../../../../../../🔨️modules/🏃️process
 import{hostFloorMegabytesV1,hostInstallTopV1,hostSpareTermsV1,orderHostWaitersV1,retainsHostReservationV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
 import{readRemoteExecutionHostViewV1,remoteExecutionOriginV1,type RemoteExecutionHostViewV1}from"../../🌡️load/🟦️.ts";
 import{BUILD_HOST_CAPACITY_POLICY_V1}from"../../../🌡️host-capacity/🎛️control/🟦️.ts";
-import{releaseBuildRunningV1,remoteDemandYieldsV1}from"../⏸️release-yield/🟦️.ts";
+import{releaseBuildRunningV1,remoteDemandNamesV1,remoteDemandYieldsV1}from"../⏸️release-yield/🟦️.ts";
 import type{RemoteExecutionSidecarContextV1}from"../🧰️shared/🟦️.ts";
 
-/** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. While the scheduler wants this machine, `demandMegabytes` is claimed like the ask of a read, so the pool gives that room back. Waiting requests are listed one by one in the gate's service order (install requests are top, batch requests age into interactive). */
-export function ownerPoolHostOfV1(view:RemoteExecutionHostViewV1,nowMs:number=Date.now(),demandMegabytes:number=0):OwnerPoolHostV1{
- const asked=hostAskClaimV1(view.asks??[]),claim=demandMegabytes>0?{megabytes:(asked?.megabytes??0)+demandMegabytes,alone:asked?.alone??false}:asked,host=view.host,active=view.grants.filter(grant=>grant.lentSinceMs===undefined);
+/** 🏠️ Maps the host ledger into core and memory claims for pool sizing. Active retained grants contribute their full unspent commitment, and only that of a graph read says that the children feed it (`feedsRead`). Any other grant whose use nobody measured counts as unspent only while it is younger than `unmeasuredSpentAfterMilliseconds`. Forecasts use the authored farm share, and work funded inside a retained parent contributes no separate memory claim. While the scheduler wants this machine, `demandMegabytes` is claimed like the ask of a read, so the pool gives that room back. Waiting requests are listed one by one in the gate's service order (install requests are top, batch requests age into interactive). */
+export function ownerPoolHostOfV1(view:RemoteExecutionHostViewV1,nowMs:number=Date.now(),demandMegabytes:number=0,named:boolean=false):OwnerPoolHostV1{
+ const asked=hostAskClaimV1(view.asks??[]),claim=demandMegabytes>0?{megabytes:(asked?.megabytes??0)+demandMegabytes,alone:asked?.alone??false,...named?{named:true as const}:{}}:asked,host=view.host,active=view.grants.filter(grant=>grant.lentSinceMs===undefined);
  const aged=(waiter:RemoteExecutionHostViewV1["waiters"][number])=>nowMs-waiter.arrivedAtMs>=BUILD_HOST_CAPACITY_POLICY_V1.wait.agingMilliseconds;
  const queue=orderHostWaitersV1(hostInstallTopV1(view.waiters).map(waiter=>waiter.request.priority==="batch"&&aged(waiter)?{...waiter,request:{...waiter.request,priority:"interactive" as const}}:waiter),view.grants,aged);
  const waiting=queue.map(({request,arrivedAtMs})=>({megabytes:Math.ceil(request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes),waitedMilliseconds:request.label==="graph-farm"||request.priority==="lent"?0:Math.max(0,nowMs-arrivedAtMs),...request.priority==="top"?{top:true}:{}}));
  const retained=new Set(active.filter(retainsHostReservationV1).map(grant=>grant.id));
- let forecastMegabytes=0,retainedMegabytes=0;
+ let forecastMegabytes=0,retainedMegabytes=0,feedsRead=false;
  for(const grant of active){
   if(grant.holder!==undefined&&retained.has(grant.holder))continue;
-  const unspent=Math.max(0,grant.reservedMegabytes-(grant.observedMegabytes??0));
-  if(retained.has(grant.id))retainedMegabytes+=unspent;
+  const unspent=grant.observedMegabytes==null&&!retained.has(grant.id)&&nowMs-grant.admittedAtMs>=poolSchema.policy.unmeasuredSpentAfterMilliseconds?0:Math.max(0,grant.reservedMegabytes-(grant.observedMegabytes??0));
+  if(retained.has(grant.id)){retainedMegabytes+=unspent;feedsRead||=grant.operation==="graph-plan"&&unspent>0;}
   else forecastMegabytes+=unspent*(grant.label==="graph-farm"?P.farmUnrealizedShareBasisPoints/10000:1);
  }
- return{cores:Math.max(1,host.cores),totalMegabytes:host.totalMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure as OwnerPoolHostV1["pressure"],load:host.load,swapOutMegabytesPerSecond:host.swapOutMegabytesPerSecond,foreground:{cpu:active.reduce((sum,grant)=>sum+grant.cpu,0),unrealizedMegabytes:Math.floor(forecastMegabytes),...retainedMegabytes>0?{retainedUnrealizedMegabytes:retainedMegabytes}:{},waiting,...(claim===undefined?{}:{ask:claim})}};
+ return{cores:Math.max(1,host.cores),totalMegabytes:host.totalMegabytes,availableMegabytes:host.availableMegabytes,pressure:host.pressure as OwnerPoolHostV1["pressure"],load:host.load,swapOutMegabytesPerSecond:host.swapOutMegabytesPerSecond,foreground:{cpu:active.reduce((sum,grant)=>sum+grant.cpu,0),unrealizedMegabytes:Math.floor(forecastMegabytes),...retainedMegabytes>0?{retainedUnrealizedMegabytes:retainedMegabytes}:{},...feedsRead?{feedsRead:true as const}:{},waiting,...(claim===undefined?{}:{ask:claim})}};
 }
 
-/** ⏸️ The target of the owner pool: no child while a release build runs on the machine (the warm-up yields, `reason: "yielding"`), else the sized target. */
+/** 💽️ Whether the volume of `root` has the free space a child of the pool needs beside the machine's own work; an unreadable volume says no more than before and allows it. */
+export function ownerPoolDiskAllowsV1(root:string,free:(root:string)=>number=path=>{const disk=statfsSync(path);return disk.bavail*disk.bsize;}):boolean{try{return free(root)>=poolSchema.policy.minimumFreeDiskBytes;}catch{return true;}}
+
+/** ⏸️ The target of the owner pool: no child while a release build runs on the machine or its disk is short (the warm-up yields, `reason: "yielding"`), else the sized target. */
 export function ownerPoolTargetV1(sized:()=>OwnerPoolTargetV1,yielding:boolean):OwnerPoolTargetV1{
  return yielding?Object.freeze<OwnerPoolTargetV1>({children:0,reason:"yielding"}):sized();
 }
@@ -46,9 +51,9 @@ let sampled=cpus();
  const capacity=async(input:Readonly<{children:number;childMegabytes:number}>):Promise<OwnerPoolTargetV1>=>{
   const now=cpus(),idleCores=ownerPoolIdleCoresV1(sampled,now);
   sampled=now;
-  const view=await readRemoteExecutionHostViewV1(context.environment),demand=remoteDemandYieldsV1(context.root,"owner-pool")?ownerPoolDemandMegabytesV1({totalMegabytes:view.host.totalMegabytes,gateFloorMegabytes:hostFloorMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,view.host),chargeMegabytes:hostSpareTermsV1(BUILD_HOST_CAPACITY_POLICY_V1,view.host,view.grants).chargeMegabytes}):0;
-  const host=ownerPoolHostOfV1(view,Date.now(),demand);
-  return ownerPoolTargetV1(()=>ownerPoolSizingV1({host:{...host,idleCores},...input}),releaseBuildRunningV1());
+  const named=remoteDemandNamesV1(context.root,"owner-pool"),view=await readRemoteExecutionHostViewV1(context.environment),demand=remoteDemandYieldsV1(context.root,"owner-pool")?ownerPoolDemandMegabytesV1({totalMegabytes:view.host.totalMegabytes,gateFloorMegabytes:hostFloorMegabytesV1(BUILD_HOST_CAPACITY_POLICY_V1,view.host),chargeMegabytes:hostSpareTermsV1(BUILD_HOST_CAPACITY_POLICY_V1,view.host,view.grants).chargeMegabytes,named}):0;
+  const host=ownerPoolHostOfV1(view,Date.now(),demand,named);
+  return ownerPoolTargetV1(()=>ownerPoolSizingV1({host:{...host,idleCores},...input}),releaseBuildRunningV1()||!ownerPoolDiskAllowsV1(context.root));
  };
  const server=origin.endsWith("-server");
  let revision:string|undefined;

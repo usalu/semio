@@ -1,0 +1,36 @@
+import { createServer } from "vite";
+import { chromium, firefox, webkit } from "playwright";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { readdir, readFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+const root=process.cwd(),ticket=path.dirname(fileURLToPath(import.meta.url)),html=path.join(ticket,"🧪️table-lease-browser.html");
+const stylesDir=process.env.NOTE_PREVIEW_STYLES_DIR??path.resolve(root,"../note.semio-tech.com/🧶️bundles"),styles=await readdir(stylesDir);
+const css=Object.fromEntries(["renderer","host"].map(kind=>{const name=styles.find(value=>value.includes(kind+"-styles-")&&value.endsWith(".css"));if(!name)throw Error("missing stylesheet "+kind);return [kind,path.join(stylesDir,name)];}));
+const server=await createServer({configFile:false,root,plugins:[{name:"fixture-styles",configureServer(server){server.middlewares.use(async(req,res,next)=>{const kind=req.url==="/__preview_styles__/renderer.css"?"renderer":req.url==="/__preview_styles__/host.css"?"host":null;if(!kind)return next();try{res.setHeader("content-type","text/css");res.end(await readFile(css[kind]));}catch(error){next(error);}});}}],cacheDir:path.join(ticket,"🗑️generated","vite-table-lease"),logLevel:"error",server:{host:"127.0.0.1",port:0,watch:{ignored:"**/*"},fs:{allow:[root]}},optimizeDeps:{entries:[html]}});
+const selected=process.env.NOTE_LEASE_BROWSER??"chromium";
+const tmp=path.join(ticket,"🗑️generated","browser-tmp");await mkdir(tmp,{recursive:true});process.env.TMPDIR=tmp;
+const isolatedRoot=selected==="firefox"&&process.platform==="darwin"?await mkdtemp(path.join(tmp,"table-lease-firefox-")):undefined;
+const isolatedHome=isolatedRoot?path.join(isolatedRoot,"home"):undefined;if(isolatedHome)await mkdir(isolatedHome);
+let browser;
+try {
+ await server.listen();const url="http://127.0.0.1:"+server.httpServer.address().port+"/"+encodeURI(path.relative(root,html).split(path.sep).join("/"));
+ const engines={chromium,firefox,webkit}, engine=selected;if(!Object.hasOwn(engines,engine))throw Error("unknown browser: "+engine);
+ browser=await engines[engine].launch({headless:true,...(engine==="chromium"?{args:["--disable-dev-shm-usage"]}:{}),...(isolatedHome?{env:{...process.env,CFFIXED_USER_HOME:isolatedHome}}:{})});const page=await browser.newPage({viewport:{width:1200,height:700}}),errors=[];page.on("pageerror",e=>errors.push(String(e)));
+ await page.goto(url,{waitUntil:"networkidle",timeout:45000});
+ const first=page.locator('[data-test-view="first"]'),second=page.locator('[data-test-view="second"]');
+ const one=first.locator('[data-ink-block-id="lease-table"]'),two=second.locator('[data-ink-block-id="lease-table"]');
+ await one.waitFor();await one.focus();await page.keyboard.press("F2");
+ const a=first.getByRole("textbox",{name:"Row 2, column 1"});await a.waitFor();await a.fill("Local draft");
+ assert.deepEqual(await page.evaluate(()=>window.checkpoint()),{base:"Initial",draft:"Local draft"});
+ await page.evaluate(()=>window.projectRemote());
+ await two.focus();await page.keyboard.press("F2");
+ const b=second.getByRole("textbox",{name:"Row 2, column 1"});await b.waitFor();assert.equal(await b.getAttribute("readonly"),"");
+ assert.equal(await b.getAttribute("aria-describedby"),await second.getByText("This cell is already being edited in another view.").getAttribute("id"));
+ assert.match(await second.getByText("This cell is already being edited in another view.").innerText(),/already being edited in another view/);
+ assert.equal(await a.inputValue(),"Local draft");assert.equal(await first.getByText("The table changed while you were editing this cell. Copy your changes before pressing Escape.").count(),1);assert.deepEqual(await page.evaluate(()=>window.checkpoint()),{base:"Initial",draft:"Local draft"});
+ await b.press("Escape");assert.equal(await second.getByRole("textbox").count(),0);assert.deepEqual(await page.evaluate(()=>window.checkpoint()),{base:"Initial",draft:"Local draft"});
+ await a.focus();await a.press("Escape");assert.equal(await first.getByRole("textbox").count(),0);assert.equal(await page.evaluate(()=>window.checkpoint()),null);
+ await two.focus();await page.keyboard.press("F2");const fresh=second.getByRole("textbox",{name:"Row 2, column 1"});await fresh.waitFor();assert.equal(await fresh.getAttribute("readonly"),null);await fresh.fill("Next owner");assert.deepEqual(await page.evaluate(()=>window.checkpoint()),{base:"Remote",draft:"Next owner"});
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({engine,sharedOwner:true,firstConflictPreserved:true,secondReadOnly:true,secondCancelPreservedCheckpoint:true,releaseThenSecondEditable:true,errors}));
+} finally { await browser?.close();await server.close();if(isolatedRoot)try{await rm(isolatedRoot,{recursive:true,force:true});}catch(error){console.error("Firefox isolated home cleanup failed",isolatedRoot,String(error));process.exitCode=1;} }

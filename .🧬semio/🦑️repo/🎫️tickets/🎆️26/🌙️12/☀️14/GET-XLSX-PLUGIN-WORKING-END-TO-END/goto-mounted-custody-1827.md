@@ -1,0 +1,5 @@
+# Mounted Go To custody law
+
+The Base integration target `mounted_store` now has `worksheet_pin::go_to_respects_the_mounted_grid_pin_navigator_and_saved_tab`. It uses the mounted editor, a real workbook archive, the typed worksheet-pin action, the interaction Store and the real Go To action. Five neutral fixture cases cover a pinned grid with a conflicting navigator, refusal of the conflicting requested sheet, an unpinned navigator, the saved active tab, and an absent originating window. Accepted cases assert physical selection of C5; refused cases assert unchanged interaction state; all assert an unchanged workbook.
+
+The independent openpyxl/lxml/jsonschema oracle checked the five fixture expectations and C5 in run `20261229T182606996Z-64157-wt0k07`. The mounted Rust test file parsed through the local nightly AST-only route in `20261229T182655369Z-69089-q0462p`. The mounted law has not been type-checked or executed; its test-harness and publication assumptions therefore remain unverified. It does not test a navigator, pin, window or document change between worker completion and direct Interaction publication.

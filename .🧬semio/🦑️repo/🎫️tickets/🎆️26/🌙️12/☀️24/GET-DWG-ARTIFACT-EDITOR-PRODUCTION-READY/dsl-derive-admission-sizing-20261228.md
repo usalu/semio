@@ -1,0 +1,7 @@
+# DSL derive admission sizing diagnostic
+
+The exact `[admission] ... Unsupported Rust compile token output ... its size is the sources of its own directory` line in run 92279 comes from `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts:640–685`. `moduleClosureLinesV1` catches closure-analysis failure and `sourceKlocV1` falls back to counting Rust sources under the entry's own directory for cold memory estimation. This warning is not an approval of source provenance or an immediate compile error.
+
+The same run emitted an earlier identical warning on the captured source and subsequently a successful Cargo `compiler-artifact` for `semio-os-kernel-dsl-derive-expand` from snapshot 6687ea8920b2. The later worker-copy warning was followed by native-build progress from 401 to 420 units. This supports that the diagnostic itself did not stop that compilation, not that the whole release is complete.
+
+Actual source admission is distinct: `native-build/📥️source/🎟️admission/🟦️.ts:76–79` uses the source closure with generator ownership and can refuse an unsupported/unobserved generator or changed inputs. Its failures are not swallowed by the sizing fallback. If such a separate refusal appears, the native source-admission/compiler-syntax owners must diagnose its actual producer and evidence; no such failure is shown by the quoted sizing message. No execution was started in this audit.

@@ -1,0 +1,62 @@
+{
+  "maximumPixels": 16777216,
+  "rows": [
+    {
+      "name": "prefetch around a large viewport",
+      "view": [
+        -2873.6,
+        -1129.4,
+        2286.4,
+        1774.6
+      ],
+      "scale": 1,
+      "fullResolution": true
+    },
+    {
+      "name": "very wide viewport",
+      "view": [
+        -3800.75,
+        -250,
+        3880.25,
+        700
+      ],
+      "scale": 1,
+      "fullResolution": true
+    },
+    {
+      "name": "high density square viewport",
+      "view": [
+        -500.5,
+        -400,
+        1659.5,
+        1760
+      ],
+      "scale": 3,
+      "fullResolution": false
+    },
+    {
+      "name": "portrait viewport fills the available area",
+      "view": [
+        -120,
+        -600,
+        2360,
+        5400
+      ],
+      "scale": 2,
+      "fullResolution": false
+    },
+    {
+      "name": "blur beyond the visible viewport",
+      "view": [
+        -2000,
+        -2050,
+        2000,
+        2050
+      ],
+      "scale": 1,
+      "blur": 24,
+      "spread": 72,
+      "fullResolution": false
+    }
+  ]
+}

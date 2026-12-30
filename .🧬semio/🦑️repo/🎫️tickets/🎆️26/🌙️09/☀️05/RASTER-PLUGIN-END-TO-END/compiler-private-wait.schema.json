@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "boundSeconds",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "boundSeconds": {
+      "const": 120
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "issued",
+          "sameConnection",
+          "live",
+          "holding",
+          "sameAttempt",
+          "sameStore",
+          "sameProfile",
+          "sameOwner",
+          "sameGeneration",
+          "cancelled",
+          "waitSeconds",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "issued": {
+            "type": "boolean"
+          },
+          "sameConnection": {
+            "type": "boolean"
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "holding": {
+            "type": "boolean"
+          },
+          "sameAttempt": {
+            "type": "boolean"
+          },
+          "sameStore": {
+            "type": "boolean"
+          },
+          "sameProfile": {
+            "type": "boolean"
+          },
+          "sameOwner": {
+            "type": "boolean"
+          },
+          "sameGeneration": {
+            "type": "boolean"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "waitSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected": {
+            "enum": [
+              "wait",
+              "tempfail",
+              "cancel"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

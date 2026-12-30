@@ -1,0 +1,68 @@
+[
+  {
+    "name": "one retained ordinary job per original frame",
+    "fault": null,
+    "indices": [
+      0,
+      2
+    ],
+    "commands": [
+      "begin",
+      "append",
+      "seal",
+      "poll",
+      "read",
+      "acknowledge",
+      "begin",
+      "append",
+      "seal",
+      "poll",
+      "read",
+      "acknowledge",
+      "begin",
+      "append",
+      "seal",
+      "poll",
+      "read",
+      "acknowledge"
+    ]
+  },
+  {
+    "name": "wrong owner",
+    "fault": "scope",
+    "commands": [
+      "begin",
+      "append",
+      "cancel",
+      "poll",
+      "poll",
+      "acknowledge"
+    ]
+  },
+  {
+    "name": "duplicate index",
+    "fault": "duplicate",
+    "commands": [
+      "begin",
+      "append",
+      "seal",
+      "poll",
+      "read",
+      "cancel",
+      "poll",
+      "poll",
+      "acknowledge"
+    ]
+  },
+  {
+    "name": "late begin after cancellation",
+    "fault": "abort",
+    "commands": [
+      "begin",
+      "cancel",
+      "poll",
+      "poll",
+      "acknowledge"
+    ]
+  }
+]

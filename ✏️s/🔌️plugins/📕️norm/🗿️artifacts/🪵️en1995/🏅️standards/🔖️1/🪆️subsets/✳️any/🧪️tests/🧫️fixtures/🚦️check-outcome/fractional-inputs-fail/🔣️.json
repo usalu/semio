@@ -1,0 +1,250 @@
+{
+  "annex": "De",
+  "reliabilityClass": "RC2",
+  "members": [
+    {
+      "id": "beam-B1",
+      "labelEn": "Main glulam floor beam B1",
+      "labelDe": "Hauptträger BSH Decke B1",
+      "role": "floor",
+      "strengthClass": "gl28h",
+      "serviceClass": 1,
+      "support": "simplySupported",
+      "bM": 0.2,
+      "hM": 0.4,
+      "spanM": 5.0,
+      "supportLengthM": 0.15,
+      "bearingLengthM": 0.15,
+      "bucklingLengthYM": 5.0,
+      "bucklingLengthZM": 1.5,
+      "lateralRestraintSpacingM": 1.5,
+      "notchDepthM": 0.0,
+      "notchDistanceM": 0.0,
+      "massKgPerM": 120.0,
+      "massKgPerM2": 450.0,
+      "dampingXi": 0.04,
+      "fireDurationS": 0.0,
+      "bridgeNObs": 0.0,
+      "bridgeTLYears": 0.0,
+      "bridgeBeta": 0.0,
+      "bridgeA": 0.0,
+      "bridgeB": 0.0,
+      "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
+      "actions": [
+        {
+          "id": "g",
+          "kind": "permanent",
+          "category": "notImposed",
+          "loadDuration": "permanent",
+          "qLineNPerM": 2500.0,
+          "fPointN": 0.0,
+          "mKNm": 0.0,
+          "vKN": 0.0,
+          "nKN": 0.0,
+          "nTKN": 0.0,
+          "fC90KN": 0.0
+        },
+        {
+          "id": "q",
+          "kind": "imposed",
+          "category": "a",
+          "loadDuration": "medium",
+          "qLineNPerM": 3000.0,
+          "fPointN": 0.0,
+          "mKNm": 0.0,
+          "vKN": 0.0,
+          "nKN": 0.0,
+          "nTKN": 0.0,
+          "fC90KN": 0.0
+        }
+      ]
+    }
+  ],
+  "connections": [],
+  "placements": [],
+  "tapers": [],
+  "cutouts": [],
+  "fasteners": [],
+  "panels": [],
+  "floors": [],
+  "diaphragms": [],
+  "trusses": [],
+  "bracings": [],
+  "decks": [],
+  "ulsEquation": "eq610",
+  "cases": [
+    {
+      "id": "class-fraction",
+      "labelEn": "Service class 2.9",
+      "labelDe": "Nutzungsklasse 2,9",
+      "entryId": "T-14",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 160
+        },
+        {
+          "id": "h",
+          "value": 360
+        },
+        {
+          "id": "m_y",
+          "value": 24000000.0
+        },
+        {
+          "id": "m_z",
+          "value": 1800000.0
+        },
+        {
+          "id": "sc",
+          "value": 2.9
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
+        }
+      ]
+    },
+    {
+      "id": "layers-fraction",
+      "labelEn": "3.5 layers",
+      "labelDe": "3,5 Lagen",
+      "entryId": "T-105",
+      "numbers": [
+        {
+          "id": "n_layers",
+          "value": 3.5
+        },
+        {
+          "id": "t_req",
+          "value": 30.0
+        },
+        {
+          "id": "h1",
+          "value": 12.5
+        },
+        {
+          "id": "h2",
+          "value": 160.0
+        },
+        {
+          "id": "h3",
+          "value": 12.5
+        }
+      ],
+      "texts": [
+        {
+          "id": "kind1",
+          "value": "gypsum_a"
+        },
+        {
+          "id": "kind2",
+          "value": "insulation"
+        },
+        {
+          "id": "kind3",
+          "value": "gypsum_a"
+        }
+      ]
+    },
+    {
+      "id": "class-whole",
+      "labelEn": "Service class 3",
+      "labelDe": "Nutzungsklasse 3",
+      "entryId": "T-14",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 160
+        },
+        {
+          "id": "h",
+          "value": 360
+        },
+        {
+          "id": "m_y",
+          "value": 24000000.0
+        },
+        {
+          "id": "m_z",
+          "value": 1800000.0
+        },
+        {
+          "id": "sc",
+          "value": 3.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
+        }
+      ]
+    },
+    {
+      "id": "face-half",
+      "labelEn": "Left face half exposed",
+      "labelDe": "Linke Seite halb beflammt",
+      "entryId": "T-101",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 200.0
+        },
+        {
+          "id": "face_bottom",
+          "value": 1.0
+        },
+        {
+          "id": "face_left",
+          "value": 0.5
+        },
+        {
+          "id": "face_right",
+          "value": 1.0
+        },
+        {
+          "id": "face_top",
+          "value": 0.0
+        },
+        {
+          "id": "h",
+          "value": 400.0
+        },
+        {
+          "id": "m_fi",
+          "value": 60000000.0
+        },
+        {
+          "id": "t_req",
+          "value": 60.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        }
+      ]
+    }
+  ]
+}

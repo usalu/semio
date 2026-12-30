@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 /** 📐 Proves that an existing native filling can change only its panel thickness. */
 import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -77,6 +78,7 @@ test("edits the selected " + kind + " profile in native IFC with exact history a
     await page.locator("#redo").click();
     expect(await save()).toEqual(after);
     await page.locator("#file").setInputFiles({ name: "edited-window.ifc", mimeType: "application/x-ifc", buffer: after });
+    await awaitIfcBrowserOpen(page,"edited-window.ifc",true);
     await entity.selectOption(filling);
     await inspect();
     expect(Number(await input.inputValue())).toBe(plan.editedThickness);

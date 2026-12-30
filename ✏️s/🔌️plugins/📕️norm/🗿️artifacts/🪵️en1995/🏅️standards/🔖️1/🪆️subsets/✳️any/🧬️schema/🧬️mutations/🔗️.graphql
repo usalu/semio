@@ -1,6 +1,6 @@
 scalar UInt32
 
-union En1995Mutation = ChangeAnnex | ChangeReliabilityClass | InsertMember | RemoveMember | ChangeMemberLabelEn | ChangeMemberLabelDe | ChangeMemberRole | ChangeMemberStrengthClass | ChangeMemberServiceClass | ChangeMemberSupport | ChangeMemberB | ChangeMemberH | ChangeMemberSpan | ChangeMemberSupportLength | ChangeMemberBearingLength | ChangeMemberBucklingLengthY | ChangeMemberBucklingLengthZ | ChangeMemberRestraintSpacing | ChangeMemberNotchDepth | ChangeMemberNotchDistance | ChangeMemberMassKgPerM | ChangeMemberMassKgPerM2 | ChangeMemberDampingXi | ChangeMemberFireDuration | ChangeMemberBridgeNObs | ChangeMemberBridgeTLYears | ChangeMemberBridgeBeta | ChangeMemberBridgeA | ChangeMemberBridgeB | ChangeMemberBridgeCrowd | InsertMemberAction | RemoveMemberAction | ChangeMemberActionKind | ChangeMemberActionCategory | ChangeMemberLoadDuration | ChangeMemberActionQLine | ChangeMemberActionFPoint | ChangeMemberActionMK | ChangeMemberActionVK | ChangeMemberActionNK | ChangeMemberActionNTK | ChangeMemberActionFC90K | InsertConnection | RemoveConnection | ChangeConnectionLabelEn | ChangeConnectionLabelDe | ChangeConnectionFastenerType | ChangeConnectionStrengthClass | ChangeConnectionServiceClass | ChangeConnectionDiameter | ChangeConnectionNumber | ChangeConnectionRows | ChangeConnectionSpacing | ChangeConnectionEdgeDistance | ChangeConnectionEndDistance | ChangeConnectionT1 | ChangeConnectionT2 | ChangeConnectionSteelPlate | ChangeConnectionPlateThickness | ChangeConnectionShearPlanes | ChangeConnectionFUK | InsertConnectionAction | RemoveConnectionAction | ChangeConnectionActionKind | ChangeConnectionLoadDuration | ChangeConnectionActionFK | ChangeUlsEquation | InsertCase | RemoveCase | ChangeCaseLabelEn | ChangeCaseLabelDe | ChangeCaseEntryId | ChangeCaseNumber | ChangeCaseText | ChangePlacementX | ChangePlacementY | ChangePlacementZ | ChangePlacementYaw | InsertPlacement | RemovePlacement | InsertTaper | RemoveTaper | ChangeTaperMember | ChangeTaperKind | ChangeTaperTaperAngle | ChangeTaperApexDepth | ChangeTaperInnerRadius | ChangeTaperLamella | ChangeTaperApexAngle | ChangeTaperSide | ChangeTaperRods | ChangeTaperRodResistance | InsertCutout | RemoveCutout | ChangeCutoutMember | ChangeCutoutKind | ChangeCutoutFace | ChangeCutoutDistance | ChangeCutoutLength | ChangeCutoutDepth | ChangeCutoutCentreHeight | ChangeCutoutSlope | ChangeCutoutRods | ChangeCutoutRodResistance | InsertFastener | RemoveFastener | ChangeFastenerConnection | ChangeFastenerMember | ChangeFastenerColumns | ChangeFastenerLines | ChangeFastenerSpacingPar | ChangeFastenerSpacingPerp | ChangeFastenerEndDistance | ChangeFastenerEdgeDistance | ChangeFastenerOffsetX | ChangeFastenerOffsetY | ChangeFastenerLoadAngle | InsertPanel | RemovePanel | ChangePanelStrengthClass | ChangePanelSpan | ChangePanelWidth | ChangePanelLoad | ChangePanelFireDuration | InsertFloor | RemoveFloor | ChangeFloorMember | ChangeFloorSpan | ChangeFloorWidth | ChangeFloorJoistSpacing | ChangeFloorEiL | ChangeFloorEiB | ChangeFloorMass | ChangeFloorDamping | ChangeFloorPermanentLoad | ChangeFloorImposedLoad | ChangeFloorPsi2 | InsertPanelLayer | RemovePanelLayer | ChangePanelLayerThickness | ChangePanelLayerOrientation | ChangePanelLayerGrade | InsertFastenerPosition | RemoveFastenerPosition | ChangeFastenerPositionX | ChangeFastenerPositionY | InsertDiaphragm | RemoveDiaphragm | ChangeDiaphragmKind | ChangeDiaphragmMethod | ChangeDiaphragmPanelWidth | ChangeDiaphragmWallHeight | ChangeDiaphragmFastenerSpacing | ChangeDiaphragmPanels | ChangeDiaphragmFastenerCapacity | ChangeDiaphragmShearEd | ChangeDiaphragmHoldDown | ChangeDiaphragmForce | ChangeDiaphragmLength | ChangeDiaphragmShearResistance | InsertTruss | RemoveTruss | ChangeTrussKind | ChangeTrussProduct | ChangeTrussSpan | ChangeTrussHeight | ChangeTrussBays | ChangeTrussChordWidth | ChangeTrussChordDepth | ChangeTrussWebWidth | ChangeTrussWebDepth | ChangeTrussChordForce | ChangeTrussRestraintLength | ChangeTrussBracingCapacity | InsertBracing | RemoveBracing | ChangeBracingKind | ChangeBracingMember | ChangeBracingStabilisedCount | ChangeBracingSpacing | ChangeBracingLength | ChangeBracingBraceWidth | ChangeBracingBraceDepth | ChangeBracingCompression | ChangeBracingResistance | ChangeBracingStiffness | InsertDeck | RemoveDeck | ChangeDeckLaminationProduct | ChangeDeckBarProduct | ChangeDeckSpan | ChangeDeckDeckWidth | ChangeDeckDeckDepth | ChangeDeckLaminationWidth | ChangeDeckBarSpacing | ChangeDeckBarDiameter | ChangeDeckPlateSide | ChangeDeckInitialPrestress | ChangeDeckLossRelaxation | ChangeDeckLossCreep | ChangeDeckLossMoisture | ChangeDeckBarResistance | ChangeDeckShearStress | ChangeDeckCompressionC90 | ChangeDeckWheelLoad | ChangeDeckWheelContact
+union En1995Mutation = ChangeAnnex | ChangeReliabilityClass | InsertMember | RemoveMember | ChangeMemberLabelEn | ChangeMemberLabelDe | ChangeMemberRole | ChangeMemberStrengthClass | ChangeMemberServiceClass | ChangeMemberSupport | ChangeMemberB | ChangeMemberH | ChangeMemberSpan | ChangeMemberSupportLength | ChangeMemberBearingLength | ChangeMemberBucklingLengthY | ChangeMemberBucklingLengthZ | ChangeMemberRestraintSpacing | ChangeMemberNotchDepth | ChangeMemberNotchDistance | ChangeMemberMassKgPerM | ChangeMemberMassKgPerM2 | ChangeMemberDampingXi | ChangeMemberFireDuration | ChangeMemberBridgeNObs | ChangeMemberBridgeTLYears | ChangeMemberBridgeBeta | ChangeMemberBridgeA | ChangeMemberBridgeB | ChangeMemberBridgeCrowd | ChangeMemberBridgeDeckWidth | InsertMemberAction | RemoveMemberAction | ChangeMemberActionKind | ChangeMemberActionCategory | ChangeMemberLoadDuration | ChangeMemberActionQLine | ChangeMemberActionFPoint | ChangeMemberActionMK | ChangeMemberActionVK | ChangeMemberActionNK | ChangeMemberActionNTK | ChangeMemberActionFC90K | InsertConnection | RemoveConnection | ChangeConnectionLabelEn | ChangeConnectionLabelDe | ChangeConnectionFastenerType | ChangeConnectionStrengthClass | ChangeConnectionServiceClass | ChangeConnectionDiameter | ChangeConnectionNumber | ChangeConnectionRows | ChangeConnectionSpacing | ChangeConnectionEdgeDistance | ChangeConnectionEndDistance | ChangeConnectionT1 | ChangeConnectionT2 | ChangeConnectionSteelPlate | ChangeConnectionPlateThickness | ChangeConnectionShearPlanes | ChangeConnectionFUK | ChangeConnectionLoadDirection | ChangeConnectionLoadAngle | InsertConnectionAction | RemoveConnectionAction | ChangeConnectionActionKind | ChangeConnectionActionCategory | ChangeConnectionLoadDuration | ChangeConnectionActionFK | ChangeUlsEquation | InsertCase | RemoveCase | ChangeCaseLabelEn | ChangeCaseLabelDe | ChangeCaseEntryId | ChangeCaseNumber | ChangeCaseText | ChangePlacementX | ChangePlacementY | ChangePlacementZ | ChangePlacementYaw | InsertPlacement | RemovePlacement | InsertTaper | RemoveTaper | ChangeTaperMember | ChangeTaperKind | ChangeTaperTaperAngle | ChangeTaperApexDepth | ChangeTaperInnerRadius | ChangeTaperLamella | ChangeTaperApexAngle | ChangeTaperSide | ChangeTaperRods | ChangeTaperRodResistance | InsertCutout | RemoveCutout | ChangeCutoutMember | ChangeCutoutKind | ChangeCutoutFace | ChangeCutoutDistance | ChangeCutoutLength | ChangeCutoutDepth | ChangeCutoutCentreHeight | ChangeCutoutSlope | ChangeCutoutRods | ChangeCutoutRodResistance | InsertFastener | RemoveFastener | ChangeFastenerConnection | ChangeFastenerMember | ChangeFastenerColumns | ChangeFastenerLines | ChangeFastenerSpacingPar | ChangeFastenerSpacingPerp | ChangeFastenerEndDistance | ChangeFastenerEdgeDistance | ChangeFastenerOffsetX | ChangeFastenerOffsetY | ChangeFastenerLoadAngle | InsertPanel | RemovePanel | ChangePanelStrengthClass | ChangePanelServiceClass | ChangePanelLoadDuration | ChangePanelSpan | ChangePanelWidth | ChangePanelLoad | ChangePanelFireDuration | InsertFloor | RemoveFloor | ChangeFloorMember | ChangeFloorSpan | ChangeFloorWidth | ChangeFloorJoistSpacing | ChangeFloorEiL | ChangeFloorEiB | ChangeFloorMass | ChangeFloorDamping | ChangeFloorPermanentLoad | ChangeFloorImposedLoad | ChangeFloorPsi2 | InsertPanelLayer | RemovePanelLayer | ChangePanelLayerThickness | ChangePanelLayerOrientation | ChangePanelLayerGrade | InsertFastenerPosition | RemoveFastenerPosition | ChangeFastenerPositionX | ChangeFastenerPositionY | InsertDiaphragm | RemoveDiaphragm | ChangeDiaphragmKind | ChangeDiaphragmMethod | ChangeDiaphragmPanelWidth | ChangeDiaphragmWallHeight | ChangeDiaphragmFastenerSpacing | ChangeDiaphragmPanels | ChangeDiaphragmFastenerCapacity | ChangeDiaphragmShearEd | ChangeDiaphragmHoldDown | ChangeDiaphragmForce | ChangeDiaphragmLength | ChangeDiaphragmShearResistance | InsertTruss | RemoveTruss | ChangeTrussKind | ChangeTrussProduct | ChangeTrussSpan | ChangeTrussHeight | ChangeTrussBays | ChangeTrussChordWidth | ChangeTrussChordDepth | ChangeTrussWebWidth | ChangeTrussWebDepth | ChangeTrussChordForce | ChangeTrussRestraintLength | ChangeTrussBracingCapacity | InsertBracing | RemoveBracing | ChangeBracingKind | ChangeBracingMember | ChangeBracingStabilisedCount | ChangeBracingSpacing | ChangeBracingLength | ChangeBracingBraceWidth | ChangeBracingBraceDepth | ChangeBracingCompression | ChangeBracingResistance | ChangeBracingStiffness | InsertDeck | RemoveDeck | ChangeDeckLaminationProduct | ChangeDeckBarProduct | ChangeDeckSpan | ChangeDeckDeckWidth | ChangeDeckDeckDepth | ChangeDeckLaminationWidth | ChangeDeckBarSpacing | ChangeDeckBarDiameter | ChangeDeckPlateSide | ChangeDeckInitialPrestress | ChangeDeckLossRelaxation | ChangeDeckLossCreep | ChangeDeckLossMoisture | ChangeDeckBarResistance | ChangeDeckShearStress | ChangeDeckCompressionC90 | ChangeDeckWheelLoad | ChangeDeckWheelContact
 type ChangeAnnex {
   newAnnex: AnnexChoice!
 }
@@ -115,6 +115,10 @@ type ChangeMemberBridgeB {
   newValue: Float!
 }
 type ChangeMemberBridgeCrowd {
+  memberId: String!
+  newValue: Float!
+}
+type ChangeMemberBridgeDeckWidth {
   memberId: String!
   newValue: Float!
 }
@@ -252,6 +256,14 @@ type ChangeConnectionFUK {
   connectionId: String!
   newValue: Float!
 }
+type ChangeConnectionLoadDirection {
+  connectionId: String!
+  newValue: LoadDirection!
+}
+type ChangeConnectionLoadAngle {
+  connectionId: String!
+  newValue: Float!
+}
 type InsertConnectionAction {
   connectionId: String!
   index: Int!
@@ -265,6 +277,11 @@ type ChangeConnectionActionKind {
   connectionId: String!
   actionId: String!
   newValue: ActionKind!
+}
+type ChangeConnectionActionCategory {
+  connectionId: String!
+  actionId: String!
+  newValue: ImposedCategory!
 }
 type ChangeConnectionLoadDuration {
   connectionId: String!
@@ -486,6 +503,14 @@ type RemovePanel {
 type ChangePanelStrengthClass {
   panelId: String!
   newValue: StrengthClass!
+}
+type ChangePanelServiceClass {
+  panelId: String!
+  newValue: Int!
+}
+type ChangePanelLoadDuration {
+  panelId: String!
+  newValue: LoadDurationClass!
 }
 type ChangePanelSpan {
   panelId: String!

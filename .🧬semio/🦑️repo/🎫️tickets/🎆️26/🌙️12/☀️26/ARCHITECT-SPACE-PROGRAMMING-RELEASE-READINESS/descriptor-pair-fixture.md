@@ -1,0 +1,5 @@
+# Browser descriptor-pair fixture
+
+The browser-factory test previously used the live Office JSON and pack as its positive fixture; those files can independently lag or disagree while release descriptors are being regenerated. The test now builds a synthetic semantic descriptor from its language-neutral fixture, injects the current judged app-channel version, and encodes the model and browser pack through the existing canonical encoder. It does not write or modify real descriptors.
+
+The case matrix covers a matching pair, a valid but semantically different JSON descriptor, a different valid browser pack, and a matching pair with a stale channel. SQLite independently evaluates the acceptance matrix, and the test checks each expected refusal reason. The actual verifier accepted the current synthetic encoder output and rejected each negative case: 1 Bun test, 11 assertions passed (receipt `20261227T003457420Z-50194-q6tkl6`). This does not certify the separately owned live Office or Architect descriptor pairs.

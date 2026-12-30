@@ -9,7 +9,7 @@ import {checkWorldViaJournalV1,type WorldRowV1} from "../../🔭️world/🟦️
 
 const files=Number(process.argv[2]??50000),dirs=Number(process.argv[3]??2500),runs=7;
 const sandbox=realpathSync(mkdtempSync(join(tmpdir(),"bench-world-")));
-const environment={...process.env,XDG_RUNTIME_DIR:sandbox};
+const environment={...process.env,XDG_RUNTIME_DIR:sandbox,SEMIO_REPO_CHANGES:"on"};
 const directory=changeJournalDirectoryV1(sandbox,environment);
 const median=(values:number[])=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)]!;
 const identity=(file:string)=>{const f=lstatSync(file);return[f.dev,f.ino,f.mode,f.size,f.mtimeMs,f.ctimeMs].join(":");};

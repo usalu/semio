@@ -13,9 +13,9 @@ fn corrected_figures_and_signed_boundaries() {
         for (k,v) in [("detail_figure",c[0]),("detail_model",c[1]),("detail_basis","confirmed"),("detail_identity","identified"),("detail_calculation","documented")] { case.values.texts.insert(k.into(),v.into()); }
         case.values.numbers.insert("detail_psi".into(),c[2].parse().unwrap());
         let expected = match c[3] { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
-        assert_eq!(Din4108Cases::evaluate(&entry, AnnexChoice::De, &case)[0].status,expected,"{line}");
+        assert_eq!(Din4108Cases::compared(&entry, AnnexChoice::De, &case)[0].status,expected,"{line}");
         case.values.texts.remove("detail_identity");
-        assert_eq!(Din4108Cases::evaluate(&entry, AnnexChoice::De, &case)[0].status,CheckStatus::UnverifiedBasis);
+        assert_eq!(Din4108Cases::compared(&entry, AnnexChoice::De, &case)[0].status,CheckStatus::UnverifiedBasis);
     }
 }
 
@@ -30,7 +30,7 @@ fn corrected_table_notes_depend_on_the_documented_detail() {
         case.values.texts.insert("detail_note_material".into(), c[2].into());
         case.values.texts.insert("detail_note_wall_minimum".into(), c[3].into());
         case.values.texts.insert("detail_note_exterior_insulation".into(), c[5].into());
-        let expected = |status| match status {
+        let expected = |status: &str| match status {
             "pass" => CheckStatus::Pass,
             "fail" => CheckStatus::Fail,
             _ => CheckStatus::UnverifiedBasis,

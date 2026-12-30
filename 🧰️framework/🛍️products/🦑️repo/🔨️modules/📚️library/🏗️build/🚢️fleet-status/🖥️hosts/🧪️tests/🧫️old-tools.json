@@ -1,0 +1,268 @@
+{
+ "atMs": 1798620000000,
+ "cases": [
+  {
+   "name": "seven hours old is named",
+   "promoted": {
+    "g1-m11": {
+     "version": 1,
+     "origin": "g1-m11",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798594800000
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m11",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 25200
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m11 runs repo tools from 2026-12-30T01:40Z: changes have waited for 420 min to be renewed there, so landings since then are not in effect on it."
+    ],
+    "de": [
+     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 420 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."
+    ]
+   }
+  },
+  {
+   "name": "59 minutes are silent",
+   "promoted": {
+    "g1-m11": {
+     "version": 1,
+     "origin": "g1-m11",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798616460000
+    }
+   },
+   "expected": [],
+   "lines": {
+    "en": [],
+    "de": []
+   }
+  },
+  {
+   "name": "exactly 60 minutes are silent: the policy says more than",
+   "promoted": {
+    "g1-m11": {
+     "version": 1,
+     "origin": "g1-m11",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798616400000
+    }
+   },
+   "expected": [],
+   "lines": {
+    "en": [],
+    "de": []
+   }
+  },
+  {
+   "name": "one millisecond over 60 minutes is named",
+   "promoted": {
+    "g1-m11": {
+     "version": 1,
+     "origin": "g1-m11",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798616399999
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m11",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 3600
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m11 runs repo tools from 2026-12-30T01:40Z: changes have waited for 60 min to be renewed there, so landings since then are not in effect on it."
+    ],
+    "de": [
+     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 60 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."
+    ]
+   }
+  },
+  {
+   "name": "a worker that runs the newest version is silent",
+   "promoted": {
+    "g1-m11": {
+     "version": 1,
+     "origin": "g1-m11",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798530000000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": null
+    }
+   },
+   "expected": [],
+   "lines": {
+    "en": [],
+    "de": []
+   }
+  },
+  {
+   "name": "a stale record is silent",
+   "promoted": {
+    "g1-m11": {
+     "version": 1,
+     "origin": "g1-m11",
+     "updatedMs": 1798619940000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798594800000
+    }
+   },
+   "expected": [],
+   "lines": {
+    "en": [],
+    "de": []
+   }
+  },
+  {
+   "name": "broken records are silent",
+   "promoted": {
+    "g1-m01": null,
+    "g1-m02": "{\"version\":1,",
+    "g1-m03": {
+     "version": 1,
+     "origin": "g1-m03",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798594800000,
+     "extra": 1
+    },
+    "g1-m04": {
+     "version": 1,
+     "origin": "g1-m05",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798594800000
+    },
+    "g1-m06": {
+     "version": 1,
+     "origin": "g1-m06",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "x",
+     "behindSinceMs": 1798594800000
+    }
+   },
+   "expected": [],
+   "lines": {
+    "en": [],
+    "de": []
+   }
+  },
+  {
+   "name": "the hub is an alert and comes first",
+   "promoted": {
+    "g1-m01": {
+     "version": 1,
+     "origin": "g1-m01",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798612800000
+    },
+    "g1-server": {
+     "version": 1,
+     "origin": "g1-server",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798605600000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798609200000
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "alert",
+     "origin": "g1-server",
+     "promotedAt": "2026-12-30T04:40Z",
+     "ageSeconds": 10800
+    },
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m01",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 7200
+    }
+   ],
+   "lines": {
+    "en": [
+     "ALERT: g1-server runs repo tools from 2026-12-30T04:40Z: changes have waited for 180 min to be renewed there, so landings since then are not in effect on it.",
+     "WARNING: g1-m01 runs repo tools from 2026-12-30T01:40Z: changes have waited for 120 min to be renewed there, so landings since then are not in effect on it."
+    ],
+    "de": [
+     "ALARM: g1-server führt Repo-Werkzeuge vom 2026-12-30T04:40Z aus: Änderungen warten seit 180 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam.",
+     "WARNUNG: g1-m01 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 120 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."
+    ]
+   }
+  },
+  {
+   "name": "two machines in the order of their origins",
+   "promoted": {
+    "g1-m12": {
+     "version": 1,
+     "origin": "g1-m12",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798594800000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798612800000
+    },
+    "g1-m11": {
+     "version": 1,
+     "origin": "g1-m11",
+     "updatedMs": 1798619995000,
+     "promotedAtMs": 1798598400000,
+     "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "behindSinceMs": 1798602000000
+    }
+   },
+   "expected": [
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m11",
+     "promotedAt": "2026-12-30T02:40Z",
+     "ageSeconds": 18000
+    },
+    {
+     "id": "old-tools",
+     "severity": "warn",
+     "origin": "g1-m12",
+     "promotedAt": "2026-12-30T01:40Z",
+     "ageSeconds": 7200
+    }
+   ],
+   "lines": {
+    "en": [
+     "WARNING: g1-m11 runs repo tools from 2026-12-30T02:40Z: changes have waited for 300 min to be renewed there, so landings since then are not in effect on it.",
+     "WARNING: g1-m12 runs repo tools from 2026-12-30T01:40Z: changes have waited for 120 min to be renewed there, so landings since then are not in effect on it."
+    ],
+    "de": [
+     "WARNUNG: g1-m11 führt Repo-Werkzeuge vom 2026-12-30T02:40Z aus: Änderungen warten seit 300 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam.",
+     "WARNUNG: g1-m12 führt Repo-Werkzeuge vom 2026-12-30T01:40Z aus: Änderungen warten seit 120 min darauf, dort erneuert zu werden, Landungen seither sind dort also nicht wirksam."
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "queue": "full",
+  "beforeCancel": {
+    "futureRetainsOwner": true,
+    "queueOwnsOwner": false
+  },
+  "afterCancelRequired": {
+    "queueOrLedgerOwnsOwner": true,
+    "releasedWithoutRetirement": false
+  }
+}

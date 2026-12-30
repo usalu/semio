@@ -1,0 +1,45 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🟦️.ts
+@@ -119,10 +119,12 @@
+  return (local+worker.running)/cores+(report.pressure==="warn"?1:0)+0.25*(report.load??0)/cores;
+ }
+ 
+-/** 🛟️ Whether a worker takes this action by what it serves: a worker that offers the recovery property of the remote-operation policy (it serves nothing but the operations that bring it back) takes only an operation of a recovery capability; any other worker takes any action. Pure.
+- * @see ../../🚀️offload/🔬️checkout-test/🍽️serves/🧬️schema/🔣️.json */
++/** 🛟️ Whether a worker takes this action by what it serves: a worker that offers the recovery property of the remote-operation policy (it serves nothing but the operations that bring it back) takes only an operation of a recovery capability; any other worker takes any action. Pure. A worker that serves only recovery withholds nothing but work run from its own checkout (a checkout test or a catalogue operation); a hermetic action such as a compile unit never loads the sealed implementation and stays placeable.
++ * @see ../../🚀️offload/🔬️checkout-test/🍽️serves/🧬️schema/🔣️.json
++ * @see ./🗣️standing/🧪️tests/🟦️.ts */
+ export function placementServesV1(platform:readonly RemoteExecutionPropertyV1[],offered:readonly RemoteExecutionPropertyV1[]):boolean{
+  const recovery=REMOTE_OPERATION_POLICY_V1.recovery,capabilities:readonly string[]=recovery.capabilities;
++ if(!checkoutTestCapabilityRequestedV1(platform)&&!platform.some(row=>row.name===REMOTE_OPERATION_PROPERTY_V1))return true;
+  return !offered.some(row=>row.name===recovery.property&&row.value===recovery.value)||platform.some(row=>row.name===REMOTE_OPERATION_PROPERTY_V1&&capabilities.includes(row.value));
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🟦️.ts
+@@ -106,3 +106,11 @@
+  expect(placementStandingPinClauseV1(refused)).toBe("g1-m11 excluded by not-serving");
+  expect(placementIdleCountV1({id:"x",platform:[{name:"semio-operation",value:"test"}],tried:new Set()},[worker],{get:origin=>table[origin as "g1-m11"]},1_000_000).candidates).toBe(0);
+ });
++
++test("a compile unit runs no checkout code, so a recovery-only worker takes it, while a checkout test file stays withheld",()=>{
++ const worker:PlacementWorkerV1={id:"w",name:"g1-m11",origin:"g1-m11",properties:[{name:"semio-checkout-test",value:"1"},{name:"semio-offload-format",value:"argv-1"},{name:"semio-serving",value:"recovery"}],concurrency:2,running:0,waiting:true,draining:false,refusedUntilMs:0};
++ const base=entry("g1-m11",random(3),"aaaaaaaaaaaaaaaa"),table={"g1-m11":{...base,report:{...base.report,pressure:"normal" as const,headroom:true,freeMegabytes:9000}}},get={get:(origin:string)=>table[origin as "g1-m11"]};
++ const stand=(name:string,value:string)=>placementStandingV1({id:name,platform:[{name,value}],tried:new Set(),requester:undefined},[worker],get,1_000_000).rows[0]!.state;
++ expect(stand("semio-offload-format","argv-1")).toBe("open");
++ expect(stand("semio-checkout-test","1")).toBe("not-serving");
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🗣️standing/🧪️tests/🐍️.py
+@@ -65,7 +65,7 @@
+             states.append([key,"requester",None])
+         elif missing is not None:
+             states.append([key,"platform",missing])
+-        elif (RECOVERY["property"],RECOVERY["value"]) in offered and not any(p["name"]=="semio-operation" and p["value"] in RECOVERY["capabilities"] for p in op["platform"]):
++        elif (RECOVERY["property"],RECOVERY["value"]) in offered and any(p["name"]=="semio-operation" or (p["name"],p["value"])==("semio-checkout-test","1") for p in op["platform"]) and not any(p["name"]=="semio-operation" and p["value"] in RECOVERY["capabilities"] for p in op["platform"]):
+             states.append([key,"not-serving",None])
+         else:
+             compatible+=1

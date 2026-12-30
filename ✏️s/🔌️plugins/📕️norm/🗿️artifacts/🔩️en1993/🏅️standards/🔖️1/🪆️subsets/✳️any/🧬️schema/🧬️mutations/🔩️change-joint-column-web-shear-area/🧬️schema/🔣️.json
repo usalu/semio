@@ -31,6 +31,7 @@
     },
     "newColumnWebShearArea": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Column shear area A_vc",

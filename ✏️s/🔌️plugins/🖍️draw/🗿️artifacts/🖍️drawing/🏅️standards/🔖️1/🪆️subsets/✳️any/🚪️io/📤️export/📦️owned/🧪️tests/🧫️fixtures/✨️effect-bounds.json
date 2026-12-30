@@ -1,0 +1,6 @@
+[
+  {"name":"plain", "bounds":[16,12,40,28], "effects":[], "expected":[16,12,40,28]},
+  {"name":"blur-shadow", "bounds":[16,12,40,28], "effects":[{"blur":2,"shadow":{"dx":8,"dy":4,"blur":2}}], "expected":[10,4,60,44]},
+  {"name":"negative-offset", "bounds":[16,12,40,28], "effects":[{"blur":0,"shadow":{"dx":-8,"dy":4,"blur":0}}], "expected":[8,12,40,32]},
+  {"name":"nested", "bounds":[16,12,40,28], "effects":[{"blur":2,"shadow":{"dx":8,"dy":4,"blur":2}},{"blur":1}], "expected":[7,1,63,47]}
+]

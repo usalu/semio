@@ -209,7 +209,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("catalogue.productIndexes[].id", FieldSpec::new("Index id", "Index-Id")),
     ("catalogue.productIndexes[].productId", FieldSpec::new("Product id", "Produkt-Id")),
     ("catalogue.descriptiveObjects[].id", FieldSpec::new("Media id", "Medien-Id")),
-    ("catalogue.descriptiveObjects[].mimeType", FieldSpec::new("MIME type", "MIME-Typ")),
+    ("catalogue.descriptiveObjects[].mediaType", FieldSpec::new("MIME type", "MIME-Typ")),
     ("catalogue.descriptiveObjects[].uri", FieldSpec::new("Media URI", "Medien-URI")),
     ("dictionary.subjects[].id", FieldSpec::new("Subject id", "Subjekt-Id")),
     ("dictionary.subjects[].kind", FieldSpec::choice("Subject kind", "Subjektart", SUBJECT_KINDS)),
@@ -389,6 +389,6 @@ pub fn iso16757_field_meta(path: &str) -> Option<FieldSpec> {
         semio_s_artifact_norm_iso16757_mutations::can_set_field(path),
         ),
         semio_s_artifact_norm_iso16757_mutations::EDIT_RULES.can_insert_item(path),
-        semio_s_artifact_norm_iso16757_mutations::EDIT_RULES.can_remove_item(path, semio_s_artifact_norm_iso16757_mutations::ID_REMOVALS.iter().map(|rule| rule.path)),
+        semio_s_artifact_norm_iso16757_mutations::can_remove_item(path),
     )
 }

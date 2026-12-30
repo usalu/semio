@@ -318,6 +318,13 @@ export function renderStagedArgControl(def: ResolvedActionArgDef, value: unknown
 }
 
 /** 🏷️ Connects a staged tree row's visible label to its control and required state. */
+/** 🚦️ Reports the fields blocking submission in the form, including when Execute cannot be pressed. */
+export function stagedArgIssueRows(id: string, defs: readonly ResolvedActionArgDef[], unresolved: readonly string[]): TreeDataItem[] {
+  if (unresolved.length === 0) return [];
+  const labels = defs.filter((arg) => unresolved.includes(arg.id)).map((arg) => arg.label);
+  return [{ id, label: <span role="status">{shellLabel("ui.common.checkFields")}: {labels.join(", ")}</span> }];
+}
+
 export function stagedArgTreeItem(id: string, def: ResolvedActionArgDef, value: unknown, onChange: (value: unknown) => void, disabled?: boolean, fieldScope = id): TreeDataItem {
   const field = { id: `${fieldScope}.input`, labelledBy: `${fieldScope}.label`, required: def.required };
   return {

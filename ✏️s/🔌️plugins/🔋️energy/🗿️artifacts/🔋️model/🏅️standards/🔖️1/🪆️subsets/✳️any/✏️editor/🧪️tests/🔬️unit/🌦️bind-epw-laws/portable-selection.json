@@ -1,0 +1,9 @@
+{
+  "address": "private-weather!s.stdio.epw@energyplus/*",
+  "alternative": "alternate-weather!s.stdio.epw@energyplus/*",
+  "cases": [
+    { "intent": "read the same station", "value": "same", "event": null, "keepsCapture": true },
+    { "intent": "use a different station", "value": "alternative", "event": "set-portable-weather", "keepsCapture": false },
+    { "intent": "clear the weather source", "value": null, "event": "set-portable-weather", "keepsCapture": false }
+  ]
+}

@@ -59,6 +59,14 @@ fn hex_value(value: Option<&DslValue>, width: usize) -> Option<&str> {
     })
 }
 
+/// 🪪️ Checks a complete custody reply against an independently held mounted owner.
+#[allow(dead_code)]
+fn verify_picker_custody_receipt(owner: &super::NativePickerOwner, request: &NativeOriginalMediaRequest, sequence: u64, expected: semio_framework::kernel::PickerCustodyIdentity, page: bool, current: bool, outcome: &semio_renderer_wgpu_kernel_protocol::ExchangeOutcome) -> bool {
+    if !current || sequence == 0 || expected.activation_generation == 0 || expected.action_sequence == 0 || !owner.owns_instance(request.loan.instance_id) || !outcome.frames.is_empty() || !outcome.surfaces.is_empty() || !outcome.effects.is_empty() || !outcome.typed_results.is_empty() { return false; }
+    let CommandIngressStatus::OriginalMediaAck(ack) = &outcome.command_ingress else { return false };
+    ack.loan == request.loan && ack.owner == sequence && ack.seq == sequence && ack.kind == ORIGINAL_MEDIA_COMMAND_KIND && ack.extent == 0 && ack.page_index.is_none() && ack.commit.is_none() && ack.result == Receipt::Accepted && if page { ack.phase == Phase::CustodyPage && ack.custody == Some(expected) } else { ack.phase == Phase::CustodyAck && ack.custody.is_none() }
+}
+
 pub(super) struct NativeOriginalMediaTransfer<'a> {
     request: &'a NativeOriginalMediaRequest,
     sequence: u64,

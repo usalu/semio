@@ -1,0 +1,7 @@
+# Play Editor snapshot warning
+
+Run `20261221T044238447Z-86852-9rzl85` completed Assets with 303 outputs and entered Editor WASM stage 2. Its output then recorded normal 4f door and kernel promotions, followed by a promotion refusal naming `/Users/ueli/.l/3f08/s/repo-2/🌎️hub/🏗️bootstrap/🧾️provenance`. That directory is absent in `repo-2`. The fault classifier reports outside-closure when an Original contains a path missing from its captured root. The warning says that attempted promotion cannot run and exits 75; it does not identify a PID, so this audit cannot assign it conclusively to the Editor child versus an interleaved tooling freshness worker.
+
+The 4f held root is `source-0bd78481-2`, not `repo-2`; its earlier authenticated promotion completed with door `596bdb8bf60a` and task `e37110835cfc`. After the warning, the Play output continued with another capacity reservation and remained running, with no Editor compiler start, task success or terminal stage result yet. This does not prove that the warning is harmless, that Editor succeeded, or that the successor plan caused it.
+
+If the failing operation proves necessary to Editor, the supported recovery is a fresh properly scoped source snapshot including its required Hub provenance, followed by normal authenticated promotion; changing a held lane or bypassing source and signing checks is not supported. The selected 4f snapshot receipt itself includes Hub among roots, but the failing `repo-2` closure has not been identified. No process or source was modified in this audit.

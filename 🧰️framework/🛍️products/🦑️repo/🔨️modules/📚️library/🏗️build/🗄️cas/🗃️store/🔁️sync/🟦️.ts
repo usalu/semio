@@ -6,6 +6,7 @@ import {createCasTouchThrottleV1} from "../✋️throttle/🟦️.ts";
 import {createCasGuardV1,type CasGuardV1} from "../../🚦️guard/🟦️.ts";
 import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
 import {casObjectPathV1} from "../🟦️.ts";
+import {casSpaceOfFileSyncV1} from "../../📏️space/🟦️.ts";
 import {casPackedPathV1,readCasPackedSyncV1} from "../../🗜️packed/🟦️.ts";
 
 const throttle=createCasTouchThrottleV1(CAS_POLICY_V1.touchGranularityMs),writer=`${process.pid}-${randomUUID().slice(0,8)}`;
@@ -36,7 +37,7 @@ function placeCasObjectSyncV1(root:string,temporary:string,hash:string,size:numb
  const target=casObjectPathV1(root,hash,fan);mkdirSync(dirname(target),{recursive:true});
  try{renameSync(temporary,target);}catch(error){rmSync(temporary,{force:true});if(!existsSync(target))throw error;}
  try{chmodSync(target,0o444);}catch{}
- guard.account(size);touchCasObjectSyncV1(root,hash);
+ guard.account(casSpaceOfFileSyncV1(target,size));touchCasObjectSyncV1(root,hash);
 }
 
 /** 🪞️ Copies `source` to the new path `destination` as a copy-on-write clone where the volume makes them (APFS `clonefile`, Btrfs and XFS reflink), so both share their blocks until one is written; a plain copy elsewhere, across volumes included.

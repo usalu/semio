@@ -15,6 +15,7 @@ async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {
 /// 👁️ The config-driven pointer: an id the report does not hold reports the unavailable selection instead of silently showing the first check; no selection shows the first check.
 #[semio_framework_async_macros::async_test]
 async fn an_absent_selected_check_id_reports_the_unavailable_selection() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let mut host = NormHost::<En1995Family>::live(semio_s_artifact_norm_en1995_model::En1995Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), &live());
     host.evaluate();
     let first = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, None, semio_ui_locale::Locale::En, None).expect("node assembly"))).expect("json");

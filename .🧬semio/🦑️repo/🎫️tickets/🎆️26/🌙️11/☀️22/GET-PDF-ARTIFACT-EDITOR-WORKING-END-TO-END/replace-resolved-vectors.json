@@ -1,0 +1,523 @@
+{
+  "cases": [
+    {
+      "name": "sharp-s selected original scalar",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "Straße ss"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "Straße ss",
+            "edits": [
+              {
+                "start": 4,
+                "end": 6,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "p0:t0": "StraXe ss"
+      }
+    },
+    {
+      "name": "sharp-s and ordinary ss",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "Straße ss"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "Straße ss",
+            "edits": [
+              {
+                "start": 4,
+                "end": 6,
+                "expected": "ß",
+                "replacement": "X"
+              },
+              {
+                "start": 8,
+                "end": 10,
+                "expected": "ss",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "p0:t0": "StraXe X"
+      }
+    },
+    {
+      "name": "ligature plus ordinary spelling",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ﬃ ffi"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "ﬃ ffi",
+            "edits": [
+              {
+                "start": 0,
+                "end": 3,
+                "expected": "ﬃ",
+                "replacement": "X"
+              },
+              {
+                "start": 4,
+                "end": 7,
+                "expected": "ffi",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "p0:t0": "X X"
+      }
+    },
+    {
+      "name": "two identical expansions at distinct ranges",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ß ß"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "ß ß",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              },
+              {
+                "start": 3,
+                "end": 5,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "p0:t0": "X X"
+      }
+    },
+    {
+      "name": "wrong revision refuses",
+      "state": {
+        "revision": "r2",
+        "runs": {
+          "p0:t0": "Straße ss"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "Straße ss",
+            "edits": [
+              {
+                "start": 4,
+                "end": 6,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "changed whole run refuses",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "Strauße ss"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "Straße ss",
+            "edits": [
+              {
+                "start": 4,
+                "end": 6,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "wrong expected substring refuses",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "Straße ss"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "Straße ss",
+            "edits": [
+              {
+                "start": 4,
+                "end": 6,
+                "expected": "ss",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "splitting utf8 scalar refuses",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ß"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "ß",
+            "edits": [
+              {
+                "start": 0,
+                "end": 1,
+                "expected": "s",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "overlap refuses",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "aaaa"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "aaaa",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "aa",
+                "replacement": "X"
+              },
+              {
+                "start": 1,
+                "end": 3,
+                "expected": "aa",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "duplicate range refuses",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ß"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "ß",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              },
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "descending ranges refuse",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ß ß"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "ß ß",
+            "edits": [
+              {
+                "start": 3,
+                "end": 5,
+                "expected": "ß",
+                "replacement": "X"
+              },
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "two independent runs one gesture",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ß",
+          "p0:t1": "ss"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "ß",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          },
+          {
+            "id": "p0:t1",
+            "original": "ss",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ss",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "p0:t0": "X",
+        "p0:t1": "X"
+      }
+    },
+    {
+      "name": "divergent second run refuses atomically",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ß",
+          "p0:t1": "ss!"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "ß",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          },
+          {
+            "id": "p0:t1",
+            "original": "ss",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ss",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "duplicate target refuses",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ß"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "ß",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          },
+          {
+            "id": "p0:t0",
+            "original": "ß",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "missing run refuses",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "ß"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t1",
+            "original": "ß",
+            "edits": [
+              {
+                "start": 0,
+                "end": 2,
+                "expected": "ß",
+                "replacement": "X"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "valid deletion and unicode prefix",
+      "state": {
+        "revision": "r1",
+        "runs": {
+          "p0:t0": "😀ß"
+        }
+      },
+      "plan": {
+        "revision": "r1",
+        "targets": [
+          {
+            "id": "p0:t0",
+            "original": "😀ß",
+            "edits": [
+              {
+                "start": 4,
+                "end": 6,
+                "expected": "ß",
+                "replacement": ""
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "p0:t0": "😀"
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+psd-two|1|00020003|2|128|5|layer|5
+psb-two|2|0000000200000003|2|128|5|composite|5
+layer-row-first|1|00000002|2|64|1|layer|row
+composite-extent-first|1|00000002|2|64|1|composite|extent
+row-only|2|00000000|1|64|0|composite|row
+extent-only|2|00000002|1|64|1|layer|extent
+empty|1||0|0|0|composite|0

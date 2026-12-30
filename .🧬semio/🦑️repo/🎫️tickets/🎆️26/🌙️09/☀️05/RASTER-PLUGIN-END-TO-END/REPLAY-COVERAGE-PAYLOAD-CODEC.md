@@ -1,0 +1,5 @@
+# Standalone replay coverage payload codec
+
+The schema-first codec and neutral vectors are under 🧰️framework/🔨️modules/🧾️app-channel/📜️replay-coverage-wire. It encodes the exact sequence and inner discriminator, with command-kind replies, exact unsigned 64-bit values, bounded UTF-8/bytes, partial Append results and required Poll progress. It preserves a leading UTF-8 BOM, rejects malformed or noncanonical varints, invalid lengths/ordering/terminal flags and trailing data, and matches replies against request sequence, scope and extent. Shared validation avoids re-encoding the body when decoding or matching. Its 256-byte document bound follows the existing causal identifier limit; the broader native protocol caps remain subject to owner agreement.
+
+The schema and neutral corpus are validated with Ajv and their encodings independently compared with protobufjs. Focused test-first red: 20261229T132145495Z-3601-nalem6. Final green: 20261229T132533479Z-9385-vec6bi, seven tests and 101 assertions. No outer AppCommand/AppFrame tag, protocol pin, concrete runtime binding, native cross-language execution or browser test was added or run.

@@ -1,0 +1,106 @@
+{
+  "$schema": "../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📋️project/🔣️.json",
+  "name": "@semio-tech/semio-tech-norms",
+  "targets": {
+    "refresh-release-descriptors": {
+      "executor": "repo:script",
+      "cache": false,
+      "inputs": [
+        "sharedGlobals",
+        "{projectRoot}/📋️project.json",
+        "{projectRoot}/📇️catalog/🔣️.json",
+        "{projectRoot}/📇️catalog/🟦️.ts",
+        "{projectRoot}/📇️catalog/📸️source/🟦️.ts",
+        "{projectRoot}/📇️catalog/🔧️producer/📋️plan.ts",
+        "{projectRoot}/📇️catalog/✍️refresh/📜️script.ts",
+        "{projectRoot}/📇️catalog/✍️refresh/🟦️.ts",
+        "{projectRoot}/📇️catalog/✍️refresh/📋️plan.ts",
+        "{projectRoot}/📇️catalog/✍️refresh/🧬️schema/🔣️.json",
+        "{projectRoot}/📇️catalog/✍️refresh/🔏️inputs/🟦️.ts",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+        "{workspaceRoot}/🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+      ],
+      "options": {
+        "cwd": "🏢️semio-tech/📕️norms",
+        "command": "repo ./📇️catalog/✍️refresh/📜️script.ts",
+        "env": { "SEMIO_BUILD_MODE": "release" }
+      },
+      "metadata": {
+        "semio": {
+          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-workspace" },
+          "sourceInputObservation": "freshness",
+          "orchestrator": true,
+          "executionSource": { "kind": "live" }
+        }
+      }
+    },
+    "build-release-components": {
+      "executor": "repo:script",
+      "cache": false,
+      "options": {
+        "cwd": "🏢️semio-tech/📕️norms",
+        "command": "repo ./📜️script.ts build-release-components",
+        "forwardAllArgs": true,
+        "env": { "SEMIO_BUILD_MODE": "release" }
+      },
+      "metadata": {
+        "semio": {
+          "orchestrator": true,
+          "executionSource": { "kind": "live" }
+        }
+      }
+    },
+    "verify-release-catalog": {
+      "executor": "repo:script",
+      "cache": false,
+      "options": {
+        "cwd": "🏢️semio-tech/📕️norms",
+        "command": "repo ./📜️script.ts verify-release-catalog",
+        "forwardAllArgs": true,
+        "env": { "SEMIO_BUILD_MODE": "release" }
+      },
+      "metadata": {
+        "semio": {
+          "orchestrator": true,
+          "executionSource": { "kind": "live" }
+        }
+      }
+    },
+    "bundle-release": {
+      "executor": "repo:script",
+      "cache": false,
+      "options": {
+        "cwd": "🏢️semio-tech/📕️norms",
+        "command": "repo ./📜️script.ts bundle-release",
+        "forwardAllArgs": true,
+        "env": { "SEMIO_BUILD_MODE": "release" }
+      },
+      "metadata": {
+        "semio": {
+          "orchestrator": true,
+          "executionSource": { "kind": "live" }
+        }
+      }
+    },
+    "assemble-release": {
+      "executor": "repo:script",
+      "cache": false,
+      "options": {
+        "cwd": "🏢️semio-tech/📕️norms",
+        "command": "repo ./📜️script.ts assemble-release",
+        "forwardAllArgs": true,
+        "env": { "SEMIO_BUILD_MODE": "release" }
+      },
+      "metadata": {
+        "semio": {
+          "orchestrator": true,
+          "executionSource": { "kind": "live" }
+        }
+      }
+    }
+  }
+}

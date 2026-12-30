@@ -1,0 +1,10 @@
+import type {Browser} from 'playwright';
+import {join} from 'node:path';
+import {python} from './command-python.ts';
+import {consoleVerdict,out,runSteps,session,uiControl,verdicts} from './journey-kit.ts';
+async function run(browser:Browser,locale:'en'|'de'){
+ const pane=await session(browser,locale==='en'?'en-US':'de-DE','png-transform-'+locale),e:any={phase:'fixture',error:''};
+ const call=(...args:string[])=>{const r=Bun.spawnSync([...python,join(import.meta.dir,'png-transform-oracle.py'),...args],{stdout:'pipe',stderr:'pipe',timeout:60000});if(r.exitCode!==0)throw Error(r.stderr.toString().slice(-1200));return JSON.parse(r.stdout.toString())};
+ try{const source=join(out,locale+'-png-transform.pdf');e.fixture=call('fixture',source);const opened=await pane.open(source,180000);if(!opened.notice.startsWith('shell.documentTransfer.file-opened|'))throw Error(opened.notice);e.phase='before';const before=await pane.save(locale+'-png-transform-before.pdf',180000);e.before=call('saved',source,before.path);e.phase='export';await pane.showTab('pdf.object');const button=await uiControl(pane.page,'pdf-export-png');const label=locale==='en'?'Export this page as PNG at 150 ppi':'Diese Seite als PNG mit 150 ppi exportieren';if(!(await button.textContent()??'').includes(label))throw Error('wrong action label');const [download]=await Promise.all([pane.page.waitForEvent('download',{timeout:90000}),button.click()]);e.filename=download.suggestedFilename();if(e.filename!=='page-1.png')throw Error('wrong filename');const output=join(out,locale+'-png-transform.png');await download.saveAs(output);e.png=call('png',output);e.phase='after';const after=await pane.save(locale+'-png-transform-after.pdf',180000);e.after=call('saved',source,after.path);e.stable=call('stable',before.path,after.path);e.phase='complete'}catch(error){e.error=String(error).slice(0,1200)}finally{verdicts.push({step:locale+': transformed rectangle PNG',pass:e.phase==='complete',evidence:e});try{consoleVerdict(locale+' transformed PNG',pane)}finally{await pane.close()}}
+}
+await runSteps(['en','de'],{en:b=>run(b,'en'),de:b=>run(b,'de')});

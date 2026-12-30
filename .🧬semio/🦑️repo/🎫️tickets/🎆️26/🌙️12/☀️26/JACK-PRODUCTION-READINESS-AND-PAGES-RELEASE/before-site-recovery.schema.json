@@ -1,0 +1,48 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "old",
+      "lock",
+      "code",
+      "expected"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "old": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "enum": [
+            "failed",
+            "finished",
+            "running"
+          ]
+        }
+      },
+      "lock": {
+        "enum": [
+          "failed",
+          "finished",
+          "running"
+        ]
+      },
+      "code": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "expected": {
+        "type": "boolean"
+      }
+    }
+  }
+}

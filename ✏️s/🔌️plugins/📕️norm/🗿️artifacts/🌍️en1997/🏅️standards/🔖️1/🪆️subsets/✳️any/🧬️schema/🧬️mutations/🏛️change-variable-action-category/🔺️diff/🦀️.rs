@@ -1,0 +1,23 @@
+//! 🔺️ `change-variable-action-category` diff: patches `category` of the addressed variable action row.
+
+use crate::change_variable_action_category::ChangeVariableActionCategory;
+use semio_s_artifact_norm_en1997_diff::{En1997Diff, En1997FootingsLoadCasesPatch, En1997FootingsLoadCasesRows, En1997FootingsLoadCasesVariableActionsPatch, En1997FootingsLoadCasesVariableActionsRows, En1997FootingsPatch, En1997FootingsRows};
+use semio_s_artifact_norm_en1997_model::En1997Snapshot;
+
+pub fn diff(payload: &ChangeVariableActionCategory, base: &En1997Snapshot) -> protocol::MutationOutcome<En1997Diff> {
+    let Some(r0) = base.footings.iter().find(|row| row.id == payload.footing_id) else {
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("footing {} missing", payload.footing_id), vec![payload.footing_id.clone()]);
+    };
+    let Some(r1) = r0.load_cases.iter().find(|row| row.id == payload.load_case_id) else {
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("load-case {} missing", payload.load_case_id), vec![payload.load_case_id.clone()]);
+    };
+    let Some(r2) = r1.variable_actions.iter().find(|row| row.id == payload.id) else {
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("variable-action {} missing", payload.id), vec![payload.id.clone()]);
+    };
+    if r2.category == payload.new_category {
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The variable action already has this value.");
+    }
+    let actions = En1997FootingsLoadCasesVariableActionsRows::modification(&payload.id, En1997FootingsLoadCasesVariableActionsPatch { category: Some(payload.new_category), ..Default::default() });
+    let load_cases = En1997FootingsLoadCasesRows::modification(&payload.load_case_id, En1997FootingsLoadCasesPatch { variable_actions: Some(actions), ..Default::default() });
+    protocol::MutationOutcome::new(En1997Diff { footings: Some(En1997FootingsRows::modification(&payload.footing_id, En1997FootingsPatch { load_cases, ..Default::default() })), ..Default::default() })
+}

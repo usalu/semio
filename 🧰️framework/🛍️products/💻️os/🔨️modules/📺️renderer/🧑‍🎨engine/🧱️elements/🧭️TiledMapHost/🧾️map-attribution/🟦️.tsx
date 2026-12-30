@@ -1,7 +1,7 @@
 /** 🧾️ TiledMapHost attribution: the legally required credits of the tile sources a render mode draws. */
 import { SharedBorderRow, useLabel } from "@semio-tech/ui-react";
 import type { MapRenderMode } from "../📐️map-parsing/🟦️.ts";
-import { MAP_CHIP_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
+import { mapChipScrollV1 } from "../🫵️map-input/🟦️.ts";
 
 const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright";
 
@@ -37,7 +37,7 @@ function CreditLink({ credit }: { credit: MapCredit }) {
 export function MapAttribution({ renderMode }: { renderMode: MapRenderMode }) {
   const label = useLabel("ui.map.attribution");
   return (
-    <SharedBorderRow overlay="menu" wrap role="group" data-map-credits="" aria-label={label} className={`pointer-events-auto min-h-0 max-h-[35%] max-w-full overflow-y-auto overscroll-contain text-[0.625rem] text-muted-foreground select-text contrast-more:text-foreground [[data-contrast=more]_&]:text-foreground ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <SharedBorderRow overlay="menu" wrap scrollable={mapChipScrollV1({ "data-map-credits": "" }, "min-h-6 max-h-[35%]")} role="group" aria-label={label} className="text-[0.625rem] text-muted-foreground select-text contrast-more:text-foreground [[data-contrast=more]_&]:text-foreground">
       {mapCredits(renderMode).map((credit) => <CreditLink key={"name" in credit ? credit.name : credit.labelKey} credit={credit} />)}
     </SharedBorderRow>
   );

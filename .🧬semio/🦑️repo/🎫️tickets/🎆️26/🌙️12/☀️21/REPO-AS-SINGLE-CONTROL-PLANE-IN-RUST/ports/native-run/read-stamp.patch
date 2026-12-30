@@ -1,0 +1,766 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🔣️.json	2026-12-22 11:17:51
+@@ -0,0 +1,125 @@
++{
++ "$schema": "./🧬️schema/🔣️.json",
++ "version": 1,
++ "directory": ".cache/f/read-stamps",
++ "backends": [
++  "seatbelt",
++  "landlock"
++ ],
++ "writable": [
++  ".cache"
++ ],
++ "codeExtensions": [
++  ".ts",
++  ".tsx",
++  ".mts",
++  ".cts",
++  ".js",
++  ".jsx",
++  ".mjs",
++  ".cjs",
++  ".py",
++  ".rs",
++  ".sh",
++  ".ps1",
++  ".go"
++ ],
++ "toolSources": [
++  "🍎️seatbelt/🟦️.ts",
++  "🐧️linux/🟦️.ts",
++  "🐧️linux/🐍️.py",
++  "🪢️policy/🟦️.ts",
++  "🟦️.ts",
++  "🔣️.json"
++ ],
++ "toolRoot": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle",
++ "qualification": {
++  "cacheClass": "diagnostic",
++  "executor": "repo:script",
++  "command": "repo ./📜️script.ts ",
++  "writingWords": [
++   "--write",
++   "--fix",
++   "--apply",
++   "write",
++   "publish",
++   "install",
++   "release",
++   "deploy",
++   "clean",
++   "remove",
++   "reset",
++   "setup",
++   "sync",
++   "lock",
++   "update",
++   "generate"
++  ],
++  "rounds": 8,
++  "timeoutMs": 600000
++ },
++ "messages": {
++  "stamped": {
++   "en": "{task}: clean, stamped",
++   "de": "{task}: sauber, gestempelt"
++  },
++  "dirty": {
++   "en": "{task}: not clean, {count} undeclared files",
++   "de": "{task}: nicht sauber, {count} nicht deklarierte Dateien"
++  },
++  "read": {
++   "en": "  read but not declared: {path}",
++   "de": "  gelesen, aber nicht deklariert: {path}"
++  },
++  "failed": {
++   "en": "{task}: not checked, the command failed with exit {exit}",
++   "de": "{task}: nicht geprüft, der Befehl endete mit Exit {exit}"
++  },
++  "notChecked": {
++   "en": "{task}: not checked, {reason}",
++   "de": "{task}: nicht geprüft, {reason}"
++  },
++  "summary": {
++   "en": "{eligible} of {total} tasks may be checked, {excluded} are not checked",
++   "de": "{eligible} von {total} Aufgaben dürfen geprüft werden, {excluded} werden nicht geprüft"
++  },
++  "project": {
++   "en": "Missing declarations of {project}:",
++   "de": "Fehlende Deklarationen von {project}:"
++  }
++ },
++ "reasons": {
++  "cached": {
++   "en": "the task is cached",
++   "de": "die Aufgabe wird gecacht"
++  },
++  "class": {
++   "en": "it is not declared as a check",
++   "de": "sie ist nicht als Prüfung deklariert"
++  },
++  "executor": {
++   "en": "it is not one script command",
++   "de": "sie ist kein einzelnes Skriptkommando"
++  },
++  "writes": {
++   "en": "its command names a writing word",
++   "de": "ihr Kommando nennt ein schreibendes Wort"
++  },
++  "continuous": {
++   "en": "it keeps running",
++   "de": "sie läuft dauerhaft"
++  },
++  "inputs": {
++   "en": "it declares no inputs",
++   "de": "sie deklariert keine Eingaben"
++  },
++  "unresolved": {
++   "en": "an input cannot be resolved",
++   "de": "eine Eingabe lässt sich nicht auflösen"
++  },
++  "backend": {
++   "en": "no kernel backend can forbid writes and network here",
++   "de": "kein Kernel-Backend kann hier Schreiben und Netz verbieten"
++  }
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🚪️cli/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🚪️cli/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🚪️cli/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🚪️cli/🟦️.ts	2026-12-22 11:17:51
+@@ -0,0 +1,58 @@
++/** ⌨️ `list` says which tasks may be checked and why the others are not; `check` runs the named ones and lists their undeclared reads by project. */
++import {spawnSync} from "node:child_process";
++import {readFileSync} from "node:fs";
++import {dirname,join,resolve} from "node:path";
++import {isMainModuleV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
++import {createScriptProcessEnvelope,scriptProcessEnvironment} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {createNativeBuildCallerCapabilitiesV1} from "../../../📥️caller/🟦️.ts";
++import {readDefaultBuildCliPolicyV1} from "../../../📜️script.ts";
++import {checkReadStampV1,readStampDeclarationV1,readStampExclusionV1,readStampLinesV1,readStampTextV1,type ReadStampLanguageV1,type ReadStampProjectV1,type ReadStampReasonV1} from "../🟦️.ts";
++import policy from "../🔣️.json" with {type:"json"};
++
++export type ReadStampRowV1=Readonly<{task:string;project:string;target:string;excluded?:ReadStampReasonV1}>;
++
++/** 🗃️ Every declared target of the tree with the reason it may not be checked. */
++export function readStampRowsV1(root:string):ReadStampRowV1[]{
++ const listed=spawnSync("git",["ls-files","-z","--cached","--others","--exclude-standard","--","*📋️project.json"],{cwd:root,encoding:"utf8",maxBuffer:16777216});
++ if(listed.status!==0)throw Error(listed.stderr);
++ const workspace=JSON.parse(readFileSync(join(root,"nx.json"),"utf8")) as {namedInputs?:Record<string,readonly unknown[]>};
++ return listed.stdout.split("\0").filter(Boolean).sort().flatMap(manifest=>{
++  let project:ReadStampProjectV1;
++  try{project=JSON.parse(readFileSync(join(root,manifest),"utf8")) as ReadStampProjectV1;}catch{return[];}
++  return Object.entries(project.targets??{}).map(([name,target])=>{
++   const excluded=readStampExclusionV1(target)??(readStampDeclarationV1(target,entry=>project.namedInputs?.[entry]??workspace.namedInputs?.[entry])?undefined:"unresolved" as const);
++   return{task:`${project.name}:${name}`,project:dirname(manifest),target:name,...excluded?{excluded}:{}};
++  });
++ });
++}
++
++/** 🚪️ Lists or checks; exit 0 when every checked task got its stamp, 1 otherwise, 2 usage. */
++export async function main(argv:readonly string[],root=resolve(process.cwd()),print:(line:string)=>void=console.log):Promise<number>{
++ const[command,flag,...tasks]=argv,language=flag?.replace("--language=","") as ReadStampLanguageV1;
++ if(!["list","check"].includes(command??"")||language!=="en"&&language!=="de"){console.error("read-stamp list|check --language=en|de [project:target...]");return 2;}
++ const rows=readStampRowsV1(root),excluded=rows.filter(row=>row.excluded);
++ if(command==="list"){
++  for(const row of rows)if(row.excluded)print(readStampTextV1(language,"notChecked",{task:row.task,reason:policy.reasons[row.excluded][language]}));else print(row.task);
++  print(readStampTextV1(language,"summary",{total:rows.length,eligible:rows.length-excluded.length,excluded:excluded.length}));
++  return 0;
++ }
++ const workspace=JSON.parse(readFileSync(join(root,"nx.json"),"utf8")) as {namedInputs?:Record<string,readonly unknown[]>},missing=new Map<string,Set<string>>();
++ let failed=0;
++ for(const name of tasks){
++  const row=rows.find(candidate=>candidate.task===name),reason=row?.excluded??(process.platform==="darwin"?undefined:"backend");
++  if(!row||reason){print(readStampTextV1(language,"notChecked",{task:name,reason:policy.reasons[reason??"unresolved"][language]}));failed++;continue;}
++  const project=JSON.parse(readFileSync(join(root,row.project,"📋️project.json"),"utf8")) as ReadStampProjectV1,target=project.targets![row.target]!;
++  const declaration=readStampDeclarationV1(target,entry=>project.namedInputs?.[entry]??workspace.namedInputs?.[entry])!;
++  const words=target.options!.command!.slice("repo ".length).split(/\s+/u).filter(Boolean),base={...process.env,SEMIO_BUILD_MODE:"prototype",CARGO_NET_OFFLINE:"true"} as NodeJS.ProcessEnv;
++  const envelope=createScriptProcessEnvelope(readDefaultBuildCliPolicyV1(base),createNativeBuildCallerCapabilitiesV1(root,["run",name],"semio",base),Date.now());
++  const environment=Object.fromEntries(Object.entries(scriptProcessEnvironment(envelope,{CARGO_NET_OFFLINE:"true",SEMIO_BUILD_MODE:"prototype",SEMIO_BUILD_TOOL:"semio",SEMIO_WORKSPACE_ROOT:root,SEMIO_LANGUAGE:language})).flatMap(([key,value])=>value===undefined?[]:[[key,value]]));
++  const outcome=await checkReadStampV1({language,root,task:name,project:row.project,declaration,command:[process.execPath,...words],cwd:target.options?.cwd?.replace("{projectRoot}",row.project).replace("{workspaceRoot}",".")??row.project,environment});
++  for(const line of readStampLinesV1(language,outcome))print(line);
++  if(!outcome.stamp)failed++;
++  for(const path of outcome.undeclared)missing.set(row.project,(missing.get(row.project)??new Set()).add(path));
++ }
++ for(const[project,paths]of[...missing].sort()){print(readStampTextV1(language,"project",{project}));for(const path of[...paths].sort())print(`  ${path}`);}
++ return failed===0?0:1;
++}
++
++if(isMainModuleV1(import.meta.url))process.exit(await main(process.argv.slice(2)));
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🟦️.ts	2026-12-22 11:17:51
+@@ -0,0 +1,104 @@
++/** 🔖️ Writes the stamp that lets an identical run join: only a task the read oracle found clean gets one, bound to its declaration, the tool and its declared code.
++ * @see ../../🗂️queries/direct_inputs.rs */
++import {createHash} from "node:crypto";
++import {mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {runReadOracleV1,type ReadOracleReportV1} from "../🔭️read-oracle/🟦️.ts";
++import policy from "./🔣️.json" with {type:"json"};
++
++export type ReadStampLanguageV1="en"|"de";
++export type ReadStampTargetV1=Readonly<{executor?:string;cache?:boolean;continuous?:boolean;inputs?:readonly unknown[];options?:Readonly<{command?:string;cwd?:string}>;metadata?:Readonly<{semio?:Readonly<{cache?:Readonly<{class?:string}>}>}>}>;
++export type ReadStampProjectV1=Readonly<{name:string;namedInputs?:Readonly<Record<string,readonly unknown[]>>;targets?:Readonly<Record<string,ReadStampTargetV1>>}>;
++export type ReadStampDeclarationV1=Readonly<{patterns:readonly string[];variables:readonly string[];digest:string}>;
++export type ReadStampV1=Readonly<{version:1;task:string;declaration:string;tool:string;code:string;backend:"seatbelt"|"landlock"}>;
++export type ReadStampReasonV1=keyof typeof policy.reasons;
++
++const sha=(data:string|Uint8Array):string=>createHash("sha256").update(data).digest("hex");
++
++/** 🧾️ JSON with sorted object keys, the one spelling both implementations digest. */
++export function canonicalReadStampJsonV1(value:unknown):string{
++ if(Array.isArray(value))return`[${value.map(canonicalReadStampJsonV1).join(",")}]`;
++ if(value!==null&&typeof value==="object")return`{${Object.keys(value).sort().map(key=>`${JSON.stringify(key)}:${canonicalReadStampJsonV1((value as Record<string,unknown>)[key])}`).join(",")}}`;
++ return JSON.stringify(value);
++}
++
++/** 📜️ Resolves the declared inputs of a target as the native fingerprint does, or `undefined` when one cannot be resolved. */
++export function readStampDeclarationV1(target:ReadStampTargetV1,named:(name:string)=>readonly unknown[]|undefined):ReadStampDeclarationV1|undefined{
++ const patterns:string[]=[],variables=new Set<string>();
++ const pattern=(text:string):boolean=>{const rest=/^!?\{(?:projectRoot|workspaceRoot)\}\/(.*)$/su.exec(text)?.[1];return rest!==undefined&&!/[()\[\]\\]/u.test(rest)&&!rest.split("/").includes("..")&&rest.split("{").slice(1).every(part=>part.includes("}")&&part.slice(0,part.indexOf("}")).includes(","));};
++ const resolve=(entry:unknown,depth:number):boolean=>{
++  if(typeof entry==="string"){
++   if(entry.startsWith("{")||entry.startsWith("!")){if(!pattern(entry))return false;patterns.push(entry);return true;}
++   const rows=depth<16&&!entry.startsWith("^")?named(entry):undefined;
++   return rows!==undefined&&rows.every(row=>resolve(row,depth+1));
++  }
++  if(entry===null||typeof entry!=="object"||Object.keys(entry).length!==1)return false;
++  const{env,fileset}=entry as{env?:unknown;fileset?:unknown};
++  if(typeof env==="string"){variables.add(env);return true;}
++  if(typeof fileset!=="string"||!pattern(fileset))return false;
++  patterns.push(fileset);return true;
++ };
++ if(!target.inputs?.length||!target.inputs.every(entry=>resolve(entry,0)))return undefined;
++ const sorted=[...variables].sort();
++ return{patterns,variables:sorted,digest:sha(canonicalReadStampJsonV1([target,patterns,sorted]))};
++}
++
++/** 🗂️ The workspace files the patterns of one project select. */
++export function readStampFilesV1(root:string,project:string,patterns:readonly string[]):string[]{
++ const place=(text:string):string=>text.replace("{workspaceRoot}/","").replace("{projectRoot}/",project===""||project==="."?"":`${project}/`);
++ const excluded=patterns.filter(text=>text.startsWith("!")).map(text=>new Bun.Glob(place(text.slice(1)))),files=new Set<string>();
++ for(const text of patterns.filter(text=>!text.startsWith("!")))for(const file of new Bun.Glob(place(text)).scanSync({cwd:root,dot:true,onlyFiles:true})){
++  const path=file.replaceAll("\\","/");
++  if(!/(^|\/)(node_modules|\.git|\.cache)\//u.test(path)&&!excluded.some(glob=>glob.match(path)))files.add(path);
++ }
++ return[...files].sort();
++}
++
++/** 🧬️ The digest of the code among the files: the oracle reports only refused reads, so every declared code file counts as one the run may have read. */
++export function readStampCodeV1(root:string,files:readonly string[]):string{
++ return sha(files.filter(file=>policy.codeExtensions.some(extension=>file.endsWith(extension))).sort().map(file=>`${file}\0${sha(readFileSync(join(root,file)))}\n`).join(""));
++}
++
++/** 🛠️ The digest of the tool that checks: its sources in the tree. */
++export function readStampToolV1(root:string):string{
++ return sha(policy.toolSources.map(file=>`${file}\0${sha(readFileSync(join(root,policy.toolRoot,file)))}\n`).join(""));
++}
++
++/** 🚧️ Why a task may not be run for a check, or `undefined` when its declaration shows it only reads. */
++export function readStampExclusionV1(target:ReadStampTargetV1):ReadStampReasonV1|undefined{
++ const rules=policy.qualification,command=target.options?.command??"";
++ if(target.cache!==false)return"cached";
++ if(target.continuous===true)return"continuous";
++ if(target.executor!==rules.executor||!command.startsWith(rules.command)||/[&|;<>$`]/u.test(command))return"executor";
++ if(command.slice(rules.command.length).split(/\s+/u).some(word=>word.split("=")[0]!.split("-").concat(word).some(part=>rules.writingWords.includes(part))))return"writes";
++ if(target.metadata?.semio?.cache?.class!==rules.cacheClass)return"class";
++ if(!target.inputs?.length)return"inputs";
++ return undefined;
++}
++
++export type ReadStampRequestV1=Readonly<{language:ReadStampLanguageV1;root:string;task:string;project:string;declaration:ReadStampDeclarationV1;command:readonly string[];cwd:string;environment:Readonly<Record<string,string>>}>;
++export type ReadStampOutcomeV1=Readonly<{task:string;stamp?:ReadStampV1;undeclared:readonly string[];exit:number}>;
++
++/** 🔭️ Runs the task under the oracle with writes and network forbidden and writes the stamp when it read nothing undeclared and passed. */
++export async function checkReadStampV1(request:ReadStampRequestV1,oracle:typeof runReadOracleV1=runReadOracleV1):Promise<ReadStampOutcomeV1>{
++ const files=readStampFilesV1(request.root,request.project,request.declaration.patterns),code=readStampCodeV1(request.root,files),tool=readStampToolV1(request.root);
++ const report:ReadOracleReportV1=await oracle({version:1,language:request.language,root:request.root,cwd:request.cwd,allowed:files,ambient:[],names:[],command:request.command,environment:request.environment,rounds:policy.qualification.rounds,timeoutMs:policy.qualification.timeoutMs,backend:"auto",compare:null,confine:policy.writable});
++ const exit=report.rounds.at(-1)!.exit,outcome={task:request.task,undeclared:report.learned,exit};
++ if(!report.clean||report.learned.length>0||!policy.backends.includes(report.backend))return outcome;
++ const stamp:ReadStampV1={version:1,task:request.task,declaration:request.declaration.digest,tool,code,backend:report.backend as ReadStampV1["backend"]};
++ const directory=join(request.root,policy.directory),file=join(directory,`${stamp.declaration}.json`);
++ mkdirSync(directory,{recursive:true});writeFileSync(`${file}.${process.pid}.tmp`,JSON.stringify(stamp));renameSync(`${file}.${process.pid}.tmp`,file);
++ return{...outcome,stamp};
++}
++
++/** 💬️ One line of the policy's messages in the requested language. */
++export function readStampTextV1(language:ReadStampLanguageV1,key:keyof typeof policy.messages,values:Readonly<Record<string,string|number>>={}):string{
++ return Object.entries(values).reduce((line,[name,value])=>line.replaceAll(`{${name}}`,String(value)),policy.messages[key][language]);
++}
++
++/** 🩺️ The lines that show what one check found, as `repo inputs` lists reads. */
++export function readStampLinesV1(language:ReadStampLanguageV1,outcome:ReadStampOutcomeV1):string[]{
++ if(outcome.stamp)return[readStampTextV1(language,"stamped",{task:outcome.task})];
++ if(outcome.undeclared.length===0)return[readStampTextV1(language,"failed",{task:outcome.task,exit:outcome.exit})];
++ return[readStampTextV1(language,"dirty",{task:outcome.task,count:outcome.undeclared.length}),...outcome.undeclared.map(path=>readStampTextV1(language,"read",{path}))];
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧪️tests/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧪️tests/🔣️.json	2026-12-22 11:17:51
+@@ -0,0 +1,149 @@
++{
++ "title": "Read stamp",
++ "description": "🔖️ The digests a stamp binds, which tasks may be checked, and when a stamp is void.",
++ "root": "packages/a",
++ "namedInputs": {
++  "sources": [
++   "{projectRoot}/src/**/*.ts",
++   "!{projectRoot}/src/**/*.test.ts"
++  ]
++ },
++ "target": {
++  "executor": "repo:script",
++  "cache": false,
++  "inputs": [
++   "sources",
++   {
++    "env": "MODE"
++   },
++   "{workspaceRoot}/tool.json"
++  ],
++  "options": {
++   "command": "repo ./📜️script.ts check"
++  },
++  "metadata": {
++   "semio": {
++    "cache": {
++     "class": "diagnostic"
++    }
++   }
++  }
++ },
++ "files": {
++  "packages/a/src/main.ts": "export const a=1;\n",
++  "packages/a/src/main.test.ts": "test\n",
++  "packages/a/notes.md": "notes\n",
++  "tool.json": "{}\n"
++ },
++ "patterns": [
++  "{projectRoot}/src/**/*.ts",
++  "!{projectRoot}/src/**/*.test.ts",
++  "{workspaceRoot}/tool.json"
++ ],
++ "variables": [
++  "MODE"
++ ],
++ "selected": [
++  "packages/a/src/main.ts",
++  "tool.json"
++ ],
++ "declaration": "fc7a0eb6f6a2699ebda39fed299b8b271105617cb67e54ad6c57427832080518",
++ "code": "d1d35b98fda1502b2658eec7b2b378dd103adaf275012e6244d508e8b446228b",
++ "changes": [
++  {
++   "name": "nothing changed",
++   "write": {},
++   "void": false
++  },
++  {
++   "name": "a declared code file changed",
++   "write": {
++    "packages/a/src/main.ts": "export const a=2;\n"
++   },
++   "void": true
++  },
++  {
++   "name": "a new declared code file",
++   "write": {
++    "packages/a/src/more.ts": "x\n"
++   },
++   "void": true
++  },
++  {
++   "name": "a declared data file changed",
++   "write": {
++    "tool.json": "[]\n"
++   },
++   "void": false
++  },
++  {
++   "name": "an undeclared file changed",
++   "write": {
++    "packages/a/notes.md": "x\n"
++   },
++   "void": false
++  }
++ ],
++ "exclusions": [
++  {
++   "name": "a declared check",
++   "change": {},
++   "reason": null
++  },
++  {
++   "name": "a cached task",
++   "change": {
++    "cache": true
++   },
++   "reason": "cached"
++  },
++  {
++   "name": "a continuous task",
++   "change": {
++    "continuous": true
++   },
++   "reason": "continuous"
++  },
++  {
++   "name": "a shell chain",
++   "change": {
++    "options": {
++     "command": "repo ./📜️script.ts check && rm x"
++    }
++   },
++   "reason": "executor"
++  },
++  {
++   "name": "a writing verb",
++   "change": {
++    "options": {
++     "command": "repo ./📜️script.ts members --write"
++    }
++   },
++   "reason": "writes"
++  },
++  {
++   "name": "a publishing verb",
++   "change": {
++    "options": {
++     "command": "repo ./📜️script.ts publish"
++    }
++   },
++   "reason": "writes"
++  },
++  {
++   "name": "not declared a check",
++   "change": {
++    "metadata": {}
++   },
++   "reason": "class"
++  },
++  {
++   "name": "no inputs",
++   "change": {
++    "inputs": []
++   },
++   "reason": "inputs"
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧪️tests/🟦️.ts	2026-12-22 11:17:51
+@@ -0,0 +1,49 @@
++/** 🔖️ Contract: the TypeScript writer binds the digests of the shared case (computed independently with Python's hashlib) and stamps only a clean run. */
++import {expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {checkReadStampV1,readStampCodeV1,readStampDeclarationV1,readStampExclusionV1,readStampFilesV1,readStampLinesV1,type ReadStampTargetV1} from "../🟦️.ts";
++import policy from "../🔣️.json" with {type:"json"};
++import row from "./🔣️.json" with {type:"json"};
++
++const tree=()=>{
++ const root=mkdtempSync(join(tmpdir(),"stamp-")),write=(path:string,text:string)=>{mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),text);};
++ for(const[path,text]of Object.entries(row.files))write(path,text);
++ for(const source of policy.toolSources)write(join(policy.toolRoot,source),source);
++ return{root,write};
++};
++const declaration=()=>readStampDeclarationV1(row.target,name=>(row.namedInputs as Record<string,readonly unknown[]>)[name])!;
++
++test("the declaration, its files and its code have the digests of the shared case",()=>{
++ const{root,write}=tree();
++ try{
++  expect(declaration()).toEqual({patterns:row.patterns,variables:row.variables,digest:row.declaration});
++  expect(readStampFilesV1(root,row.root,row.patterns)).toEqual(row.selected);
++  for(const change of row.changes){
++   for(const[path,text]of Object.entries(row.files))write(path,text);
++   rmSync(join(root,row.root,"src/more.ts"),{force:true});
++   for(const[path,text]of Object.entries(change.write as Record<string,string>))write(path,text);
++   expect([change.name,readStampCodeV1(root,readStampFilesV1(root,row.root,row.patterns))!==row.code]).toEqual([change.name,change.void]);
++  }
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("only a task its declaration shows to be a reading check is run",()=>{
++ for(const entry of row.exclusions)expect([entry.name,readStampExclusionV1({...row.target,...entry.change} as ReadStampTargetV1)??null]).toEqual([entry.name,entry.reason]);
++});
++
++test("a clean run is stamped, a run with an undeclared read is listed and not stamped",async()=>{
++ const{root}=tree();
++ try{
++  const request={language:"en" as const,root,task:"a:check",project:row.root,declaration:declaration(),command:["true"],cwd:row.root,environment:{}};
++  const report=(learned:string[])=>async(input:any)=>{expect(input.confine).toEqual(policy.writable);expect(input.allowed).toEqual(row.selected);return{version:1 as const,backend:"seatbelt" as const,strength:"kernel-enforced" as const,allowed:2,learned,rounds:[{round:0,backend:"seatbelt" as const,exit:0,tail:"",seconds:0,denied:learned,notes:[]}],passed:true,clean:true};};
++  const file=join(root,policy.directory,`${row.declaration}.json`);
++  const dirty=await checkReadStampV1(request,report(["lib/x.ts"]));
++  expect(existsSync(file)).toBe(false);
++  expect(readStampLinesV1("de",dirty)).toEqual(["a:check: nicht sauber, 1 nicht deklarierte Dateien","  gelesen, aber nicht deklariert: lib/x.ts"]);
++  const clean=await checkReadStampV1(request,report([]));
++  expect(JSON.parse(readFileSync(file,"utf8"))).toEqual(clean.stamp);
++  expect(clean.stamp).toMatchObject({declaration:row.declaration,code:row.code,backend:"seatbelt"});
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔖️read-stamp/🧬️schema/🔣️.json	2026-12-22 11:17:51
+@@ -0,0 +1,47 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "$id": "semio:build:read-stamp:v1",
++ "title": "Read stamp",
++ "description": "🔖️ The record that a read check found a task clean: void as soon as its declaration, the checking tool or one of its declared code files changes.",
++ "definitions": {
++  "Stamp": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "version",
++    "task",
++    "declaration",
++    "tool",
++    "code",
++    "backend"
++   ],
++   "properties": {
++    "version": {
++     "const": 1
++    },
++    "task": {
++     "type": "string",
++     "minLength": 1
++    },
++    "declaration": {
++     "type": "string",
++     "pattern": "^[0-9a-f]{64}$"
++    },
++    "tool": {
++     "type": "string",
++     "pattern": "^[0-9a-f]{64}$"
++    },
++    "code": {
++     "type": "string",
++     "pattern": "^[0-9a-f]{64}$"
++    },
++    "backend": {
++     "enum": [
++      "seatbelt",
++      "landlock"
++     ]
++    }
++   }
++  }
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🍎️seatbelt/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🍎️seatbelt/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🍎️seatbelt/🟦️.ts	2026-12-22 11:17:51
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🍎️seatbelt/🟦️.ts	2026-12-22 11:17:51
+@@ -16,6 +16,7 @@
+   for (const tree of plan.ambient) lines.push(`(allow file-read-data (subpath ${quoted(join(plan.root, tree))}))`);
+   if (plan.names.length) lines.push(`(allow file-read-data (regex #"^${escaped(plan.root)}/(.*/)?(${plan.names.map(escaped).join("|")})$"))`);
+   lines.push("(allow file-read-data (vnode-type DIRECTORY))");
++  if (plan.writable) lines.push("(deny network*)", "(deny file-write*)", `(allow file-write* (literal "/dev/null") ${plan.writable.map((folder) => `(subpath ${quoted(folder)})`).join(" ")})`);
+   return `${lines.join("\n")}\n`;
+ }
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🟦️.ts	2026-12-22 11:17:51
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🟦️.ts	2026-12-22 11:17:51
+@@ -15,7 +15,7 @@
+ /** 💪️ How strong the evidence of a backend is. */
+ export type ReadOracleStrengthV1 = "kernel-enforced" | "output-equivalence";
+ /** 📨️ The backend neutral request: which command, which files it may read, how often to learn the missing ones, how many kernel profiles one round may be split into when the declared set does not fit one (default 4); the language is explicit, none is assumed. */
+-export type ReadOracleRequestV1 = {readonly version: 1; readonly language: "en" | "de"; readonly root: string; readonly cwd: string; readonly allowed: readonly string[]; readonly ambient: readonly string[]; readonly names: readonly string[]; readonly command: readonly string[]; readonly environment: Readonly<Record<string, string>>; readonly rounds: number; readonly timeoutMs: number; readonly backend: "auto" | ReadOracleBackendV1; readonly compare: "output" | "exit"; readonly maxProfiles?: number};
++export type ReadOracleRequestV1 = {readonly version: 1; readonly language: "en" | "de"; readonly root: string; readonly cwd: string; readonly allowed: readonly string[]; readonly ambient: readonly string[]; readonly names: readonly string[]; readonly command: readonly string[]; readonly environment: Readonly<Record<string, string>>; readonly rounds: number; readonly confine?: readonly string[]; readonly timeoutMs: number; readonly backend: "auto" | ReadOracleBackendV1; readonly compare: "output" | "exit"; readonly maxProfiles?: number};
+ /** 🔁️ One round of the report. */
+ export type ReadOracleRoundV1 = ReadRoundV1 & {readonly round: number; readonly backend: ReadOracleBackendV1};
+ /** 📊️ What the oracle found: the backend and its strength, every undeclared read it learned, every round, whether the command passed and whether a final round read nothing undeclared. */
+@@ -57,7 +57,7 @@
+   const request = readOracleRequestV1(input), platform = ports.platform ?? process.platform, root = realpathSync(request.root), language = request.language;
+   const python = ports.python ?? process.env.SEMIO_PYTHON ?? "python3", limit = ports.memoryLimitMegabytes ?? document.policy.memoryLimitMegabytes;
+   const available = new Map<ReadOracleBackendV1, {available: boolean; reason?: string; trace?: boolean}>([["seatbelt", seatbeltAvailableV1(platform)], ["landlock", linuxAvailableV1(launcher, python, platform)], ["mirror", {available: true}]]);
+-  const candidates = (request.backend === "auto" ? backendOrderV1(platform) : [request.backend]).filter((backend) => available.get(backend)!.available);
++  const candidates = (request.backend === "auto" ? backendOrderV1(platform) : [request.backend]).filter((backend) => available.get(backend)!.available && (request.confine === undefined || backend === "seatbelt"));
+   if (!candidates.length) throw new Error(readOracleTextV1(language, "unavailable", {platform, reasons: (request.backend === "auto" ? backendOrderV1(platform) : [request.backend]).map((backend) => `${backend}: ${available.get(backend)!.reason ?? "unavailable"}`).join("; ")}));
+   const owned = mkdtempSync(join(tmpdir(), "ro-"));
+   const tools: LinuxToolsV1 = {python, launcher, trace: available.get("landlock")!.trace ?? false, fs: linuxFileSystem};
+@@ -69,7 +69,8 @@
+       if (ports.signal?.aborted) throw new Error(readOracleTextV1(language, "cancelled"));
+       if (process.memoryUsage().rss > limit * 1048576) throw new Error(readOracleTextV1(language, "memory", {limit}));
+       const backend = candidates[index]!, allowed = [...request.allowed, ...learned], run: ReadRunV1 = {...base, round};
+-      const plan: ReadPlanV1 = planV1(root, {allowed, ambient: request.ambient, names: request.names}, lister(root), {refusals: backend !== "landlock", alternatives: backend === "seatbelt"});
++      const planned: ReadPlanV1 = planV1(root, {allowed, ambient: request.ambient, names: request.names}, lister(root), {refusals: backend !== "landlock", alternatives: backend === "seatbelt"});
++      const plan: ReadPlanV1 = request.confine === undefined ? planned : {...planned, writable: [owned, ...request.confine.map((folder) => join(root, folder))]};
+       let result: ReadRoundV1;
+       try {
+         if (backend === "seatbelt") result = await runSeatbeltV1(plan, run, budget);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🧬️schema/🔣️.json	2026-12-22 11:17:51
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🧬️schema/🔣️.json	2026-12-22 11:17:51
+@@ -127,6 +127,13 @@
+             "maxLength": 65536
+           }
+         },
++        "confine": {
++          "type": "array",
++          "maxItems": 16,
++          "items": {
++            "$ref": "#/definitions/RelativePath"
++          }
++        },
+         "environment": {
+           "type": "object",
+           "additionalProperties": {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🪢️policy/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🪢️policy/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🪢️policy/🟦️.ts	2026-12-22 11:17:51
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔭️read-oracle/🪢️policy/🟦️.ts	2026-12-22 11:17:51
+@@ -5,7 +5,7 @@
+ export type ReadPolicyV1 = {readonly allowed: readonly string[]; readonly ambient: readonly string[]; readonly names: readonly string[]};
+ 
+ /** 🗺️ The compiled policy every backend renders: the cheapest ordered rule list that reads exactly the declared files (below the root, which starts refused) plus the ambient trees and names, and the rule lists of other cost trade-offs (fewer grants for more refusals) that a backend with a small profile limit can split into several runs. */
+-export type ReadPlanV1 = {readonly root: string; readonly rules: readonly ReadRuleV1[]; readonly alternatives: readonly (readonly ReadRuleV1[])[]; readonly ambient: readonly string[]; readonly names: readonly string[]};
++export type ReadPlanV1 = {readonly writable?: readonly string[]; readonly root: string; readonly rules: readonly ReadRuleV1[]; readonly alternatives: readonly (readonly ReadRuleV1[])[]; readonly ambient: readonly string[]; readonly names: readonly string[]};
+ 
+ /** 📂️ Lists the entry names of a workspace directory (`""` is the root); `undefined` when it does not exist. */
+ export type DirectoryListerV1 = (directory: string) => readonly string[] | undefined;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs	2026-12-22 11:17:51
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs	2026-12-22 11:17:51
+@@ -434,7 +434,7 @@
+             .and_then(|step| step.env.iter().rev().find(|(known, _)| known == name)).map(|(_, value)| value.clone()).or_else(|| std::env::var(name).ok());
+         let rules = [POLICY.to_owned(), format!("{GRAPH}/🏭️native-producer/🧬️schema/task-overlay.json"), format!("{GRAPH}/🏭️native-producer/🧬️schema/🔣️.json")];
+         let rules: Vec<&str> = rules.iter().map(String::as_str).collect();
+-        let planned = direct_inputs::Plan { launches: &json!([launches, document["assembly"], inherited]), rules: &rules, environment: &declared, stamped: &direct_inputs::stamped };
++        let planned = direct_inputs::Plan { launches: &json!([launches, document["assembly"], inherited]), rules: &rules, environment: &declared, stamped: &|_, declaration, code| direct_inputs::stamped(root, declaration, code) };
+         let (fingerprint, why) = match direct_inputs::fingerprint(root, &document["tasks"], &planned, stopped) {
+             Ok(fingerprint) => (Some(fingerprint), claim.messages["differs"].as_str().unwrap_or_default().to_owned()),
+             Err(direct_inputs::Open::Unchecked { task }) => (None, claim.messages["unchecked"].as_str().unwrap_or_default().replace("{task}", &task)),
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_inputs.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_inputs.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_inputs.rs	2026-12-22 11:17:51
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_inputs.rs	2026-12-22 11:17:51
+@@ -3,7 +3,7 @@
+ 
+ use super::super::input_glob;
+ use serde_json::{json, Value};
+-use std::{collections::{BTreeMap, BTreeSet}, path::Path, time::UNIX_EPOCH};
++use std::{collections::{BTreeMap, BTreeSet}, path::Path, sync::LazyLock, time::UNIX_EPOCH};
+ 
+ const PROJECT: &str = "📋️project.json";
+ 
+@@ -18,12 +18,47 @@
+ pub(super) enum Open { Unchecked { task: String }, NoInputs { task: String }, Unresolved { task: String, entry: String } }
+ 
+ /// 📥️ What goes into one fingerprint beside the declared inputs: the planned launches, the planner's rule files, the value of an environment variable and whether a read check stamped a task's declaration.
+-pub(super) struct Plan<'a> { pub launches: &'a Value, pub rules: &'a [&'a str], pub environment: &'a dyn Fn(&str, &str) -> Option<String>, pub stamped: &'a dyn Fn(&str, &str) -> bool }
++pub(super) struct Plan<'a> { pub launches: &'a Value, pub rules: &'a [&'a str], pub environment: &'a dyn Fn(&str, &str) -> Option<String>, pub stamped: &'a dyn Fn(&str, &str, &str) -> bool }
+ 
+-/// 🔖️ Whether a read check stamped exactly this declaration of a task. Nothing writes such a stamp yet, so no task has one.
+-/// @see ../📥️inputs/🔭️read-oracle/🟦️.ts
+-pub(super) fn stamped(_task: &str, _declaration: &str) -> bool { false }
++static STAMP: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../📥️inputs/🔖️read-stamp/🔣️.json")).expect("read stamp policy"));
+ 
++/// 🧾️ JSON with sorted object keys, the one spelling both implementations digest.
++fn canonical(value: &Value) -> String {
++    match value {
++        Value::Array(rows) => format!("[{}]", rows.iter().map(canonical).collect::<Vec<_>>().join(",")),
++        Value::Object(fields) => {
++            let mut keys: Vec<&String> = fields.keys().collect();
++            keys.sort();
++            format!("{{{}}}", keys.into_iter().map(|key| format!("{}:{}", Value::from(key.as_str()), canonical(&fields[key]))).collect::<Vec<_>>().join(","))
++        }
++        other => other.to_string(),
++    }
++}
++
++fn digest_of(root: &Path, names: impl Iterator<Item = (String, String)>) -> Option<String> {
++    let mut lines = String::new();
++    for (name, path) in names {
++        lines.push_str(&format!("{name}\0{}\n", semio_framework_hash::sha256_hex(&std::fs::read(root.join(path)).ok()?)));
++    }
++    Some(semio_framework_hash::sha256_hex(lines.as_bytes()))
++}
++
++/// 🧬️ The digest of the declared code among the files of one task.
++fn code_digest(root: &Path, files: &BTreeMap<String, (u64, u128)>) -> Option<String> {
++    let code = |file: &&String| STAMP["codeExtensions"].as_array().into_iter().flatten().filter_map(Value::as_str).any(|extension| file.ends_with(extension));
++    digest_of(root, files.keys().filter(code).map(|file| (file.clone(), file.clone())))
++}
++
++/// 🔖️ Whether a read check stamped exactly this declaration and code with the tool now in the tree.
++/// @see ../📥️inputs/🔖️read-stamp/🟦️.ts `checkReadStampV1`
++pub(super) fn stamped(root: &Path, declaration: &str, code: &str) -> bool {
++    let tool_root = STAMP["toolRoot"].as_str().unwrap_or_default();
++    let tool = digest_of(root, STAMP["toolSources"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|file| (file.to_owned(), format!("{tool_root}/{file}"))));
++    let file = root.join(STAMP["directory"].as_str().unwrap_or_default()).join(format!("{declaration}.json"));
++    document(&file).is_some_and(|stamp| stamp["version"] == 1 && stamp["declaration"] == declaration && stamp["code"] == code && tool.as_deref() == stamp["tool"].as_str()
++        && STAMP["backends"].as_array().is_some_and(|rows| rows.contains(&stamp["backend"])))
++}
++
+ #[derive(Default)]
+ struct Declared { patterns: Vec<String>, variables: BTreeSet<String> }
+ 
+@@ -145,9 +180,11 @@
+         let named = |name: &str| own["namedInputs"].get(name).or_else(|| workspace["namedInputs"].get(name)).cloned();
+         let mut declared = Declared::default();
+         for entry in inputs { resolve(entry, &named, 0, &mut declared).map_err(unresolved)?; }
+-        let declaration = semio_framework_hash::sha256_hex(json!([own["targets"][task["target"].as_str().unwrap_or_default()], declared.patterns, declared.variables]).to_string().as_bytes());
+-        if !(plan.stamped)(&id, &declaration) { return Err(Open::Unchecked { task: id.clone() }); }
+-        files(root, project, &declared.patterns, &mut rows, stop).map_err(unresolved)?;
++        let declaration = semio_framework_hash::sha256_hex(canonical(&json!([own["targets"][task["target"].as_str().unwrap_or_default()], declared.patterns, declared.variables])).as_bytes());
++        let mut selected = BTreeMap::new();
++        files(root, project, &declared.patterns, &mut selected, stop).map_err(unresolved)?;
++        if !code_digest(root, &selected).is_some_and(|code| (plan.stamped)(&id, &declaration, &code)) { return Err(Open::Unchecked { task: id.clone() }); }
++        rows.extend(selected);
+         variables.extend(declared.variables.iter().map(|name| json!([id, name, (plan.environment)(&id, name)])));
+         documents.insert(manifest);
+     }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-inputs.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-inputs.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-inputs.rs	2026-12-22 11:17:51
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-inputs.rs	2026-12-22 11:17:51
+@@ -25,10 +25,10 @@
+     }
+ 
+     fn read(&self, environment: &Value) -> Result<String, Open> {
+-        self.check(environment, &|_, _| true)
++        self.check(environment, &|_, _, _| true)
+     }
+ 
+-    fn check(&self, environment: &Value, stamped: &dyn Fn(&str, &str) -> bool) -> Result<String, Open> {
++    fn check(&self, environment: &Value, stamped: &dyn Fn(&str, &str, &str) -> bool) -> Result<String, Open> {
+         let tasks = json!([{"id": "a:check", "project": "a", "target": "check", "root": cases()["root"], "definition": {"executor": "repo:script"}}]);
+         let value = |_: &str, name: &str| environment[name].as_str().map(str::to_owned);
+         fingerprint(&self.0, &tasks, &Plan { launches: &json!(["a:check"]), rules: &[], environment: &value, stamped }, &|| false)
+@@ -67,15 +67,28 @@
+     let declaration = |name: &str, inputs: &Value| {
+         let seen = std::cell::RefCell::new(String::new());
+         let tree = Tree::new(name, inputs);
+-        let open = tree.check(&json!({}), &|_, digest| { seen.replace(digest.to_owned()); false });
++        let open = tree.check(&json!({}), &|_, digest, _| { seen.replace(digest.to_owned()); false });
+         assert_eq!(open, Err(Open::Unchecked { task: "a:check".to_owned() }), "{name}");
+-        assert_eq!(tree.check(&json!({}), &stamped), open, "{name}: nothing has written a stamp");
++        assert_eq!(tree.check(&json!({}), &|_, digest, code| stamped(&tree.0, digest, code)), open, "{name}: nothing has written a stamp");
+         seen.into_inner()
+     };
+     let checked = declaration("stamp", &cases["inputs"]);
+     for (index, case) in cases["declarations"].as_array().unwrap().iter().enumerate() {
+         let tree = Tree::new(&format!("declaration-{index}"), &case["inputs"]);
+-        let joins = tree.check(&json!({}), &|_, digest| digest == checked).is_ok();
++        let joins = tree.check(&json!({}), &|_, digest, _| digest == checked).is_ok();
+         assert_eq!(joins, case["stamped"] == true, "{}", case["name"]);
+     }
++}
++
++#[test]
++fn the_digests_are_those_of_the_writers_shared_case() {
++    let case: Value = serde_json::from_str(include_str!("../../📥️inputs/🔖️read-stamp/🧪️tests/🔣️.json")).expect("read stamp case");
++    let tree = Tree(std::env::temp_dir().join(format!("semio-stamp-{}", std::process::id())));
++    for (path, text) in case["files"].as_object().unwrap() { tree.write(path, text.as_str().unwrap()); }
++    let patterns: Vec<String> = serde_json::from_value(case["patterns"].clone()).unwrap();
++    let mut selected = BTreeMap::new();
++    files(&tree.0, case["root"].as_str().unwrap(), &patterns, &mut selected, &|| false).unwrap();
++    assert_eq!(selected.keys().collect::<Vec<_>>(), case["selected"].as_array().unwrap().iter().filter_map(Value::as_str).collect::<Vec<_>>());
++    assert_eq!(code_digest(&tree.0, &selected).as_deref(), case["code"].as_str());
++    assert_eq!(semio_framework_hash::sha256_hex(canonical(&json!([case["target"], patterns, case["variables"]])).as_bytes()), case["declaration"]);
+ }

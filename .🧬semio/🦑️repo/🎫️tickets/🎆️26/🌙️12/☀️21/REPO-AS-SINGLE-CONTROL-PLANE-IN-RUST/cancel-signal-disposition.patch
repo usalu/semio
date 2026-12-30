@@ -1,0 +1,62 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🧪️tests/🦀️.rs
+@@ -91,6 +91,24 @@
+     }
+ }
+ 
++#[cfg(unix)]
++#[test]
++fn an_owner_that_ignores_interrupts_still_interrupts_its_child() {
++    unsafe extern "C" { fn signal(number: i32, handler: usize) -> usize; }
++    let home = std::env::temp_dir().join(format!("ignored-interrupt-{}", std::process::id()));
++    std::fs::create_dir_all(&home).unwrap();
++    let (started, finished) = (home.join("started"), home.join("finished"));
++    let mut command = Command::new("sh");
++    command.args(["-c", "trap 'exit 0' INT; : > \"$1\"; sleep 2; : > \"$2\"", "sh"]).arg(&started).arg(&finished);
++    let previous = unsafe { signal(2, 1) };
++    let outcome = run_admitted(command, &|| started.is_file().then_some(Stop::Interrupt));
++    unsafe { signal(2, previous) };
++    let completed = finished.is_file();
++    std::fs::remove_dir_all(&home).unwrap();
++    assert_eq!(outcome.unwrap(), Settlement::Stopped(Stop::Interrupt));
++    assert!(!completed, "the child ran to its end although it was cancelled");
++}
++
+ #[test]
+ fn preemption_is_the_terminal_reason_even_after_an_interrupt() {
+     assert_eq!(latest_stop(Some(Stop::Interrupt), Some(Stop::Preempted)), Some(Stop::Preempted));
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs
+@@ -7,8 +7,10 @@
+ use std::time::Instant;
+ 
+ const SIGINT: i32 = 2;
++const SIGQUIT: i32 = 3;
+ const SIGTERM: i32 = 15;
+ const SIGKILL: i32 = 9;
++const DEFAULT_DISPOSITION: usize = 0;
+ #[cfg(target_os = "macos")]
+ const WNOWAIT: i32 = 0x20;
+ #[cfg(target_os = "linux")]
+@@ -17,6 +19,7 @@
+ unsafe extern "C" {
+     fn setsid() -> i32;
+     fn kill(pid: i32, signal: i32) -> i32;
++    fn signal(number: i32, handler: usize) -> usize;
+     fn waitid(kind: i32, id: u32, info: *mut std::ffi::c_void, options: i32) -> i32;
+ }
+ 
+@@ -39,7 +42,12 @@
+     std::fs::read_dir("/proc")?;
+     super::super::session::tag(&mut command);
+     super::super::session::sweep_before(&command);
+-    unsafe { command.pre_exec(|| if setsid() >= 0 { Ok(()) } else { Err(io::Error::last_os_error()) }); }
++    unsafe {
++        command.pre_exec(|| {
++            for number in [SIGINT, SIGQUIT, SIGTERM] { signal(number, DEFAULT_DISPOSITION); }
++            if setsid() >= 0 { Ok(()) } else { Err(io::Error::last_os_error()) }
++        });
++    }
+     if let Some(reason) = stop() { return Ok(Observed::BeforeStart(reason)); }
+     let mut child = command.spawn()?;
+     started(&mut child);

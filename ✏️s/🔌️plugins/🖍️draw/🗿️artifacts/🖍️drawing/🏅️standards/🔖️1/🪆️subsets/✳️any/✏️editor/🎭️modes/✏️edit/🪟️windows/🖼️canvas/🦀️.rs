@@ -245,9 +245,14 @@ fn crop_handles(crop: &crate::DrawingCropPreview, zoom: f64) -> [[f64; 2]; 9] {
 /// ↔️ The resize cursor the host shows over each handle, by the direction the handle points on screen.
 fn crop_cursors(crop: &crate::DrawingCropPreview, zoom: f64) -> DslValue {
     let points = crop_handles(crop, zoom);
-    let center = [(points[0][0] + points[4][0]) / 2.0, (points[0][1] + points[4][1]) / 2.0];
-    DslValue::Array(points.iter().take(8).map(|&[x, y]| {
-        let turn = (y - center[1]).atan2(x - center[0]).rem_euclid(std::f64::consts::PI);
+    let [a, b, c, d, _, _] = crop.transform;
+    let x_length = a.hypot(b);
+    let y_length = c.hypot(d);
+    let x_axis = if x_length > 0.0 { [a / x_length, b / x_length] } else { [1.0, 0.0] };
+    let y_axis = if y_length > 0.0 { [c / y_length, d / y_length] } else { [0.0, 1.0] };
+    let directions = [[-1.0,-1.0],[0.0,-1.0],[1.0,-1.0],[1.0,0.0],[1.0,1.0],[0.0,1.0],[-1.0,1.0],[-1.0,0.0]];
+    DslValue::Array(points.iter().take(8).zip(directions).map(|(&[x, y], [dx, dy])| {
+        let turn = (dx * x_axis[1] + dy * y_axis[1]).atan2(dx * x_axis[0] + dy * y_axis[0]).rem_euclid(std::f64::consts::PI);
         let cursor = ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"][(turn / std::f64::consts::FRAC_PI_4).round() as usize % 4];
         DslValue::object([("x".to_string(), DslValue::float(x)), ("y".to_string(), DslValue::float(y)), ("radius".to_string(), DslValue::float(8.0 / zoom)), ("cursor".to_string(), DslValue::String(cursor.to_string()))])
     }).collect())
@@ -429,7 +434,11 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     semio_s_artifact_draw_drawing_scene::view::apply_preview_scopes(&mut scene_nodes,&effected);
     let mut records: Vec<DslValue> = Vec::new();
     let mut meta = vec![("id".to_string(), DslValue::String("meta:utility".to_string())), ("role".to_string(), DslValue::String("meta".to_string())), ("utility".to_string(), DslValue::String(active_utility.to_string()))];
-    meta.push(("document".to_string(), DslValue::String(format!("{}:{}",preview.instance,document.id.to_string_owner()))));
+    let document_owner = format!("{}:{}", preview.instance, document.id.to_string_owner());
+    if let Some((_, build)) = state {
+        meta.push(("rasterOwner".to_string(), DslValue::String(format!("{build}:{document_owner}"))));
+    }
+    meta.push(("document".to_string(), DslValue::String(document_owner)));
     if config.grid_visible { meta.push(("grid".to_string(), DslValue::object([("spacing".to_string(), DslValue::float(config.grid_spacing)), ("above".to_string(), DslValue::String("artboard:frame".to_string()))]))); }
     if config.rulers_visible { meta.push(("rulers".to_string(), DslValue::Bool(true))); }
     meta.push(("pick".to_string(), DslValue::object([("domainId".to_string(), DslValue::String(DRAWING_INTERACTION_DOMAIN.to_string())), ("granularity".to_string(), DslValue::String(DRAWING_INTERACTION_GRANULARITY.to_string()))])));
@@ -441,7 +450,7 @@ fn project(prepared: Option<&semio_s_artifact_draw_drawing_scene_paint::scene::P
     if preview.text_edit.is_none()&&active_utility.starts_with("select") { let boxes=text_boxes(document); if !boxes.is_empty() { meta.push(("textBoxes".to_string(), DslValue::Array(boxes))); } }
     if let Some(edit)=&preview.text_edit { meta.push(("textEdit".to_string(), edit.overlay(document, draft.as_ref()))); }
     if let Some((crop,_))=cropped { meta.push(("cursors".to_string(), crop_cursors(crop,config.viewport.zoom.max(1e-6)))); }
-    if let Some(mode)=keyboard_cursor_mode(active_utility) { meta.push(("keyboardCursor".to_string(), DslValue::object([("mode".to_string(), DslValue::String(mode.to_string())), ("finish".to_string(), DslValue::String("canvasCommitDraft".to_string()))]))); }
+    if let Some(mode)=keyboard_cursor_mode(active_utility) { meta.push(("keyboardCursor".to_string(), DslValue::object([("mode".to_string(), DslValue::String(mode.to_string())), ("finish".to_string(), DslValue::String("canvasCommitDraft".to_string())), ("escape".to_string(), DslValue::String("app".to_string()))]))); }
     let selection_outline=picture.memo.outline(state, [labels.outline_label.as_str(), active_utility], selection, &[point_selection, options].concat(), || outline::canvas_outline_indexed(document, labels, active_utility, selection, point_selection, options, &scene_nodes, &picture.index));
     let mut head=Vec::new();
     if shared { records.push(DslValue::object(meta)); } else { head.push(DslValue::object(meta)); }
@@ -653,6 +662,24 @@ pub fn render<S:semio_plugin::ScenePageSegment>(prepared:Option<&semio_s_artifac
 #[cfg(test)]
 mod tests{
  use super::*;
+ #[test]
+ fn crop_corner_cursor_tracks_transform_without_frame_aspect_bias() {
+  for (size, transform, expected) in [
+   ([200.0,40.0], [1.0,0.0,0.0,1.0,0.0,0.0], "nwse-resize"),
+   ([40.0,200.0], [1.0,0.0,0.0,1.0,0.0,0.0], "nwse-resize"),
+   ([200.0,40.0], [0.0,1.0,-1.0,0.0,0.0,0.0], "nesw-resize"),
+   ([200.0,40.0], [-1.0,0.0,0.0,1.0,0.0,0.0], "nesw-resize"),
+   ([200.0,40.0], [3.0,0.0,0.0,0.2,0.0,0.0], "nwse-resize"),
+   ([200.0,40.0], [0.9271838545667874,0.374606593415912,-0.374606593415912,0.9271838545667874,0.0,0.0], "nwse-resize"),
+   ([200.0,40.0], [0.9205048534524404,0.39073112848927377,-0.39073112848927377,0.9205048534524404,0.0,0.0], "ns-resize"),
+  ] {
+   let crop = crate::DrawingCropPreview { layer_id: String::new(), transform, size, crop: None, source: [0.0; 4] };
+   let DslValue::Array(zones) = crop_cursors(&crop, 1.0) else { panic!("expected cursor zones") };
+   let DslValue::Object(fields) = &zones[0] else { panic!("expected cursor zone") };
+   assert!(fields.iter().any(|(key,value)| key == "cursor" && matches!(value, DslValue::String(cursor) if cursor == expected)));
+  }
+ }
+
  use semio_s_artifact_draw_drawing_scene_mounted::{LaneSegment,MountedFrame};
  #[test]
  fn editor_projects_the_captured_frame_for_a_newer_snapshot(){let document=DrawingSnapshot{artboard:Some(DrawingArtboard{width:800.0,height:900.0}),..Default::default()};let frame=MountedFrame{dimensions:[100.0,120.0],bounds:[-2.0,-3.0,110.0,130.0]};let scene=project_scene(None,7,&document,&config::DrawingCanvasWindowConfig::default(),&DrawingGesturePreview::default(),"selectDirect",&[],&[],&[],&semio_s_artifact_draw_drawing_editor_interaction::terminology::DrawingPlayLabels::NATIVE_EN,Some(frame)).unwrap();let records:Vec<serde_json::Value>=serde_json::from_str(&scene.folded_layers_json()).unwrap();assert_eq!(records.iter().find(|row|row["id"]=="artboard:dimensions").unwrap()["text"]["content"],"100 × 120");assert_eq!(scene.framing.unwrap().bounds,frame.bounds);}

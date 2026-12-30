@@ -1,0 +1,7 @@
+# Fallible PNG output
+
+The batch PNG writer now reserves framing and compressed output through fallible allocations. A refused write returns a codec error before a PNG can be published. Fixed-Huffman emission and adaptive filtering keep their existing byte order. The small header is built on the stack. The separate 4 KiB streaming encoder uses the same fallible bit writer. If a streamed step refuses an allocation, it discards that step's unfinished IDAT and makes the stream terminal.
+
+The native source test refused PNG header and compressed output growth independently, then recovered every valid sample through Node zlib (20261228T104835676Z-32989-z76pur). Three complete valid PNGs matched the saved reference bytes and validated against an independent PNG checksum and zlib reader (20261228T104835677Z-32991-vvm9xa). Their observed allocation counts decreased from 19/13/8 to 15/9/4 in the fixture. The nine admission cases remained green (20261228T104835700Z-32990-fhhfw).
+
+Four Rust compressed cursor outputs independently decoded across the exact and crossed 4 KiB boundaries (20261228T104901373Z-35427-spymmn). A separate witness extracted the actual stream step, forced an output refusal, and checked that a successful five-IDAT sequence independently decoded (20261228T105018497Z-42561-q7ap9n). Both witnesses use standalone harnesses. The native package, browser export and paid paged output still require the appropriate build and end-to-end checks.

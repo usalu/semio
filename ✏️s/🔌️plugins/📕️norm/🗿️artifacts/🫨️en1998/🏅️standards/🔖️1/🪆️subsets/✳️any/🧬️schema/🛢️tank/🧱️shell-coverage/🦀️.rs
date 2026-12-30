@@ -55,8 +55,9 @@ pub struct Coverage<'a> {
     pub sections: Vec<SectionResult<'a>>,
 }
 
+/// ⚖️ Compares one demand with its limit; a demand of 0 is no verdict, because a wall under its own weight and an earthquake is always compressed.
 fn compare(demand: f64, limit: Option<f64>) -> Verdict {
-    match limit.filter(|_| demand.is_finite() && demand >= 0.0) {
+    match limit.filter(|_| demand.is_finite() && demand > 0.0) {
         Some(value) if demand <= value => Verdict::Pass,
         Some(_) => Verdict::Fail,
         None => Verdict::Unverified,

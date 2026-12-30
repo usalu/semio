@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {Database} from "bun:sqlite";
+import {readFile} from "node:fs/promises";
+const path="✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧫️fixtures/snap-endpoint-priority.json";
+const fixture=JSON.parse(await readFile(path,"utf8")),db=new Database(":memory:");
+db.run("CREATE TABLE endpoints(handle INTEGER,x REAL,y REAL)");const put=db.query("INSERT INTO endpoints VALUES (?,?,?)");
+for(const line of fixture.geometry.entities)for(const p of [line.from,line.to])put.run(line.handle,...p);
+const query=db.query("SELECT handle,x,y FROM endpoints WHERE (x-?1)*(x-?1)+(y-?2)*(y-?2)<=?3*?3 ORDER BY (x-?1)*(x-?1)+(y-?2)*(y-?2),handle LIMIT 1");
+const a=fixture.endpoint,b=fixture.crossing,winner=query.get(...a.point,a.tolerance);assert.deepEqual(winner,{handle:a.handle,x:a.expected[0],y:a.expected[1]});assert.equal(query.get(...b.point,b.tolerance),null);
+const [vertical,horizontal]=[fixture.geometry.entities[2],fixture.geometry.entities[3]];assert.equal(vertical.from[0],vertical.to[0]);assert.equal(horizontal.from[1],horizontal.to[1]);assert.deepEqual([vertical.from[0],horizontal.from[1]],b.expected);
+db.close();console.log("SQLite endpoint ranking and independent orthogonal intersection agree");

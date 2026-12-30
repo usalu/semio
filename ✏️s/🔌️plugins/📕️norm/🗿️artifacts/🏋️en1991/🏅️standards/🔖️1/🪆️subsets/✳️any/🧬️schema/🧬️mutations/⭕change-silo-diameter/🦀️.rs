@@ -13,7 +13,7 @@ pub struct ChangeSiloDiameter {
     pub new_silo_diameter: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSiloDiameter where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_silo_diameter::ChangeSiloDiameter> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSiloDiameter where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeSiloDiameter> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "silo-diameter",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSiloDiameter where
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeSiloDiameter where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_silo_diameter::ChangeSiloDiameter> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeSiloDiameter where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeSiloDiameter> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_silo_diameter::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_silo_diameter::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

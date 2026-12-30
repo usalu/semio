@@ -1,0 +1,1975 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🌐️hub-session-documents/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🌐️hub-session-documents/🦀️.rs
+@@ -27,7 +27,7 @@
+             .lock()
+             .unwrap_or_else(std::sync::PoisonError::into_inner)
+             .get(artifact_id)
+-            .filter(|binding| binding.backbone.is_some() && binding.relay.terminal().as_deref() != Some(store::sync::DocumentLinkStatus::LinkExpired.code()))
++            .filter(|binding| binding.backbone.is_some() && !binding.relay.terminal().is_some_and(|code| document_link_reopens(&code)))
+             .cloned();
+         let (backbone, backbone_blocked_by, relayed, relay) = match established {
+             Some(binding) => (binding.backbone, binding.backbone_blocked_by, binding.relayed, binding.relay),
+@@ -149,7 +149,8 @@
+         let host = self.artifact_host.clone();
+         let actor = self.actor_label();
+         let pumped_key = document_key.clone();
+-        self.artifact_host.pump_events_key(reactor, &pumped_key, move |event| {
++        let room = Arc::clone(&relay);
++        self.artifact_host.pump_events_key(reactor, &pumped_key, move |waker| room.admits_delivery(waker), move |event| {
+             if agent_presence_moment(&event) {
+                 host.presence_heartbeat_key(&document_key, now_ms(), agent_presence_peer(&actor));
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🛂️gateway-backend/🦀️.rs
+@@ -28,7 +28,7 @@
+ use semio_os_mcp_port::channel_port::{exchange_blocking, first_artifact_reply, ActivationPhase, ActivationScope, AppCommand, AppFrame, ArtifactChannel, InvokeRequest};
+ use semio_os_mcp_port::policy::{AgentPrincipal, AutoApprovePolicy};
+ use semio_os_mcp_probe_document::probe_document::{PROBE_PACK_SCHEMA_HASH, PROBE_SCHEMA, ProbeMutation, ProbeSnapshot, ProbeStore, ensure_probe_codec_registered, probe_store_owners};
+-use semio_os_mcp_routing::hub_relay::{HUB_RELAY_ACK_WAIT_MS, HUB_SESSION_LIVE_LINK_LIMIT, HubInbound, HubLinkClose, HubRelay, InstalledArtifactKind, SessionDocumentPair, document_link_terminal_code, hub_link_tick, hub_links_to_close};
++use semio_os_mcp_routing::hub_relay::{HUB_RELAY_ACK_WAIT_MS, HUB_SESSION_LIVE_LINK_LIMIT, HubInbound, HubLinkClose, HubRelay, InstalledArtifactKind, SessionDocumentPair, document_link_reopens, document_link_terminal_code, hub_link_tick, hub_links_to_close};
+ use semio_os_mcp_routing::routing_and_shell_routed::{ArtifactChannels, PluginArtifactBinding, WorkspaceCatalog};
+ use semio_os_mcp_schema::schema::{UntrustedAuthors, UntrustedProvenance, UntrustedRevision, UntrustedSource, untrusted_content, untrusted_content_sha256};
+ use semio_os_mcp_shell_channel::context_resolve::{mint_session_id, resolve_context};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🤝️hub-relay/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🤝️hub-relay/🦀️.rs
+@@ -3,6 +3,7 @@
+ #[cfg(not(target_arch = "wasm32"))]
+ use std::sync::Arc;
+ use std::sync::Mutex;
++use std::task::Waker;
+ use semio_os_mcp_port::channel_port::{AppCommand, Fault, HubRelayOutcome};
+ #[cfg(not(target_arch = "wasm32"))]
+ use crate::routing_and_shell_routed::PluginArtifactBinding;
+@@ -46,6 +47,8 @@
+     items: Vec<HubInbound>,
+     bytes: usize,
+     choices: Vec<GuestChoice>,
++    waiting: Option<Waker>,
++    awaiting: usize,
+ }
+ 
+ impl HubJournal {
+@@ -57,9 +60,21 @@
+         self.bytes += item.size();
+         self.items.push(item);
+     }
++
++    fn has_room(&self) -> bool {
++        self.bytes <= HUB_JOURNAL_LIMIT_BYTES || self.awaiting > 0
++    }
++
++    fn wake_when_roomy(&mut self) {
++        if self.has_room() {
++            if let Some(waker) = self.waiting.take() {
++                waker.wake();
++            }
++        }
++    }
+ }
+ 
+-/// 📏️ The most bytes of deliveries the journal keeps before the next command folds them into a new baseline.
++/// 📏️ Past this many bytes of deliveries the journal takes no further one from the document actor unless a command waits for a status, and the next command folds it into a new baseline.
+ pub const HUB_JOURNAL_LIMIT_BYTES: usize = 16 * 1024 * 1024;
+ 
+ /// 🗳️ A local merge choice of this session, which no document bytes carry and a fresh guest has to be told again.
+@@ -175,7 +190,8 @@
+     use semio_os_kernel::os_directory::DirectorySpaceRole;
+     if let Some(code) = bound.and_then(|(_, binding)| binding.relay.terminal()) {
+         let artifact_id = bound.map_or("", |(artifact_id, _)| artifact_id);
+-        return Some(Fault { code: code.clone(), message: format!("`{artifact_id}`'s hub link is {code}: the hub takes no further edit from this session") });
++        let advice = if code == store::sync::ARTIFACT_EVENT_BACKLOG_CODE { store::sync::ARTIFACT_EVENT_BACKLOG_MESSAGE } else { "the hub takes no further edit from this session" };
++        return Some(Fault { code: code.clone(), message: format!("`{artifact_id}`'s hub link is {code}: {advice}") });
+     }
+     match role {
+         Ok(DirectorySpaceRole::Spectator) => {
+@@ -271,17 +287,32 @@
+     CLOCK.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+ }
+ 
+-/// 🚫️ Whether a coded message the document actor raised ends its link for good — the hub withdrew access
+-/// (`access-revoked`) or a shortage outlived its bound (`link-expired`). A terminal link admits no local
+-/// edit and never relinks ([`store::sync::DocumentLink`]).
++/// 🚫️ Whether a coded message of the document subscription ends its link for good — the hub withdrew access
++/// (`access-revoked`), a shortage outlived its bound (`link-expired`) or the session fell behind the document
++/// ([`store::sync::ARTIFACT_EVENT_BACKLOG_CODE`]). A terminal link admits no local edit and never relinks by itself.
+ pub fn document_link_terminal_code(code: &str) -> bool {
+-    code == store::sync::DocumentLinkStatus::AccessRevoked.code() || code == store::sync::DocumentLinkStatus::LinkExpired.code()
++    code == store::sync::DocumentLinkStatus::AccessRevoked.code() || document_link_reopens(code)
+ }
+ 
++/// ♻️ Whether opening the document again replaces a terminal link with a fresh one.
++pub fn document_link_reopens(code: &str) -> bool {
++    code == store::sync::DocumentLinkStatus::LinkExpired.code() || code == store::sync::ARTIFACT_EVENT_BACKLOG_CODE
++}
++
+ /// ⏱️ How long a commit waits for the hub to acknowledge the envelopes it relayed before it is reverted and answers
+ /// `hub.relay-unacknowledged` ([`crate::actions::HUB_RELAY_UNACKNOWLEDGED_FAULT_CODE`]) instead of `relay:acknowledged`.
+ pub const HUB_RELAY_ACK_WAIT_MS: u64 = 10_000;
+ 
++/// ⏳️ One command waiting for a status of the document actor. A status is delivered only after the content sent before it, so while
++/// anyone waits the journal takes every delivery: a full journal cannot hold the awaited status back.
++struct HubAwait<'a>(&'a HubRelay);
++
++impl Drop for HubAwait<'_> {
++    fn drop(&mut self) {
++        self.0.journal().awaiting -= 1;
++    }
++}
++
+ impl HubRelay {
+     pub fn record(&self, status: Option<store::sync::ArtifactSyncStatus>, fault: Option<String>) {
+         let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+@@ -339,6 +370,24 @@
+         self.journal.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+     }
+ 
++    fn take_all_while_awaiting(&self) -> HubAwait<'_> {
++        let mut journal = self.journal();
++        journal.awaiting += 1;
++        journal.wake_when_roomy();
++        HubAwait(self)
++    }
++
++    /// 🚰️ Whether the journal has room for one more delivery of the document actor. While it has none, `waker` is kept and woken once
++    /// a fold, a new baseline or a waiting command made room, so the rest waits in the actor's own bounded subscription.
++    pub fn admits_delivery(&self, waker: &Waker) -> bool {
++        let mut journal = self.journal();
++        let admitted = journal.has_room();
++        if !admitted {
++            journal.waiting = Some(waker.clone());
++        }
++        admitted
++    }
++
+     /// 📥️ Appends one delivery of the document actor, in arrival order; a new baseline supersedes every delivery before it, and the session's merge choices follow it.
+     pub fn deliver(&self, item: HubInbound) {
+         let mut journal = self.journal();
+@@ -353,6 +402,7 @@
+         for choice in journal.choices.clone() {
+             journal.push(HubInbound::Choice(choice));
+         }
++        journal.wake_when_roomy();
+     }
+ 
+     /// 📤️ Appends a batch one of this session's guests authored, for every other guest of the document, and answers its position.
+@@ -398,12 +448,14 @@
+         journal.base = journal.base + folded as u64 - u64::from(policy_kept);
+         journal.bytes = kept.iter().map(HubInbound::size).sum();
+         journal.items = kept;
++        journal.wake_when_roomy();
+     }
+ 
+     /// 🟢️ Waits, at most `wait_ms`, until the actor reports a live link — it reports `Live` only once its
+     /// bootstrap and catch-up tail are installed, so every batch the hub owed this session at open is
+     /// queued by then. Answers whether it got there.
+     pub fn await_live(&self, wait_ms: u64) -> bool {
++        let _room = self.take_all_while_awaiting();
+         let deadline = std::time::Instant::now() + std::time::Duration::from_millis(wait_ms);
+         let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+         loop {
+@@ -422,6 +474,7 @@
+     /// local mutation (live link, nothing pending, an acknowledged head). Answers the outcome either way,
+     /// and at once with the refusal when the link is or turns terminal: the hub will never take the edit.
+     pub fn await_acknowledged(&self, since: u64, wait_ms: u64) -> HubRelayOutcome {
++        let _room = self.take_all_while_awaiting();
+         let deadline = std::time::Instant::now() + std::time::Duration::from_millis(wait_ms);
+         let mut state = self.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+         loop {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/📡️hub-relay-and-workspace-guards/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/📡️hub-relay-and-workspace-guards/🦀️.rs
+@@ -122,6 +122,8 @@
+     let since = relay.version();
+     assert!(!document_link_terminal_code("reconnecting"));
+     assert!(document_link_terminal_code(store::sync::DocumentLinkStatus::LinkExpired.code()));
++    assert!(document_link_terminal_code(store::sync::ARTIFACT_EVENT_BACKLOG_CODE) && document_link_reopens(store::sync::ARTIFACT_EVENT_BACKLOG_CODE), "a session that fell behind takes no edit until it opens the document again");
++    assert!(!document_link_reopens(store::sync::DocumentLinkStatus::AccessRevoked.code()));
+     relay.record_terminal(store::sync::DocumentLinkStatus::AccessRevoked.code(), "access was withdrawn");
+     let started = std::time::Instant::now();
+     let outcome = relay.await_acknowledged(since, 10_000);
+@@ -227,3 +229,80 @@
+     let run = AppCommand::View(ViewRequest::Run { capability_id: "framework.setCamera".into(), input: serde_json::json!({}), view_state: semio_framework::ViewModel::new(semio_framework::Locale::En, semio_framework::Terminology::Native) });
+     assert!(authors_edit(&run));
+ }
++
++/// 🚰️ The journal takes the document actor's deliveries only up to its bound; the rest waits in the subscription until a fold.
++#[test]
++fn a_full_journal_leaves_deliveries_queued_until_it_is_folded() {
++    use std::sync::atomic::{AtomicUsize, Ordering};
++    struct Wakes(AtomicUsize);
++    impl std::task::Wake for Wakes {
++        fn wake(self: std::sync::Arc<Self>) {
++            self.0.fetch_add(1, Ordering::SeqCst);
++        }
++    }
++    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🏪️store/🧪️tests/🧫️fixtures/document-event-delivery-v1/🔣️.json")).expect("delivery fixture parses");
++    let number = |key: &str| usize::try_from(fixture["journal"][key].as_u64().expect("a number")).expect("fits");
++    let sender = store::sync::ArtifactEventSender::new(&store::sync::ArtifactEventBudget::new(store::sync::ArtifactEventBounds { subscription_bytes: usize::MAX, total_bytes: usize::MAX }));
++    let mut receiver = sender.subscribe();
++    for index in 0..number("messages") {
++        sender.send(store::sync::ArtifactEvent::DocumentBackbone { message: vec![index as u8; number("bytes")] });
++    }
++    let relay = HubRelay::default();
++    let wakes = std::sync::Arc::new(Wakes(AtomicUsize::new(0)));
++    let waker = std::task::Waker::from(std::sync::Arc::clone(&wakes));
++    let mut pump = |relay: &HubRelay| {
++        while let Ok(store::sync::ArtifactEvent::DocumentBackbone { message }) = receiver.try_recv_admitted(relay.admits_delivery(&waker)) {
++            relay.deliver(HubInbound::Backbone(message));
++        }
++    };
++    pump(&relay);
++    let (held, end) = relay.inbound_since(0);
++    assert_eq!((held.len(), relay.journal_overflowed(end), wakes.0.load(Ordering::SeqCst)), (number("taken"), true, 0));
++    relay.fold_journal(end);
++    assert_eq!(wakes.0.load(Ordering::SeqCst), 1, "a fold wakes the pump");
++    pump(&relay);
++    let (next, _) = relay.inbound_since(end);
++    assert_eq!(next.first(), Some(&HubInbound::Backbone(vec![number("taken") as u8; number("bytes")])), "nothing was skipped");
++}
++
++/// ⏳️ A waiting command gets every delivery sent before the status it waits for, also past the journal's bound.
++#[test]
++fn a_waiting_command_sees_the_whole_tail_before_the_status_that_follows_it() {
++    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../🏪️store/🧪️tests/🧫️fixtures/document-event-delivery-v1/🔣️.json")).expect("delivery fixture parses");
++    let number = |value: &serde_json::Value| usize::try_from(value.as_u64().expect("a number")).expect("fits");
++    let bytes = number(&fixture["journal"]["bytes"]);
++    for case in fixture["waits"].as_array().expect("wait cases") {
++        let name = case["name"].as_str().expect("name");
++        let (journal, tail) = (number(&case["journal"]), number(&case["tail"]));
++        let relay = std::sync::Arc::new(HubRelay::default());
++        for _ in 0..journal {
++            relay.deliver(HubInbound::Backbone(vec![0; bytes]));
++        }
++        let sender = store::sync::ArtifactEventSender::new(&store::sync::ArtifactEventBudget::new(store::sync::ArtifactEventBounds { subscription_bytes: usize::MAX, total_bytes: usize::MAX }));
++        let mut receiver = sender.subscribe();
++        for index in 0..tail {
++            sender.send(store::sync::ArtifactEvent::DocumentBackbone { message: vec![index as u8; bytes] });
++        }
++        let head = semio_os_kernel::os_directory::EditedArtifactFrontierV1 { document_id: "doc".to_string(), head_edit_ordinal: 1, head_edit_id: "edit".to_string(), last_commit_seq: 1, chain_sha256: "0".repeat(64) };
++        sender.send(store::sync::ArtifactEvent::Status(store::sync::ArtifactSyncStatus { remote: store::sync::RemoteState::Live { peer_count: 1 }, acknowledged_head: Some(head), ..store::sync::ArtifactSyncStatus::default() }));
++        let since = relay.version();
++        let pumping = std::sync::Arc::clone(&relay);
++        let pump = std::thread::spawn(move || {
++            while let Ok(event) = semio_framework_async::block_on(receiver.recv_admitted(|waker| pumping.admits_delivery(waker))) {
++                match event {
++                    store::sync::ArtifactEvent::DocumentBackbone { message } => pumping.deliver(HubInbound::Backbone(message)),
++                    store::sync::ArtifactEvent::Status(status) => pumping.record(Some(status), None),
++                    _ => {}
++                }
++            }
++        });
++        if case["wait"].as_str() == Some("live") {
++            assert!(relay.await_live(10_000), "{name}");
++        } else {
++            assert!(relay.await_acknowledged(since, 10_000).acknowledged, "{name}");
++        }
++        assert_eq!(relay.inbound_since(0).0.len(), journal + tail, "{name}: the whole tail arrived before the status");
++        drop(sender);
++        pump.join().expect("the pump returns");
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/🧪️tests/🔬️quick/🦀️.rs
+@@ -18,7 +18,7 @@
+ use semio_os_mcp_port::channel_port::{exchange_blocking, AppCommand, AppFrame, ArtifactChannel, ArtifactDocumentBinding, Fault, HUB_EDIT_UNBOUND_FAULT_CODE, InferCommand, InferenceCancel, VIEWER_READ_ONLY_FAULT_CODE, ViewRequest};
+ use semio_os_mcp_port::policy::AgentPrincipal;
+ use semio_os_mcp_probe_document::probe_document::{PROBE_PACK_SCHEMA_HASH, PROBE_SCHEMA, PROBE_SURFACE_ID, ProbeDiff, ProbeMutation, ProbeSnapshot, probe_record_spec};
+-use semio_os_mcp_routing::hub_relay::{HUB_SESSION_LIVE_LINK_LIMIT, HubInbound, HubInboundPlan, HubLinkClose, HubRelay, SessionDocumentPair, carries_hub_inbound, document_link_terminal_code, hub_link_tick, hub_links_to_close, plan_hub_inbound, route_session_artifact};
++use semio_os_mcp_routing::hub_relay::{HUB_SESSION_LIVE_LINK_LIMIT, HubInbound, HubInboundPlan, HubLinkClose, HubRelay, SessionDocumentPair, carries_hub_inbound, document_link_reopens, document_link_terminal_code, hub_link_tick, hub_links_to_close, plan_hub_inbound, route_session_artifact};
+ use semio_os_mcp_routing::routing_and_shell_routed::{ArtifactChannels, PluginArtifactBinding, WorkspaceCatalog};
+ use semio_os_mcp_shell_channel::shell_channel::decode_base64;
+ use semio_os_mcp_tools_inference::inference::declared_inferences_for_workspace;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌉️wire-bridge-sync-session-and-presence-heartbeat/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌉️wire-bridge-sync-session-and-presence-heartbeat/🦀️.rs
+@@ -131,7 +131,7 @@
+ {
+     pub store: ArtifactStore<P, Mutation>,
+     pub cmd_tx: Option<ArtifactMailboxSender>,
+-    pub events: Option<broadcast::Receiver<ArtifactEvent>>,
++    pub events: Option<ArtifactEventReceiver>,
+     pub status: ArtifactSyncStatus,
+ }
+ 
+@@ -146,7 +146,7 @@
+ 
+     /// 🔌️ Attaches this session's store to a document actor: the actor's `ChannelBackbone` end
+     /// is wired into the store, and the command/event channels are retained for wake + status.
+-    pub async fn attach<Runner>(&mut self, channels: ArtifactChannelsOf<Runner>, events: broadcast::Receiver<ArtifactEvent>) -> Result<(), SyncError> {
++    pub async fn attach<Runner>(&mut self, channels: ArtifactChannelsOf<Runner>, events: ArtifactEventReceiver) -> Result<(), SyncError> {
+         self.store.attach_backbone(Backbones::Channel(channels.channel_backbone)).await.map_err(|error| SyncError::Vcs(error.to_string()))?;
+         self.cmd_tx = Some(channels.cmd_tx);
+         self.events = Some(events);
+@@ -178,11 +178,13 @@
+         }
+     }
+ 
+-    /// 📥️ Advances one buffered sync event, then gives the store one inbound pump opportunity.
++    /// 📥️ Takes every buffered sync event, then gives the store one inbound pump opportunity.
+     pub async fn tick(&mut self) -> Result<bool, SyncError> {
+         if let Some(events) = &mut self.events {
+-            if let Ok(ArtifactEvent::Status(status)) = events.try_recv() {
+-                self.status = status;
++            while let Ok(event) = events.try_recv() {
++                if let ArtifactEvent::Status(status) = event {
++                    self.status = status;
++                }
+             }
+         }
+         self.store.tick().await.map_err(|error| SyncError::Vcs(error.to_string()))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🎛️wasm-actor-state-status-and-connect/🦀️.rs
+@@ -43,7 +43,7 @@
+ pub(super) struct WasmBootstrapControl {
+     pub cancelled: bool,
+     pub now_ms: u64,
+-    pub events: broadcast::Sender<ArtifactEvent>,
++    pub events: ArtifactEventSender,
+ }
+ 
+ impl ArtifactBootstrapControl for WasmBootstrapControl {
+@@ -88,7 +88,7 @@
+     pub document_id: String,
+     pub schema: String,
+     pub remote: ChannelBackboneRemote,
+-    pub events: broadcast::Sender<ArtifactEvent>,
++    pub events: ArtifactEventSender,
+     pub hub_base_url: Option<String>,
+     pub hub_space_id: Option<String>,
+     pub hub_surface: Option<String>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🏠️wasm-artifact-host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🏠️wasm-artifact-host/🦀️.rs
+@@ -67,7 +67,7 @@
+         let generation = self.core.state().claim_generation();
+         let (channel_backbone, remote) = ChannelBackbone::pair(&format!("actor://{document_id}")).await;
+         let (cmd_tx, cmd_rx) = artifact_mailbox_pair();
+-        let (event_tx, _event_rx) = broadcast::channel(256);
++        let event_tx = ArtifactEventSender::new(&self.core.event_budget);
+         let document_cancel = self.core.cancel.child_now();
+         spawn_actor(
+             config,
+@@ -82,11 +82,11 @@
+         ArtifactChannelsOf { cmd_tx, document_key, runner: (), channel_backbone }
+     }
+ 
+-    pub async fn subscribe(&self, document_id: &str) -> broadcast::Receiver<ArtifactEvent> {
++    pub async fn subscribe(&self, document_id: &str) -> ArtifactEventReceiver {
+         self.core.subscribe(document_id).await
+     }
+ 
+-    pub async fn subscribe_key(&self, document_key: &ArtifactDocumentKey) -> broadcast::Receiver<ArtifactEvent> {
++    pub async fn subscribe_key(&self, document_key: &ArtifactDocumentKey) -> ArtifactEventReceiver {
+         self.core.subscribe_key(document_key).await
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/📡️wasm-actor-protocol-and-spawn/🦀️.rs
+@@ -221,7 +221,7 @@
+ /// 🚀️ Spawns one browser document actor on the isolate's executor. Its loop owns one cadence: the
+ /// mailbox, or — when the mailbox is quiet — the next socket poll or scheduled redial, whichever
+ /// comes first. A cancelled document (closed by the host) ends the loop and closes its socket.
+-pub(in super::super) async fn spawn_actor(config: ArtifactActorConfig, remote: ChannelBackboneRemote, cmd_rx: ArtifactMailboxReceiver, events: broadcast::Sender<ArtifactEvent>, hub: WasmActorHub) {
++pub(in super::super) async fn spawn_actor(config: ArtifactActorConfig, remote: ChannelBackboneRemote, cmd_rx: ArtifactMailboxReceiver, events: ArtifactEventSender, hub: WasmActorHub) {
+     let mut hub_base_url = None;
+     let mut hub_space_id = None;
+     let mut hub_surface = None;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🌐️wasm/🎭️actor/🦀️.rs
+@@ -1,9 +1,8 @@
+ //! 🎬️ The browser document actor: one actor per open document on the page executor, its hub binding, and the browser `ArtifactHost` that owns them.
+ 
+-use semio_os_store_sync::{acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactMailboxReceiver, ArtifactSyncStatus, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, DocumentSocket, DocumentSocketBinding, DocumentSocketDialer, DocumentSocketPoll, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, commands_frames_within, decode_document_backbone_message_exact, document_admission_refuses_access, document_link_terminal_message, document_pack_schema_hash, document_socket_authority_admits, document_socket_expectation, document_socket_hello, document_socket_protocols, frontier_reaches, hub_ws_url, note_authored_envelopes, presence_from_bytes, presence_to_bytes, rebootstrap_control, replica_hlc_seed, rollback_envelope, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, stamp_session, transition_refusal, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
++use semio_os_store_sync::{acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, ArtifactHostCore, ArtifactMailboxReceiver, ArtifactSyncStatus, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, DocumentSocket, DocumentSocketBinding, DocumentSocketDialer, DocumentSocketPoll, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, commands_frames_within, decode_document_backbone_message_exact, document_admission_refuses_access, document_link_terminal_message, document_pack_schema_hash, document_socket_authority_admits, document_socket_expectation, document_socket_hello, document_socket_protocols, frontier_reaches, hub_ws_url, note_authored_envelopes, presence_from_bytes, presence_to_bytes, rebootstrap_control, replica_hlc_seed, rollback_envelope, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, stamp_session, transition_refusal, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
+ use semio_os_spr::{OpBinary, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_backbone::{BackboneMessage, ChannelBackbone, ChannelBackboneRemote};
+-use tokio::sync::broadcast;
+ use std::sync::{Arc, RwLock};
+ use wasm_bindgen::JsCast;
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🏠️artifact-host-state-and-core/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🏠️artifact-host-state-and-core/🦀️.rs
+@@ -19,7 +19,7 @@
+     pub generation: u64,
+     pub cancel: semio_framework_async::CancelToken,
+     pub cmd_tx: ArtifactMailboxSender,
+-    pub events: broadcast::Sender<ArtifactEvent>,
++    pub events: ArtifactEventSender,
+     pub presence: PresenceHeartbeatProducer,
+     pub runner: Runner,
+ }
+@@ -61,6 +61,7 @@
+     pub credential: std::sync::Arc<std::sync::RwLock<Option<std::sync::Arc<semio_os_directory_client::LocalHubCredential>>>>,
+     pub socket_grant_source: std::sync::Arc<std::sync::RwLock<Option<std::sync::Arc<dyn semio_os_directory_client::HubSocketGrantSource>>>>,
+     pub cancel: semio_framework_async::CancelToken,
++    pub event_budget: ArtifactEventBudget,
+ }
+ 
+ impl<Runner> ArtifactHostCore<Runner> {
+@@ -73,6 +74,7 @@
+             credential: std::sync::Arc::new(std::sync::RwLock::new(None)),
+             socket_grant_source: std::sync::Arc::new(std::sync::RwLock::new(None)),
+             cancel: semio_framework_async::CancelToken::root_now(),
++            event_budget: ArtifactEventBudget::default(),
+         }
+     }
+ 
+@@ -85,7 +87,7 @@
+         let mut state = self.state();
+         state.host_references = state.host_references.checked_add(1).expect("artifact host reference capacity exhausted");
+         drop(state);
+-        Self { inner: self.inner.clone(), pool: self.pool.clone(), credential: self.credential.clone(), socket_grant_source: self.socket_grant_source.clone(), cancel: self.cancel.clone() }
++        Self { inner: self.inner.clone(), pool: self.pool.clone(), credential: self.credential.clone(), socket_grant_source: self.socket_grant_source.clone(), cancel: self.cancel.clone(), event_budget: self.event_budget.clone() }
+     }
+ 
+     /// 🔓️ Releases one owner; `true` when it was the last.
+@@ -154,20 +156,17 @@
+         self.state().documents.remove(document_key)
+     }
+ 
+-    /// 📬️ A fresh event receiver for `document_id`. If the document is not open the receiver's
+-    /// sender is dropped, so it simply reports closed.
+-    pub async fn subscribe(&self, document_id: &str) -> broadcast::Receiver<ArtifactEvent> {
++    /// 📬️ An event subscription for `document_id`: the first one since the open holds every event since then. A document that is not
++    /// open answers a closed subscription.
++    pub async fn subscribe(&self, document_id: &str) -> ArtifactEventReceiver {
+         self.subscribe_key(&ArtifactDocumentKey::local(document_id)).await
+     }
+ 
+-    pub async fn subscribe_key(&self, document_key: &ArtifactDocumentKey) -> broadcast::Receiver<ArtifactEvent> {
++    pub async fn subscribe_key(&self, document_key: &ArtifactDocumentKey) -> ArtifactEventReceiver {
+         let guard = self.state();
+         match guard.documents.get(document_key) {
+             Some(document) => document.events.subscribe(),
+-            None => {
+-                let (_tx, rx) = broadcast::channel(1);
+-                rx
+-            }
++            None => ArtifactEventReceiver::closed(),
+         }
+     }
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/📬️event-delivery/🦀️.rs
+@@ -0,0 +1,393 @@
++//! 📬️ Ordered delivery of a document actor's events: every subscription owns a queue that never overwrites document content, bounded in bytes. See [`super`].
++
++use super::*;
++use std::collections::{BTreeMap, VecDeque};
++use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
++use std::task::{Poll, Waker};
++
++/// 🚨️ The code of the conflict a subscription ends on once its backlog passed a bound.
++pub const ARTIFACT_EVENT_BACKLOG_CODE: &str = "document-backbone.backlog-capacity";
++
++/// 🗣️ What that conflict says, in English and German.
++pub const ARTIFACT_EVENT_BACKLOG_MESSAGE: &str = "This receiver fell too far behind and stopped receiving changes to this document. Changes you make here are no longer shared. Close the document and open it again. — Dieser Empfänger ist zu weit zurückgefallen und erhält keine Änderungen an diesem Dokument mehr. Änderungen, die du hier machst, werden nicht mehr geteilt. Schließe das Dokument und öffne es erneut.";
++
++/// 🌫️ Most loss-tolerant events (status, presence, bootstrap progress, preview) one subscription queues.
++pub const ARTIFACT_EVENT_LOSSY_MAXIMUM: usize = 256;
++
++/// ⏳️ The fault code with which a guest refuses document content only for as long as it imports a file or loads a document.
++pub const ARTIFACT_CONTENT_WAIT_CODE: &str = "document.loading";
++
++/// 🚥️ What the receiver of one content event does next.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ArtifactDelivery {
++    Delivered,
++    Wait,
++    End,
++}
++
++/// ⚖️ Decides by the guest's answer: `outcome` is its acceptance, or the fault code of its refusal where it named one. A waiting
++/// event goes back to its subscription with everything after it; an ended subscription applies nothing further.
++pub fn artifact_delivery(outcome: Result<(), Option<&str>>) -> ArtifactDelivery {
++    match outcome {
++        Ok(()) => ArtifactDelivery::Delivered,
++        Err(Some(ARTIFACT_CONTENT_WAIT_CODE)) => ArtifactDelivery::Wait,
++        Err(_) => ArtifactDelivery::End,
++    }
++}
++
++/// 📏️ Most bytes of document content queued for subscriptions that do not take it: for one, and for all of one host together. The largest queued archive of a subscription is allowed on top, so a document of any admitted size can open.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ArtifactEventBounds {
++    pub subscription_bytes: usize,
++    pub total_bytes: usize,
++}
++
++impl Default for ArtifactEventBounds {
++    fn default() -> Self {
++        Self { subscription_bytes: 16 * 1024 * 1024, total_bytes: 64 * 1024 * 1024 }
++    }
++}
++
++/// 📭️ Nothing further will arrive on this subscription.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ArtifactEventsClosed;
++
++/// 📭️ Why no event was taken without waiting.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ArtifactEventTryRecvError {
++    Empty,
++    Closed,
++}
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum LossyLane {
++    Status,
++    Presence,
++    Progress,
++    Preview,
++}
++
++fn lossy_lane(event: &ArtifactEvent) -> Option<LossyLane> {
++    match event {
++        ArtifactEvent::Status(_) => Some(LossyLane::Status),
++        ArtifactEvent::Presence { .. } => Some(LossyLane::Presence),
++        ArtifactEvent::BootstrapProgress { .. } => Some(LossyLane::Progress),
++        ArtifactEvent::Preview { .. } => Some(LossyLane::Preview),
++        _ => None,
++    }
++}
++
++fn is_content(event: &ArtifactEvent) -> bool {
++    matches!(event, ArtifactEvent::DocumentBackbone { .. } | ArtifactEvent::DocumentArchiveReplaced { .. } | ArtifactEvent::RemoteMutations { .. })
++}
++
++fn ends_link(event: &ArtifactEvent) -> bool {
++    matches!(event, ArtifactEvent::Conflict(conflict) if [DocumentLinkStatus::AccessRevoked, DocumentLinkStatus::LinkExpired].iter().any(|status| status.code() == conflict.code.0))
++}
++
++fn content_bytes(event: &ArtifactEvent) -> usize {
++    match event {
++        ArtifactEvent::DocumentBackbone { message } => message.len(),
++        ArtifactEvent::DocumentArchiveReplaced { archive } => archive.len(),
++        ArtifactEvent::RemoteMutations { envelopes } => envelopes
++            .iter()
++            .map(|envelope| {
++                envelope.mutation_id.0.len()
++                    + envelope.document_id.0.len()
++                    + envelope.actor.0.len()
++                    + envelope.dependencies.iter().map(|dependency| dependency.0.len()).sum::<usize>()
++                    + envelope.target.iter().map(String::len).sum::<usize>()
++                    + envelope.diff.payload.len()
++                    + envelope.inverse.payload.len()
++            })
++            .sum(),
++        ArtifactEvent::Conflict(message) => message.message.len(),
++        _ => 0,
++    }
++}
++
++struct Queued {
++    event: ArtifactEvent,
++    bytes: usize,
++    lane: Option<LossyLane>,
++}
++
++impl Queued {
++    fn new(event: ArtifactEvent) -> Self {
++        let (bytes, lane) = (content_bytes(&event), lossy_lane(&event));
++        Self { event, bytes, lane }
++    }
++}
++
++#[derive(Default)]
++struct Subscription {
++    sender: u64,
++    events: VecDeque<Queued>,
++    bytes: usize,
++    archive_allowance: usize,
++    lossy: usize,
++    closed: bool,
++    ended: bool,
++    waker: Option<Waker>,
++}
++
++impl Subscription {
++    fn backlog(&self) -> usize {
++        self.bytes - self.archive_allowance
++    }
++
++    fn count(&mut self, queued: &Queued) {
++        if matches!(queued.event, ArtifactEvent::DocumentArchiveReplaced { .. }) {
++            self.archive_allowance = self.archive_allowance.max(queued.bytes);
++        }
++        self.bytes += queued.bytes;
++        self.lossy += usize::from(queued.lane.is_some());
++    }
++
++    fn thin(&mut self) {
++        while self.lossy > ARTIFACT_EVENT_LOSSY_MAXIMUM {
++            let superseded = (0..self.events.len()).find(|&index| {
++                self.events[index].lane.is_some_and(|lane| lane == LossyLane::Preview || self.events.iter().skip(index + 1).any(|later| later.lane == Some(lane)))
++            });
++            let Some(index) = superseded else { break };
++            self.events.remove(index);
++            self.lossy -= 1;
++        }
++    }
++
++    fn push(&mut self, event: ArtifactEvent) {
++        let queued = Queued::new(event);
++        self.count(&queued);
++        self.events.push_back(queued);
++        self.thin();
++    }
++
++    fn put_back(&mut self, events: Vec<ArtifactEvent>) {
++        for event in events.into_iter().rev() {
++            let queued = Queued::new(event);
++            self.count(&queued);
++            self.events.push_front(queued);
++        }
++        self.thin();
++    }
++
++    fn take(&mut self, content_admitted: bool) -> Option<ArtifactEvent> {
++        let in_order = content_admitted || self.events.front().is_some_and(|queued| !is_content(&queued.event));
++        let index = if in_order { 0 } else { self.events.iter().position(|queued| ends_link(&queued.event))? };
++        let queued = self.events.remove(index)?;
++        self.bytes -= queued.bytes;
++        self.lossy -= usize::from(queued.lane.is_some());
++        if matches!(queued.event, ArtifactEvent::DocumentArchiveReplaced { .. }) && queued.bytes == self.archive_allowance {
++            self.archive_allowance = self.events.iter().filter(|later| matches!(later.event, ArtifactEvent::DocumentArchiveReplaced { .. })).map(|later| later.bytes).max().unwrap_or(0);
++        }
++        Some(queued.event)
++    }
++
++    fn end_behind(&mut self) {
++        self.events = VecDeque::new();
++        (self.bytes, self.archive_allowance, self.lossy, self.ended) = (0, 0, 0, true);
++        let conflict = MutationMessage { level: semio_framework_diagnostic::Severity::Error, code: semio_framework_diagnostic::FaultCode::new(ARTIFACT_EVENT_BACKLOG_CODE), message: ARTIFACT_EVENT_BACKLOG_MESSAGE.into(), target: Vec::new(), op_index: None };
++        self.events.push_back(Queued { event: ArtifactEvent::Conflict(conflict), bytes: 0, lane: None });
++    }
++}
++
++struct Queues {
++    bounds: ArtifactEventBounds,
++    next_id: u64,
++    subscriptions: BTreeMap<u64, Subscription>,
++}
++
++impl Queues {
++    fn claim(&mut self) -> u64 {
++        self.next_id += 1;
++        self.next_id
++    }
++
++    fn open(&mut self, sender: u64) -> u64 {
++        let id = self.claim();
++        self.subscriptions.insert(id, Subscription { sender, ..Subscription::default() });
++        id
++    }
++
++    /// 🧹️ Ends every subscription of `sender` past its own bound, then the largest holders until all fit together.
++    fn enforce(&mut self, sender: u64) -> Vec<Waker> {
++        let mut wakers = Vec::new();
++        let bounds = self.bounds;
++        for subscription in self.subscriptions.values_mut().filter(|subscription| subscription.sender == sender) {
++            if subscription.backlog() > bounds.subscription_bytes {
++                subscription.end_behind();
++            }
++            wakers.extend(subscription.waker.take());
++        }
++        while self.subscriptions.values().map(Subscription::backlog).sum::<usize>() > bounds.total_bytes {
++            let Some(largest) = self.subscriptions.values_mut().max_by_key(|subscription| subscription.backlog()) else { break };
++            largest.end_behind();
++            wakers.extend(largest.waker.take());
++        }
++        wakers
++    }
++}
++
++/// 🏦️ The queues one host's senders and subscriptions share, so that their total stays bounded.
++#[derive(Clone)]
++pub struct ArtifactEventBudget(Arc<Mutex<Queues>>);
++
++impl Default for ArtifactEventBudget {
++    fn default() -> Self {
++        Self::new(ArtifactEventBounds::default())
++    }
++}
++
++impl ArtifactEventBudget {
++    pub fn new(bounds: ArtifactEventBounds) -> Self {
++        Self(Arc::new(Mutex::new(Queues { bounds, next_id: 0, subscriptions: BTreeMap::new() })))
++    }
++
++    fn queues(&self) -> MutexGuard<'_, Queues> {
++        self.0.lock().unwrap_or_else(PoisonError::into_inner)
++    }
++}
++
++struct SenderState {
++    id: u64,
++    budget: ArtifactEventBudget,
++    reserved: Mutex<Option<u64>>,
++}
++
++impl Drop for SenderState {
++    fn drop(&mut self) {
++        let reserved = self.reserved.lock().unwrap_or_else(PoisonError::into_inner).take();
++        let wakers: Vec<Waker> = {
++            let mut queues = self.budget.queues();
++            if let Some(id) = reserved {
++                queues.subscriptions.remove(&id);
++            }
++            queues
++                .subscriptions
++                .values_mut()
++                .filter(|subscription| subscription.sender == self.id)
++                .filter_map(|subscription| {
++                    subscription.closed = true;
++                    subscription.waker.take()
++                })
++                .collect()
++        };
++        wakers.into_iter().for_each(Waker::wake);
++    }
++}
++
++/// 📤️ One document actor's event outlet. Its clones feed the same subscriptions, which close when the last clone drops.
++#[derive(Clone)]
++pub struct ArtifactEventSender(Arc<SenderState>);
++
++impl ArtifactEventSender {
++    /// 🌱️ An outlet that holds its events from now on for the first subscription, so none is lost between starting the actor and subscribing.
++    pub fn new(budget: &ArtifactEventBudget) -> Self {
++        let (id, reserved) = {
++            let mut queues = budget.queues();
++            let id = queues.claim();
++            (id, queues.open(id))
++        };
++        Self(Arc::new(SenderState { id, budget: budget.clone(), reserved: Mutex::new(Some(reserved)) }))
++    }
++
++    pub fn subscribe(&self) -> ArtifactEventReceiver {
++        let reserved = self.0.reserved.lock().unwrap_or_else(PoisonError::into_inner).take();
++        let id = reserved.unwrap_or_else(|| self.0.budget.queues().open(self.0.id));
++        ArtifactEventReceiver { id, budget: self.0.budget.clone() }
++    }
++
++    /// 🕸️ Queues `event` for every subscription still receiving, ends each one that passes a bound, and answers how many it reached.
++    pub fn send(&self, event: ArtifactEvent) -> usize {
++        let (reached, wakers) = {
++            let mut queues = self.0.budget.queues();
++            let mut receiving: Vec<&mut Subscription> = queues.subscriptions.values_mut().filter(|subscription| subscription.sender == self.0.id && !subscription.ended).collect();
++            let reached = receiving.len();
++            if let Some(last) = receiving.pop() {
++                for subscription in receiving {
++                    subscription.push(event.clone());
++                }
++                last.push(event);
++            }
++            (reached, queues.enforce(self.0.id))
++        };
++        wakers.into_iter().for_each(Waker::wake);
++        reached
++    }
++}
++
++/// 📥️ One subscription: every document event in the order it was sent, until the document closes or the subscription falls behind. A subscription that fell behind holds only the [`ARTIFACT_EVENT_BACKLOG_CODE`] conflict and then closes.
++pub struct ArtifactEventReceiver {
++    id: u64,
++    budget: ArtifactEventBudget,
++}
++
++impl ArtifactEventReceiver {
++    /// 🚫️ The subscription of a document that is not open.
++    pub fn closed() -> Self {
++        Self { id: 0, budget: ArtifactEventBudget::default() }
++    }
++
++    fn poll_take(&self, waker: Option<&Waker>, content_admitted: bool) -> Result<ArtifactEvent, ArtifactEventTryRecvError> {
++        let mut queues = self.budget.queues();
++        let Some(subscription) = queues.subscriptions.get_mut(&self.id) else { return Err(ArtifactEventTryRecvError::Closed) };
++        if let Some(event) = subscription.take(content_admitted) {
++            return Ok(event);
++        }
++        if subscription.ended || subscription.closed {
++            return Err(ArtifactEventTryRecvError::Closed);
++        }
++        if let Some(waker) = waker {
++            subscription.waker = Some(waker.clone());
++        }
++        Err(ArtifactEventTryRecvError::Empty)
++    }
++
++    pub fn try_recv(&mut self) -> Result<ArtifactEvent, ArtifactEventTryRecvError> {
++        self.poll_take(None, true)
++    }
++
++    /// 🚧️ [`Self::try_recv`] for a receiver that may have no room: content that is not admitted stays queued with everything behind it,
++    /// so no status overtakes the content it covers; only a conflict that ends the link passes.
++    pub fn try_recv_admitted(&mut self, content_admitted: bool) -> Result<ArtifactEvent, ArtifactEventTryRecvError> {
++        self.poll_take(None, content_admitted)
++    }
++
++    pub async fn recv(&mut self) -> Result<ArtifactEvent, ArtifactEventsClosed> {
++        self.recv_admitted(|_| true).await
++    }
++
++    /// 🚰️ Waits for the next event a receiver with bounded room can take. `admits_content` is asked before every attempt; while it
++    /// answers `false` it keeps the waker it was handed and wakes it once there is room. Content left behind keeps counting against
++    /// the bounds, so a receiver that never makes room ends like any other that fell behind.
++    pub async fn recv_admitted(&mut self, mut admits_content: impl FnMut(&Waker) -> bool) -> Result<ArtifactEvent, ArtifactEventsClosed> {
++        std::future::poll_fn(|context| {
++            let content_admitted = admits_content(context.waker());
++            match self.poll_take(Some(context.waker()), content_admitted) {
++                Ok(event) => Poll::Ready(Ok(event)),
++                Err(ArtifactEventTryRecvError::Closed) => Poll::Ready(Err(ArtifactEventsClosed)),
++                Err(ArtifactEventTryRecvError::Empty) => Poll::Pending,
++            }
++        })
++        .await
++    }
++
++    /// ↩️ Puts events taken from this subscription but not applied back at its front, in their order. They count against the bounds
++    /// again; a subscription that ended meanwhile drops them.
++    pub fn requeue(&mut self, events: Vec<ArtifactEvent>) {
++        let wakers = {
++            let mut queues = self.budget.queues();
++            let Some(subscription) = queues.subscriptions.get_mut(&self.id).filter(|subscription| !subscription.ended) else { return };
++            subscription.put_back(events);
++            let sender = subscription.sender;
++            queues.enforce(sender)
++        };
++        wakers.into_iter().for_each(Waker::wake);
++    }
++}
++
++impl Drop for ArtifactEventReceiver {
++    fn drop(&mut self) {
++        self.budget.queues().subscriptions.remove(&self.id);
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/⏲️actor-runner-scheduling-terminal-and-spawn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/⏲️actor-runner-scheduling-terminal-and-spawn/🦀️.rs
+@@ -331,7 +331,7 @@
+     config: ArtifactActorConfig,
+     remote: ChannelBackboneRemote,
+     cmd_rx: ArtifactMailboxReceiver,
+-    events: broadcast::Sender<ArtifactEvent>,
++    events: ArtifactEventSender,
+     credential: Arc<std::sync::RwLock<Option<Arc<semio_os_directory_client::LocalHubCredential>>>>,
+     socket_grant_source: Arc<std::sync::RwLock<Option<Arc<dyn semio_os_directory_client::HubSocketGrantSource>>>>,
+     document_execution_target_lease: Option<semio_os_directory::DocumentExecutionTargetLeaseFieldsV1>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🌐️document-socket-reactor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🌐️document-socket-reactor/🦀️.rs
+@@ -1,9 +1,9 @@
+ //! 🌐️ The owned port to the process's document-socket I/O reactor: the one place a caller outside this crate meets the reactor, with no Tokio type in any signature. See [`super`].
+ 
+ use super::actor_runner_scheduling_terminal_and_spawn::document_socket_io_reactor;
+-use semio_os_store_sync::ArtifactEvent;
++use semio_os_store_sync::{ArtifactEvent, ArtifactEventReceiver};
+ use std::future::Future;
+-use tokio::sync::broadcast;
++use std::task::Waker;
+ 
+ //#region 🔌️DocumentSocketReactor
+ /// 🔌️ The process-wide I/O reactor every native document socket is driven by: one dedicated thread that parks on the platform I/O and time drivers, created on first use and never shut down. See [design notes](README.md).
+@@ -49,14 +49,11 @@
+ //#endregion 🔌️DocumentSocketReactor
+ 
+ //#region 📡️EventPump
+-/// 📡️ Hands every event of one document to `on_event` in order until the document closes; a receiver that fell behind skips the lost events and keeps going.
+-pub(super) async fn pump_events(mut events: broadcast::Receiver<ArtifactEvent>, mut on_event: impl FnMut(ArtifactEvent)) {
+-    loop {
+-        match events.recv().await {
+-            Ok(event) => on_event(event),
+-            Err(broadcast::error::RecvError::Lagged(_)) => {}
+-            Err(broadcast::error::RecvError::Closed) => break,
+-        }
++/// 📡️ Hands every event of one document to `on_event` until its subscription ends; content waits while `admits_content` has no room
++/// ([`ArtifactEventReceiver::recv_admitted`]), and a subscription that fell behind ends on the coded backlog conflict.
++pub(super) async fn pump_events(mut events: ArtifactEventReceiver, mut admits_content: impl FnMut(&Waker) -> bool, mut on_event: impl FnMut(ArtifactEvent)) {
++    while let Ok(event) = events.recv_admitted(&mut admits_content).await {
++        on_event(event);
+     }
+ }
+ //#endregion 📡️EventPump
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🎬️actor-construction-drive-and-commands/🦀️.rs
+@@ -8,7 +8,7 @@
+         config: ArtifactActorConfig,
+         remote: ChannelBackboneRemote,
+         cmd_rx: ArtifactMailboxReceiver,
+-        events: broadcast::Sender<ArtifactEvent>,
++        events: ArtifactEventSender,
+         credential: Arc<std::sync::RwLock<Option<Arc<semio_os_directory_client::LocalHubCredential>>>>,
+         socket_grant_source: Arc<std::sync::RwLock<Option<Arc<dyn semio_os_directory_client::HubSocketGrantSource>>>>,
+         document_execution_target_lease: Option<semio_os_directory::DocumentExecutionTargetLeaseFieldsV1>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🏠️native-artifact-host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🏠️native-artifact-host/🦀️.rs
+@@ -60,7 +60,7 @@
+         let generation = self.core.state().claim_generation();
+         let (channel_backbone, remote) = ChannelBackbone::pair(&format!("actor://{document_id}")).await;
+         let (cmd_tx, cmd_rx) = artifact_mailbox_pair();
+-        let (event_tx, _event_rx) = broadcast::channel(256);
++        let event_tx = ArtifactEventSender::new(&self.core.event_budget);
+         let document_cancel = self.core.cancel.child_now();
+         let runner = spawn_actor(self.core.pool.clone(), generation, config, remote, cmd_rx, event_tx.clone(), self.core.credential.clone(), self.core.socket_grant_source.clone(), document_execution_target_lease, seed, document_cancel.clone()).await;
+         let weak_host = Arc::downgrade(&self.core.inner);
+@@ -83,18 +83,18 @@
+         ArtifactChannelsOf { cmd_tx, document_key, runner: runner_ticket, channel_backbone }
+     }
+ 
+-    pub async fn subscribe(&self, document_id: &str) -> broadcast::Receiver<ArtifactEvent> {
++    pub async fn subscribe(&self, document_id: &str) -> ArtifactEventReceiver {
+         self.core.subscribe(document_id).await
+     }
+ 
+-    pub async fn subscribe_key(&self, document_key: &ArtifactDocumentKey) -> broadcast::Receiver<ArtifactEvent> {
++    pub async fn subscribe_key(&self, document_key: &ArtifactDocumentKey) -> ArtifactEventReceiver {
+         self.core.subscribe_key(document_key).await
+     }
+ 
+-    /// 📡️ Hands every event of one open document to `on_event`, in order, on `reactor`, until the document closes; no receiver type appears in the signature.
+-    pub fn pump_events_key(&self, reactor: &DocumentSocketReactor, document_key: &ArtifactDocumentKey, on_event: impl FnMut(ArtifactEvent) + Send + 'static) {
++    /// 📡️ Hands every event of one open document to `on_event` on `reactor` until the document closes, taking content only while `admits_content` has room; no receiver type appears in the signature.
++    pub fn pump_events_key(&self, reactor: &DocumentSocketReactor, document_key: &ArtifactDocumentKey, admits_content: impl FnMut(&std::task::Waker) -> bool + Send + 'static, on_event: impl FnMut(ArtifactEvent) + Send + 'static) {
+         let events = semio_framework_async::poll::resolve_ready(self.subscribe_key(document_key));
+-        reactor.spawn(pump_events(events, on_event));
++        reactor.spawn(pump_events(events, admits_content, on_event));
+     }
+ 
+     pub async fn send(&self, document_id: &str, message: ArtifactActorMsg) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/README.md
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/README.md
+@@ -15,7 +15,7 @@
+ expressed as new events, so it is a document replacement: the host reloads the store from
+ the archive by replaying its events — nothing is pushed into (or merged by) the live store.
+ 
+-## 🚫️async: E1 pure sync body — `broadcast::Sender::send` never suspends. Declaring this
++## 🚫️async: E1 pure sync body — `ArtifactEventSender::send` never suspends. Declaring this
+ 
+ `async fn` forced `&ArtifactActor` to live across an await, which demanded
+ `ArtifactActor: Sync` from every `!Sync` field it owns (the folder watcher's `Receiver`,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/📨️actor-hub-frames-acks-and-delivery/🦀️.rs
+@@ -272,7 +272,7 @@
+         self.emit(ArtifactEvent::DocumentArchiveReplaced { archive: bytes });
+     }
+ 
+-    /// 🚫️async: E1 pure sync body — `broadcast::Sender::send` never suspends. Declaring this See [design notes](README.md).
++    /// 🚫️async: E1 pure sync body — `ArtifactEventSender::send` never suspends. Declaring this See [design notes](README.md).
+     pub(super) fn emit(&self, event: ArtifactEvent) {
+         let _ = self.events.send(event);
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🔌️actor-socket-types-bootstrap-control-and-folder-endpoint/🦀️.rs
+@@ -72,7 +72,7 @@
+ pub(super) struct NativeBootstrapControl {
+     pub cancelled: bool,
+     pub now_ms: u64,
+-    pub events: broadcast::Sender<ArtifactEvent>,
++    pub events: ArtifactEventSender,
+ }
+ 
+ impl ArtifactBootstrapControl for NativeBootstrapControl {
+@@ -168,7 +168,7 @@
+     pub actor_identity_grant: semio_framework_value::RetainedCloneGrant,
+     pub actor_identity_progress: semio_framework_value::RetainedCloneProgress,
+     pub remote: ChannelBackboneRemote,
+-    pub events: broadcast::Sender<ArtifactEvent>,
++    pub events: ArtifactEventSender,
+     pub cmd_rx: ArtifactMailboxReceiver,
+     pub(super) folder: Option<FolderEndpoint>,
+     pub(super) folder_watch_path: Option<PathBuf>,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🦀️.rs
+@@ -1,11 +1,10 @@
+ //! 🎭️ The native document actor: one finite-turn actor per open document on the process WorkerPool, its runner, and the native `ArtifactHost` that owns them.
+ 
+-use semio_os_store_sync::{acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, rollback_envelope, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, stamp_session, transition_refusal, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
++use semio_os_store_sync::{acknowledged_edited_head, ARTIFACT_BOOTSTRAP_DEADLINE_MS, ArtifactActorConfig, ArtifactActorMsg, ArtifactChannelsOf, ArtifactDocumentKey, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, ArtifactHostCore, ArtifactHostState, ArtifactMailboxClose, ArtifactMailboxReceiver, ArtifactSyncStatus, SyncWriteFailure, CommandAckOutcome, CommandRejectionCode, CommandRejectionDetail, DOCUMENT_LINK_SHORTAGE_POLICY, DocumentBackboneRetentionV1, DocumentLink, DocumentLinkEvent, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, actor_identity_admission_admits, actor_seed, add_actor_identity_progress, admit_remote_envelopes, artifact_mailbox_pair, canonical_pair_baseline, decode_document_backbone_message_exact, document_admission_refuses_access, document_archive_hash, document_link_terminal_message, document_pack_schema_hash, frontier_reaches, history_edit_from_envelope, hub_ws_url, next_timestamp, note_authored_envelopes, now_ms, presence_from_bytes, presence_to_bytes, rebootstrap_control, rollback_envelope, settle_committed_envelopes, spr_history, history_events_in_turn, actor_identity_turn, spr_op_ids, stamp_session, transition_refusal, validate_artifact_bootstrap_identity, wire_envelopes_with_original_actor};
+ use semio_os_spr::{AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationMessage, OpBinary, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_text_io::ArtifactPackFiles;
+ use semio_os_store_backbone::{BackboneMessage, ChannelBackbone, ChannelBackboneRemote};
+ use crate::lifted_sync::{FolderEventLogStorage, FolderTextStorage};
+-use tokio::sync::broadcast;
+ use futures::{SinkExt, StreamExt};
+ use std::collections::HashSet;
+ use std::path::{Path, PathBuf};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🌐️document-socket-reactor/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🧪️tests/🌐️document-socket-reactor/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🌐️ The document-socket reactor port: one shared reactor, entered scopes, detached tasks and the ordered event pump. See [`super`].
+ 
+ use super::{pump_events, DocumentSocketReactor};
+-use semio_os_store_sync::ArtifactEvent;
++use semio_os_store_sync::{ArtifactEvent, ArtifactEventBounds, ArtifactEventBudget, ArtifactEventSender, ARTIFACT_EVENT_BACKLOG_CODE};
+ use std::sync::mpsc;
+ use std::time::Duration;
+ 
+@@ -37,12 +37,13 @@
+ 
+ #[test]
+ fn the_pump_delivers_every_event_in_order_and_ends_when_the_document_closes() {
+-    let (sender, receiver) = tokio::sync::broadcast::channel(8);
+-    sender.send(ArtifactEvent::DocumentBackbone { message: b"first".to_vec() }).expect("a receiver is subscribed");
+-    sender.send(ArtifactEvent::DocumentBackbone { message: b"second".to_vec() }).expect("a receiver is subscribed");
++    let sender = ArtifactEventSender::new(&ArtifactEventBudget::default());
++    let receiver = sender.subscribe();
++    sender.send(ArtifactEvent::DocumentBackbone { message: b"first".to_vec() });
++    sender.send(ArtifactEvent::DocumentBackbone { message: b"second".to_vec() });
+     drop(sender);
+     let mut seen = Vec::new();
+-    semio_framework_async::block_on(pump_events(receiver, |event| {
++    semio_framework_async::block_on(pump_events(receiver, |_| true, |event| {
+         if let ArtifactEvent::DocumentBackbone { message } = event {
+             seen.push(String::from_utf8(message).expect("the fixture bytes are text"));
+         }
+@@ -51,17 +52,18 @@
+ }
+ 
+ #[test]
+-fn a_lagging_receiver_skips_the_lost_events_and_keeps_pumping() {
+-    let (sender, receiver) = tokio::sync::broadcast::channel(2);
++fn a_subscription_that_fell_behind_pumps_the_backlog_conflict_and_ends() {
++    let sender = ArtifactEventSender::new(&ArtifactEventBudget::new(ArtifactEventBounds { subscription_bytes: 2, total_bytes: 1024 }));
++    let receiver = sender.subscribe();
+     for label in ["a", "b", "c", "d"] {
+-        sender.send(ArtifactEvent::DocumentBackbone { message: label.as_bytes().to_vec() }).expect("a receiver is subscribed");
++        sender.send(ArtifactEvent::DocumentBackbone { message: label.as_bytes().to_vec() });
+     }
+-    drop(sender);
+     let mut seen = Vec::new();
+-    semio_framework_async::block_on(pump_events(receiver, |event| {
+-        if let ArtifactEvent::DocumentBackbone { message } = event {
+-            seen.push(String::from_utf8(message).expect("the fixture bytes are text"));
+-        }
++    semio_framework_async::block_on(pump_events(receiver, |_| true, |event| {
++        seen.push(match event {
++            ArtifactEvent::Conflict(message) => message.code.0.to_string(),
++            other => format!("{other:?}"),
++        });
+     }));
+-    assert_eq!(seen, vec!["c".to_string(), "d".to_string()]);
++    assert_eq!(seen, vec![ARTIFACT_EVENT_BACKLOG_CODE.to_string()]);
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🦀️.rs
+@@ -43,6 +43,13 @@
+     artifact_actor_message_bytes, ArtifactEvent, ArtifactSyncStatus, RemoteState, SyncWriteFailure,
+ };
+ 
++#[path = "📬️event-delivery/🦀️.rs"]
++mod event_delivery;
++pub use event_delivery::{
++    artifact_delivery, ArtifactDelivery, ArtifactEventBounds, ArtifactEventBudget, ArtifactEventReceiver, ArtifactEventSender, ArtifactEventTryRecvError,
++    ArtifactEventsClosed, ARTIFACT_EVENT_BACKLOG_CODE, ARTIFACT_EVENT_BACKLOG_MESSAGE, ARTIFACT_CONTENT_WAIT_CODE, ARTIFACT_EVENT_LOSSY_MAXIMUM,
++};
++
+ #[path = "🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs"]
+ mod backbone_retention_bootstrap_and_command_acks;
+ pub use backbone_retention_bootstrap_and_command_acks::{
+@@ -105,7 +112,6 @@
+ use semio_os_store_engine::lifted_store::ArtifactStore;
+ use semio_os_store_text_io::text_format::ArtifactTextFiles;
+ use semio_framework_value_derive::{FromValue, ToValue};
+-use tokio::sync::broadcast;
+ 
+ //#region 🔖️Endpoints
+ // 🧱️ `ArtifactId` names the document of every envelope `envelopes_from_history_edit` rebuilds off an spr
+@@ -297,6 +303,9 @@
+ //#endregion 🔖️BlobStoreImpl
+ 
+ #[cfg(test)]
++#[path = "🧪️tests/🔬️event-delivery/🦀️.rs"]
++mod event_delivery_tests;
++#[cfg(test)]
+ #[path = "🧪️tests/🔬️persistence-data-class/🦀️.rs"]
+ mod persistence_data_class_tests;
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️backbone-parity/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️backbone-parity/🦀️.rs
+@@ -1,7 +1,7 @@
+ use semio_framework_test_fixtures::fixture_path;
+ 
+ use super::{
+-    artifact_mailbox_pair, ensure_demo_codec_registered, presence_to_bytes, ActorId, ArtifactActorConfig, ArtifactEvent, Bootstrap, ChannelBackbone, ClientFrame, CommandAckOutcome, DemoMutation, DemoSnapshot, MutationEnvelope,
++    artifact_mailbox_pair, ensure_demo_codec_registered, presence_to_bytes, ActorId, ArtifactActorConfig, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, Bootstrap, ChannelBackbone, ClientFrame, CommandAckOutcome, DemoMutation, DemoSnapshot, MutationEnvelope,
+     PersistenceBinding, PresencePeer, RemoteState, RuntimeFrontierSummary, ServerFrame, AckStage, ApplyOutcome,
+ };
+ use semio_os_store_sync_native::native_actor;
+@@ -11,7 +11,6 @@
+ use serde_json::Value;
+ use std::collections::BTreeSet;
+ use std::sync::Arc;
+-use tokio::sync::broadcast;
+ use tokio_tungstenite::tungstenite::Message;
+ 
+ fn parity_pool() -> Arc<semio_framework_async::WorkerPool> {
+@@ -84,7 +83,7 @@
+ 
+ struct ParityHarness {
+     actor: native_actor::ArtifactActor,
+-    events: broadcast::Receiver<ArtifactEvent>,
++    events: ArtifactEventReceiver,
+     observed_events: Vec<String>,
+     outgoing: Vec<String>,
+     last_outcome: Option<String>,
+@@ -100,7 +99,8 @@
+         ensure_demo_codec_registered().await;
+         let (_, remote) = ChannelBackbone::pair("backbone-parity").await;
+         let (_, receiver) = artifact_mailbox_pair();
+-        let (events_tx, events) = broadcast::channel(64);
++        let events_tx = ArtifactEventSender::new(&Default::default());
++        let events = events_tx.subscribe();
+         let actor = native_actor::ArtifactActor::new(
+             parity_pool(),
+             ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64}, 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️document-echo-suppression/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️document-echo-suppression/🦀️.rs
+@@ -13,6 +13,7 @@
+     include_str!("../../🚨️sync-errors-actor-identity-and-envelope-serde/🦀️.rs"),
+     include_str!("../../🗄️persistence-binding-actor-config-and-messages/🦀️.rs"),
+     include_str!("../../📬️artifact-mailbox/🦀️.rs"),
++    include_str!("../../📬️event-delivery/🦀️.rs"),
+     include_str!("../../📡️actor-message-bytes-status-and-events/🦀️.rs"),
+     include_str!("../../🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs"),
+     include_str!("../../🧵️backbone-worker-wire-and-history-envelopes/🦀️.rs"),
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️event-delivery/🦀️.rs
+@@ -0,0 +1,237 @@
++//! 📬️ Language-agnostic document event delivery fixture — Rust runner. `tokio`'s unbounded channel, which never drops, is the independent oracle of every history.
++
++use super::{artifact_delivery, ArtifactDelivery, ArtifactEvent, ArtifactEventBounds, ArtifactEventBudget, ArtifactEventReceiver, ArtifactEventSender, ArtifactEventTryRecvError, ArtifactEventsClosed, ArtifactSyncStatus, DocumentLinkStatus, MutationMessage, ARTIFACT_EVENT_BACKLOG_CODE, ARTIFACT_EVENT_LOSSY_MAXIMUM};
++
++const FIXTURE: &str = include_str!("../../../🧪️tests/🧫️fixtures/document-event-delivery-v1/🔣️.json");
++
++fn label(event: &ArtifactEvent) -> String {
++    match event {
++        ArtifactEvent::DocumentBackbone { message } => String::from_utf8(message.clone()).expect("the fixture bytes are text"),
++        ArtifactEvent::DocumentArchiveReplaced { archive } => format!("archive:{}", archive.len()),
++        ArtifactEvent::Status(status) => format!("status:{}", status.pending_mutations),
++        ArtifactEvent::Conflict(message) => message.code.0.to_string(),
++        other => panic!("unexpected event {other:?}"),
++    }
++}
++
++fn drain(receiver: &mut ArtifactEventReceiver, history: &mut Vec<String>) -> ArtifactEventTryRecvError {
++    loop {
++        match receiver.try_recv() {
++            Ok(event) => history.push(label(&event)),
++            Err(error) => return error,
++        }
++    }
++}
++
++fn message(index: usize, bytes: usize) -> ArtifactEvent {
++    let mut message = format!("{index}:").into_bytes();
++    message.resize(bytes, b'x');
++    ArtifactEvent::DocumentBackbone { message }
++}
++
++fn status(pending_mutations: usize) -> ArtifactEvent {
++    ArtifactEvent::Status(ArtifactSyncStatus { pending_mutations, ..ArtifactSyncStatus::default() })
++}
++
++#[test]
++fn every_fixture_case_delivers_the_whole_history_or_ends_without_a_gap() {
++    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture json");
++    let number = |value: &serde_json::Value| value.as_u64().map(|value| value as usize);
++    let bounds = ArtifactEventBounds::default();
++    assert_eq!((Some(bounds.subscription_bytes), Some(bounds.total_bytes)), (number(&fixture["bounds"]["subscription"]), number(&fixture["bounds"]["total"])));
++    for case in fixture["cases"].as_array().expect("cases") {
++        let name = case["name"].as_str().expect("name");
++        let budget = ArtifactEventBudget::new(ArtifactEventBounds { subscription_bytes: number(&case["bound"]).unwrap_or(bounds.subscription_bytes), total_bytes: number(&case["total"]).unwrap_or(bounds.total_bytes) });
++        let sender = ArtifactEventSender::new(&budget);
++        let mut subscribers: Vec<_> = case["subscribers"].as_object().expect("subscribers").iter().map(|(reader, outcome)| (reader.as_str(), outcome.as_str().expect("outcome"), sender.subscribe(), Vec::new())).collect();
++        let (oracle_sender, mut oracle) = tokio::sync::mpsc::unbounded_channel();
++        let send = |event: ArtifactEvent| {
++            oracle_sender.send(label(&event)).expect("the oracle listens");
++            sender.send(event);
++        };
++        let mut events = Vec::new();
++        if let Some(bytes) = number(&case["archive"]) {
++            events.push(ArtifactEvent::DocumentArchiveReplaced { archive: vec![1; bytes] });
++        }
++        for index in 0..number(&case["messages"]).expect("messages") {
++            events.push(message(index, number(&case["bytes"]).expect("bytes")));
++            if index % 7 == 0 {
++                events.push(status(index));
++            }
++        }
++        for event in events {
++            send(event);
++            for (reader, _, receiver, history) in &mut subscribers {
++                if *reader == "fast" {
++                    drain(receiver, history);
++                }
++            }
++        }
++        drop(oracle_sender);
++        let mut expected = Vec::new();
++        while let Ok(entry) = oracle.try_recv() {
++            expected.push(entry);
++        }
++        let close = case["close"].as_bool().unwrap_or(false);
++        let kept = if close {
++            drop(sender);
++            None
++        } else {
++            Some(sender)
++        };
++        for (reader, outcome, mut receiver, mut history) in subscribers {
++            let end = drain(&mut receiver, &mut history);
++            if outcome == "complete" {
++                assert_eq!(history, expected, "{name}: {reader}");
++                assert_eq!(end, if close { ArtifactEventTryRecvError::Closed } else { ArtifactEventTryRecvError::Empty }, "{name}: {reader}");
++            } else {
++                assert_eq!(history, vec![ARTIFACT_EVENT_BACKLOG_CODE.to_string()], "{name}: {reader} holds nothing but the conflict");
++                assert_eq!(end, ArtifactEventTryRecvError::Closed, "{name}: {reader}");
++            }
++        }
++        drop(kept);
++    }
++}
++
++#[test]
++fn a_subscription_that_fell_behind_receives_nothing_later_and_leaves_the_others() {
++    let budget = ArtifactEventBudget::new(ArtifactEventBounds { subscription_bytes: 16, total_bytes: 1024 });
++    let sender = ArtifactEventSender::new(&budget);
++    let mut slow = sender.subscribe();
++    let other = ArtifactEventSender::new(&budget);
++    let mut neighbour = other.subscribe();
++    sender.send(message(0, 17));
++    assert_eq!(sender.send(message(1, 4)), 0, "an ended subscription is no longer reached");
++    other.send(message(2, 8));
++    let mut history = Vec::new();
++    assert_eq!(drain(&mut slow, &mut history), ArtifactEventTryRecvError::Closed);
++    assert_eq!(history, vec![ARTIFACT_EVENT_BACKLOG_CODE.to_string()]);
++    assert_eq!(neighbour.try_recv().map(|event| label(&event)), Ok("2:xxxxxx".to_string()));
++}
++
++#[test]
++fn the_first_subscription_receives_what_was_sent_before_it() {
++    let sender = ArtifactEventSender::new(&ArtifactEventBudget::default());
++    sender.send(message(0, 4));
++    let mut first = sender.subscribe();
++    let mut second = sender.subscribe();
++    assert_eq!(first.try_recv().map(|event| label(&event)), Ok("0:xx".to_string()));
++    assert_eq!(second.try_recv().map(|event| label(&event)), Err(ArtifactEventTryRecvError::Empty));
++}
++
++#[test]
++fn loss_tolerant_events_stay_bounded_keep_the_latest_and_never_displace_content() {
++    let sender = ArtifactEventSender::new(&ArtifactEventBudget::default());
++    let mut receiver = sender.subscribe();
++    sender.send(message(0, 4));
++    for pending in 0..1000 {
++        sender.send(status(pending));
++    }
++    sender.send(message(1, 4));
++    let mut history = Vec::new();
++    drain(&mut receiver, &mut history);
++    assert_eq!(history.len(), ARTIFACT_EVENT_LOSSY_MAXIMUM + 2);
++    assert_eq!((history.first().map(String::as_str), history.last().map(String::as_str)), (Some("0:xx"), Some("1:xx")));
++    assert_eq!(history[history.len() - 2], "status:999");
++}
++
++#[test]
++fn a_waiting_receiver_wakes_for_an_event_and_for_the_close() {
++    let sender = ArtifactEventSender::new(&ArtifactEventBudget::default());
++    let mut receiver = sender.subscribe();
++    let producer = std::thread::spawn(move || {
++        std::thread::sleep(std::time::Duration::from_millis(20));
++        sender.send(message(0, 4));
++        std::thread::sleep(std::time::Duration::from_millis(20));
++    });
++    let first = semio_framework_async::block_on(receiver.recv()).map(|event| label(&event));
++    let second = semio_framework_async::block_on(receiver.recv()).map(|event| label(&event));
++    producer.join().expect("the producer returns");
++    assert_eq!(first, Ok("0:xx".to_string()));
++    assert_eq!(second, Err(ArtifactEventsClosed));
++}
++
++#[test]
++fn a_guest_that_refuses_content_gets_it_in_order_later_or_nothing_after_it() {
++    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture json");
++    let number = |value: &serde_json::Value| value.as_u64().map(|value| value as usize);
++    for case in fixture["guest"].as_array().expect("guest cases") {
++        let name = case["name"].as_str().expect("name");
++        let bounds = ArtifactEventBounds::default();
++        let budget = ArtifactEventBudget::new(ArtifactEventBounds { subscription_bytes: number(&case["bound"]).unwrap_or(bounds.subscription_bytes), ..bounds });
++        let sender = ArtifactEventSender::new(&budget);
++        let mut receiver = sender.subscribe();
++        let (oracle_sender, mut oracle) = tokio::sync::mpsc::unbounded_channel();
++        let mut sent = 0;
++        let mut send = |count: usize| {
++            for _ in 0..count {
++                let event = message(sent, number(&case["bytes"]).expect("bytes"));
++                oracle_sender.send(label(&event)).expect("the oracle listens");
++                sender.send(event);
++                sent += 1;
++            }
++        };
++        send(number(&case["messages"]).expect("messages"));
++        let (at, mut times) = (number(&case["refusal"]["at"]).expect("at"), number(&case["refusal"]["times"]).expect("times"));
++        let (mut applied, mut ended) = (Vec::new(), false);
++        for _ in 0..64 {
++            let mut taken = Vec::new();
++            while let Ok(event) = receiver.try_recv() {
++                taken.push(event);
++            }
++            let mut pending = taken.into_iter();
++            while let Some(event) = pending.next() {
++                if matches!(event, ArtifactEvent::Conflict(_)) {
++                    applied.push(label(&event));
++                    continue;
++                }
++                let refused = applied.len() == at && times > 0;
++                times -= usize::from(refused);
++                match artifact_delivery(if refused { Err(case["refusal"]["code"].as_str()) } else { Ok(()) }) {
++                    ArtifactDelivery::Delivered => applied.push(label(&event)),
++                    ArtifactDelivery::Wait => {
++                        receiver.requeue(std::iter::once(event).chain(pending).collect());
++                        break;
++                    }
++                    ArtifactDelivery::End => {
++                        ended = true;
++                        break;
++                    }
++                }
++            }
++            if ended {
++                break;
++            }
++            if times > 0 {
++                send(number(&case["arriving"]).expect("arriving"));
++            }
++        }
++        let mut expected = Vec::new();
++        while let Ok(entry) = oracle.try_recv() {
++            expected.push(entry);
++        }
++        match case["outcome"].as_str().expect("outcome") {
++            "delivered" => assert_eq!(applied, expected, "{name}"),
++            "ended" => assert_eq!(applied, expected[..at], "{name}"),
++            "behind" => assert_eq!(applied, expected[..at].iter().cloned().chain([ARTIFACT_EVENT_BACKLOG_CODE.to_string()]).collect::<Vec<_>>(), "{name}"),
++            other => panic!("{name}: unknown outcome {other}"),
++        }
++    }
++}
++
++#[test]
++fn content_without_room_holds_back_everything_after_it_except_the_end_of_the_link() {
++    let sender = ArtifactEventSender::new(&ArtifactEventBudget::default());
++    let mut receiver = sender.subscribe();
++    let code = DocumentLinkStatus::AccessRevoked.code();
++    sender.send(status(1));
++    sender.send(message(0, 4));
++    sender.send(status(2));
++    sender.send(ArtifactEvent::Conflict(MutationMessage { level: semio_framework_diagnostic::Severity::Error, code: semio_framework_diagnostic::FaultCode::new(code), message: "access was withdrawn".into(), target: Vec::new(), op_index: None }));
++    let mut take = |admitted: bool| receiver.try_recv_admitted(admitted).map(|event| label(&event));
++    assert_eq!(take(false), Ok("status:1".to_string()));
++    assert_eq!(take(false), Ok(code.to_string()));
++    assert_eq!(take(false), Err(ArtifactEventTryRecvError::Empty));
++    assert_eq!(take(true), Ok("0:xx".to_string()));
++    assert_eq!(take(false), Ok("status:2".to_string()));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/♻️rebootstrap-supersession-refusal-and-presence-corpus-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/♻️rebootstrap-supersession-refusal-and-presence-corpus-laws/🦀️.rs
+@@ -10,7 +10,8 @@
+     let baseline = bootstrap.baseline_frontier.clone();
+     let (_, remote) = ChannelBackbone::pair("native-rebootstrap-test").await;
+     let (_, receiver) = artifact_mailbox_pair();
+-    let (events, mut event_rx) = broadcast::channel(32);
++    let events = ArtifactEventSender::new(&Default::default());
++        let mut event_rx = events.subscribe();
+     let mut actor = native_actor::ArtifactActor::new(
+         test_pool(),
+         ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Hub { base_url: "http://hub.local".into(), space_id: "space-reseed".into(), surface: None }], watch_external: false, actor: "rebootstrap-test".into() },
+@@ -68,7 +69,8 @@
+     let baseline = bootstrap.baseline_frontier.clone();
+     let (mut backbone, remote) = ChannelBackbone::pair("native-refused-supersede-test").await;
+     let (_, receiver) = artifact_mailbox_pair();
+-    let (events, mut event_rx) = broadcast::channel(32);
++    let events = ArtifactEventSender::new(&Default::default());
++        let mut event_rx = events.subscribe();
+     let mut actor = native_actor::ArtifactActor::new(
+         test_pool(),
+         ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: vec![PersistenceBinding::Hub { base_url: "http://hub.local".into(), space_id: "space-supersede".into(), surface: None }], watch_external: false, actor: "supersede-test".into() },
+@@ -159,7 +161,8 @@
+         }
+         let (_, remote) = ChannelBackbone::pair(name).await;
+         let (_, receiver) = artifact_mailbox_pair();
+-        let (events, mut observed) = broadcast::channel(64);
++        let events = ArtifactEventSender::new(&Default::default());
++        let mut observed = events.subscribe();
+         let mut actor = native_actor::ArtifactActor::new(
+             test_pool(),
+             ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: document.into(), schema: schema.into(), bindings: vec![PersistenceBinding::Folder { path: dir.path().to_path_buf() }], watch_external: false, actor: "local".into() },
+@@ -223,7 +226,8 @@
+         };
+         let (_, remote) = ChannelBackbone::pair(name).await;
+         let (_, receiver) = artifact_mailbox_pair();
+-        let (events, mut observed) = broadcast::channel(64);
++        let events = ArtifactEventSender::new(&Default::default());
++        let mut observed = events.subscribe();
+         let mut actor = native_actor::ArtifactActor::new(test_pool(), ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: document.into(), schema: schema.into(), bindings: vec![PersistenceBinding::Folder { path }], watch_external: false, actor: "local".into() }, remote, receiver, events, Arc::new(std::sync::RwLock::new(None)), Arc::new(std::sync::RwLock::new(None)), None, semio_framework_async::CancelToken::root_now(),).await;
+         actor.setup_test().await;
+         actor.handle_test_document_archive(bytes.clone()).await;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🦀️.rs
+@@ -6,7 +6,7 @@
+     use semio_framework_test_fixtures::fixture_path;
+ 
+     use super::*;
+-    use semio_os_store_sync::{ARTIFACT_MAILBOX_BYTES, ARTIFACT_MAILBOX_ITEMS, ArtifactActorConfig, ArtifactActorMsg, ArtifactDocumentKey, ArtifactEvent, ArtifactMailboxSendError, ArtifactSyncStatus, CommandAckOutcome, DocumentBackboneRetentionV1, HISTORY_TRANSITION_REFUSED_CODE, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, SyncError, SyncSession, artifact_actor_message_bytes, artifact_mailbox_pair, backbone_worker_wire, decode_document_backbone_message_exact, envelopes_from_history_edit, frontier_reaches, hub_ws_url, presence_to_bytes, rollback_envelope, spr_op_ids, stamp_session};
++    use semio_os_store_sync::{ARTIFACT_MAILBOX_BYTES, ARTIFACT_MAILBOX_ITEMS, ArtifactActorConfig, ArtifactActorMsg, ArtifactDocumentKey, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, ArtifactMailboxSendError, ArtifactSyncStatus, CommandAckOutcome, DocumentBackboneRetentionV1, HISTORY_TRANSITION_REFUSED_CODE, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, SyncError, SyncSession, artifact_actor_message_bytes, artifact_mailbox_pair, backbone_worker_wire, decode_document_backbone_message_exact, envelopes_from_history_edit, frontier_reaches, hub_ws_url, presence_to_bytes, rollback_envelope, spr_op_ids, stamp_session};
+ use semio_os_spr::{AckStage, ActorId, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapPair, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationId, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_sync::fixtures::{ActorFixture, FixtureInbound, load_fixtures};
+ use semio_os_store_sync_native::native_actor::ArtifactHost;
+@@ -16,7 +16,6 @@
+ use semio_os_store_sync_native::lifted_sync::{FOLDER_EVENT_MAGIC, FolderEventLogStorage, FolderTextStorage};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ use semio_framework_value::ValueError;
+-use tokio::sync::broadcast;
+     use semio_os_spr::{decode_client_frame, encode_server_frame};
+     use futures::{SinkExt, StreamExt};
+     use std::sync::atomic::{AtomicUsize, Ordering};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🧰️wait-helpers-and-folder-external-edit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🎭️native-actor-tests-module/🧰️wait-helpers-and-folder-external-edit/🦀️.rs
+@@ -34,11 +34,11 @@
+         }
+     }
+ 
+-    async fn wait_for_event(events: &mut broadcast::Receiver<ArtifactEvent>, predicate: impl FnMut(&ArtifactEvent) -> bool) -> ArtifactEvent {
++    async fn wait_for_event(events: &mut ArtifactEventReceiver, predicate: impl FnMut(&ArtifactEvent) -> bool) -> ArtifactEvent {
+         wait_for_named_event("event", events, predicate).await
+     }
+ 
+-    async fn wait_for_named_event(label: &str, events: &mut broadcast::Receiver<ArtifactEvent>, mut predicate: impl FnMut(&ArtifactEvent) -> bool) -> ArtifactEvent {
++    async fn wait_for_named_event(label: &str, events: &mut ArtifactEventReceiver, mut predicate: impl FnMut(&ArtifactEvent) -> bool) -> ArtifactEvent {
+         let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+         loop {
+             match tokio::time::timeout_at(deadline, events.recv()).await {
+@@ -47,13 +47,12 @@
+                         return event;
+                     }
+                 }
+-                Ok(Err(broadcast::error::RecvError::Lagged(_))) => continue,
+                 other => panic!("no matching {label} before deadline: {other:?}"),
+             }
+         }
+     }
+ 
+-    async fn wait_for_mock_hub_event(label: &str, hub: &MockHub, events: &mut broadcast::Receiver<ArtifactEvent>, mut predicate: impl FnMut(&ArtifactEvent) -> bool) -> ArtifactEvent {
++    async fn wait_for_mock_hub_event(label: &str, hub: &MockHub, events: &mut ArtifactEventReceiver, mut predicate: impl FnMut(&ArtifactEvent) -> bool) -> ArtifactEvent {
+         let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+         let mut observed = Vec::new();
+         loop {
+@@ -64,7 +63,6 @@
+                     }
+                     observed.push(format!("{event:?}"));
+                 }
+-                Ok(Err(broadcast::error::RecvError::Lagged(count))) => observed.push(format!("lagged:{count}")),
+                 other => panic!("no matching {label} before deadline: {other:?}; actor-events={observed:?}; mock-hub={:?}", hub.trace()),
+             }
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/💾️folder-storage-round-trips/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/💾️folder-storage-round-trips/🦀️.rs
+@@ -77,7 +77,7 @@
+     let live = semio_os_spr::encode_document_archive_bytes(&persisted_recursive_document_archive()).expect("encode live recursive archive");
+     let (_, remote) = ChannelBackbone::pair("document-archive-refusal").await;
+     let (_, receiver) = artifact_mailbox_pair();
+-    let (events, _) = broadcast::channel(8);
++    let events = ArtifactEventSender::new(&Default::default());
+     let mut actor = native_actor::ArtifactActor::new(
+         test_pool(),
+         ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "root-1".into(), schema: "s.test.root/1/*".into(), bindings: Vec::new(), watch_external: false, actor: "local".into() },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🕸️hostile-binding-heartbeat-and-wire-fixtures/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🕸️hostile-binding-heartbeat-and-wire-fixtures/🦀️.rs
+@@ -109,7 +109,7 @@
+     let source = Arc::new(BoundSource { admissions: AtomicUsize::new(0), trusted_origin: "http://127.0.0.1:1".into() });
+     let (_, remote) = ChannelBackbone::pair("hostile-binding-test").await;
+     let (_, receiver) = artifact_mailbox_pair();
+-    let (events, _) = broadcast::channel(8);
++    let events = ArtifactEventSender::new(&Default::default());
+     let mut actor = native_actor::ArtifactActor::new(
+         test_pool(),
+         ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64}, 
+@@ -391,7 +391,7 @@
+ async fn artifact_host_presence_heartbeat_owns_cadence_per_document() {
+     let host = ArtifactHost::new(test_pool());
+     let (cmd_tx, cmd_rx) = artifact_mailbox_pair();
+-    let (events, _) = broadcast::channel(1);
++    let events = ArtifactEventSender::new(&Default::default());
+     let runner = native_actor::retained_turn_fixtures::fixture_runner_handle(host.core().pool.clone(), 1, cmd_rx.close_handle());
+     host.core().insert_document(ArtifactDocumentKey::local("doc"), OpenDocument { generation: 1, cancel: semio_framework_async::CancelToken::root_now(), cmd_tx, events, presence: PresenceHeartbeatProducer::default(), runner });
+ 
+@@ -416,7 +416,7 @@
+ async fn artifact_host_presence_heartbeat_stamps_the_observed_tool_run_summary() {
+     let host = ArtifactHost::new(test_pool());
+     let (cmd_tx, cmd_rx) = artifact_mailbox_pair();
+-    let (events, _) = broadcast::channel(1);
++    let events = ArtifactEventSender::new(&Default::default());
+     let runner = native_actor::retained_turn_fixtures::fixture_runner_handle(host.core().pool.clone(), 1, cmd_rx.close_handle());
+     let key = ArtifactDocumentKey::local("doc");
+     host.core().insert_document(key.clone(), OpenDocument { generation: 1, cancel: semio_framework_async::CancelToken::root_now(), cmd_tx, events, presence: PresenceHeartbeatProducer::new(100), runner });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🤝️hub-hello-bootstrap-and-receive-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🤝️hub-hello-bootstrap-and-receive-laws/🦀️.rs
+@@ -45,7 +45,7 @@
+     let baseline = bootstrap.baseline_frontier.clone();
+     let (_, remote) = ChannelBackbone::pair("native-seed-test").await;
+     let (_, receiver) = artifact_mailbox_pair();
+-    let (events, _) = broadcast::channel(8);
++    let events = ArtifactEventSender::new(&Default::default());
+     let mut actor = native_actor::ArtifactActor::new(
+         test_pool(),
+         ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor: "seed-test".into() },
+@@ -89,7 +89,7 @@
+ 
+     let (_, remote) = ChannelBackbone::pair("native-actor-epoch-test").await;
+     let (_, receiver) = artifact_mailbox_pair();
+-    let (events, _) = broadcast::channel(8);
++    let events = ArtifactEventSender::new(&Default::default());
+     let mut actor = native_actor::ArtifactActor::new(
+         test_pool(),
+         ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor: "local-only".into() },
+@@ -161,7 +161,7 @@
+ async fn confirmed_hub_actor(name: &str, socket_actor: &str) -> (native_actor::ArtifactActor, tokio_tungstenite::WebSocketStream<tokio::net::TcpStream>) {
+     let (_, remote) = ChannelBackbone::pair(name).await;
+     let (_, receiver) = artifact_mailbox_pair();
+-    let (events, _) = broadcast::channel(8);
++    let events = ArtifactEventSender::new(&Default::default());
+     let mut actor = native_actor::ArtifactActor::new(
+         test_pool(),
+         ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "authored-stamps".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor: name.into() },
+@@ -238,7 +238,8 @@
+     let baseline = bootstrap.baseline_frontier.clone();
+     let (mut channel, remote) = ChannelBackbone::pair("native-bootstrap-test").await;
+     let (_, receiver) = artifact_mailbox_pair();
+-    let (events, mut event_rx) = broadcast::channel(32);
++    let events = ArtifactEventSender::new(&Default::default());
++        let mut event_rx = events.subscribe();
+     let mut actor = native_actor::ArtifactActor::new(
+         test_pool(),
+         ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor: "actor-bootstrap-test".into() },
+@@ -309,7 +310,7 @@
+     async fn actor_pair(uri: &str) -> (native_actor::ArtifactActor, ChannelBackbone) {
+         let (channel, remote) = ChannelBackbone::pair(uri).await;
+         let (_, receiver) = artifact_mailbox_pair();
+-        let (events, _) = broadcast::channel(32);
++        let events = ArtifactEventSender::new(&Default::default());
+         let actor = native_actor::ArtifactActor::new(
+             test_pool(),
+             ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor: "actor-bootstrap-test".into() },
+@@ -379,10 +380,11 @@
+ #[semio_framework_async_macros::async_test]
+ async fn bootstrap_sequence_refuses_a_command_tail_that_arrives_before_the_snapshot() {
+     use semio_os_store_backbone::Backbone;
+-    async fn ordered_actor(uri: &str) -> (native_actor::ArtifactActor, ChannelBackbone, broadcast::Receiver<ArtifactEvent>) {
++    async fn ordered_actor(uri: &str) -> (native_actor::ArtifactActor, ChannelBackbone, ArtifactEventReceiver) {
+         let (channel, remote) = ChannelBackbone::pair(uri).await;
+         let (_, receiver) = artifact_mailbox_pair();
+-        let (events, event_receiver) = broadcast::channel(32);
++        let events = ArtifactEventSender::new(&Default::default());
++        let event_receiver = events.subscribe();
+         let actor = native_actor::ArtifactActor::new(
+             test_pool(),
+             ArtifactActorConfig { actor_identity_grant: semio_framework_value::RetainedCloneGrant {maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64},  document_id: "demo".into(), schema: "demo/v1".into(), bindings: Vec::new(), watch_external: false, actor: "actor-order-test".into() },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,6 +1,6 @@
+ use pack::snapshot::ArtifactSqliteSnapshot as _;
+ use pack::snapshot::{ArtifactDsl, ArtifactPack};
+-use semio_os_store_sync::{ARTIFACT_MAILBOX_BYTES, ARTIFACT_MAILBOX_ITEMS, ArtifactActorConfig, ArtifactActorMsg, ArtifactDocumentKey, ArtifactEvent, ArtifactMailboxSendError, ArtifactSyncStatus, CommandAckOutcome, DocumentBackboneRetentionV1, HISTORY_TRANSITION_REFUSED_CODE, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, SyncError, SyncSession, artifact_actor_message_bytes, artifact_mailbox_pair, backbone_worker_wire, decode_document_backbone_message_exact, envelopes_from_history_edit, frontier_reaches, hub_ws_url, presence_to_bytes, rollback_envelope, spr_op_ids, stamp_session};
++use semio_os_store_sync::{ARTIFACT_MAILBOX_BYTES, ARTIFACT_MAILBOX_ITEMS, ArtifactActorConfig, ArtifactActorMsg, ArtifactDocumentKey, ArtifactEvent, ArtifactEventReceiver, ArtifactEventSender, ArtifactMailboxSendError, ArtifactSyncStatus, CommandAckOutcome, DocumentBackboneRetentionV1, HISTORY_TRANSITION_REFUSED_CODE, OpenDocument, PersistenceBinding, PresenceHeartbeatProducer, RemoteState, SyncError, SyncSession, artifact_actor_message_bytes, artifact_mailbox_pair, backbone_worker_wire, decode_document_backbone_message_exact, envelopes_from_history_edit, frontier_reaches, hub_ws_url, presence_to_bytes, rollback_envelope, spr_op_ids, stamp_session};
+ use semio_os_spr::{AckStage, ActorId, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapPair, Bootstrap, ClientFrame, Lane, MutationEnvelope, MutationId, PresencePeer, PresenceToolRun, RuntimeFrontierSummary, ServerFrame, decode_envelopes, decode_server_frame, encode_client_frame, encode_envelopes};
+ use semio_os_store_sync::fixtures::{ActorFixture, FixtureInbound, load_fixtures};
+ use semio_os_store_sync_native::native_actor::ArtifactHost;
+@@ -10,7 +10,6 @@
+ use semio_os_store_sync_native::lifted_sync::{FOLDER_EVENT_MAGIC, FolderEventLogStorage, FolderTextStorage};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ use semio_framework_value::ValueError;
+-use tokio::sync::broadcast;
+ use semio_os_spr::{ArtifactId, Edit, Mutation, MutationComposition, MutationDiff, MutationDiffParticipation, MutationInvertibility, MutationLanguageSurface, MutationLeafDescriptor, MutationOutcomeClass, OpBinary, OpText};
+ use semio_os_store_codec_factory::lifted_store::artifact_codec;
+ use semio_os_store_document::create_document_envelope;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/document-event-delivery-v1/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "law": "A document event queue never overwrites content: every subscription receives the whole history in order, or ends on the backlog conflict and receives nothing after a gap.",
++  "bounds": { "subscription": 16777216, "total": 67108864 },
++  "cases": [
++    { "name": "more than 256 events before the subscriber reads", "messages": 1000, "bytes": 64, "subscribers": { "late": "complete" } },
++    { "name": "more than 1 MiB in few events", "messages": 8, "bytes": 204800, "subscribers": { "late": "complete" } },
++    { "name": "exactly at the real bound", "messages": 16, "bytes": 1048576, "subscribers": { "late": "complete" } },
++    { "name": "crossing the real bound", "messages": 20, "bytes": 1048576, "subscribers": { "late": "behind" } },
++    { "name": "two subscribers with one slow", "messages": 100, "bytes": 1024, "bound": 8192, "subscribers": { "fast": "complete", "late": "behind" } },
++    { "name": "close while behind", "messages": 300, "bytes": 64, "close": true, "subscribers": { "late": "complete" } },
++    { "name": "close after crossing the bound", "messages": 100, "bytes": 1024, "bound": 4096, "close": true, "subscribers": { "late": "behind" } },
++    { "name": "an archive larger than the bound with its tail", "messages": 4, "bytes": 64, "bound": 1024, "archive": 4096, "subscribers": { "late": "complete" } },
++    { "name": "a tail larger than the bound after an archive", "messages": 40, "bytes": 64, "bound": 1024, "archive": 4096, "subscribers": { "late": "behind" } },
++    { "name": "the total bound ends the largest holder", "messages": 20, "bytes": 1024, "total": 12288, "subscribers": { "fast": "complete", "late": "behind", "other": "behind" } }
++  ],
++  "guest": [
++    { "name": "refused while loading then delivered in order", "messages": 40, "bytes": 64, "arriving": 5, "refusal": { "at": 10, "code": "document.loading", "times": 4 }, "outcome": "delivered" },
++    { "name": "refused while loading until the bound is passed", "messages": 40, "bytes": 64, "arriving": 20, "bound": 4096, "refusal": { "at": 10, "code": "document.loading", "times": 1000 }, "outcome": "behind" },
++    { "name": "refused for good", "messages": 40, "bytes": 64, "arriving": 5, "refusal": { "at": 10, "code": "app.command.rejected", "times": 1 }, "outcome": "ended" },
++    { "name": "refused without a code", "messages": 40, "bytes": 64, "arriving": 0, "refusal": { "at": 0, "code": null, "times": 1 }, "outcome": "ended" }
++  ],
++  "journal": { "messages": 40, "bytes": 1048576, "taken": 17 },
++  "waits": [
++    { "name": "a tail larger than the journal bound, then live", "journal": 0, "tail": 40, "wait": "live" },
++    { "name": "an acknowledgement while the journal is full", "journal": 17, "tail": 2, "wait": "acknowledged" }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🐚️plugin-bridge/🔌️plugin-module-loader/🔌️plugin-handle/🟦️.ts
+@@ -3,7 +3,7 @@
+  *
+  * 🧱️ Child module of {@link ../🟦️.ts | loadPluginModule}: each function builds one group of the handle's closure state and helpers and returns them for the later groups. */
+ import { activationReasonForAppId } from "@semio-tech/framework";
+-import { AppChannelClient, faultDisplayMessage } from "@semio-tech/framework/app-channel";
++import { AppChannelClient, decodeFaultFromWire, faultDisplayMessage } from "@semio-tech/framework/app-channel";
+ import { type AppFrameValue, decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
+ import { decodePackValue, decodePackWire, encodePackValue } from "@semio-tech/framework/packs";
+ import { decodeCausalEnvelopeBatch } from "@semio-tech/framework-replication";
+@@ -144,7 +144,7 @@
+     applyMutations: async (instanceId, operations) => {
+       const frames = await requireChannel(instanceId).applyEnvelopes(decodeCausalEnvelopeBatch(Array.from(operations), { encode: encodePackValue, decode: decodePackValue }));
+       const failed = frames.find((frame) => "Error" in frame);
+-      if (failed && "Error" in failed) throw new Error(faultDisplayMessage(failed.Error.fault, decodePackValue));
++      if (failed && "Error" in failed) throw Object.assign(new Error(faultDisplayMessage(failed.Error.fault, decodePackValue)), { fault: decodeFaultFromWire(failed.Error.fault, decodePackValue) });
+     },
+     importAppMedia: async (instanceId, port, descriptor, data) => {
+       const frames = await requireChannel(instanceId).mediaIn(port, descriptor, data);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📖️shell-vocab/🏠️host-conflict-and-plugin-vocab/🦀️.rs
+@@ -59,6 +59,10 @@
+         ("conflict.degraded", true) => Some("Beeinträchtigt"),
+         ("conflict.hubRejected", false) => Some("Change refused by the hub"),
+         ("conflict.hubRejected", true) => Some("Änderung vom Hub abgelehnt"),
++        ("conflict.behind", false) => Some("This window fell too far behind and stopped receiving changes to this document. Changes you make here are no longer shared. Close the document and open it again."),
++        ("conflict.behind", true) => Some("Dieses Fenster ist zu weit zurückgefallen und erhält keine Änderungen an diesem Dokument mehr. Änderungen, die du hier machst, werden nicht mehr geteilt. Schließe das Dokument und öffne es erneut."),
++        ("conflict.undecodable", false) => Some("Document restore failed"),
++        ("conflict.undecodable", true) => Some("Dokumentwiederherstellung fehlgeschlagen"),
+         ("conflict.hubTransformed", false) => Some("Change adjusted"),
+         ("conflict.hubTransformed", true) => Some("Änderung angepasst"),
+         ("conflict.hubConcurrentEdit", false) => Some("Someone else changed the same part at the same time"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🔬️native-socket-probe/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🔬️native-socket-probe/🦀️.rs
+@@ -145,7 +145,7 @@
+     use dsl::os_directory::client::{native::NativeDirectoryTransport, DirectoryClient};
+     use dsl::os_directory::identity::claimed_local_hub_credential;
+     use dsl::os_spr::{ActorId, ArtifactDiff, CausalPayload, ArtifactId, HybridLogicalTimestamp, InverseMutation, MutationEnvelope, MutationId, SchemaId};
+-    use dsl::os_store::sync::{ArtifactActorConfig, ArtifactActorMsg, ArtifactDocumentKey, ArtifactEvent, ArtifactHost, CommandAckOutcome, PersistenceBinding};
++    use dsl::os_store::sync::{ArtifactActorConfig, ArtifactActorMsg, ArtifactDocumentKey, ArtifactEvent, ArtifactEventTryRecvError, ArtifactHost, CommandAckOutcome, PersistenceBinding};
+     use semio_framework_actor::{ActorId as DirectoryActorId, PackageId as DirectoryPackageId};
+     use semio_framework_async::ScopeOwner;
+     use semio_os_services::{ComputePool, TokioHostRuntime};
+@@ -220,8 +220,8 @@
+                     return 0;
+                 }
+             }
+-            Ok(_) | Err(tokio::sync::broadcast::error::TryRecvError::Empty) | Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {}
+-            Err(tokio::sync::broadcast::error::TryRecvError::Closed) => break,
++            Ok(_) | Err(ArtifactEventTryRecvError::Empty) => {}
++            Err(ArtifactEventTryRecvError::Closed) => break,
+         }
+         std::thread::sleep(std::time::Duration::from_millis(10));
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📡️js-calls-and-operation-publications/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/📡️js-calls-and-operation-publications/🦀️.rs
+@@ -36,13 +36,17 @@
+ 
+ #[cfg(target_arch = "wasm32")]
+ /// 📦️ Calls a bridge function whose arguments are one instance id and byte payloads.
+-pub(super) async fn call_js_bytes(handle: &Rc<JsValue>, name: &str, instance_id: u32, payloads: &[&[u8]]) -> Result<(), String> {
++pub(super) async fn call_js_bytes(handle: &Rc<JsValue>, name: &str, instance_id: u32, payloads: &[&[u8]]) -> Result<(), ProgramFault> {
+     let args = Array::new();
+     args.push(&JsValue::from_f64(f64::from(instance_id)));
+     for payload in payloads {
+         args.push(&js_sys::Uint8Array::from(*payload));
+     }
+-    call_js(handle, name, &args).await.map(|_| ())
++    let result = get_fn(handle.as_ref(), name)?.apply(&JsValue::NULL, &args).map_err(|error| js_program_fault(&format!("{name} failed"), &error))?;
++    if let Some(promise) = result.dyn_ref::<js_sys::Promise>() {
++        JsFuture::from(promise.clone()).await.map_err(|error| js_program_fault(&format!("{name} promise failed"), &error))?;
++    }
++    Ok(())
+ }
+ 
+ #[cfg(target_arch = "wasm32")]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🧳️wasm-program-exchange/🦀️.rs
+@@ -444,7 +444,7 @@
+         match outcome {
+             protocol::DocumentArchiveLoadOutcome::Ready => Ok(ahead),
+             protocol::DocumentArchiveLoadOutcome::Cancelled => Err(DOCUMENT_LOAD_CANCELLED.to_string().into()),
+-            protocol::DocumentArchiveLoadOutcome::Fault(fault) => Err(app_frame_error_message(&fault, &[]).into()),
++            protocol::DocumentArchiveLoadOutcome::Fault(fault) => Err(app_frame_program_fault(&fault, &[])),
+         }
+     }
+ 
+@@ -470,7 +470,7 @@
+                         progress(&status);
+                     }
+                 }
+-                Some(Err(protocol::DocumentArchiveLoadRefusal::Refused(fault))) => return Err((app_frame_error_message(&fault, &[])).into()),
++                Some(Err(protocol::DocumentArchiveLoadRefusal::Refused(fault))) => return Err(app_frame_program_fault(&fault, &[])),
+                 Some(Err(protocol::DocumentArchiveLoadRefusal::Unanswered)) | None => return Err((format!("document archive load: the plugin sent no answer for seq {seq}")).into()),
+             }
+         }
+@@ -485,6 +485,9 @@
+         let envelopes = protocol::decode_envelopes(operations).map_err(|error| error.to_string())?;
+         let seq = next_seq();
+         let outcome = exchange(client, instance_id, vec![AppCommand::ApplyEnvelopes { seq, envelopes }]).await?;
++        if let Some(AppFrame::Error { fault, report, .. }) = outcome.frames.iter().find(|frame| matches!(frame, AppFrame::Error { in_reply_to: Some(reply), .. } if *reply == seq)) {
++            return Err(app_frame_program_fault(fault, report));
++        }
+         expect_done(&outcome.frames, seq)
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🔖️identity-and-types/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🔖️identity-and-types/🦀️.rs
+@@ -49,6 +49,8 @@
+     pub preferences: ChromePrefsState,
+     /// 🧯️ The one live non-fatal notice — see `🧯️TransientNoticeAndAgentOverlays`.
+     pub transient_notice: Option<ShellTransientNotice>,
++    /// ⏸️ When remote document content that had to wait is tried again.
++    pub sync_retry_at_ms: Option<f64>,
+     /// 📣️ The structured guest refusal behind the dispatch-fault string the funnel classifies next — see [`RefusedGuestFault`].
+     pub refused_guest_fault: Option<RefusedGuestFault>,
+     #[cfg(not(target_arch = "wasm32"))]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🗨️chrome-overlays-and-tour/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🗨️chrome-overlays-and-tour/🦀️.rs
+@@ -32,6 +32,9 @@
+     pub shown_at_ms: f64,
+ }
+ 
++/// ⏰️ How long after a retry is due the shell is woken for it, so the frame pump's own cadence has elapsed by then.
++const SYNC_RETRY_WAKE_MARGIN_MS: f64 = 100.0;
++
+ impl ShellChromeBuildState {
+     /// 🧯️ Shows a non-blocking, auto-dismissing notice, replacing whatever is currently showing —
+     /// `showTransientNotice`'s own contract ("only one can render at a time").
+@@ -55,12 +58,15 @@
+     pub fn next_deadline_ms(&self, now_ms: f64) -> Option<f64> {
+         let tooltip = self.tooltip_hover.as_ref().filter(|hover| !chrome_tooltip_ready(hover, now_ms)).map(|hover| hover.started_ms + CHROME_TOOLTIP_DELAY_MS);
+         let notice = self.transient_notice.as_ref().map(|notice| notice.shown_at_ms + TRANSIENT_NOTICE_AUTO_DISMISS_MS);
+-        match (tooltip, notice) {
+-            (Some(tooltip), Some(notice)) => Some(tooltip.min(notice)),
+-            (Some(deadline), None) | (None, Some(deadline)) => Some(deadline),
+-            (None, None) => None,
+-        }
++        let retry = self.sync_retry_at_ms.map(|at_ms| at_ms + SYNC_RETRY_WAKE_MARGIN_MS);
++        [tooltip, notice, retry].into_iter().flatten().min_by(f64::total_cmp)
+     }
++
++    /// ⏸️ Whether waiting document content still rests; a due time is forgotten.
++    pub fn sync_retry_waiting(&mut self, now_ms: f64) -> bool {
++        self.sync_retry_at_ms = self.sync_retry_at_ms.filter(|at_ms| now_ms < *at_ms);
++        self.sync_retry_at_ms.is_some()
++    }
+ }
+ 
+ /// 📣️ The structured guest refusal behind one dispatch-fault string (design §20.12): the guest's own `Fault` — its code,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🎬️shell-actions/🦀️.rs
+@@ -5,6 +5,9 @@
+ use super::*;
+ 
+ //#region ShellActions
++/// ⏱️ How long a waiting content event rests before the guest is asked again.
++const SYNC_CONTENT_RETRY_MS: f64 = 500.0;
++
+ impl SyncState {
+     pub fn mint_sync_binding_generation(&mut self) -> Result<u64, String> {
+         let generation = self.next_sync_binding_generation;
+@@ -84,6 +87,49 @@
+         }
+     }
+ 
++    /// 🚥️ Settles a content event the guest refused: `true` when it has to wait ([`Self::hold_sync_content`]); any other refusal is told
++    /// and ends the subscription, so nothing later is applied.
++    pub fn refused_sync_content(&mut self, refusal: semio_renderer_wgpu_program_bridge::ProgramFault, prefs: &mut PrefsState, chrome: &mut ChromeState) -> bool {
++        if store_sync::sync::artifact_delivery(Err(refusal.fault.as_ref().map(|fault| fault.code.0.as_str()))) == store_sync::sync::ArtifactDelivery::Wait {
++            return true;
++        }
++        self.sync_terminal_fault = Some(prefs.note_refused_open(refusal, chrome));
++        false
++    }
++
++    /// 🗃️ Loads a replaced document archive into the guest. The guest is asked for its refusal first, with an empty change batch, so a
++    /// waiting archive is not decoded again on every retry.
++    pub async fn restore_sync_archive(&mut self, plugin: Option<&semio_renderer_wgpu_program_bridge::ProgramBridgeEntry>, instance_id: u32, archive: &[u8], prefs: &mut PrefsState, chrome: &mut ChromeState) -> store_sync::sync::ArtifactDelivery {
++        use store_sync::sync::ArtifactDelivery;
++        let loaded = match plugin {
++            None => Err("document plugin owner is missing".to_string().into()),
++            Some(plugin) => match plugin.apply_mutations(instance_id, &store_sync::encode_envelopes(&[])).await {
++                Err(refusal) => Err(refusal),
++                Ok(()) => match store_sync::decode_document_archive_bytes(archive).await {
++                    Ok(decoded) => plugin.load_app_document_archive(instance_id, &decoded).await,
++                    Err(error) => {
++                        chrome.show_transient_notice(shell_chrome_string("conflict.undecodable", prefs.locale_id == "de"), semio_framework::Severity::Error, Some("shell.sync.undecodable"));
++                        self.sync_terminal_fault = Some(error.to_string());
++                        return ArtifactDelivery::End;
++                    }
++                },
++            },
++        };
++        match loaded {
++            Ok(()) => ArtifactDelivery::Delivered,
++            Err(refusal) if self.refused_sync_content(refusal, prefs, chrome) => ArtifactDelivery::Wait,
++            Err(_) => ArtifactDelivery::End,
++        }
++    }
++
++    /// ⏸️ Puts the waiting event and everything after it back into the subscription and asks for the frame that tries them again.
++    pub fn hold_sync_content(&mut self, events: Vec<ArtifactEvent>, chrome: &mut ChromeState) {
++        if let Some(channel) = self.sync_channel.as_mut() {
++            channel.events.requeue(events);
++        }
++        chrome.chrome_build.sync_retry_at_ms = Some(chrome_now_ms() + SYNC_CONTENT_RETRY_MS);
++    }
++
+     pub fn retire_hub_document_status(&mut self, document_key: &str) {
+         self.hub_documents.remove(document_key);
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔖️identity-and-types/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔃️sync/🔖️identity-and-types/🦀️.rs
+@@ -50,7 +50,7 @@
+     pub hub_owner: Option<ShellSeededDocument>,
+     pub binding_generation: u64,
+     pub cmd_tx: ArtifactMailboxSender,
+-    pub events: tokio::sync::broadcast::Receiver<ArtifactEvent>,
++    pub events: store_sync::sync::ArtifactEventReceiver,
+     pub connected_at_ms: i64,
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎬️shell-actions/🦀️.rs
+@@ -42,7 +42,6 @@
+     /// wgpu shell surfacing yet — `RemoteMutations`/rollback already keep document
+     /// state correct; this event is purely informational until a UI is built for it.
+     pub async fn pump_sync_events(&mut self) -> bool {
+-        use tokio::sync::broadcast::error::TryRecvError;
+         #[cfg(not(target_arch = "wasm32"))]
+         let shell_io_changed = self.as_session().poll_shell_io() | self.as_window_actions().poll_original_media().await;
+         #[cfg(target_arch = "wasm32")]
+@@ -95,16 +94,15 @@
+             return true;
+         }
+         let (owner, events) = {
++            if self.chrome.chrome_build.sync_retry_waiting(chrome_now_ms()) {
++                return directory_changed;
++            }
+             let Some(channel) = self.sync.sync_channel.as_mut() else {
+                 return directory_changed;
+             };
+             let mut events: Vec<ArtifactEvent> = Vec::new();
+-            loop {
+-                match channel.events.try_recv() {
+-                    Ok(event) => events.push(event),
+-                    Err(TryRecvError::Empty) | Err(TryRecvError::Closed) => break,
+-                    Err(TryRecvError::Lagged(_)) => continue,
+-                }
++            while let Ok(event) = channel.events.try_recv() {
++                events.push(event);
+             }
+             if events.is_empty() {
+                 return directory_changed;
+@@ -116,38 +114,38 @@
+         let mut changed = directory_changed;
+         let mut document_changed = false;
+         let mut sync_panel_changed = false;
+-        for event in events {
++        let mut behind = false;
++        let mut pending = events.into_iter();
++        let mut held = None;
++        while let Some(event) = pending.next() {
+             match event {
+                 ArtifactEvent::RemoteMutations { envelopes } => {
+-                    if let Some(plugin) = plugin.as_ref() {
+-                        let operations = protocol::encode_envelopes(&envelopes);
+-                        match plugin.apply_mutations(instance_id, &operations).await {
+-                            Ok(()) => {
+-                                changed = true;
+-                                document_changed = true;
++                    let applied = match plugin.as_ref() {
++                        Some(plugin) => plugin.apply_mutations(instance_id, &protocol::encode_envelopes(&envelopes)).await,
++                        None => Err("document plugin owner is missing".to_string().into()),
++                    };
++                    match applied {
++                        Ok(()) => {
++                            changed = true;
++                            document_changed = true;
++                        }
++                        Err(refusal) => {
++                            if self.sync.refused_sync_content(refusal, &mut self.prefs, &mut self.chrome) {
++                                held = Some(ArtifactEvent::RemoteMutations { envelopes });
+                             }
+-                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell apply_mutations failed: {detail}")); },
+                         }
+                     }
+                 }
+                 ArtifactEvent::DocumentArchiveReplaced { archive } => {
+                     self.sync.sync_bootstrap_progress = None;
+-                    if let Some(plugin) = plugin.as_ref() {
+-                        let archive = match protocol::decode_document_archive_bytes(&archive).await {
+-                            Ok(archive) => archive,
+-                            Err(error) => {
+-                                debug_log(&format!("[TRACE] wgpu shell recursive document archive decode failed: {error}"));
+-                                continue;
+-                            }
+-                        };
+-                        match plugin.load_app_document_archive(instance_id, &archive).await {
+-                            Ok(()) => {
+-                                self.as_session().refresh_history_snapshot().await;
+-                                changed = true;
+-                                document_changed = true;
+-                            }
+-                            Err(error) => { let detail = self.prefs.note_refused_open(error, &mut self.chrome); debug_log(&format!("[TRACE] wgpu shell load_app_document_archive failed: {detail}")); },
++                    match self.sync.restore_sync_archive(plugin.as_ref(), instance_id, &archive, &mut self.prefs, &mut self.chrome).await {
++                        store_sync::sync::ArtifactDelivery::Delivered => {
++                            self.as_session().refresh_history_snapshot().await;
++                            changed = true;
++                            document_changed = true;
+                         }
++                        store_sync::sync::ArtifactDelivery::Wait => held = Some(ArtifactEvent::DocumentArchiveReplaced { archive }),
++                        store_sync::sync::ArtifactDelivery::End => {}
+                     }
+                 }
+                 ArtifactEvent::BootstrapProgress { received_bytes, total_bytes, received_chunks, total_chunks } => {
+@@ -177,6 +175,10 @@
+                     if let Some((code, text, severity)) = history_refusal_notice(&message.code.0, self.prefs.active_locale()).filter(|(code, _, _)| !history_refusal_is_silent(code)) {
+                         self.chrome.show_transient_notice(text, severity, Some(code));
+                     }
++                    if message.code.0 == store_sync::sync::ARTIFACT_EVENT_BACKLOG_CODE {
++                        behind = true;
++                        self.sync.sync_terminal_fault = Some(message.message.clone());
++                    }
+                     if let Some(terminal) = shell_sync_link_terminal(&message.code.0) {
+                         self.sync.sync_link = terminal;
+                         self.sync.sync_terminal_fault = Some(message.message);
+@@ -225,10 +227,13 @@
+                 ArtifactEvent::CommandOutcome { .. } => {}
+                 ArtifactEvent::DocumentArchiveAbsent => {}
+             }
+-            if self.sync.sync_terminal_fault.is_some() {
++            if held.is_some() || self.sync.sync_terminal_fault.is_some() {
+                 break;
+             }
+         }
++        if let Some(first) = held {
++            self.sync.hold_sync_content(std::iter::once(first).chain(pending).collect(), &mut self.chrome);
++        }
+         if let Some(error) = self.sync.sync_terminal_fault.take() {
+             debug_log(&format!("[TRACE] wgpu shell retired document-backbone owner after terminal fault: {error}"));
+             let _ = self.as_actions().detach_sync_backbone_internal().await;
+@@ -236,6 +241,9 @@
+             changed = true;
+             document_changed = true;
+         }
++        if behind {
++            self.chrome.show_transient_notice(shell_chrome_string("conflict.behind", self.prefs.locale_id == "de"), semio_framework::Severity::Error, Some(store_sync::sync::ARTIFACT_EVENT_BACKLOG_CODE));
++        }
+         if changed {
+             self.dock.relabel_sync_tab(&self.prefs, &self.sync);
+         }

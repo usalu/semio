@@ -1,0 +1,38 @@
+{
+  "root": [
+    [
+      "first",
+      "second"
+    ],
+    [
+      "third"
+    ]
+  ],
+  "visits": [
+    {
+      "path": [
+        0,
+        0
+      ],
+      "value": "first"
+    },
+    {
+      "path": [
+        0,
+        1
+      ],
+      "value": "second"
+    },
+    {
+      "path": [
+        1,
+        0
+      ],
+      "value": "third"
+    }
+  ],
+  "retreats": [
+    1,
+    2
+  ]
+}

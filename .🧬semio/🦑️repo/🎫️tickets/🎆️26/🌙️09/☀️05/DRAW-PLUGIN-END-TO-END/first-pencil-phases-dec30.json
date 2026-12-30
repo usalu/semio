@@ -1,0 +1,177 @@
+{
+  "phases": [
+    {
+      "name": "navigate",
+      "elapsedMs": 0
+    },
+    {
+      "name": "boot-manifest",
+      "elapsedMs": 14
+    },
+    {
+      "name": "editor-visible",
+      "elapsedMs": 100
+    },
+    {
+      "name": "pencil-ready",
+      "elapsedMs": 150
+    },
+    {
+      "name": "gesture-start",
+      "elapsedMs": 170
+    },
+    {
+      "name": "gesture-release",
+      "elapsedMs": 200
+    },
+    {
+      "name": "pencil-layer-published",
+      "elapsedMs": 260
+    },
+    {
+      "name": "frame-after-publication",
+      "elapsedMs": 275
+    }
+  ],
+  "browserClock": {
+    "timeOrigin": 1234,
+    "visibleEditorMs": 95,
+    "osReadyMs": 93
+  },
+  "expected": {
+    "visibleEditorNavigationMs": 95,
+    "driverNavigationToFirstPencilLayerMs": 260,
+    "gestureReleaseToLayerMs": 60,
+    "gestureStartToLayerMs": 90,
+    "driverNavigationToFirstPencilGestureMs": 170,
+    "gestureReleaseToFrameAfterLayerMs": 75
+  },
+  "document": {
+    "navigations": 1,
+    "timeOrigin": 1234,
+    "endTimeOrigin": 1234,
+    "visibilityState": "visible",
+    "navigationType": "navigate",
+    "viewport": {
+      "width": 1600,
+      "height": 1000
+    },
+    "devicePixelRatio": 1
+  },
+  "gesture": {
+    "points": [
+      [
+        1,
+        2
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        8,
+        9
+      ]
+    ],
+    "events": [
+      [
+        "move",
+        [
+          1,
+          2
+        ],
+        null
+      ],
+      "gesture-start",
+      "down",
+      [
+        "move",
+        [
+          4,
+          5
+        ],
+        6
+      ],
+      [
+        "move",
+        [
+          8,
+          9
+        ],
+        6
+      ],
+      "up",
+      "gesture-release",
+      [
+        "layers",
+        1
+      ],
+      "pencil-layer-published"
+    ]
+  },
+  "style": {
+    "sample": {
+      "position": "relative",
+      "containerType": "size",
+      "activeSheets": 1,
+      "timingBufferFull": false,
+      "completedStylesheets": [
+        {
+          "name": "https://example.test/assets/main.css",
+          "startTime": 10,
+          "duration": 20,
+          "transferSize": 500
+        }
+      ]
+    },
+    "requests": [
+      {
+        "url": "https://example.test/assets/main.css",
+        "resourceType": "stylesheet",
+        "status": 200,
+        "fromServiceWorker": false
+      },
+      {
+        "url": "https://example.test/assets/lazy.css?x=1",
+        "resourceType": "stylesheet",
+        "status": null,
+        "fromServiceWorker": null
+      },
+      {
+        "url": "https://example.test/assets/app.js",
+        "resourceType": "script",
+        "status": 200,
+        "fromServiceWorker": false
+      }
+    ],
+    "expected": {
+      "position": "relative",
+      "containerType": "size",
+      "activeSheets": 1,
+      "requestsObserved": 2,
+      "completedAtFirstFrame": 1,
+      "requests": [
+        {
+          "url": "https://example.test/assets/main.css",
+          "resourceType": "stylesheet",
+          "status": 200,
+          "fromServiceWorker": false
+        },
+        {
+          "url": "https://example.test/assets/lazy.css?x=1",
+          "resourceType": "stylesheet",
+          "status": null,
+          "fromServiceWorker": null
+        }
+      ],
+      "completedStylesheets": [
+        {
+          "name": "https://example.test/assets/main.css",
+          "startTime": 10,
+          "duration": 20,
+          "transferSize": 500
+        }
+      ]
+    }
+  }
+}

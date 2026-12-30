@@ -1,0 +1,73 @@
+{
+  "schema": "ink.readonly-overflow/v1",
+  "focus": {
+    "selected": [
+      "w"
+    ],
+    "locked": true,
+    "paintRevision": 1,
+    "overflow": [
+      {
+        "block": "w",
+        "key": "items",
+        "maximum": 200,
+        "page": 128
+      }
+    ],
+    "requiresFocusedRegion": true,
+    "uniqueOverflow": true
+  },
+  "steps": [
+    {
+      "key": "PageDown",
+      "consumed": true,
+      "offset": 128
+    },
+    {
+      "key": "PageDown",
+      "consumed": true,
+      "offset": 200
+    },
+    {
+      "key": "PageDown",
+      "consumed": true,
+      "offset": 200
+    },
+    {
+      "key": "PageUp",
+      "consumed": true,
+      "offset": 72
+    },
+    {
+      "documentRevision": 2,
+      "key": "PageDown",
+      "consumed": false,
+      "offset": 72
+    },
+    {
+      "retired": true,
+      "key": "PageDown",
+      "consumed": false,
+      "offset": 72
+    },
+    {
+      "viewer": true,
+      "key": "PageDown",
+      "consumed": false,
+      "offset": 72
+    }
+  ],
+  "domainEvents": [],
+  "threadHandoff": {
+    "host": "ink-cross-thread-view",
+    "workerFocus": [
+      "block",
+      "region"
+    ],
+    "callerObserved": [
+      "block",
+      "region"
+    ],
+    "retiredFocus": null
+  }
+}

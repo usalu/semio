@@ -70,12 +70,12 @@
       "vocabulary": {
         "en": [
           "Moisture protection (Glaser)",
-          "Indoor climate (DIN 4108-3)",
+          "Indoor climate (mould check, DIN 4108-2)",
           "Vapour resistance of the layers"
         ],
         "de": [
           "Feuchteschutz (Glaser-Verfahren)",
-          "Raumklima (DIN 4108-3)",
+          "Raumklima (Schimmelnachweis, DIN 4108-2)",
           "Dampfdiffusionswiderstand der Schichten"
         ]
       }

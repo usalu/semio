@@ -1,0 +1,10 @@
+{
+  "alphabet": "aAİ̇",
+  "textLength": 5,
+  "queryLength": 3,
+  "expected": "6938dcf6b742abf56ec22157f489eac041b4dd363f91cb90db99995568ae7871",
+  "stress": {
+    "textLength": 200000,
+    "needleLength": 256
+  }
+}

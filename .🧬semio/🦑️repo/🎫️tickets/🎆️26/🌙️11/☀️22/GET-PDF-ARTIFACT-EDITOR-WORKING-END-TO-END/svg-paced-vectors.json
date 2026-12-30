@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "width": 100,
+  "pageHeight": 80,
+  "stack": {
+    "name": "document.svg",
+    "width": 100,
+    "height": 176,
+    "regions": [
+      "red",
+      "blue"
+    ],
+    "tops": [
+      0,
+      96
+    ]
+  },
+  "picks": {
+    "indices": [
+      2,
+      1,
+      2
+    ],
+    "names": [
+      "page-2.svg",
+      "page-1.svg",
+      "page-2-2.svg"
+    ],
+    "regions": [
+      "blue",
+      "red",
+      "blue"
+    ],
+    "viewTops": [
+      96,
+      0,
+      96
+    ]
+  }
+}

@@ -90,7 +90,7 @@ export const changes = async (probe: () => Promise<string>, before: string, mill
 /** 📋️ The joined text of the inspector. */
 export const inspector = async (context: Context): Promise<string> => (await rows(context, INSPECTION)).map(row => row.text).join("\n");
 
-export const scenario: Scenario = {id: "weather", title: "Import an EPW and use it", async run(context) {
+export const scenario: Scenario = {id: "epw-import", title: "Import an EPW and use it", async run(context) {
   await fresh(context, async empty => {
     await language(empty, "en");
     if (!empty.check("no weather bound yet", await shows(empty, NONE))) return;

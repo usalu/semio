@@ -1,0 +1,18 @@
+{
+  "key": "brochure",
+  "steps": [
+    { "watch": true },
+    { "notify": true },
+    { "read": 1, "rows": [{ "id": "brochure", "name": "Summer brochure" }] },
+    { "read": 0, "rows": [{ "id": "brochure", "name": "Untitled" }] },
+    { "notify": true },
+    { "notify": true },
+    { "read": 2, "error": "Superseded metadata read" },
+    { "read": 3, "rows": [{ "id": "catalogue", "name": "Product catalogue" }] },
+    { "notify": true },
+    { "unwatch": true },
+    { "read": 4, "rows": [{ "id": "brochure", "name": "Title arrived after close" }] },
+    { "notify": true }
+  ],
+  "expected": ["Summer brochure", null]
+}

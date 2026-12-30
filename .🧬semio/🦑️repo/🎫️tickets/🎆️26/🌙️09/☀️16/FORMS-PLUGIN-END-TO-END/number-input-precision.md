@@ -1,0 +1,9 @@
+# Forms numeric input precision
+
+The editor action bridge only normalizes finite whole floats below 2^53; it cannot recover digits already rounded by the browser. The shared answering parser formerly parsed every typed number as f64 before choosing an integer, and the React number input converted the text to Number before dispatch.
+
+A schema-declared opt-in `numberText` preserves the HTML number control and sends authored text in its change intent; ordinary number inputs keep numeric transport. The opt-in is handled by both React interpreter paths and the native WGPU edit commit path. Forms number inputs opt in. Rust and TypeScript answering now retain u64/i64 integer text exactly and leave out-of-range integers as invalid text; decimal/exponent input keeps number behavior. Shared vectors cover 2^53+1, the 64-bit bounds, overflow, decimals and ordinary signs.
+
+Before the fix, Bun demonstrated TypeScript rounding (run 20261226T161654376Z-54569-e6tzcu). Focused answering and input contract tests passed 12 tests (20261226T162726778Z-20150-xmknq6), and combined focused TypeScript check passed (20261226T162749232Z-22418-8tkmvs). Renderer jsdom runtime passed (20261226T162607876Z-11746-p3lbku), checking native number input value and raw intent, plus the default numeric behavior. Testing Library user-event itself rounded its simulated input before DOM dispatch, so the passing runtime test sends a DOM input event directly; a real Chromium journey remains independently owned by the coordinator.
+
+Rust bridge, answering, and WGPU tests were written but not run. The focused Rust test attempted run 20261226T161200084Z-21217-1pcvk7 but was cancelled during unrelated generated-source preparation; blocker g1-m22-152 records it. A lightweight standalone rustc attempt 20261226T162641473Z-15182-w6zpiq was also cancelled after it requested the full Cargo capacity reservation.

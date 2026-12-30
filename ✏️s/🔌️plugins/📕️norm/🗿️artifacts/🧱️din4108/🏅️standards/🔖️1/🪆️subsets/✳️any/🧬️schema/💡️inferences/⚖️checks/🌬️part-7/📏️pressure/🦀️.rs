@@ -5,15 +5,22 @@ pub mod catalogue;
 
 const VOLUME_METHOD_MAX_M3: f64 = 1500.0;
 
+/// 🏢 Whether a recorded whole-building test names a volume above the range of the volume method, so that the envelope area decides (GModG §26(3)).
+pub fn judged_by_envelope_area(cases: &[semio_s_plugin_norm_compliance::design_case::CaseRow]) -> bool {
+    cases.iter().any(|case| case.entry_id == "G26-02" && case.numbers.iter().any(|number| number.id == "test_volume" && number.value > VOLUME_METHOD_MAX_M3))
+}
+
 /// 🌬️ Normalisation used for the maximum allowable airflow in GModG §26(2) or (3).
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
+#[value(crate = "::semio_os_kernel::__value", tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum AirflowBasis {
     Volume,
     EnvelopeArea { envelope_area_m2: f64 },
 }
 
 /// 🏢 Subject of a documented test under GModG §26(1), (4) or (5).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
+#[value(crate = "::semio_os_kernel::__value", tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum TestScope {
     WholeBuilding,
     NonResidentialZone {
@@ -29,7 +36,8 @@ pub enum TestScope {
 }
 
 /// 📋️ Two measured airflow magnitudes at +50 Pa and −50 Pa and their test basis.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue)]
+#[value(crate = "::semio_os_kernel::__value", deny_unknown_fields)]
 pub struct PressureTest {
     pub before_completion: bool,
     pub annex_na_confirmed: bool,

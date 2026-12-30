@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "case": "matching",
+      "sameSource": true,
+      "busy": false,
+      "ready": true,
+      "funded": true,
+      "moved": true
+    },
+    {
+      "case": "foreign",
+      "sameSource": false,
+      "busy": false,
+      "ready": true,
+      "funded": true,
+      "moved": false
+    },
+    {
+      "case": "busy",
+      "sameSource": true,
+      "busy": true,
+      "ready": true,
+      "funded": true,
+      "moved": false
+    },
+    {
+      "case": "not-ready",
+      "sameSource": true,
+      "busy": false,
+      "ready": false,
+      "funded": true,
+      "moved": false
+    },
+    {
+      "case": "unfunded",
+      "sameSource": true,
+      "busy": false,
+      "ready": true,
+      "funded": false,
+      "moved": false
+    }
+  ]
+}

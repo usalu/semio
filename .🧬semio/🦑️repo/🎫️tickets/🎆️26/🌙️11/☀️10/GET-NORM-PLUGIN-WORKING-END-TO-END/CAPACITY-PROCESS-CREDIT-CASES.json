@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pid",
+        "startMs",
+        "bootAtMs",
+        "megabytes"
+      ],
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bootAtMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "megabytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "payer": {
+        "pid": 10,
+        "startMs": 20,
+        "bootAtMs": 30,
+        "megabytes": 500
+      },
+      "service": {
+        "pid": 10,
+        "startMs": 20,
+        "bootAtMs": 30,
+        "megabytes": 700
+      },
+      "credit": 500
+    },
+    {
+      "payer": {
+        "pid": 10,
+        "startMs": 20,
+        "bootAtMs": 30,
+        "megabytes": 500
+      },
+      "service": {
+        "pid": 10,
+        "startMs": 21,
+        "bootAtMs": 30,
+        "megabytes": 700
+      },
+      "credit": 0
+    },
+    {
+      "payer": {
+        "pid": 10,
+        "startMs": 20,
+        "bootAtMs": 30,
+        "megabytes": 500
+      },
+      "service": {
+        "pid": 10,
+        "startMs": 20,
+        "bootAtMs": 31,
+        "megabytes": 700
+      },
+      "credit": 0
+    },
+    {
+      "payer": {
+        "pid": 10,
+        "startMs": 20,
+        "bootAtMs": 30,
+        "megabytes": 0
+      },
+      "service": {
+        "pid": 10,
+        "startMs": 20,
+        "bootAtMs": 30,
+        "megabytes": 700
+      },
+      "credit": 0
+    }
+  ],
+  "sampling": {
+    "root": 10,
+    "worker": 11,
+    "excluded": 12,
+    "rootKiB": 1024,
+    "workerKiB": 2048,
+    "excludedKiB": 4096,
+    "totalMegabytes": 3
+  }
+}

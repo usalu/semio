@@ -1,0 +1,388 @@
+{
+  "En1998Accelerogram": {
+    "notNegative": [
+      "dtS"
+    ],
+    "signed": [
+      "scaleFactor"
+    ]
+  },
+  "En1998Assessment": {
+    "notNegative": [
+      "barDiameterMm",
+      "chordRotationUltimateRad",
+      "chordRotationYieldRad",
+      "compressionSteelAreaM2",
+      "concreteStrengthMpa",
+      "coreDepthM",
+      "coreWidthM",
+      "diagonalReinforcementRatio",
+      "effectiveDepthM",
+      "gammaEl",
+      "intermediateSteelAreaM2",
+      "rKN",
+      "restrainedBarCount",
+      "restrainedBarSpacingM",
+      "retrofitChordRotationUltimateRad",
+      "retrofitChordRotationYieldRad",
+      "sectionDepthM",
+      "sectionWidthM",
+      "shearCrackingBeforeYield",
+      "shearSpanM",
+      "steelYieldMpa",
+      "stirrupLegAreaM2",
+      "stirrupSpacingM",
+      "stirrupYieldMpa",
+      "tensionSteelAreaM2"
+    ],
+    "signed": [
+      "axialForceN",
+      "chordRotationDemandRad",
+      "shearForceDemandN"
+    ]
+  },
+  "En1998Bearing": {
+    "notNegative": [
+      "dRdM",
+      "minSupportLengthM",
+      "seatLengthM",
+      "stiffnessNPerM"
+    ],
+    "signed": [
+      "offsetDisplacementM",
+      "xM"
+    ]
+  },
+  "En1998Bridge": {
+    "notNegative": [
+      "bearingDRdM",
+      "deckEiNm2",
+      "deckLengthM",
+      "fundamentalPeriodS",
+      "periodRatio",
+      "permanentGkN",
+      "pierCrackedInertiaRatio",
+      "pierHeightM",
+      "pierMomentRdNm",
+      "pierShearRdN",
+      "vRdN",
+      "verticalPeriodS"
+    ],
+    "signed": [
+      "bearingOffsetDisplacementM"
+    ]
+  },
+  "En1998Building": {
+    "notNegative": [
+      "accidentalEccentricityRatio",
+      "beamMomentSumNm",
+      "columnMomentSumNm",
+      "ct",
+      "jointGapM",
+      "masonryWallAreaRatio",
+      "nonstructuralGammaA",
+      "nonstructuralHeightM",
+      "nonstructuralPeriodS",
+      "nonstructuralQ",
+      "nonstructuralResistanceN",
+      "nonstructuralWeightN",
+      "nu",
+      "planEnvelopeGapRatio",
+      "planLengthM",
+      "planWidthM",
+      "setbackRatio",
+      "storeyStiffnessRatio",
+      "t1GivenS",
+      "tieDownMomentNm"
+    ],
+    "signed": [
+      "overturningBaseXM",
+      "overturningBaseYM"
+    ]
+  },
+  "En1998CriticalRegion": {
+    "notNegative": [
+      "clearLengthM",
+      "concreteDesignStrengthMpa",
+      "coreDepthM",
+      "coreWidthM",
+      "hoopDesignYieldMpa",
+      "hoopDiameterM",
+      "hoopLegsX",
+      "hoopLegsY",
+      "hoopSpacingM",
+      "hoopedLengthM",
+      "longitudinalBarDiameterM",
+      "longitudinalBarMaxDiameterM",
+      "longitudinalSteelAreaM2",
+      "restrainedBarCount",
+      "restrainedBarSpacingM",
+      "sectionDepthM",
+      "sectionWidthM",
+      "steelDesignYieldMpa"
+    ],
+    "signed": [
+      "axialForceN"
+    ]
+  },
+  "En1998Diaphragm": {
+    "notNegative": [
+      "chordAreaM2",
+      "chordStrengthMpa",
+      "depthM",
+      "gammaD",
+      "openingWidthM",
+      "shearStrengthMpa",
+      "spanM",
+      "thicknessM"
+    ],
+    "signed": []
+  },
+  "En1998Foundation": {
+    "notNegative": [
+      "areaM2",
+      "baseFrictionAngleDeg",
+      "basePorePressurePa",
+      "bearingNMaxN",
+      "footingWidthM",
+      "kFoundation",
+      "kSoil",
+      "liqDepthM",
+      "liqFinesPercent",
+      "liqLayerThicknessM",
+      "liqMagnitude",
+      "liqN160",
+      "liqUnitWeightNM3",
+      "pRdPa",
+      "passiveResistanceN",
+      "pileDiameterM",
+      "pileHeadFixed",
+      "pileInterfaceDepthM",
+      "pileLengthM",
+      "pileLowerVsMS",
+      "pileModulusPa",
+      "pileMomentRdNm",
+      "pileSubgradeModulusNM3",
+      "pileUpperVsMS",
+      "soilFrictionAngleDeg"
+    ],
+    "signed": [
+      "bearingAxialN",
+      "bearingMomentNm",
+      "bearingShearN",
+      "liqWaterDepthM",
+      "pileHeadShearN"
+    ]
+  },
+  "En1998IsolationSystem": {
+    "notNegative": [
+      "capacityM",
+      "stiffnessNPerM",
+      "strengthN",
+      "yieldDisplacementM"
+    ],
+    "signed": [
+      "offsetDisplacementM"
+    ]
+  },
+  "En1998Joint": {
+    "notNegative": [
+      "beamMomentRdNm",
+      "columnMomentRdNm"
+    ],
+    "signed": [
+      "xM",
+      "yM"
+    ]
+  },
+  "En1998Member": {
+    "notNegative": [
+      "effectiveStiffnessRatio",
+      "fastenerDiameterMm",
+      "minDimensionM",
+      "omegaWd",
+      "rho",
+      "rhoPrime",
+      "timberThicknessMm",
+      "wallEffectiveHeightM",
+      "wallLengthM",
+      "wallPoissonRatio",
+      "wallThicknessM"
+    ],
+    "signed": [
+      "wallDirectionRad",
+      "wallStartXM",
+      "wallStartYM"
+    ]
+  },
+  "En1998Pier": {
+    "notNegative": [
+      "concreteFckMpa",
+      "coverM",
+      "heightM",
+      "modulusMpa",
+      "momentRdNm",
+      "reinforcementRatio",
+      "sectionBM",
+      "sectionHM",
+      "shearRdN",
+      "steelFykMpa"
+    ],
+    "signed": [
+      "axialLoadN",
+      "xM"
+    ]
+  },
+  "En1998PierBase": {
+    "notNegative": [
+      "poissonRatio",
+      "radiusM",
+      "soilUnitWeightNM3",
+      "soilVsMS"
+    ],
+    "signed": []
+  },
+  "En1998Placement": {
+    "notNegative": [],
+    "signed": [
+      "x",
+      "y",
+      "yaw",
+      "z"
+    ]
+  },
+  "En1998RetainingWall": {
+    "notNegative": [
+      "hRdNPerM",
+      "heightM",
+      "permeabilityMS",
+      "phiDeg",
+      "r",
+      "saturatedGamma",
+      "soilGamma",
+      "waterHeightM"
+    ],
+    "signed": []
+  },
+  "En1998Silo": {
+    "notNegative": [
+      "contentQkN",
+      "fillingRatio",
+      "heightM",
+      "nRdN",
+      "permanentGkN",
+      "qNominal",
+      "radiusM",
+      "vRdN"
+    ],
+    "signed": []
+  },
+  "En1998Site": {
+    "notNegative": [
+      "aGr",
+      "alluviumThicknessM",
+      "alluviumVSMS",
+      "belowAlluviumVSMS",
+      "cUKpa",
+      "nSpt",
+      "sApR",
+      "softClayPi",
+      "softClayThicknessM",
+      "vS30MS"
+    ],
+    "signed": []
+  },
+  "En1998Slope": {
+    "notNegative": [
+      "angle",
+      "circleRadius",
+      "cohesion",
+      "frictionAngle",
+      "height",
+      "topographicAmplification"
+    ],
+    "signed": [
+      "circleCentreX",
+      "circleCentreZ"
+    ]
+  },
+  "En1998SoilLayer": {
+    "notNegative": [
+      "finesPercent",
+      "n160",
+      "shearWaveVelocityMS",
+      "thicknessM",
+      "unitWeightNM3"
+    ],
+    "signed": []
+  },
+  "En1998Storey": {
+    "notNegative": [
+      "heightM",
+      "permanentGkN",
+      "shearResistanceN",
+      "stiffnessX",
+      "stiffnessY"
+    ],
+    "signed": [
+      "centreOfMassXM",
+      "centreOfMassYM",
+      "centreOfStiffnessXM",
+      "centreOfStiffnessYM",
+      "driftXM",
+      "driftYM"
+    ]
+  },
+  "En1998System": {
+    "notNegative": [
+      "alphaUOverAlpha1",
+      "baseShearResistanceN",
+      "kW",
+      "q0"
+    ],
+    "signed": []
+  },
+  "En1998Tank": {
+    "notNegative": [
+      "contentQkN",
+      "fillingRatio",
+      "heightM",
+      "permanentGkN",
+      "radiusM",
+      "shellStrengthMpa",
+      "shellThicknessM",
+      "vRdN"
+    ],
+    "signed": []
+  },
+  "En1998TieBeam": {
+    "notNegative": [
+      "depth",
+      "displacementLimit",
+      "span",
+      "steelArea",
+      "steelDesignStrength",
+      "width"
+    ],
+    "signed": [
+      "relativeDisplacement"
+    ]
+  },
+  "En1998Tower": {
+    "notNegative": [
+      "baseRotationalStiffnessNm",
+      "eiNm2",
+      "heightM",
+      "mRdNm",
+      "permanentGkN",
+      "qNominal"
+    ],
+    "signed": []
+  },
+  "En1998VariableAction": {
+    "notNegative": [
+      "qkN"
+    ],
+    "signed": []
+  }
+}

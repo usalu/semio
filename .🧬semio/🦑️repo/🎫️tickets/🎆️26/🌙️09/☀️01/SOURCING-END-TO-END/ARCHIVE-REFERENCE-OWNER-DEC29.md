@@ -1,0 +1,3 @@
+# Archive member reference ownership — 29 December
+
+The active plugin-app-impl/🦀️.rs:59–61 declares a missing local 📦️archive-member-byte-references.rs. The existing native owner is 🔌️plugin/🧵️instance/🪢️members/📥️staging/📦️archive-byte-references/🦀️.rs, exported as semio_plugin_instance_members::archive_member_byte_references by 🪢️members/🦀️.rs:83–85. The owner publicly declares every symbol listed at the failing caller, including the reference structure, capability constant and receipt/query/collection helpers. The caller already references semio_plugin_instance_members at :264. The coordinating owner is repairing the import; this was read-only and no native build was run.

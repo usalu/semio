@@ -1,0 +1,560 @@
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🦀️.rs	2026-12-22 14:21:13
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🦀️.rs	2026-12-22 14:21:13
+@@ -10,6 +10,9 @@
+ use std::sync::LazyLock;
+ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
++#[path = "🚦️turn/🦀️.rs"]
++pub(super) mod turn;
++
+ /// 🕰 Milliseconds since the epoch.
+ pub(super) fn now_ms() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64) }
+ 
+@@ -241,23 +244,29 @@
+     Some(Cause { code: code.clone(), file: format!("{file} ({})", moved.strip_prefix(root).unwrap_or(moved).display()), moved: true, changing: near(age(moved)), age_ms: age(moved) })
+ }
+ 
+-/// 🧾 What the last install on this machine came to.
++/// 🧾 What the last install on this machine came to; `background` names a heal flight, `deferred` one that gave up for lack of memory.
+ #[derive(Debug, PartialEq, Eq)]
+-pub(super) struct Record { pub snapshot: String, pub ok: bool, pub at_ms: u64, pub output: String }
++pub(super) struct Record { pub snapshot: String, pub ok: bool, pub at_ms: u64, pub output: String, pub background: bool, pub deferred: bool }
+ 
+ /// 🧾 The record of the last install on this machine, `None` before the first one.
+ pub(super) fn last(directory: &Path) -> Option<Record> {
+     let row: Value = serde_json::from_slice(&std::fs::read(directory.join(text("recordFile"))).ok()?).ok()?;
+-    Some(Record { snapshot: row["snapshot"].as_str()?.to_owned(), ok: row["ok"].as_bool()?, at_ms: row["atMs"].as_u64()?, output: row["output"].as_str()?.to_owned() })
++    Some(Record { snapshot: row["snapshot"].as_str()?.to_owned(), ok: row["ok"].as_bool()?, at_ms: row["atMs"].as_u64()?, output: row["output"].as_str()?.to_owned(), background: row["background"].as_bool()?, deferred: row["deferred"].as_bool()? })
+ }
+ 
+ fn write_record(directory: &Path, record: &Record) {
+     let (path, scratch) = (directory.join(text("recordFile")), directory.join(format!("{}.{}", text("recordFile"), std::process::id())));
+-    let row = json!({"snapshot": record.snapshot, "ok": record.ok, "atMs": record.at_ms, "output": record.output});
++    let row = json!({"snapshot": record.snapshot, "ok": record.ok, "atMs": record.at_ms, "output": record.output, "background": record.background, "deferred": record.deferred});
+     if std::fs::write(&scratch, row.to_string()).is_ok() && std::fs::rename(&scratch, &path).is_err() { let _ = std::fs::remove_file(&scratch); }
+ }
+ 
+-/// 🔁 What a caller that arrived after this record may do: observe a success written since it began, observe a failure only of its own snapshot (written since it began, or still inside the backoff), or run the install: a failure of another snapshot says nothing about the sources the caller wants installed, so a flight never inherits the failure of a background install that began on older sources.
++/// 🏳 Records that a background flight gave up for lack of memory, unless another flight holds the lock: the next automatic one waits its interval, and no caller inherits it.
++pub(super) fn give_up(directory: &Path) {
++    let now = now_ms();
++    let _ = try_owned(directory, || write_record(directory, &Record { snapshot: format!("unreadable:{now}"), ok: false, at_ms: now, output: String::new(), background: true, deferred: true }));
++}
++
++/// 🔁 What a caller that arrived after this record may do: a deliberate caller takes no result of a background flight for its own, and nobody inherits a give-up; else observe a success written since it began, observe a failure only of its own snapshot (written since it began, or still inside the backoff), or run the install: a failure of another snapshot says nothing about the sources the caller wants installed, so a flight never inherits the failure of a background install that began on older sources.
+ fn observe(record: Option<&Record>, began: u64, now: u64, snapshot: Option<&str>, binary: &dyn Fn() -> PathBuf) -> Option<Outcome> {
+     let record = record?;
+     let since = record.at_ms >= began;
+@@ -401,8 +410,8 @@
+     Some((Progress { since_ms: row["sinceMs"].as_u64()?, cpu_ms: row["cpuMs"].as_u64()? }, row["atMs"].as_u64()?, row["waitingForCapacity"].as_bool()?))
+ }
+ 
+-/// 🔭 Samples the process tree of the install child `pid` every `progressSampleSeconds` until `done`, publishing the progress record; the record is removed at the end.
+-pub(super) fn watch_progress(directory: PathBuf, pid: u32, done: std::sync::Arc<std::sync::atomic::AtomicBool>) -> std::thread::JoinHandle<()> {
++/// 🔭 Samples the process tree of the install child `pid` every `progressSampleSeconds` until `done`, publishing the progress record and the phase of the holder (queued once the tree stands in the capacity queue without processor time for `queuedStallSeconds`); the progress record is removed at the end.
++pub(super) fn watch_progress(directory: PathBuf, state: turn::Shared, pid: u32, done: std::sync::Arc<std::sync::atomic::AtomicBool>) -> std::thread::JoinHandle<()> {
+     std::thread::spawn(move || {
+         let step = number("progressCpuMilliseconds");
+         let mut progress: Option<Progress> = None;
+@@ -413,6 +422,10 @@
+                 let next = progress.map_or_else(|| Progress::begin(now, cpu), |last| last.observe(now, cpu, step));
+                 progress = Some(next);
+                 write_progress(&directory, next, now, waiting);
++                if let Ok(mut state) = state.lock() {
++                    state.enter(if waiting && next.stalled(now, turn::number("queuedStallSeconds")) { turn::Phase::Queued } else { turn::Phase::Installing }, now);
++                    state.publish(&directory);
++                }
+             }
+             let end = Instant::now() + Duration::from_secs(number("progressSampleSeconds"));
+             while Instant::now() < end && !done.load(std::sync::atomic::Ordering::Acquire) { std::thread::sleep(Duration::from_millis(100)); }
+@@ -449,8 +462,8 @@
+ }
+ 
+ /// 🔓 Releases the flight on every exit path of its holder (return, panic, cancellation): the record of the holder is cleared before the lock is unlocked.
+-struct Held<'a>(&'a File);
+-impl Drop for Held<'_> { fn drop(&mut self) { let _ = self.0.set_len(0); let _ = self.0.unlock(); } }
++struct Held<'a>(&'a File, &'a Path);
++impl Drop for Held<'_> { fn drop(&mut self) { turn::State::clear(self.1); let _ = self.0.set_len(0); let _ = self.0.unlock(); } }
+ 
+ fn holder_pid(directory: &Path) -> String { read_progress_pid(directory).map_or_else(|| "?".to_owned(), |pid| pid.to_string()) }
+ 
+@@ -460,19 +473,22 @@
+ 
+ fn open(directory: &Path) -> std::io::Result<File> { OpenOptions::new().create(true).truncate(false).read(true).write(true).open(directory.join(text("lockFile"))) }
+ 
+-/// 🛫 Runs `install` at most once per machine and source snapshot: the caller that takes the lock installs and records, every other caller waits on the lock (watching generation, cancellation and the declared maximum through `watching`) and then observes the record.
+-pub(super) fn single_flight(directory: &Path, snapshot: &dyn Fn() -> Option<String>, baseline: &Option<String>, active: &dyn Fn() -> Option<String>, cancelled: &dyn Fn() -> bool,
++/// 🛫 Runs `install` at most once per machine and source snapshot: the caller that takes the lock installs and records, every other caller waits on the lock (watching generation, cancellation and the declared maximum through `watching`) and then observes the record. A deliberate caller declares its demand for as long as it is here; a `background` caller never waits and gives way to any demand.
++pub(super) fn single_flight(directory: &Path, background: bool, snapshot: &dyn Fn() -> Option<String>, baseline: &Option<String>, active: &dyn Fn() -> Option<String>, cancelled: &dyn Fn() -> bool,
+     binary: &dyn Fn() -> PathBuf, timed_out: &dyn Fn(u64) -> String, probe: &dyn Fn(u64) -> Presence, say: &mut dyn FnMut(&str), install: &mut dyn FnMut(&str) -> Outcome) -> Outcome {
+     let (began, clock) = (now_ms(), Instant::now());
+     let file = match open(directory) { Ok(file) => file, Err(error) => return Outcome::Failed(error.to_string()) };
+     let (mut announced, mut stalled_said) = (0, 0);
++    let mut demand = (!background).then(|| turn::Demand::declare(directory));
+     loop {
+         if cancelled() { return Outcome::Cancelled; }
++        if let Some(demand) = demand.as_mut() { demand.ensure(); }
+         match file.try_lock() {
+             Ok(()) => {
+-                let _release = Held(&file);
++                let _release = Held(&file, directory);
+                 if cancelled() { return Outcome::Cancelled; }
+-                let record = last(directory);
++                if background && turn::demanded(directory) { return Outcome::Yielded; }
++                let record = last(directory).filter(|record| !record.deferred && (background || !record.background));
+                 if let Some(done) = observe(record.as_ref(), began, now_ms(), None, binary) { return done; }
+                 let nonce = nonce();
+                 record_holder(&file, &nonce);
+@@ -482,8 +498,8 @@
+                             let outcome = install(&nonce);
+                             if cancelled() { return Outcome::Cancelled; }
+                             match &outcome {
+-                                Outcome::Installed(_) => write_record(directory, &Record { snapshot: mine, ok: true, at_ms: now_ms(), output: String::new() }),
+-                                Outcome::Failed(output) => write_record(directory, &Record { snapshot: mine, ok: false, at_ms: now_ms(), output: output.clone() }),
++                                Outcome::Installed(_) => write_record(directory, &Record { snapshot: mine, ok: true, at_ms: now_ms(), output: String::new(), background, deferred: false }),
++                                Outcome::Failed(output) => write_record(directory, &Record { snapshot: mine, ok: false, at_ms: now_ms(), output: output.clone(), background, deferred: false }),
+                                 _ => {}
+                             }
+                             outcome
+@@ -494,8 +510,11 @@
+                 return outcome;
+             }
+             Err(TryLockError::WouldBlock) => {
++                if background { return Outcome::Yielded; }
+                 let elapsed = clock.elapsed().as_secs();
+-                match step(baseline, number("maximumWaitSeconds"), &Observation { elapsed, active: active(), cancelled: cancelled() }) {
++                let other = holder(directory).and_then(|holder| turn::State::read(directory, holder.pid));
++                let followed = if other.as_ref().is_some_and(|state| state.background) { None } else { active() };
++                match step(baseline, number("maximumWaitSeconds"), &Observation { elapsed, active: followed, cancelled: cancelled() }) {
+                     Step::Handoff => return Outcome::Installed(binary()),
+                     Step::Cancelled => return Outcome::Cancelled,
+                     Step::TimedOut => return Outcome::TimedOut(timed_out(elapsed)),
+@@ -503,7 +522,11 @@
+                 }
+                 if let Some(refusal) = refusal(holder(directory), probe, read_progress(directory), now_ms()) { return Outcome::Refused(refusal); }
+                 let seconds = elapsed / number("progressSeconds") * number("progressSeconds");
+-                if seconds > announced { announced = seconds; say(&super::WAITING.replace("{seconds}", &seconds.to_string())); }
++                if seconds > announced {
++                    announced = seconds;
++                    let waiting = super::WAITING.replace("{seconds}", &seconds.to_string());
++                    say(&match &other { Some(state) => format!("{waiting} {} / {}", state.describe("en", now_ms()), state.describe("de", now_ms())), None => waiting });
++                }
+                 if seconds > stalled_said {
+                     let verdict = judge_holder(read_progress(directory), now_ms(), number("stallSeconds"), number("progressSampleSeconds"));
+                     if verdict != HolderState::Quiet {
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🧪️tests/🦀️.rs	2026-12-22 14:21:13
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/✈️flight/🧪️tests/🦀️.rs	2026-12-22 14:21:37
+@@ -14,7 +14,7 @@
+ 
+ fn call(directory: &Path, snapshot: &str, installs: &AtomicUsize, result: Result<(), &str>) -> Outcome {
+     let target = PathBuf::from("/store/g/new/repo");
+-    single_flight(directory, &|| Some(snapshot.to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &|_| Presence::Alive, &mut |_| {},
++    single_flight(directory, false, &|| Some(snapshot.to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &|_| Presence::Alive, &mut |_| {},
+         &mut |_| { installs.fetch_add(1, Ordering::SeqCst); std::thread::sleep(Duration::from_millis(400)); match result { Ok(()) => Outcome::Installed(PathBuf::from("/store/g/new/repo")), Err(output) => Outcome::Failed(output.to_owned()) } })
+ }
+ 
+@@ -85,9 +85,9 @@
+     let holder = super::open(&directory).unwrap();
+     holder.try_lock().unwrap();
+     let target = PathBuf::from("/store/g/other/repo");
+-    let moved = single_flight(&directory, &|| panic!("a waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |_| panic!("a waiter never installs"));
++    let moved = single_flight(&directory, false, &|| panic!("a waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g2".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+     assert_eq!(moved, Outcome::Installed(target.clone()));
+-    let left = single_flight(&directory, &|| panic!("a cancelled waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| true, &|| target.clone(), &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |_| panic!("a waiter never installs"));
++    let left = single_flight(&directory, false, &|| panic!("a cancelled waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| true, &|| target.clone(), &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |_| panic!("a waiter never installs"));
+     assert_eq!(left, Outcome::Cancelled);
+ }
+ 
+@@ -102,7 +102,7 @@
+             Some(file)
+         } else { None };
+         if row["settled"] == true {
+-            super::write_record(&directory, &super::Record { snapshot: "settled".to_owned(), ok: true, at_ms: super::now_ms() + 60_000, output: String::new() });
++            super::write_record(&directory, &super::Record { snapshot: "settled".to_owned(), ok: true, at_ms: super::now_ms() + 60_000, output: String::new(), background: false, deferred: false });
+         }
+         let snapshots = std::cell::Cell::new(0);
+         let installs = std::cell::Cell::new(0);
+@@ -116,7 +116,7 @@
+         let active = || Some(if foreign.is_some() { "g2" } else { "g1" }.to_owned());
+         let cancelled = || row["cancel"] == "before";
+         let target = || PathBuf::from("installed-repo");
+-        let outcome = single_flight(&directory, &snapshot, &baseline, &active, &cancelled, &target, &|_| String::new(), &|_| Presence::Alive, &mut |_| {},
++        let outcome = single_flight(&directory, false, &snapshot, &baseline, &active, &cancelled, &target, &|_| String::new(), &|_| Presence::Alive, &mut |_| {},
+             &mut |_| { installs.set(installs.get() + 1); Outcome::Installed(target()) });
+         assert_eq!(Some(snapshots.get()), row["snapshots"].as_u64());
+         assert_eq!(Some(installs.get()), row["installs"].as_u64());
+@@ -179,7 +179,7 @@
+ 
+ fn fly(directory: &Path, check: &mut dyn FnMut(&str)) -> Outcome {
+     let target = PathBuf::from("/store/g/new/repo");
+-    single_flight(directory, &|| Some("s".to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &|_| Presence::Alive, &mut |_| {},
++    single_flight(directory, false, &|| Some("s".to_owned()), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|seconds| format!("timed out {seconds}"), &|_| Presence::Alive, &mut |_| {},
+         &mut |nonce| { check(nonce); Outcome::Installed(PathBuf::from("/store/g/new/repo")) })
+ }
+ 
+@@ -351,7 +351,7 @@
+     let directory = scratch("ancestor");
+     fly(&directory, &mut |_| {
+         let target = PathBuf::from("/store/g/other/repo");
+-        let said = single_flight(&directory, &|| panic!("a refused waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &|_| Presence::Ancestor, &mut |_| {}, &mut |_| panic!("a refused waiter never installs"));
++        let said = single_flight(&directory, false, &|| panic!("a refused waiter never snapshots"), &Some("g1".to_owned()), &|| Some("g1".to_owned()), &|| false, &|| target.clone(), &|_| String::new(), &|_| Presence::Ancestor, &mut |_| {}, &mut |_| panic!("a refused waiter never installs"));
+         let Outcome::Refused(text) = said else { panic!("{said:?}") };
+         assert!(text.contains(&format!("process {}", std::process::id())));
+     });
+@@ -472,7 +472,7 @@
+     let found = || { published.set(true); PathBuf::from("unexpected-generation") };
+     let args = [directory.to_string_lossy().into_owned()];
+     let log = super::super::Arc::new(super::super::Mutex::new(None));
+-    let outcome = single_flight(&directory, &|| Some("live-cancel".to_owned()), &None, &|| None, &cancelled, &found,
++    let outcome = single_flight(&directory, false, &|| Some("live-cancel".to_owned()), &None, &|| None, &cancelled, &found,
+         &|_| String::new(), &|_| Presence::Alive, &mut |_| {}, &mut |nonce| {
+             super::super::install_with_recapture(&directory, &script, &args, nonce, &|_| {}, &found, &cancelled, Some(&log), &directory, &|_| {})
+         });
+@@ -486,4 +486,74 @@
+     assert_eq!(count, "x");
+     assert!(!completed && !published.get());
+     assert!(!record && !progress && !locked);
++}
++
++fn word(outcome: &Outcome) -> &'static str {
++    match outcome { Outcome::Installed(_) => "installed", Outcome::Cancelled => "cancelled", Outcome::Yielded => "yielded", _ => "other" }
++}
++
++#[test]
++fn a_background_holder_gives_way_and_no_two_installs_ever_build_at_once() {
++    use super::turn::{demanded, verdict, Phase, State, Verdict};
++    use std::sync::atomic::AtomicBool;
++    let cases: serde_json::Value = serde_json::from_str(include_str!("turns.json")).unwrap();
++    for row in cases.as_array().unwrap() {
++        let name = row["case"].as_str().unwrap();
++        let directory = scratch(name);
++        let (running, overlap, builds) = (AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
++        let (started, activated, cancel) = (AtomicBool::new(false), AtomicBool::new(false), AtomicBool::new(false));
++        let background = row["holder"] == "background";
++        let phase = match row["phase"].as_str().unwrap() { "queued" => Phase::Queued, "settling" => Phase::Settling, _ => Phase::Installing };
++        let fly = |background: bool, holding: bool| {
++            let target = PathBuf::from("/store/g/new/repo");
++            let cancelled = || !holding && cancel.load(Ordering::SeqCst);
++            single_flight(&directory, background, &|| Some(format!("unbounded:{}", super::now_ms())), &Some("g1".to_owned()), &|| Some(if activated.load(Ordering::SeqCst) { "g2" } else { "g1" }.to_owned()), &cancelled, &|| target.clone(), &|_| String::new(), &|_| Presence::Alive, &mut |_| {},
++                &mut |_| {
++                    let state = State { phase, ..State::begin(u64::from(std::process::id()), background, super::now_ms()) };
++                    state.publish(&directory);
++                    overlap.fetch_max(running.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
++                    started.store(true, Ordering::SeqCst);
++                    let until = std::time::Instant::now() + Duration::from_millis(800);
++                    let mut outcome = Outcome::Installed(target.clone());
++                    while std::time::Instant::now() < until {
++                        if holding && verdict(background, phase, 0, demanded(&directory)) == Verdict::Yield { outcome = Outcome::Yielded; break; }
++                        std::thread::sleep(Duration::from_millis(10));
++                    }
++                    running.fetch_sub(1, Ordering::SeqCst);
++                    if matches!(outcome, Outcome::Installed(_)) { builds.fetch_add(1, Ordering::SeqCst); if holding { activated.store(background, Ordering::SeqCst); } }
++                    outcome
++                })
++        };
++        let caller = row["caller"] == "background";
++        let (first, second) = if row["holder"] == "dead" {
++            std::fs::write(directory.join(super::super::text("lockFile")), r#"{"pid":1,"nonce":"gone"}"#).unwrap();
++            (None, fly(caller, false))
++        } else {
++            std::thread::scope(|scope| {
++                let fly = &fly;
++                let holder = scope.spawn(move || fly(background, true));
++                while !started.load(Ordering::SeqCst) { std::thread::sleep(Duration::from_millis(5)); }
++                if row["cancel"] == true { let cancel = &cancel; scope.spawn(move || { std::thread::sleep(Duration::from_millis(200)); cancel.store(true, Ordering::SeqCst); }); }
++                let second = fly(caller, false);
++                (Some(holder.join().unwrap()), second)
++            })
++        };
++        assert_eq!(first.as_ref().map(word), row["holderOutcome"].as_str(), "{name}");
++        assert_eq!(word(&second), row["callerOutcome"].as_str().unwrap(), "{name}");
++        assert_eq!(builds.load(Ordering::SeqCst) as u64, row["builds"].as_u64().unwrap(), "{name}");
++        assert!(overlap.load(Ordering::SeqCst) <= 1, "{name}: two installs never build side by side");
++        assert!(!held(&directory) && !demanded(&directory), "{name}: lock and demand are released");
++        std::fs::remove_dir_all(&directory).unwrap();
++    }
++}
++
++#[test]
++fn a_given_up_background_flight_is_inherited_by_nobody() {
++    let directory = scratch("gave-up");
++    super::give_up(&directory);
++    let record = last(&directory).unwrap();
++    assert!(record.deferred && record.background && !record.ok);
++    let installs = AtomicUsize::new(0);
++    assert_eq!(call(&directory, "s1", &installs, Ok(())), Outcome::Installed(PathBuf::from("/store/g/new/repo")));
++    assert_eq!(installs.load(Ordering::SeqCst), 1);
+ }
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs	2026-12-22 14:21:13
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/🦀️.rs	2026-12-22 14:21:13
+@@ -28,6 +28,7 @@
+ const BACKGROUND_RUNNING: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. A reinstall is already running in the background (log {log}). / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Eine Neuinstallation läuft bereits im Hintergrund (Protokoll {log}).";
+ const BACKGROUND_SETTLED: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. The reinstall for this exact source snapshot already ran ({outcome}; log {log}) and does not start again until the sources change. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Die Neuinstallation für genau diesen Quellstand lief bereits ({outcome}; Protokoll {log}) und startet erst nach einer Änderung der Quellen erneut.";
+ const BACKGROUND_DEBOUNCED: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. There is at most one automatic reinstall per interval and the last one is too recent (log {log}); flights install code on demand. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Es gibt höchstens eine automatische Neuinstallation pro Zeitraum und die letzte ist zu frisch (Protokoll {log}); Flüge installieren Code auf Abruf.";
++const BACKGROUND_STARVED: &str = "The installed repo does not match the checkout's contract or schema version; this call is served with the contract the installed repo embeds. The last background reinstall got no machine memory and gave up (log {log}); run `repo run repo-mcp:install` to install now. / Das installierte repo passt nicht zu Vertrag oder Schemaversion des Checkouts und dieser Aufruf wird mit dem Vertrag bedient, den das installierte repo einbettet. Die letzte Neuinstallation im Hintergrund bekam keinen Arbeitsspeicher und hat aufgegeben (Protokoll {log}); zum sofortigen Installieren `repo run repo-mcp:install` ausführen.";
+ const SETTLED_OK: &str = "succeeded / erfolgreich";
+ const SETTLED_FAILED: &str = "failed / fehlgeschlagen";
+ #[path = "✈️flight/🦀️.rs"]
+@@ -47,7 +48,7 @@
+ 
+ /// 🏁 What one install run came to; `Installed` carries the binary the call continues in.
+ #[derive(Debug, PartialEq, Eq)]
+-pub(super) enum Outcome { Installed(PathBuf), Failed(String), Cancelled, TimedOut(String), Refused(String) }
++pub(super) enum Outcome { Installed(PathBuf), Failed(String), Cancelled, TimedOut(String), Refused(String), Yielded, Deferred }
+ 
+ /// 📣 Publishes the original command line to every child of this process (the TypeScript client among them) in the argv variable, so a child that meets a stale binary can re-exec exactly like the native door; an argv already published by an outer process stays.
+ pub fn publish_argv(args: &[String]) {
+@@ -78,9 +79,9 @@
+     if look.elapsed >= maximum { Step::TimedOut } else { Step::Wait }
+ }
+ 
+-/// 🛤 What a call that the installed binary cannot serve does, decided before anything starts: refuse plainly (opted out), follow an installation that already activated another generation, leave the running background flight alone, stay quiet about a source snapshot whose install already ran, or start the one background flight.
++/// 🛤 What a call that the installed binary cannot serve does, decided before anything starts: refuse plainly (opted out), follow an installation that already activated another generation, leave the running background flight alone, stay quiet after one that got no memory or about a source snapshot whose install already ran, or start the one background flight.
+ #[derive(Debug, PartialEq, Eq)]
+-enum Route { Off, Handoff(PathBuf), Running, Debounced, Settled { ok: bool }, Start }
++enum Route { Off, Handoff(PathBuf), Running, Debounced, Starved, Settled { ok: bool }, Start }
+ 
+ #[derive(Clone, Copy, PartialEq, Eq)]
+ enum HealMode { #[cfg(test)] Follow, Background }
+@@ -96,7 +97,7 @@
+     if !enabled { return Route::Off; }
+     if let Some(binary) = moved { return Route::Handoff(binary); }
+     if held { return Route::Running; }
+-    if record.is_some_and(|last| now.saturating_sub(last.at_ms) < number("automaticMinimumIntervalSeconds") * 1000) { return Route::Debounced; }
++    if let Some(last) = record.filter(|last| now.saturating_sub(last.at_ms) < number("automaticMinimumIntervalSeconds") * 1000) { return if last.deferred { Route::Starved } else { Route::Debounced }; }
+     let Some(last) = record.filter(|last| !last.snapshot.starts_with("unbounded:") && !last.snapshot.starts_with("unreadable:")) else {
+         return Route::Start;
+     };
+@@ -115,6 +116,7 @@
+         Route::Handoff(binary) => { say(MOVED); return Some(binary); }
+         Route::Running => say(&BACKGROUND_RUNNING.replace("{log}", &log)),
+         Route::Debounced => say(&BACKGROUND_DEBOUNCED.replace("{log}", &log)),
++        Route::Starved => say(&BACKGROUND_STARVED.replace("{log}", &log)),
+         Route::Settled { ok } => say(&BACKGROUND_SETTLED.replace("{outcome}", if ok { SETTLED_OK } else { SETTLED_FAILED }).replace("{log}", &log)),
+         Route::Start => match background.start() { Ok(()) => say(&BACKGROUND_STARTED.replace("{log}", &log)), Err(reason) => say(&NOT_STARTED.replace("{reason}", &reason)) },
+     }
+@@ -217,6 +219,8 @@
+         Outcome::Cancelled => { say(CANCELLED); 130 }
+         Outcome::TimedOut(refusal) => { say(&refusal); number("timedOutExitCode") as i32 }
+         Outcome::Refused(refusal) => { say(&refusal); number("refusedExitCode") as i32 }
++        Outcome::Yielded => { say(&flight::turn::text("yielded", &[])); 0 }
++        Outcome::Deferred => number("tempfailExitCode") as i32
+     }
+ }
+ 
+@@ -246,7 +250,7 @@
+ 
+ /// 🎬 Runs the install child, copying its output live to this process while keeping the last `outputKeptBytes` of it for the attribution of a compile error.
+ fn run_teeing(binary: &Path, args: &[String], nonce: &str, log: Option<&SharedLog>, cancelled: &dyn Fn() -> bool,
+-    flight_directory: &Path) -> std::io::Result<(Observed<std::process::ExitStatus>, String)> {
++    flight_directory: &Path, state: &flight::turn::Shared) -> std::io::Result<(Observed<std::process::ExitStatus>, String)> {
+     use std::io::{self, Write};
+     use std::sync::atomic::{AtomicBool, Ordering};
+     use semio_framework_process_owned_child::{run_observed, tool_streams, Stop};
+@@ -259,6 +263,7 @@
+         if let Some(log) = log { write_log(log, bytes); }
+         else if error { let _ = io::stderr().write_all(bytes); }
+         else { let _ = io::stdout().write_all(bytes); }
++        if let Ok(mut state) = state.lock() { state.note(bytes); }
+         let mut held = kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+         held.extend_from_slice(bytes);
+         if held.len() > maximum { let excess = held.len() - maximum; held.drain(..excess); }
+@@ -273,7 +278,7 @@
+             let err = child.stderr.take().expect("piped stderr");
+             scope.spawn(move || { let _ = tool_streams::relay(out, io::sink(), finished, |bytes| relay_chunk(bytes, false)); });
+             scope.spawn(move || { let _ = tool_streams::relay(err, io::sink(), finished, |bytes| relay_chunk(bytes, true)); });
+-            watcher = Some(flight::watch_progress(flight_directory.to_path_buf(), child.id(), done.clone()));
++            watcher = Some(flight::watch_progress(flight_directory.to_path_buf(), state.clone(), child.id(), done.clone()));
+         }, |child| child.wait());
+         done.store(true, Ordering::Release);
+         if let Some(watcher) = watcher { let _ = watcher.join(); }
+@@ -289,24 +294,35 @@
+     (transient && repeated < number("retryMaximum")).then(|| std::time::Duration::from_secs(number("retryPauseSeconds").saturating_mul(1 << repeated.min(16)).min(number("retryPauseMaximumSeconds"))))
+ }
+ 
+-/// 🔁 The install child of the flight holder with the recapture loop: after a transient end (see `transient_pause`) the same install runs again once the pause is over; after a failure whose compile error names a file that changed after the capture (its mtime is later than the start of that run) the tree is captured again, after the closure's quiet window, and the install runs again, at most `recaptureMaximum` times; the failure that ends the loop names the file and whether it was still changing.
+-fn install_with_recapture(root: &Path, binary: &Path, args: &[String], nonce: &str, quiet: &dyn Fn(Option<&SharedLog>), found: &dyn Fn() -> PathBuf,
+-    cancelled: &dyn Fn() -> bool, log: Option<&SharedLog>, flight_directory: &Path, write: &dyn Fn(&str)) -> Outcome {
++/// 🔁 The install child of the flight holder with the recapture loop: after a transient end (see `transient_pause`) the same install runs again once the pause is over; after a failure whose compile error names a file that changed after the capture (its mtime is later than the start of that run) the tree is captured again, after the closure's quiet window, and the install runs again, at most `recaptureMaximum` times; the failure that ends the loop names the file and whether it was still changing. A background flight stops its child and ends as soon as the turn rules give the flight up (`Yielded` to a demand, `Deferred` for lack of memory); it never pauses while it holds the lock.
++fn install_with_recapture(holding: &Holding<'_>, root: &Path, binary: &Path, args: &[String], nonce: &str, quiet: &dyn Fn(Option<&SharedLog>), found: &dyn Fn() -> PathBuf,
++    cancelled: &dyn Fn() -> bool, log: Option<&SharedLog>, write: &dyn Fn(&str)) -> Outcome {
+     let (mut attempt, mut repeated) = (0, 0);
+     loop {
+         if cancelled() { return Outcome::Cancelled; }
++        holding.enter(flight::turn::Phase::Settling);
+         quiet(log);
+         if cancelled() { return Outcome::Cancelled; }
++        if let Some(outcome) = holding.given_up() { return outcome; }
++        holding.enter(flight::turn::Phase::Installing);
+         let captured = flight::now_ms();
+-        let observed = run_teeing(binary, args, nonce, log, cancelled, flight_directory);
++        let observed = run_teeing(binary, args, nonce, log, &|| cancelled() || holding.given_up().is_some(), holding.directory, &holding.state);
+         if cancelled() { return Outcome::Cancelled; }
++        if !matches!(&observed, Ok((Observed::Reaped { reason: None, .. }, _))) {
++            if let Some(outcome) = holding.given_up() { return outcome; }
++        }
+         let (status, output) = match observed {
+             Ok((Observed::Reaped { reason: None, observation }, output)) => (observation, output),
+             Ok(_) => return Outcome::Cancelled,
+             Err(error) => return Outcome::Failed(NOT_STARTED.replace("{reason}", &error.to_string())),
+         };
+         if status.success() { return Outcome::Installed(found()); }
+-        if let Some(pause) = transient_pause(Some(status.code().unwrap_or(number("terminatedExitCode") as i32)), cancelled(), repeated) {
++        let code = Some(status.code().unwrap_or(number("terminatedExitCode") as i32));
++        if holding.background() && transient_pause(code, cancelled(), 0).is_some() {
++            return if flight::turn::demanded(holding.directory) { Outcome::Yielded } else { Outcome::Deferred };
++        }
++        if let Some(pause) = transient_pause(code, cancelled(), repeated) {
++            holding.enter(flight::turn::Phase::Pausing);
+             repeated += 1;
+             install_note(log, &TRANSIENT.replace("{status}", &status.to_string()).replace("{seconds}", &pause.as_secs().to_string()).replace("{attempt}", &repeated.to_string()).replace("{maximum}", &number("retryMaximum").to_string()), write);
+             let until = std::time::Instant::now() + pause;
+@@ -327,6 +343,34 @@
+     }
+ }
+ 
++/// 🤝 The holder of one flight: where it publishes its phase and which turn rules bind it.
++struct Holding<'a> { directory: &'a Path, state: flight::turn::Shared }
++
++impl Holding<'_> {
++    fn new(directory: &Path, background: bool) -> Holding<'_> {
++        let holding = Holding { directory, state: Arc::new(Mutex::new(flight::turn::State::begin(u64::from(std::process::id()), background, flight::now_ms()))) };
++        holding.enter(flight::turn::Phase::Preparing);
++        holding
++    }
++
++    fn background(&self) -> bool { self.state.lock().is_ok_and(|state| state.background) }
++
++    fn enter(&self, phase: flight::turn::Phase) {
++        if let Ok(mut state) = self.state.lock() { state.enter(phase, flight::now_ms()); state.publish(self.directory); }
++    }
++
++    /// 🏳 What the flight ends as when the turn rules take it away from this holder now.
++    fn given_up(&self) -> Option<Outcome> {
++        let (background, phase, since) = { let state = self.state.lock().ok()?; (state.background, state.phase, state.phase_since_ms) };
++        if !background { return None; }
++        match flight::turn::verdict(background, phase, flight::now_ms().saturating_sub(since) / 1000, flight::turn::demanded(self.directory)) {
++            flight::turn::Verdict::Keep => None,
++            flight::turn::Verdict::Yield => Some(Outcome::Yielded),
++            flight::turn::Verdict::Defer => Some(Outcome::Deferred),
++        }
++    }
++}
++
+ /// 🧭 The build front door's paired workspace, shared by flight suppression and capture.
+ fn paired_flight_root(start: &Path) -> Result<PathBuf, String> {
+     semio_framework_repo_cli_launcher_context::required_root(start).map(Path::to_path_buf)
+@@ -364,39 +408,59 @@
+         }
+     };
+     let mut say = |line: &str| write(line);
+-    let outcome = flight::single_flight(&directory, &|| flight::snapshot(&root, flight::now_ms(), cancelled), &baseline, &active, cancelled, &found, &timed_out, &probe, &mut say, &mut |nonce| {
+-        let scopes = flight::closure(&root, cancelled);
+-        let quiet = |log: Option<&SharedLog>| {
+-            let Some(scopes) = &scopes else { return };
+-            let (window, poll, maximum) = (flight::flux_number("settleMilliseconds"), flight::flux_number("settlePollMilliseconds"), flight::flux_number("settleMaximumMilliseconds"));
+-            let began = std::time::Instant::now();
+-            let stopped = || cancelled() || began.elapsed().as_millis() as u64 >= maximum;
+-            while let Some(edited) = flight::recent_edit(scopes, flight::now_ms(), window, &stopped) {
+-                if stopped() { break; }
+-                install_note(log, &QUIET.replace("{path}", &edited.display().to_string()).replace("{seconds}", &(window / 1000).to_string()), write);
+-                let wake = std::time::Instant::now() + std::time::Duration::from_millis(poll);
+-                while std::time::Instant::now() < wake && !stopped() {
+-                    std::thread::sleep(std::time::Duration::from_millis(number("pollMilliseconds")));
++    let log = background.then(|| Arc::new(Mutex::new(
++        diagnostics::Log::open(&directory, text("logFile"), text("previousLogFile"), number("maximumLogBytes")).ok()
++    )));
++    let (flying, mut pauses) = (std::time::Instant::now(), 0);
++    let outcome = loop {
++        let outcome = flight::single_flight(&directory, background, &|| flight::snapshot(&root, flight::now_ms(), cancelled), &baseline, &active, cancelled, &found, &timed_out, &probe, &mut say, &mut |nonce| {
++            let holding = Holding::new(&directory, background);
++            let scopes = flight::closure(&root, cancelled);
++            let quiet = |log: Option<&SharedLog>| {
++                let Some(scopes) = &scopes else { return };
++                let (window, poll, maximum) = (flight::flux_number("settleMilliseconds"), flight::flux_number("settlePollMilliseconds"), flight::flux_number("settleMaximumMilliseconds"));
++                let began = std::time::Instant::now();
++                let stopped = || cancelled() || holding.given_up().is_some() || began.elapsed().as_millis() as u64 >= maximum;
++                while let Some(edited) = flight::recent_edit(scopes, flight::now_ms(), window, &stopped) {
++                    if stopped() { break; }
++                    install_note(log, &QUIET.replace("{path}", &edited.display().to_string()).replace("{seconds}", &(window / 1000).to_string()), write);
++                    let wake = std::time::Instant::now() + std::time::Duration::from_millis(poll);
++                    while std::time::Instant::now() < wake && !stopped() {
++                        std::thread::sleep(std::time::Duration::from_millis(number("pollMilliseconds")));
++                    }
+                 }
+-            }
+-        };
+-        let log = background.then(|| Arc::new(Mutex::new(
+-            diagnostics::Log::open(&directory, text("logFile"), text("previousLogFile"), number("maximumLogBytes")).ok()
+-        )));
+-        let outcome = install_with_recapture(&root, &binary, args, nonce, &quiet, &found, cancelled, log.as_ref(), &directory, write);
+-        if let Some(log) = &log {
+-            let terminal = match &outcome {
+-                Outcome::Installed(_) => "The repo install finished. / Die Installation von repo ist abgeschlossen.",
+-                Outcome::Failed(output) | Outcome::TimedOut(output) | Outcome::Refused(output) => output,
+-                Outcome::Cancelled => CANCELLED,
+             };
+-            install_note(Some(log), terminal, write);
+-            if let Ok(mut writer) = log.lock() {
+-                if let Some(writer) = writer.take() { let _ = writer.sync(); }
+-            }
++            install_with_recapture(&holding, &root, &binary, args, nonce, &quiet, &found, cancelled, log.as_ref(), write)
++        });
++        if outcome != Outcome::Deferred { break outcome; }
++        let elapsed = flying.elapsed().as_secs();
++        let Some(seconds) = flight::turn::pause(pauses, elapsed) else {
++            flight::give_up(&directory);
++            break Outcome::TimedOut(flight::turn::text("gaveUp", &[("attempts", pauses + 1), ("seconds", elapsed)]));
++        };
++        pauses += 1;
++        install_note(log.as_ref(), &flight::turn::text("deferred", &[("attempt", pauses), ("maximum", flight::turn::number("backgroundAttempts")), ("seconds", seconds)]), write);
++        let until = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
++        while std::time::Instant::now() < until && !cancelled() && !flight::turn::demanded(&directory) && active() == baseline {
++            std::thread::sleep(std::time::Duration::from_millis(number("pollMilliseconds")));
+         }
+-        outcome
+-    });
++        if cancelled() { break Outcome::Cancelled; }
++        if flight::turn::demanded(&directory) { break Outcome::Yielded; }
++        if active() != baseline { break Outcome::Installed(found()); }
++    };
++    if let Some(log) = &log {
++        let terminal = match &outcome {
++            Outcome::Installed(_) => "The repo install finished. / Die Installation von repo ist abgeschlossen.".to_owned(),
++            Outcome::Failed(output) | Outcome::TimedOut(output) | Outcome::Refused(output) => output.clone(),
++            Outcome::Cancelled => CANCELLED.to_owned(),
++            Outcome::Yielded => flight::turn::text("yielded", &[]),
++            Outcome::Deferred => String::new(),
++        };
++        install_note(Some(log), &terminal, write);
++        if let Ok(mut writer) = log.lock() {
++            if let Some(writer) = writer.take() { let _ = writer.sync(); }
++        }
++    }
+     Some(exit_code(outcome, &mut say))
+ }
+ 
+@@ -499,7 +563,7 @@
+ 
+     fn words(text: &str) -> Vec<String> { text.split(' ').map(str::to_owned).collect() }
+ 
+-    fn record(snapshot: &str, ok: bool, at_ms: u64) -> Record { Record { snapshot: snapshot.to_owned(), ok, at_ms, output: "error[E0432]".to_owned() } }
++    fn record(snapshot: &str, ok: bool, at_ms: u64) -> Record { Record { snapshot: snapshot.to_owned(), ok, at_ms, output: "error[E0432]".to_owned(), background: false, deferred: false } }
+ 
+     struct Fake { starts: usize, result: Result<(), String> }
+ 
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json	2026-12-22 14:21:13
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🧬️schema/🔁️reinstall.json	2026-12-22 14:21:13
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "semio.repo.contract-reinstall/v1",
+-  "description": "How a `repo` that the checkout outgrew (its contract or schema version no longer matches) leaves that state without ever making a caller wait: the call refuses at once, names the mismatch, and starts at most one background flight, one `repo run repo-mcp:install` of the installed binary (hand-off count at `maximumHandoffs` so it never heals itself, output appended to `logFile` in the installation root). The install uses its declared build mode independently of the caller's `callerBuildMode` environment. The flight does not start while another process holds the machine-wide advisory lock (`lockFile`), and never again for a source snapshot (a bounded stat walk of the checkout that skips `snapshotSkips` and `snapshotSkipPrefixes`, the lists of the scheduler policy) whose install already ran (`recordFile`: snapshot, ok or failed, output): a failed install on an unchanged snapshot waits for a change of the sources, however long ago it ran. A call that finds the installation already activated another generation hands off to it with the same arguments and environment. Automatic routing resolves hand-off, a running flight and the minimum interval before inspecting source metadata. The opt-out variable set to `off` restores the plain refusal without starting anything; the hand-off variable counts hand-offs and a call that reached `maximumHandoffs` never starts a flight. An explicit `repo run repo-mcp:install` (a person, the launcher, the MCP, the sidecar) is the one caller that queues on the lock for up to `maximumWaitSeconds`, is released as soon as the installation activates another generation, is refused at once (typed EN/DE message naming the holder, `refusedExitCode`) when the holder is its own ancestor, when the holder process is gone while a survivor keeps the lock, or when the holder tree made no progress for `stuckSeconds`, and the flight is released on every exit path of its holder, and observes the record of the install that ran instead of installing again; a failed install is not retried by it within `failureBackoffSeconds` on an unchanged snapshot. An install child that ends transiently (`tempfailExitCode`: preempted or refused for memory, `terminatedExitCode`: stopped by a signal while the caller did not cancel, e.g. by the memory or disk warden) is not a failure: the flight holder runs it again after a pause that doubles from `retryPauseSeconds` up to `retryPauseMaximumSeconds`, at most `retryMaximum` times, and only then records the failure. Source in flux: the quiet window, its poll and its maximum before every capture, the age that makes a cited file recent and the ignored path segments are the declared policy of the readiness loop (`recentMilliseconds`, `settleMilliseconds`, `settlePollMilliseconds`, `settleMaximumMilliseconds`, `ignoredSegments` of `🛰️sidecar/🚦️ready/🌬️source-in-flux/🧬️schema/🔣️.json`, read at build time, no copy). A compile error whose cited file changed within `recentMilliseconds`, or after any file of the closure changed since the capture (the error may cite a file whose cause was fixed in another one), is source in flux: the install waits for the tree to settle and captures again, at most `recaptureMaximum` times when the tree moved since the capture and `recaptureRecentMaximum` time when the cited file was only recent; units of unchanged crates come from the unit cache, so only the affected crates compile again.",
++  "description": "How a `repo` that the checkout outgrew (its contract or schema version no longer matches) leaves that state without ever making a caller wait: the call refuses at once, names the mismatch, and starts at most one background flight, one `repo run repo-mcp:install` of the installed binary (hand-off count at `maximumHandoffs` so it never heals itself, output appended to `logFile` in the installation root). The install uses its declared build mode independently of the caller's `callerBuildMode` environment. The flight does not start while another process holds the machine-wide advisory lock (`lockFile`), and never again for a source snapshot (a bounded stat walk of the checkout that skips `snapshotSkips` and `snapshotSkipPrefixes`, the lists of the scheduler policy) whose install already ran (`recordFile`: snapshot, ok or failed, output): a failed install on an unchanged snapshot waits for a change of the sources, however long ago it ran. A call that finds the installation already activated another generation hands off to it with the same arguments and environment. Automatic routing resolves hand-off, a running flight and the minimum interval before inspecting source metadata. The opt-out variable set to `off` restores the plain refusal without starting anything; the hand-off variable counts hand-offs and a call that reached `maximumHandoffs` never starts a flight. An explicit `repo run repo-mcp:install` (a person, the launcher, the MCP, the sidecar) is the one caller that queues on the lock for up to `maximumWaitSeconds`, is released as soon as the installation activates another generation (unless a background flight holds the lock: then it takes no background result for its own and installs itself once the lock is free; whose turn it is follows `✈️flight/🚦️turn/🧬️schema/🔣️.json`), is refused at once (typed EN/DE message naming the holder, `refusedExitCode`) when the holder is its own ancestor, when the holder process is gone while a survivor keeps the lock, or when the holder tree made no progress for `stuckSeconds`, and the flight is released on every exit path of its holder, and observes the record of the install that ran instead of installing again; a failed install is not retried by it within `failureBackoffSeconds` on an unchanged snapshot. An install child that ends transiently (`tempfailExitCode`: preempted or refused for memory, `terminatedExitCode`: stopped by a signal while the caller did not cancel, e.g. by the memory or disk warden) is not a failure: the flight holder runs it again after a pause that doubles from `retryPauseSeconds` up to `retryPauseMaximumSeconds`, at most `retryMaximum` times, and only then records the failure. Source in flux: the quiet window, its poll and its maximum before every capture, the age that makes a cited file recent and the ignored path segments are the declared policy of the readiness loop (`recentMilliseconds`, `settleMilliseconds`, `settlePollMilliseconds`, `settleMaximumMilliseconds`, `ignoredSegments` of `🛰️sidecar/🚦️ready/🌬️source-in-flux/🧬️schema/🔣️.json`, read at build time, no copy). A compile error whose cited file changed within `recentMilliseconds`, or after any file of the closure changed since the capture (the error may cite a file whose cause was fixed in another one), is source in flux: the install waits for the tree to settle and captures again, at most `recaptureMaximum` times when the tree moved since the capture and `recaptureRecentMaximum` time when the cited file was only recent; units of unchanged crates come from the unit cache, so only the affected crates compile again.",
+   "version": 1,
+   "optOut": "SEMIO_REPO_SELF_REINSTALL",
+   "optOutValue": "off",

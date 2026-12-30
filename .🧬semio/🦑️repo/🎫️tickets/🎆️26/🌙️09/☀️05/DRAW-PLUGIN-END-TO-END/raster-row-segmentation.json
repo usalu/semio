@@ -1,0 +1,24 @@
+{
+  "segmentBytes": 128,
+  "segmentLimit": 128,
+  "assets": [
+    {
+      "id": "first",
+      "before": 311,
+      "after": 397,
+      "seed": "first"
+    },
+    {
+      "id": "雪/\"\\\n",
+      "before": 731,
+      "after": 731,
+      "seed": "unicode"
+    },
+    {
+      "id": "🖼️-last",
+      "before": 497,
+      "after": 497,
+      "seed": "last"
+    }
+  ]
+}

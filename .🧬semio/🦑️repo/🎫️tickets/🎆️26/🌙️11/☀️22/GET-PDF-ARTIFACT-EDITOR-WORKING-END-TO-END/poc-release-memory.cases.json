@@ -1,0 +1,45 @@
+{
+  "choicesMiB": [
+    2560,
+    2304,
+    1792
+  ],
+  "cases": [
+    {
+      "reachableMiB": 0,
+      "carriedMiB": null
+    },
+    {
+      "reachableMiB": 1364,
+      "carriedMiB": null
+    },
+    {
+      "reachableMiB": 1791,
+      "carriedMiB": null
+    },
+    {
+      "reachableMiB": 1792,
+      "carriedMiB": 1792
+    },
+    {
+      "reachableMiB": 2303,
+      "carriedMiB": 1792
+    },
+    {
+      "reachableMiB": 2304,
+      "carriedMiB": 2304
+    },
+    {
+      "reachableMiB": 2559,
+      "carriedMiB": 2304
+    },
+    {
+      "reachableMiB": 2560,
+      "carriedMiB": 2560
+    },
+    {
+      "reachableMiB": 6144,
+      "carriedMiB": 2560
+    }
+  ]
+}

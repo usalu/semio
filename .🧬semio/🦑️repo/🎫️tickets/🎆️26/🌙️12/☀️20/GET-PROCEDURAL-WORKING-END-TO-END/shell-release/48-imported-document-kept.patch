@@ -1,0 +1,297 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📎️local-folders/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📎️local-folders/🟦️.tsx
+@@ -10,7 +10,7 @@
+ // #region 🔌️Adapters
+ import * as React from "../../⚛️react-port/🟦️.ts";
+ import { OsShellConfig, type StoragePort } from "@semio-tech/framework";
+-import { applyLocalFoldersConfigMutation, LOCAL_FOLDERS_CONFIG_SCHEMA, type LocalFolderBinding, type LocalFolderBindings, type LocalFoldersConfigMutation } from "@semio-tech/framework/config/mutations";
++import { attachLocalFolder, detachLocalFolder, applyLocalFoldersConfigMutation, LOCAL_FOLDERS_CONFIG_SCHEMA, type LocalFolderBinding, type LocalFolderBindings, type LocalFoldersConfigMutation } from "@semio-tech/framework/config/mutations";
+ import { Button, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
+ // #endregion 🔌️Adapters
+ 
+@@ -116,6 +116,18 @@
+   return exampleLoadingProgram !== `${pluginId}:${instanceId}`;
+ }
+ 
++/** 🔖️ Makes `opened` the folder a later boot of its program restores. A boot takes the binding of the program's own document
++ * identity, else the last one by document id, so the other folders the shell made for this program (autosave and kept
++ * documents) are forgotten; their documents stay stored and listed, and folders a person chose stay. */
++export function rememberOpenedDocumentFolderV1(storage: StoragePort, dataDir: string | undefined, opened: LocalFolderBinding): LocalFolderBindings {
++  const root = dataDir?.replace(/[\\/]+$/u, "");
++  const shellOwned = (path: string): boolean => root !== undefined && [`${root}/os/autosave/`, `${root}/os/local-documents/`].some((folder) => path.startsWith(folder));
++  for (const binding of readLocalFolderBindingsV1(storage).bindings) {
++    if (binding.documentId !== opened.documentId && binding.pluginId === opened.pluginId && binding.appId === opened.appId && shellOwned(binding.folder.path)) commitLocalFoldersConfigMutationV1(storage, detachLocalFolder(binding.documentId));
++  }
++  return commitLocalFoldersConfigMutationV1(storage, attachLocalFolder(opened));
++}
++
+ /** 💽️ The autosave decision of one program document: `null` without a data folder, without a document identity, or once the program's document is attached (its own, or the remembered one). A program that holds content of its own (`holdsDocument`: an imported archive, a copied surface) is only ever attached under its own identity, never under another remembered document whose archive would replace it.
+  * @see localFolderReconnectOfferV1 */
+ export function localFolderAutoPersistenceV1(dataDir: string | undefined, bindings: LocalFolderBindings, identity: LocalFolderIdentityV1 | null, attachedDocumentIds: ReadonlySet<string>, holdsDocument = false): LocalFolderAutoPersistenceV1 | null {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -230,6 +230,7 @@
+   | "documents-unavailable"
+   | "no-document"
+   | "import-unreadable"
++  | "import-not-stored"
+   | "import-failed"
+   | "file-chooser-blocked"
+   | "import-cancelled"
+@@ -265,6 +266,7 @@
+   "new-document-failed": { en: "A new document could not be created; the current document is unchanged.", de: "Ein neues Dokument konnte nicht angelegt werden; das aktuelle Dokument ist unverändert." },
+   "file-open-failed": { en: "“{file}” could not be opened; the current document is unchanged.", de: "„{file}“ konnte nicht geöffnet werden; das aktuelle Dokument ist unverändert." },
+   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
++  "import-not-stored": { en: "“{file}” is open but not stored on this device; it is gone after a reload. Export it to keep it.", de: "„{file}“ ist geöffnet, aber nicht auf diesem Gerät gespeichert; nach dem Neuladen ist es weg. Exportiere es, um es zu behalten." },
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
+   "file-chooser-blocked": { en: "The browser did not open the file chooser. Select “Try again” to pick a file.", de: "Der Browser hat die Dateiauswahl nicht geöffnet. Wähle „Erneut versuchen“, um eine Datei auszuwählen." },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -40,6 +40,8 @@
+ import { awaitVerifiedReadbackV1 } from "../../🗂️local-catalog/💾️acknowledgment/🟦️.ts";
+ import { FOLDER_ENDPOINT_PATH } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
+ import { readSignedDocumentArchiveV1 } from "../📦️signed-archive/🟦️.ts";
++import { openImportedDocumentV1 } from "../📥️import-keeping/🟦️.ts";
++import { rememberOpenedDocumentFolderV1 } from "../../📎️local-folders/🟦️.tsx";
+ import { documentHeldByAnotherInstanceV1, readDetachedDocumentArchiveV1 } from "../../🗂️local-catalog/🪞️detached-copy/🟦️.ts";
+ import { readOwnedDocumentArchiveV1 } from "../../🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts";
+ import { encodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
+@@ -232,9 +234,17 @@
+       await load(archiveInstanceId, archive, task.signal, (status) => task.progress(status.completed, status.total > 0 ? status.total : null, { instanceId: archiveInstanceId, operation: status.operation, state: status.state }));
+       if (!current() || task.signal.aborted) throw task.signal.reason ?? new Error("archive-file.owner-retired");
+       const program = spacePrograms.find((entry) => entry.pluginId === owned.target.pluginId && entry.appId === owned.target.app.id);
+-      published = await publishOpenedProgram({ handle: owned.handle, app: owned.target.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
+-      if (!published) throw task.signal.reason ?? new Error("import.publication-unavailable");
+-      notifyDocumentTransfer("imported", picked.name, "info");
++      const name = freeDocumentNameV1(documentNameV1(picked.name.replace(/(\.[^.]+)+$/u, "")) ?? picked.name, core.localCatalogRef.current.documents);
++      const host = core.sessionRef.current;
++      const outcome = await openImportedDocumentV1({
++        signal: task.signal,
++        publish: async () => (published = await publishOpenedProgram({ handle: owned.handle, app: owned.target.app, instanceId: archiveInstanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current)),
++        keep: (publish) => keepProgramDocument({ handle: owned.handle, app: owned.target.app }, archiveInstanceId, name, task, host, () => !core.pluginOpInFlightRef.current.has(owned.handle.pluginId), publish),
++        report: (error) => console.warn(`[os-shell] ${documentTransferNoticeCodeV1("import-not-stored")} ${picked.name}`, error),
++      });
++      if (outcome === "unpublished") throw task.signal.reason ?? new Error("import.publication-unavailable");
++      if (outcome === "stored") await rememberOpenedDocument(owned.handle, owned.target.app, archiveInstanceId);
++      notifyDocumentTransfer(outcome === "stored" ? "imported" : "import-not-stored", picked.name, outcome === "stored" ? "info" : "warning");
+     } catch (error) {
+       const notice: DocumentTransferNoticeV1 = task.signal.aborted ? "import-cancelled" : "import-failed";
+       console.warn(`[os-shell] ${documentTransferNoticeCodeV1(notice)} ${picked.name}`, error);
+@@ -252,6 +262,16 @@
+       if (instanceId !== null && !published) await owned.handle.destroyApp(instanceId).catch((destroyError: unknown) => console.error(`[os-shell] imported instance ${instanceId} could not be closed`, destroyError));
+     } finally {
+       task.finish();
++    }
++  };
++  /** 🔖️ Lets the next boot of the program restore the kept document it shows now. */
++  const rememberOpenedDocument = async (handle: PluginWasmHandle, app: AppDefinition, instanceId: number): Promise<void> => {
++    try {
++      const { parent_document_id: documentId } = await handle.readAppDocumentIdentity(instanceId);
++      const kept = core.localCatalogRef.current.documents.find((entry) => entry.documentId === documentId);
++      if (kept !== undefined) rememberOpenedDocumentFolderV1(scope.storage, core.localDataDir, { documentId: kept.documentId, pluginId: handle.pluginId, appId: app.id, folder: { kind: "path", path: localCatalogBindingV1(kept).path } });
++    } catch (error) {
++      console.warn("[os-shell] opened document not remembered for the next load", error);
+     }
+   };
+   const keepProgramDocument = async (owner: Readonly<{ handle: PluginWasmHandle; app: AppDefinition }>, instanceId: number, name: string, task: Readonly<{ signal: AbortSignal; progress: (completed: number, total: number | null) => void }>, hostSession: ActiveSession | null, held: () => boolean, publish: (current: () => boolean) => boolean | Promise<boolean>): Promise<boolean> => {
+@@ -587,6 +607,7 @@
+       if (existing !== undefined) {
+         if (existing.plugin !== handle || existing.session.app.id !== app.id || !await publishOpenedProgram({ handle, app, instanceId: existing.session.instanceId, label: document.name, breadcrumb: app.breadcrumb }, task, keptOwnerHeld)) throw new Error("natural-file.kept-document-owner-mismatch");
+         published = true;
++        await rememberOpenedDocument(handle, app, existing.session.instanceId);
+         return notifyDocumentTransfer("file-opened", document.name, "info");
+       }
+       const bytes = await core.readLocalDocumentRef.current(document);
+@@ -605,6 +626,7 @@
+       if (receipt === null || !await publishOpenedProgram({ handle, app, instanceId, label: document.name, breadcrumb: app.breadcrumb }, task, keptOwnerHeld)) throw new Error("natural-file.kept-open-refused");
+       published = true;
+       task.progress(4, 4);
++      await rememberOpenedDocument(handle, app, instanceId);
+       notifyDocumentTransfer("file-opened", document.name, "info");
+     } catch (error) {
+       if (receipt !== null) core.closeDocumentRef.current(receipt.runtimeKey, receipt.clientInstanceId);
+@@ -692,7 +714,11 @@
+           if (!handle.loadAppDocumentArchive) throw new Error("new-document.archive-loader-unavailable");
+           await handle.loadAppDocumentArchive(instanceId, archive, task.signal, (progress) => task.progress(progress.completed, progress.total));
+         },
+-        keep: (instanceId) => keepProgramDocument({ handle, app }, instanceId, name, task, hostSession, held, (current) => publishOpenedProgram({ handle, app, instanceId, label: name, breadcrumb: app.breadcrumb }, task, current)),
++        keep: async (instanceId) => {
++          const kept = await keepProgramDocument({ handle, app }, instanceId, name, task, hostSession, held, (current) => publishOpenedProgram({ handle, app, instanceId, label: name, breadcrumb: app.breadcrumb }, task, current));
++          if (kept) await rememberOpenedDocument(handle, app, instanceId);
++          return kept;
++        },
+         destroy: (instanceId) => handle.destroyApp(instanceId),
+       });
+     } catch (error) {
+@@ -803,7 +829,11 @@
+         const publish = (current: () => boolean) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
+         const archive = await owner.handle.readAppDocumentArchive?.(instanceId);
+         const excess = archive === undefined ? null : archiveExcessV1(archive);
+-        if (excess === null) return keepProgramDocument(owner, instanceId, pickedName, task, hostSession, held, publish);
++        if (excess === null) {
++          const kept = await keepProgramDocument(owner, instanceId, pickedName, task, hostSession, held, publish);
++          if (kept) await rememberOpenedDocument(owner.handle, owner.app, instanceId);
++          return kept;
++        }
+         const locale = uiLocaleRef.current;
+         const chosen = await core.openWithPrompts.request({
+           name: pickedName,
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📥️import-keeping/🟦️.ts
+@@ -0,0 +1,21 @@
++/** 📥️ The order an imported document is shown and stored in. Storing publishes the program as its last step, under the
++ * session the import started in; when it fails the program is published all the same and the person is told. */
++export type ImportedDocumentOutcomeV1 = "stored" | "open-not-stored" | "unpublished";
++
++/** 📥️ Stores and shows one imported program and answers what became of it; a cancel before it is shown is rethrown. */
++export async function openImportedDocumentV1(port: Readonly<{
++  signal: AbortSignal;
++  publish: () => Promise<boolean>;
++  keep: (publish: () => Promise<boolean>) => Promise<boolean>;
++  report: (error: unknown) => void;
++}>): Promise<ImportedDocumentOutcomeV1> {
++  let shown = false;
++  const publish = async (): Promise<boolean> => shown || (shown = await port.publish());
++  try {
++    if ((await port.keep(publish)) && shown) return "stored";
++  } catch (error) {
++    if (!shown) port.signal.throwIfAborted();
++    port.report(error);
++  }
++  return (await publish()) ? "open-not-stored" : "unpublished";
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📥️import-keeping/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,46 @@
++/** 📥️ Law: an imported document is reported imported only once it is stored, is shown even when storing fails, and is the one the next load restores. */
++import { expect, test } from "vitest";
++import { openImportedDocumentV1 } from "../🟦️.ts";
++import { localFolderAutoPersistenceV1, readLocalFolderBindingsV1, rememberOpenedDocumentFolderV1, commitLocalFoldersConfigMutationV1 } from "../../../📎️local-folders/🟦️.tsx";
++import { attachLocalFolder } from "@semio-tech/framework/config/mutations";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++for (const row of fixture.rows) {
++  test(row.name, async () => {
++    const abort = new AbortController();
++    let published = 0, reported = 0;
++    const run = openImportedDocumentV1({
++      signal: abort.signal,
++      publish: async () => (published += 1, row.publish),
++      keep: async (publish) => {
++        if (row.keep === "refuses") throw new Error("store refused");
++        if (row.keep === "declines") return false;
++        if (row.keep === "cancelled") {
++          abort.abort();
++          throw new Error("store cancelled");
++        }
++        const shown = await publish();
++        if (row.keep === "fails-after") throw new Error("store failed late");
++        return shown;
++      },
++      report: () => (reported += 1),
++    });
++    const outcome = await run.catch(() => "cancelled");
++    expect([outcome, published, reported]).toEqual([row.outcome, row.published, row.reported]);
++  });
++}
++
++test("the next load restores the document opened last, whatever its identity sorts like", () => {
++  const values = new Map<string, string>();
++  const storage = { get: (key: string) => values.get(key) ?? null, set: (key: string, value: string) => void values.set(key, value), remove: (key: string) => void values.delete(key) };
++  const { dataDir, program, before, opened, after, restored } = fixture.boot;
++  const binding = (row: { documentId: string; path: string }) => ({ documentId: row.documentId, ...program, folder: { kind: "path" as const, path: row.path } });
++  for (const row of before) commitLocalFoldersConfigMutationV1(storage, attachLocalFolder(binding(row)));
++  rememberOpenedDocumentFolderV1(storage, dataDir, binding(opened));
++  const bindings = readLocalFolderBindingsV1(storage);
++  expect(bindings.bindings.map((entry) => entry.documentId)).toEqual(after);
++  for (const identity of ["fresh-identity", opened.documentId]) {
++    const decision = localFolderAutoPersistenceV1(dataDir, { bindings: bindings.bindings.filter((entry) => entry.folder.path.startsWith(dataDir)) }, { documentId: identity, ...program }, new Set());
++    expect(decision?.kind === "reconnect" ? decision.binding.documentId : null).toBe(restored);
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📥️import-keeping/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,82 @@
++{
++  "rows": [
++    {
++      "name": "stored and shown",
++      "keep": "stores",
++      "publish": true,
++      "outcome": "stored",
++      "published": 1,
++      "reported": 0
++    },
++    {
++      "name": "the store refuses before showing",
++      "keep": "refuses",
++      "publish": true,
++      "outcome": "open-not-stored",
++      "published": 1,
++      "reported": 1
++    },
++    {
++      "name": "the store answers that it kept nothing",
++      "keep": "declines",
++      "publish": true,
++      "outcome": "open-not-stored",
++      "published": 1,
++      "reported": 0
++    },
++    {
++      "name": "the store fails after showing",
++      "keep": "fails-after",
++      "publish": true,
++      "outcome": "open-not-stored",
++      "published": 1,
++      "reported": 1
++    },
++    {
++      "name": "the program cannot be shown",
++      "keep": "stores",
++      "publish": false,
++      "outcome": "unpublished",
++      "published": 2,
++      "reported": 0
++    },
++    {
++      "name": "cancelled while storing",
++      "keep": "cancelled",
++      "publish": true,
++      "outcome": "cancelled",
++      "published": 0,
++      "reported": 0
++    }
++  ],
++  "boot": {
++    "dataDir": "browser:/data",
++    "program": {
++      "pluginId": "procedural",
++      "appId": "generation2d"
++    },
++    "before": [
++      {
++        "documentId": "zz-previous",
++        "path": "browser:/data/os/autosave/procedural-generation2d"
++      },
++      {
++        "documentId": "mm-kept",
++        "path": "browser:/data/os/local-documents/mm-kept"
++      },
++      {
++        "documentId": "cc-chosen",
++        "path": "/home/person/plans"
++      }
++    ],
++    "opened": {
++      "documentId": "aa-imported",
++      "path": "browser:/data/os/local-documents/aa-imported"
++    },
++    "after": [
++      "aa-imported",
++      "cc-chosen"
++    ],
++    "restored": "aa-imported"
++  }
++}

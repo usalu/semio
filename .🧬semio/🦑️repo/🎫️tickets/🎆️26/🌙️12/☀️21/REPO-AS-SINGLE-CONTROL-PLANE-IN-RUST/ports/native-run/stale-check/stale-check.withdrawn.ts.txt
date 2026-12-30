@@ -1,0 +1,38 @@
+/** 🧟️ Shows with the real semio scheduler and store that `check` replays a success after the type checked source changed: run `bun stale-check.ts` from the repository root. */
+import {cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
+import {tmpdir} from "node:os";
+import {dirname, join, resolve} from "node:path";
+
+const library = resolve("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio");
+const {runSemioTasksV1, semioInventoryV1} = await import(join(library, "🏁️scheduler/🟦️.ts"));
+const {SemioStoreV1} = await import(join(library, "🗄️store/🟦️.ts"));
+
+const artifact = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📼️avi", owner = `${artifact}/📦️packages/🟦️typescript`;
+const declared = JSON.parse(readFileSync(join(owner, "📋️project.json"), "utf8"));
+const workspaceInputs = JSON.parse(readFileSync("nx.json", "utf8")).namedInputs;
+const root = realpathSync(mkdtempSync(join(tmpdir(), "stale-check-"))), store = realpathSync(mkdtempSync(join(tmpdir(), "stale-store-")));
+const put = (path: string, text: string) => { mkdirSync(dirname(join(root, path)), {recursive: true}); writeFileSync(join(root, path), text); };
+
+try {
+  for (const file of ["📋️project.json", "package.json", "📜️script.ts"]) { mkdirSync(join(root, owner), {recursive: true}); cpSync(join(owner, file), join(root, owner, file)); }
+  put(`${artifact}/🟦️.ts`, "export const version: number = 1;\n");
+  const graph = {version: 1, namedInputs: workspaceInputs, dependencies: [], externalNodes: {}, projects: {[declared.name]: {name: declared.name, root: owner, targets: {check: {executor: "repo:script", execution: {kind: "command", command: declared.targets.check.options.command, cwd: owner}, inputs: ["default", "^default"], outputs: [], cache: true}}}}};
+  const source = join(root, artifact, "🟦️.ts");
+  const check = () => spawnSync(process.execPath, ["build", "--no-bundle", source], {encoding: "utf8"}).status ?? 1;
+  const run = async () => {
+    const record = await runSemioTasksV1(graph, {tasks: [`${declared.name}:check`]}, {workspace: root, store: new SemioStoreV1(store), inventory: (signal: AbortSignal) => semioInventoryV1(root, signal), execute: async () => ({exitCode: check()}), environment: {}, now: Date.now, write: () => {}, runtime: async () => "fixed"}, {signal: new AbortController().signal});
+    const task = record.tasks[0]!;
+    return `${task.status} exit=${record.exitCode} key=${(task.key ?? "none").slice(0, 16)}${task.reason ? ` reason=${task.reason}` : ""}`;
+  };
+  console.log("1 first run                        ", await run());
+  console.log("2 unchanged                        ", await run());
+  put(`${artifact}/🟦️.ts`, "export const version: number = ;\n");
+  console.log("3 checked source broken: a fresh check exits", check());
+  console.log("3 checked source broken            ", await run());
+  put(`${owner}/added.ts`, "export {};\n");
+  console.log("4 file added inside the project    ", await run());
+} finally {
+  rmSync(root, {recursive: true, force: true});
+  rmSync(store, {recursive: true, force: true});
+}

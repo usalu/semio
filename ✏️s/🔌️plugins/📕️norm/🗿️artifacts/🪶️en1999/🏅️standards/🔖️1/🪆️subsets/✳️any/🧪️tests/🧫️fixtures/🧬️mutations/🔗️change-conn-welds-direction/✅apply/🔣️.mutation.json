@@ -1,0 +1,5 @@
+{
+  "mutation": "changeConnWeldsDirection",
+  "connectionId": "support-weld",
+  "newWeldsDirection": "longitudinal"
+}

@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm.iso16757.artifact;
+package semio.s.norm_product_data.iso16757.artifact;
 
 // 🧬️ Iso16757 artifact schema — every field with its state class.
 

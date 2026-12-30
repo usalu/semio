@@ -30,6 +30,7 @@
       "bridgeA": 0.0,
       "bridgeB": 0.0,
       "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
       "actions": [
         {
           "id": "g",
@@ -80,16 +81,20 @@
       "steelPlateThicknessM": 0.0,
       "shearPlanes": 1,
       "fUK": 400000000.0,
+      "loadDirection": "notEntered",
+      "loadAngleRad": 0.0,
       "actions": [
         {
           "id": "g",
           "kind": "permanent",
+          "category": "notImposed",
           "loadDuration": "permanent",
           "fKN": 8000.0
         },
         {
           "id": "q",
           "kind": "imposed",
+          "category": "a",
           "loadDuration": "medium",
           "fKN": 10000.0
         }
@@ -188,6 +193,8 @@
     {
       "id": "panel-1",
       "strengthClass": "c24",
+      "serviceClass": 1,
+      "loadDuration": "medium",
       "layers": [
         {
           "id": "layer-1",
@@ -332,12 +339,24 @@
         {
           "id": "hole_count",
           "value": 2.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -366,6 +385,14 @@
         {
           "id": "l",
           "value": 6000
+        },
+        {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
+          "id": "point_share",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -380,6 +407,14 @@
         {
           "id": "load_case",
           "value": "udl_ss"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -408,6 +443,14 @@
         {
           "id": "l",
           "value": 6000
+        },
+        {
+          "id": "sc",
+          "value": 1.0
+        },
+        {
+          "id": "point_share",
+          "value": 0.0
         }
       ],
       "texts": [
@@ -422,6 +465,14 @@
         {
           "id": "load_case",
           "value": "udl_ss"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -454,12 +505,24 @@
         {
           "id": "alpha_ap_deg",
           "value": 10.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -492,6 +555,10 @@
         {
           "id": "v_beam",
           "value": 4000000000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
@@ -502,6 +569,14 @@
         {
           "id": "shape",
           "value": "double_tapered"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -538,12 +613,24 @@
         {
           "id": "r_ax_k",
           "value": 40000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -576,6 +663,10 @@
         {
           "id": "incl",
           "value": 0.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
@@ -586,6 +677,14 @@
         {
           "id": "side",
           "value": "support"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -614,12 +713,24 @@
         {
           "id": "r_ax_k",
           "value": 30000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     },
@@ -644,12 +755,24 @@
         {
           "id": "m_z",
           "value": 1800000.0
+        },
+        {
+          "id": "sc",
+          "value": 1.0
         }
       ],
       "texts": [
         {
           "id": "class",
           "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
         }
       ]
     }

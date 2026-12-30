@@ -1,3 +1,4 @@
+use super::unit::report_of;
 use super::*;
 use norm::design_case::CaseCatalogue;
 use scene::projection_kit::test_support::{assert_case_laws, assert_handle_laws, assert_scene_laws};
@@ -8,7 +9,7 @@ fn demo() -> En1995Snapshot {
 }
 
 fn scene_of(document: &En1995Snapshot, placements: &[Placement]) -> (StructuralScene, CheckReport) {
-    let report = schema::checks::timber::evaluate_structure(document);
+    let report = report_of(document);
     let scene = project(&SceneInput { document, report: &report, placements, revision: scene::projection_kit::test_support::revision() });
     (scene, report)
 }
@@ -64,7 +65,8 @@ fn the_migrated_entries_draw_their_primitives() {
     assert!(["T-101", "T-102", "T-106"].iter().all(|entry| parts(entry).iter().any(|e| e.entity.id.contains(":char@60")) && parts(entry).iter().any(|e| e.entity.id.ends_with(":residual"))), "fire sections carry char bands and the residual section");
     assert!(["T-63", "T-66", "T-124"].iter().all(|entry| parts(entry)[0].appearance.deformation.as_ref().is_some_and(|o| !o.samples.is_empty() && o.frequency.is_some())), "the strip mode is the ghost of the body");
     assert!(parts("T-65").iter().any(|e| matches!(e.geometry, Geometry::Surface(_)) && e.appearance.deformation.is_some()), "a floor plate carries the heat-mapped mode surface");
-    assert!(parts("T-90").len() > 3 && parts("T-93").len() > 3 && parts("T-94").len() > 3 && parts("T-121").len() > 3 && parts("T-122").len() > 3, "the assemblies draw their sub-forms");
+    assert!(matches!(parts("T-90")[0].geometry, Geometry::Solid(_)) && ["part1", "fasteners-1"].iter().all(|tag| parts("T-90").iter().any(|e| e.entity.id.ends_with(&format!(":{tag}")))), "part 2 at the bottom is the body of the jointed beam, part 1 and the fastener row stand on it");
+    assert!(parts("T-93").len() > 3 && parts("T-94").len() > 3 && parts("T-121").len() > 3 && parts("T-122").len() > 3, "the assemblies draw their sub-forms");
     assert!(parts("T-94").iter().any(|e| matches!(e.geometry, Geometry::Fastener(_))), "the diaphragm draws its nail lines");
 }
 

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "change",
+          "kind",
+          "expect"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "change": {
+            "enum": [
+              "none",
+              "revision",
+              "generation",
+              "lease",
+              "turn",
+              "actor",
+              "missing-person",
+              "ambiguous-person",
+              "root",
+              "duplicate-root-id",
+              "duplicate-person-id",
+              "external-thread-target"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "reply",
+              "resolve"
+            ]
+          },
+          "expect": {
+            "enum": [
+              "reply",
+              "resolve",
+              "refused"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

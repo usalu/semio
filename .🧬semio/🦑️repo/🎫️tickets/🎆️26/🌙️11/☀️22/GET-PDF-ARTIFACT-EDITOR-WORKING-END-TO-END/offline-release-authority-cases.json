@@ -1,0 +1,332 @@
+{
+  "origin": "https://pdf.inventory.invalid",
+  "records": {
+    "old": {
+      "inventory": {
+        "schema": "semio.pdf.offline-release-inventory/v1",
+        "siteSha256": "4438b068b223949810ea1db189a874fde62150daa1bbe4979f8a77fa4307d0f1",
+        "captureSha256": "e16ac09ccea599805f700c61c93070531d1de08b7a9f24bf24734d1989088e13",
+        "componentSha256": "8a711fcde1c2ff41110665c8157bff6de2ebab028fbd70eba31790571828a76b",
+        "assets": [
+          {
+            "url": "/",
+            "length": 8,
+            "sha256": "a6cb1823babf54df8d8bbc40a9c64d15e9add4077b47de2fffb67c7070a942dc"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js",
+            "length": 102,
+            "sha256": "183208c718a539c329eae84af18dc640560569de0fa628e489fb267e1bfa6d71"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js",
+            "length": 96,
+            "sha256": "6fd3b02dec5346f7aedd53b132977555ec9894a2eff3499743e1da9ec128fbb2"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json",
+            "length": 105,
+            "sha256": "ad91479e260c92678311c10ea46b6531eda2e981a4153d9b5333ac1243dea5e6"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin",
+            "length": 8,
+            "sha256": "e068ac32238009fe42982be132661e0ecf0807240ac59335456b33e4743159f1"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js",
+            "length": 125,
+            "sha256": "0d7d683fe0ce4734f1941eb33ec43d75a61a48f71bcc21b3d0beacb9e2827ab9"
+          },
+          {
+            "url": "/index.html",
+            "length": 8,
+            "sha256": "a6cb1823babf54df8d8bbc40a9c64d15e9add4077b47de2fffb67c7070a942dc"
+          }
+        ],
+        "coreRoutes": [
+          {
+            "asset": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin",
+            "request": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin?h=8a711fcde1c2ff41110665c8157bff6d"
+          }
+        ],
+        "generation": "5cbafa9b8dab93d1f373929c6cbb92ac6288fdb0b6f16349fadaae1b81c1b1b5"
+      },
+      "head": {
+        "schema": "semio.pdf.static-release-trust/v1",
+        "origin": "https://pdf.inventory.invalid",
+        "inventorySha256": "e5b7c751c990c9c37cbb69b6fbe221d143430b7c6f1d1845e1df119c87896ab0",
+        "generation": "5cbafa9b8dab93d1f373929c6cbb92ac6288fdb0b6f16349fadaae1b81c1b1b5",
+        "siteSha256": "4438b068b223949810ea1db189a874fde62150daa1bbe4979f8a77fa4307d0f1",
+        "captureSha256": "e16ac09ccea599805f700c61c93070531d1de08b7a9f24bf24734d1989088e13",
+        "componentSha256": "8a711fcde1c2ff41110665c8157bff6de2ebab028fbd70eba31790571828a76b",
+        "token": "101",
+        "versionEnvelopeGeneration": "516113b3813242d46c537aab3ea3f02e61255e3d735a151547817e8de18ada08"
+      },
+      "files": {
+        "/": "html-old",
+        "/index.html": "html-old",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin": "core-old",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js": "old:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js": "old:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json": "old:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js": "old:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js"
+      }
+    },
+    "fresh": {
+      "inventory": {
+        "schema": "semio.pdf.offline-release-inventory/v1",
+        "siteSha256": "b22a76401302d5b211d5b0a7fa6858d793fb6469a9535ae69d4ed26411e86710",
+        "captureSha256": "1a11cf456bb95015982e68fcf1899a8c4f45257427d77c37200f3f97766ed42d",
+        "componentSha256": "dc5bd9e244e1e035d0ca5a64a8d788fb13411eb9a417d8c4d461476aa70d9488",
+        "assets": [
+          {
+            "url": "/",
+            "length": 10,
+            "sha256": "c8ca3fbd41eea547ab16a00cb8af51d08cc32d2c9e938b9596eefe92e933d05e"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js",
+            "length": 104,
+            "sha256": "e38d0a0b8b82402acc0be02b99c63173337c24048e3540194ee021ddf894f23c"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js",
+            "length": 98,
+            "sha256": "e39e847fb0141379a3a852cf8a44756be5a3070468535fd0f13b29d50fa2d9fa"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json",
+            "length": 107,
+            "sha256": "5419660a82c31245391643b99b1cb52baa6fd2da8ff52adaba20ddbb1777320a"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin",
+            "length": 10,
+            "sha256": "ea74dff086f4208dc27f168636c0c74675cfa80d1252d9915649029fc69e4dbb"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js",
+            "length": 127,
+            "sha256": "4f7b3a96173a950c38009b43eabcc91c5765ed330db5adcba10e33fd4eb2f0ec"
+          },
+          {
+            "url": "/index.html",
+            "length": 10,
+            "sha256": "c8ca3fbd41eea547ab16a00cb8af51d08cc32d2c9e938b9596eefe92e933d05e"
+          }
+        ],
+        "coreRoutes": [
+          {
+            "asset": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin",
+            "request": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin?h=dc5bd9e244e1e035d0ca5a64a8d788fb"
+          }
+        ],
+        "generation": "6bab7c430d57add9af7879cbafe900031de9a9f2a7bc5fbd93f296b0a7890a89"
+      },
+      "head": {
+        "schema": "semio.pdf.static-release-trust/v1",
+        "origin": "https://pdf.inventory.invalid",
+        "inventorySha256": "4b974a99e80e16c21fc5dcf78b5ac0ff59fb34077db9e7ad7703e72b3231922e",
+        "generation": "6bab7c430d57add9af7879cbafe900031de9a9f2a7bc5fbd93f296b0a7890a89",
+        "siteSha256": "b22a76401302d5b211d5b0a7fa6858d793fb6469a9535ae69d4ed26411e86710",
+        "captureSha256": "1a11cf456bb95015982e68fcf1899a8c4f45257427d77c37200f3f97766ed42d",
+        "componentSha256": "dc5bd9e244e1e035d0ca5a64a8d788fb13411eb9a417d8c4d461476aa70d9488",
+        "token": "102",
+        "versionEnvelopeGeneration": "0a1f8cef6113c372c6dfadbd0e6c069b6f18fdbb1eee470b6f6a98fb8324aa36"
+      },
+      "files": {
+        "/": "html-fresh",
+        "/index.html": "html-fresh",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin": "core-fresh",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js": "fresh:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js": "fresh:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json": "fresh:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js": "fresh:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js"
+      }
+    },
+    "newest": {
+      "inventory": {
+        "schema": "semio.pdf.offline-release-inventory/v1",
+        "siteSha256": "487162803f1cd3115616eabe016a96a2eb60139de385d66c9942b4eb31dc642f",
+        "captureSha256": "dcacf3c77d06c4d98999270dffa2611907373096aece907010d3d49e5bf445dc",
+        "componentSha256": "1aa3489ef3f55455c70493017ff8c4a2ab4768793bf2cc73943f9bbde18d29bb",
+        "assets": [
+          {
+            "url": "/",
+            "length": 11,
+            "sha256": "946bca74197b6cc856669ff26a6ee1b6e68da23ca9865cd05566891bd4de7ffa"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js",
+            "length": 105,
+            "sha256": "13ea65191d141ce0bba4316fab370310b45ad9ebd2a25c22846dfd01720b0aa7"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js",
+            "length": 99,
+            "sha256": "a18dcb3d022860b663a81d3c49e0dff47d3f511d51c80a537647b38ecba4a189"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json",
+            "length": 108,
+            "sha256": "b9ebfea95d97f3f4161429f2b24518b1e7cbe0f1d1cd91a71f7c00bf948441d1"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin",
+            "length": 11,
+            "sha256": "f70680980d0eec630667d6ba3d7eb83a02ba406c6cd6712d25556b7620191882"
+          },
+          {
+            "url": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js",
+            "length": 128,
+            "sha256": "c5a8a06fa97817bf86980a70baffb1067ed04451901f1d2957d9e85aa06727e7"
+          },
+          {
+            "url": "/index.html",
+            "length": 11,
+            "sha256": "946bca74197b6cc856669ff26a6ee1b6e68da23ca9865cd05566891bd4de7ffa"
+          }
+        ],
+        "coreRoutes": [
+          {
+            "asset": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin",
+            "request": "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin?h=1aa3489ef3f55455c70493017ff8c4a2"
+          }
+        ],
+        "generation": "72c67f11938cf73e961c66d883ccc6977614243a42d50fdf223fddbc4813071d"
+      },
+      "head": {
+        "schema": "semio.pdf.static-release-trust/v1",
+        "origin": "https://pdf.inventory.invalid",
+        "inventorySha256": "bd60e9855656ea169aee2213d1ccfe18c8ab51381378e9456ae2ab4e1d1bf105",
+        "generation": "72c67f11938cf73e961c66d883ccc6977614243a42d50fdf223fddbc4813071d",
+        "siteSha256": "487162803f1cd3115616eabe016a96a2eb60139de385d66c9942b4eb31dc642f",
+        "captureSha256": "dcacf3c77d06c4d98999270dffa2611907373096aece907010d3d49e5bf445dc",
+        "componentSha256": "1aa3489ef3f55455c70493017ff8c4a2ab4768793bf2cc73943f9bbde18d29bb",
+        "token": "103",
+        "versionEnvelopeGeneration": "b34a7467111dadaec703eec1ee9be8051de77b1ee8ba04f3d86b37669fb52799"
+      },
+      "files": {
+        "/": "html-newest",
+        "/index.html": "html-newest",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/sample.core.wasm.gz.bin": "core-newest",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js": "newest:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%8C%89%EF%B8%8Fbridge.js",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js": "newest:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%9F%A8%EF%B8%8F.js",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json": "newest:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/%F0%9F%A7%BE%EF%B8%8Freceipt.json",
+        "/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js": "newest:/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%93%98%EF%B8%8Fstdio-pdf/semio_hub_stdio_pdf_1_7_editor_prototype_component.js"
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "authorized",
+      "record": "old",
+      "expect": "accept"
+    },
+    {
+      "name": "wrong origin",
+      "record": "old",
+      "origin": "https://other.invalid",
+      "expect": "reject"
+    },
+    {
+      "name": "wrong bootstrap origin",
+      "record": "old",
+      "headPatch": {
+        "origin": "https://other.invalid"
+      },
+      "expect": "reject"
+    },
+    {
+      "name": "wrong inventory digest",
+      "record": "old",
+      "headPatch": {
+        "inventorySha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": "reject"
+    },
+    {
+      "name": "wrong generation",
+      "record": "old",
+      "headPatch": {
+        "generation": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": "reject"
+    },
+    {
+      "name": "wrong site",
+      "record": "old",
+      "headPatch": {
+        "siteSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": "reject"
+    },
+    {
+      "name": "wrong capture",
+      "record": "old",
+      "headPatch": {
+        "captureSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": "reject"
+    },
+    {
+      "name": "wrong component",
+      "record": "old",
+      "headPatch": {
+        "componentSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": "reject"
+    },
+    {
+      "name": "wrong token",
+      "record": "old",
+      "headPatch": {
+        "token": "102"
+      },
+      "expect": "reject"
+    },
+    {
+      "name": "wrong envelope",
+      "record": "old",
+      "headPatch": {
+        "versionEnvelopeGeneration": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expect": "reject"
+    },
+    {
+      "name": "altered self-consistent inventory",
+      "record": "old",
+      "inventoryFrom": "fresh",
+      "expect": "reject"
+    },
+    {
+      "name": "noncanonical bytes",
+      "record": "old",
+      "suffix": " ",
+      "expect": "reject"
+    }
+  ],
+  "transitions": [
+    {
+      "current": "101",
+      "candidate": "102",
+      "accept": true
+    },
+    {
+      "current": "102",
+      "candidate": "101",
+      "accept": false
+    },
+    {
+      "current": "102",
+      "candidate": "102",
+      "accept": false
+    },
+    {
+      "current": "102",
+      "candidate": "103",
+      "accept": true
+    }
+  ]
+}

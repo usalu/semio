@@ -187,7 +187,7 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
           const toolId = effect.setActiveTool.toolId;
           const emitter = effectProgramV1(core, baseSession);
           if (!emitter) continue;
-          const applied = applySetActiveToolEffect({ program: emitter, writeToolRegister, effect, nextViewState });
+          const applied = applySetActiveToolEffect({ program: emitter, writeToolRegister, effect, nextViewState, answeredSeq: effectOwner.inputSeq });
           nextViewState = applied.viewState;
           if (!applied.changed) continue;
           const program = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle;

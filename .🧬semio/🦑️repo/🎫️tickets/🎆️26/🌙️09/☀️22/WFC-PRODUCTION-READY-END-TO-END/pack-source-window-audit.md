@@ -1,0 +1,14 @@
+# Pack source window closure audit
+
+The descriptor run `20261228T164501179Z-50401-3htmon` failed source admission on the missing `source_window` module in `🧰️framework/🔨️modules/🎒️pack/🌱️value/🛬️decode/🫴️receiving/📦️document/🦀️.rs`. A bounded scan of explicit `#[path] mod` declarations under receiving found only `📦️document/🪟️window/🦀️.rs` missing; the other two declared leaves exist (`20261228T165816952Z-13979-pw85wb`). This scan is not a complete Rust module graph or compiler result.
+
+Read-only mesh calls on g1-m21 and g1-m22 both returned `missing` for that leaf (`20261228T165830540Z-14354-jhdm3x`, `20261228T165822033Z-14126-i9wctw`). The document parent in m21 and live matches SHA-256 `11321a16b294e84c0f43805f2b914fa31488bae0b7682f04209d17cbb75cba4d`; m22 parent differs at `ce6341d8b07313d3899f34f5c2c93dcf87e6e2638fde5379ae2a87a073dd83e5`. The m22 predecessor has no window declaration and passes the raw source into the replay driver; live introduces the window and passes it instead (`20261228T165902965Z-16070-qowfwj`). The current held cut `c491feb5e260` matches the live parent and also lacks the leaf (`20261228T165856730Z-15833-oue61p`). No peer candidate for the current design was established; replacing its parent with the predecessor would be an unverified semantic change.
+
+The recovery owner received the observations. No source was edited and no build was started by this audit.
+
+
+## e4a4921f59f1 compiler failure
+
+Anchored inspection of the exact Cargo log (`20261228T171407837Z-66442-6wsf39`) found one coded Rust error, E0308 at document line 55: the tuple `range` is supplied to `SourceWindow::new`, whose captured implementation accepts `end: usize`. The only other `error:` header is Cargo's one-error compilation summary; parallel compilation may have been curtailed, so this is not proof of no later errors.
+
+Read-only m18 returned a 1,617-byte end-only implementation with hash `872618020d3201b2b0eb390be63f79e99a380f29baa0aab546158952de3eea94` (`20261228T171418023Z-66623-zgj38n`). m21 returned a 2,412-byte tuple-range implementation `7d3a7687045254375df16fb511c2221f39409bdd2291da4cf04df2cd4bd40fae` and its matching tuple-caller parent `15bb57b0ade5d8bffe0575df40fdadc9bcd071c11d246dd308e2af982274f8ef` (`20261228T171428406Z-66841-7dtkqh`): it preserves source identity, enforces both bounds and has an embedded range fixture. m22 still lacks the window (`20261228T171502650Z-67613-cr5i5n`). At the subsequent live read the parent still used tuple range but a separately changed window (`ec53f3d66a04f3fce82cec12dc94fcd9a0ef4f926d24f954a265e94ba21f424d`) accepted only an end prefix (`20261228T171443924Z-67160-0usidu`). Concurrent peer/live edits require coordination by the source owner; matching types alone do not prove semantic correctness or compilation. No edits or builds were performed in this audit.

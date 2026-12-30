@@ -11,6 +11,7 @@ import {processPidExistsV1} from "../../../../../../../../🔨️modules/🏃️
 import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
 import{TERMINATION_POLICY_V1}from"../../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts";
 import{parseToolsSetupAllV1,toolsStageArgumentsV1}from"../../../🧰️tool-setup/🎯️role-scope/🟦️.ts";
+import {readyDiskRefusalStaysV1,readyStoppedNeedV1} from "./💽️stopped-growth/🟦️.ts";
 import{toolsProgressPaths,recordToolsProgress,sampleToolsProgress,toolsGraceActive,toolsGraceDenial,currentToolsCheckpoint,type ToolsCheckpoint,type ToolsGraceDenial}from"./⏳️tools-grace/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {BUILD_HOLD_TEXTS_V1,BUILD_HOLDS_PROTOCOL_V1,buildHoldRowsForRootV1,selfReinstallBrakeOwnedV1,type BuildHoldCodeV1,type BuildHoldNameV1,type BuildHoldRowV1,selfReinstallBrakeV1,buildHoldVerdictForRootV1} from "../../../✋️holds/🟦️.ts";
@@ -53,6 +54,7 @@ import{fleetHostReadingV1}from"../../../🧠️memory/🟨️.mjs";
 import{READY_SLICE_REPORT_POLICY_V1,ownedSliceReportV1,prepareOwnedSliceReportV1}from"../../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts";
 import{readRemoteExecutionHostViewV1,remoteExecutionOriginV1}from"../../🌡️load/🟦️.ts";
 import{createPublishedGrantsSourceV1,PUBLISHED_GRANTS_FILE_V1,type PublishedGrantsV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🏆️published-grants/🟦️.ts";
+import{createPublishedWaitersSourceV1,joinedReadV1,PUBLISHED_WAITERS_FILE_V1,type PublishedWaitersV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/⏳️published-waiters/🟦️.ts";
 import{startFleetMetricsV1}from"../📈️metrics/🟦️.ts";
 import{createReadyStageClaimPublisherV1,readyStageEntitlementV1}from"../../🌡️load/🪑️stage-claim/🟦️.ts";
 import{planCeilingMegabytesV1,readPlanPeersV1,readyPlanFundingLineV1,readyPlanFundingV1,readyPlanRefusalV1,type PlanFundingV1,type PlanPeerV1}from"./🧮️plan-funding/🟦️.ts";
@@ -320,7 +322,8 @@ export type ReadyDiskShortV1=Readonly<{path:string;resource:"space"|"inodes";nee
 export type ReadyDiskConsumerV1=Readonly<{id:string;root:string;bytes:number;command:string}>;
 /** 🧹️ What the collection for a waiting stage answered: whether the need fits now and, when it does not, the largest consumers that remain. */
 export type ReadyDiskRecoveryV1=Readonly<{fits:boolean;consumers:readonly ReadyDiskConsumerV1[]}>;
-/** 📐️ What a stage needs free, in megabytes and inodes, and where the number comes from: the declared estimate (`diskRequirements`) until the machine has measured the stage, then, once one run succeeded with a measured growth (the cold fill of the images, which counts every writer of the machine and is never a typical need), the upper median of the net growth of free space over the last finished runs (successful or failed) times the safety factor of the workspace scale family (read from the cas budget, not copied), never below the floor and never above `diskGrowth.measuredCeilingMegabytes` (the net growth of free space also counts every other writer of the machine, replica sync, caches of other stages, so a measured need is bounded by what one stage may plausibly write: the one measured run that grew 15.6 GB asked 31 GB of a 121 GB volume and kept a worker from ever starting) and never above `diskGrowth.ceilingPercent` of the volume (a volume of 60 GB never asks for more than a quarter of itself, so a stage can always start once the build-owned caches are collected; the floor of the need wins on a volume that small); the inodes the stage needs never exceed that share of the inode table either. */
+/** 📐️ What a stage needs free, in megabytes and inodes, and where the number comes from: the declared estimate (`diskRequirements`) until the machine has measured the stage, then, once one run succeeded with a measured growth (the cold fill of the images, which counts every writer of the machine and is never a typical need), the upper median of the net growth of free space over the last finished runs (successful or failed) times the safety factor of the workspace scale family (read from the cas budget, not copied), never below the floor and never above `diskGrowth.measuredCeilingMegabytes` (the net growth of free space also counts every other writer of the machine, replica sync, caches of other stages, so a measured need is bounded by what one stage may plausibly write: the one measured run that grew 15.6 GB asked 31 GB of a 121 GB volume and kept a worker from ever starting) and never above `diskGrowth.ceilingPercent` of the volume (a volume of 60 GB never asks for more than a quarter of itself, so a stage can always start once the build-owned caches are collected; the floor of the need wins on a volume that small); the inodes the stage needs never exceed that share of the inode table either. A run that its supervisor stopped since the last success raises the need to at least what it had written (`💽️stopped-growth`), within the same ceilings: the disk guard once stopped a stage after 3,747 MB and the next start asked for 1,024.
+ * @see ./💽️stopped-growth/🟦️.ts */
 export function readyDiskNeedV1(stage:string,runs:readonly ReadyTimingV1[]=[],totalBytes?:number|null,totalInodes?:number|null,derivedInodes?:number|null,identity?:Readonly<{origin:string;device:string;digest:string}>):Readonly<{megabytes:number;inodes:number;source:"declared"|"measured"}>{
  const declared=(P.diskRequirements as Record<string,{megabytes:number;inodes:number}>)[stage]??P.diskDefaultRequirement;
  const ceiling=typeof totalBytes==="number"&&Number.isFinite(totalBytes)&&totalBytes>0?Math.max(P.diskGrowth.floorMegabytes,Math.floor(totalBytes/1048576*P.diskGrowth.ceilingPercent/100)):Infinity;
@@ -329,8 +332,9 @@ export function readyDiskNeedV1(stage:string,runs:readonly ReadyTimingV1[]=[],to
   const rows=own.filter(run=>(run.outcome==="ok"||run.outcome==="stage-failed")&&typeof run[key]==="number").slice(-P.diskGrowth.keptRuns).map(run=>run[key] as number).sort((first,second)=>first-second);
   return rows.length===0||!own.some(run=>run.outcome==="ok"&&typeof run[key]==="number")?null:rows[Math.floor(rows.length/2)]!;
  },guard=identity===undefined?0:readyInodeGuardNeedV1(stage,runs,totalInodes,identity),grownInodes=upper("growthInodes"),needInodes=grownInodes===null?derived:Math.min(inodeCeiling,declared.inodes,Math.max(P.diskDefaultRequirement.inodes,Math.ceil(grownInodes*CAS_RESERVE_FACTOR_V1))),median=upper("growthMegabytes");
- if(median===null)return Object.freeze({megabytes:Math.min(declared.megabytes,ceiling),inodes:Math.max(needInodes,guard),source:"declared" as const});
- return Object.freeze({megabytes:Math.min(ceiling,P.diskGrowth.measuredCeilingMegabytes,Math.max(P.diskGrowth.floorMegabytes,Math.ceil(median*CAS_RESERVE_FACTOR_V1))),inodes:Math.max(needInodes,guard),source:"measured" as const});
+ const stopped=readyStoppedNeedV1(stage,runs,CAS_RESERVE_FACTOR_V1,Math.ceil(readyDiskGuardFloorsV1({freeBytes:null,freeInodes:null,totalBytes:totalBytes??null}).bytes/1048576))??0;
+ if(median===null)return Object.freeze({megabytes:Math.min(Math.max(declared.megabytes,Math.min(P.diskGrowth.measuredCeilingMegabytes,stopped)),ceiling),inodes:Math.max(needInodes,guard),source:"declared" as const});
+ return Object.freeze({megabytes:Math.min(ceiling,P.diskGrowth.measuredCeilingMegabytes,Math.max(P.diskGrowth.floorMegabytes,stopped,Math.ceil(median*CAS_RESERVE_FACTOR_V1))),inodes:Math.max(needInodes,guard),source:"measured" as const});
 }
 
 /** 🧮️ Validates guarded net inode growth against the current stage and physical volume. */
@@ -808,14 +812,14 @@ export function readyRecentNamesV1(input:Readonly<{stages:readonly Readonly<{nam
  return Object.freeze(input.stages.filter(stage=>input.now-(input.doneMs[stage.name]??-Infinity)<=P.refreshMaximumAgeMilliseconds).map(stage=>stage.name));
 }
 
-/** 🔄️ A status patch of a stage that runs while the worker stays ready: working states say `ready` with `refreshing` and the stage, the refusal is dropped (a waiting patch keeps it when its code is one of `refreshKeepingWaitCodes`, the deferral by a hard disk watermark) and the reason names the refresh; a back-off of a transient failure keeps its refusal and stays ready, and every other state change clears `refreshing` (a back-off of a failure that left Ready is never patched, its stage is `null`). A pure function.
+/** 🔄️ A status patch of a stage that runs while the worker stays ready: working states say `ready` with `refreshing` and the stage, the refusal is dropped (a waiting patch keeps it when its code is one of `refreshKeepingWaitCodes`, the deferral by a hard disk watermark, or says that the disk is too small for the stage) and the reason names the refresh; a back-off of a transient failure keeps its refusal and stays ready, and every other state change clears `refreshing` (a back-off of a failure that left Ready is never patched, its stage is `null`). A pure function.
  * @see ./🧪️tests/🔄️refresh/🟦️.ts */
 export function readyRefreshingPatchV1(patch:Partial<ReadyStatusV1>,stage:string|null):Partial<ReadyStatusV1>{
  if(patch.state===undefined)return patch;
  if(stage===null||patch.state==="ready"||patch.state==="server")return{...patch,refreshing:false};
  if(patch.state==="backoff"&&(patch.attempts??0)>=P.refreshFailuresBeforeNotReady)return{...patch,ready:false,refreshing:false,reason:readyReasonV1("refresh-exhausted",patch.stage??stage,patch.attempts)};
  if(patch.state==="backoff")return{...patch,state:"ready",ready:true,refreshing:true,reason:readyReasonV1("refreshing",patch.stage??stage)};
- return{...patch,state:"ready",ready:true,refreshing:true,refusal:patch.state==="waiting"&&patch.refusal!=null&&(P.refreshKeepingWaitCodes as readonly string[]).includes(patch.refusal.code)?patch.refusal:null,reason:readyReasonV1("refreshing",patch.stage??stage)};
+ return{...patch,state:"ready",ready:true,refreshing:true,refusal:patch.state==="waiting"&&patch.refusal!=null&&((P.refreshKeepingWaitCodes as readonly string[]).includes(patch.refusal.code)||readyDiskRefusalStaysV1(patch.refusal.code))?patch.refusal:null,reason:readyReasonV1("refreshing",patch.stage??stage)};
 }
 
 /** 🩹️ A status patch under degraded readiness: a blocked stage, or any stage while a held one leaves a proven capability, keeps the worker ready on its installed `repo` (a held one that leaves none is never ready); a confirmed dependency quota hold retains its refusal and clears the retry time.
@@ -957,7 +961,7 @@ export type ReadyPortsV1=Readonly<{
  digests():Promise<Readonly<{digest:string;stages:readonly Readonly<{name:string;digest:string}>[]}>>;
  state:Readonly<{read():ReadyLocalStateV1;write(state:ReadyLocalStateV1):void}>;
  marker:Readonly<{exists():boolean;write():void}>;repoPresent():boolean;probes?():Readonly<Record<string,string|null>>|undefined;offered?():readonly string[];generation?():string|undefined;human():boolean;fileAge?(relative:string):number|null;fileStamp?(relative:string):ReadyRepeatStampV1;implementation?():string|undefined;releaseBuild?(stage?:string):boolean;planBusy?():boolean;foregroundBusy?():boolean;diskWarden?():Readonly<{mode:string;enabled:boolean;level:string;volume?:Readonly<{partition:string;freeBytes:number}>;floor?:Readonly<{lookaheadBytes:number}>}>|null;replicaBacklog?():number|null;replicaStalled?():Readonly<{events:number;minutes:number}>|null;herd?(stage:string,digest:string,waitedMilliseconds:number):ReadyHerdVerdictV1;
- lease:ReturnType<typeof createReadyLeaseV1>;inflight?():string|null|undefined;supersede?(stage:string):boolean;units?():Readonly<Record<UnitCountKindV1,number>>|null;
+ lease:ReturnType<typeof createReadyLeaseV1>;inflight?():string|null|undefined;recorded?():boolean;supersede?(stage:string):boolean;units?():Readonly<Record<UnitCountKindV1,number>>|null;
  memory(stage?:string):Readonly<{availableMegabytes:number|null;ok:boolean;floorMegabytes?:number;needMegabytes?:number;learnedNeedMegabytes?:number;heldByWarden?:boolean}>;plan?:Readonly<{ceilingMegabytes:number;self:string;peers():readonly PlanPeerV1[];want?(row:Readonly<{neededMegabytes:number;arguments:readonly string[]}>):void;offer?(request:Readonly<{arguments:readonly string[];signal:AbortSignal}>):Promise<number>}>;disk?(stage:string):ReadyDiskShortV1|null;diskUnknown?(stage:string):readonly ReadyDiskUnknownV1[];recover?(request:Readonly<{stage:string;short:ReadyDiskShortV1;signal:AbortSignal;report(line:string):void}>):Promise<ReadyDiskRecoveryV1>;sweep?(request:Readonly<{stage:string;neededMegabytes:number;inodeTarget?:Readonly<{path:string;needed:number;device?:string}>;signal:AbortSignal;report(line:string):void}>):Promise<ReadyDiskRecoveryV1>;freeMegabytes?():number|null;freeInodes?():number|null;launcherRefusal?():Readonly<{atMs:number;message:string}>|null;compiler?():Readonly<{en:string;de:string}>|null;discardDependencies?():Promise<Readonly<{receipts:number;generations:number}>>;
  cliFit?(attempts:number):Promise<ReadyFitObservationV1|undefined>;
  run(stage:ReadyStageV1,options:Readonly<{signal:AbortSignal;jobs:number;onLine(line:string):void;onStage?(stage:string,adopted:boolean):void;onActivity?():void;mirror?:ReadyLogMirrorV1;lend?:boolean;heal?:boolean}>):Promise<ReadyRunResultV1>;
@@ -1027,7 +1031,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
  let memoryLowSince:number|undefined,memoryWaitSaid=false,memoryDegradedSaid=false,yieldSaid=false,foregroundSaid=false,foregroundKey="",foregroundSince=undefined as number|undefined,refreshStage:string|null=null,treeSeen=null as Readonly<{stamp:string;changedMs:number}>|null,stageWatch=new Map<string,ReadyStageDigestWatchV1>(),quietSaid="";
  let yieldBoundSaid:number|null=null;
  const inherited=ports.offered?.();
- let degradedNow:ReadyDegradedVerdictV1|null=null,codeSeen:Parameters<typeof readySupervisorReloadV1>[0]["seen"],launchWaitSaid="";
+ let degradedNow:ReadyDegradedVerdictV1|null=null,codeSeen:Parameters<typeof readySupervisorReloadV1>[0]["seen"],launchWaitSaid="",putOffSaid="";
  let starvationNow:ReadyStatusV1["starvation"],repeating:Readonly<{en:string;de:string}>|null=null,requested=true;
  const status={update:(patch:Partial<ReadyStatusV1>):void=>{const shown={...readyDegradedPatchV1(readyRefreshingPatchV1(patch,refreshStage),degradedNow),...ports.holds===undefined?{}:{holds},...starvationNow===undefined?{}:{starvation:starvationNow}};ports.status.update(repeating===null?shown:readyRepeatShownV1(shown,repeating));}};
  const step=<T>(work:Promise<T>):Promise<T>=>{ports.steps?.(1);return work.finally(()=>{ports.steps?.(-1);});};
@@ -1095,7 +1099,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
     }}
    const stampOf=ports.fileStamp??readyRepeatStampV1(ports.root??""),paused=():boolean=>state.failure?.repeat?.dueMs!==undefined&&state.failure.nextAttemptMs>now&&stages.find(stage=>stage.name===state.failure!.stage)?.digest===state.failure.stageDigest;
    const healClaim=ports.greenHeal?.claim()??null,asked=requested||ports.human()||healClaim!==null&&state.failure?.stage===GREEN_HEAL_POLICY_V1.command.stage;requested=false;
-   if(paused()){const woken=asked?"request":readyRepeatWokenV1(state.failure!.repeat!,stampOf,ports.implementation?.());if(woken!==null){ports.say(readyRepeatWokenLineV1(state.failure!.stage,woken));state={...state,failure:readyRepeatReleasedV1(state.failure!,now)};ports.state.write(state);}}
+   if(paused()){const woken=asked?"request":readyRepeatWokenV1(state.failure!.repeat!,stampOf,ports.implementation?.());if(woken!==null){ports.say(readyRepeatWokenLineV1(state.failure!.stage,woken));state={...state,failure:readyRepeatReleasedV1(state.failure!,now,woken)};ports.state.write(state);}}
    repeating=paused()?readyRepeatTextV1(state.failure!):null;
    holds=ports.holds?.()??[];
    const held=holds.filter(row=>row.state==="held").map(row=>row.stage),passed=readyPassedOverV1(held,ports.inflight?.()??null),skipped=passed.filter(name=>stages.some(stage=>stage.name===name&&done[name]!==stage.digest));
@@ -1111,10 +1115,10 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
    if(fit?.verdict==="adopt")refreshStage??=binaryName!;
    const hold=holds.find(row=>row.state==="held"&&!passed.includes(row.stage)&&row.stage!==(ports.inflight?.()??null)&&stages.some(stage=>stage.name===row.stage&&done[stage.name]!==stage.digest));
    const recorded=state.failure,applies=recorded!==null&&readyFailureAppliesV1(recorded,digest,recorded.stage,stages.find(stage=>stage.name===recorded.stage)?.digest),evidence=hold===undefined?applies:recorded?.stage===hold.stage,probed=hold===undefined?undefined:ports.probes?.();
-   degradedNow=readyDegradedV1({stages:stages.map(stage=>({name:stage.name,current:done[stage.name]===stage.digest})),failure:recorded===null||!evidence?null:{stage:recorded.stage,code:recorded.code,nextAttemptMs:recorded.nextAttemptMs,fault:recorded.fault??readyStageCauseOfFailureV1(recorded).firstError,atMs:recorded.atMs},attempts:state.attempts,repoVerified:repo,now,...hold===undefined?{}:{hold,probes:probed,offered:inherited}});
+   degradedNow=readyDegradedV1({stages:stages.map(stage=>({name:stage.name,current:done[stage.name]===stage.digest})),failure:recorded===null||!evidence?null:{stage:recorded.stage,code:recorded.code,nextAttemptMs:recorded.nextAttemptMs,fault:recorded.fault??readyStageCauseOfFailureV1(recorded,ports.root).firstError,atMs:recorded.atMs},attempts:state.attempts,repoVerified:repo,now,...hold===undefined?{}:{hold,probes:probed,offered:inherited}});
    if(degradedNow!==null&&degradedNow.serves!==false&&(state.standing?.stage!==degradedNow.record.stage||!(now-state.standing.atMs<P.standingRefreshMilliseconds))){state={...state,standing:{stage:degradedNow.record.stage,atMs:now}};ports.state.write(state);}
    const due=degradedNow!==null&&recorded!==null&&applies&&ports.blocker!==undefined&&recorded.stage===degradedNow.record.stage?readyDegradedReportV1({stage:recorded.stage,atMs:recorded.atMs,held:holds.some(row=>row.state==="held"&&row.stage===recorded.stage),...state.reported===undefined?{}:{reported:state.reported}}):null;
-   if(due!==null&&degradedNow!==null&&recorded!==null)try{ports.blocker!({stage:degradedNow.record.stage,state:"degraded",code:recorded.code,attempts:degradedNow.record.attempts,exit:recorded.exit,cause:readyStageCauseOfFailureV1(recorded),lines:[...degradedNow.record.fault===null?[]:[degradedNow.record.fault],...recorded.tail]});;state={...state,reported:due};ports.state.write(state);}catch{}
+   if(due!==null&&degradedNow!==null&&recorded!==null)try{ports.blocker!({stage:degradedNow.record.stage,state:"degraded",code:recorded.code,attempts:degradedNow.record.attempts,exit:recorded.exit,cause:readyStageCauseOfFailureV1(recorded,ports.root),lines:[...degradedNow.record.fault===null?[]:[degradedNow.record.fault],...recorded.tail]});;state={...state,reported:due};ports.state.write(state);}catch{}
    const degradedHeld=degradedNow!==null&&!degradedNow.retryDue&&(degradedNow.serves!==false||stages.some(stage=>!degradedNow!.blocked.includes(stage.name)&&done[stage.name]!==stage.digest)),inflight=ports.inflight?.()??null,durable=done;
    if(degradedHeld&&(inflight===null||hold!==undefined&&!degradedNow!.blocked.includes(inflight)))done={...durable,...Object.fromEntries(stages.filter(stage=>degradedNow!.blocked.includes(stage.name)).map(stage=>[stage.name,stage.digest]))};
    const forward=readyStaleIndexV1(stages,done,repo,recentDone,held);
@@ -1190,6 +1194,16 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
    }
    else if(decision.action==="run"){
     const diskStage=plan[decision.stageIndex]!.name;
+    const putOff=refreshStage===diskStage&&ports.inflight?.()!==diskStage?ports.disk?.(diskStage)??null:null;
+    if(putOff?.resource==="space"){
+     leave();
+     const refusal=readyDiskRefusalV1(diskStage,putOff),said=`${diskStage}:${putOff.needed}`;
+     status.update({...base,state:"waiting",ready:false,stage,stageIndex:decision.stageIndex+1,refusal,nextAttemptMs:ports.now()+P.memoryPollMilliseconds});
+     if(putOffSaid!==said){putOffSaid=said;ports.say(`${refusal.en} / ${refusal.de}`);}
+     await ports.sleep(P.memoryPollMilliseconds,signal);
+     continue;
+    }
+    putOffSaid="";
     if(diskStage==="dependencies"&&quota&&state.failure&&ports.dependencyCapacity&&ports.inflight?.()==null){
      const observed=await step(ports.dependencyCapacity.read(signal));
      if(signal.aborted)break;
@@ -1303,7 +1317,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
     };
     ports.busy?.(true);stalledStage=undefined;
     const implementationAtStart=ports.implementation?.();
-    const freeBefore=ports.inflight?.()!==undefined?null:ports.freeMegabytes?.()??null,inodesBefore=ports.inflight?.()!==undefined?null:ports.freeInodes?.()??null,unitsBefore=ports.inflight?.()!==undefined?null:ports.units?.()??null;
+    const carried=ports.inflight?.()!==undefined||ports.recorded?.()===true,freeBefore=carried?null:ports.freeMegabytes?.()??null,inodesBefore=carried?null:ports.freeInodes?.()??null,unitsBefore=carried?null:ports.units?.()??null;
     let result:ReadyRunResultV1,watching=true;
     const onActivity=()=>{if(watching&&!signal.aborted)ports.status.heartbeat?.();};
     try{result=await ports.run(row,{signal,jobs,lend:refreshStage!==null,heal:healRun,onStage,onActivity,onLine:line=>{status.update({tail:[cutCodePoints(line,P.tailCharacters)]});if(healRun)ports.greenHeal?.line(line);},...ports.mirror===undefined?{}:{mirror:(...args)=>ports.mirror!(...args)}});}
@@ -1320,7 +1334,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
       lastContainment=result.containment===undefined?null:readyContainmentStatusV1({stage:result.stage!,...result.containment});
       const {endedMs,endEvidence,digest}=result.physicalEnd??{endedMs:ports.now(),endEvidence:"observed" as const,digest:null},adopted=readyTerminalOutcomeV1(result);
       ports.timing?.({stage:result.stage!,startedMs:result.startedMs,endedMs,seconds:Math.max(0,Math.round((endedMs-result.startedMs)/1000)),
-       exit:result.exit,signal:result.signal??null,outcome:adopted,...adopted==="ok"?{}:{cause:readyStageCauseOfRunV1(result,adopted,endedMs)},endEvidence,peakMegabytes:result.peakMegabytes,growthMegabytes:null,...result.inodeGuard===undefined?{}:{inodeGuard:result.inodeGuard,growthInodes:result.inodeGuard.baseline.free-result.inodeGuard.free},attempts:null,digest,...readyTimingSenderV1(result),...timingWatchdogV1(result.watchdog)});
+       exit:result.exit,signal:result.signal??null,outcome:adopted,...adopted==="ok"?{}:{cause:readyStageCauseOfRunV1(result,adopted,endedMs,[],ports.root)},endEvidence,peakMegabytes:result.peakMegabytes,growthMegabytes:null,...result.inodeGuard===undefined?{}:{inodeGuard:result.inodeGuard,growthInodes:result.inodeGuard.baseline.free-result.inodeGuard.free},attempts:null,digest,...readyTimingSenderV1(result),...timingWatchdogV1(result.watchdog)});
       healEnded();continue;
      }
     if(other!==null){turn=other;row=plan[other]!;}
@@ -1330,7 +1344,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
     const peak=Math.max(state.peakMegabytes??0,result.peakMegabytes??0)||state.peakMegabytes;
     const wrong=row.name==="dependencies"&&readyCleanExitV1(result)?ports.compiler?.()??null:null;
     const stalledOut=result.stalled&&!result.timedOut&&!result.cancelled&&!signal.aborted,outcome=readyTerminalOutcomeV1(result,readyCleanExitV1(result)&&!(row.name==="native"&&!ports.repoPresent())&&wrong===null);
-    const endedAt=result.physicalEnd?.endedMs??ports.now(),cause=readyStageCauseOfRunV1(result,outcome,endedAt,wrong===null?[]:[wrong.en]),causeLine=readyStageCauseLineV1(cause);
+    const endedAt=result.physicalEnd?.endedMs??ports.now(),cause=readyStageCauseOfRunV1(result,outcome,endedAt,wrong===null?[]:[wrong.en],ports.root),causeLine=readyStageCauseLineV1(cause);
     const starved=outcome!=="ok"&&!result.detached&&!result.spawnFailed&&result.codeChanged===undefined&&result.holderSilent===undefined&&result.wardenCancel===undefined&&result.diskGuard===undefined&&!result.cancelled&&readyPlanRefusalV1([...result.failure??[],...result.tail])===null&&readyStarvedV1({speculative:row.capacityPriority==="speculative",lines:[...result.failure??[],...result.tail],exit:result.exit,preemptions:result.preemptions??0,bound:result.starved===true,stopped:result.timedOut||result.stalled||readyExternallyStoppedV1({exit:result.exit,signal:result.signal,tail:result.tail,...result.failure===undefined?{}:{failure:result.failure}})});
      if(!result.detached&&!signal.aborted&&(outcome!=="ok"||result.attribution===undefined||result.attribution==="applied")){
       const physical=result.physicalEnd,endedMs=endedAt;
@@ -1418,7 +1432,7 @@ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<voi
     const evidence=[...result.failure??[],...failedTail],owned=code==="stage-failed"?readyBootstrapRefusalsV1(row.name,evidence):[],rerun=readyBootstrapRerunV1({stage:row.name,ids:owned,native:state.stages.native,sent:readyBootstrapSentV1({ids:owned,sent:bootstrapSent.get(digest),now:at})});
     const fault=code==="stage-failed"?readyProviderFaultV1(row.name,evidence):null,before=state.provider??null,repeats=readyProviderRepeatsV1({before,digest,fault}),refused=readyProviderRefusedV1(repeats);
     const refetch=!refused&&readyProviderRerunV1({stage:row.name,lacking:fault!==null,dependencies:state.stages.dependencies,sent:repeats>1}),settled:ReadyFailureV1=refused?{...next,code:"provider-missing",nextAttemptMs:at+P.providerRefusalMilliseconds}:next;
-    const counted=readyRepeatedV1({previous:state.failure,...state.failure===null?{}:{previousSummary:readyStageCauseOfFailureV1(state.failure).summary},next:settled,summary:cause.summary,startedMs:result.startedMs,watched:readyRepeatWatchV1([...evidence,...result.fault===undefined?[]:[result.fault]],ports.root??"",stampOf),...implementationAtStart===undefined?{}:{implementation:implementationAtStart},pausable:!rerun&&!refetch&&result.exit!==P.retryExit}),retryAt=rerun||refetch?at+readyBackoffV1(1,ports.jitter):counted.nextAttemptMs;
+    const counted=readyRepeatedV1({previous:state.failure,...state.failure===null?{}:{previousSummary:readyStageCauseOfFailureV1(state.failure,ports.root).summary},next:settled,summary:cause.summary,startedMs:result.startedMs,watched:readyRepeatWatchV1([...evidence,...result.fault===undefined?[]:[result.fault]],ports.root??"",stampOf),...implementationAtStart===undefined?{}:{implementation:implementationAtStart},pausable:!rerun&&!refetch&&result.exit!==P.retryExit}),retryAt=rerun||refetch?at+readyBackoffV1(1,ports.jitter):counted.nextAttemptMs;
     const provider:ReadyProviderFaultRecordV1|null=fault===null?before:{digest,package:fault.package,range:fault.range,manifest:fault.manifest,repeats};
     if(rerun||refetch){
      if(rerun)bootstrapSent.set(digest,{atMs:at,count:(bootstrapSent.get(digest)?.count??0)+1});
@@ -1702,9 +1716,9 @@ export function createReadyStoreWriterV1(input:Readonly<{rename?:(from:string,to
 }
 export type ReadyStoreWriterV1=Readonly<{write(file:string,text:string):void;flush():Promise<void>;pending():number}>;
 
-/** 🪞️ Keeps the host warden alive and mirrors its state to the group store as `v1/origins/<origin>/memory.json` (schema `Mirror` of the warden: the state as written, or `{"version":1,"atMs":<now>,"absent":true}` when no fresh state exists), so the coordinator sees available memory, swap, level and interventions per worker without the scheduler. `tick` runs the cheap warden ensure, then writes at most every `memoryMirrorMilliseconds` and at once when the level or an intervention counter changed; it answers whether it wrote.
+/** 🪞️ Keeps the host warden alive and mirrors its state to the group store as `v1/origins/<origin>/memory.json` (schema `Mirror` of the warden: the state as written, or `{"version":1,"atMs":<now>,"absent":true}` when no fresh state exists), so the coordinator sees available memory, swap, level and interventions per worker without the scheduler. `tick` runs the cheap warden ensure, then writes at most every `memoryMirrorMilliseconds` and at once when the level or an intervention counter changed; it answers whether it wrote. `grants` and `waiters` are written beside it, each on its own: a failing one costs no other.
  * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json */
-export function createReadyMemoryMirrorV1(input:Readonly<{store:string|undefined;origin:string;now?:()=>number;ensure?:()=>unknown;current?:(nowMs:number)=>HostWardenMirrorV1;write?:(file:string,text:string)=>void;writer?:ReadyStoreWriterV1;grants?:Readonly<{latest():PublishedGrantsV1|undefined;refresh():Promise<void>}>}>):Readonly<{tick():boolean}>{
+export function createReadyMemoryMirrorV1(input:Readonly<{store:string|undefined;origin:string;now?:()=>number;ensure?:()=>unknown;current?:(nowMs:number)=>HostWardenMirrorV1;write?:(file:string,text:string)=>void;writer?:ReadyStoreWriterV1;grants?:Readonly<{latest():PublishedGrantsV1|undefined;refresh():Promise<void>}>;waiters?:Readonly<{latest():PublishedWaitersV1|undefined;refresh():Promise<void>}>}>):Readonly<{tick():boolean}>{
  const now=input.now??Date.now,ensure=input.ensure??(()=>ensureHostWardenV1()),current=input.current??(at=>currentHostWardenMirrorV1(undefined,at)),write=input.write??(input.writer!==undefined?(file:string,text:string)=>{input.writer!.write(file,text);}:(file:string,text:string)=>{if(!storeGateV1.open(input.store))return;mkdirSync(dirname(file),{recursive:true});readyWriteStoreFileV1(file,text);});
  let lastKey:string|undefined,lastAt=-Infinity,grantsAt=-Infinity;
  return Object.freeze({tick():boolean{
@@ -1712,13 +1726,15 @@ export function createReadyMemoryMirrorV1(input:Readonly<{store:string|undefined
   if(input.store===undefined||input.store==="")return false;
   try{
    const at=now();
-   if(input.grants!==undefined&&at-grantsAt>=P.memoryMirrorMilliseconds){grantsAt=at;void input.grants.refresh().catch(()=>undefined);}
+   if(at-grantsAt>=P.memoryMirrorMilliseconds){grantsAt=at;for(const source of[input.grants,input.waiters])void source?.refresh().catch(()=>undefined);}
    const record=current(at),key="absent"in record?"absent":`${record.level}|${record.counters.suspended}|${record.counters.resumed}|${record.counters.cancelled}`;
    if(key===lastKey&&at-lastAt<P.memoryMirrorMilliseconds)return false;
    write(join(input.store,"v1","origins",input.origin,P.memoryMirrorName),JSON.stringify(record));
    lastKey=key;lastAt=at;
    const grants=input.grants?.latest();
    if(grants!==undefined)try{write(join(input.store,"v1","origins",input.origin,PUBLISHED_GRANTS_FILE_V1),JSON.stringify(grants));}catch{}
+   const waiters=input.waiters?.latest();
+   if(waiters!==undefined)try{write(join(input.store,"v1","origins",input.origin,PUBLISHED_WAITERS_FILE_V1),JSON.stringify(waiters));}catch{}
    return true;
   }catch{return false;}
  }});
@@ -2495,6 +2511,7 @@ export async function createReadyPortsV1(input:Readonly<{signal?:AbortSignal;fac
   herd:(stage,digest,waitedMilliseconds)=>readyHerdV1({stage,digest,origin:input.origin,peers:READY_HERD_POLICY_V1.stages.includes(stage)?readReadyHerdPeersV1(openStore()):[],nowMs:Date.now(),waitedMilliseconds}),
   lease,
   inflight:()=>{const row=readInflightV1(join(directory,P.inflightName));return row!==undefined&&(stageProcessAliveV1(directory,row)||existsSync(row.exitFile))?row.stage:undefined;},
+  recorded:()=>readInflightV1(join(directory,P.inflightName))!==undefined,
    disk:stage=>readyDiskShortV1({stage,paths:[machinePathV1(input.root,".cache"),tmpdir()],facts:input.facts??readyFilesystemFactsV1,runs:recentRuns(),identity:path=>{if(scan.latest()===undefined&&plan.some(row=>row.nativeSourceInputs===true))return undefined;const digest=measure(plan).stages.find(row=>row.name===stage)?.digest,device=readyInodeDeviceV1(path);return digest===undefined||device===undefined?undefined:{origin:input.origin,digest,device};},derivedInodes:readyDerivedInodesV1(stage,input.root,readyScopesOfStageV1(plan,stage)),imageNeedMegabytes:readyStageImageNeedV1(state.read().failure,stage,()=>scan.latest()===undefined&&plan.some(row=>row.nativeSourceInputs===true)?undefined:measure(plan))}),
    diskUnknown:()=>readyDiskUnknownV1({paths:[machinePathV1(input.root,".cache"),tmpdir()],facts:input.facts??readyFilesystemFactsV1}),
    dependencyCapacity:(()=>{
@@ -2618,7 +2635,7 @@ export async function runReady(context:RemoteExecutionSidecarContextV1):Promise<
   try{await new Promise<void>(done=>{if(context.signal.aborted)done();else context.signal.addEventListener("abort",()=>done(),{once:true});});}finally{clearInterval(hold);stopMetrics();await Promise.race([writer.flush(),new Promise<void>(done=>{setTimeout(done,Math.floor(P.terminateGraceMilliseconds/3)).unref?.();})]);}
   return;
  }
- const mirror=createReadyMemoryMirrorV1({store:context.environment.SEMIO_FLEET_STORE_ROOT,origin,writer,grants:createPublishedGrantsSourceV1({origin,policy:BUILD_HOST_CAPACITY_POLICY_V1,view:()=>readRemoteExecutionHostViewV1(context.environment,BUILD_HOST_CAPACITY_POLICY_V1)})}),census=createPartitionCensusMirrorV1({root:context.root,store:context.environment.SEMIO_FLEET_STORE_ROOT,origin,write:(file,text)=>{writer.write(file,text);},volume:()=>{const row=readyFilesystemFactsV1(machinePathV1(context.root,".cache")),whole=(value:number|null|undefined):number|null=>typeof value==="number"&&Number.isFinite(value)&&value>=0?Math.floor(value):null;return{freeBytes:whole(row.freeBytes),totalBytes:whole(row.totalBytes),freeInodes:whole(row.freeInodes),totalInodes:whole(row.totalInodes)};}}),sweep=createTicketGeneratedSweepV1({root:context.root,signal:context.signal,report:line=>context.write(line),volume:()=>{const row=readyFilesystemFactsV1(machinePathV1(context.root,".cache"));return{freeBytes:typeof row.freeBytes==="number"?row.freeBytes:null,totalBytes:typeof row.totalBytes==="number"?row.totalBytes:null};}}),watermark=(()=>{
+ const capacityView=joinedReadV1(()=>readRemoteExecutionHostViewV1(context.environment,BUILD_HOST_CAPACITY_POLICY_V1)),mirror=createReadyMemoryMirrorV1({store:context.environment.SEMIO_FLEET_STORE_ROOT,origin,writer,grants:createPublishedGrantsSourceV1({origin,policy:BUILD_HOST_CAPACITY_POLICY_V1,view:capacityView}),waiters:createPublishedWaitersSourceV1({origin,policy:BUILD_HOST_CAPACITY_POLICY_V1,view:capacityView})}),census=createPartitionCensusMirrorV1({root:context.root,store:context.environment.SEMIO_FLEET_STORE_ROOT,origin,write:(file,text)=>{writer.write(file,text);},volume:()=>{const row=readyFilesystemFactsV1(machinePathV1(context.root,".cache")),whole=(value:number|null|undefined):number|null=>typeof value==="number"&&Number.isFinite(value)&&value>=0?Math.floor(value):null;return{freeBytes:whole(row.freeBytes),totalBytes:whole(row.totalBytes),freeInodes:whole(row.freeInodes),totalInodes:whole(row.totalInodes)};}}),sweep=createTicketGeneratedSweepV1({root:context.root,signal:context.signal,report:line=>context.write(line),volume:()=>{const row=readyFilesystemFactsV1(machinePathV1(context.root,".cache"));return{freeBytes:typeof row.freeBytes==="number"?row.freeBytes:null,totalBytes:typeof row.totalBytes==="number"?row.totalBytes:null};}}),watermark=(()=>{
   let mark:Promise<Readonly<{tick():Promise<unknown>}>>|undefined;
   const volume=machinePathV1(context.root,".cache");
   return()=>mark??=Promise.all([import("../../../🌡️host-capacity/🧹️disk-recovery/🌊️watermark/🟦️.ts"),import("../../../🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts")]).then(([{createDiskWatermarkV1},{realDiskWritersV1}])=>createDiskWatermarkV1({signal:context.signal,report:line=>context.write(line),facts:()=>{const row=readyFilesystemFactsV1(volume);return typeof row.freeBytes==="number"&&typeof row.totalBytes==="number"?{partition:volume,totalBytes:row.totalBytes,freeBytes:row.freeBytes}:undefined;},writers:()=>realDiskWritersV1({workspace:context.root,home:homedir(),tmp:tmpdir(),uid:process.getuid?.()??0,environment:context.environment,language:"both",background:true,report:line=>context.write(line)})}));

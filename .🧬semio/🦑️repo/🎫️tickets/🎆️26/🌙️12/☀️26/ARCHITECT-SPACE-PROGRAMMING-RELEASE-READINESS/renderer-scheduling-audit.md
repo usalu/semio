@@ -1,0 +1,7 @@
+# Renderer run scheduling
+
+Run 20261228T062735382Z-62277-s5gd99 requests the three named renderer Wasm projects with `--parallel=3`. Its output shows graph completion followed by scheduler.execution and repeated growth from 640 to 5632 MB, blocked by host memory and sometimes swap or earlier waiters.
+
+The repository build host-capacity owner reads `--parallel` into preferredJobs (framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts:94–100). The request owner sizes a task operation as fixed plus per-job times preferred jobs, bounded by host and later learned phase/estimate rules (framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts:1168–1176; 🪜️phases/🟦️.ts:70–78). Current policy declares run-many fixed 1536 MB, wasm classified as build at 2048 MB per job, minimum 2304 MB, and no wasm-specific envelope: the unlearned one-job request is 3584 MB. This does not prove the actual live estimate or available admission. A new one-job run reduces the variable portion but could still wait.
+
+The selected graph scope uses the project, target and exclusion selectors, not parallelism (repo library graph/🚪️admission/🟦️.ts:157–160,378–380). The same selectors have the same scope key only for the same source root; source freshness and retention still apply. The supported `repo scheduler --help` exposes status, cancel, prioritize and run, but no in-place change to an existing run parallelism. No restart, reprioritization, edit or new build was attempted.

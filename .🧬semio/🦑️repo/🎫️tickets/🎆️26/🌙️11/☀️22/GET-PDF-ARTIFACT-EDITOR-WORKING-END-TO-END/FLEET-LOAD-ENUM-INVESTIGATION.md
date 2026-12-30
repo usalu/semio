@@ -1,0 +1,5 @@
+# Fleet load refusal enum investigation
+
+The observed MCP fleet status reported a closed FleetLoad enum refusal at /machines/2/refusals/0/cause; the actual offending value and authenticated load document were not available in this audit. A separate current-checkout signed sampler returned HTTP 401, which is not the same observation. No auth, deployment or status was changed.
+
+Current source validates scheduler.fleetLoad() against FleetLoad in remote-execution/🖥️server/🟦️.ts:263; remote-execution/🚢️status/🟦️.ts:62 also validates the table, and the Rust fleet status reader calls assemble::load_problem at 🚢️fleet-status/📥️readers/🌍️fleet/🦀️.rs:105. A read-only repo fleet status --section=scheduler call succeeded locally, but does not reproduce or authenticate the failed remote load observation. Without its exact value and version-bound producer and consumer identities, neither a current source mismatch nor stale runtime is established. No schema expansion or product edit is justified. Retain the five-minute observation and capture its closed refusal value through the authorized status owner before constructing a narrow schema-first test.

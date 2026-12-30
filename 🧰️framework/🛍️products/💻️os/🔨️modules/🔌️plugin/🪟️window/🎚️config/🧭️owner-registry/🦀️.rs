@@ -155,13 +155,25 @@ impl WindowConfigOwnerRegistry {
         let Some(owner)=self.owners.get_mut(window.window_kind_id.as_str())else{return Ok(true)};owner.ensure_partition(id,cx)
     }
 
-    /// 🎯️ Pumps the explicitly targeted Window partition after validating its roster identity.
-    pub fn ensure_for_target(&mut self, view: Option<&ViewModel>, id: &str, kind: &str, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+    fn owner_for_target(&mut self, view: Option<&ViewModel>, id: &str, kind: &str) -> Result<&mut Box<dyn ErasedWindowConfigStoreOwner>, ValueError> {
         let view = view.ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "declared Window config target requires a ViewModel roster"))?;
         let window = view.window_instances.iter().find(|window| window.id == id).ok_or_else(|| ValueError::literal(ValueRefusalKind::InvalidValue, "declared Window config target is absent from its roster"))?;
-        if window.window_kind_id != kind { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "declared Window config target has the wrong kind").into()); }
-        let owner = self.owners.get_mut(kind).ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "declared Window config target has no registered owner"))?;
-        owner.ensure_partition(id, cx)
+        if window.window_kind_id != kind { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "declared Window config target has the wrong kind")); }
+        self.owners.get_mut(kind).ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "declared Window config target has no registered owner"))
+    }
+
+    /// 🎯️ Pumps the explicitly targeted Window partition after validating its roster identity.
+    pub fn ensure_for_target(&mut self, view: Option<&ViewModel>, id: &str, kind: &str, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        self.owner_for_target(view, id, kind)?.ensure_partition(id, cx)
+    }
+
+    /// 📸️ Captures from an exact, mounted Window without rescoping the dispatch view.
+    pub async fn capture_for_target(&mut self, view: Option<&ViewModel>, id: &str, kind: &str) -> Result<WindowConfigAuthority, Fault> {
+        let owner = self.owner_for_target(view, id, kind).map_err(ValueError::into_fault)?;
+        if owner.borrow(id).is_none() {
+            return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "declared Window config target has no mounted partition").into_fault());
+        }
+        owner.capture(id).await
     }
 
     /// 🪺️ Pumps the native partition birth of every mounted Window, also of one nobody has addressed yet.

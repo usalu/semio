@@ -1,0 +1,31 @@
+# Opening and history investigation
+
+The mounted production observation found a generic document-switch cover at automatic startup. The independent instrumented browser trace reported that browser-document startup was not entered and the example replacement took the unattached fallback. The prior replacement wrapper began and held opening before that fallback, but the successful fallback installed no watcher to end it. The coordinated source fix limits that opening lifecycle to the attached replacement path.
+
+A focused test extracts and executes the actual replacement functions and uses the real opening-state implementation. Six neutral fixture cases cover applied, refused and failed loads for both unattached and attached documents. The pinned Bun run passed one test / 20 assertions; AJV validates the fixture and SQLite computes the expected watcher/opening state independently. This is not a browser or durable persistence test.
+
+`shellBrowserStartupV1` returns early without setting up a browser document when browser storage is disabled, the shell does not own the page, the directory is not browser-backed, or the app lacks its schema or archive methods. The save-state item is also conditional on the browser-store flag. The authored Nest site enables `staticLocalStorage`, and its site-aware Vite configuration maps that to `VITE_S_BROWSER_STORE="1"`; the observed emitted configuration and shell scope still need direct inspection. A rendered example or a cleared cover does not establish a durable attachment. The cover's cancel aborts the active switch when there is one; when no switch exists it ends the opening state and shows the library instead, so the button alone does not establish that a load was cancelled.
+
+Undo reads the focused `(pluginId, instanceId)` history projection and its `canUndo`, not the visible placement count. Guest tests show a finalized run is a grouped edit after history backfill, but do not prove which history patch the observed browser received. The shell's cursor rule drops equal-cursor patches without upserts; whether such a patch was emitted here remains unproven. Comparing the shell's `data-history-json` before and after the History tab's refresh can distinguish a stale projection from a missing guest edit. Reload durability remains unverified.
+
+## Terminal publication and history refresh
+
+The production 3D browser retained 25 placements after reload. Opening History refreshed the guest snapshot to `apply` and `shell.panelToggle`, with Undo enabled; Undo changed 25 placements to 4, and Redo restored 25. Thus the durable edit and undo existed while the shell projection had remained stale.
+
+The rendered ToolRun group exposes terminality through the Dismiss control: the Rust panel builder adds it only for `state.is_terminal()`. The focused shell now notices newly observed terminal run identities and refreshes that program's history. A first observation already terminal also refreshes. The full snapshot retries if another history patch arrived while the read was pending, avoiding loss of the terminal refresh; it also checks the plugin handle after the awaited read so a retired owner cannot apply a stale result. The shell's duplicate `documents` return property was removed.
+
+The neutral terminal sequence fixture and JSON schema in the tool-run-panel history test compare the production transition law to SQLite and validate with Ajv: native Bun 1 test / 15 assertions passed. The snapshot test extracts the actual TypeScript callback and simulates a concurrent patch and a retired in-flight owner: native Bun 1 test / 5 assertions passed. These are native fallback results, not a managed release build.
+
+## Staged form source callsite
+
+The shell provider now supplies the callable required by `useSeededStagedArgsV1`. The focused regression extracts the actual shell provider and both pane and command callsites, renders the real hook with React DOM, validates the neutral case fixture with Ajv, and compares source availability with SQLite. It checks present owners, missing session, missing handle, missing artifact kind, and preservation of typed input. Native Bun passed 1 test / 22 assertions; this is not a managed release build.
+
+## Run controls after placement
+
+The warning “Artifact changed, re-applying provisional result” is emitted by `⏯️tool-run/🧵️instance/👀️generation-watch-and-turn-driver/🦀️.rs` when the selected run's observed store or member generation moves, and the run's rebase policy requests a refold. The retained member refresh (`⏯️tool-run/🧵️instance/📤️publication-and-member-refresh/🦀️.rs`) incrementally retires displaced reads and folds provisional ops against the current member head, reporting pending while work or retryable retirement remains. A previously submitted manual placement reaching its durable generation after the run starts is a plausible cause, but this single observation does not establish that causal sequence or a stall.
+
+The browser actor runtime already yields its draining settle to queued command ingress when no acknowledgement is owed (`🔌️PluginRuntime/🔁️turn-settle/🟦️.ts`); command ingress reports status and continuation progress in `🚚️handle-turn-drive/🟦️.ts`. Its quiet-more-work cadence backs off after 15 seconds, so timing alone cannot identify a fault. A clean-baseline finalize eventually completed after more than 12 seconds. No safe narrow browser-only correction is established: next evidence should record the placement and run start times, generation changes and repeated refold progress, plus ingress phase/status/continuation counts for one pending control, then compare against a run started after the placement has fully settled. No production source changed during this investigation.
+
+## Canvas camera authorization
+
+The focused camera test extracts the actual scene subscription effects and exercises requested and uncovered camera reporting. A schema-validated fixture and independent SQLite predicate cover authorized editor, unauthorized viewer, withdrawn authorization and absent camera, as well as payload and subscription cleanup. Native Bun passed 1 test / 20 assertions. This is a lightweight native fallback, not the managed build.

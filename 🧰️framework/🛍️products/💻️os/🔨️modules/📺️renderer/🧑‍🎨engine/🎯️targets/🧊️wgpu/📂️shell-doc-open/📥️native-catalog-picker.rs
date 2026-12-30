@@ -1,10 +1,10 @@
 //! 🎒️ Host-owned native file picker handoff for a portable catalog.
 
 use std::path::PathBuf;
-use semio_framework::manifest::ArgSchema;
+use semio_framework::{ActionArgDef, manifest::ArgSchema};
 use super::{
     ActionDescriptor, DocumentState, DslValue, FileOpenAnswer, FileOpenRefusal, OpenedFile,
-    PendingFileOpen, PickedImport, PluginState, read_file_open_answer, read_picked_file,
+    PendingFileOpen, PickedImport, PluginState,
 };
 use super::staged_doc_open__theme_file_import_and_accessibility::native_pick_paths;
 use super::native_portable_catalog::{NativePortableCatalog, stage_native_catalog};
@@ -21,10 +21,14 @@ pub fn native_catalog_schema_for(
     let descriptor = ActionDescriptor { controller_id: controller_id.into(), action: action.into(), args: None };
     let app = &docs.action_session_for_owner(&descriptor, plugins, Some((&owner.0, owner.1)))?.app;
     let command = app.commands.iter().chain(app.modes.iter().flat_map(|mode| &mode.commands)).find(|command| command.id == action)?;
-    let ArgSchema::String { options, .. } = &command.args.iter().find(|arg| arg.id == CATALOG_ARG)?.schema else { return None };
-    if !matches!(&command.args.iter().find(|arg| arg.id == ASSETS_ARG)?.schema, ArgSchema::String { .. }) { return None; }
+    native_catalog_schema(&command.args).map(str::to_owned)
+}
+
+pub(super) fn native_catalog_schema(args: &[ActionArgDef]) -> Option<&str> {
+    let ArgSchema::String { options, .. } = &args.iter().find(|arg| arg.id == CATALOG_ARG)?.schema else { return None };
+    if !matches!(&args.iter().find(|arg| arg.id == ASSETS_ARG)?.schema, ArgSchema::String { .. }) { return None; }
     let [option] = options.as_slice() else { return None };
-    (!option.value.is_empty() && option.value.len() <= 100).then(|| option.value.clone())
+    (!option.value.is_empty() && option.value.len() <= 100).then_some(option.value.as_str())
 }
 
 fn catalog_name(paths: &[PathBuf], multiple: bool) -> Option<String> {
@@ -59,22 +63,42 @@ fn catalog_file(
 }
 
 /// 📤️ Selects native files off the shell thread and prepares their import dispatch.
-pub async fn request_native_action_import(request: PendingFileOpen, schema: Option<String>) -> PickedImport {
+fn native_pick_is_current(witness: Option<&super::NativePickWitness>) -> bool {
+    witness.is_none_or(super::NativePickWitness::is_live)
+}
+
+fn cancelled_native_import(request: PendingFileOpen) -> PickedImport {
+    let PendingFileOpen { owner, controller_id, import_action, args, multiple, .. } = request;
+    PickedImport { owner, controller_id, import_action, opened: Vec::new(), args, multiple, refusal: None }
+}
+
+pub async fn request_native_action_import(request: PendingFileOpen, schema: Option<String>, witness: Option<super::NativePickWitness>) -> PickedImport {
+    if !native_pick_is_current(witness.as_ref()) { return cancelled_native_import(request); }
     let (paths, extensions) = native_pick_paths(&request.accept, request.multiple).await;
-    read_native_action_import(paths, extensions.first().map(String::as_str), request, schema.as_deref())
+    if !native_pick_is_current(witness.as_ref()) { return cancelled_native_import(request); }
+    let cancelled = || !native_pick_is_current(witness.as_ref());
+    let mut result = read_native_action_import_guarded(paths, extensions.first().map(String::as_str), request, schema.as_deref(), &cancelled);
+    if cancelled() { result.opened.clear(); result.refusal = None; }
+    result
 }
 
 /// 🛬️ Opens a picked or dropped path under its exact command contract before dispatch.
 pub fn read_native_action_import(
     paths: Vec<PathBuf>, extension: Option<&str>, request: PendingFileOpen, schema: Option<&str>,
 ) -> PickedImport {
+    read_native_action_import_guarded(paths, extension, request, schema, &|| false)
+}
+
+fn read_native_action_import_guarded(
+    paths: Vec<PathBuf>, extension: Option<&str>, request: PendingFileOpen, schema: Option<&str>, cancelled: &dyn Fn() -> bool,
+) -> PickedImport {
     let PendingFileOpen { owner, controller_id, read_as, import_action, args, multiple, max_file_bytes, .. } = request;
     let mut args = if schema.is_some() { without_catalog_args(args) } else { args };
     let FileOpenAnswer { opened, refusal } = match schema.zip(catalog_name(&paths, multiple)) {
         Some((schema, name)) => {
             let maximum = max_file_bytes.map_or(CATALOG_LIMIT, |limit| limit.min(CATALOG_LIMIT));
-            let result = read_picked_file(&paths[0], Some(maximum))
-                .and_then(|bytes| stage_native_catalog(&bytes, schema, &|| false, &mut |_, _| {}).map_err(|error| {
+            let result = super::read_picked_file_guarded(&paths[0], Some(maximum), cancelled)
+                .and_then(|bytes| stage_native_catalog(&bytes, schema, cancelled, &mut |_, _| {}).map_err(|error| {
                     super::debug_log(&format!("[TRACE] native catalog refused: {error}"));
                     "import-failed"
                 }))
@@ -90,7 +114,7 @@ pub fn read_native_action_import(
                 },
             }
         }
-        None => read_file_open_answer(paths, extension, read_as.as_deref(), max_file_bytes),
+        None => super::read_file_open_answer_guarded(paths, extension, read_as.as_deref(), max_file_bytes, cancelled),
     };
     PickedImport { owner, controller_id, import_action, opened, args, multiple, refusal }
 }
@@ -99,6 +123,20 @@ pub fn read_native_action_import(
 mod tests {
     use super::*;
     use crate::file_open_import_actions;
+
+    #[test]
+    fn guarded_picker_refuses_a_superseded_sequence() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️native-pick-witness.json")).unwrap();
+        let owner = (fixture["owner"].as_str().unwrap().to_owned(), fixture["instance"].as_u64().unwrap() as u32);
+        let mut schedule = super::super::PickSchedule::default();
+        let first = schedule.allocate(&owner, true).unwrap();
+        assert!(schedule.admit(&owner, &first));
+        let witness = schedule.capture_native_witness(&owner, &first).unwrap();
+        assert!(native_pick_is_current(Some(&witness)));
+        let _ = schedule.allocate(&owner, true).unwrap();
+        assert!(!native_pick_is_current(Some(&witness)));
+        assert!(native_pick_is_current(None));
+    }
 
     #[test]
     fn catalog_input_is_an_exact_single_file_pick() {

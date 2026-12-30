@@ -61,5 +61,5 @@ pub mod editing {
         snapshot_patch_from_hex, snapshot_patch_from_text, snapshot_patch_hex, snapshot_patch_input_schema, snapshot_patch_input_schema_text, snapshot_patch_label, snapshot_patch_text, snapshot_schema_location, SnapshotPatch, SnapshotSchemaLocation,
         SnapshotSchemaResolver, SNAPSHOT_PATCH_MAX_BYTES, SNAPSHOT_PATCH_MAX_INVERSE_PARTS, SNAPSHOT_PATCH_MAX_SEGMENTS,
     };
-    pub use semio_s_artifact_stdio_contract_wire::snapshot_edit_source;
+    pub use semio_s_artifact_stdio_contract_wire::{snapshot_edit_source, snapshot_edit_source_bounded};
 }

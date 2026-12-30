@@ -62,7 +62,7 @@
       "category": "B1",
       "area": 240.0,
       "assumedQk": 3272.7272727272725,
-      "assumedQkConcentrated": 1428.5714285714287,
+      "assumedQkConcentrated": 2857.1428571428573,
       "assumedPartitions": 1000.0
     },
     {
@@ -186,6 +186,7 @@
   "assumedHNet": 112887.12395966948,
   "fireCompartmentArea": 100.0,
   "fireCompartmentHeight": 3.0,
+  "fireEnclosingArea": 320.0,
   "fireOpeningFactor": 0.04,
   "fireThermalInertia": 1160.0,
   "fireOccupancy": "office",

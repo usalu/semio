@@ -1,0 +1,1 @@
+import {register} from "./ifc2x3-positive-native-owner-overlay.ts"; register();

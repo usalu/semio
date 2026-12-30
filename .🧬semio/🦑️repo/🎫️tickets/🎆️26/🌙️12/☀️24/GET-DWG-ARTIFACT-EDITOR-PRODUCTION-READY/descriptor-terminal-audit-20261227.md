@@ -1,0 +1,7 @@
+# Descriptor terminal evidence, 2026-12-27
+
+The 08:23 UTC invocation had PID 79263, parent 93849, running `components describe stdio stdio-cad --profile prototype --facet model --snapshot-sources`. The retained process observation in `.cache/f/runs/20261227T090642496Z-50033-4wabre/output.log` shows it still running at 09:06 UTC. The separate observation `.cache/f/runs/20261227T090909053Z-57875-x24suu/output.log` recorded component run `wMa1lg4` owner PID 79263 and lane `pbcb5c5`, origin `c1c15819c0d685d359dad053c8fe1423b90f7353082f2f61875de8eec9eee95d`, crates `semio-hub-stdio-cad-component` and `semio-hub-stdio-component`.
+
+At 11:24 UTC the component run directory is absent; the retained observations do not contain a terminal exit code or compiler result. No authoritative terminal result was found in the local repo command run index. The former lane association alone does not establish a successful or reusable compiler output for the current source cut. Do not copy or claim a receipt without its exact source identity and supported cache admission.
+
+The 11:21:57 UTC release invocation `.cache/f/runs/20261227T112157333Z-8190-sfwuvl` exited 1 at 11:23:47 UTC. Its preflight reported one refusal: the installation module could not resolve `./🏷️metadata/🟦️.ts`. The two descriptor channel mismatches were warnings, and the release did not reach descriptor readmission. The release log is authoritative for that invocation, but does not establish why the earlier descriptor process ended.

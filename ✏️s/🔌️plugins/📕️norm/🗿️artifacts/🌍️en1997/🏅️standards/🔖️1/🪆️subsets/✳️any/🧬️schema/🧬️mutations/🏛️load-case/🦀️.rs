@@ -1,4 +1,4 @@
-//! 🏛️ EN 1997 footing load case mutation leaves: design situation, vertical permanent, vertical variable and more.
+//! 🏛️ EN 1997 footing load case mutation leaves: design situation, vertical permanent, variable actions and more.
 
 #![allow(async_fn_in_trait)]
 
@@ -13,18 +13,24 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod change_load_case_design_situation;
 #[path = "../🏛️change-load-case-vertical-perm/🦀️.rs"]
 pub mod change_load_case_vertical_perm;
-#[path = "../🏛️change-load-case-vertical-var/🦀️.rs"]
-pub mod change_load_case_vertical_var;
+#[path = "../🏛️change-variable-action-category/🦀️.rs"]
+pub mod change_variable_action_category;
+#[path = "../🏛️change-variable-action-vertical/🦀️.rs"]
+pub mod change_variable_action_vertical;
 #[path = "../🏛️change-load-case-horiz-permanent/🦀️.rs"]
 pub mod change_load_case_horiz_permanent;
-#[path = "../🏛️change-load-case-horiz-variable/🦀️.rs"]
-pub mod change_load_case_horiz_variable;
+#[path = "../🏛️change-variable-action-horizontal/🦀️.rs"]
+pub mod change_variable_action_horizontal;
 #[path = "../🏛️change-load-case-moment-permanent/🦀️.rs"]
 pub mod change_load_case_moment_permanent;
-#[path = "../🏛️change-load-case-moment-variable/🦀️.rs"]
-pub mod change_load_case_moment_variable;
+#[path = "../🏛️change-variable-action-moment/🦀️.rs"]
+pub mod change_variable_action_moment;
 #[path = "../🏛️change-load-case-precautions/🦀️.rs"]
 pub mod change_load_case_precautions;
+#[path = "../🏛️change-load-case-lengthwise/🦀️.rs"]
+pub mod change_load_case_lengthwise;
+#[path = "../🏛️change-variable-action-lengthwise/🦀️.rs"]
+pub mod change_variable_action_lengthwise;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -42,11 +48,14 @@ use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 pub enum LoadCaseMutation {
     ChangeLoadCaseDesignSituation(change_load_case_design_situation::ChangeLoadCaseDesignSituation),
     ChangeLoadCaseVerticalPerm(change_load_case_vertical_perm::ChangeLoadCaseVerticalPerm),
-    ChangeLoadCaseVerticalVar(change_load_case_vertical_var::ChangeLoadCaseVerticalVar),
+    ChangeVariableActionCategory(change_variable_action_category::ChangeVariableActionCategory),
+    ChangeVariableActionVertical(change_variable_action_vertical::ChangeVariableActionVertical),
     ChangeLoadCaseHorizPermanent(change_load_case_horiz_permanent::ChangeLoadCaseHorizPermanent),
-    ChangeLoadCaseHorizVariable(change_load_case_horiz_variable::ChangeLoadCaseHorizVariable),
+    ChangeVariableActionHorizontal(change_variable_action_horizontal::ChangeVariableActionHorizontal),
     ChangeLoadCaseMomentPermanent(change_load_case_moment_permanent::ChangeLoadCaseMomentPermanent),
-    ChangeLoadCaseMomentVariable(change_load_case_moment_variable::ChangeLoadCaseMomentVariable),
+    ChangeVariableActionMoment(change_variable_action_moment::ChangeVariableActionMoment),
     ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions),
+    ChangeLoadCaseLengthwise(change_load_case_lengthwise::ChangeLoadCaseLengthwise),
+    ChangeVariableActionLengthwise(change_variable_action_lengthwise::ChangeVariableActionLengthwise),
 }
 //#endregion 🔖️Group

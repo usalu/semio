@@ -1,0 +1,41 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🚦️eval-status/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🚦️eval-status/🦀️.rs
+@@ -157,7 +157,7 @@
+     entry.get("out").and_then(semio_framework_pack_json::Value::as_object).is_none_or(|out| out.iter().next().is_none())
+ }
+ 
+-pub fn build_flow_status_json(host:&FlowHost,remaining:&[String])->String{let wave:BTreeSet<&str>=host.pending_extension_evals.iter().map(|pending|pending.neuron_id.as_str()).collect();project_flow_status_json(&host.host_snapshot,remaining,&host.last_eval_json,&wave,|id|host.widget_blocked_ports(id))}
++pub fn build_flow_status_json(host:&FlowHost,remaining:&[String])->String{let wave:BTreeSet<&str>=host.pending_extension_evals.iter().map(|pending|pending.neuron_id.as_str()).collect();let mut blocked=FlowHost::project_blocked_ports(&host.host_snapshot,&host.kind_infos,host.current_channels.as_deref().or(host.previous_channels.as_deref()));project_flow_status_json(&host.host_snapshot,remaining,&host.last_eval_json,&wave,|id|blocked.of(id))}
+ 
+ /// 🫆️ What an evaluation reads from a graph, its widgets and wires, as one number: camera and places do not change it.
+ pub fn flow_evaluation_fingerprint(snapshot:&dyn FlowSnapshotSource)->u64{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧪️tests/🔬️unit/🔁️extension-bridge-and-chain-census-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧪️tests/🔬️unit/🔁️extension-bridge-and-chain-census-laws/🦀️.rs
+@@ -59,6 +59,27 @@
+     host
+ }
+ 
++/// ⚖️ LAW: one census builds one blocked-port projection, not one per node, so twice the graph never allocates three times as much.
++#[test]
++#[cfg(not(target_arch = "wasm32"))]
++fn the_node_census_allocates_in_proportion_to_the_graph() {
++    let census_bytes = |count: usize| {
++        let mut host = FixtureRegistryHost::new(FlowHost::default(), FixtureOperatorFamily::Extension);
++        host.set_neuron_kind_infos_json(&test_extension_kind_infos_json());
++        for index in 0..count {
++            let node = host.add_widget(&format!(r#"{{"kind":"neuron","id":"left{index}","neuronKind":"plugin.left","params":{{}},"input_ports":[],"preview":false}}"#), 240.0, 80.0 * index as f64).unwrap();
++            host.connect_ports("add", "sum", &node, "number").unwrap();
++        }
++        let remaining = host.pending_eval_widget_ids();
++        let (status, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| build_flow_status_json(&host, &remaining));
++        assert!(census_entries(&status).len() > count);
++        host.retire_cold();
++        heap.requested_bytes
++    };
++    let (small, large) = (census_bytes(32), census_bytes(64));
++    assert!(large < small * 3, "census allocation grows faster than the graph: {small} -> {large}");
++}
++
+ /// 📊️ The census entries of one status object, as `(widget id, status tag)` pairs.
+ fn census_entries(status_json: &str) -> Vec<(String, String)> {
+     let value = semio_framework_pack_json::parse(status_json, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("census json");

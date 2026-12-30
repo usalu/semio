@@ -1,0 +1,5 @@
+# Retained candidate suffix scan
+
+Canonical suffix discovery now uses a non-borrowing `StemScan` that retains only its byte offset, selected stem boundary and completion state. The existing candidate owner supplies its immutable source for each already-funded turn. The scan inspects at most one byte per turn and preserves the existing ASCII-digit suffix semantics. A language-neutral fixture covers Unicode, empty and numeric-only IDs, an empty stem and non-ASCII digits. The fixture-backed Rust scan law was authored but not compiled or executed.
+
+The independent graphlib oracle passed both candidate suites, 14 assertions (run `20261228T054011815Z-17951-81gve6`); Tree-sitter accepted both edited Rust files (run `20261228T054020333Z-18391-pzrp7f`). Neither establishes Rust type or runtime correctness. This is the requested dependent-less scan-state refactor, not the complete sequence-owned candidate: candidate allocation and collision cursor still borrow the original issuer and copies; rename, mapping, cancellation integration and atomic publication remain outstanding. Mounted Duplicate remains refused.

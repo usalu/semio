@@ -1,0 +1,43 @@
+[
+  {
+    "correlation": [
+      42,
+      3
+    ],
+    "loan": [
+      42,
+      3
+    ],
+    "mismatch": false
+  },
+  {
+    "correlation": [
+      42,
+      3
+    ],
+    "loan": [
+      42,
+      4
+    ],
+    "mismatch": true
+  },
+  {
+    "correlation": [
+      42,
+      3
+    ],
+    "loan": [
+      43,
+      3
+    ],
+    "mismatch": true
+  },
+  {
+    "correlation": null,
+    "loan": [
+      42,
+      3
+    ],
+    "mismatch": false
+  }
+]

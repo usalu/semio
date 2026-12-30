@@ -3,7 +3,7 @@
 use crate::change_footbridge_loaded_length::ChangeFootbridgeLoadedLength;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &ChangeFootbridgeLoadedLength, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::change_footbridge_loaded_length::ChangeFootbridgeLoadedLength> {
+pub fn inverse<Op>(payload: &ChangeFootbridgeLoadedLength, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<ChangeFootbridgeLoadedLength> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

@@ -1,0 +1,72 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pagePayload",
+    "cases"
+  ],
+  "properties": {
+    "pagePayload": {
+      "const": 65480
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "size",
+          "event",
+          "index",
+          "reads",
+          "writes",
+          "outcome"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 268435456
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reads": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "writes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "event": {
+            "enum": [
+              "none",
+              "before",
+              "read-cancel",
+              "write-retire",
+              "quota",
+              "corrupt"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "ready",
+              "no-reference",
+              "read-refused"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

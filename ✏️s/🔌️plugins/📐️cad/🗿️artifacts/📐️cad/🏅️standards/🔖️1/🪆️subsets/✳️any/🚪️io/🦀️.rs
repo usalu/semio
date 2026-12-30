@@ -8,6 +8,8 @@ pub use semio_s_artifact_cad_cad_spatial_archive as spatial;
 
 #[path = "📤️export/🧊️native-brep.rs"]
 pub mod native_brep;
+#[path = "📤️export/🎯️brep-selection.rs"]
+pub mod brep_selection;
 
 #[path = "🕸️hubs/🦀️.rs"]
 pub mod hubs;

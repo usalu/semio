@@ -29,6 +29,11 @@ export function tessellateSolid(solid: Solid, quality: Quality, extra: M4 = iden
       case "loft": return tessellateLoft(solid, quality, operation);
     }
   })();
+  return placeSolid(solid, raw, extra, pace);
+}
+
+/** 📌️ The geometry of one copy of a solid, in the frame of the solid before `transform`, placed by `transform` and `repeat` and carried by `extra`. */
+export function placeSolid(solid: Solid, raw: Geometry, extra: M4 = identity4(), pace: Pace = new Pace(silentOperation)): Geometry {
   const t = solid.transform;
   const base = compose(t?.translation ?? [0, 0, 0], t?.rotation ?? [0, 0, 0, 1], t?.scale ?? [1, 1, 1]);
   const repeat = solid.repeat;

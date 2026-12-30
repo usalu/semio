@@ -1,19 +1,11 @@
 //! 🪝️ Detailing views of the EN 1992 scene: hooks, laps of long bars, link shapes from the section outline, the parabolic tendon profile and the crack pattern following a moved bar.
 
 use super::*;
+use super::test_report::report_of;
 use model::{En1992Snapshot, MemberKind};
 use reinforcement::{bar_hooks, bend_mode, centred_span, hook, hook_end, lap_spans, offset_inward, BendMode, HookEnd};
 use scene::projection_kit::test_support::revision;
 use scene::{Geometry, Validate};
-use semio_s_artifact_norm_en1992_checks as checks;
-
-fn report_of(document: &En1992Snapshot) -> CheckReport {
-    let mut report = CheckReport::default();
-    for member in &document.members {
-        report.extend(checks::evaluate_member(document, member));
-    }
-    report
-}
 
 fn built_of(document: &En1992Snapshot) -> Built {
     build(&SceneInput { document, report: &report_of(document), placements: &[], revision: revision() })

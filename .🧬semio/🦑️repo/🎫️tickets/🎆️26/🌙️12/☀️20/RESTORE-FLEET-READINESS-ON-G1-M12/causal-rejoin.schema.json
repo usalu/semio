@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "cases"],
+  "properties": {
+    "version": {"const": 1},
+    "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/case"}}
+  },
+  "definitions": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "scoped", "postCut", "frozen", "complete", "allReaders", "snapshotSafe", "basisTrusted", "head", "event", "expected"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "scoped": {"type": "boolean"},
+        "postCut": {"type": "boolean"},
+        "frozen": {"type": "boolean"},
+        "complete": {"type": "boolean"},
+        "allReaders": {"type": "boolean"},
+        "snapshotSafe": {"type": "boolean"},
+        "basisTrusted": {"type": "boolean"},
+        "head": {"$ref": "#/definitions/content"},
+        "event": {"$ref": "#/definitions/event"},
+        "expected": {"enum": ["existing", "defer", "apply"]}
+      }
+    },
+    "content": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "sha"],
+      "properties": {"kind": {"enum": ["put", "delete", "absent", "link"]}, "sha": {"type": ["string", "null"]}}
+    },
+    "event": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "sha", "base"],
+      "properties": {"kind": {"enum": ["put", "delete", "link"]}, "sha": {"type": ["string", "null"]}, "base": {"type": ["string", "null"]}}
+    }
+  }
+}

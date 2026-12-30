@@ -7,7 +7,7 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store_sync;
 use semio_renderer_wgpu_shell_async::{chrome_now_ms, debug_log, instant_now_ms};
 use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, WINDOW_SEARCH_BODY_KEY, window_actions_surface_id, window_measures_surface_id, window_search_surface_id};
-use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_text, resolved_execute_args};
+use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_text};
 use semio_renderer_wgpu_shell_commands::{request_media_frames, tool_run_panel_reveals, tool_run_panel_tasks};
 use semio_renderer_wgpu_shell_directory::DirectoryState;
 #[cfg(not(target_arch = "wasm32"))]

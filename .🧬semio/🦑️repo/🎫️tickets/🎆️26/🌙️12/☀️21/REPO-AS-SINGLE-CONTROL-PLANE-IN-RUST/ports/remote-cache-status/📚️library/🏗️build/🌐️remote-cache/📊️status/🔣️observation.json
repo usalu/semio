@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "maximumServerBytes": 4194304,
+  "configuredFields": ["version", "configured", "contract", "token", "renderings", "probes", "server", "serverFault", "resolution"],
+  "unconfiguredFields": ["version", "configured"]
+}

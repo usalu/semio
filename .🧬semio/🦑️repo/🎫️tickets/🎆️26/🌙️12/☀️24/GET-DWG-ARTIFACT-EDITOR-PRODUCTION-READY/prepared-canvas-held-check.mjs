@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import {join,relative,resolve,isAbsolute} from "node:path";
+import {lstatSync} from "node:fs";
+import Ajv from "ajv";
+import {publishPreparedCanvasCandidateV1} from "./prepared-canvas-held-core.ts";
+import fixture from "./prepared-canvas-held-fixture.json" with {type:"json"};
+const schema={type:"object",additionalProperties:false,required:["version","trees"],properties:{version:{const:1},trees:{type:"array",minItems:7,maxItems:7,items:{type:"object",additionalProperties:false,required:["id","owner","files"],properties:{id:{type:"string",pattern:"^(port-assets|guest-assets)/[a-z-]+$"},owner:{enum:["canvas:runtime-assets","canvas:package-assets"]},files:{type:"integer",minimum:1}}}}}};
+assert(new Ajv({strict:true}).validate(schema,fixture));
+const sourceRoot="/Users/ueli/.l/3f08/c/d6441c29774c",digest="d6441c29774ccaa3661afabe0e1aec44fe9fc25e9d435a2502aeed7ebb1f9517", modulePath=join(sourceRoot,"🧰️framework/🔨️modules/🖼️canvas/🔌️runtime-assets/🚚️staging/🟦️.ts"),{runtimeAssetStageTrees}=await import(modulePath),control={signal:new AbortController().signal},seen=[];
+const ports={requireCut:()=>({sourceRoot,sourceDigest:digest}),withStore:async(_w,_i,c,body)=>body({root:"/products"},c),cutProducts:(root,cut)=>join(root,"c",cut.sourceDigest),trees:runtimeAssetStageTrees,mode:()=>"release",source:(root,source)=>{const path=resolve(root,source),suffix=relative(root,path);assert(suffix&&!isAbsolute(suffix)&&suffix!==".."&&!suffix.startsWith("../"));const stat=lstatSync(path);assert(stat.isFile()&&!stat.isSymbolicLink()&&stat.nlink===1);return path},withDestination:async(_w,_i,_s,_c,path,body)=>body(path),publish:async(path,owner,files)=>{seen.push({id:path.split("/canvas/release/")[1],owner,files:files.size});}};
+await publishPreparedCanvasCandidateV1("/workspace",{},control,{},ports);
+assert.deepEqual(seen,fixture.trees);
+let calls=0;
+await assert.rejects(()=>publishPreparedCanvasCandidateV1("/workspace",{},control,{}, {...ports,requireCut:()=>{if(++calls===4)throw Error("cut expired");return {sourceRoot,sourceDigest:digest}},publish:async()=>{}}),/cut expired/);
+const aborted=new AbortController();aborted.abort(new Error("cancelled"));
+await assert.rejects(()=>publishPreparedCanvasCandidateV1("/workspace",{}, {signal:aborted.signal},{},ports),/cancelled/);
+console.log("Prepared Canvas held candidate: neutral Ajv roster, 11 physical occurrences, cut expiry and cancellation passed");

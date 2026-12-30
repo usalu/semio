@@ -1,11 +1,186 @@
 {
-  "viewport": [800, 600],
+  "viewport": [
+    800,
+    600
+  ],
   "pixelRatio": 2,
-  "layer": { "id": "notice", "kind": "text", "viewportAnchored": true, "x": 12, "y": 12, "text": { "content": "⚠ Export", "size": 12, "fontFamily": "Anta" }, "fill": { "color": [0.72, 0.38, 0, 1] } },
-  "screen": [12, 24],
+  "layer": {
+    "id": "notice",
+    "kind": "text",
+    "viewportAnchored": true,
+    "x": 12,
+    "y": 12,
+    "text": {
+      "content": "⚠ Export",
+      "size": 12,
+      "fontFamily": "Anta"
+    },
+    "fill": {
+      "color": [
+        0.72,
+        0.38,
+        0,
+        1
+      ]
+    }
+  },
+  "screen": [
+    12,
+    24
+  ],
   "cameras": [
-    { "name": "page fitted tightly", "matrix": [1.34, 0, 0, 1.34, 0, -8] },
-    { "name": "page zoomed in", "matrix": [6, 0, 0, 6, -900, -1400] },
-    { "name": "page panned out of view", "matrix": [1, 0, 0, 1, 5000, -5000] }
-  ]
+    {
+      "name": "page fitted tightly",
+      "matrix": [
+        1.34,
+        0,
+        0,
+        1.34,
+        0,
+        -8
+      ]
+    },
+    {
+      "name": "page zoomed in",
+      "matrix": [
+        6,
+        0,
+        0,
+        6,
+        -900,
+        -1400
+      ]
+    },
+    {
+      "name": "page panned out of view",
+      "matrix": [
+        1,
+        0,
+        0,
+        1,
+        5000,
+        -5000
+      ]
+    }
+  ],
+  "boundsCases": [
+    {
+      "name": "curves and arc",
+      "layers": [
+        {
+          "segments": [
+            {
+              "to": [
+                3,
+                4
+              ],
+              "ctrl": [
+                -2,
+                7
+              ],
+              "ctrl1": [
+                1,
+                -1
+              ],
+              "ctrl2": [
+                6,
+                5
+              ],
+              "rx": 2,
+              "ry": 1
+            }
+          ]
+        }
+      ],
+      "expected": [
+        -2,
+        -1,
+        7,
+        8
+      ]
+    },
+    {
+      "name": "transformed image with stroke",
+      "layers": [
+        {
+          "image": {
+            "width": 2,
+            "height": 3
+          },
+          "transform": [
+            3,
+            0,
+            0,
+            4,
+            10,
+            -3
+          ],
+          "stroke": {
+            "width": 1
+          }
+        }
+      ],
+      "expected": [
+        -10,
+        -23,
+        36,
+        29
+      ]
+    },
+    {
+      "name": "anchored ignored",
+      "layers": [
+        {
+          "viewportAnchored": true,
+          "text": {
+            "content": "excluded"
+          }
+        },
+        {
+          "segments": [
+            {
+              "to": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": [
+        1,
+        2,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "unbounded text",
+      "layers": [
+        {
+          "text": {
+            "content": "text"
+          },
+          "segments": [
+            {
+              "to": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": null
+    }
+  ],
+  "dense": {
+    "count": 4096,
+    "expected": [
+      0,
+      0,
+      4095,
+      10
+    ]
+  }
 }

@@ -78,12 +78,24 @@ async function drag(page: Page, id: string, label: "Move" | "Rotate" | "Scale", 
   return instance(page, id);
 }
 
+async function enableFileChooser(page: Page) {
+  await page.addInitScript(() => { Object.assign(window, { showOpenFilePicker: undefined, showSaveFilePicker: undefined }); });
+}
+
+async function waitForDrawing(page: Page) {
+  await page.getByRole("menuitem", { name: "File", exact: true }).waitFor({ timeout: 120000 });
+  const preview = page.locator(".semio-icon-render-host img").first();
+  await preview.waitFor({ timeout: 120000 });
+  await preview.evaluate(async (element: HTMLImageElement) => { await element.decode(); });
+}
+
 const page = await browser.newPage(options);
+await enableFileChooser(page);
 const errors: string[] = [];
 page.on("pageerror", error => errors.push(error.message));
 try {
   const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 }); assert(response?.ok());
-  await page.getByText("Default Base Icon", { exact: true }).waitFor({ timeout: 120000 });
+  await waitForDrawing(page);
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
   const chooser = page.waitForEvent("filechooser", { timeout: 30000 });
   await page.getByText("Import 3D model…", { exact: true }).click();
@@ -117,8 +129,9 @@ try {
   const context = await browser.newContext(options);
   try {
     const restored = await context.newPage();
+    await enableFileChooser(restored);
     await restored.goto(url, { waitUntil: "domcontentloaded", timeout: 120000 });
-    await restored.getByText("Default Base Icon", { exact: true }).waitFor({ timeout: 120000 });
+    await waitForDrawing(restored);
     await restored.getByRole("menuitem", { name: "File", exact: true }).click();
     const picker = restored.waitForEvent("filechooser", { timeout: 30000 });
     await restored.getByText("Import Document…", { exact: true }).click(); await (await picker).setFiles(archivePath);

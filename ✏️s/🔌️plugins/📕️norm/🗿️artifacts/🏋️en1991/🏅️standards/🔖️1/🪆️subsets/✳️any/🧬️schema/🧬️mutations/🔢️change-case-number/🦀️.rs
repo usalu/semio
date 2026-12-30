@@ -6,18 +6,18 @@ use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 #[mutation_leaf(contract = ::protocol)]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-pub struct ChangeCaseNumber { pub case_id: String, pub key: String, pub value: Option<f64> }
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCaseNumber where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_case_number::ChangeCaseNumber> {
+pub struct ChangeCaseNumber { pub case_id: String, pub key: String, #[value(required)] pub value: Option<f64> }
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCaseNumber where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeCaseNumber> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "case-number", kind: "change-case-number", record: "ChangeCaseNumber" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel { semio_ui_locale::LocalizedLabel::native(&format!("Set number input {1} of case {0}", self.case_id, self.key), &format!("Zahleneingabe {1} von Fall {0} setzen", self.case_id, self.key)) }
     fn target(&self) -> Vec<String> { vec![self.case_id.clone(), self.key.clone()] }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeCaseNumber where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_case_number::ChangeCaseNumber> {
-    fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> { crate::change_case_number::diff::diff(self, base) }
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeCaseNumber where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeCaseNumber> {
+    fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> { diff::diff(self, base) }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok({ crate::change_case_number::inverse::inverse(self, base)? 
+    Ok({ inverse::inverse(self, base)? 
     })
 }
 }

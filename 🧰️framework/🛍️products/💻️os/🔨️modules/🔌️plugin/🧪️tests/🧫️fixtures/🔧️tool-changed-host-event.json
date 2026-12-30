@@ -3,6 +3,7 @@
   "windowId": "main-1",
   "steps": [
     { "tool": null, "expected": [], "why": "the first view is seen, never a switch" },
+    { "tool": "", "expected": [], "why": "an empty tool is already clear" },
     { "tool": null, "expected": [], "why": "an unchanged tool delivers none" },
     { "tool": "move", "expected": [{ "from": null, "to": "move" }], "why": "a tool chosen after none is exactly one event" },
     { "tool": "move", "expected": [], "why": "an unchanged tool delivers none" },

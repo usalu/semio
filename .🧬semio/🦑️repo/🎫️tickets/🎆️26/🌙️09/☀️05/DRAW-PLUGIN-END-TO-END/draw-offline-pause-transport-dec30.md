@@ -1,0 +1,5 @@
+# Offline pause transport refusal
+
+During an active offline refill, Cancel previously discarded a synchronous failure from the controlling worker's postMessage. The UI continued to say Saving without telling the person the pause request had not been delivered. The launcher now shows a quiet localized pause-failure notice with Retry, retains it across further progress, and does not claim that the download paused. A successful retry waits for the worker's existing cancellation acknowledgement; completion or controller retirement clears the old failure.
+
+The neutral English and German cases exercised the actual Boot renderer in JSDOM. Both failed before the change (20261230T060837083Z-65271-d8ue9z). The final Boot and staged-worker suites passed 80/80 (20261230T060952035Z-91802-ou0qhg), including repeat progress, a successful retry and cancellation acknowledgement, verified completion, controller replacement, old-worker rejection and existing online fallback. A postMessage that returns normally is not proof of worker completion. No live Draw browser or native build was run.

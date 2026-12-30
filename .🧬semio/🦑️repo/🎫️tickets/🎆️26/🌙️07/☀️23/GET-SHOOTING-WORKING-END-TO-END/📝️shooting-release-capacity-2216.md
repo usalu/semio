@@ -1,0 +1,5 @@
+# Current Shooting release capacity audit
+
+At 22:16 UTC the live release run 20261229T211452797Z-43489-zt68mg was in state running at its outer repo capacity run --memory=1200 --cpu=2 admission, before the release command. Capacity waiter PID 43504, ID 808ad9df4d7dd7fa4973779e317a9f36, matches its original start time and 1,200 MB request. The current decision was wait for memory, about 1,774 MB short at the sampled instant; the run log showed 0 MB admitted ahead at a recent sample. The officially supported scheduler prioritize command can elevate a capacity waiter, but it does not create physical or accounting headroom, so this evidence does not establish that it would admit the release sooner. No in-place fleet handoff of this pinned local process was established.
+
+A read-only scan of current run records found one other live Shooting-named run: 20261229T205318819Z-80159-py8gwe, an owned cargo test waiting for machine capacity. Its live PID and log do not prove it is stale. No other owner process was stopped, no priority was changed and no competing build was started.

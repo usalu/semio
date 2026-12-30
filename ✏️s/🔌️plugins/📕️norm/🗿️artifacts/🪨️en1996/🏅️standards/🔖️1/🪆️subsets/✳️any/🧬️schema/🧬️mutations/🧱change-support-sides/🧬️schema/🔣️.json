@@ -31,7 +31,7 @@
     },
     "newSupportSides": {
       "type": "integer",
-      "minimum": 2,
+      "minimum": 0,
       "maximum": 4,
       "x-semio-ui": {
         "widget": "stepper",
@@ -41,8 +41,8 @@
           "de": "Anzahl der gehaltenen Ränder"
         },
         "description": {
-          "en": "Two-, three- or four-sided support (EN 1996-1-1 §5.5.1.2).",
-          "de": "Zwei-, drei- oder vierseitig gehalten (EN 1996-1-1 §5.5.1.2)."
+          "en": "Number of held edges of the wall, at most 4 (EN 1996-1-1 §5.5.1.2).",
+          "de": "Anzahl der gehaltenen Ränder der Wand, höchstens 4 (EN 1996-1-1 §5.5.1.2)."
         },
         "step": 1,
         "precision": 0,

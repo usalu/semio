@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "profile": {
+    "width": 1,
+    "depth": 2,
+    "centroidRadius": 2
+  },
+  "vectors": [
+    {
+      "id": "radians-full",
+      "angle": "6.283185307179586",
+      "unit": "radian",
+      "extent": "closed"
+    },
+    {
+      "id": "degrees-full",
+      "angle": "360.",
+      "unit": "degree",
+      "extent": "closed"
+    },
+    {
+      "id": "over-turn",
+      "angle": "361.",
+      "unit": "degree",
+      "extent": "refused"
+    },
+    {
+      "id": "radians-over",
+      "angle": "6.283185307179587",
+      "unit": "radian",
+      "extent": "refused"
+    }
+  ]
+}

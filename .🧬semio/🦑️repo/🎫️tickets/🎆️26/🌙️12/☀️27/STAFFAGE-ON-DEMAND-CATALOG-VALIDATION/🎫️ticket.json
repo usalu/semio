@@ -1,0 +1,51 @@
+{
+  "title": "Staffage on-demand catalog validation",
+  "emoji": "📚",
+  "status": "closed",
+  "description": "Defer strict catalog validation from the cold phone shell while preserving authoritative findings, progress, abort and revision semantics.",
+  "summary": "Deferred strict catalog validation until needed, preserving embedded and custom findings, manifest checks and revisions. Targeted tests, tsc and cold browser trace passed; full archive long test was stopped unfinished.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2877"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:30:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Defer strict catalog validation from the cold phone shell while preserving authoritative findings, progress, abort and revision semantics."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:40:51",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Deferred strict catalog validation until needed, preserving embedded and custom findings, manifest checks and revisions. Targeted tests, tsc and cold browser trace passed; full archive long test was stopped unfinished.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🔬️validation/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📚️catalog-loading/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📚️catalog-loading/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ON-DEMAND-CATALOG-VALIDATION/cold.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ON-DEMAND-CATALOG-VALIDATION/validation.md"
+        }
+      ]
+    }
+  ]
+}

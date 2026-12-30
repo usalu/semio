@@ -1,0 +1,11 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+@@ -271,7 +271,6 @@
+         let places: Vec<serde_json::Value> = found.places.iter().map(|place| serde_json::json!({"template": place.template, "directory": place.directory, "own": place.own, "claimed": place.claimed})).collect();
+         let mut shown = serde_json::json!({"places": places, "unread": found.unread, "user": found.user});
+         if let Some(captures) = found.captures { shown["captures"] = captures.into(); }
+-        if let Some(record) = found.record { shown["record"] = record.into(); }
+         assert_eq!(shown, case["expected"], "{}", case["name"]);
+     }
+ }

@@ -1,0 +1,110 @@
+{
+  "title": "Staffage route animation phases",
+  "emoji": "🚶",
+  "status": "closed",
+  "description": "Implement adjustable natural route timing and sequential animation clip phases with persistence and tests.",
+  "summary": "Focused the newly inserted phase's clip selector and announced the localized route fraction. Chromium and WebKit preserved the original braking phase after editing the new phase and reloading the sealed package. 67 focused tests and React TypeScript checks passed.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 00:53:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Implement adjustable natural route timing and sequential animation clip phases with persistence and tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:08:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Implemented configurable distance-based route timing, natural clip playback rates, sequential clip phases, local and URL persistence, inspector controls and synchronized 2D/SVG/3D playback. Focused Vitest suites passed 32 tests; repo test/typecheck are blocked by a missing host-capacity import. Details in summary.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🚶️route/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗺️routing/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📍️placed/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🖼️panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🧩️compose/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎬️route-phases/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎬️route-phases/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ROUTE-ANIMATION-PHASES/📝️summary.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 07:59:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Focus the exact newly inserted movement phase's animation clip control and announce its path position, including when insertion precedes another authored clip. Keep existing rider phases intact and verify mobile/desktop packaged workflows."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:20:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Focused the newly inserted phase's clip selector and announced the localized route fraction. Chromium and WebKit preserved the original braking phase after editing the new phase and reloading the sealed package. 67 focused tests and React TypeScript checks passed.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ROUTE-ANIMATION-PHASES/phase-insertion.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ROUTE-ANIMATION-PHASES/phase-insertion.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ROUTE-ANIMATION-PHASES/phase-insertion-verification.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        }
+      ]
+    }
+  ]
+}

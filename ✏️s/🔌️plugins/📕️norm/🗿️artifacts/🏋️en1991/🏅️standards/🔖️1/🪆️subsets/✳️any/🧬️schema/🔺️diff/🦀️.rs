@@ -2,9 +2,7 @@
 
 #![allow(async_fn_in_trait)]
 
-extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
-extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
@@ -95,6 +93,8 @@ pub struct En1991Diff {
     pub fire_compartment_area: Option<f64>,
     #[state(artifact)]
     pub fire_compartment_height: Option<f64>,
+    #[state(artifact)]
+    pub fire_enclosing_area: Option<f64>,
     #[state(artifact)]
     pub fire_opening_factor: Option<f64>,
     #[state(artifact)]
@@ -361,6 +361,9 @@ impl protocol::ColdMutationDiff<En1991Snapshot> for En1991Diff {
         if other.fire_compartment_height.is_some() {
             self.fire_compartment_height = other.fire_compartment_height;
         }
+        if other.fire_enclosing_area.is_some() {
+            self.fire_enclosing_area = other.fire_enclosing_area;
+        }
         if other.fire_opening_factor.is_some() {
             self.fire_opening_factor = other.fire_opening_factor;
         }
@@ -576,6 +579,7 @@ impl protocol::ColdMutationDiff<En1991Snapshot> for En1991Diff {
             assumed_h_net: self.assumed_h_net.unwrap_or(base.assumed_h_net),
             fire_compartment_area: self.fire_compartment_area.unwrap_or(base.fire_compartment_area),
             fire_compartment_height: self.fire_compartment_height.unwrap_or(base.fire_compartment_height),
+            fire_enclosing_area: self.fire_enclosing_area.unwrap_or(base.fire_enclosing_area),
             fire_opening_factor: self.fire_opening_factor.unwrap_or(base.fire_opening_factor),
             fire_thermal_inertia: self.fire_thermal_inertia.unwrap_or(base.fire_thermal_inertia),
             fire_occupancy: self.fire_occupancy.clone().unwrap_or_else(|| base.fire_occupancy.clone()),
@@ -697,6 +701,7 @@ impl DiffAlgebra<En1991Snapshot> for En1991Diff {
             && self.assumed_h_net.is_none()
             && self.fire_compartment_area.is_none()
             && self.fire_compartment_height.is_none()
+            && self.fire_enclosing_area.is_none()
             && self.fire_opening_factor.is_none()
             && self.fire_thermal_inertia.is_none()
             && self.fire_occupancy.is_none()
@@ -783,7 +788,7 @@ impl DiffAlgebra<En1991Snapshot> for En1991Diff {
     }
 }
 
-impl protocol::ColdDiffAlgebra<En1991Snapshot> for En1991Diff {
+impl ColdDiffAlgebra<En1991Snapshot> for En1991Diff {
     fn inverse(&self, base: &En1991Snapshot) -> Self {
         Self {
             annex: self.annex.as_ref().map(|_| base.annex),
@@ -817,6 +822,7 @@ impl protocol::ColdDiffAlgebra<En1991Snapshot> for En1991Diff {
             assumed_h_net: self.assumed_h_net.as_ref().map(|_| base.assumed_h_net),
             fire_compartment_area: self.fire_compartment_area.as_ref().map(|_| base.fire_compartment_area),
             fire_compartment_height: self.fire_compartment_height.as_ref().map(|_| base.fire_compartment_height),
+            fire_enclosing_area: self.fire_enclosing_area.as_ref().map(|_| base.fire_enclosing_area),
             fire_opening_factor: self.fire_opening_factor.as_ref().map(|_| base.fire_opening_factor),
             fire_thermal_inertia: self.fire_thermal_inertia.as_ref().map(|_| base.fire_thermal_inertia),
             fire_occupancy: self.fire_occupancy.as_ref().map(|_| base.fire_occupancy.clone()),

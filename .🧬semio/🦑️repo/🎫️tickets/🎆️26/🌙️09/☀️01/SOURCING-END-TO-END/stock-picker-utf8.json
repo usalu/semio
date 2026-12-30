@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "name": "split-euro",
+      "chunks": [
+        [
+          73,
+          100,
+          44
+        ],
+        [
+          226
+        ],
+        [
+          130
+        ],
+        [
+          172,
+          10
+        ]
+      ],
+      "text": "Id,€\n",
+      "readBytes": 7
+    },
+    {
+      "name": "split-four",
+      "chunks": [
+        [
+          240,
+          159
+        ],
+        [
+          146
+        ],
+        [
+          161
+        ]
+      ],
+      "text": "💡",
+      "readBytes": 4
+    },
+    {
+      "name": "bad-continuation",
+      "chunks": [
+        [
+          226
+        ],
+        [
+          40
+        ]
+      ],
+      "invalid": true,
+      "readBytes": 2
+    },
+    {
+      "name": "incomplete-eof",
+      "chunks": [
+        [
+          226
+        ],
+        [
+          130
+        ]
+      ],
+      "invalid": true,
+      "readBytes": 2
+    },
+    {
+      "name": "overlong",
+      "chunks": [
+        [
+          192
+        ],
+        [
+          128
+        ]
+      ],
+      "invalid": true,
+      "readBytes": 2
+    },
+    {
+      "name": "ascii-cancel",
+      "chunks": [
+        [
+          97
+        ],
+        [
+          98
+        ]
+      ],
+      "cancelAfter": 1,
+      "text": "a",
+      "readBytes": 1
+    }
+  ]
+}

@@ -22,3 +22,17 @@ impl<'a> RetainedDagObservation<'a>{
   RetainedWorkOutcome{result:Ok((self.result,RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()})),work}
  }
 }
+
+impl MutationDag {
+ /// ⛽️ Bounds a fixed-slot binary lookup and its final identifier comparison.
+ pub fn duplicate_readiness_work()->u64 {
+  (u64::from(super::MUTATION_DAG_CAPACITY.ilog2())+2)*(MUTATION_DAG_IDENTIFIER_BYTES as u64+1)+1
+ }
+ /// 🧭️ Checks the live settled DAG without retaining a borrow; this is not durable coverage.
+ pub fn duplicate_readiness(&self,id:&str,fuel:u64)->RetainedWorkOutcome<Option<bool>> {
+  let work=Self::duplicate_readiness_work();
+  if fuel<work{return RetainedWorkOutcome{result:Ok(None),work:0}}
+  if id.is_empty()||id.len()>MUTATION_DAG_IDENTIFIER_BYTES||self.original_seed_stage.is_some()||!self.pending.is_empty(){return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::InvalidValue,"duplicate readiness requires a bounded identity and settled causal DAG")),work:u128::from(work)}}
+  RetainedWorkOutcome{result:Ok(Some(self.applied.find(id).is_some())),work:u128::from(work)}
+ }
+}

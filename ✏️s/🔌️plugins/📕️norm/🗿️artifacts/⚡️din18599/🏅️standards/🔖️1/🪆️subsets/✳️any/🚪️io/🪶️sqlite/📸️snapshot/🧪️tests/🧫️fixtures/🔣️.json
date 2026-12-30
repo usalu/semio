@@ -9,6 +9,7 @@
   "deltaUWbWM2k": 0.05,
   "thermalBridgeCorrection": null,
   "automationClass": "D",
+  "constructionState": "ExistingBuilding",
   "zones": [
     {
       "id": "duplicate zone",
@@ -19,7 +20,7 @@
       "volumeM3": 360.5,
       "thetaIHeatC": 20.25,
       "thetaICoolC": 26.5,
-      "occupants": 4294967295,
+      "occupants": 10000,
       "internalGainsWM2": 7.25,
       "lightingPowerWM2": 10.5,
       "thermalMassClass": "Custom",
@@ -34,15 +35,15 @@
       "labelEn": "",
       "labelDe": "",
       "usageProfile": "WFH",
-      "areaM2": -20.25,
-      "volumeM3": -60.5,
-      "thetaIHeatC": -3.25,
-      "thetaICoolC": -1.5,
+      "areaM2": 20.25,
+      "volumeM3": 60.5,
+      "thetaIHeatC": 13.25,
+      "thetaICoolC": 18.5,
       "occupants": 0,
-      "internalGainsWM2": -2.25,
-      "lightingPowerWM2": -4.5,
+      "internalGainsWM2": 2.25,
+      "lightingPowerWM2": 4.5,
       "thermalMassClass": "Heavy",
-      "cWirkWhM2k": -3.5,
+      "cWirkWhM2k": 3.5,
       "fanSchedule": null,
       "occupancyProfile": null,
       "facadeDaylight": null,
@@ -71,12 +72,12 @@
       "labelDe": "",
       "kind": "Roof",
       "zoneId": "missing zone",
-      "areaM2": -8.25,
-      "uValueWM2k": -1.125,
-      "orientationDeg": -180.5,
-      "tiltDeg": -90.25,
-      "gValue": -0.625,
-      "fc": -0.75,
+      "areaM2": 8.5,
+      "uValueWM2k": 1.25,
+      "orientationDeg": 359.5,
+      "tiltDeg": 179.25,
+      "gValue": 0.375,
+      "fc": 0.25,
       "transparentAreaRatio": null,
       "adjacency": "Ground"
     }
@@ -158,5 +159,15 @@
       }
     }
   },
-  "airTreatmentEvidence": null
+  "airTreatmentEvidence": null,
+  "statedZeros": [
+    {
+      "path": "dhw.storageLossKwhA",
+      "reason": "任意\u0000"
+    },
+    {
+      "path": "zones[id=duplicate zone].occupants",
+      "reason": "世界"
+    }
+  ]
 }

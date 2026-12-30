@@ -7,10 +7,11 @@ extern crate semio_s_artifact_norm_en1990_inferences as inferences;
 extern crate semio_s_artifact_norm_en1990_model as model;
 extern crate semio_s_plugin_norm_compliance as norm;
 
-use checks::{combinations, offers_610ab, Action, ActionClass, Combination, Equation, FactorSet};
+use checks::{each_combination, offers_610ab, Action, ActionClass, Combination, Context, Equation, FactorSet};
 use inferences::{actions_with, context_for, member_actions};
 use model::En1990Snapshot;
 use norm::CheckResult;
+use std::{cell::RefCell, rc::Rc};
 
 /// 🏷️ The limit-state family of a matrix column.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +80,7 @@ impl Family {
         } else if rest.starts_with("6.12b.") {
             Some(Self::Sei)
         } else if rest.starts_with("sls.") {
-            [(Equation::Characteristic, Self::SlsChar), (Equation::Frequent, Self::SlsFreq), (Equation::QuasiPermanent, Self::SlsQp)].into_iter().find(|(eq, _)| id.ends_with(eq.label())).map(|(_, family)| family)
+            [(Equation::Characteristic, Self::SlsChar), (Equation::Frequent, Self::SlsFreq), (Equation::QuasiPermanent, Self::SlsQp)].into_iter().find(|(eq, _)| id.trim_end_matches(".min").ends_with(eq.label())).map(|(_, family)| family)
         } else if rest.starts_with("fat.") {
             Some(Self::SlsFreq)
         } else {
@@ -121,32 +122,94 @@ impl Column {
     }
 }
 
-/// ⚡️ The actions of the whole structure with unit influence: the value of an action is its characteristic or design magnitude.
+/// ⚡️ The actions of the whole structure with unit influence: the value of an action is its characteristic or design magnitude, negative for a permanent action entered as favourable, which relieves and takes γ_G,inf.
 pub fn structure_actions(document: &En1990Snapshot) -> Vec<Action> {
-    actions_with(document, |_| 1.0)
+    actions_with(document, |id| if document.permanents.iter().any(|action| action.id == id && action.kind == semio_s_artifact_norm_en1990_model::PermanentKind::GInf) { -1.0 } else { 1.0 })
 }
 
-/// 🧮️ Every generated combination of the structure, family by family, in generation order; empty when the document vocabulary is invalid.
-pub fn columns(document: &En1990Snapshot) -> Vec<Column> {
-    let actions = structure_actions(document);
-    let mut out: Vec<Column> = Vec::new();
-    for family in Family::ALL {
-        let Some(ctx) = context_for(document, family.set()) else { continue };
-        for equation in family.equations(offers_610ab(document.annex, ctx.domain)) {
-            for combination in combinations(&ctx, &actions, equation).unwrap_or_default() {
+/// 🔢️ The factor of `action` in every column as it acts on `member_id`: a permanent action takes the factor of the member's own combination, every other action that of the column.
+pub fn factors_on_member(document: &En1990Snapshot, member_id: &str, action: &str, columns: &[Column]) -> Vec<Option<f64>> {
+    let own = permanent_factors(document, member_id, columns).into_iter().find(|(id, _)| id == action);
+    own.map_or_else(|| columns.iter().map(|column| column.factor(action)).collect(), |(_, factors)| factors.into_iter().map(Some).collect())
+}
+
+/// ✂️ The largest number of columns one equation of a family keeps: every combination up to that number, beyond it the ones with the largest total effect.
+pub const COLUMNS_PER_EQUATION: usize = 32;
+
+/// 🧮️ The columns of one document and the number of combinations they were chosen from.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Generated {
+    pub columns: Vec<Column>,
+    pub total: usize,
+}
+
+impl Generated {
+    /// 🗣️ Which part of the combinations is shown, in English and German, `None` while all are.
+    pub fn note(&self) -> Option<(String, String)> {
+        let (shown, total) = (self.columns.len(), self.total);
+        (shown < total).then(|| (format!("{shown} of {total} combinations shown, the largest of each equation"), format!("{shown} von {total} Kombinationen gezeigt, je Gleichung die größten")))
+    }
+}
+
+type Inputs = (Vec<Action>, Vec<Option<Context>>);
+
+thread_local! {
+    static LATEST: RefCell<Option<(Inputs, Rc<Generated>)>> = const { RefCell::new(None) };
+}
+
+/// ♻️ The columns of the document, generated once per set of actions and factors: the parts of a scene ask for them one after the other.
+pub fn generated(document: &En1990Snapshot) -> Rc<Generated> {
+    let inputs: Inputs = (structure_actions(document), Family::ALL.into_iter().map(|family| context_for(document, family.set())).collect());
+    LATEST.with_borrow_mut(|latest| match latest {
+        Some((known, generated)) if *known == inputs => generated.clone(),
+        _ => {
+            let generated = Rc::new(generate(&inputs));
+            *latest = Some((inputs, generated.clone()));
+            generated
+        }
+    })
+}
+
+/// 🏁️ The combinations of one equation with the largest totals in generation order, and the number of all.
+fn largest(ctx: &Context, actions: &[Action], equation: Equation) -> (Vec<Combination>, usize) {
+    let (mut kept, mut total) = (Vec::new(), 0);
+    let visited = each_combination(ctx, actions, equation, 1.0, |combination| {
+        total += 1;
+        kept.push(combination);
+        if kept.len() > COLUMNS_PER_EQUATION {
+            let least = (0..kept.len()).rev().min_by(|a, b| kept[*a].total().total_cmp(&kept[*b].total())).unwrap_or(0);
+            kept.remove(least);
+        }
+    });
+    if visited.is_ok() { (kept, total) } else { Default::default() }
+}
+
+fn generate((actions, contexts): &Inputs) -> Generated {
+    let mut out = Generated::default();
+    for (family, ctx) in Family::ALL.into_iter().zip(contexts) {
+        let Some(ctx) = ctx else { continue };
+        for equation in family.equations(offers_610ab(ctx.annex, ctx.domain)) {
+            let (kept, total) = largest(ctx, actions, equation);
+            out.total += total;
+            for combination in kept {
                 let lead = if combination.leading.is_empty() { "-".to_string() } else { combination.leading.clone() };
                 let group = if combination.group.is_empty() { String::new() } else { format!("@{}", combination.group) };
                 let mut id = format!("{}:{}:{lead}{group}", family.key(), equation.label());
                 let mut n = 1;
-                while out.iter().any(|c| c.id == id) {
+                while out.columns.iter().any(|c| c.id == id) {
                     n += 1;
                     id = format!("{}:{}:{lead}{group}#{n}", family.key(), equation.label());
                 }
-                out.push(Column { id, family, combination });
+                out.columns.push(Column { id, family, combination });
             }
         }
     }
     out
+}
+
+/// 🧮️ The generated combinations of the structure, family by family, in generation order, at most [`COLUMNS_PER_EQUATION`] per equation; empty when the document vocabulary is invalid.
+pub fn columns(document: &En1990Snapshot) -> Vec<Column> {
+    generated(document).columns.clone()
 }
 
 /// 🎯️ The requested column, else the governing STR/GEO column (largest total effect), else the first column.
@@ -157,7 +220,7 @@ pub fn active<'a>(columns: &'a [Column], requested: Option<&str>) -> Option<&'a 
         .or_else(|| columns.first())
 }
 
-/// 🔗️ The column a check was evaluated on: family from the check id, equation and leading action from the generator description in the explanation.
+/// 🔗️ The column a check was evaluated on: family from the check id, equation and leading action from the generator description in the explanation; `None` when its combination is one of those left out by [`COLUMNS_PER_EQUATION`].
 pub fn column_for_check<'a>(columns: &'a [Column], check: &CheckResult) -> Option<&'a Column> {
     let family = Family::of_check(&check.id)?;
     let text = &check.explanation.en;
@@ -167,12 +230,14 @@ pub fn column_for_check<'a>(columns: &'a [Column], check: &CheckResult) -> Optio
         Some((label, lead))
     });
     let in_family = || columns.iter().filter(|c| c.family == family);
-    parsed.and_then(|(label, lead)| in_family().find(|c| c.equation().label() == label && c.leading() == lead)).or_else(|| in_family().next())
+    let Some((label, lead)) = parsed else { return in_family().next() };
+    let of_equation = || in_family().filter(|c| c.equation().label() == label);
+    of_equation().find(|c| c.leading() == lead).or_else(|| if of_equation().count() < COLUMNS_PER_EQUATION { in_family().next() } else { None })
 }
 
 /// 🔗️ The id of the column a check was evaluated on, for the editor: selecting a check selects its combination.
 pub fn id_for_check(document: &En1990Snapshot, check: &CheckResult) -> Option<String> {
-    column_for_check(&columns(document), check).map(|c| c.id.clone())
+    column_for_check(&generated(document).columns, check).map(|c| c.id.clone())
 }
 
 /// 🔤️ The ids of all columns, the selectable combinations of the editor.
@@ -187,19 +252,22 @@ pub fn permanent_factors(document: &En1990Snapshot, member_id: &str, columns: &[
     if permanents.is_empty() {
         return Vec::new();
     }
-    let mut generated: Vec<(String, Vec<Combination>)> = Vec::new();
-    let per_column: Vec<Vec<f64>> = columns
-        .iter()
-        .map(|column| {
-            let key = format!("{}:{}", column.family.key(), column.equation().label());
-            let at = generated.iter().position(|(k, _)| *k == key).unwrap_or_else(|| {
-                let list = context_for(document, column.family.set()).and_then(|ctx| combinations(&ctx, &actions, column.equation()).ok()).unwrap_or_default();
-                generated.push((key, list));
-                generated.len() - 1
-            });
-            let found = generated[at].1.iter().find(|c| c.leading == column.combination.leading && c.group == column.combination.group);
-            permanents.iter().map(|a| found.map_or_else(|| column.factor(&a.id).unwrap_or(0.0), |c| c.terms.iter().filter(|t| t.action == a.id).map(|t| t.factor).sum::<f64>())).collect()
-        })
-        .collect();
+    let mut per_column: Vec<Option<Vec<f64>>> = vec![None; columns.len()];
+    for (at, column) in columns.iter().enumerate() {
+        if columns[..at].iter().any(|c| (c.family, c.equation()) == (column.family, column.equation())) {
+            continue;
+        }
+        let Some(ctx) = context_for(document, column.family.set()) else { continue };
+        let of_equation: Vec<usize> = (at..columns.len()).filter(|i| (columns[*i].family, columns[*i].equation()) == (column.family, column.equation())).collect();
+        let visited = each_combination(&ctx, &actions, column.equation(), 1.0, |own| {
+            for &i in of_equation.iter().filter(|i| columns[**i].combination.leading == own.leading && columns[**i].combination.group == own.group) {
+                per_column[i].get_or_insert_with(|| permanents.iter().map(|a| own.terms.iter().filter(|t| t.action == a.id).map(|t| t.factor).sum::<f64>()).collect());
+            }
+        });
+        if visited.is_err() {
+            of_equation.iter().for_each(|i| per_column[*i] = None);
+        }
+    }
+    let per_column: Vec<Vec<f64>> = per_column.into_iter().zip(columns).map(|(own, column)| own.unwrap_or_else(|| permanents.iter().map(|a| column.factor(&a.id).unwrap_or(0.0)).collect())).collect();
     permanents.iter().enumerate().map(|(i, a)| (a.id.clone(), per_column.iter().map(|values| values[i]).collect())).collect()
 }

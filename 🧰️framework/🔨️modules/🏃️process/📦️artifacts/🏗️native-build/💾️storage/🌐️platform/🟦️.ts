@@ -125,6 +125,13 @@ export function withNativePlatformRecoveredMountedChildOfReadV1<T>(parent:Native
  return withNativePlatformRecoveredMountedChildV1(platformReads.get(parent)!.image,options,body);
 }
 
+/** 🔒️ Retains the issued mounted parent while the exact committed child has its exclusive repair custody. */
+export function withNativePlatformCommittedChildRepairOfReadV1<T>(parent:NativeExistingImageReadV1,options:NativeFixedPlatformOptionsV1,body:(custody:Readonly<{control:ResourceLeaseControl;check:()=>void;recheck:()=>Promise<void>}>)=>Promise<T>):Promise<T>{
+ requireNativePlatformExistingImageReadV1(parent,options.control);const image=platformReads.get(parent)!.image;
+ if(nativePlatformImageBackendV1(image)!=="mounted-image")throw Error("Actual mounted-image parent required");
+ return import("../🧹️cleanup/🎛️command/🟦️.ts").then(owner=>owner.withPersistentNativeCommittedChildRepairV1(image,options,body));
+}
+
 /** 🧲️ The exclusive writer of one State child directory while its transferred backing is installed and before any image is mounted. */
 export type NativeImportedStateWriterV1=Readonly<{proof:ResourceLeaseWriterProofV1;control:ResourceLeaseControl;check():void}>;
 /** 🚚️ Lends the exclusive child-directory writer to one preparation, releases it, then opens the prepared backing as the ordinary charged State child under its authenticated parent. */

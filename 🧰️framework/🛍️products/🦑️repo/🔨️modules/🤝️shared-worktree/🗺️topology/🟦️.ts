@@ -322,6 +322,9 @@ const linuxServerV1=(topology:FleetTopologyV1,group:FleetGroupV1):Record<string,
  };
 };
 
+/** 🧵️ The threads of `nfsd` on a macOS group server. The default of macOS is 8 for all clients together, and it is a maximum: when eight requests wait for a busy disk, the store stands still for the whole group (hub g1, 29 December 2026, 18 machines). 32 is about two for each machine of a group of our size; the topology names networks and not machines, so the number is fixed here. */
+const MACOS_NFSD_THREADS=32;
+
 const macosServerV1=(topology:FleetTopologyV1,group:FleetGroupV1):Record<string,string>=>{
  const store=group.nfs.export,peers=peersOf(topology,group),user=FLEET_WORKER_USER_PLACEHOLDER_V1,
   worktree=worktreePathV1(topology,"macos"),directory=replicaDirectory(topology,"macos"),archive=peers.length>0?` --archive ${archiveOf(peers,"macos")}`:"",
@@ -345,7 +348,7 @@ const macosServerV1=(topology:FleetTopologyV1,group:FleetGroupV1):Record<string,
    ...peers.length>0?[`${store} -ro -mapall=${user} ${peers.map(peer=>peerHost(peer.group)).join(" ")}`]:[]
   ].join("\n"),
   "nfs-conf-target":"/etc/nfs.conf",
-  "nfs-conf":"nfs.server.mount.port = 892",
+  "nfs-conf":`nfs.server.mount.port = 892\nnfs.server.nfsd_threads = ${MACOS_NFSD_THREADS}`,
   "peer-mount-target":`/Library/LaunchDaemons/${MACOS_PEERS_LABEL}.plist`,
   "peer-mount-unit":[...PLIST_HEAD,`<key>Label</key><string>${MACOS_PEERS_LABEL}</string>`,`<key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>${xml(mounts)}</string></array>`,"<key>RunAtLoad</key><true/>","<key>StartInterval</key><integer>60</integer>","</dict>","</plist>"].join("\n"),
   "relay-peers":peerList(peers),

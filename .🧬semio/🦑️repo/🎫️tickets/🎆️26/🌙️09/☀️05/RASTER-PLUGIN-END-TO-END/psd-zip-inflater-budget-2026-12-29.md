@@ -1,0 +1,7 @@
+# PSD ZIP inflater work budgeting
+
+`ZlibTurns` now charges one work unit for each `Inflater::advance` and returns consumed work to the decoder, including calls that emit no samples. Adler-32 is updated with each newly emitted byte, eliminating the final full-output scan. The decoder still budgets prediction separately and reports sample progress as before. Header validation, decoded length and checksum diagnostics are retained. The change does not fund inflater allocations or make metadata ingress resumable.
+
+The neutral fixture has a 128-empty-block prefix, a corrupted-checksum counterpart and ordinary zlib data. The installed Python zlib independently decompressed the valid streams and rejected the checksum (`20261229T193422820Z-22312-ph4nc9`). New actual codec laws exercise single-work turns, checksum failure and decoder cancellation, but no real-inflater Rust test has run yet. The raw-only harness uses a ZIP stub and cannot establish ZIP correctness. Native real-dependency execution and prediction regression remain required.
+
+The source-importing codec harness passed the latest actual PackBits and ZIP laws, plus prediction and cancellation regressions, 11/11 in `20261229T193645899Z-26952-r816ci`. It uses real inflater and checksum sources and stubs only the unexercised funded allocation and encoder boundary. This does not qualify an actual workspace-wide Cargo test or mounted Raster ingress.

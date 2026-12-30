@@ -30,7 +30,7 @@ pub fn number_row(cx: &Cx, id: &str, label: &str, path: &str, value: f64, unit: 
     let mut view = FieldView::new(path, label, FieldControl::Quantity { unit: unit.clone() });
     view.precision = precision;
     view.range = range;
-    let control = field_controls(&view, &DslValue::float(value), id, controller, cx.locale)?.into_iter().last().ok_or_else(|| ui_error("ui.node.child"))?;
+    let control = field_controls(&view, &DslValue::float(value), id, controller, cx.locale, &semio_plugin::TreeWindows::unhosted())?.into_iter().last().ok_or_else(|| ui_error("ui.node.child"))?;
     control_row(id, &view.labelled(), control)
 }
 

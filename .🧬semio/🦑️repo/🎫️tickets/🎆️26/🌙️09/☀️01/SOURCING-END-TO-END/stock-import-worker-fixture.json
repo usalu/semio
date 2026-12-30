@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "action": "importStockCsv",
+  "cases": [
+    {
+      "name": "other-action",
+      "action": "importStockCsvOther",
+      "current": true,
+      "funded": true,
+      "cancel": false,
+      "expected": {
+        "route": "default",
+        "readerMoved": false,
+        "pageReturns": 0,
+        "terminal": "none"
+      }
+    },
+    {
+      "name": "denied",
+      "action": "importStockCsv",
+      "current": true,
+      "funded": false,
+      "cancel": false,
+      "expected": {
+        "route": "owned",
+        "readerMoved": false,
+        "pageReturns": 0,
+        "terminal": "waiting"
+      }
+    },
+    {
+      "name": "stale",
+      "action": "importStockCsv",
+      "current": false,
+      "funded": true,
+      "cancel": false,
+      "expected": {
+        "route": "owned",
+        "readerMoved": false,
+        "pageReturns": 0,
+        "terminal": "fault"
+      }
+    },
+    {
+      "name": "foreign-source",
+      "source": false,
+      "action": "importStockCsv",
+      "current": true,
+      "funded": true,
+      "cancel": false,
+      "expected": {
+        "route": "owned",
+        "readerMoved": false,
+        "pageReturns": 0,
+        "terminal": "refused"
+      }
+    },
+    {
+      "name": "wrong-contract",
+      "contract": false,
+      "action": "importStockCsv",
+      "current": true,
+      "funded": true,
+      "cancel": false,
+      "expected": {
+        "route": "owned",
+        "readerMoved": false,
+        "pageReturns": 0,
+        "terminal": "refused"
+      }
+    },
+    {
+      "name": "cancelled",
+      "action": "importStockCsv",
+      "current": true,
+      "funded": true,
+      "cancel": true,
+      "expected": {
+        "route": "owned",
+        "readerMoved": true,
+        "pageReturns": 1,
+        "terminal": "cancelled"
+      }
+    },
+    {
+      "name": "decoded-without-publication",
+      "action": "importStockCsv",
+      "current": true,
+      "funded": true,
+      "cancel": false,
+      "expected": {
+        "route": "owned",
+        "readerMoved": true,
+        "pageReturns": 1,
+        "terminal": "fault"
+      }
+    }
+  ]
+}

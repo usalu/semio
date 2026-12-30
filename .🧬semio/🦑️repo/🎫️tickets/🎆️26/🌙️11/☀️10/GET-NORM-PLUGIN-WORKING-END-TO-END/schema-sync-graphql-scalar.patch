@@ -1,0 +1,35 @@
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧬️schema-sync/🐍️check.py
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧬️schema-sync/🐍️check.py
+@@ -938,6 +938,7 @@
+     for em in re.finditer(r"\benum\s+(\w+)\s*\{([^}]*)\}", text):
+         enums[em.group(1)] = em.group(2).split()
+     m.enums = enums
++    m.scalars = set(re.findall(r"^\s*scalar\s+(\w+)", text, re.M))
+     m.unions = {u.group(1): re.findall(r"\w+", u.group(2)) for u in re.finditer(r"\bunion\s+(\w+)\s*=\s*\|?\s*(\w+(?:\s*\|\s*\w+)*)", text)}
+     m.unparsed = []
+     for tm in re.finditer(r"\b(?:type|input)\s+(\w+)(?:\s+implements [^{@]+)?(?:\s*@\w+(?:\([^)]*\))?)*\s*\{([^}]*)\}", text):
+@@ -964,7 +965,7 @@
+     def __init__(self, unit, twin, lookup, named, out):
+         self.carriers = {}
+         self.unit, self.twin, self.lookup, self.named, self.out = unit, twin, lookup, {PREFIX.sub("", n) for n in named}, out
+-        self.used, self.seen, self.tagged, self.enums, self.declared = set(), set(), {}, {}, set()
++        self.used, self.seen, self.tagged, self.enums, self.declared, self.scalars = set(), set(), {}, {}, set(), set()
+ 
+     def records(self, name):
+         found = self.lookup(name)
+@@ -1061,6 +1062,7 @@
+         if twin in ("rust",) and o.kind == "ref": return f"unresolved enum type {o.name} (json enum {j.members})"
+         if o.kind == "string": return None if twin in ("proto", "graphql") else f"json enum {j.members} vs {twin} string"
+         members = shapes.enums.get(o.name) if shapes else None
++        if members is None and twin == "graphql" and o.name in shapes.scalars and any(not re.fullmatch(r"[_A-Za-z]\w*", str(x), re.A) for x in j.members): return None
+         if members is None: return f"cannot read {twin} type `{o.name}` as an enum (json enum {j.members})"
+         return cmp_field_types(j, Ty("enum", members=members, name=o.name), twin, shapes)
+     if j.kind == "string" and o.kind == "enum": return None
+@@ -1506,6 +1508,7 @@
+             return (union, gm.unions[union]) if union else None
+ 
+         shapes.enums = composed_enums(gm, d, base, "🔗️.graphql", parse_graphql)
++        shapes.scalars = gm.scalars
+         shapes.declared = declared_twins(base, "🔗️.graphql", parse_graphql)[0]
+         walk_twin(shapes, jm, external, gm, graphql_members)
+         for n in gm.recs:

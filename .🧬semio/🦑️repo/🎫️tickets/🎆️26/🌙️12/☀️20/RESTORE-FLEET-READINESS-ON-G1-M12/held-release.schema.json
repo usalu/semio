@@ -1,0 +1,8 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "type":"object","additionalProperties":false,"required":["version","cases","traces"],
+  "properties":{"version":{"const":1},"cases":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,
+    "required":["name","latch","pointerDurable","receiptDurable","receiptValidated","epochMatches","witnessMatches","cutCurrent","ownOriginCovered","quorumComplete","preservedMarker","expected"],
+    "properties":{"name":{"type":"string"},"latch":{"type":"boolean"},"pointerDurable":{"type":"boolean"},"receiptDurable":{"type":"boolean"},"receiptValidated":{"type":"boolean"},"epochMatches":{"type":"boolean"},"witnessMatches":{"type":"boolean"},"cutCurrent":{"type":"boolean"},"ownOriginCovered":{"type":"boolean"},"quorumComplete":{"type":"boolean"},"preservedMarker":{"type":"boolean"},"expected":{"enum":["hold","eligible"]}}
+  }},"traces":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","steps","expected"],"properties":{"name":{"type":"string"},"steps":{"type":"array","items":{"enum":["pointer","receipt","verify","crash","winner-advanced","stale-epoch","own-missing","quorum-lost"]}},"expected":{"enum":["hold","eligible"]}}}}}
+}

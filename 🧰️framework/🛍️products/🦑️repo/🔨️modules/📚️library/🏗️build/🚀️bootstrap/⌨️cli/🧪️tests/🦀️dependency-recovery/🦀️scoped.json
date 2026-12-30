@@ -1,0 +1,43 @@
+[
+  {
+    "value": {
+      "manifest": "✏️s/Cargo.toml"
+    },
+    "valid": true
+  },
+  {
+    "value": {
+      "manifest": "Cargo.toml"
+    },
+    "valid": true
+  },
+  {
+    "value": {
+      "manifest": ""
+    },
+    "valid": false
+  },
+  {
+    "value": {
+      "manifest": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "valid": false
+  },
+  {
+    "value": {},
+    "valid": false
+  },
+  {
+    "value": {
+      "manifest": "Cargo.toml",
+      "extra": true
+    },
+    "valid": false
+  },
+  {
+    "value": {
+      "manifest": 1
+    },
+    "valid": false
+  }
+]

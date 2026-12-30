@@ -1,0 +1,10 @@
+const assert = require("node:assert/strict");
+const { Graph } = require("graphlib");
+const fixture = require("../../../../../../../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🧪️tests/🧫️fixtures/duplicate-retained.json");
+const law = fixture.model, graph = new Graph({multigraph:true});
+law.nodes.forEach(node=>graph.setNode(node));
+law.edges.forEach((edge,index)=>graph.setEdge(edge.from,edge.to,edge,String(index)));
+const mapping = new Map(law.selection.map((id,index)=>[id,law.copies[index]]));
+const actual = graph.edges().map(edge=>graph.edge(edge)).filter(edge=>mapping.has(edge.from)&&mapping.has(edge.to)).map(edge=>({...edge,from:mapping.get(edge.from),to:mapping.get(edge.to)}));
+assert.deepEqual(actual,law.expected);
+console.log("duplicate induced-wire graph oracle passed",actual.length);

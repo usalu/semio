@@ -56,10 +56,10 @@ fn e1_04_stud_resistance() {
     assert!(rel(p1, 81.656e3) < 1e-4);
     assert!(rel(p2, 83.332e3) < 1e-3);
     assert_eq!(p, p1);
-    let kt = sheeting_reduction(0.050, 0.100, 0.095, 0.019, 0.0009, 1, false).unwrap();
+    let kt = sheeting_reduction(0.050, 0.100, 0.095, 1, false, kt_max_of(0.019, 0.0009, 1)).unwrap();
     assert!(rel(kt, 0.85) < 1e-12);
     assert!(rel(p * kt, 69.41e3) < 1e-3);
-    assert!(sheeting_reduction(0.050, 0.100, 0.095, 0.019, 0.0009, 3, false).is_none());
+    assert!(sheeting_reduction(0.050, 0.100, 0.095, 3, false, kt_max_of(0.019, 0.0009, 3)).is_none());
 }
 
 #[test]
@@ -144,6 +144,10 @@ fn e1_12_fire_curves() {
     assert!(rel(iso834_c(5.0), 96.54) < 1e-3);
     let t = protected_steel_temperature_c(3600.0, 150.0, 0.025, BOARD_LAMBDA, BOARD_C, BOARD_RHO);
     assert!(t > 20.0 && t < iso834_c(3600.0));
+    for board_m in [0.001, 0.025, 0.2, 25.0] {
+        let history = protected_steel_history_c(3600.0, 150.0, board_m, BOARD_LAMBDA, BOARD_C, BOARD_RHO);
+        assert!(history.windows(2).all(|pair| pair[1] >= pair[0]), "the steel does not cool while the gas heats up: {board_m} m");
+    }
     assert!(ky_theta(500.0) == 0.78 && ky_theta(20.0) == 1.0);
 }
 
@@ -194,7 +198,7 @@ fn rust_catalogue_matches_independent_python_oracle() {
     let (p1, p2, p) = stud_resistance_n(0.019, 0.1, 450e6, 30e6, 33e9, 1.25);
     check("prd1", p1, 1e-6);
     check("prd2", p2, 1e-6);
-    check("prd_sheet", p * sheeting_reduction(0.05, 0.1, 0.095, 0.019, 0.0009, 1, false).unwrap(), 1e-6);
+    check("prd_sheet", p * sheeting_reduction(0.05, 0.1, 0.095, 1, false, kt_max_of(0.019, 0.0009, 1)).unwrap(), 1e-6);
     check("asf_req", slab_shear(81_656.0 / 0.150, 0.200, 0.100, 30e6, 1.5, 1.15, 1.0).2, 2e-3);
     let s = ColSection { b: 0.2, t: 0.01, as_m2: 0.0, yr: 0.0, fyd: 355e6, fcd: 26.667e6, fsd: 0.0 };
     let poly = interaction_polygon(&s);
@@ -247,6 +251,10 @@ fn le_follows_fig_5_1_for_every_span_position() {
     assert!(rel(le_sagging_m(SpanPosition::Interior, 8.0), 5.6) < 1e-12);
     assert!(rel(le_sagging_m(SpanPosition::Cantilever, 3.0), 6.0) < 1e-12);
     assert!(rel(le_hogging_m(8.0, 6.0), 3.5) < 1e-12);
+    use semio_s_artifact_norm_en1994_model::SupportCondition as S;
+    for (support, span_m, by_hand) in [(S::Cantilever, 0.5, 1.0), (S::Cantilever, 1.0, 2.0), (S::Cantilever, 3.0, 2.75), (S::EndSpan, 0.5, 2.125)] {
+        assert!(rel(le_over_support_m(support, span_m, 8.0), by_hand) < 1e-12, "{support:?} {span_m}");
+    }
     assert!(rel(adjacent_span_ratio(&[8.0, 5.0, 7.0]), 0.625) < 1e-12);
 }
 
@@ -282,6 +290,15 @@ fn patch_loading_matches_the_hand_calculation() {
     let (wider, _, _, _) = patch_loading(0.4, 0.01, 0.3, 0.02, 355e6, 355e6, 0.2, 2.0, 1.0);
     assert!(wider > f);
     assert!(rel(patch_interaction(500e3, f, 100.0, 200.0), (0.8 * 500e3 / f + 0.5) / 1.4) < 1e-12);
+    assert_eq!(patch_interaction(500e3, f, -100.0, 200.0), patch_interaction(500e3, f, 100.0, 200.0));
+}
+
+/// 📈️ The second-order factor has no value at and beyond the critical force, where the formula alone turns negative and would read as 1.
+#[test]
+fn the_second_order_factor_is_endless_from_the_critical_force_on() {
+    assert_eq!((second_order_k(0.0, 0.0, 1.0), second_order_k(0.1, 1.0, 1.0)), (1.0, 1.0));
+    assert!(rel(second_order_k(0.5, 1.0, 1.0), 2.0) < 1e-12);
+    assert!([1.0, 1.5, 100.0].iter().all(|n| second_order_k(*n, 1.0, 1.0).is_infinite()));
 }
 
 #[test]
@@ -311,6 +328,8 @@ fn lm1_effects_match_brute_force_envelope() {
     }
     let (m, v) = lm1_simple_span_effects(l, axle, 0.0);
     assert!(rel(m, best) < 1e-6 && rel(v, axle * (2.0 - d / l)) < 1e-12);
+    let (short, _) = lm1_simple_span_effects(1.5, axle, 0.0);
+    assert!(rel(short, axle * 1.5 / 4.0) < 1e-12, "one axle at mid-span is worse than both on 1.5 m");
     let (mq, _) = lm1_simple_span_effects(l, 0.0, 9e3);
     assert!(rel(mq, 9e3 * 3.0 * l * l / 8.0) < 1e-12);
 }
@@ -454,4 +473,43 @@ fn e1_26_critical_temperature_decreases_with_the_degree_of_utilisation() {
     assert!(rel(critical_temperature_c(0.5), 584.66526) < 1e-6);
     assert!(rel(critical_temperature_c(0.3), 663.77669) < 1e-6);
     assert!(critical_temperature_c(0.7) < critical_temperature_c(0.5));
+}
+
+/// 📐 By hand: β falls from 1 at 0.15 to 0.85 at 0.40 of the depth and stays there; it touches neither S355 nor the bare steel section, and partial connection lies between.
+#[test]
+fn high_grades_lose_plastic_resistance_with_a_deep_axis() {
+    assert!([(0.10, 1.0), (0.15, 1.0), (0.275, 0.925), (0.40, 0.85), (0.60, 0.85)].iter().all(|(axis, beta)| (high_grade_factor(*axis) - beta).abs() < 1e-12));
+    let sec = ISection { h: 0.3, b: 0.3, tf: 0.019, tw: 0.011, a: 0.0149, i_y: 2.517e-4 };
+    let moment = |fyd: f64, nc: f64| plastic_sagging(&sec, fyd, 0.14, 2.0, 0.085, 17e6, nc);
+    let full = plastic_full(&sec, 460e6, 0.14, 2.0, 0.085, 17e6);
+    let plain = solve_sagging(&sec, 1.0, 460e6, 0.14, 2.0, 0.085, 17e6, f64::INFINITY);
+    let beta = high_grade_factor(plain.y_na_m / 0.44);
+    assert!(beta < 1.0 && rel(full.m_nm, beta * plain.m_nm) < 1e-12, "{beta} {} {}", full.m_nm, plain.m_nm);
+    assert!(rel(moment(460e6, 0.0).m_nm, sec.w_pl() * 460e6) < 1e-9);
+    let half = moment(460e6, 0.5 * full.nc_n).m_nm;
+    assert!(half > moment(460e6, 0.0).m_nm && half < full.m_nm);
+    assert_eq!(moment(355e6, 1e6).m_nm, solve_sagging(&sec, 1.0, 355e6, 0.14, 2.0, 0.085, 17e6, 1e6).m_nm);
+}
+
+/// 🧩 One concrete block balances sheeting and bars: bars beyond the concrete height add nothing, and the shared block lowers the lever arm of both.
+#[test]
+fn slab_bars_share_the_concrete_with_the_sheeting() {
+    let s = SlabSection { h: 0.14, hp: 0.055, ap: 1.2e-3, ep: 0.0275, e: 0.0275, fyp_d: 280e6, fcd: 20e6 };
+    let of = |bars: f64| slab_bending_with_bars(&s, 4.0e3, 1e5, bars, 0.11).0;
+    let block = 0.85 * 20e6 * 0.085;
+    assert!(rel(of(1e5), slab_bending(&s, 4.0e3, 1e5).0 + 1e5 * (0.11 - 1e5 / 17e6) - 1e5 * 0.5 * 1e5 / 17e6) < 1e-12);
+    assert_eq!(of(block), of(3.0 * block));
+    assert!(of(1e9) < slab_bending(&s, 4.0e3, 1e5).0 + 0.9 * 0.11 * 1e9);
+}
+
+/// 🧱️ φ follows the specific heat of the steel temperature reached, so protected steel is hotter than with φ at 20 °C. The conduction values come from an implicit one-dimensional model of the board (`en1994-protected-steel-range.py`): within the largest φ the formula is not colder.
+#[test]
+fn protected_steel_is_not_colder_than_conduction_through_the_board() {
+    let board = |am_v: f64, d_p: f64| protected_steel_temperature_c(5400.0, am_v, d_p, BOARD_LAMBDA, BOARD_C, BOARD_RHO);
+    for (am_v, d_p, formula, conduction) in [(100.0, 0.025, 356.2, 336.0), (300.0, 0.025, 585.2, 565.5), (300.0, 0.05, 244.5, 209.8), (100.0, 0.1, 42.8, 24.1)] {
+        assert!((board(am_v, d_p) - formula).abs() < 1.5 && board(am_v, d_p) > conduction, "{am_v} {d_p}: {}", board(am_v, d_p));
+        assert!(d_p < thickest_protection_m(am_v, BOARD_C, BOARD_RHO));
+    }
+    let heat = 425.0 + 0.773 * 20.0 - 1.69e-3 * 400.0 + 2.22e-6 * 8000.0;
+    assert!(rel(thickest_protection_m(300.0, BOARD_C, BOARD_RHO), 4.0 * heat * 7850.0 / (800e3 * 300.0)) < 1e-12);
 }

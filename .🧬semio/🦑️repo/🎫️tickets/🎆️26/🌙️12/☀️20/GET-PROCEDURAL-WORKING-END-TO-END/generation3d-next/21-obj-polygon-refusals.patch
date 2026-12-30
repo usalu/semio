@@ -1,0 +1,296 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🦀️.rs	2026-12-22 23:58:37
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🦀️.rs	2026-12-22 23:58:37
+@@ -22,6 +22,9 @@
+ use semio_framework_mesh_engine::io::binary::{mesh_from_stl, mesh_to_stl};
+ use semio_framework_io_base64::{Base64Control, Base64DecodeCursor, Base64DecodeState, Base64Input, Base64InputRange, Base64Phase, base64_standard_decode, base64_standard_encode};
+ 
++#[path = "🩹️obj-repair/🦀️.rs"]
++pub mod obj_repair;
++
+ const EMPTY: &str = "generation3d.geometry.interchange-empty";
+ const DECODE: &str = "generation3d.geometry.interchange-decode";
+ const PARSE: &str = "generation3d.geometry.interchange-parse";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:58:37
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:58:37
+@@ -2,6 +2,8 @@
+ import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+ import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
+ import { Mesh } from "three";
++import Manifold from "manifold-3d";
++import repairs from "../🧫️fixtures/🩹️obj-repair.json";
+ import { casesOf, loadModuleFixture, measure, type PinnedMesh } from "../../../../../🧬️schema/💡️inferences/📐️geometry/⏱️phased-job/🧪️tests/🧰️support/🟦️.ts";
+ 
+ const fixture = loadModuleFixture(import.meta.url);
+@@ -50,4 +52,12 @@
+ 
+ test("every fault case names a code under the geometry prefix", () => {
+   for (const fixtureCase of fixture.cases.filter(item => item.fault)) expect(fixtureCase.fault!.code.startsWith("generation3d.geometry."), fixtureCase.name).toBe(true);
++});
++
++test("manifold-3d agrees on the area of the repaired faces", async () => {
++  const solid = await Manifold();
++  solid.setup();
++  for (const row of repairs.cases) {
++    expect(new solid.CrossSection([row.outline as [number, number][]], "NonZero").area()).toBeCloseTo(row.area, 6);
++  }
+ });
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:58:37
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:58:37
+@@ -178,3 +178,19 @@
+     let (_, again) = run("brep.interchange.exportStep", vec![("shape", GeometryValue::Shape(shape.clone()))], usize::MAX);
+     assert_eq!(text_of(&again, "step").matches("MANIFOLD_SOLID_BREP").count(), fixture["solids"].as_u64().unwrap() as usize);
+ }
++
++#[test]
++fn self_intersecting_obj_faces_are_rewritten_to_the_area_they_bound() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🩹️obj-repair.json")).unwrap();
++    for row in fixture["cases"].as_array().unwrap() {
++        let repaired = super::obj_repair::repaired_obj(row["text"].as_str().unwrap());
++        assert_eq!(repaired.faces as u64, row["repaired"].as_u64().unwrap(), "{}", row["name"]);
++        let mesh = semio_framework_mesh_engine::io::text::mesh_from_obj(&repaired.text).unwrap();
++        assert_eq!(mesh.positions.len() as u64 / 3, row["vertices"].as_u64().unwrap(), "{}", row["name"]);
++        let area: f64 = mesh.indices.chunks_exact(3).map(|triangle| {
++            let [a, b, c] = [0, 1, 2].map(|corner| [0, 1].map(|axis| f64::from(mesh.positions[triangle[corner] as usize * 3 + axis])));
++            ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs() / 2.0
++        }).sum();
++        assert!((area - row["area"].as_f64().unwrap()).abs() < 1e-5, "{}: {area}", row["name"]);
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🧫️fixtures/🩹️obj-repair.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🧫️fixtures/🩹️obj-repair.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🧫️fixtures/🩹️obj-repair.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🧫️fixtures/🩹️obj-repair.json	2026-12-22 23:58:37
+@@ -0,0 +1,79 @@
++{
++ "cases": [
++  {
++   "name": "symmetric bowtie",
++   "text": "v 0 0 0\nv 2 2 0\nv 2 0 0\nv 0 2 0\nf 1 2 3 4\n",
++   "outline": [
++    [
++     0,
++     0
++    ],
++    [
++     2,
++     2
++    ],
++    [
++     2,
++     0
++    ],
++    [
++     0,
++     2
++    ]
++   ],
++   "repaired": 1,
++   "vertices": 5,
++   "area": 2
++  },
++  {
++   "name": "lopsided bowtie",
++   "text": "v 0 0 0\nv 4 4 0\nv 4 0 0\nv 0 1 0\nf 1 2 3 4\n",
++   "outline": [
++    [
++     0,
++     0
++    ],
++    [
++     4,
++     4
++    ],
++    [
++     4,
++     0
++    ],
++    [
++     0,
++     1
++    ]
++   ],
++   "repaired": 1,
++   "vertices": 5,
++   "area": 6.8
++  },
++  {
++   "name": "simple concave quad stays",
++   "text": "v 0 0 0\nv 4 2 0\nv 0 4 0\nv 1 2 0\nf 1 2 3 4\n",
++   "outline": [
++    [
++     0,
++     0
++    ],
++    [
++     4,
++     2
++    ],
++    [
++     0,
++     4
++    ],
++    [
++     1,
++     2
++    ]
++   ],
++   "repaired": 0,
++   "vertices": 4,
++   "area": 6
++  }
++ ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🩹️obj-repair/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🩹️obj-repair/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🩹️obj-repair/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🩹️obj-repair/🦀️.rs	2026-12-22 23:58:37
+@@ -0,0 +1,135 @@
++//! 🩹️ A step before the mesh build: rewrites every self-intersecting OBJ face into triangles covering the area it bounds, so the
++//! strict OBJ reader accepts the text. New crossing points are appended at the end, where they shift no existing index.
++
++use semio_framework_2d_booleans::BooleanOperation;
++use semio_framework_2d_regions::{region_boolean, Region};
++use semio_framework_2d_retire::BlockingTurns;
++use semio_framework_mesh_engine::face_triangulation::triangulate_face;
++use semio_framework_mesh_engine::TriangulationRefusal;
++
++const WELD_TOLERANCE: f64 = 1e-6;
++const REPAIR_WORK: u64 = 1 << 20;
++
++/// 🧾️ The rewritten text and how many faces were repaired, which the caller reports.
++#[derive(Clone, Debug, PartialEq)]
++pub struct RepairedObj {
++    pub text: String,
++    pub faces: usize,
++}
++
++/// 🩹️ Repairs the faces the reader would refuse; a face that cannot be repaired keeps its line, so the reader still names it.
++pub fn repaired_obj(text: &str) -> RepairedObj {
++    let mut points: Vec<[f64; 3]> = Vec::new();
++    for line in text.lines() {
++        let mut parts = line.split_whitespace();
++        if parts.next() == Some("v") {
++            let values: Vec<f64> = parts.filter_map(|value| value.parse::<f32>().ok()).map(f64::from).collect();
++            if values.len() >= 3 {
++                points.push([values[0], values[1], values[2]]);
++            }
++        }
++    }
++    let existing = points.len();
++    let (mut out, mut faces, mut seen) = (String::new(), 0usize, 0usize);
++    for line in text.lines() {
++        let mut parts = line.split_whitespace();
++        let keyword = parts.next();
++        if keyword == Some("v") {
++            seen += 1;
++        }
++        let tokens: Vec<&str> = parts.collect();
++        match (keyword == Some("f") && tokens.len() > 3).then(|| repaired_face(&tokens, seen, existing, &mut points)).flatten() {
++            Some(lines) => {
++                out.push_str(&lines);
++                faces += 1;
++            }
++            None => {
++                out.push_str(line);
++                out.push('\n');
++            }
++        }
++    }
++    for point in &points[existing..] {
++        out.push_str(&format!("v {} {} {}\n", point[0], point[1], point[2]));
++    }
++    RepairedObj { text: out, faces }
++}
++
++/// 🔺️ The `f` lines replacing one defective face, `None` when the face is fine or cannot be repaired. Corners keep their texture
++/// and normal indices; a face with relative ones is left alone.
++fn repaired_face(tokens: &[&str], seen: usize, existing: usize, points: &mut Vec<[f64; 3]>) -> Option<String> {
++    if tokens.iter().any(|token| token.split('/').skip(1).any(|part| part.starts_with('-'))) {
++        return None;
++    }
++    let ids = tokens.iter().map(|token| {
++        let raw: i64 = token.split('/').next()?.parse().ok()?;
++        usize::try_from(if raw < 0 { seen as i64 + raw } else { raw - 1 }).ok().filter(|&id| id < existing)
++    }).collect::<Option<Vec<usize>>>()?;
++    let outline: Vec<[f64; 3]> = ids.iter().map(|&id| points[id]).collect();
++    match triangulate_face(&outline, &[]) {
++        Ok(_) | Err(TriangulationRefusal::Degenerate) => return None,
++        Err(_) => {}
++    }
++    let (u, v) = plane_axes(&outline);
++    let subject = Region { outer: outline.iter().map(|p| [p[u], p[v]]).collect(), holes: Vec::new() };
++    let pieces = region_boolean(BooleanOperation::Union, &[subject], &[], &mut |_| true, &mut BlockingTurns::new(REPAIR_WORK)).ok()?;
++    let extent = outline.iter().flat_map(|p| [(p[u] - outline[0][u]).abs(), (p[v] - outline[0][v]).abs()]).fold(0.0, f64::max);
++    let mut added: Vec<[f64; 3]> = Vec::new();
++    let mut lines = String::new();
++    for piece in &pieces {
++        let flat = |ring: &[[f64; 2]]| ring.iter().map(|&[x, y]| [x, y, 0.0]).collect::<Vec<_>>();
++        let holes: Vec<_> = piece.holes.iter().map(|hole| flat(hole)).collect();
++        let triangles = triangulate_face(&flat(&piece.outer), &holes).ok()?;
++        let corners: Vec<String> = piece.outer.iter().chain(piece.holes.iter().flatten()).map(|&[x, y]| {
++            let near = |p: &[f64; 3]| (p[u] - x).hypot(p[v] - y) <= WELD_TOLERANCE * extent;
++            if let Some(index) = outline.iter().position(near) {
++                let attributes = tokens[index].find('/').map_or("", |slash| &tokens[index][slash..]);
++                return format!("{}{attributes}", ids[index] + 1);
++            }
++            let index = added.iter().position(near).unwrap_or_else(|| {
++                added.push(lifted(&outline, u, v, x, y));
++                added.len() - 1
++            });
++            (points.len() + index + 1).to_string()
++        }).collect();
++        for [a, b, c] in triangles {
++            lines.push_str(&format!("f {} {} {}\n", corners[a as usize], corners[b as usize], corners[c as usize]));
++        }
++    }
++    if lines.is_empty() {
++        return None;
++    }
++    points.extend(added);
++    Some(lines)
++}
++
++/// 🧭️ The projection plane, wound so the face turns left; an outline whose turns cancel takes the plane it spreads most in.
++fn plane_axes(outline: &[[f64; 3]]) -> (usize, usize) {
++    let edge = |p: [f64; 3]| [p[0] - outline[0][0], p[1] - outline[0][1], p[2] - outline[0][2]];
++    let normal = (1..outline.len() - 1).fold([0.0; 3], |sum: [f64; 3], i| {
++        let (a, b) = (edge(outline[i]), edge(outline[i + 1]));
++        [sum[0] + a[1] * b[2] - a[2] * b[1], sum[1] + a[2] * b[0] - a[0] * b[2], sum[2] + a[0] * b[1] - a[1] * b[0]]
++    });
++    let size = |axis: usize| outline.iter().fold(0.0f64, |size, &p| size.max(edge(p)[axis].abs()));
++    let cancelled = normal.iter().all(|&value| value == 0.0);
++    let weight = |axis: usize| if cancelled { size((axis + 1) % 3) * size((axis + 2) % 3) } else { normal[axis].abs() };
++    let axis = (0..3).fold(0, |axis, i| if weight(i) > weight(axis) { i } else { axis });
++    let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
++    if normal[axis] < 0.0 { (v, u) } else { (u, v) }
++}
++
++/// 📍️ The space point of a plane point on the nearest outline edge.
++fn lifted(outline: &[[f64; 3]], u: usize, v: usize, x: f64, y: f64) -> [f64; 3] {
++    let mut best = (f64::INFINITY, outline[0]);
++    for i in 0..outline.len() {
++        let (a, b) = (outline[i], outline[(i + 1) % outline.len()]);
++        let (du, dv) = (b[u] - a[u], b[v] - a[v]);
++        let squared = du * du + dv * dv;
++        let t = if squared > 0.0 { (((x - a[u]) * du + (y - a[v]) * dv) / squared).clamp(0.0, 1.0) } else { 0.0 };
++        let distance = (a[u] + du * t - x).hypot(a[v] + dv * t - y);
++        if distance < best.0 {
++            best = (distance, std::array::from_fn(|axis| a[axis] + (b[axis] - a[axis]) * t));
++        }
++    }
++    best.1
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:58:37
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:58:37
+@@ -16,6 +16,9 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-2d-booleans = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🔀️booleans/📦️packages/🦀️rust" }
++semio-framework-2d-regions = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧱️regions/📦️packages/🦀️rust" }
++semio-framework-2d-retire = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧹️retire/📦️packages/🦀️rust" }
+ semio-framework-3d = { workspace = true }
+ semio-framework-3d-brep-engine = { workspace = true }
+ semio-framework-3d-brep-representation = { workspace = true }

@@ -10,6 +10,21 @@ export type NativeExistingOpenRequestV1="mounted"|"remounting";
 /** ⚖️ `use` the attached image, `remount` the verified inactive backing, or `refuse` with a typed refusal. */
 export type NativeExistingOpenVerdictV1="use"|"remount"|"refuse";
 
+/** 🔎️ Recognizes a unique, unmounted image inventory during the read-only reserved remounting inspection. This grants no authority to alter the image; the exclusive owner must inspect again. */
+export function isNativeExistingStrandedReadV1(input:Readonly<{request:string;stage:string;retirement:boolean;image:string;root:string;images:readonly unknown[];maximumEntities:number}>):boolean{
+ if(input.request!=="remounting"||input.stage!=="reserved"||input.retirement||!Number.isSafeInteger(input.maximumEntities)||input.maximumEntities<1)return false;
+ const record=(value:unknown):value is Record<string,unknown>=>!!value&&typeof value==="object"&&!Array.isArray(value),device=(value:unknown):value is string=>typeof value==="string"&&/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(value),whole=(value:string)=>value.replace(/(?:s[0-9]+)+$/u,"");
+ if(input.images.some(row=>!record(row)||!Array.isArray(row["system-entities"])||row["system-entities"].length>input.maximumEntities))return false;
+ const rows=input.images as Record<string,unknown>[],matching=rows.filter(row=>row["image-path"]===input.image);
+ if(matching.length!==1)return false;
+ const entities=matching[0]!["system-entities"] as unknown[];
+ if(entities.some(entity=>!record(entity)||!device(entity["dev-entry"])||"mount-point" in entity&&entity["mount-point"]!==""))return false;
+ const entries=entities as Record<string,unknown>[],names=entries.map(entity=>entity["dev-entry"] as string),physical=entries.filter(entity=>entity["content-hint"]==="GUID_partition_scheme");
+ if(new Set(names).size!==names.length||physical.length!==1||!/^\/dev\/disk[0-9]+$/u.test(physical[0]!["dev-entry"] as string))return false;
+ const disks=new Set(names.map(whole));
+ return rows.every(row=>row===matching[0]||(row["system-entities"] as unknown[]).every(entity=>record(entity)&&device(entity["dev-entry"])&&!disks.has(whole(entity["dev-entry"]))&&(!("mount-point" in entity)||typeof entity["mount-point"]==="string"&&entity["mount-point"]!==input.root&&!entity["mount-point"].startsWith(input.root+"/"))));
+}
+
 /** ⚖️ Decides one existing-only open from the observed state: an attached image is used, a verified inactive backing is remounted only when remounting was requested, and an absent image is always refused because nothing publishes it here.
  * @see ./🧪️tests/🟦️.ts */
 export function decideNativeExistingOpenV1(input:Readonly<{request:NativeExistingOpenRequestV1;state:NativeExistingImageStateV1}>):NativeExistingOpenVerdictV1{

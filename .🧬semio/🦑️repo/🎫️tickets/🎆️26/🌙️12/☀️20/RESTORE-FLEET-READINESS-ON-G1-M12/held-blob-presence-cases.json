@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expectedBytes": 4,
+      "fixture": {
+        "kind": "file",
+        "text": "four"
+      },
+      "status": "present"
+    },
+    {
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "expectedBytes": 3,
+      "fixture": {
+        "kind": "file",
+        "text": "four"
+      },
+      "status": "size-mismatch"
+    },
+    {
+      "digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "expectedBytes": 4,
+      "fixture": {
+        "kind": "symlink",
+        "target": "../aa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "status": "unsafe"
+    },
+    {
+      "digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "expectedBytes": 4,
+      "fixture": {
+        "kind": "directory"
+      },
+      "status": "unsafe"
+    },
+    {
+      "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "expectedBytes": 4,
+      "fixture": {
+        "kind": "missing-file"
+      },
+      "status": "missing"
+    },
+    {
+      "digest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "expectedBytes": 4,
+      "fixture": {
+        "kind": "missing-shard"
+      },
+      "status": "missing"
+    },
+    {
+      "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+      "expectedBytes": 4,
+      "fixture": {
+        "kind": "symlink-shard",
+        "target": "aa"
+      },
+      "status": "unsafe"
+    }
+  ],
+  "contentCases": [
+    {
+      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "text": "abc",
+      "expectedBytes": 3,
+      "status": "verified"
+    },
+    {
+      "digest": "cb8379ac2098aa165029e3938a51da0bcecfc008fd6795f401178647f96c5b34",
+      "text": "abc",
+      "expectedBytes": 3,
+      "status": "digest-mismatch"
+    },
+    {
+      "digest": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "text": "abc",
+      "expectedBytes": 4,
+      "status": "size-mismatch"
+    },
+    {
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": "",
+      "expectedBytes": 0,
+      "status": "verified"
+    },
+    {
+      "digest": "ffa63583dfa6706b87d284b86b0d693a161e4840aad2c5cf6b5d27c3b9621f7d",
+      "text": null,
+      "expectedBytes": 7,
+      "status": "missing"
+    }
+  ]
+}

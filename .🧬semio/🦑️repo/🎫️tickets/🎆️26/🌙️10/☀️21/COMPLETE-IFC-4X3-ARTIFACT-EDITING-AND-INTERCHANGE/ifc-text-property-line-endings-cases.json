@@ -1,0 +1,5 @@
+{
+  "token": "IFCTEXT('A\\X2\\000D000A\\X0\\B\\X2\\000D\\X0\\C')",
+  "display": "A\nB\nC",
+  "edited": "A\nB\nEdited"
+}

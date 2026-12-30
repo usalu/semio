@@ -1,0 +1,85 @@
+{
+  "contract": "trinity-rewriting-text-opcodes-v1",
+  "opcodes": [
+    {
+      "module": "create_rule_node",
+      "opcode": "create-rule-node"
+    },
+    {
+      "module": "change_rule_node",
+      "opcode": "change-rule-node"
+    },
+    {
+      "module": "delete_rule_node",
+      "opcode": "delete-rule-node"
+    },
+    {
+      "module": "create_rule_edge",
+      "opcode": "create-rule-edge"
+    },
+    {
+      "module": "change_rule_edge",
+      "opcode": "change-rule-edge"
+    },
+    {
+      "module": "delete_rule_edge",
+      "opcode": "delete-rule-edge"
+    },
+    {
+      "module": "rename_rule_variable",
+      "opcode": "rename-rule-variable"
+    },
+    {
+      "module": "edit_condition",
+      "opcode": "edit-condition"
+    },
+    {
+      "module": "set_assignment",
+      "opcode": "set-assignment"
+    },
+    {
+      "module": "remove_assignment",
+      "opcode": "remove-assignment"
+    },
+    {
+      "module": "set_parameter_spec",
+      "opcode": "set-parameter-spec"
+    },
+    {
+      "module": "remove_parameter_spec",
+      "opcode": "remove-parameter-spec"
+    },
+    {
+      "module": "change_strategy",
+      "opcode": "change-strategy"
+    },
+    {
+      "module": "change_rule_layout_point",
+      "opcode": "change-rule-layout-point"
+    },
+    {
+      "module": "drag_rule_nodes",
+      "opcode": "drag-rule-nodes"
+    },
+    {
+      "module": "edit_working_graph",
+      "opcode": "edit-working-graph"
+    },
+    {
+      "module": "remove_rule_layout_point",
+      "opcode": "remove-rule-layout-point"
+    },
+    {
+      "module": "change_parameter_binding",
+      "opcode": "change-parameter-binding"
+    },
+    {
+      "module": "remove_parameter_binding",
+      "opcode": "remove-parameter-binding"
+    },
+    {
+      "module": "set_rule_layout_points",
+      "opcode": "set-rule-layout-points"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+import {lstat,realpath} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {readStaticRelease} from './static-release-authority.mjs';
+import {sourceIdentity,recoveryContext,inspectGroup,validSelection,same} from './browser-recovery-core.mjs';
+import {watcherPlan,selectedGroup} from './browser-recovery-plan.mjs';
+const [release,site,...pairs]=process.argv.slice(2);
+if(!/^[a-z][a-z0-9-]{0,40}$/.test(release??'')||!/^[a-z][a-z0-9-]{0,14}$/.test(site??'')||!pairs.length)throw Error('Usage: browser-recovery-verify.mjs <release> <site> <group=prefix>...');
+const selected=pairs.map(pair=>{const m=/^([a-z][a-z0-9-]*)=([a-z][a-z0-9-]{0,16})$/.exec(pair);if(!m)throw Error('invalid selection');return {group:m[1],prefix:m[2]}});
+const root=fileURLToPath(new URL('.',import.meta.url)),generated=join(root,'🗑️generated');if(!(await lstat(generated)).isDirectory()||await realpath(generated)!==generated)throw Error('nonphysical generated root');const paths={site:join(generated,site),capture:join(generated,release+'.json'),proof:join(generated,release+'-coreproof.json'),seal:join(generated,release+'-site-seal.json')};if(await realpath(paths.site)!==paths.site)throw Error('nonphysical site');
+const base=watcherPlan(root,release,site,selected[0].prefix),expected=base.jobs.map(x=>x.name);if(!validSelection(expected,selected))throw Error('incomplete or duplicate groups');const identity=await readStaticRelease(paths),source=await sourceIdentity(root),results=[],checks=[],seen=new Set();let context;
+for(const name of expected){const sel=selected.find(x=>x.group===name),w=watcherPlan(root,release,site,sel.prefix),current=selectedGroup(w,name),baseGroup=selectedGroup(base,name);if(current.hash!==baseGroup.hash)throw Error('different group plan');const groupDir=join(generated,current.selection.run);if(seen.has(groupDir))throw Error('colliding group directory');seen.add(groupDir);const check={groupDir,site:paths.site,identity,expectedJobs:current.selection.jobs,expectedCommand:['repo',...current.group.args],planHash:current.hash,sourceHash:source.sha256,startPath:join(generated,current.selection.run+'-recovery-start.json'),endPath:join(generated,current.selection.run+'-recovery-end.json')},result=await inspectGroup(check);checks.push({check,result});if(context&&!same(context,result.context))throw Error('different execution context');context=result.context;results.push({group:name,prefix:sel.prefix,run:current.selection.run,...result})}
+for(const entry of checks)if(!same(entry.result,await inspectGroup(entry.check)))throw Error('group changed during verification');
+if(!same(identity,await readStaticRelease(paths))||source.sha256!==(await sourceIdentity(root)).sha256||!same(context,await recoveryContext()))throw Error('candidate or acceptance sources changed');
+console.log(JSON.stringify({schema:'semio.pdf.browser-recovery-verification/v1',release,site,siteSha256:identity.sha256,captureSha256:identity.captureSha256,componentSha256:identity.component,sourceSha256:source.sha256,results,pass:true,handoff:false},null,2));

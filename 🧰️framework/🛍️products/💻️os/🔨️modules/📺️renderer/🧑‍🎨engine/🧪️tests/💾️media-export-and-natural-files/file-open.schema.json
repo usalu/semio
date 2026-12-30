@@ -2,6 +2,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "bound",
     "version",
     "accept",
     "readAs",
@@ -10,6 +11,7 @@
     "files"
   ],
   "properties": {
+    "bound": { "const": {"maximumBytes": 3, "name": "bounded.obj", "mediaType": "application/x-fixture", "oversized": "large.obj", "octets": [0, 128, 255]} },
     "version": {
       "const": 1
     },

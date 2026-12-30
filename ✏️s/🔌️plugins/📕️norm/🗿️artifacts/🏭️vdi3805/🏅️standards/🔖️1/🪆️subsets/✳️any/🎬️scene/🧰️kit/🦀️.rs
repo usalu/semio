@@ -1,9 +1,11 @@
 //! 🧰️ Scene kit: the entity builder, the utilisation bindings from the report, layers, legends and the entity-kind registry of the VDI 3805 scene.
 
 use super::scene::*;
-pub(crate) use super::scene::projection_kit::{self, base_id, loc, v3, along, entity_ref, clause_of, tone_of, utilisation_words};
+pub(crate) use super::scene::projection_kit::{self, base_id, loc, v3, along, clause_of, tone_of, utilisation_words};
 use super::scene::projection::{Fragment, Part};
+use super::layout::MOST_DRAWN;
 use super::{model, norm};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const LAYER_PRODUCTS: &str = "products";
 pub(crate) const LAYER_GEOMETRY: &str = "geometry";
@@ -44,6 +46,11 @@ pub const ENTITY_KINDS: &[EntityKindSpec] = &[
     kind("geometry", GEOMETRY, "Parametric geometry", "Parametrische Geometrie", "box", EntityKind::Solid, false),
 ];
 
+/// 🔗️ The path of the geometry row `key`.
+pub(crate) fn geometry_path(key: &str) -> String {
+    format!("{GEOMETRY}[id={key}]")
+}
+
 fn rows_of(d: &model::Vdi3805Snapshot) -> [(&'static str, Vec<&str>); 2] {
     [(PRODUCTS, d.catalog.products.iter().map(|p| p.id.as_str()).collect()), (GEOMETRY, d.geometry.keys().map(String::as_str).collect())]
 }
@@ -54,9 +61,11 @@ pub fn entity_kind_of(document: &model::Vdi3805Snapshot, id: &str) -> Option<&'s
     rows_of(document).iter().find(|(_, ids)| ids.contains(&base)).and_then(|(collection, _)| ENTITY_KINDS.iter().find(|k| k.collection == *collection))
 }
 
-/// 🆔️ Every document entity in outliner order: the canonical order of the scene.
+/// 🆔️ Every drawn document entity in outliner order: the canonical order of the scene, at most [`MOST_DRAWN`] products and as many geometries.
 pub fn entities_of(document: &model::Vdi3805Snapshot) -> Vec<EntityRef> {
-    rows_of(document).iter().flat_map(|(collection, ids)| ENTITY_KINDS.iter().find(|k| k.collection == *collection).into_iter().flat_map(move |k| ids.iter().map(move |id| entity_ref(k.scene_kind, id, collection)))).collect()
+    let kind_of = |collection: &str| ENTITY_KINDS.iter().find(|kind| kind.collection == collection).map_or(EntityKind::Solid, |kind| kind.scene_kind);
+    let products = document.catalog.products.iter().zip(document.catalog.product_paths()).map(|(product, path)| EntityRef::new(kind_of(PRODUCTS), product.id.clone(), path)).take(MOST_DRAWN);
+    products.chain(document.geometry.keys().take(MOST_DRAWN).map(|key| EntityRef::new(kind_of(GEOMETRY), key.clone(), geometry_path(key)))).collect()
 }
 
 /// 🔗️ The entities a projection of `id` reads besides itself: a product reads the geometry it references, a geometry the products that reference it.
@@ -103,14 +112,35 @@ pub fn focus_of_outcome(document: &model::Vdi3805Snapshot, report: &norm::CheckR
 
 /// 📶️ The governing binding among the checks owned by any of the rows `ids`.
 pub fn binding(document: &model::Vdi3805Snapshot, report: &norm::CheckReport, ids: &[&str]) -> Option<UtilisationBinding> {
-    projection_kit::binding_where(report, |check| owner_entity(document, check).is_some_and(|owner| ids.contains(&owner.as_str())))
+    let rows: Vec<&str> = ids.iter().copied().filter(|id| !id.is_empty() && entity_kind_of(document, id).is_some()).collect();
+    projection_kit::binding_where(report, |check| rows.contains(&base_id(&check.subject.entity_id)))
+}
+
+/// 📶️ The governing binding of every row that owns a check, read from the report in one pass; the same value as [`binding`] for each row.
+pub fn bindings(document: &model::Vdi3805Snapshot, report: &norm::CheckReport) -> BTreeMap<String, UtilisationBinding> {
+    let rows: BTreeSet<&str> = rows_of(document).into_iter().flat_map(|(_, ids)| ids).filter(|id| !id.is_empty()).collect();
+    let mut owned: BTreeMap<&str, Vec<&norm::CheckResult>> = BTreeMap::new();
+    for check in &report.checks {
+        let subject = base_id(&check.subject.entity_id);
+        if rows.contains(subject) {
+            owned.entry(subject).or_default().push(check);
+        }
+    }
+    owned
+        .into_iter()
+        .filter_map(|(id, checks)| {
+            let governing = norm::governing_check(checks.iter().copied().filter(|check| check.status != norm::CheckStatus::NotApplicable && check.utilization.is_finite()))?;
+            let ratio = norm::reported_utilisation(checks.into_iter()).map(|ratio| ratio.max(0.0));
+            Some((id.to_owned(), UtilisationBinding { ratio, ..projection_kit::binding_of_check(governing) }))
+        })
+        .collect()
 }
 
 /// 🧱️ Everything one scene entity needs before sealing.
 pub(crate) struct Spec {
     pub kind: EntityKind,
     pub id: String,
-    pub collection: &'static str,
+    pub path: String,
     pub geometry: Geometry,
     pub role: MaterialRole,
     pub binding: Option<UtilisationBinding>,
@@ -126,7 +156,7 @@ impl Spec {
         let (more_en, more_de) = utilisation_words(&self.binding);
         let failing = self.binding.as_ref().is_some_and(|b| b.status == scene::CheckStatus::Fail);
         SceneEntity {
-            entity: entity_ref(self.kind, &self.id, self.collection),
+            entity: EntityRef::new(self.kind, self.id.clone(), self.path),
             geometry: self.geometry,
             appearance: Appearance {
                 role: self.role,
@@ -187,12 +217,16 @@ impl Out {
         }
     }
 
+    pub(crate) fn is_whole(&self) -> bool {
+        matches!(self.scope, Scope::All)
+    }
+
     pub(crate) fn wants(&self, id: &str) -> bool {
         self.part().wants(id)
     }
 
     pub(crate) fn push(&mut self, spec: Spec, points: &[Vec3]) {
-        self.owner = Some(entity_ref(spec.kind, base_id(&spec.id), spec.collection));
+        self.owner = Some(EntityRef::new(spec.kind, base_id(&spec.id), spec.path.clone()));
         if !self.wants(&spec.id) {
             return;
         }
@@ -217,15 +251,15 @@ impl Out {
     }
 }
 
-/// 🏁️ The global parts of the merged scene: used layers, the utilisation and role legends and the description.
-pub(crate) fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
+/// 🏁️ The global parts of the merged scene: used layers, the utilisation legend, the role legend of a scene that draws a role, and the description.
+pub(crate) fn finish(scene: &mut StructuralScene, description: LocalizedCopy, left_out: &LocalizedCopy) {
     let used = projection_kit::legends::used_layers(&scene.entities, &scene.annotations, LAYER_ANNOTATIONS);
     let roles = role_legend(&scene.entities);
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Product groups", "Produktgruppen"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc(&format!("Product groups{}", left_out.en), &format!("Produktgruppen{}", left_out.de)), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.description = description;
 }
 

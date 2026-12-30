@@ -1,5 +1,6 @@
 /** 🧊️ World3d instance layers, instance node: the per-instance node that paints a mesh or primitive with its pose, paint ids and highlight, and the cached orientation quaternion of an instance. */
-import { useCallback, useMemo, type ComponentProps } from "../../../⚛️react-port/🟦️.ts";
+import { applyWorldMaterialOpacityV1, worldInstanceOpacityV1 } from "../../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
+import { useCallback, useEffect, useMemo, type ComponentProps } from "../../../⚛️react-port/🟦️.ts";
 import { reactHostPort, sceneHostPort, BufferGeometry, DoubleSide, EdgesGeometry, Group, Line, Quaternion } from "@semio-tech/ui-react";
 import { ToolRunProvisionalOutline } from "../../⏯️tool-run-trace/🟦️.tsx";
 import { useToolRunProvisional } from "../../../⏯️tool-run-trace/🟦️.tsx";
@@ -15,7 +16,7 @@ import { useCelebratingWorldInstanceIds } from "../../🎨️mesh-render/🎊️
 import { buildEdgeOverlayGeometry, buildFaceOverlayGeometry, buildVertexOverlayGeometry, faceExtentFromMesh, isCurveOnlyWorldMesh, type VertexPickData, type WorldMeshAppearance } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { WORLD_VERTEX_DOT_PX } from "../../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { WorldMeshAsset } from "../../⏳️mesh-loading/🟦️.tsx";
-import { GlbInstanceMesh, GlbSubElementLayer, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel } from "../../🧩️glb-surface/🟦️.tsx";
+import { GlbInstanceMesh, GlbSubElementLayer, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel, openWorldGlbSource } from "../../🧩️glb-surface/🟦️.tsx";
 import { WORLD_SURFACE_DEPTH_OFFSET } from "../../🎨️mesh-render/🪟️surface-look/🟦️.ts";
 import { world3dComponentOccluded, world3dLinePick, worldInstanceMeshRaycast, worldInstanceSurfaceAnswers, world3dPressIsForPartV1 } from "../../🔗️instance-selection/🟦️.ts";
 import { type WorldPaintOrigin } from "../../🧮️gumball-math/🟦️.ts";
@@ -166,7 +167,8 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
     { ...instance, provisional, selected: chrome.selected, hovered: chrome.hovered, highlighted: worldInstanceHighlighted(chrome.highlighted, instance), celebrating: celebratingIds.has(instance.id) },
     chrome.previewSelected ?? previewInstanceSelected,
   );
-  const opacityFactor = worldShadingOpacityV1(shading);
+  const shadingFactor = worldShadingOpacityV1(shading);
+  const opacityFactor = shadingFactor * worldInstanceOpacityV1(instance.opacity);
   const paint = instance.tint && styleKind === "neutral" ? { ...palette.neutral, meshColor: instance.tint } : palette[styleKind];
   const style = opacityFactor === 1 ? paint : { ...paint, opacity: paint.opacity * opacityFactor };
   const glbUsesEnvironmentColor = styleKind === "neutral" && environmentMaterial?.color != null;
@@ -205,7 +207,9 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
   const pointGeometry = targets.vertex && vertexPick ? vertexPick.geometry : isPointOnly ? geometry : undefined;
   const curveLineWidth = styleKind === "neutral" ? 2 : 4;
   const strokeMode = meshData?.mode === "lines" || meshData?.mode === "points" ? meshData.mode : null;
-  const strokeMaterial = strokeMode ? appearance?.materials[0] : undefined;
+  const strokeSource = strokeMode ? appearance?.materials[0] : undefined;
+  const strokeMaterial = useMemo(() => strokeSource && style.opacity < 1 ? applyWorldMaterialOpacityV1(strokeSource.clone(), style.opacity) : strokeSource, [strokeSource, style.opacity]);
+  useEffect(() => () => { if (strokeMaterial && strokeMaterial !== strokeSource) strokeMaterial.dispose(); }, [strokeMaterial, strokeSource]);
   const strokeHandlers = strokeMode
     ? {
         onClick: (event: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; stopPropagation: () => void }) => {
@@ -230,12 +234,12 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
         <>
           {strokeMode === "lines" && geometry ? (
             <lineSegments geometry={geometry} material={strokeColor ? undefined : strokeMaterial} raycast={worldInstanceMeshRaycast(instancePickEnabled, sceneHostPort.three.LineSegments.prototype.raycast)} onAfterRender={reportDraw} {...strokeHandlers}>
-              {strokeColor || !strokeMaterial ? <lineBasicMaterial color={style.lineColor} /> : null}
+              {strokeColor || !strokeMaterial ? <lineBasicMaterial color={style.lineColor} transparent={style.opacity < 1} opacity={style.opacity} depthWrite={style.opacity >= 1} /> : null}
             </lineSegments>
           ) : null}
           {strokeMode === "points" && geometry ? (
             <points geometry={geometry} material={strokeColor ? undefined : strokeMaterial} raycast={worldInstanceMeshRaycast(instancePickEnabled, sceneHostPort.three.Points.prototype.raycast)} onAfterRender={reportDraw} {...strokeHandlers}>
-              {strokeColor || !strokeMaterial ? <pointsMaterial color={style.lineColor} size={4} sizeAttenuation={false} /> : null}
+              {strokeColor || !strokeMaterial ? <pointsMaterial color={style.lineColor} size={4} sizeAttenuation={false} transparent={style.opacity < 1} opacity={style.opacity} depthWrite={style.opacity >= 1} /> : null}
             </points>
           ) : null}
           {hasShadedMesh && !strokeMode && geometry ? (
@@ -327,7 +331,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
           ) : null}
           {hasShadedMesh && borderGeometry && (showEdges ?? true) && !edgeGeometry && !provisional ? (
             <lineSegments geometry={borderGeometry} raycast={() => null} renderOrder={2}>
-              <lineBasicMaterial color={style.lineColor} />
+              <lineBasicMaterial color={style.lineColor} transparent={style.opacity < 1} opacity={style.opacity} depthWrite={style.opacity >= 1} />
             </lineSegments>
           ) : null}
           {provisional && borderGeometry ? <ToolRunProvisionalOutline color={palette.provisional.lineColor} geometry={borderGeometry} /> : null}
@@ -343,7 +347,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                   onInstancePointerDown(instance.id, index, event);
                   return;
                 }
-                if (!instancePickEnabled || (opacityFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
+                if (!instancePickEnabled || (shadingFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
                 const hit = world3dLinePick(meshData?.edgeIds, event.index, targets.edge === true, isCurveOnly && meshReachable);
                 if (!hit) return;
                 event.stopPropagation();
@@ -354,7 +358,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                 }
               }}
               onPointerMove={(event) => {
-                if (!instancePickEnabled || (opacityFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
+                if (!instancePickEnabled || (shadingFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
                 const hit = world3dLinePick(meshData?.edgeIds, event.index, targets.edge === true, isCurveOnly && meshReachable);
                 if (!hit) return;
                 event.stopPropagation();
@@ -388,7 +392,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                   onInstancePointerDown(instance.id, index, event);
                   return;
                 }
-                if (!instancePickEnabled || (opacityFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
+                if (!instancePickEnabled || (shadingFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
                 event.stopPropagation();
                 const vertexId = targets.vertex && event.index !== undefined ? vertexPick?.vertexIds[event.index] : undefined;
                 if (vertexId !== undefined) {
@@ -398,7 +402,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
                 }
               }}
               onPointerMove={(event) => {
-                if (!instancePickEnabled || (opacityFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
+                if (!instancePickEnabled || (shadingFactor === 1 && world3dComponentOccluded(event.intersections, event.distance))) return;
                 event.stopPropagation();
                 const vertexId = targets.vertex && event.index !== undefined ? vertexPick?.vertexIds[event.index] : undefined;
                 if (vertexId !== undefined) {
@@ -480,7 +484,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
             onComponentHover(null);
           }}
         >
-          <WorldMeshAsset url={meshRecord.url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel}>
+          <WorldMeshAsset url={meshRecord.url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel} openSource={openWorldGlbSource}>
             <GlbInstanceMesh
               key={worldMeshMaterialRevision(styleKind)}
               url={meshRecord.url}
@@ -530,7 +534,7 @@ export const WorldInstanceNode = reactHostPort.memo(function WorldInstanceNode({
           }}
         >
           <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial key={worldMeshMaterialRevision(styleKind)} {...WORLD_SURFACE_DEPTH_OFFSET} color={style.meshColor} metalness={0} roughness={1} emissive={style.meshColor} emissiveIntensity={style.emissiveIntensity} transparent={style.opacity < 1} opacity={style.opacity} />
+          <meshStandardMaterial key={worldMeshMaterialRevision(styleKind)} {...WORLD_SURFACE_DEPTH_OFFSET} color={style.meshColor} metalness={0} roughness={1} emissive={style.meshColor} emissiveIntensity={style.emissiveIntensity} transparent={style.opacity < 1} opacity={style.opacity} depthWrite={style.opacity >= 1} />
         </mesh>
       )}
     </group>

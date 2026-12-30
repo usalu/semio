@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallSurcharge w
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Surcharge q of the embedded wall", "Eingespannte Wand: Auflast q ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Surcharge q of the embedded wall", "Eingebettete Wand: Auflast q ändern")
     }
 }
 

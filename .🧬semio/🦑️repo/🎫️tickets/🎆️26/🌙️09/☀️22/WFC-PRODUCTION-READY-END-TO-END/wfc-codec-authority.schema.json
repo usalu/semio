@@ -1,0 +1,21 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "type":"object", "additionalProperties":false, "required":["rows"],
+  "properties":{
+    "rows":{
+      "type":"array", "minItems":5, "maxItems":5,
+      "items":{
+        "type":"object", "additionalProperties":false,
+        "required":["kind","directory","snapshot","mutation","schema","location"],
+        "properties":{
+          "kind":{"type":"string","pattern":"^s\\.wfc\\."},
+          "directory":{"type":"string","minLength":1},
+          "snapshot":{"type":"string","minLength":1},
+          "mutation":{"type":"string","minLength":1},
+          "schema":{"type":"string","minLength":1},
+          "location":{"const":"io"}
+        }
+      }
+    }
+  }
+}

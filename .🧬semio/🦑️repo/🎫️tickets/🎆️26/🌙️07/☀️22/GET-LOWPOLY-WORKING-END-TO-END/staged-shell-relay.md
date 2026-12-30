@@ -1,0 +1,91 @@
+# Staged ShellHost source relay
+
+Prototype `s` used a live ShellHost calling `supersedeGate.naming`, but the staged supersede gate was an older API without that method. The gate is created by `supersedeGateV1(core.sessionRef)` in ShellHost core. After the relay, a direct staged factory check verified callable naming, name retrieval and identity for the same owner. Static linkage checked 2,475 modules and reported zero problems. This does not establish packaged Chromium startup or every cross-boundary runtime contract; browser verification remains required. The compiled guest and archived prototype sites were not modified.
+
+Changed staged files copied from live (SHA-256):
+
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx` `261ff3ba59ab32e82bb31fe15b87ee3f67d86cac8cd6b017493f79a76bbda123`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗃️browser-documents/🟦️.tsx` `e7aa37afea2fa7e05f40ad86a3ef3b8bec376a65f9377e13bc83ce15526a643d`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🟦️.tsx` `d81eb3357c5078695adbde8919b9ee1697458e19b1acbba93903ad00f43437f6`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🟦️.ts` `b94ae22c58a1f2b23c6244006073b7e76a5df41a3c0da3c1a9d8b25cb53bd83b`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts` `a0f27450328048379c6fe5b4bbb23714442f40a41574711d61ee2f4eac04e306`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚪️close-guard/🟦️.tsx` `7626c15ad87bb4cc13868382a69112097fe44e3f3744931d1de8b34fc7173d1b`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟦️.ts` `8e98c07c378bc1b955879a5403fa72eb5b04b884f5cb91098dfc284470db3730`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.tsx` `c20faf4ada81ff40a1133b949874821a0c8d3d218d8cb4e328ab6622457eb393`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.ts` `9901924d9f909f5070c0e640a56f08a33fc1e997c1ba357a08ec34c57131cb42`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧩️shell-core-state/🟦️.ts` `e55d969c3068d4c49f6db0cf20ee942b47294fb016fd529950024b3117d62fe6`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📎️local-folders/🟦️.tsx` `bf65155725bbc1cf730cb9b30d1c04871b887a066d8782a16a6a872a8e98ef3c`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/group-entries.cases.json` `3cb793f5cb97f38a886c73ee36fbd7e7e886aeed5c50a1abcee8ec4a742b1d8c`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/group-action.json` `ec23389041dac75463ead4a1c3b5ede20217405f43b158feaa69d61ad0c0d75a`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/group-suppression.cases.json` `a8e5b95d2133905867b782a832092403990f785e5e436ef4d71eb85b0eefe716`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/candidate-dependencies.ts` `199e069e9958fc9c5d64f2835981bc7fd4afca58dec6dbe8c265763da39b24ff`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚀️plugin-lifecycle/🟦️.ts` `cfccd54801877339e3d990539b72447ef09d7d2b026b806b7814f1b49a1fd7ac`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-catalog/🟦️.ts` `46829a39ddd4d474ec60e7056d4e4e45b8bfa1c8e21e997c0ed8fec204cdc119`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/actor-refresh.json` `ea53317d80f6bd1940188d8172e0f52015148d54cf49709960d6f6854e79eae7`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts` `a773251c2d74a7820aace0316b1477daacd121f27c549807cc0e3bdf1ea4283a`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🆕️new-document/🟦️.ts` `4d8dc13c50fae7c7db7b9ae39a47bbd5840e487241098ea555cf48da8f8d8a3f`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🔣️.json` `903a77b0cd02225e1c655a4d94e695944459de3a8ac24c9bf84792a54008e4f1`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/🟦️.ts` `91a8cf328c661050e3ab72ad49cdd36d5c41f3fc1dc6ab0ea9c2e8bd6d4b39f3`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️shown-example/🟦️.ts` `8c5a879446e4d56473d6c1f73850724317a8f6685fbbccb2f3978348e9ac416e`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🟦️.ts` `f342fa8be557b6786da175422cabb1ea8a604d5e24d7bef9dc2bb51d9a027693`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx` `047e070a11abec5be38da04d1f094937aa43c027f47f305bc103afa94bb14135`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📣️replay-refusal/🟦️.ts` `819a0dbe39c1224ce2c301a4ab7386885bff299baa23773ac21174cecc5b4b22`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts` `a62d2183d7b32d6f010a2778c848456c72ed94d91a30019a0c3dddf5b7110d11`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts` `85d5ac2285ef599604cf3478fd83a4626d1351e9c563cc74037fd565aebc5e42`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️program-invocation/download-negotiation.ts` `18a999ced79d34f5391b624b241cdbd82272d2b7f41c229cb7a43d18d83389fc`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧱️built-node-stores/🟦️.ts` `9ad7577aaa60fddc63dbb14b42852dd61ca26d38885d838990fb644b40db7284`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/📤️export-references/🟦️.ts` `ce2a0fd5733109a4255b044dac7e35325e4786c17bda852e912a7f862657c11d`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx` `9446ef52060557fff9db7eeefc6c32d3e2f481781e94c03bade246033faaf6ec`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx` `e9ab0cb30e6cfaba2a0b391c9230a34d9c07fb920ea18c9f9f73a61e4a1e0d9a`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛂️directory-route/🔶️catalog/🟦️.ts` `1b76c80d608ffa820c82c229159ed3a6db7b06e84d6491fa019d847f7c0ff367`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/📦️archive-proof/🟦️.ts` `2b4f5b15c7f497e9f817e6b636d43239373aa5082c894d87060ad92d163a6ae7`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🪝️hook/🟦️.tsx` `7ca72d4addc636d9a975e896253b8660c9319a194403d0a81239b2be83b43391`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts` `adaa1cef28806eb2baa1c7a6e1eda22724056de2f51a93bf529cb08bb27bcb46`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🔸️open-document/🟦️.ts` `70aeffdf9bc75b1b0044eb305252e65bff5da9e471d726a59f9c1d1cd5a9e715`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔶️scope/🟦️.tsx` `5292145f2898bba4f51b93eec7d55476bf07cc45d0296fe7221cee9e8343949c`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎨️theme-driver-settings/🛍️settings-and-marketplace-hosts/🟦️.tsx` `189e1023dd0ecf6f3616e281f6fc5fecb8871db2461f908fc6ee65e687e4152e`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🔶️scope/🟦️.ts` `6ff19ddf41846a66a419eb0d7d5e0fd42c7f5955a2c413a9284a13c41786dc62`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-catalog/📂️files/🟦️.tsx` `a3f0d100f7e9ebea1a17d70815b04735bef9a1462b9cf4834b1f115ec8251984`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎮️focus-and-input/🛠️program-tool/🟦️.ts` `b6f8e78108ab7d1f0051b7f620d940427c76ae3496e7e940eb3b246ea1ea0804`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts` `8ce9f0936334b76deb51ea00484b51d688ca0f6b9e4f7b2af22252de779b2ee1`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts` `be518a91124342a153e94a266d3509560ed2222c564ed13c39f627b052d4d110`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts` `6f36c1eb61aebab50a2bc273678b91bd61baffa5190ebd8f6acdf308a9ea7148`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/publication.ts` `668e3221ac4c7366a0b393306031db737f27cc7293e8e3c65ed39e537da421f3`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🟦️.ts` `06989c77cc9155da98e012f1da7e72e622a9a0d1cb90d34c086e436da2cf79da`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔸️search-items/🟦️.tsx` `583692b211353107eaa851ca262f6f6de37d657ab2d8b7b87252ef327c24a3f9`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx` `906d8988586e5117ce6898423e74281697d1d221b9f24a3184c8e331ff06beba`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/📱️sheet-visibility/🟦️.ts` `bb9d3f22b35a3b1eacceb247dfd8d31faeaa5eacba36a5fa5eb3bf0b4899bf05`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏗️dock-assembly/🧱️dock-model-and-persistence/🟦️.ts` `3ad77e52a72b48e592964e01695a11855cd099f3d8c4b134572b429de6dd4e72`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔀️document-switch/⛔️loading/🟦️.ts` `ec84a872ec3be846a4d64e086e6e2201ccee0737903332974804e7f8ed4eaa82`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts` `8cdf03e9e1119f267c5f32d6f94c9c454f291c7874af8dded3c9f2568d79c469`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔒️identity-document-ports/📎️hub-port-and-document-backbone/🟦️.ts` `f8d6c47afb11ab5dd3a29931c0f4792300d7e68afb849bd9f20047d2ea1971cd`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts` `58e633dea2b9a43513f3c025d9ae3b54a8d29a46d309c2d14ef9578b6fbe470e`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📥️handoff/🟦️.tsx` `d2ef59e36047b90371a999307d2db16c0487d0b973d37d9330899eb725907fae`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📥️handoff/intake.ts` `d771fb3272025ee11f8321d5a8bf28045d1f34bb79082a4fc7186d2ec7d35a3b`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🧊️mesh-parts/🟦️.ts` `fe946e21247348892cba8e3b8babb936fcf29254d2c07cff29b7a7abc4e75e2c`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🫙️byte-file/🟦️.ts` `b16eef75bfdf337cac41e8170b7f6e342768fc68de4ca86847088cbe975396d5`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🔣️.json` `bed274cd01a692e455082e882ef64922cd3809fb579465172d30eda2edb7f7e5`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🧬️.json` `a1738132809439ea4c309aea464fc012e731f3634a6916eded3f58a4ab3e9e5e`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🗜️retained-zip/🟦️.ts` `705532f2a6cee36d6b34aeb6bb885e4cf370fa9460a2534dfbb1a570311de071`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🗣️refusal/🔣️.json` `340ea459f8e77ad77dceffca0bea5320c871764ca6115c6ff9a8da9a335abd9d`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛫️spawned-session/🟢️request-service-operation/🗣️refusal/🟦️.ts` `0a5d73ebaf34b73e4623f989cf7118a5e54e3b6726251b46036262017c93db35`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts` `984af3372c29e033d0973c61b078b13a91766007a91e2bc02b062823578a5622`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts` `7320d8561c823bce86e19049a3b151f344a3a0d7fc42e375114c14135b76723a`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/owner.ts` `959981738342c418d36fc86bdbb4192fb80236fd8f7d20756a8012444d95e802`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/transaction.ts` `f9901cc074e9c65162eaf44affaf14f140e67b511f4afc928c9e70ff6def6500`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts` `3ca4437f32cc66961fbc385e56f4c4bcd4bc452c1cba8934b057c8280d89d20a`
+
+Required import owners:
+
+- `🧰️framework/📦️packages/🟦️typescript/🛰️backbone/🟦️.ts` `430501a8d1fcb776ffea3cf78779dbbea7691a57016cf8a3d307a845c71e2261`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🟦️.ts` `c4ec9194ef090cc541909e538df741c27a11843d594854447109151d32ab33b3`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts` `36439ea8f6276dc2e84bf6816d21aa9b1ad222add9c3c682dc58a8d7239ce35c`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🪪️sharing-key/🟦️.ts` `ea84ff5eca6c0e5f229c3bdda6581b2db562e99209b7ee27d44cdfb1d5e8c97a`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧩️glb-surface/🎨️material/🟦️.ts` `e9b68454cb1c236c79ae820b4c805d77a7f5b6a583b11ab90da60a4a46c6945d`
+- `🧰️framework/🔨️modules/🛰️backbone/🧱️worker-wire/🟦️.ts` `3536dbd82db88ab55fcfeb5cf8c1e215ccf1f9db43f82fc68cfbad9be4b2cf99`
+- `🧰️framework/🔨️modules/🛰️backbone/🔀️message/🟦️.ts` `507dd2d03579aae3711e917c7693243c2a11a60a5b3bf85114044ebf75cdc46e`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🌍️scene-lanes/🟦️.ts` `988db813ceb08806eff38bf51af8dee2294354b8f8c0149549e5dc319d2ba65a`
+- `🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/🟦️.ts` `f8a868c2a6e05260323cae92a2a8f0046329a160e96f39cea76a27a9c9249f59`
+- `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/⏳️fit-arrival/🟦️.ts` `b852eb7673de50b550b77cc440fa776ffd20d3144b5f5081f5b4f9dcc0c0d4d8`
+- `🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/📬️archive-event.schema.json` `4c15a110bc21c73202f686befd2a1a3147bae7e5106e46e7f14c6506e6c734a9`
+- `🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/📬️archive-receipt.schema.json` `9584c9de767bd1f3d9ae44e05244e4cd93160eb686d8f9ed14b3c09e4b024aaa`

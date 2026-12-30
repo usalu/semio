@@ -1,0 +1,486 @@
+[
+  {
+    "name": "reorder-same-index",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "commit",
+        null,
+        "r2"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null
+    ]
+  },
+  {
+    "name": "rejected-keeps-pick",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p1"
+      ],
+      [
+        "reject"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      "p1"
+    ]
+  },
+  {
+    "name": "undo-aba-does-not-restore",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "commit",
+        null,
+        "r2"
+      ],
+      [
+        "undo",
+        null,
+        "r1"
+      ],
+      [
+        "restore"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null
+    ]
+  },
+  {
+    "name": "fresh-pick-after-undo",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "commit",
+        null,
+        "r2"
+      ],
+      [
+        "undo",
+        null,
+        "r1"
+      ],
+      [
+        "pick",
+        "a",
+        "p1"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      "p1"
+    ]
+  },
+  {
+    "name": "two-instances-invalidate-independently",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "pick",
+        "b",
+        "p1"
+      ],
+      [
+        "commit",
+        null,
+        "r2"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ],
+      [
+        "observe",
+        "b",
+        null,
+        "live"
+      ],
+      [
+        "pick",
+        "a",
+        "p2"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ],
+      [
+        "observe",
+        "b",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null,
+      null,
+      "p2",
+      null
+    ]
+  },
+  {
+    "name": "captured-before-commit",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "capture",
+        "a"
+      ],
+      [
+        "commit",
+        null,
+        "r2"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "capture"
+      ]
+    ],
+    "expected": [
+      null
+    ]
+  },
+  {
+    "name": "new-pick-does-not-revive-capture",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "capture",
+        "a"
+      ],
+      [
+        "pick",
+        "a",
+        "p1"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "capture"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null,
+      "p1"
+    ]
+  },
+  {
+    "name": "reconnect-same-revision",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "reconnect",
+        "a",
+        "r1"
+      ],
+      [
+        "restore"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ],
+      [
+        "pick",
+        "a",
+        "p1"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null,
+      "p1"
+    ]
+  },
+  {
+    "name": "remote-replay-invalidation",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "remote",
+        null,
+        "r2"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null
+    ]
+  },
+  {
+    "name": "cancelled-reprojection",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "cancel"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      "p0"
+    ]
+  },
+  {
+    "name": "local-observe-before-cleanup",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "commit",
+        null,
+        "move"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ],
+      [
+        "cleanup",
+        "a"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null,
+      null
+    ]
+  },
+  {
+    "name": "remote-observe-before-cleanup",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p1"
+      ],
+      [
+        "remote",
+        null,
+        "move"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ],
+      [
+        "cleanup",
+        "a"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null,
+      null
+    ]
+  },
+  {
+    "name": "fresh-pick-before-old-cleanup",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "commit",
+        null,
+        "move"
+      ],
+      [
+        "pick",
+        "a",
+        "p1"
+      ],
+      [
+        "cleanup",
+        "a"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      "p1"
+    ]
+  },
+  {
+    "name": "undo-does-not-restore-deleted-selection",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p1"
+      ],
+      [
+        "commit",
+        null,
+        "remove"
+      ],
+      [
+        "undo",
+        null,
+        "restore-page"
+      ],
+      [
+        "restore"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      null
+    ]
+  },
+  {
+    "name": "failed-move-leaves-selections",
+    "events": [
+      [
+        "pick",
+        "a",
+        "p0"
+      ],
+      [
+        "pick",
+        "b",
+        "p1"
+      ],
+      [
+        "reject"
+      ],
+      [
+        "observe",
+        "a",
+        null,
+        "live"
+      ],
+      [
+        "observe",
+        "b",
+        null,
+        "live"
+      ]
+    ],
+    "expected": [
+      "p0",
+      "p1"
+    ]
+  }
+]

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-pack-format-catalog",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919439675,
+ "digest": "a1943f343ab3c3a4",
+ "firstError": {
+  "code": "E0432",
+  "target": "lib:semio_framework_pack_format_catalog",
+  "message": "unresolved import `semio_framework_value::retained_clone::RetainedCloneSourceTake`",
+  "file": "🔨️modules/🎒️pack/📐️format/🗂️catalog/📦️packages/🦀️rust/../../../🏷️symbols/🎮️decode/🧪️tests/🦀️.rs",
+  "line": 16
+ }
+}

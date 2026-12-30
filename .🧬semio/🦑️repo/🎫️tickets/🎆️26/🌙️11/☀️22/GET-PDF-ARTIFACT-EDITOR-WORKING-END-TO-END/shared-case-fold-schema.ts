@@ -1,0 +1,11 @@
+import Ajv2020 from "ajv/dist/2020";
+import { readFileSync } from "node:fs";
+const root = "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/🔠️case-fold";
+const ajv = new Ajv2020();
+const schema = JSON.parse(readFileSync(root + "/🧬️schema/🔣️.json", "utf8"));
+const record = JSON.parse(readFileSync(root + "/🔣️provenance.json", "utf8"));
+if (!ajv.validate(schema, record)) throw Error(JSON.stringify(ajv.errors));
+const controls = JSON.parse(readFileSync(root + "/🧪️tests/🔣️.json", "utf8"));
+const controlsSchema = JSON.parse(readFileSync(root + "/🧬️schema/🧪️controls.json", "utf8"));
+if (!ajv.validate(controlsSchema, controls)) throw Error(JSON.stringify(ajv.errors));
+console.log("Unicode 16 provenance and controls schemas valid");

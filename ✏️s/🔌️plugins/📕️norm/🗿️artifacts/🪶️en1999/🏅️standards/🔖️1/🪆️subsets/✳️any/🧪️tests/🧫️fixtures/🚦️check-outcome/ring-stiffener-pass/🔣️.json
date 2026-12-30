@@ -213,7 +213,7 @@
         "boltsPerRow": 2,
         "edgeDistance": 0.024,
         "pitch": 0.036,
-        "gauge": 0.03,
+        "gauge": 0.036,
         "plateThickness": 0.008
       },
       "welds": {
@@ -221,6 +221,7 @@
         "throat": 0.005,
         "length": 0.16,
         "betaW": 0.63,
+        "direction": "transverse",
         "hazExtent": 0.025
       },
       "loadEccentricity": 0.0,
@@ -318,14 +319,6 @@
       "id": "ring-1",
       "shellId": "shell-pass",
       "x": 1.0,
-      "depth": 0.06,
-      "thickness": 0.01,
-      "internal": false
-    },
-    {
-      "id": "ring-2",
-      "shellId": "shell-pass",
-      "x": 3.0,
       "depth": 0.06,
       "thickness": 0.01,
       "internal": false

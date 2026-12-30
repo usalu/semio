@@ -1,0 +1,324 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-22 15:21:04
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 00:31:14
+@@ -16,7 +16,7 @@
+ 
+ use super::*;
+ use semio_framework_3d_brep_offset::blend::BlendJob;
+-use semio_framework_3d_brep_boolean::{boolean_solid, model_tolerance, BooleanFoldJob, BooleanOp, BooleanRefusal, SectionJob, SplitJob};
++use semio_framework_3d_brep_boolean::{boolean_solid, model_tolerance, BooleanAdjustment, BooleanFoldJob, BooleanOp, BooleanRefusal, SectionJob, SplitJob};
+ use semio_framework_3d_brep_offset::{DraftJob, OffsetFaceJob, OffsetSolidJob, ShellJob, ThickenJob};
+ use semio_framework_3d_brep_construction::primitives::{make_curve_wire, planar_wire_support, ConvexHullJob};
+ use semio_framework_3d_brep_construction::sew::DefeatureJob;
+@@ -531,7 +531,7 @@
+             StageOutput::Solid(solid) => vec![EntityRef::Solid(*solid)],
+             StageOutput::Face(face) => vec![EntityRef::Face(*face)],
+             StageOutput::Faces(faces) => faces.iter().map(|face| EntityRef::Face(*face)).collect(),
+-            StageOutput::Solids(solids) => solids.iter().map(|solid| EntityRef::Solid(*solid)).collect(),
++            StageOutput::Sides(sides) => sides.iter().flatten().map(|solid| EntityRef::Solid(*solid)).collect(),
+         };
+         let map = self.native.body.absorb(&running.scratch, &roots, running.base);
+         match output {
+@@ -539,7 +539,13 @@
+             StageOutput::Solid(solid) => vec![self.native.register_solid(map.solids[&solid])],
+             StageOutput::Face(face) => vec![self.native.register_face(map.faces[&face])],
+             StageOutput::Faces(faces) => faces.into_iter().map(|face| self.native.register_face(map.faces[&face])).collect(),
+-            StageOutput::Solids(solids) => solids.into_iter().map(|solid| self.native.register_solid(map.solids[&solid])).collect(),
++            StageOutput::Sides(sides) => sides
++                .into_iter()
++                .map(|side| match side {
++                    Some(solid) => self.native.register_solid(map.solids[&solid]),
++                    None => self.native.register_compound(Vec::new()),
++                })
++                .collect(),
+         }
+     }
+ 
+@@ -694,8 +700,21 @@
+         let mut sides = self.run_operation_sync(BrepOperation::Split { solid: solid.clone(), plane_origin, plane_normal })?.into_iter();
+         match (sides.next(), sides.next()) {
+             (Some(positive), Some(negative)) => Ok((positive, negative)),
+-            _ => Err(BrepError::Operation("split produced fewer than two solids".into())),
++            _ => Err(BrepError::Operation("split produced fewer than two sides".into())),
+         }
++    }
++    /// ✂️ [`Brep::split_sync`] together with what was adjusted: a side the plane leaves empty is an empty compound.
++    pub fn split_fit_sync(&mut self, solid: &GeometryHandle, plane_origin: EVec3, plane_normal: EVec3) -> Result<(GeometryHandle, GeometryHandle, Option<BooleanAdjustment>), BrepError> {
++        let (positive, negative) = self.split_sync(solid, plane_origin, plane_normal)?;
++        let empty = |side: &GeometryHandle| matches!(self.native.entity(side), Ok(Entity::Compound(members, _)) if members.is_empty());
++        let adjustment = (empty(&positive) || empty(&negative)).then_some(BooleanAdjustment::PlaneBesideSolid);
++        Ok((positive, negative, adjustment))
++    }
++    /// ✂️ [`Brep::section_sync`] together with what was adjusted: a plane beside the solid has an empty section.
++    pub fn section_fit_sync(&mut self, solid: &GeometryHandle, plane_origin: EVec3, plane_normal: EVec3) -> Result<(Vec<GeometryHandle>, Option<BooleanAdjustment>), BrepError> {
++        let faces = self.section_sync(solid, plane_origin, plane_normal)?;
++        let adjustment = faces.is_empty().then_some(BooleanAdjustment::PlaneBesideSolid);
++        Ok((faces, adjustment))
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-20 16:15:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-23 00:31:14
+@@ -25,7 +25,7 @@
+     Solid(SolidId),
+     Face(FaceId),
+     Faces(Vec<FaceId>),
+-    Solids(Vec<SolidId>),
++    Sides([Option<SolidId>; 2]),
+ }
+ 
+ /// 🔁 Outcome of one [`StagedOperation::advance`].
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-22 14:43:01
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 00:31:14
+@@ -166,14 +166,15 @@
+ // #region 🔖️Split
+ 
+ /// ✂️ Resumable [`split_solid_by_plane`]: the exact boolean of the solid with the half space on each side of the plane. A side
+-/// may hold several disjoint lumps; a plane leaving either side empty refuses with [`BooleanRefusal::PlaneMissesSolid`].
++/// may hold several disjoint lumps; a plane that misses or only touches the solid leaves one side empty
++/// ([`BooleanAdjustment::PlaneBesideSolid`]).
+ pub struct SplitJob {
+     solid: SolidId,
+     origin: Pnt3,
+     normal: Vec3,
+     tol: f64,
+     clip: Option<Clip>,
+-    positive: Option<SolidId>,
++    sides: Vec<Option<SolidId>>,
+     plan: Plan,
+ }
+ 
+@@ -184,7 +185,7 @@
+         require_solid(body, solid)?;
+         let normal = plane_normal(normal)?;
+         let plan = Plan::new(&[("split", 2)]);
+-        Ok(Self { solid, origin, normal, tol, clip: None, positive: None, plan })
++        Ok(Self { solid, origin, normal, tol, clip: None, sides: Vec::new(), plan })
+     }
+ }
+ 
+@@ -196,27 +197,25 @@
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         self.plan.take().ok_or_else(|| KernelError::Operation("split job already finished".into()))?;
+         if self.clip.is_none() {
+-            let normal = if self.positive.is_some() { -self.normal } else { self.normal };
++            let normal = if self.sides.is_empty() { self.normal } else { -self.normal };
+             self.clip = Clip::admit(body, self.solid, (self.origin, normal, self.tol), &mut self.plan, rec)?;
+         }
+-        let Some(clip) = self.clip.as_mut() else { return Err(BooleanRefusal::PlaneMissesSolid.into()) };
+-        match clip.advance(body, &mut self.plan, rec)? {
+-            Clipped::Working => Ok(StageStep::Working),
+-            Clipped::Empty => Err(BooleanRefusal::PlaneMissesSolid.into()),
+-            Clipped::Solid(solid) => {
+-                self.clip = None;
+-                match self.positive {
+-                    None => {
+-                        self.positive = Some(solid);
+-                        Ok(StageStep::Working)
+-                    }
+-                    Some(positive) => {
+-                        self.plan.settle();
+-                        Ok(StageStep::Done(StageOutput::Solids(vec![positive, solid])))
+-                    }
+-                }
+-            }
++        let side = match self.clip.as_mut() {
++            None => None,
++            Some(clip) => match clip.advance(body, &mut self.plan, rec)? {
++                Clipped::Working => return Ok(StageStep::Working),
++                Clipped::Empty => None,
++                Clipped::Solid(solid) => Some(solid),
++            },
++        };
++        self.clip = None;
++        self.sides.push(side);
++        let [positive, negative] = self.sides[..] else { return Ok(StageStep::Working) };
++        if positive.is_none() && negative.is_none() {
++            return Err(KernelError::Operation("split left neither side of the plane".into()));
+         }
++        self.plan.settle();
++        Ok(StageStep::Done(StageOutput::Sides([positive, negative])))
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs	2026-12-22 14:43:01
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs	2026-12-23 00:31:14
+@@ -1,12 +1,11 @@
+-//! 🚫️ The typed refusals of the booleans, plane cuts and patterns, each with an English and a German reason. See [`super`].
++//! 🚫️ The typed refusals of the booleans and patterns and the adjustments of the plane cuts, each with an English and a German reason. See [`super`].
+ 
+ use semio_framework_3d_brep_representation::error::KernelError;
+ 
+-/// 🚫️ Why a boolean, a plane cut or a pattern was refused.
++/// 🚫️ Why a boolean or a pattern was refused.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum BooleanRefusal {
+     SurfaceIntersection,
+-    PlaneMissesSolid,
+     PatternCount,
+ }
+ 
+@@ -15,7 +14,6 @@
+     pub const fn code(self) -> &'static str {
+         match self {
+             Self::SurfaceIntersection => "boolean.surface-intersection",
+-            Self::PlaneMissesSolid => "split.plane-misses-solid",
+             Self::PatternCount => "pattern.count",
+         }
+     }
+@@ -24,7 +22,6 @@
+     pub const fn text(self) -> (&'static str, &'static str) {
+         match self {
+             Self::SurfaceIntersection => ("Two faces of the operands could not be intersected", "Zwei Flächen der Operanden konnten nicht geschnitten werden"),
+-            Self::PlaneMissesSolid => ("The plane does not cross the interior of the solid", "Die Ebene schneidet das Innere des Körpers nicht"),
+             Self::PatternCount => ("A pattern count must be a whole number from 1 to 4096", "Eine Musteranzahl muss eine ganze Zahl von 1 bis 4096 sein"),
+         }
+     }
+@@ -40,5 +37,39 @@
+ impl From<BooleanRefusal> for KernelError {
+     fn from(refusal: BooleanRefusal) -> Self {
+         KernelError::InvalidInput(refusal.to_string())
++    }
++}
++
++/// 🔧️ What a plane cut adjusted so that a plane beside the solid still has a result.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum BooleanAdjustment {
++    PlaneBesideSolid,
++}
++
++impl BooleanAdjustment {
++    /// ✂️ The notice of a split whose plane left one of the two sides empty.
++    pub fn of_sides<T>(positive: &Option<T>, negative: &Option<T>) -> Option<Self> {
++        (positive.is_none() || negative.is_none()).then_some(Self::PlaneBesideSolid)
++    }
++
++    /// 🔖️ Stable language-neutral identifier.
++    pub const fn code(self) -> &'static str {
++        match self {
++            Self::PlaneBesideSolid => "split.plane-beside-solid",
++        }
++    }
++
++    /// 🌍️ What was adjusted, in English and German.
++    pub const fn text(self) -> (&'static str, &'static str) {
++        match self {
++            Self::PlaneBesideSolid => ("The plane misses or only touches the solid", "Die Ebene verfehlt oder berührt den Körper nur"),
++        }
++    }
++}
++
++impl std::fmt::Display for BooleanAdjustment {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        let (english, german) = self.text();
++        write!(formatter, "{}: {english} / {german}", self.code())
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 00:31:14
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 00:31:14
+@@ -72,7 +72,7 @@
+ pub use semio_framework_3d_brep_boolean_certified::BooleanOp;
+ #[path = "🚫️refusal/🦀️.rs"]
+ mod refusal;
+-pub use refusal::BooleanRefusal;
++pub use refusal::{BooleanAdjustment, BooleanRefusal};
+ 
+ /// 🔀 Combines solids `a` and `b` under `op`: a trivial disjoint/contained check (two whole spheres are
+ /// answered exactly in every position), then a
+@@ -106,12 +106,13 @@
+     }
+ }
+ 
+-/// 🔀 Exact split of `solid` by the plane `(origin, normal)` into the solid on the normal's side and the one behind it (see [`SplitJob`]).
++/// 🔀 Exact split of `solid` by the plane `(origin, normal)` into the solid on the normal's side and the one behind it, `None` for a
++/// side the plane leaves empty (see [`SplitJob`]).
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub fn split_solid_by_plane(body: &mut Body, solid: SolidId, origin: Pnt3, normal: Vec3, tol: f64, rec: &mut OpRecorder) -> Result<(SolidId, SolidId), KernelError> {
++pub fn split_solid_by_plane(body: &mut Body, solid: SolidId, origin: Pnt3, normal: Vec3, tol: f64, rec: &mut OpRecorder) -> Result<(Option<SolidId>, Option<SolidId>), KernelError> {
+     match drive(&mut SplitJob::new(body, solid, origin, normal, tol)?, body, rec)? {
+-        StageOutput::Solids(solids) if solids.len() == 2 => Ok((solids[0], solids[1])),
+-        other => Err(KernelError::Operation(format!("split did not yield two solids: {other:?}"))),
++        StageOutput::Sides([positive, negative]) => Ok((positive, negative)),
++        other => Err(KernelError::Operation(format!("split did not yield two sides: {other:?}"))),
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🦀️.rs	2026-12-23 00:31:14
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🔬️plane-cuts/🦀️.rs	2026-12-23 00:31:14
+@@ -38,7 +38,8 @@
+ }
+ 
+ /// 🧪️ Every case of the language-agnostic `plane-cuts` fixture: the split yields watertight sides with the analytic volume and
+-/// area, or refuses when a side is empty, and the section yields one face per material region, never a hull or a single region.
++/// area, an empty side with its notice when the plane
++/// misses or touches, and the section yields one face per material region, never a hull or a single region.
+ #[test]
+ fn plane_cuts_match_the_analytic_and_manifold_fixture() {
+     let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
+@@ -53,21 +54,23 @@
+         let mut rec = OpRecorder::new();
+         let solid = build(&mut body, &mut rec, &case["solid"]);
+         let tol = model_tolerance(&body, &[solid]).unwrap();
+-        let split = split_solid_by_plane(&mut body, solid, origin, normal, tol, &mut rec);
+-        if case["positive"].is_null() || case["negative"].is_null() {
+-            let error = split.expect_err(id).to_string();
+-            assert!(error.contains(fixture["refusal"].as_str().unwrap()), "{id}: {error}");
+-        } else {
+-            let (positive, negative) = split.unwrap_or_else(|error| panic!("{id}: {error}"));
+-            for (side, result) in [("positive", positive), ("negative", negative)] {
+-                let scope = ShapeScope::solid(result);
+-                let mass = mass_properties(&body, &scope, 1e-4).unwrap();
+-                close(id, side, mass.volumetric.map_or(f64::NAN, |v| v.volume), number(&case[side]["volume"]), tolerance);
+-                close(id, side, mass.area, number(&case[side]["area"]), tolerance);
+-                assert!(validity(&body, &scope).unwrap().ok, "{id}: {side} is invalid");
+-                assert_eq!(manifold_report(&body, &scope).unwrap().verdict, Watertightness::Watertight, "{id}: {side}");
+-            }
++        let (positive, negative) = split_solid_by_plane(&mut body, solid, origin, normal, tol, &mut rec).unwrap_or_else(|error| panic!("{id}: {error}"));
++        let adjustment = BooleanAdjustment::of_sides(&positive, &negative);
++        assert_eq!(adjustment.is_some(), case["positive"].is_null() || case["negative"].is_null(), "{id}: notice");
++        if let Some(adjustment) = adjustment {
++            let expected = |key: &str| fixture["adjustment"][key].as_str().unwrap();
++            assert_eq!((adjustment.code(), adjustment.text()), (expected("code"), (expected("en"), expected("de"))), "{id}");
+         }
++        for (side, result) in [("positive", positive), ("negative", negative)] {
++            assert_eq!(result.is_none(), case[side].is_null(), "{id}: {side} side");
++            let Some(result) = result else { continue };
++            let scope = ShapeScope::solid(result);
++            let mass = mass_properties(&body, &scope, 1e-4).unwrap();
++            close(id, side, mass.volumetric.map_or(f64::NAN, |v| v.volume), number(&case[side]["volume"]), tolerance);
++            close(id, side, mass.area, number(&case[side]["area"]), tolerance);
++            assert!(validity(&body, &scope).unwrap().ok, "{id}: {side} is invalid");
++            assert_eq!(manifold_report(&body, &scope).unwrap().verdict, Watertightness::Watertight, "{id}: {side}");
++        }
+         let mut body = Body::new();
+         let solid = build(&mut body, &mut rec, &case["solid"]);
+         let faces = section_solid_by_plane(&mut body, solid, origin, normal, tol, &mut rec).unwrap_or_else(|error| panic!("{id}: {error}"));
+@@ -114,6 +117,7 @@
+         let sphere = make_sphere(&mut body, number(&fixture["radius"]), &mut rec).unwrap();
+         let tol = model_tolerance(&body, &[sphere]).unwrap();
+         let (positive, negative) = split_solid_by_plane(&mut body, sphere, Pnt3::new(x, y, z), Vec3::new(i, j, k), tol, &mut rec).unwrap();
++        let (positive, negative) = (positive.unwrap(), negative.unwrap());
+         let (a, b, op) = match case["operation"].as_str().unwrap() {
+             "fuse" => (positive, negative, BooleanOp::Unite),
+             "cut" => (sphere, negative, BooleanOp::Cut),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/plane-cuts/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/plane-cuts/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/plane-cuts/🔣️.json	2026-12-22 14:43:01
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧪️tests/🧫️fixtures/plane-cuts/🔣️.json	2026-12-23 00:31:14
+@@ -3,7 +3,11 @@
+   "relative": 0.002
+  },
+  "circularSegments": 512,
+- "refusal": "split.plane-misses-solid",
++ "adjustment": {
++  "code": "split.plane-beside-solid",
++  "en": "The plane misses or only touches the solid",
++  "de": "Die Ebene verfehlt oder berührt den Körper nur"
++ },
+  "surfaceIntersection": [
+   {
+    "error": "tangent",

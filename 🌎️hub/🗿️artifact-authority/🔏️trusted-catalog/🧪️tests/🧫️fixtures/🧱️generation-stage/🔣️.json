@@ -2,44 +2,185 @@
   "schema": "semio.hub.generation-stage.v1",
   "componentHex": "0061736d0d000100",
   "descriptors": {
-    "gis": { "packageId": "semio:gis", "manifest": { "pluginId": "gis", "version": "0.1.0", "dependencies": [{ "pluginId": "stdio", "version": "=0.1.0" }] }, "executionProtocol": { "appChannelVersion": 28 } },
-    "stdio-text": { "packageId": "semio:stdio-text", "manifest": { "pluginId": "stdio-text", "version": "0.1.0", "dependencies": [{ "pluginId": "stdio", "version": "=0.1.0" }] }, "executionProtocol": { "appChannelVersion": 28 } },
-    "stdio": { "packageId": "semio:stdio", "manifest": { "pluginId": "stdio", "version": "0.1.0", "dependencies": [] }, "executionProtocol": { "appChannelVersion": 28 } }
+    "gis": {
+      "packageId": "semio:gis",
+      "manifest": {
+        "pluginId": "gis",
+        "version": "0.1.0",
+        "dependencies": [
+          {
+            "pluginId": "stdio",
+            "version": "=0.1.0"
+          }
+        ]
+      },
+      "executionProtocol": {
+        "appChannelVersion": 29
+      }
+    },
+    "stdio-text": {
+      "packageId": "semio:stdio-text",
+      "manifest": {
+        "pluginId": "stdio-text",
+        "version": "0.1.0",
+        "dependencies": [
+          {
+            "pluginId": "stdio",
+            "version": "=0.1.0"
+          }
+        ]
+      },
+      "executionProtocol": {
+        "appChannelVersion": 29
+      }
+    },
+    "stdio": {
+      "packageId": "semio:stdio",
+      "manifest": {
+        "pluginId": "stdio",
+        "version": "0.1.0",
+        "dependencies": []
+      },
+      "executionProtocol": {
+        "appChannelVersion": 29
+      }
+    }
   },
-  "executionProtocol": { "appChannelVersion": 28 },
+  "executionProtocol": {
+    "appChannelVersion": 29
+  },
   "cases": [
-    { "change": "none", "accepted": true },
-    { "change": "component", "accepted": false },
-    { "change": "descriptor", "accepted": false },
-    { "change": "bundle", "accepted": false },
-    { "change": "extra-file", "accepted": false },
-    { "change": "missing-file", "accepted": false },
-    { "change": "symlink-file", "accepted": false },
-    { "change": "symlink-directory", "accepted": false },
-    { "change": "post-read-component", "accepted": false },
-    { "change": "oversize-component", "accepted": false },
-    { "change": "cancelled", "accepted": false },
-    { "change": "receipt-path", "accepted": true },
-    { "change": "actor", "accepted": false },
-    { "change": "actor-source", "accepted": false },
-    { "change": "actor-path", "accepted": false },
-    { "change": "missing-actor", "accepted": false },
-    { "change": "oversize-actor", "accepted": false },
-    { "change": "post-read-actor", "accepted": false },
-    { "change": "actor-symlink", "accepted": false },
-    { "change": "missing-protocol", "accepted": false },
-    { "change": "unsupported-protocol", "accepted": false },
-    { "change": "receipt-protocol", "accepted": false },
-    { "change": "missing-dependency", "accepted": false },
-    { "change": "receipt-dependency", "accepted": false },
-    { "change": "bundle-dependency", "accepted": false },
-    { "change": "wrong-package", "accepted": false },
-    { "change": "nonexact-dependency", "accepted": false },
-    { "change": "duplicate-dependency", "accepted": false },
-    { "change": "plugin-module-file", "accepted": false },
-    { "change": "plugin-module-manifest", "accepted": false },
-    { "change": "plugin-module-missing-file", "accepted": false },
-    { "change": "plugin-module-extra-file", "accepted": false },
-    { "change": "post-read-plugin-module-file", "accepted": false }
+    {
+      "change": "none",
+      "accepted": true
+    },
+    {
+      "change": "component",
+      "accepted": false
+    },
+    {
+      "change": "descriptor",
+      "accepted": false
+    },
+    {
+      "change": "bundle",
+      "accepted": false
+    },
+    {
+      "change": "extra-file",
+      "accepted": false
+    },
+    {
+      "change": "missing-file",
+      "accepted": false
+    },
+    {
+      "change": "symlink-file",
+      "accepted": false
+    },
+    {
+      "change": "symlink-directory",
+      "accepted": false
+    },
+    {
+      "change": "post-read-component",
+      "accepted": false
+    },
+    {
+      "change": "oversize-component",
+      "accepted": false
+    },
+    {
+      "change": "cancelled",
+      "accepted": false
+    },
+    {
+      "change": "receipt-path",
+      "accepted": true
+    },
+    {
+      "change": "actor",
+      "accepted": false
+    },
+    {
+      "change": "actor-source",
+      "accepted": false
+    },
+    {
+      "change": "actor-path",
+      "accepted": false
+    },
+    {
+      "change": "missing-actor",
+      "accepted": false
+    },
+    {
+      "change": "oversize-actor",
+      "accepted": false
+    },
+    {
+      "change": "post-read-actor",
+      "accepted": false
+    },
+    {
+      "change": "actor-symlink",
+      "accepted": false
+    },
+    {
+      "change": "missing-protocol",
+      "accepted": false
+    },
+    {
+      "change": "unsupported-protocol",
+      "accepted": false
+    },
+    {
+      "change": "receipt-protocol",
+      "accepted": false
+    },
+    {
+      "change": "missing-dependency",
+      "accepted": false
+    },
+    {
+      "change": "receipt-dependency",
+      "accepted": false
+    },
+    {
+      "change": "bundle-dependency",
+      "accepted": false
+    },
+    {
+      "change": "wrong-package",
+      "accepted": false
+    },
+    {
+      "change": "nonexact-dependency",
+      "accepted": false
+    },
+    {
+      "change": "duplicate-dependency",
+      "accepted": false
+    },
+    {
+      "change": "plugin-module-file",
+      "accepted": false
+    },
+    {
+      "change": "plugin-module-manifest",
+      "accepted": false
+    },
+    {
+      "change": "plugin-module-missing-file",
+      "accepted": false
+    },
+    {
+      "change": "plugin-module-extra-file",
+      "accepted": false
+    },
+    {
+      "change": "post-read-plugin-module-file",
+      "accepted": false
+    }
   ]
 }

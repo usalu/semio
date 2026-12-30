@@ -1,0 +1,546 @@
+--- a/🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/📦️stock/🎟️scope/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/📦️stock/🎟️scope/🦀️.rs
+@@ -87,6 +87,12 @@
+ /// 📏️ The plan contains only quotes; the same row still has to fund every amount before entry.
+ pub struct OriginalReturnScopePlan{pub wanted:A,pub control:P,pub control_work:u64,pub quantum:RetainedCloneGrant,pub quantum_work:u64,pub recovering_pending:bool,pub setup:P,pub setup_work:u64,pub ready:bool,pending_body:Option<A>}
+ impl OriginalReturnScopePlan{
++ /// 🧮️ The least total Source work an exact quote needs: its body, the scope's own control and the claim or top-up row; a held credit adds nothing because the total already contains it.
++ pub fn exact_work_need(quantum_work:u64,existing:A,loaned:bool,outcome_work:u64)->u64{
++  let control=ORIGINAL_RETURN_SCOPE_CONTROL_WORK.saturating_add(outcome_work);let held=quantum_work.saturating_add(control);
++  if !loaned{return held.saturating_add(control).saturating_add(2)}
++  if existing.work>=held{held}else{held.saturating_add(1)}
++ }
+  /// 🪫️ `floor` is the capacity and release the next indivisible action needs: stock on hand may shrink a quote only down to it, so a held scope that cannot fund the action tops up or waits instead of serving a quote nobody can run.
+  /// 🌓️ A scope claims exactly its quoted need in one turn and is ready in that same call, or claims nothing: a turn that cannot afford the whole need is denied and charges nothing.
+  pub fn quote<I:OriginalReturnOrigin>(fresh:RetainedCloneGrant,quantum:RetainedCloneGrant,fresh_work:u64,quantum_work:u64,existing:A,loaned:bool,pending:u64,pending_actions:bool,retirement:bool,local:bool,outcome:P,outcome_work:u64,floor:RetainedCloneGrant)->Result<Option<Self>,ValueError>{
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️owned/🦀️.rs
+@@ -106,6 +106,13 @@
+   let over=[("items",quote.maximum_items,total.maximum_items),("copy bytes",quote.maximum_copy_bytes,total.maximum_copy_bytes),("capacity bytes",quote.maximum_capacity_bytes,total.maximum_capacity_bytes),("release bytes",quote.maximum_release_bytes,total.maximum_release_bytes)].into_iter().find(|(_,need,stock)|need>stock);
+   match over{Some((axis,need,stock))=>Err(ValueError::new(semio_framework_value_retained_clone::ValueRefusalKind::OwnershipLimit,format!("original receiving need exceeds the Source's total stock: {axis} needed {need} above total {stock}")).with_retained_progress(P::default())),None=>Ok(())}
+  }
++ /// ⛽️ Refuses an exact quote whose body and scope cost exceed all the work the Source can ever issue again; a quote only above this step's fuel or the currently free work still waits.
++ fn refuse_impossible_receiving_work(&self,quantum_work:u64,existing:Amounts,loaned:bool,placement_work:u64)->Result<(),ValueError>{
++  let Some(budget)=self.return_budget.as_ref().filter(|budget|budget.get().is_bound()&&budget.get().table().is_some()) else{return Ok(())};
++  let(_,total)=budget.get().total_stock()?;let need=stock::OriginalReturnScopePlan::exact_work_need(quantum_work,existing,loaned,placement_work);
++  if need<=total{return Ok(())}
++  Err(ValueError::new(semio_framework_value_retained_clone::ValueRefusalKind::WorkLimit,format!("original exact quote exceeds the Source's total work: {quantum_work} quoted, {need} needed with its scope, above total {total}")).with_retained_progress(P::default()))
++ }
+  pub(super) fn adaptive_native_receiving_work(&self,maximum:u64)->Result<Option<(u64,u64)>,ValueError>{
+   let Some(budget)=self.return_budget.as_ref().filter(|budget|budget.get().is_bound()&&budget.get().table().is_some()) else{return Ok(None)};
+   let free=budget.get().remaining()?.1;
+@@ -288,7 +295,7 @@
+       None => (unquoted_receiving_grant(whole), unquoted_receiving_work(self.fuel_remaining)),
+   };
+   exit.quantum=Some(quantum);
+-  if exact&&quote.is_some(){let remaining=self.retained_grant();let(ceiling,_)=self.original_turn_ceiling();let ceiling=if ceiling.maximum_depth==0{remaining}else{ceiling};let over=|limit:G|[("items",quantum.maximum_items,limit.maximum_items),("copy bytes",quantum.maximum_copy_bytes,limit.maximum_copy_bytes),("capacity bytes",quantum.maximum_capacity_bytes,limit.maximum_capacity_bytes),("release bytes",quantum.maximum_release_bytes,limit.maximum_release_bytes)].into_iter().find(|(_,quoted,issued)|quoted>issued);if let Some((axis,quoted,issued))=over(ceiling){return Err(ValueError::new(semio_framework_value_retained_clone::ValueRefusalKind::OwnershipLimit,format!("original exact quote exceeds what the turn ceiling can issue: {axis} quoted {quoted} above ceiling {issued}")).with_retained_progress(P::default()).into())}if over(remaining).is_some(){return exit.refuse(self,"receiving:quote-over-remaining-grant")}}
++  if exact&&quote.is_some(){let remaining=self.retained_grant();let(ceiling,_)=self.original_turn_ceiling();let ceiling=if ceiling.maximum_depth==0{remaining}else{ceiling};let over=|limit:G|[("items",quantum.maximum_items,limit.maximum_items),("copy bytes",quantum.maximum_copy_bytes,limit.maximum_copy_bytes),("capacity bytes",quantum.maximum_capacity_bytes,limit.maximum_capacity_bytes),("release bytes",quantum.maximum_release_bytes,limit.maximum_release_bytes)].into_iter().find(|(_,quoted,issued)|quoted>issued);if let Some((axis,quoted,issued))=over(ceiling){return Err(ValueError::new(semio_framework_value_retained_clone::ValueRefusalKind::OwnershipLimit,format!("original exact quote exceeds what the turn ceiling can issue: {axis} quoted {quoted} above ceiling {issued}")).with_retained_progress(P::default()).into())}if !retirement{self.refuse_impossible_receiving_work(quantum_work,existing,owner_loaned,placement_work)?;}if over(remaining).is_some(){return exit.refuse(self,"receiving:quote-over-remaining-grant")}}
+   let fresh=self.retained_grant();let fresh_work=self.fuel_remaining();exit.funding=Some((fresh,fresh_work,quantum_work,placement_work));
+   let planned=if work_refusal.is_some(){stock::OriginalReturnScopePlan::quote_work_exact::<Input>(fresh,quantum,fresh_work,quantum_work,existing,owner.scope.is_some(),owner.state.pending_work(),owner.state.has_pending_receiving(),retirement,local,placement,placement_work,floor)}else{stock::OriginalReturnScopePlan::quote_with::<Input>(fresh,quantum,fresh_work,quantum_work,existing,owner.scope.is_some(),owner.state.pending_work(),owner.state.has_pending_receiving(),retirement,local,placement,placement_work,floor,exact&&quote.is_some())};let Some(mut plan)=planned?else{return exit.refuse(self,"receiving:no-plan")};
+   exit.plan=Some((plan.quantum,plan.wanted,plan.ready,plan.recovering_pending));
+--- a/🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🔣️.json
++++ b/🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🔣️.json
+@@ -183,5 +183,75 @@
+         "wantedItems": 5
+       }
+     ]
++  },
++  "exactTotalWork": {
++    "claimSetupWork": 2,
++    "topUpSetupWork": 1,
++    "controlWork": 4,
++    "cases": [
++      {
++        "name": "a fresh scope that takes the whole Source runs",
++        "quotedWork": 5000,
++        "heldWork": null,
++        "outcomeWork": 0,
++        "totalWork": 5010,
++        "neededWork": 5010,
++        "affordable": true
++      },
++      {
++        "name": "a fresh scope one unit above the Source is impossible",
++        "quotedWork": 5000,
++        "heldWork": null,
++        "outcomeWork": 0,
++        "totalWork": 5009,
++        "neededWork": 5010,
++        "affordable": false
++      },
++      {
++        "name": "a held credit lowers the cost to one control and one top-up",
++        "quotedWork": 5000,
++        "heldWork": 967,
++        "outcomeWork": 0,
++        "totalWork": 5005,
++        "neededWork": 5005,
++        "affordable": true
++      },
++      {
++        "name": "a held credit does not add work the total already contains",
++        "quotedWork": 5000,
++        "heldWork": 967,
++        "outcomeWork": 0,
++        "totalWork": 5004,
++        "neededWork": 5005,
++        "affordable": false
++      },
++      {
++        "name": "a held credit that covers the quote needs no top-up",
++        "quotedWork": 5000,
++        "heldWork": 5004,
++        "outcomeWork": 0,
++        "totalWork": 5004,
++        "neededWork": 5004,
++        "affordable": true
++      },
++      {
++        "name": "a typed outcome adds its placement work to both controls",
++        "quotedWork": 5000,
++        "heldWork": null,
++        "outcomeWork": 3,
++        "totalWork": 5016,
++        "neededWork": 5016,
++        "affordable": true
++      },
++      {
++        "name": "a typed outcome one unit above the Source is impossible",
++        "quotedWork": 5000,
++        "heldWork": null,
++        "outcomeWork": 3,
++        "totalWork": 5015,
++        "neededWork": 5016,
++        "affordable": false
++      }
++    ]
+   }
+ }
+--- a/🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🦀️.rs
+@@ -230,3 +230,17 @@
+   assert_eq!(plan.body(plan.wanted).unwrap().0.maximum_items as u64,n("recoveryItems"));
+  }
+ }
++/// ⛽️ The stated need is the exact boundary of the plan itself: the plan is ready with the whole Source total exactly when that total covers the need.
++#[test]
++fn an_exact_quote_needs_its_body_and_its_scope_from_the_source_total(){
++ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let law=&law["exactTotalWork"];
++ for case in law["cases"].as_array().unwrap(){
++  let n=|key:&str|case[key].as_u64().unwrap();let name=case["name"].as_str().unwrap();
++  let loaned=!case["heldWork"].is_null();let existing=if loaned{held(50,100_000,n("heldWork"),0,0)}else{Amounts::default()};
++  let need=OriginalReturnScopePlan::exact_work_need(n("quotedWork"),existing,loaned,n("outcomeWork"));
++  assert_eq!(need,n("neededWork"),"{name}");assert_eq!(need<=n("totalWork"),case["affordable"].as_bool().unwrap(),"{name}");
++  let plan=OriginalReturnScopePlan::quote_with::<Origin>(grant(64,1<<20,1<<16,1<<16),grant(1,100,0,0),n("totalWork")-existing.work,n("quotedWork"),existing,loaned,0,false,false,false,RetainedCloneProgress::default(),n("outcomeWork"),RetainedCloneGrant::default(),true).unwrap();
++  assert_eq!(plan.is_some_and(|plan|plan.ready),case["affordable"].as_bool().unwrap(),"{name}");
++ }
++ assert_eq!(OriginalReturnScopePlan::exact_work_need(u64::MAX,Amounts::default(),false,0),u64::MAX,"an overflowing need stays above every total");
++}
+--- a/🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🐍️.py
++++ b/🧰️framework/🔨️modules/🧵️job/📬️outcome/🪙️budget/🧪️tests/🎟️scope-quote/🐍️.py
+@@ -57,3 +57,14 @@
+     ).fetchone()
+     assert wanted == case["wantedItems"]
+ print("zero-held-item recovery oracle passed")
++
++exact = law["exactTotalWork"]
++for case in exact["cases"]:
++    needed, affordable = sqlite3.connect(":memory:").execute(
++        "with row(quoted, held, control, claim, topup, total) as (select ?, ?, ? + ?, ?, ?, ?), "
++        "need(units, total) as (select case when held is null then quoted + 2 * control + claim when held >= quoted + control then quoted + control else quoted + control + topup end, total from row) "
++        "select units, units <= total from need",
++        (case["quotedWork"], case["heldWork"], exact["controlWork"], case["outcomeWork"], exact["claimSetupWork"], exact["topUpSetupWork"], case["totalWork"]),
++    ).fetchone()
++    assert (needed, bool(affordable)) == (case["neededWork"], case["affordable"]), case["name"]
++print("exact total work oracle passed")
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/🧫️fixtures/receiving-work-limit.json
+@@ -0,0 +1,33 @@
++{
++  "claimSetupWork": 2,
++  "topUpSetupWork": 1,
++  "controlWork": 4,
++  "settlingTurns": 3,
++  "waitingTurns": 4,
++  "cases": [
++    {
++      "id": "the-whole-source",
++      "unitsAbove": 0,
++      "stepFuel": null,
++      "expect": "runs"
++    },
++    {
++      "id": "one-unit-above-the-source",
++      "unitsAbove": 1,
++      "stepFuel": null,
++      "expect": "refused"
++    },
++    {
++      "id": "a-short-step-of-a-funded-source",
++      "unitsAbove": 0,
++      "stepFuel": 64,
++      "expect": "waits"
++    },
++    {
++      "id": "a-short-step-above-the-source",
++      "unitsAbove": 1,
++      "stepFuel": 64,
++      "expect": "refused"
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/🧫️fixtures/receiving-work-limit.schema.json
+@@ -0,0 +1,72 @@
++{
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "claimSetupWork",
++    "topUpSetupWork",
++    "controlWork",
++    "settlingTurns",
++    "waitingTurns",
++    "cases"
++  ],
++  "properties": {
++    "claimSetupWork": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "topUpSetupWork": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "controlWork": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "settlingTurns": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "waitingTurns": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "id",
++          "unitsAbove",
++          "stepFuel",
++          "expect"
++        ],
++        "properties": {
++          "id": {
++            "type": "string",
++            "minLength": 1
++          },
++          "unitsAbove": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "stepFuel": {
++            "type": [
++              "integer",
++              "null"
++            ],
++            "minimum": 1
++          },
++          "expect": {
++            "enum": [
++              "runs",
++              "refused",
++              "waits"
++            ]
++          }
++        }
++      }
++    }
++  }
++}
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/🦀️.rs
+@@ -67,6 +67,9 @@
+ #[path="receiving-floor.rs"]
+ mod receiving_floor;
+ 
++#[path="receiving-work-limit.rs"]
++mod receiving_work_limit;
++
+ #[path="receiving-refund.rs"]
+ mod receiving_refund;
+ 
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/receiving-work-limit.rs
+@@ -0,0 +1,41 @@
++//! ⛽️ Drives exact work quotes against a live Source: a quote the Source can never fund again is refused at once, and a quote only above this step's fuel waits and then runs.
++use super::{account,caller,close,measured,OriginalJobDecodeOwner,OriginalJobFixtureCaller};
++use semio_framework_value::{RetainedCloneGrant,RetainedCloneProgress};
++use serde_json::Value;
++
++/// 🎯️ One exact attempt whose need lies `above` units over everything the Source has left: `Ok(true)` once it ran, `Ok(false)` while it waits, `Err` for a typed refusal.
++fn attempt(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,law:&Value,above:u64,step_fuel:Option<u64>)->Result<bool,String>{
++ let n=|key:&str|law[key].as_u64().unwrap();let mut seen=None;
++ measured(caller,decoder,|cx|{
++  let overhead=if cx.original_receiving_scope_held(){n("controlWork")+n("topUpSetupWork")}else{2*n("controlWork")+n("claimSetupWork")};
++  let quote=(RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_depth:4,..Default::default()},cx.original_source_fuel_remaining()-overhead+above);
++  let mut out=None;let deadline=cx.original_absolute_deadline_us();
++  let opened=account(cx,|cx|match step_fuel{Some(fuel)=>cx.with_original_work_loan(fuel,deadline,|cx|cx.with_native_receiving_exact(&mut out,quote,|_,_|Ok(()))),None=>cx.with_native_receiving_exact(&mut out,quote,|_,_|Ok(()))});
++  account(cx,|_|drop(out));
++  if matches!(opened,Ok(true)){cx.consume_receiving_retained(cx.receiving_issued_grant().unwrap(),RetainedCloneProgress::default())?;}
++  seen=Some(opened);Ok(())
++ });
++ seen.expect("the attempt reported its outcome").map_err(|error|format!("{error:?}"))
++}
++
++#[test]
++fn an_exact_quote_above_all_remaining_source_work_is_refused_at_once_and_a_short_step_only_waits(){
++ let law:Value=serde_json::from_str(include_str!("🧫️fixtures/receiving-work-limit.json")).unwrap();let n=|key:&str|law[key].as_u64().unwrap();
++ for case in law["cases"].as_array().unwrap(){
++  let id=case["id"].as_str().unwrap();let above=case["unitsAbove"].as_u64().unwrap();let step_fuel=case["stepFuel"].as_u64();
++  let mut caller=caller();let mut decoder=caller.admitted_decoder();
++  match case["expect"].as_str().unwrap(){
++   "runs"=>assert!((0..64).any(|_|attempt(&mut caller,&mut decoder,&law,above,step_fuel).unwrap_or_else(|error|panic!("{id}: {error}"))),"{id} never ran"),
++   "refused"=>{
++    let refusal=(0..=n("settlingTurns")).find_map(|_|match attempt(&mut caller,&mut decoder,&law,above,step_fuel){Ok(ran)=>{assert!(!ran,"{id} ran");None},Err(error)=>Some(error)}).unwrap_or_else(||panic!("{id} waited on work that no return can supply"));
++    assert!(refusal.contains("WorkLimit")&&refusal.contains("exceeds the Source's total work"),"{id}: {refusal}");
++   },
++   "waits"=>{
++    for turn in 0..n("settlingTurns")+n("waitingTurns"){assert_eq!(attempt(&mut caller,&mut decoder,&law,above,step_fuel),Ok(false),"{id} on turn {turn}");}
++    assert!((0..64).any(|_|attempt(&mut caller,&mut decoder,&law,above,None).unwrap_or_else(|error|panic!("{id}: {error}"))),"{id} never ran on a full step");
++   },
++   other=>panic!("unknown work expectation {other}"),
++  }
++  close(caller,decoder);
++ }
++}
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/🟦️.ts
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️tests/📊️native-progress/🟦️.ts
+@@ -10,6 +10,8 @@
+ import floorSchema from "./🧫️fixtures/receiving-floor.schema.json";
+ import quoteLaw from "./🧫️fixtures/receiving-quote-refusal.json";
+ import quoteSchema from "./🧫️fixtures/receiving-quote-refusal.schema.json";
++import workLimitLaw from "./🧫️fixtures/receiving-work-limit.json";
++import workLimitSchema from "./🧫️fixtures/receiving-work-limit.schema.json";
+ import refundLaw from "./🧫️fixtures/receiving-refund.json";
+ import refundSchema from "./🧫️fixtures/receiving-refund.schema.json";
+ import birthLaw from "./🧫️fixtures/close-birth-ledger.json";
+@@ -41,6 +43,24 @@
+  });
+ });
+ 
++test("an exact work quote is refused only above everything the Source has left", () => {
++ expect(new Ajv().compile(workLimitSchema)(workLimitLaw)).toBe(true);
++ using db = new Database(":memory:");
++ const total = 1_000;
++ for (const held of [false, true]) {
++   const rows = db.query(`
++     select case when need > $total then 'refused' when need > coalesce(stepFuel, $total) then 'waits' else 'runs' end as outcome
++     from (select key, json_extract(value, '$.stepFuel') as stepFuel, $total - $overhead + json_extract(value, '$.unitsAbove') + $overhead as need from json_each($cases))
++     order by key
++   `).all({
++     $total: total,
++     $overhead: held ? workLimitLaw.controlWork + workLimitLaw.topUpSetupWork : 2 * workLimitLaw.controlWork + workLimitLaw.claimSetupWork,
++     $cases: JSON.stringify(workLimitLaw.cases),
++   });
++   expect(rows).toEqual(workLimitLaw.cases.map(({expect}) => ({outcome: expect})));
++ }
++});
++
+ test("one retained item and one fuel are admitted together", () => {
+  expect(new Ajv().compile(chargeSchema)(chargeCases)).toBe(true);
+  using db = new Database(":memory:");
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
+@@ -112,8 +112,8 @@
+ 
+ use super::{Din4108Command, Din4108Family, Din4108PlayApp, Din4108Snapshot};
+ use semio_framework_action_bus::{OriginalToolJobIdentity, OriginalToolSourceBinding};
+-use semio_framework_job::{close_original_source_effect_step, InteractiveJobCloseStep, OriginalObservedReceivingOutcomeExt, OriginalTurnFailure, OriginalTurnPrimary, StepContext};
+-use semio_framework_value::{OriginalRetirementFailure, RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError};
++use semio_framework_job::{close_original_source_effect_step, original_receiving_scope_headroom, InteractiveJobCloseStep, OriginalObservedReceivingOutcomeExt, OriginalTurnFailure, OriginalTurnPrimary, StepContext};
++use semio_framework_value::{OriginalRetirementFailure, RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
+ use semio_framework_value::retirement::controlled::ControlledRetirement;
+ use semio_plugin::app::ArtifactOwnedToolJobContext;
+ use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep, producer::admit_retained_tool_producer_measured_scoped};
+@@ -683,6 +683,15 @@
+     }
+ }
+ 
++/// ⛽️ The work one armed request may quote from the free Source stock, refused once neither the free nor the returnable stock can open another receiving scope.
++fn armed_units(quoted: u64, free: u64, source: u64) -> Result<u64, ValueError> {
++    let scope = original_receiving_scope_headroom().2;
++    if free <= scope && source <= scope {
++        return Err(ValueError::literal(ValueRefusalKind::WorkLimit, "DIN evaluation has no Source work left to arm a request"));
++    }
++    Ok(quoted.min(free.saturating_sub(1)))
++}
++
+ fn drive_rule(receiver: &mut ZoneReceiver, paid: &mut ControlledRetirement<PaidZoneResult>, source: &semio_s_artifact_norm_din4108_inferences::units::zones_none::SnapshotSource, stamp: EvaluationSource, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
+     let body = cx.retained_grant().maximum_copy_bytes;
+     let work = cx.fuel_remaining();
+@@ -694,7 +703,7 @@
+         slice.maximum_items = slice.maximum_items.min(cx.original_total_retained_grant().maximum_items.saturating_sub(1));
+         let (mut grant, units) = cx.sliced_receiving_quote(floor, slice);
+         grant.maximum_items = grant.maximum_items.min(slice.maximum_items);
+-        let units = units.min(cx.original_total_fuel_remaining().saturating_sub(1));
++        let units = armed_units(units, cx.original_total_fuel_remaining(), cx.original_source_fuel_remaining())?;
+         if grant.maximum_items == 0 || units == 0 || !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, floor) { return Ok(()); }
+         return advance_effect(cx, ZoneReceiver::advance_request_demand(), |effect| receiver.arm_advance(source, grant.maximum_copy_bytes, units, grant, effect));
+     }
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/request-work.json
+@@ -0,0 +1,47 @@
++{
++  "scopeWork": 10,
++  "cases": [
++    {
++      "name": "a funded Source quotes the whole slice",
++      "quoted": 32768,
++      "free": 2000000,
++      "source": 2000000,
++      "units": 32768
++    },
++    {
++      "name": "an empty step only waits",
++      "quoted": 0,
++      "free": 2000000,
++      "source": 2000000,
++      "units": 0
++    },
++    {
++      "name": "work held by live scopes comes back, so the request waits",
++      "quoted": 32768,
++      "free": 0,
++      "source": 5000,
++      "units": 0
++    },
++    {
++      "name": "the last affordable unit still arms",
++      "quoted": 32768,
++      "free": 11,
++      "source": 11,
++      "units": 10
++    },
++    {
++      "name": "a Source that cannot open a scope is spent",
++      "quoted": 32768,
++      "free": 10,
++      "source": 10,
++      "units": null
++    },
++    {
++      "name": "an empty Source is spent even in an empty step",
++      "quoted": 0,
++      "free": 0,
++      "source": 0,
++      "units": null
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/request-work.schema.json
+@@ -0,0 +1,55 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "scopeWork",
++    "cases"
++  ],
++  "properties": {
++    "scopeWork": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "quoted",
++          "free",
++          "source",
++          "units"
++        ],
++        "properties": {
++          "name": {
++            "type": "string",
++            "minLength": 1
++          },
++          "quoted": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "free": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "source": {
++            "type": "integer",
++            "minimum": 0
++          },
++          "units": {
++            "type": [
++              "integer",
++              "null"
++            ],
++            "minimum": 0
++          }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/request-work.test.ts
+@@ -0,0 +1,14 @@
++import Ajv from "ajv";
++import {Database} from "bun:sqlite";
++import {expect,test} from "bun:test";
++import law from "./request-work.json";
++import schema from "./request-work.schema.json";
++
++test("a request is refused only when the Source can never open another scope",()=>{
++ expect(new Ajv().compile(schema)(law)).toBe(true);
++ using db=new Database(":memory:");
++ for(const {name,quoted,free,source,units} of law.cases){
++  const row=db.query("select case when max(?1,?2)<=?3 then null else min(?4,max(0,?1-1)) end as units").get(free,source,law.scopeWork,quoted);
++  expect(row,name).toEqual({units});
++ }
++});
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/🦀️.rs
+@@ -129,6 +129,22 @@
+ }
+ 
+ #[test]
++fn a_request_is_refused_only_when_the_source_can_never_open_another_scope() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("request-work.json")).unwrap();
++    assert_eq!(original_receiving_scope_headroom().2, law["scopeWork"].as_u64().unwrap());
++    for case in law["cases"].as_array().unwrap() {
++        let units = |key: &str| case[key].as_u64().unwrap();
++        match armed_units(units("quoted"), units("free"), units("source")) {
++            Ok(armed) => assert_eq!(Some(armed), case["units"].as_u64(), "{}", case["name"]),
++            Err(error) => {
++                assert!(case["units"].is_null(), "{}: {error:?}", case["name"]);
++                assert_eq!(error.kind, ValueRefusalKind::WorkLimit, "{}", case["name"]);
++            }
++        }
++    }
++}
++
++#[test]
+ fn selected_evaluation_contract_covers_native_scope_work() {
+     use semio_framework_job::{OriginalNativeDecodeSource, OriginalNativeFrameSource, OriginalNativeReceivingOutcome, OriginalObservedReceivingPoll};
+     use semio_s_plugin_norm_app_surface::NormRetainedEditor;

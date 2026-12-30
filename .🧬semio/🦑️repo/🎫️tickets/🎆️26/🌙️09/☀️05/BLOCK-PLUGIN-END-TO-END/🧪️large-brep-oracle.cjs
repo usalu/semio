@@ -1,0 +1,14 @@
+const fs = require("node:fs");
+const Ajv = require("ajv");
+const crypto = require("node:crypto");
+const base = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep";
+const document = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const schema = JSON.parse(fs.readFileSync(base + "/🧬️schema/📸️snapshot/🔣️.json", "utf8"));
+const ajv = new Ajv({strict:false});
+ajv.addSchema(JSON.parse(fs.readFileSync(base + "/🧬️schema/💡️inferences/🔣️.json", "utf8")));
+const validate = ajv.compile(schema);
+if (!validate(document)) throw Error(JSON.stringify(validate.errors));
+const carrier = fs.readFileSync(process.argv[3]);
+const digest = crypto.createHash("sha256").update(carrier).digest("hex");
+if (digest !== "a39999552725f10b7a944ba02c5f2951a311951770b9a0b4e7a84ef894a79952") throw Error("carrier digest mismatch");
+console.log("AJV validates independent Pack projection against BRep schema; Node SHA-256 agrees");

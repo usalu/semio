@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "maximumTurns": 64,
+  "work": 1,
+  "calls": 1,
+  "refused": true
+}

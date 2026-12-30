@@ -2,6 +2,8 @@
   "packLimit": 65536,
   "maximumTurnWork": 4096,
   "turnLimit": 65536,
+  "deadlineCut": { "deadlineUs": 100, "expiredUs": 200, "maximumPrefixItems": 64 },
+  "recordDeadlineCut": { "deadlineUs": 100, "expiredUs": 200, "checkpoint": 38, "maximumPrefixItems": 64 },
   "cases": [
     {
       "label": "same-source",

@@ -13,7 +13,7 @@ pub struct ChangeAssumedSiloWallFriction {
     pub new_assumed_silo_wall_friction: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedSiloWallFriction where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_assumed_silo_wall_friction::ChangeAssumedSiloWallFriction> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedSiloWallFriction where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAssumedSiloWallFriction> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "assumed-silo-wall-friction",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedSiloWallFri
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAssumedSiloWallFriction where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_assumed_silo_wall_friction::ChangeAssumedSiloWallFriction> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAssumedSiloWallFriction where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAssumedSiloWallFriction> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_assumed_silo_wall_friction::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_assumed_silo_wall_friction::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

@@ -1,0 +1,7 @@
+# Copy wire native fixture compile fix
+
+The PNG-specific retained zlib framing owner has no existing governed PNG consumer yet. `PagedPngEncodeWork` directly emits a pre-sized stored zlib stream; the existing shared `RetainedDeflateEncoder` emits raw final DEFLATE, while `PngRowEncoder` is an unfunded contiguous-output API. Adding a separately exposed framing wrapper now would leave a disconnected production owner. It needs the complete PNG paged state and its real output/Source lifecycle before becoming a used seam. No codec or exporter code was added.
+
+A native compile issue from the earlier fail-closed Copy wire was found in `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-local-folders/🦀️.rs:90`: the WGPU folder fixture matches every `FolderArchiveLoadAction` and was missing `BeginCopy`. The real wire and exact fixture function were compiled together in a tiny pinned-nightly source-hunk harness. Before the fix rustc reported E0004 for that variant. The fixture now returns `Refused` explicitly. The same harness compiles, executes a Copy request and confirms the fixture phase does not change.
+
+The harness retains the actual wire module and actual fixture function, with enclosing protocol/seal/page-size definitions and test fixture setup mocked. It is an isolated compile and behavior witness, not a full native renderer build or live Copy acceptance. The other known exhaustive native restore unit-test match already had the explicit refusal. Copy remains disabled in the reactor.

@@ -147,6 +147,13 @@ export function createDevPluginSource(registry: readonly PluginRegistryEntry[], 
   };
 }
 
+declare const __SEMIO_BUNDLED_PLUGIN_CACHE_VERSION__: string | null;
+
+/** 🧊️ Shared release stamp for preloaded cores and bundled modules in a stamped build. */
+export function bundledPluginCacheVersionV1(): string | undefined {
+  return typeof __SEMIO_BUNDLED_PLUGIN_CACHE_VERSION__ === "string" && __SEMIO_BUNDLED_PLUGIN_CACHE_VERSION__ || undefined;
+}
+
 /** 🎁️ `PluginSource` for shipped static hosts: every registry entry is already materialized
  * beside the HTML bundle, so there is no dev-server SSE `/watch` endpoint to announce availability.
  * `subscribe` replays one immediate `snapshot` (same shape the dev endpoint sends on connect) so the
@@ -156,6 +163,7 @@ export function createDevPluginSource(registry: readonly PluginRegistryEntry[], 
 export function createBundledPluginSource(registry: readonly PluginRegistryEntry[], announced: readonly PluginRegistryEntry[] = registry): PluginSource {
   const byId = new Map(registry.map((entry) => [entry.pluginId, entry] as const));
   const bootVersion = Date.now();
+  const cacheVersion = bundledPluginCacheVersionV1();
   const snapshot: PluginSourceEvent = { kind: "snapshot", plugins: announced.map((entry) => ({ pluginId: entry.pluginId, rebuiltAt: undefined, moduleUrl: entry.moduleUrl })) };
   return {
     id: "bundled",
@@ -169,7 +177,7 @@ export function createBundledPluginSource(registry: readonly PluginRegistryEntry
       await requireServedPluginModule("bundled", pluginId, entry.moduleUrl, acquisition.signal);
       const separator = entry.moduleUrl.includes("?") ? "&" : "?";
       const stamp = rebuiltAt ?? bootVersion;
-      return { moduleUrl: `${entry.moduleUrl}${separator}v=${stamp}`, rebuiltAt: stamp };
+      return { moduleUrl: `${entry.moduleUrl}${separator}v=${encodeURIComponent(rebuiltAt ?? cacheVersion ?? bootVersion)}`, rebuiltAt: stamp };
     },
     subscribe(listener) {
       queueMicrotask(() => listener(snapshot));

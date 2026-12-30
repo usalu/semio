@@ -1,0 +1,122 @@
+[
+  {
+    "name": "owned pieces",
+    "mount": [
+      31
+    ],
+    "jobs": [
+      [
+        1,
+        31,
+        2
+      ]
+    ],
+    "retireDuring": null,
+    "dispatched": [
+      31,
+      31
+    ]
+  },
+  {
+    "name": "replacement",
+    "mount": [
+      32
+    ],
+    "jobs": [
+      [
+        1,
+        31,
+        2
+      ],
+      [
+        2,
+        32,
+        1
+      ]
+    ],
+    "retireDuring": null,
+    "dispatched": [
+      32
+    ]
+  },
+  {
+    "name": "original remains mounted",
+    "mount": [
+      32,
+      31
+    ],
+    "jobs": [
+      [
+        1,
+        31,
+        2
+      ]
+    ],
+    "retireDuring": null,
+    "dispatched": [
+      31,
+      31
+    ]
+  },
+  {
+    "name": "operation removed during issue",
+    "mount": [
+      31,
+      32
+    ],
+    "jobs": [
+      [
+        1,
+        31,
+        2
+      ],
+      [
+        2,
+        32,
+        2
+      ]
+    ],
+    "retireDuring": 31,
+    "dispatched": [
+      31,
+      32,
+      32
+    ]
+  },
+  {
+    "name": "no live original",
+    "mount": [],
+    "jobs": [
+      [
+        1,
+        31,
+        2
+      ]
+    ],
+    "retireDuring": null,
+    "dispatched": []
+  },
+  {
+    "name": "empty transfer is retired",
+    "mount": [
+      31,
+      32
+    ],
+    "jobs": [
+      [
+        1,
+        31,
+        0
+      ],
+      [
+        2,
+        32,
+        1
+      ]
+    ],
+    "retireDuring": null,
+    "dispatched": [
+      32
+    ]
+  }
+]

@@ -15,7 +15,7 @@ pub struct ChangeZoneOccupants {
     pub new_occupants: u32,
 }
 
-impl<Op> protocol::MutationKind<Din18599Snapshot, Op> for ChangeZoneOccupants where Op: protocol::Mutation<Din18599Snapshot, Diff = semio_s_artifact_norm_din18599_diff::Din18599Diff> + From<crate::change_zone_occupants::ChangeZoneOccupants> {
+impl<Op> protocol::MutationKind<Din18599Snapshot, Op> for ChangeZoneOccupants where Op: protocol::Mutation<Din18599Snapshot, Diff = semio_s_artifact_norm_din18599_diff::Din18599Diff> + From<crate::change_zone_occupants::ChangeZoneOccupants> + From<semio_s_artifact_norm_din18599_mut_building_more::change_stated_zero::ChangeStatedZero> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "zone-occupants",
@@ -28,7 +28,7 @@ impl<Op> protocol::MutationKind<Din18599Snapshot, Op> for ChangeZoneOccupants wh
     }
 }
 
-impl<Op> protocol::ColdMutationKind<Din18599Snapshot, Op> for ChangeZoneOccupants where Op: protocol::ColdMutation<Din18599Snapshot, ReferenceDiff = semio_s_artifact_norm_din18599_diff::Din18599Diff> + From<crate::change_zone_occupants::ChangeZoneOccupants> {
+impl<Op> protocol::ColdMutationKind<Din18599Snapshot, Op> for ChangeZoneOccupants where Op: protocol::ColdMutation<Din18599Snapshot, ReferenceDiff = semio_s_artifact_norm_din18599_diff::Din18599Diff> + From<crate::change_zone_occupants::ChangeZoneOccupants> + From<semio_s_artifact_norm_din18599_mut_building_more::change_stated_zero::ChangeStatedZero> {
     fn diff(&self, base: &Din18599Snapshot) -> protocol::MutationOutcome<Din18599Diff> {
         crate::change_zone_occupants::diff::diff(self, base)
     }

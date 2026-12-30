@@ -1,0 +1,5 @@
+# Displaced write audit
+
+Two `ToolOperations::refuse_displaced_write` definitions coexist. The components version selects uncommitted artifact-lane work and requests cancellation via its lease, guarding artifact publication and handed-off effects. The document-replacement version covers write actions, guards artifact, config, window config and owned-child commits plus handed-off effects, acknowledges a presented page, or emits a `document.replaced` terminal fault. The scope-renewal path calls the latter; the publication loop calls the ambiguous name while an archive load is active and supplies its issuer. Their effects and publication markers differ, so consolidation must preserve each intended behavior rather than remove a guard mechanically.
+
+The components predicate's test references `🧱️components/🧪️tests/displaced-writer.json`, which was absent when inspected. This is a test-only missing input. The review did not compile or run tests, and concurrent edits may change these observations.

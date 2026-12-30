@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "rasterImports": [
+    "raster",
+    "bmp",
+    "dwg",
+    "gif",
+    "jpeg",
+    "json",
+    "png",
+    "svg",
+    "tiff"
+  ],
+  "rasterExports": [
+    "gif",
+    "svg",
+    "jpeg",
+    "pdf",
+    "png",
+    "json",
+    "bmp",
+    "tiff"
+  ],
+  "drawingImport": [
+    "svg",
+    "dxf"
+  ],
+  "drawingExport": [
+    "svg",
+    "dxf",
+    "png"
+  ],
+  "scopedDrawingExport": [
+    "svg"
+  ],
+  "sharedIdentity": "drawing-svg-canonical"
+}

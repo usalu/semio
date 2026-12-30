@@ -1,0 +1,100 @@
+[
+  {
+    "name": "absent",
+    "present": false,
+    "ok": true
+  },
+  {
+    "name": "valid",
+    "present": true,
+    "extension": {
+      "bufferView": 1
+    },
+    "length": 20,
+    "ok": true
+  },
+  {
+    "name": "null",
+    "present": true,
+    "extension": null,
+    "ok": false
+  },
+  {
+    "name": "missing view",
+    "present": true,
+    "extension": {},
+    "ok": false
+  },
+  {
+    "name": "string view",
+    "present": true,
+    "extension": {
+      "bufferView": "1"
+    },
+    "ok": false
+  },
+  {
+    "name": "out of range",
+    "present": true,
+    "extension": {
+      "bufferView": 2
+    },
+    "ok": false
+  },
+  {
+    "name": "negative",
+    "present": true,
+    "extension": {
+      "bufferView": -1
+    },
+    "ok": false
+  },
+  {
+    "name": "empty",
+    "present": true,
+    "extension": {
+      "bufferView": 1
+    },
+    "length": 0,
+    "ok": false
+  },
+  {
+    "name": "strided",
+    "present": true,
+    "extension": {
+      "bufferView": 1
+    },
+    "length": 20,
+    "stride": 4,
+    "ok": false
+  },
+  {
+    "name": "oversized",
+    "present": true,
+    "extension": {
+      "bufferView": 1
+    },
+    "length": 262145,
+    "ok": false
+  },
+  {
+    "name": "missing mesh fallback",
+    "present": true,
+    "extension": {
+      "bufferView": 1
+    },
+    "length": 20,
+    "mesh": "missing",
+    "ok": false
+  },
+  {
+    "name": "invalid mesh fallback",
+    "present": true,
+    "extension": {
+      "bufferView": 1
+    },
+    "length": 20,
+    "mesh": "invalid",
+    "ok": false
+  }
+]

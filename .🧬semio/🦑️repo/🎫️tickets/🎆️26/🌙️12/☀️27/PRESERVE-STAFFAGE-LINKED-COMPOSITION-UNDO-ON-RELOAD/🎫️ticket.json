@@ -1,0 +1,72 @@
+{
+  "title": "Preserve Staffage linked composition undo on reload",
+  "emoji": "↩️",
+  "status": "closed",
+  "description": "Investigate and correct loss of undo for accepted linked Playground compositions after reload, preserving prior local work through event-sourced storage and history.",
+  "summary": "Preserved the pre-link composition as an atomic durable journal boundary with guarded Undo/Redo and explicitly labeled recovery for later edits. Verified unit, typecheck, and exact Chromium/WebKit package including stale two-tab acceptance.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 08:41:19",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Investigate and correct loss of undo for accepted linked Playground compositions after reload, preserving prior local work through event-sourced storage and history."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 09:01:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Preserved the pre-link composition as an atomic durable journal boundary with guarded Undo/Redo and explicitly labeled recovery for later edits. Verified unit, typecheck, and exact Chromium/WebKit package including stale two-tab acceptance.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📜️history/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/↩️linked-recovery/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/↩️linked-recovery/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-LINKED-COMPOSITION-UNDO-ON-RELOAD/assessment.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-LINKED-COMPOSITION-UNDO-ON-RELOAD/recovery.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-LINKED-COMPOSITION-UNDO-ON-RELOAD/recovery-browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-LINKED-COMPOSITION-UNDO-ON-RELOAD/stale-acceptance.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-LINKED-COMPOSITION-UNDO-ON-RELOAD/two-tab.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-LINKED-COMPOSITION-UNDO-ON-RELOAD/two-tab-evidence.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRESERVE-STAFFAGE-LINKED-COMPOSITION-UNDO-ON-RELOAD/verification.md"
+        }
+      ]
+    }
+  ]
+}

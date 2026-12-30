@@ -10,7 +10,7 @@ import type { ThreeCamera } from "@semio-tech/ui-react";
 import { useThree } from "../🎨️mesh-render/🟦️.tsx";
 import type { MeshVisuals } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
 import { type MeshStylePalette } from "../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
-import { GlbInstanceMesh, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel } from "../🧩️glb-surface/🟦️.tsx";
+import { GlbInstanceMesh, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel, openWorldGlbSource } from "../🧩️glb-surface/🟦️.tsx";
 import { GUMBALL_TRANSFORM_EPSILON } from "../🧮️gumball-math/🟦️.ts";
 import { raycastGroundPoint } from "../🎯️marquee-and-bridges/🟦️.tsx";
 
@@ -220,7 +220,7 @@ export function CatalogueDropGhost({ controllerId, hostRef, meshVisuals, palette
   return (
     <group position={preview.origin as [number, number, number]} quaternion={preview.rotation as [number, number, number, number] | undefined} scale={preview.scale as [number, number, number] | undefined} raycast={() => null}>
       {url ? (
-        <WorldMeshAsset url={url} fallback={fallback} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel}>
+        <WorldMeshAsset url={url} fallback={fallback} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel} openSource={openWorldGlbSource}>
           <GlbInstanceMesh url={url} color={style.meshColor} emissive={style.meshColor} emissiveIntensity={0.6} opacity={0.88} borderColor={palette.neutral.lineColor} revision="highlighted" pickEnabled={false} />
         </WorldMeshAsset>
       ) : fallback}

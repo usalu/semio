@@ -1,7 +1,7 @@
 //! 📉️ Continuous composite beams: flexibility-method statics of end, interior and cantilever spans with the cracked stiffness EI₂ over a fraction of the span at internal supports (EN 1994-1-1, 5.4.2.3), the resulting deflection curve and the station profiles of the checks.
 
 use super::constants::E_A;
-use super::SpanPosition;
+use super::{within, SpanPosition};
 use semio_s_plugin_norm_mechanics as mech;
 
 const CELLS: usize = 400;
@@ -56,18 +56,20 @@ impl Layout {
         let mut origin = 0.0;
         for (index, l) in self.lengths.iter().enumerate() {
             if x <= origin + l + EPS || index + 1 == self.lengths.len() {
-                return (index, (x - origin).clamp(0.0, *l));
+                return (index, within(x - origin, 0.0, *l));
             }
             origin += l;
         }
         (0, 0.0)
     }
 
-    fn internal_left(&self, span: usize) -> bool {
+    /// 📍️ Whether the left end of the span is a support with a hogging moment.
+    pub fn internal_left(&self, span: usize) -> bool {
         span > 0
     }
 
-    fn internal_right(&self, span: usize) -> bool {
+    /// 📍️ Whether the right end of the span is a support with a hogging moment.
+    pub fn internal_right(&self, span: usize) -> bool {
         span + 1 < self.lengths.len()
     }
 }

@@ -45,7 +45,7 @@ pub(crate) fn member_path(id: &str, field: &str) -> String {
     format!("members[id={id}].{field}")
 }
 
-pub(crate) fn length_grip(id: &str, entity: &EntityRef, name: &str, key: &str, anchor: Vec3, axis: Vec3, field: &str, base: f64, k: f64, range: (f64, f64), label: (&str, &str), kind: fn(Vec3) -> HandleKind) -> Grip {
+pub(crate) fn length_grip(id: &str, entity: &EntityRef, name: (&str, &str), key: &str, anchor: Vec3, axis: Vec3, field: &str, base: f64, k: f64, range: (f64, f64), label: (&str, &str), kind: fn(Vec3) -> HandleKind) -> Grip {
     Grip {
         id: format!("{id}/{key}"),
         entity: entity.clone(),
@@ -59,7 +59,7 @@ pub(crate) fn length_grip(id: &str, entity: &EntityRef, name: &str, key: &str, a
         range,
         step: 0.025,
         quantise: Some(Quantise::Round { step: 0.005 }),
-        name: loc(&format!("{name} {} handle", label.0), &format!("{name} Griff {}", label.1)),
+        name: loc(&format!("{} {} handle", name.0, label.0), &format!("{} Griff {}", name.1, label.1)),
     }
 }
 
@@ -119,7 +119,7 @@ pub(crate) fn diameter_grip(id: &str, entity: &EntityRef, layer: &str, centre: V
         base: diameter,
         k: 2.0,
         range: (BAR_DIAMETERS[0], BAR_DIAMETERS[BAR_DIAMETERS.len() - 1]),
-        step: 0.002,
+        step: 0.0005,
         quantise: Some(Quantise::Choice { values: BAR_DIAMETERS.to_vec() }),
         name: loc(&format!("Bar diameter handle of layer {layer}"), &format!("Stabdurchmesser-Griff der Lage {layer}")),
     }

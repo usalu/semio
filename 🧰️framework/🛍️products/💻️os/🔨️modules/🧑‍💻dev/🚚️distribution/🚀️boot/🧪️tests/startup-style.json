@@ -1,0 +1,13 @@
+{
+  "entry": "https://draw.example/assets/drawing.js",
+  "styles": [
+    "/assets/editor.css",
+    "/assets/widgets.css"
+  ],
+  "done": [
+    "load",
+    "error",
+    "timeout"
+  ],
+  "deadline": 3000
+}

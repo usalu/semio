@@ -1,31 +1,31 @@
-type AccessoryLink { accessoryId: String! required: Boolean! quantity: Int! }
-type CompositionLink { componentId: String! quantity: Int! }
 # 🧬️ Vdi3805 artifact schema — every field with its state class.
 
-
 type LocalizedText { locale: String! text: String! }
-type BuildingSystemNumber { systemCode: String! subsystem: String! sequence: Int! }
-type ExtensionFields { fields: [Vdi3805StringMapEntry!]! }
+type StatedZero { path: String! reason: String! }
+type BuildingSystemNumber { systemCode: String! subsystem: String! sequence: Long! }
+type ExtensionBag { fields: [Vdi3805StringMapEntry!]! }
 type ManufacturerFile {
   headerVersion: String!
   manufacturer: String!
   buildingSystemNumber: BuildingSystemNumber!
   created: String!
   charset: String!
-  recordCount: Int!
-  extensions: ExtensionFields!
+  recordCount: Long!
+  extensions: ExtensionBag!
 }
-type NativeRecord { family: String! fields: [String!]! extensions: ExtensionFields! }
+type NativeRecord { family: String! fields: [String!]! extensions: ExtensionBag! }
 type ValveHeatingAttributes { dn: Int! kvsM3S: Float! pressureClass: String! connectionType: String! authorityMin: Float! authorityMax: Float! }
 type RadiatorAttributes { standardOutputW: Float! heatExponentN: Float! lengthM: Float! heightM: Float! depthM: Float! connectionType: String! }
 type PumpHeatingAttributes { dnSuction: Int! dnDischarge: Int! nominalFlowM3S: Float! nominalHeadM: Float! motorPowerW: Float! hydraulicEfficiency: Float! qhCurveRef: String }
 type HeatGeneratorAttributes { nominalHeatOutputW: Float! fuelType: String! flowTempMaxC: Float! returnTempMinC: Float! }
-union SheetAttributes = ValveHeatingAttributes | RadiatorAttributes | PumpHeatingAttributes | HeatGeneratorAttributes | GenericAttributes
 type GenericAttribute { key: String! value: String! unit: String }
 type GenericAttributes { entries: [GenericAttribute!]! }
+union SheetAttributes = ValveHeatingAttributes | RadiatorAttributes | PumpHeatingAttributes | HeatGeneratorAttributes | GenericAttributes
 type Configuration { id: String! attributes: SheetAttributes! geometryRef: String functionRefs: [String!]! }
 type ProductIdentity { manufacturerCode: String! productGroup: String! articleNumber: String! }
-type Product {
+type AccessoryLink { accessoryId: String! required: Boolean! quantity: Long! }
+type CompositionLink { componentId: String! quantity: Long! }
+type CatalogueProduct {
   id: String!
   identity: ProductIdentity!
   title: [LocalizedText!]!
@@ -34,25 +34,57 @@ type Product {
   configuration: Configuration!
   accessories: [AccessoryLink!]!
   components: [CompositionLink!]!
-  extensions: ExtensionFields!
+  extensions: ExtensionBag!
 }
-type ManufacturerCatalog { file: ManufacturerFile! products: [Product!]! extensions: ExtensionFields! }
+type ManufacturerCatalog { file: ManufacturerFile! products: [CatalogueProduct!]! extensions: ExtensionBag! }
 type EditionId { year: Int! month: Int! }
 type BoundingBox { minX: Float! minY: Float! minZ: Float! maxX: Float! maxY: Float! maxZ: Float! }
-type GeometryConnection { id: String! medium: String! position: [Float!]! direction: [Float!]! diameterMm: Float }
-type ParametricGeometry { id: String! bbox: BoundingBox! connections: [GeometryConnection!]! parameters: [Vdi3805FloatMapEntry!]! }
+type ConnectionPoint { id: String! medium: String! position: [Float!]! direction: [Float!]! diameterMm: Float }
+type ParametricGeometry { id: String! bbox: BoundingBox! connections: [ConnectionPoint!]! parameters: [Vdi3805FloatMapEntry!]! }
 type CurvePoint { x: Float! y: Float! }
-type CharacteristicCurve { id: String! points: [CurvePoint!]! }
+type VdiUnit { symbol: String! kind: VdiQuantityKind! delta: Boolean! siFactor: Float! }
+type CharacteristicCurve { id: String! xUnit: VdiUnit! yUnit: VdiUnit! points: [CurvePoint!]! }
+type SecurityLimits { maxFileBytes: Long! maxRecords: Long! maxFieldLength: Long! maxNestingDepth: Long! }
+enum EditionProfileChoice { legacy current }
+enum VdiQuantityKind {
+  dimensionless
+  length
+  area
+  volume
+  mass
+  time
+  temperature
+  force
+  pressure
+  stress
+  moment
+  energy
+  energyPerArea
+  powerPerPerson
+  power
+  fanPower
+  thermalConductivity
+  thermalResistance
+  heatTransferCoefficient
+  airPermeability
+  ventilationRate
+  acceleration
+  velocity
+  massPerArea
+}
 type Vdi3805StringMapEntry { key: String! value: String! }
 type Vdi3805FloatMapEntry { key: String! value: Float! }
+type Vdi3805EditionProfileMapEntry { key: String! value: EditionProfileChoice! }
+type Vdi3805GeometryMapEntry { key: String! value: ParametricGeometry! }
+type Vdi3805CurveMapEntry { key: String! value: CharacteristicCurve! }
 
 type Vdi3805Artifact {
   catalog: ManufacturerCatalog! @state(class: ARTIFACT)
-  editionProfile: [Vdi3805StringMapEntry!]! @state(class: ARTIFACT)
+  editionProfile: [Vdi3805EditionProfileMapEntry!]! @state(class: ARTIFACT)
   correctionAsOf: EditionId! @state(class: ARTIFACT)
   strictMode: Boolean! @state(class: ARTIFACT)
   geometry: [Vdi3805GeometryMapEntry!]! @state(class: ARTIFACT)
   curves: [Vdi3805CurveMapEntry!]! @state(class: ARTIFACT)
+  limits: SecurityLimits! @state(class: ARTIFACT)
+  statedZeros: [StatedZero!] @state(class: ARTIFACT)
 }
-type Vdi3805GeometryMapEntry { key: String! value: ParametricGeometry! }
-type Vdi3805CurveMapEntry { key: String! value: CharacteristicCurve! }

@@ -8,7 +8,7 @@ import schema from"../🧬️schema/🔣️.json"with{type:"json"};
  * @see ../🧬️schema/🔣️.json */
 export const refreshYieldPolicyV1=Object.freeze({...schema.definitions.Server.const.refreshYield});
 export type RefreshYieldPolicyV1=typeof refreshYieldPolicyV1;
-export type RefreshYieldReasonV1="landing"|"interactive";
+export type RefreshYieldReasonV1="landing"|"interactive"|"asked";
 
 /** 📁️ Where waiting landings announce themselves, beneath the graph server directory of the checkout. */
 export function landingReadyDirectoryV1(root:string):string{return join(machinePathV1(root,".cache","f","graph-server"),"landing-ready");}
@@ -41,6 +41,12 @@ export function interactiveWaitingMillisecondsV1(waiters:readonly Readonly<{arri
 export function refreshYieldV1(input:Readonly<{landing:boolean;interactiveWaitingMilliseconds:number;ranMilliseconds:number}>,policy:RefreshYieldPolicyV1=refreshYieldPolicyV1):RefreshYieldReasonV1|undefined{
  if(input.landing)return"landing";
  return input.interactiveWaitingMilliseconds>=policy.interactiveWaitMilliseconds&&input.ranMilliseconds>=policy.interactiveRunMinimumMilliseconds?"interactive":undefined;
+}
+
+/** ⏱️ The time a refresh has worked, as {@link refreshYieldV1} counts it: from the beginning of its graph part, because the preparation before it is lost with every stop; a preparation counts only beyond `preparationMaximumMilliseconds` from the moment the read got its memory, and a read that still waits for memory holds nothing and has not worked. */
+export function refreshRanMillisecondsV1(input:Readonly<{preparingMs:number|undefined;graphBeganMs:number|undefined;nowMs:number}>,policy:RefreshYieldPolicyV1=refreshYieldPolicyV1):number{
+ const from=input.graphBeganMs??(input.preparingMs===undefined?undefined:input.preparingMs+policy.preparationMaximumMilliseconds);
+ return from===undefined?0:Math.max(0,input.nowMs-from);
 }
 
 /** 🔑️ The digest of what decides how a refresh ends: the code of the read, its declared limits and the files of `refreshInputFiles` (a missing file counts as missing). */

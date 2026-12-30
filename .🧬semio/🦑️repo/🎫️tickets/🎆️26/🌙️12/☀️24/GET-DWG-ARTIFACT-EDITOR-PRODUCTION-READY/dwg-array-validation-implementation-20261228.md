@@ -1,0 +1,9 @@
+# DWG array counts across editor entry points
+
+Named command arguments, typed commands and tool option fields now use the same integer conversion. Rectangular axes accept 1 through u32::MAX. Polar count accepts 2 through u32::MAX. Missing arguments retain session defaults. Malformed or nonfinite explicit arguments raise Input, while finite fractions and values outside the count range raise OutOfRange. A blank option field still leaves its prior value in place.
+
+Typed rectangular arrays accept no arguments, a pair of counts or counts followed by spacing. Typed polar arrays accept no arguments, a count or count and angle. New typed defaults are recorded only after the native drawing edit succeeds. The native edit still enforces the copy budget and geometry restrictions. Valid typed and named commands share the same selection and geometry application.
+
+The shared fixture covers 47 cases, including exact rectangular copy offsets, polar rotation, partial typed input, range boundaries, a refused native geometry request, selection, and unmodified drawing and option state after refusal. The independent Node model ran all 47 cases against the fixture included by the native test at 08:10 UTC (20261228T081034414Z-3571-e0zr0b). The Rust source and test modules parsed through Tree-sitter at 08:10 UTC (20261228T081050823Z-4437-hhi0yo). That check also exposed invalid comma-separated declarations in the existing drag regression, corrected to a tuple binding. Native interaction tests remain unexecuted. Even an isolated Rust compiler invocation was classified as a 3,584 MB Cargo grant behind the release preflight and was cancelled before it started.
+
+The serial release remained live at 08:11 UTC (20261228T070151311Z-85604-b6bu02), logging 4,093 seconds waiting for the first 2,048 MB admission. It had produced no snapshot, browser proof or Pages files.

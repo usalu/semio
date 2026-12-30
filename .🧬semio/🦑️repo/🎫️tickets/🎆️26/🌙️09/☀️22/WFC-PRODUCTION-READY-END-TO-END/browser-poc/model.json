@@ -1,0 +1,18 @@
+{
+  "name": "Road connections",
+  "directions": ["north", "east", "south", "west"],
+  "tiles": [
+    {"name": "Empty", "edges": [0,0,0,0]},
+    {"name": "Vertical", "edges": [1,0,1,0]},
+    {"name": "Horizontal", "edges": [0,1,0,1]},
+    {"name": "North east", "edges": [1,1,0,0]},
+    {"name": "East south", "edges": [0,1,1,0]},
+    {"name": "South west", "edges": [0,0,1,1]},
+    {"name": "West north", "edges": [1,0,0,1]},
+    {"name": "North east south", "edges": [1,1,1,0]},
+    {"name": "East south west", "edges": [0,1,1,1]},
+    {"name": "South west north", "edges": [1,0,1,1]},
+    {"name": "West north east", "edges": [1,1,0,1]},
+    {"name": "Crossing", "edges": [1,1,1,1]}
+  ]
+}

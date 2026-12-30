@@ -1,0 +1,13 @@
+{
+  "durable": {
+    "id": "doc-1",
+    "name": "Alpha",
+    "count": 12
+  },
+  "unsaved": {
+    "id": "doc-1",
+    "name": "edit-0000000000000000#65536",
+    "count": 99
+  },
+  "target": "Alpha copy"
+}

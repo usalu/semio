@@ -1,0 +1,5 @@
+# Analytic cylinder intersection
+
+The spatial engine defines the target as an analytic circular cylinder, centered at (radius, radius) and spanning z = 0 to height. Its verifier tests radial distance and its volume uses πr²h. The new helper intersects a signed-axis-permutation box with that circle analytically, then multiplies by the overlapping height. Other orientations return None. It shares the engine quaternion normalization and snapping. Invalid and unrepresentable inputs return None; near-degenerate floating-point results can be unrepresentable. It does not subtract obstacles or wall clearance.
+
+The neutral fixture covers full, quarter, half, tangent, contained, height-clipped and offset crossing cases. The standalone Rust harness passes these cases plus a quarter-turn and rejected oblique and invalid rotations. The independent polygon-clipping library oracle intersects each rectangle with a 16,384-sided inscribed circle and agrees within 1e-7 absolute/relative tolerance; this polygon is used only for validation, not runtime geometry. The engine fixture test is added but the full native build remains queued for capacity.

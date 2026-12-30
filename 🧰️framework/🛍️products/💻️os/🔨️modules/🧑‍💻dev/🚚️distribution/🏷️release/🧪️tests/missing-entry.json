@@ -1,0 +1,21 @@
+{
+  "html": "<!doctype html><html><head><title>Fixture</title><link rel=\"icon\" href=\"/icon.svg\"><script type=\"module\" src=\"/assets/draw.js\"></script></head><body><main></main></body></html>",
+  "module": "semio-boot-fixture.js",
+  "scenarios": [
+    {
+      "locale": "en-GB",
+      "message": "The editor could not start.",
+      "reload": "Reload"
+    },
+    {
+      "locale": "de_CH",
+      "message": "Der Editor konnte nicht gestartet werden.",
+      "reload": "Neu laden"
+    },
+    {
+      "locale": "fr",
+      "message": "The editor could not start. / Der Editor konnte nicht gestartet werden.",
+      "reload": "Reload / Neu laden"
+    }
+  ]
+}

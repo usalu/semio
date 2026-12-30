@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "cases": [
+    ["ordinary-script", null, "script", "missing", "absent", true],
+    ["held-script", "{\"version\":1,\"held\":true}", "script", "proof", "held", false],
+    ["old-native", "{\"version\":1,\"held\":true}", "installed", "old", "held", false],
+    ["wrong-digest", "{\"version\":1,\"held\":true}", "installed", "mismatch", "held", false],
+    ["forced-external", "{\"version\":1,\"held\":true}", "external", "proof", "held", false],
+    ["verified-native", "{\"version\":1,\"held\":true}", "installed", "proof", "held", true],
+    ["explicitly-released", "{\"version\":1,\"held\":false}", "script", "missing", "released", true],
+    ["duplicate-field", "{\"version\":1,\"held\":false,\"held\":false}", "installed", "proof", "invalid", false],
+    ["decimal-version", "{\"version\":1.0,\"held\":false}", "installed", "proof", "invalid", false],
+    ["reverse-field-order", "\n{ \"held\" : true, \"version\" : 1 }\t", "installed", "proof", "held", true],
+    ["malformed-json", "{\"version\":1,\"held\":false", "installed", "proof", "invalid", false],
+    ["escaped-field", "{\"\\u0076ersion\":1,\"held\":true}", "installed", "proof", "held", true],
+    ["duplicate-escaped-field", "{\"version\":1,\"held\":false,\"he\\u006cd\":false}", "installed", "proof", "invalid", false],
+    ["non-file-marker", "directory", "installed", "proof", "invalid", false],
+    ["missing-marker-with-fence", null, "script", "proof", "held", false, "{\"version\":1,\"held\":true}"],
+    ["cleared-marker-with-fence", "{\"version\":1,\"held\":false}", "installed", "old", "held", false, "{\"version\":1,\"held\":true}"],
+    ["verified-native-with-fence", null, "installed", "proof", "held", true, "{\"version\":1,\"held\":true}"],
+    ["invalid-fence", null, "installed", "proof", "invalid", false, "{\"version\":1,\"held\":false}"]
+  ]
+}

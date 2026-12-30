@@ -3,7 +3,6 @@ use super::scene::*;
 use super::*;
 use scene::projection_kit::test_support::assert_handle_laws;
 use model::En1998Snapshot;
-use semio_s_artifact_norm_en1998_inferences::check_full_seismic;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 
@@ -23,8 +22,13 @@ fn fixtures() -> Vec<(&'static str, En1998Snapshot)> {
     ]
 }
 
+/// 🧾️ The report as the product draws it: the units of the document, every check filed under its owner.
+pub(super) fn report_of(document: &En1998Snapshot) -> CheckReport {
+    norm::incremental_evaluation::evaluate_units::<semio_s_artifact_norm_en1998_inferences::En1998Units>(document)
+}
+
 fn scene_of(document: &En1998Snapshot) -> (StructuralScene, CheckReport) {
-    let report = check_full_seismic(document);
+    let report = report_of(document);
     let scene = project(&SceneInput { document, report: &report, placements: &[], revision: REVISION });
     (scene, report)
 }
@@ -102,12 +106,7 @@ fn golden_digests_match_the_committed_files() {
     for name in ["compliant_de_office", "noncompliant_de_office", "compliant_de_multipart", "full_showcase"] {
         let document = fixtures().into_iter().find(|f| f.0 == name).expect("fixture").1;
         let text = digest(&scene_of(&document).0).join("\n") + "\n";
-        let path = golden(name);
-        if std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some() || !path.exists() {
-            std::fs::create_dir_all(path.parent().expect("dir")).expect("create");
-            std::fs::write(&path, &text).expect("write golden");
-        }
-        assert_eq!(std::fs::read_to_string(&path).unwrap_or_default(), text, "{name}: rerun with SEMIO_UPDATE_GOLDEN=1 after an intended change");
+        scene::projection_kit::test_support::assert_golden(golden(name), &text);
     }
 }
 
@@ -214,7 +213,7 @@ fn drift_bar_length_is_proportional_to_the_utilisation() {
     let (scene, report) = scene_of(&document);
     for e in scene.entities.iter().filter(|e| e.entity.id.contains(":drift-") && !e.entity.id.ends_with(":drift-map")) {
         let Geometry::Solid(SolidGeometry { shape: SolidShape::Box { size, .. } }) = &e.geometry else { panic!("drift bar is a box") };
-        let util = e.utilisation.as_ref().map_or(0.0, |u| u.ratio).min(3.0);
+        let util = e.utilisation.as_ref().and_then(|u| u.ratio).unwrap_or(0.0).min(3.0);
         near(size.x, (util * 2.0).max(0.05), &e.entity.id);
         assert!(report.checks.iter().any(|c| Some(&c.id) == e.utilisation.as_ref().map(|u| &u.check_id)));
     }
@@ -226,7 +225,7 @@ fn seismic_joint_turns_red_when_the_gap_is_too_small() {
     let mut second = document.buildings[0].clone();
     second.id = "bldg-b".into();
     document.buildings.push(second);
-    let report = check_full_seismic(&document);
+    let report = report_of(&document);
     let tight = [Placement { entity_id: "bldg-b".into(), origin: Vec3::new(24.01, 0.0, 0.0), yaw: 0.0 }];
     let scene = project(&SceneInput { document: &document, report: &report, placements: &tight, revision: REVISION });
     let joint = scene.entities.iter().find(|e| e.entity.id.ends_with(":joint") && e.entity.id.starts_with("bldg-office:bldg-b")).expect("seismic joint");
@@ -268,6 +267,18 @@ fn vessels_towers_foundations_walls_and_bridges_are_projected() {
     }
 }
 
+/// 🌾️ The base shear drawn at a silo is the shear of its anchorage check, not the axial force of its wall.
+#[test]
+fn the_seismic_arrow_of_a_silo_shows_its_base_shear() {
+    let document = En1998Snapshot::compliant_de_multipart();
+    let (scene, report) = scene_of(&document);
+    let id = &document.silos[0].id;
+    let demand = |check: &str| report.checks.iter().find(|c| c.id == format!("en1998.4.{id}.{check}")).expect(check).computed.value;
+    let arrow = scene.entities.iter().find(|e| e.entity.id == format!("{id}:force")).expect("arrow");
+    assert_eq!(arrow.label.as_ref().expect("label").en, format!("Seismic base shear {:.0} kN of {id}", demand("anchor") / 1000.0));
+    assert!(demand("wall") > 2.0 * demand("anchor"));
+}
+
 #[test]
 fn a_wall_with_retained_water_projects_the_water_volume_its_thrust_and_a_live_grip() {
     let mut document = En1998Snapshot::compliant_de_multipart();
@@ -291,7 +302,7 @@ fn tie_and_slope_document() -> En1998Snapshot {
     second.supported_building_id = document.buildings[1].id.clone();
     document.foundations.push(second);
     let first = document.foundations[0].id.clone();
-    document.tie_beams = vec![model::En1998TieBeam { id: "tb-1".into(), foundation_a_id: first, foundation_b_id: "fd-2".into(), span: 6.0, width: 0.4, depth: 0.6, steel_area: 0.0012, steel_design_strength: 434.8e6, relative_displacement: 0.01, displacement_limit: 0.03 }];
+    document.tie_beams = vec![model::En1998TieBeam { id: "tb-1".into(), foundation_a_id: first, foundation_b_id: "fd-2".into(), span: 6.0, width: 0.4, depth: 0.6, steel_area: 0.0012, steel_design_strength: 434.8e6, relative_displacement: 0.01, displacement_limit: 0.03, displacement_limit_source: String::new() }];
     let layer = document.soil_layers[0].id.clone();
     document.slopes = vec![model::En1998Slope { id: "sl-1".into(), governing_layer_id: layer, height: 8.0, angle: 30.0, friction_angle: 24.0, cohesion: 0.0, topographic_amplification: 1.2, circle_centre_x: 4.0, circle_centre_z: 12.0, circle_radius: 13.0 }];
     document
@@ -406,6 +417,19 @@ fn scene_matches_the_numpy_oracle_for_spectra_forces_and_modes() {
     }
 }
 
+/// 🏚️ An irregular elevation lowers q to 0.8 q in the check; the drawn base shear follows it.
+#[test]
+fn the_drawn_base_shear_is_the_one_of_the_check_for_an_irregular_elevation() {
+    let mut document = fixtures().into_iter().find(|f| f.0 == "compliant_de_office").expect("fixture").1;
+    let regular = respond(&site(&document), &document.buildings[0]).systems[0].f_b;
+    document.buildings[0].elevation_regular = false;
+    let system = &respond(&site(&document), &document.buildings[0]).systems[0];
+    let report = report_of(&document);
+    let check = report.checks.iter().find(|c| c.id == format!("en1998.1.{}.{}.baseShear", document.buildings[0].id, system.id)).expect("base shear");
+    near(system.f_b, check.computed.value, "base shear");
+    assert!(system.f_b > regular, "{} against {regular}", system.f_b);
+}
+
 #[test]
 fn torsion_uses_the_plan_dimension_perpendicular_to_the_action() {
     let mut document = fixtures().into_iter().find(|f| f.0 == "compliant_de_office").expect("fixture").1;
@@ -423,7 +447,7 @@ fn torsion_uses_the_plan_dimension_perpendicular_to_the_action() {
         building.systems[0].direction = if direction == "y" { semio_s_artifact_norm_en1998_model::AnalysisDirection::Y } else { semio_s_artifact_norm_en1998_model::AnalysisDirection::X };
         let r = respond(&site, building);
         let (perpendicular, offset) = if direction == "y" { (30.0, 2.0) } else { (18.0, 1.0) };
-        near(r.systems[0].delta, 1.0 + 0.6 * (0.5 * perpendicular + offset) / perpendicular, "torsion factor");
+        near(r.systems[0].delta, 1.0 + 1.2 * (0.5 * perpendicular + offset) / perpendicular, "torsion factor");
     }
 }
 
@@ -477,7 +501,7 @@ fn rich_document() -> En1998Snapshot {
 
 #[test]
 fn pushover_reports_n2_performance_points_for_dl_sd_and_nc_in_ascending_order() {
-    let (document, report) = (En1998Snapshot::compliant_de_multipart(), check_full_seismic(&En1998Snapshot::compliant_de_multipart()));
+    let (document, report) = (En1998Snapshot::compliant_de_multipart(), report_of(&En1998Snapshot::compliant_de_multipart()));
     let building = &document.buildings[0];
     let diagram = capacity::pushover(&document, &report, building).expect("pushover");
     assert_eq!(diagram.validate(), Ok(()));
@@ -566,7 +590,11 @@ fn layered_soil_column_has_interface_handles_and_a_profile_diagram_with_a_table_
     assert!(!ids.contains("fd-1:liquefiable-layer"), "the single liquefiable layer is replaced by the soil column");
     let weak = scene.entities.iter().find(|e| e.entity.id == "sl-2").expect("weak layer");
     assert!(weak.utilisation.is_some(), "an assessed layer is bound to its own check");
-    assert!(scene.entities.iter().find(|e| e.entity.id == "sl-1").expect("clay layer").utilisation.is_none());
+    let uncounted = scene.entities.iter().find(|e| e.entity.id == "sl-1").expect("clay layer").utilisation.clone().expect("a wet layer without a blow count is bound to its open row");
+    assert_eq!(uncounted.status, scene::CheckStatus::Warning, "the scene draws an open row as a warning");
+    assert_eq!(uncounted.ratio, None, "an open row shows no ratio");
+    assert_eq!(report.checks.iter().find(|c| c.id == uncounted.check_id).expect("open row").status, norm::CheckStatus::UnverifiedBasis);
+    assert!(uncounted.check_id.ends_with(".layer.sl-1.liquefaction"), "{}", uncounted.check_id);
     let all = handles(&document, &[], &scene.entities.iter().map(|e| e.entity.clone()).collect::<Vec<_>>());
     assert_handle_laws(&all);
     for (id, thickness) in [("sl-1:interface", 3.0), ("sl-2:interface", 4.0), ("sl-3:interface", 6.0)] {
@@ -822,7 +850,7 @@ fn a_tank_shows_the_wall_pressure_the_sloshing_surface_and_the_freeboard_as_a_dr
     assert!(all.iter().any(|h| h.id == "tk-1:t" && h.writes_at_rest()[0].path.ends_with("tanks[id=tk-1].shellThicknessM")));
     let diagram = diagrams(&document, &report, None).into_iter().find(|d| d.id == "wall-pressure:tk-1").expect("pressure diagram");
     assert_eq!(diagram.validate(), Ok(()));
-    assert_eq!(diagram.table_twin.columns.len(), 5);
+    assert_eq!(diagram.table_twin.columns.len(), 6);
 }
 
 #[test]
@@ -1081,7 +1109,9 @@ fn the_storey_shear_and_drift_diagrams_match_the_forces_and_the_damage_limitatio
                     let binding = m.binding.as_ref().expect("binding");
                     assert!(binding.path.contains(&format!("buildings[id={}].storeys[id=", building.id)) && (binding.path.ends_with(".driftXM") || binding.path.ends_with(".driftYM")), "{}", binding.path);
                     let limit = building.storeys.iter().zip(&limits).find(|(s, _)| m.id.ends_with(&format!("-{}", s.id))).map_or(0.0, |(_, l)| *l);
-                    near(m.at.x, m.utilisation.expect("utilisation") * limit * 1000.0, "drift is the utilisation times the limit");
+                    let check = m.bound_check.as_deref().and_then(|id| scene::projection_kit::check_with(&report, id)).expect("drift check");
+                    assert_eq!(m.utilisation, check.rated_utilisation(), "{}", m.id);
+                    near(m.at.x, check.utilization * limit * 1000.0, "drift is the utilisation times the limit");
                 }
             }
         }
@@ -1089,9 +1119,20 @@ fn the_storey_shear_and_drift_diagrams_match_the_forces_and_the_damage_limitatio
 }
 
 #[test]
-fn storey_shears_accumulate_from_the_top_down() {
-    let shears = storey_response::storey_shears(&[1.0, 2.0, 3.0]);
-    assert_eq!(shears, vec![6.0, 5.0, 3.0]);
+fn storey_shears_accumulate_from_the_top_down_only_without_modes() {
+    let mut document = fixtures().into_iter().find(|f| f.0 == "compliant_de_office").expect("fixture").1;
+    let summed = |forces: &[f64]| (0..forces.len()).map(|i| forces[i..].iter().sum::<f64>()).collect::<Vec<_>>();
+    let system = respond(&site(&document), &document.buildings[0]).systems[0].clone();
+    for (got, want) in system.shears.iter().zip(summed(&system.forces)) {
+        near(*got, want, "lateral force method");
+    }
+    document.buildings[0].analysis_method = semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Mrs;
+    for storey in &mut document.buildings[0].storeys {
+        (storey.stiffness_x, storey.stiffness_y) = (2.0e8, 2.0e8);
+    }
+    let system = respond(&site(&document), &document.buildings[0]).systems[0].clone();
+    assert!(system.shears.iter().zip(summed(&system.forces)).all(|(got, sum)| *got <= sum * (1.0 + 1.0e-12)), "combined shears stay below the sum of combined forces");
+    assert!(system.shears.len() < 2 || system.shears[0] < summed(&system.forces)[0] * (1.0 - 1.0e-6));
 }
 
 #[test]
@@ -1104,7 +1145,7 @@ fn bridge_piers_carry_the_capacity_design_ratio_bearings_the_demand_arrow_and_th
         let check = report.checks.iter().find(|c| c.id == format!("en1998.2.br-1.pier.{pier}.shear")).expect("shear check");
         let binding = entity.utilisation.as_ref().expect("binding");
         assert_eq!(binding.check_id, check.id, "the pier is coloured by V_CD / V_Rd");
-        near(binding.ratio, check.utilization, "ratio equals the check utilisation");
+        near(binding.ratio.expect("rated"), check.utilization, "ratio equals the check utilisation");
         assert!(scene.annotations.iter().any(|a| a.id() == format!("{pier}:capacity-ratio")), "{pier}");
     }
     let mut demands = 0;
@@ -1217,6 +1258,23 @@ fn hoops_are_placed_one_per_spacing_along_the_shear_span() {
     assert!(buildings::hoop_positions(2.0, 0.0).is_empty());
     assert!(buildings::hoop_positions(0.0, 0.1).is_empty());
     assert_eq!(buildings::hoop_positions(1000.0, 0.01).len(), buildings::HOOPS_MAX);
+}
+
+#[test]
+fn a_hoop_layout_that_shows_only_a_part_says_how_many_hoops_are_missing() {
+    let full = buildings::HOOPS_MAX as f64;
+    assert!(buildings::partial_hoops(full * 0.5, 0.5).is_none() && buildings::partial_hoops(0.0, 0.1).is_none() && buildings::partial_hoops(2.0, 0.0).is_none());
+    let text = buildings::partial_hoops((full + 1.0) * 0.5, 0.5).expect("one hoop too many");
+    assert_eq!((text.en.as_str(), text.de.as_str()), ("The drawing shows 120 of 121 hoops.", "Die Zeichnung zeigt 120 von 121 B\u{fc}geln."));
+    let named = |document: &En1998Snapshot| -> Vec<String> { scene_of(document).0.annotations.iter().filter_map(|a| match a { Annotation::Label { id, .. } if id.ends_with(":hoops-shown") => Some(id.clone()), _ => None }).collect() };
+    let mut assessed = rich_document();
+    assert!(named(&assessed).is_empty());
+    assessed.assessments[0].stirrup_spacing_m = assessed.assessments[0].shear_span_m / 200.5;
+    assert_eq!(named(&assessed), [format!("{}:hoops-shown", assessed.assessments[0].id)]);
+    let mut region = En1998Snapshot::full_showcase();
+    assert!(named(&region).is_empty());
+    region.critical_regions[0].hoop_spacing_m = region.critical_regions[0].hooped_length_m / 200.5;
+    assert_eq!(named(&region), [format!("{}:hoops-shown", region.critical_regions[0].id)]);
 }
 
 #[test]
@@ -1353,6 +1411,10 @@ fn a_computed_pier_is_coloured_by_ei_eff_over_ei_gross_and_shows_its_moment_curv
     assert!(diagram.markers.iter().any(|m| m.id == format!("reference:yield-{id}")) && diagram.markers.iter().any(|m| m.id == format!("reference:ultimate-{id}")));
     assert!(diagram.series.len() == 2 && diagram.table_twin.columns.len() == 2);
     assert!(report.checks.iter().any(|c| c.id.ends_with(&format!(".pier.{id}.stiffness"))));
+    let shear = report.checks.iter().find(|c| c.id.ends_with(&format!(".pier.{id}.shear"))).expect("shear");
+    assert_eq!(shear.rated_utilisation(), None, "the section exceeds the entered M_Rd, so the capacity shear is open");
+    let bound = entity.utilisation.as_ref().expect("bound");
+    assert!(bound.ratio.is_some() && bound.status == scene::CheckStatus::Warning, "an open shear leaves the pier its other checks and its colour field: {bound:?}");
 }
 
 #[test]
@@ -1379,8 +1441,9 @@ fn tie_beams_slopes_and_placements_are_registered_kinds_with_pickable_scene_enti
     }
 }
 
-fn region_checks(report: &CheckReport, region: &model::En1998CriticalRegion, suffixes: &[&str]) -> Vec<(String, f64)> {
-    suffixes.iter().filter_map(|s| report.checks.iter().find(|c| c.id == format!("en1998.1.bldg-office.region.{}.{s}", region.id))).map(|c| (c.id.clone(), c.utilization)).collect()
+fn governing_region_check(report: &CheckReport, region: &model::En1998CriticalRegion, suffixes: &[&str]) -> Option<(String, f64)> {
+    let ids: Vec<String> = suffixes.iter().map(|s| format!("en1998.1.bldg-office.region.{}.{s}", region.id)).collect();
+    semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|c| ids.contains(&c.id))).map(|c| (c.id.clone(), c.utilization))
 }
 
 #[test]
@@ -1392,12 +1455,11 @@ fn a_critical_region_carries_a_hoop_layout_coloured_by_its_hoop_checks() {
     assert_eq!(hoops.len(), buildings::hoop_positions(region.hooped_length_m, region.hoop_spacing_m).len());
     assert!(!hoops.is_empty());
     assert!(hoops.iter().all(|e| e.layer == kit::LAYER_REGIONS && e.accessible_detail.en.contains("effectiveness") && e.accessible_detail.de.contains("Wirksamkeit")));
-    let governing = region_checks(&report, region, &["hoopDiameter", "hoopSpacing", "barSpacing", "confinement", "omegaWdMin"]).into_iter().fold(("".to_owned(), 0.0), |best, next| if next.1 > best.1 { next } else { best });
-    assert!(!governing.0.is_empty());
+    let governing = governing_region_check(&report, region, &["hoopDiameter", "hoopSpacing", "barSpacing", "confinement", "omegaWdMin"]).expect("hoop checks");
     for hoop in &hoops {
         let binding = hoop.utilisation.as_ref().expect("coloured by the hoop checks");
         assert_eq!(binding.check_id, governing.0);
-        near(binding.ratio, governing.1, "hoop colour ratio");
+        near(binding.ratio.expect("rated"), governing.1, "hoop colour ratio");
     }
     let member = scene.entities.iter().find(|e| e.entity.id == format!("{}:region", region.id)).expect("member glyph");
     assert!(member.utilisation.as_ref().is_some_and(|u| u.check_id.ends_with(".length") || u.check_id.ends_with(".rhoTot")));
@@ -1411,7 +1473,7 @@ fn a_wide_hoop_spacing_turns_the_hoops_of_the_region_non_compliant() {
     let (scene, _) = scene_of(&document);
     let hoop = scene.entities.iter().find(|e| e.entity.id == format!("{id}:hoop:1")).expect("first hoop");
     let binding = hoop.utilisation.as_ref().expect("bound");
-    assert!(binding.ratio > 1.0 && binding.status == scene::CheckStatus::Fail, "{binding:?}");
+    assert!(binding.ratio.is_some_and(|ratio| ratio > 1.0) && binding.status == scene::CheckStatus::Fail, "{binding:?}");
 }
 
 #[test]
@@ -1462,7 +1524,7 @@ fn modal_regularity_and_limit_state_checks_bind_to_their_owner_entity() {
         assert_eq!(bound.is_some(), owned > 0, "{id}");
         let entity = scene.entities.iter().find(|e| e.entity.id == id).unwrap_or_else(|| panic!("{id}"));
         if let Some(worst) = bound {
-            assert!(entity.utilisation.as_ref().is_some_and(|u| u.ratio > 0.0 || worst.ratio == 0.0), "{id}");
+            assert!(entity.utilisation.as_ref().is_some_and(|u| u.ratio == worst.ratio || u.ratio.is_some_and(|ratio| ratio > 0.0)), "{id}");
         }
     }
 }
@@ -1607,6 +1669,20 @@ fn the_cyclic_ratio_diagram_marks_the_liquefied_layer_where_the_stress_exceeds_t
     assert!(r_u.values.iter().all(|v| (0.0..=1.0).contains(v)) && r_u.values.iter().any(|v| *v >= 0.0));
 }
 
+/// 🎨️ A marker with the ratio of a check is calm only while that check passes, and a failed check whose own ratio it shows is an error.
+#[test]
+fn no_marker_colour_contradicts_the_verdict_of_its_check() {
+    for (name, document) in fixtures() {
+        let (_, report) = scene_of(&document);
+        for marker in diagrams(&document, &report, None).iter().flat_map(|d| &d.markers).filter(|m| m.utilisation.is_some()) {
+            let Some(check) = marker.bound_check.as_deref().and_then(|id| scene::projection_kit::check_with(&report, id)) else { continue };
+            assert!(marker.tone != Tone::Info || check.status == norm::CheckStatus::Pass, "{name} {}: {:?} looks like a pass", marker.id, check.status);
+            assert!(marker.tone != Tone::Neutral || matches!(check.status, norm::CheckStatus::Info | norm::CheckStatus::NotApplicable), "{name} {}: {:?} without a colour", marker.id, check.status);
+            assert!(marker.id.starts_with("shear-") || check.status != norm::CheckStatus::Fail || marker.tone == Tone::Error, "{name} {}: {:?} toned {:?}", marker.id, check.status, marker.tone);
+        }
+    }
+}
+
 #[test]
 fn the_basis_badge_follows_the_document_annex_in_the_scene_and_every_diagram() {
     scene::projection_kit::test_support::assert_basis_follows_annex(norm::NormFamilyId::En1998, |annex| {
@@ -1615,4 +1691,141 @@ fn the_basis_badge_follows_the_document_annex_in_the_scene_and_every_diagram() {
         let (scene, report) = scene_of(&document);
         (scene, diagrams(&document, &report, None))
     });
+}
+
+/// 🔤️ The drawing names categories, bearings and diaphragm materials in both languages; the form reads the same fixture.
+#[test]
+fn the_drawing_names_every_choice_as_the_shared_fixture_does() {
+    let names: Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/drawing-names.json")).expect("names");
+    let rows = |key: &str| names[key].as_array().expect("rows").clone();
+    let same = |row: &Value, (en, de): (&str, &str)| assert_eq!((row["en"].as_str(), row["de"].as_str()), (Some(en), Some(de)), "{row}");
+    for row in rows("categories") {
+        same(&row, structure_views::names::category(serde_json::from_value(row["value"].clone()).expect("category")));
+    }
+    for row in rows("devices") {
+        same(&row, structure_views::names::device(serde_json::from_value(row["value"].clone()).expect("device")));
+    }
+    for row in rows("materials") {
+        same(&row, structure_views::names::diaphragm_material(serde_json::from_value(row["value"].clone()).expect("material")));
+    }
+    let (scene, _) = scene_of(&En1998Snapshot::compliant_de_multipart());
+    let text = serde_json::to_string(&scene.entities.iter().map(|e| (&e.accessible_name.de, &e.accessible_detail.de)).collect::<Vec<_>>()).expect("text");
+    for internal in ["TrafficRoadSevere", "Elastomeric", "SteelDeck", "Kl1", "Kl2", "Kl3"] {
+        assert!(!text.contains(internal), "{internal}");
+    }
+}
+
+/// 🫙️ The example with its site and without a single row.
+fn emptied(annex: norm::AnnexChoice) -> En1998Snapshot {
+    En1998Snapshot { buildings: vec![], bridges: vec![], assessments: vec![], silos: vec![], tanks: vec![], foundations: vec![], retaining_walls: vec![], towers: vec![], soil_layers: vec![], diaphragms: vec![], accelerograms: vec![], piers: vec![], bearings: vec![], joints: vec![], placements: vec![], tie_beams: vec![], slopes: vec![], isolation_systems: vec![], pier_bases: vec![], critical_regions: vec![], cases: vec![], tank_shell_assessments: vec![], stated_zeros: None, ..En1998Snapshot::example(annex) }
+}
+
+/// 🔩️ The check of a joint is filed under the joint, not under its building: its outcome selects the joint.
+#[test]
+fn the_check_of_a_joint_selects_the_joint() {
+    let document = En1998Snapshot::noncompliant_de_office().with_example_joints(true);
+    let report = report_of(&document);
+    for joint in &document.joints {
+        let id = format!("en1998.1.{}.capacityDesign.joint.{}", joint.building_id, joint.id);
+        assert_eq!(kit::focus_of_outcome(&document, &report, &id).as_deref(), Some(joint.id.as_str()), "{id}");
+    }
+    assert!(!document.joints.is_empty());
+}
+
+/// 🫙️ A document without a row shows the neutral project site alone, and the legend of materials is left out while nothing has a material.
+#[test]
+fn an_emptied_document_shows_the_project_site() {
+    for annex in [norm::AnnexChoice::En, norm::AnnexChoice::De] {
+        let document = emptied(annex);
+        let scene = live_scene_of(&document, &report_of(&document));
+        assert_eq!(scene.validate(), Ok(()), "{annex:?}");
+        assert_eq!(scene.entities.iter().map(|e| e.entity.id.as_str()).collect::<Vec<_>>(), [scene::projection::SITE_ENTITY], "{annex:?}");
+        assert!(scene.legends.iter().all(|legend| legend.id != "roles"), "{annex:?}");
+    }
+}
+
+/// 🗣️ The utilisation an entity tells is the one it is coloured by, also when a worse check of its owner replaced the first one.
+#[test]
+fn the_text_of_an_entity_tells_the_utilisation_it_is_coloured_by() {
+    for (name, document) in fixtures() {
+        for entity in scene_of(&document).0.entities.iter().filter(|entity| entity.accessible_detail.en.contains(", utilisation ")) {
+            let (en, de) = kit::utilisation_words(&entity.utilisation);
+            assert!(!en.is_empty() && entity.accessible_detail.en.ends_with(&en) && entity.accessible_detail.de.ends_with(&de), "{name} {}: {:?} {:?}", entity.entity.id, entity.accessible_detail, entity.utilisation);
+        }
+    }
+}
+
+/// 🔎️ The numbers of `text` written with the decimal sign `sign`; the numbers of clauses, tables and standards are no decimals.
+fn decimals(text: &str, sign: char) -> Vec<String> {
+    let words: Vec<&str> = text.split(|c: char| !(c.is_alphanumeric() || matches!(c, '.' | ',' | '-' | '_' | '§'))).filter(|word| !word.is_empty()).collect();
+    let digits = |part: &str| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit());
+    let cites = |word: &str| matches!(word, "Tabelle" | "Table" | "Tab." | "NA") || word.starts_with("199") && word.trim_end_matches(',').split('-').all(digits);
+    let decimal = |word: &str| word.trim_matches(['.', ',']).trim_start_matches('-').split_once(sign).is_some_and(|(whole, rest)| digits(whole) && digits(rest.split('e').next().unwrap_or_default()));
+    let cited = |at: usize| at > 0 && cites(words[at - 1]);
+    let continues = |at: usize| at > 1 && matches!(words[at - 1], "und" | "and") && decimal(words[at - 2]) && cited(at - 2);
+    words.iter().enumerate().filter(|(at, word)| decimal(word) && !cited(*at) && !continues(*at)).map(|(_, word)| (*word).to_owned()).collect()
+}
+
+/// 🔟️ Every bilingual text of the scene and of the diagrams writes the comma in German and the point in English.
+#[test]
+fn the_numbers_of_the_drawing_have_the_decimal_sign_of_their_language() {
+    assert_eq!(decimals("T = 0.35 s, EN 1998-1, 4.3 und Tabelle 5.1, 4.3.3.3; 1,3", '.'), ["0.35"]);
+    assert_eq!(decimals("zwischen 0.7 und 1.5 (EN 1998-2, 2.1 und 3.2)", '.'), ["0.7", "1.5"]);
+    let (mut wrong, mut read) = (BTreeSet::new(), 0);
+    let (mut names, mut internal) = (BTreeSet::new(), BTreeSet::new());
+    compound_names(&serde_json::to_value(En1998Snapshot::full_showcase()).expect("showcase"), &mut names);
+    assert!(names.len() > 200, "{}", names.len());
+    let joints = ("joints", En1998Snapshot::compliant_de_office().with_example_joints(false));
+    for (_, document) in fixtures().into_iter().chain([joints]) {
+        let (scene, report) = scene_of(&document);
+        for shown in std::iter::once(canonical_json(&scene)).chain(diagrams(&document, &report, None).iter().map(canonical_json)) {
+            for pair in shown.split("{\"de\":\"").skip(1) {
+                let (de, rest) = pair.split_once("\",\"en\":\"").expect("a text holds both languages");
+                let en = rest.split("\"}").next().unwrap_or_default();
+                read += 1;
+                if !decimals(de, '.').is_empty() || !decimals(en, ',').is_empty() {
+                    wrong.insert(format!("{de} | {en}"));
+                }
+                if [de, en].iter().any(|text| text.contains("[id=") || text.split(|letter: char| !letter.is_alphanumeric()).any(|word| names.contains(word))) {
+                    internal.insert(format!("{de} | {en}"));
+                }
+            }
+        }
+    }
+    assert!(read > 1000, "{read} texts read");
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    assert!(internal.is_empty(), "a text of a drawing names an internal field: {internal:#?}");
+}
+
+/// 🏷️ The compound names of the fields and lists below `value`.
+fn compound_names(value: &Value, names: &mut BTreeSet<String>) {
+    match value {
+        Value::Object(entries) => entries.iter().for_each(|(name, inner)| {
+            names.extend(Some(name.clone()).filter(|name| name.contains(char::is_uppercase)));
+            compound_names(inner, names);
+        }),
+        Value::Array(rows) => rows.iter().for_each(|row| compound_names(row, names)),
+        _ => {}
+    }
+}
+
+/// 🚨️ The live scene of the new document, of every shipped example and of a document without a row is accepted by the validator and draws as many entities as the plain projection.
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    let shipped = [
+        ("new", En1998Snapshot::default()),
+        ("emptied-en", emptied(norm::AnnexChoice::En)),
+        ("emptied-de", emptied(norm::AnnexChoice::De)),
+        ("seismic-rc-frame", En1998Snapshot::compliant_de_office().with_example_joints(false)),
+        ("seismic-rc-frame-fail", En1998Snapshot::noncompliant_de_office().with_example_joints(true)),
+        ("seismic-multipart", En1998Snapshot::compliant_de_multipart().with_example_joints(false)),
+        ("seismic-multipart-fail", En1998Snapshot::noncompliant_de_multipart().with_example_joints(true)),
+    ];
+    for (name, document) in fixtures().into_iter().chain(shipped) {
+        let report = report_of(&document);
+        let plain = project(&SceneInput { document: &document, report: &report, placements: &scene::projection_kit::placements_of(&document), revision: REVISION });
+        let live = live_scene_of(&document, &report);
+        assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}: {}", live.description.en);
+        assert_eq!(live.entities.len(), plain.entities.len(), "{name}");
+    }
 }

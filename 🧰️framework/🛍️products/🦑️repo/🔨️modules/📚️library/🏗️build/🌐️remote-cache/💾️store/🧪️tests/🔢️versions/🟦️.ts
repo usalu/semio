@@ -24,7 +24,7 @@ test("three versions of one slot with two kept: one superseded entry, the blob o
   }
   await store.collect();
   const counted=store.versions();
-  expect(counted).toMatchObject({versionsPerSlot:2,slots:1,withHistory:1,kept:2,superseded:1,supersededBlobs:1,supersededBytes:blobs[0]!.length});
+  expect(counted).toMatchObject({versionsPerSlot:2,slots:1,withHistory:1,kept:2,superseded:1,supersededBlobs:1,supersededBytes:4096});
   expect(store.usage().entries).toBeGreaterThanOrEqual(3);
   const journal=join(store["root"] as string,".retention","versions.jsonl");
   expect(existsSync(journal)).toBe(true);expect(JSON.parse(readFileSync(journal,"utf8").trim().split("\n").at(-1)!)).toMatchObject({versionsPerSlot:2,superseded:1});

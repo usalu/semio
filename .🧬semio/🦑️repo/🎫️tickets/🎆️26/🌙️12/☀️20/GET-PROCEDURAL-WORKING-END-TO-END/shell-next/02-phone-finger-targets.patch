@@ -1,0 +1,32 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
+@@ -822,10 +822,8 @@
+   max-height: none;
+ }
+ 
+-/* 👆️ Tablet is touch, including a desktop-width window pinned to tablet: every control of the
+-   framework is at least the finger target, not only the slots that already grew under `.touch`.
+-   A phone keeps its own sizes — this is the tablet device, not every coarse pointer. */
+-[data-ui-device="tablet"] :where(
++/* 👆️ Tablet and phone are touch, including a window of another width pinned to either: every control of the framework is at least the finger target, not only the slots that already grew under `.touch`. */
++:is([data-ui-device="tablet"], [data-ui-device="mobile"]) :where(
+   button,
+   [role="button"],
+   [role="tab"],
+@@ -877,13 +875,13 @@
+   max-height: none;
+ }
+ 
+-[data-ui-device="tablet"] :is(nav, header, footer, [data-slot="navbar"], [data-slot="footer"]) :where(a[href], button) {
++:is([data-ui-device="tablet"], [data-ui-device="mobile"]) :is(nav, header, footer, [data-slot="navbar"], [data-slot="footer"]) :where(a[href], button) {
+   min-width: var(--layout-touch-min);
+   min-height: var(--layout-touch-min);
+ }
+ 
+-[data-ui-device="tablet"] label:has(input[type="checkbox"]),
+-[data-ui-device="tablet"] label:has(input[type="radio"]) {
++:is([data-ui-device="tablet"], [data-ui-device="mobile"]) label:has(input[type="checkbox"]),
++:is([data-ui-device="tablet"], [data-ui-device="mobile"]) label:has(input[type="radio"]) {
+   min-height: var(--layout-touch-min);
+ }
+ 

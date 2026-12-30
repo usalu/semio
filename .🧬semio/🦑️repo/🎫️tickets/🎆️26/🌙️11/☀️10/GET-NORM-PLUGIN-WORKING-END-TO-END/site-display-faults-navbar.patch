@@ -1,0 +1,95 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔝️Navbar/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔝️Navbar/🟦️.tsx
+@@ -125,11 +125,16 @@
+   return occupiedWidths.reduce((total, item) => total + item, centeredWidth) > width;
+ }
+ 
++/** 🤏️ Width the centered controls shrink to when they do not fit between the edge controls; `null` keeps their natural width, also where less than a usable band is left. */
++export function navbarFittedWidthV1(natural: number, free: number): number | null {
++  return natural > free && free >= 320 ? free : null;
++}
++
+ /** 🧭 Keeps centered controls together and moves them past edge controls when their shared band fills. */
+ function NavbarBandBody({ normalItems, centeredItems, trailing }: { normalItems: NavbarItem[]; centeredItems: NavbarItem[]; trailing?: React.ReactNode }) {
+   const rowRef = React.useRef<HTMLDivElement | null>(null);
+   const centerRef = React.useRef<HTMLDivElement | null>(null);
+-  const [layout, setLayout] = React.useState<{ left: number; scroll: boolean } | null>(null);
++  const [layout, setLayout] = React.useState<{ left: number; scroll: boolean; width: number | null } | null>(null);
+   React.useLayoutEffect(() => {
+     const row = rowRef.current;
+     if (!row || typeof ResizeObserver !== "function") return;
+@@ -142,15 +147,24 @@
+           const rect = child.getBoundingClientRect();
+           return { left: rect.left - bounds.left, right: rect.right - bounds.left };
+         });
+-      const centerWidth = centerRef.current?.getBoundingClientRect().width ?? 0;
++      const center = centerRef.current;
++      const held = center?.style.width ?? "";
++      const fitted = center?.hasAttribute("data-navbar-fit") ?? false;
++      center?.removeAttribute("data-navbar-fit");
++      if (center) center.style.width = "";
++      const natural = center?.getBoundingClientRect().width ?? 0;
++      if (center) center.style.width = held;
++      if (fitted) center?.setAttribute("data-navbar-fit", "");
+       const free = navbarFreeBandV1(bounds.width, occupied);
++      const width = navbarFittedWidthV1(natural, free.right - free.left);
++      const centerWidth = width ?? natural;
+       const append = navbarNeedsScrollRail(bounds.width, occupied.map(span => span.right - span.left), centerWidth) || centerWidth > free.right - free.left;
+       const rightEdge = Math.max(0, ...occupied.map(span => span.right));
+       const leftEdge = Math.min(bounds.width, ...occupied.map(span => span.left));
+       const afterControls = getComputedStyle(row).direction === "rtl" ? leftEdge - centerWidth : rightEdge;
+-      const left = append ? afterControls : navbarCenteredLeftV1(bounds.width, free, centerWidth);
++      const left = width !== null ? free.left : append ? afterControls : navbarCenteredLeftV1(bounds.width, free, centerWidth);
+       const scroll = left < 0 || leftEdge < 0 || Math.max(rightEdge, left + centerWidth) > bounds.width || row.scrollWidth > row.clientWidth;
+-      setLayout(previous => previous?.left === left && previous.scroll === scroll ? previous : { left, scroll });
++      setLayout(previous => previous?.left === left && previous.scroll === scroll && previous.width === width ? previous : { left, scroll, width });
+     };
+     const observer = new ResizeObserver(measure);
+     const observe = () => {
+@@ -162,6 +176,7 @@
+     };
+     const mutations = new MutationObserver(observe);
+     mutations.observe(row, { childList: true, subtree: true, characterData: true });
++    if (centerRef.current) mutations.observe(centerRef.current, { childList: true, subtree: true, characterData: true });
+     observe();
+     return () => {
+       observer.disconnect();
+@@ -179,7 +194,7 @@
+         {trailing}
+       </div>
+       {centeredItems.length > 0 && (
+-        <div ref={centerRef} className="absolute top-0 flex h-full w-max items-center" style={layout ? { left: layout.left } : { left: "50%", transform: "translateX(-50%)" }}>
++        <div ref={centerRef} data-navbar-fit={layout?.width == null ? undefined : ""} className="absolute top-0 flex h-full w-max items-center" style={layout ? { left: layout.left, width: layout.width ?? undefined } : { left: "50%", transform: "translateX(-50%)" }}>
+           {centeredItems.map((item, index) => (
+             <div key={item.key ?? index} data-slot="navbar-centered" data-shared-border-group="" className={cn("h-full flex items-center", item.className)}>
+               {item.content}
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
+@@ -7397,6 +7397,27 @@
+ [data-layered-overview]:has(> [data-layered-overview-button]) [data-layered-strip] [data-slot="navbar"] {
+   padding-inline-end: var(--layered-overview-inset, 0px);
+ }
++/* 🤏️ Centered navbar controls wider than the free band shrink into it: names give way first, then every label ends in an ellipsis, so no control leaves the screen. */
++[data-navbar-fit] *:not(svg, svg *) {
++  min-width: 0;
++}
++[data-navbar-fit] > [data-slot="navbar-centered"],
++[data-navbar-fit] [data-slot="button-group"],
++[data-navbar-fit] [data-slot="button-group-item"] {
++  flex: 0 1 auto;
++  width: auto;
++  overflow: hidden;
++}
++[data-navbar-fit] [data-slot="button-group-item"] {
++  display: block;
++  white-space: nowrap;
++  text-overflow: ellipsis;
++}
++[data-navbar-fit] [data-slot="shared-border-row-cell"],
++[data-navbar-fit] [data-slot="select-trigger"] {
++  flex: 0 100 auto;
++  overflow: hidden;
++}
+ /* 🧱️ A column of several parts, other columns or surfaces keeps its content height and the window scrolls it; its trees take their own height instead of equal shares. A tree alone stays bounded and scrolls itself, and a 3D world keeps filling its window. */
+ [data-slot="window-dead-line-scroll"] [data-ui-stack="hug"] [data-ui-stack="hug"],
+ [data-slot="window-dead-line-scroll"] > [data-ui-stack="hug"]:has(> :nth-child(2), > [data-ui-stack], > [data-window-content-layout]):not(:has(> [data-ui-surface-kind="world-3d"])) {

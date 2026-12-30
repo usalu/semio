@@ -1,0 +1,9 @@
+# Draw serving a verified asset after cache eviction
+
+A returning controlled page can miss the shared content cache, download and verify a release asset, and then lose the cached bytes before the worker reads the response. The worker previously fetched the same asset again. Shared transfers now expose a verified response factory to foreground waiters. The worker still uses a present cache response. If the read misses or cache access fails after the transfer, each waiter receives a fresh body from the verified bytes already in memory.
+
+The loopback fixture simulates a successful cache write that consumes the response but immediately loses the entry. Two concurrent GETs and one HEAD caused two origin transfers before the fix and one now. Both GET responses are byte-exact against the published manifest and HEAD has the right metadata without a body. A subsequent corrupt response is rejected for all waiters and triggers one in-flight update check. It can be retried later, and this path does not claim offline readiness.
+
+A cancelled fill cannot deliver a factory if a cache write finishes afterward. The cancellation regression reproduced that callback before the guard and passed afterward. The launcher and service worker tests pass 109 of 109 across 19 files. The controlled Vite release passed verified staging and digest-pinned promotion to a temporary directory. Production asset size and browser memory savings were not measured in this fixture.
+
+The production inventory verifier inspected the real Pages checkout in installed-release mode (run `20261230T022121558Z-78039-qjazye`) and rejected it as preview. The exact native descriptor and Vite browser build runs are still live in local capacity admission. The stable Draw Vite source witness is still missing, and the shared BrowserStore entry point lacks the archive custody operations.

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "budgets": [0, 1, 3, 4096],
+  "cases": [
+    { "id": "psd-three-rows", "fileVersion": 1, "rows": 3, "rowBytes": 128, "table": [0,2,0,3,0,4], "available": 9, "expect": "ok", "total": 9 },
+    { "id": "psb-two-rows", "fileVersion": 2, "rows": 2, "rowBytes": 128, "table": [0,0,0,2,0,0,0,4], "available": 6, "expect": "ok", "total": 6 },
+    { "id": "empty-table", "fileVersion": 1, "rows": 0, "rowBytes": 0, "table": [], "available": 0, "expect": "ok", "total": 0 },
+    { "id": "zero-width-row", "fileVersion": 1, "rows": 1, "rowBytes": 0, "table": [0,0], "available": 0, "expect": "ok", "total": 0 },
+    { "id": "max-psd-count", "fileVersion": 1, "rows": 1, "rowBytes": 4194240, "table": [255,255], "available": 65535, "expect": "ok", "total": 65535 },
+    { "id": "psb-wide-count", "fileVersion": 2, "rows": 1, "rowBytes": 1, "table": [0,1,0,0], "available": 65536, "expect": "ok", "total": 65536 },
+    { "id": "partial-table", "fileVersion": 1, "rows": 2, "rowBytes": 1, "table": [0,2,0], "available": 20, "expect": "truncated-table" },
+    { "id": "extra-table-byte", "fileVersion": 2, "rows": 1, "rowBytes": 1, "table": [0,0,0,2,0], "available": 20, "expect": "malformed-table" },
+    { "id": "insufficient-rle-row", "fileVersion": 1, "rows": 1, "rowBytes": 65, "table": [0,1], "available": 1, "expect": "short-row" },
+    { "id": "incomplete-compressed-channel", "fileVersion": 1, "rows": 2, "rowBytes": 128, "table": [0,2,0,3], "available": 4, "expect": "truncated-data" },
+    { "id": "row-error-precedes-data-extent", "fileVersion": 1, "rows": 2, "rowBytes": 128, "table": [0,3,0,1], "available": 1, "expect": "short-row" }
+  ]
+}

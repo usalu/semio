@@ -1,0 +1,10 @@
+{
+  "packages": [
+    { "directory": "📦️packages/🦀️rust", "name": "semio-framework-surface-paint", "depends": ["semio-framework-surface-paint-model", "semio-framework-surface-paint-transform-gesture", "semio-framework-surface-paint-snapping", "semio-framework-surface-paint-rulers", "semio-framework-surface-paint-pixel-keys"] },
+    { "directory": "🧬️model/📦️packages/🦀️rust", "name": "semio-framework-surface-paint-model", "depends": ["semio-framework-surface-paint-pixel-keys"] },
+    { "directory": "🧲️snapping/📦️packages/🦀️rust", "name": "semio-framework-surface-paint-snapping", "depends": [] },
+    { "directory": "🔄️transform-gesture/📦️packages/🦀️rust", "name": "semio-framework-surface-paint-transform-gesture", "depends": [] },
+    { "directory": "🎹️pixel-keys/📦️packages/🦀️rust", "name": "semio-framework-surface-paint-pixel-keys", "depends": [] },
+    { "directory": "📏️rulers/📦️packages/🦀️rust", "name": "semio-framework-surface-paint-rulers", "depends": ["semio-framework-surface-paint-snapping"] }
+  ]
+}

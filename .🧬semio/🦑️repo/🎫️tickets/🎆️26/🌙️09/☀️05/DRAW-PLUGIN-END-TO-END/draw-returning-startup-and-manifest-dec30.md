@@ -1,0 +1,9 @@
+# Draw returning startup and stalled manifest recovery
+
+A returning page already controlled by the release worker used to wait for the page’s CacheStorage probe and service-worker registration before importing Draw. Either browser API could leave the page blank even though its current controller could already serve the editor. Controlled pages now import through their existing worker and check for a new registration in parallel. Offline preparation still begins after the editor has mounted. A failed update lookup does not remove current controller-change or offline handling. The late successful lookup can still advertise updates.
+
+Before any release inventory is available, the launcher now shows its localized startup notice. The release manifest request has a 15-second deadline covering both response headers and JSON body. On timeout, the browser aborts the request and the existing Retry action becomes available. The first-install cache download flow is exercised by the existing suite.
+
+Three returning-page regressions failed before the change, covering an indefinitely held cache probe, an indefinitely held registration, and registration refusal. The release-manifest test uses a real loopback HTTP server to withhold headers or stall a partial JSON body. Accelerating the production timer proves the request disconnects, Retry appears, and the launcher does not reload until the action runs. The full launcher and worker suite passed 114 of 114. Controlled Vite staging and digest-pinned promotion verified the installed fixture bytes. This does not measure startup time on the production build.
+
+The exact native descriptor and Vite browser build runs are still live in local capacity admission. The stable Draw Vite source witness is still missing, and the shared BrowserStore entry point lacks the archive custody operations. The Pages checkout still contains the prior preview.

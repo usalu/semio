@@ -8,5 +8,5 @@ pub fn diff(payload: &RemoveZone, base: &Din18599Snapshot) -> protocol::Mutation
     let Some(index) = base.zones.iter().position(|row| row.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Zone \"{}\" does not exist.", payload.id), [payload.id.clone()]);
     };
-    protocol::MutationOutcome::new(Din18599Diff { zones: Some(Din18599ZonesRows::removal(&base.zones, index)), ..Default::default() })
+    protocol::MutationOutcome::new(Din18599Diff { zones: Some(Din18599ZonesRows::removal(&base.zones, index)), ..Default::default() }.following(base))
 }

@@ -3,6 +3,7 @@
  * Usage: `repo tools exec --light bun -- <this file> --url <origin> --out <directory> [--steps a,b]`, or as the runner's scenario `documents`. */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { openDocumentLabel, readLibraryRows, requireLibraryDocument } from "./bim-document-list.ts";
 import { createDriver, launchEditorPage, type Driver } from "./bim-editor-driver.ts";
 import { keepEvidence } from "./bim-evidence.ts";
 import { ledger, parseScenarioOptions, type Options } from "./bim-model-from-scratch-plan.ts";
@@ -14,14 +15,23 @@ export const FIRST = "Hall", SECOND = "Shed";
 export function documentSteps(driver: Driver): readonly Step[] {
   const { page, arm, click, counts, enter, expect, idle, press, settle, show, type, visible } = driver;
   const dialog = () => page.getByRole("dialog").filter({ hasText: /Documents on this device|Dokumente auf diesem Gerät/u }).first();
+  const library = () => page.locator("[data-semio-document-library]").first();
   const row = (name: string) => dialog().getByRole("button", { name: new RegExp(`^${name}(?![\\p{L}\\p{N}]).*(Changed|Geändert)`, "su") }).first();
   const shown = (name: string): Promise<boolean> => page.evaluate(({ shows }: { shows: string }) => document.title.startsWith(shows) && [...document.querySelectorAll<HTMLElement>("button")].some((button) => [`Rename ${shows}`, `${shows} umbenennen`].includes(button.getAttribute("aria-label") ?? "")), { shows: name });
   const named = async (name: string, when: string) => expect(await shown(name), `${when}: the bar and the tab title do not show ${name}`);
   const walls = async (wanted: number, when: string) => { const found = (await counts()).wall ?? 0; expect(found === wanted, `${when}: ${found} walls, expected ${wanted}`); };
   const wall = async (line: readonly [string, string]) => { await arm("w"); await enter(line[0]); await enter(line[1]); await idle(); await settle(1200); };
   const file = async (name: RegExp) => { await click(page.locator('[id="ui.menuBar.file"]').first()); await settle(400); await click(page.getByRole("menuitem", { name }).first()); await settle(2500); };
-  const recent = async () => { await idle(); await press("ControlOrMeta+o"); await dialog().waitFor({ state: "visible", timeout: 10000 }); };
-  const open = async (name: string) => { await recent(); await click(row(name)); await dialog().waitFor({ state: "hidden", timeout: 15000 }); await settle(3000); await show("plan"); };
+  const recent = async () => { await idle(); await press("ControlOrMeta+o"); await library().locator("visible=true").or(dialog().locator("visible=true")).first().waitFor({ state: "visible", timeout: 10000 }); };
+  const open = async (name: string) => {
+    await recent();
+    if (await visible(library())) {
+      requireLibraryDocument(await library().evaluate(readLibraryRows), name, driver.language);
+      await click(library().getByRole("button", { name: openDocumentLabel(name, driver.language), exact: true }));
+      await library().waitFor({ state: "hidden", timeout: 15000 });
+    } else { await click(row(name)); await dialog().waitFor({ state: "hidden", timeout: 15000 }); }
+    await settle(3000); await show("plan");
+  };
   const rename = async (name: string) => {
     await idle();
     await press("Shift+F2");
@@ -63,10 +73,18 @@ export function documentSteps(driver: Driver): readonly Step[] {
     ["second", async () => { await file(NEW_ENTRY); await walls(0, "the second document"); await rename(SECOND); await wall(["0, 0", "5<0"]); await wall(["0, 0", "4<90"]); await walls(2, SECOND); }],
     ["recent", async () => {
       await recent();
-      const listed: string[] = await dialog().getByRole("button", { name: /Changed|Geändert/u }).allInnerTexts();
-      const at = (name: string) => listed.findIndex((text) => text.startsWith(name));
-      expect(at(SECOND) >= 0 && at(FIRST) > at(SECOND), `the list is not newest first: ${listed.map((text) => text.split("\n")[0]).join(", ")}`);
-      expect((await row(SECOND).getAttribute("aria-current")) === "true", `${SECOND} is open and not marked as the current document`);
+      if (await visible(library())) {
+        const listed = await library().evaluate(readLibraryRows);
+        const hall = requireLibraryDocument(listed, FIRST, driver.language);
+        const shed = requireLibraryDocument(listed, SECOND, driver.language);
+        expect(listed.indexOf(hall) > listed.indexOf(shed), `the list is not newest first: ${listed.map((entry) => entry.name).join(", ")}`);
+        expect(shed.current, `${SECOND} is open and not marked as the current document`);
+      } else {
+        const listed: string[] = await dialog().getByRole("button", { name: /Changed|Geändert/u }).allInnerTexts();
+        const at = (name: string) => listed.findIndex((text) => text.startsWith(name));
+        expect(at(SECOND) >= 0 && at(FIRST) > at(SECOND), `the list is not newest first: ${listed.map((text) => text.split("\n")[0]).join(", ")}`);
+        expect((await row(SECOND).getAttribute("aria-current")) === "true", `${SECOND} is open and not marked as the current document`);
+      }
       await press("Escape");
       await open(FIRST);
       await named(FIRST, "opened from the list");

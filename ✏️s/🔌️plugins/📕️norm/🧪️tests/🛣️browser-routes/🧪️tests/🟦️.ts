@@ -3,12 +3,14 @@ import "./🟦️hourly.ts";
 import "./🟦️envelope-airflow.ts";
 import "./🟦️pv.ts";
 import "./🟦️wind.ts";
+import "./🟦️occupancy.ts";
 import "./🟦️bridges.ts";
 import "./🟦️facade-daylight.ts";
 import "./🟦️type5.ts";
 import "./🟦️symbolic.ts";
 import "./🟦️ifc-geometry.ts";
 import "./🟦️selection.ts";
+import "./🟦️features.ts";
 import "./🟦️terminal-fault.ts";
 import "./🟦️draft-readiness.test.ts";
 import "./🟦️route-selection.test.ts";
@@ -58,7 +60,7 @@ test("every synthetic evidence row receives the verdict of the table",()=>{
 });
 
 test("the independent Python oracle agrees with the table",()=>{
- const result=spawnSync("python3",["-I",join(import.meta.dir,"..","🐍️.py")],{encoding:"utf8"});
+ const result=spawnSync("python3",["-I","-B",join(import.meta.dir,"..","🐍️.py")],{encoding:"utf8"});
  expect(result.stderr).toBe("");expect(result.stdout).toContain(" 0 mismatches");expect(result.status).toBe(0);
 });
 

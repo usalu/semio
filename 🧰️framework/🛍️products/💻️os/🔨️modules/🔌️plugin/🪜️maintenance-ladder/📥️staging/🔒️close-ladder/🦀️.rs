@@ -661,7 +661,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
         if !self.ingest.envelope_ingress.is_empty() { return CloseRung::EnvelopeIngress; }
         if !self.ingest.envelope_decode_terminal_is_empty() { return CloseRung::EnvelopeDecode; }
         if !self.ingest.store_replacement_jobs.is_empty() { return CloseRung::StoreReplacement; }
-        if self.ingest.document_archive_loads.empty_backing_byte_demand() != Some(0) { return CloseRung::DocumentArchive; }
+        if self.ingest.document_archive_loads.empty_backing_byte_demand() != Some(0) || !self.ingest.replay_ingress_terminal_is_empty() { return CloseRung::DocumentArchive; }
         if self.stores.retired_window_transient_stores.empty_backing_byte_demand() != Some(0) { return CloseRung::WindowRetirements; }
         if self.close.close_owned_stage < ORIGINAL_STORE_LANES.len() as u8 || self.close.close_owned_advance_ready { return CloseRung::OwnedStores; }
         if !self.retained_fields_own_terminal_is_empty() { return CloseRung::RetainedFields; }

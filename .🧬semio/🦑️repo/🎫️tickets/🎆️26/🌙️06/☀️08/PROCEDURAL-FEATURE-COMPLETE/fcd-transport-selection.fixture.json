@@ -1,0 +1,19 @@
+{
+  "schema": "fcd-transport-selection/v1",
+  "cases": [
+    { "name": "selected 2d", "mode": "2d", "change": "none", "accept": true },
+    { "name": "selected 2d claims 3d", "mode": "2d", "change": "3d-available", "accept": false },
+    { "name": "disabled 3d contains bytes", "mode": "2d", "change": "3d-first-load", "accept": false },
+    { "name": "selected 2d contains fourth component", "mode": "2d", "change": "extra-component", "accept": false },
+    { "name": "missing 2d component core", "mode": "2d", "change": "missing-core", "accept": false },
+    { "name": "missing engine", "mode": "2d", "change": "missing-engine", "accept": false },
+    { "name": "unlisted first load", "mode": "2d", "change": "unlisted", "accept": false },
+    { "name": "duplicate inventory", "mode": "2d", "change": "duplicate", "accept": false },
+    { "name": "wrong channel", "mode": "2d", "change": "channel", "accept": false },
+    { "name": "full both editors", "mode": "full", "change": "none", "accept": true },
+    { "name": "full requires 3d", "mode": "full", "change": "3d-unavailable", "accept": false }
+  ],
+  "bridge": "const HOST_CHANNEL = 27;\nexport const value = 1;\n",
+  "shard": "fcd shard fixture\n",
+  "foreignShard": "pages shard fixture\n"
+}

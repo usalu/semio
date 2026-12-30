@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "peer-writer",
+      "locks": true,
+      "writer": true,
+      "task": "complete",
+      "result": "busy"
+    },
+    {
+      "id": "free-document",
+      "locks": true,
+      "writer": false,
+      "task": "complete",
+      "result": "done"
+    },
+    {
+      "id": "failed-task",
+      "locks": true,
+      "writer": false,
+      "task": "throw",
+      "result": "failed"
+    },
+    {
+      "id": "no-lock-manager",
+      "locks": false,
+      "writer": false,
+      "task": "complete",
+      "result": "unavailable"
+    }
+  ]
+}

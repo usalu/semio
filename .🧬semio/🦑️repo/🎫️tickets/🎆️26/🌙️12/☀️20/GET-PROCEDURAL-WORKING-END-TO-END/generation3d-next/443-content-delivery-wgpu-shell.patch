@@ -1,0 +1,431 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml
+@@ -63,6 +63,7 @@
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ semio-framework-actor = { workspace = true }
++semio-framework-blob-folder = { path = "../../../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
+ semio-framework-async = { workspace = true, features = ["entrypoint"] }
+ semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+ semio-os-services = { workspace = true }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs
+@@ -10,7 +10,7 @@
+ use semio_renderer_wgpu_shell_docs::DocumentState;
+ use semio_renderer_wgpu_shell_plugins::PluginState;
+ use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, settings_text_row};
+-use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, FileOpenRefusal, OpenedFile, PickedImport, ShellDetached};
++use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, FileOpenRefusal, OpenedFile, PickedContent, PickedImport, ShellDetached};
+ #[cfg(target_arch = "wasm32")]
+ use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellIoCompletion};
+ use semio_renderer_wgpu_shell_sync::{Phase, ShellHubDocumentSeed, ShellPreparedDocumentOpen, SyncState};
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, shell_shortcut_table, window_pane_owner};
+ use semio_renderer_wgpu_shell_commands::CommandState;
+ use semio_renderer_wgpu_shell_directory::DirectoryState;
+-use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, OpeningState};
++use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, ImportTransfer, OpeningState};
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_doc_open::read_file_open_answer;
+ #[cfg(target_arch = "wasm32")]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/⌨️keyboard-and-palette/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/⌨️keyboard-and-palette/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/⌨️keyboard-and-palette/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/⌨️keyboard-and-palette/🦀️.rs
+@@ -15,6 +15,13 @@
+         let requests = std::mem::take(&mut self.pending_file_opens);
+         let count = requests.len();
+         for PendingFileOpen { controller_id, accept, read_as, import_action, args, multiple, max_file_bytes } in requests {
++            if delivers_content(read_as.as_deref()) {
++                settle.submit_shell_io_future(async move {
++                    let files = pick_content_files(&accept, multiple).await;
++                    ShellIoCompletion::Content(PickedContent { controller_id, import_action, args, multiple, max_file_bytes, files })
++                });
++                continue;
++            }
+             settle.submit_shell_io_future(async move {
+                 let FileOpenAnswer { opened, refusal } = request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
+                 debug_log(&format!("[TRACE] wgpu-shell file open accept={accept} action={import_action} files={} bytes={}", opened.len(), opened.iter().map(|file| file.contents.len()).sum::<usize>()));
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -18,6 +18,9 @@
+ mod native_file_open;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use native_file_open::{native_local_documents, NativeOpenedFile};
++#[path = "🫧️content.rs"]
++mod content_delivery;
++pub use content_delivery::{ContentDelivery, delivers_content, pick_content_files};
+ #[path = "🗂️kept-open.rs"]
+ mod kept_file_open;
+ pub use kept_file_open::KeptFileRequest;
+@@ -132,6 +135,7 @@
+     pub chunks: VecDeque<ActionDescriptor>,
+     pub delivered: usize,
+     pub total: usize,
++    pub content: Option<ContentDelivery>,
+ }
+ 
+ impl OpeningState {
+@@ -165,7 +169,7 @@
+         let owner = docs.session.as_ref().map(|session| session.plugin_id.clone()).unwrap_or_default();
+         let id = self.import_transfer_next;
+         self.import_transfer_next = self.import_transfer_next.wrapping_add(1).max(1);
+-        self.import_transfers.push_back(ImportTransfer { id, file, first_file, owner, controller_id, lane, total: chunks.len(), chunks, delivered: 0 });
++        self.import_transfers.push_back(ImportTransfer { id, file, first_file, owner, controller_id, lane, total: chunks.len(), chunks, delivered: 0, content: None });
+         true
+     }
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🫧️content.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🫧️content.rs
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🫧️content.rs
+@@ -0,0 +1,226 @@
++//! 🫧️ One pick delivered as content: the files go chunk by chunk into the blob store off the interaction lane, and only
++//! then are the import dispatches queued, each carrying a reference.
++use super::*;
++use semio_framework::kernel::{content_import_arguments, FILE_OPEN_CONTENT};
++use semio_renderer_wgpu_shell_surfaces::{ContentPick, PickedContent};
++use std::sync::{Arc, Mutex, PoisonError, atomic::{AtomicBool, Ordering}};
++
++/// 🧱️ Bytes one progress step stands for.
++const CONTENT_PROGRESS_BYTES: u64 = 65_536;
++
++struct Delivered {
++    root: String,
++    byte_size: u64,
++    media_type: String,
++    name: String,
++}
++
++#[derive(Debug, Default)]
++struct ContentDeliveryState {
++    completed: u64,
++    total: u64,
++    outcome: Option<Result<Vec<ActionDescriptor>, FileOpenRefusal>>,
++}
++
++/// 🎟️ What the shell and the worker of one delivery share: progress, cancel and the answer.
++#[derive(Clone, Debug, Default)]
++pub struct ContentDelivery {
++    state: Arc<Mutex<ContentDeliveryState>>,
++    cancelled: Arc<AtomicBool>,
++}
++
++/// 📂️ Opens the picker of a content delivery without reading a byte of what is picked.
++#[cfg(not(target_arch = "wasm32"))]
++pub async fn pick_content_files(accept: &str, multiple: bool) -> Vec<ContentPick> {
++    let extensions: Vec<String> = accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect();
++    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions, multiple)).await
++}
++
++/// 📂️ Opens the page's picker, which keeps the files and answers their tokens.
++#[cfg(target_arch = "wasm32")]
++pub async fn pick_content_files(accept: &str, multiple: bool) -> Vec<ContentPick> {
++    let request = serde_json::json!({ "op": "request-content-files", "accept": accept, "multiple": multiple }).to_string();
++    host_io_call(&request, None).await.ok().and_then(|answer| serde_json::from_str::<Vec<ContentPick>>(&answer).ok()).unwrap_or_default()
++}
++
++/// 🔤️ Whether a `requestFileOpen` asks for content delivery.
++pub fn delivers_content(read_as: Option<&str>) -> bool {
++    read_as == Some(FILE_OPEN_CONTENT)
++}
++
++fn content_dispatches(controller_id: &str, import_action: &str, delivered: Vec<Delivered>, multiple: bool, retained_args: Option<&semio_framework::DslValue>) -> Vec<ActionDescriptor> {
++    let total = delivered.len();
++    delivered
++        .into_iter()
++        .enumerate()
++        .map(|(index, file)| {
++            let mut args = content_import_arguments(&file.root, file.byte_size, &file.media_type, &file.name, multiple.then_some((index, total)));
++            if let (semio_framework::DslValue::Object(fields), Some(semio_framework::DslValue::Object(extra))) = (&mut args, retained_args) {
++                for (name, value) in extra {
++                    if !fields.iter().any(|(key, _)| key == name) {
++                        fields.push((name.clone(), value.clone()));
++                    }
++                }
++            }
++            ActionDescriptor { controller_id: controller_id.to_string(), action: import_action.to_string(), args: Some(args) }
++        })
++        .collect()
++}
++
++impl ContentDelivery {
++    /// 🛑️ Stops the worker before its next chunk.
++    pub fn cancel(&self) {
++        self.cancelled.store(true, Ordering::Release);
++    }
++
++    fn cancelled(&self) -> bool {
++        self.cancelled.load(Ordering::Acquire)
++    }
++
++    fn state(&self) -> std::sync::MutexGuard<'_, ContentDeliveryState> {
++        self.state.lock().unwrap_or_else(PoisonError::into_inner)
++    }
++
++    fn note(&self, completed: u64, total: u64) {
++        let mut state = self.state();
++        state.completed = completed;
++        state.total = total;
++    }
++
++    /// 🚚️ Stores the picked files and leaves the import dispatches, or the refusal a person is told about.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub async fn run(&self, picked: PickedContent) {
++        use semio_framework_blob_folder::{guest_staging, hex, ingest_files, IngestRefusal};
++        let PickedContent { controller_id, import_action, args, multiple, max_file_bytes, files } = picked;
++        let names: Vec<String> = files.iter().map(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()).collect();
++        let stored = match guest_staging() {
++            Some(folder) => ingest_files(&folder, &files, max_file_bytes.map(u64::from), &|| self.cancelled(), &mut |completed, total| self.note(completed, total)),
++            None => Err(IngestRefusal::Failed { file: names.first().cloned().unwrap_or_default(), reason: "no user data directory".into() }),
++        };
++        let outcome = match stored {
++            Ok(references) => {
++                let delivered = references.into_iter().zip(names).map(|(reference, name)| Delivered { root: hex(&reference.root), byte_size: reference.byte_size, media_type: semio_framework::kernel::content_media_type(&name).to_string(), name }).collect();
++                Ok(content_dispatches(&controller_id, &import_action, delivered, multiple, args.as_ref()))
++            }
++            Err(IngestRefusal::Cancelled) => return,
++            Err(IngestRefusal::TooLarge { file, maximum_bytes }) => Err(FileOpenRefusal { notice: "import-size-limit", file, maximum_bytes: u32::try_from(maximum_bytes).ok() }),
++            Err(IngestRefusal::Failed { file, reason }) => {
++                debug_log(&format!("[TRACE] wgpu-shell content delivery of {file} failed: {reason}"));
++                Err(FileOpenRefusal { notice: "import-failed", file, maximum_bytes: None })
++            }
++        };
++        self.state().outcome = Some(outcome);
++    }
++
++    /// 🚚️ Steps the page's delivery chunk by chunk; the page holds the files and the blob store.
++    #[cfg(target_arch = "wasm32")]
++    pub async fn run(&self, picked: PickedContent) {
++        #[derive(Deserialize)]
++        #[serde(rename_all = "camelCase")]
++        struct Reference {
++            root: String,
++            byte_size: u64,
++            media_type: String,
++        }
++        #[derive(Deserialize)]
++        #[serde(rename_all = "camelCase")]
++        struct Refusal {
++            notice: String,
++            file: String,
++            #[serde(default)]
++            maximum_bytes: Option<u64>,
++        }
++        #[derive(Deserialize)]
++        #[serde(rename_all = "camelCase")]
++        struct Step {
++            #[serde(default)]
++            completed_bytes: u64,
++            #[serde(default)]
++            reference: Option<Reference>,
++            #[serde(default)]
++            refusal: Option<Refusal>,
++        }
++        let PickedContent { controller_id, import_action, args, multiple, max_file_bytes, files } = picked;
++        let total = files.iter().map(|file| file.size).sum();
++        let (mut before, mut delivered, mut refused) = (0, Vec::new(), None);
++        for file in &files {
++            while refused.is_none() && !self.cancelled() {
++                let request = serde_json::json!({ "op": "ingest-picked-content", "token": file.token, "maxFileBytes": max_file_bytes }).to_string();
++                let step = host_io_call(&request, None).await.map_err(|error| error.to_string()).and_then(|answer| serde_json::from_str::<Step>(&answer).map_err(|error| error.to_string()));
++                match step {
++                    Ok(Step { refusal: Some(refusal), .. }) => {
++                        let notice = if refusal.notice == "import-size-limit" { "import-size-limit" } else { "import-failed" };
++                        refused = Some(FileOpenRefusal { notice, file: refusal.file, maximum_bytes: refusal.maximum_bytes.and_then(|bytes| u32::try_from(bytes).ok()) });
++                    }
++                    Ok(Step { completed_bytes, reference, .. }) => {
++                        self.note(before + completed_bytes, total);
++                        if let Some(reference) = reference {
++                            delivered.push(Delivered { root: reference.root, byte_size: reference.byte_size, media_type: reference.media_type, name: file.name.clone() });
++                            break;
++                        }
++                    }
++                    Err(reason) => {
++                        debug_log(&format!("[TRACE] wgpu-shell content delivery of {} failed: {reason}", file.name));
++                        refused = Some(FileOpenRefusal { notice: "import-failed", file: file.name.clone(), maximum_bytes: None });
++                    }
++                }
++            }
++            before += file.size;
++        }
++        if refused.is_some() || self.cancelled() {
++            for file in &files {
++                let request = serde_json::json!({ "op": "release-picked-file", "token": file.token }).to_string();
++                if let Err(error) = host_io_call(&request, None).await {
++                    debug_log(&format!("[TRACE] wgpu-shell content release of {} failed: {error}", file.name));
++                }
++            }
++        }
++        if !self.cancelled() {
++            self.state().outcome = Some(match refused {
++                Some(refusal) => Err(refusal),
++                None => Ok(content_dispatches(&controller_id, &import_action, delivered, multiple, args.as_ref())),
++            });
++        }
++    }
++}
++
++impl ImportTransfer {
++    /// 👣️ Takes over what the delivery worker did: chunk progress while it stores, then the queued dispatches. Answers the
++    /// refusal that ends the transfer, also when the worker was dropped before it answered.
++    pub fn poll_content(&mut self) -> Option<FileOpenRefusal> {
++        let delivery = self.content.as_ref()?;
++        let dropped = Arc::strong_count(&delivery.state) == 1;
++        let mut state = delivery.state();
++        match state.outcome.take() {
++            Some(Ok(dispatches)) => {
++                drop(state);
++                (self.delivered, self.total, self.chunks, self.content) = (0, dispatches.len(), dispatches.into(), None);
++                None
++            }
++            Some(Err(refusal)) => Some(refusal),
++            None if dropped => Some(FileOpenRefusal { notice: "import-failed", file: self.first_file.clone(), maximum_bytes: None }),
++            None => {
++                self.delivered = state.completed.div_ceil(CONTENT_PROGRESS_BYTES) as usize;
++                self.total = state.total.div_ceil(CONTENT_PROGRESS_BYTES).max(1) as usize;
++                None
++            }
++        }
++    }
++}
++
++impl OpeningState {
++    /// 📥️ Starts a content delivery as an [`ImportTransfer`] listed with progress and Cancel; answers the handle its worker
++    /// runs on. An empty pick starts nothing.
++    pub fn begin_content_transfer(&mut self, picked: &PickedContent, docs: &DocumentState) -> Option<ContentDelivery> {
++        #[cfg(not(target_arch = "wasm32"))]
++        let names: Vec<String> = picked.files.iter().map(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()).collect();
++        #[cfg(target_arch = "wasm32")]
++        let names: Vec<String> = picked.files.iter().map(|file| file.name.clone()).collect();
++        let first = names.first()?.clone();
++        let delivery = ContentDelivery::default();
++        self.queue_transfer(TransferLane::DocumentImport, names.join(", "), first, picked.controller_id.clone(), VecDeque::new(), docs);
++        let transfer = self.import_transfers.back_mut()?;
++        (transfer.total, transfer.content) = (1, Some(delivery.clone()));
++        Some(delivery)
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎨️theme-file-import-and-accessibility/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -10,6 +10,11 @@
+     pub async fn step_import_transfers(&mut self) -> usize {
+         let started = chrome_now_ms();
+         let mut sent = 0usize;
++        if let Some(refusal) = self.opening.import_transfers.front_mut().and_then(ImportTransfer::poll_content) {
++            self.opening.import_transfers.pop_front();
++            let text = import_transfer_notice(refusal.notice, &refusal.file, refusal.maximum_bytes, self.prefs.active_locale());
++            self.chrome.show_transient_notice(text, semio_framework::Severity::Error, Some(&format!("shell.documentTransfer.{}", refusal.notice)));
++        }
+         while let Some(chunk) = self.opening.import_transfers.front_mut().and_then(|transfer| transfer.chunks.pop_front()) {
+             sent += 1;
+             match self.as_actions().dispatch_action(chunk).await {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🎨️theme-file-import-and-accessibility/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -77,7 +77,10 @@
+         let Some(index) = self.opening.import_transfers.iter().position(|transfer| transfer.id == id) else { return false };
+         let Some(transfer) = self.opening.import_transfers.remove(index) else { return false };
+         let declares_abort = self.docs.session.as_ref().is_some_and(|session| session.app.actions.iter().any(|action| action.id == IMPORT_ABORT_ACTION_ID));
+-        if transfer.delivered > 0 && declares_abort {
++        if let Some(content) = &transfer.content {
++            content.cancel();
++        }
++        if transfer.content.is_none() && transfer.delivered > 0 && declares_abort {
+             self.settle.deferred_actions.push(ActionDescriptor { controller_id: transfer.controller_id.clone(), action: IMPORT_ABORT_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({}) });
+         }
+         let text = import_transfer_notice("import-cancelled", &transfer.first_file, None, self.prefs.active_locale());
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
+@@ -16,6 +16,15 @@
+                     self.settle.deferred_actions.extend(actions);
+                 }
+                 Some(ShellIoCompletion::Import(picked)) => changed |= self.opening.begin_import_transfer(picked, &self.docs, &mut self.chrome, self.prefs.active_locale()),
++                Some(ShellIoCompletion::Content(picked)) => {
++                    if let Some(delivery) = self.opening.begin_content_transfer(&picked, &self.docs) {
++                        self.settle.submit_shell_io_future(async move {
++                            delivery.run(picked).await;
++                            ShellIoCompletion::Finished
++                        });
++                        changed = true;
++                    }
++                }
+                 Some(ShellIoCompletion::MediaFrames { controller_id, frames }) => changed |= self.opening.begin_media_frames_transfer(controller_id, frames, &self.docs),
+                 Some(ShellIoCompletion::Program(Err(refusal))) => {
+                     self.prefs.note_refused_open(refusal, &mut self.chrome);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
+@@ -4,7 +4,8 @@
+ 
+ use super::*;
+ #[cfg(not(target_arch = "wasm32"))]
+-use semio_renderer_wgpu_shell_doc_open::request_file_open_answer;
++use semio_renderer_wgpu_shell_doc_open::{delivers_content, pick_content_files, request_file_open_answer};
++use semio_renderer_wgpu_shell_surfaces::PickedContent;
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_surfaces::FileOpenAnswer;
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -314,6 +315,13 @@
+                     {
+                         if self.queue_original_media(controller_id, args.as_ref()) { continue; }
+                         let controller_id = controller_id.to_string();
++                        if delivers_content(read_as.as_deref()) {
++                            self.settle.submit_shell_io_future(async move {
++                                let files = pick_content_files(&accept, multiple).await;
++                                ShellIoCompletion::Content(PickedContent { controller_id, import_action, args, multiple, max_file_bytes, files })
++                            });
++                            continue;
++                        }
+                         self.settle.submit_shell_io_future(async move {
+                             let FileOpenAnswer { opened, refusal } =
+                                 request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -38,5 +38,28 @@
+     pub multiple: bool,
+ }
+ 
++/// 📄️ One picked file of a content delivery, named but not read.
++#[cfg(not(target_arch = "wasm32"))]
++pub type ContentPick = std::path::PathBuf;
++
++/// 📄️ One picked file of a content delivery, held by the page under `token`.
++#[cfg(target_arch = "wasm32")]
++#[derive(serde::Deserialize)]
++pub struct ContentPick {
++    pub token: u32,
++    pub name: String,
++    pub size: u64,
++}
++
++/// 🫧️ What a picker answered to a `requestFileOpen` that asks for content: the files and where their references go.
++pub struct PickedContent {
++    pub controller_id: String,
++    pub import_action: String,
++    pub args: Option<semio_framework::DslValue>,
++    pub multiple: bool,
++    pub max_file_bytes: Option<u32>,
++    pub files: Vec<ContentPick>,
++}
++
+ //#endregion 📤️FileOpenImport
+ 
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧵️shell-async-runners/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧵️shell-async-runners/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧵️shell-async-runners/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧵️shell-async-runners/🦀️.rs
+@@ -141,6 +141,7 @@
+ pub enum ShellIoCompletion {
+     Actions(Vec<ActionDescriptor>),
+     Import(PickedImport),
++    Content(PickedContent),
+     MediaFrames { controller_id: String, frames: Vec<ActionDescriptor> },
+     Program(Result<(), semio_renderer_wgpu_program_bridge::ProgramFault>),
+     Finished,

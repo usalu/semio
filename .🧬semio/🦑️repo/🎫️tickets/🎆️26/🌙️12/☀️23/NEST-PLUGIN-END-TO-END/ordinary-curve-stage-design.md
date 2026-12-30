@@ -1,0 +1,35 @@
+# Ordinary Nest Curve progress design
+
+## Existing contract
+
+The ordinary 2D Nest tool keeps one immutable stage definition for Sheet and Curve, including when a resident job is rebound to a different plan. Its Sheet stages remain Constructing, Improving, Compressing, Preparing shapes and Preparing placements. The linear job maps both a completed Curve and Sheet compression to stage index 2, so the generic panel cannot distinguish them. The generic panel obtains the label and denominator from the definition's one stage array, while the progress record carries only an integer stage. An appended Curve-only stage would make a Sheet run display six stages; changing the shared stage-2 label would misdescribe actual Sheet compression. A separate Curve tool selected only on command start would miss generic direct starts and an in-place mode change. An app-only secondary label would leave the generic status incorrect.
+
+Generic `JobComplete` is not a resident-ready signal: Running/Paused + JobComplete enters Complete and holds the result, while Complete + BaseChanged remains Complete and refolds; the driver does not continue normal Complete-state scheduling. Marking the ordinary job complete would therefore change its live-edit and finalization behavior. There is no existing generic Ready state in the inspected lifecycle.
+
+## Minimal correct contract candidate
+
+Add a bounded, declared **stage profile** to the generic tool-run definition and an integer profile selector to authenticated progress, with the existing Sheet list as the Sheet profile and a Curve profile containing Preparing curve, Preparing placements, Placing curve and Curve ready. Each profile supplies its own stage list and denominator; no localised free text crosses the tick. The Curve job chooses a profile from the same current plan source it uses for work, and rebinds produce a new full run/generation/base identity. The receiver must validate that the profile and stage exist and belong to that definition, and reject ticks whose complete identity is stale. The native tick path already checks exact identity; the new metadata must flow through the wire schema, native receiving, presentation capture, and localized panel rather than bypassing those checks.
+
+When a rebind changes mode, retain no previous profile as authoritative for the new generation: show a neutral preparing state until an authenticated current-generation progress record arrives, then switch the profile, stage, denominator and progress atomically. Preserve provisional-output retraction and held-edit rules. Pause, resume, stepping, acceptance, and the resident lifecycle remain unchanged. The contract is domain-neutral but not a small app-only patch; it requires schema-first changes and corresponding multi-implementation fixtures. Other possible approaches need a host-level mode-aware definition replacement with equivalent identity fencing, or accept a Sheet-visible regression. No new framework/product API is proposed as already implemented.
+
+The ticket-only `ordinary-curve-stage-model.json` and `ordinary-curve-stage-model.py` check the real lifecycle/source constraints and use SQLite to validate profile label/count selection and stale run/generation/revision rejection in a proposed model. They do not execute a production profile implementation.
+
+## Candidate Curve parameter: end clearance
+
+A useful adjustable geometric policy is a non-negative symmetric clearance in millimetres from the two ends of the directed target polyline, distinct from the existing gap between elements. It gives the user a way to reserve attachment or fabrication space without altering the authored target. It is not a seed, lane count, quality preset or a claim that the deterministic linear engine supports a search portfolio.
+
+Proposed semantics: retain original absolute arc distances; allow an unpinned full element only inside `[clearance, totalLength - clearance]`, still wholly within one straight segment and respecting element gap. A clearance larger than half the finite total length is an explicit validation error; equality is valid but leaves no positive-length free interval. Authored pins outside the interval must be refused with a localised reason rather than silently moved; incompatible warm suggestions are omitted under the existing compatibility rules. Changing it invalidates source identity and revalidates the visible/result witness. A future design must state exact floating-point boundary tolerance, behavior on short segments, and whether reserved ends interact with explicitly pinned elements before shipping.
+
+Implementing this correctly requires schema-first fields and documentation, schema/SQL projections, source identity, 2D inference preparation, engine first-fit and pin/warm checks, final result validation, localized inspector editing, concurrent guarded diffs and undo, fixtures in all maintained implementations, live rebind and cancellation tests. The ticket-only `curve-end-clearance-model.json` and SQLite model illustrate three unpinned straight-run cases; they do not prove any engine implementation or define corner/pin behavior. No product files changed.
+
+## Source references
+
+- [Lifecycle transitions](/Users/ueli/Documents/semio/🧰️framework/🔨️modules/⏯️tool-run/🚦️lifecycle/🦀️.rs:412) and [driver scheduling](/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🧵️instance/👀️generation-watch-and-turn-driver/🦀️.rs:223).
+- [Panel stage labels and count](/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🪧️panel-groups/🦀️.rs:130), and [native full-identity check](/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏯️tool-run/🎞️tick/🛬️native/🦀️.rs:72).
+- [Linear first-fit and placement](/Users/ueli/Documents/semio/✏️s/🔌️plugins/🪺️nest/⚙️engine/📏️linear/🦀️.rs:258).
+
+## Protocol implementation boundary (2026-12-29)
+
+The proposed stage profile is not a narrow definition and panel change. Progress is encoded independently by Rust and TypeScript, admitted through the original-token native streaming receiver into a separate `ToolRunReceivedProgress`, then transferred through a funded, incremental presentation update and progress clone. A new field must be represented and tested across each authority and allocation boundary, including the identity-fenced rebind/seed path, native and TypeScript codec conformance, and all Rust progress constructors. The native receiver explicitly tracks token fields and partially initialized fields; an additive field without updating it cannot be assumed to reach the authenticated panel. The existing SQLite stage/identity model does not exercise any of these paths. No product implementation is claimed or attempted under this narrow-change grant.
+
+The previously identified fully covered Curve target canvas gap has since gained a visible target grip and a guarded vertex gesture in the live dispatch; it is not an available demonstrated fallback defect.

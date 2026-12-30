@@ -1,7 +1,7 @@
 """🧰️ Builds `job-has-its-own-tool-store-stage`: the installed worker gives every job's copy a tool store of its own, seeded from the machine's, so nothing the copy runs reaches the real one by a path of the copy. After `test-copies-never-publish-stage`. Page section 15. Usage: python3 -I job-has-its-own-tool-store-stage.py"""
 import os as _os;_os.environ['SEMIO_REPO_SELF_REINSTALL']='off'  # a direct call of repo may start its own reinstall on the hub (29 December)
 import hashlib,json,os,shutil
-R='/Users/ueli/Documents/semio/';H='/Users/ueli/.local/share/semio/';ID='job-has-its-own-tool-store-stage';S=H+ID+'/';FIRST='test-copies-never-publish-stage';HOLDS='publishing-holds-a-broken-file-stage'
+R='/Users/ueli/Documents/semio/';H='/Users/ueli/.local/share/semio/';ID='job-has-its-own-tool-store-stage';S=H+ID+'/';FIRST='test-copies-never-publish-stage';SURVIVE='promotion-survives-an-edit-stage';HOLDS='publishing-holds-a-broken-file-stage'
 B='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/';E=B+'🏛️sealed/';L=B+'🚉️land/';M=L+'🪟️overlay/🧰️tool-store/'
 shutil.rmtree(S,ignore_errors=True);os.makedirs(S+'base');bases={}
 sha=lambda b:hashlib.sha256(b).hexdigest()
@@ -16,14 +16,14 @@ def current(p,chain):
 def stop(p,what):
     shutil.rmtree(S,ignore_errors=True);raise SystemExit(f"{ID}: the text of {p} does not fit ({what}). Nothing was built: adjust the generator and run it again.")
 def edit(p,*pairs):
-    b=current(p,[FIRST,HOLDS]);bases[p]=sha(b);open(S+'base/'+sha(b),'wb').write(b);t=b.decode()
+    b=current(p,[FIRST,SURVIVE,HOLDS]);bases[p]=sha(b);open(S+'base/'+sha(b),'wb').write(b);t=b.decode()
     for a,c in pairs:
         if t.count(a)!=1:stop(p,f"{t.count(a)} matches of {a[:70]!r}")
         t=t.replace(a,c)
     put(p,t)
 dumps=lambda v:json.dumps(v,ensure_ascii=False,indent=1)+'\n'
 
-P=E+'🟦️.ts';held=current(P,[FIRST,HOLDS]).decode()
+P=E+'🟦️.ts';held=current(P,[FIRST,SURVIVE,HOLDS]).decode()
 start=held.index('/** 🚫️ Whether a process of `root` may only run stored tools');end=held.index('/** 🧼️ The environment of a job that runs')
 edit(P,(held[start:end],'''/** 🌱️ The record of a store seeded for a copy: it names the checkout its snapshots were captured from. */
 export const sealedSeedFileV1="seeded.json";
@@ -51,7 +51,7 @@ edit(T_,
 ('  const store=sealedEntryOfV1(owner,entry,policy),loader=readSealedLoaderV1(store,pointer);\n','  const store=sealedEntryOfV1(owner,entry,policy,source),loader=readSealedLoaderV1(store,pointer);\n'))
 
 new(M+'🟦️.ts','''import {copyFileSync,constants,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,rmSync,statSync,unlinkSync,writeFileSync} from "node:fs";
-import {dirname,join,resolve} from "node:path";
+import {dirname,join,resolve,sep} from "node:path";
 import {sealedPolicyV1,sealedSeedFileV1,type SealedPolicyV1} from "../../../🏛️sealed/🟦️.ts";
 import {partitionStoredV1} from "../../../🏛️sealed/🔀️partition/📌️retention/🟦️.ts";
 import {openSqliteSharedV1,retrySqliteBusyV1,type SqliteDatabaseV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
@@ -88,10 +88,12 @@ export function landCopyDatabaseV1(from:string,to:string):boolean{
  finally{database?.close();}
 }
 
-/** 🧰️ Gives a job's copy a tool store of its own, seeded from the machine's: one consistent state of the group database, the content files, and of every entry the pointer text read once with the files it names, cloned copy-on-write where the file system can; an entry with a missing file is left out, and without a consistent database no entry is seeded, so the stored start reports not verified. Whatever the copy runs then publishes, collects, pins and sets aside in its own store. The real store is only read. A path written out in full still reaches it.
+/** 🧰️ Gives a job's copy a tool store of its own, seeded from the machine's: one consistent state of the group database, the content files, and of every entry the pointer text read once with the files it names, cloned copy-on-write where the file system can; an entry with a missing file is left out, and without a consistent database no entry is seeded, so the stored start reports not verified. Whatever the copy runs then publishes, collects, pins and sets aside in its own store. The real store is only read; a copy the real store itself lies in is refused before anything changes. A path written out in full still reaches it.
  * @see ./🧪️tests/🐍️.py */
 export async function landPrivateToolStoreV1(root:string,overlay:string,signal?:AbortSignal,policy:SealedPolicyV1=sealedPolicyV1):Promise<void>{
- const parts=policy.cacheDirectory.split("/"),real=join(resolve(root),...parts),own=ownWayV1(resolve(root),resolve(overlay),parts);
+ const parts=policy.cacheDirectory.split("/"),real=join(resolve(root),...parts);
+ if((existsSync(real)?realpathSync(real):join(realpathSync(root),...parts)).startsWith(realpathSync(overlay)+sep))throw Error("private-tool-store: the copy holds the real store");
+ const own=ownWayV1(resolve(root),resolve(overlay),parts);
  writeFileSync(join(own,sealedSeedFileV1),JSON.stringify({version:1,source:resolve(root)}));
  if(!existsSync(real))return;
  if(existsSync(join(real,"contents")))await landCloneTreeV1(join(real,"contents"),join(own,"contents"),signal);
@@ -163,6 +165,7 @@ import{sealedEntryOfV1,type SealedPolicyV1}from"../../../../🏛️sealed/🟦�
 import{collectSealedStoreV1,resolveSealedImplementationV1}from"../../../../🏛️sealed/📤️promotion/🟦️.ts";
 import{withPartitionStoreV1}from"../../../../🏛️sealed/🔀️partition/📌️retention/🟦️.ts";
 import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../../../../🏛️sealed/🧪️tests/🧫️fixtures/🟦️.ts";
+import{landPrivateToolStoreV1}from"../🟦️.ts";
 import{landWorkerOverlayV1}from"../../../👷️remote-worker/🟦️.ts";
 import{readLandPolicyV1,type LandPolicyV1}from"../../../🟦️.ts";
 import fixture from"./🔣️.json";
@@ -210,6 +213,14 @@ test("the Python oracle finds the same: the neighbours stay reachable and nothin
  const run=spawnSync(process.platform==="win32"?"python":"python3",["-I",join(import.meta.dirname,"🐍️.py")],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  expect(JSON.parse(run.stdout)).toEqual({beside:fixture.beside.map(()=>true),reaches:fixture.operations.some(row=>row.reaches)});
+});
+
+test("a copy the real store lies in is refused and nothing in it changes",async()=>{
+ const outer=realpathSync(mkdtempSync(join(tmpdir(),"semio-job-store-"))),root=join(outer,"live"),real=join(root,...fixture.cacheWay);roots.push(outer);
+ mkdirSync(join(real,"entry"),{recursive:true});writeFileSync(join(real,"entry","current.json"),"live");
+ const before=snapshot(outer);
+ for(const overlay of [root,outer])await expect(landPrivateToolStoreV1(root,overlay,undefined,policy)).rejects.toThrow("private-tool-store");
+ expect(snapshot(outer)).toEqual(before);
 });
 ''')
 new(M+'🧪️tests/🗃️consistent/🟦️.ts','''/** 🗃️ Contract: a copy taken while the database is written and checkpointed without a pause is whole, and a pointer whose files are gone is not taken over.
@@ -332,4 +343,4 @@ test("a collection in a job leaves the real store",()=>job("collect"),120_000);
 test("setting a tool aside in a job leaves the real store",()=>job("set-aside"),120_000);
 ''')
 
-json.dump({"version":1,"id":ID,"lane":"agent","title":"A job's copy has a tool store of its own","after":[FIRST,HOLDS],"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2);print(len(bases),'files')
+json.dump({"version":1,"id":ID,"lane":"agent","title":"A job's copy has a tool store of its own","after":[HOLDS],"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2);print(len(bases),'files')

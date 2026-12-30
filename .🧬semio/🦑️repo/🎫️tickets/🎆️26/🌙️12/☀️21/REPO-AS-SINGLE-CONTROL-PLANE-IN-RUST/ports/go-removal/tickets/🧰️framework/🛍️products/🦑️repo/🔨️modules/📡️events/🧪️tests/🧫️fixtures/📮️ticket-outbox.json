@@ -1,0 +1,16 @@
+{
+  "commands": [
+    { "kind": "ticket.open.ended", "payload": { "id": "2026/12/22/DEMO", "title": "Demo", "prompt": "do it", "llm": "", "client": "claude-code", "author": "ada", "goal": "control-plane", "parent": "", "year": 26 }, "path": "/ticket/open", "body": { "action": "open", "ticket_id": "2026/12/22/DEMO", "title": "Demo", "prompt": "do it", "client": "claude-code", "author": "ada", "goal": "control-plane" } },
+    { "kind": "ticket.close.ended", "payload": { "id": "2026/12/22/DEMO", "summary": "done", "files": ["a.rs"] }, "path": "/ticket/close", "body": { "action": "close", "ticket_id": "2026/12/22/DEMO", "summary": "done", "files": ["a.rs"] } },
+    { "kind": "ticket.reopen.ended", "payload": { "id": "2026/12/22/DEMO", "prompt": "again", "llm": "opus", "effort": "high", "client": "claude-code" }, "path": "/ticket/reopen", "body": { "action": "reopen", "ticket_id": "2026/12/22/DEMO", "prompt": "again", "llm": "opus", "client": "claude-code" } },
+    { "kind": "ticket.change.ended", "payload": { "id": "2026/12/22/DEMO" }, "path": null, "body": null }
+  ],
+  "answers": [
+    { "status": 200, "kept": false },
+    { "status": 400, "kept": false },
+    { "status": 404, "kept": false },
+    { "status": 401, "kept": true },
+    { "status": 429, "kept": true },
+    { "status": 500, "kept": true }
+  ]
+}

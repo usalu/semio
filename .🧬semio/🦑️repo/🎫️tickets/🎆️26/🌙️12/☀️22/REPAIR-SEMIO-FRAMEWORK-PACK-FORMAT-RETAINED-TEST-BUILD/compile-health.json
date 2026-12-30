@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-pack-format-retained",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919439617,
+ "digest": "b494c0837dbefdf2",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_framework_pack_format_retained",
+  "message": "mismatched types",
+  "file": "🔨️modules/🎒️pack/📐️format/🎮️retained/📦️packages/🦀️rust/../../../🧪️tests/🔬️retained-pack-source-laws/🦀️.rs",
+  "line": 27
+ }
+}

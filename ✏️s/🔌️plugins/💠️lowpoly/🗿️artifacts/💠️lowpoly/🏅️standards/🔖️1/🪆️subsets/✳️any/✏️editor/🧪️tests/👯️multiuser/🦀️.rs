@@ -50,7 +50,10 @@ impl Replica {
     }
 
     async fn edit(&mut self, command: LowpolyCommand) {
-        let own = self.meta();
+        let mut own = self.meta();
+        if matches!(&command, LowpolyCommand::PaintStroke(_)) {
+            std::sync::Arc::make_mut(own.view_state.as_mut().unwrap()).active_tool_id = Some("brush".into());
+        }
         let verb = format!("{}: {:?}", self.actor, std::mem::discriminant(&command));
         dispatch_original_fixture_command(&mut self.app.0, &command, &own, POLICY, &mut fixture_identity(), self.app.1.cx()).await.unwrap_or_else(|fault| panic!("{verb} refused: {fault:?}"));
         settle(&mut self.app, &verb).await;
@@ -72,7 +75,8 @@ impl Replica {
         args["gesture"] = gesture.into();
         args["commit"] = commit.into();
         let own = self.meta();
-        dispatch_fixture_action(&mut self.app.0, "setObjectTransform", Some(semio_framework_value::DslValue::from(&args)), &own, &mut fixture_identity(), self.app.1.cx(), POLICY.close).await.unwrap_or_else(|fault| panic!("{}: scrub refused: {fault:?}", self.actor));
+        let payload = semio_framework_value::DslValue::from(&args);
+        artifact_app_laws::dispatch_fixture_app_command(&mut self.app.0, "setObjectTransform", Some(payload), &own, &mut fixture_identity(), self.app.1.cx(), POLICY.close).await.expect("transform gesture admitted");
         settle(&mut self.app, "setObjectTransform").await;
     }
 
@@ -80,9 +84,10 @@ impl Replica {
     /// one and `stands` accepts it.
     async fn follow(&mut self, stands: impl Fn(&LowpolySnapshot) -> bool) -> LowpolySnapshot {
         let (fuel, grant) = (OriginalFixtureCaller::turn_fuel(), self.app.1.cx().original_turn_ceiling().0);
-        for _ in 0..1_048_576 {
+        let committed = self.document();
+        for _ in 0..OriginalFixtureCaller::maximum_turns() {
             let shown = self.app.0.rendered_snapshot();
-            if *shown != self.document() && stands(&shown) {
+            if *shown != committed && stands(&shown) {
                 return (*shown).clone();
             }
             artifact_app_laws::fixture_renew_turn(self.app.1.cx(), fuel, grant).expect("renew the follow turn");

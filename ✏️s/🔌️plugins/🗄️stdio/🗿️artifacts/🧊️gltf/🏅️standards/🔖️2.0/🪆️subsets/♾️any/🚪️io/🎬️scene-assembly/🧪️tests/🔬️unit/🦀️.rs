@@ -91,6 +91,23 @@ fn document() -> GltfSnapshot {
 }
 
 #[test]
+fn framing_bounds_match_assembly_for_every_scene() {
+    let snapshot = document();
+    for scene in std::iter::once(None).chain((0..snapshot.document.scenes.len() + 1).map(Some)) {
+        assert_eq!(bounds(&snapshot, scene), assemble(&snapshot, scene).bounds);
+    }
+    let mut repeated = snapshot.clone();
+    repeated.document.scenes[0].nodes.push(1);
+    repeated.document.nodes[1].children.push(0);
+    assert_eq!(bounds(&repeated, None), assemble(&repeated, None).bounds);
+    repeated.document.scenes.clear();
+    repeated.document.scene = None;
+    assert_eq!(bounds(&repeated, None), assemble(&repeated, None).bounds);
+    let (min, max) = bounds(&snapshot, None).expect("bounds");
+    assert!(close(&json!([min, max]), &fixture("assembly.json")["expected"]["bounds"], 1e-4));
+}
+
+#[test]
 fn assembly_matches_three_js() {
     let expected = fixture("assembly.json")["expected"].clone();
     let snapshot = document();
@@ -469,6 +486,167 @@ fn compressed_views_percent_data_uris_and_webp_images_are_read() {
 }
 
 #[test]
+fn optional_meshopt_uses_real_core_bytes_when_compressed_input_fails() {
+    use crate::standards::v2_0::subsets::any::io::GltfViewBytes;
+    let law = fixture("meshopt-fallback.json");
+    let mut snapshot = parse_gltf_document(law["document"].to_string().as_bytes()).unwrap();
+    let core = snapshot.buffers[0].clone();
+    let valid = view_bytes(&snapshot.document, &snapshot.buffers, 0).unwrap();
+    assert!(matches!(&valid, GltfViewBytes::Decoded(_)));
+    assert_eq!(&*valid, core);
+    let mut mismatch = snapshot.clone();
+    mismatch.document.buffer_views[0].byte_length = 32;
+    assert_eq!(&*view_bytes(&mismatch.document, &mismatch.buffers, 0).unwrap(), &core[..32]);
+    mismatch.document.extensions_required.push("EXT_meshopt_compression".into());
+    assert!(view_bytes(&mismatch.document, &mismatch.buffers, 0).is_err());
+    snapshot.buffers[1] = serde_json::from_value(law["corrupt"].clone()).unwrap();
+    let original = snapshot.clone();
+    let fallback = view_bytes(&snapshot.document, &snapshot.buffers, 0).unwrap();
+    assert!(matches!(&fallback, GltfViewBytes::Stored(_)));
+    assert_eq!(&*fallback, core);
+    let assembly = exercise(&snapshot);
+    assert_eq!(assembly.meshes.len(), 1);
+    let expected: Vec<f32> = serde_json::from_value(law["positions"].clone()).unwrap();
+    assert_eq!(floats(&body(&snapshot, &assembly.meshes[0])["positions"]), expected);
+    assert_eq!(snapshot, original);
+    let key = assembly.meshes[0].key.clone();
+    snapshot.buffers[0][0] ^= 1;
+    let changed = exercise(&snapshot);
+    assert_ne!(changed.meshes[0].key, key, "fallback edits must invalidate the geometry key");
+    snapshot = original.clone();
+    snapshot.document.extensions_required.push("EXT_meshopt_compression".into());
+    assert!(view_bytes(&snapshot.document, &snapshot.buffers, 0).is_err());
+    snapshot = original.clone(); snapshot.buffers[0].truncate(3);
+    assert!(view_bytes(&snapshot.document, &snapshot.buffers, 0).is_err());
+    snapshot = original.clone(); snapshot.document.buffers[0].byte_length = 1;
+    assert!(view_bytes(&snapshot.document, &snapshot.buffers, 0).is_err());
+    snapshot = original.clone(); snapshot.buffers[1].clear();
+    assert_eq!(&*view_bytes(&snapshot.document, &snapshot.buffers, 0).unwrap(), core);
+    snapshot.document.extensions_required.push("EXT_meshopt_compression".into());
+    assert!(view_bytes(&snapshot.document, &snapshot.buffers, 0).is_err());
+}
+
+#[test]
+fn scene_reader_keeps_document_budgets_isolated() {
+    let law = fixture("meshopt-fallback.json");
+    let budget = fixture("meshopt-budget.json");
+    let normal = parse_gltf_document(law["document"].to_string().as_bytes()).unwrap();
+    let reader = GltfReadContext::new(&normal.document);
+    let mut findings = Vec::new();
+    validate::validate(&reader, &normal, &mut findings);
+    for _ in 0..8 { assert!(view_bytes_with(&reader, &normal.buffers, 0).is_ok()); }
+    let mut over = law["document"].clone();
+    let mut extra = over["bufferViews"][0].clone();
+    extra["extensions"]["EXT_meshopt_compression"]["count"] = budget["extraCount"].clone();
+    extra["extensions"]["EXT_meshopt_compression"]["byteStride"] = budget["extraStride"].clone();
+    over["bufferViews"].as_array_mut().unwrap().push(extra);
+    let oversized = parse_gltf_document(over.to_string().as_bytes()).unwrap();
+    let other = GltfReadContext::new(&oversized.document);
+    assert!(matches!(view_bytes_with(&other, &oversized.buffers, 0).unwrap(), crate::standards::v2_0::subsets::any::io::GltfViewBytes::Stored(_)));
+    assert!(matches!(view_bytes_with(&reader, &normal.buffers, 0).unwrap(), crate::standards::v2_0::subsets::any::io::GltfViewBytes::Decoded(_)));
+}
+
+#[test]
+fn meshopt_render_key_tracks_decoder_and_document_admission() {
+    let law = fixture("meshopt-render-key.json");
+    let base = fixture(law["source"].as_str().unwrap());
+    let mut keys = Vec::new();
+    for case in law["cases"].as_array().unwrap() {
+        let mut document = base["document"].clone();
+        document["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["filter"] = case["filter"].clone();
+        let snapshot = parse_gltf_document(document.to_string().as_bytes()).unwrap();
+        assert_eq!(&*view_bytes(&snapshot.document, &snapshot.buffers, 0).unwrap(), &b64_decode(case["decoded"].as_str().unwrap()).unwrap());
+        let scene = assemble(&snapshot, None);
+        assert_eq!(scene.meshes.len(), 1);
+        keys.push(scene.meshes[0].key.clone());
+    }
+    assert_ne!(keys[0], keys[1]);
+
+    for case in law["malformed"].as_array().unwrap() {
+        let field = case["field"].as_str().unwrap();
+        let mut valid = base["document"].clone();
+        if field == "buffer" {
+            valid["buffers"].as_array_mut().unwrap().swap(0, 1);
+            valid["bufferViews"][0]["buffer"] = json!(1);
+            valid["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["buffer"] = case["valid"].clone();
+        }
+        let mut broken = valid.clone();
+        let extension = broken["bufferViews"][0]["extensions"]["EXT_meshopt_compression"].as_object_mut().unwrap();
+        if field == "filter" { extension.insert(field.into(), case["value"].clone()); } else { extension.remove(field); }
+        let (mut original, mut fallback) = (parse_gltf_document(valid.to_string().as_bytes()).unwrap(), parse_gltf_document(broken.to_string().as_bytes()).unwrap());
+        let core = if field == "buffer" { 1 } else { 0 };
+        let replacement = (law["fallbackFirstFloat"].as_f64().unwrap() as f32).to_le_bytes();
+        original.buffers[core][..4].copy_from_slice(&replacement);
+        fallback.buffers[core][..4].copy_from_slice(&replacement);
+        assert_ne!(&*view_bytes(&original.document, &original.buffers, 0).unwrap(), &*view_bytes(&fallback.document, &fallback.buffers, 0).unwrap());
+        assert_ne!(assemble(&original, None).meshes[0].key, assemble(&fallback, None).meshes[0].key, "{field}");
+    }
+
+    let budget = fixture("meshopt-budget.json");
+    let mut document = base["document"].clone();
+    let mut extra = document["bufferViews"][0].clone();
+    extra["extensions"]["EXT_meshopt_compression"]["count"] = budget["extraCount"].clone();
+    extra["extensions"]["EXT_meshopt_compression"]["byteStride"] = budget["extraStride"].clone();
+    let mut normal = parse_gltf_document(document.to_string().as_bytes()).unwrap();
+    normal.buffers[0][..4].copy_from_slice(&2.0f32.to_le_bytes());
+    document["bufferViews"].as_array_mut().unwrap().push(extra);
+    let mut oversized = parse_gltf_document(document.to_string().as_bytes()).unwrap();
+    oversized.buffers[0][..4].copy_from_slice(&2.0f32.to_le_bytes());
+    assert_ne!(&*view_bytes(&normal.document, &normal.buffers, 0).unwrap(), &*view_bytes(&oversized.document, &oversized.buffers, 0).unwrap());
+    assert_ne!(assemble(&normal, None).meshes[0].key, assemble(&oversized, None).meshes[0].key);
+}
+
+#[test]
+fn cached_meshopt_decode_does_not_bypass_a_different_documents_budget() {
+    use crate::standards::v2_0::subsets::any::io::{GltfViewBytes, MAX_DECODED_VIEW_BYTES, declared_decoded_view_bytes};
+    let law = fixture("meshopt-fallback.json");
+    let budget = fixture("meshopt-budget.json");
+    let normal = parse_gltf_document(law["document"].to_string().as_bytes()).unwrap();
+    assert!(matches!(view_bytes(&normal.document, &normal.buffers, 0).unwrap(), GltfViewBytes::Decoded(_)));
+    let mut over = law["document"].clone();
+    let mut extra = over["bufferViews"][0].clone();
+    extra["extensions"]["EXT_meshopt_compression"]["count"] = budget["extraCount"].clone();
+    extra["extensions"]["EXT_meshopt_compression"]["byteStride"] = budget["extraStride"].clone();
+    over["bufferViews"].as_array_mut().unwrap().push(extra);
+    let mut oversized = parse_gltf_document(over.to_string().as_bytes()).unwrap();
+    assert!(declared_decoded_view_bytes(&oversized.document) > MAX_DECODED_VIEW_BYTES);
+    let result = view_bytes(&oversized.document, &oversized.buffers, 0).unwrap();
+    assert!(matches!(&result, GltfViewBytes::Stored(_)));
+    assert_eq!(result.len(), budget["expectedCoreBytes"].as_u64().unwrap() as usize);
+    assert_eq!(&*result, oversized.buffers[0]);
+    oversized.document.extensions_required.push("EXT_meshopt_compression".into());
+    assert!(view_bytes(&oversized.document, &oversized.buffers, 0).is_err());
+}
+
+#[test]
+fn oversized_optional_meshopt_reports_only_when_fallback_is_unavailable() {
+    let law = fixture("meshopt-fallback.json");
+    let budget = fixture("meshopt-budget.json");
+    let mut json = law["document"].clone();
+    json["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["count"] = budget["extraCount"].clone();
+    json["bufferViews"][0]["extensions"]["EXT_meshopt_compression"]["byteStride"] = budget["extraStride"].clone();
+    let mut snapshot = parse_gltf_document(json.to_string().as_bytes()).unwrap();
+    let finding = |snapshot: &GltfSnapshot| exercise(snapshot).findings.iter().any(|finding| finding.code == "compressed-data-too-large");
+    assert!(!finding(&snapshot));
+    assert_eq!(exercise(&snapshot).meshes.len(), 1);
+    snapshot.buffers[0].clear();
+    assert!(finding(&snapshot));
+    assert!(exercise(&snapshot).findings.iter().any(|finding| finding.code == "invalid-data-uri"));
+    snapshot = parse_gltf_document(json.to_string().as_bytes()).unwrap();
+    snapshot.document.buffers[0].byte_length = 1;
+    assert!(finding(&snapshot));
+    snapshot = parse_gltf_document(json.to_string().as_bytes()).unwrap();
+    snapshot.document.buffer_views[0].byte_length = 0;
+    assert!(finding(&snapshot));
+    snapshot = parse_gltf_document(json.to_string().as_bytes()).unwrap();
+    snapshot.document.extensions_required.push("EXT_meshopt_compression".into());
+    assert!(finding(&snapshot));
+    json["meshes"][0]["primitives"][0]["extensions"] = json!({"KHR_draco_mesh_compression":{"bufferView":0,"attributes":{"POSITION":0}}});
+    let draco = parse_gltf_document(json.to_string().as_bytes()).unwrap();
+    assert!(finding(&draco));
+}
+
+#[test]
 fn broken_draco_geometry_is_named_and_kept() {
     let text = json!({ "asset": { "version": "2.0" }, "extensionsUsed": ["KHR_draco_mesh_compression"], "extensionsRequired": ["KHR_draco_mesh_compression"], "scene": 0, "scenes": [{ "nodes": [0] }], "nodes": [{ "mesh": 0 }],
         "meshes": [{ "primitives": [{ "attributes": { "POSITION": 0 }, "extensions": { "KHR_draco_mesh_compression": { "bufferView": 0, "attributes": { "POSITION": 0 } } } }] }],
@@ -512,6 +690,31 @@ fn draco_geometry_draws_as_the_reference_decodes_it() {
     assert_eq!((&saved.document, &saved.buffers), (&snapshot.document, &snapshot.buffers));
     let mismatched = exercise(&document(points + 1));
     assert!(mismatched.meshes.is_empty() && mismatched.findings.iter().any(|finding| finding.code == "invalid-draco"), "{:?}", mismatched.findings);
+}
+
+#[test]
+fn draco_render_key_tracks_semantic_attribute_ids() {
+    let law = fixture("draco-render-key.json");
+    let streams = fixture("../../../🐉️draco/🧪️tests/🧫️fixtures/draco.json");
+    let stream = streams["cases"].as_array().unwrap().iter().find(|case| case["name"] == law["source"]).unwrap();
+    let encoded = stream["draco"].as_str().unwrap();
+    let length = b64_decode(encoded).unwrap().len();
+    let mut keys = Vec::new();
+    let mut positions = Vec::new();
+    for case in law["cases"].as_array().unwrap() {
+        let document = json!({"asset":{"version":"2.0"},"extensionsUsed":["KHR_draco_mesh_compression"],"extensionsRequired":["KHR_draco_mesh_compression"],
+            "buffers":[{"byteLength":length,"uri":format!("data:application/octet-stream;base64,{encoded}")}],"bufferViews":[{"buffer":0,"byteLength":length}],
+            "accessors":[{"componentType":5126,"count":stream["points"],"type":"VEC3","min":case["min"],"max":case["max"]},{"componentType":5125,"count":stream["triangles"].as_u64().unwrap()*3,"type":"SCALAR"}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0},"indices":1,"extensions":{"KHR_draco_mesh_compression":{"bufferView":0,"attributes":{"POSITION":case["id"]}}}}]}],
+            "nodes":[{"mesh":0}],"scenes":[{"nodes":[0]}],"scene":0});
+        let snapshot = parse_gltf_document(document.to_string().as_bytes()).unwrap();
+        let scene = assemble(&snapshot, None);
+        assert_eq!(scene.meshes.len(), 1, "{:?}", scene.findings);
+        keys.push(scene.meshes[0].key.clone());
+        positions.push(body(&snapshot, &scene.meshes[0])["positions"].clone());
+    }
+    assert_ne!(positions[0], positions[1]);
+    assert_ne!(keys[0], keys[1]);
 }
 
 #[test]
@@ -802,4 +1005,71 @@ fn jpeg_fill_bytes_keep_dimensions_in_the_preview_metadata() {
         assert_eq!(preview.images[0].mime, "image/jpeg");
         assert_eq!(preview.images[0].size, expected, "{}", case["name"]);
     }
+}
+
+#[test]
+fn shared_camera_definitions_publish_independent_visible_viewpoints() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("shared-camera.json")).unwrap();
+    let snapshot = parse_gltf_document(fixture["document"].to_string().as_bytes()).unwrap();
+    for view in fixture["views"].as_array().unwrap() {
+        let assembly = assemble(&snapshot, Some(view["scene"].as_u64().unwrap() as usize));
+        let cameras: Vec<_> = assembly.rig.cameras.iter().map(|camera| serde_json::json!({
+            "id": camera.id,
+            "node": camera.node,
+            "name": camera.name,
+            "translation": assembly.rig.nodes[camera.node].translation,
+        })).collect();
+        assert_eq!(serde_json::Value::Array(cameras), view["cameras"]);
+    }
+    assert_eq!(snapshot.document.cameras.len(), 1);
+    assert!(snapshot.document.nodes.iter().skip(1).all(|node| node.camera == Some(0)));
+}
+
+#[test]
+fn skin_influences_preserve_all_vertex_major_sets() {
+    let case: Value = serde_json::from_str(include_str!("../../🧵️body/skin-influences.json")).unwrap();
+    let mut snapshot = parse_gltf_document(case["document"].to_string().as_bytes()).unwrap();
+    snapshot.buffers[0] = case["bin"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect();
+    let actual: Value = serde_json::from_str(&mesh_body_json(&snapshot, 0, 0).unwrap()).unwrap();
+    assert_eq!(json!(unsigned(&actual["joints"])), case["expected"]["joints"]);
+    assert_eq!(json!(floats(&actual["weights"])), case["expected"]["weights"]);
+    use crate::standards::v2_0::subsets::any::schema::snapshot::GltfComponentType;
+    let normalized = &case["normalized"];
+    let weight_index = normalized["accessor"].as_u64().unwrap() as usize;
+    let offset = normalized["offset"].as_u64().unwrap() as usize;
+    let bytes = normalized["weights"].as_array().unwrap().iter().map(|value| value.as_u64().unwrap() as u8).collect::<Vec<_>>();
+    let mut quantized = snapshot.clone();
+    quantized.document.accessors[weight_index].component_type = GltfComponentType::UnsignedByte;
+    quantized.document.accessors[weight_index].normalized = true;
+    quantized.buffers[0][offset..offset + bytes.len()].copy_from_slice(&bytes);
+    let body: Value = serde_json::from_str(&mesh_body_json(&quantized, 0, 0).unwrap()).unwrap();
+    let weights = floats(&body["weights"]);
+    let expected = bytes.iter().map(|value| f32::from(*value) / 255.0).collect::<Vec<_>>();
+    assert_eq!(&weights[0..4], &expected[0..4]);
+    assert_eq!(&weights[12..16], &expected[4..8]);
+    quantized.document.accessors[weight_index].normalized = false;
+    assert!(mesh_body_json(&quantized, 0, 0).is_none());
+    quantized = snapshot.clone();
+    quantized.document.accessors[1].normalized = true;
+    assert!(mesh_body_json(&quantized, 0, 0).is_none());
+    quantized.document.accessors[1].normalized = false;
+    quantized.document.accessors[1].component_type = GltfComponentType::Short;
+    assert!(mesh_body_json(&quantized, 0, 0).is_none());
+    let mut single = snapshot.clone();
+    single.document.meshes[0].primitives[0].attributes.retain(|(name, _)| !name.ends_with("_1") && !name.ends_with("_2"));
+    let body: Value = serde_json::from_str(&mesh_body_json(&single, 0, 0).unwrap()).unwrap();
+    assert_eq!(unsigned(&body["joints"]), vec![0, 1, 2, 3, 4, 5, 6, 7]);
+    assert_eq!(floats(&body["weights"]), vec![0.125; 8]);
+    let mut gap = snapshot.clone();
+    gap.document.meshes[0].primitives[0].attributes.retain(|(name, _)| !name.ends_with("_1"));
+    assert!(mesh_body_json(&gap, 0, 0).is_none());
+    let mut invalid = snapshot.clone();
+    invalid.buffers[0][40..44].copy_from_slice(&(-0.25f32).to_le_bytes());
+    assert!(mesh_body_json(&invalid, 0, 0).is_none());
+    invalid.buffers[0][40..44].copy_from_slice(&f32::NAN.to_le_bytes());
+    assert!(mesh_body_json(&invalid, 0, 0).is_none());
+    invalid.buffers[0][40..44].copy_from_slice(&0.0f32.to_le_bytes());
+    assert!(mesh_body_json(&invalid, 0, 0).is_some());
+    snapshot.document.meshes[0].primitives[0].attributes.retain(|(name, _)| name != "WEIGHTS_1");
+    assert!(mesh_body_json(&snapshot, 0, 0).is_none());
 }

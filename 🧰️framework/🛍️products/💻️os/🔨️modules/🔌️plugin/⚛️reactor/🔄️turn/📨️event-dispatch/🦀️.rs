@@ -22,6 +22,18 @@ pub(super) fn select_turn_event<PA: PluginApp>(runtime: &PluginRuntime<PA>, even
             } else { 0 };
             let progress = semio_framework_value::RetainedCloneProgress { copied_items: 1, copied_bytes: copy_bytes, ..Default::default() };
             if !progress.fits(grant) { return Ok(None); }
+            if let Some(Event::HttpChunk { req, bytes, done }) = events.as_ref() {
+                if !append_extension_response_page(*req, bytes) {
+                    let outcome = REGISTRY.with(|registry| {
+                        let cap = registry.instance_of(*req).and_then(|instance| INSTANCE_METADATA.with(|metadata| metadata.borrow().get(instance).and_then(|entry| entry.quota.message_bytes))).unwrap_or(64 * 1024 * 1024) as usize;
+                        registry.append_chunk(*req, bytes, *done, cap)
+                    });
+                    if matches!(outcome, Err(semio_plugin_actor_host::requests::ReplyDeliveryRefusal::Busy)) {
+                        cx.consume_fuel(1);
+                        return Ok(None);
+                    }
+                }
+            }
             cx.consume_retained(progress)?;
             cx.consume_fuel(1);
             events.take()
@@ -103,15 +115,7 @@ pub(super) async fn dispatch_turn_event<PA: PluginApp>(runtime: &PluginRuntime<P
                 with_pending_patches(|pending| pending.borrow_mut().apply_issued_rejection(receipt, &surface, revision, |generation| PATCHES.with(|patches| patches.mark_rejected(&surface, generation))));
             }
             Event::Completed { .. } | Event::DocumentOriginalCompleted { .. } => unreachable!("Completed source donation uses the original borrowed receiver"),
-            Event::HttpChunk { req, bytes, done } => {
-                if append_extension_response_page(req, &bytes) {
-                    continue;
-                }
-                REGISTRY.with(|registry| {
-                    let cap = registry.instance_of(req).and_then(|instance| INSTANCE_METADATA.with(|metadata| metadata.borrow().get(instance).and_then(|entry| entry.quota.message_bytes))).unwrap_or(64 * 1024 * 1024) as usize;
-                    registry.append_chunk(req, &bytes, done, cap);
-                });
-            }
+            Event::HttpChunk { .. } => {}
             Event::JobProgress { job, .. } => {
                 if let Some(binding) = JOB_RENDER_BINDINGS.with(|bindings| bindings.borrow().accepted(job)) {
                     dirty_background_surfaces(runtime, binding.instance, &mut *dirty).await?;

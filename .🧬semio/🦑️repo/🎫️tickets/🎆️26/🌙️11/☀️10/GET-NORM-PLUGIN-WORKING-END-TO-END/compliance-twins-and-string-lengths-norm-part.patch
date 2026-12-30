@@ -1,0 +1,520 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql
+@@ -1,3 +1,5 @@
++scalar UInt32
++
+ type CheckReport {
+   summary: CheckReportSummary!
+   checks: [CheckResult!]!
+@@ -8,6 +10,7 @@
+   Area
+   Volume
+   Mass
++  MassPerArea
+   Time
+   Temperature
+   Force
+@@ -15,7 +18,10 @@
+   Stress
+   Moment
+   Energy
++  EnergyPerArea
++  PowerPerPerson
+   Power
++  FanPower
+   ThermalConductivity
+   ThermalResistance
+   HeatTransferCoefficient
+@@ -79,6 +85,7 @@
+   status: CheckStatus!
+   title: LocalizedCopy!
+   explanation: LocalizedCopy!
++  evidenceOnly: Boolean
+   computed: Quantity!
+   limit: Quantity!
+   utilization: Float!
+@@ -95,26 +102,26 @@
+ }
+ type PartVerdict {
+   part: String!
+-  pass: Int!
+-  warning: Int!
+-  fail: Int!
+-  notApplicable: Int!
+-  unverified: Int!
++  pass: UInt32!
++  warning: UInt32!
++  fail: UInt32!
++  notApplicable: UInt32!
++  unverified: UInt32!
++  info: UInt32!
+   worstUtilization: Float!
+   complies: Boolean!
+-  info: Int!
+ }
+ type CheckReportSummary {
+-  total: Int!
+-  pass: Int!
+-  warning: Int!
+-  fail: Int!
+-  notApplicable: Int!
+-  unverified: Int!
++  total: UInt32!
++  pass: UInt32!
++  warning: UInt32!
++  fail: UInt32!
++  notApplicable: UInt32!
++  unverified: UInt32!
++  info: UInt32!
+   worstUtilization: Float!
+   complies: Boolean!
+   parts: [PartVerdict!]!
+-  info: Int!
+ }
+ enum NdpStatus {
+   verified
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json
+@@ -17,6 +17,7 @@
+         "Area",
+         "Volume",
+         "Mass",
++        "MassPerArea",
+         "Time",
+         "Temperature",
+         "Force",
+@@ -24,7 +25,10 @@
+         "Stress",
+         "Moment",
+         "Energy",
++        "EnergyPerArea",
++        "PowerPerPerson",
+         "Power",
++        "FanPower",
+         "ThermalConductivity",
+         "ThermalResistance",
+         "HeatTransferCoefficient",
+@@ -32,7 +36,33 @@
+         "VentilationRate",
+         "Acceleration",
+         "Velocity"
+-      ]
++      ],
++      "x-semio-protobuf-enum-numbers": {
++        "Dimensionless": 0,
++        "Length": 1,
++        "Area": 2,
++        "Volume": 3,
++        "Mass": 4,
++        "MassPerArea": 23,
++        "Time": 5,
++        "Temperature": 6,
++        "Force": 7,
++        "Pressure": 8,
++        "Stress": 9,
++        "Moment": 10,
++        "Energy": 11,
++        "EnergyPerArea": 20,
++        "PowerPerPerson": 21,
++        "Power": 12,
++        "FanPower": 22,
++        "ThermalConductivity": 13,
++        "ThermalResistance": 14,
++        "HeatTransferCoefficient": 15,
++        "AirPermeability": 16,
++        "VentilationRate": 17,
++        "Acceleration": 18,
++        "Velocity": 19
++      }
+     },
+     "Quantity": {
+       "type": "object",
+@@ -217,6 +247,10 @@
+         "explanation": {
+           "$ref": "#/definitions/LocalizedCopy"
+         },
++        "evidenceOnly": {
++          "type": "boolean",
++          "default": false
++        },
+         "computed": {
+           "$ref": "#/definitions/Quantity"
+         },
+@@ -301,33 +335,39 @@
+         },
+         "pass": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "warning": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "fail": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "notApplicable": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "unverified": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
++        "info": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 4294967295
++        },
+         "worstUtilization": {
+           "type": "number"
+         },
+         "complies": {
+           "type": "boolean"
+-        },
+-        "info": {
+-          "type": "integer",
+-          "minimum": 0
+         }
+       }
+     },
+@@ -349,27 +389,38 @@
+       "properties": {
+         "total": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "pass": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "warning": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "fail": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "notApplicable": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "unverified": {
+           "type": "integer",
+-          "minimum": 0
++          "minimum": 0,
++          "maximum": 4294967295
++        },
++        "info": {
++          "type": "integer",
++          "minimum": 0,
++          "maximum": 4294967295
+         },
+         "worstUtilization": {
+           "type": "number"
+@@ -382,10 +433,6 @@
+           "items": {
+             "$ref": "#/definitions/PartVerdict"
+           }
+-        },
+-        "info": {
+-          "type": "integer",
+-          "minimum": 0
+         }
+       }
+     },
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto
+@@ -10,6 +10,7 @@
+   QUANTITY_KIND_AREA = 2;
+   QUANTITY_KIND_VOLUME = 3;
+   QUANTITY_KIND_MASS = 4;
++  QUANTITY_KIND_MASS_PER_AREA = 23;
+   QUANTITY_KIND_TIME = 5;
+   QUANTITY_KIND_TEMPERATURE = 6;
+   QUANTITY_KIND_FORCE = 7;
+@@ -17,7 +18,10 @@
+   QUANTITY_KIND_STRESS = 9;
+   QUANTITY_KIND_MOMENT = 10;
+   QUANTITY_KIND_ENERGY = 11;
++  QUANTITY_KIND_ENERGY_PER_AREA = 20;
++  QUANTITY_KIND_POWER_PER_PERSON = 21;
+   QUANTITY_KIND_POWER = 12;
++  QUANTITY_KIND_FAN_POWER = 22;
+   QUANTITY_KIND_THERMAL_CONDUCTIVITY = 13;
+   QUANTITY_KIND_THERMAL_RESISTANCE = 14;
+   QUANTITY_KIND_HEAT_TRANSFER_COEFFICIENT = 15;
+@@ -81,14 +85,15 @@
+   CheckStatus status = 5;
+   LocalizedCopy title = 6;
+   LocalizedCopy explanation = 7;
+-  Quantity computed = 8;
+-  Quantity limit = 9;
+-  double utilization = 10;
+-  AnnexChoice annex = 11;
+-  repeated Remedy remedies = 12;
+-  repeated string ndps = 13;
+-  repeated Station stations = 14;
+-  string station_field = 15;
++  optional bool evidence_only = 8;
++  Quantity computed = 9;
++  Quantity limit = 10;
++  double utilization = 11;
++  AnnexChoice annex = 12;
++  repeated Remedy remedies = 13;
++  repeated string ndps = 14;
++  repeated Station stations = 15;
++  string station_field = 16;
+ }
+ message Station {
+   repeated double at = 1;
+@@ -97,26 +102,26 @@
+ }
+ message PartVerdict {
+   string part = 1;
+-  uint64 pass = 2;
+-  uint64 warning = 3;
+-  uint64 fail = 4;
+-  uint64 not_applicable = 5;
+-  uint64 unverified = 6;
+-  double worst_utilization = 7;
+-  bool complies = 8;
+-  uint64 info = 9;
++  uint32 pass = 2;
++  uint32 warning = 3;
++  uint32 fail = 4;
++  uint32 not_applicable = 5;
++  uint32 unverified = 6;
++  uint32 info = 7;
++  double worst_utilization = 8;
++  bool complies = 9;
+ }
+ message CheckReportSummary {
+-  uint64 total = 1;
+-  uint64 pass = 2;
+-  uint64 warning = 3;
+-  uint64 fail = 4;
+-  uint64 not_applicable = 5;
+-  uint64 unverified = 6;
+-  double worst_utilization = 7;
+-  bool complies = 8;
+-  repeated PartVerdict parts = 9;
+-  uint64 info = 10;
++  uint32 total = 1;
++  uint32 pass = 2;
++  uint32 warning = 3;
++  uint32 fail = 4;
++  uint32 not_applicable = 5;
++  uint32 unverified = 6;
++  uint32 info = 7;
++  double worst_utilization = 8;
++  bool complies = 9;
++  repeated PartVerdict parts = 10;
+ }
+ enum NdpStatus {
+   NDP_STATUS_VERIFIED = 0;
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts
+@@ -8,7 +8,7 @@
+   checks: CheckResult[];
+ }
+ 
+-export type QuantityKind = "Dimensionless" | "Length" | "Area" | "Volume" | "Mass" | "Time" | "Temperature" | "Force" | "Pressure" | "Stress" | "Moment" | "Energy" | "Power" | "ThermalConductivity" | "ThermalResistance" | "HeatTransferCoefficient" | "AirPermeability" | "VentilationRate" | "Acceleration" | "Velocity";
++export type QuantityKind = "Dimensionless" | "Length" | "Area" | "Volume" | "Mass" | "MassPerArea" | "Time" | "Temperature" | "Force" | "Pressure" | "Stress" | "Moment" | "Energy" | "EnergyPerArea" | "PowerPerPerson" | "Power" | "FanPower" | "ThermalConductivity" | "ThermalResistance" | "HeatTransferCoefficient" | "AirPermeability" | "VentilationRate" | "Acceleration" | "Velocity";
+ 
+ export interface Quantity {
+   kind: QuantityKind;
+@@ -56,6 +56,7 @@
+   status: CheckStatus;
+   title: LocalizedCopy;
+   explanation: LocalizedCopy;
++  evidenceOnly?: boolean;
+   computed: Quantity;
+   limit: Quantity;
+   utilization: number;
+@@ -79,9 +80,9 @@
+   fail: number;
+   notApplicable: number;
+   unverified: number;
++  info: number;
+   worstUtilization: number;
+   complies: boolean;
+-  info: number;
+ }
+ 
+ export interface CheckReportSummary {
+@@ -91,10 +92,10 @@
+   fail: number;
+   notApplicable: number;
+   unverified: number;
++  info: number;
+   worstUtilization: number;
+   complies: boolean;
+   parts: PartVerdict[];
+-  info: number;
+ }
+ 
+ export type NdpStatus = "verified" | "unverified";
+@@ -135,7 +136,7 @@
+ }
+ 
+ export const parseCheckReport: NormWireReader<CheckReport> = normWireObject<CheckReport>({ summary: normWireRequired(normWireRef(() => parseCheckReportSummary)), checks: normWireRequired(normWireArray(normWireRef(() => parseCheckResult))) });
+-export const parseQuantityKind: NormWireReader<QuantityKind> = normWireLiteral("Dimensionless", "Length", "Area", "Volume", "Mass", "Time", "Temperature", "Force", "Pressure", "Stress", "Moment", "Energy", "Power", "ThermalConductivity", "ThermalResistance", "HeatTransferCoefficient", "AirPermeability", "VentilationRate", "Acceleration", "Velocity");
++export const parseQuantityKind: NormWireReader<QuantityKind> = normWireLiteral("Dimensionless", "Length", "Area", "Volume", "Mass", "MassPerArea", "Time", "Temperature", "Force", "Pressure", "Stress", "Moment", "Energy", "EnergyPerArea", "PowerPerPerson", "Power", "FanPower", "ThermalConductivity", "ThermalResistance", "HeatTransferCoefficient", "AirPermeability", "VentilationRate", "Acceleration", "Velocity");
+ export const parseQuantity: NormWireReader<Quantity> = normWireObject<Quantity>({ kind: normWireRequired(normWireRef(() => parseQuantityKind)), value: normWireRequired(normWireNumber) });
+ export const parseClauseId: NormWireReader<ClauseId> = normWireObject<ClauseId>({ family: normWireRequired(normWireString), part: normWireRequired(normWireString), section: normWireRequired(normWireString) });
+ export const parseLocalizedCopy: NormWireReader<LocalizedCopy> = normWireObject<LocalizedCopy>({ en: normWireRequired(normWireString), de: normWireRequired(normWireString) });
+@@ -144,10 +145,10 @@
+ export const parseAnnexChoice: NormWireReader<AnnexChoice> = normWireLiteral("En", "De");
+ export const parseRemedyBound: NormWireReader<RemedyBound> = normWireLiteral("AtLeast", "AtMost", "Exactly", "OneOf", "Remove", "Insert");
+ export const parseRemedy: NormWireReader<Remedy> = normWireObject<Remedy>({ target: normWireRequired(normWireRef(() => parseSubjectRef)), current: normWireRequired(normWireRef(() => parseQuantity)), required: normWireRequired(normWireRef(() => parseQuantity)), bound: normWireRequired(normWireRef(() => parseRemedyBound)), options: normWireRequired(normWireArray(normWireString)), action: normWireRequired(normWireRef(() => parseLocalizedCopy)), applicable: normWireRequired(normWireBoolean) });
+-export const parseCheckResult: NormWireReader<CheckResult> = normWireObject<CheckResult>({ id: normWireRequired(normWireString), part: normWireRequired(normWireString), clause: normWireRequired(normWireRef(() => parseClauseId)), subject: normWireRequired(normWireRef(() => parseSubjectRef)), status: normWireRequired(normWireRef(() => parseCheckStatus)), title: normWireRequired(normWireRef(() => parseLocalizedCopy)), explanation: normWireRequired(normWireRef(() => parseLocalizedCopy)), computed: normWireRequired(normWireRef(() => parseQuantity)), limit: normWireRequired(normWireRef(() => parseQuantity)), utilization: normWireRequired(normWireNumber), annex: normWireRequired(normWireRef(() => parseAnnexChoice)), remedies: normWireRequired(normWireArray(normWireRef(() => parseRemedy))), ndps: normWireRequired(normWireArray(normWireString)), stations: normWireRequired(normWireArray(normWireRef(() => parseStation))), stationField: normWireRequired(normWireString) });
++export const parseCheckResult: NormWireReader<CheckResult> = normWireObject<CheckResult>({ id: normWireRequired(normWireString), part: normWireRequired(normWireString), clause: normWireRequired(normWireRef(() => parseClauseId)), subject: normWireRequired(normWireRef(() => parseSubjectRef)), status: normWireRequired(normWireRef(() => parseCheckStatus)), title: normWireRequired(normWireRef(() => parseLocalizedCopy)), explanation: normWireRequired(normWireRef(() => parseLocalizedCopy)), evidenceOnly: normWireOptional(normWireBoolean), computed: normWireRequired(normWireRef(() => parseQuantity)), limit: normWireRequired(normWireRef(() => parseQuantity)), utilization: normWireRequired(normWireNumber), annex: normWireRequired(normWireRef(() => parseAnnexChoice)), remedies: normWireRequired(normWireArray(normWireRef(() => parseRemedy))), ndps: normWireRequired(normWireArray(normWireString)), stations: normWireRequired(normWireArray(normWireRef(() => parseStation))), stationField: normWireRequired(normWireString) });
+ export const parseStation: NormWireReader<Station> = normWireObject<Station>({ at: normWireRequired(normWireArray(normWireNumber, 1, 3)), utilization: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), values: normWireRequired(normWireArray(normWireRef(() => parseQuantity))) });
+-export const parsePartVerdict: NormWireReader<PartVerdict> = normWireObject<PartVerdict>({ part: normWireRequired(normWireString), pass: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), warning: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), fail: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), notApplicable: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), unverified: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), worstUtilization: normWireRequired(normWireNumber), complies: normWireRequired(normWireBoolean), info: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+-export const parseCheckReportSummary: NormWireReader<CheckReportSummary> = normWireObject<CheckReportSummary>({ total: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), pass: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), warning: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), fail: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), notApplicable: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), unverified: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), worstUtilization: normWireRequired(normWireNumber), complies: normWireRequired(normWireBoolean), parts: normWireRequired(normWireArray(normWireRef(() => parsePartVerdict))), info: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
++export const parsePartVerdict: NormWireReader<PartVerdict> = normWireObject<PartVerdict>({ part: normWireRequired(normWireString), pass: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), warning: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), fail: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), notApplicable: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), unverified: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), info: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), worstUtilization: normWireRequired(normWireNumber), complies: normWireRequired(normWireBoolean) });
++export const parseCheckReportSummary: NormWireReader<CheckReportSummary> = normWireObject<CheckReportSummary>({ total: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), pass: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), warning: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), fail: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), notApplicable: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), unverified: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), info: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), worstUtilization: normWireRequired(normWireNumber), complies: normWireRequired(normWireBoolean), parts: normWireRequired(normWireArray(normWireRef(() => parsePartVerdict))) });
+ export const parseNdpStatus: NormWireReader<NdpStatus> = normWireLiteral("verified", "unverified");
+ export const parseNdpValue: NormWireReader<NdpValue> = normWireAny<[null, number, string]>(normWireLiteral(null), normWireNumber, normWireString);
+ export const parseNdpSource: NormWireReader<NdpSource> = normWireAny<[{ document: string; edition: string; locator: string; }, { basis: "ownAssumption"; reason: LocalizedCopy; }]>(normWireObject<{ document: string; edition: string; locator: string; }>({ document: normWireRequired(normWirePattern(normWireString, "^(?![\\s\\S]*([Aa]ssum|[Nn]o norm value|[Ss]emio))[\\s\\S]+$")), edition: normWireRequired(normWireString), locator: normWireRequired(normWireString) }), normWireObject<{ basis: "ownAssumption"; reason: LocalizedCopy; }>({ basis: normWireRequired(normWireLiteral("ownAssumption")), reason: normWireRequired(normWireRef(() => parseLocalizedCopy)) }));
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🛰️.proto
+@@ -29,9 +29,15 @@
+   optional string confidence = 10;
+   optional string note = 11;
+   optional bool lever = 12;
+-  optional double example = 13;
++  optional InputSpecExample example = 13;
+   repeated InputChoice choices = 14;
+ }
++message InputSpecExample {
++  oneof value {
++    double number = 1;
++    string text = 2;
++  }
++}
+ message CaseEntryGeometry {
+   string width = 1;
+   string height = 2;
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🧬️schema/🟦️.ts
+@@ -1,7 +1,7 @@
+ /** 🗂️ `InputVocabulary` wire twin: the typed input vocabulary of an artifact's catalogue, plus the neutral design-case rows artifacts embed, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
+  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+  * @see ./🔣️.json */
+-import { normWireAny, normWireArray, normWireBoolean, normWireInteger, normWireLiteral, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWirePattern, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "../../../📇️registry/🧬️contract/🟦️.ts";
++import { normWireAny, normWireArray, normWireBoolean, normWireInteger, normWireLength, normWireLiteral, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWirePattern, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "../../../📇️registry/🧬️contract/🟦️.ts";
+ 
+ export interface InputVocabulary {
+   "$schema"?: string;
+@@ -170,13 +170,13 @@
+ 
+ export const parseInputVocabulary: NormWireReader<InputVocabulary> = normWireObject<InputVocabulary>({ "$schema": normWireOptional(normWireString), artifact: normWireRequired(normWireString), inputs: normWireRequired(normWireArray(normWireRef(() => parseInputSpec))) });
+ export const parseInputKind: NormWireReader<InputKind> = normWireLiteral("number", "vector", "series", "choice", "text");
+-export const parseInputChoice: NormWireReader<InputChoice> = normWireObject<InputChoice>({ value: normWireRequired(normWireString), en: normWireRequired(normWireString), de: normWireRequired(normWireString) });
+-export const parseInputSpec: NormWireReader<InputSpec> = normWireObject<InputSpec>({ key: normWireRequired(normWirePattern(normWireString, "^[a-z][a-z0-9_]*$")), scope: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseInputKind)), en: normWireRequired(normWireString), de: normWireRequired(normWireString), unit: normWireOptional(normWireString), unitId: normWireOptional(normWireString), min: normWireOptional(normWireNumber), max: normWireOptional(normWireNumber), confidence: normWireOptional(normWireLiteral("high", "medium", "low")), note: normWireOptional(normWireString), lever: normWireOptional(normWireBoolean), example: normWireOptional(normWireAny<[number, string]>(normWireNumber, normWireString)), choices: normWireOptional(normWireArray(normWireRef(() => parseInputChoice))) });
++export const parseInputChoice: NormWireReader<InputChoice> = normWireObject<InputChoice>({ value: normWireRequired(normWireLength(normWireString, {"minLength":1})), en: normWireRequired(normWireLength(normWireString, {"minLength":1})), de: normWireRequired(normWireLength(normWireString, {"minLength":1})) });
++export const parseInputSpec: NormWireReader<InputSpec> = normWireObject<InputSpec>({ key: normWireRequired(normWirePattern(normWireString, "^[a-z][a-z0-9_]*$")), scope: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseInputKind)), en: normWireRequired(normWireLength(normWireString, {"minLength":1})), de: normWireRequired(normWireLength(normWireString, {"minLength":1})), unit: normWireOptional(normWireString), unitId: normWireOptional(normWireString), min: normWireOptional(normWireNumber), max: normWireOptional(normWireNumber), confidence: normWireOptional(normWireLiteral("high", "medium", "low")), note: normWireOptional(normWireString), lever: normWireOptional(normWireBoolean), example: normWireOptional(normWireAny<[number, string]>(normWireNumber, normWireString)), choices: normWireOptional(normWireArray(normWireRef(() => parseInputChoice))) });
+ export const parseCaseEntryGeometry: NormWireReader<CaseEntryGeometry> = normWireObject<CaseEntryGeometry>({ width: normWireRequired(normWireString), height: normWireRequired(normWireString) });
+-export const parseCaseEntry: NormWireReader<CaseEntry> = normWireObject<CaseEntry>({ id: normWireRequired(normWireString), part: normWireRequired(normWireString), clause: normWireRequired(normWireString), en: normWireRequired(normWireString), de: normWireRequired(normWireString), inputs: normWireRequired(normWireArray(normWireString)), geometry: normWireOptional(normWireRef(() => parseCaseEntryGeometry)) });
++export const parseCaseEntry: NormWireReader<CaseEntry> = normWireObject<CaseEntry>({ id: normWireRequired(normWireLength(normWireString, {"minLength":1})), part: normWireRequired(normWireString), clause: normWireRequired(normWireString), en: normWireRequired(normWireLength(normWireString, {"minLength":1})), de: normWireRequired(normWireLength(normWireString, {"minLength":1})), inputs: normWireRequired(normWireArray(normWireString)), geometry: normWireOptional(normWireRef(() => parseCaseEntryGeometry)) });
+ export const parseCaseNumber: NormWireReader<CaseNumber> = normWireObject<CaseNumber>({ id: normWireRequired(normWireString), value: normWireRequired(normWireNumber) });
+ export const parseCaseText: NormWireReader<CaseText> = normWireObject<CaseText>({ id: normWireRequired(normWireString), value: normWireRequired(normWireString) });
+-export const parseCaseRow: NormWireReader<CaseRow> = normWireObject<CaseRow>({ id: normWireRequired(normWireString), labelEn: normWireRequired(normWireString), labelDe: normWireRequired(normWireString), entryId: normWireRequired(normWireString), numbers: normWireRequired(normWireArray(normWireRef(() => parseCaseNumber))), texts: normWireRequired(normWireArray(normWireRef(() => parseCaseText))) });
++export const parseCaseRow: NormWireReader<CaseRow> = normWireObject<CaseRow>({ id: normWireRequired(normWireLength(normWireString, {"minLength":1})), labelEn: normWireRequired(normWireString), labelDe: normWireRequired(normWireString), entryId: normWireRequired(normWireLength(normWireString, {"minLength":1})), numbers: normWireRequired(normWireArray(normWireRef(() => parseCaseNumber))), texts: normWireRequired(normWireArray(normWireRef(() => parseCaseText))) });
+ export const parseCaseNumberPatch: NormWireReader<CaseNumberPatch> = normWireObject<CaseNumberPatch>({ value: normWireOptional(normWireNullable(normWireNumber)) });
+ export const parseCaseNumberRemoval: NormWireReader<CaseNumberRemoval> = normWireObject<CaseNumberRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+ export const parseCaseNumberInsertion: NormWireReader<CaseNumberInsertion> = normWireObject<CaseNumberInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(normWireRef(() => parseCaseNumber)) });
+@@ -189,7 +189,7 @@
+ export const parseCaseTextRelocation: NormWireReader<CaseTextRelocation> = normWireObject<CaseTextRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+ export const parseCaseTextModification: NormWireReader<CaseTextModification> = normWireObject<CaseTextModification>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseCaseTextPatch)) });
+ export const parseCaseTextDelta: NormWireReader<CaseTextDelta> = normWireObject<CaseTextDelta>({ removed: normWireRequired(normWireArray(normWireRef(() => parseCaseTextRemoval))), inserted: normWireRequired(normWireArray(normWireRef(() => parseCaseTextInsertion))), moved: normWireRequired(normWireArray(normWireRef(() => parseCaseTextRelocation))), modified: normWireRequired(normWireArray(normWireRef(() => parseCaseTextModification))) });
+-export const parseCaseRowPatch: NormWireReader<CaseRowPatch> = normWireObject<CaseRowPatch>({ labelEn: normWireOptional(normWireNullable(normWireString)), labelDe: normWireOptional(normWireNullable(normWireString)), entryId: normWireOptional(normWireNullable(normWireString)), numbers: normWireOptional(normWireRef(() => parseCaseNumberDelta)), texts: normWireOptional(normWireRef(() => parseCaseTextDelta)) });
++export const parseCaseRowPatch: NormWireReader<CaseRowPatch> = normWireObject<CaseRowPatch>({ labelEn: normWireOptional(normWireNullable(normWireString)), labelDe: normWireOptional(normWireNullable(normWireString)), entryId: normWireOptional(normWireNullable(normWireLength(normWireString, {"minLength":1}))), numbers: normWireOptional(normWireRef(() => parseCaseNumberDelta)), texts: normWireOptional(normWireRef(() => parseCaseTextDelta)) });
+ export const parseCaseRowRemoval: NormWireReader<CaseRowRemoval> = normWireObject<CaseRowRemoval>({ id: normWireRequired(normWireString), index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+ export const parseCaseRowInsertion: NormWireReader<CaseRowInsertion> = normWireObject<CaseRowInsertion>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(normWireRef(() => parseCaseRow)) });
+ export const parseCaseRowRelocation: NormWireReader<CaseRowRelocation> = normWireObject<CaseRowRelocation>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🟦️.ts
+@@ -62,6 +62,13 @@
+   if ((minimum !== undefined && number < minimum) || (maximum !== undefined && number > maximum) || (exclusiveMinimum !== undefined && number <= exclusiveMinimum) || (exclusiveMaximum !== undefined && number >= exclusiveMaximum)) normWireRefuse(at, `value ${number} is outside ${JSON.stringify(bounds)}`);
+   return number;
+ };
++/** 📏️ Admits a string only when its length in code points lies within the schema's `minLength` and `maxLength`. */
++export const normWireLength = (read: NormWireReader<string>, bounds: { readonly minLength?: number; readonly maxLength?: number }): NormWireReader<string> => (value, at = "$") => {
++  const text = read(value, at);
++  const length = [...text].length;
++  if (length < (bounds.minLength ?? 0) || length > (bounds.maxLength ?? Number.POSITIVE_INFINITY)) normWireRefuse(at, `value holds ${length} code points, outside ${JSON.stringify(bounds)}`);
++  return text;
++};
+ /** 🔤️ Admits a string only when the schema's `pattern` finds a match in it, the way JSON Schema reads `pattern`: an unanchored ECMA 262 search with Unicode semantics. */
+ export const normWirePattern = (read: NormWireReader<string>, pattern: string): NormWireReader<string> => {
+   const expression = new RegExp(pattern, "u");
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧪️wire-twins/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧪️wire-twins/🟦️.ts
+@@ -11,7 +11,7 @@
+ import { join } from "node:path";
+ import type Ajv from "ajv";
+ import { semioSchemaAjvV1 } from "@semio-tech/framework/schema/oracles/validator";
+-import { NormWireRefusal, type NormWireReader } from "../../📇️registry/🧬️contract/🟦️.ts";
++import { NormWireRefusal, normWireLength, normWireString, type NormWireReader } from "../../📇️registry/🧬️contract/🟦️.ts";
+ import { frameworkSourcePath } from "@semio-tech/framework/test/source-text";
+ 
+ type Schema = Record<string, any>;
+@@ -234,3 +234,22 @@
+     });
+   }
+ });
++
++//#region 📏️Lengths
++test("string length readers admit exactly what Ajv admits, counting code points", () => {
++  for (const { bounds, values } of read(join(import.meta.dir, "../🧫️fixtures/📏️string-lengths/🔣️.json")).cases) {
++    const oracle = semioSchemaAjvV1({ strict: true, allErrors: false }).compile({ type: "string", ...bounds });
++    const reader = normWireLength(normWireString, bounds);
++    const admitted = (value: string): boolean => {
++      try {
++        reader(value);
++        return true;
++      } catch (refusal) {
++        if (refusal instanceof NormWireRefusal) return false;
++        throw refusal;
++      }
++    };
++    expect(values.map(admitted)).toEqual(values.map((value: string) => oracle(value) as boolean));
++  }
++});
++//#endregion 📏️Lengths
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📏️string-lengths/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📏️string-lengths/🔣️.json
+@@ -0,0 +1,8 @@
++{
++  "cases": [
++    { "bounds": { "minLength": 1 }, "values": ["", "a", " ", "😀"] },
++    { "bounds": { "minLength": 2 }, "values": ["a", "😀", "ab", "😀😀"] },
++    { "bounds": { "minLength": 2, "maxLength": 3 }, "values": ["a", "ab", "abc", "abcd", "äöü", "😀😀😀", "😀😀😀😀"] },
++    { "bounds": { "maxLength": 0 }, "values": ["", "a"] }
++  ]
++}

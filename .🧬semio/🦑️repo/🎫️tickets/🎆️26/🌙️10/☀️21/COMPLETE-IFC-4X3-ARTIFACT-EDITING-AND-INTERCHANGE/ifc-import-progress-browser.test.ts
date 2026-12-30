@@ -8,7 +8,7 @@ import { makeIfcLargePreviewFixture } from "./ifc-large-preview-fixture.ts";
 const directory = resolve(process.env.IFC_POC_TEST_DIR ?? join(import.meta.dirname, "🗑️generated", "poc-import-progress"));
 const { closeStaticSite, serveStaticSite } = await import(pathToFileURL(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts")).href);
 
-test("native geometry progress stays in preview preparation after localized reading", async () => {
+test("native geometry progress appears between localized reading and the ready view", async () => {
   const { server, origin } = await serveStaticSite(directory);
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
@@ -30,7 +30,12 @@ test("native geometry progress stays in preview preparation after localized read
     await page.locator("#file").setInputFiles({ name: "many-beams.ifc", mimeType: "application/x-ifc", buffer: await makeIfcLargePreviewFixture() });
     await page.waitForFunction(() => document.querySelector("#status")?.textContent?.startsWith("Bereit") && !document.querySelector<HTMLButtonElement>("#export")?.disabled, undefined, { timeout: 90000 });
     const labels = await page.evaluate(() => (window as unknown as { ifcImportLabels: string[] }).ifcImportLabels);
-    expect(labels).toEqual(["IFC wird gelesen", "Vorschau wird vorbereitet", "Bereit"]);
+    const geometry = labels.indexOf("IFC-Geometrie wird erstellt");
+    const preview = labels.lastIndexOf("Vorschau wird vorbereitet");
+    expect(labels[0]).toBe("IFC wird gelesen");
+    expect(geometry).toBeGreaterThan(labels.lastIndexOf("IFC wird gelesen"));
+    expect(preview).toBeGreaterThan(geometry);
+    expect(labels.at(-1)).toBe("Bereit");
   } finally {
     await browser?.close();
     await closeStaticSite(server);

@@ -53,6 +53,7 @@ pub struct TutorialState {
 /// 🪢️ Binds a pending effect batch to the session that emitted it.
 pub struct DeferredHostEffects {
     pub operation: Option<u64>,
+    pub command_receipt: Option<(u64, u64)>,
     pub session: Option<(String, u32)>,
     pub action_owner: Option<(String, u32)>,
     pub controller_id: String,
@@ -205,14 +206,25 @@ impl std::ops::Index<usize> for DeferredActions {
     fn index(&self, index: usize) -> &Self::Output { &self.0[index].action }
 }
 
+/// 🪟️ A close waits for the mounted guest to receive retirement for this exact pane.
+pub struct DeferredWindowClose {
+    pub window_id: String,
+    pub window_kind_id: String,
+    pub owner: (String, u32, String),
+    pub control_id: String,
+}
+
 /// 🫀️ `SettleState`: the settle lane: deferred actions, owed refresh scope, the pump and pending shell I/O.
 ///
 /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `settle`.
 pub struct SettleState {
     pub deferred_actions: DeferredActions,
+    pub deferred_window_closes: std::collections::VecDeque<DeferredWindowClose>,
     pub deferred_document_load: Option<DeferredDocumentLoad>,
     pub held_host_continuation: Option<DeferredHostEffects>,
     pub held_host_effects: VecDeque<DeferredHostEffects>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub background_checkouts: Vec<semio_renderer_wgpu_program_bridge::NativeBackgroundCheckout>,
     pub document_load_operations: DocumentLoadOperations,
     /// 🖐️ Touch gestures the frame recognised on its own clock (a held finger reached its long-press deadline): offered to the plugin and answered on the settle lane, because the frame build cannot await.
     pub touch_gestures: Vec<(semio_framework::ShellTouchGesture, f32, f32)>,

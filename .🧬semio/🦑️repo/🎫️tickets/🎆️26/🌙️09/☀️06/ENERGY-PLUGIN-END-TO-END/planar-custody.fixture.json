@@ -1,0 +1,6 @@
+{"cases":[
+  {"id":"same-original","before":{"revision":8,"surfaceId":40,"index":0,"vertices":[[0,0,0],[4,0,0],[4,4,0],[0,4,0]]},"after":{"revision":8,"surfaceId":40,"index":0,"vertices":[[0,0,0],[4,0,0],[4,4,0],[0,4,0]]},"sameMetadata":true,"sameGeometry":true},
+  {"id":"same-id-revision-length-changed-vertex","before":{"revision":8,"surfaceId":40,"index":0,"vertices":[[0,0,0],[4,0,0],[4,4,0],[0,4,0]]},"after":{"revision":8,"surfaceId":40,"index":0,"vertices":[[0,0,0],[4,0,0],[3,4,0],[0,4,0]]},"sameMetadata":true,"sameGeometry":false},
+  {"id":"changed-revision","before":{"revision":8,"surfaceId":40,"index":0,"vertices":[[0,0,0],[4,0,0],[4,4,0],[0,4,0]]},"after":{"revision":9,"surfaceId":40,"index":0,"vertices":[[0,0,0],[4,0,0],[4,4,0],[0,4,0]]},"sameMetadata":false,"sameGeometry":true},
+  {"id":"changed-surface","before":{"revision":8,"surfaceId":40,"index":0,"vertices":[[0,0,0],[4,0,0],[4,4,0],[0,4,0]]},"after":{"revision":8,"surfaceId":41,"index":0,"vertices":[[0,0,0],[4,0,0],[4,4,0],[0,4,0]]},"sameMetadata":false,"sameGeometry":true}
+]}

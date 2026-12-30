@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "runtime": ["semio-os-vcs-entity-identity", "semio-os-channel", "semio-os-identity"],
+  "imports": ["semio-os-vcs-entity-identity", "semio-os-identity"],
+  "excluded": ["semio-os-kernel", "semio-os-store-engine", "semio-os-store-engine-derived"]
+}

@@ -1,0 +1,5 @@
+# 2D preview projection
+
+The canvas sheet projection previously considered every solver preview row even when the displayed layout ignored it because the authored copy was pinned or locally held. Such a hidden row could add a sheet, rescale the canvas, and shift hit coordinates. The projection now derives extra sheets from the same merged visible layout as the painter; the painter reuses that merged layout and passes local held keys. A held copy that exists only in preview remains visible and can still introduce its sheet.
+
+The language-neutral fixture covers pinned, held and preview-only held rows. A focused Rust unit test also checks canvas layers and fit. An isolated Rust harness ran the actual extracted merge and projection functions against typed stand-ins and passed these three cases; its sheet geometry and fit are stubbed. Full native crate, painting and mounted interaction tests were not run because another native build owns the shared lane. Harness sources remain in the ticket; its generated binary was removed.

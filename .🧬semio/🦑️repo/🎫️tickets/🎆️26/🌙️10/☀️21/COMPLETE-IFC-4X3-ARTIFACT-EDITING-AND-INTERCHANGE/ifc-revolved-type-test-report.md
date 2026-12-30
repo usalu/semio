@@ -1,0 +1,5 @@
+# Revolved type preview regression
+
+Ticket-only makeTypeRevolve(unit) appends authored boiler #33 and shifted-origin map #32 to the previously verified full-turn rectangle sweep Body #14 / solid #13. It retains the original placed occurrence #16. Neutral JSON/schema specify represented-local bounds, map origin and 12-segment chord volume. Baseline 20261229T121744575Z-98088-zpzmek has zero type meshes for both radians and declared conversion-based degrees; overturn refusal, cancellation and Ajv schema pass. Candidate overlay integration is supported but no candidate green receipt is claimed yet.
+
+WebIFC 0.0.81 independently rendered occurrence #16 from the same augmented source and Body: 96 triangles and volume 24.0000024599 m³ (20261229T121812632Z-98838-9gycd0). The 12-segment chord target is 24 m³; the continuous analytic solid is 8π m³. This is an occurrence-based aggregate volume oracle, not independent type-map interpretation or a vertex/topology comparison. No browser or production source change was made.

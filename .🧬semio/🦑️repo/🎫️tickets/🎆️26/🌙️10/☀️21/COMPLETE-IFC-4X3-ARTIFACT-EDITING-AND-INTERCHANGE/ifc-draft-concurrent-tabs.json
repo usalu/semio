@@ -1,0 +1,14 @@
+{
+  "entity": "16",
+  "English": "Tab one wall",
+  "German": "Tab zwei Wand",
+  "initialName": "Demo Wall",
+  "branches": 2,
+  "originalRevisions": [
+    2,
+    1
+  ],
+  "copyRevisions": [
+    1
+  ]
+}

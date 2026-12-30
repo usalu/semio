@@ -1,0 +1,928 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! @see 🧬️schema/🔣️.json (the described state)
+ //! @see ../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts (the TypeScript planner)
+ 
+-use serde_json::Value;
++use serde_json::{json, Value};
+ use std::{collections::{HashMap, HashSet}, sync::LazyLock};
+ 
+ const TEXTS: &str = include_str!("../../⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json");
+@@ -278,8 +278,58 @@
+         if age < DAY_MS { return text(language, "reason.ageHours", &[("hours", &((age + HOUR_MS / 2) / HOUR_MS).max(1).to_string())]); }
+     }
+     text(language, &format!("reason.{}", reason.id()), &[("days", &((unused_age_ms.unwrap_or(0) + DAY_MS / 2) / DAY_MS).to_string())])
++}
++
++/// 🍰️ One loose area asking for a share of the machine quota: its weight and the bytes it would keep.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Share { pub id: String, pub weight: u64, pub demand: u64 }
++
++/// 🪓️ Splits the quota of the loose caches by weight: a demand that fits its share is met in full and the rest is divided again, the largest remainders first, ties by id. Nothing is handed out beyond a demand.
++/// @see ../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts `splitMachineBudgetV1`
++pub fn split_quota(total: u64, members: &[Share]) -> HashMap<String, u64> {
++    let mut quota: HashMap<String, u64> = members.iter().map(|member| (member.id.clone(), 0)).collect();
++    let mut active: Vec<&Share> = members.iter().filter(|member| member.demand > 0).collect();
++    let mut remaining = u128::from(total);
++    while remaining > 0 && !active.is_empty() {
++        let weight: u128 = active.iter().map(|member| u128::from(member.weight)).sum();
++        let met: HashSet<&str> = active.iter().filter(|member| u128::from(member.demand) * weight <= remaining * u128::from(member.weight)).map(|member| member.id.as_str()).collect();
++        if met.is_empty() {
++            let mut parts: Vec<(&Share, u128, u128)> = active.iter().map(|&member| (member, remaining * u128::from(member.weight) / weight, remaining * u128::from(member.weight) % weight)).collect();
++            let mut left = remaining - parts.iter().map(|part| part.1).sum::<u128>();
++            parts.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| name_order(&a.0.id, &b.0.id)));
++            for (member, whole, _) in parts {
++                let extra = u128::from(left > 0);
++                left -= extra;
++                quota.insert(member.id.clone(), (whole + extra).min(u128::from(member.demand)) as u64);
++            }
++            break;
++        }
++        for member in active.iter().filter(|member| met.contains(member.id.as_str())) {
++            remaining -= u128::from(member.demand);
++            quota.insert(member.id.clone(), member.demand);
++        }
++        active.retain(|member| !met.contains(member.id.as_str()));
++    }
++    quota
+ }
+ 
++/// 🧾️ The machine-readable plan of one dry run, in the shape `repo cache gc --json` writes; `not_ported` names the areas this plan does not cover.
++/// @see 🧬️schema/🔣️.json `definitions.document`
++pub fn document(plans: &[Plan], machine: Option<&Value>, fleet_state_partial: bool, not_ported: &[String]) -> Value {
++    let removal = |plan: &Plan, row: &Removal| json!({"target": plan.id, "name": row.name, "bytes": row.bytes, "reason": row.reason.id()});
++    let rows: Vec<Value> = plans.iter().map(|plan| json!({
++        "id": plan.id, "totalBytes": plan.total_bytes, "retainedBytes": plan.retained_bytes, "overBudgetBytes": plan.over_budget_bytes,
++        "removals": plan.removals.iter().map(|row| removal(plan, row)).collect::<Vec<_>>(),
++        "kept": plan.kept.iter().map(|row| json!({"target": plan.id, "name": row.name, "bytes": row.bytes, "reason": row.reason.id()})).collect::<Vec<_>>(),
++    })).collect();
++    let removed: Vec<Value> = plans.iter().flat_map(|plan| plan.removals.iter().map(move |row| removal(plan, row))).collect();
++    let freed: u64 = plans.iter().flat_map(|plan| &plan.removals).map(|row| row.bytes).sum();
++    let kept: usize = plans.iter().map(|plan| plan.kept.len()).sum();
++    let mut found = json!({"version": 1, "dryRun": true, "freedBytes": freed, "kept": kept, "removed": removed, "failed": [], "delegated": [], "notPorted": not_ported, "machine": machine, "plans": rows});
++    if fleet_state_partial { found["fleetStatePartial"] = json!(true); }
++    found
++}
++
+ /// 🙋️ Asks what a planned removal looks like immediately before it happens.
+ pub type Recheck<'a> = dyn FnMut(&Target, &Removal) -> Verdict + 'a;
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧪️tests/🦀️.rs
+@@ -159,3 +159,15 @@
+         assert_eq!(held, row["held"] == true, "{}", row["name"]);
+     }
+ }
++
++#[test]
++fn the_loose_quota_and_the_document_read_as_the_shared_cases_say() {
++    for row in rows(&json(CASES)["shares"]) {
++        let members: Vec<Share> = rows(&row["members"]).iter().map(|member| Share { id: string(&member["id"]), weight: number(&member["weight"]), demand: number(&member["demand"]) }).collect();
++        assert_eq!(serde_json::json!(split_quota(number(&row["totalBytes"]), &members)), row["quota"], "{}", row["name"]);
++    }
++    for row in rows(&json(CASES)["documents"]) {
++        let plans = plan(&[fixture_target(&row["target"])], row["nowMs"].as_i64().expect("now"), 0, 0);
++        assert_eq!(document(&plans, None, false, &[]), row["document"], "{}", row["name"]);
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧪️tests/🔣️.json
+@@ -1330,5 +1330,180 @@
+     ]
+    }
+   }
++ ],
++ "shares": [
++  {
++   "name": "every demand fits, nothing more is handed out",
++   "totalBytes": 100,
++   "members": [
++    {
++     "id": "a",
++     "weight": 1,
++     "demand": 10
++    },
++    {
++     "id": "b",
++     "weight": 1,
++     "demand": 20
++    }
++   ],
++   "quota": {
++    "a": 10,
++    "b": 20
++   }
++  },
++  {
++   "name": "a small demand is met and the rest is divided again by weight",
++   "totalBytes": 100,
++   "members": [
++    {
++     "id": "a",
++     "weight": 1,
++     "demand": 10
++    },
++    {
++     "id": "b",
++     "weight": 1,
++     "demand": 200
++    },
++    {
++     "id": "c",
++     "weight": 2,
++     "demand": 200
++    }
++   ],
++   "quota": {
++    "a": 10,
++    "b": 30,
++    "c": 60
++   }
++  },
++  {
++   "name": "the largest remainder gets the odd byte, ties by id",
++   "totalBytes": 10,
++   "members": [
++    {
++     "id": "c",
++     "weight": 1,
++     "demand": 50
++    },
++    {
++     "id": "a",
++     "weight": 1,
++     "demand": 50
++    },
++    {
++     "id": "b",
++     "weight": 1,
++     "demand": 50
++    }
++   ],
++   "quota": {
++    "a": 4,
++    "b": 3,
++    "c": 3
++   }
++  },
++  {
++   "name": "no quota, no share",
++   "totalBytes": 0,
++   "members": [
++    {
++     "id": "a",
++     "weight": 1,
++     "demand": 5
++    }
++   ],
++   "quota": {
++    "a": 0
++   }
++  },
++  {
++   "name": "an area that keeps nothing asks for nothing",
++   "totalBytes": 9,
++   "members": [
++    {
++     "id": "a",
++     "weight": 5,
++     "demand": 0
++    },
++    {
++     "id": "b",
++     "weight": 1,
++     "demand": 30
++    }
++   ],
++   "quota": {
++    "a": 0,
++    "b": 9
++   }
++  }
++ ],
++ "documents": [
++  {
++   "name": "an old unit goes, a young one over the budget is kept",
++   "nowMs": 1800000000000,
++   "target": {
++    "id": "a",
++    "kind": "area",
++    "budgetBytes": 1,
++    "unusedAgeMs": 86400000,
++    "quietMs": 3600000,
++    "units": [
++     {
++      "name": "old",
++      "bytes": 7,
++      "recencyMs": 1799827200000
++     },
++     {
++      "name": "young",
++      "bytes": 5,
++      "recencyMs": 1799999940000
++     }
++    ]
++   },
++   "document": {
++    "version": 1,
++    "dryRun": true,
++    "freedBytes": 7,
++    "kept": 1,
++    "removed": [
++     {
++      "target": "a",
++      "name": "old",
++      "bytes": 7,
++      "reason": "age"
++     }
++    ],
++    "failed": [],
++    "delegated": [],
++    "notPorted": [],
++    "machine": null,
++    "plans": [
++     {
++      "id": "a",
++      "totalBytes": 12,
++      "retainedBytes": 5,
++      "overBudgetBytes": 4,
++      "removals": [
++       {
++        "target": "a",
++        "name": "old",
++        "bytes": 7,
++        "reason": "age"
++       }
++      ],
++      "kept": [
++       {
++        "target": "a",
++        "name": "young",
++        "bytes": 5,
++        "reason": "quiet"
++       }
++      ]
++     }
++    ]
++   }
++  }
+  ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧪️tests/🟦️.ts
+@@ -6,7 +6,8 @@
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import {readCacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import {splitMachineBudgetV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
++import {planCacheCollectionV1,readCacheLedgerV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import {cacheRunnerPortsV1,collectCacheV1} from "../../🧹️cache-gc/🏃️runner/🟦️.ts";
+ import {requirePinnedTestToolV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+ import fixtures from "./🔣️.json" with {type:"json"};
+@@ -77,3 +78,13 @@
+  expect(run.status,run.stderr).toBe(0);
+  expect((JSON.parse(run.stdout) as string[][]).map(row=>row.sort())).toEqual(cases.filter(row=>row.reclaimBytes===undefined).map(row=>[...row.removed].sort()));
+ });
++
++test("the loose quota splits and the planner fills the document as the shared cases say, which Rust reads too",()=>{
++ expect(validateJsonSchemaSubset(schema,fixtures)).toEqual([]);
++ for(const row of fixtures.shares)expect(Object.fromEntries(splitMachineBudgetV1(row.totalBytes,row.members.map(member=>({...member,floor:0})),false)),row.name).toEqual(row.quota);
++ for(const row of fixtures.documents){
++  const[plan]=planCacheCollectionV1([row.target as never],row.nowMs),[expected]=row.document.plans;
++  expect({id:plan!.id,totalBytes:plan!.totalBytes,retainedBytes:plan!.retainedBytes,overBudgetBytes:plan!.overBudgetBytes,removals:plan!.removals,kept:plan!.kept},row.name).toEqual(expected as never);
++  expect([row.document.removed,row.document.freedBytes,row.document.kept],row.name).toEqual([plan!.removals as never,plan!.removals.reduce((sum,entry)=>sum+entry.bytes,0),plan!.kept.length]);
++ }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/🧬️schema/🔣️.json
+@@ -5,7 +5,9 @@
+  "additionalProperties": false,
+  "required": [
+   "version",
+-  "cases"
++  "cases",
++  "shares",
++  "documents"
+  ],
+  "properties": {
+   "version": {
+@@ -16,6 +18,88 @@
+    "items": {
+     "$ref": "#/definitions/case"
+    }
++  },
++  "shares": {
++   "type": "array",
++   "items": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": [
++     "name",
++     "totalBytes",
++     "members",
++     "quota"
++    ],
++    "properties": {
++     "name": {
++      "type": "string"
++     },
++     "totalBytes": {
++      "type": "integer",
++      "minimum": 0
++     },
++     "members": {
++      "type": "array",
++      "items": {
++       "type": "object",
++       "additionalProperties": false,
++       "required": [
++        "id",
++        "weight",
++        "demand"
++       ],
++       "properties": {
++        "id": {
++         "type": "string"
++        },
++        "weight": {
++         "type": "integer",
++         "minimum": 1
++        },
++        "demand": {
++         "type": "integer",
++         "minimum": 0
++        }
++       }
++      }
++     },
++     "quota": {
++      "type": "object",
++      "additionalProperties": {
++       "type": "integer",
++       "minimum": 0
++      }
++     }
++    }
++   }
++  },
++  "documents": {
++   "type": "array",
++   "items": {
++    "type": "object",
++    "additionalProperties": false,
++    "required": [
++     "name",
++     "nowMs",
++     "target",
++     "document"
++    ],
++    "properties": {
++     "name": {
++      "type": "string"
++     },
++     "nowMs": {
++      "type": "integer",
++      "minimum": 0
++     },
++     "target": {
++      "type": "object"
++     },
++     "document": {
++      "$ref": "#/definitions/document"
++     }
++    }
++   }
+   }
+  },
+  "definitions": {
+@@ -237,6 +321,190 @@
+     "holderPid": {
+      "type": "integer",
+      "minimum": 0
++    }
++   }
++  },
++  "document": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "version",
++    "dryRun",
++    "freedBytes",
++    "kept",
++    "removed",
++    "failed",
++    "delegated",
++    "notPorted",
++    "machine",
++    "plans"
++   ],
++   "properties": {
++    "version": {
++     "const": 1
++    },
++    "dryRun": {
++     "type": "boolean"
++    },
++    "freedBytes": {
++     "type": "integer",
++     "minimum": 0
++    },
++    "kept": {
++     "type": "integer",
++     "minimum": 0
++    },
++    "removed": {
++     "type": "array",
++     "items": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++       "target",
++       "name",
++       "bytes",
++       "reason"
++      ],
++      "properties": {
++       "target": {
++        "type": "string"
++       },
++       "name": {
++        "type": "string"
++       },
++       "bytes": {
++        "type": "integer",
++        "minimum": 0
++       },
++       "reason": {
++        "type": "string"
++       }
++      }
++     }
++    },
++    "failed": {
++     "type": "array",
++     "items": {
++      "type": "object"
++     }
++    },
++    "delegated": {
++     "type": "array",
++     "items": {
++      "type": "object"
++     }
++    },
++    "notPorted": {
++     "type": "array",
++     "items": {
++      "type": "string"
++     }
++    },
++    "machine": {
++     "type": [
++      "object",
++      "null"
++     ]
++    },
++    "fleetStatePartial": {
++     "type": "boolean"
++    },
++    "plans": {
++     "type": "array",
++     "items": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++       "id",
++       "totalBytes",
++       "retainedBytes",
++       "overBudgetBytes",
++       "removals",
++       "kept"
++      ],
++      "properties": {
++       "id": {
++        "type": "string"
++       },
++       "kind": {
++        "type": "string"
++       },
++       "budgetBytes": {
++        "type": [
++         "integer",
++         "null"
++        ]
++       },
++       "totalBytes": {
++        "type": "integer",
++        "minimum": 0
++       },
++       "retainedBytes": {
++        "type": "integer",
++        "minimum": 0
++       },
++       "overBudgetBytes": {
++        "type": "integer",
++        "minimum": 0
++       },
++       "removals": {
++        "type": "array",
++        "items": {
++         "type": "object",
++         "additionalProperties": false,
++         "required": [
++          "target",
++          "name",
++          "bytes",
++          "reason"
++         ],
++         "properties": {
++          "target": {
++           "type": "string"
++          },
++          "name": {
++           "type": "string"
++          },
++          "bytes": {
++           "type": "integer",
++           "minimum": 0
++          },
++          "reason": {
++           "type": "string"
++          }
++         }
++        }
++       },
++       "kept": {
++        "type": "array",
++        "items": {
++         "type": "object",
++         "additionalProperties": false,
++         "required": [
++          "target",
++          "name",
++          "bytes",
++          "reason"
++         ],
++         "properties": {
++          "target": {
++           "type": "string"
++          },
++          "name": {
++           "type": "string"
++          },
++          "bytes": {
++           "type": "integer",
++           "minimum": 0
++          },
++          "reason": {
++           "type": "string"
++          }
++         }
++        }
++       }
++      }
++     }
+     }
+    }
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🦀️.rs
+@@ -196,6 +196,33 @@
+     machine::load_total(&workspace.join(&root.directory), None).ok().map(|total| total.source)
+ }
+ 
++/// 🏬️ What a collection needs of the machine budget: the plan and where its total came from, or why there is none.
++pub enum CollectionMachine { Planned { plan: Value, fleet_bytes: u64 }, FleetIncomplete, Unavailable, Refused(String), Cancelled }
++
++/// 🧮️ Plans the machine budget as `repo cache gc` does: the fixed images from the shallow report, the loose caches as the collection measured them, and fleet state from its record or from `measure`; incomplete fleet state plans nothing.
++/// @see ../🏃️runner/🟦️.ts `machineUsesV1`
++pub fn collection_machine(workspace: &Path, home: &Path, budget: Option<&str>, loose_used: u64, loose_evictable: u64, measure: &dyn Fn(&Path) -> Option<u64>, cancelled: &(dyn Fn() -> bool + Sync)) -> CollectionMachine {
++    let request = Request { json: false, deep: false, budget: budget.map(str::to_owned), only: None };
++    let report = match build_report(workspace, home, &request, cancelled, &|_, _| {}) {
++        Ok(report) => report,
++        Err(ProbeError::Cancelled) => return CollectionMachine::Cancelled,
++        Err(ProbeError::Unavailable) => return CollectionMachine::Unavailable,
++        Err(ProbeError::Refused(message)) => return CollectionMachine::Refused(message),
++    };
++    let mut fleet_bytes = 0;
++    for row in report.partitions.iter().filter(|row| row.kind == "control" && row.owner == "fleet" && row.state != "absent") {
++        let Some(used) = row.measure.used_bytes.filter(|_| !row.measure.partial).or_else(|| measure(&row.directory)) else { return CollectionMachine::FleetIncomplete };
++        fleet_bytes += used;
++    }
++    let Some((_, root)) = LEDGER.roots.iter().find(|(id, _)| id == "repository") else { return CollectionMachine::Unavailable };
++    let total = match machine::load_total(&loose_directory(workspace, home, root), budget) { Ok(total) => total, Err(message) => return CollectionMachine::Refused(message) };
++    let mut uses: Vec<_> = report.partitions.iter().filter(|row| row.kind == "partition").map(partition_use).collect();
++    uses.push(machine::Use { id: "loose".to_owned(), used_bytes: loose_used + fleet_bytes, evictable_bytes: Some(loose_used.min(loose_evictable)), ..machine::Use::default() });
++    let volume = semio_framework_repo_preflight::physical::volume(workspace).ok();
++    let plan = machine::plan(total, volume.map(|volume| volume.available_bytes), volume.map(|volume| volume.total_bytes), &uses);
++    serde_json::to_value(&plan).map_or(CollectionMachine::Unavailable, |plan| CollectionMachine::Planned { plan, fleet_bytes })
++}
++
+ /// 🔄️ A valid shallow request describes only the native ledger operation.
+ pub struct Request { json: bool, deep: bool, budget: Option<String>, only: Option<BTreeSet<String>> }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
+@@ -2,6 +2,7 @@
+ 
+ use semio_framework_replica_walk::{git, ignored_folders};
+ use serde_json::Value;
++use semio_framework_repo_cache_status as status;
+ use std::{collections::BTreeSet, fs, io, path::{Path, PathBuf}, process::Command, sync::{atomic::{AtomicBool, Ordering}, LazyLock}, time::{SystemTime, UNIX_EPOCH}};
+ 
+ #[path = "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🦀️.rs"]
+@@ -9,12 +10,17 @@
+ 
+ static INSTALL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/📍️install-layout.json")).expect("installation layout"));
+ 
++/// 🏦️ What the machine budget is asked with: the checkout, the total named on the command line, the loose caches as measured and how to measure a directory.
++pub struct Budget<'a> { pub workspace: &'a Path, pub home: &'a Path, pub total: Option<&'a str>, pub loose_used: u64, pub loose_evictable: u64, pub measure: &'a dyn Fn(&Path) -> Option<u64>, pub cancelled: &'a (dyn Fn() -> bool + Sync) }
++
+ /// 🔌️ What a plan asks of the machine; tests replace it.
+ pub trait Machine {
+     fn now_ms(&self) -> i64;
+     fn alive(&self, pid: u32) -> bool;
+     fn writer(&self, pid: u32, start_ms: u64) -> bool;
+     fn host(&self) -> Option<String>;
++    fn budget(&self, ask: &Budget<'_>) -> status::CollectionMachine;
++    fn atime_reliable(&self, directory: &Path) -> Option<bool>;
+     fn locked(&self, file: &Path) -> Option<bool>;
+     fn mounts(&self) -> Vec<PathBuf>;
+     fn strays(&self, workspace: &Path, cancelled: &AtomicBool) -> Vec<String>;
+@@ -129,6 +135,10 @@
+ 
+     fn host(&self) -> Option<String> { host_name() }
+ 
++    fn budget(&self, ask: &Budget<'_>) -> status::CollectionMachine { status::collection_machine(ask.workspace, ask.home, ask.total, ask.loose_used, ask.loose_evictable, ask.measure, ask.cancelled) }
++
++    fn atime_reliable(&self, _: &Path) -> Option<bool> { None }
++
+     fn locked(&self, file: &Path) -> Option<bool> { sqlite_locked(file) }
+ 
+     fn mounts(&self) -> Vec<PathBuf> {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🔭️ Reads what a collection would look at and hands it to the decision rules. Nothing is written and nothing is removed: no lease ticket, no probe file, lock files opened read-only; a fact that cannot be had that way is said.
+ //! @see ../⚖️cache-gc-decision/🦀️.rs
+ 
+-use semio_framework_repo_cache_gc_decision::{build_marker, capture_holder, holder, name_order, plan, report, run_held, text, CaptureFacts, Custody, Guard, Kind, Language, Plan, Probes, Target, Unit};
++use semio_framework_repo_cache_gc_decision::{build_marker, capture_holder, holder, name_order, document, plan, report, run_held, split_quota, format_bytes, text, CaptureFacts, Custody, Guard, Kind, Language, Plan, Probes, Share, Target, Unit};
+ use semio_framework_repo_cache_status as status;
+ use semio_framework_schema_validator::PatternMatcher;
+ use serde_json::Value;
+@@ -12,7 +12,7 @@
+ #[path = "🚶️walk/🦀️.rs"]
+ mod walk;
+ 
+-pub use machine::{installed_captures, sqlite_locked, Machine, Native};
++pub use machine::{installed_captures, sqlite_locked, Budget, Machine, Native};
+ pub use walk::{Limit, Measure, Walk};
+ 
+ /// 📜️ The authored cache ledger.
+@@ -26,23 +26,32 @@
+ fn owner_file() -> &'static str { RUN["properties"]["policy"]["properties"]["ownerFile"]["const"].as_str().expect("owner file name") }
+ 
+ /// 🧾️ What to plan: the checkout, the ledger and the selection of one collection.
+-pub struct Request { pub workspace: PathBuf, pub home: PathBuf, pub ledger: Value, pub only: Option<BTreeSet<String>>, pub except: BTreeSet<String>, pub reclaim_bytes: u64, pub reclaim_files: u64, pub entry_limit: Option<u64>, pub threads: usize, pub language: Language }
++pub struct Request { pub workspace: PathBuf, pub home: PathBuf, pub ledger: Value, pub only: Option<BTreeSet<String>>, pub except: BTreeSet<String>, pub reclaim_bytes: u64, pub reclaim_files: u64, pub entry_limit: Option<u64>, pub threads: usize, pub language: Language, pub machine: Option<MachineBudget> }
+ 
++/// 🏦️ Asks for the machine budget, with the total named on the command line if one was.
++#[derive(Clone, Debug, Default)]
++pub struct MachineBudget { pub total: Option<String> }
++
+ /// 📶️ How far a plan is: the step, and the entries and bytes read in it.
+ #[derive(Clone, Copy, Debug)]
+ pub struct Progress<'a> { pub stage: &'a str, pub entries: u64, pub bytes: u64 }
+ 
+ /// 🧮️ What a collection would look at and would do.
+ #[derive(Clone, Debug)]
+-pub struct Scan { pub targets: Vec<Target>, pub notes: Vec<String>, pub plans: Vec<Plan>, pub lines: Vec<String> }
++pub struct Scan { pub targets: Vec<Target>, pub notes: Vec<String>, pub plans: Vec<Plan>, pub lines: Vec<String>, pub machine: Option<Value>, pub fleet_state_partial: bool, pub not_ported: Vec<String> }
+ 
++impl Scan {
++    /// 🧾️ The plan as `repo cache gc --json` writes it.
++    pub fn document(&self) -> Value { document(&self.plans, self.machine.as_ref(), self.fleet_state_partial, &self.not_ported) }
++}
++
+ /// 🚫️ Why no plan came out.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum Failure { Cancelled, Ledger(String) }
+ 
+-struct Ask { id: String, kind: Kind, budget_bytes: Option<u64>, unused_age_ms: Option<i64>, quiet_ms: i64, pinned: bool, base: PathBuf, names: Vec<String>, custody: Custody, guard: Option<Guard>, pid: Option<String>, recent_ms: Option<i64>, capture: bool, supersede: Option<String> }
++struct Ask { id: String, kind: Kind, budget_bytes: Option<u64>, unused_age_ms: Option<i64>, quiet_ms: i64, pinned: bool, base: PathBuf, names: Vec<String>, custody: Custody, guard: Option<Guard>, pid: Option<String>, recent_ms: Option<i64>, capture: bool, supersede: Option<String>, loose: bool }
+ 
+-struct Scanner<'a> { request: &'a Request, machine: &'a dyn Machine, cancelled: &'a AtomicBool, mounts: Vec<PathBuf>, notes: Vec<String>, asks: Vec<Ask> }
++struct Scanner<'a> { request: &'a Request, machine: &'a dyn Machine, cancelled: &'a AtomicBool, mounts: Vec<PathBuf>, notes: Vec<String>, asks: Vec<Ask>, not_ported: Vec<String> }
+ 
+ fn entries(value: &Value) -> impl Iterator<Item = &Value> { value.as_array().into_iter().flatten() }
+ 
+@@ -148,11 +157,12 @@
+             let custody = match word(collect, "custody")? { "quiet" => Custody::Quiet, "sqlite" => Custody::Sqlite, "lease" => Custody::Lease, "pid" => Custody::Pid, other => return Err(Failure::Ledger(other.to_owned())) };
+             let guard = match collect["guard"].as_str() { Some("snapshot") => Some(Guard::Snapshot), Some("mounts") => Some(Guard::Mounts), _ => None };
+             if custody == Custody::Lease { unchecked.push(id.to_owned()); }
+-            self.asks.push(Ask { id: id.to_owned(), kind: Kind::Area, budget_bytes: area["budget"]["bytes"].as_u64().or_else(|| status::area_budget_bytes(id)), unused_age_ms: collect["unusedAgeMs"].as_i64(), quiet_ms: number(collect, "quietMs")?, pinned: collect["pressure"] == "pinned", base, names, custody, guard, pid: collect["units"].as_str().map(str::to_owned), recent_ms: None, capture: false, supersede: collect["supersede"]["manifest"].as_str().map(str::to_owned) });
++            self.asks.push(Ask { id: id.to_owned(), kind: Kind::Area, budget_bytes: area["budget"]["bytes"].as_u64().or_else(|| status::area_budget_bytes(id)), unused_age_ms: collect["unusedAgeMs"].as_i64(), quiet_ms: number(collect, "quietMs")?, pinned: collect["pressure"] == "pinned", base, names, custody, guard, pid: collect["units"].as_str().map(str::to_owned), recent_ms: None, capture: false, supersede: collect["supersede"]["manifest"].as_str().map(str::to_owned), loose: matches!(kind, "tree" | "control") });
+         }
+         if !delegated.is_empty() {
+             let line = self.say("gc.notPorted", &[("path", &delegated.join(", "))]);
+             self.notes.push(line);
++            self.not_ported = delegated;
+         }
+         for id in unchecked {
+             let line = self.say("gc.unchecked", &[("path", &id), ("fact", "lock")]);
+@@ -170,7 +180,7 @@
+             .filter(|name| name.len() == characters && name.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) && fs::symlink_metadata(base.join(name)).is_ok_and(|info| info.is_dir()))
+             .collect();
+         if names.is_empty() { return Ok(()); }
+-        self.asks.push(Ask { id: "source-captures".to_owned(), kind: Kind::Area, budget_bytes: rule["maximumBytes"].as_u64(), unused_age_ms: rule["unusedAgeMs"].as_i64(), quiet_ms: number(rule, "quietMs")?, pinned: false, base, names, custody: Custody::Quiet, guard: Some(Guard::Mounts), pid: None, recent_ms: None, capture: true, supersede: None });
++        self.asks.push(Ask { id: "source-captures".to_owned(), kind: Kind::Area, budget_bytes: rule["maximumBytes"].as_u64(), unused_age_ms: rule["unusedAgeMs"].as_i64(), quiet_ms: number(rule, "quietMs")?, pinned: false, base, names, custody: Custody::Quiet, guard: Some(Guard::Mounts), pid: None, recent_ms: None, capture: true, supersede: None, loose: false });
+         Ok(())
+     }
+ 
+@@ -184,7 +194,7 @@
+             if !base.is_dir() { continue; }
+             let quiet = number(row, "quietMs")?;
+             let names = self.names(&id, &base, 1);
+-            self.asks.push(Ask { id, kind: Kind::Retired, budget_bytes: None, unused_age_ms: Some(0), quiet_ms: quiet, pinned: false, base, names, custody: Custody::Quiet, guard: None, pid: None, recent_ms: Some(quiet), capture: false, supersede: None });
++            self.asks.push(Ask { id, kind: Kind::Retired, budget_bytes: None, unused_age_ms: Some(0), quiet_ms: quiet, pinned: false, base, names, custody: Custody::Quiet, guard: None, pid: None, recent_ms: Some(quiet), capture: false, supersede: None, loose: false });
+         }
+         self.strays()
+     }
+@@ -214,7 +224,7 @@
+             }
+             if !fs::symlink_metadata(&base).is_ok_and(|info| info.is_dir()) { continue; }
+             let names = self.names(&id, &base, 1);
+-            self.asks.push(Ask { id, kind: Kind::Retired, budget_bytes: None, unused_age_ms: Some(0), quiet_ms: quiet, pinned: false, base, names, custody: Custody::Quiet, guard: None, pid: None, recent_ms: Some(quiet), capture: false, supersede: None });
++            self.asks.push(Ask { id, kind: Kind::Retired, budget_bytes: None, unused_age_ms: Some(0), quiet_ms: quiet, pinned: false, base, names, custody: Custody::Quiet, guard: None, pid: None, recent_ms: Some(quiet), capture: false, supersede: None, loose: false });
+         }
+         Ok(())
+     }
+@@ -232,7 +242,7 @@
+             };
+             if names.is_empty() { continue; }
+             let quiet = number(declared, "undeclaredQuietMs")?;
+-            self.asks.push(Ask { id, kind: Kind::Undeclared, budget_bytes: None, unused_age_ms: declared["undeclaredUnusedAgeMs"].as_i64(), quiet_ms: quiet, pinned: false, base, names, custody: Custody::Quiet, guard: None, pid: None, recent_ms: Some(quiet), capture: false, supersede: None });
++            self.asks.push(Ask { id, kind: Kind::Undeclared, budget_bytes: None, unused_age_ms: declared["undeclaredUnusedAgeMs"].as_i64(), quiet_ms: quiet, pinned: false, base, names, custody: Custody::Quiet, guard: None, pid: None, recent_ms: Some(quiet), capture: false, supersede: None, loose: true });
+         }
+         Ok(())
+     }
+@@ -303,10 +313,52 @@
+         fs::read_to_string(record).map_or(true, |record| run_held(&record, self.machine.host().as_deref(), &alive)).then(|| format!("run:{}", name.rsplit('/').next().unwrap_or(name)))
+     }
+ 
++    fn measured(&self, directory: &Path, now_ms: i64, entries: u64) -> Option<u64> {
++        let walk = Walk { unaged: &[], now_ms, future_skew_ms: runtime("futureSkewMs") as i64, probes: 0, threads: self.request.threads, cancelled: self.cancelled };
++        let found = walk.measure(&[(directory.to_owned(), Limit { entries, recent_ms: None })], &mut |_, _| {}).pop()?;
++        (found.present && !found.unreadable && found.entries <= entries).then_some(found.bytes)
++    }
++
++    fn tighten(&mut self, budget: &MachineBudget, targets: &mut [Target], places: &[(bool, Custody, PathBuf)], now_ms: i64, bound: u64) -> Result<(Option<Value>, bool), Failure> {
++        let first = plan(targets, now_ms, 0, 0);
++        let loose = || targets.iter().zip(&first).zip(places.iter()).filter(|(_, place)| place.0);
++        let used: u64 = loose().map(|((_, plan), _)| plan.retained_bytes).sum();
++        let evictable: u64 = loose().filter(|((target, _), _)| target.held_by.is_none() && !target.pinned).flat_map(|((target, _), _)| target.units.iter().filter(move |unit| unit.held.is_none() && now_ms.saturating_sub(unit.recency_ms) >= target.quiet_ms)).map(|unit| unit.bytes).sum();
++        let members: Vec<Share> = loose().filter(|((target, _), _)| target.kind == Kind::Area).map(|((target, plan), _)| Share { id: target.id.clone(), weight: target.budget_bytes.unwrap_or(plan.retained_bytes).max(1), demand: plan.retained_bytes }).collect();
++        let cancelled = || self.cancelled.load(Ordering::Relaxed);
++        let measure = |directory: &Path| self.measured(directory, now_ms, bound);
++        let found = self.machine.budget(&Budget { workspace: &self.request.workspace, home: &self.request.home, total: budget.total.as_deref(), loose_used: used, loose_evictable: evictable, measure: &measure, cancelled: &cancelled });
++        let (machine, fleet_bytes) = match found {
++            status::CollectionMachine::Planned { plan, fleet_bytes } => (plan, fleet_bytes),
++            status::CollectionMachine::FleetIncomplete => { let line = self.say("machine.gc.fleetIncomplete", &[]); self.notes.push(line); return Ok((None, true)); }
++            status::CollectionMachine::Unavailable => { self.keep("machine", "unreadable"); return Ok((None, false)); }
++            status::CollectionMachine::Refused(message) => return Err(Failure::Ledger(message)),
++            status::CollectionMachine::Cancelled => return Err(Failure::Cancelled),
++        };
++        let Some(quota) = entries(&machine["stores"]).find(|store| store["id"] == "loose").cloned() else { return Ok((Some(machine), false)) };
++        let limit = quota["contentLimitBytes"].as_u64().unwrap_or(0);
++        let shares = split_quota(limit.saturating_sub(fleet_bytes), &members);
++        for (target, place) in targets.iter_mut().zip(places) {
++            let Some(&share) = shares.get(&target.id) else { continue };
++            if share >= target.budget_bytes.unwrap_or(u64::MAX) { continue; }
++            if place.1 != Custody::Quiet { target.budget_bytes = Some(share); continue; }
++            match self.machine.atime_reliable(&place.2) {
++                Some(true) => { target.budget_bytes = Some(share); target.quiet_ms = target.quiet_ms.max(runtime("quotaQuietMs") as i64); }
++                Some(false) => { let line = self.say("machine.gc.atime", &[("id", &target.id)]); self.notes.push(line); }
++                None => { let line = self.say("gc.unchecked", &[("path", &target.id), ("fact", "atime")]); self.notes.push(line); }
++            }
++        }
++        let over = quota["excessBytes"].as_u64().unwrap_or(0);
++        let line = self.say("machine.gc.quota", &[("quota", &format_bytes(limit)), ("over", &format_bytes(over))]);
++        self.notes.push(line);
++        Ok((Some(machine), false))
++    }
++
+     fn resolve(mut self, progress: &mut dyn FnMut(Progress<'_>)) -> Result<Scan, Failure> {
+         let request = self.request;
+         let now = self.machine.now_ms();
+         let mut targets = Vec::new();
++        let mut places = Vec::new();
+         for ask in std::mem::take(&mut self.asks) {
+             let paths: Vec<PathBuf> = ask.names.iter().map(|name| name.split('/').fold(ask.base.clone(), |path, part| path.join(part))).collect();
+             let limit = Limit { entries: request.entry_limit.unwrap_or_else(|| runtime("collectEntriesPerUnit")), recent_ms: ask.recent_ms };
+@@ -337,11 +389,16 @@
+                 let line = self.say("gc.unchecked", &[("path", &ask.id), ("fact", "sqlite")]);
+                 self.notes.push(line);
+             }
++            places.push((ask.loose, ask.custody, ask.base.clone()));
+             targets.push(Target { id: ask.id, kind: ask.kind, budget_bytes: ask.budget_bytes, unused_age_ms: ask.unused_age_ms, quiet_ms: ask.quiet_ms, held_by: None, pinned: ask.pinned, units });
+         }
++        let (machine, fleet_state_partial) = match &request.machine {
++            Some(budget) => self.tighten(budget, &mut targets, &places, now, request.entry_limit.unwrap_or_else(|| runtime("statusEntriesPerTarget")))?,
++            None => (None, false),
++        };
+         let plans = plan(&targets, now, request.reclaim_bytes, request.reclaim_files);
+         let lines = report(request.language, &targets, &self.notes, &plans, None);
+-        Ok(Scan { targets, notes: self.notes, plans, lines })
++        Ok(Scan { targets, notes: self.notes, plans, lines, machine, fleet_state_partial, not_ported: self.not_ported })
+     }
+ }
+ 
+@@ -353,7 +410,7 @@
+ 
+ /// 🔭️ Plans one collection from what is on disk. It never writes and never removes.
+ pub fn scan(request: &Request, machine: &dyn Machine, cancelled: &AtomicBool, progress: &mut dyn FnMut(Progress<'_>)) -> Result<Scan, Failure> {
+-    let mut scanner = Scanner { request, machine, cancelled, mounts: machine.mounts(), notes: Vec::new(), asks: Vec::new() };
++    let mut scanner = Scanner { request, machine, cancelled, mounts: machine.mounts(), notes: Vec::new(), asks: Vec::new(), not_ported: Vec::new() };
+     scanner.areas()?;
+     scanner.captures()?;
+     scanner.retired()?;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+@@ -3,7 +3,8 @@
+ 
+ use semio_framework_hash::sha256_hex;
+ use semio_framework_repo_cache_gc_decision::Language;
+-use semio_framework_repo_cache_gc_reader::{installed_captures, scan, sqlite_locked, Failure, Machine, Request};
++use semio_framework_repo_cache_gc_reader::{installed_captures, scan, sqlite_locked, Budget, Failure, Machine, MachineBudget, Request};
++use semio_framework_repo_cache_status::CollectionMachine;
+ use serde_json::{json, Value};
+ use std::{collections::BTreeSet, fs, io::{BufRead, BufReader, Write}, os::unix::fs::PermissionsExt, path::{Path, PathBuf}, process::{Command, Stdio}, sync::atomic::{AtomicBool, AtomicUsize, Ordering}, time::{Duration, SystemTime, UNIX_EPOCH}};
+ 
+@@ -26,12 +27,16 @@
+ }
+ 
+ #[derive(Default)]
+-struct Fake { now: i64, base: PathBuf, alive: Vec<u64>, locked: BTreeSet<PathBuf>, mounts: Vec<PathBuf>, installed: BTreeSet<String>, open: Vec<PathBuf> }
++struct Fake { now: i64, base: PathBuf, alive: Vec<u64>, locked: BTreeSet<PathBuf>, mounts: Vec<PathBuf>, installed: BTreeSet<String>, open: Vec<PathBuf>, quota: Option<u64>, atime: Option<bool> }
+ impl Machine for Fake {
+     fn now_ms(&self) -> i64 { self.now }
+     fn alive(&self, pid: u32) -> bool { self.alive.contains(&u64::from(pid)) }
+     fn writer(&self, pid: u32, _: u64) -> bool { self.alive(pid) }
+     fn host(&self) -> Option<String> { Some("here".to_owned()) }
++    fn budget(&self, ask: &Budget<'_>) -> CollectionMachine {
++        match self.quota { None => CollectionMachine::FleetIncomplete, Some(limit) => CollectionMachine::Planned { plan: json!({"usedBytes": ask.loose_used, "stores": [{"id": "loose", "contentLimitBytes": limit, "excessBytes": ask.loose_used.saturating_sub(limit)}]}), fleet_bytes: 0 } }
++    }
++    fn atime_reliable(&self, _: &Path) -> Option<bool> { self.atime }
+     fn locked(&self, file: &Path) -> Option<bool> { Some(self.locked.contains(file)) }
+     fn mounts(&self) -> Vec<PathBuf> { self.mounts.clone() }
+     fn strays(&self, _: &Path, _: &AtomicBool) -> Vec<String> { Vec::new() }
+@@ -131,7 +136,7 @@
+ }
+ 
+ fn request(workspace: &Path, ledger: Value, language: Language) -> Request {
+-    Request { workspace: workspace.to_owned(), home: workspace.join("home"), ledger, only: None, except: BTreeSet::new(), reclaim_bytes: 0, reclaim_files: 0, entry_limit: None, threads: 4, language }
++    Request { workspace: workspace.to_owned(), home: workspace.join("home"), ledger, only: None, except: BTreeSet::new(), reclaim_bytes: 0, reclaim_files: 0, entry_limit: None, threads: 4, language, machine: None }
+ }
+ 
+ #[test]
+@@ -178,6 +183,25 @@
+ }
+ 
+ #[test]
++fn a_quota_share_takes_nothing_until_access_times_are_known_to_advance() {
++    let scratch = Scratch::new();
++    put(&scratch.0.join("r/a/one/blob"), &"x".repeat(2 * BLOCK), 0);
++    let ledger = json!({"roots": {"repository": {"directory": "r", "undeclaredQuietMs": 0}}, "areas": [{"id": "a", "root": "repository", "kind": "tree", "directory": "a", "budget": {"bytes": 1_u64 << 30}, "collect": {"quietMs": 0, "custody": "quiet"}}], "retirements": []});
++    let run = |quota: Option<u64>, atime: Option<bool>| {
++        let mut request = request(&scratch.0, ledger.clone(), Language::En);
++        request.machine = Some(MachineBudget::default());
++        scan(&request, &Fake { now: i64::MAX / 2, quota, atime, ..Fake::default() }, &AtomicBool::new(false), &mut |_| {}).unwrap()
++    };
++    for (atime, removed) in [(None, 0), (Some(false), 0), (Some(true), 1)] {
++        let found = run(Some(1), atime);
++        assert_eq!(found.document()["removed"].as_array().unwrap().len(), removed, "{atime:?}");
++        assert!(found.machine.is_some() && !found.fleet_state_partial);
++    }
++    let found = run(None, Some(true));
++    assert_eq!((found.machine.is_none(), found.fleet_state_partial, found.document()["fleetStatePartial"].clone()), (true, true, json!(true)));
++}
++
++#[test]
+ fn a_cancelled_scan_gives_no_plan() {
+     let scratch = Scratch::new();
+     let ledger = json!({"roots": {"repository": {"directory": "r", "undeclaredQuietMs": 0}}, "areas": [], "retirements": []});
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️21/REPO-AS-SINGLE-CONTROL-PLANE-IN-RUST/ports/cache-gc/compare/scan.rs
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️21/REPO-AS-SINGLE-CONTROL-PLANE-IN-RUST/ports/cache-gc/compare/scan.rs
+@@ -8,7 +8,7 @@
+ fn main() {
+     let workspace = PathBuf::from(std::env::args().nth(1).expect("workspace"));
+     let home = std::env::home_dir().expect("home");
+-    let request = Request { workspace, home: home.clone(), ledger: serde_json::from_str(LEDGER).expect("ledger"), only: None, except: BTreeSet::new(), reclaim_bytes: 0, reclaim_files: 0, entry_limit: None, threads: 8, language: Language::En };
++    let request = Request { workspace, home: home.clone(), ledger: serde_json::from_str(LEDGER).expect("ledger"), only: None, except: BTreeSet::new(), reclaim_bytes: 0, reclaim_files: 0, entry_limit: None, threads: 8, language: Language::En, machine: None };
+     let began = Instant::now();
+     let found = scan(&request, &Native { home }, &AtomicBool::new(false), &mut |_| {}).expect("plan");
+     let plans: Vec<_> = found.plans.iter().map(|plan| json!({"id": plan.id, "total": plan.total_bytes, "removals": plan.removals.iter().map(|row| json!([row.name, row.bytes, row.reason.id()])).collect::<Vec<_>>(), "kept": plan.kept.iter().map(|row| json!([row.name, row.reason.id()])).collect::<Vec<_>>()})).collect();

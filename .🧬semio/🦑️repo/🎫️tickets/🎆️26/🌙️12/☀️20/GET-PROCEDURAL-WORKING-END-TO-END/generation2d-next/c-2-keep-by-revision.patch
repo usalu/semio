@@ -1,0 +1,382 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs	2026-12-23 07:43:24
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs	2026-12-23 07:47:14
+@@ -2,7 +2,7 @@
+ 
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_PLAY_APP_ID;
+-use semio_os_flow_preview::evaluated_drawing_layers;
++use semio_os_flow_preview::kept_drawing_picture;
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_os_flow::FlowEvalSession;
+ use semio_plugin::BuiltNode;
+@@ -48,12 +48,12 @@
+ /// visible widget.
+ pub fn render(document: &Generation2dSnapshot, app_config: &Generation2dConfig, window_config: &config::Generation2dEditPreviewWindowConfig, session: &FlowEvalSession, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let fixture = &document.host_snapshot;
+-    let mut layers = evaluated_drawing_layers(session.eval_json(), "generation2d-preview");
++    let mut boxes = Vec::new();
+     if app_config.show_mode == "wire" {
+         for widget in &fixture.widgets {
+             let id = semio_s_artifact_procedural_2d_model::widget_id(widget).to_string();
+             let (x, y) = fixture.layout.get(&id).map_or((48.0, 240.0), |layout| (layout.x, layout.y));
+-            layers.push(semio_framework_pack_json::Value::Object(
++            boxes.push(semio_framework_pack_json::Value::Object(
+                 [
+                     ("id".to_string(), semio_framework_pack_json::Value::from(format!("widget-{id}"))),
+                     ("kind".to_string(), semio_framework_pack_json::Value::from("node")),
+@@ -72,7 +72,7 @@
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         GENERATION2D_PLAY_SURFACE_PREVIEW,
+         semio_plugin::plugin_app_close_prelude::SurfaceKind::Canvas2d,
+-        &Canvas2dScene { framing: None, camera_x: window_config.viewport.x, camera_y: window_config.viewport.y, zoom: window_config.viewport.zoom, layers_json: semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers)), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
++        &Canvas2dScene { framing: None, camera_x: window_config.viewport.x, camera_y: window_config.viewport.y, zoom: window_config.viewport.zoom, layers_json: kept_drawing_picture(session.eval_json(), "generation2d-preview", boxes).to_string(), snapshot: None, tool_run_trace: None, overlay_layers_json: None, raster_sources_json: None, lanes: Vec::new() },
+         semio_plugin::surface_name(locale, "Preview", "Vorschau"),
+         None,
+     )
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs	2026-12-23 07:46:32
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs	2026-12-23 07:47:14
+@@ -15,7 +15,7 @@
+ use semio_plugin::SurfaceKind;
+ use semio_plugin::WindowKindDefinition;
+ use semio_plugin::WindowOptions;
+-use semio_ui_declaration::ui::{NodeGraphInteractionDomain, NodeGraphNodeRecord, NodeGraphOperatorChannelRecord, NodeGraphOperatorRecord};
++use semio_ui_declaration::ui::{NodeGraphEdgeRecord, NodeGraphInteractionDomain, NodeGraphNodeRecord, NodeGraphOperatorChannelRecord, NodeGraphOperatorRecord};
+ 
+ #[path = "🎚️config/🦀️.rs"]
+ pub mod config;
+@@ -76,9 +76,33 @@
+     }
+ }
+ 
++thread_local! {
++    static OPERATOR_CATALOGUE: std::cell::RefCell<Option<(u64, std::rc::Rc<Vec<NodeGraphOperatorRecord>>)>> = const { std::cell::RefCell::new(None) };
++    static OPERATOR_CATALOGUE_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
++    static GRAPH_PAYLOAD: std::cell::RefCell<Option<(GraphPayloadKey, FlowSurfaces, std::rc::Rc<GraphPayload>)>> = const { std::cell::RefCell::new(None) };
++    static GRAPH_PAYLOAD_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
++}
++
++/// 🧮️ Graph payload and operator catalogue builds of this thread, for laws on work instead of time.
++pub fn graph_build_counts() -> (usize, usize) {
++    (GRAPH_PAYLOAD_BUILDS.get(), OPERATOR_CATALOGUE_BUILDS.get())
++}
++
++/// 🗃️ The registry's operator records, built once per extension registry generation.
++fn operator_catalogue() -> std::rc::Rc<Vec<NodeGraphOperatorRecord>> {
++    let generation = semio_os_flow::flow_extension_registry_generation();
++    if let Some(records) = OPERATOR_CATALOGUE.with_borrow(|kept| kept.as_ref().filter(|(held, _)| *held == generation).map(|(_, records)| records.clone())) {
++        return records;
++    }
++    OPERATOR_CATALOGUE_BUILDS.set(OPERATOR_CATALOGUE_BUILDS.get() + 1);
++    let records = std::rc::Rc::new(semio_os_flow::flow_operator_catalogue_records());
++    OPERATOR_CATALOGUE.with_borrow_mut(|kept| *kept = Some((generation, records.clone())));
++    records
++}
++
+ /// 🛍️ Document-derived operator records — one per neuron KIND the open graph actually holds.
+ fn document_operator_records(dag: &semio_os_infinite_directed_presentation::DagHostSnapshot, nodes: &[NodeGraphNodeRecord]) -> Vec<NodeGraphOperatorRecord> {
+-    let catalogue = semio_os_flow::flow_operator_catalogue_records();
++    let catalogue = operator_catalogue();
+     let node_by_id: std::collections::BTreeMap<&str, &NodeGraphNodeRecord> = nodes.iter().map(|node| (node.id.as_str(), node)).collect();
+     let mut kinds: Vec<String> = Vec::new();
+     for spec in &dag.nodes {
+@@ -135,20 +159,62 @@
+ //#endregion 🔖️Operators
+ 
+ //#region 🔖️Render
+-/// 🕹️ `selection` is the live `graph`-domain widget ids `render_with_request_context` resolved —
+-/// the marks-free `render` path passes an empty slice.
+-pub fn render(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++/// 🔑️ What the graph payload depends on besides [`FlowSurfaces`]: document content revision, extension registry generation and language.
++type GraphPayloadKey = ([u8; 32], u64, &'static str);
++
++/// 🔤️ The surfaces that name the nodes; words a host presents replace them without moving the registry generation.
++type FlowSurfaces = std::sync::Arc<Vec<semio_os_flow::extensions::schema::FlowExtensionSurface>>;
++
++/// 🕸️ The part of the graph scene that only the document, the registry and the language decide.
++struct GraphPayload {
++    nodes: Vec<NodeGraphNodeRecord>,
++    edges: Vec<NodeGraphEdgeRecord>,
++    operators: Vec<NodeGraphOperatorRecord>,
++    host_snapshot_json: Option<String>,
++    capabilities_json: Option<String>,
++    lod_json: Option<String>,
++}
++
++fn build_graph_payload(document: &Generation2dSnapshot, language: &str) -> GraphPayload {
++    GRAPH_PAYLOAD_BUILDS.set(GRAPH_PAYLOAD_BUILDS.get() + 1);
+     let host_snapshot = &document.host_snapshot;
+     let dag = FlowHost::project_registered_dag_snapshot(host_snapshot);
+     let (mut nodes, edges) = dag_host_snapshot_to_workflow(&dag);
++    semio_os_flow::flow_label_nodes(nodes.iter_mut().map(|node| (node.id.as_str(), &mut node.label)), &host_snapshot.widgets, &host_snapshot.synapses, &semio_os_flow::catalogue::flow_text_surfaces(), language);
++    let operators = document_operator_records(&dag, &nodes);
++    let extras = flow_backed_node_graph_extras(host_snapshot, "", 0.0, true, false, semio_ui_styling::metrics::board::GRID_FACTOR_DEFAULT, None);
++    GraphPayload { nodes, edges, operators, host_snapshot_json: extras.host_snapshot_json, capabilities_json: extras.capabilities_json, lod_json: extras.lod_json }
++}
++
++/// 🗃️ The graph payload of `revision`, built once; an unrevisioned document is always built.
++fn graph_payload(document: &Generation2dSnapshot, language: &'static str, revision: Option<[u8; 32]>) -> std::rc::Rc<GraphPayload> {
++    let key = revision.map(|revision| (revision, semio_os_flow::flow_extension_registry_generation(), language));
++    let surfaces = semio_os_flow::catalogue::flow_text_surfaces();
++    let held = key.and_then(|key| GRAPH_PAYLOAD.with_borrow(|kept| kept.as_ref().filter(|(held, named, _)| *held == key && std::sync::Arc::ptr_eq(named, &surfaces)).map(|(_, _, payload)| payload.clone())));
++    if let Some(payload) = held {
++        return payload;
++    }
++    let payload = std::rc::Rc::new(build_graph_payload(document, language));
++    if let Some(key) = key {
++        GRAPH_PAYLOAD.with_borrow_mut(|kept| *kept = Some((key, surfaces, payload.clone())));
++    }
++    payload
++}
++
++/// 🕹️ `selection` is the live `graph`-domain widget ids `render_with_request_context` resolved —
++/// the marks-free `render` path passes an empty slice.
++pub fn render(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++    render_revisioned(document, config, session, selection, locale, None)
++}
++
++/// 🗃️ [`render`] that keeps the document-derived payload while `revision`, the committed content revision of `document`, holds.
++pub fn render_revisioned(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], locale: semio_ui_locale::Locale, revision: Option<[u8; 32]>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let language = match locale {
+         semio_ui_locale::Locale::En => "en",
+         semio_ui_locale::Locale::De => "de",
+     };
+-    semio_os_flow::flow_label_nodes(nodes.iter_mut().map(|node| (node.id.as_str(), &mut node.label)), &host_snapshot.widgets, &host_snapshot.synapses, &semio_os_flow::catalogue::flow_text_surfaces(), language);
+-    let operators = document_operator_records(&dag, &nodes);
++    let payload = graph_payload(document, language, revision);
+     let viewport = Viewport2d { x: config.viewport.x, y: config.viewport.y, zoom: config.viewport.zoom };
+-    let flow_extras = flow_backed_node_graph_extras(host_snapshot, "", 0.0, true, false, semio_ui_styling::metrics::board::GRID_FACTOR_DEFAULT, Some(session));
+     let _ = GENERATION2D_PLAY_APP_ID;
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         GENERATION2D_PLAY_SURFACE_MAIN,
+@@ -161,14 +227,14 @@
+                 edge_target_prefix: GENERATION2D_GRAPH_EDGE_TARGET_PREFIX.into(),
+                 handle_target_prefix: GENERATION2D_GRAPH_HANDLE_TARGET_PREFIX.into(),
+             }),
+-            capabilities_json: flow_extras.capabilities_json,
+-            lod_json: flow_extras.lod_json,
+-            host_snapshot_json: flow_extras.host_snapshot_json,
+-            eval_json: flow_extras.eval_json,
+-            status_json: flow_extras.status_json,
+-            operators,
++            capabilities_json: payload.capabilities_json.clone(),
++            lod_json: payload.lod_json.clone(),
++            host_snapshot_json: payload.host_snapshot_json.clone(),
++            eval_json: Some(session.eval_json().to_string()),
++            status_json: Some(session.status_json_for_snapshot(&document.host_snapshot)),
++            operators: payload.operators.clone(),
+             selection: selection.to_vec(),
+-            ..NodeGraphScene::base(nodes, edges, viewport)
++            ..NodeGraphScene::base(payload.nodes.clone(), payload.edges.clone(), viewport)
+         },
+         semio_plugin::surface_name(locale, "Flow", "Fluss"),
+         None,
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 07:48:59
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 07:48:59
+@@ -108,3 +108,18 @@
+     assert_eq!(definition.body_key, GENERATION2D_PLAY_BODY_MAIN);
+     assert!(matches!(definition.surface_kind, SurfaceKind::NodeGraph));
+ }
++
++/// 🗃️ Law on work: the graph payload is built once per committed content revision.
++#[test]
++fn one_revision_builds_one_graph_payload() {
++    let document = Generation2dSnapshot::default();
++    let config = config::Generation2dMainWindowConfig::default();
++    let session = FlowEvalSession::new();
++    for (revision, builds) in [(1_u8, 1), (1, 0), (2, 1), (2, 0)] {
++        let before = graph_build_counts().0;
++        let node = render_revisioned(&document, &config, &session, &[], semio_ui_locale::Locale::En, Some([revision; 32])).expect("graph scene");
++        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("tree json");
++        assert_eq!(graph_build_counts().0 - before, builds, "revision {revision}");
++    }
++    session.retire_cold();
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs	2026-12-23 07:43:24
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/🧬️generate/🪟️windows/👁️preview/🦀️.rs	2026-12-23 07:47:14
+@@ -2,7 +2,7 @@
+ 
+ use semio_s_artifact_procedural_2d_terminology::Generation2dLabels;
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_PLAY_APP_ID;
+-use semio_os_flow_preview::evaluated_drawing_layers;
++use semio_os_flow_preview::kept_drawing_picture;
+ use semio_plugin::built_text_node;
+ use semio_plugin::BuiltNode;
+ use semio_plugin::Canvas2dScene;
+@@ -48,8 +48,7 @@
+     if eval_json.is_empty() {
+         return built_text_node(semio_ui_locale::Label::data(labels.preview_hint.as_str())).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.generate-preview.hint", "fixed UI hint admission failed"));
+     }
+-    let layers = evaluated_drawing_layers(eval_json, "generation2d-generate-preview");
+-    let layers = semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers));
++    let layers = kept_drawing_picture(eval_json, "generation2d-generate-preview", Vec::new()).to_string();
+     let _ = GENERATION2D_PLAY_APP_ID;
+     semio_s_procedural_core_semantic_ui::scene_surface(
+         GENERATION2D_PLAY_SURFACE_GENERATE_PREVIEW,
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs	2026-12-23 07:43:24
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs	2026-12-23 07:47:14
+@@ -69,7 +69,7 @@
+     let rendered = match body_key {
+         flow_window::GENERATION2D_PLAY_BODY_MAIN => {
+             let window_config = flow_window::config::current(cfg);
+-            flow_window::render(document, &window_config, session, &marks.graph_selection_ids(), view_state.locale)
++            flow_window::render_revisioned(document, &window_config, session, &marks.graph_selection_ids(), view_state.locale, doc.committed_render_operation().map(|operation| operation.canonical_base_revision))
+         }
+         edit_preview::GENERATION2D_PLAY_BODY_PREVIEW => {
+             let window_config = edit_preview::config::current(cfg);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs	2026-12-23 07:43:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs	2026-12-23 07:47:14
+@@ -2,7 +2,7 @@
+ 
+ use semio_os_flow::{drawing_scene_read, DrawingSceneRead};
+ use std::collections::{BTreeMap, BTreeSet};
+-use std::sync::{LazyLock, Mutex, PoisonError};
++use std::sync::{Arc, LazyLock, Mutex, PoisonError};
+ 
+ /// 🖼️ Per canvas slot (layer prefix and output path) the drawing whose whole picture was last shown there.
+ static SHOWN: LazyLock<Mutex<BTreeMap<String, String>>> = LazyLock::new(Default::default);
+@@ -315,15 +315,65 @@
+ 
+ /// 🧿️ Renders evaluated drawing values in the stable handle order shared by both preview windows.
+ pub fn evaluated_drawing_layers(eval_json: &str, prefix: &str) -> Vec<semio_framework_pack_json::Value> {
+-    let Ok(outputs) = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Vec::new(); };
++    drawing_layers_and_reads(eval_json, prefix).0
++}
++
++fn drawing_layers_and_reads(eval_json: &str, prefix: &str) -> (Vec<semio_framework_pack_json::Value>, Vec<(String, DrawingStamp)>) {
++    let Ok(outputs) = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return Default::default(); };
+     let mut slots = Vec::new();
+     collect_drawing_slots(&outputs, "", &mut slots);
+     slots.sort_by(|left, right| left.1.cmp(right.1));
+     slots.dedup_by(|left, right| left.1 == right.1);
++    let reads = slots.iter().map(|(_, handle, _)| (handle.to_string(), drawing_stamp(handle))).collect();
+     let mut painted = BTreeSet::new();
+     let mut layers: Vec<_> = slots.into_iter().flat_map(|(slot, handle, drawing)| kept_drawing_layers(&slot, handle, drawing, prefix, &mut painted)).collect();
+     layers.extend(fault_layers(&outputs, prefix));
+-    layers
++    (layers, reads)
++}
++
++/// 🔖️ What the reader holds of one drawing: text bytes, total, omitted shapes and refusal.
++type DrawingStamp = Option<(usize, Option<usize>, usize, Option<String>)>;
++
++fn drawing_stamp(handle: &str) -> DrawingStamp {
++    drawing_scene_read(handle).map(|read| (read.text.len(), read.total, read.omitted, read.error.clone()))
++}
++
++/// 🗃️ The last picture built for one canvas prefix and everything it was built from.
++struct KeptPicture {
++    eval_json: String,
++    extra: Vec<semio_framework_pack_json::Value>,
++    reads: Vec<(String, DrawingStamp)>,
++    layers_json: Arc<str>,
++}
++
++thread_local! {
++    static KEPT_PICTURES: std::cell::RefCell<BTreeMap<String, KeptPicture>> = const { std::cell::RefCell::new(BTreeMap::new()) };
++    static PICTURE_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
++}
++
++/// 🧮️ How many canvas pictures this thread has built, for laws on work instead of time.
++pub fn drawing_picture_builds() -> usize {
++    PICTURE_BUILDS.get()
++}
++
++/// 🗃️ The layers JSON of [`evaluated_drawing_layers`] followed by `extra`, built again only when the evaluation, `extra` or
++/// what has been read of one of its drawings differs from the last build for `prefix`.
++pub fn kept_drawing_picture(eval_json: &str, prefix: &str, extra: Vec<semio_framework_pack_json::Value>) -> Arc<str> {
++    let kept = KEPT_PICTURES.with_borrow(|pictures| {
++        pictures
++            .get(prefix)
++            .filter(|picture| picture.eval_json == eval_json && picture.extra == extra && picture.reads.iter().all(|(handle, stamp)| drawing_stamp(handle) == *stamp))
++            .map(|picture| Arc::clone(&picture.layers_json))
++    });
++    if let Some(layers_json) = kept {
++        return layers_json;
++    }
++    PICTURE_BUILDS.set(PICTURE_BUILDS.get() + 1);
++    let (mut layers, reads) = drawing_layers_and_reads(eval_json, prefix);
++    layers.extend(extra.iter().cloned());
++    let layers_json: Arc<str> = semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(layers)).into();
++    KEPT_PICTURES.with_borrow_mut(|pictures| pictures.insert(prefix.to_string(), KeptPicture { eval_json: eval_json.to_string(), extra, reads, layers_json: Arc::clone(&layers_json) }));
++    layers_json
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🗃️kept-picture.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🗃️kept-picture.test.ts	2026-12-23 07:47:19
+@@ -0,0 +1,25 @@
++/** 🗃️ `lodash` memoisation with a one-entry cache is the third-party oracle of the kept-picture fixture. */
++import { expect, test } from "bun:test";
++import memoize from "lodash/memoize";
++import fixture from "../🧫️fixtures/🗃️kept-picture/🔣️.json";
++
++class LastOnly extends Map<string, string> {
++  override set(key: string, value: string): this {
++    this.clear();
++    return super.set(key, value);
++  }
++}
++
++test("one change builds one picture", () => {
++  let builds = 0;
++  const build = memoize((evaluation: string) => {
++    builds += 1;
++    return evaluation;
++  });
++  build.cache = new LastOnly();
++  for (const step of fixture.cases) {
++    const before = builds;
++    build(step.evaluation);
++    expect(builds - before).toBe(step.builds);
++  }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 07:43:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 07:47:14
+@@ -194,3 +194,15 @@
+         }
+     }
+ }
++
++#[test]
++fn one_change_builds_one_picture() {
++    let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/🗃️kept-picture/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    for row in fixture.get("cases").unwrap().as_array().unwrap() {
++        let evaluation = row.get("evaluation").and_then(semio_framework_pack_json::Value::as_str).unwrap();
++        let before = drawing_picture_builds();
++        let picture = kept_drawing_picture(evaluation, "kept-picture", Vec::new());
++        assert_eq!((drawing_picture_builds() - before) as f64, row.get("builds").and_then(semio_framework_pack_json::Value::as_f64).unwrap(), "{:?}", row.get("name"));
++        assert_eq!(&*picture, semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(evaluated_drawing_layers(evaluation, "kept-picture"))));
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🧫️fixtures/🗃️kept-picture/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🧫️fixtures/🗃️kept-picture/🔣️.json	2026-12-23 07:47:14
+@@ -0,0 +1,29 @@
++{
++  "cases": [
++    {
++      "name": "first render",
++      "evaluation": "{\"a\":{\"out\":{\"error\":\"x1\"}}}",
++      "builds": 1
++    },
++    {
++      "name": "unchanged refresh",
++      "evaluation": "{\"a\":{\"out\":{\"error\":\"x1\"}}}",
++      "builds": 0
++    },
++    {
++      "name": "one parameter change",
++      "evaluation": "{\"a\":{\"out\":{\"error\":\"x2\"}}}",
++      "builds": 1
++    },
++    {
++      "name": "unchanged refresh",
++      "evaluation": "{\"a\":{\"out\":{\"error\":\"x2\"}}}",
++      "builds": 0
++    },
++    {
++      "name": "undo",
++      "evaluation": "{\"a\":{\"out\":{\"error\":\"x1\"}}}",
++      "builds": 1
++    }
++  ]
++}

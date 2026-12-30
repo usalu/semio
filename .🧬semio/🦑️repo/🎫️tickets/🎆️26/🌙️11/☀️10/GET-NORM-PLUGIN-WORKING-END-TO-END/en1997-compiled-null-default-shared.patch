@@ -1,0 +1,20 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪺️inspector-forms/🧪️tests/🧮️compiled/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪺️inspector-forms/🧪️tests/🧮️compiled/🦀️.rs
+@@ -2,7 +2,7 @@
+ use super::*;
+ use semio_framework_value::{DslValue, FromValue, ToValue};
+ 
+-/// 🧬️ Cold oracle for the complete family roster; this reader is never used by interactive preparation.
++/// 🧬️ Cold oracle for the complete family roster; this reader is never used by interactive preparation Both sides go through the value codec, which reads a `default` of null as no default; the seeds below still tell the two apart.
+ pub fn norm_compiled_input_findings<A: NormRetainedEditor>() -> Vec<String> {
+     use protocol::Mutation;
+     let descriptors = A::Mutation::DESCRIPTORS;
+@@ -41,7 +41,7 @@
+             }).or_else(|| semio_framework::registered_input_schema_document(id))
+         });
+         match &expected {
+-            Ok(expected) if expected.to_value() == inputs.to_value() => {},
++            Ok(expected) if Vec::<semio_framework::ActionArgDef>::from_value(expected.to_value()).is_ok_and(|expected| expected.to_value() == inputs.to_value()) => {},
+             Ok(_) => findings.push(format!("{name}: compiled declarations differ from the current synchronous reader")),
+             Err(error) => findings.push(format!("{name}: current native input reader refuses: {error}")),
+         }

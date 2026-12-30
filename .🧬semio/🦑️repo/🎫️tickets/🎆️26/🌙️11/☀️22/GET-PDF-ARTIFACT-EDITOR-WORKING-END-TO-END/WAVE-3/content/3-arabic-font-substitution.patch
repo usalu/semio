@@ -1,0 +1,430 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/↔️direction/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/↔️direction/🦀️.rs
+index 58786c4..76bd1f8 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/↔️direction/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/↔️direction/🦀️.rs
+@@ -84,6 +84,11 @@ pub fn logical_text(shown: &str) -> String {
+ /// 🧷️ The scalars that direction marks need a zero-width glyph for.
+ pub const DIRECTION_MARKS: [char; 2] = [LEFT_MARK, RIGHT_MARK];
+ 
++/// 🕌️ The Arabic presentation forms of every joining letter (isolated, final, initial, medial) and of lam with every alef (isolated, final).
++pub(super) fn arabic_presentation_forms() -> (&'static [(u32, [u32; 4])], &'static [(u32, [u32; 2])]) {
++    (ARABIC_FORMS, LAM_ALEF)
++}
++
+ /// 🔤️ The text a glyph stands for with Arabic presentation forms replaced by their letters.
+ pub fn base_letters(glyph: &str) -> String {
+     let mut out = String::with_capacity(glyph.len());
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🔀️substitution/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🔀️substitution/🦀️.rs
+new file mode 100644
+index 0000000..2818a8e
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🔀️substitution/🦀️.rs
+@@ -0,0 +1,116 @@
++//! 🔀️ The Arabic glyph forms a font reaches only through its `GSUB` table: the `init`, `medi` and `fina` substitutions and the lam-alef ligatures of `rlig` and `liga`.
++//! [OpenType GSUB](https://learn.microsoft.com/en-us/typography/opentype/spec/gsub)
++
++const LAM: u32 = 0x0644;
++
++fn word(data: &[u8], at: usize) -> Option<u16> {
++    Some(u16::from_be_bytes([*data.get(at)?, *data.get(at + 1)?]))
++}
++
++fn offset(data: &[u8], at: usize) -> Option<&[u8]> {
++    data.get(usize::from(word(data, at)?)..).filter(|_| word(data, at) != Some(0))
++}
++
++fn covered(coverage: &[u8], glyph: u16) -> Option<usize> {
++    match word(coverage, 0)? {
++        1 => (0..usize::from(word(coverage, 2)?)).find(|index| word(coverage, 4 + index * 2) == Some(glyph)),
++        2 => (0..usize::from(word(coverage, 2)?)).find_map(|range| {
++            let at = 4 + range * 6;
++            let (first, last) = (word(coverage, at)?, word(coverage, at + 2)?);
++            (first <= glyph && glyph <= last).then(|| usize::from(word(coverage, at + 4).unwrap_or(0)) + usize::from(glyph - first))
++        }),
++        _ => None,
++    }
++}
++
++struct Substitutions<'a> {
++    features: Vec<([u8; 4], Vec<u16>)>,
++    lookups: &'a [u8],
++}
++
++impl<'a> Substitutions<'a> {
++    /// 📖️ The features of the Arabic script of `table`.
++    fn parse(table: &'a [u8]) -> Option<Self> {
++        let (scripts, list, lookups) = (offset(table, 4)?, offset(table, 6)?, offset(table, 8)?);
++        let script = (0..usize::from(word(scripts, 0)?)).find(|index| scripts.get(2 + index * 6..6 + index * 6) == Some(b"arab")).and_then(|index| offset(scripts, 6 + index * 6))?;
++        let language = offset(script, 0).or_else(|| offset(script, 8))?;
++        let features = (0..usize::from(word(language, 4)?)).filter_map(|position| {
++            let index = usize::from(word(language, 6 + position * 2)?);
++            let tag = <[u8; 4]>::try_from(list.get(2 + index * 6..6 + index * 6)?).ok()?;
++            let feature = offset(list, 6 + index * 6)?;
++            Some((tag, (0..usize::from(word(feature, 2)?)).filter_map(|lookup| word(feature, 4 + lookup * 2)).collect()))
++        }).collect();
++        Some(Self { features, lookups })
++    }
++
++    /// 🔎️ Each subtable of the lookups of feature `tag` with its lookup type, extensions resolved.
++    fn subtables(&self, tag: &[u8; 4]) -> Vec<Vec<(u16, &'a [u8])>> {
++        self.features.iter().filter(|(known, _)| known == tag).flat_map(|(_, indices)| indices).filter_map(|index| {
++            let lookup = offset(self.lookups, 2 + usize::from(*index) * 2)?;
++            let kind = word(lookup, 0)?;
++            Some((0..usize::from(word(lookup, 4)?)).filter_map(|subtable| {
++                let data = offset(lookup, 6 + subtable * 2)?;
++                if kind != 7 { return Some((kind, data)); }
++                let far = u32::from(word(data, 4)?) << 16 | u32::from(word(data, 6)?);
++                Some((word(data, 2)?, data.get(usize::try_from(far).ok()?..)?))
++            }).collect())
++        }).collect()
++    }
++
++    fn single(&self, tag: &[u8; 4], mut glyph: u16) -> u16 {
++        for lookup in self.subtables(tag) {
++            let found = lookup.into_iter().filter(|(kind, _)| *kind == 1).find_map(|(_, data)| {
++                let index = covered(offset(data, 2)?, glyph)?;
++                match word(data, 0)? {
++                    1 => Some(glyph.wrapping_add(word(data, 4)?)),
++                    2 => word(data, 6 + index * 2),
++                    _ => None,
++                }
++            });
++            glyph = found.unwrap_or(glyph);
++        }
++        glyph
++    }
++
++    fn ligature(&self, first: u16, second: u16) -> Option<u16> {
++        [b"rlig", b"liga"].into_iter().flat_map(|tag| self.subtables(tag)).flatten().filter(|(kind, _)| *kind == 4).find_map(|(_, data)| {
++            let set = offset(data, 6 + covered(offset(data, 2)?, first)? * 2)?;
++            (0..usize::from(word(set, 0)?)).find_map(|index| {
++                let ligature = offset(set, 2 + index * 2)?;
++                (word(ligature, 2)? == 2 && word(ligature, 4)? == second).then(|| word(ligature, 0)).flatten()
++            })
++        })
++    }
++}
++
++/// 🕌️ Every presentation form the character map lacks, with the glyph the font shows for it; a font without all of `init`, `medi` and `fina` yields none. `forms` lists isolated, final, initial and medial per letter, `ligatures` isolated and final per alef.
++pub fn arabic_forms(table: &[u8], glyph: &dyn Fn(u32) -> Option<u16>, forms: &[(u32, [u32; 4])], ligatures: &[(u32, [u32; 2])]) -> Vec<(u16, char)> {
++    let mut found: Vec<(u16, char)> = Vec::new();
++    let Some(substitutions) = Substitutions::parse(table) else { return found };
++    if [b"init", b"medi", b"fina"].iter().any(|tag| substitutions.subtables(tag).is_empty()) { return found; }
++    let mut keep = |shown: u16, form: u32| {
++        if shown != 0 && glyph(form).is_none() {
++            if let Some(form) = char::from_u32(form) { found.push((shown, form)); }
++        }
++    };
++    for (letter, shapes) in forms {
++        let Some(base) = glyph(*letter) else { continue };
++        for (tag, form) in [(b"fina", shapes[1]), (b"init", shapes[2]), (b"medi", shapes[3])] {
++            if form != 0 { keep(substitutions.single(tag, base), form); }
++        }
++    }
++    if let Some(lam) = glyph(LAM) {
++        for (alef, shapes) in ligatures {
++            let Some(alef) = glyph(*alef) else { continue };
++            let alef = substitutions.single(b"fina", alef);
++            for (tag, form) in [(b"init", shapes[0]), (b"medi", shapes[1])] {
++                if let Some(shown) = substitutions.ligature(substitutions.single(tag, lam), alef) { keep(shown, form); }
++            }
++        }
++    }
++    found
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🔀️substitution/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🔀️substitution/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000..5878e1f
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🔀️substitution/🧪️tests/🦀️.rs
+@@ -0,0 +1,22 @@
++use super::arabic_forms;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🔀️substitution/🔣️.json")).unwrap()
++}
++
++#[test]
++fn plain_and_extended_lookups_yield_the_forms_opentype_js_reads() {
++    let fixture = fixture();
++    let number = |value: &serde_json::Value| value.as_u64().unwrap() as u32;
++    let shapes = |value: &serde_json::Value| value.as_array().unwrap().iter().map(number).collect::<Vec<_>>();
++    let forms: Vec<(u32, [u32; 4])> = fixture["letters"].as_array().unwrap().iter().map(|letter| (number(&letter[0]), shapes(&letter[1]).try_into().unwrap())).collect();
++    let ligatures: Vec<(u32, [u32; 2])> = fixture["ligatures"].as_array().unwrap().iter().map(|alef| (number(&alef[0]), shapes(&alef[1]).try_into().unwrap())).collect();
++    let glyph = |character: u32| fixture["cmap"][character.to_string()].as_u64().map(|glyph| glyph as u16);
++    let expected: Vec<(u16, char)> = fixture["forms"].as_array().unwrap().iter().map(|form| (number(&form[0]) as u16, char::from_u32(number(&form[1])).unwrap())).collect();
++    for table in ["gsub", "gsubExtended"] {
++        let hex = fixture[table].as_str().unwrap();
++        let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap()).collect();
++        assert_eq!(arabic_forms(&bytes, &glyph, &forms, &ligatures), expected, "{table}");
++        assert!(arabic_forms(&bytes[..bytes.len() / 2], &glyph, &forms, &ligatures).len() <= expected.len(), "{table} truncated");
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🦀️.rs
+index d68e66f..7da14d3 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🔤️fonts/🧩️embedding/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧩️ Unicode fallback embedding (ISO 32000-1 §9.7.4): a deterministic CIDFontType2 subset shown with Identity-H that joins the bundled URW face matching the wanted style with the bundled Hebrew and CJK faces (`🌏️fallback/SOURCE.md`). Glyph ids follow the order the characters were added in, so they never move when the subset grows. The URW base35 licence and the SIL Open Font License both permit including the programs in PDF documents.
+ 
+ use super::cff::CffOutlineFont;
+-use super::direction::DIRECTION_MARKS;
++use super::direction::{arabic_presentation_forms, DIRECTION_MARKS};
+ use super::truetype::{build_sfnt, TrueTypeFont, TrueTypeOutlineSegment, STAGED_SUBSET_KEY};
+ use super::{glyph_name_to_unicode, standard_font, standard_font_name, standard_outline_program};
+ use crate::standards::v1_7::subsets::base::io::foreign_artifacts::{NativePdfArtifactResources, PdfArtifactResourcePort};
+@@ -9,6 +9,9 @@ use crate::standards::v1_7::subsets::base::schema::snapshot::{stream_bytes, PdfC
+ use std::collections::BTreeMap;
+ use std::sync::OnceLock;
+ 
++#[path = "🔀️substitution/🦀️.rs"]
++mod substitution;
++
+ /// 🎨️ The standard text fonts with the bundled URW face an embedded subset in their style is cut from.
+ const STYLES: [(&str, &str); 12] = [
+     ("Helvetica", "NimbusSans-Regular"), ("Helvetica-Bold", "NimbusSans-Bold"), ("Helvetica-Oblique", "NimbusSans-Italic"), ("Helvetica-BoldOblique", "NimbusSans-BoldItalic"),
+@@ -140,7 +143,7 @@ pub enum FontFileRefusal {
+     Forbidden,
+ }
+ 
+-/// 📥️ Embeds a whole TrueType file (`glyf` outlines) as font resource `id`, shown with Identity-H: glyph ids are the character codes, and `ToUnicode` maps each back to the first character the file's map gives it. A file whose `OS/2` table restricts embedding, or allows bitmaps only, is refused.
++/// 📥️ Embeds a whole TrueType file (`glyf` outlines) as font resource `id`, shown with Identity-H: glyph ids are the character codes, and `ToUnicode` maps each back to the first character the file's map gives it, and names the Arabic forms only its `GSUB` table reaches. A file whose `OS/2` table restricts embedding, or allows bitmaps only, is refused.
+ pub fn embed_file(id: &str, data: &[u8]) -> Result<EmbeddedSubset, FontFileRefusal> {
+     if data.len() > MAXIMUM_FONT_FILE_BYTES { return Err(FontFileRefusal::Unusable); }
+     let font = TrueTypeFont::parse(data).map_err(|_| FontFileRefusal::Unusable)?;
+@@ -184,7 +187,9 @@ pub fn embed_file(id: &str, data: &[u8]) -> Result<EmbeddedSubset, FontFileRefus
+     for (scalar, glyph) in &font.unicode_map {
+         if let Some(character) = char::from_u32(*scalar).filter(|_| *glyph != 0) { characters.entry(u32::from(*glyph)).or_insert(character); }
+     }
+-    let mappings = characters.into_iter().map(|(code, character)| PdfToUnicodeMapping::Char { code, text: character.to_string() }).collect();
++    let (forms, ligatures) = arabic_presentation_forms();
++    let shaped = font.table("GSUB").map(|table| substitution::arabic_forms(table, &|character| font.unicode_map.get(&character).copied().filter(|glyph| *glyph != 0), forms, ligatures)).unwrap_or_default();
++    let mappings = characters.into_iter().chain(shaped.into_iter().map(|(glyph, character)| (u32::from(glyph), character))).map(|(code, character)| PdfToUnicodeMapping::Char { code, text: character.to_string() }).collect();
+     let font = PdfFont { id: id.to_owned(), kind: PdfFontKind::Type0 { base_font, cmap: PdfCMap::identity_h(), descendant }, to_unicode: Some(PdfToUnicode { byte_width: 2, mappings }), extra: Vec::new() };
+     Ok(EmbeddedSubset { font, program })
+ }
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/🐍️.py b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/🐍️.py
+new file mode 100644
+index 0000000..304ee7a
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/🐍️.py
+@@ -0,0 +1,80 @@
++"""📄️ Writes the fixture: a GSUB table for beh, alef and lam with a plain, a delta, an extended and a ligature lookup."""
++import json
++import pathlib
++import struct
++
++def u16(*values):
++    return struct.pack(">%dH" % len(values), *values)
++
++def tagged(records):
++    head = u16(len(records))
++    start = 2 + 6 * len(records)
++    body = b""
++    for tag, data in records:
++        head += tag + u16(start + len(body))
++        body += data
++    return head + body
++
++def listed(prefix, items):
++    head = prefix + u16(len(items))
++    start = len(head) + 2 * len(items)
++    offsets, body = [], b""
++    for item in items:
++        offsets.append(start + len(body))
++        body += item
++    return head + u16(*offsets) + body
++
++def coverage(glyphs):
++    return u16(1, len(glyphs), *glyphs)
++
++def ranges(first, last):
++    return u16(2, 1, first, last, 0)
++
++def mapped(glyphs, by):
++    head = u16(2, 6 + 2 * len(by), len(by), *by)
++    return head + coverage(glyphs)
++
++def delta(first, last, by):
++    return u16(1, 6, by) + ranges(first, last)
++
++def extension(kind, data):
++    return u16(1, kind) + struct.pack(">I", 8) + data
++
++def ligatures(sets):
++    firsts = sorted(sets)
++    packed = [listed(b"", [u16(shown, 1 + len(rest), *rest) for rest, shown in sets[first]]) for first in firsts]
++    head = 6 + 2 * len(packed)
++    offsets, body = [], b""
++    for item in packed:
++        offsets.append(head + len(body))
++        body += item
++    return u16(1, head + len(body), len(packed), *offsets) + body + coverage(firsts)
++
++def lookup(kind, subtable):
++    return listed(u16(kind, 0), [subtable])
++
++def table_of(third):
++    lookups = listed(b"", [
++        lookup(1, mapped([1, 3], [11, 13])),
++        lookup(1, delta(1, 1, 20)),
++        third,
++        lookup(1, mapped([3], [23])),
++        lookup(4, ligatures({13: [([32], 40)], 23: [([32], 41)]})),
++    ])
++    features = [(b"fina", [2]), (b"init", [0]), (b"medi", [1, 3]), (b"rlig", [4])]
++    language = u16(0, 0xFFFF, len(features), *range(len(features)))
++    scripts = tagged([(b"arab", u16(4, 0) + language)])
++    table = tagged([(tag, u16(0, len(indices), *indices)) for tag, indices in features])
++    body = [scripts, table, lookups]
++    offsets = [10, 10 + len(body[0]), 10 + len(body[0]) + len(body[1])]
++    return u16(1, 0, *offsets) + b"".join(body)
++
++fina = mapped([1, 2], [31, 32])
++pathlib.Path(__file__).with_name("🔣️.json").write_text(json.dumps({
++    "gsub": table_of(lookup(1, fina)).hex(),
++    "gsubExtended": table_of(lookup(7, extension(1, fina))).hex(),
++    "cmap": {"1576": 1, "1575": 2, "1604": 3},
++    "letters": [[1575, [65165, 65166, 0, 0]], [1576, [65167, 65168, 65169, 65170]], [1604, [65245, 65246, 65247, 65248]]],
++    "ligatures": [[1575, [65275, 65276]]],
++    "forms": [[32, 65166], [31, 65168], [11, 65169], [21, 65170], [3, 65246], [13, 65247], [23, 65248], [40, 65275], [41, 65276]],
++}, indent=2) + "\n", encoding="utf-8")
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/📜️oracle.mjs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/📜️oracle.mjs
+new file mode 100644
+index 0000000..36331fc
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/📜️oracle.mjs
+@@ -0,0 +1,38 @@
++import { readFileSync } from "node:fs";
++import opentype from "opentype.js";
++const { gsub, cmap, letters, ligatures, forms } = JSON.parse(readFileSync(new URL("🔣️.json", import.meta.url)));
++const substitution = Buffer.from(gsub, "hex");
++const host = readFileSync(new URL("../".repeat(12) + "🧰️framework/🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🔤️outline.ttf", import.meta.url));
++const count = host.readUInt16BE(4);
++const tables = Array.from({ length: count }, (_, index) => {
++  const at = 12 + index * 16;
++  return { tag: host.toString("latin1", at, at + 4), data: host.subarray(host.readUInt32BE(at + 8), host.readUInt32BE(at + 8) + host.readUInt32BE(at + 12)) };
++}).filter((table) => !["GSUB", "GPOS", "GDEF"].includes(table.tag)).concat({ tag: "GSUB", data: substitution }).sort((left, right) => (left.tag < right.tag ? -1 : 1));
++const directory = Buffer.alloc(12 + tables.length * 16);
++host.copy(directory, 0, 0, 4);
++directory.writeUInt16BE(tables.length, 4);
++let offset = directory.length;
++const bodies = tables.map(({ tag, data }, index) => {
++  const at = 12 + index * 16;
++  directory.write(tag, at, "latin1");
++  directory.writeUInt32BE(offset, at + 8);
++  directory.writeUInt32BE(data.length, at + 12);
++  const padded = Buffer.concat([data, Buffer.alloc((4 - (data.length % 4)) % 4)]);
++  offset += padded.length;
++  return padded;
++});
++const file = Buffer.concat([directory, ...bodies]);
++const font = opentype.parse(file.buffer.slice(file.byteOffset, file.byteOffset + file.length));
++const single = (tag, glyph) => font.substitution.getSingle(tag, "arab").find((entry) => entry.sub === glyph)?.by ?? glyph;
++const joined = (first, second) => font.substitution.getLigatures("rlig", "arab").find((entry) => entry.sub[0] === first && entry.sub[1] === second)?.by;
++const found = [];
++for (const [letter, shapes] of letters) {
++  const base = cmap[letter];
++  [["fina", shapes[1]], ["init", shapes[2]], ["medi", shapes[3]]].forEach(([tag, form]) => form && found.push([single(tag, base), form]));
++}
++for (const [alef, shapes] of ligatures) {
++  [["init", shapes[0]], ["medi", shapes[1]]].forEach(([tag, form]) => found.push([joined(single(tag, cmap[1604]), single("fina", cmap[alef])), form]));
++}
++const ok = JSON.stringify(found) === JSON.stringify(forms);
++console.log(ok ? "ok" : "FAIL", JSON.stringify(found));
++process.exit(ok ? 0 : 1);
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/🔣️.json
+new file mode 100644
+index 0000000..6f6c919
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔀️substitution/🔣️.json
+@@ -0,0 +1,85 @@
++{
++  "gsub": "00010000000a002400580001617261620008000400000000ffff00040000000100020003000466696e61001a696e697400206d6564690026726c6967002e00000001000200000001000000000002000100030000000100040005000c0026003e0058006e00010000000100080002000a0002000b000d000100020001000300010000000100080001000600140002000100010001000000010000000100080002000a0002001f002000010002000100020001000000010008000200080001001700010001000300040000000100080001001e0002000a0014000100040028000200200001000400290002002000010002000d0017",
++  "gsubExtended": "00010000000a002400580001617261620008000400000000ffff00040000000100020003000466696e61001a696e697400206d6564690026726c6967002e00000001000200000001000000000002000100030000000100040005000c0026003e0060007600010000000100080002000a0002000b000d0001000200010003000100000001000800010006001400020001000100010000000700000001000800010001000000080002000a0002001f002000010002000100020001000000010008000200080001001700010001000300040000000100080001001e0002000a0014000100040028000200200001000400290002002000010002000d0017",
++  "cmap": {
++    "1576": 1,
++    "1575": 2,
++    "1604": 3
++  },
++  "letters": [
++    [
++      1575,
++      [
++        65165,
++        65166,
++        0,
++        0
++      ]
++    ],
++    [
++      1576,
++      [
++        65167,
++        65168,
++        65169,
++        65170
++      ]
++    ],
++    [
++      1604,
++      [
++        65245,
++        65246,
++        65247,
++        65248
++      ]
++    ]
++  ],
++  "ligatures": [
++    [
++      1575,
++      [
++        65275,
++        65276
++      ]
++    ]
++  ],
++  "forms": [
++    [
++      32,
++      65166
++    ],
++    [
++      31,
++      65168
++    ],
++    [
++      11,
++      65169
++    ],
++    [
++      21,
++      65170
++    ],
++    [
++      3,
++      65246
++    ],
++    [
++      13,
++      65247
++    ],
++    [
++      23,
++      65248
++    ],
++    [
++      40,
++      65275
++    ],
++    [
++      41,
++      65276
++    ]
++  ]
++}

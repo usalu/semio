@@ -4,7 +4,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | rig}.
  */
 import { surfaceControlProps } from "../../../🛠️ShellHelpers/🎛️surface-controls/🟦️.ts";
-import { useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
+import { useMemo, useSyncExternalStore } from "../../../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Slider } from "@semio-tech/ui-react";
 import { rigProblemMessage, type RigCamera, type RigClip } from "../🧬️lane/🟦️.ts";
 import { RIG_FRAME_SECONDS, RIG_SPEEDS, type RigTransportStore } from "../⏯️transport/🟦️.ts";
@@ -17,9 +17,10 @@ const TRIGGER = "h-medium w-auto max-w-[min(100%,12rem)] min-w-0";
 function RigTimeline({ id, store, locale }: { readonly id: string; readonly store: RigTransportStore; readonly locale: string }) {
   const { time, duration, clip } = useSyncExternalStore(store.subscribe, store.get, store.get);
   const labels = rigLabels(locale);
+  const endpoint = useMemo(() => duration > 0 ? [duration] : [], [duration]);
   return (
     <SharedBorderRow className="min-w-[min(100%,12rem)] flex-1 items-center">
-      <Slider id={`${id}-time`} className="min-w-0 flex-1" aria-label={labels.time} showLabel={false} showValue={false} disabled={clip === null} min={0} max={duration || 1} step={RIG_FRAME_SECONDS} value={[time]} formatDisplayValue={(value) => `${rigNumberText(value, locale)} ${labels.seconds}`} onValueChange={(values) => store.send({ type: "seek", time: values[0] ?? 0 })} />
+      <Slider id={`${id}-time`} className="min-w-0 flex-1" aria-label={labels.time} showLabel={false} showValue={false} disabled={clip === null} min={0} max={duration || 1} step={RIG_FRAME_SECONDS} snapValues={endpoint} value={[time]} formatDisplayValue={(value) => `${rigNumberText(value, locale)} ${labels.seconds}`} onValueChange={(values) => store.send({ type: "seek", time: values[0] ?? 0 })} />
       <span data-slot="rig-time" data-shared-border-cell="" className="min-w-0 px-single tabular-nums [overflow-wrap:anywhere]">{rigTimeText(time, duration, locale)}</span>
     </SharedBorderRow>
   );
@@ -40,6 +41,15 @@ export function RigTransportBar({ id, store, clips, cameras, locale }: {
   const camera = useSyncExternalStore(store.subscribe, () => store.get().camera, () => store.get().camera);
   const faults = clips.filter((item) => item.disabled);
   const named = (item: { readonly name: string }, fallback: string, at: number) => item.name || `${fallback} ${at + 1}`;
+  const cameraNames = new Map<string, number>();
+  for (const item of cameras) {
+    if (item.name) cameraNames.set(item.name, (cameraNames.get(item.name) ?? 0) + 1);
+  }
+  const cameraLabel = (item: RigCamera) => {
+    const number = rigNumberText(item.node + 1, locale, 0);
+    if (!item.name) return `${labels.unnamedCamera} ${number}`;
+    return (cameraNames.get(item.name) ?? 0) > 1 ? `${item.name} (${number})` : item.name;
+  };
   const held = clip === null;
   return (
     <SharedBorderRow orientation="vertical" className="pointer-events-auto z-30 mx-auto min-h-0 w-full max-w-3xl shrink-0 bg-background">
@@ -77,7 +87,7 @@ export function RigTransportBar({ id, store, clips, cameras, locale }: {
             <SelectTrigger id={`${id}-camera`} aria-label={labels.camera} className={TRIGGER} size="sm"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value={FREE_VIEW}>{labels.freeView}</SelectItem>
-              {cameras.map((item, at) => <SelectItem key={`${item.id}:${item.node}`} value={item.id}>{named(item, labels.unnamedCamera, at)}</SelectItem>)}
+              {cameras.map(item => <SelectItem key={item.id} value={item.id}>{cameraLabel(item)}</SelectItem>)}
             </SelectContent>
           </Select>
         ) : null}

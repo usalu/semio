@@ -1,0 +1,12 @@
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+import _ from "lodash";
+const file="\u{1f9f0}\uFE0Fframework/\u{1f6cd}\uFE0Fproducts/\u{1f4bb}\uFE0Fos/\u{1f528}\uFE0Fmodules/\u{1f4fa}\uFE0Frenderer/\u{1f9d1}\u200D\u{1f3a8}engine/\u{1f9f1}\uFE0Felements/\u{1f39e}\uFE0FScenes/\u{1f3af}\uFE0Ftargets/\u{1f9ca}\uFE0Fwgpu/\u{1f58b}\uFE0Fink-canvas-render/\u{1f9e9}\uFE0Fink-preview/\u{1f5bc}\uFE0Fstates.json";
+const cases=JSON.parse(await readFile(file,"utf8"));
+const schema={type:"array",minItems:6,items:{type:"object",required:["input","statusEn","statusDe"],properties:{input:{enum:["missing","invalid","busy","queued"]},statusEn:{type:["string","null"]},statusDe:{type:["string","null"]}},additionalProperties:false}};
+const valid=new Ajv().compile(schema);assert(valid(cases),JSON.stringify(valid.errors));
+const expected={missing:["Image unavailable","Bild nicht verf\u00FCgbar"],invalid:["Image unavailable","Bild nicht verf\u00FCgbar"],busy:[null,null],queued:[null,null]};
+for(const c of cases)assert.deepEqual(_.at(c,["statusEn","statusDe"]),expected[c.input]);
+assert.deepEqual(cases.slice(-4).map(c=>c.input),["invalid","queued","missing","queued"]);
+console.log("Validated "+cases.length+" localized immediate image outcomes, including replacement");

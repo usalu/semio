@@ -1,0 +1,38 @@
+[
+  {
+    "case": "preserved",
+    "allowed": true
+  },
+  {
+    "case": "rewritten-loader",
+    "allowed": false
+  },
+  {
+    "case": "stale-shared-asset",
+    "allowed": false
+  },
+  {
+    "case": "missing",
+    "allowed": false
+  },
+  {
+    "case": "extra",
+    "allowed": false
+  },
+  {
+    "case": "shared-build-disagreement",
+    "allowed": false
+  },
+  {
+    "case": "entry-replaced",
+    "allowed": false
+  },
+  {
+    "case": "stage-as-reference",
+    "allowed": false
+  },
+  {
+    "case": "shared-output-root",
+    "allowed": false
+  }
+]

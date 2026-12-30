@@ -1,0 +1,454 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+index bf4f5f5..4c4a0d2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -1,6 +1,7 @@
+ import{renderMessageV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
++import type {StalledSetV1} from "../🧳️change-sets/🟦️.ts";
+ import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+-import {readFile,readdir,stat} from "node:fs/promises";
++import {readFile,readdir,stat,mkdir,writeFile} from "node:fs/promises";
+ import {homedir,tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+ import {isAbsolute,resolve} from "node:path";
+@@ -9,7 +10,7 @@ import {compactV1,dryOpenReplicaV1,localPathsV1,fleetCompactV1,joinV1,OriginTake
+ import {homedOriginsV1,relayOnceV1,relayV1} from "../🛰️relay/🟦️.ts";
+ import {readinessReportV1,type ReadinessRowV1} from "../../🩺️attest/🚦️readiness/🟦️.ts";
+ import {attestPathV1,readActivityV1,codeDigestV1,fleetReportV1,freshSecondsV1,readAttestationV1,readRetirementV1,requireAttestShapeV1,viewDiffV1,writeRetirementV1,type FleetReportV1} from "../../🩺️attest/🟦️.ts";
+-import {formatHlcV1,listOriginsV1,parseHlcV1} from "../../📒️journal/🟦️.ts";
++import {formatHlcV1,listOriginsV1,parseHlcV1,replaceOriginFileV1,storePathsV1} from "../../📒️journal/🟦️.ts";
+ import {installBootStageV1,readFallbackV1,readHealthV1,selfCheckV1} from "../../🛡️resilience/🟦️.ts";
+ import type {LatencyReportV1} from "../../🎣️tiers/🟦️.ts";
+ import {refreshBootstrapV1,runBootstrapCommandV1} from "../🥾️bootstrap/🟦️.ts";
+@@ -45,7 +46,7 @@ export type ReplicaCommandResultV1=Readonly<{exitCode:number}>;
+ /** 🗣️ The languages of all messages; there is no default among them. */
+ export type ReplicaLanguageV1="en"|"de";
+ 
+-type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"park"|"unpark"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine";
++type Operation="seed"|"join"|"run"|"status"|"snapshot"|"relay"|"compact"|"compaction"|"consolidate"|"verify"|"bootstrap-archive"|"bootstrap-settle"|"sync"|"fleet"|"rebase"|"repair"|"retire"|"park"|"unpark"|"self-check"|"touch"|"relocate"|"edit-health"|"conflicts"|"confirm"|"undo"|"intend"|"restore"|"quarantine"|"sets";
+ type Variables=Readonly<Record<string,string|number>>;
+ 
+ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
+@@ -65,6 +66,7 @@ const LANGUAGES=texts.languages as readonly ReplicaLanguageV1[],
+   "bootstrap-archive":{valued:["--worktree","--store","--language"],plain:["--force"]},
+   "bootstrap-settle":{valued:["--worktree","--store","--language"],plain:[]},
+   sync:{valued:["--worktree","--language","--intent"],plain:["--on","--off"]},
++  sets:{valued:["--worktree","--store","--language"],plain:[]},
+   rebase:{valued:["--worktree","--language"],plain:[]},
+   "edit-health":{valued:["--worktree","--store","--language","--wait"],plain:["--json","--own"]},
+   repair:{valued:["--worktree","--language"],plain:[]},
+@@ -112,6 +114,30 @@ export function formatReplicaBytesV1(bytes:number):string{
+  return `${value.toFixed(2)} ${units[index]}`;
+ }
+ 
++/** 🚧️ One line per stalled change set: the machine, what is missing and the command that releases it. */
++function sayStalled(sets:readonly StalledSetV1[],say:(key:string,variables?:Variables)=>void):void{
++ for(const set of sets)say("status.sets.stalled",{origin:set.origin,missing:set.missingCount,size:set.size,paths:set.missing.slice(0,3).join(", "),command:set.command});
++}
++
++/** 🧳️ `sets release <id>` lets a stalled change set of another machine go (a gate record with the verdict pass); `sets withdraw <id>` tells every receiver that this machine will not complete one of its own sets. */
++async function sets(parsed:ReplicaArgumentsV1,options:ReplicaOptionsV1,storeRoot:string,say:(key:string,variables?:Variables)=>void):Promise<ReplicaCommandResultV1>{
++ const [action,id]=parsed.paths;
++ if((action!=="release"&&action!=="withdraw")||id===undefined||!/^[0-9]+-[0-9]+-[a-z0-9-]{1,40}$/u.test(id))throw Error(both("error.sets"));
++ if(action==="release"){
++  const directory=join(options.worktree,".cache","f","gates","sets");
++  await mkdir(directory,{recursive:true});
++  await writeFile(join(directory,`${id}.json`),JSON.stringify({version:1,id,verdict:"pass",reason:"repo replica sets release",atMs:Date.now()}));
++  say("sets.released",{id});
++  return {exitCode:0};
++ }
++ if(parseHlcV1(id).originId!==options.originId){say("error.sets.foreign",{id});return {exitCode:1};}
++ const file=join(storePathsV1(storeRoot).origins,options.originId,"withdrawn-sets.json");
++ const held=await readFile(file,"utf8").then(text=>(JSON.parse(text) as {ids:string[]}).ids,(error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;return [];});
++ await replaceOriginFileV1(storeRoot,options.originId,"withdrawn-sets.json",JSON.stringify({version:1,ids:[...new Set([...held,id])].slice(-1000)}));
++ say("sets.withdrawn",{id});
++ return {exitCode:0};
++}
++
+ /** 📝️ The closed arguments of one replica operation: valued options by name, the plain flags that were given, for `retire` the origin named as the first argument and for `touch` every argument that is not an option as a path. */
+ export type ReplicaArgumentsV1=Readonly<{operation:Operation;target:string|undefined;paths:readonly string[];values:Readonly<Record<string,string>>;flags:ReadonlySet<string>}>;
+ 
+@@ -123,7 +149,7 @@ export function parseReplicaArgumentsV1(args:readonly string[]):ReplicaArguments
+  const target=(operation==="retire"||operation==="park"||operation==="unpark")&&args[1]!==undefined&&!args[1].startsWith("--")?args[1]:undefined;
+  for(let index=target===undefined?1:2;index<args.length;index++){
+   const argument=args[index]!,cut=argument.indexOf("="),name=cut<0?argument:argument.slice(0,cut);
+-  if(operation==="touch"&&!argument.startsWith("--")){paths.push(argument);continue;}
++  if((operation==="touch"||operation==="sets")&&!argument.startsWith("--")){paths.push(argument);continue;}
+   if(seen.has(name))throw Error(both("error.repeated",{option:name}));
+   if(allowed.valued.includes(name)){
+    const value=cut<0?args[++index]:argument.slice(cut+1);
+@@ -198,7 +224,7 @@ function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=
+  }
+  say("status.queue",{files:report.files,incoming:report.queue.incoming,outgoing:report.queue.outgoing??"?",lost:report.lost});
+  if(report.refused!==null&&report.refused>0)say("status.refused",{refused:report.refused});
+- if(report.stalled!==undefined)say("status.sets.stalled",{count:report.stalled.length,sets:report.stalled.slice(0,3).map(set=>`${set.id} ${set.seen}/${set.size}`).join(", ")});
++ if(report.stalled!==undefined)sayStalled(report.stalled,say);
+  if(report.pending!==undefined){
+   const {count,sinceMs,history,paths}=report.pending;
+   say(pendingTextV1(report.pending,Date.now()),{count,seconds:Math.max(0,Math.floor((Date.now()-sinceMs)/1000)),done:history.done,total:history.total,paths:paths.slice(0,3).join(", ")});
+@@ -631,6 +657,7 @@ async function execute(parsed:ReplicaArgumentsV1,context:ReplicaCommandContextV1
+   say(on?"sync.on":"sync.off",{worktree:resolved.worktree});
+   return {exitCode:0};
+  }
++ if(parsed.operation==="sets")return sets(parsed,options,storeRoot,say);
+  if(parsed.operation==="repair"){
+   await requestRepairV1(resolved.worktree);
+   say("repair.requested",{worktree:resolved.worktree});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 827292c..424a8d3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -4836,7 +4836,7 @@ fn published_lines(store: &Path, origin: &str) -> Vec<Value> {
+ }
+ 
+ #[test]
+-fn a_grouping_publisher_marks_one_window_with_puts_and_deletes_as_one_set_and_a_bulk_window_stays_unmarked() {
++fn a_grouping_publisher_marks_one_window_as_one_set_and_a_bulk_window_as_consecutive_sets() {
+     let (store, time) = faulty_world();
+     let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+     a.group_sets = true;
+@@ -4854,7 +4854,8 @@ fn a_grouping_publisher_marks_one_window_with_puts_and_deletes_as_one_set_and_a_
+     bulk.group_sets = true;
+     for index in 0..300 { put(&bulk.settings.worktree, &format!("bulk/f{index}.txt"), &format!("{index}"), 1_700_000_000); }
+     bulk.publish_all().unwrap();
+-    assert!(published_lines(&store, "c").iter().all(|row| row.get("set").is_none()), "a window of more than 256 files is never marked");
++    let sizes: std::collections::BTreeMap<String, u64> = published_lines(&store, "c").iter().filter_map(|row| Some((row.get("set")?["id"].as_str()?.to_owned(), row["set"]["size"].as_u64()?))).collect();
++    assert_eq!(sizes.values().copied().collect::<Vec<_>>(), [256, 44], "a window of more than 256 files is several consecutive sets");
+ }
+ 
+ #[test]
+@@ -6890,6 +6891,7 @@ fn a_publication_of_257_files_keeps_its_order_across_sets() {
+     let sa = timed("a", &store, &time);
+     for index in 0..257 { put(&sa.worktree, &format!("bulk/{index:03}.txt"), &format!("content {index}"), 1_700_000_000); }
+     let mut a = Replica::open(sa.clone()).unwrap();
++    a.group_sets = true;
+     a.publish_all().unwrap();
+     let blob = semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(b"content 0")).unwrap();
+     let kept = fs::read(&blob).unwrap();
+@@ -6920,3 +6922,63 @@ fn a_restart_keeps_an_incomplete_set_closed() {
+     for _ in 0..3 { b.follow_once().unwrap(); }
+     assert!(["one", "two"].iter().all(|name| !b.settings.worktree.join("s").join(format!("{name}.txt")).exists()));
+ }
++
++/// 📜️ A stalled set is named with what it misses and leaves without a person when its origin replaces the missing file or withdraws the set.
++#[test]
++fn a_stalled_set_is_released_by_a_newer_file_or_by_a_record_of_its_origin() {
++    for withdrawn in [false, true] {
++        let (store, time) = faulty_world();
++        let sa = timed("a", &store, &time);
++        put(&sa.worktree, "s/one.txt", "one", 1_700_000_000);
++        put(&sa.worktree, "s/two.txt", "two", 1_700_000_000);
++        let mut a = Replica::open(sa.clone()).unwrap();
++        a.group_sets = true;
++        a.publish_all().unwrap();
++        let id = published_lines(&store, "a")[0]["set"]["id"].as_str().unwrap().to_owned();
++        fs::remove_file(semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(b"one")).unwrap()).unwrap();
++        let mut b = Replica::open(timed("b", &store, &time)).unwrap();
++        b.follow_once().unwrap();
++        time.set(time.get() + 301_000);
++        b.follow_once().unwrap();
++        let stalled: Value = serde_json::from_str(&fs::read_to_string(b.settings.worktree.join(".cache").join("f").join("sets-stalled.json")).unwrap()).unwrap();
++        assert_eq!((stalled["sets"][0]["missing"][0].as_str(), stalled["sets"][0]["missingCount"].as_u64()), (Some("s/one.txt"), Some(1)));
++        assert!(!b.settings.worktree.join("s").join("two.txt").exists());
++        if withdrawn {
++            let home = semio_framework_replica_journal::store::store_paths(&store).origins.join("a");
++            fs::write(home.join("withdrawn-sets.json"), serde_json::json!({"version": 1, "ids": [id]}).to_string()).unwrap();
++        } else {
++            put(&sa.worktree, "s/one.txt", "one, again", 1_700_000_100);
++            a.publish_all().unwrap();
++        }
++        for _ in 0..3 { time.set(time.get() + 1_000); b.follow_once().unwrap(); }
++        assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("two.txt")).unwrap(), "two");
++        assert!(!b.settings.worktree.join(".cache").join("f").join("sets-stalled.json").exists());
++    }
++}
++
++/// 🔂️ A restart in the middle of 5,000 files, and a process that ends before it saved its state: no set passes the incomplete first one.
++#[test]
++fn a_restart_in_the_middle_of_5000_files_applies_none_of_them_too_early() {
++    for saved in [true, false] {
++        let (store, time) = faulty_world();
++        let sa = timed("a", &store, &time);
++        for index in 0..5_000 { put(&sa.worktree, &format!("bulk/{index:04}.txt"), &format!("content {index}"), 1_700_000_000); }
++        let mut a = Replica::open(sa.clone()).unwrap();
++        a.group_sets = true;
++        a.publish_all().unwrap();
++        let blob = semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(b"content 0")).unwrap();
++        let kept = fs::read(&blob).unwrap();
++        fs::remove_file(&blob).unwrap();
++        let sb = timed("b", &store, &time);
++        let mut b = Replica::open(sb.clone()).unwrap();
++        b.follow_once().unwrap();
++        if saved { b.save_state(&|| false).unwrap(); }
++        drop(b);
++        let mut b = Replica::open(sb).unwrap();
++        for _ in 0..3 { time.set(time.get() + 1_000); b.follow_once().unwrap(); }
++        assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("bulk/")).count(), 0, "saved: {saved}");
++        fs::write(&blob, kept).unwrap();
++        for _ in 0..60 { time.set(time.get() + 1_000); b.follow_once().unwrap(); }
++        assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("bulk/")).count(), 5_000, "saved: {saved}");
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+index 794f578..b30ebcf 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -682,8 +682,24 @@
+       "de": "Nicht geteilt: {path} beginnt wie ein privater Schlüssel und bleibt auf dieser Maschine. Aus dem Checkout verschieben oder löschen."
+     },
+     "status.sets.stalled": {
+-      "en": "{count} change sets of other machines are incomplete and held ({sets}); nothing newer from those machines is applied. A file .cache/f/gates/sets/<id>.json with the verdict pass releases one.",
+-      "de": "{count} Änderungspakete anderer Rechner sind unvollständig und werden gehalten ({sets}); nichts Neueres von diesen Rechnern wird angewendet. Eine Datei .cache/f/gates/sets/<id>.json mit dem Urteil pass gibt eines frei."
++      "en": "Held: a change set of {origin} misses {missing} of {size} files ({paths}); nothing newer from that machine is applied. Release it: {command}",
++      "de": "Gehalten: einem Änderungspaket von {origin} fehlen {missing} von {size} Dateien ({paths}); nichts Neueres von diesem Rechner wird angewendet. Freigeben: {command}"
++    },
++    "sets.released": {
++      "en": "Set {id} is released; its files are applied in the next round.",
++      "de": "Paket {id} ist freigegeben; seine Dateien werden in der nächsten Runde angewendet."
++    },
++    "sets.withdrawn": {
++      "en": "Set {id} is withdrawn; receivers release it.",
++      "de": "Paket {id} ist zurückgezogen; die Empfänger geben es frei."
++    },
++    "error.sets": {
++      "en": "sets needs release or withdraw and the id of a set.",
++      "de": "sets braucht release oder withdraw und die Kennung eines Pakets."
++    },
++    "error.sets.foreign": {
++      "en": "Only the machine that published set {id} can withdraw it.",
++      "de": "Nur der Rechner, der das Paket {id} veröffentlicht hat, kann es zurückziehen."
+     },
+     "status.pending": {
+       "en": "Not sent yet: {count} files, the oldest for {seconds} s ({paths}); history read {done}/{total}. Changed files wait with them.",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
+index c708083..649d62f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
+@@ -46,6 +46,14 @@ fn behind_open(open: &BTreeSet<String>, hlc: &str) -> bool {
+     open.iter().any(|id| id.as_str() < hlc && origin(id) == origin(hlc))
+ }
+ 
++/// 📜️ Whether a record lets the set go: its origin withdrew it (`withdrawn-sets.json`, schema `WithdrawnSets`) or is retired (`retired.json`).
++fn released_by_record(store: &std::path::Path, id: &str) -> bool {
++    let Some(origin) = id.splitn(3, '-').nth(2) else { return false };
++    let home = semio_framework_replica_journal::store::store_paths(store).origins.join(origin);
++    let read = |name: &str| fs::read_to_string(home.join(name)).ok().and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok());
++    read("retired.json").is_some_and(|row| row["retired"] == true) || read("withdrawn-sets.json").is_some_and(|row| row["ids"].as_array().is_some_and(|ids| ids.iter().any(|each| each == id)))
++}
++
+ /// 🚦️ Gates the queued paths of one follow turn: a set whose members are all ready is committed with one atomic swap, a set that waits, is vetoed or fails to commit keeps its members out of the ordinary apply, a conflicting member leaves the set (a `conflict-detected` event of reason `set`) and is applied like any other path. A set whose first event is older than the horizon is released without a look at the disk (its verdict never depends on the members). A bounded turn spends at most half of its slice on the gate and commits as many sets as fit into it (a set is judged with a disk hash per member, so judging them all each turn and committing one made the cost of a backlog of sets quadratic: 430 open sets kept the workers 100 to 450 seconds in one turn); the sets not reached keep their members out of the ordinary apply for this turn without touching the disk, and the next turn continues behind the last judged set (`Sets::cursor`), so no set starves behind a waiting one.
+ /// 🛟️ The first ready set of a turn always lands, whatever the slice and the latency of the store are (the half slice only limits how many further sets are judged): a judgement that is thrown away because the slice ran out would repeat every turn until the horizon released the set (g1-server set 1797784891757, 38 members, 2026-12-20: m11, m12 and m16 applied nothing for 15 minutes); a stop request still ends the judgement between two members, and blobs are read once and verified in memory.
+ /// @see ../../⚙️engine/🧪️tests/🧫️fixtures/⏱️set-stall.json
+@@ -94,8 +102,9 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
+         let Some(verdict) = verdict else { continue };
+         match verdict {
+             SetVerdict::Release => { replica.sets_mut().drop_set(&id); open.remove(&id); continue; }
++            SetVerdict::Escalate | SetVerdict::Stalled if released_by_record(&replica.settings().store, &id) => { replica.sets_mut().drop_set(&id); open.remove(&id); continue; }
+             SetVerdict::Stalled if record == "pass" => { replica.sets_mut().drop_set(&id); open.remove(&id); continue; }
+-            SetVerdict::Stalled => { replica.sets_mut().mark(&id, Some(Condition::Stalled)); turn.held.extend(states.iter().filter(|(_, state)| *state != State::Foreign).map(|(member, _)| member.path.clone())); continue; }
++            SetVerdict::Stalled => { replica.sets_mut().stall(&id, states.iter().filter(|(_, state)| *state == State::Missing).map(|(member, _)| member.path.clone()).collect()); turn.held.extend(states.iter().filter(|(_, state)| *state != State::Foreign).map(|(member, _)| member.path.clone())); continue; }
+             SetVerdict::Wait | SetVerdict::Escalate => { replica.sets_mut().mark(&id, Some(Condition::Waiting)); for (member, state) in &states { if *state != State::Foreign { turn.held.insert(member.path.clone()); } } continue; }
+             SetVerdict::Apply if !(budget.stop)() && spare && (turn.committed.is_empty() || !spent()) => {}
+             _ => { replica.sets_mut().mark(&id, Some(Condition::Held)); for (member, state) in &states { if *state != State::Foreign { turn.held.insert(member.path.clone()); } } continue; }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧫️fixtures/🔣️.json
+index aba0482..1680ef4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🧫️fixtures/🔣️.json
+@@ -1,6 +1,7 @@
+ {
+   "limitMs": 120000,
+   "cases": [
++    {"name": "an importer saved in a later round waits while the module of an earlier one is still deferred", "steps": [{"at": 1000, "pending": ["module.ts"], "settled": [], "holds": true, "overdue": []}, {"at": 5000, "pending": [], "settled": ["importer.ts"], "holds": true, "overdue": []}, {"at": 9000, "pending": [], "settled": ["module.ts"], "holds": false, "overdue": []}]},
+     {"name": "a pending new file holds the set until it is decided", "steps": [
+       {"at": 1000, "pending": ["module.ts"], "settled": [], "holds": true, "overdue": []},
+       {"at": 2000, "pending": [], "settled": ["module.ts"], "holds": false, "overdue": []}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
+index 2e20064..57f3deb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
+@@ -67,3 +67,9 @@ test("the open sets survive a restart",()=>{
+  expect(after.find("h1")).toEqual(before.find("h1"));
+  expect(after.verdict("h1",()=>"ready",false,1000)).toBe(before.verdict("h1",()=>"ready",false,1000));
+ });
++
++test("a stalled set names its machine, what is missing and the command that releases it",()=>{
++ const sets=new ChangeSetsV1();
++ sets.note("1-0-g1-server",3,{path:"a",hlc:"1-0-g1-server",sha256:"x",base:null},5);
++ expect(sets.stalled("1-0-g1-server",["a"])).toEqual({id:"1-0-g1-server",origin:"g1-server",size:3,seen:1,missingCount:3,missing:["a"],sinceMs:5,command:"repo replica sets release 1-0-g1-server"});
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+index 5ffda76..9ee1406 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+@@ -14,6 +14,23 @@
+     { "$ref": "#/definitions/VerifyReport" }
+   ],
+   "definitions": {
++    "StalledSets": {
++      "description": "EN: `.cache/f/sets-stalled.json`, written by the replica and absent when nothing is stuck: the incomplete change sets older than the stalled bound; while one is listed nothing newer of its origin is applied. `missing` are known paths whose content has not arrived (at most 20), `missingCount` also counts members not seen in the journal, `command` releases the set. DE: die unvollständigen Änderungspakete jenseits der Frist; solange eines aufgeführt ist, wird nichts Neueres seines Ursprungs angewendet.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["version", "sets"],
++      "properties": {
++        "version": { "const": 1 },
++        "sets": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "origin", "size", "seen", "missingCount", "missing", "sinceMs", "command"], "properties": { "id": { "type": "string" }, "origin": { "type": "string" }, "size": { "type": "integer" }, "seen": { "type": "integer" }, "missingCount": { "type": "integer" }, "missing": { "type": "array", "maxItems": 20, "items": { "type": "string" } }, "sinceMs": { "type": "integer" }, "command": { "type": "string" } } } }
++      }
++    },
++    "WithdrawnSets": {
++      "description": "EN: `origins/<origin>/withdrawn-sets.json`: the change sets their origin will not complete; a receiver releases them. DE: die Änderungspakete, die ihr Ursprung nicht vervollständigt; ein Empfänger gibt sie frei.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["version", "ids"],
++      "properties": { "version": { "const": 1 }, "ids": { "type": "array", "maxItems": 1000, "items": { "type": "string" } } }
++    },
+     "Queue": {
+       "description": "Bounds retries of already blocked ordinary paths in one follow turn.",
+       "const": {"maximumWorktreeRetriesPerTurn": 64}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+index 8eabbca..33fe179 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {INDEX_BASE_V1,INDEX_PREFIX_V1,gitStateV1,indexRealmV1,namedRepositoryV1,normaliseGitConfigV1,observeTreeV1,resolveGitV1,stageHealthV1,verifyIndexV1} from "../../🌿️git/🟦️.ts";
++import type {StalledSetV1} from "../🧳️change-sets/🟦️.ts";
+ import {tornVerdictV1,zeroFileV1} from "../⚓️durable/🟦️.ts";
+ import {blobPathV1,foldEventsV1,listOriginsV1,mergeClockV1,parseHlcV1,readEventSpansV1,readHeadV1,readNewestSnapshotV1,reclaimStagingV1,requireOriginIdV1,storePathsV1,streamMembersV1,type FleetEventV1,type FleetCursorV1,type FleetHeadV1,winsV1,writeSnapshotV1} from "../../📒️journal/🟦️.ts";
+ import {readAccessV1} from "../../🔐️access/🟦️.ts";
+@@ -496,7 +497,7 @@ export function pendingTextV1(pending:NonNullable<StatusReportV1["pending"]>,now
+ }
+ 
+ /** 🚧️ The incomplete change sets of other machines that hold their newer changes back (`.cache/f/sets-stalled.json`); absent when there are none. */
+-async function readStalledSets(worktree:string):Promise<Readonly<{stalled?:readonly Readonly<{id:string;size:number;seen:number}>[]}>>{
++async function readStalledSets(worktree:string):Promise<Readonly<{stalled?:readonly StalledSetV1[]}>>{
+  try{return {stalled:JSON.parse(await readFile(join(worktree,".cache","f","sets-stalled.json"),"utf8")).sets};}
+  catch{return {};}
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
+index 5121364..dc6b9c0 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {existsSync,mkdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+ import {join} from "node:path";
+-import {blobPathV1} from "../../../📒️journal/🟦️.ts";
++import {blobPathV1,storePathsV1} from "../../../📒️journal/🟦️.ts";
+ import {hashFileV1} from "../../../🚧️boundary/🟦️.ts";
+ import {baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,type EchoRecordV1} from "../../../🎣️tiers/🟦️.ts";
+ import {ChangeSetsV1,commitSetV1,type SetFileV1,type SetMemberStateV1,type SetMemberV1} from "../🟦️.ts";
+@@ -10,7 +10,15 @@ import {wantBlob} from "../../🛬️materialise/🟦️.ts";
+ import {lstat} from "node:fs/promises";
+ import {racyMilliseconds} from "../../📇️book/🟦️.ts";
+ 
+-const tables=new WeakMap<ReplicaV1,ChangeSetsV1>();
++const tables=new WeakMap<ReplicaV1,ChangeSetsV1>(),overdue=new WeakMap<ReplicaV1,Map<string,readonly string[]>>();
++
++/** 📜️ Whether a record lets the set go: its origin withdrew it (`withdrawn-sets.json`, schema `WithdrawnSets`) or is retired (`retired.json`). */
++function releasedByRecordV1(storeRoot:string,id:string):boolean{
++ const home=join(storePathsV1(storeRoot).origins,originOf(id));
++ const read=(name:string):Record<string,unknown>|undefined=>{try{return JSON.parse(readFileSync(join(home,name),"utf8")) as Record<string,unknown>;}catch(error){if((error as NodeJS.ErrnoException).syscall===undefined&&!(error instanceof SyntaxError))throw error;return undefined;}};
++ const withdrawn=read("withdrawn-sets.json")?.ids;
++ return read("retired.json")?.retired===true||Array.isArray(withdrawn)&&withdrawn.includes(id);
++}
+ 
+ /** 📒️ The change sets of a replica (a read model of the events its fold saw). */
+ export function setsOf(replica:ReplicaV1):ChangeSetsV1{let table=tables.get(replica);if(table===undefined){table=new ChangeSetsV1();table.restore(replica.memo.get("sets.open"));tables.set(replica,table);}return table;}
+@@ -113,8 +121,8 @@ export async function gateSetsV1(replica:ReplicaV1,items:number[],signal?:AbortS
+   }
+   const record=gateRecordV1(replica,set),verdict=table.verdict(set,member=>states.get(member.hlc)??"missing",record==="veto",now);
+   const members=info.members.filter(member=>states.get(member.hlc)==="ready");
+-  if(verdict==="release"||verdict==="stalled"&&record==="pass"){condition(replica,set,null);table.drop(set);open.delete(set);continue;}
+-  if(verdict==="stalled"){condition(replica,set,"stalled");hold(info.members.filter(member=>states.get(member.hlc)!=="foreign"));noteOnce(replica,`set-stalled:${set}`,{event:"set-stalled",origin:set,reason:"missing members"});continue;}
++  if(verdict==="release"||verdict==="stalled"&&record==="pass"||(verdict==="stalled"||verdict==="escalate")&&releasedByRecordV1(replica.settings.storeRoot,set)){condition(replica,set,null);table.drop(set);open.delete(set);continue;}
++  if(verdict==="stalled"){condition(replica,set,"stalled");(overdue.get(replica)??overdue.set(replica,new Map()).get(replica)!).set(set,info.members.filter(member=>states.get(member.hlc)==="missing").map(member=>member.path));hold(info.members.filter(member=>states.get(member.hlc)!=="foreign"));noteOnce(replica,`set-stalled:${set}`,{event:"set-stalled",origin:set,reason:"missing members"});continue;}
+   if(verdict!=="apply"||deferred==="all"||deferred==="one"&&landedOne){
+    condition(replica,set,verdict==="wait"||verdict==="escalate"?"waiting":"held");
+    for(const member of info.members){const id=replica.book.find(member.path);if(id!==undefined)held.add(id);}
+@@ -142,7 +150,7 @@ export async function gateSetsV1(replica:ReplicaV1,items:number[],signal?:AbortS
+   table.drop(set);open.delete(set);
+  }
+  for(const id of pass){const hlc=replica.manifest.hlcAt(id);if(table.setOf(hlc)===undefined&&behindOpen(hlc))held.add(id);}
+- const stalled=[...open].sort().filter(id=>conditions.get(replica)?.get(id)==="stalled").map(id=>({id,size:table.find(id)!.size,seen:table.find(id)!.members.length})),file=join(replica.settings.worktree,".cache","f","sets-stalled.json");
++ const stalled=[...open].sort().filter(id=>conditions.get(replica)?.get(id)==="stalled").map(id=>table.stalled(id,overdue.get(replica)?.get(id)??[])!),file=join(replica.settings.worktree,".cache","f","sets-stalled.json");
+  if(stalled.length===0)rmSync(file,{force:true});else{mkdirSync(join(replica.settings.worktree,".cache","f"),{recursive:true});writeFileSync(file,JSON.stringify({version:1,sets:stalled}));}
+  return [...pass.filter(id=>!held.has(id)),...items.filter(id=>!pass.includes(id)&&!held.has(id))];
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
+index f42876c..368f8d4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
+@@ -11,6 +11,9 @@ export type SetMemberStateV1="ready"|"missing"|"conflict"|"superseded"|"foreign"
+ 
+ type Row={size:number;firstMs:number;members:Map<string,SetMemberV1>;refused:Set<string>};
+ 
++/** 🚧️ One change set whose members are overdue, as `status`, `fleet status` and the dashboard read it (schema `StalledSets`). */
++export type StalledSetV1=Readonly<{id:string;origin:string;size:number;seen:number;missingCount:number;missing:readonly string[];sinceMs:number;command:string}>;
++
+ /** 📒️ The sets a replica has seen, by id (the hlc of the first member): the fold registers every event that carries a `set` mark; the table is a read model of the journal and holds nothing else. */
+ export class ChangeSetsV1{
+  private readonly rows=new Map<string,Row>();
+@@ -27,6 +30,13 @@ export class ChangeSetsV1{
+   if(row===undefined){row={size,firstMs:nowMs,members:new Map(),refused:new Set()};this.rows.set(id,row);}
+   row.refused.add(hlc);this.owners.set(hlc,id);
+  }
++ /** 🚧️ The stalled form of one open set; `missing` are the paths whose content has not arrived. */
++ stalled(id:string,missing:readonly string[]):StalledSetV1|undefined{
++  const row=this.rows.get(id);
++  if(row===undefined)return undefined;
++  const seen=row.members.size+row.refused.size;
++  return {id,origin:id.split("-").slice(2).join("-"),size:row.size,seen,missingCount:missing.length+Math.max(0,row.size-seen),missing:missing.slice(0,20),sinceMs:row.firstMs,command:`repo replica sets release ${id}`};
++ }
+  /** 📤️ The open sets as the state memo `sets.open`, so that a restart judges them as before. */
+  export():Uint8Array{return Buffer.from(JSON.stringify([...this.rows.keys()].sort().map(id=>{const row=this.rows.get(id)!;return {id,size:row.size,firstMs:row.firstMs,refused:[...row.refused],members:[...row.members.values()]};})));}
+  /** 📥️ Takes the sets a former run left open. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+index 10fd2f7..3335d51 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+@@ -21,7 +21,7 @@ pub enum Condition { Waiting, Staging, Held, Stalled }
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct SetCounts { pub open: usize, pub waiting: usize, pub staging: usize, pub held: usize, pub stalled: usize }
+ 
+-struct Row { size: u64, first_ms: u64, members: BTreeMap<String, Member>, refused: BTreeSet<String> }
++struct Row { size: u64, first_ms: u64, members: BTreeMap<String, Member>, refused: BTreeSet<String>, missing: Vec<String> }
+ 
+ /// 📒️ The sets a replica has seen, by id (the hlc of the first member): a read model of the journal.
+ #[derive(Default)]
+@@ -30,14 +30,14 @@ pub struct Sets { rows: HashMap<String, Row>, owners: HashMap<String, String>, c
+ impl Sets {
+     /// ➕️ Registers one member; the first sight of a set starts its wait.
+     pub fn note(&mut self, id: &str, size: u64, member: Member, now_ms: u64) {
+-        let row = self.rows.entry(id.to_owned()).or_insert_with(|| Row { size, first_ms: now_ms, members: BTreeMap::new(), refused: BTreeSet::new() });
++        let row = self.rows.entry(id.to_owned()).or_insert_with(|| Row { size, first_ms: now_ms, members: BTreeMap::new(), refused: BTreeSet::new(), missing: Vec::new() });
+         self.owners.insert(member.hlc.clone(), id.to_owned());
+         row.members.insert(member.hlc.clone(), member);
+     }
+ 
+     /// 🚫️ Registers a member whose event the fold refused or held: it leaves the set like a path that is not shared.
+     pub fn refuse(&mut self, id: &str, size: u64, hlc: &str, now_ms: u64) {
+-        let row = self.rows.entry(id.to_owned()).or_insert_with(|| Row { size, first_ms: now_ms, members: BTreeMap::new(), refused: BTreeSet::new() });
++        let row = self.rows.entry(id.to_owned()).or_insert_with(|| Row { size, first_ms: now_ms, members: BTreeMap::new(), refused: BTreeSet::new(), missing: Vec::new() });
+         row.refused.insert(hlc.to_owned());
+         self.owners.insert(hlc.to_owned(), id.to_owned());
+     }
+@@ -91,11 +91,19 @@ impl Sets {
+         counts
+     }
+ 
+-    /// 🚧️ The stalled sets with their sizes and the members seen, for `status`.
++    /// 🚧️ Records a set whose members are overdue, with the paths whose content has not arrived.
++    pub fn stall(&mut self, id: &str, missing: Vec<String>) {
++        if let Some(row) = self.rows.get_mut(id) { row.missing = missing; self.conditions.insert(id.to_owned(), Condition::Stalled); }
++    }
++
++    /// 🚧️ The stalled sets as `status`, `fleet status` and the dashboard read them (schema `StalledSets`).
+     pub fn stalled(&self) -> Vec<Value> {
+         let mut ids: Vec<&String> = self.conditions.iter().filter(|(_, condition)| **condition == Condition::Stalled).map(|(id, _)| id).collect();
+         ids.sort();
+-        ids.into_iter().filter_map(|id| self.rows.get(id).map(|row| json!({"id": id, "size": row.size, "seen": row.members.len() + row.refused.len()}))).collect()
++        ids.into_iter().filter_map(|id| self.rows.get(id).map(|row| {
++            let seen = (row.members.len() + row.refused.len()) as u64;
++            json!({"id": id, "origin": id.splitn(3, '-').nth(2).unwrap_or_default(), "size": row.size, "seen": seen, "missingCount": row.missing.len() as u64 + row.size.saturating_sub(seen), "missing": row.missing.iter().take(20).collect::<Vec<_>>(), "sinceMs": row.first_ms, "command": format!("repo replica sets release {id}")})
++        })).collect()
+     }
+ 
+     /// 🔖️ The id of the set the gate judged last when its time share ended a turn: the next turn continues behind it, so every open set is judged in turn and a set that waits cannot starve the ones behind it (`None` when the pass ended).

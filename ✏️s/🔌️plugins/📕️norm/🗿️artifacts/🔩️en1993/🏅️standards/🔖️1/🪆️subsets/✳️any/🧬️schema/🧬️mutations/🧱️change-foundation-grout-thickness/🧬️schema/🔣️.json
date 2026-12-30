@@ -31,6 +31,7 @@
     },
     "newGroutThickness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Grout thickness t_g",

@@ -1,3 +1,4 @@
+import {gitQuietEnvironmentV1} from "../../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import {spawn,spawnSync} from "node:child_process";
 import {processPidExistsV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts"
 import {chmod,lstat,mkdir,readdir,readFile,realpath,rename,rmdir,stat,unlink,utimes,writeFile} from "node:fs/promises";
@@ -16,6 +17,7 @@ import {formatMachinePlanV1,planMachineBudgetV1,splitMachineBudgetV1,type Machin
 import { SqliteDatabaseV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗃️sqlite/🟦️.ts";
 import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
 import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+import {requireNoWorkV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🛟️work/🟦️.ts";
 import {cacheDirectoryTaggedV1,removeEmptyUnknownFolderV1} from "../🪨️unknown/🟦️.ts";
 
 const runtime=CACHE_RUNTIME_V1,protocol=ticket.definitions.Protocol.const,mount="m",tickets=new RegExp(protocol.ticketPattern,"u");
@@ -79,7 +81,7 @@ export async function cacheStrayRootsV1(workspace:string,ledger:CacheLedgerV1,si
   const chunks:Buffer[]=[];let child:ReturnType<typeof spawn>|undefined;
   const finish=(text:string):void=>{clearTimeout(timer);signal.removeEventListener("abort",stop);settle(text);},stop=():void=>{child?.kill();finish("");},timer=setTimeout(stop,CACHE_GC_LIMITS_V1.strayScanMilliseconds);
   signal.addEventListener("abort",stop,{once:true});
-  try{child=spawn("git",["-c","core.quotepath=off","ls-files","-z","--others","--ignored","--exclude-standard","--directory"],{cwd:workspace,stdio:["ignore","pipe","ignore"],windowsHide:true});}catch{finish("");return;}
+  try{child=spawn("git",["-c","core.quotepath=off","ls-files","-z","--others","--ignored","--exclude-standard","--directory"],{cwd:workspace,env:gitQuietEnvironmentV1(process.env),stdio:["ignore","pipe","ignore"],windowsHide:true});}catch{finish("");return;}
   child.stdout!.on("data",(chunk:Buffer)=>{chunks.push(chunk);});
   child.on("error",()=>finish(""));child.on("close",code=>finish(code===0?Buffer.concat(chunks).toString("utf8"):""));
  });
@@ -362,6 +364,7 @@ async function unlinkPath(path:string):Promise<void>{
 
 /** 🗑️ Removes one tree in cancellable batches without ever following a link; a link is unlinked, never entered. It stays on the device of the tree, and before it lists a directory and directly before every batch it unlinks there it proves that the path still leads to the very directory (place, device and file number) its parent listed: a volume met below the tree, a directory exchanged for a link or for another directory and a creator claim end the removal and everything from there on stays; an emptied directory goes by `rmdir`, which takes neither a link nor content. The proof is two direct calls, and a long listing yields the event loop between its parts, because a lasting process removes trees too. Each directory listing, each batch of `removeBatch` files and each emptied directory is one short step under the shared lease of the image: removing a file frees space and never changes the geometry of the image, so the exclusive custody that retires, regrows and detaches an image is not needed, and a reader that holds a removed file keeps its descriptor. */
 export async function removeCacheTreeV1(path:string,ports:CacheRunnerPortsV1,stage:string):Promise<void>{
+ requireNoWorkV1(path);
  const reader=cacheImageReaderOfV1(ports.images,path);
  let first;try{first=await reader.run(async()=>{const info=await lstat(path);return{info,root:info.isDirectory()?await realpath(path):path};});}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return;throw error;}
  const{info,root}=first;

@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "core",
+    "componentTags",
+    "cases"
+  ],
+  "properties": {
+    "core": {
+      "type": "string",
+      "pattern": "^/[^?#]+\\.core\\.wasm\\.gz\\.bin$"
+    },
+    "componentTags": {
+      "type": "object",
+      "required": [
+        "old",
+        "fresh"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "old": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        },
+        "fresh": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "client",
+          "query",
+          "expected"
+        ],
+        "properties": {
+          "client": {
+            "enum": [
+              "old",
+              "fresh",
+              "unknown"
+            ]
+          },
+          "query": {
+            "type": "string"
+          },
+          "expected": {
+            "enum": [
+              "old",
+              "fresh",
+              null
+            ]
+          }
+        }
+      }
+    }
+  }
+}

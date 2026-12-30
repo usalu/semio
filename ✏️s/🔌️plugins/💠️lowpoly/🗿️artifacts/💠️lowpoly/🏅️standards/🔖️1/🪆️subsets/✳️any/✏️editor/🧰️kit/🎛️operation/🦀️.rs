@@ -236,6 +236,13 @@ impl LowpolyOperation {
         self
     }
 
+    /// ↩️ Restores the value before the active drag and clears its transient state.
+    pub fn cancel_drag(mut self) -> Option<Self> {
+        let drag = self.drag.take()?;
+        self.value = drag.start;
+        Some(self)
+    }
+
     /// 👆️ Whether releasing at `position` ends a click rather than a drag.
     pub fn is_click(&self, position: [f64; 3], units_per_pixel: f64) -> bool {
         self.drag.is_some_and(|drag| (0..3).map(|axis| (position[axis] - drag.anchor[axis]).powi(2)).sum::<f64>().sqrt() <= CLICK_PIXELS * units_per_pixel.max(0.0))

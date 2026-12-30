@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallPhiDeg wher
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Friction angle φ′ of the embedded wall", "Eingespannte Wand: Reibungswinkel φ′ ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Friction angle φ′ of the embedded wall", "Eingebettete Wand: Reibungswinkel φ′ ändern")
     }
 }
 

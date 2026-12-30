@@ -1,0 +1,3 @@
+# Local Pages server recovery lookup
+
+Checked the exact REMODEL-PLUGIN-END-TO-END ticket path across /Users/ueli/.l/*/s/*: four snapshots under 3f08/s/main, repo, repo-2 and repo-3 contain the 895-byte older server, without servePagesV1 or PAGES_ORIGIN. The local .cache/f/lost tree has no file named 📜️pages-server.mjs. A bounded search of source files within the named ticket and its generated descendants found dependent tests/imports but no definition of servePagesV1. The broad whole-cache walk was stopped as too broad; this is not proof that no content-addressed retained bytes exist elsewhere. No Git state or source was changed.

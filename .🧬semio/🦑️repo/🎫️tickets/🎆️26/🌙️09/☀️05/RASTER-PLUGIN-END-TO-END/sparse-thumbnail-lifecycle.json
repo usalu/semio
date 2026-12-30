@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "width": 16,
+  "height": 16,
+  "pixel": { "x": 0, "y": 0, "rgba": [201, 10, 40, 255] },
+  "cases": [
+    { "id": "complete", "steps": ["zero", "advance", "complete", "close"], "events": ["running:0", "running:1", "ready", "closed:result:owners"] },
+    { "id": "cancel", "steps": ["advance", "cancel", "complete", "close"], "events": ["running:1", "cancelled", "cancelled", "closed:none:owners"] },
+    { "id": "supersede-parent", "steps": ["advance", "stale-parent", "complete", "close"], "events": ["running:1", "cancelled", "cancelled", "closed:none:owners"] },
+    { "id": "supersede-image", "steps": ["advance", "stale-image", "complete", "close"], "events": ["running:1", "cancelled", "cancelled", "closed:none:owners"] },
+    { "id": "stale-at-close", "steps": ["complete", "close-stale"], "events": ["ready", "closed:none:owners"] },
+    { "id": "cancel-at-ready", "steps": ["complete", "cancel", "close"], "events": ["ready", "cancelled", "closed:none:owners"] }
+  ]
+}

@@ -257,8 +257,13 @@ fn an_arg_carrying_row_opens_reacts_staged_form_and_refuses_execute_until_it_res
     let execute = |shell: &mut ShellState| -> bool {
         let node = WindowActionsCtx::of(shell).build_window_actions_ui("pane-top").expect("a body");
         let UiNode::Stack(stack) = &node else { panic!("stack") };
-        let button = stack.children.iter().find_map(|child| if let UiNode::Button(button) = child { button.id.as_deref().is_some_and(|id| id.ends_with("execute")).then_some(button) } else { None }).expect("the Execute button");
-        matches!(button.presence.state, semio_ui_layout::layout::UiState::Disabled)
+        let form = stack.children.iter().filter_map(|child| match child { UiNode::Tree(tree) => Some(tree), _ => None })
+            .flat_map(|tree| &tree.sections).find(|section| section.id.ends_with(".form")).expect("staged action form");
+        let toolbar = form.header_toolbar.as_ref().expect("form header toolbar");
+        let UiNode::Button(button) = &toolbar.children[0] else { panic!("Execute button") };
+        let disabled = matches!(button.presence.state, semio_ui_layout::layout::UiState::Disabled);
+        assert_eq!(form.items.iter().any(|item| item.label.as_str() == "Check these fields: Kind"), disabled);
+        disabled
     };
     assert!(execute(&mut shell), "📝️ Execute is refused while a required argument is unstaged — React's `missing.length > 0`");
     shell.commands.stage_arg("pane-top", "openAddObjectDialog", "kind", Value::String("slab".into()));
@@ -372,7 +377,7 @@ fn canonical_engagements_publication_drives_search_presence_body_and_retirement(
     let document = engagements_section_document(&fixture["section"], 41);
     let mut shell = actions_shell();
     let mut faults = Vec::new();
-    shell.windows.install_window_engagements_section(document, &mut faults, &mut shell.docs).expect("the canonical section installs");
+    shell.windows.install_window_engagements_section(document, &["pane-top", "pane-perspective"], &mut faults, &mut shell.docs).expect("the canonical section installs");
     assert!(faults.is_empty(), "the authored section decodes: {faults:?}");
     for expected in fixture["windows"].as_array().expect("fixture windows") {
         let window_id = expected["windowId"].as_str().expect("window id");
@@ -397,7 +402,7 @@ fn a_requested_utility_applies_once_per_revision_and_never_on_first_sight() {
     let fixture = engagements_fixture();
     let mut shell = actions_shell();
     let mut faults = Vec::new();
-    shell.windows.install_window_engagements_section(engagements_section_document(&fixture["section"], 44), &mut faults, &mut shell.docs).expect("the canonical section installs");
+    shell.windows.install_window_engagements_section(engagements_section_document(&fixture["section"], 44), &["pane-top", "pane-perspective"], &mut faults, &mut shell.docs).expect("the canonical section installs");
     let trace: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🎯️requested-utility/lifetime.json")).unwrap();
     let id = trace["window"].as_str().unwrap();
     let session = shell.docs.session.as_mut().unwrap();
@@ -407,6 +412,8 @@ fn a_requested_utility_applies_once_per_revision_and_never_on_first_sight() {
     }
     let kind = session.app.window_kinds.first_mut();
     kind.utilities = trace["offered"].as_array().unwrap().iter().map(|name| name.as_str().unwrap().into()).collect();
+    let owner = shell.docs.session.clone().unwrap();
+    let view = SessionCtx::of(&mut shell).live_view_state(&owner);
     let mut writes = Vec::new();
     for event in trace["events"].as_array().unwrap() {
         match event[0].as_str().unwrap() {
@@ -422,15 +429,56 @@ fn a_requested_utility_applies_once_per_revision_and_never_on_first_sight() {
         let utility = event[2].as_str().unwrap().into();
         shell.windows.window_engagements.get_mut(id).unwrap().requested_utility = Some(semio_ui_layout::layout::WindowEngagementUtilityRequest { utility, revision });
         let generation = shell.windows.utility_generation(id);
-        shell.dock.apply_requested_utilities(&mut shell.windows, &shell.plugins, &mut shell.chrome, &mut shell.docs);
+        shell.dock.apply_requested_utilities(&mut shell.windows, &shell.plugins, &mut shell.chrome, &mut shell.docs, &owner, &view);
         if shell.windows.utility_generation(id) != generation {
             writes.push(serde_json::json!(shell.windows.active_utility_for_window(id)));
         }
     }
     assert_eq!(serde_json::Value::Array(writes), trace["writes"]);
     shell.windows.set_active_utility(id, None, &mut shell.chrome, &mut shell.docs);
-    shell.dock.apply_requested_utilities(&mut shell.windows, &shell.plugins, &mut shell.chrome, &mut shell.docs);
+    shell.dock.apply_requested_utilities(&mut shell.windows, &shell.plugins, &mut shell.chrome, &mut shell.docs, &owner, &view);
     assert_eq!(shell.windows.active_utility_for_window(id), None, "a repeated revision cannot undo a manual choice");
+}
+
+#[test]
+fn detached_engagements_advance_only_their_own_utility_revisions() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let fixture: Value = serde_json::from_str(include_str!("../../../../🧪️tests/🎯️requested-utility/pane-requests.json")).unwrap();
+    let primary_id = fixture["primary"].as_str().unwrap();
+    let detached_id = fixture["detached"].as_str().unwrap();
+    let mut shell = semio_renderer_wgpu_fixtures::shell::split_pane_shell();
+    shell.plugins.space_mode = true;
+    let primary = shell.docs.session.clone().unwrap();
+    let primary_view = SessionCtx::of(&mut shell).live_view_state(&primary);
+    let mut detached = primary.clone();
+    detached.instance_id += 1;
+    detached.view_state.window_instances = vec![semio_framework::ViewWindowInstance { id: detached_id.into(), window_kind_id: "main".into() }];
+    let _ = shell.docs.replace_spawned_session(Some(detached.clone()));
+    let mut faults = Vec::new();
+    shell.windows.engagement_inputs.insert(primary_id.into(), "retained primary draft".into());
+
+    for (index, row) in fixture["events"].as_array().unwrap().iter().enumerate() {
+        let (owner, view, id) = if row["scope"] == "primary" {
+            (&primary, &primary_view, primary_id)
+        } else {
+            (&detached, &detached.view_state, detached_id)
+        };
+        let snapshot = &row["snapshot"];
+        if !snapshot.is_null() {
+            let document = engagements_section_document(snapshot, 70 + index as u64);
+            assert!(shell.windows.install_window_engagements_section(document, &[id], &mut faults, &mut shell.docs).unwrap());
+            shell.dock.apply_requested_utilities(&mut shell.windows, &shell.plugins, &mut shell.chrome, &mut shell.docs, owner, view);
+        }
+        for window_id in [primary_id, detached_id] {
+            assert_eq!(shell.windows.active_utility_for_window(window_id), row["active"][window_id].as_str(), "{row}");
+        }
+        if row["scope"] == "primary" {
+            shell.windows.engagement_inputs.insert(primary_id.into(), "retained primary draft".into());
+        } else {
+            assert_eq!(shell.windows.engagement_inputs.get(primary_id).map(String::as_str), Some("retained primary draft"));
+        }
+    }
+    assert!(faults.is_empty());
 }
 
 #[test]
@@ -438,9 +486,9 @@ fn malformed_engagements_retire_the_transport_lease_and_preserve_the_last_valid_
     let fixture = engagements_fixture();
     let mut shell = actions_shell();
     let mut faults = Vec::new();
-    shell.windows.install_window_engagements_section(engagements_section_document(&fixture["section"], 42), &mut faults, &mut shell.docs).expect("valid section installs");
+    shell.windows.install_window_engagements_section(engagements_section_document(&fixture["section"], 42), &["pane-top", "pane-perspective"], &mut faults, &mut shell.docs).expect("valid section installs");
     let expected = shell.windows.window_engagements.clone();
-    shell.windows.install_window_engagements_section(engagements_section_document(&serde_json::json!(["invalid"]), 43), &mut faults, &mut shell.docs).expect("malformed source ownership still retires");
+    shell.windows.install_window_engagements_section(engagements_section_document(&serde_json::json!(["invalid"]), 43), &["pane-top", "pane-perspective"], &mut faults, &mut shell.docs).expect("malformed source ownership still retires");
     assert_eq!(shell.windows.window_engagements, expected, "a malformed refresh preserves the last valid snapshot");
     assert_eq!(faults.len(), 1, "the producer fault is explicit");
     assert!(faults[0].2.text.starts_with("window engagements section parse"), "the decode fault identifies the canonical section: {:?}", faults[0]);
@@ -860,7 +908,8 @@ fn a_press_on_an_arg_carrying_row_republishes_the_pane_with_its_staged_form() {
     let mut shell = paired_pane_shell();
     let surface = window_actions_surface_id("pane-top");
     let published = |shell: &ShellState| shell.windows.window_measures_minted.get(&surface).map(|minted| minted.0).expect("the Actions pane is published");
-    let press = || ActionDescriptor { controller_id: "framework".into(), action: "setActionExpanded".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": "pane-top", "action": "openAddObjectDialog" }) };
+    let mount = shell.windows.window_control_mounts.get("pane-top").unwrap().to_owned();
+    let press = || ActionDescriptor { controller_id: "framework".into(), action: "setActionExpanded".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": "pane-top", "windowMount": mount, "action": "openAddObjectDialog" }) };
     let closed = published(&shell);
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(press())).expect("the row's own press");
     assert!(shell.docs.window_actions_documents.contains_key("pane-top") && shell.docs.window_actions_documents.contains_key("pane-perspective"), "every live pane keeps its document");
@@ -868,14 +917,65 @@ fn a_press_on_an_arg_carrying_row_republishes_the_pane_with_its_staged_form() {
     assert_ne!(opened, closed, "the press republished the pane with no refresh pass");
     let execute = form["executeId"].as_str().expect("execute").replace("{windowSegment}", &semio_framework::element_id_segment("pane-top")).replace("{actionId}", "openAddObjectDialog");
     assert!(published_keys(&mut shell, "pane-top", false).iter().any(|key| key.ends_with(&execute)), "and the body it published carries the staged form");
-    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(ActionDescriptor { controller_id: "framework".into(), action: "stageActionArg".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": "pane-top", "action": "openAddObjectDialog", "arg": "kind", "value": "beam" }) })).expect("a staged argument");
+    let form = WindowActionsCtx::of(&mut shell).build_window_actions_ui("pane-top").unwrap();
+    let records = semio_renderer_wgpu_shell_windows::panel_ui_scroll_records(&surface, &form).unwrap();
+    assert!(matches!(records[0].layout, ui_contract::LayoutSpec::Scroll(_)));
+    let section = records.iter().find_map(|record| match &record.component {
+        ui_contract::Component::TreeSection(section) if record.key.as_str().ends_with(".form") => Some(section),
+        _ => None,
+    }).expect("expanded action publishes a section");
+    assert_eq!(section.default_open, Some(true));
+    let toolbar = records.iter().find(|record| Some(record.id) == section.header_toolbar).expect("staged controls publish inside the header");
+    assert!(matches!(&toolbar.layout, ui_contract::LayoutSpec::Stack(stack) if stack.axis == ui_contract::Axis::Horizontal && stack.gap == ui_contract::SpaceToken::None));
+    assert_eq!(toolbar.children.len(), 2);
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(ActionDescriptor { controller_id: "framework".into(), action: "stageActionArg".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": "pane-top", "windowMount": mount, "action": "openAddObjectDialog", "arg": "kind", "value": "beam" }) })).expect("a staged argument");
     assert_ne!(published(&shell), opened, "a staged argument republishes the form");
-    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(ActionDescriptor { controller_id: "framework".into(), action: "resetActionArgs".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": "pane-top", "action": "openAddObjectDialog" }) })).expect("a reset");
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(ActionDescriptor { controller_id: "framework".into(), action: "resetActionArgs".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": "pane-top", "windowMount": mount, "action": "openAddObjectDialog" }) })).expect("a reset");
     assert_eq!(published(&shell), opened, "a reset republishes the untouched form");
     semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(press())).expect("the second press folds the form");
     assert_eq!(published(&shell), closed, "the second press republishes the folded list");
     let mut faults = Vec::new();
     WindowActionsCtx::of(&mut shell).refresh_window_action_panes(&[], &mut faults).expect("the pane documents retire");
+}
+
+#[test]
+fn reopened_pane_rejects_retained_action_and_utility_controls() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = actions_shell();
+    let window = "pane-top";
+    let action_id = "openAddObjectDialog";
+    let stage = |mount| ActionDescriptor {
+        controller_id: "framework".into(), action: "stageActionArg".into(),
+        args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window, "windowMount": mount, "action": action_id, "arg": "kind", "value": "beam" }),
+    };
+    let utility = |shell: &ShellState| {
+        let session = shell.docs.session.as_ref().unwrap();
+        shell.dock.derive_window_utility_nodes(session, window, &shell.prefs, &shell.windows)
+            .into_iter().find_map(|node| match node {
+                semio_ui_declaration::utilities::UtilityNode::Toggle { id, on_change, .. } if id == "pane.brush" => Some(on_change),
+                _ => None,
+            }).expect("fixture brush")
+    };
+    let old_mount = shell.windows.window_control_mounts.get(window).unwrap().to_owned();
+    let old_utility = utility(&shell);
+    let sibling_mount = shell.windows.window_control_mounts.get("pane-perspective").unwrap().to_owned();
+    SessionCtx::of(&mut shell).retire_window_controls(window);
+    SessionCtx::of(&mut shell).sync_dock();
+    let new_mount = shell.windows.window_control_mounts.get(window).unwrap().to_owned();
+    assert_ne!(old_mount, new_mount);
+    assert_eq!(shell.windows.window_control_mounts.get("pane-perspective"), Some(sibling_mount.as_str()));
+
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(stage(old_mount.as_str()))).unwrap();
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(old_utility)).unwrap();
+    assert!(shell.commands.staged_map_for(window, action_id).is_empty());
+    assert_eq!(shell.windows.active_utility_for_window(window), None);
+
+    let new_utility = utility(&shell);
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(stage(new_mount.as_str()))).unwrap();
+    let error = semio_framework_async::block_on(ActionsCtx::of(&mut shell).dispatch_action(new_utility)).unwrap_err();
+    assert_eq!(error, "action program missing");
+    assert_eq!(shell.commands.staged_map_for(window, action_id)["kind"], "beam");
+    assert_eq!(shell.windows.active_utility_for_window(window), Some("pane.brush"));
 }
 
 #[test]
@@ -892,7 +992,7 @@ fn retain_draft_only_for_the_same_window_input() {
                 "pane-perspective": {"input": {"id": "independent", "value": ""}}
             });
             shell.windows.install_window_engagements_section(
-                engagements_section_document(&section, sequence), faults, &mut shell.docs,
+                engagements_section_document(&section, sequence), &["pane-top", "pane-perspective"], faults, &mut shell.docs,
             ).unwrap();
         };
         install(&mut shell, &mut faults, row["before"].as_str(), row["wasRunning"] == true, 45);
@@ -1128,6 +1228,14 @@ fn fixed_stage_without_native_frontier_has_no_enabled_action_row() {
     let row = stack.children.iter().filter_map(|child| if let UiNode::Tree(tree) = child { Some(tree) } else { None }).flat_map(|tree| tree.sections.iter()).flat_map(|section| section.items.iter()).find(|item| item.id == "action.openAddObjectDialog").unwrap();
     assert!(matches!(row.presence.state, semio_ui_layout::layout::UiState::Disabled));
     assert!(row.action.is_none());
+    shell.commands.stage_arg("pane-top", "openAddObjectDialog", "kind", Value::String("slab".into()));
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).execute_staged_action("pane-top", "openAddObjectDialog"))
+        .expect("fixed-revision form stays unavailable through the direct execute path");
+    let session = shell.docs.session.as_mut().unwrap();
+    session.app.window_kinds.first_mut().actions.iter_mut().find(|action| action.id == "openAddObjectDialog").unwrap().staging = None;
+    shell.commands.stage_arg("main", "openAddObjectDialog", "kind", Value::String("slab".into()));
+    semio_framework_async::block_on(ActionsCtx::of(&mut shell).execute_staged_action("main", "openAddObjectDialog"))
+        .expect("a window kind without a matching mounted pane cannot execute");
 }
 
 #[test]

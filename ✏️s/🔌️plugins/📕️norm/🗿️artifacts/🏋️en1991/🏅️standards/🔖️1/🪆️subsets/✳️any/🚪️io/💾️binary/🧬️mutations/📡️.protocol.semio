@@ -659,3 +659,5 @@ record change-dust-explosion-design-pressure tag=322
 field payload bytes
 record change-footbridge-assumed-service-axle tag=323
 field payload bytes
+record change-fire-enclosing-area tag=324
+field payload bytes

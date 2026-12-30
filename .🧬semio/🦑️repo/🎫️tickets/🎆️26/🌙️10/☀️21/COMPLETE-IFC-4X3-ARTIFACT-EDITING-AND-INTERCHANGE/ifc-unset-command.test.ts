@@ -1,0 +1,10 @@
+import {expect,test} from "bun:test";
+import {resolve} from "node:path";
+import {text as fixture} from "./ifc-logical-fixture.ts";
+if(process.env.IFC_UNSET_SOURCE_OVERLAY==="1")(await import("./ifc-unset-owner-overlay.ts")).register();
+const {transition}=await import("./ifc-unset-owner-command.ts");
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any");
+const {parseIfc4x3Step}=await import(root+"/🚪️io/step.ts"),{IfcEditHistory}=await import(root+"/🧬️schema/🧬️mutations/🟦️.ts");
+const make=async(s:string)=>IfcEditHistory.create(await parseIfc4x3Step(s));
+test("explicit type and unset are revision bound and reversible",async()=>{const h=await make(fixture);await transition(h,h.revision,16n,17n,{kind:"unset"});expect(h.revision).toBe(1);await h.undoAsync(h.revision);await h.redoAsync(h.revision);await transition(h,h.revision,16n,17n,{kind:"set",type:"IFCTEXT",input:"Grüße\nworld",locale:"en"});expect(h.revision).toBe(4);const snapshot=await h.readSnapshot();expect(snapshot.entities.find((e:any)=>e.id===17n).args[2]).toEqual({kind:"typedValue",value:{name:"IFCTEXT",items:[{kind:"string",value:"Grüße\nworld"}]}})});
+test("shared, unit-bearing, stale and unchosen type refuse without history",async()=>{const unset=fixture.replace("IFCLOGICAL(.U.)","$");for(const [input,rev,type] of [[unset.replace("(#16),#18);","(#16,#1),#18);"),0,"IFCLABEL"],[unset.replace("'Decision',$,$,$);","'Decision',$,$,#1);"),0,"IFCLABEL"],[unset,99,"IFCLABEL"],[unset,0,""]] as const){const h=await make(input);await expect(transition(h,rev,16n,17n,{kind:"set",type,input:"x",locale:"en"})).rejects.toThrow();expect(h.revision).toBe(0)}});

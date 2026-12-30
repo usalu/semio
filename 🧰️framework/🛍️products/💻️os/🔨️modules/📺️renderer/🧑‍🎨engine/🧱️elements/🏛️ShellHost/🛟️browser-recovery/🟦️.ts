@@ -9,6 +9,11 @@ export type RecoveryDocumentV1 = Readonly<{ key: string; path: string; documentI
 /** 💥️ One stop of the program: when, how long after the page had started, and whether the document was still on its way in. */
 export type RecoveryStopV1 = Readonly<{ atMs: number; pageMs: number; opening: boolean }>;
 export type RecoveryStorageV1 = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+/** 🗝️ Acquires browser recovery preferences when the browser permits access. */
+export function recoveryStorageV1(kind: "localStorage" | "sessionStorage"): RecoveryStorageV1 | undefined {
+  try { return globalThis[kind]; } catch { return undefined; }
+}
+
 /** 🧺️ The last copy of each document that was open and healthy. */
 export type RecoveryCopiesV1 = Readonly<{
   read(key: string): Promise<Uint8Array | undefined>;
@@ -26,9 +31,9 @@ export const RECOVERY_WINDOW_MS = 600_000;
 /** 🌿️ How long the program has to go on after a saved state for its copy to count as one that works; copies are taken at this pace. */
 export const RECOVERY_HEALTHY_MS = 20_000;
 
-const read = <T>(storage: RecoveryStorageV1, key: string): T | null => {
+const read = <T>(storage: RecoveryStorageV1 | undefined, key: string): T | null => {
   try {
-    const text = storage.getItem(key);
+    const text = storage?.getItem(key) ?? null;
     return text === null ? null : (JSON.parse(text) as T);
   } catch {
     return null;
@@ -36,7 +41,7 @@ const read = <T>(storage: RecoveryStorageV1, key: string): T | null => {
 };
 
 export const rememberRecoveryDocumentV1 = (storage: RecoveryStorageV1, document: RecoveryDocumentV1): void => storage.setItem(DOCUMENT_KEY, JSON.stringify(document));
-export const recoveryDocumentV1 = (storage: RecoveryStorageV1): RecoveryDocumentV1 | null => read<RecoveryDocumentV1>(storage, DOCUMENT_KEY);
+export const recoveryDocumentV1 = (storage: RecoveryStorageV1 | undefined): RecoveryDocumentV1 | null => read<RecoveryDocumentV1>(storage, DOCUMENT_KEY);
 export const noteRecoveryStopV1 = (storage: RecoveryStorageV1, stop: RecoveryStopV1): void => storage.setItem(STOPS_KEY, JSON.stringify([...(read<RecoveryStopV1[]>(storage, STOPS_KEY) ?? []), stop].slice(-8)));
 export const forgetRecoveryStopsV1 = (storage: RecoveryStorageV1): void => storage.removeItem(STOPS_KEY);
 export const askRecoveryRestoreV1 = (storage: RecoveryStorageV1, key: string): void => storage.setItem(RESTORE_KEY, JSON.stringify(key));
@@ -44,7 +49,7 @@ export const recoveryRestoreV1 = (storage: RecoveryStorageV1): string | null => 
 export const settleRecoveryRestoreV1 = (storage: RecoveryStorageV1): void => storage.removeItem(RESTORE_KEY);
 
 /** 🔁️ Whether opening the document stops the program again and again: two early stops in a row, both recent. */
-export function recoveryRepeatsV1(storage: RecoveryStorageV1, nowMs: number): boolean {
+export function recoveryRepeatsV1(storage: RecoveryStorageV1 | undefined, nowMs: number): boolean {
   const last = (read<RecoveryStopV1[]>(storage, STOPS_KEY) ?? []).slice(-2);
   return last.length === 2 && last.every((stop) => stop.pageMs <= RECOVERY_EARLY_STOP_MS && nowMs - stop.atMs <= RECOVERY_WINDOW_MS);
 }
@@ -68,7 +73,7 @@ export const BROWSER_RECOVERY_TEXT_V1 = {
 } as const satisfies Readonly<Record<string, Readonly<Record<"en" | "de", string>>>>;
 
 /** 🪧️ What the panel of a stopped program says: opening is blamed only when the last two recent stops both came while opening. */
-export function recoveryStoppedTextV1(storage: RecoveryStorageV1, nowMs: number, restorable: boolean, locale: string): string {
+export function recoveryStoppedTextV1(storage: RecoveryStorageV1 | undefined, nowMs: number, restorable: boolean, locale: string): string {
   const text = (key: keyof typeof BROWSER_RECOVERY_TEXT_V1) => localizedLabelTextV1(BROWSER_RECOVERY_TEXT_V1[key], locale);
   const recent = (read<RecoveryStopV1[]>(storage, STOPS_KEY) ?? []).filter((stop) => nowMs - stop.atMs <= RECOVERY_WINDOW_MS);
   if (recent.length < 2) return text("once");

@@ -1,0 +1,47 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+@@ -111,7 +111,7 @@
+             "queued": "unit {unit} waits in the broker queue (place {place} of {count}): it needs about {predicted} MB, the {running} running unit(s) hold {held} MB of the {budget} MB budget; waited {seconds} s",
+             "exclusive": "unit {unit} waits in the broker queue (place {place} of {count}) behind work the queue does not order: {foreign} MB of the compile memory of this machine are held by exclusive units and the other processes of the build, the {running} running unit(s) hold {held} MB; it starts by its place when that work ends, nothing is wrong; waited {seconds} s",
+             "idle": "unit {unit} waits in the broker queue (place {place} of {count}) although nothing runs: it needs about {predicted} MB, the budget is {budget} MB and the grant {grant} MB; waited {seconds} s",
+-            "guard": "unit {unit} waits in the broker queue (place {place} of {count}): the host memory guard or swap rate holds it back; it needs about {predicted} MB and has waited {seconds} s",
++            "guard": "unit {unit} waits in the broker queue (place {place} of {count}) although nothing runs: the host memory guard or the swap rate of this machine holds it back, it needs about {predicted} MB and starts by its place when the host calms down, nothing is wrong; waited {seconds} s",
+             "room": "unit {unit} waits in the broker queue (place {place} of {count}): the broker cannot establish enough physical room for its estimated {predicted} MB; waited {seconds} s",
+             "growth": "unit {unit} waits for a wider memory grant: it needs about {predicted} MB; waited {seconds} s",
+             "stalled": "unit {unit} waited {seconds} s with no unit running (estimated {predicted} MB, budget {budget} MB) and is selected for the next solo admission check",
+@@ -161,7 +161,7 @@
+             "queued": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}): sie braucht etwa {predicted} MB, die {running} laufenden Einheiten halten {held} MB des Budgets von {budget} MB; {seconds} s gewartet",
+             "exclusive": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}) hinter Arbeit, die die Warteschlange nicht ordnet: {foreign} MB des Compile-Speichers dieser Maschine halten exklusive Einheiten und die übrigen Prozesse des Baus, die {running} laufenden Einheiten halten {held} MB; sie startet nach ihrem Platz, sobald diese Arbeit endet, es ist nichts defekt; {seconds} s gewartet",
+             "idle": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}), obwohl nichts läuft: sie braucht etwa {predicted} MB, das Budget beträgt {budget} MB und die Zuteilung {grant} MB; {seconds} s gewartet",
+-            "guard": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}): der Speicherwächter oder die Swap-Rate hält sie zurück; sie braucht etwa {predicted} MB und wartet seit {seconds} s",
++            "guard": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}), obwohl nichts läuft: der Speicherwächter oder die Swap-Rate dieser Maschine hält sie zurück, sie braucht etwa {predicted} MB und startet nach ihrem Platz, sobald sich der Host beruhigt, es ist nichts defekt; {seconds} s gewartet",
+             "room": "Einheit {unit} wartet in der Warteschlange des Brokers (Platz {place} von {count}): der Broker kann den nötigen physischen Spielraum von etwa {predicted} MB nicht bestätigen; {seconds} s gewartet",
+             "growth": "Einheit {unit} wartet auf eine größere Speicherzuteilung: sie braucht etwa {predicted} MB; {seconds} s gewartet",
+             "stalled": "Einheit {unit} wartete {seconds} s ohne laufende Einheit (geschätzt {predicted} MB, Budget {budget} MB) und wird für die nächste Einzelzulassung ausgewählt",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📖️texts/🔣️.json
+@@ -6,10 +6,6 @@
+     "de"
+   ],
+   "messages": {
+-    "subtree.usage": {
+-      "en": "Expected one directory with repo test-file --subtree --dry-run. Use --json to emit exact file routes.",
+-      "de": "Erwartet ein Verzeichnis mit repo test-file --subtree --dry-run. --json gibt die genauen Dateirouten aus."
+-    },
+     "subtree.boundary": {
+       "en": "A physical directory below the checkout root is required: {directory}",
+       "de": "Ein physisches Verzeichnis unterhalb der Arbeitskopie ist erforderlich: {directory}"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json
+@@ -159,6 +159,11 @@
+       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/🧾️inventory/🟦️.ts", "conditions": ["declared-source-roots"]},
+       {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/🕸️graph-owners/🟦️.ts", "conditions": ["declared-source-roots", "real-graph-headroom"]},
+       {"file": "🧰️framework/🔨️modules/⚙️runtime/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
++      {"file": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🛡️law/🟦️.ts", "conditions": ["tracked-checkout"]},
++      {"file": "🧰️framework/🔨️modules/🏃️process/🔒️leases/📁️physical/🧪️tests/🧭️callers/🟦️.ts", "conditions": ["tracked-checkout"]},
++      {"file": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧪️tests/🔭️stop-senders/🟦️.ts", "conditions": ["tracked-checkout"]},
++      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧬️held-ancestor.ts", "conditions": ["tracked-checkout"]},
++      {"file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🚧️boundary/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+       {"file": "🧰️framework/🔨️modules/🌱️value/♻️retirement/🔓️uncontrolled-owners/🧪️tests/🟦️.ts", "conditions": ["tracked-checkout"]},
+       {"file": "🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️tests/🔒️law/🟦️.ts", "conditions": ["tracked-checkout"]},
+       {"file": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/⚖️law/🟦️.ts", "conditions": ["tracked-checkout"]},

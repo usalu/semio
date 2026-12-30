@@ -13,7 +13,7 @@ pub struct ChangeFireCompartmentArea {
     pub new_fire_compartment_area: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFireCompartmentArea where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_fire_compartment_area::ChangeFireCompartmentArea> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFireCompartmentArea where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFireCompartmentArea> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "fire-compartment-area",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFireCompartmentAre
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFireCompartmentArea where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_fire_compartment_area::ChangeFireCompartmentArea> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFireCompartmentArea where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFireCompartmentArea> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_fire_compartment_area::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_fire_compartment_area::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

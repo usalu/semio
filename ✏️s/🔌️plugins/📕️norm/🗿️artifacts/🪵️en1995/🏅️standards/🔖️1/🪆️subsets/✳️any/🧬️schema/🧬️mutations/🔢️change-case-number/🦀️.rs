@@ -6,11 +6,11 @@ use semio_s_artifact_norm_en1995_model::En1995Snapshot;
 #[mutation_leaf(contract = ::protocol)]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-pub struct ChangeCaseNumber { pub case_id: String, pub key: String, pub value: Option<f64> }
+pub struct ChangeCaseNumber { pub case_id: String, pub key: String, #[value(required)] pub value: Option<f64> }
 impl<Op> protocol::MutationKind<En1995Snapshot, Op> for ChangeCaseNumber where Op: protocol::Mutation<En1995Snapshot, Diff = semio_s_artifact_norm_en1995_diff::En1995Diff> + From<crate::change_case_number::ChangeCaseNumber> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "case-number", kind: "change-case-number", record: "ChangeCaseNumber" };
 
-    fn label(&self) -> semio_ui_locale::LocalizedLabel { semio_ui_locale::LocalizedLabel::native(&format!("Set number input {1} of case {0}", self.case_id, self.key), &format!("Zahleneingabe {1} von Fall {0} setzen", self.case_id, self.key)) }
+    fn label(&self) -> semio_ui_locale::LocalizedLabel { semio_ui_locale::LocalizedLabel::native(&format!("Set a number input of case {}", self.case_id), &format!("Zahleneingabe von Fall {} setzen", self.case_id)) }
     fn target(&self) -> Vec<String> { vec![self.case_id.clone(), self.key.clone()] }
 }
 

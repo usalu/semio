@@ -1,0 +1,7 @@
+# Mounted retained command pattern for Checks
+
+Architect `✏️editor/🦀️.rs:381-425` uses a bounded-first-step exchange contract and a one-shot reducer; `runValidation` publishes on Config (`:470-471`), is registered at `:627-630`, and is built through `BoundedArtifactCommandWork` at `:633-657`. The Checks panel invokes it at `✏️editor/📌️panels/🩺️checks/🦀️.rs:169`.
+
+The closest inspected resumable mounted producer is Trinity Jack `✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/▶️run-query/🧵️job/🦀️.rs`: resumable factory and lanes at lines 28–70, measured scoped construction and exact captured inputs at 86–140, progress steps and operation identity at 148–191 and 229–300, targeted transient completion at 193–219, and cancellation and paid close at 325–405. Registration is in `✏️editor/🕹️play-app/🦀️.rs:150`; declaration is in `✏️editor/📋️manifest/🦀️.rs:62,84`. Its final window transient is bounded, not a scoped page sink; reuse its lifecycle pattern without treating it as proof of page integration.
+
+Generic shell task cancellation is `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🧵️tasks/🟦️.ts:29`; task rows do not carry the producer stage or completed count. `📥️handoff/🟦️.tsx:75-88` renders an indeterminate import band and cancellation; document-load progress is a distinct lane in `🏁️operation-settle/🟦️.ts:122-182`. A visible Checks progress projection still needs explicit wiring. No source was changed or compiled.

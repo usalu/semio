@@ -10,7 +10,9 @@ const KEPT: usize = 4;
 /// 🪪️ One document state: app instance, canonical revision and provisional generation.
 pub type Revision = (u32, [u8; 32], u64);
 
-static ASSEMBLIES: Mutex<Vec<(Revision, Arc<GltfAssembly>)>> = Mutex::new(Vec::new());
+type SceneKey = (Revision, Option<usize>);
+
+static ASSEMBLIES: Mutex<Vec<(SceneKey, Arc<GltfAssembly>)>> = Mutex::new(Vec::new());
 
 /// 🧾️ The scene lanes of one revision and hidden set, so that hover, selection and camera changes serialise nothing again.
 #[derive(Clone)]
@@ -21,7 +23,7 @@ pub struct Lanes {
     pub content: semio_plugin::SceneContent,
 }
 
-type LaneKey = (Revision, BTreeSet<usize>);
+type LaneKey = (SceneKey, BTreeSet<usize>, (Option<String>, Option<String>));
 
 static LANES: Mutex<Vec<(LaneKey, Arc<Lanes>)>> = Mutex::new(Vec::new());
 
@@ -48,10 +50,13 @@ fn get_or_try_build<K, V, E>(
     Ok(built)
 }
 
-/// ♻️ The published lanes of `revision` with `hidden` left out.
-pub fn lanes<E>(revision: Option<Revision>, hidden: &BTreeSet<usize>, build: impl FnOnce() -> Result<Lanes, E>) -> Result<Arc<Lanes>, E> {
+/// ♻️ The published lanes of a scene at `revision` with `hidden` left out.
+pub fn lanes<E>(revision: Option<Revision>, scene: Option<usize>, hidden: &BTreeSet<usize>, lineage: (Option<&str>, Option<&str>), build: impl FnOnce() -> Result<Lanes, E>) -> Result<Arc<Lanes>, E> {
     let Some(revision) = revision else { return build().map(Arc::new) };
-    get_or_try_build(&LANES, |(key, mask)| *key == revision && mask == hidden, || (revision, hidden.clone()), build)
+    get_or_try_build(&LANES,
+        |(key, mask, (cameras, clips))| *key == (revision, scene) && mask == hidden && (cameras.as_deref(), clips.as_deref()) == lineage,
+        || ((revision, scene), hidden.clone(), (lineage.0.map(str::to_owned), lineage.1.map(str::to_owned))),
+        build)
 }
 
 /// 🔖️ The revision of the rendered document, `None` when it has no identity to cache under.
@@ -59,10 +64,11 @@ pub fn revision(doc: &semio_plugin::ArtifactView<'_, GltfSnapshot>) -> Option<Re
     doc.committed_render_operation().filter(|operation| operation.canonical_base_revision != [0; 32]).map(|operation| (operation.app_instance_id, operation.canonical_base_revision, doc.provisional_generation()))
 }
 
-/// 🧱️ The published assembly of `revision`.
-pub fn assembly(snapshot: &GltfSnapshot, revision: Option<Revision>) -> Arc<GltfAssembly> {
-    let Some(revision) = revision else { return Arc::new(scene_assembly::assemble(snapshot, None)) };
-    get_or_try_build(&ASSEMBLIES, |key| *key == revision, || revision, || Ok::<_, std::convert::Infallible>(scene_assembly::assemble(snapshot, None))).unwrap()
+/// 🧱️ The published assembly of a scene at `revision`.
+pub fn assembly(snapshot: &GltfSnapshot, revision: Option<Revision>, scene: Option<usize>) -> Arc<GltfAssembly> {
+    let scene = scene.filter(|index| *index < snapshot.document.scenes.len()).or_else(|| scene_assembly::shown_scene(&snapshot.document));
+    let Some(revision) = revision else { return Arc::new(scene_assembly::assemble(snapshot, scene)) };
+    get_or_try_build(&ASSEMBLIES, |key| *key == (revision, scene), || (revision, scene), || Ok::<_, std::convert::Infallible>(scene_assembly::assemble(snapshot, scene))).unwrap()
 }
 
 #[cfg(test)]

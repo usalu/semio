@@ -1,0 +1,11 @@
+# Twelfth XLSX source admission preflight
+
+The active twelfth build captured a2701e2ee44b. At the sampled time its 1,332 XLSX base Rust/TOML/JSON files, including all 180 in calculation, were byte-identical to live (20261228T154219203Z-92776-zs81tp). Current repo limits measures base facade test-unit peaks 3,972/4,000 active lines, 242,389/262,144 bytes, and source-files peak 26/32; calculation test closure is 3,770/4,000, 213,804/262,144 and 30/32. Both scoped commands also report the distinct XLSX workspace lock missing typed-ops to framework-actor edge.
+
+The broader host inventory finds production workbook-formulas at 292,550/262,144 bytes, worksheet-source at 267,721/262,144 and missing set-worksheet-pane source; vocabulary exceeds its test-only line limit. The eleventh actual browser source admission selected 12 other XLSX base subcrates including IO/model/vocabulary/worksheet-edit, but did not list the base facade, calculation, workbook-formulas or worksheet-source (20261228T154309370Z-95428-74zm8x, 20261228T154315264Z-95614-cmm14m). Therefore those broader findings are not established blockers of that earlier selected graph. The twelfth actual target graph and admission are not yet observed and may differ.
+
+Managed native source admission checks each selected workspace compilation unit using actual target cfg, authored source bytes, source count and active lines; generated outputs have separate deferred accounting. Its refusal is before ordinary Cargo dispatch. Static repo limits host inventory is not proof of actual selected target cfg or generated output admission. No compiler or lock operation was started.
+
+## Twelfth actual browser source admission
+
+The active run 20261228T153300811Z-50539-61cjtj reached source-admission complete 968/968 without a source-boundary or active-lines refusal (20261228T160133824Z-65873-ebtpim). The actual wFwTTnb unit graph contains semio-plugin-instance-commands, semio-s-artifact-architect-program-mutations (which mounts the table importer), and XLSX base IO; it excludes XLSX base-calculation and workbook-formulas (20261228T160151360Z-66720-kl7c6s). Progress messages are sampled, so individual unit completion lines are not all visible. Overall source admission and graph membership do not prove Rust compilation or any deferred generated-source checks.

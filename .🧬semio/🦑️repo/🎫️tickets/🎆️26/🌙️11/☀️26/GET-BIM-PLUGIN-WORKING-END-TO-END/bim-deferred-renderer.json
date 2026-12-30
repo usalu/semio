@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "sourcePart": "am/06",
+  "dependencies": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+      "sha256": "bc0f216e73454aa3d3c8c2afab50626083d709a3f67af4699637e36addef3f2d",
+      "staged": true
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx",
+      "sha256": "6c2286007194e44e3cfdb3dcb48b2f5d9498ad1dd3c09233eea75da2350b653b",
+      "staged": true
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts",
+      "sha256": "2b0d6cbdaa2f0d5b306c6c82df15b4de6c0ce5c0daec76cb6a4840e1c6ff81a9",
+      "staged": false
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧷️handle-contract/🟦️.ts",
+      "sha256": "cb071ffc693177792733ec326eba32efb85adf0de69f30b9c358445636c2f82a",
+      "staged": false
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts",
+      "sha256": "242ac50b2fe03d5ba72541ed9327a50dc7cdb612c0a6dd666cfa42547784535d",
+      "staged": false
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts",
+      "sha256": "9b292f5c62e73e095da2c5c1b6316b969e2781ff39483172b6907bc4e61e497d",
+      "staged": false
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️natural-save-settle/🟦️.ts",
+      "sha256": "e092c78251682e9657cb61b8ed423dd93245549566dd0562d450dc633d9ff3c7",
+      "staged": false
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-catalog/🟦️.ts",
+      "sha256": "46829a39ddd4d474ec60e7056d4e4e45b8bfa1c8e21e997c0ed8fec204cdc119",
+      "staged": false
+    }
+  ],
+  "reviews": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts",
+      "report": "renderer-deferred-ai-drift-0117.md",
+      "reportHash": "3446106a479c57cd91be7f87c019efca266468a680be7d46e8d2dc51febdff82",
+      "before": "eecac6e62a2ecf70b3b28644725b01f48df1f2c52325c7bda350ac5e5b01b32a",
+      "after": "e4e50e105bac22e2d42865998cff233e1faf90b2c173d32a75c548cd6d34941b"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts",
+      "report": "program-dispatch-drift-1641.md",
+      "reportHash": "5d5bc4c665be09729966ffb0b2a781e44aea774544f7317e738e0c658ab910f1",
+      "before": "714e7dc0c62541794a98ba59567a653912d7e9625461786bdbfa306095c18ddb",
+      "after": "37e44cc1a6cd464a5ed3824f04d35ef9e1c43fba132dec27b203c741746b3c46"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+      "report": "deferred-transfer-drift-0321.md",
+      "reportHash": "2e4360d0f91ce7aa0c91eecc5b8062066d79d55780f5c07bb6cc0b5031c9071a",
+      "before": "522f7e50801ffdbfeb167ac71d08f8c83fbaad1451f5317962ea1a0f7c558aa3",
+      "after": "b01d60dc79ef95ae9a12988b52dedb43c5e8f708ef31de5d6e06bc0c64490833"
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts",
+      "report": "supersede-candidate-diff-2046.md",
+      "reportHash": "16018c8044bc7b611c8ed5c3359c77146a886cabb6c43a5ebff51492ea2a21a5",
+      "before": "242ac50b2fe03d5ba72541ed9327a50dc7cdb612c0a6dd666cfa42547784535d",
+      "after": "f6edf5baadfc688580192d1c134128e86d8b469c49884e3a53f3ed879bac1eea"
+    }
+  ]
+}

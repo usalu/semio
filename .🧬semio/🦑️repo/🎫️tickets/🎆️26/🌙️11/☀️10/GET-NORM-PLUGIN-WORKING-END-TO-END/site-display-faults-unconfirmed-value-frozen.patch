@@ -1,0 +1,287 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/⚡️action-dispatch/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/⚡️action-dispatch/🟦️.tsx
+@@ -29,19 +29,38 @@
+   return kind === "refused" ? true : kind === "applied" ? false : null;
+ }
+ 
+-/** 📤️ What a control tells its mark when it sends a value. */
+-export const SENT_V1 = "sent";
++/** 📤️ What a control tells its mark: a value on its way, or what the dispatch of one answered. */
++export type ValueTold = { readonly sent: unknown } | { readonly outcome: unknown };
+ 
+-/** 🚩️ The mark of a control whose last value the document refused: set by that outcome, gone as soon as another value is sent (a value the document already holds earns no outcome) or published. */
+-export function useRefusalMark(published: unknown): readonly [boolean, (outcome: unknown) => void] {
+-  const [mark, setMark] = useState<{ readonly published: unknown } | null>(null);
++/** ⏳️ How long "answered, but the document holds something else" must last before it is marked. */
++export const UNCONFIRMED_AFTER_MS_V1 = 500;
++
++/** 🧷️ Whether a published value is the sent one; a numeric field publishes text. */
++const holdsV1 = (published: unknown, sent: unknown): boolean => String(published) === String(sent) || Number(published) === Number(sent);
++
++/** 🚩️ The mark of a field whose document does not hold what was last sent: set by a refusal, or once every send has
++ * answered and nothing has been published for {@link UNCONFIRMED_AFTER_MS_V1} (a refusal may be reported to a later
++ * dispatch, so "applied" proves nothing; the wait keeps a publication on its way from flashing a mark). It goes with the next
++ * send and with any publication. */
++export function useRefusalMark(published: unknown): readonly [boolean, (told: ValueTold) => void] {
++  const [last, setLast] = useState<{ readonly sent: unknown; readonly held: unknown; readonly open: number; readonly refused: boolean } | null>(null);
+   const current = useRef(published);
+   current.current = published;
+-  const told = useCallback((outcome: unknown) => {
+-    const refused = outcome === SENT_V1 ? false : outcomeRefusedV1(outcome);
+-    if (refused !== null) setMark(refused ? { published: current.current } : null);
++  const told = useCallback((event: ValueTold) => {
++    if ("sent" in event) {
++      const held = current.current;
++      setLast((before) => ({ sent: event.sent, held, open: (before?.open ?? 0) + 1, refused: false }));
++    } else setLast((before) => before && { ...before, open: before.open - 1, refused: before.refused || outcomeRefusedV1(event.outcome) === true });
+   }, []);
+-  return [mark !== null && Object.is(mark.published, published), told];
++  const standing = last !== null && Object.is(last.held, published);
++  const unconfirmed = standing && !last.refused && last.open === 0 && !holdsV1(published, last.sent);
++  const [lasted, setLasted] = useState<object | null>(null);
++  useEffect(() => {
++    if (!unconfirmed) return;
++    const timer = setTimeout(() => setLasted(last), UNCONFIRMED_AFTER_MS_V1);
++    return () => clearTimeout(timer);
++  }, [unconfirmed, last]);
++  return [standing && (last.refused || (unconfirmed && lasted === last)), told];
+ }
+ //#endregion 🙅️RefusalMark
+ 
+@@ -58,7 +77,7 @@
+  * `context` and `record` are read through a ref because both identities change on every render while
+  * the lane must outlive them: a lane recreated per render is not a lane. Press identities come from
+  * `continuousPressIdentity`, unique per page even within one millisecond. */
+-export function useContinuousTriggerLane(context: UiControlContext, record: UiNodeRecord, told?: (outcome: unknown) => void): ContinuousGestureLane<UiValue> {
++export function useContinuousTriggerLane(context: UiControlContext, record: UiNodeRecord, told?: (told: ValueTold) => void): ContinuousGestureLane<UiValue> {
+   const bindingRef = useRef({ context, record, told });
+   bindingRef.current = { context, record, told };
+   const gestureRef = useRef<string | null>(null);
+@@ -69,8 +88,10 @@
+         if (gestureRef.current === null) gestureRef.current = continuousPressIdentity(bindingRef.current.record.key);
+         const gesture = gestureRef.current;
+         if (phase === "commit") gestureRef.current = null;
+-        bindingRef.current.told?.(SENT_V1);
+-        return dispatchControlTrigger(bindingRef.current.context, bindingRef.current.record, "change", { value, gesture, commit: phase === "commit" } as UiValue)?.then((outcome: unknown) => bindingRef.current.told?.(outcome));
++        bindingRef.current.told?.({ sent: value });
++        const answer = dispatchControlTrigger(bindingRef.current.context, bindingRef.current.record, "change", { value, gesture, commit: phase === "commit" } as UiValue);
++        if (!answer) bindingRef.current.told?.({ outcome: undefined });
++        return answer?.then((outcome: unknown) => bindingRef.current.told?.({ outcome }));
+       },
+       abort: (reason) => {
+         const gesture = gestureRef.current;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
+@@ -275,6 +275,7 @@
+   const [completionIndex, setCompletionIndex] = useState(0);
+   const [completionDismissed, setCompletionDismissed] = useState(false);
+   const [refusedByDocument, tellRefusal] = useRefusalMark(value);
++  const notTakenLabel = useLabel("ui.host.inputNotTaken", { value: published });
+   const lane = useContinuousTriggerLane(context, record, tellRefusal);
+   /** 🚧️ The stored number a typed text means, or the refusal it earns: unreadable text, or a value crossing a hard bound (the
+    * field's `limits`, else its inclusive `min`/`max`) — a refused value is never dispatched and the draft is kept. */
+@@ -463,6 +464,7 @@
+   const inputType = component.kind === "number" ? "number" : component.kind === "date" ? "date" : component.kind === "color" ? "color" : component.kind === "file" ? "file" : "text";
+   const shown = (value: number | null | undefined): number | undefined => (value == null ? undefined : factor == null ? value : value * factor);
+   const refusalId = `${controlDomId(context, record)}-refusal`;
++  const notTakenId = `${controlDomId(context, record)}-not-taken`;
+   const input = (
+     <Input
+       id={controlDomId(context, record)}
+@@ -477,7 +479,8 @@
+       aria-required={context.field?.required || undefined}
+       aria-invalid={refusal || refusedByDocument || draftConflict || context.field?.invalid ? true : undefined}
+       aria-errormessage={context.field?.invalid ? context.field.error : undefined}
+-      aria-describedby={[context.field?.describedBy, refusal?.message ? refusalId : null, draftConflict ? draftConflictId : null].filter(Boolean).join(" ") || undefined}
++      aria-describedby={[context.field?.describedBy, refusal?.message ? refusalId : null, draftConflict ? draftConflictId : null, refusedByDocument ? notTakenId : null].filter(Boolean).join(" ") || undefined}
++      title={refusedByDocument ? notTakenLabel : undefined}
+       disabled={context.controls.disabled(record)}
+       type={component.kind === "number" ? "text" : inputType}
+       inputMode={component.kind === "number" ? "decimal" : undefined}
+@@ -509,6 +512,7 @@
+         {signature.name}( {signature.parameters.map((parameter, index) => <span key={index}>{index > 0 ? ", " : ""}{index === Math.min(signature.argument, signature.parameters.length - 1) ? <strong aria-current="true">{provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}<span className="sr-only">{provider === "xlsx-formula-de" ? " (aktives Argument)" : " (active argument)"}</span></strong> : provider === "xlsx-formula-de" ? signatureLabel(parameter, signatureLabels) : parameter}</span>)} )
+       </div> : null}
+       {recovery}
++      {refusedByDocument ? <span id={notTakenId} role="status" className="sr-only">{notTakenLabel}</span> : null}
+       {preview && preview.owner === previewOwner && preview.target === draftScope && preview.revision === previewRevision && preview.draft === draft ? <span role="status" aria-live="polite">{component.completion === "xlsx-formula-de" ? "Vorschau" : "Preview"}: {preview.value}</span> : null}
+       {refusal?.message ? (
+         <span id={refusalId} role="alert" data-slot="input-refusal" className="text-destructive block w-full text-xs leading-tight">
+@@ -618,12 +622,16 @@
+   const component = record.component as Extract<Component, { type: "numberStepper" }>;
+   const [refused, tellRefusal] = useRefusalMark(component.value);
+   const lane = useContinuousTriggerLane(context, record, tellRefusal);
+-  return (
++  const held = component.value * (component.displayFactor ?? 1);
++  const notTakenLabel = useLabel("ui.host.inputNotTaken", { value: formatUiNumber(held) });
++  const notTakenId = `${controlDomId(context, record)}-not-taken`;
++  const stepper = (
+     <Stepper
+       refused={refused}
+       id={controlDomId(context, record)}
+       aria-label={record.accessibility.label ?? undefined}
+       aria-labelledby={context.field?.label}
++      aria-describedby={refused ? notTakenId : undefined}
+       disabled={context.controls.disabled(record)}
+       step={component.step}
+       min={component.min ?? undefined}
+@@ -642,6 +650,12 @@
+       onDelta={(record.bindings ?? []).some((binding) => binding.trigger === "delta") ? (delta) => dispatchTrigger(context, record, "delta", toUiValue(delta)) : undefined}
+     />
+   );
++  return (
++    <span className="contents" title={refused ? notTakenLabel : undefined}>
++      {stepper}
++      {refused ? <span id={notTakenId} role="status" className="sr-only">{notTakenLabel}</span> : null}
++    </span>
++  );
+ }
+ 
+ /** 💍️ A dragged orb IS a continuous control (design §13.1 of ticket 26/09/30/NON-DESTRUCTIVE-HISTORY-EDITING): every
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🟦️.tsx
+@@ -64,6 +64,8 @@
+   unit?: string | null;
+   /** 🚧️ The hard range a typed value must keep (`NumberStepperProps.limits`; `min`/`max` themselves when absent): a crossing value is refused visibly with the bound's refusal and never dispatched. */
+   limits?: UiNumberLimits | null;
++  /** 🧷️ The ids that describe the field besides its own refusal. */
++  "aria-describedby"?: string;
+   /** 🙅️ The owner did not take the last value: the field is marked and, once typing ends, shows the held value again. */
+   refused?: boolean;
+   /** 🗣️ The spoken value (`aria-valuetext`) — the display text with its unit. */
+@@ -73,7 +75,7 @@
+ /**
+  * 🎛️ Numeric stepper with increment, decrement, and drag-to-adjust.
+  **/
+-export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, disabled = false, snapValues, displayFactor = null, unit = null, limits = null, refused = false }) => {
++export const Stepper: React.FC<StepperProps> = ({ value, defaultValue = 0, min, max, step = 1, mixed, empty = false, required = false, precision, onChange, onClear, onDelta, onPointerDown, onPointerUp, onPointerCancel, interactionId, id, showLabel, "aria-labelledby": labelledBy, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, disabled = false, snapValues, displayFactor = null, unit = null, limits = null, refused = false, "aria-describedby": describedBy }) => {
+   const borderRef = useSharedBorderFrameRef<HTMLDivElement>();
+   const isInPropertyValueColumn = reactHostPort.useContext(PropertyValueColumnContext);
+   const mixedLabel = useLabel("ui.common.mixedValues");
+@@ -349,7 +351,7 @@
+         aria-label={ariaLabel}
+         aria-valuetext={ariaValueText}
+         aria-invalid={refusal || refused ? true : undefined}
+-        aria-describedby={refusal?.message ? refusalId : undefined}
++        aria-describedby={[describedBy, refusal?.message ? refusalId : null].filter(Boolean).join(" ") || undefined}
+         aria-labelledby={labelledBy ?? (showLabel && ariaLabel === undefined ? labelElementId : undefined)}
+         id={id}
+         inputMode="decimal"
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -551,6 +551,7 @@
+       readonly gestureClear: UiLabelValue;
+       readonly inputDraftConflict: UiLabelValue;
+       readonly inputDraftDiscard: UiLabelValue;
++      readonly inputNotTaken: UiLabelValue;
+       readonly recentColor: UiLabelValue;
+       readonly documentColor: UiLabelValue;
+       readonly sourceTextTooLong: UiLabelValue;
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -33,6 +33,7 @@
+     gestureClear: { label: { normal: "Auswahl aufheben", beginner: "Auswahl aufheben" } },
+     inputDraftConflict: { label: { normal: "Diese Änderung konnte nicht übernommen werden. Dein Entwurf bleibt erhalten. Verwirf ihn oder drücke Escape, um den aktuellen Wert zu verwenden.", beginner: "Diese Änderung konnte nicht übernommen werden. Dein Entwurf bleibt erhalten. Verwirf ihn oder drücke Escape, um den aktuellen Wert zu verwenden." } },
+     inputDraftDiscard: { label: { normal: "Entwurf verwerfen", beginner: "Entwurf verwerfen" } },
++    inputNotTaken: { label: { normal: "Nicht übernommen; im Dokument steht noch {{value}}.", beginner: "Nicht übernommen; im Dokument steht noch {{value}}." } },
+     recentColor: { label: { normal: "Zuletzt verwendete Farbe", beginner: "Zuletzt verwendete Farbe" } },
+     documentColor: { label: { normal: "Dokumentfarbe", beginner: "Dokumentfarbe" } },
+     sourceTextTooLong: { label: { normal: "Dieser Text ist zu lang. Kürze ihn oder verwirf diese Änderung.", beginner: "Dieser Text ist zu lang. Kürze ihn oder verwirf diese Änderung." } },
+@@ -307,6 +308,7 @@
+     gestureClear: { label: { normal: "Clear selection", beginner: "Clear selection" } },
+     inputDraftConflict: { label: { normal: "This edit could not be applied. Your draft is preserved. Discard it or press Escape to use the current value.", beginner: "This edit could not be applied. Your draft is preserved. Discard it or press Escape to use the current value." } },
+     inputDraftDiscard: { label: { normal: "Discard draft", beginner: "Discard draft" } },
++    inputNotTaken: { label: { normal: "Not taken over; the document still holds {{value}}.", beginner: "Not taken over; the document still holds {{value}}." } },
+     recentColor: { label: { normal: "Recent colour", beginner: "Recent colour" } },
+     documentColor: { label: { normal: "Document colour", beginner: "Document colour" } },
+     sourceTextTooLong: { label: { normal: "This text is too long. Shorten it or discard this edit.", beginner: "This text is too long. Shorten it or discard this edit." } },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🙅️refused-values/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🙅️refused-values/🟦️.ts
+@@ -2,10 +2,10 @@
+  * unmarked; the next value taken removes the mark.
+  *
+  * 🧪️ Vectors in {@link ./🧫️fixtures/🔣️.json}. */
+-import { act, cleanup, render, waitFor } from "@testing-library/react";
++import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import { createElement } from "react";
+-import { afterEach, describe, expect, it as test } from "vitest";
++import { afterEach, describe, expect, it as test, vi } from "vitest";
+ import fixture from "./🧫️fixtures/🔣️.json";
+ import { UiDocumentStore } from "../../🧱️elements/📃️UiDocumentStore/🟦️.tsx";
+ import { UiNodeView } from "../../🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx";
+@@ -19,12 +19,24 @@
+   return { ...shared, type: "input", kind: control === "text" ? "text" : "number", value: control === "text" ? "a" : "2", placeholder: null, commit: "blur" };
+ }
+ 
+-function mount(control: Control, answer: () => "refused" | "applied" | "none") {
++function mount(control: Control, answer: () => "refused" | "applied" | "none" | "late" | "slow") {
+   const trigger = control === "committed" || control === "text" ? "commit" : "change";
+   const record = { id: 0, key: "field", component: component(control), layout: { kind: "leaf", width: "hug", height: "hug" }, style: { variant: "plain", size: "md", density: "standard", tone: "neutral", emphasis: "regular" }, activity: "idle", disabled: false, transition: null, accessibility: { label: "Field", description: null, live: "off", shortcut: null, hidden: false }, bindings: [{ trigger, action: "setValue", args: null, capability: null }], menu: null, children: [] };
+   const store = new UiDocumentStore("s");
++  let revision = 0, sends = 0;
+   store.loadSnapshot({ surface: "s", revision: 0, root: 0, nodes: [record as never], layoutEpoch: 0n });
+-  const onIntent = () => answer() === "none" ? undefined : Promise.resolve(answer() === "refused" ? { kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: false } : { kind: "applied", inputSeq: 1 });
++  const publish = (value: unknown) => {
++    const held = store.getState().nodes.get(0) as never as { component: Record<string, unknown> };
++    store.loadSnapshot({ surface: "s", revision: ++revision, root: 0, nodes: [{ ...record, component: { ...held.component, value: typeof record.component.value === "number" ? value : String(value) } } as never], layoutEpoch: 0n });
++  };
++  const onIntent = (intent: { input?: unknown }) => {
++    const value = (intent.input as { value?: unknown })?.value ?? intent.input;
++    if (answer() === "applied") setTimeout(() => act(() => publish(value)), 5);
++    if (answer() === "slow") setTimeout(() => act(() => publish(value)), 300);
++    if (answer() === "slow") return Promise.resolve({ kind: "applied", inputSeq: 1 });
++    if (answer() === "late") return new Promise((done) => setTimeout(() => done({ kind: "applied", inputSeq: 1 }), 1 + (++sends * 7) % 23));
++    return answer() === "none" ? undefined : Promise.resolve(answer() === "refused" ? { kind: "refused", inputSeq: 1, reason: "dispatch-failed", retryable: false } : { kind: "applied", inputSeq: 1 });
++  };
+   const { container } = render(createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent } as never }));
+   return container.querySelector("input") as HTMLInputElement;
+ }
+@@ -45,6 +57,48 @@
+ describe("refused values typed with real keys", () => {
+   afterEach(cleanup);
+ 
++  /** ⏱️ Types one value by events under fake timers, which `userEvent` cannot drive: Enter, then the field loses focus. */
++  async function send(input: HTMLInputElement, value: string): Promise<void> {
++    await act(async () => {
++      fireEvent.focus(input);
++      fireEvent.input(input, { target: { value } });
++      fireEvent.keyDown(input, { key: "Enter", code: "Enter" });
++      fireEvent.blur(input);
++      await vi.advanceTimersByTimeAsync(30);
++    });
++  }
++  const wait = (milliseconds: number) => act(async () => void (await vi.advanceTimersByTimeAsync(milliseconds)));
++  const described = (input: HTMLInputElement): string => (input.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join("");
++
++  for (const control of ["stepper", "number"] as const) {
++    test(`${control}: an answer that publishes nothing is marked in words after half a second, 50 times of 50`, async () => {
++      vi.useFakeTimers();
++      let lost = 0;
++      for (let round = 0; round < 50; round++) {
++        const input = mount(control, () => "late");
++        await send(input, String(3 + (round % 5)));
++        await wait(700);
++        if (!(marked(input) && described(input).includes("2")) && input.value !== "2") lost++;
++        cleanup();
++      }
++      vi.useRealTimers();
++      expect(lost).toBe(0);
++    });
++
++    test(`${control}: a publication on its way never flashes a mark`, async () => {
++      vi.useFakeTimers();
++      const input = mount(control, () => "slow");
++      let seen = false;
++      await send(input, "3");
++      for (let step = 0; step < 20; step++) {
++        await wait(50);
++        seen ||= marked(input);
++      }
++      vi.useRealTimers();
++      expect(seen).toBe(false);
++    });
++  }
++
+   for (const vector of fixture.held) {
+     test(`${vector.control} back to the held value ${vector.then}`, async () => {
+       let answer: "refused" | "none" = "refused";

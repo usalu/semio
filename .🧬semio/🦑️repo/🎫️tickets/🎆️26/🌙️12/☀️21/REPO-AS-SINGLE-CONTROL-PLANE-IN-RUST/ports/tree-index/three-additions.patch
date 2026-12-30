@@ -1,0 +1,222 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🦀️.rs
+@@ -40,11 +40,17 @@
+     /// 🔎️ What one read file yields.
+     fn items(&self, path: &str, content: &[u8]) -> Vec<Self::Item>;
+ 
++    /// ♻️ What a file read again yields, given what it yielded before (empty when it is new): a source that keys its items by content answers unchanged bytes from them.
++    fn reread(&self, path: &str, content: &[u8], _known: &[Self::Item]) -> Vec<Self::Item> { self.items(path, content) }
++
++    /// 🌱️ Whether the ignore file of this folder is obeyed; a source that obeys only the root one answers yes for the empty path alone.
++    fn ignores_in(&self, _folder: &str) -> bool { true }
++
+     /// 🙈️ The name of the ignore files the walk obeys.
+     fn ignore_name(&self) -> &str { ".gitignore" }
+ }
+ 
+-/// 📄️ One listed file with the stamp it was read at; a stamp of zero is read again.
++/// 📄️ One listed file with the stamp it was read at; a stamp of zero is read again. `changed` (ctime, ns) and `inode` are zero where the platform has none; a `link` is a symbolic link, listed with its own stamp and never followed or read.
+ #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+ pub struct File<I> {
+     #[serde(rename = "n")]
+@@ -59,6 +65,12 @@
+     pub hidden: bool,
+     #[serde(rename = "u", default, skip_serializing_if = "std::ops::Not::not")]
+     pub unread: bool,
++    #[serde(rename = "c", default)]
++    pub changed: u64,
++    #[serde(rename = "o", default)]
++    pub inode: u64,
++    #[serde(rename = "l", default, skip_serializing_if = "std::ops::Not::not")]
++    pub link: bool,
+ }
+ 
+ /// 📂️ One walked folder: the names of every folder in it that the source walks, ignored ones included, and its listed files.
+@@ -126,6 +138,7 @@
+     source: &'a S,
+     store: PathBuf,
+     journal: bool,
++    patience: Duration,
+     observe: &'a (dyn Fn(&str) -> bool + Sync),
+     found: &'a (dyn Fn(&str, &[S::Item]) + Sync),
+ }
+@@ -145,12 +158,18 @@
+ impl<'a, S: Source> Index<'a, S> {
+     /// 🌱️ The index of a checkout stored in `store`, a file below `root` when the journal is to be used.
+     pub fn new(root: &'a Path, source: &'a S, store: PathBuf) -> Self {
+-        Self { root, source, store, journal: true, observe: &|_| true, found: &|_, _| {} }
++        Self { root, source, store, journal: true, patience: PATIENCE, observe: &|_| true, found: &|_, _| {} }
+     }
+ 
+     /// 📜️ Whether the change journal may answer; off, only stamps validate.
+     pub fn with_journal(mut self, journal: bool) -> Self {
+         self.journal = journal;
++        self
++    }
++
++    /// ⏳️ How long the change journal is waited for before the stamps answer.
++    pub fn with_patience(mut self, patience: Duration) -> Self {
++        self.patience = patience;
+         self
+     }
+ 
+@@ -206,7 +225,7 @@
+         let Some((volume, id)) = stored.cursor.clone().filter(|_| at.saturating_sub(stored.at) <= TRUST_MILLIS) else { return Ok(None) };
+         let since = folder_watch::Cursor { volume, id };
+         let Some(cursor) = folder_watch::cursor(self.root, barrier) else { return Ok(None) };
+-        let Some(replay) = folder_watch::replay(self.root, &since, barrier, PATIENCE) else { return Ok(None) };
++        let Some(replay) = folder_watch::replay(self.root, &since, barrier, self.patience) else { return Ok(None) };
+         let Ok(canonical) = std::fs::canonicalize(self.root) else { return Ok(None) };
+         if replay.everything { return Ok(None); }
+         let (mut dirty, mut deep) = (HashSet::new(), HashSet::new());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🚶️walk/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🚶️walk/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🚶️walk/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🚶️walk/🦀️.rs
+@@ -50,6 +50,15 @@
+     metadata.modified().ok().and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map_or(0, |span| span.as_nanos() as u64)
+ }
+ 
++#[cfg(unix)]
++fn identity(metadata: &std::fs::Metadata) -> (u64, u64) {
++    use std::os::unix::fs::MetadataExt;
++    ((metadata.ctime().max(0) as u64).saturating_mul(1_000_000_000).saturating_add(metadata.ctime_nsec().max(0) as u64), metadata.ino())
++}
++
++#[cfg(not(unix))]
++fn identity(_: &std::fs::Metadata) -> (u64, u64) { (0, 0) }
++
+ fn missing(error: &std::io::Error) -> bool {
+     matches!(error.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
+ }
+@@ -61,7 +70,7 @@
+ 
+     fn learn(&self, folder: &str) {
+         if lock(&self.rules).contains_key(folder) { return; }
+-        let text = std::fs::read_to_string(self.absolute(folder).join(self.index.source.ignore_name())).ok();
++        let text = self.index.source.ignores_in(folder).then(|| std::fs::read_to_string(self.absolute(folder).join(self.index.source.ignore_name())).ok()).flatten();
+         let rules = text.map(|text| Ignore::compile(&text, cfg!(any(target_os = "macos", windows))));
+         lock(&self.rules).entry(folder.to_string()).or_insert(rules);
+     }
+@@ -80,19 +89,20 @@
+     fn file(&self, path: &str, name: String, metadata: &std::fs::Metadata, known: Option<&File<S::Item>>, buffer: &mut Vec<u8>, out: &mut Walked<S::Item>) -> File<S::Item> {
+         let (modified, size) = (stamp(metadata), metadata.len());
+         let hidden = self.hides(path, false);
+-        let mut file = File { name, modified: if modified.saturating_add(RACY_NANOS) > self.started { 0 } else { modified }, size, items: Vec::new(), hidden, unread: false };
+-        if hidden || !self.index.source.reads(&file.name) {
++        let ((changed, inode), link) = (identity(metadata), metadata.is_symlink());
++        let mut file = File { name, modified: if modified.saturating_add(RACY_NANOS) > self.started { 0 } else { modified }, size, items: Vec::new(), hidden, unread: false, changed, inode, link };
++        if hidden || link || !self.index.source.reads(&file.name) {
+             file.modified = if hidden { 0 } else { file.modified };
+             return file;
+         }
+-        match known.filter(|known| known.modified != 0 && known.modified == modified && known.size == size && !known.hidden && !known.unread) {
++        match known.filter(|known| known.modified != 0 && known.modified == modified && known.size == size && known.changed == changed && known.inode == inode && !known.link && !known.hidden && !known.unread) {
+             Some(known) => file.items.clone_from(&known.items),
+             None => {
+                 buffer.clear();
+                 match std::fs::File::open(self.absolute(path)).and_then(|mut handle| handle.read_to_end(buffer)) {
+                     Ok(_) => {
+                         out.read += 1;
+-                        file.items = self.index.source.items(path, buffer);
++                        file.items = self.index.source.reread(path, buffer, known.map_or(&[], |known| &known.items));
+                     }
+                     Err(_) => (file.unread, file.modified) = (true, 0),
+                 }
+@@ -124,7 +134,7 @@
+                 for entry in entries {
+                     let Ok(entry) = entry else { return Some(unread(0)) };
+                     let (Ok(kind), Ok(name)) = (entry.file_type(), entry.file_name().into_string()) else { return Some(unread(0)) };
+-                    if kind.is_dir() && self.index.source.walks(&join(path, &name)) { folders.push(name); } else if kind.is_file() && (self.index.source.lists(&name) || name == self.index.source.ignore_name()) { names.push(name); }
++                    if kind.is_dir() && self.index.source.walks(&join(path, &name)) { folders.push(name); } else if (kind.is_file() || kind.is_symlink()) && (self.index.source.lists(&name) || name == self.index.source.ignore_name()) { names.push(name); }
+                 }
+                 (folders, names)
+             }
+@@ -137,10 +147,10 @@
+             let file = join(path, &name);
+             let before = known.and_then(|known| known.files.binary_search_by(|file| file.name.as_str().cmp(&name)).ok().map(|at| &known.files[at]));
+             match std::fs::symlink_metadata(self.absolute(&file)) {
+-                Ok(metadata) if metadata.is_file() => files.push(self.file(&file, name, &metadata, before, buffer, out)),
++                Ok(metadata) if metadata.is_file() || metadata.is_symlink() => files.push(self.file(&file, name, &metadata, before, buffer, out)),
+                 Ok(_) => {}
+                 Err(error) if missing(&error) => {}
+-                Err(_) => files.push(File { name, modified: 0, size: 0, items: Vec::new(), hidden: false, unread: true }),
++                Err(_) => files.push(File { name, modified: 0, size: 0, items: Vec::new(), hidden: false, unread: true, changed: 0, inode: 0, link: false }),
+             }
+         }
+         Some(Folder { modified: if modified.saturating_add(RACY_NANOS) > self.started { 0 } else { modified }, folders, files, unread: false })
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/💾️store/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/💾️store/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/💾️store/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/💾️store/🦀️.rs
+@@ -3,7 +3,7 @@
+ use super::*;
+ use std::io::Write;
+ 
+-const MAGIC: &str = "semio-tree-index-2";
++const MAGIC: &str = "semio-tree-index-3";
+ 
+ pub(super) struct Stored<I> {
+     pub(super) fingerprint: String,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📜️statutes/🔎️scan/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📜️statutes/🔎️scan/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📜️statutes/🔎️scan/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📜️statutes/🔎️scan/🦀️.rs
+@@ -119,7 +119,7 @@
+ impl Scan {
+     /// 📄️ Every file in scope.
+     pub fn paths(&self) -> impl Iterator<Item = String> + '_ {
+-        self.listing.folders.iter().flat_map(move |(path, folder)| folder.files.iter().filter(|file| !file.hidden).map(move |file| join(path, &file.name)).filter(|path| inside(&self.scope, path)))
++        self.listing.folders.iter().flat_map(move |(path, folder)| folder.files.iter().filter(|file| !file.hidden && !file.link).map(move |file| join(path, &file.name)).filter(|path| inside(&self.scope, path)))
+     }
+ 
+     /// 🧾️ Every file in scope with a statute its content breaks and how often.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📇️tree-index/🧪️tests/🔬️unit/🦀️.rs
+@@ -66,6 +66,22 @@
+ }
+ 
+ const SEEDED: [&str; 8] = [".gitignore=", ".vscode/", ".vscode/settings.json=", "a/", "a/b/", "a/b/two.bin=", "a/empty/", "a/one.txt=x,y"];
++
++#[cfg(unix)]
++#[test]
++fn a_symbolic_link_is_listed_and_never_followed_or_read() {
++    let checkout = Checkout::new("links");
++    checkout.write("kept/real.txt", "alpha");
++    std::os::unix::fs::symlink("kept/real.txt", checkout.0.join("file.txt")).expect("file link");
++    std::os::unix::fs::symlink("kept", checkout.0.join("folder.txt")).expect("folder link");
++    let listing = checkout.list(false);
++    for name in ["file.txt", "folder.txt"] {
++        let file = listing.folders[""].files.iter().find(|file| file.name == name).expect("listed");
++        assert!(file.link && file.items.is_empty() && file.inode != 0 && file.changed != 0, "{file:?}");
++    }
++    assert!(!listing.folders.contains_key("folder.txt"));
++    assert!(!listing.folders["kept"].files[0].link);
++}
+ 
+ #[test]
+ fn a_walk_lists_every_folder_and_file_that_is_not_ignored() {
+@@ -140,3 +156,24 @@
+     let again = checkout.list(false);
+     assert_eq!((again.mode, again.read), (Mode::Stamps, 0));
+ }
++
++struct Kept;
++
++impl Source for Kept {
++    type Item = String;
++    fn fingerprint(&self) -> String { "kept-1".into() }
++    fn walks(&self, _folder: &str) -> bool { true }
++    fn reads(&self, name: &str) -> bool { name.ends_with(".txt") }
++    fn items(&self, _path: &str, _content: &[u8]) -> Vec<String> { vec!["parsed".into()] }
++    fn reread(&self, path: &str, content: &[u8], known: &[String]) -> Vec<String> { if known.is_empty() { self.items(path, content) } else { vec!["kept".into()] } }
++}
++
++#[test]
++fn a_file_read_again_is_given_what_it_yielded_before() {
++    let checkout = Checkout::new("tree-index-reread");
++    checkout.write("one.txt", "x");
++    let items = || Index::new(&checkout.0, &Kept, checkout.store()).with_journal(false).list().unwrap().folders[""].files.iter().find(|file| file.name == "one.txt").map(|file| file.items.clone()).unwrap_or_default();
++    assert_eq!(items(), ["parsed"]);
++    checkout.write("one.txt", "x");
++    assert_eq!(items(), ["kept"]);
++}

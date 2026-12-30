@@ -1,0 +1,279 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index a184b9b..15f9113 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -5514,6 +5514,8 @@ fn a_missing_history_holds_past_the_limit_and_an_overdue_file_is_found_once() {
+         time.set(time.get() + 100_000);
+         a.history = Default::default();
+         assert_eq!(a.publish_paths(&paths).unwrap().published, 0);
++        a.history = Default::default();
++        assert_eq!(a.publish_paths(&paths[..1]).unwrap().published, 0, "a round without the new file waits as well");
+     }
+     assert!(fs::read_to_string(sa.worktree.join(".cache").join("f").join("publish-pending.json")).unwrap().contains("\"missing\":true"));
+     a.replay_budget = Some(std::time::Duration::from_secs(3_600));
+@@ -5522,7 +5524,7 @@ fn a_missing_history_holds_past_the_limit_and_an_overdue_file_is_found_once() {
+     for round in 0..3 {
+         time.set(time.get() + 1_000);
+         let now = time.get();
+-        a.waiting.rows.insert("ghost.ts".to_owned(), crate::change_set::Row { since: now - 200_000, last: now, open: true, history: false });
++        a.waiting.rows.insert("ghost.ts".to_owned(), crate::change_set::Row { since: now - 200_000, last: now, open: true });
+         put(&sa.worktree, "importer.ts", &format!("round {round}\n"), now / 1_000);
+         assert_eq!(a.publish_paths(&["importer.ts".to_owned()]).unwrap().published, 1);
+     }
+@@ -5565,7 +5567,7 @@ fn the_change_set_rule_follows_the_shared_cases() {
+             let missing = step.get("missing").map(&names).unwrap_or_default();
+             for path in names(&step["settled"]).iter().chain(&names(&step["pending"])).chain(&missing) { waiting.settle(path); }
+             for path in names(&step["pending"]) { waiting.note(&path, at, limit); }
+-            for path in &missing { waiting.note_history(path, at, limit); }
++            if missing.is_empty() { waiting.unblock(); } else { waiting.block(at, missing.iter().cloned()); }
+             assert_eq!((waiting.holds(at, limit), waiting.overdue(at, limit)), (step["holds"].as_bool().unwrap(), names(&step["overdue"])), "{} at {at}", case["name"]);
+         }
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index 1f9f4d4..41bc78a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -18,7 +18,7 @@ use semio_framework_replica_git::{committed::{committed_blobs, Committed}, histo
+ use semio_framework_replica_tiers::{EchoVerdict, OWN_RECORD_FRESH_MILLISECONDS, ancestry_policy, blind_put_policy, applied_run_continuous, kept_burst, kept_burst_policy, kept_reapply, put_base_verdict, kept_reapply_mode, kept_clash_older_policy, kept_clash_verdict, blind_put_verdict, content_first_seen, git_blob_id, replay_verdict, file_before_apply, kept_edit_verdict, publish_base_verdict, REBASELINE_FILE, RESYNCED_FILE, echo_revert_verdict, echo_revert_window_seconds, jump_leftover, lift_resync_verdict, rebaseline_verdict, ring_holds, stale_base_floor_milliseconds, stale_base_is_stale, stale_base_slack_seconds, stale_writer_grace_seconds, stale_writer_holds, unproven_revert_is_stale};
+ use semio_framework_watch_policy::Admit;
+ use serde_json::{Value, json};
+-use std::{fs, io, collections::{HashMap, HashSet}, path::Path};
++use std::{fs, io, collections::{BTreeMap, HashMap, HashSet}, path::Path};
+ use crate::unpublished::UnpublishedSteps;
+ 
+ pub trait Publish {
+@@ -213,10 +213,12 @@ impl PublishSteps for Replica {
+                 self.faults.note(faults::Fault { kind: "partial-change-set", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+             }
+         }
+-        let open: Vec<(&String, u64)> = self.waiting.rows.iter().filter(|(_, row)| row.open).map(|(path, row)| (path, row.since)).collect();
++        let blocked = self.waiting.blocked.as_ref();
++        let mut open: BTreeMap<&String, u64> = self.waiting.rows.iter().filter(|(_, row)| row.open).map(|(path, row)| (path, row.since)).collect();
++        if let Some((since, paths)) = blocked { for path in paths { let at = open.entry(path).or_insert(*since); *at = (*at).min(*since); } }
+         let content = if open.is_empty() { String::new() } else {
+             let (done, total) = self.history.progress().unwrap_or_default();
+-            serde_json::json!({"version": 1, "count": open.len(), "sinceMs": open.iter().map(|row| row.1).min(), "history": {"done": done, "total": total, "failed": self.history.failed(), "missing": self.waiting.rows.values().any(|row| row.open && row.history)}, "paths": open.iter().take(20).map(|row| row.0).collect::<Vec<_>>()}).to_string()
++            serde_json::json!({"version": 1, "count": open.len(), "sinceMs": open.values().min(), "history": {"done": done, "total": total, "failed": self.history.failed(), "missing": blocked.is_some()}, "paths": open.keys().take(20).collect::<Vec<_>>()}).to_string()
+         };
+         if content == self.pending_shown { return; }
+         let file = self.settings.worktree.join(".cache").join("f").join("publish-pending.json");
+@@ -264,6 +266,7 @@ impl PublishSteps for Replica {
+         let mut replay_held = 0usize;
+         let mut history_set: Option<Result<std::sync::Arc<history_paths::Set>, Committed>> = None;
+         let mut history_tip: Option<String> = None;
++        let mut unjudged: Vec<String> = Vec::new();
+         let held_set_limit = blind_put_policy("heldSetMilliseconds");
+         { let root = self.settings.worktree.clone(); self.waiting.prune(wall_ms as u64, held_set_limit, |path| fs::symlink_metadata(absolute(&root, path)).is_err()); }
+         let replay_started = std::time::Instant::now();
+@@ -538,7 +541,7 @@ impl PublishSteps for Replica {
+                     _ if fs::symlink_metadata(self.settings.worktree.join(".git")).is_err() => None,
+                     Some(None) => {
+                         let set = history_set.get_or_insert_with(|| self.history.current(Process, &self.settings.worktree, &self.settings.worktree.join(".cache").join("f").join("history-paths.txt"), &ancestry_policy().refs, self.history_wait.unwrap_or(replay_budget)));
+-                        match set { Err(Committed::NoGit) => None, Err(_) => { report.retry.push(path.clone()); self.waiting.note_history(path, wall_ms as u64, held_set_limit); continue; } Ok(set) if !set.contains(path) => None, Ok(_) => Some(None) }
++                        match set { Err(Committed::NoGit) => None, Err(_) => { report.retry.push(path.clone()); unjudged.push(path.clone()); continue; } Ok(set) if !set.contains(path) => None, Ok(_) => Some(None) }
+                     }
+                     other => other,
+                 };
+@@ -824,9 +827,15 @@ impl PublishSteps for Replica {
+             let reason = format!("{replay_held} puts without a base wait for a later round: a round checks at most {} against the committed history within {} ms, nothing is published unchecked / {replay_held} Puts ohne Basis warten auf eine spätere Runde: eine Runde prüft höchstens {} gegen die festgeschriebene Geschichte innerhalb von {} ms, nichts wird ungeprüft veröffentlicht", blind_put_policy("replayMaximumPaths"), replay_budget.as_millis(), blind_put_policy("replayMaximumPaths"), replay_budget.as_millis());
+             self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+         }
++        let mut blind = false;
++        if (!events.is_empty() || !unjudged.is_empty() || self.waiting.blocked.is_some()) && fs::symlink_metadata(self.settings.worktree.join(".git")).is_ok() {
++            let set = history_set.get_or_insert_with(|| self.history.current(Process, &self.settings.worktree, &self.settings.worktree.join(".cache").join("f").join("history-paths.txt"), &ancestry_policy().refs, self.history_wait.unwrap_or(replay_budget)));
++            blind = matches!(set, Err(Committed::Error));
++            if blind { self.waiting.block(wall_ms as u64, events.iter().map(|event| event.path.clone()).chain(unjudged)); } else { self.waiting.unblock(); }
++        }
+         self.show_pending(wall_ms as u64, held_set_limit);
+         let changes_known = self.undiscovered && (events.iter().any(|event| event.base.is_some()) || !deletions.is_empty());
+-        if changes_known || self.waiting.holds(wall_ms as u64, held_set_limit) {
++        if changes_known || (blind && !events.is_empty()) || self.waiting.young(wall_ms as u64, held_set_limit) {
+             let names: HashSet<String> = events.drain(..).map(|event| event.path).collect();
+             updates.retain(|(path, _)| !names.contains(path));
+             report.retry.extend(names);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index 630a380..882950e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -291,15 +291,27 @@ function waitingFor(replica:ReplicaV1):WaitingV1{
+ /** 🧩️ Whether the change set of this round stays back: a path the publisher is still deciding on is young, or the files without a row are not listed yet and the set changes a known file.
+  * @see ./🧩️change-set/🧬️schema/🔣️.json `ChangeSetCase` */
+ function changeSetHeldV1(replica:ReplicaV1,events:readonly FleetEventV1[]):boolean{
+- return waitingFor(replica).holds(replica.settings.now())||undiscoveredOf.has(replica)&&events.some(event=>"base" in event&&event.base!==null&&event.base!==undefined);
++ return waitingFor(replica).young(replica.settings.now())||undiscoveredOf.has(replica)&&events.some(event=>"base" in event&&event.base!==null&&event.base!==undefined);
++}
++
++/** 📚️ Whether the round may not judge what it publishes: the history set of the tip is missing. Asked whenever something is about to leave or is already held for it.
++ * @see ./🧩️change-set/🧬️schema/🔣️.json `ChangeSetCase` */
++async function historyHeldV1(replica:ReplicaV1,events:readonly FleetEventV1[],unjudged:readonly string[],signal?:AbortSignal):Promise<boolean>{
++ const waiting=waitingFor(replica),{worktree}=replica.settings;
++ if(events.length===0&&unjudged.length===0&&waiting.blocked===undefined||!existsSync(join(worktree,".git")))return false;
++ const held=await historyPathsV1(worktree,{signal,waitMilliseconds:BLIND_PUT_POLICY_V1.replayTimeoutMilliseconds})==="error";
++ if(held)waiting.block(replica.settings.now(),[...events.map(event=>event.path),...unjudged]);else waiting.unblock();
++ return held;
+ }
+ 
+ /** 📮️ Keeps `.cache/f/publish-pending.json`, which `status` reads: what the publisher is still deciding on, since when, and how far the history set is; names the files a set left without after the limit. */
+ async function showPendingV1(replica:ReplicaV1):Promise<void>{
+- const waiting=waitingFor(replica),open=[...waiting.rows].filter(([,row])=>row.open).sort(([left],[right])=>left.localeCompare(right)),file=join(replica.settings.worktree,".cache","f","publish-pending.json");
++ const waiting=waitingFor(replica),blocked=waiting.blocked,since=new Map([...waiting.rows].filter(([,row])=>row.open).map(([path,row])=>[path,row.since]));
++ for(const path of blocked?.paths??[])since.set(path,Math.min(since.get(path)??blocked!.since,blocked!.since));
++ const open=[...since].sort(([left],[right])=>left.localeCompare(right)),file=join(replica.settings.worktree,".cache","f","publish-pending.json");
+  const overdue=waiting.overdue(replica.settings.now());
+  if(overdue.length>0){const names=overdue.slice(0,3).join(", ");noteOnce(replica,`blocked:partial-change-set:${names}`,{event:"blocked",reason:"partial-change-set",count:overdue.length,message:`the change set left without ${overdue.length} undecided files (${names}) / der Änderungssatz ging ohne ${overdue.length} unentschiedene Dateien hinaus (${names})`});}
+- const content=open.length===0?"":JSON.stringify({version:1,count:open.length,sinceMs:Math.min(...open.map(([,row])=>row.since)),history:{...historyProgressV1(replica.settings.worktree),missing:open.some(([,row])=>row.history)},paths:open.slice(0,20).map(([path])=>path)});
++ const content=open.length===0?"":JSON.stringify({version:1,count:open.length,sinceMs:Math.min(...open.map(([,at])=>at)),history:{...historyProgressV1(replica.settings.worktree),missing:blocked!==undefined},paths:open.slice(0,20).map(([path])=>path)});
+  if(content===(pendingShown.get(replica)??""))return;
+  pendingShown.set(replica,content);
+  if(content==="")await rm(file,{force:true});
+@@ -2812,6 +2824,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+  const deleting=new Set(deletions);
+  let fenced:Promise<CatchUpV1>|undefined;
+  const fence=():Promise<CatchUpV1>=>fenced??=catchUpV1(replica,signal),guarded=(path:string,_current:StateEntry|undefined):boolean=>!path.startsWith(".git/");
++ const unjudged:string[]=[];
+  const waiting=waitingFor(replica),rowless=(index:number):number=>newPathOf(replica,replica.book.name(found.ids[index]!))?0:1;
+  waiting.prune(replica.settings.now(),path=>!existsSync(absolute(worktree,path)));
+  const order=Array.from({length:found.length},(_,index)=>index).sort((left,right)=>publishClassV1(replica.book.name(found.ids[left]!))-publishClassV1(replica.book.name(found.ids[right]!))||rowless(left)-rowless(right)||left-right);
+@@ -2933,7 +2946,7 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+     const head=replica.manifest.get(entry.path),blind=blinds.get(entry.path),sameHead=head?.operation==="put"&&shortSha(head.sha256)===shortSha(item.sha256);
+     if(blind?.verdict==="hold"){retry.push(entry.path);noteOnce(replica,`blocked:${entry.path}:journal-unread`,{event:"blocked",path:entry.path,reason:"journal-unread",message:"the journal of the store cannot be read, nothing of this path is published / das Journal des Stores ist nicht lesbar, von diesem Pfad wird nichts veröffentlicht"});return;}
+     const replay=replays.get(entry.path);
+-    if(replay?.verdict==="retry"){if(replay.missing===true)waiting.noteHistory(entry.path,replica.settings.now());else waiting.note(entry.path,replica.settings.now());}
++    if(replay?.verdict==="retry"){if(replay.missing===true)unjudged.push(entry.path);else waiting.note(entry.path,replica.settings.now());}
+     if(replay?.verdict==="retry"&&replay.later===true){retry.push(entry.path);return;}
+     if(replay?.verdict==="retry"){retry.push(entry.path);noteOnce(replica,`blocked:${entry.path}:replay-check`,{event:"blocked",path:entry.path,reason:"replay-check",message:`${entry.path}: the committed history or the journal could not be read in time, nothing is published and the check is repeated / ${entry.path}: die festgeschriebene Geschichte oder das Journal war nicht rechtzeitig lesbar, nichts wird veröffentlicht und die Prüfung wiederholt`});return;}
+     if(replay?.verdict==="replay"&&replay.head!==null&&!revert&&!(sameHead&&head!==undefined)){
+@@ -3115,8 +3128,10 @@ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:reado
+   for(let at=updates.length-1;at>=0;at--)if(unkept.has(updates[at]![0]))updates.splice(at,1);
+   retry.push(...unkept);
+   });
++  const blind=await historyHeldV1(replica,events,unjudged,signal);
+   await showPendingV1(replica);
+-  if(events.length>0&&changeSetHeldV1(replica,events)){
++  if(events.length>0&&(blind||changeSetHeldV1(replica,events))){
++   retry.push(...deletions);deletions.length=0;
+    for(const [path,,fresh] of updates)if(fresh)retry.push(path);
+    updates.splice(0,updates.length,...updates.filter(update=>!update[2]));
+    events.length=0;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🟦️.ts
+index 40a17d1..7c469ab 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🟦️.ts
+@@ -1,24 +1,29 @@
+ /** 🧩️ The paths the publisher is still deciding on (twin of `Waiting` of the Rust engine): while one of them is young, the change set of the round stays back.
+  * @see ./🧬️schema/🔣️.json `ChangeSetCase` */
+-export type WaitingRowV1={since:number;last:number;open:boolean;history:boolean};
++export type WaitingRowV1={since:number;last:number;open:boolean};
+ 
+ export class WaitingV1{
+  readonly rows=new Map<string,WaitingRowV1>();
++ blocked:{since:number;paths:Set<string>}|undefined;
+  constructor(readonly limitMs:number){}
+  /** ⏳️ The publisher could not decide on the path in this round. */
+  note(path:string,now:number):void{
+   const row=this.rows.get(path);
+-  if(row===undefined||now-row.last>=this.limitMs)this.rows.set(path,{since:now,last:now,open:true,history:false});
+-  else{row.last=now;row.open=true;row.history=false;}
++  if(row===undefined||now-row.last>=this.limitMs)this.rows.set(path,{since:now,last:now,open:true});
++  else{row.last=now;row.open=true;}
+  }
+- /** 📚️ The history set is missing: that is the publisher's own fault, no limit lets changed files leave without this path. */
+- noteHistory(path:string,now:number):void{this.note(path,now);this.rows.get(path)!.history=true;}
++ /** 📚️ The history set of the tip is missing: the publisher's own fault, so no limit lets anything it cannot judge leave; `paths` are what it holds back. */
++ block(now:number,paths:Iterable<string>):void{const held=this.blocked??={since:now,paths:new Set<string>()};for(const path of paths)held.paths.add(path);}
++ /** 📚️ The history set is there again. */
++ unblock():void{this.blocked=undefined;}
+  /** ✅️ The path is looked at again: it is open only if it is noted again. */
+  settle(path:string):void{const row=this.rows.get(path);if(row!==undefined)row.open=false;}
+  /** 🧹️ Forgets paths that are gone or were left alone for the limit. */
+- prune(now:number,gone:(path:string)=>boolean):void{for(const [path,row] of this.rows)if(gone(path)||!(row.open&&row.history)&&now-row.last>=this.limitMs)this.rows.delete(path);}
++ prune(now:number,gone:(path:string)=>boolean):void{for(const [path,row] of this.rows)if(gone(path)||now-row.last>=this.limitMs)this.rows.delete(path);}
++ /** ⏳️ Whether a path that was not stable or is held for churn is still young. */
++ young(now:number):boolean{for(const row of this.rows.values())if(row.open&&now-row.since<this.limitMs)return true;return false;}
+  /** ✋️ Whether the set of this round stays back. */
+- holds(now:number):boolean{for(const row of this.rows.values())if(row.open&&(row.history||now-row.since<this.limitMs))return true;return false;}
++ holds(now:number):boolean{return this.blocked!==undefined||this.young(now);}
+  /** 🕰️ The paths the set leaves without after the limit. */
+- overdue(now:number):string[]{return [...this.rows].filter(([,row])=>row.open&&!row.history&&now-row.since>=this.limitMs).map(([path])=>path).sort();}
++ overdue(now:number):string[]{return [...this.rows].filter(([,row])=>row.open&&now-row.since>=this.limitMs).map(([path])=>path).sort();}
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🦀️.rs
+index b97a101..78bdf98 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🦀️.rs
+@@ -1,34 +1,35 @@
+ //! 🧩️ The paths the publisher is still deciding on (twin of `WaitingV1`): while one of them is young, the change set of the round stays back.
+ //! @see ./🧬️schema/🔣️.json `ChangeSetCase`
+ 
+-use std::collections::BTreeMap;
++use std::collections::{BTreeMap, BTreeSet};
+ 
+-/// 🕰️ Since when a path is undecided, when it last was, whether it still is and whether the history set is what is missing.
++/// 🕰️ Since when a path is undecided, when it last was and whether it still is.
+ #[derive(Clone, Copy, Debug)]
+-pub struct Row { pub since: u64, pub last: u64, pub open: bool, pub history: bool }
++pub struct Row { pub since: u64, pub last: u64, pub open: bool }
+ 
+ /// ⏳️ The undecided paths of one publisher.
+ #[derive(Debug, Default)]
+-pub struct Waiting { pub rows: BTreeMap<String, Row> }
++pub struct Waiting { pub rows: BTreeMap<String, Row>, pub blocked: Option<(u64, BTreeSet<String>)> }
+ 
+ impl Waiting {
+     /// ⏳️ The publisher could not decide on the path in this round.
+     pub fn note(&mut self, path: &str, now: u64, limit: u64) {
+-        let fresh = Row { since: now, last: now, open: true, history: false };
++        let fresh = Row { since: now, last: now, open: true };
+         let row = self.rows.entry(path.to_owned()).or_insert(fresh);
+-        if now.saturating_sub(row.last) >= limit { *row = fresh; } else { (row.last, row.open, row.history) = (now, true, false); }
+-    }
+-    /// 📚️ The history set is missing: that is the publisher's own fault, no limit lets changed files leave without this path.
+-    pub fn note_history(&mut self, path: &str, now: u64, limit: u64) {
+-        self.note(path, now, limit);
+-        if let Some(row) = self.rows.get_mut(path) { row.history = true; }
++        if now.saturating_sub(row.last) >= limit { *row = fresh; } else { (row.last, row.open) = (now, true); }
+     }
++    /// 📚️ The history set of the tip is missing: the publisher's own fault, so no limit lets anything it cannot judge leave; `paths` are what it holds back.
++    pub fn block(&mut self, now: u64, paths: impl IntoIterator<Item = String>) { self.blocked.get_or_insert_with(|| (now, BTreeSet::new())).1.extend(paths); }
++    /// 📚️ The history set is there again.
++    pub fn unblock(&mut self) { self.blocked = None; }
+     /// ✅️ The path is looked at again: it is open only if it is noted again.
+     pub fn settle(&mut self, path: &str) { if let Some(row) = self.rows.get_mut(path) { row.open = false; } }
+     /// 🧹️ Forgets paths that are gone or were left alone for the limit.
+-    pub fn prune(&mut self, now: u64, limit: u64, gone: impl Fn(&str) -> bool) { self.rows.retain(|path, row| !gone(path) && (row.open && row.history || now.saturating_sub(row.last) < limit)); }
++    pub fn prune(&mut self, now: u64, limit: u64, gone: impl Fn(&str) -> bool) { self.rows.retain(|path, row| !gone(path) && now.saturating_sub(row.last) < limit); }
++    /// ⏳️ Whether a path that was not stable or is held for churn is still young.
++    pub fn young(&self, now: u64, limit: u64) -> bool { self.rows.values().any(|row| row.open && now.saturating_sub(row.since) < limit) }
+     /// ✋️ Whether the set of this round stays back.
+-    pub fn holds(&self, now: u64, limit: u64) -> bool { self.rows.values().any(|row| row.open && (row.history || now.saturating_sub(row.since) < limit)) }
++    pub fn holds(&self, now: u64, limit: u64) -> bool { self.blocked.is_some() || self.young(now, limit) }
+     /// 🕰️ The paths the set leaves without after the limit.
+-    pub fn overdue(&self, now: u64, limit: u64) -> Vec<String> { self.rows.iter().filter(|(_, row)| row.open && !row.history && now.saturating_sub(row.since) >= limit).map(|(path, _)| path.clone()).collect() }
++    pub fn overdue(&self, now: u64, limit: u64) -> Vec<String> { self.rows.iter().filter(|(_, row)| row.open && now.saturating_sub(row.since) >= limit).map(|(path, _)| path.clone()).collect() }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🟦️.ts
+index d8b51a5..99a300a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧪️tests/🟦️.ts
+@@ -15,7 +15,7 @@ for(const row of shared.cases)test(row.name,()=>{
+   const missing=(step as {missing?:string[]}).missing??[];
+   for(const path of [...step.settled,...step.pending,...missing])waiting.settle(path);
+   for(const path of step.pending)waiting.note(path,step.at);
+-  for(const path of missing)waiting.noteHistory(path,step.at);
++  if(missing.length>0)waiting.block(step.at,missing);else waiting.unblock();
+   expect({at:step.at,holds:waiting.holds(step.at),overdue:waiting.overdue(step.at)}).toEqual({at:step.at,holds:step.holds,overdue:step.overdue});
+  }
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧬️schema/🔣️.json
+index be09297..f400fe3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧩️change-set/🧬️schema/🔣️.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "title": "ChangeSetCase",
+-  "description": "EN: one publish round is one change set. A path the publisher itself is still deciding on (the committed history is not read yet, the file was not stable, it is held for churn) keeps the whole set back, so a changed file never leaves before the new file it needs. After `heldSetMilliseconds` of `BlindPutPolicy` the set leaves without it and the finding names it; a path that stays undecided does not hold again until it was left alone for that long. A missing history set is not a reason about one file: it holds without a limit, `status` says why. A publisher cannot tell which changes of one round belong together, so the whole round waits. Not covered: a writer that saves the importer in one round and creates the module in a later one. DE: Eine Veröffentlichungsrunde ist ein Änderungssatz. Solange der Publisher über einen Pfad noch entscheidet, wartet der ganze Satz; nach der Frist geht er ohne ihn hinaus und der Befund nennt ihn. Nicht abgedeckt: Wer den Importeur in einer Runde speichert und das Modul erst in einer späteren anlegt.",
++  "description": "EN: one publish round is one change set. A path the publisher itself is still deciding on (the committed history is not read yet, the file was not stable, it is held for churn) keeps the whole set back, so a changed file never leaves before the new file it needs. After `heldSetMilliseconds` of `BlindPutPolicy` the set leaves without it and the finding names it; a path that stays undecided does not hold again until it was left alone for that long. A missing history set of the current tip is not a reason about one file: while it lasts no put and no link leaves, and no delete in a round that has one; a round of deletes only leaves. It holds without a limit and `status` says why (`missing` of a step names what is held; a step without it has the set). A publisher cannot tell which changes of one round belong together, so the whole round waits. Not covered: a writer that saves the importer in one round and creates the module in a later one. DE: Eine Veröffentlichungsrunde ist ein Änderungssatz. Solange der Publisher über einen Pfad noch entscheidet, wartet der ganze Satz; nach der Frist geht er ohne ihn hinaus und der Befund nennt ihn. Nicht abgedeckt: Wer den Importeur in einer Runde speichert und das Modul erst in einer späteren anlegt.",
+   "type": "object",
+   "required": ["limitMs", "cases"],
+   "properties": {

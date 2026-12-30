@@ -10,15 +10,15 @@ Feature: EN 1993 joint plates and foundation blocks
 
     Examples:
       | entity       | check                                    | utilisation        |
-      | plate-fin    | en1993.1-8.3.6.plate.plate-fin           | 0.1731315939472695 |
-      | plate-fin    | en1993.1-8.3.10.plateblock.plate-fin     | 0.0965502026989369 |
-      | plate-fin    | en1993.1-8.4.5.plateweld.plate-fin       | 0.0819398772863447 |
+      | plate-fin    | en1993.1-8.3.6.plate.plate-fin           | 0.43571162590739576|
+      | plate-fin    | en1993.1-8.3.10.plateblock.plate-fin     | 0.2429830676222795 |
+      | plate-fin    | en1993.1-8.4.5.plateweld.plate-fin       | 0.2062139921726793 |
       | plate-flange | en1993.1-8.3.6.plate.plate-flange        | 0.6355307444352929 |
       | plate-flange | en1993.1-1.6.2.3.platenet.plate-flange   | 0.4854026416854391 |
       | block-bp     | en1993.1-8.6.2.grout.block-bp            | 0.5                |
       | block-bp     | en1993.1-8.6.2.bearing.block-bp          | 0.2426534843882751 |
       | block-bp     | en1993.1-8.6.2.anchort.block-bp          | 0.1229540446962543 |
-      | block-bp     | en1993.1-8.6.2.anchorv.block-bp          | 0.2677225166773279 |
+      | block-bp     | en1993.1-8.6.2.anchorv.block-bp          | 0.7615881892361789 |
       | block-bp     | en1993.1-8.6.2.cbend.block-bp            | 0.16513007058341486 |
       | block-bp     | en1993.1-8.6.2.tbend.block-bp            | 0.1229540446962543 |
       | block-bp     | en1993.1-8.6.2.mjrd.block-bp             | 0.3592883216923917 |

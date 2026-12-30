@@ -4,48 +4,43 @@
  * painted by the viewport's surface rule, light rig and outline rule.
  * @see https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html */
 import { BufferAttribute, BufferGeometry, Color, EdgesGeometry, type MeshStandardMaterial } from "@semio-tech/ui-react";
+import { modelGlbStepsV1 } from "../../../../🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
+import { hasGlbFraming } from "../../../../../../../../../../🔨️modules/🧊️3d/🗿️model/glb-framing.ts";
 import { crc32 } from "../../../../../../../../../../🔨️modules/🗜️deflate/🎒️zip/🟦️.ts";
 import { glbOutlineCreaseDegreesV1 } from "../../../../🌐️World3dHost/🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
 import { worldGltfMaterialUnauthoredV1 } from "../../../../🌐️World3dHost/🧩️glb-surface/🎨️material/🟦️.ts";
 import { world3dLightRigV1 } from "../../../../🌐️World3dHost/☀️lighting/🟦️.ts";
 
-export const MESH_PARTS_MEDIA_TYPE = "application/vnd.semio.mesh-parts+json";
+import { MeshPartFaultV1 } from "./📋️contract.ts";
+
 export type MeshFormatV1 = "glb" | "gltf" | "obj" | "stl" | "ply" | "png";
+
+
 type Vector = [number, number, number];
 type Json = Record<string, any>;
 export type MeshPartV1 = Readonly<{ name: string; url: string; translation: Vector; rotation: [number, number, number, number]; scale: Vector }>;
-export type MeshPartsV1 = Readonly<{ format: MeshFormatV1; parts: readonly MeshPartV1[] }>;
+export type MeshPartsV1 = Readonly<{ format: MeshFormatV1; parts: readonly MeshPartV1[]; revision?: string }>;
 
 const MEDIA: Readonly<Record<MeshFormatV1, string>> = { glb: "model/gltf-binary", gltf: "model/gltf+json", obj: "model/obj", stl: "model/stl", ply: "application/x-ply", png: "image/png" };
+import { BREP_ASSEMBLY_EXTENSION, MAX_BREP_ASSEMBLY_PARTS, type BrepAssemblyPart } from "../../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-assembly.ts";
+import { GLB_BREP_SOURCE_EXTENSION, GLB_BREP_TOPOLOGY_EXTENSION } from "../../../../../../../../../../🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🧬️schema/solid-exchange/glb-attachments.ts";
+import { readBrepAttachments } from "./📋️brep-assembly.ts";
+
 const SLICE_MILLISECONDS = 16;
 const BATCH = 4_096;
 const STL_UNITS_PER_METRE = 1_000;
-
-/** 🚫️ A part whose geometry is missing or unreadable; nothing is written. */
-export class MeshPartFaultV1 extends Error {
-  readonly part: string;
-
-  constructor(part: string, cause?: unknown) {
-    super(`mesh-parts.unreadable:${part}`, { cause });
-    this.name = "MeshPartFaultV1";
-    this.part = part;
-  }
-}
-
-/** 🗣️ What a person is told about {@link MeshPartFaultV1}. */
-export const meshPartFaultTextV1 = (part: string): Readonly<{ en: string; de: string }> => ({
-  en: `Nothing was exported: the geometry of “${part}” is missing or unreadable.`,
-  de: `Nichts wurde exportiert: Die Geometrie von „${part}“ fehlt oder ist unlesbar.`,
-});
 
 export function decodeMeshPartsV1(text: string): MeshPartsV1 {
   const plan = JSON.parse(text) as Json;
   const vector = (value: unknown, length: number) => Array.isArray(value) && value.length === length && value.every((entry) => Number.isFinite(entry));
   if (plan?.version !== 1 || !Object.hasOwn(MEDIA, plan.format) || !Array.isArray(plan.parts) || plan.parts.length === 0 ||
-    !plan.parts.every((part: Json) => typeof part.name === "string" && typeof part.url === "string" && vector(part.translation, 3) && vector(part.rotation, 4) && vector(part.scale, 3))) {
+    !plan.parts.every((part: Json | null) => part !== null && typeof part.name === "string" && typeof part.url === "string" && vector(part.translation, 3) && vector(part.rotation, 4) && vector(part.scale, 3))) {
     throw new Error("mesh-parts.invalid-plan");
   }
-  return { format: plan.format, parts: plan.parts };
+  const { format, parts, revision } = plan;
+  if (!parts.some((part: MeshPartV1) => part.url.startsWith("semio-blob:"))) return { format, parts };
+  if (typeof revision !== "string" || !/^[a-f0-9]{64}$/.test(revision)) throw new Error("mesh-parts.revision-missing");
+  return { format, parts, revision };
 }
 
 type Control = Readonly<{ signal: AbortSignal; progress: (completed: number, total: number) => void }>;
@@ -81,7 +76,7 @@ function decoded(uri: string): Uint8Array {
 
 const isGlb = (bytes: Uint8Array): boolean => bytes.length >= 20 && new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true) === 0x46546c67;
 
-function model(bytes: Uint8Array): Model {
+function model(bytes: Uint8Array, allowMeshoptFallback = false): Model {
   let json = bytes, binary: Uint8Array | undefined;
   if (isGlb(bytes)) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -93,10 +88,55 @@ function model(bytes: Uint8Array): Model {
   const document = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(json)) as Json;
   const buffers = ((document.buffers ?? []) as Json[]).map((buffer, index) => {
     const data = buffer.uri === undefined ? (index === 0 ? binary : undefined) : decoded(buffer.uri);
+    if (data === undefined && allowMeshoptFallback && buffer.uri === undefined && document.extensionsRequired?.includes("EXT_meshopt_compression") && document.bufferViews?.some((view: Json) => view.extensions?.EXT_meshopt_compression)) return new Uint8Array();
     if (data === undefined || data.length < buffer.byteLength) throw new Error("mesh-parts.missing-buffer");
     return data.subarray(0, buffer.byteLength);
   });
   return { document, buffers };
+}
+
+const MAXIMUM_MESHOPT_DECODED_BYTES = 64 * 1024 * 1024;
+
+async function normalizeMeshopt(models: readonly Model[], parts: readonly MeshPartV1[], signal: AbortSignal, pace: Pace): Promise<void> {
+  const pending: { model: Model; part: MeshPartV1; view: Json; compressed: Json; source: Uint8Array; size: number }[] = [];
+  let total = 0;
+  for (const [modelIndex, model] of models.entries()) for (const view of model.document.bufferViews ?? []) {
+    const compressed = view.extensions?.EXT_meshopt_compression;
+    if (!compressed) continue;
+    const size = compressed.count * compressed.byteStride;
+    const buffer = model.buffers[compressed.buffer], offset = compressed.byteOffset ?? 0, length = compressed.byteLength;
+    if (!Number.isSafeInteger(size) || size <= 0 || !Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length) || length <= 0 || !buffer || offset > buffer.length - length) throw new MeshPartFaultV1(parts[modelIndex]!.name, new Error("mesh-parts.compressed"));
+    total += size;
+    if (total > MAXIMUM_MESHOPT_DECODED_BYTES) throw new MeshPartFaultV1(parts[modelIndex]!.name, new Error("mesh-parts.compressed-extent"));
+    pending.push({ model, part: parts[modelIndex]!, view, compressed, source: buffer.subarray(offset, offset + length), size });
+  }
+  if (!pending.length) return;
+  signal.throwIfAborted();
+  const worker = new Worker(new URL("./🧵️meshopt-worker/🟦️.ts", import.meta.url), { type: "module" });
+  try {
+    for (const [index, item] of pending.entries()) {
+      await pace(0.4 + 0.2 * (index / pending.length));
+      const source = item.source.slice();
+      const bytes = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const cleanup = () => { signal.removeEventListener("abort", abort); worker.onmessage = null; worker.onerror = null; };
+        const abort = () => { cleanup(); reject(signal.reason); };
+        worker.onmessage = event => { cleanup(); const value = event.data as { bytes?: ArrayBuffer; error?: string }; if (!(value.bytes instanceof ArrayBuffer) || value.bytes.byteLength !== item.size) reject(new Error(value.error ?? "mesh-parts.compressed")); else resolve(value.bytes); };
+        worker.onerror = () => { cleanup(); reject(new Error("mesh-parts.compressed")); };
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) { abort(); return; }
+        try { worker.postMessage({ source: source.buffer, count: item.compressed.count, stride: item.compressed.byteStride, mode: item.compressed.mode, filter: item.compressed.filter ?? "NONE" }, [source.buffer]); } catch (error) { cleanup(); reject(error); }
+      }).catch(error => { signal.throwIfAborted(); throw new MeshPartFaultV1(item.part.name, error); });
+      signal.throwIfAborted();
+      item.view.buffer = item.model.buffers.push(new Uint8Array(bytes)) - 1;
+      item.view.byteOffset = 0;
+      const { EXT_meshopt_compression: _compressed, ...extensions } = item.view.extensions;
+      if (Object.keys(extensions).length) item.view.extensions = extensions; else delete item.view.extensions;
+    }
+    for (const { document } of models) for (const key of ["extensionsUsed", "extensionsRequired"]) if (Array.isArray(document[key])) {
+      document[key] = document[key].filter((name: string) => name !== "EXT_meshopt_compression");
+      if (!document[key].length) delete document[key];
+    }
+  } finally { worker.terminate(); }
 }
 
 const roots = (document: Json): number[] => {
@@ -118,10 +158,21 @@ function shiftedTextures(value: unknown, by: number): unknown {
   if (typeof value !== "object" || value === null) return value;
   return Object.fromEntries(Object.entries(value).map(([key, entry]) => [
     key,
-    key.endsWith("Texture") && typeof (entry as Json)?.index === "number"
+    key === "extras" ? entry : key.endsWith("Texture") && typeof (entry as Json)?.index === "number"
       ? { ...(shiftedTextures(entry, by) as Json), index: (entry as Json).index + by }
       : shiftedTextures(entry, by),
   ]));
+}
+
+function appendExtensionRows(target: Json, source: Json, name: string, table: string): number {
+  const incoming = source.extensions?.[name]?.[table];
+  if (!Array.isArray(incoming) || incoming.length === 0) return 0;
+  const extensions = target.extensions ??= {};
+  const extension = extensions[name] ??= {};
+  const rows = extension[table] ??= [];
+  const offset = rows.length;
+  for (const row of incoming) rows.push(row);
+  return offset;
 }
 
 /** 🧵️ Every part's document in one: nothing is re-encoded, so materials, textures and names survive. Each part hangs under one
@@ -132,9 +183,14 @@ async function merged(parts: readonly MeshPartV1[], models: readonly Model[], pa
   for (const table of tables) out[table] = [];
   const used = new Set<string>(), required = new Set<string>(), buffers: Uint8Array[] = [];
   let size = 0;
+  const breps: BrepAssemblyPart[] = [];
   for (const [index, { document, buffers: own }] of models.entries()) {
+    let attachments: Awaited<ReturnType<typeof readBrepAttachments>>;
+    try { attachments = await readBrepAttachments(document, own, () => pace(0.4 + 0.3 * (index / models.length))); } catch (error) { throw new MeshPartFaultV1(parts[index]!.name, error); }
     await pace(0.4 + 0.3 * (index / models.length));
     const base = Object.fromEntries(tables.map((table) => [table, out[table].length])) as Record<(typeof tables)[number], number>;
+    const variantOffset = appendExtensionRows(out, document, "KHR_materials_variants", "variants");
+    const lightOffset = appendExtensionRows(out, document, "KHR_lights_punctual", "lights");
     const starts = own.map((buffer) => {
       const padding = (4 - (size % 4)) % 4;
       if (padding > 0) buffers.push(new Uint8Array(padding)), (size += padding);
@@ -163,6 +219,14 @@ async function merged(parts: readonly MeshPartV1[], models: readonly Model[], pa
         if (moved.targets) moved.targets = moved.targets.map(attributes);
         const draco = moved.extensions?.KHR_draco_mesh_compression;
         if (draco) moved.extensions = { ...moved.extensions, KHR_draco_mesh_compression: { ...draco, bufferView: draco.bufferView + base.bufferViews } };
+        const variants = moved.extensions?.KHR_materials_variants;
+        if (variants) {
+          const mappings = variants.mappings.map((mapping: Json) => ({
+            ...mapping, material: mapping.material + base.materials,
+            variants: mapping.variants.map((variant: number) => variant + variantOffset),
+          }));
+          moved.extensions = { ...moved.extensions, KHR_materials_variants: { ...variants, mappings } };
+        }
         return moved;
       }) });
     }
@@ -177,14 +241,34 @@ async function merged(parts: readonly MeshPartV1[], models: readonly Model[], pa
     for (const image of document.images ?? []) out.images.push(image.bufferView === undefined ? image : { ...image, bufferView: image.bufferView + base.bufferViews });
     out.samplers.push(...(document.samplers ?? []));
     for (const { skin: _skin, camera: _camera, ...node } of document.nodes ?? []) {
-      out.nodes.push({ ...node, ...(node.mesh === undefined ? {} : { mesh: node.mesh + base.meshes }), ...(node.children ? { children: node.children.map((child: number) => child + base.nodes) } : {}) });
+      const moved: Json = { ...node };
+      if (node.mesh !== undefined) moved.mesh += base.meshes;
+      if (node.children) moved.children = node.children.map((child: number) => child + base.nodes);
+      const instancing = node.extensions?.EXT_mesh_gpu_instancing;
+      const light = node.extensions?.KHR_lights_punctual;
+      if (instancing || light) {
+        moved.extensions = { ...node.extensions };
+        if (instancing) moved.extensions.EXT_mesh_gpu_instancing = { ...instancing, attributes: attributes(instancing.attributes) };
+        if (light) moved.extensions.KHR_lights_punctual = { ...light, light: light.light + lightOffset };
+      }
+      out.nodes.push(moved);
     }
     const part = parts[index]!;
+    const wrapper = out.nodes.length;
+    const moved = (row: Omit<BrepAssemblyPart, "node">, node: number): BrepAssemblyPart => ({ node, ...(row.sourceBufferView === undefined ? {} : { sourceBufferView: row.sourceBufferView + base.bufferViews }), ...(row.topologyBufferView === undefined ? {} : { topologyBufferView: row.topologyBufferView + base.bufferViews }) });
+    if (attachments.single) breps.push(moved(attachments.single, wrapper));
+    for (const row of attachments.parts ?? []) breps.push(moved(row, row.node + base.nodes));
+    if (breps.length > MAX_BREP_ASSEMBLY_PARTS) throw new MeshPartFaultV1(part.name, new Error("mesh-parts.brep-assembly"));
     out.scenes[0].nodes.push(out.nodes.length);
     out.nodes.push({ name: part.name, ...posed(part), children: roots(document).map((node) => node + base.nodes) });
-    for (const name of document.extensionsUsed ?? []) used.add(name);
-    for (const name of document.extensionsRequired ?? []) required.add(name);
+    for (const name of document.extensionsUsed ?? []) {
+      if (name === GLB_BREP_SOURCE_EXTENSION || name === GLB_BREP_TOPOLOGY_EXTENSION) used.add(BREP_ASSEMBLY_EXTENSION); else used.add(name);
+    }
+    for (const name of document.extensionsRequired ?? []) {
+      if (name === GLB_BREP_SOURCE_EXTENSION || name === GLB_BREP_TOPOLOGY_EXTENSION) required.add(BREP_ASSEMBLY_EXTENSION); else required.add(name);
+    }
   }
+  if (breps.length) { (out.extensions ??= {})[BREP_ASSEMBLY_EXTENSION] = { parts: breps }; used.add(BREP_ASSEMBLY_EXTENSION); }
   for (const table of tables) if (out[table].length === 0) delete out[table];
   if (used.size > 0) out.extensionsUsed = [...used];
   if (required.size > 0) out.extensionsRequired = [...required];
@@ -575,21 +659,34 @@ export async function writeMeshPartsV1({ format, parts }: MeshPartsV1, { read, s
       throw new MeshPartFaultV1(part.name, error);
     }
   };
+  const unposed = (part: MeshPartV1) => part.translation.every((axis) => axis === 0) && part.rotation.join() === "0,0,0,1" && part.scale.every((axis) => axis === 1);
   for (const [index, part] of parts.entries()) {
     await pace(0.4 * (index / parts.length));
     const bytes = await readable(part, () => (part.url.startsWith("data:") ? decoded(part.url) : read(part.url, signal)));
     signal.throwIfAborted();
     sources.push(bytes);
-    models.push(await readable(part, () => model(bytes)));
+    const exact = format === "glb" && parts.length === 1 && unposed(part) && isGlb(bytes);
+    models.push(await readable(part, async () => {
+      const parsed = model(bytes, isGlb(bytes));
+      const compressed = (parsed.document.bufferViews ?? []).some((view: Json) => view.extensions?.EXT_meshopt_compression);
+      if (exact || compressed) {
+        if (!isGlb(bytes) || !hasGlbFraming(bytes)) throw new Error("mesh-parts.damaged-glb");
+        const steps = modelGlbStepsV1(part.name, "model/gltf-binary", bytes as Uint8Array<ArrayBuffer>, exact ? Number.MAX_SAFE_INTEGER : MAXIMUM_MESHOPT_DECODED_BYTES);
+        for (let step = steps.next(); !step.done; step = steps.next()) await pace(0.4 * step.value);
+        signal.throwIfAborted();
+      }
+      return parsed;
+    }));
   }
-  const unposed = (part: MeshPartV1) => part.translation.every((axis) => axis === 0) && part.rotation.join() === "0,0,0,1" && part.scale.every((axis) => axis === 1);
   let file: Blob;
   if (format === "glb" && parts.length === 1 && unposed(parts[0]!) && isGlb(sources[0]!)) {
     file = new Blob([sources[0] as BlobPart], { type: MEDIA.glb });
   } else if (format === "glb" || format === "gltf") {
+    await normalizeMeshopt(models, parts, signal, pace);
     const one = await merged(parts, models, pace);
     file = format === "glb" ? glbFile(one) : await gltfFile(one, pace);
   } else {
+    await normalizeMeshopt(models, parts, signal, pace);
     const surfaces: Surface[] = [];
     for (const [index, part] of parts.entries()) surfaces.push(await readable(part, () => surface(part, models[index]!, pace, 0.4 + 0.2 * (index / parts.length))));
     file = format === "png" ? await pngFile(surfaces, paint!, pace) : await { obj: objFile, stl: stlFile, ply: plyFile }[format](surfaces, pace);

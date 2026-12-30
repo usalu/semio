@@ -1,0 +1,5 @@
+import { test, expect } from "bun:test";
+import Ajv from "ajv";
+import { Database } from "bun:sqlite";
+import fixture from "./🔣️nested-overflow.json" with { type: "json" };
+test("shared observation owners retire independently", () => { const schema={type:"object",additionalProperties:false,required:["cases"],properties:{cases:{type:"array",items:{type:"object",additionalProperties:false,required:["id","owners","removed","remaining"],properties:{id:{type:"string"},owners:{type:"array",items:{type:"string"},uniqueItems:true},removed:{type:["string","null"]},remaining:{type:"array",items:{type:"string"},uniqueItems:true}}}}}}; expect(new Ajv({strict:false}).validate(schema,fixture)).toBe(true);const db=new Database(":memory:");try { for (const row of fixture.cases) { const result=db.query("select value from json_each(?1) where ?2 is null or value != ?2 order by value").all(JSON.stringify(row.owners),row.removed) as {value:string}[]; expect(result.map(r=>r.value)).toEqual([...row.remaining].sort()); } } finally { db.close(); } });

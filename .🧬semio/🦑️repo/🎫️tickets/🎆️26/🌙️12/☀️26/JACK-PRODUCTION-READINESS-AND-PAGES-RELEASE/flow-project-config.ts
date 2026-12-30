@@ -1,0 +1,1 @@
+import{readFile}from'node:fs/promises';const p='🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎁️browser-package/📦️packages/🦀️rust/📋️project.json',v=JSON.parse(await readFile(p,'utf8'));for(const n of ['test-browser','test-browser-clock','test-browser-ownership','declarations','wasm'])console.log(n,JSON.stringify(v.targets[n],null,2));

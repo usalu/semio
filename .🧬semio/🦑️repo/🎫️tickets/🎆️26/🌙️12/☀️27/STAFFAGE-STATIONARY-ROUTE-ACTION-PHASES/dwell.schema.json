@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Stationary route action",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["at", "clip", "durationS"],
+  "properties": {
+    "at": { "type": "number", "minimum": 0, "maximum": 1, "description": "Fraction of route length at which the action holds its anchor." },
+    "clip": { "type": "string", "minLength": 1, "description": "Authored action clip." },
+    "durationS": {
+      "description": "Null uses one authored clip duration; otherwise truncate or hold the final pose to fill this interval.",
+      "oneOf": [{ "type": "null" }, { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 }]
+    }
+  }
+}

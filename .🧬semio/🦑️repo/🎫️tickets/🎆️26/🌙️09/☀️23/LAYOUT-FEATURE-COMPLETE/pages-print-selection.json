@@ -1,0 +1,49 @@
+{
+  "document": "München Übersicht",
+  "stem": "München-Übersicht",
+  "sizeMm": [
+    210,
+    297
+  ],
+  "pageCount": 3,
+  "selected": [
+    1,
+    3
+  ],
+  "viewport": {
+    "width": 1600,
+    "height": 1000
+  },
+  "png": {
+    "300": {
+      "pixels": [
+        2481,
+        3508
+      ],
+      "metre": 11811
+    },
+    "600": {
+      "pixels": [
+        4961,
+        7016
+      ],
+      "metre": 23622
+    }
+  },
+  "locales": {
+    "en": {
+      "browser": "en-US",
+      "addPage": "Add Page",
+      "exportJson": "Export JSON",
+      "exportSvg": "Export SVG",
+      "exportPng": "Export PNG"
+    },
+    "de": {
+      "browser": "de-CH",
+      "addPage": "Seite hinzufügen",
+      "exportJson": "JSON exportieren",
+      "exportSvg": "SVG exportieren",
+      "exportPng": "PNG exportieren"
+    }
+  }
+}

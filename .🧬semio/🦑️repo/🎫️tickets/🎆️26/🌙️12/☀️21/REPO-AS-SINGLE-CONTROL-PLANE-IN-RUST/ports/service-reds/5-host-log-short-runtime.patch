@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪵️host-log/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪵️host-log/🟦️.ts
+@@ -33,7 +33,7 @@
+ });
+ 
+ test("without a declared machine state the log and the exit rows live under the .cache of the checkout, not in the swept runtime folder",()=>{
+- const root=realpathSync(mkdtempSync(join(tmpdir(),"hl-root-"))),runtime=realpathSync(mkdtempSync(join(tmpdir(),"hl-run-")));
++ const root=realpathSync(mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","hl-root-"))),runtime=realpathSync(mkdtempSync(join(process.platform==="win32"?tmpdir():"/tmp","hl-run-")));
+  try{
+   const found=hostEndpointsV1("impl",{XDG_RUNTIME_DIR:runtime},"linux",undefined,root);
+   expect(found.identity.state).toBe("");

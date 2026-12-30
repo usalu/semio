@@ -16,7 +16,7 @@ const FLAME_SIDES: usize = 16;
 const GUARD_HEIGHT: f64 = 0.4;
 
 /// 🔥 Plan origin (x, y) of localised fire `index` in the building frame: the fires stand in a row south-east of the slender elements.
-pub fn fire_origin(d: &super::model::En1991Snapshot, index: usize) -> (f64, f64) {
+pub fn fire_origin(d: &model::En1991Snapshot, index: usize) -> (f64, f64) {
     (d.depth + 2.0 * GAP + FIRE_SPACING * index as f64, d.width / 2.0 - 25.0)
 }
 
@@ -26,7 +26,7 @@ pub fn guard_eaves(shape: &super::envelope::RoofShape) -> (f64, f64) {
 }
 
 /// 🔁 Axle positions (m from the front axle) and axle load (N) of a fatigue model, `None` for an unknown model or lane.
-pub fn fatigue_axles(row: &super::model::FatigueModel, annex: super::norm::AnnexChoice) -> Option<(Vec<f64>, f64)> {
+pub fn fatigue_axles(row: &model::FatigueModel, annex: norm::AnnexChoice) -> Option<(Vec<f64>, f64)> {
     if !(1..=3).contains(&row.lane) {
         return None;
     }
@@ -38,7 +38,7 @@ pub fn fatigue_axles(row: &super::model::FatigueModel, annex: super::norm::Annex
 }
 
 /// 🔁 Fatigue vehicles: the footprint strip of the vehicle in the bridge gallery with a point load per axle and, for FLM1, the distributed load of the lane (EN 1991-2, 4.6).
-pub fn fatigue_models(ctx: &Ctx, out: &mut Out) {
+pub fn fatigue_models(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     for (index, row) in d.fatigue_models.iter().enumerate() {
         let Some((axles, axle_n)) = fatigue_axles(row, d.annex).filter(|_| out.own(&row.id)) else { continue };
@@ -77,7 +77,7 @@ pub fn fatigue_models(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🚛 Support collisions: the impact force in driving direction (and across it for a support at deck level) at the position of the struck support, bound to the covering checks (EN 1991-2, 4.7).
-pub fn support_collisions(ctx: &Ctx, out: &mut Out) {
+pub fn support_collisions(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let (pose, deck) = (&layout.bridge, deck_width(d));
     for row in &d.support_collisions {
@@ -113,7 +113,7 @@ pub fn support_collisions(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🔥 Localised fires: the flame as a prism of the flame length L_f over the fire disc, the ceiling slab at the height H and, when the flame reaches the ceiling, the Hasemi heat flux on the ceiling; below the ceiling the plume temperature labels the ceiling (EN 1991-1-2, Annex C).
-pub fn local_fires(ctx: &Ctx, out: &mut Out) {
+pub fn local_fires(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let pose = &layout.building;
     for (index, row) in d.local_fires.iter().enumerate() {
@@ -166,7 +166,7 @@ pub fn local_fires(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🛡️ Snow guards: the guard bar along the eaves of its roof with the line force F_s = s b sin α acting down the slope (EN 1991-1-3, 6.3).
-pub fn snow_guards(ctx: &Ctx, out: &mut Out) {
+pub fn snow_guards(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     let Some(sk) = part_1_3::design_ground_snow_pa(d.annex, &d.snow_zone, d.altitude, d.en_sk) else { return };
     for row in &d.snow_guards {
@@ -176,8 +176,8 @@ pub fn snow_guards(ctx: &Ctx, out: &mut Out) {
         }
         let (shape, pose) = (super::envelope::RoofShape::of(d, Some(roof)), layout.roof(index));
         let (eaves, down) = guard_eaves(&shape);
-        let mu = part_1_3::shape_mu(&roof.roof_type, roof.pitch_deg, roof.has_parapet, roof.parapet_height, roof.drift_obstruction_height, roof.multi_span, sk, d.annex);
-        let required = part_1_3::snow_guard_force_n_m(part_1_3::roof_snow_pa(sk, mu, roof.c_e, roof.c_t), row.slope_length, roof.pitch_deg);
+        let mu = part_1_3::roof_mu(d, roof, sk);
+        let required = part_1_3::snow_guard_force_n_m(part_1_3::roof_snow_pa(sk, mu, roof.c_e, roof.c_t, d.annex), row.slope_length, roof.pitch_deg);
         let grips = handles::ids(d, layout, &row.id);
         let bound = binding_where(report, |c| c.id == format!("en1991.1-3.snow-guard.{}", row.id));
         let name = bi(|de| format!("{} {}", if de { "Schneefanggitter" } else { "Snow guard" }, row.id));

@@ -1,0 +1,6 @@
+{
+  "ChangePanelLoadDuration": {
+    "panelId": "panel-1",
+    "newValue": "long"
+  }
+}

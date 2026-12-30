@@ -1,0 +1,74 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+@@ -188,6 +188,10 @@
+     }
+     if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--project-") {
+         if let Some(code) = repo_cli::graph_projection_worker(original) { std::process::exit(code); }
++    }
++    if original.len() == 1 && original[0] == "--snapshot-advance-v1" {
++        let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
++        if let Some(code) = semio_framework_repo_snapshot_lane::worker::try_run(original, &stop) { std::process::exit(code); }
+     }
+     if original.len() == 1 && original[0].as_encoded_bytes().starts_with(b"--inventory-") {
+         let Some(stop) = repo_cli::observe_cache_verification_cancellation() else { std::process::exit(2); };
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,10 @@
+ [[test]]
+ name = "test-file-verdict"
+ path = "../../🧪️tests/📬️test-file-verdict/🦀️.rs"
++
++[[test]]
++name = "native-startup"
++path = "../../🧪️tests/🚦️native-startup/🦀️.rs"
+ 
+ [[test]]
+ name = "raw-verb-help"
+@@ -140,6 +144,7 @@
+ semio-framework-repo-outcome = { path = "../../🚥️outcome/📦️packages/🦀️rust" }
+ semio-framework-repo-library-build-unit-exec = { path = "../../../📚️library/🏗️build/🧩️units/🏃️exec/📦️packages/🦀️rust" }
+ semio-framework-repo-library-build-unit-planner = { path = "../../../📚️library/🏗️build/🧩️units/📋️plan/📦️packages/🦀️rust" }
++semio-framework-repo-snapshot-lane = { path = "../../../📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust" }
+ semio-framework-repo-source-inventory = { path = "../../../📚️library/🏗️build/📸️snapshot/📋️inventory/📦️packages/🦀️rust" }
+ semio-framework-runtime-language = { path = "../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+ semio-framework-repo-source-materialization = { path = "../../../📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/📦️packages/🦀️rust" }
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8869,6 +8869,7 @@
+  "semio-framework-repo-scheduler-command",
+  "semio-framework-repo-scheduler-identity",
+  "semio-framework-repo-scheduler-ticket",
++ "semio-framework-repo-snapshot-lane",
+  "semio-framework-repo-source-inventory",
+  "semio-framework-repo-source-materialization",
+  "semio-framework-repo-stage-lock",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+@@ -6,6 +6,7 @@
+ import {rm as removeSnapshotDirectory} from "node:fs/promises";
+ import {basename,dirname,isAbsolute,join,relative,resolve,sep} from "node:path";
+ import {snapshotSealedDigestV1} from "../🧮️digest/🟦️.ts";
++import {snapshotNativeAdvanceV1} from "../⏭️advance/🚪️worker/🟦️.ts";
+ import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
+ import policy from "../🔣️.json" with {type:"json"};
+ import {journalReadV1,type JournalCursorV1,type JournalReadV1} from "../../📜️change-journal/🟦️.ts";
+@@ -571,7 +572,14 @@
+  if(!request.build&&readState(paths.state)===undefined)return undefined;
+  const heavy=ports.heavyMembers??(await import("../../🚉️land/🟦️.ts")).readLandPolicyV1().overlay.heavyMembers;
+  const refresh=(generation:number)=>profilePhaseV1("snapshot.lane.refresh",()=>snapshotRefreshLaneV1({base:request.base,lane:request.lane,generation},{...ports,liveRoot:root,heavyMembers:heavy,copied:()=>held.leave()},limits));
+- const advanceBase=(options:SnapshotAdvancePortsV1)=>profilePhaseV1("snapshot.base.advance",()=>snapshotAdvanceV1({root,base:request.base},options,limits));
++ const native=async(options:SnapshotAdvancePortsV1):Promise<SnapshotAdvanceV1|undefined>=>{
++  if(options.fresh===true||limits!==rules||[options.journal,options.feed,options.phase,options.beforeRound,options.afterCopy].some(seam=>seam!==undefined))return undefined;
++  const started=now(),reply=await snapshotNativeAdvanceV1({checkout:root,base:request.base,named:[...options.extraPaths??[],...(options.extraDirectories??[]).map(path=>path+"/")]},options.signal);
++  if(reply===undefined||"full" in reply)return undefined;
++  const {generation,digest,files,changed,pending,lagSeconds,moved,walked}=reply;
++  return {generation,digest,files,via:"journal",changed,rounds:1,consistent:moved.length===0,...moved.length?{moved}:{},seconds:Math.round((now()-started)/10)/100,lagSeconds,pending,witnessed:true,witness:walked?"scan":"feed",missed:0};
++ };
++ const advanceBase=(options:SnapshotAdvancePortsV1)=>profilePhaseV1("snapshot.base.advance",async()=>await native(options)??snapshotAdvanceV1({root,base:request.base},options,limits));
+  const claim=(options:SnapshotAdvancePortsV1,allowShared:boolean)=>snapshotWithBaseLockV1(request.base,async()=>{
+   const shareable=allowShared?snapshotSharedAdvanceV1(readState(paths.state),arrived,{heavy,...ports.fresh===undefined?{}:{fresh:ports.fresh},named:(ports.extraDirectories?.length??0)>0},limits,now):undefined;
+   const shared=shareable!==undefined&&snapshotNamedInSyncV1(root,paths.manifest,ports.extraPaths??[],heavy,limits)?shareable:undefined;

@@ -1,0 +1,11 @@
+# Standalone IFC Pages R183
+
+Staged and independently verified on December 29 at 13:50 UTC in the local Pages checkout. The build contains 8 static files and 6,470,397 bytes, inventory SHA-256 `432eb49aa20f073d190cfd14309ef9f1131c2a1d4bd64a38118d411bb85ae507`. Commit and push remain with the user.
+
+A stationary plain mouse click or isolated touch tap can select a rendered occurrence while Pan is active. Modified camera gestures, middle-button input, dragging, a pinch or a cancelled pointer remain reserved for viewport interaction. The previous behavior outside Pan is covered by the [gesture report](ifc-pan-tap-candidate-report.md). The [R182 locale fix](ifc-r182-release.md) is included.
+
+- On staged R181, clicking the sample wall with Pan active left the project selected. Clicking the same location with Pan off selected the wall. In authenticated R183, Shift-click left the project selected and the next plain click selected the wall while Pan stayed active.
+- In the same R183 Chromium session, the wall selected through Pan received two custom properties. Switching to German preserved the selected Tolerance property and its unsubmitted value 2.875. The German Apply action committed it, and export produced a native 1,207-byte IFC. Receipt `20261229T135016547Z-88970-412sbq`. WebIFC 0.0.81 independently verified IFC4X3_ADD2, the wall's 12-triangle mesh and both property types and values in `20261229T135127804Z-94876-avwrut`.
+- The ordinary gesture and type-cache suite passed 37 checks and 62 assertions in `20261229T135042261Z-91966-gh4bnv`. Strict TypeScript passed `20261229T135032792Z-90752-2qxd52`. The exact R183 managed suite passed 79 checks and 752 assertions across 62 files, including emulated touch and two-tab draft controls. Run `20261229T135110316Z-94050-9zdylu`; independent verification `20261229T135449661Z-8729-b2zgii`.
+- Two-build authentication `20261229T134928716Z-83791-jywgns`, guarded install `20261229T135016531Z-88972-jlmc6m`, ordinary build `20261229T135032400Z-90754-l4mv4b`, ordinary byte comparison `20261229T135042260Z-91965-5xd2mk`, stage `20261229T135054579Z-93081-ioxtf6`, independent checkout `20261229T135054997Z-93158-sq01l8`.
+- Native component-site acceptance and authoritative shared IFC editing remain open. The staged build is the verified standalone Pages checkpoint.

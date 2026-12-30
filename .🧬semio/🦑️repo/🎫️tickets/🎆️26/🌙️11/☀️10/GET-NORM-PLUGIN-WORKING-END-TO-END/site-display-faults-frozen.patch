@@ -1,0 +1,227 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
+@@ -7,7 +7,6 @@
+ import { type AppDefinition, type LocalizedLabel } from "@semio-tech/framework";
+ import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { childElementId, ChromeAwareWindowScrollSurface, type ModeWindowDescriptor, WindowBodySkeleton } from "@semio-tech/ui-react";
+-import { surfaceContentLayout } from "../../../🗣️Interpreter/🖼️surface-views/content-layout";
+ import { InterpretedUiNode } from "../../../🗣️Interpreter/🟦️.tsx";
+ import { TreeWindowContext } from "../../../🗣️Interpreter/🪟️tree-windows/🟦️.ts";
+ import { MediaTransportOwnerScope } from "../../../🎬️MediaTransportHost/🔗️owner-scope/🟦️.tsx";
+@@ -96,7 +95,7 @@
+           status: (actorState?.root == null ? undefined : actorState.nodes.get(actorState.root)?.activity) ?? spawnedWindowActivityByWindowId[windowId],
+           skeleton: <WindowBodySkeleton />,
+           children: (
+-            <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(windowKind.surfaceKind)} {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, ownedAction(windowId))}>
++            <ChromeAwareWindowScrollSurface data-window-focus-boundary="" {...windowIdentityAttributesV1({ app: spawnedApp.id, role: spawnedApp.role, instance: spawned.instanceId, window: windowId, kind: windowKind.id, document: spawnedScope })} id={childElementId("framework.window", windowId)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col" style={cursorFor(spawnedApp, windowId)} {...windowHostEventHandlersV1(spawnedApp.controllerId, windowId, ownedAction(windowId))}>
+               <World3dWindowViewStoreContext.Provider key={`${spawned.pluginId}:${spawned.appId}:${spawned.instanceId}`} value={spawnedWorld3dViews}>
+                 <World3dCameraSyncContext.Provider value={cameraSync}>
+                 <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput(spawnedApp, windowKind)}>
+@@ -144,7 +143,7 @@
+         status: browserActorStore?.getState().root === null ? windowUiByWindowId[kind.id]?.activity : browserActorStore?.getState().nodes.get(browserActorStore.getState().root!)?.activity ?? windowUiByWindowId[kind.id]?.activity,
+         skeleton: <WindowBodySkeleton />,
+         children: (
+-          <ChromeAwareWindowScrollSurface data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(kind.surfaceKind)} {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, ownedAction(kind.id))}>
++          <ChromeAwareWindowScrollSurface data-window-focus-boundary="" {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: kind.id, kind: kind.id, document: primaryScope })} id={childElementId("framework.window", kind.id)} className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col" style={cursorFor(session.app, kind.id)} {...windowHostEventHandlersV1(session.app.controllerId, kind.id, ownedAction(kind.id))}>
+             <World3dWindowViewStoreContext.Provider key={primaryWorld3dOwner} value={world3dWindowViews}>
+               <World3dCameraSyncContext.Provider value={cameraSync}>
+               <Canvas2dWindowInputContext.Provider value={resolveCanvas2dWindowInput(session.app, kind)}>
+@@ -195,11 +194,11 @@
+           skeleton: <WindowBodySkeleton />,
+           children: (
+             <ChromeAwareWindowScrollSurface
+-              data-window-focus-boundary="" data-window-content-layout={surfaceContentLayout(kind.surfaceKind)}
++              data-window-focus-boundary=""
+               {...windowIdentityAttributesV1({ app: session.app.id, role: session.app.role, instance: session.instanceId, window: instance.id, kind: kind.id, document: primaryScope })}
+               id={childElementId("framework.window", instance.id)}
+               data-element-alias={childElementId("framework.window", kind.id)}
+-              className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
++              className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col"
+               style={cursorFor(session.app, instance.id)}
+               {...windowHostEventHandlersV1(session.app.controllerId, instance.id, ownedAction(instance.id))}
+             >
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🖼️surface-views/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🖼️surface-views/🟦️.tsx
+@@ -175,6 +175,7 @@
+       data-ui-node-key={record.key}
+       data-ui-surface-shell=""
+       data-window-content-layout={record.component.type === "surface" ? surfaceContentLayout(record.component.kind) : undefined}
++      data-ui-surface-kind={record.component.type === "surface" ? record.component.kind : undefined}
+       role="application"
+       tabIndex={record.disabled ? -1 : 0}
+       aria-disabled={record.disabled || undefined}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️control-port/container.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️control-port/container.tsx
+@@ -24,7 +24,8 @@
+   const component = record.component as Extract<Component, { type: "container" }>;
+   const { props: aria, describedBy } = accessibilityAriaProps(record.accessibility, id);
+   const style = layoutSpecStyle(record.layout);
+-  const dataAttrs = styleSpecDataAttributes(record.style);
++  const hug = record.layout.kind === "stack" && record.layout.axis === "vertical" && !record.layout.grow;
++  const dataAttrs = { ...styleSpecDataAttributes(record.style), "data-ui-stack": hug ? "hug" : undefined };
+   const rowStyle = { ...style, gap: 0, padding: 0, flexWrap: "nowrap" as const, alignItems: "stretch" };
+   const presenceState = hovered ? "hover" : selected ? "active" : undefined;
+   const orientation = record.layout.kind === "stack" && record.layout.axis === "horizontal" ? "horizontal" : "vertical";
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🚧️WindowContentDeadLine/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🚧️WindowContentDeadLine/🟦️.tsx
+@@ -24,6 +24,14 @@
+ function windowTopOverlays(body: Element): Element[] {
+   return Array.from(body.querySelectorAll('[data-slot="window-engagement-overlay"], [data-slot="window-search-overlay"], [data-slot="window-measures-overlay"]')).filter((overlay) => overlay.closest('[data-slot="window-body"]') === body);
+ }
++
++/** 🛥️ Floating bottom chrome of this window body alone. */
++function windowBottomOverlays(body: Element): Element[] {
++  return Array.from(body.querySelectorAll('[data-slot="utility-bar-overlay"]')).filter((overlay) => overlay.closest('[data-slot="window-body"]') === body);
++}
++
++/** 🗺️ A scroll host whose body is a surface is filled by it: the surface itself, or the 3D world among a stack's controls. */
++export const windowSurfaceBodySelector = ':scope > [data-window-content-layout="edgeless"]:only-child, :scope > [data-ui-stack] > [data-ui-surface-kind="world-3d"]';
+ 
+ /** 📐️ Resolves {@link windowChromeScrollClearanceVar} to px for layout math. */
+ export function readWindowChromeScrollClearancePx(element?: Element | null, rootPx = STYLING_COMPACT_ROOT_PX): number {
+@@ -86,27 +94,30 @@
+     if (!el || !body) return;
+     const previous = el.style.paddingBlockStart;
+     const previousEnd = el.style.paddingBlockEnd;
++    const previousOverflow = el.style.overflow;
+     const apply = () => {
+       const owner = el.closest<HTMLElement>("[data-window-content-layout]");
+-      const edgeless = owner ? owner.dataset.windowContentLayout === "edgeless" : !!el.querySelector(':scope > [data-window-content-layout="edgeless"]:only-child');
++      const edgeless = owner ? owner.dataset.windowContentLayout === "edgeless" : !!el.querySelector(windowSurfaceBodySelector);
+       const bottom = windowTopOverlays(body).reduce((value, overlay) => Math.max(value, overlay.getBoundingClientRect().bottom), body.getBoundingClientRect().top);
+       const viewport = el.getBoundingClientRect();
+       el.style.paddingBlockStart = `${edgeless ? 0 : Math.max(0, Math.ceil(bottom - viewport.top))}px`;
+-      const end = Math.max(0, Math.ceil(viewport.bottom - body.getBoundingClientRect().bottom));
++      const floor = windowBottomOverlays(body).reduce((value, overlay) => Math.min(value, overlay.getBoundingClientRect().top), body.getBoundingClientRect().bottom);
++      const end = Math.max(0, Math.ceil(viewport.bottom - floor));
+       el.style.paddingBlockEnd = !edgeless && end > 0 ? `${end}px` : previousEnd;
++      el.style.overflow = edgeless ? "hidden" : previousOverflow;
+     };
+     const resize = new ResizeObserver(apply);
+     const observe = () => {
+       resize.disconnect();
+       resize.observe(body);
+       resize.observe(el);
+-      for (const overlay of windowTopOverlays(body)) resize.observe(overlay);
++      for (const overlay of [...windowTopOverlays(body), ...windowBottomOverlays(body)]) resize.observe(overlay);
+       apply();
+     };
+     const mutations = new MutationObserver(observe);
+     mutations.observe(body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-window-content-layout"] });
+     observe();
+-    return () => { resize.disconnect(); mutations.disconnect(); el.style.paddingBlockStart = previous; el.style.paddingBlockEnd = previousEnd; };
++    return () => { resize.disconnect(); mutations.disconnect(); el.style.paddingBlockStart = previous; el.style.paddingBlockEnd = previousEnd; el.style.overflow = previousOverflow; };
+   }, []);
+ }
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
+@@ -7381,6 +7381,11 @@
+   padding-block-start: 0;
+   padding-block-end: 0;
+ }
++/* 🧱️ A column that stacks other columns or surfaces keeps its content height and the window scrolls it. A column of rows alone stays bounded, so its tree scrolls itself, and a 3D world keeps filling its window. */
++[data-slot="window-dead-line-scroll"] [data-ui-stack="hug"] [data-ui-stack="hug"],
++[data-slot="window-dead-line-scroll"] > [data-ui-stack="hug"]:has(> [data-ui-stack], > [data-window-content-layout]):not(:has(> [data-ui-surface-kind="world-3d"])) {
++  flex-shrink: 0;
++}
+ /* The dock owns the tab overlays. Its active window fills the frame, while the window body
+  * gives anchored controls a safe area between the two rows. Scroll and scene hosts extend
+  * through that safe area to the clipping edge of the window. */
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🔎️search/🎛️box/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🔎️search/🎛️box/🟦️.tsx
+@@ -1,10 +1,11 @@
+ import * as React from "react";
+-import { useUiTranslation } from "../../../🏷️Label/🟦️.tsx";
++import { useLabel, useLabelFormatter } from "../../../🏷️Label/🟦️.tsx";
+ 
+ /** 🔎️ The search field above a tree: Escape clears it first, ArrowDown enters the rows, and the hit count is announced. */
+ export function TreeSearchBox({ query, hits, onChange, onEnterRows }: { readonly query: string; readonly hits: number | undefined; readonly onChange: (query: string) => void; readonly onEnterRows: () => void }) {
+-  const { t } = useUiTranslation();
+-  const label = t("ui.host.treeSearch");
++  const label = useLabel("ui.host.treeSearch");
++  const none = useLabel("ui.host.treeSearchNone");
++  const count = useLabelFormatter("ui.host.treeSearchCount");
+   return (
+     <div data-slot="tree-search" className="w-full min-w-0 p-single">
+       <input
+@@ -30,8 +31,8 @@
+           }
+         }}
+       />
+-      <div role="status" aria-live="polite" className="sr-only">
+-        {query.trim() === "" || hits === undefined ? "" : hits === 0 ? t("ui.host.treeSearchNone") : t("ui.host.treeSearchCount", { count: hits })}
++      <div role="status" aria-live="polite" data-slot="tree-search-status" className={hits === 0 && query.trim() !== "" ? "px-single pt-single text-xs" : "sr-only"}>
++        {query.trim() === "" || hits === undefined ? "" : hits === 0 ? none : count({ count: hits })}
+       </div>
+     </div>
+   );
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/✏️rename/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/✏️rename/🟦️.tsx
+@@ -1,21 +1,21 @@
+ import * as React from "react";
+-import { useUiTranslation } from "../../🏷️Label/🟦️.tsx";
++import { useLabelFormatter } from "../../🏷️Label/🟦️.tsx";
+ 
+ /** ✏️ The inline name field of a tree row: Enter or leaving it commits, Escape cancels, and no key reaches the tree. */
+ export function TreeRenameInput({ value, label, onDone }: { readonly value: string; readonly label: string; readonly onDone: (name: string | null, refocus: boolean) => void }) {
+-  const { t } = useUiTranslation();
++  const renameLabel = useLabelFormatter("ui.host.treeRename");
+   const [draft, setDraft] = React.useState(value);
+   const done = React.useRef(false);
+-  const finish = (name: string | null, refocus: boolean): void => {
++  const finish = (next: string | null, refocus: boolean): void => {
+     if (done.current) return;
+     done.current = true;
+-    onDone(name === value ? null : name, refocus);
++    onDone(next === value ? null : next, refocus);
+   };
+   return (
+     <input
+       autoFocus
+       data-slot="tree-rename"
+-      aria-label={t("ui.host.treeRename", { name: label })}
++      aria-label={renameLabel({ name: label })}
+       placeholder={label}
+       value={draft}
+       className="w-full min-w-0 rounded border bg-transparent px-single"
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🏷️field-labels/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🏷️field-labels/🟦️.tsx
+@@ -0,0 +1,30 @@
++// @vitest-environment jsdom
++import { act, createElement, type ReactElement } from "react";
++import { createRoot } from "react-dom/client";
++import { afterEach, expect, it } from "vitest";
++import { setUiLocale } from "../../../../🌐️i18n/🟦️.ts";
++import { TreeRenameInput } from "../../✏️rename/🟦️.tsx";
++import { TreeSearchBox } from "../../🔎️search/🎛️box/🟦️.tsx";
++import cases from "./🔣️.json";
++
++async function rendered(element: ReactElement): Promise<{ readonly label: string | null; readonly placeholder: string | null; readonly status: string }> {
++  const container = document.body.appendChild(document.createElement("div"));
++  const root = createRoot(container);
++  await act(async () => root.render(element));
++  const input = container.querySelector("input")!;
++  const seen = { label: input.getAttribute("aria-label"), placeholder: input.getAttribute("placeholder"), status: container.querySelector("[role=status]")?.textContent ?? "" };
++  await act(async () => root.unmount());
++  container.remove();
++  return seen;
++}
++
++afterEach(async () => { await setUiLocale("en"); });
++
++it.each(cases)("names the tree fields in $locale", async ({ locale, search, none, count, rename }) => {
++  await setUiLocale(locale as "en" | "de");
++  const box = { onChange: () => {}, onEnterRows: () => {} };
++  expect(await rendered(createElement(TreeSearchBox, { ...box, query: "", hits: undefined }))).toEqual({ label: search, placeholder: search, status: "" });
++  expect((await rendered(createElement(TreeSearchBox, { ...box, query: "x", hits: 0 }))).status).toBe(none);
++  expect((await rendered(createElement(TreeSearchBox, { ...box, query: "x", hits: 3 }))).status).toBe(count);
++  expect((await rendered(createElement(TreeRenameInput, { value: "Cube", label: "Cube", onDone: () => {} }))).label).toBe(rename);
++});
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🏷️field-labels/🔣️.json
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🏷️field-labels/🔣️.json
+@@ -0,0 +1,4 @@
++[
++  { "locale": "en", "search": "Search entries", "none": "No matches", "count": "Matches: 3", "rename": "Rename Cube" },
++  { "locale": "de", "search": "Einträge suchen", "none": "Keine Treffer", "count": "Treffer: 3", "rename": "Cube umbenennen" }
++]

@@ -13,9 +13,16 @@ pub struct Stiffened {
     pub offset: f64,
 }
 
-/// 🔢️ Number of equally spaced stiffeners for a spacing `s` across the width `b` (zero when the spacing is not smaller than the width).
-pub fn count(b: f64, spacing: f64) -> usize {
-    if spacing > 1e-9 && spacing < b { ((b / spacing).round() as usize).saturating_sub(1) } else { 0 }
+/// 📐️ How far (mm) the entered spacing may lie from the width of equal subpanels, the rounding of a spacing in millimetres.
+const SPACING_ROUNDING: f64 = 0.5;
+
+/// 🔢️ Number of equally spaced stiffeners for a spacing `s` across the width `b` (zero without a spacing); `None` when the spacing does not divide the width into equal subpanels.
+pub fn count(b: f64, spacing: f64) -> Option<usize> {
+    if spacing <= 1e-9 {
+        return Some(0);
+    }
+    let panels = (b / spacing).round().max(1.0);
+    ((b / panels - spacing).abs() <= SPACING_ROUNDING).then(|| panels as usize - 1)
 }
 
 /// 📏️ Sub-panel width of `count` equally spaced stiffeners.
@@ -111,10 +118,14 @@ mod tests {
 
     #[test]
     fn counting_follows_the_spacing() {
-        assert_eq!(count(1500.0, 375.0), 3);
-        assert_eq!(count(1500.0, 750.0), 1);
-        assert_eq!(count(1500.0, 1500.0), 0);
-        assert_eq!(count(1500.0, 0.0), 0);
+        assert_eq!(count(1500.0, 375.0), Some(3));
+        assert_eq!(count(1500.0, 750.0), Some(1));
+        assert_eq!(count(1500.0, 214.0), Some(6));
+        assert_eq!(count(1500.0, 1500.0), Some(0));
+        assert_eq!(count(1500.0, 0.0), Some(0));
+        for spacing in [400.0, 577.0, 900.0, 1600.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(count(1500.0, spacing), None, "{spacing}");
+        }
         assert!((pitch(1500.0, 3) - 375.0).abs() < 1e-12);
     }
 

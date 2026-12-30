@@ -1,0 +1,52 @@
+[
+  {
+    "name": "pre-begin cancel",
+    "value": "zero",
+    "valid": true
+  },
+  {
+    "name": "negative zero",
+    "value": "minus-zero",
+    "valid": true
+  },
+  {
+    "name": "positive full fixture",
+    "value": "fixture",
+    "valid": true
+  },
+  {
+    "name": "canonical maximum",
+    "value": "maximum",
+    "valid": true
+  },
+  {
+    "name": "over maximum",
+    "value": "over",
+    "valid": false
+  },
+  {
+    "name": "fractional",
+    "value": "fraction",
+    "valid": false
+  },
+  {
+    "name": "not a number",
+    "value": "nan",
+    "valid": false
+  },
+  {
+    "name": "positive infinity",
+    "value": "infinity",
+    "valid": false
+  },
+  {
+    "name": "negative",
+    "value": "negative",
+    "valid": false
+  },
+  {
+    "name": "unsafe integer",
+    "value": "unsafe",
+    "valid": false
+  }
+]

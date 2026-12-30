@@ -1,0 +1,105 @@
+{
+ "localOrigin": "g1-m12",
+ "rows": [
+  {
+   "path": "src/a",
+   "queue": {
+    "op": "put",
+    "origin": "g1-m03",
+    "ms": 1798340000002,
+    "content": "same"
+   },
+   "files": {
+    "op": "put",
+    "origin": "g1-m03",
+    "ms": 1798340000002,
+    "content": "same"
+   }
+  },
+  {
+   "path": "src/b",
+   "queue": {
+    "op": "put",
+    "origin": "g1-m03",
+    "ms": 1798340000002,
+    "content": "same"
+   },
+   "files": {
+    "op": "put",
+    "origin": "g1-m12",
+    "ms": 1798340000001,
+    "content": "same"
+   }
+  },
+  {
+   "path": "src/c",
+   "queue": {
+    "op": "put",
+    "origin": "g1-m14",
+    "ms": 1798340000002,
+    "content": "same",
+    "executable": true
+   },
+   "files": {
+    "op": "put",
+    "origin": "g1-m03",
+    "ms": 1798340000002,
+    "content": "same"
+   }
+  },
+  {
+   "path": "src/d",
+   "queue": {
+    "op": "delete",
+    "origin": "g1-m14",
+    "ms": 1798340000002
+   },
+   "files": null
+  },
+  {
+   "path": "src/e",
+   "queue": {
+    "op": "link",
+    "origin": "g1-m12",
+    "ms": 1798340000002,
+    "target": "../queue"
+   },
+   "files": {
+    "op": "link",
+    "origin": "g1-m12",
+    "ms": 1798340000002,
+    "target": "../local"
+   }
+  },
+  {
+   "path": "src/f",
+   "queue": {
+    "op": "put",
+    "origin": "g1-m14",
+    "ms": 1798340000002,
+    "content": ""
+   },
+   "files": {
+    "op": "delete",
+    "origin": "g1-m03",
+    "ms": 1798340000001
+   }
+  }
+ ],
+ "expected": {
+  "operations": {
+   "put": 4,
+   "delete": 1,
+   "link": 1
+  },
+  "register": {
+   "same": 1,
+   "same-content-different-clock": 1,
+   "different": 3,
+   "absent": 1
+  },
+  "uniquePuts": 2,
+  "uniquePutBytes": 4,
+  "putRowBytes": 12
+ }
+}

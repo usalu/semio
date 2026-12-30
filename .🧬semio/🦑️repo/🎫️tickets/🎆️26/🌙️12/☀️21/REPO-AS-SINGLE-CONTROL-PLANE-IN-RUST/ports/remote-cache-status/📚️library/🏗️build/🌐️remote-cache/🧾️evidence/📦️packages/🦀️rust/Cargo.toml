@@ -1,0 +1,16 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-remote-cache-evidence"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-repo-remote-cache-client = { path = "../../../🔌️client/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json = { workspace = true }

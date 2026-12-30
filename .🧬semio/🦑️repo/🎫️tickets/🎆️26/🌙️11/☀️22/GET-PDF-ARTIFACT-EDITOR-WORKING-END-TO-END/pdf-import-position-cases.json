@@ -1,0 +1,61 @@
+[
+  {
+    "name": "reordered",
+    "count": 5,
+    "start": 3,
+    "picks": [
+      4,
+      0,
+      2
+    ],
+    "positions": [
+      4,
+      null,
+      5,
+      null,
+      3
+    ]
+  },
+  {
+    "name": "duplicate-first",
+    "count": 4,
+    "start": 7,
+    "picks": [
+      2,
+      1,
+      2,
+      1
+    ],
+    "positions": [
+      null,
+      8,
+      7,
+      null
+    ]
+  },
+  {
+    "name": "excluded",
+    "count": 5,
+    "start": 0,
+    "picks": [
+      3
+    ],
+    "positions": [
+      null,
+      null,
+      null,
+      0,
+      null
+    ]
+  },
+  {
+    "name": "none",
+    "count": 2,
+    "start": 4,
+    "picks": [],
+    "positions": [
+      null,
+      null
+    ]
+  }
+]

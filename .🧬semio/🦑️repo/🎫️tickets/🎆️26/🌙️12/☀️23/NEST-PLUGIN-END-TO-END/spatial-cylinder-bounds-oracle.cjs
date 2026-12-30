@@ -1,0 +1,17 @@
+const fs = require("fs");
+const path = require("path");
+const clip = require(path.join(process.cwd(), "node_modules/polygon-clipping"));
+const dir = "✏️s/🔌️plugins/🪺️nest/⚙️engine/🧊️spatial/🔢️subset-sum";
+const fixture = JSON.parse(fs.readFileSync(path.join(dir, "🛢️cylinder-bounds.json"), "utf8"));
+const sample = fixture.cases.find(c => c.name === "rotated-quarter-cylinder");
+const n = 4096;
+const disk = Array.from({length: n}, (_, i) => [sample.radius + sample.radius * Math.cos(2 * Math.PI * i / n), sample.radius + sample.radius * Math.sin(2 * Math.PI * i / n)]);
+disk.push(disk[0]);
+const [x,y,z] = sample.translation, [width,depth,height] = sample.size, [, , q, w] = sample.rotation;
+const norm = q*q+w*w, co = (w*w-q*q)/norm, si = 2*q*w/norm;
+const box = [[0,0],[width,0],[width,depth],[0,depth],[0,0]].map(([u,v]) => [x+co*u-si*v,y+si*u+co*v]);
+const clipped = clip.intersection([disk],[box]);
+const area = clipped.reduce((sum, poly) => sum + poly.reduce((net, ring, i) => net + (i ? -1 : 1) * Math.abs(ring.slice(1).reduce((a,v,j) => a + ring[j][0]*v[1]-v[0]*ring[j][1],0))/2,0),0);
+const volume = area * Math.max(0, Math.min(sample.height,z+height)-Math.max(0,z));
+if (Math.abs(volume-sample.reference) > 1e-6) throw Error(`oracle mismatch ${volume} ${sample.reference}`);
+console.log(`polygon-clipping inscribed ${volume}; analytic ${sample.reference}; error ${sample.reference-volume}`);

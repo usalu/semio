@@ -207,5 +207,5 @@
             assert!(!fallible.iter().any(|mark| line.contains(mark)), "a fallible step follows the original owner takes: {line}");
         }
         let before_takes = &mount[..first_take];
-        assert!(before_takes.contains("capture_typed_command_roots(") && before_takes.contains("admitted().map_err"), "the fallible captures stay ahead of the takes");
+        assert!(before_takes.contains("capture_typed_command_roots(") && before_takes.contains("stage_original_step(") && before_takes.contains("advance_admission(cx)"), "the fallible captures stay ahead of the takes");
     }

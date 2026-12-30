@@ -66,7 +66,7 @@ import {
   type InputRefusalReasonV1,
   type ShellInputActionV1
 } from "../🎯️input-ledger/🟦️.ts";
-import { choiceAfterOpeningV1, createHeldReportsV1, documentStateReportV1, documentWaitingReportV1, calmBeforeCameraV1, toldWhenDroppedV1, QUIET_AFTER_LOAD_MS_V1, createOpeningInputGateV1, heldForOpeningV1, documentSwitchAdmissionV1, documentSwitchTextV1 } from "../🔀️document-switch/🟦️.ts";
+import { choiceAfterOpeningV1, createHeldReportsV1, documentStateReportV1, documentWaitingReportV1, calmBeforeCameraV1, toldWhenDroppedV1, QUIET_AFTER_LOAD_MS_V1, createOpeningInputGateV1, heldForOpeningV1, documentSwitchAdmissionV1, documentSwitchTextV1, withDocumentSwitchCancellationV1 } from "../🔀️document-switch/🟦️.ts";
 import { shellBrowserDocumentsV1 } from "../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import { documentLibraryTextV1 } from "../../📚️DocumentLibrary/🟦️.tsx";
 import { START_WATCH_V1, checkInHeldBackV1 } from "../../📚️DocumentLibrary/🧭️session/🟦️.ts";
@@ -140,7 +140,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
   const dispatchShellInput = useCallback(
     async (requested: ShellInputActionV1, submittedOrigin?: ShellDialogOriginV1, propagateFailure = false, lifecycle?: ActionDispatchLifecycleV1, requiredOperationOwner?: ReturnType<typeof captureEffectOwner>): Promise<InputOutcomeV1> => {
       const requestedWindowId = inputActionWindowV1(requested, activeWindowIdRef.current);
-      const windowIsCurrent = captureWindowMountV1(() => core.mountedWindowOwnersRef.current, requestedWindowId, requested.shortcutWindow?.mount);
+      const windowIsCurrent = captureWindowMountV1(() => core.mountedWindowOwnersRef.current, requestedWindowId, requested.shortcutWindow?.mount, lifecycle?.isCurrent);
       const tool = requested.action === SET_ACTIVE_TOOL_ACTION_ID && !requested.commandAddress;
       const target = session && (tool || requested.targetProgram)
         ? resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWindowIdRef, spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session, action: requested })
@@ -194,7 +194,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
         if (checkIn === "say") showTransientNoticeRef.current(documentLibraryTextV1(uiLocaleRef.current, "noCheckIn"), "info", "document.check-in-held-back");
         if (checkIn !== "pass") return applied();
         const shown = () => session !== null && session !== undefined && (core.documents.documentStartingV1() || core.documents.documentSwitchesV1.current() !== null || core.documentLoadGateRef.current.loading(session.pluginId, session.instanceId) || [...openDocumentSessionsRef.current.values()].some((open) => open.session.instanceId === session.instanceId && open.persistence.awaiting));
-        if (documentWaitingReportV1(clipboardVerb) && !await heldReports.after(`${session?.instanceId}:${entry.provenance.windowId ?? ""}:${clipboardVerb}:${JSON.stringify(requested.args)}`, () => shown() || core.documents.openingStateV1.active())) return applied();
+        if (documentWaitingReportV1(clipboardVerb) && !await heldReports.after(`${session?.instanceId}:${entry.provenance.windowId ?? ""}:${clipboardVerb}:${JSON.stringify(requested.args)}`, () => (lifecycle?.isCurrent === undefined || windowIsCurrent()) && (shown() || core.documents.openingStateV1.active()))) return applied();
         if (documentStateReportV1(clipboardVerb)) {
           const held = shown();
           if (held && !await heldReports.after(`${session?.instanceId}:${entry.provenance.windowId ?? ""}:${clipboardVerb}`, shown)) return applied();
@@ -242,7 +242,7 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
           const owner = target ? { program: dispatchProgramKey(target), windowId, currentProgram, windowIsCurrent } : undefined;
           const tell = () => showTransientNoticeRef.current(documentSwitchTextV1(uiLocaleRef.current, "stillOpening"), "info", "document.still-opening");
           const held = target && heldForOpeningV1(target.targetSession.app, clipboardVerb) ? { live: () => navigator.userActivation?.isActive !== false, tell } : undefined;
-          if (!core.documents.openingStateV1.keep(clipboardVerb, () => void core.onActionRef.current(action), owner, held) && toldWhenDroppedV1(clipboardVerb, entry.provenance.origin)) tell();
+          if (!core.documents.openingStateV1.keep(clipboardVerb, () => { if (lifecycle?.isCurrent === undefined || windowIsCurrent()) void core.onActionRef.current(action, undefined, false, lifecycle); }, owner, held) && toldWhenDroppedV1(clipboardVerb, entry.provenance.origin)) tell();
           return applied();
         }
         const switching = core.documents.documentSwitchesV1.current();
@@ -252,7 +252,12 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
           if (admission === "drop") return applied();
           if (admission === "refuse") return refuse("document-switching", switching.name);
         }
-        const run = () => clipboardQueue.run(addressed, () => runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin: actionOrigin, core, requiredOperationOwner, windowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }), owner);
+        const run = () => clipboardQueue.run(addressed, () => {
+          if (lifecycle?.isCurrent !== undefined && !windowIsCurrent()) {
+            return Promise.resolve(refuse("owner-mismatch", "input owner is no longer current"));
+          }
+          return runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin: actionOrigin, core, requiredOperationOwner, windowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle });
+        }, owner);
         const report = async () => {
           const release = core.documents.documentSwitchesV1.occupy();
           try {
@@ -282,12 +287,12 @@ export function useShellActions(core: ShellCoreAfterShellUriAndDocuments) {
         }
         const own = core.documents.documentSwitchesV1.choiceMark().running ? core.documents.documentSwitchesV1.current()! : core.documents.documentSwitchesV1.begin(name);
         try {
-          return await core.documents.replaceBrowserDocumentV1(name, async () => {
+          return await withDocumentSwitchCancellationV1(() => core.documents.replaceBrowserDocumentV1(name, async () => {
             if (own.signal.aborted) return refuse("not-applied", "document-switch.cancelled", true);
             const outcome = await run();
             if (outcome.kind !== "applied" && !own.signal.aborted) showTransientNoticeRef.current(documentSwitchTextV1(uiLocaleRef.current, "refused", name), "error", "document.choice-refused");
             return outcome.kind !== "applied" || await own.settled() ? outcome : refuse("not-applied", "document-switch.unloaded", true);
-          }, (outcome) => outcome.kind === "applied", { origin: typeof exampleId === "string" && exampleId !== "" ? exampleId : undefined, locale: uiLocaleRef.current });
+          }, (outcome) => outcome.kind === "applied", { origin: typeof exampleId === "string" && exampleId !== "" ? exampleId : undefined, locale: uiLocaleRef.current }), () => refuse("not-applied", "document-switch.cancelled", true));
         } finally {
           if (own !== switching) own.end();
         }

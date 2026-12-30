@@ -1,0 +1,7 @@
+# Block thumbnail rendering
+
+Thumbnails now reuse the full document revision and block handle. Changes to drawing settings, styles, or an indirectly referenced object produce a fresh image. Provisional state without a pinned revision renders directly. The cache stays bounded. Space membership also reserves capacity based on the block's owned references, reducing temporary allocations when drawing small blocks in large files.
+
+The language-neutral fixture covers hidden points and the X marker. The Rust regression compares fresh and cached SVG after changing the display mode without changing the drawing objects. Sharp rasterized independently written SVG markers for the same fixture and produced 0 visible pixels for mode 1 and 48 for mode 3. Native test session 72971 has been unable to acquire a compiler lane because of the disk budget, so this check establishes the fixture expectation only.
+
+Scene construction now gathers fallback members and sort table entries in one traversal. A shared JSON fixture checks that explicitly owned entities retain their order without a sort table, fallback entities still appear, and the last matching sort entry overrides earlier entries for the same object. The SQLite oracle returned [42, 47, 31] and [31, 42, 47] as expected. Native scene test 66027 was routed to the correct library and has yet to run. The recovered disk space moved test 72971 from compiler-lane selection into the memory queue.

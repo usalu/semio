@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-os-directory-schema",
+ "family": "tests",
+ "workspace": "Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261227T1200",
+ "origin": "g1-m20",
+ "atMs": 1798399741027,
+ "digest": "437590d347120d9c",
+ "firstError": {
+  "target": "lib:semio_os_directory_schema",
+  "message": "couldn't read `🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📇️native-plugin-roster/🔣️.json`: No such file or directory (os error 2)",
+  "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📇️directory/🧬️schema/📇️native-plugin-roster/🦀️.rs",
+  "line": 96
+ }
+}

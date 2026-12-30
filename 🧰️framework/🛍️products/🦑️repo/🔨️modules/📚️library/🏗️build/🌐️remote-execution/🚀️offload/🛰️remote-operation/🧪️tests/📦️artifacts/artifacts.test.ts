@@ -81,7 +81,7 @@ test("artifact downloads stream and preserve the previous file on refusal",async
   const output=join(root,String(index)),target=join(output,"t","c","a.wasm");await import("node:fs/promises").then(fs=>fs.mkdir(join(output,"t","c"),{recursive:true}));writeFileSync(target,"previous");let reads=0;const controller=new AbortController();
   const content={read:async()=>{reads++;throw Error("whole blob read forbidden");},stream:async()=> (async function*(){for(const [part,chunk] of row.chunks.entries()){yield Uint8Array.from(Buffer.from(chunk,"hex"));if(part+1===row.abortAfter)controller.abort();}})()} as unknown as RemoteExecutionContentV1;
   let accepted=true;try{await fetchRemoteArtifactsV1({artifacts:[{path:"t/c/a.wasm",sha256:row.hash,bytes:row.size}],content,instance:"i",output,signal:controller.signal});}catch{accepted=false;}
-  expect(accepted,row.name).toBe(row.valid);expect(reads,row.name).toBe(0);expect(readFileSync(target).toString("hex"),row.name).toBe(row.valid?row.result:Buffer.from("previous").toString("hex"));
+  expect(accepted,row.name).toBe(row.valid);expect(row.result!==undefined,row.name).toBe(row.valid);expect(reads,row.name).toBe(0);expect(readFileSync(target).toString("hex"),row.name).toBe(row.result??Buffer.from("previous").toString("hex"));
  }}finally{rmSync(root,{recursive:true,force:true});}
 });
 

@@ -1,0 +1,15 @@
+export function commitSetV1(root:string,id:string,files:readonly SetFileV1[],stop:()=>boolean=()=>false,progress:(done:number,count:number)=>void=()=>{}):boolean{
+ if(!/^[A-Za-z0-9._-]+$/.test(id)||id==="."||id==="..")throw new Error("invalid set id");
+ const abs=(path:string):string=>join(root,...path.split("/"));
+ const parent=join(root,".cache","f","sets"),transaction=join(parent,id);
+ mkdirSync(parent,{recursive:true});
+ mkdirSync(transaction);
+ const intent=openSync(join(transaction,"intent.json"),"wx",0o600);
+ try{writeFileSync(intent,JSON.stringify({version:1,id,files:files.map(file=>({path:file.path,delete:file.bytes===null}))}));fsyncSync(intent);}finally{closeSync(intent);}
+ for(const [index,file] of files.entries()){
+  if(stop())return false;
+  if(file.bytes!==null){const temp=stagedName(abs(file.path),id);mkdirSync(dirname(temp),{recursive:true});writeFileSync(temp,file.bytes,{flag:"wx",mode:file.executable===true?0o755:0o644});}
+  progress(index+1,files.length);
+ }
+ return false;
+}

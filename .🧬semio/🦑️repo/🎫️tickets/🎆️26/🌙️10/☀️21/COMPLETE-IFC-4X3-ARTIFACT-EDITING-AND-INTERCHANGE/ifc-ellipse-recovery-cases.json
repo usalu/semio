@@ -1,0 +1,1 @@
+{"precisionMm":0.0001,"maxAcceptedGapMm":0.000003536,"routes":[{"first":"forward","last":"forward","closes":false},{"first":"forward","last":"reverse","closes":false},{"first":"reverse","last":"forward","closes":true},{"first":"reverse","last":"reverse","closes":false}]}

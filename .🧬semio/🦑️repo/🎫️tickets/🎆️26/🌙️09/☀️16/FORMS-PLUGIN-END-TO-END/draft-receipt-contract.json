@@ -1,0 +1,220 @@
+{
+  "cases": [
+    {
+      "name": "two reloads pending",
+      "events": [
+        {
+          "op": "edit",
+          "owner": "a",
+          "generation": 1,
+          "value": "Momo"
+        },
+        {
+          "op": "reload",
+          "owner": "a"
+        },
+        {
+          "op": "reload",
+          "owner": "a"
+        }
+      ],
+      "expected": [
+        "Momo",
+        "Momo"
+      ]
+    },
+    {
+      "name": "aborted write",
+      "events": [
+        {
+          "op": "edit",
+          "owner": "a",
+          "generation": 1,
+          "value": "Momo"
+        },
+        {
+          "op": "capture",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "commit",
+          "id": "x",
+          "success": false
+        },
+        {
+          "op": "ack",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "reload",
+          "owner": "a"
+        }
+      ],
+      "expected": [
+        "Momo"
+      ]
+    },
+    {
+      "name": "exact committed generation",
+      "events": [
+        {
+          "op": "edit",
+          "owner": "a",
+          "generation": 1,
+          "value": "Momo"
+        },
+        {
+          "op": "capture",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "commit",
+          "id": "x",
+          "success": true
+        },
+        {
+          "op": "ack",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "reload",
+          "owner": "a"
+        }
+      ],
+      "expected": [
+        null
+      ]
+    },
+    {
+      "name": "old receipt cannot erase newer edit",
+      "events": [
+        {
+          "op": "edit",
+          "owner": "a",
+          "generation": 1,
+          "value": "Momo"
+        },
+        {
+          "op": "capture",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "commit",
+          "id": "x",
+          "success": true
+        },
+        {
+          "op": "edit",
+          "owner": "a",
+          "generation": 2,
+          "value": "Luna"
+        },
+        {
+          "op": "ack",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "reload",
+          "owner": "a"
+        }
+      ],
+      "expected": [
+        "Luna"
+      ]
+    },
+    {
+      "name": "receipt cannot cross owner",
+      "events": [
+        {
+          "op": "edit",
+          "owner": "a",
+          "generation": 1,
+          "value": "Momo"
+        },
+        {
+          "op": "edit",
+          "owner": "b",
+          "generation": 1,
+          "value": "Luna"
+        },
+        {
+          "op": "capture",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "commit",
+          "id": "x",
+          "success": true
+        },
+        {
+          "op": "ack",
+          "id": "x",
+          "owner": "b",
+          "generation": 1
+        },
+        {
+          "op": "reload",
+          "owner": "a"
+        },
+        {
+          "op": "reload",
+          "owner": "b"
+        }
+      ],
+      "expected": [
+        "Momo",
+        "Luna"
+      ]
+    },
+    {
+      "name": "uncaptured and uncommitted cannot acknowledge",
+      "events": [
+        {
+          "op": "edit",
+          "owner": "a",
+          "generation": 1,
+          "value": "Momo"
+        },
+        {
+          "op": "ack",
+          "id": "missing",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "capture",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "ack",
+          "id": "x",
+          "owner": "a",
+          "generation": 1
+        },
+        {
+          "op": "reload",
+          "owner": "a"
+        }
+      ],
+      "expected": [
+        "Momo"
+      ]
+    }
+  ]
+}

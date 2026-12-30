@@ -25,18 +25,18 @@ def design_flow(zone: dict, annex: str, delta_ppm: float):
     area = float(zone["floorAreaM2"])
     pollution = zone["pollutionClass"]
     method = zone["ventMethod"]
-    if annex.lower() == "de" and (usage == "residential" or "method_3" in method):
+    if annex.lower() == "de" and (usage in ("residential", "residential_living", "residential_bedroom") or "method_3" in method):
         return None
     if annex.lower() == "de" and "method_1" in method and pollution == "very_low":
         return None
     if "method_2" in method:
         return people * (20 / 1000) / (delta_ppm / 1_000_000)
-    if usage == "residential" and cat != "IV":
+    if usage in ("residential", "residential_living", "residential_bedroom") and cat != "IV":
         if "method_3" in method:
             return {"I": 10, "II": 7, "III": 4}[cat] * people * 3.6
         person, building = {"I": (3.5, 0.25), "II": (2.5, 0.15), "III": (1.5, 0.1)}[cat]
         return (person * people + building * area) * 3.6
-    if usage == "residential":
+    if usage in ("residential", "residential_living", "residential_bedroom"):
         return None
     if "method_3" not in method:
         return required_outdoor_air_m3_h(people, area, cat, pollution)
@@ -52,8 +52,16 @@ def draught_rate_percent(t_a: float, v: float, tu: float) -> float:
     return max(0.0, min(100.0, dr))
 
 
+def effectiveness(zone: dict):
+    """The recorded ventilation effectiveness, only with its evidence reference."""
+    return zone.get("ventilationEffectiveness") if (zone.get("ventilationEffectivenessReference") or "").strip() else None
+
+
 def hygienic_minimum(zone: dict) -> float:
-    return 0.0 if zone.get("usageType") == "residential" else 14.4 * zone["occupants"]
+    """4 l/s per person for complete mixing; poorer mixing needs more air at the diffusers, better mixing never less."""
+    if zone.get("usageType") in ("residential", "residential_living", "residential_bedroom"):
+        return 0.0
+    return 14.4 * zone["occupants"] / min(effectiveness(zone) or 1.0, 1.0)
 
 
 def capacity_served(snap: dict, vent_id: str) -> float:
@@ -96,7 +104,7 @@ def main() -> int:
             for case in fixture["cases"]:
                 floor, required = db.execute("""
                     WITH basis(floor, q) AS (
-                        SELECT CASE :usage WHEN 'residential' THEN 0 ELSE 14.4 * :occupants END,
+                        SELECT CASE WHEN :usage IN ('residential', 'residential_living', 'residential_bedroom') THEN 0 ELSE 14.4 * :occupants / min(:effectiveness, 1.0) END,
                                CASE :method
                                    WHEN 'method_2_limit_concentration' THEN :occupants * 20000.0 / CASE :annex
                                        WHEN 'De' THEN CASE :category WHEN 'I' THEN 350 WHEN 'II' THEN 550 WHEN 'III' THEN 900 ELSE 1350 END
@@ -105,8 +113,8 @@ def main() -> int:
                                    WHEN 'method_3_predefined_rates' THEN 3.6 * max(
                                        :occupants * CASE :category WHEN 'I' THEN 20.0 WHEN 'II' THEN 14.0 WHEN 'III' THEN 8.0 ELSE 5.5 END,
                                        :areaM2 * CASE :category WHEN 'I' THEN 2.0 WHEN 'II' THEN 1.4 WHEN 'III' THEN 0.8 ELSE 0.55 END)
-                                   ELSE CASE :usage
-                                       WHEN 'residential' THEN 3.6 * (
+                                   ELSE CASE
+                                       WHEN :usage IN ('residential', 'residential_living', 'residential_bedroom') THEN 3.6 * (
                                            :occupants * CASE :category WHEN 'I' THEN 3.5 WHEN 'II' THEN 2.5 WHEN 'III' THEN 1.5 END
                                            + :areaM2 * CASE :category WHEN 'I' THEN 0.25 WHEN 'II' THEN 0.15 WHEN 'III' THEN 0.1 END)
                                        ELSE CASE :category
@@ -114,10 +122,10 @@ def main() -> int:
                                            WHEN 'IV' THEN 9 * :occupants + 1.08 * :areaM2
                                        END
                                    END
-                               END
+                               END / :effectiveness
                     )
                     SELECT floor, max(floor, q) FROM basis
-                """, case).fetchone()
+                """, {"effectiveness": 1.0, **case}).fetchone()
                 assert abs(floor - case["healthMinimumM3H"]) < 1e-9, case["name"]
                 assert abs(required - case["designMinimumM3H"]) < 1e-9, case["name"]
                 assert (case["supplyM3H"] + 1e-9 >= required) == case["passes"], case["name"]
@@ -146,7 +154,7 @@ def main() -> int:
             cat = z.get("comfortCategory", "II")
             method = z.get("ventMethod", "method_1_perceived_air_quality")
             delta = co2_limit_above(cat, annex)
-            q_exp = max(design_flow(z, annex, delta) or 0.0, hygienic_minimum(z))
+            q_exp = max((design_flow(z, annex, delta) or 0.0) / (effectiveness(z) or 1.0), hygienic_minimum(z))
             zid = z["id"]
             vent_id = f"din16798-1.vent.{zid}"
             if vent_id in checks and not status_na(str(checks[vent_id].get("status"))):
@@ -164,7 +172,7 @@ def main() -> int:
                 checked += 1
             dr_id = f"din16798-1.draught.{zid}"
             if dr_id in checks and not status_na(str(checks[dr_id].get("status"))):
-                exp = draught_rate_percent(float(z.get("tOpSummerC", 24.5)), float(z.get("airSpeedMS", 0.1)), float(z.get("turbulenceIntensityPercent", 40)))
+                exp = draught_rate_percent(float(z["tOpSummerC"] if z.get("localAirTemperatureC") is None else z["localAirTemperatureC"]), float(z.get("airSpeedMS", 0.1)), float(z.get("turbulenceIntensityPercent", 40)))
                 got = qty(checks[dr_id], "computed")
                 if got and abs(got - exp) / max(exp, 1e-9) > tol and abs(got - exp) > 0.05:
                     print(json.dumps({"ok": False, "check": dr_id, "got": got, "expected": exp}))

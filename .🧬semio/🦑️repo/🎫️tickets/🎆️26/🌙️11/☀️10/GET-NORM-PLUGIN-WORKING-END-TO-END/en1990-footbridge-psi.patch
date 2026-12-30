@@ -1,0 +1,57 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs	2026-12-22 06:47:16
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs	2026-12-22 06:47:16
+@@ -105,8 +105,8 @@
+     choice("temperature_bridge", "Thermal T_k", "Temperatur T_k"),
+     choice("snow_construction", "Snow Q_Sn,k construction", "Schnee Q_Sn,k Bauzustand"),
+     choice("construction_load", "Construction loads Q_c", "Bauzustandslasten Q_c"),
+-    choice("footbridge_crowd", "Footbridge crowd Q_fwk", "Fußgängerbrücke Menschengedränge Q_fwk"),
+-    choice("footbridge_service", "Footbridge service vehicle Q_serv", "Fußgängerbrücke Dienstfahrzeug Q_serv"),
++    choice("footbridge_crowd", "Footbridge crowd q_fk (gr1)", "Fußgängerbrücke Menschengedränge q_fk (gr1)"),
++    choice("footbridge_service", "Footbridge service vehicle Q_serv (gr2)", "Fußgängerbrücke Dienstfahrzeug Q_serv (gr2)"),
+     choice("rail_traffic", "Rail LM71 / SW/0 groups", "Schiene LM71 / SW/0 Gruppen"),
+     choice("rail_sw2", "Rail SW/2", "Schiene SW/2"),
+     choice("rail_unloaded", "Rail unloaded train", "Schiene Leerzug"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️ndp-tables/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️ndp-tables/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️ndp-tables/🦀️.rs	2026-12-22 06:47:16
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️ndp-tables/🦀️.rs	2026-12-22 06:47:16
+@@ -136,8 +136,8 @@
+     psi_entry("temperature_bridge", "Thermal T_k", "Temperatur T_k", "A2.1"),
+     psi_entry("snow_construction", "Snow Q_Sn,k construction", "Schnee Q_Sn,k Bauzustand", "A2.1"),
+     psi_entry("construction_load", "Construction loads Q_c", "Bauzustandslasten Q_c", "A2.1"),
+-    psi_entry("footbridge_crowd", "Footbridge crowd Q_fwk", "Fußgängerbrücke Menschengedränge Q_fwk", "A2.2"),
+-    psi_entry("footbridge_service", "Footbridge service vehicle Q_serv", "Fußgängerbrücke Dienstfahrzeug Q_serv", "A2.2"),
++    psi_entry("footbridge_crowd", "Footbridge crowd q_fk (gr1)", "Fußgängerbrücke Menschengedränge q_fk (gr1)", "A2.2"),
++    psi_entry("footbridge_service", "Footbridge service vehicle Q_serv (gr2)", "Fußgängerbrücke Dienstfahrzeug Q_serv (gr2)", "A2.2"),
+     psi_entry("rail_traffic", "Rail LM71 / SW/0 groups", "Schiene LM71 / SW/0 Gruppen", "A2.3"),
+     psi_entry("rail_sw2", "Rail SW/2", "Schiene SW/2", "A2.3"),
+     psi_entry("rail_unloaded", "Rail unloaded train", "Schiene Leerzug", "A2.3"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:47:16
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs	2026-12-22 06:47:16
+@@ -38,7 +38,6 @@
+ fn psi_table_is_ordered_and_covers_every_annex_a_category() {
+     const PRINTED_NON_MONOTONE: &[(&str, &str, (f64, f64, f64))] = &[
+         ("construction_load", "Table A2.1", (1.0, 0.0, 1.0)),
+-        ("footbridge_crowd", "Table A2.2", (0.0, 0.4, 0.0)),
+         ("footbridge_service", "Table A2.2", (0.0, 0.4, 0.0)),
+         ("rail_sw2", "Table A2.3", (0.0, 1.0, 0.0)),
+         ("road_gr3_pedestrian", "Table A2.1", (0.0, 0.4, 0.0)),
+@@ -48,7 +47,7 @@
+     for entry in PSI_TABLE {
+         for annex in [AnnexChoice::En, AnnexChoice::De] {
+             let row = entry.row(annex);
+-            match PRINTED_NON_MONOTONE.iter().find(|(key, _, _)| *key == entry.key) {
++            match PRINTED_NON_MONOTONE.iter().find(|(key, _, _)| *key == entry.key && (*key, annex) != ("footbridge_service", AnnexChoice::En)) {
+                 Some((key, locator, triple)) => {
+                     assert!(!psi_is_ordered(row), "{key} {locator} is listed as non-monotone but is ordered");
+                     assert_eq!((row.psi_0, row.psi_1, row.psi_2), *triple, "{key} {locator} {annex:?}");
+@@ -57,6 +56,8 @@
+             }
+         }
+     }
++    assert_eq!(psi_lookup(AnnexChoice::En, "footbridge_crowd").map(|row| (row.psi_0, row.psi_1, row.psi_2)), Some((0.4, 0.4, 0.0)));
++    assert_eq!(psi_lookup(AnnexChoice::En, "footbridge_service").map(|row| (row.psi_0, row.psi_1, row.psi_2)), Some((0.0, 0.0, 0.0)));
+     assert!(PSI_TABLE.iter().any(|entry| entry.table == "A2.3") && PSI_TABLE.iter().any(|entry| entry.table == "A1.1"));
+     assert_eq!(psi_lookup(AnnexChoice::De, "B"), psi_lookup(AnnexChoice::De, "office"));
+     assert!(psi_lookup(AnnexChoice::En, "unknown").is_none());

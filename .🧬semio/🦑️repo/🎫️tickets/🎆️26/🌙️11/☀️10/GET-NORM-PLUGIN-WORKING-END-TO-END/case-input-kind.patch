@@ -1,0 +1,16 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🗂️design-case-surface/🦀️.rs
+@@ -36,10 +36,10 @@
+     (tail == ".value").then_some((selector.strip_prefix("id=")?, number))
+ }
+ 
+-/// 🏷️ Field metadata of a concrete case-input path from a vocabulary; keys that several entries define differently resolve to the first row, the document-aware [`case_input_rows`] resolve by entry.
++/// 🏷️ Field metadata of a concrete case-input path from a vocabulary; keys that several entries define differently resolve to the first row of the kind the path stores (a number or a text), the document-aware [`case_input_rows`] resolve by entry.
+ pub fn case_input_field_meta(vocabulary: &'static [InputSpec], path: &str) -> Option<FieldSpec> {
+-    let (key, _) = case_input_key(path)?;
+-    let index = vocabulary.iter().position(|row| row.key == key && !row.is_sequence()).or_else(|| vocabulary.iter().position(|row| row.is_sequence() && row.element_index(key).is_some()))?;
++    let (key, number) = case_input_key(path)?;
++    let index = vocabulary.iter().position(|row| row.key == key && !row.is_sequence() && row.is_number() == number).or_else(|| vocabulary.iter().position(|row| row.is_sequence() && row.element_index(key).is_some()))?;
+     Some(input_field_spec(&vocabulary[index], index as u16))
+ }
+ //#endregion 🔖️FieldSpecs

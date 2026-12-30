@@ -21,7 +21,7 @@ export type RigTransport = {
 };
 
 export type RigTransportEvent =
-  | { readonly type: "clips"; readonly clips: readonly RigClip[] }
+  | { readonly type: "clips"; readonly clips: readonly RigClip[]; readonly previous?: readonly RigClip[] }
   | { readonly type: "select"; readonly clip: RigClip }
   | { readonly type: "toggle" | "stop" }
   | { readonly type: "seek"; readonly time: number }
@@ -35,12 +35,38 @@ export const RIG_TRANSPORT_REST: RigTransport = { clip: null, duration: 0, time:
 
 const clamp = (value: number, high: number): number => Math.min(Math.max(value, 0), high);
 
+const sameSamples = (left: Float32Array, right: Float32Array): boolean =>
+  left === right || (left.length === right.length && left.every((value, at) => value === right[at]));
+
+/** 🎬 Finds an unambiguous successor when insertion or deletion changes the positional clip IDs. */
+function uniqueClip(clips: readonly RigClip[], selected: RigClip): RigClip | undefined {
+  let match: RigClip | undefined;
+  for (const clip of clips) {
+    if (clip.disabled || clip.name !== selected.name || clip.duration !== selected.duration || clip.channels.length !== selected.channels.length) continue;
+    if (!clip.channels.every((channel, at) => {
+      const prior = selected.channels[at]!;
+      return channel.node === prior.node && channel.path === prior.path && channel.interpolation === prior.interpolation
+        && channel.width === prior.width && sameSamples(channel.times, prior.times) && sameSamples(channel.values, prior.values);
+    })) continue;
+    if (match) return undefined;
+    match = clip;
+  }
+  return match;
+}
+
 export function reduceRigTransport(state: RigTransport, event: RigTransportEvent): RigTransport {
   switch (event.type) {
     case "clips": {
       const playable = event.clips.filter((clip) => !clip.disabled);
-      const kept = playable.find((clip) => clip.id === state.clip);
-      if (kept) return kept.duration === state.duration ? state : { ...state, duration: kept.duration, time: clamp(state.time, kept.duration), playing: state.playing && kept.duration > 0 };
+      let kept = playable.find((clip) => clip.id === state.clip);
+      if (!state.clip?.startsWith("animation-lineage-") && event.previous && event.previous.length !== event.clips.length) {
+        const selected = event.previous.find((clip) => clip.id === state.clip && !clip.disabled);
+        kept = selected && uniqueClip(event.previous, selected) && uniqueClip(playable, selected);
+      }
+      if (kept) {
+        if (kept.id === state.clip && kept.duration === state.duration) return state;
+        return { ...state, clip: kept.id, duration: kept.duration, time: clamp(state.time, kept.duration), playing: state.playing && kept.duration > 0 };
+      }
       return { ...state, clip: playable[0]?.id ?? null, duration: playable[0]?.duration ?? 0, time: 0, playing: false, posed: false };
     }
     case "select":
@@ -53,8 +79,13 @@ export function reduceRigTransport(state: RigTransport, event: RigTransportEvent
       return { ...state, playing: false, posed: false, time: 0 };
     case "seek":
       return state.clip === null || !Number.isFinite(event.time) ? state : { ...state, posed: true, time: clamp(event.time, state.duration) };
-    case "step":
-      return state.clip === null ? state : { ...state, playing: false, posed: true, time: clamp((Math.round(state.time / RIG_FRAME_SECONDS) + event.frames) * RIG_FRAME_SECONDS, state.duration) };
+    case "step": {
+      if (state.clip === null || !Number.isSafeInteger(event.frames) || event.frames === 0) return state;
+      const position = state.time / RIG_FRAME_SECONDS;
+      const nearest = Math.round(position);
+      const frame = Math.abs(position - nearest) < 1e-9 ? nearest : event.frames > 0 ? Math.floor(position) : Math.ceil(position);
+      return { ...state, playing: false, posed: true, time: clamp((frame + event.frames) * RIG_FRAME_SECONDS, state.duration) };
+    }
     case "advance": {
       if (!state.playing) return state;
       const time = state.time + clamp(event.seconds, LONGEST_TICK_SECONDS) * state.speed;
@@ -78,11 +109,13 @@ export type RigTransportStore = {
 
 export function createRigTransportStore(): RigTransportStore {
   let state = RIG_TRANSPORT_REST;
+  let clips: readonly RigClip[] = [];
   const listeners = new Set<() => void>();
   return {
     get: () => state,
     send: (event) => {
-      const next = reduceRigTransport(state, event);
+      const next = reduceRigTransport(state, event.type === "clips" ? { ...event, previous: clips } : event);
+      if (event.type === "clips") clips = event.clips;
       if (next === state) return;
       state = next;
       for (const listener of listeners) listener();

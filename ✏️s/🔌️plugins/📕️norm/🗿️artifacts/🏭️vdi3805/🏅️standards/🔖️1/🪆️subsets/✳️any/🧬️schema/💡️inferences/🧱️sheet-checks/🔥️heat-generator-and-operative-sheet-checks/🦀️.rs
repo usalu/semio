@@ -11,37 +11,39 @@ pub(super) fn check_heat_generator(product: &CatalogueProduct, attrs: &HeatGener
         .annex(ANNEX)
         .minimum(Quantity::new(QuantityKind::Power, attrs.nominal_heat_output_w), Quantity::new(QuantityKind::Power, 1.0));
     if attrs.nominal_heat_output_w >= 1.0 {
-        qn = qn.explanation(copy(format!("Qn = {:.0} W.", attrs.nominal_heat_output_w), format!("Qn = {:.0} W.", attrs.nominal_heat_output_w)));
+        qn = qn.explanation(copy(format!("The nominal heat output is {:.0} W.", attrs.nominal_heat_output_w), format!("Die Nennwärmeleistung beträgt {:.0} W.", attrs.nominal_heat_output_w)));
     } else {
         qn = qn
-            .explanation(copy("Nominal heat output missing.", "Nennwärmeleistung fehlt."))
+            .explanation(copy("The nominal heat output is missing or below 1 W.", "Die Nennwärmeleistung fehlt oder liegt unter 1 W."))
             .remedy(Remedy::at_least(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.nominalHeatOutputW"), copy("Nominal heat output", "Nennwärmeleistung")),
                 Quantity::new(QuantityKind::Power, attrs.nominal_heat_output_w),
-                Quantity::new(QuantityKind::Power, 10_000.0),
-                copy("Set nominalHeatOutputW to the rated generator output in watts.", "nominalHeatOutputW auf die Nennleistung in Watt setzen."),
+                Quantity::new(QuantityKind::Power, 1.0),
+                copy("Enter the nominal heat output from the supplier data, at least 1 W.", "Nennwärmeleistung aus den Herstellerdaten eintragen, mindestens 1 W."),
             ));
     }
-    out.push(qn.build());
+    out.push(unsourced_unless(attrs.nominal_heat_output_w < 0.0, qn.build(), "a smallest nominal heat output", "eine kleinste Nennwärmeleistung"));
 
-    let fuel_ok = !attrs.fuel_type.is_empty();
+    let fuel_ok = !attrs.fuel_type.trim().is_empty();
     let mut fuel = CheckResult::assess(format!("vdi3805.3.fuel.{article}"), part.clone(), clause("3", "4.2"), subject.clone(), copy("Fuel / energy type", "Brennstoff-/Energieträger"))
         .annex(ANNEX)
         .status(if fuel_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if fuel_ok {
-        fuel = fuel.explanation(copy(format!("Fuel type {} present.", attrs.fuel_type), format!("Energieträger {} vorhanden.", attrs.fuel_type)));
+        let name = semio_s_artifact_norm_vdi3805_checks::names::fuel_type_name(&attrs.fuel_type);
+        fuel = fuel.explanation(copy(format!("Fuel type: {}.", name.en), format!("Energieträger: {}.", name.de)));
     } else {
         fuel = fuel
             .explanation(copy("Fuel type is empty.", "Energieträger fehlt."))
             .remedy(Remedy::one_of(
                 SubjectRef::new(article, product_path(article, "configuration.attributes.fuelType"), copy("Fuel type", "Energieträger")),
-                vec!["gas".into(), "oil".into(), "electric".into(), "biomass".into(), "district".into()],
-                copy("Set fuelType to a Blatt 3 energy carrier code.", "fuelType auf einen Blatt-3-Energieträger setzen."),
+                attribute_options("fuel_type"),
+                copy("Choose an energy carrier of the code list.", "Energieträger aus der Codeliste wählen."),
             ));
     }
-    out.push(fuel.build());
+    out.push(unsourced(fuel.build(), "the energy carrier as a mandatory entry", "den Energieträger als Pflichtangabe"));
 
-    let flow_ok = attrs.flow_temp_max_c >= 30.0 && attrs.flow_temp_max_c <= 110.0;
+    let (flow_min, flow_max) = (registry_limit(FLOW_TEMPERATURE_MIN), registry_limit(FLOW_TEMPERATURE_MAX));
+    let flow_ok = attrs.flow_temp_max_c >= flow_min && attrs.flow_temp_max_c <= flow_max;
     let mut flow = CheckResult::assess(
         format!("vdi3805.3.flowTempMaxC.{article}"),
         part.clone(),
@@ -52,20 +54,21 @@ pub(super) fn check_heat_generator(product: &CatalogueProduct, attrs: &HeatGener
     .annex(ANNEX)
     .status(if flow_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if flow_ok {
-        flow = flow.explanation(copy(format!("t_flow,max = {:.1} °C.", attrs.flow_temp_max_c), format!("t_VL,max = {:.1} °C.", attrs.flow_temp_max_c)));
+        flow = flow.explanation(copy(format!("t_flow,max = {:.1} °C.", attrs.flow_temp_max_c), format!("t_VL,max = {} °C.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", attrs.flow_temp_max_c)))));
     } else {
         flow = flow
-            .explanation(copy("flowTempMaxC must lie in [30, 110] °C.", "flowTempMaxC muss in [30, 110] °C liegen."))
+            .explanation(copy(format!("The maximum flow temperature must lie between {flow_min} and {flow_max} °C."), format!("Die maximale Vorlauftemperatur muss zwischen {} und {} °C liegen.", semio_s_plugin_norm_compliance::german_number(flow_min), semio_s_plugin_norm_compliance::german_number(flow_max))))
             .remedy(Remedy::exactly(
                 SubjectRef::new(article, attr_leaf_path(article, "flowTempMaxC"), copy("Flow temperature max", "Vorlauftemperatur max")),
-                Quantity::new(QuantityKind::Temperature, attrs.flow_temp_max_c),
-                Quantity::new(QuantityKind::Temperature, 80.0),
-                copy("Set flowTempMaxC to a Blatt 3 design flow temperature (e.g. 80 °C).", "flowTempMaxC auf eine Blatt-3-Auslegungsvorlauftemperatur setzen (z. B. 80 °C)."),
+                semio_s_plugin_norm_compliance::temperature_c(attrs.flow_temp_max_c),
+                semio_s_plugin_norm_compliance::temperature_c(attrs.flow_temp_max_c.max(flow_min).min(flow_max)),
+                copy(format!("Move the maximum flow temperature into {flow_min} to {flow_max} °C."), format!("Maximale Vorlauftemperatur in den Bereich {} bis {} °C bringen.", semio_s_plugin_norm_compliance::german_number(flow_min), semio_s_plugin_norm_compliance::german_number(flow_max))),
             ));
     }
-    out.push(flow.build());
+    out.push(rests_on_rows(false, flow.build(), &[FLOW_TEMPERATURE_MIN, FLOW_TEMPERATURE_MAX]));
 
-    let ret_ok = attrs.return_temp_min_c >= 5.0 && attrs.return_temp_min_c < attrs.flow_temp_max_c.max(30.0);
+    let return_min = registry_limit(RETURN_TEMPERATURE_MIN);
+    let ret_ok = attrs.return_temp_min_c >= return_min && attrs.return_temp_min_c < attrs.flow_temp_max_c.max(flow_min);
     let mut ret = CheckResult::assess(
         format!("vdi3805.3.returnTempMinC.{article}"),
         part,
@@ -76,19 +79,20 @@ pub(super) fn check_heat_generator(product: &CatalogueProduct, attrs: &HeatGener
     .annex(ANNEX)
     .status(if ret_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if ret_ok {
-        ret = ret.explanation(copy(format!("t_return,min = {:.1} °C.", attrs.return_temp_min_c), format!("t_RL,min = {:.1} °C.", attrs.return_temp_min_c)));
+        ret = ret.explanation(copy(format!("t_return,min = {:.1} °C.", attrs.return_temp_min_c), format!("t_RL,min = {} °C.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", attrs.return_temp_min_c)))));
     } else {
-        let required = (attrs.flow_temp_max_c - 20.0).clamp(20.0, 70.0);
+        let required = if attrs.return_temp_min_c < return_min { return_min } else { (attrs.flow_temp_max_c - 20.0).clamp(20.0, 70.0) };
         ret = ret
-            .explanation(copy("returnTempMinC must be below flowTempMaxC and ≥ 5 °C.", "returnTempMinC muss unter flowTempMaxC und ≥ 5 °C liegen."))
+            .explanation(copy(format!("The minimum return temperature must be at least {return_min} °C and lie below the maximum flow temperature."), format!("Die minimale Rücklauftemperatur muss mindestens {} °C betragen und unter der maximalen Vorlauftemperatur liegen.", semio_s_plugin_norm_compliance::german_number(return_min))))
             .remedy(Remedy::exactly(
                 SubjectRef::new(article, attr_leaf_path(article, "returnTempMinC"), copy("Return temperature min", "Rücklauftemperatur min")),
-                Quantity::new(QuantityKind::Temperature, attrs.return_temp_min_c),
-                Quantity::new(QuantityKind::Temperature, required),
-                copy(format!("Set returnTempMinC to about {required:.0} °C."), format!("returnTempMinC auf etwa {required:.0} °C setzen.")),
+                semio_s_plugin_norm_compliance::temperature_c(attrs.return_temp_min_c),
+                semio_s_plugin_norm_compliance::temperature_c(required),
+                copy(format!("Set the minimum return temperature to {required:.0} °C."), format!("Minimale Rücklauftemperatur auf {required:.0} °C setzen.")),
             ));
     }
-    out.push(ret.build());
+    let reversed = attrs.flow_temp_max_c > 0.0 && attrs.return_temp_min_c >= attrs.flow_temp_max_c;
+    out.push(rests_on_rows(reversed, ret.build(), &[RETURN_TEMPERATURE_MIN, FLOW_TEMPERATURE_MIN]));
     out
 }
 
@@ -96,7 +100,7 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
     let mut out = Vec::new();
     let article = product.id.as_str();
     let sheet = product.sheet.0;
-    let entry = SHEET_ENTRIES.get(sheet.saturating_sub(1) as usize);
+    let entry = SHEET_ENTRIES.iter().find(|entry| entry.id.0 == sheet);
     let status = entry.map(|e| e.status).unwrap_or(SchemaStatus::Reserved);
     if status == SchemaStatus::Reserved {
         return vec![CheckResult::assess(
@@ -107,7 +111,12 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
             copy("Reserved sheet", "Reserviertes Blatt"),
         )
         .annex(ANNEX)
-        .not_applicable(copy("Sheet is reserved in the registry.", "Blatt ist im Register reserviert."))
+        .status(CheckStatus::Fail)
+        .explanation(copy(format!("VDI 3805 has no published product sheet {sheet}."), format!("Zu VDI 3805 ist kein Produktblatt {sheet} veröffentlicht.")))
+        .remedy(Remedy::advisory(
+            SubjectRef::new(article, product_path(article, "sheet"), copy("Product sheet", "Produktblatt")),
+            copy("Assign the product to the published sheet of its product group.", "Produkt dem veröffentlichten Blatt seiner Produktgruppe zuordnen."),
+        ))
         .build()];
     }
     if status == SchemaStatus::HistoricalProposal {
@@ -116,6 +125,7 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
     let profile = profile_for_sheet(document, sheet);
     let keys = sheet_mandatory_keys(sheet, profile);
     let kv = record_kv(&product.records);
+    let profile = profile_name(profile);
     let generic_entries = match &product.configuration.attributes {
         SheetAttributes::Generic(g) => g.entries.clone(),
         _ => GenericAttributes::from_map(&kv).entries,
@@ -123,10 +133,10 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
     let mut missing = Vec::new();
     for key in keys {
         let present = match *key {
-            "product_group" => !product.identity.product_group.is_empty() || kv.contains_key("product_group") || generic_entries.iter().any(|e| e.key.eq_ignore_ascii_case("product_group") && !e.value.is_empty()),
+            "product_group" => !product.identity.product_group.trim().is_empty() || kv.get("product_group").is_some_and(|v| !v.trim().is_empty()) || generic_entries.iter().any(|e| e.key.eq_ignore_ascii_case("product_group") && !e.value.trim().is_empty()),
             other => {
-                kv.get(other).is_some_and(|v| !v.is_empty())
-                    || generic_entries.iter().any(|e| e.key.eq_ignore_ascii_case(other) && !e.value.is_empty())
+                kv.get(other).is_some_and(|v| !v.trim().is_empty())
+                    || generic_entries.iter().any(|e| e.key.eq_ignore_ascii_case(other) && !e.value.trim().is_empty())
             }
         };
         if !present {
@@ -143,47 +153,38 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
         copy("Mandatory Blatt attributes", "Pflichtattribute des Blatts"),
     )
     .annex(ANNEX);
-    if identity_ok && title_ok && missing.is_empty() {
-        b = b.status(CheckStatus::Pass).explanation(copy(
-            format!("Sheet {sheet} ({profile:?}) mandatory keys present in native records."),
-            format!("Blatt {sheet} ({profile:?}): Pflichtattribute in nativen Sätzen vorhanden."),
+    let defects = missing.len() + usize::from(!title_ok) + usize::from(!identity_ok);
+    b = b
+        .utilization(Quantity::new(QuantityKind::Dimensionless, defects as f64), Quantity::new(QuantityKind::Dimensionless, 1.0))
+        .status(if defects == 0 { CheckStatus::Pass } else { CheckStatus::Fail });
+    if defects == 0 {
+        b = b.explanation(copy(
+            format!("The native records hold the mandatory attributes of sheet {sheet} ({}).", profile.en),
+            format!("Die nativen Sätze enthalten die Pflichtattribute von Blatt {sheet} ({}).", profile.de),
         ));
     } else {
-        let first = missing.first().copied().unwrap_or("product_group");
-        let path = if first == "product_group" {
-            product_path(article, "identity.productGroup")
-        } else {
-            generic_entry_value_path(article, &generic_entries, first)
-        };
-        let required = match first {
-            "dn" | "dn_suction" | "dn_discharge" => 50.0,
-            "airflow_m3_s" => 0.1,
-            "cop" => 3.0,
-            "volume_m3" => 0.1,
-            "axial_force_n" => 1000.0,
-            "outer_diameter_m" => 0.05,
-            "wall_thickness_m" => 0.002,
-            "pressure_drop_pa" => 50.0,
-            "nominal_heat_output_w" => 5000.0,
-            _ => 1.0,
-        };
-        b = b
-            .status(CheckStatus::Fail)
-            .explanation(copy(
-                format!("Sheet {sheet} ({profile:?}) missing mandatory keys {missing:?}; identity_ok={identity_ok}; title_ok={title_ok}."),
-                format!("Blatt {sheet} ({profile:?}) fehlt Pflichtfelder {missing:?}; identity_ok={identity_ok}; title_ok={title_ok}."),
-            ))
-            .remedy(Remedy::exactly(
-                SubjectRef::new(article, path, copy("Mandatory attribute", "Pflichtattribut")),
-                Quantity::new(QuantityKind::Dimensionless, 0.0),
-                Quantity::new(QuantityKind::Dimensionless, required),
-                copy(
-                    format!("Provide Blatt {sheet} mandatory attribute `{first}` for {profile:?}; sync regenerates the 210 record."),
-                    format!("Blatt-{sheet}-Pflichtattribut `{first}` für {profile:?} setzen; Sync erzeugt den 210-Satz neu."),
-                ),
-            ));
+        let mut findings = Vec::new();
+        let mut remedies: Vec<Remedy> = missing.iter().map(|key| if *key == "product_group" { product_group_remedy(product) } else { mandatory_attribute_remedy(product, key) }).collect();
+        if !missing.is_empty() {
+            let names = listed_attributes(&missing);
+            findings.push(copy(format!("missing attributes: {}", names.en), format!("fehlende Attribute: {}", names.de)));
+        }
+        if !title_ok {
+            findings.push(copy("the title has neither a German nor an English text", "der Titel hat weder einen deutschen noch einen englischen Text"));
+            remedies.push(Remedy::advisory(SubjectRef::new(article, product_path(article, "title"), copy("Product title", "Produkttitel")), copy("Enter the product title.", "Produkttitel eintragen.")));
+        }
+        if !identity_ok {
+            findings.push(copy("the product id is not the article number", "die Produkt-ID ist nicht die Artikelnummer"));
+            remedies.extend(identity_remedies(product));
+        }
+        let joined = |pick: fn(&LocalizedCopy) -> &String| findings.iter().map(|finding| pick(finding).as_str()).collect::<Vec<_>>().join("; ");
+        b = b.explanation(copy(
+            format!("Sheet {sheet} ({}): {}.", profile.en, joined(|finding| &finding.en)),
+            format!("Blatt {sheet} ({}): {}.", profile.de, joined(|finding| &finding.de)),
+        ));
+        b = remedied(b, remedies);
     }
-    out.push(b.build());
+    out.push(unsourced_unless(!identity_ok && !product.identity.article_number.is_empty(), b.build(), "the mandatory attributes of the sheet", "die Pflichtattribute des Blatts"));
 
     for (ei, entry) in generic_entries.iter().enumerate() {
         let key_ok = !entry.key.is_empty();
@@ -192,25 +193,27 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
             part_label(sheet),
             clause(&sheet.to_string(), "4.1"),
             subject_product(product),
-            copy("Generic attribute key", "Generisches Attribut-Schlüssel"),
+            copy("Attribute key", "Schlüssel des Attributs"),
         )
         .annex(ANNEX)
         .status(if key_ok { CheckStatus::Pass } else { CheckStatus::Fail });
-        if !key_ok {
-            kc = kc.remedy(Remedy::exactly(
+        if key_ok {
+            kc = kc.explanation(copy(format!("Attribute {} has the key `{}`.", ei + 1, entry.key), format!("Attribut {} hat den Schlüssel `{}`.", ei + 1, entry.key)));
+        } else {
+            kc = kc.explanation(copy(format!("Attribute {} has no key.", ei + 1), format!("Attribut {} hat keinen Schlüssel.", ei + 1))).remedy(Remedy::advisory(
                 SubjectRef::new(article, product_path(article, &format!("configuration.attributes.entries[{ei}].key")), copy("Attribute key", "Attributschlüssel")),
-                Quantity::new(QuantityKind::Dimensionless, 0.0),
-                Quantity::new(QuantityKind::Dimensionless, 1.0),
-                copy("Set a non-empty generic attribute key.", "Nicht-leeren generischen Attributschlüssel setzen."),
+                copy("Enter the key of the attribute.", "Schlüssel des Attributs eintragen."),
             ));
         }
-        out.push(kc.build());
+        out.push(unsourced(kc.build(), "a rule that every attribute has a key", "eine Regel, dass jedes Attribut einen Schlüssel hat"));
         if sheet_numeric_bounds(sheet).iter().any(|(k, _, _)| *k == entry.key) || keys.iter().any(|k| *k == entry.key) {
             let (value_ok, value_metric) = if let Some(codes) = code_list_for_key(&entry.key) {
                 let ok = codes.iter().any(|c| *c == entry.value.as_str());
                 (ok, if ok { 1.0 } else { 0.0 })
             } else if let Ok(v) = entry.value.parse::<f64>() {
                 (true, v.abs().max(1e-12))
+            } else if sheet_numeric_bounds(sheet).iter().any(|(key, _, _)| *key == entry.key) {
+                (false, 0.0)
             } else {
                 (!entry.value.is_empty(), if entry.value.is_empty() { 0.0 } else { 1.0 })
             };
@@ -219,30 +222,33 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
                 part_label(sheet),
                 clause(&sheet.to_string(), "4.1"),
                 subject_product(product),
-                copy("Generic attribute value", "Generisches Attribut-Wert"),
+                copy("Attribute value", "Wert des Attributs"),
             )
             .annex(ANNEX)
             .minimum(Quantity::new(QuantityKind::Dimensionless, value_metric), Quantity::new(QuantityKind::Dimensionless, 1e-12))
             .status(if value_ok { CheckStatus::Pass } else { CheckStatus::Fail });
+            let (name, value) = (semio_s_artifact_norm_vdi3805_checks::names::attribute_name(&entry.key), semio_s_artifact_norm_vdi3805_checks::names::attribute_value_name(&entry.key, &entry.value));
             if value_ok {
                 vc = vc.explanation(copy(
-                    format!("entries[{ei}].value `{}` is admissible for key `{}`.", entry.value, entry.key),
-                    format!("entries[{ei}].value `{}` ist für Schlüssel `{}` zulässig.", entry.value, entry.key),
+                    format!("{}: the value {} is admitted.", name.en, value.en),
+                    format!("{}: Der Wert {} ist zulässig.", name.de, value.de),
                 ));
             } else {
                 vc = vc
                     .explanation(copy(
-                        format!("entries[{ei}].value `{}` is not admissible for key `{}`.", entry.value, entry.key),
-                        format!("entries[{ei}].value `{}` ist für Schlüssel `{}` unzulässig.", entry.value, entry.key),
+                        format!("{}: the value {} is not admitted.", name.en, value.en),
+                        format!("{}: Der Wert {} ist unzulässig.", name.de, value.de),
                     ))
-                    .remedy(Remedy::exactly(
+                    .remedy(choice(
                         SubjectRef::new(article, product_path(article, &format!("configuration.attributes.entries[{ei}].value")), copy("Attribute value", "Attributwert")),
-                        Quantity::new(QuantityKind::Dimensionless, 0.0),
-                        Quantity::new(QuantityKind::Dimensionless, 1.0),
-                        copy("Set a numeric or code-list value for this Blatt attribute.", "Numerischen oder Codelisten-Wert für dieses Blatt-Attribut setzen."),
+                        attribute_options(&entry.key),
+                        copy(format!("Enter an admitted value: {}.", name.en), format!("Zulässigen Wert eintragen: {}.", name.de)),
                     ));
             }
-            out.push(vc.build());
+            if value_ok && entry.value.parse::<f64>().is_ok_and(|value| value == 0.0) {
+                vc = left_open(vc, vec![SubjectRef::new(article, product_path(article, &format!("configuration.attributes.entries[{ei}].value")), name)]);
+            }
+            out.push(unsourced(vc.build(), "the admitted values of the attribute", "die zulässigen Werte des Attributs"));
         }
     }
 
@@ -254,29 +260,26 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
         }
         let ord = codes.iter().position(|c| *c == raw.as_str()).map(|i| (i + 1) as f64).unwrap_or(0.0);
         let ok = ord > 0.0;
-        let path = generic_entry_value_path(article, &generic_entries, key);
+        let label = semio_s_artifact_norm_vdi3805_checks::names::attribute_label(key);
+        let (name, value) = (semio_s_artifact_norm_vdi3805_checks::names::attribute_name(key), semio_s_artifact_norm_vdi3805_checks::names::attribute_value_name(key, &raw));
         let mut c = CheckResult::assess(
             format!("vdi3805.{sheet}.domain.{key}.{article}"),
             part_label(sheet),
             clause(&sheet.to_string(), "4.1"),
             subject_product(product),
-            copy(format!("Blatt {sheet} `{key}` domain"), format!("Blatt-{sheet}-`{key}`-Wertebereich")),
+            copy(format!("Sheet {sheet}, admitted values: {}", label.en), format!("Blatt {sheet}, zulässige Werte: {}", label.de)),
         )
         .annex(ANNEX)
         .minimum(Quantity::new(QuantityKind::Dimensionless, ord), Quantity::new(QuantityKind::Dimensionless, 1.0))
         .status(if ok { CheckStatus::Pass } else { CheckStatus::Fail });
         if ok {
-            c = c.explanation(copy(format!("`{key}` = `{raw}` is in the Blatt code list."), format!("`{key}` = `{raw}` ist in der Blatt-Codeliste.")));
+            c = c.explanation(copy(format!("{}: {} is in the code list.", name.en, value.en), format!("{}: {} steht in der Codeliste.", name.de, value.de)));
         } else {
             c = c
-                .explanation(copy(format!("`{key}` = `{raw}` is not an admitted code."), format!("`{key}` = `{raw}` ist kein zugelassener Code.")))
-                .remedy(Remedy::one_of(
-                    SubjectRef::new(article, path, copy(format!("Attribute {key}"), format!("Attribut {key}"))),
-                    codes.iter().map(|s| (*s).to_string()).collect(),
-                    copy(format!("Set `{key}` to an admitted Blatt code."), format!("`{key}` auf einen zugelassenen Blatt-Code setzen.")),
-                ));
+                .explanation(copy(format!("{}: {} is not an admitted code.", name.en, value.en), format!("{}: {} ist kein zugelassener Code.", name.de, value.de)))
+                .remedy(mandatory_attribute_remedy(product, key));
         }
-        out.push(c.build());
+        out.push(unsourced(c.build(), "the code list of the attribute", "die Codeliste des Attributs"));
     }
 
     for (key, min_v, max_v) in sheet_numeric_bounds(sheet) {
@@ -284,31 +287,25 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
         let Some(raw) = raw.filter(|s| !s.is_empty()) else { continue };
         let Ok(value) = raw.parse::<f64>() else { continue };
         let ok = value >= *min_v && value <= *max_v;
-        let path = generic_entry_value_path(article, &generic_entries, key);
+        let (name, label) = (semio_s_artifact_norm_vdi3805_checks::names::attribute_name(key), semio_s_artifact_norm_vdi3805_checks::names::attribute_label(key));
         let mut c = CheckResult::assess(
             format!("vdi3805.{sheet}.range.{key}.{article}"),
             part_label(sheet),
             clause(&sheet.to_string(), "4.2"),
             subject_product(product),
-            copy(format!("Blatt {sheet} attribute `{key}` range"), format!("Blatt-{sheet}-Attribut `{key}` Bereich")),
+            copy(format!("Sheet {sheet}, range: {}", label.en), format!("Blatt {sheet}, Bereich: {}", label.de)),
         )
         .annex(ANNEX)
-        .minimum(Quantity::new(QuantityKind::Dimensionless, value), Quantity::new(QuantityKind::Dimensionless, *max_v))
+        .utilization(Quantity::new(QuantityKind::Dimensionless, value), Quantity::new(QuantityKind::Dimensionless, *max_v))
         .status(if ok { CheckStatus::Pass } else { CheckStatus::Fail });
         if ok {
-            c = c.explanation(copy(format!("{key} = {value} within [{min_v}, {max_v}]."), format!("{key} = {value} in [{min_v}, {max_v}].")));
+            c = c.explanation(copy(format!("{}: {value} lies within {min_v} to {max_v}.", name.en), format!("{}: {} liegt zwischen {} und {}.", name.de, semio_s_plugin_norm_compliance::german_number(value), semio_s_plugin_norm_compliance::german_number(min_v), semio_s_plugin_norm_compliance::german_number(max_v))));
         } else {
-            let required = value.clamp(*min_v, *max_v);
             c = c
-                .explanation(copy(format!("{key} = {value} outside [{min_v}, {max_v}]."), format!("{key} = {value} außerhalb [{min_v}, {max_v}].")))
-                .remedy(Remedy::exactly(
-                    SubjectRef::new(article, path, copy(format!("Attribute {key}"), format!("Attribut {key}"))),
-                    Quantity::new(QuantityKind::Dimensionless, value),
-                    Quantity::new(QuantityKind::Dimensionless, required),
-                    copy(format!("Clamp `{key}` into [{min_v}, {max_v}]."), format!("`{key}` in [{min_v}, {max_v}] begrenzen.")),
-                ));
+                .explanation(copy(format!("{}: {value} lies outside {min_v} to {max_v}.", name.en), format!("{}: {} liegt außerhalb von {} bis {}.", name.de, semio_s_plugin_norm_compliance::german_number(value), semio_s_plugin_norm_compliance::german_number(min_v), semio_s_plugin_norm_compliance::german_number(max_v))))
+                .remedy(mandatory_attribute_remedy(product, key));
         }
-        out.push(c.build());
+        out.push(unsourced(c.build(), "the range of the attribute", "den Bereich des Attributs"));
     }
 
     for curve_id in &product.configuration.function_refs {
@@ -324,18 +321,12 @@ pub(super) fn check_operative_sheet(document: &Vdi3805Snapshot, product: &Catalo
             .annex(ANNEX)
             .status(if mono { CheckStatus::Pass } else { CheckStatus::Fail });
             if mono {
-                c = c.explanation(copy(format!("Curve {curve_id} x-order is non-decreasing."), format!("Kennlinie {curve_id}: x-Folge ist monoton.")));
-            } else if let Some((idx, cur, req)) = mono_increasing_remedy(curve) {
-                c = c
-                    .explanation(copy(format!("Curve {curve_id} is not ordered."), format!("Kennlinie {curve_id} ist nicht geordnet.")))
-                    .remedy(Remedy::exactly(
-                        SubjectRef::new(curve_id, curve_point_path(curve_id, idx, "x"), copy("Curve point x", "Kennlinienpunkt x")),
-                        Quantity::new(QuantityKind::Dimensionless, cur),
-                        Quantity::new(QuantityKind::Dimensionless, req),
-                        copy("Repair characteristic point so x is non-decreasing.", "Kennlinienpunkt so korrigieren, dass x monoton steigt."),
-                    ));
+                c = c.explanation(copy(format!("Curve `{curve_id}`: x never decreases from point to point."), format!("Kennlinie `{curve_id}`: x nimmt von Punkt zu Punkt nie ab.")));
+            } else {
+                c = c.explanation(copy(format!("Curve `{curve_id}` is not ordered."), format!("Kennlinie `{curve_id}` ist nicht geordnet.")));
+                c = remedied(c, curve_order_remedies(curve_id, curve, Course::Free, copy("Order the points by x.", "Punkte nach x ordnen.")));
             }
-            out.push(c.build());
+            out.push(unsourced(c.build(), "a rule for the order of the points", "eine Regel für die Reihenfolge der Punkte"));
         }
     }
     out

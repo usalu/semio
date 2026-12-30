@@ -1,0 +1,10 @@
+[
+  {"command":{"type":"stageCommandArg","commandId":"move","argId":"x","value":2},"commands":{"move":{"x":2}},"windows":{}},
+  {"command":{"type":"stageActionArg","windowId":"left","actionId":"move","argId":"x","value":3},"commands":{"move":{"x":2}},"windows":{"left":{"move":{"x":3}}}},
+  {"command":{"type":"stageActionArg","windowId":"right","actionId":"move","argId":"x","value":5},"commands":{"move":{"x":2}},"windows":{"left":{"move":{"x":3}},"right":{"move":{"x":5}}}},
+  {"command":{"type":"resetActionArgs","windowId":"left","actionId":"move"},"commands":{"move":{"x":2}},"windows":{"right":{"move":{"x":5}}}},
+  {"command":{"type":"resetCommandArgs","commandId":"move"},"commands":{},"windows":{"right":{"move":{"x":5}}}},
+  {"command":{"type":"resetActionArgs","windowId":"right","actionId":"move"},"commands":{},"windows":{}},
+  {"command":{"type":"stageActionArg","windowId":"constructor","actionId":"translate","argId":"x","value":7},"commands":{},"windows":{"constructor":{"translate":{"x":7}}}},
+  {"command":{"type":"stageCommandArg","commandId":"constructor","argId":"x","value":9},"commands":{"constructor":{"x":9}},"windows":{"constructor":{"translate":{"x":7}}}}
+]

@@ -13,6 +13,7 @@ const SECTION_FIELDS: &[&str] = &[
     "geg_qp_factor",
     "delta_u_wb_w_m2k",
     "automation_class",
+    "construction_state",
     "zones",
     "elements",
     "heating",

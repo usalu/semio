@@ -1,0 +1,7 @@
+# Captured Escape and the keyboard cursor
+
+For Draw pencil, brush, eraser and shape tools, Enter can press the keyboard cursor. The canvas scene captures Escape at window level, cancels the real session gesture and stops propagation. Previously the keyboard cursor never received the key, so its crosshair remained down and the next Enter sent an up instead of starting another gesture. This was reproduced in a mounted cursor and real capture-handler regression: after consumed Escape, the crosshair was still down (red run 20261230T021606931Z-7060-konsz9).
+
+The scene now notifies its host only when its session actually cancels a held gesture. The host clears the cursor's held button, clicked anchor and cycle without synthesizing another pointer release. Escape with no held session remains available to the existing app route. The neutral fixture describes down, cancel and next-down ordering; Ajv validates it and SQLite independently counts the expected presses. The full cursor suite passed 68 tests (20261230T021706681Z-59436-nu5y4l); adjacent mounted drawing-surface and gesture-bar suites passed six (20261230T021706683Z-59437-sovk86).
+
+The regression mounts the actual cursor hook and production capture helper with a session double. Actual Draw guest dispatch, visual rendering, persistence and device keyboard behavior still require a mounted full browser run against the rebuilt candidate. No browser, heavy build, archive custody or distribution worker was touched.

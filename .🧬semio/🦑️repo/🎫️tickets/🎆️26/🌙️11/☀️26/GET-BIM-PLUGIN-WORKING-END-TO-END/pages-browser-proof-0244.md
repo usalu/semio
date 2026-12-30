@@ -1,0 +1,9 @@
+# Full browser evidence for a Pages candidate
+
+The runner accepts `--pages-full` with a pinned local release candidate and exact managed source cut. It runs the standard browser suites, all six independent House format phases, the paired IFC/BCF check, the semantic Wall preview, and the same-document two-tab handoff. A caller cannot combine this mode with a filtered scenario or format scope. The option preserves existing focused run entry points.
+
+Following a complete, successful run, the runner may produce `pages-browser-proof.json`. The automated proof binds the accepted candidate ownership receipt digest, release descriptor, raw component, managed source cut, native provenance and pending visual inventory to the exact 22 browser scenarios. It requires the complete coverage set and a visual manifest. Failures or cancellation prevent successful emission. This proof refers to the pending visual inventory and has no reviewer verdict.
+
+The neutral completeness vectors agree with an independent SQLite query. The flag test first failed in `20261230T024319224Z-38834-r3xf63`; the combined preview, gap, runner and visual suites passed 83 tests in `20261230T024401459Z-43949-wwuyfk`. No browser was run or actual proof generated. The installer remains independent of this receipt. [The acceptance-to-install custody audit](acceptance-apply-binding-0241.md) identifies the explicit visual verdict, upgrade and speed bindings, pre-write verification and rehearsals still needed before the actual installation. It also distinguishes local operator evidence from an external attestation.
+
+The wall-preview scenario now explicitly opens Properties before arming, including the direct-run mode where the count helper uses JSON export instead of opening Properties. See [independent wall-preview review](wall-preview-independent-review-0243.md).

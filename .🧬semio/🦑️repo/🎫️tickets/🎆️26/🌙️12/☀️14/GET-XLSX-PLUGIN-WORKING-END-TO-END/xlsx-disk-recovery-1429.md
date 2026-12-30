@@ -1,0 +1,5 @@
+# Scoped XLSX scratch recovery
+
+The managed host reported hard disk pressure. [The bounded cache audit](cache-disk-audit-1229.md) located four older rebased XLSX WASM artifacts in the unregistered `.cache/b/tmp/xlsx-pane-wasm` scratch directory. A tracked literal search and active-holder audit found no reference to these four generated intermediates. Their dates were December 24–25. The newest known pane script instead names `merged-7-slim.wasm` and `semio-native-transpile`.
+
+Run `20261229T142916251Z-66476-ccw5yd` checked the literal scratch directory, original file sizes, current UID, a single hard link, WASM magic, exact-file open handles, device/inode and modification time. It then removed only `rebased-5.wasm`, `rebased-4.wasm`, `rebased-4-slim.wasm` and `rebased-5-slim.wasm`. The two latest known pane inputs and `release-8-slim.wasm` remain. Filesystem headroom increased from 15,541,809,152 to 16,279,306,240 bytes, a gain of 737,497,088 bytes. The managed watermark remained hard at the initial post-recovery readback. The release and both full Rust suites are still pending.

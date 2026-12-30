@@ -1,0 +1,757 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
+index 0b34c9379e56b4b60b5a6d79b804147818300271..2d3698546e4691af64c9b7653e8d03871cf3dfe8 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
+@@ -15,3 +15,3 @@ export type HostProcessIdentityV1=Readonly<{pid:number;started:string}>;
+ export type HostCapacityWaitV1=Readonly<{reason:Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent">;waitedSeconds:number;active:number;queued:number;spareMegabytes:number;floorMegabytes:number;minimumMegabytes:number}>;
+-/** 🔌️ The ports of one gate: time, process identity, host samples, process-tree observation, how long the process has only been waiting in queues, which child processes it has, how long the caller is willing to wait for its admission (`waitBoundMilliseconds`; without it a wait for memory that others hold never ends in a refusal), the identity of its parent and the start time of itself; tests replace them. */
++/** 🔌️ The ports of one gate: time, process identity, host samples, process-tree observation, how long the process has only been waiting in queues, which child processes it has, how long the caller is willing to wait for its admission (`waitBoundMilliseconds`; without it a wait for memory that others hold never ends in a refusal), what to call when a reported wait (`onWait`) is over (`onWaitEnd`), the identity of its parent and the start time of itself; tests replace them. */
+ /** ⏱️ The clock and timers of the gate: `now` is the time, `every` repeats `run` each `milliseconds`, `after` runs it once (both return the function that stops the timer) and `delay` resolves after `milliseconds` or rejects with the signal. Holder and requester take them from one port so one manual schedule steps both. */
+@@ -19,3 +19,3 @@ export type HostScheduleV1=Readonly<{now:()=>number;delay:(milliseconds:number,s
+ 
+-export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;waitBoundMilliseconds?:number;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
++export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;waitBoundMilliseconds?:number;onWaitEnd?:()=>void;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
+ /** 🏁️ What the gate saw of one finished grant: the jobs it ran, the highest megabytes its process tree held at a heartbeat, how long it was actively working (not lent to a queue wait), after how much of that time the tree first came within 5 % of its peak, when it ended and whether its body completed, failed or was cancelled; `phases` are the segments of a run that marked its phases; `executed` says, for a forecast-aware run, whether work had to run (its grant was upgraded or a process of the run asked to start work). */
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+index 5990c7862374442aa697ea7b87eecfbf109be22d..de62411410c692fe3b954a210796bd6a8799c1ef 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -684,3 +684,3 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+   }
+- }catch(error){remove(waiterPath);throw error;}finally{endAdmissionWait();for(const id of pausedForMe)remove(hostPreemptPathV1(directory,id));}
++ }catch(error){remove(waiterPath);throw error;}finally{endAdmissionWait();try{options.onWaitEnd?.();}catch{}for(const id of pausedForMe)remove(hostPreemptPathV1(directory,id));}
+  return continuation===undefined?holdHostGrantV1(options,grant!,admittedHost!,request,directory,pid,body):continuation();
+@@ -887,3 +887,3 @@ async function holdHostGrantV1<T>(options:HostCapacityOptionsV1,held:HostGrantV1
+   if(state.lentSinceMs!==undefined){const{lentSinceMs:since,...rest}=state;lentTotal+=attempted-since;publish({...rest,resumedAtMs:attempted});}
+-  void import("../🔼️upgrade/🟦️.ts").then(module=>module.upgradeHostGrantV1({ledger:Object.freeze({...custody(schedule),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,options.control,options,environment)}),directory,policy,request:Object.freeze({...full!,minimumJobs:full!.preferredJobs}),control:options.control,state:()=>state,publish:next=>{if(state.lentSinceMs!==undefined&&next.lentSinceMs===undefined)lentTotal+=now()-state.lentSinceMs;publish(next);},requested:()=>outgrown||existsSync(upgradeFile),stopped:()=>stopped||!holding,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),...options.onWait===undefined?{}:{onWait:options.onWait},...options.session===undefined?{}:{session:options.session}})).catch(()=>undefined).finally(()=>{upgrading=false;});
++  void import("../🔼️upgrade/🟦️.ts").then(module=>module.upgradeHostGrantV1({ledger:Object.freeze({...custody(schedule),readGrants,readWaiters,queuePath,sample:()=>currentSample(directory,policy,options.control,options,environment)}),directory,policy,request:Object.freeze({...full!,minimumJobs:full!.preferredJobs}),control:options.control,state:()=>state,publish:next=>{if(state.lentSinceMs!==undefined&&next.lentSinceMs===undefined)lentTotal+=now()-state.lentSinceMs;publish(next);},requested:()=>outgrown||existsSync(upgradeFile),stopped:()=>stopped||!holding,now,pid,language:resolveHostCapacityLanguageV1(environment),write:options.write??(line=>process.stderr.write(line+"\n")),...options.onWait===undefined?{}:{onWait:options.onWait},...options.onWaitEnd===undefined?{}:{onWaitEnd:options.onWaitEnd},...options.session===undefined?{}:{session:options.session}})).catch(()=>undefined).finally(()=>{upgrading=false;});
+  },protocol.upgradePollMilliseconds):undefined;
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts
+index bda8c94c64b3a91e143dbcc093c3ba49c2a0aaa3..2400fc8f65d5c04a9341c6ee6221311eff3c8927 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🔼️upgrade/🟦️.ts
+@@ -70,3 +70,3 @@ export type HostUpgradeLedgerV1=HostLedgerPrimitivesV1&Readonly<{readGrants:(dir
+ /** 🧳️ Everything the holder knows when it upgrades its grant. */
+-export type HostUpgradeContextV1=Readonly<{ledger:HostUpgradeLedgerV1;directory:string;policy:HostCapacityPolicyV1;request:HostRequestV1;control:ResourceLeaseControl;state:()=>HostGrantV1;publish:(next:HostGrantV1)=>void;requested:()=>boolean;stopped:()=>boolean;now:()=>number;pid:number;language:"en"|"de";write:(line:string)=>void;session?:Readonly<{address:string;weight:number}>;rebuildAskedAtMs?:number;onWait?:(facts:HostCapacityWaitV1)=>void}>;
++export type HostUpgradeContextV1=Readonly<{ledger:HostUpgradeLedgerV1;directory:string;policy:HostCapacityPolicyV1;request:HostRequestV1;control:ResourceLeaseControl;state:()=>HostGrantV1;publish:(next:HostGrantV1)=>void;requested:()=>boolean;stopped:()=>boolean;now:()=>number;pid:number;language:"en"|"de";write:(line:string)=>void;session?:Readonly<{address:string;weight:number}>;rebuildAskedAtMs?:number;onWait?:(facts:HostCapacityWaitV1)=>void;onWaitEnd?:()=>void}>;
+ 
+@@ -160,3 +160,3 @@ export async function upgradeHostGrantV1(context:HostUpgradeContextV1):Promise<"
+   }
+- }finally{if(!done)remove(waiterPath);}
++ }finally{if(!done)remove(waiterPath);try{context.onWaitEnd?.();}catch{}}
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/schedule.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/schedule.rs
+index 13cdd882c69fc807da8323244cde8cec1ec2c493..1e711d43900167a6473bb89ef634795188ecfa3a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/schedule.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/schedule.rs
+@@ -6,3 +6,3 @@ use semio_framework_capacity_run_request::{Prepared,ReservationMode};
+ use semio_framework_repo_scheduler_identity::{self as identity,task_log};
+-use semio_framework_repo_scheduler_ticket::{Completion,Exit,Notice,TicketPorts,TicketRequest,WorkDone};
++use semio_framework_repo_scheduler_ticket::{Completion,Exit,Notice,Progress,TicketPorts,TicketRequest,WorkDone};
+ use serde_json::{json,Value};
+@@ -13,3 +13,3 @@ pub(super) fn run(root:&Path,directory:&Path,prepared:&Prepared,record:&Value,sc
+     observe:impl FnOnce(&str)->Result<Fingerprint,Message>,
+-    execute:impl FnOnce(Option<&str>,&(dyn Fn()->bool+Sync))->Result<i32,Message>)->Result<i32,Message>{
++    execute:impl FnOnce(Option<&str>,&(dyn Fn()->bool+Sync),&dyn Fn(bool))->Result<i32,Message>)->Result<i32,Message>{
+     let env=|name:&str|std::env::var(name).ok();
+@@ -66,3 +66,5 @@ pub(super) fn run(root:&Path,directory:&Path,prepared:&Prepared,record:&Value,sc
+             if !watching.swap(true,Ordering::Relaxed){report("joined",&[]);report("sharedLog",&[("path",log.display().to_string())]);}
+-            if let Some(p)=progress{report("watchProgress",&[("phase",p.phase),("done",p.done.to_string()),("total",p.total.to_string())]);}
++            let phases=semio_framework_repo_scheduler_ticket::policy();
++            if progress.as_ref().is_some_and(|p|phases["capacityWaitPhase"]==p.phase.as_str()){report("watchProgressCapacityWait",&[]);}
++            else if let Some(p)=progress.filter(|p|phases["capacityGrantedPhase"]!=p.phase.as_str()){report("watchProgress",&[("phase",p.phase),("done",p.done.to_string()),("total",p.total.to_string())]);}
+         }
+@@ -83,3 +85,3 @@ pub(super) fn run(root:&Path,directory:&Path,prepared:&Prepared,record:&Value,sc
+         let code=match disk_admission::wait_for_child(root,directory,cwd,program.as_os_str(),language,context.cancelled){
+-            Child::Proceed=>execute(Some(context.job_id),context.cancelled).map_err(|message|match message{Message::Told(fault)=>io::Error::from(fault),Message::Foreign(said)=>io::Error::other(said)})?,
++            Child::Proceed=>execute(Some(context.job_id),context.cancelled,&|waiting|(context.progress)(Progress{phase:semio_framework_repo_scheduler_ticket::policy()[if waiting{"capacityWaitPhase"}else{"capacityGrantedPhase"}].as_str().unwrap_or_default().into(),done:0,total:0})).map_err(|message|match message{Message::Told(fault)=>io::Error::from(fault),Message::Foreign(said)=>io::Error::other(said)})?,
+             Child::Cancelled=>130,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+index 897a3fc4bbb1ec9c1f632b4f323cadfeac888106..8c7b0b935c319589207b67a489fc0acc438eb658 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+@@ -531,3 +531,3 @@ fn run(args:&[OsString],diagnostic:Diagnostic)->Result<i32,Message>{
+     let german=record["language"]=="de";
+-    let execute=|job:Option<&str>,stopped:&(dyn Fn()->bool+Sync)|owned(&directory,&prepared,&gate,german,Launch::Scheduled{session:&session,job},stopped,&started,diagnostic);
++    let execute=|job:Option<&str>,stopped:&(dyn Fn()->bool+Sync),waits:&dyn Fn(bool)|owned(&directory,&prepared,&gate,german,Launch::Scheduled{session:&session,job,waits},stopped,&started,diagnostic);
+     if let Some(scheduling)=record.get("scheduler"){
+@@ -536,3 +536,3 @@ fn run(args:&[OsString],diagnostic:Diagnostic)->Result<i32,Message>{
+     }
+-    execute(None,&cancelled)
++    execute(None,&cancelled,&|_|())
+ }
+@@ -542,3 +542,3 @@ pub(super) enum CaptureWait<'a> { Required, ToolBound, Fingerprint(&'a std::cell
+ pub(super) enum Launch<'a>{
+-    Scheduled{session:&'a Session,job:Option<&'a str>},
++    Scheduled{session:&'a Session,job:Option<&'a str>,waits:&'a dyn Fn(bool)},
+     Tool(std::process::Command,bool),
+@@ -648,3 +648,6 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+     };
++    let waits:Option<&dyn Fn(bool)>=match &launch{Launch::Scheduled{waits,..}=>Some(*waits),_=>None};
++    let waited=std::cell::Cell::new(false);
+     let mut progress=|wait:&Wait|{
++        if let (Some(waits),Wait::Capacity(_)|Wait::Warden|Wait::Lane|Wait::Loan|Wait::ExactReservation)=(waits,wait){if !waited.replace(true){waits(true);}}
+         if let Wait::Capacity(capacity)=wait{
+@@ -686,3 +689,3 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+     }){
+-        Ok(granted)=>{drop(wait_relay);break granted},
++        Ok(granted)=>{drop(wait_relay);if let (Some(waits),true)=(waits,waited.get()){waits(false);}break granted},
+         Err(error) if defer_fingerprint_admission(&launch, &error) => return Ok(0),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+index 7b6793e085379b8a0112cb625b75a596f640f17f..22d4c8d5ecd3c89c22c1296c7ded068ab6ec6aee 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+@@ -1,2 +1,3 @@
+ import {isDeepStrictEqual} from "node:util";
++import {noteCapacityWaitV1} from "../🗓️scheduler/🎟️ticket/🚏️capacity-wait/🟦️.ts";
+ import {recoveryCapacityOperationV1} from "./🛡️recovery-class/🟦️.ts";
+@@ -514,3 +515,3 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
+  try{
+-  return await withHostCapacityV1({park:parkGrantForRestartV1,...ports,immediate,learn,...observed?{}:{resize:createHostPhaseResizerV1(policy,base,estimate,capacity)},directory,policy,request:immediate&&admission.prerequisite===true?{...admission,prerequisite:false}:admission,...planReservation?{upgrade:request}:forecastable||quiet?{upgrade:growth}:{},...deferring?{quietUpgradeRequiresRequest:true}:{},control:ports.control??waiting!.control,environment,session:hostSession},async handle=>{
++  return await withHostCapacityV1({park:parkGrantForRestartV1,...ports,onWait:facts=>{noteCapacityWaitV1(true);ports.onWait?.(facts);},onWaitEnd:()=>{noteCapacityWaitV1(false);ports.onWaitEnd?.();},immediate,learn,...observed?{}:{resize:createHostPhaseResizerV1(policy,base,estimate,capacity)},directory,policy,request:immediate&&admission.prerequisite===true?{...admission,prerequisite:false}:admission,...planReservation?{upgrade:request}:forecastable||quiet?{upgrade:growth}:{},...deferring?{quietUpgradeRequiresRequest:true}:{},control:ports.control??waiting!.control,environment,session:hostSession},async handle=>{
+    waiting?.dispose();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⏱️tick/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⏱️tick/🦀️.rs
+index 428c7df5b3c832fdb28d7d876180e8d7457b82c4..79776e4e9e3d107a370ffb73ee021c90001a895d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⏱️tick/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⏱️tick/🦀️.rs
+@@ -73,3 +73,9 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
+         let jobs = jobs(state)?;
+-        let running: Vec<_> = jobs.iter().copied().filter(|job| job["status"] == "running").collect();
++        let started: Vec<_> = jobs.iter().copied().filter(|job| job["status"] == "running").collect();
++        let mut free = number(&policy["maxCapacityWaiting"]);
++        let running: Vec<_> = started.iter().copied().filter(|job| {
++            let parked = free > 0 && job["progress"]["phase"] == policy["capacityWaitPhase"] && job["progress"].is_object();
++            if parked { free -= 1; }
++            !parked
++        }).collect();
+         if running.len() as u64 >= number(&policy["maxConcurrent"]) || shedding && !running.is_empty() { break; }
+@@ -79,3 +85,3 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
+         let lane_fits = |job: &Value| job["lane"].as_str().and_then(|lane| lanes[lane].as_u64().or_else(|| lane.starts_with(prefix).then_some(1))).is_none_or(|limit| {
+-            (running.iter().filter(|running| running["lane"] == job["lane"]).count() as u64) < limit
++            (if job["lane"].as_str().is_some_and(|lane| lanes.get(lane).is_some()) { &running } else { &started }.iter().filter(|row| row["lane"] == job["lane"]).count() as u64) < limit
+         });
+@@ -93,3 +99,3 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
+             if !queued(job) { return false; }
+-            if job["class"] == "service" { return !running.iter().any(|row| row["owner"] == job["owner"] && row["class"] == "service") && lane_fits(job); }
++            if job["class"] == "service" { return !started.iter().any(|row| row["owner"] == job["owner"] && row["class"] == "service") && lane_fits(job); }
+             lane_fits(job) && (under_share(job) || !queued_work.iter().any(|other| other["owner"] != job["owner"] && under_share(other)))
+@@ -140 +146,5 @@ pub fn apply(policy: &Value, state: &mut Value, written: &mut Vec<Value>, at: u6
+ }
++
++#[cfg(test)]
++#[path = "../🧪️tests/🚏️capacity-wait/🦀️.rs"]
++mod capacity_wait_tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🚏️capacity-wait/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🚏️capacity-wait/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e1f4bd6ffe985ffbc85e954c514ed95d80eab77
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🚏️capacity-wait/🟦️.ts
+@@ -0,0 +1,10 @@
++import {SCHEDULER_POLICY_V1,type SchedulerProgressV1} from "../../🟦️.ts";
++
++const carriers=new Set<(progress:SchedulerProgressV1)=>void>();
++
++/** 🚏️ Lets a running job hear when work inside this process starts or stops waiting for memory, until the returned function is called; the job reports it as its progress, so the scheduler gives its slot, its booking and its shared lane to others meanwhile.
++ * @see ../../🧪️tests/🚏️capacity-wait/🟦️.ts */
++export function carryCapacityWaitsV1(progress:(progress:SchedulerProgressV1)=>void):()=>void{carriers.add(progress);return()=>{carriers.delete(progress);};}
++
++/** 🚏️ Tells the jobs of this process that its capacity gate waits for memory, or that the memory was granted. */
++export function noteCapacityWaitV1(waiting:boolean):void{for(const carrier of carriers)carrier({phase:waiting?SCHEDULER_POLICY_V1.capacityWaitPhase:SCHEDULER_POLICY_V1.capacityGrantedPhase,done:0,total:0});}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🟦️.ts
+index 2b51b06554c38a53c958a2bca6b37c1a35e8546b..9c9aea19427382a2d7d2d574fda74a401c0fb888 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🎟️ticket/🟦️.ts
+@@ -6,2 +6,3 @@ import {holdWardenClaimV1} from "../../../../../../../🔨️modules/🏃️proc
+ import {schedulerPidNamespaceV1,type SchedulerStoreV1,type SchedulerTransactionV1,type SchedulerTransactOptionsV1} from "../💾️store/🟦️.ts";
++import {carryCapacityWaitsV1} from "./🚏️capacity-wait/🟦️.ts";
+ import {beginAdmissionWaitV1} from "../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+@@ -93,3 +94,4 @@ export async function runScheduledV1(store:SchedulerStoreV1,request:JobRequestV1
+    let result:ScheduledResultV1;
+-   try{result=await work({jobId,ticket,reserveMegabytes,signal:controller.signal,progress:progress=>{latest=progress;},parts:current.parts??{}});}
++   const settle=carryCapacityWaitsV1(progress=>{latest=progress;});
++   try{result=await work({jobId,ticket,reserveMegabytes,signal:controller.signal,progress:progress=>{latest=progress;},parts:current.parts??{}}).finally(settle);}
+    catch(error){stop=true;wake.abort();const failure=await beat;await pending;active=undefined;if(failure!==undefined)throw failure;if(cancelFailure!==undefined)throw cancelFailure;const code=failureCodeOfV1(error)??options.codeOf?.(error);await complete({exit:"failed",reason:reasonOfV1(error),...code===undefined?{}:{code}});throw error;}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/📸️snapshot/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/📸️snapshot/🦀️.rs
+index f5414a92d5fca4fd98767d52b9b0c353aa3e42a5..0f59af165777c2060bb4839cbf92d1d63c45a6d7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/📸️snapshot/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/📸️snapshot/🦀️.rs
+@@ -113,3 +113,5 @@ pub fn format(snapshot: &Value, language: &str) -> Option<Vec<String>> {
+         let progress = &job["progress"];
+-        let progress = if progress.is_object() {
++        let progress = if progress["phase"] == policy()["capacityWaitPhase"] {
++            say(language, "progressCapacityWait", &[])
++        } else if progress.is_object() && progress["phase"] != policy()["capacityGrantedPhase"] {
+             say(language, "progress", &[("phase", text(&progress["phase"]).into()), ("done", progress["done"].to_string()), ("total", progress["total"].to_string())])
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🟦️.ts
+index 2440026610196eaaa1652ed18ea6c90d6276da3c..183591c50fcc10ed5348f738fd079de09987f731 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🟦️.ts
+@@ -96,2 +96,12 @@ function settle(policy:SchedulerPolicyV1,state:SchedulerStateV1,job:SchedulerJob
+ 
++/** 🚏️ The running jobs that let go of what others need because they wait for memory: the oldest `maxCapacityWaiting` whose progress says so. */
++function waitingForMemoryV1(policy:SchedulerPolicyV1,running:readonly SchedulerJobV1[]):ReadonlySet<SchedulerJobV1>{return new Set(running.filter(job=>job.progress?.phase===policy.capacityWaitPhase).sort((a,b)=>a.seq-b.seq).slice(0,policy.maxCapacityWaiting));}
++
++/** 📈️ The progress of a job as a person reads it, for a row (`progress`) or for a joined run (`watchProgress`): a wait for memory is said in words, the end of that wait says nothing. */
++export function schedulerProgressTextV1(language:SchedulerLanguageV1,key:"progress"|"watchProgress",progress:SchedulerProgressV1):string{
++ if(progress.phase===SCHEDULER_POLICY_V1.capacityGrantedPhase)return"";
++ if(progress.phase===SCHEDULER_POLICY_V1.capacityWaitPhase)return schedulerTextV1(language,key==="progress"?"progressCapacityWait":"watchProgressCapacityWait");
++ return schedulerTextV1(language,key,progress);
++}
++
+ /** ➕ Folds one event into the state in place; the only way a state changes. */
+@@ -220,6 +230,6 @@ export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at
+  for(;;){
+-  const running=Object.values(state.jobs).filter(job=>job.status==="running"),reserved=running.reduce((sum,job)=>sum+job.reserveMegabytes,0);
++  const started=Object.values(state.jobs).filter(job=>job.status==="running"),parked=waitingForMemoryV1(policy,started),running=started.filter(job=>!parked.has(job)),reserved=running.reduce((sum,job)=>sum+job.reserveMegabytes,0);
+   if(running.length>=policy.maxConcurrent||host.shedding===true&&running.length>0)break;
+   const lanes=policy.sharedCompilerLanes as Readonly<Record<string,number>>,queued=Object.values(state.jobs).filter(job=>job.status==="queued"&&(available!==null||job.reserveMegabytes===0)),queuedWork=queued.filter(job=>job.class!=="service");
+-  const laneFits=(job:SchedulerJobV1):boolean=>{const limit=job.lane===undefined?undefined:schedulerLaneLimitV1(policy,job.lane);return limit===undefined||running.filter(row=>row.lane===job.lane).length<limit;};
++  const laneFits=(job:SchedulerJobV1):boolean=>{const limit=job.lane===undefined?undefined:schedulerLaneLimitV1(policy,job.lane);return limit===undefined||(Object.hasOwn(lanes,job.lane!)?running:started).filter(row=>row.lane===job.lane).length<limit;};
+   const cap=Math.max(policy.maxPerAgent,Math.ceil(policy.maxConcurrent/new Set([...running.filter(row=>row.class!=="service"),...queuedWork].map(row=>row.owner)).size||policy.maxConcurrent));
+@@ -229,3 +239,3 @@ export function decideTickV1(policy:SchedulerPolicyV1,source:SchedulerStateV1,at
+   };
+-  const eligible=queued.filter(job=>(job.class==="service"?!running.some(row=>row.owner===job.owner&&row.class==="service")&&laneFits(job):laneFits(job)&&(underShare(job)||!queuedWork.some(other=>other.owner!==job.owner&&underShare(other)))));
++  const eligible=queued.filter(job=>(job.class==="service"?!started.some(row=>row.owner===job.owner&&row.class==="service")&&laneFits(job):laneFits(job)&&(underShare(job)||!queuedWork.some(other=>other.owner!==job.owner&&underShare(other)))));
+   const fits=(job:SchedulerJobV1):boolean=>available===null||running.length===0||reserved+job.reserveMegabytes<=host.budgetMegabytes&&(available===undefined||job.reserveMegabytes+policy.availableHeadroomMegabytes<=available);
+@@ -297,3 +307,3 @@ export function formatSchedulerSnapshotV1(language:SchedulerLanguageV1,snapshot:
+  const text=(key:string,values:Record<string,string|number>)=>schedulerTextV1(language,key,values),lines=[text("header",{running:snapshot.running.length,queued:snapshot.queued.length,reserved:snapshot.reservedMegabytes,budget:snapshot.hostBudgetMegabytes})];
+- for(const job of snapshot.running)lines.push(text("runningRow",{top:job.top?text("topMark",{}):"",key:job.key,agents:job.agents.join(","),reserve:job.reserveMegabytes,class:job.class,seconds:Math.floor((job.runMs??0)/1000),progress:job.progress?text("progress",job.progress):"",stopping:job.stopping?text("stopping",{}):""}));
++ for(const job of snapshot.running)lines.push(text("runningRow",{top:job.top?text("topMark",{}):"",key:job.key,agents:job.agents.join(","),reserve:job.reserveMegabytes,class:job.class,seconds:Math.floor((job.runMs??0)/1000),progress:job.progress?schedulerProgressTextV1(language,"progress",job.progress):"",stopping:job.stopping?text("stopping",{}):""}));
+  for(const job of snapshot.queued)lines.push(text("queuedRow",{top:job.top?text("topMark",{}):"",position:job.position!,key:job.key,agents:job.agents.join(","),reserve:job.reserveMegabytes,class:job.class,priority:job.priority,depth:job.depth,seconds:Math.floor(job.waitedMs/1000)}));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🐍️.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..280683e16c25f62b99ad59e34fb3b1f0559d55f5
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🐍️.py
+@@ -0,0 +1,49 @@
++#!/usr/bin/env python3
++"""Independent oracle of one scheduler turn with jobs that wait for memory: which queued jobs start.
++
++usage: 🐍️.py            the starts of every case of 🔣️.json as JSON
++       🐍️.py --write    writes them into the table
++Every case has one job for each agent, equal priority and age, so the order of arrival decides; the full order is the matter of the oracle one folder up.
++"""
++import json
++import os
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++with open(os.path.join(HERE, "..", "..", "🧬️schema", "🔣️.json"), encoding="utf-8") as handle:
++    POLICY = json.load(handle)["definitions"]["Policy"]["const"]
++
++
++def starts(case):
++    running = [dict(job) for job in case["running"]]
++    waiting = [job for job in running if job.get("phase") == POLICY["capacityWaitPhase"]][:POLICY["maxCapacityWaiting"]]
++    working = [job for job in running if not any(job is row for row in waiting)]
++    everyone, begun = list(running), []
++    for job in case["queued"]:
++        lane, shared = job.get("lane"), POLICY["sharedCompilerLanes"]
++        if len(working) >= POLICY["maxConcurrent"]:
++            break
++        if lane in shared and sum(row.get("lane") == lane for row in working) >= shared[lane]:
++            continue
++        if lane is not None and lane not in shared and any(row.get("lane") == lane for row in everyone):
++            continue
++        booked = sum(row["megabytes"] for row in working)
++        if working and (booked + job["megabytes"] > case["budgetMegabytes"] or job["megabytes"] + POLICY["availableHeadroomMegabytes"] > case["availableMegabytes"]):
++            continue
++        working.append(job)
++        everyone.append(job)
++        begun.append(job["id"])
++    return begun
++
++
++if __name__ == "__main__":
++    path = os.path.join(HERE, "🔣️.json")
++    with open(path, encoding="utf-8") as handle:
++        table = json.load(handle)
++    if sys.argv[1:] == ["--write"]:
++        for case in table["cases"]:
++            case["starts"] = starts(case)
++        with open(path, "w", encoding="utf-8") as handle:
++            handle.write(json.dumps(table, ensure_ascii=False, indent=1) + "\n")
++    else:
++        print(json.dumps([starts(case) for case in table["cases"]]))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..28a6fa1d4c0084c2ad4129963a23679dd67b06a1
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🔣️.json
+@@ -0,0 +1,336 @@
++{
++ "version": 1,
++ "cases": [
++  {
++   "name": "eight working jobs leave no slot",
++   "budgetMegabytes": 14336,
++   "availableMegabytes": 14336,
++   "running": [
++    {
++     "id": "run0",
++     "megabytes": 256
++    },
++    {
++     "id": "run1",
++     "megabytes": 256
++    },
++    {
++     "id": "run2",
++     "megabytes": 256
++    },
++    {
++     "id": "run3",
++     "megabytes": 256
++    },
++    {
++     "id": "run4",
++     "megabytes": 256
++    },
++    {
++     "id": "run5",
++     "megabytes": 256
++    },
++    {
++     "id": "run6",
++     "megabytes": 256
++    },
++    {
++     "id": "run7",
++     "megabytes": 256
++    }
++   ],
++   "queued": [
++    {
++     "id": "new0",
++     "megabytes": 256
++    }
++   ],
++   "starts": []
++  },
++  {
++   "name": "a job that waits for memory gives its slot to one other",
++   "budgetMegabytes": 14336,
++   "availableMegabytes": 14336,
++   "running": [
++    {
++     "id": "run0",
++     "megabytes": 256,
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "run1",
++     "megabytes": 256
++    },
++    {
++     "id": "run2",
++     "megabytes": 256
++    },
++    {
++     "id": "run3",
++     "megabytes": 256
++    },
++    {
++     "id": "run4",
++     "megabytes": 256
++    },
++    {
++     "id": "run5",
++     "megabytes": 256
++    },
++    {
++     "id": "run6",
++     "megabytes": 256
++    },
++    {
++     "id": "run7",
++     "megabytes": 256
++    }
++   ],
++   "queued": [
++    {
++     "id": "new0",
++     "megabytes": 256
++    },
++    {
++     "id": "new1",
++     "megabytes": 256
++    }
++   ],
++   "starts": [
++    "new0"
++   ]
++  },
++  {
++   "name": "at most four waiting jobs let go",
++   "budgetMegabytes": 14336,
++   "availableMegabytes": 14336,
++   "running": [
++    {
++     "id": "run0",
++     "megabytes": 256,
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "run1",
++     "megabytes": 256,
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "run2",
++     "megabytes": 256,
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "run3",
++     "megabytes": 256,
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "run4",
++     "megabytes": 256,
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "run5",
++     "megabytes": 256,
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "run6",
++     "megabytes": 256
++    },
++    {
++     "id": "run7",
++     "megabytes": 256
++    }
++   ],
++   "queued": [
++    {
++     "id": "new0",
++     "megabytes": 256
++    },
++    {
++     "id": "new1",
++     "megabytes": 256
++    },
++    {
++     "id": "new2",
++     "megabytes": 256
++    },
++    {
++     "id": "new3",
++     "megabytes": 256
++    },
++    {
++     "id": "new4",
++     "megabytes": 256
++    },
++    {
++     "id": "new5",
++     "megabytes": 256
++    }
++   ],
++   "starts": [
++    "new0",
++    "new1",
++    "new2",
++    "new3"
++   ]
++  },
++  {
++   "name": "a job whose memory was granted holds its slot again",
++   "budgetMegabytes": 14336,
++   "availableMegabytes": 14336,
++   "running": [
++    {
++     "id": "run0",
++     "megabytes": 256,
++     "phase": "capacity-granted"
++    },
++    {
++     "id": "run1",
++     "megabytes": 256
++    },
++    {
++     "id": "run2",
++     "megabytes": 256
++    },
++    {
++     "id": "run3",
++     "megabytes": 256
++    },
++    {
++     "id": "run4",
++     "megabytes": 256
++    },
++    {
++     "id": "run5",
++     "megabytes": 256
++    },
++    {
++     "id": "run6",
++     "megabytes": 256
++    },
++    {
++     "id": "run7",
++     "megabytes": 256
++    }
++   ],
++   "queued": [
++    {
++     "id": "new0",
++     "megabytes": 256
++    }
++   ],
++   "starts": []
++  },
++  {
++   "name": "the booking of a waiting job is free for others",
++   "budgetMegabytes": 8192,
++   "availableMegabytes": 14336,
++   "running": [
++    {
++     "id": "big",
++     "megabytes": 8000,
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "run1",
++     "megabytes": 3000
++    }
++   ],
++   "queued": [
++    {
++     "id": "new0",
++     "megabytes": 5000
++    }
++   ],
++   "starts": [
++    "new0"
++   ]
++  },
++  {
++   "name": "the booking of a working job is not",
++   "budgetMegabytes": 8192,
++   "availableMegabytes": 14336,
++   "running": [
++    {
++     "id": "big",
++     "megabytes": 8000
++    },
++    {
++     "id": "run1",
++     "megabytes": 150
++    }
++   ],
++   "queued": [
++    {
++     "id": "new0",
++     "megabytes": 5000
++    }
++   ],
++   "starts": []
++  },
++  {
++   "name": "a waiting job leaves its shared compiler lane",
++   "budgetMegabytes": 14336,
++   "availableMegabytes": 14336,
++   "running": [
++    {
++     "id": "a",
++     "megabytes": 256,
++     "lane": "rustc",
++     "phase": "capacity-wait"
++    },
++    {
++     "id": "b",
++     "megabytes": 256,
++     "lane": "rustc"
++    }
++   ],
++   "queued": [
++    {
++     "id": "new0",
++     "megabytes": 256,
++     "lane": "rustc"
++    },
++    {
++     "id": "new1",
++     "megabytes": 256,
++     "lane": "rustc"
++    }
++   ],
++   "starts": [
++    "new0"
++   ]
++  },
++  {
++   "name": "a waiting job keeps the lane of its own identity",
++   "budgetMegabytes": 14336,
++   "availableMegabytes": 14336,
++   "running": [
++    {
++     "id": "a",
++     "megabytes": 256,
++     "lane": "serial:x",
++     "phase": "capacity-wait"
++    }
++   ],
++   "queued": [
++    {
++     "id": "new0",
++     "megabytes": 256,
++     "lane": "serial:x"
++    },
++    {
++     "id": "new1",
++     "megabytes": 256,
++     "lane": "serial:y"
++    }
++   ],
++   "starts": [
++    "new1"
++   ]
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0cbb2236728db1a4ab3bd4ece30f6f36f1cb0311
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🟦️.ts
+@@ -0,0 +1,42 @@
++/** 🚏️ Contract: a running job that waits for memory holds nothing another job needs: its slot, its booked megabytes and its shared compiler lane are free for others until its memory is granted. Its own serial lane stays taken, so one identity never runs twice, and at most `maxCapacityWaiting` jobs let go at once, so the queue of the capacity gate stays bounded.
++ * @see ../../🟦️.ts `decideTickV1` */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {join} from "node:path";
++import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
++import {carryCapacityWaitsV1,noteCapacityWaitV1} from "../../🎟️ticket/🚏️capacity-wait/🟦️.ts";
++import {SCHEDULER_POLICY_V1 as policy,applySchedulerEventV1,decideTickV1,emptySchedulerStateV1,schedulerProgressTextV1,type JobRequestV1,type SchedulerProgressV1} from "../../🟦️.ts";
++import table from "./🔣️.json" with {type:"json"};
++
++type Row=Readonly<{id:string;megabytes:number;lane?:string;phase?:string}>;
++const request=(row:Row):JobRequestV1=>({id:row.id,agent:"agent-"+row.id,workspace:"w",class:"compile",priority:"agent",depth:0,key:row.id,...row.lane===undefined?{}:{lane:row.lane},estimate:{class:"fixture",floorMegabytes:0,limitMegabytes:row.megabytes}});
++
++test("the starts of the table are those of the independent oracle",()=>{
++ const run=spawnSync(testPythonV1()??"python3",["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});
++ expect(run.status,run.stderr).toBe(0);expect(JSON.parse(run.stdout)).toEqual(table.cases.map(row=>row.starts));
++});
++
++for(const row of table.cases)test(row.name,()=>{
++ const state=emptySchedulerStateV1();
++ for(const job of row.running as readonly Row[]){
++  applySchedulerEventV1(policy,state,{type:"submitted",at:0,jobId:job.id,request:request(job)});
++  applySchedulerEventV1(policy,state,{type:"started",at:0,jobId:job.id,runner:job.id,reserveMegabytes:job.megabytes});
++  if(job.phase!==undefined)applySchedulerEventV1(policy,state,{type:"progressed",at:0,ticket:job.id,progress:{phase:job.phase,done:0,total:0}});
++ }
++ for(const job of row.queued as readonly Row[])applySchedulerEventV1(policy,state,{type:"submitted",at:0,jobId:job.id,request:request(job)});
++ expect(decideTickV1(policy,state,1,{budgetMegabytes:row.budgetMegabytes,availableMegabytes:row.availableMegabytes}).flatMap(event=>event.type==="started"?[event.jobId]:[])).toEqual(row.starts);
++});
++
++test("a wait of the capacity gate reaches the job that carries it, and only while it runs",()=>{
++ const seen:SchedulerProgressV1[]=[],leave=carryCapacityWaitsV1(progress=>{seen.push(progress);});
++ noteCapacityWaitV1(true);noteCapacityWaitV1(false);leave();noteCapacityWaitV1(true);
++ expect(seen.map(row=>row.phase)).toEqual([policy.capacityWaitPhase,policy.capacityGrantedPhase]);
++});
++
++test("a person reads that the job waits for memory in their language, never the name of the phase",()=>{
++ const text=(language:"en"|"de",key:"progress"|"watchProgress",phase:string)=>schedulerProgressTextV1(language,key,{phase,done:0,total:0});
++ for(const key of ["progress","watchProgress"] as const){
++  expect(text("en",key,policy.capacityWaitPhase)).toContain("waits for memory");expect(text("de",key,policy.capacityWaitPhase)).toContain("wartet auf Speicher");
++  for(const language of ["en","de"] as const){expect(text(language,key,policy.capacityWaitPhase)).not.toContain("capacity-");expect(text(language,key,policy.capacityGrantedPhase)).toBe("");}
++ }
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c280e51fc91280e1ef334935b8434499b4dd767
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🚏️capacity-wait/🦀️.rs
+@@ -0,0 +1,29 @@
++//! 🚏️ A running job that waits for memory holds no slot, booking or shared lane; the shared table names what starts.
++use super::*;
++
++#[test]
++fn a_job_that_waits_for_memory_gives_its_slot_booking_and_shared_lane_to_others() {
++    let table: Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for case in table["cases"].as_array().unwrap() {
++        let mut state = json!({"version":1,"seq":0,"virtualTime":0,"jobs":{},"ticketJob":{},"keyJob":{},"agents":{},"finished":[]});
++        let mut submit = |state: &mut Value, job: &Value| {
++            let id = text(&job["id"]);
++            let mut request = json!({"id":id,"agent":format!("agent-{id}"),"workspace":"w","class":"compile","priority":"agent","depth":0,"key":id,
++                "estimate":{"class":"fixture","floorMegabytes":0,"limitMegabytes":job["megabytes"]}});
++            if job["lane"].is_string() { request["lane"] = job["lane"].clone(); }
++            store::apply(policy(), state, &json!({"type":"submitted","at":0,"jobId":id,"request":request})).unwrap();
++        };
++        for job in case["running"].as_array().unwrap() {
++            submit(&mut state, job);
++            store::apply(policy(), &mut state, &json!({"type":"started","at":0,"jobId":job["id"],"runner":job["id"],"reserveMegabytes":job["megabytes"]})).unwrap();
++            if job["phase"].is_string() {
++                store::apply(policy(), &mut state, &json!({"type":"progressed","at":0,"ticket":job["id"],"progress":{"phase":job["phase"],"done":0,"total":0}})).unwrap();
++            }
++        }
++        for job in case["queued"].as_array().unwrap() { submit(&mut state, job); }
++        let mut events = Vec::new();
++        apply(policy(), &mut state, &mut events, 1, number(&case["budgetMegabytes"]), case["availableMegabytes"].as_u64(), false, &|_| None, &|_| Owner::Unknown, None, None).unwrap();
++        let starts: Vec<_> = events.iter().filter(|event| event["type"] == "started").map(|event| event["jobId"].clone()).collect();
++        assert_eq!(json!(starts), case["starts"], "{}", case["name"]);
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧬️schema/🔣️.json
+index e62eab82e5d294d0168bd630aced7faf32f37312..1c655427e82db5761c18c463cf84b825f8a2733b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧬️schema/🔣️.json
+@@ -59,2 +59,5 @@
+     "backfillMaxRunning": 4,
++    "maxCapacityWaiting": 4,
++    "capacityWaitPhase": "capacity-wait",
++    "capacityGrantedPhase": "capacity-granted",
+     "backfillClasses": [
+@@ -122,2 +125,5 @@
+     "backfillMaxRunning",
++    "maxCapacityWaiting",
++    "capacityWaitPhase",
++    "capacityGrantedPhase",
+     "backfillClasses",
+@@ -229,2 +235,15 @@
+     },
++    "maxCapacityWaiting": {
++     "type": "integer",
++     "minimum": 0,
++     "description": "EN: At most this many running jobs, the oldest first, let go of their slot, their booked megabytes and their shared compiler lane while they wait for memory in the capacity gate; together with maxConcurrent it stays within the waiters the gate allows one session. DE: Höchstens so viele laufende Aufträge, die ältesten zuerst, geben ihren Platz, ihre gebuchten Megabytes und ihre gemeinsame Compiler-Spur frei, während sie im Kapazitätstor auf Speicher warten; zusammen mit maxConcurrent bleibt das innerhalb der Wartenden, die das Tor einer Sitzung erlaubt."
++    },
++    "capacityWaitPhase": {
++     "type": "string",
++     "description": "The progress phase of a running job that waits for memory."
++    },
++    "capacityGrantedPhase": {
++     "type": "string",
++     "description": "The progress phase of a running job whose memory was granted after a wait."
++    },
+     "backfillMaxRunning": {
+@@ -1433,2 +1452,10 @@
+     },
++    "progressCapacityWait": {
++     "en": " (waits for memory; its slot is free for others)",
++     "de": " (wartet auf Speicher; sein Platz ist für andere frei)"
++    },
++    "watchProgressCapacityWait": {
++     "en": "The shared build waits for memory; it keeps its place in the line",
++     "de": "Der gemeinsame Build wartet auf Speicher; er behält seinen Platz in der Reihe"
++    },
+     "stopping": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🟦️.ts
+index 799ef248ea88a694d50843e3b13e5b79b5aafd31..ff00ef1f1a575adf7b7a588aaa9bae11f27d2178 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🟦️.ts
+@@ -13,3 +13,3 @@ import {openHostSchedulerStoreV1,scheduledEstimateV1} from "../../🗓️schedul
+ import {runScheduledV1,SCHEDULED_JOB_V1,type ScheduledContextV1,type ScheduledResultV1} from "../../🗓️scheduler/🎟️ticket/🟦️.ts";
+-import {SCHEDULER_POLICY_V1,schedulerTextV1,type JobMergeV1,type JobRequestV1,type SchedulerLanguageV1,type SchedulerPolicyV1} from "../../🗓️scheduler/🟦️.ts";
++import {SCHEDULER_POLICY_V1,schedulerProgressTextV1,schedulerTextV1,type JobMergeV1,type JobRequestV1,type SchedulerLanguageV1,type SchedulerPolicyV1} from "../../🗓️scheduler/🟦️.ts";
+ import type {SchedulerStoreV1} from "../../🗓️scheduler/💾️store/🟦️.ts";
+@@ -175,3 +175,3 @@ export async function runScheduledInvocationV1(options:Readonly<{args:readonly s
+    finally{if(previous===undefined)delete environment[SCHEDULED_JOB_V1];else environment[SCHEDULED_JOB_V1]=previous;}
+-  },{codeOf:error=>staleImplementationOfV1(error)===undefined?undefined:formatStampProtocolV1().exitCode,...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},onMerged:()=>write(schedulerTextV1(language,"merged")),onSplit:()=>write(schedulerTextV1(language,"split")),onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position})),onWatching:progress=>{if(!joined){joined=true;write(schedulerTextV1(language,"joined"));write(schedulerTextV1(language,"sharedLog",{path:log}));}if(progress!==undefined)write(schedulerTextV1(language,"watchProgress",progress));},onWatchPoll:()=>follow.read(write),onResubmitted:attempt=>{follow.reset();write(schedulerTextV1(language,"resubmitted",{attempt,max:store.policy.maxResubmits}));}});
++  },{codeOf:error=>staleImplementationOfV1(error)===undefined?undefined:formatStampProtocolV1().exitCode,...options.signal?{signal:options.signal}:{},...options.onAttached?{onAttached:options.onAttached}:{},onMerged:()=>write(schedulerTextV1(language,"merged")),onSplit:()=>write(schedulerTextV1(language,"split")),onQueued:position=>write(schedulerTextV1(language,"queuedAt",{position})),onWatching:progress=>{if(!joined){joined=true;write(schedulerTextV1(language,"joined"));write(schedulerTextV1(language,"sharedLog",{path:log}));}const line=progress===undefined?"":schedulerProgressTextV1(language,"watchProgress",progress);if(line!=="")write(line);},onWatchPoll:()=>follow.read(write),onResubmitted:attempt=>{follow.reset();write(schedulerTextV1(language,"resubmitted",{attempt,max:store.policy.maxResubmits}));}});
+   if(outcome.shared&&outcome.exit!=="cancelled"){follow.flush(write);if(outcome.exit==="failed"&&outcome.code===formatStampProtocolV1().exitCode){write(schedulerTextV1(language,"leaderReadmitted"));throw staleImplementationV1(schedulerTextV1("en","leaderReadmitted")+" | "+schedulerTextV1("de","leaderReadmitted"));}if(outcome.exit==="failed"){write(schedulerTextV1(language,"sharedLogFailed",{lines:store.policy.taskLogTailLines,path:log}));write(follow.tail());}}

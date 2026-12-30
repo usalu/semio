@@ -11,17 +11,14 @@ extern crate semio_framework_value_derive as value_derive;
 use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
 use semio_s_plugin_norm_compliance::AnnexChoice;
 use semio_s_artifact_norm_en1997_model::{En1997Snapshot, FoundationLoadCase, SoilLayer, SpreadFoundation};
-use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_plugin_norm_compliance::{CheckBuilder, CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
 
 pub use semio_s_artifact_norm_en1997_checks_catalogue::*;
 
-#[path = "../📐️geotechnical-parts/🦀️.rs"]
-pub mod geotechnical_parts;
-pub use geotechnical_parts::*;
+pub use semio_s_artifact_norm_en1997_checks_ground_core::*;
 
-#[path = "../🪨️layer-and-duplicate-id-helpers/🦀️.rs"]
-pub mod layer_and_duplicate_id_helpers;
-pub use layer_and_duplicate_id_helpers::*;
+#[path = "../📏️input-bounds/🦀️.rs"]
+pub mod input_bounds;
 
 #[path = "../📏️sls-pairs/🦀️.rs"]
 pub mod sls_pairs;

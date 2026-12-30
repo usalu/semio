@@ -1,0 +1,64 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
+@@ -12,7 +12,7 @@
+ import {staleOwnerManifestFailureV1} from "./🥀️stale-manifest/🟦️.ts";
+ import {ownerRegistryDigestV1,askOwnerRegistryV1,registryAskV1} from "../🧾️registry-reads/🟨️.mjs";
+ import {admitSelectedBuildOwnersV1} from "../🚪️admission/💰️budget/🟦️.ts";
+-import {readBuildOwnerRegistryV1,readBuildGraphSelectionV1,closeBuildOwnerAdmissionV1,buildGraphScopeKeyV1,type BuildGraphSelectionV1,type OwnerObservationRequestV1,type BuildOwnerRegistryV1,type BuildOwnerAdmissionV1,type BuildOwnerAdmissionFactsV1,type BuildOwnerInputEffectsV1} from "../🚪️admission/🟦️.ts";
++import {readBuildOwnerRegistryV1,readBuildGraphSelectionV1,closeBuildOwnerAdmissionV1,buildGraphScopeKeyV1,selectionTaskRowsV1,type BuildGraphSelectionV1,type OwnerObservationRequestV1,type BuildOwnerRegistryV1,type BuildOwnerAdmissionV1,type BuildOwnerAdmissionFactsV1,type BuildOwnerInputEffectsV1} from "../🚪️admission/🟦️.ts";
+ import {selectLiteralBuildProjectsV1} from "../../🧭️selection/📥️options/🟦️.ts";
+ import {readdir,readFile,open,mkdir,writeFile,rename,lstat,rm} from "node:fs/promises";
+ import {constants,existsSync} from "node:fs";
+@@ -606,7 +606,7 @@
+ /** 🔏️ Reuses a selected publication only after its complete durable authority revalidates in a shared store reader. */
+ async function readVerifiedBuildGraphSelectionV1(root:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,selection:BuildGraphSelectionV1,sourceRoot?:string):Promise<BuildGraphV1|undefined>{
+  requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);
+- if(selection.kind!=="tasks"||!graphSliceReadSelectedV1())return undefined;
++ if(!selectionTaskRowsV1(selection)||!graphSliceReadSelectedV1())return undefined;
+  selection=readBuildGraphSelectionV1(selection);
+  const scope=buildGraphScopeKeyV1(selection,sourceRoot);
+  return withOwnerRegistryCustodyV1<BuildGraphV1|undefined>(phaseControl.signal,contain=>withRepositoryBuildGraphSelectionV1(root,invocation,phaseControl,scope,async(store:RepositoryCacheStoreV1,control:ResourceLeaseControl)=>{
+@@ -669,7 +669,7 @@
+   if(options.graph?.overlayOnly){
+     requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);
+     const selection=readBuildGraphSelectionV1(options.selection);
+-    if(options.reuse||options.baseline||options.graph.policy!=="fresh"||options.graph.sealedOnly||options.graph.lean||options.graph.closure!==undefined||selection.kind!=="tasks")throw Error("Fresh selected overlay invocation required");
++    if(options.reuse||options.baseline||options.graph.policy!=="fresh"||options.graph.sealedOnly||options.graph.lean||options.graph.closure!==undefined||!selectionTaskRowsV1(selection))throw Error("Fresh selected overlay invocation required");
+     return withImplementationPinV1(async()=>{const graph=await loadBuildGraphSliceV1(root,invocation,phaseControl,{...options,selection});checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);return graph;});
+   }
+   const attempt=(carried?:RegistryCarryV1)=>loadBuildGraphOnceV1(root,invocation,phaseControl,carried===undefined?options:{...options,takenMemo:carried.takenMemo,roundBudget:carried.budget});
+@@ -762,7 +762,7 @@
+     if(process.env.SEMIO_BUILD_GRAPH_VERIFY==="1"&&!options.graph?.closure&&!options.graph?.lean)requireEqualBuildGraphsV1(graph,await loadBuildGraphV1(root,invocation,phaseControl,{selection:options.selection,baseline:true}));
+     checkScriptInvocation(invocation);return graph;
+   }
+-  if(options.selection.kind==="tasks"||options.selection.kind==="closure"){
++  if(selectionTaskRowsV1(options.selection)){
+     const selected=await readVerifiedBuildGraphSelectionV1(root,invocation,phaseControl,options.selection,options.sourceRoot);
+     if(selected!==undefined)return selected;
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧪️tests/📁️inventory/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🧪️tests/📁️inventory/🟦️.ts
+@@ -10,6 +10,7 @@
+ import cases from "./🔣️.json" with {type:"json"};
+ import owners from "./🧭️owners.json" with {type:"json"};
+ import graphSchema from "../../../🧬️schema/🔣️.json" with {type:"json"};
++import {selectionTaskRowsV1} from "../../../🚪️admission/🟦️.ts";
+ import verifiedSelections from "./verified-selections.json" with {type:"json"};
+ import stagingNames from "./staging-names.json" with {type:"json"};
+ import {instantiateOwnerClosureV1,prepareOwnerClosureV1} from "../../../../🧪️tests/🕸️graph/🧰️support/🔗️owner-closure/🟦️.ts";
+@@ -170,13 +171,13 @@
+ test("verified graph reuse preserves task and exact closure authority under a shared selection reader",async()=>{
+  const signal=new AbortController().signal,invocation={control:{signal}},held="/source-cut",scope="bound-selection",graph={projects:{}};
+  using db=new Database(":memory:");
+- const owner=await prepareOwnerClosureV1({moduleUrl:LOADER_URL,owner:"readVerifiedBuildGraphSelectionV1",provided:["requireIssuedResourceControlInvocationV1","checkResourceLeaseControl","checkScriptInvocation","graphSliceReadSelectedV1","readBuildGraphSelectionV1","buildGraphScopeKeyV1","withOwnerRegistryCustodyV1","withRepositoryBuildGraphSelectionV1","requireNativeStoragePathV1","join","lstat","buildGraphErrorCodeV1","graphSnapshotPolicyV1","importModuleV1","readBuildOwnerRegistryV1","buildGraphAuthorityRootV1","loadBuildGraphAttemptV1","isOwnerRegistryInvalidationV1"]});
++ const owner=await prepareOwnerClosureV1({moduleUrl:LOADER_URL,owner:"readVerifiedBuildGraphSelectionV1",provided:["requireIssuedResourceControlInvocationV1","checkResourceLeaseControl","checkScriptInvocation","graphSliceReadSelectedV1","selectionTaskRowsV1","readBuildGraphSelectionV1","buildGraphScopeKeyV1","withOwnerRegistryCustodyV1","withRepositoryBuildGraphSelectionV1","requireNativeStoragePathV1","join","lstat","buildGraphErrorCodeV1","graphSnapshotPolicyV1","importModuleV1","readBuildOwnerRegistryV1","buildGraphAuthorityRootV1","loadBuildGraphAttemptV1","isOwnerRegistryInvalidationV1"]});
+  for(const row of verifiedSelections){
+   const roots=[{project:"os-hub-ts",target:"test-authenticated-cad",configuration:"release"}];
+   const selection=row.kind==="closure"?{kind:row.kind,roots}:row.kind==="tasks"?{kind:row.kind,tasks:roots}:{kind:row.kind,projects:["os-hub-ts"],exclude:[]};
+   const verified=await instantiateOwnerClosureV1(owner,{
+    requireIssuedResourceControlInvocationV1:()=>{},checkResourceLeaseControl:()=>{},checkScriptInvocation:()=>{},
+-   graphSliceReadSelectedV1:()=>row.selectedReader,readBuildGraphSelectionV1:(value:unknown)=>value,
++   graphSliceReadSelectedV1:()=>row.selectedReader,selectionTaskRowsV1,readBuildGraphSelectionV1:(value:unknown)=>value,
+    buildGraphScopeKeyV1:(value:unknown,root:string)=>{expect(value).toEqual(selection);expect(root).toBe(held);return scope;},
+    withOwnerRegistryCustodyV1:(_signal:AbortSignal,body:(contain:(read:()=>unknown)=>unknown)=>unknown)=>body(read=>read()),
+    withRepositoryBuildGraphSelectionV1:(_root:string,_invocation:unknown,control:unknown,key:string,body:(store:unknown,control:unknown)=>unknown,options:{shared:boolean})=>{

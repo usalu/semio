@@ -1,0 +1,7 @@
+# 🧪 Real cohort compact transport rehearsal
+
+`repo tools exec --light bun -- <ticket>/site/real-cohort-compact-rehearsal.ts` exited 0 in run `20261229T140000084Z-33653-gk1l04`. It used the real committed `~/.sbct/pubtest` and current `~/Documents/bim.semio-tech.com` roots read-only, pinned baseline SHA-256 `f9b8589c06436fa4e9a3011ca18ebb8cabf39abaf583c41d68a1bc24c960e97a`, and a synthetic two-file compact candidate with native site receipt SHA-256 `0ecc6e312debce3307787ec141507d10d844541440a8809ee572ce9e104ca62b`.
+
+For each selected cohort the host verified its full baseline tree, served its exact selected `canvas-fonts/🔤️MapLabelSans.ttf` first 16 bytes both before and after the active-root switch with status 206 and `Content-Range: bytes 0-15/26772`; bytes were `00010000000e00800003006047444546`, full pinned SHA-256 `6e9112853217f39bc753c94ab0f16fd7dc57fa56003cfb981b0bb7b0c514487f`. Committed tree was `renderer-modules.669a7e8bb6c34cb8`; current was `renderer-modules.fc581c8cea36c792`. After each switch the synthetic new page was served, the other cohort path and `/.git/config` returned 404. Each server was stopped and temporary candidate and working directory removed in `finally`. No actual Pages file was written.
+
+This proves the loopback transport on one real asset per cohort, not browser/service-worker upgrade behavior, all asset content ranges, or acceptance of an actual release candidate.

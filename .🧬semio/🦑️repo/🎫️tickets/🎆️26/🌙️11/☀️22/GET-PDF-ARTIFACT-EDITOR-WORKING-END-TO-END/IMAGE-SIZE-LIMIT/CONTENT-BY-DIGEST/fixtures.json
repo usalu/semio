@@ -1,0 +1,255 @@
+{
+ "limits": {
+  "contentBytes": 33554432,
+  "documentBytes": 536870912,
+  "jpegPixels": 67108864,
+  "pageBytes": 16384,
+  "envelopeBytes": 262144
+ },
+ "images": [
+  {
+   "content": {
+    "digest": "blake3:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "length": 3145728,
+    "mediaType": "image/jpeg"
+   },
+   "width": 4000,
+   "height": 3000,
+   "components": 3,
+   "bits": 8
+  },
+  {
+   "content": {
+    "digest": "blake3:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "length": 900000,
+    "mediaType": "application/vnd.semio.pdf-flate"
+   },
+   "width": 2880,
+   "height": 1800,
+   "components": 3,
+   "bits": 8,
+   "predictor": 15
+  },
+  {
+   "content": {
+    "digest": "blake3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "length": 33554432,
+    "mediaType": "application/vnd.semio.pdf-flate"
+   },
+   "width": 8000,
+   "height": 6250,
+   "components": 3,
+   "bits": 8,
+   "predictor": 15,
+   "softMask": {
+    "digest": "blake3:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "length": 100,
+    "mediaType": "application/vnd.semio.pdf-flate"
+   }
+  }
+ ],
+ "refused": [
+  {
+   "name": "one byte over",
+   "reference": {
+    "digest": "blake3:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "length": 33554433,
+    "mediaType": "image/jpeg"
+   }
+  },
+  {
+   "name": "no bytes",
+   "reference": {
+    "digest": "blake3:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "length": 0,
+    "mediaType": "image/jpeg"
+   }
+  },
+  {
+   "name": "not a digest",
+   "reference": {
+    "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "length": 1,
+    "mediaType": "image/jpeg"
+   }
+  },
+  {
+   "name": "bytes inline",
+   "reference": {
+    "digest": "blake3:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "length": 1,
+    "mediaType": "image/jpeg",
+    "bytes": "AA=="
+   }
+  }
+ ],
+ "admissions": [
+  {
+   "name": "at the content limit",
+   "length": 33554432,
+   "held": 0,
+   "outcome": "stored"
+  },
+  {
+   "name": "one byte over",
+   "length": 33554433,
+   "held": 0,
+   "outcome": "content-too-large"
+  },
+  {
+   "name": "empty",
+   "length": 0,
+   "held": 0,
+   "outcome": "empty"
+  },
+  {
+   "name": "fills the document",
+   "length": 1048576,
+   "held": 535822336,
+   "outcome": "stored"
+  },
+  {
+   "name": "past the document budget",
+   "length": 1048577,
+   "held": 535822336,
+   "outcome": "document-full"
+  }
+ ],
+ "deliveries": [
+  {
+   "name": "content already held",
+   "hubHolds": [
+    "a"
+   ],
+   "editNames": [
+    "a"
+   ],
+   "link": "up",
+   "outcome": "send-edit"
+  },
+  {
+   "name": "content first",
+   "hubHolds": [],
+   "editNames": [
+    "a"
+   ],
+   "link": "up",
+   "outcome": "upload-first"
+  },
+  {
+   "name": "one of two missing",
+   "hubHolds": [
+    "a"
+   ],
+   "editNames": [
+    "a",
+    "b"
+   ],
+   "link": "up",
+   "outcome": "upload-first"
+  },
+  {
+   "name": "link down",
+   "hubHolds": [],
+   "editNames": [
+    "a"
+   ],
+   "link": "down",
+   "outcome": "wait"
+  }
+ ],
+ "collections": [
+  {
+   "name": "undone edit keeps its content",
+   "stored": [
+    "a"
+   ],
+   "history": [
+    {
+     "edit": "insert",
+     "state": "undone",
+     "forward": [
+      "a"
+     ],
+     "inverse": []
+    }
+   ],
+   "released": []
+  },
+  {
+   "name": "inverse of a replacement keeps the old image",
+   "stored": [
+    "a",
+    "b"
+   ],
+   "history": [
+    {
+     "edit": "replace",
+     "state": "applied",
+     "forward": [
+      "b"
+     ],
+     "inverse": [
+      "a"
+     ]
+    }
+   ],
+   "released": []
+  },
+  {
+   "name": "a branch keeps its content",
+   "stored": [
+    "a"
+   ],
+   "history": [
+    {
+     "edit": "other line",
+     "state": "branch",
+     "forward": [
+      "a"
+     ],
+     "inverse": []
+    }
+   ],
+   "released": []
+  },
+  {
+   "name": "compaction releases the last mention",
+   "stored": [
+    "a",
+    "b"
+   ],
+   "history": [
+    {
+     "edit": "insert",
+     "state": "compacted",
+     "forward": [
+      "a"
+     ],
+     "inverse": []
+    },
+    {
+     "edit": "keep",
+     "state": "applied",
+     "forward": [
+      "b"
+     ],
+     "inverse": []
+    }
+   ],
+   "released": [
+    "a"
+   ]
+  },
+  {
+   "name": "never named",
+   "stored": [
+    "a"
+   ],
+   "history": [],
+   "released": [
+    "a"
+   ]
+  }
+ ]
+}

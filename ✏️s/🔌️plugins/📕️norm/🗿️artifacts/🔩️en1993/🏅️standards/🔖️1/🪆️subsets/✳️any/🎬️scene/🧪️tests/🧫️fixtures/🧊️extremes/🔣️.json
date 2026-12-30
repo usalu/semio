@@ -1,0 +1,17 @@
+[
+  ["members", "length", 1000000.0],
+  ["members", "ltbRestraintSpacing", 0.001],
+  ["platedPanels", "stiffenerSpacing", 0.00001],
+  ["siloShells", "ringSpacing", 0.00001],
+  ["builtUpMembers", "panelSpacing", 0.00001],
+  ["bridgeFatigue", "troughSpacing", 0.00001],
+  ["joints", "boltRows", 50],
+  ["joints", "boltsPerRow", 20],
+  ["jointRows", "bolts", 20],
+  ["jointPlates", "boltRows", 50],
+  ["jointPlates", "boltsPerRow", 20],
+  ["jointPlates", "plateCount", 1000000000],
+  ["foundationBlocks", "anchorCount", 1000000000],
+  ["fastenedJoints", "count", 500],
+  ["formingGains", "bends", 100]
+]

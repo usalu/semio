@@ -1,0 +1,16 @@
+/** 📋️ Reads the protocol roster using the same closed retirement record as the attester. */
+export async function rosterStateOfV1(storeRoot:string,origin:string):Promise<RosterStateV1>{
+ const directory=join(storeRoot,"v1","origins",origin);
+ const present=async(name:string):Promise<boolean>=>{
+  try{if(!(await lstat(join(directory,name))).isFile())throw Error("Non-file roster marker");return true;}
+  catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return false;throw error;}
+ };
+ try{
+  if(await present("retired.json")){
+   const retirement=await readRetirementV1(storeRoot,origin);
+   if(retirement===undefined)return "unknown";
+   if(retirement.retired)return "retired";
+  }
+  return await present("parked.json")?"parked":"active";
+ }catch{return "unknown";}
+}

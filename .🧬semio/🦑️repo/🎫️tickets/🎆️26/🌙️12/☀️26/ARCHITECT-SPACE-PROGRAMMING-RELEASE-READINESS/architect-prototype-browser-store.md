@@ -1,0 +1,5 @@
+# Architect Play prototype browser storage
+
+The scoped Play launch has no explicit browser-store flag or native data path. At the shell's host boundary, IndexedDB availability supplies the default browser data directory when no native directory or hub URL is configured. This is the BrowserFolder lane, which uses the browser-only document status and actions. Its save acknowledgement is `data-semio-browser-documents="saved"`. The focused Chromium storage checks already exercise actual BrowserFolder IndexedDB replacement and cross-tab custody.
+
+An initial Vite-only probe showed that a scoped flag could reach dynamic `import.meta.env[name]` reads (12 tests and 24 assertions, `20261227T072159784Z-36395-pc0s06`). The subsequent shell callsite audit found that the automatically selected BrowserFolder takes precedence over that flag. The Vite change and alternative proof selector were removed. The deadline proof uses the existing real browser-folder store, requires its saved acknowledgement, and independently verifies the edited relationship, register and graph after reload.

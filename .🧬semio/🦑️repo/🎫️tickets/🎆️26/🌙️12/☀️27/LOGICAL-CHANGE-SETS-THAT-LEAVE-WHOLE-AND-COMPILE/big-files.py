@@ -1,0 +1,10 @@
+"""🐘️ Files over 1 MB on machines that only receive: path, size, age, and whether live or the store has the same bytes. Folders are asked in one question; only files whose size live does not have are candidates, the rest of the comparison needs their checksum (not asked: the mesh hands out no file over its limit). Build output is only counted. Usage: python3 -I big-files.py <m06>"""
+import collections,json,os,re,sqlite3,subprocess,sys,time,urllib.parse
+R="/Users/ueli/Documents/semio/";OUT=re.compile(r"⚡️cache|(^|/)(🤖️generated|🗑️generated|📤️dist|dist|build|builds|\.cache|target|node_modules|__pycache__)(/|$)|\.pyc$");m=sys.argv[1]
+d=sqlite3.connect("file:"+os.path.expanduser(f"~/.local/share/semio/{m}-unsent.sqlite")+"?mode=ro",uri=True);P=[p for p, in d.execute("select path from left_out")];made=[p for p in P if OUT.search(p)];own=[p for p in P if not OUT.search(p)];D=sorted({os.path.dirname(p) for p in own});print(m,"over 1 MB",len(P),"build output",len(made),"others",len(own),"folders",len(D),flush=True)
+o=subprocess.run(["repo","fleet","mesh","call","g1-"+m,"listing","--input=-","--json","--language=en"],input=json.dumps({"dirs":D},ensure_ascii=False).encode(),capture_output=True,timeout=170,cwd=R,env={**os.environ,"SEMIO_REPO_SELF_REINSTALL":"off"}).stdout.decode();rows=json.JSONDecoder().raw_decode(o[o.index("{"):])[0]["result"]["rows"]
+S={r["dir"]+"/"+urllib.parse.unquote(e[0]):(e[2],e[3]) for r in rows for e in r.get("entries",[])};T=[]
+for p in own:
+    s,t=S.get(p,(None,0));l=os.path.getsize(R+p) if os.path.isfile(R+p) else None;T.append(("gone there" if s is None else "live has this size" if s==l else "live lacks it" if l is None else "other size on live",s,l,time.strftime("%d %b %H:%M",time.localtime(t/1000)) if t else "",p))
+print({k:(n,f"{sum(x[1] or 0 for x in T if x[0]==k)/1e6:.1f} MB") for k,n in collections.Counter(x[0] for x in T).items()})
+json.dump(T,open(os.path.expanduser(f"~/.local/share/semio/{m}-big.json"),"w"),ensure_ascii=False);[print("  ",x[0],x[1],x[2],x[3],x[4][-100:]) for x in sorted(T,key=lambda x:x[1] or 0) if x[0] in("live lacks it","other size on live")]

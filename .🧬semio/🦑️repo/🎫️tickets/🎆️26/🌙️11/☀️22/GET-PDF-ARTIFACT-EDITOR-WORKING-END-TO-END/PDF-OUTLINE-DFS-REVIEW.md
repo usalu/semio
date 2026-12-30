@@ -1,0 +1,7 @@
+# Outline DFS index review
+
+Current `✏️editor/🖼️page/🗂️panels/🦀️.rs:131–173` is iterative preorder DFS: each child stores an earlier parent row and its sibling slot; exhaustion pops one iterator. Dotted paths rebuilt from parents distinguish duplicate titles and preserve slot-based action targets (:189–200). A 4096-row cap bounds stack and row count (:14,141); the window claims only that capped total. This review did not compare a retained prior implementation or execute the pending native acceptance, so prior parity is not proven.
+
+Near-limit deep chains can produce long IDs, action argument strings and indentation; path reconstruction and indentation cost O(depth) per built row and may be refused by fixed UI text limits. The index itself is O(rows + depth) storage; indexing is repeated for each render, even when the host requests only a small slice. These are source-derived risks, not a demonstrated new regression. Also the full logical extent advertised is capped at 4096; whether documents beyond this cap were already unsupported needs comparison against prior acceptance.
+
+Regression fixture should include duplicate titles at different nested paths, sibling pop at multiple levels, last row at the cap, deeper-than-UI-text path, and a requested slice around those boundaries. Independently compare every action path to a simple recursive preorder oracle on small trees; check exact refusal/partial rendering for long paths and host paging, rather than assuming clipping preserves action identity. No product edits or build were made.

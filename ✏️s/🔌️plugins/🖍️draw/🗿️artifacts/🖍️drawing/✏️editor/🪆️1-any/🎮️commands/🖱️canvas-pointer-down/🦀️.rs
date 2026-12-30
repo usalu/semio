@@ -149,6 +149,15 @@ pub struct CanvasPointerDown {
     pub pointer_type: Option<String>,
 }
 
+/// 🖊️ Resolves the sampled position of a freehand command without remapping a captured point.
+pub fn freehand_world_pair(x: Option<f64>, y: Option<f64>, fallback: (f64, f64)) -> Result<(f64, f64), Fault> {
+    match (x, y) {
+        (None, None) => Ok(fallback),
+        (Some(x), Some(y)) if x.is_finite() && y.is_finite() => Ok((x, y)),
+        _ => Err(Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("drawing.gesture.invalid-world"), "freehand world coordinates must be a finite pair")),
+    }
+}
+
 pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, DrawingSnapshot>, _cfg: &ConfigView<'_, NoConfig>, session: &mut DrawingSession) -> Result<Emit<DrawingMutation, NoConfigMutation>, Fault> {
     let document = doc.snapshot;
     let operation = doc.operation()?;
@@ -181,7 +190,8 @@ pub fn handle(payload: &CanvasPointerDown, doc: &ArtifactView<'_, DrawingSnapsho
         let base = session.tool_base(doc);
         return advance_trace_pointer(session, job, payload, base);
     }
-    let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);
+    let fallback = canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);
+    let (world_x, world_y) = if matches!(session.active_utility_id.as_str(), "pencil" | "brush" | "eraser") { freehand_world_pair(payload.world_x, payload.world_y, fallback)? } else { fallback };
     let pointer = DrawingPointer { utility: session.active_utility_id.clone(), world: [world_x, world_y], shift: payload.shift, alt: payload.alt, ctrl: payload.ctrl, meta: payload.meta };
     if pointer.utility == "trace" {
         session.cancel_trace_pointer(operation.app_instance_id, &operation.parent_document_id, session.window_transient.trace_pointer_generation);

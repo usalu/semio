@@ -77,7 +77,8 @@
                           "bearingAreaM2": null,
                           "bearingLengthM": 0.25,
                           "distanceA1M": null,
-                          "positionM": null
+                          "positionM": null,
+                          "action": null
                         }
                       }
                     ]

@@ -1,0 +1,115 @@
+{
+  "prefix": "r-",
+  "expected": [
+    "r-000001",
+    "r-000002"
+  ],
+  "cases": [
+    {
+      "name": "overlap",
+      "windows": [
+        [
+          {
+            "key": "d1",
+            "text": "requirement.orphan r-000001"
+          }
+        ],
+        [
+          {
+            "key": "d1",
+            "text": "requirement.orphan r-000001"
+          },
+          {
+            "key": "d2",
+            "text": "requirement.orphan r-000002"
+          }
+        ]
+      ],
+      "accepted": true
+    },
+    {
+      "name": "missing",
+      "windows": [
+        [
+          {
+            "key": "d1",
+            "text": "requirement.orphan r-000001"
+          }
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "unexpected",
+      "windows": [
+        [
+          {
+            "key": "d1",
+            "text": "requirement.orphan r-000001"
+          },
+          {
+            "key": "d2",
+            "text": "requirement.orphan r-000003"
+          }
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "wrong code",
+      "windows": [
+        [
+          {
+            "key": "d1",
+            "text": "requirement.orphan r-000001"
+          },
+          {
+            "key": "d2",
+            "text": "other r-000002"
+          }
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "duplicate id",
+      "windows": [
+        [
+          {
+            "key": "d1",
+            "text": "requirement.orphan r-000001"
+          },
+          {
+            "key": "d2",
+            "text": "requirement.orphan r-000002"
+          },
+          {
+            "key": "d3",
+            "text": "requirement.orphan r-000001"
+          }
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "rebound key",
+      "windows": [
+        [
+          {
+            "key": "d1",
+            "text": "requirement.orphan r-000001"
+          },
+          {
+            "key": "d2",
+            "text": "requirement.orphan r-000002"
+          },
+          {
+            "key": "d2",
+            "text": "requirement.orphan r-000001"
+          }
+        ]
+      ],
+      "accepted": false
+    }
+  ]
+}

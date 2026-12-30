@@ -178,6 +178,33 @@ test("a signing fetch signs method, target and body, sends no secret, and correc
  expect((await nobody("http://x/semio/ac/"+"9".repeat(64))).status,"no identity: sent unsigned and refused").toBe(401);expect(skewed).toBe(false);
 });
 
+test("a connection that breaks after the server has seen the request: the transport sends the same signature again, the server refuses it as a replay, and the client stores its content with a new signature; a server that refuses for good is asked twice and a POST once",async()=>{
+ const {createServer}=await import("node:http"),{createKeepAliveFetchV1}=await import("../../../🔌️keep-alive/🟦️.ts");
+ const store=directory("store"),root=machine(store,"g1-m01");await registration(root,store);
+ const check=verifier(store),seen:{method:string;verdict:string;nonce:string}[]=[];let broken=false,stored="",deny=false;
+ const server=createServer((incoming,answer)=>{void(async()=>{
+  const chunks:Buffer[]=[];for await(const chunk of incoming)chunks.push(chunk as Buffer);
+  const verdict=await check.verify({method:incoming.method!,target:incoming.url!,authorization:incoming.headers.authorization,content:incoming.headers["x-semio-content-sha256"] as string|undefined});
+  seen.push({method:incoming.method!,verdict:deny?"denied":verdict.ok?"ok":verdict.reason,nonce:/ n=(\S+)/u.exec(incoming.headers.authorization??"")?.[1]??""});
+  if(incoming.method==="PUT"&&!broken&&!deny){broken=true;incoming.socket.destroy();return;}
+  if(!verdict.ok||deny){answer.writeHead(401,{[FLEET_TIME_HEADER_V1]:String(Date.now())});answer.end("Unauthorized");return;}
+  if(incoming.method==="PUT")stored=Buffer.concat(chunks).toString();
+  answer.end("ok");
+ })();});
+ await new Promise<void>(done=>server.listen(0,"127.0.0.1",done));const pool=createKeepAliveFetchV1({maximumSockets:1});
+ try{
+  const base=`http://127.0.0.1:${(server.address() as {port:number}).port}/semio/cas/${fleetContentHashV1("content")}`,signed=fleetSignedFetchV1({root,audience:"cache",fetch:pool as unknown as typeof fetch});
+  expect(await (await signed(base)).text(),"opens the connection that is reused").toBe("ok");seen.length=0;
+  const answer=await signed(base,{method:"PUT",body:new TextEncoder().encode("content")});
+  expect(pool.stats().retried,"the transport repeated it by itself").toBe(1);
+  expect(seen.map(row=>row.verdict)).toEqual(["ok","replay","ok"]);expect([answer.status,stored]).toEqual([200,"content"]);
+  expect(new Set(seen.map(row=>row.nonce)).size,"one signature was sent twice, the last one is new").toBe(2);
+  deny=true;seen.length=0;
+  expect((await signed(base,{method:"PUT",body:"content"})).status).toBe(401);expect(seen.length,"never more than one further request").toBe(2);
+  seen.length=0;expect((await signed(base,{method:"POST",body:"content"})).status).toBe(401);expect(seen.length).toBe(1);
+ }finally{pool.close();server.closeAllConnections();await new Promise<void>(done=>server.close(()=>done()));}
+});
+
 test("the fleet network check admits loopback and the fleet CIDR only, and finds the fleet interface",()=>{
  const net=["192.168.178.0/24"];
  for(const peer of["192.168.178.5","::ffff:192.168.178.200","127.0.0.1","::1"])expect(fleetPeerAllowedV1(peer,net),peer).toBe(true);

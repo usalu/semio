@@ -1,0 +1,114 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "OCR page custody token draft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "document",
+    "appInstance",
+    "operation",
+    "generation",
+    "revision",
+    "page",
+    "geometry"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "document": {
+      "type": "string",
+      "minLength": 1
+    },
+    "appInstance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "operation": {
+      "$ref": "#/definitions/u64"
+    },
+    "generation": {
+      "$ref": "#/definitions/u64"
+    },
+    "revision": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "page": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "geometry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mediaBox",
+        "cropBox",
+        "rotation",
+        "userUnit",
+        "rasterWidth",
+        "rasterHeight",
+        "pixelToPage"
+      ],
+      "properties": {
+        "mediaBox": {
+          "$ref": "#/definitions/rect"
+        },
+        "cropBox": {
+          "$ref": "#/definitions/rect"
+        },
+        "rotation": {
+          "enum": [
+            0,
+            90,
+            180,
+            270
+          ]
+        },
+        "userUnit": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rasterWidth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rasterHeight": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pixelToPage": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "u64": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "rect": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

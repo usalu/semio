@@ -1,0 +1,407 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/budget.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/budget.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/budget.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/budget.rs	2026-12-22 11:07:33
+@@ -163,7 +163,8 @@
+ 
+     #[test]
+     fn a_read_needs_its_own_and_the_essential_images_but_never_an_unrelated_one() {
+-        assert!(needs_image("graph", Charge::Graph) && needs_image("rust", Charge::Graph) && needs_image("leases", Charge::Graph));
++        assert!(needs_image("graph", Charge::Graph) && needs_image("leases", Charge::Graph));
++        assert!(!needs_image("rust", Charge::Graph) && !needs_image("rust", Charge::Products) && !needs_image("rust", Charge::Diagnostics));
+         assert!(!needs_image("products", Charge::Graph) && !needs_image("diagnostics", Charge::Graph));
+         assert!(needs_image("products", Charge::Products) && !needs_image("graph", Charge::Products));
+     }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs	2026-12-22 11:07:33
+@@ -1,7 +1,7 @@
+ //! 🪞️ Keeps the files of the current sealed generation, and nothing else, in plain directories on the host volume next to the graph image, so readers of the last sealed generation never depend on a mount that maintenance may detach. The seal publishes it as its last step; readers only read it.
+ 
+ use super::{GraphGenerationFiles, GraphReservationError, GraphStoreBackend, GraphStoreRead};
+-use semio_framework_filesystem_workspace::Workspace;
++use semio_framework_filesystem_workspace::{Workspace, MAXIMUM_PATH_UNITS};
+ use semio_framework_schema_validator::{parse_bounded_buffer, JsonBufferBounds};
+ use std::path::{Component, Path, PathBuf};
+ use std::time::Instant;
+@@ -28,6 +28,15 @@
+ 
+ fn relative(path: &str) -> bool { !path.is_empty() && Path::new(path).components().all(|part| matches!(part, Component::Normal(_))) }
+ 
++fn within_reader_limit(path: &Path) -> bool { path.to_string_lossy().encode_utf16().count() <= MAXIMUM_PATH_UNITS }
++
++/// 🕳️ Whether the attached store and the retained copy prove that no generation of this workspace is published here, so a reader skips every source capture.
++pub fn graph_generation_absent(budget_root: &Path) -> bool {
++    let missing = |path: PathBuf| std::fs::symlink_metadata(path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
++    let graph = budget_root.join("g");
++    graph.join("m/format.json").is_file() && missing(graph.join("m/generations/current.json")) && missing(graph.join("serving").join(POINTER))
++}
++
+ fn read_record(workspace: &Workspace, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool) -> Option<String> {
+     let mut bytes = Vec::new();
+     workspace.observe_owned_file_bytes(path, maximum, None, cancelled, &mut |part| bytes.extend_from_slice(part)).ok()??;
+@@ -67,6 +76,8 @@
+     pub fn publish(&self, source: &Path, stamp: &str, files: &[String], cancelled: &dyn Fn() -> bool) -> Result<bool, Failure> {
+         if !stamped(stamp) || files.len() > MAXIMUM_FILES || !files.iter().all(|path| relative(path)) { return Err(Failure::Invalid); }
+         if self.current(cancelled).as_deref() == Some(stamp) && self.root.join(stamp).is_dir() { return Ok(false); }
++        let published = self.root.join(stamp);
++        if !files.iter().all(|path| within_reader_limit(&published.join(path))) { return Ok(false); }
+         let staging = self.root.join(format!(".{stamp}.{}", std::process::id()));
+         let _ = std::fs::remove_dir_all(&staging);
+         std::fs::create_dir_all(&staging).map_err(failed)?;
+@@ -85,7 +96,6 @@
+             Ok(())
+         })();
+         if let Err(error) = built { let _ = std::fs::remove_dir_all(&staging); return Err(error); }
+-        let published = self.root.join(stamp);
+         let _ = std::fs::remove_dir_all(&published);
+         std::fs::rename(&staging, &published).map_err(failed)?;
+         let pointer = self.root.join(format!(".{POINTER}.{}", std::process::id()));
+@@ -97,6 +107,7 @@
+     fn matching_head(&self, mount: &Path, cancelled: &dyn Fn() -> bool) -> Option<String> {
+         self.current(cancelled).filter(|name| {
+             std::fs::symlink_metadata(self.root.join(name)).is_ok_and(|facts| facts.is_dir())
++                && Workspace::new(self.root.join(name)).is_ok_and(|copy| read_record(&copy, "generations/current.json", HEAD_BYTES as u64, cancelled).is_some())
+                 && mounted_names(mount, name, cancelled)
+         })
+     }
+@@ -180,11 +191,11 @@
+     }
+ 
+     fn generation(source: &Path, body: &str) -> Vec<String> {
+-        for (path, text) in [("generations/current.json", body), ("generations/o/leaf", "leaf"), ("build-input-closures/inventory.json", "inventory"), ("generations/o/stale", "never needed")] {
++        for (path, text) in [("generations/current.json", body), ("generations/o/leaf", "leaf"), ("closures/list", "inventory"), ("generations/o/stale", "never needed")] {
+             std::fs::create_dir_all(source.join(path).parent().unwrap()).unwrap();
+             std::fs::write(source.join(path), text).unwrap();
+         }
+-        ["generations/current.json", "generations/o/leaf", "build-input-closures/inventory.json"].map(str::to_owned).to_vec()
++        ["generations/current.json", "generations/o/leaf", "closures/list"].map(str::to_owned).to_vec()
+     }
+ 
+     fn head(copy: &ServingCopy) -> Result<String, Failure> {
+@@ -208,7 +219,7 @@
+         std::fs::remove_dir_all(&source).unwrap();
+         assert_eq!(head(&copy).as_deref(), Ok(expected.as_str()));
+         let kept = home.join("serving").join(stamp('a'));
+-        assert!(kept.join("generations/o/leaf").is_file() && kept.join("build-input-closures/inventory.json").is_file());
++        assert!(kept.join("generations/o/leaf").is_file() && kept.join("closures/list").is_file());
+         assert!(!kept.join("generations/o/stale").exists());
+         std::fs::remove_dir_all(home).unwrap();
+     }
+@@ -280,6 +291,41 @@
+         named(&stamp('a'));
+         std::fs::remove_dir_all(copy.root.join(stamp('a'))).unwrap();
+         assert!(copy.matching_head(&source, &|| false).is_none());
++        std::fs::remove_dir_all(home).unwrap();
++    }
++
++    #[test]
++    fn a_copy_beyond_the_reader_path_limit_is_neither_published_nor_proved() {
++        let home = scratch("l");
++        let used = home.to_string_lossy().encode_utf16().count() + "/serving/".len() + 64 + "/generations/current.json".len();
++        let long = home.join("x".repeat(MAXIMUM_PATH_UNITS.saturating_sub(used) + 1));
++        let (source, copy) = (home.join("m"), ServingCopy::at(&long.join("serving")));
++        let head = format!("{{\"manifest\":\"{}\"}}", stamp('a'));
++        let files = generation(&source, &head);
++        assert_eq!(copy.publish(&source, &stamp('a'), &files, &|| false), Ok(false));
++        assert!(!copy.root.exists());
++        std::fs::create_dir_all(copy.root.join(stamp('a')).join("generations")).unwrap();
++        std::fs::write(copy.root.join(stamp('a')).join("generations/current.json"), &head).unwrap();
++        std::fs::write(copy.root.join(POINTER), stamp('a')).unwrap();
++        assert!(copy.matching_head(&source, &|| false).is_none());
++        std::fs::remove_dir_all(home).unwrap();
++    }
++
++    #[test]
++    fn only_an_attached_store_without_any_head_proves_that_nothing_is_published() {
++        let home = scratch("g");
++        let budget = home.join("b");
++        assert!(!graph_generation_absent(&budget));
++        std::fs::create_dir_all(budget.join("g/m/generations")).unwrap();
++        assert!(!graph_generation_absent(&budget));
++        std::fs::write(budget.join("g/m/format.json"), "{}").unwrap();
++        assert!(graph_generation_absent(&budget));
++        std::fs::write(budget.join("g/m/generations/current.json"), "{}").unwrap();
++        assert!(!graph_generation_absent(&budget));
++        std::fs::remove_file(budget.join("g/m/generations/current.json")).unwrap();
++        std::fs::create_dir_all(budget.join("g/serving")).unwrap();
++        std::fs::write(budget.join("g/serving").join(POINTER), stamp('a')).unwrap();
++        assert!(!graph_generation_absent(&budget));
+         std::fs::remove_dir_all(home).unwrap();
+     }
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🦀️.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🦀️.rs	2026-12-22 11:07:33
+@@ -16,7 +16,7 @@
+ 
+ #[path = "serving.rs"]
+ mod serving;
+-pub use serving::{read_graph_generations, GraphServed, ServingCopy};
++pub use serving::{graph_generation_absent, read_graph_generations, GraphServed, ServingCopy};
+ 
+ #[path = "compiler_telemetry.rs"]
+ mod compiler_telemetry;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json	2026-12-22 11:07:33
+@@ -19,7 +19,6 @@
+   "partitions": {
+     "rust": {
+       "directory": ".cache/b/r",
+-      "essential": true,
+       "capacityBytes": 103080263680,
+       "maximumLogicalBytes": 103079215104,
+       "hostSharePercent": 40,
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🦀️.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🦀️.rs	2026-12-22 11:07:33
+@@ -85,7 +85,7 @@
+         let rust = resolved.partitions.get("rust").ok_or(Invalid)?;
+         let strict_capacity = field(strict, "capacityBytes");
+         let strict_filesystem = field(strict, "filesystemBytes");
+-        if rust.capacity_bytes != capacities["rust"] || Some(rust.directory.as_str()) != strict["directory"].as_str() ||
++        if capacities.get("rust").is_some_and(|&bytes| bytes != rust.capacity_bytes) || Some(rust.directory.as_str()) != strict["directory"].as_str() ||
+             strict_filesystem % 1_048_576 != 0 || strict_filesystem.checked_add(1_048_576).is_none_or(|v| v > strict_capacity) ||
+             field(strict, "maximumArtifactBytes") > strict_filesystem || field(strict, "maximumWorkspaceBytes") > strict_filesystem ||
+             strict_capacity.checked_sub(strict_filesystem) != rust.capacity_bytes.checked_sub(rust.filesystem_bytes) { return Err(Invalid); }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🟦️.ts	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🟦️.ts	2026-12-22 11:07:33
+@@ -206,7 +206,7 @@
+ });
+ 
+ test("the essential partitions are the authored flag the native readers also use",()=>{
+-  expect([...essentialRepositoryCachePartitionsV1(policy as never)].sort()).toEqual(["leases","rust"]);
++  expect([...essentialRepositoryCachePartitionsV1(policy as never)].sort()).toEqual(["leases"]);
+   expect(readRepositoryCacheBudgetV1(policy).partitions.products.directory).toBe(".cache/b/p");
+ });
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🦀️.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🧪️tests/🦀️.rs	2026-12-22 11:07:33
+@@ -88,7 +88,10 @@
+     capacities.remove("unknown");
+     let mut essentials: Vec<_> = RepositoryBudget::essential_partitions().collect();
+     essentials.sort();
+-    assert_eq!(essentials, ["leases", "rust"]);
++    assert_eq!(essentials, ["leases"]);
++    let mut unbuilt = capacities.clone();
++    unbuilt.remove("rust");
++    assert_eq!(RepositoryBudget::for_existing_partitions(&unbuilt, &|| false).unwrap().partitions["rust"], authored.partitions["rust"]);
+     for essential in RepositoryBudget::essential_partitions() {
+         let mut missing = capacities.clone();
+         missing.remove(essential);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs	2026-12-22 11:07:33
+@@ -68,26 +68,11 @@
+ 
+ type Learned = Vec<(String, Stamp, Value)>;
+ 
+-/// 🏭️ Discovers and infers the project graph of a workspace in parallel; only inputs whose stamp changed are read again.
+-pub fn prepare(root: &Path, options: &Options, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Prepared, Error> {
+-    let started = Instant::now();
+-    let mut timings: Vec<(&'static str, u128)> = Vec::new();
+-    let mark = Instant::now();
+-    let language = options.language.as_str();
+-    let threads = options.threads.clamp(1, POLICY.maximum_threads);
+-    let rules = roster::Roster::new();
+-    let directories_file = native_directory(root).join(&POLICY.directories_file);
+-    let directories = if options.cache { walk::DirectoryStamps::load(&directories_file, &rules) } else { walk::DirectoryStamps::default() };
+-    let walked = walk::walk(root, &rules, &directories, threads, cancelled, &|files| progress(&message(language, "discovering", &[&files]))).ok_or(Error::Cancelled)?;
+-    timings.push(("walk", mark.elapsed().as_millis()));
+-    let mark = Instant::now();
+-    let (project_files, cargo_files) = rules.candidates(walked.roster.iter().map(String::as_str));
+-    let (roots, with_project) = infer::roots_of(&project_files, &cargo_files);
+-    let cache = native_directory(root).join(&POLICY.stamps_file);
+-    let mut stamps = if options.cache { Stamps::load(&cache) } else { Stamps::default() };
+-    let (reused, read) = (AtomicUsize::new(0), AtomicUsize::new(0));
++/// 📖️ Reads the configuration files of every project root, taking unchanged ones from the stamps.
++fn configs_of(root: &Path, roots: &[String], stamps: &Stamps, (reused, read): (&AtomicUsize, &AtomicUsize), language: &str, threads: usize,
++    cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<(BTreeMap<String, RootConfig>, Learned), Error> {
+     let done = AtomicUsize::new(0);
+-    let loaded = parallel::map(&roots, threads, cancelled, &|directory: &String| {
++    let loaded = parallel::map(roots, threads, cancelled, &|directory: &String| {
+         let mut config = RootConfig::default();
+         let mut learned: Learned = Vec::new();
+         for file in &POLICY.config_files {
+@@ -113,14 +98,62 @@
+     let mut configs: BTreeMap<String, RootConfig> = BTreeMap::new();
+     let mut learned: Learned = Vec::new();
+     for (root_name, (config, rows)) in roots.iter().zip(loaded) { configs.insert(root_name.clone(), config); learned.extend(rows); }
++    Ok((configs, learned))
++}
++
++/// 🪪️ The root and name of every project that owns its name.
++fn owners_of(set: &Value) -> BTreeMap<&str, &str> {
++    set["projects"].as_array().into_iter().flatten()
++        .filter_map(|row| Some((row["root"].as_str()?, row["name"].as_str()?)))
++        .filter(|(root, name)| set["names"][*name] == *root)
++        .collect()
++}
++
++/// 📇️ The sorted project names or target names the workspace declares, from the project declarations alone: no sealed generation, no inference, nothing written.
++pub fn declared_names(root: &Path, subject: &str, options: &Options, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Vec<String>, Error> {
++    let language = options.language.as_str();
++    let threads = options.threads.clamp(1, POLICY.maximum_threads);
++    let rules = roster::Roster::new();
++    let directories = walk::DirectoryStamps::load(&native_directory(root).join(&POLICY.directories_file), &rules);
++    let walked = walk::walk(root, &rules, &directories, threads, cancelled, &|files| progress(&message(language, "discovering", &[&files]))).ok_or(Error::Cancelled)?;
++    let (project_files, cargo_files) = rules.candidates(walked.roster.iter().map(String::as_str));
++    let (roots, with_project) = infer::roots_of(&project_files, &cargo_files);
++    let stamps = Stamps::load(&native_directory(root).join(&POLICY.stamps_file));
++    let counts = (AtomicUsize::new(0), AtomicUsize::new(0));
++    let (configs, _) = configs_of(root, &roots, &stamps, (&counts.0, &counts.1), language, threads, cancelled, progress)?;
++    let set = infer::project_set(&roots, &with_project, &configs);
++    let empty = RootConfig::default();
++    let names: BTreeSet<String> = owners_of(&set).into_iter().flat_map(|(directory, name)| {
++        if subject == "projects" { return vec![name.to_owned()]; }
++        let config = configs.get(directory).unwrap_or(&empty);
++        infer::target_names(&infer::project_node(directory, config), config)
++    }).collect();
++    Ok(names.into_iter().collect())
++}
++
++/// 🏭️ Discovers and infers the project graph of a workspace in parallel; only inputs whose stamp changed are read again.
++pub fn prepare(root: &Path, options: &Options, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Prepared, Error> {
++    let started = Instant::now();
++    let mut timings: Vec<(&'static str, u128)> = Vec::new();
++    let mark = Instant::now();
++    let language = options.language.as_str();
++    let threads = options.threads.clamp(1, POLICY.maximum_threads);
++    let rules = roster::Roster::new();
++    let directories_file = native_directory(root).join(&POLICY.directories_file);
++    let directories = if options.cache { walk::DirectoryStamps::load(&directories_file, &rules) } else { walk::DirectoryStamps::default() };
++    let walked = walk::walk(root, &rules, &directories, threads, cancelled, &|files| progress(&message(language, "discovering", &[&files]))).ok_or(Error::Cancelled)?;
++    timings.push(("walk", mark.elapsed().as_millis()));
++    let mark = Instant::now();
++    let (project_files, cargo_files) = rules.candidates(walked.roster.iter().map(String::as_str));
++    let (roots, with_project) = infer::roots_of(&project_files, &cargo_files);
++    let cache = native_directory(root).join(&POLICY.stamps_file);
++    let mut stamps = if options.cache { Stamps::load(&cache) } else { Stamps::default() };
++    let (reused, read) = (AtomicUsize::new(0), AtomicUsize::new(0));
++    let (configs, mut learned) = configs_of(root, &roots, &stamps, (&reused, &read), language, threads, cancelled, progress)?;
+     timings.push(("read", mark.elapsed().as_millis()));
+     let mark = Instant::now();
+     let set = infer::project_set(&roots, &with_project, &configs);
+-    let mut owners: BTreeMap<&str, &str> = BTreeMap::new();
+-    for row in set["projects"].as_array().into_iter().flatten() {
+-        let (Some(name), Some(directory)) = (row["name"].as_str(), row["root"].as_str()) else { continue; };
+-        if set["names"][name] == directory { owners.insert(directory, name); }
+-    }
++    let owners = owners_of(&set);
+     let world = World { owners, configs: &configs };
+     let scannable: Vec<(&String, &str)> = walked.sources.iter().filter_map(|file| world.owner_of(file).filter(|name| *name != POLICY.ownerless_project).map(|name| (file, name))).collect();
+     let scanned = AtomicUsize::new(0);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/declared.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/declared.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/declared.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/declared.json	2026-12-22 11:07:33
+@@ -0,0 +1,9 @@
++{
++  "files": {
++    "a/📋️project.json": "{\"name\":\"@semio/a\",\"targets\":{\"build\":{},\"test\":{}}}",
++    "b/nested/📋️project.json": "{\"name\":\"@semio/b\",\"targets\":{\"lint\":{}}}",
++    "c/📋️project.json": "{\"targets\":{}}"
++  },
++  "projects": ["@semio/a", "@semio/b"],
++  "targets": ["build", "lint", "test"]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs	2026-12-22 11:07:33
+@@ -346,3 +346,21 @@
+     assert_eq!((last["kind"].as_str(), last["unavailable"].clone()), (Some("end"), built.manifest["catalogueUnavailable"].clone()));
+     let _ = std::fs::remove_dir_all(root);
+ }
++
++#[test]
++fn declared_names_come_from_the_declarations_alone_and_write_nothing() {
++    let case: Value = serde_json::from_str(include_str!("declared.json")).expect("declared case");
++    let files = case["files"].as_object().unwrap();
++    let root = workspace("declared", files);
++    let names = |subject: &str| super::declared_names(&root, subject, &Options { threads: 4, ..Options::default() }, &|| false, &|_| {}).expect("declared");
++    assert_eq!(json!(names("projects")), case["projects"]);
++    assert_eq!(json!(names("targets")), case["targets"]);
++    let documents: Vec<Value> = files.iter().filter(|(path, _)| path.ends_with("project.json")).map(|(_, text)| serde_json::from_str(text.as_str().unwrap()).unwrap()).collect();
++    let oracle: std::collections::BTreeSet<&str> = documents.iter().filter_map(|document| document["name"].as_str()).collect();
++    assert_eq!(json!(oracle), case["projects"]);
++    let targets: std::collections::BTreeSet<&String> = documents.iter().filter_map(|document| document["targets"].as_object()).flat_map(|rows| rows.keys()).collect();
++    assert_eq!(json!(targets), case["targets"]);
++    assert!(!super::native_directory(&root).exists());
++    assert!(matches!(super::declared_names(&root, "projects", &Options::default(), &|| true, &|_| {}), Err(super::Error::Cancelled)));
++    std::fs::remove_dir_all(root).unwrap();
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json	2026-12-22 11:07:33
+@@ -257,6 +257,10 @@
+     },
+     "Messages": {
+       "const": {
++        "unsealed": {
++          "en": "graph: this machine holds no sealed generation; these names are read directly from the project declarations and are unsealed. Seal one with: repo graph --graph-policy=fresh",
++          "de": "graph: auf diesem Rechner gibt es keine versiegelte Generation; diese Namen stammen direkt aus den Projektdeklarationen und sind unversiegelt. Versiegeln mit: repo graph --graph-policy=fresh"
++        },
+         "discovering": {
+           "en": "Discovering projects: {0} files",
+           "de": "Projekte werden gesucht: {0} Dateien"
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs	2026-12-22 11:07:33
+@@ -3,7 +3,7 @@
+ use semio_framework_repo_graph_pinned_snapshot as pinned_snapshot;
+ use semio_framework_repo_suites_aggregate::{self as canonical_aggregate, AggregateAuthority};
+ use super::{catalogue, current_catalogue, CatalogueHead, GraphGenerationFiles, HeadError, WorkspaceImplementation, POLICY, SCHEMA};
+-use semio_framework_repo_cache_custody::{read_graph_generations, GraphReservationError, GraphServed};
++use semio_framework_repo_cache_custody::{graph_generation_absent, read_graph_generations, GraphReservationError, GraphServed};
+ pub use semio_framework_repo_graph_registry::{RegistryAuthority, RegistryError};
+ use std::path::Path;
+ use std::time::Instant;
+@@ -351,6 +351,7 @@
+     let enabled = std::env::var("SEMIO_REPO_PROFILE").is_ok_and(|value| !matches!(value.to_ascii_lowercase().as_str(), "" | "0" | "off" | "false"));
+     let measure = |name:&str, begin:bool| if enabled { progress(&format!("profile:{}:{name}", if begin { "begin" } else { "end" })); };
+     macro_rules! measured { ($name:literal, $body:expr) => {{ measure($name,true); let value = $body; measure($name,false); value }}; }
++    if graph_generation_absent(budget_root) { return Err(HeadError::NoLocalGeneration); }
+     let source = measured!("aggregate-capture", (0..CAPTURE_ATTEMPTS).find_map(|_| if stopped() { None } else { AggregateAuthority::capture(workspace, &stopped) })).ok_or_else(failure)?;
+     let registry_memo = super::implementation::observation_directory("registry-observations");
+     let registry = measured!("registry-capture", (0..CAPTURE_ATTEMPTS).map(|_| match &registry_memo { Some(directory) => RegistryAuthority::capture_remembered(workspace, directory, &stopped), None => RegistryAuthority::capture(workspace, &stopped) })
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs	2026-12-22 11:07:33
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs	2026-12-22 11:07:33
+@@ -185,17 +185,33 @@
+                 Err(code) => return Some(code),
+             }
+         }
++        if native_query.is_some() && matches!(projected, Err(projection::current::HeadError::Unsupported)) && public_catalogue::unsupported_reason_is("store-ImageMissing:graph") {
++            projected = Err(projection::current::HeadError::NoLocalGeneration);
++        }
+         let result = if interrupt() { Err(130) } else {
+             let answer=match projected {
+                 Ok(answer)=>answer,
+                 Err(_) if changed.get()=>return Some(1),
+                 Err(projection::current::HeadError::NoLocalGeneration)=>{
+                     let native=native_query.and_then(|(targets,json)|{
+-                        let names=semio_framework_repo_graph_producer::catalogue_names(root,if targets{"targets"}else{"projects"})?;
+-                        Some(if json{serde_json::to_string_pretty(&names).ok()?}else{names.join("\n")}+"\n")
++                        use semio_framework_repo_graph_producer as producer;
++                        let subject=if targets{"targets"}else{"projects"};
++                        let (names,unsealed)=match producer::catalogue_names(root,subject) {
++                            Some(names)=>(names,false),
++                            None=>{
++                                let options=producer::Options{language:language.to_string(),..producer::Options::default()};
++                                (producer::declared_names(root,subject,&options,&||signal(),&|line|eprintln!("{line}")).ok()?,true)
++                            }
++                        };
++                        Some((if json{serde_json::to_string_pretty(&names).ok()?}else{names.join("\n")}+"\n",unsealed))
+                     });
+-                    if let Some(text)=native {
++                    if let Some((text,unsealed))=native {
+                         if interrupt() { return Some(130); }
++                        if unsealed {
++                            let notice=semio_framework_repo_graph_producer::policy::message(&language.to_string(),"unsealed",&[])+"\n";
++                            if let Ok(mut output)=WorkerOutput::stderr(interrupt) { let _=output.write_all(notice.as_bytes()); }
++                            if let Some(record)=record { record.copy(notice.as_bytes()); }
++                        }
+                         let written=WorkerOutput::stdout(interrupt).and_then(|mut output|output.write_all(text.as_bytes()));
+                         if let Some(record)=record { record.copy(text.as_bytes()); }
+                         return Some(if written.is_ok(){0}else{1});

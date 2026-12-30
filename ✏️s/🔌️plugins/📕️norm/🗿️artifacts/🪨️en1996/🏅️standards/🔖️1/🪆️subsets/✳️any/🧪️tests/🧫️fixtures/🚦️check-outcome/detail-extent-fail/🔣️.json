@@ -66,7 +66,8 @@
        "bearingAreaM2": 0.04,
        "bearingLengthM": 0.2,
        "distanceA1M": 0.0,
-       "positionM": 1.0
+       "positionM": 1.0,
+       "action": "Permanent"
       }
      ]
     },
@@ -89,7 +90,8 @@
        "bearingAreaM2": 0.04,
        "bearingLengthM": 0.2,
        "distanceA1M": 0.5,
-       "positionM": 1.0
+       "positionM": 1.0,
+       "action": "Permanent"
       }
      ]
     }
@@ -185,7 +187,8 @@
        "bearingAreaM2": 0.5,
        "bearingLengthM": 0.2,
        "distanceA1M": 0.0,
-       "positionM": 1.0
+       "positionM": 1.0,
+       "action": "Permanent"
       }
      ]
     },
@@ -208,7 +211,8 @@
        "bearingAreaM2": 0.5,
        "bearingLengthM": 0.2,
        "distanceA1M": 0.5,
-       "positionM": 1.0
+       "positionM": 1.0,
+       "action": "Permanent"
       }
      ]
     }

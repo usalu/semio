@@ -22,10 +22,12 @@
       "additionalProperties": false,
       "required": [
         "objects",
+        "historyKind",
         "positions",
         "area"
       ],
       "properties": {
+        "historyKind": { "const": "shell" },
         "objects": {
           "const": 1
         },

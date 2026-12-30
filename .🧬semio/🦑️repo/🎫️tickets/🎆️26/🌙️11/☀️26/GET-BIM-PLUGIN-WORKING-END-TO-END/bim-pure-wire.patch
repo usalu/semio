@@ -1,0 +1,217 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🦀️.rs
+@@ -2,6 +2,9 @@
+ 
+ use super::*;
+ use std::mem::size_of;
++#[path="🔗️pure-wire/🦀️.rs"]
++mod pure_wire;
++pub use pure_wire::OriginalPureWireLease;
+ 
+ //#region 🔖️PagedAppCommandDecode
+ #[derive(Debug)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs
+@@ -77,7 +77,7 @@
+ #[path = "🧩️command-decode/🦀️.rs"]
+ mod command_decode;
+ use command_decode::TRANSACTION_PREPARED_OPS_MAXIMUM;
+-pub use command_decode::{DecodedAppCommandOwner, PagedAppCommandDecodeCursor};
++pub use command_decode::{DecodedAppCommandOwner, OriginalPureWireLease, PagedAppCommandDecodeCursor};
+ 
+ #[path = "📨️app-command/🦀️.rs"]
+ mod app_command;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🦀️.rs
+@@ -83,7 +83,7 @@
+ };
+ pub use crate::channel::{decode_document_files, encode_document_files, ChunkedReadJoin, ChunkedReadRefusal, ChunkedValue, CHUNKED_READ_BYTES, CHUNKED_READ_IDLE_COMMANDS, CHUNKED_READ_TOTAL_MAX_BYTES};
+ pub use crate::channel::{
+-    admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, DecodedAppCommandOwner, DocumentArchiveArtifactRef,
++    admit_guest_channel_version, CHANNEL_MISMATCH_CODE, app_frame_reply_prefix, AppFrameReplyPrefix, decode_app_frame, decode_document_archive_bytes, document_archive_of_pair, encode_app_command, encode_app_frame, encode_document_archive_bytes, encode_local_interaction_query_frame_into, encode_local_interaction_query_frame_ref_into, AppCommand, AppFrame, AppEmitFrameView, AppEmitFrameWireCursor, AppEmitFrameWireProgress, ChildHeadPackEntry, ChildPackEntry, DecodedAppCommandOwner, OriginalPureWireLease, DocumentArchiveArtifactRef,
+     AppDocumentIdentity, DocumentArchiveLoadHost, DocumentArchiveLoadOutcome, DocumentArchiveLoadRefusal, DocumentArchiveLoadState, DocumentArchiveLoadStatus, DocumentArchiveLoadStep, DocumentArchiveOwnerRef, DocumentArchivePack, document_archive_extent, record_document_archive_extent, grow_document_archive_extent, limit_document_archive_extent, document_archive_full_percent, admit_document_archive_growth, MediaExportHandleWire, MediaExportStateWire, OwnedDocumentMemberPackEntry, PagedAppCommandDecodeCursor, PresenceCommandCursor, WindowConfigPackEntry, CHANNEL_VERSION, DOCUMENT_ARCHIVE_MAXIMUM_BYTES, DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,
+ };
+ pub use crate::command::{
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🦀️.rs
+@@ -115,3 +115,63 @@
+  run(&[54, 7, 4, 3, 1, 1, 0], None);
+  run(&[54, 7, 3, 3, 1, 1, 0], None);
+ }
++
++fn close_pure_wire_fixture(owner:&mut semio_framework_value::retirement::controlled::ControlledRetirement<OriginalPureWireLease>,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
++ let grant=cx.retained_grant();
++ let Some((poll,performed))=cx.with_original_effect(grant,|_,effect|owner.step(grant.maximum_copy_bytes,effect))? else{return Ok(())};
++ let turn=semio_framework_value::RetirementPollExit::settled(poll).map_err(|_|semio_framework_value::ValueError::invariant("pure wire close remained pending"))?;
++ if performed>turn.work{return Err(semio_framework_value::ValueError::invariant("pure wire close work mismatch").into())}
++ semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(())
++}
++
++/// 🧷️ A donated pure wire retains its original buffer and either lease can retire first.
++#[test]
++fn pure_wire_leases_retain_the_original_buffer_through_cancellation() {
++ use semio_framework_value::{RetainedCloneStep, RetainedWorkOutcome, retirement::controlled::ControlledRetirement};
++ let law:serde_json::Value=serde_json::from_str(include_str!("🧫️pure-wire.json")).unwrap();
++ let stock=grant();
++ for length in law["sizes"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap() as usize) {
++  for issuer_first in [true,false] {
++   let input=vec![7u8;length];let pointer=input.as_ptr();let mut actual=None;
++   let denied=RetainedCloneGrant{maximum_items:0,..stock};
++   let turn=OriginalPureWireLease::admit(input,false,denied,&mut actual);assert_eq!(turn.work,0);
++   let (_,input)=turn.result.err().unwrap();assert_eq!(input.as_ptr(),pointer);assert!(actual.is_none());
++   let turn=OriginalPureWireLease::admit(input,true,stock,&mut actual);assert_eq!(turn.work,0);
++   let (_,input)=turn.result.err().unwrap();assert_eq!(input.as_ptr(),pointer);assert!(actual.is_none());
++   let ((turn,heap),expected)=(observed(||OriginalPureWireLease::admit(input,false,stock,&mut actual)),length);
++   let (source,progress)=turn.result.unwrap();assert_eq!(source.bytes().len(),expected);assert_eq!(source.bytes().as_ptr(),pointer);
++   assert_eq!((progress.retained_capacity_bytes,progress.released_bytes),heap);assert_eq!(actual,Some(progress.retained_capacity_bytes));
++   let authority=RetainedCloneGrant{maximum_items:1000000,maximum_copy_bytes:268435456,..stock};
++   let mut caller=OriginalJobFixtureCaller::admit(OperationId(2025),Generation(1),authority,clock,10000000,10000000);
++   let (_,heap)=observed(||caller.turn(stock,|cx|{
++    let Some((turn,_))=cx.with_original_effect(stock,|_,effect|source.admit_clone(true,effect))? else{return Ok(())};
++    assert!(turn.result.is_err());assert_eq!(turn.work,0);Ok(())
++   }).unwrap());
++   assert_eq!(heap,(0,0));
++   let mut alias=None;
++   let (_,heap)=observed(||caller.turn(stock,|cx|{
++    let Some((turn,_))=cx.with_original_effect(stock,|_,effect|source.admit_clone(false,effect))? else{return Ok(())};
++    let turn=RetainedWorkOutcome{result:turn.result.map(|(lease,progress)|{alias=Some(lease);RetainedCloneStep::Complete(progress)}),work:turn.work};
++    semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(())
++   }).unwrap());
++   let receipt=caller.receipt();assert_eq!(heap,(receipt.retained_capacity_bytes,receipt.released_bytes));assert_eq!(heap,(0,0));
++   let alias=alias.expect("funded lease");assert!(source.same_source(&alias));assert_eq!(alias.bytes().as_ptr(),pointer);
++   let mut other_actual=None;let other=OriginalPureWireLease::admit(vec![7u8;length],false,stock,&mut other_actual).result.unwrap().0;
++   assert!(!source.same_source(&other),"equal bytes from another owner are not the same source");
++   let mut other=ControlledRetirement::new(other).unwrap_or_else(|_|panic!("other lease retirement"));
++   for _ in 0..100000 {if other.terminal_is_empty(){break}caller.turn(stock,|cx|cx.with_original_retirement(|cx|close_pure_wire_fixture(&mut other,cx))).unwrap();}
++   assert!(other.terminal_is_empty());
++   let (first,second)=if issuer_first {(source,alias)} else {(alias,source)};
++   let mut first=ControlledRetirement::new(first).unwrap_or_else(|_|panic!("lease retirement"));
++   let mut second=ControlledRetirement::new(second).unwrap_or_else(|_|panic!("lease retirement"));
++   let denied=RetainedCloneGrant{maximum_items:0,..stock};
++   let (_,heap)=observed(||caller.turn(denied,|cx|cx.with_original_retirement(|cx|super::close_controlled(&mut first,cx))).unwrap());
++   assert_eq!(heap,(0,0));assert!(!first.terminal_is_empty());
++   for _ in 0..100000 {if first.terminal_is_empty(){break}let (_,heap)=observed(||caller.turn(stock,|cx|cx.with_original_retirement(|cx|super::close_controlled(&mut first,cx))).unwrap());let receipt=caller.receipt();assert_eq!(heap,(receipt.retained_capacity_bytes,receipt.released_bytes));}
++   assert!(first.terminal_is_empty());
++   caller.cancel().cancel_now();
++   for _ in 0..100000 {if second.terminal_is_empty(){break}let (_,heap)=observed(||caller.turn(stock,|cx|cx.with_original_retirement(|cx|super::close_controlled(&mut second,cx))).unwrap());let receipt=caller.receipt();assert_eq!(heap,(receipt.retained_capacity_bytes,receipt.released_bytes));}
++   assert!(second.terminal_is_empty());caller.retire(stock);
++  }
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🧾️command-owner/🔗️pure-wire/🦀️.rs
+@@ -0,0 +1,51 @@
++//! 🧷️ Immutable original PureCommand bytes stay shared until the last funded lease retires.
++use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind};
++use semio_framework_value::retirement::{RetireOwned, arc_custody::{ArcLeaseRetirement, admit_shared_allocation, shared_allocation_value_demand, shared_allocation_work_demand}};
++use std::{mem::ManuallyDrop, sync::Arc};
++
++/// 🪪️ A read-only native lease of one originally donated wire buffer.
++pub struct OriginalPureWireLease(ManuallyDrop<Option<Arc<Vec<u8>>>>);
++
++impl OriginalPureWireLease {
++    /// 📏️ Quotes the shared header adoption; the original buffer is moved without a byte copy.
++    pub fn admission_demand() -> Result<RetirementDemand, ValueError> { shared_allocation_value_demand::<Vec<u8>>() }
++    pub fn admission_work_demand() -> u64 { shared_allocation_work_demand() }
++
++    /// 📥️ The command owner donates its actual Vec; refusal returns that same Vec.
++    pub fn admit(original: Vec<u8>, cancelled: bool, grant: RetainedCloneGrant, actual: &mut Option<usize>) -> RetainedWorkOutcome<(Self, RetainedCloneProgress), (ValueError, Vec<u8>)> {
++        if cancelled { return RetainedWorkOutcome { result: Err((ValueError::literal(ValueRefusalKind::Canceled, "pure wire adoption cancelled"), original)), work: 0 }; }
++        let turn = admit_shared_allocation(original, grant, actual);
++        RetainedWorkOutcome { result: turn.result.map(|(wire, progress)| (Self(ManuallyDrop::new(Some(wire))), progress)), work: turn.work }
++    }
++
++    /// 🪞️ A paid alias shares the immutable allocation without copying its payload.
++    pub fn admit_clone(&self, cancelled: bool, effect: &mut RetainedAllocationEffect<'_>) -> RetainedWorkOutcome<(Self, RetainedCloneProgress), ValueError> {
++        if cancelled { return RetainedWorkOutcome { result: Err(ValueError::literal(ValueRefusalKind::Canceled, "pure wire lease cancelled")), work: 0 }; }
++        let Some(source) = self.0.as_ref() else { return RetainedWorkOutcome { result: Err(ValueError::invariant("pure wire source is empty")), work: 0 }; };
++        let grant = effect.grant();
++        if grant.maximum_items == 0 { return RetainedWorkOutcome { result: Err(ValueError::literal(ValueRefusalKind::WorkLimit, "pure wire lease requires an item")), work: 0 }; }
++        if grant.maximum_depth == 0 { return RetainedWorkOutcome { result: Err(ValueError::literal(ValueRefusalKind::DepthLimit, "pure wire lease requires depth")), work: 0 }; }
++        let before = effect.performed_work();
++        let performed = effect.performed(1);
++        let work = effect.performed_work().saturating_sub(before);
++        match performed {
++            Ok(true) => {},
++            Ok(false) => return RetainedWorkOutcome { result: Err(ValueError::literal(ValueRefusalKind::WorkLimit, "pure wire lease exceeded original work")), work },
++            Err(error) => return RetainedWorkOutcome { result: Err(error), work },
++        }
++        RetainedWorkOutcome { result: Ok((Self(ManuallyDrop::new(Some(Arc::clone(source)))), RetainedCloneProgress { copied_items: 1, ..Default::default() })), work }
++    }
++
++    pub fn bytes(&self) -> &[u8] { self.0.as_ref().map_or(&[], |wire| wire.as_slice()) }
++    pub fn same_source(&self, other: &Self) -> bool { self.0.as_ref().zip(other.0.as_ref()).is_some_and(|(left, right)| Arc::ptr_eq(left, right)) }
++}
++
++impl RetireOwned for OriginalPureWireLease {
++    type RetirementCursor = ArcLeaseRetirement<Vec<u8>>;
++    fn retirement_seed(mut self) -> Self::RetirementCursor { ArcLeaseRetirement::from_source(self.0.take()) }
++    fn controlled_retirement_supported() -> bool { <Vec<u8> as RetireOwned>::controlled_retirement_supported() }
++}
++
++impl Drop for OriginalPureWireLease {
++    fn drop(&mut self) { assert!(std::thread::panicking() || self.0.is_none(), "pure wire lease requires paid retirement"); }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🧫️pure-wire.json
+@@ -0,0 +1,13 @@
++{
++  "sizes": [
++    0,
++    4096
++  ],
++  "orders": [
++    "issuer-first",
++    "recipient-first"
++  ],
++  "deniedRetainsOriginal": true,
++  "cancelledRetainsOriginal": true,
++  "sharedPayload": true
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🧩️command-decode/🎟️original/🧪️tests/🧫️pure-wire.schema.json
+@@ -0,0 +1,44 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "Pure wire custody fixture",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "sizes",
++    "orders",
++    "deniedRetainsOriginal",
++    "cancelledRetainsOriginal",
++    "sharedPayload"
++  ],
++  "properties": {
++    "sizes": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "integer",
++        "minimum": 0,
++        "maximum": 65536
++      }
++    },
++    "orders": {
++      "type": "array",
++      "minItems": 2,
++      "uniqueItems": true,
++      "items": {
++        "enum": [
++          "issuer-first",
++          "recipient-first"
++        ]
++      }
++    },
++    "deniedRetainsOriginal": {
++      "const": true
++    },
++    "cancelledRetainsOriginal": {
++      "const": true
++    },
++    "sharedPayload": {
++      "const": true
++    }
++  }
++}

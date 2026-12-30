@@ -76,3 +76,29 @@ def test_multiple_explicit_fields_and_alternative_paths():
     assert result["footings"][0] == {"id": "f", "baseInterfaceFrictionDeg": 30, "baseInterfaceReference": "new"}
     assert module.inverse_mutation(["change-footing-interface"], base, "change-footing-interface", payload) == [("change-footing-interface", {"id": "f", "frictionDeg": 20, "reference": "old"})]
     assert module.apply_mutation(base, "change-curve-points", {"id": "c", "newPoints": [{"y": 2}]})["curves"][0]["points"] == [{"y": 2}]
+
+
+def test_a_stated_zero_follows_its_entry_and_returns_with_it():
+    module = verbs()
+    module.declare_kinds([
+        {"kind": "change-limit", "edits": [{"rule": "set-field", "path": "valves[].limit", "selectors": [{"kind": "id", "key": "id"}], "value": "newLimit"}]},
+        {"kind": "change-stated-zero"},
+        {"kind": "remove-stated-zero"},
+    ])
+    kinds = ["change-limit", *module.STATED_ZERO_KINDS]
+    row = lambda name, reason: {"path": "valves[id=%s].limit" % name, "reason": reason}
+    base = {"valves": [{"id": "a", "limit": 0}, {"id": "b", "limit": 0}], "statedZeros": [row("a", "sheet 1"), row("b", "sheet 2")]}
+    for kind, arguments, left in [
+        ("change-limit", {"id": "a", "newLimit": 0.3}, [row("b", "sheet 2")]),
+        ("change-stated-zero", {"path": "valves[id=a].limit", "newReason": "sheet 9"}, [row("a", "sheet 9"), row("b", "sheet 2")]),
+        ("remove-stated-zero", {"path": "valves[id=a].limit"}, [row("b", "sheet 2")]),
+    ]:
+        after = module.apply_mutation(base, kind, arguments)
+        assert after["statedZeros"] == left
+        for step in module.inverse_mutation(kinds, base, kind, arguments):
+            after = module.apply_mutation(after, *step)
+        assert after == base
+    last = {**base, "statedZeros": [row("a", "sheet 1")]}
+    assert "statedZeros" not in module.apply_mutation(last, "remove-stated-zero", {"path": "valves[id=a].limit"})
+    with pytest.raises(module.Refused):
+        module.apply_mutation(last, "remove-stated-zero", {"path": "valves[id=b].limit"})

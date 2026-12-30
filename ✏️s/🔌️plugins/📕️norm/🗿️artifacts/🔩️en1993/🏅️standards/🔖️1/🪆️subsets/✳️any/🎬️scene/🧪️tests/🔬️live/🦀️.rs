@@ -1,3 +1,4 @@
+use super::unit::report_of;
 use super::*;
 use scene::projection::{ProjectionContext, SceneProjector};
 use scene::projection_kit::placements_of;
@@ -22,7 +23,16 @@ fn full(document: &En1993Snapshot, report: &CheckReport) -> StructuralScene {
     scene
 }
 
+fn settle_modes(document: &En1993Snapshot) {
+    for member in &document.members {
+        if let (Some(section), Some(material)) = (document.sections.iter().find(|s| s.id == member.section_id), document.materials.iter().find(|m| m.id == member.material_id)) {
+            checks::ltb_modes::settle(member, section, material);
+        }
+    }
+}
+
 fn incremental(projector: &mut SceneProjector<Kit<En1993Kit>>, index: &mut norm_index::Held, document: &En1993Snapshot, report: &CheckReport) -> StructuralScene {
+    settle_modes(document);
     let placements = placements_of(document);
     let evaluation = index.follow(report);
     let mut scene = projector.project(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, &evaluation, &ProjectionContext::new(1, Lod::Lod1)).expect("scene");
@@ -44,10 +54,6 @@ mod norm_index {
             Evaluation { report_seq: self.1, reports: self.0.clone(), ..Evaluation::default() }
         }
     }
-}
-
-fn report_of(document: &En1993Snapshot) -> CheckReport {
-    checks::check_full_steel_structure(document)
 }
 
 fn start() -> En1993Snapshot {
@@ -73,7 +79,7 @@ fn place(document: &mut En1993Snapshot, id: String, x: f64, yaw: f64) {
 
 
 fn edit(document: &mut En1993Snapshot, rng: &mut Rng, counter: &mut usize) {
-    match rng.next(8) {
+    match rng.next(9) {
         0 => {
             let i = rng.next(document.members.len());
             document.members[i].length = 2.0 + rng.next(80) as f64 / 10.0;
@@ -102,6 +108,11 @@ fn edit(document: &mut En1993Snapshot, rng: &mut Rng, counter: &mut usize) {
         6 if !document.member_actions.is_empty() => {
             let i = rng.next(document.member_actions.len());
             document.member_actions[i].action.n += 1000.0;
+        }
+        7 if !document.materials.is_empty() => {
+            let i = rng.next(document.materials.len());
+            document.materials[i].fy += 5.0e6;
+            document.materials[i].e_modulus += 1.0e9;
         }
         _ => {
             let id = document.members[rng.next(document.members.len())].id.clone();
@@ -232,4 +243,80 @@ fn design_point_diagrams_follow_edits_and_a_focused_projection_equals_the_full_o
         let pile = all.iter().find(|d| d.id == "pile-mv:pile-1").expect("pile");
         assert_eq!(pile.markers[0].at.y, document.piles[0].design_moment / 1e3, "step {step}");
     }
+}
+
+/// ⏳️ The report of a drag tick: every row filed under its owner, while the analysis units that settle the modes still wait.
+fn report_before_modes(document: &En1993Snapshot) -> CheckReport {
+    norm::incremental_evaluation::owned::<checks::En1993Units>(document, checks::check_full_steel_structure(document))
+}
+
+/// 🧵️ A drag tick runs no eigen solve: the paint draws the geometry at once and the lateral-torsional modes of the dragged members stay pending until the session settles them; after it settles, the live scene equals the full evaluation, which still solves inline.
+#[test]
+fn a_drag_tick_runs_no_eigen_solve_and_the_settled_overlay_equals_the_full_evaluation() {
+    let mut document = start();
+    let mut projector = SceneProjector::new(Kit::<En1993Kit>::default());
+    let mut index = norm_index::Held::default();
+    let mut live = |document: &En1993Snapshot| {
+        let placements = placements_of(document);
+        let evaluation = index.follow(&report_before_modes(document));
+        let mut scene = projector.project(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, &evaluation, &ProjectionContext::new(1, Lod::Lod1)).expect("scene");
+        scene.revision = SceneRevision { document_seq: 0, report_seq: 0 };
+        scene
+    };
+    let before = checks::ltb_modes::solves();
+    let mut painted = live(&document);
+    for tick in 1..=6 {
+        document.members[0].length += 0.0137 * f64::from(tick);
+        painted = live(&document);
+        assert_eq!(checks::ltb_modes::solves(), before, "tick {tick}: a paint solves nothing");
+    }
+    let member = &document.members[0];
+    let (section, material) = (document.sections.iter().find(|s| s.id == member.section_id).expect("section"), document.materials.iter().find(|m| m.id == member.material_id).expect("material"));
+    assert!(scene_members::eigen::pending(member, section, material), "the dragged member waits for its mode");
+    let pending_entities = painted.entities.len();
+    assert!(pending_entities > 0, "the geometry is drawn at once");
+    let reference = checks::ltb_modes::solves();
+    settle_modes(&document);
+    assert!(checks::ltb_modes::solves() > reference, "the session solves the final document");
+    let settled = live(&document);
+    assert_eq!(settled, full(&document, &report_of(&document)), "after the drag settles the overlay is the full evaluation");
+    assert_ne!(settled, painted, "the settled repaint adds the modes the pending paint lacked");
+    let solved = checks::ltb_modes::solves();
+    live(&document);
+    assert_eq!(checks::ltb_modes::solves(), solved, "a settled repaint solves nothing either");
+}
+
+/// 🧱️ A material edit rebuilds every member that uses the material and the material itself, and nothing else: the member reads its material, while the material's own label reads the members only through the rows that name it, so adding or removing a user changes the label.
+#[test]
+fn a_material_edit_rebuilds_every_member_using_it_and_the_live_scene_still_equals_the_full_one() {
+    let mut document = start();
+    for i in 0..12 {
+        clone_entity(&mut document, format!("many-{i}"));
+    }
+    let report = report_of(&document);
+    let (mut projector, mut held) = (SceneProjector::new(Kit::<En1993Kit>::default()), norm_index::Held::default());
+    incremental(&mut projector, &mut held, &document, &report);
+    let material = document.members[0].material_id.clone();
+    let users = document.members.iter().filter(|m| m.material_id == material || m.web_material_id == material).count();
+    assert!(users >= 13, "the clones share the material of the first member");
+    for step in 0..2 {
+        let found = document.materials.iter_mut().find(|m| m.id == material).expect("material");
+        if step == 0 {
+            found.fy += 10.0e6;
+        } else {
+            found.e_modulus += 2.0e9;
+        }
+        let report = report_of(&document);
+        projector.cache_mut().reset_counters();
+        let got = incremental(&mut projector, &mut held, &document, &report);
+        assert!(projector.cache().misses() > users, "step {step}: all {users} users and the material rebuild, got {} misses", projector.cache().misses());
+        assert_eq!(got, full(&document, &report), "step {step}: the live scene equals the full evaluation after a material edit");
+    }
+    clone_entity(&mut document, "extra".into());
+    let report = report_of(&document);
+    let got = incremental(&mut projector, &mut held, &document, &report);
+    assert_eq!(got, full(&document, &report), "a new user changes the used-by label of its material");
+    document.members.retain(|m| m.id != "extra");
+    let report = report_of(&document);
+    assert_eq!(incremental(&mut projector, &mut held, &document, &report), full(&document, &report), "a removed user changes it back");
 }

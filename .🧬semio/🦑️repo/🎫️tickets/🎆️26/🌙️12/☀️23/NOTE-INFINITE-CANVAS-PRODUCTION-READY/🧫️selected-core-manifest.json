@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "generation": {
+    "id": "fixture-generation",
+    "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+  },
+  "profiles": {
+    "prototype": {
+      "core": "note.core.wasm",
+      "raw": "AGFzbQEAAAA="
+    },
+    "release": {
+      "core": "note.core.wasm",
+      "raw": "AGFzbQEAAAAAAQA="
+    }
+  },
+  "cases": [
+    {
+      "name": "prototype",
+      "profile": "prototype",
+      "kind": "ok"
+    },
+    {
+      "name": "release",
+      "profile": "release",
+      "kind": "ok"
+    },
+    {
+      "name": "wrong-profile",
+      "profile": "release",
+      "kind": "profile"
+    },
+    {
+      "name": "wrong-sha",
+      "profile": "release",
+      "kind": "sha"
+    },
+    {
+      "name": "wrong-length",
+      "profile": "release",
+      "kind": "length"
+    },
+    {
+      "name": "compressed-cap",
+      "profile": "release",
+      "kind": "compressed-cap"
+    },
+    {
+      "name": "decoded-cap",
+      "profile": "release",
+      "kind": "decoded-cap"
+    },
+    {
+      "name": "malformed",
+      "profile": "release",
+      "kind": "malformed"
+    },
+    {
+      "name": "truncated",
+      "profile": "release",
+      "kind": "truncated"
+    },
+    {
+      "name": "cancel",
+      "profile": "release",
+      "kind": "cancel"
+    }
+  ]
+}

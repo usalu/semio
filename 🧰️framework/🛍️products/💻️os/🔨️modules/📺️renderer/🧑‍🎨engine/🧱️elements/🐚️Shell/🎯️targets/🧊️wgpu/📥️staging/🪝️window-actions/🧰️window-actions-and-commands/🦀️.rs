@@ -383,8 +383,8 @@ pub fn engagement_control_rows(control: &semio_ui_declaration::layout::WindowEng
 /// `action.<actionId>.arg.<argId>` and the editor inside it carries the bare `def.id`
 /// (`renderStagedArgControl`'s `fieldId = field?.id ?? def.id`, `🛠️ShellHelpers/🟦️.tsx:3869`), which
 /// is also why the two never collide on one published surface key.
-pub fn staged_action_arg_row(window_id: &str, action_id: &str, arg: &semio_framework::ActionArgDef, value: Option<&Value>, selection: &HashMap<String, semio_framework::DomainSelection>, terminology: Terminology, locale: Locale) -> UiTreeItemNode {
-    let stage = ActionDescriptor { controller_id: "framework".into(), action: "stageActionArg".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action_id.to_string(), "arg": arg.id.clone() }) };
+pub fn staged_action_arg_row((window_id, window_mount): (&str, &str), action_id: &str, arg: &semio_framework::ActionArgDef, value: Option<&Value>, selection: &HashMap<String, semio_framework::DomainSelection>, terminology: Terminology, locale: Locale) -> UiTreeItemNode {
+    let stage = ActionDescriptor { controller_id: "framework".into(), action: "stageActionArg".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id, "windowMount": window_mount, "action": action_id, "arg": arg.id }) };
     staged_arg_row(format!("action.{action_id}.arg.{}", arg.id), &arg.id, arg, value, &stage, selection, terminology, locale)
 }
 
@@ -418,6 +418,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
     /// action row; a `TreeSection` carries no action row on this renderer, so the pair follows
     /// the form as its own band, keeping React's two ids and their order.
     pub fn build_window_actions_ui(&self, window_id: &str) -> Option<UiNode> {
+        let window_mount = self.windows.window_control_mounts.get(window_id)?;
         let session = self.docs.input_session(Some(window_id), &self.plugins)?;
         let is_de = self.prefs.locale_id == "de";
         let terminology = self.prefs.active_terminology();
@@ -506,7 +507,7 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                     let disabled = utility_gates_window_action(gated, &action.id) || action.staging.as_ref().is_some_and(|staging| staging.requires_fixed_revision());
                     let open = expanded.as_deref() == Some(action.id.as_str());
                     let dispatch = if staged {
-                        ActionDescriptor { controller_id: "framework".into(), action: "setActionExpanded".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action.id.clone() }) }
+                        ActionDescriptor { controller_id: "framework".into(), action: "setActionExpanded".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id, "windowMount": window_mount, "action": action.id }) }
                     } else {
                         ActionDescriptor { controller_id: session.app.controller_id.clone(), action: action.id.clone(), args: None }
                     };
@@ -531,59 +532,44 @@ impl<'ctx> WindowActionsCtx<'ctx> {
                 items,
                 window: None,
             });
-        }
-        if !sections.is_empty() {
-            children.push(UiNode::Tree(UiTreeNode { presentation: Default::default(), sections, presence: UiPresence::default(), drop_action: None, menu: None, interaction_domain: None }));
-        }
-        if let Some(action) = expanded.as_deref().and_then(|id| actions.iter().find(|action| action.id == id)) {
-            let disabled = utility_gates_window_action(gated, &action.id) || action.staging.as_ref().is_some_and(|staging| staging.requires_fixed_revision());
-            let staged = self.commands.staged_map_for(window_id, &action.id);
-            let mut items: Vec<UiTreeItemNode> = Vec::new();
-            for arg in &action.args {
-                if matches!(arg.presentation, Some(semio_framework::ArgPresentation::Hidden)) {
-                    continue;
-                }
-                let value = self.commands.effective_arg_value(window_id, &action.id, arg);
-                items.push(staged_action_arg_row(window_id, &action.id, arg, value.as_ref(), &self.input.interaction_selection, terminology, locale));
-            }
-            let category = action_category_id(action);
-            children.push(UiNode::Tree(UiTreeNode {
-                presentation: Default::default(),
-                sections: vec![UiTreeSectionNode {
-                    header_toolbar: None,
+            if let Some(action) = actions.iter().find(|action| {
+                expanded.as_deref() == Some(action.id.as_str()) && action_category_id(action) == *category
+            }) {
+                let disabled = utility_gates_window_action(gated, &action.id) || action.staging.as_ref().is_some_and(|staging| staging.requires_fixed_revision());
+                let staged = self.commands.staged_map_for(window_id, &action.id);
+                let (effective, unresolved) = semio_renderer_wgpu_shell_commands::native_staged_form(&action.args, &staged);
+                let mut items: Vec<_> = semio_renderer_wgpu_shell_session::staged_form_issue_row(
+                    format!("action.category.{category}.form.issues"), &action.args, &unresolved, terminology, locale,
+                ).into_iter().collect();
+                items.extend(action.args.iter().filter(|arg| !matches!(arg.presentation, Some(semio_framework::ArgPresentation::Hidden))).map(|arg| {
+                    staged_action_arg_row((window_id, window_mount), &action.id, arg, effective.get(&arg.id), &self.input.interaction_selection, terminology, locale)
+                }));
+                let control = |verb, name| (
+                    semio_framework::child_element_id(WINDOW_PANE_CHIP_PARENT, &[window_id, "action", action.id.as_str(), name]),
+                    ActionDescriptor {
+                        controller_id: "framework".into(), action: verb,
+                        args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id, "windowMount": window_mount, "action": action.id }),
+                    },
+                );
+                let (execute_id, execute) = control("executeStagedAction".into(), "execute");
+                let (reset_id, reset) = control("resetActionArgs".into(), "reset");
+                let toolbar = semio_renderer_wgpu_shell_session::staged_form_toolbar(
+                    format!("action.category.{category}.form.toolbar"),
+                    (execute_id, execute, disabled || !unresolved.is_empty()), (reset_id, reset, disabled), is_de,
+                );
+                sections.push(UiTreeSectionNode {
+                    header_toolbar: Some(toolbar),
                     id: format!("action.category.{category}.form"),
                     label: Some(Label::data(action.label.resolve(terminology, locale).to_string())),
                     default_open: Some(true),
                     presence: UiPresence::default(),
                     items,
                     window: None,
-                }],
-                presence: UiPresence::default(),
-                drop_action: None,
-                menu: None,
-                interaction_domain: None,
-            }));
-            let missing = resolved_execute_args(&action.args, &staged).is_none();
-            let mut rows: Vec<UiNode> = Vec::new();
-            rows.push(UiNode::Button(UiButtonNode {
-                id: Some(semio_framework::child_element_id(WINDOW_PANE_CHIP_PARENT, &[window_id, "action", action.id.as_str(), "execute"])),
-                icon_id: IconName::Check,
-                label: Label::data(shell_chrome_string("common.execute", is_de)),
-                action: ActionDescriptor { controller_id: "framework".into(), action: "executeStagedAction".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action.id.clone() }) },
-                style: None,
-                presence: UiPresence { state: if disabled || missing { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
-                menu: None,
-            }));
-            rows.push(UiNode::Button(UiButtonNode {
-                id: Some(semio_framework::child_element_id(WINDOW_PANE_CHIP_PARENT, &[window_id, "action", action.id.as_str(), "reset"])),
-                icon_id: IconName::Undo,
-                label: Label::data(shell_chrome_string("common.reset", is_de)),
-                action: ActionDescriptor { controller_id: "framework".into(), action: "resetActionArgs".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "window": window_id.to_string(), "action": action.id.clone() }) },
-                style: None,
-                presence: UiPresence { state: if disabled { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
-                menu: None,
-            }));
-            children.extend(rows);
+                });
+            }
+        }
+        if !sections.is_empty() {
+            children.push(UiNode::Tree(UiTreeNode { presentation: Default::default(), sections, presence: UiPresence::default(), drop_action: None, menu: None, interaction_domain: None }));
         }
         Some(UiNode::Stack(UiStackNode { direction: "column".into(), gap: None, padding: None, id: Some("window-action-pane".into()), children, presence: UiPresence::default(), activate: None, drop_action: None, drop_overlay: None, menu: None }))
     }

@@ -1,0 +1,9 @@
+# Selected camera actions and gallery restoration
+
+Selected photos now offer an explicit origin initialization only when neither a pose prior nor a recovered camera position exists. Clearing removes the pose prior, retaining the rest of the frame prior; both actions emit the existing undoable set-frame-prior mutation. Recovered cameras remain editable through the existing coordinate controls. The estimation entry explicitly starts the existing joint reconstruction tool.
+
+The live Frames source lacked the gallery expected by its tests and caller. The actionable 24-card gallery and navigation were selectively restored from the independently audited candidate-39 source `~/.rb/rc-bdc1`. The current window resource request is threaded to the scene surface. A content receiver gets a CanvasManifest with the card records first and separate gallery-preview groups keyed by the renderer's photoId; non-content rendering retains the inline fallback.
+
+Validation: tree-sitter parsed changed Rust files. The neutral pose fixture passed a zod-validated independent two-case oracle. The live renderer's canvasGalleryV1 accepted the cards without previews and attached a later preview by photoId. Added Rust tests cover pose initialization/clear/refusal, selected-photo action discovery and manifest ordering; native compilation and these Rust tests remain pending the coordinated admitted check.
+
+The existing gallery picture helper can synchronously fall back to decoding an original if no saved thumbnail exists; this restoration retains that existing behavior and does not claim integration of the bounded preview job. The existing schema does not record whether a prior was imported or manually entered, so the clear control is explicitly labelled as clearing the camera pose prior. Reconstruction is joint, not a single-photo estimator.

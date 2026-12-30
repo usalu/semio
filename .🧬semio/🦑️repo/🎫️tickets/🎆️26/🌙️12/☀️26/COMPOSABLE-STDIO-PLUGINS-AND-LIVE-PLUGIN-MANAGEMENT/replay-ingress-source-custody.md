@@ -1,0 +1,7 @@
+# Replay ingress source custody
+
+The missing declared module is `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/replay-ingress.rs`. The local `🦀️.rs` mounts it and the exact local file was absent. The local replica conflict listing contained no entry for this path; the claim list did not show a claim for it.
+
+Read-only fleet checkpoints did not establish two agreeing source cuts. At 13:40 UTC, g1-m18 returned 41,365 bytes, SHA-256 `932207e1b29f712f22ee51fcc8573c72afad8fe924d88ce5d0129bfc7b34fb71`; a second read seconds later returned 42,101 bytes, SHA-256 `435322dc22fbdb3b20bf166114f7df00cb53c08c8f8f048a4d7f67d0912e0b64`. g1-m21, g1-m07 and g1-server returned missing. The g1-m18 sibling envelope root and envelope-jobs hashes were `d9de5daa…` and `2e0f8001…`, while both local and g1-m07/server returned `9aa5c3ef…` and `54fd3fbe…`. Thus the single peer's changing file and differing adjacent source do not demonstrate a coherent local implementation. A missing peer file is not independent confirmation of the other peer's bytes.
+
+No production file was restored, and no build was started. Wait for the active peer publication and a coherent matching source cut before attempting recovery; do not reconstruct this module from its declarations. Read-only mesh runs: `20261229T134005378Z-97686-b4ojew`, `20261229T134005385Z-97685-8lm3sx`, `20261229T134033049Z-99707-8ziw0w`, `20261229T134033064Z-99709-x22lg8`, and `20261229T134033079Z-99708-x7y9pi`.

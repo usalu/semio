@@ -1280,7 +1280,7 @@ async fn a_card_field_scrub_holds_the_document_until_release_and_undoes_in_one_s
     use semio_plugin::artifact_app_laws::{dispatch_fixture_command, fixture_identity, settle_framework_reserved_admission, settle_registered_typed_operation};
     use semio_s_artifact_layout_layout_editor::unit_tests::context::{window_meta, LayoutApp, INSTANCE, WINDOW};
     use semio_s_artifact_layout_layout_model::Frame;
-    async fn act(app: &mut LayoutApp, action: &str, args: Option<serde_json::Value>) {
+    async fn command(app: &mut LayoutApp, action: &str, args: Option<serde_json::Value>) {
         let args = args.map(|value| DslValue::from(&value));
         let plugin_id = if matches!(action, "undo" | "redo") { "framework" } else { "" };
         let address = semio_framework::manifest::CommandAddress { owner: semio_framework::manifest::CommandOwnerAddress::App { plugin_id: plugin_id.into(), app_id: semio_s_artifact_layout_layout_editor_commands::LAYOUT_PLAY_APP_ID.into() }, command_id: action.into() };
@@ -1296,26 +1296,26 @@ async fn a_card_field_scrub_holds_the_document_until_release_and_undoes_in_one_s
     }
     let mut app = layout_app_with_registry().await;
     let page = app.0.snapshot().expect("projection").pages[0].id.clone();
-    act(&mut app, "addFrame", Some(serde_json::json!({ "kind": "card-shape", "pageId": page }))).await;
+    command(&mut app, "addFrame", Some(serde_json::json!({ "kind": "card-shape", "pageId": page }))).await;
     let frame = cards(&app).pop().expect("card").0;
     let content = |app: &LayoutApp| cards(app).into_iter().find(|(id, _)| *id == frame).expect("card").1;
     let placed = content(&app);
     let patch = |value: u32, gesture: &str, commit: bool| serde_json::json!({ "pageId": page, "frameId": frame, "field": "card.corners", "value": value, "gesture": gesture, "commit": commit });
     for value in [6, 7] {
-        act(&mut app, "patchFrame", Some(patch(value, "corners:1", false))).await;
+        command(&mut app, "patchFrame", Some(patch(value, "corners:1", false))).await;
         assert_eq!(content(&app), placed, "a tick is never history");
     }
-    act(&mut app, "patchFrame", Some(patch(7, "corners:1", true))).await;
+    command(&mut app, "patchFrame", Some(patch(7, "corners:1", true))).await;
     let released = content(&app);
     assert!(released.contains("\"corners\":7"), "{released}");
-    act(&mut app, "undo", None).await;
+    command(&mut app, "undo", None).await;
     assert_eq!(content(&app), placed, "one undo takes the whole press back");
-    act(&mut app, "redo", None).await;
+    command(&mut app, "redo", None).await;
     assert_eq!(content(&app), released);
-    act(&mut app, "patchFrame", Some(patch(9, "corners:2", false))).await;
-    act(&mut app, "patchFrame", Some(patch(7, "corners:2", true))).await;
+    command(&mut app, "patchFrame", Some(patch(9, "corners:2", false))).await;
+    command(&mut app, "patchFrame", Some(patch(7, "corners:2", true))).await;
     assert_eq!(content(&app), released, "a release back at the start changes nothing");
-    act(&mut app, "undo", None).await;
+    command(&mut app, "undo", None).await;
     assert_eq!(content(&app), placed, "and adds no undo step");
     app.close_fixture();
 }

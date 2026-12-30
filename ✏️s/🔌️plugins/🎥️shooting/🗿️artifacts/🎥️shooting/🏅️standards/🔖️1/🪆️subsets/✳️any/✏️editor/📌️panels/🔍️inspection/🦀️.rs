@@ -4,6 +4,7 @@ use crate::editor::shooting::ui_helpers_and_io::{paper_name, rounded_text, secti
 use crate::editor::shooting::config::ShootingConfig;
 use crate::editor::shooting::terminology::ShootingLabels;
 use crate::editor::shooting::transient::{ShootingModelLayers, ShootingTransient};
+use crate::standards::v1::subsets::any::io::text::snapshot::shooting_shot_assets;
 use crate::editor::shooting::ui_helpers_and_io::{shooting_action, ui_capacity_error, ui_label, ui_text, ui_value_list, ui_value_map, ui_value_text};
 use semio_plugin::ui_node_list;
 use crate::{ShootingDrawing, ShootingLayerMapping, ShootingShot, ShootingSnapshot, SHOOTING_DOCUMENT_SCHEMA};
@@ -24,7 +25,7 @@ use semio_ui_contract::{input, BuiltNode, ToggleAppearance, UiNumberBound, UiNum
 pub const SHOOTING_PLAY_BODY_INSPECTION: &str = "shooting.play.inspection";
 const ROOT: &str = "shooting-play-inspector";
 /// 🏷️ The controls of one layer's style group, in row order; a mapped layer adds `reset`.
-const LAYER_STYLE_PROPERTIES: [&str; 6] = ["target", "merge", "color", "width", "fillColor", "reset"];
+const LAYER_STYLE_PROPERTIES: [&str; 7] = ["target", "merge", "color", "width", "fillColor", "opacity", "reset"];
 /// 📏️ Longest layer name in bytes whose edit field still fits one UI text.
 const LAYER_NAME_EDIT_BYTES: usize = semio_ui_contract::UI_TEXT_MAX_BYTES - "layerMapping:fillColor:".len();
 /// 🫥️ The choice value of a select that nothing has been chosen in.
@@ -139,6 +140,7 @@ impl Edited<'_> {
                         .limits(UiNumberLimits { min: bound(0.0, true), max: bound(64.0, false) }),
                     "fillOpacity" => builder.min(0.0).max(1.0).step(0.01),
                     "lineEasing" => builder.min(0.0).max(10.0).step(0.1),
+                    _ if (name.starts_with("layerMapping.") || name.starts_with("source.")) && name.ends_with(".opacity") => builder.min(0.0).max(1.0).step(0.01),
                     _ if name.starts_with("layerMapping.") && name.ends_with(".width") => builder.max(64.0).step(0.1)
                         .limits(UiNumberLimits { min: bound(0.0, true), max: bound(64.0, false) }),
                     "zoom" => builder.step(0.1)
@@ -286,6 +288,61 @@ fn note_row(row_id: &str, text: &str) -> semio_plugin::UiAssemblyResult<BuiltNod
         .map_err(|_| ui_capacity_error())
 }
 
+/// 📦️ Model inclusion, role, drawing order and face opacity in the paged inspector tree.
+fn shot_source_section(panel: PanelTreeBuilder, snapshot: &ShootingSnapshot, edited: &Edited<'_>, windows: &TreeWindows<'_>) -> semio_plugin::UiAssemblyResult<PanelTreeBuilder> {
+    let labels = edited.labels;
+    let section = format!("{ROOT}.sources");
+    let explicit = edited.shots.iter().any(|shot| shot.sources.is_some());
+    let count = if explicit { snapshot.assets.len() + 1 } else { 1 };
+    panel.window_indexed_section(windows, &section, Some(ui_label(labels.shot_sources.as_str())?), true, count, |index| {
+        if index == 0 {
+            return edited.field("sourceMode", labels.shot_source_mode.as_str(), Field::Choice(&[
+                ("active", labels.shot_source_active.as_str()),
+                ("selection", labels.shot_source_selection.as_str()),
+            ]), |shot| if shot.sources.is_some() { "selection" } else { "active" }.into());
+        }
+        let asset = &snapshot.assets[index - 1];
+        let key = ShootingLayerMapping::new(&asset.id).key();
+        let id = format!("{section}.{key}");
+        let title = semio_ui_contract::UiText::clipped(&asset.name);
+        let item = tree_item(semio_ui_contract::Label(title)).try_id(id.clone()).map_err(|_| ui_capacity_error())?;
+        if asset.id.len() > semio_ui_contract::UI_TEXT_MAX_BYTES - "source:enabled:".len() {
+            return item.try_build().map_err(|_| ui_capacity_error());
+        }
+        let selected = |shot: &ShootingShot| match &shot.sources {
+            Some(sources) => sources.iter().any(|source| source.asset_id == asset.id),
+            None => crate::active_asset(snapshot).is_some_and(|active| active.id == asset.id),
+        };
+        let role = |shot: &ShootingShot| shot.sources.as_ref().and_then(|sources| sources.iter().find(|source| source.asset_id == asset.id)).and_then(|source| source.role.clone()).unwrap_or_else(|| "subject".into());
+        let index_in_shot = |shot: &ShootingShot| shot.sources.as_ref().and_then(|sources| sources.iter().position(|source| source.asset_id == asset.id));
+        let mut properties = vec!["enabled"];
+        if edited.shots.iter().any(|shot| selected(shot)) { properties.push("role"); }
+        if edited.shots.len() == 1 && edited.primary.sources.as_ref().is_some_and(|sources| sources.len() > 1) && index_in_shot(edited.primary).is_some() {
+            properties.push("order");
+        }
+        if edited.shots.iter().any(|shot| selected(shot) && role(shot) != "cutter") { properties.push("opacity"); }
+        tree_window_item(windows, item, &id, true, &properties, |property| {
+            if *property == "enabled" {
+                return edited.control(&format!("source.{key}.enabled"), &format!("source:enabled:{}", asset.id), labels.shot_source_include.as_str(), Field::Toggle, |shot| selected(shot).to_string());
+            }
+            if *property == "role" {
+                return edited.control(&format!("source.{key}.role"), &format!("source:role:{}", asset.id), labels.shot_source_role.as_str(), Field::Choice(&[
+                    ("subject", labels.shot_source_subject.as_str()), ("cutter", labels.shot_source_cutter.as_str()),
+                ]), role);
+            }
+            if *property == "order" {
+                return edited.control(&format!("source.{key}.order"), &format!("source:order:{}", asset.id), labels.shot_source_order.as_str(), Field::Input(InputKind::Number), |shot| {
+                    index_in_shot(shot).map(|index| (index + 1).to_string()).unwrap_or_default()
+                });
+            }
+            edited.control(&format!("source.{key}.opacity"), &format!("source:opacity:{}", asset.id), labels.layer_opacity.as_str(), Field::Input(InputKind::Number), |shot| {
+                shot.sources.as_ref().and_then(|sources| sources.iter().find(|source| source.asset_id == asset.id))
+                    .and_then(|source| source.opacity).map(|opacity| opacity.to_string()).unwrap_or_default()
+            })
+        })
+    })
+}
+
 fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edited: &Edited<'_>, windows: &TreeWindows<'_>, transient: &ShootingTransient) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     let labels = edited.labels;
     let shot = edited.primary;
@@ -387,8 +444,11 @@ fn shot_inspector_group(snapshot: &ShootingSnapshot, cfg: &ShootingConfig, edite
     let fixed_rows = fields_count + projection_count + style_count + section_count + drawing.len() + 2 * asset.len();
     let panel = panel.section(format!("{ROOT}.drawing"), Some(ui_label(labels.drawing_section.as_str())?), true, drawing)?;
     let panel = if asset.is_empty() { panel } else { panel.section(format!("{ROOT}.asset"), Some(ui_label(labels.active_asset_section.as_str())?), true, asset)? };
-    let model = crate::active_asset(snapshot).and_then(|asset| transient.model(&asset.url));
-    layer_sections(panel, windows, edited, &style, model, fixed_rows)?.build()
+    let reports = shooting_shot_assets(snapshot, shot).map(|assets| {
+        assets.into_iter().map(|source| transient.model(&source.asset.url)).collect::<Vec<_>>()
+    }).unwrap_or_else(|| vec![None]);
+    let panel = layer_sections(panel, windows, edited, &style, &reports, fixed_rows + 4)?;
+    shot_source_section(panel, snapshot, edited, windows)?.build()
 }
 
 /// 📦️ Renames the active asset.
@@ -417,13 +477,13 @@ struct DrawingLayers<'a> {
     orphans: Vec<&'a str>,
 }
 
-/// 🗂️ The named layers of the model in its reported order. A mapping whose source the model lacks is an orphan; while the model is
-/// unread or its list is cut, such a mapping stays editable instead.
-fn drawing_layers<'a>(style: &'a ShootingDrawing, model: Option<&'a ShootingModelLayers>) -> DrawingLayers<'a> {
-    let mut names: Vec<&str> = model.into_iter().flat_map(|model| &model.layers).map(String::as_str).filter(|name| !name.is_empty()).collect();
-    let listed: std::collections::HashSet<&str> = names.iter().copied().collect();
+/// 🗂️ Named layers in source order. Unlisted mappings stay editable while any source report is incomplete.
+fn drawing_layers<'a>(style: &'a ShootingDrawing, reports: &[Option<&'a ShootingModelLayers>]) -> DrawingLayers<'a> {
+    let mut listed = std::collections::HashSet::new();
+    let mut names: Vec<&str> = reports.iter().flatten().flat_map(|model| &model.layers).map(String::as_str)
+        .filter(|name| !name.is_empty() && listed.insert(*name)).collect();
     let unlisted: Vec<&str> = style.layer_mappings.iter().map(|mapping| mapping.source.as_str()).filter(|source| !listed.contains(source)).collect();
-    if model.is_some_and(|model| !model.truncated) {
+    if reports.iter().all(|model| model.is_some_and(|model| !model.truncated)) {
         return DrawingLayers { names, orphans: unlisted };
     }
     names.extend(unlisted);
@@ -451,17 +511,15 @@ fn layer_item(id: &str, label: semio_ui_contract::UiText) -> semio_plugin::UiAss
 }
 
 /// 🗂️ Windowed sections over the model's layers: a visibility switch per layer, a closed style group per layer and the orphaned mappings.
-fn layer_sections(mut panel: PanelTreeBuilder, windows: &TreeWindows<'_>, edited: &Edited<'_>, style: &ShootingDrawing, model: Option<&ShootingModelLayers>, fixed_rows: usize) -> semio_plugin::UiAssemblyResult<PanelTreeBuilder> {
+fn layer_sections(mut panel: PanelTreeBuilder, windows: &TreeWindows<'_>, edited: &Edited<'_>, style: &ShootingDrawing, reports: &[Option<&ShootingModelLayers>], fixed_rows: usize) -> semio_plugin::UiAssemblyResult<PanelTreeBuilder> {
     let labels = edited.labels;
-    let layers = drawing_layers(style, model);
+    let layers = drawing_layers(style, reports);
     let fixed_nodes = 6 + 2 * fixed_rows;
     let _ = windows.try_debit_unreserved(fixed_nodes.saturating_sub(UI_DOCUMENT_NODES - 1 - TREE_WINDOW_BODY_NODE_BUDGET));
-    let notes: Vec<&str> = match model {
-        None => vec![labels.layer_reading.as_str()],
-        Some(model) if model.truncated => vec![labels.layer_truncated.as_str()],
-        Some(_) if layers.names.is_empty() => vec![labels.layer_none.as_str()],
-        Some(_) => Vec::new(),
-    };
+    let mut notes: Vec<&str> = Vec::new();
+    if reports.iter().any(Option::is_none) { notes.push(labels.layer_reading.as_str()); }
+    if reports.iter().flatten().any(|model| model.truncated) { notes.push(labels.layer_truncated.as_str()); }
+    if notes.is_empty() && layers.names.is_empty() { notes.push(labels.layer_none.as_str()); }
     let id = format!("{ROOT}.layers");
     panel = panel.window_indexed_section(windows, &id, Some(ui_label(labels.drawing_layers.as_str())?), true, notes.len() + layers.names.len(), |index| {
         let Some(position) = index.checked_sub(notes.len()) else { return layer_item(&format!("{id}.note.{index}"), semio_ui_contract::UiText::clipped(notes[index])) };
@@ -517,6 +575,7 @@ fn layer_style(windows: &TreeWindows<'_>, edited: &Edited<'_>, style: &ShootingD
             "merge" => layer_merge(windows, edited, style, layers, name),
             "color" => control(labels.layer_color.as_str(), Field::Input(InputKind::Color), &|drawing, mapping| picker_color(mapping.and_then(|mapping| mapping.color.as_deref()).unwrap_or(&drawing.visible_color)).into_owned()),
             "width" => control(labels.layer_width.as_str(), Field::Input(InputKind::Number), &|_, mapping| mapping.and_then(|mapping| mapping.width).map(|width| width.to_string()).unwrap_or_default()),
+            "opacity" => control(labels.layer_opacity.as_str(), Field::Input(InputKind::Number), &|_, mapping| mapping.and_then(|mapping| mapping.opacity).map(|opacity| opacity.to_string()).unwrap_or_default()),
             "fillColor" => control(labels.layer_fill_color.as_str(), Field::Input(InputKind::Color), &|drawing, mapping| picker_color(mapping.and_then(|mapping| mapping.fill_color.as_deref()).or(drawing.fill_color.as_deref()).unwrap_or("#ffffff")).into_owned()),
             _ => edited.control(&format!("layerMapping.{key}.reset"), &format!("removeLayerMapping:{name}"), labels.layer_mapping_reset.as_str(), Field::Button(labels.layer_mapping_reset.as_str()), |_| String::new()),
         }

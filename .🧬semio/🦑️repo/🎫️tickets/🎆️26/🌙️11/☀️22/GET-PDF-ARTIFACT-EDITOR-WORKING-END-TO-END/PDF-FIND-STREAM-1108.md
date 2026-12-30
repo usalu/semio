@@ -1,0 +1,7 @@
+# Streaming PDF Find within a text object
+
+The previous Find implementation materialized every folded character and its source index, then compared the query independently at every possible starting position. A long run with repeated characters before a missing final query character multiplied the work by the query length.
+
+Find now compiles a prefix table once per page query and reads each text object as a stream of folded characters. It retains a query-sized ring of original scalar boundaries. It preserves overlapping results, folded offsets and complete-source-character checks. Replace uses the same scalar projection and keeps its existing range construction. The separate [split-run audit](PDF-FIND-SPLIT-RUN-AUDIT.md) covers search between text objects.
+
+The [portable corpus](pdf-find-stream-cases.json) enumerates 232,050 Unicode and case-sensitivity cases. The JavaScript model and Python's independent substring and scalar-endpoint oracle agree on every result, recorded by digest `6938dcf6b742abf56ec22157f489eac041b4dd363f91cb90db99995568ae7871`. On the neutral 200,000-character repeated-prefix case, the streaming model performed 599,744 character comparisons versus 51,134,720 for independent windows. These are comparison counts from the detached model. A native regression selects the one complete hit at the end of a related run, and the mounted Find/Replace bodies and both native regressions passed pinned Rust's zero-codegen check. Native execution and browser timing remain pending.

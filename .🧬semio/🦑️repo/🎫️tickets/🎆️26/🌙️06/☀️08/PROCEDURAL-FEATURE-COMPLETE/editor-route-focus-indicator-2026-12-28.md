@@ -1,0 +1,15 @@
+# Editor route focus indication
+
+In 🏢️semio-tech/🎡️play/🔨️modules/🌀️procedural-site/⚛️site.tsx, useRouteFocus focuses the editor's labelled main on a route change or first language selection on a direct editor hash. That main is tabIndex=-1 and explicitly has outline-none with no alternate focus presentation. The landing heading already received a focus outline, but the editor target did not. The existing React site test checks the direct #/generation2d target is focused after choosing a language, yet does not check any visible indicator. Thus a keyboard user can lose the visible focus location on entry even though focus is correctly moved and the page is not trapped. This is a source-demonstrable gap; no browser rendering claim is made.
+
+TDD: extend the existing language/route focus fixture and actual React test to require a visible focus contract on the editor main while preserving its exact target; include direct hash and overview-to-editor transitions. Then add a distinct managed Chromium check at 320px and 390px requiring focused main's computed visible nonzero outline and that its outline is not clipped by its surrounding layout. Treat full-surface outline placement carefully because the editor main is flex-sized and overflow rules may clip it. No browser, build or source edit was performed.
+
+## Source change and evidence
+
+The editor main retains its existing focus target and now applies a 2px primary outline inset by 2px when focused. Outline painting adds no element or pointer interception. The language-neutral presentation fixture and existing React Testing Library focus cases cover both direct-hash language selection and overview-to-editor transition. The complete site test had two expected failures before the change (20261228T150235144Z-62560-bp74iy) and passed 44/44 afterward (20261228T150249977Z-63384-7nh2rk). This establishes DOM focus and authored class contract, not computed CSS, visible geometry, assistive technology or real native-editor behavior. No browser or compiler was run.
+
+## Mounted acceptance option
+
+The ticket poc-smoke.mjs adds --editor-focus. It focuses the existing Open Procedural 2D link and activates it with Enter, requires the labelled editor main to receive focus, checks its computed solid 2px outline and -2px offset against its actual nonempty viewport-contained bounds, and writes distinct native-editor-focus.json/png. Default click behavior and SVG/export options remain independent. Neutral style/bounds and option tests passed 2/2 (20261228T150531226Z-70598-3vbsyd); harness syntax passed (20261228T150531146Z-70599-xsuipm). No browser or compiler was run. Computed CSS and bounds alone do not rule out overpainting; inspect the captured screenshot on an actual mounted build.
+
+The current Tailwind compiler and PostCSS independently resolved the fixture classes to a focused 2px themed outline with a −2px offset in the Play stylesheet. This verifies the declarations, while the mounted focus and painting proof remains pending.

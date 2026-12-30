@@ -1,0 +1,98 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🚪️admission/🟦️.ts
+@@ -15,6 +15,13 @@
+ export type BuildGraphSelectionV1={kind:"all"}|{kind:"owners";projects:string[];exclude:string[];targets?:string[]}|{kind:"tasks";tasks:{project:string;target:string;configuration?:string}[];excludeDependencies?:true}|{kind:"closure";roots:{project:string;target:string;configuration?:string}[]};
+ /** 🎯️ The task rows a selection names (`tasks` and `closure` roots), or undefined for a selection of owners. */
+ export function selectionTaskRowsV1(selection:BuildGraphSelectionV1):{project:string;target:string;configuration?:string}[]|undefined{return selection.kind==="tasks"?selection.tasks:selection.kind==="closure"?selection.roots:undefined;}
++/** 🎯️ The task rows of a direct selection, which runs the named tasks without their dependencies. A `closure` also reads what its roots depend on and is no direct selection. */
++export function selectionDirectTaskRowsV1(selection:BuildGraphSelectionV1):{project:string;target:string;configuration?:string}[]|undefined{
++ switch(selection.kind){
++  case "tasks":return selection.excludeDependencies===true?selection.tasks:undefined;
++  case "closure":case "owners":case "all":return undefined;
++ }
++}
+ /** 🪪️ Resolves authored task and package names without evaluating independent owners. */
+ export interface BuildOwnerRegistryV1{version:1;owners:{name:string;root:string;manifest:string;packages:string[];nativeRoots?:string[]}[];catalogProviders:{ownerRoot:string;sourcePath:string;consumerRoots:string[]}[]}
+ /** 🔏️ Carries exact original owner observations and source-owned dependency identities; `files` admit the owners that hold them, `observedFiles` are file facts of foreign owners that are members and invalidate but admit nothing. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
+@@ -12,7 +12,7 @@
+ import {staleOwnerManifestFailureV1} from "./🥀️stale-manifest/🟦️.ts";
+ import {ownerRegistryDigestV1,askOwnerRegistryV1,registryAskV1} from "../🧾️registry-reads/🟨️.mjs";
+ import {admitSelectedBuildOwnersV1} from "../🚪️admission/💰️budget/🟦️.ts";
+-import {readBuildOwnerRegistryV1,readBuildGraphSelectionV1,closeBuildOwnerAdmissionV1,buildGraphScopeKeyV1,selectionTaskRowsV1,type BuildGraphSelectionV1,type OwnerObservationRequestV1,type BuildOwnerRegistryV1,type BuildOwnerAdmissionV1,type BuildOwnerAdmissionFactsV1,type BuildOwnerInputEffectsV1} from "../🚪️admission/🟦️.ts";
++import {readBuildOwnerRegistryV1,readBuildGraphSelectionV1,closeBuildOwnerAdmissionV1,buildGraphScopeKeyV1,selectionTaskRowsV1,selectionDirectTaskRowsV1,type BuildGraphSelectionV1,type OwnerObservationRequestV1,type BuildOwnerRegistryV1,type BuildOwnerAdmissionV1,type BuildOwnerAdmissionFactsV1,type BuildOwnerInputEffectsV1} from "../🚪️admission/🟦️.ts";
+ import {selectLiteralBuildProjectsV1} from "../../🧭️selection/📥️options/🟦️.ts";
+ import {readdir,readFile,open,mkdir,writeFile,rename,lstat,rm} from "node:fs/promises";
+ import {constants,existsSync} from "node:fs";
+@@ -669,7 +669,7 @@
+   if(options.graph?.overlayOnly){
+     requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);
+     const selection=readBuildGraphSelectionV1(options.selection);
+-    if(options.reuse||options.baseline||options.graph.policy!=="fresh"||options.graph.sealedOnly||options.graph.lean||options.graph.closure!==undefined||!selectionTaskRowsV1(selection))throw Error("Fresh selected overlay invocation required");
++    if(options.reuse||options.baseline||options.graph.policy!=="fresh"||options.graph.sealedOnly||options.graph.lean||options.graph.closure!==undefined||options.sourceRoot!==undefined||!selectionDirectTaskRowsV1(selection)?.length)throw Error("Fresh selected overlay invocation required");
+     return withImplementationPinV1(async()=>{const graph=await loadBuildGraphSliceV1(root,invocation,phaseControl,{...options,selection});checkResourceLeaseControl(phaseControl);checkScriptInvocation(invocation);return graph;});
+   }
+   const attempt=(carried?:RegistryCarryV1)=>loadBuildGraphOnceV1(root,invocation,phaseControl,carried===undefined?options:{...options,takenMemo:carried.takenMemo,roundBudget:carried.budget});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/🟦️.ts
+@@ -4,7 +4,7 @@
+ import{checkScriptInvocation,requireIssuedResourceControlInvocationV1,scriptResourceProcessEnvironmentV1,SCRIPT_PROCESS_INVOCATION_ENV,type ScriptInvocation}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import{checkResourceLeaseControl,type ResourceLeaseControl}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import{hostImplementationV1}from"../../../../../../🧭️invocation/🛰️plan/🟦️.ts";
+-import{buildInvocationGraphSelectionV1,selectionTaskRowsV1}from"../../../../../../🕸️graph/🚪️admission/🟦️.ts";
++import{buildInvocationGraphSelectionV1,selectionDirectTaskRowsV1}from"../../../../../../🕸️graph/🚪️admission/🟦️.ts";
+ import{requireBuildBackendIdV1}from"../../../../../../🔌️backends/🟦️.ts";
+ import{bindSliceWorkerModeV1}from"../../🛡️dispatch/🟦️.ts";
+ import{createProcessWorkerV1,errorOfMessageV1}from"../🟨️.mjs";
+@@ -16,7 +16,7 @@
+  requireIssuedResourceControlInvocationV1(control,original);checkResourceLeaseControl(control);checkScriptInvocation(original);
+  if(validateJsonSchemaSubset(schema,input).length||!isAbsolute(input.root))throw refuseBuildV1("invalid","resident.closed-overlay-worker-request-required");
+  const request=JSON.parse(JSON.stringify(input)) as Request,tool=requireBuildBackendIdV1(request.tool),identity=hostImplementationV1(request.root,process.env),selection=buildInvocationGraphSelectionV1(request.arguments);
+- if(bindSliceWorkerModeV1(request.readMode,{backend:tool,implementation:identity})!=="overlay-only"||!selectionTaskRowsV1(selection)?.length||request.toolkit!==undefined&&(tool!=="nx"||!isAbsolute(request.toolkit.root)))throw refuseBuildV1("invalid","resident.selected-overlay-worker-task-binding-required");
++ if(bindSliceWorkerModeV1(request.readMode,{backend:tool,implementation:identity})!=="overlay-only"||!selectionDirectTaskRowsV1(selection)?.length||request.toolkit!==undefined&&(tool!=="nx"||!isAbsolute(request.toolkit.root)))throw refuseBuildV1("invalid","resident.selected-overlay-worker-task-binding-required");
+  const clean={...environment};delete clean[SCRIPT_PROCESS_INVOCATION_ENV];const carried=scriptResourceProcessEnvironmentV1(control,clean);if(hostImplementationV1(request.root,carried)!==identity)throw refuseBuildV1("failed","resident.overlay-worker-implementation-environment-changed");
+  requireIssuedResourceControlInvocationV1(control,original);checkScriptInvocation(original);
+  const worker=launch(new URL("./👷️worker.ts",import.meta.url),request,carried);if(!Number.isSafeInteger(worker.pid)||worker.pid!<1){void worker.terminate().catch(()=>undefined);throw refuseBuildV1("invalid","resident.overlay-worker-process-required");}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/👷️worker.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/👷️worker.ts
+@@ -6,7 +6,7 @@
+ import{acceptCapacityOfferV1}from"../../🤝️capacity/🟦️.ts";
+ import{bindSliceWorkerModeV1}from"../../🛡️dispatch/🟦️.ts";
+ import{hostImplementationV1}from"../../../../../../🧭️invocation/🛰️plan/🟦️.ts";
+-import{buildInvocationGraphSelectionV1,selectionTaskRowsV1}from"../../../../../../🕸️graph/🚪️admission/🟦️.ts";
++import{buildInvocationGraphSelectionV1,selectionDirectTaskRowsV1}from"../../../../../../🕸️graph/🚪️admission/🟦️.ts";
+ import{readNativeCallerAuthorityV1,sameCallerCheckoutV1,callerOriginalRootV1}from"../../../../../../../📦️packages/🟦️typescript/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+ import{withRepositoryCompilerRuntimeEntriesV1}from"../../../../../../📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts";
+ import{withResidentSliceNativeRecheckV1}from"../../🪟️recheck/🟦️.ts";
+@@ -16,7 +16,7 @@
+ import {sameCheckoutRootsV1} from "../../../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧊️frozen-origin/🟦️.ts";
+ import { refuseBuildV1 } from "../../../../../../📖️texts/🟦️.ts";
+ try{await receiveScriptProcessInvocation(process.env,async original=>{
+- checkScriptInvocation(original);if(validateJsonSchemaSubset(schema,workerData).length||!isAbsolute(workerData.root))throw refuseBuildV1("invalid","resident.closed-overlay-worker-request-required");const selection=buildInvocationGraphSelectionV1(workerData.arguments);if(bindSliceWorkerModeV1(workerData.readMode,{backend:workerData.tool,implementation:hostImplementationV1(workerData.root,process.env)})!=="overlay-only"||!selectionTaskRowsV1(selection)?.length)throw refuseBuildV1("invalid","resident.original-selected-overlay-tasks-required");
++ checkScriptInvocation(original);if(validateJsonSchemaSubset(schema,workerData).length||!isAbsolute(workerData.root))throw refuseBuildV1("invalid","resident.closed-overlay-worker-request-required");const selection=buildInvocationGraphSelectionV1(workerData.arguments);if(bindSliceWorkerModeV1(workerData.readMode,{backend:workerData.tool,implementation:hostImplementationV1(workerData.root,process.env)})!=="overlay-only"||!selectionDirectTaskRowsV1(selection)?.length)throw refuseBuildV1("invalid","resident.original-selected-overlay-tasks-required");
+  await new Promise<void>((resolve,reject)=>{const closed=()=>{process.off("message",message);reject(refuseBuildV1("failed","resident.overlay-capacity-channel-closed"));},message=(value:unknown)=>{const ack=acceptCapacityOfferV1(value,process.pid,workerData.nonce,process.env,readHostCapacityPolicyV1(policy.hostCapacity));if(!ack)return;process.off("message",message);process.off("disconnect",closed);parentPort.postMessage(ack);resolve();};process.on("message",message);process.once("disconnect",closed);});
+  checkScriptInvocation(original);if(!sameCallerCheckoutV1(original.capabilities,workerData.root))throw refuseBuildV1("invalid","resident.original-selected-overlay-root-required");const native=readNativeCallerAuthorityV1(original.capabilities);if(!sameCheckoutRootsV1({root:native.codeRoot,original:callerOriginalRootV1(original.capabilities)},workerData.root))throw refuseBuildV1("invalid","resident.original-selected-overlay-code-root-required");const control=createIssuedResourceControlV1(original,"graph:overlay-worker",0);await withRepositoryCompilerRuntimeEntriesV1(workerData.root,original,control,()=>withResidentSliceNativeRecheckV1(original,control,async()=>{parentPort.postMessage({type:"progress",phase:"native-runtime-ready"});const toolkit=workerData.toolkit;if(toolkit===undefined)throw refuseBuildV1("invalid","resident.selected-overlay-native-toolchain-custody-required");if(workerData.tool!=="nx"||!isAbsolute(toolkit.root))throw refuseBuildV1("invalid","resident.original-selected-nx-toolkit-required");return withNxToolingUseV1(nxToolingUseStorageV1(workerData.root),{identity:toolkit.binding.tooling,toolkitRoot:toolkit.root,invocation:original},control,(witness,phase)=>withBoundNxToolingGraphV1(witness,toolkit.binding,phase,async()=>{parentPort.postMessage({type:"progress",phase:"nx-toolkit-ready"});throw refuseBuildV1("invalid","resident.selected-overlay-native-toolchain-custody-required");}));}));
+ });}catch(error){parentPort.postMessage({type:"error",...errorMessageV1(error)});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/🧪️tests/🟦️.ts
+@@ -42,7 +42,7 @@
+ 
+ 
+ test("real native Original reaches held compiler runtime before selected-toolchain refusal",async()=>{
+- const root=process.cwd(),directory=mkdtempSync(join(realpathSync(generated),"overlay-native-")),environment={...process.env,SEMIO_HOST_CAPACITY_DIRECTORY:join(directory,"capacity")},args=["run","example:build"],tool="nx",mode={version:1 as const,kind:"overlay-only" as const,backend:tool,implementation:hostImplementationV1(root,environment)},capabilities=await createBuildBootstrapCapabilitiesV1(root,args,{...environment,SEMIO_BUILD_TOOL:tool});let reached=false;
++ const root=process.cwd(),directory=mkdtempSync(join(realpathSync(generated),"overlay-native-")),environment={...process.env,SEMIO_HOST_CAPACITY_DIRECTORY:join(directory,"capacity")},args=["run","example:build","--exclude-dependencies"],tool="nx",mode={version:1 as const,kind:"overlay-only" as const,backend:tool,implementation:hostImplementationV1(root,environment)},capabilities=await createBuildBootstrapCapabilitiesV1(root,args,{...environment,SEMIO_BUILD_TOOL:tool});let reached=false;
+  try{await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"fixture:overlay-native",maximumElapsedMilliseconds:0},capabilities,Date.now()),async original=>{const control=createIssuedResourceControlV1(original,"fixture:overlay-native",0),request={version:1 as const,root,arguments:args,tool,readMode:mode,nonce:"a".repeat(32)},launch=((url:URL,data:unknown,env:NodeJS.ProcessEnv)=>{const child=fork(fileURLToPath(url),[],{execPath:process.execPath,cwd:root,env:{...env,SEMIO_SLICE_REQUEST:JSON.stringify(data)},stdio:["ignore","ignore","pipe","ipc"]});let exited=false;const gone=new Promise<void>(resolve=>child.once("exit",()=>{exited=true;resolve();}));child.stderr?.on("data",bytes=>process.stderr.write(bytes));child.on("message",(message:any)=>{if(message?.type==="progress"&&message.phase==="native-runtime-ready")reached=true;});return{pid:child.pid,on:(event:string,callback:(...args:any[])=>void)=>{child.on((event==="exit"?"close":event) as any,callback);},send:(message:Serializable)=>child.connected&&child.send(message),terminate:async()=>{if(!exited)child.kill("SIGTERM");await gone;}};}) as unknown as typeof createProcessWorkerV1;
+   await expect(runIndependentCapacityWorkerV1(original,control,{environment,policy,megabytes:fixture.memory,timeoutMilliseconds:fixture.timeout,sample,write:()=>undefined},nonce=>createIssuedOverlayWorkerV1(original,control,{...request,nonce},environment,launch))).rejects.toThrow("selected-overlay-native-toolchain-custody-required");expect(reached).toBe(true);const binding={version:1 as const,tooling:"a".repeat(64),snapshot:"b".repeat(64),sourceIndex:"c".repeat(64),entry:"d".repeat(64),graphCache:"e".repeat(64)},toolkit={root:directory,binding};await expect(runIndependentCapacityWorkerV1(original,control,{environment,policy,megabytes:fixture.memory,timeoutMilliseconds:fixture.timeout,sample,write:()=>undefined},nonce=>createIssuedOverlayWorkerV1(original,control,{...request,nonce,toolkit},environment,launch))).rejects.toThrow("exact-loaded-immutable-toolkit-receipt-required");
+  });}finally{rmSync(directory,{recursive:true,force:true});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🛡️overlay/🧪️tests/🔣️.json
+@@ -1,7 +1,7 @@
+ {
+   "arguments": [
+     "run",
+-    "example:build"
++    "example:build", "--exclude-dependencies"
+   ],
+   "tool": "semio",
+   "owner": "fixture:issued-overlay-worker",

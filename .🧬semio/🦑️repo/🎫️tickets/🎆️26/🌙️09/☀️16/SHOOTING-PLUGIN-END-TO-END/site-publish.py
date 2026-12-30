@@ -1,14 +1,29 @@
-"""📤️ Turns the bundled static site into the folder of 3d-to-2d.semio-tech.com: own title and description, CNAME, .nojekyll and 404 page, no development script, no asset folder that no code names. Fails before it changes anything when a file exceeds GitHub's 100 MB or the page carries local addresses. Keeps .git and README.md. Usage: python3 -I site-publish.py <site> <target> [--preview=<png>]"""
-import json, os, re, shutil, sys, urllib.parse
+"""📤️ Normalize a Shooting bundle into a fresh candidate for receipt-pinned Pages promotion."""
+import hashlib, json, os, re, shutil, sys, urllib.parse
+from pathlib import Path
 
 site, target = sys.argv[1:3]
 preview = next((word.split("=", 1)[1] for word in sys.argv[3:] if word.startswith("--preview=")), None)
 address = "https://3d-to-2d.semio-tech.com/"
 unused = ("🧾️sources.json", ".DS_Store")
 title, description = "semio · 3D to 2D", "Turn 3D models into clean vector drawings in your browser. · Aus 3D-Modellen saubere Vektorzeichnungen, direkt im Browser."
-if not os.path.isdir(os.path.join(target, ".git")):
-    sys.exit("the target is not the site repository")
-files = [os.path.join(folder, name) for folder, _, names in os.walk(site) for name in names if name not in unused and not name.endswith((".map", ".d.ts"))]
+site, target = str(Path(site).resolve(strict=True)), str(Path(target).absolute())
+if not os.path.isdir(site) or Path(target).exists() or Path(target).is_symlink():
+    sys.exit("The source must be a bundle and the candidate path must be new.")
+protected = {".git", "cname", "readme.md", ".semio-site.json"}
+files = []
+for folder, folders, names in os.walk(site):
+    if any((Path(folder) / name).is_symlink() for name in folders + names):
+        sys.exit(f"The bundle contains a symbolic link under {folder}.")
+    for name in names:
+        source = os.path.join(folder, name)
+        relative = Path(source).relative_to(site)
+        if relative.parts[0].lower() in protected:
+            sys.exit(f"The bundle contains a protected path {relative}.")
+        if name not in unused and not name.endswith((".map", ".d.ts")):
+            if not Path(source).is_file():
+                sys.exit(f"The bundle contains a non-file path {relative}.")
+            files.append(source)
 code = "".join(open(path, encoding="utf8", errors="ignore").read() for path in files if path.endswith((".js", ".mjs", ".css", ".html", ".json")))
 assets = os.path.join(site, "🖼️assets")
 idle = []
@@ -32,10 +47,14 @@ page = re.sub(r'<meta name="description"[^>]*>\n?', "", page)
 page, titles = re.subn(r"<title>.*?</title>", lambda _: "\n    ".join(meta), page)
 if titles != 1:
     sys.exit("the page has no single title")
-for name in os.listdir(target):
-    if name not in (".git", "README.md"):
-        path = os.path.join(target, name)
-        shutil.rmtree(path) if os.path.isdir(path) and not os.path.islink(path) else os.remove(path)
+paths = [Path(target), Path(target, "index.html"), Path(target, "404.html"),
+         Path(target, ".nojekyll"), Path(target, ".semio-site.json")]
+if preview:
+    paths.append(Path(target, "preview.png"))
+paths.extend(Path(target, os.path.relpath(source, site)) for source in files)
+if any(len(str(path).encode("utf-16-le")) // 2 > 256 for path in paths):
+    sys.exit("A candidate path exceeds the repository path limit.")
+os.mkdir(target)
 for source in files:
     destination = os.path.join(target, os.path.relpath(source, site))
     os.makedirs(os.path.dirname(destination), exist_ok=True)
@@ -44,9 +63,18 @@ for name in ("index.html", "404.html"):
     open(os.path.join(target, name), "w", encoding="utf8").write(page)
 if preview:
     shutil.copyfile(preview, os.path.join(target, "preview.png"))
-open(os.path.join(target, "CNAME"), "w").write("3d-to-2d.semio-tech.com\n")
-open(os.path.join(target, ".nojekyll"), "w").close()
-sizes = sorted(((os.path.getsize(path), os.path.relpath(path, site)) for path in files), reverse=True)
-print(f"{len(sizes)} files, {sum(size for size, _ in sizes) / 1e6:.1f} MB")
-for size, path in sizes[:6]:
-    print(f"  {size / 1e6:.1f} MB {path}")
+Path(target, ".nojekyll").write_bytes(b"")
+records = []
+for file in sorted(Path(target).rglob("*")):
+    if file.is_file():
+        with file.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        records.append({
+            "path": file.relative_to(target).as_posix(),
+            "bytes": file.stat().st_size,
+            "sha256": digest,
+        })
+receipt = Path(target, ".semio-site.json")
+receipt.write_text(json.dumps({"version": 1, "files": records}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+print(f"{len(records)} files, {sum(row['bytes'] for row in records)} bytes")
+print(f"Receipt SHA-256 {hashlib.sha256(receipt.read_bytes()).hexdigest()}")

@@ -1,0 +1,134 @@
+--- a/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🟦️typescript/📋️project.json
++++ b/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🟦️typescript/📋️project.json
+@@ -182,7 +182,7 @@
+         "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/**/*"
+       ],
+       "outputs": [
+-        "{projectRoot}/dist"
++        "{projectRoot}/.🧾️store/build.json"
+       ],
+       "options": {
+         "cwd": "✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/📦️packages/🟦️typescript",
+--- a/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/📦️packages/🟦️typescript/📋️project.json
++++ b/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/📦️packages/🟦️typescript/📋️project.json
+@@ -10,7 +10,7 @@
+         "forwardAllArgs": true
+       },
+       "outputs": [
+-        "{projectRoot}/dist"
++        "{projectRoot}/.🧾️store/build.json"
+       ]
+     },
+     "check": {
+--- a/✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📋️project.json
++++ b/✏️s/🧑‍💻dev/🗄️stdio/📦️packages/🟦️typescript/📋️project.json
+@@ -107,8 +107,7 @@
+         "^production"
+       ],
+       "outputs": [
+-        "{projectRoot}/📤️dist/{options.env.SEMIO_BUILD_MODE}",
+-        "{projectRoot}/dist"
++        "{projectRoot}/.🧾️store/build.json"
+       ],
+       "dependsOn": [
+         "^build"
+@@ -344,6 +343,15 @@
+       },
+       "outputs": [],
+       "cache": true
++    }
++  },
++  "metadata": {
++    "semio": {
++      "artifactPackage": {
++        "kind": "typescript-artifact-package",
++        "source": "../../🟦️.ts",
++        "target": "build"
++      }
+     }
+   }
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🔗️binding/🧪️tests/⚖️declared-outputs/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "publishCalls": ["buildArtifactTypeScriptPackageV1", "runArtifactTypeScriptPackageMain"],
++  "linked": ["{projectRoot}/dist", "{projectRoot}/📤️dist"],
++  "retired": [
++    { "outputs": ["{projectRoot}/dist"], "root": "packages/gismap" },
++    { "outputs": ["{projectRoot}/dist"], "root": "packages/forms" },
++    { "outputs": ["{projectRoot}/📤️dist/prototype", "{projectRoot}/dist"], "root": "packages/stdio" }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🔗️binding/🧪️tests/⚖️declared-outputs/🟦️.ts
+@@ -0,0 +1,69 @@
++/** ⚖️ No cached target of a TypeScript package declares a link its own build makes: the package binding turns `dist` and `📤️dist/<mode>` into links, so such a package declares the store receipt, and an older entry that holds a link is never a hit. Deutsch: Kein gespeicherter Task erklärt einen Verweis, den sein eigener Build anlegt. */
++import {test,expect} from "bun:test";
++import {existsSync,lstatSync,mkdirSync,readdirSync,readFileSync,readlinkSync,statSync,symlinkSync} from "node:fs";
++import {dirname,join,relative,resolve,sep} from "node:path";
++import cases from "./🔣️.json" with {type:"json"};
++import {createTestScratchDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
++import {storeReceiptOutputV1} from "../../../../../../🏗️build/🧾️store-receipt/🟨️.mjs";
++import {semioActionKeyV1,semioOutputsDigestV1,type SemioEntryV1,type SemioFileV1} from "../../../../../../🏗️build/🔧️tools/🐙️semio/🟦️.ts";
++import {SemioStoreV1,semioOutputAuthorityV1} from "../../../../../../🏗️build/🔧️tools/🐙️semio/🗄️store/🟦️.ts";
++
++type Target=Readonly<{cache?:boolean;outputs?:readonly string[]}>;
++type Project=Readonly<{name:string;targets?:Record<string,Target>;metadata?:{semio?:{artifactPackage?:{target:string}}}}>;
++
++const SKIPPED=new Set([".git",".cache",".nx",".r",".venv",".🧬semio","node_modules","target","dist","📤️dist"]);
++const workspace=(()=>{let at=import.meta.dir;while(!existsSync(join(at,"nx.json")))at=dirname(at);return at;})();
++
++/** 📚️ Every folder below a folder that declares a project. */
++function projects(directory:string):string[]{
++ const entries=readdirSync(directory,{withFileTypes:true});
++ return [...entries.some(entry=>entry.name==="📋️project.json")?[directory]:[],...entries.flatMap(entry=>entry.isDirectory()&&!SKIPPED.has(entry.name)?projects(join(directory,entry.name)):[])];
++}
++
++/** 🔎️ Whether a package's script, or a module of its own artifact it imports, publishes through the TypeScript package binding. */
++function publishes(folder:string):boolean{
++ const call=new RegExp(`(?<!function )\\b(?:${cases.publishCalls.join("|")})\\(`,"u"),owner=resolve(folder,"../..")+sep,seen=new Set<string>(),pending=[join(folder,"📜️script.ts")];
++ while(pending.length){
++  const file=pending.pop()!;
++  if(seen.has(file)||!existsSync(file)||!statSync(file).isFile())continue;
++  seen.add(file);
++  const text=readFileSync(file,"utf8");
++  if(call.test(text))return true;
++  for(const found of text.matchAll(/(?:from\s*|import\s*\(\s*)"(\.[^"]+)"/gu)){const next=resolve(dirname(file),found[1]!);if(next.startsWith(owner))pending.push(next);}
++ }
++ return false;
++}
++
++test("a package published through the binding declares its receipt and none of the binding's links",()=>{
++ const bound:string[]=[],findings:string[]=[];
++ for(const folder of projects(workspace)){
++  const project=JSON.parse(readFileSync(join(folder,"📋️project.json"),"utf8")) as Project,producer=project.metadata?.semio?.artifactPackage;
++  if(!producer&&!publishes(folder))continue;
++  const at=relative(workspace,folder).split(sep).join("/");
++  bound.push(at);
++  if(!producer)findings.push(`${project.name}: publishes through the binding without metadata.semio.artifactPackage`);
++  else if(!project.targets?.[producer.target]?.outputs?.includes(storeReceiptOutputV1(producer.target)))findings.push(`${project.name}:${producer.target} does not declare ${storeReceiptOutputV1(producer.target)}`);
++  for(const[name,target]of Object.entries(project.targets??{}))if(target.cache!==false)for(const output of target.outputs??[])if(cases.linked.some(link=>output===link||output.startsWith(link+"/")))findings.push(`${project.name}:${name} declares the link ${output}`);
++ }
++ expect(bound.length).toBeGreaterThan(0);
++ expect(findings).toEqual([]);
++},600_000);
++
++test.skipIf(process.platform==="win32")("an older entry that holds such a link is not a hit: another key, and the restore refuses it",async()=>{
++ for(const row of cases.retired){
++  const receipt=[storeReceiptOutputV1("build")],parts={task:"p:build",execution:{kind:"command",command:"repo ./📜️script.ts build"},args:[],files:[],environment:[],dependencies:[]};
++  expect(semioActionKeyV1({...parts,outputs:receipt}),row.root).not.toBe(semioActionKeyV1({...parts,outputs:row.outputs}));
++  const root=createTestScratchDirectoryV1("semio-linked-outputs"),store=new SemioStoreV1(createTestScratchDirectoryV1("semio-linked-outputs-store")),signal=new AbortController().signal;
++  const places=row.outputs.map(output=>output.replace("{projectRoot}",row.root)),link=places.at(-1)!;
++  const files:SemioFileV1[]=places.map(path=>({path,kind:"symlink",mode:0o755,link:"../private"})).sort((left,right)=>left.path<right.path?-1:1);
++  const entry:SemioEntryV1={version:1,key:semioActionKeyV1({...parts,outputs:row.outputs}),task:"p:build",files,digest:semioOutputsDigestV1(files)};
++  await store.publish(entry);
++  mkdirSync(join(root,row.root),{recursive:true});symlinkSync("../standing",join(root,link));
++  const found=await store.lookup(entry.key,semioOutputAuthorityV1(root,"p:build",places,signal),signal);
++  expect(found,row.root).toBeDefined();
++  expect(places,row.root).toContain((await store.restore(root,found!,signal,places))!);
++  expect({link:readlinkSync(join(root,link)),names:readdirSync(join(root,row.root))},row.root).toEqual({link:"../standing",names:["dist"]});
++  expect(lstatSync(join(root,link)).isSymbolicLink(),row.root).toBe(true);
++  expect(await semioOutputAuthorityV1(root,"p:build",receipt.map(output=>output.replace("{projectRoot}",row.root)),signal)(entry),row.root).toBe(false);
++ }
++});

@@ -31,6 +31,7 @@
     },
     "newStiffenerAlpha": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Column imperfection α (0.34 closed, 0.49 open)",

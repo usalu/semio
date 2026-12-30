@@ -86,5 +86,8 @@
  "DELETE FROM vdi3805_pump",
  "DELETE FROM vdi3805_heat_generator",
  "DELETE FROM vdi3805_generic",
- "DELETE FROM vdi3805_curve_unit WHERE axis=0"
+ "DELETE FROM vdi3805_curve_unit WHERE axis=0",
+ "UPDATE vdi3805_stated_zero SET document_id=2",
+ "UPDATE vdi3805_stated_zero SET ordinal=1 WHERE ordinal=0",
+ "UPDATE vdi3805_stated_zero SET path=(SELECT path FROM vdi3805_stated_zero WHERE ordinal=0)"
 ]

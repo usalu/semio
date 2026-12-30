@@ -386,7 +386,62 @@ pub fn ring(draw: &mut semio_ui_draw_contract::DrawList, cx: f32, cy: f32, radiu
 
 /// 🎨️ Paints the armed gumball of `scene` over its canvas `inner` under `camera` — the handles of
 /// `🧭️gumball/🟦️.tsx`, the press marker while a gesture is open and the ghost of a non-live gesture.
+#[derive(Debug, PartialEq)]
+pub(crate) struct CanvasPickGhost { pub from: [f32; 2], pub to: [f32; 2], pub radius: f32 }
+
+/// 👻️ Projects the circles owned by the picked IDs with the current canvas camera.
+pub(crate) fn pick_drag_ghosts(layers: &[Value], drag: &semio_renderer_wgpu_scene_state::CanvasPickDrag, bounds: Rect, camera: (f64, f64, f64)) -> Vec<CanvasPickGhost> {
+    let (cx, cy, zoom) = camera;
+    if bounds.w <= 0.0 || bounds.h <= 0.0 || !bounds.w.is_finite() || !bounds.h.is_finite() || !bounds.x.is_finite() || !bounds.y.is_finite() { return Vec::new(); }
+    if !cx.is_finite() || !cy.is_finite() || !zoom.is_finite() || zoom <= 0.0 { return Vec::new(); }
+    let screen = |x: f64, y: f64| [f64::from(bounds.x) + f64::from(bounds.w) / 2.0 + (x - cx) * zoom, f64::from(bounds.y) + f64::from(bounds.h) / 2.0 + (y - cy) * zoom];
+    let press = screen(f64::from(drag.from_x), f64::from(drag.from_y));
+    let delta = [f64::from(drag.pointer_x) - press[0], f64::from(drag.pointer_y) - press[1]];
+    if !delta.iter().all(|value| value.is_finite()) { return Vec::new(); }
+    layers.iter().filter_map(|layer| {
+        if layer.get("kind").and_then(Value::as_str) != Some("circle") { return None; }
+        let id = layer.get("id").and_then(Value::as_str)?;
+        let target = layer.get("pickId").and_then(Value::as_str).unwrap_or(id);
+        if !drag.ids.iter().any(|id| id == target) { return None; }
+        let x = layer.get("x")?.as_f64()?;
+        let y = layer.get("y")?.as_f64()?;
+        let width = layer.get("width").and_then(Value::as_f64).unwrap_or(0.0);
+        let height = layer.get("height").and_then(Value::as_f64).unwrap_or(0.0);
+        let point = screen(x + width / 2.0, y + height / 2.0);
+        let radius = width.max(height).max(0.0) * zoom / 2.0;
+        let to = [point[0] + delta[0], point[1] + delta[1]];
+        if !point.iter().chain(to.iter()).chain([&radius]).all(|value| value.is_finite() && value.abs() <= f32::MAX as f64) { return None; }
+        Some(CanvasPickGhost { from: [point[0] as f32, point[1] as f32], to: [to[0] as f32, to[1] as f32], radius: radius as f32 })
+    }).take(1024).collect()
+}
+
+fn paint_pick_drag(scene: &UiComponentSceneNode, inner: Rect, camera: (f64, f64, f64), theme: &semio_ui_theme::Theme, draw: &mut semio_ui_draw_contract::DrawList) {
+    let Some(canvas) = scene.canvas_2d.as_ref() else { return };
+    semio_renderer_wgpu_scene_state::CANVAS_GESTURE.with(|cell| {
+        let gestures = cell.borrow();
+        let Some(drag) = gestures.slots.iter().flatten().find(|gesture| gesture.host_id == scene.host_id && gesture.pick_drag.is_some()).and_then(|gesture| gesture.pick_drag.as_ref()) else { return };
+        let layers = semio_renderer_wgpu_scene_state::canvas_layers::<Value>(canvas);
+        let color = theme.warning.with_alpha(0.9);
+        for ghost in pick_drag_ghosts(&layers, drag, inner, camera) {
+            let [x, y] = ghost.from;
+            let [end_x, end_y] = ghost.to;
+            let length = (end_x - x).hypot(end_y - y);
+            if length.is_finite() && length > 0.0 {
+                let mut at = 0.0;
+                for _ in 0..256 {
+                    if at >= length { break; }
+                    let to = (at + 6.0_f32).min(length);
+                    draw.push_line(x + (end_x - x) * at / length, y + (end_y - y) * at / length, x + (end_x - x) * to / length, y + (end_y - y) * to / length, color, 1.5);
+                    at += 10.0;
+                }
+            }
+            ring(draw, end_x, end_y, ghost.radius, color, 2.0, false);
+        }
+    });
+}
+
 pub fn paint(scene: &UiComponentSceneNode, inner: Rect, camera: (f64, f64, f64), theme: &semio_ui_theme::Theme, draw: &mut semio_ui_draw_contract::DrawList) {
+    paint_pick_drag(scene, inner, camera, theme, draw);
     if !armed(scene) || inner.w <= 0.0 || inner.h <= 0.0 {
         return;
     }

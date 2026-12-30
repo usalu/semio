@@ -31,6 +31,7 @@
     },
     "newForceCoefficient": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Force coefficient c_f",

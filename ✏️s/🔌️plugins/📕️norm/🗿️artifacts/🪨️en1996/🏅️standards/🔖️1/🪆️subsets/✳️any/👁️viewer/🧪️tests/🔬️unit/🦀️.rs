@@ -59,3 +59,19 @@ fn the_viewer_definition_agrees_with_its_workspace_and_the_shell_hook() {
     let app = create_en1996_viewer();
     assert_eq!(workspace.app_disagreement(true, &app.default_mode_id, app.modes.iter(), &app.named_layouts), None);
 }
+
+#[test]
+fn the_viewer_model_shows_the_floor_span_of_the_selected_load_case() {
+    use semio_s_plugin_norm_app_surface::NormViewerSurface;
+    let document = semio_s_artifact_norm_en1996_model::En1996Snapshot::full_showcase();
+    let report = <crate::En1996Viewer as NormViewerSurface>::view_report(&document, &semio_s_plugin_norm_compliance::LiveRequest::painting(None));
+    let wall = document.walls.iter().find(|wall| wall.load_cases.len() > 1).expect("a wall with a second load case");
+    let selection = semio_s_plugin_norm_app_surface::NormSelection::resolve(&report, None, &[wall.load_cases[1].id.clone()]);
+    let options = semio_s_plugin_norm_structural_scene::projection::ViewOptions::none();
+    let floor = |scene: semio_s_plugin_norm_structural_scene::StructuralScene| scene.entities.into_iter().find(|entity| entity.entity.id == format!("{}:slab-top", wall.id)).expect("the floor of the wall").accessible_detail;
+    let count = wall.load_cases.len();
+    for (scene, number) in [(<crate::En1996Viewer as NormViewerSurface>::view_scene(&document, &report, options), 1), (<crate::En1996Viewer as NormViewerSurface>::view_picked_scene(&document, &report, options, &selection), 2)] {
+        let (detail, id) = (floor(scene), &wall.load_cases[number - 1].id);
+        assert!(detail.en.contains(&format!("Load case {number} of {count}: {id}")) && detail.de.contains(&format!("Lastfall {number} von {count}: {id}")), "{detail:?}");
+    }
+}

@@ -1,0 +1,30 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🟦️.ts
+@@ -2,7 +2,6 @@
+ import {expect,test} from "bun:test";
+ import {join,posix,resolve,win32} from "node:path";
+ import {tmpdir} from "node:os";
+-import {resolveNxTokensInOptions} from "../../../../../../../../../node_modules/nx/dist/src/project-graph/utils/project-configuration/target-merging.js";
+ import corpus from "./🔣️.json" with {type:"json"};
+ import {bindBuildCommandV1,declaredNativeOwnerCommandV1,literalCommandTokensV1,portableBuildCommandV1,portableScriptWordV1} from "../../🟨️.mjs";
+ import {projectSnapshotExecutionV1} from "../../../📸️snapshot/🏃️execution/🟨️.mjs";
+@@ -49,13 +48,11 @@
+  }
+ });
+ 
+-test("Nx admits the portable text and refuses a workspace token inside an option",()=>{
+- const project={root,name:"app"};
+- for(const row of corpus.scripts){
+-  const command=executionOf("native",portableBuildCommandV1(row.authored,checkouts[0]!,at(row),root)).command;
+-  expect(resolveNxTokensInOptions({command},project as never,"app:check"),row.name).toEqual({command});
+- }
+- expect(()=>resolveNxTokensInOptions({command:`${corpus.wrappers.native} repo "{workspaceRoot}/tools/📜️script.ts"`},project as never,"app:check")).toThrow();
++test("no token is left in the portable text, so no build tool rewrites or refuses it",()=>{
++ const token=/\{(?:workspaceRoot|projectRoot|projectName)\}/;
++ expect(corpus.scripts.filter(row=>token.test(row.authored)).length).toBeGreaterThan(1);
++ for(const row of corpus.scripts)for(const kind of ["native","process"] as const)for(const checkout of checkouts)
++  expect(executionOf(kind,portableBuildCommandV1(row.authored,checkout,at(row),root)).command,row.name).not.toMatch(token);
+ });
+ 
+ test("the snapshot projection and the lane rebase leave portable words as they are",()=>{

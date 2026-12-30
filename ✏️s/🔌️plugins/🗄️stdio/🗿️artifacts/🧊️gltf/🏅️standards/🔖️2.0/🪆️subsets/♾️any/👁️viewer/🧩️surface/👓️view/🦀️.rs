@@ -9,6 +9,7 @@ use semio_plugin::Fault;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfDocument, GltfJson, GltfSnapshot};
 use std::collections::BTreeSet;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// 📇️ One command of the manifest: id, English and German name, English and German description, whether it edits the document, and its shortcuts with the argument each one passes.
 pub struct CommandRow {
@@ -179,9 +180,22 @@ fn selection_bounds(snapshot: &GltfSnapshot, selected: &[String], hidden: &BTree
     bounds
 }
 
-fn frame(snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], preset: Option<&str>, document_id: &str) -> GltfViewConfigMutation {
-    let hidden = concealed_of(config, &snapshot.document, document_id);
-    let bounds = selection_bounds(snapshot, selected, &hidden).or_else(|| selection_bounds(snapshot, &(0..snapshot.document.nodes.len()).map(|index| entity_id("node", index)).collect::<Vec<_>>(), &hidden)).unwrap_or(([-1.0; 3], [1.0; 3]));
+fn frame(snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], preset: Option<&str>, document_id: &str, scene: Option<usize>) -> GltfViewConfigMutation {
+    let document = &snapshot.document;
+    let mut hidden = concealed_of(config, document, document_id);
+    let scene = scene.and_then(|index| document.scenes.get(index));
+    if let Some(scene) = scene {
+        let mut visible = BTreeSet::new();
+        for root in &scene.nodes {
+            subtree(document, *root, &mut visible);
+        }
+        hidden.extend((0..document.nodes.len()).filter(|index| !visible.contains(index)));
+    }
+    let roots = || {
+        let indices = scene.map_or_else(|| (0..document.nodes.len()).collect(), |scene| scene.nodes.clone());
+        indices.into_iter().map(|index| entity_id("node", index)).collect::<Vec<_>>()
+    };
+    let bounds = selection_bounds(snapshot, selected, &hidden).or_else(|| selection_bounds(snapshot, &roots(), &hidden)).unwrap_or(([-1.0; 3], [1.0; 3]));
     let direction = match (preset, config.camera.as_slice()) {
         (Some(preset), _) => camera::preset_direction(preset),
         (None, [x, y, z, a, b, c, ..]) => [x - a, y - b, z - c],
@@ -277,16 +291,39 @@ fn json_member<'a>(value: Option<&'a GltfJson>, key: &str) -> Option<&'a GltfJso
 
 const VARIANTS: &str = "KHR_materials_variants";
 
+pub(super) const VARIANT_PAGE_SIZE: usize = 30;
+
+pub(super) fn variants(document: &GltfDocument) -> &[GltfJson] {
+    member_array(json_member(document.extensions.as_ref(), VARIANTS), "variants")
+}
+
+pub(super) fn variant_label(variant: &GltfJson) -> Option<&str> {
+    match json_member(Some(variant), "name") {
+        Some(GltfJson::String(name)) if !name.is_empty() => Some(name),
+        _ => None,
+    }
+}
+
+pub(super) fn variant_pages(count: usize) -> usize {
+    count.div_ceil(VARIANT_PAGE_SIZE).max(1)
+}
+
+fn variant_choice(document: &GltfDocument, index: usize) -> Option<String> {
+    let list = variants(document);
+    let mut stamp = DefaultHasher::new();
+    variant_label(list.get(index)?).hash(&mut stamp);
+    Some(format!("{}:{}:{:x}", entity_id("variant", index), list.len(), stamp.finish()))
+}
+
+pub(super) fn selected_variant(document: &GltfDocument, choice: &str) -> Option<usize> {
+    let (id, _) = choice.split_once(':')?;
+    let index = entity_index(id, "variant")?;
+    variant_choice(document, index).filter(|current| current == choice).map(|_| index)
+}
+
 /// 👗️ The names of the document's material variants, in their order; an unnamed one is named by its number.
 pub fn variant_names(document: &GltfDocument) -> Vec<String> {
-    member_array(json_member(document.extensions.as_ref(), VARIANTS), "variants")
-        .iter()
-        .enumerate()
-        .map(|(index, variant)| match json_member(Some(variant), "name") {
-            Some(GltfJson::String(name)) => name.clone(),
-            _ => index.to_string(),
-        })
-        .collect()
+    variants(document).iter().enumerate().map(|(index, variant)| variant_label(variant).map_or_else(|| index.to_string(), str::to_string)).collect()
 }
 
 /// 🎨️ The names of the variants in which some primitive shows `material`.
@@ -303,7 +340,12 @@ pub fn variants_of_material(document: &GltfDocument, material: usize) -> Vec<Str
     used.into_iter().filter_map(|index| names.get(index).cloned()).collect()
 }
 
-fn view_option(document: &GltfDocument, config: &GltfViewConfig, args: &DslValue) -> Result<GltfViewConfigMutation, Fault> {
+/// 🎬️ The selected preview of this document, when its scene is still present.
+pub fn preview_scene(document: &GltfDocument, config: &GltfViewConfig, document_id: &str) -> Option<usize> {
+    entity_index(lineage::entry(&config.preview_scenes, document_id)?, "scene").filter(|index| *index < document.scenes.len())
+}
+
+fn view_option(document: &GltfDocument, config: &GltfViewConfig, args: &DslValue, document_id: &str) -> Result<GltfViewConfigMutation, Fault> {
     let choice = string(args, "choice").and_then(|choice| choice.split_once(':'));
     let option = choice.map(|(option, _)| option).or_else(|| string(args, "option"));
     let value = choice.map(|(_, value)| value).filter(|value| !value.is_empty()).or_else(|| string(args, "value")).unwrap_or_default().to_string();
@@ -315,7 +357,27 @@ fn view_option(document: &GltfDocument, config: &GltfViewConfig, args: &DslValue
         Some("exposure") => GltfViewConfigMutation::Exposure(number(args, "value").ok_or_else(|| refuse("a number is required"))?.clamp(0.05, 16.0)),
         Some("grid") => GltfViewConfigMutation::GridOff(!config.grid_off),
         Some("projection") => GltfViewConfigMutation::Projection(one_of(&["perspective", "orthographic"])?),
-        Some("variant") if value.is_empty() || variant_names(document).contains(&value) => GltfViewConfigMutation::Variant(value),
+        Some("variant") if value.is_empty() => GltfViewConfigMutation::Variant(value),
+        Some("variant") => {
+            let key = entity_index(&value, "variant").and_then(|at| variant_choice(document, at)).ok_or_else(|| refuse("an existing material variant is required"))?;
+            GltfViewConfigMutation::Variant(key)
+        }
+        Some("variantPage") => {
+            let page = number(args, "value").filter(|page| page.fract() == 0.0 && *page >= 1.0 && *page <= variant_pages(variants(document).len()) as f64).ok_or_else(|| refuse("an existing variant page is required"))?;
+            GltfViewConfigMutation::VariantPage(page as u32)
+        }
+        Some("scene") => {
+            let scene = if value.is_empty() { None } else {
+                let index = entity_index(&value, "scene").filter(|index| *index < document.scenes.len()).ok_or_else(|| refuse("an existing scene is required"))?;
+                Some(entity_id("scene", index))
+            };
+            let previews = if lineage::entry(&config.preview_scenes, document_id) == scene.as_deref() {
+                config.preview_scenes.clone()
+            } else {
+                lineage::stored(&config.preview_scenes, document_id, scene)
+            };
+            GltfViewConfigMutation::PreviewScenes(previews)
+        }
         _ => return Err(refuse("unknown view option")),
     })
 }
@@ -329,7 +391,7 @@ pub fn flattened(args: &DslValue) -> DslValue {
 }
 
 /// 🧠️ The configuration changes of a view command, `None` when `tool` is not one.
-pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str) -> Option<Result<Vec<GltfViewConfigMutation>, Fault>> {
+pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfViewConfig, selected: &[String], document_id: &str, preview: bool) -> Option<Result<Vec<GltfViewConfigMutation>, Fault>> {
     let flat = flattened(args);
     let args = &flat;
     if string(args, "gesture").is_some() && member(args, "abort").is_some() {
@@ -338,6 +400,7 @@ pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfV
     let document = &snapshot.document;
     let count = document.nodes.len();
     let lineage = Lineage::of(config, document_id, count);
+    let scene = || preview.then(|| preview_scene(document, config, document_id)).flatten().or_else(|| scene_assembly::shown_scene(document));
     let folding = || document.nodes.iter().enumerate().filter(|(_, node)| !node.children.is_empty()).filter_map(|(index, _)| u32::try_from(index).ok()).collect::<Vec<_>>();
     let planned = match tool {
         "gltfToggleHidden" => Ok(GltfViewConfigMutation::Hidden(lineage.marked(config, &config.hidden, document_id, &toggled(&hidden_of(config, document_id, count), chosen(args, selected))))),
@@ -354,17 +417,19 @@ pub fn plan(tool: &str, args: &DslValue, snapshot: &GltfSnapshot, config: &GltfV
         "gltfToggleFold" => Ok(GltfViewConfigMutation::Collapsed(lineage.marked(config, &config.collapsed, document_id, &toggled(&folded_of(config, document_id, count), chosen(args, selected))))),
         "gltfCollapseAll" => Ok(GltfViewConfigMutation::Collapsed(lineage.marked(config, &config.collapsed, document_id, &folding()))),
         "gltfExpandAll" => Ok(GltfViewConfigMutation::Collapsed(forget_document(&config.collapsed, document_id))),
-        "gltfSetViewOption" => view_option(document, config, args),
+        "gltfSetViewOption" => view_option(document, config, args, document_id),
         "gltfExportPicture" => picture_request(config, args),
         "gltfSearch" => Ok(GltfViewConfigMutation::Query(string(args, "value").unwrap_or_default().chars().take(128).collect())),
-        "gltfFrameSelection" => Ok(frame(snapshot, config, selected, None, document_id)),
-        "gltfViewPreset" => Ok(frame(snapshot, config, selected, Some(string(args, "view").or_else(|| string(args, "value")).unwrap_or_default()), document_id)),
+        "gltfFrameSelection" => Ok(frame(snapshot, config, selected, None, document_id, scene())),
+        "gltfViewPreset" => Ok(frame(snapshot, config, selected, Some(string(args, "view").or_else(|| string(args, "value")).unwrap_or_default()), document_id, scene())),
         "setCamera" => camera_args(args, config).map(GltfViewConfigMutation::Camera).ok_or_else(|| refuse("a camera pose is required")),
         _ => return None,
     };
     let repair = matches!(tool, "gltfToggleHidden" | "gltfToggleIsolate" | "gltfToggleFold" | "gltfCollapseAll").then(|| lineage.repair(config, document_id)).flatten();
     Some(planned.map(|mutation| {
         let mut changes = match &mutation {
+            GltfViewConfigMutation::PreviewScenes(previews) if previews == &config.preview_scenes => Vec::new(),
+            GltfViewConfigMutation::PreviewScenes(_) => vec![mutation, GltfViewConfigMutation::Camera(Vec::new()), GltfViewConfigMutation::FrameEpoch(config.frame_epoch + 1.0)],
             GltfViewConfigMutation::Projection(_) if config.camera.len() > 7 => vec![mutation, GltfViewConfigMutation::Camera(config.camera[..7].to_vec())],
             GltfViewConfigMutation::Hidden(_) if tool == "gltfShowAll" && lineage::entry(&config.isolated, document_id).is_some() => vec![mutation, GltfViewConfigMutation::Isolated(forget_document(&config.isolated, document_id))],
             _ => vec![mutation],

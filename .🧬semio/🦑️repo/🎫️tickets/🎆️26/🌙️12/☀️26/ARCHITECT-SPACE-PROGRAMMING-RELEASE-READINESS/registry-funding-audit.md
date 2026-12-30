@@ -1,0 +1,3 @@
+# Registry funding audit
+
+While receipt `20261226T203339715Z-7845-us79gv` was still running, snapshot lock refresh warnings listed missing shared-registry crates `acadrust`, `calamine`, `cipher` (locked 0.5.3 unavailable), `comrak`, `dxf`, `geojson`, `json`, `multiversion`, `ply-rs`, `pulldown-cmark`, and `utf_types`. These are first missing packages per lockfile, not a complete transitive inventory. Warnings leave captured locks in place; they do not themselves terminate the pass. The Architect bridge lock refreshed successfully, while the top-level `✏️s` lock warned about `utf_types`, so selected-build impact remains unproven. Each warning recommends `repo run workspace:deps-cargo` with network access. No narrower supported funding command was established.

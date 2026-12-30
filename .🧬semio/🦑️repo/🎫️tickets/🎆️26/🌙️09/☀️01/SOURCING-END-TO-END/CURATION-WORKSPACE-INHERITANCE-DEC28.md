@@ -1,0 +1,5 @@
+# Curation workspace inheritance audit
+
+The domain's explicit package workspace resolves to `✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/Cargo.toml`. At the live read, that root already had table-form workspace dependencies for every direct inherited production entry: CSV, TSV, XLSX base and XLSX base-model, framework artifact-reference and job, JSON, SEMIO, SEMIO base and kit, and ZIP. It also declares serde and serde_json, and workspace package version, edition and rust-version. XLSX base-io is additionally declared. The table-form syntax is `[workspace.dependencies.<name>]`; searching only for inline `name =` would incorrectly report these missing.
+
+The failure may reflect an earlier frozen cut or a concurrent repair; this read does not prove which. Direct inspection establishes no remaining direct omission in this domain at the sampled live state, but no complete transitive workspace closure or Cargo validation was run. Recheck the exact frozen cut and use the owning managed lock-refresh/describe path for validation. No manifest, process or cache was changed.

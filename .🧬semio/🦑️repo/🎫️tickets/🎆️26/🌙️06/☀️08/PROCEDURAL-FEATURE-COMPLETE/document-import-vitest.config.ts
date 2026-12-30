@@ -1,0 +1,1 @@
+export default { test: { include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🧪️tests/🟦️.ts"], environment: "jsdom", maxWorkers: 1, fileParallelism: false }, esbuild: { jsx: "automatic" } };

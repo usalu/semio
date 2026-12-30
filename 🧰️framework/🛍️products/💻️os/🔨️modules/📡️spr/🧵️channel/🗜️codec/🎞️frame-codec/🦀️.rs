@@ -90,6 +90,12 @@ pub async fn encode_app_frame(frame: &AppFrame) -> Vec<u8> {
             protocol::write_bytes(&mut out, diagnostics);
             protocol::write_bytes(&mut out, child_ops);
         }
+        AppFrame::ReplayCoverage { in_reply_to, body } => {
+            assert!(body.len() <= crate::replay_coverage_wire::MAXIMUM_BODY_BYTES, "replay coverage reply exceeds its bound");
+            out.push(36);
+            protocol::write_varint_u64(&mut out, *in_reply_to);
+            protocol::write_bytes(&mut out, body);
+        }
         AppFrame::State { in_reply_to, state } => {
             out.push(35);
             protocol::write_varint_u64(&mut out, *in_reply_to);
@@ -394,6 +400,7 @@ pub async fn decode_app_frame(bytes: &[u8]) -> Result<AppFrame, protocol::Protoc
             AppFrame::DocumentIdentity { in_reply_to, identity: AppDocumentIdentity { app_instance_id, parent_document_id, base_revision: protocol::read_varint_u64(bytes, &mut pos)? } }
         }
         32 => AppFrame::ChildHeads { in_reply_to: protocol::read_varint_u64(bytes, &mut pos)?, entries: read_vec_child_head(bytes, &mut pos)? },
+        36 => { let start = pos; let in_reply_to = protocol::read_varint_u64(bytes, &mut pos)?; let width = ((u64::BITS - in_reply_to.leading_zeros()).div_ceil(7)).max(1) as usize; if pos - start != width { return Err(malformed("replay coverage reply sequence", pos as u64, "noncanonical varint")); } let start = pos; let length = protocol::read_varint_u64(bytes, &mut pos)?; let width = ((u64::BITS - length.leading_zeros()).div_ceil(7)).max(1) as usize; if pos - start != width || length > crate::replay_coverage_wire::MAXIMUM_BODY_BYTES as u64 { return Err(malformed("replay coverage reply length", pos as u64, "noncanonical or oversized")); } pos = start; let body = protocol::read_bytes(bytes, &mut pos)?; AppFrame::ReplayCoverage { in_reply_to, body } },
         35 => AppFrame::State { in_reply_to: protocol::read_varint_u64(bytes, &mut pos)?, state: protocol::read_bytes(bytes, &mut pos)? },
         33 => {
             let in_reply_to = protocol::read_varint_u64(bytes, &mut pos)?;

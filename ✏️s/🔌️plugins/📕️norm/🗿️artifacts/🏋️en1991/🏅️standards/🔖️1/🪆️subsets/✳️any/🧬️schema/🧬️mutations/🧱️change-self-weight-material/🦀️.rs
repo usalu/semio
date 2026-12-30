@@ -13,7 +13,7 @@ pub struct ChangeSelfWeightMaterial {
     pub new_material: String,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSelfWeightMaterial where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_self_weight_material::ChangeSelfWeightMaterial> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSelfWeightMaterial where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeSelfWeightMaterial> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "self-weight-material",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeSelfWeightMaterial
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeSelfWeightMaterial where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_self_weight_material::ChangeSelfWeightMaterial> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeSelfWeightMaterial where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeSelfWeightMaterial> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_self_weight_material::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_self_weight_material::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

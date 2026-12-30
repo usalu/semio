@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "cases": [
+    { "name": "a newer value replaces the older", "events": [["published", 1, "YQ=="], ["published", 2, "Yg=="]], "visible": "Yg==", "closed": false },
+    { "name": "a late older value is dropped", "events": [["published", 2, "Yg=="], ["published", 1, "YQ=="]], "visible": "Yg==", "closed": false },
+    { "name": "the finished document empties the slot", "events": [["published", 1, "YQ=="], ["replaced", 2]], "visible": null, "closed": true },
+    { "name": "cancel drops the preview", "events": [["published", 1, "YQ=="], ["cancelled", 2]], "visible": null, "closed": true },
+    { "name": "failure drops the preview", "events": [["published", 1, "YQ=="], ["failed", 2]], "visible": null, "closed": true },
+    { "name": "nothing is accepted after the end", "events": [["cancelled", 1], ["published", 2, "YQ=="]], "visible": null, "closed": true }
+  ]
+}

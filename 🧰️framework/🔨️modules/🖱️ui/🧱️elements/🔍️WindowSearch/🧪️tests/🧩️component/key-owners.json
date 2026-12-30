@@ -1,0 +1,50 @@
+[
+  {
+    "target": "a",
+    "owner": "first"
+  },
+  {
+    "target": "b",
+    "owner": "second"
+  },
+  {
+    "target": "inactive",
+    "owner": null
+  },
+  {
+    "target": "dialog",
+    "owner": null
+  },
+  {
+    "target": "button",
+    "owner": null
+  },
+  {
+    "target": "outside",
+    "owner": null
+  },
+  {
+    "target": "nested",
+    "owner": "child"
+  },
+  {
+    "target": "body",
+    "owner": null
+  },
+  {
+    "target": "standalone",
+    "owner": "single"
+  },
+  {
+    "target": "slider",
+    "owner": null
+  },
+  {
+    "target": "paused",
+    "owner": null
+  },
+  {
+    "target": "embedded",
+    "owner": null
+  }
+]

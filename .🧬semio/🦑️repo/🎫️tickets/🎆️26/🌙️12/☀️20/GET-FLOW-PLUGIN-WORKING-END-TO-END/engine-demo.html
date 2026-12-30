@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow engine demonstration / Flow-Engine-Demonstration</title>
+<style>body{font:16px system-ui;max-width:70rem;margin:auto;padding:2rem}section{border:1px solid #bbb;padding:1rem;margin:1rem 0}label{display:inline-block;margin:.5rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f8;padding:1rem}button,input,select{font:inherit}</style>
+<label>Language / Sprache <select id="language">
+<option value="">Choose / Bitte wählen</option>
+<option value="en">English</option>
+<option value="de">Deutsch</option>
+</select>
+</label>
+<p id="choose">Choose a language / Bitte eine Sprache wählen</p>
+<main id="app" hidden>
+<h1 data-i18n="title">
+</h1>
+<p data-i18n="scope">
+</p>
+<p id="status" role="status">
+</p>
+<section>
+<h2 data-i18n="flow">
+</h2>
+<label>X <input id="x" type="number" value="0">
+</label>
+<label>Y <input id="y" type="number" value="0">
+</label>
+<label>Zoom <input id="zoom" type="number" min=".1" max="10" step=".1" value="2">
+</label>
+<button id="camera" data-i18n="camera">
+</button>
+<button id="roundtrip" data-i18n="roundtrip">
+</button>
+<pre id="flow-output">
+</pre>
+</section>
+<section>
+<h2 data-i18n="graph">
+</h2>
+<button id="select" data-i18n="select">
+</button>
+<button id="clear" data-i18n="clear">
+</button>
+<pre id="graph-output">
+</pre>
+</section>
+<section>
+<h2>Editor</h2>
+<label>
+<span data-i18n="text">
+</span> <input id="text" value="Länge 17">
+</label>
+<button id="set-text" data-i18n="setText">
+</button>
+<label>
+<span data-i18n="replacement">
+</span> <input id="replace" value="Zahl 17">
+</label>
+<button id="replace-all" data-i18n="replace">
+</button>
+<pre id="editor-output">
+</pre>
+</section>
+</main>
+<script type="module" src="/demo.js">
+</script>
+</html>

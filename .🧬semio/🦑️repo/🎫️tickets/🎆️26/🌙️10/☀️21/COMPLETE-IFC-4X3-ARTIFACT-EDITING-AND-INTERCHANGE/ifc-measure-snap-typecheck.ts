@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {appFile,renderFile,htmlFile,pins,snapAppSource,snapRenderSource,snapHtmlSource} from './ifc-measure-snap-overlay.ts';
+const read=(path:string)=>{const source=readFileSync(path,'utf8');assert.equal(createHash('sha256').update(source).digest('hex'),pins.get(path));return source;},sources=new Map([[appFile,snapAppSource(read(appFile))],[renderFile,snapRenderSource(read(renderFile))]]),html=snapHtmlSource(read(htmlFile));
+const ts:typeof import('typescript')=createRequire(import.meta.url)('typescript'),options={target:ts.ScriptTarget.ES2024,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,allowImportingTsExtensions:true,skipLibCheck:true,strict:true,noEmit:true};
+const host=ts.createCompilerHost(options),readSource=host.getSourceFile.bind(host);host.getSourceFile=(name,language,onError,createNew)=>{const src=sources.get(resolve(name));return src===undefined?readSource(name,language,onError,createNew):ts.createSourceFile(name,src,language,true);};
+const errors=ts.getPreEmitDiagnostics(ts.createProgram([...sources.keys()],options,host));assert.equal(errors.length,0,ts.formatDiagnosticsWithColorAndContext(errors,{getCurrentDirectory:process.cwd,getCanonicalFileName:n=>n,getNewLine:()=> '\n'}));sources.set(htmlFile,html);for(const [path,source] of sources)console.log(JSON.stringify({path,pre:pins.get(path),post:createHash('sha256').update(source).digest('hex')}));

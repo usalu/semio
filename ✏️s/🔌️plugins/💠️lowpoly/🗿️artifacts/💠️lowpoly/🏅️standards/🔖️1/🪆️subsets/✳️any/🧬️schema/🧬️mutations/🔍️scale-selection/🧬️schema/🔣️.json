@@ -115,7 +115,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "hidden",
-        "role": "target",
+        "role": "value",
         "label": {
           "en": "Topology",
           "de": "Topologie"

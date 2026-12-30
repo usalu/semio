@@ -1,0 +1,32 @@
+[
+  {
+    "queue": "queued",
+    "receipt": false,
+    "permit": true,
+    "outcome": "withdrawn"
+  },
+  {
+    "queue": "sent",
+    "receipt": false,
+    "permit": false,
+    "outcome": "inFlight"
+  },
+  {
+    "queue": "sent",
+    "receipt": true,
+    "permit": true,
+    "outcome": "settled"
+  },
+  {
+    "queue": "lost",
+    "receipt": false,
+    "permit": false,
+    "outcome": "inFlight"
+  },
+  {
+    "queue": "lost",
+    "receipt": true,
+    "permit": true,
+    "outcome": "settled"
+  }
+]

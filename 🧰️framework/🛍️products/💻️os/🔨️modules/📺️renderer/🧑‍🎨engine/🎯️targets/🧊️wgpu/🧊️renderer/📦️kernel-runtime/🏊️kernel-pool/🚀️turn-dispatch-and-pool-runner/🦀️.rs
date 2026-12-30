@@ -583,7 +583,7 @@ impl KernelPoolState {
                 if !background_settle::reserve_query_publication(instance) {
                     assert!(self.rejected_events.is_none(), "worker drains the prior rejected event owner before dequeuing another request");
                     self.rejected_events = Some(RejectedKernelEvents { events: std::collections::VecDeque::from([event.into_event()]) });
-                    KernelOutcome::Exchanged(Err("kernel: query publication is already reserved".into()))
+                    KernelOutcome::QueryDeclined
                 } else {
                     let result = self.exchange(instance, vec![event.into_event()], false).await;
                     match background_settle::complete_query_publication(instance, result) {

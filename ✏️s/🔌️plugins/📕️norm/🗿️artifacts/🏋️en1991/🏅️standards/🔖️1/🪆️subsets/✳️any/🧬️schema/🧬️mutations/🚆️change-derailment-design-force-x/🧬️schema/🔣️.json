@@ -31,6 +31,7 @@
     },
     "newDesignForceX": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Design force F_dx along the track (entered)",

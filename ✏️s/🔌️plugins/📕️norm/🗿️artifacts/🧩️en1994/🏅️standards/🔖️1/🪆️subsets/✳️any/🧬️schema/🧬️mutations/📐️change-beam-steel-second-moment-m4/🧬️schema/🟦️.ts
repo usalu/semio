@@ -8,4 +8,4 @@ export interface ChangeBeamSteelSecondMomentM4 {
   newIYM4: number;
 }
 
-export const parseChangeBeamSteelSecondMomentM4: NormWireReader<ChangeBeamSteelSecondMomentM4> = normWireObject<ChangeBeamSteelSecondMomentM4>({ id: normWireRequired(normWireString), newIYM4: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamSteelSecondMomentM4: NormWireReader<ChangeBeamSteelSecondMomentM4> = normWireObject<ChangeBeamSteelSecondMomentM4>({ id: normWireRequired(normWireString), newIYM4: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

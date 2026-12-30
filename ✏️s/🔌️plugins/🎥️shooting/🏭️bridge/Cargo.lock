@@ -10311,6 +10311,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-shooting-mesh-interchange"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-mesh-engine",
+ "semio-framework-pack-json",
+ "semio-framework-replication",
+ "semio-framework-value",
+ "semio-s-artifact-shooting-shooting-inferences",
+]
+
+[[package]]
 name = "semio-s-artifact-shooting-shooting"
 version = "0.1.0"
 dependencies = [
@@ -10971,6 +10982,7 @@ dependencies = [
  "semio-os",
  "semio-os-kernel",
  "semio-plugin",
+ "semio-s-artifact-shooting-mesh-interchange",
  "semio-s-artifact-shooting-shooting-config",
  "semio-s-artifact-shooting-shooting-inferences",
  "semio-s-artifact-shooting-shooting-mut-any",

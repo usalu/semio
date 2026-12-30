@@ -1,0 +1,3 @@
+# Descriptor reuse on cut d92e02334fea
+
+The active canonical owner reported the published descriptor stale because three source files changed, first framework/packages/rust/🦀️.rs, then started the new release emitter build on sealed d92e02334fea. Receipt 20261228T063530553Z-65343-viswh8. Its observed unit-cache misses differ in snapshot frame, extern identities, platform and toolchain (20261228T063519089Z-64822-azhvks). An owner-supported equivalent current-input artifact or legitimate transport was not established; the active build is already progressing. No build, artifact or custody was modified.

@@ -1,0 +1,93 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🧪️fixture/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🧪️fixture/🦀️.rs
+@@ -7,8 +7,15 @@
+ use std::cell::Cell;
+ use std::sync::{Mutex,MutexGuard};
++use std::sync::atomic::{AtomicBool,Ordering};
+ 
+ thread_local!{static OWNED:Cell<bool>=const{Cell::new(false)}}
+ 
+ static SERIAL:Mutex<()>=Mutex::new(());
++/// 🚩️ Set while a scope holds the process-wide arena.
++static HELD:AtomicBool=AtomicBool::new(false);
++/// 🚷️ Whether this thread reaches for an arena that another test's scope holds; refusing it makes a law without its own scope fail every time instead of passing while a neighbour happens to hold one.
++pub fn foreign_ui_arena()->bool{HELD.load(Ordering::Acquire)&&!OWNED.with(Cell::get)}
++/// 🤝️ Lets a helper thread that a law starts use the arena its own scope holds.
++pub fn join_ui_arena(){OWNED.with(|owned|owned.set(true))}
+ /// 🧮️ The logical clock of every scope: a frozen tick that the fixture caller also gives the Source clock, so no host load or wall time can expire a scope.
+ fn clock()->Option<u64>{Some(1)}
+@@ -27,5 +34,5 @@
+   let serial=ui_arena_serial();let stock=stock();let mut caller=OriginalJobFixtureCaller::admit(OperationId(991),Generation(1),stock,clock,SCOPE_DEADLINE_TICKS,1_000_000_000);let mut input=Some(UiArenaLifetime::new(ui_value_arena_registry()));let mut lease=None;
+   for _ in 0..100{if caller.turn(stock,|cx|UiArenaLifetime::admit_source(&mut input,&mut lease,cx)).unwrap(){break}}assert!(input.is_none()&&lease.is_some());
+-  for _ in 0..100_000{if caller.turn(stock,|cx|UiArenaLifetime::advance_on_source(lease.as_mut().unwrap(),cx)).unwrap(){break}}assert!(ui_value_arena_registry().borrow().unwrap().is_some());OWNED.with(|owned|owned.set(true));Self{caller:Some(caller),lease,_serial:Some(serial)}
++  for _ in 0..100_000{if caller.turn(stock,|cx|UiArenaLifetime::advance_on_source(lease.as_mut().unwrap(),cx)).unwrap(){break}}assert!(ui_value_arena_registry().borrow().unwrap().is_some());OWNED.with(|owned|owned.set(true));HELD.store(true,Ordering::Release);Self{caller:Some(caller),lease,_serial:Some(serial)}
+  }
+  /// 🧵️ Runs one funded turn of this scope's own original caller, so a test retires its owners under the very Source that admitted the arena.
+@@ -42,5 +49,5 @@
+ }
+ struct Release;
+-impl Drop for Release{fn drop(&mut self){OWNED.with(|owned|owned.set(false))}}
++impl Drop for Release{fn drop(&mut self){HELD.store(false,Ordering::Release);OWNED.with(|owned|owned.set(false))}}
+ impl UiArenaFixture{
+  /// 🧯️ A close that cannot finish still frees the process-wide registry: the unclosable Source and caller leak, the registry and its handbacks reset, so one failing test never poisons the next.
+@@ -68,3 +75,14 @@
+   drop(UiArenaFixture::new());
+  }
++ #[test]
++ fn a_thread_without_a_scope_is_refused_naming_the_missing_call_while_another_holds_the_arena(){
++  let _owner=UiArenaFixture::new();
++  let refusal=std::thread::spawn(||format!("{:?}",ui_value_arena_registry().borrow_blocking().err())).join().unwrap();
++  for call in ["FixtureUiArena::admit()","UiArenaFixture::new()","join_ui_arena()"]{assert!(refusal.contains(call),"{refusal}");}
++ }
++ #[test]
++ fn a_helper_thread_that_joins_uses_the_arena_its_test_holds(){
++  let _owner=UiArenaFixture::new();
++  std::thread::spawn(||{join_ui_arena();ui_value_arena_registry().borrow_blocking().map(drop)}).join().unwrap().unwrap();
++ }
+ }
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🏟️collection-arena/📌️registration/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🏟️collection-arena/📌️registration/🦀️.rs
+@@ -6,4 +6,8 @@
+ fn fixed(copy_bytes:usize)->RetirementDemand{RetirementDemand{copy_bytes,depth:1,..Default::default()}}
+ fn receipt(d:RetirementDemand)->RetainedCloneProgress{RetainedCloneProgress{copied_items:1,copied_bytes:d.copy_bytes,..Default::default()}}
++#[cfg(any(test,feature="testkit"))]
++const UNREGISTERED:&str="UI arena has no accepting lifetime registration on this thread: admit it with semio_plugin::artifact_app_laws::FixtureUiArena::admit() or semio_ui_contract_values::testkit::UiArenaFixture::new(), or call join_ui_arena() first in a helper thread the test starts";
++#[cfg(not(any(test,feature="testkit")))]
++const UNREGISTERED:&str="UI arena has no accepting lifetime registration";
+ struct RegisteredArena{pointer:usize,epoch:u64,closing:bool}
+ /// 🛡️ One allocation-free poisoning lock protects both the unique publication pointer and each live borrowed arena access, so the resident static registry never lazily boxes a platform mutex outside any receipt.
+@@ -25,7 +29,7 @@
+  #[cfg(any(test,feature="testkit"))]
+  pub fn abandon(&'static self){let mut guard=self.lock();guard.pointer=0;guard.closing=false;guard.epoch=guard.epoch.wrapping_add(1);retirement::UI_VALUE_HANDBACKS.abandon();self.clear_poison()}
+- pub fn borrow(&'static self)->Result<Option<UiArenaBorrow>,ValueError>{let Some(guard)=self.try_lock()else{return Ok(None)};if self.is_poisoned(){return Err(invalid())}if guard.pointer==0||guard.closing{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"UI arena has no accepting lifetime registration"))}Ok(Some(UiArenaBorrow{guard}))}
++ pub fn borrow(&'static self)->Result<Option<UiArenaBorrow>,ValueError>{#[cfg(any(test,feature="testkit"))]{if std::ptr::eq(self,&UI_ARENA_REGISTRY)&&crate::testkit::foreign_ui_arena(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,UNREGISTERED))}}let Some(guard)=self.try_lock()else{return Ok(None)};if self.is_poisoned(){return Err(invalid())}if guard.pointer==0||guard.closing{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,UNREGISTERED))}Ok(Some(UiArenaBorrow{guard}))}
+  /// 🔒️ Borrows the same registered backing for an existing synchronous arena operation.
+- pub fn borrow_blocking(&'static self)->Result<UiArenaBorrow,ValueError>{let guard=self.lock();if self.is_poisoned(){return Err(invalid())}if guard.pointer==0||guard.closing{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"UI arena has no accepting lifetime registration"))}Ok(UiArenaBorrow{guard})}
++ pub fn borrow_blocking(&'static self)->Result<UiArenaBorrow,ValueError>{#[cfg(any(test,feature="testkit"))]{if std::ptr::eq(self,&UI_ARENA_REGISTRY)&&crate::testkit::foreign_ui_arena(){return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,UNREGISTERED))}}let guard=self.lock();if self.is_poisoned(){return Err(invalid())}if guard.pointer==0||guard.closing{return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,UNREGISTERED))}Ok(UiArenaBorrow{guard})}
+ }
+ pub static UI_ARENA_REGISTRY:UiArenaRegistry=UiArenaRegistry::new();
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/🦀️.rs
+@@ -105,5 +105,5 @@
+ pub mod testkit {
+     pub use super::{fixed_list::*, fixed_map_and_bytes::*, collection_arena::*, ui_list::*, ui_map::*, retirement::*};
+-    pub use super::test_arena::{UiArenaFixture, ui_arena_serial};
++    pub use super::test_arena::{UiArenaFixture, ui_arena_serial, foreign_ui_arena, join_ui_arena};
+ }
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/♻️retirement/🧪️tests/♻️retirement/🦀️.rs
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🌱️values/♻️retirement/🧪️tests/♻️retirement/🦀️.rs
+@@ -215,4 +215,5 @@
+         let (release_tx, release_rx) = std::sync::mpsc::channel();
+         let holder = std::thread::spawn(move || {
++            join_ui_arena();
+             let _guard = ui_value_arena_registry().borrow_blocking().unwrap();
+             ready_tx.send(()).unwrap();
+@@ -247,5 +248,6 @@
+     let holder_released = released.clone();
+     let holder = std::thread::spawn(move || {
+-        let _guard = ui_value_arena_registry().borrow_blocking().unwrap();
++        join_ui_arena();
++            let _guard = ui_value_arena_registry().borrow_blocking().unwrap();
+         ready_tx.send(()).unwrap();
+         let _ = release_rx.recv_timeout(std::time::Duration::from_millis(200));

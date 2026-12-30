@@ -6,7 +6,7 @@ import type { ToolRunTraceRecordStore } from "../../⏯️tool-run-trace/🟦️
 import { ToolRunTraceLayer } from "../⏯️tool-run-trace/🟦️.tsx";
 import { type WorldMeshRecord } from "../🔭️scene-schema/🟦️.ts";
 import { geometryFromMesh } from "../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
-import { ToolRunTraceGlbGeometry, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel } from "../🧩️glb-surface/🟦️.tsx";
+import { ToolRunTraceGlbGeometry, resetWorldGlbCache, retainWorldGlbSource, worldGlbSourceCanCancel, openWorldGlbSource } from "../🧩️glb-surface/🟦️.tsx";
 
 //#region 🔖️World3dHost
 //#region WorldSceneParsing
@@ -38,7 +38,7 @@ export function WorldToolRunTrace({ lane, meshes, trace, focus }: { readonly lan
   return (
     <>
       {urls.map((url) => (
-        <WorldMeshAsset key={url} url={url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel}>
+        <WorldMeshAsset key={url} url={url} resetCache={resetWorldGlbCache} retainSource={retainWorldGlbSource} canCancelSource={worldGlbSourceCanCancel} openSource={openWorldGlbSource}>
           <ToolRunTraceGlbGeometry url={url} onGeometry={onGeometry} />
         </WorldMeshAsset>
       ))}

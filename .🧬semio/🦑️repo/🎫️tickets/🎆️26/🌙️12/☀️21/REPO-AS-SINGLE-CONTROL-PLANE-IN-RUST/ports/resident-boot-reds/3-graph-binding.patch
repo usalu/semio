@@ -1,0 +1,27 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/👷️worker.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/👷️worker.ts
+@@ -45,7 +45,7 @@
+ const{withResidentSliceNativeRecheckV1}=await import("./🪟️recheck/🟦️.ts");
+ const{publishBuildBootstrapSourcesV1}=await import("../../../../🚀️bootstrap/🟦️.ts");
+ const{buildBackendCompactGraphV1,buildBackendDefaultIdV1}=await import("../../../../🔌️backends/🟦️.ts"),{loadBuildBackendV1}=await import("../../../../🔌️backends/🚚️loading/🟦️.ts");
+-const{sealedGenerationPinV1}=await import("../../../../🕸️graph/🟦️.ts"),{onGenerationProgressV1}=await import("../../../../🕸️graph/🕰️generations/🔌️load/🟨️.mjs");
++const{sealedGenerationPinV1,layerVerdictCountsV1,closureCollectionsV1,closureEntryCountsV1,flushClosureGraphsV1}=await import("../../../../🕸️graph/🟦️.ts"),{onGenerationProgressV1}=await import("../../../../🕸️graph/🕰️generations/🔌️load/🟨️.mjs");
+ const{inferenceCacheSizesV1,observationCollectionsV1}=await import("../../../../👁️observation/🟨️.mjs");
+ const{snapshotTextV1}=await import("../../../../📸️snapshot/📖️texts/🟦️.ts");
+ const{boundedCacheStatsV1}=await import("../../../../🧊️bounded/🟨️.mjs"),{graphStringInternerV1}=await import("../../../../🧠️memory/🟨️.mjs");
+@@ -53,7 +53,6 @@
+ report.registerSliceCollectionsV1("bounded",()=>boundedCacheStatsV1().map((row:{name:string;entries:number;bytes:number})=>({name:"bounded:"+row.name,entries:row.entries,bytes:row.bytes})));
+ report.registerSliceCollectionsV1("interner",()=>{const row=graphStringInternerV1.stats();return[{name:"memory:graphStringInterner",entries:row.entries,bytes:row.characters*2+row.entries*48}];});
+ report.registerSliceReportSourceV1("caches",()=>inferenceCacheSizesV1());
+-const{layerVerdictCountsV1,closureCollectionsV1,closureEntryCountsV1}=await import("../../../../🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs");
+ report.registerSliceCollectionsV1("closure",()=>closureCollectionsV1());
+ report.registerSliceReportSourceV1("layers",()=>layerVerdictCountsV1());
+ report.registerSliceReportSourceV1("closureCounts",()=>closureEntryCountsV1());
+@@ -97,7 +96,6 @@
+       return withResidentSliceNativeRecheckV1(original,control,async()=>{
+        leave();
+        const graph=await loadBuildInvocationGraphV1(workerData.root,workerData.arguments,original,original,control,false,undefined,workerData.graphPolicy,buildBackendCompactGraphV1(tool),externalInputs,workerData.selection,workerData.sourceRoot);
+-       const {flushClosureGraphsV1}=await import("../../../../🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs");
+        await flushClosureGraphsV1(control.signal);
+        return graph;
+       });

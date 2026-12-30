@@ -1,6 +1,6 @@
 #!/bin/zsh
 # usage: regen-descriptors.sh [metal wood robotic concrete demonstrator process]   (default: all)
-# Emit via SEMIO_DESCRIBE_EMIT_DIR, copy the pair, then run descriptor_is_fresh again in the same binary. Run under: repo capacity run --memory=4096 --cpu=2 -- <this>
+# Emit via SEMIO_DESCRIBE_EMIT_DIR, copy the pair, then run descriptor_is_fresh again in the same binary. Every cargo runs through `repo cargo`.
 R=/Users/ueli/Documents/semio
 T="$R/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END"
 export PATH="$R/.cache/b/t/m/bun/90987a3a16d7db556d886ac3d551e7b6d3edf0a1cf43acaed622e8676be1d12f:$HOME/.bun/bin:$PATH"
@@ -22,7 +22,7 @@ for c in "$@"; do
     *) echo "unknown $c"; rc=2; continue;;
   esac
   rm -rf "$EMIT/$c"; mkdir -p "$EMIT/$c"
-  (cd "$W" && CARGO_TERM_COLOR=never SEMIO_DESCRIBE_EMIT_DIR="$EMIT/$c" "$T/hub-cargo.sh" test -p "$K" --lib descriptor_is_fresh) > "$LOG/emit-$c.txt" 2>&1; e1=$?
+  (cd "$W" && CARGO_TERM_COLOR=never SEMIO_DESCRIBE_EMIT_DIR="$EMIT/$c" repo cargo --store=shared --configuration=prototype --parallelism=${GATE_JOBS:-3} -- test -p "$K" --lib descriptor_is_fresh) > "$LOG/emit-$c.txt" 2>&1; e1=$?
   echo "$c emit exit $e1"
   executable=$(sed -n 's/^ *Running unittests .* (\(.*\))$/\1/p' "$LOG/emit-$c.txt" | tail -1)
   if [ ! -x "$executable" ]; then echo "$c: no descriptor test executable"; rc=1; continue; fi

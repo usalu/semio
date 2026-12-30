@@ -152,11 +152,27 @@ impl WindowTransientOwner for ReplacementWindow {
     }
 }
 
+struct SameKindDifferentWindow;
+
+impl WindowTransientOwner for SameKindDifferentWindow {
+    const WINDOW_KIND_ID: &'static str = ReplacementWindow::WINDOW_KIND_ID;
+    type State = <ReplacementWindow as WindowTransientOwner>::State;
+    type Mutation = <ReplacementWindow as WindowTransientOwner>::Mutation;
+    fn owners_birth_demands() -> RetirementDemand { ReplacementWindow::owners_birth_demands() }
+    fn build_owners() -> WindowTransientOwnerBundle<Self::State, Self::Mutation> { ReplacementWindow::build_owners() }
+}
+
 fn retained_window_input_replacement_rejects_old_authority_and_publication_body(cx: &mut semio_framework_job::StepContext<'_>) {
     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🪟️retained-window-input/🔣️.json")).unwrap();
     let expected = &fixture["documentReplacement"];
+    let borrow = &fixture["borrowCommitted"];
+    let document_generation = borrow["documentGeneration"].as_u64().unwrap();
+    let wrong_generation = borrow["wrongDocumentGeneration"].as_u64().unwrap();
     let mut old = WindowTransientOwnerRegistry::default();
+    assert!(old.borrow_committed::<ReplacementWindow>("canvas-left", document_generation).is_none());
     old.register::<ReplacementWindow>().unwrap();
+    assert!(old.borrow_committed::<ReplacementWindow>("canvas-left", document_generation).is_none());
+    assert!(old.borrow_committed::<ReplacementWindow>("canvas-left", wrong_generation).is_none());
     let view = |id: &str| ViewModel {
         window_id: Some(id.into()),
         window_instances: ["canvas-left", "canvas-right"].map(|id| semio_framework::ViewWindowInstance { id: id.into(), window_kind_id: "canvas".into() }).into(),
@@ -180,7 +196,18 @@ fn retained_window_input_replacement_rejects_old_authority_and_publication_body(
             }
         }
         assert!(publication.terminal_is_empty());
-        let observed=old.capture(Some(&view(id))).unwrap().unwrap(); assert_eq!(observed.snapshot.get::<ReplacementWindow>().unwrap().revision, revision.as_u64().unwrap()); crate::window_mutation_tests::tests::close_with(observed,||{let demand=old.maintenance_demands(4096).unwrap();funded_original(quoted(demand,1),|effect|old.maintenance_step(effect)).unwrap();}); crate::window_mutation_tests::tests::close_with(authority,||{let demand=old.maintenance_demands(4096).unwrap();funded_original(quoted(demand,1),|effect|old.maintenance_step(effect)).unwrap();});
+        let observed=old.capture(Some(&view(id))).unwrap().unwrap();
+        let ((generation, borrowed), allocation) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| old.borrow_committed::<ReplacementWindow>(id, document_generation).unwrap());
+        assert_eq!(allocation.requested_bytes, borrow["requestedBytes"].as_u64().unwrap() as usize);
+        assert_eq!(generation, observed.generation);
+        assert_eq!(borrowed.revision, revision.as_u64().unwrap());
+        assert!(old.borrow_committed::<ReplacementWindow>(id, wrong_generation).is_none());
+        assert_eq!(old.borrow_committed::<SameKindDifferentWindow>(id, document_generation).is_none(), borrow["sameKindDifferentOwnerReturnsNone"].as_bool().unwrap());
+        assert!(old.borrow_committed::<ReplacementWindow>(borrow["missingWindow"].as_str().unwrap(), document_generation).is_none());
+        assert_eq!(observed.snapshot.get::<ReplacementWindow>().unwrap().revision, revision.as_u64().unwrap()); crate::window_mutation_tests::tests::close_with(observed,||{let demand=old.maintenance_demands(4096).unwrap();funded_original(quoted(demand,1),|effect|old.maintenance_step(effect)).unwrap();}); crate::window_mutation_tests::tests::close_with(authority,||{let demand=old.maintenance_demands(4096).unwrap();funded_original(quoted(demand,1),|effect|old.maintenance_step(effect)).unwrap();});
+    }
+    for (id, revision) in expected["before"].as_object().unwrap() {
+        assert_eq!(old.borrow_committed::<ReplacementWindow>(id, document_generation).unwrap().1.revision, revision.as_u64().unwrap());
     }
     let authority = old.capture(Some(&view("canvas-left"))).unwrap().unwrap();
     let mut pending = old.begin(semio_framework_job::OperationId(2), &authority, mutation("canvas-left", 9)).unwrap();
@@ -418,4 +445,49 @@ fn retained_window_input_refresh_admits_live_generation_after_a_committed_write(
     let fuel = context.fuel_remaining();
     drop(context);
     caller.retire(fuel).expect("original caller paid terminal retirement");
+}
+
+#[test]
+fn render_target_captures_only_the_declared_attached_window() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("render-target.json")).unwrap();
+    let mut registry = WindowTransientOwnerRegistry::default();
+    registry.register::<ReplacementWindow>().unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        for (id, kind) in [("left", "canvas"), ("right", "canvas"), ("side", "panel"), ("other", "unknown")] {
+            view.window_instances.push(semio_framework::ViewWindowInstance { id: id.into(), window_kind_id: kind.into() });
+        }
+        view.window_id = row["source"].as_str().map(str::to_string);
+        view.active_utility_id = Some("stale".into());
+        view.active_utility_by_window_id.insert("right".into(), None);
+        let target = row["target"].as_str().map(|id| (id, row["kind"].as_str().unwrap()));
+        let own = registry.capture(Some(&view)).unwrap();
+        if row["source"] == "left" && row["target"] == "right" {
+            assert_eq!(own.as_ref().map(|value| value.snapshot.window_id()), Some("left"));
+        }
+        match registry.capture_for_render(&view, target) {
+            Ok(capture) => {
+                assert!(row["error"].is_null());
+                assert_eq!(capture.as_ref().map(|value| value.snapshot.window_id()), row["captured"].as_str());
+                if row["source"] == "left" && row["target"] == "right" {
+                    let history = semio_plugin_decl_views::history_view::HistoryView::empty();
+                    let doc = semio_plugin_decl_views::ArtifactView::new(&(), &history).with_linked_window_transient(capture.as_ref().map(|value| &value.snapshot));
+                    assert_eq!(doc.linked_window_transient().map(|value| value.window_id()), Some("right"));
+                    assert_eq!(own.as_ref().map(|value| value.snapshot.window_id()), Some("left"));
+                }
+            }
+            Err(fault) => {
+                assert!(row["captured"].is_null());
+                assert_eq!(Some(fault.code.0.as_str()), row["error"].as_str());
+            }
+        }
+        assert_eq!(view.window_id.as_deref(), row["source"].as_str());
+        assert_eq!(view.active_utility_by_window_id.get("right"), Some(&None));
+        std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+    }
+    for _ in 0..65_536 {
+        if registry.terminal_is_empty() { break; }
+        funded_original(original_transient_grant(), |effect| registry.close_step(effect)).unwrap();
+    }
+    assert!(registry.terminal_is_empty());
 }

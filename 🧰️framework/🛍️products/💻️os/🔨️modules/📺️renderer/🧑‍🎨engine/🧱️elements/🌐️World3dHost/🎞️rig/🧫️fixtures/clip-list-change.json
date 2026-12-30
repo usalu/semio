@@ -1,0 +1,217 @@
+{
+  "time": 0.75,
+  "duration": 2,
+  "tracks": {
+    "lead": {
+      "name": "Turn",
+      "values": [
+        0,
+        0,
+        0,
+        4,
+        0,
+        0
+      ]
+    },
+    "active": {
+      "name": "Turn",
+      "values": [
+        10,
+        0,
+        0,
+        14,
+        0,
+        0
+      ]
+    },
+    "next": {
+      "name": "Depart",
+      "values": [
+        20,
+        0,
+        0,
+        24,
+        0,
+        0
+      ]
+    },
+    "clone": {
+      "name": "Turn",
+      "values": [
+        10,
+        0,
+        0,
+        14,
+        0,
+        0
+      ]
+    },
+    "renamed": {
+      "name": "Turn revised",
+      "values": [
+        10,
+        0,
+        0,
+        14,
+        0,
+        0
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "deleting an earlier clip follows the selected track",
+      "before": [
+        "lead",
+        "active",
+        "next"
+      ],
+      "after": [
+        "active",
+        "next"
+      ],
+      "selected": 1,
+      "expected": 0,
+      "playing": true
+    },
+    {
+      "name": "deleting the selected clip stops before using another index",
+      "before": [
+        "lead",
+        "active",
+        "next"
+      ],
+      "after": [
+        "lead",
+        "next"
+      ],
+      "selected": 1,
+      "expected": 0,
+      "playing": false
+    },
+    {
+      "name": "inserting an earlier clip follows the selected track",
+      "before": [
+        "active",
+        "next"
+      ],
+      "after": [
+        "lead",
+        "active",
+        "next"
+      ],
+      "selected": 0,
+      "expected": 1,
+      "playing": true
+    },
+    {
+      "name": "deleting one identical clip drops ambiguous playback",
+      "before": [
+        "active",
+        "active",
+        "next"
+      ],
+      "after": [
+        "active",
+        "next"
+      ],
+      "selected": 1,
+      "expected": 0,
+      "playing": false
+    },
+    {
+      "name": "an exact duplicate introduced at another index drops ambiguous playback",
+      "before": [
+        "active",
+        "next"
+      ],
+      "after": [
+        "active",
+        "active",
+        "next"
+      ],
+      "selected": 0,
+      "expected": 0,
+      "playing": false
+    },
+    {
+      "name": "matching clip names still require matching keyframes",
+      "before": [
+        "active",
+        "next"
+      ],
+      "after": [
+        "lead",
+        "next",
+        "active"
+      ],
+      "selected": 0,
+      "expected": 2,
+      "playing": true
+    },
+    {
+      "name": "a paused selected clip keeps its scrubbed pose after an earlier deletion",
+      "before": [
+        "lead",
+        "active",
+        "next"
+      ],
+      "after": [
+        "active",
+        "next"
+      ],
+      "selected": 1,
+      "expected": 0,
+      "playing": false,
+      "paused": true
+    },
+    {
+      "name": "authoritative animation IDs keep the selected duplicate after an earlier deletion",
+      "stable": true,
+      "before": [
+        "active",
+        "clone",
+        "next"
+      ],
+      "after": [
+        "clone",
+        "next"
+      ],
+      "selected": 1,
+      "expected": 0,
+      "playing": true
+    },
+    {
+      "name": "an authoritative animation identity cannot transfer to an identical replacement",
+      "stable": true,
+      "before": [
+        "clone",
+        "next"
+      ],
+      "after": [
+        "active",
+        "next",
+        "lead"
+      ],
+      "selected": 0,
+      "expected": 0,
+      "playing": false
+    },
+    {
+      "name": "an authoritative clip keeps playing when renamed and moved",
+      "stable": true,
+      "before": [
+        "lead",
+        "active",
+        "next"
+      ],
+      "after": [
+        "renamed",
+        "next"
+      ],
+      "selected": 1,
+      "expected": 0,
+      "playing": true
+    }
+  ]
+}

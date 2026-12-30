@@ -1,0 +1,64 @@
+[
+  {
+    "plan": {
+      "curve": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          4.0,
+          0.0
+        ]
+      ],
+      "elements": [
+        {
+          "partId": "beam",
+          "copy": 1,
+          "start": [
+            0.0,
+            0.0
+          ],
+          "end": [
+            2.0,
+            0.0
+          ],
+          "pinnedDistance": null
+        }
+      ],
+      "gap": 0.0
+    },
+    "source": "linear-v1:2afd63ed064d2af91fe7fb972c038c95d88832a9b3f727e14060e9598091332e"
+  },
+  {
+    "plan": {
+      "curve": [
+        [
+          -0.0,
+          1.25
+        ],
+        [
+          3.5,
+          -2.0
+        ]
+      ],
+      "elements": [
+        {
+          "partId": "λ",
+          "copy": 9,
+          "start": [
+            -1.0,
+            2.0
+          ],
+          "end": [
+            3.0,
+            4.0
+          ],
+          "pinnedDistance": 0.0
+        }
+      ],
+      "gap": 0.5
+    },
+    "source": "linear-v1:b812a29d20a25cf65861f77b1fe35ece31254643bf1983745b4e9470eb79aa4c"
+  }
+]

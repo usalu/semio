@@ -27,7 +27,7 @@
      "implementation-refresh",
      "stale-daemon",
      "fsmonitor-daemons",
-     "repository-partitions"
+     "repository-partitions", "source-snapshots"
     ],
     "implementation": {
      "variable": "SEMIO_REPO_SEAL",
@@ -769,6 +769,7 @@
       "de": "Die Cache-Sammlung ließ {free} frei und fand weniger als {step}: sie startet erneut, wenn der freie Platz um {step} oder unter {step} fällt, die Untergrenze sich ändert oder nach {hours} h."
      },
      "item.cache-images-done": {"en": "The cache collection of the images ended: {own} given back by its own count; the free space of the host volume changed by {bytes}, others write too.", "de": "Die Cache-Bereinigung der Images ist beendet: {own} nach eigener Zählung zurückgegeben; der freie Platz des Hostvolumes änderte sich um {bytes}, auch andere schreiben."},
+     "item.fact": {"en": "{reason}: {path}", "de": "{reason}: {path}"},
      "item.host-free": {"en": "Host volume free space, measured (others write too): {path}.", "de": "Freier Platz des Hostvolumes, gemessen (auch andere schreiben): {path}."},
      "item.cache-images-evidence": {
       "en": "Cache images: host free {before} before, {after} after; retired {retired}; {held} retired image(s) still attached or held open.",
@@ -779,7 +780,23 @@
       "de": "das Image ist nach der Sammlung weiterhin über seinem Limit: es wurde nicht entfernt (ein Halter, ein lebender Link oder ein Journal ohne Entfernung)"
      },
      "reason.host-free-measured": {"en": "the free bytes of the host volume before and after; others write too, so this is not what the class gave back", "de": "die freien Bytes des Hostvolumes vorher und nachher; auch andere schreiben, deshalb ist das nicht, was die Klasse zurückgegeben hat"},
+     "reason.cut-idle": {"en": "an idle source cut: not among the newest, unused beyond the age limit, held by nobody", "de": "ein ruhender Quellschnitt: nicht unter den neuesten, länger als die Altersgrenze unbenutzt, von niemandem gehalten"},
+     "reason.cut-lease": {"en": "a command holds it by a lease", "de": "ein Befehl hält ihn mit einer Lease"},
+     "reason.cut-in-use": {"en": "a process stands in it or holds one of its files open", "de": "ein Prozess steht darin oder hält eine seiner Dateien offen"},
+     "reason.cut-newest": {"en": "among the newest, which always stay", "de": "unter den neuesten, die immer bleiben"},
+     "reason.cut-young": {"en": "used within the age limit", "de": "innerhalb der Altersgrenze benutzt"},
+     "reason.cut-mount": {"en": "a volume is mounted on it or below it", "de": "auf oder unter ihm ist ein Volume eingehängt"},
+     "reason.cut-reader": {"en": "a live process reads it", "de": "ein lebender Prozess liest ihn"},
+     "reason.cut-busy": {"en": "another command took or changed it meanwhile", "de": "ein anderer Befehl hat ihn inzwischen übernommen oder verändert"},
+     "reason.cut-named": {"en": "named to be kept", "de": "zum Behalten benannt"},
+     "reason.cut-unknown": {"en": "its use cannot be told, so it stays", "de": "seine Nutzung lässt sich nicht feststellen, deshalb bleibt er"},
+     "reason.cut-estimate": {"en": "cuts that go: the space really freed lies between the blocks they own alone and all the blocks they allocate, which clones share", "de": "Schnitte, die gehen: der wirklich frei werdende Platz liegt zwischen den Blöcken, die ihnen allein gehören, und allen belegten Blöcken, die Klone teilen"},
+     "reason.cut-upper-bound": {"en": "an upper bound only: this system cannot tell which blocks the cuts own alone, and clones share blocks", "de": "nur eine Obergrenze: dieses System kann nicht sagen, welche Blöcke den Schnitten allein gehören, und Klone teilen Blöcke"},
+     "reason.cut-measured": {"en": "free bytes of the volume before and after; others write too", "de": "freie Bytes des Volumes vorher und nachher; auch andere schreiben"},
      "reason.nothing-due": {"en": "no image was due: nothing to retire and nothing to give back", "de": "kein Image war fällig: nichts zu verwerfen und nichts zurückzugeben"},
+     "reason.removed-entries": {"en": "cache entries removed inside the declared areas; their host bytes come back through a give-back", "de": "in den deklarierten Bereichen entfernte Cache-Einträge; ihre Host-Bytes kommen über eine Rückgabe zurück"},
+     "reason.removed-content-store": {"en": "removed from the content store; made again or fetched again when needed", "de": "aus dem Inhaltsspeicher entfernt; wird bei Bedarf neu erzeugt oder neu geholt"},
+     "reason.removed-bound": {"en": "removed because it grew past its machine bound", "de": "entfernt, weil es seine Grenze auf dieser Maschine überschritten hatte"},
      "reason.content-store-total": {"en": "everything in the content store of this machine, as its last collection counted it", "de": "alles im Inhaltsspeicher dieser Maschine, wie seine letzte Bereinigung es gezählt hat"},
      "reason.content-store-pinned": {"en": "pinned in the content store: stays until the pin is released", "de": "im Inhaltsspeicher angepinnt: bleibt, bis der Pin freigegeben wird"},
      "reason.content-store-held": {"en": "held by live entries of the unit cache: goes only when the store is above its own cap", "de": "von lebenden Einträgen des Unit-Caches gehalten: geht nur, wenn der Speicher über seiner eigenen Grenze liegt"},

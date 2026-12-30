@@ -1,0 +1,1 @@
+export default { test: { environment: "jsdom", maxWorkers: 1, include: [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️23/NOTE-INFINITE-CANVAS-PRODUCTION-READY/🧪️task-cancel-focus-red.test.tsx", "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧵️TaskManager/🧪️tests/🧩️component/🟦️.tsx"] } };

@@ -1,0 +1,266 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 03:17:48
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 03:17:48
+@@ -219,3 +219,6 @@
+         caller.retire(stock());
+     }
+ }
++
++#[path = "📏️grant-measurement.rs"]
++mod grant_measurement;
+--- /dev/null	2026-12-23 03:18:08
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📏️grant-measurement.rs	2026-12-23 03:18:07
+@@ -0,0 +1,230 @@
++//! 📏️ Records, unit by unit, what a retained kernel job quoted, what the allocator recorded and what the turn granted.
++//! Ignored by default; `SEMIO_GRANT_SIDES=16,4096` chooses the prism sizes.
++
++use super::*;
++use semio_s_spatial_kernel_semio_session::{geometry_dict, map_kernel_error};
++use std::collections::BTreeMap;
++
++const KERNEL_QUOTE_FLOOR: usize = 1 << 20;
++const CROSSING_STOCK: usize = 64 << 20;
++
++fn wide() -> Grant {
++    Grant { maximum_items: usize::MAX >> 4, maximum_copy_bytes: usize::MAX >> 4, maximum_capacity_bytes: usize::MAX >> 4, maximum_release_bytes: usize::MAX >> 4, maximum_depth: 4096 }
++}
++
++fn turn_grant(copy_bytes: usize) -> Grant {
++    Grant { maximum_items: 1, maximum_copy_bytes: copy_bytes, maximum_capacity_bytes: 1 << 30, maximum_release_bytes: 1 << 31, maximum_depth: 4096 }
++}
++
++#[derive(Default)]
++struct Tally {
++    units: usize,
++    quoted: usize,
++    allocated: usize,
++    quoted_release: usize,
++    released: usize,
++    held: usize,
++    micros: u128,
++}
++
++#[derive(Default)]
++struct Report {
++    violations: Vec<String>,
++    unfinished: Vec<String>,
++    factor: f64,
++    floor: usize,
++    ceiling: usize,
++}
++
++impl Report {
++    fn check(&mut self, at: &str, quoted: (usize, usize), used: (usize, usize)) {
++        if used.0 > quoted.0 { self.violations.push(format!("{at}: allocated {} above quote {}", used.0, quoted.0)); }
++        if used.1 > quoted.1 { self.violations.push(format!("{at}: released {} above quote {}", used.1, quoted.1)); }
++        if quoted.0 > CROSSING_STOCK || quoted.1 > CROSSING_STOCK { self.violations.push(format!("{at}: quote {quoted:?} above a {CROSSING_STOCK} byte stock")); }
++    }
++}
++
++fn prism(session: &Session, sides: usize, radius: f64, height: f64) -> Dictionary {
++    let corners: Vec<[f64; 3]> = (0..sides).map(|index| {
++        let angle = std::f64::consts::TAU * index as f64 / sides as f64;
++        [radius * angle.cos(), radius * angle.sin(), 0.0]
++    }).collect();
++    session.with_kernel(|kernel| {
++        let face = kernel.planar_face_from_points_sync(&corners).map_err(|error| map_kernel_error(&error))?;
++        let solid = kernel.extrude_sync(&face, [0.0, 0.0, 1.0], height).map_err(|error| map_kernel_error(&error))?;
++        geometry_dict(kernel, &solid)
++    }).unwrap()
++}
++
++fn selection(registry: &Registry, session: &Session, solid: &Dictionary, select: &str, height: f64) -> (&'static str, Value) {
++    let (port, operator, measure) = match select {
++        "verticalEdge" => ("edges", "brep.measure.length", "length"),
++        _ => ("faces", "brep.measure.area", "area"),
++    };
++    let holder = Dictionary::new().insert("geometry", Value::Dictionary(solid.clone()));
++    let parts = session.with_kernel(|kernel| {
++        let shape = semio_s_spatial_kernel_semio_session::read_geometry(&holder, "geometry")?;
++        let topology = kernel.deconstruct_sync(&shape).map_err(|error| map_kernel_error(&error))?;
++        let handles = if port == "edges" { topology.edges } else { topology.faces };
++        handles.iter().map(|handle| geometry_dict(kernel, handle)).collect::<Result<Vec<_>, _>>()
++    }).unwrap();
++    let measured: Vec<f64> = parts.iter().map(|part| {
++        let output = registry.dispatch_cold(operator, Dictionary::new().insert("geometry", Value::Dictionary(part.clone()))).unwrap();
++        semio_s_spatial_kernel_semio_session::read_channel_number(&output, measure).unwrap()
++    }).collect();
++    let largest = measured.iter().copied().fold(0.0, f64::max);
++    let chosen: Vec<&Dictionary> = if port == "edges" {
++        parts.iter().zip(&measured).filter(|(_, length)| (**length - height).abs() < 1e-9).map(|(part, _)| part).take(1).collect()
++    } else {
++        parts.iter().zip(&measured).filter(|(_, area)| **area < largest / 2.0).map(|(part, _)| part).collect()
++    };
++    assert!(!chosen.is_empty(), "{select}: nothing selected");
++    let list = chosen.into_iter().enumerate().fold(Dictionary::with_schema("list"), |list, (at, part)| list.insert(at.to_string(), Value::Dictionary(part.clone())));
++    (port, Value::Dictionary(list))
++}
++
++fn measure(name: &str, operator: &str, input: Dictionary, registry: &Registry, caller: &mut OriginalJobFixtureCaller, stop: Option<&str>, report: &mut Report) {
++    let mut job = Some(admit_live_job(registry, operator, input));
++    let mut tallies = BTreeMap::<&'static str, Tally>::new();
++    let (mut held, mut idle, mut units) = (0usize, 0usize, 0usize);
++    let end = loop {
++        let owner = job.as_mut().unwrap();
++        let mut body = owner.next_step_copy_byte_demand().unwrap().max(1 << 20);
++        let mut quote = owner.next_step_demand(body).unwrap();
++        for _ in 0..32 {
++            if quote.copy_bytes <= body { break; }
++            body = quote.copy_bytes;
++            quote = owner.next_step_demand(body).unwrap();
++        }
++        let grant = caller.within_stock(turn_grant(body));
++        let mut outcome = None;
++        let started = std::time::Instant::now();
++        let (turned, allocated, released) = observe(|| caller.turn(grant, |cx| {
++            let work = owner.next_step_work_demand(cx.retained_grant().maximum_copy_bytes)?;
++            cx.with_original_work_loan(work, 1500, |cx| {
++                outcome = Some(owner.step(cx).map(|(step, _)| step).map_err(|error| format!("{error:?}")));
++                Ok(())
++            })
++        }));
++        let micros = started.elapsed().as_micros();
++        let phase = owner.progress().phase;
++        units += 1;
++        let kernel = quote.capacity_bytes >= KERNEL_QUOTE_FLOOR;
++        let tally = tallies.entry(phase).or_default();
++        tally.units += 1;
++        tally.micros = tally.micros.max(micros);
++        if allocated >= tally.allocated { tally.quoted = quote.capacity_bytes; tally.allocated = allocated; tally.held = held; }
++        if released >= tally.released { tally.quoted_release = quote.release_bytes; tally.released = released; }
++        report.check(&format!("{name} {phase} unit {units}"), (quote.capacity_bytes, quote.release_bytes), (allocated, released));
++        report.ceiling = report.ceiling.max(allocated);
++        if kernel {
++            if allocated > KERNEL_QUOTE_FLOOR {
++                if held == 0 { report.floor = report.floor.max(allocated); } else { report.factor = report.factor.max(allocated as f64 / held as f64); }
++            }
++            held = held.saturating_add(allocated).saturating_sub(released);
++        }
++        if let Err(error) = turned { break format!("turn refused: {error:?}"); }
++        match outcome {
++            Some(Ok(neural_engine::OperatorJobStep::Done(value))) => {
++                drop(neural_engine::ColdOwner::new(value));
++                break "done".into();
++            }
++            Some(Ok(neural_engine::OperatorJobStep::Cancelled(_))) => break "cancelled".into(),
++            Some(Err(error)) => break format!("failed: {error}"),
++            _ => {}
++        }
++        if stop == Some(phase) { owner.cancel(); }
++        idle = if allocated == 0 && released == 0 { idle + 1 } else { 0 };
++        if idle > 100_000 || units > 10_000_000 { break "stalled".into(); }
++    };
++    let (mut close_units, mut worst_quote, mut worst_released) = (0, 0, 0);
++    for _ in 0..1_000_000 {
++        if job.is_none() { break; }
++        let grant = caller.within_stock(stock());
++        let mut quoted = RetirementDemand::default();
++        let (_, allocated, released) = observe(|| caller.retirement_turn(grant, |cx| {
++            let owner = job.as_ref().unwrap();
++            let body = cx.retained_grant().maximum_copy_bytes;
++            let (d, work) = if owner.terminal_is_empty() {
++                (RetirementDemand { release_bytes: std::mem::size_of_val(&**owner), depth: 1, ..Default::default() }, 1)
++            } else {
++                (demand(&**owner, body), owner.next_close_work_demand(body)?)
++            };
++            quoted = d;
++            cx.with_original_work_loan(work, 1500, |cx| drive_close(&mut job, d, work, cx))
++        }).unwrap());
++        close_units += 1;
++        report.check(&format!("{name} close unit {close_units}"), (quoted.capacity_bytes, quoted.release_bytes), (allocated, released));
++        if released >= worst_released { worst_quote = quoted.release_bytes; worst_released = released; }
++    }
++    assert!(job.is_none(), "{name}: the job never retired");
++    for (phase, tally) in &tallies {
++        println!("GRANT\t{name}\t{phase}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", tally.units, tally.quoted, tally.allocated, 1usize << 30, tally.quoted_release, tally.released, tally.held, tally.micros);
++    }
++    println!("CLOSE\t{name}\t{close_units}\t{worst_quote}\t{worst_released}");
++    println!("END\t{name}\t{units}\t{end}");
++    let expected = if stop.is_some() { "cancelled" } else { "done" };
++    if end != expected { report.unfinished.push(format!("{name}: {end}")); }
++}
++
++#[test]
++#[ignore = "measurement"]
++fn grant_measurement() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️grant-measurement.json")).unwrap();
++    let real = |value: &serde_json::Value| value.as_f64().unwrap();
++    let (radius, height) = (real(&fixture["prism"]["radius"]), real(&fixture["prism"]["height"]));
++    let chosen: Vec<usize> = match std::env::var("SEMIO_GRANT_SIDES") {
++        Ok(list) => list.split(',').map(|size| size.trim().parse().unwrap()).collect(),
++        Err(_) => fixture["prism"]["sides"].as_array().unwrap().iter().map(|size| size.as_u64().unwrap() as usize)
++            .filter(|size| *size as u64 <= fixture["defaultMaximumSides"].as_u64().unwrap()).collect(),
++    };
++    let mut report = Report::default();
++    println!("GRANT\tcase\tphase\tunits\tquotedCapacity\tallocated\tgrantedCapacity\tquotedRelease\treleased\theldBefore\tmaxMicros");
++    let run = |name: String, row: &serde_json::Value, sides: Option<usize>, crowd: usize, stop: Option<&str>, report: &mut Report| {
++        let session = Session::new();
++        let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(97190), Generation(1), wide(), || Some(1000), 1500, 32768);
++        caller.renew_each_turn(32768, u64::MAX / 2);
++        let (mut born, mut free) = (0, 0);
++        for _ in 0..crowd { prism(&session, fixture["crowd"]["sides"].as_u64().unwrap() as usize, radius, height); }
++        let input = match sides {
++            Some(sides) => {
++                let solid = prism(&session, sides, radius, height);
++                let selected = row.get("select").map(|select| selection(&registry, &session, &solid, select.as_str().unwrap(), height));
++                let input = law_input(row, Some(&Value::Dictionary(solid)));
++                match selected {
++                    Some((port, list)) => input.insert(port, list),
++                    None => input,
++                }
++            }
++            None => {
++                let solid = law_solid(&registry, row, &mut caller, &mut born, &mut free);
++                law_input(row, solid.as_ref())
++            }
++        };
++        measure(&name, row["operator"].as_str().unwrap(), input, &registry, &mut caller, stop, report);
++        caller.retire(wide());
++    };
++    for row in fixture["single"].as_array().unwrap() {
++        run(format!("{}/faces={}", row["name"].as_str().unwrap(), row["faces"]), row, None, 0, None, &mut report);
++    }
++    for sides in &chosen {
++        for row in fixture["cases"].as_array().unwrap() {
++            let name = format!("{}/faces={}", row["name"].as_str().unwrap(), sides + 2);
++            run(name.clone(), row, Some(*sides), 0, None, &mut report);
++            if row["cancel"] == true {
++                for phase in fixture["cancelAt"].as_array().unwrap() {
++                    let phase = phase.as_str().unwrap();
++                    run(format!("{name}/cancel@{phase}"), row, Some(*sides), 0, Some(phase), &mut report);
++                }
++            }
++        }
++    }
++    let crowd = fixture["crowd"]["solids"].as_u64().unwrap() as usize;
++    let first = &fixture["cases"][0];
++    run(format!("{}/faces={}/crowd={crowd}", first["name"].as_str().unwrap(), chosen[0] + 2), first, Some(chosen[0]), crowd, None, &mut report);
++    println!("NEEDED\tfloorBytes={}\tfactor={:.2}\tlargestUnitBytes={}", report.floor, report.factor, report.ceiling);
++    for line in &report.unfinished { println!("UNFINISHED\t{line}"); }
++    for line in &report.violations { println!("VIOLATION\t{line}"); }
++    assert!(report.violations.is_empty() && report.unfinished.is_empty(), "{} violations, {} unfinished", report.violations.len(), report.unfinished.len());
++}
+--- /dev/null	2026-12-23 03:18:08
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️grant-measurement.json	2026-12-23 03:17:48
+@@ -0,0 +1,21 @@
++{
++  "prism": { "radius": 10, "height": 3, "sides": [16, 64, 256, 1024, 4096] },
++  "defaultMaximumSides": 1024,
++  "crowd": { "solids": 64, "sides": 16 },
++  "cancelAt": ["operand-copy", "result-publication"],
++  "cases": [
++    { "name": "fillet-all", "operator": "brep.solid.fillet", "inputs": { "radius": 0.002 }, "cancel": true },
++    { "name": "chamfer-all", "operator": "brep.solid.chamfer", "inputs": { "distance": 0.002 } },
++    { "name": "fillet-edge", "operator": "brep.solid.filletEdges", "inputs": { "radius": 0.002 }, "select": "verticalEdge" },
++    { "name": "chamfer-edge", "operator": "brep.solid.chamferEdges", "inputs": { "distance": 0.002 }, "select": "verticalEdge" },
++    { "name": "shell-closed", "operator": "brep.solid.shell", "inputs": { "thickness": 0.2 } },
++    { "name": "offset-inward", "operator": "brep.solid.offsetSolid", "inputs": { "distance": -1 }, "cancel": true },
++    { "name": "draft-sides", "operator": "brep.solid.draft", "inputs": { "pullDirection": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.001 }, "select": "sideFaces" }
++  ],
++  "single": [
++    { "name": "box-oversized-fillet", "operator": "brep.solid.fillet", "box": [2, 3, 4], "inputs": { "radius": 5 }, "faces": 6 },
++    { "name": "cylinder-fillet", "operator": "brep.solid.fillet", "cylinder": [1, 2], "inputs": { "radius": 0.25 }, "faces": 3 },
++    { "name": "cylinder-offset", "operator": "brep.solid.offsetSolid", "cylinder": [1, 2], "inputs": { "distance": 0.5 }, "faces": 3 },
++    { "name": "warped-face", "operator": "brep.surf.planarFace", "inputs": { "points": [[0, 0, 0], [2, 0, 0], [2, 2, 1], [0, 2, 0]] }, "faces": 1 }
++  ]
++}

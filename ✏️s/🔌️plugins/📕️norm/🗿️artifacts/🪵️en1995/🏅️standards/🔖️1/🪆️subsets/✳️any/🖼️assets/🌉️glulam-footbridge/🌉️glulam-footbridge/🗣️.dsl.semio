@@ -1,11 +1,10 @@
 semio norm.en1995.dsl v1
-annex=de
-members [id:TEXT label-en:TEXT label-de:TEXT role:ENUM strength-class:ENUM service-class:UINT support:ENUM b-m:QTY h-m:QTY span-m:QTY support-length-m:QTY bearing-length-m:QTY buckling-length-y-m:QTY buckling-length-z-m:QTY lateral-restraint-spacing-m:QTY notch-depth-m:QTY notch-distance-m:QTY mass-kg-per-m:NUM mass-kg-per-m2:NUM damping-xi:NUM fire-duration-s:QTY bridge-n-obs:NUM bridge-t-l-years:NUM bridge-beta:NUM bridge-a:NUM bridge-b:NUM bridge-crowd-per-m2:NUM actions:TABLE] {
-  bridge-G1 "Glulam footbridge girder G1" "BSH-Fußgängersteg Träger G1" bridge gl28h 2 simply-supported 0.24m 0.72m 12m 0.3m 0.3m 12m 3m 3m 0m 0m 180 0 0.015 0s 200000 50 5 15 4 1 [ ]
+annex=de uls-equation=eq610 reliability-class=rc2
+members [id:TEXT label-en:TEXT label-de:TEXT role:ENUM strength-class:ENUM service-class:UINT support:ENUM b-m:QTY h-m:QTY span-m:QTY support-length-m:QTY bearing-length-m:QTY buckling-length-y-m:QTY buckling-length-z-m:QTY lateral-restraint-spacing-m:QTY notch-depth-m:QTY notch-distance-m:QTY mass-kg-per-m:NUM mass-kg-per-m2:NUM damping-xi:NUM fire-duration-s:QTY bridge-n-obs:NUM bridge-t-l-years:NUM bridge-beta:NUM bridge-a:NUM bridge-b:NUM bridge-crowd-per-m2:NUM bridge-deck-width-m:QTY actions:TABLE] {
+  bridge-G1 "Glulam footbridge girder G1" "BSH-Fußgängersteg Träger G1" bridge gl28h 2 simply-supported 0.24m 0.72m 12m 0.3m 0.3m 12m 3m 3m 0m 0m 180 0 0.015 0s 200000 50 5 15 4 1 0m [ {id=g kind=permanent category=not-imposed load-duration=permanent q-line-n-per-m=1765.8N/m f-point-n=0N m-k-nm=0N*m v-k-n=0N n-k-n=0N n-t-k-n=0N f-c90-k-n=0N} ]
 }
-connections [id:TEXT label-en:TEXT label-de:TEXT fastener-type:ENUM strength-class:ENUM service-class:UINT diameter-m:QTY number:UINT rows:UINT spacing-m:QTY edge-distance-m:QTY end-distance-m:QTY t1-m:QTY t2-m:QTY steel-plate:BOOL steel-plate-thickness-m:QTY shear-planes:UINT f-u-k:QTY actions:TABLE] {
+connections [id:TEXT label-en:TEXT label-de:TEXT fastener-type:ENUM strength-class:ENUM service-class:UINT diameter-m:QTY number:UINT rows:UINT spacing-m:QTY edge-distance-m:QTY end-distance-m:QTY t1-m:QTY t2-m:QTY steel-plate:BOOL steel-plate-thickness-m:QTY shear-planes:UINT f-u-k:QTY load-direction:ENUM load-angle-rad:NUM actions:TABLE] {
 }
-uls-equation=eq610
 cases [id:TEXT label-en:TEXT label-de:TEXT entry-id:TEXT numbers:TABLE texts:TABLE] {
 }
 placements [id:TEXT x:NUM y:NUM z:NUM yaw:NUM] {
@@ -16,7 +15,7 @@ cutouts [id:TEXT member-id:TEXT kind:ENUM face:ENUM distance-m:QTY length-m:QTY 
 }
 fasteners [id:TEXT connection-id:TEXT member-id:TEXT columns:UINT lines:UINT spacing-parallel-m:QTY spacing-perpendicular-m:QTY end-distance-m:QTY edge-distance-m:QTY offset-x-m:QTY offset-y-m:QTY load-angle-rad:NUM positions:TABLE] {
 }
-panels [id:TEXT strength-class:ENUM layers:TABLE span-m:QTY width-m:QTY load-pa:QTY fire-duration-s:QTY] {
+panels [id:TEXT strength-class:ENUM service-class:UINT load-duration:ENUM layers:TABLE span-m:QTY width-m:QTY load-pa:QTY fire-duration-s:QTY] {
 }
 floors [id:TEXT member-id:TEXT span-m:QTY width-m:QTY joist-spacing-m:QTY ei-l-n-m2-per-m:NUM ei-b-n-m2-per-m:NUM mass-kg-per-m2:NUM damping-ratio:NUM permanent-load-pa:QTY imposed-load-pa:QTY psi-2:NUM] {
 }
@@ -28,4 +27,3 @@ bracings [id:TEXT kind:ENUM member-id:TEXT stabilised-count:UINT spacing-m:QTY l
 }
 decks [id:TEXT lamination-product:ENUM bar-product:ENUM span-m:QTY deck-width-m:QTY deck-depth-m:QTY lamination-width-m:QTY bar-spacing-m:QTY bar-diameter-m:QTY plate-side-m:QTY initial-prestress-pa:QTY loss-relaxation:NUM loss-creep:NUM loss-moisture:NUM bar-resistance-pa:QTY shear-stress-pa:QTY compression-perpendicular-pa:QTY wheel-load-n:QTY wheel-contact-m:QTY] {
 }
-reliability-class=rc2

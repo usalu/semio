@@ -1,0 +1,119 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
+@@ -215,6 +215,7 @@
+         if let Some(post) = self.local_reconcile.post() {
+             let work = post.child_work();bits |= u64::from(post.has_accepted_receipt()) << 38;bits |= u64::from(post.has_refused_receipt()) << 39;bits |= u64::from(work == Some(0)) << 40;bits |= u64::from(work.is_some_and(|work| work > 0)) << 41;
+         }
++        bits |= u64::from(self.observed_child_paused()) << 42;
+         bits
+     }
+ 
+@@ -286,8 +287,34 @@
+         self.observed.original().and_then(|scope| scope.observed_receiving_receipt()).is_some_and(|receipt| {
+             let poll = receipt.poll();
+             let (_, _, _, child_failure, observation_failure) = poll.observation();
+-            poll.witness().is_some() && child_failure.is_none() && observation_failure.is_none()
++            poll.witness().is_some() && !poll.resumable() && child_failure.is_none() && observation_failure.is_none()
+         })
++    }
++
++    fn observed_child_paused(&self) -> bool {
++        self.observed.original().and_then(|scope| scope.observed_receiving_receipt()).is_some_and(|receipt| receipt.poll().resumable())
++    }
++
++    fn observed_poll_demand(&self) -> Result<RetirementDemand, ValueError> {
++        let (_, _, grant) = self.receiver.decoder_recovery_request().ok_or_else(invalid)?;
++        Ok(RetirementDemand { copy_bytes: grant.maximum_copy_bytes, capacity_bytes: grant.maximum_capacity_bytes, release_bytes: grant.maximum_release_bytes, depth: grant.maximum_depth })
++    }
++
++    fn poll_observed_child(&mut self, generation: u64, revision: [u8; 32], cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        let resumed = self.observed_child_paused();
++        let source = self.read.source(generation, revision)?;
++        let (_, units, grant) = self.receiver.decoder_recovery_request().ok_or_else(invalid)?;
++        let output = self.observed.original_slot_mut().ok_or_else(invalid)?;
++        let arm = &self.local_arm;let receiver = &mut self.receiver;
++        let poll = |native: &mut semio_framework_value::NativeDecodeControl<'_>, actual: semio_framework_value::RetainedCloneGrant, permit| {
++            if actual != grant { return Err(invalid()); }
++            arm.advance_armed_observed(receiver, source, generation, revision, permit, native)
++        };
++        self.failure.with_body(cx, |cx, _| {
++            if resumed { cx.with_native_receiving_resumed_observed(output, (grant, units), poll) }
++            else { cx.with_native_receiving_exact_observed(output, (grant, units), poll) }
++        })?;
++        Ok(())
+     }
+ 
+     fn observed_reconciled(&self) -> bool {
+@@ -466,13 +493,13 @@
+         if self.local_reset.post().is_some() || self.local_reset.reset_ready_to_close() { return self.owned_handoff_demand(body, false); }
+         if self.released_observation() { return self.observed.next_demand(body); }
+         if self.observed.original().is_some() {
++            if self.observed_child_paused() { return self.observed_poll_demand(); }
+             if (self.observed_child_ready() && (self.receiver.needs_live_local_admission() || self.local_admission.is_born() || self.local_transfer.is_born() || self.local_take.is_born())) || self.local_reconcile.is_born() || self.local_reset.is_born() { return self.owned_handoff_demand(body, false); }
+             return Ok(RetirementDemand { depth: 1, ..Default::default() });
+         }
+         if self.local_arm.post().is_some() {
+             if !self.failure.ready() { return Ok(semio_framework_job::original_domain_failure_demand::<ObservedFailure>()); }
+-            let (_, _, grant) = self.receiver.decoder_recovery_request().ok_or_else(invalid)?;
+-            return Ok(RetirementDemand { copy_bytes: grant.maximum_copy_bytes, capacity_bytes: grant.maximum_capacity_bytes, release_bytes: grant.maximum_release_bytes, depth: grant.maximum_depth });
++            return self.observed_poll_demand();
+         }
+         if self.receiver.needs_local_request() || self.local_arm.is_born() {
+             if !self.local_arm.is_born() { return Ok(ZoneRecoveryPostOwner::birth_demand()); }
+@@ -576,6 +603,10 @@
+                 let bits = 32 | u8::from(value.source_settled()) | (u8::from(poll.observation().0) << 1) | (u8::from(poll.witness().is_some()) << 2) | (u8::from(poll.completed_in_invocation()) << 3) | (u8::from(self.receiver.needs_live_local_admission()) << 4);
+                 record_first_receive(self.source, window, bits);
+             }
++            if self.observed_child_paused() {
++                self.poll_observed_child(generation, canonical_revision, cx)?;
++                return Ok(progress("evaluation-local", r#"{"en":"Evaluating thermal zones","de":"Thermische Zonen werden geprüft"}"#, cx.retained_progress() != before));
++            }
+             if (self.observed_child_ready() && (self.receiver.needs_live_local_admission() || self.local_admission.is_born() || self.local_transfer.is_born() || self.local_take.is_born())) || self.local_reconcile.is_born() || self.local_reset.is_born() {
+                 self.drive_live_handoff(generation, canonical_revision, window, cx)?;
+             }
+@@ -586,15 +617,7 @@
+         if self.local_arm.post().is_some() {
+             if self.receiver.needs_local_request() { return Err(invalid().into()); }
+             if !self.failure.ready() { self.failure.prepare(cx)?; }
+-            else {
+-                let (_, units, grant) = self.receiver.decoder_recovery_request().ok_or_else(invalid)?;
+-                let output = self.observed.original_slot_mut().ok_or_else(invalid)?;
+-                let arm = &self.local_arm;let receiver = &mut self.receiver;
+-                self.failure.with_body(cx, |cx, _| cx.with_native_receiving_exact_observed(output, (grant, units), |native, actual, permit| {
+-                    if actual != grant { return Err(invalid()); }
+-                    arm.advance_armed_observed(receiver, source, generation, canonical_revision, permit, native)
+-                }))?;
+-            }
++            else { self.poll_observed_child(generation, canonical_revision, cx)?; }
+             return Ok(progress("evaluation-local", r#"{"en":"Evaluating thermal zones","de":"Thermische Zonen werden geprüft"}"#, cx.retained_progress() != before));
+         }
+         if self.receiver.needs_local_request() || self.local_arm.is_born() {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🛑️cancellation.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🛑️cancellation.rs
+@@ -8,7 +8,15 @@
+             && (self.local_reconcile.is_born()
+                 || self.local_reset.post().is_some()
+                 || self.local_reset.reset_ready_to_close()
+-                || self.local_arm.post().is_some() && self.observed_child_ready())
++                || self.local_arm.post().is_some() && (self.observed_child_ready() || self.paused_child_recovered()))
++    }
++
++    fn paused_child_recovered(&self) -> bool {
++        self.observed_child_paused()
++            && (self.receiver.needs_local_recovery_admission()
++                || self.local_admission.is_born()
++                || self.local_transfer.is_born()
++                || self.local_take.is_born())
+     }
+ 
+     pub(super) fn observed_close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
+@@ -52,7 +60,8 @@
+                             .and_then(|scope| scope.observed_receiving_mut()) else {
+                             return Ok(reply.complete(Err(invalid().into())));
+                         };
+-                        value.reconcile_equal(&evidence, effect, reply)
++                        if value.poll().resumable() { value.reconcile_cancelled(&evidence, effect, reply) }
++                        else { value.reconcile_equal(&evidence, effect, reply) }
+                     })
+                 });
+             }

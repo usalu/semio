@@ -1,0 +1,73 @@
+{
+  "scopes": [
+    "packages-scope"
+  ],
+  "files": [
+    "o/lib.rs",
+    "o/core/a.rs",
+    "o/inner/b.rs",
+    "o/dist/c.rs",
+    "o/packages-scope/rust/Cargo.toml"
+  ],
+  "toolchains": {
+    "proto": {
+      "activatedBy": [
+        "prepare"
+      ]
+    }
+  },
+  "policy": {
+    "ownerViews": [
+      {
+        "owner": "o",
+        "private": [
+          "inner"
+        ]
+      }
+    ],
+    "generatedDirectories": [
+      "dist"
+    ],
+    "opaquePrefixes": [
+      "x-"
+    ]
+  },
+  "cases": [
+    {
+      "root": "o/packages-scope/rust",
+      "owner": "o",
+      "targets": {
+        "build": {
+          "dependsOn": [
+            "^x:prepare"
+          ],
+          "outputs": [
+            "{projectRoot}/out",
+            "{projectRoot}/dist"
+          ]
+        }
+      },
+      "tools": [
+        "javascript",
+        "cargo",
+        "proto"
+      ],
+      "ownerTree": [
+        [
+          "{workspaceRoot}/o/core/**/*.{rs,toml,json,semio,wit,wgsl,glsl,h,c,cpp,ts,tsx,js,jsx,mjs,cjs,css,scss,html,svg,sql}",
+          "{workspaceRoot}/o/packages-scope/**/*.{rs,toml,json,semio,wit,wgsl,glsl,h,c,cpp,ts,tsx,js,jsx,mjs,cjs,css,scss,html,svg,sql}",
+          "{workspaceRoot}/o/*.{rs,toml,json,semio,wit,wgsl,glsl,h,c,cpp,ts,tsx,js,jsx,mjs,cjs,css,scss,html,svg,sql}"
+        ],
+        [
+          "{workspaceRoot}/o/inner/**/*.{rs,toml,json,semio,wit,wgsl,glsl,h,c,cpp,ts,tsx,js,jsx,mjs,cjs,css,scss,html,svg,sql}"
+        ]
+      ],
+      "exclusions": [
+        "!{workspaceRoot}/o/packages-scope/rust/out",
+        "!{workspaceRoot}/o/packages-scope/rust/out/**/*",
+        "!{projectRoot}/out",
+        "!{projectRoot}/out/**/*"
+      ]
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import choices from "./choices.json" with { type: "json" };
 
 afterEach(cleanup);
 
-const names = { en: "English (EN)", de: "Deutsch (DE)" } as const;
+const names = { en: "EN, English", de: "DE, Deutsch" } as const;
 type Language = keyof typeof names;
 
 it.each(cases)("$locale language switch, locked=$locked", (row) => {

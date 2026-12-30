@@ -1,0 +1,63 @@
+[
+  {
+    "id": "trusted-local-preview",
+    "origin": "http://127.0.0.1:31000/",
+    "kind": "preview",
+    "pinnedKind": "preview",
+    "previewUpgradeBaseline": true,
+    "pinBytes": true,
+    "accepted": true,
+    "entry": "🧶️bundles/🌐️-Cdmsud71.js"
+  },
+  {
+    "id": "remote-preview",
+    "origin": "https://preview.example.test/",
+    "kind": "preview",
+    "pinnedKind": "preview",
+    "previewUpgradeBaseline": true,
+    "pinBytes": true,
+    "accepted": false,
+    "error": "loopback"
+  },
+  {
+    "id": "version-only-preview",
+    "origin": "http://127.0.0.1:31000/",
+    "kind": "preview",
+    "pinnedKind": "preview",
+    "previewUpgradeBaseline": true,
+    "pinBytes": false,
+    "accepted": false,
+    "error": "trusted manifest digest"
+  },
+  {
+    "id": "changed-preview-bytes",
+    "origin": "http://127.0.0.1:31000/",
+    "kind": "preview",
+    "pinnedKind": "release",
+    "previewUpgradeBaseline": true,
+    "pinBytes": true,
+    "accepted": false,
+    "error": "manifest digest changed"
+  },
+  {
+    "id": "release-as-preview",
+    "origin": "http://127.0.0.1:31000/",
+    "kind": "release",
+    "pinnedKind": "release",
+    "previewUpgradeBaseline": true,
+    "pinBytes": true,
+    "accepted": false,
+    "error": "preview baseline"
+  },
+  {
+    "id": "unsafe-baseline-entry",
+    "origin": "http://127.0.0.1:31000/",
+    "kind": "preview",
+    "pinnedKind": "preview",
+    "previewUpgradeBaseline": true,
+    "pinBytes": true,
+    "accepted": false,
+    "entry": "🧶️bundles/../fixtures.js",
+    "error": "invalid entry"
+  }
+]

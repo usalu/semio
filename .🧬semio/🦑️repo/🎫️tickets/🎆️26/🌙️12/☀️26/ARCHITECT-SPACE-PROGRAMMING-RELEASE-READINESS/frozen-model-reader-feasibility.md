@@ -1,0 +1,5 @@
+# Frozen model reader feasibility
+
+The held-lane positive test uses synthetic model source rows and recheck; it exercises lane custody and provenance but not a real component model publication or reader. The real publisher is `plugin/📦️model/🟦️.ts` (`withComponentModelPublicationV1`, `publishComponentModelEvidenceV1`), requiring original compiler and storage custody and a linked component. The real reader is `plugin/📦️model/👓️reading/🟦️.ts` (`withComponentModelV1`, `readRetainedComponentModelV1`), under the issued repository artifact lease. It validates receipt/source digest, host-guest identity, generation naming and descriptor pair. The head owner resolves the exact published generation.
+
+A bounded search of model and describe tests found mocked or transpiled reader tests, not a small genuine prepublished model fixture. A genuine integration test needs an existing authoritative model matching its pinned source and claim, or a real component publication; neither is established by this inspection. No build was started. Receipt: 20261228T103004811Z-88092-6dlm8v.

@@ -171,6 +171,7 @@
     "semio:process:native-build:units:capture:plan-memo:v1": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🕸️units/📥️capture/🧠️memo/🧬️schema/🔣️.json",
     "semio:process:priority:v1": "🧰️framework/🔨️modules/🏃️process/🪜️priority/🧬️schema/🔣️.json",
     "semio:process:reaper:v1": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️reaper/🧬️schema/🔣️.json",
+    "semio:process:run-record:pack:v1": "🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🗜️pack/🧬️schema/🔣️.json",
     "semio:process:shared-child:v1": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🤝️shared-child/🧬️schema/🔣️.json",
     "semio:process:signal-guard:v1": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json",
     "semio:process:termination:v1": "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧬️schema/🔣️.json",

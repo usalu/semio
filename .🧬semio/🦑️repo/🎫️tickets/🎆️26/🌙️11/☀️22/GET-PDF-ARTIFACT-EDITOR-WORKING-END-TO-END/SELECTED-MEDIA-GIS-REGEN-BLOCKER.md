@@ -1,0 +1,7 @@
+# GIS fixture re-derivation blocker
+
+`SELECTED-MEDIA-GIS-OLD-CHAIN-PROBE.mjs` executes the existing frozen-binding digest closure and WAL command encoder from their test-oracle source in memory. The frozen binding and both dependent binding references agree; the inference input hash agrees. It stops at the unchanged inference identity: the existing owner oracle's domain-separated SHA-256 of `JSON.stringify(identity)` yields `71a0a87812b835d9d4cc46562d169930c85f4e1ae05b451e3a9ee9bf77ba0284`, while the fixture stores `6efba36b4a5a8b02afed2b30ce5812c71cbbd50ea41db74e11021a67ccbf4527`.
+
+The Rust owner `InferenceIdentityV1::digest` uses the same domain and serializes the declared struct with serde_json. The fixture's identity, request, binding and dialect key order matches the declarations. None of the 13 single top-level field omissions reproduced the stored digest. The source of the older value is not established; no v27 digest or dependent fixture edit has been staged from this inconsistent baseline.
+
+The chain crosses the ledger, WAL proof and reconciliation fixtures. The existing WAL oracle requires the ledger outbox job ID, proposal hash, mutation ID, command bytes and command hash to match its own fixture. The proposal's old job ID is also a literal in the inference JSON schema and its TypeScript twin. A correct repair must establish the intended baseline and regenerate all dependent identity, proposal, inverse, mutation, command and schema values through their owner encoders; changing only the frozen binding hash would be insufficient.

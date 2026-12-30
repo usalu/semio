@@ -1,6 +1,7 @@
 //! ⚡️ Incremental norm evaluation: check units with declared read sets, entity graph, planner, retained session and read audit. See the visual editor architecture §5.3.
 
-use crate::{CheckReport, CheckResult, Owners};
+use crate::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Owners, SubjectRef};
+use semio_framework_job::deferred::{DeferredStep, DeferredWork};
 use semio_framework_value::{DslValue, FromValue, Number, ToValue};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;

@@ -1,0 +1,9 @@
+# Grid visibility
+
+On exact R273, selecting original grid-placement IFCGRID #283 leaves Hide Selection disabled in both the original mixed model and a grid-only derivative; browser red `20261229T233131545Z-20347-aa5kog`. The original contains 35 authored column/beam bodies and the visible grid draws 10 axes.
+
+Ticket-only `ifc-grid-visibility-overlay.ts` exports `source`; SHA-256 `a0689c4995e351dfb70cc4c8a8b3f5f2ef98149813465bd3b5aa37f2afb1f963`. R274 app preimage `8b57169674e96520ecbedd1827059df38ab4f4e560bf5b22299b76df66feb90d` maps to `872c089cce166eef3a748ec60589cab80f5166f435ae4b7b9d833f87132fe877`. Ordinary source was not edited.
+
+Current IFCGRID identities are admitted into the existing visibility set and the existing axis filtering removes their lines and pick targets. Structural preview publication filters retained grid IDs through the newly prepared entity set. Grid-only blank frames disable PNG and measurement; status and Fit do not describe an entirely hidden grid as visible. The painted-frame identity and pick fences remain in use; no isolation changes were made.
+
+Exact package `🗑️generated/grid-visibility-a` inventory `6bfa034e11b3549152ed9e0aed4dd3042c84023a4287c103d5518b9e93bfa915`. Strict `20261229T233237557Z-22748-ww04f8`. Chromium `20261229T233355821Z-25868-uf6vkf` passed 7 tests / 62 assertions across new grid visibility and existing grid picking, grid-only, mixed Fit and mixed measurement. Enhanced `ifc-grid-visibility-browser.test.ts` passed 2 / 20 `20261229T233434058Z-27458-xlavf2`: both restore controls, equal mixed mesh fill count, hidden grid cannot be picked, keyboard Space, hide while axes are off, blank grid-only PNG/measurement disabled and byte-exact IFC download. Schema-first `ifc-grid-visibility.test.ts` uses Ajv and independent Three.js bounds, tests removed-grid pruning and cancellation, and passed 12 assertions `20261229T233331004Z-24841-wuu2od`.

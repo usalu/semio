@@ -1,0 +1,14 @@
+{
+  "first": 1,
+  "last": 128,
+  "assetPrefix": "asset-",
+  "cameraPrefix": "camera-",
+  "shotAdmissions": {
+    "document": "shooting-restored",
+    "rows": [
+      { "seed": "actor:100:0", "shot": "shot-34a23399cfbb2094", "camera": "camera-494b8ad20dc3ee71" },
+      { "seed": "actor:100:1", "shot": "shot-6d565428129df825", "camera": "camera-47a26269e32fcba4" }
+    ]
+  },
+  "model": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
+}

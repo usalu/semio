@@ -1,0 +1,910 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:15:13
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:15:13
+@@ -20,6 +20,7 @@
+ semio-s-artifact-procedural-3d-retained-commands = { workspace = true }
+ semio-s-artifact-procedural-3d-mutations = { workspace = true }
+ semio-s-artifact-procedural-3d-model = { workspace = true }
++semio-s-artifact-procedural-3d-host = { workspace = true, features = ["testkit"] }
+ semio-s-artifact-procedural-3d-editor = { path = "../../../📦️packages/🦀️rust" }
+ semio-plugin = { workspace = true }
+ semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🦀️.rs	2026-12-23 21:15:13
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🦀️.rs	2026-12-23 21:15:13
+@@ -13,6 +13,8 @@
+ fn host_scratch_test_original(source:&semio_framework_artifact_flow_flow::FlowHostSnapshot,wire:&serde_json::Value)->semio_framework_artifact_flow_flow::FlowHostSnapshot{let mut snapshot=Generation3dSnapshot{host_snapshot:source.clone(),generation:Default::default()};let mutation:Generation3dMutation=semio_framework_pack_json::from_json_str(&wire.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let _=semio_s_artifact_procedural_3d_mutations::central_apply::apply_generation3d_mutation(&mut snapshot,&mutation);mutation.retire_cold();let result=std::mem::take(&mut snapshot.host_snapshot);snapshot.retire_cold();result}
+ fn generation_fold_test_original(source:&GenerationPlayState,wire:&serde_json::Value)->(GenerationPlayState,bool){let mut snapshot=Generation3dSnapshot{host_snapshot:Default::default(),generation:source.clone().into()};let mutation:Generation3dMutation=semio_framework_pack_json::from_json_str(&wire.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();let accepted=semio_s_artifact_procedural_3d_mutations::central_apply::apply_generation3d_mutation(&mut snapshot,&mutation).is_ok();mutation.retire_cold();let result=snapshot.generation.as_state().clone();snapshot.retire_cold();(result,accepted)}
+ 
++#[path="🪞️replay-parity/🦀️.rs"]
++mod replay_parity_laws;
+ #[path="../../../../../../../../🫀️foundation/🧬️generation/🌊️flow-overlay/🧪️laws/🦀️.rs"]
+ mod retained_flow_overlay_laws;
+ #[path="../../../../../../../../🫀️foundation/🌊️flow-source/📋️rows/🧪️tests/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📁️cases.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📁️cases.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📁️cases.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📁️cases.json	2026-12-23 21:15:13
+@@ -0,0 +1,438 @@
++{
++  "base": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++      "x": 0,
++      "y": 0,
++      "zoom": 1
++    },
++    "widgets": [
++      {
++        "kind": "inputNote",
++        "id": "a",
++        "text": "A"
++      },
++      {
++        "kind": "inputNote",
++        "id": "b",
++        "text": "B"
++      },
++      {
++        "kind": "inputNote",
++        "id": "c",
++        "text": "C"
++      },
++      {
++        "kind": "inputNote",
++        "id": "d",
++        "text": "D"
++      }
++    ],
++    "synapses": [
++      {
++        "id": "ab",
++        "from": "a",
++        "fromPort": "out",
++        "to": "b",
++        "toPort": "in"
++      },
++      {
++        "id": "cd",
++        "from": "c",
++        "fromPort": "out",
++        "to": "d",
++        "toPort": "in"
++      },
++      {
++        "id": "bc",
++        "from": "b",
++        "fromPort": "out",
++        "to": "c",
++        "toPort": "in"
++      },
++      {
++        "id": "bd",
++        "from": "b",
++        "fromPort": "out",
++        "to": "d",
++        "toPort": "other"
++      }
++    ],
++    "layout": {
++      "b": {
++        "x": 1,
++        "y": 2
++      }
++    }
++  },
++  "cases": [
++    {
++      "name": "Delete A Widget With Incoming And Outgoing Wires",
++      "mutation": {
++        "mutation": "deleteWidget",
++        "id": "b"
++      },
++      "after": {
++        "widgets": [
++          {
++            "kind": "inputNote",
++            "id": "a",
++            "text": "A"
++          },
++          {
++            "kind": "inputNote",
++            "id": "c",
++            "text": "C"
++          },
++          {
++            "kind": "inputNote",
++            "id": "d",
++            "text": "D"
++          }
++        ],
++        "synapses": [
++          {
++            "id": "cd",
++            "from": "c",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "in"
++          }
++        ]
++      }
++    },
++    {
++      "name": "Delete A Widget At The End Of Wires",
++      "mutation": {
++        "mutation": "deleteWidget",
++        "id": "d"
++      },
++      "after": {
++        "widgets": [
++          {
++            "kind": "inputNote",
++            "id": "a",
++            "text": "A"
++          },
++          {
++            "kind": "inputNote",
++            "id": "b",
++            "text": "B"
++          },
++          {
++            "kind": "inputNote",
++            "id": "c",
++            "text": "C"
++          }
++        ],
++        "synapses": [
++          {
++            "id": "ab",
++            "from": "a",
++            "fromPort": "out",
++            "to": "b",
++            "toPort": "in"
++          },
++          {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "c",
++            "toPort": "in"
++          }
++        ]
++      }
++    },
++    {
++      "name": "Delete A Missing Widget Is Refused",
++      "mutation": {
++        "mutation": "deleteWidget",
++        "id": "zz"
++      },
++      "after": {}
++    },
++    {
++      "name": "Self Loop Is Refused",
++      "mutation": {
++        "mutation": "connectSynapse",
++        "index": 4,
++        "synapse": {
++          "id": "s",
++          "from": "a",
++          "fromPort": "out",
++          "to": "a",
++          "toPort": "in"
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Cycle Is Refused",
++      "mutation": {
++        "mutation": "connectSynapse",
++        "index": 4,
++        "synapse": {
++          "id": "y",
++          "from": "d",
++          "fromPort": "out",
++          "to": "a",
++          "toPort": "in"
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Missing End Is Refused",
++      "mutation": {
++        "mutation": "connectSynapse",
++        "index": 4,
++        "synapse": {
++          "id": "m",
++          "from": "a",
++          "fromPort": "out",
++          "to": "zz",
++          "toPort": "in"
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Parallel Wire Is Accepted",
++      "mutation": {
++        "mutation": "connectSynapse",
++        "index": 4,
++        "synapse": {
++          "id": "p",
++          "from": "a",
++          "fromPort": "out",
++          "to": "b",
++          "toPort": "in"
++        }
++      },
++      "after": {
++        "synapses": [
++          {
++            "id": "ab",
++            "from": "a",
++            "fromPort": "out",
++            "to": "b",
++            "toPort": "in"
++          },
++          {
++            "id": "cd",
++            "from": "c",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "in"
++          },
++          {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "c",
++            "toPort": "in"
++          },
++          {
++            "id": "bd",
++            "from": "b",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "other"
++          },
++          {
++            "id": "p",
++            "from": "a",
++            "fromPort": "out",
++            "to": "b",
++            "toPort": "in"
++          }
++        ]
++      }
++    },
++    {
++      "name": "Forward Wire Is Accepted",
++      "mutation": {
++        "mutation": "connectSynapse",
++        "index": 4,
++        "synapse": {
++          "id": "ad",
++          "from": "a",
++          "fromPort": "out",
++          "to": "d",
++          "toPort": "third"
++        }
++      },
++      "after": {
++        "synapses": [
++          {
++            "id": "ab",
++            "from": "a",
++            "fromPort": "out",
++            "to": "b",
++            "toPort": "in"
++          },
++          {
++            "id": "cd",
++            "from": "c",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "in"
++          },
++          {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "c",
++            "toPort": "in"
++          },
++          {
++            "id": "bd",
++            "from": "b",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "other"
++          },
++          {
++            "id": "ad",
++            "from": "a",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "third"
++          }
++        ]
++      }
++    },
++    {
++      "name": "Rewire Closing A Cycle Is Refused",
++      "mutation": {
++        "mutation": "updateSynapse",
++        "synapse": {
++          "id": "cd",
++          "from": "c",
++          "fromPort": "out",
++          "to": "a",
++          "toPort": "in"
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Rewire Looping On Itself Is Refused",
++      "mutation": {
++        "mutation": "updateSynapse",
++        "synapse": {
++          "id": "bc",
++          "from": "b",
++          "fromPort": "out",
++          "to": "b",
++          "toPort": "in"
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Rewire To A Missing End Is Refused",
++      "mutation": {
++        "mutation": "updateSynapse",
++        "synapse": {
++          "id": "bc",
++          "from": "b",
++          "fromPort": "out",
++          "to": "zz",
++          "toPort": "in"
++        }
++      },
++      "after": {}
++    },
++    {
++      "name": "Rewire May Reverse Itself",
++      "mutation": {
++        "mutation": "updateSynapse",
++        "synapse": {
++          "id": "ab",
++          "from": "b",
++          "fromPort": "out",
++          "to": "a",
++          "toPort": "in"
++        }
++      },
++      "after": {
++        "synapses": [
++          {
++            "id": "ab",
++            "from": "b",
++            "fromPort": "out",
++            "to": "a",
++            "toPort": "in"
++          },
++          {
++            "id": "cd",
++            "from": "c",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "in"
++          },
++          {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "c",
++            "toPort": "in"
++          },
++          {
++            "id": "bd",
++            "from": "b",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "other"
++          }
++        ]
++      }
++    },
++    {
++      "name": "Renumbered Port Keeps Its Ends",
++      "mutation": {
++        "mutation": "updateSynapse",
++        "synapse": {
++          "id": "bd",
++          "from": "b",
++          "fromPort": "out",
++          "to": "d",
++          "toPort": "moved"
++        }
++      },
++      "after": {
++        "synapses": [
++          {
++            "id": "ab",
++            "from": "a",
++            "fromPort": "out",
++            "to": "b",
++            "toPort": "in"
++          },
++          {
++            "id": "cd",
++            "from": "c",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "in"
++          },
++          {
++            "id": "bc",
++            "from": "b",
++            "fromPort": "out",
++            "to": "c",
++            "toPort": "in"
++          },
++          {
++            "id": "bd",
++            "from": "b",
++            "fromPort": "out",
++            "to": "d",
++            "toPort": "moved"
++          }
++        ]
++      }
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📐️schema.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📐️schema.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📐️schema.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/📐️schema.json	2026-12-23 21:15:13
+@@ -0,0 +1,56 @@
++{
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "base",
++    "cases"
++  ],
++  "properties": {
++    "base": {
++      "type": "object",
++      "required": [
++        "schema",
++        "camera",
++        "widgets",
++        "synapses",
++        "layout"
++      ]
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "mutation",
++          "after"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "mutation": {
++            "type": "object",
++            "required": [
++              "mutation"
++            ],
++            "properties": {
++              "mutation": {
++                "enum": [
++                  "deleteWidget",
++                  "connectSynapse",
++                  "updateSynapse"
++                ]
++              }
++            }
++          },
++          "after": {
++            "type": "object"
++          }
++        }
++      }
++    }
++  }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/🔮️oracle/🟦️.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/🔮️oracle/🟦️.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/🔮️oracle/🟦️.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/🔮️oracle/🟦️.test.ts	2026-12-23 21:15:13
+@@ -0,0 +1,64 @@
++/** 🔮️ Independent model of the 3d wire cases: `graphlib` answers ends and cycles, `immer` edits the document and `ajv` checks the corpus shape. */
++import Ajv from "ajv";
++import { describe, expect, test } from "bun:test";
++import { alg, Graph } from "graphlib";
++import { produce } from "immer";
++import shared from "../../../../../../../../../../🫀️foundation/🌊️flow-source/✏️host-scratch/🧪️laws/📁️cases.json";
++import parity from "../📁️cases.json";
++import schema from "../📐️schema.json";
++
++const acyclic = (synapses: any[]) => {
++  const graph = new Graph({ multigraph: true });
++  synapses.forEach((wire) => graph.setEdge(wire.from, wire.to, undefined, wire.id));
++  return alg.isAcyclic(graph);
++};
++
++const apply = (base: any, leaf: any) =>
++  produce(base, (draft: any) => {
++    const held = (end: string) => base.widgets.some((widget: any) => widget.id === end);
++    if (leaf.mutation === "deleteWidget") {
++      if (!held(leaf.id)) return;
++      draft.widgets = draft.widgets.filter((widget: any) => widget.id !== leaf.id);
++      draft.synapses = draft.synapses.filter((wire: any) => wire.from !== leaf.id && wire.to !== leaf.id);
++      return;
++    }
++    const next = [...base.synapses];
++    const at = next.findIndex((wire: any) => wire.id === leaf.synapse.id);
++    if (leaf.mutation === "connectSynapse") {
++      if (at >= 0) return;
++      next.splice(leaf.index, 0, leaf.synapse);
++    } else {
++      if (at < 0) return;
++      next[at] = leaf.synapse;
++    }
++    if (held(leaf.synapse.from) && held(leaf.synapse.to) && acyclic(next)) draft.synapses = next;
++  });
++
++const variants: Record<string, string> = { RemoveWidget: "deleteWidget", InsertSynapse: "connectSynapse", ReplaceSynapse: "updateSynapse" };
++const wireCases = [
++  "Remove Widget Cascades Its Wires",
++  "Cycle Wire Is Rejected",
++  "Self Loop Wire Is Rejected",
++  "Rewire Onto Its Own End Is Rejected",
++  "Rewire To A Missing End Is Rejected",
++];
++
++describe("generation3d wire replay parity", () => {
++  test("the corpus satisfies its schema", () => {
++    expect(new Ajv({ strict: false }).validate(schema, parity)).toBe(true);
++  });
++  for (const entry of parity.cases as any[]) {
++    test(entry.name, () => {
++      expect(apply(parity.base, entry.mutation)).toEqual({ ...parity.base, ...entry.after });
++    });
++  }
++  for (const name of wireCases) {
++    test(`shared host edit: ${name}`, () => {
++      const entry = (shared.cases as any[]).find((row) => row.name === name);
++      const [kind, payload] = Object.entries(entry.edit)[0] as [string, any];
++      const after = apply(shared.base, { mutation: variants[kind], ...payload });
++      expect(after).toEqual({ ...shared.base, ...entry.expected });
++      expect(after !== (shared.base as any)).toBe(entry.applied);
++    });
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔬️retained-source-laws/🪞️replay-parity/🦀️.rs	2026-12-23 21:15:13
+@@ -0,0 +1,65 @@
++//! 🪞️ Every 3d replay of one leaf, the direct diff, the retained host edit and the retained replay table, writes the same bytes, forward and through the direct inverse.
++use super::retained_host_scratch::HostScratchWork;
++use super::retained_native_provisional_fold::{NativeProvisionalFold,NativeProvisionalFolds};
++use super::retained_scratch_testing::ScratchCaller;
++use super::{Generation3dMutation,Generation3dSnapshot,ProvisionalSceneTestFolds};
++use semio_framework_artifact_flow_flow::FlowHostSnapshot;
++use semio_framework_job::{OriginalSourceBinding,close_original_effect_step};
++use semio_s_artifact_procedural_3d_mutations::{central_apply,inverse_generation3d_mutation};
++use semio_s_artifact_procedural_3d_host::{generation3d_apply_initialization_mutation,generation3d_apply_retained_mutations_for_test};
++
++fn snapshot_of(text:&str)->FlowHostSnapshot{semio_framework_pack_json::from_json_str(text,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()}
++fn host(value:&serde_json::Value)->FlowHostSnapshot{snapshot_of(&value.to_string())}
++fn canonical(value:&serde_json::Value)->String{let owned=host(value);let answer=text(&owned);owned.retire_cold();answer}
++fn leaf(wire:&str)->Generation3dMutation{semio_framework_pack_json::from_json_str(wire,semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap()}
++fn text(value:&FlowHostSnapshot)->String{semio_framework_pack_json::to_json_string(value)}
++
++fn direct(snapshot:&mut Generation3dSnapshot,wire:&str)->bool{let mutation=leaf(wire);let accepted=central_apply::apply_generation3d_mutation(snapshot,&mutation).is_ok();mutation.retire_cold();accepted}
++fn table(snapshot:&mut Generation3dSnapshot,wire:&str,accepted:bool){
++ let mutation=leaf(wire);
++ if accepted{generation3d_apply_retained_mutations_for_test(snapshot,std::slice::from_ref(&mutation))}else{assert!(!matches!(generation3d_apply_initialization_mutation(snapshot,&mutation),Ok(Some(_))),"a refused leaf displaced an owner")}
++ mutation.retire_cold();
++}
++fn retained(source:&mut FlowHostSnapshot,wire:&str){
++ let policy:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/🧪️tests/🧫️fixtures/🎟️caller.json")).unwrap();
++ let held=text(source);std::mem::take(source).retire_cold();
++ let((mut owned,mutation),seed)=semio_framework_trace::observe_heap_allocations_on_this_thread(||(snapshot_of(&held),leaf(wire)));assert!(!seed.overflowed);
++ let mut caller=ScratchCaller::new(&policy,512,seed.requested_bytes-seed.released_bytes);
++ let mut work:HostScratchWork=caller.turn(|cx|{let Ok(NativeProvisionalFold::Host(work))=<ProvisionalSceneTestFolds as NativeProvisionalFolds<Generation3dMutation>>::into_fold_original(mutation,OriginalSourceBinding::borrow(cx))else{panic!("a host leaf must reach the retained host producer")};Ok(work)});
++ let mut ready=false;for _ in 0..2048{ready=caller.turn(|cx|work.step(&mut owned,cx));if ready{break}}
++ work.begin_close();for _ in 0..2048{if work.terminal_is_empty(){break}caller.turn(|cx|cx.with_original_retirement(|same|{let body=same.retained_grant().maximum_copy_bytes;let demand=work.next_close_demands(body)?;close_original_effect_step(same,demand,|effect|work.close_step(body,effect))?;Ok(())}));}
++ let closed=work.terminal_is_empty();drop(work);
++ let answer=text(&owned);caller.close(owned);caller.finish();
++ std::mem::replace(source,snapshot_of(&answer)).retire_cold();
++ assert!(ready&&closed,"the retained host edit did not finish");
++}
++
++#[test]
++fn every_3d_replay_writes_the_bytes_of_the_direct_path_forward_and_back(){
++ let corpus:serde_json::Value=serde_json::from_str(include_str!("📁️cases.json")).unwrap();
++ for case in corpus["cases"].as_array().unwrap(){
++  let name=case["name"].as_str().unwrap();let wire=case["mutation"].to_string();
++  let mut base=corpus["base"].clone();for(key,value)in case["before"].as_object().into_iter().flatten(){base[key]=value.clone()}
++  let mut after=base.clone();for(key,value)in case["after"].as_object().unwrap(){after[key]=value.clone()}
++  let original=Generation3dSnapshot{host_snapshot:host(&base),generation:Default::default()};
++  let mutation=leaf(&wire);let inverse=inverse_generation3d_mutation(&original,&mutation).unwrap();mutation.retire_cold();
++  let mut cold=Generation3dSnapshot{host_snapshot:host(&base),generation:Default::default()};
++  let mut replayed=Generation3dSnapshot{host_snapshot:host(&base),generation:Default::default()};
++  let mut scratch=host(&base);
++  let accepted=direct(&mut cold,&wire);table(&mut replayed,&wire,accepted);retained(&mut scratch,&wire);
++  let expected=canonical(&after);
++  assert_eq!(text(&cold.host_snapshot),expected,"{name}: direct");
++  assert_eq!(text(&replayed.host_snapshot),expected,"{name}: replay table");
++  assert_eq!(text(&scratch),expected,"{name}: retained host edit");
++  for step in inverse.iter().rev(){
++   let wire=semio_framework_pack_json::to_json_string(step);
++   let accepted=direct(&mut cold,&wire);table(&mut replayed,&wire,accepted);retained(&mut scratch,&wire);
++  }
++  let restored=text(&original.host_snapshot);
++  assert_eq!(text(&cold.host_snapshot),restored,"{name}: direct undo");
++  assert_eq!(text(&replayed.host_snapshot),restored,"{name}: replay table undo");
++  assert_eq!(text(&scratch),restored,"{name}: retained host edit undo");
++  for step in inverse{step.retire_cold()}
++  cold.retire_cold();replayed.retire_cold();original.retire_cold();scratch.retire_cold();
++ }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️update-synapse/↩️inverse/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️update-synapse/↩️inverse/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️update-synapse/↩️inverse/🦀️.rs	2026-12-23 21:15:12
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️update-synapse/↩️inverse/🦀️.rs	2026-12-23 21:15:12
+@@ -1,17 +1,17 @@
+ //! ↩️ `update-synapse` inverse — captures the pre-state edge from `base` and re-`update-synapse`s
+-//! back to it (self-inverse); missing target ⇒ nothing to undo.
++//! back to it (self-inverse); a missing target or a refused rewire ⇒ nothing to undo.
+ 
+ use crate::update_synapse::UpdateSynapse;
+ use semio_s_artifact_procedural_3d_model::synapse_index;
+ 
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ 
+-/// ↩️ Missing id in `base` ⇒ `Vec::new()`.
++/// ↩️ A missing id in `base` or a refused rewire ⇒ `Vec::new()`.
+ pub fn inverse<Op: From<UpdateSynapse>>(payload: &UpdateSynapse, base: &Generation3dSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+     Ok((|| {
+     match synapse_index(&base.host_snapshot, &payload.synapse.id) {
+-        Some(index) => vec![Op::from(UpdateSynapse { synapse: base.host_snapshot.synapses[index].clone() })],
+-        None => Vec::new(),
++        Some(index) if crate::update_synapse::diff::refusal(&payload.synapse, base).is_none() => vec![Op::from(UpdateSynapse { synapse: base.host_snapshot.synapses[index].clone() })],
++        _ => Vec::new(),
+     }
+ 
+     })())
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️update-synapse/🔺️diff/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️update-synapse/🔺️diff/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️update-synapse/🔺️diff/🦀️.rs	2026-12-23 21:15:12
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔄️update-synapse/🔺️diff/🦀️.rs	2026-12-23 21:15:12
+@@ -5,9 +5,24 @@
+ use semio_s_artifact_procedural_3d_model::diff::Generation3dSynapsesDelta;
+ use semio_s_artifact_procedural_3d_model::diff::Generation3dSynapsePatch;
+ use semio_s_artifact_procedural_3d_model::synapse_index;
++use semio_s_artifact_procedural_3d_model::closes_cycle;
++use semio_s_artifact_procedural_3d_model::widget_index;
++use semio_framework_artifact_flow_flow::SynapseSpec;
+ use crate::update_synapse::UpdateSynapse;
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ 
++/// 🚧️ The refusal of re-addressing an existing synapse to the ends of `synapse`, or nothing when both ends exist and the graph stays acyclic.
++pub fn refusal(synapse: &SynapseSpec, base: &Generation3dSnapshot) -> Option<protocol::MutationOutcome<Generation3dDiff>> {
++    let held = &base.host_snapshot.synapses[synapse_index(&base.host_snapshot, &synapse.id)?];
++    if held.from == synapse.from && held.to == synapse.to {
++        return None;
++    }
++    if let Some(missing) = [&synapse.from, &synapse.to].into_iter().find(|end| widget_index(&base.host_snapshot, end).is_none()) {
++        return Some(protocol::MutationOutcome::error("mutation.target-missing", format!("Synapse endpoint widget \"{missing}\" does not exist."), [missing.clone()]));
++    }
++    closes_cycle(&base.host_snapshot, &synapse.from, &synapse.to, &synapse.id).then(|| protocol::MutationOutcome::error("mutation.target-mismatch", format!("Connecting \"{}\" to \"{}\" would create a cycle.", synapse.from, synapse.to), [synapse.id.clone()]))
++}
++
+ /// 🏗️ Builds the sparse fixture delta replacing one existing synapse's ports. The index is
+ /// irrelevant here — the synapses delta resolves an existing entry by id first.
+ pub fn diff(payload: &UpdateSynapse, base: &Generation3dSnapshot) -> protocol::MutationOutcome<Generation3dDiff> {
+@@ -17,6 +32,9 @@
+     };
+     if base.host_snapshot.synapses[index] == payload.synapse {
+         return protocol::MutationOutcome::new(Generation3dDiff::default()).warning("mutation.no-op", format!("Synapse \"{id}\" is already in the requested state."));
++    }
++    if let Some(refused) = refusal(&payload.synapse, base) {
++        return refused;
+     }
+     protocol::MutationOutcome::new(Generation3dDiff { synapses: Some(Generation3dSynapsesDelta { modified: vec![Generation3dSynapseModification { id: id.clone(), patch: Generation3dSynapsePatch(payload.synapse.clone()) }], ..Default::default() }), ..Default::default() })
+ }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:15:13
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:15:13
+@@ -206,6 +206,7 @@
+ fn update_synapse_round_trip_replaces_existing_synapse_by_id() {
+     let mut before = default_generation3d_snapshot();
+     before.host_snapshot.synapses.clear();
++    before.host_snapshot.widgets = ["a", "b", "c"].map(|id| Widget::InputNote { id: id.into(), text: String::new() }).into();
+     before.host_snapshot.synapses.push(SynapseSpec { id: "e1".into(), from: "a".into(), to: "b".into(), from_port: "out".into(), to_port: "in".into() });
+     let after = round_trip(&before, &Generation3dMutation::UpdateSynapse(UpdateSynapse { synapse: SynapseSpec { id: "e1".into(), from: "a".into(), to: "c".into(), from_port: "out".into(), to_port: "in".into() } }));
+     assert_eq!(after.host_snapshot.synapses.len(), 1);
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs	2026-12-23 21:15:12
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🔨️modules/🏠️host/🦀️.rs	2026-12-23 21:15:13
+@@ -296,6 +296,15 @@
+         }
+         Generation3dMutation::UpdateSynapse(payload) => {
+             let index = snapshot.host_snapshot.synapses.iter().position(|entry| entry.id == payload.synapse.id).ok_or("generation3d-replay.synapse-missing")?;
++            let held = &snapshot.host_snapshot.synapses[index];
++            if held.from != payload.synapse.from || held.to != payload.synapse.to {
++                if [&payload.synapse.from, &payload.synapse.to].iter().any(|end| !snapshot.host_snapshot.widgets.iter().any(|entry| semio_s_artifact_procedural_3d_model::widget_id(entry) == end.as_str())) {
++                    return Err("generation3d-replay.widget-missing");
++                }
++                if semio_s_artifact_procedural_3d_model::closes_cycle(&snapshot.host_snapshot, &payload.synapse.from, &payload.synapse.to, &payload.synapse.id) {
++                    return Err("generation3d-replay.synapse-cycle");
++                }
++            }
+             Some(Generation3dReplayDisplaced::Synapse(std::mem::replace(&mut snapshot.host_snapshot.synapses[index], generation3d_copy_synapse(&payload.synapse)?)))
+         }
+         Generation3dMutation::DisconnectSynapse(payload) => {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🕸️wires/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🕸️wires/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🕸️wires/🦀️.rs	2026-12-23 21:15:12
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🕸️wires/🦀️.rs	2026-12-23 21:15:12
+@@ -1,4 +1,4 @@
+-//! 🕸️ Generation2d wire laws of the retained host edit: a removed widget takes every synapse it carries and no wire closes a loop, one bounded comparison, funded reservation or row move per event.
++//! 🕸️ Procedural wire laws of the retained host edit: a removed widget takes every synapse it carries and no wire closes a loop, one bounded comparison, funded reservation or row move per event.
+ use super::{fixed,invalid};
+ use super::super::retained_scratch_rows::{ScratchRowsWork,ScratchRowsKind};
+ use super::super::retained_scratch_driver::{local_progress,pay,settled_step};
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🦀️.rs	2026-12-23 21:15:12
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🦀️.rs	2026-12-23 21:15:12
+@@ -70,7 +70,7 @@
+    _=>Ok(fixed(0)),
+   }
+  }
+- fn guards_wires(&self)->bool{self.domain==HostScratchDomain::Generation2d&&matches!((self.fields.edit.as_ref(),self.phase),(Some(HostScratchEdit::RemoveWidget{..}),2)|(Some(HostScratchEdit::InsertSynapse{..}),5)|(Some(HostScratchEdit::ReplaceSynapse{..}),2..=5))}
++ fn guards_wires(&self)->bool{matches!((self.fields.edit.as_ref(),self.phase),(Some(HostScratchEdit::RemoveWidget{..}),2)|(Some(HostScratchEdit::InsertSynapse{..}),5)|(Some(HostScratchEdit::ReplaceSynapse{..}),2..=5))}
+  fn wire_demands(&self,source:&FlowHostSnapshot,copy:usize)->Result<RetirementDemand,ValueError>{
+   match(self.fields.edit.as_ref(),self.phase){
+    (Some(HostScratchEdit::ReplaceSynapse{synapse}),3|4)=>self.scan.next_demands(&source.widgets,if self.phase==3{&synapse.from}else{&synapse.to},widget_id_for),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🧪️laws/📁️cases.json b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🧪️laws/📁️cases.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🧪️laws/📁️cases.json	2026-12-23 21:15:13
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🌊️flow-source/✏️host-scratch/🧪️laws/📁️cases.json	2026-12-23 21:15:13
+@@ -767,6 +767,130 @@
+       },
+       "expected": {},
+       "applied": false
++    },
++    {
++      "name": "Remove Widget Cascades Its Wires",
++      "domains": [
++        "2d",
++        "3d"
++      ],
++      "edit": {
++        "RemoveWidget": {
++          "id": "a"
++        }
++      },
++      "expected": {
++        "widgets": [
++          {
++            "kind": "inputNote",
++            "id": "b",
++            "text": "B"
++          },
++          {
++            "kind": "inputNote",
++            "id": "c",
++            "text": "C"
++          },
++          {
++            "kind": "inputNote",
++            "id": "n",
++            "text": "old"
++          },
++          {
++            "kind": "inputSlider",
++            "id": "s",
++            "label": "S",
++            "value": 1,
++            "min": 0,
++            "max": 10,
++            "step": 1
++          }
++        ],
++        "synapses": []
++      },
++      "applied": true
++    },
++    {
++      "name": "Cycle Wire Is Rejected",
++      "domains": [
++        "2d",
++        "3d"
++      ],
++      "edit": {
++        "InsertSynapse": {
++          "index": 1,
++          "synapse": {
++            "id": "back",
++            "from": "b",
++            "fromPort": "out",
++            "to": "a",
++            "toPort": "in"
++          }
++        }
++      },
++      "expected": {},
++      "applied": false
++    },
++    {
++      "name": "Self Loop Wire Is Rejected",
++      "domains": [
++        "2d",
++        "3d"
++      ],
++      "edit": {
++        "InsertSynapse": {
++          "index": 1,
++          "synapse": {
++            "id": "loop",
++            "from": "c",
++            "fromPort": "out",
++            "to": "c",
++            "toPort": "in"
++          }
++        }
++      },
++      "expected": {},
++      "applied": false
++    },
++    {
++      "name": "Rewire Onto Its Own End Is Rejected",
++      "domains": [
++        "2d",
++        "3d"
++      ],
++      "edit": {
++        "ReplaceSynapse": {
++          "synapse": {
++            "id": "w",
++            "from": "a",
++            "fromPort": "out",
++            "to": "a",
++            "toPort": "in"
++          }
++        }
++      },
++      "expected": {},
++      "applied": false
++    },
++    {
++      "name": "Rewire To A Missing End Is Rejected",
++      "domains": [
++        "2d",
++        "3d"
++      ],
++      "edit": {
++        "ReplaceSynapse": {
++          "synapse": {
++            "id": "w",
++            "from": "a",
++            "fromPort": "out",
++            "to": "missing",
++            "toPort": "in"
++          }
++        }
++      },
++      "expected": {},
++      "applied": false
+     }
+   ]
+ }

@@ -1,0 +1,12 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:49
+@@ -1010,7 +1010,7 @@
+     let worst = norm::governing_check(report.checks.iter().filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && !is_document_check(&c.id) && owner_entity(&document, c).as_deref() == Some(id))).expect("a check of the chase");
+     let bound = entity(&scene, id).utilisation.as_ref().expect("binding");
+     assert_eq!(bound.check_id, worst.id);
+-    assert!((bound.ratio - worst.utilization).abs() < 1e-9, "{} vs {}", bound.ratio, worst.utilization);
++    assert!((bound.ratio.expect("rated") - worst.utilization).abs() < 1e-9, "{:?} vs {}", bound.ratio, worst.utilization);
+ }
+ 
+ /// 🚦️ No zone or resultant of a wall is a pass, and no marker or bar has the tone of one, while its own check ranks above a pass; a marker without a check is neutral.

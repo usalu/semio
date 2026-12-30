@@ -74,11 +74,12 @@ fn fire(m: &RcMember, width: f64, pose: &super::layout::MemberPose, out: &mut Ou
     let f = &pose.frame;
     let faces = fire_field::exposed_faces(m.kind);
     let outline = if m.kind == MemberKind::FlatSlab { fire_field::rect_outline(width, m.height) } else { m.outline() };
-    let fields: Vec<ScalarField> = FIRE_MINUTES.iter().map(|&min| {
-        let field = fire_field::solve_outline(&outline, faces, min, fire_field::MOISTURE_DEFAULT);
-        let values = (0..FIRE_NODES).flat_map(|r| (0..FIRE_NODES).map(move |c| (r, c))).map(|(r, c)| field.at(-width / 2.0 + width * c as f64 / (FIRE_NODES - 1) as f64, -m.height / 2.0 + m.height * r as f64 / (FIRE_NODES - 1) as f64)).collect();
-        ScalarField { id: format!("temperature@{min}"), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values } }
+    let solved: Option<Vec<ScalarField>> = FIRE_MINUTES.iter().map(|&min| {
+        let field = fire_field::solve_outline(&outline, faces, min, fire_field::MOISTURE_DEFAULT)?;
+        let values = (0..FIRE_NODES).flat_map(|r| (0..FIRE_NODES).map(move |c| (r, c))).map(|(r, c)| semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(field.at(-width / 2.0 + width * c as f64 / (FIRE_NODES - 1) as f64, -m.height / 2.0 + m.height * r as f64 / (FIRE_NODES - 1) as f64))).collect();
+        Some(ScalarField { id: format!("temperature@{min}"), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values } })
     }).collect();
+    let Some(fields) = solved else { return };
     let points: Vec<Vec3> = (0..FIRE_NODES).flat_map(|r| (0..FIRE_NODES).map(move |c| (r, c))).map(|(r, c)| at(f, -LIFT, -width / 2.0 + width * c as f64 / (FIRE_NODES - 1) as f64, -m.height / 2.0 + m.height * r as f64 / (FIRE_NODES - 1) as f64)).collect();
     let grid = PointGrid { rows: FIRE_NODES as u32, columns: FIRE_NODES as u32, points: points.clone() };
     out.push(spec(m, "fire-field", "fire", grid, LAYER_FIRE, [("section temperature", "Querschnittstemperatur"), ("temperature field of the ISO 834 fire", "Temperaturfeld des ISO-834-Brandes")], fields), &points);
@@ -103,7 +104,7 @@ fn once(tracks: &mut Vec<ParameterTrack>, track: Option<ParameterTrack>) {
 /// 🎬️ Adds the fire-time field entity of every member with a fire spec, the creep and shrinkage field entity of every member, and the tracks `fire`, `creep` and `shrinkage` that scrub them.
 pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     for m in &input.document.members {
-        if !out.wants(&m.id) {
+        if !out.enter("members", &m.id) {
             continue;
         }
         let Some(pose) = layout.member(&m.id) else { continue };

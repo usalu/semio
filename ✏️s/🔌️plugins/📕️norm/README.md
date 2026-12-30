@@ -7,7 +7,7 @@ kind: user
 
 ## English
 
-The Eurocode part of the norm plugins checks a design against the Eurocodes (EN 1990 to EN 1999, with the German national annex NA-DE) and shows the result next to the model. It ships as three plugins: `norm-eurocode` (EN 1990, EN 1991, EN 1997, EN 1998), `norm-eurocode-structural` (EN 1992, EN 1993, EN 1994) and `norm-eurocode-materials` (EN 1995, EN 1996, EN 1999); DIN V 18599 ships in `norm-energy`, and DIN EN 16798, DIN 4108, ISO 16757 and VDI 3805 stay in `norm`. This guide is shared by all ten Eurocode editors. Each code has its own page with covered clauses, diagrams, handles and examples:
+The Eurocode part of the norm plugins checks a design against the Eurocodes (EN 1990 to EN 1999, with the German national annex NA-DE) and shows the result next to the model. It ships as four plugins: `norm-eurocode` (EN 1990, EN 1991), `norm-eurocode-ground` (EN 1997, EN 1998), `norm-eurocode-structural` (EN 1992, EN 1993, EN 1994) and `norm-eurocode-materials` (EN 1995, EN 1996, EN 1999); DIN V 18599, DIN EN 16798 and DIN 4108 ship in `norm-energy`, and ISO 16757 and VDI 3805 in `norm-product-data`. This guide is shared by all ten Eurocode editors. Each code has its own page with covered clauses, diagrams, handles and examples:
 
 | Code | Subject | Page |
 |---|---|---|
@@ -24,8 +24,21 @@ The Eurocode part of the norm plugins checks a design against the Eurocodes (EN 
 
 ### Read this first: what is verified
 
-- All 15 Standards apps (DIN 4108, DIN EN 16798, ISO 16757, VDI 3805, DIN V 18599 and EN 1990 to EN 1999) build as five signed browser components (`norm`, `norm-energy`, `norm-eurocode`, `norm-eurocode-structural`, `norm-eurocode-materials`). For each publication, verify that every app boots in Play, loads its curated example archive, draws the model, and switches to another example and back without faults. Features described here are the designed and implemented behaviour; where an audit lists a feature as missing or deferred, the page says so.
-- No normative value is verified against the printed standard yet. The NDP registry holds 4005 entries: 247 are marked verified, only against third-party library tables (mostly EN 338:2016 timber strength classes), and 3758 are unverified. Results that rest on an unverified value are marked as unverified (see "Unverified basis"). Treat every result as a design aid that needs checking by a qualified engineer.
+- All 15 Standards apps (DIN 4108, DIN EN 16798, ISO 16757, VDI 3805, DIN V 18599 and EN 1990 to EN 1999) build as six signed browser components (`norm-energy`, `norm-product-data`, `norm-eurocode`, `norm-eurocode-ground`, `norm-eurocode-structural`, `norm-eurocode-materials`). For each publication, verify that every app boots in Play, loads its curated example archive, draws the model, and switches to another example and back without faults. Features described here are the designed and implemented behaviour; where an audit lists a feature as missing or deferred, the page says so.
+- No normative value is verified against the printed standard yet. In the NDP registry (`⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json`) only a small part of the entries is marked verified, and only against third-party library tables (mostly EN 338:2016 timber strength classes); all others are unverified. Results that rest on an unverified value are marked as unverified (see "Unverified basis"). Treat every result as a design aid that needs checking by a qualified engineer.
+
+### ISO 16757: what is not modelled
+
+The ISO 16757 editor lists its requirements in the reference tables of the catalogue panel (column "Realisation"). Four of them are not modelled, so the report makes no statement about them:
+
+| Requirement | Standard | What is missing |
+|---|---|---|
+| ISO-03 | ISO 16757-1:2015, catalogue and functions | Complete coverage of the normative data model and functions: conformance examples for each clause and tracking of the current edition |
+| ISO-05 | ISO 16757-2:2016, geometry | An independent schema check and a round-trip comparison of external STEP and IFC geometry |
+| ISO-07 | ISO 16757-4:2025, dictionary | The template and dictionary representation of the rules that apply |
+| ISO-09 | ISO 16757-5:2025, product catalogue exchange | The published IFC catalogue view: its normative representation, import and export, and independent exchange examples |
+
+The editor's IFC4 downloads (the whole catalogue as a type library, or one geometry object) are therefore not evidence of ISO 16757-5 conformance.
 
 ### The windows
 
@@ -158,7 +171,7 @@ All functions can be used without a pointer. Focus is never trapped. Tab order o
 
 ## Deutsch
 
-Der Eurocode-Teil der Norm-Plugins prüft einen Entwurf nach den Eurocodes (EN 1990 bis EN 1999, mit dem deutschen Nationalen Anhang NA-DE) und zeigt das Ergebnis neben dem Modell. Er wird als drei Plugins ausgeliefert: `norm-eurocode` (EN 1990, EN 1991, EN 1997, EN 1998), `norm-eurocode-structural` (EN 1992, EN 1993, EN 1994) und `norm-eurocode-materials` (EN 1995, EN 1996, EN 1999); DIN V 18599 wird in `norm-energy` ausgeliefert, DIN EN 16798, DIN 4108, ISO 16757 und VDI 3805 bleiben in `norm`. Dieser Leitfaden gilt für alle zehn Eurocode-Editoren. Jeder Eurocode hat eine eigene Seite mit abgedeckten Abschnitten, Diagrammen, Griffen und Beispielen:
+Der Eurocode-Teil der Norm-Plugins prüft einen Entwurf nach den Eurocodes (EN 1990 bis EN 1999, mit dem deutschen Nationalen Anhang NA-DE) und zeigt das Ergebnis neben dem Modell. Er wird als vier Plugins ausgeliefert: `norm-eurocode` (EN 1990, EN 1991), `norm-eurocode-ground` (EN 1997, EN 1998), `norm-eurocode-structural` (EN 1992, EN 1993, EN 1994) und `norm-eurocode-materials` (EN 1995, EN 1996, EN 1999); DIN V 18599, DIN EN 16798 und DIN 4108 werden in `norm-energy` ausgeliefert, ISO 16757 und VDI 3805 in `norm-product-data`. Dieser Leitfaden gilt für alle zehn Eurocode-Editoren. Jeder Eurocode hat eine eigene Seite mit abgedeckten Abschnitten, Diagrammen, Griffen und Beispielen:
 
 | Norm | Thema | Seite |
 |---|---|---|
@@ -175,8 +188,21 @@ Der Eurocode-Teil der Norm-Plugins prüft einen Entwurf nach den Eurocodes (EN 1
 
 ### Zuerst lesen: Was ist geprüft
 
-- Alle 15 Standards-Apps (DIN 4108, DIN EN 16798, ISO 16757, VDI 3805, DIN V 18599 und EN 1990 bis EN 1999) werden als fünf signierte Browser-Komponenten (`norm`, `norm-energy`, `norm-eurocode`, `norm-eurocode-structural`, `norm-eurocode-materials`) gebaut. Für jede Veröffentlichung ist zu prüfen, ob jede App in Play startet, ihr kuratiertes Beispielarchiv lädt, das Modell zeichnet und fehlerfrei zu einem anderen Beispiel und zurück wechselt. Die hier beschriebenen Funktionen sind das entworfene und implementierte Verhalten; was ein Bericht als fehlend oder zurückgestellt führt, benennt die jeweilige Seite.
-- Kein normativer Wert ist bisher gegen die gedruckte Norm geprüft. Das NDP-Register enthält 4005 Einträge: 247 sind als geprüft markiert, nur gegen Tabellen von Drittbibliotheken (überwiegend die Festigkeitsklassen für Holz nach EN 338:2016), 3758 sind ungeprüft. Ergebnisse, die auf einem ungeprüften Wert beruhen, sind als ungeprüft gekennzeichnet (siehe "Ungeprüfte Grundlage"). Jedes Ergebnis ist eine Entwurfshilfe und muss von einer qualifizierten Person kontrolliert werden.
+- Alle 15 Standards-Apps (DIN 4108, DIN EN 16798, ISO 16757, VDI 3805, DIN V 18599 und EN 1990 bis EN 1999) werden als sechs signierte Browser-Komponenten (`norm-energy`, `norm-product-data`, `norm-eurocode`, `norm-eurocode-ground`, `norm-eurocode-structural`, `norm-eurocode-materials`) gebaut. Für jede Veröffentlichung ist zu prüfen, ob jede App in Play startet, ihr kuratiertes Beispielarchiv lädt, das Modell zeichnet und fehlerfrei zu einem anderen Beispiel und zurück wechselt. Die hier beschriebenen Funktionen sind das entworfene und implementierte Verhalten; was ein Bericht als fehlend oder zurückgestellt führt, benennt die jeweilige Seite.
+- Kein normativer Wert ist bisher gegen die gedruckte Norm geprüft. Im NDP-Register (`⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json`) ist nur ein kleiner Teil der Einträge als geprüft markiert, und nur gegen Tabellen von Drittbibliotheken (überwiegend die Festigkeitsklassen für Holz nach EN 338:2016); alle anderen sind ungeprüft. Ergebnisse, die auf einem ungeprüften Wert beruhen, sind als ungeprüft gekennzeichnet (siehe "Ungeprüfte Grundlage"). Jedes Ergebnis ist eine Entwurfshilfe und muss von einer qualifizierten Person kontrolliert werden.
+
+### ISO 16757: Was nicht modelliert ist
+
+Der ISO-16757-Editor führt seine Anforderungen in den Referenztabellen des Katalogpanels (Spalte "Realisierung"). Vier davon sind nicht modelliert, der Bericht trifft dazu also keine Aussage:
+
+| Anforderung | Norm | Was fehlt |
+|---|---|---|
+| ISO-03 | ISO 16757-1:2015, Katalog und Funktionen | Vollständige Abdeckung des normativen Datenmodells und der Funktionen: Konformitätsbeispiele zu jedem Abschnitt und Nachführung der aktuellen Ausgabe |
+| ISO-05 | ISO 16757-2:2016, Geometrie | Eine unabhängige Schemaprüfung und ein Rundlaufvergleich externer STEP- und IFC-Geometrie |
+| ISO-07 | ISO 16757-4:2025, Wörterbuch | Die Vorlagen- und Wörterbuchdarstellung der einschlägigen Regeln |
+| ISO-09 | ISO 16757-5:2025, Produktkatalogaustausch | Die veröffentlichte IFC-Katalogsicht: ihre normative Darstellung, Import und Export sowie unabhängige Austauschbeispiele |
+
+Die IFC4-Downloads des Editors (der ganze Katalog als Typbibliothek oder ein Geometrieobjekt) sind daher kein Nachweis der Konformität mit ISO 16757-5.
 
 ### Die Fenster
 

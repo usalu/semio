@@ -142,3 +142,11 @@ test("the three modelling lanes ride the world scene as typed json carriers", ()
   expect(assembled.modellingOptions).toEqual(scene.modellingOptions as never);
   expect(parseWorld3dAnnotationLayer(assembled.annotations)).toEqual(scene.annotations as never);
 });
+
+test("authored cap RGB values persist and match three.js color bytes", () => {
+  for (const entry of fixture.valid.filter((row) => row.name.startsWith("options-section-cap-#"))) {
+    const cap = parseWorld3dModellingOptions(entry.value)!.section!.cap!;
+    expect(JSON.parse(JSON.stringify(cap)).color).toBe(cap.color);
+    expect(new Color(cap.color!).getHexString()).toBe(cap.color!.slice(1).toLowerCase());
+  }
+});

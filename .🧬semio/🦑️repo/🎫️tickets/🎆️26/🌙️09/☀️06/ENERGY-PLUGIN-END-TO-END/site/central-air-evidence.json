@@ -1,0 +1,13 @@
+{
+  "ids": ["central-air fixture accepted", "imported loop is listed", "SI display selected", "air loop selected", "English central-air preview", "SI temperatures and fan pressure", "coil and terminal preview", "IP display selected", "IP temperatures and pressure", "German selected", "German central-air preview", "German labels and reheat", "SI display restored", "English restored", "fan pressure edit reaches the preview", "undo restores the original fan pressure", "redo reapplies the fan pressure", "annual simulation completes", "results window opens", "annual summary opens", "purchased fan meter is nonzero", "purchased heating fuel meter is nonzero"],
+  "weatherAndDisclosure": ["Denver weather selected", "English simulation approximation is disclosed", "German simulation approximation is disclosed"],
+  "exchange": ["en: export action dispatched", "en refusal explains how to preserve the central-air design", "en refused export produces no file", "de: export action dispatched", "de refusal explains how to preserve the central-air design", "de refused export produces no file", "native JSON retains the authored air system and its references", "reopened JSON retains the full authored air graph and schedule values"],
+  "cases": [
+    {"failed": 0, "missing": 0, "omit": "", "fail": "", "valid": true},
+    {"failed": 0, "missing": 0, "omit": "annual simulation completes", "fail": "", "valid": false},
+    {"failed": 0, "missing": 0, "omit": "undo restores the original fan pressure", "fail": "", "valid": false},
+    {"failed": 0, "missing": 0, "omit": "", "fail": "purchased fan meter is nonzero", "valid": false},
+    {"failed": 1, "missing": 0, "omit": "", "fail": "", "valid": false},
+    {"failed": 0, "missing": 1, "omit": "", "fail": "", "valid": false}
+  ]
+}

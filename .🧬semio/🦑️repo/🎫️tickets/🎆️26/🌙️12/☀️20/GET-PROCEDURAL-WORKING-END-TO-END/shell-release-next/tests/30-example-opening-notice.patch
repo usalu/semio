@@ -1,0 +1,88 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🧪️tests/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🧪️tests/🟦️.tsx
+@@ -26,12 +26,12 @@
+     expect(view.getByRole("status").getAttribute("aria-live")).toBe("polite");
+   });
+ 
+-  it("reads on the popover colour in every tone, stands below the navigation bar, and keeps a refusal longer than a remark", () => {
++  it("reads on the popover colour in every tone, stands above the footer, and keeps a refusal longer than a remark", () => {
+     for (const [kind, tone] of Object.entries(TRANSIENT_NOTICE_TONE_CLASS)) {
+       expect(tone, kind).toContain("bg-popover");
+     }
+     const view = render(<TransientNotice notice={{ id: 3, message: "Refused", kind: "error" }} closeLabel="Close" onClose={() => {}} />);
+-    expect(view.getByRole("alert").className).toContain("top-[calc(var(--navbar-band-height)+var(--spacing-single))]");
++    expect(view.getByRole("alert").className).toContain("bottom-[calc(var(--footer-band-height)+var(--spacing-single))]");
+     expect(SHELL_TRANSIENT_ALERT_AUTO_DISMISS_MS).toBeGreaterThan(SHELL_TRANSIENT_NOTICE_AUTO_DISMISS_MS);
+   });
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🧪️tests/🧩️component/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🍞️transient-notice/🧪️tests/🧩️component/🟦️.tsx
+@@ -13,7 +13,7 @@
+       const view = render(<TransientNotice notice={{ id: 1, message: "Die Änderung wurde abgelehnt.", kind }} closeLabel="Schließen" onClose={close} />);
+       const notice = view.getByRole(kind === "info" ? "status" : "alert", { hidden: false });
+       expect(notice.className).toContain("bg-background");
+-      expect(notice.className).toContain("top-[calc(var(--navbar-band-height)+var(--spacing-single))]");
++      expect(notice.className).toContain("bottom-[calc(var(--footer-band-height)+var(--spacing-single))]");
+       expect(notice.className).toContain("max-w-[min(90vw,40rem)]");
+       fireEvent.click(view.getByRole("button", { name: "Schließen: Die Änderung wurde abgelehnt." }));
+       expect(close).toHaveBeenCalledTimes(1);
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📣️example-opening/🧪️tests/🟦️.test.tsx
+@@ -0,0 +1,43 @@
++// @vitest-environment jsdom
++/** 🧪️ The opening notice against the shared table, what is on screen read by testing-library from the real transient notice. */
++
++import { act, cleanup, render } from "@testing-library/react";
++import * as React from "react";
++import { afterEach, expect, it } from "vitest";
++import fixture from "../🧫️fixtures/🔣️.json";
++import { announceExampleOpening, withoutExampleOpeningNotice } from "../🟦️.ts";
++import { TransientNotice, type TransientNoticeViewV1 } from "../../🍞️transient-notice/🟦️.tsx";
++
++afterEach(cleanup);
++
++it.each(fixture.openings)("$name", async ({ settles, cancelled, notices }) => {
++  const seen: string[] = [];
++  let put: (next: (current: TransientNoticeViewV1 | null) => TransientNoticeViewV1 | null) => void = () => {};
++  function Host() {
++    const [notice, setNotice] = React.useState<TransientNoticeViewV1 | null>(null);
++    put = setNotice;
++    return notice ? <TransientNotice notice={notice} closeLabel="Close" onClose={() => setNotice(null)} /> : null;
++  }
++  const view = render(<Host />);
++  const record = (next: (current: TransientNoticeViewV1 | null) => TransientNoticeViewV1 | null) => {
++    act(() => put(next));
++    seen.push(view.container.querySelector("[data-semio-transient-notice]")?.getAttribute("data-notice-code")?.replace("example.demo.", "") ?? "none");
++  };
++  const show = (kind: "info" | "error", state: string) => record(() => ({ id: seen.length + 1, message: state, kind, code: `example.demo.${state}` }));
++  const cancel = new AbortController();
++  if (cancelled === "before") cancel.abort();
++  const run = announceExampleOpening(
++    { signal: cancel.signal, show: () => show("info", "opening"), dismiss: () => record(withoutExampleOpeningNotice), refused: () => show("error", "refused"), threw: () => show("error", "refused") },
++    async () => {
++      if (cancelled === "running") cancel.abort();
++      if (settles === "throws") throw new Error("broken");
++      return { kind: settles };
++    },
++  );
++  await (settles === "throws" ? expect(run).rejects.toThrow("broken") : expect(run).resolves.toEqual({ kind: settles }));
++  expect(seen).toEqual(notices);
++});
++
++it("keeps every other notice when an opening ends", () => {
++  for (const other of [{ kind: "error", code: "example.demo" }, { kind: "info", code: "clipboard" }, { kind: "info" }]) expect(withoutExampleOpeningNotice(other)).toBe(other);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📣️example-opening/🧫️fixtures/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "openings": [
++    { "name": "success ends the notice", "settles": "applied", "notices": ["opening", "none"] },
++    { "name": "a superseded opening ends the notice", "settles": "superseded", "notices": ["opening", "none"] },
++    { "name": "a refusal replaces the notice", "settles": "refused", "notices": ["opening", "refused"] },
++    { "name": "a thrown failure replaces the notice", "settles": "throws", "notices": ["opening", "refused"] },
++    { "name": "cancellation ends the notice at once and stays quiet", "settles": "applied", "cancelled": "running", "notices": ["opening", "none"] },
++    { "name": "a cancelled opening reports no late failure", "settles": "refused", "cancelled": "running", "notices": ["opening", "none"] },
++    { "name": "an opening cancelled before it starts shows nothing", "settles": "applied", "cancelled": "before", "notices": [] }
++  ]
++}

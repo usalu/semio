@@ -1,0 +1,105 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/📥️request/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/📥️request/🦀️.rs
+@@ -40,12 +40,14 @@
+     root:Option<Value>,request:Option<EvaluateRequest>,reply_pending:Option<neural_engine::PendingExtensionEval>,active:Option<Box<dyn ErasedSnapshotRetirement>>,
+     field:usize,result_field:usize,result_required:u8,required:u8,decoded:bool,normal_context_posted:bool,normal_progress:RetainedCloneProgress,
+     advanced:bool,
++    /// 🧟️ The caller was refused and calls no more; the next caller closes what is left.
++    orphaned:bool,
+     pub slot:Option<usize>,lookup:Option<EvaluationSlotLookup>,insertion:Option<EvaluationOriginalInsertion>,insertion_registry:Option<neural_engine::SharedRegistry>,round:EvaluationRound,
+     suppressed_wire:Option<EvaluationWire>,ready_wire:Option<EvaluationWire>,ready_complete:bool,ready_faulted:bool,ready_external:bool,wait_terminal:bool,fault:Option<EvaluationFailure>,close_failure:Option<original_failure::EvaluationCloseFailure>,fault_place:Option<semio_framework_job::OriginalDomainReservation<EvaluationFailure>>,close_failure_place:Option<semio_framework_job::OriginalDomainReservation<original_failure::EvaluationCloseFailure>>,response:Option<EvaluationOutput>,response_failed:bool,context:Option<EvaluationRequestContext>,context_prepared:bool,closing:bool,
+ }
+ impl EvaluationInvokeCursor {
+     pub fn new(operation:u64,generation:u64,request:&[u8])->Self {
+-        Self {operation,generation,pointer:request.as_ptr()as usize,length:request.len(),parser:None,continuation:None,root:None,request:None,reply_pending:None,active:None,field:0,result_field:0,result_required:0,required:0,decoded:false,normal_context_posted:false,normal_progress:Default::default(),advanced:false,slot:None,lookup:None,insertion:None,insertion_registry:None,round:EvaluationRound::new(0),suppressed_wire:None,ready_wire:None,ready_complete:false,ready_faulted:false,ready_external:false,wait_terminal:false,fault:None,close_failure:None,fault_place:None,close_failure_place:None,response:None,response_failed:false,context:None,context_prepared:false,closing:false}
++        Self {operation,generation,pointer:request.as_ptr()as usize,length:request.len(),parser:None,continuation:None,root:None,request:None,reply_pending:None,active:None,field:0,result_field:0,result_required:0,required:0,decoded:false,normal_context_posted:false,normal_progress:Default::default(),advanced:false,orphaned:false,slot:None,lookup:None,insertion:None,insertion_registry:None,round:EvaluationRound::new(0),suppressed_wire:None,ready_wire:None,ready_complete:false,ready_faulted:false,ready_external:false,wait_terminal:false,fault:None,close_failure:None,fault_place:None,close_failure_place:None,response:None,response_failed:false,context:None,context_prepared:false,closing:false}
+     }
+     /// 🧾️ Reports whether this exact last step already posted its original context receipt.
+     pub fn normal_context_posted(&self)->bool{self.normal_context_posted}
+@@ -409,7 +411,8 @@
+ const GUEST_TURN_SLICE_US:u64=8_000;
+ 
+ /// 🤝️ One guest turn runs steps of the invocation while its grant, fuel and time slice last, and ends at a published reply, a
+-/// refusal, a step the remaining grant cannot fund or a cancel. The receipt is the sum of the steps' receipts.
++/// refusal, a step the remaining grant cannot fund or a cancel. The receipt is the sum of the steps' receipts. Another caller
++/// waits without progress while an invocation is pending, so the request slots are served in the order they arrived here.
+ pub fn evaluate_invoke_json(owner:&mut ExtensionEvaluationResources,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>)->Result<ExtensionInvokeStep,semio_framework::Fault>{
+     evaluate_invoke_clocked(owner,request,cx,|cx:&semio_framework_job::StepContext<'_>|cx.now_us())
+ }
+@@ -420,8 +423,16 @@
+ fn evaluate_invoke_clocked(owner:&mut ExtensionEvaluationResources,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>,mut now_us:impl FnMut(&semio_framework_job::StepContext<'_>)->Option<u64>)->Result<ExtensionInvokeStep,semio_framework::Fault>{
+     let grant=cx.retained_grant();
+     let pending=owner.invoke.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
+-    if pending.as_ref().is_some_and(|cursor|!cursor.matches(cx.operation().0,cx.generation().0,request)){return Ok(ExtensionInvokeStep{payload:None,retained_progress:Default::default(),refusal:Some(ValueError::literal(ValueRefusalKind::OwnershipLimit,"evaluation invocation retains another original caller").into())});}
+     if grant.maximum_items==0||grant.maximum_depth==0||cx.should_yield()||cx.is_cancelled(){return Ok(ExtensionInvokeStep{payload:None,retained_progress:Default::default(),refusal:None});}
++    if let Some(cursor)=pending.as_mut().filter(|cursor|cursor.orphaned){
++        let registry=owner.registry.as_ref();
++        let closed=evaluation_effect_step(cx,grant,|effect|match registry{Some(registry)=>cursor.close_step_with_registry(registry,grant.maximum_copy_bytes,effect),None=>cursor.close_step(grant.maximum_copy_bytes,effect)});
++        let receipt=match closed{Ok(step)=>step.progress(),Err(failure)=>{let receipt=failure.retained_progress();if cursor.fault.is_none(){cursor.fail(failure);}receipt}};
++        let refusal=cx.consume_retained(receipt).err().map(Into::into);
++        if cursor.terminal_is_empty(){*pending=None;}
++        return Ok(ExtensionInvokeStep{payload:None,retained_progress:receipt,refusal});
++    }
++    if pending.as_ref().is_some_and(|cursor|!cursor.matches(cx.operation().0,cx.generation().0,request)){return Ok(ExtensionInvokeStep{payload:None,retained_progress:Default::default(),refusal:None});}
+     if pending.is_none(){
+         let receipt=RetainedCloneProgress{copied_items:1,..Default::default()};
+         if let Err(original)=cx.consume_retained(receipt){return Ok(ExtensionInvokeStep{payload:None,retained_progress:Default::default(),refusal:Some(original.into())});}
+@@ -444,7 +455,7 @@
+         let (reply,step_receipt,refusal)=match result{Ok((reply,receipt))=>{let refusal=if cursor.normal_context_posted{None}else{cx.consume_retained(receipt).err().map(Into::into)};(reply,receipt,refusal)},Err(closure)=>{let receipt=cursor.normal_step_progress();let receipt_refusal=if cursor.normal_context_posted{None}else{cx.consume_retained(receipt).err()};assert!(cursor.close_failure.is_none());cursor.close_failure=Some(original_failure::EvaluationCloseFailure{initial:cursor.fault.take(),closure,receipt_refusal});cursor.begin_close();(None,receipt,None)}};
+         if cx.fuel_remaining()==before_fuel{cx.consume_fuel(step_receipt.copied_items as u64)}let mut reply=reply;let refusal=match reply.as_mut().and_then(|reply|reply.refusal.take()){Some(EvaluationFailure::Original(original))=>Some(original),Some(original)=>{cursor.fail(original);refusal},None=>refusal};let payload=reply.and_then(|reply|reply.wire).map(|wire|wire.to_vec_owner());
+         if cursor.advanced{cx.owe_clock_read();}
+-        if payload.is_some(){assert!(cursor.terminal_is_empty());*pending=None;}else if refusal.is_some()&&cursor.terminal_is_empty(){*pending=None;}
++        if payload.is_some(){assert!(cursor.terminal_is_empty());*pending=None;}else if refusal.is_some(){if cursor.terminal_is_empty(){*pending=None;}else{cursor.orphaned=true;}}
+         let remaining=cx.retained_grant();
+         let spent=step_receipt==RetainedCloneProgress::default();
+         if payload.is_some()||refusal.is_some()||spent||pending.as_ref().is_none_or(|cursor|cursor.close_failure.is_some()||cursor.fault.is_some())||remaining.maximum_items==0||remaining.maximum_depth==0||started.is_none_or(|started|now_us(cx).is_none_or(|now|now.saturating_sub(started)>=GUEST_TURN_SLICE_US))||cx.should_yield()||cx.is_cancelled(){break (payload,refusal);}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/♻️evaluation-capacity.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/♻️evaluation-capacity.rs
+@@ -320,6 +320,40 @@
+         let after = taken.load(Ordering::Relaxed);
+         assert!(after - before.max(5000).min(after) <= 2, "turn {turn} ran {} heavy steps", after - before.max(5000));
+         if after >= 5004 { break; }
++    }
++    close_admitted(owner, caller, DRIVE.maximum_copy_bytes);
++}
++
++/// 🚦️ A second caller waits behind a pending invocation and is answered after it, never refused.
++///
++/// @see `../🧫️fixtures/🚦️two-callers/🔣️.json`
++#[test]
++fn a_second_caller_waits_behind_the_pending_invocation() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/♻️evaluation-capacity/🔣️.json")).unwrap();
++    let law: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🚦️two-callers/🔣️.json")).unwrap();
++    let (mut owner, mut caller, first) = stepped_owner(&fixture, 1000, &Arc::default());
++    let mut second: serde_json::Value = serde_json::from_slice(&first).unwrap();
++    for (key, value) in law["second"].as_object().unwrap() {
++        second[key.as_str()] = value.clone();
++    }
++    let requests = [first, serde_json::to_vec(&second).unwrap()];
++    let limits = pack::record::DecodeOptions::default().limits;
++    let (mut ticks, mut answered) = (0u64, Vec::new());
++    for turn in 0..512 {
++        let at = turn % 2;
++        if answered.contains(&at) { continue; }
++        let step = caller.turn(DRIVE, |cx| evaluate_invoke_clocked(&mut owner, &requests[at], cx, |_| { ticks += 10; Some(ticks) }).map_err(Into::into)).unwrap();
++        assert_eq!(step.retained_progress, caller.receipt());
++        assert!(step.refusal.is_none(), "caller {at}: {:?}", step.refusal);
++        if let Some(bytes) = step.payload {
++            let reply = pack::record::decode_value_record_body_exact(&bytes, 1, &limits).unwrap();
++            assert_eq!(serde_json::Value::from(&reply)["output"], fixture["output"]);
++            evaluation_retire_cold(reply);
++            evaluation_retire_cold(bytes);
++            answered.push(at);
++        }
++        if answered.len() == requests.len() { break; }
+     }
++    assert_eq!(serde_json::json!(answered), law["answeredInOrder"]);
+     close_admitted(owner, caller, DRIVE.maximum_copy_bytes);
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🧫️fixtures/🚦️two-callers/🔣️.json
+@@ -0,0 +1,4 @@
++{
++  "second": { "neuronId": "waiting", "nodeHash": 4242 },
++  "answeredInOrder": [0, 1]
++}

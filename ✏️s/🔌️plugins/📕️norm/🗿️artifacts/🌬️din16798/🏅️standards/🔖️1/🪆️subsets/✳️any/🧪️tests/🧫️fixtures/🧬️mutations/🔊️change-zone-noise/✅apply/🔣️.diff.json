@@ -7,6 +7,12 @@
   "cellarAreaM2": null,
   "cellarVentilationM3H": null,
   "nightSetbackK": null,
+  "envelopePressureTest": null,
+  "clearEnvelopePressureTest": null,
+  "siteWind": null,
+  "clearSiteWind": null,
+  "steadyPressure": null,
+  "clearSteadyPressure": null,
   "zones": {
     "removed": [],
     "inserted": [],
@@ -31,16 +37,23 @@
           "outdoorAirSuppliedM3H": null,
           "co2Ppm": null,
           "illuminanceLx": null,
-          "noiseDb": 30,
+          "noiseDb": 30.0,
           "turbulenceIntensityPercent": null,
           "ventMethod": null,
           "ventSystemId": null,
+          "mechanicalCooling": null,
           "unoccupiedVentilation": null,
           "clearUnoccupiedVentilation": null,
           "hourlyComfort": null,
           "clearHourlyComfort": null,
           "localThermalComfort": null,
-          "clearLocalThermalComfort": null
+          "clearLocalThermalComfort": null,
+          "ventilationEffectiveness": null,
+          "clearVentilationEffectiveness": null,
+          "ventilationEffectivenessReference": null,
+          "clearVentilationEffectivenessReference": null,
+          "localAirTemperatureC": null,
+          "clearLocalAirTemperatureC": null
         }
       }
     ]

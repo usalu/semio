@@ -1,0 +1,111 @@
+{
+  "description": "👑️ Language-neutral vectors of the governing check: `governing` is the id of the check that stands for the group.",
+  "cases": [
+    {
+      "id": "fail-without-high-utilisation",
+      "checks": [
+        {
+          "id": "pass",
+          "status": "pass",
+          "utilisation": 0.95
+        },
+        {
+          "id": "unverified",
+          "status": "unverifiedBasis",
+          "utilisation": 0.4
+        },
+        {
+          "id": "fail",
+          "status": "fail",
+          "utilisation": 0.2
+        }
+      ],
+      "governing": "fail"
+    },
+    {
+      "id": "unverified-over-a-higher-pass",
+      "checks": [
+        {
+          "id": "pass",
+          "status": "pass",
+          "utilisation": 0.95
+        },
+        {
+          "id": "unverified",
+          "status": "unverifiedBasis",
+          "utilisation": 0.4
+        }
+      ],
+      "governing": "unverified"
+    },
+    {
+      "id": "warning-over-unverified",
+      "checks": [
+        {
+          "id": "unverified",
+          "status": "unverifiedBasis",
+          "utilisation": 0.99
+        },
+        {
+          "id": "warning",
+          "status": "warning",
+          "utilisation": 0.96
+        }
+      ],
+      "governing": "warning"
+    },
+    {
+      "id": "utilisation-decides-within-a-status",
+      "checks": [
+        {
+          "id": "low",
+          "status": "pass",
+          "utilisation": 0.2
+        },
+        {
+          "id": "high",
+          "status": "pass",
+          "utilisation": 0.7
+        }
+      ],
+      "governing": "high"
+    },
+    {
+      "id": "first-wins-a-tie",
+      "checks": [
+        {
+          "id": "first",
+          "status": "unverifiedBasis",
+          "utilisation": 0.5
+        },
+        {
+          "id": "second",
+          "status": "unverifiedBasis",
+          "utilisation": 0.5
+        }
+      ],
+      "governing": "first"
+    },
+    {
+      "id": "info-over-not-applicable",
+      "checks": [
+        {
+          "id": "idle",
+          "status": "notApplicable",
+          "utilisation": 0.0
+        },
+        {
+          "id": "note",
+          "status": "info",
+          "utilisation": 0.0
+        }
+      ],
+      "governing": "note"
+    },
+    {
+      "id": "nothing-governs-nothing",
+      "checks": [],
+      "governing": null
+    }
+  ]
+}

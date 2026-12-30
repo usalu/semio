@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PDF page field render source candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "plugin",
+    "app",
+    "controller",
+    "window",
+    "instance",
+    "document",
+    "revision",
+    "artifactGeneration",
+    "transientGeneration",
+    "page",
+    "target"
+  ],
+  "properties": {
+    "version": {
+      "const": "1"
+    },
+    "plugin": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "app": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "controller": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "window": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "instance": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,9})$"
+    },
+    "document": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "artifactGeneration": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "transientGeneration": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    },
+    "page": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,9}$"
+    },
+    "target": {
+      "enum": [
+        "set-page-size/width/",
+        "set-page-size/height/",
+        "set-page-rotation/x/",
+        "set-page-user-unit/x/",
+        "set-page-extra/text/box.media",
+        "set-page-extra/text/box.crop",
+        "set-page-extra/text/box.bleed",
+        "set-page-extra/text/box.trim",
+        "set-page-extra/text/box.art"
+      ]
+    }
+  }
+}

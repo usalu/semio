@@ -1,0 +1,27 @@
+use std::{fs, io, path::{Path, PathBuf}};
+
+macro_rules! json {
+    ($event:tt) => { () };
+}
+
+fn log(_: &Path, _: &()) -> io::Result<()> { Ok(()) }
+
+fn main() -> io::Result<()> {
+    let root = PathBuf::from(std::env::args_os().nth(1).expect("scratch path"));
+    let target = root.join("file");
+    let staged = staged_name(&target, "1");
+    let block = set_dir(&root, "1").join("undo/0");
+    fs::create_dir_all(&block)?;
+    fs::write(block.join("occupied"), b"unrelated directory")?;
+    fs::write(&target, b"old local bytes")?;
+    let file = File { path: "file".to_owned(), bytes: Some(b"peer bytes".to_vec()), executable: false };
+    let committed = commit_set(&root, "1", &[file], &|| false, &|_, _| {})?;
+    let current = fs::read(&target)?;
+    let saved = fs::read(&staged).ok();
+    println!("committed={committed} prior_local_at_target={} prior_local_at_stage={} obstruction_intact={}",
+        current == b"old local bytes", saved.as_deref() == Some(b"old local bytes"), block.join("occupied").is_file());
+    assert!(!committed);
+    assert!(current == b"old local bytes" || saved.as_deref() == Some(b"old local bytes"),
+        "prior local bytes disappeared after a failed commit");
+    Ok(())
+}

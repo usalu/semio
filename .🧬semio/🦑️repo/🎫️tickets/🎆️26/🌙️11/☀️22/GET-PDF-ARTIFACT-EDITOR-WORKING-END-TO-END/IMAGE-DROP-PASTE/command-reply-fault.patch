@@ -1,0 +1,78 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx
+index f778798..713961f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🟦️.tsx
+@@ -15,7 +15,8 @@ import { commandRoutesThroughInputFunnelV1, SET_ACTIVE_EXAMPLE_ACTION_ID } from
+ import { beginDirectCommandReceiptV1 } from "./🧾️receipt/🟦️.ts";
+ import type { ShellInputActionV1 } from "../../🎯️input-ledger/🟦️.ts";
+ import { manifestLabelTextV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🆔️action-ids/🟦️.ts";
+-import { appFaultNoticeV1, historyFaultNoticeV1, historySilentRefusalOfFaultV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { appFaultNoticeV1, guestRefusalFaultV1, historyFaultNoticeV1, historySilentRefusalOfFaultV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { tellCommandReplyFaultV1 } from "./🧾️reply-fault/🟦️.ts";
+ import { FRAMEWORK_TASK_MANAGER_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
+ import type { useScopeState } from "../🔶️scope/🟦️.tsx";
+ 
+@@ -113,6 +114,10 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
+         const current = () => scope.rootRef.current === root && directBrowserActor.current() && isCurrentDialogOrigin(commandOrigin);
+         void dispatchDirectBrowserActorCommand(directBrowserActor, invocation, dispatchViewState).then(result => {
+           receipt?.settle(result.outcome, current, result.commit);
++          if (current()) tellCommandReplyFaultV1(result, guestRefusalFaultV1, (fault) => {
++            const notice = settledFaultNoticeV1(fault, target.app, uiTerminologyRef.current);
++            showTransientNotice(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
++          });
+         }).catch((error) => {
+           receipt?.settle("failed", current);
+           showTransientNotice(shellLabel("ui.common.renderError"), "error");
+@@ -155,6 +160,10 @@ export function useCommandState({ resolvedCommands, expandedCommandIdRef, dispat
+             return;
+           }
+           console.error("Command execution failed", error);
++          if (error instanceof SemioFaultError) {
++            const told = settledFaultNoticeV1(error.fault, target.app, uiTerminologyRef.current);
++            showTransientNotice(told.text, told.kind === "fatal" ? "error" : told.kind, told.code);
++          }
+         });
+     },
+     [resolveSyncTargetSession, resolvedTargetViewState, documentTransferRef, applyHostEffects, applyHistoryPatch, applyLeftoverInteractionView, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, directBrowserActorForSession, dispatchDirectBrowserActorCommand, isCurrentEffectOwner, commitUiPreference, dockLayoutStore, dockUiStateStore, injectActiveUtility, loadedPlugins, session, locks, resolvedCommands, noteShellCommand, showTransientNotice, isViewerReadOnlyFault, uiLocale, uiTerminology, onActionStable],
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🟦️.ts
+new file mode 100644
+index 0000000..e206790
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🟦️.ts
+@@ -0,0 +1,5 @@
++/** 🧾️ The fault a command's own reply carries. Nothing else tells it: no drain forwards it and no dispatcher waits for it. */
++export function tellCommandReplyFaultV1<Fault>(result: Readonly<{ outcome: string; reason?: string }>, faultOf: (reason: string | undefined) => Fault | null, tell: (fault: Fault) => void): void {
++  const fault = result.outcome === "rejected" ? faultOf(result.reason) : null;
++  if (fault !== null) tell(fault);
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🧪️tests/🟦️.ts
+new file mode 100644
+index 0000000..7cc2b1a
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🧪️tests/🟦️.ts
+@@ -0,0 +1,13 @@
++import { describe, expect, test } from "vitest";
++import cases from "./🧫️fixtures/🔣️.json";
++import { tellCommandReplyFaultV1 } from "../🟦️.ts";
++
++const faultOf = (reason: string | undefined) => /^action-guest-refused: ([a-z][a-z0-9_.-]*): /u.exec(reason ?? "")?.[1] ?? null;
++
++describe("command reply fault", () => {
++  test.each(cases)("$name is told once or not at all", ({ outcome, reason, told }) => {
++    const shown: string[] = [];
++    tellCommandReplyFaultV1({ outcome, reason: reason ?? undefined }, faultOf, (fault) => shown.push(fault));
++    expect(shown).toEqual(told === null ? [] : [told]);
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🧪️tests/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..ce0f481
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔎️command-bar/🔸️command/🧾️reply-fault/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,6 @@
++[
++  { "name": "a command refused inside its own reply", "outcome": "rejected", "reason": "action-guest-refused: document.loading: The document is still loading.", "told": "document.loading" },
++  { "name": "a command whose job fails inside its own reply", "outcome": "rejected", "reason": "action-guest-refused: stdio.pdf.page-number-out-of-range: There is no such page.", "told": "stdio.pdf.page-number-out-of-range" },
++  { "name": "an applied command", "outcome": "guest-applied", "reason": null, "told": null },
++  { "name": "a reply that carries no fault of the guest", "outcome": "rejected", "reason": "action-state-unconfirmed", "told": null }
++]

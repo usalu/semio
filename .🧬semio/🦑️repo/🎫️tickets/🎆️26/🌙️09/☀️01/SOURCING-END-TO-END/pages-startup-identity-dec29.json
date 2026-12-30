@@ -1,0 +1,23 @@
+[
+  {
+    "name": "native manifest matches the captured release",
+    "site": "26e071997946c958",
+    "native": true,
+    "changed": false,
+    "accepted": true
+  },
+  {
+    "name": "manifest was substituted",
+    "site": "26e071997946c958",
+    "native": true,
+    "changed": true,
+    "accepted": false
+  },
+  {
+    "name": "prototype has no native site identity",
+    "site": "26e071997946c958",
+    "native": false,
+    "changed": false,
+    "accepted": false
+  }
+]

@@ -1,0 +1,121 @@
+Index: 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts
+===================================================================
+--- 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts	live
++++ 🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🟦️.ts	held
+@@ -1,5 +1,5 @@
+-import{admissionWaitRelayEnvironmentV1,createAdmissionWaitRelayV1,stripAdmissionWaitRecordsV1}from"../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
++import{admissionWaitRelayEnvironmentV1,createAdmissionWaitRelayV1,stripAdmissionWaitRecordsV1,admissionWaitEdgeOfLineV1}from"../../🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+ import{requireIssuedResourceControlV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,CallerBudgetExhaustedV1,ResourceLoanDeadlineExhaustedV1,firstFailureLanguagesV1}from"../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+ import{readOwnedCommandInputV1,type OwnedCommandInputV1}from"./📥️input/🟦️.ts";
+ export type{OwnedCommandInputV1}from"./📥️input/🟦️.ts";
+ import {spawn} from "node:child_process";
+@@ -40,10 +40,10 @@
+ function advanceOwnedCommandCaptureCountersV1(state:CaptureOutputCountersV1,chunk:Uint8Array,stream:"stdout"|"stderr"):void{state.bytes+=chunk.length;for(const byte of chunk){if(!state.open[stream])state.lines++;state.open[stream]=byte!==10;}}
+ /** 🎛️ Supplies finite output custody and the actual existing operation control. */
+ /** 🔭️ Hands a caller the pid of the spawned child and the function that terminates its process tree (the capture then answers the terminal status and signal of the killed tree like any other, it is no refusal); the caller answers the function that lets go of the child, called when the capture ends. */
+ export type OwnedCommandSpawnHookV1=(pid:number,kill:()=>void)=>(()=>void)|void;
+-export type OwnedCommandCaptureOptionsV1=Readonly<{control:ResourceLeaseControl;output:Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;input?:OwnedCommandInputV1|OwnedCommandInputFramesV1;auxiliaryInput?:OwnedCommandAuxiliaryInputV1;env?:Readonly<Record<string,string|undefined>>;onSpawn?:OwnedCommandSpawnHookV1}>;
+-type Options=Readonly<{input?:OwnedCommandInputV1|OwnedCommandInputFramesV1;auxiliaryInput?:OwnedCommandAuxiliaryInputV1;env?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;control?:ResourceLeaseControl;output?:Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;onSpawn?:OwnedCommandSpawnHookV1}>;
++export type OwnedCommandCaptureOptionsV1=Readonly<{stderrProgress?:OwnedCommandOutputSinkV1;control:ResourceLeaseControl;output:Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;input?:OwnedCommandInputV1|OwnedCommandInputFramesV1;auxiliaryInput?:OwnedCommandAuxiliaryInputV1;env?:Readonly<Record<string,string|undefined>>;onSpawn?:OwnedCommandSpawnHookV1}>;
++type Options=Readonly<{stderrProgress?:OwnedCommandOutputSinkV1;input?:OwnedCommandInputV1|OwnedCommandInputFramesV1;auxiliaryInput?:OwnedCommandAuxiliaryInputV1;env?:Readonly<Record<string,string|undefined>>;signal?:AbortSignal;control?:ResourceLeaseControl;output?:Readonly<{maximumBytes:number;maximumLines:number;overflow?:"refuse"|"elide"}>;onSpawn?:OwnedCommandSpawnHookV1}>;
+ declare const channelBrand:unique symbol;
+ /** 📡️ Identifies one privately retained actual child channel only inside its producing callback. */
+ export interface OwnedCommandChannelV1{readonly pid:number|null;readonly[channelBrand]:true}
+ /** 🏁️ Records the actual terminal values after the accepted child tree closes. */
+@@ -137,9 +137,10 @@
+   if(separated){if(!control)throw Error("Actual separated capture control required");requireIssuedResourceControlV1(control);}
+   const input=options.input,auxiliary=options.auxiliaryInput===undefined?undefined:readOwnedCommandAuxiliaryInputV1(options.auxiliaryInput),output=options.output,environment=options.env,signal=options.signal;
+   if(input!==undefined){if(!control)throw Error("Actual input capture control required");requireIssuedResourceControlV1(control);}
+   if(auxiliary!==undefined){if(!control||!conversation)throw Error("Actual owned channel control required for auxiliary source");requireIssuedResourceControlV1(control);}
+-  const captured=Object.freeze({...(control?{control}:{}),...(signal?{signal}:{}),...(options.onSpawn?{onSpawn:options.onSpawn}:{}),...(input===undefined?{}:{input:readOwnedCommandInputSequenceV1(input)}),...(auxiliary===undefined?{}:{auxiliaryInput:auxiliary}),...(output?{output:Object.freeze({...output})}:{}),...(environment?{env:Object.freeze({...environment})}:{})}),argv=Object.freeze([...args]);
++  const captured=Object.freeze({...(control?{control}:{}),...(signal?{signal}:{}),...(options.onSpawn?{onSpawn:options.onSpawn}:{}),...(options.stderrProgress?{stderrProgress:options.stderrProgress}:{}),...(input===undefined?{}:{input:readOwnedCommandInputSequenceV1(input)}),...(auxiliary===undefined?{}:{auxiliaryInput:auxiliary}),...(output?{output:Object.freeze({...output})}:{}),...(environment?{env:Object.freeze({...environment})}:{})}),argv=Object.freeze([...args]);
++  if(options.stderrProgress&&(!separated||!control||!output||output.overflow==="elide"||conversation||typeof options.stderrProgress.write!=="function"))throw Error("Bounded separated capture and original control required for progress");
+   if(conversation){
+    const remaining=control?.remainingMilliseconds(),resident=conversation.resident;
+    if(resident&&(validateJsonSchemaSubset(channelSchema.definitions.ResidentHandshakeMilliseconds,resident.handshakeMilliseconds).length||!resident.sinks||resident.sinks.streamInput===true||typeof resident.sinks.stdout?.write!=="function"||typeof resident.sinks.stderr?.write!=="function"))throw Error("Bounded resident handshake and actual owned output sinks required");
+    if(!control||remaining===undefined||remaining===null&&!resident||remaining!==null&&remaining<1||input!==undefined||typeof conversation.body!=="function"||typeof command!=="string"||command.length>256||command.includes("\0")||typeof cwd!=="string"||cwd.length>256||!isAbsolute(cwd)||cwd.includes("\0")||argv.length>channelPolicy.maximumArguments||argv.some(arg=>typeof arg!=="string"||arg.includes("\0"))||argv.reduce((total,arg)=>total+Buffer.byteLength(arg,"utf8"),0)>channelPolicy.maximumArgumentBytes)throw Error("Finite owned interactive command and actual Original control required");
+@@ -156,8 +157,35 @@
+   if(separated||captured.input){if(!captured.control)throw Error("Actual input capture control required");return withIssuedResourceOperationV1(captured.control,run);}
+   return run();
+  }catch(error){const failure=Promise.reject(error);void failure.catch(()=>{});return failure;}
+ }
++function createCaptureProgressFilter(isControl:(line:string)=>boolean,maximum:number) {
++  const prefix="[script] {";
++  let mode:"probe"|"pass"|"candidate"="probe",probe="",parts:string[]=[],size=0;
++  const add=(part:string)=>{size+=Buffer.byteLength(part,"utf8");if(size>maximum)throw Error("Progress candidate limit exceeded");parts.push(part);};
++  const finishCandidate=(newline:boolean):string=>{
++    const value=parts.join(""),row=(newline?value.slice(0,-1):value).replace(/\r$/u,"");
++    const result=isControl(row)?"":value;parts=[];size=0;mode="probe";return result;
++  };
++  const push=(text:string):string=>{
++    const output:string[]=[];let start=0;
++    while(start<text.length){
++      const at=text.indexOf("\n",start),newline=at>=0,end=newline?at+1:text.length,segment=text.slice(start,end);start=end;
++      if(mode==="pass"){output.push(segment);if(newline)mode="probe";continue;}
++      if(mode==="probe"){
++        const value=probe+segment;probe="";
++        if(!newline&&prefix.startsWith(value)){probe=value;continue;}
++        if(!value.startsWith(prefix)){output.push(value);mode=newline?"probe":"pass";continue;}
++        mode="candidate";add(value);
++      }else add(segment);
++      if(newline)output.push(finishCandidate(true));
++    }
++    return output.join("");
++  };
++  const finish=()=>{if(mode==="candidate")return finishCandidate(false);const value=probe;probe="";mode="probe";return value;};
++  return {push,finish};
++}
++
+ async function captureOwnedCommandLiveV1(command:string,args:readonly string[],cwd:string,options:Options,separated:boolean,conversation?:ChannelRun):Promise<Readonly<{result:OwnedCommandCaptureV1;tail:string}>>{
+  const request=options.input,auxiliary=options.auxiliaryInput,argv=[...args];options=Object.freeze({...options,...(options.output?{output:Object.freeze({...options.output})}:{}),...(options.env?{env:Object.freeze({...options.env})}:{})});
+  if(options.output&&validateJsonSchemaSubset(outputSchema,options.output).length)throw Error("Owned data capture requires complete output limits");
+  if(request&&!options.control||separated&&(!options.control||!options.output||options.output.maximumBytes>schema.properties.stdout.maxLength||options.output.maximumLines>schema.properties.stderr.maxLength))throw Error("Separated capture and input require finite Original control and bounded output",{cause:{version:1,program:command.slice(-256),separated,hasControl:options.control!==undefined,hasInput:request!==undefined,output:options.output}});
+@@ -203,16 +231,18 @@
+   const output=child[stream];output?.pause();
+   const work=channelWork(channel,()=>writeOwnedCommandOutputV1(streamSinks![stream],text,channel!.control));
+   void work.then(()=>{if(!failed)output?.resume();},error=>{stop(error);});
+  };
++ const teeFilter=options.stderrProgress?createCaptureProgressFilter(line=>admissionWaitEdgeOfLineV1(line)!==undefined,options.output!.maximumBytes):undefined;let teeWork:Promise<void>=Promise.resolve();
++ const tee=(text:string,final=false)=>{if(!teeFilter||!options.stderrProgress||!options.control)return;const visible=teeFilter.push(text)+(final?teeFilter.finish():"");if(!visible)return;const output=child.stderr;output?.pause();teeWork=teeWork.then(()=>writeOwnedCommandOutputV1(options.stderrProgress!,visible,options.control!));void teeWork.then(()=>{if(!failed)output?.resume();},stop);};
+  const progress=async()=>{if(closed||!options.control)return;try{const remaining=checkResourceLeaseControl(options.control);if(separated){const publishing=Promise.resolve(options.control.publish({resource:command,mode:"shared",elapsedMs:performance.now()-started}));await awaitOriginal(publishing);await awaitOriginal(options.control.yieldContinuation());}if(!closed)timer=setTimeout(()=>{publication=progress();},Math.min(remaining??1000,1000));}catch(error){stop(error);}};
+  const elide=options.output?.overflow==="elide"&&separated,half=elide?Math.max(1,Math.floor((options.output!.maximumBytes-256)/2)):0,kept={stdout:{head:"",tail:"",dropped:0},stderr:{head:"",tail:"",dropped:0}};
+  const append=(text:string,stream:"stdout"|"stderr")=>{if(elide){const row=kept[stream];if(row.head.length<half){const take=text.slice(0,half-row.head.length);row.head+=take;text=text.slice(take.length);}row.tail+=text;if(row.tail.length>half){row.dropped+=row.tail.length-half;row.tail=row.tail.slice(-half);}return;}streams[stream]=separated?streams[stream]+text:(streams[stream]+text).slice(-65536);tail=separated?"":options.output?tail+text:(tail+text).slice(-65536);};
+- const capture=(chunk:Buffer,stream:"stdout"|"stderr")=>{if(failed)return;try{if(streamSinks&&chunk.length>channelPolicy.maximumStreamChunkBytes)throw refuseProcessV1("invalid","owned-execution.bounded-owned-output-stream-chunk-required");rawBytes[stream]+=chunk.length;if(options.output&&!elide&&!streamSinks){advanceOwnedCommandCaptureCountersV1(counters,chunk,stream);if(counters.bytes>options.output.maximumBytes||counters.lines>options.output.maximumLines){const cause:OwnedCommandCaptureOverflowV1=Object.freeze({version:1,kind:"output-limit",program:command.length>256?command.slice(-256):command,programTruncated:command.length>256,stream,observedBytes:counters.bytes,observedLines:counters.lines,maximumBytes:options.output.maximumBytes,maximumLines:options.output.maximumLines});throw new CallerBudgetExhaustedV1(`Owned data capture output limit exceeded: ${cause.program} ${stream} ${cause.observedBytes}/${cause.maximumBytes} bytes ${cause.observedLines}/${cause.maximumLines} lines`,{cause});}}const text=separated?decodeOwnedCommandTextV1(strict[stream],chunk,command,stream,"chunk",rawBytes[stream],rawBytes.stdout+rawBytes.stderr):decoders[stream].write(chunk);if(streamSinks)sendStream(text,stream);else{append(text,stream);if(stream==="stdout")offer(text);}}catch(error){stop(error);}};
++ const capture=(chunk:Buffer,stream:"stdout"|"stderr")=>{if(failed)return;try{if(streamSinks&&chunk.length>channelPolicy.maximumStreamChunkBytes)throw refuseProcessV1("invalid","owned-execution.bounded-owned-output-stream-chunk-required");rawBytes[stream]+=chunk.length;if(options.output&&!elide&&!streamSinks){advanceOwnedCommandCaptureCountersV1(counters,chunk,stream);if(counters.bytes>options.output.maximumBytes||counters.lines>options.output.maximumLines){const cause:OwnedCommandCaptureOverflowV1=Object.freeze({version:1,kind:"output-limit",program:command.length>256?command.slice(-256):command,programTruncated:command.length>256,stream,observedBytes:counters.bytes,observedLines:counters.lines,maximumBytes:options.output.maximumBytes,maximumLines:options.output.maximumLines});throw new CallerBudgetExhaustedV1(`Owned data capture output limit exceeded: ${cause.program} ${stream} ${cause.observedBytes}/${cause.maximumBytes} bytes ${cause.observedLines}/${cause.maximumLines} lines`,{cause});}}const text=separated?decodeOwnedCommandTextV1(strict[stream],chunk,command,stream,"chunk",rawBytes[stream],rawBytes.stdout+rawBytes.stderr):decoders[stream].write(chunk);if(streamSinks)sendStream(text,stream);else{append(text,stream);if(stream==="stdout")offer(text);else tee(text);}}catch(error){stop(error);}};
+  try{
+   signal?.addEventListener("abort",abort,{once:true});if(signal?.aborted)abort();
+   const admissionRelay=createAdmissionWaitRelayV1();child.once("close",admissionRelay.end);child.once("exit",admissionRelay.end);
+-  for(const stream of ["stdout","stderr"]as const){const output=child[stream];if(!output)throw refuseProcessV1("invalid","owned-execution.actual-child-output-channel-required");output.on("data",chunk=>{capture(chunk,stream);if(stream==="stderr")admissionRelay.feed(chunk);});output.once("error",stop);output.once("end",()=>{if(failed)return;try{const text=separated?decodeOwnedCommandTextV1(strict[stream],undefined,command,stream,"final",rawBytes[stream],rawBytes.stdout+rawBytes.stderr):decoders[stream].end();if(streamSinks)sendStream(text,stream);else{append(text,stream);if(stream==="stdout")offer(text);}if(stream==="stdout")flushChannel();}catch(error){stop(error);}});}
++  for(const stream of ["stdout","stderr"]as const){const output=child[stream];if(!output)throw refuseProcessV1("invalid","owned-execution.actual-child-output-channel-required");output.on("data",chunk=>{capture(chunk,stream);if(stream==="stderr")admissionRelay.feed(chunk);});output.once("error",stop);output.once("end",()=>{if(failed)return;try{const text=separated?decodeOwnedCommandTextV1(strict[stream],undefined,command,stream,"final",rawBytes[stream],rawBytes.stdout+rawBytes.stderr):decoders[stream].end();if(streamSinks)sendStream(text,stream);else{append(text,stream);if(stream==="stdout")offer(text);else tee(text,true);}if(stream==="stdout")flushChannel();}catch(error){stop(error);}});}
+   if(input&&!nativeInput){const stdin=child.stdin;if(!stdin)throw refuseProcessV1("invalid","owned-execution.actual-child-input-channel-required");inputPublication=new Promise<void>((accept,reject)=>{let settled=false;const failure=(error:unknown)=>{if(!settled){settled=true;reject(error);}};stdin.once("error",failure);stdin.once("close",()=>{if(!settled)failure(refuseProcessV1("failed","owned-execution.owned-child-input-closed-before-publication"));});stdin.end(input,()=>{if(!settled){settled=true;accept();}});});void inputPublication.catch(stop);}
+   if(options.control){const remaining=checkResourceLeaseControl(options.control);timer=setTimeout(()=>{publication=progress();},Math.min(remaining??1000,1000));}if(conversation){try{
+     if(conversation.resident){
+      let expiry:ReturnType<typeof setTimeout>|undefined;
+@@ -230,9 +260,9 @@
+      conversation.value=await readOwnedCommandChannelTerminalV1(channelToken!);
+     }else conversation.value=await conversation.body(channelToken!);
+    }catch(error){stop(error);}finally{await channel!.close();if(!failed&&channel!.failures.length)stop(channel!.failures[0]);}}result=await terminal;
+  }catch(error){stop(error);result=await terminal;}
+- finally{unreap();if(release)release();clearTimeout(timer);signal?.removeEventListener("abort",abort);try{await inputPublication;await auxiliaryPublication;}catch(error){stop(error);}if(channel){await channel.close();channel.accepting=false;channel.live=false;}await publication;}
++ finally{unreap();if(release)release();clearTimeout(timer);signal?.removeEventListener("abort",abort);try{await inputPublication;await auxiliaryPublication;await teeWork;}catch(error){stop(error);}if(channel){await channel.close();channel.accepting=false;channel.live=false;}await publication;}
+  if(failed)throw stopped;requireCompletedCaptureAuthorityV1(options.control,signal);if(!result)throw refuseProcessV1("invalid","owned-execution.actual-child-terminal-required");if(elide)for(const stream of ["stdout","stderr"]as const){const row=kept[stream];streams[stream]=row.head+(row.dropped>0?`\n[… ${row.dropped} characters elided / ${row.dropped} Zeichen ausgelassen …]\n`:"")+row.tail;}return{result:readOwnedCommandCaptureV1({version:1,...streams,stderr:stripAdmissionWaitRecordsV1(streams.stderr),...result}),tail};
+  }finally{input?.fill(0);}
+ }
+ 
+Index: 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts
+===================================================================
+--- 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts	live
++++ 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🟦️.ts	held
+@@ -832,11 +832,10 @@
+   await profilePhaseV1("cargo.prepare.lock",()=>refreshCargoLockBeforeAdmissionV1(root,args,cwd,environment,control));
+  }
+  const child="bun" in process.versions?{command:request.command,arguments:request.args,environment:request.environment,tool:"bun"}:routeRegisteredCommandV1("bun",request.args,request.cwd,request.environment);
+  if(!("bun" in process.versions)&&child.tool!=="bun")throw Error("Registered Bun runtime required for Cargo owner preparation");
+- const result=await profilePhaseV1("cargo.prepare.child",()=>captureOwnedCommandResultV1(child.command,child.arguments,request.cwd,{control,env:child.environment,output:{maximumBytes:16777216,maximumLines:65536}}));
++ const result=await profilePhaseV1("cargo.prepare.child",()=>captureOwnedCommandResultV1(child.command,child.arguments,request.cwd,{control,env:child.environment,output:{maximumBytes:16777216,maximumLines:65536},stderrProgress:process.stderr}));
+  control.signal.throwIfAborted();
+- if(result.status===0&&result.signal===null&&result.stderr)process.stderr.write(result.stderr);
+  if(result.status!==0||result.signal!==null){
+   const sourceEdit=readCargoPreparationSourceEditV1(result,root);if(sourceEdit)throw sourceEdit;
+   const encoding=readOwnedCommandEncodingContextV1(result.stderr)||readOwnedCommandEncodingContextV1(result.stdout),program=readCargoPreparationProgramContextV1(result.stderr)||readCargoPreparationProgramContextV1(result.stdout);throw Error("Native Cargo owner preparation failed status="+result.status+" signal="+result.signal+(encoding?" encoding="+JSON.stringify(encoding):"")+(program?" preparation="+JSON.stringify(program):"")+": "+preparationDiagnosticV1(result.stderr||result.stdout));
+  }

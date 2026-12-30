@@ -1,0 +1,428 @@
+{
+  "e": 210000.0,
+  "g": 81000.0,
+  "elements": 40,
+  "cases": [
+    {
+      "name": "uniform moment between forks",
+      "length": 5000.0,
+      "iz": 6038000.0,
+      "it": 201200.0,
+      "iw": 125900000000.0,
+      "load": "uniform",
+      "psi": 1.0,
+      "loadHeight": 0.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          5000.0,
+          false
+        ]
+      ],
+      "lambda": 115684549.1901005,
+      "twist": [
+        0.0,
+        0.382683432,
+        0.707106781,
+        0.923879533,
+        1.0,
+        0.923879533,
+        0.707106781,
+        0.382683432,
+        0.0
+      ]
+    },
+    {
+      "name": "uniform load at the top flange",
+      "length": 5000.0,
+      "iz": 6038000.0,
+      "it": 201200.0,
+      "iw": 125900000000.0,
+      "load": "udl",
+      "psi": 1.0,
+      "loadHeight": 150.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          5000.0,
+          false
+        ]
+      ],
+      "lambda": 31.239965042537268,
+      "twist": [
+        0.0,
+        0.376769118,
+        0.700767912,
+        0.921474905,
+        1.0,
+        0.921474905,
+        0.700767912,
+        0.376769118,
+        0.0
+      ]
+    },
+    {
+      "name": "uniform load at the bottom flange",
+      "length": 5000.0,
+      "iz": 6038000.0,
+      "it": 201200.0,
+      "iw": 125900000000.0,
+      "load": "udl",
+      "psi": 1.0,
+      "loadHeight": -150.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          5000.0,
+          false
+        ]
+      ],
+      "lambda": 56.07926959379643,
+      "twist": [
+        0.0,
+        0.364024423,
+        0.687067466,
+        0.916262567,
+        1.0,
+        0.916262567,
+        0.687067466,
+        0.364024423,
+        0.0
+      ]
+    },
+    {
+      "name": "reversed end moments",
+      "length": 8000.0,
+      "iz": 39230000.0,
+      "it": 1027000.0,
+      "iw": 486900000000.0,
+      "load": "linear",
+      "psi": -1.0,
+      "loadHeight": 0.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          8000.0,
+          false
+        ]
+      ],
+      "lambda": 948164882.3211589,
+      "twist": [
+        0.0,
+        0.467004801,
+        0.793162299,
+        0.955233609,
+        1.0,
+        0.955233609,
+        0.793162299,
+        0.467004801,
+        0.0
+      ]
+    },
+    {
+      "name": "end moment ratio and one fixed end",
+      "length": 8000.0,
+      "iz": 39230000.0,
+      "it": 1027000.0,
+      "iw": 486900000000.0,
+      "load": "linear",
+      "psi": 0.4,
+      "loadHeight": 0.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          true
+        ],
+        [
+          8000.0,
+          false
+        ]
+      ],
+      "lambda": 881428150.3717817,
+      "twist": [
+        0.0,
+        0.109483762,
+        0.403317425,
+        0.740025779,
+        0.962736464,
+        0.980154997,
+        0.785479752,
+        0.432600632,
+        0.0
+      ]
+    },
+    {
+      "name": "both ends fixed with uniform load",
+      "length": 6000.0,
+      "iz": 6038000.0,
+      "it": 201200.0,
+      "iw": 125900000000.0,
+      "load": "udl",
+      "psi": 1.0,
+      "loadHeight": 150.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          true
+        ],
+        [
+          6000.0,
+          true
+        ]
+      ],
+      "lambda": 42.0987776916407,
+      "twist": [
+        0.0,
+        0.170555057,
+        0.52882242,
+        0.863986992,
+        1.0,
+        0.863986992,
+        0.52882242,
+        0.170555057,
+        0.0
+      ]
+    },
+    {
+      "name": "eccentric fork in the span",
+      "length": 6000.0,
+      "iz": 6038000.0,
+      "it": 201200.0,
+      "iw": 125900000000.0,
+      "load": "udl",
+      "psi": 1.0,
+      "loadHeight": 0.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          6000.0,
+          false
+        ],
+        [
+          2100.0,
+          false
+        ]
+      ],
+      "lambda": 63.44149659497464,
+      "twist": [
+        0.0,
+        -0.185129054,
+        -0.200182925,
+        0.081742355,
+        0.579446384,
+        0.951459884,
+        0.94619576,
+        0.570983574,
+        0.0
+      ]
+    },
+    {
+      "name": "central fork with uniform moment",
+      "length": 6000.0,
+      "iz": 6038000.0,
+      "it": 201200.0,
+      "iw": 125900000000.0,
+      "load": "uniform",
+      "psi": 1.0,
+      "loadHeight": 0.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          6000.0,
+          false
+        ],
+        [
+          3000.0,
+          false
+        ]
+      ],
+      "lambda": 250951706.99145848,
+      "twist": [
+        0.0,
+        0.707106781,
+        1.0,
+        0.707106781,
+        0.0,
+        -0.707106781,
+        -1.0,
+        -0.707106781,
+        0.0
+      ]
+    },
+    {
+      "name": "continuous torsional spring",
+      "length": 6000.0,
+      "iz": 6038000.0,
+      "it": 201200.0,
+      "iw": 125900000000.0,
+      "load": "udl",
+      "psi": 1.0,
+      "loadHeight": 150.0,
+      "torsionalSpring": 5000.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          6000.0,
+          false
+        ]
+      ],
+      "lambda": 24.865206890089244,
+      "twist": [
+        0.0,
+        0.36770136,
+        0.691030587,
+        0.917773961,
+        1.0,
+        0.917773961,
+        0.691030587,
+        0.36770136,
+        0.0
+      ]
+    },
+    {
+      "name": "very stiff torsional spring",
+      "length": 6000.0,
+      "iz": 6038000.0,
+      "it": 201200.0,
+      "iw": 125900000000.0,
+      "load": "linear",
+      "psi": 0.4,
+      "loadHeight": 0.0,
+      "torsionalSpring": 100000000.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          6000.0,
+          false
+        ]
+      ],
+      "lambda": 12006957069.365719,
+      "twist": [
+        0.0,
+        0.671425591,
+        -0.021221126,
+        0.000556646,
+        -2.5616e-05,
+        1.211e-06,
+        -4e-08,
+        1e-09,
+        0.0
+      ]
+    },
+    {
+      "name": "lateral spring off the middle",
+      "length": 12000.0,
+      "iz": 39230000.0,
+      "it": 1027000.0,
+      "iw": 486900000000.0,
+      "load": "udl",
+      "psi": 1.0,
+      "loadHeight": 120.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [
+        [
+          4200.0,
+          1000.0
+        ]
+      ],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          12000.0,
+          false
+        ]
+      ],
+      "lambda": 20.33314679386565,
+      "twist": [
+        0.0,
+        0.284647604,
+        0.566435866,
+        0.822016889,
+        0.982988701,
+        0.96383008,
+        0.749195847,
+        0.402066698,
+        0.0
+      ]
+    },
+    {
+      "name": "very slender section",
+      "length": 15000.0,
+      "iz": 20000.0,
+      "it": 3000.0,
+      "iw": 30000000.0,
+      "load": "udl",
+      "psi": 1.0,
+      "loadHeight": 0.0,
+      "torsionalSpring": 0.0,
+      "lateralSprings": [],
+      "supports": [
+        [
+          0.0,
+          false
+        ],
+        [
+          15000.0,
+          false
+        ]
+      ],
+      "lambda": 0.008480830506711775,
+      "twist": [
+        0.0,
+        0.338499453,
+        0.659675406,
+        0.905814065,
+        1.0,
+        0.905814065,
+        0.659675406,
+        0.338499453,
+        0.0
+      ]
+    }
+  ]
+}

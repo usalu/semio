@@ -1,0 +1,18 @@
+{
+  "schema": "IFC4X3_ADD2",
+  "grid": 283,
+  "axis": 115,
+  "curve": 111,
+  "previous": "5",
+  "proposed": "G5",
+  "recordBefore": "#115= IFCGRIDAXIS('5',#111,.T.);",
+  "recordAfter": "#115= IFCGRIDAXIS('G5',#111,.T.);",
+  "gridsUsingAxis": 1,
+  "dependentIntersections": [
+    755,
+    1070,
+    1385,
+    1700,
+    2015
+  ]
+}

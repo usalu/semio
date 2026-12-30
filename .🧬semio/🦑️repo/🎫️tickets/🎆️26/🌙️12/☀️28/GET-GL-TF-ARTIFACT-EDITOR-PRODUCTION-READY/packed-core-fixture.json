@@ -1,0 +1,15 @@
+{
+  "cores": [
+    { "module": "🗄️stdio", "file": "stdio.core.wasm", "decodedHex": "0061736d01000000" },
+    { "module": "🔺️stdio-mesh", "file": "stdio_mesh.core.wasm", "decodedHex": "0061736d010000000003017879" }
+  ],
+  "cases": [
+    { "name": "exact" },
+    { "name": "precompressed-by-vite" },
+    { "name": "two-names", "reason": "core inventory" },
+    { "name": "wrong-content-digest", "reason": "content metadata" },
+    { "name": "changed-decoded-bytes", "reason": "decoded bytes" },
+    { "name": "missing-core", "reason": "core inventory" },
+    { "name": "extra-core", "reason": "core inventory" }
+  ]
+}

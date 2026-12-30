@@ -1,0 +1,9 @@
+# Finite DWG source-cut boundary
+
+The outer native checkout for 73104 is /Users/ueli/.l/3f08/c/5e001d52ae6f (digest 5e001d52ae6f924eb4f4b52b7b84d9df5a37f32bac3b6a32d94e941837bb6970). It does not by itself establish the subsequent prepared browser checkout.
+
+In 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts:182–203, normal prepared admission and generated prerequisites precede withOwnedPlaygroundPreparedCutV1. The capture owner is 🛠️dev/📸️cut/🟦️.ts:87–105. On the fresh branch (no retained digest), its source is the workspace argument, /Users/ueli/Documents/semio, with selected live root entries; captureCheckoutSnapshotV1 copies into the managed checkout root /Users/ueli/.l/3f08/c/<12-character digest>. Generated outputs are omitted, dependency bindings follow snapshot policy, and prepared Cargo locks are protected by the settler. The retained-digest branch instead verifies the explicitly identified existing checkout. Browser work uses the resulting cut.sourceRoot and cut.sourceDigest; it is not automatically a copy of 5e001d52ae6f.
+
+The authoritative receipt is <browser-cut-root>/.snapshot.json (origin and full digest), with <browser-cut-root>/.snapshot.rows as its row ledger. The fresh cut call supplies onProgress but no onEvent, so do not assume a separate captured/reused log line is emitted by that call. No later browser digest is established by the outer receipt.
+
+A live Save patch staged before the fresh capture may enter 73104. Safest coordination is to wait for 73104 to terminate, then apply the patch to the live workspace in one batch and start the next ordinary release. A captured browser receipt alone proves its frozen contents, but does not establish that every other later release step has stopped consulting live files.

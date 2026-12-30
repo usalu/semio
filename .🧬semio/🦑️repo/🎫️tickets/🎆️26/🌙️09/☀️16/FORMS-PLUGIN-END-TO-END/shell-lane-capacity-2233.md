@@ -1,0 +1,3 @@
+# Shell lane capacity recheck
+
+Read-only capacity sampling returned 14,628,024,320 host free bytes with disk level `hard`; memory admission headroom was −2685 MB (3923 MB available, 2457 MB floor plus existing commitments). The active descriptor PID 93959 holds the compiler image `p-16c1dec9` and exclusive release lane custody. The cache ledger reported 13,791,707,136 bytes of theoretical dependency image backing slack; it does not establish that the image is idle, unleased or safely compactable, and prior idle compaction was refused. No eligible unleased storage sufficient for a cleanup was established. No Shell producer retry, cleanup, or mutation was performed.

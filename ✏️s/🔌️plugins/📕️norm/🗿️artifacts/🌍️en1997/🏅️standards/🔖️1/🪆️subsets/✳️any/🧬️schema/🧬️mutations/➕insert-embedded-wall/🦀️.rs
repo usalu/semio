@@ -21,7 +21,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for InsertEmbeddedWall where
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Insert embedded wall", "Eingespannte Wand einfügen")
+        semio_ui_locale::LocalizedLabel::native("Insert embedded wall", "Eingebettete Wand einfügen")
     }
 }
 

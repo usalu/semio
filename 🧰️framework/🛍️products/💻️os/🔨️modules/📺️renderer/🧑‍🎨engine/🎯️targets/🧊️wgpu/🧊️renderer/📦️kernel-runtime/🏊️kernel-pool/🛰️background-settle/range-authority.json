@@ -1,0 +1,73 @@
+{
+  "contract": "native-current-byte-range-issued-owner-v1",
+  "cases": [
+    {
+      "name": "same-turn-issued-owner",
+      "host": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "registeredRequest": 11,
+        "active": true
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11
+      },
+      "accepted": true
+    },
+    {
+      "name": "other-live-operation",
+      "host": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "registeredRequest": 11,
+        "active": true
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 43,
+        "generation": 3,
+        "request": 11
+      },
+      "accepted": false
+    },
+    {
+      "name": "self-asserted-unregistered-request",
+      "host": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "registeredRequest": 11,
+        "active": true
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 12
+      },
+      "accepted": false
+    },
+    {
+      "name": "expired-owner",
+      "host": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "registeredRequest": 11,
+        "active": false
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11
+      },
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Standalone IFC Pages R180
+
+Staged and independently verified on December 29 at 13:30 UTC in the local Pages checkout. The build contains 8 static files, 6,469,115 bytes, inventory SHA-256 `d38d141adf36725453c459628ba55079b79cd81947c5b8c492318a5140649b26`. The user retains commit and push.
+
+Section rendering classifies untextured triangles once. Fully retained faces reuse the model’s projected vertices. Fully discarded faces skip the clipping allocations. Crossing faces use the existing intersections. Texture interpolation, depth order, picking, overflow validation and cancellation are covered by parity tests.
+
+- The 20,000 retained-face preparation probe measured 34.96 ms baseline median and 3.21 ms candidate median with the same face digest and count. The probe used a no-op Canvas context and separate local runs, so it measures the preparation workload rather than browser frame latency. In the exact projected-call regression, 600 retained triangles fell from 1,803 calls to 3. Details in the [section performance report](ifc-section-fast-report.md).
+- Authenticated Chromium displayed each side of the midpoint wall section in Front XZ and exported unchanged IFC, 945 bytes, SHA-256 `4b8830fe56611e804a5469dfe099a6d4a0f40f421d733cfaae8b0311b1c430d0`. Receipt `20261229T133027697Z-17951-lr588n`. The ordinary focused suite passed 32 checks and 133 assertions in `20261229T132952496Z-17053-3hx7xm`. Strict TypeScript `20261229T132838962Z-15314-vbi56k`.
+- Guarded install `20261229T132943055Z-16855-805nbd`, ordinary build `20261229T132943396Z-16861-qy6yhp`, exact ordinary comparison `20261229T132943548Z-16854-i72ufn`, stage `20261229T133034484Z-18101-ld812v`, independent checkout `20261229T133034624Z-18112-r9a8hk`.
+- The last full managed standalone sweep was the [R179 run](ifc-r179-release.md) with 73 checks. The exact R180 section, far-origin and local-draft subset passed 6 browser checks with 38 assertions in `20261229T132952505Z-17054-p5f21x`. Native site and authoritative shared IFC editing remain separate open release gates.

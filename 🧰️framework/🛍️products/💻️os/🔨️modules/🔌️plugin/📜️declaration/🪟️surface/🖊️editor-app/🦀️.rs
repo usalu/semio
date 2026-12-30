@@ -22,6 +22,11 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn mutation_byte_references(mutation: &Self::Mutation, output: &mut [protocol::ByteReference], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::mutation_byte_references(mutation, output, admit) }
     fn document_query(snapshot: &Self::Snapshot, revision: u64, capability: &str, payload: &[u8], output: &mut [u8], admit: &mut dyn FnMut(u64) -> bool) -> Option<usize> { E::document_query(snapshot, revision, capability, payload, output, admit) }
     fn owned_mutation_batch_birth_bytes() -> Option<usize> { E::owned_mutation_batch_birth_bytes() }
+
+    /// 🔍️ Selects the editor's funded parent replay probe when its mutation supports immutable projection.
+    fn parent_replay_probe_factory() -> Option<store::ParentReplayProbeFactory<Self::Snapshot, Self::Mutation>> {
+        E::parent_replay_probe_factory()
+    }
     fn completion_retirement_demand(value:&ArtifactToolCompletionValue<Self>)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{E::completion_retirement_demand(value)}
     fn admit_completion_retirement(value:&mut Option<ArtifactToolCompletionValue<Self>>,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome<Option<(Box<dyn semio_framework_value::ErasedSnapshotRetirement>,RetainedCloneProgress)>>{E::admit_completion_retirement(value,effect)}
 
@@ -64,6 +69,12 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn take_mounted_pending_effects_retry(instance_id: u32) -> bool { E::take_mounted_pending_effects_retry(instance_id) }
     fn mounted_ui_refresh_pending(instance_id: u32) -> bool { E::mounted_ui_refresh_pending(instance_id) }
     fn take_mounted_ui_refresh(instance_id: u32) -> bool { E::take_mounted_ui_refresh(instance_id) }
+    fn mounted_ui_refresh_panel(owner: &ArtifactInstanceOperationOwnerHandle, instance_id: u32) -> Option<&'static str> {
+        E::mounted_ui_refresh_panel(owner, instance_id)
+    }
+    fn take_mounted_ui_refresh_panel(owner: &ArtifactInstanceOperationOwnerHandle, instance_id: u32, panel: &'static str) -> bool {
+        E::take_mounted_ui_refresh_panel(owner, instance_id, panel)
+    }
     fn mounted_job_preparation_retry_demand(operation: AppRenderOperationContext, snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { E::mounted_job_preparation_retry_demand(operation, snapshot) }
     fn mounted_deferred_retirement_pending(instance_id: u32) -> bool { E::mounted_deferred_retirement_pending(instance_id) }
     fn mounted_job_maintenance_demands(instance_id: u32, body: usize) -> Result<RetirementDemand, ValueError> { E::mounted_job_maintenance_demands(instance_id, body) }
@@ -77,8 +88,8 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
     fn mounted_jobs_terminal_is_empty(instance_id: u32) -> bool {
         E::mounted_jobs_terminal_is_empty(instance_id)
     }
-    fn mounted_job_prepare_snapshot_read(operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, view: Option<&ViewModel>, grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
-        E::mounted_job_prepare_snapshot_read(operation, snapshot, windows, view, grant)
+    fn mounted_job_prepare_snapshot_read(operation: AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &WindowConfigOwnerRegistry, window_transients: &WindowTransientOwnerRegistry, view: Option<&ViewModel>, grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
+        E::mounted_job_prepare_snapshot_read(operation, snapshot, windows, window_transients, view, grant)
     }
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, Self>) -> Result<(), Fault> {
         E::register_tool_job_factories(registry)
@@ -370,6 +381,10 @@ impl<E: ArtifactEditor> ArtifactApp for EditorApp<E> {
 
     fn linked_render_window<'a>(body_key: &str, view_state: &'a ViewModel) -> Option<&'a str> {
         E::linked_render_window(body_key, view_state)
+    }
+
+    fn render_window_transient_target<'a>(body_key: &str, view_state: &'a ViewModel) -> Option<(&'a str, &'static str)> {
+        E::render_window_transient_target(body_key, view_state)
     }
 
     async fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {

@@ -31,6 +31,7 @@
     },
     "newLongitudinalInertia": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Longitudinal stiffener I_sl,1",

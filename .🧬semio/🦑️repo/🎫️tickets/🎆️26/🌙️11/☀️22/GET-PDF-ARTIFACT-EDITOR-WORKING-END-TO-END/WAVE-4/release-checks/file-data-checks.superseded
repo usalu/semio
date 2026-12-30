@@ -1,0 +1,146 @@
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/📃️decode-pages/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/📃️decode-pages/🦀️.rs
+@@ -126,17 +126,11 @@
+         if let Err(fault) = self.preflight_page_bytes(page.len()) {
+             return Err((fault, page));
+         }
+-        self.admit_preflighted_page(page);
+-        Ok(())
+-    }
+-
+-    /// 📨️ Commits the page built by a producer callback after the same mutable authority preflighted it.
+-    pub fn admit_preflighted_page(&mut self, page: OwnedSchemaDecodePage) {
+-        debug_assert!(self.preflight_page_bytes(page.len()).is_ok());
+         let next_bytes = self.byte_count + page.len();
+         self.slots[self.page_count].write(page);
+         self.page_count += 1;
+         self.byte_count = next_bytes;
++        Ok(())
+     }
+ 
+     /// 🔐️ Seals the exact admitted byte extent before tokenization begins.
+@@ -204,3 +198,14 @@
+         self.page_count == 0 && self.byte_count == 0 && self.slots.is_empty()
+     }
+ }
++
++/// 🚧️ A page over the byte credit is refused and returned with nothing admitted, whatever extent its producer declared before.
++#[cfg(test)]
++#[test]
++fn a_page_over_the_byte_credit_is_refused_and_returned(){
++    let mut pages=OwnedSchemaDecodePages::try_with_credits(OwnedSchemaDecodeCredits{maximum_pages:1,maximum_bytes:4}).unwrap();
++    assert!(pages.preflight_page_bytes(4).is_ok());
++    let(fault,page)=pages.admit_page(OwnedSchemaDecodePage::try_from_slice(b"12345").unwrap()).unwrap_err();
++    assert!(matches!(fault,OwnedSchemaDecodeAdmissionFault::ByteCapacity));
++    assert_eq!((page.len(),pages.page_count(),pages.byte_count()),(5,0,0));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs
+@@ -44,11 +44,6 @@
+         pages.admit_page(self.inner).map_err(|(fault, inner)| (fault, Self { inner }))
+     }
+ 
+-    /// 📨️ Commits this page after the same mutable ingress authority ran its producer preflight.
+-    pub fn admit_preflighted_into(self, pages: &mut OwnedSchemaDecodePages) {
+-        pages.admit_preflighted_page(self.inner);
+-    }
+-
+     pub fn len(&self) -> usize {
+         self.inner.len()
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🚪️ingress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🚪️ingress/🦀️.rs
+@@ -231,8 +231,7 @@
+         self.preflight_artifact_envelope_ingress_page(stores, handle, page_bytes)?;
+         let ingress = self.envelope_ingress.get_mut(handle.operation.0).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-envelope.ingress-handle"), "unknown artifact envelope ingress handle after preflight"))?;
+         let pages = ingress.pages.as_mut().ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-envelope.ingress-owner"), "artifact envelope ingress lost its exact page authority after preflight"))?;
+-        build().admit_preflighted_into(pages);
+-        Ok(())
++        build().admit_into(pages).map_err(|(fault, _)| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-envelope.ingress-page"), format!("artifact envelope page differs from its preflighted extent and was rejected: {fault:?}")))
+     }
+ 
+     /// 📥️ Moves one exact fixed page into a pre-admitted operation or returns that page
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🔁️body/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🔁️body/🦀️.rs
+@@ -438,6 +438,10 @@
+ /// `coedges` collection (when present — see module doc "Identity convention").
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn body_from_snapshot(snapshot: &SemioBrepSnapshot) -> Result<Body, KernelError> {
++    let mut tolerances = snapshot.vertices.iter().map(|v| (&v.id, v.tol)).chain(snapshot.edges.iter().map(|e| (&e.id, e.tol))).chain(snapshot.faces.iter().map(|f| (&f.id, f.tol)));
++    if let Some((id, tol)) = tolerances.find(|(_, tol)| !tol.is_finite()) {
++        return Err(KernelError::InvalidInput(format!("entity {id:?} has the non-finite tolerance {tol}")));
++    }
+     let high_water = scan_numeric_high_water(snapshot);
+     let mut resolver = LabelResolver { map: HashMap::new(), next_fresh: high_water };
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🔁️body/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🧬️schema/📸️snapshot/🔁️body/🧪️tests/🔬️unit/🦀️.rs
+@@ -192,3 +192,16 @@
+         _ => panic!("expected Nurbs on both sides"),
+     }
+ }
++
++/// 🚧️ A tolerance read from a file that is not finite refuses the body instead of reaching the tolerance type.
++#[test]
++fn a_non_finite_tolerance_refuses_the_body() {
++    let mut rec = OpRecorder::new();
++    let mut body = Body::new();
++    make_box(&mut body, Pnt3::new(0.0, 0.0, 0.0), 1.0, 1.0, 1.0, &mut rec).unwrap();
++    for tol in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
++        let mut snapshot = snapshot_from_body(&body);
++        snapshot.faces[0].tol = tol;
++        assert!(body_from_snapshot(&snapshot).is_err(), "{tol}");
++    }
++}
+--- a/🧰️framework/🔨️modules/🧮️math/🎯️sampling/🔤️vocabulary/🎲️random-streams/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧮️math/🎯️sampling/🔤️vocabulary/🎲️random-streams/🦀️.rs
+@@ -207,6 +207,9 @@
+         if snapshot.kind != RngKind::Xoshiro {
+             return Err(SamplingError::Corrupted { reason: "rng snapshot kind mismatch: expected xoshiro" });
+         }
++        if snapshot.words == [0; 4] {
++            return Err(SamplingError::Corrupted { reason: "rng snapshot holds the all-zero xoshiro state" });
++        }
+         self.0 = semio_framework_geometry::random::Rng::from_state(snapshot.words);
+         Ok(())
+     }
+--- a/🧰️framework/🔨️modules/🧮️math/🎯️sampling/🔤️vocabulary/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧮️math/🎯️sampling/🔤️vocabulary/🧪️tests/🔬️unit/🦀️.rs
+@@ -561,3 +561,12 @@
+ }
+ 
+ // #endregion 🔖️VocabularyTests
++
++/// 🚧️ The all-zero state, which would only ever draw zero, is refused and leaves the generator as it was.
++#[semio_framework_async_macros::async_test]
++async fn an_all_zero_xoshiro_snapshot_is_refused() {
++    let mut source = XoshiroSource::from_seed(7).await;
++    let before = source.snapshot().await;
++    assert!(matches!(source.restore(&RngSnapshot { kind: RngKind::Xoshiro, words: [0; 4] }).await, Err(SamplingError::Corrupted { .. })));
++    assert_eq!(source.snapshot().await.words, before.words);
++}
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖨️printing/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖨️printing/🦀️.rs
+@@ -115,9 +115,7 @@
+     }
+ 
+     pub fn atom(&mut self, s: impl AsRef<str>) {
+-        let s = s.as_ref();
+-        debug_assert!(!s.contains('\n'), "Writer::atom must not contain a raw newline: {s:?}");
+-        self.chunks.push(Chunk::Atom(s.to_string()));
++        self.chunks.push(Chunk::Atom(s.as_ref().replace('\n', "\\n").replace('\r', "\\r")));
+     }
+ 
+     pub fn key_value(&mut self, key: &str, value: impl AsRef<str>) {
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖨️printing/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖨️printing/🧪️tests/🦀️.rs
+@@ -4,3 +4,9 @@
+  let corpus:serde_json::Value=serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🖨️printing/📐️names.json")).unwrap();
+  for row in corpus["cases"].as_array().unwrap(){let name=row["name"].as_str().unwrap();let actual=print_expr(&ExprValue::Var(name.into()));assert_eq!(actual,row["printed"].as_str().unwrap());assert_eq!(actual,serde_json::to_string(name).unwrap());}
+ }
++
++#[test]
++fn an_atom_never_breaks_its_line(){
++ let mut writer=Writer::new();writer.atom("a-\nb\r>");writer.atom("c");
++ assert_eq!(writer.render(JoinMode::Document),"a-\\nb\\r> c\n");assert_eq!(writer.render(JoinMode::Inline),"a-\\nb\\r> c");
++}

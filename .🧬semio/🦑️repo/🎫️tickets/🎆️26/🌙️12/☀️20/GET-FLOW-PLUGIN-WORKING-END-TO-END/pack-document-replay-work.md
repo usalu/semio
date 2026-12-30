@@ -1,0 +1,7 @@
+# Retained Document replay work
+
+A Document replay action sets `last_turn_work` to one for each active phase, including actions producing no token or byte; `Complete` reports zero. The previous batched receiver only charged emitted bytes and could perform many unfunded actions.
+
+Replay now checks physical demand and remaining work before each driver action, records the unrecorded difference after each action even on failure, and stops when the work loan is exhausted. Already recorded nested work is not charged twice. The caller preserves copied byte and pending-token state on success or failure, publishes an item of progress for work that produced no byte, and charges retained backing even when a later replay operation fails. A zero-work terminal action stops the replay loop. Paged backing reservation is a separately paid action, including failed allocation attempts; it is not combined with replay under a one-unit loan.
+
+The language-neutral fixture `🎟️work/replay.json` supplies byte content and denied/funded work. SQLite 3.50.4 independently read its exact JSON, confirming 7 octets, sum 767, range 0–255 and work grants 0 and 1 (run 20261229T121125289Z-94918-x1rfew). The Rust test covers both Bytes64 and dynamic bytes, compares decoded values, and checks zero- and one-unit turns. It remains uncompiled and unexecuted: the native release build is in progress. A rustfmt parse check was cancelled while waiting for machine capacity; no compiler was launched.

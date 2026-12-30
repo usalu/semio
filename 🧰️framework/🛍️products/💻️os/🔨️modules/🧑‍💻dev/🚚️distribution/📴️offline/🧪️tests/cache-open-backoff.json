@@ -1,0 +1,13 @@
+{
+  "probeDeadline": 3000,
+  "retryDelay": 3000,
+  "files": {
+    "draw.js": "export const draw = 1;",
+    "brush.js": "export const brush = 2;",
+    "canvas.js": "export const canvas = 3;"
+  },
+  "probeFailures": [
+    "stalled",
+    "refused"
+  ]
+}

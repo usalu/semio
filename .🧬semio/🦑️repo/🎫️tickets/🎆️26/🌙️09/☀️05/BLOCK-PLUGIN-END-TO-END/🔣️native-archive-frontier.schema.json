@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bounded committed archive frontier data (not an authority)",
+  "description": "Data projected exclusively from an exact held committed Store snapshot. This shape does not mint a Store lease, enumerate a complete closure, establish a native operation, or authorize byte reads.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision",
+    "parentRoots",
+    "members"
+  ],
+  "properties": {
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "parentRoots": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/$defs/root"
+      }
+    },
+    "members": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "$ref": "#/$defs/member"
+      }
+    }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact",
+        "kind",
+        "standard",
+        "subset"
+      ],
+      "properties": {
+        "artifact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "standard": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "subset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        }
+      }
+    },
+    "root": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "hash",
+        "bytes"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "file",
+            "image"
+          ]
+        },
+        "hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$",
+          "description": "Canonical decimal u64; the semantic owner must reject values above 18446744073709551615."
+        }
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ordinal",
+        "artifact",
+        "parent",
+        "slot",
+        "child",
+        "roots"
+      ],
+      "properties": {
+        "ordinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "artifact": {
+          "$ref": "#/$defs/identity"
+        },
+        "parent": {
+          "$ref": "#/$defs/identity"
+        },
+        "slot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "child": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "roots": {
+          "type": "array",
+          "maxItems": 1024,
+          "items": {
+            "$ref": "#/$defs/root"
+          }
+        }
+      }
+    }
+  }
+}

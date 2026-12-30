@@ -38,6 +38,63 @@
           ]
         }
       }
+    },
+    "StrandedReadCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "request",
+        "stage",
+        "retirement",
+        "image",
+        "images",
+        "maximumEntities",
+        "expected",
+        "root"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "request": {
+          "enum": [
+            "mounted",
+            "remounting",
+            "maintenance",
+            "ordinary"
+          ]
+        },
+        "stage": {
+          "enum": [
+            "reserved",
+            "writer",
+            "shared"
+          ]
+        },
+        "retirement": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1
+        },
+        "images": {
+          "type": "array"
+        },
+        "maximumEntities": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "expected": {
+          "type": "boolean"
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

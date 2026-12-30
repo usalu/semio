@@ -1,8 +1,9 @@
-//! 🖼️ A photo's file and its decoded raster are shared by every later preparation: a pointer move copies no picture bytes.
+//! 🖼️ Screen plans reuse the decoded raster, while export plans reuse the exact imported file.
 
 use semio_framework_test_fixtures::fixture_text;
 use semio_s_artifact_draw_drawing_model::{picture_pixels, snapshot::DrawingSnapshot};
 use semio_s_artifact_draw_drawing_scene::preparation::{testkit, DocumentScenePlan, DocumentSceneJob, DocumentSceneLimits};
+use semio_s_artifact_draw_drawing_scene::picture::PicturePixels;
 use serde_json::{json, Value};
 
 const PHOTO_BYTES: usize = 5_000_000;
@@ -31,8 +32,8 @@ fn document() -> DrawingSnapshot {
     serde_json::from_value(source).unwrap()
 }
 
-fn prepare(document: &DrawingSnapshot, wallet: &mut testkit::Wallet) -> (DocumentScenePlan, bool) {
-    let mut job = DocumentSceneJob::new(document, DocumentSceneLimits::default()).unwrap();
+fn prepare(document: &DrawingSnapshot, pictures: PicturePixels, wallet: &mut testkit::Wallet) -> (DocumentScenePlan, bool) {
+    let mut job = DocumentSceneJob::new(document, DocumentSceneLimits { pictures, ..Default::default() }).unwrap();
     let mut decoded = false;
     for _ in 0..1_000_000 {
         let progress = wallet.turn_effect(4096, |work, effect| job.advance(4096, work, effect)).unwrap();
@@ -49,15 +50,31 @@ fn prepare(document: &DrawingSnapshot, wallet: &mut testkit::Wallet) -> (Documen
 }
 
 #[test]
-fn a_later_preparation_shares_the_photo_and_its_raster() {
+fn screen_preparation_reuses_pixels_without_retaining_the_original_file() {
     let document = document();
     let mut wallet = testkit::scene_wallet();
-    let (first, _) = prepare(&document, &mut wallet);
-    let (second, decoded_again) = prepare(&document, &mut wallet);
+    let (first, _) = prepare(&document, PicturePixels::Screen, &mut wallet);
+    let (second, decoded_again) = prepare(&document, PicturePixels::ScreenSide(3072), &mut wallet);
     let (before, after) = (&first.assets[0], &second.assets[0]);
     assert!(!decoded_again);
     assert!(std::sync::Arc::ptr_eq(&before.image, &after.image));
     let (held, shared) = (before.picture.as_ref().unwrap(), after.picture.as_ref().unwrap());
+    assert!(held.file.is_none());
+    assert!(shared.file.is_none());
+    assert_eq!(before.extent(), [64, 32]);
+    assert_eq!(after.extent(), [64, 32]);
+    wallet.close_owned(first);
+    wallet.close_owned(second);
+}
+
+#[test]
+fn export_preparation_reuses_exact_original_bytes() {
+    let document = document();
+    let mut wallet = testkit::scene_wallet();
+    let (first, _) = prepare(&document, PicturePixels::Whole, &mut wallet);
+    let (second, _) = prepare(&document, PicturePixels::SvgFiles, &mut wallet);
+    let held = first.assets[0].picture.as_ref().unwrap().file.as_ref().unwrap();
+    let shared = second.assets[0].picture.as_ref().unwrap().file.as_ref().unwrap();
     assert!(held.bytes.len() > PHOTO_BYTES);
     assert!(std::sync::Arc::ptr_eq(&held.bytes, &shared.bytes));
     wallet.close_owned(first);

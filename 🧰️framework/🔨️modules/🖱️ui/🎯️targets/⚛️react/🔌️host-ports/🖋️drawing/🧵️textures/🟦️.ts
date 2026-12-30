@@ -1,5 +1,6 @@
 /** 🧵️ The mean colour of every textured primitive of a scene, read once per geometry and texture. */
 import * as THREE from "three";
+import { isIconMesh } from "../../🧊️scene-objects/🟦️.ts";
 import { TextureMean, type TexturePixels, type TextureWrap } from "../../🎨️texture-mean/🟦️.ts";
 import type { Primitive } from "../🧊️model/🟦️.ts";
 import type { Slices } from "../⏱️slices/🟦️.ts";
@@ -53,7 +54,7 @@ async function meanOf(geometry: THREE.BufferGeometry, material: number, texture:
 export async function textureMeans(primitives: readonly Primitive[], slices: Slices): Promise<TextureMeans> {
   const means: (readonly [number, number, number] | undefined)[][] = [];
   for (const [slot, { object }] of primitives.entries()) {
-    if (!(object instanceof THREE.Mesh)) continue;
+    if (!(isIconMesh(object))) continue;
     const geometry = object.geometry as THREE.BufferGeometry;
     for (const [material, { map }] of ([] as THREE.MeshStandardMaterial[]).concat(object.material as THREE.MeshStandardMaterial).entries()) {
       if (!map) continue;

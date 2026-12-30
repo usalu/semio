@@ -92,7 +92,7 @@
       },
       "punching": null,
       "prestress": {
-        "force": 1937000.0,
+        "force": 1955000.0,
         "area": 0.0008,
         "eccentricity": 0.05,
         "lossRatio": 0.2

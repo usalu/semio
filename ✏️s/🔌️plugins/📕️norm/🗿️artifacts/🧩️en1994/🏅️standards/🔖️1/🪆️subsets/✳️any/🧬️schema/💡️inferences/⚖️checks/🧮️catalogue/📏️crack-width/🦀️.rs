@@ -45,6 +45,28 @@ pub fn crack_width_m(sigma_s_pa: f64, as_per_m: f64, spacing_m: f64, hc: f64, fc
     s_r * eps
 }
 
+/// 🧵️ Steel stress [MPa] and the largest bar diameters φ* [mm] for crack widths of 0.4, 0.3 and 0.2 mm (EN 1994-1-1, Table 7.1), recalled, not compared with the printed standard.
+const BAR_DIAMETERS: [(f64, [f64; 3]); 8] = [(160.0, [40.0, 32.0, 25.0]), (200.0, [32.0, 25.0, 16.0]), (240.0, [20.0, 16.0, 12.0]), (280.0, [16.0, 12.0, 8.0]), (320.0, [12.0, 10.0, 6.0]), (360.0, [10.0, 8.0, 5.0]), (400.0, [8.0, 6.0, 4.0]), (450.0, [6.0, 5.0, 4.0])];
+/// 🧱️ The concrete strength f_ct,0 [Pa] the diameters are given for.
+const TABLE_FCT_PA: f64 = 2.9e6;
+
+/// 🧵️ The bar stress [Pa] right after cracking that keeps bars of the diameter `phi_m` within the crack width `wk_m` ([`BAR_DIAMETERS`], φ = φ*·f_ct,eff/f_ct,0, linear in between); thicker bars than in the table fall with 1/√φ, widths below 0.2 mm with √w.
+pub fn cracking_stress_pa(phi_m: f64, wk_m: f64, fct_pa: f64) -> f64 {
+    let column = if wk_m >= 0.4e-3 - 1e-9 { 0 } else if wk_m >= 0.3e-3 - 1e-9 { 1 } else { 2 };
+    let phi = phi_m * 1e3 * TABLE_FCT_PA / fct_pa.max(1.0);
+    let narrow = (wk_m.max(0.0) / 0.2e-3).min(1.0).sqrt().max(1e-3);
+    let (first, last) = (BAR_DIAMETERS[0], BAR_DIAMETERS[BAR_DIAMETERS.len() - 1]);
+    let stress = if phi >= first.1[column] {
+        first.0 * (first.1[column] / phi).sqrt()
+    } else {
+        BAR_DIAMETERS.windows(2).find(|pair| phi >= pair[1].1[column]).map_or(last.0, |pair| {
+            let (thick, thin) = (pair[0].1[column], pair[1].1[column]);
+            if thick <= thin { pair[1].0 } else { pair[0].0 + (thick - phi) / (thick - thin) * (pair[1].0 - pair[0].0) }
+        })
+    };
+    stress * narrow * 1e6
+}
+
 //#region 🧪️Tests
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]

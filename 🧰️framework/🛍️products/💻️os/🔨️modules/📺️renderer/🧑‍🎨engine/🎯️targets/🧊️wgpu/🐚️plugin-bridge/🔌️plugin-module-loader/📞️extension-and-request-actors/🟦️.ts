@@ -1,3 +1,4 @@
+import { InvocationCancellationScope, SharedRequestActivation, isCapturedRequest, trustCapturedRequest } from "../../../../../🧵️request-activation/🟦️.ts";
 import { createWgpuRequestTimers, registerWgpuActorTimers } from "../../⏱️timers/🟦️.ts";
 import { offerWgpuLinkedRead } from "../../🔗️linked-read/🟦️.ts";
 /** 📞️ The extension completion capture, the request actor and the extension invoke and dispatch paths.
@@ -113,23 +114,21 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
    * capability whose request pulled it up — the declared extension point, not the host's `manual`. */
   let requestOwner: { actorId: string; activation: ReturnType<ReturnType<typeof getShardClient>["captureActorActivation"]>; timers: ReturnType<typeof createWgpuRequestTimers>; retired: ReturnType<typeof createRetiredRequests>; release: () => void } | undefined;
   let requestFailure: unknown;
+  const invocationClaims = new InvocationCancellationScope();
   let retiring = false;
-  let cancelled = false;
   let retirement: Promise<void> | null = null;
-  const ensureRequestActor = (capability: string): Promise<string> => {
-    if (state.disposing || retiring) return Promise.reject(new Error("wgpu-plugin-handle.closed"));
-    state.requestActor ??= (async () => {
+  const shared = new SharedRequestActivation<string, string>(async (capability, mode) => {
       const actorId = requestActorId;
-      await registry.activate(pluginId, actorId, extensionRequestActivationReason(capability));
+      await registry.activate(pluginId, actorId, extensionRequestActivationReason(capability), null, mode);
       try {
         const activation = getShardClient().captureActorActivation(actorId);
         const retired = createRetiredRequests();
-        const live = () => { if (state.disposing || retiring || state.requestActor === null) return false; try { activation.assertActive(); return true; } catch { return false; } };
+        const live = () => { if (state.disposing || retiring) return false; try { activation.assertActive(); return true; } catch { return false; } };
         const timers = createWgpuRequestTimers(live, work => serializeWgpuActorCall(actorId, work), async id => {
           for (let turn = 0; turn < INBOUND_REQUEST_TURN_BUDGET; turn += 1) {
             activation.assertActive();
             const result = await submitTurn(actorId, turn === 0 ? [{ kind: "timer", payload: { id } }] : [], undefined, activation);
-            if (!retiredResponsesOnly(result.effects.filter(effect => effect.tag !== "set-timer"), retired) || result.uiPatches.length || result.presence.length || result.lifecycleReceipt || result.uiPatchReceipt || (result.commandIngress && result.commandIngress.tag !== "idle") || (result.coldPairIngress && result.coldPairIngress.kind !== "idle")) throw new Error("wgpu-extension.idle-timer-unrouted-effect");
+            if (!retiredResponsesOnly(result.effects.filter(effect => effect.tag !== "set-timer"), retired) || result.uiPatches.length || result.presence?.length || result.lifecycleReceipt || result.uiPatchReceipt || (result.commandIngress && result.commandIngress.tag !== "idle") || (result.coldPairIngress && result.coldPairIngress.kind !== "idle")) throw new Error("wgpu-extension.idle-timer-unrouted-effect");
             if (wireTurnStatusTag(result.status) !== "more-work") return;
           }
           throw new Error("wgpu-extension.idle-timer-turn-limit");
@@ -138,26 +137,24 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
         requestOwner = { actorId, activation, timers, retired, release };
         return actorId;
       } catch (error) { registry.cancel(actorId); throw error; }
-    })().catch((error: unknown) => {
-      state.requestActor = null;
-      throw error;
-    });
-    return state.requestActor;
+  }, () => {
+    registry.cancel(requestActorId);
+    if (requestOwner?.actorId === requestActorId) { requestOwner.release(); requestOwner = undefined; actorTurnChains.delete(requestActorId); }
+  });
+  const ensureRequestActor = (capability: string, signal?: AbortSignal): Promise<string> => {
+    if (state.disposing || retiring) return Promise.reject(new Error("wgpu-plugin-handle.closed"));
+    return shared.ensure(signal, capability, isCapturedRequest(signal) ? "deferred" : "normal");
   };
   const retireRequestActor = (): Promise<void> => {
     if (retirement) return retirement;
     retiring = true;
-    const pending = state.requestActor;
-    const attempt = (async () => {
-      if (!pending) return;
-      const actorId = await pending.catch(() => null);
+    const attempt = shared.retire().then(actorId => {
       if (actorId) {
-        if (!cancelled) { registry.cancel(actorId); cancelled = true; }
+        registry.cancel(actorId);
         if (requestOwner?.actorId === actorId) { requestOwner.release(); requestOwner = undefined; }
         actorTurnChains.delete(actorId);
       }
-      if (state.requestActor === pending) state.requestActor = null;
-    })();
+    });
     retirement = attempt.catch(error => { retirement = null; throw error; });
     return retirement;
   };
@@ -168,7 +165,10 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
     if (context?.signal?.aborted) throw refuse("extension.request-cancelled", "Extension request cancelled before guest activation");
     const payload = typeof request === "string" ? new TextEncoder().encode(request) : request;
     if (payload.byteLength > GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES) throw refuse("extension.request-too-large", `${capability} request of ${payload.byteLength} B for ${pluginId} exceeds the ${GUEST_CONTIGUOUS_REQUEST_CEILING_BYTES}-byte contiguous guest-request ceiling`);
-    const actorId = await ensureRequestActor(capability);
+    let actorId: string;
+    try { actorId = await ensureRequestActor(capability, context?.signal); }
+    catch (error) { if (context?.signal?.aborted) throw refuse("extension.request-cancelled", "Extension request cancelled before guest activation"); throw error; }
+    if (context?.signal?.aborted) throw refuse("extension.request-cancelled", "Extension request cancelled before guest activation");
     if (requestFailure !== undefined) throw requestFailure;
     const owner = requestOwner;
     if (!owner || owner.actorId !== actorId) throw Error("wgpu-extension.request-owner-missing");
@@ -205,6 +205,8 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
       return { output: null, mutations: [], inverseGroup: { invocationId: "", mutations: [], inverseMutations: [] }, diagnostics: [], requestedEffects: [], events: [] };
     }
     const completion = captureExtensionCompletion(instanceId, req);
+    const claim = invocationClaims.begin(instanceId);
+    const releaseTrust = trustCapturedRequest(claim.signal);
     let outcome: { readonly ok: Uint8Array } | { readonly fault: Uint8Array };
     try {
       const extension = loadedWgpuHandles.get(extensionId) as WgpuPluginHandle | undefined;
@@ -217,7 +219,7 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
       if (EXTENSION_SESSION_CAPABILITIES.includes(capability)) {
         hostExtensionSessions.note(session, extensionId, (name, request) => deliver.call(extension, name, request, { originInstanceId: instanceId }));
       }
-      const raw = await extension.invoke(capability, stampExtensionSession(capability, requestJson, session), { originInstanceId: instanceId });
+      const raw = await extension.invoke(capability, stampExtensionSession(capability, requestJson, session), { originInstanceId: instanceId, signal: claim.signal });
       completion.assertActive();
       outcome = { ok: raw };
     } catch (error) {
@@ -228,8 +230,8 @@ export function createRequestActor({ state, pluginId, requestActorId, registry, 
         scope: { pluginId: extensionId, instanceId: String(instanceId) }, retryable: false,
       };
       outcome = { fault: encodeFaultPack(fault) };
-    }
+    } finally { releaseTrust(); claim.finish(); }
     return completion.complete(outcome);
   };
-  return { invoke, dispatchInvokeExtension, retireRequestActor };
+  return { invoke, dispatchInvokeExtension, retireRequestActor, retireInvocations: (instanceId: number) => invocationClaims.abort(instanceId) };
 }

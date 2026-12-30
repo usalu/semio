@@ -1,0 +1,6 @@
+[
+  {"environment":{"grid":false},"lod":{"showLodGrid":true},"expected":false},
+  {"environment":{"grid":true},"lod":{"showLodGrid":false},"expected":true},
+  {"environment":null,"lod":{"showLodGrid":false},"expected":false},
+  {"environment":{},"lod":{},"expected":true}
+]

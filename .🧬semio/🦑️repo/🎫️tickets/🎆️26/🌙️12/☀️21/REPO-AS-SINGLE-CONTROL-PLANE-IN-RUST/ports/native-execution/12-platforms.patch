@@ -1,0 +1,429 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧱️native-stage/native.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧱️native-stage/native.rs
+@@ -84,14 +84,45 @@
+     Ok(tokens)
+ }
+ 
+-/// 🧭️ Resolves a path against an absolute base and removes `.` and `..` segments.
++/// 🪟️ Whether an absolute path is spelled the Windows way, by a drive or a share; the spelling decides, so every host reads both.
++fn windows_path(path: &str) -> bool {
++    let bytes = path.as_bytes();
++    let drive = bytes.len() > 1 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes.get(2).is_none_or(|next| matches!(next, b'/' | b'\\'));
++    drive || path.starts_with("\\\\") || bytes.len() > 2 && bytes.starts_with(b"//") && bytes[2] != b'/'
++}
++
++/// 💽️ The drive or share of a Windows path written with forward slashes, which `..` never leaves.
++fn volume(path: &str) -> &str {
++    if !path.starts_with("//") { return path.get(..2).unwrap_or_default(); }
++    &path[..path.match_indices('/').nth(3).map_or(path.len(), |(at, _)| at)]
++}
++
++/// 🧭️ Resolves a path against an absolute base and removes `.` and `..` segments, as Node resolves it on the platform the base is spelled for; the result has forward slashes.
++/// @see https://nodejs.org/api/path.html#pathresolvepaths
+ pub fn resolve(base: &str, path: &str) -> String {
+-    let joined = if path.starts_with('/') { path.to_owned() } else { format!("{base}/{path}") };
++    let windows = windows_path(base);
++    let spelled = |text: &str| if windows { text.replace('\\', "/") } else { text.to_owned() };
++    let (base, path) = (spelled(base), spelled(path));
++    let joined = if windows && windows_path(&path) { path }
++        else if !path.starts_with('/') { format!("{base}/{path}") }
++        else if windows { format!("{}{path}", volume(&base)) }
++        else { path };
++    let head = if windows { volume(&joined) } else { "" };
+     let mut parts: Vec<&str> = Vec::new();
+-    for part in joined.split('/') { match part { "" | "." => {} ".." => { parts.pop(); } other => parts.push(other) } }
+-    format!("/{}", parts.join("/"))
++    for part in joined[head.len()..].split('/') { match part { "" | "." => {} ".." => { parts.pop(); } other => parts.push(other) } }
++    format!("{head}/{}", parts.join("/"))
+ }
+ 
++/// 🔠️ Whether two segments name the same entry: Windows folds case.
++fn same_segment(windows: bool, left: &str, right: &str) -> bool { if windows { left.to_lowercase() == right.to_lowercase() } else { left == right } }
++
++/// 🪺️ Whether a resolved path lies below a resolved root.
++fn below(root: &str, path: &str) -> bool {
++    let mut parts = path.split('/');
++    let windows = windows_path(root);
++    root.trim_end_matches('/').split('/').all(|expected| parts.next().is_some_and(|part| same_segment(windows, expected, part))) && parts.next().is_some()
++}
++
+ /// 🔗️ A command with its outer script bound to an absolute path.
+ pub struct Bound { pub tokens: Vec<String>, pub script: Option<String>, pub command: String }
+ 
+@@ -102,8 +133,10 @@
+     let tokens = literal_tokens(command)?;
+     let program = tokens.first().cloned().unwrap_or_default();
+     let mut arguments: Vec<String> = tokens.iter().skip(1).cloned().collect();
+-    let launcher = program == "repo" || program.ends_with("/repo") || program.ends_with("\\repo") || program.ends_with("repo.exe");
+-    let named = |name: &str| program == name || program.ends_with(&format!("/{name}")) || program.ends_with(&format!("\\{name}")) || program == format!("{name}.exe");
++    let file = program.rsplit(['/', '\\']).next().unwrap_or_default();
++    let file = file.strip_suffix(".exe").unwrap_or(file);
++    let named = |name: &str| file == name;
++    let launcher = named("repo");
+     let runtime = launcher || named("bun") || named("node");
+     let index = if launcher {
+         let mut at = 0;
+@@ -113,7 +146,7 @@
+     let mut script = None;
+     if runtime && arguments.get(index).is_some_and(|word| word.ends_with(script_basename())) {
+         let path = resolve(&cwd, &expand(&arguments[index]));
+-        if !path.starts_with(&format!("{workspace}/")) { return Err("Build command Source escapes workspace".into()); }
++        if !below(&resolve(workspace, "."), &path) { return Err("Build command Source escapes workspace".into()); }
+         arguments[index] = path.clone();
+         script = Some(path);
+     }
+@@ -135,12 +168,15 @@
+ fn portable_word(word: &str, workspace: &str, directory: &str, project: &str) -> String {
+     let expand = |value: &str| value.replace("{workspaceRoot}", workspace).replace("{projectRoot}", project);
+     let expanded = expand(word);
+-    if expanded == word && !Path::new(word).is_absolute() { return word.replace('\\', "/"); }
++    let windows = windows_path(workspace);
++    let absolute = expanded.starts_with('/') || windows && (expanded.starts_with('\\') || windows_path(&expanded));
++    if expanded == word && !absolute { return word.replace('\\', "/"); }
+     let cwd = resolve(workspace, &expand(directory));
+     let target = resolve(&cwd, &expanded);
++    if windows && !same_segment(windows, volume(&cwd), volume(&target)) { return target; }
+     let from: Vec<&str> = cwd.split('/').filter(|part| !part.is_empty()).collect();
+     let to: Vec<&str> = target.split('/').filter(|part| !part.is_empty()).collect();
+-    let shared = from.iter().zip(&to).take_while(|(left, right)| left == right).count();
++    let shared = from.iter().zip(&to).take_while(|(left, right)| same_segment(windows, left, right)).count();
+     let local = std::iter::repeat_n("..", from.len() - shared).chain(to[shared..].iter().copied()).collect::<Vec<_>>().join("/");
+     if local.starts_with("../") { local } else { format!("./{local}") }
+ }
+@@ -437,19 +473,53 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++
++    fn corpus() -> Value { serde_json::from_str(include_str!("../../📤️arguments/🧪️tests/🧳️two-checkouts/🔣️.json")).unwrap() }
++
++    fn texts(value: &Value) -> Vec<&str> { value.as_array().unwrap().iter().map(|text| text.as_str().unwrap()).collect() }
+ 
+     #[test]
+-    fn an_owner_command_is_the_same_text_in_every_checkout() {
+-        let corpus: Value = serde_json::from_str(include_str!("../../📤️arguments/🧪️tests/🧳️two-checkouts/🔣️.json")).unwrap();
+-        for row in corpus["scripts"].as_array().unwrap() {
+-            let directory = row["cwd"].as_str().unwrap_or_else(|| corpus["workingDirectory"].as_str().unwrap());
+-            let text = |workspace: &str| portable(row["authored"].as_str().unwrap(), workspace, directory, corpus["projectRoot"].as_str().unwrap()).unwrap();
+-            assert_eq!(text("/checkouts/first"), text("/other/place/second"), "{row}");
+-            assert!(literal_tokens(&text("/checkouts/first")).unwrap().iter().any(|word| word == row["word"].as_str().unwrap()), "{row}");
++    fn an_owner_command_is_the_same_text_in_every_checkout_of_every_platform() {
++        let corpus = corpus();
++        let shared = corpus["scripts"].as_array().unwrap();
++        let windows = &corpus["windows"];
++        let posix_checkouts = ["/checkouts/first", "/other/place/second"];
++        let cases = [(posix_checkouts.to_vec(), shared.clone()), (texts(&windows["checkouts"]), shared.iter().chain(windows["scripts"].as_array().unwrap()).cloned().collect())];
++        let mut spellings = BTreeMap::<String, BTreeSet<String>>::new();
++        for (checkouts, rows) in cases {
++            for row in rows {
++                let directory = row["cwd"].as_str().unwrap_or_else(|| corpus["workingDirectory"].as_str().unwrap());
++                for checkout in &checkouts {
++                    let text = portable(row["authored"].as_str().unwrap(), checkout, directory, corpus["projectRoot"].as_str().unwrap()).unwrap_or_else(|error| panic!("{checkout} {row}: {error}"));
++                    assert!(literal_tokens(&text).unwrap().iter().any(|word| word == row["word"].as_str().unwrap()), "{checkout} {row}: {text}");
++                    spellings.entry(row["name"].as_str().unwrap().to_owned()).or_default().insert(text);
++                }
++            }
+         }
++        assert!(spellings.values().all(|texts| texts.len() == 1), "{spellings:?}");
+     }
+ 
+     #[test]
++    fn a_path_resolves_as_node_resolves_it_on_the_platform_of_its_base() {
++        for row in corpus()["resolutions"].as_array().unwrap() {
++            assert_eq!(resolve(row["base"].as_str().unwrap(), row["path"].as_str().unwrap()), row["expected"].as_str().unwrap(), "{row}");
++        }
++    }
++
++    #[test]
++    fn a_script_outside_a_checkout_is_refused_or_keeps_its_drive() {
++        let corpus = corpus();
++        let windows = &corpus["windows"];
++        for checkout in texts(&windows["checkouts"]) {
++            for command in texts(&windows["escapes"]) {
++                assert!(bind(command, checkout, "crates/app", "crates/app").is_err(), "{checkout}: {command}");
++            }
++            let foreign = &windows["foreign"];
++            assert_eq!(portable_word(foreign["word"].as_str().unwrap(), checkout, "crates/app", "crates/app"), foreign["spelled"].as_str().unwrap(), "{checkout}");
++        }
++    }
++
++    #[test]
+     fn recipes_hash_their_sorted_text() {
+         assert_eq!(canonical(&json!({"b": [1, {"d": 1, "c": 2}], "a": "x"})), "{\"a\":\"x\",\"b\":[1,{\"c\":2,\"d\":1}]}");
+         assert_eq!(recipe_key(&json!({"fn": "native-command"})), sha256_hex(b"{\"fn\":\"native-command\"}"));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.mjs
+@@ -3,6 +3,7 @@
+ import{REVISION_POLICY_V1,captureBoundedSourceRevisionV1,capturePhysicalSourceTextV1,physicalSourceOriginV1}from"../📥️inputs/🔏️revision/🟨️.mjs";
+ import {createHash} from "node:crypto";
+ import {resolve,relative,isAbsolute,sep} from "node:path";
++const hostPathsV1={resolve,relative,isAbsolute,sep};
+ const schemaSource=Buffer.from(capturePhysicalSourceTextV1(new URL("./🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),REVISION_POLICY_V1.maximumTextBytes)),schema=JSON.parse(schemaSource.toString("utf8"));
+ const nativeSchemaSource=Buffer.from(capturePhysicalSourceTextV1(new URL("../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🧬️schema/🔣️.json",physicalSourceOriginV1(import.meta.url,import.meta.semioPhysicalSourceURL)),REVISION_POLICY_V1.maximumTextBytes)),nativeSchema=JSON.parse(nativeSchemaSource.toString("utf8"));
+ const key="SEMIO_OWNER_ARGUMENTS";
+@@ -53,29 +54,29 @@
+  return index;
+ }
+ 
+-/** 🧭️ Binds only the outer runtime script while preserving every remaining literal argument. */
+-export function bindBuildCommandV1(command,workspaceRoot,workingDirectory,projectRoot,arguments_=[]){
++/** 🧭️ Binds only the outer runtime script while preserving every remaining literal argument. `paths` is the path rules of the platform the workspace belongs to, `node:path` of this host by default. */
++export function bindBuildCommandV1(command,workspaceRoot,workingDirectory,projectRoot,arguments_=[],paths=hostPathsV1){
+  if(!conformsOwnerContractV1(schema.$defs.BuildCommandBindingV1,{command,workspaceRoot,workingDirectory,projectRoot,arguments:arguments_}))throw Error("Closed build command binding required");
+- const root=resolve(workspaceRoot),expand=value=>value.replace(/\{workspaceRoot\}|\{projectRoot\}/gu,token=>token==="{workspaceRoot}"?root:projectRoot),cwd=resolve(root,expand(workingDirectory)),tokens=literalCommandTokensV1(command),program=tokens[0],args=[...tokens.slice(1),...arguments_],launcher=/(?:^|[\\/])repo(?:\.exe)?$/u.test(program??""),runtime=launcher||/(?:^|[\\/])(?:bun|node)(?:\.exe)?$/u.test(program??""),index=launcher?launcherScriptIndexV1(args):/(?:^|[\\/])bun(?:\.exe)?$/u.test(program??"")&&args[0]==="run"?1:0;
+- const admit=path=>{const local=relative(root,path);if(local===".."||local.startsWith(".."+sep)||isAbsolute(local))throw Error("Build command Source escapes workspace");return path;};
++ const root=paths.resolve(workspaceRoot),expand=value=>value.replace(/\{workspaceRoot\}|\{projectRoot\}/gu,token=>token==="{workspaceRoot}"?root:projectRoot),cwd=paths.resolve(root,expand(workingDirectory)),tokens=literalCommandTokensV1(command),program=tokens[0],args=[...tokens.slice(1),...arguments_],launcher=/(?:^|[\\/])repo(?:\.exe)?$/u.test(program??""),runtime=launcher||/(?:^|[\\/])(?:bun|node)(?:\.exe)?$/u.test(program??""),index=launcher?launcherScriptIndexV1(args):/(?:^|[\\/])bun(?:\.exe)?$/u.test(program??"")&&args[0]==="run"?1:0;
++ const admit=path=>{const local=paths.relative(root,path);if(local===".."||local.startsWith(".."+paths.sep)||paths.isAbsolute(local))throw Error("Build command Source escapes workspace");return path;};
+  admit(cwd);let script=null;
+- if(runtime&&args[index]?.endsWith("📜️script.ts")){script=admit(resolve(cwd,expand(args[index])));args[index]=script.replaceAll("\\","/");}
++ if(runtime&&args[index]?.endsWith("📜️script.ts")){script=admit(paths.resolve(cwd,expand(args[index])));args[index]=script.replaceAll("\\","/");}
+  const result={program,arguments:args,cwd,script,command:[program,...args].map(value=>JSON.stringify(value)).join(" ")};
+  if(!conformsOwnerContractV1(schema.$defs.BoundBuildCommandV1,result))throw Error("Bound build command required");return result;
+ }
+ 
+ /** 🧳️ Spells one script word the same in every checkout: a word with a root token or an absolute path is named from the working directory. A `{workspaceRoot}/` spelling is no choice, Nx refuses the token anywhere but at the start of an option. */
+-export function portableScriptWordV1(word,workspaceRoot,workingDirectory,projectRoot){
+- const root=resolve(workspaceRoot),expand=value=>value.replace(/\{workspaceRoot\}|\{projectRoot\}/gu,token=>token==="{workspaceRoot}"?root:projectRoot),expanded=expand(word);
+- if(expanded===word&&!isAbsolute(word))return word.replaceAll("\\","/");
+- const cwd=resolve(root,expand(workingDirectory)),local=relative(cwd,resolve(cwd,expanded)).replaceAll("\\","/");
+- return local.startsWith("../")?local:"./"+local;
++export function portableScriptWordV1(word,workspaceRoot,workingDirectory,projectRoot,paths=hostPathsV1){
++ const root=paths.resolve(workspaceRoot),expand=value=>value.replace(/\{workspaceRoot\}|\{projectRoot\}/gu,token=>token==="{workspaceRoot}"?root:projectRoot),expanded=expand(word);
++ if(expanded===word&&!paths.isAbsolute(word))return word.replaceAll("\\","/");
++ const cwd=paths.resolve(root,expand(workingDirectory)),related=paths.relative(cwd,paths.resolve(cwd,expanded)),local=related.replaceAll("\\","/");
++ return paths.isAbsolute(related)||local.startsWith("../")?local:"./"+local;
+ }
+ 
+ /** 🧺️ Binds a command as `bindBuildCommandV1` does and writes it with the portable spelling of its script. */
+-export function portableBuildCommandV1(command,workspaceRoot,workingDirectory,projectRoot){
+- const bound=bindBuildCommandV1(command,workspaceRoot,workingDirectory,projectRoot),words=literalCommandTokensV1(command);
+- if(bound.script){const at=bound.arguments.indexOf(bound.script.replaceAll("\\","/"))+1;words[at]=portableScriptWordV1(words[at],workspaceRoot,workingDirectory,projectRoot);}
++export function portableBuildCommandV1(command,workspaceRoot,workingDirectory,projectRoot,paths=hostPathsV1){
++ const bound=bindBuildCommandV1(command,workspaceRoot,workingDirectory,projectRoot,[],paths),words=literalCommandTokensV1(command);
++ if(bound.script){const at=bound.arguments.indexOf(bound.script.replaceAll("\\","/"))+1;words[at]=portableScriptWordV1(words[at],workspaceRoot,workingDirectory,projectRoot,paths);}
+  return words.map(value=>JSON.stringify(value)).join(" ");
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🟨️.d.mts
+@@ -8,12 +8,14 @@
+ export interface BoundBuildCommandV1 {readonly program:string;readonly arguments:readonly string[];readonly cwd:string;readonly script:string|null;readonly command:string}
+ /** 📥️ Declares the complete literal command binding input. */
+ export interface BuildCommandBindingV1 {readonly command:string;readonly workspaceRoot:string;readonly workingDirectory:string;readonly projectRoot:string;readonly arguments:readonly string[]}
++/** 🗺️ The path rules of one platform, such as `posix` and `win32` of `node:path`. */
++export type BuildPathRulesV1=Pick<typeof import("node:path"),"resolve"|"relative"|"isAbsolute"|"sep">;
+ /** 📜️ Resolves the first runtime script while retaining all remaining literal arguments. */
+-export function bindBuildCommandV1(command:string,workspaceRoot:string,workingDirectory:string,projectRoot:string,arguments_?:readonly string[]):BoundBuildCommandV1;
++export function bindBuildCommandV1(command:string,workspaceRoot:string,workingDirectory:string,projectRoot:string,arguments_?:readonly string[],paths?:BuildPathRulesV1):BoundBuildCommandV1;
+ /** 🧳️ Spells one script word the same in every checkout. */
+-export function portableScriptWordV1(word:string,workspaceRoot:string,workingDirectory:string,projectRoot:string):string;
++export function portableScriptWordV1(word:string,workspaceRoot:string,workingDirectory:string,projectRoot:string,paths?:BuildPathRulesV1):string;
+ /** 🧺️ Writes a bound command with the portable spelling of its script. */
+-export function portableBuildCommandV1(command:string,workspaceRoot:string,workingDirectory:string,projectRoot:string):string;
++export function portableBuildCommandV1(command:string,workspaceRoot:string,workingDirectory:string,projectRoot:string,paths?:BuildPathRulesV1):string;
+ /** 📜️ Parses one discovered literal native command into its schema-owned authority. */
+ export function declaredNativeOwnerCommandV1(manifest:string,workingDirectory:string,command:string):NativeOwnerCapabilities["command"];
+ /** 📤️ Encodes the closed literal argument envelope. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🔣️.json
+@@ -14,6 +14,32 @@
+   {"name": "workspace token", "authored": "repo \"{workspaceRoot}/tools/📜️script.ts\" build", "word": "../../tools/📜️script.ts", "script": "tools/📜️script.ts"},
+   {"name": "launcher option before the script", "authored": "repo --watch \"./📜️script.ts\" dev", "word": "./📜️script.ts", "script": "crates/app/📜️script.ts"}
+  ],
++ "windows": {
++  "checkouts": ["C:\\checkouts\\first", "d:/other/place/second", "\\\\?\\C:\\deep\\third", "\\\\server\\share\\fourth"],
++  "scripts": [
++  {"name": "backslashes", "authored": "repo '.\\📜️script.ts' test", "word": "./📜️script.ts"},
++  {"name": "shared script with backslashes", "authored": "repo '..\\..\\tools\\📜️script.ts' build", "word": "../../tools/📜️script.ts"},
++  {"name": "workspace token with backslashes", "authored": "repo '{workspaceRoot}\\tools\\📜️script.ts' build", "word": "../../tools/📜️script.ts"},
++  {"name": "another case below the checkout", "authored": "repo {workspaceRoot}/Crates/App/📜️script.ts test", "word": "./📜️script.ts"},
++  {"name": "runtime named by its full path", "authored": "'C:\\Tools\\bun.exe' run ./📜️script.ts test", "word": "./📜️script.ts"},
++  {"name": "project token with a backslash", "authored": "repo {projectRoot}\\📜️script.ts test", "word": "./crates/app/📜️script.ts", "cwd": "."}
++  ],
++  "escapes": ["repo ../../../📜️script.ts", "repo '..\\..\\..\\📜️script.ts'", "repo 'E:\\elsewhere\\📜️script.ts'", "repo '\\\\other\\share\\📜️script.ts'"],
++  "foreign": {"word": "E:\\elsewhere\\📜️script.ts", "spelled": "E:/elsewhere/📜️script.ts"}
++ },
++ "resolutions": [
++  {"rules": "win32", "base": "C:\\semio", "path": "crates/app", "expected": "C:/semio/crates/app"},
++  {"rules": "win32", "base": "C:/semio/crates/app", "path": "..\\..\\tools", "expected": "C:/semio/tools"},
++  {"rules": "win32", "base": "C:\\semio", "path": "D:\\x\\.\\y", "expected": "D:/x/y"},
++  {"rules": "win32", "base": "C:\\semio", "path": "\\x", "expected": "C:/x"},
++  {"rules": "win32", "base": "C:\\semio", "path": "../../../..", "expected": "C:/"},
++  {"rules": "win32", "base": "\\\\server\\share\\semio", "path": "..\\..\\..", "expected": "//server/share/"},
++  {"rules": "win32", "base": "\\\\?\\C:\\semio", "path": "crates", "expected": "//?/C:/semio/crates"},
++  {"rules": "posix", "base": "/home/a/semio", "path": "C:/x", "expected": "/home/a/semio/C:/x"},
++  {"rules": "posix", "base": "/home/a/semio", "path": "a\\b", "expected": "/home/a/semio/a\\b"},
++  {"rules": "posix", "base": "/Users/a/semio", "path": "./x/../y", "expected": "/Users/a/semio/y"},
++  {"rules": "posix", "base": "/Users/a/semio", "path": "/opt/x", "expected": "/opt/x"}
++ ],
+  "declaration": {
+   "version": 1,
+   "operations": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️arguments/🧪️tests/🧳️two-checkouts/🟦️.ts
+@@ -1,6 +1,6 @@
+ /** 🧳️ Contract: the words an owner wrapper is given name its script from the working directory, so two checkouts hash one action key and every reader still finds the same script. */
+ import {expect,test} from "bun:test";
+-import {join,resolve} from "node:path";
++import {join,posix,resolve,win32} from "node:path";
+ import {tmpdir} from "node:os";
+ import {resolveNxTokensInOptions} from "../../../../../../../../../node_modules/nx/dist/src/project-graph/utils/project-configuration/target-merging.js";
+ import corpus from "./🔣️.json" with {type:"json"};
+@@ -28,6 +28,27 @@
+  }
+ });
+ 
++test("Windows checkouts on any drive or share spell the text of the POSIX ones",()=>{
++ const {checkouts:windows,scripts,foreign,escapes}=corpus.windows;
++ for(const row of [...corpus.scripts,...scripts]){
++  const texts=new Set(windows.map(checkout=>portableBuildCommandV1(row.authored,checkout,at(row),root,win32)));
++  if(corpus.scripts.includes(row as never))for(const checkout of checkouts)texts.add(portableBuildCommandV1(row.authored,checkout,at(row),root));
++  expect(texts.size,`${row.name}: ${[...texts].join(" | ")}`).toBe(1);
++  expect(literalCommandTokensV1([...texts][0]!),row.name).toContain(row.word);
++ }
++ for(const checkout of windows){
++  for(const command of escapes)expect(()=>bindBuildCommandV1(command,checkout,cwd,root,[],win32),`${checkout}: ${command}`).toThrow();
++  expect(portableScriptWordV1(foreign.word,checkout,cwd,root,win32),checkout).toBe(foreign.spelled);
++ }
++});
++
++test("every resolution row is what Node resolves under the rules it names",()=>{
++ for(const row of corpus.resolutions){
++  const rules=row.rules==="win32"?win32:posix,found=rules.resolve(row.base,row.path);
++  expect(row.rules==="win32"?found.replaceAll("\\","/"):found,`${row.base} ${row.path}`).toBe(row.expected);
++ }
++});
++
+ test("Nx admits the portable text and refuses a workspace token inside an option",()=>{
+  const project={root,name:"app"};
+  for(const row of corpus.scripts){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_engine.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_engine.rs
+@@ -207,8 +207,8 @@
+ }
+ 
+ /// 🖥️ The platform and processor line of a tool that agrees with this binary; a tool built for another processor, as under Rosetta, reports its own.
+-fn host_line(own: &str, theirs: Option<&str>) -> Option<String> {
+-    let platform = match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", "linux" => "linux", _ => return None };
++fn host_line(os: &str, own: &str, theirs: Option<&str>) -> Option<String> {
++    let platform = match os { "macos" => "darwin", "windows" => "win32", "linux" => "linux", _ => return None };
+     (theirs == Some(own)).then(|| format!("{platform}{own}"))
+ }
+ 
+@@ -225,7 +225,7 @@
+         }
+         "host-platform-architecture" => {
+             let own = match std::env::consts::ARCH { "aarch64" => "arm64", "x86_64" => "x64", _ => return None };
+-            host_line(own, built_for(&crate::repo_cli::tools::located_tool(root, row["tool"].as_str()?)?))
++            host_line(std::env::consts::OS, own, built_for(&crate::repo_cli::tools::located_tool(root, row["tool"].as_str()?)?))
+         }
+         _ => None,
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.rs
+@@ -316,6 +316,19 @@
+         assert_eq!(built_for(&program), row["processor"].as_str(), "{row}");
+     }
+     let own = built_for(&std::env::current_exe().unwrap()).expect("this test is a native executable");
+-    assert!(host_line(own, Some(own)).is_some_and(|line| line.ends_with(own)));
+-    assert_eq!((host_line("x64", Some("arm64")), host_line("arm64", Some("x64")), host_line("x64", None)), (None, None, None));
++    assert!(host_line(std::env::consts::OS, own, Some(own)).is_some_and(|line| line.ends_with(own)));
++    assert_eq!((host_line("linux", "x64", Some("arm64")), host_line("macos", "arm64", Some("x64")), host_line("windows", "x64", None), host_line("freebsd", "x64", Some("x64"))), (None, None, None, None));
+ }
++
++#[test]
++fn every_platform_prints_its_own_line_and_so_keys_apart() {
++    let rows = OWNER["answers"].as_array().unwrap();
++    let printed = rows.iter().find_map(|row| row["printed"].as_object()).unwrap();
++    for (host, line) in printed {
++        let (platform, processor) = host.split_once(' ').unwrap();
++        let os = match platform { "darwin" => "macos", "win32" => "windows", other => other };
++        assert_eq!(host_line(os, processor, Some(processor)).as_deref(), line.as_str().map(str::trim), "{host}");
++    }
++    let key = |answer: &str| key::action_key(key::Parts { task: "app:check", execution: &OWNER["execution"], args: &[], outputs: &json!([]), files: Vec::new(), environment: vec![("runtime:platform".to_owned(), answer.to_owned())], dependencies: Vec::new() });
++    assert_eq!(printed.values().filter_map(Value::as_str).map(|line| key(line.trim())).collect::<BTreeSet<_>>().len(), printed.len());
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-owner.test.ts
+@@ -105,6 +105,12 @@
+  expect(namedInputs.flatMap(input=>input.runtime?[input.runtime]:[]).sort()).toEqual(buildPolicy.directRun.runtimeAnswers.map(entry=>entry.line).sort());
+ });
+ 
++test("every platform prints its own line, so an entry made on one is not found on another",()=>{
++ const printed=Object.values(corpus.answers.find(row=>typeof row.printed==="object"&&row.printed!==null)!.printed as Record<string,string>).map(line=>line.trim());
++ const key=(answer:string)=>semioActionKeyV1({task:"app:check",execution:corpus.execution,args:[],outputs:[],files:[],environment:[["runtime:platform",answer]],dependencies:[]} as unknown as Parameters<typeof semioActionKeyV1>[0]);
++ expect(new Set(printed.map(key)).size).toBe(printed.length);
++});
++
+ test("the executing tool is in the environment of every task, named or not",()=>{
+  const task={id:"app:check",project:"app",target:"check",definition:{execution:{}}} as unknown as Parameters<typeof semioTaskBaseEnvironmentV1>[1];
+  for(const environment of [{},{SEMIO_BUILD_TOOL:"nx"}])expect(semioTaskBaseEnvironmentV1(repository,task,environment).SEMIO_BUILD_TOOL).toBe(corpus.environment.set.SEMIO_BUILD_TOOL);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-dependencies.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-dependencies.json
+@@ -1335,7 +1335,28 @@
+   }
+  ],
+  "bindings": [
++  {
++   "command": "'C:\\Tools\\bun.exe' run ./📜️script.ts --all",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": "apps/viewer/📜️script.ts",
++   "routed": false
++  },
+   {
++   "command": "'/usr/local/bin/repo' ./📜️script.ts build",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": "apps/viewer/📜️script.ts",
++   "routed": true
++  },
++  {
++   "command": "myrepo.exe ./📜️script.ts",
++   "cwd": "apps/viewer",
++   "root": "apps/viewer",
++   "script": null,
++   "routed": false
++  },
++  {
+    "command": "repo ./📜️script.ts build",
+    "cwd": "apps/viewer",
+    "root": "apps/viewer",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-dependencies.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-dependencies.test.ts
+@@ -2,7 +2,7 @@
+ import {test,expect} from "bun:test";
+ import {mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+-import {dirname,join,posix} from "node:path";
++import {dirname,join,posix,relative,win32} from "node:path";
+ import {fileURLToPath} from "node:url";
+ import data from "./declared-dependencies.json" with {type:"json"};
+ import closures from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🔌️provider-closures/🔣️.json" with {type:"json"};
+@@ -71,7 +71,7 @@
+    const script=bindBuildCommandV1(command,root,target.options.cwd??".",owner.root).script;
+    if(!script)continue;
+    requirePhysicalSourceV1(script);
+-   const producers=[...reached(root,[posix.relative(root,script)],outputs,new Map())].filter(producer=>producer!==owner.name+":"+name);
++   const producers=[...reached(root,[relative(root,script).replaceAll("\\","/")],outputs,new Map())].filter(producer=>producer!==owner.name+":"+name);
+    if(producers.length)project=applyBuildGeneratedTaskDependenciesV1(project,{[name]:producers});
+   }
+   if(owner.name!=="torn")project=withNativePreparation(project,root,contracts);
+@@ -108,12 +108,12 @@
+  finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
+-test("every command binds the script its row says",()=>{
+- for(const row of data.bindings){
+-  const bind=()=>bindBuildCommandV1(row.command,"/made-up",row.cwd,row.root);
++test("every command binds the script its row says, under the path rules of either platform",()=>{
++ for(const[rules,workspaceRoot] of [[posix,"/made-up"],[win32,"C:\\made-up"]] as const)for(const row of data.bindings){
++  const bind=()=>bindBuildCommandV1(row.command,workspaceRoot,row.cwd,row.root,[],rules);
+   if("refuses" in row){expect(bind,row.command).toThrow();continue;}
+-  const bound=bind(),script=bound.script===null?null:posix.relative("/made-up",bound.script);
+-  expect({script,routed:routerCommandWordV1(bound)!==undefined},row.command).toEqual({script:row.script,routed:row.routed} as never);
++  const bound=bind(),script=bound.script===null?null:rules.relative(workspaceRoot,bound.script).replaceAll("\\","/");
++  expect({script,routed:routerCommandWordV1(bound)!==undefined},`${workspaceRoot} ${row.command}`).toEqual({script:row.script,routed:row.routed} as never);
+  }
+ });
+ 

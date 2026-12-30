@@ -1,0 +1,23 @@
+[
+  {
+    "id": "funded-current",
+    "demand": 40,
+    "turn": 40,
+    "source": 100,
+    "outcome": "enter"
+  },
+  {
+    "id": "narrow-current",
+    "demand": 40,
+    "turn": 10,
+    "source": 100,
+    "outcome": "pending"
+  },
+  {
+    "id": "exhausted-source",
+    "demand": 40,
+    "turn": 10,
+    "source": 39,
+    "outcome": "refuse"
+  }
+]

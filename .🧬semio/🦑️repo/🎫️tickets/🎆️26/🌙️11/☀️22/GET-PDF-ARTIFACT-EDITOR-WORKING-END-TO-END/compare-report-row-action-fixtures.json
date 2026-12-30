@@ -1,0 +1,26 @@
+[
+  {
+    "name": "retained row token valid",
+    "token": "0000000000000007:ffffffffffffffff",
+    "other": "0000000000000007:ffffffffffffffff",
+    "accepted": true
+  },
+  {
+    "name": "stale row from previous report",
+    "token": "0000000000000008:ffffffffffffffff",
+    "other": "0000000000000007:ffffffffffffffff",
+    "accepted": false
+  },
+  {
+    "name": "unbound row cannot navigate",
+    "token": "0000000000000008:ffffffffffffffff",
+    "other": null,
+    "accepted": false
+  },
+  {
+    "name": "different token tail rejected",
+    "token": "0000000000000008:ffffffffffffffff",
+    "other": "0000000000000008:fffffffffffffffe",
+    "accepted": false
+  }
+]

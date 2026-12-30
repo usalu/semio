@@ -1,5 +1,5 @@
 /** 🥾️ Makes the browser products of the CAD playground outside the managed driver, from the repository's own producer functions. Called by boot-live.sh. */
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -15,13 +15,8 @@ const products = join(LIVE, ".cache/b/p/m");
 const INSTANCE = process.env.BOOT_INSTANCE ?? join(process.env.HOME!, ".sbc/i/cad");
 const MODULES = join(INSTANCE, "modules"), EXTENSIONS = join(INSTANCE, "extensions"), ACTIVATION = join(INSTANCE, "activation"), CATALOG = join(LIVE, "✏️s/🧑‍💻dev/🧩️catalog/🤖️generated");
 
-const COMPONENTS: Record<string, { package: string; owner: string; directory: string; extends?: string }> = {
-  cad: { package: "semio-hub-cad-component", owner: "🌎️hub/🧩️compositions/📐️cad/🧩️component", directory: "📐️cad" },
-  "cad-extension-aec-building": { package: "semio-s-plugin-cad-aec-building-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/🧩️component", directory: "🏢️cad-extension-aec-building", extends: "cad" },
-  "cad-extension-aec-building-energy": { package: "semio-s-plugin-cad-aec-energy-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/🧩️component", directory: "🔥️cad-extension-aec-building-energy", extends: "cad" },
-  "cad-extension-aec-building-structure": { package: "semio-s-plugin-cad-aec-structure-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/🧩️component", directory: "🏟️cad-extension-aec-building-structure", extends: "cad" },
-  "cad-extension-spatial-shape": { package: "semio-s-plugin-cad-spatial-shape-component", owner: "✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/🧩️component", directory: "🔷️cad-extension-spatial-shape", extends: "cad" },
-};
+const COMPONENTS = JSON.parse(readFileSync(join(import.meta.dirname, "cad-release-components.json"), "utf8")) as
+  Record<string, { package: string; packageId: string; owner: string; directory: string; extends?: string }>;
 const component = (id: string) => COMPONENTS[id] ?? (() => { throw Error("Unknown component " + id); })();
 
 /** 🎚️ Prints the NUL-separated Cargo arguments of one component: the profile selectors the driver would issue. */
@@ -68,7 +63,7 @@ async function materialize(id: string, wasm: string, commit: boolean): Promise<v
   writeFileSync(join(module, PLUGIN_HOST_SHIM_FILE), hostShimSource());
   rewritePreview2ShimImports(join(module, base + ".js"), join(MODULES, PREVIEW2_VENDOR_RELATIVE));
   console.log("describe " + id);
-  const probe = spawnSync("node", ["--experimental-wasm-jspi", "--input-type=module", "--eval", PLUGIN_DESCRIPTOR_PROBE_SOURCE, join(module, base + ".js")], { cwd: LIVE, maxBuffer: 64 * 1048576, timeout: 600_000 });
+  const probe = spawnSync("repo", ["tools", "exec", "--light", "node", "--", "--experimental-wasm-jspi", "--input-type=module", "--eval", PLUGIN_DESCRIPTOR_PROBE_SOURCE, join(module, base + ".js")], { cwd: LIVE, maxBuffer: 64 * 1048576, timeout: 600_000 });
   if (probe.status !== 0) throw Error("describe() probe failed: " + String(probe.stderr).slice(-4000));
   const descriptor = finalizePluginDescriptor(Buffer.from(String(probe.stdout).trim(), "base64"), id);
   writeFileSync(join(module, "🔣️.json"), descriptor.json);
@@ -132,8 +127,9 @@ async function privateCatalog(captureRoot: string, rendererDiagnostic: boolean):
 /** 📬️ Writes the activation receipt from the modules that exist and installs the built extensions. */
 async function activate(): Promise<void> {
   const { publishActivationReceipt } = await load(join(OS, "🧑‍💻dev/♻️activation/🟦️.ts"));
-  const { MODULE_BRIDGE_FILE, MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE } = await load(join(PLUGIN, "📇️registry/📦️deployment/🟦️.ts"));
-  const { EXTENSION_INSTALL_META } = await load(join(PLUGIN, "🏪️store/📥️installation/🟦️.ts"));
+  const { MODULE_BRIDGE_FILE, MODULE_PLUGIN_ROUTE } = await load(join(PLUGIN, "📇️registry/📦️deployment/🟦️.ts"));
+  const { EXTENSION_DESCRIPTOR_FILE, EXTENSION_INSTALL_META } = await load(join(PLUGIN, "🏪️store/📥️installation/🟦️.ts"));
+  const { createInstalledExtensionRecordV1 } = await load(join(PLUGIN, "🏪️store/📥️installation/🏷️metadata/🟦️.ts"));
   const { rewritePreview2ShimImportSource, PREVIEW2_VENDOR_RELATIVE } = await load(join(WEB, "🕸️imports/🟦️.ts"));
   const rebuiltAt = Date.now(), plugins: { pluginId: string; artifactSha256: string; rebuiltAt: number }[] = [];
   mkdirSync(EXTENSIONS, { recursive: true });
@@ -141,15 +137,30 @@ async function activate(): Promise<void> {
     const module = join(MODULES, row.directory);
     if (!existsSync(join(module, MODULE_BRIDGE_FILE))) { console.log("not built, left out: " + pluginId); continue; }
     const hash = createHash("sha256");
-    for (const name of (readdirSync(module, { recursive: true }) as string[]).sort()) { const path = join(module, name); if (statSync(path).isFile()) hash.update(name).update(readFileSync(path)); }
+    for (const name of (readdirSync(module, { recursive: true }) as string[]).sort()) {
+      const path = join(module, name);
+      if (!statSync(path).isFile()) continue;
+      hash.update(name);
+      for await (const chunk of createReadStream(path)) hash.update(chunk);
+    }
     const artifactSha256 = hash.digest("hex");
     plugins.push({ pluginId, artifactSha256, rebuiltAt });
     if (!row.extends) continue;
+    const record = createInstalledExtensionRecordV1({
+      jsonBytes: readFileSync(join(module, EXTENSION_DESCRIPTOR_FILE)),
+      packBytes: readFileSync(join(module, "🛂️.descriptor.semio")),
+      pluginId,
+      packageId: row.packageId,
+      extendsHost: row.extends,
+      directoryName: row.directory,
+      packageHash: artifactSha256,
+      installedAt: rebuiltAt,
+    });
     const installed = join(EXTENSIONS, row.directory);
     rmSync(installed, { recursive: true, force: true });
     cpSync(module, installed, { recursive: true });
     for (const name of readdirSync(installed, { recursive: true }) as string[]) if (name.endsWith(".js")) { const path = join(installed, name); writeFileSync(path, rewritePreview2ShimImportSource(readFileSync(path, "utf8"), `../..${MODULE_PLUGIN_ROUTE}/${PREVIEW2_VENDOR_RELATIVE}/`)); }
-    writeFileSync(join(installed, EXTENSION_INSTALL_META), JSON.stringify({ extensionId: pluginId, directoryName: row.directory, version: "0.0.0-dev", label: pluginId, extends: row.extends, moduleUrl: `${MODULE_EXTENSION_ROUTE}/${row.directory}/${MODULE_BRIDGE_FILE}`, packageHash: artifactSha256, installedAt: rebuiltAt }) + "\n");
+    writeFileSync(join(installed, EXTENSION_INSTALL_META), JSON.stringify(record) + "\n");
   }
   if (!plugins.some(row => row.pluginId === "cad")) throw Error("The host component cad is not built");
   rmSync(ACTIVATION, { recursive: true, force: true });

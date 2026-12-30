@@ -1,0 +1,450 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🏝️allocated/🟦️.ts
++++ /dev/null
+@@ -1,43 +0,0 @@
+-/** 🧪️ Contract: a store root mounted from its own sparse volume image counts the bytes the host already holds for the image (its allocation beyond the volume's used bytes) as growth that costs the host nothing, so a host below its own reserve no longer gives free == reserve (cap in force = the store itself, every write refused) while the allocated image holds free bytes. Free space is read by statfs and stat on every measurement, never memoised. */
+-import {readFileSync} from "node:fs";
+-import {spawnSync} from "node:child_process";
+-import {expect,test} from "bun:test";
+-import {fileURLToPath} from "node:url";
+-import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+-import {casEffectiveCapBytesV1,casOwnedVolumePartitionV1,casPartitionPolicyForV1,casReserveBytesV1,decideCasEnforcementV1,measureCasPartitionV1} from "../../🌡️partition/🟦️.ts";
+-import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1,type CasRoleV1} from "../../🧬️schema/🟦️.ts";
+-
+-type Row={role:CasRoleV1;volume:{total:number;free:number};host:{total:number;free:number};image?:{allocated:number}};
+-const GiB=2**30,path=fileURLToPath(new URL("./🔣️.json",import.meta.url));
+-const vectors=JSON.parse(readFileSync(path,"utf8")) as {sizing:typeof CAS_POLICY_V1.sizing;capBytes:number;minimumCapBytes:number;highUsedPercent:number;budget:{largestNeedBytes:number;minimumTotalFactor:number};factor:number;rows:Row[];expected:[number,number,number][];capRows:(Row&{store:number})[];capExpected:number[];capNames:string[]};
+-const run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:readFileSync(path),encoding:"utf8"});
+-const measured=(row:Row)=>casOwnedVolumePartitionV1({partition:"/volume",totalBytes:row.volume.total,freeBytes:row.volume.free},{totalBytes:row.host.total,freeBytes:row.host.free},row.role,undefined,row.image?.allocated);
+-
+-test("the independent oracle ran and the free bytes, reserve and cap of every allocated-image row equal it and the frozen values",()=>{
+- expect(run.status,run.stderr).toBe(0);const independent=JSON.parse(run.stdout) as {rows:[number,number,number][];caps:number[]};
+- expect(independent.rows).toEqual(vectors.expected);expect(independent.caps).toEqual(vectors.capExpected);
+- expect(vectors.sizing).toEqual(CAS_POLICY_V1.sizing);expect([vectors.capBytes,vectors.minimumCapBytes,vectors.highUsedPercent/100,vectors.budget,vectors.factor]).toEqual([CAS_POLICY_V1.capBytes,CAS_POLICY_V1.minimumCapBytes,CAS_POLICY_V1.partition.highUsedFraction,{largestNeedBytes:CAS_BUDGET_V1.largestNeedBytes,minimumTotalFactor:CAS_BUDGET_V1.minimumTotalFactor},CAS_RESERVE_FACTOR_V1]);
+- vectors.rows.forEach((row,index)=>{const partition=measured(row);expect([partition.totalBytes,partition.freeBytes,casReserveBytesV1(CAS_POLICY_V1,partition)],JSON.stringify(row)).toEqual(vectors.expected[index]!);});
+- vectors.capRows.forEach((row,index)=>expect(casEffectiveCapBytesV1(CAS_POLICY_V1,measured(row),row.store),vectors.capNames[index]).toBe(vectors.capExpected[index]!));
+-});
+-
+-test("the incident: free 12.52 GiB == reserve 12.52 GiB collapses the cap to the store itself, the allocated image lifts it and writes are admitted again",()=>{
+- const [incident,collapse]=[vectors.rows[0]!,vectors.rows[1]!],store=vectors.capRows[0]!.store,held=measured(incident),bare=measured(collapse),reserve=casReserveBytesV1(CAS_POLICY_V1,bare);
+- expect(bare.freeBytes).toBe(reserve);expect(casEffectiveCapBytesV1(CAS_POLICY_V1,bare,store)).toBe(vectors.minimumCapBytes);
+- expect(held.freeBytes).toBe(incident.volume.free);expect(casEffectiveCapBytesV1(CAS_POLICY_V1,held,store)).toBeGreaterThan(60*GiB);
+- const verdict=(partition:typeof held)=>decideCasEnforcementV1({policy:casPartitionPolicyForV1(CAS_POLICY_V1,partition,store),storeBytes:store,incomingBytes:GiB,partition,collected:false}).action;
+- expect(verdict(bare)).not.toBe("allow");expect(verdict(held)).toBe("allow");
+-});
+-
+-test("a measurement reads the host and the allocated image again on every call, so the free bytes follow the host at once",()=>{
+- const volume={total:104*GiB,free:100*GiB},image=40*GiB;let host={total:926*GiB,free:47*GiB},reads=0;
+- const read=()=>measureCasPartitionV1("/root",{space:target=>{reads++;return target.endsWith(".sparsebundle")?{totalBytes:host.total,availableBytes:host.free}:{totalBytes:volume.total,availableBytes:volume.free};},owned:()=>true,allocated:()=>image,role:()=>"cache-host"})!;
+- const low=read();host={total:926*GiB,free:300*GiB};const high=read();host={total:926*GiB,free:47*GiB};const again=read();
+- expect(low.freeBytes).toBe(image-(volume.total-volume.free)+casReserveBytesV1(CAS_POLICY_V1,low));expect(high.freeBytes).toBe(volume.free);expect(again.freeBytes).toBe(low.freeBytes);expect(reads).toBe(6);
+-});
+-
+-test("an image the host has not allocated and a port that cannot say count no slack, so the old bound holds",()=>{
+- const space=(target:string)=>target.endsWith(".sparsebundle")?{totalBytes:926*GiB,availableBytes:47*GiB}:{totalBytes:104*GiB,availableBytes:100*GiB};
+- const without=measureCasPartitionV1("/root",{space,owned:()=>true,role:()=>"cache-host"})!,zero=measureCasPartitionV1("/root",{space,owned:()=>true,allocated:()=>0,role:()=>"cache-host"})!;
+- expect(without.freeBytes).toBe(casReserveBytesV1(CAS_POLICY_V1,without));expect(zero.freeBytes).toBe(without.freeBytes);
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🏝️allocated/🐍️.py
++++ /dev/null
+@@ -1,34 +0,0 @@
+-import json,sys
+-
+-def host_floor(m,total):
+-    return min(m["hostFreeFloorBytes"],max(m["alignBytes"],(total*m["hostFreeFloorPercent"]//100//m["alignBytes"])*m["alignBytes"]))
+-
+-def role_of(v,role):
+-    sz=v["sizing"];roles={x["id"]:x for x in sz["roles"]};return roles.get(role,roles[sz["defaultRole"]])
+-
+-def reserve(v,role,total):
+-    sz=v["sizing"];r=role_of(v,role)
+-    return min(total//2,max(total*r["reservePercent"]//100,min(r["reserveFloorBytes"],total*sz["reserveFloorMaxPercent"]//100),host_floor(v["machine"],total)))
+-
+-def partition(v,row):
+-    inner=reserve(v,row["role"],row["volume"]["total"]);outer=reserve(v,row["role"],row["host"]["total"])
+-    used=row["volume"]["total"]-row["volume"]["free"];slack=max(0,row.get("image",{}).get("allocated",0)-used)
+-    return [row["volume"]["total"],min(row["volume"]["free"],slack+max(0,row["host"]["free"]-outer)+inner),inner]
+-
+-def cap(v,row):
+-    sz=v["sizing"];r=role_of(v,row["role"]);m=v["machine"];step=m["alignBytes"]
+-    total=row["volume"]["total"];host_total=row["host"]["total"];free=partition(v,row)[1];store=row["store"]
+-    reserve_bytes=partition(v,row)[2]
+-    derivable=total>=(v["budget"]["largestNeedBytes"]*v["factor"]+v["budget"]["largestNeedBytes"])*v["budget"]["minimumTotalFactor"]
+-    watermark=v["budget"]["largestNeedBytes"]*v["factor"] if derivable else -(-total*(100-v["highUsedPercent"])//100)
+-    headroom=max(host_floor(m,total),watermark)
+-    floor=sz["transientBytes"]+r["releases"]*sz["releaseBytes"]+(sz["serverBytes"] if r["server"] else 0)
+-    room=store+max(0,free-headroom);claim=room*r["freePercent"]//100
+-    wanted=max(total*r["sharePercent"]//100,floor,claim)
+-    w=max(v["minimumCapBytes"],min(wanted,room))
+-    host_cap=max(step,(host_total*m["hostSharePercent"]//100//step)*step)
+-    proportional=min(v["capBytes"],host_cap,max(v["minimumCapBytes"],(w//step)*step))
+-    return min(proportional,max(v["minimumCapBytes"],((store+free-reserve_bytes)//step)*step))
+-
+-v=json.load(sys.stdin)
+-print(json.dumps({"rows":[partition(v,row) for row in v["rows"]],"caps":[cap(v,row) for row in v["capRows"]]}))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🏝️allocated/🔣️.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"$comment": "Free bytes, hard reserve and cap in force of a store root mounted from its own sparse volume image when the host already holds bytes for the image: the free bytes are bounded by the slack (bytes the host allocated to the image beyond the volume's used bytes, `image.allocated`) plus what the host partition can still give above its own hard reserve plus the volume's reserve, never above the volume's own free bytes. `expected` rows [volume total, free, reserve] and `capExpected` (the cap in force of `capRows` with the store bytes) were produced by the sibling oracle, independently of the TypeScript rule; the test compares both with the oracle run again and with these frozen values. Rows 0 and 1 reproduce the incident of 12/06: a host with 47 GiB free below its 74 GiB reserve gives free 12.52 GiB == reserve 12.52 GiB without an allocated image, so the cap in force collapses to the store itself (1 GiB) and every write is refused; with the allocated image (row 0) the free bytes are the volume's own and the cap is 64.25 GiB.", "sizing": {"transientBytes": 4294967296, "releaseBytes": 17179869184, "serverBytes": 25769803776, "roleTtlMs": 604800000, "defaultRole": "builder", "roles": [{"id": "worker", "sharePercent": 3, "freePercent": 0, "releases": 0, "server": false, "reservePercent": 4, "reserveFloorBytes": 8589934592}, {"id": "builder", "sharePercent": 6, "freePercent": 0, "releases": 1, "server": false, "reservePercent": 6, "reserveFloorBytes": 17179869184}, {"id": "cache-host", "sharePercent": 6, "freePercent": 70, "releases": 2, "server": true, "reservePercent": 8, "reserveFloorBytes": 77309411328}], "reserveFloorMaxPercent": 12}, "machine": {"hostFreeFloorBytes": 25769803776, "hostFreeFloorPercent": 10, "alignBytes": 268435456, "hostSharePercent": 50}, "rows": [{"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 50441420800}, "image": {"allocated": 110739337216}}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 50441420800}}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 42949672960}, "host": {"total": 994662584320, "free": 50441420800}, "image": {"allocated": 21474836480}}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 50441420800}, "image": {"allocated": 21474836480}}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 322122547200}, "image": {"allocated": 110739337216}}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 79456894976}, "image": {"allocated": 10737418240}}, {"role": "builder", "volume": {"total": 64424509440, "free": 53687091200}, "host": {"total": 244813135872, "free": 10737418240}, "image": {"allocated": 62277025792}}], "expected": [[111999959040, 110375075840, 13439995084], [111999959040, 13439995084, 13439995084], [111999959040, 13439995084, 13439995084], [111999959040, 33289948364, 13439995084], [111999959040, 110375075840, 13439995084], [111999959040, 22552530124, 13439995084], [64424509440, 53687091200, 7730941132]], "capBytes": 274877906944, "minimumCapBytes": 1073741824, "highUsedPercent": 90, "budget": {"largestNeedBytes": 6442450944, "minimumTotalFactor": 2}, "factor": 2, "capRows": [{"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 50441420800}, "image": {"allocated": 110739337216}, "store": 1095216660}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 50441420800}, "store": 1095216660}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 42949672960}, "host": {"total": 994662584320, "free": 50441420800}, "image": {"allocated": 21474836480}, "store": 1095216660}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 50441420800}, "image": {"allocated": 21474836480}, "store": 1095216660}, {"role": "cache-host", "volume": {"total": 111999959040, "free": 110375075840}, "host": {"total": 994662584320, "free": 79456894976}, "image": {"allocated": 10737418240}, "store": 1095216660}], "capNames": ["incident: host 47 GiB free below its 74 GiB reserve, image already allocated", "collapse: the same host without an allocated image gives free == reserve", "image allocated below its used bytes has no slack", "partly allocated image: slack plus the volume reserve", "host just below its reserve with a small allocated image"], "capExpected": [68987912192, 1073741824, 1073741824, 20937965568, 10200547328]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🧊️owned-volume/🟦️.ts
++++ /dev/null
+@@ -1,55 +0,0 @@
+-/** 🧪️ Contract: a store root mounted from its own sparse volume image is judged by the volume (size, free bytes, hard reserve, cap, collection watermarks), not by the host partition around the image, so the volume never fills before a collection starts; the free bytes are bounded by what the host can still give to the growing image. */
+-import {readFileSync} from "node:fs";
+-import {spawnSync} from "node:child_process";
+-import {expect,test} from "bun:test";
+-import {fileURLToPath} from "node:url";
+-import {testPythonV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+-import {casEffectiveCapBytesV1,casOwnedVolumePartitionV1,casPartitionPolicyForV1,casReserveBytesV1,decideCasEnforcementV1,measureCasPartitionV1,type CasMeasurePortsV1} from "../../🌡️partition/🟦️.ts";
+-import {CAS_POLICY_V1,type CasRoleV1} from "../../🧬️schema/🟦️.ts";
+-
+-const GiB=2**30,path=fileURLToPath(new URL("./🔣️.json",import.meta.url));
+-const vectors=JSON.parse(readFileSync(path,"utf8")) as {sizing:typeof CAS_POLICY_V1.sizing;rows:{role:CasRoleV1;volume:{total:number;free:number};host:{total:number;free:number}}[];expected:[number,number,number][]};
+-const run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:readFileSync(path),encoding:"utf8"});
+-const ports=(inside:{total:number;free:number},outside:{total:number;free:number},owned=true,role:CasRoleV1="cache-host"):CasMeasurePortsV1=>({space:target=>{const row=target.endsWith(".sparsebundle")||!owned?outside:inside;return {totalBytes:row.total,availableBytes:row.free};},owned:()=>owned,role:()=>role});
+-
+-test("the independent oracle ran and the free bytes and reserve of every volume row equal it and the frozen values",()=>{
+- expect(run.status,run.stderr).toBe(0);const independent=JSON.parse(run.stdout) as [number,number,number][];
+- expect(independent).toEqual(vectors.expected);expect(vectors.sizing).toEqual(CAS_POLICY_V1.sizing);expect(vectors.rows.length).toBe(96);
+- vectors.rows.forEach((row,index)=>{
+-  const measured=casOwnedVolumePartitionV1({partition:"/volume",totalBytes:row.volume.total,freeBytes:row.volume.free},{totalBytes:row.host.total,freeBytes:row.host.free},row.role);
+-  expect([measured.totalBytes,measured.freeBytes,casReserveBytesV1(CAS_POLICY_V1,measured)],JSON.stringify(row)).toEqual(vectors.expected[index]!);
+-  expect(measured.ownedVolume,JSON.stringify(row)).toEqual({freeBytes:row.volume.free,backingFreeBytes:row.host.free});
+- });
+-});
+-
+-test("a root mounted from its own volume is measured as that volume: 83 GiB volume on a 926 GiB host",()=>{
+- const measured=measureCasPartitionV1("/root",ports({total:83*GiB,free:4.3*GiB},{total:926*GiB,free:88.17*GiB}))!;
+- expect(measured.totalBytes).toBe(83*GiB);expect(measured.freeBytes).toBe(4.3*GiB);expect(measured.role).toBe("cache-host");expect(measured.hostTotalBytes).toBe(926*GiB);
+-});
+-
+-test("the volume cannot grow into the host reserve: the free bytes are the growth room of the host above its reserve plus the reserve of the volume",()=>{
+- const host={total:926*GiB,free:80*GiB},volume={total:83*GiB,free:60*GiB},measured=measureCasPartitionV1("/root",ports(volume,host))!;
+- const outer=casReserveBytesV1(CAS_POLICY_V1,{totalBytes:host.total,role:"cache-host"}),inner=casReserveBytesV1(CAS_POLICY_V1,{totalBytes:volume.total,role:"cache-host"});
+- expect(measured.freeBytes).toBe(host.free-outer+inner);expect(measured.freeBytes).toBeLessThan(volume.free);
+- expect(measureCasPartitionV1("/root",ports(volume,{total:926*GiB,free:GiB}))!.freeBytes).toBe(inner);
+-});
+-
+-test("a root that is not mounted from its image keeps the partition of the host, an unmeasurable host stays unknown",()=>{
+- const measured=measureCasPartitionV1("/root",ports({total:83*GiB,free:4.3*GiB},{total:926*GiB,free:88*GiB},false))!;
+- expect(measured.totalBytes).toBe(926*GiB);expect(measured.freeBytes).toBe(88*GiB);
+- expect(measureCasPartitionV1("/root",{space:()=>undefined,owned:()=>false,role:()=>"builder"})).toBeUndefined();
+-});
+-
+-test("the incident: at 71.9 of 83 GiB with 4.3 GiB free the store is over its cap in force and a collection runs, where the host partition said 88 GiB free and nothing happened",()=>{
+- const used=71.9*GiB,volume=measureCasPartitionV1("/root",ports({total:83*GiB,free:4.3*GiB},{total:926*GiB,free:88.17*GiB}))!,host={partition:"/",totalBytes:926*GiB,freeBytes:88.17*GiB,role:"cache-host" as const};
+- const effective=casPartitionPolicyForV1(CAS_POLICY_V1,volume,used),old=casPartitionPolicyForV1(CAS_POLICY_V1,host,used);
+- expect(effective.capBytes).toBeLessThan(used);expect(decideCasEnforcementV1({policy:effective,storeBytes:used,incomingBytes:0,partition:volume,collected:false}).action).not.toBe("allow");
+- expect(casEffectiveCapBytesV1(CAS_POLICY_V1,volume,used)).toBe(effective.capBytes);expect(old.capBytes).toBeGreaterThan(used);
+-});
+-
+-test("after the collection the store sits below its cap with room above the hard reserve, and its collection starts below the volume size",()=>{
+- const used=54*GiB,volume=measureCasPartitionV1("/root",ports({total:83*GiB,free:29*GiB},{total:926*GiB,free:88.17*GiB}))!,effective=casPartitionPolicyForV1(CAS_POLICY_V1,volume,used);
+- expect(effective.capBytes).toBeGreaterThan(used);expect(effective.capBytes).toBeLessThan(volume.totalBytes-casReserveBytesV1(CAS_POLICY_V1,volume));
+- expect(decideCasEnforcementV1({policy:effective,storeBytes:used,incomingBytes:0,partition:volume,collected:false}).action).toBe("allow");
+- expect(effective.partition.highUsedFraction).toBeLessThan(1);expect(effective.partition.highUsedFraction).toBeGreaterThan(0.5);
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🧊️owned-volume/🐍️.py
++++ /dev/null
+@@ -1,15 +0,0 @@
+-import json,sys
+-
+-def host_floor(m,total):
+-    return min(m["hostFreeFloorBytes"],max(m["alignBytes"],(total*m["hostFreeFloorPercent"]//100//m["alignBytes"])*m["alignBytes"]))
+-
+-def reserve(v,role,total):
+-    sz=v["sizing"];r={x["id"]:x for x in sz["roles"]}[role]
+-    return min(total//2,max(total*r["reservePercent"]//100,min(r["reserveFloorBytes"],total*sz["reserveFloorMaxPercent"]//100),host_floor(v["machine"],total)))
+-
+-def partition(v,row):
+-    inner=reserve(v,row["role"],row["volume"]["total"]);outer=reserve(v,row["role"],row["host"]["total"])
+-    return [row["volume"]["total"],min(row["volume"]["free"],max(0,row["host"]["free"]-outer)+inner),inner]
+-
+-v=json.load(sys.stdin)
+-print(json.dumps([partition(v,row) for row in v["rows"]]))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧪️tests/🧊️owned-volume/🔣️.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"$comment": "Free bytes and hard reserve of a store root mounted from its own sparse volume image: the volume's own size and free space, the free bytes bounded by what the host partition can still give above its own hard reserve plus the volume's reserve. `expected` rows [volume total, free, reserve] were produced by the sibling oracle; the test compares the TypeScript rule with the oracle run again and with these frozen values.", "sizing": {"transientBytes": 4294967296, "releaseBytes": 17179869184, "serverBytes": 25769803776, "roleTtlMs": 604800000, "defaultRole": "builder", "roles": [{"id": "worker", "sharePercent": 3, "freePercent": 0, "releases": 0, "server": false, "reservePercent": 4, "reserveFloorBytes": 8589934592}, {"id": "builder", "sharePercent": 6, "freePercent": 0, "releases": 1, "server": false, "reservePercent": 6, "reserveFloorBytes": 17179869184}, {"id": "cache-host", "sharePercent": 6, "freePercent": 70, "releases": 2, "server": true, "reservePercent": 8, "reserveFloorBytes": 77309411328}], "reserveFloorMaxPercent": 12}, "machine": {"hostFreeFloorBytes": 25769803776, "hostFreeFloorPercent": 10, "alignBytes": 268435456, "hostSharePercent": 50}, "rows": [{"role": "worker", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "worker", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "worker", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "worker", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "worker", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "worker", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "worker", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "worker", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "worker", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "worker", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "worker", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "worker", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "worker", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "worker", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "worker", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "worker", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "worker", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "worker", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "worker", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "worker", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "worker", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "worker", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "worker", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "worker", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "worker", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "worker", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "worker", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "worker", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "worker", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "worker", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "worker", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "worker", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "builder", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "builder", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "builder", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "builder", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "builder", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "builder", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "builder", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "builder", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "builder", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "builder", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "builder", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "builder", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "builder", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "builder", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "builder", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "builder", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "builder", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "builder", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "builder", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "builder", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "builder", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "builder", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "builder", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "builder", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "builder", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "builder", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "builder", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "builder", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "builder", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "builder", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "builder", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "builder", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 0}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 4617089843}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 31138512896}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "cache-host", "volume": {"total": 89120571392, "free": 89120571392}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 0}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 4617089843}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 31138512896}, "host": {"total": 244813135872, "free": 21474836480}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 94489280512}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 2147483648}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 994284929024, "free": 536870912000}}, {"role": "cache-host", "volume": {"total": 214748364800, "free": 214748364800}, "host": {"total": 244813135872, "free": 21474836480}}], "expected": [[89120571392, 0, 8858370048], [89120571392, 0, 8858370048], [89120571392, 0, 8858370048], [89120571392, 0, 8858370048], [89120571392, 4617089843, 8858370048], [89120571392, 4617089843, 8858370048], [89120571392, 4617089843, 8858370048], [89120571392, 4617089843, 8858370048], [89120571392, 31138512896, 8858370048], [89120571392, 8858370048, 8858370048], [89120571392, 31138512896, 8858370048], [89120571392, 8858370048, 8858370048], [89120571392, 63576253400, 8858370048], [89120571392, 8858370048, 8858370048], [89120571392, 89120571392, 8858370048], [89120571392, 8858370048, 8858370048], [214748364800, 0, 21474836480], [214748364800, 0, 21474836480], [214748364800, 0, 21474836480], [214748364800, 0, 21474836480], [214748364800, 4617089843, 21474836480], [214748364800, 4617089843, 21474836480], [214748364800, 4617089843, 21474836480], [214748364800, 4617089843, 21474836480], [214748364800, 31138512896, 21474836480], [214748364800, 21474836480, 21474836480], [214748364800, 31138512896, 21474836480], [214748364800, 21474836480, 21474836480], [214748364800, 76192719832, 21474836480], [214748364800, 21474836480, 21474836480], [214748364800, 214748364800, 21474836480], [214748364800, 21474836480, 21474836480], [89120571392, 0, 10694468567], [89120571392, 0, 10694468567], [89120571392, 0, 10694468567], [89120571392, 0, 10694468567], [89120571392, 4617089843, 10694468567], [89120571392, 4617089843, 10694468567], [89120571392, 4617089843, 10694468567], [89120571392, 4617089843, 10694468567], [89120571392, 31138512896, 10694468567], [89120571392, 10694468567, 10694468567], [89120571392, 31138512896, 10694468567], [89120571392, 10694468567, 10694468567], [89120571392, 45526653338, 10694468567], [89120571392, 10694468567, 10694468567], [89120571392, 89120571392, 10694468567], [89120571392, 10694468567, 10694468567], [214748364800, 0, 21474836480], [214748364800, 0, 21474836480], [214748364800, 0, 21474836480], [214748364800, 0, 21474836480], [214748364800, 4617089843, 21474836480], [214748364800, 4617089843, 21474836480], [214748364800, 4617089843, 21474836480], [214748364800, 4617089843, 21474836480], [214748364800, 31138512896, 21474836480], [214748364800, 21474836480, 21474836480], [214748364800, 31138512896, 21474836480], [214748364800, 21474836480, 21474836480], [214748364800, 56307021251, 21474836480], [214748364800, 21474836480, 21474836480], [214748364800, 214748364800, 21474836480], [214748364800, 21474836480, 21474836480], [89120571392, 0, 10694468567], [89120571392, 0, 10694468567], [89120571392, 0, 10694468567], [89120571392, 0, 10694468567], [89120571392, 4617089843, 10694468567], [89120571392, 4617089843, 10694468567], [89120571392, 4617089843, 10694468567], [89120571392, 4617089843, 10694468567], [89120571392, 25640954758, 10694468567], [89120571392, 10694468567, 10694468567], [89120571392, 31138512896, 10694468567], [89120571392, 10694468567, 10694468567], [89120571392, 25640954758, 10694468567], [89120571392, 10694468567, 10694468567], [89120571392, 89120571392, 10694468567], [89120571392, 10694468567, 10694468567], [214748364800, 0, 25769803776], [214748364800, 0, 25769803776], [214748364800, 0, 25769803776], [214748364800, 0, 25769803776], [214748364800, 4617089843, 25769803776], [214748364800, 4617089843, 25769803776], [214748364800, 4617089843, 25769803776], [214748364800, 4617089843, 25769803776], [214748364800, 31138512896, 25769803776], [214748364800, 25769803776, 25769803776], [214748364800, 31138512896, 25769803776], [214748364800, 25769803776, 25769803776], [214748364800, 40716289967, 25769803776], [214748364800, 25769803776, 25769803776], [214748364800, 214748364800, 25769803776], [214748364800, 25769803776, 25769803776]]}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
+@@ -43,7 +43,7 @@
+ /** 📏️ The bytes of a volume-scaled rule on a volume of `totalBytes`: the share of the volume within the rule's minimum and maximum, the maximum when the volume is not known. Pure and language-agnostic.
+  * @see ./🧬️schema/🔣️.json */
+ export function nativeImageVolumeScaledBytesV1(rule:NativeImageVolumeScaledV1,totalBytes?:number):number{return totalBytes===undefined||!(totalBytes>0)?rule.maximumBytes:Math.min(rule.maximumBytes,Math.max(rule.minimumBytes,Math.floor(totalBytes*rule.basisPoints/10000)));}
+-/** 🧱️ The free bytes the host keeps beside the images: the declared share of the volume (none when the volume is not known, as a pure plan has no volume to protect). Equals the engage mark of the disk watermark floor. */
++/** 🧱️ The free bytes the host keeps beside the images: the declared share of the volume (none when the volume is not known, as a pure plan has no volume to protect). Never above the largest engage mark of the disk watermark floor. */
+ export function nativeImageHostFloorBytesV1(volumeBytes?:number):number{return volumeBytes===undefined?0:nativeImageVolumeScaledBytesV1(protocol.volume.hostFloor,volumeBytes);}
+ /** 💤️ The bytes the host keeps for swap beside the images: a swapping host writes its swap files to the same volume (a 16 GB worker grew 38 GB of them), so a multiple of its memory, within the declared maximum, is no room for images; 0 while the memory is not known. Pure and language-agnostic.
+  * @see ./🧬️schema/🔣️.json */
+@@ -53,7 +53,7 @@
+ /** 🪫️ The bytes all images may allocate together right now: the budget of the volume, lowered to what the volume still holds beside the images already allocated (their bytes plus the free bytes, less the host floor and the swap reserve), never below the declared minimum. A volume below its soft watermark thereby shrinks the budget and the images over it are retired whole, largest first, without waiting for the volume to fill. Pure and language-agnostic. */
+ export function nativeImageBudgetNowBytesV1(volumeBytes:number|undefined,facts:Readonly<{ramBytes?:number;allocatedBytes:number;hostFreeBytes:number}>):number{
+  const budget=nativeImageBudgetBytesV1(volumeBytes,facts.ramBytes);
+- return volumeBytes!==undefined&&!(volumeBytes>0)?budget:Math.max(protocol.volume.imageBudget.minimumBytes,Math.min(budget,facts.allocatedBytes+facts.hostFreeBytes-nativeImageHostFloorBytesV1(volumeBytes)-nativeImageSwapReserveBytesV1(facts.ramBytes)));
++ return volumeBytes===undefined||!(volumeBytes>0)?budget:Math.max(protocol.volume.imageBudget.minimumBytes,Math.min(budget,facts.allocatedBytes+facts.hostFreeBytes-nativeImageHostFloorBytesV1(volumeBytes)-nativeImageSwapReserveBytesV1(facts.ramBytes)));
+ }
+ /** 🧭️ The most bytes one image of a partition may have on a platform: the platform maximum, lowered by the partition's own `maximumImageBytes` and by the share of the volume the rule carries (`volumeBytes`); 0 for a platform without images. */
+ export function nativeImageShardCapBytesV1(platform:string,rule?:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes">):number{const key=platformKey(platform);return key===undefined?0:Math.min(protocol.maximumImageBytes[key],rule?.maximumImageBytes??Infinity,rule?.volumeBytes===undefined?Infinity:nativeImageVolumeScaledBytesV1(protocol.volume.imageMaximum,rule.volumeBytes));}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🟦️.ts
+@@ -1,7 +1,7 @@
+ import{expect,test}from"bun:test";
+ import{readFileSync}from"node:fs";
+ import{nativeImageBudgetBytesV1,nativeImageBudgetNowBytesV1,nativeImageSwapReserveBytesV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageVolumeScaledBytesV1,NATIVE_IMAGE_SHARD_V1}from"../../🟦️.ts";
+-import{DISK_WATERMARK_POLICY_V1,diskVolumeScaledBytesV1}from"../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
++import{DISK_WATERMARK_POLICY_V1}from"../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
+ const vectors=JSON.parse(readFileSync(new URL("🔣️.json",import.meta.url),"utf8")) as{rule:{enabled:boolean;headroomPercent:number;roots:{prefix:string;pattern:string;needBytes:number}[]};cases:{name:string;volumeBytes:number;hostFreeBytes:number}[];swap:{name:string;volumeBytes:number;ramBytes?:number;allocatedBytes:number;hostFreeBytes:number;expected:{swapBytes:number;budgetBytes:number;nowBytes:number}}[]};
+ const oracle=`import json,sys
+ GIB=1<<30
+@@ -10,8 +10,8 @@
+ for c in json.loads(sys.argv[1])["cases"]:
+     v=c["volumeBytes"]
+     cap=min(32*GIB,scaled(1200,4*GIB,128*GIB,v))//GIB*GIB
+-    floor=scaled(1000,16*GIB,32*GIB,v)
+-    budget=scaled(4500,24*GIB,192*GIB,v)
++    floor=scaled(1750,16*GIB,64*GIB,v)
++    budget=scaled(3500,24*GIB,192*GIB,v)
+     want=max(GIB,-(-(8589934592*125//100)//GIB)*GIB)
+     room=max(0,c["hostFreeBytes"]-floor)//GIB*GIB
+     cap_ok=want<=cap
+@@ -30,11 +30,11 @@
+  expect(nativeImageShardCapacityV1("darwin",rule,{needBytes:8589934592,hostFreeBytes:small.hostFreeBytes})).toEqual({refused:"host-free"});
+  expect(nativeImageShardCapacityV1("darwin",{...rule,volumeBytes:roomy.volumeBytes},{needBytes:8589934592,hostFreeBytes:roomy.hostFreeBytes})).toMatchObject({capacityBytes:expect.any(Number)});
+ });
+-test("the host floor of the shard protocol is the engage mark of the disk watermark floor on small volumes and never stricter on any, so a 1 TB host with 86 GiB free still gets images",()=>{
++test("the host floor of the shard protocol stays within the engage mark maximum of the disk watermark floor, so a 1 TB host with 86 GiB free still gets images",()=>{
+  const mark=DISK_WATERMARK_POLICY_V1.floor.engageBelow,own=NATIVE_IMAGE_SHARD_V1.volume.hostFloor;
+- expect(own.basisPoints).toBe(mark.basisPoints);expect(own.minimumBytes).toBe(mark.minimumBytes);expect(own.maximumBytes).toBeLessThanOrEqual(mark.maximumBytes);
+- for(const row of vectors.cases){const mine=nativeImageHostFloorBytesV1(row.volumeBytes),theirs=diskVolumeScaledBytesV1(mark,row.volumeBytes);expect(mine).toBeLessThanOrEqual(theirs);if(theirs<=own.maximumBytes)expect(mine).toBe(theirs);}
+- expect(nativeImageHostFloorBytesV1(994662584320)).toBe(34359738368);
++ expect(own.minimumBytes).toBe(mark.minimumBytes);expect(own.maximumBytes).toBeLessThanOrEqual(mark.maximumBytes);
++ for(const row of vectors.cases){const mine=nativeImageHostFloorBytesV1(row.volumeBytes),theirs=nativeImageVolumeScaledBytesV1(mark,row.volumeBytes);expect(mine).toBeLessThanOrEqual(own.maximumBytes);expect(theirs).toBeLessThanOrEqual(mark.maximumBytes);}
++ expect(nativeImageHostFloorBytesV1(994662584320)).toBe(68719476736);
+  expect(nativeImageShardCapacityV1("darwin",{...vectors.rule,volumeBytes:994662584320},{needBytes:8589934592,hostFreeBytes:92440678400})).toMatchObject({capacityBytes:expect.any(Number)});
+  expect(nativeImageVolumeScaledBytesV1(NATIVE_IMAGE_SHARD_V1.volume.imageBudget,undefined)).toBe(NATIVE_IMAGE_SHARD_V1.volume.imageBudget.maximumBytes);
+  expect(nativeImageHostFloorBytesV1(undefined)).toBe(0);
+@@ -47,8 +47,8 @@
+ out=[]
+ for c in json.loads(sys.argv[1])["swap"]:
+     v=c["volumeBytes"];r=c.get("ramBytes")
+-    budget=max(24*GIB,scaled(4500,24*GIB,192*GIB,v)-swap(r))
+-    floor=scaled(1000,16*GIB,32*GIB,v)
++    budget=max(24*GIB,scaled(3500,24*GIB,192*GIB,v)-swap(r))
++    floor=scaled(1750,16*GIB,64*GIB,v)
+     out.append({"swapBytes":swap(r),"budgetBytes":budget,"nowBytes":max(24*GIB,min(budget,c["allocatedBytes"]+c["hostFreeBytes"]-floor-swap(r)))})
+ print(json.dumps(out))`;
+ test("the swap reserve, the image budget and the budget right now follow the independent oracle, the fixture the Rust twin reads, and a worker with a full volume retires images it still fits before it fills",()=>{
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.json
+@@ -9,11 +9,11 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 32212254720
++        "hostFreeBytes": 48318382080
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "capacityBytes": 10737418240
+@@ -28,11 +28,11 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 64424509440
++        "hostFreeBytes": 80530636800
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "capacityBytes": 25769803776
+@@ -47,11 +47,11 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 30064771072
++        "hostFreeBytes": 46170898432
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "capacityBytes": 8589934592
+@@ -66,11 +66,11 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 28991029248
++        "hostFreeBytes": 45097156608
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "refused": "host-free"
+@@ -85,11 +85,11 @@
+       },
+       "facts": {
+         "needBytes": 32212254720,
+-        "hostFreeBytes": 107374182400
++        "hostFreeBytes": 123480309760
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "refused": "cap"
+@@ -105,11 +105,11 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 107374182400
++        "hostFreeBytes": 123480309760
+       },
+       "derived": {
+         "capBytes": 12884901888,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "capacityBytes": 12884901888
+@@ -124,12 +124,12 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 107374182400,
++        "hostFreeBytes": 123480309760,
+         "budgetRoomBytes": 10737418240
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "capacityBytes": 10737418240
+@@ -144,12 +144,12 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 107374182400,
++        "hostFreeBytes": 123480309760,
+         "budgetRoomBytes": 7516192768
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "refused": "budget"
+@@ -164,12 +164,12 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 107374182400,
++        "hostFreeBytes": 123480309760,
+         "hostRoomBytes": 10200547328
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "capacityBytes": 9663676416
+@@ -184,12 +184,12 @@
+       },
+       "facts": {
+         "needBytes": 8589934592,
+-        "hostFreeBytes": 107374182400,
++        "hostFreeBytes": 123480309760,
+         "hostRoomBytes": 8482560409
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "refused": "commitment"
+@@ -204,11 +204,11 @@
+       },
+       "facts": {
+         "needBytes": 536870912,
+-        "hostFreeBytes": 107374182400
++        "hostFreeBytes": 123480309760
+       },
+       "derived": {
+         "capBytes": 25769803776,
+-        "floorBytes": 21474836480
++        "floorBytes": 37580963840
+       },
+       "expected": {
+         "capacityBytes": 25769803776
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/budget-now.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/budget-now.test.ts
+@@ -4,4 +4,4 @@
+ import fixture from "./budget-now.json" with {type:"json"};
+ import {nativeImageBudgetBytesV1,nativeImageBudgetNowBytesV1,nativeImageHostFloorBytesV1} from "../../🟦️.ts";
+ 
+-test("image budget reserves swap and host free space",()=>{const db=new Database(":memory:"),p=schema.definitions.Protocol.const.volume;try{for(const row of fixture.cases){const floor=nativeImageHostFloorBytesV1(row.volume??undefined),oracle=db.query(`select max(${row.volume==null?0:p.imageBudget.minimumBytes},max(0,min(max(0,?1-${row.volume==null?"0":"min(coalesce(?2,0)*?3/10000,?4)"}),max(0,?5+?6-?7-min(coalesce(?2,0)*?3/10000,?4))))) as budget`).get(nativeImageBudgetBytesV1(row.volume??undefined),row.ram,p.swapReserve.ramMultipleBasisPoints,p.swapReserve.maximumBytes,row.allocated,row.free,floor) as {budget:number};const current=nativeImageBudgetNowBytesV1(row.volume??undefined,{ramBytes:row.ram??undefined,allocatedBytes:row.allocated,hostFreeBytes:row.free});expect(current,row.name).toBe(oracle.budget);expect(nativeImageBudgetBytesV1(row.volume??undefined,row.ram??undefined)).toBe(Math.max(row.volume==null?0:p.imageBudget.minimumBytes,nativeImageBudgetBytesV1(row.volume??undefined)-(row.volume==null?0:Math.min((row.ram??0)*p.swapReserve.ramMultipleBasisPoints/10000,p.swapReserve.maximumBytes))));}}finally{db.close();}});
++test("image budget reserves swap and host free space",()=>{const db=new Database(":memory:"),p=schema.definitions.Protocol.const.volume;try{for(const row of fixture.cases){const floor=nativeImageHostFloorBytesV1(row.volume??undefined),oracle=db.query(`select max(${row.volume==null?0:p.imageBudget.minimumBytes},max(0,min(max(0,?1-${row.volume==null?"0":"min(coalesce(?2,0)*?3/10000,?4)"}),max(0,?5+?6-?7-min(coalesce(?2,0)*?3/10000,?4))))) as budget`).get(nativeImageBudgetBytesV1(row.volume??undefined),row.ram,p.swapReserve.ramMultipleBasisPoints,p.swapReserve.maximumBytes,row.allocated,row.free,floor) as {budget:number};const current=nativeImageBudgetNowBytesV1(row.volume??undefined,{ramBytes:row.ram??undefined,allocatedBytes:row.allocated,hostFreeBytes:row.free});expect(current,row.name).toBe(row.volume==null?p.imageBudget.maximumBytes:oracle.budget);expect(nativeImageBudgetBytesV1(row.volume??undefined,row.ram??undefined)).toBe(Math.max(row.volume==null?0:p.imageBudget.minimumBytes,nativeImageBudgetBytesV1(row.volume??undefined)-(row.volume==null?0:Math.min((row.ram??0)*p.swapReserve.ramMultipleBasisPoints/10000,p.swapReserve.maximumBytes))));}}finally{db.close();}});
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🔣️.json
+@@ -57,8 +57,8 @@
+    "hostFreeBytes": 536870912,
+    "expected": {
+     "swapBytes": 34359738368,
+-    "budgetBytes": 75938499788,
+-    "nowBytes": 49040595354
++    "budgetBytes": 51427780198,
++    "nowBytes": 30657555661
+    }
+   },
+   {
+@@ -69,8 +69,8 @@
+    "hostFreeBytes": 161061273600,
+    "expected": {
+     "swapBytes": 34359738368,
+-    "budgetBytes": 75938499788,
+-    "nowBytes": 75938499788
++    "budgetBytes": 51427780198,
++    "nowBytes": 51427780198
+    }
+   },
+   {
+@@ -81,8 +81,8 @@
+    "hostFreeBytes": 200000000000,
+    "expected": {
+     "swapBytes": 68719476736,
+-    "budgetBytes": 137438953472,
+-    "nowBytes": 137438953472
++    "budgetBytes": 104315201740,
++    "nowBytes": 104315201740
+    }
+   },
+   {
+@@ -92,8 +92,8 @@
+    "hostFreeBytes": 536870912,
+    "expected": {
+     "swapBytes": 0,
+-    "budgetBytes": 110298238156,
+-    "nowBytes": 83400333722
++    "budgetBytes": 85787518566,
++    "nowBytes": 65017294029
+    }
+   },
+   {

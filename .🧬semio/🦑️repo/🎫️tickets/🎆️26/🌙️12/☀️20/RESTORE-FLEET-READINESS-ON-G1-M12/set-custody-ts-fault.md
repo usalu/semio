@@ -1,0 +1,15 @@
+# TypeScript set custody fault
+
+The actual `commitSetV1` loses unexplained custody in two reproducible scratch cases, so the existing set path is not safe for held intake. The pinned source `🔁️replica/🧳️change-sets/🟦️.ts` had SHA-256 `7c52e309ab0308b217206b46060719c7d59f4a4c672f3c8ebce04906cc133af9` at examination. The test imports that source directly and does not copy or edit it.
+
+In run `20261227T071039559Z-49929-l15her`, [set-custody-ts-fault.ts](set-custody-ts-fault.ts) made fresh scratch under this ticket's generated directory. First, an existing adjacent `.a.set-x` containing unexplained bytes was overwritten during staging and then removed when a stop occurred. Second, an existing `.cache/f/sets/x/undo/0` containing unexplained bytes was replaced by the target rename and then removed as part of successful cleanup. Both outcomes were asserted against the actual function on this macOS host. Other platforms may handle occupied rename destinations differently; rejecting them safely is required everywhere. Scratch data are retained for inspection.
+
+```text
+repo tools exec --light bun -- '<ticket>/set-custody-ts-fault.ts'
+```
+
+Replace `<ticket>` with this report's containing directory. The test intentionally passes when it detects the unsafe existing behavior; it is a fault reproduction, not a green safety test. It uses no live worktree paths as targets.
+
+The relevant stage uses `writeFileSync` without exclusive creation and cleanup removes every name it recorded. The commit uses an existing undo directory and ordinary rename, which on this host replaces an occupied file. Rollback removes each target before restoring undo; a thrown restore interrupts subsequent restoration and prevents a reliable rolled-back receipt. `openSetsV1` is only a ledger read, not a demonstrated recovery caller, and the ledger does not describe per-member durable phase and byte identity. A successful ledger row or pathname existence therefore cannot establish custody. See [set-crash-custody-audit.md](set-crash-custody-audit.md).
+
+A safe implementation requires a common exclusive owner and prior-owner drain; fail-closed startup inspection for incomplete or malformed records and unexplained stage/undo residue; unique, exclusively created per-transaction storage; durable per-member old-byte identity, location and phase before any target mutation; anchored path validation and no-replace operations; and durable checked transitions with directory synchronization. Any rollback uncertainty, collision, or identity mismatch must retain every remaining artifact and block the affected paths until explicitly resolved. Recovery must verify each preimage and target rather than blindly roll forward or clean up. Concurrent edits and a crash at every durable boundary require independent tests, including deletion and newly absent targets. A pathname or preflight scan alone cannot close races with a legacy writer. No audited patch, startup fence, or ready-to-deploy recovery is asserted here.

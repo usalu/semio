@@ -1,0 +1,10 @@
+[
+  {
+    "kind": "missing",
+    "expected": 1
+  },
+  {
+    "kind": "damaged",
+    "expected": 1
+  }
+]

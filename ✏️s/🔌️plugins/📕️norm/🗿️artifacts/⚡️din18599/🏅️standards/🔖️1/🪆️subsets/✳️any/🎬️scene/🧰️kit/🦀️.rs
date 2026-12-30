@@ -165,24 +165,25 @@ impl Out {
     }
 }
 
-/// 🏁️ The global parts of the merged scene: used layers, the utilisation and role legends and the description.
+/// 🏁️ The global parts of the merged scene: used layers, the utilisation legend, the role legend when a building part is drawn (the neutral project site is none) and the description.
 pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let used = projection_kit::legends::used_layers(&scene.entities, &scene.annotations, LAYER_ZONES);
+    let zoned = scene.entities.iter().any(|entity| entity.layer == LAYER_ZONES);
     let roles = projection_kit::legends::role_legend(&scene.entities, |role| {
         let label = match role {
             MaterialRole::Masonry => ("Walls", "Wände"),
             MaterialRole::Concrete => ("Roofs and floors", "Dächer und Böden"),
             MaterialRole::Glass => ("Windows", "Fenster"),
             MaterialRole::Timber => ("Doors", "Türen"),
-            MaterialRole::Neutral => ("Thermal zones", "Thermische Zonen"),
+            MaterialRole::Neutral if zoned => ("Thermal zones", "Thermische Zonen"),
             _ => return None,
         };
         Some((label, role.clone()))
     });
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation of the energy checks", "Ausnutzung der Energienachweise")),
-        Legend { id: "roles".into(), title: loc("Building parts", "Bauteile"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation of the energy checks", "Ausnutzung der Energienachweise"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Building parts", "Bauteile"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.description = description;
 }

@@ -44,8 +44,8 @@
     "plastic_demand": 170000000.0,
     "elastic_status": "pass",
     "plastic_status": "pass",
-    "elastic_limit": 645596552.5122888,
-    "plastic_limit": 238235294.84620887
+    "elastic_limit": 235000000.0,
+    "plastic_limit": 235000000.0
   },
   {
     "name": "near ideal construction",
@@ -192,8 +192,8 @@
     "quality": "normal",
     "elastic_demand": 0,
     "plastic_demand": 0,
-    "elastic_status": "pass",
-    "plastic_status": "pass",
+    "elastic_status": "unverified",
+    "plastic_status": "unverified",
     "elastic_limit": 78130088.61706528,
     "plastic_limit": 92789507.32837854
   },
@@ -225,8 +225,24 @@
     "elastic_demand": 30000000.0,
     "plastic_demand": 0.0,
     "elastic_status": "pass",
-    "plastic_status": "pass",
+    "plastic_status": "unverified",
     "elastic_limit": 78130088.61706528,
     "plastic_limit": 0.0
+  },
+  {
+    "name": "thick wall above yield",
+    "radius": 1,
+    "thickness": 0.02,
+    "modulus": 200000000000.0,
+    "yield_stress": 235000000.0,
+    "min_pressure": 0,
+    "max_pressure": 0,
+    "quality": "normal",
+    "elastic_demand": 300000000.0,
+    "plastic_demand": 300000000.0,
+    "elastic_status": "fail",
+    "plastic_status": "fail",
+    "elastic_limit": 235000000.0,
+    "plastic_limit": 235000000.0
   }
 ]

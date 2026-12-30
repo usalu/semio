@@ -17,7 +17,7 @@ async fn definitions_declare_the_body_keys_and_ids_of_the_standard_windows() {
 #[semio_framework_async_macros::async_test]
 async fn renders_the_computed_checks_without_an_evaluate_command() {
     let mut app = context::app_with_registry().await;
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed."), "the default document must show its checks right after open: {rendered}");
     context::close(&mut app);
 }
@@ -37,7 +37,7 @@ async fn the_outliner_lists_the_first_entity_of_the_document_with_a_select_row()
             _ => None,
         })
         .expect("the reference document has an entity");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Outliner, false)).await;
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Outliner, false)).await;
     assert!(rendered.contains(&id) && rendered.contains("select"), "outliner lists {id}: {rendered}");
     context::close(&mut app);
 }
@@ -45,6 +45,6 @@ async fn the_outliner_lists_the_first_entity_of_the_document_with_a_select_row()
 #[semio_framework_async_macros::async_test]
 async fn the_properties_window_renders_the_typed_inspector() {
     let mut app = context::app_with_registry().await;
-    assert!(context::render(&mut app, standard().body_key(StandardWindow::Properties, false)).await.contains(':'), "the properties body renders the typed inspector");
+    assert!(context::render_settled(&mut app, standard().body_key(StandardWindow::Properties, false)).await.contains(':'), "the properties body renders the typed inspector");
     context::close(&mut app);
 }

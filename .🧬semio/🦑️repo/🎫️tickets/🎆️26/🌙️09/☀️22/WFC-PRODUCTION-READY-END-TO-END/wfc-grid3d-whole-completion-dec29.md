@@ -1,0 +1,7 @@
+# Grid3D whole-result completion guard
+
+The pending/active receiver already required the last multipart delivery to reach the final cell. Its whole-result branch admitted any completed payload starting at zero, even a correctly encoded zero-length or truncated payload. That could replace the prior completed preview. The real completion producer sends all cells for a one-part result. Its live, clipped preview does not use this route.
+
+Whole completion now requires the same final cell boundary as multipart completion. No source revision, pending behavior or host provenance changed in this guard. The editor render-source test's transient literal now initializes the newly added pending field via the struct default.
+
+The shared fixture adds five whole-delivery cases. The SQLite oracle matched all five and all nine multipart steps (`20261229T141421449Z-57564-sp1pbe`). A narrow projection of the actual source predicate failed the two short cases before the fix (`20261229T141407257Z-55372-20rgrl`) and passed all five after it (`20261229T141421449Z-57562-9mtt0u`). The production Rust unit test now runs these same inputs through `admit_completed_part`. An independent small Rust predicate check was queued but canceled before compiler admission (`20261229T141343225Z-51394-awkpwr`), so no Rust execution or mounted acceptance is claimed. The release snapshot `1aa4d8714abe4c6160414204a75be618cf3e812e6ca57869a6ce714e1013761d` predates this follow-up.

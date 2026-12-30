@@ -1,0 +1,5 @@
+# Ordinary release descriptor-emitter custody
+
+Ordinary release verifies the canonical emitter against its source cut during prerequisite setup, but later descriptor stages reopen the mode/platform canonical publication. The per-artifact reader protects the selected bytes during a stage, not the gap between setup and use. Two cuts whose emitter inputs differ can therefore select different emitter generations. No wrong descriptor was established.
+
+The existing nonce-qualified release job holds a lifetime lease, preserves producer evidence and has accepted cleanup, but is wired to planned producer jobs. A safe ordinary path needs a cut-verified handoff operation under both held source and artifact custody, the same accepted cleanup through every stage, and selection passed to both capability preflight and describe. It must preserve prototype pins, nested producer retries, cancellation and lease ordering. The existing private retained release path rebuilds and keeps a reader around its callback, so it is not a direct drop-in for ordinary compiler admission. No code change or build was made; serializing ordinary release descriptions avoids the identified race.

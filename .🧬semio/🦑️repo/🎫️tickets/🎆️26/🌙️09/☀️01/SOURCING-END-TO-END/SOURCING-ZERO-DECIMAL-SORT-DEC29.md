@@ -1,0 +1,5 @@
+# Sourcing zero-decimal name sorting — 29 December
+
+The mounted viewer Pool calls `pool_table::render`, which sorts localized names through `name_key`. Its decimal detection inspected the already encoded key: the integer zero becomes a non-digit marker, so the fractional digits in `0.02` were treated as a whole number and sorted after `0.1`. The key now tracks the preceding folded source character, preserving fractional digit ordering after zero and leading zeroes for both comma and period marks. The incremental key cursor was updated to produce the same key.
+
+A neutral three-case fixture covers period, comma and leading zeroes. An independent lodash numeric oracle passed all three. Rust laws were added for the shared key, the incremental counterpart, the shared curated row ordering, and the actual viewer Pool renderer in English and German. These Rust laws and a browser test have not run while the native build lane is occupied. No thumbnail-visibility, archive, stock command or catalogue build files were changed.

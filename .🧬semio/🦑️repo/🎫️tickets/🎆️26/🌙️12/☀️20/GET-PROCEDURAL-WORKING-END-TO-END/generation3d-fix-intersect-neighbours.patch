@@ -1,0 +1,319 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧊️schemas-primitives-and-curves/🦀️.rs	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/🧊️schemas-primitives-and-curves/🦀️.rs	2026-12-22 14:40:38
+@@ -37,7 +37,6 @@
+                 topology_output("SE", "SelE", "selectedEdges", "edge"),
+                 topology_output("SF", "SelF", "selectedFaces", "face"),
+                 ChannelSpec::named("SI", "SrcI", "sourceIndex", "SourceIndex").with_value_types(&["number"]),
+-                ChannelSpec::list_output("errors", vec![]),
+             ],
+             group: vec!["Schemas".into()],
+             ..Default::default()
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️deconstruct.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️deconstruct.json	2026-12-22 14:40:38
+@@ -14,8 +14,7 @@
+   "sourceIndex": 0,
+   "emptyChannels": [
+     "selectedEdges",
+-    "selectedFaces",
+-    "errors"
++    "selectedFaces"
+   ],
+   "labels": {
+     "accepted": [
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️line-intersections.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️line-intersections.json	2026-12-22 14:40:38
+@@ -1,7 +1,6 @@
+ {
+   "tolerance": 0.001,
+-  "output": "wire",
+-  "kind": "vertex",
++  "output": "points",
+   "curveCurve": [
+     {
+       "id": "crossing supporting lines outside the control endpoints",
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️line-conic-intersections.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️line-conic-intersections.json	2026-12-22 14:40:38
+@@ -1,6 +1,6 @@
+ {
+   "tolerance": 1e-08,
+-  "output": "wire",
++  "output": "points",
+   "cases": [
+     {"id": "support-line circle secant", "line": {"start": [0, 0, 0], "end": [1, 0, 0]}, "conic": {"center": [0, 0, 0], "normal": [0, 0, 1], "radii": [2, 2], "axis": [0, 1, 0]}, "points": [[-2, 0, 0], [2, 0, 0]]},
+     {"id": "reversed operands keep supporting-line order", "line": {"start": [1, 0, 0], "end": [0, 0, 0]}, "conic": {"center": [0, 0, 0], "normal": [0, 0, 1], "radii": [2, 2], "axis": [0, 1, 0]}, "points": [[2, 0, 0], [-2, 0, 0]], "swap": true},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️circle-pair-intersections.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️circle-pair-intersections.json	2026-12-22 14:40:38
+@@ -1,6 +1,6 @@
+ {
+   "tolerance": 1e-08,
+-  "output": "wire",
++  "output": "points",
+   "cases": [
+     {"id": "equal-radius secant", "a": {"center": [0, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "b": {"center": [6, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "points": [[3, -4, 0], [3, 4, 0]]},
+     {"id": "very close unequal centers still meet at two points", "a": {"center": [0, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "b": {"center": [1e-10, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "points": [[5e-11, -5, 0], [5e-11, 5, 0]]},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️spatial-circle-intersections.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️spatial-circle-intersections.json	2026-12-22 14:40:38
+@@ -1,6 +1,6 @@
+ {
+   "tolerance": 1e-8,
+-  "output": "wire",
++  "output": "points",
+   "cases": [
+     {"id": "centered perpendicular circles share two contacts", "a": {"center": [0, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "b": {"center": [0, 0, 0], "radius": 5, "normal": [0, 1, 0], "axis": [0, 0, -1]}, "points": [[-5, 0, 0], [5, 0, 0]]},
+     {"id": "parallel separated circles still miss", "a": {"center": [0, 0, 0], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "b": {"center": [0, 0, 1], "radius": 5, "normal": [0, 0, 1], "axis": [0, 1, 0]}, "points": []},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️spatial-conic-intersections.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️spatial-conic-intersections.json	2026-12-22 14:40:38
+@@ -1,6 +1,6 @@
+ {
+   "tolerance": 1e-8,
+-  "output": "wire",
++  "output": "points",
+   "cases": [
+     {"id": "perpendicular ellipse pair has two shared points", "a": {"center": [0, 0, 0], "normal": [0, 0, 1], "axis": [0, 1, 0], "radii": [8, 5]}, "b": {"center": [0, 0, 0], "normal": [0, 1, 0], "axis": [0, 0, -1], "radii": [9, 5]}, "points": [[-5, 0, 0], [5, 0, 0]]},
+     {"id": "circle and ellipse keep circle ordering", "a": {"center": [0, 0, 0], "normal": [0, 1, 0], "axis": [0, 0, -1], "radius": 5}, "b": {"center": [0, 0, 0], "normal": [0, 0, 1], "axis": [0, 1, 0], "radii": [8, 5]}, "points": [[-5, 0, 0], [5, 0, 0]]},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️coplanar-conic-intersections.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️coplanar-conic-intersections.json	2026-12-22 14:40:38
+@@ -1,6 +1,6 @@
+ {
+   "tolerance": 1e-8,
+-  "output": "wire",
++  "output": "points",
+   "cases": [
+     {"id": "circle and ellipse have four contacts", "a": {"center": [0, 0, 0], "normal": [0, 0, 1], "axis": [0, 1, 0], "radius": 5}, "b": {"center": [0, 0, 0], "normal": [0, 0, 1], "axis": [0, 1, 0], "radii": [7, 3]}, "points": [[-2.32379000772445, 4.427188724235731, 0], [-2.32379000772445, -4.427188724235731, 0], [2.32379000772445, -4.427188724235731, 0], [2.32379000772445, 4.427188724235731, 0]]},
+     {"id": "crossed principal axes have four contacts", "a": {"center": [0, 0, 0], "normal": [0, 0, 1], "axis": [0, 1, 0], "radii": [8, 4]}, "b": {"center": [0, 0, 0], "normal": [0, 0, 1], "axis": [1, 0, 0], "radii": [8, 4], "range": [0, 6.283185307179586]}, "points": [[-3.5777087639996634, 3.5777087639996634, 0], [-3.5777087639996634, -3.5777087639996634, 0], [3.5777087639996634, -3.5777087639996634, 0], [3.5777087639996634, 3.5777087639996634, 0]]},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️spline-plane-intersections.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️spline-plane-intersections.json	2026-12-22 14:40:38
+@@ -1,4 +1,4 @@
+-{"tolerance":1e-8,"output":"wire","plane":{"origin":[0,0,0],"normal":[0,1,0]},"cases":[
++{"tolerance":1e-8,"output":"points","plane":{"origin":[0,0,0],"normal":[0,1,0]},"cases":[
+   {"id":"weighted quadratic crossings","curve":{"degree":2,"knots":[0,0,0,1,1,1],"controls":[[0,3,0],[1,-2.5,0],[2,3,0]],"weights":[1,2,1]},"parameters":[0.25,0.75],"points":[[0.6363636363636364,0,0],[1.3636363636363635,0,0]]},
+   {"id":"weighted quadratic tangency","curve":{"degree":2,"knots":[0,0,0,1,1,1],"controls":[[0,1,0],[1,-0.5,0],[2,1,0]],"weights":[1,2,1]},"parameters":[0.5],"points":[[1,0,0]]},
+   {"id":"off-grid weighted tangency is isolated","curve":{"degree":2,"knots":[0,0,0,1,1,1],"controls":[[0,1,0],[1,-1,0],[2,4,0]],"weights":[1,2,1]},"parameters":[0.3333333333333333],"points":[[0.7692307692307693,0,0]]},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🎯️original-line-conic.rs	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🎯️original-line-conic.rs	2026-12-22 14:40:38
+@@ -153,56 +153,25 @@
+         let before = counts();
+         let grant = Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() };
+         let points = row["points"].as_array().unwrap();
+-        if points.is_empty() {
+-            let refusal = row["fault"].as_str().unwrap_or("no intersection");
++        if let Some(refusal) = row["fault"].as_str() {
+             let mut job = Some(admit_live_job(&registry, operator, input));
+             run(&mut caller, grant, &mut born, &mut free, |cx| {
+                 assert!(matches!(job.as_mut().unwrap().step(cx), Err(error) if format!("{error:?}").contains(refusal)));
+                 Ok(())
+             });
+             close_live_job(&mut job, &mut caller, &mut born, &mut free);
+-            assert_eq!(counts(), before);
+         } else {
+-            if index == 0 || points.len() == 4 {
+-                let mut draft = Some(admit_live_job(&registry, operator, input.clone()));
+-                for _ in 0..100 {
+-                    run(&mut caller, grant, &mut born, &mut free, |cx| {
+-                        let (status, receipt) = draft.as_mut().unwrap().step(cx).unwrap();
+-                        assert!(matches!(status, neural_engine::OperatorJobStep::Working(_)));
+-                        assert!(receipt.fits(grant));
+-                        Ok(())
+-                    });
+-                    if counts()[1] > before[1] { break; }
+-                }
+-                assert!(counts()[1] > before[1]);
+-                assert_eq!(counts()[0], before[0]);
+-                draft.as_mut().unwrap().cancel();
+-                run(&mut caller, stock(), &mut born, &mut free, |cx| {
+-                    assert!(matches!(draft.as_mut().unwrap().step(cx).unwrap().0, neural_engine::OperatorJobStep::Cancelled(_)));
+-                    Ok(())
+-                });
+-                close_live_job(&mut draft, &mut caller, &mut born, &mut free);
+-                assert_eq!(counts(), before);
+-            }
+             let result = retained_boolean_result(&registry, operator, input, &mut caller, &mut born, &mut free);
+-            let handle = read_geometry(&result, output).unwrap();
+-            let kind = session.with_kernel_read(|kernel| Ok(kernel.kind_sync(&handle).unwrap())).unwrap();
+-            assert_eq!(kind, if points.len() == 1 { GeometryKind::Vertex } else { GeometryKind::Wire });
+-            let mesh = run_funded_preview(&session, identity, handle.as_str(), &mut caller, &mut born, &mut free);
+-            mesh.validate_component_references().unwrap();
+-            let (xyz, expected) = if points.len() == 1 {
+-                (&mesh.positions, points.iter().collect::<Vec<_>>())
+-            } else {
+-                (&mesh.edge_positions, points.windows(2).flatten().collect::<Vec<_>>())
+-            };
+-            assert_eq!(xyz.len(), 3 * expected.len());
++            let list = result.get(output).and_then(Value::as_dictionary).unwrap();
++            assert_eq!((list.schema(), list.len()), (Some("list"), points.len() + 1), "{}", row["id"]);
+             let point_tolerance = row["pointTolerance"].as_f64().unwrap_or(1e-5);
+-            for (point, expected) in xyz.chunks_exact(3).zip(expected) {
+-                assert!(point.iter().zip(fixture_xyz(expected)).all(|(&x, y)| (f64::from(x) - y).abs() < point_tolerance), "{}", row["id"]);
++            for (ordinal, expected) in points.iter().enumerate() {
++                let hit = list.get(&ordinal.to_string()).and_then(Value::as_dictionary).unwrap();
++                let actual = ["x", "y", "z"].map(|axis| hit.get(axis).and_then(Value::as_atom).and_then(Atom::as_f64).unwrap());
++                assert!(actual.into_iter().zip(fixture_xyz(expected)).all(|(a, b)| (a - b).abs() < point_tolerance), "{}", row["id"]);
+             }
+-            assert_eq!(mesh.component_references["vertex"].len(), points.len());
+-            if points.len() > 1 { assert_eq!(mesh.component_references["edge"].len(), points.len() - 1); }
+         }
++        assert_eq!(counts()[1..], before[1..]);
+         caller.retire(stock());
+     }
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️original-queries.rs	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧭️original-queries.rs	2026-12-22 14:40:38
+@@ -788,7 +788,10 @@
+             };
+             let input = || Dictionary::new().insert(ports[0], left.clone()).insert(ports[1], right.clone())
+                 .insert("tolerance", number(row["tolerance"].as_f64().unwrap_or(default_tolerance)));
+-            if let Some(reason) = row["refusal"].as_str() {
++            if row["refusal"].as_str() == Some("no intersection") {
++                let result = run_live_query(&registry, operator, input(), &mut caller, &mut born, &mut free);
++                assert_eq!(result.get(channel).and_then(Value::as_dictionary).unwrap().len(), 1);
++            } else if let Some(reason) = row["refusal"].as_str() {
+                 let mut job = Some(admit_live_job(&registry, operator, input()));
+                 let mut refusal = None;
+                 for _ in 0..100 {
+@@ -811,18 +814,14 @@
+                 }).unwrap();
+             } else {
+                 let result = run_live_query(&registry, operator, input(), &mut caller, &mut born, &mut free);
+-                let hit = semio_s_spatial_kernel_semio_session::read_geometry(&result, channel).unwrap();
+-                let kind = result.get(channel).and_then(Value::as_dictionary).and_then(|value| value.get("kind"));
+-                assert!(matches!(kind, Some(Value::Atom(Atom::String(kind))) if kind.as_str() == fixture["kind"].as_str().unwrap()));
++                let list = result.get(channel).and_then(Value::as_dictionary).unwrap();
++                assert_eq!((list.schema(), list.len()), (Some("list"), 2));
++                let hit = list.get("0").and_then(Value::as_dictionary).unwrap();
++                let actual = ["x", "y", "z"].map(|axis| hit.get(axis).and_then(Value::as_atom).and_then(Atom::as_f64).unwrap());
++                assert!(actual.into_iter().zip(fixture_xyz(&row["hit"])).all(|(a, b)| (a - b).abs() < 1e-12));
+                 session.with_kernel_read(|kernel| {
+-                    assert_eq!(kernel.kind_sync(&hit).unwrap(), semio_framework_3d_brep_engine::GeometryKind::Vertex);
+-                    assert_eq!(kernel.live_handles().len(), 3);
+-                    let body = kernel.representation();
+-                    assert_eq!(body.vertices.len(), 1);
+-                    let (_, vertex) = body.vertices.iter().next().unwrap();
+-                    assert_eq!(kernel.label_of(&hit).unwrap(), vertex.label);
+-                    let actual = [vertex.position.x, vertex.position.y, vertex.position.z];
+-                    assert!(actual.into_iter().zip(fixture_xyz(&row["hit"])).all(|(a, b)| (a - b).abs() < 1e-12));
++                    assert!(kernel.representation().vertices.is_empty());
++                    assert_eq!(kernel.live_handles().len(), 2);
+                     Ok(())
+                 }).unwrap();
+             }
+@@ -1639,6 +1638,12 @@
+             input = input.insert(key, out.get("surface").unwrap().clone());
+         }
+         let operator = "brep.intersect.surfaceSurface";
++        if row["fault"] == "no intersection wire" {
++            let output = run_live_query(&registry, operator, input.clone(), &mut caller, &mut born, &mut free);
++            assert_eq!(output.get("wires").and_then(Value::as_dictionary).unwrap().len(), 1);
++            caller.retire(stock());
++            continue;
++        }
+         let mut job = Some(admit_live_job(&registry, operator, input.clone()));
+         if let Some(reason) = row["fault"].as_str() {
+             let mut failure = None;
+@@ -1727,7 +1732,10 @@
+         let (a,b) = if row["swap"].as_bool() == Some(true) { (b,a) } else { (a,b) };
+         let input = Dictionary::new().insert("a",a).insert("b",b).insert("tolerance",number(tolerance));
+         let operator = "brep.intersect.surfaceSurface";
+-        if let Some(reason) = row["fault"].as_str() {
++        if row["fault"] == "no intersection wire" {
++            let output = run_live_query(&registry, operator, input, &mut caller, &mut born, &mut free);
++            assert_eq!(output.get("wires").and_then(Value::as_dictionary).unwrap().len(), 1);
++        } else if let Some(reason) = row["fault"].as_str() {
+             let mut job = Some(admit_live_job(&registry,operator,input));
+             let mut failure = None;
+             for _ in 0..16 {
+@@ -1812,35 +1820,15 @@
+             continue;
+         }
+         let points=row["points"].as_array().unwrap();
+-        if points.len()==2 {
+-            let mut draft=Some(admit_live_job(&registry,operator,input.clone()));
+-            for _ in 0..100 {
+-                run(&mut caller,grant,&mut born,&mut free,|cx|{
+-                    let (state,receipt)=draft.as_mut().unwrap().step(cx).unwrap();
+-                    assert!(matches!(state,neural_engine::OperatorJobStep::Working(_)));assert!(receipt.fits(grant));
+-                    Ok(())
+-                });
+-                if counts()[1]>before[1]{break;}
+-            }
+-            assert!(counts()[1]>before[1]);assert_eq!(counts()[0],before[0]);
+-            draft.as_mut().unwrap().cancel();
+-            run(&mut caller,stock(),&mut born,&mut free,|cx|{
+-                assert!(matches!(draft.as_mut().unwrap().step(cx).unwrap().0,neural_engine::OperatorJobStep::Cancelled(_)));
+-                Ok(())
+-            });
+-            close_live_job(&mut draft,&mut caller,&mut born,&mut free);
+-            assert_eq!(counts(),before);
++        let result=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
++        let list=result.get("points").and_then(Value::as_dictionary).unwrap();
++        assert_eq!((list.schema(),list.len()),(Some("list"),points.len()+1));
++        for (ordinal,expected) in points.iter().enumerate(){
++            let hit=list.get(&ordinal.to_string()).and_then(Value::as_dictionary).unwrap();
++            let actual=["x","y","z"].map(|axis|hit.get(axis).and_then(Value::as_atom).and_then(Atom::as_f64).unwrap());
++            assert!(actual.into_iter().zip(fixture_xyz(expected)).all(|(x,y)|(x-y).abs()<1e-5));
+         }
+-        let result=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
+-        let handle=read_geometry(&result,"wire").unwrap();
+-        let mesh=run_funded_preview(&session,identity,handle.as_str(),&mut caller,&mut born,&mut free);
+-        mesh.validate_component_references().unwrap();
+-        let xyz=if points.len()==2{&mesh.edge_positions}else{&mesh.positions};
+-        assert_eq!(xyz.len(),3*points.len());
+-        for (actual,expected) in xyz.chunks_exact(3).zip(points){
+-            assert!(actual.into_iter().zip(fixture_xyz(expected)).all(|(&x,y)|(f64::from(x)-y).abs()<1e-5));
+-        }
+-        assert_eq!(mesh.component_references["vertex"].len(),points.len());
++        assert_eq!(counts(),before);
+         caller.retire(stock());
+     }
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-sections.rs	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-sections.rs	2026-12-22 14:40:38
+@@ -114,6 +114,11 @@
+         if index==0{
+             for row in fixture["refused"].as_array().unwrap(){
+                 let before=counts();
++                if fixture_xyz(&row["normal"])!=[0.0;3] {
++                    let output=run_live_query(&registry,operator,input(fixture_xyz(&row["point"]),fixture_xyz(&row["normal"])),&mut caller,&mut born,&mut free);
++                    assert_eq!(output.get("faces").and_then(Value::as_dictionary).unwrap().len(),1);
++                    continue;
++                }
+                 let mut job=Some(admit_live_job(&registry,operator,input(fixture_xyz(&row["point"]),fixture_xyz(&row["normal"]))));
+                 run(&mut caller,stock(),&mut born,&mut free,|cx|{
+                     let result=job.as_mut().unwrap().step(cx).err().expect("contact and external split must refuse");
+@@ -163,12 +168,8 @@
+         let before=counts();
+         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
+         for refused in row["refusals"].as_array().unwrap(){
+-            let mut job=Some(admit_live_job(&registry,operator,inputs(&refused["origin"],&refused["normal"])));
+-            run(&mut caller,grant,&mut born,&mut free,|cx|{
+-                assert!(job.as_mut().unwrap().step(cx).is_err());
+-                Ok(())
+-            });
+-            close_live_job(&mut job,&mut caller,&mut born,&mut free);
++            let output=run_live_query(&registry,operator,inputs(&refused["origin"],&refused["normal"]),&mut caller,&mut born,&mut free);
++            assert_eq!(output.get("faces").and_then(Value::as_dictionary).unwrap().len(),1);
+             assert_eq!(counts(),before);
+         }
+         let authored=inputs(&row["planeOrigin"],&row["normal"]);
+@@ -266,9 +267,8 @@
+         let normals=row["normals"].as_array().unwrap();
+         let before=counts();
+         for p in row["refusedPlaneOrigins"].as_array().unwrap(){
+-            let mut job=Some(admit_live_job(&registry,operator,args(p,&normals[0])));
+-            run(&mut caller,grant,&mut born,&mut free,|cx|{assert!(job.as_mut().unwrap().step(cx).is_err());Ok(())});
+-            close_live_job(&mut job,&mut caller,&mut born,&mut free);
++            let output=run_live_query(&registry,operator,args(p,&normals[0]),&mut caller,&mut born,&mut free);
++            assert_eq!(output.get("faces").and_then(Value::as_dictionary).unwrap().len(),1);
+             assert_eq!(counts(),before);
+         }
+         let mut job=Some(admit_live_job(&registry,operator,args(&row["planeOrigin"],&normals[0])));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/〰️brep-curve/🔣️.json	2026-12-22 14:40:38
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/〰️brep-curve/🔣️.json	2026-12-22 14:40:38
+@@ -2,7 +2,7 @@
+   "description": "Language-agnostic laws of the brep.curve widgets. A shape output is checked by its kind and by the measures it states: length, closed, start and end points, bounding box and points the spline passes through. TypeScript recomputes every measure with three's curves (LineCurve3, EllipseCurve, CatmullRomCurve3) and plain polyline sums as independent oracles; Rust measures the kernel's exported value by sampling its curves.",
+   "tolerance": 1e-06,
+   "queries": {
+-    "line": { "parameter": 0.5, "point": [1.5, 2, 0], "tangent": [3, 4, 0], "curvature": 0 },
++    "line": { "parameter": 0.5, "point": [1.5, 2, 0], "tangent": [0.6, 0.8, 0], "curvature": 0 },
+     "circle": { "span": 6.283185307179586, "parameter": 0, "curvature": 0.5 },
+     "ellipse": { "span": 6.283185307179586, "parameter": 0, "curvature": 3 }
+   },

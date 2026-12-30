@@ -1,0 +1,5 @@
+# Unit-cache loss import investigation
+
+The live importer is `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts:21`, importing `lossCauseV1`, `recordLossesV1`, `LossCauseV1`, and `LossV1` from `./🕳️loss/🟦️.ts`. At inspection, that leaf directory is absent. The consuming seam is store cleanup: lines 375–389 inspect CAS loss causes, collect examples, remove invalid entries, and record losses.
+
+Neither `/Users/ueli/.l/3f08/c/bdc1dbcff86d` nor `/Users/ueli/.rb/o/34f9/c/96f2f8b5bdf3` contains this leaf at the matching path; their corresponding store files also contain none of these loss symbols or the import. The live Git HEAD tree contains no leaf at this path, and `bdc1dbcff86d` is not a Git object in this checkout. Consequently no authoritative matching file was established from these sources; this belongs to the unit-cache store loss-diagnostics change, not the Remodel Pages helpers. No source was changed and no build was run. The reported run directory had already disappeared from `.cache/f/runs` when inspected.

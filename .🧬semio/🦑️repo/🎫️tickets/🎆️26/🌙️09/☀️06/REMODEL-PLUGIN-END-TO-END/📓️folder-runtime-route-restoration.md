@@ -1,0 +1,15 @@
+# Paged mounted folder runtime route
+
+Restored `PluginWasmHandle.loadAppFolderArchive` in the shared runtime handle, with a sealed folder source, required cancellation signal and separate transfer/load progress. Module assembly executes `transferMountedFolderArchiveV1` in the instance natural-source lane using the existing continuation yield. The adapter holds the instance channel, awaits the transfer operation as bigint, and passes that exact operation to `finishAdmittedDocumentArchiveLoad`; no palette reset was added. Existing source and publication changes were retained.
+
+The new adapter test first failed because the route was absent, then passed, checking a bigint above 2^53, instance/channel ownership, cancellation signal, both progress phases and refusal after retirement. The existing archive copy test also passed. After the framework owner restored the public folder wire facet, the combined adapter, transfer and mounted-turn tests passed 15/15 with 83 assertions, including rejected ingress never polling an unadmitted operation. The manifest-publication suite passed 4/4. Browser runtime behavior remains unverified.
+
+## Static assembly
+
+`repo tools exec --light bun -- build ./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts --target=browser --define import.meta.vitest=false --outfile <ticket>/🗑️generated/folder-module-loader-browser.js` succeeds with 494 modules (2.61 MB). The define excludes the existing guarded in-source Vitest registration; without it standalone Bun resolves the Node-only durable redo test through the replication barrel. This is a static bundling check, not a loaded browser test. The ShellHost document-event entry with the same production define does not bundle independently: unresolved `pdfjs-dist/build/pdf.worker.min.mjs?url` and missing `World3dHost/🧱️instance-layers/🧬️component-preview/🟦️.ts`. No external stubs were used.
+
+## Independent assembly blockers
+
+The standalone ShellHost browser bundle also encounters the missing `🌐️World3dHost/🧱️instance-layers/🧬️component-preview/🟦️.ts`. Its two consumers require vertex identity binding for six geometry paths and interactive component-drag update/disposal. This leaf is absent from the live tree, pinned `~/.rb/pg`, the retained `96f2f8b5bdf3` checkout and Git index. A `repo replica restore --dry-run` found zero recorded paths. No speculative substitute was written; the author or an authoritative source is needed for exact rich-preview behavior. The PDF `?url` import is Vite semantics and was not changed.
+
+The `ArtifactKindSpec.label` type error is stale generated output: canonical Rust `🛂️manifest/🎞️media/🦀️.rs` and projection metadata `🧬️schema/📽️projection/🧾️rows-a-h/🦀️.rs` both declare a localized `label`, while the generated mirror still says `name`. The canonical focused command is `repo run @semio-tech/framework-rs:generate`, whose generator writes only the manifest projection via its Rust exporter test. It has not been run while the existing native test is queued for disk capacity.

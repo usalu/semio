@@ -93,8 +93,8 @@ impl DocumentState {
         }
     }
 
-    /// 📨️ Commands select the declared plugin and app among the mounted sessions.
-    pub fn command_session(&self, owner: &semio_framework::manifest::CommandOwnerAddress, window_id: Option<&str>, plugins: &PluginState) -> Option<&ActiveSession> {
+    /// 📨️ Resolves the declared command owner, preferring a matching program at the input's window.
+    pub fn command_session(&self, owner: &semio_framework::manifest::CommandOwnerAddress, context_window: Option<&str>, plugins: &PluginState) -> Option<&ActiveSession> {
         use semio_framework::manifest::CommandOwnerAddress;
         let matches = |session: &&ActiveSession| match owner {
             CommandOwnerAddress::Os => false,
@@ -102,7 +102,7 @@ impl DocumentState {
             CommandOwnerAddress::App { plugin_id, app_id } | CommandOwnerAddress::Mode { plugin_id, app_id, .. } => &session.plugin_id == plugin_id && &session.app.id == app_id,
         };
         let spawned = self.spawned_session.as_ref().filter(|_| plugins.space_mode).filter(matches);
-        if let Some(session) = spawned.filter(|session| window_id.is_some_and(|id| id == "spawned" || session.view_state.window_instances.iter().any(|window| window.id == id))) {
+        if let Some(session) = spawned.filter(|session| context_window.is_some_and(|id| id == "spawned" || session.view_state.window_instances.iter().any(|window| window.id == id))) {
             return Some(session);
         }
         self.session.as_ref().filter(matches).or(spawned)
@@ -119,7 +119,7 @@ impl DocumentState {
                     }
                 }
             }
-            if let Some(session) = self.session.take() {
+            if let Some(session) = self.replace_session(None) {
                 if retained_home.as_ref().is_none_or(|(plugin_id, instance_id)| plugin_id != &session.plugin_id || *instance_id != session.instance_id) {
                     if let Some(program) = plugins_state.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id) {
                         program.destroy_app(session.instance_id);
@@ -128,7 +128,7 @@ impl DocumentState {
             }
         }
         #[cfg(target_arch = "wasm32")]
-        if let Some(session) = self.session.take() {
+        if let Some(session) = self.replace_session(None) {
             if let Some(program) = plugins_state.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id) {
                 program.destroy_app(session.instance_id);
             }

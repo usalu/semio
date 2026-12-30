@@ -1,0 +1,151 @@
+[
+  {
+    "name": "exact",
+    "record": {
+      "status": 0,
+      "cancelled": false,
+      "units": [
+        {
+          "message": {
+            "manifest_path": "/source/component/Cargo.toml"
+          },
+          "artifacts": [
+            {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "path": "/target/component.wasm"
+            }
+          ]
+        }
+      ]
+    },
+    "manifest": "/source/component/Cargo.toml",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accept": true
+  },
+  {
+    "name": "failed",
+    "record": {
+      "status": 1,
+      "cancelled": false,
+      "units": [
+        {
+          "message": {
+            "manifest_path": "/source/component/Cargo.toml"
+          },
+          "artifacts": [
+            {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "path": "/target/component.wasm"
+            }
+          ]
+        }
+      ]
+    },
+    "manifest": "/source/component/Cargo.toml",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accept": false
+  },
+  {
+    "name": "cancelled",
+    "record": {
+      "status": 0,
+      "cancelled": true,
+      "units": [
+        {
+          "message": {
+            "manifest_path": "/source/component/Cargo.toml"
+          },
+          "artifacts": [
+            {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "path": "/target/component.wasm"
+            }
+          ]
+        }
+      ]
+    },
+    "manifest": "/source/component/Cargo.toml",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accept": false
+  },
+  {
+    "name": "wrong manifest",
+    "record": {
+      "status": 0,
+      "cancelled": false,
+      "units": [
+        {
+          "message": {
+            "manifest_path": "/source/component/Cargo.toml"
+          },
+          "artifacts": [
+            {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "path": "/target/component.wasm"
+            }
+          ]
+        }
+      ]
+    },
+    "manifest": "/other",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accept": false
+  },
+  {
+    "name": "wrong artifact",
+    "record": {
+      "status": 0,
+      "cancelled": false,
+      "units": [
+        {
+          "message": {
+            "manifest_path": "/source/component/Cargo.toml"
+          },
+          "artifacts": [
+            {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "path": "/target/component.wasm"
+            }
+          ]
+        }
+      ]
+    },
+    "manifest": "/source/component/Cargo.toml",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "accept": false
+  },
+  {
+    "name": "duplicate",
+    "record": {
+      "status": 0,
+      "cancelled": false,
+      "units": [
+        {
+          "message": {
+            "manifest_path": "/source/component/Cargo.toml"
+          },
+          "artifacts": [
+            {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "path": "/target/component.wasm"
+            }
+          ]
+        },
+        {
+          "message": {
+            "manifest_path": "/source/component/Cargo.toml"
+          },
+          "artifacts": [
+            {
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "path": "/target/component.wasm"
+            }
+          ]
+        }
+      ]
+    },
+    "manifest": "/source/component/Cargo.toml",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "accept": false
+  }
+]

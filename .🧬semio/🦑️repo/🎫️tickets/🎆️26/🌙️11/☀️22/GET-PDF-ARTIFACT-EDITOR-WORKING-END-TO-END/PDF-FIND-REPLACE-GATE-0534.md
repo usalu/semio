@@ -1,0 +1,9 @@
+# Find and Replace exact-candidate browser gate
+
+The bilingual Chromium journey opens a three-page PDF containing two lowercase and one uppercase match. Its live status must report three initial results and two after Match case. It navigates to the first and second results, back to the first, and back to the second, checking the position each time. It then replaces the selected hit, verifies all three pages in the actual download, replaces all remaining case-matched hits, reopens the saved PDF, and verifies all three pages in a new download. The uppercase third page is preserved throughout. The live match status must be polite. Successful evidence includes the PDF hashes, page text, geometry, and a clean console.
+
+The neutral JSON fixture sets identical page boxes and the permitted text on each page. Independent MuPDF and pypdf agree on the source, single-replacement and batch reference files. Substituting the batch file for the single-replacement output fails the check. The original source SHA-256 is `41e969ce058a51129b60d42af899804ff649be07fa50cb510a7a989018f08a86`. The two TypeScript harness files transpiled. The 27 planning and workflow tests passed including the new two-locale entry.
+
+The static runner admits `--gates find-replace` with the exact staged site, and requires complete per-locale evidence files. Browser checks of the mounted controls, rendered live status, and two downloaded outputs await a sealed candidate.
+
+The runner dry plan emitted separate jobs for English and German without opening a browser. The evidence checker accepted complete reports and refused missing steps, an invalid reopened PDF digest and a console fault for both locales. Navigation buttons, case toggle and replacement controls are scoped to the visible PDF View inspector. The authored reducer explicitly clears the active hit on a new query and on a match-case toggle.

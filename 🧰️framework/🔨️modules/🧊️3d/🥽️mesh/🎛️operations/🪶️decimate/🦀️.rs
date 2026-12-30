@@ -6,7 +6,7 @@ use super::polygon::{cross, dot, key, length, lerp, sub, unit, Corner, EdgeKey, 
 use super::{MeshFault, MeshOperationResult, MeshSelection};
 use semio_framework_3d_mesh_document::HalfedgeMesh;
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+use std::collections::{BTreeSet, BinaryHeap};
 use std::sync::Arc;
 
 /// 🪶️ The share of triangles to keep.
@@ -235,6 +235,7 @@ async fn decimate_steps(fuel: &Fuel, mesh: &HalfedgeMesh, selection: &MeshSelect
     };
     let poly = Poly::load_stepped(fuel, base).await;
     let adjacency = poly.edge_faces_stepped(fuel).await;
+    let mut frozen: BTreeSet<usize> = selected.as_ref().map_or_else(BTreeSet::new, |set| (0..poly.faces.len()).filter(|f| !set.contains(f)).flat_map(|f| poly.faces[f].loop_of().collect::<Vec<_>>()).collect());
     let mut features = BTreeSet::new();
     let mut quadrics = vec![Quadric::default(); poly.points.len()];
     for f in 0..poly.faces.len() {
@@ -249,7 +250,9 @@ async fn decimate_steps(fuel: &Fuel, mesh: &HalfedgeMesh, selection: &MeshSelect
         fuel.at(index).await;
         let seam = faces.iter().any(|&(f, j)| poly.faces[f].corners[j].edge.is_some_and(|h| base.is_uv_seam(semio_framework_3d_mesh_document::EdgeId(h))));
         let outside = selected.as_ref().is_some_and(|set| faces.iter().any(|(f, _)| !set.contains(f)));
-        if faces.len() == 2 && !seam && !outside {
+        if seam {
+            frozen.extend([a, b]);
+        } else if faces.len() == 2 && !outside {
             continue;
         }
         features.insert((a, b));
@@ -262,7 +265,6 @@ async fn decimate_steps(fuel: &Fuel, mesh: &HalfedgeMesh, selection: &MeshSelect
             quadrics[b] = quadrics[b].plus(quadric);
         }
     }
-    let frozen: BTreeSet<usize> = selected.as_ref().map_or_else(BTreeSet::new, |set| (0..poly.faces.len()).filter(|f| !set.contains(f)).flat_map(|f| poly.faces[f].loop_of().collect::<Vec<_>>()).collect());
     let count = selected.as_ref().map_or(poly.faces.len(), BTreeSet::len);
     let goal = ((count as f32 * params.ratio).ceil() as usize).max(1);
     let around = poly.vertex_faces_stepped(fuel).await.into_iter().map(|faces| faces.into_iter().collect()).collect();

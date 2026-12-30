@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "name": "track observer fails with release and retry",
+      "events": [
+        "claim",
+        "track-fail",
+        "release",
+        "claim",
+        "track",
+        "work",
+        "finish",
+        "release"
+      ],
+      "valid": true
+    },
+    {
+      "name": "finish observer fails with release and retry",
+      "events": [
+        "claim",
+        "track",
+        "work",
+        "finish-fail",
+        "release",
+        "claim",
+        "track",
+        "work",
+        "finish",
+        "release"
+      ],
+      "valid": true
+    },
+    {
+      "name": "cancelled task",
+      "events": [
+        "claim",
+        "track",
+        "cancel",
+        "finish",
+        "release"
+      ],
+      "valid": true
+    },
+    {
+      "name": "normal completion",
+      "events": [
+        "claim",
+        "track",
+        "work",
+        "finish",
+        "release"
+      ],
+      "valid": true
+    },
+    {
+      "name": "old leaked creation",
+      "events": [
+        "claim",
+        "track-fail",
+        "busy"
+      ],
+      "valid": false
+    },
+    {
+      "name": "old leaked finish",
+      "events": [
+        "claim",
+        "track",
+        "work",
+        "finish-fail",
+        "busy"
+      ],
+      "valid": false
+    },
+    {
+      "name": "release before finish",
+      "events": [
+        "claim",
+        "track",
+        "release",
+        "finish"
+      ],
+      "valid": false
+    },
+    {
+      "name": "double release",
+      "events": [
+        "claim",
+        "track-fail",
+        "release",
+        "release"
+      ],
+      "valid": false
+    }
+  ]
+}

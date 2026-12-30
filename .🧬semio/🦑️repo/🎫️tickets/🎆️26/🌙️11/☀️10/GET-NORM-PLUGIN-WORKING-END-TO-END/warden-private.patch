@@ -1,0 +1,393 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🟦️.ts
+index c8e9b12..ec59f6e 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🟦️.ts
+@@ -16,7 +16,7 @@ import {awaitHostWardenRecoveryV1,runExplicitHostWardenRecoveryV1} from "../🤝
+ import {awaitWardenSuccessorV1,wardenSuccessorChannelV1,type WardenOwnerV1} from "../🤝️handover/🟦️.ts";
+ import {defaultHostWardenPortsV1,hostWardenCodeDigestV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1,wardenProcessStartV1} from "../🔁️loop/🟦️.ts";
+ 
+-const argv=process.argv.slice(2),directoryAt=argv.indexOf("--directory"),handoverAt=argv.indexOf("--handover"),withinAt=argv.indexOf("--within"),controller=new AbortController();
++const argv=process.argv.slice(2),directoryAt=argv.indexOf("--directory"),handoverAt=argv.indexOf("--handover"),withinAt=argv.indexOf("--within"),starterAt=argv.indexOf("--starter"),controller=new AbortController();
+ for(const name of["SIGTERM","SIGINT"] as const)process.on(name,()=>controller.abort());
+ process.on("SIGHUP",()=>undefined);
+ if(argv[0]==="--recover"){
+@@ -28,7 +28,7 @@ if(recovery&&recoveredMode===undefined)process.exit(75);
+ 
+ const directory=directoryAt>=0?argv[directoryAt+1]!:undefined;
+ const hostPolicy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity);
+-const ports=defaultHostWardenPortsV1({hostPolicy,observe:recoveredMode==="observe"||argv.includes("--observe"),...directory===undefined?{}:{directory}});
++const ports=defaultHostWardenPortsV1({hostPolicy,observe:recoveredMode==="observe"||argv.includes("--observe"),...directory===undefined?{}:{directory},...starterAt<0?{}:{starter:Number(argv[starterAt+1])}});
+ let handedCode:string|undefined;
+ if(handoverAt>=0){
+  const lock=join(ports.directory,HOST_WARDEN_POLICY_V1.lockFile);
+@@ -76,5 +76,5 @@ const result=await runHostWardenLoopV1({ports,hostPolicy,policy:{...HOST_WARDEN_
+  doors:REPO_LIGHT_WARDEN_DOORS_V1,tables:{...HOST_WARDEN_TABLES_V1,never:[...HOST_WARDEN_TABLES_V1.never,...REPO_QUIET_WARDEN_DOORS_V1]},
+  signal:controller.signal,exclusiveStart:recovery||handedCode!==undefined,code:handedCode,createWatermark,
+  prefixes:[here+"/",...home?[home+"/"]:[]],within,
+- successor:(owner,code,deadline,onFailure)=>spawnHostWardenSuccessorV1({owner,code,deadline,onFailure,observe,directory,within})});
++ successor:(owner,code,deadline,onFailure)=>spawnHostWardenSuccessorV1({owner,code,deadline,onFailure,observe,directory,within,starter:ports.starter})});
+ void result;process.exit(0);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📖️process/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📖️process/🟦️.ts
+index 4a348f5..f5a5241 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📖️process/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📖️process/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {spawnSync} from "node:child_process";
+ import {createRequire} from "node:module";
+-import {join} from "node:path";
++import {join,resolve} from "node:path";
+ import {readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ const POLICY=schema.definitions.Policy.const,HOST_WARDEN_TABLE_V1=schema.definitions.Table.const;
+@@ -28,3 +28,19 @@ export function hostWardenDirectoryV1(hostCapacityDirectory?:string):string{
+  return join(base,POLICY.directory);
+ }
+ 
++/** 🔒️ Whether `directory` is a warden folder other than the host's own. Its ledger knows none of the host's grants, so its warden may only see and end the trees below its own roots: 2026-12-23, three wardens of test folders ended real builds as unbooked. */
++export function hostWardenPrivateV1(directory:string,environment:Readonly<Record<string,string|undefined>>=process.env):boolean{
++ const{SEMIO_HOST_CAPACITY_DIRECTORY:_override,...host}=environment,gate=createRequire(import.meta.url)("../../🎫️gate/📖️status/🟦️.ts") as typeof import("../../🎫️gate/📖️status/🟦️.ts");
++ return resolve(directory)!==resolve(join(gate.hostCapacityDirectoryV1(host),POLICY.directory));
++}
++
++/** 🌳️ The rows of the trees below `roots`, the roots included; the init process and what is below no root are never a root.
++ * @see ../🧪️tests/🔒️private-folder/🟦️.test.ts */
++export function confineWardenRowsV1<Row extends Readonly<{pid:number;parent:number}>>(rows:readonly Row[],roots:Iterable<number>):readonly Row[]{
++ const wanted=new Set([...roots].filter(pid=>pid>1)),byPid=new Map(rows.map(row=>[row.pid,row] as const));
++ return rows.filter(row=>{
++  const seen=new Set<number>();
++  for(let at:Row|undefined=row;at!==undefined&&!seen.has(at.pid);at=byPid.get(at.parent)){if(wanted.has(at.pid))return true;seen.add(at.pid);if(wanted.has(at.parent))return true;}
++  return false;
++ });
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+index fbdacbf..db2ecf9 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+@@ -1,11 +1,11 @@
+-import {wardenLocaleV1 as wardenLocale,wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1} from "../📖️process/🟦️.ts";
++import {wardenLocaleV1 as wardenLocale,wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1,hostWardenPrivateV1,confineWardenRowsV1} from "../📖️process/🟦️.ts";
+ export {wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1} from "../📖️process/🟦️.ts";
+ import { publishWardenPauseV1,publishWardenPauseWithRetryV1,retireWardenPauseV1,WARDEN_PAUSE_DIRECTORY_V1 } from "../⏸️pause/🟦️.ts";
+ import {execFile,spawn,spawnSync} from "node:child_process";
+ import {createHash} from "node:crypto";
+ import {processPidExistsV1,readDarwinBootTimeV1,readDarwinProcessStartV1,readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
+ import {sendRecordedSignalV1} from "../../../../🪓️termination/🟦️.ts";
+-import {appendFileSync,closeSync,constants,fstatSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
++import {existsSync,appendFileSync,closeSync,constants,fstatSync,lstatSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,realpathSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {dirname,isAbsolute,join,posix,relative,resolve,sep} from "node:path";
+ import wardenSourceSchema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {fileURLToPath} from "node:url";
+@@ -35,7 +35,7 @@ const MEGABYTE=1048576;
+ /** 🛂️ What the warden asks the capacity gate for a heavy tree that runs without a grant: the root process, its kind, the megabytes to reserve and a label. */
+ export type HostWardenAdmitRequestV1=Readonly<{pid:number;start:string;kind:string;megabytes:number;label:string}>;
+ /** 📡️ Everything the loop reaches the machine through, injectable: the host sample, the process table, the footprint of a process tree (what it holds including what the OS compressed or swapped out of it; absent: the resident set of the table is the measure), signals, the clock, the standard error line, the directory of the warden, the start text of one process (for verifying a recorded process when the table cannot be read), the sleep and the mode. */
+-export type HostWardenPortsV1=Readonly<{sample:()=>Promise<HostWardenHostV1>;sampleEvidence?:()=>Readonly<{atMs:number;availableObserved:boolean}>|undefined;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM",reason?:string)=>void;cancelWrite?:(file:string,text:string)=>void;now:()=>number;footprint?:(pid:number)=>Promise<number|null>;admit?:(request:HostWardenAdmitRequestV1)=>Promise<"granted"|"covered"|"refused">;release?:(request:Pick<HostWardenAdmitRequestV1,"pid"|"start">)=>void;write:(line:string)=>void;directory:string;start?:(pid:number)=>string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce";daemons?:SystemDaemonPortV1|null;services?:RelaunchableServicePortV1|null}>;
++export type HostWardenPortsV1=Readonly<{starter?:number;sample:()=>Promise<HostWardenHostV1>;sampleEvidence?:()=>Readonly<{atMs:number;availableObserved:boolean}>|undefined;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM",reason?:string)=>void;cancelWrite?:(file:string,text:string)=>void;now:()=>number;footprint?:(pid:number)=>Promise<number|null>;admit?:(request:HostWardenAdmitRequestV1)=>Promise<"granted"|"covered"|"refused">;release?:(request:Pick<HostWardenAdmitRequestV1,"pid"|"start">)=>void;write:(line:string)=>void;directory:string;start?:(pid:number)=>string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce";daemons?:SystemDaemonPortV1|null;services?:RelaunchableServicePortV1|null}>;
+ /** 🤝️ What a successor is for the loop: the offer of a process that holds its readiness for the exact lock and code (`eligible`, `release`), or a bare liveness probe of a candidate that is ready by construction. */
+ export type HostWardenSuccessorV1=Pick<WardenOfferV1,"eligible"|"valid"|"release"|"state"|"cancel">|Readonly<{alive:()=>boolean}>;
+ /** 🧾️ The bounded reasons a handover fails (`HandoverFailure` of the schema). */
+@@ -88,7 +88,7 @@ export type HostWardenWatermarkV1=Readonly<{tick(mode:"observe"|"enforce",option
+ /** 🎛️ What one run of the loop may be told besides its ports. */
+ export type HostWardenLoopOptionsV1=Readonly<{ports:HostWardenPortsV1;policy?:HostWardenPolicyV1;doors:readonly string[];tables?:HostWardenTablesV1;workspaces?:readonly string[];within?:number;prefixes?:readonly string[];maxTicks?:number;signal?:AbortSignal;code?:string;platform?:NodeJS.Platform;sources?:()=>string|Promise<string>;ceilings?:CompileBudgetPolicyV1;hostPolicy?:HostCapacityPolicyV1;grants?:()=>readonly HostWardenGrantV1[];waiters?:()=>readonly Pick<HostWardenGrantV1,"pid">[];exclusiveStart?:boolean;successor?:(owner:WardenOwnerV1,code:string,deadline:number,failed:(reason:HostWardenHandoverFailureV1,pid?:number,exit?:number|string)=>void)=>HostWardenSuccessorV1|undefined|Promise<HostWardenSuccessorV1|undefined>;watermark?:HostWardenWatermarkV1;createWatermark?:()=>Promise<HostWardenWatermarkV1|undefined>}>;
+ /** 🏁️ How a run ended and what it did. */
+-export type HostWardenLoopResultV1=Readonly<{reason:"idle"|"code"|"signal"|"locked"|"limit";ticks:number;counters:Readonly<{suspended:number;resumed:number;cancelled:number}>}>;
++export type HostWardenLoopResultV1=Readonly<{reason:"idle"|"code"|"signal"|"locked"|"limit"|"orphaned";ticks:number;counters:Readonly<{suspended:number;resumed:number;cancelled:number}>}>;
+ 
+ const POLICY=HOST_WARDEN_POLICY_V1;
+ const OWN_WORKSPACE=fileURLToPath(import.meta.url).split(/[\\/]🧰️framework[\\/]/)[0]!;
+@@ -381,12 +381,12 @@ export async function chargeWardenRowsV1(platform:NodeJS.Platform,rows:readonly
+ }
+ 
+ /** 🏭️ The default ports: the real machine. The host sample uses the authored capacity policy. The process table uses native Windows private usage and a census-only epoch birth, or the POSIX table with kernel memory charges. Signals go through `process.kill`. */
+-export function defaultHostWardenPortsV1(options:Readonly<{hostPolicy:HostCapacityPolicyV1;directory?:string;observe?:boolean;platform?:NodeJS.Platform}>):HostWardenPortsV1{
++export function defaultHostWardenPortsV1(options:Readonly<{hostPolicy:HostCapacityPolicyV1;directory?:string;observe?:boolean;platform?:NodeJS.Platform;starter?:number}>):HostWardenPortsV1{
+  const platform=options.platform??process.platform,directory=hostWardenDirectoryV1(options.directory);
+  const swapHistory:{atMs:number;used:number}[]=[],compressedHistory:{atMs:number;used:number}[]=[];let evidence:Readonly<{atMs:number;availableObserved:boolean}>|undefined,previous:Readonly<{atMs:number;swappedOutMegabytes:number|null}>|undefined,swapRead:Readonly<{atMs:number;facts:Pick<HostWardenHostV1,"swapFreeMegabytes"|"swapVolumeFreeMegabytes"|"swapFileMegabytes">}>|undefined;const commands=new Map<string,string>();
+  const probe=currentHostProbeV1(),quick={...probe,run:(command:string,args:readonly string[],signal?:AbortSignal)=>command.endsWith("hdiutil")||args.includes("kern.num_files")?Promise.reject(Error("skipped")):probe.run(command,args,signal)};
+  return Object.freeze({
+-  directory,now:Date.now,sampleEvidence:()=>evidence,sleep:sleepUnlessAborted,daemons:systemDaemonPortV1(platform),services:relaunchableServicePortV1(platform),footprint:pid=>observeTreeMegabytesV1(pid),write:(line:string)=>{process.stderr.write(line+"\n");},
++  directory,...hostWardenPrivateV1(directory)?{starter:options.starter??process.ppid}:{},now:Date.now,sampleEvidence:()=>evidence,sleep:sleepUnlessAborted,daemons:systemDaemonPortV1(platform),services:relaunchableServicePortV1(platform),footprint:pid=>observeTreeMegabytesV1(pid),write:(line:string)=>{process.stderr.write(line+"\n");},
+   mode:()=>options.observe?"observe" as const:(()=>{try{const text=readFileSync(join(directory,POLICY.modeFile),"utf8").trim();if(text==="observe"||text==="enforce")return text;}catch{}return POLICY.defaultMode as "observe"|"enforce";})(),
+   sample:async()=>{
+    const sampled=await readWardenHostSampleV1(options.hostPolicy,quick,previous),record:HostSampleRecordV1=sampled.record,interval=previous===undefined?0:Math.round(record.host.atMs-previous.atMs);
+@@ -573,7 +573,8 @@ const readTableSync=(platform:NodeJS.Platform):readonly HostWardenRowV1[]=>{
+ /** 🔁️ Runs the host warden until it has no subject for `idleMilliseconds`, its sources changed, the signal aborts, another warden holds the lock or `maxTicks` ticks ran. Every tick samples the host and the process table, classifies the subjects, decides, and for each action writes its record first (the journal `suspensions/<pid>.json` with every process it is about to stop, which a failed write turns into no suspension, and `state.json` with the suspended set; the `cancelled/<pid>.<start digest>.json` record for a cancel), then signals (suspend: SIGSTOP to the tree, parent first; resume: SIGCONT; cancel: SIGCONT, then the signal of the kind), then appends the alarm to `alarms.jsonl` and writes it to the standard error in English and German. A resume writes the state after its signal, so a crash never loses a stopped process. In observe mode, and on a platform that cannot suspend, nothing is signalled and alarms are marked observed. Every exit path (idle, code, signal, limit, an error) resumes what this run suspended whatever the mode, with the recorded start texts when the table cannot be read; a switch to observe resumes it at once; a process whose subject vanished or was resumed by its owner is resumed with its recorded members. A starting warden and every tick adopt the journal of any dead warden ({@link adoptHostWardenSuspensionsV1}), as does every {@link ensureHostWardenV1}, so a process the warden stopped never outlives the warden that owns it.
+  * @see ../🧬️schema/🔣️.json */
+ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promise<HostWardenLoopResultV1>{
+- const ports=options.ports,policy=options.policy??POLICY,tables=options.tables??HOST_WARDEN_TABLES_V1,platform=options.platform??process.platform,directory=ports.directory;
++ const policy=options.policy??POLICY,tables=options.tables??HOST_WARDEN_TABLES_V1,platform=options.platform??process.platform,{directory,starter}=options.ports;
++ const ports:HostWardenPortsV1=starter===undefined?options.ports:{...options.ports,daemons:null,services:null,table:async()=>confineWardenRowsV1(await options.ports.table(),[starter,process.pid,...(options.grants??(()=>readHostWardenGrantsV1(directory)))().map(grant=>grant.pid)])};
+ 
+  const daemonWatch=ports.daemons===undefined||ports.daemons===null?undefined:createSystemDaemonWatchV1(ports.daemons,ports.write,()=>ports.mode()==="enforce");
+  const serviceWatch=ports.services===undefined||ports.services===null?undefined:createRelaunchableServiceWatchV1(ports.services,ports.write,()=>mode()==="enforce",platform);
+@@ -754,9 +755,10 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
+  const protectList=():readonly string[]=>{const value=readJson(join(directory,policy.protectFile));return isHostWardenV1("Protect",value)?value as string[]:[];};
+  try{
+   mkdirSync(cancelled,{recursive:true});
+-  watermark??=await options.createWatermark?.();
++  watermark??=starter===undefined?await options.createWatermark?.():undefined;
+   for(;;){
+    if(options.signal?.aborted){stopReason="signal";break;}
++   if(starter!==undefined&&(starter<=1||!alive(starter)||!existsSync(lockFile))){stopReason="orphaned";break;}
+    if(options.maxTicks!==undefined&&counters.ticks>=options.maxTicks){stopReason="limit";break;}
+    if(daemonWatch!==undefined)void daemonWatch.tick(ports.now(),options.signal).catch(()=>{});
+    const began=performance.now(),beganMs=ports.now();
+@@ -856,7 +858,7 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
+        const signal=action.reason==="unadmitted"?"SIGTERM":subject.signal??"SIGKILL";
+        const entry=suspended.get(subject.id);if(signal==="SIGTERM"&&entry!==undefined)savePauses(entry,members.get(subject.id)??[],ports.now());
+        const why=`warden-cancel ${alarm.id} ${action.reason}${alarm.trigger===undefined?"":"/"+alarm.trigger} ${subject.kind} root ${subject.pid} owned ${alarm.host.ownership?.ownedMegabytes??"unknown"}/${alarm.host.ownership?.backingMegabytes??"unknown"} MB share ${alarm.host.ownership?.ownedShareBasisPoints??"unknown"} bp`,signalled=commitWardenCancelIntentV1(record,value=>(ports.cancelWrite??writeAtomic)(join(cancelled,`${subject.pid}.${createHash("sha256").update(start).digest("hex").slice(0,8)}.json`),JSON.stringify(value)),()=>{const pids=runawayPids??signalTree(rows,{pid:subject.pid,scope},signal==="SIGTERM"?[signal,"SIGCONT"]:[signal],why);if(runawayPids)for(const name of (signal==="SIGTERM"?[signal,"SIGCONT"]:[signal]) as ("SIGTERM"|"SIGCONT"|"SIGKILL")[])for(const pid of runawayPids)ports.signal(pid,name,why);return pids;},error=>ports.write(`[warden] cancellation intent write failed / Absicht konnte nicht gespeichert werden: ${String((error as Error)?.message??error).split("\n")[0]}`));
+-       {const runs=discoverWardenWorkspacesV1(rows,workspaces).flatMap(root=>{try{return[runsDirectoryV1(root)];}catch{return[];}});noticeWardenEndInRunsV1(runs,[...new Set([subject.pid,...signalled])],[alarm.text.en,alarm.text.de]);}
++       {const runs=discoverWardenWorkspacesV1(rows,workspaces).flatMap(root=>{try{return[runsDirectoryV1(root)];}catch{return[];}});noticeWardenEndInRunsV1(runs,[...new Set([subject.pid,...signalled,...ancestors])],[alarm.text.en,alarm.text.de]);}
+        if(terminated.has(subject.id)){const starts=new Map(rows.map(row=>[row.pid,row.start] as const));terminating.set(subject.id,{pids:signalled.map(pid=>({pid,start:starts.get(pid)??""})),sinceMs:now,megabytes:subject.megabytes,escalate:signal==="SIGTERM"&&platform!=="win32",killed:false});}
+        forget(subject.id);try{writeJournal();}catch{}since.delete(subject.id);counters.cancelled++;writeState(host,decision,subjects);
+       }
+@@ -927,13 +929,13 @@ export async function runHostWardenLoopV1(options:HostWardenLoopOptionsV1):Promi
+ /** 🤝️ Starts one successor and offers it to the loop: the child shares a private IPC channel with this process only, its readiness is the closed receipt of the exact lock `owner` and source `code` (`warden-ready-v1`, accepted by {@link createWardenOfferV1} while the child is alive, before `deadline`), and the bounded release is sent over the same channel. A failure of the child before its receipt (it could not start, exited, stayed silent until the deadline or replied nothing valid) is reported once through `onFailure` with the exact child pid.
+  * @see ../🤝️handover/🟦️.ts
+  * @see ../🧪️tests/🤝️handover-diagnostic/🟦️.test.ts */
+-export function spawnHostWardenSuccessorV1(options:Readonly<{owner:WardenOwnerV1;code:string;deadline:number;directory?:string;observe?:boolean;main?:string;within?:number;onFailure?:(reason:HostWardenHandoverFailureV1,pid?:number,exit?:number|string)=>void}>):WardenOfferV1|undefined{
++export function spawnHostWardenSuccessorV1(options:Readonly<{owner:WardenOwnerV1;code:string;deadline:number;directory?:string;observe?:boolean;main?:string;within?:number;starter?:number;onFailure?:(reason:HostWardenHandoverFailureV1,pid?:number,exit?:number|string)=>void}>):WardenOfferV1|undefined{
+  let log:number|undefined,child:ReturnType<typeof spawn>|undefined,timer:ReturnType<typeof setTimeout>|undefined,ready=false,armed=false,cancelled=false,reported=false;
+  const fail=(reason:HostWardenHandoverFailureV1,exit?:number|string):void=>{if(reported||armed||cancelled)return;reported=true;try{options.onFailure?.(reason,child?.pid,exit);}catch{}};
+  try{
+   const directory=hostWardenDirectoryV1(options.directory);mkdirSync(directory,{recursive:true});
+   log=openSync(join(directory,POLICY.logFile),"a");
+-  const main=options.main??fileURLToPath(new URL(HOST_WARDEN_ENTRY_V1,import.meta.url)),args=[main,"--handover",JSON.stringify({parent:options.owner.pid,start:options.owner.start,code:options.code,deadline:options.deadline}),...options.directory===undefined?[]:["--directory",options.directory],...options.observe?["--observe"]:[],...options.within===undefined?[]:["--within",String(options.within)]];
++  const main=options.main??fileURLToPath(new URL(HOST_WARDEN_ENTRY_V1,import.meta.url)),args=[main,"--handover",JSON.stringify({parent:options.owner.pid,start:options.owner.start,code:options.code,deadline:options.deadline}),...options.directory===undefined?[]:["--directory",options.directory],...options.observe?["--observe"]:[],...options.starter===undefined?[]:["--starter",String(options.starter)],...options.within===undefined?[]:["--within",String(options.within)]];
+   child=spawn(process.execPath,args,{cwd:OWN_WORKSPACE,detached:true,stdio:["ignore",log,log,"ipc"],windowsHide:true});
+   const spawned=child;
+   if(spawned.pid===undefined){fail("spawn-error");return undefined;}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
+index d17eafa..450c620 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
+@@ -473,8 +473,8 @@ export function formatHostWardenNoticeV1(language:"en"|"de",name:"started"|"stop
+  return fill(MESSAGES[language][name],values);
+ }
+ 
+-/** 🗣️ The text of a reason the warden stopped (`idle`, `code`, `signal`, `locked`, `limit`). */
+-export function formatHostWardenStopReasonV1(language:"en"|"de",reason:"idle"|"code"|"signal"|"locked"|"limit",values:Readonly<Record<string,string|number>>={}):string{
++/** 🗣️ The text of a reason the warden stopped (`idle`, `code`, `signal`, `locked`, `limit`, `orphaned`). */
++export function formatHostWardenStopReasonV1(language:"en"|"de",reason:"idle"|"code"|"signal"|"locked"|"limit"|"orphaned",values:Readonly<Record<string,string|number>>={}):string{
+  return fill(MESSAGES[language].reasonsStopped[reason],values);
+ }
+ 
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔒️private-folder/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔒️private-folder/🔣️.json
+new file mode 100644
+index 0000000..60410d0
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔒️private-folder/🔣️.json
+@@ -0,0 +1,90 @@
++{
++ "rows": [
++  [
++   1,
++   0
++  ],
++  [
++   900,
++   1
++  ],
++  [
++   901,
++   900
++  ],
++  [
++   4000,
++   900
++  ],
++  [
++   4001,
++   4000
++  ],
++  [
++   4002,
++   4001
++  ],
++  [
++   5000,
++   1
++  ],
++  [
++   5001,
++   5000
++  ],
++  [
++   6000,
++   1
++  ],
++  [
++   6001,
++   6000
++  ]
++ ],
++ "cases": [
++  {
++   "name": "starter and grant",
++   "roots": [
++    4000,
++    5000
++   ],
++   "seen": [
++    4000,
++    4001,
++    4002,
++    5000,
++    5001
++   ]
++  },
++  {
++   "name": "nothing",
++   "roots": [],
++   "seen": []
++  },
++  {
++   "name": "the init process is never a root",
++   "roots": [
++    1,
++    0
++   ],
++   "seen": []
++  },
++  {
++   "name": "a root that is gone keeps its direct children",
++   "roots": [
++    7000
++   ],
++   "seen": []
++  }
++ ],
++ "scopes": [
++  {
++   "folder": "host",
++   "private": false
++  },
++  {
++   "folder": "other",
++   "private": true
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔒️private-folder/🟦️.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔒️private-folder/🟦️.test.ts
+new file mode 100644
+index 0000000..c81a687
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔒️private-folder/🟦️.test.ts
+@@ -0,0 +1,56 @@
++/** 🔒️ A warden of another folder than the host's own sees only the trees of its starter and of its grants, never signals another process and ends when its starter or its folder is gone. Every process here is a row of the fixture: nothing is read from or sent to the host.
++ * @see ../../📖️process/🟦️.ts */
++import {expect,test} from "bun:test";
++import {mkdirSync,mkdtempSync,rmSync} from "node:fs";
++import {homedir,tmpdir} from "node:os";
++import {join} from "node:path";
++import {confineWardenRowsV1,hostWardenPrivateV1,hostWardenDirectoryV1} from "../../📖️process/🟦️.ts";
++import {HOST_WARDEN_POLICY_V1,type HostWardenRowV1,type HostWardenTablesV1} from "../../🟦️.ts";
++import {runHostWardenLoopV1,type HostWardenPortsV1} from "../../🔁️loop/🟦️.ts";
++import {TEST_WARDEN_INPUT_V1} from "../🎛️policy/🟦️.ts";
++import {testPythonV1} from "../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import fixture from "./🔣️.json";
++
++const rows=fixture.rows.map(([pid,parent])=>({pid:pid!,parent:parent!,group:pid!,memoryKilobytes:4_000_000,stopped:false,elapsedSeconds:90,start:"s"+pid,command:"warden-private-probe"})) as HostWardenRowV1[];
++const descendants="import json,sys\nrows,roots=json.load(sys.stdin)\nseen={r for r in roots if r>1}\nfor _ in rows:\n seen|={p for p,q in rows if q in seen}\nprint(json.dumps(sorted(p for p,q in rows if p in seen)))";
++
++test("the rows of a private warden are the trees of its roots, as an independent walk finds them",()=>{
++ for(const one of fixture.cases){
++  const seen=confineWardenRowsV1(rows,one.roots).map(row=>row.pid);
++  expect(seen,one.name).toEqual(one.seen);
++  const done=Bun.spawnSync([testPythonV1()??"python3","-I","-c",descendants],{stdin:Buffer.from(JSON.stringify([fixture.rows,one.roots]))});
++  expect(seen,one.name).toEqual(JSON.parse(done.stdout.toString()));
++ }
++});
++
++test("only the folder of the host's own capacity directory is not private",()=>{
++ const environment={HOME:homedir(),SEMIO_HOST_CAPACITY_DIRECTORY:join(tmpdir(),"elsewhere")};
++ const folders={host:hostWardenDirectoryV1(join(process.platform==="darwin"?join(homedir(),"Library","Caches"):process.env.XDG_CACHE_HOME??join(homedir(),".cache"),"semio","host-capacity")),other:hostWardenDirectoryV1(environment.SEMIO_HOST_CAPACITY_DIRECTORY)};
++ for(const one of fixture.scopes)expect(hostWardenPrivateV1(folders[one.folder as "host"|"other"],environment),one.folder).toBe(one.private);
++});
++
++const tables:HostWardenTablesV1={roots:["warden-private-probe"],never:[],kinds:[{name:"probe",rank:10,pattern:"warden-private-probe",actions:["suspend","cancel"],signal:"SIGKILL",scope:"tree"}]};
++const starved={totalMegabytes:16384,availableMegabytes:50,swapUsedMegabytes:9000,swapOutMegabytesPerSecond:900,compressedMegabytes:12000,pressure:"critical" as const,swapFreeMegabytes:null,swapVolumeFreeMegabytes:null};
++const run=async(starter:number|undefined,afterTick:(tick:number,directory:string)=>void=()=>undefined)=>{
++ const base=mkdtempSync(join(tmpdir(),"warden-private-")),directory=join(base,"warden"),signalled:number[]=[];
++ mkdirSync(directory);
++ let tick=0;
++ const ports:HostWardenPortsV1={directory,...starter===undefined?{}:{starter},now:Date.now,write:()=>undefined,mode:()=>"enforce",sample:async()=>starved,table:async()=>rows.map(row=>starter!==undefined&&row.pid===4000?{...row,pid:starter}:starter!==undefined&&row.parent===4000?{...row,parent:starter}:row),signal:pid=>{signalled.push(pid);},sleep:async()=>{afterTick(++tick,directory);await Bun.sleep(5);}};
++ try{return{...await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,tables,ports,policy:{...HOST_WARDEN_POLICY_V1,calmMilliseconds:1,tightMilliseconds:1},maxTicks:6,code:"private",workspaces:[base],grants:()=>[]}),signalled};}
++ finally{rmSync(base,{recursive:true,force:true});}
++};
++
++test("a private warden on a starved host signals nothing outside its starter's tree",async()=>{
++ expect((await run(undefined)).signalled.length,"the control: an unconfined warden does end these rows").toBeGreaterThan(0);
++ const result=await run(process.pid);
++ expect(result.signalled.filter(pid=>![4001,4002].includes(pid))).toEqual([]);
++});
++
++test("a private warden ends when its starter is gone or was never there",async()=>{
++ for(const starter of[1,2_000_000_000])expect(await run(starter)).toMatchObject({reason:"orphaned",ticks:0,signalled:[]});
++});
++
++test("a private warden ends when its folder is gone",async()=>{
++ const result=await run(process.pid,(tick,directory)=>{if(tick===1)rmSync(directory,{recursive:true,force:true});});
++ expect(result.reason).toBe("orphaned");expect(result.ticks).toBeLessThan(6);
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
+index 2c9cb2f..05f6adc 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
+@@ -2506,7 +2506,7 @@
+             "idle": "no subject for {minutes} minutes",
+             "code": "its own source changed",
+             "signal": "termination requested",
+-            "locked": "lock held by another warden",
++            "locked": "lock held by another warden", "orphaned": "its state folder or its starter is gone",
+             "limit": "tick limit reached"
+           }
+         },
+@@ -2618,7 +2618,7 @@
+             "idle": "seit {minutes} Minuten kein Subjekt",
+             "code": "der eigene Quelltext hat sich geändert",
+             "signal": "Beendigung angefordert",
+-            "locked": "Sperre von einem anderen Wächter gehalten",
++            "locked": "Sperre von einem anderen Wächter gehalten", "orphaned": "sein Zustandsordner oder sein Starter ist verschwunden",
+             "limit": "Tick-Grenze erreicht"
+           }
+         }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
+index bb5790b..8545743 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
+@@ -412,6 +412,11 @@ impl Run {
+             let note = warden_note::note(text(&self.record["id"]), terminator, words);
+             let _ = writeln!(io::stderr().lock(), "{note}");
+             let _ = writeln!(self.file, "{note}");
++        } else if let (true, Some(signal)) = (state == "failed", self.record["signal"].as_i64()) {
++            let messages = &SCHEMA["definitions"]["Messages"]["const"]["messages"]["run.signalled"];
++            let note = ["en","de"].map(|language| text(&messages[language]).replace("{id}", text(&self.record["id"])).replace("{signal}", &signal.to_string())).join(" / ");
++            let _ = writeln!(io::stderr().lock(), "{note}");
++            let _ = writeln!(self.file, "{note}");
+         }
+         let _ = write_record(&self.directory, &self.record);
+         self.settled = true;
+@@ -1105,5 +1110,6 @@ mod tests {
+         assert_eq!(record["firstFailure"], json!({"kind":"panic","task":"gc::idle","line":"thread 'gc::idle' (1) panicked at a.rs:1:1: boom"}));
+         let log = fs::read_to_string(directory.join("output.log")).unwrap();
+         assert!(log.contains("First failure (panic) in gc::idle") && log.contains("Erster Fehler (Panik) in gc::idle"), "{log:?}");
++        assert!(log.contains("was ended by signal 9") && log.contains("durch Signal 9 beendet"), "{log:?}");
+     }
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json
+index 9cc59a0..be2bad6 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json
+@@ -87,6 +87,10 @@
+             "en": "Run {id}: the host memory warden cancelled {kind} process {pid} ({owner}) below this run: it used {megabytes} MB of its {grant} MB grant; pressure policy: {reason}, trigger {trigger}, alarm {alarm}. {detail}",
+             "de": "Lauf {id}: der Host-Speicherwächter hat den {kind}-Prozess {pid} ({owner}) unterhalb dieses Laufs abgebrochen: er belegte {megabytes} MB seiner {grant} MB Zusage; Druckrichtlinie: {reason}, Auslöser {trigger}, Alarm {alarm}. {detail}"
+           },
++          "run.signalled": {
++            "en": "Run {id} was ended by signal {signal}, and the host memory warden of this run recorded no stop below it: the sender is outside this run's host capacity directory (another warden, a shell, an operator or the operating system)",
++            "de": "Lauf {id} wurde durch Signal {signal} beendet, und der Host-Speicherwächter dieses Laufs hat keinen Abbruch darunter vermerkt: der Absender liegt außerhalb des Kapazitätsordners dieses Laufs (ein anderer Wächter, eine Shell, ein Bediener oder das Betriebssystem)"
++          },
+           "run.finished": {
+             "en": "Run {id} ended with exit code {code}: output and log in {path}",
+             "de": "Lauf {id} endete mit Exit-Code {code}: Ausgabe und Protokoll in {path}"

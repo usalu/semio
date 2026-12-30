@@ -78,7 +78,7 @@ async fn a_load_admitted_beside_live_typed_operations_ends_them_and_reaches_read
     let policy = MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
     let meta = artifact_laws::meta("local");
     let add = || DrawingCommand::AddLayer(add_layer::AddLayer { kind: "shape:rect".into() });
-    let hover = || DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 320.0, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });
+    let hover = || DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 320.0, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });
     for units in [0usize, 1, 4, 16, 64, 256] {
         let mut app = drawing_app().await;
         let mut identity = artifact_laws::fixture_identity();

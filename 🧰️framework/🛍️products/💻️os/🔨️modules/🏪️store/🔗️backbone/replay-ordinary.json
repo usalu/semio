@@ -1,0 +1,47 @@
+[
+  {
+    "id": "single",
+    "scenario": "single",
+    "ready": true
+  },
+  {
+    "id": "empty",
+    "scenario": "empty",
+    "ready": false
+  },
+  {
+    "id": "multi",
+    "scenario": "multi",
+    "ready": false
+  },
+  {
+    "id": "trailing",
+    "scenario": "trailing",
+    "ready": false
+  },
+  {
+    "id": "wrong-document",
+    "scenario": "wrong-document",
+    "ready": false
+  },
+  {
+    "id": "atomic",
+    "scenario": "atomic",
+    "ready": false
+  },
+  {
+    "id": "cancel",
+    "scenario": "cancel",
+    "ready": false
+  },
+  {
+    "id": "trailing-body",
+    "scenario": "trailing-body",
+    "ready": false
+  },
+  {
+    "id": "changed-authority",
+    "scenario": "changed-authority",
+    "ready": false
+  }
+]

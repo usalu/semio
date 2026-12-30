@@ -1,0 +1,102 @@
+{
+  "documentId": "energy-ready-document",
+  "cases": [
+    {
+      "name": "unbound writable",
+      "binding": "none",
+      "writer": "absent",
+      "readOnly": false,
+      "accepted": true
+    },
+    {
+      "name": "browser ready",
+      "binding": "browser",
+      "writer": "ready",
+      "readOnly": false,
+      "accepted": true
+    },
+    {
+      "name": "folder ready",
+      "binding": "folder",
+      "writer": "ready",
+      "readOnly": false,
+      "accepted": true
+    },
+    {
+      "name": "browser awaiting writer",
+      "binding": "browser",
+      "writer": "absent",
+      "readOnly": false,
+      "accepted": false,
+      "code": "local.outbox-not-ready"
+    },
+    {
+      "name": "folder unavailable writer",
+      "binding": "folder",
+      "writer": "unready",
+      "readOnly": false,
+      "accepted": false,
+      "code": "local.outbox-not-ready"
+    },
+    {
+      "name": "unbound read-only",
+      "binding": "none",
+      "writer": "absent",
+      "readOnly": true,
+      "accepted": false,
+      "code": "local.read-only"
+    },
+    {
+      "name": "browser read-only",
+      "binding": "browser",
+      "writer": "ready",
+      "readOnly": true,
+      "accepted": false,
+      "code": "local.read-only"
+    },
+    {
+      "name": "browser superseded writer",
+      "binding": "browser",
+      "writer": "unready",
+      "readOnly": false,
+      "accepted": false,
+      "code": "local.outbox-not-ready"
+    },
+    {
+      "name": "folder awaiting writer",
+      "binding": "folder",
+      "writer": "absent",
+      "readOnly": false,
+      "accepted": false,
+      "code": "local.outbox-not-ready"
+    },
+    {
+      "name": "unbound ignores unrelated unready writer",
+      "binding": "none",
+      "writer": "unready",
+      "readOnly": false,
+      "accepted": true
+    },
+    {
+      "name": "ready retains prior write failure",
+      "binding": "browser",
+      "writer": "ready",
+      "readOnly": false,
+      "accepted": true,
+      "pendingFailure": true
+    },
+    {
+      "name": "browser readiness error",
+      "binding": "browser",
+      "writer": "error",
+      "readOnly": false,
+      "accepted": false,
+      "code": "local.outbox-not-ready"
+    }
+  ],
+  "messages": [
+    "localMutations",
+    "documentBackbone",
+    "atomic"
+  ]
+}

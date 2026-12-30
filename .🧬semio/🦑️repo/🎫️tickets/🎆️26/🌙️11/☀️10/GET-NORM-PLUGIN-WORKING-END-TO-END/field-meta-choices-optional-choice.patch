@@ -1,0 +1,61 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️check.py b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️check.py
+index 976ff04..b7a5007 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️check.py
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️check.py
+@@ -60,7 +60,7 @@ def self_check():
+     wrong = 0
+     cases = json.load(open(os.path.join(c.HERE, "🧫️cases", "🔣️.json"), encoding="utf-8"))
+     for case in cases:
+-        found = [p.split("] ", 1)[1] for p in judge("case", "\n".join(case["source"]), [case["schema"]], case.get("clearing", {}), False)[0]]
++        found = [p.split("] ", 1)[1] for p in judge("case", "\n".join(case["source"]), [case["schema"]], {**case.get("clearing", {}), **c.clearing_of("\n".join(case.get("rules", [])))}, False)[0]]
+         if found != case["problems"]:
+             wrong += 1
+             print(f"{case['name']}: {found}")
+diff --git a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️choices.py b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️choices.py
+index 6d75543..7242813 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️choices.py
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🐍️choices.py
+@@ -14,6 +14,8 @@ LEAF = re.compile(r"\.rsplit\(\s*(?:'\.'|\[\s*'\.')")
+ STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+ NAME = re.compile(r"\b([A-Z][A-Z0-9_]*)\b")
+ SENTINEL = re.compile(r'value == "([^"]+)"[^\n]*?field == "([^"]+)"')
++NOT_GIVEN = re.compile(r'^const NOT_GIVEN: &str = "([^"]+)";', re.M)
++OPTIONAL = re.compile(r'^[ \t]*"(\w+)" => [^\n]*\boptional_choice\(', re.M)
+ 
+ 
+ def walk(root):
+@@ -42,13 +44,19 @@ def meta_files(root):
+     return sorted(found)
+ 
+ 
++def clearing_of(text):
++    """🧽 Clearing choice per field of one edit-rule file: a rule that names token and field, or every field read by `optional_choice`, which maps `NOT_GIVEN` to `null`."""
++    found = {field: token for token, field in SENTINEL.findall(text)}
++    token = NOT_GIVEN.search(text)
++    return {**found, **{field: token.group(1) for field in OPTIONAL.findall(text)}} if token else found
++
++
+ def sentinels(root):
+     """🧹 Clearing choice per field: an edit rule that maps the string token to `null` makes it the offered stand-in of the nullable enum member."""
+     found = {}
+     for base, files in walk(root):
+         if os.path.basename(base) == "🧭️edit-rules" and "🦀️.rs" in files:
+-            for token, field in SENTINEL.findall(open(os.path.join(base, "🦀️.rs"), encoding="utf-8").read()):
+-                found[field] = token
++            found.update(clearing_of(open(os.path.join(base, "🦀️.rs"), encoding="utf-8").read()))
+     return found
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🧫️cases/🔣️.json b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🧫️cases/🔣️.json
+index d6a38d0..47980d9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🧫️cases/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🏷️field-meta-choices/🧫️cases/🔣️.json
+@@ -10,5 +10,8 @@
+   {"name": "labels", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"a\", \"A\", \"wrong\"),", "];", "    (\"kind\", c(KIND)),"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": ["kind (KIND): labels differ from the schema options (run 🐍️generate.py)"]},
+   {"name": "an optional field needs a clearing choice", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"a\", \"A\", \"A-DE\"),", "];", "    (\"kind\", c(KIND)),"], "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}, {"type": "null"}]}}}, "problems": ["kind (KIND): tokens not in the enum []; enum members without choice [None]"]},
+   {"name": "an optional field with its clearing choice", "source": ["const KIND: &[NormFieldChoice] = &[", "    choice(\"none\", \"Not given\", \"Nicht angegeben\"),", "    choice(\"a\", \"A\", \"A-DE\"),", "];", "    (\"kind\", c(KIND)),"], "clearing": {"kind": "none"}, "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}, {"type": "null"}]}}}, "problems": []},
++  {"name": "an optional field read by the clearing helper", "source": ["match leaf {", "    \"kind\" => Some(FieldSpec::choice(\"Kind\", \"Art\", &[", "        NormFieldChoice { value: \"none\", label_en: \"Not given\", label_de: \"Nicht angegeben\" },", "        NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" },", "    ])),", "}"], "rules": ["const NOT_GIVEN: &str = \"none\";", "    \"kind\" => evidence.kind = optional_choice(value, Kind::parse, \"invalid kind\")?,"], "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"]}, {"type": "null"}], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": []},
++  {"name": "the clearing helper without its choice", "source": ["match leaf {", "    \"kind\" => Some(FieldSpec::choice(\"Kind\", \"Art\", &[", "        NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" },", "    ])),", "}"], "rules": ["const NOT_GIVEN: &str = \"none\";", "    \"kind\" => evidence.kind = optional_choice(value, Kind::parse, \"invalid kind\")?,"], "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"]}, {"type": "null"}], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": ["kind (kind): tokens not in the enum []; enum members without choice ['none']"]},
++  {"name": "a clearing choice no rule reads", "source": ["match leaf {", "    \"kind\" => Some(FieldSpec::choice(\"Kind\", \"Art\", &[", "        NormFieldChoice { value: \"none\", label_en: \"Not given\", label_de: \"Nicht angegeben\" },", "        NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" },", "    ])),", "}"], "rules": ["const NOT_GIVEN: &str = \"none\";"], "schema": {"properties": {"kind": {"anyOf": [{"type": "string", "enum": ["a"]}, {"type": "null"}], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": ["kind (kind): tokens not in the enum ['none']; enum members without choice [None]"]},
+   {"name": "a table without a field", "source": ["let rows = &[NormFieldChoice { value: \"a\", label_en: \"A\", label_de: \"A-DE\" }];"], "schema": {"properties": {"kind": {"type": "string", "enum": ["a"], "x-semio-ui": {"options": {"a": {"en": "A", "de": "A-DE"}}}}}}, "problems": ["line 1: choice table without a readable field"]}
+ ]

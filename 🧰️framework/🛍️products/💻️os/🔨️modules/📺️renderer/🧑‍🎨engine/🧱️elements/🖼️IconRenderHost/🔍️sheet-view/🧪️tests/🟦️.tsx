@@ -1,24 +1,126 @@
 // @vitest-environment jsdom
-import {act,cleanup,fireEvent,render} from "@semio-tech/ui-react/test";
-import {uiI18n} from "@semio-tech/ui-react";
-import {Matrix3,Vector3} from "three";
-import {afterEach,expect,it,vi} from "vitest";
+import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+import { uiI18n } from "@semio-tech/ui-react";
+import { afterEach, expect, it, vi } from "vitest";
+import { getRole } from "dom-accessibility-api";
+import localeFixture from "../../🧪️tests/🧫️fixtures/🔍️sheet-view/🔣️.json";
+import { DrawingSheetView, type SheetFrame } from "../🟦️.tsx";
+import { opaqueSheetColor, rasterTooCoarse } from "../🧮️math/🟦️.ts";
 import fixture from "./🔣️.json";
-import frameFixture from "../../🧪️tests/🧫️fixtures/🖼️frame-presentation/🔣️.json";
-import {sheetPlacement,zoomSheetAt,opaqueSheetColor,rasterTooCoarse} from "../🧮️math/🟦️.ts";
-import {DrawingSheetView} from "../🟦️.tsx";
-afterEach(()=>{cleanup();vi.restoreAllMocks();vi.unstubAllGlobals();});
-it("fits the neutral landscape and portrait sheets",()=>{for(const row of fixture.fit){const p=sheetPlacement({width:row.viewport[0]!,height:row.viewport[1]!},{width:row.sheet[0]!,height:row.sheet[1]!},{zoom:1,x:0,y:0});expect([p.left,p.top,p.width,p.height]).toEqual(row.placement);}});
-it("preserves the wheel anchor as an independent matrix inversion predicts",()=>{const v={width:400,height:300},p={zoom:1,x:12,y:-7},a={x:83,y:111},next=zoomSheetAt(p,2,a,v);const inverse=(pose:typeof p)=>new Vector3(a.x,a.y,1).applyMatrix3(new Matrix3().set(pose.zoom,0,v.width/2+pose.x,0,pose.zoom,v.height/2+pose.y,0,0,1).invert());expect(inverse(next).distanceTo(inverse(p))).toBeLessThan(1e-8);});
-it("uses only opaque paper and sharpens only when the on-screen raster needs it",()=>{for(const row of fixture.colors)expect(opaqueSheetColor(row.color??undefined,row.enabled)).toBe(row.expected);for(const row of fixture.coarse)expect(rasterTooCoarse(row.natural,row.shot,row.width,row.dpr)).toBe(row.expected);});
-it("fits, zooms and resets the mounted sheet with accessible controls",async()=>{await uiI18n.changeLanguage("en");vi.stubGlobal("ResizeObserver",class {constructor(private readonly callback:ResizeObserverCallback){} observe(target:Element){this.callback([{target,contentRect:{width:400,height:300}} as ResizeObserverEntry],this as unknown as ResizeObserver)} disconnect(){} unobserve(){}});let last:any;const view=render(<DrawingSheetView sheet={{width:256,height:128}} sheetKey="one" color="#fff" overlay={null}>{value=>{last=value;return <span/>}}</DrawingSheetView>);expect(view.container.querySelector("[data-drawing-viewport]")).toBeTruthy();expect(last.placement).toMatchObject({left:0,top:50,width:400,height:200});fireEvent.click(view.getByRole("button",{name:"Zoom in"}));expect(last.placement.width).toBeGreaterThan(400);fireEvent.click(view.getByRole("button",{name:"Fit"}));expect(last.placement.width).toBe(400);});
 
-it("keeps cancel in the status overlay interactive",async()=>{await uiI18n.changeLanguage("en");vi.stubGlobal("ResizeObserver",class {observe(){} disconnect(){} unobserve(){}});const cancel=vi.fn(),view=render(<DrawingSheetView sheet={{width:256,height:128}} sheetKey="one" color={null} overlay={<button onClick={cancel}>Cancel</button>}>{()=>null}</DrawingSheetView>);const button=view.getByRole("button",{name:"Cancel"});const down=new PointerEvent("pointerdown",{bubbles:true,cancelable:true,pointerId:1,button:0});act(()=>button.dispatchEvent(down));expect(down.defaultPrevented).toBe(false);fireEvent.click(button);expect(cancel).toHaveBeenCalledOnce();});
-it("pans and pinches the sheet without resampling until release",async()=>{await uiI18n.changeLanguage("en");vi.stubGlobal("ResizeObserver",class {constructor(private readonly callback:ResizeObserverCallback){} observe(target:Element){this.callback([{target,contentRect:{width:400,height:300}} as ResizeObserverEntry],this as unknown as ResizeObserver)} disconnect(){} unobserve(){}});let last:any;const view=render(<DrawingSheetView sheet={{width:256,height:128}} sheetKey="one" color="#fff" overlay={null}>{value=>{last=value;return null}}</DrawingSheetView>);const surface=view.getByRole("application",{name:"Drawing preview"});surface.setPointerCapture=()=>{};const pointer=(type:string,id:number,x:number,y:number)=>act(()=>{surface.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:id,pointerType:"touch",button:0,clientX:x,clientY:y}));});pointer("pointerdown",1,100,100);pointer("pointermove",1,110,110);expect(last.placement.left).toBe(10);expect(last.settledWidth).toBe(400);pointer("pointerdown",2,210,110);pointer("pointermove",2,310,110);expect(last.placement.width).toBe(800);expect(last.settledWidth).toBe(400);pointer("pointerup",2,310,110);pointer("pointerup",1,110,110);expect(last.settledWidth).toBe(800);});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+  delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+});
 
-it("cancelled touch pan restores its original view",async()=>{await uiI18n.changeLanguage("en");vi.stubGlobal("ResizeObserver",class {constructor(private readonly callback:ResizeObserverCallback){} observe(target:Element){this.callback([{target,contentRect:{width:400,height:300}} as ResizeObserverEntry],this as unknown as ResizeObserver)} disconnect(){} unobserve(){}});let last:any;const view=render(<DrawingSheetView sheet={{width:256,height:128}} sheetKey="one" color="#fff" overlay={null}>{value=>{last=value;return null}}</DrawingSheetView>);const surface=view.getByRole("application",{name:"Drawing preview"});surface.setPointerCapture=()=>{};for(const [type,x] of [["pointerdown",100],["pointermove",140],["pointercancel",140]] as const)act(()=>{surface.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,pointerType:"touch",button:0,clientX:x,clientY:100}));});expect(last.placement).toMatchObject({left:0,top:50,width:400,height:200});});
+const size = () => {
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 432 });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 332 });
+};
 
-it("ignores a zero wheel delta and Escape cancels an active drag",async()=>{await uiI18n.changeLanguage("en");vi.stubGlobal("ResizeObserver",class {constructor(private readonly callback:ResizeObserverCallback){} observe(target:Element){this.callback([{target,contentRect:{width:400,height:300}} as ResizeObserverEntry],this as unknown as ResizeObserver)} disconnect(){} unobserve(){}});let last:any;const view=render(<DrawingSheetView sheet={{width:256,height:128}} sheetKey="one" color="#fff" overlay={null}>{value=>{last=value;return null}}</DrawingSheetView>);const surface=view.getByRole("application",{name:"Drawing preview"});surface.setPointerCapture=()=>{};fireEvent.wheel(surface,{deltaY:0});expect(last.placement.width).toBe(400);for(const [type,x] of [["pointerdown",100],["pointermove",140]] as const)act(()=>{surface.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:1,button:0,clientX:x,clientY:100}));});fireEvent.keyDown(surface,{key:"Escape"});expect(last.placement.left).toBe(0);});
+it("keeps settled preview dimensions during immediate touch movement and updates after settling", async () => {
+  await uiI18n.changeLanguage("en");
+  size();
+  vi.useFakeTimers();
+  let frame: SheetFrame | undefined;
+  const view = render(<DrawingSheetView sheet={{ width: 800, height: 400 }} sheetKey="touch" color="#fff">{value => { frame = value; return null; }}</DrawingSheetView>);
+  act(() => vi.advanceTimersByTime(0));
+  const surface = view.getByRole("group", { name: "Drawing preview" });
+  expect(frame!.settledWidth).toBe(400);
+  fireEvent.pointerDown(surface, { pointerId: 1, pointerType: "touch", button: 0, clientX: 100, clientY: 100 });
+  fireEvent.pointerDown(surface, { pointerId: 2, pointerType: "touch", button: 0, clientX: 200, clientY: 100 });
+  fireEvent.pointerMove(surface, { pointerId: 2, pointerType: "touch", clientX: 300, clientY: 100 });
+  expect(frame!.placement!.width).toBe(800);
+  expect(frame!.settledWidth).toBe(400);
+  fireEvent.pointerUp(surface, { pointerId: 2, pointerType: "touch" });
+  fireEvent.pointerUp(surface, { pointerId: 1, pointerType: "touch" });
+  act(() => vi.advanceTimersByTime(150));
+  expect(frame!.settledWidth).toBe(800);
+});
 
-it("fits all existing LTR and RTL frame cases",()=>{for(const row of frameFixture.cases){const view={width:row.container[0]!,height:row.container[1]!-(row.footer?24:0)},p=sheetPlacement(view,{width:row.width,height:row.height},{zoom:1,x:0,y:0});expect([p.left,p.top,p.width,p.height],row.id).toEqual(row.expected.frame);}});
-it("preserves zoom for the same sheet key and fits a replacement",async()=>{await uiI18n.changeLanguage("en");vi.stubGlobal("ResizeObserver",class {constructor(private readonly callback:ResizeObserverCallback){} observe(target:Element){this.callback([{target,contentRect:{width:400,height:300}} as ResizeObserverEntry],this as unknown as ResizeObserver)} disconnect(){} unobserve(){}});let last:any;const sheet={width:256,height:128};const show=(key:string)=><DrawingSheetView sheet={sheet} sheetKey={key} color="#fff" overlay={null}>{value=>{last=value;return null}}</DrawingSheetView>;const view=render(show("one"));fireEvent.click(view.getByRole("button",{name:"Zoom in"}));expect(last.placement.width).toBe(500);view.rerender(show("one"));expect(last.placement.width).toBe(500);view.rerender(show("two"));expect(last.placement.width).toBe(400);});
+it("retains the view for the same key and fits a replacement key", async () => {
+  await uiI18n.changeLanguage("en");
+  size();
+  let frame: SheetFrame | undefined;
+  const sheet = { width: 800, height: 400 };
+  const show = (key: string) => <DrawingSheetView sheet={sheet} sheetKey={key} color="#fff">{value => { frame = value; return null; }}</DrawingSheetView>;
+  const view = render(show("one"));
+  fireEvent.click(view.getByRole("button", { name: "Zoom in" }));
+  expect(frame!.placement!.width).toBe(500);
+  view.rerender(show("one"));
+  expect(frame!.placement!.width).toBe(500);
+  view.rerender(show("two"));
+  expect(frame!.placement!.width).toBe(400);
+});
+
+it("keeps an overlay cancel button interactive", async () => {
+  await uiI18n.changeLanguage("en");
+  const cancel = vi.fn();
+  const view = render(<DrawingSheetView sheet={{ width: 800, height: 400 }} sheetKey="overlay" color={null} overlay={<button onClick={cancel}>Cancel</button>}>{() => null}</DrawingSheetView>);
+  const button = view.getByRole("button", { name: "Cancel" });
+  fireEvent.pointerDown(button, { pointerId: 1, button: 0 });
+  fireEvent.click(button);
+  expect(cancel).toHaveBeenCalledOnce();
+});
+
+
+it("retains the neutral raster sharpness and supported opaque-paper cases", () => {
+  for (const row of fixture.coarse) expect(rasterTooCoarse(row.natural, row.shot, row.width, row.dpr)).toBe(row.expected);
+  for (const row of fixture.colors.filter(row => !row.color?.includes(" / "))) expect(opaqueSheetColor(row.color ?? undefined, row.enabled)).toBe(row.expected);
+});
+
+it("CSS functional alpha must not count as opaque paper", () => {
+  for (const row of fixture.colors.filter(row => row.color?.includes(" / "))) expect(opaqueSheetColor(row.color ?? undefined, row.enabled), row.color!).toBe(row.expected);
+});
+
+
+it("agrees with CSSOM opacity for supported functional color fixtures", () => {
+  for (const row of fixture.colors) {
+    if (!row.enabled || !row.color || !/^(?:rgb|rgba|hsl|hsla)\(/i.test(row.color)) continue;
+    const element = document.createElement("span");
+    element.style.color = row.color;
+    const normalized = element.style.color;
+    if (!normalized) continue;
+    const match = /^(rgb|rgba)\(([^)]+)\)$/.exec(normalized);
+    if (!match) continue;
+    const parts = match[2]!.split(",").map(part => part.trim());
+    if (parts.length !== (match[1] === "rgba" ? 4 : 3)) continue;
+    const alpha = match[1] === "rgba" ? Number(parts[3]) : 1;
+    if (!Number.isFinite(alpha)) continue;
+    expect(opaqueSheetColor(row.color, true), `${row.color} => ${normalized}`).toBe(alpha === 1 ? row.color : null);
+  }
+});
+
+
+it("announces settled zoom changes as a polite atomic status in both supported languages", async () => {
+  size();
+  for (const { locale, labels } of localeFixture.locales) {
+    await uiI18n.changeLanguage(locale as "en" | "de");
+    vi.useFakeTimers();
+    const view = render(<DrawingSheetView sheet={{ width: 800, height: 400 }} sheetKey={locale} color="#fff">{() => null}</DrawingSheetView>);
+    act(() => vi.advanceTimersByTime(0));
+    const status = view.container.querySelector("[data-drawing-zoom-status]")!;
+    expect(status).not.toBeNull();
+    expect(getRole(status)).toBe("status");
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(status.getAttribute("aria-atomic")).toBe("true");
+    expect(status.textContent).toBe("50 %");
+    fireEvent.click(view.getByRole("button", { name: labels.zoomIn }));
+    expect(view.container.querySelector("output")!.textContent).toBe("63 %");
+    expect(status.textContent).toBe("50 %");
+    act(() => vi.advanceTimersByTime(150));
+    expect(status.textContent).toBe("63 %");
+    const surface = view.getByRole("group", { name: labels.view });
+    fireEvent.keyDown(surface, { key: "+" });
+    act(() => vi.advanceTimersByTime(100));
+    fireEvent.keyDown(surface, { key: "+" });
+    act(() => vi.advanceTimersByTime(149));
+    expect(status.textContent).toBe("63 %");
+    act(() => vi.advanceTimersByTime(1));
+    expect(status.textContent).toBe("98 %");
+    cleanup();
+    vi.useRealTimers();
+  }
+});

@@ -29,7 +29,7 @@ export function useInkSessionState({ node, onAction, requestContextMenu }: Compo
   const scene = node.inkCanvas;
   const windowInstanceId = useContext(WindowInstanceIdContext);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const readUtility = useWindowUtilityV1(rootRef, node.surfaceId, scene?.activeUtility, "selectDirect");
+  const readUtility = useWindowUtilityV1(rootRef, node.surfaceId, scene?.activeUtility, "selectDirect", scene?.viewMode === "composite" && scene.interactive ? "window-or-tool" : "window");
   const gestureActiveRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const pendingLiveRef = useRef<InkPendingLive | null>(null);

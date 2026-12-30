@@ -1,9 +1,10 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the Din18599 editor: which value-tree path raises which concrete kind.
 
 use semio_framework_value::{FromValue, ToValue};
-use semio_s_plugin_norm_app_surface::{parse_path, IdRemoval, InsertItemRule, NormEdit, NormEditRules, PathSegment, SelectorKey, SetFieldArgument, SetFieldArgumentSource, SetFieldRule};
-use crate::Din18599Mutation;
-use semio_s_artifact_norm_din18599_model::{Din18599Snapshot, EnvelopeElement, ThermalZone};
+use semio_s_plugin_norm_app_surface_live_core::{parse_path, IdRemoval, InsertItemRule, NormEdit, NormEditRules, PathSegment, SelectorKey, SetFieldArgument, SetFieldArgumentSource, SetFieldRule};
+use crate::{change_stated_zero::ChangeStatedZero, remove_stated_zero::RemoveStatedZero, Din18599Mutation};
+use semio_s_artifact_norm_din18599_model::{zero_paths, BuildingCategory, Din18599Snapshot, EnvelopeElement, ThermalZone};
+use semio_s_plugin_norm_compliance::{stated_entry, statement_edit, StatementEdit, STATED_ZERO_FIELD};
 
 /// 📚 Every path a Din18599 editor edit resolves, one rule per kind that sets, inserts or removes through it.
 pub const EDIT_RULES: NormEditRules = NormEditRules {
@@ -30,6 +31,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "heating", kind: "specify-heating-system", selectors: &[], value: "newHeating" },
         SetFieldRule { path: "dhw", kind: "specify-dhw-system", selectors: &[], value: "newDhw" },
         SetFieldRule { path: "method", kind: "change-method", selectors: &[], value: "newMethod" },
+        SetFieldRule { path: "constructionState", kind: "change-construction-state", selectors: &[], value: "newConstructionState" },
         SetFieldRule { path: "attachment", kind: "change-attachment", selectors: &[], value: "newAttachment" },
         SetFieldRule { path: "climate", kind: "update-climate", selectors: &[], value: "newClimate" },
         SetFieldRule { path: "zones[].labelEn", kind: "change-zone-label-en", selectors: &[SelectorKey::Id("zoneId")], value: "newLabelEn" },
@@ -145,8 +147,43 @@ fn collection_edit(document: &Din18599Snapshot, edit: &NormEdit) -> Option<Resul
     }
 }
 
-/// 🎯️ Resolves an editor edit into concrete kind mutations: row edits through [`collection_edit`], every other path through [`EDIT_RULES`].
+/// 0️⃣ States that the 0 of an entry is meant, or withdraws the statement: `<entry>.statedZero` set to the reason, to blank text or to null, or the row removed from `statedZeros`.
+fn statement_steps(document: &Din18599Snapshot, edit: &NormEdit) -> Option<Result<Vec<Din18599Mutation>, String>> {
+    let withdraw = |path: String| Din18599Mutation::RemoveStatedZero(RemoveStatedZero { path });
+    match edit {
+        NormEdit::SetField { path, value } => {
+            path.strip_suffix(STATED_ZERO_FIELD)?;
+            let edit = statement_edit(path, value, document.stated(), document.zero_paths(), &document.zero_entries())?;
+            Some(edit.map_err(|refusal| format!("{} / {}", refusal.en, refusal.de)).map(|edit| {
+                vec![match edit {
+                    StatementEdit::State(statement) => Din18599Mutation::ChangeStatedZero(ChangeStatedZero { path: statement.path, new_reason: statement.reason }),
+                    StatementEdit::Withdraw(path) => withdraw(path),
+                }]
+            }))
+        }
+        NormEdit::RemoveItem { path, index } if path == "statedZeros" => Some(document.stated().get(*index).map(|statement| vec![withdraw(statement.path.clone())]).ok_or_else(|| "unknown stated zero".into())),
+        _ => None,
+    }
+}
+
+/// 🖊️ Whether `path` has an editor setter: a leaf of [`EDIT_RULES`] or the statement of an entry that can be 0.
+pub fn can_set_field(path: &str) -> bool {
+    if path.ends_with(STATED_ZERO_FIELD) {
+        return stated_entry(zero_paths(BuildingCategory::NonResidential), path).is_some();
+    }
+    EDIT_RULES.can_set_field(path)
+}
+
+/// ➖️ Whether `path` has an editor removal: a row of [`EDIT_RULES`] or [`ID_REMOVALS`], or a stated zero.
+pub fn can_remove_item(path: &str) -> bool {
+    path == "statedZeros" || EDIT_RULES.can_remove_item(path, ID_REMOVALS.iter().map(|rule| rule.path))
+}
+
+/// 🎯️ Resolves an editor edit into concrete kind mutations: stated zeros through [`statement_steps`], row edits through [`collection_edit`], every other path through [`EDIT_RULES`].
 pub fn resolve_edit(document: &Din18599Snapshot, edit: &NormEdit) -> Result<Vec<Din18599Mutation>, String> {
+    if let Some(steps) = statement_steps(document, edit) {
+        return steps;
+    }
     if let NormEdit::SetField { path, value } = edit {
         if path == "renewables.windProduction" {
             let mut renewables = document.renewables.clone();

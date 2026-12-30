@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const base = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/";
+const fixture = JSON.parse(await readFile(base + "🧪️tests/🧫️fixtures/preview-refresh-retention.json", "utf8"));
+const source = await readFile(base + "🟦️.tsx", "utf8");
+const start = source.indexOf('    if (!visibility.visible) { setAddress(null); return; }'), end = source.indexOf('\n  }, [library, id, visibility]);', start);
+assert(start >= 0 && end > start);
+const body = source.slice(start, end).replace('let retry: ReturnType<typeof setTimeout> | undefined;', 'let retry;').replaceAll(': string | null', '').replaceAll(': number | null', '').replaceAll(': Uint8Array | null', '').replaceAll(' as Uint8Array<ArrayBuffer>', '');
+const effect = new Function('library', 'id', 'visibility', 'visibilityNow', 'setAddress', 'URL', 'Blob', 'setTimeout', 'clearTimeout', 'THUMBNAIL_POLICY_V1', 'thumbnailType', body);
+let listener, address = null, calls = 0; const revoked = [];
+const library = {thumbnail: async () => { if (++calls === 1) return {revision:fixture.firstRevision,bytes:new Uint8Array([1])}; throw Error('temporary read failure'); }, subscribe: value => {listener=value; return () => {};}};
+const url = {createObjectURL: () => fixture.firstAddress, revokeObjectURL: value => revoked.push(value)};
+const stop = effect(library,fixture.id,{visible:true,revision:1},{current:{revision:1}},value=>address=value,url,Blob,()=>1,()=>{},{readAttempts:2,readRetryMilliseconds:1,maximumBytes:10},()=>"image/png");
+await Promise.resolve(); await Promise.resolve(); assert.equal(address,fixture.firstAddress);
+listener({id:fixture.id,revision:fixture.notificationRevision}); await Promise.resolve(); await Promise.resolve();
+assert.equal(address,fixture.firstAddress); assert.deepEqual(revoked,[]);
+stop(); assert.deepEqual(revoked,[fixture.firstAddress]); console.log('The previous preview survives a failed same-head read and is revoked on cleanup');

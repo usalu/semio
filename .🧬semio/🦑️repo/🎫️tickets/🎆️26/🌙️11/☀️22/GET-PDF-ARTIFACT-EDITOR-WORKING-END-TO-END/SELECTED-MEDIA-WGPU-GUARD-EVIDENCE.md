@@ -1,0 +1,9 @@
+# WGPU selected native guard candidate
+
+The standard native media receipt and page hardening is mounted. The selected submit staging remains separate in `SELECTED-MEDIA-WGPU-SUBMIT-ANCHOR.mjs`, depending on the unmounted selected SPR field and its constructor staging. No changes were made to live handle-doors.
+
+`selected-media-wgpu-guard.rs` is detached candidate code, not a mounted handler: it compares controller, plugin, app, instance, document, complete revision and selected identity, and validates the bounded typed attachment descriptor, exact bytes and a safe single filename. It must be wired to the originating owned session, not a freshly selected primary session. Native identity reads expose only the u64 revision prefix, so the complete revision must also be verified by the selected reactor admission/publication and returned descriptor.
+
+The existing held-effect queue is gated by primary session; exact secondary owner capture and cancellation on owner/component retirement remain to be designed and tested. The native sink must write ordered pages to a temporary file with progress and cancellation, remove it on failure, and publish only after final owner validation. The current native save helper synchronously writes a complete byte vector and cannot supply that contract. A guarded submit alone does not close the outstanding operation if its submission receipt is malformed; safe cleanup authority must be established. Therefore no selected effect handler or sink is staged as working.
+
+`selected-media-wgpu-guard-witness.mjs` builds seven descriptor vectors with an independent JS check and extracts the actual guard into a tiny Rust executable. The JS assertions completed, but the nested light rustc registry invocation stalled; the run was cancelled and its output cleaned. The Rust executable did not run. No native build, actor lifecycle, physical retirement, or transfer proof is claimed.

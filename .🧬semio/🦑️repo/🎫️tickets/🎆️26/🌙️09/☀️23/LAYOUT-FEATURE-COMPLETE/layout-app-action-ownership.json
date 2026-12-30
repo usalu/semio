@@ -1,0 +1,12 @@
+{
+  "pageNavigation": [
+    {
+      "id": "nextPage",
+      "key": "mod+shift+arrowdown"
+    },
+    {
+      "id": "previousPage",
+      "key": "mod+shift+arrowup"
+    }
+  ]
+}

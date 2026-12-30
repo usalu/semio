@@ -1,0 +1,17 @@
+{
+  "references": ["§", "Gl.", "Abs.", "Abschn.", "Abschnitt", "Tabelle", "Tabellen", "Bild", "Anhang", "Nr.", "EN", "DIN", "VDI", "ISO", "Güte", "Werkstoff", "Festigkeitsklasse", "Klasse"],
+  "links": ["und", "bis", "oder", "sowie"],
+  "english": ["the", "and", "of", "for", "with", "without", "is", "are", "not", "must", "missing", "exceeds", "value", "unknown", "required", "should", "than", "from", "which", "does", "has", "have", "below", "above", "within", "increase", "reduce", "raise", "limit", "load", "length", "width", "thickness", "height", "applies", "only", "outside", "range", "needs", "case", "member", "section", "resistance", "demand", "design", "check", "vs", "when", "against", "governs", "governing", "per", "true", "false", "supported", "span", "filled", "welded"],
+  "texts": [
+    {"text": "F_v,Ed = 1.5 kN, F_v,Rd=2.25 kN", "names": [], "faults": ["point 1.5", "point 2.25"]},
+    {"text": "Ausnutzung 0,81 nach EN 1993-1-8 3.6 und Tabelle 8.3(14), Gl. (6.61).", "names": [], "faults": []},
+    {"text": "Güte 1.4301, Festigkeitsklasse 8.8 (EN 1996-1-1, 3.4 und 6.8), §6.1.3", "names": [], "faults": []},
+    {"text": "Dicke auf mindestens 12.5 mm erhöhen.", "names": [], "faults": ["point 12.5"]},
+    {"text": "Abstände 1,5, 2,0 mm", "names": [], "faults": ["list 2,0"]},
+    {"text": "Abstände 1,5; 2,0 mm", "names": [], "faults": []},
+    {"text": "w(1 kN)=0,8 mm vs a=1,0 mm/kN", "names": [], "faults": ["english vs"]},
+    {"text": "Die resistance ist kleiner als das Demand.", "names": [], "faults": ["english resistance", "english Demand"]},
+    {"text": "Bauteil Beam of Level 2.5 nachweisen", "names": ["Beam of Level 2.5"], "faults": []},
+    {"text": "Eingabe cases[id=of].load und simplySupported fehlt", "names": [], "faults": []}
+  ]
+}

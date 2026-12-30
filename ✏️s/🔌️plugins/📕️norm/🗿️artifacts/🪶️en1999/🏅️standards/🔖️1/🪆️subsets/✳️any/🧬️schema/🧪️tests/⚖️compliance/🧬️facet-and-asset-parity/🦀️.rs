@@ -25,6 +25,9 @@ fn bundled_example_assets_match_regenerated_dsl_and_pack() {
         let pack_path = any.join("🖼️assets").join(name).join("🎒️.pack.semio");
         let expected_dsl = encode_en1999_dsl(&snap);
         let expected_pack = semio_s_artifact_norm_en1999_io::binary::snapshot::encode_en1999_pack(&snap);
+        if std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some() {
+            std::fs::write(&pack_path, &expected_pack).expect("write the pack asset");
+        }
         let committed_dsl = std::fs::read_to_string(&dsl_path).unwrap_or_default();
         let committed_pack = std::fs::read(&pack_path).unwrap_or_default();
         assert_eq!(

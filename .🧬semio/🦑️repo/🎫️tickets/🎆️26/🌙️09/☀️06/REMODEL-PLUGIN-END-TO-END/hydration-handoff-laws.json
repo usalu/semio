@@ -1,0 +1,8 @@
+[
+  {"name":"denied","steps":["deny"],"envelope":"hydration","head":"archive","catalog":"hydration","job":"absent"},
+  {"name":"pending","steps":["begin"],"envelope":"hydration","head":"archive","catalog":"hydration","job":"constructing"},
+  {"name":"refused","steps":["begin","refuse"],"envelope":"hydration","head":"archive","catalog":"hydration","job":"absent"},
+  {"name":"accepted","steps":["begin","accept"],"envelope":"replacement","head":"replacement","catalog":"hydration","job":"accepted"},
+  {"name":"cancel-before-accept","steps":["begin","cancel"],"envelope":"hydration","head":"archive","catalog":"hydration","job":"cancelled"},
+  {"name":"cancel-after-accept","steps":["begin","accept","cancel"],"envelope":"replacement","head":"replacement","catalog":"hydration","job":"cancelling"}
+]

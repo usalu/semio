@@ -1,0 +1,1680 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs	2026-12-23 04:36:02
+@@ -161,11 +161,7 @@
+     retained_geometry_job!(ExportStep);
+             retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel_read(|kernel| {
+-            let geometry = read_geometry(input, "geometry")?;
+-            let value = semio_s_artifact_stdio_step::geometry::export_step(kernel, &[geometry]).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("step", text_dictionary(value)))
+-        })
++        direct_route::evaluate_staged("ExportStep", &self.0, input)
+     }
+ }
+ 
+@@ -175,12 +171,7 @@
+     retained_geometry_job!(ExportStl);
+     retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel_read(|kernel| {
+-            let geometry = read_geometry(input, "geometry")?;
+-            let deflection = read_channel_number(input, "deflection")?;
+-            let data = kernel.export_stl(&[geometry], deflection).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("stl", text_dictionary(encode_base64(&data))))
+-        })
++        direct_route::evaluate_staged("ExportStl", &self.0, input)
+     }
+ }
+ 
+@@ -190,12 +181,7 @@
+     retained_geometry_job!(ExportObj);
+     retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel_read(|kernel| {
+-            let geometry = read_geometry(input, "geometry")?;
+-            let deflection = read_channel_number(input, "deflection")?;
+-            let value = kernel.export_obj(&[geometry], deflection).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("obj", text_dictionary(value)))
+-        })
++        direct_route::evaluate_staged("ExportObj", &self.0, input)
+     }
+ }
+ 
+@@ -205,11 +191,7 @@
+     retained_geometry_job!(ImportStep);
+             retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
+-            let data = read_text(input, "data")?;
+-            let (handle, adjustments) = semio_s_artifact_stdio_step::geometry::import_step_solid(kernel, &data).map_err(|error| map_kernel_error(&error))?;
+-            Ok(with_notices(channel_output("geometry", geometry_dict(kernel, &handle)?), &adjustments.iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>()))
+-        })
++        direct_route::evaluate_staged("ImportStep", &self.0, input)
+     }
+ }
+ 
+@@ -219,12 +201,7 @@
+     retained_geometry_job!(ImportStl);
+     retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
+-            let data = decode_base64(&read_text(input, "data")?)?;
+-            let tolerance = read_channel_number(input, "tolerance")?;
+-            let handle = kernel.import_stl(&data, tolerance).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("geometry", geometry_dict(kernel, &handle)?))
+-        })
++        direct_route::evaluate_staged("ImportStl", &self.0, input)
+     }
+ }
+ 
+@@ -234,12 +211,7 @@
+     retained_geometry_job!(ImportObj);
+     retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
+-            let data = read_text(input, "data")?;
+-            let tolerance = read_channel_number(input, "tolerance")?;
+-            let handle = kernel.import_obj(&data, tolerance).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("geometry", geometry_dict(kernel, &handle)?))
+-        })
++        direct_route::evaluate_staged("ImportObj", &self.0, input)
+     }
+ }
+ 
+@@ -249,12 +221,7 @@
+     geo_operation!(@plan ExportDwg);
+     retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel_read(|kernel| {
+-            let geometry = read_geometry(input, "geometry")?;
+-            let deflection = read_channel_number(input, "deflection")?;
+-            let data = semio_s_artifact_stdio_semio_brep_export::dwg::export(kernel, &[geometry], deflection).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("dwg", text_dictionary(encode_base64(&data))))
+-        })
++        direct_route::evaluate_staged("ExportDwg", &self.0, input)
+     }
+ }
+ 
+@@ -264,12 +231,7 @@
+     geo_operation!(@plan ImportDwg);
+     retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel(|kernel| {
+-            let data = decode_base64(&read_text(input, "data")?)?;
+-            let tolerance = read_channel_number(input, "tolerance")?;
+-            let handle = semio_s_artifact_stdio_semio_brep_import::dwg::import(kernel, &data, tolerance).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("geometry", geometry_dict(kernel, &handle)?))
+-        })
++        direct_route::evaluate_staged("ImportDwg", &self.0, input)
+     }
+ }
+ // #endregion 🔖️IO
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📂️exchange/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📂️exchange/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📂️exchange/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📂️exchange/🦀️.rs	2026-12-23 04:36:02
+@@ -1,8 +1,219 @@
+ //! 📂️ Stepped plans behind the import, export, sew, heal, face-from-wire and conversion operators. Keys: ImportStep, ImportObj, ImportStl, ImportDwg, ExportStep, ExportObj, ExportStl, ExportDwg, Sew, Heal, ConicFace, PlanarConicFace, PlanarFacePoints, ConvertToNurbs.
++//!
++//! The six exchange formats and DWG run here alone: the direct path drains the same stages the retained path steps.
+ 
+-use super::super::staged::Plan;
++use neural_engine::{Dictionary, EvalError};
++use semio_framework_3d_brep_engine::{Brep, GeometryHandle, SteppedMeshExport, SteppedMeshImport};
++use semio_framework_mesh_engine::io::binary::BinaryStlWriter;
++use semio_framework_mesh_engine::io::text::ObjTextWriter;
++use semio_framework_mesh_engine::MeshData;
++use semio_framework_value::DslValue;
++use semio_os_flow_mesh::{decode_base64, encode_base64};
++use semio_s_artifact_stdio_step_geometry::geometry::{StepExport, StepSolidImport};
++use semio_s_spatial_kernel_semio_session::{map_kernel_error, read_channel_number, read_geometry, read_text};
+ 
++use super::super::staged::{noticed, object, text, Ledger, Plan, Stages};
++
++const RECORDS: usize = 4096;
++const BASE64_BYTES: usize = 48 * 1024;
++
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+-pub(super) fn plan(_operation: &str) -> Option<Plan> {
+-    None
++pub(super) fn plan(operation: &str) -> Option<Plan> {
++    match operation {
++        "ExportStep" => Some(export_step as Plan),
++        "ExportStl" => Some(export_stl as Plan),
++        "ExportObj" => Some(export_obj as Plan),
++        "ExportDwg" => Some(export_dwg as Plan),
++        "ImportStep" => Some(import_step as Plan),
++        "ImportStl" => Some(import_stl as Plan),
++        "ImportObj" => Some(import_obj as Plan),
++        "ImportDwg" => Some(import_dwg as Plan),
++        _ => None,
++    }
++}
++
++struct StepText {
++    shape: GeometryHandle,
++    export: Option<StepExport>,
++}
++
++impl Stages for StepText {
++    fn step(&mut self, kernel: &mut Brep, _: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        let Some(export) = self.export.as_mut() else {
++            self.export = Some(StepExport::new(kernel, std::slice::from_ref(&self.shape)).map_err(|error| map_kernel_error(&error))?);
++            return Ok(None);
++        };
++        Ok(export.step(kernel).map_err(|error| map_kernel_error(&error))?.map(|document| object([("step", text(document))])))
++    }
++
++    fn remaining(&self) -> usize {
++        self.export.as_ref().map_or(2, StepExport::remaining)
++    }
++}
++
++fn export_step(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    Ok(Box::new(StepText { shape: read_geometry(input, "geometry")?, export: None }))
++}
++
++enum Encoding {
++    Stl { writer: BinaryStlWriter, bytes: Vec<u8> },
++    Obj { writer: ObjTextWriter, document: String },
++    Dwg,
++    Base64 { channel: &'static str, bytes: Vec<u8>, encoded: String },
++}
++
++enum Meshing {
++    Planned,
++    Tessellating(SteppedMeshExport),
++    Encoding(MeshData),
++}
++
++struct MeshText {
++    shape: GeometryHandle,
++    deflection: f64,
++    meshing: Meshing,
++    encoding: Encoding,
++}
++
++impl Stages for MeshText {
++    fn step(&mut self, kernel: &mut Brep, _: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        if let Encoding::Base64 { channel, bytes, encoded } = &mut self.encoding {
++            let done = encoded.len() / 4 * 3;
++            let end = bytes.len().min(done + BASE64_BYTES);
++            encoded.push_str(&encode_base64(&bytes[done..end]));
++            return Ok((end == bytes.len()).then(|| object([(*channel, text(std::mem::take(encoded)))])));
++        }
++        let mesh = match &mut self.meshing {
++            Meshing::Planned => {
++                self.meshing = Meshing::Tessellating(kernel.plan_mesh_tessellation(std::slice::from_ref(&self.shape), self.deflection).map_err(|error| map_kernel_error(&error))?);
++                return Ok(None);
++            }
++            Meshing::Tessellating(export) => {
++                if let Some(mesh) = kernel.step_mesh_tessellation(export).map_err(|error| map_kernel_error(&error))? {
++                    self.meshing = Meshing::Encoding(mesh);
++                }
++                return Ok(None);
++            }
++            Meshing::Encoding(mesh) => mesh,
++        };
++        match &mut self.encoding {
++            Encoding::Stl { writer, bytes } => {
++                if mesh.indices.len() < 3 {
++                    return Err(map_kernel_error(&semio_framework_3d_brep_engine::BrepError::Operation("invalid input: mesh has no triangles".into())));
++                }
++                if writer.step(mesh, bytes, RECORDS) {
++                    let bytes = std::mem::take(bytes);
++                    self.encoding = Encoding::Base64 { channel: "stl", bytes, encoded: String::new() };
++                }
++                Ok(None)
++            }
++            Encoding::Obj { writer, document } => Ok(writer.step(mesh, "mesh", document, RECORDS).then(|| object([("obj", text(std::mem::take(document)))]))),
++            Encoding::Dwg => {
++                let bytes = semio_s_artifact_stdio_semio_brep_export::dwg::encode(mesh).map_err(|error| map_kernel_error(&error))?;
++                self.encoding = Encoding::Base64 { channel: "dwg", bytes, encoded: String::new() };
++                Ok(None)
++            }
++            Encoding::Base64 { .. } => unreachable!("handled above"),
++        }
++    }
++
++    fn remaining(&self) -> usize {
++        match (&self.encoding, &self.meshing) {
++            (Encoding::Base64 { bytes, encoded, .. }, _) => bytes.len().saturating_sub(encoded.len() / 4 * 3) / BASE64_BYTES + 1,
++            (_, Meshing::Planned) => 3,
++            (_, Meshing::Tessellating(export)) => export.remaining() + 2,
++            (_, Meshing::Encoding(mesh)) => mesh.indices.len() / 3 / RECORDS + 2,
++        }
++    }
++}
++
++fn mesh_text(input: &Dictionary, encoding: Encoding) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    let deflection = read_channel_number(input, "deflection")?;
++    Ok(Box::new(MeshText { shape, deflection, meshing: Meshing::Planned, encoding }))
++}
++
++fn export_stl(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    mesh_text(input, Encoding::Stl { writer: BinaryStlWriter::default(), bytes: Vec::new() })
++}
++
++fn export_obj(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    mesh_text(input, Encoding::Obj { writer: ObjTextWriter::default(), document: String::new() })
++}
++
++fn export_dwg(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    mesh_text(input, Encoding::Dwg)
++}
++
++struct StepShape {
++    data: String,
++    import: StepSolidImport,
++}
++
++impl Stages for StepShape {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        let Some((handle, adjustments)) = self.import.step(kernel, &self.data).map_err(|error| map_kernel_error(&error))? else { return Ok(None) };
++        let notices: Vec<_> = adjustments.iter().map(|adjustment| adjustment.notice()).collect();
++        Ok(Some(noticed(object([("geometry", ledger.publish(kernel, handle)?)]), &notices)))
++    }
++
++    fn remaining(&self) -> usize {
++        self.import.remaining()
++    }
++}
++
++fn import_step(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    Ok(Box::new(StepShape { data: read_text(input, "data")?, import: StepSolidImport::default() }))
++}
++
++enum MeshSource {
++    Stl(Vec<u8>),
++    Obj(String),
++    Dwg(Vec<u8>),
++}
++
++struct MeshShape {
++    tolerance: f64,
++    source: Option<MeshSource>,
++    import: Option<SteppedMeshImport>,
++}
++
++impl Stages for MeshShape {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        if let Some(source) = self.source.take() {
++            let import = match source {
++                MeshSource::Stl(data) => SteppedMeshImport::stl(data, self.tolerance),
++                MeshSource::Obj(data) => Ok(SteppedMeshImport::obj(data, self.tolerance)),
++                MeshSource::Dwg(data) => semio_s_artifact_stdio_semio_brep_import::dwg::decode(&data).map(|mesh| SteppedMeshImport::mesh(&mesh, self.tolerance)),
++            };
++            self.import = Some(import.map_err(|error| map_kernel_error(&error))?);
++            return Ok(None);
++        }
++        let import = self.import.as_mut().ok_or_else(|| EvalError::InvalidInput("the computation could not be prepared".into()))?;
++        let Some(handle) = import.step(kernel).map_err(|error| map_kernel_error(&error))? else { return Ok(None) };
++        Ok(Some(object([("geometry", ledger.publish(kernel, handle)?)])))
++    }
++
++    fn remaining(&self) -> usize {
++        2
++    }
++}
++
++fn mesh_shape(input: &Dictionary, source: MeshSource) -> Result<Box<dyn Stages>, EvalError> {
++    Ok(Box::new(MeshShape { tolerance: read_channel_number(input, "tolerance")?, source: Some(source), import: None }))
++}
++
++fn import_stl(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let data = decode_base64(&read_text(input, "data")?)?;
++    mesh_shape(input, MeshSource::Stl(data))
++}
++
++fn import_obj(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let data = read_text(input, "data")?;
++    mesh_shape(input, MeshSource::Obj(data))
++}
++
++fn import_dwg(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let data = decode_base64(&read_text(input, "data")?)?;
++    mesh_shape(input, MeshSource::Dwg(data))
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs	2026-12-23 04:36:02
+@@ -24,6 +24,12 @@
+     [transforms::plan, sweeps::plan, features::plan, measures::plan, exchange::plan, curves::plan].into_iter().find_map(|family| family(operation))
+ }
+ 
++/// ☝️ The direct evaluation of an operation that exists only as stages: they are drained in one call.
++pub(crate) fn evaluate_staged(operation: &str, session: &Session, input: &neural_engine::Dictionary) -> Result<neural_engine::Dictionary, EvalError> {
++    let plan = plan(operation).ok_or_else(|| EvalError::InvalidInput(format!("{operation} has no stepped plan")))?;
++    Staged::new(session, plan).evaluate(input)
++}
++
+ /// 📏️ Bounds the size of the operator a route of `Whole` builds.
+ pub(crate) fn operator_bytes<Whole>() -> usize {
+     size_of::<Whole>().max(size_of::<Staged>())
+@@ -51,6 +57,28 @@
+     CertifiedRoutesOnly(CERTIFIED_ONLY.replace(true))
+ }
+ 
++#[cfg(feature = "testkit")]
++thread_local! {
++    static DIRECT_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}
++
++/// 🧪️ Restores the certified jobs in front of the direct route when dropped.
++#[cfg(feature = "testkit")]
++pub struct DirectRoutesOnly(bool);
++
++#[cfg(feature = "testkit")]
++impl Drop for DirectRoutesOnly {
++    fn drop(&mut self) {
++        DIRECT_ONLY.set(self.0);
++    }
++}
++
++/// 🧪️ Admits the direct route alone on this thread, for the laws of the stages behind a certified job that would accept.
++#[cfg(feature = "testkit")]
++pub fn direct_routes_only() -> DirectRoutesOnly {
++    DirectRoutesOnly(DIRECT_ONLY.replace(true))
++}
++
+ /// 🧪️ Whether a family declares a stepped plan for `operation`.
+ #[cfg(feature = "testkit")]
+ pub fn direct_route_is_stepped(operation: &str) -> bool {
+@@ -71,8 +99,13 @@
+     if CERTIFIED_ONLY.get() {
+         return certified(input, grant);
+     }
+-    admit_with_direct_route(input, grant, whole_bytes.max(size_of::<Staged>()), certified, || match plan(operation) {
++    let direct = || match plan(operation) {
+         Some(plan) => DirectRoute::Stepped(Box::new(Staged::new(session, plan))),
+         None => DirectRoute::Whole(whole()),
+-    })
++    };
++    #[cfg(feature = "testkit")]
++    if DIRECT_ONLY.get() {
++        return neural_engine::admit_route(direct(), input, grant);
++    }
++    admit_with_direct_route(input, grant, whole_bytes.max(size_of::<Staged>()), certified, direct)
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:36:02
+@@ -274,7 +274,7 @@
+ #[path = "🛟️direct-route/🦀️.rs"]
+ mod direct_route;
+ #[cfg(feature = "testkit")]
+-pub use direct_route::{certified_routes_only, direct_route_is_stepped, CertifiedRoutesOnly};
++pub use direct_route::{certified_routes_only, direct_route_is_stepped, direct_routes_only, CertifiedRoutesOnly, DirectRoutesOnly};
+ #[path = "🗺️planes/🦀️.rs"]
+ pub mod planes;
+ #[path = "〽️paths/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json	2026-12-23 04:36:02
+@@ -1,12 +1,12 @@
+ {"cases":[
+- {"operator":"brep.io.exportStep","key":"ExportStep","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+- {"operator":"brep.io.exportStl","key":"ExportStl","stepped":false,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
+- {"operator":"brep.io.exportObj","key":"ExportObj","stepped":false,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
+- {"operator":"brep.io.exportDwg","key":"ExportDwg","stepped":false,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
+- {"operator":"brep.io.importStep","key":"ImportStep","stepped":false,"inputs":{"data":{"output":{"operator":"brep.io.exportStep","inputs":{"geometry":{"shape":"turned"}}}}}},
+- {"operator":"brep.io.importStl","key":"ImportStl","stepped":false,"inputs":{"data":{"output":{"operator":"brep.io.exportStl","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+- {"operator":"brep.io.importObj","key":"ImportObj","stepped":false,"inputs":{"data":{"output":{"operator":"brep.io.exportObj","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+- {"operator":"brep.io.importDwg","key":"ImportDwg","stepped":false,"inputs":{"data":{"output":{"operator":"brep.io.exportDwg","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
++ {"operator":"brep.io.exportStep","key":"ExportStep","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.io.exportStl","key":"ExportStl","stepped":true,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
++ {"operator":"brep.io.exportObj","key":"ExportObj","stepped":true,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
++ {"operator":"brep.io.exportDwg","key":"ExportDwg","stepped":true,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
++ {"operator":"brep.io.importStep","key":"ImportStep","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportStep","inputs":{"geometry":{"shape":"turned"}}}}}},
++ {"operator":"brep.io.importStl","key":"ImportStl","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportStl","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
++ {"operator":"brep.io.importObj","key":"ImportObj","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportObj","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
++ {"operator":"brep.io.importDwg","key":"ImportDwg","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportDwg","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+  {"operator":"brep.util.sew","key":"Sew","stepped":false,"inputs":{"faces":{"faces":"turned"},"tolerance":1e-06}},
+  {"operator":"brep.util.heal","key":"Heal","stepped":false,"inputs":{"geometry":{"shape":"turned"},"tolerance":1e-06}},
+  {"operator":"brep.util.faceFromWire","key":"ConicFace","stepped":false,"inputs":{"wire":{"shape":"spline"}}},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-exchange.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-exchange.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-exchange.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-exchange.json	2026-12-23 04:36:06
+@@ -0,0 +1,18 @@
++{
++ "box": { "width": 1, "depth": 2, "height": 3 },
++ "deflection": 0.1,
++ "oracle": { "faces": 6, "triangles": 12, "stlBytes": 684, "stlBase64Characters": 912, "volume": 6 },
++ "minimumTurns": 4,
++ "exports": [
++  { "operator": "brep.io.exportStep", "channel": "step" },
++  { "operator": "brep.io.exportStl", "channel": "stl" },
++  { "operator": "brep.io.exportObj", "channel": "obj" },
++  { "operator": "brep.io.exportDwg", "channel": "dwg" }
++ ],
++ "imports": [
++  { "operator": "brep.io.importStep", "source": "brep.io.exportStep", "channel": "step" },
++  { "operator": "brep.io.importStl", "source": "brep.io.exportStl", "channel": "stl" },
++  { "operator": "brep.io.importObj", "source": "brep.io.exportObj", "channel": "obj" },
++  { "operator": "brep.io.importDwg", "source": "brep.io.exportDwg", "channel": "dwg" }
++ ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:36:06
+@@ -268,3 +268,79 @@
+     });
+     announced_then_cancelled(Box::new(staged), &STAGED_CALLS, 97217);
+ }
++
++/// 🪜️ Drives one retained evaluation, cancelling after `cancel_after` working turns; answers the turns and the outputs.
++fn turns(registry: &Registry, operator: &str, input: Dictionary, caller: &mut OriginalJobFixtureCaller, cancel_after: usize) -> (usize, Option<neural_engine::ColdOwner<Dictionary>>) {
++    let mut input = Some(input);
++    let mut plan = OperatorPlanCursor::new();
++    let mut job = Some((0..10000).find_map(|_| match registry.dispatch_job(operator, &mut input, &mut plan, stock()).unwrap() {
++        OperatorPlanStep::Working => None,
++        OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => Some(job),
++        _ => panic!("{operator} must have a retained route"),
++    }).unwrap_or_else(|| panic!("{operator} never admitted")));
++    let (mut working, mut output, mut ended) = (0, None, false);
++    for _ in 0..200000 {
++        if working == cancel_after {
++            job.as_mut().unwrap().cancel();
++        }
++        caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            match job.as_mut().unwrap().step(cx) {
++                Ok((OperatorJobStep::Done(done), _)) => (output, ended) = (Some(done), true),
++                Ok((OperatorJobStep::Working(_), _)) => working += 1,
++                Ok((OperatorJobStep::Cancelled(_), _)) => ended = true,
++                Err(failure) => panic!("{operator}: {failure:?}"),
++                Ok(_) => {}
++            }
++            Ok(())
++        }))).unwrap();
++        if ended {
++            break;
++        }
++    }
++    assert!(ended, "{operator} never ended");
++    let (mut born, mut free) = (0, 0);
++    close_live_job(&mut job, caller, &mut born, &mut free);
++    (working, output.map(neural_engine::ColdOwner::new))
++}
++
++#[test]
++fn exchange_is_stepped_matches_the_direct_bytes_and_leaves_nothing_when_cancelled() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️stepped-exchange.json")).unwrap();
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97216), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let side = |name: &str| number(fixture["box"][name].as_f64().unwrap());
++    let cube = registry.dispatch_cold("brep.prim3d.box", Dictionary::new().insert("width", side("width")).insert("depth", side("depth")).insert("height", side("height"))).unwrap();
++    let cube = first_value(&cube);
++    let exported = |output: &Dictionary, channel: &str| output.get(channel).and_then(|value| value.as_dictionary()).and_then(|value| value.get("value")).and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).expect("an export text").to_string();
++    let source = || Dictionary::new().insert("geometry", cube.clone()).insert("deflection", number(fixture["deflection"].as_f64().unwrap()));
++    let minimum = fixture["minimumTurns"].as_u64().unwrap() as usize;
++    let mut texts = std::collections::BTreeMap::new();
++    for row in fixture["exports"].as_array().unwrap() {
++        let (operator, channel) = (row["operator"].as_str().unwrap(), row["channel"].as_str().unwrap());
++        let direct = exported(&registry.dispatch_cold(operator, source()).unwrap(), channel);
++        let (working, output) = turns(&registry, operator, source(), &mut caller, usize::MAX);
++        assert!(working >= minimum, "{operator} ran in {working} turns");
++        assert_eq!(exported(&output.expect("an export"), channel), direct, "{operator}");
++        texts.insert(channel.to_string(), direct);
++    }
++    assert_eq!(texts["step"].matches("ADVANCED_FACE").count() as u64, fixture["oracle"]["faces"].as_u64().unwrap());
++    assert_eq!(texts["stl"].len() as u64, fixture["oracle"]["stlBase64Characters"].as_u64().unwrap());
++    let live = || session.with_kernel(|kernel| Ok(kernel.live_handles())).unwrap();
++    for row in fixture["imports"].as_array().unwrap() {
++        let operator = row["operator"].as_str().unwrap();
++        let data = Value::Dictionary(Dictionary::with_schema("text").insert("value", Value::Atom(Atom::String(texts[row["channel"].as_str().unwrap()].clone()))));
++        let input = || Dictionary::new().insert("data", data.clone()).insert("tolerance", number(0.0));
++        let before = live();
++        let (_, cancelled) = turns(&registry, operator, input(), &mut caller, 2);
++        assert!(cancelled.is_none(), "{operator} finished before the cancel");
++        assert_eq!(live(), before, "{operator} left handles behind");
++        let (working, output) = turns(&registry, operator, input(), &mut caller, usize::MAX);
++        assert!(working >= minimum, "{operator} ran in {working} turns");
++        let volume = registry.dispatch_cold("brep.measure.volume", Dictionary::new().insert("geometry", first_value(&output.expect("an import")))).unwrap();
++        let volume = semio_s_spatial_kernel_semio_session::read_channel_number(&volume, "volume").unwrap();
++        assert!((volume - fixture["oracle"]["volume"].as_f64().unwrap()).abs() < 1e-4, "{operator}: volume {volume}");
++    }
++    caller.retire(stock());
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🪜️stepped-exchange.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🪜️stepped-exchange.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🪜️stepped-exchange.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🪜️stepped-exchange.test.ts	2026-12-23 04:36:06
+@@ -0,0 +1,35 @@
++import { expect, test } from "bun:test";
++import { BoxGeometry, Mesh, Vector3 } from "three";
++import { OBJExporter } from "three/examples/jsm/exporters/OBJExporter.js";
++import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
++import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
++import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
++import fixture from "./🔣️stepped-exchange.json";
++
++const { width, depth, height } = fixture.box;
++const box = new Mesh(new BoxGeometry(width, depth, height));
++
++const volume = (positions: ArrayLike<number>) => {
++  let sum = 0;
++  for (let index = 0; index < positions.length; index += 9) {
++    const [a, b, c] = [0, 3, 6].map((corner) => new Vector3(positions[index + corner], positions[index + corner + 1], positions[index + corner + 2]));
++    sum += a!.dot(b!.cross(c!)) / 6;
++  }
++  return Math.abs(sum);
++};
++
++test("Three writes and reads the binary STL sizes the stepped export answers", () => {
++  const bytes = new STLExporter().parse(box, { binary: true }) as DataView;
++  expect(bytes.byteLength).toBe(fixture.oracle.stlBytes);
++  expect(Buffer.from(bytes.buffer).toString("base64").length).toBe(fixture.oracle.stlBase64Characters);
++  const read = new STLLoader().parse(bytes.buffer as ArrayBuffer).getAttribute("position");
++  expect(read.count / 3).toBe(fixture.oracle.triangles);
++  expect(volume(read.array)).toBeCloseTo(fixture.oracle.volume, 6);
++});
++
++test("Three reads the same box from OBJ", () => {
++  const read = new OBJLoader().parse(new OBJExporter().parse(box)).children[0] as Mesh;
++  const positions = read.geometry.getAttribute("position");
++  expect(positions.count / 3).toBe(fixture.oracle.triangles);
++  expect(volume(positions.array)).toBeCloseTo(fixture.oracle.volume, 6);
++});
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/✍️writer/🦀️.rs	2026-12-23 04:36:02
+@@ -187,18 +187,12 @@
+         id
+     }
+ 
+-    /// 🧵️ One `EDGE_BASED_WIREFRAME_MODEL` with a connected edge set per wire, keeping every edge's exact curve and trim.
+-    pub(super) fn write_wireframe(&mut self, body: &Body, wires: &[Vec<EdgeId>]) -> Result<u64, StepError> {
+-        let mut sets = Vec::with_capacity(wires.len());
+-        for wire in wires {
+-            let edges = wire.iter().map(|edge| self.write_edge_curve(body, *edge).map(|id| format!("#{id}"))).collect::<Result<Vec<_>, _>>()?;
+-            let set = self.next_id();
+-            self.write_entity(set, "CONNECTED_EDGE_SET", &format!("'', ({}))", edges.join(", ")));
+-            sets.push(format!("#{set}"));
+-        }
+-        let model = self.next_id();
+-        self.write_entity(model, "EDGE_BASED_WIREFRAME_MODEL", &format!("'', ({}))", sets.join(", ")));
+-        Ok(model)
++    /// 🧵️ One connected edge set of a wire, keeping every edge's exact curve and trim.
++    fn write_wire_set(&mut self, body: &Body, wire: &[EdgeId]) -> Result<String, StepError> {
++        let edges = wire.iter().map(|edge| self.write_edge_curve(body, *edge).map(|id| format!("#{id}"))).collect::<Result<Vec<_>, _>>()?;
++        let set = self.next_id();
++        self.write_entity(set, "CONNECTED_EDGE_SET", &format!("'', ({}))", edges.join(", ")));
++        Ok(format!("#{set}"))
+     }
+ 
+     fn write_edge_loop(&mut self, body: &Body, loop_id: semio_framework_3d_brep_representation::arena::LoopId) -> Result<u64, StepError> {
+@@ -315,37 +309,6 @@
+         Ok(advanced_face)
+     }
+ 
+-    fn write_shell(&mut self, body: &Body, shell_id: semio_framework_3d_brep_representation::arena::ShellId) -> Result<u64, StepError> {
+-        let shell = body.shells.get(shell_id).ok_or(StepError::Syntax("missing shell".to_string()))?;
+-        let mut face_step_ids = Vec::new();
+-        for &face_id in &shell.faces {
+-            face_step_ids.push(self.write_face(body, face_id)?);
+-        }
+-        let refs: Vec<String> = face_step_ids.iter().map(|id| format!("#{id}")).collect();
+-        let closed_shell = self.next_id();
+-        self.write_entity(closed_shell, "CLOSED_SHELL", &format!("'', ({}))", refs.join(", ")));
+-        Ok(closed_shell)
+-    }
+-
+-    pub(super) fn write_solid(&mut self, body: &Body, solid_id: SolidId) -> Result<u64, StepError> {
+-        let solid = body.solids.get(solid_id).ok_or(StepError::Syntax("missing solid".to_string()))?;
+-        let shell = self.write_shell(body, solid.outer)?;
+-        let brep = self.next_id();
+-        if solid.inners.is_empty() {
+-            self.write_entity(brep, "MANIFOLD_SOLID_BREP", &format!("'', #{shell})"));
+-            return Ok(brep);
+-        }
+-        let mut voids = Vec::new();
+-        for &inner in &solid.inners {
+-            let void_shell = self.write_shell(body, inner)?;
+-            let oriented = self.next_id();
+-            self.write_entity(oriented, "ORIENTED_CLOSED_SHELL", &format!("'', *, #{void_shell}, .T.)"));
+-            voids.push(format!("#{oriented}"));
+-        }
+-        self.write_entity(brep, "BREP_WITH_VOIDS", &format!("'', #{shell}, ({}))", voids.join(", ")));
+-        Ok(brep)
+-    }
+-
+     pub(super) fn finish(self) -> String {
+         let mut out = String::new();
+         let _ = writeln!(out, "ISO-10303-21;");
+@@ -359,6 +322,113 @@
+         let _ = writeln!(out, "ENDSEC;");
+         let _ = writeln!(out, "END-ISO-10303-21;");
+         out
++    }
++}
++
++/// 🪜️ A STEP document written one face, wire or closing record per turn.
++pub(super) struct StepTextWrite {
++    context: StepWriteContext,
++    solids: Vec<SolidId>,
++    wires: Vec<Vec<EdgeId>>,
++    length_prefix: &'static str,
++    head: Option<(u64, ApplicationIds, ProductIds)>,
++    solid: usize,
++    shell: usize,
++    faces: Vec<String>,
++    outer: u64,
++    voids: Vec<String>,
++    breps: Vec<u64>,
++    sets: Vec<String>,
++    remaining: usize,
++}
++
++impl StepTextWrite {
++    /// 🕸️ Solids are written as advanced B-rep, wires beside them as an edge-based wireframe.
++    pub(super) fn new(solids: Vec<SolidId>, wires: Vec<Vec<EdgeId>>, length_prefix: &'static str) -> Self {
++        Self { context: StepWriteContext::new(), solids, wires, length_prefix, head: None, solid: 0, shell: 0, faces: Vec::new(), outer: 0, voids: Vec::new(), breps: Vec::new(), sets: Vec::new(), remaining: 1 }
++    }
++
++    /// 📈️ Turns still known to be ahead.
++    pub(super) fn remaining(&self) -> usize {
++        self.remaining
++    }
++
++    /// 👣️ Writes the next record group; answers the document once.
++    pub(super) fn step(&mut self, body: &Body) -> Result<Option<String>, StepError> {
++        let Some((representation_context, application, product)) = self.head.as_ref().map(|(context, application, product)| (*context, *application, product.definition)) else {
++            return self.open(body).map(|()| None);
++        };
++        self.remaining = self.remaining.saturating_sub(1).max(1);
++        if let Some(&solid_id) = self.solids.get(self.solid) {
++            let solid = body.solids.get(solid_id).ok_or(StepError::Syntax("missing solid".to_string()))?;
++            let shell_id = if self.shell == 0 { solid.outer } else { solid.inners[self.shell - 1] };
++            let shell = body.shells.get(shell_id).ok_or(StepError::Syntax("missing shell".to_string()))?;
++            if let Some(&face) = shell.faces.get(self.faces.len()) {
++                let face = self.context.write_face(body, face)?;
++                self.faces.push(format!("#{face}"));
++                return Ok(None);
++            }
++            let closed = self.context.next_id();
++            self.context.write_entity(closed, "CLOSED_SHELL", &format!("'', ({}))", std::mem::take(&mut self.faces).join(", ")));
++            if self.shell == 0 {
++                self.outer = closed;
++            } else {
++                let oriented = self.context.next_id();
++                self.context.write_entity(oriented, "ORIENTED_CLOSED_SHELL", &format!("'', *, #{closed}, .T.)"));
++                self.voids.push(format!("#{oriented}"));
++            }
++            if self.shell < solid.inners.len() {
++                self.shell += 1;
++                return Ok(None);
++            }
++            let brep = self.context.next_id();
++            if self.voids.is_empty() {
++                self.context.write_entity(brep, "MANIFOLD_SOLID_BREP", &format!("'', #{})", self.outer));
++            } else {
++                self.context.write_entity(brep, "BREP_WITH_VOIDS", &format!("'', #{}, ({}))", self.outer, std::mem::take(&mut self.voids).join(", ")));
++            }
++            self.breps.push(brep);
++            self.shell = 0;
++            self.solid += 1;
++            return Ok(None);
++        }
++        if let Some(wire) = self.wires.get(self.sets.len()) {
++            let set = self.context.write_wire_set(body, wire)?;
++            self.sets.push(set);
++            return Ok(None);
++        }
++        Ok(Some(self.close(representation_context, application, ProductIds { definition: product })))
++    }
++
++    fn open(&mut self, body: &Body) -> Result<(), StepError> {
++        if self.solids.is_empty() && self.wires.is_empty() {
++            return Err(StepError::Syntax("no shapes to export".to_string()));
++        }
++        let representation_context = self.context.write_geometric_context(self.length_prefix);
++        let application = self.context.write_application();
++        let product = self.context.write_product(application, "semio_solid");
++        self.head = Some((representation_context, application, product));
++        let shells = self.solids.iter().filter_map(|id| body.solids.get(*id)).flat_map(|solid| std::iter::once(solid.outer).chain(solid.inners.iter().copied()));
++        self.remaining = shells.filter_map(|id| body.shells.get(id)).map(|shell| shell.faces.len() + 1).sum::<usize>() + self.wires.len() + 1;
++        Ok(())
++    }
++
++    fn close(&mut self, representation_context: u64, application: ApplicationIds, product: ProductIds) -> String {
++        let mut representations = Vec::new();
++        if let Some(&first) = self.breps.first() {
++            representations.push(("ADVANCED_BREP_SHAPE_REPRESENTATION", first));
++        }
++        if !self.sets.is_empty() {
++            let model = self.context.next_id();
++            self.context.write_entity(model, "EDGE_BASED_WIREFRAME_MODEL", &format!("'', ({}))", self.sets.join(", ")));
++            representations.push(("EDGE_BASED_WIREFRAME_SHAPE_REPRESENTATION", model));
++        }
++        self.context.write_shape(product, representation_context, &representations);
++        for (index, &brep) in self.breps.iter().enumerate().skip(1) {
++            let product = self.context.write_product(application, &format!("semio_solid_{}", index + 1));
++            self.context.write_shape(product, representation_context, &[("ADVANCED_BREP_SHAPE_REPRESENTATION", brep)]);
++        }
++        std::mem::replace(&mut self.context, StepWriteContext::new()).finish()
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs	2026-12-23 04:36:02
+@@ -15,62 +15,106 @@
+     ids
+ }
+ 
+-pub(super) struct StepBuilder<'a> {
+-    pub(super) body: &'a mut Body,
+-    pub(super) entities: &'a HashMap<u64, StepEntity>,
+-    pub(super) rec: &'a mut OpRecorder,
++/// 🪜️ The solids of one document built one face per turn.
++pub(super) struct StepBuild {
++    pub(super) body: Body,
++    pub(super) entities: HashMap<u64, StepEntity>,
++    rec: OpRecorder,
+     vertex_cache: HashMap<u64, VertexId>,
+     edge_cache: HashMap<u64, EdgeId>,
+-    tol: Tol,
++    solids: Vec<u64>,
++    solid: usize,
++    shells: Vec<(u64, bool)>,
++    shell: usize,
++    faces: Vec<u64>,
++    face_ids: Vec<FaceId>,
++    built: Vec<semio_framework_3d_brep_representation::arena::ShellId>,
+ }
+ 
+-impl<'a> StepBuilder<'a> {
+-    pub(super) fn new(body: &'a mut Body, entities: &'a HashMap<u64, StepEntity>, rec: &'a mut OpRecorder) -> Self {
+-        Self { body, entities, rec, vertex_cache: HashMap::new(), edge_cache: HashMap::new(), tol: Tol::DEFAULT }
++impl StepBuild {
++    pub(super) fn new(entities: HashMap<u64, StepEntity>) -> Self {
++        let solids = solid_ids(&entities);
++        Self { body: Body::new(), entities, rec: OpRecorder::new(), vertex_cache: HashMap::new(), edge_cache: HashMap::new(), solids, solid: 0, shells: Vec::new(), shell: 0, faces: Vec::new(), face_ids: Vec::new(), built: Vec::new() }
+     }
+ 
+-    pub(super) fn build_all_solids(&mut self) -> Result<(), StepError> {
+-        for brep_id in solid_ids(self.entities) {
+-            self.build_solid(brep_id)?;
+-        }
+-        Ok(())
++    /// 📈️ Solids still to build, or faces left in the current shell.
++    pub(super) fn remaining(&self) -> usize {
++        self.solids.len() - self.solid + self.faces.len().saturating_sub(self.face_ids.len())
+     }
+ 
+-    fn build_solid(&mut self, brep_id: u64) -> Result<(), StepError> {
+-        let attrs = self.get_entity(brep_id)?.attrs.clone();
+-        let refs = parse_refs(&attrs);
+-        let shell_ref = refs.first().copied().ok_or(StepError::Syntax(format!("solid #{brep_id} missing shell")))?;
+-        let shell_id = self.build_shell(shell_ref, false)?;
+-        let mut voids = Vec::new();
+-        for &void_ref in parse_list_refs(&attrs).iter().filter(|&&id| id != shell_ref) {
+-            voids.push(self.build_void_shell(void_ref)?);
++    /// 👣️ Builds one face, or closes the current shell or solid; answers whether every solid is built.
++    pub(super) fn step(&mut self) -> Result<bool, StepError> {
++        let Some(&brep_id) = self.solids.get(self.solid) else { return Ok(true) };
++        if self.shells.is_empty() {
++            self.shells = shells_of(&self.entities, brep_id)?;
++            return Ok(false);
+         }
+-        add_solid(self.body, shell_id, voids, self.rec);
+-        Ok(())
+-    }
+-
+-    /// 🕳️ Reads one `ORIENTED_CLOSED_SHELL` (or bare `CLOSED_SHELL`) void; an orientation of `.F.` reverses every face of the shell it wraps.
+-    fn build_void_shell(&mut self, void_ref: u64) -> Result<semio_framework_3d_brep_representation::arena::ShellId, StepError> {
+-        let entity = self.get_entity(void_ref)?;
+-        if entity.entity_type != "ORIENTED_CLOSED_SHELL" {
+-            return self.build_shell(void_ref, false);
++        let (shell_ref, reversed) = self.shells[self.shell];
++        if self.face_ids.is_empty() && self.faces.is_empty() {
++            self.faces = parse_list_refs(&entity(&self.entities, shell_ref)?.attrs);
+         }
+-        let attrs = entity.attrs.clone();
+-        let shell_ref = parse_refs(&attrs).last().copied().ok_or(StepError::Syntax(format!("ORIENTED_CLOSED_SHELL #{void_ref} missing shell")))?;
+-        let tail = attrs.trim_end_matches(')').trim();
+-        self.build_shell(shell_ref, tail.ends_with(".F.") || tail.ends_with(".FALSE."))
++        if let Some(&face_ref) = self.faces.get(self.face_ids.len()) {
++            let mut builder = StepBuilder {
++                body: &mut self.body,
++                entities: &self.entities,
++                rec: &mut self.rec,
++                vertex_cache: std::mem::take(&mut self.vertex_cache),
++                edge_cache: std::mem::take(&mut self.edge_cache),
++                tol: Tol::DEFAULT,
++            };
++            let face = builder.build_face(face_ref, reversed);
++            self.vertex_cache = builder.vertex_cache;
++            self.edge_cache = builder.edge_cache;
++            self.face_ids.push(face?);
++            return Ok(false);
++        }
++        self.faces.clear();
++        self.built.push(add_shell(&mut self.body, std::mem::take(&mut self.face_ids), &mut self.rec));
++        self.shell += 1;
++        if self.shell == self.shells.len() {
++            let outer = self.built.remove(0);
++            add_solid(&mut self.body, outer, std::mem::take(&mut self.built), &mut self.rec);
++            self.shells.clear();
++            self.shell = 0;
++            self.solid += 1;
++        }
++        Ok(self.solid == self.solids.len())
+     }
++}
+ 
+-    fn build_shell(&mut self, shell_ref: u64, reversed: bool) -> Result<semio_framework_3d_brep_representation::arena::ShellId, StepError> {
+-        let attrs = self.get_entity(shell_ref)?.attrs.clone();
+-        let face_refs = parse_list_refs(&attrs);
+-        let mut face_ids = Vec::new();
+-        for face_ref in face_refs {
+-            face_ids.push(self.build_face(face_ref, reversed)?);
++fn entity(entities: &HashMap<u64, StepEntity>, id: u64) -> Result<&StepEntity, StepError> {
++    entities.get(&id).ok_or(StepError::UnresolvedReference(id))
++}
++
++/// 🕳️ The outer shell of a solid and its voids with their orientation; an `ORIENTED_CLOSED_SHELL` of `.F.` reverses every face of the shell it wraps.
++fn shells_of(entities: &HashMap<u64, StepEntity>, brep_id: u64) -> Result<Vec<(u64, bool)>, StepError> {
++    let attrs = &entity(entities, brep_id)?.attrs;
++    let refs = parse_refs(attrs);
++    let shell_ref = refs.first().copied().ok_or(StepError::Syntax(format!("solid #{brep_id} missing shell")))?;
++    let mut shells = vec![(shell_ref, false)];
++    for &void_ref in parse_list_refs(attrs).iter().filter(|&&id| id != shell_ref) {
++        let void = entity(entities, void_ref)?;
++        if void.entity_type != "ORIENTED_CLOSED_SHELL" {
++            shells.push((void_ref, false));
++            continue;
+         }
+-        Ok(add_shell(self.body, face_ids, self.rec))
++        let wrapped = parse_refs(&void.attrs).last().copied().ok_or(StepError::Syntax(format!("ORIENTED_CLOSED_SHELL #{void_ref} missing shell")))?;
++        let tail = void.attrs.trim_end_matches(')').trim();
++        shells.push((wrapped, tail.ends_with(".F.") || tail.ends_with(".FALSE.")));
+     }
++    Ok(shells)
++}
+ 
++pub(super) struct StepBuilder<'a> {
++    pub(super) body: &'a mut Body,
++    pub(super) entities: &'a HashMap<u64, StepEntity>,
++    pub(super) rec: &'a mut OpRecorder,
++    vertex_cache: HashMap<u64, VertexId>,
++    edge_cache: HashMap<u64, EdgeId>,
++    tol: Tol,
++}
++
++impl<'a> StepBuilder<'a> {
+     fn build_face(&mut self, face_ref: u64, shell_reversed: bool) -> Result<FaceId, StepError> {
+         let attrs = self.get_entity(face_ref)?.attrs.clone();
+         let orient_tail = attrs.trim_end_matches(')').trim();
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-23 04:36:02
+@@ -46,44 +46,21 @@
+     write_step_with_length_prefix(body, solids, &[], ".MILLI.")
+ }
+ 
+-/// 🕸️ Solids are written as advanced B-rep, wires beside them as an edge-based wireframe.
+-fn write_step_with_length_prefix(body: &Body, solids: &[SolidId], wires: &[Vec<EdgeId>], length_prefix: &str) -> Result<String, StepError> {
+-    if solids.is_empty() && wires.is_empty() {
+-        return Err(StepError::Syntax("no shapes to export".to_string()));
++fn write_step_with_length_prefix(body: &Body, solids: &[SolidId], wires: &[Vec<EdgeId>], length_prefix: &'static str) -> Result<String, StepError> {
++    let mut write = StepTextWrite::new(solids.to_vec(), wires.to_vec(), length_prefix);
++    loop {
++        if let Some(text) = write.step(body)? {
++            return Ok(text);
++        }
+     }
+-    let mut ctx = StepWriteContext::new();
+-    let repr_context_id = ctx.write_geometric_context(length_prefix);
+-    let application = ctx.write_application();
+-    let product_ids = ctx.write_product(application, "semio_solid");
+-    let mut brep_ids = Vec::new();
+-    for &solid_id in solids {
+-        brep_ids.push(ctx.write_solid(body, solid_id)?);
+-    }
+-    let mut representations = Vec::new();
+-    if let Some(&first) = brep_ids.first() {
+-        representations.push(("ADVANCED_BREP_SHAPE_REPRESENTATION", first));
+-    }
+-    if !wires.is_empty() {
+-        let wireframe = ctx.write_wireframe(body, wires)?;
+-        representations.push(("EDGE_BASED_WIREFRAME_SHAPE_REPRESENTATION", wireframe));
+-    }
+-    ctx.write_shape(product_ids, repr_context_id, &representations);
+-    for (index, &brep) in brep_ids.iter().enumerate().skip(1) {
+-        let product_ids = ctx.write_product(application, &format!("semio_solid_{}", index + 1));
+-        ctx.write_shape(product_ids, repr_context_id, &[("ADVANCED_BREP_SHAPE_REPRESENTATION", brep)]);
+-    }
+-    Ok(ctx.finish())
+ }
+ 
+ /// 📄 Parses STEP Part 21 text into a fresh [`Body`] containing every `MANIFOLD_SOLID_BREP` found.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn read_step(text: &str) -> Result<Body, StepError> {
+-    let entities = parse_step_entities(text)?;
+-    let mut body = Body::new();
+-    let mut rec = OpRecorder::new();
+-    let mut builder = StepBuilder::new(&mut body, &entities, &mut rec);
+-    builder.build_all_solids()?;
+-    Ok(body)
++    let mut build = StepBuild::new(parse_step_entities(text)?);
++    while !build.step()? {}
++    Ok(build.body)
+ }
+ 
+ // #endregion 🔖️Api
+@@ -129,18 +106,49 @@
+     export_step_with_length_prefix(kernel, shapes, ".MILLI.")
+ }
+ 
+-fn export_step_with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &str) -> Result<String,semio_framework_3d_brep_engine::BrepError> {
+-    let (mut solids, mut wires) = (Vec::new(), Vec::new());
+-    for shape in shapes {
+-        match kernel.geometry_solids(shape) {
+-            Ok(members) => for solid in members {
+-                if !solids.contains(&solid) { solids.push(solid); }
+-            },
+-            Err(refused) => wires.push(kernel.wire_edge_ids(shape).map_err(|_| refused)?),
++/// 🪜️ [`export_step`] one face or wire per turn; the whole export is its drain.
++pub struct StepExport {
++    write: StepTextWrite,
++}
++
++impl StepExport {
++    /// 🌱️ Resolves the solids and wires behind `shapes` of a millimetre model.
++    pub fn new(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle]) -> Result<Self,semio_framework_3d_brep_engine::BrepError> {
++        Self::with_length_prefix(kernel, shapes, ".MILLI.")
++    }
++
++    fn with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &'static str) -> Result<Self,semio_framework_3d_brep_engine::BrepError> {
++        let (mut solids, mut wires) = (Vec::new(), Vec::new());
++        for shape in shapes {
++            match kernel.geometry_solids(shape) {
++                Ok(members) => for solid in members {
++                    if !solids.contains(&solid) { solids.push(solid); }
++                },
++                Err(refused) => wires.push(kernel.wire_edge_ids(shape).map_err(|_| refused)?),
++            }
+         }
++        Ok(Self { write: StepTextWrite::new(solids, wires, length_prefix) })
+     }
+-    write_step_with_length_prefix(kernel.representation(),&solids,&wires,length_prefix).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))
++
++    /// 📈️ Turns still known to be ahead.
++    pub fn remaining(&self) -> usize {
++        self.write.remaining()
++    }
++
++    /// 👣️ Writes the next face or wire; answers the document once.
++    pub fn step(&mut self, kernel: &semio_framework_3d_brep_engine::Brep) -> Result<Option<String>,semio_framework_3d_brep_engine::BrepError> {
++        self.write.step(kernel.representation()).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))
++    }
+ }
++
++fn export_step_with_length_prefix(kernel: &semio_framework_3d_brep_engine::Brep, shapes: &[semio_framework_3d_brep_engine::GeometryHandle], length_prefix: &'static str) -> Result<String,semio_framework_3d_brep_engine::BrepError> {
++    let mut export = StepExport::with_length_prefix(kernel, shapes, length_prefix)?;
++    loop {
++        if let Some(text) = export.step(kernel)? {
++            return Ok(text);
++        }
++    }
++}
+ /// 📥️ STEP format-owned reader into a millimetre model; previously issued geometry handles stay valid.
+ pub fn import_step(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
+     import_step_in(kernel, text, StepLengthUnit::Millimetres)
+@@ -170,15 +178,53 @@
+ 
+ /// 🧊️ The one shape of a document in a millimetre model: its solid, or the compound of all its solids, which is reported.
+ pub fn import_step_solid(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<(semio_framework_3d_brep_engine::GeometryHandle,Vec<StepAdjustment>),semio_framework_3d_brep_engine::BrepError> {
+-    let StepImport { mut shapes, mut adjustments } = import_step_reported(kernel, text, StepLengthUnit::Millimetres)?;
+-    if shapes.len() > 1 {
+-        adjustments.push(StepAdjustment::SolidsCombined { count: shapes.len() });
+-        return Ok((kernel.compound_sync(&shapes)?, adjustments));
++    let mut import = StepSolidImport::default();
++    loop {
++        if let Some(imported) = import.step(kernel, text)? {
++            return Ok(imported);
++        }
+     }
+-    let solid = shapes.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)?;
+-    Ok((solid, adjustments))
+ }
+ 
++/// 🪜️ [`import_step_solid`] one face per turn; the live model changes only in the last turn.
++#[derive(Default)]
++pub struct StepSolidImport {
++    build: Option<StepBuild>,
++}
++
++impl StepSolidImport {
++    /// 📈️ Turns still known to be ahead.
++    pub fn remaining(&self) -> usize {
++        self.build.as_ref().map_or(2, |build| build.remaining() + 1)
++    }
++
++    /// 👣️ Parses the entities of the same `text`, then builds one face, then publishes; answers the shape once.
++    pub fn step(&mut self, kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Option<(semio_framework_3d_brep_engine::GeometryHandle,Vec<StepAdjustment>)>,semio_framework_3d_brep_engine::BrepError> {
++        let operation = |error: StepError| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string());
++        let Some(build) = self.build.as_mut() else {
++            self.build = Some(StepBuild::new(parse_step_entities(text).map_err(operation)?));
++            return Ok(None);
++        };
++        if !build.step().map_err(operation)? {
++            return Ok(None);
++        }
++        let document = built_document(self.build.take().expect("built above"));
++        let StepImport { mut shapes, mut adjustments } = merge_document(kernel, document, StepLengthUnit::Millimetres)?;
++        if shapes.len() > 1 {
++            adjustments.push(StepAdjustment::SolidsCombined { count: shapes.len() });
++            return Ok(Some((kernel.compound_sync(&shapes)?, adjustments)));
++        }
++        let solid = shapes.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)?;
++        Ok(Some((solid, adjustments)))
++    }
++}
++
++fn built_document(build: StepBuild) -> StepDocument {
++    let placements = build.entities.values().filter(|entity| entity.entity_type == "MAPPED_ITEM").count();
++    let units = solid_units(&build.entities);
++    StepDocument { body: build.body, units, placements }
++}
++
+ fn import_step_document(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
+     let body = read_step(text).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))?;
+     Ok(kernel.merge_representation(body))
+@@ -195,12 +241,9 @@
+ 
+ fn read_document(text: &str) -> Result<StepDocument, semio_framework_3d_brep_engine::BrepError> {
+     let operation = |error: StepError| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string());
+-    let entities = parse_step_entities(text).map_err(operation)?;
+-    let mut body = Body::new();
+-    let mut rec = OpRecorder::new();
+-    StepBuilder::new(&mut body, &entities, &mut rec).build_all_solids().map_err(operation)?;
+-    let placements = entities.values().filter(|entity| entity.entity_type == "MAPPED_ITEM").count();
+-    Ok(StepDocument { body, units: solid_units(&entities), placements })
++    let mut build = StepBuild::new(parse_step_entities(text).map_err(operation)?);
++    while !build.step().map_err(operation)? {}
++    Ok(built_document(build))
+ }
+ 
+ /// 📏️ The length unit of every solid in build order: the one its representation context assigns, else the first unit the document declares for itself.
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📤️export/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📤️export/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📤️export/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📤️export/🦀️.rs	2026-12-23 04:36:02
+@@ -59,6 +59,11 @@
+         }
+     }
+ 
++    /// 📦️ Encodes one tessellated mesh, the closing step of a stepped export.
++    pub fn encode(mesh: &semio_framework_mesh_engine::MeshData) -> Result<Vec<u8>, BrepError> {
++        semio_framework_mesh_engine::io::MeshExporter::export(&DwgExporter, mesh).map_err(|message| BrepError::Operation(format!("operation failed: {message}")))
++    }
++
+     /// 🔐️ Encodes tessellated BREP geometry through the DWG artifact codec.
+     pub fn export(kernel: &dyn BrepKernel, shapes: &[GeometryHandle], deflection: f64) -> Result<Vec<u8>, BrepError> {
+         kernel.export_mesh(shapes, deflection, &DwgExporter)
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📥️import/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📥️import/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📥️import/🦀️.rs	2026-12-23 04:36:02
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🚪️io/📥️import/🦀️.rs	2026-12-23 04:36:02
+@@ -59,6 +59,11 @@
+         }
+     }
+ 
++    /// 📖️ Decodes the mesh of a DWG file, the opening step of a stepped import.
++    pub fn decode(data: &[u8]) -> Result<semio_framework_mesh_engine::MeshData, BrepError> {
++        semio_framework_mesh_engine::io::MeshImporter::import(&DwgImporter, data).map_err(|message| BrepError::Operation(format!("operation failed: {message}")))
++    }
++
+     /// 🕸️ Imports a DWG mesh into the BREP artifact's kernel.
+     pub fn import(kernel: &mut dyn BrepKernel, data: &[u8], tolerance: f64) -> Result<GeometryHandle, BrepError> {
+         kernel.import_mesh(data, tolerance, &DwgImporter)
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🦀️.rs	2026-12-23 04:36:02
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🦀️.rs	2026-12-23 04:36:02
+@@ -165,122 +165,190 @@
+ 
+ //#region Obj
+ pub fn mesh_to_obj(mesh: &MeshData, object_name: &str) -> String {
+-    let mut out = format!("o {object_name}\n");
+-    for chunk in mesh.positions.as_chunks::<3>().0 {
+-        out.push_str(&format!("v {} {} {}\n", chunk[0], chunk[1], chunk[2]));
+-    }
+-    if mesh.normals.len() == mesh.positions.len() {
+-        for chunk in mesh.normals.as_chunks::<3>().0 {
+-            out.push_str(&format!("vn {} {} {}\n", chunk[0], chunk[1], chunk[2]));
++    let mut out = String::new();
++    ObjTextWriter::default().step(mesh, object_name, &mut out, usize::MAX);
++    out
++}
++
++/// 📤️ Writes a bounded number of OBJ records per turn: the object name, positions, normals and triangles.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct ObjTextWriter { record: usize }
++
++impl ObjTextWriter {
++    /// 👣️ Appends at most `maximum_records` records and tells whether the text is complete.
++    pub fn step(&mut self, mesh: &MeshData, object_name: &str, out: &mut String, maximum_records: usize) -> bool {
++        let positions = mesh.positions.as_chunks::<3>().0;
++        let has_normals = mesh.normals.len() == mesh.positions.len();
++        let normals = if has_normals { mesh.normals.as_chunks::<3>().0 } else { &[] };
++        let triangles = mesh.indices.as_chunks::<3>().0;
++        let total = 1 + positions.len() + normals.len() + triangles.len();
++        let end = self.record.saturating_add(maximum_records).min(total);
++        for record in self.record..end {
++            if record == 0 {
++                out.push_str(&format!("o {object_name}\n"));
++            } else if let Some(chunk) = positions.get(record - 1) {
++                out.push_str(&format!("v {} {} {}\n", chunk[0], chunk[1], chunk[2]));
++            } else if let Some(chunk) = normals.get(record - 1 - positions.len()) {
++                out.push_str(&format!("vn {} {} {}\n", chunk[0], chunk[1], chunk[2]));
++            } else {
++                let [a, b, c] = triangles[record - 1 - positions.len() - normals.len()].map(|index| index + 1);
++                if has_normals {
++                    out.push_str(&format!("f {a}//{a} {b}//{b} {c}//{c}\n"));
++                } else {
++                    out.push_str(&format!("f {a} {b} {c}\n"));
++                }
++            }
+         }
++        self.record = end;
++        self.record == total
+     }
+-    for tri in mesh.indices.as_chunks::<3>().0 {
+-        let a = tri[0] + 1;
+-        let b = tri[1] + 1;
+-        let c = tri[2] + 1;
+-        if mesh.normals.len() == mesh.positions.len() {
+-            out.push_str(&format!("f {a}//{a} {b}//{b} {c}//{c}\n"));
+-        } else {
+-            out.push_str(&format!("f {a} {b} {c}\n"));
+-        }
+-    }
+-    out
+ }
+ 
+ /// 🔤️ Parses OBJ positions, face corners and normals into `MeshData`, triangulates faces and computes normals for corners without an
+ /// explicit normal. Faces are split exactly (see [`crate::face_triangulation`]): a face without area is dropped, a self-intersecting
+ /// one is refused.
+ pub fn mesh_from_obj(text: &str) -> Result<MeshData, String> {
+-    let mut positions: Vec<f32> = Vec::new();
+-    let mut normals: Vec<f32> = Vec::new();
+-    let mut faces: Vec<Vec<(u32, Option<u32>)>> = Vec::new();
+-    let mut vertex_count = 0usize;
+-    let mut normal_count = 0usize;
+-    for line in text.lines() {
++    let mut reader = ObjTextReader::default();
++    loop {
++        if let Some(mesh) = reader.step(text, usize::MAX)? {
++            return Ok(mesh);
++        }
++    }
++}
++
++/// 📥️ Parses a bounded number of OBJ lines or faces per turn; [`mesh_from_obj`] is its one-turn drain.
++#[derive(Default)]
++pub struct ObjTextReader {
++    offset: usize,
++    positions: Vec<f32>,
++    normals: Vec<f32>,
++    faces: Vec<Vec<(u32, Option<u32>)>>,
++    vertex_count: usize,
++    normal_count: usize,
++    face: usize,
++    indices: Vec<u32>,
++    corner_normals: Option<Vec<Option<u32>>>,
++}
++
++impl ObjTextReader {
++    /// 📈️ Bytes of text still unread, or faces still to split.
++    pub fn remaining(&self, text: &str) -> usize {
++        text.len().saturating_sub(self.offset) + self.faces.len().saturating_sub(self.face)
++    }
++
++    /// 👣️ Advances by at most `budget` lines or faces of the same `text`; answers the mesh once.
++    pub fn step(&mut self, text: &str, budget: usize) -> Result<Option<MeshData>, String> {
++        if self.offset < text.len() {
++            for _ in 0..budget {
++                let Some(line) = text[self.offset..].split_inclusive('\n').next() else { break };
++                self.offset += line.len();
++                self.read_line(line)?;
++            }
++            return Ok(None);
++        }
++        if self.face == 0 && self.faces.iter().flatten().any(|&(position, normal)| position as usize >= self.vertex_count || normal.is_some_and(|index| index as usize >= self.normal_count)) {
++            return Err("obj: face index out of range".into());
++        }
++        let end = self.face.saturating_add(budget).min(self.faces.len());
++        for number in self.face..end {
++            let face = &self.faces[number];
++            for triangle in obj_face_triangles(&self.positions, face).map_err(|refusal| format!("obj: face {}: {refusal}", number + 1))? {
++                for (position, normal) in triangle.map(|corner| face[corner as usize]) {
++                    if normal.is_some() && self.corner_normals.is_none() {
++                        self.corner_normals = Some(vec![None; self.indices.len()]);
++                    }
++                    self.indices.push(position);
++                    if let Some(corners) = &mut self.corner_normals {
++                        corners.push(normal);
++                    }
++                }
++            }
++        }
++        self.face = end;
++        if self.face < self.faces.len() {
++            return Ok(None);
++        }
++        self.finish().map(Some)
++    }
++
++    fn read_line(&mut self, line: &str) -> Result<(), String> {
+         let line = line.trim();
+-        if line.is_empty() || line.starts_with('#') { continue; }
++        if line.is_empty() || line.starts_with('#') { return Ok(()); }
+         let mut parts = line.split_whitespace();
+         match parts.next() {
+             Some("v") => {
+                 let coords: Vec<f32> = parts.filter_map(|value| value.parse().ok()).collect();
+                 if coords.len() < 3 { return Err("obj: malformed v line".into()); }
+-                positions.extend_from_slice(&coords[..3]);
+-                vertex_count += 1;
++                self.positions.extend_from_slice(&coords[..3]);
++                self.vertex_count += 1;
+             }
+             Some("vn") => {
+                 let coords: Vec<f32> = parts.filter_map(|value| value.parse().ok()).collect();
+                 if coords.len() < 3 { return Err("obj: malformed vn line".into()); }
+-                normals.extend_from_slice(&coords[..3]);
+-                normal_count += 1;
++                self.normals.extend_from_slice(&coords[..3]);
++                self.normal_count += 1;
+             }
+             Some("f") => {
+                 let mut face = Vec::new();
+                 for token in parts {
+                     let mut fields = token.split('/');
+                     let raw: i64 = fields.next().ok_or_else(|| "obj: malformed face token".to_string())?.parse().map_err(|_| "obj: malformed face index".to_string())?;
+-                    let position = u32::try_from(obj_resolve_index(raw, vertex_count)?).map_err(|_| "obj: face index out of range".to_string())?;
++                    let position = u32::try_from(obj_resolve_index(raw, self.vertex_count)?).map_err(|_| "obj: face index out of range".to_string())?;
+                     let normal = fields.nth(1).filter(|value| !value.is_empty()).map(|value| {
+                         let raw = value.parse().map_err(|_| "obj: malformed normal index".to_string())?;
+-                        u32::try_from(obj_resolve_index(raw, normal_count)?).map_err(|_| "obj: normal index out of range".to_string())
++                        u32::try_from(obj_resolve_index(raw, self.normal_count)?).map_err(|_| "obj: normal index out of range".to_string())
+                     }).transpose()?;
+                     face.push((position, normal));
+                 }
+-                if face.len() >= 3 { faces.push(face); }
++                if face.len() >= 3 { self.faces.push(face); }
+             }
+             _ => {}
+         }
++        Ok(())
+     }
+-    if faces.iter().flatten().any(|&(position, normal)| position as usize >= vertex_count || normal.is_some_and(|index| index as usize >= normal_count)) { return Err("obj: face index out of range".into()); }
+-    let mut indices: Vec<u32> = Vec::new();
+-    let mut corner_normals: Option<Vec<Option<u32>>> = None;
+-    for (number, face) in faces.iter().enumerate() {
+-        for triangle in obj_face_triangles(&positions, face).map_err(|refusal| format!("obj: face {}: {refusal}", number + 1))? {
+-            for (position, normal) in triangle.map(|corner| face[corner as usize]) {
+-                if normal.is_some() && corner_normals.is_none() { corner_normals = Some(vec![None; indices.len()]); }
+-                indices.push(position);
+-                if let Some(corners) = &mut corner_normals { corners.push(normal); }
++
++    fn finish(&mut self) -> Result<MeshData, String> {
++        let mut mesh = MeshData { positions: std::mem::take(&mut self.positions), indices: std::mem::take(&mut self.indices), ..MeshData::default() };
++        let Some(corner_normals) = self.corner_normals.take() else {
++            mesh.compute_normals();
++            return Ok(mesh);
++        };
++        let (normals, vertex_count) = (std::mem::take(&mut self.normals), self.vertex_count);
++        let mut used = vec![false; vertex_count];
++        let mut has_missing_normals = false;
++        for (&position, normal) in mesh.indices.iter().zip(&corner_normals) {
++            if normal.is_none() {
++                used[position as usize] = true;
++                has_missing_normals = true;
+             }
+         }
+-    }
+-    let mut mesh = MeshData { positions, indices, ..MeshData::default() };
+-    let Some(corner_normals) = corner_normals else {
+-        mesh.compute_normals();
+-        return Ok(mesh);
+-    };
+-    let mut used = vec![false; vertex_count];
+-    let mut has_missing_normals = false;
+-    for (&position, normal) in mesh.indices.iter().zip(&corner_normals) {
+-        if normal.is_none() {
+-            used[position as usize] = true;
+-            has_missing_normals = true;
++        if has_missing_normals {
++            mesh.compute_normals();
++        } else {
++            mesh.normals = vec![0.0; vertex_count * 3];
+         }
+-    }
+-    if has_missing_normals {
+-        mesh.compute_normals();
+-    } else {
+-        mesh.normals = vec![0.0; vertex_count * 3];
+-    }
+-    let mut corners = std::collections::HashMap::new();
+-    for (slot, normal) in mesh.indices.iter_mut().zip(corner_normals) {
+-        let Some(normal) = normal else { continue; };
+-        let position = *slot as usize;
+-        let normal = normal as usize;
+-        let index = if let Some(&index) = corners.get(&(position, normal)) { index } else {
+-            let index = if used[position] {
+-                let index = mesh.positions.len() / 3;
+-                let point = [mesh.positions[position * 3], mesh.positions[position * 3 + 1], mesh.positions[position * 3 + 2]];
+-                mesh.positions.extend_from_slice(&point);
+-                mesh.normals.extend_from_slice(&[0.0; 3]);
++        let mut corners = std::collections::HashMap::new();
++        for (slot, normal) in mesh.indices.iter_mut().zip(corner_normals) {
++            let Some(normal) = normal else { continue; };
++            let position = *slot as usize;
++            let normal = normal as usize;
++            let index = if let Some(&index) = corners.get(&(position, normal)) { index } else {
++                let index = if used[position] {
++                    let index = mesh.positions.len() / 3;
++                    let point = [mesh.positions[position * 3], mesh.positions[position * 3 + 1], mesh.positions[position * 3 + 2]];
++                    mesh.positions.extend_from_slice(&point);
++                    mesh.normals.extend_from_slice(&[0.0; 3]);
++                    index
++                } else { used[position] = true; position };
++                mesh.normals[index * 3..index * 3 + 3].copy_from_slice(&normals[normal * 3..normal * 3 + 3]);
++                let index = u32::try_from(index).map_err(|_| "obj: too many vertices".to_string())?;
++                corners.insert((position, normal), index);
+                 index
+-            } else { used[position] = true; position };
+-            mesh.normals[index * 3..index * 3 + 3].copy_from_slice(&normals[normal * 3..normal * 3 + 3]);
+-            let index = u32::try_from(index).map_err(|_| "obj: too many vertices".to_string())?;
+-            corners.insert((position, normal), index);
+-            index
+-        };
+-        *slot = index;
++            };
++            *slot = index;
++        }
++        Ok(mesh)
+     }
+-    Ok(mesh)
+ }
+ 
+ fn obj_face_triangles(positions: &[f32], face: &[(u32, Option<u32>)]) -> Result<Vec<[u32; 3]>, TriangulationRefusal> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-read/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-read/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-read/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-read/🦀️.rs	2026-12-23 04:36:58
+@@ -0,0 +1,56 @@
++//! 📥️ STL and OBJ text or bytes read into one triangle mesh, a bounded number of records per turn.
++
++use super::*;
++
++/// 📖️ One resumable read over its own source; [`import_stl`] and [`import_obj`] are its one-turn drains.
++pub enum TriangleRead {
++    Binary { data: Vec<u8>, reader: BinaryStlReader },
++    Ascii { text: String, offset: usize, mesh: TriangleMesh, normal: Vec3 },
++    Obj { text: String, reader: Box<ObjTextReader> },
++}
++
++impl TriangleRead {
++    /// 🔺️ Reads STL, binary or ASCII as its bytes say.
++    pub fn stl(data: Vec<u8>) -> Result<Self, KernelError> {
++        if is_ascii_stl(&data) {
++            let text = String::from_utf8(data).map_err(|e| KernelError::Operation(format!("ascii stl utf-8: {e}")))?;
++            Ok(Self::Ascii { text, offset: 0, mesh: TriangleMesh::default(), normal: Vec3::Z })
++        } else {
++            let reader = BinaryStlReader::new(&data, usize::MAX).map_err(KernelError::Operation)?;
++            Ok(Self::Binary { data, reader })
++        }
++    }
++
++    /// 🔤️ Reads OBJ text.
++    pub fn obj(text: String) -> Self {
++        Self::Obj { text, reader: Box::default() }
++    }
++
++    /// 👣️ Advances by at most `budget` records; answers the mesh once.
++    pub fn step(&mut self, budget: usize) -> Result<Option<TriangleMesh>, KernelError> {
++        match self {
++            Self::Binary { data, reader } => reader.step(data, budget).map(|mesh| mesh.map(|mesh| mesh_from_mesh_data(&mesh))).map_err(KernelError::Operation),
++            Self::Obj { text, reader } => reader.step(text, budget).map(|mesh| mesh.map(|mesh| mesh_from_mesh_data(&mesh))).map_err(KernelError::Operation),
++            Self::Ascii { text, offset, mesh, normal } => {
++                for line in text[*offset..].split_inclusive('\n').take(budget) {
++                    *offset += line.len();
++                    let trimmed = line.trim();
++                    if let Some(rest) = trimmed.strip_prefix("facet normal") {
++                        *normal = parse_vec3_token(rest)?;
++                    } else if let Some(rest) = trimmed.strip_prefix("vertex") {
++                        mesh.indices.push(mesh.positions.len() as u32);
++                        mesh.positions.push(parse_point3_token(rest)?);
++                        mesh.normals.push(*normal);
++                    }
++                }
++                if *offset < text.len() {
++                    return Ok(None);
++                }
++                if mesh.positions.is_empty() {
++                    return Err(KernelError::Operation("ascii stl has no vertices".into()));
++                }
++                Ok(Some(std::mem::take(mesh)))
++            }
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🦀️.rs	2026-12-23 04:36:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🦀️.rs	2026-12-23 04:36:58
+@@ -37,8 +37,8 @@
+ use semio_framework_3d_brep_representation::topology::{Body, EntityRef};
+ use semio_framework_3d_brep_vector::{Pnt3, Vec3};
+ use semio_framework_mesh_engine::{MeshData};
+-use semio_framework_mesh_engine::io::text::{mesh_from_obj, mesh_to_obj};
+-use semio_framework_mesh_engine::io::binary::{mesh_from_stl, mesh_to_stl};
++use semio_framework_mesh_engine::io::text::{mesh_to_obj, ObjTextReader};
++use semio_framework_mesh_engine::io::binary::{mesh_to_stl, BinaryStlReader};
+ use semio_framework_mesh_engine::io::{GlbExporter, GlbImporter, MeshExporter, MeshImporter};
+ 
+ #[path = "🖼️primitive-preview/🦀️.rs"]
+@@ -53,6 +53,9 @@
+ #[path = "📥️original-decoder/🦀️.rs"]
+ mod original_decoder;
+ pub use original_decoder::MeshDecode;
++#[path = "📥️triangle-read/🦀️.rs"]
++mod triangle_read;
++pub use triangle_read::TriangleRead;
+ #[path = "📤️mesh-text-export/🦀️.rs"]
+ mod mesh_text_export;
+ pub use mesh_text_export::{MeshTextExport, MeshTextFormat};
+@@ -630,11 +633,7 @@
+ /// 📦 Decodes STL bytes (auto-detects binary vs ASCII).
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn import_stl(data: &[u8]) -> Result<TriangleMesh, KernelError> {
+-    if is_ascii_stl(data) {
+-        read_ascii_stl(data)
+-    } else {
+-        mesh_from_stl(data).map(|data| mesh_from_mesh_data(&data)).map_err(KernelError::Operation)
+-    }
++    drain(TriangleRead::stl(data.to_vec())?)
+ }
+ 
+ /// 📦 Encodes OBJ text from a [`TriangleMesh`].
+@@ -646,9 +645,17 @@
+ /// 📦 Parses OBJ text into a [`TriangleMesh`].
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn import_obj(text: &str) -> Result<TriangleMesh, KernelError> {
+-    mesh_from_obj(text).map(|data| mesh_from_mesh_data(&data)).map_err(KernelError::Operation)
++    drain(TriangleRead::obj(text.to_string()))
+ }
+ 
++fn drain(mut read: TriangleRead) -> Result<TriangleMesh, KernelError> {
++    loop {
++        if let Some(mesh) = read.step(usize::MAX)? {
++            return Ok(mesh);
++        }
++    }
++}
++
+ /// 📦 Encodes GLB from a [`TriangleMesh`] using [`GlbExporter`].
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn export_glb(mesh: &TriangleMesh) -> Result<Vec<u8>, KernelError> {
+@@ -791,29 +798,6 @@
+     let mut prefix = StlPrefix::default();
+     for &byte in data { prefix.push(byte); if prefix.finished() { break; } }
+     prefix.found()
+-}
+-
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn read_ascii_stl(data: &[u8]) -> Result<TriangleMesh, KernelError> {
+-    let text = std::str::from_utf8(data).map_err(|e| KernelError::Operation(format!("ascii stl utf-8: {e}")))?;
+-    let mut mesh = TriangleMesh::default();
+-    let mut current_normal = Vec3::Z;
+-    let mut vertex_count = 0u32;
+-    for line in text.lines() {
+-        let trimmed = line.trim();
+-        if let Some(rest) = trimmed.strip_prefix("facet normal") {
+-            current_normal = parse_vec3_token(rest)?;
+-        } else if let Some(rest) = trimmed.strip_prefix("vertex") {
+-            mesh.positions.push(parse_point3_token(rest)?);
+-            mesh.normals.push(current_normal);
+-            mesh.indices.push(vertex_count);
+-            vertex_count += 1;
+-        }
+-    }
+-    if mesh.positions.is_empty() {
+-        return Err(KernelError::Operation("ascii stl has no vertices".into()));
+-    }
+-    Ok(mesh)
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🚚️stepped-mesh-exchange/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🚚️stepped-mesh-exchange/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🚚️stepped-mesh-exchange/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🚚️stepped-mesh-exchange/🦀️.rs	2026-12-23 04:36:58
+@@ -0,0 +1,100 @@
++//! 🚚️ Mesh exchange one bounded turn at a time: tessellation of solids face by face, and triangle import into a private
++//! session that reaches the live one only once it is complete, so that dropping a job leaves nothing behind.
++
++use super::*;
++use semio_framework_3d_brep_mesh_io::{mesh_from_mesh_data, mesh_to_mesh_data, triangle_mesh_from_transfer, TriangleMesh, TriangleRead};
++use semio_framework_3d_brep_tessellation::{TessellationInput, TessellationStep};
++use semio_framework_mesh_engine::MeshData;
++
++const IMPORT_RECORDS: usize = 1024;
++const IMPORT_UNITS: usize = 1024;
++
++/// 📤️ The tessellation of an export, one face or edge per turn.
++pub struct SteppedMeshExport {
++    solids: Vec<SolidId>,
++    job: TessellationJob,
++}
++
++impl SteppedMeshExport {
++    /// 📈️ Tessellation units still known to be ahead.
++    pub fn remaining(&self) -> usize {
++        let progress = self.job.progress();
++        progress.units_total.saturating_sub(progress.units_done) + 1
++    }
++}
++
++enum Source {
++    Read(TriangleRead),
++    Mesh(Option<TriangleMesh>),
++    Build(Box<MeshImportCursor>),
++}
++
++/// 📥️ One mesh import: read the records, build the topology, then publish.
++pub struct SteppedMeshImport {
++    staging: Brep,
++    tolerance: f64,
++    source: Source,
++}
++
++impl SteppedMeshImport {
++    fn over(source: Source, tolerance: f64) -> Self {
++        Self { staging: Brep::new(), tolerance, source }
++    }
++
++    /// 🔺️ Imports binary or ASCII STL.
++    pub fn stl(data: Vec<u8>, tolerance: f64) -> Result<Self, BrepError> {
++        Ok(Self::over(Source::Read(TriangleRead::stl(data).map_err(|error| map_err(&error))?), tolerance))
++    }
++
++    /// 🔤️ Imports OBJ text.
++    pub fn obj(text: String, tolerance: f64) -> Self {
++        Self::over(Source::Read(TriangleRead::obj(text)), tolerance)
++    }
++
++    /// 🕸️ Imports a mesh a format codec already decoded.
++    pub fn mesh(mesh: &MeshData, tolerance: f64) -> Self {
++        Self::over(Source::Mesh(Some(mesh_from_mesh_data(mesh))), tolerance)
++    }
++
++    /// 👣️ Advances by one bounded turn; answers the handle in `kernel` once.
++    pub fn step(&mut self, kernel: &mut Brep) -> Result<Option<GeometryHandle>, BrepError> {
++        let mesh = match &mut self.source {
++            Source::Read(read) => read.step(IMPORT_RECORDS).map_err(|error| map_err(&error))?,
++            Source::Mesh(mesh) => mesh.take(),
++            Source::Build(cursor) => {
++                return match self.staging.step_mesh_import_sync(cursor, IMPORT_UNITS)? {
++                    Some(handle) => kernel.import_shape(&self.staging.export_shape(&handle)?).map(Some),
++                    None => Ok(None),
++                };
++            }
++        };
++        if let Some(mesh) = mesh {
++            let cursor = MeshImportCursor::from_triangle_mesh(mesh, self.tolerance).map_err(|error| map_err(&error))?;
++            self.source = Source::Build(Box::new(cursor));
++        }
++        Ok(None)
++    }
++}
++
++impl Brep {
++    /// 🧊️ Prepares the stepped tessellation behind an export of every solid in `shapes`.
++    pub fn plan_mesh_tessellation(&self, shapes: &[GeometryHandle], deflection: f64) -> Result<SteppedMeshExport, BrepError> {
++        let solids = self.export_solids(shapes)?;
++        if solids.is_empty() {
++            return Err(map_err(&KernelError::InvalidInput("nothing to export / nichts zu exportieren".into())));
++        }
++        Ok(SteppedMeshExport { solids, job: TessellationJob::new(deflection) })
++    }
++
++    /// 👣️ Tessellates one more face or edge; answers the mesh once.
++    pub fn step_mesh_tessellation(&self, export: &mut SteppedMeshExport) -> Result<Option<MeshData>, BrepError> {
++        match export.job.step(&self.native.body, TessellationInput::Solids(&export.solids), 1).map_err(|error| map_err(&error))? {
++            TessellationStep::Working(_) => Ok(None),
++            TessellationStep::Cancelled(_) => Err(map_err(&KernelError::InvalidInput("tessellation cancelled".into()))),
++            TessellationStep::Done(_) => {
++                let (transfer, _) = export.job.take_mesh().ok_or_else(|| map_err(&KernelError::InvalidInput("tessellation produced no mesh".into())))?;
++                Ok(Some(mesh_to_mesh_data(&triangle_mesh_from_transfer(&transfer))))
++            }
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 04:36:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 04:36:02
+@@ -11,6 +11,9 @@
+ pub use semio_framework_3d_brep_mesh_io::{export_glb_via_tessellation, import_glb_via_obj, mesh_data_from_mesh_transfer, mesh_transfer_buffer_bytes, mesh_transfer_output_bytes, GlbBridgeError, MeshImportCursor, MeshImportStep, PendingMutations, WeldReport, AUTOMATIC_WELD};
+ pub use semio_framework_3d_brep_mesh_io::{MeshDecode, ObjDecode, StlDecode};
+ pub use semio_framework_3d_brep_mesh_io::{MeshTextExport, MeshTextFormat};
++#[path = "🚚️stepped-mesh-exchange/🦀️.rs"]
++mod stepped_mesh_exchange;
++pub use stepped_mesh_exchange::{SteppedMeshExport, SteppedMeshImport};
+ #[path = "📥️mesh-publication/🦀️.rs"]
+ mod mesh_publication;
+ pub use mesh_publication::MeshPublication;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🩺️healing-exchange-and-tessellation/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🩺️healing-exchange-and-tessellation/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🩺️healing-exchange-and-tessellation/🦀️.rs	2026-12-23 04:36:02
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🩺️healing-exchange-and-tessellation/🦀️.rs	2026-12-23 04:36:02
+@@ -39,7 +39,7 @@
+     }
+     
+     /// 📦️ Every solid behind `shapes`, compounds expanded, in order: an export never drops a shape.
+-    fn export_solids(&self, shapes: &[GeometryHandle]) -> Result<Vec<SolidId>, BrepError> {
++    pub(crate) fn export_solids(&self, shapes: &[GeometryHandle]) -> Result<Vec<SolidId>, BrepError> {
+         if shapes.is_empty() { return Err(BrepError::InvalidInput("nothing to export / nichts zu exportieren".into())); }
+         let mut solids = Vec::with_capacity(shapes.len());
+         for shape in shapes {

@@ -1,0 +1,5 @@
+# Archive wire owner recovery
+
+The current wire-contracts root imports and reexports its archive codec and `documentArchiveEncodedLength`, but the child owner was absent. The checked-in previous root contained inline archive code but predated the length API. Fleet g1-m17 supplied the complete 7,350-byte split owner, including that API; its SHA-256 is `96eca7ecd4ae4b335d74d544ec25ae2812fe13c4e8fc230b52a624a67d4d67e1`. After validating the digest, it was exclusively created without replacing a live file (`20261227T052253944Z-72643-dcpepd`).
+
+The language-neutral `archive-wire-case.json` and focused `archive-wire-check.test.ts` compare real codec output with independent protobufjs varint, UTF-8 string and bytes primitives. They cover empty and owned-member archives, Unicode, multi-byte varints, exact extent, body encoding, round-trip, truncated/trailing frames, invalid version and member count refusal. One test and 26 assertions passed (`20261227T052409319Z-80756-svyacg`). The full application build and cross-language integration remain unverified.

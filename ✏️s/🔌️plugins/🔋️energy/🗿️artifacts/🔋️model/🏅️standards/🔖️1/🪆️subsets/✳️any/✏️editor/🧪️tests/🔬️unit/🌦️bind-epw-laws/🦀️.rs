@@ -33,4 +33,44 @@ mod bind_epw_laws {
             assert_eq!(reduced.err().expect(name).code.0.as_str(), "energy.weather.link", "{name}");
         }
     }
+
+    #[test]
+    fn changing_the_weather_clears_the_personal_capture_in_one_undoable_event() {
+        use protocol::SemanticMutation as _;
+        use semio_framework_value::ToValue;
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("portable-selection.json")).unwrap();
+        let mut link = semio_s_artifact_energy_model_import::epw::weather_link(fixture["address"].as_str().unwrap()).unwrap();
+        link.pin = store::LinkPin::Checkpoint { id: "original-weather".into() };
+        let capture = crate::snapshot::portable_weather::PortableWeather {
+            link: link.clone(),
+            source: semio_framework_value::paged::PagedUtf8::try_from_str("Private source").unwrap(),
+        };
+        let snapshot = EnergyModelSnapshot::from_document(semio_framework_value::DslValue::object([
+            ("schema".into(), semio_framework_value::DslValue::String(crate::ENERGY_MODEL_DOCUMENT_SCHEMA.into())),
+            ("model".into(), inspector_model().to_value()),
+            ("referencedModel".into(), semio_framework_value::DslValue::Null),
+            ("weatherLink".into(), link.to_value()),
+            ("portableWeather".into(), capture.to_value()),
+        ])).unwrap();
+        for case in fixture["cases"].as_array().unwrap() {
+            let value = case["value"].as_str().map(|value| {
+                let key = if value == "same" { "address" } else { value };
+                fixture[key].as_str().unwrap().to_string()
+            });
+            let command = value.clone().map_or(EnergyModelEditorCommand::ClearWeatherFile, |value| EnergyModelEditorCommand::SelectWeatherFile { value });
+            let history = HistoryView::empty();
+            let emit = reduce(&command, &ArtifactView::new(&snapshot, &history), None).unwrap();
+            if case["keepsCapture"].as_bool().unwrap() {
+                assert!(emit.artifact_mutations.is_empty());
+                assert_eq!(snapshot.selected_portable_weather(), Some(&capture));
+            } else {
+                let [mutation] = emit.artifact_mutations.as_slice() else { panic!("capture removal must be a single edit"); };
+                assert_eq!(mutation.semantics().kind, case["event"].as_str().unwrap());
+                let EnergyModelMutation::SetPortableWeather(payload) = mutation else { panic!("weather link and capture must change together"); };
+                assert!(payload.portable_weather.is_none());
+                let wanted = value.map(|value| semio_s_artifact_energy_model_import::epw::weather_link(&value).unwrap());
+                assert_eq!(payload.weather_link, wanted);
+            }
+        }
+    }
 }

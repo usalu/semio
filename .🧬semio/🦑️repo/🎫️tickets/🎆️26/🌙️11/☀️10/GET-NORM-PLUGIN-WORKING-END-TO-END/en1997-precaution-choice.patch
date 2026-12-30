@@ -1,0 +1,865 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -222,16 +222,19 @@
+     let case = &app.snapshot().expect("projection").footings[0].load_cases[0];
+     assert_eq!(case.precaution_reference.as_deref(), Some("drawing"));
+     assert_eq!(case.precaution_assessment.as_deref(), Some("reviewed"));
+-    assert_eq!(case.precaution_conclusion.as_deref(), Some("adequate"));
++    assert_eq!(case.precaution_conclusion, Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate));
+     context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{base}.precautionReference"), value_json: "null".into() })).await;
+     let case = &app.snapshot().expect("projection").footings[0].load_cases[0];
+     assert_eq!(case.precaution_reference, None);
+     assert_eq!(case.precaution_assessment.as_deref(), Some("reviewed"));
+-    assert_eq!(case.precaution_conclusion.as_deref(), Some("adequate"));
++    assert_eq!(case.precaution_conclusion, Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate));
+     let shown = render_in(&mut app, handcrafted::ROLE_FOOTING, Locale::En).await;
+     assert!(shown.contains("Precaution assessment"), "{shown}");
+     let shown_de = render_in(&mut app, handcrafted::ROLE_FOOTING, Locale::De).await;
+     assert!(shown_de.contains("Beurteilung besonderer Maßnahmen"), "{shown_de}");
++    context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: format!("{base}.precautionConclusion"), value_json: "\"notAssessed\"".into() })).await;
++    let case = &app.snapshot().expect("projection").footings[0].load_cases[0];
++    assert_eq!((case.precaution_conclusion, case.precaution_assessment.as_deref()), (None, Some("reviewed")), "the entry for not assessed clears the conclusion only");
+     context::close(&mut app);
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -29,7 +29,7 @@
+ #[semio_framework_async_macros::async_test]
+ async fn precaution_evidence_round_trips_binary_and_text() {
+     use semio_s_artifact_norm_en1997_mut_load_case::{LoadCaseMutation, change_load_case_precautions::ChangeLoadCasePrecautions};
+-    let mutation = En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(ChangeLoadCasePrecautions { footing_id: "f1".into(), id: "lc1".into(), reference: None, assessment: Some("reviewed".into()), conclusion: Some("adequate".into()) }));
++    let mutation = En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(ChangeLoadCasePrecautions { footing_id: "f1".into(), id: "lc1".into(), reference: None, assessment: Some("reviewed".into()), conclusion: Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate) }));
+     semio_os_store_test_support::assert_op_text_binary_equivalence(&mutation);
+     assert_eq!(decode_op(&encode_op(&mutation).expect("encode")).expect("decode"), mutation);
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs
+@@ -49,7 +49,7 @@
+ use semio_s_artifact_norm_en1997_mut_wall::{change_wall_rebar_friction, change_wall_reinforcement_spacing, change_wall_reinforcement_width};
+ use semio_s_artifact_norm_en1997_mut_pile::{change_pile_concrete_class};
+ use semio_s_artifact_norm_en1997_mut_layer::{change_layer_cpt_nkt};
+-use semio_s_artifact_norm_en1997_model::{PileConcreteClass, CaseRow, Placement, AnchorTest, FoundationLoadCase, VariableAction, VariableActionCategory, LabPoint, PileTestProfile, PileVariableAction, UpliftVariableAction, Anchor, EmbeddedWall, LabTest, LayerWater, Pile, PileGroup, RetainingWall, Slope, SoilLayer, SpreadFoundation, UpliftCase, Investigation, InvestigationReading, CharacteristicBasis, CharacteristicParameter, ParameterBasis, InvestigationKind, SituationChoice, ApproachChoice, SoilType, PileType, EarthPressureMode, WallMovement, EmbeddedWallKind, LabTestKind, TendonType};
++use semio_s_artifact_norm_en1997_model::{PrecautionConclusion, PileConcreteClass, CaseRow, Placement, AnchorTest, FoundationLoadCase, VariableAction, VariableActionCategory, LabPoint, PileTestProfile, PileVariableAction, UpliftVariableAction, Anchor, EmbeddedWall, LabTest, LayerWater, Pile, PileGroup, RetainingWall, Slope, SoilLayer, SpreadFoundation, UpliftCase, Investigation, InvestigationReading, CharacteristicBasis, CharacteristicParameter, ParameterBasis, InvestigationKind, SituationChoice, ApproachChoice, SoilType, PileType, EarthPressureMode, WallMovement, EmbeddedWallKind, LabTestKind, TendonType};
+ use semio_s_artifact_norm_en1997_mut_characteristic_basis::{change_characteristic_basis_basis, change_characteristic_basis_layer_id, change_characteristic_basis_parameter};
+ use semio_s_artifact_norm_en1997_mut_ground_investigation::{change_ground_investigation_depth, change_ground_investigation_level, change_ground_investigation_kind, change_ground_investigation_position_x, change_ground_investigation_position_y};
+ use semio_s_artifact_norm_en1997_mut_ground_reading::{change_ground_reading_depth, change_ground_reading_measurement};
+@@ -215,7 +215,7 @@
+     ChangeVariableActionHorizontal { footing_id: String, load_case_id: String, id: String, new_horizontal: f64 },
+     ChangeLoadCaseMomentPermanent { footing_id: String, id: String, new_moment_permanent: f64 },
+     ChangeVariableActionMoment { footing_id: String, load_case_id: String, id: String, new_moment: f64 },
+-    ChangeLoadCasePrecautions { footing_id: String, id: String, reference: Option<String>, assessment: Option<String>, conclusion: Option<String> },
++    ChangeLoadCasePrecautions { footing_id: String, id: String, reference: Option<String>, assessment: Option<String>, conclusion: Option<PrecautionConclusion> },
+     ChangePilePileType { id: String, new_pile_type: PileType },
+     ChangePileDiameter { id: String, new_diameter: f64 },
+     ChangePileAlphaS { id: String, new_alpha_s: f64 },
+@@ -509,7 +509,7 @@
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionHorizontal(payload)) => En1997MutationDsl::ChangeVariableActionHorizontal { footing_id: payload.footing_id.clone(), load_case_id: payload.load_case_id.clone(), id: payload.id.clone(), new_horizontal: payload.new_horizontal },
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentPermanent(payload)) => En1997MutationDsl::ChangeLoadCaseMomentPermanent { footing_id: payload.footing_id.clone(), id: payload.id.clone(), new_moment_permanent: payload.new_moment_permanent },
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionMoment(payload)) => En1997MutationDsl::ChangeVariableActionMoment { footing_id: payload.footing_id.clone(), load_case_id: payload.load_case_id.clone(), id: payload.id.clone(), new_moment: payload.new_moment },
+-        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(payload)) => En1997MutationDsl::ChangeLoadCasePrecautions { footing_id: payload.footing_id.clone(), id: payload.id.clone(), reference: payload.reference.clone(), assessment: payload.assessment.clone(), conclusion: payload.conclusion.clone() },
++        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(payload)) => En1997MutationDsl::ChangeLoadCasePrecautions { footing_id: payload.footing_id.clone(), id: payload.id.clone(), reference: payload.reference.clone(), assessment: payload.assessment.clone(), conclusion: payload.conclusion },
+         En1997Mutation::Pile(PileMutation::ChangePilePileType(payload)) => En1997MutationDsl::ChangePilePileType { id: payload.id.clone(), new_pile_type: payload.new_pile_type },
+         En1997Mutation::Pile(PileMutation::ChangePileDiameter(payload)) => En1997MutationDsl::ChangePileDiameter { id: payload.id.clone(), new_diameter: payload.new_diameter },
+         En1997Mutation::Pile(PileMutation::ChangePileAlphaS(payload)) => En1997MutationDsl::ChangePileAlphaS { id: payload.id.clone(), new_alpha_s: payload.new_alpha_s },
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -56,7 +56,7 @@
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionHorizontal(change_variable_action_horizontal::ChangeVariableActionHorizontal { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), id: nested_footings.load_cases[0].variable_actions[0].id.clone(), new_horizontal: 1.5 })),
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentPermanent(change_load_case_moment_permanent::ChangeLoadCaseMomentPermanent { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_moment_permanent: 1.5 })),
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionMoment(change_variable_action_moment::ChangeVariableActionMoment { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), id: nested_footings.load_cases[0].variable_actions[0].id.clone(), new_moment: 1.5 })),
+-        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), reference: Some("drawing".into()), assessment: None, conclusion: Some("adequate".into()) })),
++        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), reference: Some("drawing".into()), assessment: None, conclusion: Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate) })),
+         En1997Mutation::Pile(PileMutation::ChangePilePileType(change_pile_pile_type::ChangePilePileType { id: demo.piles[0].id.clone(), new_pile_type: semio_s_artifact_norm_en1997_model::PileType::Driven })),
+         En1997Mutation::Pile(PileMutation::ChangePileDiameter(change_pile_diameter::ChangePileDiameter { id: demo.piles[0].id.clone(), new_diameter: 1.5 })),
+         En1997Mutation::Pile(PileMutation::ChangePileAlphaS(change_pile_alpha_s::ChangePileAlphaS { id: demo.piles[0].id.clone(), new_alpha_s: 1.5 })),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+@@ -32,7 +32,7 @@
+ );
+ CREATE TABLE en1997_foundation_load_case (
+  id INTEGER PRIMARY KEY, footing_id INTEGER NOT NULL REFERENCES en1997_footing(id), ordinal INTEGER NOT NULL CHECK(ordinal>=0), logical_id TEXT NOT NULL, design_situation TEXT NOT NULL CHECK(design_situation IN ('persistent','transient','accidental')),
+- vertical_permanent REAL, horizontal_permanent REAL, moment_permanent REAL, precaution_reference TEXT, precaution_assessment TEXT, precaution_conclusion TEXT,
++ vertical_permanent REAL, horizontal_permanent REAL, moment_permanent REAL, precaution_reference TEXT, precaution_assessment TEXT, precaution_conclusion TEXT CHECK(precaution_conclusion IN ('adequate','inadequate')),
+  vertical_permanent_ieee754_bits INTEGER NOT NULL, vertical_permanent_ieee754_class TEXT NOT NULL,
+  horizontal_permanent_ieee754_bits INTEGER NOT NULL, horizontal_permanent_ieee754_class TEXT NOT NULL,
+  moment_permanent_ieee754_bits INTEGER NOT NULL, moment_permanent_ieee754_class TEXT NOT NULL
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts
+@@ -1,6 +1,6 @@
+ /// <reference path="./🗄️.d.ts" />
+ import sql from"./🗄️.sql"with{type:"text"};
+-import type{En1997SoilLayer as SoilLayer,En1997SpreadFoundation as SpreadFoundation,En1997FoundationLoadCase as FoundationLoadCase,En1997VariableAction as VariableAction,VariableActionCategory,En1997PileVariableAction as PileVariableAction,En1997UpliftVariableAction as UpliftVariableAction,En1997Pile as Pile,En1997PileTestProfile as PileTestProfile,En1997RetainingWall as RetainingWall,En1997Slope as Slope,En1997UpliftCase as UpliftCase,En1997Anchor as Anchor,En1997AnchorTest as AnchorTest,En1997EmbeddedWall as EmbeddedWall,En1997PileGroup as PileGroup,En1997LabTest as LabTest,En1997LabPoint as LabPoint,En1997LayerWater as LayerWater,En1997Placement as Placement,En1997CaseRow as CaseRow,En1997CaseNumber as CaseNumber,En1997CaseText as CaseText,SituationChoice,ApproachChoice,SoilType,PileType,EarthPressureMode,WallMovement,TendonType,EmbeddedWallKind,LabTestKind,En1997Investigation as Investigation,En1997InvestigationReading as InvestigationReading,InvestigationKind,En1997CharacteristicBasis as CharacteristicBasis,CharacteristicParameter,ParameterBasis}from"../../../🧬️schema/📸️snapshot/🟦️.ts";
++import type{En1997SoilLayer as SoilLayer,En1997SpreadFoundation as SpreadFoundation,En1997FoundationLoadCase as FoundationLoadCase,En1997VariableAction as VariableAction,VariableActionCategory,En1997PileVariableAction as PileVariableAction,En1997UpliftVariableAction as UpliftVariableAction,En1997Pile as Pile,En1997PileTestProfile as PileTestProfile,En1997RetainingWall as RetainingWall,En1997Slope as Slope,En1997UpliftCase as UpliftCase,En1997Anchor as Anchor,En1997AnchorTest as AnchorTest,En1997EmbeddedWall as EmbeddedWall,En1997PileGroup as PileGroup,En1997LabTest as LabTest,En1997LabPoint as LabPoint,En1997LayerWater as LayerWater,En1997Placement as Placement,En1997CaseRow as CaseRow,En1997CaseNumber as CaseNumber,En1997CaseText as CaseText,SituationChoice,ApproachChoice,SoilType,PileType,EarthPressureMode,PrecautionConclusion,WallMovement,TendonType,EmbeddedWallKind,LabTestKind,En1997Investigation as Investigation,En1997InvestigationReading as InvestigationReading,InvestigationKind,En1997CharacteristicBasis as CharacteristicBasis,CharacteristicParameter,ParameterBasis}from"../../../🧬️schema/📸️snapshot/🟦️.ts";
+ import{ArtifactSqliteProjection,artifactSqliteTables,artifactSqliteCheckpoint,artifactSqliteInteger,artifactSqliteText,artifactSqliteOrderedRowsControlled,type ArtifactSqliteOptions}from"@semio-tech/framework/io/sqlite-snapshot/artifact";
+ import {encodeIeee754Cells,ieee754IsNull,readBinary64,type Ieee754Column,type Ieee754Cell} from "@semio-tech/framework/io/sqlite-snapshot/ieee754";
+ import {type Binary64} from "@semio-tech/framework/value/ieee754";
+@@ -36,6 +36,7 @@
+ const LAB_TEST_KINDS:readonly LabTestKind[]=["oedometer","triaxial","directShear"];
+ const EMBEDDED_WALL_KINDS:readonly EmbeddedWallKind[]=["freeEarth","cantilever"];
+ const TENDON_TYPES:readonly TendonType[]=["strand","bar"];
++const PRECAUTION_CONCLUSIONS:readonly PrecautionConclusion[]=["adequate","inadequate"];
+ const WALL_MOVEMENTS:readonly WallMovement[]=["free","rigid","propped"];
+ const EARTH_PRESSURE_MODES:readonly EarthPressureMode[]=["active","atRest","increasedActive"];
+ const PILE_TYPES:readonly PileType[]=["bored","driven","cfa"];
+@@ -82,7 +83,7 @@
+  await artifactSqliteCheckpoint(o,"projectSnapshot",0,0);fields(s,["structureId","geotechnicalCategory","designSituation","designApproach","annex","groundwaterLevel","investigationDepth","layers","footings","piles","retainingWalls","slopes","upliftCases","anchors","embeddedWalls","pileGroups","labTests","layerWaters","placements","cases","investigations","characteristicBases"]);for(const v of[s.layers,s.footings,s.piles,s.retainingWalls,s.slopes,s.upliftCases,s.anchors,s.embeddedWalls,s.pileGroups,s.labTests,s.layerWaters,s.placements,s.cases,s.investigations,s.characteristicBases])collection(v);
+  const out=await ArtifactSqliteProjection.create(sql,o);await write(out,"en1997_document",[s.structureId,unsigned(s.geotechnicalCategory,255),s.designSituation,s.designApproach,annex(s.annex),s.groundwaterLevel,s.investigationDepth],DOCUMENT,o,1n);
+  for(let n=0;n<s.layers.length;n++){const v=s.layers[n]!;fields(v,["id","soilType","depthTop","depthBottom","gamma","gammaPrime","phiPrimeDeg","cohesionEffective","cohesionUndrained","oedometricModulus","poissonRatio","cptQc","sptN","cptNkt"]);await write(out,"en1997_soil_layer",[1n,BigInt(n),v.id,choice(v.soilType,SOIL_TYPES),v.depthTop,v.depthBottom,v.gamma,v.gammaPrime,v.phiPrimeDeg,v.cohesionEffective,v.cohesionUndrained,v.oedometricModulus,v.poissonRatio,v.cptQc,v.sptN,v.cptNkt],LAYER,o)}
+- for(let n=0;n<s.footings.length;n++){const v=s.footings[n]!;fields(v,["id","width","length","embedment","baseInclinationDeg","settlementLimit","loadCases"],["baseInterfaceFrictionDeg","baseInterfaceReference"]);collection(v.loadCases);const id=await write(out,"en1997_footing",[1n,BigInt(n),v.id,v.width,v.length,v.embedment,v.baseInclinationDeg,v.settlementLimit,v.baseInterfaceFrictionDeg??null,v.baseInterfaceReference??null],FOOTING,o);for(let k=0;k<v.loadCases.length;k++){const a=v.loadCases[k]!;fields(a,["id","designSituation","verticalPermanent","horizontalPermanent","momentPermanent","variableActions"],["precautionReference","precautionAssessment","precautionConclusion"]);collection(a.variableActions);const loadId=await write(out,"en1997_foundation_load_case",[id,BigInt(k),a.id,choice(a.designSituation,SITUATION_CHOICES),a.verticalPermanent,a.horizontalPermanent,a.momentPermanent,a.precautionReference??null,a.precautionAssessment??null,a.precautionConclusion??null],LOAD,o);for(let j=0;j<a.variableActions.length;j++){const q=a.variableActions[j]!;fields(q,["id","category","vertical","horizontal","moment"]);await write(out,"en1997_variable_action",[loadId,BigInt(j),q.id,choice(q.category,VARIABLE_ACTION_CATEGORIES),q.vertical,q.horizontal,q.moment],VARIABLEACTION,o)}}}
++ for(let n=0;n<s.footings.length;n++){const v=s.footings[n]!;fields(v,["id","width","length","embedment","baseInclinationDeg","settlementLimit","loadCases"],["baseInterfaceFrictionDeg","baseInterfaceReference"]);collection(v.loadCases);const id=await write(out,"en1997_footing",[1n,BigInt(n),v.id,v.width,v.length,v.embedment,v.baseInclinationDeg,v.settlementLimit,v.baseInterfaceFrictionDeg??null,v.baseInterfaceReference??null],FOOTING,o);for(let k=0;k<v.loadCases.length;k++){const a=v.loadCases[k]!;fields(a,["id","designSituation","verticalPermanent","horizontalPermanent","momentPermanent","variableActions"],["precautionReference","precautionAssessment","precautionConclusion"]);collection(a.variableActions);const loadId=await write(out,"en1997_foundation_load_case",[id,BigInt(k),a.id,choice(a.designSituation,SITUATION_CHOICES),a.verticalPermanent,a.horizontalPermanent,a.momentPermanent,a.precautionReference??null,a.precautionAssessment??null,a.precautionConclusion==null?null:choice(a.precautionConclusion,PRECAUTION_CONCLUSIONS)],LOAD,o);for(let j=0;j<a.variableActions.length;j++){const q=a.variableActions[j]!;fields(q,["id","category","vertical","horizontal","moment"]);await write(out,"en1997_variable_action",[loadId,BigInt(j),q.id,choice(q.category,VARIABLE_ACTION_CATEGORIES),q.vertical,q.horizontal,q.moment],VARIABLEACTION,o)}}}
+  for(let n=0;n<s.piles.length;n++){const v=s.piles[n]!;fields(v,["id","pileType","diameter","length","count","alphaS","unitShaftResistance","unitBaseResistance","compressionPermanent","tensionPermanent","variableActions","bendingStiffnessEi","horizontalSubgradeModulus","lateralHeadLoad","elasticModulus","settlingThickness","negativeFrictionBeta","dynamicTestCount","dynamicResistanceMean","dynamicResistanceMin","hammerWeight","dropHeight","setPerBlow","elasticCompression","hammerEfficiency","concreteClass","testProfiles"]);collection(v.variableActions);collection(v.testProfiles);const id=await write(out,"en1997_pile",[1n,BigInt(n),v.id,choice(v.pileType,PILE_TYPES),v.diameter,v.length,unsigned(v.count,4294967295),v.alphaS,v.unitShaftResistance,v.unitBaseResistance,v.compressionPermanent,v.tensionPermanent,v.bendingStiffnessEi,v.horizontalSubgradeModulus,v.lateralHeadLoad,v.elasticModulus,v.settlingThickness,v.negativeFrictionBeta,v.dynamicTestCount,v.dynamicResistanceMean,v.dynamicResistanceMin,v.hammerWeight,v.dropHeight,v.setPerBlow,v.elasticCompression,v.hammerEfficiency,pileConcreteClass(v.concreteClass)],PILE,o);for(let k=0;k<v.variableActions.length;k++){const a=v.variableActions[k]!;fields(a,["id","category","compression","tension"]);await write(out,"en1997_pile_variable_action",[id,BigInt(k),a.id,choice(a.category,VARIABLE_ACTION_CATEGORIES),a.compression,a.tension],PILEVARIABLEACTION,o)}for(let k=0;k<v.testProfiles.length;k++){const a=v.testProfiles[k]!;fields(a,["id","shaftResistance","baseResistance"]);await write(out,"en1997_pile_test_profile",[id,BigInt(k),a.id,a.shaftResistance,a.baseResistance],TEST,o)}}
+  for(let n=0;n<s.retainingWalls.length;n++){const v=s.retainingWalls[n]!;fields(v,["id","height","embedment","baseWidth","stemThickness","backfillPhiDeg","backfillGamma","wallFrictionDeg","earthPressureMode","wallMovement","ocr","concreteGamma","surcharge","verticalPermanent","horizontalPermanent","seismicKh","seismicKv","reinforcementSpacing","reinforcementWidth","reinforcementFriction"]);await write(out,"en1997_retaining_wall",[1n,BigInt(n),v.id,v.height,v.embedment,v.baseWidth,v.stemThickness,v.backfillPhiDeg,v.backfillGamma,v.wallFrictionDeg,choice(v.earthPressureMode,EARTH_PRESSURE_MODES),choice(v.wallMovement,WALL_MOVEMENTS),v.ocr,v.concreteGamma,v.surcharge,v.verticalPermanent,v.horizontalPermanent,v.seismicKh,v.seismicKv,v.reinforcementSpacing,v.reinforcementWidth,v.reinforcementFriction],WALL,o)}
+  for(let n=0;n<s.slopes.length;n++){const v=s.slopes[n]!;fields(v,["id","angleDeg","height","length","governingLayerId","circleCentreX","circleCentreZ","circleRadius","width"]);await write(out,"en1997_slope",[1n,BigInt(n),v.id,v.angleDeg,v.height,v.length,v.governingLayerId,v.circleCentreX,v.circleCentreZ,v.circleRadius,v.width],SLOPE,o)}
+@@ -108,7 +109,7 @@
+  const footingRows=await entities(t[2]!,11,FOOTING,o),pileRows=await entities(t[5]!,28,PILE,o),loadRows=await entities(t[3]!,11,LOAD,o),actions=await groups(await entities(t[4]!,8,VARIABLEACTION,o),loadRows,o),loads=await groups(loadRows,footingRows,o),pileActions=await groups(await entities(t[6]!,7,PILEVARIABLEACTION,o),pileRows,o),tests=await groups(await entities(t[7]!,6,TEST,o),pileRows,o);
+  const layers:En1997SqliteLayer[]=[],footings:En1997SqliteFooting[]=[],piles:En1997SqlitePile[]=[],retainingWalls:En1997SqliteWall[]=[],slopes:En1997SqliteSlope[]=[],upliftCases:En1997SqliteUplift[]=[],anchors:En1997SqliteAnchor[]=[],embeddedWalls:En1997SqliteEmbeddedWall[]=[],pileGroups:En1997SqlitePileGroup[]=[],labTests:En1997SqliteLabTest[]=[],layerWaters:En1997SqliteLayerWater[]=[],placements:En1997SqlitePlacement[]=[],cases:En1997SqliteCase[]=[],investigations:En1997SqliteInvestigation[]=[],characteristicBases:En1997SqliteCharacteristicBasis[]=[];
+  for(const v of await ordered((await entities(t[1]!,17,LAYER,o)).values(),1n,o)){await checkpoint(o,layers.length);layers.push({id:artifactSqliteText(v,3),soilType:choice(artifactSqliteText(v,4),SOIL_TYPES),depthTop:readBinary64(v,5,LAYER),depthBottom:readBinary64(v,6,LAYER),gamma:readBinary64(v,7,LAYER),gammaPrime:readBinary64(v,8,LAYER),phiPrimeDeg:readBinary64(v,9,LAYER),cohesionEffective:readBinary64(v,10,LAYER),cohesionUndrained:readBinary64(v,11,LAYER),oedometricModulus:readBinary64(v,12,LAYER),poissonRatio:readBinary64(v,13,LAYER),cptQc:readBinary64(v,14,LAYER),sptN:readBinary64(v,15,LAYER),cptNkt:readBinary64(v,16,LAYER)})}
+- for(const v of await ordered(footingRows.values(),1n,o)){const loadCases:En1997SqliteLoad[]=[];for(const a of await ordered(loads.get(v.rowid)??[],v.rowid,o)){await checkpoint(o,loadCases.length);const variableActions:En1997SqliteVariableAction[]=[];for(const q of await ordered(actions.get(a.rowid)??[],a.rowid,o)){await checkpoint(o,variableActions.length);variableActions.push({id:artifactSqliteText(q,3),category:choice(artifactSqliteText(q,4),VARIABLE_ACTION_CATEGORIES),vertical:readBinary64(q,5,VARIABLEACTION),horizontal:readBinary64(q,6,VARIABLEACTION),moment:readBinary64(q,7,VARIABLEACTION)})}loadCases.push({id:artifactSqliteText(a,3),designSituation:choice(artifactSqliteText(a,4),SITUATION_CHOICES),verticalPermanent:readBinary64(a,5,LOAD),horizontalPermanent:readBinary64(a,6,LOAD),momentPermanent:readBinary64(a,7,LOAD),variableActions,...(a.values[8]===null?{}:{precautionReference:artifactSqliteText(a,8)}),...(a.values[9]===null?{}:{precautionAssessment:artifactSqliteText(a,9)}),...(a.values[10]===null?{}:{precautionConclusion:artifactSqliteText(a,10)})})}footings.push({id:artifactSqliteText(v,3),width:readBinary64(v,4,FOOTING),length:readBinary64(v,5,FOOTING),embedment:readBinary64(v,6,FOOTING),baseInclinationDeg:readBinary64(v,7,FOOTING),settlementLimit:readBinary64(v,8,FOOTING),...(ieee754IsNull(v,9,FOOTING)?{}:{baseInterfaceFrictionDeg:readBinary64(v,9,FOOTING)}),...(v.values[10]===null?{}:{baseInterfaceReference:artifactSqliteText(v,10)}),loadCases})}
++ for(const v of await ordered(footingRows.values(),1n,o)){const loadCases:En1997SqliteLoad[]=[];for(const a of await ordered(loads.get(v.rowid)??[],v.rowid,o)){await checkpoint(o,loadCases.length);const variableActions:En1997SqliteVariableAction[]=[];for(const q of await ordered(actions.get(a.rowid)??[],a.rowid,o)){await checkpoint(o,variableActions.length);variableActions.push({id:artifactSqliteText(q,3),category:choice(artifactSqliteText(q,4),VARIABLE_ACTION_CATEGORIES),vertical:readBinary64(q,5,VARIABLEACTION),horizontal:readBinary64(q,6,VARIABLEACTION),moment:readBinary64(q,7,VARIABLEACTION)})}loadCases.push({id:artifactSqliteText(a,3),designSituation:choice(artifactSqliteText(a,4),SITUATION_CHOICES),verticalPermanent:readBinary64(a,5,LOAD),horizontalPermanent:readBinary64(a,6,LOAD),momentPermanent:readBinary64(a,7,LOAD),variableActions,...(a.values[8]===null?{}:{precautionReference:artifactSqliteText(a,8)}),...(a.values[9]===null?{}:{precautionAssessment:artifactSqliteText(a,9)}),...(a.values[10]===null?{}:{precautionConclusion:choice(artifactSqliteText(a,10),PRECAUTION_CONCLUSIONS)})})}footings.push({id:artifactSqliteText(v,3),width:readBinary64(v,4,FOOTING),length:readBinary64(v,5,FOOTING),embedment:readBinary64(v,6,FOOTING),baseInclinationDeg:readBinary64(v,7,FOOTING),settlementLimit:readBinary64(v,8,FOOTING),...(ieee754IsNull(v,9,FOOTING)?{}:{baseInterfaceFrictionDeg:readBinary64(v,9,FOOTING)}),...(v.values[10]===null?{}:{baseInterfaceReference:artifactSqliteText(v,10)}),loadCases})}
+  for(const v of await ordered(pileRows.values(),1n,o)){const count=readUnsigned(v,7,4294967295n),testProfiles:En1997SqliteTest[]=[],variableActions:En1997SqlitePileVariableAction[]=[];for(const q of await ordered(pileActions.get(v.rowid)??[],v.rowid,o)){await checkpoint(o,variableActions.length);variableActions.push({id:artifactSqliteText(q,3),category:choice(artifactSqliteText(q,4),VARIABLE_ACTION_CATEGORIES),compression:readBinary64(q,5,PILEVARIABLEACTION),tension:readBinary64(q,6,PILEVARIABLEACTION)})}for(const a of await ordered(tests.get(v.rowid)??[],v.rowid,o)){await checkpoint(o,testProfiles.length);testProfiles.push({id:artifactSqliteText(a,3),shaftResistance:readBinary64(a,4,TEST),baseResistance:readBinary64(a,5,TEST)})}piles.push({id:artifactSqliteText(v,3),pileType:choice(artifactSqliteText(v,4),PILE_TYPES),diameter:readBinary64(v,5,PILE),length:readBinary64(v,6,PILE),count,alphaS:readBinary64(v,8,PILE),unitShaftResistance:readBinary64(v,9,PILE),unitBaseResistance:readBinary64(v,10,PILE),compressionPermanent:readBinary64(v,11,PILE),tensionPermanent:readBinary64(v,12,PILE),variableActions,bendingStiffnessEi:readBinary64(v,13,PILE),horizontalSubgradeModulus:readBinary64(v,14,PILE),lateralHeadLoad:readBinary64(v,15,PILE),elasticModulus:readBinary64(v,16,PILE),settlingThickness:readBinary64(v,17,PILE),negativeFrictionBeta:readBinary64(v,18,PILE),dynamicTestCount:readBinary64(v,19,PILE),dynamicResistanceMean:readBinary64(v,20,PILE),dynamicResistanceMin:readBinary64(v,21,PILE),hammerWeight:readBinary64(v,22,PILE),dropHeight:readBinary64(v,23,PILE),setPerBlow:readBinary64(v,24,PILE),elasticCompression:readBinary64(v,25,PILE),hammerEfficiency:readBinary64(v,26,PILE),concreteClass:pileConcreteClass(artifactSqliteText(v,27)),testProfiles})}
+  for(const v of await ordered((await entities(t[8]!,23,WALL,o)).values(),1n,o)){await checkpoint(o,retainingWalls.length);retainingWalls.push({id:artifactSqliteText(v,3),height:readBinary64(v,4,WALL),embedment:readBinary64(v,5,WALL),baseWidth:readBinary64(v,6,WALL),stemThickness:readBinary64(v,7,WALL),backfillPhiDeg:readBinary64(v,8,WALL),backfillGamma:readBinary64(v,9,WALL),wallFrictionDeg:readBinary64(v,10,WALL),earthPressureMode:choice(artifactSqliteText(v,11),EARTH_PRESSURE_MODES),wallMovement:choice(artifactSqliteText(v,12),WALL_MOVEMENTS),ocr:readBinary64(v,13,WALL),concreteGamma:readBinary64(v,14,WALL),surcharge:readBinary64(v,15,WALL),verticalPermanent:readBinary64(v,16,WALL),horizontalPermanent:readBinary64(v,17,WALL),seismicKh:readBinary64(v,18,WALL),seismicKv:readBinary64(v,19,WALL),reinforcementSpacing:readBinary64(v,20,WALL),reinforcementWidth:readBinary64(v,21,WALL),reinforcementFriction:readBinary64(v,22,WALL)})}
+  for(const v of await ordered((await entities(t[9]!,12,SLOPE,o)).values(),1n,o)){await checkpoint(o,slopes.length);slopes.push({id:artifactSqliteText(v,3),angleDeg:readBinary64(v,4,SLOPE),height:readBinary64(v,5,SLOPE),length:readBinary64(v,6,SLOPE),governingLayerId:artifactSqliteText(v,7),circleCentreX:readBinary64(v,8,SLOPE),circleCentreZ:readBinary64(v,9,SLOPE),circleRadius:readBinary64(v,10,SLOPE),width:readBinary64(v,11,SLOPE)})}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🌍️ Handwritten geotechnical entities and exact native binary64 states.
+ use pack::snapshot::ArtifactSqliteSnapshot as _;
+ use crate::En1997Snapshot;
+-use crate::{SoilLayer, SpreadFoundation, FoundationLoadCase, VariableAction, VariableActionCategory, PileVariableAction, UpliftVariableAction, Pile, PileConcreteClass, PileTestProfile, RetainingWall, Slope, UpliftCase, Anchor, AnchorTest, EmbeddedWall, PileGroup, LabTest, LabPoint, LayerWater, Placement, CaseRow, CaseNumber, CaseText, SituationChoice, SoilType, PileType, EarthPressureMode, WallMovement, TendonType, EmbeddedWallKind, LabTestKind, Investigation, InvestigationReading, InvestigationKind, CharacteristicBasis, CharacteristicParameter, ParameterBasis, ApproachChoice};
++use crate::{SoilLayer, SpreadFoundation, FoundationLoadCase, PrecautionConclusion, VariableAction, VariableActionCategory, PileVariableAction, UpliftVariableAction, Pile, PileConcreteClass, PileTestProfile, RetainingWall, Slope, UpliftCase, Anchor, AnchorTest, EmbeddedWall, PileGroup, LabTest, LabPoint, LayerWater, Placement, CaseRow, CaseNumber, CaseText, SituationChoice, SoilType, PileType, EarthPressureMode, WallMovement, TendonType, EmbeddedWallKind, LabTestKind, Investigation, InvestigationReading, InvestigationKind, CharacteristicBasis, CharacteristicParameter, ParameterBasis, ApproachChoice};
+ use semio_s_plugin_norm_compliance::AnnexChoice;
+ use std::collections::BTreeMap;
+ use store::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot::{SqliteDatabase,SnapshotEncoding,SqliteSnapshotControl,SqliteSnapshotPhase,validate_sqlite_database_schema,artifact::{Cell,FloatColumn,FloatRow,RowWriter,reconstruct_text,NativeEncodingBound}}};
+@@ -12,6 +12,7 @@
+ fn read_embedded_wall_kind(a:&str)->Result<EmbeddedWallKind, ValueError>{match a{"freeEarth"=>Ok(EmbeddedWallKind::FreeEarth),"cantilever"=>Ok(EmbeddedWallKind::Cantilever),_=>Err(invalid("EN1997 embedded wall kind differs"))}}
+ fn tendon_type_text(a:TendonType)->&'static str{match a{TendonType::Strand=>"strand",TendonType::Bar=>"bar",}}
+ fn read_tendon_type(a:&str)->Result<TendonType, ValueError>{match a{"strand"=>Ok(TendonType::Strand),"bar"=>Ok(TendonType::Bar),_=>Err(invalid("EN1997 tendon type differs"))}}
++fn read_precaution_conclusion(a:&str)->Result<PrecautionConclusion, ValueError>{match a{"adequate"=>Ok(PrecautionConclusion::Adequate),"inadequate"=>Ok(PrecautionConclusion::Inadequate),_=>Err(invalid("EN1997 precaution conclusion differs"))}}
+ fn wall_movement_text(a:WallMovement)->&'static str{match a{WallMovement::Free=>"free",WallMovement::Rigid=>"rigid",WallMovement::Propped=>"propped",}}
+ fn read_wall_movement(a:&str)->Result<WallMovement, ValueError>{match a{"free"=>Ok(WallMovement::Free),"rigid"=>Ok(WallMovement::Rigid),"propped"=>Ok(WallMovement::Propped),_=>Err(invalid("EN1997 wall movement differs"))}}
+ fn earth_pressure_mode_text(a:EarthPressureMode)->&'static str{match a{EarthPressureMode::Active=>"active",EarthPressureMode::AtRest=>"atRest",EarthPressureMode::IncreasedActive=>"increasedActive",}}
+@@ -75,7 +76,7 @@
+  fn write_sqlite_rows(&self,p:&mut RowWriter<'_,'_>)->Result<(),ValueError>{
+   p.insert_key_float("en1997_document",1,&[Cell::Text(&self.structure_id),Cell::Integer(i64::from(self.geotechnical_category)),Cell::Text(situation_choice_text(self.design_situation)),Cell::Text(approach_choice_text(self.design_approach)),Cell::Text(annex(self.annex)),Cell::Real(self.groundwater_level),Cell::Real(self.investigation_depth)],DOCUMENT)?;
+   for(n,v)in self.layers.iter().enumerate(){p.insert_float("en1997_soil_layer",&[Cell::Integer(1),ordinal(n)?,Cell::Text(&v.id),Cell::Text(soil_type_text(v.soil_type)),Cell::Real(v.depth_top),Cell::Real(v.depth_bottom),Cell::Real(v.gamma),Cell::Real(v.gamma_prime),Cell::Real(v.phi_prime_deg),Cell::Real(v.cohesion_effective),Cell::Real(v.cohesion_undrained),Cell::Real(v.oedometric_modulus),Cell::Real(v.poisson_ratio),Cell::Real(v.cpt_qc),Cell::Real(v.spt_n),Cell::Real(v.cpt_nkt)],LAYER)?;}
+-  for(n,v)in self.footings.iter().enumerate(){let id=p.insert_float("en1997_footing",&[Cell::Integer(1),ordinal(n)?,Cell::Text(&v.id),Cell::Real(v.width),Cell::Real(v.length),Cell::Real(v.embedment),Cell::Real(v.base_inclination_deg),Cell::Real(v.settlement_limit),v.base_interface_friction_deg.map(Cell::Real).unwrap_or(Cell::Null),v.base_interface_reference.as_deref().map(Cell::Text).unwrap_or(Cell::Null)],FOOTING)?;for(k,a)in v.load_cases.iter().enumerate(){let id=p.insert_float("en1997_foundation_load_case",&[Cell::Integer(id),ordinal(k)?,Cell::Text(&a.id),Cell::Text(situation_choice_text(a.design_situation)),Cell::Real(a.vertical_permanent),Cell::Real(a.horizontal_permanent),Cell::Real(a.moment_permanent),a.precaution_reference.as_deref().map(Cell::Text).unwrap_or(Cell::Null),a.precaution_assessment.as_deref().map(Cell::Text).unwrap_or(Cell::Null),a.precaution_conclusion.as_deref().map(Cell::Text).unwrap_or(Cell::Null)],LOAD)?;for(j,q)in a.variable_actions.iter().enumerate(){p.insert_float("en1997_variable_action",&[Cell::Integer(id),ordinal(j)?,Cell::Text(&q.id),Cell::Text(variable_action_category_text(q.category)),Cell::Real(q.vertical),Cell::Real(q.horizontal),Cell::Real(q.moment)],VARIABLEACTION)?;}}}
++  for(n,v)in self.footings.iter().enumerate(){let id=p.insert_float("en1997_footing",&[Cell::Integer(1),ordinal(n)?,Cell::Text(&v.id),Cell::Real(v.width),Cell::Real(v.length),Cell::Real(v.embedment),Cell::Real(v.base_inclination_deg),Cell::Real(v.settlement_limit),v.base_interface_friction_deg.map(Cell::Real).unwrap_or(Cell::Null),v.base_interface_reference.as_deref().map(Cell::Text).unwrap_or(Cell::Null)],FOOTING)?;for(k,a)in v.load_cases.iter().enumerate(){let id=p.insert_float("en1997_foundation_load_case",&[Cell::Integer(id),ordinal(k)?,Cell::Text(&a.id),Cell::Text(situation_choice_text(a.design_situation)),Cell::Real(a.vertical_permanent),Cell::Real(a.horizontal_permanent),Cell::Real(a.moment_permanent),a.precaution_reference.as_deref().map(Cell::Text).unwrap_or(Cell::Null),a.precaution_assessment.as_deref().map(Cell::Text).unwrap_or(Cell::Null),a.precaution_conclusion.map(|v|Cell::Text(v.as_str())).unwrap_or(Cell::Null)],LOAD)?;for(j,q)in a.variable_actions.iter().enumerate(){p.insert_float("en1997_variable_action",&[Cell::Integer(id),ordinal(j)?,Cell::Text(&q.id),Cell::Text(variable_action_category_text(q.category)),Cell::Real(q.vertical),Cell::Real(q.horizontal),Cell::Real(q.moment)],VARIABLEACTION)?;}}}
+   for(n,v)in self.piles.iter().enumerate(){let id=p.insert_float("en1997_pile",&[Cell::Integer(1),ordinal(n)?,Cell::Text(&v.id),Cell::Text(pile_type_text(v.pile_type)),Cell::Real(v.diameter),Cell::Real(v.length),Cell::Integer(i64::from(v.count)),Cell::Real(v.alpha_s),Cell::Real(v.unit_shaft_resistance),Cell::Real(v.unit_base_resistance),Cell::Real(v.compression_permanent),Cell::Real(v.tension_permanent),Cell::Real(v.bending_stiffness_ei),Cell::Real(v.horizontal_subgrade_modulus),Cell::Real(v.lateral_head_load),Cell::Real(v.elastic_modulus),Cell::Real(v.settling_thickness),Cell::Real(v.negative_friction_beta),Cell::Real(v.dynamic_test_count),Cell::Real(v.dynamic_resistance_mean),Cell::Real(v.dynamic_resistance_min),Cell::Real(v.hammer_weight),Cell::Real(v.drop_height),Cell::Real(v.set_per_blow),Cell::Real(v.elastic_compression),Cell::Real(v.hammer_efficiency),Cell::Text(concrete_class(v.concrete_class))],PILE)?;for(k,a)in v.variable_actions.iter().enumerate(){p.insert_float("en1997_pile_variable_action",&[Cell::Integer(id),ordinal(k)?,Cell::Text(&a.id),Cell::Text(variable_action_category_text(a.category)),Cell::Real(a.compression),Cell::Real(a.tension)],PILEVARIABLEACTION)?;}for(k,a)in v.test_profiles.iter().enumerate(){p.insert_float("en1997_pile_test_profile",&[Cell::Integer(id),ordinal(k)?,Cell::Text(&a.id),Cell::Real(a.shaft_resistance),Cell::Real(a.base_resistance)],TEST)?;}}
+   for(n,v)in self.retaining_walls.iter().enumerate(){p.insert_float("en1997_retaining_wall",&[Cell::Integer(1),ordinal(n)?,Cell::Text(&v.id),Cell::Real(v.height),Cell::Real(v.embedment),Cell::Real(v.base_width),Cell::Real(v.stem_thickness),Cell::Real(v.backfill_phi_deg),Cell::Real(v.backfill_gamma),Cell::Real(v.wall_friction_deg),Cell::Text(earth_pressure_mode_text(v.earth_pressure_mode)),Cell::Text(wall_movement_text(v.wall_movement)),Cell::Real(v.ocr),Cell::Real(v.concrete_gamma),Cell::Real(v.surcharge),Cell::Real(v.vertical_permanent),Cell::Real(v.horizontal_permanent),Cell::Real(v.seismic_kh),Cell::Real(v.seismic_kv),Cell::Real(v.reinforcement_spacing),Cell::Real(v.reinforcement_width),Cell::Real(v.reinforcement_friction)],WALL)?;}
+   for(n,v)in self.slopes.iter().enumerate(){p.insert_float("en1997_slope",&[Cell::Integer(1),ordinal(n)?,Cell::Text(&v.id),Cell::Real(v.angle_deg),Cell::Real(v.height),Cell::Real(v.length),Cell::Text(&v.governing_layer_id),Cell::Real(v.circle_centre_x),Cell::Real(v.circle_centre_z),Cell::Real(v.circle_radius),Cell::Real(v.width)],SLOPE)?;}
+@@ -103,7 +104,7 @@
+  
+  
+  fn validate_sqlite_snapshot_subset(&self,dialect:&semio_framework_artifact_reference::ArtifactDialect,_d:&SqliteDatabase,c:&mut SqliteSnapshotControl<'_>)->store::io_schema::IoResult<()>{c.checkpoint(SqliteSnapshotPhase::ProjectSnapshot,0,1).map_err(store::io_schema::IoError::from_value_error)?;if dialect.artifact_kind!="s.norm-eurocode.en1997"||dialect.standard!="1"||dialect.subset!="*"{return Err(store::io_schema::IoError::from_value_error(invalid("EN1997 owned dialect differs")));}c.checkpoint(SqliteSnapshotPhase::ProjectSnapshot,1,1).map_err(store::io_schema::IoError::from_value_error)?;Ok(store::io_schema::IoOutcome::clean(()))}
+- fn preflight_sqlite_snapshot_encoding(&self,_encoding:SnapshotEncoding,c:&mut SqliteSnapshotControl<'_>)->Result<(), ValueError>{self.admit_sqlite_values(c,SqliteSnapshotPhase::EncodeNative)?;let mut b=NativeEncodingBound::file_only(c)?;let mut rows=1;for count in[self.layers.len(),self.footings.len(),self.piles.len(),self.retaining_walls.len(),self.slopes.len(),self.uplift_cases.len(),self.anchors.len(),self.embedded_walls.len(),self.pile_groups.len(),self.lab_tests.len(),self.layer_waters.len(),self.placements.len(),self.cases.len(),self.investigations.len(),self.characteristic_bases.len()]{admit_rows(&mut b,&mut rows,count)?;}for v in &self.footings{admit_rows(&mut b,&mut rows,v.load_cases.len())?;for a in &v.load_cases{admit_rows(&mut b,&mut rows,a.variable_actions.len())?;}}for v in &self.piles{admit_rows(&mut b,&mut rows,v.variable_actions.len())?;admit_rows(&mut b,&mut rows,v.test_profiles.len())?;}for v in &self.uplift_cases{admit_rows(&mut b,&mut rows,v.variable_actions.len())?;}for v in &self.anchors{admit_rows(&mut b,&mut rows,v.tests.len())?;}for v in &self.lab_tests{admit_rows(&mut b,&mut rows,v.points.len())?;}for v in &self.investigations{admit_rows(&mut b,&mut rows,v.readings.len())?;}for v in &self.cases{admit_rows(&mut b,&mut rows,v.numbers.len())?;admit_rows(&mut b,&mut rows,v.texts.len())?;}b.add(16384)?;for s in[self.structure_id.as_str(),self.design_situation.as_str(),self.design_approach.as_str()]{b.repeated(s.len(),24)?;}for v in &self.layers{b.add(32768)?;for s in[v.id.as_str(),v.soil_type.as_str()]{b.repeated(s.len(),24)?;}}for v in &self.footings{b.add(16384)?;b.repeated(v.id.len(),24)?;b.repeated(v.base_interface_reference.as_deref().unwrap_or("").len(),24)?;for a in &v.load_cases{b.add(16384)?;for s in[a.id.as_str(),a.design_situation.as_str(),a.precaution_reference.as_deref().unwrap_or(""),a.precaution_assessment.as_deref().unwrap_or(""),a.precaution_conclusion.as_deref().unwrap_or("")]{b.repeated(s.len(),24)?;}for q in &a.variable_actions{b.add(8192)?;for s in[q.id.as_str(),q.category.as_str()]{b.repeated(s.len(),24)?;}}}}for v in &self.piles{b.add(32768)?;for s in[v.id.as_str(),v.pile_type.as_str()]{b.repeated(s.len(),24)?;}for q in &v.variable_actions{b.add(8192)?;for s in[q.id.as_str(),q.category.as_str()]{b.repeated(s.len(),24)?;}}for a in &v.test_profiles{b.add(8192)?;b.repeated(a.id.len(),24)?;}}for v in &self.retaining_walls{b.add(32768)?;for s in[v.id.as_str(),v.earth_pressure_mode.as_str(),v.wall_movement.as_str()]{b.repeated(s.len(),24)?;}}for v in &self.slopes{b.add(8192)?;for s in[&v.id,&v.governing_layer_id]{b.repeated(s.len(),24)?;}}for v in &self.uplift_cases{b.add(16384)?;b.repeated(v.id.len(),24)?;for q in &v.variable_actions{b.add(8192)?;for s in[q.id.as_str(),q.category.as_str()]{b.repeated(s.len(),24)?;}}}for v in &self.anchors{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.wall_id.len(),24)?;b.repeated(v.tendon.as_str().len(),24)?;for a in &v.tests{b.add(8192)?;b.repeated(a.id.len(),24)?;}}for v in &self.embedded_walls{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.kind.as_str().len(),24)?;}for v in &self.pile_groups{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.pile_id.len(),24)?;}for v in &self.lab_tests{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.layer_id.len(),24)?;b.repeated(v.kind.as_str().len(),24)?;for a in &v.points{b.add(8192)?;b.repeated(a.id.len(),24)?;}}for v in &self.layer_waters{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.layer_id.len(),24)?;}for v in &self.investigations{b.add(32768)?;b.repeated(v.id.len(),24)?;for a in &v.readings{b.add(8192)?;b.repeated(a.id.len(),24)?;}}for v in &self.characteristic_bases{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.layer_id.len(),24)?;}for v in &self.placements{b.add(8192)?;b.repeated(v.id.len(),24)?;}for v in &self.cases{b.add(4096)?;for s in[&v.id,&v.label_en,&v.label_de,&v.entry_id]{b.repeated(s.len(),24)?;}for a in &v.numbers{b.add(2048)?;b.repeated(a.id.len(),24)?;}for a in &v.texts{b.add(2048)?;for s in[&a.id,&a.value]{b.repeated(s.len(),24)?;}}}b.finish()}
++ fn preflight_sqlite_snapshot_encoding(&self,_encoding:SnapshotEncoding,c:&mut SqliteSnapshotControl<'_>)->Result<(), ValueError>{self.admit_sqlite_values(c,SqliteSnapshotPhase::EncodeNative)?;let mut b=NativeEncodingBound::file_only(c)?;let mut rows=1;for count in[self.layers.len(),self.footings.len(),self.piles.len(),self.retaining_walls.len(),self.slopes.len(),self.uplift_cases.len(),self.anchors.len(),self.embedded_walls.len(),self.pile_groups.len(),self.lab_tests.len(),self.layer_waters.len(),self.placements.len(),self.cases.len(),self.investigations.len(),self.characteristic_bases.len()]{admit_rows(&mut b,&mut rows,count)?;}for v in &self.footings{admit_rows(&mut b,&mut rows,v.load_cases.len())?;for a in &v.load_cases{admit_rows(&mut b,&mut rows,a.variable_actions.len())?;}}for v in &self.piles{admit_rows(&mut b,&mut rows,v.variable_actions.len())?;admit_rows(&mut b,&mut rows,v.test_profiles.len())?;}for v in &self.uplift_cases{admit_rows(&mut b,&mut rows,v.variable_actions.len())?;}for v in &self.anchors{admit_rows(&mut b,&mut rows,v.tests.len())?;}for v in &self.lab_tests{admit_rows(&mut b,&mut rows,v.points.len())?;}for v in &self.investigations{admit_rows(&mut b,&mut rows,v.readings.len())?;}for v in &self.cases{admit_rows(&mut b,&mut rows,v.numbers.len())?;admit_rows(&mut b,&mut rows,v.texts.len())?;}b.add(16384)?;for s in[self.structure_id.as_str(),self.design_situation.as_str(),self.design_approach.as_str()]{b.repeated(s.len(),24)?;}for v in &self.layers{b.add(32768)?;for s in[v.id.as_str(),v.soil_type.as_str()]{b.repeated(s.len(),24)?;}}for v in &self.footings{b.add(16384)?;b.repeated(v.id.len(),24)?;b.repeated(v.base_interface_reference.as_deref().unwrap_or("").len(),24)?;for a in &v.load_cases{b.add(16384)?;for s in[a.id.as_str(),a.design_situation.as_str(),a.precaution_reference.as_deref().unwrap_or(""),a.precaution_assessment.as_deref().unwrap_or(""),a.precaution_conclusion.map_or("",PrecautionConclusion::as_str)]{b.repeated(s.len(),24)?;}for q in &a.variable_actions{b.add(8192)?;for s in[q.id.as_str(),q.category.as_str()]{b.repeated(s.len(),24)?;}}}}for v in &self.piles{b.add(32768)?;for s in[v.id.as_str(),v.pile_type.as_str()]{b.repeated(s.len(),24)?;}for q in &v.variable_actions{b.add(8192)?;for s in[q.id.as_str(),q.category.as_str()]{b.repeated(s.len(),24)?;}}for a in &v.test_profiles{b.add(8192)?;b.repeated(a.id.len(),24)?;}}for v in &self.retaining_walls{b.add(32768)?;for s in[v.id.as_str(),v.earth_pressure_mode.as_str(),v.wall_movement.as_str()]{b.repeated(s.len(),24)?;}}for v in &self.slopes{b.add(8192)?;for s in[&v.id,&v.governing_layer_id]{b.repeated(s.len(),24)?;}}for v in &self.uplift_cases{b.add(16384)?;b.repeated(v.id.len(),24)?;for q in &v.variable_actions{b.add(8192)?;for s in[q.id.as_str(),q.category.as_str()]{b.repeated(s.len(),24)?;}}}for v in &self.anchors{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.wall_id.len(),24)?;b.repeated(v.tendon.as_str().len(),24)?;for a in &v.tests{b.add(8192)?;b.repeated(a.id.len(),24)?;}}for v in &self.embedded_walls{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.kind.as_str().len(),24)?;}for v in &self.pile_groups{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.pile_id.len(),24)?;}for v in &self.lab_tests{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.layer_id.len(),24)?;b.repeated(v.kind.as_str().len(),24)?;for a in &v.points{b.add(8192)?;b.repeated(a.id.len(),24)?;}}for v in &self.layer_waters{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.layer_id.len(),24)?;}for v in &self.investigations{b.add(32768)?;b.repeated(v.id.len(),24)?;for a in &v.readings{b.add(8192)?;b.repeated(a.id.len(),24)?;}}for v in &self.characteristic_bases{b.add(32768)?;b.repeated(v.id.len(),24)?;b.repeated(v.layer_id.len(),24)?;}for v in &self.placements{b.add(8192)?;b.repeated(v.id.len(),24)?;}for v in &self.cases{b.add(4096)?;for s in[&v.id,&v.label_en,&v.label_de,&v.entry_id]{b.repeated(s.len(),24)?;}for a in &v.numbers{b.add(2048)?;b.repeated(a.id.len(),24)?;}for a in &v.texts{b.add(2048)?;for s in[&a.id,&a.value]{b.repeated(s.len(),24)?;}}}b.finish()}
+ }
+ impl pack::snapshot::ArtifactSqliteSnapshot for En1997Snapshot {
+ const SQLITE_SCHEMA:&'static str=include_str!("🗄️.sql");
+@@ -115,7 +116,7 @@
+   let footing_rows=entities(d,"en1997_footing",11,FOOTING,c)?;let pile_rows=entities(d,"en1997_pile",28,PILE,c)?;
+   let load_rows=entities(d,"en1997_foundation_load_case",11,LOAD,c)?;let mut actions=groups(entities(d,"en1997_variable_action",8,VARIABLEACTION,c)?,&load_rows,c)?;let mut loads=groups(load_rows,&footing_rows,c)?;let mut pile_actions=groups(entities(d,"en1997_pile_variable_action",7,PILEVARIABLEACTION,c)?,&pile_rows,c)?;let mut tests=groups(entities(d,"en1997_pile_test_profile",6,TEST,c)?,&pile_rows,c)?;
+   let mut layers=Vec::new();for v in ordered(entities(d,"en1997_soil_layer",17,LAYER,c)?.into_values(),1,c)?{checkpoint(c,layers.len(),0)?;layers.push(SoilLayer{id:text(v,3,c)?,soil_type:read_soil_type(&text(v,4,c)?)?,depth_top:v.real(5)?,depth_bottom:v.real(6)?,gamma:v.real(7)?,gamma_prime:v.real(8)?,phi_prime_deg:v.real(9)?,cohesion_effective:v.real(10)?,cohesion_undrained:v.real(11)?,oedometric_modulus:v.real(12)?,poisson_ratio:v.real(13)?,cpt_qc:v.real(14)?,spt_n:v.real(15)?,cpt_nkt:v.real(16)?});}
+-  let mut footings=Vec::new();for v in ordered(footing_rows.into_values(),1,c)?{let mut load_cases=Vec::new();for a in ordered(loads.remove(&v.rowid).unwrap_or_default(),v.rowid,c)?{checkpoint(c,load_cases.len(),0)?;let mut variable_actions=Vec::new();for q in ordered(actions.remove(&a.rowid).unwrap_or_default(),a.rowid,c)?{checkpoint(c,variable_actions.len(),0)?;variable_actions.push(VariableAction{id:text(q,3,c)?,category:read_variable_action_category(&text(q,4,c)?)?,vertical:q.real(5)?,horizontal:q.real(6)?,moment:q.real(7)?});}load_cases.push(FoundationLoadCase{id:text(a,3,c)?,design_situation:read_situation_choice(&text(a,4,c)?)?,vertical_permanent:a.real(5)?,horizontal_permanent:a.real(6)?,moment_permanent:a.real(7)?,variable_actions,precaution_reference:optional_text(a,8,c)?,precaution_assessment:optional_text(a,9,c)?,precaution_conclusion:optional_text(a,10,c)?});}footings.push(SpreadFoundation{id:text(v,3,c)?,width:v.real(4)?,length:v.real(5)?,embedment:v.real(6)?,base_inclination_deg:v.real(7)?,settlement_limit:v.real(8)?,base_interface_friction_deg:if v.is_null(9)?{None}else{Some(v.real(9)?)},base_interface_reference:optional_text(v,10,c)?,load_cases});}
++  let mut footings=Vec::new();for v in ordered(footing_rows.into_values(),1,c)?{let mut load_cases=Vec::new();for a in ordered(loads.remove(&v.rowid).unwrap_or_default(),v.rowid,c)?{checkpoint(c,load_cases.len(),0)?;let mut variable_actions=Vec::new();for q in ordered(actions.remove(&a.rowid).unwrap_or_default(),a.rowid,c)?{checkpoint(c,variable_actions.len(),0)?;variable_actions.push(VariableAction{id:text(q,3,c)?,category:read_variable_action_category(&text(q,4,c)?)?,vertical:q.real(5)?,horizontal:q.real(6)?,moment:q.real(7)?});}load_cases.push(FoundationLoadCase{id:text(a,3,c)?,design_situation:read_situation_choice(&text(a,4,c)?)?,vertical_permanent:a.real(5)?,horizontal_permanent:a.real(6)?,moment_permanent:a.real(7)?,variable_actions,precaution_reference:optional_text(a,8,c)?,precaution_assessment:optional_text(a,9,c)?,precaution_conclusion:optional_text(a,10,c)?.as_deref().map(read_precaution_conclusion).transpose()?});}footings.push(SpreadFoundation{id:text(v,3,c)?,width:v.real(4)?,length:v.real(5)?,embedment:v.real(6)?,base_inclination_deg:v.real(7)?,settlement_limit:v.real(8)?,base_interface_friction_deg:if v.is_null(9)?{None}else{Some(v.real(9)?)},base_interface_reference:optional_text(v,10,c)?,load_cases});}
+   let mut piles=Vec::new();for v in ordered(pile_rows.into_values(),1,c)?{let count=u32::try_from(v.integer(7)?).map_err(|e| invalid(e.to_string()))?;let mut variable_actions=Vec::new();for q in ordered(pile_actions.remove(&v.rowid).unwrap_or_default(),v.rowid,c)?{checkpoint(c,variable_actions.len(),0)?;variable_actions.push(PileVariableAction{id:text(q,3,c)?,category:read_variable_action_category(&text(q,4,c)?)?,compression:q.real(5)?,tension:q.real(6)?});}let mut test_profiles=Vec::new();for a in ordered(tests.remove(&v.rowid).unwrap_or_default(),v.rowid,c)?{checkpoint(c,test_profiles.len(),0)?;test_profiles.push(PileTestProfile{id:text(a,3,c)?,shaft_resistance:a.real(4)?,base_resistance:a.real(5)?});}piles.push(Pile{id:text(v,3,c)?,pile_type:read_pile_type(&text(v,4,c)?)?,diameter:v.real(5)?,length:v.real(6)?,count,alpha_s:v.real(8)?,unit_shaft_resistance:v.real(9)?,unit_base_resistance:v.real(10)?,compression_permanent:v.real(11)?,tension_permanent:v.real(12)?,variable_actions,bending_stiffness_ei:v.real(13)?,horizontal_subgrade_modulus:v.real(14)?,lateral_head_load:v.real(15)?,elastic_modulus:v.real(16)?,settling_thickness:v.real(17)?,negative_friction_beta:v.real(18)?,dynamic_test_count:v.real(19)?,dynamic_resistance_mean:v.real(20)?,dynamic_resistance_min:v.real(21)?,hammer_weight:v.real(22)?,drop_height:v.real(23)?,set_per_blow:v.real(24)?,elastic_compression:v.real(25)?,hammer_efficiency:v.real(26)?,concrete_class:read_concrete_class(v.text(27)?)?,test_profiles});}
+   let mut retaining_walls=Vec::new();for v in ordered(entities(d,"en1997_retaining_wall",23,WALL,c)?.into_values(),1,c)?{checkpoint(c,retaining_walls.len(),0)?;retaining_walls.push(RetainingWall{id:text(v,3,c)?,height:v.real(4)?,embedment:v.real(5)?,base_width:v.real(6)?,stem_thickness:v.real(7)?,backfill_phi_deg:v.real(8)?,backfill_gamma:v.real(9)?,wall_friction_deg:v.real(10)?,earth_pressure_mode:read_earth_pressure_mode(&text(v,11,c)?)?,wall_movement:read_wall_movement(&text(v,12,c)?)?,ocr:v.real(13)?,concrete_gamma:v.real(14)?,surcharge:v.real(15)?,vertical_permanent:v.real(16)?,horizontal_permanent:v.real(17)?,seismic_kh:v.real(18)?,seismic_kv:v.real(19)?,reinforcement_spacing:v.real(20)?,reinforcement_width:v.real(21)?,reinforcement_friction:v.real(22)?});}
+   let mut slopes=Vec::new();for v in ordered(entities(d,"en1997_slope",12,SLOPE,c)?.into_values(),1,c)?{checkpoint(c,slopes.len(),0)?;slopes.push(Slope{id:text(v,3,c)?,angle_deg:v.real(4)?,height:v.real(5)?,length:v.real(6)?,governing_layer_id:text(v,7,c)?,circle_centre_x:v.real(8)?,circle_centre_z:v.real(9)?,circle_radius:v.real(10)?,width:v.real(11)?});}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -50,7 +50,7 @@
+ import {exportSqliteDatabase as normSemanticExport,importSqliteDatabase as normSemanticImport} from "@semio-tech/framework/io/sqlite-snapshot";
+ import {independentSqliteExtent as normIndependentExtent} from "@semio-tech/framework/io/sqlite-snapshot/testing/semantic-extent";
+ test("EN1997 complete independent cells preserve copied limits and required empty metadata",async()=>{
+- expect(normSemanticContract["schemaBytes"]).toEqual(23123);expect(normSemanticContract["tableWidths"]).toEqual({"en1997_anchor":36,"en1997_anchor_test":7,"en1997_case":7,"en1997_case_number":7,"en1997_case_text":5,"en1997_characteristic_basis":7,"en1997_document":12,"en1997_embedded_wall":35,"en1997_footing":23,"en1997_foundation_load_case":17,"en1997_investigation":17,"en1997_investigation_reading":10,"en1997_lab_point":10,"en1997_lab_test":33,"en1997_layer_water":29,"en1997_pile":70,"en1997_pile_group":28,"en1997_pile_test_profile":10,"en1997_pile_variable_action":11,"en1997_placement":16,"en1997_retaining_wall":57,"en1997_slope":26,"en1997_soil_layer":41,"en1997_uplift_case":16,"en1997_uplift_variable_action":8,"en1997_variable_action":14});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":26,"valueBytes":4027},{"id":"emptyCollections","rows":1,"valueBytes":94}]);
++ expect(normSemanticContract["schemaBytes"]).toEqual(23181);expect(normSemanticContract["tableWidths"]).toEqual({"en1997_anchor":36,"en1997_anchor_test":7,"en1997_case":7,"en1997_case_number":7,"en1997_case_text":5,"en1997_characteristic_basis":7,"en1997_document":12,"en1997_embedded_wall":35,"en1997_footing":23,"en1997_foundation_load_case":17,"en1997_investigation":17,"en1997_investigation_reading":10,"en1997_lab_point":10,"en1997_lab_test":33,"en1997_layer_water":29,"en1997_pile":70,"en1997_pile_group":28,"en1997_pile_test_profile":10,"en1997_pile_variable_action":11,"en1997_placement":16,"en1997_retaining_wall":57,"en1997_slope":26,"en1997_soil_layer":41,"en1997_uplift_case":16,"en1997_uplift_variable_action":8,"en1997_variable_action":14});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":26,"valueBytes":4027},{"id":"emptyCollections","rows":1,"valueBytes":94}]);
+  for(const item of normSemanticContract.cases){const source=owned();if(item.id==="emptyCollections"){source.layers=[];source.footings=[];source.piles=[];source.retainingWalls=[];source.slopes=[];source.upliftCases=[];source.anchors=[];source.embeddedWalls=[];source.pileGroups=[];source.labTests=[];source.layerWaters=[];source.placements=[];}const database=await normSemanticProject(source),bytes=await normSemanticExport(database);expect(normIndependentExtent(bytes)).toEqual({rows:item.rows,valueBytes:item.valueBytes,schemaBytes:normSemanticContract.schemaBytes,tableWidths:normSemanticContract.tableWidths});const limits={maxRows:item.rows,maxValueBytes:item.valueBytes,maxSchemaBytes:normSemanticContract.schemaBytes,maxTables:26,maxColumns:70};expect(await normSemanticProject(source,limits)).toEqual(database);expect(await normSemanticRestore(await normSemanticImport(bytes),limits)).toEqual(source);
+   for(const short of[{...limits,maxRows:item.rows-1},{...limits,maxValueBytes:item.valueBytes-1},{...limits,maxSchemaBytes:limits.maxSchemaBytes-1},{...limits,maxTables:25},{...limits,maxColumns:69}]){await expect(normSemanticProject(source,short)).rejects.toThrow();await expect(normSemanticRestore(database,short)).rejects.toThrow();}
+  }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json
+@@ -1,5 +1,5 @@
+ {
+-  "schemaBytes": 23123,
++  "schemaBytes": 23181,
+   "tableWidths": {
+     "en1997_anchor": 36,
+     "en1997_anchor_test": 7,
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏗️project-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏗️project-checks/🦀️.rs
+@@ -530,7 +530,7 @@
+         let (share, share_rows) = eccentricity::share_without_precautions();
+         let limit = footing.width * share;
+         let (reference, assessment) = (lc.precaution_reference.as_deref().unwrap_or(""), lc.precaution_assessment.as_deref().unwrap_or(""));
+-        let conclusion = lc.precaution_conclusion.as_deref().unwrap_or("");
++        let conclusion = lc.precaution_conclusion.map_or("", |conclusion| conclusion.as_str());
+         let review = precaution_review(e_gov, footing.width, reference, assessment, conclusion);
+         let (finding, open) = (review.finding(), open_evidence(review, reference, assessment, conclusion));
+         let entries = open_evidence_text(&open);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+@@ -135,6 +135,11 @@
+         choice("atRest", "At rest (Jáky K₀)", "Ruhe (Jáky K₀)"),
+         choice("increasedActive", "Increased active (DIN 4085)", "Erhöht aktiv (DIN 4085)"),
+     ];
++    const PRECAUTION_CONCLUSION: &[NormFieldChoice] = &[
++        choice("notAssessed", "Not assessed", "Nicht beurteilt"),
++        choice("adequate", "Adequate", "Geeignet"),
++        choice("inadequate", "Inadequate", "Nicht geeignet"),
++    ];
+     const WALL_MOVE: &[NormFieldChoice] = &[
+         choice("free", "Free (cantilever, sufficient displacement)", "Frei (Kragarm, ausreichende Verschiebung)"),
+         choice("rigid", "Rigid (little displacement)", "Starr (geringe Verschiebung)"),
+@@ -201,7 +206,7 @@
+         ("footings[].loadCases[].momentPermanent", FieldSpec::quantity("Moment permanent M_G", "Moment ständig M_G", UnitId::NewtonMetre)),
+         ("footings[].loadCases[].precautionReference", FieldSpec::new("Precaution reference", "Nachweis besonderer Maßnahmen")),
+         ("footings[].loadCases[].precautionAssessment", FieldSpec::new("Precaution assessment", "Beurteilung besonderer Maßnahmen")),
+-        ("footings[].loadCases[].precautionConclusion", FieldSpec::new("Precaution conclusion", "Ergebnis besonderer Maßnahmen")),
++        ("footings[].loadCases[].precautionConclusion", FieldSpec::choice("Precaution conclusion", "Ergebnis besonderer Maßnahmen", PRECAUTION_CONCLUSION)),
+         ("footings[].loadCases[].variableActions", FieldSpec::new("Variable actions", "Veränderliche Einwirkungen")),
+         ("footings[].loadCases[].variableActions[].id", FieldSpec::new("Variable action ID", "ID der veränderlichen Einwirkung")),
+         ("footings[].loadCases[].variableActions[].category", FieldSpec::choice("Action category (sets ψ0)", "Einwirkungskategorie (bestimmt ψ0)", ACTION_CATEGORY)),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql
+@@ -154,6 +154,10 @@
+   horizontal: Float!
+   moment: Float!
+ }
++enum PrecautionConclusion {
++  adequate
++  inadequate
++}
+ type FoundationLoadCase {
+   id: String!
+   designSituation: SituationChoice!
+@@ -163,7 +167,7 @@
+   variableActions: [VariableAction!]!
+   precautionReference: String
+   precautionAssessment: String
+-  precautionConclusion: String
++  precautionConclusion: PrecautionConclusion
+ }
+ type PileTestProfile {
+   id: String!
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
+@@ -19,7 +19,8 @@
+     "SituationChoice":{"title":"SituationChoice","type":"string","enum":["persistent","transient","accidental"],"x-semio-ui":{"options":{"persistent":{"en":"Persistent (BS-P)","de":"Ständig (BS-P)"},"transient":{"en":"Transient (BS-T)","de":"Vorübergehend (BS-T)"},"accidental":{"en":"Accidental (BS-A)","de":"Außergewöhnlich (BS-A)"}}}},
+     "VariableActionCategory":{"title":"VariableActionCategory","type":"string","enum":["residential","office","congregation","retail","storage","trafficLight","trafficHeavy","roof","snow","snowHigh","wind","temperature","roadTraffic","footbridgeCrowd","railTraffic","windBridge","temperatureBridge","other"],"x-semio-ui":{"options":{"residential":{"en":"Residential (category A)","de":"Wohnflächen (Kategorie A)"},"office":{"en":"Offices (category B)","de":"Büroflächen (Kategorie B)"},"congregation":{"en":"Congregation areas (category C)","de":"Versammlungsräume (Kategorie C)"},"retail":{"en":"Shopping areas (category D)","de":"Verkaufsräume (Kategorie D)"},"storage":{"en":"Storage (category E)","de":"Lagerräume (Kategorie E)"},"trafficLight":{"en":"Traffic up to 30 kN (category F)","de":"Verkehrsflächen bis 30 kN (Kategorie F)"},"trafficHeavy":{"en":"Traffic 30 to 160 kN (category G)","de":"Verkehrsflächen 30 bis 160 kN (Kategorie G)"},"roof":{"en":"Roofs (category H)","de":"Dächer (Kategorie H)"},"snow":{"en":"Snow, site up to 1000 m","de":"Schnee, Orte bis 1000 m"},"snowHigh":{"en":"Snow, site above 1000 m","de":"Schnee, Orte über 1000 m"},"wind":{"en":"Wind on buildings","de":"Wind auf Gebäude"},"temperature":{"en":"Temperature in buildings","de":"Temperatur in Gebäuden"},"roadTraffic":{"en":"Road bridge traffic (gr1a tandem system)","de":"Straßenbrückenverkehr (gr1a Doppelachse)"},"footbridgeCrowd":{"en":"Footbridge crowd (gr1)","de":"Fußgängerbrücke, Menschenansammlung (gr1)"},"railTraffic":{"en":"Rail bridge traffic (LM71, SW/0)","de":"Eisenbahnbrückenverkehr (LM71, SW/0)"},"windBridge":{"en":"Wind on bridges","de":"Wind auf Brücken"},"temperatureBridge":{"en":"Temperature in bridges","de":"Temperatur in Brücken"},"other":{"en":"Other variable action","de":"Sonstige veränderliche Einwirkung"}}}},
+     "VariableAction":{"title":"VariableAction","type":"object","additionalProperties":false,"required":["id","category","vertical","horizontal","moment"],"properties":{"id":{"type":"string"},"category":{"$ref":"#/$defs/VariableActionCategory","x-semio-ui":{"label":{"en":"Category of the variable action","de":"Kategorie der veränderlichen Einwirkung"},"description":{"en":"The category sets ψ0, the share with which the action accompanies another leading variable action (EN 1990 Table A1.1 and Annex A2).","de":"Die Kategorie bestimmt ψ0, den Anteil, mit dem die Einwirkung eine andere veränderliche Leiteinwirkung begleitet (EN 1990 Tabelle A1.1 und Anhang A2)."}}},"vertical":{"type":"number","x-semio-ui":{"label":{"en":"Variable vertical load V_Q,k","de":"Veränderliche Vertikallast V_Q,k"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"N"}},"horizontal":{"type":"number","x-semio-ui":{"label":{"en":"Variable horizontal load H_Q,k","de":"Veränderliche Horizontallast H_Q,k"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"N"}},"moment":{"type":"number","x-semio-ui":{"label":{"en":"Variable moment M_Q,k","de":"Veränderliches Moment M_Q,k"},"widget":"stepper","unit":"N·m","displayUnit":"kN·m","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"J"}}},"x-semio-formats":["🔣️jsonschema","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["🌊️ One characteristic variable action on a foundation base with its EN 1990 category."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
+-    "FoundationLoadCase":{"title":"FoundationLoadCase","type":"object","additionalProperties":false,"required":["id","designSituation","verticalPermanent","horizontalPermanent","momentPermanent","variableActions"],"properties":{"id":{"type":"string"},"designSituation":{"$ref":"#/$defs/SituationChoice","x-semio-ui":{"label":{"en":"Design situation","de":"Bemessungssituation"},"description":{"en":"DIN 1054 design situation bsP, bsT or bsA (BS-P persistent, BS-T transient, BS-A accidental).","de":"Bemessungssituation nach DIN 1054: bsP (BS-P ständig), bsT (BS-T vorübergehend) oder bsA (BS-A außergewöhnlich)."}}},"verticalPermanent":{"type":"number","x-semio-ui":{"label":{"en":"Permanent vertical load V_G,k","de":"Ständige Vertikallast V_G,k"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"N"}},"horizontalPermanent":{"type":"number","x-semio-ui":{"label":{"en":"Permanent horizontal load H_G,k","de":"Ständige Horizontallast H_G,k"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"N"}},"momentPermanent":{"type":"number","x-semio-ui":{"label":{"en":"Permanent moment M_G,k","de":"Ständiges Moment M_G,k"},"widget":"stepper","unit":"N·m","displayUnit":"kN·m","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"J"}},"variableActions":{"type":"array","items":{"$ref":"#/$defs/VariableAction"},"x-semio-ui":{"label":{"en":"Variable actions","de":"Veränderliche Einwirkungen"},"description":{"en":"Each action leads one combination, the others accompany it with ψ0.","de":"Jede Einwirkung führt eine Kombination an, die anderen begleiten sie mit ψ0."}},"x-semio-dsl":{"table":true}},"precautionReference":{"type":["string","null"],"default":null,"x-semio-ui":{"label":{"en":"Precaution reference","de":"Nachweis besonderer Maßnahmen"}}},"precautionAssessment":{"type":["string","null"],"default":null,"x-semio-ui":{"label":{"en":"Precaution assessment","de":"Beurteilung besonderer Maßnahmen"}}},"precautionConclusion":{"type":["string","null"],"default":null,"x-semio-ui":{"label":{"en":"Precaution conclusion","de":"Ergebnis besonderer Maßnahmen"}}}},"x-semio-formats":["🔣️jsonschema","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["🏋️ Characteristic permanent and variable actions for one design situation."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
++    "PrecautionConclusion":{"title":"PrecautionConclusion","type":"string","enum":["adequate","inadequate"],"x-semio-ui":{"options":{"adequate":{"en":"Adequate","de":"Geeignet"},"inadequate":{"en":"Inadequate","de":"Nicht geeignet"}}}},
++    "FoundationLoadCase":{"title":"FoundationLoadCase","type":"object","additionalProperties":false,"required":["id","designSituation","verticalPermanent","horizontalPermanent","momentPermanent","variableActions"],"properties":{"id":{"type":"string"},"designSituation":{"$ref":"#/$defs/SituationChoice","x-semio-ui":{"label":{"en":"Design situation","de":"Bemessungssituation"},"description":{"en":"DIN 1054 design situation bsP, bsT or bsA (BS-P persistent, BS-T transient, BS-A accidental).","de":"Bemessungssituation nach DIN 1054: bsP (BS-P ständig), bsT (BS-T vorübergehend) oder bsA (BS-A außergewöhnlich)."}}},"verticalPermanent":{"type":"number","x-semio-ui":{"label":{"en":"Permanent vertical load V_G,k","de":"Ständige Vertikallast V_G,k"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"N"}},"horizontalPermanent":{"type":"number","x-semio-ui":{"label":{"en":"Permanent horizontal load H_G,k","de":"Ständige Horizontallast H_G,k"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"N"}},"momentPermanent":{"type":"number","x-semio-ui":{"label":{"en":"Permanent moment M_G,k","de":"Ständiges Moment M_G,k"},"widget":"stepper","unit":"N·m","displayUnit":"kN·m","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"J"}},"variableActions":{"type":"array","items":{"$ref":"#/$defs/VariableAction"},"x-semio-ui":{"label":{"en":"Variable actions","de":"Veränderliche Einwirkungen"},"description":{"en":"Each action leads one combination, the others accompany it with ψ0.","de":"Jede Einwirkung führt eine Kombination an, die anderen begleiten sie mit ψ0."}},"x-semio-dsl":{"table":true}},"precautionReference":{"type":["string","null"],"default":null,"x-semio-ui":{"label":{"en":"Precaution reference","de":"Nachweis besonderer Maßnahmen"}}},"precautionAssessment":{"type":["string","null"],"default":null,"x-semio-ui":{"label":{"en":"Precaution assessment","de":"Beurteilung besonderer Maßnahmen"}}},"precautionConclusion":{"anyOf":[{"$ref":"#/$defs/PrecautionConclusion"},{"type":"null"}],"default":null,"x-semio-ui":{"label":{"en":"Precaution conclusion","de":"Ergebnis besonderer Maßnahmen"}}}},"x-semio-formats":["🔣️jsonschema","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["🏋️ Characteristic permanent and variable actions for one design situation."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
+     "PileTestProfile":{"title":"PileTestProfile","type":"object","additionalProperties":false,"required":["id","shaftResistance","baseResistance"],"properties":{"id":{"type":"string"},"shaftResistance":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Measured shaft resistance R_s,m","de":"Gemessener Mantelwiderstand R_s,m"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"N"}},"baseResistance":{"type":"number","minimum":0,"x-semio-ui":{"label":{"en":"Measured base resistance R_b,m","de":"Gemessener Spitzenwiderstand R_b,m"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":2,"step":1000},"x-semio-dsl":{"unit":"N"}}},"x-semio-formats":["🔣️jsonschema","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["🧪 Pile load-test or CPT/table-derived calculated resistance profile."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
+     "EarthPressureMode":{"title":"EarthPressureMode","type":"string","enum":["active","atRest","increasedActive"],"x-semio-ui":{"options":{"active":{"en":"Active (Rankine/Coulomb)","de":"Aktiv (Rankine/Coulomb)"},"atRest":{"en":"At rest (Jáky K₀)","de":"Ruhe (Jáky K₀)"},"increasedActive":{"en":"Increased active (DIN 4085)","de":"Erhöht aktiv (DIN 4085)"}}}},
+     "WallMovement":{"title":"WallMovement","type":"string","enum":["free","rigid","propped"],"x-semio-ui":{"options":{"free":{"en":"Free (cantilever, sufficient displacement)","de":"Frei (Kragarm, ausreichende Verschiebung)"},"rigid":{"en":"Rigid (little displacement)","de":"Starr (geringe Verschiebung)"},"propped":{"en":"Propped / supported","de":"Gestützt"}}}},
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto
+@@ -172,6 +172,10 @@
+   double horizontal = 4;
+   double moment = 5;
+ }
++enum PrecautionConclusion {
++  PRECAUTION_CONCLUSION_ADEQUATE = 0;
++  PRECAUTION_CONCLUSION_INADEQUATE = 1;
++}
+ message FoundationLoadCase {
+   string id = 1;
+   SituationChoice design_situation = 2;
+@@ -181,7 +185,7 @@
+   repeated VariableAction variable_actions = 6;
+   optional string precaution_reference = 7;
+   optional string precaution_assessment = 8;
+-  optional string precaution_conclusion = 9;
++  optional PrecautionConclusion precaution_conclusion = 9;
+ }
+ message PileTestProfile {
+   string id = 1;
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts
+@@ -138,6 +138,8 @@
+   moment: number;
+ }
+ 
++export type PrecautionConclusion = "adequate" | "inadequate";
++
+ export interface En1997FoundationLoadCase {
+   id: string;
+   designSituation: SituationChoice;
+@@ -147,7 +149,7 @@
+   variableActions: En1997VariableAction[];
+   precautionReference?: string | null;
+   precautionAssessment?: string | null;
+-  precautionConclusion?: string | null;
++  precautionConclusion?: PrecautionConclusion | null;
+ }
+ 
+ export interface En1997PileTestProfile {
+@@ -371,7 +373,8 @@
+ export const parseSituationChoice: NormWireReader<SituationChoice> = normWireLiteral("persistent", "transient", "accidental");
+ export const parseVariableActionCategory: NormWireReader<VariableActionCategory> = normWireLiteral("residential", "office", "congregation", "retail", "storage", "trafficLight", "trafficHeavy", "roof", "snow", "snowHigh", "wind", "temperature", "roadTraffic", "footbridgeCrowd", "railTraffic", "windBridge", "temperatureBridge", "other");
+ export const parseEn1997VariableAction: NormWireReader<En1997VariableAction> = normWireObject<En1997VariableAction>({ id: normWireRequired(normWireString), category: normWireRequired(normWireRef(() => parseVariableActionCategory)), vertical: normWireRequired(normWireNumber), horizontal: normWireRequired(normWireNumber), moment: normWireRequired(normWireNumber) });
+-export const parseEn1997FoundationLoadCase: NormWireReader<En1997FoundationLoadCase> = normWireObject<En1997FoundationLoadCase>({ id: normWireRequired(normWireString), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), verticalPermanent: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), momentPermanent: normWireRequired(normWireNumber), variableActions: normWireRequired(normWireArray(normWireRef(() => parseEn1997VariableAction))), precautionReference: normWireOptional(normWireNullable(normWireString)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), precautionConclusion: normWireOptional(normWireNullable(normWireString)) });
++export const parsePrecautionConclusion: NormWireReader<PrecautionConclusion> = normWireLiteral("adequate", "inadequate");
++export const parseEn1997FoundationLoadCase: NormWireReader<En1997FoundationLoadCase> = normWireObject<En1997FoundationLoadCase>({ id: normWireRequired(normWireString), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), verticalPermanent: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), momentPermanent: normWireRequired(normWireNumber), variableActions: normWireRequired(normWireArray(normWireRef(() => parseEn1997VariableAction))), precautionReference: normWireOptional(normWireNullable(normWireString)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), precautionConclusion: normWireOptional(normWireNullable(normWireRef(() => parsePrecautionConclusion))) });
+ export const parseEn1997PileTestProfile: NormWireReader<En1997PileTestProfile> = normWireObject<En1997PileTestProfile>({ id: normWireRequired(normWireString), shaftResistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), baseResistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+ export const parseEarthPressureMode: NormWireReader<EarthPressureMode> = normWireLiteral("active", "atRest", "increasedActive");
+ export const parseWallMovement: NormWireReader<WallMovement> = normWireLiteral("free", "rigid", "propped");
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -593,6 +593,17 @@
+     pub moment: f64,
+ }
+ 
++/// 🧾️ Conclusion of the assessment of special precautions against large eccentricity (EN 1997-1 6.5.4); an absent value means that nothing is assessed yet.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
++#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
++#[value(rename_all = "camelCase")]
++pub enum PrecautionConclusion {
++    Adequate,
++    Inadequate,
++}
++
+ /// 🏋️ Characteristic permanent and variable actions for one design situation.
+ #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+@@ -612,7 +623,7 @@
+     pub variable_actions: Vec<VariableAction>,
+     pub precaution_reference: Option<String>,
+     pub precaution_assessment: Option<String>,
+-    pub precaution_conclusion: Option<String>,
++    pub precaution_conclusion: Option<PrecautionConclusion>,
+ }
+ 
+ /// 🦶️ Spread foundation (pad/strip) geometry and actions.
+@@ -1427,6 +1438,22 @@
+ }
+ 
+ impl std::fmt::Display for InvestigationKind {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.write_str(self.as_str())
++    }
++}
++
++impl PrecautionConclusion {
++    /// 🔤️ Camel-case wire token of the variant, for the string-keyed registry and case parameters.
++    pub const fn as_str(self) -> &'static str {
++        match self {
++            Self::Adequate => "adequate",
++            Self::Inadequate => "inadequate",
++        }
++    }
++}
++
++impl std::fmt::Display for PrecautionConclusion {
+     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+         f.write_str(self.as_str())
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql
+@@ -318,6 +318,10 @@
+   horizontal: Float!
+   moment: Float!
+ }
++enum PrecautionConclusion {
++  adequate
++  inadequate
++}
+ type FoundationLoadCase {
+   id: String!
+   designSituation: SituationChoice!
+@@ -327,7 +331,7 @@
+   variableActions: [VariableAction!]!
+   precautionReference: String
+   precautionAssessment: String
+-  precautionConclusion: String
++  precautionConclusion: PrecautionConclusion
+ }
+ enum InvestigationKind {
+   borehole
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json
+@@ -38,7 +38,8 @@
+     "SituationChoice":{"title":"SituationChoice","type":"string","enum":["persistent","transient","accidental"],"x-semio-ui":{"options":{"persistent":{"en":"Persistent (BS-P)","de":"Ständig (BS-P)"},"transient":{"en":"Transient (BS-T)","de":"Vorübergehend (BS-T)"},"accidental":{"en":"Accidental (BS-A)","de":"Außergewöhnlich (BS-A)"}}}},
+     "VariableActionCategory":{"title":"VariableActionCategory","type":"string","enum":["residential","office","congregation","retail","storage","trafficLight","trafficHeavy","roof","snow","snowHigh","wind","temperature","roadTraffic","footbridgeCrowd","railTraffic","windBridge","temperatureBridge","other"],"x-semio-ui":{"options":{"residential":{"en":"Residential (category A)","de":"Wohnflächen (Kategorie A)"},"office":{"en":"Offices (category B)","de":"Büroflächen (Kategorie B)"},"congregation":{"en":"Congregation areas (category C)","de":"Versammlungsräume (Kategorie C)"},"retail":{"en":"Shopping areas (category D)","de":"Verkaufsräume (Kategorie D)"},"storage":{"en":"Storage (category E)","de":"Lagerräume (Kategorie E)"},"trafficLight":{"en":"Traffic up to 30 kN (category F)","de":"Verkehrsflächen bis 30 kN (Kategorie F)"},"trafficHeavy":{"en":"Traffic 30 to 160 kN (category G)","de":"Verkehrsflächen 30 bis 160 kN (Kategorie G)"},"roof":{"en":"Roofs (category H)","de":"Dächer (Kategorie H)"},"snow":{"en":"Snow, site up to 1000 m","de":"Schnee, Orte bis 1000 m"},"snowHigh":{"en":"Snow, site above 1000 m","de":"Schnee, Orte über 1000 m"},"wind":{"en":"Wind on buildings","de":"Wind auf Gebäude"},"temperature":{"en":"Temperature in buildings","de":"Temperatur in Gebäuden"},"roadTraffic":{"en":"Road bridge traffic (gr1a tandem system)","de":"Straßenbrückenverkehr (gr1a Doppelachse)"},"footbridgeCrowd":{"en":"Footbridge crowd (gr1)","de":"Fußgängerbrücke, Menschenansammlung (gr1)"},"railTraffic":{"en":"Rail bridge traffic (LM71, SW/0)","de":"Eisenbahnbrückenverkehr (LM71, SW/0)"},"windBridge":{"en":"Wind on bridges","de":"Wind auf Brücken"},"temperatureBridge":{"en":"Temperature in bridges","de":"Temperatur in Brücken"},"other":{"en":"Other variable action","de":"Sonstige veränderliche Einwirkung"}}}},
+     "VariableAction":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"category":{"$ref":"#/$defs/VariableActionCategory"},"vertical":{"type":"number","format":"double"},"horizontal":{"type":"number","format":"double"},"moment":{"type":"number","format":"double"}},"required":["id","category","vertical","horizontal","moment"]},
+-    "FoundationLoadCase":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"designSituation":{"$ref":"#/$defs/SituationChoice"},"verticalPermanent":{"type":"number","format":"double"},"horizontalPermanent":{"type":"number","format":"double"},"momentPermanent":{"type":"number","format":"double"},"variableActions":{"type":"array","items":{"$ref":"#/$defs/VariableAction"}},"precautionReference":{"type":["string","null"]},"precautionAssessment":{"type":["string","null"]},"precautionConclusion":{"type":["string","null"]}},"required":["id","designSituation","verticalPermanent","horizontalPermanent","momentPermanent","variableActions"]},
++    "PrecautionConclusion":{"title":"PrecautionConclusion","type":"string","enum":["adequate","inadequate"],"x-semio-ui":{"options":{"adequate":{"en":"Adequate","de":"Geeignet"},"inadequate":{"en":"Inadequate","de":"Nicht geeignet"}}}},
++    "FoundationLoadCase":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"designSituation":{"$ref":"#/$defs/SituationChoice"},"verticalPermanent":{"type":"number","format":"double"},"horizontalPermanent":{"type":"number","format":"double"},"momentPermanent":{"type":"number","format":"double"},"variableActions":{"type":"array","items":{"$ref":"#/$defs/VariableAction"}},"precautionReference":{"type":["string","null"]},"precautionAssessment":{"type":["string","null"]},"precautionConclusion":{"anyOf":[{"$ref":"#/$defs/PrecautionConclusion"},{"type":"null"}]}},"required":["id","designSituation","verticalPermanent","horizontalPermanent","momentPermanent","variableActions"]},
+     "InvestigationKind":{"title":"InvestigationKind","type":"string","enum":["borehole","cpt","spt"],"x-semio-ui":{"options":{"borehole":{"en":"Borehole","de":"Bohrung"},"cpt":{"en":"Cone penetration test (CPT)","de":"Drucksondierung (CPT)"},"spt":{"en":"Standard penetration test (SPT)","de":"Rammsondierung (SPT)"}}}},
+     "InvestigationReading":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"depth":{"type":"number","minimum":0,"format":"double"},"measurement":{"type":"number","format":"double"}},"required":["id","depth","measurement"]},
+     "Investigation":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string"},"positionX":{"type":"number","format":"double"},"positionY":{"type":"number","format":"double"},"groundLevel":{"type":"number","format":"double"},"depth":{"type":"number","minimum":0,"format":"double"},"kind":{"$ref":"#/$defs/InvestigationKind"},"readings":{"type":"array","items":{"$ref":"#/$defs/InvestigationReading"}}},"required":["id","positionX","positionY","groundLevel","depth","kind","readings"]},
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql
+@@ -151,7 +151,7 @@
+   clearPrecautionReference: Boolean
+   precautionAssessment: String
+   clearPrecautionAssessment: Boolean
+-  precautionConclusion: String
++  precautionConclusion: PrecautionConclusion
+   clearPrecautionConclusion: Boolean
+ }
+ type En1997FootingsLoadCasesVariableActionsInserted {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json
+@@ -46,7 +46,7 @@
+     "En1997FootingsLoadCasesInserted":{"type":"object","additionalProperties":false,"required":["index","row"],"properties":{"index":{"type":"integer","minimum":0},"row":{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase"}}},
+     "En1997FootingsLoadCasesModified":{"type":"object","additionalProperties":false,"required":["id","patch"],"properties":{"id":{"type":"string"},"patch":{"$ref":"#/$defs/En1997FootingsLoadCasesPatch"}}},
+     "En1997FootingsLoadCasesMoved":{"type":"object","additionalProperties":false,"required":["id","from","to"],"properties":{"id":{"type":"string"},"from":{"type":"integer","minimum":0},"to":{"type":"integer","minimum":0}}},
+-    "En1997FootingsLoadCasesPatch":{"type":"object","additionalProperties":false,"properties":{"designSituation":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase/properties/designSituation"},{"type":"null"}]},"verticalPermanent":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase/properties/verticalPermanent"},{"type":"null"}]},"horizontalPermanent":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase/properties/horizontalPermanent"},{"type":"null"}]},"momentPermanent":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase/properties/momentPermanent"},{"type":"null"}]},"variableActions":{"anyOf":[{"$ref":"#/$defs/En1997FootingsLoadCasesVariableActionsRows"},{"type":"null"}]},"precautionReference":{"type":["string","null"]},"clearPrecautionReference":{"type":["boolean","null"]},"precautionAssessment":{"type":["string","null"]},"clearPrecautionAssessment":{"type":["boolean","null"]},"precautionConclusion":{"type":["string","null"]},"clearPrecautionConclusion":{"type":["boolean","null"]}}},
++    "En1997FootingsLoadCasesPatch":{"type":"object","additionalProperties":false,"properties":{"designSituation":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase/properties/designSituation"},{"type":"null"}]},"verticalPermanent":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase/properties/verticalPermanent"},{"type":"null"}]},"horizontalPermanent":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase/properties/horizontalPermanent"},{"type":"null"}]},"momentPermanent":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/FoundationLoadCase/properties/momentPermanent"},{"type":"null"}]},"variableActions":{"anyOf":[{"$ref":"#/$defs/En1997FootingsLoadCasesVariableActionsRows"},{"type":"null"}]},"precautionReference":{"type":["string","null"]},"clearPrecautionReference":{"type":["boolean","null"]},"precautionAssessment":{"type":["string","null"]},"clearPrecautionAssessment":{"type":["boolean","null"]},"precautionConclusion":{"anyOf":[{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/PrecautionConclusion"},{"type":"null"}]},"clearPrecautionConclusion":{"type":["boolean","null"]}}},
+     "En1997FootingsLoadCasesVariableActionsInserted":{"type":"object","additionalProperties":false,"required":["index","row"],"properties":{"index":{"type":"integer","minimum":0},"row":{"$ref":"https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/VariableAction"}}},
+     "En1997FootingsLoadCasesVariableActionsModified":{"type":"object","additionalProperties":false,"required":["id","patch"],"properties":{"id":{"type":"string"},"patch":{"$ref":"#/$defs/En1997FootingsLoadCasesVariableActionsPatch"}}},
+     "En1997FootingsLoadCasesVariableActionsMoved":{"type":"object","additionalProperties":false,"required":["id","from","to"],"properties":{"id":{"type":"string"},"from":{"type":"integer","minimum":0},"to":{"type":"integer","minimum":0}}},
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto
+@@ -173,7 +173,7 @@
+   optional bool clear_precaution_reference = 7;
+   optional string precaution_assessment = 8;
+   optional bool clear_precaution_assessment = 9;
+-  optional string precaution_conclusion = 10;
++  optional PrecautionConclusion precaution_conclusion = 10;
+   optional bool clear_precaution_conclusion = 11;
+ }
+ message En1997FootingsLoadCasesVariableActionsInserted {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts
+@@ -2,7 +2,7 @@
+  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+  * @see ./🔣️.json */
+ import { normWireArray, normWireBoolean, normWireInteger, normWireNullable, normWireNumber, normWireObject, normWireOptional, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+-import { type ApproachChoice, parseApproachChoice, type CharacteristicParameter, parseCharacteristicParameter, type EarthPressureMode, parseEarthPressureMode, type EmbeddedWallKind, parseEmbeddedWallKind, type En1997Anchor, parseEn1997Anchor, type En1997AnchorTest, parseEn1997AnchorTest, type En1997AnnexChoice, parseEn1997AnnexChoice, type En1997CaseNumber, parseEn1997CaseNumber, type En1997CaseRow, parseEn1997CaseRow, type En1997CaseText, parseEn1997CaseText, type En1997CharacteristicBasis, parseEn1997CharacteristicBasis, type En1997EmbeddedWall, parseEn1997EmbeddedWall, type En1997FoundationLoadCase, parseEn1997FoundationLoadCase, type En1997Investigation, parseEn1997Investigation, type En1997InvestigationReading, parseEn1997InvestigationReading, type En1997LabPoint, parseEn1997LabPoint, type En1997LabTest, parseEn1997LabTest, type En1997LayerWater, parseEn1997LayerWater, type En1997Pile, parseEn1997Pile, type En1997PileGroup, parseEn1997PileGroup, type En1997PileTestProfile, parseEn1997PileTestProfile, type En1997PileVariableAction, parseEn1997PileVariableAction, type En1997Placement, parseEn1997Placement, type En1997RetainingWall, parseEn1997RetainingWall, type En1997Slope, parseEn1997Slope, type En1997SoilLayer, parseEn1997SoilLayer, type En1997SpreadFoundation, parseEn1997SpreadFoundation, type En1997UpliftCase, parseEn1997UpliftCase, type En1997UpliftVariableAction, parseEn1997UpliftVariableAction, type En1997VariableAction, parseEn1997VariableAction, type InvestigationKind, parseInvestigationKind, type LabTestKind, parseLabTestKind, type ParameterBasis, parseParameterBasis, type PileConcreteClass, parsePileConcreteClass, type PileType, parsePileType, type SituationChoice, parseSituationChoice, type SoilType, parseSoilType, type TendonType, parseTendonType, type VariableActionCategory, parseVariableActionCategory, type WallMovement, parseWallMovement } from "../📸️snapshot/🟦️.ts";
++import { type ApproachChoice, parseApproachChoice, type CharacteristicParameter, parseCharacteristicParameter, type EarthPressureMode, parseEarthPressureMode, type EmbeddedWallKind, parseEmbeddedWallKind, type En1997Anchor, parseEn1997Anchor, type En1997AnchorTest, parseEn1997AnchorTest, type En1997AnnexChoice, parseEn1997AnnexChoice, type En1997CaseNumber, parseEn1997CaseNumber, type En1997CaseRow, parseEn1997CaseRow, type En1997CaseText, parseEn1997CaseText, type En1997CharacteristicBasis, parseEn1997CharacteristicBasis, type En1997EmbeddedWall, parseEn1997EmbeddedWall, type En1997FoundationLoadCase, parseEn1997FoundationLoadCase, type En1997Investigation, parseEn1997Investigation, type En1997InvestigationReading, parseEn1997InvestigationReading, type En1997LabPoint, parseEn1997LabPoint, type En1997LabTest, parseEn1997LabTest, type En1997LayerWater, parseEn1997LayerWater, type En1997Pile, parseEn1997Pile, type En1997PileGroup, parseEn1997PileGroup, type En1997PileTestProfile, parseEn1997PileTestProfile, type En1997PileVariableAction, parseEn1997PileVariableAction, type En1997Placement, parseEn1997Placement, type En1997RetainingWall, parseEn1997RetainingWall, type En1997Slope, parseEn1997Slope, type En1997SoilLayer, parseEn1997SoilLayer, type En1997SpreadFoundation, parseEn1997SpreadFoundation, type En1997UpliftCase, parseEn1997UpliftCase, type En1997UpliftVariableAction, parseEn1997UpliftVariableAction, type En1997VariableAction, parseEn1997VariableAction, type InvestigationKind, parseInvestigationKind, type LabTestKind, parseLabTestKind, type ParameterBasis, parseParameterBasis, type PileConcreteClass, parsePileConcreteClass, type PileType, parsePileType, type PrecautionConclusion, parsePrecautionConclusion, type SituationChoice, parseSituationChoice, type SoilType, parseSoilType, type TendonType, parseTendonType, type VariableActionCategory, parseVariableActionCategory, type WallMovement, parseWallMovement } from "../📸️snapshot/🟦️.ts";
+ 
+ export interface En1997Diff {
+   /** @state artifact */
+@@ -300,7 +300,7 @@
+   clearPrecautionReference?: boolean | null;
+   precautionAssessment?: string | null;
+   clearPrecautionAssessment?: boolean | null;
+-  precautionConclusion?: string | null;
++  precautionConclusion?: PrecautionConclusion | null;
+   clearPrecautionConclusion?: boolean | null;
+ }
+ 
+@@ -1050,7 +1050,7 @@
+ export const parseEn1997FootingsLoadCasesInserted: NormWireReader<En1997FootingsLoadCasesInserted> = normWireObject<En1997FootingsLoadCasesInserted>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parseEn1997FoundationLoadCase) });
+ export const parseEn1997FootingsLoadCasesModified: NormWireReader<En1997FootingsLoadCasesModified> = normWireObject<En1997FootingsLoadCasesModified>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseEn1997FootingsLoadCasesPatch)) });
+ export const parseEn1997FootingsLoadCasesMoved: NormWireReader<En1997FootingsLoadCasesMoved> = normWireObject<En1997FootingsLoadCasesMoved>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+-export const parseEn1997FootingsLoadCasesPatch: NormWireReader<En1997FootingsLoadCasesPatch> = normWireObject<En1997FootingsLoadCasesPatch>({ designSituation: normWireOptional(normWireNullable(parseSituationChoice)), verticalPermanent: normWireOptional(normWireNullable(normWireNumber)), horizontalPermanent: normWireOptional(normWireNullable(normWireNumber)), momentPermanent: normWireOptional(normWireNullable(normWireNumber)), variableActions: normWireOptional(normWireNullable(normWireRef(() => parseEn1997FootingsLoadCasesVariableActionsRows))), precautionReference: normWireOptional(normWireNullable(normWireString)), clearPrecautionReference: normWireOptional(normWireNullable(normWireBoolean)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), clearPrecautionAssessment: normWireOptional(normWireNullable(normWireBoolean)), precautionConclusion: normWireOptional(normWireNullable(normWireString)), clearPrecautionConclusion: normWireOptional(normWireNullable(normWireBoolean)) });
++export const parseEn1997FootingsLoadCasesPatch: NormWireReader<En1997FootingsLoadCasesPatch> = normWireObject<En1997FootingsLoadCasesPatch>({ designSituation: normWireOptional(normWireNullable(parseSituationChoice)), verticalPermanent: normWireOptional(normWireNullable(normWireNumber)), horizontalPermanent: normWireOptional(normWireNullable(normWireNumber)), momentPermanent: normWireOptional(normWireNullable(normWireNumber)), variableActions: normWireOptional(normWireNullable(normWireRef(() => parseEn1997FootingsLoadCasesVariableActionsRows))), precautionReference: normWireOptional(normWireNullable(normWireString)), clearPrecautionReference: normWireOptional(normWireNullable(normWireBoolean)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), clearPrecautionAssessment: normWireOptional(normWireNullable(normWireBoolean)), precautionConclusion: normWireOptional(normWireNullable(parsePrecautionConclusion)), clearPrecautionConclusion: normWireOptional(normWireNullable(normWireBoolean)) });
+ export const parseEn1997FootingsLoadCasesVariableActionsInserted: NormWireReader<En1997FootingsLoadCasesVariableActionsInserted> = normWireObject<En1997FootingsLoadCasesVariableActionsInserted>({ index: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), row: normWireRequired(parseEn1997VariableAction) });
+ export const parseEn1997FootingsLoadCasesVariableActionsModified: NormWireReader<En1997FootingsLoadCasesVariableActionsModified> = normWireObject<En1997FootingsLoadCasesVariableActionsModified>({ id: normWireRequired(normWireString), patch: normWireRequired(normWireRef(() => parseEn1997FootingsLoadCasesVariableActionsPatch)) });
+ export const parseEn1997FootingsLoadCasesVariableActionsMoved: NormWireReader<En1997FootingsLoadCasesVariableActionsMoved> = normWireObject<En1997FootingsLoadCasesVariableActionsMoved>({ id: normWireRequired(normWireString), from: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), to: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🔬️unit/🦀️.rs
+@@ -88,15 +88,16 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn precaution_evidence_set_clear_and_inverse_replay() {
++    use semio_s_artifact_norm_en1997_model::PrecautionConclusion;
+     use semio_s_artifact_norm_en1997_mut_load_case::{LoadCaseMutation, change_load_case_precautions::ChangeLoadCasePrecautions};
+     let base = base();
+     let footing_id = base.footings[0].id.clone();
+     let id = base.footings[0].load_cases[0].id.clone();
+-    let event = |reference: Option<&str>, assessment: Option<&str>, conclusion: Option<&str>| En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(ChangeLoadCasePrecautions { footing_id: footing_id.clone(), id: id.clone(), reference: reference.map(str::to_owned), assessment: assessment.map(str::to_owned), conclusion: conclusion.map(str::to_owned) }));
+-    let first = diff_of(&event(Some("drawing"), Some("review"), Some("adequate")), &base);
++    let event = |reference: Option<&str>, assessment: Option<&str>, conclusion: Option<PrecautionConclusion>| En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(ChangeLoadCasePrecautions { footing_id: footing_id.clone(), id: id.clone(), reference: reference.map(str::to_owned), assessment: assessment.map(str::to_owned), conclusion }));
++    let first = diff_of(&event(Some("drawing"), Some("review"), Some(PrecautionConclusion::Adequate)), &base);
+     let after = protocol::apply_diff_cold(&first, &base).expect("set evidence");
+     assert_eq!(after.footings[0].load_cases[0].precaution_reference.as_deref(), Some("drawing"));
+-    let second = diff_of(&event(None, Some("review"), Some("inadequate")), &after);
++    let second = diff_of(&event(None, Some("review"), Some(PrecautionConclusion::Inadequate)), &after);
+     let wire = serde_json::to_string(&second).expect("serialize clear");
+     let replay: En1997Diff = serde_json::from_str(&wire).expect("deserialize clear");
+     let cleared = protocol::apply_diff_cold(&replay, &after).expect("clear evidence");
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧪️tests/🟦️.ts
+@@ -1,11 +1,18 @@
+ import { test, expect } from "bun:test";
+ import Ajv from "ajv";
+ import fixture from "./🧫️fixtures/precautions.json";
++import snapshotSchema from "../../📸️snapshot/🔣️.json";
+ import eventSchema from "../../🧬️mutations/🏛️change-load-case-precautions/🧬️schema/🔣️.json";
+ import { parseChangeLoadCasePrecautions } from "../../🧬️mutations/🏛️change-load-case-precautions/🧬️schema/🟦️.ts";
+ import { parseEn1997FootingsLoadCasesPatch } from "../🟦️.ts";
+ test("precaution evidence event and clear patch satisfy independent contracts",()=>{
+-  expect(new Ajv({ keywords: ["x-semio-ui"] }).validate(eventSchema,fixture.event)).toBe(true);
++  const ajv = new Ajv({ keywords: ["x-semio-ui"] }).addSchema({ $id: snapshotSchema.$id, $defs: { PrecautionConclusion: snapshotSchema.$defs.PrecautionConclusion } });
++  expect(ajv.validate(eventSchema,fixture.event)).toBe(true);
++  for (const conclusion of ["yes", "notAssessed", ""]) {
++    expect(ajv.validate(eventSchema,{...fixture.event,conclusion})).toBe(false);
++    expect(()=>parseChangeLoadCasePrecautions({...fixture.event,conclusion})).toThrow();
++    expect(()=>parseEn1997FootingsLoadCasesPatch({...fixture.patch,precautionConclusion:conclusion})).toThrow();
++  }
+   expect(parseChangeLoadCasePrecautions(fixture.event) as unknown).toEqual(fixture.event);
+   expect(parseEn1997FootingsLoadCasesPatch(fixture.patch)).toEqual(fixture.patch);
+   expect(()=>parseEn1997FootingsLoadCasesPatch({...fixture.patch,clearPrecautionReference:"true"})).toThrow();
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️rows/🏗️foundations/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧱️rows/🏗️foundations/🦀️.rs
+@@ -89,7 +89,7 @@
+         clear clear_precaution_reference: bool = (precaution_reference),
+         clearable precaution_assessment: String = (clear_precaution_assessment),
+         clear clear_precaution_assessment: bool = (precaution_assessment),
+-        clearable precaution_conclusion: String = (clear_precaution_conclusion),
++        clearable precaution_conclusion: semio_s_artifact_norm_en1997_model::PrecautionConclusion = (clear_precaution_conclusion),
+         clear clear_precaution_conclusion: bool = (precaution_conclusion)
+     }
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto
+@@ -340,6 +340,10 @@
+   double horizontal = 4;
+   double moment = 5;
+ }
++enum PrecautionConclusion {
++  PRECAUTION_CONCLUSION_ADEQUATE = 0;
++  PRECAUTION_CONCLUSION_INADEQUATE = 1;
++}
+ message FoundationLoadCase {
+   string id = 1;
+   SituationChoice design_situation = 2;
+@@ -349,7 +353,7 @@
+   repeated VariableAction variable_actions = 6;
+   optional string precaution_reference = 7;
+   optional string precaution_assessment = 8;
+-  optional string precaution_conclusion = 9;
++  optional PrecautionConclusion precaution_conclusion = 9;
+ }
+ enum InvestigationKind {
+   INVESTIGATION_KIND_BOREHOLE = 0;
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts
+@@ -313,6 +313,8 @@
+   moment: number;
+ }
+ 
++export type PrecautionConclusion = "adequate" | "inadequate";
++
+ export interface FoundationLoadCase {
+   id: string;
+   designSituation: SituationChoice;
+@@ -322,7 +324,7 @@
+   variableActions: VariableAction[];
+   precautionReference?: string | null;
+   precautionAssessment?: string | null;
+-  precautionConclusion?: string | null;
++  precautionConclusion?: PrecautionConclusion | null;
+ }
+ 
+ export type InvestigationKind = "borehole" | "cpt" | "spt";
+@@ -388,7 +390,8 @@
+ export const parseSituationChoice: NormWireReader<SituationChoice> = normWireLiteral("persistent", "transient", "accidental");
+ export const parseVariableActionCategory: NormWireReader<VariableActionCategory> = normWireLiteral("residential", "office", "congregation", "retail", "storage", "trafficLight", "trafficHeavy", "roof", "snow", "snowHigh", "wind", "temperature", "roadTraffic", "footbridgeCrowd", "railTraffic", "windBridge", "temperatureBridge", "other");
+ export const parseVariableAction: NormWireReader<VariableAction> = normWireObject<VariableAction>({ id: normWireRequired(normWireString), category: normWireRequired(normWireRef(() => parseVariableActionCategory)), vertical: normWireRequired(normWireNumber), horizontal: normWireRequired(normWireNumber), moment: normWireRequired(normWireNumber) });
+-export const parseFoundationLoadCase: NormWireReader<FoundationLoadCase> = normWireObject<FoundationLoadCase>({ id: normWireRequired(normWireString), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), verticalPermanent: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), momentPermanent: normWireRequired(normWireNumber), variableActions: normWireRequired(normWireArray(normWireRef(() => parseVariableAction))), precautionReference: normWireOptional(normWireNullable(normWireString)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), precautionConclusion: normWireOptional(normWireNullable(normWireString)) });
++export const parsePrecautionConclusion: NormWireReader<PrecautionConclusion> = normWireLiteral("adequate", "inadequate");
++export const parseFoundationLoadCase: NormWireReader<FoundationLoadCase> = normWireObject<FoundationLoadCase>({ id: normWireRequired(normWireString), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), verticalPermanent: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), momentPermanent: normWireRequired(normWireNumber), variableActions: normWireRequired(normWireArray(normWireRef(() => parseVariableAction))), precautionReference: normWireOptional(normWireNullable(normWireString)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), precautionConclusion: normWireOptional(normWireNullable(normWireRef(() => parsePrecautionConclusion))) });
+ export const parseInvestigationKind: NormWireReader<InvestigationKind> = normWireLiteral("borehole", "cpt", "spt");
+ export const parseInvestigationReading: NormWireReader<InvestigationReading> = normWireObject<InvestigationReading>({ id: normWireRequired(normWireString), depth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), measurement: normWireRequired(normWireNumber) });
+ export const parseInvestigation: NormWireReader<Investigation> = normWireObject<Investigation>({ id: normWireRequired(normWireString), positionX: normWireRequired(normWireNumber), positionY: normWireRequired(normWireNumber), groundLevel: normWireRequired(normWireNumber), depth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), kind: normWireRequired(normWireRef(() => parseInvestigationKind)), readings: normWireRequired(normWireArray(normWireRef(() => parseInvestigationReading))) });
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/precautions/cases.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/precautions/cases.json
+@@ -9,7 +9,7 @@
+     "extra": {
+       "precautionReference": "ref",
+       "precautionAssessment": "assessment",
+-      "precautionConclusion": "conclusion"
++      "precautionConclusion": "adequate"
+     },
+     "valid": true
+   },
+@@ -26,6 +26,13 @@
+     "name": "unknown",
+     "extra": {
+       "precautionUnknown": "x"
++    },
++    "valid": false
++  },
++  {
++    "name": "unknown conclusion",
++    "extra": {
++      "precautionConclusion": "yes"
+     },
+     "valid": false
+   },
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/precautions/foundation-admission.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/precautions/foundation-admission.json
+@@ -35,7 +35,7 @@
+     "clearPrecautionReference": "Boolean",
+     "precautionAssessment": "String",
+     "clearPrecautionAssessment": "Boolean",
+-    "precautionConclusion": "String",
++    "precautionConclusion": "PrecautionConclusion",
+     "clearPrecautionConclusion": "Boolean"
+   },
+   "interfacePatch": {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🏷️field-meta-and-perturbation-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🏷️field-meta-and-perturbation-laws/🦀️.rs
+@@ -7,7 +7,7 @@
+     let footing = &mut snap.footings[0];
+     (footing.base_interface_friction_deg, footing.base_interface_reference) = (Some(30.0), Some("shear test".into()));
+     let load = &mut footing.load_cases[0];
+-    (load.precaution_reference, load.precaution_assessment, load.precaution_conclusion) = (Some("drawing".into()), Some("reviewed".into()), Some("adequate".into()));
++    (load.precaution_reference, load.precaution_assessment, load.precaution_conclusion) = (Some("drawing".into()), Some("reviewed".into()), Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate));
+     let value = serde_json::to_value(&snap).expect("json");
+     assert_eq!(value.pointer("/footings/0/loadCases/0/precautionConclusion"), Some(&serde_json::json!("adequate")), "the optional fields are part of the walked document");
+     let mut missing = Vec::new();
+@@ -681,16 +681,19 @@
+             _ => found.push((pointer.to_owned(), path.to_owned())),
+         }
+     }
+-    let document = serde_json::to_value(compliant_demo()).expect("document");
++    let mut assessed = compliant_demo();
++    assessed.footings[0].load_cases[0].precaution_conclusion = Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate);
++    let document = serde_json::to_value(assessed).expect("document");
+     let mut found = Vec::new();
+     leaves("", "", &document, &mut found);
+     let mut offered = 0;
+     for (pointer, path) in found {
+         for choice in lookup_field_meta(&path).and_then(|meta| meta.choices()).unwrap_or(&[]) {
+             let mut edited = document.clone();
+-            *edited.pointer_mut(&pointer).expect("leaf") = serde_json::json!(choice.value);
++            *edited.pointer_mut(&pointer).expect("leaf") = if choice.value == "notAssessed" { serde_json::Value::Null } else { serde_json::json!(choice.value) };
++            let written = edited.pointer(&pointer).cloned();
+             let read: En1997Snapshot = serde_json::from_value(edited).unwrap_or_else(|error| panic!("{path} offers {}: {error}", choice.value));
+-            assert_eq!(serde_json::to_value(read).expect("document").pointer(&pointer), Some(&serde_json::json!(choice.value)), "{path}");
++            assert_eq!(serde_json::to_value(read).expect("document").pointer(&pointer).cloned(), written, "{path}");
+             offered += 1;
+         }
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/📇️catalogue-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/📇️catalogue-laws/🦀️.rs
+@@ -769,13 +769,13 @@
+         (None, None, None, CheckStatus::UnverifiedBasis),
+         (Some("drawing"), None, None, CheckStatus::UnverifiedBasis),
+         (Some("drawing"), Some("review"), None, CheckStatus::UnverifiedBasis),
+-        (Some("drawing"), Some("review"), Some("adequate"), CheckStatus::Pass),
+-        (Some("drawing"), Some("review"), Some("inadequate"), CheckStatus::Fail),
++        (Some("drawing"), Some("review"), Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate), CheckStatus::Pass),
++        (Some("drawing"), Some("review"), Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Inadequate), CheckStatus::Fail),
+     ] {
+         let case = &mut doc.footings[0].load_cases[0];
+         case.precaution_reference = reference.map(str::to_owned);
+         case.precaution_assessment = assessment.map(str::to_owned);
+-        case.precaution_conclusion = conclusion.map(str::to_owned);
++        case.precaution_conclusion = conclusion;
+         let report = check_project(&doc);
+         let status = |id: &str| report.checks.iter().find(|c| c.id == format!("en1997.6.5.4.eccentricity.{}.{}", doc.footings[0].id, id)).unwrap().status;
+         assert_eq!(status("evidence"), expected);
+@@ -995,37 +995,38 @@
+     assert!(cut > 0);
+ }
+ 
+-/// 🗣️ A conclusion that is neither of the two words never decides the row: it stays open at every eccentricity, names the field with the entered text in both languages and offers it as the remedy; beyond the third every blank entry is named too.
++/// 🗣️ A document knows the two conclusions and the absent one: any other word is refused with the field when it is read. The row without a conclusion names what to enter, and a catalogue case with an unknown word stays open and names its field.
+ #[test]
+-fn an_unknown_precaution_conclusion_leaves_the_row_open_and_names_the_field() {
++fn an_unknown_precaution_conclusion_is_refused_and_an_absent_one_leaves_the_row_open() {
+     use semio_s_artifact_norm_en1997_checks::catalogue::{evaluate_case, Case};
++    use semio_s_artifact_norm_en1997_model::PrecautionConclusion;
+     let mut doc = compliant_demo();
+     doc.footings.truncate(1);
+     let (footing, case) = (doc.footings[0].id.clone(), doc.footings[0].load_cases[0].id.clone());
+-    let row = |moment: f64, entries: [Option<&str>; 3]| {
++    let row = |moment: f64, reference: Option<&str>, assessment: Option<&str>, conclusion: Option<PrecautionConclusion>| {
+         let mut doc = doc.clone();
+         let load = &mut doc.footings[0].load_cases[0];
+         load.variable_actions.clear();
+         (load.vertical_permanent, load.moment_permanent) = (1_000_000.0, moment);
+-        [load.precaution_reference, load.precaution_assessment, load.precaution_conclusion] = entries.map(|entry| entry.map(str::to_owned));
++        (load.precaution_reference, load.precaution_assessment, load.precaution_conclusion) = (reference.map(str::to_owned), assessment.map(str::to_owned), conclusion);
+         check_project(&doc).checks.iter().find(|check| check.id == format!("en1997.6.5.4.eccentricity.{footing}.{case}")).expect("eccentricity").clone()
+     };
+     let paths = |check: &semio_s_plugin_norm_compliance::CheckResult| check.remedies.iter().map(|remedy| remedy.target.path.rsplit('.').next().unwrap_or("").to_owned()).collect::<Vec<_>>();
+-    for moment in [0.0, 1_010_000.0] {
+-        for word in ["yes", "Adequate", " adequate", "ausreichend"] {
+-            let check = row(moment, [Some("drawing"), Some("review"), Some(word)]);
+-            assert_eq!((check.status, paths(&check)), (CheckStatus::UnverifiedBasis, vec!["precautionConclusion".to_owned()]), "{word} at {moment}");
+-            assert!(check.explanation.en.contains(&format!("\"{word}\" is unknown")) && check.explanation.de.contains(&format!("\"{word}\" ist unbekannt")), "{:?}", check.explanation);
+-        }
+-    }
+-    let blank = row(1_010_000.0, [Some(""), Some(" "), Some("")]);
+-    assert_eq!(paths(&blank), ["precautionReference", "precautionAssessment", "precautionConclusion"]);
+-    let absent = row(1_010_000.0, [None, None, None]);
++    let open = row(1_010_000.0, Some("drawing"), Some("review"), None);
++    assert_eq!((open.status, open.remedies.len()), (CheckStatus::UnverifiedBasis, 1));
++    assert!(open.explanation.en.contains("Enter the precaution conclusion") && open.explanation.de.contains("Ergebnis der besonderen Maßnahmen angeben"), "{:?}", open.explanation);
++    assert_eq!(paths(&row(1_010_000.0, Some(""), Some(" "), Some(PrecautionConclusion::Inadequate))), ["precautionReference", "precautionAssessment"]);
++    let absent = row(1_010_000.0, None, None, None);
+     assert_eq!(absent.remedies.len(), 3);
+     assert!(absent.remedies.iter().all(|remedy| remedy.target.path == format!("footings[id={footing}].loadCases[id={case}]")), "an absent entry has no path of its own, so its load case is named");
+-    assert_eq!(paths(&row(1_010_000.0, [Some(""), Some("review"), Some("inadequate")])), ["precautionReference"]);
+-    assert!(paths(&row(0.0, [None, None, None])).is_empty());
++    assert!(row(0.0, None, None, None).remedies.is_empty());
++    for (word, accepted) in [("adequate", true), ("inadequate", true), ("notAssessed", false), ("yes", false), ("Adequate", false), ("", false)] {
++        let mut value = serde_json::to_value(&doc).expect("document");
++        value["footings"][0]["loadCases"][0]["precautionConclusion"] = serde_json::json!(word);
++        assert_eq!(serde_json::from_value::<En1997Snapshot>(value).is_ok(), accepted, "{word:?}");
++    }
+     let entered = Case::new("review", AnnexChoice::En).with_n("b", 3.0).with_n("l", 6.0).with_n("v_d", 1000.0).with_n("mb_d", 1100.0).with_n("cu_k", 1.0).with_s("precaution_reference", "note").with_s("precaution_assessment", "checked").with_s("precaution_conclusion", "yes");
+     let check = evaluate_case("GEO-F02", &entered).into_iter().find(|check| check.id.contains(".eccentricity_b.")).expect("eccentricity");
+     assert_eq!((check.status, paths(&check)), (CheckStatus::UnverifiedBasis, vec!["precaution_conclusion".to_owned()]));
++    assert!(check.explanation.en.contains("\"yes\" is unknown") && check.explanation.de.contains("\"yes\" ist unbekannt"), "{:?}", check.explanation);
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-precautions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-precautions/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧾️ Replaces the precaution evidence of one footing load case.
+ use semio_s_artifact_norm_en1997_diff::{En1997Diff, En1997FootingsLoadCasesPatch, En1997FootingsLoadCasesRows, En1997FootingsPatch, En1997FootingsRows};
+-use semio_s_artifact_norm_en1997_model::En1997Snapshot;
++use semio_s_artifact_norm_en1997_model::{En1997Snapshot, PrecautionConclusion};
+ 
+ #[derive(Clone, Debug, PartialEq, dsl::MutationLeaf, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+@@ -19,7 +19,7 @@
+     pub assessment: Option<String>,
+     #[value(required)]
+     #[cfg_attr(any(test, feature = "test-support"), serde(deserialize_with = "serde::Deserialize::deserialize"))]
+-    pub conclusion: Option<String>,
++    pub conclusion: Option<PrecautionConclusion>,
+ }
+ 
+ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeLoadCasePrecautions where Op: protocol::Mutation<En1997Snapshot, Diff = En1997Diff> + From<Self> {
+@@ -36,13 +36,13 @@
+             clear_precaution_reference: (row.precaution_reference != self.reference && self.reference.is_none()).then_some(true),
+             precaution_assessment: (row.precaution_assessment != self.assessment).then(|| self.assessment.clone()).flatten(),
+             clear_precaution_assessment: (row.precaution_assessment != self.assessment && self.assessment.is_none()).then_some(true),
+-            precaution_conclusion: (row.precaution_conclusion != self.conclusion).then(|| self.conclusion.clone()).flatten(),
++            precaution_conclusion: (row.precaution_conclusion != self.conclusion).then_some(self.conclusion).flatten(),
+             clear_precaution_conclusion: (row.precaution_conclusion != self.conclusion && self.conclusion.is_none()).then_some(true),
+             ..Default::default()
+         };
+         protocol::MutationOutcome::new(En1997Diff { footings: Some(En1997FootingsRows::modification(&self.footing_id, En1997FootingsPatch { load_cases: En1997FootingsLoadCasesRows::modification(&self.id, patch), ..Default::default() })), ..Default::default() })
+     }
+     fn inverse(&self, base: &En1997Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+-        Ok(base.footings.iter().find(|f| f.id == self.footing_id).and_then(|f| f.load_cases.iter().find(|c| c.id == self.id)).map(|row| vec![Op::from(Self { footing_id: self.footing_id.clone(), id: self.id.clone(), reference: row.precaution_reference.clone(), assessment: row.precaution_assessment.clone(), conclusion: row.precaution_conclusion.clone() })]).unwrap_or_default())
++        Ok(base.footings.iter().find(|f| f.id == self.footing_id).and_then(|f| f.load_cases.iter().find(|c| c.id == self.id)).map(|row| vec![Op::from(Self { footing_id: self.footing_id.clone(), id: self.id.clone(), reference: row.precaution_reference.clone(), assessment: row.precaution_assessment.clone(), conclusion: row.precaution_conclusion })]).unwrap_or_default())
+     }
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-precautions/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-precautions/🧬️schema/🔣️.json
+@@ -87,9 +87,13 @@
+       }
+     },
+     "conclusion": {
+-      "type": [
+-        "string",
+-        "null"
++      "anyOf": [
++        {
++          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/snapshot.json#/$defs/PrecautionConclusion"
++        },
++        {
++          "type": "null"
++        }
+       ],
+       "x-semio-ui": {
+         "label": {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-precautions/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏛️change-load-case-precautions/🧬️schema/🟦️.ts
+@@ -2,6 +2,7 @@
+  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+  * @see ./🔣️.json */
+ import { normWireLiteral, normWireNullable, normWireObject, normWireRequired, normWireString, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
++import { type PrecautionConclusion, parsePrecautionConclusion } from "../../../📸️snapshot/🟦️.ts";
+ 
+ export interface ChangeLoadCasePrecautions {
+   mutation: "changeLoadCasePrecautions";
+@@ -9,7 +10,7 @@
+   id: string;
+   reference: string | null;
+   assessment: string | null;
+-  conclusion: string | null;
++  conclusion: PrecautionConclusion | null;
+ }
+ 
+-export const parseChangeLoadCasePrecautions: NormWireReader<ChangeLoadCasePrecautions> = normWireObject<ChangeLoadCasePrecautions>({ mutation: normWireRequired(normWireLiteral("changeLoadCasePrecautions")), footingId: normWireRequired(normWireString), id: normWireRequired(normWireString), reference: normWireRequired(normWireNullable(normWireString)), assessment: normWireRequired(normWireNullable(normWireString)), conclusion: normWireRequired(normWireNullable(normWireString)) });
++export const parseChangeLoadCasePrecautions: NormWireReader<ChangeLoadCasePrecautions> = normWireObject<ChangeLoadCasePrecautions>({ mutation: normWireRequired(normWireLiteral("changeLoadCasePrecautions")), footingId: normWireRequired(normWireString), id: normWireRequired(normWireString), reference: normWireRequired(normWireNullable(normWireString)), assessment: normWireRequired(normWireNullable(normWireString)), conclusion: normWireRequired(normWireNullable(parsePrecautionConclusion)) });
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql
+@@ -248,7 +248,7 @@
+   id: String!
+   reference: String
+   assessment: String
+-  conclusion: String
++  conclusion: PrecautionConclusion
+ }
+ type ChangePilePileType {
+   id: String!
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto
+@@ -469,7 +469,7 @@
+   string id = 2;
+   optional string reference = 3;
+   optional string assessment = 4;
+-  optional string conclusion = 5;
++  optional PrecautionConclusion conclusion = 5;
+ }
+ message ChangePilePileType {
+   string id = 1;
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/required-nullable.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/required-nullable.json
+@@ -1,6 +1,7 @@
+ [
+   {"name": "change-load-case-precautions explicit null", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": null, "assessment": null, "conclusion": null}, "valid": true},
+   {"name": "change-load-case-precautions value", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": "drawing", "assessment": "reviewed", "conclusion": "adequate"}, "valid": true},
++  {"name": "change-load-case-precautions unknown conclusion", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": "drawing", "assessment": "reviewed", "conclusion": "yes"}, "valid": false},
+   {"name": "change-load-case-precautions without reference", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "assessment": null, "conclusion": null}, "valid": false},
+   {"name": "change-load-case-precautions without assessment", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": null, "conclusion": null}, "valid": false},
+   {"name": "change-load-case-precautions without conclusion", "leaf": "change-load-case-precautions", "payload": {"mutation": "changeLoadCasePrecautions", "footingId": "f1", "id": "l1", "reference": null, "assessment": null}, "valid": false},
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/required-nullable.test.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/required-nullable.test.ts
+@@ -4,11 +4,13 @@
+ import vectors from "./required-nullable.json" with { type: "json" };
+ import caseNumber from "../../🔢️change-case-number/🧬️schema/🔣️.json" with { type: "json" };
+ import caseText from "../../🔤️change-case-text/🧬️schema/🔣️.json" with { type: "json" };
++import snapshot from "../../../📸️snapshot/🔣️.json" with { type: "json" };
+ import precautions from "../../🏛️change-load-case-precautions/🧬️schema/🔣️.json" with { type: "json" };
+ 
+ const schemas: Record<string, object> = { "change-case-number": caseNumber, "change-case-text": caseText, "change-load-case-precautions": precautions };
+ 
+ test("nullable mutation members are required", () => {
+   const ajv = new Ajv({ strict: false });
++  ajv.addSchema(snapshot);
+   for (const vector of vectors) expect([vector.name, ajv.validate(schemas[vector.leaf]!, vector.payload)]).toEqual([vector.name, vector.valid]);
+ });
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -231,7 +231,7 @@
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionHorizontal(change_variable_action_horizontal::ChangeVariableActionHorizontal { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), id: nested_footings.load_cases[0].variable_actions[0].id.clone(), new_horizontal: 1.5 })),
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCaseMomentPermanent(change_load_case_moment_permanent::ChangeLoadCaseMomentPermanent { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), new_moment_permanent: 1.5 })),
+         En1997Mutation::LoadCase(LoadCaseMutation::ChangeVariableActionMoment(change_variable_action_moment::ChangeVariableActionMoment { footing_id: nested_footings.id.clone(), load_case_id: nested_footings.load_cases[0].id.clone(), id: nested_footings.load_cases[0].variable_actions[0].id.clone(), new_moment: 1.5 })),
+-        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), reference: Some("drawing".into()), assessment: Some("review".into()), conclusion: Some("adequate".into()) })),
++        En1997Mutation::LoadCase(LoadCaseMutation::ChangeLoadCasePrecautions(change_load_case_precautions::ChangeLoadCasePrecautions { footing_id: nested_footings.id.clone(), id: nested_footings.load_cases[0].id.clone(), reference: Some("drawing".into()), assessment: Some("review".into()), conclusion: Some(semio_s_artifact_norm_en1997_model::PrecautionConclusion::Adequate) })),
+         En1997Mutation::Pile(PileMutation::ChangePilePileType(change_pile_pile_type::ChangePilePileType { id: demo.piles[0].id.clone(), new_pile_type: semio_s_artifact_norm_en1997_model::PileType::Driven })),
+         En1997Mutation::Pile(PileMutation::ChangePileDiameter(change_pile_diameter::ChangePileDiameter { id: demo.piles[0].id.clone(), new_diameter: 1.5 })),
+         En1997Mutation::Pile(PileMutation::ChangePileAlphaS(change_pile_alpha_s::ChangePileAlphaS { id: demo.piles[0].id.clone(), new_alpha_s: 1.5 })),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the En1997 editor: which value-tree path raises which concrete kind.
+ 
+-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule, SetFieldArgument, SetFieldArgumentSource};
++use semio_framework_value::DslValue;
++use semio_s_plugin_norm_app_surface::{parse_path, PathSegment, IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule, SetFieldArgument, SetFieldArgumentSource};
+ use crate::En1997Mutation;
+ use semio_s_artifact_norm_en1997_model::En1997Snapshot;
+ 
+@@ -250,7 +251,12 @@
+         IdRemoval { path: "cases", kind: "remove-case", selectors: &[], id: "id" },
+ ];
+ 
+-/// 🎯️ Resolves an editor edit into concrete kind mutations: row-id removals by [`ID_REMOVALS`], every other path through [`EDIT_RULES`].
++/// 🎯️ Resolves an editor edit into concrete kind mutations: row-id removals by [`ID_REMOVALS`], the choice `notAssessed` of a precaution conclusion as the `null` that clears it, every other path through [`EDIT_RULES`].
+ pub fn resolve_edit(document: &En1997Snapshot, edit: &NormEdit) -> Result<Vec<En1997Mutation>, String> {
++    if let NormEdit::SetField { path, value: DslValue::String(value) } = edit {
++        if value == "notAssessed" && matches!(parse_path(path).as_deref(), Ok([.., PathSegment::Field(field)]) if field == "precautionConclusion") {
++            return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: path.clone(), value: DslValue::Null });
++        }
++    }
+     EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, edit)
+ }

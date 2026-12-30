@@ -1,0 +1,40 @@
+{
+  "schema": "semio.bim.raw-export-followup/v1",
+  "changes": [
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-pack/🟦️.ts",
+      "before": "5dbdbf31799b06cf3ab67312d6cb3d4b6246bc4b1904543c19439803502c6229",
+      "after": "5d1ca3a04175100e641b6818d0a45884961a01f3f7c31785aaf1147b29f4d65e"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-pack/📤️raw/🟦️.ts",
+      "before": null,
+      "after": "7ac816f8cdce91d65667d699242f986255c0163261e13a9a4a5b066eb16003bd"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-pack/🧬️raw/🔣️.json",
+      "before": null,
+      "after": "d423a448b9dc29f738ed5e5913ec49f4e58b41ca49a63f9daa9f41fb9c9c5d73"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-pack/🧪️tests/raw.test.ts",
+      "before": null,
+      "after": "4e8eb1edd57ac028c57ebbb6df43537ea70c4233c8a40abafe4062488d99ea01"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-pack/🧪️tests/raw-vectors.json",
+      "before": null,
+      "after": "9f6a3fd0ccaa396c2e590dd7adc8ebdac027cc0a52cd561842e87e94f8f1ff45"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️browser/🟦️.ts",
+      "before": "8f56f39946bc3d00afc0d255bd7efb8d0a9d4227cd927a81558ec72dba26626a",
+      "after": "51b5b8b7c392b8f98ea929be30dea8b27170016f4ea81a02ccf2809f818e8729"
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️browser/🧪️tests/🟦️.test.ts",
+      "before": "3f00f7c293cabf6eb09a9b4f2de57897f1fa8ef36b3f8483ed8b31e89946eee9",
+      "after": "bc4ccb0b892d3a80372679be49f75f9f14bbbf051ddf4a9e796e1bafcea210fa"
+    }
+  ]
+}

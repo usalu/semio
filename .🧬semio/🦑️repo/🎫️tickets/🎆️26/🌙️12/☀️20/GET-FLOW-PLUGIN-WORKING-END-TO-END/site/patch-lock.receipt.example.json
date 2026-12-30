@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "patchDescriptorSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "diffSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "locks": [
+    {
+      "path": "alpha/Cargo.lock",
+      "pre": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "post": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    }
+  ],
+  "inputSetSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "cargoIdentitySha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+}

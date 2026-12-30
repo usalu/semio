@@ -28,7 +28,7 @@ pub fn project(input: &SceneInput, layout: &Layout, site: &Site, handles: &Index
         if !out.own("silos", &s.id) {
             continue;
         }
-        vessel(input, layout, handles, &Vessel { id: &s.id, collection: "silos", height: s.height_m, radius: s.radius_m, filling: s.filling_ratio, force_check: "wall", en: "Silo", de: "Silo" }, out);
+        vessel(input, layout, handles, &Vessel { id: &s.id, collection: "silos", height: s.height_m, radius: s.radius_m, filling: s.filling_ratio, force_check: "anchor", en: "Silo", de: "Silo" }, out);
     }
     for t in &d.tanks {
         if !out.own("tanks", &t.id) {
@@ -55,7 +55,7 @@ fn vessel(input: &SceneInput, layout: &Layout, handles: &Index, v: &Vessel<'_>, 
     shell.binding = binding.clone();
     shell.opacity = 0.6;
     shell.handles = handles.of(v.id);
-    shell.detail = loc(&format!("{} {}, height {:.1} m, radius {:.2} m, filling {:.0} %", v.en, v.id, h, r, v.filling * 100.0), &format!("{} {}, H\u{f6}he {:.1} m, Radius {:.2} m, F\u{fc}llgrad {:.0} %", v.de, v.id, h, r, v.filling * 100.0));
+    shell.detail = loc(&format!("{} {}, height {:.1} m, radius {:.2} m, filling {:.0} %", v.en, v.id, h, r, v.filling * 100.0), &format!("{} {}, H\u{f6}he {} m, Radius {} m, F\u{fc}llgrad {:.0} %", v.de, v.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", h)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", r)), v.filling * 100.0));
     out.push(shell, &[v3(o.x - r, o.y - r, o.z), v3(o.x + r, o.y + r, o.z + h)]);
     let fill = v.filling.clamp(0.0, 1.0);
     if fill > 0.0 {
@@ -88,7 +88,7 @@ fn tank_hydrodynamics(input: &SceneInput, layout: &Layout, handles: &Index, site
     let (start, end) = (v3(o.x - r, o.y, o.z), v3(o.x - r, o.y, o.z + fluid));
     let peak = view.profile.iter().map(|row| row.total_pa).fold(0.0_f64, f64::max);
     let samples = view.profile.iter().map(|row| ProfileSample { at: row.z_m / fluid, value: Quantity::new(QuantityKind::Pressure, row.total_pa) }).collect();
-    let mut pressure = Spec::new(EntityKind::Load, format!("{}:pressure", t.id), path.clone(), Geometry::Load(LoadGlyph::Line { path: polyline(&[start.clone(), end]), direction: Vec3::X, profile: LoadProfile::Sampled { samples }, case: load_case(&format!("seismic-{}", t.id)) }), MaterialRole::Load { kind: LoadKind::Seismic }, loc(&format!("Hydrostatic and hydrodynamic wall pressure, peak {:.1} kPa", peak / 1000.0), &format!("Hydrostatischer und hydrodynamischer Wanddruck, Spitze {:.1} kPa", peak / 1000.0)), LAYER_FORCES);
+    let mut pressure = Spec::new(EntityKind::Load, format!("{}:pressure", t.id), path.clone(), Geometry::Load(LoadGlyph::Line { path: polyline(&[start.clone(), end]), direction: Vec3::X, profile: LoadProfile::Sampled { samples }, case: load_case(&format!("seismic-{}", t.id)) }), MaterialRole::Load { kind: LoadKind::Seismic }, loc(&format!("Hydrostatic and hydrodynamic wall pressure, peak {:.1} kPa", peak / 1000.0), &format!("Hydrostatischer und hydrodynamischer Wanddruck, Spitze {} kPa", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", peak / 1000.0)))), LAYER_FORCES);
     pressure.binding = binding_exact(input.report, &format!("en1998.4.{}.pressure", t.id));
     pressure.handles = handles.of(&format!("{}:pressure", t.id));
     out.push(pressure, &[start.clone()]);
@@ -96,7 +96,7 @@ fn tank_hydrodynamics(input: &SceneInput, layout: &Layout, handles: &Index, site
         let shifted = v3(start.x, start.y + offset * r, start.z);
         let samples = view.profile.iter().map(|row| ProfileSample { at: row.z_m / fluid, value: Quantity::new(QuantityKind::Pressure, if tag == "impulsive" { row.impulsive_pa } else { row.convective_pa }) }).collect();
         let peak_part = view.profile.iter().map(|row| if tag == "impulsive" { row.impulsive_pa } else { row.convective_pa }).fold(0.0_f64, f64::max);
-        let mut part = Spec::new(EntityKind::Load, format!("{}:pressure-{tag}", t.id), path.clone(), Geometry::Load(LoadGlyph::Line { path: polyline(&[shifted.clone(), v3(shifted.x, shifted.y, shifted.z + fluid)]), direction: Vec3::X, profile: LoadProfile::Sampled { samples }, case: load_case(&format!("seismic-{}", t.id)) }), MaterialRole::Load { kind: LoadKind::Seismic }, loc(&format!("{en} wall pressure of {}, peak {:.1} kPa", t.id, peak_part / 1000.0), &format!("{de} Wanddruck von {}, Spitze {:.1} kPa", t.id, peak_part / 1000.0)), LAYER_VESSELS);
+        let mut part = Spec::new(EntityKind::Load, format!("{}:pressure-{tag}", t.id), path.clone(), Geometry::Load(LoadGlyph::Line { path: polyline(&[shifted.clone(), v3(shifted.x, shifted.y, shifted.z + fluid)]), direction: Vec3::X, profile: LoadProfile::Sampled { samples }, case: load_case(&format!("seismic-{}", t.id)) }), MaterialRole::Load { kind: LoadKind::Seismic }, loc(&format!("{en} wall pressure of {}, peak {:.1} kPa", t.id, peak_part / 1000.0), &format!("{de} Wanddruck von {}, Spitze {} kPa", t.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", peak_part / 1000.0)))), LAYER_VESSELS);
         part.binding = binding_exact(input.report, &format!("en1998.4.{}.pressure", t.id));
         out.push(part, &[shifted]);
     }
@@ -108,7 +108,7 @@ fn tank_hydrodynamics(input: &SceneInput, layout: &Layout, handles: &Index, site
         let theta = std::f64::consts::TAU * j as f64 / (columns - 1) as f64;
         v3(o.x + radius * theta.cos(), o.y + radius * theta.sin(), level + tank::surface_elevation_m(slosh, r, radius, theta))
     }).collect();
-    let mut surface = Spec::new(EntityKind::Surface, format!("{}:slosh", t.id), path.clone(), Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Grid { grid: PointGrid { rows: rows as u32, columns: columns as u32, points: points.clone() } } }), MaterialRole::Soil { class: "content".into() }, loc(&format!("Sloshing surface of the first convective mode, wave height {:.2} m at T_c = {:.2} s", slosh, view.convective_period_s), &format!("Schwappfl\u{e4}che der ersten Konvektionsform, Wellenh\u{f6}he {:.2} m bei T_c = {:.2} s", slosh, view.convective_period_s)), LAYER_VESSELS);
+    let mut surface = Spec::new(EntityKind::Surface, format!("{}:slosh", t.id), path.clone(), Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Grid { grid: PointGrid { rows: rows as u32, columns: columns as u32, points: points.clone() } } }), MaterialRole::Soil { class: "content".into() }, loc(&format!("Sloshing surface of the first convective mode, wave height {:.2} m at T_c = {:.2} s", slosh, view.convective_period_s), &format!("Schwappfl\u{e4}che der ersten Konvektionsform, Wellenh\u{f6}he {} m bei T_c = {} s", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", slosh)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", view.convective_period_s)))), LAYER_VESSELS);
     surface.binding = binding_exact(input.report, &format!("en1998.4.{}.slosh", t.id));
     surface.opacity = 0.45;
     out.push(surface, &points);
@@ -116,7 +116,7 @@ fn tank_hydrodynamics(input: &SceneInput, layout: &Layout, handles: &Index, site
         let from = v3(o.x + r + 1.0, o.y, level);
         out.annotate(Annotation::Dimension { id: format!("{}:slosh-dim", t.id), from: from.clone(), to: v3(from.x, from.y, level + slosh), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, slosh), binding: None }, &from);
         let at = v3(o.x, o.y, level + slosh);
-        out.annotate(Annotation::Label { id: format!("{}:slosh-height", t.id), anchor: at.clone(), text: loc(&format!("Sloshing height d_max = {slosh:.2} m, T_c = {:.2} s", view.convective_period_s), &format!("Schwappwellenh\u{f6}he d_max = {slosh:.2} m, T_c = {:.2} s", view.convective_period_s)), tone: tone_of(&binding_exact(input.report, &format!("en1998.4.{}.slosh", t.id))) }, &at);
+        out.annotate(Annotation::Label { id: format!("{}:slosh-height", t.id), anchor: at.clone(), text: loc(&format!("Sloshing height d_max = {slosh:.2} m, T_c = {:.2} s", view.convective_period_s), &format!("Schwappwellenh\u{f6}he d_max = {} m, T_c = {} s", semio_s_plugin_norm_compliance::german_number(format_args!("{slosh:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", view.convective_period_s)))), tone: tone_of(&binding_exact(input.report, &format!("en1998.4.{}.slosh", t.id))) }, &at);
     }
     if t.height_m > fluid {
         let from = v3(o.x + r + 2.0, o.y, level);
@@ -139,7 +139,7 @@ fn tower(input: &SceneInput, layout: &Layout, site: &Site, handles: &Index, t: &
     let mut spec = Spec::new(EntityKind::Member, t.id.clone(), path.clone(), Geometry::Member(MemberGeometry { axis: polyline(&[o.clone(), top.clone()]), frame, section: SectionShape::parametric(ProfileKind::Chs, &[("d", diameter), ("t", diameter / 50.0)]), section_taper: None, start_offset: Vec2::ZERO, end_offset: Vec2::ZERO, start_release: EndRelease::Rigid, end_release: EndRelease::Free, stations: Vec::new() }), MaterialRole::Steel, loc(&format!("{en} {}", t.id), &format!("{de} {}", t.id)), LAYER_TOWERS);
     spec.binding = binding.clone();
     spec.handles = handles.of(&t.id);
-    spec.detail = loc(&format!("{en} {}, height {:.1} m, q {:.2}", t.id, h, t.q_nominal), &format!("{de} {}, H\u{f6}he {:.1} m, q {:.2}", t.id, h, t.q_nominal));
+    spec.detail = loc(&format!("{en} {}, height {:.1} m, q {:.2}", t.id, h, t.q_nominal), &format!("{de} {}, H\u{f6}he {} m, q {}", t.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", h)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", t.q_nominal))));
     out.push(spec, &[o.clone(), top.clone()]);
     mode_ghosts(input, site, t, &o, diameter, &path, out);
     for mark in super::structure_views::variables::marks(&t.id, &path, &t.variables, t.permanent_gk_n, &top) {
@@ -147,7 +147,7 @@ fn tower(input: &SceneInput, layout: &Layout, site: &Site, handles: &Index, t: &
         glyph.handles = handles.of(&mark.id);
         out.push(glyph, &[mark.at.clone()]);
     }
-    let (base_kind, base_en, base_de) = if t.base_rotational_stiffness_nm > 0.0 { (SupportKind::Spring { stiffness: [0.0, 0.0, 0.0, 0.0, t.base_rotational_stiffness_nm, 0.0].iter().map(|v| Quantity::new(QuantityKind::Stiffness, *v)).collect() }, format!("Foundation spring k\u{3b8} = {:.3e} N\u{b7}m/rad", t.base_rotational_stiffness_nm), format!("Gr\u{fc}ndungsfeder k\u{3b8} = {:.3e} N\u{b7}m/rad", t.base_rotational_stiffness_nm)) } else { (SupportKind::Fixed, "Fixed base".to_owned(), "Einspannung".to_owned()) };
+    let (base_kind, base_en, base_de) = if t.base_rotational_stiffness_nm > 0.0 { (SupportKind::Spring { stiffness: [0.0, 0.0, 0.0, 0.0, t.base_rotational_stiffness_nm, 0.0].iter().map(|v| Quantity::new(QuantityKind::Stiffness, *v)).collect() }, format!("Foundation spring k\u{3b8} = {:.3e} N\u{b7}m/rad", t.base_rotational_stiffness_nm), semio_s_plugin_norm_compliance::german_number(format_args!("Gr\u{fc}ndungsfeder k\u{3b8} = {:.3e} N\u{b7}m/rad", t.base_rotational_stiffness_nm))) } else { (SupportKind::Fixed, "Fixed base".to_owned(), "Einspannung".to_owned()) };
     let mut base = Spec::new(EntityKind::Support, format!("{}:base", t.id), path.clone(), Geometry::Support(SupportGeometry { kind: base_kind, at: o.clone(), frame: world_frame(o.clone()) }), MaterialRole::Support, loc(&base_en, &base_de), LAYER_TOWERS);
     base.binding = binding_exact(input.report, &format!("en1998.6.{}.interaction", t.id));
     base.handles = handles.of(&format!("{}:base", t.id));
@@ -161,7 +161,8 @@ fn tower(input: &SceneInput, layout: &Layout, site: &Site, handles: &Index, t: &
     out.annotate(Annotation::Dimension { id: format!("{}:height", t.id), from: from.clone(), to: v3(from.x, from.y, o.z + h), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, h), binding: Some(FieldBinding::new(format!("{path}.heightM"), Affine::IDENTITY, "m")) }, &from);
     let period = computed_of(input.report, &format!("en1998.6.{}.period", t.id));
     let suffix_en = period.map_or(String::new(), |p| format!(", T1 = {p:.2} s"));
-    out.annotate(Annotation::Label { id: format!("{}:label", t.id), anchor: top.clone(), text: loc(&format!("{en} {}{suffix_en}", t.id), &format!("{de} {}{suffix_en}", t.id)), tone: tone_of(&binding) }, &top);
+    let suffix_de = semio_s_plugin_norm_compliance::german_number(&suffix_en);
+    out.annotate(Annotation::Label { id: format!("{}:label", t.id), anchor: top.clone(), text: loc(&format!("{en} {}{suffix_en}", t.id), &format!("{de} {}{suffix_de}", t.id)), tone: tone_of(&binding) }, &top);
     if let Some(clause) = binding.as_ref().and_then(|b| clause_of(input.report, &b.check_id)) {
         out.annotate(Annotation::Clause { id: format!("{}:clause", t.id), anchor: entity_ref(EntityKind::Member, &t.id, &path), clause }, &top);
     }
@@ -183,7 +184,7 @@ fn mode_ghosts(input: &SceneInput, site: &Site, t: &super::model::En1998Tower, o
             let scale = if amplitude > 1e-12 { (TOWER_MODE_TIP * h / amplitude).max(1.0) } else { 1.0 };
             let samples = view.modes.elevations_m.iter().zip(&mode.shape).map(|(z, phi)| DisplacementSample { at: z / h, delta: v3(amplitude * phi, 0.0, 0.0) }).collect();
             let geometry = Geometry::Member(MemberGeometry { axis: polyline(&[o.clone(), top.clone()]), frame: member_frame(o, &Vec3::Z), section: SectionShape::parametric(ProfileKind::Chs, &[("d", diameter), ("t", diameter / 50.0)]), section_taper: None, start_offset: Vec2::ZERO, end_offset: Vec2::ZERO, start_release: EndRelease::Rigid, end_release: EndRelease::Free, stations: Vec::new() });
-            let name = loc(&format!("Mode {n} of {}: T = {:.3} s, \u{393} = {:.2}, M_eff = {:.0} %", t.id, mode.period_s, mode.gamma, mode.mass_ratio * 100.0), &format!("Eigenform {n} von {}: T = {:.3} s, \u{393} = {:.2}, M_eff = {:.0} %", t.id, mode.period_s, mode.gamma, mode.mass_ratio * 100.0));
+            let name = loc(&format!("Mode {n} of {}: T = {:.3} s, \u{393} = {:.2}, M_eff = {:.0} %", t.id, mode.period_s, mode.gamma, mode.mass_ratio * 100.0), &format!("Eigenform {n} von {}: T = {} s, \u{393} = {}, M_eff = {:.0} %", t.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", mode.period_s)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", mode.gamma)), mode.mass_ratio * 100.0));
             let mut spec = Spec::new(EntityKind::Member, format!("{}:mode-x{n}", t.id), path, geometry, MaterialRole::Neutral, name, tower_mode_layer(n));
             spec.opacity = 0.35;
             spec.deformation = Some(DeformationOverlay { surface: Vec::new(), motion: Motion::Harmonic, load_factor: None, kind: DeformationKind::Mode, index: n, frequency: Some(Quantity::new(QuantityKind::Frequency, 1.0 / mode.period_s)), participation: mode.gamma, scale, samples });
@@ -202,7 +203,7 @@ fn mode_ghosts(input: &SceneInput, site: &Site, t: &super::model::En1998Tower, o
         let scale = if amplitude > 1e-12 { (TOWER_MODE_TIP * h / amplitude).max(1.0) } else { 1.0 };
         let samples = (0..=TOWER_STATIONS).map(|i| { let at = i as f64 / TOWER_STATIONS as f64; DisplacementSample { at, delta: v3(amplitude * part_6::cantilever_mode_shape(n, at), 0.0, 0.0) } }).collect();
         let geometry = Geometry::Member(MemberGeometry { axis: polyline(&[o.clone(), top.clone()]), frame: member_frame(o, &Vec3::Z), section: SectionShape::parametric(ProfileKind::Chs, &[("d", diameter), ("t", diameter / 50.0)]), section_taper: None, start_offset: Vec2::ZERO, end_offset: Vec2::ZERO, start_release: EndRelease::Rigid, end_release: EndRelease::Free, stations: Vec::new() });
-        let name = loc(&format!("Mode {n} of {}: T = {period:.3} s, \u{393} = {gamma:.2}", t.id), &format!("Eigenform {n} von {}: T = {period:.3} s, \u{393} = {gamma:.2}", t.id));
+        let name = loc(&format!("Mode {n} of {}: T = {period:.3} s, \u{393} = {gamma:.2}", t.id), &format!("Eigenform {n} von {}: T = {} s, \u{393} = {}", t.id, semio_s_plugin_norm_compliance::german_number(format_args!("{period:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{gamma:.2}"))));
         let mut spec = Spec::new(EntityKind::Member, format!("{}:mode-x{n}", t.id), path, geometry, MaterialRole::Neutral, name, tower_mode_layer(n));
         spec.opacity = 0.35;
         spec.deformation = Some(DeformationOverlay { surface: Vec::new(), motion: Motion::Harmonic, load_factor: None, kind: DeformationKind::Mode, index: n, frequency: Some(Quantity::new(QuantityKind::Frequency, 1.0 / period)), participation: gamma, scale, samples });

@@ -186,7 +186,7 @@ protocol::row_patch! {
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
     /// 🩹 Sparse field patch of one `ConcentratedLoad`.
-    pub En1996ConcentratedPatch of semio_s_artifact_norm_en1996_model::ConcentratedLoad { set { force_n: f64, bearing_area_m2: f64, bearing_length_m: f64, distance_a1_m: f64, position_m: f64 } }
+    pub En1996ConcentratedPatch of semio_s_artifact_norm_en1996_model::ConcentratedLoad { set { force_n: f64, bearing_area_m2: f64, bearing_length_m: f64, distance_a1_m: f64, position_m: f64, action: semio_s_artifact_norm_en1996_model::ConcentratedAction } }
 }
 
 protocol::list_delta! {

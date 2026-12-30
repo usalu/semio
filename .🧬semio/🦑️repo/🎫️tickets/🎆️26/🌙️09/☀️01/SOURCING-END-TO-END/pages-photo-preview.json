@@ -1,0 +1,63 @@
+{
+  "positionTolerance": 0.004,
+  "sections": {
+    "en-US": "Photos: pick one to look through it",
+    "de-DE": "Fotos: zum Durchblicken auswählen"
+  },
+  "keyboard": {
+    "sample": "oak-pole-reclaimed/view-1",
+    "caption": "View from the front right",
+    "position": [
+      2.8075,
+      -2.8075,
+      2.273
+    ],
+    "stock": {
+      "en-US": "Reclaimed oak pole, mortised",
+      "de-DE": "Alte Eichenrundstütze mit Zapfenlöchern"
+    }
+  },
+  "pointer": {
+    "sample": "hc-200/view-1",
+    "caption": "View of the cross-section end",
+    "position": [
+      -9.9911,
+      -2.4978,
+      3.5969
+    ],
+    "referenceId": "view-1",
+    "stock": {
+      "en-US": "Hollow core 200",
+      "de-DE": "Hohlplatte 200"
+    }
+  },
+  "captionEdit": {
+    "en-US": {
+      "label": "Photo caption",
+      "value": "Photo proof – oak",
+      "skip": "Skip",
+      "attach": "Attach file",
+      "remove": "Remove photo"
+    },
+    "de-DE": {
+      "label": "Fotobeschriftung",
+      "value": "Fotobeleg – Eiche",
+      "skip": "Überspringen",
+      "attach": "Datei hinzufügen",
+      "remove": "Foto entfernen"
+    }
+  },
+  "calibration": {
+    "editedFieldOfView": 55,
+    "en-US": {
+      "add": "Add camera",
+      "remove": "Remove camera",
+      "lens": "Vertical field of view"
+    },
+    "de-DE": {
+      "add": "Kamera hinzufügen",
+      "remove": "Kamera entfernen",
+      "lens": "Vertikaler Bildwinkel"
+    }
+  }
+}

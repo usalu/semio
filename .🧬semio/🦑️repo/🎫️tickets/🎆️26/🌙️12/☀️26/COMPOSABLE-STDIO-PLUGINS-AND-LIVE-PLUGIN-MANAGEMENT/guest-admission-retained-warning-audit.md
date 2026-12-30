@@ -1,0 +1,9 @@
+# Guest admission retained warning audit
+
+The repository-supported noncompiling prescreen is `repo limits --json <scope> --language=en`, paginated as necessary. It uses the admission source closure counter but takes a maximum across host, wasm, browser and test entries, whereas Cargo admits the selected unit and cfg; generated inputs remain pending. A scoped result is advisory, not a release-equivalent measurement. [Earlier analysis](guest-source-limit-lookahead.md) records the route and incomplete retained unit graph. The producer logs contain sampled progress, not the remaining unit inventory.
+
+The actual current-cut producer `20261229T170031694Z-79804-7k3brz` warned during guest admission before failing typed-ops: `semio-plugin-instance-app` 262041/262144 bytes (103 remaining); `semio-framework-3d-brep-tessellation` 3969/4000 active lines; `semio-plugin-decl-surface` 257466/262144 bytes; `semio-plugin-instance-docs-envelope` 257370/262144 bytes. These were warnings on the captured cut, not current live measurements. Typed-ops failed at 262479/262144 and is owned by another worker.
+
+The earlier producer `20261229T145006428Z-59363-e2y1oo` warned on `semio-s-artifact-stdio-bmp-mutations` 31/32 files, `semio-s-artifact-stdio-dwg-edits` 3898/4000 lines, and `semio-s-artifact-stdio-dxf-snapshot` 3707/4000 lines before its glTF failure. These were admitted on that old cut; the captured counts do not establish current closure or an over-limit remaining unit. glTF was subsequently split as documented in [its boundary repair](gltf-edit-rules-boundary.md).
+
+Prioritize remeasurement of these exact owners on their current cfg-effective source before proposing edits. The logs do not reveal future unit identities or support asserting there are no other offenders. No build, product change, or release claim was made in this audit.

@@ -1,0 +1,5 @@
+# PDF paths after a closed subpath
+
+The live PDF encoder keeps each subpath's first point, restores it after Close and uses that point to elevate any immediately following quadratic to a cubic. This behavior is already present in the current production encoder. The neutral fixture contains a distinct final line vertex, a closed first subpath, the following quadratic and an independent cubic subpath.
+
+The ticket oracle extracts the actual PDF path segment arm into a small Rust harness, wraps its emitted operators in a complete one-page PDF and compares its paint in PDF.js against the same source path in Sharp's SVG renderer. At four device pixels per point the current arm had 99.4% overlap of painted pixels in `20261228T011216600Z-80023-65nirn`. Removing only the reset produced 77.3% overlap and failed the 93% floor in `20261228T011203898Z-79531-ycym30`. The witness verifies the route's emitted path operators independently. It has not run through the mounted Layout editor and did not modify the sealed proof cut.

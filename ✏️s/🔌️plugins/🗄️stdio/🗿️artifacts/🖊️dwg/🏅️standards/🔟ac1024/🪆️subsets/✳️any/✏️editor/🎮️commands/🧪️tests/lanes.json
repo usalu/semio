@@ -1,0 +1,34 @@
+[
+  {
+    "id": "canvasPointerDown",
+    "artifact": true
+  },
+  {
+    "id": "canvasPointerUp",
+    "artifact": true
+  },
+  {
+    "id": "erase-selection",
+    "artifact": true
+  },
+  {
+    "id": "set-layer-color",
+    "artifact": true
+  },
+  {
+    "id": "canvasPointerMove",
+    "artifact": false
+  },
+  {
+    "id": "setCamera",
+    "artifact": false
+  },
+  {
+    "id": "set-tool-option",
+    "artifact": false
+  },
+  {
+    "id": "setActiveExample",
+    "artifact": false
+  }
+]

@@ -13,7 +13,7 @@ pub struct ChangeLinearTemperatureGradient {
     pub new_delta_t_m: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLinearTemperatureGradient where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_linear_temperature_gradient::ChangeLinearTemperatureGradient> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLinearTemperatureGradient where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeLinearTemperatureGradient> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "linear-temperature-gradient",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLinearTemperatureG
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeLinearTemperatureGradient where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_linear_temperature_gradient::ChangeLinearTemperatureGradient> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeLinearTemperatureGradient where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeLinearTemperatureGradient> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_linear_temperature_gradient::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_linear_temperature_gradient::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

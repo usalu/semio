@@ -36,6 +36,9 @@ compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦�
 app = "s.norm-eurocode-materials.en1999@1/*#editor"
 ports = { react = 6103, wgpu = 6203 }
 
+[package.metadata.semio.sources]
+artifacts = ["../../../../../../../../✏️s/🔌️plugins/📕️norm/🗿️artifacts"]
+
 [[package.metadata.semio.build-script.files]]
 path = "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/📦️packages/🦀️rust/build.rs"
 sha256 = "deb0a7f898ec8614efd43a1751ab513c0f5c7f1758f5bbdb26a15706cc2efda8"

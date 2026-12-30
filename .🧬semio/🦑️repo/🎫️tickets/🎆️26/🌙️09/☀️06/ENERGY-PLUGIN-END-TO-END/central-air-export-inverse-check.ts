@@ -1,0 +1,18 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import Parser from "web-tree-sitter";
+import Ajv from "ajv";
+const d=dirname(fileURLToPath(import.meta.url));
+const read=(p:string)=>readFileSync(resolve(d,p),"utf8");
+const fixture=JSON.parse(read("central-air-export-inverse.fixture.json"));
+assert(new Ajv({strict:true}).validate(JSON.parse(read("central-air-export-inverse.schema.json")),fixture));
+assert.equal(fixture.cases.length,17);
+const source=read("central-air-export-owner.rs");
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(fileURLToPath(import.meta.resolve("tree-sitter-wasms/out/tree-sitter-rust.wasm"))));
+assert.equal(parser.parse(source).rootNode.hasError(),false);
+assert.equal((source.match(/use super::\*;/g)||[]).length,1);
+assert(source.includes("numeric_type") && source.includes("Dimensionless"));
+assert(source.includes("always_on_schedule_name") && !source.includes("rows.push((\"Schedule:Constant\""));
+console.log("PASS export fixture schema and detached owner Rust grammar");

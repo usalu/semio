@@ -19,6 +19,7 @@ macro_rules! return_walk_template {
         Effect::ArtifactRead(value)=>text(&value.params.lane,reserve),
         Effect::ArtifactWrite(value)=>{text(&value.params.lane,reserve)?;bytes(&value.params.ops,reserve)},
         Effect::LinkResolve(value)=>bytes(&value.link,reserve),
+        Effect::CurrentByteRange(value)=>{bytes(&value.revision,reserve)?;text(&value.url,reserve)},
         Effect::DocumentOriginalOpen(value)=>{text(&value.document_id,reserve)?;text(&value.link,reserve)?;bytes(&value.expected_hash,reserve)},
         Effect::DocumentOriginalUploadOpen(value)=>{text(&value.document_id,reserve)?;text(&value.media_type,reserve)},
         Effect::DocumentOriginalUploadPage(value)=>bytes(&value.bytes,reserve),

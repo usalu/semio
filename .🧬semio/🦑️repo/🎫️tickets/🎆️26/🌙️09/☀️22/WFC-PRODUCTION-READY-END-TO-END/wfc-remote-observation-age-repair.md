@@ -1,0 +1,7 @@
+# Remote worker observation age
+
+The remote state tracker previously repeated a cached worker state on client heartbeat with only the overall elapsed time; checkout-gap values from the original report appeared current. The live owner was still affected.
+
+The tracker records the local receipt time of the displayed worker note or recognized worker output, including an identical new observation. Its typed event now exposes nullable `observationAgeMilliseconds`. Fresh observations are labelled in English and German; heartbeat lines identify themselves as client heartbeats and show elapsed time since the last worker observation. Local phase changes and terminal events clear that age. No worker protocol, scheduler, retry, refusal, transport, or timing policy changed. The age is time since client receipt, not worker-clock or transport latency.
+
+Changed the remote-operation state tracker and its message schema, plus `🧪️tests/states.test.ts`, `🧪️tests/observation.json`, and `🧪️tests/observation.py`. The neutral fixture tests repeated stale heartbeats, identical fresh observation refreshing age, localized labels, and clearing on a local phase; the independent Python clock oracle consumes the same fixture and heartbeat policy. The complete existing state suite passed through `repo tools exec --light bun -- test` (8 tests, 252 assertions; run `20261228T101353608Z-89405-7jivql`). No fleet operation was submitted.

@@ -1,0 +1,515 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-notice-cases.json
+@@ -0,0 +1,160 @@
++{
++  "imports": {
++    "first": {
++      "loan": {
++        "operationId": "0000000000000007"
++      },
++      "jobOperation": "12",
++      "fault": {
++        "code": "stdio.pdf.image-truncated",
++        "params": {
++          "originalMedia": "7"
++        }
++      }
++    },
++    "second": {
++      "loan": {
++        "operationId": "000000000000000b"
++      },
++      "jobOperation": "13",
++      "fault": {
++        "code": "stdio.pdf.image-truncated",
++        "params": {
++          "originalMedia": "11"
++        }
++      }
++    },
++    "other": {
++      "loan": {
++        "operationId": "0000000000000015"
++      },
++      "jobOperation": "34",
++      "fault": {
++        "code": "example.photo.unreadable",
++        "params": {
++          "originalMedia": "21"
++        }
++      },
++      "plugin": "s.example.photo"
++    }
++  },
++  "cases": [
++    {
++      "name": "the job fault arrives first",
++      "events": [
++        {
++          "jobFault": "first"
++        },
++        {
++          "importFailed": "first"
++        }
++      ],
++      "shown": [
++        "job:first"
++      ],
++      "screen": "job:first"
++    },
++    {
++      "name": "the refusal arrives first and the job fault replaces it",
++      "events": [
++        {
++          "importFailed": "first"
++        },
++        {
++          "jobFault": "first"
++        }
++      ],
++      "shown": [
++        "import:first",
++        "job:first"
++      ],
++      "screen": "job:first"
++    },
++    {
++      "name": "no job fault keeps the generic notice",
++      "events": [
++        {
++          "importFailed": "first"
++        }
++      ],
++      "shown": [
++        "import:first"
++      ],
++      "screen": "import:first"
++    },
++    {
++      "name": "a fault of one import does not silence another",
++      "events": [
++        {
++          "jobFault": "first"
++        },
++        {
++          "importFailed": "second"
++        },
++        {
++          "importFailed": "first"
++        }
++      ],
++      "shown": [
++        "job:first",
++        "import:second"
++      ],
++      "screen": "import:second"
++    },
++    {
++      "name": "two refused imports whose faults come late",
++      "events": [
++        {
++          "importFailed": "first"
++        },
++        {
++          "importFailed": "second"
++        },
++        {
++          "jobFault": "second"
++        },
++        {
++          "jobFault": "first"
++        }
++      ],
++      "shown": [
++        "import:first",
++        "import:second",
++        "job:second",
++        "job:first"
++      ],
++      "screen": "job:first"
++    },
++    {
++      "name": "an invented second plugin whose picker job fails",
++      "events": [
++        {
++          "jobFault": "other"
++        },
++        {
++          "importFailed": "other"
++        }
++      ],
++      "shown": [
++        "job:other"
++      ],
++      "screen": "job:other"
++    },
++    {
++      "name": "a photo pick whose job fails after the reply",
++      "events": [
++        {
++          "importFailed": "first"
++        },
++        {
++          "jobFault": "first"
++        }
++      ],
++      "shown": [
++        "import:first",
++        "job:first"
++      ],
++      "screen": "job:first"
++    }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts
+@@ -56,6 +56,28 @@
+   return size > Math.min(maximumFileBytes, 512 * 1024 * 1024) ? "import-size-limit" : null;
+ }
+ 
++const JOB_FAULT_MEMORY = 64;
++const toldJobFaults = new Set<string>();
++
++/** 🪪️ The key of one issued loan as its job's fault names it in the `originalMedia` parameter. The job runs under an operation
++ * id of its own, which the loan never carries. */
++export function loanOperationV1(loan: Readonly<{ operationId: string }>): string {
++  return BigInt(`0x${loan.operationId}`).toString();
++}
++
++/** 📣️ Records that the job of one issued loan told its own reason; `loan` is the fault's `originalMedia` parameter. */
++export function noteJobFaultV1(owner: string, loan: string | undefined): void {
++  if (loan === undefined) return;
++  toldJobFaults.add(`${owner}/${loan}`);
++  if (toldJobFaults.size > JOB_FAULT_MEMORY) toldJobFaults.delete(toldJobFaults.values().next().value!);
++}
++
++/** 📣️ The shell's own notice of a failed import: none once the same job told its specific reason. A reason that arrives later
++ * replaces the generic notice, as the shell holds one transient notice at a time. */
++export function genericImportNoticeV1<Code extends string>(failure: Code, owner: string, loan: string): Code | null {
++  return failure === "import-failed" && toldJobFaults.has(`${owner}/${loan}`) ? null : failure;
++}
++
+ export async function sendOriginalMedia(
+   loan: OriginalMediaLoan,
+   source: OriginalMediaSource,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-refusal.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-refusal.test.ts
+@@ -1,7 +1,18 @@
+ import { describe, expect, test } from "vitest";
+ import cases from "./original-media-refusal-cases.json";
+-import { originalMediaRefusalV1 } from "./original-media-sender.ts";
++import notices from "./original-media-notice-cases.json";
++import { genericImportNoticeV1, loanOperationV1, noteJobFaultV1, originalMediaRefusalV1 } from "./original-media-sender.ts";
+ 
+ describe("original media refusal", () => {
+   test.each(cases)("$size of $maximum", ({ size, maximum, notice }) => expect(originalMediaRefusalV1(size, maximum)).toBe(notice));
++  test.each(notices.cases)("$name", ({ name, events, shown, screen }) => {
++    const seen: string[] = [];
++    const imports = notices.imports as Readonly<Record<string, { loan: { operationId: string }; jobOperation: string; fault: { params: { originalMedia: string } } }>>;
++    for (const event of events as readonly { jobFault?: string; importFailed?: string }[]) {
++      if (event.jobFault !== undefined) { noteJobFaultV1(name, imports[event.jobFault]!.fault.params.originalMedia); seen.push(`job:${event.jobFault}`); }
++      else if (genericImportNoticeV1("import-failed", name, loanOperationV1(imports[event.importFailed!]!.loan)) !== null) seen.push(`import:${event.importFailed}`);
++    }
++    expect(seen).toEqual(shown);
++    expect(seen.at(-1)).toBe(screen);
++  });
+ });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
+@@ -8,6 +8,7 @@
+ import { spawnedProgramViewStateV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { noteJobFaultV1 } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
+ import { typedOperationCompletionRefreshV1 } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
+ import { operationProgressPartsV1, type OperationProgressV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { logUnlessRetiredV1 } from "../../🧱️built-node-stores/🟦️.ts";
+@@ -144,6 +145,7 @@
+       }));
+       const app = loaded?.manifest.apps.find(candidate => candidate.id === instance.appId);
+       disposers.push(plugin.subscribeOperationFaults(instance.instanceId, error => {
++        noteJobFaultV1(instance.pluginId, error.fault.params?.originalMedia);
+         const notice = settledFaultNoticeV1(error.fault, app, uiTerminologyRef.current);
+         showTransientNoticeRef.current(notice.text, notice.kind === "fatal" ? "error" : notice.kind, notice.code);
+       }));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -11,6 +11,9 @@
+ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
++import { genericImportNoticeV1, loanOperationV1 } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts";
++import { guestRefusalFaultV1, settledFaultNoticeV1 } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
++import { SemioFaultError } from "@semio-tech/framework";
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+ import { createSignedOriginalMediaExchange } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts";
+ import { parseSignedOriginalMediaLoan } from "@semio-tech/framework/browser-bundle/action-handoff";
+@@ -154,7 +157,13 @@
+       if (!pickedName) throw error;
+       const code = error instanceof Error && (error.message === "import-empty" || error.message === "import-size-limit") ? error.message : "import-failed";
+       if (code === "import-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
+-      transfers.notifyDocumentTransfer(code, pickedName, "error");
++      const notice = genericImportNoticeV1(code, baseSession.pluginId, loanOperationV1(request.loan));
++      const reason = error instanceof SemioFaultError ? error.fault : guestRefusalFaultV1(error instanceof Error ? error.message : undefined);
++      if (reason !== null) {
++        const app = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.manifest.apps.find((row) => row.id === baseSession.app.id);
++        const told = settledFaultNoticeV1(reason, app, core.uiTerminologyRef.current);
++        core.showTransientNotice(told.text, told.kind === "fatal" ? "error" : told.kind, told.code);
++      } else if (notice !== null) transfers.notifyDocumentTransfer(notice, pickedName, "error");
+     }
+     return;
+   }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/signed-original-media-exchange.ts
+@@ -48,7 +48,7 @@
+           if (cancel && receipt.result === "accepted") cancelled = true;
+           if (driver.current()) await driver.publish(result);
+           if (receipt.result === "accepted" || cancel && receipt.result === "stale") return;
+-          if (receipt.result === "refused" || receipt.result === "stale") throw new Error("original-media." + receipt.result);
++          if (receipt.result === "refused" || receipt.result === "stale") throw new Error(result.reason?.startsWith("action-guest-refused: ") ? result.reason : "original-media." + receipt.result);
+           await new Promise<void>(resolve => setTimeout(resolve, 0));
+         }
+       } finally {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🗃️state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/🗃️state/🟦️.ts
+@@ -142,6 +142,11 @@
+     if (completion !== undefined && this.ownsCurrentChild(child)) post({ ...completion, clientInstanceId: this.artifact.openClientInstanceId });
+   }
+ 
++  /** 🚨️ Tells the shell of a fault page no dispatched action waits for, so a signed-in person reads it too. */
++  postOperationFault(child: DocumentBrowserActorChild, operationId: string, fault: string): void {
++    if (this.ownsCurrentChild(child)) post({ kind: "browser-actor-operation-fault", scope: this.scope, clientInstanceId: this.artifact.openClientInstanceId, operationId, fault });
++  }
++
+   markOperationReplyPosted(result: BrowserActorActionResultV1): void {
+     const child = this.child;
+     if (child !== null && this.ownsCurrentChild(child)) this.postOperationCompletion(child, this.operationCompletions.markPosted(child, result));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts
+@@ -183,7 +183,10 @@
+     }
+     for (const { page, acknowledgement, fault } of terminalPages) {
+       const admitted = typeof source === "object" && source.child === this.session.child && (source.assertCurrent(), this.session.operationCompletions.observe(source.child, page.token, acknowledgement, fault));
+-      if (!admitted && fault !== undefined) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
++      if (!admitted && fault !== undefined) {
++        refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
++        if (typeof mode === "string" && this.session.child !== null && (typeof source !== "object" || source.child === this.session.child)) this.session.postOperationFault(this.session.child, page.token.operation.toString(), fault);
++      }
+     }
+     if (downloads.length !== 0) {
+       if (typeof source !== "object" || source.child !== this.session.child) throw new Error("claimed-download-foreign-source");
+--- a/🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/🟦️.ts
+@@ -204,6 +204,7 @@
+       | { readonly status: "committed"; readonly length: number; readonly hash: readonly number[] }
+     ))
+   | { readonly kind: "canvas-original-reply"; readonly documentId: string; readonly clientInstanceId: string; readonly operationId: string; readonly status: "opened" | "page" | "closed" | "failed" | "progress"; readonly hash?: string; readonly length?: number; readonly offset?: number; readonly bytes?: readonly number[]; readonly verified?: number; readonly total?: number }
++  | { readonly kind: "browser-actor-operation-fault"; readonly scope: DocumentScope; readonly clientInstanceId: string; readonly operationId: string; readonly fault: string }
+   | ((BrowserActorActionResultV1 | BrowserActorClaimedDownloadOfferV1 | BrowserActorOperationCompletionV1) & { readonly clientInstanceId: string })
+   | { readonly kind: "event"; readonly documentId: string; readonly clientInstanceId: string; readonly event: ArtifactEvent; readonly scope?: DocumentScope; readonly verifiedSurfaceId?: string }
+   | ArtifactBootstrapWorkerEvent
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/🟦️.ts
+@@ -5,6 +5,7 @@
+ 
+ import { directorySessionAuthorityIsCurrentV1 } from "@semio-tech/framework/directory/session-refresh";
+ import { useCallback, useRef, useState } from "../../⚛️react-port/🟦️.ts";
++import { publishOperationFault, typedOperationFaultError } from "../../🔌️PluginRuntime/📬️typed-result/🟦️.ts";
+ // #region 🔌️Adapters
+ import {
+   decodePackValue
+@@ -153,6 +154,13 @@
+       if (retained?.clientInstanceId === message.owner.clientInstanceId) retained.queries.settle(message);
+       return;
+     }
++    if (message.kind === "browser-actor-operation-fault") {
++        if (backboneWorkerRef.current !== worker) return;
++        const entry = openDocumentSessionsRef.current.get(documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", ...message.scope }));
++        if (entry === undefined || entry.clientInstanceId !== message.clientInstanceId) return;
++        publishOperationFault(entry.session.instanceId, typedOperationFaultError(message.fault));
++        return;
++    }
+     if (message.kind === "browser-actor-action-result" || message.kind === "browser-actor-claimed-download-offer" || message.kind === "browser-actor-operation-completion") {
+         if (backboneWorkerRef.current !== worker) return;
+         const runtimeKey = documentRuntimeKeyV1({ kind: "hub", dataClass: "persistedShared", ...message.scope });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🎞️original-media/🦀️.rs
+@@ -14,6 +14,11 @@
+ }
+ 
+ impl NativeOriginalMediaRequest {
++    /// 🪪️ The decimal operation id of this loan, as its job's fault names it in the `originalMedia` parameter.
++    pub fn job(&self) -> String {
++        u64::from_str_radix(&self.loan.operation_id, 16).map_or_else(|_| self.loan.operation_id.clone(), |id| id.to_string())
++    }
++
+     /// 🪪 Resolves the guest-issued descriptor for exactly the mounted instance.
+     pub fn parse(args: &DslValue, instance: u32) -> Result<Option<Self>, &'static str> {
+         let Some(request) = args.get("originalMedia") else { return Ok(None); };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+@@ -30,6 +30,7 @@
+ 
+ pub struct NativeOriginalMediaPoll {
+     pub controller: String,
++    pub job: String,
+     pub effects: Vec<Effect>,
+     pub result: Option<Result<bool, String>>,
+ }
+@@ -88,7 +89,7 @@
+             let now = task.progress();
+             let settled = result.is_some();
+             if settled || task.observed != now || !effects.is_empty() {
+-                receipts.push(NativeOriginalMediaPoll { controller: task.controller.clone(),
++                receipts.push(NativeOriginalMediaPoll { controller: task.controller.clone(), job: task.request.job(),
+                     effects: if mounted && unchanged { effects } else { Vec::new() }, result });
+             }
+             task.observed = now;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/🗨️chrome-overlays-and-tour/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎛️prefs/🗨️chrome-overlays-and-tour/🦀️.rs
+@@ -66,6 +66,12 @@
+     (LocalizedLabel::native("The action could not be completed.", "Die Aktion konnte nicht abgeschlossen werden.").resolve(terminology, locale).to_string(), severity, code)
+ }
+ 
++/// 📣️ The shell's own notice of a failed import: none once the same job told its specific reason, which replaces the generic
++/// banner when it arrives later.
++pub fn generic_import_notice<'a>(failure: &'a str, told: &std::collections::BTreeSet<String>, job: &str) -> Option<&'a str> {
++    (!(failure == "import-failed" && told.contains(job))).then_some(failure)
++}
++
+ /// ✂️ Whether a dispatch-fault string names `code` as one whole token — the string the funnel classifies and the structured
+ /// refusal recorded beside it describe the same fault.
+ fn dispatch_fault_names_code(error: &str, code: &str) -> bool {
+@@ -88,6 +94,9 @@
+     /// 🏁️ Tells one published refusal ([`classify_publication_fault_notice`]) with the refusing app's declared notices, as the
+     /// same banner and polite status every dispatch fault takes.
+     pub fn note_publication_fault(&mut self, published: &str, refusal: Option<semio_framework::Fault>, notices: &[semio_framework::FaultNoticeDefinition], chrome: &mut ChromeState) {
++        if let Some(job) = refusal.as_ref().and_then(|fault| fault.param("originalMedia")) {
++            chrome.job_faults_told.insert(job.to_string());
++        }
+         let refused = refusal.map(|fault| RefusedGuestFault { fault, notices: notices.to_vec() });
+         let (message, severity, code) = classify_publication_fault_notice(published, refused.as_ref(), self.active_terminology(), self.active_locale());
+         if code.as_deref().is_some_and(history_refusal_is_silent) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🎚️chrome-state/🧬️component/🦀️.rs
+@@ -31,6 +31,8 @@
+     /// whole surface at [`Level::Base`], which makes the main window's own identical base fill a
+     /// second paint of the same colour over the same pixels; React suppresses exactly that.
+     pub chrome_floor_scope: Option<semio_ui_theme::SurfaceScope>,
++    /// 📣️ The issued loans whose job told its own refusal, by decimal loan operation id.
++    pub job_faults_told: std::collections::BTreeSet<String>,
+     /// 🪪️ Who issued the dispatch currently crossing [`Self::dispatch_action`], for the chrome
+     /// ledger's `origin` column — React's `InputOriginV1`. A chrome press, a keybinding, a palette
+     /// entry and a panel row are all `user`; a pointer/camera stream an engine surface derived from
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+@@ -63,6 +63,7 @@
+                 presented_chrome_accessibility: Vec::new(),
+                 presented_chrome_accessibility_generation: 0,
+                 chrome_floor_scope: None,
++                job_faults_told: Default::default(),
+                 dispatch_origin: SHELL_DISPATCH_ORIGIN_USER,
+                 chrome_build: ShellChromeBuildState::default(),
+                 chrome_present: ShellChromePresentState::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+@@ -16,7 +16,11 @@
+                     self.as_session().reread_history_projection().await;
+                     self.settle.owe_refresh(UiDirtyScope::Full);
+                 }
+-                Some(Err(error)) => { self.chrome.show_transient_notice(error, semio_framework::Severity::Error, Some("import-failed")); }
++                Some(Err(error)) => {
++                    if let Some(code) = generic_import_notice("import-failed", &self.chrome.job_faults_told, &receipt.job) {
++                        self.chrome.show_transient_notice(error, semio_framework::Severity::Error, Some(code));
++                    }
++                }
+                 _ => {}
+             }
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-fault-notices/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-fault-notices/🦀️.rs
+@@ -143,3 +143,26 @@
+     let told: Vec<(String, Option<String>)> = PanelsViewCtx::of(&mut shell).chrome_accessibility_nodes(&[]).into_iter().filter(|node| node.key == TRANSIENT_NOTICE_STATUS_ID).map(|node| (node.role, node.label)).collect();
+     assert_eq!(told, [("status".to_string(), row["expected"]["text"].as_str().map(str::to_string))]);
+ }
++
++/// ⚖️ LAW: a failed import and its job fault end in one notice in either order, per job, as in the React shell.
++#[test]
++fn a_failed_import_adds_no_second_notice() {
++    use semio_renderer_wgpu_shell_prefs::generic_import_notice;
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-notice-cases.json")).expect("cases");
++    let imports = &fixture["imports"];
++    for case in fixture["cases"].as_array().expect("cases") {
++        let (mut told, mut shown) = (std::collections::BTreeSet::new(), Vec::new());
++        for event in case["events"].as_array().expect("events") {
++            if let Some(name) = event["jobFault"].as_str() {
++                told.insert(imports[name]["fault"]["params"]["originalMedia"].as_str().expect("the loan the fault names").to_string());
++                shown.push(format!("job:{name}"));
++            } else {
++                let name = event["importFailed"].as_str().expect("an event");
++                let job = u64::from_str_radix(imports[name]["loan"]["operationId"].as_str().expect("a loan"), 16).expect("hexadecimal").to_string();
++                if generic_import_notice("import-failed", &told, &job).is_some() { shown.push(format!("import:{name}")); }
++            }
++        }
++        assert_eq!(serde_json::json!(shown), case["shown"], "{}", case["name"]);
++        assert_eq!(shown.last().map(String::as_str), case["screen"].as_str(), "{}", case["name"]);
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎟️request/🏭️reserved/🦀️.rs
+@@ -24,8 +24,11 @@
+ impl<A:ArtifactApp,W:ArtifactReservedWork<A>> ArtifactReservedRequestJob<A,W>{
+  fn demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(work)=self.work.as_ref(){if !work.terminal_is_empty(){return work.close_demands(body)}return Ok(RetirementDemand{depth:1,..Default::default()})}self.retirement.next_owner_demands::<ArtifactReservedToolJobRequest<A>>(self.request.is_some(),&None,body)}
+ }
++/// 🪪️ Names the issued original-media loan in the fault of the job it feeds, for every plugin, so the host that offered the file
++/// can tell this fault apart from its own notice of the refused transfer.
++fn of_original_media(loan:Option<u64>,step:InteractiveJobStep<'_>)->InteractiveJobStep<'_>{match(loan,step){(Some(loan),InteractiveJobStep::Continuation(mut failure))=>{if let semio_framework_job::OriginalTurnPrimary::Fault(fault)=&mut failure.primary{*fault=fault.clone().with_param("originalMedia",loan.to_string())}InteractiveJobStep::Continuation(failure)},(_,step)=>step}}
+ impl<A:ArtifactApp,W:ArtifactReservedWork<A>> InteractiveJob for ArtifactReservedRequestJob<A,W>{
+- fn step<'a>(&'a mut self,cx:&mut StepContext<'_>,claim:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>{if !self.source.matches(cx)||cx.native_receiving_identity()!=Some(self.decoder){return InteractiveJobStep::from_callback(Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"reserved job refused another original caller").into()))}if self.closing||cx.is_cancelled(){return InteractiveJobStep::from_callback(JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into))}let Some(request)=self.request.as_mut()else{return InteractiveJobStep::from_callback(Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"reserved job lost its original request").into()))};if !request.source_binding.matches(cx){return InteractiveJobStep::from_callback(Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"reserved job refused another original caller").into()))}self.work.as_mut().unwrap().step(request,cx,claim)}
++ fn step<'a>(&'a mut self,cx:&mut StepContext<'_>,claim:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>{if !self.source.matches(cx)||cx.native_receiving_identity()!=Some(self.decoder){return InteractiveJobStep::from_callback(Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"reserved job refused another original caller").into()))}if self.closing||cx.is_cancelled(){return InteractiveJobStep::from_callback(JobOutcomeBorrow::admit_cancelled(cx).map_err(Into::into))}let Some(request)=self.request.as_mut()else{return InteractiveJobStep::from_callback(Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"reserved job lost its original request").into()))};if !request.source_binding.matches(cx){return InteractiveJobStep::from_callback(Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"reserved job refused another original caller").into()))}let loan=match request.input.as_ref(){Some(super::ArtifactReservedToolInput::OriginalPicker{input})=>Some(input.loan().operation_id),_=>None};of_original_media(loan,self.work.as_mut().unwrap().step(request,cx,claim))}
+  fn borrow_outcome<'a>(&'a self,descriptor:&'a JobOutcomeDescriptor)->Result<JobOutcomeView<'a>,ValueError>{match descriptor.kind(){semio_framework_job::JobOutcomeKind::Yield=>descriptor.yielded(),semio_framework_job::JobOutcomeKind::Cancelled=>descriptor.cancelled(),_=>if let Some(work)=self.work.as_ref(){work.borrow_outcome(descriptor)}else{Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"reserved work retired before its outcome handoff"))}}}
+  fn begin_close(&mut self){self.closing=true;}
+  fn next_close_copy_byte_demand(&self)->Result<usize,ValueError>{Ok(self.demands(0)?.copy_bytes)}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
+@@ -1007,6 +1007,12 @@
+                 let code = case["fault"].as_str().unwrap().as_bytes();
+                 let notices = shell.pages.iter().filter(|page| page.windows(code.len()).any(|window| window == code)).count();
+                 let extra = shell.effects.iter().filter(|effect| matches!(effect, Effect::Notify { .. })).count();
++                if route == "picker" {
++                    let loan = capsule.get("originalMedia").and_then(|request| request.get("loan")).and_then(|loan| loan.get("operationId")).and_then(DslValue::as_str).unwrap();
++                    let loan = u64::from_str_radix(loan, 16).unwrap().to_string();
++                    let holds = |page: &Vec<u8>, part: &[u8]| page.windows(part.len()).any(|window| window == part);
++                    check(shell.pages.iter().any(|page| holds(page, code) && holds(page, b"originalMedia") && holds(page, loan.as_bytes())), format!("the fault names loan {loan}"));
++                }
+                 check((notices, extra) == (1, 0), format!("exactly one notice names {}: {notices} fault pages, {extra} extra notices", case["fault"]));
+                 continue;
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪝️shell-window-actions/🦀️.rs
+@@ -24,7 +24,7 @@
+ use semio_renderer_wgpu_shell_input::ShellInputState;
+ use semio_renderer_wgpu_shell_plugins::{PluginState, find_dialect_app, flatten_panel_tab_leaves};
+ use semio_renderer_wgpu_shell_plugins::PendingExtensionInvocation;
+-use semio_renderer_wgpu_shell_prefs::{ActiveSession, PrefsState, ReplayRefusalReasonV1, dsl_value_as_json, labels, with_chrome_prefs};
++use semio_renderer_wgpu_shell_prefs::{ActiveSession, PrefsState, ReplayRefusalReasonV1, dsl_value_as_json, generic_import_notice, labels, with_chrome_prefs};
+ use semio_renderer_wgpu_shell_session::{SessionCtx, app_owns_command, declare_boot_subphase, download_media_export, panel_state_from_view, program_space_index, resident_census, staged_arg_row, staged_number};
+ use semio_renderer_wgpu_shell_state::ShellState;
+ use semio_renderer_wgpu_shell_surfaces::{DeferredDocumentLoad, DeferredHostEffects, PickedImport, SettleState, ShellRenderedRefresh, SurfaceState, TutorialCameraConverge, TutorialMode, TutorialPendingDocOp, TutorialRuntime, TutorialState, World3dComputeStatus, orbit_to_tutorial_camera, tutorial_apply_camera_pose, tutorial_capture_camera_pose};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/operation-start.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/operation-start.test.ts
+@@ -67,3 +67,14 @@
+   registry.confirm(child, result.acknowledgements[0] as object);
+   expect(registry.markPosted(child, { ...owner, kind: "browser-actor-action-result", outcome: "guest-applied", started } as never)).toEqual({ ...owner, kind: "browser-actor-operation-completion", started, fault: raw });
+ });
++
++test("a fault page of a replaced actor is never told as the current actor's, one of the current actor is", async () => {
++  const child = {}, told: string[] = [];
++  const session = { child, operationCompletions: new OperationCompletionRegistry(), postOperationFault: (_child: object, operationId: string) => { told.push(operationId); }, localEffectTail: Promise.resolve(), localEffectFailure: null };
++  const effects = new ReservationTurnEffects({ session } as never);
++  const header = Buffer.alloc(30);
++  header.writeBigUInt64LE(BigInt(started.operationId), 4); header.writeBigUInt64LE(BigInt(started.generation), 12); header.writeUInt32LE(8, 20); header[24] = 1; header[25] = TYPED_OPERATION_LANE_FAULT;
++  const page = Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), header]);
++  for (const source of [{}, child]) expect((await effects.routeTurnEffects(turn(page), "ordinary", undefined, { child: source as never, assertCurrent: () => {} })).refusals).toHaveLength(1);
++  expect(told).toEqual([started.operationId]);
++});

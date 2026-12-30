@@ -1,0 +1,1 @@
+export default { test: { include: ["🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🗺️element-host-registry/interaction-selection.test.ts"], environment: "jsdom", pool: "forks", maxWorkers: 1 } };

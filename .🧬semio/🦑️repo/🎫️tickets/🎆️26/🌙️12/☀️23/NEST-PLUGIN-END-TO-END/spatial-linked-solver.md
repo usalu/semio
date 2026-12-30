@@ -1,0 +1,7 @@
+# Linked geometry in live 3D solve
+
+The run and acceptance revalidation jobs retain their immutable `request.children` capture. Problem construction resolves linked parts and targets only when slot, child ID, artifact ID, dialect and captured typed mesh match the current document reference. Rebinding recompiles against the same captured child view, so changed references fail closed. Missing or invalid geometry produces the existing mesh-specific refusal, retracts provisional operations and leaves the resident job waiting; a new child capture requires the host to restart it. Revalidation independently resolves the current request capture and retracts conflicting or unresolved output.
+
+The engine's existing linked mesh resolver and tetrahedron fixture passed the independent SQLite and extracted-Rust checks; the new resolver's borrowed-map lifetime type-checks in an isolated extracted harness. Native regression tests cover missing captured geometry and linked part/target validation, but remain unrun. The active preview uses engine report and rows, and the editor layout separately captures exact child geometry for rendering. Linked selection/holds remain blocked in the editor; held-volume overlays remain box-only.
+
+Child-generation freshness and restart are handled by the framework change coordinated separately and require integrated testing. The run job retains an immutable ChildContentView Arc until close; its close protocol currently explicitly accounts the outbox, so the last-owner child-root retirement path needs a paid-retirement audit.

@@ -1,0 +1,5 @@
+# Neutral site fixture reconciliation
+
+The neutral site JSON now declares two real catalogue glyphs. The site test still proves that an identical unmanaged icon remains outside publisher custody, using bytes from an independently staged reference publication because editor icons are now generated from glyphs rather than copied from preview drawings. Locale assertions select locale buttons specifically, and the accessibility test accepts only valid in-page fragments or same-site paths. The JavaScript-enabled loading test provides the same browser capabilities as the existing supported-browser fixture; the separate unsupported-browser test remains intact.
+
+Bounded site suite `20261228T201311425Z-42265-w9shyk`: 42 pass, 2 fail. The two failures are real Energy and Draw declarations lacking required glyphs, assigned to the declaration owner; no failures were suppressed. After closing the JSDOM reference window, the affected accessibility test passed separately (`20261228T201332474Z-42615-pyjfui`). No site product code, browser or compiler was touched.

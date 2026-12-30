@@ -1,0 +1,1060 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📣️notices/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📣️notices/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📣️notices/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/📣️notices/🦀️.rs	2026-12-23 00:27:55
+@@ -0,0 +1,288 @@
++//! 📣️ Funded publication of result notices: each string and dictionary entry is receipted like the geometry output it joins.
++//!
++//! Wire shape: the neural engine's reserved [`neural_engine::NOTICES_KEY`] entry.
++
++use std::fmt::{self, Write};
++use std::mem::take;
++
++use neural_engine::{Atom, BudgetedOwnedEntry, Dictionary, Value, NOTICES_KEY};
++use semio_framework_3d_brep_engine::{BlendAdjustment, BooleanAdjustment, EvaluationAdjustment, OffsetAdjustment, PrimitiveAdjustment, INSIDE_OUT};
++use semio_framework_value::{RetainedAllocationEffect, RetainedCloneGrant as Grant, RetainedCloneProgress as Progress, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
++use semio_framework_value::retained_clone::retained_clone_grant_admits;
++use semio_s_artifact_stdio_step_geometry::geometry::StepAdjustment;
++
++use super::{item, list_key, GeometryOutputData};
++
++/// 🔧️ One adjustment of a retained job, held without heap storage until its sentences are written.
++#[derive(Clone, Copy)]
++pub(super) enum Adjustment {
++    Fixed { code: &'static str, english: &'static str, german: &'static str },
++    Evaluation(EvaluationAdjustment),
++    Primitive(PrimitiveAdjustment),
++    LengthUnit(f64),
++    SolidsCombined(usize),
++}
++
++/// 🧾️ The adjustments of one result, in reporting order.
++pub(super) type Adjustments = [Option<Adjustment>; 2];
++
++impl Adjustment {
++    pub(super) fn plane_beside() -> Self {
++        let (english, german) = BooleanAdjustment::PlaneBesideSolid.text();
++        Self::Fixed { code: BooleanAdjustment::PlaneBesideSolid.code(), english, german }
++    }
++
++    pub(super) fn blend_zero() -> Self {
++        let (english, german) = BlendAdjustment::ZERO_AMOUNT_TEXT;
++        Self::Fixed { code: BlendAdjustment::ZeroAmount.code(), english, german }
++    }
++
++    pub(super) fn offset_zero() -> Self {
++        let (english, german) = OffsetAdjustment::AMOUNT_ZERO_TEXT;
++        Self::Fixed { code: OffsetAdjustment::AmountZero.code(), english, german }
++    }
++
++    pub(super) fn inside_out() -> Self {
++        Self::Fixed { code: INSIDE_OUT.code, english: INSIDE_OUT.en, german: INSIDE_OUT.de }
++    }
++
++    fn code(self) -> &'static str {
++        match self {
++            Self::Fixed { code, .. } => code,
++            Self::Evaluation(adjustment) => adjustment.code(),
++            Self::Primitive(adjustment) => adjustment.code(),
++            Self::LengthUnit(_) => StepAdjustment::LENGTH_UNIT_CONVERTED,
++            Self::SolidsCombined(_) => StepAdjustment::SOLIDS_COMBINED,
++        }
++    }
++
++    fn parameter_name(self, index: usize) -> Option<&'static str> {
++        match self {
++            Self::Fixed { .. } => None,
++            Self::Evaluation(adjustment) => adjustment.parameters().into_iter().flatten().nth(index).map(|(name, _)| name),
++            Self::Primitive(adjustment) => adjustment.parameter_name().filter(|_| index == 0),
++            Self::LengthUnit(_) => ["unit", "millimetres"].get(index).copied(),
++            Self::SolidsCombined(_) => (index == 0).then_some("count"),
++        }
++    }
++
++    fn parameter_count(self) -> usize {
++        (0..).take_while(|&index| self.parameter_name(index).is_some()).count()
++    }
++
++    fn write_parameter(self, index: usize, unit: &str, out: &mut dyn Write) -> fmt::Result {
++        match self {
++            Self::Fixed { .. } => Ok(()),
++            Self::Evaluation(adjustment) => adjustment.parameters().into_iter().flatten().nth(index).map_or(Ok(()), |(_, value)| write!(out, "{value}")),
++            Self::Primitive(adjustment) => adjustment.write_parameter(out),
++            Self::LengthUnit(millimetres) => if index == 0 { out.write_str(unit) } else { write!(out, "{millimetres}") },
++            Self::SolidsCombined(count) => write!(out, "{count}"),
++        }
++    }
++
++    fn write_text(self, german: bool, unit: &str, out: &mut dyn Write) -> fmt::Result {
++        match self {
++            Self::Fixed { english, german: deutsch, .. } => out.write_str(if german { deutsch } else { english }),
++            Self::Evaluation(adjustment) => out.write_str(if german { adjustment.message_de() } else { adjustment.message() }),
++            Self::Primitive(adjustment) => adjustment.write_text(german, out),
++            Self::LengthUnit(millimetres) => StepAdjustment::write_converted(unit, millimetres, german, out),
++            Self::SolidsCombined(count) => StepAdjustment::write_combined(count, german, out),
++        }
++    }
++}
++
++/// 📍️ The next dictionary entry to publish: `op` within the notice `notice`, then the two closing entries.
++#[derive(Clone, Copy, Default)]
++pub(super) struct Cursor {
++    notice: usize,
++    op: usize,
++}
++
++#[derive(Clone, Copy)]
++enum Slot { Leaf, Body, List, Output }
++
++#[derive(Clone, Copy)]
++enum Text { Parameter(usize), English, German, Code, Schema }
++
++#[derive(Clone, Copy)]
++enum Payload { Text(Text), Dictionary(Slot) }
++
++#[derive(Clone, Copy)]
++enum Key { Name(&'static str), Index(usize) }
++
++fn nth(adjustments: &Adjustments, index: usize) -> Option<Adjustment> {
++    adjustments.iter().flatten().nth(index).copied()
++}
++
++fn entry(adjustments: &Adjustments, cursor: Cursor) -> (Slot, Key, Payload) {
++    let Some(adjustment) = nth(adjustments, cursor.notice) else {
++        return if cursor.op == 0 { (Slot::List, Key::Name("$schema"), Payload::Text(Text::Schema)) } else { (Slot::Output, Key::Name(NOTICES_KEY), Payload::Dictionary(Slot::List)) };
++    };
++    let count = adjustment.parameter_count();
++    if let Some(name) = adjustment.parameter_name(cursor.op) {
++        return (Slot::Leaf, Key::Name(name), Payload::Text(Text::Parameter(cursor.op)));
++    }
++    match cursor.op - count {
++        0 => (Slot::Body, Key::Name("params"), Payload::Dictionary(Slot::Leaf)),
++        1 => (Slot::Leaf, Key::Name("en"), Payload::Text(Text::English)),
++        2 => (Slot::Leaf, Key::Name("de"), Payload::Text(Text::German)),
++        3 => (Slot::Body, Key::Name("text"), Payload::Dictionary(Slot::Leaf)),
++        4 => (Slot::Body, Key::Name("code"), Payload::Text(Text::Code)),
++        _ => (Slot::List, Key::Index(cursor.notice), Payload::Dictionary(Slot::Body)),
++    }
++}
++
++fn advance(adjustments: &Adjustments, cursor: &mut Cursor) -> bool {
++    cursor.op += 1;
++    match nth(adjustments, cursor.notice) {
++        Some(adjustment) if cursor.op == adjustment.parameter_count() + 6 => *cursor = Cursor { notice: cursor.notice + 1, op: 0 },
++        Some(_) => {}
++        None => return cursor.op == 2,
++    }
++    false
++}
++
++fn write_key(key: Key, out: &mut dyn Write) -> fmt::Result {
++    match key {
++        Key::Name(name) => out.write_str(name),
++        Key::Index(index) => out.write_str(list_key(index, &mut [0; 20])),
++    }
++}
++
++fn write_value(adjustments: &Adjustments, cursor: Cursor, text: Text, unit: &str, out: &mut dyn Write) -> fmt::Result {
++    let adjustment = nth(adjustments, cursor.notice);
++    match (text, adjustment) {
++        (Text::Schema, _) => out.write_str("notices"),
++        (Text::Parameter(index), Some(adjustment)) => adjustment.write_parameter(index, unit, out),
++        (Text::English, Some(adjustment)) => adjustment.write_text(false, unit, out),
++        (Text::German, Some(adjustment)) => adjustment.write_text(true, unit, out),
++        (Text::Code, Some(adjustment)) => out.write_str(adjustment.code()),
++        (_, None) => Ok(()),
++    }
++}
++
++/// 🪟️ Counts a formatted string and copies the part that continues `target` up to `limit` bytes.
++struct Window<'a> {
++    target: Option<&'a mut String>,
++    limit: usize,
++    position: usize,
++}
++
++impl Write for Window<'_> {
++    fn write_str(&mut self, text: &str) -> fmt::Result {
++        for character in text.chars() {
++            if let Some(target) = self.target.as_deref_mut() {
++                if self.position == target.len() && target.len() + character.len_utf8() <= self.limit { target.push(character); }
++            }
++            self.position += character.len_utf8();
++        }
++        Ok(())
++    }
++}
++
++fn length(write: &dyn Fn(&mut dyn Write) -> fmt::Result) -> usize {
++    let mut window = Window { target: None, limit: 0, position: 0 };
++    let _ = write(&mut window);
++    window.position
++}
++
++fn string_demand(target: &str, capacity: usize, length: usize) -> RetirementDemand {
++    let (copy_bytes, capacity_bytes) = if capacity == 0 { (0, length) } else { ((length - target.len()).min(char::MAX.len_utf8()), 0) };
++    RetirementDemand { copy_bytes, capacity_bytes, depth: 1, ..Default::default() }
++}
++
++fn write_string(target: &mut String, length: usize, write: &dyn Fn(&mut dyn Write) -> fmt::Result, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
++    let grant: Grant = effect.grant();
++    if target.capacity() == 0 {
++        if grant.maximum_capacity_bytes < length || !effect.performed(1)? { return Ok(Progress::default()); }
++        target.try_reserve_exact(length).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "notice text allocation failed"))?;
++        return Ok(Progress { retained_capacity_bytes: target.capacity(), ..item() });
++    }
++    if grant.maximum_copy_bytes < string_demand(target, target.capacity(), length).copy_bytes || !effect.performed(1)? { return Ok(Progress::default()); }
++    let start = target.len();
++    let limit = start.saturating_add(grant.maximum_copy_bytes).min(length);
++    let _ = write(&mut Window { target: Some(&mut *target), limit, position: 0 });
++    Ok(Progress { copied_bytes: target.len() - start, ..item() })
++}
++
++/// 📏️ Quotes the next publication turn.
++pub(super) fn demand(adjustments: &Adjustments, cursor: &Cursor, data: &GeometryOutputData, closing: bool, copy: usize) -> Result<RetirementDemand, ValueError> {
++    if let Some(entry) = &data.entry {
++        return if closing { entry.next_close_demands(copy) } else { entry.next_demands(copy) };
++    }
++    let (_, key, payload) = entry(adjustments, *cursor);
++    let write = |out: &mut dyn Write| write_key(key, out);
++    let size = length(&write);
++    if data.notice_key.len() < size { return Ok(string_demand(&data.notice_key, data.notice_key.capacity(), size)); }
++    if let Payload::Text(text) = payload {
++        let write = |out: &mut dyn Write| write_value(adjustments, *cursor, text, &data.notice_unit, out);
++        let size = length(&write);
++        if data.notice_value.len() < size { return Ok(string_demand(&data.notice_value, data.notice_value.capacity(), size)); }
++    }
++    Ok(RetirementDemand { depth: 1, ..Default::default() })
++}
++
++/// ⏱️ Publishes one bounded part of the notices into the finished output; `true` once they are in it.
++pub(super) fn step(adjustments: &Adjustments, cursor: &mut Cursor, data: &mut GeometryOutputData, closing: &mut bool, effect: &mut RetainedAllocationEffect<'_>) -> Result<(bool, Progress), ValueError> {
++    let grant = effect.grant();
++    if let Some(builder) = data.entry.as_mut() {
++        if *closing {
++            return match builder.close_step(grant.maximum_copy_bytes, effect) {
++                RetainedWorkPoll::Pending { .. } => Ok((false, builder.step_progress())),
++                RetainedWorkPoll::Complete(outcome) => {
++                    let step = outcome.result.map_err(|error| error.into_value_error())?;
++                    let mut done = false;
++                    if builder.terminal_is_empty() {
++                        data.entry = None;
++                        *closing = false;
++                        done = advance(adjustments, cursor);
++                    }
++                    Ok((done, step.progress()))
++                }
++            };
++        }
++        let poll = builder.step(grant.maximum_copy_bytes, effect);
++        let receipt = builder.step_progress();
++        if let RetainedWorkPoll::Complete(outcome) = poll {
++            if let Some(dictionary) = outcome.result.map_err(|error| error.into_value_error())? {
++                match entry(adjustments, *cursor).0 {
++                    Slot::Leaf => data.notice_leaf = Some(dictionary),
++                    Slot::Body => data.notice_body = Some(dictionary),
++                    Slot::List => data.notice_list = Some(dictionary),
++                    Slot::Output => data.output = Some(dictionary),
++                }
++                *closing = true;
++            }
++        }
++        return Ok((false, receipt));
++    }
++    let (into, key, payload) = entry(adjustments, *cursor);
++    let write = |out: &mut dyn Write| write_key(key, out);
++    let size = length(&write);
++    if data.notice_key.len() < size {
++        return write_string(&mut data.notice_key, size, &write, effect).map(|progress| (false, progress));
++    }
++    if let Payload::Text(text) = payload {
++        let unit = &data.notice_unit;
++        let write = |out: &mut dyn Write| write_value(adjustments, *cursor, text, unit, out);
++        let size = length(&write);
++        if data.notice_value.len() < size {
++            return write_string(&mut data.notice_value, size, &write, effect).map(|progress| (false, progress));
++        }
++    }
++    if !retained_clone_grant_admits(grant, RetirementDemand { depth: 1, ..Default::default() }) || !effect.performed(1)? { return Ok((false, Progress::default())); }
++    let value = match payload {
++        Payload::Text(_) => Value::Atom(Atom::String(take(&mut data.notice_value))),
++        Payload::Dictionary(Slot::Leaf) => Value::Dictionary(data.notice_leaf.take().unwrap_or_default()),
++        Payload::Dictionary(Slot::Body) => Value::Dictionary(data.notice_body.take().unwrap_or_default()),
++        Payload::Dictionary(_) => Value::Dictionary(data.notice_list.take().unwrap_or_default()),
++    };
++    let base: Dictionary = match into {
++        Slot::Leaf => data.notice_leaf.take(),
++        Slot::Body => data.notice_body.take(),
++        Slot::List => data.notice_list.take(),
++        Slot::Output => data.output.take(),
++    }.unwrap_or_default();
++    data.entry = Some(BudgetedOwnedEntry::new(base, take(&mut data.notice_key), value));
++    Ok((false, item()))
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:20:57
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:27:30
+@@ -2,10 +2,9 @@
+ 
+ use std::mem::{size_of, take};
+ 
+-use neural_engine::{with_notices, Notice, Atom, BudgetedOwnedEntry, Dictionary, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, Value};
++use neural_engine::{Atom, BudgetedOwnedEntry, Dictionary, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, Value};
+ use semio_framework_3d_brep_engine::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanOperation, BooleanPreparation, CertifiedBooleanResult, BoxFinish, Brep, BoxSectionDraft, SectionPolygon, ShellDraft, ConicFacePublication, CuboidSew, HelixWireRecipe, HullDraft, LoftDraft, LoftPlan, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, PlanarExtrusion, PlanarMeasureJob, WireLengthJob, SECTION_FACE_LIMIT, SectionPlan, SolidPrimitive, SolidPublication, VertexPublication};
+ use semio_framework_job::StepContext;
+-use semio_framework_3d_brep_engine::BooleanAdjustment;
+ use semio_framework_3d_brep_engine::{CompoundPublication, SolidGroupPublication};
+ use semio_framework_3d_brep_engine::{SolidPatternPublication, SolidPatternRecipe};
+ use semio_framework_3d_brep_engine::{MeshDecode, MeshPublication, MeshTextFormat, ObjDecode, StlDecode};
+@@ -17,6 +16,9 @@
+ 
+ #[path = "🧾️topology-output/🦀️.rs"]
+ mod topology_output;
++#[path = "📣️notices/🦀️.rs"]
++mod notices;
++use notices::{Adjustment, Adjustments};
+ use topology_output::TopologyOutput as TopologyListOutput;
+ #[path = "🧊️deconstruct/🦀️.rs"]
+ mod deconstruct;
+@@ -295,6 +297,7 @@
+     }
+ 
+     fn output(self, session: &Session, input: &Dictionary) -> Result<GeometryOutput, ValueError> {
++        if self.amount_zero(input)? { return Ok(GeometryOutput::Transform(AnalyticTransform::Copy)); }
+         let parameters = match self {
+             Self::Shells | Self::Explode => {
+                 let (port, kind) = if matches!(self, Self::Shells) { ("solid", TopologyList::Shells) } else { ("compound", TopologyList::Solids) };
+@@ -734,23 +737,37 @@
+         }
+     }
+ 
+-    fn notices(self, session: &Session, input: &Dictionary, output: &GeometryOutput) -> Result<Vec<Notice>, ValueError> {
+-        let beside = || vec![BooleanAdjustment::PlaneBesideSolid.notice()];
++    fn amount_zero(self, input: &Dictionary) -> Result<bool, ValueError> {
++        Ok(match self {
++            Self::FilletAll | Self::FilletEdges => number(input, "radius", "value")? == 0.0,
++            Self::ChamferAll | Self::ChamferEdges => number(input, "distance", "value")? == 0.0,
++            Self::OffsetSolid => number(input, "distance", "value")?.abs() <= 1e-15,
++            Self::Shell => (0.0..=1e-15).contains(&number(input, "thickness", "value")?),
++            Self::Draft => number(input, "angle", "value")?.abs() <= 1e-15,
++            _ => false,
++        })
++    }
++
++    fn adjustments(self, session: &Session, input: &Dictionary, output: &GeometryOutput) -> Result<Adjustments, ValueError> {
++        let one = |adjustment| [Some(adjustment), None];
++        if self.amount_zero(input)? {
++            return Ok(one(if matches!(self, Self::OffsetSolid | Self::Shell | Self::Draft) { Adjustment::offset_zero() } else { Adjustment::blend_zero() }));
++        }
+         if matches!(self, Self::Sweep | Self::Pipe) {
+             let adjustment = session.straight_sweep_adjustment(geometry_handle(input, "profile")?, geometry_handle(input, "path")?, self.sweep_guide(input))?;
+-            return Ok(adjustment.map(|adjustment| adjustment.notice()).into_iter().collect());
++            return Ok([adjustment.map(Adjustment::Primitive), None]);
+         }
+         let evaluated = match self {
+             Self::Point | Self::Tangent => session.original_curve_sample(geometry_handle(input, "curve")?, number(input, "parameter", "value")?, matches!(self, Self::Tangent))?.1,
+             Self::Curvature => session.original_curve_curvature(geometry_handle(input, "curve")?, number(input, "parameter", "value")?)?.1,
+             Self::SurfacePoint | Self::SurfaceNormal => session.original_surface_sample(geometry_handle(input, "surface")?, number(input, "u", "value")?, number(input, "v", "value")?, matches!(self, Self::SurfaceNormal))?.1,
+             _ => return Ok(match output {
+-                GeometryOutput::SolidPair(pair) if pair.iter().any(|side| side.empty_label().is_some()) => beside(),
+-                GeometryOutput::Empty("faces") => beside(),
+-                _ => Vec::new(),
++                GeometryOutput::SolidPair(pair) if pair.iter().any(|side| side.empty_label().is_some()) => one(Adjustment::plane_beside()),
++                GeometryOutput::Empty("faces") => one(Adjustment::plane_beside()),
++                _ => Default::default(),
+             }),
+         };
+-        Ok(evaluated.map(|adjustment| adjustment.notice()).into_iter().collect())
++        Ok([evaluated.map(Adjustment::Evaluation), None])
+     }
+     fn query(self, session: &Session, input: &Dictionary) -> Result<GeometryOutput, ValueError> {
+         if matches!(self, Self::Distance) {
+@@ -1068,6 +1085,12 @@
+     retired_topology_list: Option<Box<TopologyOutput>>,
+     owned_text:Option<String>,
+     retired_mesh_export:Option<Box<NativeMeshExport>>,
++    notice_leaf: Option<Dictionary>,
++    notice_body: Option<Dictionary>,
++    notice_list: Option<Dictionary>,
++    notice_key: String,
++    notice_value: String,
++    notice_unit: String,
+ }
+ 
+ pub struct OriginalGeometryJob {
+@@ -1076,7 +1099,8 @@
+     result: Option<GeometryOutput>,
+     data: Option<GeometryOutputData>,
+     retiring: Option<ControlledRetirement<GeometryOutputData>>,
+-    notices: Vec<Notice>,
++    adjustments: Adjustments,
++    publication: Option<notices::Cursor>,
+     progress: OperatorProgress,
+     receipt: Progress,
+     field: usize,
+@@ -1116,6 +1140,12 @@
+             retired_topology_list: None,
+             owned_text:None,
+             retired_mesh_export:None,
++            notice_leaf: None,
++            notice_body: None,
++            notice_list: None,
++            notice_key: String::new(),
++            notice_value: String::new(),
++            notice_unit: String::new(),
+         };
+         Ok((OperatorPlanAdmission::Job(Box::new(Self {
+             session: Some(session.capture()),
+@@ -1123,7 +1153,8 @@
+             result: None,
+             data: Some(data),
+             retiring: None,
+-            notices: Vec::new(),
++            adjustments: Default::default(),
++            publication: None,
+             progress: OperatorProgress { units_done: 0, units_total: 1, phase: kind.initial_phase() },
+             receipt: Progress::default(),
+             field: 0,
+@@ -1137,6 +1168,24 @@
+     }
+ 
+     fn advance(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<Dictionary>, Progress), ValueError> {
++        if let Some(cursor) = &mut self.publication {
++            let data = self.data.as_mut().expect("active geometry producer has its input owner");
++            let (done, receipt) = notices::step(&self.adjustments, cursor, data, &mut self.closing_entry, effect)?;
++            return Ok((if done { data.output.take() } else { None }, receipt));
++        }
++        let (output, receipt) = self.produce(effect)?;
++        match output {
++            Some(output) if self.adjustments.iter().any(Option::is_some) => {
++                self.data.as_mut().expect("active geometry producer has its input owner").output = Some(output);
++                self.publication = Some(Default::default());
++                self.progress.phase = "notices-publication";
++                Ok((None, receipt))
++            }
++            output => Ok((output, receipt)),
++        }
++    }
++
++    fn produce(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> Result<(Option<Dictionary>, Progress), ValueError> {
+         let grant = effect.grant();
+         let empty = Progress::default();
+         let data = self.data.as_mut().expect("active geometry producer has its input owner");
+@@ -1146,7 +1195,7 @@
+             let capacity=self.kind.output_capacity();
+             if grant.maximum_capacity_bytes<capacity||grant.maximum_copy_bytes < bytes || grant.maximum_depth < self.kind.source_depth(session, &data.input)? || !effect.performed(1)? { return Ok((None, empty)); }
+             self.result = Some(self.kind.output(session, &data.input)?);
+-            self.notices = self.kind.notices(session, &data.input, self.result.as_ref().unwrap())?;
++            self.adjustments = self.kind.adjustments(session, &data.input, self.result.as_ref().unwrap())?;
+             match self.result.as_ref().unwrap() {
+                 GeometryOutput::Boolean { .. } => {},
+                 GeometryOutput::BooleanPreparation(_) => self.progress.phase = "boolean-acquire-faces",
+@@ -1198,7 +1247,7 @@
+                 return Ok((None, empty));
+             }
+             let shape = if let Some(shape) = session.plan_certified_solid_transform(source, *transform)? {
+-                GeometryOutput::Solid(shape, "geometryOut")
++                GeometryOutput::Solid(shape, if self.kind.amount_zero(&data.input)? { "solid" } else { "geometryOut" })
+             } else if let Some(shape) = session.plan_polygon_face_transform(source, *transform)? {
+                 GeometryOutput::PolygonFace(shape, FaceOutput::Single("geometryOut"))
+             } else {
+@@ -1263,7 +1312,12 @@
+             if !retained_clone_grant_admits(grant, demand) || !effect.performed(1)? { return Ok((None, empty)); }
+             let receipt = Progress { copied_bytes: demand.copy_bytes, ..item() };
+             let count = decoder.solid_count();
+-            self.notices = decoder.adjustments().iter().map(|adjustment| adjustment.notice()).collect();
++            self.adjustments = Default::default();
++            if let Some((unit, millimetres)) = decoder.take_converted() {
++                data.notice_unit = unit;
++                self.adjustments[0] = Some(Adjustment::LengthUnit(millimetres));
++            }
++            if count > 1 { self.adjustments[1] = Some(Adjustment::SolidsCombined(count)); }
+             if count > 1 {
+                 let group = session.plan_solid_group(count).map_err(|error| error.with_retained_progress(receipt))?;
+                 let GeometryOutput::StepDecode(decoder) = std::mem::replace(result, GeometryOutput::Empty("geometry")) else { unreachable!() };
+@@ -1347,7 +1401,9 @@
+                 } else if let Some((boundary, index)) = shape.next_coons_point() {
+                     Some(listed_point(boundary_point_list(nested_boundary_list(&data.input)?, boundary)?, index)?)
+                 } else { None };
+-                return shape.step_construction(sample, effect).map(|receipt| (None, receipt));
++                let receipt = shape.step_construction(sample, effect)?;
++                self.adjustments = shape.adjustments().map(|adjustment| adjustment.map(Adjustment::Primitive));
++                return Ok((None, receipt));
+             }
+         }
+         if matches!(self.progress.phase, "analytic-geometry-construction" | "nurbs-grid-fitting" | "coons-surface-fitting" | "curve-interpolating" | "curve-approximating") {
+@@ -1357,6 +1413,7 @@
+             let source = self.kind.geometry_source(&data.input)?.ok_or_else(|| ValueError::invariant("measurement has no source port"))?;
+             let (number, receipt) = session.step_planar_measure(source, job, effect)?;
+             if let Some(number) = number {
++                if *channel != "box" && job.inside_out() { self.adjustments[0] = Some(Adjustment::inside_out()); }
+                 if *channel == "box" {
+                     let [origin, end] = job.axis_bounds().ok_or_else(|| ValueError::invariant("planar bounds were not integrated"))?;
+                     let [width, depth, height] = (end - origin).to_array();
+@@ -1648,6 +1705,7 @@
+         if self.cancelled || self.done { return Ok(empty); }
+         let data = self.data.as_ref().expect("active geometry producer has its input owner");
+         let session = self.session.as_ref().unwrap();
++        if let Some(cursor) = &self.publication { return notices::demand(&self.adjustments, cursor, data, self.closing_entry, copy); }
+         let Some(result) = self.result.as_ref() else {
+             return Ok(RetirementDemand {copy_bytes:self.kind.output_bytes(&data.input),capacity_bytes:self.kind.output_capacity(),depth:self.kind.source_depth(session,&data.input)?,..empty});
+         };
+@@ -2255,7 +2313,7 @@
+         if let Some(output) = output {
+             self.done = true;
+             self.progress.phase = "complete";
+-            return Ok((OperatorJobStep::Done(with_notices(output, &self.notices)), progress));
++            return Ok((OperatorJobStep::Done(output), progress));
+         }
+         Ok((OperatorJobStep::Working(self.progress), progress))
+     }
+@@ -2268,6 +2326,13 @@
+             return Err(unsupported());
+         }
+         let data = self.data.as_ref().expect("active geometry producer has its input owner");
++        if self.publication.is_some() {
++            return match &data.entry {
++                Some(entry) if self.closing_entry => entry.next_close_work_demand(body),
++                Some(entry) => entry.next_work_demand(body),
++                None => Ok(1),
++            }.map(|work| work.max(1));
++        }
+         match &self.result {
+             None | Some(GeometryOutput::Transform(_)) | Some(GeometryOutput::MeshExport(_)) | Some(GeometryOutput::StepExport(_)) | Some(GeometryOutput::StepDecode(_)) => Ok(1),
+             Some(GeometryOutput::Solid(solid, _)) if !solid.topology_ready() => Ok(1),
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 00:27:03
+@@ -0,0 +1,47 @@
++//! 📣️ Retained jobs publish their notices under the same allocation receipts as their geometry.
++
++use neural_engine::{Atom,Dictionary,Value,OperatorJob,OperatorPlanCursor,OperatorPlanStep,OperatorPlanAdmission,Registry};
++use semio_s_spatial_kernel_semio_session::{Session,SessionCapture};
++use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation,StepContext,OriginalTurnFailure,close_original_effect_step};
++use semio_framework_value::{RetainedCloneGrant as Grant,RetainedCloneProgress as Progress,RetainedCloneStep as Step,RetirementDemand,RetainedWorkPoll};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++
++include!("🧰️original-support.rs");
++
++#[test]
++fn retained_jobs_report_their_adjustments_within_their_receipts() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️retained-notices.json")).unwrap();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97175), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let (mut born, mut free) = (0, 0);
++    for row in fixture["cases"].as_array().unwrap() {
++        let operator = row["operator"].as_str().unwrap();
++        let spline = operator == "brep.curve.interpolate";
++        let input = if spline {
++            polygon_fixture_input(&serde_json::json!({"points": fixture["points"]})).insert("degree", number(row["degree"].as_f64().unwrap()))
++        } else {
++            let size = Dictionary::new().insert("width", number(row["box"][0].as_f64().unwrap()))
++                .insert("depth", number(row["box"][1].as_f64().unwrap())).insert("height", number(row["box"][2].as_f64().unwrap()));
++            let solid = retained_boolean_result(&registry, "brep.prim3d.box", size, &mut caller, &mut born, &mut free);
++            Dictionary::new().insert("geometry", solid.get("solid").unwrap().clone()).insert("radius", number(row["radius"].as_f64().unwrap()))
++        };
++        let result = run_live_query(&registry, operator, input, &mut caller, &mut born, &mut free);
++        let notices = neural_engine::output_notices(&result);
++        assert_eq!(notices.len(), 1, "{operator}");
++        let notice = &notices[0].notice;
++        let expected = &row["notice"];
++        assert_eq!(notice.code.as_str(), expected["code"].as_str().unwrap(), "{operator}");
++        assert_eq!(notice.text.en, expected["text"]["en"].as_str().unwrap(), "{operator}");
++        assert_eq!(notice.text.de, expected["text"]["de"].as_str().unwrap(), "{operator}");
++        let params: std::collections::BTreeMap<String, String> = notice.params.0.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
++        assert_eq!(serde_json::to_value(params).unwrap(), expected["params"], "{operator}");
++        if !spline {
++            let read = Dictionary::new().insert("geometry", result.get("solid").unwrap().clone());
++            let volume = retained_boolean_result(&registry, "brep.measure.volume", read, &mut caller, &mut born, &mut free);
++            let measured = semio_s_spatial_kernel_semio_session::read_channel_number(&volume, "volume").unwrap();
++            assert!((measured - row["volume"].as_f64().unwrap()).abs() < 1e-10);
++        }
++    }
++    caller.retire(stock());
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.test.ts	2026-12-23 00:27:03
+@@ -0,0 +1,20 @@
++import { expect, test } from "bun:test";
++import { Vector3 } from "three";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️retained-notices.json";
++
++const module = await loadManifold();
++module.setup();
++
++test("Three and Manifold reproduce what the retained notices report", () => {
++  for (const row of fixture.cases) {
++    if (row.degree !== undefined) {
++      const distinct = new Set(fixture.points.map(point => new Vector3().fromArray(point).toArray().join())).size;
++      expect(row.notice.params.degree).toBe(String(Math.min(row.degree, distinct - 1)));
++    } else {
++      const solid = module.Manifold.cube(row.box as [number, number, number]);
++      expect(solid.volume()).toBeCloseTo(row.volume!, 10);
++      solid.delete();
++    }
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 00:27:03
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 00:27:03
+@@ -102,6 +102,10 @@
+ path = "../../🛤️original-straight-sweeps.rs"
+ 
+ [[test]]
++name = "retained-notices"
++path = "../../📣️retained-notices.rs"
++
++[[test]]
+ name = "retained-defeature"
+ path = "../../🧹️retained-defeature.rs"
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️retained-notices.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️retained-notices.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️retained-notices.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️retained-notices.json	2026-12-23 00:27:03
+@@ -0,0 +1,17 @@
++{
++  "points": [[0, 0, 0], [3, 4, 0]],
++  "cases": [
++    {
++      "operator": "brep.curve.interpolate",
++      "degree": 3,
++      "notice": { "code": "curve.spline-degree-reduced", "params": { "degree": "1" }, "text": { "en": "Too few points for the spline degree: degree 1 was used", "de": "Zu wenige Punkte für den Splinegrad: Grad 1 wurde verwendet" } }
++    },
++    {
++      "operator": "brep.solid.fillet",
++      "box": [2, 3, 4],
++      "radius": 0,
++      "volume": 24,
++      "notice": { "code": "blend.amount-zero", "params": {}, "text": { "en": "The radius or distance is zero: nothing was changed", "de": "Der Radius oder Abstand ist null: Nichts wurde geändert" } }
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.rs	2026-12-23 00:20:57
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛤️original-straight-sweeps.rs	2026-12-23 00:27:03
+@@ -8,35 +8,6 @@
+ 
+ include!("🧰️original-support.rs");
+ 
+-/// 📣️ Runs a job whose result carries notices: their texts are built outside the receipted allocations the audited drivers compare.
+-fn noticed_result(registry: &Registry, operator: &str, input: Dictionary, copy_bytes: usize, caller: &mut OriginalJobFixtureCaller) -> neural_engine::ColdOwner<Dictionary> {
+-    let mut job = Some(admit_live_job(registry, operator, input));
+-    let grant = Grant { maximum_items: 1, maximum_copy_bytes: copy_bytes, ..stock() };
+-    let mut output = None;
+-    for _ in 0..2000 {
+-        caller.turn(grant, |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
+-            if let neural_engine::OperatorJobStep::Done(value) = job.as_mut().unwrap().step(cx).unwrap().0 { output = Some(value); }
+-            Ok(())
+-        }))).unwrap();
+-        if output.is_some() { break; }
+-    }
+-    for _ in 0..10000 {
+-        if job.is_none() { break; }
+-        caller.retirement_turn(stock(), |cx| {
+-            let owner = job.as_ref().unwrap();
+-            let body = cx.retained_grant().maximum_copy_bytes;
+-            let (d, work) = if owner.terminal_is_empty() {
+-                (RetirementDemand { release_bytes: std::mem::size_of_val(&**owner), depth: 1, ..Default::default() }, 1)
+-            } else {
+-                (demand(&**owner, body), owner.next_close_work_demand(body)?)
+-            };
+-            cx.with_original_work_loan(work, 1500, |cx| drive_close(&mut job, d, work, cx))
+-        }).unwrap();
+-    }
+-    assert!(job.is_none());
+-    neural_engine::ColdOwner::new(output.unwrap_or_else(|| panic!("{operator} must complete under original one-item stock")))
+-}
+-
+ #[test]
+ fn original_straight_sweeps_use_directed_displacement_and_keep_profile_placement() {
+     use semio_os_flow_geometry::GeometryWorkIdentity;
+@@ -76,16 +47,9 @@
+         }
+         let operator = row["operator"].as_str().unwrap();
+         let copy_bytes = if row["guide"].is_array() { 192 } else { 128 };
+-        let result = if row["turned"] == true {
+-            let result = noticed_result(&registry, operator, request, copy_bytes, &mut caller);
+-            let codes: Vec<String> = neural_engine::output_notices(&result).into_iter().map(|found| found.notice.code).collect();
+-            assert_eq!(codes, ["sweep.profile-turned-to-path"]);
+-            result
+-        } else {
+-            let result = retained_result_with_copy_grant(&registry, operator, request, copy_bytes, &mut caller, &mut born, &mut free);
+-            assert!(neural_engine::output_notices(&result).is_empty());
+-            result
+-        };
++        let result = retained_result_with_copy_grant(&registry, operator, request, copy_bytes, &mut caller, &mut born, &mut free);
++        let codes: Vec<String> = neural_engine::output_notices(&result).into_iter().map(|found| found.notice.code.as_str().to_string()).collect();
++        assert_eq!(codes, if row["turned"] == true { vec!["sweep.profile-turned-to-path".to_string()] } else { Vec::new() });
+         let shape = read_geometry(&result, "solid").unwrap();
+         session.with_kernel_read(|kernel| {
+             let solid = kernel.geometry_solid(&shape).unwrap();
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs	2026-12-23 00:20:56
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs	2026-12-23 00:27:03
+@@ -20,19 +20,41 @@
+     /// 🔖️ Stable language-neutral identifier.
+     pub const fn code(&self) -> &'static str {
+         match self {
+-            Self::LengthUnitConverted { .. } => "step.import.length-unit-converted",
++            Self::LengthUnitConverted { .. } => Self::LENGTH_UNIT_CONVERTED,
+             Self::LengthUnitAssumed => "step.import.length-unit-assumed",
+-            Self::SolidsCombined { .. } => "step.import.solids-combined",
++            Self::SolidsCombined { .. } => Self::SOLIDS_COMBINED,
+             Self::PlacementsNotApplied { .. } => "step.import.placements-not-applied",
+         }
+     }
+ 
++    /// 🔖️ Code of a converted length unit.
++    pub const LENGTH_UNIT_CONVERTED: &'static str = "step.import.length-unit-converted";
++    /// 🔖️ Code of several combined solids.
++    pub const SOLIDS_COMBINED: &'static str = "step.import.solids-combined";
++
++    /// ✍️ Writes the converted-unit sentence without allocating.
++    pub fn write_converted(unit: &str, millimetres: f64, german: bool, out: &mut dyn std::fmt::Write) -> std::fmt::Result {
++        if german { write!(out, "Längen aus der Einheit {unit} umgerechnet (1 {unit} = {millimetres} mm)") } else { write!(out, "Lengths converted from the unit {unit} (1 {unit} = {millimetres} mm)") }
++    }
++
++    /// ✍️ Writes the combined-solids sentence without allocating.
++    pub fn write_combined(count: usize, german: bool, out: &mut dyn std::fmt::Write) -> std::fmt::Result {
++        if german { write!(out, "Die Datei enthält mehrere Körper: alle {count} wurden zu einem Verbund zusammengefasst") } else { write!(out, "The file holds several solids: all {count} were combined into one compound") }
++    }
++
++    fn texts(write: impl Fn(bool, &mut dyn std::fmt::Write) -> std::fmt::Result) -> (String, String) {
++        let mut texts = (String::new(), String::new());
++        let _ = write(false, &mut texts.0);
++        let _ = write(true, &mut texts.1);
++        texts
++    }
++
+     /// 🌍️ What was adjusted, in English and German.
+     pub fn text(&self) -> (String, String) {
+         match self {
+-            Self::LengthUnitConverted { unit, millimetres } => (format!("Lengths converted from the unit {unit} (1 {unit} = {millimetres} mm)"), format!("Längen aus der Einheit {unit} umgerechnet (1 {unit} = {millimetres} mm)")),
++            Self::LengthUnitConverted { unit, millimetres } => Self::texts(|german, out| Self::write_converted(unit, *millimetres, german, out)),
+             Self::LengthUnitAssumed => ("A length unit of the file has no readable factor: its numbers were read as millimetres".into(), "Eine Längeneinheit der Datei hat keinen lesbaren Faktor: ihre Zahlen wurden als Millimeter gelesen".into()),
+-            Self::SolidsCombined { count } => (format!("The file holds several solids: all {count} were combined into one compound"), format!("Die Datei enthält mehrere Körper: alle {count} wurden zu einem Verbund zusammengefasst")),
++            Self::SolidsCombined { count } => Self::texts(|german, out| Self::write_combined(*count, german, out)),
+             Self::PlacementsNotApplied { count } => (format!("Instance placements are not applied: {count} left out, their solids stay where they are defined"), format!("Instanzplatzierungen werden nicht angewendet: {count} ausgelassen, ihre Körper bleiben dort, wo sie definiert sind")),
+         }
+     }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs	2026-12-23 00:20:56
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs	2026-12-23 00:27:03
+@@ -183,6 +183,8 @@
+ 
+     /// 🔢 Counts the authored solids; final once the decoder is ready.
+     pub fn solid_count(&self) -> usize { self.solid_count }
++    /// 📤️ Moves the converted unit and its millimetres out, so that the receiving job retires the name.
++    pub fn take_converted(&mut self) -> Option<(String, f64)> { self.converted.take() }
+     /// 🧾️ What a ready decoder adjusted: converted lengths and several solids combined into one result.
+     pub fn adjustments(&self) -> Vec<super::StepAdjustment> {
+         let converted = self.converted.as_ref().map(|(unit, millimetres)| super::StepAdjustment::LengthUnitConverted { unit: unit.clone(), millimetres: *millimetres });
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️planar-volume/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️planar-volume/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️planar-volume/🦀️.rs	2026-12-23 00:27:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️planar-volume/🦀️.rs	2026-12-23 00:27:03
+@@ -12,6 +12,11 @@
+ }
+ 
+ impl PlanarMeasureJob {
++    /// 🙃️ Whether the finished volume traversal measured an inside-out solid.
++    pub fn inside_out(&self) -> bool { self.integration.inside_out() }
++}
++
++impl PlanarMeasureJob {
+     pub fn center_of_mass(&self)->Option<[f64;3]>{self.integration.centroid().map(|point|point.to_array())}
+     pub fn axis_bounds(&self)->Option<[Pnt3;2]>{self.integration.axis_bounds()}
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:20:57
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:27:03
+@@ -29,6 +29,8 @@
+ pub use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
+ pub use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;
+ pub use semio_framework_3d_brep_boolean::BooleanAdjustment;
++pub use semio_framework_3d_brep_offset::{blend::BlendAdjustment, OffsetAdjustment};
++pub use semio_framework_3d_brep_queries::mass_properties::INSIDE_OUT;
+ use semio_framework_3d_brep_boolean::{boolean_job, boolean_solid, BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};
+ use semio_framework_3d_brep_construction::euler::make_vertex;
+ use semio_framework_3d_brep_intersect::intersect_curve_curve;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs	2026-12-23 00:27:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs	2026-12-23 00:27:03
+@@ -1,6 +1,7 @@
+ //! 🛠️ Fixed-size analytic requests and budgeted publication of their topology.
+ 
+ use super::*;
++use semio_framework_3d_brep_construction::primitives::PrimitiveAdjustment;
+ 
+ use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+ 
+@@ -56,6 +57,7 @@
+     handle: [u8; 64],
+     arc: Option<ArcSplineBuild>,
+     spline: Option<SplineConstruction>,
++    adjusted: [usize; 2],
+ }
+ 
+ impl AnalyticPublication {
+@@ -68,6 +70,12 @@
+         }
+     }
+ 
++    /// 🔧️ What the finished construction adjusted: repeated points used once and a lowered degree.
++    pub fn adjustments(&self) -> [Option<PrimitiveAdjustment>; 2] {
++        let [count, degree] = self.adjusted;
++        [(count > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count }), (degree > 0).then_some(PrimitiveAdjustment::SplineDegreeReduced { degree })]
++    }
++
+     /// 🧮️ Identifies the next point in an original curve or surface interpolation list.
+     pub fn next_flat_sample(&self) -> Option<usize> {
+         match &self.spline {
+@@ -98,6 +106,7 @@
+                     }
+                     SplineConstruction::Curve(curve) => {
+                         let label = curve.label();
++                        self.adjusted = curve.adjusted();
+                         self.entity = Some(Entity::Curve(curve.curve(), label));
+                     }
+                     SplineConstruction::Coons(coons) => {
+@@ -181,7 +190,7 @@
+         let label = self.body.new_label();
+         AnalyticPublication {
+             owner: std::ptr::from_ref(&*self) as usize, entity: Some(Entity::Curve(curve, label)),
+-            kind: "curve", handle: primitive_handle(b"Curve:", label.0), arc:None, spline:None,
++            kind: "curve", handle: primitive_handle(b"Curve:", label.0), arc:None, spline:None, adjusted: [0; 2],
+         }
+     }
+ 
+@@ -192,7 +201,7 @@
+         Ok(AnalyticPublication{
+             owner:std::ptr::from_ref(&*self) as usize,entity:None,kind:"curve",handle:primitive_handle(b"Curve:",label.0),
+             arc:Some(ArcSplineBuild::new(recipe, label)),
+-            spline:None,
++            spline:None, adjusted: [0; 2],
+         })
+     }
+ 
+@@ -214,7 +223,7 @@
+         let label = curve.label();
+         AnalyticPublication {
+             owner: std::ptr::from_ref(self) as usize, entity: None, kind: "curve",
+-            handle: primitive_handle(b"Curve:", label.0), arc: None, spline: Some(SplineConstruction::Curve(curve)),
++            handle: primitive_handle(b"Curve:", label.0), arc: None, spline: Some(SplineConstruction::Curve(curve)), adjusted: [0; 2],
+         }
+     }
+ 
+@@ -224,7 +233,7 @@
+         let coons = CoonsSurfaceBuild::new(boundaries, label)?;
+         Ok(AnalyticPublication {
+             owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "surface",
+-            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Coons(coons)),
++            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Coons(coons)), adjusted: [0; 2],
+         })
+     }
+ 
+@@ -234,7 +243,7 @@
+         let grid = GridSurfaceBuild::new(rows, columns, degree_u, degree_v, label)?;
+         Ok(AnalyticPublication {
+             owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "surface",
+-            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Grid(grid)),
++            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Grid(grid)), adjusted: [0; 2],
+         })
+     }
+ 
+@@ -244,7 +253,7 @@
+         let label = self.body.new_label();
+         Ok(AnalyticPublication {
+             owner: std::ptr::from_ref(&*self) as usize, entity: Some(Entity::Surface(Surface::Plane { frame }, label)),
+-            kind: "surface", handle: primitive_handle(b"Surface:", label.0), arc:None, spline:None,
++            kind: "surface", handle: primitive_handle(b"Surface:", label.0), arc:None, spline:None, adjusted: [0; 2],
+         })
+     }
+ 
+@@ -282,7 +291,7 @@
+                 let label = self.body.new_label();
+                 return Ok(AnalyticPublication {
+                     owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "curve",
+-                    handle: primitive_handle(b"Curve:",label.0), arc: Some(ArcSplineBuild::new(recipe, label)), spline: None,
++                    handle: primitive_handle(b"Curve:",label.0), arc: Some(ArcSplineBuild::new(recipe, label)), spline: None, adjusted: [0; 2],
+                 });
+             }
+             Entity::Surface(plane @ Surface::Plane { .. }, _) => {
+@@ -308,7 +317,7 @@
+             }
+             _ => return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"this affine image requires funded topology or spline production")),
+         };
+-        Ok(AnalyticPublication {owner:std::ptr::from_ref(&*self) as usize,entity:Some(entity.0),kind:entity.1,handle:entity.2,arc:None,spline:None})
++        Ok(AnalyticPublication {owner:std::ptr::from_ref(&*self) as usize,entity:Some(entity.0),kind:entity.1,handle:entity.2,arc:None,spline:None, adjusted: [0; 2]})
+     }
+ 
+     /// 📏️ Quotes one live-index insertion without expanding the rest of the session.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/🪡️grid-fit/➿️curve/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/🪡️grid-fit/➿️curve/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/🪡️grid-fit/➿️curve/🦀️.rs	2026-12-23 00:27:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/🪡️grid-fit/➿️curve/🦀️.rs	2026-12-23 00:27:03
+@@ -31,6 +31,8 @@
+ struct CurveFit {
+     count: usize,
+     kept: usize,
++    given: usize,
++    requested: usize,
+     approximation_controls: Option<usize>,
+     samples: Line,
+     parameters: [f64; MAXIMUM_EXTENT],
+@@ -61,6 +63,11 @@
+     /// 🏷️ Returns the owning publication's reserved label.
+     pub fn label(&self) -> PersistentLabel { self.label }
+ 
++    /// 🔧️ Repeated samples used once and the lowered degree of a finished fit, each zero where nothing was adjusted.
++    pub fn adjusted(&self) -> [usize; 2] {
++        [self.fit.given - self.fit.count, if self.knots.degree < self.fit.requested { self.knots.degree } else { 0 }]
++    }
++
+     pub fn interpolation(count: usize, degree: usize, label: PersistentLabel) -> Result<Self, ValueError> {
+         Self::new(count, degree, None, label)
+     }
+@@ -84,7 +91,7 @@
+         }
+         let controls = approximation_controls.unwrap_or(count);
+         let fit = CurveFit {
+-            count, kept: 0, approximation_controls, samples: [ZERO; MAXIMUM_EXTENT], parameters: [0.; MAXIMUM_EXTENT], total: 0.,
++            count, kept: 0, given: count, requested: degree, approximation_controls, samples: [ZERO; MAXIMUM_EXTENT], parameters: [0.; MAXIMUM_EXTENT], total: 0.,
+             matrix: [[0.; MAXIMUM_EXTENT]; MAXIMUM_EXTENT], permutation: std::array::from_fn(|index| index),
+             right: [[0.; 3]; MAXIMUM_EXTENT], normal_rhs: [ZERO; MAXIMUM_EXTENT],
+             basis: [0.; MAXIMUM_EXTENT], residual: [0.; 3], turn: CurveTurn::Read(0),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️planar-volume/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️planar-volume/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️planar-volume/🦀️.rs	2026-12-23 00:27:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/📦️planar-volume/🦀️.rs	2026-12-23 00:27:03
+@@ -75,6 +75,9 @@
+         Self { source, measure_area, shell: 0, face: 0, boundary: 0, ring: None, origin: None, sum: 0.0, correction: 0.0, member:0, group_sum:0., group_correction:0., centroid:None, axis_bounds:None }
+     }
+ 
++    /// 🙃️ Whether a finished volume traversal found the face normals pointing inward.
++    pub fn inside_out(&self) -> bool { !self.measure_area && self.sum < 0.0 }
++
+     /// ⚖️ Includes first moments in the original signed volume traversal.
+     pub fn with_centroid(mut self)->Self {
+         self.measure_area=false;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-23 00:20:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-23 00:27:03
+@@ -104,6 +104,9 @@
+         }
+     }
+ 
++    /// 0️⃣ The English and German sentence of [`Self::AmountZero`].
++    pub const AMOUNT_ZERO_TEXT: (&'static str, &'static str) = ("The amount is zero: nothing was changed", "Der Betrag ist null: Nichts wurde geändert");
++
+     /// 🌍️ What was adjusted, in English and German.
+     pub fn text(self) -> (String, String) {
+         match self {
+@@ -116,7 +119,7 @@
+             Self::NoCavityLeft => ("No cavity is left at this thickness: the solid stays full".into(), "Bei dieser Wandstärke bleibt kein Hohlraum: Der Körper bleibt voll".into()),
+             Self::CornerKeptSharp => ("These corners cannot be rounded: they were kept sharp".into(), "Diese Ecken lassen sich nicht runden: Sie bleiben scharf".into()),
+             Self::SelfIntersectionTrimmed => ("The offset surface crosses itself: the part inside the solid was trimmed away".into(), "Die versetzte Fläche durchdringt sich selbst: Der Teil im Körperinneren wurde abgeschnitten".into()),
+-            Self::AmountZero => ("The amount is zero: nothing was changed".into(), "Der Betrag ist null: Nichts wurde geändert".into()),
++            Self::AmountZero => (Self::AMOUNT_ZERO_TEXT.0.into(), Self::AMOUNT_ZERO_TEXT.1.into()),
+         }
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-23 00:20:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-23 00:27:03
+@@ -24,6 +24,9 @@
+         }
+     }
+ 
++    /// 0️⃣ The English and German sentence of [`Self::ZeroAmount`].
++    pub const ZERO_AMOUNT_TEXT: (&'static str, &'static str) = ("The radius or distance is zero: nothing was changed", "Der Radius oder Abstand ist null: Nichts wurde geändert");
++
+     /// 🌍️ What was adjusted, in English and German.
+     pub fn text(self) -> (String, String) {
+         match self {
+@@ -35,7 +38,7 @@
+                 format!("Edges meeting at a corner were blended with the smaller radius {} instead of {} to {} (edges: {edges}, corners: {corners})", amount(used), amount(first), amount(second)),
+                 format!("Kanten mit gemeinsamer Ecke wurden mit dem kleineren Radius {} statt {} bis {} verrundet (Kanten: {edges}, Ecken: {corners})", amount(used), amount(first), amount(second)),
+             ),
+-            Self::ZeroAmount => ("The radius or distance is zero: nothing was changed".into(), "Der Radius oder Abstand ist null: Nichts wurde geändert".into()),
++            Self::ZeroAmount => (Self::ZERO_AMOUNT_TEXT.0.into(), Self::ZERO_AMOUNT_TEXT.1.into()),
+             Self::CavitiesCarried { cavities } => (format!("Internal cavities were carried over unchanged: {cavities}"), format!("Innere Hohlräume wurden unverändert übernommen: {cavities}")),
+             Self::CavityEdgesSkipped { edges } => (format!("Edges of internal cavities were not blended: {edges}"), format!("Kanten innerer Hohlräume wurden nicht verrundet oder gefast: {edges}")),
+         }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-23 00:20:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-23 00:27:03
+@@ -94,17 +94,46 @@
+ 
+     /// 🌍️ What was adjusted, in English and German.
+     pub fn text(self) -> (String, String) {
++        let mut texts = (String::new(), String::new());
++        let _ = self.write_text(false, &mut texts.0);
++        let _ = self.write_text(true, &mut texts.1);
++        texts
++    }
++
++    /// ✍️ Writes the sentence of one language without allocating; `german` selects German, otherwise English.
++    pub fn write_text(self, german: bool, out: &mut dyn std::fmt::Write) -> std::fmt::Result {
+         match self {
+-            Self::SplineDegreeReduced { degree } => (format!("Too few points for the spline degree: degree {degree} was used"), format!("Zu wenige Punkte für den Splinegrad: Grad {degree} wurde verwendet")),
+-            Self::RepeatedPointsMerged { count } => (format!("Repeated neighbouring points used once: {count} left out"), format!("Wiederholte Nachbarpunkte nur einmal verwendet: {count} ausgelassen")),
+-            Self::ProfileTurnedToPath => ("The path starts in the profile plane: the profile was turned perpendicular to the path".into(), "Der Pfad beginnt in der Profilebene: Das Profil wurde senkrecht zum Pfad gedreht".into()),
+-            Self::PointsFlattened { deviation } => (format!("The points were moved onto their best-fit plane, by at most {deviation:.3e}"), format!("Die Punkte wurden auf ihre Ausgleichsebene verschoben, höchstens um {deviation:.3e}")),
+-            Self::FaceBilinear { deviation } => (format!("The four points are not in one plane (largest distance {deviation:.3e}): a bilinear face through them was built"), format!("Die vier Punkte liegen nicht in einer Ebene (größter Abstand {deviation:.3e}): Eine bilineare Fläche durch sie wurde erzeugt")),
+-            Self::PolygonSidesCapped { sides } => (format!("Too many sides: {sides} were used"), format!("Zu viele Seiten: {sides} wurden verwendet")),
+-            Self::FlatHelixSingleTurn => ("A helix without pitch overlaps itself after one turn: one full turn was built".into(), "Eine Schraubenlinie ohne Steigung überdeckt sich nach einer Windung selbst: Eine volle Windung wurde erzeugt".into()),
+-            Self::HelixCoarsened { tolerance } => (format!("The helix has many turns: it follows the true helix within {tolerance:.3e}"), format!("Die Schraubenlinie hat viele Windungen: Sie folgt der wahren Schraubenlinie auf {tolerance:.3e} genau")),
++            Self::SplineDegreeReduced { degree } => if german { write!(out, "Zu wenige Punkte für den Splinegrad: Grad {degree} wurde verwendet") } else { write!(out, "Too few points for the spline degree: degree {degree} was used") },
++            Self::RepeatedPointsMerged { count } => if german { write!(out, "Wiederholte Nachbarpunkte nur einmal verwendet: {count} ausgelassen") } else { write!(out, "Repeated neighbouring points used once: {count} left out") },
++            Self::ProfileTurnedToPath => if german { out.write_str("Der Pfad beginnt in der Profilebene: Das Profil wurde senkrecht zum Pfad gedreht") } else { out.write_str("The path starts in the profile plane: the profile was turned perpendicular to the path") },
++            Self::PointsFlattened { deviation } => if german { write!(out, "Die Punkte wurden auf ihre Ausgleichsebene verschoben, höchstens um {deviation:.3e}") } else { write!(out, "The points were moved onto their best-fit plane, by at most {deviation:.3e}") },
++            Self::FaceBilinear { deviation } => if german { write!(out, "Die vier Punkte liegen nicht in einer Ebene (größter Abstand {deviation:.3e}): Eine bilineare Fläche durch sie wurde erzeugt") } else { write!(out, "The four points are not in one plane (largest distance {deviation:.3e}): a bilinear face through them was built") },
++            Self::PolygonSidesCapped { sides } => if german { write!(out, "Zu viele Seiten: {sides} wurden verwendet") } else { write!(out, "Too many sides: {sides} were used") },
++            Self::FlatHelixSingleTurn => if german { out.write_str("Eine Schraubenlinie ohne Steigung überdeckt sich nach einer Windung selbst: Eine volle Windung wurde erzeugt") } else { out.write_str("A helix without pitch overlaps itself after one turn: one full turn was built") },
++            Self::HelixCoarsened { tolerance } => if german { write!(out, "Die Schraubenlinie hat viele Windungen: Sie folgt der wahren Schraubenlinie auf {tolerance:.3e} genau") } else { write!(out, "The helix has many turns: it follows the true helix within {tolerance:.3e}") },
+         }
+     }
++
++    /// 🏷️ The name of the one value the sentences state, if they state one.
++    pub const fn parameter_name(self) -> Option<&'static str> {
++        match self {
++            Self::SplineDegreeReduced { .. } => Some("degree"),
++            Self::RepeatedPointsMerged { .. } => Some("count"),
++            Self::PointsFlattened { .. } | Self::FaceBilinear { .. } => Some("deviation"),
++            Self::PolygonSidesCapped { .. } => Some("sides"),
++            Self::HelixCoarsened { .. } => Some("tolerance"),
++            Self::ProfileTurnedToPath | Self::FlatHelixSingleTurn => None,
++        }
++    }
++
++    /// 🔢️ Writes the value named by [`Self::parameter_name`] without allocating.
++    pub fn write_parameter(self, out: &mut dyn std::fmt::Write) -> std::fmt::Result {
++        match self {
++            Self::SplineDegreeReduced { degree: number } | Self::RepeatedPointsMerged { count: number } | Self::PolygonSidesCapped { sides: number } => write!(out, "{number}"),
++            Self::PointsFlattened { deviation: value } | Self::FaceBilinear { deviation: value } | Self::HelixCoarsened { tolerance: value } => write!(out, "{value}"),
++            Self::ProfileTurnedToPath | Self::FlatHelixSingleTurn => Ok(()),
++        }
++    }
+ }
+ 
+ impl std::fmt::Display for PrimitiveAdjustment {
+@@ -131,14 +160,11 @@
+     /// 📣️ This adjustment as a result notice.
+     pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
+         let (english, german) = self.text();
+-        let params: Vec<(&str, String)> = match self {
+-            Self::SplineDegreeReduced { degree } => vec![("degree", degree.to_string())],
+-            Self::RepeatedPointsMerged { count } => vec![("count", count.to_string())],
+-            Self::PointsFlattened { deviation } | Self::FaceBilinear { deviation } => vec![("deviation", deviation.to_string())],
+-            Self::PolygonSidesCapped { sides } => vec![("sides", sides.to_string())],
+-            Self::HelixCoarsened { tolerance } => vec![("tolerance", tolerance.to_string())],
+-            Self::ProfileTurnedToPath | Self::FlatHelixSingleTurn => Vec::new(),
+-        };
++        let params: Vec<(&str, String)> = self.parameter_name().map(|name| {
++            let mut value = String::new();
++            let _ = self.write_parameter(&mut value);
++            (name, value)
++        }).into_iter().collect();
+         semio_framework_diagnostic::notice::Notice::new(self.code(), &params, english, german)
+     }
+ }

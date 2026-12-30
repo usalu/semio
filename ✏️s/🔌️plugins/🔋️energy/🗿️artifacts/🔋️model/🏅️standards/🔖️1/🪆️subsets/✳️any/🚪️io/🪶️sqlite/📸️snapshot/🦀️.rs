@@ -43,6 +43,13 @@ fn literal_link(p:&mut RowWriter<'_,'_>,table:&str,link:&store::ArtifactLink)->R
 fn visit_rows(s:&EnergyModelSnapshot,p:&mut RowWriter<'_ ,'_>)->Result<(),ValueError>{let m=&s.model; p.insert_key_float("energy_document",1,&[Cell::Text(&s.schema),Cell::Text(&m.name),Cell::Text(&m.version),Cell::Real(m.site.latitude_deg),Cell::Real(m.site.longitude_deg),Cell::Real(m.site.elevation_m),Cell::Real(m.site.time_zone_hours),Cell::Real(m.site.north_axis_deg),Cell::Real(m.ground_temperature.deep_c),i(u32::from(m.run_period.start_month)),i(u32::from(m.run_period.start_day)),i(u32::from(m.run_period.end_month)),i(u32::from(m.run_period.end_day)),i(u32::from(m.run_period.year))],DOCUMENT)?;
  literal_child(p,"energy_structure_child",&s.structure)?;literal_child(p,"energy_zones_child",&s.zones)?;
  if let Some(link)=&s.referenced_model{literal_link(p,"energy_referenced_model_link",link)?;}if let Some(link)=&s.weather_link{literal_link(p,"energy_weather_link",link)?;}
+ if let Some(weather)=&s.portable_weather{
+  if !weather.is_capture_eligible(){return Err(invalid("Energy portable weather requires an exact pinned EPW link"))}
+  literal_link(p,"energy_portable_weather_link",&weather.link)?;
+  let mut chunk=[0u8;semio_framework_value::paged::PAGED_UTF8_CHUNK_BYTES];let mut len=0usize;let mut ordinal=0usize;
+  for character in weather.source.chars(){let mut utf8=[0u8;4];let text=character.encode_utf8(&mut utf8);if len+text.len()>chunk.len(){let value=std::str::from_utf8(&chunk[..len]).map_err(|_|invalid("Energy portable weather UTF-8 differs"))?;edge(p,"energy_portable_weather_chunk",1,ordinal,&[Cell::Text(value)],&[])?;ordinal+=1;len=0;}chunk[len..len+text.len()].copy_from_slice(text.as_bytes());len+=text.len();}
+  if len>0{let value=std::str::from_utf8(&chunk[..len]).map_err(|_|invalid("Energy portable weather UTF-8 differs"))?;edge(p,"energy_portable_weather_chunk",1,ordinal,&[Cell::Text(value)],&[])?;}
+ }
  for n in 0..12{emit(p,"energy_ground_month",n,&[Cell::Real(m.ground_temperature.building_surface_c[n]),Cell::Real(m.ground_temperature.shallow_c[n])],MONTH)?;}
  envelope::project(m,p)?;systems::project(m,p)?;schedules::project(&m.schedules,p)?;Ok(())}
 pub fn project(s:&EnergyModelSnapshot,c:&mut SqliteSnapshotControl<'_>)->Result<SqliteDatabase,ValueError>{semantic_cells::admit_extent(c.limits(),SCHEMA.len())?;let mut p=RowWriter::new(SCHEMA,c)?;visit_rows(s,&mut p)?;p.finish()}
@@ -71,13 +78,30 @@ fn read_ids(r:&mut Reader<'_,'_,'_>,table:&'static str,parent:i64)->Result<Vec<E
 fn read_reference(r:&mut Reader<'_,'_,'_>,row:FloatRow<'_>,start:usize)->Result<semio_framework_artifact_reference::ArtifactRef,ValueError>{Ok(semio_framework_artifact_reference::ArtifactRef{artifact_id:r.text(row,start)?,dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:r.text(row,start+1)?,standard:r.text(row,start+2)?,subset:r.text(row,start+3)?}})}
 fn read_child<S>(r:&mut Reader<'_,'_,'_>,table:&str)->Result<store::os_store::artifact_child::ArtifactChild<S>,ValueError>{let row=r.one(table,6,&[],true)?.ok_or_else(||invalid("missing Energy child"))?;Ok(store::os_store::artifact_child::ArtifactChild::new(r.text(row,1)?,read_reference(r,row,2)?))}
 fn read_link(r:&mut Reader<'_,'_,'_>,table:&str)->Result<Option<store::ArtifactLink>,ValueError>{let Some(row)=r.one(table,12,&[],false)?else{return Ok(None)};let target=read_reference(r,row,1)?;let role=r.text(row,5)?;let pin=match row.text(6)?{"head"=>{if row.values[7..12].iter().any(|v|!matches!(v,store::sqlite_snapshot::SqliteValue::Null)){return Err(invalid("Energy head pin has extra payload"))}store::LinkPin::Head},"checkpoint"=>{if row.values[8..12].iter().any(|v|!matches!(v,store::sqlite_snapshot::SqliteValue::Null)){return Err(invalid("Energy checkpoint pin has extra payload"))}store::LinkPin::Checkpoint{id:r.text(row,7)?}},"snapshot"=>{if !matches!(row.values[7],store::sqlite_snapshot::SqliteValue::Null){return Err(invalid("Energy snapshot pin has checkpoint payload"))}store::LinkPin::Snapshot{blob:store::BlobRef{hash:r.text(row,8)?,size:(u64::from(u32_value(row,9)?)<<32)|u64::from(u32_value(row,10)?),media_type:r.text(row,11)?}}},_=>return Err(invalid("Energy pin tag differs"))};Ok(Some(store::ArtifactLink{target,pin,role}))}
+fn read_portable_weather(r:&mut Reader<'_,'_,'_>)->Result<Option<crate::portable_weather::PortableWeather>,ValueError>{
+ let link=read_link(r,"energy_portable_weather_link")?;
+ let chunks=r.rows("energy_portable_weather_chunk",1,4,&[])?;
+ let Some(link)=link else{if chunks.is_empty(){return Ok(None)}return Err(invalid("Energy portable weather chunks lack their source link"))};
+ let mut total=0usize;
+ for row in &chunks{let chunk=row.text(3)?;if chunk.is_empty()||chunk.len()>semio_framework_value::paged::PAGED_UTF8_CHUNK_BYTES{return Err(invalid("Energy portable weather chunk exceeds its UTF-8 envelope"))}total=total.checked_add(chunk.len()).filter(|bytes|*bytes<=crate::portable_weather::MAXIMUM_WEATHER_SOURCE_BYTES).ok_or_else(||invalid("Energy portable weather exceeds its UTF-8 bound"))?;}
+ r.control.reserve_reconstruction(total)?;
+ let source=r.control.allocation_stage(SqliteSnapshotPhase::ReconstructSnapshot,|remaining,progress,allocation|{
+  let mut callback=|event:semio_framework_value_native_owned::native_decoding::NativeDecodeProgress|progress(event.completed,event.total);
+  let mut native=allocation.decode(remaining,&mut callback);
+  let result=native.scoped_stage(|native|->Result<_,ValueError>{native.begin_stage(total)?;let mut source=semio_framework_value::paged::PagedUtf8::default();for row in &chunks{let chunk=row.text(3)?;source.try_push_str_controlled(chunk,native)?;native.advance(chunk.len())?;}Ok(source)});
+  (result,native.owned_bytes())
+ })??;
+ let weather=crate::portable_weather::PortableWeather{link,source};
+ if !weather.is_capture_eligible(){return Err(invalid("Energy portable weather requires an exact pinned EPW link"))}
+ Ok(Some(weather))
+}
 pub fn reconstruct(database:&SqliteDatabase,c:&mut SqliteSnapshotControl<'_>)->Result<EnergyModelSnapshot,ValueError>{
  c.check_database(database,SqliteSnapshotPhase::ReconstructSnapshot)?;validate_sqlite_database_schema(database,SCHEMA,c.limits())?;
  let mut r=Reader{database,control:c,groups:BTreeMap::new(),used:0,visits:0};let root=r.one("energy_document",15,DOCUMENT,true)?.ok_or_else(||invalid("missing Energy document"))?;
  let mut m=Model{name:r.text(root,2)?,version:r.text(root,3)?,site:Site{latitude_deg:root.real(4)?,longitude_deg:root.real(5)?,elevation_m:root.real(6)?,time_zone_hours:root.real(7)?,north_axis_deg:root.real(8)?},ground_temperature:GroundTemperatureConfig{building_surface_c:[0.0;12],shallow_c:[0.0;12],deep_c:root.real(9)?},run_period:crate::calendar::RunPeriod{start_month:u8::try_from(u32_value(root,10)?).map_err(|_|invalid("Energy month exceeds unsigned8"))?,start_day:u8::try_from(u32_value(root,11)?).map_err(|_|invalid("Energy day exceeds unsigned8"))?,end_month:u8::try_from(u32_value(root,12)?).map_err(|_|invalid("Energy month exceeds unsigned8"))?,end_day:u8::try_from(u32_value(root,13)?).map_err(|_|invalid("Energy day exceeds unsigned8"))?,year:u16::try_from(u32_value(root,14)?).map_err(|_|invalid("Energy year exceeds unsigned16"))?},..Model::default()};
  let months=r.rows("energy_ground_month",1,5,MONTH)?;if months.len()!=12{return Err(invalid("Energy ground temperature has exactly12months"))}for(n,row)in months.into_iter().enumerate(){m.ground_temperature.building_surface_c[n]=row.real(3)?;m.ground_temperature.shallow_c[n]=row.real(4)?;}
  envelope::reconstruct(&mut m,&mut r)?;systems::reconstruct(&mut m,&mut r)?;m.schedules=schedules::reconstruct(&mut r)?;
- let snapshot=EnergyModelSnapshot{schema:r.text(root,1)?,model:m,structure:read_child(&mut r,"energy_structure_child")?,zones:read_child(&mut r,"energy_zones_child")?,referenced_model:read_link(&mut r,"energy_referenced_model_link")?,weather_link:read_link(&mut r,"energy_weather_link")?};r.finish()?;Ok(snapshot)
+ let snapshot=EnergyModelSnapshot{schema:r.text(root,1)?,model:m,structure:read_child(&mut r,"energy_structure_child")?,zones:read_child(&mut r,"energy_zones_child")?,referenced_model:read_link(&mut r,"energy_referenced_model_link")?,weather_link:read_link(&mut r,"energy_weather_link")?,portable_weather:read_portable_weather(&mut r)?};r.finish()?;Ok(snapshot)
 }
 
 

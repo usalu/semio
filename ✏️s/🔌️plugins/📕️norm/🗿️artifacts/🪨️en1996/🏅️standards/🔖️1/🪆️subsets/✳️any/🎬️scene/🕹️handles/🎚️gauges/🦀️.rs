@@ -1,9 +1,10 @@
-//! 🎚️ Gauges: one scalar grip for every numeric field of a row that no geometric grip writes, listed per collection in one table. A gauge drags along `+Z` from its anchor; the field is `value + 20 * step * (s - anchor.z)` with the `step` of the field in the snapshot schema (`x-semio-ui.step`), quantised to that step and held inside its physical range. Catalogue fields (the fire class) snap to their classes. The tables are the contract of the grip coverage test, which reads the snapshot schema.
+//! 🎚️ Gauges: one scalar grip for every numeric field of a row that no geometric grip writes, listed per collection in one table. A gauge drags along `+Z` from its anchor; the field is `value + 20 * step * (s - anchor.z)` with the `step` of the field in the snapshot schema (`x-semio-ui.step`), quantised to that step and held inside its physical range; a field the document wants above 0 ([`BoundedRow::positive`]) stops one step above it. Catalogue fields (the fire class) snap to their classes. The tables are the contract of the grip coverage test, which reads the snapshot schema.
 //! 🔗️ Handle laws: [`assert_handle_laws`](crate::scene::projection_kit::test_support::assert_handle_laws).
 
 use super::super::scene::projection_kit::{loc};
 use super::super::kit::{BAR_TAG, COLUMN_TAG, TENDON_TAG, TIE_TAG};
 use super::super::layout::WallPose;
+use super::super::masonry::BoundedRow;
 use super::super::model::{ConcentratedLoad, ConfinedElement, MasonryWall, WallBar, WallLoadCase, WallPrestress, WallTie};
 use super::super::scene::projection_kit::handle_kit::{field_binding, handle, HandleSpec};
 use super::super::scene::*;
@@ -106,13 +107,15 @@ pub fn coverage() -> Vec<(&'static str, &'static str, f64, bool)> {
 
 /// 🎚️ The gauges of one row as handles: a rack of diamonds along the wall direction at height `z`, centred at `x_mid`, `head` the document path of the row and `scope` the tag part that keeps the ids of several rows apart.
 #[allow(clippy::too_many_arguments)]
-pub fn rack<T>(table: &[Gauge<T>], row: &T, head: &str, scope: &str, entity: &EntityRef, label: &str, at: impl Fn(f64) -> Vec3, out: &mut Vec<Handle>) {
+pub fn rack<T: BoundedRow>(table: &[Gauge<T>], row: &T, head: &str, scope: &str, entity: &EntityRef, label: &str, at: impl Fn(f64) -> Vec3, out: &mut Vec<Handle>) {
     let n = table.len() as f64;
+    let positive = row.positive();
     for (i, g) in table.iter().enumerate() {
         let value = (g.get)(row);
         let anchor = at((i as f64 - (n - 1.0) / 2.0) * PITCH);
         let k = if g.classes.is_empty() { STEPS_PER_METRE * g.step } else { CLASSES_PER_METRE };
-        let (lo, hi) = (g.lo.min(value), g.hi.max(value));
+        let least = if positive.iter().any(|(field, _)| *field == g.field) { g.lo.max(g.step) } else { g.lo };
+        let (lo, hi) = (least.min(value), g.hi.max(value));
         let s = |v: f64| anchor.z + (v - value) / k;
         let quantise = if g.classes.is_empty() { Quantise::Round { step: g.step } } else { Quantise::Choice { values: g.classes.to_vec() } };
         out.push(handle(HandleSpec {

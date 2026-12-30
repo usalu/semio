@@ -34,7 +34,7 @@ pub(super) fn corrected_fields(
     };
     let base = [
         (1, field(1) == Some(family)),
-        (2, integer(2).is_some_and(|index| if family == "110" { !(1..=10).contains(&index) } else { (1..=maximum_index).contains(&index) })),
+        (2, integer(2).is_some_and(|index| if family == "110" { index > 10 } else { (1..=maximum_index).contains(&index) })),
     ];
     let mut result = CorrectedFields {
         check_id,

@@ -1,0 +1,7 @@
+# Portable weather in SQLite snapshots
+
+The Energy SQLite projection persists the captured weather artifact identity and source independently of the currently selected weather link. Source text is emitted in ordered UTF-8 fragments of at most 1024 bytes, with identical boundaries in native admission accounting. Reconstruction rejects orphaned or discontinuous fragments, invalid pins, oversized fragments and sources beyond the 8 MiB limit, and observes native allocation and progress controls. The native record carries the same nullable portable-weather value as the reference pack record.
+
+The schema and existing closed-extent fixtures include the two new tables. The language-neutral `portable-weather-sqlite.json` corpus and `portable-weather-sqlite.test.ts` exercise the authored schema with independent SQLite and JSON-schema implementations, including Unicode, both supported pin types, empty text and fragment constraints. Run `20261228T042136278Z-58330-817g3n` passed 20 assertions. All 12 existing extent fixtures were checked against the SQLite table list. Rust production files and the added Rust test were syntax-parsed.
+
+Native Rust compilation and the added native Binary/Text/SQLite roundtrip test remain to be run. The native record represents the complete bounded source as a controlled value; physical SQLite output is fragmented but native record materialization is not streaming.

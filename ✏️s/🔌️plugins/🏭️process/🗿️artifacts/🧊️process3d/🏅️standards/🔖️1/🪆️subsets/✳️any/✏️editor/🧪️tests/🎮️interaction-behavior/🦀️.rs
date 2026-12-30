@@ -383,6 +383,24 @@ async fn armed_generic_saw_cut_commits_while_the_hover_move_is_still_in_flight()
 //#endregion 🔖️ArmedPlacementCommit
 
 //#region 🔖️PlacementUtilityReturn
+#[semio_framework_async_macros::async_test]
+async fn placement_session_belongs_to_the_addressed_workpiece() {
+    let mut app = app_with_registry();
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!("window-utilities.json")).unwrap();
+    for case in cases {
+        let view: semio_plugin::ViewModel = serde_json::from_value(serde_json::json!({
+            "activeModeId": "edit", "locale": "en", "terminology": "native", "windowId": "left",
+            "activeUtilityId": case["projected"], "activeUtilityByWindowId": {"left": case["left"], "right": case["right"]},
+            "windowInstances": [{"id":"left","windowKindId":workpiece::PROCESS_3D_PLAY_WINDOW_MAIN},
+                                {"id":"right","windowKindId":workpiece::PROCESS_3D_PLAY_WINDOW_MAIN}]
+        })).unwrap();
+        let engagements = app.window_engagements(&view).await;
+        for (index, id) in ["left", "right"].iter().enumerate() {
+            assert_eq!(engagements[*id].session_active, case["sessions"][index].as_bool());
+        }
+    }
+}
+
 /// 🎯️ The utility request the engagement of window instance `window_id` projects, as the shell reads it: `(utility, revision)`.
 fn requested_utility(app: &mut context::Process3dApp, window_id: &str) -> Option<(String, u32)> {
     let view: semio_plugin::ViewModel = serde_json::from_value(serde_json::json!({

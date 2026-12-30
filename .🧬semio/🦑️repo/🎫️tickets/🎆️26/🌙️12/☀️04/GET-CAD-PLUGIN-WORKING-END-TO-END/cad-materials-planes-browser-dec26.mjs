@@ -403,7 +403,7 @@ async function layerMaterial() {
 
 async function planes() {
   const before = await exportDocument();
-  await test.search("pl");
+  await test.interaction("Plane from Three Points");
   await until(test.step, value => /origin/iu.test(value), "Plane from Three Points did not start");
   const prompts = [await test.step()];
   await pickPlanePoint([[0.44, 0.72], [0.48, 0.70], [0.42, 0.67]]);

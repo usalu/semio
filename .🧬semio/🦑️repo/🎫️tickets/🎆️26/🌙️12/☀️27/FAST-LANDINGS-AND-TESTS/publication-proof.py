@@ -42,7 +42,7 @@ def explain(value):
             lives[path]=(sha(b),len(b))
         return lives[path]
     def recompute(goal,records,times):
-        look=[{f['path']:(f['sha256'],f['size']) for f in r['files']} for r in records];most=0
+        look=[{f['path']:(f['sha256'],f.get('size')) for f in r['files']} for r in records];most=0
         for k in range(len(records)-1,-1,-1):
             base=records[k];own=look[k];texts={}
             for m in (k-1,k+1):
@@ -51,13 +51,13 @@ def explain(value):
                     if len(other)<=8:
                         for q,v in other.items():texts.setdefault(q,set()).add(v)
             for q in own:
-                if changed(q)>times[k]-600 and live(q)!=own[q]:texts.setdefault(q,set()).add(live(q))
+                if changed(q)>times[k]-600 and own[q][1] is not None and live(q)!=own[q]:texts.setdefault(q,set()).add(live(q))
             most=max(most,len(texts));ways=[];count=1
             for v in texts.values():count*=len(v)+1
             if count>1024:continue
             for combo in itertools.product(*[[own[q],*sorted(v)] for q,v in texts.items()]):ways.append({q:v for q,v in zip(texts,combo) if v!=own[q]})
             for pick in sorted(ways,key=len):
-                files=[{**f,'sha256':pick[f['path']][0],'size':pick[f['path']][1]} if f['path'] in pick else f for f in base['files']]
+                files=[{**f,'sha256':pick[f['path']][0],**({'size':pick[f['path']][1]} if 'size' in f else {})} if f['path'] in pick else f for f in base['files']]
                 if sha(json.dumps({**base,'files':files},ensure_ascii=False,separators=(',',':')).encode())==goal:return base,times[k],pick,most
         return None,None,None,most
     for n,r in sorted(value['entries'].items()):

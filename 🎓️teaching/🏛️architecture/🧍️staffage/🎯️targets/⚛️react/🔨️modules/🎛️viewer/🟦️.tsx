@@ -12,6 +12,15 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactE
 import { CSS_PX_PER_MM, FORCE_QUANTITIES, THERMAL_QUANTITIES, VIEWS, depictDrawing, drawingsAt, flowDetailOf, flowLegends, flowMarks, flowPaint, formatNumber, mmPerMetre, sectionOf, viewpointCaption } from "@teaching/staffage";
 import type { Asset, AuthoredRepresentation, DrawingScene, Environment, EvaluatedState, EvaluationQuery, FlowField, ItemValue, StructuralResult, Slug, StyleId, Styling, ThermalField, View, PlanarViewpoint, Viewpoint } from "@teaching/staffage";
 import { environmentOf } from "../🌤️environments/🟦️.ts";
+import { seasonTag } from "../🌍️conditions/🧬️origin/🟦️.ts";
+import { useLate, useSeasonEnvironment, useSeasoned, type Seasoned } from "../🌍️conditions/🪝️season/🟦️.ts";
+import { SeasonPanel } from "../🌍️conditions/🎛️panel/🟦️.tsx";
+import { HouseConditions } from "../🌍️conditions/☀️solar/🎛️controls.tsx";
+import type { HouseLighting } from "../../../../🔨️modules/🌍️climate/☀️solar/🟦️.ts";
+import { houseWeatherNormals } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌦️weather/🌍️normals/🟦️.ts";
+import { getHouseSite, houseViewVector } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌍️context/🟦️.ts";
+import { withHouseLandscape } from "../../../../🔨️modules/🗂️catalog/🏠️house/🏞️landscape/🟦️.ts";
+import { derivedAsset } from "../📚️catalog/🧩️parts/🧱️asset.ts";
 import { flowConditionsOf, flowsIn, unionFrame } from "../🌊️flow/🟦️.ts";
 import type { ViewpointKey } from "../🔭️viewpoints/🟦️.ts";
 import { StaffageClock } from "../⏱️clock/🟦️.ts";
@@ -44,7 +53,7 @@ import { Inspector, Legends, type Inspected } from "./🧾️reading/🟦️.tsx
 export type ViewerFrame = { readonly state: EvaluatedState; readonly thermal: ThermalField; readonly structure: StructuralResult; readonly scene: DrawingScene; readonly environment: Environment; readonly clock: StaffageClock };
 
 /** ⚙️ The props of {@link Viewer}. */
-export type ViewerProps = { readonly asset: Asset; readonly viewer: ViewerState; readonly onChange: (patch: Partial<ViewerState>, replace?: boolean) => void; readonly onFrame?: (frame: ViewerFrame) => void; readonly onCapture?: (capture: ViewportCapture | null) => void; readonly interactive?: boolean };
+export type ViewerProps = { readonly asset: Asset; readonly seasoned?: Seasoned; readonly viewer: ViewerState; readonly onChange: (patch: Partial<ViewerState>, replace?: boolean) => void; readonly onFrame?: (frame: ViewerFrame) => void; readonly onCapture?: (capture: ViewportCapture | null) => void; readonly interactive?: boolean };
 
 const ANALYTIC_VIEWS: readonly View[] = ["thermal", "forces", "moments"];
 const DARK_VIEWS: readonly View[] = ["dark-line", "dark-solid"];
@@ -67,9 +76,18 @@ export function useStyles(assetId: Slug, viewer: Pick<ViewerState, "style" | "vi
 
 /** 🎛️ The viewer. */
 export function Viewer(props: ViewerProps): ReactElement {
-  const { asset, viewer, onChange } = props;
+  const { viewer, onChange } = props;
+  const site = getHouseSite(props.asset.id);
+  const normals = houseWeatherNormals(props.asset.id);
+  const [houseLight, setHouseLight] = useState<HouseLighting | undefined>();
   const { t, language, reducedMotion, catalog } = useArchive();
-  const styles = useStyles(asset.id, viewer);
+  const styles = useStyles(props.asset.id, viewer);
+  const standalone = useSeasoned(props.seasoned === undefined ? props.asset : undefined, styles.styling, true);
+  const seasoned = props.seasoned ?? standalone;
+  const seasonLate = useLate(seasoned.pending);
+  const asset = seasoned.asset ?? props.asset;
+  const styling = seasoned.styling;
+  const seasonAir = useSeasonEnvironment(site, normals);
   const { rows } = useCatalog(catalog);
   const styleReasonForSelection = styles.unavailable(viewer.style);
   const styleLoading = useStyleLoading(catalog, rows.find(({ entry }) => entry.id === asset.id)?.entry, styleReasonForSelection === null || styleReasonForSelection.why === "failed" ? viewer.style : undefined, props.interactive !== false);
@@ -112,11 +130,23 @@ export function Viewer(props: ViewerProps): ReactElement {
   const drawings = useMemo(() => drawingsAt(asset, viewer.scale), [asset, viewer.scale]);
   const drawing = drawings.find((candidate) => candidate.id === viewer.drawing);
   const model = drawing === undefined && viewer.viewpoint === "model" && viewer.layout !== "all";
+  const [surroundings, setSurroundings] = useState(false);
+  const landscapeAvailable = model && site !== undefined && !analytic && flowLayers === undefined;
+  const outlook = useMemo(() => landscapeAvailable && viewer.siteOutlook && site?.outlook
+    ? { ...site.outlook, heading: houseViewVector(site), label: site.outlook.label[language] }
+    : undefined, [landscapeAvailable, viewer.siteOutlook, site, language]);
+  const outlookShown = outlook !== undefined;
+  const landscapeShown = landscapeAvailable && (surroundings || outlookShown);
+  const spatial = useMemo(() => {
+    if (!landscapeShown) return { asset, styling };
+    const view = withHouseLandscape(asset, styling, outlookShown);
+    return { asset: derivedAsset(asset, view.asset), styling: view.styling };
+  }, [asset, styling, landscapeShown, outlookShown]);
   const planarFocus: PlanarViewpoint = viewer.viewpoint === "front" || viewer.viewpoint === "plan" ? viewer.viewpoint : "elevation";
   const drawable = useViewpointReady(drawnViewpoint);
   const faces = useTextEpoch();
   const all = !drawing && viewer.layout === "all";
-  const { environment, own } = useMemo(() => environmentOf(asset, viewer.preset, viewer.environment), [asset, viewer.preset, JSON.stringify(viewer.environment)]);
+  const { environment, own } = useMemo(() => environmentOf(asset, viewer.preset, viewer.environment, seasonAir), [asset, viewer.preset, JSON.stringify(viewer.environment), seasonAir]);
   const overridden = !own;
   const depiction = { view: viewer.view, style: styles.drawn, scale: { denominator: viewer.scale }, language, theme, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, ...(overridden ? { environment } : {}) };
   const depictionKey = JSON.stringify(depiction);
@@ -126,15 +156,15 @@ export function Viewer(props: ViewerProps): ReactElement {
       const flow = flowLayers !== undefined;
       const baseOptions = depictionOptions({ ...depiction, viewpoint: drawnViewpoint, view: "dark-line" });
       const activeOptions = depictionOptions({ ...depiction, viewpoint: drawnViewpoint });
-      const base = drawingWindow(asset, query, baseOptions, styles.styling);
-      const active = drawingWindow(asset, query, activeOptions, styles.styling, flow);
+      const base = drawingWindow(asset, query, baseOptions, styling);
+      const active = drawingWindow(asset, query, activeOptions, styling, flow);
       return { base, active: unionFrame(base, active) };
     } catch {
       return undefined;
     }
-  }, [all, asset, query, styles.styling, viewer.viewpoint, drawnViewpoint, drawable, depictionKey, flowLayers === undefined, faces]);
+  }, [all, asset, query, styling, viewer.viewpoint, drawnViewpoint, drawable, depictionKey, flowLayers === undefined, faces]);
   const resolutions = useMemo(() => resolveFigure(asset, viewer.scale, language), [asset, viewer.scale, language]);
-  const sheet = useMemo(() => (all ? sheetOf(asset, [query], { ...depiction, ...(styles.styling === undefined ? {} : { styling: styles.styling }), denominator: viewer.scale, flow: flowLayers !== undefined }) : undefined), [all, asset, query, styles.styling, depictionKey, flowLayers === undefined, faces]);
+  const sheet = useMemo(() => (all ? sheetOf(asset, [query], { ...depiction, ...(styling === undefined ? {} : { styling }), denominator: viewer.scale, flow: flowLayers !== undefined }) : undefined), [all, asset, query, styling, depictionKey, flowLayers === undefined, faces]);
   const flowConditions = useMemo(() => flowConditionsOf(viewer.flowSettings), [JSON.stringify(viewer.flowSettings)]);
   const flowDetail = useMemo(() => viewer.flowDetail, [JSON.stringify(viewer.flowDetail)]);
   const dialView = all ? planarFocus : viewer.viewpoint === "model" ? (viewer.camera === "elevation" || viewer.camera === "front" || viewer.camera === "plan" ? viewer.camera : "axonometric") : viewer.viewpoint;
@@ -145,6 +175,7 @@ export function Viewer(props: ViewerProps): ReactElement {
   }, [flow, flowLayers, viewer.scale, flowDetail, theme, JSON.stringify(viewer.range)]);
   const bg = viewer.background === "auto" ? (DARK_VIEWS.includes(viewer.view) ? "dark" : analytic && theme === "dark" ? "dark" : "light") : viewer.background;
   const explicit = viewer.background !== "auto";
+  const sky = outlookShown && !explicit && houseLight !== undefined ? `rgb(${houseLight.sky.map((channel) => Math.round(channel * 255)).join(",")})` : undefined;
   const mismatch = explicit && viewer.background !== "transparent" && ((DARK_VIEWS.includes(viewer.view) && viewer.background !== "dark") || (viewer.view.startsWith("light") && viewer.background === "dark"));
   const latest = useRef<ViewerFrame | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -220,6 +251,15 @@ export function Viewer(props: ViewerProps): ReactElement {
       <summary hidden={breakpoint === "desktop"} className="cursor-pointer px-double py-double text-sm font-medium">{t("viewer.controls")}</summary>
       <ScrollPane as="form" aria-label={t("viewer.controls")} onSubmit={(event) => event.preventDefault()} className={breakpoint === "desktop" ? "max-h-[75dvh] w-full min-w-0 overflow-y-auto" : "w-full min-w-0"}>
         <Column>
+          {site === undefined ? null : <HouseConditions key={props.asset.id} site={site} normals={normals} onLight={setHouseLight} />}
+          {landscapeAvailable && <Column>
+            <Bar><CheckField label={language === "de" ? "Landschaft im Modell zeigen" : "Show landscape in model"} checked={landscapeShown} onChange={(show) => { setSurroundings(show); if (!show && outlook) patch({ siteOutlook: false }); }} /></Bar>
+            {site?.outlook && <Bar><CheckField label={language === "de" ? `Aussicht vom Standort ${site.outlook.label.de}` : `View from ${site.outlook.label.en}`} checked={outlook !== undefined} onChange={(siteOutlook) => patch({ siteOutlook })} /></Bar>}
+            {landscapeShown && <Note>{language === "de"
+              ? "Der Vordergrund ist ein Entwurf. Das verkürzte Fernprofil folgt fünf Blickrichtungen aus EU-DEM v1.1, mit EU-Mitteln erstellt, über Open Topo Data."
+              : "The foreground is a design study. The compressed skyline uses five bearings from EU-DEM v1.1, produced with EU funding, via Open Topo Data."}</Note>}
+          </Column>}
+          <SeasonPanel asset={props.asset} />
           <Segmented label={t("viewer.view")} value={viewer.view} onChange={(view) => patch({ view })} options={VIEWS.map((view) => ({ value: view, label: VIEW_NAMES[view][language], title: VIEW_NAMES[view][language] }))} />
           <Column>
             <Segmented label={t("style.label")} value={styles.drawn} onChange={(style) => patch({ style })} options={STYLES.map((candidate) => {
@@ -265,7 +305,7 @@ export function Viewer(props: ViewerProps): ReactElement {
     </details>
   );
   return (
-    <SharedBorderRow orientation={breakpoint === "desktop" ? "horizontal" : "vertical"} data-viewer="" data-staffage-scroll-parent="" className="items-stretch">
+    <SharedBorderRow orientation={breakpoint === "desktop" ? "horizontal" : "vertical"} data-viewer="" data-season={seasonTag(asset) || undefined} data-season-pending={seasoned.pending ? "" : undefined} data-staffage-scroll-parent="" className="items-stretch">
       {breakpoint === "desktop" ? null : controls}
       <Column className="min-w-0 flex-1">
         {model ? null : (
@@ -292,8 +332,8 @@ export function Viewer(props: ViewerProps): ReactElement {
         ) : model ? (
           <div role="group" aria-label={t("model.viewerStage", { title: asset.title[language] })} aria-describedby={`${asset.id}-model-help`} data-stage="" data-model="" data-shared-border-cell="" data-border-probe-art="" className="relative h-[clamp(22rem,64vh,42rem)] w-full">
             <span id={`${asset.id}-model-help`} className="sr-only">{t("model.viewerHelp")}</span>
-            <FigureBoundary resetKey={asset} fallback={(message) => <Notice kind="error" title={asset.title[language]}>{message}</Notice>}>
-              <StaffageFigure asset={asset} query={query} clock={clock} view={viewer.view} viewpoint="model" style={styles.drawn} {...(styles.styling === undefined ? {} : { styling: styles.styling })} scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera })} toolbar="camera" background={groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} {...(props.onCapture === undefined ? {} : { onCapture: props.onCapture })} live />
+            <FigureBoundary resetKey={spatial.asset} fallback={(message) => <Notice kind="error" title={asset.title[language]}>{message}</Notice>}>
+              <StaffageFigure asset={spatial.asset} outlook={outlook} lighting={site === undefined ? undefined : houseLight} query={query} clock={clock} view={viewer.view} viewpoint="model" style={styles.drawn} {...(spatial.styling === undefined ? {} : { styling: spatial.styling })} scale={{ denominator: viewer.scale }} language={language} theme={theme} fit="contain" preset={viewer.camera} onPreset={(camera) => patch({ camera, siteOutlook: false })} toolbar="camera" background={sky ?? groundColour} thermalQuantity={viewer.thermalQuantity} forceQuantity={viewer.forceQuantity} range={viewer.range} {...(overridden ? { environment } : {})} {...(flowLayers === undefined ? {} : { flow: flowLayers })} flowConditions={flowConditions} flowDetail={flowDetail} onFlow={setFlow} {...(props.onCapture === undefined ? {} : { onCapture: props.onCapture })} live />
             </FigureBoundary>
           </div>
         ) : (
@@ -303,7 +343,7 @@ export function Viewer(props: ViewerProps): ReactElement {
           clock={clock}
           view={viewer.view}
           style={styles.drawn}
-          {...(styles.styling === undefined ? {} : { styling: styles.styling })}
+          {...(styling === undefined ? {} : { styling })}
           viewpoint={drawnViewpoint}
           scale={viewer.scale}
           language={language}
@@ -350,13 +390,15 @@ export function Viewer(props: ViewerProps): ReactElement {
                       focus={planarFocus}
                       onFocus={(viewpoint) => patch({ viewpoint })}
                       onEvaluated={onEvaluated}
-                      figure={{ style: styles.drawn, ...(styles.styling === undefined ? {} : { styling: styles.styling }), theme, transparent: explicit, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, ...(overridden ? { environment } : {}), ...(flowLayers === undefined ? {} : { flow: flowLayers }), flowConditions, flowDetail, onFlow: setFlow, onInspect: (value: ItemValue | null, item: { bone?: string; region?: string } | null) => setInspected(value === null ? null : { value, item }) }}
+                      figure={{ style: styles.drawn, ...(styling === undefined ? {} : { styling }), theme, transparent: explicit, thermalQuantity: viewer.thermalQuantity, forceQuantity: viewer.forceQuantity, range: viewer.range, patterns: viewer.patterns, diagrams: viewer.diagrams, ...(overridden ? { environment } : {}), ...(flowLayers === undefined ? {} : { flow: flowLayers }), flowConditions, flowDetail, onFlow: setFlow, onInspect: (value: ItemValue | null, item: { bone?: string; region?: string } | null) => setInspected(value === null ? null : { value, item }) }}
                     />
                   ),
                 },
               })}
         />
         )}
+        {seasonLate ? <Note className="text-[0.65rem]"><span role="status" data-season-progress="">{t("season.computing")}</span></Note> : null}
+        {seasoned.failure === undefined ? null : <Notice kind="error" compact title={t("season.failed", { reason: seasoned.failure })} />}
         {mismatch ? <Notice kind="info" compact title={t("viewer.contrast")} /> : null}
         {isPose && flowLayers !== undefined ? (
           <>

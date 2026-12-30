@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "bounds": { "minLength": 1 }, "values": ["", "a", " ", "😀"] },
+    { "bounds": { "minLength": 2 }, "values": ["a", "😀", "ab", "😀😀"] },
+    { "bounds": { "minLength": 2, "maxLength": 3 }, "values": ["a", "ab", "abc", "abcd", "äöü", "😀😀😀", "😀😀😀😀"] },
+    { "bounds": { "maxLength": 0 }, "values": ["", "a"] }
+  ]
+}

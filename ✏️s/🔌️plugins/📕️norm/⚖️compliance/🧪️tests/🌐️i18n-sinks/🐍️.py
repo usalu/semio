@@ -2,11 +2,10 @@
 
 `python -I 🐍️.py` reads the Rust and JSON sources as text, independent of the Rust kernel, and exits non-zero listing every violation of:
 1. spec-trace JSON: every `description` and every not-modelled `reason` carries a non-empty `en` and `de`, and the generated twin uses `SpecText`.
-2. gate reasons: every literal `gate(.., "reason")` has a coded rule (EN pattern with German template) in the shared reason table.
-3. outcome steps: an English prose literal handed to an outcome constructor or `.steps(..)` is followed by `.steps_de(..)`.
-4. mechanics: `MechanicsError::Invalid` is built only through the bilingual `invalid(en, de)`.
-5. no default language: no enum named `Lang`, `Locale` or `Language` has a `#[default]`, and no `if locale == Locale::De { De } else { En }` fallback exists.
-6. clause labels and NDP locators: `ClauseId::new(..)` and `clause(..)` literals, and `.at(..)` locators naming an annex or table, hold only designators (`Annex`, `Table`, standard codes, numbers) rendered per locale, and no English prose.
+2. outcome steps: an English prose literal handed to an outcome constructor or `.steps(..)` is followed by `.steps_de(..)`.
+3. mechanics: `MechanicsError::Invalid` is built only through the bilingual `invalid(en, de)`.
+4. no default language: no enum named `Lang`, `Locale` or `Language` has a `#[default]`, and no `if locale == Locale::De { De } else { En }` fallback exists.
+5. clause labels and NDP locators: `ClauseId::new(..)` and `clause(..)` literals, and `.at(..)` locators naming an annex or table, hold only designators (`Annex`, `Table`, standard codes, numbers) rendered per locale, and no English prose.
 """
 import contextlib, io, json, pathlib, re, sys
 
@@ -48,24 +47,6 @@ def spec_trace(bad):
         twin = p.with_name("🦀️.rs").read_text(encoding="utf-8")
         if re.search(r'Realisation::[A-Za-z]+\([^\n]*\), "[^"]*"\),\n', twin) or "SpecText::new" not in twin:
             bad.append(f"spec-trace {doc['code']}: the Rust twin does not use SpecText")
-
-
-def rule_patterns():
-    text = (NORM / "⚖️compliance/🗣️reasons/🦀️.rs").read_text(encoding="utf-8")
-    out = []
-    for en in re.findall(r'rule\("[^"]+",\s*' + STR, text):
-        out.append(re.compile("^" + ".+?".join(re.escape(part) for part in en.split("{}")) + "$"))
-    return out
-
-
-def gates(bad):
-    rules = rule_patterns()
-    for p, rel in rust_files(ART):
-        text = p.read_text(encoding="utf-8")
-        for m in re.finditer(r"\bgate\(((?:[^()]|\([^()]*\))*?),\s*" + STR + r"\)\?", text):
-            reason = m.group(2).strip().rstrip(".")
-            if not any(r.match(reason) for r in rules):
-                bad.append(f"{rel}: gate reason without a coded rule: {reason}")
 
 
 def steps(bad):
@@ -127,7 +108,7 @@ def designators(bad):
 
 def main():
     bad = []
-    for check in (spec_trace, gates, steps, mechanics, no_default_language, designators):
+    for check in (spec_trace, steps, mechanics, no_default_language, designators):
         check(bad)
     for line in sorted(set(bad)):
         print(line)

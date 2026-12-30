@@ -1,0 +1,26 @@
+[
+  {
+    "name": "unproven",
+    "prove": false,
+    "archive": [
+      1
+    ],
+    "accepted": false
+  },
+  {
+    "name": "different",
+    "prove": true,
+    "archive": [
+      9
+    ],
+    "accepted": false
+  },
+  {
+    "name": "exact",
+    "prove": true,
+    "archive": [
+      1
+    ],
+    "accepted": true
+  }
+]

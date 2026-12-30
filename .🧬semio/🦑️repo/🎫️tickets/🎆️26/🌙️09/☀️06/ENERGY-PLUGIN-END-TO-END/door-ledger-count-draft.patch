@@ -1,0 +1,19 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧾️results/📒️ledger/🦀️.rs
+@@
+-    pub fn from_model(model: &Model, floor_areas_m2: &[f64], location: &str, synthetic_weather: bool, start: (u16, u8, u8), hours: u32) -> Self {
++    pub fn from_model(model: &Model, floor_areas_m2: &[f64], location: &str, synthetic_weather: bool, start: (u16, u8, u8), hours: u32) -> Option<Self> {
++        let faces = u32::try_from(model.surfaces.len().checked_add(model.doors.len())?.checked_add(model.fenestrations.len())?).ok()?;
+@@
+-        let faces = (model.surfaces.len() + model.fenestrations.len()) as u32;
+-        Self { zones, series, ignored_outputs, approximations: Vec::new(), location: location.to_string(), synthetic_weather, start, hours, sizing: None, faces }
++        Some(Self { zones, series, ignored_outputs, approximations: Vec::new(), location: location.to_string(), synthetic_weather, start, hours, sizing: None, faces })
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🔍️pipeline/🦀️.rs
+@@
+-        let mut plan = LedgerPlan::from_model(&self.model, &floor_areas, location, self.config.weather.is_none(), start, self.total_timesteps);
++        let Some(mut plan) = LedgerPlan::from_model(&self.model, &floor_areas, location, self.config.weather.is_none(), start, self.total_timesteps) else { return false };
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🔍️pipeline/🧪️tests/🦀️.rs
+@@
+- let plan=LedgerPlan::from_model(&model,&[1.0,1.0],"fixture",false,(2026,1,1),1);let mut ledger=Ledger::admit(&plan).unwrap();ledger.begin_hour(1,20.0);
++ let plan=LedgerPlan::from_model(&model,&[1.0,1.0],"fixture",false,(2026,1,1),1).unwrap();let mut ledger=Ledger::admit(&plan).unwrap();ledger.begin_hour(1,20.0);
+*** End Patch

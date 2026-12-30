@@ -1,0 +1,94 @@
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🦀️.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🦀️.rs
+similarity index 99%
+rename from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🦀️.rs
+rename to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🦀️.rs
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🦀️.rs
+@@ -8,10 +8,10 @@
+ #[path = "📝️stage.rs"]
+ mod stage;
+ use stage::Stage;
+ 
+-pub(super) const ACTION: &str = crate::editor_commands::CAPTURE_PORTABLE_WEATHER_ACTION_ID;
+-pub(super) const SPEC: FileActionSpec = FileActionSpec { action: ACTION, accept: ".epw", media_type: crate::editor_commands::CAPTURE_PORTABLE_WEATHER_MEDIA_TYPE, maximum_bytes: crate::editor_commands::CAPTURE_PORTABLE_WEATHER_MAXIMUM_BYTES };
++pub const ACTION: &str = crate::editor_commands::CAPTURE_PORTABLE_WEATHER_ACTION_ID;
++pub const SPEC: FileActionSpec = FileActionSpec { action: ACTION, accept: ".epw", media_type: crate::editor_commands::CAPTURE_PORTABLE_WEATHER_MEDIA_TYPE, maximum_bytes: crate::editor_commands::CAPTURE_PORTABLE_WEATHER_MAXIMUM_BYTES };
+ const SNAPSHOT_PACK_MEDIA_TYPE: &str = "application/vnd.semio.pack";
+ const MAX_SNAPSHOT_PACK_BYTES: u64 = 32 * 1024 * 1024;
+ const MAX_ARGUMENT_BYTES: usize = 1024;
+ const APPEND_BODY: usize = 4096;
+@@ -63,9 +63,9 @@
+     let pin = match &link.pin { store::LinkPin::Snapshot { blob } => blob.hash.capacity() + blob.media_type.capacity(), _ => 0 };
+     target.artifact_id.capacity() + target.dialect.artifact_kind.capacity() + target.dialect.standard.capacity() + target.dialect.subset.capacity() + link.role.capacity() + pin
+ }
+ 
+-pub(super) fn admit(args: &[u8], source: &mut Option<NaturalFilePagedSource>, receiving: &mut Option<NaturalFileDecodeOwner<Mutations>>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++pub fn admit(args: &[u8], source: &mut Option<NaturalFilePagedSource>, receiving: &mut Option<NaturalFileDecodeOwner<Mutations>>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+     if receiving.is_some() || args.len() > MAX_ARGUMENT_BYTES { return Err(invalid("portable weather admission changed or exceeded its arguments").into()); }
+     let extent = source.as_ref().and_then(|source| source.original()).map(|source| source.len()).filter(|size| (1..=MAXIMUM_WEATHER_SOURCE_BYTES).contains(size)).ok_or_else(|| invalid("portable weather file exceeds its admitted extent"))?;
+     let frame = size_of::<Capture>();
+     let demand = RetirementDemand { copy_bytes: frame + args.len() * 4, capacity_bytes: frame + MAX_ARGUMENT_BYTES * 4, depth: 1, ..Default::default() };
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/📝️stage.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/📝️stage.rs
+similarity index 100%
+rename from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/📝️stage.rs
+rename to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/📝️stage.rs
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.rs b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🧪️stage.rs
+similarity index 100%
+rename from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.rs
+rename to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🧪️stage.rs
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.json b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🧪️stage.json
+similarity index 100%
+rename from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.json
+rename to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🧪️stage.json
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.test.ts b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🧪️stage.test.ts
+similarity index 100%
+rename from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🧪️stage.test.ts
+rename to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🌧️portable-capture/🧪️stage.test.ts
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs	
+@@ -10,9 +10,14 @@
+ use semio_s_artifact_energy_model_session as session;
+ use semio_s_artifact_energy_model_snapshot as snapshot;
+ use semio_s_plugin_energy_engine_model as model;
+ use snapshot::EnergyModelSnapshot;
++use semio_os_kernel as store;
++use semio_s_artifact_energy_model_mutations as mutations;
+ 
++#[path = "🌧️portable-capture/🦀️.rs"]
++pub mod portable_capture;
++
+ #[path = "../📄️natural-file/🦀️.rs"]
+ pub mod natural_file;
+ 
+ const CENTRAL_AIR_EXPORT_CODE: &str = "energy.export.central-air";
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs	
+@@ -3,10 +3,9 @@
+ use super::*;
+ use semio_framework_2d_compute::EngineHandles;
+ 
+ pub(crate) use crate::file_transfer::natural_file;
+-#[path = "🌧️portable-capture/🦀️.rs"]
+-mod portable_capture;
++use crate::file_transfer::portable_capture;
+ 
+ //#region 🔖️Editor
+ #[derive(Default, Clone, Copy)]
+ pub struct EnergyModelEditor;
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/📦️packages/🦀️rust/Cargo.toml	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/📦️packages/🦀️rust/Cargo.toml	
+@@ -15,8 +15,11 @@
+ [lib]
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-job = { workspace = true }
++semio-os-kernel = { workspace = true }
++semio-s-artifact-energy-model-mutations = { workspace = true }
+ semio-framework = { workspace = true }
+ semio-framework-diagnostic = { workspace = true }
+ semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+ semio-framework-value = { workspace = true }

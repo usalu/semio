@@ -1,5 +1,6 @@
-/** 🧰️ Lets a norm law written as `test`/`expect` run as a conformance scenario handler of the test host: laws register at import, a scenario runs the ones it names and projects their names. */
+/** 🧰️ Lets a norm law written as `test`/`expect` run as a conformance scenario handler of the test host: laws register at import, a scenario runs the ones it names and projects their names, and `bun test <suite>` executes every one of them (`-t <norm>` selects one). */
 import assert from "node:assert/strict";
+import * as runner from "bun:test";
 import { isDeepStrictEqual } from "node:util";
 
 type Law = { name: string; run: () => void | Promise<void> };
@@ -13,9 +14,30 @@ export function describe(name: string, body: () => void): void {
   scope.pop();
 }
 
-/** 📜️ Registers one law; the timeout argument of the bun runner is accepted and ignored. */
-export function test(name: string, run: () => void | Promise<void>, _timeoutMs?: number): void {
-  laws.push({ name: [...scope, name].join(" "), run });
+/** 🧪️ Hands a law to the bun runner when this process is one; under the test host and `bun run` the runner refuses and the law stays registered only. */
+function enlist(law: Law, timeoutMs?: number): void {
+  try {
+    runner.test(law.name, law.run, timeoutMs);
+  } catch (error) {
+    if (!String(error).includes("outside of the test runner")) throw error;
+  }
+}
+
+/** 📜️ Registers one law; the timeout applies under the bun runner. */
+export function test(name: string, run: () => void | Promise<void>, timeoutMs?: number): void {
+  const law = { name: [...scope, name].join(" "), run };
+  laws.push(law);
+  enlist(law, timeoutMs);
+}
+
+/** 🚪️ Registers a law only when `entry` is the file `bun test` was asked to run, for a module that other suites or commands also import. */
+export function entryLaw(entry: string, name: string, run: () => void | Promise<void>, timeoutMs?: number): void {
+  if (Bun.main === entry) test(name, run, timeoutMs);
+}
+
+/** 🚧️ Fails a direct `bun test` of an entry that only a command can run, instead of the runner's silent zero-test pass. */
+export function commandOnly(entry: string, command: string): void {
+  entryLaw(entry, `runs through ${command}`, () => assert.fail(`nothing was tested, run: ${command} / nichts wurde geprüft, ausführen: ${command}`));
 }
 
 type Matchers = {

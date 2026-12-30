@@ -1,0 +1,80 @@
+{
+  "unit": "node_modules/pkg",
+  "files": [
+    {
+      "path": "native.node",
+      "donor": {
+        "seed": 1,
+        "bytes": 4194304
+      },
+      "restored": {
+        "seed": 1,
+        "bytes": 4194304
+      },
+      "mode": 493,
+      "shared": true
+    },
+    {
+      "path": "deep/read-only.js",
+      "donor": {
+        "seed": 2,
+        "bytes": 65536
+      },
+      "restored": {
+        "seed": 2,
+        "bytes": 65536
+      },
+      "mode": 292,
+      "shared": true
+    },
+    {
+      "path": "same-size-other-bytes.js",
+      "donor": {
+        "seed": 3,
+        "bytes": 65536
+      },
+      "restored": {
+        "seed": 4,
+        "bytes": 65536
+      },
+      "mode": 420,
+      "shared": false
+    },
+    {
+      "path": "other-size.js",
+      "donor": {
+        "seed": 5,
+        "bytes": 65536
+      },
+      "restored": {
+        "seed": 5,
+        "bytes": 65537
+      },
+      "mode": 420,
+      "shared": false
+    },
+    {
+      "path": "only-restored.js",
+      "donor": null,
+      "restored": {
+        "seed": 6,
+        "bytes": 65536
+      },
+      "mode": 420,
+      "shared": false
+    },
+    {
+      "path": "empty",
+      "donor": {
+        "seed": 7,
+        "bytes": 0
+      },
+      "restored": {
+        "seed": 7,
+        "bytes": 0
+      },
+      "mode": 420,
+      "shared": false
+    }
+  ]
+}

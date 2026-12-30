@@ -1,0 +1,50 @@
+[
+  {
+    "name": "current file recorded after entering the queue",
+    "kinds": [
+      "file"
+    ],
+    "accept": true
+  },
+  {
+    "name": "changed file",
+    "kinds": [
+      "stale"
+    ],
+    "accept": false
+  },
+  {
+    "name": "missing file observation",
+    "kinds": [],
+    "accept": false
+  },
+  {
+    "name": "conflicting observation",
+    "kinds": [
+      "file",
+      "stale"
+    ],
+    "accept": false
+  },
+  {
+    "name": "receipt for a different file",
+    "kinds": [
+      "other"
+    ],
+    "accept": false
+  },
+  {
+    "name": "no checksum from rustc",
+    "kinds": [
+      "no-checksum"
+    ],
+    "accept": false
+  },
+  {
+    "name": "rustc used different bytes",
+    "kinds": [
+      "stale-checksum"
+    ],
+    "accept": false
+  }
+]

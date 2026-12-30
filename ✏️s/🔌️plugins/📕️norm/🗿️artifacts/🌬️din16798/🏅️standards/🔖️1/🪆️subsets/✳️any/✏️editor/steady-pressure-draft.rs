@@ -58,6 +58,8 @@ pub(crate) fn parse(text: &str) -> Option<String> {
         condition_reference: reference(condition)?,
         site_wind_weather_reference: reference(weather)?,
     };
+    for path in &evidence.paths { path.validate().ok()?; }
+    evidence.validate().ok()?;
     Some(semio_framework_pack_json::to_json_string(&evidence))
 }
 
@@ -145,6 +147,12 @@ mod tests {
             let draft = draft(&document, locale);
             assert_eq!(parse(&draft).as_deref(), Some(expected.as_str()));
             assert!(parse(&draft.lines().take(11).collect::<Vec<_>>().join("\n")).is_none());
+            for (valid, forbidden) in [("0.677", "1.677"), ("293.15", "0"), ("24", "-24")] {
+                let decimal = |text: &str| if locale == Locale::De { text.replace('.', ",") } else { text.to_owned() };
+                let wrong = draft.replace(&format!("= {}\n", decimal(valid)), &format!("= {}\n", decimal(forbidden)));
+                assert_ne!(wrong, draft, "{valid}");
+                assert!(parse(&wrong).is_none(), "{forbidden}");
+            }
         }
         assert_eq!(parse("entfernen").as_deref(), Some("null"));
     }

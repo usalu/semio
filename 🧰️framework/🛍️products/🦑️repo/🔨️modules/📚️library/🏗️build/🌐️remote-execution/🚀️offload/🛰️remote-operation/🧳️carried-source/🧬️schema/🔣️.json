@@ -52,7 +52,15 @@
     "racyMilliseconds": 2000,
     "concurrency": {"files": 32, "packs": 4},
     "timeouts": {"uploadMilliseconds": 1800000, "leaseRefreshMilliseconds": 600000},
-    "environment": {"SEMIO_OFFLOAD": "never"}
+    "environment": {"SEMIO_OFFLOAD": "never"},
+    "lighter": {
+      "arguments": {"action": "check", "parallelism": "1"},
+      "memoryMegabytes": 1536,
+      "reason": {
+        "en": "A check with one compiler makes no machine code: of 145 compiles that produced only metadata (hub, 25 to 29 December 2026, those whose entry was still in the cache) the median peak was 114 MB and the highest 671 MB, macro libraries reached 519 MB; the first carried check never showed more than 491 MB for all Cargo processes of its machine. Builds of the same crates reached 2,170 MB, so every other call keeps the declared memory.",
+        "de": "Eine Prüfung mit einem Compiler erzeugt keinen Maschinencode: Von 145 Übersetzungen, die nur Metadaten erzeugten (Hub, 25. bis 29. Dezember 2026, soweit ihr Eintrag noch im Cache lag), lag der mittlere Höchstwert bei 114 MB und der größte bei 671 MB, Makro-Bibliotheken erreichten 519 MB; die erste getragene Prüfung zeigte für alle Cargo-Prozesse ihrer Maschine nie mehr als 491 MB. Builds derselben Crates erreichten 2.170 MB, deshalb behält jeder andere Aufruf den erklärten Speicher."
+      }
+    }
   },
   "flag": "--source",
   "registration": {

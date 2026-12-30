@@ -1,0 +1,22 @@
+{"version":1,"cases":[
+{"name":"all proofs present after restart","latch":true,"pointerDurable":true,"receiptDurable":true,"receiptValidated":true,"epochMatches":true,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":true,"expected":"eligible"},
+{"name":"crash before durable receipt","latch":true,"pointerDurable":true,"receiptDurable":false,"receiptValidated":false,"epochMatches":true,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":true,"expected":"hold"},
+{"name":"crash after durable receipt without revalidation","latch":true,"pointerDurable":true,"receiptDurable":true,"receiptValidated":false,"epochMatches":true,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":true,"expected":"hold"},
+{"name":"prior accepted winner advanced","latch":true,"pointerDurable":true,"receiptDurable":true,"receiptValidated":true,"epochMatches":true,"witnessMatches":true,"cutCurrent":false,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":true,"expected":"hold"},
+{"name":"stale epoch replay","latch":true,"pointerDurable":true,"receiptDurable":true,"receiptValidated":true,"epochMatches":false,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":true,"expected":"hold"},
+{"name":"own origin missing","latch":true,"pointerDurable":true,"receiptDurable":true,"receiptValidated":true,"epochMatches":true,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":false,"quorumComplete":true,"preservedMarker":true,"expected":"hold"},
+{"name":"incomplete follower quorum","latch":true,"pointerDurable":true,"receiptDurable":true,"receiptValidated":true,"epochMatches":true,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":false,"preservedMarker":true,"expected":"hold"},
+{"name":"typed witness differs","latch":true,"pointerDurable":true,"receiptDurable":true,"receiptValidated":true,"epochMatches":true,"witnessMatches":false,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":true,"expected":"hold"},
+{"name":"readiness pointer absent","latch":true,"pointerDurable":false,"receiptDurable":true,"receiptValidated":true,"epochMatches":true,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":true,"expected":"hold"},
+{"name":"marker semantics not preserved","latch":true,"pointerDurable":true,"receiptDurable":true,"receiptValidated":true,"epochMatches":true,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":false,"expected":"hold"},
+{"name":"missing durable latch","latch":false,"pointerDurable":true,"receiptDurable":true,"receiptValidated":true,"epochMatches":true,"witnessMatches":true,"cutCurrent":true,"ownOriginCovered":true,"quorumComplete":true,"preservedMarker":true,"expected":"hold"}
+],"traces":[
+{"name":"crash before durable receipt","steps":["pointer","crash","verify"],"expected":"hold"},
+{"name":"receipt cannot predate durable pointer","steps":["receipt","pointer","verify"],"expected":"hold"},
+{"name":"restart must revalidate durable receipt","steps":["pointer","receipt","verify","crash"],"expected":"hold"},
+{"name":"restart revalidates receipt and current cut","steps":["pointer","receipt","verify","crash","verify"],"expected":"eligible"},
+{"name":"winner advances after initial verification","steps":["pointer","receipt","verify","winner-advanced"],"expected":"hold"},
+{"name":"stale epoch after crash","steps":["pointer","receipt","crash","stale-epoch","verify"],"expected":"hold"},
+{"name":"own origin disappears","steps":["pointer","receipt","verify","own-missing"],"expected":"hold"},
+{"name":"follower quorum incomplete","steps":["pointer","receipt","verify","quorum-lost"],"expected":"hold"}
+]}

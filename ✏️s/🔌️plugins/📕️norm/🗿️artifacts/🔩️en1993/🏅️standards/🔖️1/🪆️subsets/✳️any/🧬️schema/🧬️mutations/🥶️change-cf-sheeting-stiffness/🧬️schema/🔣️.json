@@ -31,6 +31,7 @@
     },
     "newSheetingStiffness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Sheeting rotational stiffness C_D,C",

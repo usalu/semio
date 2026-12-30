@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/gmodg-26-airtightness/schema.json",
-  "title": "Airtightness test at 50 Pa",
-  "description": "Measured airflows of the test subject and the documented basis for using the result under GModG §26.",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/gmodg-26-airtightness/schema.json",
+  "title": "PressureTest",
+  "description": "Airtightness test at 50 Pa: measured airflows of the test subject and the documented basis for using the result under GModG §26.",
   "type": "object",
   "additionalProperties": false,
   "required": [

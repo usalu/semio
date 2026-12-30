@@ -1,0 +1,34 @@
+{
+  "key": "https://draw.example/__semio/verified",
+  "initialEpoch": 24,
+  "inflated": [
+    0,
+    97,
+    115,
+    109,
+    1,
+    0,
+    0,
+    0,
+    8
+  ],
+  "scenarios": [
+    {
+      "name": "compressed bytes",
+      "representation": "compressed"
+    },
+    {
+      "name": "inflated bytes",
+      "representation": "inflated"
+    },
+    {
+      "name": "changed bytes",
+      "representation": "damaged"
+    },
+    {
+      "name": "a replacement page",
+      "representation": "compressed",
+      "reload": true
+    }
+  ]
+}

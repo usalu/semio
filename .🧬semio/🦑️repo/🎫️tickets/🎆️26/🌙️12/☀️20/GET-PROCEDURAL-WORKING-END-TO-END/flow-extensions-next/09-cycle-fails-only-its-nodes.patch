@@ -1,0 +1,475 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧭️graph-index/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧭️graph-index/🦀️.rs
+@@ -80,6 +80,76 @@
+             at += 1;
+         }
+         start
++    }
++
++    /// 🔁️ The widgets of each cycle: the strongly connected groups of two or more widgets and every widget wired to itself,
++    /// members and groups sorted by id.
++    ///
++    /// @see `../🧪️tests/🔬️graph-index/🧫️fixtures/🔣️.json`
++    pub fn cycles(&self) -> Vec<Vec<&'a str>> {
++        let mut ids = BTreeMap::<&'a str, usize>::new();
++        let mut names: Vec<&'a str> = Vec::new();
++        let mut next: Vec<Vec<usize>> = Vec::new();
++        for at in 0..self.synapses.len() {
++            let wire = self.visit(at);
++            let mut end = |id: &'a str| {
++                *ids.entry(id).or_insert_with(|| {
++                    names.push(id);
++                    next.push(Vec::new());
++                    names.len() - 1
++                })
++            };
++            let (from, to) = (end(wire.from.as_str()), end(wire.to.as_str()));
++            next[from].push(to);
++        }
++        let count = names.len();
++        let (mut order, mut low, mut open) = (vec![0usize; count], vec![0usize; count], vec![false; count]);
++        let mut serial = 0usize;
++        let mut path: Vec<usize> = Vec::new();
++        let mut stack: Vec<(usize, usize)> = Vec::new();
++        let mut cycles: Vec<Vec<&'a str>> = Vec::new();
++        for root in 0..count {
++            if order[root] != 0 {
++                continue;
++            }
++            stack.push((root, 0));
++            while let Some(&(node, edge)) = stack.last() {
++                if order[node] == 0 {
++                    serial += 1;
++                    order[node] = serial;
++                    low[node] = serial;
++                    open[node] = true;
++                    path.push(node);
++                }
++                if let Some(&to) = next[node].get(edge) {
++                    let top = stack.len() - 1;
++                    stack[top].1 += 1;
++                    if order[to] == 0 {
++                        stack.push((to, 0));
++                    } else if open[to] {
++                        low[node] = low[node].min(order[to]);
++                    }
++                    continue;
++                }
++                stack.pop();
++                if let Some(&(parent, _)) = stack.last() {
++                    low[parent] = low[parent].min(low[node]);
++                }
++                if low[node] != order[node] {
++                    continue;
++                }
++                let start = path.iter().rposition(|&member| member == node).expect("a visited node is on the path");
++                let group = path.split_off(start);
++                group.iter().for_each(|&member| open[member] = false);
++                if group.len() > 1 || next[node].contains(&node) {
++                    let mut members: Vec<&'a str> = group.iter().map(|&member| names[member]).collect();
++                    members.sort_unstable();
++                    cycles.push(members);
++                }
++            }
++        }
++        cycles.sort_unstable();
++        cycles
+     }
+ 
+     /// 🚫️ The wires the graph draws: taken in graph order, a wire that would close a cycle over the ones already taken is left out.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧪️tests/🔬️graph-index/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧪️tests/🔬️graph-index/🦀️.rs
+@@ -76,6 +76,7 @@
+         let index = FlowGraphIndex::new(&[], &wires);
+         assert_eq!(refused(&wires, &index.acyclic_wires()), numbers(&row["refused"]), "{}", row["name"]);
+         assert_eq!(index.reach(texts(&row["start"])), texts(&row["reached"]), "{}", row["name"]);
++        assert_eq!(index.cycles(), row["cycles"].as_array().unwrap().iter().map(|cycle| cycle.as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>()).collect::<Vec<_>>(), "{}", row["name"]);
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧪️tests/🔬️graph-index/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧪️tests/🔬️graph-index/🧫️fixtures/🔣️.json
+@@ -18,6 +18,7 @@
+      "d"
+     ]
+    ],
++   "cycles": [],
+    "start": [
+     "b"
+    ],
+@@ -44,6 +45,7 @@
+      "a"
+     ]
+    ],
++   "cycles": [["a", "b", "c"]],
+    "start": [
+     "c"
+    ],
+@@ -68,6 +70,7 @@
+      "b"
+     ]
+    ],
++   "cycles": [["a"]],
+    "start": [
+     "a"
+    ],
+@@ -91,6 +94,7 @@
+      "a"
+     ]
+    ],
++   "cycles": [["a", "b"]],
+    "start": [
+     "b"
+    ],
+@@ -118,6 +122,7 @@
+      "c"
+     ]
+    ],
++   "cycles": [],
+    "start": [
+     "a"
+    ],
+@@ -152,6 +157,7 @@
+      "a"
+     ]
+    ],
++   "cycles": [["a", "b", "c", "d"]],
+    "start": [
+     "c",
+     "b"
+@@ -190,6 +196,7 @@
+      "a"
+     ]
+    ],
++   "cycles": [["a", "b", "c", "d"]],
+    "start": [
+     "e"
+    ],
+@@ -228,6 +235,7 @@
+      "a"
+     ]
+    ],
++   "cycles": [["a", "b", "c"]],
+    "start": [
+     "a"
+    ],
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧪️tests/🔬️graph-index/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧪️tests/🔬️graph-index/🟦️.test.ts
+@@ -66,6 +66,15 @@
+   return found;
+ }
+ 
++function cyclesByGraphlib(wires: readonly Wire[]): string[][] {
++  const graph = new Graph();
++  for (const [from, to] of wires) graph.setEdge(from, to);
++  return alg
++    .findCycles(graph)
++    .map((cycle) => [...cycle].sort())
++    .sort((left, right) => left[0]!.localeCompare(right[0]!));
++}
++
+ function rankedAdmission(wires: readonly Wire[]): { refused: number[]; visits: number } {
+   const ids = new Map<string, number>();
+   const id = (name: string) => ids.get(name) ?? ids.set(name, ids.size).get(name)!;
+@@ -142,6 +151,7 @@
+       expect([row.name, refusedByGraphlib(wires)]).toEqual([row.name, row.refused]);
+       expect([row.name, rankedAdmission(wires).refused]).toEqual([row.name, row.refused]);
+       expect([row.name, reachedByGraphlib(wires, row.start)]).toEqual([row.name, row.reached]);
++      expect([row.name, cyclesByGraphlib(wires)]).toEqual([row.name, row.cycles]);
+     }
+   });
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
+@@ -235,8 +235,30 @@
+         let fixture = Self::raw_dag_snapshot(host_snapshot,kind_infos);
+         let (nodes, edges) = dag_host_snapshot_execution_rows(&fixture);
+         let mut tree = Self::tree_from_dag(&nodes, &edges);
++        Self::refuse_cycles(&mut tree, &semio_framework_artifact_flow_flow::FlowGraphIndex::new(host_snapshot.widgets(), host_snapshot.synapses()).cycles());
+         neural::insert_conversions(&mut tree, &|kind| kind_infos.get(kind), &semio_os_flow_operators::flow_conversion_between);
+         tree
++    }
++
++    /// 🔁️ Turns every member of a cycle into a node that has already failed and names its cycle: the nodes outside evaluate,
++    /// and a node behind a cycle reports the cycle as its root cause.
++    ///
++    /// @see `🧫️fixtures/🔁️cycles/🔣️.json`
++    pub fn refuse_cycles(tree: &mut Tree, cycles: &[Vec<&str>]) {
++        for cycle in cycles {
++            let names = cycle.join(", ");
++            for neuron in tree.neurons.iter_mut().filter(|neuron| cycle.contains(&neuron.id.as_str())) {
++                let failed = Dictionary::new()
++                    .insert("error", NeuralValue::Atom(Atom::String(format!("cycle among nodes {names}"))))
++                    .insert(neural::FAULT_KEY, NeuralValue::Dictionary(neural::fault("cycleAmong", &[("nodes", &names)])));
++                std::mem::replace(&mut neuron.params, failed).retire_cold();
++                neuron.kind = INPUT_KIND.to_string();
++                if let Some(nested) = neuron.tree.take() {
++                    nested.retire_cold();
++                }
++            }
++        }
++        tree.synapses.retain(|synapse| !cycles.iter().flatten().any(|member| *member == synapse.to));
+     }
+ 
+     // #region 🔗️DagTreeConversion
+@@ -295,3 +317,7 @@
+     // #endregion 🔗️DagTreeConversion
+     // #endregion 🌳️TreeBuilding
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🔁️cycles/🦀️.rs"]
++mod cycle_laws;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧩️function/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧩️function/🦀️.rs
+@@ -105,7 +105,7 @@
+ pub const FAULT_KEY: &str = "$fault";
+ 
+ /// 🔖️ Every code the engine gives a failure it words itself. Texts of an operator carry none.
+-pub const FAULT_CODES: [&str; 23] = ["sourceFailed", "noChannel", "unknownKind", "missingInput", "cardinality", "mixedList", "cycle", "unknownFunction", "unknownMode", "recursionLimit", "maximumRange", "roundLimit", "whenBoolean", "itemsList", "mappedItems", "mappedDepth", "missingOutput", "keepBoolean", "againBoolean", "stateMissing", "item", "round", "omitted"];
++pub const FAULT_CODES: [&str; 24] = ["sourceFailed", "noChannel", "unknownKind", "missingInput", "cardinality", "mixedList", "cycle", "cycleAmong", "unknownFunction", "unknownMode", "recursionLimit", "maximumRange", "roundLimit", "whenBoolean", "itemsList", "mappedItems", "mappedDepth", "missingOutput", "keepBoolean", "againBoolean", "stateMissing", "item", "round", "omitted"];
+ 
+ /// 🏷️ The fault of one `code` with its arguments.
+ pub fn fault(code: &str, arguments: &[(&str, &str)]) -> Dictionary {
+@@ -188,9 +188,10 @@
+     Some(Value::Dictionary(Dictionary::with_schema("error").insert("message", text(message)).insert("source", text(origin.unwrap_or(source)))))
+ }
+ 
+-/// 🗒️ Whether a recorded parameter is document metadata: every `$` key except the dictionary schema, never an input.
++/// 🗒️ Whether a recorded parameter is document metadata: every `$` key except the dictionary schema and the fault of a node that
++/// has already failed, never an input.
+ pub fn is_metadata(key: &str) -> bool {
+-    key.starts_with('$') && key != SCHEMA_KEY
++    key.starts_with('$') && key != SCHEMA_KEY && key != FAULT_KEY
+ }
+ 
+ /// 🏷️ The channel a boundary neuron stands for.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧯️error-words/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧯️error-words/🔣️.json
+@@ -32,6 +32,10 @@
+       "en": "The wires form a cycle",
+       "de": "Die Verbindungen bilden einen Kreis"
+     },
++    "cycleAmong": {
++      "en": "The wires form a cycle between the nodes {nodes}",
++      "de": "Die Verbindungen bilden einen Kreis zwischen den Knoten {nodes}"
++    },
+     "unknownFunction": {
+       "en": "The function `{name}` does not exist",
+       "de": "Die Funktion `{name}` gibt es nicht"
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧯️error-words/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧯️error-words/🧪️tests/🧫️fixtures/🔣️.json
+@@ -31,6 +31,19 @@
+       "de": "Knoten `rec` ist gescheitert: Die Funktion ruft sich tiefer als 256 Ebenen auf"
+     },
+     {
++      "id": "behind-a-cycle",
++      "fault": {
++        "code": "sourceFailed",
++        "node": "a",
++        "cause": {
++          "code": "cycleAmong",
++          "nodes": "a, b"
++        }
++      },
++      "en": "Node `a` failed: The wires form a cycle between the nodes a, b",
++      "de": "Knoten `a` ist gescheitert: Die Verbindungen bilden einen Kreis zwischen den Knoten a, b"
++    },
++    {
+       "id": "deleted-function",
+       "fault": {
+         "code": "unknownFunction",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧪️tests/⚖️input-law/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧪️tests/⚖️input-law/🟦️.ts
+@@ -17,7 +17,7 @@
+ const isDict = (value: unknown): value is Dict => typeof value === "object" && value !== null && !Array.isArray(value);
+ const schemaOf = (value: unknown): string => (Array.isArray(value) ? "list" : isDict(value) && typeof value["$schema"] === "string" ? value["$schema"] : "");
+ const failureOf = (output: Dict): string | undefined => (typeof output["error"] === "string" && Object.keys(output).every((key) => key === "error" || key === "source") ? output["error"] : undefined);
+-const literals = (node: Node, wired: Set<string>): Dict => Object.fromEntries(Object.entries(node.params).filter(([key]) => !wired.has(key) && (key === "$schema" || !key.startsWith("$"))));
++const literals = (node: Node, wired: Set<string>): Dict => Object.fromEntries(Object.entries(node.params).filter(([key]) => !wired.has(key) && (key === "$schema" || key === "$fault" || !key.startsWith("$"))));
+ 
+ const collects = (cardinality: string, types: string[]): boolean => cardinality !== "!" && cardinality !== "?" && cardinality !== "1" && types.includes("list");
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🧪️tests/🔁️cycles/🦀️.rs
+@@ -0,0 +1,24 @@
++//! 🔁️ A cycle fails only its own nodes: they keep their wires out, lose their wires in and name their cycle.
++
++use super::*;
++
++#[test]
++fn every_shared_cycle_fails_its_members_and_keeps_the_other_wires() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    let text = |value: &serde_json::Value| value.as_str().unwrap().to_string();
++    for row in fixture["cases"].as_array().unwrap() {
++        let neurons = row["nodes"].as_array().unwrap().iter().map(|id| Neuron { id: text(id), kind: "test.echo".to_string(), params: Dictionary::new(), tree: None }).collect();
++        let synapses = row["wires"].as_array().unwrap().iter().enumerate().map(|(index, ends)| Synapse { id: format!("w{index}"), from: text(&ends[0]), to: text(&ends[1]), from_port: "out".to_string(), to_port: "a".to_string() }).collect();
++        let mut tree = Tree { neurons, synapses };
++        let cycles: Vec<Vec<&str>> = row["cycles"].as_array().unwrap().iter().map(|cycle| cycle.as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect()).collect();
++        FlowHost::refuse_cycles(&mut tree, &cycles);
++        let kept: Vec<[&str; 2]> = tree.synapses.iter().map(|synapse| [synapse.from.as_str(), synapse.to.as_str()]).collect();
++        assert_eq!(serde_json::json!(kept), row["kept"], "{}", row["name"]);
++        for neuron in &tree.neurons {
++            let message = neuron.params.get("error").and_then(NeuralValue::as_atom).and_then(Atom::as_str);
++            assert_eq!(message, row["errors"][neuron.id.as_str()].as_str(), "{} {}", row["name"], neuron.id);
++            assert_eq!(neuron.kind == INPUT_KIND, message.is_some(), "{} {}", row["name"], neuron.id);
++        }
++        tree.retire_cold();
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🧪️tests/🔁️cycles/🧫️fixtures/🔣️.json
+@@ -0,0 +1,153 @@
++{
++  "cases": [
++    {
++      "name": "no cycle",
++      "nodes": [
++        "a",
++        "b"
++      ],
++      "wires": [
++        [
++          "a",
++          "b"
++        ]
++      ],
++      "cycles": [],
++      "kept": [
++        [
++          "a",
++          "b"
++        ]
++      ],
++      "errors": {}
++    },
++    {
++      "name": "a cycle beside an independent chain",
++      "nodes": [
++        "a",
++        "b",
++        "c",
++        "d",
++        "e"
++      ],
++      "wires": [
++        [
++          "a",
++          "b"
++        ],
++        [
++          "b",
++          "a"
++        ],
++        [
++          "b",
++          "c"
++        ],
++        [
++          "d",
++          "e"
++        ]
++      ],
++      "cycles": [
++        [
++          "a",
++          "b"
++        ]
++      ],
++      "kept": [
++        [
++          "b",
++          "c"
++        ],
++        [
++          "d",
++          "e"
++        ]
++      ],
++      "errors": {
++        "a": "cycle among nodes a, b",
++        "b": "cycle among nodes a, b"
++      }
++    },
++    {
++      "name": "a node wired to itself",
++      "nodes": [
++        "a",
++        "b"
++      ],
++      "wires": [
++        [
++          "a",
++          "a"
++        ],
++        [
++          "a",
++          "b"
++        ]
++      ],
++      "cycles": [
++        [
++          "a"
++        ]
++      ],
++      "kept": [
++        [
++          "a",
++          "b"
++        ]
++      ],
++      "errors": {
++        "a": "cycle among nodes a"
++      }
++    },
++    {
++      "name": "two separate cycles",
++      "nodes": [
++        "a",
++        "b",
++        "c",
++        "d",
++        "e"
++      ],
++      "wires": [
++        [
++          "e",
++          "a"
++        ],
++        [
++          "a",
++          "b"
++        ],
++        [
++          "b",
++          "a"
++        ],
++        [
++          "c",
++          "d"
++        ],
++        [
++          "d",
++          "c"
++        ]
++      ],
++      "cycles": [
++        [
++          "a",
++          "b"
++        ],
++        [
++          "c",
++          "d"
++        ]
++      ],
++      "kept": [],
++      "errors": {
++        "a": "cycle among nodes a, b",
++        "b": "cycle among nodes a, b",
++        "c": "cycle among nodes c, d",
++        "d": "cycle among nodes c, d"
++      }
++    }
++  ]
++}

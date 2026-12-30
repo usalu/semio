@@ -1,0 +1,253 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs
+@@ -20,6 +20,8 @@
+ pub mod apply;
+ #[path = "🎟️lease/🦀️.rs"]
+ pub mod lease;
++#[path = "🔗️released/🦀️.rs"]
++pub mod released;
+ #[path = "🌊️watch/🦀️.rs"]
+ pub mod watch;
+ #[path = "🧽️prune/🦀️.rs"]
+@@ -168,6 +170,8 @@
+     }
+     total
+ }
++
++fn released_of(report: &mut Report, path: &Path) -> u64 { report.links.release(path, number("maximumEntriesPerUnit")) }
+ 
+ fn siblings(profile: &Path, hash: &str) -> Vec<PathBuf> {
+     let needle = format!("-{hash}");
+@@ -275,14 +279,14 @@
+     let whole = idle_sessions(profile, options.now_ms);
+     let lane = || id.map_or_else(|| base.display().to_string(), str::to_owned);
+     for session in &whole {
+-        let bytes = allocated(session);
++        let bytes = released_of(report, session);
+         if !options.dry_run && semio_framework_repo_removal_door::remove_dir_all(session, "unit-hashes").is_err() { report.held += 1; continue; }
+         report.sessions += 1;
+         report.freed_bytes += bytes;
+         report.lanes.entry(lane()).or_default().1 += bytes;
+     }
+     for (session, lock) in superseded_sessions(profile, options.now_ms, &whole) {
+-        let bytes = allocated(&session) + allocated(&lock);
++        let bytes = released_of(report, &session) + released_of(report, &lock);
+         if !options.dry_run {
+             if semio_framework_repo_removal_door::remove_dir_all(&session, "unit-hashes").is_err() { report.held += 1; continue; }
+             let _ = std::fs::remove_file(&lock);
+@@ -304,14 +308,15 @@
+     }
+     let plan = plan_session_cap(&rows.iter().map(|row| row.2.clone()).collect::<Vec<_>>(), options.now_ms, number("supersededSessionIdleMilliseconds"), number("incrementalProfileBudgetBytes"));
+     for name in plan {
+-        let Some((session, lock, row)) = rows.iter().find(|row| row.2.name == name) else { continue };
++        let Some((session, lock, _)) = rows.iter().find(|row| row.2.name == name) else { continue };
++        let bytes = released_of(report, session) + released_of(report, lock);
+         if !options.dry_run {
+             if semio_framework_repo_removal_door::remove_dir_all(session, "unit-hashes").is_err() { report.held += 1; continue; }
+             let _ = std::fs::remove_file(lock);
+         }
+         report.sessions += 1;
+-        report.freed_bytes += row.bytes;
+-        report.lanes.entry(id.map_or_else(|| base.display().to_string(), str::to_owned)).or_default().1 += row.bytes;
++        report.freed_bytes += bytes;
++        report.lanes.entry(id.map_or_else(|| base.display().to_string(), str::to_owned)).or_default().1 += bytes;
+     }
+ }
+ 
+@@ -351,6 +356,7 @@
+     pub cancelled: bool,
+     pub lanes: BTreeMap<String, (usize, u64)>,
+     pub held_names: Vec<String>,
++    pub links: released::Links,
+ }
+ 
+ fn lane_of(store: &Path, base: &Path) -> Option<String> {
+@@ -393,7 +399,7 @@
+                 if matches!(lock, Grip::Held) { report.held += 1; continue; }
+                 let hash = unit.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+                 let extra = siblings(&profile, &hash);
+-                let bytes = allocated(unit) + extra.iter().map(|path| allocated(path)).sum::<u64>();
++                let bytes = released_of(&mut report, unit) + extra.iter().map(|path| released_of(&mut report, path)).sum::<u64>();
+                 if !options.dry_run {
+                     if cfg!(windows) { drop(lock); }
+                     if semio_framework_repo_removal_door::remove_dir_all(unit, "unit-hashes").is_err() { report.held += 1; continue; }
+@@ -514,7 +520,7 @@
+             let Ok(facts) = std::fs::symlink_metadata(&path) else { continue };
+             if facts.is_dir() { stack.push(path); continue; }
+             #[cfg(unix)]
+-            let bytes = { use std::os::unix::fs::MetadataExt; facts.blocks() * 512 / facts.nlink().max(1) };
++            let bytes = { use std::os::unix::fs::MetadataExt; facts.blocks() * 512 };
+             #[cfg(not(unix))]
+             let bytes = facts.len();
+             let mtime_ms = facts.modified().ok().and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map_or(0, |elapsed| elapsed.as_millis() as u64);
+@@ -556,14 +562,15 @@
+         for batch in rows.chunks(number("temporariesBatchFiles") as usize) {
+             if (options.cancelled)() { report.cancelled = true; break; }
+             if !options.dry_run && done > 0 && enough() { break; }
+-            if options.dry_run { gained.0 += batch.len(); gained.1 += batch.iter().map(|row| row.bytes).sum::<u64>(); done += batch.len(); continue; }
++            if options.dry_run { gained.0 += batch.len(); gained.1 += batch.iter().map(|row| released_of(&mut report, Path::new(&row.path))).sum::<u64>(); done += batch.len(); continue; }
+             let mut holders = lanes::holder_starts(paths);
+             if compiler_active(store, &lane.id) { holders.push(None); }
+             let cutoff = temporaries_cutoff(&holders, options.now_ms, pressure);
+             for row in batch {
+                 let fresh = std::fs::symlink_metadata(&row.path).ok().and_then(|facts| facts.modified().ok()).and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map(|elapsed| elapsed.as_millis() as i128);
+                 if !matches!((fresh, cutoff), (Some(fresh), Some(cutoff)) if fresh < cutoff) { continue; }
+-                if std::fs::remove_file(&row.path).is_ok() { gained.0 += 1; gained.1 += row.bytes; }
++                let bytes = released_of(&mut report, Path::new(&row.path));
++                if std::fs::remove_file(&row.path).is_ok() { gained.0 += 1; gained.1 += bytes; }
+             }
+             done += batch.len();
+             (options.progress)(done, total, &lane.id);
+@@ -657,16 +664,17 @@
+         if matches!(lock, Grip::Held) { report.held += 1; continue; }
+         let hash = unit_path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+         let extra = siblings(profile, &hash);
++        let bytes = released_of(&mut report, unit_path) + extra.iter().map(|path| released_of(&mut report, path)).sum::<u64>();
+         if !options.dry_run {
+             if cfg!(windows) { drop(lock); }
+             if semio_framework_repo_removal_door::remove_dir_all(unit_path, "unit-hashes").is_err() { report.held += 1; continue; }
+             for path in extra { let _ = if path.is_dir() { semio_framework_repo_removal_door::remove_dir_all(&path, "unit-hashes") } else { std::fs::remove_file(&path) }; }
+         }
+         report.removed += 1;
+-        report.freed_bytes += unit.bytes;
++        report.freed_bytes += bytes;
+         let row = report.lanes.entry(lane.clone()).or_default();
+         row.0 += 1;
+-        row.1 += unit.bytes;
++        row.1 += bytes;
+     }
+     report
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🔗️released/🦀️.rs
+@@ -0,0 +1,41 @@
++//! 🔗️ The bytes a removal gives back: a file with more than one link counts once, and only when its last link goes.
++//! Cases: `🧪️tests/🔣️.json`; independent implementation: `🧪️tests/🐍️.py`.
++
++use std::collections::{HashMap, HashSet};
++use std::path::Path;
++
++/// 🔗️ The links one collection has given up so far, per file.
++#[derive(Debug, Default, Clone)]
++pub struct Links {
++    given: HashMap<(u64, u64), u64>,
++    counted: HashSet<(u64, u64)>,
++}
++
++impl Links {
++    /// 🧮️ The bytes that removing `path` adds to what the collection gives back; called before the removal (or instead of it in a dry run), over at most `limit` entries.
++    pub fn release(&mut self, path: &Path, limit: u64) -> u64 {
++        let (mut total, mut seen, mut stack) = (0u64, 0u64, vec![path.to_path_buf()]);
++        while let Some(next) = stack.pop() {
++            let Ok(facts) = std::fs::symlink_metadata(&next) else { continue };
++            total += self.entry(&facts);
++            seen += 1;
++            if seen > limit { break; }
++            if facts.is_dir() { stack.extend(std::fs::read_dir(&next).into_iter().flatten().flatten().map(|entry| entry.path())); }
++        }
++        total
++    }
++
++    #[cfg(unix)]
++    fn entry(&mut self, facts: &std::fs::Metadata) -> u64 {
++        use std::os::unix::fs::MetadataExt;
++        let bytes = facts.blocks() * 512;
++        if facts.is_dir() || facts.nlink() < 2 { return bytes; }
++        let file = (facts.dev(), facts.ino());
++        let given = self.given.entry(file).or_default();
++        *given += 1;
++        if *given >= facts.nlink() && self.counted.insert(file) { bytes } else { 0 }
++    }
++
++    #[cfg(not(unix))]
++    fn entry(&mut self, facts: &std::fs::Metadata) -> u64 { facts.len() }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🔗️released/🧪️tests/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "description": "Removal steps over a tree with hard links: each step counts its own directories and the files whose last link it gives up; a file is counted once. `counts` names one path per counted file.",
++  "files": { "a/one": 5000, "a/two": 100, "a/alone": 9000 },
++  "links": { "b/one": "a/one", "a/again": "a/two", "c/alone": "a/alone" },
++  "steps": [
++    { "release": "a", "counts": ["a/two"] },
++    { "release": "b", "counts": ["b/one"] }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🔗️released/🧪️tests/🐍️.py
+@@ -0,0 +1,41 @@
++"""🔗️ Independent implementation of the released bytes of a removal, over the shared cases."""
++import json, os, pathlib, shutil, tempfile
++
++cases = json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
++
++
++def build(root):
++    for name, size in cases["files"].items():
++        (root / name).parent.mkdir(parents=True, exist_ok=True)
++        (root / name).write_bytes(b"x" * size)
++    for name, target in cases["links"].items():
++        (root / name).parent.mkdir(parents=True, exist_ok=True)
++        os.link(root / target, root / name)
++
++
++def release(path, given, counted):
++    total = 0
++    for folder, _, names in os.walk(path):
++        total += os.lstat(folder).st_blocks * 512
++        for name in names:
++            facts = os.lstat(os.path.join(folder, name))
++            identity = (facts.st_dev, facts.st_ino)
++            given[identity] = given.get(identity, 0) + 1
++            if given[identity] >= facts.st_nlink and identity not in counted:
++                counted.add(identity)
++                total += facts.st_blocks * 512
++    return total
++
++
++for removing in (False, True):
++    with tempfile.TemporaryDirectory() as base:
++        root = pathlib.Path(base)
++        build(root)
++        given, counted = {}, set()
++        for step in cases["steps"]:
++            expected = sum(os.lstat(root / name).st_blocks * 512 for name in step["counts"]) + os.lstat(root / step["release"]).st_blocks * 512
++            actual = release(root / step["release"], given, counted)
++            assert actual == expected, (removing, step, actual, expected)
++            if removing:
++                shutil.rmtree(root / step["release"])
++print("released bytes: %d steps agree, dry and removing" % len(cases["steps"]))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧪️tests/🦀️.rs
+@@ -1597,3 +1597,30 @@
+     assert!(apply::list_lanes(&root, now + fresh + 1).remove(0).bytes >= first + 100_000);
+     std::fs::remove_dir_all(&root).unwrap();
+ }
++
++#[cfg(unix)]
++#[test]
++fn a_file_with_several_links_counts_once_when_its_last_link_goes() {
++    use std::os::unix::fs::MetadataExt;
++    let cases: serde_json::Value = serde_json::from_str(include_str!("../🔗️released/🧪️tests/🔣️.json")).unwrap();
++    for removing in [false, true] {
++        let root = std::env::temp_dir().join(format!("semio-released-{}-{removing}", std::process::id()));
++        for (name, size) in cases["files"].as_object().unwrap() {
++            std::fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
++            std::fs::write(root.join(name), vec![b'x'; size.as_u64().unwrap() as usize]).unwrap();
++        }
++        for (name, target) in cases["links"].as_object().unwrap() {
++            std::fs::create_dir_all(root.join(name).parent().unwrap()).unwrap();
++            std::fs::hard_link(root.join(target.as_str().unwrap()), root.join(name)).unwrap();
++        }
++        let blocks = |name: &str| std::fs::symlink_metadata(root.join(name)).unwrap().blocks() * 512;
++        let mut links = semio_framework_repo_cargo_unit_hashes::released::Links::default();
++        for step in cases["steps"].as_array().unwrap() {
++            let folder = step["release"].as_str().unwrap();
++            let expected = blocks(folder) + step["counts"].as_array().unwrap().iter().map(|name| blocks(name.as_str().unwrap())).sum::<u64>();
++            assert_eq!(links.release(&root.join(folder), 1000), expected, "{step} removing={removing}");
++            if removing { std::fs::remove_dir_all(root.join(folder)).unwrap(); }
++        }
++        std::fs::remove_dir_all(&root).unwrap();
++    }
++}

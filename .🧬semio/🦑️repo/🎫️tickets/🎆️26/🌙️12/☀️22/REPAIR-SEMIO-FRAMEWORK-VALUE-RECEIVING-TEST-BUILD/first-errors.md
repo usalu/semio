@@ -1,0 +1,25 @@
+# 🩹 First Errors of `semio-framework-value-receiving` (tests)
+
+Workspace `🧰️framework/Cargo.toml`, revision `tree-20261222T0000`, checked on g1-m02 at 2026-12-22T06:03:41Z.
+
+Reproduce: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/Cargo.toml --jobs 4 -p semio-framework-value-native-array-backing -p semio-framework-value-native-clone-engine -p semio-framework-value-dynamic-clone-tests -p semio-framework-value-paged-clone -p semio-framework-value-native-clone-backing -p semio-framework-value-native-cursor-backing -p semio-framework-value-original-slot -p semio-framework-value-clone-source -p semio-framework-value-clone-source-testing -p semio-framework-value-clone-source-lease -p semio-framework-value-retained-map-edit -p semio-framework-value-retained-map -p semio-framework-value-native-bounded-ordering -p semio-framework-value-retained-clone-integration -p semio-framework-value-retained-clone -p semio-framework-value-retained-clone-tests -p semio-framework-value-clone-selection -p semio-framework-value-schema -p semio-framework-value-derive-root -p semio-framework-value-native-sorted -p semio-framework-value-dictionary -p semio-framework-value-receiving -p semio-framework-pack-async -p semio-framework-pack-error`
+
+## Error 1 (🔨️modules/🌱️value/🫴️receiving/📦️packages/🦀️rust/../../🦀️.rs:239)
+
+```text
+error[E0061]: this method takes 2 arguments but 1 argument was supplied
+   --> 🔨️modules/🌱️value/🫴️receiving/📦️packages/🦀️rust/../../🦀️.rs:239:1011
+    |
+239 | ...erve_retirement_allocations(||owner.step(&mut effect))};work.claim_performed_for_action(action,&mut receipt).unwrap();let seen=w...
+    |                                        ^^^^ ----------- argument #1 of type `usize` is missing
+    |
+note: method defined here
+   --> 🔨️modules/🌱️value/♻️retirement/📦️packages/🦀️rust/../../🎮️controlled/🦀️.rs:192:12
+    |
+192 |     pub fn step(&mut self,body:usize,effect:&mut crate::RetainedAllocationEffect<'_>)->crate::OriginalRetirementPoll{self.core.step...
+    |            ^^^^
+help: provide the argument
+    |
+239 |  fn close_pair_owner<T:crate::retirement::RetireOwned>(value:T){let grant=crate::RetainedCloneGrant{maximum_items:1024,maximum_copy_bytes:65536,maximum_capacity_bytes:65536,maximum_release_bytes:65536,maximum_depth:64};let mut owner=crate::retirement::controlled::ControlledRetirement::new(value).ok().unwrap();let mut authority=semio_framework_value_control_contract::OriginalWorkAuthority::new(PairWork);authority.with_loan(&mut (),|loan|{let mut loan=loan.reborrow();let mut work=semio_framework_value_control_contract::OriginalWork::empty();work.recipient=Some(&mut loan);while !owner.terminal_is_empty(){let(mut action,mut receipt,mut proof,mut actual)=(None,None,None,None);assert_eq!(work.prepare_for_action(u64::MAX,&mut action).unwrap(),Some(true));work.issue_performed_for_action(action,&mut receipt).unwrap();let(result,heap)={let mut effect=crate::RetainedAllocationEffect::new(grant,u64::MAX,&mut actual,receipt.as_mut().unwrap());crate::allocation_testing::observe_retirement_allocations(||owner.step(/* usize */, &mut effect))};work.claim_performed_for_action(action,&mut receipt).unwrap();let seen=work.performed_seen_for_action(action).unwrap();let measured=work.performed_total_for_action(action).unwrap();assert_eq!(result.work(),measured);if seen{let mut partial_output=None;assert!(work.settle_partial_for_action_into(action,&mut partial_output).unwrap());drop(partial_output.take().unwrap());assert!(work.commit_for_action(measured,action,&mut proof).unwrap());work.finish_for_action(&mut proof,&mut action).unwrap()}else{work.cancel_for_action(&mut action).unwrap()}match result{semio_framework_value_control_contract::RetainedWorkPoll::Pending{..}=>{},semio_framework_value_control_contract::RetainedWorkPoll::Complete(turn)=>{turn.result.unwrap();}}assert_eq!(heap.0,actual.unwrap_or(0));}}).unwrap();assert!(!authority.has_live_actions())}
+    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ++++++++++++
+```

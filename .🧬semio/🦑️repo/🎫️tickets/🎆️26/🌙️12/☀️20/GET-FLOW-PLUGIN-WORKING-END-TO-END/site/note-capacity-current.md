@@ -1,0 +1,3 @@
+# Note capacity at 05:09 UTC
+
+Read-only repo capacity status reported an enforced critical memory guard, Note pid 4288 with a 768 MB command grant and 973 MB Cargo growth, 2,257 MB observed, and a separate active Forms pid 75085 with a 768 MB command grant and 1,480 MB Cargo growth. The large MCP pid 67653 remains a live interactive-service grant in another agent session, with 3,072 MB observed; the available status does not establish that it is abandoned. The capacity owner reclaims dead-process grants automatically and admits queued work when the host satisfies its normal policy. No supported safe intervention against those active owners was established. Wait for normal progress or a typed refusal and inspect that evidence. No process, grant or source was changed.

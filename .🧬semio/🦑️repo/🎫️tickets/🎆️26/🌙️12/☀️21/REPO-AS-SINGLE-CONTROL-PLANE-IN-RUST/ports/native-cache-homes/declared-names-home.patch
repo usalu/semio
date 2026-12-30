@@ -1,0 +1,41 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json	2026-12-23 04:58:29
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json	2026-12-23 04:58:51
+@@ -272,7 +272,7 @@
+       "directory": "f/runs",
+       "within": "fleet-state",
+       "budget": {
+-        "bytes": 8589934592
++        "bytes": 8321499136
+       },
+       "managed": {
+         "owner": "run-record"
+@@ -353,6 +353,29 @@
+       }
+     },
+     {
++      "id": "declared-names",
++      "root": "native",
++      "kind": "tree",
++      "restorableOffline": true,
++      "directory": "declared-names",
++      "budget": {
++        "bytes": 268435456
++      },
++      "collect": {
++        "unusedAgeMs": 604800000,
++        "quietMs": 3600000,
++        "custody": "quiet",
++        "admission": "evict"
++      },
++      "writers": [
++        "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/memo.rs"
++      ],
++      "purpose": {
++        "en": "Remembered declared names with the proofs, file stamps and directory stamps of the walk; derived from the checkout and rebuilt by the next listing.",
++        "de": "Gemerkte deklarierte Namen mit den Belegen, Datei- und Ordnerstempeln des Durchlaufs; aus dem Checkout abgeleitet und von der nächsten Auflistung neu gebaut."
++      }
++    },
++    {
+       "id": "typescript-project",
+       "root": "native",
+       "kind": "tree",

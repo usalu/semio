@@ -1,0 +1,10 @@
+import {expect,test} from "bun:test";
+import {resolve} from "node:path";
+import Ajv from "ajv";
+import cases from "./ifc2x3-direct-material.json";
+import schema from "./ifc2x3-direct-material.schema.json";
+import {inspectPrivateMaterial,provePrivateMaterial} from "./ifc2x3-direct-material-proof.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base"),io=await import(root+"/🚪️io/🟦️.ts"),catalog=await import(root+"/🧬️schema/📚️catalog/🟦️.ts"),source=await Bun.file(root+"/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc").text(),target={product:44n,relation:51n,material:52n};
+test("schema-first exclusive bare material owner and all incoming references",async()=>{expect(new Ajv().validate(schema,cases)).toBe(true);for(const item of cases){expect(source.includes(item.find)).toBe(true);const run=provePrivateMaterial(io.decodeIfc2x3(source.replace(item.find,item.replace)),catalog,target,"r",()=>"r",new AbortController().signal,async()=>{});if(item.eligible){const result=await run;expect(result.value).toBe("concrete_reinforced_in-situ");expect(result.slot).toBe(0)}else await expect(run).rejects.toThrow()}});
+test("stale revisions and cancellation abort the proof",async()=>{let revision="r";await expect(provePrivateMaterial(io.decodeIfc2x3(source),catalog,target,"r",()=>revision,new AbortController().signal,async()=>{revision="later"})).rejects.toThrow();const controller=new AbortController();await expect(provePrivateMaterial(io.decodeIfc2x3(source),catalog,target,"r",()=>"r",controller.signal,async()=>controller.abort())).rejects.toThrow()});
+test("the worker-owned occurrence discovers its material without caller-supplied relation IDs",async()=>{const result=await inspectPrivateMaterial(io.decodeIfc2x3(source),catalog,44n,"r",()=>"r",new AbortController().signal,async()=>{});expect(result).toMatchObject({...target,value:"concrete_reinforced_in-situ",slot:0});for(const item of cases.filter(x=>!x.eligible)){await expect(inspectPrivateMaterial(io.decodeIfc2x3(source.replace(item.find,item.replace)),catalog,44n,"r",()=>"r",new AbortController().signal,async()=>{})).rejects.toThrow()}});

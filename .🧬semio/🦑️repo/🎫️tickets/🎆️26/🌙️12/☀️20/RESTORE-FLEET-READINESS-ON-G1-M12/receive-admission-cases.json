@@ -1,0 +1,534 @@
+{
+  "version": 1,
+  "baseline": {
+    "request": {
+      "path": "docs/guide.txt",
+      "event": {
+        "hlc": "1798340000000-000001-g1-m10",
+        "state": {
+          "operation": "put",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 12,
+          "executable": false
+        }
+      },
+      "winner": {
+        "path": "docs/guide.txt",
+        "hlc": "1798340000000-000001-g1-m10",
+        "state": {
+          "operation": "put",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 12,
+          "executable": false
+        }
+      },
+      "working": {
+        "operation": "put",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bytes": 9,
+        "executable": false
+      },
+      "expectedPreimage": {
+        "operation": "put",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "bytes": 9,
+        "executable": false
+      },
+      "observedCut": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "expectedCut": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "observedOwner": "owner-1",
+      "expectedOwner": "owner-1",
+      "holdIntent": "active",
+      "pathPolicy": "shared",
+      "observedPermissions": {
+        "stage": true,
+        "replace": true
+      },
+      "expectedPermissions": {
+        "stage": true,
+        "replace": true
+      }
+    },
+    "protectedPaths": [
+      "private/work.txt",
+      "docs/other.txt"
+    ],
+    "expectedProtectedCount": 2
+  },
+  "cases": [
+    {
+      "name": "exact-put",
+      "changes": [],
+      "decision": "stage-only",
+      "reason": "facts-match"
+    },
+    {
+      "name": "exact-link",
+      "changes": [
+        {
+          "path": "/request/event/state",
+          "value": {
+            "operation": "link",
+            "target": "sibling.txt"
+          }
+        },
+        {
+          "path": "/request/winner/state",
+          "value": {
+            "operation": "link",
+            "target": "sibling.txt"
+          }
+        }
+      ],
+      "decision": "stage-only",
+      "reason": "facts-match"
+    },
+    {
+      "name": "exact-delete",
+      "changes": [
+        {
+          "path": "/request/event/state",
+          "value": {
+            "operation": "delete"
+          }
+        },
+        {
+          "path": "/request/winner/state",
+          "value": {
+            "operation": "delete"
+          }
+        }
+      ],
+      "decision": "stage-only",
+      "reason": "facts-match"
+    },
+    {
+      "name": "absent-preimage",
+      "changes": [
+        {
+          "path": "/request/working",
+          "value": null
+        },
+        {
+          "path": "/request/expectedPreimage",
+          "value": null
+        }
+      ],
+      "decision": "stage-only",
+      "reason": "facts-match"
+    },
+    {
+      "name": "private-policy",
+      "changes": [
+        {
+          "path": "/request/pathPolicy",
+          "value": "private"
+        }
+      ],
+      "decision": "defer",
+      "reason": "private-path"
+    },
+    {
+      "name": "unknown-policy",
+      "changes": [
+        {
+          "path": "/request/pathPolicy",
+          "value": "unknown"
+        }
+      ],
+      "decision": "defer",
+      "reason": "private-path"
+    },
+    {
+      "name": "nested-git",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs/.git/config"
+        }
+      ],
+      "decision": "defer",
+      "reason": "private-path"
+    },
+    {
+      "name": "case-git",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs/.GIT/config"
+        }
+      ],
+      "decision": "defer",
+      "reason": "private-path"
+    },
+    {
+      "name": "virtual-git",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": ".cache/f/index/a"
+        }
+      ],
+      "decision": "defer",
+      "reason": "private-path"
+    },
+    {
+      "name": "virtual-git-base",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": ".cache/f/index-base"
+        }
+      ],
+      "decision": "defer",
+      "reason": "private-path"
+    },
+    {
+      "name": "private-claude",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": ".claude/settings.json"
+        }
+      ],
+      "decision": "defer",
+      "reason": "private-path"
+    },
+    {
+      "name": "absolute",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "/docs/a"
+        }
+      ],
+      "decision": "defer",
+      "reason": "noncanonical-path"
+    },
+    {
+      "name": "parent-traversal",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs/../a"
+        }
+      ],
+      "decision": "defer",
+      "reason": "noncanonical-path"
+    },
+    {
+      "name": "backslash",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs\\a"
+        }
+      ],
+      "decision": "defer",
+      "reason": "noncanonical-path"
+    },
+    {
+      "name": "duplicate-slash",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs//a"
+        }
+      ],
+      "decision": "defer",
+      "reason": "noncanonical-path"
+    },
+    {
+      "name": "windows-device",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs/CON.txt"
+        }
+      ],
+      "decision": "defer",
+      "reason": "noncanonical-path"
+    },
+    {
+      "name": "decomposed-unicode",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs/é.txt"
+        }
+      ],
+      "decision": "defer",
+      "reason": "noncanonical-path"
+    },
+    {
+      "name": "protected-exact",
+      "changes": [
+        {
+          "path": "/protectedPaths",
+          "value": [
+            "docs/guide.txt"
+          ]
+        },
+        {
+          "path": "/expectedProtectedCount",
+          "value": 1
+        }
+      ],
+      "decision": "defer",
+      "reason": "protected-path"
+    },
+    {
+      "name": "protected-case",
+      "changes": [
+        {
+          "path": "/protectedPaths",
+          "value": [
+            "DOCS/GUIDE.TXT"
+          ]
+        },
+        {
+          "path": "/expectedProtectedCount",
+          "value": 1
+        }
+      ],
+      "decision": "defer",
+      "reason": "protected-path"
+    },
+    {
+      "name": "protected-parent",
+      "changes": [
+        {
+          "path": "/protectedPaths",
+          "value": [
+            "docs"
+          ]
+        },
+        {
+          "path": "/expectedProtectedCount",
+          "value": 1
+        }
+      ],
+      "decision": "defer",
+      "reason": "protected-path"
+    },
+    {
+      "name": "protected-child",
+      "changes": [
+        {
+          "path": "/protectedPaths",
+          "value": [
+            "docs/guide.txt/child"
+          ]
+        },
+        {
+          "path": "/expectedProtectedCount",
+          "value": 1
+        }
+      ],
+      "decision": "defer",
+      "reason": "protected-path"
+    },
+    {
+      "name": "bad-protected-inventory",
+      "changes": [
+        {
+          "path": "/protectedPaths",
+          "value": [
+            "../escape"
+          ]
+        },
+        {
+          "path": "/expectedProtectedCount",
+          "value": 1
+        }
+      ],
+      "decision": "defer",
+      "reason": "invalid-protected-paths"
+    },
+    {
+      "name": "hold-inactive",
+      "changes": [
+        {
+          "path": "/request/holdIntent",
+          "value": "inactive"
+        }
+      ],
+      "decision": "defer",
+      "reason": "hold-not-active"
+    },
+    {
+      "name": "owner-stale",
+      "changes": [
+        {
+          "path": "/request/observedOwner",
+          "value": "owner-2"
+        }
+      ],
+      "decision": "defer",
+      "reason": "owner-mismatch"
+    },
+    {
+      "name": "cut-stale",
+      "changes": [
+        {
+          "path": "/request/observedCut",
+          "value": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      ],
+      "decision": "defer",
+      "reason": "cut-mismatch"
+    },
+    {
+      "name": "wrong-winner-path",
+      "changes": [
+        {
+          "path": "/request/winner/path",
+          "value": "docs/other.txt"
+        }
+      ],
+      "decision": "defer",
+      "reason": "winner-mismatch"
+    },
+    {
+      "name": "wrong-winner-hlc",
+      "changes": [
+        {
+          "path": "/request/winner/hlc",
+          "value": "1798340000001-000001-g1-m10"
+        }
+      ],
+      "decision": "defer",
+      "reason": "winner-mismatch"
+    },
+    {
+      "name": "winner-executable-differs",
+      "changes": [
+        {
+          "path": "/request/winner/state/executable",
+          "value": true
+        }
+      ],
+      "decision": "defer",
+      "reason": "winner-mismatch"
+    },
+    {
+      "name": "preimage-executable-differs",
+      "changes": [
+        {
+          "path": "/request/working/executable",
+          "value": true
+        }
+      ],
+      "decision": "defer",
+      "reason": "preimage-mismatch"
+    },
+    {
+      "name": "absent-versus-file",
+      "changes": [
+        {
+          "path": "/request/working",
+          "value": null
+        }
+      ],
+      "decision": "defer",
+      "reason": "preimage-mismatch"
+    },
+    {
+      "name": "tombstone-is-not-working-absence",
+      "changes": [
+        {
+          "path": "/request/working",
+          "value": {
+            "operation": "delete"
+          }
+        }
+      ],
+      "decision": "defer",
+      "reason": "invalid-facts"
+    },
+    {
+      "name": "permissions-changed",
+      "changes": [
+        {
+          "path": "/request/observedPermissions/replace",
+          "value": false
+        }
+      ],
+      "decision": "defer",
+      "reason": "permission-mismatch"
+    },
+    {
+      "name": "permission-denied",
+      "changes": [
+        {
+          "path": "/request/observedPermissions/stage",
+          "value": false
+        },
+        {
+          "path": "/request/expectedPermissions/stage",
+          "value": false
+        }
+      ],
+      "decision": "defer",
+      "reason": "permission-mismatch"
+    },
+    {
+      "name": "numeric-permission",
+      "changes": [
+        {
+          "path": "/request/observedPermissions/stage",
+          "value": 1
+        }
+      ],
+      "decision": "defer",
+      "reason": "invalid-facts"
+    },
+    {
+      "name": "truncated-protected-inventory",
+      "changes": [
+        {
+          "path": "/expectedProtectedCount",
+          "value": 906
+        }
+      ],
+      "decision": "defer",
+      "reason": "invalid-protected-paths"
+    },
+    {
+      "name": "duplicate-protected-inventory",
+      "changes": [
+        {
+          "path": "/protectedPaths",
+          "value": [
+            "docs/a",
+            "DOCS/A"
+          ]
+        }
+      ],
+      "decision": "defer",
+      "reason": "invalid-protected-paths"
+    },
+    {
+      "name": "c1-control",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs/ab"
+        }
+      ],
+      "decision": "defer",
+      "reason": "noncanonical-path"
+    },
+    {
+      "name": "utf8-component-too-long",
+      "changes": [
+        {
+          "path": "/request/path",
+          "value": "docs/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+        }
+      ],
+      "decision": "defer",
+      "reason": "noncanonical-path"
+    }
+  ]
+}

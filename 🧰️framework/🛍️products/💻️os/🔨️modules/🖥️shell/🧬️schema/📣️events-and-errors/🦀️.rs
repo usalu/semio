@@ -3,14 +3,8 @@
 use super::*;
 
 //#region 📣️ShellEvent
-/// 📣️ What [`reduce`] reports happened. Every accepted command always emits [`ShellEvent::Applied`]
-/// (a deterministic, always-present baseline every fixture can assert on); commands whose
-/// acceptance also triggers an automatic side effect (focus reassignment, mutual-exclusion
-/// clearing, a dock reset) additionally emit the matching specific variant below. This is
-/// deliberately NOT a 1:1 mirror of `ShellCommand` — most setters have no side effect beyond the
-/// field they set, so a second event carrying the same payload as the command would be pure
-/// duplication; the specific variants exist only where `reduce` does something beyond the literal
-/// field write the command names.
+/// 📣️ Accepted commands end with one [`ShellEvent::Applied`]. A change to a tool or utility
+/// emits the addressed register transition before it. Repeating the same choice only acknowledges the command.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema, ToValue, FromValue)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[value(crate = "::protocol::value", tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -27,13 +21,13 @@ pub enum ShellEvent {
         previous: Option<String>,
         current: Option<String>,
     },
-    /// 🟢️ `SetActiveTool` cleared a window's active utility for mode↔tool mutual exclusion.
+    /// 🟢️ The addressed window changed or cleared its own utility.
     ActiveUtilityChanged {
         window_id: String,
         previous: Option<String>,
         current: Option<String>,
     },
-    /// ⚡️ `SetActiveUtility` cleared the active tool for mode↔tool mutual exclusion.
+    /// ⚡️ The app changed or cleared its shared tool.
     ActiveToolChanged {
         previous: Option<String>,
         current: Option<String>,

@@ -1,0 +1,39 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -66,6 +66,11 @@
+         semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(semio_s_artifact_procedural_2d_model::GENERATION2D_CHILD_PROJECTION), error.to_string()))
+     }
+ 
++    /// 📚️ The bundled examples of the artifact, the editor's own catalogue.
++    fn examples() -> Vec<semio_plugin::ExampleSource> {
++        semio_s_artifact_procedural_2d_examples::examples()
++    }
++
+     type Snapshot = Generation2dSnapshot;
+     type Mutation = semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
+     type Config = NoConfig;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/📦️packages/🦀️rust/Cargo.toml
+@@ -33,6 +33,7 @@
+ semio-os-flow = { workspace = true }
+ semio-os-flow-preview = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust" }
+ semio-s-procedural-core-semantic-ui = { workspace = true }
++semio-s-artifact-procedural-2d-examples = { workspace = true }
+ semio-s-artifact-procedural-2d-io-text = { workspace = true }
+ semio-s-artifact-procedural-2d-model = { workspace = true }
+ semio-s-artifact-procedural-2d-mutations = { workspace = true }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+@@ -29,3 +29,12 @@
+ async fn every_declared_action_has_a_handler() {
+     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::ViewerApp<Generation2dViewer>>(create_generation2d_viewer).await;
+ }
++
++/// 📚️ LAW: the viewer offers every bundled example of the roster, in its order.
++#[test]
++fn the_viewer_offers_every_bundled_example() {
++    let roster = semio_framework_pack_json::parse(include_str!("../../../📚️examples/🧪️tests/🧫️fixtures/📚️roster.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("roster");
++    let expected: Vec<&str> = roster.get("examples").and_then(semio_framework_pack_json::Value::as_array).expect("examples").iter().map(|row| row.get("id").and_then(semio_framework_pack_json::Value::as_str).expect("id")).collect();
++    let offered = <Generation2dViewer as ArtifactViewer>::examples();
++    assert_eq!(offered.iter().map(|example| example.id()).collect::<Vec<_>>(), expected);
++}

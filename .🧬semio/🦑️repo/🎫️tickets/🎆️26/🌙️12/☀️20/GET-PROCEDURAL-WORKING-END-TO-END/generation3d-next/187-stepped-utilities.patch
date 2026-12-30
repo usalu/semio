@@ -1,0 +1,711 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📂️exchange/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📂️exchange/🦀️.rs
+@@ -28,6 +28,8 @@
+         "ImportStl" => Some(import_stl as Plan),
+         "ImportObj" => Some(import_obj as Plan),
+         "ImportDwg" => Some(import_dwg as Plan),
++        "Sew" => Some(sew as Plan),
++        "Heal" => Some(heal as Plan),
+         _ => None,
+     }
+ }
+@@ -217,3 +219,15 @@
+     let data = decode_base64(&read_text(input, "data")?)?;
+     mesh_shape(input, MeshSource::Dwg(data))
+ }
++
++fn sew(input: &neural_engine::Dictionary) -> Result<Box<dyn super::super::staged::Stages>, neural_engine::EvalError> {
++    let faces = semio_s_spatial_kernel_semio_session::read_geometry_list(input, "faces")?;
++    let tolerance = semio_s_spatial_kernel_semio_session::read_channel_number(input, "tolerance")?;
++    Ok(super::query::queried("solid", move |kernel| kernel.sew_job_sync(&faces, tolerance)))
++}
++
++fn heal(input: &neural_engine::Dictionary) -> Result<Box<dyn super::super::staged::Stages>, neural_engine::EvalError> {
++    let shape = semio_s_spatial_kernel_semio_session::read_geometry(input, "geometry")?;
++    let tolerance = semio_s_spatial_kernel_semio_session::read_channel_number(input, "tolerance")?;
++    Ok(super::query::queried("solid", move |kernel| kernel.heal_job_sync(&shape, tolerance)))
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📏️measures/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📏️measures/🦀️.rs
+@@ -1,8 +1,20 @@
+ //! 📏️ Stepped plans behind the measure operators. Keys: Volume, Area, Length, CenterOfMass, MassProperties, BoundingBox, ClassifyPoint, ClosestPoint, Distance, Validate.
+ 
+-use super::super::staged::Plan;
++use neural_engine::{Dictionary, EvalError};
++use semio_s_spatial_kernel_semio_session::read_geometry;
+ 
++use super::super::staged::{Plan, Stages};
++use super::query::queried;
++
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+-pub(super) fn plan(_operation: &str) -> Option<Plan> {
+-    None
++pub(super) fn plan(operation: &str) -> Option<Plan> {
++    match operation {
++        "Validate" => Some(validate as Plan),
++        _ => None,
++    }
+ }
++
++fn validate(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    Ok(queried("report", move |kernel| kernel.validity_job_sync(&shape)))
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔭️query/🦀️.rs
+@@ -0,0 +1,41 @@
++//! 🔭️ The stages of an engine query job, advanced one unit per turn; a dropped job leaves the session as it was.
++
++use neural_engine::EvalError;
++use semio_framework_3d_brep_engine::{Brep, BrepError, BrepQueryAnswer, BrepQueryJob};
++use semio_framework_value::DslValue;
++use semio_s_spatial_kernel_semio_session::map_kernel_error;
++
++use super::super::staged::{object, text, Ledger, Stages};
++
++type Open = Box<dyn FnOnce(&Brep) -> Result<BrepQueryJob, BrepError> + Send>;
++
++struct Queried {
++    channel: &'static str,
++    open: Option<Open>,
++    job: Option<BrepQueryJob>,
++}
++
++/// 🪜️ The stages of the query `open` admits, answering on `channel`.
++pub(super) fn queried(channel: &'static str, open: impl FnOnce(&Brep) -> Result<BrepQueryJob, BrepError> + Send + 'static) -> Box<dyn Stages> {
++    Box::new(Queried { channel, open: Some(Box::new(open)), job: None })
++}
++
++impl Stages for Queried {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        let finished = || EvalError::InvalidInput("the computation already finished".into());
++        let Some(job) = self.job.as_mut() else {
++            let open = self.open.take().ok_or_else(finished)?;
++            self.job = Some(open(kernel).map_err(|error| map_kernel_error(&error))?);
++            return Ok(None);
++        };
++        Ok(match kernel.step_query_job_sync(job).map_err(|error| map_kernel_error(&error))? {
++            None => None,
++            Some(BrepQueryAnswer::Shape(shape)) => Some(object([(self.channel, ledger.publish(kernel, shape)?)])),
++            Some(BrepQueryAnswer::Report(report)) => Some(object([(self.channel, text(report))])),
++        })
++    }
++
++    fn remaining(&self) -> usize {
++        self.job.as_ref().map(BrepQueryJob::progress).map_or(1, |(done, total)| total.saturating_sub(done).max(1))
++    }
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🦀️.rs
+@@ -8,6 +8,8 @@
+ 
+ #[path = "⚙️operation/🦀️.rs"]
+ mod operation;
++#[path = "🔭️query/🦀️.rs"]
++mod query;
+ #[path = "🔄️transforms/🦀️.rs"]
+ mod transforms;
+ #[path = "🧹️sweeps/🦀️.rs"]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-utilities.test.ts
+@@ -0,0 +1,14 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-utilities.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++test("manifold reproduces the volume and the validity of the sewn and healed box", () => {
++  const box = Manifold.cube(fixture.box as [number, number, number]);
++  expect(box.status()).toBe("NoError");
++  expect(Manifold.compose([box]).volume()).toBeCloseTo(32, 6);
++  for (const row of fixture.cases) if (row.expected !== undefined) expect(box.volume()).toBeCloseTo(row.expected, 6);
++});
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json
+@@ -7,8 +7,8 @@
+  {"operator":"brep.io.importStl","key":"ImportStl","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportStl","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+  {"operator":"brep.io.importObj","key":"ImportObj","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportObj","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+  {"operator":"brep.io.importDwg","key":"ImportDwg","stepped":true,"inputs":{"data":{"output":{"operator":"brep.io.exportDwg","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
+- {"operator":"brep.util.sew","key":"Sew","stepped":false,"inputs":{"faces":{"faces":"turned"},"tolerance":1e-06}},
+- {"operator":"brep.util.heal","key":"Heal","stepped":false,"inputs":{"geometry":{"shape":"turned"},"tolerance":1e-06}},
++ {"operator":"brep.util.sew","key":"Sew","stepped":true,"inputs":{"faces":{"faces":"turned"},"tolerance":1e-06}},
++ {"operator":"brep.util.heal","key":"Heal","stepped":true,"inputs":{"geometry":{"shape":"turned"},"tolerance":1e-06}},
+  {"operator":"brep.util.faceFromWire","key":"ConicFace","stepped":false,"inputs":{"wire":{"shape":"spline"}}},
+  {"operator":"brep.surf.planarFaceWire","key":"PlanarConicFace","stepped":false,"inputs":{"wire":{"shape":"spline"}}},
+  {"operator":"brep.surf.planarFace","key":"PlanarFacePoints","stepped":false,"inputs":{"points":{"list":[[0,0,0],[2,0,0],[2,2,1],[0,2,0]]}}},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json
+@@ -8,5 +8,5 @@
+  {"operator":"brep.measure.classify","key":"ClassifyPoint","stepped":false,"inputs":{"solid":{"shape":"turned"},"point":[1,4,4]}},
+  {"operator":"brep.measure.closestPoint","key":"ClosestPoint","stepped":false,"inputs":{"geometry":{"shape":"turned"},"point":[9,9,9]}},
+  {"operator":"brep.measure.distance","key":"Distance","stepped":false,"inputs":{"a":{"shape":"turned"},"b":{"shape":"saddle"}}},
+- {"operator":"brep.measure.validate","key":"Validate","stepped":false,"inputs":{"geometry":{"shape":"turned"}}}
++ {"operator":"brep.measure.validate","key":"Validate","stepped":true,"inputs":{"geometry":{"shape":"turned"}}}
+ ]}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-utilities.json
+@@ -0,0 +1,5 @@
++{"box":[4,4,2],"cases":[
++ {"name":"sewn box faces","operator":"brep.util.sew","key":"Sew","inputs":{"faces":{"faces":"box"},"tolerance":0.001},"measure":"volume","expected":32},
++ {"name":"healed box","operator":"brep.util.heal","key":"Heal","inputs":{"geometry":{"shape":"box"},"tolerance":1e-06},"measure":"volume","expected":32},
++ {"name":"validated box","operator":"brep.measure.validate","key":"Validate","inputs":{"geometry":{"shape":"box"}}}
++]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -509,3 +509,8 @@
+ fn sweeps_run_in_stages() {
+     stepped(include_str!("🔣️stepped-sweeps.json"), 97218);
+ }
++
++#[test]
++fn utilities_run_in_stages() {
++    stepped(include_str!("🔣️stepped-utilities.json"), 97219);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🔭️queries/🦀️.rs
+@@ -0,0 +1,124 @@
++//! 🔭️ Stepped kernel queries beside the operation jobs: sewing, healing and validation. Every one-shot call here
++//! drains its job, so each has one implementation. A job owns copies of what it works on; the session changes only
++//! in the step that answers, so a dropped job leaves it as it was.
++
++use super::*;
++use semio_framework_3d_brep_analysis::ValidityJob;
++use semio_framework_3d_brep_construction::sew::{HealJob, SewJob};
++
++/// 📬️ What a finished query answers.
++pub enum BrepQueryAnswer {
++    /// 🧊️ One shape.
++    Shape(GeometryHandle),
++    /// 📄️ One report document.
++    Report(String),
++}
++
++enum Work {
++    Sew { scratch: Box<Body>, rec: Box<OpRecorder>, base: u64, job: Box<SewJob> },
++    Heal { shape: GeometryHandle, job: Box<HealJob> },
++    Validity { body: Box<Body>, job: Box<ValidityJob> },
++    Finished,
++}
++
++/// 🔭️ One resumable query. It borrows nothing, so a host may keep it across turns.
++pub struct BrepQueryJob {
++    work: Work,
++    last: (usize, usize),
++}
++
++impl BrepQueryJob {
++    fn admit(work: Work) -> Self {
++        Self { work, last: (0, 1) }
++    }
++
++    /// 📖️ Advances a validation, which needs no session.
++    pub(crate) fn read_step(&mut self) -> Result<Option<String>, BrepError> {
++        let Work::Validity { body, job } = &mut self.work else { return Err(BrepError::Operation("the query needs the session".into())) };
++        Ok(kernel(job.step(body))?.map(|validity| validity_report(&validity)))
++    }
++
++    /// 📈️ Steps done and steps known so far.
++    pub fn progress(&self) -> (usize, usize) {
++        match &self.work {
++            Work::Sew { job, .. } => job.progress(),
++            Work::Heal { job, .. } => job.progress(),
++            Work::Validity { job, .. } => job.progress(),
++            Work::Finished => self.last,
++        }
++    }
++}
++
++impl Brep {
++    /// 🪡️ Opens the stepped form of [`Self::sew_faces_sync`].
++    pub fn sew_job_sync(&self, faces: &[GeometryHandle], tolerance: f64) -> Result<BrepQueryJob, BrepError> {
++        let ids = self.face_ids(faces)?;
++        let x = self.extraction(&faces.iter().collect::<Vec<_>>())?;
++        let job = kernel(SewJob::new(&x.body, &x.faces(&ids)?, tolerance))?;
++        Ok(BrepQueryJob::admit(Work::Sew { scratch: Box::new(x.body), rec: Box::new(OpRecorder::new()), base: x.base, job: Box::new(job) }))
++    }
++
++    /// 🚑️ Opens the stepped form of [`Self::heal_solid_sync`].
++    pub fn heal_job_sync(&self, shape: &GeometryHandle, tolerance: f64) -> Result<BrepQueryJob, BrepError> {
++        let job = kernel(HealJob::new(&self.native.body, self.native.solid_id(shape)?, tolerance))?;
++        Ok(BrepQueryJob::admit(Work::Heal { shape: shape.clone(), job: Box::new(job) }))
++    }
++
++    /// 🩻️ Opens the stepped form of [`Self::validate_sync`].
++    pub fn validity_job_sync(&self, shape: &GeometryHandle) -> Result<BrepQueryJob, BrepError> {
++        let scope = self.shape_scope(shape)?;
++        let body = Box::new(self.native.body.clone());
++        let job = kernel(ValidityJob::new(&body, &scope))?;
++        Ok(BrepQueryJob::admit(Work::Validity { body, job: Box::new(job) }))
++    }
++
++    /// 👣️ Advances `job` by one unit; the answer once, in the step that finishes it.
++    pub fn step_query_job_sync(&mut self, job: &mut BrepQueryJob) -> Result<Option<BrepQueryAnswer>, BrepError> {
++        job.last = job.progress();
++        let answer = match &mut job.work {
++            Work::Sew { scratch, rec, base, job: sewing } => match kernel(sewing.step(scratch, rec))? {
++                None => None,
++                Some(solid) => {
++                    let map = self.native.body.absorb(scratch, &[EntityRef::Solid(solid)], *base);
++                    Some(BrepQueryAnswer::Shape(self.native.register_solid(map.solids[&solid])))
++                }
++            },
++            Work::Heal { shape, job: healing } => {
++                if kernel(healing.step())? {
++                    let report = kernel(healing.commit(&mut self.native.body, &mut OpRecorder::new()))?;
++                    if report.total_repairs() != 0 {
++                        self.native.invalidate_solid_primitive(shape.as_str());
++                    }
++                    Some(BrepQueryAnswer::Shape(shape.clone()))
++                } else {
++                    None
++                }
++            }
++            Work::Validity { body, job: checking } => kernel(checking.step(body))?.map(|validity| BrepQueryAnswer::Report(validity_report(&validity))),
++            Work::Finished => return Err(BrepError::Operation("the query already finished".into())),
++        };
++        if answer.is_some() {
++            job.last = job.progress();
++            job.work = Work::Finished;
++        }
++        Ok(answer)
++    }
++
++    /// ♾️ Drives a query that answers a shape.
++    pub(crate) fn finish_shape_query(&mut self, mut job: BrepQueryJob) -> Result<GeometryHandle, BrepError> {
++        loop {
++            match self.step_query_job_sync(&mut job)? {
++                None => {}
++                Some(BrepQueryAnswer::Shape(shape)) => return Ok(shape),
++                Some(BrepQueryAnswer::Report(_)) => return Err(BrepError::Operation("the query answers no shape".into())),
++            }
++        }
++    }
++}
++
++/// 🧾️ The JSON report of one validity verdict.
++pub(crate) fn validity_report(validity: &semio_framework_3d_brep_analysis::ValidityReport) -> String {
++    use semio_framework_pack_json::{object, to_string, Value};
++    let issues = validity.issues.iter().map(|issue| object([("entity".into(), Value::String(issue.entity.clone())), ("code".into(), Value::String(issue.code.clone())), ("message".into(), Value::String(issue.message.clone()))])).collect();
++    to_string(&object([("ok".into(), Value::Bool(validity.ok)), ("issueCount".into(), Value::from(validity.issues.len() as u64)), ("issues".into(), Value::Array(issues))]))
++}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+@@ -30,6 +30,9 @@
+ 
+ #[path = "🪜️staged/🦀️.rs"]
+ mod staged;
++#[path = "🔭️queries/🦀️.rs"]
++mod queries;
++pub use queries::{BrepQueryAnswer, BrepQueryJob};
+ pub use staged::{BrepStagedOperation, BrepStagedStep};
+ 
+ /// 🧮️ Largest pattern instance count admitted before any transform is built; larger requests are typed refusals.
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+@@ -35,7 +35,6 @@
+ use semio_framework_3d_brep_boolean::{boolean_job, boolean_solid, BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};
+ use semio_framework_3d_brep_intersect::intersect_surface_surface;
+ use {semio_framework_3d_brep_construction::primitives::make_planar_face_from_wire, semio_framework_3d_brep_representation::topology::Wire};
+-use semio_framework_3d_brep_construction::sew::{heal_solid, sew_faces};
+ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+ use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, closest_point_on_solid, edge_length, solid_bounding_box};
+@@ -94,7 +93,7 @@
+ // #region 🔖️OperationJobs
+ #[path = "⏱️operation-jobs/🦀️.rs"]
+ mod operation_jobs;
+-pub use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep, BrepStagedOperation, BrepStagedStep};
++pub use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep, BrepQueryAnswer, BrepQueryJob, BrepStagedOperation, BrepStagedStep};
+ // #endregion 🔖️OperationJobs
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🦀️.rs
+@@ -56,7 +56,7 @@
+ pub use topology::{manifold_report, topology_counts, ManifoldReport, TopologyCounts, Watertightness};
+ #[path = "🩺validity/🦀️.rs"]
+ mod validity;
+-pub use validity::{validity, IssueSeverity, ValidityIssue, ValidityReport};
++pub use validity::{validity, IssueSeverity, ValidityIssue, ValidityJob, ValidityReport};
+ #[path = "🌀curvature/🦀️.rs"]
+ mod curvature;
+ pub use curvature::{face_differential, surface_differential, SurfaceDifferential};
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🩺validity/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🩺validity/🦀️.rs
+@@ -2,9 +2,9 @@
+ //! selected shape reaches (a verdict on one handle is never spoiled by an unrelated broken body).
+ 
+ use super::ShapeScope;
+-use semio_framework_3d_brep_validation::{issue_reaches, validate_body};
++use semio_framework_3d_brep_validation::{issue_reaches, BodyValidationJob};
+ use semio_framework_3d_brep_representation::error::KernelError;
+-use semio_framework_3d_brep_representation::topology::Body;
++use semio_framework_3d_brep_representation::topology::{Body, ReachSet};
+ 
+ /// 🚦 How serious one issue is; `warning-` codes never make a shape invalid.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue)]
+@@ -35,20 +35,54 @@
+     pub issues: Vec<ValidityIssue>,
+ }
+ 
+-/// 🌡️ Runs the whole-body validator and keeps the issues that name an entity `scope` reaches.
++/// 🌡️ Runs the validator over what `scope` reaches and keeps the issues that name such an entity.
+ ///
+ /// An issue whose label cannot be read is kept (an unreadable diagnostic is not evidence of health).
+ pub fn validity(body: &Body, scope: &ShapeScope) -> Result<ValidityReport, KernelError> {
+-    scope.members(body)?;
+-    let reach = body.reachable_from(&scope.roots);
+-    let issues: Vec<ValidityIssue> = validate_body(body)
+-        .into_iter()
+-        .filter(|issue| issue_reaches(&reach, &issue.entity))
+-        .map(|issue| {
+-            let severity = if issue.code.starts_with("warning-") { IssueSeverity::Warning } else { IssueSeverity::Error };
+-            ValidityIssue { entity: issue.entity, code: issue.code.to_string(), message: issue.message, severity }
+-        })
+-        .collect();
+-    let errors = issues.iter().filter(|issue| issue.severity == IssueSeverity::Error).count();
+-    Ok(ValidityReport { ok: errors == 0, errors, warnings: issues.len() - errors, issues })
++    let mut job = ValidityJob::new(body, scope)?;
++    loop {
++        if let Some(report) = job.step(body)? {
++            return Ok(report);
++        }
++    }
+ }
++
++/// 🩻️ [`validity`] one validation unit per step; every step must see the body the job was opened on.
++pub struct ValidityJob {
++    reach: ReachSet,
++    job: Option<BodyValidationJob>,
++}
++
++impl ValidityJob {
++    /// 🌱️ Refuses a scope the body does not hold.
++    pub fn new(body: &Body, scope: &ShapeScope) -> Result<Self, KernelError> {
++        scope.members(body)?;
++        Ok(Self { reach: body.reachable_from(&scope.roots), job: Some(BodyValidationJob::new(body)) })
++    }
++
++    /// 📈️ Steps done and steps known so far.
++    pub fn progress(&self) -> (usize, usize) {
++        self.job.as_ref().map(BodyValidationJob::progress).map_or((1, 1), |progress| (progress.units_done, progress.units_total))
++    }
++
++    /// 👣️ One unit; the report once, after the last.
++    pub fn step(&mut self, body: &Body) -> Result<Option<ValidityReport>, KernelError> {
++        let finished = || KernelError::Operation("validation already finished".into());
++        let job = self.job.as_mut().ok_or_else(finished)?;
++        job.step_scoped(body, 1, Some(&self.reach));
++        if !job.is_complete() {
++            return Ok(None);
++        }
++        let issues: Vec<ValidityIssue> = self.job.take().ok_or_else(finished)?
++            .into_issues()
++            .into_iter()
++            .filter(|issue| issue_reaches(&self.reach, &issue.entity))
++            .map(|issue| {
++                let severity = if issue.code.starts_with("warning-") { IssueSeverity::Warning } else { IssueSeverity::Error };
++                ValidityIssue { entity: issue.entity, code: issue.code.to_string(), message: issue.message, severity }
++            })
++            .collect();
++        let errors = issues.iter().filter(|issue| issue.severity == IssueSeverity::Error).count();
++        Ok(Some(ValidityReport { ok: errors == 0, errors, warnings: issues.len() - errors, issues }))
++    }
++}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧵️sew/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧵️sew/🦀️.rs
+@@ -13,7 +13,7 @@
+ use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+ use crate::primitives::{SolidPrimitive, make_analytic_solid};
+ use crate::staged::{Plan, StageOutput, StageProgress, StageStep, StagedOperation};
+-use semio_framework_3d_brep_validation::{issue_reaches, validate_body};
++use semio_framework_3d_brep_validation::{issue_reaches, BodyValidationJob};
+ use semio_framework_3d_brep_representation::arena::{ArenaId, Curve3Id, EdgeId, FaceId, SolidId, SurfaceId, VertexId};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::Curve3;
+@@ -21,7 +21,7 @@
+ use semio_framework_3d_brep_surface::Surface;
+ use semio_framework_3d_brep_tolerance::Tol;
+ use semio_framework_3d_brep_representation::topology::history::OpRecorder;
+-use semio_framework_3d_brep_representation::topology::{Body, EntityRef};
++use semio_framework_3d_brep_representation::topology::{Body, EntityRef, ReachSet};
+ use semio_framework_3d_brep_vector::Pnt3;
+ #[cfg(test)]
+ use semio_framework_3d_brep_vector::Vec3;
+@@ -31,24 +31,59 @@
+ /// 🧵 Sew loose faces into one solid by merging coincident boundary edges within `tolerance`.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn sew_faces(body: &mut Body, faces: &[FaceId], tolerance: f64, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+-    if faces.len() < 2 {
+-        return Err(KernelError::InvalidInput("sewing requires at least 2 faces".into()));
++    let mut job = SewJob::new(body, faces, tolerance)?;
++    loop {
++        if let Some(solid) = job.step(body, rec)? {
++            return Ok(solid);
++        }
+     }
+-    let tol = if tolerance > 0.0 && tolerance.is_finite() { Tol::new(tolerance) } else { Tol::DEFAULT };
+-    let linear = tol.value();
+-    let snapshots = snapshot_faces(body, faces)?;
+-    let resolution = 1.0 / linear;
+-    let mut vertex_map: HashMap<(i64, i64, i64), Vec<VertexId>> = HashMap::new();
+-    let mut edge_map: HashMap<(VertexId, VertexId), EdgeId> = HashMap::new();
+-    let mut new_faces = Vec::with_capacity(snapshots.len());
+-    for snap in &snapshots {
++}
++
++/// 🪡️ [`sew_faces`] one face per step; the last step closes the shell and the solid.
++pub struct SewJob {
++    tol: Tol,
++    snapshots: Vec<FaceSnapshot>,
++    next: usize,
++    vertex_map: HashMap<(i64, i64, i64), Vec<VertexId>>,
++    edge_map: HashMap<(VertexId, VertexId), EdgeId>,
++    faces: Vec<FaceId>,
++}
++
++impl SewJob {
++    /// 📸️ Reads the boundaries of `faces`; nothing in `body` changes.
++    pub fn new(body: &Body, faces: &[FaceId], tolerance: f64) -> Result<Self, KernelError> {
++        if faces.len() < 2 {
++            return Err(KernelError::InvalidInput("sewing requires at least 2 faces".into()));
++        }
++        let tol = if tolerance > 0.0 && tolerance.is_finite() { Tol::new(tolerance) } else { Tol::DEFAULT };
++        let snapshots = snapshot_faces(body, faces)?;
++        Ok(Self { tol, faces: Vec::with_capacity(snapshots.len()), snapshots, next: 0, vertex_map: HashMap::new(), edge_map: HashMap::new() })
++    }
++
++    /// 📈️ Steps done and steps in all.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.next, self.snapshots.len() + 1)
++    }
++
++    /// 👣️ Rebuilds the next face on the shared vertices and edges, or closes the solid.
++    pub fn step(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<Option<SolidId>, KernelError> {
++        let Some(snap) = self.snapshots.get(self.next) else {
++            if self.next != self.snapshots.len() {
++                return Err(KernelError::Operation("sewing already finished".into()));
++            }
++            self.next += 1;
++            let shell = add_shell(body, std::mem::take(&mut self.faces), rec);
++            return Ok(Some(add_solid(body, shell, vec![], rec)));
++        };
++        let tol = self.tol;
++        let resolution = 1.0 / tol.value();
+         let mut members = Vec::with_capacity(snap.edge_endpoints.len());
+         for &(start_pt, end_pt) in &snap.edge_endpoints {
+-            let v_start = get_or_create_vertex(body, start_pt, resolution, tol, &mut vertex_map, rec);
+-            let v_end = get_or_create_vertex(body, end_pt, resolution, tol, &mut vertex_map, rec);
++            let v_start = get_or_create_vertex(body, start_pt, resolution, tol, &mut self.vertex_map, rec);
++            let v_end = get_or_create_vertex(body, end_pt, resolution, tol, &mut self.vertex_map, rec);
+             let (v_lo, v_hi) = if v_start <= v_end { (v_start, v_end) } else { (v_end, v_start) };
+             let forward = v_start == v_lo;
+-            let edge = *edge_map.entry((v_lo, v_hi)).or_insert_with(|| {
++            let edge = *self.edge_map.entry((v_lo, v_hi)).or_insert_with(|| {
+                 let p0 = body.vertices.get(v_lo).expect("vertex").position;
+                 let p1 = body.vertices.get(v_hi).expect("vertex").position;
+                 let curve = body.curves3.insert(Curve3::Line { origin: p0, dir: p1 - p0 });
+@@ -60,10 +95,10 @@
+         let outer = make_loop(body, placeholder, &members);
+         let face = add_face(body, snap.surface, Some(outer), vec![], snap.flipped, snap.tol, rec);
+         body.loops.get_mut(outer).expect("loop").face = face;
+-        new_faces.push(face);
++        self.faces.push(face);
++        self.next += 1;
++        Ok(None)
+     }
+-    let shell = add_shell(body, new_faces, rec);
+-    Ok(add_solid(body, shell, vec![], rec))
+ }
+ 
+ // #endregion 🔖️SewApi
+@@ -142,44 +177,103 @@
+ 
+ /// 🩹 Snaps nearby vertices of the selected solid and commits only a validated repair.
+ pub fn heal_solid(body: &mut Body, solid: SolidId, tolerance: f64, rec: &mut OpRecorder) -> Result<HealingReport, KernelError> {
+-    solid_exists(body, solid)?;
+-    let tolerance = if tolerance.is_finite() && tolerance > 0.0 { tolerance } else { 1e-6 };
+-    let reach = body.reachable_from(&[EntityRef::Solid(solid)]);
+-    let mut points = reach.vertices.iter().map(|&id| {
+-        let point = body.vertices.get(id).expect("reachable vertex is live").position;
+-        (id, point, point)
+-    }).collect::<Vec<_>>();
+-    points.sort_unstable_by_key(|(id, _, _)| id.raw_index());
+-    for i in 0..points.len() {
+-        let (start, remaining) = points.split_at_mut(i + 1);
+-        let position = start[i].2;
+-        for (_, _, next) in remaining {
+-            if (*next - position).norm() <= tolerance { *next = position; }
+-        }
+-    }
+-    points.retain(|(_, before, after)| before != after);
+-    if !points.is_empty() {
+-        let other_solids = body.solids.iter().filter(|(id, _)| *id != solid)
+-            .map(|(id, _)| EntityRef::Solid(id)).collect::<Vec<_>>();
+-        let other = body.reachable_from(&other_solids);
+-        if points.iter().any(|(id, _, _)| other.vertices.contains(id)) {
+-            return Err(KernelError::Operation("healing would move a vertex owned by another solid".into()));
+-        }
+-        for &(id, _, position) in &points {
+-            body.vertices.get_mut(id).expect("selected repair vertex is live").position = position;
++    let mut job = HealJob::new(body, solid, tolerance)?;
++    while !job.step()? {}
++    job.commit(body, rec)
++}
++
++/// 🚑️ [`heal_solid`] in steps over a private copy of the body: one vertex, then one validation unit at a time.
++pub struct HealJob {
++    solid: SolidId,
++    tolerance: f64,
++    copy: Box<Body>,
++    reach: ReachSet,
++    points: Vec<(VertexId, Pnt3, Pnt3)>,
++    next: usize,
++    validation: Option<BodyValidationJob>,
++    ready: bool,
++}
++
++impl HealJob {
++    /// 📸️ Copies `body`, which stays untouched until [`Self::commit`].
++    pub fn new(body: &Body, solid: SolidId, tolerance: f64) -> Result<Self, KernelError> {
++        solid_exists(body, solid)?;
++        let tolerance = if tolerance.is_finite() && tolerance > 0.0 { tolerance } else { 1e-6 };
++        let reach = body.reachable_from(&[EntityRef::Solid(solid)]);
++        let mut points = reach.vertices.iter().map(|&id| {
++            let point = body.vertices.get(id).expect("reachable vertex is live").position;
++            (id, point, point)
++        }).collect::<Vec<_>>();
++        points.sort_unstable_by_key(|(id, _, _)| id.raw_index());
++        Ok(Self { solid, tolerance, copy: Box::new(body.clone()), reach, points, next: 0, validation: None, ready: false })
++    }
++
++    /// 📈️ Steps done and steps known so far.
++    pub fn progress(&self) -> (usize, usize) {
++        let checked = self.validation.as_ref().map(BodyValidationJob::progress);
++        let (done, total) = checked.map_or((0, 1), |progress| (progress.units_done, progress.units_total));
++        (self.next + done, self.points.len().max(self.next) + total + 1)
++    }
++
++    /// 👣️ One step; `true` once the repair is validated.
++    pub fn step(&mut self) -> Result<bool, KernelError> {
++        if self.ready {
++            return Ok(true);
+         }
++        if let Some(job) = self.validation.as_mut() {
++            job.step_scoped(&self.copy, 1, Some(&self.reach));
++            if !job.is_complete() {
++                return Ok(false);
++            }
++            let found = self.validation.take().expect("checked above").into_issues();
++            let issues = found.into_iter().filter(|issue| issue_reaches(&self.reach, &issue.entity)).count();
++            if issues != 0 {
++                return Err(KernelError::Operation(format!("heal_solid left {issues} validation issue(s)")));
++            }
++            self.ready = true;
++            return Ok(true);
++        }
++        if self.next < self.points.len() {
++            let (start, remaining) = self.points.split_at_mut(self.next + 1);
++            let position = start[self.next].2;
++            for (_, _, next) in remaining {
++                if (*next - position).norm() <= self.tolerance { *next = position; }
++            }
++            self.next += 1;
++            return Ok(false);
++        }
++        self.points.retain(|(_, before, after)| before != after);
++        self.next = self.points.len();
++        if !self.points.is_empty() {
++            let other_solids = self.copy.solids.iter().filter(|(id, _)| *id != self.solid)
++                .map(|(id, _)| EntityRef::Solid(id)).collect::<Vec<_>>();
++            let other = self.copy.reachable_from(&other_solids);
++            if self.points.iter().any(|(id, _, _)| other.vertices.contains(id)) {
++                return Err(KernelError::Operation("healing would move a vertex owned by another solid".into()));
++            }
++            for &(id, _, position) in &self.points {
++                self.copy.vertices.get_mut(id).expect("selected repair vertex is live").position = position;
++            }
++        }
++        self.validation = Some(BodyValidationJob::new(&self.copy));
++        Ok(false)
+     }
+-    let issues = validate_body(body).into_iter().filter(|issue| issue_reaches(&reach, &issue.entity)).count();
+-    if issues != 0 {
+-        for &(id, position, _) in &points {
+-            body.vertices.get_mut(id).expect("rejected repair vertex is live").position = position;
++
++    /// 📤️ Publishes the validated positions into `body`.
++    pub fn commit(&self, body: &mut Body, rec: &mut OpRecorder) -> Result<HealingReport, KernelError> {
++        if !self.ready {
++            return Err(KernelError::Operation("healing is not validated yet".into()));
+         }
+-        return Err(KernelError::Operation(format!("heal_solid left {issues} validation issue(s)")));
++        if self.points.iter().any(|(id, _, _)| body.vertices.get(*id).is_none()) {
++            return Err(KernelError::Operation("healing source changed".into()));
++        }
++        for &(id, _, position) in &self.points {
++            let vertex = body.vertices.get_mut(id).expect("checked above");
++            vertex.position = position;
++            rec.record_modified(vertex.label);
++        }
++        Ok(HealingReport { vertices_merged: self.points.len(), ..HealingReport::default() })
+     }
+-    for &(id, _, _) in &points {
+-        rec.record_modified(body.vertices.get(id).expect("validated repair vertex is live").label);
+-    }
+-    Ok(HealingReport { vertices_merged: points.len(), ..HealingReport::default() })
+ }
+ 
+ /// 🧹️ Rebuilds a closed boundary from the stock certified by feature selection.
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🎯️one-shot-solving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🎯️one-shot-solving/🦀️.rs
+@@ -113,36 +113,23 @@
+         }
+     }
+     pub fn validate_sync(&self, shape: &GeometryHandle) -> Result<String, BrepError> {
+-        let validity = self.validity_sync(shape)?;
+-        let report = semio_framework_pack_json::object([
+-            ("ok".into(), semio_framework_pack_json::Value::Bool(validity.ok)),
+-            ("issueCount".into(), semio_framework_pack_json::Value::from(validity.issues.len() as u64)),
+-            ("issues".into(), semio_framework_pack_json::Value::Array(validity.issues.iter().map(|issue| semio_framework_pack_json::object([
+-                ("entity".into(), semio_framework_pack_json::Value::String(issue.entity.clone())),
+-                ("code".into(), semio_framework_pack_json::Value::String(issue.code.clone())),
+-                ("message".into(), semio_framework_pack_json::Value::String(issue.message.clone())),
+-            ])).collect())),
+-        ]);
+-        Ok(semio_framework_pack_json::to_string(&report))
++        let mut job = self.validity_job_sync(shape)?;
++        loop {
++            if let Some(report) = job.read_step()? {
++                return Ok(report);
++            }
++        }
+     }
+     pub fn face_from_wire_sync(&mut self, wire: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+         self.boundary_face_sync(wire, false)
+     }
+     pub fn sew_faces_sync(&mut self, faces: &[GeometryHandle], tolerance: f64) -> Result<GeometryHandle, BrepError> {
+-        let mut fids = Vec::new();
+-        for f in faces {
+-            fids.push(self.native.face_id(f)?);
+-        }
+-        let mut rec = OpRecorder::new();
+-        let solid = sew_faces(&mut self.native.body, &fids, tolerance, &mut rec).map_err(|error| map_err(&error))?;
+-        Ok(self.native.register_solid(solid))
++        let job = self.sew_job_sync(faces, tolerance)?;
++        self.finish_shape_query(job)
+     }
+     pub fn heal_solid_sync(&mut self, shape: &GeometryHandle, tolerance: f64) -> Result<GeometryHandle, BrepError> {
+-        let solid = self.native.solid_id(shape)?;
+-        let mut rec = OpRecorder::new();
+-        let report = heal_solid(&mut self.native.body, solid, tolerance, &mut rec).map_err(|error| map_err(&error))?;
+-        if report.total_repairs() != 0 { self.native.invalidate_solid_primitive(shape.as_str()); }
+-        Ok(shape.clone())
++        let job = self.heal_job_sync(shape, tolerance)?;
++        self.finish_shape_query(job)
+     }
+     pub fn planar_face_from_wire_sync(&mut self, wire: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+         self.boundary_face_sync(wire, true)

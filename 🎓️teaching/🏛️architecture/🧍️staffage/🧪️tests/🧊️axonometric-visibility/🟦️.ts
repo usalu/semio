@@ -15,7 +15,7 @@ import { sceneOf } from "../../../../../🧰️framework/🔨️modules/🧊️3
 import { SoftwareBackend } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🖼️software/🟦️.ts";
 import { tessellate, type Material } from "../../../../../🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts";
 import { defaultDepictionOptions, depict, loadAxonometric } from "../../🔨️modules/🎨️depiction/🟦️.ts";
-import { qualityAt, surfacesAt } from "../../🔨️modules/🎨️depiction/🧊️axonometric/🧱️mesh/🟦️.ts";
+import { surfacesAt } from "../../🔨️modules/🎨️depiction/🧊️axonometric/🧱️mesh/🟦️.ts";
 import { Visibility, toleranceOf } from "../../🔨️modules/🎨️depiction/🧊️axonometric/📐️visibility/🟦️.ts";
 import { axonometricCamera } from "../../🔨️modules/🎨️depiction/🔭️views/🟦️.ts";
 import { evaluate } from "../../🔨️modules/🧮️evaluation/🟦️.ts";
@@ -262,13 +262,14 @@ const hiddenLinesOracle = () => {
 
 const asset = sampleFigure();
 const SCALE = 50;
+const TRUE_SURFACE = { chordM: 0.0002, minSegments: 48, maxSegments: 128 };
 const WIDTH = 220;
 const HEIGHT = 300;
 
 const rasterCompare = async () => {
 const pose = "stand";
     const doc = await modelOf(asset, { style: "realistic", scale: SCALE, poses: [pose], clips: [], view: "light-solid" });
-    const resolved = await tessellate(doc, qualityAt(SCALE));
+    const resolved = await tessellate(doc, TRUE_SURFACE);
     const surfaces = surfacesAt(asset, SCALE);
     const palette = surfaces.map((surface, i) => ({ surface: surface.id, rgb: [40 + ((i * 53) % 200), 30 + ((i * 97) % 210), 20 + ((i * 29) % 220)] as [number, number, number] }));
     const lin = (c: number): number => (c / 255) ** 2.2;

@@ -1,0 +1,107 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧷️command-routes/🪪️seed/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧷️command-routes/🪪️seed/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧷️command-routes/🪪️seed/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧷️command-routes/🪪️seed/🦀️.rs
+@@ -28,24 +28,23 @@
+         if output.is_some() { return Err(ValueError::literal(ValueRefusalKind::InvariantViolated, "authoring seed output is already occupied").into()); }
+         let grant = cx.retained_grant();
+         if cx.should_yield() || cx.is_cancelled() || grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(false); }
+-        if self.cursor < actor.len() {
+-            let count = (actor.len() - self.cursor).min(4096).min(grant.maximum_copy_bytes).min(cx.fuel_remaining() as usize);
++        let mut tail = [0_u8; 96];
++        let length = clock_tail(self.clock, self.sequence, &mut tail);
++        let rest = if self.cursor < actor.len() { &actor.as_bytes()[self.cursor..] } else { &tail[self.cursor - actor.len()..length] };
++        if !rest.is_empty() {
++            let count = rest.len().min(4096).min(grant.maximum_copy_bytes).min(usize::try_from(cx.fuel_remaining()).unwrap_or(usize::MAX));
+             if count == 0 { return Ok(false); }
+-            self.hash.as_mut().unwrap().update(&actor.as_bytes()[self.cursor..self.cursor + count]);
++            self.hash.as_mut().unwrap().update(&rest[..count]);
+             self.cursor += count;
+             cx.consume_fuel(count as u64);
+             cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: count, ..Default::default() })?;
+             return Ok(false);
+         }
+         const LENGTH: usize = 31;
+-        if grant.maximum_copy_bytes < 256 || grant.maximum_capacity_bytes < LENGTH || cx.fuel_remaining() < 256 { return Ok(false); }
++        if grant.maximum_copy_bytes < LENGTH || grant.maximum_capacity_bytes < LENGTH { return Ok(false); }
+         let mut result = String::new();
+         result.try_reserve_exact(LENGTH).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "authoring seed output allocation refused"))?;
+-        let mut tail = [0_u8; 96];
+-        let count = clock_tail(self.clock, self.sequence, &mut tail);
+-        let mut hash = self.hash.take().unwrap();
+-        hash.update(&tail[..count]);
+-        let digest = hash.finalize();
++        let digest = self.hash.take().unwrap().finalize();
+         result.push_str("authoring-seed-");
+         for byte in &digest[..8] {
+             result.push(b"0123456789abcdef"[(byte >> 4) as usize] as char);
+@@ -54,8 +53,8 @@
+         let capacity = result.capacity();
+         *output = Some(result);
+         self.complete = true;
+-        cx.consume_fuel(256);
+-        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: count + LENGTH, retained_capacity_bytes: capacity, ..Default::default() })?;
++        cx.consume_fuel(1);
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: LENGTH, retained_capacity_bytes: capacity, ..Default::default() })?;
+         Ok(true)
+     }
+ }
+@@ -89,6 +88,16 @@
+             for page in actor.as_bytes().chunks(1) { hash.update(page); }
+             hash.update(&bytes[..count]);
+             assert_eq!(semio_framework_hash::hex_lower(&hash.finalize()[..8]), expected);
++            for fuel in [1, 2, 31, 64, 255, 256, 4096] {
++                let (mut preview, mut progress) = (0, RetainedCloneProgress::default());
++                let stock = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 4096, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 16 };
++                let mut cx = StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(1 << 20, u64::MAX, stock), semio_framework_job::root_cancel_token(), || Some(0), &mut preview, &mut progress);
++                let mut work = AuthoringSeedWork::new(actor, clock, sequence, &cx);
++                let mut output = None;
++                let settled = (0..256).any(|_| cx.with_original_work_loan(fuel, u64::MAX, |cx| work.advance(actor, &mut output, cx)).unwrap());
++                assert!(settled, "fuel {fuel} never settles");
++                assert_eq!(output.as_deref(), Some(format!("authoring-seed-{expected}").as_str()), "fuel {fuel}");
++            }
+         }
+     }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧷️command-routes/🪪️seed/🧪️tests/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧷️command-routes/🪪️seed/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧷️command-routes/🪪️seed/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🧷️command-routes/🪪️seed/🧪️tests/🔣️.json
+@@ -1,9 +1,9 @@
+ {
+-  "recipe": "actor + U+001F + decimal(clock.actor) + ':' + decimal(clock.physical_ms) + ':' + decimal(clock.logical)",
++  "recipe": "actor + U+001F + decimal(clock.actor) + ':' + decimal(clock.physical_ms) + ':' + decimal(clock.logical) + ':' + decimal(sequence)",
+   "algorithm": "SHA-256 first eight bytes, lowercase hex, authoring-seed prefix",
+   "vectors": [
+-    {"actor":"alice","clockActor":"1","physicalMs":"42","logical":"0","expected":"authoring-seed-a8fb2c456b588351"},
+-    {"actor":"💧/Ä","clockActor":"18446744073709551615","physicalMs":"9223372036854775807","logical":"65535","expected":"authoring-seed-a726d4b887f4d8b4"}
++    {"actor":"alice","clockActor":"1","physicalMs":"42","logical":"0","sequence":"0","expected":"authoring-seed-cbd80c20b1568812"},
++    {"actor":"💧/Ä","clockActor":"18446744073709551615","physicalMs":"9223372036854775807","logical":"65535","sequence":"18446744073709551615","expected":"authoring-seed-cf610583c99730fb"}
+   ],
+-  "laws": ["denied birth preserves clock and actor source", "denied hash page preserves cursor", "changed original caller refuses", "changed actor source refuses", "output installed before receipt", "cancellation before finalization retains no heap"]
++  "laws": ["denied birth preserves clock and actor source", "denied hash page preserves cursor", "changed original caller refuses", "changed actor source refuses", "output installed before receipt", "cancellation before finalization retains no heap", "every turn fuel from one unit upwards yields the same seed"]
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+@@ -359,21 +359,17 @@
+                     self.fail("natural-file codec requires a controlled decoder for this input size");
+                     return Ok(None);
+                 }
+-                if units > cx.fuel_remaining() as usize {
+-                    return semio_framework_job::JobOutcomeBorrow::admit_yield(cx).map_err(semio_framework_job::OriginalTurnFailure::from);
+-                }
++                cx.consume_fuel(1);
+                 match self.decode_synchronous() {
+                     Ok(snapshot) => {
+                         self.pending_snapshot = Some(snapshot);
+                         self.stage = NaturalFileImportStage::Encode;
+                     }
+                     Err(error) => {
+-                        cx.consume_fuel(units as u64);
+                         self.fail(&error.to_string());
+                         return Ok(None);
+                     }
+                 }
+-                cx.consume_fuel(units as u64);
+                 self.checkpoint();
+             }
+             NaturalFileImportStage::Encode => {

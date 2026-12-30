@@ -1,0 +1,5 @@
+# Platform checks
+
+The pinned nightly 2026-07-20 Rust toolchain on macOS built its own target standard libraries from rust-src. The [cross-check driver](verify-platforms.mjs) records the package targets and options. Run it with the pinned Cargo on PATH and the repository Cargo home. The output directory is local to this ticket. The first offline attempt lacked the wasip1 dependency in the local index. Retrying with normal Cargo dependency access and locked project manifests succeeded.
+
+All four standalone packages, the complete semio-hub-tender-component and their test targets passed cargo check for x86_64-pc-windows-msvc and x86_64-unknown-linux-gnu. Native macOS tests passed for Tendering (11), GAEB (28), ÖNORM (18), SIA (33) and the Hub component (50). The platform checks verify compilation and types. They do not execute or link Windows and Linux applications. Docker, Podman, Colima, OrbStack, Lima, Wine, QEMU and an installed Semio desktop app were unavailable here. No user-level toolchain was replaced.

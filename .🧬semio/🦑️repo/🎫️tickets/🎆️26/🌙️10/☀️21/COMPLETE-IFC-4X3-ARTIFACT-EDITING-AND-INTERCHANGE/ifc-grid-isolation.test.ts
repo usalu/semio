@@ -1,0 +1,12 @@
+import {test,expect} from "bun:test";
+import Ajv from "ajv";
+import {Box3,Vector3} from "three";
+import schema from "./ifc-grid-isolation.schema.json";
+import cases from "./ifc-grid-isolation-cases.json";
+import {source} from "./ifc-grid-isolation-overlay.ts";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+const path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts"),app=source(readFileSync(path,"utf8")),start=app.indexOf("async function deriveIsolationPreview("),end=app.indexOf("function closeIsolation(",start);if(start<0||end<0)throw Error("isolation extraction");
+const js=new Bun.Transpiler({loader:"ts"}).transformSync(app.slice(start,end));
+const build=(axis:unknown)=>new Function("activeAxis","ifcCheckpoint","frameModel",js+";return deriveIsolationPreview;")(()=>axis,async(control:any)=>control.signal.throwIfAborted(),()=>{throw Error("unexpected mesh framing")});
+test("schema vectors and Three.js independently verify isolated grid bounds",async()=>{expect(new Ajv().validate(schema,cases)).toBe(true);for(const c of cases){const grid={min:c.min,max:c.max},axis=c.visible?{gridBounds:new Map([["283",grid]])}:undefined,owner={entities:new Map([["283",{typeName:"IFCGRID"}]]),visibility:{hidden:new Set(c.hidden?["283"]:[])}};const original={meshes:[],meshBounds:new Map(),productBounds:new Map(),textures:new Map(),work:0},apply=build(axis),control={signal:new AbortController().signal};if(!c.accepted){await expect(apply(owner,original,new Map(),"283",control)).rejects.toThrow();continue;}const actual=await apply(owner,original,new Map(),"283",control),box=new Box3(new Vector3(...c.min as [number,number,number]),new Vector3(...c.max as [number,number,number])),center=box.getCenter(new Vector3()),size=box.getSize(new Vector3());expect(actual.meshes).toEqual([]);expect(actual.bounds).toEqual(grid);expect(actual.center).toEqual(center.toArray());expect(actual.radius).toBeCloseTo(size.length()/2,12);expect(original.meshes).toEqual([]);const stop=new AbortController();stop.abort();await expect(apply(owner,original,new Map(),"283",{signal:stop.signal})).rejects.toThrow();}});

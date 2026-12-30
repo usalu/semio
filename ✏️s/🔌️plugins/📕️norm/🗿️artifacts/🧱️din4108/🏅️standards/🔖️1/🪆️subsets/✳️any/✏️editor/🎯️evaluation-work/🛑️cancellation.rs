@@ -35,7 +35,7 @@ impl DinEvaluation {
                 return self.reconcile_local_transfer(cx, demand);
             }
             if !self.local_transfer.terminal_is_empty() {
-                return close_post_owner(&mut self.local_transfer, cx, demand, body);
+                return close_post_owner(&mut self.local_transfer, cx, body);
             }
             if self.local_reconcile.post().is_none() {
                 if !self.local_reconcile.is_born() {
@@ -85,7 +85,7 @@ impl DinEvaluation {
                 return self.reconcile_local_admission(cx, demand);
             }
             if !self.local_admission.terminal_is_empty() {
-                return close_post_owner(&mut self.local_admission, cx, demand, body);
+                return close_post_owner(&mut self.local_admission, cx, body);
             }
             if !self.local_take.is_born() {
                 return close_metadata(cx, demand, |effect| self.local_take.birth_after(&self.local_transfer, effect));

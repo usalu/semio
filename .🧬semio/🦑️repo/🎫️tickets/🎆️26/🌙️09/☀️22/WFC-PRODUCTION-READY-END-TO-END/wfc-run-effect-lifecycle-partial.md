@@ -1,0 +1,7 @@
+# Settled-fault lifecycle model
+
+The neutral lifecycle cases retain the original six scenarios and add nine covering producer-certified partial fault after retirement, reordered one-shot delivery, empty fault, noncompletion and unadmitted effects, untrusted claims, revision invalidation, supersession, cancellation and a claimed admission after settlement. In this model `settle-fault.partial` represents the independently host-held producer settlement fact; `queue.admitted` represents host admission while the run was active, not a claim from a guest or user. A partial fault permits only an already admitted completion ticket, once. A claim alone or an attempt to mint a new ticket after settlement conveys no authority.
+
+The SQLite oracle and the independent Ajv schema checker now pass all 15 cases; Ajv also rejects four malformed event shapes. The added negative cases first exposed the old model accepting an empty fault and a post-settlement claimed ticket (runs `20261229T142106211Z-83670-vdjy64` and `20261229T142206619Z-88325-cbk649`). The final SQLite run is `20261229T142218852Z-89248-gy5mks`.
+
+This models eligibility of individual queued effects only. It does not prove complete-part assembly, atomic full-domain replacement, host custody, actual fault production or either transport backend. Those still require the real Grid3D job and cross-boundary integration described in [the host wire handoff](wfc-host-effect-wire-next-cut.md). No product, WIT or Rust source was changed.

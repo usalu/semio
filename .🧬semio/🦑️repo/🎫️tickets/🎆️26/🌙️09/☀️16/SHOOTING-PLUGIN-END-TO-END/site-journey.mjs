@@ -1,5 +1,6 @@
 /** 🧭️ Live journeys against the published Shooting site: `bun site-journey.mjs <origin> <served folder> [journeys, e.g. 1,4,9]`. */
 import assert from "node:assert/strict";
+import { Database } from "bun:sqlite";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -12,11 +13,12 @@ import { findWorkspaceRoot } from "../../../../../../../🧰️framework/🔨️
 import { browserLaunchOptionsV1 } from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts";
 import { activate, activeModel, assetBytes, assetRow, attach, button, choose, focusShell, importModel, invoke, mod, modelUrl, openArtifact, openCatalogue, openInspector, page, root, scene, sceneData, shotRow, snapshot, toggle, treeRows, type, waitDocument, waitUntil } from "./shooting-shell-driver.mjs";
 import { analyseSvg, checkPhysicalSize, checkPng, modelFacts } from "./drawing-features-checks.mjs";
+import inlineDuplicate from "./inline-duplicate.json" with { type: "json" };
 
 const [origin, folder, only] = process.argv.slice(2);
 assert.ok(origin && folder, "usage: site-journey.mjs <origin> <served folder> [journeys]");
 const workspace = findWorkspaceRoot();
-const output = join(import.meta.dir, "🗑️generated", "site-journey");
+const output = process.env.SEMIO_SITE_JOURNEY_OUTPUT ?? join(import.meta.dir, "🗑️generated", "site-journey");
 const models = join(output, "models");
 await mkdir(models, { recursive: true });
 const changeLimit = Number(process.env.SEMIO_SITE_CHANGE_LIMIT_MS ?? 10_000);
@@ -800,6 +802,61 @@ const transform = async () => {
   journey.expect(!traffic.undeclared.length, `undeclared actions: ${traffic.undeclared.join(" | ")}`);
 };
 
+const duplicateInlineAssets = async () => {
+  await boot();
+  const forest = await readFile(join(workspace, "🧰️framework/🔨️modules/🖼️assets/🏚️abbau-aufbau/◀️hexagonal-cut-concrete-forest-left.glb"));
+  const imported = [];
+  for (const suffix of inlineDuplicate.names) {
+    const name = `inline-duplicate-${suffix}`;
+    const model = await write(`${name}.glb`, forest);
+    await chooseFile(model.file, () => keys(chord("importAssetRequest")));
+    const document = await waitDocument(`import ${name}`, doc => doc.assets.some(asset => asset.name === name));
+    imported.push(document.assets.find(asset => asset.name === name));
+  }
+  assert(imported.every(asset => asset.url.startsWith("data:")), "The fixture must exercise inline models");
+  const inlineBytes = imported.reduce((total, asset) => total + Buffer.byteLength(asset.url), 0);
+  assert(inlineBytes > inlineDuplicate.minimumAggregateInlineBytesExclusive, `The selected inline models only contain ${inlineBytes} bytes`);
+  journey.measures.selectedInlineBytes = inlineBytes;
+
+  const before = await snapshot();
+  const pickedIds = before.assets.map(asset => asset.id).sort();
+  await scene().locator("canvas").first().click({ button: "middle" });
+  await page.keyboard.press(`${mod}+a`);
+  const selected = () => eventually(async () => isDeepStrictEqual((await picked()).sort(), pickedIds));
+  assert(await selected(), `Select All did not select the scene assets: ${JSON.stringify(await picked())}`);
+
+  const started = performance.now();
+  await page.keyboard.press(chord("duplicateSelection"));
+  const duplicated = await waitDocument("one duplicate of each selected asset", doc => doc.assets.length === before.assets.length + pickedIds.length, 45_000);
+  journey.measures.duplicateMs = Math.round(performance.now() - started);
+  const originalIds = new Set(before.assets.map(asset => asset.id));
+  const copies = duplicated.assets.filter(asset => !originalIds.has(asset.id));
+  assert.equal(new Set(copies.map(asset => asset.id)).size, pickedIds.length);
+  assert.deepEqual(copies.map(asset => asset.url).sort(), before.assets.map(asset => asset.url).sort());
+  const oracle = new Database(":memory:");
+  try {
+    oracle.run("CREATE TABLE original (url TEXT NOT NULL)");
+    oracle.run("CREATE TABLE copy (url TEXT NOT NULL)");
+    const addOriginal = oracle.query("INSERT INTO original VALUES (?)"), addCopy = oracle.query("INSERT INTO copy VALUES (?)");
+    for (const asset of before.assets) addOriginal.run(asset.url);
+    for (const asset of copies) addCopy.run(asset.url);
+    const distinct = "SELECT url, count(*) AS n FROM original GROUP BY url EXCEPT SELECT url, count(*) AS n FROM copy GROUP BY url";
+    const extra = "SELECT url, count(*) AS n FROM copy GROUP BY url EXCEPT SELECT url, count(*) AS n FROM original GROUP BY url";
+    assert.deepEqual(oracle.query(distinct).all(), []);
+    assert.deepEqual(oracle.query(extra).all(), []);
+  } finally { oracle.close(); }
+  assert.deepEqual(duplicated.assets.filter(asset => originalIds.has(asset.id)), before.assets);
+
+  for (let step = 0; step < inlineDuplicate.undoSteps; step++) await keys(`${mod}+z`);
+  await waitDocument("one undo restores every original asset", doc => isDeepStrictEqual(doc.assets, before.assets), 30_000);
+  await keys(`${mod}+Shift+z`);
+  await waitDocument("one redo restores every duplicate", doc => isDeepStrictEqual(doc.assets, duplicated.assets), 30_000);
+  await page.locator('[data-semio-save-state="saved"]').waitFor({ timeout: 120_000 });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await ready();
+  await waitDocument("the complete duplication survives reload", doc => isDeepStrictEqual(doc.assets, duplicated.assets), 60_000);
+};
+
 const throttledReloads = async () => {
   await prepare();
   const before = await snapshot();
@@ -825,11 +882,16 @@ const throttledReloads = async () => {
 
 /** 🖼️ Fails unless the outlines of the model, not the shot frame, span a good part of the 3D view around its middle without leaving it. */
 const framesModel = async what => {
-  const box = await scene().locator("canvas").first().boundingBox();
-  const clip = { x: box.x + box.width * 0.1, y: box.y + box.height * 0.1, width: box.width * 0.8, height: box.height * 0.8 };
   let seen;
   const framed = await eventually(async () => {
-    const { data, info } = await sharp(await page.screenshot({ clip, style: "[data-icon-shot-frame] { visibility: hidden }" })).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const canvas = scene().locator("canvas").first();
+    await canvas.evaluate(node => node.setAttribute("data-framing-probe", ""));
+    let screenshot;
+    try { screenshot = await canvas.screenshot({ style: 'body * { visibility: hidden !important } canvas[data-framing-probe] { visibility: visible !important }' }); }
+    finally { await canvas.evaluate(node => node.removeAttribute("data-framing-probe")); }
+    const dimensions = await sharp(screenshot).metadata();
+    const leftInset = Math.floor(dimensions.width * 0.1), topInset = Math.floor(dimensions.height * 0.1);
+    const { data, info } = await sharp(screenshot).extract({ left: leftInset, top: topInset, width: dimensions.width - 2 * leftInset, height: dimensions.height - 2 * topInset }).greyscale().raw().toBuffer({ resolveWithObject: true });
     let left = info.width, top = info.height, right = 0, bottom = 0;
     for (let at = 0; at < data.length; at += info.channels) if (data[at] < 100) {
       const x = at / info.channels % info.width, y = Math.floor(at / info.channels / info.width);
@@ -1031,6 +1093,7 @@ const mobileSearchClearance = async () => {
     const chip = window.locator('[data-slot="window-search-overlay"] [id$=".search.toggle"]');
     await chip.waitFor({ state: "visible", timeout: 20_000 });
     const [control, drawingBox] = await Promise.all([chip.boundingBox(), host.boundingBox()]);
+    journey.measures[`${name} layout ancestry`] = await host.evaluate(node => { const rows = []; for (let e = node; e && rows.length < 9; e = e.parentElement) { const r = e.getBoundingClientRect(), c = getComputedStyle(e); rows.push({ slot: e.getAttribute("data-slot"), className: e.className, top: r.top, bottom: r.bottom, position: c.position, marginTop: c.marginTop }); } return rows; });
     assert.ok(control && drawingBox && control.width > 0 && control.height > 0 && drawingBox.width > 0 && drawingBox.height > 0, `${name}: missing Search or drawing bounds`);
     const overlap = Math.max(0, Math.min(control.x + control.width, drawingBox.x + drawingBox.width) - Math.max(control.x, drawingBox.x)) * Math.max(0, Math.min(control.y + control.height, drawingBox.y + drawingBox.height) - Math.max(control.y, drawingBox.y));
     journey.measures[`${name} Search overlap pixels`] = overlap;
@@ -1064,7 +1127,8 @@ const all = [
   ["17", "document library: new, listed with picture, reopened", documentLibrary],
   ["18", "phone Search clearance and interaction", mobileSearchClearance],
 ];
-const selected = all.filter(([id]) => !only || only.split(",").includes(id));
+const diagnostic = ["inline-duplicate", "aggregate inline selection duplication and one-step undo", duplicateInlineAssets];
+const selected = only ? [...all, diagnostic].filter(([id]) => only.split(",").includes(id)) : all;
 assert.ok(selected.length, `no journey matches ${only}`);
 const journeys = [];
 try {

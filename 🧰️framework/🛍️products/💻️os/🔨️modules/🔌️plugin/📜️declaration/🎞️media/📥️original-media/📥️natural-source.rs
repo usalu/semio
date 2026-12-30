@@ -77,6 +77,9 @@ type Input<const N: usize> = ControlledRetirement<PagedBytes<N>>;
 /// 🧩 The original paid source passed from fixed-page ingress to its natural file decoder.
 pub type NaturalFilePagedSource = Input<{ super::natural_source_gate::NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES as usize }>;
 
+/// 📖️ Shared funded reader of a picked natural file's original pages.
+pub type NaturalFilePagedRead = NaturalPagedRead<{ super::natural_source_gate::NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES as usize }>;
+
 /// 🚪 One native natural source receiver under the transport's total extent ceiling.
 pub type NaturalFileSourceGuest = NaturalSourceGuest<{ super::natural_source_gate::NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES as usize }>;
 

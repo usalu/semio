@@ -13,7 +13,7 @@ pub struct ChangeDustExplosionVolume {
     pub new_volume: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDustExplosionVolume where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_dust_explosion_volume::ChangeDustExplosionVolume> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDustExplosionVolume where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeDustExplosionVolume> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "dust-explosion-volume",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDustExplosionVolum
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeDustExplosionVolume where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_dust_explosion_volume::ChangeDustExplosionVolume> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeDustExplosionVolume where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeDustExplosionVolume> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_dust_explosion_volume::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_dust_explosion_volume::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

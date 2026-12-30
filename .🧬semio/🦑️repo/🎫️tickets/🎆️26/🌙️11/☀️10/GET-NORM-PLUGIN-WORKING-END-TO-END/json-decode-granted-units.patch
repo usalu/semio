@@ -1,0 +1,250 @@
+diff -ruN a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🦀️.rs	2026-12-22 04:44:19
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧳️receiving/🦀️.rs	2026-12-22 04:44:42
+@@ -128,7 +128,7 @@
+      let input=match wire.as_ref().ok_or_else(||ValueError::invariant("wire absent")).and_then(|wire|wire.borrow()){Ok(input)=>input,Err(e)=>return Complete(RetainedWorkOutcome{result:Err(e),work:0})};
+      let parse=match parser.as_mut(){Some(parse)=>parse,None=>return Complete(RetainedWorkOutcome{result:Err(ValueError::invariant("parser absent")),work:0})};
+      let bytes=match input.get().get(header_length..){Some(bytes)=>bytes,None=>return Complete(RetainedWorkOutcome{result:Err(invalid("original JSON wire header is truncated")),work:0})};
+-     parse.bound_copy_bytes(g.maximum_copy_bytes.saturating_sub(size_of::<Phase>()));let result=parse.step_source(bytes,usize::try_from(maximum_work_units).unwrap_or(usize::MAX).min(g.maximum_items).max(1),control,effect,false);let work=u128::from(parse.last_turn_work());let mut p=parse.normal_step_progress();
++     parse.bound_copy_bytes(g.maximum_copy_bytes.saturating_sub(size_of::<Phase>()));let result=parse.step_source(bytes,JsonGrammarCursor::<DslValue>::granted_units(maximum_work_units,g),control,effect,false);let work=u128::from(parse.last_turn_work());let mut p=parse.normal_step_progress();
+      match result{Ok(Some(value))=>{**source_admission=Some(RetainedCloneSource::<DslValue>::admission_owned(value,()));},Ok(None)=>{},Err(e)=>{let kind=e.kind();**error=Some(e);*faulted=true;p.copied_bytes+=size_of::<Phase>();return Complete(RetainedWorkOutcome{result:Err(ValueError::literal(kind,"original JSON syntax refused").with_retained_progress(p)),work});}}
+      match p.copied_bytes.checked_add(size_of::<Option<DslValue>>()){Some(bytes)=>{p.copied_bytes=bytes;Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(p)),work})},None=>Complete(RetainedWorkOutcome{result:Err(invalid("original JSON parser receipt overflow")),work})}
+     })?;
+diff -ruN a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/🦀️.rs	2026-12-22 04:44:19
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🪪️native-input/🦀️.rs	2026-12-22 04:44:42
+@@ -210,7 +210,7 @@
+   match self.action.tag{
+    1=>{let capture=size_of::<Option<DslValue>>()+size_of::<Option<RetainedCloneSourceAdmission<DslValue,DslValue>>>();if child.maximum_copy_bytes<capture{return Err(invalid("native JSON observed parser grant is too short"))}let source=self.source;let parser=&mut self.parser;let admission=&mut self.admission;let error=&mut self.error;let faulted=&mut self.faulted;let phase=&mut self.phase;
+     Ok(self.action.poll_local_retained_observed(permit,proof,control,demand,grant,work,body,maximum,authority,|control,effect,authority,action|authority.drive(&mut NativeLocalOperation::Poll(&mut |effect|{
+-     let parse=match parser.as_mut(){Some(parse)=>parse,None=>return Complete(RetainedWorkOutcome{result:Err(invalid("native JSON parser absent")),work:0})};let result=parse.step_source(source,1,control,&mut effect.nested(RetainedCloneGrant{maximum_copy_bytes:child.maximum_copy_bytes-capture,..child}),false);let work=u128::from(parse.last_turn_work());let mut progress=parse.normal_step_progress();progress.copied_bytes+=capture+size_of::<Phase>();match result{Ok(Some(value))=>{**admission=Some(RetainedCloneSourceAdmission::new(value,()));*phase=Phase::Source},Ok(None)=>{},Err(error_value)=>{let refusal=parser_refusal(&error_value,progress);**error=Some(error_value);*faulted=true;return Complete(RetainedWorkOutcome{result:Err(refusal),work})}}Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(progress)),work})
++     let parse=match parser.as_mut(){Some(parse)=>parse,None=>return Complete(RetainedWorkOutcome{result:Err(invalid("native JSON parser absent")),work:0})};let units=JsonGrammarCursor::<DslValue>::granted_units(effect.remaining_work_units().unwrap_or(1),grant);let result=parse.step_source(source,units,control,&mut effect.nested(RetainedCloneGrant{maximum_items:grant.maximum_items,maximum_copy_bytes:child.maximum_copy_bytes-capture,..child}),false);let work=u128::from(parse.last_turn_work());let mut progress=parse.normal_step_progress();progress.copied_bytes+=capture+size_of::<Phase>();match result{Ok(Some(value))=>{**admission=Some(RetainedCloneSourceAdmission::new(value,()));*phase=Phase::Source},Ok(None)=>{},Err(error_value)=>{let refusal=parser_refusal(&error_value,progress);**error=Some(error_value);*faulted=true;return Complete(RetainedWorkOutcome{result:Err(refusal),work})}}Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(progress)),work})
+     }),effect,action)))
+    },
+    tag @ (2|9|16|17)=>{let admission=&mut self.admission;let owner=&mut self.source_owner;let phase=&mut self.phase;
+@@ -256,7 +256,7 @@
+     let source=self.source;let parser=&mut self.parser;let admission=&mut self.admission;let error=&mut self.error;let faulted=&mut self.faulted;let phase_slot=&mut self.phase;
+     Self::local(proof,&mut self.action,&mut self.local_authority,control,d,g,q,body,maximum_work_units,1,|control,effect|{
+      let parse=match parser.as_mut(){Some(parse)=>parse,None=>return Complete(RetainedWorkOutcome{result:Err(invalid("native JSON parser absent")),work:0})};
+-     let result=parse.step_source(source,1,control,&mut effect.nested(RetainedCloneGrant{maximum_copy_bytes:child.maximum_copy_bytes-capture,..child}),false);
++     let units=JsonGrammarCursor::<DslValue>::granted_units(effect.remaining_work_units().unwrap_or(1),g);let result=parse.step_source(source,units,control,&mut effect.nested(RetainedCloneGrant{maximum_items:g.maximum_items,maximum_copy_bytes:child.maximum_copy_bytes-capture,..child}),false);
+      let work=u128::from(parse.last_turn_work());let mut p=parse.normal_step_progress();p.copied_bytes+=capture;
+      match result{Ok(Some(value))=>{**admission=Some(RetainedCloneSourceAdmission::new(value,()));*phase_slot=Phase::Source},Ok(None)=>{},Err(e)=>{p.copied_bytes+=size_of::<Phase>();let refusal=parser_refusal(&e,p);**error=Some(e);*faulted=true;return Complete(RetainedWorkOutcome{result:Err(refusal),work})}}
+      Complete(RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(p)),work})
+diff -ruN a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.json b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.json
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.json	2026-12-22 04:44:42
+@@ -0,0 +1,47 @@
++{
++  "text": "            true",
++  "steps": 16,
++  "grants": [
++    {
++      "work": 1,
++      "items": 1,
++      "units": 1,
++      "turns": 16
++    },
++    {
++      "work": 32768,
++      "items": 1,
++      "units": 1,
++      "turns": 16
++    },
++    {
++      "work": 4,
++      "items": 32768,
++      "units": 4,
++      "turns": 4
++    },
++    {
++      "work": 32768,
++      "items": 5,
++      "units": 5,
++      "turns": 4
++    },
++    {
++      "work": 16,
++      "items": 16,
++      "units": 16,
++      "turns": 1
++    },
++    {
++      "work": 32768,
++      "items": 32768,
++      "units": 32768,
++      "turns": 1
++    }
++  ],
++  "refusedCheckpoint": {
++    "allowedChecks": 3,
++    "firstTurnSteps": 14,
++    "secondTurnSteps": 2
++  }
++}
+diff -ruN a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.schema.json b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.schema.json
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.schema.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.schema.json	2026-12-22 04:44:42
+@@ -0,0 +1,76 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "text",
++    "steps",
++    "grants",
++    "refusedCheckpoint"
++  ],
++  "properties": {
++    "text": {
++      "type": "string",
++      "pattern": "^ *true$"
++    },
++    "steps": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "grants": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "work",
++          "items",
++          "units",
++          "turns"
++        ],
++        "properties": {
++          "work": {
++            "type": "integer",
++            "minimum": 1
++          },
++          "items": {
++            "type": "integer",
++            "minimum": 1
++          },
++          "units": {
++            "type": "integer",
++            "minimum": 1
++          },
++          "turns": {
++            "type": "integer",
++            "minimum": 1
++          }
++        }
++      }
++    },
++    "refusedCheckpoint": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "allowedChecks",
++        "firstTurnSteps",
++        "secondTurnSteps"
++      ],
++      "properties": {
++        "allowedChecks": {
++          "type": "integer",
++          "minimum": 1
++        },
++        "firstTurnSteps": {
++          "type": "integer",
++          "minimum": 1
++        },
++        "secondTurnSteps": {
++          "type": "integer",
++          "minimum": 1
++        }
++      }
++    }
++  }
++}
+diff -ruN a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.test.ts b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.test.ts
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/granted-units.test.ts	2026-12-22 04:44:42
+@@ -0,0 +1,5 @@
++import{test,expect}from"bun:test";
++import{semioSchemaAjvV1}from"@semio-tech/framework/schema/oracles/validator";
++import law from"./granted-units.json";
++import schema from"./granted-units.schema.json";
++test("a turn takes every granted unit and the turn count follows",()=>{expect(semioSchemaAjvV1({strict:true}).validate(schema,law)).toBe(true);expect(JSON.parse(law.text)).toBe(true);expect(law.steps).toBe(law.text.indexOf("true")+4);for(const grant of law.grants){expect(grant.units).toBe(Math.min(grant.work,grant.items));expect(grant.turns).toBe(Math.ceil(law.steps/grant.units));}expect(law.refusedCheckpoint.firstTurnSteps+law.refusedCheckpoint.secondTurnSteps).toBe(law.steps);});
+diff -ruN a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/🦀️.rs	2026-12-22 04:44:42
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🎟️work/🧪️tests/🦀️.rs	2026-12-22 04:44:42
+@@ -11,3 +11,20 @@
+   assert!(parser.frames.is_empty());assert!(parser.pending.is_none());assert!(parser.lexeme.is_none());assert!(parser.result.is_none());
+  }
+ }
++
++#[test]
++fn a_turn_takes_every_granted_unit_and_ends_cleanly_at_a_refused_checkpoint(){
++ let law:serde_json::Value=serde_json::from_str(include_str!("granted-units.json")).unwrap();let text=law["text"].as_str().unwrap();let number=|value:&serde_json::Value|value.as_u64().unwrap();
++ let decode=|units:usize,allowed:u64|{
++  let checks=std::cell::Cell::new(0u64);let limit=std::cell::Cell::new(allowed);let mut observer=|_|{checks.set(checks.get()+1);checks.get()<=limit.get()};let mut control=semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new_retained(&mut observer);
++  let grant=RetainedCloneGrant{maximum_items:units,maximum_depth:1,..Default::default()};let mut effects=semio_framework_value_testing_admission::EffectBank::new(semio_framework_value_testing_admission::BankWallet::from_profile(&serde_json::json!({"items":1u64<<30,"copyBytes":1u64<<40,"capacityBytes":1u64<<40,"releaseBytes":1u64<<40,"depth":1u64<<20,"fuel":1u64<<60})));
++  let mut parser=JsonGrammarCursor::<DslValue>::new(JsonMemberPolicy::Reject);let mut steps=Vec::new();
++  loop{let mut result=None;effects.run(grant,1<<20,|effect|{result=Some(parser.step_source(text.as_bytes(),units,&mut control,effect,false));semio_framework_value::RetainedWorkPoll::<(),ValueError>::Complete(semio_framework_value::RetainedWorkOutcome{result:Ok(()),work:effect.performed_work()})});assert_ne!(effects.take_admitted(),Some(false));let value=result.unwrap().unwrap();steps.push(parser.last_turn_work());limit.set(u64::MAX);if let Some(value)=value{return(value,steps)}assert!(steps.len()<=text.len()+8);}
++ };
++ let independent:serde_json::Value=serde_json::from_str(text).unwrap();
++ for row in law["grants"].as_array().unwrap(){
++  let units=JsonGrammarCursor::<DslValue>::granted_units(number(&row["work"]),RetainedCloneGrant{maximum_items:number(&row["items"])as usize,..Default::default()});assert_eq!(units as u64,number(&row["units"]));
++  let(value,steps)=decode(units,u64::MAX);assert_eq!(value,DslValue::Bool(independent.as_bool().unwrap()));assert_eq!(steps.len()as u64,number(&row["turns"]));assert_eq!(steps.iter().sum::<u64>(),number(&law["steps"]));
++ }
++ let refused=&law["refusedCheckpoint"];let(_,steps)=decode(32768,number(&refused["allowedChecks"]));assert_eq!(steps,[number(&refused["firstTurnSteps"]),number(&refused["secondTurnSteps"])]);
++}
+diff -ruN a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🦀️.rs	2026-12-22 04:44:19
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🦀️.rs	2026-12-22 04:44:42
+@@ -154,6 +154,8 @@
+     pub fn phase(&self)->&'static str {match &self.lexeme {Some(JsonLexeme::String(scan))=>if scan.writing {"materialize-string"}else {"measure-string"},Some(JsonLexeme::Number(_))=>"number",None=>match self.frames.last(){Some(frame) if frame.state==8=>if frame.object {"materialize-object"}else {"materialize-array"},Some(frame)=>if frame.object {"collect-object"}else {"collect-array"},None=>"grammar"}}}
+     pub fn normal_step_progress(&self)->RetainedCloneProgress{self.normal_step_progress}
+     pub fn last_turn_work(&self)->u64{self.normal_step_work}
++    /// 🎛️ The units one turn may take: all the Work and items it was granted, never fewer than the one that reports a refusal.
++    pub fn granted_units(work:u64,grant:RetainedCloneGrant)->usize{usize::try_from(work).unwrap_or(usize::MAX).min(grant.maximum_items).max(1)}
+     /// 🔡️ Quotes scalar validation units guaranteed to precede grammar even when each scalar uses four bytes.
+     pub fn validation_work_units(&self,source_bytes:usize)->usize{source_bytes.saturating_sub(self.validated_position)/char::MAX.len_utf8()}
+ 
+@@ -282,7 +284,8 @@
+             if self.local_allocation.checked_add(demand.capacity_bytes).is_none_or(|bytes|bytes>self.limits.maximum_allocation_bytes){
+                 return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"JSON parser allocation exceeds local limit").into());
+             }
+-            control.checkpoint()?;
++            let first=left==maximum_units;
++            if !turn_continues(control.checkpoint(),first)?{break;}
+             if self.complete{if self.result.is_some(){let work=self.normal_step_work.checked_add(1).ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"JSON grammar work counter overflow"))?;self.normal_step_progress=self.normal_step_progress.checked_add(RetainedCloneProgress{copied_items:1,..Default::default()})?;self.normal_step_work=work;}return Ok(self.result.take());}
+             control.admit_turn_capacity(remaining.maximum_capacity_bytes)?;
+             let (run,run_bytes,run_items)=self.bulk_run(input,left,remaining);
+@@ -291,8 +294,8 @@
+                 self.normal_step_progress=self.normal_step_progress.checked_add(RetainedCloneProgress{copied_items:run_items,copied_bytes:run_bytes,..Default::default()})?;
+                 self.normal_step_work=work;
+                 normal_remaining(grant,self.normal_step_progress)?;
+-                control.advance(run)?;
+                 left-=run_items;
++                if !turn_continues(control.advance(run),first)?{break;}
+                 continue;
+             }
+             left-=1;
+@@ -318,8 +321,9 @@
+                 return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"JSON parser actual allocation exceeds local limit").into());
+             }
+             normal_remaining(grant,self.normal_step_progress)?;
+-            control.step()?;
++            let proceeds=turn_continues(control.step(),first)?;
+             if self.complete{return Ok(self.result.take());}
++            if !proceeds{break;}
+             if effect.actual().is_some(){break;}
+         }
+         Ok(None)
+@@ -489,6 +493,9 @@
+         let frame=self.frames.pop().unwrap();self.pending=Some(if frame.object {V::json_object(frame.members)}else {V::json_array(frame.array)});Ok(())
+     }
+ }
++
++/// ⏰️ A turn that already did work ends at a refused checkpoint and keeps it; the next turn's first checkpoint reports the refusal.
++fn turn_continues(checkpoint:Result<(),ValueError>,first:bool)->Result<bool,ValueError>{match checkpoint{Ok(())=>Ok(true),Err(error) if !first&&error.kind==ValueRefusalKind::Canceled=>Ok(false),Err(error)=>Err(error)}}
+ 
+ fn ordinary_string_byte(byte: u8) -> bool {
+     matches!(byte, 0x20..=0x7f) && !matches!(byte, b'"' | b'\\')

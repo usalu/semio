@@ -1,0 +1,9 @@
+{
+  "mutation": "changeWallGround",
+  "id": "wall-W1",
+  "backfillSlopeDeg": 10.0,
+  "backBatterDeg": 5.0,
+  "baseFrictionDeg": 28.0,
+  "backfillSaturatedGamma": 20500.0,
+  "weightArm": 1.6
+}

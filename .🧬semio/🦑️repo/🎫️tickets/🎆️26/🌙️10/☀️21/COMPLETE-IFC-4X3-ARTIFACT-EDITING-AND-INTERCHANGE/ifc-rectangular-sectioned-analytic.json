@@ -1,0 +1,127 @@
+[
+  {
+    "id": "two-centered",
+    "stations": [
+      2,
+      8
+    ],
+    "dimensions": [
+      [
+        4,
+        2
+      ],
+      [
+        6,
+        4
+      ]
+    ],
+    "centers": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "volumeNumerator": 92,
+    "volumeDenominator": 1
+  },
+  {
+    "id": "three-offset",
+    "stations": [
+      2,
+      8,
+      12
+    ],
+    "dimensions": [
+      [
+        4,
+        2
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        6,
+        2
+      ]
+    ],
+    "centers": [
+      [
+        0,
+        0
+      ],
+      [
+        0.5,
+        1
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "volumeNumerator": 292,
+    "volumeDenominator": 3
+  },
+  {
+    "id": "constant",
+    "stations": [
+      0,
+      5
+    ],
+    "dimensions": [
+      [
+        4,
+        2
+      ],
+      [
+        4,
+        2
+      ]
+    ],
+    "centers": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "volumeNumerator": 40,
+    "volumeDenominator": 1
+  },
+  {
+    "id": "same-area-varying",
+    "stations": [
+      0,
+      6
+    ],
+    "dimensions": [
+      [
+        2,
+        8
+      ],
+      [
+        8,
+        2
+      ]
+    ],
+    "centers": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ],
+    "volumeNumerator": 132,
+    "volumeDenominator": 1
+  }
+]

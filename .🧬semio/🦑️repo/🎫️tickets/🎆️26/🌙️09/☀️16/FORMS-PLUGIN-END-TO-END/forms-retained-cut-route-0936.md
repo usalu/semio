@@ -1,0 +1,5 @@
+# Retained Forms browser-describe route
+
+Current command registry and parser explicitly accept dev browser-describe <ids> --snapshot-root <absolute-path> and forward it to release browser component describe (20261228T093517327Z-70086-mphdcl, 20261228T093527145Z-70403-fmo5ob). The supported route is SEMIO_LANGUAGE=en repo ./📜️script.ts dev browser-describe forms --snapshot-root /Users/ueli/.l/3f08/c/fad8ebc07eac. The snapshot directory existed at 09:36 (20261228T093624223Z-72610-vpus5k).
+
+The component driver requires a managed checkout directory, holds it, verifies its digest and enters the exact managed Cargo registry-source scope; authority, leases, caches and committed outputs remain on the live root (20261228T093614290Z-72243-rtgua2, 20261228T093618616Z-72419-l7y157). This supersedes the older no-supported-CLI finding. The route builds the explicitly selected historical cut, not latest shared WIP; source freshness to live is not implied. Completed unit reuse remains subject to identity and receipt checks and is not guaranteed after lane retirement. No build was dispatched.

@@ -1,0 +1,87 @@
+[
+  {
+    "name": "displayed ceiling overrides free floor",
+    "views": [
+      "floor",
+      "ceiling"
+    ],
+    "used": [],
+    "selected": null,
+    "shown": "ceiling",
+    "working": "floor",
+    "expected": "ceiling",
+    "old": "floor"
+  },
+  {
+    "name": "explicit selection wins",
+    "views": [
+      "floor",
+      "ceiling"
+    ],
+    "used": [
+      "floor"
+    ],
+    "selected": "floor",
+    "shown": "ceiling",
+    "working": "floor",
+    "expected": "floor",
+    "old": "floor"
+  },
+  {
+    "name": "already placed shown view advances to next",
+    "views": [
+      "floor",
+      "ceiling"
+    ],
+    "used": [
+      "ceiling"
+    ],
+    "selected": null,
+    "shown": "ceiling",
+    "working": "floor",
+    "expected": "floor",
+    "old": "floor"
+  },
+  {
+    "name": "unknown displayed view advances to next",
+    "views": [
+      "floor",
+      "ceiling"
+    ],
+    "used": [],
+    "selected": null,
+    "shown": "missing",
+    "working": "floor",
+    "expected": "floor",
+    "old": "floor"
+  },
+  {
+    "name": "missing displayed view uses working plan",
+    "views": [
+      "ceiling",
+      "floor"
+    ],
+    "used": [],
+    "selected": null,
+    "shown": null,
+    "working": "floor",
+    "expected": "floor",
+    "old": "floor"
+  },
+  {
+    "name": "all views already placed has no default",
+    "views": [
+      "floor",
+      "ceiling"
+    ],
+    "used": [
+      "floor",
+      "ceiling"
+    ],
+    "selected": null,
+    "shown": "ceiling",
+    "working": "floor",
+    "expected": null,
+    "old": null
+  }
+]

@@ -3,6 +3,7 @@
 //! 🔗️ EnergyPlus Input Output Reference: "FenestrationSurface:Detailed" (surface types `Door` and `GlassDoor`).
 
 use super::*;
+use std::collections::HashMap;
 
 /// 📏️ How far the openings of one surface may exceed its area through rounding.
 pub const OPENING_AREA_TOLERANCE_M2: f64 = 1e-6;
@@ -62,18 +63,28 @@ impl Model {
     /// 🚫️ Every door and opening law the model breaks: per door the first broken one, then per surface the area
     /// and the interzone pair. An opening of an interzone surface applies to both sides, so only one may carry any.
     pub fn door_refusals(&self) -> Vec<ModelRefusal> {
+        if self.doors.is_empty() { return Vec::new(); }
         let refusal = |rule, entity: EntityId| ModelRefusal { rule, entity: entity.0 };
         let mut taken: HashSet<EntityId> = self.surfaces.iter().map(|surface| surface.id).chain(self.fenestrations.iter().map(|window| window.id)).collect();
+        let surfaces: HashMap<_, _> = self.surfaces.iter().map(|surface| (surface.id, surface)).collect();
+        let constructions: HashMap<_, _> = self.constructions.iter().map(|construction| (construction.id, construction)).collect();
+        let mut valid_constructions = HashMap::new();
+        let mut door_area = HashMap::<EntityId, f64>::new();
+        let mut window_area = HashMap::<EntityId, f64>::new();
+        for window in &self.fenestrations {
+            *window_area.entry(window.surface_id).or_default() += window.area_m2;
+        }
         let mut refusals = Vec::new();
         for door in &self.doors {
-            let host = self.surfaces.iter().find(|surface| surface.id == door.surface_id);
+            *door_area.entry(door.surface_id).or_default() += door.area_m2;
+            let host = surfaces.get(&door.surface_id).copied();
             let rule = if !taken.insert(door.id) {
                 Some(ModelRule::DuplicateDoor)
             } else if host.is_none() {
                 Some(ModelRule::DoorHost)
             } else if !door.has_valid_properties() {
                 Some(ModelRule::DoorProperties)
-            } else if !self.constructions.iter().find(|construction| construction.id == door.construction_id).is_some_and(|construction| self.door_construction_is_valid(construction)) {
+            } else if !*valid_constructions.entry(door.construction_id).or_insert_with(|| constructions.get(&door.construction_id).is_some_and(|construction| self.door_construction_is_valid(construction))) {
                 Some(ModelRule::DoorConstruction)
             } else if host.is_some_and(|host| !door.polygon_fits(host)) {
                 Some(ModelRule::DoorPolygon)
@@ -82,15 +93,16 @@ impl Model {
             };
             refusals.extend(rule.map(|rule| refusal(rule, door.id)));
         }
+        let has_opening = |id| door_area.contains_key(&id) || window_area.contains_key(&id);
         for surface in &self.surfaces {
-            if self.doors.iter().any(|door| door.surface_id == surface.id) {
-                let openings: f64 = self.doors.iter().filter(|door| door.surface_id == surface.id).map(|door| door.area_m2).chain(self.fenestrations.iter().filter(|window| window.surface_id == surface.id).map(|window| window.area_m2)).sum();
+            if let Some(area) = door_area.get(&surface.id) {
+                let openings = area + window_area.get(&surface.id).copied().unwrap_or_default();
                 if openings > geometry::surface_area_m2(&surface.vertices_m) + OPENING_AREA_TOLERANCE_M2 {
                     refusals.push(refusal(ModelRule::OpeningArea, surface.id));
                 }
             }
             if let OutsideBoundary::Interzone(partner) = surface.outside_boundary_condition {
-                if surface.id < partner && self.has_openings(surface.id) && self.has_openings(partner) {
+                if surface.id < partner && (door_area.contains_key(&surface.id) || door_area.contains_key(&partner)) && has_opening(surface.id) && has_opening(partner) {
                     refusals.push(refusal(ModelRule::OpeningPair, surface.id));
                 }
             }

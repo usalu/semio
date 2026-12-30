@@ -129,8 +129,12 @@ fn footings(d: &En1997Snapshot, layout: &Layout, out: &mut Vec<Handle>) {
         out.push(Grip { id: format!("{}:width", f.id), entity: entity.clone(), kind: HandleKind::FaceOffset { normal: pose.dir(&Vec3::X) }, anchor: pose.at(f.width / 2.0, 0.0, base), style: GripStyle::Arrow, writes: vec![metres(format!("footings[id={}].width", f.id), f.width, 2.0)], limits: range(f.width, 2.0, 0.3, 50.0), names: named("Width of footing", "Breite des Fundaments", &f.id) }.build());
         out.push(Grip { id: format!("{}:length", f.id), entity: entity.clone(), kind: HandleKind::FaceOffset { normal: pose.dir(&Vec3::Y) }, anchor: pose.at(0.0, f.length / 2.0, base), style: GripStyle::Arrow, writes: vec![metres(format!("footings[id={}].length", f.id), f.length, 2.0)], limits: range(f.length, 2.0, 0.3, 50.0), names: named("Length of footing", "Länge des Fundaments", &f.id) }.build());
         out.push(Grip { id: format!("{}:embedment", f.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(0.0, 0.0, base), style: GripStyle::Diamond, writes: vec![metres(format!("footings[id={}].embedment", f.id), f.embedment, -1.0)], limits: range(f.embedment, -1.0, MIN_LENGTH, layout.depth), names: named("Embedment of footing", "Einbindetiefe des Fundaments", &f.id) }.build());
-        if let Some(case) = mech::governing_case(f) {
-            out.push(Grip { id: format!("{}:load-h", f.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::X) }, anchor: pose.at(0.0, 0.0, 0.3), style: GripStyle::Arrow, writes: vec![write(format!("footings[id={}].loadCases[id={}].horizontalVariable", f.id, case.id), case.horizontal_variable, LOAD_GAIN, "N", Some(1000.0))], limits: range(case.horizontal_variable, LOAD_GAIN, 0.0, 1.0e8), names: named("Horizontal load tip of footing", "Horizontallast-Spitze des Fundaments", &f.id) }.build());
+        if let Some(case) = mech::governing_case(f, d.annex) {
+            for (at, action) in case.variable_actions.iter().enumerate() {
+                let path = format!("footings[id={}].loadCases[id={}].variableActions[id={}].horizontal", f.id, case.id, action.id);
+                let tag = if at == 0 { String::new() } else { format!(":{}", action.id) };
+                out.push(Grip { id: format!("{}:load-h{tag}", f.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::X) }, anchor: pose.at(0.0, 0.0, 0.3 + 0.25 * at as f64), style: GripStyle::Arrow, writes: vec![write(path, action.horizontal, LOAD_GAIN, "N", Some(1000.0))], limits: range(action.horizontal, LOAD_GAIN, 0.0, 1.0e8), names: named(&format!("Horizontal load tip of {} on footing", action.id), &format!("Horizontallast-Spitze von {} am Fundament", action.id), &f.id) }.build());
+            }
         }
         gauges::rack(gauges::FOOTINGS, f, "footings", &f.id, &entity, |dy| pose.at(-f.width / 2.0 - 0.6, dy, 0.3), out);
         position(&f.id, &entity, &pose.origin, &pose.at(0.0, 0.0, 0.3), out);
@@ -142,14 +146,15 @@ fn walls(d: &En1997Snapshot, layout: &Layout, out: &mut Vec<Handle>) {
         let pose = layout.pose(&w.id);
         let entity = entity_ref(EntityKind::Solid, &w.id, "retainingWalls");
         let t = w.stem_thickness.max(0.05);
+        let crest = super::mechanics::crest(w);
         let path = |field: &str| format!("retainingWalls[id={}].{field}", w.id);
-        out.push(Grip { id: format!("{}:height", w.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(t / 2.0, 0.0, w.height), style: GripStyle::Arrow, writes: vec![metres(path("height"), w.height, 1.0)], limits: range(w.height, 1.0, 0.5, 30.0), names: named("Height of wall", "Höhe der Wand", &w.id) }.build());
+        out.push(Grip { id: format!("{}:height", w.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(t / 2.0, 0.0, crest), style: GripStyle::Arrow, writes: vec![metres(path("height"), w.height, 1.0)], limits: range(w.height, 1.0, 0.5, 30.0), names: named("Height of wall", "Höhe der Wand", &w.id) }.build());
         out.push(Grip { id: format!("{}:embedment", w.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(t / 2.0, 0.0, -w.embedment), style: GripStyle::Diamond, writes: vec![metres(path("embedment"), w.embedment, -1.0)], limits: range(w.embedment, -1.0, 0.0, 15.0), names: named("Embedment of wall", "Einbindetiefe der Wand", &w.id) }.build());
         out.push(Grip { id: format!("{}:base-width", w.id), entity: entity.clone(), kind: HandleKind::FaceOffset { normal: pose.dir(&Vec3::X) }, anchor: pose.at(w.base_width - wall_stem_x(w), 0.0, -w.embedment), style: GripStyle::Arrow, writes: vec![metres(path("baseWidth"), w.base_width, 1.0)], limits: range(w.base_width, 1.0, 0.5, 30.0), names: named("Base width of wall", "Fußbreite der Wand", &w.id) }.build());
         if w.reinforcement_spacing > 1e-6 {
-            out.push(Grip { id: format!("{}:reinforcement", w.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(w.base_width, 0.0, w.reinforcement_spacing), style: GripStyle::Diamond, writes: vec![metres(path("reinforcementSpacing"), w.reinforcement_spacing, 1.0)], limits: range(w.reinforcement_spacing, 1.0, 0.2, 2.0), names: named("Reinforcement spacing of wall", "Bewehrungsabstand der Wand", &w.id) }.build());
+            out.push(Grip { id: format!("{}:reinforcement", w.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(w.base_width, 0.0, w.reinforcement_spacing - w.embedment), style: GripStyle::Diamond, writes: vec![metres(path("reinforcementSpacing"), w.reinforcement_spacing, 1.0)], limits: range(w.reinforcement_spacing, 1.0, 0.2, 2.0), names: named("Reinforcement spacing of wall", "Bewehrungsabstand der Wand", &w.id) }.build());
         }
-        out.push(Grip { id: format!("{}:stem", w.id), entity, kind: HandleKind::FaceOffset { normal: pose.dir(&Vec3::X) }, anchor: pose.at(t, 0.0, w.height / 2.0), style: GripStyle::Arrow, writes: vec![metres(path("stemThickness"), w.stem_thickness, 1.0)], limits: range(w.stem_thickness, 1.0, 0.1, 5.0), names: named("Stem thickness of wall", "Schaftdicke der Wand", &w.id) }.build());
+        out.push(Grip { id: format!("{}:stem", w.id), entity, kind: HandleKind::FaceOffset { normal: pose.dir(&Vec3::X) }, anchor: pose.at(t, 0.0, crest / 2.0), style: GripStyle::Arrow, writes: vec![metres(path("stemThickness"), w.stem_thickness, 1.0)], limits: range(w.stem_thickness, 1.0, 0.1, 5.0), names: named("Stem thickness of wall", "Schaftdicke der Wand", &w.id) }.build());
         gauges::rack(gauges::RETAINING_WALLS, w, "retainingWalls", &w.id, &entity_ref(EntityKind::Solid, &w.id, "retainingWalls"), |dy| pose.at(-0.8, dy, 0.3), out);
     }
 }
@@ -180,6 +185,10 @@ fn piles(d: &En1997Snapshot, layout: &Layout, out: &mut Vec<Handle>) {
         }
         out.push(choice_handle(&entity, "concrete-class", pose.at(p.diameter, 0.0, -0.3), path("concreteClass"), &concrete_class_options(), LocalizedCopy::new(format!("Concrete class of pile {}", p.id), format!("Betonfestigkeitsklasse von Pfahl {}", p.id))));
         gauges::rack(gauges::PILES, p, "piles", &p.id, &entity, |dy| pose.at(-p.diameter - 0.8, dy, 0.2), out);
+        for (at, action) in p.variable_actions.iter().enumerate() {
+            let (row, id) = (format!("piles[id={}].variableActions[id={}]", p.id, action.id), format!("{}:{}", p.id, action.id));
+            gauges::rack_row(gauges::PILE_ACTIONS, action, &row, &id, &entity, |dy| pose.at(-p.diameter - 1.2 - 0.4 * at as f64, dy, 0.2), out);
+        }
         position(&p.id, &entity, &pose.origin, &pose.at(0.0, 0.0, 0.2), out);
     }
 }
@@ -273,11 +282,14 @@ fn uplift_cases(d: &En1997Snapshot, layout: &Layout, out: &mut Vec<Handle>) {
         for (tag, field, value, up, z, en, de) in [
             ("stabilising", "permanentStabilizing", u.permanent_stabilizing, false, top, "Stabilising permanent action of uplift case", "Stabilisierende ständige Einwirkung des Auftriebsfalls"),
             ("destabilising-g", "permanentDestabilizing", u.permanent_destabilizing, true, below, "Destabilising permanent action of uplift case", "Destabilisierende ständige Einwirkung des Auftriebsfalls"),
-            ("destabilising-q", "variableDestabilizing", u.variable_destabilizing, true, below, "Destabilising variable action of uplift case", "Destabilisierende veränderliche Einwirkung des Auftriebsfalls"),
         ] {
-            let reach = match tag { "stabilising" => -0.6, "destabilising-g" => 0.0, _ => 0.6 };
+            let reach = if up { 0.0 } else { -0.6 };
             let axis = pose.dir(&Vec3::Z);
             out.push(Grip { id: format!("{}:{tag}", u.id), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: if up { axis.clone() } else { v3(-axis.x, -axis.y, -axis.z) } }, anchor: pose.at(reach, 0.0, z), style: GripStyle::Arrow, writes: vec![write(path(field), value, LOAD_GAIN, "N", Some(1000.0))], limits: range(value, LOAD_GAIN, 0.0, 1.0e8), names: named(en, de, &u.id) }.build());
+        }
+        for (at, action) in u.variable_actions.iter().enumerate() {
+            let path = format!("upliftCases[id={}].variableActions[id={}].destabilizing", u.id, action.id);
+            out.push(Grip { id: format!("{}:{}", u.id, super::uplift::action_tag(at, &action.id)), entity: entity.clone(), kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(0.6 + 0.3 * at as f64, 0.0, below), style: GripStyle::Arrow, writes: vec![write(path, action.destabilizing, LOAD_GAIN, "N", Some(1000.0))], limits: range(action.destabilizing, LOAD_GAIN, 0.0, 1.0e8), names: named(&format!("Destabilising variable action {} of uplift case", action.id), &format!("Destabilisierende veränderliche Einwirkung {} des Auftriebsfalls", action.id), &u.id) }.build());
         }
         let h = super::layout::UPLIFT_SIDE / 2.0;
         out.push(Grip { id: format!("{}:pore-pressure", u.id), entity, kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(h * 0.6, h * 0.6, below), style: GripStyle::Diamond, writes: vec![write(path("porePressure"), u.pore_pressure, PRESSURE_GAIN, "Pa", Some(100.0))], limits: range(u.pore_pressure, PRESSURE_GAIN, 0.0, 1.0e7), names: named("Pore pressure of uplift case", "Porenwasserdruck des Auftriebsfalls", &u.id) }.build());

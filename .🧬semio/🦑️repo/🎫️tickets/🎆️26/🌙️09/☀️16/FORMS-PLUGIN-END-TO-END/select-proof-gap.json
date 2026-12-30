@@ -1,0 +1,9 @@
+{
+  "name": "select reference change",
+  "field": "pet",
+  "window": "fill",
+  "kind": "forms-try",
+  "generation": "choice-generation",
+  "choice": "ref-33",
+  "expectedGeneration": "choice-generation"
+}

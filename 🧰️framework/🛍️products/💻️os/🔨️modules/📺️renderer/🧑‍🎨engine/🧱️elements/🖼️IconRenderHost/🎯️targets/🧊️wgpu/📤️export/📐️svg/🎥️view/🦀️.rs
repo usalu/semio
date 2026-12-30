@@ -19,13 +19,14 @@ pub(super) struct DrawingView {
 const EDGE_ON: f64 = 1e-12;
 
 impl DrawingView {
-    pub(super) fn new(request: &IconRenderRequestFields, camera: &IconRenderCameraPose, dimensions: (u32, u32)) -> Self {
-        let model = crate::request::icon_render_model(request).cols.map(|column| column.map(f64::from));
+    pub(super) fn new(request: &IconRenderRequestFields, camera: &IconRenderCameraPose, dimensions: (u32, u32), origin: Option<[f64; 3]>) -> Self {
+        let mut model = crate::request::icon_render_model(request).cols.map(|column| column.map(f64::from));
+        if let Some(origin) = origin { model[3][..3].copy_from_slice(&origin); }
         let offset: [f64; 3] = std::array::from_fn(|axis| camera.position[axis] - camera.target[axis]);
         let length = offset.iter().map(|value| value * value).sum::<f64>().sqrt();
         Self {
             model,
-            view_proj: camera_view_projection(camera, dimensions),
+            view_proj: camera_view_projection(camera, dimensions, request.fit.as_ref().is_some_and(|fit| fit.enabled)),
             dimensions,
             towards: if length > f64::EPSILON { offset.map(|value| value / length) } else { [0.0, 0.0, 1.0] },
             eye: std::array::from_fn(|axis| camera.position[axis] - model[3][axis]),
@@ -68,7 +69,7 @@ impl DrawingView {
     }
 }
 
-pub(super) fn camera_view_projection(camera: &IconRenderCameraPose, dimensions: (u32, u32)) -> ClipMatrix {
+pub(super) fn camera_view_projection(camera: &IconRenderCameraPose, dimensions: (u32, u32), fit: bool) -> ClipMatrix {
     let cross = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     let norm = |vector: [f64; 3]| vector[0].hypot(vector[1]).hypot(vector[2]);
     let normalized = |vector: [f64; 3]| vector.map(|component| component / norm(vector));
@@ -94,7 +95,9 @@ pub(super) fn camera_view_projection(camera: &IconRenderCameraPose, dimensions: 
         [offset(x), offset(y), offset(z), 1.0],
     ];
     let near = 0.1;
-    let far = 10_000.0;
+    let offset: [f64; 3] = std::array::from_fn(|axis| camera.position[axis] - camera.target[axis]);
+    let distance = offset[0].hypot(offset[1]).hypot(offset[2]);
+    let far = if fit { 10_000.0_f64.max(2.0 * distance) } else { 10_000.0 };
     let projection = if camera.parallel {
         let width = f64::from(dimensions.0) / camera.zoom;
         let height = f64::from(dimensions.1) / camera.zoom;

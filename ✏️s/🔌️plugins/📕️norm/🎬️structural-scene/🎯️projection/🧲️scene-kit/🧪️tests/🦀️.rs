@@ -1,7 +1,8 @@
 use super::*;
-use crate::projection_kit::{entity_ref, loc};
+use crate::projection_kit::{entity_ref, loc, worst_percent};
 use crate::tessellation::Lod;
 use crate::*;
+use norm::{AnnexChoice, Quantity, QuantityKind, SubjectRef};
 
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue)]
 #[value(rename_all = "camelCase")]
@@ -66,7 +67,8 @@ impl SceneKit for Tiny {
     }
 
     fn finish(doc: &KitDoc<'_, Snap>, summary: &CheckReport, scene: &mut StructuralScene) {
-        scene.description = loc(&format!("{} rows, worst {:.2}", doc.snapshot.rows.len(), summary.summary.worst_utilization), &format!("{} Zeilen, schlechtester Wert {:.2}", doc.snapshot.rows.len(), summary.summary.worst_utilization));
+        let worst = worst_percent(summary);
+        scene.description = loc(&format!("{} rows, worst {worst}", doc.snapshot.rows.len()), &format!("{} Zeilen, schlechtester Wert {worst}", doc.snapshot.rows.len()));
     }
 }
 
@@ -129,4 +131,31 @@ fn typed_view_options_read_back_in_their_own_type_and_stamp_the_fingerprint() {
     let plain = kit.fingerprints(&KitDoc { snapshot: &s, placements: &[], view: ViewOptions::none() }, &entities);
     let with_group = kit.fingerprints(&KitDoc { snapshot: &s, placements: &[], view: &view }, &entities);
     assert!(plain.iter().zip(&with_group).all(|(a, b)| a != b), "a view option change is part of every entity fingerprint");
+}
+
+fn rated(row: &str, demand: f64) -> CheckResult {
+    let subject = SubjectRef::new(row, format!("rows[id={row}]"), norm::LocalizedCopy::new(row, row));
+    CheckResult::assess(format!("tiny.{row}"), "1", norm::ClauseId::new("EN 1993-1-1", "6", "6.2.5"), subject, norm::LocalizedCopy::new("Bending", "Biegung"))
+        .utilization(Quantity::new(QuantityKind::Moment, demand), Quantity::new(QuantityKind::Moment, 100.0))
+        .annex(AnnexChoice::De)
+        .explanation(norm::LocalizedCopy::new("x", "x"))
+        .build()
+}
+
+#[test]
+fn the_description_names_the_worst_ratio_or_a_dash_on_every_path() {
+    let snapshot = snap(2);
+    let doc = KitDoc { snapshot: &snapshot, placements: &[], view: ViewOptions::none() };
+    let revision = SceneRevision { document_seq: 1, report_seq: 1 };
+    let mut open = rated("r0", 0.0);
+    open.evidence_only = true;
+    for (checks, worst) in [(vec![], "—"), (vec![open.clone()], "—"), (vec![open.clone(), rated("r1", 0.0)], "0 %"), (vec![open, rated("r1", 84.0)], "84 %")] {
+        let mut report = CheckReport::default();
+        report.extend(checks);
+        let eval = Evaluation { reports: ReportIndex::of(&report), ..Evaluation::default() };
+        let live = SceneProjector::new(Kit::<Tiny>::default()).project(&doc, &eval, &ProjectionContext::new(1, Lod::Lod1)).expect("scene");
+        for scene in [project_whole::<Tiny>(&doc, &report, revision.clone()), project_parts::<Tiny>(&doc, &report, revision.clone()), live] {
+            assert_eq!(scene.description, loc(&format!("2 rows, worst {worst}"), &format!("2 Zeilen, schlechtester Wert {worst}")));
+        }
+    }
 }

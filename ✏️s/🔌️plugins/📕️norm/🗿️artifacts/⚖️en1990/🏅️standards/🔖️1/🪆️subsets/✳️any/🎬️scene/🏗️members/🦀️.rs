@@ -1,6 +1,6 @@
 //! 🏗️ Members: simply supported members with their SLS deflection components w_c, w_1, w_2, w_3 (Fig. A1.1), the vibration mode below the minimum frequency, bridge decks with deformation and vibration, supports, failure glyphs and the reliability badges.
 
-use super::scene::projection_kit::{loc, mul, unit, along, entity_ref, clause_of, tone_of, polyline};
+use super::scene::projection_kit::{loc, mul, unit, along, entity_ref, clause_of, tone_of, polyline, worst_where};
 use super::combinations::{self, Column};
 use super::kit::*;
 use super::layout::Layout;
@@ -65,13 +65,14 @@ fn failure_mode(check_id: &str) -> FailureMode {
     }
 }
 
-/// 🏁️ The label naming the combination that governs a member (largest utilisation over every check of the member that belongs to a generated combination); the dot marks that the active combination is the governing one.
+/// 🏁️ The label naming the combination that governs a member (the worst check of the member that belongs to a generated combination, ranked by [`worst_where`]: status first, then utilisation); the dot marks that the active combination is the governing one.
 fn governing_label(report: &norm::CheckReport, member: &str, columns: &[Column], active: Option<&Column>) -> Option<(LocalizedCopy, Tone)> {
-    let (check, column) = report.checks.iter().filter(|c| c.subject.entity_id == member && c.utilization.is_finite()).filter_map(|c| combinations::column_for_check(columns, c).map(|found| (c, found))).max_by(|a, b| a.0.utilization.total_cmp(&b.0.utilization))?;
+    let check = worst_where(report, |c| c.subject.entity_id == member && combinations::column_for_check(columns, c).is_some())?;
+    let column = combinations::column_for_check(columns, check)?;
     let u = check.utilization.max(0.0);
     let dot = if active.is_some_and(|a| a.id == column.id) { "● " } else { "" };
     let (family_en, family_de) = column.family.title();
-    let tone = super::scene::utilisation_tone(u);
+    let tone = super::scene::verdict_tone(check.status, u);
     Some((loc(&format!("{dot}Governing: {family_en} {} · lead {} · {:.0} %", column.combination.equation.label(), column.leading(), u * 100.0), &format!("{dot}Maßgebend: {family_de} {} · führend {} · {:.0} %", column.combination.equation.label(), column.leading(), u * 100.0)), tone))
 }
 
@@ -88,7 +89,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, columns: &[Column], a
         let end = along(&frame.origin, &frame.x, span);
         let mid = along(&frame.origin, &frame.x, span / 2.0);
         let binding = binding(d, input.report, &dependents(d, &member.id));
-        let net = member.deflection_w1 + member.deflection_w2 + member.deflection_w3 - member.precamber;
+        let net = super::inferences::net_deflection(member);
         let shape = (net.abs() > 1e-9).then(|| overlay(DeformationKind::Deformed, 0, None, 1.0, span, net, &mul(&frame.z, -1.0), elastic_line));
         let name = loc(&member.label_en, &member.label_de);
         out.push(
@@ -100,7 +101,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, columns: &[Column], a
                 role: MaterialRole::Neutral,
                 binding: binding.clone(),
                 name: name.clone(),
-                detail: loc(&format!("span {span:.2} m, w_net,fin {:.1} mm", net * 1e3), &format!("Stützweite {span:.2} m, w_net,fin {:.1} mm", net * 1e3)),
+                detail: loc(&format!("span {span:.2} m, w_net,fin {:.1} mm", net * 1e3), &format!("Stützweite {} m, w_net,fin {} mm", german(format_args!("{span:.2}")), german(format_args!("{:.1}", net * 1e3)))),
                 layer: LAYER_MEMBERS,
                 handles: handles::ids(d, layout, &member.id),
                 deformation: shape,
@@ -134,7 +135,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, columns: &[Column], a
             let Some(check) = input.report.checks.iter().find(|c| c.id == format!("en1990.annex-c.form.{}", analysis.id) && c.status != norm::CheckStatus::NotApplicable) else { continue };
             let at = along(&label_at, &frame.z, 0.6 + 0.3 * slot as f64);
             let (beta, target) = (check.computed.value, check.limit.value);
-            let text = loc(&format!("β = {beta:.2} (target {target:.2}) · {}", analysis.id), &format!("β = {beta:.2} (Ziel {target:.2}) · {}", analysis.id));
+            let text = loc(&format!("β = {beta:.2} (target {target:.2}) · {}", analysis.id), &format!("β = {} (Ziel {}) · {}", german(format_args!("{beta:.2}")), german(format_args!("{target:.2}")), analysis.id));
             out.annotate(Annotation::Label { id: format!("{}:reliability:{}", member.id, analysis.id), anchor: at.clone(), text, tone: check_tone(input.report, &check.id) }, &at);
         }
         let mut shown: Vec<FailureMode> = Vec::new();
@@ -187,7 +188,7 @@ fn deflection_stack(input: &SceneInput, member: &model::Member, frame: &Frame, d
             Annotation::Label {
                 id: format!("{}:deflection-limit", member.id),
                 anchor: at.clone(),
-                text: loc(&format!("w_net,fin = {:.1} mm, limit L/{:.0} = {:.1} mm (×{scale:.0})", net * 1e3, member.deflection_limit_ratio, limit * 1e3), &format!("w_net,fin = {:.1} mm, Grenze L/{:.0} = {:.1} mm (×{scale:.0})", net * 1e3, member.deflection_limit_ratio, limit * 1e3)),
+                text: loc(&format!("w_net,fin = {:.1} mm, limit L/{:.0} = {:.1} mm (×{scale:.0})", net * 1e3, member.deflection_limit_ratio, limit * 1e3), &format!("w_net,fin = {} mm, Grenze L/{:.0} = {} mm (×{scale:.0})", german(format_args!("{:.1}", net * 1e3)), member.deflection_limit_ratio, german(format_args!("{:.1}", limit * 1e3)))),
                 tone,
             },
             &at,
@@ -208,8 +209,8 @@ fn vibration(member: &model::Member, frame: &Frame, out: &mut Out) {
             geometry: member_geometry(frame, member.span),
             role: MaterialRole::Neutral,
             binding: None,
-            name: loc(&format!("First mode of {} ({:.2} Hz)", member.label_en, member.vibration_frequency), &format!("Erste Eigenform von {} ({:.2} Hz)", member.label_de, member.vibration_frequency)),
-            detail: loc(&format!("f₁ = {:.2} Hz below f_min = {:.2} Hz", member.vibration_frequency, member.vibration_frequency_min), &format!("f₁ = {:.2} Hz unter f_min = {:.2} Hz", member.vibration_frequency, member.vibration_frequency_min)),
+            name: loc(&format!("First mode of {} ({:.2} Hz)", member.label_en, member.vibration_frequency), &format!("Erste Eigenform von {} ({} Hz)", member.label_de, german(format_args!("{:.2}", member.vibration_frequency)))),
+            detail: loc(&format!("f₁ = {:.2} Hz below f_min = {:.2} Hz", member.vibration_frequency, member.vibration_frequency_min), &format!("f₁ = {} Hz unter f_min = {} Hz", german(format_args!("{:.2}", member.vibration_frequency)), german(format_args!("{:.2}", member.vibration_frequency_min)))),
             layer: LAYER_MEMBERS,
             handles: Vec::new(),
             deformation: Some(DeformationOverlay { surface: Vec::new(), motion: Motion::Harmonic, load_factor: None, kind: DeformationKind::Mode, index: 1, frequency: Some(Quantity::new(QuantityKind::Dimensionless, member.vibration_frequency)), participation: 1.0, scale: 1.0, samples: samples(&frame.z, peak, half_sine) }),
@@ -253,6 +254,8 @@ fn decks(input: &SceneInput, layout: &Layout, out: &mut Out) {
             continue;
         }
         let (Some(pose), Some(member)) = (layout.member(&sls.member_id), d.members.iter().find(|m| m.id == sls.member_id)) else { continue };
+        let deflection_limit = super::inferences::governing_deflection_limit(d, member, sls);
+        let (acceleration_limit, twist_limit) = (super::inferences::governing_acceleration_limit(d, sls), super::inferences::governing_twist_limit(d, sls));
         if member.span <= 1e-6 {
             continue;
         }
@@ -274,7 +277,7 @@ fn decks(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 role: MaterialRole::Concrete,
                 binding: binding.clone(),
                 name: loc(&format!("Bridge deck of {}", member.label_en), &format!("Brückenfahrbahn von {}", member.label_de)),
-                detail: loc(&format!("{span:.1} × {width:.1} m, deflection {:.1} mm, limit {:.1} mm", sls.bridge_deflection * 1e3, sls.bridge_deflection_limit * 1e3), &format!("{span:.1} × {width:.1} m, Durchbiegung {:.1} mm, Grenze {:.1} mm", sls.bridge_deflection * 1e3, sls.bridge_deflection_limit * 1e3)),
+                detail: loc(&format!("{span:.1} × {width:.1} m, deflection {:.1} mm, limit {:.1} mm", sls.bridge_deflection * 1e3, deflection_limit * 1e3), &format!("{} × {} m, Durchbiegung {} mm, Grenze {} mm", german(format_args!("{span:.1}")), german(format_args!("{width:.1}")), german(format_args!("{:.1}", sls.bridge_deflection * 1e3)), german(format_args!("{:.1}", deflection_limit * 1e3)))),
                 layer: LAYER_DECKS,
                 handles: handles::ids(d, layout, &sls.id),
                 deformation: (sls.bridge_deflection.abs() > 1e-9).then(|| overlay(DeformationKind::Deformed, 0, None, 1.0, span, sls.bridge_deflection, &mul(&f.z, -1.0), elastic_line)),
@@ -283,7 +286,7 @@ fn decks(input: &SceneInput, layout: &Layout, out: &mut Out) {
             &points,
         );
         if sls.deck_acceleration > 0.0 {
-            let ratio = if sls.deck_acceleration_limit > 0.0 { sls.deck_acceleration / sls.deck_acceleration_limit } else { 1.0 };
+            let ratio = if acceleration_limit > 0.0 { sls.deck_acceleration / acceleration_limit } else { 1.0 };
             let frequency = member.vibration_frequency.max(0.0);
             out.push(
                 Spec {
@@ -294,7 +297,7 @@ fn decks(input: &SceneInput, layout: &Layout, out: &mut Out) {
                     role: MaterialRole::Concrete,
                     binding: None,
                     name: loc(&format!("Deck vibration of {}", member.label_en), &format!("Fahrbahnschwingung von {}", member.label_de)),
-                    detail: loc(&format!("acceleration {:.3} m/s² of {:.3} m/s²", sls.deck_acceleration, sls.deck_acceleration_limit), &format!("Beschleunigung {:.3} m/s² von {:.3} m/s²", sls.deck_acceleration, sls.deck_acceleration_limit)),
+                    detail: loc(&format!("acceleration {:.3} m/s² of {:.3} m/s²", sls.deck_acceleration, acceleration_limit), &format!("Beschleunigung {} m/s² von {} m/s²", german(format_args!("{:.3}", sls.deck_acceleration)), german(format_args!("{:.3}", acceleration_limit)))),
                     layer: LAYER_DECKS,
                     handles: Vec::new(),
                     deformation: Some(overlay(DeformationKind::Mode, 1, (frequency > 0.0).then_some(frequency), ratio.clamp(0.0, 1.5), span, span / PEAK_FRACTION, &f.z, half_sine)),
@@ -304,17 +307,17 @@ fn decks(input: &SceneInput, layout: &Layout, out: &mut Out) {
             );
         }
         let notes = [
-            ("acceleration", sls.deck_acceleration, sls.deck_acceleration_limit, "a", "m/s²", 0.0),
-            ("twist", sls.deck_twist, sls.deck_twist_limit, "t", "", 0.5),
-            ("deflection", sls.bridge_deflection, sls.bridge_deflection_limit, "δ", "m", 1.0),
+            ("acceleration", sls.deck_acceleration, acceleration_limit, "a", "m/s²", 0.0),
+            ("twist", sls.deck_twist, twist_limit, "t", "", 0.5),
+            ("deflection", sls.bridge_deflection, deflection_limit, "δ", "m", 1.0),
         ];
         for (key, value, limit, symbol, unit, lane) in notes {
             if limit <= 0.0 && value <= 0.0 {
                 continue;
             }
             let at = along(&along(&centre, &f.x, -hl + span * (0.2 + 0.3 * lane)), &f.z, DECK_THICKNESS / 2.0 + 0.3);
-            let text = format!("{symbol} = {value:.4} {unit} (limit {limit:.4})");
-            out.annotate(Annotation::Label { id: format!("{}:{key}", sls.id), anchor: at.clone(), text: loc(&text, &text), tone: check_tone(input.report, &format!("en1990.a2.{key}.{}.{}", member.id, sls.id)) }, &at);
+            let text = loc(&format!("{symbol} = {value:.4} {unit} (limit {limit:.4})"), &format!("{symbol} = {} {unit} (Grenze {})", german(format_args!("{value:.4}")), german(format_args!("{limit:.4}"))));
+            out.annotate(Annotation::Label { id: format!("{}:{key}", sls.id), anchor: at.clone(), text, tone: check_tone(input.report, &format!("en1990.a2.{key}.{}.{}", member.id, sls.id)) }, &at);
         }
     }
 }

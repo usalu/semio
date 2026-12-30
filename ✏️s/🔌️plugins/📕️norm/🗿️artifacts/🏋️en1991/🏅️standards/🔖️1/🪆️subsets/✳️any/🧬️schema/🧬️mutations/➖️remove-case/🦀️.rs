@@ -15,9 +15,9 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for RemoveCase where Op: pro
 }
 
 impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for RemoveCase where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::insert_case::InsertCase> {
-    fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> { crate::remove_case::diff::diff(self, base) }
+    fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> { diff::diff(self, base) }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-    Ok({ crate::remove_case::inverse::inverse(self, base)? 
+    Ok({ inverse::inverse(self, base)? 
     })
 }
 }

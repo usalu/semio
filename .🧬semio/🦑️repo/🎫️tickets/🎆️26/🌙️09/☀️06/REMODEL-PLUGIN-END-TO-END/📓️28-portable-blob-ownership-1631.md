@@ -1,0 +1,7 @@
+# Portable browser archive ownership across paged transfer
+
+The lower AP1 browser adapter had drifted back to accepting only a byte array and no capture-lifetime callback. The live Shell download owners already produce immutable archive Blobs. The restored adapter keeps a Blob as its existing paged source and forwards capture ownership into the existing current checks. It checks both the signal and source identity at opening, between canonical pages, and again before returning an opened or fully staged document. A progress callback that retires the captured owner cannot publish the result.
+
+The original focused suite produced five reproducible failures before the repair, including Blob rejection and successful finalization after owner retirement. It compares closure bytes against independent Buffer/DataView assembly and includes neutral owner and abort vectors. The tracked cancellation fixture covers the immutable Blob header remaining pending after cancellation, verifying listener cleanup and ignoring a late read. The separate browser shell still requires a real native release replay, export and reload to prove the whole path on the current candidate.
+
+Both portable browser suites, the shell host-effects suite, and retained ZIP negotiation passed together with 29 tests and 99 assertions. This includes actual Blob page slicing, mid-flight and late callback cancellation, actual hosted publication refusal without replay, and unchanged media transport authorization.

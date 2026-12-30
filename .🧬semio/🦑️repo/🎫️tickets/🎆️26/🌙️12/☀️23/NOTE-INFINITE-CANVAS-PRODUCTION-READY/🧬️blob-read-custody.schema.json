@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payloadBytes",
+    "originalByte",
+    "otherByte",
+    "cases"
+  ],
+  "properties": {
+    "payloadBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 131000
+    },
+    "originalByte": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "otherByte": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "input",
+          "allowOriginal"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "input": {
+            "enum": [
+              "stable",
+              "mutate-root",
+              "replace-entry",
+              "retire",
+              "retire-pending"
+            ]
+          },
+          "allowOriginal": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Owned following relationship stage
+
+`OwnedFollowingRelationships` advances the existing following-validation relationship source then target rules per row, against the sealed global identity index. It uses the original source/revision/operation/arena fence and the shared bounded diagnostic materializer; a ready record remains in controlled custody until one paid `take`. A single opaque source-fenced adjacency-stage permit is available only after every relationship row and output has been processed. The caller must establish completion of all preceding Reference and Requirement phases before starting this stage; it is not mounted into `runValidation` and is not a complete validation pipeline.
+
+The neutral fixture includes an identity present in another register, a prior relationship ID, an empty missing ID and an astral missing ID. SQLite independently reproduced the two ordered bilingual records, receipt `20261229T155009611Z-44819-ynrno6`. An authored native regression compares real synchronous diagnostics and checks stale source, repeated take, continuation and cancellation retirement; it has not been compiled or run.
+
+Post-mount `repo limits` receipt `20261229T155815529Z-63738-197a57` exits 0 but reports near: 246,573 / 262,144 source bytes and 3,493 / 4,000 active test lines, 19 source files; longest selected absolute path is 219 UTF-16 units. Further substantial stages require a dependency-preserving source-unit split. The active frozen native cut `401a172fdb23` predates this source.
+
+The separate Weak snapshot-identity proposal remains unimplemented. A live Weak can pin allocation identity without holding the snapshot strongly, but its creation/release must be funded and the retained job must independently own and safely retire the last strong Arc. A valid read must still carry the exact live Arc plus original revision/operation/generation.
+
+The relationship stage now admits its inline owner only into a vacant original-funded slot; the authored test includes zero-item refusal before admission. Latest post-admission `repo limits` receipt `20261229T160034765Z-68934-1mwgur` exits 0 with near warnings: 247,226 / 262,144 source bytes and 3,498 / 4,000 active test lines, 19 files, max selected path 219 UTF-16 units. The native regression and derive expansion remain uncompiled.

@@ -6,16 +6,6 @@ use super::handle_kit::{field_binding, round};
 use norm::design_case::{self, CaseCatalogue, CaseRow};
 use norm::{CheckReport, CheckResult, CheckStatus as Status, UnitId};
 
-fn tone_of(check: &CheckResult) -> Tone {
-    if check.status == Status::Fail || check.utilization > 1.0 {
-        Tone::Error
-    } else if check.utilization > 0.8 || check.status == Status::Warning {
-        Tone::Warning
-    } else {
-        Tone::Info
-    }
-}
-
 /// 📐️ Rectangular section of `width_m × height_m` for a case that declares geometry.
 pub fn case_section(width_m: f64, height_m: f64) -> SectionShape {
     SectionShape::parametric(ProfileKind::Rect, &[("h", height_m), ("b", width_m)])
@@ -31,7 +21,7 @@ pub fn case_diagram(case_id: &str, title: &LocalizedCopy, report: &CheckReport, 
     let top = rows.iter().map(|c| c.utilization).fold(1.2_f64, f64::max) * 1.1;
     let at = |index: usize, check: &CheckResult| Vec2::new(index as f64 + 1.0, check.utilization);
     let mut series = vec![
-        Series::Scatter { id: "utilisation".into(), label: LocalizedCopy::new("Utilisation per check", "Ausnutzung je Nachweis"), points: rows.iter().enumerate().map(|(i, c)| ScatterPoint { at: at(i, c), tone: tone_of(c), label: Some(LocalizedCopy::new(&c.title.en, &c.title.de)) }).collect() },
+        Series::Scatter { id: "utilisation".into(), label: LocalizedCopy::new("Utilisation per check", "Ausnutzung je Nachweis"), points: rows.iter().enumerate().map(|(i, c)| ScatterPoint { at: at(i, c), tone: verdict_tone(c.status, c.utilization), label: Some(LocalizedCopy::new(&c.title.en, &c.title.de)) }).collect() },
         Series::Limit { id: "limit".into(), label: LocalizedCopy::new("Limit 100 %", "Grenze 100 %"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
     ];
     if let Some((width, height)) = section.filter(|(w, h)| *w > 0.0 && *h > 0.0) {
@@ -40,7 +30,7 @@ pub fn case_diagram(case_id: &str, title: &LocalizedCopy, report: &CheckReport, 
     let markers = rows
         .iter()
         .enumerate()
-        .map(|(i, c)| Marker { id: format!("check-{}", i + 1), at: at(i, c), shape: MarkerShape::Circle, tone: tone_of(c), label: LocalizedCopy::new(&c.title.en, &c.title.de), utilisation: Some(c.utilization), bound_check: Some(c.id.clone()), binding: None })
+        .map(|(i, c)| Marker { id: format!("check-{}", i + 1), at: at(i, c), shape: MarkerShape::Circle, tone: verdict_tone(c.status, c.utilization), label: LocalizedCopy::new(&c.title.en, &c.title.de), utilisation: c.rated_utilisation(), bound_check: Some(c.id.clone()), binding: None })
         .collect();
     Some(Diagram2d {
         id: format!("case:{case_id}"),
@@ -58,7 +48,10 @@ pub fn case_diagram(case_id: &str, title: &LocalizedCopy, report: &CheckReport, 
                 column("Utilisation", "Ausnutzung", "1", rows.iter().map(|c| c.utilization).collect()),
                 column("Computed (SI)", "Berechnet (SI)", "1", rows.iter().map(|c| c.computed.value).collect()),
                 column("Limit (SI)", "Grenzwert (SI)", "1", rows.iter().map(|c| c.limit.value).collect()),
-            ],
+            ]
+            .into_iter()
+            .chain(crate::utilisation::compared_column(rows.iter().map(|c| c.rated_utilisation().is_some())))
+            .collect(),
         },
     })
 }

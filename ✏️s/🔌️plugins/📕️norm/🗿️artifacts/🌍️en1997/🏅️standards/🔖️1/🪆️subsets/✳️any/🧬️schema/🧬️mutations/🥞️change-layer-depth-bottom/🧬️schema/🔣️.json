@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-layer-depth-bottom/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-layer-depth-bottom/schema.json",
   "title": "ChangeLayerDepthBottom",
   "type": "object",
   "additionalProperties": false,
@@ -35,6 +35,7 @@
     },
     "newDepthBottom": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Depth of layer bottom",

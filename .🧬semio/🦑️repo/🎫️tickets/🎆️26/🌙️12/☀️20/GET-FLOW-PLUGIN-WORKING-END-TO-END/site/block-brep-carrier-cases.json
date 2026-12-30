@@ -1,0 +1,60 @@
+[
+  {
+    "id": "ascii",
+    "hex": "53425250010101010001000000617f",
+    "valid": true,
+    "sourceId": "a",
+    "unit": 1,
+    "frame": 1,
+    "packHex": "7f"
+  },
+  {
+    "id": "unicode",
+    "hex": "53425250010202020002000000c39fff00",
+    "valid": true,
+    "sourceId": "ß",
+    "unit": 2,
+    "frame": 2,
+    "packHex": "ff00"
+  },
+  {
+    "id": "bad-magic",
+    "hex": "53425251010101010001000000617f",
+    "valid": false
+  },
+  {
+    "id": "bad-unit",
+    "hex": "53425250010301010001000000617f",
+    "valid": false
+  },
+  {
+    "id": "bad-frame",
+    "hex": "53425250010103010001000000617f",
+    "valid": false
+  },
+  {
+    "id": "empty-pack",
+    "hex": "5342525001010101000000000061",
+    "valid": false
+  },
+  {
+    "id": "trailing",
+    "hex": "53425250010101010001000000617f00",
+    "valid": false
+  },
+  {
+    "id": "truncated",
+    "hex": "53425250010101010002000000617f",
+    "valid": false
+  },
+  {
+    "id": "whitespace",
+    "hex": "53425250010101010001000000207f",
+    "valid": false
+  },
+  {
+    "id": "invalid-utf8",
+    "hex": "53425250010101010001000000ff7f",
+    "valid": false
+  }
+]

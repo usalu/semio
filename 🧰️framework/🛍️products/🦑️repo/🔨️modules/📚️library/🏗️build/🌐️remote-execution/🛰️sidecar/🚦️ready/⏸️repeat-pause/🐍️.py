@@ -15,16 +15,19 @@ def pause(count):
 def counted(row):
     previous,upcoming=row["previous"],row["next"]
     if upcoming["code"]!=POLICY["code"]:
-        return {"count":None,"nextAttemptMs":upcoming["nextAttemptMs"]}
+        return {"count":None,"nextAttemptMs":upcoming["nextAttemptMs"],"waiting":False}
     key=lambda failure,summary:(failure["code"],failure["stage"],failure.get("stageDigest"),summary)
     same=previous is not None and "stageDigest" in upcoming and key(previous,previous.get("repeat",{}).get("summary",row.get("previousSummary")))==key(upcoming,row["summary"])
     count=previous.get("repeat",{}).get("count",1)+1 if same else 1
     changed=any(entry["stamp"] is not None and entry["stamp"]["modifiedMs"]>=row["startedMs"] for entry in row["watched"])
     until=upcoming["atMs"]+(pause(count) if row["pausable"] and not changed else 0)
-    return {"count":count,"nextAttemptMs":max(until,upcoming["nextAttemptMs"])}
+    absent=any(entry["stamp"] is None for entry in row["watched"])
+    return {"count":count,"nextAttemptMs":max(until,upcoming["nextAttemptMs"]),"waiting":row["pausable"] and (absent or until>upcoming["nextAttemptMs"])}
 
 def woken(row):
     repeat=row["repeat"]
+    if any(entry["stamp"] is None and row["stamps"].get(entry["file"]) is not None for entry in repeat["watched"]):
+        return "arrived"
     if "implementation" in repeat and row["implementation"] is not None and repeat["implementation"]!=row["implementation"]:
         return "implementation"
     return "file" if any(row["stamps"].get(entry["file"])!=entry["stamp"] for entry in repeat["watched"]) else None

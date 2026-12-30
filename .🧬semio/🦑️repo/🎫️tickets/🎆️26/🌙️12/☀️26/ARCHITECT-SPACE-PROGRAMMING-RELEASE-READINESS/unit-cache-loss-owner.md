@@ -1,0 +1,5 @@
+# Missing unit-cache loss owner
+
+Receipt `20261227T033612380Z-15879-7xg0nw` reports missing `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🕳️loss/🟦️.ts`. At `20261227T033711906Z-16811-z1zhl7` the import remains absent. Current `💾️store/🟦️.ts:21,375-389` requires `lossCauseV1`, `recordLossesV1`, `LossCauseV1`, `LossV1`; it now records up to sixteen named per-entry losses and invokes a detailed recorder after aggregate eviction.
+
+The active descriptor execution cut `/Users/ueli/.l/3f08/c/5e66185ef167` and retained `/Users/ueli/.l/3f08/{release27,next27}` contain no such module or import. Their old `💾️store/🟦️.ts:371-386` has the earlier inline prune, detecting absent CAS objects or unreadable records and writing only aggregate evictions; this is not the exact new detailed loss implementation. No other owner of the symbols was found in the current unit-cache subtree (`20261227T033728238Z-17076-py4gw4`). Git `--all` history query could not run because a local ref points to a bad object (`20261227T033722415Z-16964-8so6c2`); that is not proof of absence from valid history or replicas. No source was changed.

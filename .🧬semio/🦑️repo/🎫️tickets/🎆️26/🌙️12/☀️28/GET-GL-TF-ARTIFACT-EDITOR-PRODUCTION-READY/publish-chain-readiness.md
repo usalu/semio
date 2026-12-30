@@ -2,16 +2,19 @@
 
 Decision: glTF publishes like draw (`browser-pack`, then site `promote`), because offline reload and complete licence notices are required. This replaces the `static-site` commands in `release-verification.md`.
 
+## Store source preflight
+
+Use the [focused source check](verify-store-replay-closure.ts) before admitting another descriptor build while Store replay work is being published. It queries both affected WASI closures using the same source reader that rejected the previous attempts. The Store entries and the SPR archive entry must resolve before restarting the canonical descriptor command. The archive is checked for both WASI and the native descriptor emitter target. For an isolated descriptor retry use `--descriptors-only`; the two imported browser modules are checked before the candidate build.
+
 ## Remaining commands (from `/Users/ueli/Documents/semio`, after describe succeeds)
 
 ```sh
 SEMIO_LANGUAGE=en SEMIO_BUILD_MODE=release repo ./📜️script.ts dev browser-tools editor graph
 SEMIO_LANGUAGE=en repo ./📜️script.ts dev browser-assets release
 SEMIO_LANGUAGE=en repo ./📜️script.ts dev browser-build stdio-gltf release
-rm -rf .cache/scratch/gltf-release
-SEMIO_LANGUAGE=en repo ./📜️script.ts dev browser-pack stdio-gltf .cache/b/p/m/vite/release/ba44ee79706d1095/out .cache/scratch/gltf-release/candidate
 T="/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️28/GET-GL-TF-ARTIFACT-EDITOR-PRODUCTION-READY"
-C=/Users/ueli/Documents/semio/.cache/scratch/gltf-release/candidate
+C="$T/🗑️generated/c"
+SEMIO_LANGUAGE=en SEMIO_RELEASE_KIND=release repo ./📜️script.ts dev browser-pack stdio-gltf .cache/b/p/m/vite/release/ba44ee79706d1095/out "$C"
 SEMIO_LANGUAGE=en repo tools exec --light bun -- "$T/pages-smoke.ts" "$C"
 S='./🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📜️script.ts'
 SHA=$(cat "$T/🗑️generated/verified-release.sha256")
@@ -22,8 +25,8 @@ SEMIO_LANGUAGE=en repo tools exec --light bun -- "$T/pages-smoke.ts" /Users/ueli
 
 - Take the distribution path from the `browser-build` log if it differs.
 - The smoke writes the receipt pin only after the candidate passes. On the checkout it requires the same receipt.
-- `.cache/scratch` holds the candidate because emoji paths under the ticket exceed 256 characters. Remove it after publication.
-- `SEMIO_RELEASE_KIND` defaults to `preview`, which shows a dismissible preview notice. Set `release` to drop it.
+- The new candidate uses a distinct short name under the ticket. The prior candidate's longest inventory path would use 245 UTF-16 code units there. Keep the prior diagnostic candidate available until the new promotion is verified.
+- The explicit `SEMIO_RELEASE_KIND=release` sets the release channel for the packed build.
 - The smoke refuses a site file that holds a home-folder path or the local user name.
 
 ## Changes for this route

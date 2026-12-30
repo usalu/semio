@@ -31,6 +31,7 @@
     },
     "newPsi": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Combination factor psi (psi_1 or psi_2)",

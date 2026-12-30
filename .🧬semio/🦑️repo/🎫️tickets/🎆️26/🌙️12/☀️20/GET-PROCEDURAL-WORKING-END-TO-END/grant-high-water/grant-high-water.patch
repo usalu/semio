@@ -1,0 +1,168 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
+@@ -250,10 +250,17 @@
+ }
+ 
+ /// 🧮️ The growth books of one broker: the grant it started with, the memory its units grew it by, who waits for growth, and the wiring that grows it (`None` leaves the grant as it is).
+-pub struct Account { base: Option<u64>, grown: AtomicU64, growing: Growing, stop: Arc<AtomicBool>, growth: Option<Growth>, settling: Arc<Settling> }
++pub struct Account { base: Option<u64>, grown: AtomicU64, growing: Growing, stop: Arc<AtomicBool>, growth: Option<Growth>, settling: Arc<Settling>, kept: Mutex<Kept> }
++
++/// ⏱️ How long an idle build keeps the bookings of finished units before it gives them back.
++const KEPT_IDLE: std::time::Duration = std::time::Duration::from_secs(60);
++
++/// 🌊️ The high-water mark of the grant: bookings whose units are done, held for the units still to come.
++#[derive(Default)]
++struct Kept { grown: Option<Grown>, idle_since: Option<std::time::Instant> }
+ 
+ impl Account {
+-    pub fn new(base: Option<u64>, growth: Option<Growth>, stop: Arc<AtomicBool>) -> Arc<Self> { Arc::new(Self { base, grown: AtomicU64::new(0), growing: Mutex::default(), stop, growth, settling: Arc::default() }) }
++    pub fn new(base: Option<u64>, growth: Option<Growth>, stop: Arc<AtomicBool>) -> Arc<Self> { Arc::new(Self { base, grown: AtomicU64::new(0), growing: Mutex::default(), stop, growth, settling: Arc::default(), kept: Mutex::default() }) }
+ 
+     /// 🪪️ The memory grant of the build now: what it started with plus what its units grew it by.
+     pub fn allowance(&self) -> Option<u64> { self.base.map(|bytes| bytes.saturating_add(self.grown.load(Ordering::Acquire))) }
+@@ -274,8 +281,33 @@
+         grown.release();
+     }
+ 
++    /// 🌊️ Keeps the bookings of a finished unit: the grant stays as large, so the next unit of that size asks for nothing.
++    pub fn keep(&self, grown: Option<Grown>) {
++        let Some(grown) = grown else { return };
++        let mut kept = self.kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
++        kept.grown = Some(match kept.grown.take() { Some(before) => before.merge(grown), None => grown });
++    }
++
++    /// ⚖️ Gives the kept bookings back under host pressure at once, else after the build had no unit for [`KEPT_IDLE`].
++    pub fn settle_kept(&self, busy: bool, pressured: bool, now: std::time::Instant) {
++        let due = {
++            let mut kept = self.kept.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
++            if busy { kept.idle_since = None; }
++            let since = if busy { None } else { Some(*kept.idle_since.get_or_insert(now)) };
++            if pressured || since.is_some_and(|since| now.saturating_duration_since(since) >= KEPT_IDLE) { kept.idle_since = None; kept.grown.take() } else { None }
++        };
++        self.give_back(due);
++    }
++
+     /// ⏳️ The units that wait for the growth of their memory grant right now.
+     pub fn waiting(&self) -> Vec<Waiting> { waiting(self) }
++}
++
++impl Drop for Account {
++    fn drop(&mut self) {
++        let kept = self.kept.get_mut().unwrap_or_else(|poisoned| poisoned.into_inner()).grown.take();
++        if let Some(grown) = kept { grown.release(); }
++    }
+ }
+ 
+ /// 🧭️ What a unit asking for admission carries through the growth stage.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+@@ -577,6 +577,11 @@
+         Some(grown)
+     }
+ 
++    fn retire(&self, book: &mut Book, id: u64) {
++        let grown = book.entries.remove(&id).and_then(|entry| entry.grown);
++        self.account.keep(grown);
++    }
++
+     fn budget(&self) -> u64 { budget_bytes(self.config.physical_bytes, reserve_bytes(self.config.physical_bytes), self.allowance(), 0) }
+ 
+     fn schedule<'a>(&'a self, book: std::sync::MutexGuard<'a, Book>) -> bool {
+@@ -613,6 +618,8 @@
+         } else {
+             self.allowance()
+         };
++        let pressured = matches!(&warden, Some((_, Some(sample))) if matches!(classify_unit_pressure(Some((*sample).clone()), sample.at_ms, wall_ms()), tree_peak::Pressure::PressureObserved));
++        self.account.settle_kept(!book.entries.is_empty(), pressured, std::time::Instant::now());
+         let budget = budget_bytes(self.config.physical_bytes, reserve_bytes(self.config.physical_bytes), allowance, 0);
+         let charged: u64 = book.entries.values().filter(|entry| entry.running).map(|entry| entry.charged_bytes).sum();
+         book.frozen = admission_frozen(book.frozen, charged, budget, None);
+@@ -957,14 +964,12 @@
+                 if let Some(done) = done.as_ref().filter(|done| done.exit == 0) {
+                     record(&shared, &admit, &key, lines_of, done);
+                 }
+-                let grown = {
++                {
+                     let mut book = shared.lock();
+-                    let grown = shared.discard(&mut book, id);
++                    shared.retire(&mut book, id);
+                     book.completed += 1;
+                     shared.schedule(book);
+-                    grown
+-                };
+-                if let Some(grown) = grown { grown.release(); }
++                }
+                 if let (Some(peer), Some(_), Some(_)) = (owned.as_ref(), done.as_ref(), owned_extra) {
+                     peer.release_funding();
+                     shared.schedule(shared.lock());
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🧫️fixtures/🔣️kept.json
+@@ -0,0 +1,37 @@
++{
++ "version": 1,
++ "baseMegabytes": 600,
++ "extraMegabytes": 100,
++ "steps": [
++  {
++   "atSeconds": 0,
++   "busy": true,
++   "pressured": false,
++   "released": 0
++  },
++  {
++   "atSeconds": 1,
++   "busy": false,
++   "pressured": false,
++   "released": 0
++  },
++  {
++   "atSeconds": 60,
++   "busy": false,
++   "pressured": false,
++   "released": 0
++  },
++  {
++   "atSeconds": 61,
++   "busy": false,
++   "pressured": false,
++   "released": 1
++  }
++ ],
++ "pressure": {
++  "atSeconds": 0,
++  "busy": true,
++  "pressured": true,
++  "released": 1
++ }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs
+@@ -188,3 +188,28 @@
+     assert!(matches!(decide(3999, 2048, &host(Some(11340)), Some(&[]), false, None), Verdict::Grow { extra_megabytes: 1951, room_megabytes: 3383, .. }));
+     assert!(matches!(decide(3999, 2048, &host(None), Some(&[]), false, None), Verdict::Wait { room_megabytes: 0, .. }));
+ }
++
++#[test]
++fn a_finished_unit_keeps_its_growth_until_the_build_idles_or_the_host_is_pressured() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️kept.json")).expect("fixture");
++    let (base, extra) = (fixture["baseMegabytes"].as_u64().expect("base") << 20, fixture["extraMegabytes"].as_u64().expect("extra") << 20);
++    let released = Arc::new(std::sync::atomic::AtomicUsize::new(0));
++    let account = Account::new(Some(base), None, Arc::new(AtomicBool::new(false)));
++    let finish_unit = |account: &Account| {
++        let released = released.clone();
++        account.grown.fetch_add(extra, std::sync::atomic::Ordering::AcqRel);
++        account.keep(Some(super::Grown { extra_bytes: extra, releases: vec![Box::new(move || { released.fetch_add(1, std::sync::atomic::Ordering::AcqRel); })], settling: Default::default() }));
++    };
++    let start = std::time::Instant::now();
++    let step = |row: &Value| {
++        account.settle_kept(row["busy"].as_bool().expect("busy"), row["pressured"].as_bool().expect("pressured"), start + std::time::Duration::from_secs(row["atSeconds"].as_u64().expect("at")));
++        let count = released.load(std::sync::atomic::Ordering::Acquire);
++        assert_eq!(account.allowance(), Some(if count == 0 { base + extra } else { base }), "{row}");
++        count
++    };
++    finish_unit(&account);
++    for row in fixture["steps"].as_array().expect("steps") { assert_eq!(step(row), row["released"].as_u64().expect("released") as usize, "{row}"); }
++    released.store(0, std::sync::atomic::Ordering::Release);
++    finish_unit(&account);
++    assert_eq!(step(&fixture["pressure"]), 1);
++}

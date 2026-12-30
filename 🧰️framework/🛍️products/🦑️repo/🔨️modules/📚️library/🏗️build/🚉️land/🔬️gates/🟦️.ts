@@ -9,11 +9,13 @@ import {debugProbeAlternativeV1,debugProbesOfV1,type DebugProbeHitV1} from "../.
 import {limitsTextFitV1,limitsTextV1} from "../../🚧️limits/📖️texts/🟦️.ts";
 import {existsSync,realpathSync} from "node:fs";
 import {availableParallelism,loadavg} from "node:os";
-import {dirname,join,resolve} from "node:path";
+import {basename,dirname,join,resolve} from "node:path";
+import {typecheckNativeCompileV1} from "../../🔬️typecheck/🔷️native-program/🟦️.ts";
 import {readTypecheckPolicyV1,resolveTypecheckPathsV1,renderTypecheckResultV1,runTypecheckV1,typecheckCacheDirectoryV1,typecheckImportersV1,type TypecheckPolicyV1} from "../../🔬️typecheck/🟦️.ts";
 import {readTestFilePolicyV1,readTestFileTablesV1} from "../../🔬️test-file/🟦️.ts";
 import {readTestFileBansV1,testFileBannedV1,TEST_FILE_BANNED_EXIT_V1} from "../../🔬️test-file/🚫️banned/🟦️.ts";
 import {selectAffectedTestsV1} from "../../🔬️test-file/🎯️affected/🟦️.ts";
+import {testFileLooseFailureV1} from "../../🔬️test-file/🩻️failures/🟦️.ts";
 import {MACHINE_STATE_PROTOCOL_V1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
 import {writeDiagnosticLineV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📤️output/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
@@ -63,7 +65,7 @@ export type LandTestFailureV1=Readonly<{file:string;names:readonly string[];deta
 export type LandNotVerifiedV1=Readonly<{file:string;missing:string;fault?:boolean;banned?:boolean;unanswered?:boolean}>;
 /** ⏱️ A test file that did not run because its wait for a capacity grant outlasted the declared bound (stopped by the gate, or reported not run by `repo test-file`); `holder` is the wait line it printed (who it was waiting behind). It is not a failure: no test ran. */
 export type LandExpiredV1=Readonly<{file:string;holder:string}>;
-export type LandTestOutcomeV1=Readonly<{passed:boolean;lines:readonly string[];failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[];ran?:LandRanV1;unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";tail?:string;seconds?:number;blame?:readonly string[];unsteady?:readonly string[]}>;
+export type LandTestOutcomeV1=Readonly<{passed:boolean;counts?:LandTestCountsV1;lines:readonly string[];failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[];ran?:LandRanV1;unverified?:boolean;liveRed?:boolean;reason?:"capacity"|"too-large"|"baseline";tail?:string;seconds?:number;blame?:readonly string[];unsteady?:readonly string[]}>;
 
 /** 🔌️ The seams of the checks; tests replace them, the defaults run the real tools against the overlay. */
 export type LandGatePortsV1=Readonly<{
@@ -176,7 +178,7 @@ export const landCompilerAbortedV1=(error:unknown,cancelled:boolean):boolean=>{
 };
 
 const typecheckRunV1=async(overlay:string,paths:readonly string[],language:LandLanguageV1,noImporters:boolean,signal?:AbortSignal):Promise<Readonly<{passed:boolean;lines:readonly string[];blame:readonly string[];unjudged?:readonly string[]}>>=>{
- const real=realpathSync(overlay),rules=landTypecheckPolicyV1(real),touched=resolveTypecheckPathsV1(real,real,paths,rules),result=await runTypecheckV1(real,touched,{paths,json:false,dryRun:false,noImporters,allErrors:false,declarations:false,language},language,{cacheDirectory:typecheckCacheDirectoryV1(real),signal},rules);
+ const real=realpathSync(overlay),rules=landTypecheckPolicyV1(real),touched=resolveTypecheckPathsV1(real,real,paths,rules),result=await runTypecheckV1(real,touched,{paths,json:false,dryRun:false,noImporters,allErrors:false,declarations:false,language},language,{cacheDirectory:typecheckCacheDirectoryV1(real),compile:typecheckNativeCompileV1,signal},rules);
  return {passed:result.status==="passed",lines:renderTypecheckResultV1(result,language).split("\n"),blame:[...result.diagnostics.filter(row=>row.checked).map(row=>row.file),...result.drift.map(row=>row.declaration)],...result.unjudged?{unjudged:result.unjudged}:{}};
 };
 
@@ -213,14 +215,33 @@ export const landRustV1:NonNullable<LandGatePortsV1["rust"]>=async request=>{
  return {passed:result.passed,lines:result.lines,unverified:result.unverified,blame:result.verdict.failures.flatMap(row=>row.preexisting===true||row.error.file===undefined?[]:[row.error.file]),...result.reason===undefined?{}:{reason:result.reason}};
 };
 
-/** 🧾️ The names of the failing tests in a runner output: every `(fail) <name>` line, timing removed, each name once, sorted. */
+/** 🧾️ The names of the failing tests in a runner output: every `(fail) <name>` line, timing removed, each name once, sorted; an error outside every test, such as a file that does not load, counts under a name of its own. */
 export function landFailedTestNamesV1(output:string):readonly string[]{
- return Object.freeze([...new Set([...output.matchAll(/^\s*\(fail\) (.*?)(?: \[[\d.]+m?s\])?\s*$/gmu)].map(match=>match[1]!.trim()).filter(Boolean))].sort());
+ const loose=testFileLooseFailureV1(output);
+ return Object.freeze([...new Set([...[...output.matchAll(/^\s*\(fail\) (.*?)(?: \[[\d.]+m?s\])?\s*$/gmu)].map(match=>match[1]!.trim()).filter(name=>name!==""&&name!=="(unnamed)"),...loose===undefined?[]:[loose.name]])].sort());
 }
 
-/** 🧪️ The lines and typed failures of one `repo test-file --json` document: a file whose declared needs are unmet, or whose failing run says a pinned test tool is not provisioned on its host, is not verified (listed with what is missing, neither passed nor failed); a file that was not run for lack of capacity is expired (its wait line is the holder), also neither passed nor failed; a file whose test program ended without any test result (`notRun` `fault`) is not verified as well, and keeps its gate from reading as passed; every other file that did not pass names its failing tests, its status and the tail of its output. */
-export function landTestRowsV1(result:unknown,limits:LandPolicyV1=readLandPolicyV1()):Readonly<{lines:readonly string[];failures:readonly LandTestFailureV1[];notVerified:readonly LandNotVerifiedV1[];expired:readonly LandExpiredV1[]}>{
+/** 🔢️ How many cases of a run passed, failed and were skipped. */
+export type LandTestCountsV1=Readonly<{passed:number;failed:number;skipped:number}>;
+/** 🔢️ The counted cases of the rows of a result document, `undefined` when no row counts. */
+export function landTestCountsV1(result:unknown):LandTestCountsV1|undefined{
+ const rows=(result as {files?:readonly {pass?:number;fail?:number;skip?:number}[]}|undefined)?.files?.filter(row=>row.pass!==undefined)??[],sum=(key:"pass"|"fail"|"skip"):number=>rows.reduce((total,row)=>total+(row[key]??0),0);
+ return rows.length?Object.freeze({passed:sum("pass"),failed:sum("fail"),skipped:sum("skip")}):undefined;
+}
+/** 🔢️ The sum of counts, `undefined` when none is known. */
+export function landSumCountsV1(counts:readonly (LandTestCountsV1|undefined)[]):LandTestCountsV1|undefined{
+ const known=counts.filter((row):row is LandTestCountsV1=>row!==undefined);
+ return known.length?Object.freeze({passed:known.reduce((sum,row)=>sum+row.passed,0),failed:known.reduce((sum,row)=>sum+row.failed,0),skipped:known.reduce((sum,row)=>sum+row.skipped,0)}):undefined;
+}
+/** 🕳️ Whether counted cases show nothing: none passed and none failed, as when every test of the file is skipped on this machine. */
+export const landNothingShownV1=(counts:LandTestCountsV1|undefined):boolean=>counts!==undefined&&counts.passed===0&&counts.failed===0;
+/** 📍️ Whether the row of `answered` is about the asked file: the same path, or the feature of the case folder the asked adapter lies in, under which a run names every adapter of that case. */
+export const landRowAnswersV1=(asked:string,answered:string):boolean=>answered===asked||answered.endsWith(".feature")&&dirname(answered)===dirname(asked)&&basename(dirname(dirname(asked)))==="🧪️tests";
+
+/** 🧪️ The lines and typed failures of one `repo test-file --json` document: a file whose declared needs are unmet, or whose failing run says a pinned test tool is not provisioned on its host, is not verified (listed with what is missing, neither passed nor failed); a file that was not run for lack of capacity is expired (its wait line is the holder), also neither passed nor failed; a file whose test program ended without any test result (`notRun` `fault`) is not verified as well, and keeps its gate from reading as passed; every other file that did not pass names its failing tests, its status and the tail of its output.; with `asked`, every file no row answers is left not verified. */
+export function landTestRowsV1(result:unknown,limits:LandPolicyV1=readLandPolicyV1(),asked:readonly string[]=[]):Readonly<{lines:readonly string[];failures:readonly LandTestFailureV1[];notVerified:readonly LandNotVerifiedV1[];expired:readonly LandExpiredV1[]}>{
  const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];
+ for(const file of asked)if(!(result as {files:readonly {file:string}[]}).files.some(row=>landRowAnswersV1(file,row.file)))notVerified.push({file,missing:"no test ran for it / kein Test lief dafür",fault:true});
  for(const row of (result as {files:readonly {file:string;status:string;error?:string;tail?:string;unverified?:readonly unknown[];notRun?:string}[]}).files)if(row.unverified!==undefined)notVerified.push({file:row.file,missing:row.error??""});
  else if(row.notRun==="capacity")expired.push({file:row.file,holder:row.error??""});
  else if(row.notRun==="banned"){lines.push(row.error??row.file);notVerified.push({file:row.file,missing:row.error??"",banned:true});}
@@ -314,7 +335,7 @@ export const landBannedOnWorkerV1=(liveRoot:string,root:string,files:readonly st
 export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSeamsV1={}):Promise<LandTestOutcomeV1>{
  const run=seams.run??(await import("../../🔬️test-file/⌨️command/🟦️.ts")).runTestFileCliV1,policy=readLandPolicyV1(),real=realpathSync(request.overlay),rule={...policy.gates.grantWait,...seams.grantWait},now=seams.now??Date.now,language=request.language??resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language,say=request.notice??(()=>{});
  const name=MACHINE_STATE_PROTOCOL_V1.environment,queuedSinceMs=now(),release=request.state===undefined?()=>{}:holdEnvironmentV1(name,request.state);
- const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];let red=false,finished=0,last="";
+ const lines:string[]=[],failures:LandTestFailureV1[]=[],notVerified:LandNotVerifiedV1[]=[],expired:LandExpiredV1[]=[];let red=false,finished=0,last="",counts:LandTestCountsV1|undefined;
  try{
   for(const [at,file] of request.files.entries()){
    if(request.signal?.aborted){red=true;break;}
@@ -338,7 +359,7 @@ export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSe
     if(request.signal?.aborted){red=true;break;}
     if(verdict!==undefined){
      const done=verdict as Extract<LandRemoteOutcomeV1,{kind:"verdict"}>;
-     lines.push(landTextV1(language,"tests.offloaded",{file,waited:Math.round(spent()/1000),worker:done.worker}),...done.lines);failures.push(...done.failures??[]);notVerified.push(...done.notVerified??[]);expired.push(...done.expired??[]);
+     lines.push(landTextV1(language,"tests.offloaded",{file,waited:Math.round(spent()/1000),worker:done.worker}),...done.lines);failures.push(...done.failures??[]);notVerified.push(...done.notVerified??[]);expired.push(...done.expired??[]);counts=landSumCountsV1([counts,done.counts]);
      if(!done.passed&&(done.failures?.length??0)+(done.expired?.length??0)+(done.notVerified?.length??0)===0)red=true;
      continue;
     }
@@ -346,11 +367,11 @@ export async function landTestFilesV1(request:LandTestRequestV1,seams:LandTestSe
     if(code!==0&&code!==3&&code!==TEST_FILE_BANNED_EXIT_V1)red=true;
    }finally{clearInterval(handle);tap.release();if(offered)own.abort();}
    let rows:ReturnType<typeof landTestRowsV1>;
-   try{rows=landTestRowsV1(JSON.parse(out.join("\n")),policy);}catch{rows=typeof code==="number"&&code!==0&&code!==3&&code!==TEST_FILE_BANNED_EXIT_V1?landUnansweredRowsV1(file,code,[...printed,...out],policy):{lines:[],failures:[],notVerified:[{file,missing:landTextV1(language,"tests.no-result",{exit:String(code),lines:[...printed,...out].filter(Boolean).slice(-6).join(" | ")}),fault:true,unanswered:true}],expired:[]};}
+   try{const document=JSON.parse(out.join("\n")) as unknown;rows=landTestRowsV1(document,policy,[file]);counts=landSumCountsV1([counts,landTestCountsV1(document)]);}catch{rows=typeof code==="number"&&code!==0&&code!==3&&code!==TEST_FILE_BANNED_EXIT_V1?landUnansweredRowsV1(file,code,[...printed,...out],policy):{lines:[],failures:[],notVerified:[{file,missing:landTextV1(language,"tests.no-result",{exit:String(code),lines:[...printed,...out].filter(Boolean).slice(-6).join(" | ")}),fault:true,unanswered:true}],expired:[]};}
    lines.push(...rows.lines);failures.push(...rows.failures);notVerified.push(...rows.notVerified);expired.push(...rows.expired);
   }
  }finally{release();}
- return {passed:!red&&failures.length===0&&expired.length===0&&!notVerified.some(row=>row.fault),lines,failures,notVerified,expired};
+ return {passed:!red&&failures.length===0&&expired.length===0&&!notVerified.some(row=>row.fault),lines,failures,notVerified,expired,...counts===undefined?{}:{counts}};
 }
 
 /** ⚙️ The default test run of the gates: the files one by one, each inside its bound (see `landTestFilesV1`). */

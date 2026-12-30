@@ -1,0 +1,8 @@
+{
+  "functions": [
+    "heal",
+    "publish_argv",
+    "guard"
+  ],
+  "consumer": "semio_framework_repo_cli_build_request::reinstall"
+}

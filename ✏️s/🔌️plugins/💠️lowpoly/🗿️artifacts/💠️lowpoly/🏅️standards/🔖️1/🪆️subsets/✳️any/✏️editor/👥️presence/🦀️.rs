@@ -24,7 +24,6 @@ pub struct LowpolyPresence {
     pub world_camera_position: [f64; 3],
     pub world_camera_target: [f64; 3],
     pub world_camera_fov: f64,
-    pub paint_utility: String,
 }
 
 impl store::ArtifactPresenceSnapshot for LowpolyPresence {
@@ -35,7 +34,7 @@ impl store::ArtifactPresenceSnapshot for LowpolyPresence {
 
 impl Default for LowpolyPresence {
     fn default() -> Self {
-        Self { world_camera_position: [2.5, 2.0, 2.5], world_camera_target: [0.0, 0.0, 0.0], world_camera_fov: 50.0, paint_utility: "brush".into() }
+        Self { world_camera_position: [2.5, 2.0, 2.5], world_camera_target: [0.0, 0.0, 0.0], world_camera_fov: 50.0 }
     }
 }
 
@@ -49,8 +48,6 @@ pub struct LowpolyPresenceDiff {
     pub world_camera_target: Option<[f64; 3]>,
     #[value(skip_serializing_if = "Option::is_none")]
     pub world_camera_fov: Option<f64>,
-    #[value(skip_serializing_if = "Option::is_none")]
-    pub paint_utility: Option<String>,
 }
 
 impl protocol::MutationDiff<LowpolyPresence> for LowpolyPresenceDiff {}
@@ -66,9 +63,6 @@ impl protocol::ColdMutationDiff<LowpolyPresence> for LowpolyPresenceDiff {
         if other.world_camera_fov.is_some() {
             self.world_camera_fov = other.world_camera_fov;
         }
-        if other.paint_utility.is_some() {
-            self.paint_utility = other.paint_utility;
-        }
     }
 
     fn apply(&self, unpublished: &mut LowpolyPresence, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -83,9 +77,6 @@ impl protocol::ColdMutationDiff<LowpolyPresence> for LowpolyPresenceDiff {
         if let Some(value) = &self.world_camera_fov {
             next.world_camera_fov = value.clone();
         }
-        if let Some(value) = &self.paint_utility {
-            next.paint_utility = value.clone();
-        }
         *unpublished = next;
         Ok(())
     }
@@ -93,7 +84,7 @@ impl protocol::ColdMutationDiff<LowpolyPresence> for LowpolyPresenceDiff {
 
 impl protocol::DiffAlgebra<LowpolyPresence> for LowpolyPresenceDiff {
     fn is_empty(&self) -> bool {
-        self.world_camera_position.is_none() && self.world_camera_target.is_none() && self.world_camera_fov.is_none() && self.paint_utility.is_none()
+        self.world_camera_position.is_none() && self.world_camera_target.is_none() && self.world_camera_fov.is_none()
     }
 }
 
@@ -103,7 +94,6 @@ impl protocol::ColdDiffAlgebra<LowpolyPresence> for LowpolyPresenceDiff {
             world_camera_position: self.world_camera_position.as_ref().map(|_| base.world_camera_position.clone()),
             world_camera_target: self.world_camera_target.as_ref().map(|_| base.world_camera_target.clone()),
             world_camera_fov: self.world_camera_fov.as_ref().map(|_| base.world_camera_fov.clone()),
-            paint_utility: self.paint_utility.as_ref().map(|_| base.paint_utility.clone()),
         }
     }
 }
@@ -182,10 +172,6 @@ pub enum LowpolyPresenceMutation {
         target: [f64; 3],
         fov: f64,
     },
-    #[dsl(key = "paint-utility")]
-    SetPaintUtility {
-        value: String,
-    },
 }
 
 impl Mutation<LowpolyPresence> for LowpolyPresenceMutation {
@@ -209,27 +195,11 @@ impl Mutation<LowpolyPresence> for LowpolyPresenceMutation {
         outcome_classes: &[protocol::MutationOutcomeClass::Applied],
         composition: protocol::MutationComposition::Atomic,
         required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
-    }, protocol::MutationLeafDescriptor {
-        schema_version: 1,
-        owner: "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/set-paint-utility",
-        semantic_kind: "set-paint-utility",
-        display_name: "Set Paint Utility",
-        emoji: "👥️",
-        aggregate_variant: "SetPaintUtility",
-        payload_schema: "🧬️schema/🔣️.json",
-        text_opcode: None,
-        binary_tag: None,
-        invertibility: protocol::MutationInvertibility::ExplicitMutation,
-        diff_participation: protocol::MutationDiffParticipation::Detect,
-        outcome_classes: &[protocol::MutationOutcomeClass::Applied],
-        composition: protocol::MutationComposition::Atomic,
-        required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
     }];
 
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
         match self {
             Self::SetWorldCamera { .. } => &Self::DESCRIPTORS[0],
-            Self::SetPaintUtility { .. } => &Self::DESCRIPTORS[1],
         }
     }
 }
@@ -239,13 +209,11 @@ impl protocol::ColdMutation<LowpolyPresence> for LowpolyPresenceMutation {
     fn diff(&self, base: &LowpolyPresence) -> protocol::MutationOutcome<LowpolyPresenceDiff> {
         protocol::MutationOutcome::new(match self {
             Self::SetWorldCamera { position, target, fov } => LowpolyPresenceDiff { world_camera_position: (base.world_camera_position != *position).then_some(*position), world_camera_target: (base.world_camera_target != *target).then_some(*target), world_camera_fov: (base.world_camera_fov != *fov).then_some(*fov), ..Default::default() },
-            Self::SetPaintUtility { value } => LowpolyPresenceDiff { paint_utility: (base.paint_utility != *value).then(|| value.clone()), ..Default::default() },
         })
     }
     fn inverse(&self, base: &LowpolyPresence) -> Result<Vec<Self>, semio_framework_value::ValueError> {
         Ok(vec![match self {
             Self::SetWorldCamera { .. } => Self::SetWorldCamera { position: base.world_camera_position, target: base.world_camera_target, fov: base.world_camera_fov },
-            Self::SetPaintUtility { .. } => Self::SetPaintUtility { value: base.paint_utility.clone() },
         }])
     }
 }

@@ -65,6 +65,8 @@
       "assetMiss": false
     }
   ],
+  "malformed": [{ "background": 42 }, { "width": 0 }, { "resolution": "large" }],
+  "sharpen": { "viewport": [400, 300], "shot": [512, 256], "previewWidth": 350, "stops": ["cancelled", "failed"] },
   "replacement": {
     "shown": {
       "width": 256,

@@ -1,0 +1,274 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📸️jpeg.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📸️jpeg.rs
+@@ -63,13 +63,37 @@
+ }
+ 
+ fn exif_orientation(segment: &[u8]) -> Option<u8> {
++    exif_orientation_at(segment).map(|(_, _, value)| value)
++}
++
++/// 📍️ Where an EXIF segment keeps its orientation short, its byte order and the value 1 to 8.
++fn exif_orientation_at(segment: &[u8]) -> Option<(usize, bool, u8)> {
+     let tiff = segment.strip_prefix(b"Exif\0\0")?;
+     let little = match tiff.get(..2)? { b"II" => true, b"MM" => false, _ => return None };
+     let short = |at: usize| tiff.get(at..at + 2).map(|pair| if little { u16::from_le_bytes([pair[0], pair[1]]) } else { u16::from_be_bytes([pair[0], pair[1]]) });
+     let long = |at: usize| Some(if little { u32::from(short(at)?) | u32::from(short(at + 2)?) << 16 } else { u32::from(short(at)?) << 16 | u32::from(short(at + 2)?) });
+     let directory = usize::try_from(long(4)?).ok()?;
+-    (0..usize::from(short(directory)?)).map(|index| directory + 2 + index * 12).find(|entry| short(*entry) == Some(0x0112))
+-        .and_then(|entry| short(entry + 8)).and_then(|value| u8::try_from(value).ok()).filter(|value| (1..=8).contains(value))
++    let entry = (0..usize::from(short(directory)?)).map(|index| directory + 2 + index * 12).find(|entry| short(*entry) == Some(0x0112))?;
++    let value = short(entry + 8).and_then(|value| u8::try_from(value).ok()).filter(|value| (1..=8).contains(value))?;
++    Some((segment.len() - tiff.len() + entry + 8, little, value))
++}
++
++/// 🧭️ Sets every EXIF orientation of a JPEG copy to upright, changing no other byte.
++pub fn upright_exif(bytes: &mut [u8]) {
++    let mut at = 2;
++    while let Some(&[0xFF, marker, high, low]) = bytes.get(at..at + 4) {
++        if marker == 0xFF { at += 1; continue; }
++        if marker == 0xDA { break; }
++        if marker == 0x01 || (0xD0..=0xD9).contains(&marker) { at += 2; continue; }
++        let end = at + 2 + usize::from(u16::from_be_bytes([high, low]));
++        if marker == 0xE1 {
++            if let Some((offset, little, _)) = bytes.get(at + 4..end).and_then(exif_orientation_at) {
++                let start = at + 4 + offset;
++                bytes[start..start + 2].copy_from_slice(&if little { 1u16.to_le_bytes() } else { 1u16.to_be_bytes() });
++            }
++        }
++        at = end;
++    }
+ }
+ 
+ /// 🧭️ The matrix painting the stored sample grid upright into the rectangle `[x, y, width, height]`.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
+@@ -14,9 +14,10 @@
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfImage, PdfImageBody, PdfImageMask, PdfObject, PdfStreamFilter};
+ 
+ const MAX_PREVIEW_EDGE: f64 = 256.0;
+-/// ⏳️ The most pixels of a picked JPEG the canvas decodes within one turn.
+-const DEFERRED_PREVIEW_JPEG_PIXELS: u64 = 2 * 1024 * 1024;
+-const PLACEHOLDER_EDGE: u32 = 64;
++/// ⏳️ The most pixels of a picked JPEG this program decodes for the canvas; larger photos are decoded by the canvas host.
++const GUEST_PREVIEW_JPEG_PIXELS: u64 = 2 * 1024 * 1024;
++/// 🩶️ The colour under a host-decoded photo until the host has decoded it.
++const PHOTO_BACKDROP: [u8; 4] = [216, 216, 216, 255];
+ /// 🫧️ MuPDF smooths an image upscaled by less than this factor on both axes and keeps larger upscales as crisp samples.
+ const SMOOTH_UPSCALE_LIMIT: f64 = 4.0;
+ const MAX_DCT_WORKING_BYTES: usize = 96 * 1024 * 1024;
+@@ -43,15 +44,22 @@
+         *slot = value.to_bits();
+     }
+     let root = inline.is_none().then_some(item.object.text.as_str());
++    let hosted = root.and_then(|id| snapshot.image(id)).filter(|image| host_decoded(image).is_some());
+     let key = ImageKey { name: root.unwrap_or(&item.object.id).to_owned(), geometry };
+     let url = match cached_image(&key, inline) {
+         Some(url) => url,
+         None => {
+-            let url = image_url(snapshot, inline, item, basis, placed).map(std::rc::Rc::from);
++            let url = match hosted {
++                Some(image) => host_source(snapshot, image),
++                None => image_url(snapshot, inline, item, basis, placed),
++            }.map(std::rc::Rc::from);
+             hold_image(snapshot, key, root, inline, url.clone());
+             url
+         }
+     }?;
++    if hosted.is_some() {
++        return Some(json!({ "id": item.object.id, "kind": "image", "x": 0.0, "y": 0.0, "width": 1.0, "height": 1.0, "transform": canvas_basis(page, item), "image": { "src": &*url, "width": 1.0, "height": 1.0 } }));
++    }
+     Some(image_value(item, [item.canvas_x, item.canvas_y, item.canvas_w, item.canvas_h], &url))
+ }
+ 
+@@ -62,9 +70,6 @@
+     let fill = item.object.fill;
+     let inline = match inline { Some(PdfOp::InlineImage { image }) => Some(image), _ => None };
+     let xobject = if inline.is_some() { None } else { Some(snapshot.image(&item.object.text)?) };
+-    if let Some(url) = xobject.and_then(deferred_preview) {
+-        return Some(url);
+-    }
+     let inferred = xobject.and_then(|image| infer_jpx_space(&resources, image));
+     let reduced = xobject.and_then(|image| reduced_fax(&resources, image));
+     let resolve = |reference: &ArtifactRef, size: (u32, u32), channels: usize| match &reduced {
+@@ -143,24 +148,52 @@
+     Ok(semio_plugin::Effect::DownloadMediaExport { filename: format!("{stem}.{extension}"), mime_type: mime_type.into(), data: semio_framework_io_base64::base64_standard_encode(bytes), encoding: Some("base64".into()) })
+ }
+ 
+-/// 🪧️ The stand-in of a picked photo too large to decode while the person waits: a framed, crossed grey field. The saved file holds the photo itself.
+-pub fn deferred_preview(image: &PdfImage) -> Option<String> {
+-    let PdfImageBody::Artifact { reference } = &image.body else { return None };
+-    let budget = match ImagePlane::match_reference(reference)? {
+-        ImagePlane::Jpeg => DEFERRED_PREVIEW_JPEG_PIXELS,
+-        _ => PNG_GRAPH_MAXIMUM_PIXELS as u64,
+-    };
+-    if u64::from(image.width) * u64::from(image.height) <= budget {
++/// 🛰️ The graph plane of a picked photo too large to decode here while the person waits; the canvas host decodes the original file instead.
++pub fn host_decoded(image: &PdfImage) -> Option<ImagePlane> {
++    let PdfImageBody::Artifact { reference } = &image.body else { return None };
++    let plane = ImagePlane::match_reference(reference).filter(|plane| *plane != ImagePlane::Alpha)?;
++    let budget = if plane == ImagePlane::Jpeg { GUEST_PREVIEW_JPEG_PIXELS } else { PNG_GRAPH_MAXIMUM_PIXELS as u64 };
++    (u64::from(image.width) * u64::from(image.height) > budget).then_some(plane)
++}
++
++/// 🌐️ The original file of a host-decoded photo as a data URL. A JPEG's EXIF orientation is set upright in this copy, so the host shows the stored sample grid as a PDF reader does and the page transform turns it.
++pub fn host_source(snapshot: &PdfSnapshot, image: &PdfImage) -> Option<String> {
++    let plane = host_decoded(image)?;
++    let PdfImageBody::Artifact { reference } = &image.body else { return None };
++    let (_, source) = ImageGraphSource::resolve(&snapshot.objects, reference).ok()?;
++    let mut bytes = vec![0; source.byte_len()];
++    if source.read_bytes(0, &mut bytes) != bytes.len() {
+         return None;
+     }
+-    let mut raster = semio_framework_pixels::RasterImage::new(PLACEHOLDER_EDGE, PLACEHOLDER_EDGE);
+-    for (index, rgba) in raster.pixels.chunks_exact_mut(4).enumerate() {
+-        let (column, row) = (index as u32 % PLACEHOLDER_EDGE, index as u32 / PLACEHOLDER_EDGE);
+-        let line = column == 0 || row == 0 || column == PLACEHOLDER_EDGE - 1 || row == PLACEHOLDER_EDGE - 1 || column == row || column + row == PLACEHOLDER_EDGE - 1;
+-        let grey = if line { 128 } else { 216 };
+-        rgba.copy_from_slice(&[grey, grey, grey, 255]);
+-    }
+-    png_data_url(&raster)
++    let media_type = if plane == ImagePlane::Jpeg {
++        upright_exif(&mut bytes);
++        "image/jpeg"
++    } else {
++        "image/png"
++    };
++    Some(format!("data:{media_type};base64,{}", semio_framework_io_base64::base64_standard_encode(bytes)))
++}
++
++/// 🩶️ The loading state of a host-decoded photo: its placed quad filled grey, which the decoded photo then covers.
++pub fn photo_backdrop(snapshot: &PdfSnapshot, item: &Placed) -> Option<Value> {
++    (item.object.kind == ObjectKind::Image).then_some(())?;
++    host_decoded(snapshot.image(&item.object.text)?)?;
++    let [a, b, c, d, x0, y0] = canvas_basis(&snapshot.pages[item.object.page], item);
++    let corner = |u: f64, v: f64| [x0 + a * u + c * v, y0 + b * u + d * v];
++    Some(json!({ "id": format!("{}.loading", item.object.id), "segments": [
++        { "kind": "move", "to": corner(0.0, 0.0) }, { "kind": "line", "to": corner(1.0, 0.0) },
++        { "kind": "line", "to": corner(1.0, 1.0) }, { "kind": "line", "to": corner(0.0, 1.0) }, { "kind": "close" },
++    ], "fill": { "color": PHOTO_BACKDROP.map(|channel| f64::from(channel) / 255.0) }, "fillRule": "nonzero" }))
++}
++
++/// 📐️ The affine map from the unit square of a placed image, top left first, to canvas coordinates.
++fn canvas_basis(page: &PdfPage, item: &Placed) -> [f64; 6] {
++    let at = |u, v| {
++        let (x, y) = apply(item.object.ctm, u, 1.0 - v);
++        display_point(page, [item.viewport.left, item.top], x, y)
++    };
++    let ((x0, y0), (x1, y1), (x2, y2)) = (at(0.0, 0.0), at(1.0, 0.0), at(0.0, 1.0));
++    [x1 - x0, y1 - y0, x2 - x0, y2 - y0, x0, y0]
+ }
+ 
+ /// 🗃️ The picked PNG file itself, for an image that still refers to its graph parts.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖼️page-picture/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖼️page-picture/🦀️.rs
+@@ -389,8 +389,14 @@
+     found
+ }
+ 
++/// 🏋️ The most pixels of one layer image a page picture decodes; a larger photo keeps its backdrop.
++const PICTURE_SOURCE_PIXELS: u64 = 4 * 1024 * 1024;
++
+ fn image_source(layer: &Value) -> Option<semio_framework_pixels::RasterImage> {
+     let encoded = layer["image"]["src"].as_str()?.strip_prefix("data:image/png;base64,")?;
++    let header = semio_framework_io_base64::base64_standard_decode(encoded.get(..32)?).ok()?;
++    let side = |at: usize| header.get(at..at + 4).map(|bytes| u64::from(u32::from_be_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])));
++    (side(16)? * side(20)? <= PICTURE_SOURCE_PIXELS).then_some(())?;
+     semio_framework_pixels::decode_png(&semio_framework_io_base64::base64_standard_decode(encoded).ok()?).ok()
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🦀️.rs
+@@ -290,6 +290,7 @@
+                 _ => None,
+             };
+             if let Some(layer) = preview {
++                layers.extend(photo_backdrop(snapshot, item));
+                 layers.push(layer);
+             } else {
+                 displayed = false;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🧩️ Content operations of the page editor against language-agnostic fixtures, read back with an independent PDF reader.
+ 
+ use super::*;
++use semio_s_artifact_stdio_pdf_editor_document::upright_exif;
+ use crate::standards::v1_7::subsets::base::io::{export::encode_pdf, import::decode_pdf};
+ use crate::standards::v1_7::subsets::base::schema::snapshot::PdfFont;
+ use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::{reference_encoded_stream_bodies, reference_page_operator_names, reference_page_texts};
+@@ -115,7 +116,13 @@
+             }
+         }
+         commit(&mut snapshot, &mutations);
+-        assert!(deferred_preview(&snapshot.images[0]).is_none(), "{name}: a small photo is previewed");
++        assert!(host_decoded(&snapshot.images[0]).is_none(), "{name}: a small photo is previewed here");
++        let mut upright = bytes.clone();
++        upright_exif(&mut upright);
++        assert_eq!((upright.len(), jpeg_image(&upright).unwrap().orientation), (bytes.len(), 1), "{name}");
++        let mut large = snapshot.images[0].clone();
++        (large.width, large.height) = (4000, 3000);
++        assert_eq!(host_source(&snapshot, &large), Some(format!("data:image/jpeg;base64,{}", semio_framework_io_base64::base64_standard_encode(&upright))), "{name}");
+         let (written, decoded) = reopened(&snapshot);
+         assert!(reference_encoded_stream_bodies(&written).unwrap().iter().any(|(_, body)| *body == bytes), "{name}: the file bytes are embedded unchanged");
+         let image = of_kind(&decoded, ObjectKind::Image).remove(0);
+@@ -164,7 +171,7 @@
+         commit(&mut snapshot, &mutations);
+         let (written, decoded) = reopened(&snapshot);
+         assert!(reference_encoded_stream_bodies(&written).unwrap().iter().any(|(_, body)| *body == idat), "the IDAT stream is embedded unchanged");
+-        assert!(deferred_preview(&snapshot.images[0]).is_some_and(|url| url.starts_with("data:image/png;base64,")), "a large PNG shows the stand-in");
++        assert_eq!(host_source(&snapshot, &snapshot.images[0]), Some(format!("data:image/png;base64,{}", semio_framework_io_base64::base64_standard_encode(&bytes))), "the host decodes a large PNG from its own file");
+         assert_eq!(decoded.images[0].color_space, Some(space));
+         let saved = emit_page_edit(&snapshot, "save-image", &json!({ "page": 1, "object": of_kind(&snapshot, ObjectKind::Image)[0].id }).to_string()).unwrap();
+         let [semio_plugin::Effect::DownloadMediaExport { mime_type, data, .. }] = saved.effects.as_slice() else { panic!("no download") };
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️photo-passthrough/🟦️.browser.test.ts
+@@ -0,0 +1,49 @@
++/** 🌐️ LAW: the canvas host's browser shows a picked JPEG, whatever its process or colour model, as its stored sample grid once the EXIF orientation is set upright. libvips decodes the same file for comparison. */
++import { afterAll, beforeAll, describe, expect, test } from "bun:test";
++import { chromium, type Browser } from "playwright";
++import sharp from "sharp";
++import law from "./🔣️.json";
++
++/** 🧭️ The same rule the program applies to the copy it hands the host. */
++function upright(file: Buffer): Buffer {
++  const bytes = Buffer.from(file);
++  const at = bytes.indexOf("Exif\0\0");
++  if (at < 0) return bytes;
++  const tiff = at + 6;
++  const little = bytes.toString("latin1", tiff, tiff + 2) === "II";
++  const short = (offset: number) => (little ? bytes.readUInt16LE(tiff + offset) : bytes.readUInt16BE(tiff + offset));
++  const directory = little ? bytes.readUInt32LE(tiff + 4) : bytes.readUInt32BE(tiff + 4);
++  for (let index = 0; index < short(directory); index++) {
++    const entry = directory + 2 + index * 12;
++    if (short(entry) !== 0x0112) continue;
++    if (little) bytes.writeUInt16LE(1, tiff + entry + 8);
++    else bytes.writeUInt16BE(1, tiff + entry + 8);
++  }
++  return bytes;
++}
++
++let browser: Browser;
++beforeAll(async () => { browser = await chromium.launch(); });
++afterAll(async () => { await browser.close(); });
++
++describe("host-decoded photos", () => {
++  test.each(law.cases)("$name", async ({ bytes, width, height }) => {
++    const file = upright(Buffer.from(bytes, "base64"));
++    const page = await browser.newPage();
++    const shown = await page.evaluate(async (url) => {
++      const image = new Image();
++      image.src = url;
++      await image.decode();
++      const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
++      const context = canvas.getContext("2d")!;
++      context.drawImage(image, 0, 0);
++      return { width: image.naturalWidth, height: image.naturalHeight, pixels: Array.from(context.getImageData(0, 0, canvas.width, canvas.height).data) };
++    }, `data:image/jpeg;base64,${file.toString("base64")}`);
++    await page.close();
++    expect([shown.width, shown.height]).toEqual([width, height]);
++    const reference = await sharp(file).toColourspace("srgb").removeAlpha().raw().toBuffer();
++    let difference = 0;
++    for (let pixel = 0; pixel < width * height; pixel++) for (let channel = 0; channel < 3; channel++) difference += Math.abs(shown.pixels[pixel * 4 + channel]! - reference[pixel * 3 + channel]!);
++    expect(difference / (width * height * 3)).toBeLessThan(24);
++  }, 60_000);
++});

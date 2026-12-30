@@ -1,0 +1,17 @@
+[
+  {
+    "name": "missing receiver",
+    "kind": "missing-receiver",
+    "expected": "failed"
+  },
+  {
+    "name": "missing handler",
+    "kind": "missing-handler",
+    "expected": "failed"
+  },
+  {
+    "name": "receiver acknowledged",
+    "kind": "ready",
+    "expected": "installed"
+  }
+]

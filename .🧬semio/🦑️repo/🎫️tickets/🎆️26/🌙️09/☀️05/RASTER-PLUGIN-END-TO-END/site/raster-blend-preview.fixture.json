@@ -1,0 +1,58 @@
+{
+  "canvas": [
+    512,
+    512
+  ],
+  "size": [
+    32,
+    32
+  ],
+  "lower": [
+    54,
+    166,
+    210,
+    255
+  ],
+  "upper": [
+    224,
+    44,
+    163,
+    255
+  ],
+  "modes": [
+    {
+      "id": "normal",
+      "label": "Normal",
+      "rgba": [
+        224,
+        44,
+        163,
+        255
+      ]
+    },
+    {
+      "id": "multiply",
+      "label": "Multiply",
+      "rgba": [
+        47,
+        29,
+        134,
+        255
+      ]
+    },
+    {
+      "id": "screen",
+      "label": "Screen",
+      "rgba": [
+        231,
+        181,
+        239,
+        255
+      ]
+    }
+  ],
+  "oracleTolerance": 1,
+  "exportTolerance": 2,
+  "previewTolerance": 4,
+  "minPreviewPixels": 9
+}

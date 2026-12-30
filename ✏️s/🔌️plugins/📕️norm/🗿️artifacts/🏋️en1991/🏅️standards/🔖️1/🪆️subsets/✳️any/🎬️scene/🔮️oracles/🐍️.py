@@ -15,6 +15,8 @@ Z0 = {0: 0.003, 1: 0.01, 2: 0.05, 3: 0.3, 4: 1.0}
 ZMIN = {0: 1.0, 1: 1.0, 2: 2.0, 3: 5.0, 4: 10.0}
 
 
+A_K, A_MU = 1.2, 1.15
+
 def qp(z, vb, rho, terrain, c_o):
     z0 = Z0[terrain]
     zc = max(z, ZMIN[terrain])
@@ -84,12 +86,13 @@ def vector_area(points):
 def zone_areas(scene):
     areas = {}
     for entity in scene["entities"]:
-        letter = entity["entity"]["id"].removeprefix("wind-zone-")
-        if not entity["entity"]["id"].startswith("wind-zone-") or len(letter) != 1:
+        part = entity["entity"]["id"].rsplit(":", 1)[-1]
+        letter = part.removeprefix("wind-zone-")
+        if not part.startswith("wind-zone-") or len(letter) != 1:
             continue
         for node in walk(entity["geometry"]):
             if isinstance(node, dict) and isinstance(node.get("zones"), list):
-                areas[letter] = sum(vector_area(z["polygon"]["outer"]["points"]) for z in node["zones"])
+                areas[letter] = areas.get(letter, 0.0) + sum(vector_area(z["polygon"]["outer"]["points"]) for z in node["zones"])
     return areas
 
 
@@ -106,7 +109,8 @@ def main():
     def close(a, b, tolerance=1e-6):
         return abs(a - b) <= tolerance * max(1.0, abs(b))
 
-    building, wind, silo = data["building"], data["wind"], data["silo"]
+    building, wind = data["building"], data["wind"]
+    silo = {**data["silo"], "mu": data["silo"]["mu"] / A_MU, "k": data["silo"]["k"] * A_K}
     d, b, h = building["depth"], building["width"], building["height"]
     e = min(b, 2.0 * h)
     areas = zone_areas(data["scene"])

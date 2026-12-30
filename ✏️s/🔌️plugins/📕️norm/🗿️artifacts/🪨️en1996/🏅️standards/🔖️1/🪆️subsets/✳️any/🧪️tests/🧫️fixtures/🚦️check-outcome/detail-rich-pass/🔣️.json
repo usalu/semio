@@ -23,7 +23,7 @@
      "positionM": 0.8
     }
    ],
-   "slabBearingDepthM": 0.12,
+   "slabBearingDepthM": 0.24,
    "eccentricityTopM": 0.02,
    "eccentricityBottomM": 0.015,
    "unitGroup": "Group1",
@@ -66,7 +66,8 @@
        "bearingAreaM2": 0.04,
        "bearingLengthM": 0.2,
        "distanceA1M": 0.0,
-       "positionM": 1.0
+       "positionM": 1.0,
+       "action": "Permanent"
       }
      ]
     },
@@ -89,7 +90,8 @@
        "bearingAreaM2": 0.04,
        "bearingLengthM": 0.2,
        "distanceA1M": 0.5,
-       "positionM": 1.0
+       "positionM": 1.0,
+       "action": "Permanent"
       }
      ]
     }
@@ -142,7 +144,7 @@
    "lengthM": 4.0,
    "supportSides": 4,
    "openings": [],
-   "slabBearingDepthM": 0.12,
+   "slabBearingDepthM": 0.24,
    "eccentricityTopM": 0.02,
    "eccentricityBottomM": 0.015,
    "unitGroup": "Group1",
@@ -185,7 +187,8 @@
        "bearingAreaM2": 0.04,
        "bearingLengthM": 0.2,
        "distanceA1M": 0.0,
-       "positionM": 1.0
+       "positionM": 1.0,
+       "action": "Permanent"
       }
      ]
     },
@@ -208,7 +211,8 @@
        "bearingAreaM2": 0.04,
        "bearingLengthM": 0.2,
        "distanceA1M": 0.5,
-       "positionM": 1.0
+       "positionM": 1.0,
+       "action": "Permanent"
       }
      ]
     }

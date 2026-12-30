@@ -124,6 +124,7 @@ Feature: Apply every typed SHOOTING mutation to the vocabulary's own committed r
       | set-shot-auto-fit | {"mutation":"setShotAutoFit","id":"shot-close","autoFit":false} | 🎯️set-shot-auto-fit | 📐️sets |
       | set-shot-sheet | {"mutation":"setShotSheet","id":"shot-close","resolution":300.0,"scale":50.0} | 📄️set-shot-sheet | 📄️sizes |
       | set-shot-section | {"mutation":"setShotSection","id":"shot-close","section":{"origin":[0.0,0.0,1.0],"normal":[0.0,0.0,1.0],"hatch":"lines","fill":"#333333"}} | 🔪️set-shot-section | 🔪️cuts |
+      | set-shot-sources | {"mutation":"setShotSources","id":"shot-close","sources":[{"assetId":"asset-prop","opacity":0.375,"role":"cutter"},{"assetId":"asset-hero"}]} | 🧩️set-shot-sources | 🧩️selects |
 
   @id-inverse
   @level-exhaustive
@@ -176,6 +177,7 @@ Feature: Apply every typed SHOOTING mutation to the vocabulary's own committed r
       | set-shot-auto-fit | {"mutation":"setShotAutoFit","id":"shot-close","autoFit":false} | 🎯️set-shot-auto-fit | 📐️sets |
       | set-shot-sheet | {"mutation":"setShotSheet","id":"shot-close","resolution":300.0,"scale":50.0} | 📄️set-shot-sheet | 📄️sizes |
       | set-shot-section | {"mutation":"setShotSection","id":"shot-close","section":{"origin":[0.0,0.0,1.0],"normal":[0.0,0.0,1.0],"hatch":"lines","fill":"#333333"}} | 🔪️set-shot-section | 🔪️cuts |
+      | set-shot-sources | {"mutation":"setShotSources","id":"shot-close","sources":[{"assetId":"asset-prop","opacity":0.375,"role":"cutter"},{"assetId":"asset-hero"}]} | 🧩️set-shot-sources | 🧩️selects |
 
   @id-identity-round-trip
   @level-long

@@ -6,6 +6,7 @@ Reads {"scene", "diagrams", "sections", "fatigue", "fires", "shells", "connectio
 
 import json
 import math
+import pathlib
 import sys
 
 try:
@@ -13,12 +14,19 @@ try:
 except ImportError:
     Polygon = None
 
-BUCKLING = {"chi-A": (0.20, 0.10), "chi-B": (0.32, 0.0), "chi-lt-12": (0.10, 0.6), "chi-lt-34": (0.20, 0.4)}
-RHO = {
-    "A": {(False, False): (32.0, 220.0, 22.0), (False, True): (29.0, 198.0, 18.0), (True, False): (10.0, 24.0, 6.0), (True, True): (9.0, 20.0, 5.0)},
-    "B": {(False, False): (29.0, 198.0, 18.0), (False, True): (25.0, 150.0, 15.0), (True, False): (9.0, 20.0, 5.0), (True, True): (8.0, 16.0, 4.0)},
-}
-CLASS_LIMITS = {"A": {(False, False): (11, 16, 22), (False, True): (9, 13, 18), (True, False): (3, 4.5, 6), (True, True): (2.5, 4, 5)}, "B": {(False, False): (13, 16.5, 18), (False, True): (10, 13.5, 15), (True, False): (3.5, 4.5, 5), (True, True): (3, 3.5, 4)}}
+
+def registry():
+    """🔖️ Recommended value of every `ndp.en1999.*` row by its key."""
+    root = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "⚖️compliance" / "📜️annex-and-tables").is_dir())
+    entries = json.loads((root / "⚖️compliance" / "📜️annex-and-tables" / "🔖️ndp" / "🔣️.json").read_text(encoding="utf-8"))["entries"]
+    return {e["id"].removeprefix("ndp.en1999."): e["recommended"] for e in entries if e["id"].startswith("ndp.en1999.")}
+
+
+ROW = registry()
+BUCKLING = {name: (ROW[f"{key}.alpha"], ROW[f"{key}.lambda-0"]) for name, key in (("chi-A", "buckling-curve.a"), ("chi-B", "buckling-curve.b"), ("chi-lt-12", "ltb-curve.class-1-2"), ("chi-lt-34", "ltb-curve.class-3-4"))}
+PLATES = [(cls, outstand, welded, f"{cls.lower()}.{'outstand' if outstand else 'internal'}.{'welded' if welded else 'unwelded'}") for cls in "AB" for outstand in (False, True) for welded in (False, True)]
+CLASS_LIMITS = {cls: {(o, w): tuple(ROW[f"class-limit.{key}.beta-{i}"] for i in (1, 2, 3)) for c, o, w, key in PLATES if c == cls} for cls in "AB"}
+RHO = {cls: {(o, w): (ROW[f"local-buckling.{key}.c1"], ROW[f"local-buckling.{key}.c2"], ROW[f"class-limit.{key}.beta-3"]) for c, o, w, key in PLATES if c == cls} for cls in "AB"}
 N_C, N_D, N_L = 2.0e6, 5.0e6, 1.0e8
 
 
@@ -113,7 +121,12 @@ def shell_chi(lam, alpha, beta=0.6, eta=1.0, lam0=0.2):
     return alpha / (lam * lam) if lam >= lam_p else 1.0 - beta * ((lam - lam0) / (lam_p - lam0)) ** eta
 
 
-FILLER_FW = {"4043": 190.0e6, "alsi5": 190.0e6, "5356": 240.0e6, "almg5": 240.0e6, "5183": 270.0e6}
+FILLER_FW = {"aw6060": (150.0e6, 160.0e6), "aw6063": (150.0e6, 160.0e6), "aw6061": (170.0e6, 190.0e6), "aw6082": (190.0e6, 210.0e6), "aw5083": (None, 240.0e6)}
+
+
+def filler_strength(conn):
+    silicon, magnesium = FILLER_FW[conn["alloy"].lower()[:6]]
+    return magnesium if conn["filler"].lower() in ("5356", "almg5", "5183") else silicon or magnesium
 TF_PARTICIPATION = 0.05
 MESH_DIVISOR = 16.0
 SECTION_TOLERANCE = 2e-2
@@ -237,8 +250,20 @@ def inside(ring, point):
     return hit
 
 
-def kappa(k0, lam):
-    return k0 + (1.0 - k0) * min(max(lam - 0.2, 0.0), 1.0)
+def kappa(k0, lam, class_a):
+    """HAZ factor of a longitudinally welded strut (Table 6.5, recalled, not above the straight line from k0 to 1); 1 without a weld (k0 null)."""
+    if k0 is None:
+        return 1.0
+    line = k0 + (1.0 - k0) * min(max(lam - 0.2, 0.0), 1.0)
+    if class_a:
+        table = 1.0 - (1.0 - k0) * 10.0 ** -lam - (0.05 + 0.1 * k0) * lam ** (1.3 * (1.0 - lam))
+    else:
+        table = 1.0 if lam <= 0.2 else 1.0 + 0.04 * (4.0 * lam) ** (0.5 - lam) - 0.22 * lam ** (1.4 * (1.0 - lam))
+    return max(min(line, table), 0.0)
+
+
+def chi_torsion(item, lam):
+    return min(chi(lam, item["alphaT"], item["lam0T"]), chi(lam, 0.35, 0.4))
 
 
 def lam_torsion(item, length):
@@ -248,7 +273,7 @@ def lam_torsion(item, length):
 
 def torsion_resistance(item, length):
     lam = lam_torsion(item, length)
-    factor = kappa(item["k0"], lam) * chi(lam, item["alphaT"], item["lam0T"])
+    factor = kappa(item["k0"], lam, item["classA"]) * chi_torsion(item, lam)
     return lam, factor, factor * item["aLoc"] * item["fo"] / item["g1"]
 
 
@@ -312,10 +337,10 @@ def main():
             for s in series:
                 if s["id"] == "chi-t":
                     for q in s["points"]:
-                        check(abs(q["y"] - chi(q["x"], item["alphaT"], item["lam0T"])) < 1e-9, f"{diagram['id']}: chi-t at {q['x']}")
+                        check(abs(q["y"] - chi_torsion(item, q["x"])) < 1e-9, f"{diagram['id']}: chi-t at {q['x']}")
                 if s["id"] == "kappa-chi-t":
                     for q in s["points"]:
-                        check(abs(q["y"] - kappa(item["k0"], q["x"]) * chi(q["x"], item["alphaT"], item["lam0T"])) < 1e-9, f"{diagram['id']}: kappa-chi-t at {q['x']}")
+                        check(abs(q["y"] - kappa(item["k0"], q["x"], item["classA"]) * chi_torsion(item, q["x"])) < 1e-9, f"{diagram['id']}: kappa-chi-t at {q['x']}")
             marker = diagram["markers"][0]
             check(abs(marker["at"]["x"] - min(lam, 3.0)) < 1e-6 and abs(marker["at"]["y"] - factor) < 1e-6, f"{diagram['id']}: design point ({marker['at']['x']}, {marker['at']['y']}) vs ({lam}, {factor})")
         if kind == "torsional-length":
@@ -330,7 +355,7 @@ def main():
             item = buckling[diagram["id"].split(":")[1]]
             for s in series:
                 for q in s["points"]:
-                    expected = {"chi": chi(q["x"], item["alpha"], item["lam0"]), "kappa": kappa(item["k0"], q["x"]), "kappa-chi": kappa(item["k0"], q["x"]) * chi(q["x"], item["alpha"], item["lam0"])}[s["id"]]
+                    expected = {"chi": chi(q["x"], item["alpha"], item["lam0"]), "kappa": kappa(item["k0"], q["x"], item["classA"]), "kappa-chi": kappa(item["k0"], q["x"], item["classA"]) * chi(q["x"], item["alpha"], item["lam0"])}[s["id"]]
                     check(abs(q["y"] - expected) < 1e-9, f"{diagram['id']}: {s['id']} at {q['x']}")
         if kind == "check-outcomes":
             utilisation = diagram["tableTwin"]["columns"][1]["values"]
@@ -439,17 +464,16 @@ def main():
                     check(abs(binding["map"]["base"] + binding["map"]["k"] * marker["at"]["x"] - conn["e"]) < 1e-12, f"{diagram['id']}: edge binding")
         if kind == "weld-resistance":
             conn = next(c for c in data["connections"] if c["id"] == diagram["id"].split(":")[1])
-            f_w = FILLER_FW.get(conn["filler"].lower(), min(conn["fu"], 190.0e6))
+            f_w, drop = filler_strength(conn), math.sqrt(3.0) * max(conn["betaW"], 1.0) * conn["gammaMw"]
             metal = next(s for s in series if s["id"] == "weld-metal")["points"]
             haz = next(s for s in series if s["id"] == "haz-boundary")["points"]
             for q in metal:
-                check(abs(q["y"] * 1e3 - f_w * q["x"] / (conn["betaW"] * conn["gammaMw"])) < 1e-6 * q["y"] * 1e3, f"{diagram['id']}: weld metal at a={q['x']}")
+                check(abs(q["y"] * 1e3 - f_w * q["x"] / drop) < 1e-6 * q["y"] * 1e3, f"{diagram['id']}: weld metal at a={q['x']}")
             for q in haz:
                 if q["x"] / 0.7 <= conn["plateT"]:
                     check(abs(q["y"] * 1e3 - conn["rhoHaz"] * conn["fu"] * (q["x"] / 0.7) / (math.sqrt(3.0) * conn["gammaM2"])) < 1e-6 * q["y"] * 1e3, f"{diagram['id']}: HAZ boundary at a={q['x']}")
             marker = diagram["markers"][0]
-            f_w_at = FILLER_FW.get(conn["filler"].lower(), min(conn["fuAt"], 190.0e6))
-            metal_at = f_w_at * conn["throat"] / (conn["betaW"] * conn["gammaMw"])
+            metal_at = f_w * conn["throat"] / drop
             haz_at = conn["rhoAt"] * conn["fuAt"] * (conn["throat"] / 0.7) / (math.sqrt(3.0) * conn["gammaM2"])
             check(abs(marker["at"]["y"] * 1e3 - min(metal_at, haz_at)) < 1e-6 * marker["at"]["y"] * 1e3, f"{diagram['id']}: design resistance is the smaller of metal and HAZ")
         if kind == "sheet-local":

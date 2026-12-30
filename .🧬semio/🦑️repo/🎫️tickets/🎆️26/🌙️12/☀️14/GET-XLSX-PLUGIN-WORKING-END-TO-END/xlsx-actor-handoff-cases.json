@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "original-shared",
+      "outcome": "ok"
+    },
+    {
+      "id": "foreign-source",
+      "outcome": "refuse"
+    },
+    {
+      "id": "equal-text-foreign-owner",
+      "outcome": "refuse"
+    },
+    {
+      "id": "denied-alias",
+      "outcome": "wait"
+    },
+    {
+      "id": "cancel-before-alias",
+      "outcome": "refuse"
+    },
+    {
+      "id": "conflicting-publication",
+      "outcome": "refuse"
+    },
+    {
+      "id": "preview-no-publication",
+      "outcome": "ok"
+    },
+    {
+      "id": "worker-closes-first",
+      "outcome": "ok"
+    },
+    {
+      "id": "host-closes-first",
+      "outcome": "ok"
+    }
+  ]
+}

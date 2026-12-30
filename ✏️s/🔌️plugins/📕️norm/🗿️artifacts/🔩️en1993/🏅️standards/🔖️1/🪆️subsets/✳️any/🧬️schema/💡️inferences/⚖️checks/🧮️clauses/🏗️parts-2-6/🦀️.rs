@@ -30,9 +30,9 @@ pub fn sheet_pile_bending_rd(beta_b: f64, w_el: f64, fy: f64, gm0: f64) -> f64 {
     beta_b * w_el * fy / gm0
 }
 
-/// 🏗️ Crane runway: effective loaded length l_eff = 3.25 (I_rf/t_w)^(1/3) (EN 1993-6 §5.7.1).
+/// 🏗️ Crane runway: effective loaded length l_eff = k (I_rf/t_w)^(1/3) (EN 1993-6 §5.7.1, k of `ndp.en1993.6.5.7.1.l-eff`).
 pub fn crane_l_eff(i_rf: f64, tw: f64) -> f64 {
-    3.25 * (i_rf / tw).cbrt()
+    semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.6.5.7.1.l-eff") * (i_rf / tw).cbrt()
 }
 
 /// 🏗️ Local vertical stress σ_oz,Ed = F_z,Ed/(l_eff t_w).

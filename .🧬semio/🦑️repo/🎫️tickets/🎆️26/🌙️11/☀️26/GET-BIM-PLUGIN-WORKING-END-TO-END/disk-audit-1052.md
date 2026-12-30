@@ -1,0 +1,7 @@
+# Bounded disk audit at 10:52
+
+A bounded repository collector dry run 20261227T105221245Z-34445-mbz76r identified compiler lane qf3ff80, 6.4 GiB, as idle and unheld at that instant; it separately recognized an active compiler and retained its profile. Its lane.json identifies crate semio-os-mcp, agent codex-05f567b9, session a3fba9d52db0.a2e08mh1e4a and last use 10:42:49 UTC. The measured lane.size is 6882713923 bytes (receipt 20261227T105305589Z-36426-utwacb). This is another owner and recent: no owner authorization or durable-output proof was established. No deletion was performed.
+
+The supported collector is repo cache gc --area=unit-cache --reclaim=<bytes>, with --dry-run to inspect. Its source routes to the compiler image single-flight collector with leases, build/compiler lock checks and receipt-aware pool removal. It has no exact lane filter in the documented CLI; a real run may select other eligible owners. Removing lanes frees image-internal capacity, not necessarily host blocks. Compaction requires separate idle-image custody and is not established while the compiler image is in use. The ledger loose-store quota estimate is not a removal receipt; graph and product image estimates do not prove physical free bytes.
+
+The read-only repo cache status invocation automatically initiated a background implementation promotion (PID 33709), although promotion was not requested. No cache GC other than dry-run was executed by this audit.

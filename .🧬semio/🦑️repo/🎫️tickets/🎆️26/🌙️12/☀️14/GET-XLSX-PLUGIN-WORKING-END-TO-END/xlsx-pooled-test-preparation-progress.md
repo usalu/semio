@@ -1,0 +1,7 @@
+# Pooled test-file preparation progress
+
+The schema-backed pool policy now sets a 30,000 ms preparation notice interval. Each already-running child is observed by the existing watchdog; while no test name has been observed, it sends at most one localized file/elapsed notice per interval through the existing notice port. The production notice port writes stderr, leaving JSON verdict output and buffered child diagnostics unchanged. Notices stop after an observed test name, timeout, cancellation or child settlement. Existing queue allowance, execution budget, grace and process-tree cancellation are unchanged.
+
+The progress file is sampled and is emptied between tests, so very short tests can complete between samples. The wording says waiting for test progress rather than asserting no test executed; the notice ceases once the watchdog actually observes a name. The interval decision coalesces delayed ticks and does not print a burst.
+
+The authored neutral timing corpus failed before implementation. Focused run 20261229T192727471Z-43644-bz6d5i passed four tests and 22 assertions, including independent SQLite timing arithmetic, policy validation, watchdog cancellation, localized notices, and unchanged verdict output. Existing pool concurrency, deadline, queue allowance and cancellation cases passed four tests and 19 assertions in 20261229T192831797Z-46859-k295pn. No heavy build or existing run was restarted.

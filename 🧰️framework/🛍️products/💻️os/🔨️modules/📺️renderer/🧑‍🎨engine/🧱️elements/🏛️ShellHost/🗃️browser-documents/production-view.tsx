@@ -10,7 +10,7 @@ export function useBrowserDocumentActionsV1(ports: BrowserDocumentActionPortsV1,
   const actions = React.useMemo(() => createBrowserDocumentActionsV1({
     owner: () => current.current.owner(), path: () => current.current.path(), documents: () => current.current.documents(),
     documentPath: (document) => current.current.documentPath(document), open: (document, signal) => current.current.open(document, signal),
-    create: () => current.current.create(), show: () => current.current.show(), missing: () => current.current.missing(),
+    create: (signal) => current.current.create(signal), show: () => current.current.show(), missing: () => current.current.missing(),
     failed: (error) => current.current.failed(error), schedule: (run) => current.current.schedule(run),
     get remember() { return current.current.remember; },
   }), []);

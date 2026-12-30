@@ -6,7 +6,6 @@ use super::mechanics as mech;
 use super::model::{SteelMaterial, SteelMember, SteelSection};
 use super::scene::{DisplacementSample, Frame, Vec3};
 
-const LTB_STRIDE: usize = 4;
 pub const MODE_AMPLITUDE: f64 = 0.04;
 pub const DEFLECTION_TARGET: f64 = 0.05;
 
@@ -38,61 +37,44 @@ pub fn flexural(member: &SteelMember, section: &SteelSection, material: &SteelMa
     Some(Eigen { factor: ncr, samples: mapped(frame, curve, 1.0) })
 }
 
-/// 🦋️ Moment table of the declared diagram scaled to the peak moment `m_ed`: constant, parabolic (with its uniform load `8 M / L²`) or the straight line between `M` and `ψ M`.
-fn moments(member: &SteelMember, m_ed: f64) -> (Vec<(f64, f64)>, Vec<(f64, f64)>) {
-    let l = member.length;
-    match member.moment_diagram {
-        semio_s_artifact_norm_en1993_model::MomentDiagram::Uniform => (mech::ltb::uniform_moment(m_ed, l), Vec::new()),
-        semio_s_artifact_norm_en1993_model::MomentDiagram::Parabolic => ((0..=8).map(|i| i as f64 / 8.0).map(|s| (s * l, m_ed * 4.0 * s * (1.0 - s))).collect(), vec![(0.0, 8.0 * m_ed / (l * l)), (l, 8.0 * m_ed / (l * l))]),
-        _ => {
-            let psi = member.end_moment_ratio_psi;
-            let top = psi.abs().max(1.0);
-            (mech::ltb::end_moments(m_ed / top, m_ed * psi / top, l), Vec::new())
-        }
-    }
+thread_local! {
+    static INLINE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// 🦋️ Lateral-torsional buckling of the declared moment diagram with fork ends, the load height of the declared load application and the lateral and twist restraints every `ltbRestraintSpacing`: `factor` is `Mcr` for the peak `m_ed`, the shape the displacement of the top flange (shear-centre sway plus half-depth twist).
+/// 🧱️ Runs `build` as a complete, deterministic projection: every lateral-torsional mode inside is solved afresh on the spot and never read from or written to the store, so the whole scene is the full evaluation and a live paint is measured against it honestly.
+pub fn inline<R>(build: impl FnOnce() -> R) -> R {
+    let outer = INLINE.with(|flag| flag.replace(true));
+    let built = build();
+    INLINE.with(|flag| flag.set(outer));
+    built
+}
+
+fn mapped_ltb(frame: &Frame, factor: f64, shape: &[(f64, f64)]) -> Eigen {
+    Eigen { factor, samples: shape.iter().map(|(at, lateral)| DisplacementSample { at: *at, delta: mul(&frame.y, *lateral) }).collect() }
+}
+
+/// 🦋️ Lateral-torsional buckling of the declared moment diagram with fork ends, the load height of the declared load application and the lateral and twist restraints every `ltbRestraintSpacing`: `factor` is `Mcr` for the peak `m_ed`, the shape the displacement of the member as the lateral deflection plus the twist at half the section height. A fresh eigen solve.
 pub fn lateral_torsional(member: &SteelMember, section: &SteelSection, material: &SteelMaterial, frame: &Frame, m_ed: f64) -> Option<Eigen> {
-    let l = member.length;
-    let spacing = member.ltb_restraint_spacing;
-    let (moment, line_load) = moments(member, m_ed);
-    let height = match member.load_application {
-        semio_s_artifact_norm_en1993_model::LoadApplication::TopFlange => section.h / 2.0,
-        semio_s_artifact_norm_en1993_model::LoadApplication::BottomFlange => -section.h / 2.0,
-        _ => 0.0,
-    };
-    let restraints = if spacing > 1e-6 && spacing < l - 1e-6 { (1..).map(|k| k as f64 * spacing).take_while(|x| *x < l - 1e-6).map(|x| mech::LtbRestraint { x, lateral: true, twist: true }).collect() } else { Vec::new() };
-    let ltb = mech::LtbMember {
-        length: l,
-        e: material.e_modulus,
-        g: material.g_modulus,
-        iz: section.iz,
-        iw: section.iw,
-        j: section.it,
-        polar_radius_sq: (section.iy + section.iz) / section.area,
-        end_i: mech::ltb::fork_end(),
-        end_j: mech::ltb::fork_end(),
-        restraints,
-        moment,
-        line_load,
-        load_height: height,
-        elements: 32,
-        ..Default::default()
-    };
-    let result = mech::ltb::ltb_analyze(&ltb, &mech::Control::none()).ok()?;
-    let last = result.shape.len().saturating_sub(1);
-    let samples = result
-        .shape
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| i % LTB_STRIDE == 0 || *i == last)
-        .map(|(_, p)| DisplacementSample { at: p.x / l, delta: mul(&frame.y, p.lateral + p.twist * section.h / 2.0) })
-        .collect();
-    Some(Eigen { factor: result.mcr, samples })
+    checks::ltb_modes::solve(member, section, material, m_ed).map(|(factor, shape)| mapped_ltb(frame, factor, &shape))
 }
 
-/// 📐️ Deflection line of a simply supported member under the serviceability moment `m_sls` (parabolic: its uniform load; otherwise the end couples `M` and `ψ M`): `factor` is the display magnification that brings the largest deflection to a twentieth of the length, the samples are the true displacements.
+/// 👀️ The mode a paint draws: inside [`inline`] a fresh solve of the unit peak, otherwise the mode the evaluation session settled, `None` while it is pending. A paint never solves.
+pub fn lateral_torsional_painted(member: &SteelMember, section: &SteelSection, material: &SteelMaterial, frame: &Frame) -> Option<Eigen> {
+    if INLINE.with(std::cell::Cell::get) {
+        let (unit_factor, shape) = checks::ltb_modes::solve(member, section, material, 1.0)?;
+        return Some(mapped_ltb(frame, unit_factor, &shape));
+    }
+    let settled = checks::ltb_modes::settled(member, section, material)?;
+    let (unit_factor, shape) = settled.as_ref().as_ref()?;
+    Some(mapped_ltb(frame, *unit_factor, shape))
+}
+
+/// ⏳️ Whether the paint of the member waits for the session: the lateral-torsional mode is not settled and a paint may not solve it.
+pub fn pending(member: &SteelMember, section: &SteelSection, material: &SteelMaterial) -> bool {
+    !INLINE.with(std::cell::Cell::get) && checks::ltb_modes::settled(member, section, material).is_none()
+}
+
+/// 📐️ Deflection line of a simply supported member under the serviceability moment `m_sls` (parabolic: its uniform load; otherwise the end couples `M` and `ψ M`): `factor` is the display magnification that brings the largest deflection to a twentieth of the member length.
 pub fn deflection(member: &SteelMember, section: &SteelSection, material: &SteelMaterial, frame: &Frame, m_sls: f64) -> Option<Eigen> {
     if is_upright(member) || m_sls <= 0.0 {
         return None;

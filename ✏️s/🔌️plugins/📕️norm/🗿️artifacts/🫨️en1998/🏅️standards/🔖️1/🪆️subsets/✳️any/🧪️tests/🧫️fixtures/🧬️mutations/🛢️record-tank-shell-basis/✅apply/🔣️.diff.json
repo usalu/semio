@@ -131,6 +131,17 @@
     "removed": [],
     "inserted": [],
     "moved": [],
-    "modified": []
+    "modified": [
+      {
+        "id": "assessment-1",
+        "patch": {
+          "tankId": "tk-1",
+          "scope": "cylindrical-steel",
+          "heightM": 8.0,
+          "rosterSource": null,
+          "sections": null
+        }
+      }
+    ]
   }
 }

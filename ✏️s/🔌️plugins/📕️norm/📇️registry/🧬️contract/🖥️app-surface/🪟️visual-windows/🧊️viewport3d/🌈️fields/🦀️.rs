@@ -1,7 +1,7 @@
 //! 🌈️ Scalar fields of `ColourChannel::Fields`: active-field selection (toolbar choice or track keyframes with blending), per-vertex sampling for baked ramp colours, a stable value domain for the legend and field titles.
 
 use super::config::LengthUnit;
-use super::overlays::presentation;
+use super::overlays::{offset, presentation};
 use super::playback::TrackSample;
 use super::scene::{ColourChannel, FieldSamples, LocalizedCopy, ParameterTrack, QuantityKind, SceneEntity, StationValue, StructuralScene};
 
@@ -221,10 +221,10 @@ pub fn available(scene: &StructuralScene) -> Vec<FieldChoice> {
     out
 }
 
-/// 📏️ Presentation scale and unit symbol of a field kind.
-pub fn scale_of(unit: QuantityKind, length: LengthUnit) -> (f64, &'static str) {
+/// 📏️ Presentation scale, shift and unit symbol of a field kind.
+pub fn scale_of(unit: QuantityKind, length: LengthUnit) -> (f64, f64, &'static str) {
     let (scale, symbol, _) = presentation(unit, length);
-    (scale, symbol)
+    (scale, offset(unit), symbol)
 }
 
 /// 🕸️ Source node of every vertex of a flat-shaded row-major grid mesh (four triangles per cell, as `mesh::grid` emits).

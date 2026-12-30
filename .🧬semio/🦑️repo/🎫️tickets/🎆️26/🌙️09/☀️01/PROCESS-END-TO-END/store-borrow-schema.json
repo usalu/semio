@@ -1,0 +1,56 @@
+{
+  "type": "array",
+  "minItems": 3,
+  "maxItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "owner",
+      "requested",
+      "retainedBefore",
+      "result"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "owner": {
+        "enum": [
+          null,
+          "string",
+          "u32"
+        ]
+      },
+      "requested": {
+        "enum": [
+          "string",
+          "u32"
+        ]
+      },
+      "retainedBefore": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "result": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sameOwner",
+          "retainedAfter"
+        ],
+        "properties": {
+          "sameOwner": {
+            "type": "boolean"
+          },
+          "retainedAfter": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

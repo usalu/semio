@@ -16,8 +16,10 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-block-5d-editor-state = { path = "../../🎛️session-state/📦️packages/🦀️rust" }
+semio-s-plugin-block-hubs = { path = "../../../../../../../../../🌉️hubs/📦️packages/🦀️rust", features = ["brep-picker"] }
 semio-s-artifact-stdio-zip = { workspace = true }
-semio-s-plugin-block-exchange = { workspace = true }
+semio-s-plugin-block-exchange = { workspace = true, features = ["brep_source"] }
 semio-s-artifact-block-5d-io-read = { workspace = true }
 semio-s-artifact-block-5d-mut-representations = { workspace = true }
 semio-s-artifact-block-5d-mut-representations-2 = { workspace = true }

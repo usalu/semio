@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-replication-retained-span",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919472367,
+ "digest": "dbcb3815030e912a",
+ "firstError": {
+  "code": "E0308",
+  "target": "lib:semio_framework_replication_retained_span",
+  "message": "mismatched types",
+  "file": "🔨️modules/📡️replication/🎮️mutation/🧳️retained/✂️span/📦️packages/🦀️rust/../../🧪️tests/🦀️.rs",
+  "line": 16
+ }
+}

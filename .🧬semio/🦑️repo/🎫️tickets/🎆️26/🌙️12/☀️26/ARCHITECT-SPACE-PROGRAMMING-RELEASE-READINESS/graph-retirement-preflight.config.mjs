@@ -1,0 +1,1 @@
+export default {"test":{"include":["🧱️elements/🕸️NodeGraph/🧪️tests/🎨️presentation/🟦️.test.ts","🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🧪️tests/🧩️component/🟦️.tsx"],"environment":"jsdom","maxWorkers":1}};

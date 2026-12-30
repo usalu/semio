@@ -1,0 +1,2 @@
+/** 🧰 Exposes a ticket-only probe of the exact native pair validator. */
+import {dirname} from 'node:path';import {plugin} from 'bun';import {file,candidate} from './ifc-terrain-separation-overlay.ts';plugin({name:'pair-test',setup(b){b.onLoad({filter:/boolean\/🟦️[.]ts$/},()=>({contents:candidate+'\nexport function* testOnlyIntersections(mesh:SolidMesh){yield* selfIntersectionsSteps(mesh);}',loader:'ts',resolveDir:dirname(file)}));}});

@@ -1,0 +1,16 @@
+{
+  "valid": [
+    {
+      "name": "Inspection note",
+      "type": "IFCTEXT",
+      "value": "First line\nØresund 🏗\nKeep 'quoted' details."
+    },
+    {
+      "name": "External identifier",
+      "type": "IFCIDENTIFIER",
+      "value": "SN-42/Ö"
+    }
+  ],
+  "identifierWidth": 255,
+  "invalidUnicode": "\ud800"
+}

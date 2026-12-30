@@ -1,0 +1,55 @@
+--- a/🧰️framework/🔨️modules/📁️filesystem/👁️watch-policy/🦀️.rs
++++ b/🧰️framework/🔨️modules/📁️filesystem/👁️watch-policy/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_framework_replica_boundary::normalize::nfc;
+ use serde_json::Value;
+-use std::{collections::{HashMap, HashSet}, sync::LazyLock};
++use std::{collections::{HashMap, HashSet, VecDeque}, sync::LazyLock};
+ 
+ const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
+ 
+@@ -124,8 +124,8 @@
+ 
+ struct Row { since: u64, count: u64, last: u64, stamp: String, holds: u32, ship_since: u64, ship_bytes: u64, held_since: Option<u64>, until: Option<u64> }
+ 
+-/// 🌀️ Coalesces rewrites of one path whatever the path is (the exempt classes keep their order); the table keeps at most `retainedPaths` paths and never evicts a held one.
+-pub struct ChurnGate { now: Box<dyn Fn() -> u64>, rows: HashMap<String, Row>, coalesce: Value, exempt: HashSet<String>, classify: Box<dyn Fn(&str) -> String> }
++/// 🌀️ Coalesces rewrites of one path whatever the path is (the exempt classes keep their order); the table keeps at most `retainedPaths` paths, evicts the one learnt first and never a held one.
++pub struct ChurnGate { now: Box<dyn Fn() -> u64>, rows: HashMap<String, Row>, order: VecDeque<String>, coalesce: Value, exempt: HashSet<String>, classify: Box<dyn Fn(&str) -> String> }
+ 
+ impl ChurnGate {
+     /// 🌀️ A gate on the declared policy with the injected clock.
+@@ -134,7 +134,7 @@
+     /// 🌀️ A gate on explicit `coalesce` values.
+     pub fn with(now: impl Fn() -> u64 + 'static, coalesce: Value) -> Self {
+         let exempt = coalesce["exemptClasses"].as_array().into_iter().flatten().filter_map(|id| id.as_str().map(str::to_owned)).collect();
+-        Self { now: Box::new(now), rows: HashMap::new(), coalesce, exempt, classify: Box::new(classify_path) }
++        Self { now: Box::new(now), rows: HashMap::new(), order: VecDeque::new(), coalesce, exempt, classify: Box::new(classify_path) }
+     }
+ 
+     fn number(&self, key: &str) -> u64 { self.coalesce[key].as_u64().unwrap_or(0) }
+@@ -142,8 +142,13 @@
+     fn trim(&mut self) {
+         if (self.rows.len() as u64) < self.number("retainedPaths") { return; }
+         let limit = self.number("retainedPaths");
+-        let victims: Vec<String> = self.rows.iter().filter(|(_, row)| row.held_since.is_none() && row.until.is_none()).map(|(path, _)| path.clone()).collect();
+-        for path in victims { if (self.rows.len() as u64) < limit { return; } self.rows.remove(&path); }
++        let rows = &mut self.rows;
++        let mut spare = rows.len() as u64 + 1 - limit;
++        self.order.retain(|path| {
++            let keep = spare == 0 || rows.get(path).is_some_and(|row| row.held_since.is_some() || row.until.is_some());
++            if !keep { rows.remove(path); spare -= 1; }
++            keep
++        });
+     }
+ 
+     /// 🌀️ Whether a publish of `path` in the state `stamp` (size `bytes`) goes out now or waits.
+@@ -154,6 +159,7 @@
+         let (byte_window, byte_budget, quiet_ms, first_hold, max_hold) = (self.number("byteWindowMilliseconds"), self.number("byteWindowBudget"), self.number("quietMilliseconds"), self.number("firstHoldMilliseconds"), self.number("maximumHoldMilliseconds"));
+         if !self.rows.contains_key(path) {
+             self.trim();
++            self.order.push_back(path.to_owned());
+             self.rows.insert(path.to_owned(), Row { since: time, count: 1, last: time, stamp: stamp.to_owned(), holds: 0, ship_since: time, ship_bytes: bytes, held_since: None, until: None });
+             return Admit::Publish;
+         }

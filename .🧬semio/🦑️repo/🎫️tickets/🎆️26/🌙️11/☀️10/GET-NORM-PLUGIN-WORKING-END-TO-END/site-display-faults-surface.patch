@@ -1,0 +1,14 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
+@@ -7402,6 +7402,11 @@
+ [data-slot="window-dead-line-scroll"] > [data-ui-stack="hug"]:has(> :nth-child(2), > [data-ui-stack], > [data-window-content-layout]):not(:has(> [data-ui-surface-kind="world-3d"])) > * > [data-slot="tree"] {
+   flex: none;
+ }
++/* 📏️ A drawing among other parts of a column has its own height: a height taken from the growing column would feed the canvas its own size without end. */
++[data-slot="window-dead-line-scroll"] [data-ui-stack="hug"] > [data-ui-surface-kind]:not([data-ui-surface-kind="world-3d"]) {
++  flex: none;
++  block-size: 32rem;
++}
+ /* The dock owns the tab overlays. Its active window fills the frame, while the window body
+  * gives anchored controls a safe area between the two rows. Scroll and scene hosts extend
+  * through that safe area to the clipping edge of the window. */

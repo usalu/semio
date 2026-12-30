@@ -324,7 +324,7 @@ def pile_settlement(i):
 
 
 def slip_slices(i, count=4000):
-    """🔪️ SLOPE-02 slices of a circular slip surface under a toe-at-origin slope: midpoint rule with numpy over the arc span found by `brentq` on ground minus base, weights above and below the horizontal groundwater level, base water force `gamma_w h_w b` and the weight of water ponded above the ground."""
+    """🔪️ SLOPE-02 slices of a circular slip surface under a toe-at-origin slope: midpoint rule with numpy over the arc span found by `brentq` on ground minus base, weights above and below the horizontal groundwater level, base water force `gamma_w h_w b` and the weight and horizontal thrust (towards the crest) of water ponded above the ground."""
     h, beta = i["h"], math.radians(i["beta_deg"])
     xc, yc, r = i["xc"], i["yc"], i["r"]
     run = h / math.tan(beta)
@@ -347,17 +347,19 @@ def slip_slices(i, count=4000):
     weight = b * (i["gamma"] * dry + unit_sat * wet + ponded)
     water = i.get("gamma_w", 9810.0) * np.maximum(wt - y_base, 0.0) * b
     alpha = np.arcsin((xc - x) / r)
-    return {"b": b, "w": weight, "u": water, "alpha": alpha, "depth": float(np.max(y_top - y_base)), "chord": hi - lo}
+    deep, shallow = np.maximum(wt - ground(edges[1:]), 0.0), np.maximum(wt - ground(edges[:-1]), 0.0)
+    thrust = i.get("gamma_w", 9810.0) * (deep ** 2 - shallow ** 2) / 2.0
+    return {"b": b, "w": weight, "t": thrust, "u": water, "alpha": alpha, "depth": float(np.max(y_top - y_base)), "chord": hi - lo}
 
 
 def janbu_simplified(i):
-    """📐️ SLOPE-02 simplified Janbu (1973) factor, F = f0 sum[(c b + (W - u b) tan(phi)) / n_alpha] / sum(W tan(alpha)) with n_alpha = cos^2(alpha) (1 + tan(alpha) tan(phi) / F), f0 = 1 + b1 (d/L - 1.4 (d/L)^2) and b1 = 0.69 (c-phi), 0.31 (phi), 0.5 (undrained); F root by `brentq` of the fixed-point residual."""
+    """📐️ SLOPE-02 simplified Janbu (1973) factor, F = f0 sum[(c b + (W - u b) tan(phi)) / n_alpha] / sum(W tan(alpha) - T) with the thrust T of ponded water, n_alpha = cos^2(alpha) (1 + tan(alpha) tan(phi) / F), f0 = 1 + b1 (d/L - 1.4 (d/L)^2) and b1 = 0.69 (c-phi), 0.31 (phi), 0.5 (undrained); F root by `brentq` of the fixed-point residual."""
     s = slip_slices(i)
     tan_phi, c = math.tan(math.radians(i.get("phi_k_deg", 0.0))), i.get("c_k", 0.0)
     ratio = s["depth"] / s["chord"]
     b1 = 0.69 if (c > 0.0 and tan_phi > 0.0) else 0.31 if tan_phi > 0.0 else 0.5
     f0 = 1.0 + b1 * (ratio - 1.4 * ratio * ratio)
-    drive = float(np.sum(s["w"] * np.tan(s["alpha"])))
+    drive = float(np.sum(s["w"] * np.tan(s["alpha"]) - s["t"]))
     resist = lambda f: float(np.sum((c * s["b"] + np.maximum(s["w"] - s["u"], 0.0) * tan_phi) / (np.cos(s["alpha"]) ** 2 * (1.0 + np.tan(s["alpha"]) * tan_phi / f))))
     pole = max(float(np.max(-np.tan(s["alpha"]))) * tan_phi, 0.0) * 1.0001 + 1e-3
     factor = optimize.brentq(lambda f: f - f0 * resist(f) / drive, pole, 1.0e3, xtol=1e-14)
@@ -378,13 +380,26 @@ def plane_wedge_factor(i, theta):
     return (i.get("c_k", 0.0) * h / math.sin(theta) + normal * math.tan(math.radians(i.get("phi_k_deg", 0.0)))) / shear
 
 
+def plane_wedge_slope(i, theta):
+    """📉️ Derivative dF/dtheta of `plane_wedge_factor`, from F = 2 c / (gamma h g) + tan(phi) cot(theta) with g = sin(theta) cos(theta) - sin(theta)^2 cot(beta)."""
+    cot_beta = 1.0 / math.tan(math.radians(i["beta_deg"]))
+    g = math.sin(theta) * math.cos(theta) - math.sin(theta) ** 2 * cot_beta
+    rate = math.cos(2.0 * theta) - math.sin(2.0 * theta) * cot_beta
+    return -2.0 * i.get("c_k", 0.0) / (i["gamma"] * i["h"]) * rate / g ** 2 - math.tan(math.radians(i.get("phi_k_deg", 0.0))) / math.sin(theta) ** 2
+
+
 def slope_wedge(i):
-    """🎯️ SLOPE-04 minimum factor over the plane angle by bounded `minimize_scalar` (seeded by a coarse scan), utilisation 1/F and the critical angle; unit partial factors."""
+    """🎯️ SLOPE-04 minimum factor over the plane angle, utilisation 1/F and the critical angle; unit partial factors. A coarse scan brackets the minimum and `brentq` solves dF/dtheta = 0 there, because the angle of a flat minimum is only known to the square root of the rounding error; without an interior minimum `minimize_scalar` stays at the bound."""
     beta = math.radians(i["beta_deg"])
     scan = np.linspace(beta / 400.0, beta * (1.0 - 1.0 / 400.0), 399)
     seed = int(np.argmin([plane_wedge_factor(i, t) for t in scan]))
-    found = optimize.minimize_scalar(lambda t: plane_wedge_factor(i, t), bounds=(scan[max(seed - 1, 0)], scan[min(seed + 1, len(scan) - 1)]), method="bounded", options={"xatol": 1e-13})
-    return {"wedge": 1.0 / found.fun, "f": float(found.fun), "theta_deg": math.degrees(found.x)}
+    low, high = float(scan[max(seed - 1, 0)]), float(scan[min(seed + 1, len(scan) - 1)])
+    if plane_wedge_slope(i, low) < 0.0 < plane_wedge_slope(i, high):
+        theta = optimize.brentq(lambda t: plane_wedge_slope(i, t), low, high, xtol=1e-15, rtol=1e-15)
+    else:
+        theta = float(optimize.minimize_scalar(lambda t: plane_wedge_factor(i, t), bounds=(low, high), method="bounded", options={"xatol": 1e-13}).x)
+    factor = plane_wedge_factor(i, theta)
+    return {"wedge": 1.0 / factor, "f": factor, "theta_deg": math.degrees(theta)}
 
 
 def footing_tilt(i):
@@ -483,7 +498,7 @@ def self_check(document):
                 assert abs(v["kp"] / v["kp_rankine"] - 1) < 1e-12 and abs(v["kp_rankine"] / geo.kp_rankine(i["phi"]) - 1) < 1e-9
         if case["check"] == "en1997.G.slope-bishop":
             layers = [{"depthTop": 0.0, "depthBottom": 1e3, "gamma": i["gamma"], "gammaPrime": i["gamma"] - 9810.0, "phiPrimeDeg": i["phi"], "cohesionEffective": i["c"]}]
-            theirs = lib.bishop_fos_circle(layers, i["H"], i["beta"], 14.0, 1e6, v["gamma_phi"], v["gamma_c"], i["xc"], i["yc"], i["r"])
+            theirs = lib.bishop_factor(layers, {"height": i["H"], "angleDeg": i["beta"], "length": 14.0, "circleCentreX": i["xc"], "circleCentreZ": i["yc"], "circleRadius": i["r"]}, 1e6, "horizontal", v["gamma_phi"], v["gamma_c"])
             assert theirs is not None and abs(v["factor"] / theirs - 1) < 0.02, (case["id"], v["factor"], theirs)
             if i["phi"] == 0.0:
                 assert abs(v["factor"] / fellenius_undrained(i, v) - 1) < 2e-3, (case["id"], v["factor"])
@@ -494,6 +509,7 @@ def self_check(document):
         if case["check"] == "en1997.G.slope-wedge":
             closed = culmann_factor(i)
             assert closed is None or abs(v["f"] / closed - 1) < 1e-9, (case["id"], v["f"], closed)
+            assert i.get("phi_k_deg", 0.0) != 0.0 or abs(v["theta_deg"] - i["beta_deg"] / 2.0) < 1e-9, (case["id"], v["theta_deg"])
         if case["check"] == "en1997.G.footing-tilt":
             assert abs(v["tan_omega"] - abs(i["s_a"] - i["s_b"]) / i["l"]) < 1e-15
         if case["check"] == "en1997.G.drawdown-superposition":
@@ -508,7 +524,7 @@ def ordinary_slices_janbu(i):
     tan_phi, c = math.tan(math.radians(i.get("phi_k_deg", 0.0))), i.get("c_k", 0.0)
     ratio = s["depth"] / s["chord"]
     f0 = 1.0 + (0.69 if (c > 0.0 and tan_phi > 0.0) else 0.31 if tan_phi > 0.0 else 0.5) * (ratio - 1.4 * ratio * ratio)
-    drive = float(np.sum(s["w"] * np.tan(s["alpha"])))
+    drive = float(np.sum(s["w"] * np.tan(s["alpha"]) - s["t"]))
     step = lambda f: f0 * float(np.sum((c * s["b"] + np.maximum(s["w"] - s["u"], 0.0) * tan_phi) / (np.cos(s["alpha"]) ** 2 * (1.0 + np.tan(s["alpha"]) * tan_phi / f)))) / drive
     return float(optimize.fixed_point(step, 1.5, xtol=1e-12))
 

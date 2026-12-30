@@ -1,0 +1,59 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Change recorder cases",
+ "definitions": {
+  "Path": {"type": "string"},
+  "Notification": {
+   "oneOf": [
+    {"type": "array", "prefixItems": [{"enum": ["changed", "folder"]}, {"$ref": "#/definitions/Path"}], "items": false, "minItems": 2},
+    {"type": "array", "prefixItems": [{"const": "overflow"}, {"$ref": "#/definitions/Path"}], "items": false, "minItems": 2},
+    {"type": "array", "prefixItems": [{"const": "slept"}, {"type": "integer", "minimum": 0}], "items": false, "minItems": 2},
+    {"type": "array", "prefixItems": [{"const": "moved"}], "items": false, "minItems": 1}
+   ]
+  },
+  "Operation": {
+   "oneOf": [
+    {"type": "array", "prefixItems": [{"enum": ["write", "remove", "folder"]}, {"$ref": "#/definitions/Path"}], "items": false, "minItems": 2},
+    {"type": "array", "prefixItems": [{"const": "rename"}, {"$ref": "#/definitions/Path"}, {"$ref": "#/definitions/Path"}], "items": false, "minItems": 3},
+    {"type": "array", "prefixItems": [{"const": "moveCheckout"}], "items": false, "minItems": 1}
+   ]
+  },
+  "Cases": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["sleptMilliseconds", "translate", "scenarios"],
+   "properties": {
+    "sleptMilliseconds": {"type": "integer", "minimum": 1},
+    "translate": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "notifications", "rows", "everything", "ends"],
+      "properties": {
+       "name": {"type": "string"},
+       "notifications": {"type": "array", "items": {"$ref": "#/definitions/Notification"}},
+       "rows": {"type": "array", "items": {"type": "array", "prefixItems": [{"$ref": "#/definitions/Path"}, {"type": "boolean"}], "items": false, "minItems": 2}},
+       "everything": {"type": "boolean"},
+       "ends": {"type": "boolean"}
+      }
+     }
+    },
+    "scenarios": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "before", "operations", "differs"],
+      "properties": {
+       "name": {"type": "string"},
+       "before": {"type": "array", "items": {"$ref": "#/definitions/Operation"}},
+       "operations": {"type": "array", "items": {"$ref": "#/definitions/Operation"}},
+       "differs": {"oneOf": [{"type": "array", "items": {"$ref": "#/definitions/Path"}}, {"const": "cannot"}]}
+      }
+     }
+    }
+   }
+  }
+ }
+}

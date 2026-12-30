@@ -1,0 +1,5 @@
+[
+  {"role":"section","label":"Layout","open":null,"axis":"vertical"},
+  {"role":"section","label":"Properties","open":false,"axis":"vertical"},
+  {"role":"group","label":"Abmessungen","open":true,"axis":"horizontal"}
+]

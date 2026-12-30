@@ -1,4 +1,4 @@
-type Din16798Zone {
+type Din16798ZoneDocument {
   id: String!
   name: String!
   usageType: String!
@@ -23,6 +23,10 @@ type Din16798Zone {
   unoccupiedVentilation: Din16798UnoccupiedVentilation
   hourlyComfort: Din16798HourlyComfortEvidence
   localThermalComfort: Din16798LocalThermalComfortEvidence
+  ventilationEffectiveness: Float
+  ventilationEffectivenessReference: String
+  localAirTemperatureC: Float
+  mechanicalCooling: String!
 }
 
 type Din16798HourlyComfortEvidence {
@@ -51,7 +55,7 @@ type Din16798UnoccupiedVentilation {
   outdoorAirM3H: Float!
 }
 
-type Din16798VentSystem {
+type Din16798VentSystemDocument {
   id: String!
   name: String!
   systemType: String!
@@ -94,6 +98,99 @@ type Din16798VentilationInspectionEvidence {
   fanPowerKw: Float
   fanPowerReference: String
   filterFindings: String
+  fanPerformanceTestReference: String
+  onSiteInspectedScope: String
+  onSiteMeasurementCount: Int
+  onSiteSamplingReference: String
+  ahuPressureBeforePa: Float
+  ahuPressureAfterPa: Float
+  filterPressureBeforePa: Float
+  filterPressureAfterPa: Float
+  method1PressureTestReference: String
+  heatExchangerState: String
+  heatExchangerScope: String
+  heatExchangerCondition: String
+  heatExchangerCleanliness: String
+  heatExchangerReference: String
+  filterServiceFrequency: String
+  filterTimeSinceService: String
+  filterRecordComparison: String
+  filterServiceReference: String
+  airTerminalScope: String
+  airTerminalCleanliness: String
+  airTerminalFunction: String
+  airTerminalAdequacy: String
+  airDeliveryOccupantConcerns: String
+  airTerminalReference: String
+  inspectionMethod: String
+  filterGaugeStatus: String
+  filterGaugeFindings: String
+  filterWarningStatus: String
+  filterWarningFindings: String
+  filterMonitoringReference: String
+  gasMitigationState: String
+  gasMitigationOperation: String
+  gasMitigationScope: String
+  gasMitigationReference: String
+  documentationDeficiencies: String
+  documentationSitePriorities: String
+  documentationAsBuiltComparison: String
+  documentationReviewReference: String
+  ductworkState: String
+  ductworkScope: String
+  ductworkCondition: String
+  ductworkIntegrity: String
+  ductworkCleanliness: String
+  ductworkReference: String
+  noiseObservationState: String
+  noiseObservationScope: String
+  noiseProbableCause: String
+  noiseObservationReference: String
+  accessLimitationsState: String
+  accessLimitationsScope: String
+  accessLimitationsReason: String
+  accessLimitationsReference: String
+  maintenanceScopeState: String
+  maintenanceScopeAspects: String
+  maintenanceScopeEvidence: String
+  maintenanceScopeReference: String
+  terminalMeasurementState: String
+  terminalMeasurementScope: String
+  terminalSelectionGuidance: String
+  terminalSelectionReference: String
+  method2Level1Agreement: String
+  method2OnSiteVisit: String
+  method2SystemParameters: String
+  method2EfficiencyValues: String
+  method2Level1Reference: String
+  ahuObservationState: String
+  ahuObservationScope: String
+  ahuObservationCondition: String
+  ahuCasingTightness: String
+  ahuCleanliness: String
+  ahuObservationReference: String
+  coolingSpecificLoadWm2: Float
+  coolingSpecificCapacityWm2: Float
+  coolingSpecificAreaBasis: String
+  coolingLoadReference: String
+  coolingCapacityReference: String
+  meterPresence: String
+  meterRecords: String
+  meterUseConsistency: String
+  meterEvidenceReference: String
+  meterRecordingRecommendation: String
+  meterReductionRecommendation: String
+  refrigerationParameterAssessment: String
+  refrigerationParameters: String
+  refrigerationParameterReference: String
+  coolingSizingApplicability: String
+  coolingSizingScope: String
+  coolingSizingMethod: String
+  coolingSizingFactors: String
+  coolingSizingConclusion: String
+  coolingSizingUncertainty: String
+  coolingSizingInspector: String
+  coolingSizingReference: String
 }
 
 type Din16798MonthlyFanEvidence {
@@ -121,8 +218,8 @@ type Din16798Snapshot {
   annex: String!
   thetaRmC: Float!
   outdoorCo2Ppm: Float!
-  zones: [Din16798Zone!]!
-  ventSystems: [Din16798VentSystem!]!
+  zones: [Din16798ZoneDocument!]!
+  ventSystems: [Din16798VentSystemDocument!]!
   envelopeN50HInv: Float!
   envelopeVolumeM3: Float!
   cellarAreaM2: Float!

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "forms": [
+    "propertyCreateForm",
+    "openingForm"
+  ]
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "valid-empty",
+    "change": "none",
+    "valid": true
+  },
+  {
+    "id": "magic",
+    "change": "magic",
+    "valid": false
+  },
+  {
+    "id": "index",
+    "change": "index",
+    "valid": false
+  },
+  {
+    "id": "pages",
+    "change": "pages",
+    "valid": false
+  },
+  {
+    "id": "size",
+    "change": "size",
+    "valid": false
+  },
+  {
+    "id": "payload",
+    "change": "payload",
+    "valid": false
+  },
+  {
+    "id": "length",
+    "change": "length",
+    "valid": false
+  }
+]

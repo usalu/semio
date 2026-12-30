@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { join, posix } from "node:path";
+import { normalizeVite, release } from "./release.mjs";
+const root = process.argv[2]; assert.ok(root, "Pass a generated Vite output folder");
+const files = new Map();
+async function walk(prefix = "") { for (const entry of await readdir(join(root, prefix), { withFileTypes: true })) { const name = prefix ? prefix + "/" + entry.name : entry.name; if (entry.isDirectory()) await walk(name); else files.set(name, await readFile(join(root, name))); } }
+await walk(); files.set("assets/dynamic.glb", Buffer.from("dynamic mesh"));
+const site = release(normalizeVite(files));
+const index = site.files.get("index.html").toString(), script = /src="([^"]+\.js)"/u.exec(index)?.[1];
+assert.ok(script); assert.ok(site.files.has(script.slice(1)));
+for (const [, href] of index.matchAll(/href="([^"]+)"/gu)) assert.ok(site.files.has(href.slice(1)), href);
+const entry = site.files.get(script.slice(1)).toString();
+const deps = /m\.f=\[(.*?)\]/u.exec(entry); assert.ok(deps, "Vite preload dependency table");
+for (const [, value] of deps[1].matchAll(/"([^"]+)"/gu)) assert.ok(site.files.has(value), value);
+for (const [, ref] of entry.matchAll(/import\("(\.\/[^"]+)"\)/gu)) assert.ok(site.files.has(posix.normalize(posix.join(posix.dirname(script.slice(1)), ref))), ref);
+for (const [, ref] of entry.matchAll(/"(\/[^"]+\.svg)"/gu)) assert.ok(site.files.has(ref.slice(1)), ref);
+for (const [name, bytes] of site.files) if (name.endsWith(".css")) for (const [, ref] of bytes.toString().matchAll(/url\((\/[^)]+)\)/gu)) assert.ok(site.files.has(ref.slice(1)), ref);
+assert.ok([...site.files].some(([name, bytes]) => name.endsWith("/dynamic.glb") && bytes.toString() === "dynamic mesh"));
+assert.throws(() => normalizeVite(new Map([["assets/entry.js", Buffer.from('const bad="assets/unknown.js"')]])), /Unrecognized/);
+assert.throws(() => normalizeVite(new Map([["assets/entry.js", Buffer.from("")], ["renderer-modules/x.js", Buffer.from('fetch("/assets/entry.js")')]])), /outside application bundle/);
+assert.throws(() => normalizeVite(new Map([["assets/a.js", Buffer.from("")], ["🧶️bundles/a.js", Buffer.from("")]])), /both/i);
+console.log("PASS: Vite entry, CSS, assets, dynamic imports and preload URLs resolve after release naming");

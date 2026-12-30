@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
+import { availablePickedFileExtensionsV1, routePickedFileV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
+import { requestFileSelectionV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+
+const fixture = JSON.parse(readFileSync(new URL("../../../../../../../✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📥️json-delivery/🔣️.json", import.meta.url), "utf8"));
+const note = { kindId: "note", shortId: "note", aliases: [], mimes: [], extensions: [fixture.format.extension] };
+const generic = { kindId: "json", shortId: "json", aliases: [], mimes: ["application/json"], extensions: [".json"] };
+const catalog = { descriptors: () => [note, generic], artifactRefOf: (kind: string) => kind === "note" ? "s.note.note@1/*" : "s.stdio.json@rfc8259/*" };
+const advertised = availablePickedFileExtensionsV1(catalog, (ref) => ref === "s.note.note@1/*");
+assert.deepEqual(advertised, [".note.json"]);
+const route = (name: string) => routePickedFileV1(catalog, { name, type: "application/json" }, async () => new Uint8Array());
+const noteRoute = await route("mixed.NOTE.JSON");
+const genericRoute = await route("unrelated.json");
+assert.equal(noteRoute.kind === "routed" && noteRoute.artifactRef, "s.note.note@1/*");
+assert.equal(genericRoute.kind === "routed" && genericRoute.artifactRef, "s.stdio.json@rfc8259/*");
+const dom = new JSDOM("");
+Object.assign(globalThis, { document: dom.window.document });
+let accepted = "";
+dom.window.HTMLInputElement.prototype.click = function () { accepted = this.accept; this.dispatchEvent(new dom.window.Event("cancel")); };
+await requestFileSelectionV1(advertised.join(","));
+assert.equal(accepted, ".note.json");
+console.log("PASS: compound extension takes precedence, generic JSON routes separately, and picker preserves the compound claim");

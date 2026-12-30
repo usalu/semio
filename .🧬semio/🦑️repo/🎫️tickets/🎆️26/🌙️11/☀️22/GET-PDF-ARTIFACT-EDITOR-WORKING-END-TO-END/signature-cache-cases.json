@@ -1,0 +1,90 @@
+{
+  "schema": "semio.signature-panel-cache-owner/v1",
+  "cases": [
+    {
+      "id": "missing-id-collision",
+      "first": {
+        "revision": 1,
+        "objects": 1,
+        "document": "None",
+        "signed": false
+      },
+      "second": {
+        "revision": 1,
+        "objects": 1,
+        "document": "None",
+        "signed": true
+      },
+      "cachedSigned": false,
+      "desiredSigned": true
+    },
+    {
+      "id": "copied-id-collision",
+      "first": {
+        "revision": 7,
+        "objects": 4,
+        "document": "same",
+        "signed": true
+      },
+      "second": {
+        "revision": 7,
+        "objects": 4,
+        "document": "same",
+        "signed": false
+      },
+      "cachedSigned": true,
+      "desiredSigned": false
+    },
+    {
+      "id": "distinct-revision",
+      "first": {
+        "revision": 1,
+        "objects": 1,
+        "document": "None",
+        "signed": false
+      },
+      "second": {
+        "revision": 2,
+        "objects": 1,
+        "document": "None",
+        "signed": true
+      },
+      "cachedSigned": true,
+      "desiredSigned": true
+    },
+    {
+      "id": "distinct-count",
+      "first": {
+        "revision": 1,
+        "objects": 1,
+        "document": "None",
+        "signed": false
+      },
+      "second": {
+        "revision": 1,
+        "objects": 2,
+        "document": "None",
+        "signed": true
+      },
+      "cachedSigned": true,
+      "desiredSigned": true
+    },
+    {
+      "id": "distinct-id",
+      "first": {
+        "revision": 1,
+        "objects": 1,
+        "document": "one",
+        "signed": false
+      },
+      "second": {
+        "revision": 1,
+        "objects": 1,
+        "document": "two",
+        "signed": true
+      },
+      "cachedSigned": true,
+      "desiredSigned": true
+    }
+  ]
+}

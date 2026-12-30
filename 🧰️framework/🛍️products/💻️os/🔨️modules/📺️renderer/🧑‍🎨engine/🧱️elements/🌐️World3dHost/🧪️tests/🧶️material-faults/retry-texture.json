@@ -1,0 +1,11 @@
+{
+  "name": "retry cancelled texture",
+  "image": "image-0",
+  "mime": "image/png",
+  "base64": "AAAA",
+  "barrier": {
+    "id": "mesh",
+    "old": "cancelled",
+    "replacement": "ready"
+  }
+}

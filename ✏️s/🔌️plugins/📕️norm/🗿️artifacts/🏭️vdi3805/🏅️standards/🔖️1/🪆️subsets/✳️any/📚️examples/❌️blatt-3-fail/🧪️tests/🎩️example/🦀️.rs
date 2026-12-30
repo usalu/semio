@@ -6,7 +6,7 @@ async fn primary_asset_decodes_and_fails() {
     let decoded = decode_vdi3805_dsl(text).expect("blatt-3-fail dsl");
     assert_eq!(decoded.catalog.products[0].sheet.0, 3);
     let report = evaluate(&decoded);
-    assert!(report.failing().count() >= 2, "blatt-3-fail expected ≥2 fails");
+    assert!(report.failing().any(|check| check.id == "vdi3805.3.returnTempMinC.HG-24"), "blatt-3-fail: the return is hotter than the flow");
     for check in report.failing() {
         assert!(check.remedies.iter().any(|r| r.applicable), "fail {} needs applicable remedy", check.id);
     }

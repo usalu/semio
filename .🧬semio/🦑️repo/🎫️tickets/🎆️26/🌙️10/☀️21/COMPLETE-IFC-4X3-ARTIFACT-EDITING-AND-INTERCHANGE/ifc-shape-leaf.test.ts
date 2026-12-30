@@ -1,0 +1,8 @@
+import {expect,test} from "bun:test";
+import {resolve} from "node:path";
+if(process.env.IFC_SHAPE_LEAF_OVERLAY==="1")(await import("./ifc-shape-leaf-overlay.ts")).register();
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any"),{parseIfc4x3Step}=await import(root+"/🚪️io/step.ts"),{validateIfcNativeShapeSteps,runIfcEdit}=await import(root+"/🧬️schema/🔺️diff/🟦️.ts");
+const snapshot=await parseIfc4x3Step(await Bun.file(root+"/📚️examples/🎬️demo/🏗️.ifc").text());
+const validate=(x:any,options:any={})=>runIfcEdit(validateIfcNativeShapeSteps(x,"snapshot",options),options);
+test("native numeric leaf endpoints and unsupported envelopes retain exact boundaries",()=>{const good=structuredClone(snapshot);good.entities[0].args=[{kind:"integer",value:-(1n<<63n)},{kind:"integer",value:(1n<<63n)-1n},{kind:"reference",value:1n},{kind:"real",value:{bits:(1n<<64n)-1n}}];expect(()=>validate(good)).not.toThrow();for(const arg of [{kind:"integer",value:-(1n<<63n)-1n},{kind:"integer",value:1n<<63n},{kind:"reference",value:0n},{kind:"reference",value:1n<<64n},{kind:"real",value:{bits:1n<<64n}},{kind:"real",value:{bits:-1n}},{kind:"real",value:{bits:0n,extra:0}}]){const bad=structuredClone(good);bad.entities[0].args=[arg];expect(()=>validate(bad)).toThrow()}});
+test("progress sequence and cancellation remain observable",()=>{const phases:any[]=[],c=new AbortController();validate(snapshot,{onProgress:(x:any)=>phases.push(x)});expect(phases.length).toBeGreaterThan(10);expect(phases.every(x=>x.phase==="admitInput")).toBe(true);expect(()=>validate(snapshot,{signal:c.signal,onProgress:()=>c.abort()})).toThrow()});

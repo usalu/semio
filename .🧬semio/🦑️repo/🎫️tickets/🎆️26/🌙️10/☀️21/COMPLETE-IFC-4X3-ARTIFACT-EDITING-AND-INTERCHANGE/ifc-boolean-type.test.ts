@@ -1,0 +1,22 @@
+import {expect,test} from "bun:test";
+import {resolve} from "node:path";
+import Ajv from "ajv/dist/2020";
+import cases from "./ifc-boolean-type-cases.json";
+import schema from "./ifc-boolean-type.schema.json";
+import {booleanFixture,repeatedText} from "./ifc-boolean-type-fixture.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any");
+if(process.env.IFC_BOOLEAN_TYPE_OVERLAY==="1")(await import("./ifc-boolean-type-overlay.ts")).register();
+const {parseIfc4x3Step}=await import(resolve(root,"🚪️io/step.ts")), {previewIfc4x3Type}=await import(resolve(root,"🚪️io/type-preview.ts"));
+const volume=(mesh:any)=>{let v=0;for(let i=0;i<mesh.indices.length;i+=3){const [a,b,c]=mesh.indices.slice(i,i+3).map((j:number)=>mesh.positions[j]);v+=(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/6;}return v;};
+for(const mode of ["direct","wrapped"] as const)test(mode+" Boolean difference",async()=>{const snapshot=await parseIfc4x3Step(booleanFixture(mode)),before=structuredClone(snapshot),out=await previewIfc4x3Type(snapshot,4003n);expect(out.artifact).toHaveLength(1);const mesh=out.artifact![0]!;expect(Math.abs(volume(mesh))).toBeCloseTo(cases.volume,7);expect(snapshot).toEqual(before);});
+test("nested reflection retains winding",async()=>{const a=await previewIfc4x3Type(await parseIfc4x3Step(booleanFixture("direct")),4003n),b=await previewIfc4x3Type(await parseIfc4x3Step(booleanFixture("reflected")),4003n);expect(b.artifact).toHaveLength(1);expect(volume(b.artifact![0])).toBeCloseTo(volume(a.artifact![0]),7);const ax=a.artifact![0].positions.map((p:any)=>p[0]),bx=b.artifact![0].positions.map((p:any)=>p[0]);expect(Math.min(...bx)).toBeCloseTo(-Math.max(...ax),8);expect(Math.max(...bx)).toBeCloseTo(-Math.min(...ax),8);});
+test("empty difference is distinct from unsupported clipping",async()=>{const empty=await previewIfc4x3Type(await parseIfc4x3Step(booleanFixture("empty")),4003n),clipping=await previewIfc4x3Type(await parseIfc4x3Step(booleanFixture("clipping")),4003n);expect(empty.artifact?.length??0).toBe(0);expect(empty.fidelity).toBe("partial");expect(empty.diagnostics.some((d:any)=>d.code==="geometry.type-empty-boolean")).toBe(true);expect(empty.diagnostics.some((d:any)=>d.code==="geometry.type-unsupported-item")).toBe(false);expect(clipping.artifact?.length??0).toBe(0);expect(clipping.diagnostics.some((d:any)=>d.code==="geometry.type-unsupported-item"&&d.severity==="warning")).toBe(true);});
+test("cancellation",async()=>{const c=new AbortController();c.abort();await expect(previewIfc4x3Type(await parseIfc4x3Step(booleanFixture()),4003n,{signal:c.signal})).rejects.toThrow();});
+test("work bound",async()=>{const out=await previewIfc4x3Type(await parseIfc4x3Step(booleanFixture()),4003n,{maxValues:16});expect(out.artifact?.length??0).toBe(0);});
+test("neutral schema",()=>{const v=new Ajv({strict:true}).compile(schema);expect(v(cases)).toBe(true);expect(v({...cases,unexpected:1})).toBe(false);});
+
+test("Boolean operation work ceiling refuses",async()=>{const out=await previewIfc4x3Type(await parseIfc4x3Step(booleanFixture()),4003n,{booleanEvaluation:{maxWork:1}});expect(out.artifact?.length??0).toBe(0);expect(out.diagnostics.length).toBeGreaterThan(0);});
+
+test("Boolean work budget is shared across leaves",async()=>{const one=await parseIfc4x3Step(booleanFixture()),two=await parseIfc4x3Step(repeatedText);let boundary=1;for(;boundary<131072;boundary*=2){const a=await previewIfc4x3Type(one,4003n,{booleanEvaluation:{maxWork:boundary}});if(a.artifact?.length===1)break;}expect(boundary).toBeLessThan(131072);let low=Math.floor(boundary/2);while(low+1<boundary){const mid=Math.floor((low+boundary)/2),probe=await previewIfc4x3Type(one,4003n,{booleanEvaluation:{maxWork:mid}});if(probe.artifact?.length===1)boundary=mid;else low=mid;}const single=await previewIfc4x3Type(one,4003n,{booleanEvaluation:{maxWork:boundary}}),repeated=await previewIfc4x3Type(two,4003n,{booleanEvaluation:{maxWork:boundary}});expect(single.artifact).toHaveLength(1);expect(repeated.artifact?.length??0).toBe(0);expect(repeated.diagnostics.length).toBeGreaterThan(0);});
+
+test("cancel during Boolean evaluation",async()=>{const controller=new AbortController();let entered=false;const snapshot=await parseIfc4x3Step(booleanFixture());await expect(previewIfc4x3Type(snapshot,4003n,{signal:controller.signal,batchSize:1,progress:(p:any)=>{if(p.phase==="booleans"&&p.completed>0){entered=true;controller.abort();}}})).rejects.toThrow();expect(entered).toBe(true);});

@@ -1,0 +1,11 @@
+{
+  "cases": [
+    {"name": "empty", "valid": true},
+    {"name": "ready", "entry": {"sourceContentId": "source", "recipe": "rgba-box-png-v1", "blob": {"contentId": "derived", "mime": "image/png", "width": 64, "height": 48, "byteLength": 4200, "leafCount": 2}, "failure": null}, "valid": true},
+    {"name": "failed", "entry": {"sourceContentId": "source", "recipe": "rgba-box-png-v1", "blob": null, "failure": "unreadable"}, "valid": true},
+    {"name": "ambiguous result", "entry": {"sourceContentId": "source", "recipe": "rgba-box-png-v1", "blob": null, "failure": null}, "valid": false},
+    {"name": "insufficient leaves", "entry": {"sourceContentId": "source", "recipe": "rgba-box-png-v1", "blob": {"contentId": "derived", "mime": "image/png", "width": 64, "height": 48, "byteLength": 4200, "leafCount": 1}, "failure": null}, "valid": false},
+    {"name": "oversized raster", "entry": {"sourceContentId": "source", "recipe": "rgba-box-png-v1", "blob": {"contentId": "derived", "mime": "image/png", "width": 257, "height": 48, "byteLength": 100, "leafCount": 1}, "failure": null}, "valid": false},
+    {"name": "wrong join key", "key": "4:sourceRGBA", "entry": {"sourceContentId": "source", "recipe": "rgba-box-png-v1", "blob": null, "failure": "unreadable"}, "valid": true, "validNative": false}
+  ]
+}

@@ -75,6 +75,7 @@ let pressedByTouch = false;
 if (typeof window !== "undefined") window.addEventListener("pointerdown", (event) => { pressedByTouch = event.pointerType === "touch"; }, true);
 
 export interface ContextMenuControllerProps {
+  menuId?: string;
   open: boolean;
   position: { x: number; y: number } | null;
   items: readonly ContextMenuItem[];
@@ -109,7 +110,7 @@ export function findCheckedContextMenuItem(items: readonly ContextMenuItem[]): C
 /**
  * 🧩️ Controlled right-click menu whose title chip bottom-left anchors at viewport coordinates (puzzle 2d canvas bridge), keeping the first row beside the pointer. Portals to the owning shell's floating layer (or `document.body` standalone) for unclipped `fixed` placement; outside-dismiss uses a `window` capture listener (same as {@link CanvasPickMenu}) so a canvas `stopImmediatePropagation` on pointer-down cannot swallow the bubble phase and leave the menu stuck open.
  **/
-export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ open, position, items, onOpenChange, title, titleIcon = "list", closeOnSelect = true, focusOwnerRef, under = false }) => {
+export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ menuId, open, position, items, onOpenChange, title, titleIcon = "list", closeOnSelect = true, focusOwnerRef, under = false }) => {
   const top = (y: number): string => (under ? `${y}px` : `calc(${y}px - var(--chip-row-height))`);
   const close = reactHostPort.useCallback(() => onOpenChange(false), [onOpenChange]);
   const floatingHost = useShellFloatingSurfaceHost();
@@ -433,6 +434,7 @@ export const ContextMenuController: React.FC<ContextMenuControllerProps> = ({ op
       <ContextMenuChrome ref={chromeRef} style={{ left: position.x, position: "fixed", top: top(position.y) }} title={under ? undefined : title} icon={titleIcon}>
         <div
           aria-label={title}
+          id={menuId}
           data-context-menu-scroll=""
           data-slot="context-menu-primary"
           dir={flow.inline === "rtl" ? "rtl" : undefined}

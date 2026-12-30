@@ -12,8 +12,6 @@ pub struct LowpolyConfig {
     #[state(config)]
     pub active_object_id: String,
     #[state(config)]
-    pub paint_utility: String,
-    #[state(config)]
     pub active_paint_layer: u32,
     #[state(config)]
     pub utility_params_json: String,
@@ -25,12 +23,6 @@ pub struct LowpolyConfig {
     pub paint_color_b: u8,
     #[state(config)]
     pub paint_color_a: u8,
-    #[state(config)]
-    pub world_camera_position: [f64; 3],
-    #[state(config)]
-    pub world_camera_target: [f64; 3],
-    #[state(config)]
-    pub world_camera_fov: f64,
     #[state(config)]
     pub engagement_input: String,
     #[state(config)]

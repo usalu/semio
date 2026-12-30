@@ -1,0 +1,7 @@
+# Current verifier and Pages preflight
+
+The authored journey chooses the repository Playwright cache when `PLAYWRIGHT_BROWSERS_PATH` is unset. Under the attempt's machine state, Chromium 1248, its executable headless shell, WebKit 2370 and Firefox 1555 are present there. System Firefox exists and the verifier selects it for its Firefox/BiDi group unless explicitly overridden. No browser was launched and these presence checks do not prove browser functionality or a journey pass. An explicitly set browser-cache override takes precedence. The inherited sidecar environment must provide the established system-Python override for its grid-generation `repo tools exec --light python` call.
+
+The Pages checkout and CNAME exist; its homepage SHA-256 remains `801c51f8966f693c5b976db6127c8f950cdd2cc5791e64cd886eaeecc9bea881`. A read-only count excluding `.git` found 1,172 regular files, 107,375,182 bytes and no symlinks. The publisher's adjacent persistent lock path did not exist at observation time; that does not reserve it. Candidate-specific adoption grants and final byte budget remain unknown until the exact verified candidate exists.
+
+A repository lease status observation showed -499 MB memory headroom and the active release waiting for several Cargo growth grants. That is a current wait, not proof of failure or a forecast of browser admission. Free destination volume bytes were 18,466,533,376 at a later observation; capacity changes over time. No candidate, Pages file, browser session or production job was changed or launched.

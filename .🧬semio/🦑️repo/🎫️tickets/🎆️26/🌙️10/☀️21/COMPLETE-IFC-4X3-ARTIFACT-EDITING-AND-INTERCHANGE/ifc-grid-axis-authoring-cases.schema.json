@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "grid",
+    "axis",
+    "curve",
+    "previous",
+    "proposed",
+    "recordBefore",
+    "recordAfter",
+    "gridsUsingAxis",
+    "dependentIntersections"
+  ],
+  "properties": {
+    "schema": {
+      "const": "IFC4X3_ADD2"
+    },
+    "grid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "axis": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "curve": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "previous": {
+      "type": "string",
+      "minLength": 1
+    },
+    "proposed": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recordBefore": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recordAfter": {
+      "type": "string",
+      "minLength": 1
+    },
+    "gridsUsingAxis": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "dependentIntersections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "uniqueItems": true
+    }
+  }
+}

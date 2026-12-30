@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import Ajv2020 from "ajv/dist/2020.js";
-import { cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
+import Ajv from "ajv";
+import { act, cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
 import { configureHostPorts, uiI18n, type IconRenderRequest } from "@semio-tech/ui-react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { IconRenderHost } from "../../🟦️.tsx";
 import fixture from "../🧫️fixtures/🏷️status/🔣️.json";
 import drawingFixture from "../🧫️fixtures/📤️svg-export/🔣️.json";
+import requestSchema from "../../🧬️schema/📤️export-request/🔣️.json";
 import rasterFixture from "../🧫️fixtures/📤️raster-export/🔣️.json";
 
 afterEach(cleanup);
@@ -212,5 +213,81 @@ it("keeps the previous preview and frame through a failed replacement", async ()
     fireEvent.click(view.getByRole("button", { name: "Retry" }));
     await waitFor(() => expect(preview()).toBe(updated));
     expectFrame(pending);
+  } finally { cleanup(); restore(); }
+});
+
+it.each(fixture.sharpen.stops)("keeps %s sharpening stopped across zoom and retries only full resolution", async (stop) => {
+  await uiI18n.changeLanguage("en");
+  const { viewport, shot, previewWidth } = fixture.sharpen;
+  const coarse = "data:image/png;base64,AA==";
+  const sharp = "data:image/png;base64,AQ==";
+  const stages: { bounded: boolean; signal: AbortSignal | undefined }[] = [];
+  let finish: (result: { dataUrl: string }) => void = () => {};
+  let fail: (reason: Error) => void = () => {};
+  vi.stubGlobal("devicePixelRatio", 1);
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(viewport[0]!);
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(viewport[1]!);
+  const restore = configureHostPorts({ iconRender: { render: (_request, signal, _progress, options) => {
+    stages.push({ bounded: options?.rasterPreview === true, signal });
+    if (options?.rasterPreview) return Promise.resolve({ dataUrl: coarse });
+    if (stages.filter(stage => !stage.bounded).length > 1) return Promise.resolve({ dataUrl: sharp });
+    return new Promise((resolve, reject) => { finish = resolve; fail = reject; });
+  } } });
+  try {
+    const request = { assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom: 1 }, width: shot[0], height: shot[1], format: "png" };
+    const view = render(<IconRenderHost node={{ type: "componentScene", surfaceId: "sharpen-test", controllerId: "sharpen-test", componentKind: "icon-render", iconRender: { requestJson: JSON.stringify(request) } }} onAction={() => {}} />);
+    const image = () => view.getByRole("img", { name: "Icon shot" });
+    await waitFor(() => expect(image().getAttribute("src")).toBe(coarse));
+    Object.defineProperty(image(), "naturalWidth", { value: previewWidth });
+    act(() => { image().dispatchEvent(new Event("load")); });
+    await waitFor(() => expect(stages.map(stage => stage.bounded)).toEqual([true, false]));
+    if (stop === "cancelled") {
+      fireEvent.click(view.getByRole("button", { name: "Cancel" }));
+      expect(stages[1]?.signal?.aborted).toBe(true);
+    } else {
+      fail(new Error(fixture.diagnostic));
+      await waitFor(() => expect(view.getByRole("alert").textContent).toContain(fixture.diagnostic));
+    }
+    for (const name of ["Zoom out", "Fit"]) {
+      fireEvent.click(view.getByRole("button", { name }));
+      expect(image().style.width).not.toBe("");
+      await waitFor(() => expect(image().style.width).toBe(""));
+    }
+    await act(async () => finish({ dataUrl: "data:image/png;base64,Ag==" }));
+    expect(stages.map(stage => stage.bounded)).toEqual([true, false]);
+    expect(image().getAttribute("src")).toBe(coarse);
+    fireEvent.click(view.getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(image().getAttribute("src")).toBe(sharp));
+    expect(stages.map(stage => stage.bounded)).toEqual([true, false, false]);
+  } finally { cleanup(); restore(); vi.restoreAllMocks(); vi.unstubAllGlobals(); }
+});
+
+it("refuses malformed drawing scenes before mounting controls and recovers on replacement", async () => {
+  await uiI18n.changeLanguage("de");
+  const valid = { assetUrl: "mesh://status", camera: { position: [0, -5, 0], target: [0, 0, 0], zoom: 1 }, width: 256, height: 128, format: "svg" };
+  const validate = new Ajv({ strict: false }).compile(requestSchema);
+  expect(validate(valid)).toBe(true);
+  const renderShot = vi.fn(async () => ({ dataUrl: "data:image/svg+xml,%3Csvg/%3E" }));
+  const restore = configureHostPorts({ iconRender: { render: renderShot } });
+  const scene = (requestJson: string) => <IconRenderHost node={{ type: "componentScene", surfaceId: "malformed-shot", controllerId: "malformed-shot", componentKind: "icon-render", iconRender: { requestJson } }} onAction={() => {}} />;
+  try {
+    const view = render(scene(JSON.stringify({ ...valid, ...fixture.malformed[0] })));
+    const expectRejected = () => {
+      expect(view.getByRole("alert").textContent).toContain(fixture.locales[1]?.labels.failed);
+      expect(view.container.querySelector("[data-drawing-viewport]")).toBeNull();
+      expect(renderShot).not.toHaveBeenCalled();
+    };
+    expectRejected();
+    for (const patch of fixture.malformed) {
+      const bad = { ...valid, ...patch };
+      expect(validate(bad)).toBe(false);
+      view.rerender(scene(JSON.stringify(bad)));
+      expectRejected();
+    }
+    view.rerender(scene("{"));
+    expectRejected();
+    view.rerender(scene(JSON.stringify(valid)));
+    await waitFor(() => expect(view.container.querySelector("img")).not.toBeNull());
+    expect(renderShot).toHaveBeenCalledTimes(1);
   } finally { cleanup(); restore(); }
 });

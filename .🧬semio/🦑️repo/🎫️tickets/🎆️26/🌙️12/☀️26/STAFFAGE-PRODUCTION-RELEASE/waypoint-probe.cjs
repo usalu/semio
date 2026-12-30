@@ -1,0 +1,73 @@
+const { chromium, webkit } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const base = process.argv[2];
+const name = process.argv[3] || 'chromium';
+assert(base && /^(chromium|webkit)$/.test(name), 'Usage: node waypoint-probe.cjs URL chromium|webkit');
+const engines = { chromium, webkit };
+const close = (actual, expected, tolerance = 0.02) => assert(Math.abs(actual - expected) <= tolerance, `expected ${actual} to be near ${expected}`);
+const state = page => page.evaluate(() => JSON.parse(localStorage.getItem('semio.staffage.v1')).state.playground);
+const one = async (browser, asset) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', acceptDownloads: true });
+  await context.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => { window.__copied = text; } } }));
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.setDefaultTimeout(15000);
+  try {
+    await page.goto(base + '#/playground', { waitUntil: 'domcontentloaded', timeout: 25000 });
+    await page.getByRole('searchbox', { name: 'Search assets' }).fill(asset);
+    await page.getByRole('button', { name: new RegExp(asset) }).first().click();
+    await page.getByRole('button', { name: 'Add waypoint' }).click();
+    let pg = await state(page), p = pg.placements[0];
+    assert.equal(pg.placements.length, 1);
+    assert.equal(p.path.length, 1);
+    close(p.path[0].xM, p.xM + 1);
+    close(p.durationS, 5);
+    assert.equal(p.pick.kind, 'clip');
+    await page.getByText('Floor plan', { exact: true }).click();
+    await page.getByRole('button', { name: 'Waypoint 1', exact: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    pg = await state(page); p = pg.placements[0];
+    close(p.path[0].xM, p.xM + 1.1);
+    await page.getByLabel('Waypoint 1 Z').fill('1');
+    await page.getByLabel('Waypoint 1 Z').press('Tab');
+    pg = await state(page); p = pg.placements[0];
+    close(p.path[0].zM, 1);
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 25000 });
+    pg = await state(page); p = pg.placements[0];
+    close(p.path[0].xM, p.xM + 1.1); close(p.path[0].zM, 1);
+    await page.getByRole('button', { name: 'Copy link' }).click();
+    const shared = await page.evaluate(() => window.__copied);
+    assert(shared && shared.includes('p='), 'copy link did not encode placement');
+    const fresh = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-US', acceptDownloads: true });
+    const viewer = await fresh.newPage(); viewer.setDefaultTimeout(15000);
+    await viewer.goto(shared, { waitUntil: 'domcontentloaded', timeout: 25000 });
+    await viewer.getByRole('button', { name: 'Use the linked composition' }).click();
+    await viewer.waitForFunction(() => { const raw = localStorage.getItem('semio.staffage.v1'); return raw && JSON.parse(raw).state.playground.placements.length; }, null, { timeout: 15000 });
+    const restored = (await state(viewer)).placements[0];
+    close(restored.path[0].xM, p.path[0].xM); close(restored.path[0].zM, p.path[0].zM);
+    await fresh.close();
+    const pause = page.getByRole('button', { name: 'Pause', exact: true });
+    if (await pause.isVisible()) await pause.click();
+    const time = page.getByLabel('Time', { exact: true });
+    await time.evaluate(el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '2.5'); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+    const actualTime = Number(await time.inputValue()); close(actualTime, 2.5, 0.05);
+    const download = page.waitForEvent('download', { timeout: 25000 });
+    await page.getByRole('button', { name: 'Export SVG', exact: true }).click();
+    const file = await download; assert.equal(await file.failure(), null);
+    const svg = fs.readFileSync(await file.path(), 'utf8');
+    const match = svg.match(/<g id="placement-[^"]+" data-asset="([^"]+)" data-x-m="([^"]+)"([^>]*)>/);
+    assert(match, 'SVG has no placement group');
+    const fraction = Math.min(1, Math.max(0, actualTime / p.durationS));
+    close(Number(match[2]), p.xM + (p.path[0].xM - p.xM) * fraction, 0.05);
+    assert.match(match[3], /rotate\(/, 'plan SVG omitted travel rotation');
+    assert.deepEqual(errors, []);
+    console.log(JSON.stringify({ browser: name, asset, waypoint: p.path[0], timelineS: p.durationS, playheadS: actualTime, svgX: Number(match[2]), transform: match[3], shared: true, passed: true }));
+  } finally { await context.close(); }
+};
+(async () => {
+  const browser = await engines[name].launch({ headless: true, ...(name === 'chromium' ? { channel: 'chrome' } : {}) });
+  try { for (const asset of ['Walking Commuter', 'Cyclist']) await one(browser, asset); }
+  finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

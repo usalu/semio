@@ -20,10 +20,17 @@ fn expected() -> Vec<ModeSummary> {
 }
 
 fn rendered(role: &str, locale: Locale, controller: Option<&'static str>, selected: &[String]) -> String {
+    rendered_open(role, locale, controller, selected, &[])
+}
+
+/// 🗂️ A signature window whose list `list` has the entry `entry` open, as after a click of the user; both are keys below the body.
+fn rendered_open(role: &str, locale: Locale, controller: Option<&'static str>, selected: &[String], opened: &[(&str, String)]) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = En1995Snapshot::full_showcase();
     let host = Host::live(document.clone(), &live());
-    let view = ViewModel::new(locale, Terminology::Native);
+    let mut view = ViewModel::new(locale, Terminology::Native);
     let body = blocks::body_key(handcrafted::VARIANT, controller.is_none(), role);
+    view.tree_windows.extend(opened.iter().map(|(list, entry)| semio_plugin::TreeWindowRequest { body_key: body.clone(), node_key: [format!("{body}.{list}"), format!("{body}.{entry}")].join(semio_plugin::TREE_WINDOW_PATH_SEPARATOR), open: Some(true), offset: 0, rows: 8 }));
     let windows = TreeWindows::for_body(&view, &body);
     let ctx = Ctx { document: &document, report: host.report(), selected, controller, meta_fn: Some(field_meta::en1995_field_meta), locale, windows: &windows };
     let node = handcrafted::render(role, &body, &ctx).expect("a signature role").expect("the window renders");
@@ -82,9 +89,9 @@ fn the_notch_window_draws_the_elevation_and_commits_through_the_existing_command
 #[test]
 fn the_fastener_window_edits_positions_through_insert_and_remove() {
     let en = rendered("fasteners", Locale::En, Some(CONTROLLER_ID), &[]);
-    assert!(en.contains("Dowel and nail connection layout") && en.contains("setField") && en.contains("diameterM"), "{en}");
+    assert!(en.contains("Fastener layout") && en.contains("setField") && en.contains("diameterM"), "{en}");
     let de = rendered("fasteners", Locale::De, Some(CONTROLLER_ID), &[]);
-    assert!(de.contains("Anordnung der Stabdübel und Nägel"), "{de}");
+    assert!(de.contains("Anordnung der Verbindungsmittel") && de.contains("Ø 12,0 mm") && !de.contains("12.0 mm"), "{de}");
 }
 
 #[test]
@@ -92,7 +99,7 @@ fn the_charring_window_edits_the_fire_duration_and_names_the_charred_section() {
     let en = rendered("charring", Locale::En, Some(CONTROLLER_ID), &[]);
     assert!(en.contains("Charring depth") && en.contains("fireDurationS") && en.contains("setField"), "{en}");
     let de = rendered("charring", Locale::De, Some(CONTROLLER_ID), &[]);
-    assert!(de.contains("Abbrandtiefe") && de.contains("Branddauer"), "{de}");
+    assert!(de.contains("Abbrandtiefe") && de.contains("keine Branddauer eingegeben") && en.contains("no fire duration is entered"), "{de}");
 }
 
 #[test]
@@ -139,12 +146,13 @@ fn gather(value: &serde_json::Value, command: &mut Command) {
     }
 }
 
+/// 🎯️ Every document command of the projected tree: a control names it in the `action` of a binding, a row in the `activation` of its target, both with their `args` beside it.
 fn collect(value: &serde_json::Value, out: &mut Vec<Command>) {
     match value {
         serde_json::Value::Object(map) => {
-            if let Some(action) = map.values().filter_map(serde_json::Value::as_str).find(|text| ["setField", "insertItem", "removeItem", "applyRemedy"].contains(text)) {
+            if let Some(action) = map.get("action").map_or_else(|| map.get("activation"), |action| action.get("name")).and_then(serde_json::Value::as_str).filter(|name| ["setField", "insertItem", "removeItem", "applyRemedy"].contains(name)) {
                 let mut command = Command { action: action.to_owned(), strings: Vec::new(), numbers: Vec::new() };
-                gather(value, &mut command);
+                map.get("args").into_iter().for_each(|args| gather(args, &mut command));
                 out.push(command);
             }
             map.values().for_each(|item| collect(item, out));
@@ -186,7 +194,8 @@ fn the_notch_window_commits_insert_and_remove_item_with_the_row_and_its_index() 
     let row = insert.row().expect("the inserted row is JSON");
     assert_eq!((row["memberId"].as_str(), row["kind"].as_str()), (Some(member.id.as_str()), Some("notch")));
     for (index, cutout) in document.cutouts.iter().enumerate().filter(|(_, cutout)| cutout.member_id == member.id) {
-        assert!(all.iter().any(|command| command.action == "removeItem" && command.has("cutouts") && command.numbers.contains(&(index as f64))), "no removeItem for {}", cutout.id);
+        let open = commands_of(&rendered_open("notch", Locale::En, Some(CONTROLLER_ID), &[], &[("notches", format!("notch.{}", cutout.id))]));
+        assert!(open.iter().any(|command| command.action == "removeItem" && command.has("cutouts") && command.numbers.contains(&(index as f64))), "no removeItem for {}", cutout.id);
     }
 }
 
@@ -225,4 +234,53 @@ fn the_app_definition_agrees_with_its_workspace_and_the_shell_hook() {
 /// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+}
+
+/// 📜️ However many notches, fastener positions and actions the document holds, every one is reached by scrolling and the window stays inside the node budget, in the editor and the viewer, in English and German.
+#[test]
+fn every_entry_of_every_list_is_reached_inside_the_node_budget() {
+    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
+    let fixture = fixture();
+    let field = |row: &serde_json::Value, key: &str| row[key].as_str().expect("text").to_owned();
+    let rows: Vec<[String; 4]> = fixture["longLists"].as_array().expect("lists").iter().map(|row| ["role", "path", "list", "entry"].map(|key| field(row, key))).collect();
+    let lists: Vec<SignatureList<'_>> = rows.iter().map(|[role, path, list, entry]| SignatureList { role, path, list, entry }).collect();
+    let windows = SignatureWindows::<En1995Snapshot, (semio_s_plugin_norm_compliance::CheckReport, En1995Snapshot)> {
+        body: &|role, editor| blocks::body_key(handcrafted::VARIANT, !editor, role),
+        prepare: &|document: En1995Snapshot| (semio_s_artifact_norm_en1995_inferences::evaluate(&document), document),
+        draw: &|(report, document), body, locale, editor, view| {
+            let windows = TreeWindows::for_body(view, body);
+            let ctx = Ctx { document, report, selected: &[], controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::en1995_field_meta), locale, windows: &windows };
+            handcrafted::render(handcrafted::role_of_body(!editor, body).expect("a signature role"), body, &ctx).expect("signature window")
+        },
+    };
+    assert_eq!(signature_window_findings(&En1995Snapshot::full_showcase(), &windows, &lists), Vec::<String>::new());
+}
+
+/// 🆔️ The row a list inserts never has the id of an existing one, also when an id further on is taken by another member or an earlier row was removed.
+#[test]
+fn a_new_notch_and_a_new_position_get_an_id_that_is_free() {
+    let mut document = En1995Snapshot::full_showcase();
+    let member = document.members[0].id.clone();
+    let owned = document.cutouts.iter().filter(|cutout| cutout.member_id == member).count();
+    let mut foreign = document.cutouts[0].clone();
+    (foreign.id, foreign.member_id) = (format!("notch-{}", owned + 1), "another-member".into());
+    document.cutouts.push(foreign);
+    let connection = document.connections[0].id.clone();
+    let pattern = document.fasteners.iter_mut().find(|pattern| pattern.connection_id == connection).expect("a pattern");
+    let count = pattern.positions.len();
+    pattern.positions[0].id = format!("p{}", count + 1);
+    let taken: Vec<String> = document.cutouts.iter().map(|cutout| cutout.id.clone()).chain(document.fasteners.iter().flat_map(|pattern| pattern.positions.iter().map(|position| position.id.clone()))).collect();
+    let host = Host::live(document.clone(), &live());
+    for (role, id) in [("notch", format!("notch-{}", owned + 2)), ("fasteners", format!("p{}", count + 2))] {
+        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+        let view = ViewModel::new(Locale::En, Terminology::Native);
+        let body = blocks::body_key(handcrafted::VARIANT, false, role);
+        let windows = TreeWindows::for_body(&view, &body);
+        let ctx = Ctx { document: &document, report: host.report(), selected: &[], controller: Some(CONTROLLER_ID), meta_fn: Some(field_meta::en1995_field_meta), locale: Locale::En, windows: &windows };
+        let node = handcrafted::render(role, &body, &ctx).expect("a signature role").expect("the window renders");
+        let tree = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the window");
+        let row = commands_of(&tree).iter().find(|command| command.action == "insertItem").and_then(Command::row).expect("the inserted row");
+        assert_eq!(row["id"].as_str(), Some(id.as_str()), "{role}");
+        assert!(!taken.contains(&id), "{role}: {id} is free");
+    }
 }

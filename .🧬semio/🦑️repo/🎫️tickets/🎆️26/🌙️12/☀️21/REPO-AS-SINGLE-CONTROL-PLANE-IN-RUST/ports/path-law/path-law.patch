@@ -1,0 +1,33 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔣️.json
+@@ -24,7 +24,7 @@
+    "tmp",
+    "cache"
+   ],
+-  "maximumRootLength": 56,
++  "maximumRootLength": 49,
+   "deepestBelowRoot": [
+    "artifacts",
+    "process-contract",
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🟦️.ts
+@@ -18,7 +18,7 @@
+ } from "../🟦️.ts";
+ 
+ const fixtureBaseV1=():string=>safeTemporaryDirectoryV1()??tmpdir();
+-const shortParentV1=(prefix:string):string=>{const first=join(dirname(testSandboxParentV1()),prefix);if(first.length+6<=56)return mkdtempSync(first);const base=process.platform==="win32"?join(parse(tmpdir()).root,"tmp"):"/tmp";mkdirSync(base,{recursive:true});return mkdtempSync(join(realpathSync(base),prefix))};
++const shortParentV1=(prefix:string):string=>{const first=join(dirname(testSandboxParentV1()),prefix);if(first.length+6<=protocol.layout.maximumRootLength)return mkdtempSync(first);const base=process.platform==="win32"?join(parse(tmpdir()).root,"tmp"):"/tmp";mkdirSync(base,{recursive:true});return mkdtempSync(join(realpathSync(base),prefix))};
+ process.env.SEMIO_AGENT_SESSION_DIRECTORY = mkdtempSync(join(tmpdir(), "sb-sessions-"));
+ delete process.env.SEMIO_AGENT_SESSION;
+ const declared = protocol as unknown as TestSandboxProtocolV1, law = compileLawV1(declared), root = join(import.meta.dir, "..");
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/📏️path-law/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/📏️path-law/🟦️.ts
+@@ -13,7 +13,7 @@
+     const directory = [worst, ...declared.layout.deepestBelowRoot].join(flavor === "win32" ? "\\" : "/");
+     expect(() => requireCargoSelectedPathEnvelopeV1(directory, units, flavor), flavor).not.toThrow();
+   }
+-  expect(() => requireCargoSelectedPathEnvelopeV1([worst + "xxxx", ...declared.layout.deepestBelowRoot].join("/"), units, "posix")).toThrow("exceeds 256");
++  expect(() => requireCargoSelectedPathEnvelopeV1([worst + "xxxx", ...declared.layout.deepestBelowRoot].join("/"), units, "posix")).toThrow("exceeds-256");
+ });
+ 
+ test("the path law: a real sandbox of this host stays within the root budget and its deepest native build directory within 256 characters", () => {

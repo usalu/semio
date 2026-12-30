@@ -107,6 +107,15 @@
       0.7
     ]
   ],
+  "refitStroke": {
+    "anchor": [[0.21, 0.25], [0.79, 0.75]],
+    "points": [[0.38, 0.43], [0.44, 0.53], [0.50, 0.46], [0.57, 0.55]],
+    "viewport": { "width": 1060, "height": 730 },
+    "minimumRefitPixels": 20,
+    "postRefitPoint": [0.61, 0.42],
+    "endpointTolerancePixels": 4,
+    "replayTolerance": 0.5
+  },
   "snap": {
     "exact": 0.1,
     "nearPixels": 3

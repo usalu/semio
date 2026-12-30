@@ -19,7 +19,7 @@ test("the recovery tells the limit how much the store holds: below the reserve i
  for(const [index,row] of vectors.entries()){
   let asked:CasCollectOptionsV1|undefined;
   const partition:CasPartitionV1={partition:"/volume",totalBytes:row.totalBytes,freeBytes:row.freeBytes,role:row.role as CasRoleV1};
-  await casRecoveryCollectionV1("/store",join(tmpdir(),"no-home"),{dryRun:true},{partition:()=>partition,usage:async()=>({objects:1,bytes:row.storeBytes}),collect:async options=>{asked=options;return {} as CasCollectionV1;}});
+  await casRecoveryCollectionV1("/store",join(tmpdir(),"no-home"),{dryRun:true},{partition:()=>partition,usage:async()=>({objects:1,bytes:row.storeBytes,contentBytes:row.storeBytes}),collect:async options=>{asked=options;return {} as CasCollectionV1;}});
   const policy=asked!.policy!,planner=createCasPlannerV1({policy,areas:[{id:"store",capBytes:null,maxAgeMs:null}],externalBytes:0,nowMs:1e12,partitionNeedBytes:casPartitionNeedBytesV1(partition,policy)}),{reserveBytes,hardBytes}=expected[index]!,short=row.freeBytes<reserveBytes;
   planner.add("store",0,row.heldBytes,true,false);planner.add("store",0,row.storeBytes-row.heldBytes,false,false);
   const held=planner.finish()!.totals.capShortfallBytes;

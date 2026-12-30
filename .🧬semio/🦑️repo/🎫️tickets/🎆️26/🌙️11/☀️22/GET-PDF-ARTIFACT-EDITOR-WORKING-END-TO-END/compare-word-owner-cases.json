@@ -1,0 +1,27 @@
+[
+  {
+    "kind": "text",
+    "id": "aα",
+    "text": "A B C\nD"
+  },
+  {
+    "kind": "image",
+    "id": "skip",
+    "text": "filtered out"
+  },
+  {
+    "kind": "text",
+    "id": "bβ",
+    "text": "Hält noch 💚"
+  },
+  {
+    "kind": "text",
+    "id": "empty",
+    "text": "\t  "
+  },
+  {
+    "kind": "text",
+    "id": "c",
+    "text": "孤"
+  }
+]

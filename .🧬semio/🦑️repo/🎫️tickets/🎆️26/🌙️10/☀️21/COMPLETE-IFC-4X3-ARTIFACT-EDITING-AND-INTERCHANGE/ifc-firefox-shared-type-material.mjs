@@ -1,0 +1,11 @@
+/** 🛁 Verify shared material remains read-only in stock Firefox. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile,writeFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {sharedTypeMaterialFixture} from "./ifc4-shared-type-material-fixture.ts";
+import {captureExactIfc} from "./ifc-firefox-native-download.mjs";
+export async function checkSharedMaterial(c){
+ const {context,command,evaluate,until,set,click}=c,original=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/🧊️boolean/🧪️tests/official-bath.ifc"),path=resolve(import.meta.dirname,"🗑️generated/ifc4-shared-type-material-firefox.ifc"),source=Buffer.from(sharedTypeMaterialFixture(await readFile(original,"utf8")));await writeFile(path,source);
+ await set("language","de");const {nodes}=await command("browsingContext.locateNodes",{context,locator:{type:"css",value:"#file"}});assert.equal(nodes.length,1);await command("input.setFiles",{context,element:{sharedId:nodes[0].sharedId},files:[path]});await until('!document.querySelector("#entity-search")?.disabled');await set("entity-search","225");await until('!!document.querySelector(\'#entity option[value="225"]\')');await set("entity","225");await click("inspect-materials");await until('!!document.querySelector(\'#material-rows button[data-material-id="212"]\')');assert.ok((await evaluate('document.querySelector("#material-status").textContent')).includes("Gemeinsam verwendetes Material ist schreibgeschützt"));assert.equal(await evaluate('document.querySelector("#create-material-assignment").hidden'),true);await click("material-open-type");await until('document.querySelector("#entity").value==="214"');await click("inspect-materials");await until('!!document.querySelector(\'#material-rows button[data-material-id="212"]\')');assert.equal(await evaluate('document.querySelector("#create-material-assignment").hidden'),true);assert.ok((await evaluate('document.querySelector("#material-status").textContent')).includes("Gemeinsam verwendetes Material ist schreibgeschützt"));await captureExactIfc({...c,input:source});return{synthetic:true,occurrence:225,type:214,material:212,language:"de",readOnly:true,sha256:createHash("sha256").update(source).digest("hex")};
+}

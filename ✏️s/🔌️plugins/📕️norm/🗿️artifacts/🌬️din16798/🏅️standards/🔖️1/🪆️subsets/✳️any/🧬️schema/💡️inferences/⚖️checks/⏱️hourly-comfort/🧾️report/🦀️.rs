@@ -1,9 +1,9 @@
 //! 🧾️ Report the cold and warm occupied-hour excursions under NA.4.1.
 
 use semio_s_artifact_norm_din16798_model::ZoneDocument;
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, record_ndp_reads};
 
-use super::hourly_comfort::{CategoryIiTemperatureLimits, OccupiedHour, hourly_comfort};
+use super::hourly_comfort::{CategoryIiTemperatureLimits, HourlyRule, OccupiedHour, hourly_comfort};
 use super::{german_category_ii_room, loc, zone_subject};
 
 /// 🌡️ Assess the German Category II temperature limits for a documented reference year.
@@ -52,28 +52,30 @@ pub(super) fn check(zone: &ZoneDocument) -> CheckResult {
         operative_c: sample.operative_c,
         occupied_fraction: sample.occupied_fraction,
     });
-    let Some(outcome) = hourly_comfort(samples) else {
+    let (rule, reads) = record_ndp_reads(HourlyRule::read);
+    let Some(outcome) = hourly_comfort(&rule, samples) else {
         return builder.status(CheckStatus::UnverifiedBasis).explanation(loc(
             "Provide valid hourly values and at least some occupied time.",
             "Gültige Stundenwerte und eine Nutzungsdauer größer null angeben.",
         )).build();
     };
-    let (status, note_en, note_de) = match outcome.category_ii_temperature_limits() {
-        CategoryIiTemperatureLimits::Within => (CheckStatus::Pass, "", ""),
-        CategoryIiTemperatureLimits::Outside => (CheckStatus::Fail, "", ""),
+    let (status, note_en, note_de) = match outcome.category_ii_temperature_limits(&rule) {
+        CategoryIiTemperatureLimits::Within => (CheckStatus::Pass, String::new(), String::new()),
+        CategoryIiTemperatureLimits::Outside => (CheckStatus::Fail, String::new(), String::new()),
         CategoryIiTemperatureLimits::DurationBoundary => (
             CheckStatus::UnverifiedBasis,
-            " Confirm the interpretation at exactly 1% occupied time.",
-            " Die Auslegung bei genau 1 % der Nutzungszeit bestätigen.",
+            format!(" Confirm the interpretation at exactly {}% occupied time.", rule.exceedance_share_percent),
+            format!(" Die Auslegung bei genau {} % der Nutzungszeit bestätigen.", semio_s_plugin_norm_compliance::german_number(rule.exceedance_share_percent)),
         ),
     };
     let occupied = outcome.occupied_hours;
-    let hours = occupied / 100.0;
-    let allowance = outcome.category_ii_degree_hour_allowance();
+    let hours = rule.allowed_hours(occupied);
+    let allowance = rule.allowed_degree_hours(occupied);
+    let departure = rule.departure_max_k;
     let cold = outcome.colder;
     let warm = outcome.warmer;
     builder.status(status).explanation(loc(
-        format!("Occupied {occupied:.2} h. Cold: {:.2} h, {:.2} K·h, max {:.2} K. Warm: {:.2} h, {:.2} K·h, max {:.2} K. Each limit: {hours:.2} h and {allowance:.2} K·h, max 2 K.{note_en}", cold.hours, cold.degree_hours, cold.greatest_k, warm.hours, warm.degree_hours, warm.greatest_k),
-        format!("Nutzung {occupied:.2} h. Zu kalt: {:.2} h, {:.2} K·h, max. {:.2} K. Zu warm: {:.2} h, {:.2} K·h, max. {:.2} K. Jeweilige Grenze: {hours:.2} h und {allowance:.2} K·h, max. 2 K.{note_de}", cold.hours, cold.degree_hours, cold.greatest_k, warm.hours, warm.degree_hours, warm.greatest_k),
-    )).build()
+        format!("Occupied {occupied:.2} h. Cold: {:.2} h, {:.2} K·h, max {:.2} K. Warm: {:.2} h, {:.2} K·h, max {:.2} K. Each limit: {hours:.2} h and {allowance:.2} K·h, max {departure} K.{note_en}", cold.hours, cold.degree_hours, cold.greatest_k, warm.hours, warm.degree_hours, warm.greatest_k),
+        format!("Nutzung {} h. Zu kalt: {} h, {} K·h, max. {} K. Zu warm: {} h, {} K·h, max. {} K. Jeweilige Grenze: {} h und {} K·h, max. {} K.{note_de}", semio_s_plugin_norm_compliance::german_number(format_args!("{occupied:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", cold.hours)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", cold.degree_hours)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", cold.greatest_k)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", warm.hours)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", warm.degree_hours)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", warm.greatest_k)), semio_s_plugin_norm_compliance::german_number(format_args!("{hours:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{allowance:.2}")), semio_s_plugin_norm_compliance::german_number(departure)),
+    )).build().citing(&reads)
 }

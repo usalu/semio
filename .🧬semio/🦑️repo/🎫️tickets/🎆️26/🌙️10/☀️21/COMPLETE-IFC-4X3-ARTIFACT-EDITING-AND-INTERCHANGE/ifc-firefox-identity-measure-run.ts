@@ -1,0 +1,6 @@
+/** 🧪 Add one private case to the existing isolated Firefox driver without changing it. */
+import {readFileSync} from 'node:fs';
+import {dirname,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {plugin} from 'bun';
+const file=resolve(import.meta.dirname,'ifc-firefox-bidi-smoke.mjs'),original=readFileSync(file,'utf8'),anchor='  await snapshot();\n  console.log(JSON.stringify({modalHistory',evaluate='const evaluate=async expression=>{const result=await command(';if(original.split(anchor).length!==2||original.split(evaluate).length!==2)throw Error('Firefox driver anchor');const insert='  const identityMeasure=await followup("--identity-measure",async controls=>(await import("./ifc-firefox-identity-measure.mjs")).checkIdentityMeasurement(controls));\n  console.log(JSON.stringify({identityMeasure}));\n';const content=original.replace(anchor,insert+anchor).replace(evaluate,'const evaluate=async expression=>{console.log("firefox-eval",expression);const result=await command(');process.argv.push('--identity-measure');plugin({name:'identity-firefox-driver',setup(builder){builder.onLoad({filter:/ifc-firefox-bidi-smoke\.mjs$/},()=>({contents:content,loader:'js',resolveDir:dirname(file)}))}});await import(pathToFileURL(file).href);

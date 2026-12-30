@@ -1,0 +1,41 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📒️time-travel-ledger/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⏪️time-travel/📒️time-travel-ledger/🦀️.rs
+@@ -558,8 +558,17 @@
+         Some(protocol::PresenceHistoryEdit { mutation_id, stage, drafts: u32::try_from(session.accepted.len()).unwrap_or(u32::MAX) })
+     }
+ 
+-    /// 🪧️ The plain-data view the history panel and the history wire read; `None` while inactive.
++    /// 🪧️ The plain-data view the history panel reads, with one row per draft input; `None` while inactive.
+     pub fn panel(&self) -> Option<TimeTravelPanel> {
++        self.panel_with(true)
++    }
++
++    /// 🧾️ [`Self::panel`] without the input rows: what the history wire reads on every progress refresh, whatever the size of the draft.
++    pub fn outline(&self) -> Option<TimeTravelPanel> {
++        self.panel_with(false)
++    }
++
++    fn panel_with(&self, rows: bool) -> Option<TimeTravelPanel> {
+         let status = self.status()?;
+         let session = &self.session;
+         let outcomes = session.report.as_ref().map(|report| report.outcomes.iter().map(|outcome| (outcome.mutation_id.0.clone(), outcome.clone())).collect()).unwrap_or_default();
+@@ -572,7 +581,7 @@
+         let editor = self.editor.as_ref().map(|editor| TimeTravelEditorPanel {
+             target: editor.target.0.clone(),
+             label: editor.label.clone(),
+-            rows: time_travel_input_rows(&editor.inputs, &editor.value),
++            rows: if rows { time_travel_input_rows(&editor.inputs, &editor.value) } else { Vec::new() },
+             editable: editor.schema.is_some(),
+             inputs_refused: editor.inputs_refused.as_ref().map(|error| error.detail.clone()),
+             withdrawn: session.pending.as_ref().is_some_and(|pending| pending.replacement == protocol::InputReplacement::Withdrawn),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/📜️history-view/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/📜️history-view/🦀️.rs
+@@ -245,7 +245,7 @@
+         self.refresh_cache().await?;
+         let history = std::sync::Arc::clone(&self.history.cache.as_ref().expect("history cache refreshed").3);
+         let dirty = std::mem::take(&mut self.history.history_dirty_sequences);
+-        let time_travel = self.time_travel.panel();
++        let time_travel = self.time_travel.outline();
+         let rows: Vec<&CommandView> = match snapshot {
+             true => history.commands.iter().collect(),
+             false => {

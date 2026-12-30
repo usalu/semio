@@ -1,0 +1,6 @@
+{
+  "ChangeDerailmentAssumedForce": {
+    "id": "derailment-1",
+    "newAssumedForce": -1.0
+  }
+}

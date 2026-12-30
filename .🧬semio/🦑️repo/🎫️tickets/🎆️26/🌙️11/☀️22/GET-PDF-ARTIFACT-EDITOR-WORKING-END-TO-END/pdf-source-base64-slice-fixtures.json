@@ -1,0 +1,27 @@
+[
+  {
+    "name": "plain base64",
+    "wire": "JVBERi0xLjc=",
+    "encoded": "JVBERi0xLjc="
+  },
+  {
+    "name": "PDF data URL",
+    "wire": "data:application/pdf;base64,JVBERi0xLjc=",
+    "encoded": "JVBERi0xLjc="
+  },
+  {
+    "name": "outer whitespace",
+    "wire": " \tJVBERi0xLjc=\r\n",
+    "encoded": "JVBERi0xLjc="
+  },
+  {
+    "name": "whitespace around encoded data",
+    "wire": "data:application/pdf;base64,\t JVBERi0xLjc= \r\n",
+    "encoded": "JVBERi0xLjc="
+  },
+  {
+    "name": "empty data URL",
+    "wire": "data:application/pdf;base64,\t",
+    "encoded": ""
+  }
+]

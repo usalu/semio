@@ -1,0 +1,14 @@
+{
+  "schema": "draw.canvas-viewport-command.contract.v1",
+  "proposedAction": "canvasViewport",
+  "cases": [
+    {"payload":{"cssWidth":800,"cssHeight":600,"dpr":2},"accepted":true},
+    {"payload":{"cssWidth":0,"cssHeight":600,"dpr":2},"accepted":false},
+    {"payload":{"cssWidth":800,"cssHeight":-1,"dpr":2},"accepted":false},
+    {"payload":{"cssWidth":800,"cssHeight":600,"dpr":0},"accepted":false},
+    {"payload":{"cssWidth":800,"cssHeight":600},"accepted":false},
+    {"payload":{"cssWidth":800,"cssHeight":600,"dpr":2,"other":1},"accepted":false},
+    {"payload":{"cssWidth":"800","cssHeight":600,"dpr":2},"accepted":false},
+    {"payload":{"cssWidth":800,"cssHeight":600,"dpr":null},"accepted":false}
+  ]
+}

@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';
+const revisionA='01'.repeat(32),revisionB='01'.repeat(31)+'02';
+function run(events,atomic){let revision=revisionA,generation=7,live=true,token=null,published=false;for(const e of events){if(e==='confirm')token={revision,generation};else if(e==='mutate'){revision=revisionB;generation++}else if(e==='close')live=false;else if(e==='publish')published=Boolean(token&&(!atomic||(live&&token.revision===revision&&token.generation===generation)));}return published}
+const cases=[{steps:['confirm','mutate','publish'],unsafe:true,safe:false},{steps:['confirm','close','publish'],unsafe:true,safe:false},{steps:['confirm','publish','mutate'],unsafe:true,safe:true}];for(const c of cases){assert.equal(run(c.steps,false),c.unsafe);assert.equal(run(c.steps,true),c.safe)}console.log('3 publication interleavings matched the explicit boundary model');

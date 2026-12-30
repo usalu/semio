@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "phase",
+      "disposeGeneration",
+      "result",
+      "sourceClosed",
+      "unadopted"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "phase": {
+        "enum": [
+          "before",
+          "after",
+          "throw"
+        ]
+      },
+      "disposeGeneration": {
+        "enum": [
+          "current",
+          "stale"
+        ]
+      },
+      "result": {
+        "type": "boolean"
+      },
+      "sourceClosed": {
+        "type": "boolean"
+      },
+      "unadopted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🦀️.rs
+@@ -80,6 +80,16 @@
+     (!cancelled()).then_some(snapshot)
+ }
+ 
++/// ➗️ How the spare memory is made up: available memory less the light lane, the compressed and swap charge, the floor, what is reserved but not yet resident and what the managed budget withholds.
++fn spare_terms(language:&str,available:i64,evaluation:&Value,spare:&str)->String {
++    let messages=&host_capacity::SCHEMA["definitions"]["Messages"]["const"][language];
++    let term=|key:&str,megabytes:i64|if megabytes==0{String::new()}else{counted(&messages[key],&json!({"megabytes":megabytes}))};
++    let [floor,held,headroom,lane,charge]=["floorMegabytes","unrealizedMegabytes","headroomMegabytes","laneMegabytes","chargedMegabytes"].map(|key|integer(&evaluation[key]));
++    let budget=if evaluation["binding"]=="budget"{available-lane-charge-floor-held-headroom}else{0};
++    counted(&messages["spareTerms"],&json!({"spare":spare,"available":available,"floor":floor,"held":held,
++        "lane":term("waitingLane",lane),"charge":term("waitingCharge",charge),"budget":term("waitingBudget",budget)}))
++}
++
+ /// 🔝️ The lines the machine observation alone answers, so a reader sees them while the rest is still being read.
+ pub(super) fn head(snapshot:&Value,warden:&Value,disk:&Value,language:&str,now:u64,line:&mut LineSink<'_>)->Option<()> {
+     let host=&snapshot["host"];
+@@ -96,6 +106,7 @@
+         "floor":evaluation["floorMegabytes"],"spare":spare,"pressure":pressure,
+         "swap":swap,"load":load,"files":present(&host["openFiles"],unknown),
+         "grants":rows(&snapshot["grants"]).len(),"waiters":rows(&snapshot["waiters"]).len()})))?;
++    line(spare_terms(language,integer(&host["availableMegabytes"]),evaluation,&spare))?;
+     if host["counters"]=="partial" {
+         line(say("countersPartial",json!({"platform":host["platform"],"reason":if language=="de"{"Probe fehlgeschlagen"}else{"probe failed"}})))?;
+     }
+@@ -112,6 +123,9 @@
+     let waiters=rows(&report["waiters"]);
+     if !report["sealed"].is_null(){for row in sealed::lines(&report["sealed"],language,now){line(row)?;}}
+     let idle:std::collections::HashMap<_,_>=rows(&report["idleGrants"]).iter().map(|row|(text(&row["id"]),row)).collect();
++    let charges=report["evaluation"].get("grantCharges");
++    let committed:std::collections::HashMap<_,_>=charges.map(|charges|rows(&charges["rows"])).unwrap_or_default().iter().map(|row|(text(&row["id"]),&row["committedMegabytes"])).collect();
++    let uncharged=if charges.is_some(){json!(0)}else{json!(unknown)};
+     for grant in grants {
+         if cancelled(){return None;}
+         if let Some(foreign)=grant.get("foreign") {
+@@ -128,7 +142,7 @@
+             else if grant["observedMegabytes"].is_null(){messages["unobserved"].clone()}
+             else{json!(say("observed",json!({"megabytes":grant["observedMegabytes"]})))};
+         let mut row=say(key,json!({"id":grant["id"],"operation":grant["operation"],"jobs":grant["jobs"],"cpu":grant["cpu"],
+-            "reserved":grant["reservedMegabytes"],"observed":observed,"pid":grant["pid"],
++            "reserved":grant["reservedMegabytes"],"committed":committed.get(text(&grant["id"])).copied().unwrap_or(&uncharged),"observed":observed,"pid":grant["pid"],
+             "idle":lasted(language,(integer(&status["idleMilliseconds"])+500)/1000),"charged":status.get("chargedMegabytes").unwrap_or(&grant["reservedMegabytes"]),
+             "seconds":lasted(language,seconds(now,grant.get("lentSinceMs").unwrap_or(&grant["admittedAtMs"])))}));
+         if let Some(phase)=grant["phase"].as_str(){row.push_str(&format!(" [{phase}]"));}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🦀️.rs
+@@ -298,7 +298,7 @@
+     std::thread::scope(|scope|{
+         let sealed=matches!(mode,Mode::Text|Mode::Json).then(||scope.spawn(||status::sealed_state(root,&||stop.load(Ordering::Relaxed)||start.elapsed()>=deadline)));
+         let answer=(||{
+-            let source=match observe_with_policy(&directory,&policy,&env,&cancelled,mode==Mode::Charges){Ok(source)=>source?,Err(code)=>return Some(code)};
++            let source=match observe_with_policy(&directory,&policy,&env,&cancelled,matches!(mode,Mode::Charges|Mode::Text|Mode::Json)){Ok(source)=>source?,Err(code)=>return Some(code)};
+             let now=session_store::now();
+             let joined=move||sealed.and_then(|sealed|sealed.join().ok().flatten());
+             match mode {
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+@@ -261,8 +261,8 @@
+     let at=now();
+     let warden=warden_state(directory,at);
+     let host_for_decision=decision::with_unmanaged(&host,&grants);
+-    let evaluate=if charges {decision::evaluate_with_charges} else {decision::evaluate};
+-    let evaluation=evaluate(policy,&host_for_decision,&grants,&waiters,at as f64,cancelled)?;
++    let detailed=if charges {decision::evaluate_with_charges(policy,&host_for_decision,&grants,&waiters,at as f64,cancelled)} else {None};
++    let evaluation=match detailed {Some(evaluation)=>evaluation,None=>decision::evaluate(policy,&host_for_decision,&grants,&waiters,at as f64,cancelled)?};
+     Some(Observation{snapshot:json!({"host":host,"grants":grants,"waiters":waiters,"evaluation":evaluation}),warden})
+ }
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧪️tests/physical-charges.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧪️tests/physical-charges.rs
+@@ -28,3 +28,16 @@
+     assert!(evaluate_with_charges(policy, &host, &oversized, &[], now, &|| false).is_none());
+     assert!(evaluate_with_charges(policy, &host, &[], &[], now, &|| true).is_none());
+ }
++
++#[test]
++fn each_grant_is_charged_as_the_shared_cases_say() {
++    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/💶️charge-line/🔣️.json")).unwrap();
++    let build: Value = serde_json::from_str(include_str!("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json")).unwrap();
++    let now = fixture["now"].as_f64().unwrap();
++    for case in fixture["charges"].as_array().unwrap() {
++        let observed = evaluate_with_charges(&build["hostCapacity"], &fixture["host"], case["ledger"].as_array().unwrap(), &[], now, &|| false).unwrap();
++        let rows: Vec<Value> = observed["grantCharges"]["rows"].as_array().unwrap().iter()
++            .map(|row| json!([row["id"], row["reservedMegabytes"], row["creditedMegabytes"], row["committedMegabytes"], row["unrealizedMegabytes"]])).collect();
++        assert_eq!(json!(rows), case["rows"], "{}", case["name"]);
++    }
++}

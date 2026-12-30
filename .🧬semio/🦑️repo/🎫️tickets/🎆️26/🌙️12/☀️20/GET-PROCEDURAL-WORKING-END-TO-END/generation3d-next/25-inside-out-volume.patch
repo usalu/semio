@@ -1,0 +1,458 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️solid-mass-properties/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️solid-mass-properties/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️solid-mass-properties/🦀️.rs	2026-12-22 23:45:40
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️solid-mass-properties/🦀️.rs	2026-12-22 23:45:40
+@@ -3,23 +3,24 @@
+ use super::*;
+ 
+ // #region 🔖️Solid
+-/// 📐 Enclosed volume of `solid` via divergence theorem surface quadrature (`V = (1/3) ∫ P·n dA`); a solid whose normals point inward is refused.
++/// 📐 Enclosed volume of `solid` via divergence theorem surface quadrature (`V = (1/3) ∫ P·n dA`), as a magnitude.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn solid_volume(body: &Body, solid: SolidId, chord_tol: f64) -> Result<f64, KernelError> {
++    solid_volume_oriented(body, solid, chord_tol).map(|(volume, _)| volume)
++}
++
++/// 📐 [`solid_volume`] and whether the solid is inside out ([`INSIDE_OUT`]).
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn solid_volume_oriented(body: &Body, solid: SolidId, chord_tol: f64) -> Result<(f64, bool), KernelError> {
+     if let Some((_, radius, outward)) = full_sphere(body, solid) {
+-        require_outward(if outward { 1.0 } else { -1.0 })?;
+-        return Ok(4.0 / 3.0 * std::f64::consts::PI * radius * radius * radius);
++        return Ok((4.0 / 3.0 * std::f64::consts::PI * radius * radius * radius, !outward));
+     }
+     let signed = solid_signed_volume(body, solid, chord_tol)?;
+-    require_outward(signed)?;
+-    Ok(signed.abs())
++    Ok((signed.abs(), points_inward(signed)))
+ }
+ 
+-fn require_outward(signed_volume: f64) -> Result<(), KernelError> {
+-    if signed_volume < -1e-12 {
+-        return Err(KernelError::InvalidInput(INVERTED_SOLID.to_string()));
+-    }
+-    Ok(())
++fn points_inward(signed_volume: f64) -> bool {
++    signed_volume < -1e-12
+ }
+ 
+ /// 📐 Raw signed volume (no `.abs()`, no analytic fast path) — negative when the solid's outer
+@@ -116,8 +117,8 @@
+     if let Some(mp) = try_analytic_sphere_mass(body, solid)? {
+         return Ok((mp, mp.centroid));
+     }
+-    if let Some(mp) = try_analytic_box_properties(body, solid) {
+-        require_outward(solid_signed_volume(body, solid, 1e-2)?)?;
++    if let Some(mut mp) = try_analytic_box_properties(body, solid) {
++        mp.inside_out = points_inward(solid_signed_volume(body, solid, 1e-2)?);
+         return Ok((mp, mp.centroid));
+     }
+     let faces = body.solid_faces(solid);
+@@ -156,24 +157,24 @@
+     (area.abs() > 1e-300).then(|| Pnt3::new(totals[IDX_AMX] / area, totals[IDX_AMY] / area, totals[IDX_AMZ] / area))
+ }
+ 
+-/// 📏 Volume, centroid and centroid inertia held in `totals`; a net-inward orientation is refused.
++/// 📏 Volume, centroid and centroid inertia held in `totals`; a net-inward orientation gives the same magnitudes and sets `inside_out`.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn mass_from_moments(totals: &[f64; MOMENT_COMPONENTS], err: f64) -> Result<MassProperties, KernelError> {
+     let vol_raw = totals[IDX_VOL];
+     if vol_raw.abs() < 1e-15 {
+         return Err(KernelError::InvalidInput("solid has zero volume".into()));
+     }
+-    require_outward(vol_raw)?;
+     let volume = vol_raw.abs();
++    let sign = vol_raw.signum();
+     let cx = totals[IDX_MX] / vol_raw;
+     let cy = totals[IDX_MY] / vol_raw;
+     let cz = totals[IDX_MZ] / vol_raw;
+-    let jxx2 = totals[IDX_JXX2];
+-    let jyy2 = totals[IDX_JYY2];
+-    let jzz2 = totals[IDX_JZZ2];
+-    let jxy = totals[IDX_JXY];
+-    let jxz = totals[IDX_JXZ];
+-    let jyz = totals[IDX_JYZ];
++    let jxx2 = sign * totals[IDX_JXX2];
++    let jyy2 = sign * totals[IDX_JYY2];
++    let jzz2 = sign * totals[IDX_JZZ2];
++    let jxy = sign * totals[IDX_JXY];
++    let jxz = sign * totals[IDX_JXZ];
++    let jyz = sign * totals[IDX_JYZ];
+     let ixx = jyy2 + jzz2 - volume * (cy * cy + cz * cz);
+     let iyy = jxx2 + jzz2 - volume * (cx * cx + cz * cz);
+     let izz = jxx2 + jyy2 - volume * (cx * cx + cy * cy);
+@@ -181,7 +182,7 @@
+     let ixz = jxz - volume * cx * cz;
+     let iyz = jyz - volume * cy * cz;
+     let error_estimate = if volume > 1e-12 { err / volume } else { err };
+-    Ok(MassProperties { volume, area: totals[IDX_AREA], centroid: Pnt3::new(cx, cy, cz), inertia: [[ixx, -ixy, -ixz], [-ixy, iyy, -iyz], [-ixz, -iyz, izz]], error_estimate })
++    Ok(MassProperties { volume, area: totals[IDX_AREA], centroid: Pnt3::new(cx, cy, cz), inertia: [[ixx, -ixy, -ixz], [-ixy, iyy, -iyz], [-ixz, -iyz, izz]], error_estimate, inside_out: points_inward(vol_raw) })
+ }
+ 
+ /// 📏 A face's trimmed surface-integral moments (outer loop minus each inner/hole loop), used
+@@ -222,11 +223,10 @@
+     let Some((center, r, outward)) = full_sphere(body, solid) else {
+         return Ok(None);
+     };
+-    require_outward(if outward { 1.0 } else { -1.0 })?;
+     let volume = 4.0 / 3.0 * std::f64::consts::PI * r * r * r;
+     let area = 4.0 * std::f64::consts::PI * r * r;
+     let i = 2.0 / 5.0 * volume * r * r;
+-    Ok(Some(MassProperties { volume, area, centroid: center, inertia: [[i, 0.0, 0.0], [0.0, i, 0.0], [0.0, 0.0, i]], error_estimate: 0.0 }))
++    Ok(Some(MassProperties { volume, area, centroid: center, inertia: [[i, 0.0, 0.0], [0.0, i, 0.0], [0.0, 0.0, i]], error_estimate: 0.0, inside_out: !outward }))
+ }
+ 
+ /// 📏 Exact closed-form mass properties when `solid` is exactly one rectangular box: 6 planar
+@@ -294,7 +294,7 @@
+     let r = [[ux.x, uy.x, uz.x], [ux.y, uy.y, uz.y], [ux.z, uy.z, uz.z]];
+     let i_local = [[ixx_local, 0.0, 0.0], [0.0, iyy_local, 0.0], [0.0, 0.0, izz_local]];
+     let inertia = rotate_inertia(&r, &i_local);
+-    Some(MassProperties { volume, area, centroid, inertia, error_estimate: 0.0 })
++    Some(MassProperties { volume, area, centroid, inertia, error_estimate: 0.0, inside_out: false })
+ }
+ 
+ /// 📏 `R * I_local * Rᵀ` — rotates a diagonal local-axis inertia tensor into world axes.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs	2026-12-22 23:45:40
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs	2026-12-22 23:45:40
+@@ -38,6 +38,8 @@
+     pub centroid: Pnt3,
+     pub inertia: [[f64; 3]; 3],
+     pub error_estimate: f64,
++    /// 🙃️ The face normals point inward ([`INSIDE_OUT`]): volume, centroid and inertia are those of the enclosed space.
++    pub inside_out: bool,
+ }
+ 
+ /// 🚫️ A typed measurement refusal: a stable code and its English and German texts.
+@@ -54,9 +56,17 @@
+     }
+ }
+ 
+-/// 🙃️ The solid's face normals point inward.
+-pub const INVERTED_SOLID: Refusal = Refusal { code: "brep.measure.inverted-solid", en: "the solid is inside out: its signed volume is negative", de: "der Volumenkörper ist umgestülpt: sein vorzeichenbehaftetes Volumen ist negativ" };
++/// 🔧️ A typed statement about what a measurement adjusted: a stable code and its English and German texts.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Adjustment {
++    pub code: &'static str,
++    pub en: &'static str,
++    pub de: &'static str,
++}
+ 
++/// 🙃️ The solid's face normals point inward, and its magnitude was measured.
++pub const INSIDE_OUT: Adjustment = Adjustment { code: "brep.measure.inside-out", en: "The solid is inside out: the magnitude of its volume was measured", de: "Der Volumenkörper ist umgestülpt: Gemessen wurde der Betrag seines Volumens" };
++
+ /// 📏️ No exact distance exists for this pair of curved solids.
+ pub const CURVED_DISTANCE: Refusal = Refusal { code: "brep.measure.distance-unsupported", en: "an exact distance needs planar solids with straight edges or full spheres", de: "ein exakter Abstand erfordert ebenflächige Körper mit geraden Kanten oder Vollkugeln" };
+ 
+@@ -64,7 +74,7 @@
+ 
+ #[path = "📐️solid-mass-properties/🦀️.rs"]
+ mod solid_measures;
+-pub use solid_measures::{area_centroid_from_moments, area_from_moments, faces_moments, mass_from_moments, shell_signed_volume, solid_bounding_box, solid_center_of_mass, solid_mass_properties, solid_mass_with_area_centroid, solid_signed_volume, solid_surface_area, solid_volume};
++pub use solid_measures::{area_centroid_from_moments, area_from_moments, faces_moments, mass_from_moments, shell_signed_volume, solid_bounding_box, solid_center_of_mass, solid_mass_properties, solid_mass_with_area_centroid, solid_signed_volume, solid_surface_area, solid_volume, solid_volume_oriented};
+ 
+ #[path = "📍️face-edge-and-solid-distance/🦀️.rs"]
+ mod face_edge_and_solid_distance;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🛞️mass/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🛞️mass/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🛞️mass/🦀️.rs	2026-12-22 23:45:40
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🛞️mass/🦀️.rs	2026-12-22 23:45:40
+@@ -17,6 +17,8 @@
+     pub inertia: [[f64; 3]; 3],
+     pub principal: PrincipalInertia,
+     pub error_estimate: f64,
++    /// 🙃️ At least one measured solid or closed shell is inside out.
++    pub inside_out: bool,
+ }
+ 
+ /// ⚖️ What a shape weighs: its boundary area, and its enclosed mass when it encloses volume.
+@@ -30,7 +32,7 @@
+ 
+ fn volumetric(mass: &MassProperties) -> VolumetricMass {
+     let centroid = [mass.centroid.x, mass.centroid.y, mass.centroid.z];
+-    VolumetricMass { volume: mass.volume, centroid, inertia: mass.inertia, principal: principal_inertia(mass.inertia), error_estimate: mass.error_estimate }
++    VolumetricMass { volume: mass.volume, centroid, inertia: mass.inertia, principal: principal_inertia(mass.inertia), error_estimate: mass.error_estimate, inside_out: mass.inside_out }
+ }
+ 
+ /// 🏋️ Mass properties of `scope` integrated over its trimmed faces with relative tolerance `tolerance`.
+@@ -45,8 +47,10 @@
+             let mut pieces = Vec::new();
+             let (mut area, mut area_moment) = (0.0, [0.0; 3]);
+             let mut error = 0.0;
++            let mut inside_out = false;
+             for &solid in &members.solids {
+                 let (mass, centroid) = solid_mass_with_area_centroid(body, solid, tolerance)?;
++                inside_out |= mass.inside_out;
+                 area += mass.area;
+                 area_moment = [area_moment[0] + mass.area * centroid.x, area_moment[1] + mass.area * centroid.y, area_moment[2] + mass.area * centroid.z];
+                 error += mass.error_estimate * mass.volume;
+@@ -54,7 +58,7 @@
+             }
+             let whole = combine(&pieces).ok_or_else(|| KernelError::InvalidInput("shape has no volume".into()))?;
+             let area_centroid = (area > 0.0).then(|| [area_moment[0] / area, area_moment[1] / area, area_moment[2] / area]);
+-            let merged = VolumetricMass { volume: whole.mass, centroid: whole.centroid, inertia: whole.about_centroid, principal: principal_inertia(whole.about_centroid), error_estimate: error / whole.mass };
++            let merged = VolumetricMass { volume: whole.mass, centroid: whole.centroid, inertia: whole.about_centroid, principal: principal_inertia(whole.about_centroid), error_estimate: error / whole.mass, inside_out };
+             Ok(ShapeMassProperties { area, area_centroid, volumetric: Some(merged) })
+         }
+         ShapeKind::Shell | ShapeKind::Face => {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.rs	2026-12-22 23:45:40
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.rs	2026-12-22 23:45:54
+@@ -2,7 +2,7 @@
+ 
+ use semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_sphere, make_torus};
+ use semio_framework_3d_brep_construction::transform::transform_solid_in_place;
+-use semio_framework_3d_brep_queries::mass_properties::{distance_solid_solid, solid_bounding_box, solid_mass_properties, solid_volume};
++use semio_framework_3d_brep_queries::mass_properties::{distance_solid_solid, solid_bounding_box, solid_mass_properties, solid_volume, solid_volume_oriented};
+ use semio_framework_3d_brep_representation::arena::SolidId;
+ use semio_framework_3d_brep_representation::topology::history::OpRecorder;
+ use semio_framework_3d_brep_representation::topology::Body;
+@@ -80,23 +80,38 @@
+ }
+ 
+ #[test]
+-fn inverted_and_unsupported_solids_are_refused_by_code() {
++fn unsupported_solids_are_refused_by_code() {
+     for case in fixture()["refusals"].as_array().unwrap() {
+         let mut body = Body::new();
+         let solid = build(&mut body, &case["shape"]);
+         let code = case["code"].as_str().unwrap();
+-        let errors = if case["other"].is_null() {
+-            for face in body.solid_faces(solid) {
+-                let face = body.faces.get_mut(face).unwrap();
+-                face.flipped = !face.flipped;
+-            }
+-            vec![solid_volume(&body, solid, 1e-6).unwrap_err().to_string(), solid_mass_properties(&body, solid, 1e-4).unwrap_err().to_string()]
+-        } else {
+-            let other = build(&mut body, &case["other"]);
+-            vec![distance_solid_solid(&body, solid, other).unwrap_err().to_string()]
+-        };
+-        for error in errors {
+-            assert!(error.contains(code) && error.contains(" / "), "{}: {error}", case["name"]);
++        let other = build(&mut body, &case["other"]);
++        let error = distance_solid_solid(&body, solid, other).unwrap_err().to_string();
++        assert!(error.contains(code) && error.contains(" / "), "{}: {error}", case["name"]);
++    }
++}
++
++#[test]
++fn inside_out_solids_measure_their_magnitude_and_say_so() {
++    let data = fixture();
++    let tolerance = number(&data["insideOutTolerance"]);
++    for case in data["insideOut"].as_array().unwrap() {
++        let mut body = Body::new();
++        let solid = build(&mut body, &case["shape"]);
++        for face in body.solid_faces(solid) {
++            let face = body.faces.get_mut(face).unwrap();
++            face.flipped = !face.flipped;
++        }
++        let close = |actual: f64, expected: f64| assert!((actual - expected).abs() < tolerance * expected.abs().max(1.0), "{}: {actual} != {expected}", case["name"]);
++        let (volume, inside_out) = solid_volume_oriented(&body, solid, 1e-6).unwrap();
++        assert!(inside_out, "{}", case["name"]);
++        close(volume, number(&case["volume"]));
++        let mass = solid_mass_properties(&body, solid, 1e-6).unwrap();
++        assert!(mass.inside_out, "{}", case["name"]);
++        close(mass.volume, number(&case["volume"]));
++        for axis in 0..3 {
++            close(mass.centroid.to_array()[axis], number(&case["centroid"][axis]));
++            close(mass.inertia[axis][axis], number(&case["inertia"][axis]));
+         }
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.test.ts	2026-12-22 23:45:40
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🔬️unit/📏️measurement-laws.test.ts	2026-12-22 23:45:54
+@@ -1,6 +1,6 @@
+ import { expect, test } from "bun:test";
+ import loadManifold, { type Manifold } from "manifold-3d";
+-import { Box3, Matrix4, Sphere, Vector3 } from "three";
++import { Box3, BoxGeometry, CylinderGeometry, Matrix4, Sphere, SphereGeometry, Vector3 } from "three";
+ import fixture from "../🧫️fixtures/measurement-laws.json";
+ 
+ const wasm = await loadManifold();
+@@ -68,5 +68,30 @@
+       measured = Math.max(0, region.distanceToPoint(ball(probe).center) - probe.radius!);
+     }
+     expect(measured, name).toBeCloseTo(distance, 9);
++  }
++});
++
++test("three.js meshes wound inward confirm the inside-out magnitudes and centroids", () => {
++  for (const { name, shape, volume, centroid } of fixture.insideOut) {
++    const geometry = shape.kind === "box"
++      ? new BoxGeometry(...(shape.size as [number, number, number])).translate(shape.size![0] / 2, shape.size![1] / 2, shape.size![2] / 2)
++      : shape.kind === "sphere"
++        ? new SphereGeometry(shape.radius, 256, 128)
++        : new CylinderGeometry(shape.radius, shape.radius, shape.height, 512).rotateX(Math.PI / 2).translate(0, 0, shape.height! / 2);
++    const mesh = geometry.toNonIndexed();
++    const position = mesh.getAttribute("position");
++    let signed = 0;
++    const moment = new Vector3();
++    for (let i = 0; i < position.count; i += 3) {
++      const [a, c, b] = [0, 1, 2].map((corner) => new Vector3().fromBufferAttribute(position, i + corner));
++      const tetrahedron = a.dot(b.clone().cross(c)) / 6;
++      signed += tetrahedron;
++      moment.addScaledVector(a.add(b).add(c), tetrahedron / 4);
++    }
++    expect(signed, name).toBeLessThan(0);
++    expect(Math.abs(Math.abs(signed) / volume - 1), name).toBeLessThan(1e-3);
++    expect(moment.divideScalar(signed).distanceTo(new Vector3().fromArray(centroid)), name).toBeLessThan(1e-3);
++    geometry.dispose();
++    mesh.dispose();
+   }
+ });
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json	2026-12-22 23:45:40
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🧪️tests/🧫️fixtures/measurement-laws.json	2026-12-22 23:45:54
+@@ -759,14 +759,29 @@
+  ],
+  "refusals": [
+   {
+-   "name": "inverted box volume",
+-   "code": "brep.measure.inverted-solid",
++   "name": "cylinder distance",
++   "code": "brep.measure.distance-unsupported",
+    "shape": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
++    "rotate": [
++     0,
++     0,
++     0
++    ],
++    "translate": [
++     0,
++     0,
++     0
++    ]
++   },
++   "other": {
+     "kind": "box",
+     "size": [
+-     2,
+-     3,
+-     4
++     1,
++     1,
++     1
+     ],
+     "rotate": [
+      0,
+@@ -774,18 +789,23 @@
+      0
+     ],
+     "translate": [
++     5,
+      0,
+-     0,
+      0
+     ]
+    }
+-  },
++  }
++ ],
++ "insideOut": [
+   {
+-   "name": "inverted sphere volume",
+-   "code": "brep.measure.inverted-solid",
++   "name": "inside-out box",
+    "shape": {
+-    "kind": "sphere",
+-    "radius": 2,
++    "kind": "box",
++    "size": [
++     2,
++     3,
++     4
++    ],
+     "rotate": [
+      0,
+      0,
+@@ -796,15 +816,24 @@
+      0,
+      0
+     ]
+-   }
++   },
++   "volume": 24,
++   "centroid": [
++    1,
++    1.5,
++    2
++   ],
++   "inertia": [
++    50.0,
++    40.0,
++    26.0
++   ]
+   },
+   {
+-   "name": "cylinder distance",
+-   "code": "brep.measure.distance-unsupported",
++   "name": "inside-out sphere",
+    "shape": {
+-    "kind": "cylinder",
+-    "radius": 1,
+-    "height": 2,
++    "kind": "sphere",
++    "radius": 2,
+     "rotate": [
+      0,
+      0,
+@@ -816,24 +845,47 @@
+      0
+     ]
+    },
+-   "other": {
+-    "kind": "box",
+-    "size": [
+-     1,
+-     1,
+-     1
+-    ],
++   "volume": 33.510321638291124,
++   "centroid": [
++    0,
++    0,
++    0
++   ],
++   "inertia": [
++    53.6165146212658,
++    53.6165146212658,
++    53.6165146212658
++   ]
++  },
++  {
++   "name": "inside-out cylinder",
++   "shape": {
++    "kind": "cylinder",
++    "radius": 1,
++    "height": 2,
+     "rotate": [
+      0,
+      0,
+      0
+     ],
+     "translate": [
+-     5,
+      0,
++     0,
+      0
+     ]
+-   }
++   },
++   "volume": 6.283185307179586,
++   "centroid": [
++    0,
++    0,
++    1
++   ],
++   "inertia": [
++    3.665191429188092,
++    3.665191429188092,
++    3.141592653589793
++   ]
+   }
+- ]
++ ],
++ "insideOutTolerance": 0.001
+ }

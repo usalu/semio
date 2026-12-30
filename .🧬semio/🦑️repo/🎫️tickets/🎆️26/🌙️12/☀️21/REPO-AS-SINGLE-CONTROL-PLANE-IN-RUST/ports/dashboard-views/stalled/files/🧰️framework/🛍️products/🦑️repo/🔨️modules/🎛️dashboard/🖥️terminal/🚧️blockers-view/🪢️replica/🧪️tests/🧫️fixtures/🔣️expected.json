@@ -1,0 +1,107 @@
+[
+ {
+  "name": "nothing recorded",
+  "en": [],
+  "de": []
+ },
+ {
+  "name": "empty lists",
+  "en": [],
+  "de": []
+ },
+ {
+  "name": "one stalled set",
+  "en": [
+   "Sync holds back g1-server: 1 of 257 files have not arrived (path/a.ts).",
+   "To release it: repo replica sets release 1-0-g1-server"
+  ],
+  "de": [
+   "Sync hält g1-server zurück: 1 von 257 Dateien sind nicht angekommen (path/a.ts).",
+   "Zum Freigeben: repo replica sets release 1-0-g1-server"
+  ]
+ },
+ {
+  "name": "many sets and a held round",
+  "en": [
+   "Sync holds back g1-server: 1 of 257 files have not arrived (path/a.ts).",
+   "To release it: repo replica sets release 1-0-g1-server",
+   "Sync holds back g1-m03: 30 of 5000 files have not arrived (a, b, c, …).",
+   "To release it: repo replica sets release 2-0-g1-m03",
+   "Sync holds back g1-m12: 2 of 3 files have not arrived (x/y, z).",
+   "To release it: repo replica sets release 3-0-g1-m12",
+   "Sync holds a publish round of 9 files that would take back newer work of g1-m16 (a.ts, b.ts, c.ts, …).",
+   "To release it: repo replica rounds release 1766400000000-0a1b2c3d"
+  ],
+  "de": [
+   "Sync hält g1-server zurück: 1 von 257 Dateien sind nicht angekommen (path/a.ts).",
+   "Zum Freigeben: repo replica sets release 1-0-g1-server",
+   "Sync hält g1-m03 zurück: 30 von 5000 Dateien sind nicht angekommen (a, b, c, …).",
+   "Zum Freigeben: repo replica sets release 2-0-g1-m03",
+   "Sync hält g1-m12 zurück: 2 von 3 Dateien sind nicht angekommen (x/y, z).",
+   "Zum Freigeben: repo replica sets release 3-0-g1-m12",
+   "Sync hält eine Veröffentlichungsrunde mit 9 Dateien zurück, die neuere Arbeit von g1-m16 zurücknehmen würde (a.ts, b.ts,",
+   "c.ts, …).",
+   "Zum Freigeben: repo replica rounds release 1766400000000-0a1b2c3d"
+  ]
+ },
+ {
+  "name": "narrow",
+  "en": [
+   "Sync holds back",
+   "g1-server: 1 of 257",
+   "files have not arrived",
+   "(path/a.ts).",
+   "To release it: repo",
+   "replica sets release",
+   "1-0-g1-server"
+  ],
+  "de": [
+   "Sync hält g1-server",
+   "zurück: 1 von 257",
+   "Dateien sind nicht",
+   "angekommen (path/a.ts).",
+   "Zum Freigeben: repo",
+   "replica sets release",
+   "1-0-g1-server"
+  ]
+ },
+ {
+  "name": "broken JSON",
+  "en": [
+   "The sync record sets-stalled.json cannot be read; what sync holds back is",
+   "unknown."
+  ],
+  "de": [
+   "Die Sync-Aufzeichnung sets-stalled.json ist nicht lesbar; was Sync zurückhält,",
+   "ist unbekannt."
+  ]
+ },
+ {
+  "name": "unknown version beside a readable round",
+  "en": [
+   "The sync record sets-stalled.json cannot be read; what sync holds back is",
+   "unknown.",
+   "Sync holds a publish round of 9 files that would take back newer work of g1-m16",
+   "(a.ts, b.ts, c.ts, …).",
+   "To release it: repo replica rounds release 1766400000000-0a1b2c3d"
+  ],
+  "de": [
+   "Die Sync-Aufzeichnung sets-stalled.json ist nicht lesbar; was Sync zurückhält,",
+   "ist unbekannt.",
+   "Sync hält eine Veröffentlichungsrunde mit 9 Dateien zurück, die neuere Arbeit",
+   "von g1-m16 zurücknehmen würde (a.ts, b.ts, c.ts, …).",
+   "Zum Freigeben: repo replica rounds release 1766400000000-0a1b2c3d"
+  ]
+ },
+ {
+  "name": "unknown member",
+  "en": [
+   "The sync record rounds-held.json cannot be read; what sync holds back is",
+   "unknown."
+  ],
+  "de": [
+   "Die Sync-Aufzeichnung rounds-held.json ist nicht lesbar; was Sync zurückhält,",
+   "ist unbekannt."
+  ]
+ }
+]

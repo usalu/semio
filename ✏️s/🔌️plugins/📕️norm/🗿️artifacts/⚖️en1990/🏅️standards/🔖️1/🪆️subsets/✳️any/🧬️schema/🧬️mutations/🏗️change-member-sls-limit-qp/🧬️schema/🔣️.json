@@ -35,6 +35,7 @@
     },
     "newSlsLimitQp": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "SLS criterion C_d, quasi-permanent",

@@ -1,0 +1,200 @@
+[
+  {
+    "id": "normal with transparent and partial coverage",
+    "width": 3,
+    "height": 2,
+    "destination": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "mask": {
+      "left": 1,
+      "top": 0,
+      "width": 2,
+      "height": 2,
+      "values": [
+        0,
+        0.5,
+        1,
+        1
+      ]
+    },
+    "clips": [],
+    "colors": [
+      [
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        0,
+        0.5
+      ],
+      [
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        1
+      ]
+    ],
+    "multiply": false
+  },
+  {
+    "id": "intersecting translated clips and multiply",
+    "width": 3,
+    "height": 2,
+    "destination": [
+      0.5,
+      0.8,
+      0.2
+    ],
+    "mask": {
+      "left": 0,
+      "top": 0,
+      "width": 3,
+      "height": 2,
+      "values": [
+        0.2,
+        0.4,
+        1,
+        0,
+        1,
+        0.3
+      ]
+    },
+    "clips": [
+      {
+        "left": 1,
+        "top": 0,
+        "width": 2,
+        "height": 2,
+        "values": [
+          0.4,
+          1,
+          0,
+          1
+        ]
+      },
+      {
+        "left": 0,
+        "top": 1,
+        "width": 3,
+        "height": 1,
+        "values": [
+          1,
+          1,
+          0.25
+        ]
+      }
+    ],
+    "colors": [
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        1,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1,
+        0.5
+      ],
+      [
+        0,
+        1,
+        0,
+        0.4
+      ],
+      [
+        0.2,
+        0.9,
+        0.7,
+        1
+      ]
+    ],
+    "multiply": true
+  },
+  {
+    "id": "absent samples preserve destination",
+    "width": 2,
+    "height": 2,
+    "destination": [
+      0.2,
+      0.4,
+      0.6
+    ],
+    "mask": {
+      "left": 0,
+      "top": 0,
+      "width": 2,
+      "height": 2,
+      "values": [
+        1,
+        0.4,
+        0,
+        0.2
+      ]
+    },
+    "clips": [],
+    "colors": [
+      null,
+      [
+        1,
+        1,
+        1,
+        1
+      ],
+      null,
+      [
+        0.3,
+        1,
+        0.2,
+        0.5
+      ]
+    ],
+    "multiply": false
+  },
+  {
+    "id": "empty mask has no visits",
+    "width": 2,
+    "height": 1,
+    "destination": [
+      0,
+      0,
+      0
+    ],
+    "mask": {
+      "left": 1,
+      "top": 0,
+      "width": 0,
+      "height": 1,
+      "values": []
+    },
+    "clips": [],
+    "colors": [],
+    "multiply": false
+  }
+]

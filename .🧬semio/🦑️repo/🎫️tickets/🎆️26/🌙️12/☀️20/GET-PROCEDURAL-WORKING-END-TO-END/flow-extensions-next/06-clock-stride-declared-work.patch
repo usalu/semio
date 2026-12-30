@@ -1,0 +1,238 @@
+--- a/🧰️framework/🔨️modules/🧵️job/🕰️clock-identity-and-budget/🪜️stride/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/🕰️clock-identity-and-budget/🪜️stride/🦀️.rs
+@@ -6,9 +6,12 @@
+ /// component-model host call, and measured 2026-09-24 (ticket 26/09/23 slice G6) the `🀄️wfc` genesis
+ /// solve made 6.7 million of them in one `inference_run`. The stride is recalibrated at every real
+ /// read so reads land about [`ClockStride::TARGET_READ_INTERVAL_US`] apart, which is also the most a
+-/// deadline is overshot by. Every [`StepContext`] a driver builds carries one: the step begins at the
+-/// driver's own entry reading ([`ClockStride::begin`]), so a new step costs no read of its own, and the
+-/// calibrated stride carries from step to step. Law: `🧫️fixtures/🪜️clock-stride-law.json`.
++/// deadline is overshot by while the units keep their cost. A sampled clock cannot see a unit grow
++/// dearer between two reads: up to `stride - 1` dearer units pass unseen, unless the work declares
++/// itself ([`ClockStride::note_work`], [`ClockStride::owe_read`]). Every [`StepContext`] a driver
++/// builds carries one: the step begins at the driver's own entry reading ([`ClockStride::begin`]) with
++/// a stride of one that doubles back up, so no step inherits the calibration of cheaper work, for about
++/// ten extra reads per step of one-microsecond units. Law: `🧫️fixtures/🪜️clock-stride-law.json`.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct ClockStride {
+     stride: u32,
+@@ -26,15 +29,23 @@
+         Self { stride: 1, remaining: 0, last_read_us: None }
+     }
+ 
+-    /// 🏁️ Begins a step at `start_us`, the reading its driver made at entry: the step's first
+-    /// `stride - 1` reads answer it, and the calibrated stride is kept.
++    /// 🏁️ Begins a step at `start_us`, the reading its driver made at entry, which the next real read is
++    /// measured from; the step's first check reads the clock, whatever the step before it cost per unit.
+     pub fn begin(&mut self, start_us: Option<u64>) {
+-        if start_us.is_none() || matches!((start_us,self.last_read_us),(Some(now),Some(last)) if now<last) {
+-            self.remaining=0;
++        self.owe_read();
++        if matches!((start_us,self.last_read_us),(Some(now),Some(last)) if now<last) {
+             return;
+         }
+-        self.last_read_us = start_us;
+-        self.remaining = if start_us.is_some() { self.stride - 1 } else { 0 };
++        if start_us.is_some() {
++            self.last_read_us = start_us;
++        }
++    }
++
++    /// 📣️ Declares that the work changed kind, or that the last unit may have been dear: the next check
++    /// reads the real clock and the stride grows again from one.
++    pub fn owe_read(&mut self) {
++        self.stride = 1;
++        self.remaining = 0;
+     }
+ 
+     /// ⏱️ The clock as of the last real read of `clock`, which is at most one stride of calls old.
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs
+@@ -325,6 +325,12 @@
+         self.clock.set(clock);
+         now
+     }
++    /// 📣️ Declares that the unit just done may have been dear, so the next clock or deadline check reads for real.
++    pub fn owe_clock_read(&self) {
++        let mut clock = self.clock.get();
++        clock.owe_read();
++        self.clock.set(clock);
++    }
+     /// 🧱️ Marks this turn blocked: a child job repeated its run until its idle budget was spent, so only the NEXT turn's grant or handshake can unblock it and driving further units of this turn only burns wall time. The flag lives as long as the turn.
+     pub fn note_blocked(&self) {
+         self.blocked.set(true);
+@@ -399,6 +405,9 @@
+     }
+     /// 👣️ Records a stage change using the latest clock reading; terminal events are recorded by [`drive_step`].
+     pub fn set_stage(&mut self, label: &'static str) -> Option<TraceEvent> {
++        if self.stage != label {
++            self.owe_clock_read();
++        }
+         self.stage = label;
+         let at_us = self.latest_us().or_else(|| self.now_us());
+         semio_framework_trace::record_trace_event_at(self.operation, self.generation, semio_framework_trace::TraceStage::StageChanged { label }, at_us)
+--- a/🧰️framework/🔨️modules/🧵️job/🧪️tests/🧫️fixtures/🪜️clock-stride-law.json
++++ b/🧰️framework/🔨️modules/🧵️job/🧪️tests/🧫️fixtures/🪜️clock-stride-law.json
+@@ -1,5 +1,5 @@
+ {
+-  "law": "A step's per-unit deadline check reads the real clock about once per target interval instead of once per unit and overshoots its deadline by at most one read interval. A step begins at its driver's entry reading, so the first in-step call costs no read and the calibrated stride carries from step to step; outside the job's own strided reads a worker step reads the clock exactly twice, on entry and on exit, and every trace event and next-step decision reuses those readings.",
++  "law": "A step's per-unit deadline check reads the real clock about once per target interval instead of once per unit and overshoots its deadline by at most one read interval. A step begins at its driver's entry reading with a stride of one, so it never inherits the calibration of cheaper work; work that turns dear inside a step is seen within one unit once it is declared, and within a stride of units otherwise; outside the job's own strided reads a worker step reads the clock exactly twice, on entry and on exit, and every trace event and next-step decision reuses those readings.",
+   "targetReadIntervalUs": 512,
+   "maximumStride": 4096,
+   "cases": [
+@@ -7,9 +7,10 @@
+     { "name": "medium units", "unitCostUs": 50, "windowUs": 2000, "maxReads": 42, "maxOvershootUs": 570 },
+     { "name": "units dearer than the interval", "unitCostUs": 500, "windowUs": 8000, "maxReads": 17, "maxOvershootUs": 500 }
+   ],
+-  "newStep": { "windows": 3, "readsForTheFirstCall": 0 },
++  "newStep": { "windows": 3, "readsForTheFirstCall": 1, "rampCalls": 1023, "rampUnitCostUs": 1, "maxRampReads": 10 },
+   "stepReadsOutsideTheJob": 2,
+   "detachedLoan": { "calls": 20000, "unitCostUs": 1, "maxReads": 400, "maxCallsPastDeadline": 4096 },
+-  "nestedLoan": { "loans": 5000, "unitCostUs": 1, "callsPerLoan": 1, "maxReads": 40, "recalibratingReadsPerLoan": 1 },
++  "nestedLoan": { "loans": 5000, "unitCostUs": 1, "callsPerLoan": 1, "maxReads": 50, "recalibratingReadsPerLoan": 1 },
++  "phases": { "lightCalls": 20000, "lightCostUs": 1, "heavyCostUs": 5000, "windowUs": 30000, "maxDeclaredOvershootUs": 5000, "lightAgainCalls": 6700000, "maxLightAgainReads": 13200 },
+   "declaredWork": { "warmCalls": 20000, "unitCostUs": 1, "maxReadsWhileWarm": 400, "readsAfterOneLargeDeclaredUnit": 1 }
+ }
+--- a/🧰️framework/🔨️modules/🧵️job/🧪️tests/🔬️clock-stride/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/🧪️tests/🔬️clock-stride/🦀️.rs
+@@ -44,7 +44,7 @@
+ }
+ 
+ #[test]
+-fn a_new_step_starts_at_its_drivers_reading_and_keeps_the_calibrated_stride() {
++fn a_new_step_measures_from_its_drivers_reading_and_inherits_no_stride() {
+     let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+     let law = law();
+     let mut stride = ClockStride::new();
+@@ -52,16 +52,13 @@
+     let _ = run_window(&mut stride, start_us, 2_000, 2);
+     for _ in 0..law["newStep"]["windows"].as_u64().unwrap() {
+         start_us += 1_000_000;
+-        let before = stride.stride();
+         FAKE_NOW_US.store(start_us + 7, Ordering::SeqCst);
+         FAKE_READS.store(0, Ordering::SeqCst);
+         stride.begin(Some(start_us));
+         assert_eq!(stride.latest_us(), Some(start_us), "the step's first reading is its driver's entry reading");
+-        assert_eq!(stride.stride(), before, "a new step keeps the calibrated stride");
+-        if before > 1 {
+-            assert_eq!(stride.read(fake_now_us), Some(start_us));
+-            assert_eq!(FAKE_READS.load(Ordering::SeqCst), law["newStep"]["readsForTheFirstCall"].as_u64().unwrap(), "the first in-step call costs no read of its own");
+-        }
++        assert_eq!(stride.stride(), 1, "a new step inherits no stride");
++        assert_eq!(stride.read(fake_now_us), Some(start_us + 7));
++        assert_eq!(FAKE_READS.load(Ordering::SeqCst), law["newStep"]["readsForTheFirstCall"].as_u64().unwrap(), "the first in-step call reads for real");
+         let _ = run_window(&mut stride, start_us, 2_000, 2);
+     }
+ }
+@@ -191,3 +188,64 @@
+     assert!(!real.reached());
+     assert!(InstantDeadline::new(std::time::Instant::now() - std::time::Duration::from_millis(1), ClockStride::new()).reached());
+ }
++
++/// 🐘️ Light, heavy and light work in one step: declared heavy work overshoots by one unit at most, a new step by one unit, undeclared work by one stride of units, and millions of light checks still cost about one read per interval.
++#[test]
++fn work_that_turns_heavy_is_seen_at_once_when_declared_and_within_a_stride_otherwise() {
++    let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    let law = law()["phases"].clone();
++    let field = |name: &str| law[name].as_u64().unwrap();
++    let light = |stride: &mut ClockStride, calls: u64| {
++        for _ in 0..calls {
++            FAKE_NOW_US.fetch_add(field("lightCostUs"), Ordering::SeqCst);
++            let _ = stride.read(fake_now_us);
++        }
++    };
++    let heavy_overshoot = |stride: &mut ClockStride, deadline_us: u64| {
++        loop {
++            FAKE_NOW_US.fetch_add(field("heavyCostUs"), Ordering::SeqCst);
++            if stride.read(fake_now_us).is_none_or(|now_us| now_us >= deadline_us) {
++                return FAKE_NOW_US.load(Ordering::SeqCst) - deadline_us;
++            }
++        }
++    };
++    for declared in [true, false] {
++        let mut stride = ClockStride::new();
++        FAKE_NOW_US.store(1_000_000, Ordering::SeqCst);
++        stride.begin(Some(1_000_000));
++        light(&mut stride, field("lightCalls"));
++        let calibrated = u64::from(stride.stride());
++        let deadline_us = FAKE_NOW_US.load(Ordering::SeqCst) + field("windowUs");
++        if declared {
++            stride.owe_read();
++        }
++        let overshoot = heavy_overshoot(&mut stride, deadline_us);
++        let bound = if declared { field("maxDeclaredOvershootUs") } else { calibrated * field("heavyCostUs") };
++        assert!(overshoot <= bound, "declared {declared}: {overshoot} µs past the deadline");
++        let start_us = FAKE_NOW_US.load(Ordering::SeqCst);
++        stride.begin(Some(start_us));
++        assert!(heavy_overshoot(&mut stride, start_us + field("windowUs")) <= field("maxDeclaredOvershootUs"), "a new step");
++    }
++    let mut stride = ClockStride::new();
++    FAKE_NOW_US.store(1_000_000, Ordering::SeqCst);
++    stride.begin(Some(1_000_000));
++    FAKE_READS.store(0, Ordering::SeqCst);
++    light(&mut stride, field("lightAgainCalls"));
++    assert!(FAKE_READS.load(Ordering::SeqCst) <= field("maxLightAgainReads"), "{} reads", FAKE_READS.load(Ordering::SeqCst));
++}
++
++/// 🪜️ The ramp a new step pays: a stride of one doubles back up in a handful of reads.
++#[test]
++fn a_new_step_of_light_units_pays_a_short_ramp() {
++    let _serial = SERIAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++    let law = law()["newStep"].clone();
++    let mut stride = ClockStride::new();
++    FAKE_NOW_US.store(1_000_000, Ordering::SeqCst);
++    stride.begin(Some(1_000_000));
++    FAKE_READS.store(0, Ordering::SeqCst);
++    for _ in 0..law["rampCalls"].as_u64().unwrap() {
++        FAKE_NOW_US.fetch_add(law["rampUnitCostUs"].as_u64().unwrap(), Ordering::SeqCst);
++        let _ = stride.read(fake_now_us);
++    }
++    assert!(FAKE_READS.load(Ordering::SeqCst) <= law["maxRampReads"].as_u64().unwrap(), "{} reads", FAKE_READS.load(Ordering::SeqCst));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/📥️request/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/📥️request/🦀️.rs
+@@ -407,18 +407,16 @@
+ 
+ /// ⏱️ How long one guest turn keeps stepping before it hands the thread back, so input and drawing stay smooth.
+ const GUEST_TURN_SLICE_US:u64=8_000;
+-/// ⚖️ The most steps outside a job's advance between two real clock reads; a step that advances a job is followed by one at once.
+-const UNREAD_STEPS:u32=16;
+ 
+ /// 🤝️ One guest turn runs steps of the invocation while its grant, fuel and time slice last, and ends at a published reply, a
+ /// refusal, a step the remaining grant cannot fund or a cancel. The receipt is the sum of the steps' receipts.
+ pub fn evaluate_invoke_json(owner:&mut ExtensionEvaluationResources,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>)->Result<ExtensionInvokeStep,semio_framework::Fault>{
+-    evaluate_invoke_clocked(owner,request,cx,|cx:&semio_framework_job::StepContext<'_>|cx.clock_source()())
+-}
+-
+-/// 🕰️ The same turn measured by the given microsecond clock, which is read for real when the steps begin, after every step that
+-/// advances a job and after at most [`UNREAD_STEPS`] others, so a turn overshoots its slice by at most one heavy step and a
+-/// few light ones. A clock that answers nothing ends the turn after one step.
++    evaluate_invoke_clocked(owner,request,cx,|cx:&semio_framework_job::StepContext<'_>|cx.now_us())
++}
++
++/// 🕰️ The same turn measured by the given microsecond clock, asked when the steps begin and after every step. A step that
++/// advances a job may take milliseconds, so it declares a real read and the turn overshoots its slice by at most that step.
++/// A clock that answers nothing ends the turn after one step.
+ fn evaluate_invoke_clocked(owner:&mut ExtensionEvaluationResources,request:&[u8],cx:&mut semio_framework_job::StepContext<'_>,mut now_us:impl FnMut(&semio_framework_job::StepContext<'_>)->Option<u64>)->Result<ExtensionInvokeStep,semio_framework::Fault>{
+     let grant=cx.retained_grant();
+     let pending=owner.invoke.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
+@@ -440,17 +438,16 @@
+     }
+     let pending=owner.invoke.get_mut().unwrap_or_else(std::sync::PoisonError::into_inner);
+     let started=now_us(cx);
+-    let mut unread=0u32;
+     let turn_start=cx.retained_progress();
+     let (payload,refusal)=loop{
+         let cursor=pending.as_mut().unwrap();let before_fuel=cx.fuel_remaining();let result=cursor.step(owner.registry.as_ref().expect("admitted original registry"),request,cx);
+         let (reply,step_receipt,refusal)=match result{Ok((reply,receipt))=>{let refusal=if cursor.normal_context_posted{None}else{cx.consume_retained(receipt).err().map(Into::into)};(reply,receipt,refusal)},Err(closure)=>{let receipt=cursor.normal_step_progress();let receipt_refusal=if cursor.normal_context_posted{None}else{cx.consume_retained(receipt).err()};assert!(cursor.close_failure.is_none());cursor.close_failure=Some(original_failure::EvaluationCloseFailure{initial:cursor.fault.take(),closure,receipt_refusal});cursor.begin_close();(None,receipt,None)}};
+         if cx.fuel_remaining()==before_fuel{cx.consume_fuel(step_receipt.copied_items as u64)}let mut reply=reply;let refusal=match reply.as_mut().and_then(|reply|reply.refusal.take()){Some(EvaluationFailure::Original(original))=>Some(original),Some(original)=>{cursor.fail(original);refusal},None=>refusal};let payload=reply.and_then(|reply|reply.wire).map(|wire|wire.to_vec_owner());
+-        unread+=1;let due=cursor.advanced||unread>=UNREAD_STEPS;if due{unread=0;}
++        if cursor.advanced{cx.owe_clock_read();}
+         if payload.is_some(){assert!(cursor.terminal_is_empty());*pending=None;}else if refusal.is_some()&&cursor.terminal_is_empty(){*pending=None;}
+         let remaining=cx.retained_grant();
+         let spent=step_receipt==RetainedCloneProgress::default();
+-        if payload.is_some()||refusal.is_some()||spent||pending.as_ref().is_none_or(|cursor|cursor.close_failure.is_some()||cursor.fault.is_some())||remaining.maximum_items==0||remaining.maximum_depth==0||started.is_none_or(|started|due&&now_us(cx).is_none_or(|now|now.saturating_sub(started)>=GUEST_TURN_SLICE_US))||cx.should_yield()||cx.is_cancelled(){break (payload,refusal);}
++        if payload.is_some()||refusal.is_some()||spent||pending.as_ref().is_none_or(|cursor|cursor.close_failure.is_some()||cursor.fault.is_some())||remaining.maximum_items==0||remaining.maximum_depth==0||started.is_none_or(|started|now_us(cx).is_none_or(|now|now.saturating_sub(started)>=GUEST_TURN_SLICE_US))||cx.should_yield()||cx.is_cancelled(){break (payload,refusal);}
+     };
+     let after=cx.retained_progress();
+     let receipt=RetainedCloneProgress{copied_items:after.copied_items-turn_start.copied_items,copied_bytes:after.copied_bytes-turn_start.copied_bytes,retained_capacity_bytes:after.retained_capacity_bytes-turn_start.retained_capacity_bytes,released_bytes:after.released_bytes-turn_start.released_bytes};

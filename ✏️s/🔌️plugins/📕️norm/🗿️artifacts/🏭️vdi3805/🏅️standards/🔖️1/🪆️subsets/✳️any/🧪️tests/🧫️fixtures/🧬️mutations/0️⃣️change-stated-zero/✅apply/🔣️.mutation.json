@@ -1,0 +1,6 @@
+{
+  "ChangeStatedZero": {
+    "path": "catalog.products[id=VLV-50-001].configuration.attributes.authorityMin",
+    "newReason": "Data sheet of the manufacturer, page 3: no minimum authority"
+  }
+}

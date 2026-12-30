@@ -1,0 +1,127 @@
+{
+  "title": "Staffage experience readiness",
+  "emoji": "🖼️",
+  "status": "closed",
+  "description": "Improve responsive accessibility and asset previews for Staffage.",
+  "summary": "Chromium confirmed that Agave is an inert, aria-hidden background link on the overview and works when All assets is opened. Reverted the unnecessary frieze pointer change; preview and touch accessibility changes remain.",
+  "goal": "RUNNING-FRAMEWORK",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-26 21:24:27",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Improve responsive accessibility and asset previews for Staffage.",
+      "llm": "codex"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-26 21:29:18",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "summary": "Exposed preview loading and error notices to assistive technology while keeping drawings decorative, reset failed previews on changed inputs, and made decorative overview friezes pointer-transparent. Preview-liveness suite passed ten tests with authorized native Vitest fallback; fleet test remained pending.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🖼️previews/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️preview-liveness/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️preview-liveness/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-EXPERIENCE-READINESS/📝️summary.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-26 21:29:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Audit and improve narrow-screen playground and asset detail touch and keyboard use.",
+      "llm": "codex"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-26 21:33:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "summary": "Improved preview accessibility and frieze pointer handling, and increased touch target heights and editable text size for mobile. Preview-liveness and touch-fields Vitest suites passed; candidate browser layout verification delegated to audit.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🖼️previews/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🎨️.css"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️preview-liveness/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️preview-liveness/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📱️touch-fields/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📱️touch-fields/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-EXPERIENCE-READINESS/📝️summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-EXPERIENCE-READINESS/📱️audit.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-26 21:38:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Fix first-frame overlay intercepting overview links and verify in Chromium.",
+      "llm": "codex"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-26 21:40:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "summary": "Chromium confirmed that Agave is an inert, aria-hidden background link on the overview and works when All assets is opened. Reverted the unnecessary frieze pointer change; preview and touch accessibility changes remain.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️preview-liveness/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️preview-liveness/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-EXPERIENCE-READINESS/📝️summary.md"
+        }
+      ]
+    }
+  ]
+}

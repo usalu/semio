@@ -132,3 +132,65 @@ fn transform_handles_follow_the_picked_models() {
     assert_eq!((shown("move", &picked)["gumballActive"].clone(), shown("move", &[])["gumballActive"].clone(), shown("", &picked)["gumballActive"].clone()), (json!(true), json!(false), json!(false)));
     assert_eq!((shown("move", &picked)["ids"].clone(), shown("move", &[])["ids"].clone()), (json!(["a", "b"]), json!([])));
 }
+
+#[test]
+fn section_cap_carries_authored_fill() {
+    let snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let mut shot = crate::active_shot(&snapshot).unwrap().clone();
+    for (fill, expected) in [("#E02040", "#E02040"), ("#1aF", "#11aaFF")] {
+        shot.section = Some(crate::ShootingSection { origin: [0.0; 3], normal: [0.0, 1.0, 0.0], hatch: "solid".into(), fill: Some(fill.into()) });
+        let cap = section_options(&shot).unwrap().section.unwrap().cap.unwrap();
+        assert_eq!(cap.color.unwrap().as_str(), expected);
+    }
+    shot.section.as_mut().unwrap().fill = None;
+    assert!(section_options(&shot).unwrap().section.unwrap().cap.unwrap().color.is_none());
+}
+
+
+#[test]
+fn cutter_contributors_remain_pickable_and_use_the_world_highlight_style() {
+    let cases: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../🎭️modes/✏️edit/🪟️windows/🎥️scene/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    let assets = cases["assets"].as_array().unwrap().iter().map(|entry| ShootingAsset {
+        id: entry["id"].as_str().unwrap().into(), name: String::new(), url: entry["url"].as_str().unwrap().into(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None,
+    }).collect();
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    snapshot.assets = assets;
+    snapshot.active_asset_id = "a".into();
+    let shot_id = snapshot.active_shot_id.clone();
+    for case in cases["sourceStyles"].as_array().unwrap() {
+        let selected = case["selected"].as_array().unwrap().iter().map(|id| id.as_str().unwrap().to_owned()).collect::<Vec<_>>();
+        let sources = case["sources"].as_array().unwrap().iter().map(|entry| crate::ShootingShotSource {
+            asset_id: entry["id"].as_str().unwrap().into(), role: (entry["role"] == "cutter").then(|| "cutter".into()), opacity: entry["opacity"].as_f64(),
+        }).collect();
+        snapshot.shots.iter_mut().find(|shot| shot.id == shot_id).unwrap().sources = Some(sources);
+        let instances: serde_json::Value = serde_json::from_str(&super::world_instances_json(&snapshot, &selected)).unwrap();
+        let highlighted = instances.as_array().unwrap().iter().filter(|instance| instance["highlighted"] == true).map(|instance| instance["id"].as_str().unwrap()).collect::<Vec<_>>();
+        let expected = case["highlighted"].as_array().unwrap().iter().map(|id| id.as_str().unwrap()).collect::<Vec<_>>();
+        assert_eq!(highlighted, expected);
+        for instance in instances.as_array().unwrap() {
+            let id = instance["id"].as_str().unwrap();
+            assert_eq!(instance["opacity"], case["opacities"][id]);
+        }
+        assert!(instances.as_array().unwrap().iter().all(|instance| instance["disabled"] != true && instance["provisional"] != true));
+        let selection: serde_json::Value = serde_json::from_str(&world_selection_json(&snapshot, "move", &selected, &[])).unwrap();
+        assert_eq!(selection["ids"], json!(selected));
+    }
+}
+
+
+#[test]
+fn changing_contributors_refits_the_scene_but_opacity_keeps_the_view() {
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let cfg = ShootingConfig::default();
+    let active = snapshot.active_asset_id.clone();
+    let shot_id = snapshot.active_shot_id.clone();
+    let original = framing_revision(&snapshot, &cfg);
+    let shot = snapshot.shots.iter_mut().find(|shot| shot.id == shot_id).unwrap();
+    shot.sources = Some(vec![crate::ShootingShotSource { asset_id: active, role: None, opacity: None }]);
+    let explicit = framing_revision(&snapshot, &cfg);
+    assert_ne!(original, explicit);
+    snapshot.shots.iter_mut().find(|shot| shot.id == shot_id).unwrap().sources.as_mut().unwrap()[0].opacity = Some(0.5);
+    assert_eq!(explicit, framing_revision(&snapshot, &cfg));
+    snapshot.shots.iter_mut().find(|shot| shot.id == shot_id).unwrap().sources = Some(vec![]);
+    assert_ne!(explicit, framing_revision(&snapshot, &cfg));
+}

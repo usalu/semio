@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "anchors": [
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🟦️.ts",
+      "sha256": "253471038ba283f89ccd93b3b8cb0b1f9a6bc1f098b0a9cd43543e04cd26d7ac",
+      "scopes": [
+        "live",
+        "componentCut"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/📋️plan/🟦️.ts",
+      "sha256": "088535e79ec727149c67e8413735b8324f430c15f50225b08db0227437a70dab",
+      "scopes": [
+        "live",
+        "componentCut"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🔢️number-format/cell-protection.rs",
+      "sha256": "fcbb728b80782df24197690833991a4c6d9044eca2dfc53b7ac8d8776e43e6ff",
+      "scopes": [
+        "live",
+        "componentCut"
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/💡️inferences/🔢️number-format/🧪️tests/worksheet-protection.tsv",
+      "sha256": "4ef3cd51e6a19ec3b2223a2f0567c4b10e2054d37df6e63868a751f556451c83",
+      "scopes": [
+        "live",
+        "componentCut"
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/📡️replication/🔗️causal/📦️packages/🦀️rust/🦀️.rs",
+      "sha256": "41797118fc4d1dde3907c4a06cf4ed99974ebc80517645e3a1b8d810e0982f80",
+      "scopes": [
+        "live",
+        "componentCut"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx",
+      "sha256": "afb54d7b2622c77d5ae892950903254831ac56862cc7a941f8a1fbb9cc0f4ce2",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎛️operator-inputs/🖱️editors/🟦️.tsx",
+      "sha256": "60b751504d8b797d18be5bc9240e17d3843daa23c072550a27a13db8d07a6980",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔤️type-ahead/🟦️.tsx",
+      "sha256": "f0e40d7fbff06ab9db1e0a3620f2db432890b138a3da8edab3aa3a1d8a00d442",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts",
+      "sha256": "5aee058e63b497fd81775731efcefc762d46bc4a9dc86b6cb341203b83682c56",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx",
+      "sha256": "a6e9255685d09b6fa58dba3cd908c054dfc75c626ed1df9368077e092c6b70fc",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts",
+      "sha256": "f5e4c67bc816ee709792a74cbc41a0e05d9acf3c6a38abfcdb8ae30590f30a1c",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/⌨️command/🟦️.ts",
+      "sha256": "f7bb3e6c0f5bc547591c1ecd1d1e95dd723d8986fe5bd2a51c17d3a207fe62ab",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔁️tempfail/🛣️runway/🟦️.ts",
+      "sha256": "97220a33973c754652c18f2c9db8da5229912efd20ca9eb0c1a469e022c6473c",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts",
+      "sha256": "a7ebef07201b5bc5f146fe20ea3626d751f06350d3bbf4c1a6a93a545b2bde23",
+      "scopes": [
+        "live"
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",
+      "sha256": "da9dfbedf02882d25913a823391221496e33ba929de671d2d374f5d66a81e8fd",
+      "scopes": [
+        "live"
+      ]
+    }
+  ]
+}

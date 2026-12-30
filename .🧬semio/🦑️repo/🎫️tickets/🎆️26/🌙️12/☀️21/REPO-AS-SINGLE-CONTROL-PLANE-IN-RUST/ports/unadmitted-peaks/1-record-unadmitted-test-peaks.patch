@@ -1,0 +1,122 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
+@@ -627,6 +627,16 @@
+  }).sort((left,right)=>left.pid-right.pid);
+ }
+ 
++/** 🏔️ Follows the largest tree each unadmitted test program was seen with and returns those that ended. `history` is kept by the caller between ticks. A process counts as ended only when a table that was read holds no row with its pid and start time; an empty table or a subject without a start time says nothing.
++ * @see ./🧪️tests/🏔️unadmitted-peaks/🔣️.json */
++export function unadmittedPeaksWardenV1(history:Map<string,Readonly<{pid:number;start:string;megabytes:number}>>,rows:readonly HostWardenRowV1[],roots:readonly HostWardenSubjectV1[]):readonly number[]{
++ for(const{id,pid,start,kind,megabytes}of roots)if(kind==="test"&&start!==undefined&&start!=="")history.set(id,{pid,start,megabytes:Math.max(megabytes,history.get(id)?.megabytes??0)});
++ if(rows.length===0)return[];
++ const live=new Set(rows.map(row=>`${row.pid}.${row.start}`)),ended:number[]=[];
++ for(const[id,entry]of history)if(!live.has(`${entry.pid}.${entry.start}`)){history.delete(id);if(entry.megabytes>0)ended.push(entry.megabytes);}
++ return ended;
++}
++
+ /** 💤️ The unadmitted roots that are idle: the whole tree below the root used under `unadmittedIdleCpuSeconds` of processor time over the last `unadmittedIdleSeconds` (the observation `history`, kept by the caller between ticks, holds per root the first reading of the current window; a reading that spent more processor time starts a new window, a root that is no longer unadmitted is forgotten). The booking follows what is observed: the loop neither claims nor refuses an idle root and releases the claim it holds, so an idle process never keeps the minimum claim; its memory stays visible in the host sample and it is claimed again once it works. `orphan` says the parent is the init process (the spawner died); only an orphan that is the known test dummy is to be killed. A tree whose processor time is unknown is never idle.
+  * @see ./🧬️schema/🔣️.json (`unadmittedIdleSeconds`), ./🧪️tests/💤️idle-orphan/🟦️.ts */
+ export function idleUnadmittedWardenRootsV1(history:Map<string,Readonly<{atMs:number;cpuSeconds:number}>>,rows:readonly HostWardenRowV1[],roots:readonly HostWardenSubjectV1[],nowMs:number,policy:HostWardenPolicyV1=HOST_WARDEN_POLICY_V1):readonly Readonly<{subject:HostWardenSubjectV1;orphan:boolean;kill:boolean;idleSeconds:number}>[]{
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+@@ -22,7 +22,8 @@
+ import type {HostCapacityPortsV1} from "../../🎫️gate/📋️contract/🟦️.ts";
+ import {hostGrantBootAtV1} from "../../🎫️gate/📖️status/🟦️.ts";
+ import {buildScriptOutputDirectoryV1,type CompileBudgetPolicyV1} from "../../../../📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts";
+-import {ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_POLICY_V1,swapGrowthWardenV1,unadmittedWardenRootsV1,idleUnadmittedWardenRootsV1,claimGrowthWardenV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,markWardenDoorsV1,judgeWardenPauseV1,wardenPauseRoleKeyV1,wardenPauseBackoffV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,protectInteractiveWardenSubjectsV1,markWardenSubjectsV1,growingWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenIncidentGrantsV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
++import {ownedCompressedWardenV1,paceHostWardenV1,formatHostWardenHoldV1,HOST_WARDEN_PLATFORMS_V1,HOST_WARDEN_ENTRY_V1,HOST_WARDEN_POLICY_V1,swapGrowthWardenV1,unadmittedWardenRootsV1,unadmittedPeaksWardenV1,idleUnadmittedWardenRootsV1,claimGrowthWardenV1,hostWardenHoldsV1,HOST_WARDEN_SWAP_V1,HOST_WARDEN_TABLES_V1,HOST_WARDEN_TABLE_V1,buildHostWardenAlarmV1,classifyWardenSubjectsV1,decideHostWardenV1,discoverWardenWorkspacesV1,wardenTreeV1,parseWardenSwapV1,formatHostWardenCancelFailureV1,formatHostWardenNoticeV1,applyWardenClaimsV1,markWardenDoorsV1,judgeWardenPauseV1,wardenPauseRoleKeyV1,wardenPauseBackoffV1,formatHostWardenRequeueV1,hostWardenCancelRetryableV1,formatHostWardenStopReasonV1,isHostWardenV1,parseWardenProcessTableV1,planWardenSignalsV1,requireHostWardenV1,topWardenOthersV1,grantedWardenSubjectsV1,protectInteractiveWardenSubjectsV1,markWardenSubjectsV1,growingWardenSubjectsV1,foreignWardenHoldersV1,type HostWardenGrantV1,type HostWardenIncidentGrantsV1,type HostWardenAlarmV1,type HostWardenCancelV1,type HostWardenClaimV1,type HostWardenHostV1,type HostWardenMirrorV1,type HostWardenOtherV1,type HostWardenPolicyV1,type HostWardenPreviousV1,type HostWardenStateV1,type HostWardenRowV1,type HostWardenSubjectV1,type HostWardenTablesV1} from "../🟦️.ts";
++import {recordMemoryPeakV1} from "../../📈️memory-peaks/🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ import {applyHostMemorySafetyV1,decideHostMemorySafetyV1} from "../🪓️memory-safety/🟦️.ts";
+ import {findRunawayWardenBranchV1} from "../🚨️runaway/🟦️.ts";
+@@ -39,7 +40,7 @@
+ /** 🛂️ What the warden asks the capacity gate for a heavy tree that runs without a grant: the root process, its kind, the megabytes to reserve and a label. */
+ export type HostWardenAdmitRequestV1=Readonly<{pid:number;start:string;kind:string;megabytes:number;label:string}>;
+ /** 📡️ Everything the loop reaches the machine through, injectable: the host sample, the process table, the footprint of a process tree (what it holds including what the OS compressed or swapped out of it; absent: the resident set of the table is the measure), signals, the clock, the standard error line, the directory of the warden, the start text of one process (for verifying a recorded process when the table cannot be read), the sleep and the mode. */
+-export type HostWardenPortsV1=Readonly<{sample:()=>Promise<HostWardenHostV1>;sampleEvidence?:()=>Readonly<{atMs:number;availableObserved:boolean}>|undefined;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM",reason?:string)=>void;cancelWrite?:(file:string,text:string)=>void;now:()=>number;footprint?:(pid:number)=>Promise<number|null>;admit?:(request:HostWardenAdmitRequestV1)=>Promise<"granted"|"covered"|"refused">;release?:(request:Pick<HostWardenAdmitRequestV1,"pid"|"start">)=>void;write:(line:string)=>void;directory:string;start?:(pid:number)=>string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce";daemons?:SystemDaemonPortV1|null;services?:RelaunchableServicePortV1|null}>;
++export type HostWardenPortsV1=Readonly<{sample:()=>Promise<HostWardenHostV1>;sampleEvidence?:()=>Readonly<{atMs:number;availableObserved:boolean}>|undefined;table:()=>Promise<readonly HostWardenRowV1[]>;signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM",reason?:string)=>void;cancelWrite?:(file:string,text:string)=>void;now:()=>number;footprint?:(pid:number)=>Promise<number|null>;admit?:(request:HostWardenAdmitRequestV1)=>Promise<"granted"|"covered"|"refused">;release?:(request:Pick<HostWardenAdmitRequestV1,"pid"|"start">)=>void;peak?:(megabytes:number,endedAtMs:number)=>void;write:(line:string)=>void;directory:string;start?:(pid:number)=>string;sleep:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;mode:()=>"observe"|"enforce";daemons?:SystemDaemonPortV1|null;services?:RelaunchableServicePortV1|null}>;
+ type WardenLoopOfferV1=Pick<WardenOfferV1,"eligible"|"valid"|"release"|"state"|"cancel">&Partial<Pick<WardenOfferV1,"armedSignal">>;
+ /** 🤝️ What a successor is for the loop: the offer of a process that holds its readiness for the exact lock and code (`eligible`, `release`), or a bare liveness probe of a candidate that is ready by construction. */
+ export type HostWardenSuccessorV1=WardenLoopOfferV1|Readonly<{alive:()=>boolean}>;
+@@ -429,6 +430,7 @@
+   signal:(pid:number,name:"SIGSTOP"|"SIGCONT"|"SIGKILL"|"SIGTERM",reason?:string)=>{sendRecordedSignalV1(pid,name,reason??"warden "+name);},
+   admit:request=>admitUnadmittedTreeV1(request,{hostPolicy:options.hostPolicy,...options.directory===undefined?{}:{directory:options.directory}}),
+   release:releaseUnadmittedTreeV1,
++  peak:(megabytes,endedAtMs)=>{void import("../../🎫️gate/🟦️.ts").then(gate=>recordMemoryPeakV1(options.directory??gate.hostCapacityDirectoryV1(),UNADMITTED_TEST_TARGET_V1,megabytes,endedAtMs)).catch(()=>undefined);},
+  });
+ }
+ 
+@@ -445,6 +447,8 @@
+  return claims.length===0?"new":claims.some(claim=>claim.reservedMegabytes>=megabytes)?"granted":"refused";
+ }
+ 
++/** 🏷️ The class under which the peaks of test programs that asked for no memory are kept. */
++const UNADMITTED_TEST_TARGET_V1={scope:"unadmitted",kind:"test",profile:"unadmitted",packages:[],selection:[]} as const;
+ const UNADMITTED_HOLDS_V1=new Map<string,AbortController>();
+ /** 🕊️ Gives back the grant the warden booked for a tree (`admitUnadmittedTreeV1`) while its process still lives: the hold ends and the grant file goes, as when the process dies. False when the warden holds none for that process birth.
+  * @see ../🟦️.ts `idleUnadmittedWardenRootsV1` */
+@@ -690,6 +694,7 @@
+  };
+  const flappedCount=(now:number):number=>[...flaps.values()].filter(entry=>entry.suspends.filter(at=>now-at<policy.flapWindowSeconds*1000).length>=policy.flapMaximumSuspensions||entry.resumedAtMs!==undefined&&now-entry.resumedAtMs<policy.resumeHoldSeconds*1000).length;
+  const claims=new Map<string,{firstMs:number;granted:boolean;running:boolean}>();
++ const peakHistory=new Map<string,Readonly<{pid:number;start:string;megabytes:number}>>();
+  const idleHistory=new Map<string,Readonly<{atMs:number;cpuSeconds:number}>>(),idleReported=new Set<string>();
+  let previousGrants:readonly number[]=[];
+  const flagUnadmitted=(rows:readonly HostWardenRowV1[],excluded:ReadonlySet<number>,list:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],waiting:readonly Pick<HostWardenGrantV1,"pid">[],now:number):readonly HostWardenSubjectV1[]=>{
+@@ -697,6 +702,7 @@
+   const explicit=grants.filter(grant=>grant.adopted!==true),held=[...grants,...previousGrants.filter(pid=>!grants.some(grant=>grant.pid===pid)&&rows.some(row=>row.pid===pid)).map(pid=>({id:"previous",pid,reservedMegabytes:0}))];previousGrants=explicit.map(grant=>grant.pid);
+   const own=new Set(grants.filter(grant=>grant.adopted===true&&!explicit.some(other=>other.pid===grant.pid)).map(grant=>grant.pid));
+   const bare=unadmittedWardenRootsV1(rows,list.map(subject=>own.has(subject.pid)?{...subject,grantMegabytes:undefined}:subject),held.filter(grant=>!own.has(grant.pid)),waiting,options.doors);
++  for(const megabytes of unadmittedPeaksWardenV1(peakHistory,rows,bare))ports.peak?.(megabytes,now);
+   const candidates=unadmittedWardenRootsV1(rows,list,held,waiting,options.doors),idle=new Map(idleUnadmittedWardenRootsV1(idleHistory,rows,bare,now,policy).map(entry=>[entry.subject.id,entry] as const)),roots=candidates.filter(root=>!idle.has(root.id)),ids=new Set(roots.map(root=>root.id)),flags=new Map<string,"claiming"|"refused">();
+   for(const id of[...claims.keys()])if(!ids.has(id))claims.delete(id);
+   for(const id of[...idleReported])if(!idle.has(id))idleReported.delete(id);
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🏔️unadmitted-peaks/🔣️.json
+@@ -0,0 +1,7 @@
++[
++ {"name":"a test program that ends reports the largest tree seen","ticks":[{"alive":[[10,"a"]],"roots":[[10,"a","test",300]]},{"alive":[[10,"a"]],"roots":[[10,"a","test",900]]},{"alive":[[10,"a"]],"roots":[[10,"a","test",500]]},{"alive":[[1,"x"]],"roots":[]}],"ended":[[],[],[],[900]]},
++ {"name":"an empty table says nothing about who ended","ticks":[{"alive":[[10,"a"]],"roots":[[10,"a","test",300]]},{"alive":[],"roots":[]},{"alive":[[1,"x"]],"roots":[]}],"ended":[[],[],[300]]},
++ {"name":"a reused pid with another start time ends the old birth","ticks":[{"alive":[[10,"a"]],"roots":[[10,"a","test",300]]},{"alive":[[10,"b"]],"roots":[]}],"ended":[[],[300]]},
++ {"name":"a live program that is no longer unclaimed is kept until it ends","ticks":[{"alive":[[10,"a"]],"roots":[[10,"a","test",300]]},{"alive":[[10,"a"]],"roots":[]},{"alive":[[1,"x"]],"roots":[]}],"ended":[[],[],[300]]},
++ {"name":"a program without a start time and another kind are not followed","ticks":[{"alive":[[10,"a"],[11,"b"]],"roots":[[10,"","test",300],[11,"b","build",700]]},{"alive":[[1,"x"]],"roots":[]}],"ended":[[],[]]}
++]
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🏔️unadmitted-peaks/🐍️.py
+@@ -0,0 +1,15 @@
++"""🏔️ Independent oracle: which followed test programs ended at each tick, and with what peak."""
++import json,sys
++
++def ended(ticks):
++    seen,out={},[]
++    for tick in ticks:
++        for pid,start,kind,megabytes in tick["roots"]:
++            if kind=="test" and start:
++                seen[(pid,start)]=max(megabytes,seen.get((pid,start),0))
++        alive={tuple(row) for row in tick["alive"]}
++        gone=[key for key in seen if key not in alive] if alive else []
++        out.append([seen.pop(key) for key in gone])
++    return out
++
++json.dump([ended(case["ticks"]) for case in json.load(open(sys.argv[1],encoding="utf8"))],sys.stdout)
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🏔️unadmitted-peaks/🟦️.ts
+@@ -0,0 +1,18 @@
++import{expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{fileURLToPath}from"node:url";
++import{unadmittedPeaksWardenV1,type HostWardenRowV1,type HostWardenSubjectV1}from"../../🟦️.ts";
++import cases from"./🔣️.json";
++
++const run=(ticks:(typeof cases)[number]["ticks"])=>{
++ const history=new Map<string,Readonly<{pid:number;start:string;megabytes:number}>>();
++ return ticks.map(tick=>unadmittedPeaksWardenV1(history,tick.alive.map(([pid,start])=>({pid,start}) as HostWardenRowV1),tick.roots.map(([pid,start,kind,megabytes])=>({id:`${pid}.${start}`,pid,start,kind,megabytes}) as HostWardenSubjectV1)));
++};
++
++for(const row of cases)test(row.name,()=>expect(run(row.ticks)).toEqual(row.ended));
++
++test("the stored expectations equal the independent Python oracle",()=>{
++ const python=process.env.SEMIO_TEST_PYTHON_BINARY??"python3",oracle=spawnSync(python,["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url)),fileURLToPath(new URL("./🔣️.json",import.meta.url))],{encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(cases.map(row=>row.ended));
++});

@@ -310,7 +310,19 @@
           }
         },
         "meshState": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/artifact.json#/$defs/LowpolyObject/properties/meshState"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/artifact.json#/$defs/LowpolyObject/properties/meshState",
+          "x-semio-ui": {
+            "widget": "hidden",
+            "role": "value",
+            "label": {
+              "en": "Mesh state",
+              "de": "Netzzustand"
+            },
+            "description": {
+              "en": "The captured mesh content.",
+              "de": "Der erfasste Netzinhalt."
+            }
+          }
         }
       },
       "x-semio-ui": {

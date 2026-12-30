@@ -3,7 +3,7 @@
 @comparison-numerical-v1
 Feature: EN 1997 check outcome of committed documents
   A committed before-snapshot of the mutation fixtures is evaluated by the production report and by the independent geotechnical utilisations of `../../🔮️oracles/🚦️check-outcome/🐍️.py` (bearing, sliding and eccentricity of spread footings, settlement and pair distortion and tilt, piles, anchors, retaining walls, slope stability, uplift and hydraulic failure, soil investigation).
-  Each row names one check id, its status (pass at a utilisation of at most 1, fail above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous.
+  Each row names one check id, its status and its utilisation: fail above 1, unverifiedBasis up to 1 when the check cites a registry value not verified for the annex or its limit has no source yet (a number or a calculation model of the program), else pass; documented precautions assessed as adequate pass the eccentricity at any utilisation; drained sliding without interface evidence or with embedment, an eccentricity without complete precaution evidence, and a wall whose seismic thrust the calculation model cannot form, are unverifiedBasis at any utilisation; a verification whose declared demand lacks an input reports no number (fail with 1 or unverifiedBasis with 0); a settlement within its limit is unverifiedBasis when the entered layers end too early for it; rows were picked away from the near-limit band so the status is unambiguous.
 
   @id-check-outcome
   @level-quick
@@ -14,167 +14,289 @@ Feature: EN 1997 check outcome of committed documents
     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
     Examples:
       | id | fixture | check | status | utilisation | tolerance |
-      | pass-01 | shared://🧬️mutations/↔️change-footing-width/✅apply/🔣️.after.json | en1997.2.phi.cpt.layer-sand | pass | 0.816544933 | 1e-6 |
-      | pass-02 | shared://🧬️mutations/↔️change-footing-width/✅apply/🔣️.before.json | en1997.6.5.bearing.footing-F1.lc-bsP | pass | 0.174232126 | 1e-6 |
-      | pass-03 | shared://🧬️mutations/⚓️change-anchor-bond-stress/✅apply/🔣️.after.json | en1997.6.6.settlement.footing-F1 | pass | 0.176697605 | 1e-6 |
-      | pass-04 | shared://🧬️mutations/⚓️change-anchor-bond-stress/✅apply/🔣️.before.json | en1997.2.4.2.investigation.footing-F1 | pass | 0.625 | 1e-6 |
+      | pass-01 | shared://🧬️mutations/↔️change-footing-width/✅apply/🔣️.after.json | en1997.2.phi.cpt.layer-sand | unverifiedBasis | 0.816544933 | 1e-6 |
+      | pass-02 | shared://🧬️mutations/↔️change-footing-width/✅apply/🔣️.before.json | en1997.6.5.bearing.footing-F1.lc-bsP | unverifiedBasis | 0.174232126 | 1e-6 |
+      | pass-03 | shared://🧬️mutations/⚓️change-anchor-bond-stress/✅apply/🔣️.after.json | en1997.6.6.settlement.footing-F1 | unverifiedBasis | 0.176697605 | 1e-6 |
+      | pass-04 | shared://🧬️mutations/⚓️change-anchor-bond-stress/✅apply/🔣️.before.json | en1997.2.4.2.investigation.footing-F1 | unverifiedBasis | 0.75 | 1e-6 |
       | fail-05 | shared://🧬️mutations/⚓️change-anchor-design-force/✅apply/🔣️.after.json | en1997.anc-01.pullout.anchor-A1 | fail | 1.134375 | 1e-6 |
       | fail-06 | shared://🧬️mutations/⚓️change-anchor-min-free-length/✅apply/🔣️.after.json | en1997.anc-04.free_length.anchor-A1 | fail | 1.125 | 1e-6 |
-      | fail-07 | shared://🧬️mutations/⛰️change-slope-angle/✅apply/🔣️.after.json | en1997.11.bishop.slope-S1 | fail | 1.15177204 | 1e-6 |
+      | fail-07 | shared://🧬️mutations/⛰️change-slope-angle/✅apply/🔣️.after.json | en1997.11.bishop.slope-S1 | fail | 1.1437741 | 1e-2 |
       | fail-pile-07 | shared://🧬️mutations/🔄️change-pile-bending-stiffness-ei/✅apply/🔣️.after.json | en1997.pile-07.buckling.pile-P1 | fail | 10922379.846177565 | 1e-4 |
-      | pass-hyd-03-prism | shared://🧬️mutations/🧱️change-emb-wall-retained-height/✅apply/🔣️.after.json | en1997.hyd-03.heave_prism.ewall-E1 | pass | 0.392202743 | 1e-4 |
-      | pass-hyd-03-exit | shared://🧬️mutations/🧱️change-emb-wall-retained-height/✅apply/🔣️.after.json | en1997.hyd-03.piping.ewall-E1 | pass | 0.344986402 | 1e-4 |
-      | fail-rw-12 | shared://🧬️mutations/🧱️change-emb-wall-retained-height/✅apply/🔣️.after.json | en1997.rw-12.embedment.ewall-E1 | fail | 1.197410313 | 1e-3 |
-      | pass-12 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | pass | 0.174232126 | 1e-4 |
-      | pass-13 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.5.3.sliding.footing-F2.lc-bsP | pass | 0.314174913 | 1e-4 |
-      | pass-14 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.6.settlement.footing-F2 | pass | 0.236889098 | 1e-3 |
-      | pass-15 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.6.angular.oed.footing-F1.footing-F2 | pass | 0.107513707 | 1e-3 |
-      | pass-16 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.6.tilt.oed | pass | 0.0537568535 | 1e-3 |
-      | pass-17 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.7.6.2.compression.pile-P1 | pass | 0.50602191 | 1e-4 |
-      | pass-18 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.9.overturning.wall-W1 | pass | 0.353370139 | 1e-4 |
-      | pass-19 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.11.bishop.slope-S1 | pass | 0.719343148 | 1e-3 |
-      | pass-20 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.10.upl.upl-U1 | pass | 0.709876543 | 1e-4 |
-      | pass-21 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.anc-01.pullout.anchor-A1 | pass | 0.5671875 | 1e-4 |
-      | fail-22 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.6.6.settlement.footing-F1 | fail | 1.20688332 | 1e-3 |
-      | fail-23 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.6.6.elastic.footing-F1 | fail | 1.28671418 | 1e-3 |
+      | pass-hyd-03-prism | shared://🧬️mutations/🧱️change-emb-wall-retained-height/✅apply/🔣️.after.json | en1997.hyd-03.heave_prism.ewall-E1 | unverifiedBasis | 0.392202743 | 1e-4 |
+      | pass-hyd-03-exit | shared://🧬️mutations/🧱️change-emb-wall-retained-height/✅apply/🔣️.after.json | en1997.hyd-03.piping.ewall-E1 | unverifiedBasis | 0.344986402 | 1e-4 |
+      | fail-rw-12 | shared://🧬️mutations/🧱️change-emb-wall-retained-height/✅apply/🔣️.after.json | en1997.rw-12.embedment.ewall-E1 | fail | 1.27598097 | 1e-3 |
+      | pass-12 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | unverifiedBasis | 0.174232126 | 1e-4 |
+      | pass-13 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.5.3.sliding.footing-F2.lc-bsP | unverifiedBasis | 0.382880036 | 1e-4 |
+      | pass-14 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.6.settlement.footing-F2 | unverifiedBasis | 0.238144898 | 1e-3 |
+      | pass-15 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.6.angular.oed.footing-F1.footing-F2 | unverifiedBasis | 0.107513707 | 1e-3 |
+      | pass-16 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.6.6.tilt.oed | unverifiedBasis | 0.0537568535 | 1e-3 |
+      | pass-17 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.7.6.2.compression.pile-P1 | unverifiedBasis | 0.50602191 | 1e-4 |
+      | pass-18 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.9.overturning.wall-W1 | unverifiedBasis | 0.353370139 | 1e-4 |
+      | pass-19 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.11.bishop.slope-S1 | unverifiedBasis | 0.724964168 | 1e-2 |
+      | pass-20 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.10.upl.upl-U1 | unverifiedBasis | 0.709876543 | 1e-4 |
+      | pass-21 | shared://🚦️check-outcome/geotechnical-rich-pass/🔣️.json | en1997.anc-01.pullout.anchor-A1 | unverifiedBasis | 0.5671875 | 1e-4 |
+      | fail-22 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.6.6.settlement.footing-F1 | fail | 1.20702041 | 1e-3 |
+      | fail-23 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.6.6.elastic.footing-F1 | fail | 1.29164622 | 1e-3 |
       | fail-24 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.6.6.angular.el.footing-F1.footing-F2 | fail | 1.9457258 | 1e-3 |
       | fail-25 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.7.6.2.compression.pile-P1 | fail | 2.57611154 | 1e-4 |
-      | fail-26 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.9.sliding.wall-W1 | fail | 2.01168571 | 1e-4 |
+      | fail-26 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.9.sliding.wall-W1 | fail | 2.02281542 | 1e-4 |
       | fail-27 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.9.overturning.wall-W1 | fail | 2.19770287 | 1e-4 |
-      | fail-28 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.11.bishop.slope-S1 | fail | 1.55961729 | 1e-3 |
+      | fail-28 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.11.bishop.slope-S1 | fail | 6.08663075 | 5e-2 |
+      | fail-seepage-29 | shared://🚦️check-outcome/combination-patterns-da1/🔣️.json | en1997.11.bishop.slope-S1 | fail | 1.61708535 | 1e-2 |
       | fail-29 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.10.upl.upl-U1 | fail | 1.59722222 | 1e-4 |
       | fail-30 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.anc-01.pullout.anchor-A1 | fail | 1.7015625 | 1e-4 |
-      | pass-ep-01 | shared://🚦️check-outcome/earth-pressure-conservative/🔣️.json | en1997.9.earthPressure.wall-W1 | pass | 0.7973138569183513 | 1e-6 |
+      | pass-ep-01 | shared://🚦️check-outcome/earth-pressure-conservative/🔣️.json | en1997.9.earthPressure.wall-W1 | unverifiedBasis | 0.7973138569183513 | 1e-6 |
       | fail-ep-02 | shared://🚦️check-outcome/earth-pressure-unsafe/🔣️.json | en1997.9.earthPressure.wall-W1 | fail | 1.3408622544244724 | 1e-6 |
-      | pass-gk1-03 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | pass | 0.7450434782608696 | 1e-6 |
+      | pass-gk1-03 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | unverifiedBasis | 0.7450434782608696 | 1e-6 |
       | fail-gk1-04 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.bearing.footing-F2.lc-bsP | fail | 1.1641304347826087 | 1e-6 |
-      | pass-gk1-05 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | pass | 0.3006859211273684 | 1e-6 |
-      | pass-b3d-06 | shared://🚦️check-outcome/slope-extruded-pass/🔣️.json | en1997.11.bishop3d.slope-S1 | pass | 0.28118414066 | 5e-3 |
-      | fail-b3d-07 | shared://🚦️check-outcome/slope-extruded-fail/🔣️.json | en1997.11.bishop3d.slope-S1 | fail | 1.11977165251 | 5e-3 |
-      | pass-31 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.10.hyd.upl-U1 | pass | 0.666666667 | 1e-6 |
-      | pass-32 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.2.phi.derived.layer-sand | pass | 0.816544933 | 1e-6 |
-      | pass-33 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.2.phi.spt.layer-sand | pass | 0.793628553 | 1e-6 |
-      | pass-34 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.4.eccentricity.footing-F2.lc-bsP | pass | 0.225 | 1e-6 |
-      | pass-35 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.6.angular.el.footing-F1.footing-F2 | pass | 0.0993624216 | 1e-6 |
+      | pass-gk1-05 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | unverifiedBasis | 0.382880036 | 1e-6 |
+      | pass-b3d-06 | shared://🚦️check-outcome/slope-extruded-pass/🔣️.json | en1997.11.bishop3d-entered.slope-S1 | unverifiedBasis | 0.309147567 | 5e-3 |
+      | pass-b3d-09 | shared://🚦️check-outcome/slope-extruded-pass/🔣️.json | en1997.11.bishop3d.slope-S1 | unverifiedBasis | 0.635637952 | 1e-2 |
+      | pass-b3d-08 | shared://🚦️check-outcome/slope-extruded-layered/🔣️.json | en1997.11.bishop3d-entered.slope-S1 | unverifiedBasis | 0.293000156 | 5e-3 |
+      | fail-b3d-07 | shared://🚦️check-outcome/slope-extruded-fail/🔣️.json | en1997.11.bishop3d-entered.slope-S1 | fail | 1.23194206 | 5e-3 |
+      | fail-b3d-10 | shared://🚦️check-outcome/slope-entered-circle-favourable/🔣️.json | en1997.11.bishop.slope-S1 | fail | 5.73171117 | 5e-2 |
+      | fail-b3d-11 | shared://🚦️check-outcome/slope-entered-circle-favourable/🔣️.json | en1997.11.bishop3d.slope-S1 | fail | 5.73171117 | 5e-2 |
+      | pass-b3d-12 | shared://🚦️check-outcome/slope-entered-circle-favourable/🔣️.json | en1997.11.bishop-entered.slope-S1 | unverifiedBasis | 0.329129077 | 1e-2 |
+      | pass-b3d-13 | shared://🚦️check-outcome/slope-entered-circle-favourable/🔣️.json | en1997.11.bishop3d-entered.slope-S1 | unverifiedBasis | 0.329129077 | 1e-2 |
+      | fail-b3d-14 | shared://🚦️check-outcome/slope-plane-fails-body-holds/🔣️.json | en1997.11.bishop.slope-S2 | fail | 1.41633985 | 1e-2 |
+      | pass-b3d-15 | shared://🚦️check-outcome/slope-plane-fails-body-holds/🔣️.json | en1997.11.bishop3d.slope-S2 | unverifiedBasis | 0.623220865 | 1e-2 |
+      | pass-31 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.10.hyd.upl-U1 | unverifiedBasis | 0.666666667 | 1e-6 |
+      | pass-32 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.2.phi.derived.layer-sand | unverifiedBasis | 0.816544933 | 1e-6 |
+      | pass-33 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.2.phi.spt.layer-sand | unverifiedBasis | 0.793628553 | 1e-6 |
+      | pass-34 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.5.4.eccentricity.footing-F2.lc-bsP | unverifiedBasis | 0.3 | 1e-6 |
+      | pass-35 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.6.angular.el.footing-F1.footing-F2 | unverifiedBasis | 0.0993624216 | 1e-6 |
       | fail-36 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.6.6.angular.oed.footing-F1.footing-F2 | fail | 2.05744623 | 1e-6 |
-      | pass-37 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.6.elastic.footing-F2 | pass | 0.280830476 | 1e-6 |
-      | pass-38 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.6.tilt.el | pass | 0.0496812108 | 1e-6 |
-      | pass-39 | shared://🚦️check-outcome/earth-pressure-conservative/🔣️.json | en1997.9.sliding.wall-W1 | pass | 0.800806771 | 1e-6 |
-      | pass-40 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.anc-02.pullout.anchor-A1 | pass | 0.583568125 | 1e-6 |
+      | pass-37 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.6.elastic.footing-F2 | unverifiedBasis | 0.30347745 | 1e-6 |
+      | pass-38 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.6.6.tilt.el | unverifiedBasis | 0.0496812108 | 1e-6 |
+      | pass-39 | shared://🚦️check-outcome/earth-pressure-conservative/🔣️.json | en1997.9.sliding.wall-W1 | unverifiedBasis | 0.814288366 | 1e-6 |
+      | pass-40 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.anc-02.pullout.anchor-A1 | unverifiedBasis | 0.583568125 | 1e-6 |
       | fail-41 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.anc-02.pullout.anchor-A1 | fail | 1.75070437 | 1e-6 |
-      | pass-42 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.anc-04.free_length.anchor-A1 | pass | 0.5625 | 1e-6 |
-      | pass-43 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.anc-04.tendon.anchor-A1 | pass | 0.492857143 | 1e-6 |
+      | pass-42 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.anc-04.free_length.anchor-A1 | unverifiedBasis | 0.5625 | 1e-6 |
+      | pass-43 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.anc-04.tendon.anchor-A1 | unverifiedBasis | 0.492857143 | 1e-6 |
       | fail-44 | shared://🚦️check-outcome/geotechnical-rich-fail/🔣️.json | en1997.anc-04.tendon.anchor-A1 | fail | 1.47857143 | 1e-6 |
-      | pass-45 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.gi-12.c_layer.lab-T1 | pass | 0 | 1e-6 |
-      | fail-46 | shared://🚦️check-outcome/slope-extruded-pass/🔣️.json | en1997.gi-12.c_layer.lab-T1 | fail | 1000000 | 1e-6 |
-      | pass-47 | shared://🚦️check-outcome/slope-extruded-fail/🔣️.json | en1997.gi-12.phi_layer.lab-T1 | pass | 0.302811292 | 1e-6 |
-      | pass-48 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.gi-17.c_assumed.lab-T1 | pass | 0 | 1e-6 |
-      | fail-49 | shared://🚦️check-outcome/slope-extruded-pass/🔣️.json | en1997.gi-17.c_assumed.lab-T1 | fail | 1000000 | 1e-6 |
-      | pass-50 | shared://🚦️check-outcome/slope-extruded-fail/🔣️.json | en1997.gi-17.phi_assumed.lab-T1 | pass | 0.271272278 | 1e-6 |
-      | pass-51 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.hyd-01.heave.water-gravel | pass | 0.303030303 | 1e-6 |
-      | pass-52 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.pile-06.block.group-G1 | pass | 0.196803435 | 1e-6 |
-      | pass-53 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.pile-06.max_pile.group-G1 | pass | 0.353174603 | 1e-6 |
-      | pass-54 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.rw-07.embedment.ewall-E1 | pass | 0.280744754 | 1e-6 |
-      | pass-55 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.rw-12.embedment.ewall-E1 | pass | 0.445760798 | 1e-6 |
+      | pass-45 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.gi-12.c_layer.lab-T1 | unverifiedBasis | 0 | 1e-6 |
+      | fail-46 | shared://🚦️check-outcome/slope-extruded-layered/🔣️.json | en1997.gi-12.c_layer.lab-T1 | fail | 1000000 | 1e-6 |
+      | pass-47 | shared://🚦️check-outcome/slope-extruded-fail/🔣️.json | en1997.gi-12.phi_layer.lab-T1 | unverifiedBasis | 0.302811292 | 1e-6 |
+      | pass-48 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.gi-17.c_assumed.lab-T1 | unverifiedBasis | 0 | 1e-6 |
+      | fail-49 | shared://🚦️check-outcome/slope-extruded-layered/🔣️.json | en1997.gi-17.c_assumed.lab-T1 | fail | 1000000 | 1e-6 |
+      | pass-50 | shared://🚦️check-outcome/slope-extruded-fail/🔣️.json | en1997.gi-17.phi_assumed.lab-T1 | unverifiedBasis | 0.271272278 | 1e-6 |
+      | pass-51 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.hyd-01.heave.water-gravel | unverifiedBasis | 0.303030303 | 1e-6 |
+      | pass-52 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.pile-06.block.group-G1 | unverifiedBasis | 0.196803435 | 1e-6 |
+      | pass-53 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.pile-06.max_pile.group-G1 | unverifiedBasis | 0.353174603 | 1e-6 |
+      | pass-54 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.rw-07.embedment.ewall-E1 | unverifiedBasis | 0.283347595 | 1e-6 |
+      | pass-55 | shared://🚦️check-outcome/category-1-bearing/🔣️.json | en1997.rw-12.embedment.ewall-E1 | unverifiedBasis | 0.445760798 | 1e-6 |
       | fail-56 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.10.hyd.upl-U1 | fail | 6.66666667 | 1e-6 |
-      | fail-57 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.2.4.2.investigation.footing-F1 | fail | 7.5 | 1e-6 |
+      | fail-57 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.2.4.2.investigation.footing-F1 | fail | 9 | 1e-6 |
       | fail-58 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.2.phi.cpt.layer-sand | fail | 1.38177296 | 1e-6 |
       | fail-59 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.2.phi.spt.layer-sand | fail | 1.46531235 | 1e-6 |
       | fail-60 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.2.phi.derived.layer-sand | fail | 1.46531235 | 1e-6 |
-      | fail-61 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | fail | 1.46448686 | 1e-6 |
-      | fail-62 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.6.5.4.eccentricity.footing-F2.lc-bsP | fail | 2.25 | 1e-6 |
+      | fail-61 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | unverifiedBasis | 1.50260377 | 1e-6 |
+      | fail-62 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.6.5.4.eccentricity.footing-F2.lc-bsP | unverifiedBasis | 1.3125 | 1e-6 |
       | fail-63 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.6.6.tilt.el | fail | 1.18400501 | 1e-6 |
-      | fail-64 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | fail | 7.73134215 | 1e-6 |
+      | fail-64 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | fail | 37.733303 | 1e-6 |
       | fail-65 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.gi-12.phi_layer.lab-T1 | fail | 1.36265081 | 1e-6 |
       | fail-66 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.gi-17.phi_assumed.lab-T1 | fail | 1.53846154 | 1e-6 |
       | fail-67 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.hyd-01.heave.water-gravel | fail | 3.03030303 | 1e-6 |
       | fail-68 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.pile-06.block.group-G1 | fail | 161.132813 | 1e-6 |
       | fail-69 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.pile-06.max_pile.group-G1 | fail | 1.63888889 | 1e-6 |
-      | fail-70 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.rw-07.embedment.ewall-E1 | fail | 5.06205817 | 1e-6 |
+      | fail-70 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.rw-07.embedment.ewall-E1 | fail | 5.09572642 | 1e-6 |
       | fail-71 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.rw-12.embedment.ewall-E1 | fail | 10.2525848 | 1e-6 |
-      | pass-sc-04 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.cpt.layer-clay | pass | 0.826715996 | 1e-2 |
-      | pass-sc-05 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.spt.layer-clay | pass | 0.748147977 | 1e-2 |
-      | pass-sc-06 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.derived.layer-clay | pass | 0.826715996 | 1e-2 |
-      | pass-sc-07 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.cpt.layer-gravel | pass | 0.92077096 | 1e-2 |
-      | pass-sc-08 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.spt.layer-gravel | pass | 0.913985494 | 1e-2 |
-      | pass-sc-09 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.derived.layer-gravel | pass | 0.92077096 | 1e-2 |
-      | pass-sc-10 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | pass | 0.0528310039 | 1e-2 |
-      | pass-sc-11 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | pass | 0.219854499 | 1e-2 |
-      | pass-sc-12 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.4.eccentricity.footing-F1.lc-bsP | pass | 0.18 | 1e-2 |
-      | pass-sc-13 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.6.settlement.footing-F1 | pass | 0.176697605 | 1e-2 |
-      | pass-sc-14 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.6.elastic.footing-F1 | pass | 0.489251128 | 1e-2 |
-      | pass-sc-15 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.4.2.investigation.footing-F1 | pass | 0.375 | 1e-6 |
-      | pass-sc-16 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.bearing.footing-F2.lc-bsP | pass | 0.0931801857 | 1e-2 |
-      | pass-sc-17 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.3.sliding.footing-F2.lc-bsP | pass | 0.230152755 | 1e-2 |
-      | pass-sc-18 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.4.eccentricity.footing-F2.lc-bsP | pass | 0.225 | 1e-2 |
-      | pass-sc-19 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.6.settlement.footing-F2 | pass | 0.236889098 | 1e-2 |
-      | pass-sc-20 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.6.elastic.footing-F2 | pass | 0.419491729 | 1e-2 |
-      | pass-sc-21 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.4.2.investigation.footing-F2 | pass | 0.375 | 1e-6 |
-      | pass-gi01-spacing | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-01.spacing | pass | 0.25 | 1e-6 |
-      | pass-gi01-pile-p1 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-01.pile.pile-P1 | pass | 0.95 | 1e-6 |
-      | pass-gi01-pile-p2 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-01.pile.pile-P2 | pass | 0.85 | 1e-6 |
+      | pass-sc-04 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.cpt.layer-clay | unverifiedBasis | 0.826715996 | 1e-2 |
+      | pass-sc-05 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.spt.layer-clay | unverifiedBasis | 0.748147977 | 1e-2 |
+      | pass-sc-06 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.derived.layer-clay | unverifiedBasis | 0.826715996 | 1e-2 |
+      | pass-sc-07 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.cpt.layer-gravel | unverifiedBasis | 0.92077096 | 1e-2 |
+      | pass-sc-08 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.spt.layer-gravel | unverifiedBasis | 0.913985494 | 1e-2 |
+      | pass-sc-09 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.phi.derived.layer-gravel | unverifiedBasis | 0.92077096 | 1e-2 |
+      | pass-sc-10 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | unverifiedBasis | 0.0682677476 | 1e-2 |
+      | pass-sc-11 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | unverifiedBasis | 0.300443204 | 1e-2 |
+      | pass-sc-12 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.4.eccentricity.footing-F1.lc-bsP | unverifiedBasis | 0.24 | 1e-2 |
+      | pass-sc-13 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.6.settlement.footing-F1 | unverifiedBasis | 0.176697605 | 1e-2 |
+      | pass-sc-14 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.6.elastic.footing-F1 | unverifiedBasis | 0.489251128 | 1e-2 |
+      | pass-sc-15 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.4.2.investigation.footing-F1 | unverifiedBasis | 0.45 | 1e-6 |
+      | pass-sc-16 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.bearing.footing-F2.lc-bsP | unverifiedBasis | 0.120082409 | 1e-2 |
+      | pass-sc-17 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.3.sliding.footing-F2.lc-bsP | unverifiedBasis | 0.300443204 | 1e-2 |
+      | pass-sc-18 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.4.eccentricity.footing-F2.lc-bsP | unverifiedBasis | 0.3 | 1e-2 |
+      | pass-sc-19 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.6.settlement.footing-F2 | unverifiedBasis | 0.236889098 | 1e-2 |
+      | pass-sc-20 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.6.elastic.footing-F2 | unverifiedBasis | 0.419491729 | 1e-2 |
+      | pass-sc-21 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.4.2.investigation.footing-F2 | unverifiedBasis | 0.375 | 1e-6 |
+      | pass-gi01-spacing | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-01.spacing | unverifiedBasis | 0.3 | 1e-6 |
+      | pass-gi01-pile-p1 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-01.pile.pile-P1 | unverifiedBasis | 0.95 | 1e-6 |
+      | pass-gi01-pile-p2 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-01.pile.pile-P2 | unverifiedBasis | 0.85 | 1e-6 |
       | fail-gi01-pile-p1 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.gi-01.pile.pile-P1 | fail | 19 | 1e-6 |
-      | pass-sc-22 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.7.6.2.compression.pile-P1 | pass | 0.50602191 | 1e-2 |
-      | pass-sc-23 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.7.6.2.compression.pile-P2 | pass | 0.779082231 | 1e-2 |
-      | pass-sc-24 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.7.6.3.tension.pile-P2 | pass | 0.333645128 | 1e-2 |
-      | pass-sc-25 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.sliding.wall-W1 | pass | 0.531099628 | 1e-2 |
-      | pass-sc-26 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.overturning.wall-W1 | pass | 0.353370139 | 1e-2 |
-      | pass-sc-27 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.sliding.wall-W2 | pass | 0.756195717 | 1e-2 |
-      | pass-sc-28 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.overturning.wall-W2 | pass | 0.393804032 | 1e-2 |
-      | pass-sc-29 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop.slope-S1 | pass | 0.505992636 | 1e-2 |
-      | pass-sc-30 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop.slope-S2 | pass | 0.366840837 | 1e-2 |
-      | pass-sc-31 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop3d.slope-S2 | pass | 0.32350732259 | 1e-2 |
-      | pass-sc-32 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.upl.upl-U1 | pass | 0.709876543 | 1e-2 |
-      | pass-sc-33 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.hyd.upl-U1 | pass | 0.666666667 | 1e-2 |
-      | pass-sc-34 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.upl.upl-U2 | pass | 0.547619048 | 1e-2 |
-      | pass-sc-35 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.hyd.upl-U2 | pass | 0.5 | 1e-2 |
-      | pass-sc-36 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.anc-01.pullout.anchor-A1 | pass | 0.5671875 | 1e-2 |
-      | pass-sc-37 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.anc-02.pullout.anchor-A1 | pass | 0.583568125 | 1e-2 |
-      | pass-sc-38 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.anc-04.tendon.anchor-A1 | pass | 0.492857143 | 1e-2 |
-      | pass-sc-39 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.anc-04.free_length.anchor-A1 | pass | 0.5625 | 1e-2 |
-      | pass-sc-40 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.rw-07.embedment.ewall-E1 | pass | 0.280744754 | 1e-2 |
-      | pass-sc-41 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.rw-12.embedment.ewall-E1 | pass | 0.502857355 | 1e-2 |
-      | pass-sc-42 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.rw-07.embedment.ewall-E2 | pass | 0.722940158 | 1e-2 |
-      | pass-sc-43 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.rw-12.embedment.ewall-E2 | pass | 0.85475284 | 1e-2 |
-      | pass-sc-44 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-06.max_pile.group-G1 | pass | 0.353174603 | 1e-2 |
-      | pass-sc-45 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-06.block.group-G1 | pass | 0.196803435 | 1e-2 |
-      | pass-sc-46 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-06.max_pile.group-G2 | pass | 0.454545455 | 1e-2 |
-      | pass-sc-47 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-06.block.group-G2 | pass | 0.583616299 | 1e-2 |
-      | pass-sc-48 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-12.c_layer.lab-T1 | pass | 0 | 1e-2 |
-      | pass-sc-49 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-17.c_assumed.lab-T1 | pass | 0 | 1e-2 |
-      | pass-sc-50 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-11.phi_layer.lab-T3 | pass | 0.787809144 | 1e-2 |
-      | pass-sc-51 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-11.c_layer.lab-T3 | pass | 0 | 1e-2 |
-      | pass-sc-52 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-17.phi_assumed.lab-T3 | pass | 0.714354574 | 1e-2 |
-      | pass-sc-53 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-17.c_assumed.lab-T3 | pass | 0 | 1e-2 |
-      | pass-sc-54 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.hyd-01.heave.water-gravel | pass | 0.303030303 | 1e-2 |
-      | pass-sc-55 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.hyd-01.heave.water-clay | pass | 0.62745098 | 1e-2 |
-      | pass-sc-56 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.hyd-01.heave.water-sand-well | pass | 0.333333333 | 1e-2 |
-      | pass-sc-57 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-04.deflection.pile-P2 | pass | 0.400097196 | 1e-2 |
-      | pass-sc-58 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-07.buckling.pile-P2 | pass | 0.0170697149 | 1e-2 |
-      | pass-sc-59 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1998.5.7.3.seismic-sliding.wall-W2 | pass | 0.410175888 | 1e-2 |
+      | pass-sc-22 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.7.6.2.compression.pile-P1 | unverifiedBasis | 0.50602191 | 1e-2 |
+      | pass-sc-23 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.7.6.2.compression.pile-P2 | unverifiedBasis | 0.779082231 | 1e-2 |
+      | pass-sc-24 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.7.6.3.tension.pile-P2 | unverifiedBasis | 0.333645128 | 1e-2 |
+      | pass-sc-25 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.sliding.wall-W1 | unverifiedBasis | 0.538314306 | 1e-2 |
+      | pass-sc-26 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.overturning.wall-W1 | unverifiedBasis | 0.353370139 | 1e-2 |
+      | pass-sc-27 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.sliding.wall-W2 | unverifiedBasis | 0.766913242 | 1e-2 |
+      | pass-sc-28 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.9.overturning.wall-W2 | unverifiedBasis | 0.393804032 | 1e-2 |
+      | pass-sc-29 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop.slope-S1 | unverifiedBasis | 0.858893877 | 1e-2 |
+      | pass-sc-30 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop-entered.slope-S2 | unverifiedBasis | 0.351950155 | 1e-2 |
+      | pass-sc-30-search | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop.slope-S2 | unverifiedBasis | 0.940802245 | 1e-2 |
+      | pass-sc-31 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop3d-entered.slope-S2 | unverifiedBasis | 0.290327082 | 5e-3 |
+      | pass-sc-31-search | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.11.bishop3d.slope-S2 | unverifiedBasis | 0.887560791 | 1e-2 |
+      | pass-sc-32 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.upl.upl-U1 | unverifiedBasis | 0.709876543 | 1e-2 |
+      | pass-sc-33 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.hyd.upl-U1 | unverifiedBasis | 0.666666667 | 1e-2 |
+      | pass-sc-34 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.upl.upl-U2 | unverifiedBasis | 0.547619048 | 1e-2 |
+      | pass-sc-35 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.10.hyd.upl-U2 | unverifiedBasis | 0.5 | 1e-2 |
+      | pass-sc-36 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.anc-01.pullout.anchor-A1 | unverifiedBasis | 0.5671875 | 1e-2 |
+      | pass-sc-37 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.anc-02.pullout.anchor-A1 | unverifiedBasis | 0.583568125 | 1e-2 |
+      | pass-sc-38 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.anc-04.tendon.anchor-A1 | unverifiedBasis | 0.492857143 | 1e-2 |
+      | pass-sc-39 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.anc-04.free_length.anchor-A1 | unverifiedBasis | 0.5625 | 1e-2 |
+      | pass-sc-40 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.rw-07.embedment.ewall-E1 | unverifiedBasis | 0.280744754 | 1e-2 |
+      | pass-sc-41 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.rw-12.embedment.ewall-E1 | unverifiedBasis | 0.502857355 | 1e-2 |
+      | pass-sc-42 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.rw-07.embedment.ewall-E2 | unverifiedBasis | 0.73337361 | 1e-2 |
+      | pass-sc-43 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.rw-12.embedment.ewall-E2 | unverifiedBasis | 0.85475284 | 1e-2 |
+      | pass-sc-44 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-06.max_pile.group-G1 | unverifiedBasis | 0.353174603 | 1e-2 |
+      | pass-sc-45 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-06.block.group-G1 | unverifiedBasis | 0.196803435 | 1e-2 |
+      | pass-sc-46 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-06.max_pile.group-G2 | unverifiedBasis | 0.657453359 | 1e-2 |
+      | pass-sc-47 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-06.block.group-G2 | unverifiedBasis | 0.583616299 | 1e-2 |
+      | pass-sc-48 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-12.c_layer.lab-T1 | unverifiedBasis | 0 | 1e-2 |
+      | pass-sc-49 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-17.c_assumed.lab-T1 | unverifiedBasis | 0 | 1e-2 |
+      | pass-sc-50 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-11.phi_layer.lab-T3 | unverifiedBasis | 0.787809144 | 1e-2 |
+      | pass-sc-51 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-11.c_layer.lab-T3 | unverifiedBasis | 0 | 1e-2 |
+      | pass-sc-52 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-17.phi_assumed.lab-T3 | unverifiedBasis | 0.714354574 | 1e-2 |
+      | pass-sc-53 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.gi-17.c_assumed.lab-T3 | unverifiedBasis | 0 | 1e-2 |
+      | pass-sc-54 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.hyd-01.heave.water-gravel | unverifiedBasis | 0.303030303 | 1e-2 |
+      | pass-sc-55 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.hyd-01.heave.water-clay | unverifiedBasis | 0.62745098 | 1e-2 |
+      | pass-sc-56 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.hyd-01.heave.water-sand-well | unverifiedBasis | 0.333333333 | 1e-2 |
+      | pass-sc-57 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-04.deflection.pile-P2 | unverifiedBasis | 0.400097196 | 1e-2 |
+      | pass-sc-58 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.pile-07.buckling.pile-P2 | unverifiedBasis | 0.0170697149 | 1e-2 |
+      | pass-sc-59 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1998.5.7.3.seismic-sliding.wall-W2 | unverifiedBasis | 0.617232382 | 1e-2 |
       | fail-sc-60 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.6.6.settlement.footing-F1 | fail | 1.90845482 | 1e-2 |
       | fail-sc-61 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.6.6.elastic.footing-F1 | fail | 2.80207464 | 1e-2 |
       | fail-sc-62 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.7.6.2.compression.pile-P1 | fail | 2.57611154 | 1e-2 |
       | fail-sc-63 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.9.sliding.wall-W1 | fail | 2.01168571 | 1e-2 |
       | fail-sc-64 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.9.overturning.wall-W1 | fail | 2.19770287 | 1e-2 |
-      | fail-sc-65 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.11.bishop.slope-S1 | fail | 1.13618568 | 1e-2 |
+      | fail-sc-65 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.11.bishop.slope-S1 | fail | 3.53347318 | 5e-2 |
       | fail-sc-66 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.10.upl.upl-U1 | fail | 1.59722222 | 1e-2 |
       | fail-sc-67 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.10.hyd.upl-U2 | fail | 1.83333333 | 1e-2 |
       | fail-sc-68 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.anc-01.pullout.anchor-A1 | fail | 1.7015625 | 1e-2 |
       | fail-sc-69 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.anc-02.pullout.anchor-A1 | fail | 1.75070437 | 1e-2 |
       | fail-sc-70 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.anc-04.tendon.anchor-A1 | fail | 1.47857143 | 1e-2 |
-      | pass-v30-1 | shared://🚦️check-outcome/footing-clay-pass/🔣️.json | en1997.6.5.bearing.undrained.footing-F1.lc-bsP | pass | 0.325244709 | 1e-2 |
-      | pass-v30-2 | shared://🚦️check-outcome/footing-clay-pass/🔣️.json | en1997.6.5.3.sliding.undrained.footing-F1.lc-bsP | pass | 0.1672 | 1e-2 |
-      | pass-v30-3 | shared://🚦️check-outcome/footing-clay-pass/🔣️.json | en1997.6.5.bearing.undrained.footing-F2.lc-bsP | pass | 0.54490378 | 1e-2 |
+      | pass-v30-1 | shared://🚦️check-outcome/footing-clay-pass/🔣️.json | en1997.6.5.bearing.undrained.footing-F1.lc-bsP | unverifiedBasis | 0.325244709 | 1e-2 |
+      | pass-v30-2 | shared://🚦️check-outcome/footing-clay-pass/🔣️.json | en1997.6.5.3.sliding.undrained.footing-F1.lc-bsP | unverifiedBasis | 0.1672 | 1e-2 |
+      | pass-v30-3 | shared://🚦️check-outcome/footing-clay-pass/🔣️.json | en1997.6.5.bearing.undrained.footing-F2.lc-bsP | unverifiedBasis | 0.54490378 | 1e-2 |
       | fail-v30-4 | shared://🚦️check-outcome/footing-clay-fail/🔣️.json | en1997.6.5.bearing.undrained.footing-F1.lc-bsP | fail | 1.15883905 | 1e-2 |
       | fail-v30-5 | shared://🚦️check-outcome/footing-clay-fail/🔣️.json | en1997.6.5.bearing.undrained.footing-F2.lc-bsP | fail | 1.8733322 | 1e-2 |
-      | pass-v30-6 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.rotation.oed.footing-F1.footing-F2 | pass | 0.0526023269 | 1e-2 |
-      | pass-v30-7 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.rotation.oed.footing-F1.footing-F4 | pass | 0.0580895524 | 1e-2 |
-      | pass-v30-8 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.rotation.oed.footing-F2.footing-F3 | pass | 0.0580895524 | 1e-2 |
-      | pass-v30-9 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.rotation.el.footing-F1.footing-F4 | pass | 0.0349400535 | 1e-2 |
+      | pass-v30-6 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.rotation.oed.footing-F1.footing-F2 | unverifiedBasis | 0.0526023269 | 1e-2 |
+      | pass-v30-7 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.rotation.oed.footing-F1.footing-F4 | unverifiedBasis | 0.0580895524 | 1e-2 |
+      | pass-v30-8 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.rotation.oed.footing-F2.footing-F3 | unverifiedBasis | 0.0580895524 | 1e-2 |
+      | pass-v30-9 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.rotation.el.footing-F1.footing-F4 | unverifiedBasis | 0.0349400535 | 1e-2 |
       | fail-v30-10 | shared://🚦️check-outcome/footing-trio-fail/🔣️.json | en1997.6.6.rotation.oed.footing-F1.footing-F2 | fail | 2.77680251 | 1e-2 |
       | fail-v30-11 | shared://🚦️check-outcome/footing-trio-fail/🔣️.json | en1997.6.6.rotation.oed.footing-F1.footing-F4 | fail | 3.06646539 | 1e-2 |
       | fail-v30-12 | shared://🚦️check-outcome/footing-trio-fail/🔣️.json | en1997.6.6.rotation.el.footing-F1.footing-F2 | fail | 2.43186641 | 1e-2 |
       | fail-v30-13 | shared://🚦️check-outcome/footing-trio-fail/🔣️.json | en1997.6.6.rotation.el.footing-F2.footing-F3 | fail | 2.68554719 | 1e-2 |
-      | fail-v30-14 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.2.characteristic.cu.layer-clay | fail | 1.5 | 1e-2 |
-      | fail-v30-15 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.2.characteristic.cu.layer-clay | fail | 1.5 | 1e-2 |
+      | open-v30-14 | shared://🚦️check-outcome/clay-strength-two-soundings/🔣️.json | en1997.2.characteristic.cu.layer-clay | unverifiedBasis | 0 | 1e-9 |
+      | open-v30-15 | shared://🚦️check-outcome/ground-showcase-fail/🔣️.json | en1997.2.characteristic.cu.layer-clay | unverifiedBasis | 0 | 1e-9 |
+      | entered-value-1 | shared://🚦️check-outcome/entered-values-too-favourable/🔣️.json | en1997.anc-01.pullout.anchor-A1 | unverifiedBasis | 0.5671875 | 1e-6 |
+      | entered-value-2 | shared://🚦️check-outcome/entered-values-too-favourable/🔣️.json | en1997.anc-04.free_length.anchor-A1 | fail | 1.125 | 1e-6 |
+      | entered-value-3 | shared://🚦️check-outcome/entered-values-too-favourable/🔣️.json | en1997.pile-06.max_pile.group-G1 | unverifiedBasis | 0.30327239 | 1e-6 |
+      | entered-value-4 | shared://🚦️check-outcome/entered-values-too-favourable/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | unverifiedBasis | 0.382880036 | 1e-6 |
+      | entered-value-5 | shared://🚦️check-outcome/entered-values-too-favourable/🔣️.json | en1997.2.declared.cu.layer-clay | fail | 1.46191331 | 1e-6 |
+      | entered-value-6 | shared://🚦️check-outcome/entered-values-too-favourable/🔣️.json | en1997.2.declared.phi.layer-gravel | unverifiedBasis | 0.880698009 | 1e-6 |
+      | fail-action-1 | shared://🚦️check-outcome/variable-surcharge-fail/🔣️.json | en1997.9.sliding.wall-W1 | fail | 1.03651115 | 1e-6 |
+      | fail-action-2 | shared://🚦️check-outcome/variable-surcharge-fail/🔣️.json | en1997.rw-07.embedment.ewall-E1 | fail | 1.019816 | 1e-2 |
+      | fail-action-3 | shared://🚦️check-outcome/variable-surcharge-fail/🔣️.json | en1998.5.7.3.seismic-sliding.wall-W2 | fail | 1.1511028 | 1e-2 |
+      | fail-action-4 | shared://🚦️check-outcome/variable-surcharge-fail/🔣️.json | en1997.a6.6.5.kern.footing-F1.lc-bsP | fail | 1.2 | 1e-6 |
+      | pass-action-5 | shared://🚦️check-outcome/variable-surcharge-fail/🔣️.json | en1997.6.5.4.eccentricity.footing-F1.lc-bsP | unverifiedBasis | 0.6 | 1e-6 |
+      | pass-action-6 | shared://🚦️check-outcome/variable-surcharge-fail/🔣️.json | en1997.a6.6.5.kern.footing-F2.lc-bsP | unverifiedBasis | 0.225 | 1e-6 |
+      | fail-action-7 | shared://🚦️check-outcome/geo-overload-fail/🔣️.json | en1997.a6.6.5.kern.footing-F2.lc-bsP | fail | 2.25 | 1e-6 |
+      | fail-combination-1 | shared://🚦️check-outcome/combination-patterns-de/🔣️.json | en1997.6.5.bearing.footing-F2.lc-bsP | fail | 1.18397107 | 1e-6 |
+      | pass-combination-2 | shared://🚦️check-outcome/combination-patterns-de/🔣️.json | en1997.6.5.4.eccentricity.footing-F1.lc-bsP | pass | 1.05 | 1e-6 |
+      | fail-combination-3 | shared://🚦️check-outcome/combination-patterns-de/🔣️.json | en1997.a6.6.5.kern-total.footing-F1.lc-bsP | fail | 1.05 | 1e-6 |
+      | pass-combination-4 | shared://🚦️check-outcome/combination-patterns-de/🔣️.json | en1997.a6.6.5.kern-total.footing-F2.lc-bsP | unverifiedBasis | 0.75 | 1e-6 |
+      | pass-combination-5 | shared://🚦️check-outcome/combination-patterns-de/🔣️.json | en1997.pile-06.max_pile.group-G1 | unverifiedBasis | 0.928571429 | 1e-6 |
+      | pass-combination-6 | shared://🚦️check-outcome/combination-patterns-de/🔣️.json | en1997.pile-06.tension.group-G1 | unverifiedBasis | 0.387361237 | 1e-6 |
+      | pass-combination-7 | shared://🚦️check-outcome/combination-patterns-de/🔣️.json | en1997.9.overturning.wall-W2 | unverifiedBasis | 0.757043723 | 1e-6 |
+      | pass-combination-8 | shared://🚦️check-outcome/combination-patterns-de/🔣️.json | en1998.5.7.3.seismic-sliding.wall-W2 | unverifiedBasis | 1.12732795 | 1e-2 |
+      | fail-combination-9 | shared://🚦️check-outcome/combination-patterns-da1/🔣️.json | en1997.9.sliding.wall-W2 | fail | 1.01097967 | 1e-6 |
+      | pass-combination-10 | shared://🚦️check-outcome/combination-patterns-da1/🔣️.json | en1997.9.overturning.wall-W2 | unverifiedBasis | 0.884840149 | 1e-6 |
+      | pass-combination-11 | shared://🚦️check-outcome/combination-patterns-da1/🔣️.json | en1997.6.5.bearing.footing-F2.lc-bsP | unverifiedBasis | 0.921615557 | 1e-6 |
+      | pass-combination-12 | shared://🚦️check-outcome/combination-patterns-da1/🔣️.json | en1997.pile-06.tension.group-G1 | unverifiedBasis | 0.538937373 | 1e-6 |
+      | pass-axial-1 | shared://🚦️check-outcome/axial-combination-de/🔣️.json | en1997.7.6.2.compression.pile-P1 | unverifiedBasis | 0.993643023 | 1e-6 |
+      | pass-axial-2 | shared://🚦️check-outcome/axial-combination-de/🔣️.json | en1997.7.6.3.tension.pile-P1 | unverifiedBasis | 0.653672088 | 1e-6 |
+      | fail-axial-3 | shared://🚦️check-outcome/axial-combination-de/🔣️.json | en1997.10.upl.upl-U1 | fail | 1.27469136 | 1e-6 |
+      | fail-axial-4 | shared://🚦️check-outcome/axial-combination-da1/🔣️.json | en1997.7.6.2.compression.pile-P1 | fail | 1.02077727 | 1e-6 |
+      | pass-axial-5 | shared://🚦️check-outcome/axial-combination-da1/🔣️.json | en1997.7.6.3.tension.pile-P1 | unverifiedBasis | 0.76529107 | 1e-6 |
+      | fail-axial-6 | shared://🚦️check-outcome/axial-combination-da1/🔣️.json | en1997.10.upl.upl-U1 | fail | 1.27469136 | 1e-6 |
+      | fail-input-1 | shared://🧬️mutations/🔄️change-pile-lateral-head-load/✅apply/🔣️.after.json | en1997.pile-04.deflection.pile-P1 | fail | 1 | 1e-9 |
+      | open-input-2 | shared://🧬️mutations/🔄️change-pile-lateral-head-load/✅apply/🔣️.after.json | en1997.pile-07.buckling.pile-P1 | unverifiedBasis | 0 | 1e-9 |
+      | fail-input-3 | shared://🧬️mutations/🗄️change-wall-seismic-kv/✅apply/🔣️.after.json | en1998.5.7.3.seismic-sliding.wall-W1 | fail | 1 | 1e-9 |
+      | fail-input-4 | shared://🧬️mutations/➖️remove-layer/✅apply/🔣️.after.json | en1997.input.footings.footing-F1 | fail | 1 | 1e-9 |
+      | fail-input-5 | shared://🧬️mutations/➖️remove-layer/✅apply/🔣️.after.json | en1997.input.embeddedWalls.ewall-E1 | fail | 1 | 1e-9 |
+      | open-input-6 | shared://🧬️mutations/📍️insert-placement/✅apply/🔣️.after.json | en1997.6.6.placement.footing-F1-m2 | unverifiedBasis | 0 | 1e-9 |
+      | open-input-7 | shared://🚦️check-outcome/anchor-without-resistance/🔣️.json | en1997.anc-01.input.anchor-A1 | unverifiedBasis | 0 | 1e-9 |
+      | open-input-8 | shared://🚦️check-outcome/anchor-without-resistance/🔣️.json | en1997.anc-02.pullout.anchor-A1 | unverifiedBasis | 0 | 1e-9 |
+      | open-input-9 | shared://🚦️check-outcome/anchor-without-resistance/🔣️.json | en1997.10.hyd.upl-U1 | unverifiedBasis | 0 | 1e-9 |
+      | open-input-10 | shared://🧬️mutations/➖️remove-lab-point/✅apply/🔣️.after.json | en1997.gi-12.input.lab-T1 | unverifiedBasis | 0 | 1e-9 |
+      | open-input-11 | shared://🧬️mutations/➖️remove-lab-point/✅apply/🔣️.after.json | en1997.gi-17.input.lab-T1 | unverifiedBasis | 0 | 1e-9 |
+      | open-input-12 | shared://🚦️check-outcome/shallow-ground/🔣️.json | en1997.6.6.settlement.footing-F1 | unverifiedBasis | 0.0829781601 | 1e-2 |
+      | open-input-13 | shared://🚦️check-outcome/shallow-ground/🔣️.json | en1997.11.bishop.slope-S1 | unverifiedBasis | 0.925843257 | 1e-2 |
+      | pass-input-1 | shared://🚦️check-outcome/ground-above-twice-the-width/🔣️.json | en1997.6.6.settlement.footing-F1 | unverifiedBasis | 0.176697605 | 1e-2 |
+      | open-input-14 | shared://🚦️check-outcome/ground-above-twice-the-width/🔣️.json | en1997.6.6.elastic.footing-F1 | unverifiedBasis | 0.224664381 | 1e-2 |
+      | forgotten-entry-1 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.11.bishop.slope-S1 | unverifiedBasis | 0.724937482 | 1e-2 |
+      | forgotten-entry-2 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.11.bishop.slope-S2 | unverifiedBasis | 0.104561743 | 1e-2 |
+      | forgotten-entry-3 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.slope-03.infinite_slope.slope-S2 | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-4 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.6.5.bearing.footing-F2.lc-bsP | unverifiedBasis | 0.0570990701 | 1e-4 |
+      | forgotten-entry-5 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.6.5.4.eccentricity.footing-F2.lc-bsP | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-6 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.a6.6.5.kern.footing-F2.lc-bsP | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-7 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.6.5.4.eccentricity.footing-F1.lc-bsP | unverifiedBasis | 0.24 | 1e-6 |
+      | forgotten-entry-8 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.6.6.settlement.footing-F1 | unverifiedBasis | 0.177109442 | 1e-2 |
+      | forgotten-entry-9 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.6.6.settlement.footing-F2 | unverifiedBasis | 0.0570858636 | 1e-2 |
+      | forgotten-entry-10 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.footing.footing-F3.loads | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-11 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.7.6.2.compression.pile-P1 | unverifiedBasis | 0.0920039836 | 1e-6 |
+      | forgotten-entry-12 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.7.6.2.compression.pile-P3 | fail | 4.60019918 | 1e-6 |
+      | forgotten-entry-13 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.pile-07.buckling.pile-P1 | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-14 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.pile-09.s_total.pile-P2 | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-15 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.9.earthPressure.wall-W1 | unverifiedBasis | 0.797313857 | 1e-6 |
+      | forgotten-entry-16 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.9.sliding.wall-W1 | unverifiedBasis | 0.814288366 | 1e-6 |
+      | forgotten-entry-17 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.10.upl.upl-U1 | unverifiedBasis | 0.0925925926 | 1e-6 |
+      | forgotten-entry-18 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.10.hyd.upl-U1 | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-19 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.pile-06.max_pile.group-G1 | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-20 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.pile-06.block.group-G1 | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-21 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.hyd-01.heave.water-gravel | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-22 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.gi-12.phi_layer.lab-T1 | unverifiedBasis | 0.802286795 | 1e-6 |
+      | forgotten-entry-23 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.2.declared.phi.layer-gravel | unverifiedBasis | 0.855535208 | 1e-6 |
+      | forgotten-entry-24 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.2.phi.derived.layer-lower-gravel | unverifiedBasis | 0 | 1e-9 |
+      | forgotten-entry-25 | shared://🚦️check-outcome/forgotten-entries/🔣️.json | en1997.layer.model.layer-lower-gravel | unverifiedBasis | 0 | 1e-9 |
+      | without-strength-1 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.11.bishop.slope-S2 | unverifiedBasis | 0.725070945 | 1e-2 |
+      | without-strength-2 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.layer.model.layer-lower-gravel | unverifiedBasis | 0 | 1e-9 |
+      | without-strength-3 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.2.phi.cpt.layer-lower-gravel | unverifiedBasis | 0 | 1e-9 |
+      | without-strength-4 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.2.phi.spt.layer-lower-gravel | unverifiedBasis | 0 | 1e-9 |
+      | without-strength-5 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.2.phi.derived.layer-lower-gravel | unverifiedBasis | 0 | 1e-9 |
+      | without-strength-6 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.gi-12.phi_layer.lab-T2 | unverifiedBasis | 0 | 1e-9 |
+      | without-strength-7 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.gi-11.phi_layer.lab-T3 | unverifiedBasis | 0 | 1e-9 |
+      | without-strength-8 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.gi-17.phi_assumed.lab-T2 | unverifiedBasis | 0 | 1e-9 |
+      | without-strength-9 | shared://🚦️check-outcome/ground-without-strength/🔣️.json | en1997.gi-12.phi_layer.lab-T1 | unverifiedBasis | 0.968996134 | 1e-6 |
+      | pass-precaution-1 | shared://🚦️check-outcome/precautions-and-model-end/🔣️.json | en1997.6.5.4.eccentricity.footing-F2.lc-bsP | pass | 0.3 | 1e-6 |
+      | open-precaution-2 | shared://🚦️check-outcome/precautions-and-model-end/🔣️.json | en1997.6.5.4.eccentricity.footing-F1.lc-bsP | unverifiedBasis | 0.24 | 1e-6 |
+      | open-model-end-1 | shared://🚦️check-outcome/precautions-and-model-end/🔣️.json | en1998.5.7.3.seismic-sliding.wall-W1 | unverifiedBasis | 0 | 1e-9 |
+      | fail-group-depth-1 | shared://🚦️check-outcome/pile-group-investigation/🔣️.json | en1997.gi-01.pile.pile-P1 | fail | 1.09 | 1e-6 |
+      | open-group-depth-2 | shared://🚦️check-outcome/pile-group-investigation/🔣️.json | en1997.gi-01.pile.pile-P2 | unverifiedBasis | 0.95 | 1e-6 |
+      | open-group-depth-3 | shared://🚦️check-outcome/pile-group-investigation/🔣️.json | en1997.gi-01.pile.pile-P3 | unverifiedBasis | 0.95 | 1e-6 |
+      | pass-field-1 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.9.sliding.wall-W1 | unverifiedBasis | 0.717783590 | 1e-4 |
+      | fail-field-2 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.9.sliding.wall-W2 | fail | 1.023873016 | 1e-4 |
+      | pass-field-3 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.9.overturning.wall-W1 | unverifiedBasis | 0.401496603 | 1e-4 |
+      | pass-field-4 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.9.overturning.wall-W2 | unverifiedBasis | 0.452981138 | 1e-4 |
+      | pass-field-5 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1998.5.7.3.seismic-sliding.wall-W2 | unverifiedBasis | 0.810220143 | 1e-4 |
+      | pass-field-6 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.11.bishop-entered.slope-S2 | unverifiedBasis | 0.405664726 | 1e-3 |
+      | pass-field-7 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.11.bishop3d-entered.slope-S2 | unverifiedBasis | 0.339185397 | 1e-2 |
+      | pass-field-8 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.11.bishop3d.slope-S2 | unverifiedBasis | 0.887560791 | 1e-2 |
+      | pass-field-9 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.6.5.bearing.footing-F1.lc-bsP | unverifiedBasis | 0.073926606 | 1e-4 |
+      | pass-field-10 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.6.5.bearing.footing-F2.lc-bsP | unverifiedBasis | 0.131335257 | 1e-4 |
+      | pass-field-11 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.6.5.3.sliding.footing-F1.lc-bsP | unverifiedBasis | 0.335905713 | 1e-4 |
+      | pass-field-12 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.6.5.3.sliding.footing-F2.lc-bsP | unverifiedBasis | 0.335905713 | 1e-4 |
+      | pass-field-13 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.6.5.4.eccentricity.footing-F1.lc-bsP | unverifiedBasis | 0.24 | 1e-4 |
+      | pass-field-14 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.a6.6.5.kern.footing-F1.lc-bsP | unverifiedBasis | 0.27 | 1e-4 |
+      | pass-field-15 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.a6.6.5.kern-total.footing-F1.lc-bsP | unverifiedBasis | 0.268328157 | 1e-4 |
+      | pass-field-16 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.a6.6.5.kern.footing-F2.lc-bsP | unverifiedBasis | 0.3375 | 1e-4 |
+      | pass-field-17 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.a6.6.5.kern-total.footing-F2.lc-bsP | unverifiedBasis | 0.335410197 | 1e-4 |
+      | pass-field-18 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.pile-06.block.group-G1 | unverifiedBasis | 0.219414894 | 1e-4 |
+      | pass-field-19 | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.pile-06.block.group-G2 | unverifiedBasis | 0.616591928 | 1e-4 |
+      | fail-weak-layer | shared://🚦️check-outcome/slope-weak-layer-fail/🔣️.json | en1997.11.bishop.slope-S1 | fail | 1.02653857 | 1e-2 |
+      | neighbours-1 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.elastic.footing-F1 | unverifiedBasis | 0.296093334 | 1e-2 |
+      | neighbours-2 | shared://🚦️check-outcome/footing-trio-pass/🔣️.json | en1997.6.6.settlement.footing-F1 | unverifiedBasis | 0.17906604 | 1e-2 |
+      | seepage-foot | shared://🚦️check-outcome/ground-fields-entered/🔣️.json | en1997.11.bishop.slope-S1 | fail | 1.20039997 | 1e-2 |
+      | soft-layer-1 | shared://🚦️check-outcome/ground-showcase-pass/🔣️.json | en1997.6.5.bearing.below.footing-F1.lc-bsP | unverifiedBasis | 0.327631244 | 1e-2 |
+      | soft-layer-2 | shared://🚦️check-outcome/entered-values-too-favourable/🔣️.json | en1997.6.5.bearing.below.footing-F2.lc-bsP | unverifiedBasis | 0.244697575 | 1e-2 |

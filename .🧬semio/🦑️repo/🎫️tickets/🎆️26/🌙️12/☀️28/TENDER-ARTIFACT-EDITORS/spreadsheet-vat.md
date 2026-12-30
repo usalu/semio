@@ -1,0 +1,9 @@
+# CSV and XLSX position VAT
+
+CSV adds the optional `position_tax` column and XLSX adds the editable `Position VAT (%)` column when a tender contains an explicit item rate. An empty cell inherits the project rate and an explicit zero is a zero-rated item. Section, project, and commercial-warning records cannot carry a position rate. XLSX requires literal source rates. Rates outside Excel's numeric precision are exported as text and round-trip exactly through Tender.
+
+The XLSX project summary recalculates net, VAT, and gross when quantities, prices, or rates change on the exported positions. The worksheet groups line amounts by effective rate and rounds each bucket to cents once. It preserves the original columns and formulas for single-rate tenders without overrides.
+
+The language-neutral fixture covers shared rates, inherited rates, zero, a negative line, commercial warnings, and the difference between line-level and bucket-level VAT rounding. Decimal.js independently calculated the expected tax, d3-dsv verified the CSV fields, and openpyxl checked the workbook inputs and saved changes to the default and explicit rates. The Python formulas engine independently evaluated both workbooks. Cached and recalculated source net, VAT, and gross were 10.02, 0.01, and 10.03. Editing the default rate from 20 to 7.7 and the exempt item from 0 to 5 changed the VAT to 0.51 and the gross to 10.53. Tender loaded the openpyxl-edited workbook with both rates intact.
+
+The combined CSV, XLSX, and commercial-workbook run passed all 18 tests, including six VAT checks. Strict TypeScript passed. The native LibreOffice process stalled during initialization, so the recalculation check used formulas 1.3.3. The independent verification script is `verify-spreadsheet-vat.py`. Generated files and temporary oracle dependencies were removed.

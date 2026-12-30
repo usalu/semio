@@ -1,0 +1,52 @@
+{
+  "parts": [
+    {
+      "name": "first",
+      "translation": [
+        1,
+        2,
+        3
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "second",
+      "translation": [
+        -2,
+        1,
+        4
+      ],
+      "rotation": [
+        0,
+        0,
+        0.7071067811865476,
+        0.7071067811865476
+      ],
+      "scale": [
+        2,
+        1,
+        1
+      ]
+    }
+  ],
+  "invalid": [
+    "duplicate-node",
+    "duplicate-view",
+    "missing-view",
+    "out-of-range",
+    "overlap",
+    "skinned",
+    "unreachable",
+    "nested-overlap"
+  ]
+}

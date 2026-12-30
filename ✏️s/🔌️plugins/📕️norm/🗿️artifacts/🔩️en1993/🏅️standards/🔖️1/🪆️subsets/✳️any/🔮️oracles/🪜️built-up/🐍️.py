@@ -26,7 +26,7 @@ def battened(length, h0, a, a_ch, i_ch, i_b, e, fy, gm1, n, n_ed, m_first):
     m_ed = (n_ed * length / 500 + m_first) / (1 - n_ed / n_cr - n_ed / sv)
     n_ch = 0.5 * n_ed + m_ed * h0 * a_ch / (2 * i_eff)
     lc = (a / math.sqrt(i_ch / a_ch)) / (93.9 * math.sqrt(235 / fy))
-    phi = 0.5 * (1 + 0.34 * (lc - 0.2) + lc * lc)
+    phi = 0.5 * (1 + 0.49 * (lc - 0.2) + lc * lc)
     chi = 1 / (phi + math.sqrt(phi * phi - lc * lc))
     n_b = chi * a_ch * fy / gm1
     return {"lambda": lam, "mu": mu, "i_eff": i_eff, "n_cr": n_cr, "sv": sv, "m_ed_nmm": m_ed, "n_ch_ed": n_ch, "lambda_chord": lc, "chi": chi, "n_b_rd": n_b, "utilisation": n_ch / n_b}
@@ -152,4 +152,4 @@ def cross_check():
 
 
 if __name__ == "__main__":
-    print(json.dumps({"showcase": battened(4000.0, 300.0, 800.0, 5380.0, 1.336e7, 5.0e6, 210000.0, 355.0, 1.1, 2.0, 400000.0, 5.0e6), "closely_limit_m": {"angles": 15 * 0.04, "other": 70 * 0.04}, "crossCheck": cross_check()}))
+    print(json.dumps({"showcase": battened(4000.0, 300.0, 800.0, 5380.0, 5.76e6, 5.0e6, 210000.0, 355.0, 1.1, 2.0, 400000.0, 5.0e6), "closely_limit_m": {"angles": 15 * 0.04, "other": 70 * 0.04}, "crossCheck": cross_check()}))

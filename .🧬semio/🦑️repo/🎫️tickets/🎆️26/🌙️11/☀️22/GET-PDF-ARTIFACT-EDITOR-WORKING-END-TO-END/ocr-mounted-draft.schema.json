@@ -1,0 +1,153 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "request",
+          "events",
+          "expect"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "request": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "revision",
+              "language",
+              "ui",
+              "work"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "revision": {
+                "type": "string",
+                "minLength": 1
+              },
+              "language": {
+                "enum": [
+                  "en",
+                  "de"
+                ]
+              },
+              "ui": {
+                "enum": [
+                  "en",
+                  "de"
+                ]
+              },
+              "work": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              }
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "raster",
+                    "cancel",
+                    "recognized",
+                    "apply"
+                  ]
+                },
+                "grant": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "id": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "string"
+                },
+                "words": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "expect": {
+            "type": "object",
+            "required": [
+              "phase",
+              "completed",
+              "status",
+              "history"
+            ],
+            "properties": {
+              "phase": {
+                "enum": [
+                  "raster",
+                  "recognize",
+                  "review",
+                  "cancelled",
+                  "applied"
+                ]
+              },
+              "completed": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "status": {
+                "type": "string"
+              },
+              "history": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "mutations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "operators": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,604 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
+@@ -1,8 +1,8 @@
+-//! 📡️ A bounded HTTP/1.1 `GET` over plain TCP or, through a `Connector`, over TLS: the fleet's scheduler and cache answer on the trusted LAN over `http` and elsewhere over `https`; every call has a deadline, observes cancellation and stops reading at a byte limit. `get` uses the TLS backend of the platform for `https`; `get_via` takes any connector and the extra roots to trust.
++//! 📡️ A bounded HTTP/1.1 `GET` or `POST`, buffered or streamed, over plain TCP or, through a `Connector`, over TLS: the fleet's scheduler and cache answer on the trusted LAN over `http` and elsewhere over `https`; every call has a deadline, observes cancellation and stops reading at a byte limit. `get` uses the TLS backend of the platform for `https`; `get_via` takes any connector and the extra roots to trust.
+ //!
+ //! @see ../🪪️identity/🟦️.ts `fleetSignedFetchV1` for what rides on top
+ 
+-use std::io::{ErrorKind, Write};
++use std::io::{ErrorKind, Read, Write};
+ use std::net::{TcpStream, ToSocketAddrs};
+ use semio_framework_repo_fleet_tls::{Channel, Connector, Error, Trust, Wait};
+ 
+@@ -49,16 +49,16 @@
+     (!host.is_empty()).then(|| Address { host: host.to_owned(), port, target, secure })
+ }
+ 
+-fn wait(request: &Request<'_>) -> Result<Duration, Failure> {
+-    if (request.cancelled)() { return Err(Failure::Cancelled); }
+-    let left = request.deadline.saturating_duration_since(Instant::now());
++fn wait(deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<Duration, Failure> {
++    if cancelled() { return Err(Failure::Cancelled); }
++    let left = deadline.saturating_duration_since(Instant::now());
+     if left.is_zero() { Err(Failure::Unavailable("deadline".to_owned())) } else { Ok(left) }
+ }
+ 
+-fn fill(stream: &mut dyn Channel, buffer: &mut Vec<u8>, request: &Request<'_>) -> Result<usize, Failure> {
++fn fill(stream: &mut dyn Channel, buffer: &mut Vec<u8>, deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<usize, Failure> {
+     let mut chunk = [0u8; 16384];
+     loop {
+-        let left = wait(request)?;
++        let left = wait(deadline, cancelled)?;
+         stream.set_read_timeout(Some(left.min(Duration::from_millis(50)))).map_err(|error| Failure::Unavailable(error.to_string()))?;
+         match stream.read(&mut chunk) {
+             Ok(count) => { buffer.extend_from_slice(&chunk[..count]); return Ok(count); }
+@@ -68,25 +68,96 @@
+     }
+ }
+ 
+-fn line_end(buffer: &[u8], from: usize) -> Option<usize> { buffer[from..].windows(2).position(|pair| pair == b"\r\n").map(|at| from + at) }
+-
+-fn chunked(stream: &mut dyn Channel, mut buffer: Vec<u8>, request: &Request<'_>) -> Result<Vec<u8>, Failure> {
+-    let mut body = Vec::new();
+-    let mut at = 0;
+-    loop {
+-        let end = loop {
+-            if let Some(end) = line_end(&buffer, at) { break end; }
+-            if fill(stream, &mut buffer, request)? == 0 { return Err(Failure::Unavailable("truncated chunked body".to_owned())); }
++fn line_end(buffer: &[u8]) -> Option<usize> { buffer.windows(2).position(|pair| pair == b"\r\n") }
++
++enum Framing { Length(usize), Chunked { left: usize, open: bool }, Close, Ended }
++
++/// ⏲️ What ends a wait for more bytes: the deadline of the whole answer, or silence between two reads.
++enum Until { Deadline(Instant), Idle(Duration) }
++
++/// 🌊️ The body of an answer, read as it arrives: at most `maximum_bytes` in all, stopped by its cancellation and by its deadline or silence bound.
++pub struct Body<C: Fn() -> bool = Box<dyn Fn() -> bool + Send>> {
++    stream: Box<dyn Channel>,
++    buffer: Vec<u8>,
++    framing: Framing,
++    room: usize,
++    until: Until,
++    cancelled: C,
++}
++
++fn invalid(text: &str) -> Failure { Failure::Unavailable(text.to_owned()) }
++
++impl<C: Fn() -> bool> Body<C> {
++    fn more(&mut self, deadline: Instant) -> Result<usize, Failure> { fill(&mut *self.stream, &mut self.buffer, deadline, &self.cancelled) }
++
++    fn size_line(&mut self, deadline: Instant) -> Result<String, Failure> {
++        loop {
++            if let Some(end) = line_end(&self.buffer) {
++                let line = String::from_utf8_lossy(&self.buffer[..end]).into_owned();
++                self.buffer.drain(..end + 2);
++                return Ok(line);
++            }
++            if self.buffer.len() > 65536 || self.more(deadline)? == 0 { return Err(invalid("truncated chunked body")); }
++        }
++    }
++
++    fn take(&mut self, out: &mut [u8], most: usize) -> usize {
++        let count = out.len().min(most).min(self.buffer.len());
++        out[..count].copy_from_slice(&self.buffer[..count]);
++        self.buffer.drain(..count);
++        count
++    }
++
++    /// 📥️ The next bytes of the body; `0` at its end.
++    pub fn pull(&mut self, out: &mut [u8]) -> Result<usize, Failure> {
++        if out.is_empty() { return Ok(0); }
++        if (self.cancelled)() { return Err(Failure::Cancelled); }
++        let deadline = match self.until { Until::Deadline(at) => at, Until::Idle(silence) => Instant::now() + silence };
++        let count = loop {
++            match self.framing {
++                Framing::Ended => return Ok(0),
++                Framing::Length(0) => self.framing = Framing::Ended,
++                Framing::Length(left) => {
++                    if self.buffer.is_empty() && self.more(deadline)? == 0 { return Err(invalid("truncated body")); }
++                    let count = self.take(out, left);
++                    self.framing = Framing::Length(left - count);
++                    break count;
++                }
++                Framing::Chunked { left: 0, open } => {
++                    if open && !self.size_line(deadline)?.is_empty() { return Err(invalid("invalid chunk")); }
++                    let line = self.size_line(deadline)?;
++                    let size = usize::from_str_radix(line.split(';').next().unwrap_or("").trim(), 16).map_err(|_| invalid("invalid chunk"))?;
++                    if size > self.room { return Err(Failure::TooLarge); }
++                    self.framing = if size == 0 { Framing::Ended } else { Framing::Chunked { left: size, open: true } };
++                }
++                Framing::Chunked { left, open } => {
++                    if self.buffer.is_empty() && self.more(deadline)? == 0 { return Err(invalid("truncated chunk")); }
++                    let count = self.take(out, left);
++                    self.framing = Framing::Chunked { left: left - count, open };
++                    break count;
++                }
++                Framing::Close => {
++                    if self.buffer.is_empty() && self.more(deadline)? == 0 { self.framing = Framing::Ended; continue; }
++                    break self.take(out, usize::MAX);
++                }
++            }
+         };
+-        let size = usize::from_str_radix(std::str::from_utf8(&buffer[at..end]).unwrap_or("").split(';').next().unwrap_or("").trim(), 16).map_err(|_| Failure::Unavailable("invalid chunk".to_owned()))?;
+-        at = end + 2;
+-        if size == 0 { return Ok(body); }
+-        if body.len() + size > request.maximum_bytes { return Err(Failure::TooLarge); }
+-        while buffer.len() < at + size + 2 { if fill(stream, &mut buffer, request)? == 0 { return Err(Failure::Unavailable("truncated chunk".to_owned())); } }
+-        body.extend_from_slice(&buffer[at..at + size]);
+-        at += size + 2;
+-    }
+-}
++        self.room = self.room.checked_sub(count).ok_or(Failure::TooLarge)?;
++        Ok(count)
++    }
++}
++
++impl<C: Fn() -> bool> Read for Body<C> {
++    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
++        self.pull(out).map_err(|failure| std::io::Error::new(match failure { Failure::TooLarge => ErrorKind::InvalidData, Failure::Cancelled => ErrorKind::ConnectionAborted, _ => ErrorKind::Other }, format!("{failure:?}")))
++    }
++}
++
++/// 📭️ An answer whose head has arrived and whose body is still to be read.
++pub struct Opened { pub status: u16, pub headers: Vec<(String, String)>, pub body: Body }
++
++/// ⚙️ The bounds of a streamed answer: how long connecting may take, how long the server may be silent afterwards, and who asks to stop.
++pub struct Streaming { pub connect: Duration, pub silence: Duration, pub cancelled: Box<dyn Fn() -> bool + Send> }
+ 
+ fn failure(error: Error) -> Failure {
+     match error {
+@@ -107,17 +178,19 @@
+ /// 📮️ Posts a body (with its content type) and reads the whole answer under the same deadline, byte limit and connector rules as `get_via`.
+ pub fn post_via(request: &Request<'_>, content_type: &str, body: &[u8], connector: &dyn Connector, trust: &Trust) -> Result<Response, Failure> { exchange(request, "POST", Some((content_type, body)), connector, trust) }
+ 
+-fn exchange(request: &Request<'_>, method: &str, payload: Option<(&str, &[u8])>, connector: &dyn Connector, trust: &Trust) -> Result<Response, Failure> {
++fn open_exchange(request: &Request<'_>, method: &str, payload: Option<(&str, &[u8])>, connector: &dyn Connector, trust: &Trust, connect: Duration) -> Result<(u16, Vec<(String, String)>, Box<dyn Channel>, Vec<u8>, Framing), Failure> {
+     let target = address(request.url).ok_or(Failure::Unsupported)?;
++    let split = |text: &str| text.contains(['\r', '\n']);
++    if split(&target.target) || split(&target.host) || request.headers.iter().any(|(name, value)| split(name) || split(value)) { return Err(Failure::Unsupported); }
+     let addresses = (target.host.as_str(), target.port).to_socket_addrs().map_err(|error| Failure::Unavailable(error.to_string()))?;
+     let mut stream = None;
+     let mut last = Failure::Unavailable("no address".to_owned());
+     for candidate in addresses {
+-        match TcpStream::connect_timeout(&candidate, wait(request)?) { Ok(open) => { stream = Some(open); break; } Err(error) => last = Failure::Unavailable(error.to_string()) }
++        match TcpStream::connect_timeout(&candidate, wait(request.deadline, request.cancelled)?.min(connect)) { Ok(open) => { stream = Some(open); break; } Err(error) => last = Failure::Unavailable(error.to_string()) }
+     }
+     let stream = stream.ok_or(last)?;
+     let _ = stream.set_nodelay(true);
+-    stream.set_write_timeout(Some(wait(request)?)).map_err(|error| Failure::Unavailable(error.to_string()))?;
++    stream.set_write_timeout(Some(wait(request.deadline, request.cancelled)?)).map_err(|error| Failure::Unavailable(error.to_string()))?;
+     let mut stream: Box<dyn Channel> = if target.secure {
+         let cancelled: &dyn Fn() -> bool = request.cancelled;
+         connector.connect(&target.host, stream, trust, &Wait { deadline: request.deadline, cancelled }).map_err(failure)?
+@@ -130,34 +203,47 @@
+     stream.write_all(text.as_bytes()).map_err(|error| Failure::Unavailable(error.to_string()))?;
+     if let Some((_, body)) = payload { stream.write_all(body).map_err(|error| Failure::Unavailable(error.to_string()))?; }
+     let mut buffer = Vec::new();
+-    let head = loop {
++    let end = loop {
+         if let Some(at) = buffer.windows(4).position(|window| window == b"\r\n\r\n") { break at; }
+         if buffer.len() > 65536 { return Err(Failure::Unavailable("response head too large".to_owned())); }
+-        if fill(&mut *stream, &mut buffer, request)? == 0 { return Err(Failure::Unavailable("connection closed before the response".to_owned())); }
++        if fill(&mut *stream, &mut buffer, request.deadline, request.cancelled)? == 0 { return Err(Failure::Unavailable("connection closed before the response".to_owned())); }
+     };
+-    let head_text = String::from_utf8_lossy(&buffer[..head]).into_owned();
++    let head_text = String::from_utf8_lossy(&buffer[..end]).into_owned();
+     let mut lines = head_text.split("\r\n");
+     let status = lines.next().and_then(|line| line.split(' ').nth(1)).and_then(|code| code.parse::<u16>().ok()).ok_or_else(|| Failure::Unavailable("invalid status line".to_owned()))?;
+     let headers: Vec<(String, String)> = lines.filter_map(|line| line.split_once(':')).map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_owned())).collect();
+-    let mut response = Response { status, headers, body: Vec::new() };
+-    let rest = buffer[head + 4..].to_vec();
+-    if response.header("transfer-encoding").is_some_and(|value| value.eq_ignore_ascii_case("chunked")) {
+-        response.body = chunked(&mut *stream, rest, request)?;
+-        return Ok(response);
+-    }
+-    let length = response.header("content-length").and_then(|value| value.parse::<usize>().ok());
+-    if length.is_some_and(|length| length > request.maximum_bytes) { return Err(Failure::TooLarge); }
+-    let mut body = rest;
++    let header = |key: &str| headers.iter().find(|(name, _)| name == key).map(|(_, value)| value.as_str());
++    let length = header("content-length").and_then(|value| value.parse::<usize>().ok());
++    let framing = if header("transfer-encoding").is_some_and(|value| value.eq_ignore_ascii_case("chunked")) {
++        Framing::Chunked { left: 0, open: false }
++    } else {
++        match length {
++            Some(length) if length > request.maximum_bytes => return Err(Failure::TooLarge),
++            Some(length) => Framing::Length(length),
++            None => Framing::Close,
++        }
++    };
++    let rest = buffer[end + 4..].to_vec();
++    Ok((status, headers, stream, rest, framing))
++}
++
++fn exchange(request: &Request<'_>, method: &str, payload: Option<(&str, &[u8])>, connector: &dyn Connector, trust: &Trust) -> Result<Response, Failure> {
++    let (status, headers, stream, buffer, framing) = open_exchange(request, method, payload, connector, trust, Duration::MAX)?;
++    let cancelled = request.cancelled;
++    let mut body = Body { stream, buffer, framing, room: request.maximum_bytes, until: Until::Deadline(request.deadline), cancelled };
++    let (mut bytes, mut chunk) = (Vec::new(), [0u8; 16384]);
+     loop {
+-        if body.len() > request.maximum_bytes { return Err(Failure::TooLarge); }
+-        if length.is_some_and(|length| body.len() >= length) { body.truncate(length.unwrap_or(0)); break; }
+-        if fill(&mut *stream, &mut body, request)? == 0 {
+-            if length.is_some() { return Err(Failure::Unavailable("truncated body".to_owned())); }
+-            break;
+-        }
+-    }
+-    response.body = body;
+-    Ok(response)
++        let count = body.pull(&mut chunk)?;
++        if count == 0 { return Ok(Response { status, headers, body: bytes }); }
++        bytes.extend_from_slice(&chunk[..count]);
++    }
++}
++
++/// 🌊️ Sends a request (a `GET`, or a `POST` with its content type and body) and hands back the head and the unread body. `request.deadline` bounds the head; the body is bounded by `request.maximum_bytes`, the silence bound and the cancellation of `streaming`.
++pub fn open_via(request: &Request<'_>, payload: Option<(&str, &[u8])>, connector: &dyn Connector, trust: &Trust, streaming: Streaming) -> Result<Opened, Failure> {
++    let method = if payload.is_some() { "POST" } else { "GET" };
++    let (status, headers, stream, buffer, framing) = open_exchange(request, method, payload, connector, trust, streaming.connect)?;
++    Ok(Opened { status, headers, body: Body { stream, buffer, framing, room: request.maximum_bytes, until: Until::Idle(streaming.silence), cancelled: streaming.cancelled } })
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs
+@@ -19,7 +19,7 @@
+ pub mod schannel;
+ 
+ /// 🔗️ A bidirectional byte stream whose reads end after a timeout with `WouldBlock` or `TimedOut`, so the caller can look at its deadline and at cancellation between the waits.
+-pub trait Channel: Read + Write {
++pub trait Channel: Read + Write + Send {
+     /// ⏱️ Bounds one wait of a read; `None` waits without a bound.
+     fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()>;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🐧️openssl/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🐧️openssl/🦀️.rs
+@@ -105,6 +105,9 @@
+ }
+ 
+ struct Session { library: &'static OpenSsl, context: Pointer, ssl: Pointer, tcp: TcpStream }
++
++// SAFETY: a session is owned by one reader at a time; OpenSSL allows its objects to move between threads.
++unsafe impl Send for Session {}
+ 
+ impl Drop for Session {
+     fn drop(&mut self) {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
+@@ -100,6 +100,9 @@
+ pub struct SecureTransport;
+ 
+ struct Session { context: *mut c_void, wire: Box<Wire>, deadline: Instant }
++
++// SAFETY: the context is owned by one reader at a time and is not bound to a thread.
++unsafe impl Send for Session {}
+ 
+ impl Drop for Session {
+     fn drop(&mut self) {
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧫️fixtures/🔣️streaming.json
+@@ -0,0 +1,76 @@
++{
++  "cases": [
++    {
++      "id": "a-length",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nhe",
++        "llo"
++      ],
++      "limit": 100,
++      "status": 200,
++      "body": "hello"
++    },
++    {
++      "id": "chunks-split-anywhere",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n3\r",
++        "\nab",
++        "c\r\n2;x=1\r\nde\r\n0\r\n\r\n"
++      ],
++      "limit": 100,
++      "status": 200,
++      "body": "abcde"
++    },
++    {
++      "id": "until-close",
++      "parts": [
++        "HTTP/1.1 401 Unauthorized\r\n\r\nno",
++        " entry"
++      ],
++      "limit": 100,
++      "status": 401,
++      "body": "no entry"
++    },
++    {
++      "id": "a-length-over-the-limit",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ncontent-length: 50\r\n\r\n"
++      ],
++      "limit": 10,
++      "failure": "tooLarge"
++    },
++    {
++      "id": "chunks-over-the-limit",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n6\r\nabcdef\r\n6\r\nghijkl\r\n0\r\n\r\n"
++      ],
++      "limit": 10,
++      "failure": "tooLarge"
++    },
++    {
++      "id": "a-stream-over-the-limit",
++      "parts": [
++        "HTTP/1.1 200 OK\r\n\r\nabcdef",
++        "ghijkl"
++      ],
++      "limit": 10,
++      "failure": "tooLarge"
++    },
++    {
++      "id": "a-cut-off-length",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\nabc"
++      ],
++      "limit": 100,
++      "failure": "broken"
++    },
++    {
++      "id": "a-cut-off-chunk",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n9\r\nabc"
++      ],
++      "limit": 100,
++      "failure": "broken"
++    }
++  ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
+@@ -129,3 +129,68 @@
+     let text = seen.join().expect("server");
+     assert!(text.starts_with("POST /v1/fleet/sealed HTTP/1.1\r\n") && text.contains("content-type: application/octet-stream\r\n") && text.contains("content-length: 7\r\n"));
+ }
++
++/// 🖥️ A local server that sends the parts of a reply with a pause between them and then closes, or stays silent.
++fn serve_parts(parts: Vec<String>, stay: Duration) -> String {
++    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
++    let port = listener.local_addr().expect("address").port();
++    std::thread::spawn(move || {
++        if let Ok((mut stream, _)) = listener.accept() {
++            let mut seen = [0u8; 4096];
++            let _ = stream.read(&mut seen);
++            for part in parts { if stream.write_all(part.as_bytes()).is_err() { return; } std::thread::sleep(Duration::from_millis(10)); }
++            std::thread::sleep(stay);
++        }
++    });
++    format!("http://127.0.0.1:{port}/stream")
++}
++
++fn streaming(silence: Duration, cancelled: Box<dyn Fn() -> bool + Send>) -> Streaming { Streaming { connect: Duration::from_secs(1), silence, cancelled } }
++
++#[test]
++fn the_shared_streaming_cases() {
++    let fixtures: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️streaming.json")).expect("cases");
++    for case in fixtures["cases"].as_array().expect("cases") {
++        let parts = case["parts"].as_array().expect("parts").iter().map(|part| part.as_str().expect("part").to_owned()).collect();
++        let url = serve_parts(parts, Duration::ZERO);
++        let limit = case["limit"].as_u64().expect("limit") as usize;
++        let request = Request { url: &url, headers: &[], deadline: Instant::now() + Duration::from_secs(2), cancelled: &|| false, maximum_bytes: limit };
++        let outcome = open_via(&request, None, tls::system(), &Trust::default(), streaming(Duration::from_secs(2), Box::new(|| false))).and_then(|mut opened| {
++            let (mut body, mut chunk) = (Vec::new(), [0u8; 3]);
++            loop {
++                let count = opened.body.pull(&mut chunk)?;
++                if count == 0 { return Ok((opened.status, String::from_utf8_lossy(&body).into_owned())); }
++                body.extend_from_slice(&chunk[..count]);
++            }
++        });
++        match outcome {
++            Ok((status, body)) => assert_eq!((Some(u64::from(status)), Some(body.as_str())), (case["status"].as_u64(), case["body"].as_str()), "{}", case["id"]),
++            Err(failure) => assert_eq!(Some(if failure == Failure::TooLarge { "tooLarge" } else { "broken" }), case["failure"].as_str(), "{}", case["id"]),
++        }
++    }
++}
++
++#[test]
++fn a_streamed_body_ends_on_cancellation_and_on_silence() {
++    for cancel in [true, false] {
++        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
++        let seen = stop.clone();
++        let url = serve_parts(vec!["HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n1\r\na\r\n".to_owned()], Duration::from_secs(3));
++        let mut opened = open_via(&short(&url), None, tls::system(), &Trust::default(), streaming(Duration::from_millis(300), Box::new(move || seen.load(std::sync::atomic::Ordering::Relaxed)))).expect("head");
++        let mut chunk = [0u8; 8];
++        assert_eq!(opened.body.pull(&mut chunk), Ok(1));
++        stop.store(cancel, std::sync::atomic::Ordering::Relaxed);
++        let failure = opened.body.pull(&mut chunk).expect_err("a silent server");
++        assert_eq!(failure, if cancel { Failure::Cancelled } else { Failure::Unavailable("deadline".to_owned()) });
++    }
++}
++
++#[cfg(unix)]
++#[test]
++fn a_streamed_request_keeps_the_certificate_check() {
++    let server = server::start(b"HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nhello".to_vec()).expect("the openssl tool is needed for this test");
++    let url = format!("https://localhost:{}/stream", server.port);
++    let request = Request { url: &url, headers: &[], deadline: Instant::now() + Duration::from_secs(10), cancelled: &|| false, maximum_bytes: 100 };
++    let refused = open_via(&request, None, tls::system(), &Trust::default(), streaming(Duration::from_secs(2), Box::new(|| false))).map(|opened| opened.status);
++    assert!(matches!(refused, Err(Failure::Unavailable(text)) if text.starts_with("tls certificate")), "a certificate nobody vouches for is refused");
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/streaming.test.ts
+@@ -0,0 +1,26 @@
++/** 🌊️ A second opinion on the shared streaming cases: `fetch` reads the same replies from a local server. The byte limit is ours alone, so limit cases are not asked. */
++import { expect, test } from "bun:test";
++import { createServer } from "node:net";
++import fixtures from "../🧫️fixtures/🔣️streaming.json" with { type: "json" };
++
++const serve = (parts: readonly string[]) => new Promise<{ url: string; close: () => void }>((ready) => {
++  const server = createServer((socket) => {
++    socket.on("error", () => {});
++    socket.once("data", async () => {
++      for (const part of parts) { socket.write(part); await Bun.sleep(10); }
++      socket.end();
++    });
++  });
++  server.listen(0, "127.0.0.1", () => ready({ url: `http://127.0.0.1:${(server.address() as { port: number }).port}/stream`, close: () => server.close() }));
++});
++
++for (const row of fixtures.cases.filter((row) => row.failure !== "tooLarge")) {
++  test(row.id, async () => {
++    const server = await serve(row.parts);
++    try {
++      const read = fetch(server.url).then(async (response) => [response.status, await response.text()]);
++      if (row.failure) await expect(read).rejects.toThrow();
++      else expect(await read).toEqual([row.status!, row.body!]);
++    } finally { server.close(); }
++  });
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/📦️packages/🦀️rust/Cargo.toml
+@@ -34,5 +34,5 @@
+ repo_blockers = { path = "../../../../../🚧️blockers/📦️packages/🦀️rust", package = "semio-framework-repo-blockers" }
+ serde_json = { workspace = true }
+ getrandom = "0.3.4"
+-ureq = { version = "2" }
++semio-framework-repo-fleet-http = { path = "../../../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust" }
+ axum = { version = "0.8", default-features = false }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/🤝️peer/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/🤝️peer/🦀️.rs
+@@ -4,6 +4,9 @@
+ #[cfg(test)]
+ use serde_json::json;
+ use std::io::{self, Read};
++use std::sync::Arc;
++use std::time::Instant;
++use semio_framework_repo_fleet_http::{get_via, open_via, post_via, tls::{self, Trust}, Body, Failure, Opened, Request, Streaming};
+ 
+ const PEER_RESPONSE_LIMIT: u64 = 32 * 1024 * 1024;
+ pub const SERVER_ROSTER_RESPONSE_LIMIT: u64 = 1024 * 1024;
+@@ -52,55 +55,40 @@
+     assert!(endpoint(&serde_json::json!({"url": "https://worker.invalid", "token": "printable-token"})).is_ok());
+ }
+ 
+-/// 🪃️ Sends one request on to a peer with its credential and hands back the status and the unread body. The read
+-/// bound outlasts the pings of a stream; the request is marked so the peer never forwards it again.
+-pub fn forward(peer: &Value, post: bool, path_and_query: &str, body: &[u8]) -> Result<(u16, Box<dyn Read + Send + Sync>), String> {
++/// ☎️ Opens one request to a peer under its credential; the certificate of an `https` peer is checked against the roots of the system, and redirects are not followed.
++fn open(url: &str, headers: &[(String, String)], payload: Option<&[u8]>, head: Duration, limit: u64, cancelled: Arc<dyn Fn() -> bool + Send + Sync>) -> Result<Opened, Failure> {
++    let request = Request { url, headers, deadline: Instant::now() + head, cancelled: &*cancelled, maximum_bytes: usize::try_from(limit).unwrap_or(usize::MAX) };
++    let streamed = cancelled.clone();
++    open_via(&request, payload.map(|body| ("application/json", body)), tls::system(), &Trust::default(), Streaming { connect: Duration::from_secs(3), silence: Duration::from_secs(40), cancelled: Box::new(move || streamed()) })
++}
++
++/// 🪃️ Sends one request on to a peer with its credential and hands back the status and the unread body. The silence
++/// bound outlasts the pings of a stream, `limit` bounds the whole body, and the request is marked so the peer never forwards it again.
++pub fn forward(peer: &Value, post: bool, path_and_query: &str, body: &[u8], limit: u64, cancelled: Arc<dyn Fn() -> bool + Send + Sync>) -> Result<(u16, Body), String> {
+     let (base, token) = endpoint(peer)?;
+-    let request = ureq::AgentBuilder::new()
+-        .redirects(0)
+-        .timeout_connect(Duration::from_secs(3))
+-        .timeout_read(Duration::from_secs(40))
+-        .build()
+-        .request(if post { "POST" } else { "GET" }, &format!("{base}/api/{path_and_query}"))
+-        .set("Authorization", &format!("Bearer {token}"))
+-        .set("x-semio-forwarded", "1");
+-    let result = if post { request.set("Content-Type", "application/json").send_bytes(body) } else { request.call() };
+-    let response = match result {
+-        Ok(response) => response,
+-        Err(ureq::Error::Status(_, response)) => response,
+-        Err(error) => return Err(err(error)),
+-    };
+-    Ok((response.status(), response.into_reader()))
++    let headers = [("authorization".to_owned(), format!("Bearer {token}")), ("x-semio-forwarded".to_owned(), "1".to_owned())];
++    let opened = open(&format!("{base}/api/{path_and_query}"), &headers, post.then_some(body), Duration::from_secs(40), limit, cancelled).map_err(|failure| format!("{failure:?}"))?;
++    Ok((opened.status, opened.body))
+ }
+ 
+ fn remote_response(peer: &Value, path: &str, at: Option<u64>, body: Option<&Value>) -> Result<(u16, Value), String> {
+     let (base, token) = endpoint(peer)?;
+     let suffix = at.map(|t| format!("?at={t}")).unwrap_or_default();
+-    let agent = ureq::AgentBuilder::new()
+-        .redirects(0)
+-        .timeout(match path { "local" | WORKER_ROSTER_ROUTE => Duration::from_millis(1500), "codebase" => Duration::from_secs(35), _ => Duration::from_secs(8) })
+-        .build();
+-    let request = agent
+-        .request(if body.is_some() { "POST" } else { "GET" }, &format!("{base}/api/{path}{suffix}"))
+-        .set("Authorization", &format!("Bearer {token}"));
+-    let result = if let Some(action) = body {
+-        request.set("Content-Type", "application/json").send_string(&action.to_string())
+-    } else {
+-        request.call()
++    let url = format!("{base}/api/{path}{suffix}");
++    let headers = [("authorization".to_owned(), format!("Bearer {token}"))];
++    let timeout = match path { "local" | WORKER_ROSTER_ROUTE => Duration::from_millis(1500), "codebase" => Duration::from_secs(35), _ => Duration::from_secs(8) };
++    let limit = if path == WORKER_ROSTER_ROUTE && body.is_none() { SERVER_ROSTER_RESPONSE_LIMIT } else { PEER_RESPONSE_LIMIT };
++    let request = Request { url: &url, headers: &headers, deadline: Instant::now() + timeout, cancelled: &|| false, maximum_bytes: usize::try_from(limit).unwrap_or(usize::MAX) };
++    let answer = match body {
++        Some(action) => post_via(&request, "application/json", action.to_string().as_bytes(), tls::system(), &Trust::default()),
++        None => get_via(&request, tls::system(), &Trust::default()),
+     };
+-    let response = match result {
+-        Ok(r) => r,
+-        Err(ureq::Error::Status(_, r)) => r,
+-        Err(e) => return Err(err(e)),
+-    };
+-    let status = response.status();
+-    let reader = response.into_reader();
+-    let value: Value = match (path, body.is_none()) {
+-        (WORKER_ROSTER_ROUTE, true) => decode_resource_response(reader, SERVER_ROSTER_RESPONSE_LIMIT),
+-        ("local" | "state", true) | (_, false) => decode_resource_response(reader, PEER_RESPONSE_LIMIT),
+-        _ => serde_json::from_reader(reader.take(PEER_RESPONSE_LIMIT)),
+-    }.map_err(err)?;
+-    Ok((status, value))
++    let response = answer.map_err(|failure| match failure {
++        Failure::TooLarge => "peer resource response exceeds byte limit / Ressourcenantwort überschreitet das Byte-Limit".to_owned(),
++        other => format!("{other:?}"),
++    })?;
++    let value = decode_resource_response(response.body.as_slice(), limit).map_err(err)?;
++    Ok((response.status, value))
+ }
+ 
+ pub fn remote(peer: &Value, path: &str, at: Option<u64>) -> Result<Value, String> {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web/🛂️gateway/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web/🛂️gateway/🦀️.rs
+@@ -15,7 +15,7 @@
+     convert::Infallible,
+     io::Read,
+     pin::Pin,
+-    sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, Arc},
++    sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, Arc, OnceLock},
+     task::{Context, Poll},
+     time::Duration,
+ };
+@@ -28,6 +28,7 @@
+ const LARGE_BODY: usize = 2 * 1024 * 1024;
+ const BODY: usize = 128 * 1024;
+ const REPLY: u64 = 32 * 1024 * 1024;
++const STREAMED: u64 = 1 << 30;
+ const OPEN_STREAMS: usize = 64;
+ const QUEUE: usize = 64;
+ const STALL: Duration = Duration::from_secs(30);
+@@ -164,14 +165,21 @@
+ 
+ async fn forwarded(remote: &Remote, peer: Value, post: bool, stream: bool, target: String, body: Bytes) -> Response {
+     if !stream {
+-        return blocking(move || match console_kernel::forward(&peer, post, &target, &body) {
++        let gone = Arc::new(AtomicBool::new(false));
++        let _cancel_on_drop = CancelOnDrop(gone.clone());
++        let stopping = remote.stopping.clone();
++        let cancelled = Arc::new(move || gone.load(Ordering::Acquire) || stopping.load(Ordering::Acquire));
++        return blocking(move || match console_kernel::forward(&peer, post, &target, &body, REPLY, cancelled) {
+             Ok((status, reader)) => relayed(status, reader, post),
+             Err(error) => failed(unreachable_peer(post, error)),
+         }).await;
+     }
+-    let opened = tokio::task::spawn_blocking(move || console_kernel::forward(&peer, false, &target, &[])).await;
++    let reader_gone: Arc<OnceLock<mpsc::Sender<Line>>> = Arc::default();
++    let (watched, stopping) = (reader_gone.clone(), remote.stopping.clone());
++    let cancelled = Arc::new(move || stopping.load(Ordering::Acquire) || watched.get().is_some_and(mpsc::Sender::is_closed));
++    let opened = tokio::task::spawn_blocking(move || console_kernel::forward(&peer, false, &target, &[], STREAMED, cancelled)).await;
+     match opened.map_err(|error| error.to_string()).and_then(|opened| opened) {
+-        Ok((200, reader)) => streamed(remote, move |channel| { pipe(reader, channel); Ok(()) }).await,
++        Ok((200, reader)) => streamed(remote, move |channel| { let _ = reader_gone.set(channel.sender.clone()); pipe(reader, channel); Ok(()) }).await,
+         Ok((status, reader)) => blocking(move || relayed(status, reader, false)).await,
+         Err(error) => failed(unreachable_peer(false, error)),
+     }

@@ -31,8 +31,8 @@ async fn unknown_wind_zone_and_terrain_are_rejected() {
     assert!(na_de::WindZone::from_u8(5).is_none());
     assert!(part_1_4::TerrainCategory::from_u8(5).is_none());
     assert!(part_1_4::design_vb(AnnexChoice::De, 0, 25.0).is_none());
-    assert!(part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 0, 2, 10.0, 25.0, 1.25, 1.0, 2, 0.0, false).is_none());
-    assert!(part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 2, 9, 10.0, 25.0, 1.25, 1.0, 2, 0.0, false).is_none());
+    assert!(part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 0, 2, 10.0, 25.0, 1.25, 1.0, 2, 0.0, false, 0.0, 10.0).is_none());
+    assert!(part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 2, 9, 10.0, 25.0, 1.25, 1.0, 2, 0.0, false, 0.0, 10.0).is_none());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -119,11 +119,11 @@ async fn wind_suction_keeps_its_sign() {
 
 #[semio_framework_async_macros::async_test]
 async fn wall_coefficients_interpolate_in_h_over_d() {
-    let (d10, d1) = part_1_4::wall_cpe("D", 0.6).expect("zone D");
+    let (d10, d1) = part_1_4::wall_cpe("D", 0.6, AnnexChoice::En).expect("zone D");
     near(d10, 0.746667, 1e-5);
     near(d1, 1.0, 1e-12);
-    near(part_1_4::wall_cpe("E", 0.6).expect("zone E").0, -0.393333, 1e-5);
-    assert!(part_1_4::wall_cpe("Z", 1.0).is_none());
+    near(part_1_4::wall_cpe("E", 0.6, AnnexChoice::En).expect("zone E").0, -0.393333, 1e-5);
+    assert!(part_1_4::wall_cpe("Z", 1.0, AnnexChoice::En).is_none());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -153,7 +153,10 @@ async fn silo_pressures_follow_janssen() {
     near(p_ho, 33_750.0, 1e-12);
     near(part_4::janssen_horizontal_pa(9000.0, 1.5, 0.4, 0.55, 10.0), 25_964.1, 1e-4);
     near(part_4::wall_friction_pa(9000.0, 1.5, 0.4, 0.55, 10.0), 0.4 * 25_964.1, 1e-4);
-    near(part_4::patch_pressure_pa(9000.0, 1.5, 0.4, 0.55, 10.0, AnnexChoice::De), 0.2 * 25_964.1, 1e-4);
+    near(part_4::filling_patch_factor(2.0, 0.0, 1.0), 0.21 * (1.0 - (-1.5_f64).exp()), 1e-12);
+    near(part_4::discharge_patch_factor(2.0, 0.5, 0.5), 0.42 * 0.5 * 1.5 * (1.0 - (-1.5_f64).exp()), 1e-12);
+    near(part_4::discharge_patch_factor(1.0, 0.5, 1.0), 0.136, 1e-12);
+    near(part_4::discharge_patch_factor(0.6, 0.0, 1.0), 0.0, 1e-12);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -171,6 +174,8 @@ async fn thermal_ranges_use_the_bridge_shifts_and_accept_zero_degrees() {
 async fn accidental_formulas() {
     near(part_1_7::vehicle_impact_force_n(1500.0, 15.0), 318_198.0, 1e-5);
     near(part_1_7::gas_explosion_pd_kn_m2(5.0, 0.04), 30.5, 1e-12);
+    for (p_v, ratio, required) in [(5.0, 0.08, 11.75), (5.0, 0.02, 21.5), (5.0, 0.5, 8.0), (60.0, 0.1, 50.0)] { near(part_1_7::gas_explosion_required_kn_m2(p_v, ratio), required, 1e-12); }
+    assert!(part_1_7::gas_vent_in_range(0.05) && part_1_7::gas_vent_in_range(0.15) && !part_1_7::gas_vent_in_range(0.049) && !part_1_7::gas_vent_in_range(0.151));
     assert!(part_1_7::explosion_pressure_pa(100.0, 10.0) > part_1_7::explosion_pressure_pa(100.0, 20.0));
 }
 
@@ -213,8 +218,8 @@ async fn dominant_opening_interpolates_between_ratio_two_and_three() {
 
 #[semio_framework_async_macros::async_test]
 async fn orography_enters_the_na_profile_squared() {
-    let flat = part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 2, 2, 10.0, 25.0, 1.25, 1.0, 2, 0.0, false).expect("site");
-    let hill = part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 2, 2, 10.0, 25.0, 1.25, 1.3, 2, 0.0, false).expect("site");
+    let flat = part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 2, 2, 10.0, 25.0, 1.25, 1.0, 2, 0.0, false, 0.0, 10.0).expect("site");
+    let hill = part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 2, 2, 10.0, 25.0, 1.25, 1.3, 2, 0.0, false, 0.0, 10.0).expect("site");
     near(hill / flat, 1.69, 1e-9);
 }
 
@@ -256,9 +261,11 @@ async fn design_fire_load_uses_the_occupancy_fractile_of_table_e4_from_the_regis
 
 #[semio_framework_async_macros::async_test]
 async fn silo_extremes_and_rail_domain() {
-    near(part_4::horizontal_max_pa(9000.0, 1.5, 0.4, 0.55, 20.0), 36_994.25, 1e-5);
+    near(part_4::horizontal_max_pa(9000.0, 1.5, 0.4, 0.55, 20.0), 41053.675, 1e-5);
     assert!(part_4::wall_friction_max_pa(9000.0, 1.5, 0.4, 0.55, 20.0) > 0.0);
     near(part_2::rail_centrifugal_f(160.0, 2.0), 1.0, 1e-12);
+    near(part_2::rail_centrifugal_f(300.0, 1.0e6), 0.35, 1e-12);
+    near(part_2::rail_centrifugal_f(400.0, 10.0), part_2::rail_centrifugal_f(300.0, 10.0), 1e-12);
     assert!(part_2::rail_dynamic_factors(0.0).0 >= 1.0);
 }
 
@@ -270,4 +277,104 @@ async fn lm1_tandem_moment_follows_both_axles_like_the_blessed_pynite_and_anastr
     }
     near(part_2::tandem_moment_nm(300_000.0, 1.0), 75_000.0, 1e-12);
     assert!(part_2::lm1_tandem_moment_nm(AnnexChoice::De, 1, 9.6) > 1.7 * 300_000.0 * 9.6 / 4.0);
+}
+
+#[test]
+fn a_change_of_terrain_takes_the_smoother_category_and_never_lowers_the_pressure() {
+    let at = |site: u8, upwind: u8, distance: f64| part_1_4::peak_velocity_pressure_pa(AnnexChoice::En, 0, site, 10.0, 25.0, 1.25, 1.0, upwind, distance, false, 0.0, 10.0).expect("site");
+    near(at(2, 4, 200.0), 918.863, 1e-5);
+    near(at(3, 2, 900.0), 918.863, 1e-5);
+    near(at(3, 2, 1000.0), 667.652, 1e-5);
+    near(at(3, 0, 1900.0), 1165.83, 1e-5);
+    assert!(part_1_4::peak_velocity_pressure_pa(AnnexChoice::En, 0, 2, 10.0, 25.0, 1.25, 1.0, 9, 5000.0, false, 0.0, 10.0).is_none());
+}
+
+#[test]
+fn a_german_site_above_800_metres_has_a_larger_pressure() {
+    let at = |annex: AnnexChoice, altitude: f64| part_1_4::peak_velocity_pressure_pa(annex, 2, 2, 10.0, 25.0, 1.25, 1.0, 2, 0.0, false, altitude, 10.0).expect("site");
+    near(at(AnnexChoice::De, 800.0), 664.0625, 1e-9);
+    near(at(AnnexChoice::De, 1000.0), 796.875, 1e-9);
+    near(at(AnnexChoice::En, 1000.0), at(AnnexChoice::En, 0.0), 1e-12);
+    assert!(part_1_4::altitude_beyond_model(AnnexChoice::De, 1101.0) && !part_1_4::altitude_beyond_model(AnnexChoice::De, 1100.0));
+}
+
+#[test]
+fn a_parapet_raises_the_reference_height_of_the_roof_zones_only() {
+    near(part_1_4::face_reference_height("F", 0.0, 10.0, 20.0, 1.0), 11.0, 1e-12);
+    near(part_1_4::face_reference_height("A", 0.0, 10.0, 20.0, 1.0), 10.0, 1e-12);
+    near(part_1_4::face_reference_height("D", 4.0, 10.0, 20.0, 1.0), 10.0, 1e-12);
+}
+
+#[test]
+fn wind_along_the_ridge_governs_the_suction_of_steep_duopitch_roofs() {
+    let worst = |zone: &str, pitch: f64| {
+        let cases = part_1_4::face_cpe_candidates(zone, 1.0, Some("duopitch"), pitch, 0.0, AnnexChoice::En).expect("zone");
+        part_1_4::governing_face_pressure_pa(1000.0, cases[0], &cases, 10.0, 0.2, 1.0, 1.0).0
+    };
+    for (zone, pitch, net) in [("F", 45.0, 1300.0), ("G", 45.0, 1600.0), ("G", 30.0, 1600.0), ("H", 30.0, 1000.0), ("I", 45.0, 700.0)] { near(worst(zone, pitch), net, 1e-9); }
+    assert_eq!(part_1_4::crosswind_roof_cpe("J", 30.0), None);
+}
+
+#[test]
+fn the_german_annex_changes_wall_and_flat_roof_suction() {
+    use AnnexChoice::{De, En};
+    for (zone, ratio, annex, c10, c1) in [("A", 5.0, De, -1.4, -1.7), ("A", 1.0, De, -1.2, -1.4), ("C", 5.0, De, -0.5, -0.7), ("E", 0.25, De, -0.3, -0.5), ("E", 5.0, De, -0.5, -0.7), ("A", 5.0, En, -1.2, -1.4), ("E", 0.25, En, -0.3, -0.3)] {
+        let pair = part_1_4::wall_cpe(zone, ratio, annex).expect("zone");
+        near(pair.0, c10, 1e-12);
+        near(pair.1, c1, 1e-12);
+    }
+    near(part_1_4::flat_roof_parapet_cpe("I", 0.0, De).expect("I")[0].0, -0.6, 1e-12);
+    near(part_1_4::flat_roof_parapet_cpe("I", 0.0, En).expect("I")[0].0, -0.2, 1e-12);
+}
+
+#[test]
+fn a_german_site_near_smoother_terrain_keeps_the_smoother_category_up_to_three_kilometres_and_above_fifty_metres() {
+    let category = |annex: AnnexChoice, distance: f64, height: f64| part_1_4::governing_terrain(annex, 3, 1, distance, height);
+    assert_eq!((category(AnnexChoice::De, 2999.0, 10.0), category(AnnexChoice::De, 3000.0, 10.0), category(AnnexChoice::De, 9000.0, 51.0)), (1, 3, 1));
+    assert_eq!((category(AnnexChoice::En, 2999.0, 10.0), category(AnnexChoice::De, 0.0, 51.0)), (3, 3));
+    near(part_1_4::na_island_factor(2.0) * 562.5, 1100.0, 1e-12);
+    near(part_1_4::na_island_factor(10.0) * 562.5, 1500.0, 1e-12);
+    let low = part_1_4::peak_velocity_pressure_pa(AnnexChoice::De, 4, 1, 2.0, 30.0, 1.25, 1.0, 2, 0.0, true, 0.0, 2.0).expect("island");
+    near(low, 1100.0, 1e-9);
+}
+
+#[test]
+fn the_german_annex_limits_the_sum_of_sliding_and_drifting_snow_and_fixes_exposure() {
+    let (mu_s, mu_w, sum) = part_1_3::roof_step_mu(3.0, 10.0, 10.0, 0.0, 850.0, AnnexChoice::De);
+    near(mu_s, 0.0, 1e-12);
+    near(mu_w, 2.4, 1e-12);
+    near(sum, 2.4, 1e-12);
+    near(part_1_3::roof_step_mu(3.0, 10.0, 10.0, 0.0, 850.0, AnnexChoice::En).2, 20.0 / 6.0, 1e-12);
+    near(part_1_3::roof_step_mu(3.0, 10.0, 10.0, 20.0, 850.0, AnnexChoice::De).2, 2.4, 1e-12);
+    near(part_1_3::roof_step_mu(0.6, 2.0, 2.0, 0.0, 3500.0, AnnexChoice::De).2, 1.2, 1e-12);
+    near(part_1_3::roof_snow_pa(850.0, 0.8, 0.8, 0.9, AnnexChoice::De), 680.0, 1e-9);
+    near(part_1_3::roof_snow_pa(850.0, 0.8, 0.8, 0.9, AnnexChoice::En), 489.6, 1e-9);
+}
+
+#[test]
+fn sliding_snow_grows_with_the_length_of_the_upper_roof() {
+    near(part_1_3::sliding_mu_s(20.0, 10.0, 7.279_404_685_324_047), 1.098_991, 1e-6);
+    near(part_1_3::sliding_mu_s(20.0, 5.0, 5.0), 0.8, 1e-12);
+    assert_eq!(part_1_3::sliding_mu_s(15.0, 10.0, 5.0), 0.0);
+}
+
+#[test]
+fn light_vehicles_load_a_small_area_more() {
+    near(part_1_1::imposed_row_on("F", AnnexChoice::De, 20.0).expect("F").0, 3.5, 1e-12);
+    near(part_1_1::imposed_row_on("F", AnnexChoice::De, 20.1).expect("F").0, 2.5, 1e-12);
+}
+
+#[test]
+fn every_notional_lane_of_the_carriageway_adds_to_the_centrifugal_force() {
+    assert_eq!(part_2::loaded_lanes(9.0, &[3.0]), 3);
+    assert_eq!(part_2::loaded_lanes(9.0, &[2.25; 4]), 4);
+}
+
+#[test]
+fn the_largest_wall_friction_of_a_silo_is_never_below_the_mean_one() {
+    for depth in [2.0, 5.0, 10.0, 20.0, 40.0] {
+        let (mean, largest) = (part_4::wall_friction_pa(25_000.0, 1.0, 0.4, 0.5, depth), part_4::wall_friction_max_pa(25_000.0, 1.0, 0.4, 0.5, depth));
+        assert!(largest > mean, "{depth} m: {largest} against {mean}");
+    }
+    near(part_4::wall_friction_max_pa(25_000.0, 1.0, 0.4, 0.5, 5.0), 20325.717, 1e-5);
 }

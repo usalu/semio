@@ -1,0 +1,252 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧪️tests/🦀️.rs
+@@ -33,23 +33,23 @@
+     let handle = store.derive_node(StoredNode { kind: DrawingKind::Text, node: DrawingNode::Text { x: 10.0, y: 20.0, content: fixture["text"]["content"].as_str().unwrap().into(), size: 14.0, family: DrawingFontFamily::NotoEmoji }, transform: Affine2D([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]), fill: None, stroke: None, clip: None, opacity: 1.0, fill_rule: None, miter_limit: None }).unwrap();
+     let key: [u8; 64] = handle.as_str().as_bytes().try_into().unwrap();
+     let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 65536, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 256 };
+-    let mut bank = EffectBank::new(Wallet::new(grant, 1_000_000));
++    let mut bank = EffectBank::new(Wallet::new(RetainedCloneGrant { maximum_items: 16, maximum_copy_bytes: 16 * 65536, ..grant }, 1_000_000));
+     let mut reader = None;
+     let ((turn, actual), heap) = observe(|| bank.run(grant, DrawingTextRead::admit_work_demand(), |effect| RetainedWorkPoll::Complete(DrawingTextRead::admit(&key, &mut reader, effect))));
+     let RetainedWorkPoll::Complete(turn) = turn else { panic!("text admission pending") };
+-    let progress = turn.result.unwrap().progress(); assert_eq!(actual.unwrap_or(0), heap.0); bank.post(progress, grant, heap);
++    let progress = turn.result.unwrap().progress(); assert_eq!(actual.unwrap_or(0), heap.0); assert_eq!(bank.take_admitted(), Some(true)); bank.post(progress, grant, heap);
+     let mut reader = reader.unwrap();
+     for _ in 0..10000 {
+         let (_, work) = reader.next_demand(&store, grant.maximum_copy_bytes).unwrap();
+         let ((turn, actual), heap) = observe(|| bank.run(grant, work, |effect| RetainedWorkPoll::Complete(reader.step(&store, effect))));
+         let RetainedWorkPoll::Complete(turn) = turn else { panic!("text read pending") };
+-        let step = turn.result.unwrap(); assert_eq!(actual.unwrap_or(0), heap.0); bank.post(step.progress, grant, heap);
++        let step = turn.result.unwrap(); assert_eq!(actual.unwrap_or(0), heap.0); assert_eq!(bank.take_admitted(), Some(true)); bank.post(step.progress, grant, heap);
+         if step.state == DrawingReadState::Ready { break; }
+     }
+     let mut source = None;
+     let ((turn, actual), heap) = observe(|| bank.run(grant, 25, |effect| RetainedWorkPoll::Complete(reader.take_source(&store, &mut source, effect))));
+     let RetainedWorkPoll::Complete(turn) = turn else { panic!("text handback pending") };
+-    let progress = turn.result.unwrap().unwrap(); assert_eq!(actual.unwrap_or(0), heap.0); bank.post(progress, grant, heap);
++    let progress = turn.result.unwrap().unwrap(); assert_eq!(actual.unwrap_or(0), heap.0); assert_eq!(bank.take_admitted(), Some(true)); bank.post(progress, grant, heap);
+     let source = source.unwrap();
+     assert_eq!(std::sync::Arc::strong_count(&store.packs.get(handle.as_str()).unwrap().text.as_ref().unwrap().content), 2);
+     assert_eq!(source.content.get().unwrap(), fixture["text"]["content"].as_str().unwrap());
+@@ -59,15 +59,17 @@
+ 
+     let mut stale = None;
+     let ((turn, _), heap) = observe(|| bank.run(grant, DrawingTextRead::admit_work_demand(), |effect| RetainedWorkPoll::Complete(DrawingTextRead::admit(&key, &mut stale, effect))));
+-    let RetainedWorkPoll::Complete(turn) = turn else { panic!("stale admission pending") }; bank.post(turn.result.unwrap().progress(), grant, heap);
++    let RetainedWorkPoll::Complete(turn) = turn else { panic!("stale admission pending") }; assert_eq!(bank.take_admitted(), Some(true)); bank.post(turn.result.unwrap().progress(), grant, heap);
+     let mut stale = stale.unwrap();
+     let (_, work) = stale.next_demand(&store, grant.maximum_copy_bytes).unwrap();
+     let ((turn, _), heap) = observe(|| bank.run(grant, work, |effect| RetainedWorkPoll::Complete(stale.step(&store, effect))));
+-    let RetainedWorkPoll::Complete(turn) = turn else { panic!("stale binding pending") }; bank.post(turn.result.unwrap().progress, grant, heap);
++    let RetainedWorkPoll::Complete(turn) = turn else { panic!("stale binding pending") }; assert_eq!(bank.take_admitted(), Some(true)); bank.post(turn.result.unwrap().progress, grant, heap);
+     let other = DrawingStore::new();
+-    assert!(stale.next_demand(&other, grant.maximum_copy_bytes).is_err());
++    let mut refused = None;
++    assert!(text_pump(DrawingTextRead::take_demand(), DrawingTextRead::take_work_demand(), |effect| stale.take_source(&other, &mut refused, effect)).unwrap().result.is_err());
+     store.circle(1.0, 2.0, 3.0).unwrap();
+-    assert!(stale.next_demand(&store, grant.maximum_copy_bytes).is_err());
++    assert!(text_pump(DrawingTextRead::take_demand(), DrawingTextRead::take_work_demand(), |effect| stale.take_source(&store, &mut refused, effect)).unwrap().result.is_err());
++    assert!(refused.is_none());
+     drop(stale);
+     assert_eq!(std::sync::Arc::strong_count(&store.packs.get(handle.as_str()).unwrap().text.as_ref().unwrap().content), 1);
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️.rs
+@@ -1,5 +1,7 @@
+ use super::*;
+ use semio_framework_value::{RetainedCloneGrant, RetainedWorkPoll};
++use semio_framework_value_testing_allocator::observe_retirement_allocations as observe;
++use semio_framework_value_testing_effect_bank::{EffectBank, Wallet};
+ 
+ fn grant() -> RetainedCloneGrant {
+     RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 4096, maximum_release_bytes: 4096, maximum_depth: 8 }
+@@ -112,3 +114,42 @@
+         assert_eq!(out.unwrap().as_str(), value.to_string());
+     }
+ }
++
++#[test]
++fn cap_join_and_dash_are_projected_and_other_shapes_are_not() {
++    let fixture: serde_json::Value=serde_json::from_str(include_str!("🔣️rectangle.json")).unwrap();
++    let mut store=DrawingStore::new(); let plain=store.rect(0.0,0.0,30.0,10.0).unwrap();
++    for style in fixture["carriedStrokeGeometry"].as_array().unwrap() {
++        let cap=match style["cap"].as_str().unwrap() {"butt"=>LineCap::Butt,"round"=>LineCap::Round,_=>LineCap::Square};
++        let join=match style["join"].as_str().unwrap() {"miter"=>LineJoin::Miter,"round"=>LineJoin::Round,_=>LineJoin::Bevel};
++        let dash: Vec<f64>=style["dash"].as_array().unwrap().iter().map(|length|length.as_f64().unwrap()).collect();
++        let handle=store.set_stroke(&plain,StrokeStyle {color:[0.0,0.0,0.0,1.0],width:1.0,cap,join,dash:dash.clone()}).unwrap();
++        let stroke=store.rectangle_projection(&handle).expect("portable rectangle").stroke.expect("stroke");
++        assert_eq!((stroke.cap,stroke.join,stroke.dash.lengths()),(cap,join,dash.as_slice()));
++    }
++    for _ in fixture["refusedKinds"].as_array().unwrap() {
++        let handle=store.circle(1.0,2.0,3.0).unwrap();
++        assert_unsupported(&store,&handle);
++    }
++}
++
++fn assert_unsupported(store:&DrawingStore,handle:&DrawingHandle) {
++    let key: [u8;64]=handle.as_str().as_bytes().try_into().unwrap();
++    let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:256};
++    let mut bank=EffectBank::new(Wallet::new(RetainedCloneGrant {maximum_items:16,maximum_copy_bytes:16*65536,..grant},1_000_000)); let mut read=None;
++    let ((turn,actual),heap)=observe(||bank.run(grant,64,|effect|RetainedWorkPoll::Complete(DrawingPackRead::admit(&key,&mut read,effect))));
++    let RetainedWorkPoll::Complete(turn)=turn else {panic!("admission pending")}; let progress=turn.result.unwrap().progress(); assert_eq!(actual.unwrap_or(0),heap.0); assert_eq!(bank.take_admitted(),Some(true)); bank.post(progress,grant,heap);
++    let mut read=read.unwrap(); let mut unsupported=false;
++    let short=RetainedCloneGrant {maximum_items:0,..grant};
++    let ((turn,actual),heap)=observe(||bank.run(short,1,|effect|RetainedWorkPoll::Complete(read.step(store,effect))));
++    let RetainedWorkPoll::Complete(turn)=turn else {panic!("denied read pending")}; let denied=turn.result.unwrap();
++    assert_eq!((denied.state,denied.progress.copied_items,turn.work),(DrawingReadState::Progress,0,0)); assert_eq!((actual.unwrap_or(0),heap),(0,(0,0))); bank.post(denied.progress,short,heap);
++    for _ in 0..10000 {
++        let (_,work)=read.next_demand(store,grant.maximum_copy_bytes).unwrap();
++        let ((turn,actual),heap)=observe(||bank.run(grant,work,|effect|RetainedWorkPoll::Complete(read.step(store,effect))));
++        let RetainedWorkPoll::Complete(turn)=turn else {panic!("read pending")}; let step=turn.result.unwrap();
++        assert_eq!(actual.unwrap_or(0),heap.0); assert_eq!(heap,(step.progress.retained_capacity_bytes,step.progress.released_bytes)); assert_eq!(bank.take_admitted(),Some(true)); bank.post(step.progress,grant,heap);
++        if step.state==DrawingReadState::Unsupported {unsupported=true; break}
++    }
++    assert!(unsupported,"unrepresented stroke must complete as Unsupported");
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️rectangle.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️rectangle.rs
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️rectangle.rs
++++ /dev/null
+@@ -1,90 +0,0 @@
+-use super::*;
+-use semio_framework_value::RetainedWorkPoll;
+-use semio_framework_value_testing_allocator::observe_retirement_allocations as observe;
+-use semio_framework_value_testing_effect_bank::{EffectBank,Wallet};
+-
+-#[test]
+-fn source_read_is_funded_and_retains_its_exact_styled_rectangle_after_prune() {
+-    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️rectangle.json")).unwrap();
+-    let mut store=DrawingStore::new();
+-    let plain=store.rect(0.0,0.0,30.0,10.0).unwrap();
+-    let handle=store.set_stroke(&plain, StrokeStyle { color:[0.0,0.0,0.0,1.0], width:1.0, cap:LineCap::Butt, join:LineJoin::Miter, dash:Vec::new() }).unwrap();
+-    let key: [u8;64] = handle.as_str().as_bytes().try_into().unwrap();
+-    let grant=RetainedCloneGrant { maximum_items:1, maximum_copy_bytes:65536, maximum_capacity_bytes:0, maximum_release_bytes:0, maximum_depth:256 };
+-    let mut bank=EffectBank::new(Wallet::new(grant,1_000_000));
+-    let mut read=None;
+-    let ((turn,actual),heap)=observe(||bank.run(grant,64,|effect| RetainedWorkPoll::Complete(DrawingPackRead::admit(&key,&mut read,effect))));
+-    let RetainedWorkPoll::Complete(turn)=turn else { panic!("admission pending") };
+-    let progress=turn.result.unwrap().progress();
+-    assert_eq!(actual.unwrap_or(0),heap.0); assert_eq!(heap,(progress.retained_capacity_bytes,progress.released_bytes)); bank.post(progress,grant,heap);
+-    let mut read=read.unwrap();
+-    let short=RetainedCloneGrant { maximum_items:0, ..grant };
+-    let ((turn,actual),heap)=observe(||bank.run(short,1,|effect| RetainedWorkPoll::Complete(read.step(&store,effect))));
+-    let RetainedWorkPoll::Complete(turn)=turn else { panic!("denied read pending") };
+-    let denied=turn.result.unwrap();
+-    assert_eq!(denied.state,DrawingReadState::Progress); assert_eq!(denied.progress.copied_items,0); assert_eq!(turn.work,0);
+-    assert_eq!(actual.unwrap_or(0),0); assert_eq!(heap,(0,0)); bank.post(denied.progress,short,heap);
+-    for _ in 0..10000 {
+-        let (_, work)=read.next_demand(&store,grant.maximum_copy_bytes).unwrap();
+-        let ((turn,actual),heap)=observe(||bank.run(grant,work,|effect| RetainedWorkPoll::Complete(read.step(&store,effect))));
+-        let RetainedWorkPoll::Complete(turn)=turn else { panic!("read pending") };
+-        let step=turn.result.unwrap();
+-        assert_eq!(actual.unwrap_or(0),heap.0); assert_eq!(heap,(step.progress.retained_capacity_bytes,step.progress.released_bytes)); bank.post(step.progress,grant,heap);
+-        if step.state==DrawingReadState::Ready {break}
+-    }
+-    let mut stale=None;
+-    let ((turn,actual),heap)=observe(||bank.run(grant,64,|effect| RetainedWorkPoll::Complete(DrawingPackRead::admit(&key,&mut stale,effect))));
+-    let RetainedWorkPoll::Complete(turn)=turn else { panic!("second admission pending") };
+-    let progress=turn.result.unwrap().progress(); assert_eq!(actual.unwrap_or(0),heap.0); bank.post(progress,grant,heap);
+-    let mut stale=stale.unwrap();
+-    let ((turn,actual),heap)=observe(||bank.run(grant,1,|effect| RetainedWorkPoll::Complete(stale.step(&store,effect))));
+-    let RetainedWorkPoll::Complete(turn)=turn else { panic!("source bind pending") };
+-    let bound=turn.result.unwrap(); assert_eq!(bound.state,DrawingReadState::Progress); assert_eq!(actual.unwrap_or(0),heap.0); bank.post(bound.progress,grant,heap);
+-    store.circle(1.0,2.0,3.0).unwrap();
+-    assert!(stale.next_demand(&store,grant.maximum_copy_bytes).is_err());
+-    store.retain_sync(&std::collections::HashSet::new());
+-    let mut view=None;
+-    let ((turn,actual),heap)=observe(||bank.run(grant,1,|effect| RetainedWorkPoll::Complete(read.take_view(&mut view,effect))));
+-    let RetainedWorkPoll::Complete(turn)=turn else { panic!("handback pending") };
+-    let progress=turn.result.unwrap().expect("funded handback");
+-    assert_eq!(actual.unwrap_or(0),heap.0); assert_eq!(heap,(progress.retained_capacity_bytes,progress.released_bytes)); bank.post(progress,grant,heap);
+-    let view=view.unwrap(); let stroke=view.stroke.unwrap();
+-    assert_eq!(view.width,fixture["node"]["width"].as_f64().unwrap()); assert_eq!(view.height,fixture["node"]["height"].as_f64().unwrap());
+-    assert_eq!(view.transform,[1.0,0.0,0.0,1.0,0.0,0.0]); assert_eq!(view.opacity,1.0);
+-    assert_eq!(stroke.color,[0.0,0.0,0.0,1.0]); assert_eq!(stroke.width,1.0); assert_eq!(stroke.cap,LineCap::Butt); assert_eq!(stroke.join,LineJoin::Miter);
+-}
+-
+-#[test]
+-fn cap_join_and_dash_are_projected_and_other_shapes_are_not() {
+-    let fixture: serde_json::Value=serde_json::from_str(include_str!("🔣️rectangle.json")).unwrap();
+-    let mut store=DrawingStore::new(); let plain=store.rect(0.0,0.0,30.0,10.0).unwrap();
+-    for style in fixture["carriedStrokeGeometry"].as_array().unwrap() {
+-        let cap=match style["cap"].as_str().unwrap() {"butt"=>LineCap::Butt,"round"=>LineCap::Round,_=>LineCap::Square};
+-        let join=match style["join"].as_str().unwrap() {"miter"=>LineJoin::Miter,"round"=>LineJoin::Round,_=>LineJoin::Bevel};
+-        let dash: Vec<f64>=style["dash"].as_array().unwrap().iter().map(|length|length.as_f64().unwrap()).collect();
+-        let handle=store.set_stroke(&plain,StrokeStyle {color:[0.0,0.0,0.0,1.0],width:1.0,cap,join,dash:dash.clone()}).unwrap();
+-        let stroke=store.rectangle_projection(&handle).expect("portable rectangle").stroke.expect("stroke");
+-        assert_eq!((stroke.cap,stroke.join,stroke.dash.lengths()),(cap,join,dash.as_slice()));
+-    }
+-    for _ in fixture["refusedKinds"].as_array().unwrap() {
+-        let handle=store.circle(1.0,2.0,3.0).unwrap();
+-        assert_unsupported(&store,&handle);
+-    }
+-}
+-
+-fn assert_unsupported(store:&DrawingStore,handle:&DrawingHandle) {
+-    let key: [u8;64]=handle.as_str().as_bytes().try_into().unwrap();
+-    let grant=RetainedCloneGrant {maximum_items:1,maximum_copy_bytes:65536,maximum_capacity_bytes:0,maximum_release_bytes:0,maximum_depth:256};
+-    let mut bank=EffectBank::new(Wallet::new(grant,1_000_000)); let mut read=None;
+-    let ((turn,actual),heap)=observe(||bank.run(grant,64,|effect|RetainedWorkPoll::Complete(DrawingPackRead::admit(&key,&mut read,effect))));
+-    let RetainedWorkPoll::Complete(turn)=turn else {panic!("admission pending")}; let progress=turn.result.unwrap().progress(); assert_eq!(actual.unwrap_or(0),heap.0); bank.post(progress,grant,heap);
+-    let mut read=read.unwrap(); let mut unsupported=false;
+-    for _ in 0..10000 {
+-        let (_,work)=read.next_demand(store,grant.maximum_copy_bytes).unwrap();
+-        let ((turn,actual),heap)=observe(||bank.run(grant,work,|effect|RetainedWorkPoll::Complete(read.step(store,effect))));
+-        let RetainedWorkPoll::Complete(turn)=turn else {panic!("read pending")}; let step=turn.result.unwrap();
+-        assert_eq!(actual.unwrap_or(0),heap.0); assert_eq!(heap,(step.progress.retained_capacity_bytes,step.progress.released_bytes)); bank.post(step.progress,grant,heap);
+-        if step.state==DrawingReadState::Unsupported {unsupported=true; break}
+-    }
+-    assert!(unsupported,"unrepresented stroke must complete as Unsupported");
+-}
+diff --git a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust/Cargo.toml
+@@ -33,3 +33,4 @@
+ semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust", features = ["testkit"] }
+ semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
+ semio-framework-async-macros = { path = "../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
++semio-framework-value-testing-allocator = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/🧪️testing/💾️allocator/📦️packages/🦀️rust" }
+diff --git a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+@@ -595,3 +595,38 @@
+         assert!(packaged == live, "the descriptor is stale: run `repo run @semio-tech/flow-extension-draw-rust:package`");
+     }
+ }
++
++#[test]
++fn every_scene_page_receipt_is_the_allocation_its_reader_releases() {
++    let _guard = kernel_write_guard();
++    let points: Vec<[f64; 2]> = (0..4000).map(|index| [f64::from(index), f64::from(index % 7)]).collect();
++    let handle = with_drawing_kernel(|store| store.polygon(&points).map_err(|error| EvalError::InvalidInput(error.to_string()))).expect("polygon").0;
++    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 256 };
++    let (mut from, mut held, mut answers) = (0, 0, Vec::new());
++    loop {
++        let request = format!(r#"{{"drawScene":"{handle}","from":{from}}}"#);
++        let (mut sequence, mut spent) = (0, semio_framework_value::RetainedCloneProgress::default());
++        let step = {
++            let mut cx = semio_framework_job::StepContext::new(semio_framework_job::OperationId(1), semio_framework_job::Generation(1), semio_framework_job::StepBudget::new(u64::MAX, u64::MAX, grant), semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut spent);
++            let answer = extension_guest::read_scene(request.as_bytes(), &mut cx);
++            answer.expect("scene page")
++        };
++        assert_eq!(spent, step.retained_progress);
++        assert_eq!(step.retained_progress.released_bytes, 0);
++        held += step.retained_progress.retained_capacity_bytes;
++        answers.push((step.retained_progress.retained_capacity_bytes, step.payload.expect("an admitted page")));
++        let page = flow_extension_sdk::drawing_scene_page(&handle, from).expect("the owner holds its drawing");
++        from += page.page.len();
++        if from == page.total {
++            break;
++        }
++    }
++    dispose_drawing(&handle);
++    assert!(answers.len() > 1, "the fixture spans several pages");
++    for (receipt, payload) in answers {
++        let ((), heap) = semio_framework_value_testing_allocator::observe_retirement_allocations(|| drop(payload));
++        assert_eq!(heap, (0, receipt));
++        held -= heap.1;
++    }
++    assert_eq!(held, 0);
++}

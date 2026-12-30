@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, mkdirSync, readFileSync, statSync } from "node:fs";
 import { arch, platform } from "node:os";
 import { join, resolve } from "node:path";
 import { getRepoMetaDir } from "@semio-tech/process/execution";
 import { runCmd } from "@semio-tech/process/execution";
 
 export type OraclePlatformAsset = { asset: string; bytes: number; sha256: string };
-export type OracleToolManifest = { tool: string; version: string; bundles: Record<string, string>; downloadUrlTemplate: string; stripComponents: number; binaries: Record<string, string>; platforms: Record<string, OraclePlatformAsset> };
+export type OracleToolManifest = { tool: string; version: string; bundles: Record<string, string>; downloadUrlTemplate: string; stripComponents: number; binaries: Record<string, string>; executableBinaries: string[]; platforms: Record<string, OraclePlatformAsset> };
 export type OracleManifest = { tools: OracleToolManifest[]; python: { version: string } };
 const ORACLE_PLATFORMS = ["darwin-arm64", "darwin-x64", "linux-arm64", "linux-x64", "win32-arm64", "win32-x64"] as const;
 const ORACLE_MANIFEST = "✏️s/🔌️plugins/🔋️energy/🔮️oracles/🛠️toolchain/🔣️.json";
@@ -21,6 +21,8 @@ export function validateOracleManifest(value: unknown): OracleManifest {
     tools.add(tool.tool);
     if (JSON.stringify(Object.keys(tool.platforms ?? {}).sort()) !== JSON.stringify([...ORACLE_PLATFORMS].sort()) || Object.keys(tool.binaries ?? {}).length === 0) throw new Error(`${tool.tool} platform or binary closure is incomplete`);
     for (const relative of Object.values(tool.binaries) as string[]) if (!relative || relative.includes("\\") || relative.split("/").some((part) => !part || part === "." || part === "..")) throw new Error(`${tool.tool} binary path is not literal-relative`);
+    const executable = tool.executableBinaries;
+    if (!Array.isArray(executable) || !executable.length || new Set(executable).size !== executable.length || executable.some(name => typeof name !== "string" || !Object.hasOwn(tool.binaries, name))) throw new Error(`${tool.tool} executable closure is invalid`);
     for (const pin of Object.values(tool.platforms) as OraclePlatformAsset[]) if (!pin.asset || pin.asset.includes("/") || pin.asset.includes("\\") || !Number.isSafeInteger(pin.bytes) || pin.bytes <= 0 || !/^(?!0{64}$)[0-9a-f]{64}$/u.test(pin.sha256)) throw new Error(`${tool.tool} archive pin is invalid`);
   }
   return manifest as OracleManifest;
@@ -29,6 +31,13 @@ export function validateOracleManifest(value: unknown): OracleManifest {
 /** 🖥️ Returns the exact platform key used by the pinned oracle asset table. */
 export function oraclePlatformKey(): string {
   return `${platform()}-${arch()}`;
+}
+
+/** 🧭️ Resolves the installed name of a declared binary or data file from the pinned platform. */
+export function oracleBinaryRelativePathV1(tool: OracleToolManifest, name: string, key: string): string {
+  if (!Object.hasOwn(tool.binaries, name)) throw new Error(`${tool.tool} has no declared binary ${name}`);
+  const relative = tool.binaries[name]!;
+  return key.startsWith("win32-") && tool.executableBinaries.includes(name) && !relative.toLowerCase().endsWith(".exe") ? `${relative}.exe` : relative;
 }
 
 /** 📇️ Reads the committed toolchain pin table from its semantic owner. */
@@ -55,9 +64,10 @@ export async function ensureOracleTool(repoRoot: string, tool: OracleToolManifes
   if (!pin) throw new Error(`${tool.tool} ${tool.version} has no pinned asset for ${key} (see 🔣️.json)`);
   const directory = oracleToolDirectory(repoRoot, tool);
   const archive = join(directory, pin.asset);
-  const marker = join(directory, Object.values(tool.binaries)[0]!);
+  const files = Object.keys(tool.binaries).map(name => join(directory, oracleBinaryRelativePathV1(tool, name, key)));
+  const missing = () => files.find(file => !statSync(file, {throwIfNoEntry:false})?.isFile());
   mkdirSync(directory, { recursive: true });
-  if (!existsSync(archive) || statSync(archive).size !== pin.bytes) {
+  if (statSync(archive, {throwIfNoEntry:false})?.size !== pin.bytes) {
     const url = tool.downloadUrlTemplate.replace("{asset}", encodeURIComponent(pin.asset));
     console.log(`[oracle] downloading ${pin.asset} (${(pin.bytes / 1e6).toFixed(1)} MB) from ${url}`);
     runCmd("curl", ["-fSL", "--retry", "3", "-o", archive, url], { cwd: directory });
@@ -65,11 +75,12 @@ export async function ensureOracleTool(repoRoot: string, tool: OracleToolManifes
   const digest = await fileSha256(archive);
   if (digest !== pin.sha256) throw new Error(`${pin.asset} sha256 mismatch: expected ${pin.sha256}, got ${digest}`);
   console.log(`[oracle] verified ${pin.asset} sha256 ${digest}`);
-  if (!existsSync(marker)) {
+  if (missing()) {
     console.log(`[oracle] extracting into ${directory}`);
     runCmd("tar", ["-xzf", archive, "-C", directory, "--strip-components", String(tool.stripComponents)], { cwd: directory });
   }
-  if (!existsSync(marker)) throw new Error(`${tool.tool} archive extracted but ${marker} is missing`);
+  const absent = missing();
+  if (absent) throw new Error(`${tool.tool} archive extracted but ${absent} is missing`);
   return directory;
 }
 

@@ -140,7 +140,8 @@
             "type": "string"
           },
           "defaultRopeKind": {
-            "const": ""
+            "type": "string",
+            "maxLength": 512
           }
         }
       }

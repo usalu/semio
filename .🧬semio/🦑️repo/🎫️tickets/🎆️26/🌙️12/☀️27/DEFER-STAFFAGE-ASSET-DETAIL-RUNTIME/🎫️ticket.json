@@ -1,0 +1,99 @@
+{
+  "title": "Defer Staffage asset detail runtime",
+  "emoji": "🔬️",
+  "status": "closed",
+  "description": "Move full asset detail controls and rendering dependencies out of the overview startup bundle. Preserve passive asset previews, warm detail and selected asset data concurrently on intent and direct navigation, honor Data Saver and verify with tests and release browser probes.",
+  "summary": "Deferred the full asset viewer, started asset and code loads together, and fixed recovery from a cached viewer chunk failure in WebKit. Integrated editable worker-encoded asset animations and budgeted planar animation. Passed 577 React tests, the seven Chromium recovery comparisons and all 465 authored asset proofs. Verified the consolidated static release in Chromium, WebKit and installed Firefox and staged 2,918 byte-checked GitHub Pages files.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 02:29:43",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Move full asset detail controls and rendering dependencies out of the overview startup bundle. Preserve passive asset previews, warm detail and selected asset data concurrently on intent and direct navigation, honor Data Saver and verify with tests and release browser probes."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:59:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Deferred the full asset viewer, started asset and code loads together, and fixed recovery from a cached viewer chunk failure in WebKit. Integrated editable worker-encoded asset animations and budgeted planar animation. Passed 577 React tests, the seven Chromium recovery comparisons and all 465 authored asset proofs. Verified the consolidated static release in Chromium, WebKit and installed Firefox and staged 2,918 byte-checked GitHub Pages files.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗃️browse/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/🚪️gate/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/📤️export-panel/🪶️load/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⚡️intent-preload/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/⚡️intent-preload/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/⚡️intent-preload/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🏷️tag-titles/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📖️detail-sections/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📖️detail-sections/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🛟️recovery/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/📦️packages/🟦️typescript/tsconfig.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🛟️stale-chunk/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/asset-detail-intent.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/detail-recovery.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/recovery-adapter.test.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/recovery-vitest.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/verify-catalog-proofs.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/asset-animation-exports.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/touch-placement.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/📝️verification.md"
+        }
+      ]
+    }
+  ]
+}

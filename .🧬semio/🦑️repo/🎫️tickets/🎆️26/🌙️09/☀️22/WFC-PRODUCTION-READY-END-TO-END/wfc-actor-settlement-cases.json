@@ -1,0 +1,634 @@
+[
+  {
+    "id": "complete",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 1,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "useful-partial",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "partial"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 1,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "empty",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "empty"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "generic",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "generic"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "cancelled",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "cancelled"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "abort",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "revoke",
+        "reason": "abort"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "superseded",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "revoke",
+        "reason": "superseded"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "revision",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "revoke",
+        "reason": "revision"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "generation",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "revoke",
+        "reason": "generation"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "gap",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 3,
+        "count": 1,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "overlap",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 3,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "out-of-order",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 1,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "duplicate",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 1,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "foreign-source",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "foreign"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "refusal-retry",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "refuse"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 1,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "one-shot",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 1,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "cancel-after-refusal",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "publish",
+        "result": "refuse"
+      },
+      {
+        "kind": "revoke",
+        "reason": "abort"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  },
+  {
+    "id": "offer-after-terminal",
+    "total": 4,
+    "events": [
+      {
+        "kind": "offer",
+        "first": 0,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "settle",
+        "outcome": "complete"
+      },
+      {
+        "kind": "offer",
+        "first": 2,
+        "count": 2,
+        "source": "owned"
+      },
+      {
+        "kind": "publish",
+        "result": "accept"
+      }
+    ],
+    "published": 0,
+    "identity": {
+      "instance": 1,
+      "run": "4294967297",
+      "generation": 0,
+      "revision": "0707070707070707070707070707070707070707070707070707070707070707"
+    }
+  }
+]

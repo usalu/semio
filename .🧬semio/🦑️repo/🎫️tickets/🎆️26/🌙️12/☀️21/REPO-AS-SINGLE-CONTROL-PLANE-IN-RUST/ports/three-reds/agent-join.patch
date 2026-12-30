@@ -1,0 +1,33 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {afterEach,expect,test} from "bun:test";
+-import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+ import {spawnSync} from "node:child_process";
+ import {dirname} from "node:path";
+ import {cacheAreaDirectoryV1,cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+@@ -7,6 +7,7 @@
+ import {homedir} from "node:os";
+ import {createHash} from "node:crypto";
+ import {join} from "node:path";
++import {nativeDirectoryProtocolV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+ import {registeredToolExecutableV1} from "../../../../../../../../🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts";
+ import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎛️execution/🟦️.ts";
+ import {startRemoteCacheServerV1,type RemoteCacheServerV1} from "../../../🌐️remote-cache/🖥️server/🟦️.ts";
+@@ -36,6 +37,7 @@
+  }
+  for(const mount of mounts){
+   mkdirSync(mount,{recursive:true});
++  writeFileSync(join(dirname(mount),nativeDirectoryProtocolV1().anchor),"");
+  }
+ };
+ afterEach(async()=>{for(const child of children.splice(0))child.kill("SIGKILL");await Bun.sleep(300);await cache?.stop().catch(()=>{});cache=undefined;for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
+@@ -50,6 +52,7 @@
+  const directory=mkdtempSync(join(testScratchRootV1("rexec-sidecar"),"s-"));scratch.push(directory);
+  const worktree=join(directory,"worktree"),member=join(directory,"member"),store=join(directory,"store");
+  attachPartitions(member,["remote-execution-worker"]);
++ copyFileSync(join(import.meta.dir,"..","..","..","..","..","..","..","..","..","rust-toolchain.toml"),join(member,"rust-toolchain.toml"));
+  for(const [root,origin] of[[worktree,"g1-server"],[member,"g1-m09"]] as const){mkdirSync(join(root,".cache","f"),{recursive:true});mkdirSync(join(store,"v1","origins",origin),{recursive:true});writeFileSync(join(root,".cache","f","machine.json"),JSON.stringify({version:1,originId:origin,groupId:"g1",storeRoot:store,key:"0".repeat(32)}));expect((await syncFleetIdentityV1({root})).error).toBeUndefined();}
+  cache=await startRemoteCacheServerV1({directory:join(directory,"cache"),host:"127.0.0.1",port:0,maximumBytes:1<<30,maximumEntryBytes:1<<28,maximumAgeDays:30,defaultInstance:"main",tokens:{},fleet:{storeRoot:store,group:"g1",networks:["127.0.0.0/8"],registryTtlMilliseconds:200}});
+  await publishFleetCacheFactsV1({admin:{role:"admin",originId:"g1-server"},storeRoot:store,directory:join(directory,"cache-data"),group:"g1",instance:"main",port:Number(new URL(cache.url).port)});

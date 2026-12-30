@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️live-acceptance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️live-acceptance/🦀️.rs
+@@ -418,7 +418,7 @@
+                     assert_eq!(rows(&deleted), before.iter().filter(|id| !selection.contains(id)).cloned().collect::<Vec<_>>(), "kind '{}': exactly the selected rows are gone", spec.id);
+ 
+                     for rows_back in inverses.iter().rev() {
+-                        for mutation in rows_back {
++                        for mutation in rows_back.iter().rev() {
+                             current = step(&current, mutation);
+                         }
+                     }

@@ -1,0 +1,7 @@
+# Fresh archive Rust review: sealed cut 298e3db96fb2
+
+The production `MembersCtx::produce_media` call resolves on its `ChildComposition<M>` owner under the same `ReferenceSpaceMember + MemberFactory + 'static` bounds as the new public `fresh_document_archive` implementation. Its `Fault` return converts to `MediaArtifactOperationFailure`. The sealed `ArtifactApp::Snapshot` has the `ArtifactPack` bound and the implementation imports that trait; its `encode_pack` returns the `Vec<u8>` required by the archive. `A::DIALECT` is the same artifact-reference `Dialect` with a `From<Dialect>` implementation for `ArtifactDialect`.
+
+The sealed `ReferenceSpaceMember` trait exposes `document_pack_bytes`; the sealed `MemberFactory` declarations provide `kind`, `standard`, `subset`, and `schema`. The kernel facade reexports `os_identity`, and its `os_store::text_format` facade reexports `empty_document_spr`, `stamp_document_spr_identity`, and `genesis_member_envelope_pack`. Archive reference fields and identity source fields are all owned strings. The owner module is public and the production dependency is not behind the testing feature.
+
+No definite additional compile error was found within this focused source review. It does not substitute for the ongoing exact WASI compiler. The previously reported full archive materialization and the need to establish arbitrary application snapshot reference rebinding remain runtime questions, not established compile failures.

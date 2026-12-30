@@ -113,7 +113,7 @@ pub fn definition() -> WindowKindDefinition {
         surface_kind: SurfaceKind::BlockList,
         icon_id: "activity".into(),
         options: WindowOptions::default(),
-        actions: vec![epw_binding::import_weather_action()],
+        actions: vec![epw_binding::import_weather_action(), epw_binding::capture_weather_action()],
         utilities: Vec::new(),
         interactions: Vec::new(),
         params_schema: Some(<EnergyModelConfig as pack::snapshot::ArtifactDsl>::envelope_id().into()),
@@ -217,24 +217,42 @@ fn recorded_nodes(record: &EnergyRunRecord, system: UnitSystem, locale: Locale) 
     if let (Some(hours), Some(latitude), Some(longitude), Some(elevation)) = (weather.hours, weather.latitude_deg, weather.longitude_deg, weather.elevation_m) {
         nodes.push(leaf("energy-weather-used-place", format!("{hours} {} · {latitude:.2}°, {longitude:.2}° · {:.0} {}", say(locale, "hours", "Stunden"), system.convert(Dimension::Length, elevation), system.symbol(Dimension::Length))));
     }
-    if let (Some(mean), Some(minimum), Some(maximum), Some(direct)) = (weather.mean_dry_bulb_c, weather.minimum_dry_bulb_c, weather.maximum_dry_bulb_c, weather.direct_normal_kwh_m2) {
+    if let (Some(mean), Some(minimum), Some(maximum)) = (weather.mean_dry_bulb_c, weather.minimum_dry_bulb_c, weather.maximum_dry_bulb_c) {
         let [mean, minimum, maximum] = [mean, minimum, maximum].map(|celsius| system.convert(Dimension::Temperature, celsius));
+        nodes.push(leaf("energy-weather-used-statistics", format!("{}: {mean:.1} / {minimum:.1} / {maximum:.1} {}", say(locale, "Dry bulb mean / minimum / maximum", "Trockentemperatur Mittel / Minimum / Maximum"), system.symbol(Dimension::Temperature))));
+    }
+    if let Some(direct) = weather.direct_normal_kwh_m2 {
         let direct = system.convert(Dimension::EnergyPerArea, direct);
-        nodes.push(leaf("energy-weather-used-statistics", format!("{}: {mean:.1} / {minimum:.1} / {maximum:.1} {} · {direct:.0} {}", say(locale, "Mean / minimum / maximum, direct normal sun", "Mittel / Minimum / Maximum, direkte Sonne"), system.symbol(Dimension::Temperature), system.symbol(Dimension::EnergyPerArea))));
+        nodes.push(leaf("energy-weather-used-solar", format!("{}: {direct:.0} {}", say(locale, "Sun, direct normal", "Sonne, direkt normal"), system.symbol(Dimension::EnergyPerArea))));
     }
     nodes
 }
 
 /// 🔍️ What is known about the selected source before and after a run.
-fn preview_nodes(weather: Option<&store::ArtifactLink>, station: Option<&epw_binding::Station>, record: &EnergyRunRecord, document_changed: bool, system: UnitSystem, locale: Locale) -> Option<TreeNodeView> {
+fn preview_nodes(weather: Option<&store::ArtifactLink>, portable: Option<&crate::snapshot::portable_weather::PortableWeather>, station: Option<&epw_binding::Station>, record: &EnergyRunRecord, document_changed: bool, system: UnitSystem, locale: Locale) -> Option<TreeNodeView> {
     let source = EnergyWeatherSource::of(weather?);
-    let children = match source {
-        EnergyWeatherSource::Linked if station.and_then(epw_binding::Station::weather_summary).is_some() => station.and_then(epw_binding::Station::weather_summary).map(|summary| summary_nodes(&summary, system, locale)).unwrap_or_default(),
+    let linked_summary = station.and_then(epw_binding::Station::weather_summary);
+    let mut children = match source {
+        EnergyWeatherSource::Linked if linked_summary.is_some() => summary_nodes(linked_summary.as_ref().unwrap(), system, locale),
         EnergyWeatherSource::DenverTmy3 => denver_summary().map(|summary| summary_nodes(summary, system, locale)).unwrap_or_default(),
         EnergyWeatherSource::Linked if !document_changed && record.weather.is_some_and(|used| used.source == source) => recorded_nodes(record, system, locale),
+        EnergyWeatherSource::Linked if portable.is_some() => Vec::new(),
         EnergyWeatherSource::Linked => vec![leaf("energy-weather-preview-pending", say(locale, "The station of this artifact has not been read yet", "Die Station dieses Artefakts ist noch nicht gelesen").to_string())],
         _ => vec![leaf("energy-weather-preview-synthetic", say(locale, "Generated test conditions without a weather file; results do not describe a real place", "Erzeugte Testbedingungen ohne Wetterdatei; die Ergebnisse beschreiben keinen realen Ort").to_string())],
     };
+    if source == EnergyWeatherSource::Linked {
+        if linked_summary.is_none() {
+            if let Some(name) = portable.and_then(crate::session::portable_station_name) {
+                children.insert(0, leaf("energy-weather-location", format!("{}: {name}", say(locale, "Location", "Standort"))));
+            }
+        }
+        let storage = if portable.is_some() {
+            say(locale, "Weather file included in this model", "Wetterdatei ist in diesem Modell enthalten")
+        } else {
+            say(locale, "Keep the separate weather file to use this model on another device", "Bewahren Sie die separate Wetterdatei auf, um das Modell auf einem anderen Gerät zu nutzen")
+        };
+        children.push(leaf("energy-weather-storage", storage.into()));
+    }
     Some(TreeNodeView { id: "energy-weather-preview".into(), label: say(locale, "Weather preview", "Wettervorschau").into(), children })
 }
 
@@ -304,16 +322,17 @@ fn keyboard_node(locale: Locale) -> TreeNodeView {
 
 /// 🪟️ The whole window. With no run the settings are still shown and editable, so a user can configure
 /// the run before starting it. `revision` is the document revision this frame renders.
-pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, run_period: &crate::snapshot::state::RunPeriod, weather: Option<&store::ArtifactLink>, revision: Option<[u8; 32]>, station: &transient::EnergySimulationWindowTransient, locale: Locale) -> BuiltNode {
+pub fn render(run: Option<ToolRunView<'_>>, settings: &EnergyModelConfig, run_period: &crate::snapshot::state::RunPeriod, weather: Option<&store::ArtifactLink>, portable: Option<&crate::snapshot::portable_weather::PortableWeather>, revision: Option<[u8; 32]>, station: &transient::EnergySimulationWindowTransient, locale: Locale) -> BuiltNode {
+    let selected_capture = portable.filter(|capture| capture.selected_by(weather));
     let station = epw_binding::Station::of(station, weather);
     let run = run.filter(|run| run.tool_id == tools::simulation::TOOL_ID);
     let record = run.map(|run| run_record(run.progress)).unwrap_or_default();
     let current = EnergyRunSettings { zone_timestep_minutes: settings.zone_timestep_minutes, system_timestep_minutes: settings.system_timestep_minutes, warmup_days: settings.warmup_days };
     let staleness = run.map(|run| results_staleness(run.state, run.identity.base_revision, revision, &record, current)).unwrap_or_default();
     let busy = run.is_some_and(|run| !run.state.is_terminal());
-    let roots = status_node(weather, staleness, locale).into_iter().chain([run_nodes(run, &record, locale), settings_nodes(settings, run_period, weather, locale)]).chain(preview_nodes(weather, station.as_ref(), &record, staleness.document, crate::editor_config::unit_system(settings), locale)).chain([keyboard_node(locale)]).collect();
+    let roots = status_node(weather, staleness, locale).into_iter().chain([run_nodes(run, &record, locale), settings_nodes(settings, run_period, weather, locale)]).chain(preview_nodes(weather, selected_capture, station.as_ref(), &record, staleness.document, crate::editor_config::unit_system(settings), locale)).chain([keyboard_node(locale)]).collect();
     let mut tree = TreeWindowKit::render(&TreeView { roots }).unwrap_or_else(|_| semio_plugin::built_text_node(semio_ui_locale::Label::data("Energy simulation UI unavailable")).expect("static label is valid"));
-    if let Ok(mut section) = weather_section(weather, staleness, run.is_none(), run.is_some_and(|run| run.state.is_terminal()), station.as_ref(), locale) {
+    if let Ok(mut section) = weather_section(weather, portable, staleness, run.is_none(), run.is_some_and(|run| run.state.is_terminal()), station.as_ref(), locale) {
         for child in tree.children.iter_mut() {
             std::mem::swap(child, &mut section);
         }
@@ -351,17 +370,18 @@ fn argument(key: &str, value: &str) -> semio_plugin::UiAssemblyResult<semio_ui_c
 
 /// 🌦️ Built-in choices, the artifact address, import and clear use the document's ordinary mutation history; a rerun is offered
 /// once results are outdated.
-fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, idle: bool, finished: bool, station: Option<&epw_binding::Station>, locale: Locale) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
+fn weather_controls(weather: Option<&store::ArtifactLink>, portable: Option<&crate::snapshot::portable_weather::PortableWeather>, staleness: EnergyResultsStaleness, idle: bool, finished: bool, station: Option<&epw_binding::Station>, locale: Locale) -> semio_plugin::UiAssemblyResult<Vec<BuiltNode>> {
     use crate::editor_commands::{energy_model_action, ui_label, CLEAR_WEATHER_FILE_ACTION_ID, SELECT_WEATHER_FILE_ACTION_ID};
     use semio_plugin::{PluginAssemblyError, Trigger, UiText};
     let refusal = || PluginAssemblyError::new("energy.weather.control", "Weather artifact controls exceed their native UI extent");
     let mut controls = Vec::new();
-    if (idle || finished || staleness.outdated()) && !station.is_some_and(epw_binding::Station::blocks_run) {
+    let selected_capture = portable.is_some_and(|capture| capture.selected_by(weather));
+    if (idle || finished || staleness.outdated()) && (selected_capture || !station.is_some_and(epw_binding::Station::blocks_run)) {
         let action = energy_model_action(ToolRunAction::Start.id(), Some(argument(semio_framework_tool_run::TOOL_RUN_ARG_TOOL_ID, tools::simulation::TOOL_ID)?))?;
         let (id, label) = if idle { ("energy-run-start", say(locale, "Start simulation", "Simulation starten")) } else { ("energy-results-rerun", say(locale, "Run again", "Erneut simulieren")) };
         controls.push(semio_plugin::tree_item_with_action(id, ui_label(label)?, None, action)?);
     }
-    controls.extend(epw_binding::station_controls(weather, station, locale)?);
+    controls.extend(epw_binding::station_controls(weather, station, selected_capture, locale)?);
     let selected = weather.map(EnergyWeatherSource::of);
     for source in EnergyWeatherSource::BUILT_IN {
         let (Some(id), Some(uri)) = (source.artifact_id(), source.uri()) else { continue };
@@ -379,17 +399,17 @@ fn weather_controls(weather: Option<&store::ArtifactLink>, staleness: EnergyResu
     controls.push(semio_ui_contract::tree_item(ui_label(address_label)?).try_id("energy-weather-address").map_err(|_| refusal())?.try_child(input).map_err(|_| refusal())?.try_build().map_err(|_| refusal())?);
     controls.push(epw_binding::import_tree_item(locale)?);
     let mut clear = semio_plugin::tree_item_with_action("energy-weather-clear", ui_label(say(locale, "Clear weather source", "Wetterquelle lösen"))?, None, energy_model_action(CLEAR_WEATHER_FILE_ACTION_ID, None)?)?;
-    clear.disabled = weather.is_none();
+    clear.disabled = weather.is_none() && portable.is_none();
     controls.push(clear);
     Ok(controls)
 }
 
 /// 🗂️ The controls as their own open section: a tree shows only what its sections hold.
-fn weather_section(weather: Option<&store::ArtifactLink>, staleness: EnergyResultsStaleness, idle: bool, finished: bool, station: Option<&epw_binding::Station>, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+fn weather_section(weather: Option<&store::ArtifactLink>, portable: Option<&crate::snapshot::portable_weather::PortableWeather>, staleness: EnergyResultsStaleness, idle: bool, finished: bool, station: Option<&epw_binding::Station>, locale: Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
     use crate::editor_commands::ui_label;
     let refusal = || semio_plugin::PluginAssemblyError::new("energy.weather.control", "Weather artifact controls exceed their native UI extent");
     let mut section = semio_ui_contract::tree_section(ui_label(say(locale, "Weather and run", "Wetter und Lauf"))?).default_open(true).try_id("energy-weather-controls").map_err(|_| refusal())?;
-    for control in weather_controls(weather, staleness, idle, finished, station, locale)? {
+    for control in weather_controls(weather, portable, staleness, idle, finished, station, locale)? {
         section = section.try_child(control).map_err(|_| refusal())?;
     }
     section.try_build().map_err(|_| refusal())

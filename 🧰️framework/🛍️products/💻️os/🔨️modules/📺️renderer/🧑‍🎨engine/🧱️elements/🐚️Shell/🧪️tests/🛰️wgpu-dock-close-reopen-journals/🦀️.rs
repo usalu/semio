@@ -364,3 +364,52 @@ fn every_diverging_journal_row_states_why() {
 }
 
 //#endregion 📜️JournalSequences
+
+/// 🧹️ The close cap sends one exact-window retirement before removing the mounted pane.
+#[test]
+fn the_close_cap_retires_a_guest_window_before_detaching_it() {
+    use semio_renderer_wgpu_shell_keys::PointerDeferred as _;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static RECEIVED: AtomicUsize = AtomicUsize::new(0);
+    fn receive(instance: u32, invocation: &str, view: &ViewModel) -> Result<semio_framework::kernel::InvocationResult, String> {
+        let wire: serde_json::Value = serde_json::from_str(invocation).unwrap();
+        if wire["address"]["actionId"] == semio_framework::HOST_EVENT_ACTION_ID {
+            let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🪟️window-host-events/retirement.json")).unwrap();
+            assert_eq!(instance, 1);
+            assert_eq!(wire["arguments"]["windowId"], PERSPECTIVE);
+            assert_eq!(wire["arguments"]["kind"], fixture["kind"]);
+            assert_eq!(view.window_id.as_deref(), Some(PERSPECTIVE));
+            assert_eq!(view.focused_window_id.as_deref(), Some(TOP));
+            assert!(view.window_instances.iter().any(|window| window.id == TOP));
+            assert!(view.window_instances.iter().any(|window| window.id == PERSPECTIVE));
+            RECEIVED.fetch_add(1, Ordering::Relaxed);
+        }
+        Ok(semio_framework::kernel::InvocationResult {
+            output: DslValue::Null,
+            mutations: Vec::new(),
+            inverse_group: semio_framework::kernel::UndoGroup { invocation_id: semio_framework::kernel::InvocationId(String::new()), mutations: Vec::new(), inverse_mutations: Vec::new(), member_edits: Vec::new() },
+            diagnostics: Vec::new(),
+            requested_effects: Vec::new(),
+            events: Vec::new(),
+            ui_scope: semio_framework::kernel::UiDirtyScope::None,
+            history_patch: None,
+        })
+    }
+
+    let mut shell = journey_shell(Vec::new());
+    let host = semio_renderer_wgpu_fixtures::shell::host_test_shell();
+    let mut program = host.plugins.plugins.iter().find(|program| program.plugin_id == "space").unwrap().clone();
+    program.install_fixture_action(receive);
+    shell.docs.session.as_mut().unwrap().plugin_id = program.plugin_id.clone();
+    shell.plugins.plugins.push(program);
+    let input = InputState::<ActionDescriptor>::default();
+    let close = cap(&format!("dock.tab.1.{PERSPECTIVE}.close"));
+    for _ in 0..2 {
+        assert!(semio_framework_async::block_on(PointerCtx::of(&mut shell).handle_shell_hit(&close, &input)).unwrap());
+    }
+    assert!(shell.dock.dock.window_kind_id(PERSPECTIVE).is_some());
+    assert_eq!(shell.settle.deferred_window_closes.len(), 1);
+    semio_framework_async::block_on(PointerCtx::of(&mut shell).drain_deferred_actions()).unwrap();
+    assert_eq!(RECEIVED.load(Ordering::Relaxed), 1);
+    assert_eq!(shell.dock.dock.collect_window_ids(), vec![TOP.to_string()]);
+}

@@ -1,0 +1,9 @@
+# NodeGraph stamp module source gap
+
+NodeGraph retry `20261227T035438434Z-96473-3zdxhb` failed before compilation because compiler capacity imports missing `⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🧾️stamps/🟦️.ts`. Signed g1-server has that exact authored module, SHA-256 `f6fb30491349be6522b1324499477a747c67e598a0a1557ac0fb87ebdd6b1fa2` (2,510 bytes, receipt `20261227T035457870Z-97057-nrd8jt`); m18 and m21 reported it missing. The module prunes stale per-lane stat memos using bounded age and count.
+
+Server and local capacity importer and unit-cache key module match exactly, SHA-256 `3cb88d233908c4e1ee3b6856cb4a807d4dca762dce4dba820c648c56b91c8a36` and `a2f90b9d662fea510e3609cf2737d8ce59da4d7a0fc126d395810b4f1faf5f2c`. The module also imports an absent local schema; server has `🧾️stamps/🧬️schema/🔣️.json`, SHA-256 `83a9c8a7b79d5996d6d2950f9bf51a3f27dd69d3309bef0d72c0bf712491f1b3` (`20261227T035526008Z-98085-aowojo`, `20261227T035526011Z-98086-g4c7g0`). Server's adjacent test directory was missing. A separate live tool load warning identified another missing `🍎️image/🔁️detach/🔬️census/🟦️.ts`; no convergence conclusion was drawn for it.
+
+No source was copied or changed and no build was started.
+
+The exact server source and schema were restored with exclusive creation and digest/path checks (receipt `20261227T035620898Z-453-19qldw`). The separate detach census importer matched the server byte-for-byte; its missing census module was likewise restored create-only (receipts `20261227T035603024Z-99591-go398a`, `20261227T035641450Z-1092-wefokt`). Actual stamps and detach modules imported in `20261227T035657353Z-1670-o82ziv`. The neutral ticket fixture, schema and Bun test passed one test and six assertions, checking dry-run, stale/count cleanup, and fresh/unrelated preservation (`20261227T035730600Z-2746-bttb0a`). AJV independently validated the fixture schema (`20261227T035744865Z-3190-52bi4k`). No native build was started.

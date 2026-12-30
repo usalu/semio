@@ -35,6 +35,7 @@
     },
     "newVibrationFrequency": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Natural frequency f",

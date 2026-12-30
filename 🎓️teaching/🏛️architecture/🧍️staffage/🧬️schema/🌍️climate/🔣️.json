@@ -1,0 +1,471 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.staffage-climate",
+  "title": "Staffage climate",
+  "description": "Reference stations with monthly normals, the land outline with ground elevation, and the reader's place, day and weather.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ClimateDocument"
+    },
+    {
+      "$ref": "#/$defs/WorldDocument"
+    }
+  ],
+  "$defs": {
+    "Text": {
+      "description": "A text in every supported language.",
+      "$ref": "semio.staffage/v2#/$defs/Text"
+    },
+    "Slug": {
+      "description": "A kebab-case identifier.",
+      "$ref": "semio.staffage/v2#/$defs/Slug"
+    },
+    "Reference": {
+      "description": "A source a value relies on.",
+      "$ref": "semio.staffage/v2#/$defs/Reference"
+    },
+    "ParameterSource": {
+      "description": "How a value is known.",
+      "$ref": "semio.staffage/v2#/$defs/ParameterSource"
+    },
+    "Monthly": {
+      "description": "Twelve monthly values, January first.",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": -90,
+        "maximum": 5000
+      },
+      "minItems": 12,
+      "maxItems": 12
+    },
+    "LonLat": {
+      "description": "A point [longitude, latitude] in degrees, east and north positive.",
+      "type": "array",
+      "items": [
+        {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      ],
+      "additionalItems": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "Normals": {
+      "description": "The monthly normals of a place.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minC",
+        "maxC",
+        "precipitationMm",
+        "relativeHumidity",
+        "windMS",
+        "cloud",
+        "extremeMinC"
+      ],
+      "properties": {
+        "minC": {
+          "description": "Mean daily minimum air temperature, °C.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/Monthly"
+            },
+            {
+              "items": {
+                "minimum": -90,
+                "maximum": 50
+              }
+            }
+          ]
+        },
+        "maxC": {
+          "description": "Mean daily maximum air temperature, °C.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/Monthly"
+            },
+            {
+              "items": {
+                "minimum": -80,
+                "maximum": 60
+              }
+            }
+          ]
+        },
+        "precipitationMm": {
+          "description": "Precipitation of the month, mm.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/Monthly"
+            },
+            {
+              "items": {
+                "minimum": 0,
+                "maximum": 5000
+              }
+            }
+          ]
+        },
+        "relativeHumidity": {
+          "description": "Mean relative humidity, 0..1.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/Monthly"
+            },
+            {
+              "items": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        "windMS": {
+          "description": "Mean wind speed, m/s.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/Monthly"
+            },
+            {
+              "items": {
+                "minimum": 0,
+                "maximum": 60
+              }
+            }
+          ]
+        },
+        "cloud": {
+          "description": "Mean cloud cover, 0..1.",
+          "allOf": [
+            {
+              "$ref": "#/$defs/Monthly"
+            },
+            {
+              "items": {
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        "extremeMinC": {
+          "description": "Mean annual extreme minimum, °C; it defines a hardiness zone.",
+          "type": "number",
+          "minimum": -90,
+          "maximum": 40
+        }
+      }
+    },
+    "Station": {
+      "description": "A reference station: a named place with its normals.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "country",
+        "at",
+        "elevationM",
+        "normals",
+        "source",
+        "reference"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Slug"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "country": {
+          "$ref": "#/$defs/Text"
+        },
+        "at": {
+          "$ref": "#/$defs/LonLat"
+        },
+        "elevationM": {
+          "description": "Elevation above sea level, m.",
+          "type": "number",
+          "minimum": -500,
+          "maximum": 9000
+        },
+        "normals": {
+          "$ref": "#/$defs/Normals"
+        },
+        "source": {
+          "$ref": "#/$defs/ParameterSource"
+        },
+        "reference": {
+          "$ref": "#/$defs/Slug"
+        }
+      }
+    },
+    "ClimateDocument": {
+      "description": "The station file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$schema",
+        "version",
+        "stations",
+        "references"
+      ],
+      "properties": {
+        "$schema": {
+          "description": "The schema the file declares.",
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "description": "The document version.",
+          "const": "semio.staffage-climate/v1"
+        },
+        "stations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Station"
+          },
+          "minItems": 1
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "Ring": {
+      "description": "A closed ring without the repeated first point.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/LonLat"
+      },
+      "minItems": 3
+    },
+    "Elevation": {
+      "description": "Mean ground elevation of land cells, row 0 at 90° north, column 0 at 180° west, null over water.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cellDeg",
+        "rows"
+      ],
+      "properties": {
+        "cellDeg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 30
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "number",
+                  "minimum": -500,
+                  "maximum": 9000
+                }
+              ]
+            },
+            "minItems": 1
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "WorldDocument": {
+      "description": "The land outline and ground elevation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$schema",
+        "version",
+        "land",
+        "lakes",
+        "elevation",
+        "references"
+      ],
+      "properties": {
+        "$schema": {
+          "description": "The schema the file declares.",
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "description": "The document version.",
+          "const": "semio.staffage-climate/v1"
+        },
+        "land": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ring"
+          },
+          "minItems": 1
+        },
+        "lakes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ring"
+          }
+        },
+        "elevation": {
+          "$ref": "#/$defs/Elevation"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "Place": {
+      "description": "Where a plant stands.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "latitude",
+        "longitude",
+        "elevationM"
+      ],
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "elevationM": {
+          "description": "Ground elevation, m.",
+          "type": "number",
+          "minimum": -500,
+          "maximum": 9000
+        },
+        "station": {
+          "$ref": "#/$defs/Slug"
+        }
+      }
+    },
+    "Shelter": {
+      "description": "Open ground, a greenhouse kept free of frost, or a heated room.",
+      "enum": [
+        "open",
+        "greenhouse",
+        "room"
+      ]
+    },
+    "Weather": {
+      "description": "What a reader sets against the normals.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "anomalyK",
+        "rainShare",
+        "irrigated",
+        "shelter"
+      ],
+      "properties": {
+        "anomalyK": {
+          "description": "Shift of every temperature of the year, K.",
+          "type": "number",
+          "minimum": -30,
+          "maximum": 30
+        },
+        "rainShare": {
+          "description": "Factor on the precipitation of the year, 1 normal.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "rainMm": {
+          "description": "Daily rainfall replacing the scene day's normal, mm.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "cloud": {
+          "description": "Cloud cover replacing the normal.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "windMS": {
+          "description": "Wind speed replacing the normal, m/s.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60
+        },
+        "snowM": {
+          "description": "Lying snow, m.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "irrigated": {
+          "description": "Whether the plant is watered.",
+          "type": "boolean"
+        },
+        "shelter": {
+          "$ref": "#/$defs/Shelter"
+        }
+      }
+    },
+    "Conditions": {
+      "description": "The conditions a season is evaluated for.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "place",
+        "day",
+        "weather"
+      ],
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/Place"
+        },
+        "day": {
+          "description": "Day of the year.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "weather": {
+          "$ref": "#/$defs/Weather"
+        },
+        "calendar": {
+          "description": "Civil date and hour at the site; February 29 maps to ordinal day 59.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["year", "month", "day", "hour"],
+          "properties": {
+            "year": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+            "month": { "type": "integer", "minimum": 1, "maximum": 12 },
+            "day": { "type": "integer", "minimum": 1, "maximum": 31 },
+            "hour": { "type": "integer", "minimum": 0, "maximum": 23 },
+            "occurrence": { "description": "Occurrence of a repeated civil hour; omitted selects the earlier instant.", "enum": ["earlier", "later"] }
+          }
+        }
+      }
+    }
+  }
+}

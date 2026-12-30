@@ -34,7 +34,7 @@ pub fn check_ductility_gate(document: &En1993Snapshot, annex: AnnexChoice, scope
             .utilization(dimensionless(u), dimensionless(1.0))
             .explanation(loc(
                 &format!("Material {}: requirement over value {u:.3} for {governing} ({given}); every requirement of 3.2.2(1) must hold for plastic global analysis.", material.id),
-                &format!("Werkstoff {}: Anforderung zu Wert {u:.3} für {governing} ({given_de}); für die plastische Berechnung müssen alle Anforderungen nach 3.2.2(1) erfüllt sein.", material.id),
+                &format!("Werkstoff {}: Anforderung zu Wert {} für {governing} ({given_de}); für die plastische Berechnung müssen alle Anforderungen nach 3.2.2(1) erfüllt sein.", material.id, semio_s_plugin_norm_compliance::german_number(format_args!("{u:.3}"))),
             ))
             .ndp_reads();
         if u > 1.0 {

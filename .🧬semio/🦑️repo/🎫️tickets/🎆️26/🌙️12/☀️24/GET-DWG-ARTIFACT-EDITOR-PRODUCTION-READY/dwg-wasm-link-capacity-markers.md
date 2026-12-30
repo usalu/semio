@@ -1,0 +1,12 @@
+# CAD Wasm linker and capacity observation
+
+The CAD authority was split into 20 single-app dispatch libraries, but this divides individual compilation units; it does not demonstrate a reduced final component link peak, nor a bound for any unit. The prior 10-viewer dispatch was cancelled after suspension at 4,648 MB against a 2,304 MB grant (see `cad-dispatch-split-20261227.md`). Existing wasm target flags set a 512 MiB guest maximum and 8 MiB guest stack; these are not a host linker memory ceiling. The release-00-lean run `20261227T161131893Z-49553-6jm5kp` linked one 122,183,123-byte component but ended exit 101 with only 1/2 linked, so that single output was not a completed release.
+
+Useful managed log distinctions:
+
+- `[native-build] ... unit(s) processed ... rustc RSS ... charged ... admitted-wait ... selected-gates ...` shows unit and admission progress; a `held back`, `waiting ... to rebook`, or a growth request is a wait, not itself a compiler error. The same historical log shows `got no grant growth within 1 min` followed elsewhere by `runs alone with the rest of the grant`; inspect the subsequent unit result and final exit rather than treating the growth message alone as terminal.
+- Link failure must be established by the actual command error and final status, for example `linking with \`rust-lld\` failed: exit status: 1` (an existing managed failure-classification test), or the final `[native-build] ... exit ... component(s) linked`. A linked component is intermediate; staged component count and the release proof remain necessary.
+- Disk failure is evidenced by the failing command's `No space left on device (os error 28)` or ENOSPC and its path. The unit-cache lane-full owner documents this diagnosis in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🚨️lane-full/🟦️.ts:6`; compiler image headroom admission and managed recovery are distinct from an actual failed write. A prior retained lane's logical size is not guaranteed physical reclaim.
+- `[scheduler] receipt receipt-missing` and `[cargo registry] transient proof: source outside held checkout` are supported cache/proof fallbacks, not by themselves sealed-cut or linker failures; see `scheduler-registry-fallback-20261228.md`.
+
+No build, live process inspection, source change, or resource action was performed. Actual current-cut linker peak and disk headroom remain unmeasured.

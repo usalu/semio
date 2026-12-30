@@ -1,0 +1,55 @@
+{
+  "sources": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs": {
+      "prior": "0f41b0ab57de94f1d1238c6052c1915d6d9189817cd597d13c3ec4026f70dd97",
+      "priorAfter": "e2c8495cecfa037184710da6dc585af73a545bcd992ef3231d302ab345032f90",
+      "live": "01462ab918771ccc5602ebb39d33eba8b95dd6d04b4693afe0304d70db30b53f",
+      "after": "6f69cd8d2243be4874673786d1635b08b5d6de89a79abacba102213a602ff966",
+      "patch": "am-native-render-1.diff",
+      "patchSha256": "41824122e5d872aa96862c992de36ec01dd3bb534e1df0957fb8c4f4484dac97"
+    },
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs": {
+      "prior": "192f96a564ad707064c8cfa37003c0a9c23573ce7e5b2c18d6e6fc7fd3702fba",
+      "priorAfter": "6a3dbf6a580db8ba9779c6cebad64b883fb5fca2f32bee69d911764225f8b212",
+      "live": "57214f8f45b3fe275303aac02b307ba3a6ec29c5d034d814e7d8a3bb78d21f23",
+      "after": "34b650a208ed7445459c59bbf806e1c2dde10b91bac6fdbf802ab56d75841dc8",
+      "patch": "am-native-render-2.diff",
+      "patchSha256": "778494f6a5dc081db6c11e8874eed46a47076bee3a277a8f4fec4eb24661d487"
+    },
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs": {
+      "prior": "40d3e933d18c5a9022a84de285e7fb1df1a47ae3a1c49d013fda78dc568d7463",
+      "priorAfter": "ea2eba30e54bc8e954422170ceac3b791a66eb230523f5281482c77fff2370ff",
+      "live": "b410327c107d7a20db282dd0e698fea08ebea62fce3920f9c0cab03fb8562c4f",
+      "after": "92b826cf96d265077b74e141d0510e503ef2cb700878f61a58148f719cc48925",
+      "patch": "am-native-render-3.diff",
+      "patchSha256": "864b9add921a9b2a3e363a68546702a6df1b159839c52adfc7b97939bc0efffa"
+    },
+    "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🦀️.rs": {
+      "prior": "58fc7c1b695d62f6d4ca60375e604e26c8608a2445cdfb74ceb376eef0789efd",
+      "priorAfter": "12a959d379b0064803ed0e09434346c1485904562b10a21bc7678cb1dbb956ac",
+      "live": "719075f456eba12e4e0ba9dcd24426ccd5422e78be1b27ffcd5f5aadfc5453d1",
+      "after": "1d0b4ab12bf6fc9698574348e196a9785b9e147c0004c06ee9c2831eeaff36b8",
+      "patch": "am-native-render-4.diff",
+      "patchSha256": "6c049e64d7bfa9949b4e56dde779e576e4a5e0df29756723f21d86ff1b99aec9"
+    }
+  },
+  "locks": {
+    "🌎️hub/Cargo.lock": {
+      "prior": "45a2aa461b1617cfb680d10d517d0d4218cf73dc862dc1e462324d1f5cf76888",
+      "live": "560f820b5b421ceee3ecefd93f7997018695bf72c148279d45e2c88d28995c15"
+    }
+  },
+  "prerequisites": {},
+  "deferred": {
+    "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx": {
+      "prior": {
+        "before": "2ba18580b40e4a9e42a376422557d1f4f574f09b31a41d11ea7f69ebed222870",
+        "after": "8faee4fcd63d4b98e30320e8955fa0062b043175013197c0ef39eb9e20fe9a24"
+      },
+      "live": "522f7e50801ffdbfeb167ac71d08f8c83fbaad1451f5317962ea1a0f7c558aa3",
+      "after": "b01d60dc79ef95ae9a12988b52dedb43c5e8f708ef31de5d6e06bc0c64490833",
+      "report": "deferred-transfer-drift-0321.md",
+      "reportSha256": "2e4360d0f91ce7aa0c91eecc5b8062066d79d55780f5c07bb6cc0b5031c9071a"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# CRBX archives with Finder metadata
+
+A CRBX repack may contain both the root document `SIAFILE.e1s` and an AppleDouble member `._SIAFILE.e1s`. The latter matched the document suffix when the browser selected a bill, inspected a commercial source, applied a quotation or revised an original. Its presence also tripped the native CRBX reader. A Finder directory or `.DS_Store` entry could be presented as a tender attachment.
+
+The CRBX member selection now separates root E1S documents, ordinary attachments and Finder metadata. A dot-underscore member is recognized as a sidecar when its exact sibling is in the archive. A lone dot-underscore E1S remains a candidate. The exact names `.DS_Store` and `__MACOSX/` are treated as metadata. Raw archive members are retained when making revisions. Removing an ordinary attachment also removes its paired dot-underscore file. The integrity and inventory rules for explicit Tender project, multi-rate and reply manifests were unchanged. Genuine duplicate root E1S documents still fail validation.
+
+The language-neutral fixture `formats/tests/crbx-finder.json` is used by browser TypeScript and native Rust tests. Browser tests assemble and independently read ZIP data with fflate. The tests cover import, inspection, bidding, revisions, attachment listing, attachment removal, retained metadata and ambiguous input. Rust tests use the zip crate to verify native import, revision, raw attachment retention and position link rebinding.
+
+Four targeted browser tests and all 33 native SIA package tests passed, including seven targeted CRBX cases. Before the fix, three browser cases and the new native test reproduced the duplicate E1S error. The browser model and format run passed 682 cases. The native repo test mux did not start a compiler, so native tests ran through the pinned nightly Cargo with the existing local registry and a ticket-local target directory. The native checks used the SIA library on macOS.

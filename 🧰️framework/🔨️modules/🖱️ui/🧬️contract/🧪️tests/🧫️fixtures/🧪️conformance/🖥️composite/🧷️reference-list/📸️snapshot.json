@@ -14,7 +14,7 @@
       "layout": {
         "kind": "stack",
         "axis": "vertical",
-        "gap": "xs",
+        "gap": "none",
         "padding": {
           "all": "none"
         },
@@ -42,7 +42,7 @@
       "layout": {
         "kind": "stack",
         "axis": "horizontal",
-        "gap": "xs",
+        "gap": "none",
         "padding": {
           "all": "none"
         },
@@ -130,7 +130,7 @@
       "layout": {
         "kind": "stack",
         "axis": "horizontal",
-        "gap": "xs",
+        "gap": "none",
         "padding": {
           "all": "none"
         },

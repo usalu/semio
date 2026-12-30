@@ -99,7 +99,7 @@ Nine pointers moved to fingerprints the hub did not have; remote-cache-exec's wa
 ## The watched hour, 12:01 to 13:01: clean (measured)
 
 Whole readings of the four at 13:03 to 13:07. Every tool version written since 12:01 or in use then: 112 (m07 28, m10 19, m16 28, m21 37). 94 the hub has published itself, 18 recomputed exactly from live edits (m16 12:15, one edit; m21 12:48, four edits in the middle of the landing of 12:41:58 and a neighbour's work; `recompute-between.py`). None left over. The class was closed 12:16:13 to 12:25:55 and from 12:58:44, both times for such renewals.
-Real tests known to me in that hour: one of mine (ended 12:01:10) and one of lean-builds on m10 (12:28:44 to 12:33:52, green). Limits: versions already collected before the reading are not seen; tests that wait for file events are uncertain on m10 (3 of 240 changes seen) and also on the hub (51 of 360 lost), other machines not measured; a worker's green counts for a landing only beside a hub run.
+Real tests known to me in that hour: one of mine (ended 12:01:10) and one of lean-builds on m10 (12:28:44 to 12:33:52, green). Limits: versions already collected before the reading are not seen; tests that wait for file events depend on the machine, see the table at the end; a worker's green counts for a landing only beside a hub run.
 
 Real demand, from the workers' own logs (remote-cache-exec; compile units / other operations started):
 
@@ -111,3 +111,27 @@ Real demand, from the workers' own logs (remote-cache-exec; compile units / othe
 | g1-m21 | 100 / 5 | 155 / 1 |
 
 No "not verified", no end with 75, every end seen was 0. But of these 48 operations only 27 ends were seen; at least 8 of the rest were refused attempts, the others are not accounted for (holes of 80 to 150 s in the logs). m21's alarm was explained a second way: two files it had 8 minutes before the hub.
+
+## File events by machine (measured by lean-builds, 29 December)
+
+| Machine | Changes | Never reported | |
+|---|---|---|---|
+| g1-m21 | 240 | 0 | slowest 19 ms (16:26 to 16:33) |
+| g1-server (hub) | 240 | 99, not even after two minutes | at load about 83 |
+| g1-server (hub), morning | 360 | 51 | others up to 20 s late |
+| g1-m10 | 240 | 237 not within 15 s | 12:28 to 12:33, swapping |
+
+So a test that waits for file events is judged best on a machine like m21, not on the hub and not on m10. m07 and m16 are not measured. One run each: no statement about other days.
+
+## 27 unknown versions after the hub's stand-still, 17:00 to 18:12: explained, no trace of a job (measured)
+
+The hub's sync stood 16:55 to 17:16. Workers sealed their tools from texts the hub did not have yet, so `publication-proof.py explain` could not find them. `explain-by-journal.py` rebuilds the state of a machine at the moment of sealing from the change journal (texts, imports, files that come and go) and compares the fingerprint.
+
+| Machine | Reading | Sealed | Result |
+|---|---|---|---|
+| g1-m21 | 17:15:59 | 17:09:10 | 9 of 9 recomputed; at 17:54 on the hub's own version |
+| g1-m16 | 17:16:57 | 17:00:55 | 9 of 9 recomputed; at 17:54 10 of 10 known to the hub |
+| g1-m07 | 18:01:44 | 17:22:19 | 9 of 9 recomputed, with its one own file (24243b08086b) |
+
+Wrong turns on the way, for the next reader: equal length of a record proves only its structure; a late journal line can confirm a text the worker had long since; `import type` is no import of a record; the second "version" of archive-event in the journal is a copy in a ticket folder.
+norm's cargo call (16:57 to 17:15:08) never reached m21; the cargo trial is still open.

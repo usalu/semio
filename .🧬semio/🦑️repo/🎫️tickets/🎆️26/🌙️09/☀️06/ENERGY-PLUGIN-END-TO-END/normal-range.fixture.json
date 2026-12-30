@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"name":"ordinary", "components":[3,0,4], "reference":[3,0,4], "legacy":"direction"},
+    {"name":"horizontal-overflow", "components":[0,0,2e20], "reference":[0,0,1], "legacy":"zero"},
+    {"name":"sloped-overflow", "components":[3e20,0,4e20], "reference":[3,0,4], "legacy":"zero"},
+    {"name":"unrepresentable-in-single-precision", "components":[1.7976931348623157e308,-1.7976931348623157e308,0], "reference":[1,-1,0], "legacy":"nonfinite"},
+    {"name":"below-threshold", "components":[0,0,1e-10], "reference":[0,0,0], "legacy":"zero"}
+  ]
+}

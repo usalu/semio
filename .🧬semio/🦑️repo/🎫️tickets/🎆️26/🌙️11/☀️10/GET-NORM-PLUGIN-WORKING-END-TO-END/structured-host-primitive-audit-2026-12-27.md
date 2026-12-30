@@ -1,0 +1,10 @@
+# Structured contribution host primitive audit
+
+The missing `plugin/👷️job/📨️emission/🏛️host/🧩️structured/🦀️.rs` is consumed as `structured::source::StructuredContributionSource`, including admission with bounded input/allocation/output, incremental advance and catalog extraction, source binding and retirement. No other implementation of that symbol or `ContributionEntries` was found in the scoped OS source.
+
+A genuine analogous owner is `plugin/🎞️media/📤️structured/🦀️.rs` and its `🔤️json/🦀️.rs`: `StructuredMediaSource` supplies a bounded projection and borrowed source, while `StructuredMediaExport` uses `OriginalSourceBinding`, `JsonBorrowedWriteCursor`, admitted `RetireOwned` buffers, incremental output and explicit close/retirement. It is an output-media source, not a drop-in contribution parser. Reusable JSON primitives are `framework/🔨️modules/🎒️pack/🔤️json/🧮️parser-and-grammar-cursor/🦀️.rs`, `📥️decode/🫳️borrowed/🦀️.rs`, and `🎛️controlled-and-borrowed-bridge/🦀️.rs`. The present host declaration uses JSON contribution projections; no matching general XML cursor was established in the scoped Framework scan. The findings were sent to the owner. No source was changed or compiled.
+
+
+## Narrow test route
+
+`repo test-rust <crate>::<module>::<test>` selects an exact test and schedules native `repo cargo`, but its command first performs workspace metadata discovery (`test-rust/⌨️command/🟦️.ts:93–109`). It does not itself prove a reconciled lock and exact current held source for this host. Root and Framework locks are reported stale, and the active retained Hub overlay predates ongoing host changes. A historical nested test-rust Cargo ingress also failed, with its precise cause unproved. No approved path was established that tests these latest sources without normal capture and lock reconciliation; no test was launched and no lock was modified. Downstream minimum gates remain the exact five-member model success/outcome, channel descriptor probe, retained browser production and `verify-release-catalog` receipt binding. These do not replace host behavior tests.

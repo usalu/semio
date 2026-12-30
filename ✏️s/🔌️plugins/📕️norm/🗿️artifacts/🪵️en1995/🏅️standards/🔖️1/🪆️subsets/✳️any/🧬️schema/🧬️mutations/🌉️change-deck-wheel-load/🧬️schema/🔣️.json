@@ -31,12 +31,13 @@
     },
     "newValue": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Wheel load Q",
-          "de": "Radlast Q"
+          "en": "Design wheel load Q_d",
+          "de": "Bemessungsradlast Q_d"
         },
         "unit": "N",
         "displayUnit": "kN",

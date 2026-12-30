@@ -8,4 +8,4 @@ export interface ChangeSlabThicknessM {
   newConcreteThicknessM: number;
 }
 
-export const parseChangeSlabThicknessM: NormWireReader<ChangeSlabThicknessM> = normWireObject<ChangeSlabThicknessM>({ id: normWireRequired(normWireString), newConcreteThicknessM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeSlabThicknessM: NormWireReader<ChangeSlabThicknessM> = normWireObject<ChangeSlabThicknessM>({ id: normWireRequired(normWireString), newConcreteThicknessM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

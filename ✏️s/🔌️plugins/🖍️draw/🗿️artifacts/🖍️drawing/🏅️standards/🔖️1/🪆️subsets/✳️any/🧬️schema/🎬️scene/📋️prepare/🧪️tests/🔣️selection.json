@@ -1,0 +1,61 @@
+{
+  "image": {
+    "width": 2050,
+    "height": 1,
+    "mediaType": "image/png",
+    "source": {
+      "kind": "inline",
+      "hash": "9dd338d309898678c6be146738ca419fd5674fb0c49bb33d564867d98b3c5754",
+      "data": "iVBORw0KGgoAAAANSUhEUgAACAIAAAABCAYAAABO4Z7PAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAR0lEQVR4nO3SQQ0AAAjEMJwgFY2nCHyQPmZgafVk5QEDDDDAAAMMMMAAAwwwwAADDDDAAAMMMMAAAwwwwAADDDDAAAN58eAA5fp1+rWysMkAAAAASUVORK5CYII="
+    }
+  },
+  "cases": [
+    {
+      "name": "all",
+      "selection": null,
+      "expected": [
+        2050,
+        2050
+      ]
+    },
+    {
+      "name": "first",
+      "selection": [
+        0
+      ],
+      "expected": [
+        2050,
+        2048
+      ]
+    },
+    {
+      "name": "second",
+      "selection": [
+        1
+      ],
+      "expected": [
+        2048,
+        2050
+      ]
+    },
+    {
+      "name": "none",
+      "selection": [],
+      "expected": [
+        2048,
+        2048
+      ]
+    }
+  ],
+  "ordinals": [
+    0,
+    1,
+    63,
+    64,
+    1023
+  ],
+  "outside": [
+    1024,
+    2048
+  ]
+}

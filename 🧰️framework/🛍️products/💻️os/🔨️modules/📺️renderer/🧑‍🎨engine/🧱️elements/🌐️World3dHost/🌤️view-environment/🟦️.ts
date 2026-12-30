@@ -54,8 +54,8 @@ export function worldCanvasMessage(fault: WorldCanvasFault, locale: string): str
   return localizedLabelTextV1(CANVAS_MESSAGES[fault], locale);
 }
 
-/** 🔎️ Whether this page can create a WebGL 2 context; a page without the interface at all (a test document) is not judged. */
-export function worldWebglAvailable(probe: () => unknown = () => document.createElement("canvas").getContext("webgl2"), judged: boolean = typeof WebGL2RenderingContext !== "undefined"): boolean {
+/** 🔎️ Checks whether the browser can create a WebGL 2 context before showing the 3D view. */
+export function worldWebglAvailable(probe: () => unknown = () => document.createElement("canvas").getContext("webgl2"), judged: boolean = typeof document !== "undefined"): boolean {
   if (!judged) return true;
   try {
     const context = probe() as { getExtension?: (name: string) => { loseContext?: () => void } | null } | null;

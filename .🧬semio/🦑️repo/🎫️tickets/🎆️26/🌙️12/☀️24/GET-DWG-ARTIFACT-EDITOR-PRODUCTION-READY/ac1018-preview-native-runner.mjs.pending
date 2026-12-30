@@ -1,0 +1,69 @@
+
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {mkdtemp,mkdir,readFile,rm,writeFile} from "node:fs/promises";
+import {homedir} from "node:os";
+import {join,resolve,sep} from "node:path";
+import {pathToFileURL} from "node:url";
+
+const source = "https://raw.githubusercontent.com/LibreDWG/libredwg/ebbefbf870006db9d4bc116276ab5466170bc74d/test/test-data/example_2004.dwg";
+const inputLength = 187890, previewLength = 2088;
+const hashes = ["e72d5e86d5d36d64b08822fb25a46079f592fd895a6157b1b8d9b07775e06108", "3e09a478876dd0da3df40ce58c95774abb245c252c7378671aea8c43b0e88b27", "c0a5093fbe869177b1a645f3ab32dc3c0ff919293a17d026a9cceb38f3f0de04"];
+const hash = bytes => createHash("sha256").update(bytes).digest("hex");
+const response = await fetch(source, {signal:AbortSignal.timeout(15000),redirect:"error"});
+assert.ok(response.ok && response.body, "pinned source fetch");
+const declared = response.headers.get("content-length");
+if (declared !== null) assert.equal(Number(declared), inputLength);
+const sourceBytes = new Uint8Array(inputLength);
+let offset = 0;
+for await (const chunk of response.body) {
+    assert.ok(chunk.byteLength <= inputLength - offset, "source extent exceeded");
+    sourceBytes.set(chunk, offset);
+    offset += chunk.byteLength;
+}
+assert.equal(offset, inputLength);
+assert.equal(new TextDecoder().decode(sourceBytes.subarray(0,6)), "AC1018");
+assert.equal(hash(sourceBytes), hashes[0]);
+const root = join(homedir(), ".bun/install/cache/@mlightcad/libredwg-web@0.10.1@@@1");
+const {LibreDwg,Dwg_File_Type} = await import(pathToFileURL(resolve(root,"dist/libredwg-web.js")).href);
+const independent = await LibreDwg.create(resolve(root,"wasm")+sep);
+const drawing = independent.dwg_read_data(sourceBytes.buffer,Dwg_File_Type.DWG);
+assert.ok(drawing, "independent reader");
+let previews;
+try {
+    const blocks = independent.dwg_getall_BLOCK_HEADER(drawing);
+    assert.equal(blocks.length,16);
+    previews = [3,4].map(index => {
+        const bytes = independent.dwg_entity_block_header_get_preview(blocks[index]);
+        assert.equal(bytes?.length,previewLength);
+        return Uint8Array.from(bytes);
+    });
+    for (let i=0;i<2;i++) assert.equal(hash(previews[i]),hashes[i+1]);
+} finally { independent.dwg_free(drawing); }
+
+const generated = resolve(".\u{1f9ec}semio/\u{1f991}\uFE0Frepo/\u{1f3ab}\uFE0Ftickets/\u{1f386}\uFE0F26/\u{1f319}\uFE0F12/\u2600\uFE0F24/GET-DWG-ARTIFACT-EDITOR-PRODUCTION-READY/\u{1f5d1}\uFE0Fgenerated");
+await mkdir(generated,{recursive:true});
+const dir = await mkdtemp(join(generated,"ac1018-preview-"));
+try {
+    const packet = join(dir,"input.bin"), receipt = join(dir,"receipt.txt");
+    const content = Buffer.concat([sourceBytes,...previews]);
+    assert.equal(content.length,inputLength+2*previewLength);
+    await writeFile(packet,content,{flag:"wx",mode:0o600});
+    const validate = async () => {
+        const value = await readFile(packet);
+        assert.equal(value.length,inputLength+2*previewLength);
+        assert.equal(hash(value.subarray(0,inputLength)),hashes[0]);
+        for(let i=0;i<2;i++) assert.equal(hash(value.subarray(inputLength+i*previewLength,inputLength+(i+1)*previewLength)),hashes[i+1]);
+    };
+    await validate();
+    const env = {...process.env,SEMIO_DWG_AC1018_PREVIEW_INPUT:packet,SEMIO_DWG_AC1018_PREVIEW_RECEIPT:receipt,
+      SEMIO_CARGO_RUNTIME_INPUTS:"SEMIO_DWG_AC1018_PREVIEW_INPUT,SEMIO_DWG_AC1018_PREVIEW_RECEIPT"};
+    const selector = "semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::snapshot_tests::pinned_ac1018_block_previews_match_independent_reader";
+    const child = Bun.spawn(["repo","test-rust","--no-merge","--",selector],{env,stdin:"ignore",stdout:"inherit",stderr:"inherit"});
+    assert.equal(await child.exited,0,"native test failed");
+    await validate();
+    assert.equal(await readFile(receipt,"utf8"),"verified\n","missing exact fresh native receipt");
+    console.log("Both independently witnessed AC1018 block previews survived.");
+} finally {
+    await rm(dir,{recursive:true,force:true});
+}

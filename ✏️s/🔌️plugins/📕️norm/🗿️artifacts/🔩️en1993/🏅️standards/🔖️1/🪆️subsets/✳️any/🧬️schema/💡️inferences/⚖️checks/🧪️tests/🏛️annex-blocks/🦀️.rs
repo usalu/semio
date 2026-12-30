@@ -26,7 +26,7 @@ fn the_ring_stiffened_shell_matches_the_ls3_and_the_ring_oracle() {
     assert!(ls3.explanation.en.contains("von Mises collapse pressure is 0.765"));
     let ring = find(&report, "en1993.1-6.D.ring.ring-1");
     close(ring.utilization, 0.66958832985029, 1e-9, "3 p over the Bresse pressure of the ring with its effective shell strip");
-    assert!(!ring.ndps.is_empty());
+    assert!(!ring.ndps().is_empty());
 }
 
 #[test]
@@ -34,7 +34,7 @@ fn a_thicker_wall_or_denser_rings_clear_the_hoop_buckling_failure() {
     let mut doc = En1993Snapshot::annex_showcase();
     let row = doc.silo_shells.iter_mut().find(|s| s.id == "ring-1").expect("ring row");
     row.thickness = 0.012;
-    assert_eq!(find(&check_full_steel_structure(&doc), "en1993.1-6.D.ext.ring-1").status, CheckStatus::Pass);
+    assert_eq!(find(&check_full_steel_structure(&doc), "en1993.1-6.D.ext.ring-1").status, CheckStatus::UnverifiedBasis);
     let row = doc.silo_shells.iter_mut().find(|s| s.id == "ring-1").expect("ring row");
     row.thickness = 0.008;
     row.ring_inertia = 1.0e-7;
@@ -51,7 +51,7 @@ fn the_corrugated_web_shear_matches_the_orthotropic_oracle() {
     let report = showcase();
     let check = find(&report, "en1993.1-5.D.shear.corr-1");
     close(check.utilization, 0.6692890164920153, 1e-9, "V_Ed over V_b,Rd of the 2 mm web with 140/40/50 mm folds");
-    assert_eq!(check.status, CheckStatus::Pass);
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
     let mut doc = En1993Snapshot::annex_showcase();
     doc.plated_panels.iter_mut().find(|p| p.id == "corr-1").expect("web row").shear_force = 60_000.0;
     let report = check_full_steel_structure(&doc);
@@ -93,7 +93,9 @@ fn the_purlin_free_flange_matches_the_finite_difference_oracle() {
 
 #[test]
 fn rows_without_annex_data_emit_no_annex_check() {
-    for doc in [En1993Snapshot::compliant_heb240_frame(), En1993Snapshot::special_parts_showcase()] {
+    let mut special = En1993Snapshot::special_parts_showcase();
+    special.silo_shells.iter_mut().for_each(|s| s.external_pressure = 0.0);
+    for doc in [En1993Snapshot::compliant_heb240_frame(), special] {
         for check in check_full_steel_structure(&doc).checks {
             assert!(!["en1993.1-6.D.", "en1993.1-5.D.", "en1993.1-5.A.", "en1993.1-5.C.", "en1993.2.9.4.", "en1993.2.9.5.deck.", "en1993.1-3.E."].iter().any(|p| check.id.starts_with(p)), "unexpected {}", check.id);
         }
@@ -117,9 +119,9 @@ fn the_smeared_stiffened_plate_matches_the_orthotropic_navier_oracle() {
     let report = showcase();
     let check = find(&report, "en1993.1-5.A.stiff-1");
     close(check.utilization, 0.5250093898739615, 1e-9, "sigma_Ed over rho f_y/gamma_M1 of the plate with three smeared stiffeners (Navier k = 20.451)");
-    assert_eq!(check.status, CheckStatus::Pass);
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
     assert!(check.explanation.en.contains("3 smeared stiffeners") && check.explanation.en.contains("k_σ,p=20.45"));
-    assert!(check.ndps.iter().any(|n| n.ends_with("v-376.a1")));
+    assert!(check.ndps().iter().any(|n| n.ends_with("v-376.a1")));
 }
 
 #[test]
@@ -138,7 +140,14 @@ fn a_wider_stiffener_spacing_fails_with_the_spacing_remedy_and_one_stiffener_use
     assert!(single.explanation.en.contains("one stiffener (A.2.2.1)"));
     row_spacing(&mut doc, 0.5);
     let two = find(&check_full_steel_structure(&doc), "en1993.1-5.A.stiff-1").clone();
-    assert_eq!(two.status, CheckStatus::NotApplicable);
+    assert_eq!(two.status, CheckStatus::UnverifiedBasis);
+    for spacing in [0.4, 0.577, 0.9, 1.6] {
+        row_spacing(&mut doc, spacing);
+        let uneven = find(&check_full_steel_structure(&doc), "en1993.1-5.A.stiff-1").clone();
+        assert_eq!(uneven.status, CheckStatus::UnverifiedBasis, "{spacing}");
+        assert!(uneven.explanation.en.contains("equal subpanels") && uneven.explanation.de.contains("gleiche Teilfelder"), "{spacing}");
+        assert_eq!(uneven.remedies[0].target.path, "platedPanels[id=stiff-1].stiffenerSpacing", "{spacing}");
+    }
 }
 
 fn row_spacing(doc: &mut En1993Snapshot, spacing: f64) {

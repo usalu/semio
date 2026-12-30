@@ -1,0 +1,258 @@
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🏷️size-text/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🏷️size-text/🦀️.rs
+@@ -1,11 +1,14 @@
+ //! 🏷️ Size texts: the sentence that states the entered size of a drawn thing and says so when a dimension is only assumed or the picture is drawn at another size, in English and German; one rule for every norm.
++
++use norm::german_number;
+ 
+ const TOLERANCE: f64 = 1e-9;
+ const DIGITS_MAX: usize = 9;
+ const KILOMETRE: f64 = 1e3;
+ const SCIENTIFIC: f64 = 1e6;
++const ENTERED_DIGITS: f64 = 8.0;
+ 
+-/// 📏️ How a size is written: metres with two decimals or whole millimetres; from one kilometre on always in metres.
++/// 📏️ How a size is written: metres with at least two decimals or millimetres, an entered value with every digit entered and a computed one with at least three significant digits; from one kilometre on always in metres.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum SizeUnit {
+     Metre,
+@@ -13,13 +16,30 @@
+ }
+ 
+ impl SizeUnit {
+-    fn number(self, metres: f64, digits: usize) -> String {
+-        let value = if self == Self::Metre { metres } else { metres * 1e3 };
+-        if value.abs() >= SCIENTIFIC { format!("{value:.digits$e}") } else { format!("{value:.digits$}") }
++    fn scaled(self, metres: f64) -> f64 {
++        if self == Self::Metre { metres } else { metres * 1e3 }
+     }
+ 
+-    fn size(self, metres: [f64; 3], digits: usize) -> String {
+-        let [a, b, c] = metres.map(|m| self.number(m, digits));
++    /// ✍️ `metres` as entered: as many decimals as read the same value again; a value of more than eight digits is a computed one.
++    fn number(self, metres: f64) -> String {
++        let value = self.scaled(metres);
++        if value.abs() >= SCIENTIFIC { return format!("{value:.2e}"); }
++        let magnitude = value.abs().log10().floor();
++        let magnitude = if magnitude.is_finite() { magnitude } else { 0.0 };
++        let exact = (self.digits()..=(ENTERED_DIGITS - 1.0 - magnitude).max(0.0) as usize).find(|n| format!("{value:.n$}").parse::<f64>().is_ok_and(|read| (read - value).abs() <= value.abs() * TOLERANCE));
++        let digits = exact.unwrap_or_else(|| ((2.0 - magnitude).max(0.0) as usize).clamp(self.digits(), DIGITS_MAX));
++        format!("{value:.digits$}")
++    }
++
++    /// 🧮️ A computed `metres` that stands beside the text `entered`: more decimals while the two read alike.
++    fn beside(self, metres: f64, entered: &str) -> String {
++        let value = self.scaled(metres);
++        let shown = self.number(metres);
++        if shown != entered { return shown; }
++        (self.digits()..DIGITS_MAX).map(|n| format!("{value:.n$}")).find(|text| text != entered).unwrap_or_else(|| format!("{value:.DIGITS_MAX$}"))
++    }
++
++    fn size(self, [a, b, c]: [String; 3]) -> String {
+         if self == Self::Metre { format!("{a} x {b} x {c} m") } else { format!("{a} × {b} × {c} mm") }
+     }
+ 
+@@ -57,23 +77,25 @@
+     entered.filter(|m| m.is_finite()).unwrap_or(drawn)
+ }
+ 
+-/// 🏷️ The entered size in metres `(en, de)`, followed in brackets by the names of the dimensions that nobody entered (their number is only the one of the picture) and by the drawn size when the picture differs: shortened when every differing dimension is drawn smaller, else named as the one the drawing shows. The decimals grow until the two sizes read differently.
++/// 🏷️ The entered size in metres `(en, de)`, followed in brackets by the names of the dimensions that nobody entered (their number is only the one of the picture) and by the drawn size when the picture differs: shortened when every differing dimension is drawn smaller, else named as the one the drawing shows. German numbers have the decimal comma.
+ pub fn size_text(entered: [f64; 3], drawn: [f64; 3], assumed: &[DimensionName], unit: SizeUnit) -> (String, String) {
+     let unit = if entered.iter().chain(&drawn).any(|m| m.abs() >= KILOMETRE) { SizeUnit::Metre } else { unit };
+-    let changed: Vec<(f64, f64)> = entered.into_iter().zip(drawn).filter(|(e, d)| (e - d).abs() > TOLERANCE).collect();
+-    let digits = (unit.digits()..=DIGITS_MAX).find(|n| changed.iter().all(|(e, d)| unit.number(*e, *n) != unit.number(*d, *n))).unwrap_or(DIGITS_MAX);
+-    let (size, shown) = (unit.size(entered, digits), unit.size(drawn, digits));
++    let differs = |i: usize| (entered[i] - drawn[i]).abs() > TOLERANCE;
++    let stated = entered.map(|m| unit.number(m));
++    let shown = unit.size(std::array::from_fn(|i| if differs(i) { unit.beside(drawn[i], &stated[i]) } else { stated[i].clone() }));
++    let size = unit.size(stated);
++    let (size_de, shown_de) = (german_number(&size), german_number(&shown));
+     let names = |word: fn((&'static str, &'static str)) -> &'static str| assumed.iter().map(|name| word(name.text())).collect::<Vec<_>>().join(", ");
+     let mut notes = Vec::new();
+     if !assumed.is_empty() {
+         notes.push((format!("assumed, not entered: {}", names(|t| t.0)), format!("angenommen, nicht eingegeben: {}", names(|t| t.1))));
+     }
+-    if !changed.is_empty() {
+-        notes.push(if changed.iter().all(|(e, d)| d < e) { (format!("the drawing is shortened to {shown}"), format!("die Zeichnung ist verkürzt auf {shown}")) } else { (format!("the drawing shows {shown} instead"), format!("die Zeichnung zeigt stattdessen {shown}")) });
++    if (0..3).any(differs) {
++        notes.push(if (0..3).filter(|i| differs(*i)).all(|i| drawn[i] < entered[i]) { (format!("the drawing is shortened to {shown}"), format!("die Zeichnung ist verkürzt auf {shown_de}")) } else { (format!("the drawing shows {shown} instead"), format!("die Zeichnung zeigt stattdessen {shown_de}")) });
+     }
+     if notes.is_empty() {
+-        return (size.clone(), size);
++        return (size, size_de);
+     }
+     let (en, de): (Vec<String>, Vec<String>) = notes.into_iter().unzip();
+-    (format!("{size} ({})", en.join("; ")), format!("{size} ({})", de.join("; ")))
++    (format!("{size} ({})", en.join("; ")), format!("{size_de} ({})", de.join("; ")))
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🦀️.rs
+@@ -748,7 +748,7 @@
+     points.push(anchor.clone());
+     let load = driver::<C>(row, &geometry).map(|d| {
+         let (en, de) = label_of::<C>(row, geometry.load);
+-        (format!(" - {en} {} {}", d.value, d.unit), format!(" - {de} {} {}", d.value, d.unit))
++        (format!(" - {en} {} {}", d.value, d.unit), format!(" - {de} {} {}", norm::german_number(d.value), d.unit))
+     });
+     let (load_en, load_de) = load.unwrap_or_default();
+     let label = Annotation::Label { id: format!("{}:label", row.id), anchor: anchor.clone(), text: LocalizedCopy::new(format!("{} {}{load_en}", row.id, row.entry_id), format!("{} {}{load_de}", row.id, row.entry_id)), tone: tone_of(&binding) };
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🏷️size-text/🧪️tests/🔣️.json
+@@ -0,0 +1,17 @@
++[
++  {"entered": [59.9, 0.3, 0.5], "drawn": [59.9, 0.3, 0.5], "unit": "m", "size": "59.90 x 0.30 x 0.50 m", "note": null, "shown": null},
++  {"entered": [60.0, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "60.00 x 0.30 x 0.50 m", "note": null, "shown": null},
++  {"entered": [60.001, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "60.001 x 0.30 x 0.50 m", "note": "shortened", "shown": "60.00 x 0.30 x 0.50 m"},
++  {"entered": [72.0, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "72.00 x 0.30 x 0.50 m", "note": "shortened", "shown": "60.00 x 0.30 x 0.50 m"},
++  {"entered": [0.0, 0.3, 0.5], "drawn": [4.0, 0.3, 0.5], "unit": "m", "size": "0.00 x 0.30 x 0.50 m", "note": "shows", "shown": "4.00 x 0.30 x 0.50 m"},
++  {"entered": [0.001, 0.3, 0.5], "drawn": [0.002, 0.3, 0.5], "unit": "m", "size": "0.001 x 0.30 x 0.50 m", "note": "shows", "shown": "0.002 x 0.30 x 0.50 m"},
++  {"entered": [1e+27, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "1.00e27 x 0.30 x 0.50 m", "note": "shortened", "shown": "60.00 x 0.30 x 0.50 m"},
++  {"entered": [1.7976931348623157e+308, 0.3, 0.5], "drawn": [60.0, 0.3, 0.5], "unit": "m", "size": "1.80e308 x 0.30 x 0.50 m", "note": "shortened", "shown": "60.00 x 0.30 x 0.50 m"},
++  {"entered": [0.365, 0.0125, 0.5], "drawn": [0.365, 0.0125, 0.5], "unit": "m", "size": "0.365 x 0.0125 x 0.50 m", "note": null, "shown": null},
++  {"entered": [0.365, 0.3, 0.5], "drawn": [0.3333333333333333, 0.3, 0.5], "unit": "m", "size": "0.365 x 0.30 x 0.50 m", "note": "shortened", "shown": "0.333 x 0.30 x 0.50 m"},
++  {"entered": [0.0125, 0.3, 0.5], "drawn": [0.0125, 0.3, 0.5], "unit": "mm", "size": "12.5 × 300 × 500 mm", "note": null, "shown": null},
++  {"entered": [0.1224744871391589, 0.1224744871391589, 4.0], "drawn": [0.1224744871391589, 0.1224744871391589, 4.0], "unit": "mm", "size": "122 × 122 × 4000 mm", "note": null, "shown": null},
++  {"entered": [8.0, 4.0, 0.25], "drawn": [8.0, 4.0, 0.25], "unit": "mm", "size": "8000 × 4000 × 250 mm", "note": null, "shown": null},
++  {"entered": [36.0, 9.0, 0.25], "drawn": [12.0, 6.0, 0.25], "unit": "mm", "size": "36000 × 9000 × 250 mm", "note": "shortened", "shown": "12000 × 6000 × 250 mm"},
++  {"entered": [1.7976931348623157e+308, 4.0, 0.25], "drawn": [12.0, 4.0, 0.25], "unit": "mm", "size": "1.80e308 x 4.00 x 0.25 m", "note": "shortened", "shown": "12.00 x 4.00 x 0.25 m"}
++]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🏷️size-text/🧪️tests/🐍️.py
+@@ -0,0 +1,49 @@
++"""🏷️ The size text of design cases, judged against the case table with Python's own decimal rounding.
++
++`python3 -I 🐍️.py`
++"""
++import json, math, os
++from decimal import Decimal, ROUND_HALF_EVEN
++
++CASES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "🔣️.json"), encoding="utf-8"))
++
++
++def fixed(value, digits):
++    """🔢️ `value` with `digits` decimals."""
++    return str(Decimal(value).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_EVEN))
++
++
++def number(value, least):
++    """✍️ An entered value with every digit, a computed one with three significant digits."""
++    if abs(value) >= 1e6:
++        mantissa, exponent = f"{value:.2e}".split("e")
++        return f"{mantissa}e{int(exponent)}"
++    magnitude = math.floor(math.log10(abs(value))) if value else 0
++    for digits in range(least, max(7 - magnitude, 0) + 1):
++        if abs(float(fixed(value, digits)) - value) <= abs(value) * 1e-9:
++            return fixed(value, digits)
++    return fixed(value, min(max(2 - magnitude, least), 9))
++
++
++def beside(value, least, entered):
++    """🧮️ A computed value beside an entered one, with more decimals while the two read alike."""
++    shown = number(value, least)
++    if shown != entered:
++        return shown
++    return next((fixed(value, digits) for digits in range(least, 9) if fixed(value, digits) != entered), fixed(value, 9))
++
++
++def text(case):
++    """📏️ The stated and the drawn size of one case."""
++    metres = case["unit"] == "m" or any(abs(x) >= 1e3 for x in case["entered"] + case["drawn"])
++    scale, least, times, unit = (1, 2, " x ", " m") if metres else (1e3, 0, " × ", " mm")
++    stated = [number(e * scale, least) for e in case["entered"]]
++    drawn = [beside(d * scale, least, s) if abs(e - d) > 1e-9 else s for e, d, s in zip(case["entered"], case["drawn"], stated)]
++    return times.join(stated) + unit, times.join(drawn) + unit
++
++
++for case in CASES:
++    size, shown = text(case)
++    assert size == case["size"], (case, size)
++    assert case["shown"] is None or shown == case["shown"], (case, shown)
++print(f"{len(CASES)} size texts agree")
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs
+@@ -109,28 +109,21 @@
+     assert_eq!(size::<Toy>(&unset, &geometry), Size { dx: l, dy: w, h });
+ }
+ 
+-/// 🏷️ The text gives the entered size; a picture of another size is named in brackets with as many decimals as tell the two apart.
++/// 🏷️ The text gives the entered size with every digit entered and the German one with the decimal comma; a picture of another size is named in brackets with at least three significant digits.
+ #[test]
+ fn the_size_text_states_the_entered_size_and_names_a_shortened_picture() {
+-    use SizeUnit::{Metre, Millimetre};
+-    let short = |entered: &str, drawn: &str| (format!("{entered} (the drawing is shortened to {drawn})"), format!("{entered} (die Zeichnung ist verkürzt auf {drawn})"));
+-    let other = |entered: &str, drawn: &str| (format!("{entered} (the drawing shows {drawn} instead)"), format!("{entered} (die Zeichnung zeigt stattdessen {drawn})"));
+-    let same = |size: &str| (size.to_string(), size.to_string());
+-    let member = "60.00 x 0.30 x 0.50 m";
+-    for (entered, drawn, unit, expected) in [
+-        ([59.9, 0.3, 0.5], [59.9, 0.3, 0.5], Metre, same("59.90 x 0.30 x 0.50 m")),
+-        ([60.0, 0.3, 0.5], [60.0, 0.3, 0.5], Metre, same(member)),
+-        ([60.001, 0.3, 0.5], [60.0, 0.3, 0.5], Metre, short("60.001 x 0.300 x 0.500 m", "60.000 x 0.300 x 0.500 m")),
+-        ([72.0, 0.3, 0.5], [60.0, 0.3, 0.5], Metre, short("72.00 x 0.30 x 0.50 m", member)),
+-        ([0.0, 0.3, 0.5], [4.0, 0.3, 0.5], Metre, other("0.00 x 0.30 x 0.50 m", "4.00 x 0.30 x 0.50 m")),
+-        ([0.001, 0.3, 0.5], [0.002, 0.3, 0.5], Metre, other("0.001 x 0.300 x 0.500 m", "0.002 x 0.300 x 0.500 m")),
+-        ([1e27, 0.3, 0.5], [60.0, 0.3, 0.5], Metre, short("1.00e27 x 0.30 x 0.50 m", member)),
+-        ([f64::MAX, 0.3, 0.5], [60.0, 0.3, 0.5], Metre, short("1.80e308 x 0.30 x 0.50 m", member)),
+-        ([8.0, 4.0, 0.25], [8.0, 4.0, 0.25], Millimetre, same("8000 × 4000 × 250 mm")),
+-        ([36.0, 9.0, 0.25], [12.0, 6.0, 0.25], Millimetre, short("36000 × 9000 × 250 mm", "12000 × 6000 × 250 mm")),
+-        ([f64::MAX, 4.0, 0.25], [12.0, 4.0, 0.25], Millimetre, short("1.80e308 x 4.00 x 0.25 m", "12.00 x 4.00 x 0.25 m")),
+-    ] {
+-        assert_eq!(size_text(entered, drawn, &[], unit), expected);
++    let cases: serde_json::Value = serde_json::from_str(include_str!("../../🏷️size-text/🧪️tests/🔣️.json")).expect("size text cases");
++    let comma = |text: &str| text.replace('.', ",");
++    for case in cases.as_array().expect("list") {
++        let metres = |key: &str| std::array::from_fn(|i| case[key][i].as_f64().expect("metres"));
++        let unit = if case["unit"] == "m" { SizeUnit::Metre } else { SizeUnit::Millimetre };
++        let size = case["size"].as_str().expect("size");
++        let expected = match (case["note"].as_str(), case["shown"].as_str()) {
++            (Some("shortened"), Some(shown)) => (format!("{size} (the drawing is shortened to {shown})"), format!("{} (die Zeichnung ist verkürzt auf {})", comma(size), comma(shown))),
++            (Some("shows"), Some(shown)) => (format!("{size} (the drawing shows {shown} instead)"), format!("{} (die Zeichnung zeigt stattdessen {})", comma(size), comma(shown))),
++            _ => (size.to_string(), comma(size)),
++        };
++        assert_eq!(size_text(metres("entered"), metres("drawn"), &[], unit), expected, "{case}");
+     }
+ }
+ 
+@@ -139,10 +132,10 @@
+ fn the_size_text_names_the_assumed_dimensions() {
+     use DimensionName::{Diameter, Height, Thickness, Width};
+     let size = [72.0, 0.3, 0.5];
+-    assert_eq!(size_text(size, size, &[Width, Height], SizeUnit::Metre), ("72.00 x 0.30 x 0.50 m (assumed, not entered: width, height)".into(), "72.00 x 0.30 x 0.50 m (angenommen, nicht eingegeben: Breite, Höhe)".into()));
++    assert_eq!(size_text(size, size, &[Width, Height], SizeUnit::Metre), ("72.00 x 0.30 x 0.50 m (assumed, not entered: width, height)".into(), "72,00 x 0,30 x 0,50 m (angenommen, nicht eingegeben: Breite, Höhe)".into()));
+     assert_eq!(
+         size_text(size, [60.0, 0.3, 0.5], &[Width], SizeUnit::Metre),
+-        ("72.00 x 0.30 x 0.50 m (assumed, not entered: width; the drawing is shortened to 60.00 x 0.30 x 0.50 m)".into(), "72.00 x 0.30 x 0.50 m (angenommen, nicht eingegeben: Breite; die Zeichnung ist verkürzt auf 60.00 x 0.30 x 0.50 m)".into())
++        ("72.00 x 0.30 x 0.50 m (assumed, not entered: width; the drawing is shortened to 60.00 x 0.30 x 0.50 m)".into(), "72,00 x 0,30 x 0,50 m (angenommen, nicht eingegeben: Breite; die Zeichnung ist verkürzt auf 60,00 x 0,30 x 0,50 m)".into())
+     );
+     assert_eq!(size_text([0.1, 0.02, 0.1], [0.1, 0.02, 0.1], &[Thickness, Diameter], SizeUnit::Millimetre), ("100 × 20 × 100 mm (assumed, not entered: thickness, diameter)".into(), "100 × 20 × 100 mm (angenommen, nicht eingegeben: Dicke, Durchmesser)".into()));
+ }
+@@ -172,12 +165,12 @@
+ #[test]
+ fn a_drawn_case_states_its_entered_size() {
+     for (length, en, de) in [
+-        (Some(59.9), "59.90 x 0.30 x 0.50 m", "59.90 x 0.30 x 0.50 m"),
+-        (Some(MAX_SIZE), "60.00 x 0.30 x 0.50 m", "60.00 x 0.30 x 0.50 m"),
+-        (Some(72.0), "72.00 x 0.30 x 0.50 m (the drawing is shortened to 60.00 x 0.30 x 0.50 m)", "72.00 x 0.30 x 0.50 m (die Zeichnung ist verkürzt auf 60.00 x 0.30 x 0.50 m)"),
+-        (Some(0.0), "0.00 x 0.30 x 0.50 m (the drawing shows 4.00 x 0.30 x 0.50 m instead)", "0.00 x 0.30 x 0.50 m (die Zeichnung zeigt stattdessen 4.00 x 0.30 x 0.50 m)"),
+-        (Some(1e300), "1.00e300 x 0.30 x 0.50 m (the drawing is shortened to 60.00 x 0.30 x 0.50 m)", "1.00e300 x 0.30 x 0.50 m (die Zeichnung ist verkürzt auf 60.00 x 0.30 x 0.50 m)"),
+-        (None, "4.00 x 0.30 x 0.50 m (assumed, not entered: length)", "4.00 x 0.30 x 0.50 m (angenommen, nicht eingegeben: Länge)"),
++        (Some(59.9), "59.90 x 0.30 x 0.50 m", "59,90 x 0,30 x 0,50 m"),
++        (Some(MAX_SIZE), "60.00 x 0.30 x 0.50 m", "60,00 x 0,30 x 0,50 m"),
++        (Some(72.0), "72.00 x 0.30 x 0.50 m (the drawing is shortened to 60.00 x 0.30 x 0.50 m)", "72,00 x 0,30 x 0,50 m (die Zeichnung ist verkürzt auf 60,00 x 0,30 x 0,50 m)"),
++        (Some(0.0), "0.00 x 0.30 x 0.50 m (the drawing shows 4.00 x 0.30 x 0.50 m instead)", "0,00 x 0,30 x 0,50 m (die Zeichnung zeigt stattdessen 4,00 x 0,30 x 0,50 m)"),
++        (Some(1e300), "1.00e300 x 0.30 x 0.50 m (the drawing is shortened to 60.00 x 0.30 x 0.50 m)", "1,00e300 x 0,30 x 0,50 m (die Zeichnung ist verkürzt auf 60,00 x 0,30 x 0,50 m)"),
++        (None, "4.00 x 0.30 x 0.50 m (assumed, not entered: length)", "4,00 x 0,30 x 0,50 m (angenommen, nicht eingegeben: Länge)"),
+     ] {
+         let numbers: Vec<(&str, f64)> = [("b", 300.0), ("h", 0.5)].into_iter().chain(length.map(|l| ("l", l))).collect();
+         let drawn = draw::<Toy>(&row("c1", "M", &numbers), &pose(), &CheckReport::default(), "cases", "cases", &MaterialRole::Neutral).expect("draw");
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -1642,7 +1642,7 @@
+ fn a_shortened_picture_states_the_entered_size() {
+     let states = |scene: &StructuralScene, id: &str, entered: &str, drawn: Option<&str>| {
+         let detail = &entity(scene, id).accessible_detail;
+-        let (en, de) = drawn.map_or_else(|| (entered.to_string(), entered.to_string()), |drawn| (format!("{entered} (the drawing is shortened to {drawn})"), format!("{entered} (die Zeichnung ist verkürzt auf {drawn})")));
++        let (en, de) = drawn.map_or_else(|| (entered.to_string(), entered.replace('.', ",")), |drawn| (format!("{entered} (the drawing is shortened to {drawn})"), format!("{} (die Zeichnung ist verkürzt auf {})", entered.replace('.', ","), drawn.replace('.', ","))));
+         assert!(detail.en.starts_with(&en) && detail.de.starts_with(&de), "{id}: {} / {}", detail.en, detail.de);
+         assert_eq!((detail.en.contains("shortened"), detail.de.contains("verkürzt")), (drawn.is_some(), drawn.is_some()), "{id}");
+     };

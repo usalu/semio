@@ -1,19 +1,51 @@
+import { ifcRealPropertyUnits } from "./ifc-real-properties.ts";
 import { equalIfcValue, equalIfcValueSteps, runIfcEditAsync, type IfcDiff } from "../🧬️schema/🔺️diff/🟦️.ts";
 import type { IfcEditHistory } from "../🧬️schema/🧬️mutations/🟦️.ts";
 import type { IfcEntity, IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
 import { captureIfcIoControlScope, ifcCheckpoint, type IfcIoControl } from "../🚪️io/control.ts";
 import { IfcStepReader } from "../🚪️io/step-reader.ts";
 import { prepareIfcStepSource } from "../🚪️io/step-source.ts";
-import { writeIfcStepValue } from "../🚪️io/step-values.ts";
+import { ifcNumber, writeIfcStepValue } from "../🚪️io/step-values.ts";
 import { writeIfc4x3OwnedEntityChunks } from "../🚪️io/step-writer.ts";
 
 type SourceSlots = ReadonlyMap<bigint, ReadonlyMap<number, IfcValue>>;
-type SourcePlan = { entities: SourceSlots; typedPropertySlots?: ReadonlyMap<bigint, ReadonlySet<number>>; removed?: ReadonlySet<bigint>; addedIds?: ReadonlySet<bigint>; fileName?: readonly IfcValue[]; fileNameFirst?: IfcValue };
+type SourcePlan = {
+    entities: SourceSlots;
+    typedPropertySlots?: ReadonlyMap<bigint, ReadonlySet<number>>;
+    typedPropertyBefore?: SourceSlots;
+    reportedQuantities?: ReadonlyMap<bigint,"IFCQUANTITYLENGTH"|"IFCQUANTITYAREA"|"IFCQUANTITYVOLUME">;
+    removed?: ReadonlySet<bigint>;
+    addedIds?: ReadonlySet<bigint>;
+    fileName?: readonly IfcValue[];
+    fileNameFirst?: IfcValue;
+};
 const admittedSuffix = new WeakMap<SourcePlan, readonly IfcEntity[]>();
+const unsetRetypes = new WeakMap<SourcePlan, Map<bigint, Set<number>>>();
+type SourceScalarValidator = (ifcType: string, value: IfcValue, control: IfcIoControl) => Promise<boolean>;
 type SourceEdit = { start: number; end: number; text: string | Blob };
 
-async function sourceValueKind(value: IfcValue, control: IfcIoControl, allowLabel = false): Promise<"text" | "number" | "coordinates" | "references" | "typed-label" | "typed-boolean" | "typed-integer" | "typed-text" | undefined> {
-  if(allowLabel && value.kind === "typedValue" && value.value.items.length===1){const item=value.value.items[0];if(value.value.name==="IFCLABEL"&&item?.kind==="string")return "typed-label";if(value.value.name==="IFCTEXT"&&item?.kind==="string")return "typed-text";if(value.value.name==="IFCBOOLEAN"&&item?.kind==="enum"&&(item.value==="T"||item.value==="F"))return "typed-boolean";if(value.value.name==="IFCINTEGER"&&item?.kind==="integer")return "typed-integer";}
+async function sourceValueKind(value: IfcValue, control: IfcIoControl, allowLabel = false): Promise<"text" | "number" | "coordinates" | "references" | "typed-label" | "typed-boolean" | "typed-integer" | "typed-text" | "typed-logical" | "typed-real" | "typed-identifier" | "typed-count" | undefined> {
+  if (allowLabel && value.kind === "typedValue" && value.value.items.length === 1) {
+      const item = value.value.items[0];
+      if (value.value.name === "IFCLABEL" && item?.kind === "string")
+          return "typed-label";
+      if (value.value.name === "IFCTEXT" && item?.kind === "string")
+          return "typed-text";
+      if (value.value.name === "IFCBOOLEAN" && item?.kind === "enum" && (item.value === "T" || item.value === "F"))
+          return "typed-boolean";
+      if (value.value.name === "IFCINTEGER" && item?.kind === "integer")
+          return "typed-integer";
+  }
+  if (allowLabel && value.kind === 'typedValue' && value.value.items.length === 1) {
+      const item = value.value.items[0], name = value.value.name;
+      if (name === 'IFCLOGICAL' && item?.kind === 'enum' && ['T', 'F', 'U'].includes(item.value))
+          return 'typed-logical';
+      if (name === 'IFCIDENTIFIER' && item?.kind === 'string')
+          return 'typed-identifier';
+      if (name === "IFCCOUNTMEASURE" && (item?.kind === "real" || item?.kind === "integer")) return "typed-count";
+      if (ifcRealPropertyUnits.has(name) && item?.kind === 'real')
+          return 'typed-real';
+  }
   if (value.kind === "string" || value.kind === "unset") return "text";
   if (value.kind === "integer" || value.kind === "real") return "number";
   if (value.kind !== "aggregate" || !value.value.length) return;
@@ -36,7 +68,7 @@ async function sourceReplacement(value: IfcValue, control: IfcIoControl, referen
 }
 
 /** 🪶 Plan lexical replacements from the supported slots of the admitted applied history. */
-export async function planIfc4x3Source(diffs: readonly IfcDiff[], control: IfcIoControl = {}): Promise<SourcePlan | undefined> {
+async function planIfc4x3SourceInternal(diffs: readonly IfcDiff[], control: IfcIoControl = {}, allowTyped = false): Promise<SourcePlan | undefined> {
   const planned = new Map<bigint, Map<number, IfcValue>>();
   const removed = new Set<bigint>(), addedIds = new Set<bigint>();
   let fileName: readonly IfcValue[] | undefined;
@@ -67,15 +99,27 @@ export async function planIfc4x3Source(diffs: readonly IfcDiff[], control: IfcIo
       let slots = planned.get(id);
       for (const { index, value } of change.args?.modified ?? []) {
         if (++scanned % 1024 === 0) await ifcCheckpoint(control, "source-edit-plan", scanned, 0);
-        if (!await sourceValueKind(value, control)) return;
+        if (!await sourceValueKind(value, control, allowTyped)) return;
         if (!slots) { slots = new Map(); planned.set(id, slots); }
         slots.set(index, value);
       }
     }
   }
   control.signal?.throwIfAborted();
-  return { entities: planned, removed, addedIds, fileName };
+  const typedPropertySlots=new Map<bigint,ReadonlySet<number>>();
+  if (allowTyped)
+      for (const [id, slots] of planned) {
+          const typed = new Set<number>();
+          for (const [index, value] of slots)
+              if (value.kind === 'typedValue')
+                  typed.add(index);
+          if (typed.size)
+              typedPropertySlots.set(id, typed);
+      }
+  return { entities: planned, removed, addedIds, fileName, typedPropertySlots };
 }
+/** 🪶 Plan the existing untyped source lane. */
+export async function planIfc4x3Source(diffs:readonly IfcDiff[],control:IfcIoControl={}):Promise<SourcePlan|undefined>{return planIfc4x3SourceInternal(diffs,control);}
 
 async function statementEnd(reader: IfcStepReader): Promise<void> {
   while (reader.at < reader.text.length) {
@@ -90,7 +134,15 @@ async function statementEnd(reader: IfcStepReader): Promise<void> {
   reader.fail("step.syntax", "Expected statement terminator");
 }
 
-async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<number, IfcValue>, output: SourceEdit[], labels?: ReadonlySet<number>): Promise<boolean> {
+function sectionStationMeasure(value:IfcValue):boolean {
+  if(value.kind!=="typedValue"||value.value.name!=="IFCLENGTHMEASURE"||value.value.items.length!==1)return false;
+  const item=value.value.items[0];
+  if(item?.kind!=="real"&&item?.kind!=="integer")return false;
+  const number=ifcNumber(item);
+  return Number.isFinite(number)&&number>=0;
+}
+
+async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<number, IfcValue>, output: SourceEdit[], labels?: ReadonlySet<number>, expected?: ReadonlyMap<number, IfcValue>, validateScalar?: SourceScalarValidator, retyped?: ReadonlySet<number>, captureEqual = false, sectionStation: "point"|"fixed"|undefined = undefined, quantityLength = false): Promise<boolean> {
   await reader.take("(");
   let index = 0, matched = 0;
   if (!await reader.is(")")) {
@@ -100,13 +152,29 @@ async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<nu
       const start = replacement ? reader.origin() : 0;
       const before = await reader.value(0);
       if (replacement) {
+        if(quantityLength&&(slot!==3||before.kind!=="real"||replacement.kind!=="real"))return false;
         const allowLabel=labels?.has(slot)??false,kind = await sourceValueKind(before, reader.control, allowLabel);
-        if (!kind || kind !== await sourceValueKind(replacement, reader.control, allowLabel)) return false;
+        const original=expected?.get(slot);
+        const replacementKind = await sourceValueKind(replacement, reader.control, allowLabel);
+        if (original) {
+          if (!equalIfcValue(before, original)) return false;
+          if (sectionStation&&(!sectionStationMeasure(before)||!sectionStationMeasure(replacement))) return false;
+          if ((before.kind !== "unset" && before.kind !== "typedValue") ||
+              (replacement.kind !== "unset" && replacement.kind !== "typedValue")) return false;
+          if (before.kind === "typedValue" && replacement.kind === "typedValue" &&
+              before.value.name !== replacement.value.name && !retyped?.has(slot)) return false;
+          for (const value of [before, replacement]) {
+            if (value.kind === "unset") continue;
+            if (value.kind !== "typedValue" || value.value.items.length !== 1 ||
+                (!sectionStation&&!await sourceValueKind(value, reader.control, true)) || !validateScalar ||
+                !await validateScalar(value.value.name, value.value.items[0]!, reader.control)) return false;
+          }
+        } else if (!kind || kind !== replacementKind) return false;
         matched++;
         const same = kind === "references"
           ? await runIfcEditAsync(equalIfcValueSteps(before, replacement), { signal: reader.control.signal, yieldEvery: 256 })
           : equalIfcValue(before, replacement);
-        if (!same) {
+        if (!same || captureEqual) {
           output.push({ start, end: reader.source.offset(reader.at - 1) + 1,
             text: await sourceReplacement(replacement, reader.control, kind === "references") });
         }
@@ -117,7 +185,7 @@ async function inspectArguments(reader: IfcStepReader, requested: ReadonlyMap<nu
   }
   await reader.take(")");
   await reader.take(";");
-  return matched === requested.size;
+  return matched === requested.size && (!quantityLength || index===4) && (!expected || index === (sectionStation==="point"?5:sectionStation==="fixed"?6:4));
 }
 
 async function inspectFileName(reader: IfcStepReader, requested: readonly IfcValue[], output: SourceEdit[], control: IfcIoControl): Promise<boolean> {
@@ -147,7 +215,7 @@ async function inspectFileNameFirst(reader: IfcStepReader, replacement: IfcValue
 }
 
 /** ✍️ Locate changed slots in a retained, previously admitted IFC4.3 source. */
-export async function inspectIfc4x3Source(text: string, requested: SourcePlan, original: IfcIoControl = {}): Promise<SourceEdit[] | undefined> {
+export async function inspectIfc4x3Source(text: string, requested: SourcePlan, original: IfcIoControl = {}, validateScalar?: SourceScalarValidator, captureEqual = false): Promise<SourceEdit[] | undefined> {
   const scope = captureIfcIoControlScope(original);
   const control = scope.control;
   return scope.run(async () => {
@@ -201,8 +269,11 @@ export async function inspectIfc4x3Source(text: string, requested: SourcePlan, o
       } else {
         if (!slots) { await statementEnd(reader); continue; }
         if (await reader.is("(")) return;
-        await reader.word();
-        if (!await inspectArguments(reader, slots, output, requested.typedPropertySlots?.get(id))) return;
+        const name=await reader.word(),expected=requested.typedPropertyBefore?.get(id),quantityName=requested.reportedQuantities?.get(id),quantityLength=quantityName!==undefined;
+        if(quantityLength&&(name!==quantityName||slots.size!==1||!slots.has(3)))return;
+        const sectionStation=expected?.has(0)===true&&name==="IFCPOINTBYDISTANCEEXPRESSION"?"point":name==="IFCFIXEDREFERENCESWEPTAREASOLID"&&expected&&[...expected.keys()].every(index=>index===3||index===4)?"fixed":undefined;
+        if(expected&&(!sectionStation&&(expected.size!==1||name!=="IFCPROPERTYSINGLEVALUE"||!expected.has(2))||sectionStation==="point"&&expected.size!==1||sectionStation==="fixed"&&(expected.size!==slots.size||[...slots.keys()].some(index=>!expected.has(index)))))return;
+        if (!await inspectArguments(reader, slots, output, requested.typedPropertySlots?.get(id), expected, validateScalar, unsetRetypes.get(requested)?.get(id), captureEqual, sectionStation, quantityLength)) return;
       }
       if (++found === changes && !addedIds.size) {
         await ifcCheckpoint(control, "source-edit-slots", reader.origin(), text.length);
@@ -232,14 +303,92 @@ export async function planIfc4x3SourceHistory(history: IfcEditHistory, control: 
   const revision = history.revision;
   const events = await history.readEvents({ signal: control.signal, onProgress: control.progress, yieldEvery: 256 });
   if (history.revision !== revision) return;
-  const active: IfcDiff[] = [];
+  const active: typeof events[number][] = [];
   for (const [index, event] of events.entries()) {
     if (index % 1024 === 0) await ifcCheckpoint(control, "source-edit-history", index, events.length);
     if (event.kind === "undo") active.pop();
-    else active.push(event.diff);
+    else active.push(event);
   }
-  const plan = await planIfc4x3Source(active, control);
+  const diffs: IfcDiff[] = [];
+  for (const [index, event] of active.entries()) {
+      if (index % 1024 === 0)
+          await ifcCheckpoint(control, 'source-property-history', index, active.length);
+      diffs.push(event.diff);
+  }
+  const plan = await planIfc4x3SourceInternal(diffs, control, true);
   if (!plan || history.revision !== revision) return;
+  const typedSlots = new Map(plan.typedPropertySlots);
+  let discovery = 0;
+  const unsetSeen = new Map<bigint, Set<number>>();
+  for (const event of active) {
+    for (const change of [...event.diff.entities?.modified ?? [], ...event.inverse.entities?.modified ?? []]) {
+      for (const entry of change.diff.args?.modified ?? []) {
+        if (++discovery % 1024 === 0) await ifcCheckpoint(control, "source-property-unset", discovery, 0);
+        const final = plan.entities.get(change.id)?.get(entry.index);
+        if (final?.kind === "typedValue" && entry.value.kind === "unset" && event.diff.entities?.modified?.some(item => item === change)) {
+          const slots = unsetSeen.get(change.id) ?? new Set<number>();
+          slots.add(entry.index);
+          unsetSeen.set(change.id, slots);
+        }
+        if (final?.kind !== "unset" || entry.value.kind !== "typedValue") continue;
+        const slots = new Set(typedSlots.get(change.id) ?? []);
+        slots.add(entry.index);
+        typedSlots.set(change.id, slots);
+      }
+    }
+  }
+  plan.typedPropertySlots = typedSlots;
+  unsetRetypes.set(plan, unsetSeen);
+  if (plan.typedPropertySlots?.size) {
+    const before = new Map<bigint, Map<number, IfcValue>>();
+    for (const [id,slots] of plan.typedPropertySlots) {
+      if(slots.size===1&&slots.has(2))continue;
+      const valid=slots.size===1&&slots.has(0)||slots.size>=1&&slots.size<=2&&[...slots].every(index=>index===3||index===4);
+      if(!valid||[...slots].some(index=>{const value=plan.entities.get(id)?.get(index);return !value||!sectionStationMeasure(value);}))return;
+    }
+    let visited = 0;
+    for (const event of active) {
+        const inverses = new Map<bigint, Map<number, IfcValue>>();
+        for (const change of event.inverse.entities?.modified ?? []) {
+            if (++visited % 1024 === 0)
+                await ifcCheckpoint(control, 'source-property-before', visited, 0);
+            if (!plan.typedPropertySlots.has(change.id))
+                continue;
+            const values = new Map<number, IfcValue>();
+            for (const entry of change.diff.args?.modified ?? []) {
+                if (++visited % 1024 === 0)
+                    await ifcCheckpoint(control, 'source-property-before', visited, 0);
+                values.set(entry.index, entry.value);
+            }
+            inverses.set(change.id, values);
+        }
+        for (const change of event.diff.entities?.modified ?? []) {
+            if (++visited % 1024 === 0)
+                await ifcCheckpoint(control, 'source-property-before', visited, 0);
+            const slots = plan.typedPropertySlots.get(change.id);
+            if (!slots)
+                continue;
+            for (const entry of change.diff.args?.modified ?? []) {
+                if (++visited % 1024 === 0)
+                    await ifcCheckpoint(control, 'source-property-before', visited, 0);
+                if (!slots.has(entry.index) || before.get(change.id)?.has(entry.index))
+                    continue;
+                const inverse = inverses.get(change.id)?.get(entry.index);
+                if (!inverse||entry.index!==2&&!sectionStationMeasure(inverse))
+                    return;
+                let values = before.get(change.id);
+                if (!values) {
+                    values = new Map();
+                    before.set(change.id, values);
+                }
+                values.set(entry.index, inverse);
+            }
+        }
+    }
+    if(before.size!==plan.typedPropertySlots.size)return;
+    plan.typedPropertyBefore=before;
+  }
+  if (history.revision !== revision) return;
   if (!plan.addedIds?.size) return plan;
   const snapshot = await history.readSnapshot({ signal: control.signal, onProgress: control.progress, yieldEvery: 256 });
   if (history.revision !== revision || plan.addedIds.size > snapshot.entities.length) return;
@@ -250,6 +399,8 @@ export async function planIfc4x3SourceHistory(history: IfcEditHistory, control: 
   }
   if (history.revision !== revision) return;
   const result = { ...plan };
+  const retypes = unsetRetypes.get(plan);
+  if (retypes) unsetRetypes.set(result, retypes);
   admittedSuffix.set(result, snapshot.entities.slice(start));
   return result;
 }

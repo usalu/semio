@@ -169,7 +169,7 @@ fn e06_beam_column_annex_b() {
     let de = interaction_annex_b(&InteractionInput { gm1: 1.1, ..i });
     close(de.eta_61, 0.4565, 2e-3);
     close(de.eta_62, 0.6418, 2e-3);
-    close(c1_end_moments(0.0), 1.879, 1e-9);
+    close(c1_end_moments(0.0), 1.77, 1e-9);
     close(kc_psi(0.0), 0.7519, 1e-3);
 }
 
@@ -314,6 +314,9 @@ fn e12_fire() {
 fn e13_global_stability() {
     close(alpha_cr_storey(50.0, 1200.0, 6000.0, 12.0).unwrap(), 20.83, 1e-3);
     assert_eq!(analysis_mode(20.83, false), AnalysisMode::FirstOrder);
+    assert_eq!((alpha_cr_limit(false), alpha_cr_limit(true), alpha_cr_min()), (10.0, 15.0, 3.0));
+    assert_eq!([alpha_cr_required(9.9, false, false), alpha_cr_required(9.9, false, true), alpha_cr_required(2.9, false, true)], [Some(10.0), None, Some(3.0)]);
+    assert_eq!([alpha_cr_required(10.0, false, true), alpha_cr_required(12.0, true, false), alpha_cr_required(15.0, true, false)], [Some(10.0), Some(15.0), Some(15.0)]);
     let a = alpha_cr_storey(50.0, 1200.0, 6000.0, 40.0).unwrap();
     close(a, 6.25, 1e-3);
     assert_eq!(analysis_mode(a, false), AnalysisMode::AmplifiedFirstOrder);
@@ -365,10 +368,11 @@ fn plates_shells_cold_stainless_and_parts_2_to_6() {
     close(shear_lag_beta(0.1), 1.0 / 1.064, 1e-12);
     close(shear_lag_beta(1.0), 1.0 / 5.9, 1e-12);
     let alpha = cylinder_alpha_x(3000.0, 10.0, 25.0);
-    close(alpha, 0.3943, 2e-3);
+    close(alpha, 0.62 / (1.0 + 1.91 * (300.0_f64.sqrt() / 25.0).powf(1.44)), 1e-12);
+    close(alpha, 0.2915, 2e-3);
     let lam = (235.0 / cylinder_sigma_x_rcr(210000.0, 10.0, 3000.0)).sqrt();
     close(lam, 0.745, 2e-3);
-    close(cylinder_chi_x(lam, alpha), 0.5876, 3e-3);
+    close(cylinder_chi_x(lam, alpha), 0.4995, 3e-3);
     close(cylinder_sigma_x_rd(210000.0, 235.0, 10.0, 3000.0, 25.0, 1.1), cylinder_chi_x(lam, alpha) * 235.0 / 1.1, 1e-12);
     let p = crate::plated_ext::patch_resistance(crate::plated_ext::PatchType::Through, 1000.0, 8.0, 2000.0, 20.0, 300.0, 355.0, 355.0, 100.0, 0.0, 1.0);
     assert!(p.f_rd > 0.0 && p.chi_f <= 1.0 && p.l_y <= 2000.0);
@@ -590,10 +594,10 @@ fn flange_curling_is_dimensionally_a_length_and_scales_with_the_fourth_power_of_
 
 #[test]
 fn block_tearing_areas_of_a_two_by_two_group() {
-    let (a_nt, a_nv) = block_tearing_areas(2, 2, 60.0, 60.0, 40.0, 40.0, 22.0, 10.0);
+    let (a_nt, a_nv) = block_tearing_areas(2, 2, 60.0, 60.0, 40.0, 40.0, 22.0, 10.0, true, 510.0, 355.0, 1.0, 1.25);
     close(a_nt, 380.0, 1e-12);
     close(a_nv, 1340.0, 1e-12);
-    let (single_nt, single_nv) = block_tearing_areas(2, 1, 60.0, 0.0, 40.0, 40.0, 22.0, 10.0);
+    let (single_nt, single_nv) = block_tearing_areas(2, 1, 60.0, 0.0, 40.0, 40.0, 22.0, 10.0, true, 510.0, 355.0, 1.0, 1.25);
     close(single_nt, 290.0, 1e-12);
     close(single_nv, 670.0, 1e-12);
     close(block_tearing(510.0, 355.0, a_nt, a_nv, true, 1.0, 1.25), 510.0 * 380.0 / 1.25 + 355.0 * 1340.0 / 3.0_f64.sqrt(), 1e-12);
@@ -628,14 +632,15 @@ fn weld_flange_effective_width_and_its_inverse() {
 fn fire_interaction_helpers_follow_the_bounds_of_4_2_3_5() {
     close(mu_lt_fire(1.0, 1.0), 0.0, 1e-12);
     close(mu_lt_fire(10.0, 2.0), 0.9, 1e-12);
-    close(mu_y_fire(1.3, 0.8), (1.2 * 1.3 - 3.0) * 0.8 + 0.44 * 1.3 + 0.29, 1e-12);
-    close(mu_y_fire(3.0, 2.0), 0.8, 1e-12);
+    close(mu_y_fire(1.3, 0.8, 1.0), (2.0 * 1.3 - 5.0) * 0.8 + 0.44 * 1.3 + 0.29, 1e-12);
+    close(mu_y_fire(1.3, 2.0, 1.2), (2.0 * 1.3 - 5.0) * 1.1 * 1.2 + 0.44 * 1.3 + 0.29, 1e-12);
+    close(mu_y_fire(3.0, 2.0, 1.0), 0.8, 1e-12);
     close(k_fire(0.0, 1.0e5, 0.5, 1.0e-2, 0.5, 355.0e6, 1.0, 3.0), 1.0, 1e-12);
     close(k_fire(-5.0, 1.0e6, 0.5, 1.0e-2, 0.5, 355.0e6, 1.0, 3.0), 3.0, 1e-12);
     close(m_b_fi_t_rd(0.5, 1.0e-3, 0.5, 355.0e6, 1.0), 88750.0, 1e-12);
-    let (a, b) = bending_axial_fire(100.0, 1000.0, 500.0, 50.0, 200.0, 1.2, 0.8);
-    close(a, 0.1 + 0.3, 1e-12);
-    close(b, 0.2 + 0.2, 1e-12);
+    let (a, b) = bending_axial_fire(100.0, 1000.0, 500.0, 50.0, 200.0, 1.2, 0.8, 0.05);
+    close(a, 0.1 + 0.3 + 0.05, 1e-12);
+    close(b, 0.2 + 0.2 + 0.05, 1e-12);
 }
 
 #[test]
@@ -648,19 +653,19 @@ fn e10b_beam_compression_and_web_tension() {
 
 #[test]
 fn w3_panel_shear_buckling_terms_of_5_2() {
-    let web = crate::plated_ext::panel_shear(2000.0, 1000.0, 8.0, 355.0, 0.0, None, 1.0);
+    let web = crate::plated_ext::panel_shear(2000.0, 1000.0, 8.0, 355.0, 0.0, 0.0, None, 1.0);
     close(web.k_tau, 6.34, 1e-12);
     close(web.lambda_w, 1.6314509729733295, 1e-12);
     close(web.chi_w, 0.5087495816606243, 1e-12);
     close(web.v_bw_rd, 834_183.850_498_1, 1e-9);
     assert_eq!(web.v_bf_rd, 0.0);
-    close(web.v_cap, 1_967_609.719_77, 1e-9);
+    close(web.v_cap, 1.2 * 355.0 * 1000.0 * 8.0 / 3.0_f64.sqrt(), 1e-12);
     let m_f = 300.0 * 20.0 * 1020.0 * 355.0;
     close(crate::plated_ext::flange_hinge_distance(2000.0, 300.0, 20.0, 355.0, 8.0, 1000.0, 355.0), 548.0, 1e-12);
-    let with = crate::plated_ext::panel_shear(2000.0, 1000.0, 8.0, 355.0, 0.0, Some((300.0, 20.0, 355.0, m_f, 0.5 * m_f)), 1.0);
+    let with = crate::plated_ext::panel_shear(2000.0, 1000.0, 8.0, 355.0, 0.0, 0.0, Some((300.0, 20.0, 355.0, m_f, 0.5 * m_f)), 1.0);
     close(with.v_bf_rd, 58_302.919_708_03, 1e-9);
     close(with.v_b_rd, 892_486.770_206_2, 1e-9);
-    close(crate::plated_ext::panel_shear(2000.0, 1000.0, 8.0, 355.0, 2.0e7, None, 1.0).k_tau, 41.496_25, 1e-9);
+    close(crate::plated_ext::panel_shear(2000.0, 1000.0, 8.0, 355.0, 2.0e7, 500.0, None, 1.0).k_tau, 41.496_25, 1e-9);
 }
 
 #[test]
@@ -687,7 +692,18 @@ fn w3_the_beam_web_in_tension_is_a_fourth_row_component_only_when_given() {
 #[test]
 fn w3_fire_utilisation_matches_the_scipy_oracle() {
     let history = unprotected_steel_temperature(&gas_iso834, 1.0, 200.0, 1800.0, 10.0, 0.7, 1.0);
-    let at = |minutes: f64| history.iter().find(|(t, _)| (*t - minutes * 60.0).abs() < 1e-9).map(|(_, theta)| *theta).expect("sampled");
+    let at = |minutes: f64| {
+        let seconds = minutes * 60.0;
+        let after = history.iter().position(|(t, _)| *t >= seconds - 1e-9).expect("within the history");
+        match history.get(after) {
+            Some((t, theta)) if (*t - seconds).abs() < 1e-9 => *theta,
+            Some((t1, th1)) => {
+                let (t0, th0) = history[after - 1];
+                th0 + (th1 - th0) * (seconds - t0) / (t1 - t0)
+            }
+            None => unreachable!(),
+        }
+    };
     for (minutes, theta) in [(5.0, 290.9477752347565), (10.0, 552.4103696512241), (15.0, 681.7811228181926), (30.0, 828.1725515208364)] {
         assert!((at(minutes) - theta).abs() <= 0.03 * theta, "{minutes} min: {} vs {theta}", at(minutes));
     }

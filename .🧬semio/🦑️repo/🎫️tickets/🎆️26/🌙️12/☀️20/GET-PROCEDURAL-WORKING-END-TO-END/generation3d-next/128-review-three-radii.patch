@@ -1,0 +1,17 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs	2026-12-23 03:49:44
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🔪️face-surgery/🦀️.rs	2026-12-23 03:49:44
+@@ -187,9 +187,11 @@
+                 members.extend(end_members(body, surface, minted.ends.get(&(patch.edge, slot)), !patch_end_forward(patch, slot))?);
+             }
+             let spliced = corner.compound.as_ref().and_then(|compound| compound.splice.as_ref()).is_some_and(|(at, _)| *at == face);
+-            if let (true, Some(&fresh), Some(tail)) = (spliced, minted.splices.get(&end_vertex), members.last().map(|member| walked(body, member))) {
++            if let (true, Some(&fresh), Some(patch)) = (spliced, minted.splices.get(&end_vertex), patches.get(&coedge.edge)) {
+                 let mut member = blend_member(body, surface, fresh, true)?;
+-                if walked(body, &member)?.0 != tail?.1 {
++                let side = usize::from(patch.faces[1] == face);
++                let arrival = patch.tangency(side).eval(corner.runs[&(coedge.edge, face)]);
++                if body.vertices.get(walked(body, &member)?.0).is_none_or(|vertex| vertex.position.distance(arrival) > WELD) {
+                     member.forward = !member.forward;
+                 }
+                 members.push(member);

@@ -1,0 +1,54 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.lock
+@@ -10375,7 +10375,7 @@
+ ]
+ 
+ [[package]]
+-name = "semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators"
++name = "semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluate"
+ version = "0.1.0"
+ dependencies = [
+  "semio-s-artifact-norm-en1998-schema-formulas",
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.toml
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/Cargo.toml
+@@ -497,7 +497,7 @@
+ [workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/📦️packages/🦀️rust"
+ 
+-[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators]
++[workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluate]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust"
+ 
+ [workspace.dependencies.semio-s-artifact-norm-en1998-schema-formulas-catalogue-inputs]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🦀️.rs
+@@ -3,7 +3,7 @@
+ use semio_s_plugin_norm_compliance::design_case::{self, CaseCatalogue, CaseEntry, CaseRow, DesignCase, InputSpec};
+ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, SubjectRef};
+ 
+-pub use semio_s_artifact_norm_en1998_schema_formulas_catalogue_evaluators::evaluators;
++pub use semio_s_artifact_norm_en1998_schema_formulas_catalogue_evaluate::evaluators;
+ pub use semio_s_artifact_norm_en1998_schema_formulas_catalogue_inputs as case_inputs;
+ 
+ use evaluators::{Inputs, Outcome};
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ workspace = "../../../../../../../../../.."
+-name = "semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators"
++name = "semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluate"
+ version.workspace = true
+ edition.workspace = true
+ rust-version.workspace = true
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -15994,7 +15994,7 @@
+       "packages": []
+     },
+     {
+-      "name": "semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluators",
++      "name": "semio-s-artifact-norm-en1998-schema-formulas-catalogue-evaluate",
+       "root": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust",
+       "manifest": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📐️formulas/📇️catalogue/🧮️evaluators/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []

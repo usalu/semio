@@ -1,0 +1,302 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/💽️disk/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/💽️disk/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/💽️disk/🦀️.rs	2026-12-23 05:26:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/💽️disk/🦀️.rs	2026-12-23 05:26:37
+@@ -1,7 +1,7 @@
+ //! 💽️ Reads and presents the disk warden's current watermark publication.
+ 
+ use super::{fill,number,rows,seconds,text};
+-use crate::{disk_admission::{fmt_bytes, SCHEMA},status_output::LineSink};
++use crate::{disk_admission::{fmt_bytes, POLICY, SCHEMA},status_output::LineSink};
+ pub(super) use crate::disk_admission::{compact_status,state};
+ use serde_json::{Value,json};
+ 
+@@ -30,6 +30,11 @@
+             line(say("statusCooling",json!({"level":level(gc),"seconds":seconds})))?;
+         }
+     }
++    let passes=rows(&state["backoff"]).iter().filter_map(|row|row["passes"].as_u64()).max().unwrap_or_default();
++    if state["last"]["outcome"]=="failed"&&POLICY["refusedPasses"].as_u64().is_some_and(|floor|passes>=floor){
++        let exit=state["last"]["exitCode"].as_i64().map(|code|code.to_string()).unwrap_or_else(||"?".into());
++        line(say("statusRefused",json!({"passes":passes,"exitCode":exit})))?;
++    }
+     if let Some(last)=state.get("last"){
+         let (key,freed)=match last["freedFiles"].as_u64(){
+             Some(files)=>("statusLastInodes",json!(files)),
+@@ -55,6 +60,19 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++
++    #[test]
++    fn a_clean_up_that_fails_every_time_is_said_in_either_language() {
++        let fixture:Value=serde_json::from_str(include_str!("../../../🧹️disk-watermark/🧪️tests/🚫️refused/🔣️.json")).unwrap();
++        for case in fixture["cases"].as_array().unwrap(){
++            for language in ["en","de"] {
++                let mut rendered=Vec::new();
++                lines(&case["state"],language,0,&mut |line|{rendered.push(line);Some(())}).unwrap();
++                let said=rendered.iter().find(|line|line.contains("repo cache gc")).map(String::as_str);
++                assert_eq!(said,case[language].as_str(),"{}",case["name"]);
++            }
++        }
++    }
+ 
+     #[test]
+     fn last_reclaim_reports_its_measured_resource_in_either_language() {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🦀️.rs	2026-12-23 05:26:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/🦀️.rs	2026-12-23 05:26:37
+@@ -14,7 +14,7 @@
+ const ROOT: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark";
+ const POLICY_BYTES: &str = include_str!("../🧹️disk-watermark/🔣️.json");
+ const SCHEMA_BYTES: &str = include_str!("../🧹️disk-watermark/🧬️schema/🔣️.json");
+-static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(POLICY_BYTES).expect("authored disk-watermark policy"));
++pub static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(POLICY_BYTES).expect("authored disk-watermark policy"));
+ pub static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(SCHEMA_BYTES).expect("authored disk-watermark schema"));
+ 
+ fn number(row: &Value, name: &str) -> u64 { row[name].as_f64().unwrap_or_default() as u64 }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts	2026-12-23 05:26:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts	2026-12-23 05:26:37
+@@ -153,6 +153,7 @@
+     if(outcome==="failed"||row.reason==="memory"){
+     const passes=Math.max((failures[key]?.passes??0)+1,unmeasured?streak?.passes??0:0),base=policy.levels[job.level].cooldownMilliseconds,untilMs=diskFailureUntilV1({passes,ended:endedMs},base,Math.max(base,policy.failureMaximumMilliseconds));
+      failures[key]={passes,untilMs};say("backedOff",{passes,outcome:diskWatermarkTextV1("outcome."+outcome,language),seconds:Math.round((untilMs-endedMs)/1000)});
++     if(outcome==="failed"&&passes===policy.refusedPasses)say("statusRefused",{passes,exitCode:String(exitCode??"?")});
+    }else if(outcome!=="cancelled"&&outcome!=="escalated")delete failures[key];
+    running=undefined;
+    if(outcome==="cancelled"||outcome==="escalated")say("cancelled",{level:diskWatermarkTextV1("level."+job.level,language)});else say("finished",{level:diskWatermarkTextV1("level."+job.level,language),outcome:diskWatermarkTextV1("outcome."+outcome,language),freed:bytes(freedBytes),free:bytes(after??job.startFreeBytes)});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json	2026-12-23 05:26:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json	2026-12-23 05:26:37
+@@ -81,6 +81,7 @@
+     "test-sandbox"
+   ],
+   "usefulBytes": 268435456,
++  "refusedPasses": 3,
+   "reserveBytes": 1073741824,
+   "lineMaximumCharacters": 240,
+   "state": {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts	2026-12-23 05:26:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts	2026-12-23 05:26:37
+@@ -200,6 +200,12 @@
+  }catch{return null;}
+ }
+ 
++/** 🚫️ A clean-up that failed `refusedPasses` times in a row or more: nothing is freed until somebody repairs the cause. */
++export function diskWatermarkRefusedV1(state:Readonly<Pick<DiskWatermarkStateV1,"last"|"backoff">>,policy:DiskWatermarkPolicyV1=DISK_WATERMARK_POLICY_V1):Readonly<{passes:number;exitCode:string}>|undefined{
++ const passes=Math.max(0,...(state.backoff??[]).map(row=>row.passes));
++ return state.last?.outcome==="failed"&&passes>=policy.refusedPasses?{passes,exitCode:String(state.last.exitCode??"?")}:undefined;
++}
++
+ /** 💬️ The lines `repo capacity status` prints for the disk: the volume with its watermarks and level, the running or cooling reclaim, the last reclaim and the counters, in one language. */
+ export function formatDiskWatermarkStatusV1(language:"en"|"de",state:DiskWatermarkStateV1|null,nowMs:number=Date.now()):readonly string[]{
+  const text=(key:string,values:Readonly<Record<string,string|number>>={})=>handleTextV1(MESSAGES,key,language,values),seconds=(from:number)=>Math.max(0,Math.round((nowMs-from)/1000)),bytes=formatDiskBytesV1;
+@@ -210,6 +216,8 @@
+  if(state.volume?.freeFiles!==undefined&&state.volume.totalFiles!==undefined&&state.thresholds?.softFiles!==undefined)lines.push(text("statusInodes",{free:state.volume.freeFiles,total:state.volume.totalFiles,partition:state.volume.partition,soft:state.thresholds.softFiles,hard:state.thresholds.hardFiles??0,level:text("level."+state.level)}));
+  if(state.gc.state==="running"&&state.gc.level!==undefined)lines.push(text("statusRunning",{level:text("level."+state.gc.level),seconds:seconds(state.gc.startedMs??nowMs),startFree:bytes(state.gc.startFreeBytes??0),reclaim:bytes(state.gc.reclaimBytes??0),progress:state.gc.progress??text("progress.starting")}));
+  if(state.gc.state==="cooling"&&state.gc.level!==undefined)lines.push(text("statusCooling",{level:text("level."+state.gc.level),seconds:Math.max(0,Math.round(((state.gc.nextMs??nowMs)-nowMs)/1000))}));
++ const refused=diskWatermarkRefusedV1(state);
++ if(refused!==undefined)lines.push(text("statusRefused",refused));
+  if(state.stuck!==undefined)lines.push(diskWatermarkStuckTextV1("statusStuck",language,state.stuck,{level:text("level."+state.stuck.level),passes:state.stuck.passes,seconds:Math.max(0,Math.round((state.stuck.nextMs-nowMs)/1000))}));
+  if(state.last!==undefined)lines.push(state.last.freedFiles===undefined?text("statusLast",{level:text("level."+state.last.level),seconds:seconds(state.last.endedMs),outcome:text("outcome."+state.last.outcome),freed:bytes(Math.max(0,state.last.freedBytes))}):text("statusLastInodes",{level:text("level."+state.last.level),seconds:seconds(state.last.endedMs),outcome:text("outcome."+state.last.outcome),freed:state.last.freedFiles}));
+  if((state.unmanaged??[]).length>0)lines.push(text("statusUnmanaged",{total:bytes(state.unmanaged!.reduce((sum,row)=>sum+row.bytes,0)),list:state.unmanaged!.map(row=>`${row.path} ${bytes(row.bytes)}`).join(", ")}));
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🚫️refused/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🚫️refused/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🚫️refused/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🚫️refused/🔣️.json	2026-12-23 05:26:37
+@@ -0,0 +1,149 @@
++{
++ "cases": [
++  {
++   "name": "refused every time",
++   "state": {
++    "enabled": true,
++    "last": {
++     "level": "hard",
++     "endedMs": 0,
++     "outcome": "failed",
++     "exitCode": 75,
++     "freedBytes": 0
++    },
++    "backoff": [
++     {
++      "key": "host",
++      "passes": 33,
++      "untilMs": 1
++     }
++    ],
++    "counters": {
++     "started": 0,
++     "escalated": 0,
++     "cancelled": 0,
++     "failed": 0,
++     "futile": 0
++    }
++   },
++   "en": "Disk clean-up failed 33 times in a row (exit 75): nothing is freed automatically. Read disk-watermark.reclaim.log in the warden folder; until then run `repo cache gc --dry-run`, then `repo cache gc`.",
++   "de": "Aufräumen der Platte 33-mal in Folge fehlgeschlagen (Exit 75): automatisch wird nichts frei. disk-watermark.reclaim.log im Wächterordner lesen; bis dahin `repo cache gc --dry-run`, dann `repo cache gc` ausführen."
++  },
++  {
++   "name": "third failure in a row",
++   "state": {
++    "enabled": true,
++    "last": {
++     "level": "hard",
++     "endedMs": 0,
++     "outcome": "failed",
++     "exitCode": 1,
++     "freedBytes": 0
++    },
++    "backoff": [
++     {
++      "key": "host",
++      "passes": 3,
++      "untilMs": 1
++     }
++    ],
++    "counters": {
++     "started": 0,
++     "escalated": 0,
++     "cancelled": 0,
++     "failed": 0,
++     "futile": 0
++    }
++   },
++   "en": "Disk clean-up failed 3 times in a row (exit 1): nothing is freed automatically. Read disk-watermark.reclaim.log in the warden folder; until then run `repo cache gc --dry-run`, then `repo cache gc`.",
++   "de": "Aufräumen der Platte 3-mal in Folge fehlgeschlagen (Exit 1): automatisch wird nichts frei. disk-watermark.reclaim.log im Wächterordner lesen; bis dahin `repo cache gc --dry-run`, dann `repo cache gc` ausführen."
++  },
++  {
++   "name": "ended by a signal",
++   "state": {
++    "enabled": true,
++    "last": {
++     "level": "hard",
++     "endedMs": 0,
++     "outcome": "failed",
++     "exitCode": null,
++     "freedBytes": 0
++    },
++    "backoff": [
++     {
++      "key": "host",
++      "passes": 4,
++      "untilMs": 1
++     }
++    ],
++    "counters": {
++     "started": 0,
++     "escalated": 0,
++     "cancelled": 0,
++     "failed": 0,
++     "futile": 0
++    }
++   },
++   "en": "Disk clean-up failed 4 times in a row (exit ?): nothing is freed automatically. Read disk-watermark.reclaim.log in the warden folder; until then run `repo cache gc --dry-run`, then `repo cache gc`.",
++   "de": "Aufräumen der Platte 4-mal in Folge fehlgeschlagen (Exit ?): automatisch wird nichts frei. disk-watermark.reclaim.log im Wächterordner lesen; bis dahin `repo cache gc --dry-run`, dann `repo cache gc` ausführen."
++  },
++  {
++   "name": "two failures are not yet a finding",
++   "state": {
++    "enabled": true,
++    "last": {
++     "level": "hard",
++     "endedMs": 0,
++     "outcome": "failed",
++     "exitCode": 75,
++     "freedBytes": 0
++    },
++    "backoff": [
++     {
++      "key": "host",
++      "passes": 2,
++      "untilMs": 1
++     }
++    ],
++    "counters": {
++     "started": 0,
++     "escalated": 0,
++     "cancelled": 0,
++     "failed": 0,
++     "futile": 0
++    }
++   },
++   "en": null,
++   "de": null
++  },
++  {
++   "name": "a clean-up that worked",
++   "state": {
++    "enabled": true,
++    "last": {
++     "level": "hard",
++     "endedMs": 0,
++     "outcome": "reclaimed",
++     "exitCode": 0,
++     "freedBytes": 0
++    },
++    "backoff": [
++     {
++      "key": "host",
++      "passes": 5,
++      "untilMs": 1
++     }
++    ],
++    "counters": {
++     "started": 0,
++     "escalated": 0,
++     "cancelled": 0,
++     "failed": 0,
++     "futile": 0
++    }
++   },
++   "en": null,
++   "de": null
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🚫️refused/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🚫️refused/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🚫️refused/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🚫️refused/🟦️.test.ts	2026-12-23 05:26:37
+@@ -0,0 +1,9 @@
++import {expect,test} from "bun:test";
++import {diskWatermarkRefusedV1,formatDiskWatermarkStatusV1} from "../../🟦️.ts";
++import fixture from "./🔣️.json" with {type:"json"};
++
++for(const row of fixture.cases)test("a clean-up that fails every time is said, "+row.name,()=>{
++ const state={...row.state,version:1,atMs:0,pid:1,mode:"enforce",platform:"linux",source:"default",level:"hard",gc:{state:"idle"}} as unknown as Parameters<typeof formatDiskWatermarkStatusV1>[1];
++ for(const language of["en","de"] as const)expect(formatDiskWatermarkStatusV1(language,state,0).find(line=>line.includes("repo cache gc"))??null).toBe(row[language]);
++ expect(diskWatermarkRefusedV1(state!)!==undefined).toBe(row.en!==null);
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json	2026-12-23 05:26:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json	2026-12-23 05:26:37
+@@ -32,6 +32,7 @@
+     "platforms",
+     "levels",
+     "usefulBytes",
++    "refusedPasses",
+     "reserveBytes",
+     "lineMaximumCharacters",
+     "state",
+@@ -109,6 +110,10 @@
+     "usefulBytes": {
+       "$ref": "#/$defs/bytes"
+     },
++    "refusedPasses": {
++      "type": "integer",
++      "minimum": 2
++    },
+     "lineMaximumCharacters": {
+       "type": "integer",
+       "minimum": 40,
+@@ -1212,6 +1217,10 @@
+           "waitDone": {
+             "en": "[disk] the disk reclaim made room: {free} free on {partition}.",
+             "de": "[disk] die Plattenrückgewinnung hat Platz geschaffen: {free} frei auf {partition}."
++          },
++          "statusRefused": {
++            "en": "Disk clean-up failed {passes} times in a row (exit {exitCode}): nothing is freed automatically. Read disk-watermark.reclaim.log in the warden folder; until then run `repo cache gc --dry-run`, then `repo cache gc`.",
++            "de": "Aufräumen der Platte {passes}-mal in Folge fehlgeschlagen (Exit {exitCode}): automatisch wird nichts frei. disk-watermark.reclaim.log im Wächterordner lesen; bis dahin `repo cache gc --dry-run`, dann `repo cache gc` ausführen."
+           },
+           "statusStuck": {
+             "en": "Disk below the {level} mark and stuck: nothing the product may remove is left ({passes} passes found nothing, next try in {seconds}s); {help}.",

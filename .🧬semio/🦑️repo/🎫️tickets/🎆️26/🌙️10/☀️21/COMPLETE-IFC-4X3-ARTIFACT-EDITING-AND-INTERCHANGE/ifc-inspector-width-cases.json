@@ -1,0 +1,9 @@
+{
+  "desktop": 1280,
+  "mobile": 390,
+  "initial": 28,
+  "minimum": 24,
+  "maximum": 48,
+  "english": "Inspector width",
+  "german": "Inspektorbreite"
+}

@@ -1,0 +1,7 @@
+# Browser offline transport evidence
+
+A local HTTP probe verified that a live request succeeds, explicitly disconnected a fresh browser context, captured a failed request and its console report, then reconnected and verified the same request succeeds. Chromium reported `net::ERR_INTERNET_DISCONNECTED` (20261229T200716609Z-67812-nzo5wd). WebKit reported `WebKit encountered an internal error` (20261229T200647524Z-66971-btuahn). Both console reports included the exact requested URL. The pinned Firefox launch this time exited because it could not find its temporary profile folder (20261229T200737157Z-68246-icnn9h). Firefox transport signals were not measured and remain strict.
+
+The packed verifier pairs one recognized resource-console message to one failed same-origin request with the identical full URL during the deliberate offline interval. Either event may arrive first. Duplicate reports beyond the observed request count, application errors, unrelated URLs, cross-origin console errors and signals from an unmeasured engine still fail the check. Browser page exceptions and HTTP statuses remain subject to the existing strict checks.
+
+The neutral event sequences cross-check exact pairing and multiplicity with an independent SQLite window-and-join query. The test-first red run (20261229T200859331Z-70437-cefsnm) failed on the missing matcher. The matcher, engine selector and selected report verifier passed four tests and 59 assertions (20261229T200931770Z-71512-od8vgs). The raw loopback probes did not run the packed Architect product.

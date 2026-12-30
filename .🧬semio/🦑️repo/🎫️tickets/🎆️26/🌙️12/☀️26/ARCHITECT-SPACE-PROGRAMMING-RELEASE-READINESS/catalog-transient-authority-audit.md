@@ -1,0 +1,7 @@
+# Catalog transient source authority
+
+Optional prewarm receipt 20261228T061404053Z-27918-yamtee recorded a concrete schema ownership failure in the S catalog closure: the publication entry reaches registry projection, playground discovery, repo-lib playground entry, then repo library/🎮️playground/🟦️.ts:7 imports @semio-tech/framework-transient. The current taxonomy plugin-registry inputDiscovery.workspaceImports does not contain that specifier. registry-catalog-projection/🟦️.ts:168–169 rejects an undeclared package intentionally.
+
+The actual package owner is framework/🔨️modules/🫧️transient/package.json, whose public dot export is ./🟦️.ts. That entry defines ephemeralBox at line 64 and has no runtime imports. The repo-lib package declares the dependency. The narrow schema-first repair is an exact workspaceImports mapping from @semio-tech/framework-transient to that manifest and entry in repo library/🔣️taxonomy.json; the existing authorizer must continue rejecting undeclared imports and the actual manifest and entry must enter the projected input closure. No schema or runtime authorization should be loosened.
+
+Existing repo library/🧪️tests/🌐️registry-import-language/🟦️.ts:65–103 covers declared workspace input closure, rejection and independent Bun compiler inputs. S catalog publication/🧪️tests/🟦️.ts:35–47 checks authored taxonomy and catalog closure. Root owns the fix. This audit did not edit code or run a heavy build and does not prove that no later import in the closure will need its own binding.

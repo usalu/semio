@@ -1,6 +1,6 @@
 /** 🛂️ Joins one native Picker page to the exact negotiated child action before registration. */
 import { parseSignedOriginalMediaLoan, SignedOriginalMediaOwner, type SignedOriginalMediaLoan } from "./🟦️.ts";
-import { PickerActionRegistry } from "./action-owner.ts";
+import { PickerActionRegistry, type PickerIssuedAction } from "./action-owner.ts";
 type Identity = Readonly<{activationGeneration:bigint;actionSequence:bigint}>;
 type Control = Readonly<{tag:"custody-page"}> | Readonly<{tag:"custody-ack";val:Identity}>;
 type Crossing = Readonly<{tag:"original-media-control";val:Readonly<{loan:SignedOriginalMediaLoan["loan"];owner:bigint;seq:bigint;kind:number;extent:0;control:Control}>}>;
@@ -18,7 +18,7 @@ function read(value:unknown,loan:SignedOriginalMediaLoan,seq:bigint,phase:Contro
  if(Object.keys(origin).length!==2||!u64(origin.activationGeneration)||!u64(origin.actionSequence))throw new Error("picker-custody.invalid-ack");
  return {result:String(ack.result),origin:{activationGeneration:origin.activationGeneration,actionSequence:origin.actionSequence}};
 }
-export async function registerPickerCustody(value:unknown,documentId:string,child:object,transportSequence:bigint,registry:PickerActionRegistry,owner:SignedOriginalMediaOwner,step:Step):Promise<void>{
+export async function registerPickerCustody(value:unknown,documentId:string,child:object,transportSequence:bigint,registry:PickerActionRegistry,owner:SignedOriginalMediaOwner,step:Step):Promise<PickerIssuedAction>{
  const loan=parseSignedOriginalMediaLoan(value,documentId);if(!u64(transportSequence)||transportSequence===0n)throw new Error("picker-custody.invalid-sequence");
  const cross=async(control:Control)=>{let offer=true;for(let turn=0;turn<16;turn++){let response:ReturnType<typeof read>;const event:Crossing|undefined=offer?{tag:"original-media-control",val:{loan:loan.loan,owner:BigInt(loan.loan.instanceId),seq:transportSequence,kind:loan.kind,extent:0,control}}:undefined;
   await step(event,ingress=>{const seen=read(ingress,loan,transportSequence,control.tag);if(seen)response=seen});
@@ -30,4 +30,5 @@ export async function registerPickerCustody(value:unknown,documentId:string,chil
  const ack=await cross({tag:"custody-ack",val:page.origin});if(ack.origin)throw new Error("picker-custody.invalid-ack");
  const retained=registry.acknowledge(child,page.origin.activationGeneration,page.origin.actionSequence);if(!retained||retained!==action)throw new Error("picker-custody.retired-action");
  owner.register(loan,action.sequence);
+ return action;
 }

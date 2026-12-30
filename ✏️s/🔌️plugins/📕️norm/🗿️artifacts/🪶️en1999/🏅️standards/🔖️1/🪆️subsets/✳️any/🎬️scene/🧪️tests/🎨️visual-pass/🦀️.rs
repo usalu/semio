@@ -11,8 +11,13 @@ fn documents() -> Vec<En1999Snapshot> {
     vec![En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::noncompliant_multi_fail(), En1999Snapshot::full_showcase()]
 }
 
+/// 🗂️ The report as editor and viewer file it, every row under its owner.
+fn filed(document: &En1999Snapshot) -> CheckReport {
+    evaluate_units::<checks::En1999Units>(document)
+}
+
 fn reports(document: &En1999Snapshot) -> Vec<CheckReport> {
-    vec![checks::evaluate_structure(document), evaluate_units::<checks::En1999Units>(document)]
+    vec![checks::evaluate_structure(document), filed(document)]
 }
 
 fn scene_of(document: &En1999Snapshot, report: &CheckReport) -> StructuralScene {
@@ -55,17 +60,7 @@ fn every_check_outcome_routes_to_its_row_or_the_document_badge() {
     assert!(seen > 400, "{seen} checks routed");
 }
 
-/// 🌡️ The severity rank of a check status in the tone of a row: failures, then warnings and unverified bases, then passes; informative rows never tone.
-fn severity(status: norm::CheckStatus) -> u8 {
-    match status {
-        norm::CheckStatus::Fail => 3,
-        norm::CheckStatus::Warning | norm::CheckStatus::UnverifiedBasis => 2,
-        norm::CheckStatus::Pass => 1,
-        norm::CheckStatus::Info | norm::CheckStatus::NotApplicable => 0,
-    }
-}
-
-/// 🌡️ A sheet, a shell and a fire scenario are toned by the most severe applicable check routed to them, then by the highest utilisation, in the filed and the unfiled report.
+/// 🌡️ A sheet, a shell and a fire scenario are toned by the most severe applicable check routed to them and show the utilisation reported for all of them, in the filed and the unfiled report.
 #[test]
 fn a_row_is_toned_by_the_worst_check_routed_to_it() {
     let document = En1999Snapshot::full_showcase();
@@ -74,9 +69,11 @@ fn a_row_is_toned_by_the_worst_check_routed_to_it() {
         let rows = kit::Rows::of(&document);
         let ids = document.cold_formed.iter().map(|e| e.id.as_str()).chain(document.shells.iter().map(|e| e.id.as_str())).chain(document.fire_scenarios.iter().map(|e| e.id.as_str()));
         for id in ids {
-            let worst = report.checks.iter().filter(|c| finite_applicable(c) && rows.owner(c).as_deref() == Some(id)).max_by(|a, b| (severity(a.status), a.utilization.max(0.0)).partial_cmp(&(severity(b.status), b.utilization.max(0.0))).expect("finite")).map(|c| c.utilization.max(0.0));
+            let routed: Vec<&norm::CheckResult> = report.checks.iter().filter(|c| finite_applicable(c) && rows.owner(c).as_deref() == Some(id)).collect();
+            let worst = norm::reported_utilisation(routed.iter().copied()).map(|ratio| ratio.max(0.0));
             let binding = scene.entities.iter().find(|e| e.entity.id == id).unwrap_or_else(|| panic!("{id} is not drawn")).utilisation.clone();
-            let bound = binding.as_ref().map(|b| b.ratio);
+            assert_eq!(binding.as_ref().map(|b| b.check_id.as_str()), norm::governing_check(routed.iter().copied()).map(|c| c.id.as_str()), "{id}");
+            let bound = binding.as_ref().and_then(|b| b.ratio);
             match (worst, bound) {
                 (Some(w), Some(b)) => assert!((w - b).abs() < 1e-9, "{id}: bound {b} ({:?}) vs worst routed {w}: {:?}", binding.as_ref().map(|x| &x.check_id), report.checks.iter().filter(|c| finite_applicable(c) && rows.owner(c).as_deref() == Some(id)).map(|c| (c.id.as_str(), c.utilization, c.status)).collect::<Vec<_>>()),
                 (None, None) => {}
@@ -86,11 +83,33 @@ fn a_row_is_toned_by_the_worst_check_routed_to_it() {
     }
 }
 
+/// 🎨️ A diagram marker bound to a check looks like a pass only when the check is one, and a marker at the ratio of its check is red exactly when the check fails.
+#[test]
+fn a_marker_never_contradicts_the_verdict_of_its_check() {
+    let mut seen = 0;
+    for document in documents() {
+        let report = filed(&document);
+        for diagram in diagrams(&document, &report, None) {
+            for marker in &diagram.markers {
+                let Some(check) = marker.bound_check.as_ref().and_then(|id| report.checks.iter().find(|c| &c.id == id)) else { continue };
+                seen += 1;
+                if check.status.severity() > norm::CheckStatus::Pass.severity() {
+                    assert_ne!(marker.tone, scene::Tone::Info, "{}/{}: {} is {:?}", diagram.id, marker.id, check.id, check.status);
+                }
+                if marker.utilisation.is_some_and(|u| (u - check.utilization).abs() < 1e-9) {
+                    assert_eq!(marker.tone == scene::Tone::Error, check.status == norm::CheckStatus::Fail, "{}/{}: {} is {:?}", diagram.id, marker.id, check.id, check.status);
+                }
+            }
+        }
+    }
+    assert!(seen > 50, "{seen} bound markers");
+}
+
 /// 🧭️ A check whose subject is a section, an alloy or an outline vertex is owned by the first row that uses it, a check whose id embeds a row id by that row (the longest wins), and an unknown subject by nobody.
 #[test]
 fn a_check_on_a_section_an_alloy_or_a_vertex_is_owned_by_the_row_that_uses_it() {
     let document = En1999Snapshot::full_showcase();
-    let template = checks::evaluate_structure(&document).checks.first().cloned().expect("a check");
+    let template = filed(&document).checks.first().cloned().expect("a check");
     let owner = |id: &str, subject: &str| {
         let mut check = template.clone();
         check.id = id.into();
@@ -150,7 +169,7 @@ fn the_drawn_and_outcome_families_split_the_check_ids_without_overlap() {
 fn every_applicable_check_is_drawn_by_a_dedicated_diagram_or_is_an_outcome_bar() {
     let mut diagrams_seen = 0;
     for document in [En1999Snapshot::full_showcase(), En1999Snapshot::noncompliant_multi_fail()] {
-        let report = checks::evaluate_structure(&document);
+        let report = filed(&document);
         let rows = kit::Rows::of(&document);
         let all = diagrams(&document, &report, None);
         for owner in entities_of(&document).into_iter().map(|e| e.id) {
@@ -186,21 +205,24 @@ fn point_series<'a>(diagram: &'a scene::Diagram2d, id: &str) -> &'a [scene::Vec2
 /// 🌀️ The torsional curve and the length diagram of a member carry the design point of the torsional check, the resistance falls with the torsional length of an unwelded member, and the length marker drags `bucklingLengthT` one to one.
 #[test]
 fn the_torsional_diagrams_carry_the_design_point_and_drag_the_torsional_length() {
-    let mut seen = 0;
+    let mut rated = 0;
     for document in [En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::full_showcase()] {
-        let report = checks::evaluate_structure(&document);
+        let report = filed(&document);
         let all = diagrams(&document, &report, None);
         for member in &document.members {
             let Some((section, _)) = facts::member_parts(&document, member).filter(|(s, _)| !checks::is_free(s)) else { continue };
+            let section = &section;
             let Some(check) = report.checks.iter().find(|c| c.id == format!("en1999.6.3.1.tb.{}", member.id) && c.utilization.is_finite()) else { continue };
-            seen += 1;
+            rated += usize::from(check.rated_utilisation().is_some());
             let curve = all.iter().find(|d| d.id == format!("torsional:{}", member.id)).unwrap_or_else(|| panic!("missing torsional:{}", member.id));
             let length = all.iter().find(|d| d.id == format!("torsional-length:{}", member.id)).unwrap_or_else(|| panic!("missing torsional-length:{}", member.id));
             for diagram in [curve, length] {
                 assert_eq!(diagram.validate(), Ok(()), "{}", diagram.id);
                 assert!(diagram.table_twin.rows() > 10 && !diagram.title.de.is_empty());
                 assert_eq!(diagram.markers[0].bound_check.as_deref(), Some(check.id.as_str()));
-                assert!((diagram.markers[0].utilisation.expect("utilisation") - check.utilization).abs() < 1e-12);
+                assert_eq!(diagram.markers[0].utilisation, check.rated_utilisation(), "{}: {:?}, N_Ed = {}, u = {}", diagram.id, check.status, check.computed.value, check.utilization);
+                assert_eq!(diagram.markers[0].utilisation.is_none(), check.computed.value == 0.0, "{}: only a member without compression has no ratio", diagram.id);
+                assert_eq!(diagram.markers[0].label.en.contains("(length assumed)"), checks::BucklingMode::T.is_assumed(member), "{}: {}", diagram.id, diagram.markers[0].label.en);
             }
             let chi = point_series(curve, "chi-t");
             assert!((chi[0].y - 1.0).abs() < 1e-12 && chi.windows(2).all(|w| w[1].y <= w[0].y + 1e-12), "{}: χ_T starts at 1 and falls", curve.id);
@@ -215,15 +237,15 @@ fn the_torsional_diagrams_carry_the_design_point_and_drag_the_torsional_length()
             }
         }
     }
-    assert!(seen >= 1, "no member has a torsional diagram");
+    assert!(rated >= 1, "no compressed member has a torsional diagram");
 }
 
-/// 🔥️ The welded-member diagram holds κ·χ = κ times χ column by column, reaches κ = 1 at large slenderness, and binds its design point to the HAZ buckling check.
+/// 🔥️ The welded-member diagram holds κ·χ = κ times χ column by column, nears κ = 1 at large slenderness without passing the formula of Table 6.5, and binds its design point to the HAZ buckling check.
 #[test]
 fn the_welded_member_diagram_multiplies_the_haz_factor_with_the_reduction_factor() {
     let mut seen = 0;
     for document in [En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::full_showcase()] {
-        let report = checks::evaluate_structure(&document);
+        let report = filed(&document);
         let all = diagrams(&document, &report, None);
         for member in &document.members {
             let Some(check) = report.checks.iter().find(|c| c.id == format!("en1999.6.3.1.haz.{}", member.id) && c.utilization.is_finite()) else { continue };
@@ -232,7 +254,7 @@ fn the_welded_member_diagram_multiplies_the_haz_factor_with_the_reduction_factor
             assert_eq!(diagram.validate(), Ok(()), "{}", diagram.id);
             let (chi, kappa, both) = (column(diagram, 1), column(diagram, 2), column(diagram, 3));
             assert!(chi.iter().zip(kappa).zip(both).all(|((x, k), b)| (x * k - b).abs() < 1e-12), "{}: κ·χ", diagram.id);
-            assert!((kappa[kappa.len() - 1] - 1.0).abs() < 1e-12 && kappa.iter().all(|k| *k > 0.0 && *k <= 1.0 + 1e-12), "{}: κ rises to 1", diagram.id);
+            assert!(kappa[kappa.len() - 1] > 0.98 && kappa[kappa.len() - 1] > kappa[0] && kappa.iter().all(|k| *k > 0.0 && *k <= 1.0 + 1e-12), "{}: κ rises towards 1", diagram.id);
             assert_eq!(diagram.markers[0].bound_check.as_deref(), Some(check.id.as_str()));
             assert!(diagram.markers[0].label.en.contains("ω_x") && diagram.markers[0].label.de.contains("ω_x"));
         }
@@ -244,7 +266,7 @@ fn the_welded_member_diagram_multiplies_the_haz_factor_with_the_reduction_factor
 #[test]
 fn a_haz_zone_in_3d_carries_the_strength_factors_of_its_plate() {
     let document = En1999Snapshot::full_showcase();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let scene = scene_of(&document, &report);
     let zones: Vec<&scene::SceneEntity> = scene.entities.iter().filter(|e| e.entity.id.ends_with(":haz") && document.weld_runs.iter().any(|r| e.entity.id == format!("{}:haz", r.id))).collect();
     assert!(!zones.is_empty(), "no weld run draws a HAZ zone");
@@ -306,7 +328,7 @@ fn schema_fields() -> BTreeMap<String, Option<f64>> {
 
 fn showcase_handles() -> (En1999Snapshot, Vec<scene::Handle>) {
     let document = En1999Snapshot::full_showcase();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let scene = scene_of(&document, &report);
     let selection: Vec<scene::EntityRef> = scene.entities.iter().map(|e| e.entity.clone()).collect();
     let all = handles(&document, &[], &selection);
@@ -366,12 +388,12 @@ fn gauges_write_the_current_value_move_by_steps_and_the_dragged_document_re_eval
     assert!((gauge.writes_at(rest)[0].value - member.buckling_length_t).abs() < 0.05, "resting at its anchor keeps the value");
     let dragged = gauge.writes_at(rest + 1.0)[0].value;
     assert!((dragged - (member.buckling_length_t + 1.0)).abs() < 0.051, "one metre of drag is twenty steps of 0.05 m: {dragged}");
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let mut moved = document.clone();
     moved.members.iter_mut().find(|m| m.id == "purlin-welded").expect("member").buckling_length_t = dragged;
-    let tb = |d: &En1999Snapshot| checks::evaluate_structure(d).checks.into_iter().find(|c| c.id == "en1999.6.3.1.tb.purlin-welded").map(|c| c.limit.value);
+    let tb = |d: &En1999Snapshot| filed(d).checks.into_iter().find(|c| c.id == "en1999.6.3.1.tb.purlin-welded").map(|c| c.limit.value);
     assert_ne!(tb(&moved), tb(&document), "the dragged torsional length changes N_b,T,Rd");
-    let drawn = |d: &En1999Snapshot| diagrams(d, &checks::evaluate_structure(d), Some("purlin-welded")).into_iter().find(|x| x.id == "torsional-length:purlin-welded").map(|x| x.markers[0].at.x);
+    let drawn = |d: &En1999Snapshot| diagrams(d, &filed(d), Some("purlin-welded")).into_iter().find(|x| x.id == "torsional-length:purlin-welded").map(|x| x.markers[0].at.x);
     assert_ne!(drawn(&moved), drawn(&document));
     assert!(report.checks.iter().any(|c| c.id == "en1999.6.3.1.tb.purlin-welded"));
 }

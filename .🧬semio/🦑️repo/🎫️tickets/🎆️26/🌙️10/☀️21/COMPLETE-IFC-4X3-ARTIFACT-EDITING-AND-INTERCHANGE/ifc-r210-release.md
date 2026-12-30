@@ -1,0 +1,15 @@
+# Standalone IFC Pages R210
+
+R210 was staged December 29 at 16:50 UTC. The runnable IFC file-editing milestone was met December 27 at 04:26 Europe/Berlin. The local Pages checkout has eight byte-verified assets totaling 6,506,836 bytes. Inventory SHA-256 `42c406e597c7a26806caee39725701f21d9791ff40267e5003632586057d15ec`. The user retains commit and push.
+
+- IFC4 and IFC2X3 private occurrence properties support the three IFCLOGICAL values. Shared and type-owned properties remain protected. Chromium covered English and German choices, Keep/Discard, Undo and Redo, local draft reload and byte-preserving IFC export. Actual edition workers and WebIFC independently verified the source value and guarded ownership. [Earlier logical property evidence](ifc-earlier-logical-plan.md)
+- The IFC4.3 viewport can display opt-in dashed reference axes for supported two-point Axis/Curve3D polylines. It filters hidden and isolated products, disables the overlay for section and type previews and when no solid geometry is available, and clears cached lines when the edit revision changes. The lines are visible through solid surfaces intentionally. English and German status messages cover absent or unsupported axes. The official beam sample shows all 18 authored axes and exports byte for byte.
+- The IFC4.3 numeric property field rejects paste text that would exceed 128 characters after replacing the selection or contain a line break. It preserves the draft and Undo history and shows localized feedback. Chromium dispatched DOM paste events across six cases and verified exact IFC bytes. The earlier build allowed the unsupported paste event `20261229T164157139Z-42813-uje4ys`.
+- Exact combined Chromium artifact passed 8 tests and 97 assertions `20261229T164934184Z-83828-yztyz4`. EN/DE reference-axis description, keyboard operation and the full viewport controls passed axe at 390 px `20261229T164916802Z-82783-as30j9`.
+- Combined strict check `20261229T164852849Z-80610-w89zbu`, authentication `20261229T164916802Z-82784-reikm0`, guarded 12-file install `20261229T164953080Z-85109-ulhjh9`, ordinary build `20261229T164958494Z-85593-qdeadz`, ordinary strict check `20261229T164958496Z-85592-sjdm1z`, stage `20261229T165011244Z-86462-qeiz3w`, and independent installed comparison `20261229T165025835Z-87471-k1wqrf`.
+
+The exact R210 package passed 113 managed Chromium tests and 1,055 assertions across 92 files. All four slices matched case fingerprint `e4154f156580944deccd83e2acc24295a1c6478a52955c2817844e5f67a9f660`. Batch `20261229T165025839Z-87473-c0ba0i` and independent verification `20261229T165255333Z-14563-7n7dkj`.
+
+Stock Firefox 162.0.1 tested the staged checkout and verified real IFC4 and IFC2X3 U→T exports, localized labels and preserved pending choices across language switches. It also repeated the official IFC4.3 opening edit with the expected two-record diff and byte hash. Receipt `20261229T165025825Z-87472-4882nv`.
+
+Managed native Rust compilation and authenticated shared IFC editing remain open.

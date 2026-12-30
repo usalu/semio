@@ -1,0 +1,7 @@
+# Resume custody preflight
+
+The active 92279 launcher already loaded the existing script. It consumes and suppresses the producer inventory line, holds it only in process memory, writes it into a temporary candidate after successful build, and deletes that candidate in finally. Editing the launcher now cannot persist a receipt for that already-running process. No process was modified.
+
+A future launcher can retain a producer inventory and offer a resume command which invokes the existing issued `dev browser-pack-dwg` followed by all browser/oracle and Pages receipt gates. However the current digest passed to the pack command is computed by the launcher from the same receipt text: recomputing it on arbitrary resumed bytes is an integrity check, not an authenticated producer binding. A durable, tamper-evident linkage to the exact successful build and an atomic retained receipt lifecycle need a defined owner and concurrent-run/cleanup contract. The native reader still fails closed against current output content, but a replaced output plus substituted inventory cannot be distinguished from the original build using this digest alone. Retention and resume also conflict with the ticket's normal generated-output cleanup unless explicitly retained for this purpose.
+
+This exceeds a safe narrow ticket-only change for the active run. No source was changed, and no existing pack or proof gate was bypassed.

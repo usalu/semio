@@ -6,10 +6,23 @@
     "id": "lc-bsP-new",
     "designSituation": "persistent",
     "verticalPermanent": 400000.0,
-    "verticalVariable": 150000.0,
     "horizontalPermanent": 20000.0,
-    "horizontalVariable": 40000.0,
     "momentPermanent": 30000.0,
-    "momentVariable": 50000.0
+    "variableActions": [
+      {
+        "id": "live-load",
+        "category": "office",
+        "vertical": 150000.0,
+        "horizontal": 40000.0,
+        "moment": 50000.0,
+        "horizontalLengthwise": null,
+        "momentLengthwise": null
+      }
+    ],
+    "precautionReference": null,
+    "precautionAssessment": null,
+    "precautionConclusion": null,
+    "horizontalPermanentLengthwise": null,
+    "momentPermanentLengthwise": null
   }
 }

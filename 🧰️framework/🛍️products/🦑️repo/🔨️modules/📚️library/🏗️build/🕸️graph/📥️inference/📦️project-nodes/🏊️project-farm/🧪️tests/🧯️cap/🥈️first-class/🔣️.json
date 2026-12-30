@@ -1,0 +1,58 @@
+[
+ {
+  "name": "a second job of the same project",
+  "workers": 2,
+  "jobs": [
+   [
+    "framework",
+    340
+   ],
+   [
+    "framework",
+    340
+   ]
+  ],
+  "stopped": 1
+ },
+ {
+  "name": "another project learns nothing from it",
+  "workers": 2,
+  "jobs": [
+   [
+    "framework",
+    340
+   ],
+   [
+    "print",
+    340
+   ]
+  ],
+  "stopped": 2
+ },
+ {
+  "name": "a single worker has no neighbour to protect",
+  "workers": 1,
+  "jobs": [
+   [
+    "framework",
+    340
+   ],
+   [
+    "print",
+    480
+   ]
+  ],
+  "stopped": 0
+ },
+ {
+  "name": "a single worker still has a limit",
+  "workers": 1,
+  "jobs": [
+   [
+    "giant",
+    540
+   ]
+  ],
+  "stopped": 1
+ }
+]

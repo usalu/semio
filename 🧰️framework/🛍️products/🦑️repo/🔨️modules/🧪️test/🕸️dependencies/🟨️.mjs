@@ -1,13 +1,13 @@
 import { observedFs } from "../../📚️library/📦️packages/🟦️typescript/🏗️build/🟨️.mjs";
 import { join, resolve, relative, isAbsolute } from "node:path";
-import { createRequire } from "node:module";
+import { runtimeParseTomlV1 } from "../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
 
 const { existsSync, readFileSync } = observedFs;
 
 /** 🦀️ Reads Cargo package identity through the tooling parser boundary. */
 export function cargoPackage(workspaceRoot, path) {
   const manifest = join(workspaceRoot, path, "Cargo.toml");
-  return existsSync(manifest) ? createRequire(import.meta.url)("@iarna/toml").parse(readFileSync(manifest, "utf8")).package : undefined;
+  return existsSync(manifest) ? runtimeParseTomlV1(readFileSync(manifest, "utf8")).package : undefined;
 }
 
 /** 📍️ Resolves a repository-owned dependency without accepting traversal outside the workspace. */
@@ -43,7 +43,7 @@ export function rustIdentifiersOf(sources) {
 /** 🔗️ The library identifier a Cargo package is named by in Rust source: its `[lib] name`, else the package name with dashes as underscores. */
 export function cargoLibraryIdentifier(workspaceRoot, path, packageName) {
   const manifest = join(workspaceRoot, path, "Cargo.toml");
-  const declared = existsSync(manifest) ? createRequire(import.meta.url)("@iarna/toml").parse(readFileSync(manifest, "utf8")).lib?.name : undefined;
+  const declared = existsSync(manifest) ? runtimeParseTomlV1(readFileSync(manifest, "utf8")).lib?.name : undefined;
   return typeof declared === "string" && declared.length > 0 ? declared : packageName.replaceAll("-", "_");
 }
 

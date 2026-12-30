@@ -1,0 +1,22 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+index 7e56262..a93512b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -531,11 +531,12 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+                     }
+                     let streams=emit.transaction_phase==TransactionPhase::Stream;
+                     let outbound=self.stores.store.backbone_ref().is_some();
+-                    let admitted = if self.media.original_picker.as_ref().is_some_and(|owner|
+-                        owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx)) {
+-                        if !emit.artifact_mutations.is_empty() || emit.transaction.is_some() || streams {
+-                            return Err(plugin_sdk_fault("Original picker requires one internally qualified paged edit").into());
+-                        }
++                    let picked = self.media.original_picker.as_ref().is_some_and(|owner|
++                        owner.mount_id == Some(mounted.operation.operation) && owner.source.matches(cx));
++                    if picked && (!emit.artifact_mutations.is_empty() || emit.transaction.is_some() || streams) {
++                        return Err(plugin_sdk_fault("Original picker requires one internally qualified paged edit").into());
++                    }
++                    let admitted = if picked && self.stores.store.operation_wire().is_some_and(|wire| wire.original_message_admission.is_some()) {
+                         self.stores.store.admit_original_media_batch_with_pages(
+                             mounted.operation.operation, mounted.artifact_generation, mounted.canonical_revision,
+                             &mut mounted.actor_capture, &mut emit.artifact_mutation_pages, self.stores.artifact_one_item_factory.as_ref(),

@@ -21,6 +21,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GRAMMAR_PATH = os.path.join(HERE, "🧬️schema", "🔣️.json")
+VERDICT_ORDER_PATH = os.path.join(HERE, "..", "..", "⚖️compliance", "🚦️verdict-order", "🐍️.py")
 
 
 def grammar() -> Dict[str, Any]:
@@ -215,16 +216,21 @@ def pass_or_fail(utilisation: float) -> str:
     return "pass" if utilisation <= 1.0 else "fail"
 
 
+def verdict_order() -> List[str]:
+    """🚦️ The statuses from most to least severe, as the norm compliance core owns them."""
+    return load_module("norm_verdict_order", VERDICT_ORDER_PATH).verdict_order()
+
+
 def check_outcome(rows: Dict[str, Tuple[str, float]], check: str) -> Dict[str, Any]:
-    """🎯️ The `{status, utilisation}` of `check` in `rows` (id to status and utilisation): the exact id, else the worst row of every id below it (`<check>.<suffix>`), so a per-load-case family is judged by its maximum."""
+    """🎯️ The `{status, utilisation}` of `check` in `rows` (id to status and utilisation): the exact id, else the family of every id below it (`<check>.<suffix>`), judged by its most severe member of `verdict_order` and by the maximum utilisation of the members that are assessed (neither `info` nor `notApplicable`)."""
     if check in rows:
         status, utilisation = rows[check]
         return {"status": status, "utilisation": utilisation}
     below = [row for key, row in rows.items() if key.startswith(check + ".")]
     if not below:
         raise AssertionError("the oracle reports no check %r" % check)
-    utilisation = max(utilisation for _, utilisation in below)
-    return {"status": "fail" if any(status == "fail" for status, _ in below) else "warning" if any(status == "warning" for status, _ in below) else "pass", "utilisation": utilisation}
+    order = verdict_order()
+    return {"status": min((status for status, _ in below), key=order.index), "utilisation": max((utilisation for status, utilisation in below if status not in ("info", "notApplicable")), default=0.0)}
 
 
 def vocabulary_round_trip(kinds: List[str]) -> Callable[[str, str], bool]:

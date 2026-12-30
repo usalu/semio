@@ -1,0 +1,30 @@
+{
+  "code": "mutation.invariant",
+  "events": {
+    "open": {"mutation": "openTankShellAssessment", "assessment": {"id": "b", "tankId": "t", "scope": "unconfirmed", "heightM": 10, "rosterSource": "", "sections": []}},
+    "document": {"mutation": "documentTankShellSection", "assessmentId": "a", "section": {"id": "base", "bottomM": 0, "topM": 5, "source": "analysis", "radiusM": 10, "thicknessM": 0.01, "modulusPa": 210000000000, "yieldPa": 235000000, "minPressurePa": 0, "maxPressurePa": 50000, "quality": "normal", "elasticDemandPa": 0, "plasticDemandPa": 0, "elasticCoverageSource": "analysis"}},
+    "basis": {"mutation": "recordTankShellBasis", "assessmentId": "a", "tankId": "t", "scope": "cylindrical-steel", "heightM": 10}
+  },
+  "limits": [
+    {"kind": "non-blank", "event": "open", "path": ["assessment", "id"], "refused": ["", "  "], "accepted": ["b"]},
+    {"kind": "non-blank", "event": "open", "path": ["assessment", "tankId"], "refused": ["", " "], "accepted": ["t"]},
+    {"kind": "non-blank", "event": "document", "path": ["section", "id"], "refused": ["", " "], "accepted": ["base"]},
+    {"kind": "non-blank", "event": "basis", "path": ["tankId"], "refused": ["", " "], "accepted": ["t"]},
+    {"kind": "vocabulary", "event": "open", "path": ["assessment", "scope"], "refused": ["", "bogus", "unconfirmed "], "accepted": ["unconfirmed", "cylindrical-steel"]},
+    {"kind": "vocabulary", "event": "basis", "path": ["scope"], "refused": ["", "bogus"], "accepted": ["unconfirmed", "cylindrical-steel"]},
+    {"kind": "vocabulary", "event": "document", "path": ["section", "quality"], "refused": ["", "unknown", "Normal"], "accepted": ["unconfirmed", "normal", "quality", "very-high"]},
+    {"kind": "exclusive-minimum", "event": "open", "path": ["assessment", "heightM"], "refused": [0, -1], "accepted": [0.001]},
+    {"kind": "exclusive-minimum", "event": "basis", "path": ["heightM"], "refused": [0, -1], "accepted": [0.001]},
+    {"kind": "exclusive-minimum", "event": "document", "path": ["section", "topM"], "refused": [0, -1], "accepted": [0.001]},
+    {"kind": "minimum", "event": "document", "path": ["section", "bottomM"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "minimum", "event": "document", "path": ["section", "radiusM"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "minimum", "event": "document", "path": ["section", "thicknessM"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "minimum", "event": "document", "path": ["section", "modulusPa"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "minimum", "event": "document", "path": ["section", "yieldPa"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "minimum", "event": "document", "path": ["section", "minPressurePa"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "minimum", "event": "document", "path": ["section", "maxPressurePa"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "minimum", "event": "document", "path": ["section", "elasticDemandPa"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "minimum", "event": "document", "path": ["section", "plasticDemandPa"], "refused": [-0.001], "accepted": [0]},
+    {"kind": "maximum-items", "event": "open", "path": ["assessment", "sections"], "refused": [[{"id": "base", "bottomM": 0, "topM": 5, "source": "analysis", "radiusM": 10, "thicknessM": 0.01, "modulusPa": 210000000000, "yieldPa": 235000000, "minPressurePa": 0, "maxPressurePa": 50000, "quality": "normal", "elasticDemandPa": 0, "plasticDemandPa": 0, "elasticCoverageSource": "analysis"}]], "accepted": [[]]}
+  ]
+}

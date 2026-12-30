@@ -1,0 +1,5 @@
+# Terminology source ownership
+
+The active domain mirror mounted the full editor terminology source, while scene already depends on domain and operations and app depend on scene. The single authored source is now mounted by scene; its strings are unchanged. Real consumers and registered terminology tests import the scene owner directly. Unused domain, inference, operations and app mirror aliases were removed. Scene declares its existing semio-ui-locale dependency directly; the separate pane smoke law declares scene. No source envelope limits were changed.
+
+The exact WASI source-envelope audit checked 41 Sourcing libraries with zero failures. Domain: 32 files, 278758 bytes, 4098 lines; scene: 13 files, 135724 bytes, 2612 lines. The neutral mount and bilingual label test passed, 1 test and 17 assertions. No Rust compiler or release build was run. The active frozen native capture predates this change; the Cargo lockfile may need the normal repository lock update for changed path dependencies before a later locked build.

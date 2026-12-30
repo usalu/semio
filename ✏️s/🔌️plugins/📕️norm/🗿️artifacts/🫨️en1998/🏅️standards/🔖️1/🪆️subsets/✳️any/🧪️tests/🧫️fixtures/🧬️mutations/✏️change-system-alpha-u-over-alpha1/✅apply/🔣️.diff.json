@@ -69,7 +69,10 @@
           "overturningBaseYM": null,
           "tieDownMomentNm": null,
           "storeyStiffnessBasis": null,
-          "storeyStiffnessRatio": null
+          "storeyStiffnessRatio": null,
+          "nonstructuralGammaA": null,
+          "analysisMethod": null,
+          "structuralModel": null
         }
       }
     ]

@@ -1,0 +1,36 @@
+{
+  "title": "Audit shared chrome locale startup",
+  "emoji": "🌍️",
+  "status": "closed",
+  "description": "Measure shared UI chrome locale bundle and narrowly split shell English/German labels from unrelated locale domains if possible without changing existing consumers.",
+  "summary": "Measured the eager shared chrome locale domains and a ticket-only shell/common simulation; the simulation saves 23.5 KB gzip but breaks shared runtime labels, so documented a safe per-provider boundary instead of altering existing consumer behavior.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:50:36",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Measure shared UI chrome locale bundle and narrowly split shell English/German labels from unrelated locale domains if possible without changing existing consumers."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:56:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Measured the eager shared chrome locale domains and a ticket-only shell/common simulation; the simulation saves 23.5 KB gzip but breaks shared runtime labels, so documented a safe per-provider boundary instead of altering existing consumer behavior.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/AUDIT-SHARED-CHROME-LOCALE-STARTUP/🧪️measure.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/AUDIT-SHARED-CHROME-LOCALE-STARTUP/📋️findings.md"
+        }
+      ]
+    }
+  ]
+}

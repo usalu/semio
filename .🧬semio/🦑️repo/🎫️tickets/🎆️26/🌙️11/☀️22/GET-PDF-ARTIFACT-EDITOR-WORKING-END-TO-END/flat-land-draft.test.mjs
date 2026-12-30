@@ -1,0 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { flatAdmission, distinctPaths } from "./flat-land-draft.mjs";
+const data=JSON.parse(await readFile(new URL("./flat-land-cases.json",import.meta.url))),schema=JSON.parse(await readFile(new URL("./flat-land.schema.json",import.meta.url)));
+const Ajv=createRequire(import.meta.url)("ajv"),validate=new Ajv({allErrors:true}).compile(schema);
+test("neutral admission cases satisfy schema",()=>assert.ok(validate(data),JSON.stringify(validate.errors)));
+const db=new DatabaseSync(":memory:");
+const sql=db.prepare("SELECT CASE WHEN ? <= 256 AND ? LIKE '🧰️framework/%' AND instr(?,'//')=0 AND instr(?||'/','/../')=0 AND instr(?||'/','/./')=0 AND instr(?,char(92))=0 AND instr(?,':')=0 AND instr(?,char(0))=0 AND ?=1 AND ?=1 AND ?=1 AND ?=1 AND ?=1 AND ? IS ? THEN 1 ELSE 0 END AS ok");
+for(const row of data.cases)test(row.name,()=>{assert.equal(flatAdmission(row),row.expect);const p=row.path,r=sql.get(p.length,p,p,p,p,p,p,p,+row.descriptorStable,+row.payloadValid,+row.parentSafe,+row.uniqueIdentity,+row.postValid,row.base,row.live);assert.equal(Boolean(r.ok),row.expect)});
+test("duplicate change paths are refused",()=>{const row=data.cases[0];assert.equal(distinctPaths([row,{...row}]),false);assert.equal(distinctPaths([row,{...row,path:'🧰️framework/other.ts'}]),true)});

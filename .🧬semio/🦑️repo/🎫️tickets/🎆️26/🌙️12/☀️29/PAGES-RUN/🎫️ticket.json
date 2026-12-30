@@ -1,0 +1,18 @@
+{
+  "title": "Pages run",
+  "emoji": "📏️",
+  "status": "open",
+  "description": "Reserve the compact local ticket workspace for the Architect Programming production cohort preparation, including its partial export and authenticated handoff to staged browser acceptance. Parent release work is tracked in ARCHITECT-SPACE-PROGRAMMING-RELEASE-READINESS.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-29 12:25:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Reserve the compact local ticket workspace for the Architect Programming production cohort preparation, including its partial export and authenticated handoff to staged browser acceptance. Parent release work is tracked in ARCHITECT-SPACE-PROGRAMMING-RELEASE-READINESS."
+    }
+  ]
+}

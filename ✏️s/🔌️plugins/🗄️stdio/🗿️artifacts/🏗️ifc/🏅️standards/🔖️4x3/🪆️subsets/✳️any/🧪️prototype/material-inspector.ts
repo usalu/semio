@@ -2,12 +2,12 @@ import type { IfcEntity, IfcSnapshot, IfcValue } from "../🧬️schema/📸️s
 import { ifcCheckpoint, ifcNumber, type IfcIoControl } from "../🚪️io/step.ts";
 import { declaredField } from "./model-fields.ts";
 import { ifcProjectUnitLabels } from "./ifc-units.ts";
-import { ifcIsSubtype } from "../🧬️schema/📚️catalog/🟦️.ts";
+import { ifc4x3Catalog, ifcAttributeDeclarations, ifcIsSubtype } from "../🧬️schema/📚️catalog/🟦️.ts";
 
-export type IfcMaterialAttribute = { name: string; value: string; unit?: string };
+export type IfcMaterialAttribute = { name: string; value: string; unit?: string; precision?: "source" | "binary64" };
 export type IfcMaterialNode = { id?: bigint; className: string; name?: string; description?: string; attributes: IfcMaterialAttribute[]; children: IfcMaterialNode[] };
 export type IfcMaterialAssignment = { scope: "occurrence" | "type"; relationId: bigint; typeId?: bigint; typeRelationId?: bigint; material: IfcMaterialNode };
-export type IfcMaterialInspection = { assignments: IfcMaterialAssignment[]; diagnostics: string[]; assignable?: boolean; reassignable?: { relation: bigint; expectedMaterial: bigint }; materialChoices?: readonly { id: bigint; name: string }[]; materialChoicesTruncated?: boolean };
+export type IfcMaterialInspection = { typeLayerReadOnly?:{occurrences:number}; occurrenceUnavailable?:boolean; directReadOnly?:{affected:number}; sharedReadOnly?:boolean; inherited?:{type:bigint;typeRelation:bigint}; renameable?:{revision:string;relation:bigint;material:bigint;value:string;occurrences?:number}; assignments: IfcMaterialAssignment[]; diagnostics: string[]; assignable?: boolean; reassignable?: { relation: bigint; expectedMaterial: bigint; revision?: string }; existingOnlyReplacement?: boolean; materialChoices?: readonly { id: bigint; name: string }[]; materialChoicesTruncated?: boolean };
 export const isMaterialOccurrence = (entity?: IfcEntity) => !!entity && !entity.complex?.length && ifcIsSubtype(entity.name, "IFCELEMENT") && !ifcIsSubtype(entity.name, "IFCFEATUREELEMENT");
 export const isBareMaterial = (entity?: IfcEntity) => !!entity && !entity.complex?.length && entity.name === "IFCMATERIAL";
 export function validMaterialName(name: unknown): name is string {
@@ -41,6 +41,37 @@ function scalar(value?: IfcValue): string | undefined {
   if (value.kind === "real") return String(ifcNumber(value));
 }
 
+/** 📐 Prove the original project SI length unit for a profile label. */
+async function iProfileLengthUnit(records:ReadonlyMap<bigint,IfcEntity>,project:IfcEntity|undefined,control:IfcIoControl):Promise<string>{
+ if(!project||project.name!=="IFCPROJECT"||project.complex?.length)return "unresolved";
+ const assignmentValue=declaredField(project,"UNITSINCONTEXT").value,assignment=assignmentValue?.kind==="reference"?records.get(assignmentValue.value):undefined;
+ if(assignment?.name!=="IFCUNITASSIGNMENT"||assignment.complex?.length)return "unresolved";
+ const members=declaredField(assignment,"UNITS").value;if(members?.kind!=="aggregate"||members.value.length<1||members.value.length>4096)return "unresolved";
+ const seen=new Set<bigint>();let length:IfcEntity|undefined;
+ for(const [index,value] of members.value.entries()){
+  if(index&&index%256===0)await ifcCheckpoint(control,"i-profile-units",index,members.value.length);
+  if(value.kind!=="reference"||seen.has(value.value))return "unresolved";seen.add(value.value);
+  const unit=records.get(value.value);if(!unit||unit.complex?.length)return "unresolved";
+  if(!ifcIsSubtype(unit.name,"IFCNAMEDUNIT")){if(unit.name!=="IFCDERIVEDUNIT"&&unit.name!=="IFCMONETARYUNIT")return "unresolved";continue;}
+  const type=declaredField(unit,"UNITTYPE").value;if(type?.kind!=="enum"||!ifc4x3Catalog.types.IFCUNITENUM.members.includes(type.value))return "unresolved";
+  if(type.value==="LENGTHUNIT"){if(length)return "unresolved";length=unit}
+ }
+ control.signal?.throwIfAborted();if(length?.name!=="IFCSIUNIT")return "unresolved";
+ const dimension=length.args[0],name=declaredField(length,"NAME").value,prefix=declaredField(length,"PREFIX").value;
+ if(dimension?.kind!=="derived"||name?.kind!=="enum"||name.value!=="METRE"||!prefix)return "unresolved";
+ const prefixes:Record<string,string>={EXA:"Em",PETA:"Pm",TERA:"Tm",GIGA:"Gm",MEGA:"Mm",KILO:"km",HECTO:"hm",DECA:"dam",DECI:"dm",CENTI:"cm",MILLI:"mm",MICRO:"µm",NANO:"nm",PICO:"pm",FEMTO:"fm",ATTO:"am"};
+ return prefix.kind==="unset"?"m":prefix.kind==="enum"?prefixes[prefix.value]??"unresolved":"unresolved";
+}
+/** 📏 Admit only the renderer-supported finite I-section shape fields. */
+function iProfileDimensions(entity:IfcEntity):{name:string;value:string}[]|undefined{
+ const declarations=ifcAttributeDeclarations(entity.name);if(entity.name!=="IFCISHAPEPROFILEDEF"||entity.complex?.length||!declarations||declarations.length!==entity.args.length)return;
+ const names=["OVERALLWIDTH","OVERALLDEPTH","WEBTHICKNESS","FLANGETHICKNESS","FILLETRADIUS"] as const,domains=["IFCPOSITIVELENGTHMEASURE","IFCPOSITIVELENGTHMEASURE","IFCPOSITIVELENGTHMEASURE","IFCPOSITIVELENGTHMEASURE","IFCNONNEGATIVELENGTHMEASURE"];
+ const type=declaredField(entity,"PROFILETYPE").value,edge=declaredField(entity,"FLANGEEDGERADIUS").value,slope=declaredField(entity,"FLANGESLOPE").value;if(type?.kind!=="enum"||type.value!=="AREA"||edge?.kind!=="unset"||slope?.kind!=="unset")return;
+ const values:(number|undefined)[]=[];for(const [i,name] of names.entries()){const field=declaredField(entity,name),value=field.value;if(field.index<0||field.domain?.kind!=="named"||field.domain.name!==domains[i]||!value)return;if(i===4&&value.kind==="unset"){values.push(undefined);continue}if(value.kind!=="real"&&value.kind!=="integer")return;const n=value.kind==="real"?ifcNumber(value):Number(value.value);if(!Number.isFinite(n)||(i===4?n<0:n<=0))return;values.push(n)}
+ const [width,depth,web,flange,fillet]=values as [number,number,number,number,number|undefined],radius=fillet??0;if(web>=width||2*flange>=depth||radius>0&&(radius>=(width-web)/2||radius>=(depth-2*flange)/2))return;
+ return names.flatMap((name,i)=>values[i]===undefined?[]:[{name,value:String(values[i])}]);
+}
+
 /** 🧱 Inspect source-identified material associations without inferring visual styles or effective precedence. */
 export async function inspectMaterials(snapshot: IfcSnapshot, product: bigint, control: IfcIoControl): Promise<IfcMaterialInspection> {
   const records = new Map<bigint, IfcEntity>(), relations: IfcEntity[] = [], types: IfcEntity[] = [];
@@ -65,6 +96,7 @@ export async function inspectMaterials(snapshot: IfcSnapshot, product: bigint, c
     if (entity.name === "IFCRELDEFINESBYTYPE") types.push(entity);
   }
   const units = await ifcProjectUnitLabels(records, projects === 1 ? project : undefined, control);
+  let iProfileUnit:Promise<string>|undefined;
   const contains = async (relation: IfcEntity, id: bigint): Promise<boolean> => {
     const value = declaredField(relation, "RELATEDOBJECTS").value;
     if (value?.kind !== "aggregate") { issue(`#${relation.id}: invalid RelatedObjects`); return false; }
@@ -73,8 +105,11 @@ export async function inspectMaterials(snapshot: IfcSnapshot, product: bigint, c
     if (found && relation.complex?.length) issue(`#${relation.id}: complex relationship unsupported`);
     return found;
   };
-  const scopes: { scope: "occurrence" | "type"; id: bigint; typeRelationId?: bigint }[] = [{ scope: "occurrence", id: product }];
-  for (const relation of types) {
+  const direct = records.get(product);
+  const supported = !!direct && !direct.complex?.length && ifcIsSubtype(direct.name, "IFCOBJECTDEFINITION");
+  if (!supported) issue(`#${product}: unsupported material inspection owner`);
+  const scopes: { scope: "occurrence" | "type"; id: bigint; typeRelationId?: bigint }[] = supported ? [{ scope: ifcIsSubtype(direct!.name, "IFCTYPEOBJECT") ? "type" : "occurrence", id: product }] : [];
+  for (const relation of supported ? types : []) {
     if (!await contains(relation, product)) continue;
     const target = declaredField(relation, "RELATINGTYPE").value;
     if (target?.kind !== "reference" || !records.has(target.value) || !ifcIsSubtype(records.get(target.value)!.name, "IFCTYPEOBJECT")) { issue(`#${relation.id}: invalid RelatingType`); continue; }
@@ -90,8 +125,9 @@ export async function inspectMaterials(snapshot: IfcSnapshot, product: bigint, c
     if (!entity) { issue(`#${id}: missing material reference`); return result; }
     if (ancestry.has(id) || ancestry.size >= 128 || ++visited > 10000) { issue(`#${id}: cyclic or excessive material hierarchy`); return result; }
     if (entity.complex?.length) { issue(`#${id}: complex material entity unsupported`); return result; }
-    result.name = stringValue(declaredField(entity, "NAME").value) ?? stringValue(declaredField(entity, "LAYERSETNAME").value);
+    result.name = stringValue(declaredField(entity, "NAME").value) ?? stringValue(declaredField(entity, "LAYERSETNAME").value) ?? (ifcIsSubtype(entity.name, "IFCPROFILEDEF") ? stringValue(declaredField(entity, "PROFILENAME").value) : undefined);
     result.description = stringValue(declaredField(entity, "DESCRIPTION").value);
+    if(entity.name==="IFCISHAPEPROFILEDEF"){const dimensions=iProfileDimensions(entity);if(!dimensions)issue(`#${id}: invalid or unsupported I profile dimensions`);else{const unit=await (iProfileUnit??=iProfileLengthUnit(records,projects===1?project:undefined,control));for(const field of dimensions)result.attributes.push({...field,unit})}}
     for (const name of scalarFields[entity.name] ?? []) {
       const field = declaredField(entity, name), value = scalar(field.value);
       if (value !== undefined) result.attributes.push({ name, value, ...(lengthFields.has(name) ? { unit: units.get("LENGTHUNIT") ?? "unresolved" } : {}) });

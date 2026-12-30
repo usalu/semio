@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "before": "90",
+      "after": "9.0E1",
+      "unchanged": true
+    },
+    {
+      "before": "-0",
+      "after": "-0.0",
+      "unchanged": true
+    },
+    {
+      "before": "-0",
+      "after": "0",
+      "unchanged": false
+    },
+    {
+      "before": "0",
+      "after": "-0",
+      "unchanged": false
+    },
+    {
+      "before": "90",
+      "after": "91",
+      "unchanged": false
+    }
+  ]
+}

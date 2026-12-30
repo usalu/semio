@@ -1,7 +1,7 @@
 /** 🧱️ World3d instance layers, merged layer: the pane's {@link ../🧱️merged-chunks/🟦️.ts | merged chunks} filled over frames, tinted by the chrome, culled by screen size and picked by element and face. */
 import { world3dFaceHandles } from "../🧊️instance-node/🟦️.tsx";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
-import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments, Vector3 } from "@semio-tech/ui-react";
+import { BufferAttribute, BufferGeometry, LineBasicMaterial, LineSegments, Matrix4, Vector3 } from "@semio-tech/ui-react";
 import { useFrame, useThree } from "../../🎨️mesh-render/🟦️.tsx";
 import { type MeshStylePalette, resolveMeshSelectionPreviewStyle, worldInstanceHighlighted } from "../../🎨️mesh-render/🖌️mesh-style-palette/🟦️.ts";
 import { type MeshVisuals } from "../../🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts";
@@ -54,7 +54,8 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
     return next;
   }, []);
   const byId = useMemo(() => new Map(indexes.map((index) => [instances[index]!.id, index])), [indexes, instances]);
-  const stateRef = useRef({ byId, instances, chrome, celebrating, selected: new Set<string>(), kept: new Set<string>(), haloStale: true, culled: "" });
+  const culled = useMemo(() => ({ height: -1, world: new Matrix4(), projection: new Matrix4() }), []);
+  const stateRef = useRef({ byId, instances, chrome, celebrating, selected: new Set<string>(), kept: new Set<string>(), haloStale: true, culled });
   Object.assign(stateRef.current, { byId, instances, chrome, celebrating });
 
   const look = useMemo((): WorldMergedLook => ({
@@ -62,12 +63,16 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
     shading,
     showEdges,
     kindOf: (id) => {
-      const { byId: indexById, instances: records, chrome: store, celebrating: celebrated, selected, kept } = stateRef.current;
+      const { byId: indexById, instances: records, chrome: store, celebrating: celebrated, selected, kept, culled } = stateRef.current;
       const instance = records[indexById.get(id)!]!;
       const isSelected = store.isSelected(id), isHovered = store.isHovered(id);
       const kind = resolveMeshSelectionPreviewStyle({ disabled: instance.disabled, selected: isSelected, hovered: isHovered, highlighted: worldInstanceHighlighted(store.isHighlighted(instance.objectKind), instance), celebrating: celebrated.has(id) }, store.previewSelected(id));
-      if (isSelected || isHovered) kept.add(id);
-      else kept.delete(id);
+      const keep = isSelected || isHovered;
+      if (keep !== kept.has(id)) {
+        if (keep) kept.add(id);
+        else kept.delete(id);
+        culled.height = -1;
+      }
       if ((kind === "selected") !== selected.has(id)) {
         if (kind === "selected") selected.add(id);
         else selected.delete(id);
@@ -111,7 +116,7 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
     engine.fill(performance.now() + WORLD_INSTANCE_BATCH_SLICE_MS);
     engine.paint();
     state.haloStale = true;
-    state.culled = "";
+    state.culled.height = -1;
     publishRef.current();
   }, [byId, engine, indexes, instances, look, meshVisuals, suppressed]);
   useLayoutEffect(() => () => {
@@ -142,9 +147,11 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
       wideRef.current = wide;
       touchedRef.current = touched;
       const before = engine.stats.tint;
+      const view = stateRef.current.culled;
+      const lastHeight = view.height;
       engine.paint(changed);
-      if (engine.stats.tint === before) return;
-      stateRef.current.culled = "";
+      if (engine.stats.tint === before && view.height === lastHeight) return;
+      view.height = -1;
       repaintRef.current();
     };
     const release = chrome.subscribe(follow);
@@ -156,14 +163,16 @@ export function WorldMergedLayer({ indexes, suppressed, instances, meshVisuals, 
     const state = stateRef.current;
     if (engine.pending) {
       engine.fill(performance.now() + WORLD_INSTANCE_BATCH_SLICE_MS);
-      state.culled = "";
+      state.culled.height = -1;
       publishRef.current();
       return;
     }
     camera.updateMatrixWorld();
-    const view = `${size.height}:${camera.matrixWorld.elements.join()}:${camera.projectionMatrix.elements.join()}`;
-    if (view === state.culled) return;
-    state.culled = view;
+    const view = state.culled;
+    if (size.height === view.height && view.world.equals(camera.matrixWorld) && view.projection.equals(camera.projectionMatrix)) return;
+    view.height = size.height;
+    view.world.copy(camera.matrixWorld);
+    view.projection.copy(camera.projectionMatrix);
     if (engine.cull(camera as unknown as Parameters<WorldMergedChunks["cull"]>[0] & { position: Vector3 }, size.height, state.kept)) invalidate();
   });
 

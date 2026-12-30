@@ -1,0 +1,39 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🦀️.rs
+@@ -18,7 +18,7 @@
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
+-use semio_s_artifact_stdio_semio_drawing::schema::geometry::{aci_rgb, mirrored_y, DrawingAxis};
++use semio_s_artifact_stdio_semio_drawing::schema::geometry::{aci_rgb, mirrored_y, y_down, DrawingAxis};
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawStyle, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
+ use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_dwg_geometry::standards::v_ac1024::subsets::any::schema::geometry::dwg_geometry_to_path_segments;
+@@ -116,10 +116,14 @@
+ /// 📄️ The drawing of `from`, with `y` pointing the way `axis` states.
+ pub fn drawing_from_dwg(from: &DwgSnapshot, axis: DrawingAxis) -> Result<SemioDrawingSnapshot, store::PackError> {
+     let drawing: DwgDrawing = from.drawing.to_native().map_err(|detail| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))?;
+-    let [width, top] = match from.header.model_space.extents_maximum.as_slice() {
+-        [x, y, ..] if [x, y].iter().all(|side| side.is_finite() && side.abs() < 1e19) => [x.max(0.0), y.max(0.0)],
+-        _ => [drawing.extmax[0].max(0.0), drawing.extmax[1].max(0.0)],
++    let known = |sides: &[f64]| match sides {
++        [x, y, ..] if [x, y].iter().all(|side| side.is_finite() && side.abs() < 1e19) => Some([x.max(0.0), y.max(0.0)]),
++        _ => None,
+     };
++    let extents = known(&from.header.model_space.extents_maximum).or_else(|| known(&drawing.extmax));
++    let unframed = axis == DrawingAxis::Page && extents.is_none();
++    let axis = if unframed { DrawingAxis::World } else { axis };
++    let [width, top] = extents.unwrap_or_default();
+     let canvas = match axis {
+         DrawingAxis::Page => DrawCanvas { width, height: top, background: None },
+         DrawingAxis::World => DrawCanvas::default(),
+@@ -137,7 +141,8 @@
+             Some(DrawLayer { id: layer.name.clone(), name: layer.name.clone(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children } })
+         })
+         .collect();
+-    Ok(SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas, styles, layers })
++    let read = SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas, styles, layers };
++    Ok(if unframed { y_down(&read, None) } else { read })
+ }
+ //#endregion 🔖️Deserializer
+ 

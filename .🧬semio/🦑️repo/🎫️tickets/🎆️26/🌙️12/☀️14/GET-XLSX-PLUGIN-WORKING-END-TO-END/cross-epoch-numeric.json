@@ -1,0 +1,139 @@
+[
+  {
+    "id": "builtin-date-forward",
+    "code": "mm-dd-yy",
+    "category": "calendar",
+    "from": 1900,
+    "value": 45292.5,
+    "result": 43830.5
+  },
+  {
+    "id": "builtin-datetime-reverse",
+    "code": "m/d/yy h:mm",
+    "category": "calendar",
+    "from": 1904,
+    "value": 43830.5,
+    "result": 45292.5
+  },
+  {
+    "id": "custom-iso-date",
+    "code": "yyyy-mm-dd",
+    "category": "calendar",
+    "from": 1900,
+    "value": 1463,
+    "result": 1
+  },
+  {
+    "id": "custom-datetime",
+    "code": "yyyy-mm-dd hh:mm:ss",
+    "category": "calendar",
+    "from": 1904,
+    "value": 1.5,
+    "result": 1463.5
+  },
+  {
+    "id": "clock",
+    "code": "h:mm:ss",
+    "category": "time",
+    "from": 1900,
+    "value": 0.75,
+    "result": 0.75
+  },
+  {
+    "id": "elapsed",
+    "code": "[h]:mm:ss",
+    "category": "duration",
+    "from": 1904,
+    "value": 2.5,
+    "result": 2.5
+  },
+  {
+    "id": "plain",
+    "code": "General",
+    "category": "number",
+    "from": 1900,
+    "value": 45292.5,
+    "result": 45292.5
+  },
+  {
+    "id": "percent",
+    "code": "0.00%",
+    "category": "number",
+    "from": 1904,
+    "value": 0.75,
+    "result": 0.75
+  },
+  {
+    "id": "phantom",
+    "code": "mm-dd-yy",
+    "category": "refuse-range",
+    "from": 1900,
+    "value": 60
+  },
+  {
+    "id": "pre-epoch",
+    "code": "mm-dd-yy",
+    "category": "refuse-range",
+    "from": 1900,
+    "value": 61
+  },
+  {
+    "id": "fraction-loss",
+    "code": "mm-dd-yy",
+    "category": "refuse-precision",
+    "from": 1904,
+    "value": 1.1
+  },
+  {
+    "id": "conditional",
+    "code": "[>=1]yyyy-mm-dd;0",
+    "category": "refuse-format",
+    "from": 1900,
+    "value": 45292
+  },
+  {
+    "id": "locale-mask",
+    "code": "[$-409]yyyy-mm-dd",
+    "category": "refuse-format",
+    "from": 1900,
+    "value": 45292
+  },
+  {
+    "id": "quoted-mask",
+    "code": "yyyy-mm-dd \\\"d\\\"",
+    "category": "refuse-format",
+    "from": 1900,
+    "value": 45292
+  },
+  {
+    "id": "epoch-zero-forward",
+    "code": "mm-dd-yy",
+    "category": "calendar-boundary",
+    "from": 1904,
+    "value": 0,
+    "result": 1462
+  },
+  {
+    "id": "epoch-half-forward",
+    "code": "m/d/yy h:mm",
+    "category": "calendar-boundary",
+    "from": 1904,
+    "value": 0.5,
+    "result": 1462.5
+  },
+  {
+    "id": "epoch-half-reverse",
+    "code": "m/d/yy h:mm",
+    "category": "calendar-boundary",
+    "from": 1900,
+    "value": 1462.5,
+    "result": 0.5
+  },
+  {
+    "id": "negative-zero",
+    "code": "mm-dd-yy",
+    "category": "refuse-negative-zero",
+    "from": 1904,
+    "value": -0.0
+  }
+]

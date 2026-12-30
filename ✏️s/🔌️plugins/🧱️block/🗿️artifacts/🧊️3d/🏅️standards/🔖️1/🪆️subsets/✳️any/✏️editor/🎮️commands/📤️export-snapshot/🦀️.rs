@@ -8,13 +8,15 @@ use semio_s_artifact_block_3d_editor_modes::world::{arrangement_offset, visible_
 use semio_framework::kernel::Effect;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
-use semio_s_plugin_block_exchange::{file_stem, language, mesh_export::{mesh_parts, shown_meshes, ShownMesh, MESH_FILE_FORMATS, MESH_PARTS_FORMAT}, mesh_notice, mesh_reference::is_stored_mesh, publication, requested_format, Language, Publication, Templates};
+use semio_s_plugin_block_exchange::{file_stem, language, mesh_export::{mesh_parts_at_revision, shown_meshes, ShownMesh, MESH_FILE_FORMATS, MESH_PARTS_FORMAT}, mesh_notice, mesh_reference::is_stored_mesh, publication, requested_format, Language, Publication, Templates};
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "exportSnapshot")]
 pub struct ExportSnapshot {
     #[value(default)]
     pub format: String,
+    #[value(default)]
+    pub retained_zip_transport: Option<String>,
 }
 
 /// 👁️ Every representation with a mesh, at the origin of its own.
@@ -37,6 +39,10 @@ pub fn export_publication(snapshot: &Block3dSnapshot, format: &str, locale: &str
 /// 📤️ The file of one format and how it leaves the editor, with the notice of what it does not hold in the view's language.
 /// A mesh format holds `shown`.
 pub fn export_shown(snapshot: &Block3dSnapshot, shown: &[ShownMesh<'_>], format: &str, locale: &str) -> Result<Publication, Fault> {
+    export_shown_at_revision(snapshot, shown, format, locale, None)
+}
+
+pub fn export_shown_at_revision(snapshot: &Block3dSnapshot, shown: &[ShownMesh<'_>], format: &str, locale: &str, revision: Option<[u8; 32]>) -> Result<Publication, Fault> {
     let format = requested_format(format);
     if format == "sbrep" { return crate::export_brep_source::export(snapshot, None, &[], locale); }
     if format == "puzzle-catalog" {
@@ -59,7 +65,7 @@ pub fn export_shown(snapshot: &Block3dSnapshot, shown: &[ShownMesh<'_>], format:
     let filename = format!("{}.{format}", file_stem(&snapshot.object_kind.name));
     if MESH_FILE_FORMATS.contains(&format.as_str()) {
         let language = language(locale);
-        return match mesh_parts(shown, &format) {
+        return match mesh_parts_at_revision(shown, &format, revision) {
             Ok(parts) => {
                 let others = snapshot.representations.len().saturating_sub(shown.len());
                 let notice = language.and_then(|language| mesh_notice(&[], others, snapshot.vortices.len(), Templates::Vortices, language));
@@ -94,6 +100,7 @@ pub fn handle(payload: &ExportSnapshot, doc: &ArtifactView<'_, Block3dSnapshot>,
     if payload.format.eq_ignore_ascii_case("sbrep") {
         return crate::export_brep_source::inline(doc.snapshot, cfg.snapshot.active_representation_id.as_deref(), &[], "");
     }
+    if requested_format(&payload.format) == "puzzle-catalog" && payload.retained_zip_transport.is_some() { return Err(Fault::from("retained-catalog-requires-retained-work")); }
     Ok(match export_shown(doc.snapshot, &window_meshes(doc.snapshot, cfg.snapshot, "", &[]), &payload.format, "")? {
         Publication::Inline(effects) => Emit { effects, ..Default::default() },
         Publication::Refused(message) => Emit::effect(Effect::Notify { message }),

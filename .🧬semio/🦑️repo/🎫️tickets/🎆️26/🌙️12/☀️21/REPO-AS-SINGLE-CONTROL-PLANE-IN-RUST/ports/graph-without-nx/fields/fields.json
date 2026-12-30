@@ -1,0 +1,163 @@
+{
+  "receipts": {
+    "projectRootToken": "{projectRoot}",
+    "directory": ".🧾️store",
+    "extension": ".json"
+  },
+  "cases": [
+    {
+      "name": "artifact targets read the artifact groups, a build keeps one receipt and a test no output",
+      "artifact": true,
+      "order": [
+        "build",
+        "test"
+      ],
+      "authored": {
+        "test": {
+          "inputs": [
+            "x"
+          ]
+        }
+      },
+      "targets": {
+        "build": {
+          "cache": true,
+          "inputs": [
+            "production"
+          ],
+          "outputs": [
+            "{projectRoot}/dist"
+          ]
+        },
+        "test": {
+          "cache": true,
+          "inputs": [
+            "x"
+          ],
+          "outputs": [
+            "{projectRoot}/coverage"
+          ]
+        }
+      },
+      "expected": {
+        "/build/inputs": [
+          "artifactSources",
+          "artifactCommandSources"
+        ],
+        "/build/outputs": [
+          "{projectRoot}/.🧾️store/build.json"
+        ],
+        "/build/metadata/semio/cache": {
+          "version": 1,
+          "class": "deterministic",
+          "reason": "pure-function-of-inputs"
+        },
+        "/test/inputs": [
+          "default",
+          "^default",
+          "artifactSources",
+          "artifactCommandSources",
+          "x"
+        ],
+        "/test/outputs": [],
+        "/test/metadata/semio/cache": {
+          "version": 1,
+          "class": "deterministic",
+          "reason": "check-without-outputs"
+        }
+      }
+    },
+    {
+      "name": "an uncached stored Wasm package stays uncached and names the managed store",
+      "order": [
+        "wasm"
+      ],
+      "authored": {},
+      "targets": {
+        "wasm": {
+          "cache": false,
+          "metadata": {
+            "semio": {
+              "wasmPackageSourceV1": {}
+            }
+          }
+        }
+      },
+      "expected": {
+        "/wasm/outputs": [
+          "{projectRoot}/.🧾️store/wasm.json"
+        ],
+        "/wasm/metadata/semio/cache": {
+          "version": 1,
+          "class": "managed-output",
+          "reason": "outputs-in-managed-store"
+        }
+      }
+    },
+    {
+      "name": "a cached target over an owner group also reads the private one, a precise one does not",
+      "ownerPrivate": true,
+      "order": [
+        "a",
+        "b"
+      ],
+      "authored": {},
+      "targets": {
+        "a": {
+          "cache": true,
+          "inputs": [
+            "default"
+          ]
+        },
+        "b": {
+          "cache": true,
+          "inputs": [
+            "default"
+          ],
+          "metadata": {
+            "semio": {
+              "inputPrecision": 1
+            }
+          }
+        }
+      },
+      "expected": {
+        "/a/inputs": [
+          "default",
+          "ownerPrivate"
+        ],
+        "/b/inputs": [
+          "default"
+        ]
+      }
+    },
+    {
+      "name": "a contract's check reads its patterns",
+      "order": [
+        "check"
+      ],
+      "authored": {},
+      "contracts": [
+        {
+          "checkTarget": "p:check",
+          "inputPatterns": [
+            "a.json"
+          ],
+          "outputRoots": [],
+          "target": "p:generate"
+        }
+      ],
+      "targets": {
+        "check": {}
+      },
+      "expected": {
+        "/check/inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/a.json"
+        ],
+        "/check/cache": true
+      }
+    }
+  ]
+}

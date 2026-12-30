@@ -1,13 +1,15 @@
 #!/usr/bin/env repo
 import type {NativePinnedLocalSiteSourceV1} from "../../🔌️plugin/📦️model/📸️local-site-proof/🧊️held.ts";
+import {localBrowserBundleSelectionV1} from "../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🌐️browser/🟦️.ts";
 import {nativeBrowserSiteSelectionV1} from "../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🧭️selection/🟦️.ts";
 import type {NativeSiteGenerationsV1} from "../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️browser-site/🎫️generation/🟦️.ts";
 import type {ScriptInvocation} from "@semio-tech/process/routing";
 import {writeOwnedCommandOutputV1} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
 import {distributionArtifactInputsV1} from "./🧩️engines/🟦️.ts";
+import {browserArtifactRecordV1} from "./🧾️browser-artifact/🟦️.ts";
 import {siteShellEnvironmentV1} from "./🐚️shell-environment/🟦️.ts";
 import {linkDistributionEntry} from "./🔗️linkage/🟦️.ts";
-import {readRepositoryArtifactGroupRequestsV1,type RepositoryArtifactRequestV1} from "@semio-tech/repo-lib/artifacts";
+import {readRepositoryArtifactGroupRequestsV1,type RepositoryArtifactRequestV1,type PublishedArtifactGenerationV1} from "@semio-tech/repo-lib/artifacts";
 import { repositoryCachePartitionRootV1 } from "../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import type {ResourceLeaseControl} from "@semio-tech/process/leases";
@@ -47,14 +49,21 @@ export function distributionSelectionV1(args: readonly string[], actual: string,
   return { variant, renderer, profile };
 }
 
-/** 🌐️ Selects static-safe output and compressed components for a declared site. */
-export function distributionStaticSiteV1(site: unknown): "1" | undefined { return site === undefined ? undefined : "1"; }
+/** 🌐️ Selects static-safe output and compressed components for a declared or explicitly requested site. */
+export function distributionStaticSiteV1(site: unknown, requested?: string, localBundle = false): "1" | undefined {
+  return !localBundle && (site !== undefined || requested === "1") ? "1" : undefined;
+}
+
+/** 🔐️ Selects held browser proof only for the exact prepared bundle Original and component snapshot. */
+export function preparedLocalBundleProofV1(original:readonly string[],variant:string,snapshot:string|undefined):boolean{
+ return snapshot!==undefined&&original[0]==="repo"&&localBrowserBundleSelectionV1(original.slice(1))?.variant===variant;
+}
 
 type AdditionalSiteInputsV1=(control:ResourceLeaseControl,requests:readonly RepositoryArtifactRequestV1[],body:(control:ResourceLeaseControl,recheck:()=>Promise<void>)=>Promise<void>)=>Promise<void>;
 
 type DistributionRowV1=Readonly<{variant:string;brand?:string;devContribution?:string}>;
 
-async function distributionContextV1(invocation:ScriptInvocation,args:readonly string[],local:boolean){
+async function distributionContextV1(invocation:ScriptInvocation,args:readonly string[],local:boolean,selectedCatalog?:string){
  const workspace=findWorkspaceRoot(),root=resolve(import.meta.dirname,"..");
  const {readNativeCallerAuthorityV1,sameCallerCheckoutV1}=await import("../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
  const authority=readNativeCallerAuthorityV1(invocation.capabilities);
@@ -63,12 +72,13 @@ async function distributionContextV1(invocation:ScriptInvocation,args:readonly s
  if(nativeSite&&(!local||nativeSite.variant!==selection.variant))throw Error("Exact native local-site selection required");
  if(process.env.SEMIO_LOCAL_SITE!==undefined)throw Error("Local-site mode is owned by its named distribution command");
  const products=repositoryCachePartitionRootV1(workspace,"products");
- let catalogRoot=process.env.SEMIO_PLUGIN_CATALOG;
+ let catalogRoot=selectedCatalog??process.env.SEMIO_PLUGIN_CATALOG;
  if(local){
   const {localSiteCatalogRootV1}=await import("./🌐️static-site/🧭️selection/🟦️.ts");
   catalogRoot=localSiteCatalogRootV1(products,selection.variant,selection.renderer,selection.profile,catalogRoot,process.env.S_HUB_URL,nativeSite?"native":"provided");
  }
- return {...selection,workspace,root,products,catalogRoot,nativeSite};
+ const preparedProof=local&&preparedLocalBundleProofV1(authority.original.arguments,selection.variant,process.env.SEMIO_LOCAL_SITE_COMPONENT_SOURCE_SNAPSHOT);
+ return {...selection,workspace,root,products,catalogRoot,nativeSite,preparedProof};
 }
 
 type DistributionContextV1=Awaited<ReturnType<typeof distributionContextV1>>;
@@ -80,7 +90,7 @@ function distributionSourceV1(context:DistributionContextV1,localBundle:boolean,
  if(!playground)throw Error("Unknown production playground: "+variant);
  const contribution=loadDevContribution(workspace,playground);
  const site=contribution?.site?JSON.parse(readFileSync(resolveDevContributionFile(workspace,contribution.site,contribution.ownerRoot),"utf8")):undefined;
- const environment={...siteShellEnvironmentV1(site,process.env,contribution?.engines),SEMIO_STATIC_SITE:localBundle?undefined:distributionStaticSiteV1(site)};
+ const environment={...siteShellEnvironmentV1(site,process.env,contribution?.engines),SEMIO_STATIC_SITE:distributionStaticSiteV1(site,process.env.SEMIO_STATIC_SITE,localBundle)};
  const mode=readBuildMode(profile),factories=contribution===undefined?undefined:contribution.browserSessionFactories??[];
  const artifactInputs=distributionArtifactInputsV1(products,mode,environment,factories,contribution?.omitUndeclaredGraph);
  return {contribution,environment,mode,artifactInputs};
@@ -93,9 +103,9 @@ export class BuildScript extends Script {
 
   async run(args:string[]):Promise<void>{await this.buildDistributionV1(args);}
 
-  protected async buildDistributionV1(args:string[],receipts?:Readonly<{generations:NativeSiteGenerationsV1;support:NativeSiteGenerationsV1;pinned?:NativePinnedLocalSiteSourceV1}>):Promise<string|undefined>{
-    const context=await distributionContextV1(this.invocation,args,this.localSite||this.localBundle);
-    const { workspace, root, variant, renderer, profile, catalogRoot, nativeSite }=context;
+  protected async buildDistributionV1(args:string[],receipts?:Readonly<{generations:NativeSiteGenerationsV1;support:NativeSiteGenerationsV1;pinned?:NativePinnedLocalSiteSourceV1}>,selectedCatalog?:string):Promise<string|undefined>{
+    const context=await distributionContextV1(this.invocation,args,this.localSite||this.localBundle,selectedCatalog);
+    const { workspace, root, variant, renderer, profile, catalogRoot, nativeSite, preparedProof }=context;
     if(Boolean(nativeSite)!==Boolean(receipts)||receipts&&!this.localSite)throw Error("Native local-site build requires its issued generation collector");
     const build=async(admission?:ResourceLeaseControl,hold?:AdditionalSiteInputsV1,rows?:readonly DistributionRowV1[]):Promise<string|undefined>=>{
     const {contribution,environment,mode,artifactInputs}=distributionSourceV1(context,this.localBundle,rows);
@@ -110,14 +120,22 @@ export class BuildScript extends Script {
         if (problems.length) throw new Error(`The browser entry does not link (${problems.length}) / Der Browser-Einstieg lässt sich nicht binden:\n${problems.join("\n")}`);
         console.log(`Linked ${modules} modules`);
       }
-      return await buildViteArtifact({...(receipts?{artifactInputScope:(group,body)=>receipts.generations.use(group,body)}:{}),...(hold?{additionalInputs:(control:ResourceLeaseControl,body:(control:ResourceLeaseControl,recheck:()=>Promise<void>)=>Promise<void>)=>hold(control,artifactInputs,body)}:{}),control:admission??scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs, root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, profile === "release" ? contribution.releaseViteConfig ?? contribution.viteConfig : contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: this.localBundle ? `os-dev:local-bundle:${variant}:react` : this.localSite ? `os-dev:local-site:${variant}:react` : `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...environment, SEMIO_BRAND: undefined }), SEMIO_SITE_ENGINES: environment.SEMIO_SITE_ENGINES, SEMIO_STATIC_SITE: this.localSite ? "1" : environment.SEMIO_STATIC_SITE, SEMIO_LOCAL_SITE: this.localSite || this.localBundle ? "1" : undefined, ...(this.localSite || this.localBundle ? { SEMIO_PLUGIN_CATALOG: catalogRoot } : {}), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
+      let published:PublishedArtifactGenerationV1|undefined;
+      const output=await buildViteArtifact({...(mode==="release"&&!this.localSite&&!this.localBundle?{onPublished:async(generation:PublishedArtifactGenerationV1)=>{published=generation;}}:{}),...(receipts?{artifactInputScope:(group,body)=>receipts.generations.use(group,body)}:{}),...(hold?{additionalInputs:(control:ResourceLeaseControl,body:(control:ResourceLeaseControl,recheck:()=>Promise<void>)=>Promise<void>)=>hold(control,artifactInputs,body)}:{}),control:admission??scriptCompilerAdmissionControlV1(this.invocation,"vite:entry",0), invocation: this.invocation, mode: mode, artifactInputs, root, workspace, configLoader: "native", config: contribution ? resolveDevContributionFile(workspace, profile === "release" ? contribution.releaseViteConfig ?? contribution.viteConfig : contribution.viteConfig, contribution.ownerRoot) : join(root, "🏗️builder/🌐️vite/🟦️.ts"), owner: this.localBundle ? `os-dev:local-bundle:${variant}:react` : this.localSite ? `os-dev:local-site:${variant}:react` : `os-dev:${variant}:react`, signal: this.invocation.control.signal, environment: { ...frameworkOsLockedPrefsEnv({ ...environment, SEMIO_BRAND: undefined }), SEMIO_SITE_ENGINES: environment.SEMIO_SITE_ENGINES, SEMIO_STATIC_SITE: this.localSite ? "1" : environment.SEMIO_STATIC_SITE, SEMIO_LOCAL_SITE: this.localSite || this.localBundle ? "1" : undefined, ...(this.localSite || this.localBundle ? { SEMIO_PLUGIN_CATALOG: catalogRoot } : {}), SEMIO_PLUGIN: variant, SEMIO_RENDERER: "react", SEMIO_BUILD_MODE: mode, SEMIO_BRAND: undefined, PLAYGROUND_APP_KIND: undefined } });
+      if(mode==="release"&&!this.localSite&&!this.localBundle){
+        if(!published)throw Error("Published browser generation required");
+        const text=browserArtifactRecordV1(published)+"\n",{readNativeCallerAuthorityV1}=await import("../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+        if(Buffer.byteLength(text)>readNativeCallerAuthorityV1(this.invocation.capabilities).transport.maximumBytes)throw Error("Original browser artifact receipt transport exceeded");
+        await writeOwnedCommandOutputV1(process.stdout,text,scriptCompilerAdmissionControlV1(this.invocation,"vite:browser-artifact-receipt",0));
+      }
+      return output;
     } catch (error) { if (!cancelled) throw error; process.exitCode = cancelled === "SIGINT" ? 130 : 143; }
     finally { process.removeListener("SIGINT", interrupt); process.removeListener("SIGTERM", terminate); }
     };
     if (this.localSite || this.localBundle) {
       const { withLocalSiteSessionV1 } = await import("../../🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts");
       return withLocalSiteSessionV1(workspace, this.invocation, variant, async (session,projection,control) => {
-        if (!this.localSite) return build(control,undefined,projection.playgrounds);
+        if (!this.localSite && !(this.localBundle&&preparedProof)) return build(control,undefined,projection.playgrounds);
         const {selectProductionBrowserComponents}=await import("./🔌️components/🟦️.ts");
         const selected=selectProductionBrowserComponents(session,variant,session.registryPluginId,projection.entries,profile);
         const {withLocalSiteBrowserGroupV1}=await import("../../🔌️plugin/🌐️browser-bundle/🏗️materialization/👓️local-site/🟦️.ts");
@@ -162,7 +180,16 @@ export class LocalSiteBuildScript extends BuildScript {
 }
 
 /** 📦️ Builds the regular bundle from the held isolated local session. */
-export class LocalBundleBuildScript extends BuildScript { protected readonly localBundle = true; }
+export class LocalBundleBuildScript extends BuildScript {
+ protected readonly localBundle = true;
+ /** 📦️ Consumes the exact managed session catalog selected by its caller. */
+ async runWithCatalogV1(args:string[],catalog:string):Promise<void>{
+  const {readOwnedBuildInvocationV1}=await import("../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🟦️.ts");
+  if(args.length!==3||args[1]!=="react"||args[2]!=="release")throw Error("Exact local bundle selection required");
+  readOwnedBuildInvocationV1(this.repoRoot,this.invocation,["dev","browser-build",args[0]!,"release","--local-bundle"]);
+  await this.buildDistributionV1(args,undefined,catalog);
+ }
+}
 
 /** 🧵️ Receives one carried Original and owns its actual finite distribution compiler scope. */
 class CompileScript extends Script {

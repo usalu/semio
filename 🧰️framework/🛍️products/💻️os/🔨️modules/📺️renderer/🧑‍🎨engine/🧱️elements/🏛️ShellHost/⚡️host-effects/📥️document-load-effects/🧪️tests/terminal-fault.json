@@ -1,0 +1,12 @@
+[
+  {
+    "code": "gltf.finding.invalid-document",
+    "message": "invalid document",
+    "expected": "invalid document"
+  },
+  {
+    "code": "turn.demand-exceeds-turn",
+    "message": "turn demand exceeds budget",
+    "expected": "This step needs more than the program can do at once"
+  }
+]

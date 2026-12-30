@@ -16,7 +16,7 @@ pub use layout::Layout;
 
 #[path = "🧱️rooms/🦀️.rs"]
 mod rooms;
-pub use rooms::{category_name, category_number};
+pub use rooms::{category_name, category_number, room_name};
 
 #[path = "📈️diagrams/🦀️.rs"]
 pub mod diagrams;
@@ -103,15 +103,15 @@ live_scene!(pub mod live = Kit<Din16798Kit>);
 pub fn live_scene_of(document: &Din16798Snapshot, report: &CheckReport) -> StructuralScene {
     let revision = projection_kit::revision_of(document, &[], report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &[], view: &ViewOptions::default() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &[], view: &ViewOptions::default() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     LocalizedCopy::new(
-        format!("DIN EN 16798 indoor environment with {} rooms and {} ventilation systems; worst utilisation {:.0} %.", d.zones.len(), d.vent_systems.len(), worst * 100.0),
-        format!("DIN-EN-16798-Raumklima mit {} Räumen und {} Lüftungsanlagen; größte Ausnutzung {:.0} %.", d.zones.len(), d.vent_systems.len(), worst * 100.0),
+        format!("DIN EN 16798 indoor environment with {} and {}; worst utilisation {worst}.", kit::counted(d.zones.len(), "room", "rooms"), kit::counted(d.vent_systems.len(), "ventilation system", "ventilation systems")),
+        format!("DIN-EN-16798-Raumklima mit {} und {}; größte Ausnutzung {worst}.", kit::counted(d.zones.len(), "Raum", "Räumen"), kit::counted(d.vent_systems.len(), "Lüftungsanlage", "Lüftungsanlagen")),
     )
 }
 

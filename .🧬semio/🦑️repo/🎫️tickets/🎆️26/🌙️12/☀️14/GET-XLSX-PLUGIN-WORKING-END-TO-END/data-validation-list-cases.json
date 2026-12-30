@@ -1,0 +1,173 @@
+{
+  "target": "A1",
+  "cases": [
+    {
+      "id": "exact-member",
+      "formula1": "\"Red,Blue\"",
+      "draft": {
+        "kind": "text",
+        "value": "Red"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "accept"
+    },
+    {
+      "id": "unknown-value-stop",
+      "formula1": "\"Red,Blue\"",
+      "draft": {
+        "kind": "text",
+        "value": "Green"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "reject"
+    },
+    {
+      "id": "blank-allowed",
+      "formula1": "\"Red,Blue\"",
+      "draft": {
+        "kind": "blank",
+        "value": null
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "accept"
+    },
+    {
+      "id": "blank-disallowed",
+      "formula1": "\"Red,Blue\"",
+      "draft": {
+        "kind": "blank",
+        "value": null
+      },
+      "allowBlank": false,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    },
+    {
+      "id": "alert-disabled",
+      "formula1": "\"Red,Blue\"",
+      "draft": {
+        "kind": "text",
+        "value": "Green"
+      },
+      "allowBlank": true,
+      "showError": false,
+      "errorStyle": "stop",
+      "expected": "no-alert"
+    },
+    {
+      "id": "warning",
+      "formula1": "\"Red,Blue\"",
+      "draft": {
+        "kind": "text",
+        "value": "Green"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "warning",
+      "expected": "warning"
+    },
+    {
+      "id": "defined-name-source",
+      "formula1": "Options",
+      "draft": {
+        "kind": "text",
+        "value": "Red"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    },
+    {
+      "id": "worksheet-range-source",
+      "formula1": "'Lists'!$A$1:$A$3",
+      "draft": {
+        "kind": "text",
+        "value": "Red"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    },
+    {
+      "id": "dynamic-formula-source",
+      "formula1": "INDIRECT(\"Options\")",
+      "draft": {
+        "kind": "text",
+        "value": "Red"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    },
+    {
+      "id": "external-workbook-source",
+      "formula1": "'[Other.xlsx]Lists'!$A$1:$A$3",
+      "draft": {
+        "kind": "text",
+        "value": "Red"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    },
+    {
+      "id": "case-folding-unverified",
+      "formula1": "\"Red,Blue\"",
+      "draft": {
+        "kind": "text",
+        "value": "red"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    },
+    {
+      "id": "numeric-coercion-unverified",
+      "formula1": "\"1,2\"",
+      "draft": {
+        "kind": "number",
+        "value": 1
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    },
+    {
+      "id": "embedded-quote-unverified",
+      "formula1": "\"Red,\"\"Blue\"\"\"",
+      "draft": {
+        "kind": "text",
+        "value": "\"Blue\""
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    },
+    {
+      "id": "over-limit",
+      "formula1": "\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+      "draft": {
+        "kind": "text",
+        "value": "x"
+      },
+      "allowBlank": true,
+      "showError": true,
+      "errorStyle": "stop",
+      "expected": "indeterminate"
+    }
+  ]
+}

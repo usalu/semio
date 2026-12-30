@@ -35,6 +35,42 @@ pub struct Gap {
     pub diameter_m: f64,
 }
 
+/// 🧵️ The tension force [N] of the slab bars over each support of the designed span. The studs between that support and the span middle carry it in addition to the concrete force of the span moment (EN 1994-1-1, 6.6.2.2); on a cantilever all studs up to the free end carry it. The studs of the neighbouring span (`neighbour_m`) anchor the same bars on the other side of the support.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SupportForces {
+    pub left_n: f64,
+    pub right_n: f64,
+    pub cantilever: bool,
+    pub neighbour_m: f64,
+}
+
+impl SupportForces {
+    /// 🧵️ The force beside the left (`true`) or right end of the span.
+    pub fn of(&self, left: bool) -> f64 {
+        if left { self.left_n } else { self.right_n }
+    }
+
+    /// 🧵️ The larger of both forces.
+    pub fn largest_n(&self) -> f64 {
+        self.left_n.max(self.right_n)
+    }
+}
+
+/// 🧵️ The bar forces A_s·f_sd over the supports of `beam` for the steel strength `f_y_pa`, at most the plastic force of the steel section that balances them.
+pub fn support_forces(beam: &CompositeBeam, f_y_pa: f64, annex: AnnexChoice) -> SupportForces {
+    if !beam.has_hogging() {
+        return SupportForces::default();
+    }
+    let params = AnnexParams::for_annex(annex);
+    let position = cat::span_position(beam.support);
+    let layout = cat::continuous::Layout::of(position, beam.span_m, beam.adjacent_span_m);
+    let half = beam.spacing_m / 2.0;
+    let width = cat::effective_width_m(cat::le_over_support_m(beam.support, beam.span_m, beam.neighbour_span_m()), 0.0, half, half, false);
+    let bars = (beam.as_hogging_m2_per_m * width * cat::constants::REBAR_FSK / params.gamma_s).min(crate::part_1_1::isection(&beam.steel).area() * f_y_pa / params.gamma_m0).max(0.0);
+    let at = |internal: bool| if internal { bars } else { 0.0 };
+    SupportForces { left_n: at(layout.internal_left(layout.own)), right_n: at(layout.internal_right(layout.own)), cantilever: position == cat::SpanPosition::Cantilever, neighbour_m: beam.neighbour_span_m() }
+}
+
 /// 🔩️ The studs of one beam, ascending in `x_m`, with the designed span they are checked against.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BeamStuds {
@@ -47,8 +83,20 @@ pub struct BeamStuds {
 pub fn resistance_of(beam: &CompositeBeam, stud: &Stud, n_r: u32, params: &AnnexParams) -> (f64, f64, f64, f64) {
     let (p1, p2, p) = cat::stud_resistance_n(stud.diameter_m, stud.height_m, stud.f_u_pa, beam.concrete_f_ck_pa, beam.concrete_e_cm_pa, params.gamma_v);
     let sh = &beam.sheeting;
-    let k = cat::sheeting_reduction(sh.height_m, sh.rib_width_m, stud.height_m, stud.diameter_m, sh.thickness_m, n_r.max(1), sh.ribs_parallel_to_beam).unwrap_or(0.0);
+    let k = cat::sheeting_reduction(sh.height_m, sh.rib_width_m, stud.height_m, n_r.max(1), sh.ribs_parallel_to_beam, cat::kt_max_of(stud.diameter_m, sh.thickness_m, n_r.max(1))).unwrap_or(0.0);
     (p1, p2, k, p * k)
+}
+
+/// 🔩️ The bounds k_t,max of studs welded through the sheeting and of studs in holes, where a stud of `beam` counts with more than the second one.
+pub fn fixing_matters(studs: &[Stud], beam: &CompositeBeam) -> Option<(f64, f64)> {
+    let sh = &beam.sheeting;
+    if sh.height_m <= 1e-9 || sh.ribs_parallel_to_beam {
+        return None;
+    }
+    studs.iter().filter(|stud| stud.beam_id == beam.id).find_map(|stud| {
+        let [welded, holes] = [cat::kt_max_of(stud.diameter_m, sh.thickness_m, 1), cat::kt_max(sh.thickness_m, 1, false)];
+        cat::sheeting_reduction(sh.height_m, sh.rib_width_m, stud.height_m, 1, false, welded).filter(|counted| *counted > holes + 1e-9).map(|_| (welded, holes))
+    })
 }
 
 /// 🔩️ The studs `studs` of `beam` (rows of other beams are ignored) with their resistances.
@@ -127,6 +175,47 @@ impl BeamStuds {
         self.half_resistance_n(true).min(self.half_resistance_n(false))
     }
 
+    /// 🔩️ The resistance the weaker half keeps for the concrete force of the span moment once the studs carry the bar forces over the supports; the span moment of a cantilever is not carried by studs.
+    pub fn span_capacity_n(&self, supports: &SupportForces) -> f64 {
+        if supports.cantilever {
+            return self.capacity_n();
+        }
+        [true, false].map(|left| self.half_resistance_n(left) - supports.of(left)).into_iter().fold(f64::INFINITY, f64::min).max(0.0)
+    }
+
+    /// ⚖️ The force to transfer and the resistance of the governing part of the span: the half with the larger ratio for the concrete force `nc_req_n` and the bar force of its support, or the whole cantilever for its bar force.
+    pub fn governing_transfer_n(&self, nc_req_n: f64, supports: &SupportForces) -> (f64, f64) {
+        if supports.cantilever {
+            return (supports.largest_n(), self.half_resistance_n(true) + self.half_resistance_n(false));
+        }
+        let [left, right] = [true, false].map(|left| (nc_req_n + supports.of(left), self.half_resistance_n(left)));
+        if right.0 * left.1 > left.0 * right.1 || (right.0 * left.1 == left.0 * right.1 && right.1 < left.1) { right } else { left }
+    }
+
+    /// 📍️ The half of the neighbouring span beside the left (`true`) or right support.
+    fn beyond(&self, supports: &SupportForces, left: bool) -> (f64, f64) {
+        let reach = supports.neighbour_m / 2.0;
+        if left { (self.origin_m - reach, self.origin_m) } else { (self.end_m(), self.end_m() + reach) }
+    }
+
+    /// 🔩️ The bar force and the resistance of the studs on the other side of every support with a hogging moment, from the entered studs of the neighbouring span up to its middle.
+    pub fn beyond_supports_n(&self, supports: &SupportForces) -> Vec<(bool, f64, f64)> {
+        [true, false]
+            .into_iter()
+            .filter(|left| supports.of(*left) > 0.0)
+            .map(|left| {
+                let (lo, hi) = self.beyond(supports, left);
+                (left, supports.of(left), self.outside_span().filter(|row| row.x_m >= lo - EDGE_EPSILON_M && row.x_m <= hi + EDGE_EPSILON_M).map(|row| row.p_rd_n).sum())
+            })
+            .collect()
+    }
+
+    /// 📍️ The middle of the widest gap on the other side of the left (`true`) or right support.
+    pub fn next_position_beyond(&self, supports: &SupportForces, left: bool) -> f64 {
+        let (lo, hi) = self.beyond(supports, left);
+        widest_gap_middle(self.outside_span().map(|row| row.x_m).filter(|x| *x >= lo && *x <= hi), lo, hi)
+    }
+
     /// 🔢️ The studs of the weaker half of the span (a stud on the middle counts half in each half).
     pub fn half_count(&self) -> f64 {
         let count = |left: bool| self.in_span().map(|r| self.weight(r, left)).sum::<f64>();
@@ -167,18 +256,21 @@ impl BeamStuds {
         out
     }
 
-    /// 📍️ The position of the next stud to insert: the span middle when both halves are equally strong (a stud there adds half its resistance to each half, one in a single half would leave the weaker half equal), otherwise the middle of the widest gap of the weaker half, or the middle of that half when it holds no stud.
+    /// 📍️ [`Self::next_position_beside`] for a span without bar forces over its supports.
     pub fn next_position_m(&self) -> f64 {
-        let (left_n, right_n) = (self.half_resistance_n(true), self.half_resistance_n(false));
-        if (left_n - right_n).abs() <= 1e-9 * left_n.max(right_n) {
+        self.next_position_beside(&SupportForces::default())
+    }
+
+    /// 📍️ The position of the next stud to insert. Equally strong halves take it on the span middle, where it adds half its resistance to each, as long as no stud stands there: studs at one place reduce each other, and more than two per rib count nothing. Otherwise it goes into the middle of the widest gap of the half that keeps less resistance beside its bar force, or the middle of that half when it holds no stud.
+    pub fn next_position_beside(&self, supports: &SupportForces) -> f64 {
+        let [left_n, right_n] = [true, false].map(|left| self.half_resistance_n(left) - supports.of(left));
+        let taken = self.in_span().any(|row| (row.x_m - self.mid_m()).abs() <= STATION_TOLERANCE_M);
+        if !taken && (left_n - right_n).abs() <= 1e-9 * left_n.abs().max(right_n.abs()) {
             return self.mid_m();
         }
         let left = left_n <= right_n;
         let (lo, hi) = if left { (self.origin_m, self.mid_m()) } else { (self.mid_m(), self.end_m()) };
-        let mut xs: Vec<f64> = self.in_span().filter(|r| self.weight(r, left) > 0.0).map(|r| r.x_m.clamp(lo, hi)).collect();
-        xs.insert(0, lo);
-        xs.push(hi);
-        xs.windows(2).map(|w| (w[1] - w[0], (w[0] + w[1]) / 2.0)).fold((-1.0, (lo + hi) / 2.0), |best, g| if g.0 > best.0 { g } else { best }).1
+        widest_gap_middle(self.in_span().filter(|r| self.weight(r, left) > 0.0).map(|r| cat::within(r.x_m, lo, hi)), lo, hi)
     }
 
     /// 🧱️ The cells of the stations of each half of the span: a cell reaches from the middle of the gap to the previous station to the middle of the gap to the next one, the outer cells reach the support and the span middle; a station on the middle is a member of the last cell of the left and of the first cell of the right half with half its resistance.
@@ -195,7 +287,7 @@ impl BeamStuds {
                     _ => stations.push(vec![(k, i)]),
                 }
             }
-            let xs: Vec<f64> = stations.iter().map(|s| self.rows[s[0].1].x_m.clamp(lo, hi)).collect();
+            let xs: Vec<f64> = stations.iter().map(|s| cat::within(self.rows[s[0].1].x_m, lo, hi)).collect();
             for (j, station) in stations.iter().enumerate() {
                 let a = if j == 0 { lo } else { (xs[j - 1] + xs[j]) / 2.0 };
                 let b = if j + 1 == xs.len() { hi } else { (xs[j] + xs[j + 1]) / 2.0 };
@@ -219,6 +311,12 @@ impl BeamStuds {
         }
         out
     }
+}
+
+/// 📍️ The middle of the widest gap the ascending positions `xs` leave between `lo` and `hi`.
+fn widest_gap_middle(xs: impl Iterator<Item = f64>, lo: f64, hi: f64) -> f64 {
+    let xs: Vec<f64> = std::iter::once(lo).chain(xs).chain([hi]).collect();
+    xs.windows(2).map(|w| (w[1] - w[0], (w[0] + w[1]) / 2.0)).fold((-1.0, (lo + hi) / 2.0), |best, g| if g.0 > best.0 { g } else { best }).1
 }
 
 /// 🧱️ The cell of one stud station in one half of the span.
@@ -323,13 +421,66 @@ mod tests {
     }
 
     #[test]
-    fn the_next_stud_goes_into_the_widest_gap_of_the_weaker_half() {
+    fn the_next_stud_goes_into_the_widest_gap_of_the_weaker_half_or_the_middle_of_equal_halves() {
         let beam = beam();
         let origin = of(&beam, &[], AnnexChoice::En).origin_m;
         let span = beam.span_m;
-        let studs = vec![stud("a", origin + 0.1 * span), stud("b", origin + 0.2 * span), stud("c", origin + 0.7 * span), stud("d", origin + 0.8 * span)];
+        let mut studs = vec![stud("a", origin + 0.1 * span), stud("b", origin + 0.2 * span), stud("c", origin + 0.7 * span), stud("d", origin + 0.8 * span), stud("e", origin + 0.9 * span)];
         assert!((of(&beam, &studs, AnnexChoice::En).next_position_m() - (origin + 0.35 * span)).abs() < 1e-9);
-        assert!((of(&beam, &[], AnnexChoice::En).next_position_m() - (origin + 0.25 * span)).abs() < 1e-9);
+        studs.pop();
+        for equal in [studs.as_slice(), &[]] {
+            assert!((of(&beam, equal, AnnexChoice::En).next_position_m() - (origin + 0.5 * span)).abs() < 1e-9);
+        }
+    }
+
+    #[test]
+    fn studs_inserted_one_after_another_never_share_a_place_and_strengthen_both_halves() {
+        let beam = beam();
+        let origin = of(&beam, &[], AnnexChoice::En).origin_m;
+        let mut studs = vec![stud("m", origin + beam.span_m / 2.0)];
+        let mut strongest = of(&beam, &studs, AnnexChoice::En).capacity_n();
+        for round in 0..20 {
+            for step in 0..2 {
+                let x = of(&beam, &studs, AnnexChoice::En).next_position_m();
+                assert!(studs.iter().all(|s| (s.x_m - x).abs() > STATION_TOLERANCE_M), "{x}");
+                studs.push(stud(&format!("n{round}-{step}"), x));
+            }
+            let capacity = of(&beam, &studs, AnnexChoice::En).capacity_n();
+            assert!(capacity > strongest, "{round}: {capacity} {strongest}");
+            strongest = capacity;
+        }
+    }
+
+    /// 🧵️ Bars of 5 cm²/m at 500 MPa / 1.15 over an effective width of 2·min(0.25·(8 + 8)/8, 1.5) = 1 m pull with 217.39 kN; only the end beside the support carries them, on a cantilever all studs.
+    #[test]
+    fn the_bars_over_a_support_load_the_studs_beside_it() {
+        use semio_s_artifact_norm_en1994_model::SupportCondition;
+        let mut beam = beam();
+        (beam.span_m, beam.adjacent_span_m, beam.spacing_m, beam.as_hogging_m2_per_m) = (8.0, 0.0, 3.0, 5.0e-4);
+        let force = 5.0e-4 * 500e6 / 1.15;
+        let mut at = |support| {
+            beam.support = support;
+            support_forces(&beam, 355e6, AnnexChoice::En)
+        };
+        assert_eq!(at(SupportCondition::SimplySupported), SupportForces::default());
+        let end = at(SupportCondition::EndSpan);
+        assert!(end.left_n == 0.0 && (end.right_n - force).abs() < 1e-6 * force);
+        let interior = at(SupportCondition::InteriorSpan);
+        assert!((interior.left_n - force).abs() < 1e-6 * force && interior.left_n == interior.right_n);
+        let cantilever = at(SupportCondition::Cantilever);
+        assert!(cantilever.cantilever && cantilever.left_n > 0.0);
+        beam.support = SupportCondition::EndSpan;
+        let origin = of(&beam, &[], AnnexChoice::En).origin_m;
+        let set = of(&beam, &[stud("l", origin + 2.0), stud("r", origin + 6.0)], AnnexChoice::En);
+        let p = set.rows[0].p_rd_n;
+        assert_eq!(set.governing_transfer_n(1e5, &end), (1e5 + end.right_n, p));
+        assert_eq!(set.span_capacity_n(&end), (p - end.right_n).max(0.0));
+        assert_eq!(set.governing_transfer_n(0.0, &cantilever), (cantilever.left_n, 2.0 * p));
+        assert!(set.next_position_beside(&end) > origin + 4.0);
+        assert_eq!(set.beyond_supports_n(&end), [(false, end.right_n, 0.0)]);
+        let across = of(&beam, &[stud("l", origin + 2.0), stud("r", origin + 6.0), stud("n", origin + 9.0), stud("far", origin + 13.0)], AnnexChoice::En);
+        assert_eq!(across.beyond_supports_n(&end), [(false, end.right_n, p)], "the neighbouring span counts up to its middle");
+        assert_eq!(across.next_position_beyond(&end, false), origin + 10.5);
     }
 
     #[test]

@@ -1,0 +1,50 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -267,6 +267,7 @@
+     input: { label: { normal: "Eingang", beginner: "Eingang" } },
+     output: { label: { normal: "Ausgang", beginner: "Ausgang" } },
+     waitingFor: { label: { normal: "wartet auf", beginner: "wartet noch auf" } },
++    peerSelected: { label: { normal: "{{count}} ausgewählt", beginner: "{{count}} ausgewählt" } },
+     unconnected: { label: { normal: "nicht verbunden", beginner: "nicht verbunden" } },
+     previousEntries: { label: { normal: "Vorherige Einträge", beginner: "Vorherige Einträge" } },
+     nextEntries: { label: { normal: "Nächste Einträge", beginner: "Nächste Einträge" } },
+@@ -625,6 +626,7 @@
+     input: { label: { normal: "input", beginner: "input" } },
+     output: { label: { normal: "output", beginner: "output" } },
+     waitingFor: { label: { normal: "waiting for", beginner: "still waiting for" } },
++    peerSelected: { label: { normal: "{{count}} selected", beginner: "{{count}} selected" } },
+     unconnected: { label: { normal: "not connected", beginner: "not connected" } },
+     previousEntries: { label: { normal: "Previous entries", beginner: "Previous entries" } },
+     nextEntries: { label: { normal: "Next entries", beginner: "Next entries" } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -694,6 +694,7 @@
+       readonly cut: UiLabelValue;
+       readonly paste: UiLabelValue;
+       readonly tidySelection: UiLabelValue;
++      readonly peerSelected: UiLabelValue;
+       readonly waitingFor: UiLabelValue;
+       readonly editInput: UiLabelValue;
+       readonly resetInput: UiLabelValue;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -193,6 +193,10 @@
+   useEffect(() => setClient(true), []);
+   return client;
+ };
++
++function PresencePeerSelection({ count }: { readonly count: number }) {
++  return <span>{useLabel("ui.nodeGraph.peerSelected", { count })}</span>;
++}
+ 
+ export function PresencePeersOverlay({ peers }: { readonly peers: readonly PresencePeer[] }) {
+   if (peers.length === 0) return null;
+@@ -201,7 +205,7 @@
+       {peers.map((peer) => (
+         <SharedBorderRowCell key={peer.clientId} className="justify-between gap-2 text-muted-foreground">
+           <span className="truncate font-medium text-foreground">{peer.name}</span>
+-          <span>{peer.selectionCount} selected</span>
++          <PresencePeerSelection count={peer.selectionCount} />
+         </SharedBorderRowCell>
+       ))}
+     </SharedBorderRow>

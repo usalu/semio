@@ -177,7 +177,7 @@
       {
         "id": "foundation-1",
         "patch": {
-          "jointId": "member-b1-alt",
+          "jointId": "joint-w1",
           "label": null,
           "blockLength": null,
           "blockWidth": null,
@@ -231,7 +231,7 @@
     "moved": [],
     "modified": []
   },
-"fastenedJoints": {
+  "fastenedJoints": {
     "removed": [],
     "inserted": [],
     "moved": [],

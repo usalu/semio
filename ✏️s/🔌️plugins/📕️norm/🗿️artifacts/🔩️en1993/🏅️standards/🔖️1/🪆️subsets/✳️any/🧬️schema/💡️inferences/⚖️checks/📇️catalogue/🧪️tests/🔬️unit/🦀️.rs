@@ -49,6 +49,17 @@ entry_tests! {
 }
 
 #[test]
+fn every_entry_input_has_a_vocabulary_row_and_a_valid_example() {
+    for entry in En1993Cases::entries() {
+        let missing: Vec<&str> = entry.inputs.iter().copied().filter(|key| design_case::spec::<En1993Cases>(entry.id, key).is_none()).collect();
+        assert!(missing.is_empty(), "{}: {missing:?}", entry.id);
+        let case = design_case::seed::<En1993Cases>(&entry, "case-vocabulary");
+        assert_eq!(case.values.numbers.len() + case.values.texts.len(), entry.inputs.len(), "{}: every input has an example", entry.id);
+        assert!(design_case::issues::<En1993Cases>(&entry, &case.values).is_empty(), "{}", entry.id);
+    }
+}
+
+#[test]
 fn closed_stringer_table_8_8_fatigue() {
     use semio_s_plugin_norm_compliance::CheckStatus;
     use std::collections::BTreeMap;
@@ -64,13 +75,13 @@ fn closed_stringer_table_8_8_fatigue() {
         let results = evaluate_design_case(&case, AnnexChoice::En);
         if expected.is_empty() {
             assert_eq!(results.len(), 1, "{id}");
-            assert_eq!(results[0].status, CheckStatus::NotApplicable, "{id}");
+            assert_eq!(results[0].status, CheckStatus::UnverifiedBasis, "{id}");
             continue;
         }
         assert_eq!(results.len(), expected.len(), "{id}");
         for (actual, (demand, capacity, status)) in results.iter().zip(expected) {
-            assert_eq!(actual.clause.section, "8", "{id}");
-            assert_eq!(actual.status, if status == "pass" { CheckStatus::Pass } else { CheckStatus::Fail }, "{id}");
+            assert_eq!(actual.clause.section, entry.clause, "{id}");
+            assert_eq!(actual.status, if status == "pass" { CheckStatus::UnverifiedBasis } else { CheckStatus::Fail }, "{id}");
             assert!((actual.computed.value / 1e6 - demand).abs() < 1e-9, "{id}");
             assert!((actual.limit.value / 1e6 - capacity).abs() < 1e-9, "{id}");
         }
@@ -94,14 +105,14 @@ fn open_stringer_table_8_9_fatigue() {
         let results = evaluate_design_case(&case, AnnexChoice::En);
         if expected.is_empty() {
             assert_eq!(results.len(), 1, "{id}");
-            assert_eq!(results[0].status, CheckStatus::NotApplicable, "{id}");
+            assert_eq!(results[0].status, CheckStatus::UnverifiedBasis, "{id}");
             continue;
         }
         assert_eq!(results.len(), expected.len(), "{id}");
         for (actual, (demand, capacity, status)) in results.iter().zip(expected) {
             let scale = if actual.computed.kind == QuantityKind::Stress { 1e6 } else { 1.0 };
-            assert_eq!(actual.clause.section, "8", "{id}");
-            assert_eq!(actual.status, if status == "pass" { CheckStatus::Pass } else { CheckStatus::Fail }, "{id}");
+            assert_eq!(actual.clause.section, entry.clause, "{id}");
+            assert_eq!(actual.status, if status == "pass" { CheckStatus::UnverifiedBasis } else { CheckStatus::Fail }, "{id}");
             assert!((actual.computed.value / scale - demand).abs() < 1e-9, "{id}");
             assert!((actual.limit.value / scale - capacity).abs() < 1e-9, "{id}");
         }
@@ -117,9 +128,9 @@ fn runway_table_8_10_categories_and_applicability() {
     let document: serde_json::Value = serde_json::from_str(fixture).expect("Table 8.10 fixture");
     let entry = design_case::entry::<En1993Cases>("C93-18").expect("entry");
     let status = |value: &str| match value {
-        "pass" => CheckStatus::Pass,
+        "pass" => CheckStatus::UnverifiedBasis,
         "fail" => CheckStatus::Fail,
-        "not-applicable" => CheckStatus::NotApplicable,
+        "unverified" => CheckStatus::UnverifiedBasis,
         _ => panic!("unknown fixture status {value}"),
     };
 
@@ -135,7 +146,7 @@ fn runway_table_8_10_categories_and_applicability() {
         }
         let results = evaluate_design_case(&case, AnnexChoice::En);
         assert_eq!(results[0].status, status(&fatigue_status), "{detail}");
-        assert_eq!(results[0].clause.section, "8", "{detail}");
+        assert_eq!(results[0].clause.section, entry.clause, "{detail}");
         let (Some(demand), Some(capacity)) = (demand, capacity) else {
             assert_eq!(results.len(), 1, "{detail}");
             continue;
@@ -152,13 +163,13 @@ fn runway_table_8_10_categories_and_applicability() {
 }
 
 #[test]
-fn a_missing_input_is_a_single_not_applicable_result() {
+fn a_missing_input_is_a_single_open_result() {
     let entry = design_case::entry::<En1993Cases>("C93-01").expect("entry");
     let mut case = design_case::seed::<En1993Cases>(&entry, "case-gap");
     case.values.numbers.remove("p_plate");
     let results = evaluate_design_case(&case, AnnexChoice::En);
     assert_eq!(results.len(), 1);
-    assert_eq!(results[0].status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable);
+    assert_eq!(results[0].status, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
 }
 
 #[test]
@@ -176,7 +187,7 @@ fn edited_case_rows_reach_the_plate_evaluator() {
     row.numbers.retain(|number| number.id != "p_plate");
     let incomplete = evaluate_design_case(&DesignCase::from(&row), AnnexChoice::En);
     assert_eq!(incomplete.len(), 1);
-    assert_eq!(incomplete[0].status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable);
+    assert_eq!(incomplete[0].status, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
 }
 
 #[test]
@@ -187,7 +198,11 @@ fn the_demo_cases_cover_every_entry_once() {
     assert_eq!(entries.len(), ENTRIES.len());
     for (row, entry) in rows.iter().zip(&entries) {
         assert_eq!(row.entry_id, entry.id);
-        assert!(!evaluate_design_case(&DesignCase::from(row), AnnexChoice::De).is_empty());
+        for annex in [AnnexChoice::En, AnnexChoice::De] {
+            let results = evaluate_design_case(&DesignCase::from(row), annex);
+            assert!(!results.is_empty());
+            assert!(results.iter().all(|r| r.status != semio_s_plugin_norm_compliance::CheckStatus::Pass), "{}: numbers without a registry entry never pass", row.entry_id);
+        }
     }
 }
 
@@ -235,6 +250,9 @@ fn verify_member_fatigue_fixture(entry_id: &str, source: &str) {
     for row in fixture["cases"].as_array().expect("cases") {
         let (id, choices, values, expected): MemberCase = serde_json::from_value(row.clone()).expect("fixture row");
         let mut case = design_case::seed::<En1993Cases>(&entry, &id);
+        let specs = design_case::declared::<En1993Cases>(&entry);
+        let outside = |key: &str, value: f64| value < 0.0 || specs.iter().find(|spec| spec.key == key).and_then(|spec| spec.range).is_some_and(|(least, most)| value < least || value > most);
+        let refused = if values.iter().any(|(key, value)| outside(key, *value)) { CheckStatus::Fail } else { CheckStatus::UnverifiedBasis };
         for (key, value) in choices {
             case.values.texts.insert(key, value);
         }
@@ -244,7 +262,7 @@ fn verify_member_fatigue_fixture(entry_id: &str, source: &str) {
         let results = evaluate_design_case(&case, AnnexChoice::En);
         if expected.is_empty() {
             assert_eq!(results.len(), 1, "{id}");
-            assert_eq!(results[0].status, CheckStatus::NotApplicable, "{id}");
+            assert_eq!(results[0].status, refused, "{id}: a number below zero or outside its declared range is an input error, everything else leaves the check open");
             continue;
         }
         assert_eq!(results.len(), expected.len(), "{id}");
@@ -252,7 +270,7 @@ fn verify_member_fatigue_fixture(entry_id: &str, source: &str) {
             let scale = if actual.computed.kind == semio_s_plugin_norm_compliance::QuantityKind::Stress { 1e6 } else { 1.0 };
             assert!((actual.computed.value / scale - demand).abs() < 1e-9, "{id}");
             assert!((actual.limit.value / scale - capacity).abs() < 1e-9, "{id}");
-            assert_eq!(actual.status, if status == "pass" { CheckStatus::Pass } else { CheckStatus::Fail }, "{id}");
+            assert_eq!(actual.status, if status == "pass" { CheckStatus::UnverifiedBasis } else { CheckStatus::Fail }, "{id}");
         }
     }
 }
@@ -281,4 +299,54 @@ fn single_angle_one_leg_net_section_vectors() {
         if c[11] == "-" { assert_eq!(result.status, CheckStatus::UnverifiedBasis, "{}", c[0]); }
         else { assert!((result.limit.value - c[11].parse::<f64>().unwrap()).abs() < 1e-6, "{}", c[0]); }
     }
+}
+
+#[test]
+fn every_refusal_names_the_input_to_correct_in_both_languages() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../📇️catalogue/🧪️tests/refusals.json")).expect("refusal fixture");
+    let mut wrong = Vec::new();
+    for row in fixture["cases"].as_array().expect("cases") {
+        let id = row["entry"].as_str().expect("entry");
+        let entry = ENTRIES.iter().find(|entry| entry.id == id).expect("catalogue entry");
+        let mut case = design_case::seed::<En1993Cases>(&case_entry(entry), "refused");
+        for (key, value) in row["set"].as_object().expect("set") {
+            match value {
+                serde_json::Value::Number(number) => drop(case.values.numbers.insert(key.clone(), number.as_f64().expect("number"))),
+                serde_json::Value::String(text) => drop(case.values.texts.insert(key.clone(), text.clone())),
+                _ => {
+                    case.values.numbers.remove(key);
+                    case.values.texts.remove(key);
+                }
+            }
+        }
+        let Some(refusal) = (entry.eval)(&Inputs(&case)).err() else {
+            wrong.push(format!("{row}: not refused"));
+            continue;
+        };
+        let fields: Vec<&str> = row["fields"].as_array().expect("fields").iter().filter_map(|field| field.as_str()).collect();
+        let copy = refusal.copy::<En1993Cases>(id);
+        let says = |text: &str, key: &str| row[key].as_str().map_or(true, |part| text.contains(part));
+        if Some(refusal.code) != row["code"].as_str() || refusal.fields != fields || copy.en == copy.de || copy.de.contains('{') || !says(&copy.en, "en") || !says(&copy.de, "de") {
+            wrong.push(format!("{row}: {refusal}; {} / {}", copy.en, copy.de));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn a_refused_fire_or_thermal_case_shows_the_refusal_itself() {
+    for (id, key, value, said) in [("C93-34", "thermal_width", -1.0, "Länge in x-Richtung"), ("C93-35", "restrained_rate", 51.0, "2 und 50 K/min"), ("C93-36", "flux_bar_section", 9.0, "Bemessungsprofilfaktor")] {
+        let entry = design_case::entry::<En1993Cases>(id).expect("catalogue entry");
+        let mut case = design_case::seed::<En1993Cases>(&entry, "refused");
+        case.values.numbers.insert(key.into(), value);
+        let rows = En1993Cases::evaluate(&entry, AnnexChoice::De, &case);
+        assert_eq!(rows.len(), 1, "{id}");
+        assert!(rows[0].explanation.de.contains(said), "{id}: {}", rows[0].explanation.de);
+        assert_eq!(rows[0].remedies[0].target.path, format!("cases[id=refused].numbers[id={key}].value"), "{id}");
+    }
+}
+
+#[test]
+fn every_refused_row_reads_in_both_languages_and_names_an_input() {
+    semio_s_plugin_norm_compliance::refusal::law::assert_refusals_are_bilingual_and_name_an_input::<En1993Cases>();
 }

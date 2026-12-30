@@ -1,0 +1,58 @@
+{
+  "owners": [
+    "writer",
+    "base_tracks",
+    "stream_ids",
+    "frame_notes"
+  ],
+  "cases": [
+    {
+      "id": "admitted",
+      "admit": true,
+      "refuse": false,
+      "location": "remnant"
+    },
+    {
+      "id": "denied",
+      "admit": false,
+      "refuse": false,
+      "location": "job"
+    },
+    {
+      "id": "unsupported",
+      "admit": true,
+      "refuse": true,
+      "location": "job"
+    },
+    {
+      "id": "no-work",
+      "admit": false,
+      "refuse": false,
+      "location": "job"
+    },
+    {
+      "id": "idle-admitted",
+      "admit": true,
+      "refuse": false,
+      "location": "remnant"
+    },
+    {
+      "id": "idle-denied",
+      "admit": false,
+      "refuse": false,
+      "location": "job"
+    },
+    {
+      "id": "idle-unsupported",
+      "admit": true,
+      "refuse": true,
+      "location": "job"
+    },
+    {
+      "id": "idle-no-work",
+      "admit": false,
+      "refuse": false,
+      "location": "job"
+    }
+  ]
+}

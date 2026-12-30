@@ -212,3 +212,39 @@ async fn dangling_reference_errors_rather_than_fabricating() {
     let result = ::semio_framework_async::poll::resolve_ready(SemioBrepToStep::serialize(&snap));
     assert!(result.is_err(), "an edge referencing a nonexistent vertex must error, not silently drop the edge");
 }
+
+
+#[semio_framework_async_macros::async_test]
+async fn nonunit_line_vector_survives_step_round_trip() {
+    let mut original = full_vocabulary_snapshot();
+    if let BrepCurve::Line { direction, .. } = &mut original.edges[0].curve {
+        *direction = SemioPoint3 { x: 6.0, y: 8.0, z: 0.0 };
+    } else { panic!("expected line"); }
+    let step = ::semio_framework_async::poll::resolve_ready(SemioBrepToStep::serialize(&original)).expect("serialize");
+    let result = ::semio_framework_async::poll::resolve_ready(SemioBrepFromStep::deserialize(&step)).expect("deserialize");
+    let direction = result.edges.iter().find_map(|edge| match &edge.curve { BrepCurve::Line { direction, .. } => Some(direction), _ => None }).expect("line");
+    assert!((direction.x - 6.0).abs() < 1e-12);
+    assert!((direction.y - 8.0).abs() < 1e-12);
+    assert_eq!(direction.z, 0.0);
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn zero_line_vector_is_not_exported() {
+    let mut snapshot = full_vocabulary_snapshot();
+    if let BrepCurve::Line { direction, .. } = &mut snapshot.edges[0].curve { *direction = SemioPoint3::default(); } else { panic!("expected line"); }
+    assert!(::semio_framework_async::poll::resolve_ready(SemioBrepToStep::serialize(&snapshot)).is_err());
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn nonunit_plane_axis_round_trips_as_unit_direction() {
+    let mut snapshot = full_vocabulary_snapshot();
+    if let BrepSurface::Plane { normal, .. } = &mut snapshot.faces[0].surface { *normal = SemioPoint3 { x: 3.0, y: 4.0, z: 0.0 }; } else { panic!("expected plane"); }
+    let step = ::semio_framework_async::poll::resolve_ready(SemioBrepToStep::serialize(&snapshot)).expect("serialize");
+    let result = ::semio_framework_async::poll::resolve_ready(SemioBrepFromStep::deserialize(&step)).expect("deserialize");
+    let normal = result.faces.iter().find_map(|face| match &face.surface { BrepSurface::Plane { normal, .. } => Some(normal), _ => None }).expect("plane");
+    assert!((normal.x - 0.6).abs() < 1e-12);
+    assert!((normal.y - 0.8).abs() < 1e-12);
+    assert_eq!(normal.z, 0.0);
+}

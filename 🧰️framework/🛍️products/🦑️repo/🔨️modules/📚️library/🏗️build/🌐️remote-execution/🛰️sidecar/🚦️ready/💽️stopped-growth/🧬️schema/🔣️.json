@@ -1,0 +1,48 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "description": "EN: What a readiness stage that its supervisor stopped teaches about the disk it needs, and which disk refusals stay visible while the worker is ready. DE: Was eine von ihrem Aufseher gestoppte Bereitschaftsstufe über ihren Plattenbedarf lehrt, und welche Plattenabsagen sichtbar bleiben, während der Worker bereit ist.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "outcome": "interrupted",
+    "reason": "cancel",
+    "keptRefusals": [
+     "disk-short"
+    ]
+   }
+  },
+  "Run": {
+   "type": "object",
+   "required": [
+    "stage",
+    "outcome"
+   ],
+   "properties": {
+    "stage": {
+     "type": "string"
+    },
+    "outcome": {
+     "type": "string"
+    },
+    "growthMegabytes": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "stopBy": {
+     "type": "object",
+     "required": [
+      "reason"
+     ],
+     "properties": {
+      "reason": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

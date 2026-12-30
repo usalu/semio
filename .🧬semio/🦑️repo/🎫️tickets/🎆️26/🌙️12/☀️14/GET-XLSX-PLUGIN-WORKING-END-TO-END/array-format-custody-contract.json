@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:semio:xlsx:array-format-custody:draft",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "firstRow",
+    "firstColumn",
+    "lastRow",
+    "lastColumn",
+    "cells",
+    "rows",
+    "worksheet"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "firstRow": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "lastRow": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "firstColumn": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16383
+    },
+    "lastColumn": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16383
+    },
+    "cells": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16384,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "column",
+          "state"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16383
+          },
+          "state": {
+            "oneOf": [
+              {
+                "const": "absent"
+              },
+              {
+                "const": "inherit"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "explicit"
+                ],
+                "properties": {
+                  "explicit": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$",
+                    "maxLength": 1048576
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16384,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "row",
+          "keep"
+        ],
+        "properties": {
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
+          },
+          "keep": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "worksheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "partPath",
+        "nodePath",
+        "namespaceUri",
+        "localName",
+        "revision"
+      ],
+      "properties": {
+        "partPath": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nodePath": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "namespaceUri": {
+          "type": "string",
+          "minLength": 1
+        },
+        "localName": {
+          "const": "sheetData"
+        },
+        "revision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        }
+      }
+    }
+  }
+}

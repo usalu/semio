@@ -1,0 +1,26 @@
+[
+  {
+    "id": "no-focus",
+    "requested": null,
+    "focus": null,
+    "expected": null
+  },
+  {
+    "id": "focus",
+    "requested": null,
+    "focus": "focused",
+    "expected": "focused"
+  },
+  {
+    "id": "explicit",
+    "requested": "chosen",
+    "focus": "focused",
+    "expected": "chosen"
+  },
+  {
+    "id": "invalid",
+    "requested": 7,
+    "focus": "focused",
+    "expected": null
+  }
+]

@@ -1,0 +1,24 @@
+/** 🌐️ Main flow in WebKit or Firefox: open the finished sample, reconstruct the sample photos, reload, model back. Usage: node ship-browsers.mjs <webkit|firefox> <base url> <output folder> */
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+const require = createRequire(process.env.PLAYWRIGHT_ROOT ?? "/Users/ueli/Documents/semio/package.json");
+const [engine, url, out] = process.argv.slice(2);
+mkdirSync(out, { recursive: true });
+const browser = await require("@playwright/test")[engine].launch({ headless: true });
+const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: "en-US" })).newPage();
+const errors = [], started = Date.now(), at = () => ((Date.now() - started) / 1000).toFixed(1) + "s";
+page.on("console", message => message.type() === "error" && errors.push(message.text().slice(0, 300)));
+page.on("pageerror", error => errors.push("pageerror " + String(error).slice(0, 300)));
+page.on("crash", () => errors.push("page crashed"));
+const step = async (name, run) => { try { const note = await run(); console.log("PASS", name, at(), note ?? ""); } catch (error) { console.log("FAIL", name, at(), String(error).split("\n")[0].slice(0, 200)); } await page.screenshot({ path: `${out}/${name}.png` }).catch(() => {}); };
+const model = timeout => page.waitForFunction(() => [...document.querySelectorAll("[data-instances-json]")].some(host => host.dataset.instancesJson.includes("remodeling-result")), undefined, { timeout, polling: 500 });
+if (process.env.BLOCK) await page.context().route(address => address.href.includes(process.env.BLOCK), route => route.abort());
+if (process.env.SHOTS) setInterval(() => page.screenshot({ path: `${out}/t${at()}.png` }).catch(() => {}), 2000).unref();
+await step("start", async () => { await page.goto(url); await page.getByText("Reconstruct sample photos").waitFor({ timeout: 120_000 }); });
+await step("import", async () => { await page.getByText("Reconstruct sample photos").click(); await page.getByText("24 pictures are ready").first().waitFor({ timeout: 120_000 }); });
+await step("run", async () => { await page.getByRole("button", { name: "Create model" }).first().click(); await page.getByText("Your model is ready").first().waitFor({ timeout: 1_200_000 }); return page.getByText("Your model is ready").first().innerText(); });
+await step("shown", () => model(30_000).then(() => {}));
+await page.waitForTimeout(6000).catch(() => {});
+await step("reload", async () => { const from = Date.now(); await page.reload(); await model(180_000); return `model back after ${((Date.now() - from) / 1000).toFixed(1)}s`; });
+console.log(JSON.stringify(errors.slice(0, 12), null, 1));
+await browser.close();

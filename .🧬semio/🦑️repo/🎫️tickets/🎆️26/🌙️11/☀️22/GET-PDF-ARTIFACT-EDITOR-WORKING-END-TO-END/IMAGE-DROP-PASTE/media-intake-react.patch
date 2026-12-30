@@ -1,0 +1,1023 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️natural-file-drop/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️natural-file-drop/🟦️.ts
+index a0332d5..db66716 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️natural-file-drop/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️natural-file-drop/🟦️.ts
+@@ -1,6 +1,6 @@
+ // @vitest-environment node
+ import { describe, expect, it } from "vitest";
+-import { carriesOsFilesV1, installNaturalFileDropV1 } from "../../🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
++import { carriesOsFilesV1, claimNaturalFileDropV1, installNaturalFileDropV1 } from "../../🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
+ 
+ type Transfer = { types: string[]; files: File[]; dropEffect?: string };
+ const fire = (target: EventTarget, type: "dragover" | "drop", dataTransfer: Transfer | null): Event => {
+@@ -61,6 +61,17 @@ describe("OS file drop onto the shell", () => {
+     expect(opened).toEqual([]);
+   });
+ 
++  it("opens only the files a surface under the drop left", async () => {
++    const target = new EventTarget();
++    const opened: string[] = [];
++    const dropped = files("photo.png", "report.pdf");
++    target.addEventListener("drop", (event) => { event.preventDefault(); claimNaturalFileDropV1(event, [dropped[1]!]); });
++    installNaturalFileDropV1(target, async (file) => { opened.push(file.name); });
++    fire(target, "drop", { types: ["Files"], files: dropped });
++    await new Promise((resolve) => setTimeout(resolve, 0));
++    expect(opened).toEqual(["report.pdf"]);
++  });
++
+   it("stops accepting drops after uninstall", () => {
+     const target = new EventTarget();
+     const opened: string[] = [];
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+index dc93b7d..51f0489 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -8,6 +8,7 @@ import { documentTransferNoticeCodeV1, documentLoadCancelledV1, importPickedFile
+ import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { heldMediaV1 } from "../../../🛬️media-intake/🟦️.ts";
+ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+@@ -147,11 +148,14 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+     })();
+     const transfers = core.documentTransferRef.current;
+     let pickedName = "";
++    const held = heldMediaV1.claim(baseSession.app.controllerId, importAction);
++    let inserted = false;
+     try {
+-      const status = await pickOriginalMedia(request, exchange, () => requestFileSelectionV1(filter), current, (file) => {
++      const status = await pickOriginalMedia(request, exchange, held ? async () => [held.file] : () => requestFileSelectionV1(filter), current, (file) => {
+         pickedName = file.name;
+         return transfers.trackDocumentTransfer(file.name, baseSession.pluginId);
+       });
++      inserted = status === "complete";
+       if (status === "cancelled" && pickedName) transfers.notifyDocumentTransfer("import-cancelled", pickedName, "info");
+     } catch (error) {
+       if (!pickedName) throw error;
+@@ -164,15 +168,18 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+         const told = settledFaultNoticeV1(reason, app, core.uiTerminologyRef.current);
+         core.showTransientNotice(told.text, told.kind === "fatal" ? "error" : told.kind, told.code);
+       } else if (notice !== null) transfers.notifyDocumentTransfer(notice, pickedName, "error");
++    } finally {
++      held?.settle(inserted);
+     }
+     return;
+   }
+-  const selected = maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple);
++  const held = heldMediaV1.claim(baseSession.app.controllerId, importAction);
++  const selected = held ? [held.file] : maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple);
+   const unbounded = selected === undefined ? await requestFileOpen(filter, readAs, multiple) : [];
+   const picked = selected ?? unbounded;
+-  if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return;
++  if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return held?.settle(false);
+   const pluginEntry = loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId);
+-  if (!pluginEntry || (actor === null && (effectOwner.plugin !== pluginEntry.handle || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId))) return;
++  if (!pluginEntry || (actor === null && (effectOwner.plugin !== pluginEntry.handle || effectOwner.session.pluginId !== baseSession.pluginId || effectOwner.session.instanceId !== baseSession.instanceId))) return held?.settle(false);
+ 
+   const transfers = core.documentTransferRef.current;
+   const task = transfers.trackDocumentTransfer(picked.map((file) => file.name).join(", "), baseSession.pluginId);
+@@ -205,9 +212,10 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+       if (!admitted) operationTask.end();
+     }
+   };
++  let inserted = false;
+   try {
+-    const opened = selected === undefined || maxFileBytes === undefined ? unbounded :
+-      await readSelectedFilesBoundedV1(selected, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
++    const opened = selected === undefined ? unbounded :
++      await readSelectedFilesBoundedV1(selected, readAs, maxFileBytes ?? held!.file.size, { signal: task.signal, progress: phaseProgress(0) });
+     const dispatchOne: EffectDispatchOne = actor === null
+       ? tracked
+       : async (action, args) => {
+@@ -236,6 +244,7 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+       },
+     });
+     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
++    inserted = status === "done";
+   } catch (error) {
+     if (selected === undefined) throw error;
+     if (error instanceof FileOpenSizeRefusalV1) {
+@@ -246,5 +255,6 @@ export async function applyRequestFileOpenEffect({ loadedPlugins, isCurrentEffec
+     }
+   } finally {
+     task.finish();
++    held?.settle(inserted);
+   }
+ }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+index ac4ce02..adfd281 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts
+@@ -46,6 +46,7 @@ import {
+   scheduleDispatchAction
+ } from "../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { parsePanelState } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
++import { resolveRuntimeKeyV1 } from "../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
+ import { clipboardWriteFragmentFromEffect, writeSystemClipboardText } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+ import { hostOutputFailureStatusV1, hostOutputNoticeV1, type HostEffectCompletionV1, type HostOutputV1 } from "./🧾️completion/🟦️.ts";
+ // #endregion 🔌️Adapters
+@@ -125,7 +126,9 @@ export function useApplyHostEffects(core: ShellCoreAfterSpawnedSession) {
+         }
+         if ("clipboardWrite" in effect) {
+           clipboardFragmentRef.current = clipboardWriteFragmentFromEffect(effect);
+-          announce({ kind: "clipboard", status: (await writeSystemClipboardText(clipboardFragmentRef.current)) ? "done" : "failed" });
++          const runtimeKey = resolveRuntimeKeyV1(openDocumentSessionsRef.current, baseSession);
++          const documentId = runtimeKey === null ? undefined : openDocumentSessionsRef.current.get(runtimeKey)?.documentId;
++          announce({ kind: "clipboard", status: (await writeSystemClipboardText(clipboardFragmentRef.current, documentId)) ? "done" : "failed" });
+           continue;
+         }
+         if ("setPanel" in effect) {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+index 6079184..f17f4c9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx
+@@ -14,7 +14,7 @@ import { resolveAppLabel, resolveManifestLabel } from "../../../🛠️ShellHelp
+ import { panelAnchorForGroup } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import type { BrowserActorPanelHostV1 } from "../../../🛠️ShellHelpers/🌳️tree-windows/🟦️.tsx";
+ import { uiIntentToActionDescriptor } from "../../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
+-import { captureSystemPaste, workspacePasteKeybinding } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
++import { captureSystemPaste, pasteCaptureV1, resolvePasteV1, workspacePasteKeybinding } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+ import { FRAMEWORK_CHAT_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
+ import { focusAgentApprovalV1 } from "../../../🤖️AgentApprovals/🟦️.tsx";
+ import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
+@@ -105,6 +105,17 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
+         void onAction({ controllerId: keyApp.controllerId, action: SET_ACTIVE_TOOL_ACTION_ID, args: { toolId: shortcutToolId, expectedGeneration: toolGeneration() } });
+         return;
+       }
++      const submitPaste = (windowId: string | null | undefined, dispatchPaste: (pasted: Readonly<{ systemText?: string; fragment?: unknown }>) => unknown) => {
++        const capture = pasteCaptureV1();
++        const readPaste = captureSystemPaste(document, capture);
++        const textEditing = controlOwnsKeyboardEvent(event);
++        void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {
++          const systemText = await readPaste();
++          const { taken, ...pasted } = resolvePasteV1(windowId, capture, clipboardFragmentRef.current, systemText, textEditing);
++          if (taken) return;
++          return dispatchPaste(pasted);
++        }));
++      };
+       for (const binding of keyApp.keybindings) {
+         if (binding.action.action === SET_ACTIVE_TOOL_ACTION_ID) continue;
+         for (const chord of effectiveChordsV1(binding.keys, binding.action.action, uiKeybindingOverrides)) {
+@@ -118,11 +129,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
+             const windowId = focusedWindowId ?? activeWindowIdRef.current;
+             const args = { ...(typeof binding.action.args === "object" && binding.action.args !== null ? binding.action.args : {}), ...(windowId ? { windowId } : {}) };
+             if (binding.action.action === "paste") {
+-              const readPaste = captureSystemPaste(document);
+-              void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {
+-                const systemText = await readPaste();
+-                return onAction({ ...binding.action, args: { ...args, ...(systemText === undefined ? {} : { systemText }) } });
+-              }));
++              submitPaste(windowId, (pasted) => onAction({ ...binding.action, args: { ...args, ...pasted } }));
+             } else {
+               event.preventDefault();
+               void chainKeyDispatch(() => runAfterGestureLanesV1(() => onAction({ ...binding.action, args })));
+@@ -145,11 +152,7 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
+           if (actionRequiresStagedForm(definition) && !keybindingInvokesWithArgs(definition, binding.action.args)) {
+             const paste = workspacePasteKeybinding(definition.id, targetWindowId);
+             if (paste) {
+-              const readPaste = captureSystemPaste(document);
+-              void chainKeyDispatch(() => runAfterGestureLanesV1(async () => {
+-                const systemText = await readPaste();
+-                return onAction({ controllerId: keyApp.controllerId, ...paste, args: { ...paste.args, ...(systemText === undefined ? {} : { systemText }) } });
+-              }));
++              submitPaste(targetWindowId, (pasted) => onAction({ controllerId: keyApp.controllerId, ...paste, args: { ...paste.args, ...pasted } }));
+               return;
+             }
+             const expanded = actionPaneExpandedByWindowIdRef.current[targetWindowId] ?? null;
+@@ -163,6 +166,10 @@ export function useDocumentTransferRefState({ exportDocumentArchive, importDocum
+             }
+             return;
+           }
++          if (binding.action.action === "paste") {
++            submitPaste(targetWindowId, (pasted) => onAction({ ...binding.action, args: { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId, ...pasted } }));
++            return;
++          }
+           const dispatchKey = () => runAfterGestureLanesV1(() => onAction({ ...binding.action, args: { ...(typeof binding.action.args === "object" && binding.action.args !== null ? (binding.action.args as Record<string, unknown>) : {}), windowId: targetWindowId } }));
+           if (binding.action.action === "canvasEscape") void dispatchKey(); else chainKeyDispatch(dispatchKey);
+           return;
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+index 19ea3c2..752e601 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -24,6 +24,7 @@ import { invokeProgramInputV1, programInputResultV1, settledProgramOutputV1 } fr
+ import { OBSERVED_INTERACTION_ACTION_IDS } from "../../../🎬️tutorial-recorder/🟦️.tsx";
+ import type { ShellCoreAfterShellUriAndDocuments } from "../../../🗄️shell-uri-documents/🟦️.ts";
+ import type { PluginWasmHandle } from "../../../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
++import { resolveRuntimeKeyV1 } from "../../../🗄️shell-uri-documents/🔑️runtime-key/🟦️.ts";
+ import { isWorkspaceClipboardAction, writeSystemClipboardText } from "../../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+ import { beginSourceRevisionWorkV1, type SourceRevisionWorkV1 } from "../../../../🛠️ShellHelpers/📝️source-revision/work.ts";
+ 
+@@ -187,7 +188,8 @@ export async function dispatchProgramAction({ sessionWorkRef, isCurrentEffectOwn
+     ? subscribeWorkspaceClipboardWrites(`${targetSession.pluginId}#${targetSession.instanceId}`, fragment => {
+       if (!isCurrentEffectOwner(actionOwner)) return false;
+       core.clipboardFragmentRef.current = fragment;
+-      void writeSystemClipboardText(fragment);
++      const runtimeKey = resolveRuntimeKeyV1(core.openDocumentSessionsRef.current, targetSession);
++      void writeSystemClipboardText(fragment, runtimeKey === null ? undefined : core.openDocumentSessionsRef.current.get(runtimeKey)?.documentId);
+       return true;
+     }) : undefined;
+   try {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts
+index 6569b30..10c5b14 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛬️natural-file-drop/🟦️.ts
+@@ -11,6 +11,13 @@ export function carriesOsFilesV1(transfer: DropTransferV1 | null | undefined): t
+   return transfer !== null && transfer !== undefined && Array.from(transfer.types ?? []).includes("Files");
+ }
+ 
++const remainders = new WeakMap<Event, readonly File[]>();
++
++/** 🤝️ Lets a surface under the drop keep some of the files (it must also prevent the event's default); `rest` still open as documents. */
++export function claimNaturalFileDropV1(event: Event, rest: readonly File[]): void {
++  remainders.set(event, rest);
++}
++
+ /** 🛬️ Accepts dropped OS files and opens them one after the other (the single-flight slot of Open File answers a busy shell); returns the uninstall function. */
+ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open: (file: File) => Promise<void>): () => void {
+   const over = (event: Event): void => {
+@@ -21,9 +28,10 @@ export function installNaturalFileDropV1(target: NaturalFileDropTargetV1, open:
+   };
+   const drop = (event: Event): void => {
+     const transfer = (event as DropEventV1).dataTransfer;
+-    if (event.defaultPrevented || !carriesOsFilesV1(transfer)) return;
++    const rest = remainders.get(event);
++    if ((event.defaultPrevented && rest === undefined) || !carriesOsFilesV1(transfer)) return;
+     event.preventDefault();
+-    const files = Array.from(transfer.files ?? []);
++    const files = rest ?? Array.from(transfer.files ?? []);
+     void (async () => {
+       for (const file of files) await open(file);
+     })().catch((error: unknown) => console.warn("[os-shell] dropped file opening failed", error));
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+index 2c3a57f..a8da071 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+@@ -120,7 +120,7 @@ export function useSceneState({ node, onAction }: { readonly node: import("../..
+   metaRef.current = meta;
+   const contextMenuTitleLabel = useLabel(contextMenu?.titleKey ?? "ui.surfaceContextMenu.canvas");
+   const dispatch = useCallback(
+-    (action: string, args?: Record<string, unknown>, origin?: "tick" | "gesture"): void | Promise<unknown> => {
++    (action: string, args?: Record<string, unknown>, origin?: "tick" | "gesture" | "user"): void | Promise<unknown> => {
+       const ownedArgs = { surfaceId: node.surfaceId, ...args };
+       return onAction({ controllerId: node.controllerId, action, args: ownedArgs, ...(origin ? { provenance: { windowId: null, causedBy: null, origin } } : {}) });
+     },
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🛬️media-drop/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🛬️media-drop/🟦️.tsx
+new file mode 100644
+index 0000000..4e9ea1c
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🛬️media-drop/🟦️.tsx
+@@ -0,0 +1,101 @@
++/** 🛬️ Dropped and pasted media on a canvas whose scene declares a media intake: the drop indicator, the files the surface
++ * keeps from a drop or a paste, and the announcement after insertion. */
++import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
++import { type ComponentSceneHostProps } from "@semio-tech/framework";
++import { heldMediaV1, mediaIntakeCallV1, mediaIntakeClaimsTypeV1, mediaIntakeClaimsV1, mediaIntakePasteTargetV1, mediaIntakeRegionAtV1, mediaIntakeV1, registerMediaPasteSurfaceV1, type MediaIntakeRegionV1, type MediaPointV1 } from "../../🛬️media-intake/🟦️.ts";
++import labels from "../../🛬️media-intake/🗣️labels/🔣️.json" with { type: "json" };
++import { carriesOsFilesV1, claimNaturalFileDropV1 } from "../../🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
++import { screenToWorldLogical, worldToScreenLogical } from "../📷️camera-math/🟦️.ts";
++import type { useSceneState } from "../🔶️scene/🟦️.tsx";
++
++type SceneState = ReturnType<typeof useSceneState>;
++
++const language = (): "en" | "de" => (typeof document !== "undefined" && document.documentElement.lang.startsWith("de") ? "de" : "en");
++
++/** 🔹 Builds the drag handlers, the paste surface and the indicator of one canvas. */
++export function useMediaDrop({ node, scene, readScene, windowInstanceId, containerRef, cameraRef, dispatch }: Pick<SceneState, "scene" | "readScene" | "windowInstanceId" | "containerRef" | "cameraRef" | "dispatch"> & { readonly node: ComponentSceneHostProps["node"] }) {
++  const intake = useMemo(() => mediaIntakeV1(readScene(scene?.layersJson)), [readScene, scene?.layersJson]);
++  const [target, setTarget] = useState<MediaIntakeRegionV1 | null>(null);
++  const [announcement, setAnnouncement] = useState("");
++  const live = useRef({ intake, dispatch });
++  live.current = { intake, dispatch };
++
++  const insert = useMemo(() => (items: readonly Readonly<{ region: MediaIntakeRegionV1; at: MediaPointV1; file: File }>[]) => {
++    setAnnouncement("");
++    void heldMediaV1
++      .deliver(node.controllerId, items.map(({ region, at, file }) => ({ call: mediaIntakeCallV1(region, at), file })), (action, args) => live.current.dispatch(action, args, "user"))
++      .then((inserted) => { if (inserted > 0) setAnnouncement(labels[language()].inserted.replace("{count}", String(inserted))); });
++  }, [node.controllerId]);
++
++  useEffect(() => {
++    if (!windowInstanceId) return;
++    return registerMediaPasteSurfaceV1(windowInstanceId, (files) => {
++      const current = live.current.intake;
++      const rect = containerRef.current?.getBoundingClientRect();
++      const claimed = current ? files.filter((file) => mediaIntakeClaimsV1(current, file)) : [];
++      if (!current || !rect || claimed.length === 0) return false;
++      const from = screenToWorldLogical(0, 0, cameraRef.current, rect.width, rect.height);
++      const to = screenToWorldLogical(rect.width, rect.height, cameraRef.current, rect.width, rect.height);
++      const place = mediaIntakePasteTargetV1(current, [from.x, from.y, to.x - from.x, to.y - from.y]);
++      if (place === null) return false;
++      insert(claimed.map((file) => ({ ...place, file })));
++      return true;
++    });
++  }, [windowInstanceId, containerRef, cameraRef, insert]);
++
++  const pointAt = (event: DragEvent<HTMLDivElement>): MediaPointV1 => {
++    const rect = event.currentTarget.getBoundingClientRect();
++    const world = screenToWorldLogical(event.clientX - rect.left, event.clientY - rect.top, cameraRef.current, rect.width, rect.height);
++    return [world.x, world.y];
++  };
++
++  const onDragOver = (event: DragEvent<HTMLDivElement>) => {
++    const items = Array.from(event.dataTransfer.items ?? []);
++    const region = intake && carriesOsFilesV1(event.dataTransfer) && items.some((item) => item.kind === "file" && mediaIntakeClaimsTypeV1(intake, item.type)) ? mediaIntakeRegionAtV1(intake, pointAt(event)) : null;
++    setTarget(region);
++    if (region === null) return;
++    event.preventDefault();
++    event.dataTransfer.dropEffect = "copy";
++  };
++
++  const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
++    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setTarget(null);
++  };
++
++  const onDrop = (event: DragEvent<HTMLDivElement>) => {
++    setTarget(null);
++    if (!intake || !carriesOsFilesV1(event.dataTransfer)) return;
++    const at = pointAt(event);
++    const region = mediaIntakeRegionAtV1(intake, at);
++    const files = Array.from(event.dataTransfer.files ?? []);
++    const claimed = region === null ? [] : files.filter((file) => mediaIntakeClaimsV1(intake, file));
++    if (region === null || claimed.length === 0) return;
++    event.preventDefault();
++    claimNaturalFileDropV1(event.nativeEvent, files.filter((file) => !claimed.includes(file)));
++    insert(claimed.map((file) => ({ region, at, file })));
++  };
++
++  return { onDragOver, onDragLeave, onDrop, overlay: <MediaDropOverlay target={target} announcement={announcement} containerRef={containerRef} cameraRef={cameraRef} /> };
++}
++
++/** 🎯️ The outline of the region a drag is over, its label, and the polite live region that reports insertions. */
++function MediaDropOverlay({ target, announcement, containerRef, cameraRef }: { readonly target: MediaIntakeRegionV1 | null; readonly announcement: string; readonly containerRef: RefObject<HTMLDivElement | null>; readonly cameraRef: SceneState["cameraRef"] }) {
++  const size = containerRef.current?.getBoundingClientRect();
++  let box: { left: number; top: number; width: number; height: number } | null = null;
++  if (target && size) {
++    const [left, top, width, height] = target.rect;
++    const from = worldToScreenLogical(left, top, cameraRef.current, size.width, size.height);
++    const to = worldToScreenLogical(left + width, top + height, cameraRef.current, size.width, size.height);
++    box = { left: from.x, top: from.y, width: to.x - from.x, height: to.y - from.y };
++  }
++  return (
++    <>
++      {box ? (
++        <div className="pointer-events-none absolute z-10 flex items-center justify-center border-2 border-dashed border-primary bg-primary/10" style={box} data-media-drop-indicator="">
++          <span className="rounded bg-background px-2 py-1 text-sm text-foreground">{labels[language()].drop}</span>
++        </div>
++      ) : null}
++      <div role="status" aria-live="polite" className="sr-only">{announcement}</div>
++    </>
++  );
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+index 1cc5e5f..2954bad 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+@@ -9,12 +9,14 @@ import { usePublishCatalogueDragState } from "./🔸️publish-catalogue-drag/
+ import { useContextMenu } from "./🟠️context-menu/🟦️.tsx";
+ import { useEscapeCancel } from "./⌨️escape-cancel/🟦️.ts";
+ import { Canvas2dTextEdit, canvasTextEdit } from "./✏️text-edit/🟦️.tsx";
++import { useMediaDrop } from "./🛬️media-drop/🟦️.tsx";
+ 
+ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+   const { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, readScene, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
+   const { handleDragOver, handleDragLeave, handleDrop } = usePublishCatalogueDragState({ windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch });
+   const { onContextMenu } = useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize });
+   useEscapeCancel(sessionRef, containerRef);
++  const media = useMediaDrop({ node, scene, readScene, windowInstanceId, containerRef, cameraRef, dispatch });
+   const textEdit = canvasTextEdit(readScene(scene?.layersJson));
+   if (!scene) return <div className="semio-canvas-2d-empty">{emptySceneLabel}</div>;
+   return (
+@@ -29,9 +31,9 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
+       }}
+       data-controller-id={node.controllerId}
+       data-surface-id={node.surfaceId}
+-      onDragOver={handleDragOver}
+-      onDragLeave={handleDragLeave}
+-      onDrop={handleDrop}
++      onDragOver={(event) => { media.onDragOver(event); handleDragOver(event); }}
++      onDragLeave={(event) => { media.onDragLeave(event); handleDragLeave(); }}
++      onDrop={(event) => { media.onDrop(event); handleDrop(event); }}
+       onContextMenu={onContextMenu}
+       onPointerMove={onPresencePointerMove}
+       onPointerLeave={onPresencePointerLeave}
+@@ -68,6 +70,7 @@ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSc
+         localSizePx={[viewportSize.width, viewportSize.height]}
+         scenePath={`canvas/${presenceWindowId}`}
+       />
++      {media.overlay}
+       <ContextMenuController
+         title={contextMenuTitleLabel}
+         open={contextMenu != null}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts
+index ce31b44..4718a9d 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts
+@@ -1,4 +1,6 @@
+ /** 📋️ Window panes, clipboard activation: the clipboard fragment of an effect, the paste action with its retained fragment and the utility activation. */
++import { clipboardHtmlV1, clipboardMarkerV1, pasteMediaIntoWindowV1, pasteSourceV1, type ClipboardCopyV1, type PasteSeenV1 } from "../../../🛬️media-intake/🟦️.ts";
++
+ //#region ShellHelpers
+ //#region 🧰️WindowActionPane
+ /** 📋 Fragment carried by a guest `clipboardWrite` host effect, or undefined when the effect is not that variant. */
+@@ -84,7 +86,7 @@ export function externalTextFragment(text: string): unknown {
+ /** 🧭️ Retained native fragment when the system clipboard still holds its text lane (formulas survive), otherwise the external plain text. */
+ export function routePasteFragment(retained: unknown | undefined, systemText: string | undefined): unknown | undefined {
+   if (systemText === undefined || systemText === "") return retained;
+-  const lane = fragmentTextLane(retained);
++  const lane = publication !== undefined && publication.fragment === retained ? publication.copy.text : fragmentTextLane(retained);
+   if (lane !== undefined && comparableText(lane) === comparableText(systemText)) return retained;
+   return externalTextFragment(systemText);
+ }
+@@ -106,6 +108,7 @@ export function pasteActionWithRetainedFragment<T extends ClipboardActionDescrip
+   return { ...action, args: { ...base, fragment: routed } };
+ }
+ 
++let publication: Readonly<{ fragment: unknown; copy: ClipboardCopyV1 }> | undefined;
+ let pendingSystemWrites: Promise<boolean> = Promise.resolve(true);
+ let latestSystemWriteSucceeded = true;
+ let systemWriteGeneration = 0;
+@@ -143,35 +146,67 @@ export async function readOwnedSystemClipboardText(current: () => boolean): Prom
+   return current() ? { kind: "current", text } : { kind: "stale" };
+ }
+ 
+-async function publishSystemClipboardText(lane: string): Promise<boolean> {
++async function publishSystemClipboard(text: string, html: string): Promise<ClipboardCopyV1["level"]> {
++  if (typeof navigator === "undefined" || navigator.clipboard === undefined) return "none";
++  if (navigator.clipboard.write !== undefined && typeof ClipboardItem !== "undefined") {
++    try {
++      await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]);
++      return "marked";
++    } catch {}
++  }
+   try {
+-    if (typeof navigator === "undefined" || navigator.clipboard?.writeText === undefined) return false;
+-    await navigator.clipboard.writeText(lane);
+-    return true;
++    if (navigator.clipboard.writeText === undefined) return "none";
++    await navigator.clipboard.writeText(text);
++    return "text";
+   } catch {
+-    return false;
++    return "none";
+   }
+ }
+ 
+-/** 📤️ Publishes the text lane of a copied fragment to the system clipboard, best effort (a refused write keeps the retained copy working); a paste reads the clipboard only after this settled, so it never sees the previous copy. */
+-export function writeSystemClipboardText(fragment: unknown): Promise<boolean> {
++/** 📤️ Publishes a copied fragment to the system clipboard, best effort (a refused write keeps the retained copy working): its text lane, else its label, and an HTML flavour carrying the copy id and `document`; a paste reads the clipboard only after this settled, so it never sees the previous copy. */
++export function writeSystemClipboardText(fragment: unknown, document = ""): Promise<boolean> {
+   const lane = fragmentTextLane(fragment);
+-  if (lane === undefined || lane === "") return Promise.resolve(false);
++  if (lane === undefined) return Promise.resolve(false);
++  const label = (fragment as { label?: unknown }).label;
++  const text = lane !== "" ? lane : typeof label === "string" ? label : "";
++  if (text === "") return Promise.resolve(false);
++  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+   const generation = ++systemWriteGeneration;
+-  const write = pendingSystemWrites.then(() => publishSystemClipboardText(lane));
+-  pendingSystemWrites = write.then(succeeded => {
+-    latestSystemWriteSucceeded = succeeded;
++  const write = pendingSystemWrites.then(() => publishSystemClipboard(text, clipboardHtmlV1(id, document, text)));
++  publication = { fragment, copy: { id, level: "none", text } };
++  pendingSystemWrites = write.then(level => {
++    if (publication?.copy.id === id) publication = { fragment, copy: { id, level, text } };
++    latestSystemWriteSucceeded = level !== "none";
+     settledSystemWriteGeneration = generation;
+-    return succeeded;
++    return latestSystemWriteSucceeded;
+   });
+   return pendingSystemWrites;
+ }
+ 
++/** 📥️ What one native paste event carried, filled when it arrives. */
++export type PasteCaptureV1 = { received: boolean; files: File[]; marker: string | undefined };
++
++/** 📥️ An empty capture for {@link captureSystemPaste}. */
++export function pasteCaptureV1(): PasteCaptureV1 {
++  return { received: false, files: [], marker: undefined };
++}
++
++/** 🚦️ Settles one paste shortcut: `taken` when the window's surface took the files; otherwise the text to paste, which for the
++ * copied object is its own published text so it routes back to the retained fragment, or an explicit external `fragment`. */
++export function resolvePasteV1(windowId: string | null | undefined, capture: PasteCaptureV1, retained: unknown | undefined, systemText: string | undefined, textEditing: boolean): Readonly<{ taken: boolean; systemText?: string; fragment?: unknown }> {
++  const copy = publication !== undefined && publication.fragment === retained ? publication.copy : undefined;
++  const source = pasteSourceV1({ textEditing, copy, received: capture.received, media: capture.files.length > 0, marker: capture.marker, systemText } satisfies PasteSeenV1 & { textEditing: boolean; copy: ClipboardCopyV1 | undefined });
++  if (source === "media" && windowId && pasteMediaIntoWindowV1(windowId, capture.files)) return { taken: true };
++  if (copy !== undefined && source === "object") return { taken: false, systemText: copy.text };
++  if (copy !== undefined && source === "external" && systemText === copy.text) return { taken: false, fragment: externalTextFragment(systemText) };
++  return { taken: false, systemText };
++}
++
+ type ArmedPaste = { readonly cancel: () => void };
+ let armedPaste: ArmedPaste | undefined;
+ 
+ /** 📥️ Lets the browser raise its `paste` event for a paste shortcut and runs once with its plain text (no permission prompt), or with undefined when no event arrives in time. */
+-export function armSystemPaste(target: EventTarget, run: (systemText: string | undefined) => void, waitMs: number = SYSTEM_PASTE_WAIT_MS): void {
++export function armSystemPaste(target: EventTarget, run: (systemText: string | undefined) => void, waitMs: number = SYSTEM_PASTE_WAIT_MS, capture?: PasteCaptureV1): void {
+   armedPaste?.cancel();
+   let done = false;
+   const finish = (text: string | undefined) => {
+@@ -184,6 +219,10 @@ export function armSystemPaste(target: EventTarget, run: (systemText: string | u
+   };
+   const onPaste = (event: Event) => {
+     event.preventDefault();
++    if (capture) {
++      const data = (event as ClipboardEvent).clipboardData;
++      Object.assign(capture, { received: true, files: Array.from(data?.files ?? []), marker: clipboardMarkerV1(data?.getData("text/html")) });
++    }
+     const text = (event as ClipboardEvent).clipboardData?.getData("text/plain");
+     finish(text === undefined || text === "" ? undefined : text);
+   };
+@@ -193,14 +232,16 @@ export function armSystemPaste(target: EventTarget, run: (systemText: string | u
+   target.addEventListener("paste", onPaste);
+ }
+ 
+-/** 🕰️ Captures native paste immediately and reads it after preceding shortcuts settle, rejecting text captured across a workspace clipboard publication. */
+-export function captureSystemPaste(target: EventTarget): () => Promise<string | undefined> {
++/** 🕰️ Captures native paste immediately and reads it after preceding shortcuts settle, rejecting text captured across a workspace clipboard publication; the event's files and copy marker fill `capture`. */
++export function captureSystemPaste(target: EventTarget, capture?: PasteCaptureV1): () => Promise<string | undefined> {
+   const generation = systemWriteGeneration;
+   const settledAtCapture = settledSystemWriteGeneration === generation;
+-  const captured = new Promise<string | undefined>(resolve => armSystemPaste(target, resolve));
++  const captured = new Promise<string | undefined>(resolve => armSystemPaste(target, resolve, SYSTEM_PASTE_WAIT_MS, capture));
+   return async () => {
+     const text = await captured;
+-    return settledAtCapture && systemWriteGeneration === generation ? text : undefined;
++    const current = settledAtCapture && systemWriteGeneration === generation;
++    if (!current && capture) Object.assign(capture, pasteCaptureV1());
++    return current ? text : undefined;
+   };
+ }
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json
+new file mode 100644
+index 0000000..e67bb8b
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json
+@@ -0,0 +1,4 @@
++{
++  "en": { "drop": "Drop to insert here", "inserted": "Images inserted: {count}" },
++  "de": { "drop": "Zum Einfügen hier ablegen", "inserted": "Eingefügte Bilder: {count}" }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts
+new file mode 100644
+index 0000000..365b34c
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts
+@@ -0,0 +1,172 @@
++/** 🛬️ Media intake: a scene declares where dropped or pasted media belongs in a `mediaIntake` record of a meta layer
++ * (`./🧬️schema`), and the host hands each file to the file request of the action that record names, so a dropped or pasted
++ * file takes the same insertion path as a picked one. Nothing here knows what the media or the surface is. */
++
++/** 📐️ A point or a rectangle of the scene, in canvas units. */
++export type MediaPointV1 = readonly [number, number];
++export type MediaRectV1 = readonly [number, number, number, number];
++
++/** 📍️ One place that takes media: its rectangle, the action to run there, the file request that action raises and the affine
++ * map `[a, b, c, d, e, f]` from a canvas point to the action's `x` and `y`. */
++export type MediaIntakeRegionV1 = Readonly<{ rect: MediaRectV1; current?: boolean; action: string; delivers: string; args?: Readonly<Record<string, unknown>>; point: readonly [number, number, number, number, number, number] }>;
++export type MediaIntakeV1 = Readonly<{ accept: string; regions: readonly MediaIntakeRegionV1[] }>;
++export type MediaIntakeCallV1 = Readonly<{ action: string; delivers: string; args: Readonly<Record<string, unknown>> }>;
++
++const numbers = (value: unknown, count: number): boolean => Array.isArray(value) && value.length === count && value.every(Number.isFinite);
++
++function admittedRegion(value: unknown): value is MediaIntakeRegionV1 {
++  const region = value as Partial<MediaIntakeRegionV1> | null;
++  return typeof region === "object" && region !== null && typeof region.action === "string" && typeof region.delivers === "string" && numbers(region.rect, 4) && numbers(region.point, 6);
++}
++
++/** 🔎️ The intake a scene's layers declare, `null` without a well-formed one. */
++export function mediaIntakeV1(layers: readonly unknown[]): MediaIntakeV1 | null {
++  for (const layer of layers) {
++    const record = (layer as { role?: unknown; mediaIntake?: Partial<MediaIntakeV1> } | null)?.role === "meta" ? (layer as { mediaIntake?: Partial<MediaIntakeV1> }).mediaIntake : undefined;
++    if (record && typeof record.accept === "string" && Array.isArray(record.regions)) return { accept: record.accept, regions: record.regions.filter(admittedRegion) };
++  }
++  return null;
++}
++
++const entries = (accept: string): readonly string[] => accept.split(",").map((entry) => entry.trim().toLowerCase()).filter(Boolean);
++
++/** 🗂️ Whether a media type belongs to a class the intake accepts (`image/…`); this is all a drag in flight can tell. */
++export function mediaIntakeClaimsTypeV1(intake: MediaIntakeV1, type: string): boolean {
++  const slash = type.indexOf("/");
++  return slash > 0 && entries(intake.accept).some((entry) => entry.startsWith(type.slice(0, slash + 1).toLowerCase()));
++}
++
++/** 🗂️ Whether the intake takes a file: by media class or by a declared extension. A file of the class that the action cannot
++ * read is taken too, so the action refuses it in its own words. */
++export function mediaIntakeClaimsV1(intake: MediaIntakeV1, file: Readonly<{ name: string; type: string }>): boolean {
++  return mediaIntakeClaimsTypeV1(intake, file.type) || entries(intake.accept).some((entry) => entry.startsWith(".") && file.name.toLowerCase().endsWith(entry));
++}
++
++/** 🎯️ The topmost region under a canvas point, edges included. */
++export function mediaIntakeRegionAtV1(intake: MediaIntakeV1, [x, y]: MediaPointV1): MediaIntakeRegionV1 | null {
++  return intake.regions.findLast(({ rect: [left, top, width, height] }) => x >= left && x <= left + width && y >= top && y <= top + height) ?? null;
++}
++
++function overlap([left, top, width, height]: MediaRectV1, [x, y, w, h]: MediaRectV1): MediaRectV1 | null {
++  const from: MediaPointV1 = [Math.max(left, x), Math.max(top, y)];
++  const extent: MediaPointV1 = [Math.min(left + width, x + w) - from[0], Math.min(top + height, y + h) - from[1]];
++  return extent[0] > 0 && extent[1] > 0 ? [from[0], from[1], extent[0], extent[1]] : null;
++}
++
++/** 📋️ Where a paste lands: the centre of the visible part of the current region, or of the most visible one. */
++export function mediaIntakePasteTargetV1(intake: MediaIntakeV1, visible: MediaRectV1): Readonly<{ region: MediaIntakeRegionV1; at: MediaPointV1 }> | null {
++  const shown = intake.regions.flatMap((region) => {
++    const part = overlap(region.rect, visible);
++    return part === null ? [] : [{ region, part }];
++  });
++  const best = shown.find(({ region }) => region.current) ?? shown.sort((left, right) => right.part[2] * right.part[3] - left.part[2] * left.part[3])[0];
++  return best === undefined ? null : { region: best.region, at: [best.part[0] + best.part[2] / 2, best.part[1] + best.part[3] / 2] };
++}
++
++/** 🎬️ The action call that places media at a canvas point of a region. */
++export function mediaIntakeCallV1(region: MediaIntakeRegionV1, [x, y]: MediaPointV1): MediaIntakeCallV1 {
++  const [a, b, c, d, e, f] = region.point;
++  return { action: region.action, delivers: region.delivers, args: { ...region.args, x: a * x + c * y + e, y: b * x + d * y + f } };
++}
++
++const comparable = (text: string): string => text.replace(/\r\n?/g, "\n").replace(/\n$/, "");
++
++/** 🧾️ The latest copy made in this page: its id, how far it reached the system clipboard (`marked` with its id in the HTML
++ * flavour, `text` alone, or `none` when writing was refused) and the text written there. */
++export type ClipboardCopyV1 = Readonly<{ id: string; level: "marked" | "text" | "none"; text: string }>;
++
++/** 📥️ What a paste event showed: whether one arrived, whether it had files and the copy id in its HTML flavour. */
++export type PasteSeenV1 = Readonly<{ received: boolean; media: boolean; marker: string | undefined; systemText: string | undefined }>;
++
++/** 🧭️ Where a paste comes from. The copied object wins when the clipboard still carries its marker, or when nothing can tell:
++ * no paste event, or a copy the browser refused to publish. Otherwise the system clipboard wins. */
++export function pasteSourceV1(paste: PasteSeenV1 & Readonly<{ textEditing: boolean; copy: ClipboardCopyV1 | undefined }>): "text" | "object" | "media" | "external" {
++  const { textEditing, copy, received, media, marker, systemText } = paste;
++  if (textEditing) return "text";
++  if (copy === undefined) return media ? "media" : "external";
++  if (marker === copy.id || !received || copy.level === "none") return "object";
++  if (copy.level === "text" && systemText !== undefined && comparable(systemText) === comparable(copy.text)) return "object";
++  if (media) return "media";
++  return systemText === undefined || systemText === "" ? "object" : "external";
++}
++
++/** 🔖️ The copy id an HTML clipboard flavour carries. */
++export function clipboardMarkerV1(html: string | undefined): string | undefined {
++  return /data-semio-clipboard="([A-Za-z0-9-]{1,64})"/.exec(html ?? "")?.[1];
++}
++
++const escaped = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
++
++/** 🏷️ The HTML flavour of a copy: its text, carrying the copy id and the document it came from. */
++export function clipboardHtmlV1(id: string, document: string, text: string): string {
++  return `<div data-semio-clipboard="${escaped(id)}" data-semio-document="${escaped(document)}">${escaped(text).replace(/\r\n?|\n/g, "<br>")}</div>`;
++}
++
++/** 🎟️ One held file, taken by the file request it was meant for; `settle` reports whether it was inserted. */
++export type HeldMediaClaimV1 = Readonly<{ file: File; settle: (inserted: boolean) => void }>;
++
++function within<T>(promise: Promise<T>, milliseconds: number, otherwise: T): Promise<T> {
++  return new Promise((resolve) => {
++    const timer = setTimeout(() => resolve(otherwise), milliseconds);
++    void promise.then((value) => { clearTimeout(timer); resolve(value); });
++  });
++}
++
++/** 🗃️ Holds dropped or pasted files until the file request of their action takes them, one at a time: each file is one action
++ * and one undo step, and the next follows as soon as the request settles, which is after the insertion is published. A file
++ * whose action is refused or fails is dropped and the next one follows. `claimMs` only bounds an applied action that never
++ * raises its file request. */
++export function createHeldMediaV1(waits: Readonly<{ claimMs: number }> = { claimMs: 10_000 }) {
++  let held: { controller: string; delivers: string; take: () => HeldMediaClaimV1 } | undefined;
++  let tail: Promise<unknown> = Promise.resolve();
++  const run = async (controller: string, items: readonly Readonly<{ call: MediaIntakeCallV1; file: File }>[], dispatch: (action: string, args: Readonly<Record<string, unknown>>) => unknown): Promise<number> => {
++    let inserted = 0;
++    for (const { call, file } of items) {
++      let claimed!: (value: boolean) => void;
++      let settled!: (value: boolean) => void;
++      let taken = false;
++      const claim = new Promise<boolean>((resolve) => { claimed = resolve; });
++      const outcome = new Promise<boolean>((resolve) => { settled = resolve; });
++      held = { controller, delivers: call.delivers, take: () => { taken = true; claimed(true); return { file, settle: settled }; } };
++      try {
++        const answer = (await dispatch(call.action, call.args)) as { readonly kind?: unknown } | null | undefined;
++        if (!taken && (answer?.kind === "refused" || !(await within(claim, waits.claimMs, false)))) continue;
++      } catch (error) {
++        console.warn("[os-shell] held media dispatch failed", error);
++        if (!taken) continue;
++      } finally {
++        held = undefined;
++      }
++      if (await outcome) inserted++;
++    }
++    return inserted;
++  };
++  return {
++    deliver(controller: string, items: readonly Readonly<{ call: MediaIntakeCallV1; file: File }>[], dispatch: (action: string, args: Readonly<Record<string, unknown>>) => unknown): Promise<number> {
++      const result = tail.then(() => run(controller, items, dispatch));
++      tail = result.catch(() => undefined);
++      return result;
++    },
++    claim(controller: string, delivers: string): HeldMediaClaimV1 | undefined {
++      if (held?.controller !== controller || held.delivers !== delivers) return undefined;
++      const { take } = held;
++      held = undefined;
++      return take();
++    },
++  };
++}
++
++export const heldMediaV1 = createHeldMediaV1();
++
++const pasteSurfaces = new Map<string, (files: readonly File[]) => boolean>();
++
++/** 🪟️ Lets the surface of one window take pasted media; returns the removal. */
++export function registerMediaPasteSurfaceV1(windowId: string, take: (files: readonly File[]) => boolean): () => void {
++  pasteSurfaces.set(windowId, take);
++  return () => { if (pasteSurfaces.get(windowId) === take) pasteSurfaces.delete(windowId); };
++}
++
++/** 📋️ Offers pasted files to the window's surface; `false` when it takes none of them. */
++export function pasteMediaIntoWindowV1(windowId: string, files: readonly File[]): boolean {
++  return pasteSurfaces.get(windowId)?.(files) ?? false;
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/📋️paste/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/📋️paste/🟦️.ts
+new file mode 100644
+index 0000000..36bf64a
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/📋️paste/🟦️.ts
+@@ -0,0 +1,91 @@
++import { afterEach, describe, expect, test, vi } from "vitest";
++import { captureSystemPaste, pasteActionWithRetainedFragment, pasteCaptureV1, resolvePasteV1, routePasteFragment, writeSystemClipboardText } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
++import { registerMediaPasteSurfaceV1 } from "../../🟦️.ts";
++
++class Item { constructor(readonly flavours: Record<string, Blob>) {} }
++const system = { text: "", html: "", files: [] as File[] };
++const picture = { name: "image.png", type: "image/png" } as File;
++const elsewhere = (next: Partial<typeof system>) => Object.assign(system, { text: "", html: "", files: [] }, next);
++const browser = (write = true) => {
++  vi.stubGlobal("ClipboardItem", Item);
++  vi.stubGlobal("navigator", { clipboard: {
++    write: async ([item]: Item[]) => { if (!write) throw new Error("denied"); elsewhere({ text: await item!.flavours["text/plain"]!.text(), html: await item!.flavours["text/html"]!.text() }); },
++    writeText: async (text: string) => { if (!write) throw new Error("denied"); elsewhere({ text }); },
++  } });
++};
++
++async function paste(retained: unknown) {
++  const target = new EventTarget();
++  const capture = pasteCaptureV1();
++  const read = captureSystemPaste(target, capture);
++  target.dispatchEvent(Object.assign(new Event("paste", { cancelable: true }), { clipboardData: { getData: (type: string) => (type === "text/html" ? system.html : system.text), files: system.files } }));
++  const systemText = await read();
++  return resolvePasteV1("page", capture, retained, systemText, false);
++}
++
++const pasted = (result: Awaited<ReturnType<typeof paste>>, retained: unknown) => {
++  const { taken, ...args } = result;
++  if (taken) return "media";
++  const action = pasteActionWithRetainedFragment({ action: "paste", args, commandAddress: { owner: { app: { pluginId: "p", appId: "a" } }, commandId: "paste" } }, retained);
++  return (action.args as { fragment?: unknown }).fragment;
++};
++
++describe("paste after a copy", () => {
++  const taken: string[] = [];
++  registerMediaPasteSurfaceV1("page", (files) => { taken.push(...files.map((file) => file.name)); return true; });
++  const shape = { dslText: "", label: "PDF" };
++  afterEach(() => { taken.length = 0; vi.unstubAllGlobals(); });
++
++  test("copying a shape writes its label and marker, and it pastes as the object", async () => {
++    browser();
++    expect(await writeSystemClipboardText(shape, "plan")).toBe(true);
++    expect(system.text).toBe("PDF");
++    expect(system.html).toContain('data-semio-document="plan"');
++    expect(pasted(await paste(shape), shape)).toBe(shape);
++  });
++
++  test("object then bitmap elsewhere pastes the bitmap", async () => {
++    browser();
++    await writeSystemClipboardText(shape);
++    elsewhere({ files: [picture] });
++    expect(pasted(await paste(shape), shape)).toBe("media");
++    expect(taken).toEqual(["image.png"]);
++  });
++
++  test("bitmap then object pastes the object", async () => {
++    browser();
++    elsewhere({ files: [picture] });
++    await writeSystemClipboardText(shape);
++    expect(pasted(await paste(shape), shape)).toBe(shape);
++    expect(taken).toEqual([]);
++  });
++
++  test("text copied elsewhere pastes as text, even the same words", async () => {
++    browser();
++    await writeSystemClipboardText(shape);
++    for (const text of ["Other", "PDF"]) {
++      elsewhere({ text });
++      expect(pasted(await paste(shape), shape)).toMatchObject({ sourceApp: "system-clipboard", dslText: text });
++    }
++  });
++
++  test("an object copied in a second tab wins over this tab's older copy", async () => {
++    browser();
++    await writeSystemClipboardText(shape);
++    elsewhere({ text: "Their heading", html: '<div data-semio-clipboard="another">Their heading</div>' });
++    expect(pasted(await paste(shape), shape)).toMatchObject({ dslText: "Their heading" });
++  });
++
++  test("without clipboard permission the object still pastes", async () => {
++    browser(false);
++    elsewhere({ text: "Older" });
++    expect(await writeSystemClipboardText(shape)).toBe(false);
++    expect(pasted(await paste(shape), shape)).toBe(shape);
++  });
++
++  test("a menu paste that reads the published text routes back to the object", async () => {
++    browser();
++    await writeSystemClipboardText(shape);
++    expect(routePasteFragment(shape, system.text)).toBe(shape);
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🟦️.ts
+new file mode 100644
+index 0000000..096cd15
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🟦️.ts
+@@ -0,0 +1,98 @@
++import Ajv from "ajv";
++import { mat2d, vec2 } from "gl-matrix";
++import { describe, expect, test } from "vitest";
++import schema from "../🧬️schema/🔣️.json";
++import cases from "./🧫️fixtures/🔣️.json";
++import { createHeldMediaV1, mediaIntakeCallV1, mediaIntakeClaimsV1, mediaIntakePasteTargetV1, mediaIntakeRegionAtV1, mediaIntakeV1, clipboardHtmlV1, clipboardMarkerV1, pasteSourceV1 } from "../🟦️.ts";
++
++const intake = mediaIntakeV1([{ id: "p0:paper" }, { id: "media-intake", role: "meta", mediaIntake: cases.intake }])!;
++
++describe("media intake", () => {
++  test("the record is found in a meta layer and matches its schema", () => {
++    expect(new Ajv().validate(schema, cases.intake)).toBe(true);
++    expect(intake.regions).toHaveLength(2);
++    expect(mediaIntakeV1([{ id: "p0:paper" }])).toBeNull();
++    expect(mediaIntakeV1([{ role: "meta", mediaIntake: { accept: "image/png" } }])).toBeNull();
++  });
++
++  test.each(cases.claims)("$name $type claimed: $claimed", ({ name, type, claimed }) => expect(mediaIntakeClaimsV1(intake, { name, type })).toBe(claimed));
++
++  test.each(cases.drops)("drop $name", ({ at, args }) => {
++    const region = mediaIntakeRegionAtV1(intake, at as [number, number]);
++    if (args === null) return expect(region).toBeNull();
++    const call = mediaIntakeCallV1(region!, at as [number, number]);
++    expect(call).toEqual({ action: "insert-image", delivers: "import-local-image", args });
++    const [a, b, c, d, e, f] = region!.point;
++    const oracle = vec2.transformMat2d(vec2.create(), at as [number, number], mat2d.fromValues(a, b, c, d, e, f));
++    expect([call.args.x, call.args.y]).toEqual([oracle[0], oracle[1]]);
++  });
++
++  test.each(cases.pastes)("paste: $name", ({ visible, page, at }) => {
++    const target = mediaIntakePasteTargetV1(intake, visible as [number, number, number, number]);
++    expect(target === null ? null : [target.region.args!.page, target.at]).toEqual(page === null ? null : [page, at]);
++  });
++
++  test.each(cases.routes)("paste source: $name", ({ textEditing, received, media, copy, marker, systemText, source }) => {
++    const own = copy === null ? undefined : { id: "own", level: copy.level as "marked" | "text" | "none", text: copy.text };
++    expect(pasteSourceV1({ textEditing, received, media, copy: own, marker: marker ?? undefined, systemText: systemText ?? undefined })).toBe(source);
++  });
++
++  test("the HTML flavour carries the copy id through a browser's wrapping", () => {
++    const html = clipboardHtmlV1("4f0c-1", 'plan "A"', "a < b\nc");
++    expect(html).toBe('<div data-semio-clipboard="4f0c-1" data-semio-document="plan &quot;A&quot;">a &lt; b<br>c</div>');
++    expect(clipboardMarkerV1(`<html><body><!--StartFragment-->${html}<!--EndFragment--></body></html>`)).toBe("4f0c-1");
++    expect(clipboardMarkerV1("<div>elsewhere</div>")).toBeUndefined();
++  });
++});
++
++describe("held media", () => {
++  const file = (name: string) => ({ name }) as File;
++  const call = { action: "insert-image", delivers: "import-local-image", args: {} };
++
++  test("hands one file to each request and waits for it before the next action", async () => {
++    const held = createHeldMediaV1();
++    const seen: string[] = [];
++    const inserted = await held.deliver("editor", [{ call, file: file("a") }, { call, file: file("b") }], async () => {
++      expect(held.claim("editor", "another-action")).toBeUndefined();
++      const claim = held.claim("editor", "import-local-image")!;
++      expect(held.claim("editor", "import-local-image")).toBeUndefined();
++      seen.push(`start ${claim.file.name}`);
++      setTimeout(() => { seen.push(`end ${claim.file.name}`); claim.settle(true); }, 5);
++    });
++    expect(inserted).toBe(2);
++    expect(seen).toEqual(["start a", "end a", "start b", "end b"]);
++  });
++
++  test("a refused action moves on at once and no later picker takes its file", async () => {
++    const held = createHeldMediaV1({ claimMs: 60_000 });
++    const seen: string[] = [];
++    let index = 0;
++    const inserted = await held.deliver("editor", [{ call, file: file("a") }, { call, file: file("b") }], () => {
++      if (index++ === 0) return { kind: "refused" };
++      const claim = held.claim("editor", "import-local-image")!;
++      seen.push(claim.file.name);
++      claim.settle(true);
++      return { kind: "applied" };
++    });
++    expect([inserted, seen]).toEqual([1, ["b"]]);
++    expect(held.claim("editor", "import-local-image")).toBeUndefined();
++  });
++
++  test("an applied action that never asks for its file is given up and the next one follows", async () => {
++    const held = createHeldMediaV1({ claimMs: 5 });
++    let dispatched = 0;
++    expect(await held.deliver("editor", [{ call, file: file("a") }, { call, file: file("b") }], () => { dispatched++; })).toBe(0);
++    expect(dispatched).toBe(2);
++    expect(held.claim("editor", "import-local-image")).toBeUndefined();
++  });
++
++  test("a file that fails does not stop the next one, whether the failure settles or throws", async () => {
++    const held = createHeldMediaV1();
++    let index = 0;
++    const inserted = await held.deliver("editor", [{ call, file: file("a") }, { call, file: file("b") }, { call, file: file("c") }], () => {
++      if (index === 1) { index++; throw new Error("dispatch failed"); }
++      held.claim("editor", "import-local-image")!.settle(index++ === 2);
++    });
++    expect([inserted, index]).toEqual([1, 3]);
++  });
++});
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..27871f7
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,42 @@
++{
++  "intake": {"accept": "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif", "regions": [{"rect": [0, 0, 200, 100], "action": "insert-image", "delivers": "import-local-image", "args": {"page": 1, "width": 0, "height": 0}, "point": [1, 0, 0, -1, 0, 100]}, {"rect": [0, 120, 100, 200], "current": true, "action": "insert-image", "delivers": "import-local-image", "args": {"page": 2, "width": 0, "height": 0}, "point": [0, 0.5, 0.5, 0, -50, 10]}]},
++  "claims": [
++    {"name": "photo.png", "type": "image/png", "claimed": true},
++    {"name": "photo.JFIF", "type": "", "claimed": true},
++    {"name": "image", "type": "image/jpeg", "claimed": true},
++    {"name": "animation.gif", "type": "image/gif", "claimed": true},
++    {"name": "report.pdf", "type": "application/pdf", "claimed": false},
++    {"name": "notes.txt", "type": "text/plain", "claimed": false},
++    {"name": "png", "type": "", "claimed": false}
++  ],
++  "drops": [
++    {"name": "inside the first page", "at": [30, 40], "args": {"page": 1, "width": 0, "height": 0, "x": 30, "y": 60}},
++    {"name": "on the edge of a page", "at": [200, 100], "args": {"page": 1, "width": 0, "height": 0, "x": 200, "y": 0}},
++    {"name": "on a turned page", "at": [40, 220], "args": {"page": 2, "width": 0, "height": 0, "x": 60, "y": 30}},
++    {"name": "between two pages", "at": [30, 110], "args": null},
++    {"name": "beside a page", "at": [150, 200], "args": null}
++  ],
++  "pastes": [
++    {"name": "the current page is preferred while visible", "visible": [0, 50, 200, 100], "page": 2, "at": [50, 135]},
++    {"name": "the most visible page when the current one is out of view", "visible": [0, 0, 400, 60], "page": 1, "at": [100, 30]},
++    {"name": "nothing when no page is in view", "visible": [500, 500, 100, 100], "page": null, "at": null}
++  ],
++  "routes": [
++    {"name": "a plain bitmap with nothing copied here", "textEditing": false, "received": true, "media": true, "copy": null, "marker": null, "systemText": null, "source": "media"},
++    {"name": "text from elsewhere with nothing copied here", "textEditing": false, "received": true, "media": false, "copy": null, "marker": null, "systemText": "a", "source": "external"},
++    {"name": "the copied object, still on the clipboard", "textEditing": false, "received": true, "media": false, "copy": {"level": "marked", "text": "Heading"}, "marker": "own", "systemText": "Heading", "source": "object"},
++    {"name": "the copied object beside a bitmap", "textEditing": false, "received": true, "media": true, "copy": {"level": "marked", "text": "Heading"}, "marker": "own", "systemText": null, "source": "object"},
++    {"name": "a copied object, then a bitmap elsewhere", "textEditing": false, "received": true, "media": true, "copy": {"level": "marked", "text": "Heading"}, "marker": null, "systemText": null, "source": "media"},
++    {"name": "a bitmap elsewhere, then a copied object", "textEditing": false, "received": true, "media": false, "copy": {"level": "marked", "text": "Heading"}, "marker": "own", "systemText": "Heading", "source": "object"},
++    {"name": "a copied object, then text elsewhere", "textEditing": false, "received": true, "media": false, "copy": {"level": "marked", "text": "Heading"}, "marker": null, "systemText": "Other", "source": "external"},
++    {"name": "a copied object, then the same words elsewhere", "textEditing": false, "received": true, "media": false, "copy": {"level": "marked", "text": "Heading"}, "marker": null, "systemText": "Heading", "source": "external"},
++    {"name": "an object copied in a second tab", "textEditing": false, "received": true, "media": false, "copy": {"level": "marked", "text": "Heading"}, "marker": "other", "systemText": "Their heading", "source": "external"},
++    {"name": "a bitmap copied after an object without text", "textEditing": false, "received": true, "media": true, "copy": {"level": "marked", "text": "PDF"}, "marker": null, "systemText": null, "source": "media"},
++    {"name": "publishing was refused and the clipboard holds something else", "textEditing": false, "received": true, "media": true, "copy": {"level": "none", "text": "Heading"}, "marker": null, "systemText": "Older", "source": "object"},
++    {"name": "only plain text could be published and it is still there", "textEditing": false, "received": true, "media": false, "copy": {"level": "text", "text": "Heading\n"}, "marker": null, "systemText": "Heading", "source": "object"},
++    {"name": "only plain text could be published, then text elsewhere", "textEditing": false, "received": true, "media": false, "copy": {"level": "text", "text": "Heading"}, "marker": null, "systemText": "Other", "source": "external"},
++    {"name": "no paste event arrived", "textEditing": false, "received": false, "media": false, "copy": {"level": "marked", "text": "Heading"}, "marker": null, "systemText": null, "source": "object"},
++    {"name": "an empty clipboard", "textEditing": false, "received": true, "media": false, "copy": {"level": "marked", "text": "Heading"}, "marker": null, "systemText": null, "source": "object"},
++    {"name": "while text is edited", "textEditing": true, "received": true, "media": true, "copy": {"level": "marked", "text": "Heading"}, "marker": null, "systemText": "a", "source": "text"}
++  ]
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json
+new file mode 100644
+index 0000000..6eab7dd
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Media intake of a canvas surface",
++  "description": "🛬️ The `mediaIntake` record of a `meta` canvas layer: the places of a scene that take dropped or pasted media.",
++  "type": "object",
++  "required": ["accept", "regions"],
++  "additionalProperties": false,
++  "properties": {
++    "accept": { "type": "string", "minLength": 1 },
++    "regions": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "required": ["rect", "action", "delivers", "point"],
++        "additionalProperties": false,
++        "properties": {
++          "rect": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 },
++          "current": { "type": "boolean" },
++          "action": { "type": "string", "minLength": 1 },
++          "delivers": { "type": "string", "minLength": 1 },
++          "args": { "type": "object" },
++          "point": { "type": "array", "items": { "type": "number" }, "minItems": 6, "maxItems": 6 }
++        }
++      }
++    }
++  }
++}

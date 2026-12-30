@@ -52,10 +52,15 @@ function contributedChannelConsumersV1(packages: readonly DiscoveredPackage[], v
 function channelVersionCandidateFiles(repoRoot: string, consumers: readonly ChannelVersionConsumerV1[], packages: readonly DiscoveredPackage[], view: RegistryCatalogInputView): readonly string[] {
   const roots = channelVersionCensusRoots(packages, consumers);
   const pathspecs = roots.flatMap(root => CHANNEL_VERSION_CENSUS_EXTENSIONS.map(extension => `:(glob)${root}/**/*.${extension}`));
-  const listed = runToolSyncV1("git", ["-c", "core.quotePath=false", "grep", "-l", "-z", "--untracked", "-E", "appChannelVersion|channelVersion|CHANNEL_VERSION|app_channel_version|6170704368616e6e656c56657273696f6e", "--", ...pathspecs], { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-  if (listed.status !== 0 && listed.status !== 1) throw Error(`channel-version census: git grep failed (${listed.signal ?? listed.error?.message ?? listed.status}): ${listed.stderr}`);
+  const listed = runToolSyncV1("git", ["ls-files", "-c", "-o", "-z", "--exclude-standard", "--", ...pathspecs], { cwd: repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  if (listed.status !== 0) throw Error(`channel-version census: git ls-files failed (${listed.signal ?? listed.error?.message ?? listed.status}): ${listed.stderr}`);
   const owners = packages.filter(pkg => pkg.lang === "🦀️rust").map(pkg => ({ ownerRel: pkg.ownerRel, manifest: view.readText(pkg.manifestPath) }));
-  return listed.stdout.split("\0").filter(path => path.length > 0 && !channelVersionIsDescribeOutputV1(path, owners) && path !== CHANNEL_VERSION_PIN_PATH && !path.startsWith(`${MOD}/🧑‍💻dev/🔖️channel-version/`) && !path.startsWith(`${MOD}/🧑‍💻dev/🧪️tests/🔖️channel-version/`));
+  const probe = /appChannelVersion|channelVersion|CHANNEL_VERSION|app_channel_version|executionProtocol|6170704368616e6e656c56657273696f6e/u;
+  return [...new Set(listed.stdout.split("\0"))].filter(path =>
+    path.length > 0 && path !== CHANNEL_VERSION_PIN_PATH &&
+    !path.startsWith(`${MOD}/🧑‍💻dev/🔖️channel-version/`) && !path.startsWith(`${MOD}/🧑‍💻dev/🧪️tests/🔖️channel-version/`) &&
+    view.kind(path) === "file" && probe.test(view.readText(path)) && !channelVersionIsDescribeOutputV1(path, owners)
+  );
 }
 
 /** 📖️Constructs one source snapshot for a channel check or write operation. */
@@ -63,7 +68,13 @@ export function loadChannelVersionSourceV1(repoRoot: string): ChannelVersionSour
   const view = registryCatalogInputView(repoRoot, loadCatalogTaxonomy());
   const packages = discoverCatalogPackages(repoRoot, loadCatalogTaxonomy(), view);
   const consumers = contributedChannelConsumersV1(packages, view);
-  return { pin: pinnedChannelVersion(repoRoot), consumers, candidates: channelVersionCandidateFiles(repoRoot, consumers, packages, view), readText: path => view.readText(path) };
+  let candidates: readonly string[] | undefined;
+  return {
+    pin: pinnedChannelVersion(repoRoot),
+    consumers,
+    get candidates() { return candidates ??= channelVersionCandidateFiles(repoRoot, consumers, packages, view); },
+    readText: path => view.readText(path),
+  };
 }
 
 /** 📌️ The version the pin owns. */

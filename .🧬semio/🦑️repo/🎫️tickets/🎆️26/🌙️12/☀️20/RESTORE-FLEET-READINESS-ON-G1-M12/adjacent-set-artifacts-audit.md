@@ -1,0 +1,7 @@
+# Adjacent set artifact scan
+
+A read-only filesystem walk of `/Users/ueli/Documents/semio` inspected 163,110 directories, did not follow symlinks, and excluded `.git`, `.cache`, `node_modules`, `🗑️generated`, and `🎫️tickets`. It found zero names matching `.<nonempty>.set-<nonempty>` and reported zero directory read errors. This is a point-in-time name scan, not a synchronized cut; concurrent writers may race it, and excluded trees and symlink targets were not inspected. No bytes were changed or copied.
+
+The local `.cache/f/sets/ledger.jsonl` parsed without JSON errors and a diagnostic fold of `set-applying` against `set-applied` and `set-rolled-back` yielded no open IDs (6,708,618 characters). This does not establish that undo directories or excluded artifacts are absent, that every terminal record reflects successful custody, or that files have not changed after the scan.
+
+Existing native `🧳️engine-sets/🦀️.rs:95–118` and TS `🧳️change-sets/🟦️.ts:50–61,97–101` expose ledger/open-ID readers; their staged-name helpers are private and neither provides a complete adjacent-artifact census or preservation facility. Native parser skips invalid rows, so it is unsuitable as a sole fail-closed custody proof. The actual set commit functions can mutate and remove staged names and are not preservation APIs. A safe workflow requires a coordinated, no-follow census with explicit exclusions and durable custody/identity verification before any recovery or rejoin; no existing authoritative complete preserve API was established in this scoped inspection.

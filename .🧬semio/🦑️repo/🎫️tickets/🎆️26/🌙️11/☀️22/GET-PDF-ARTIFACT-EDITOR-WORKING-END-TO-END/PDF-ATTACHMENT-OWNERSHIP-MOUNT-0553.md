@@ -1,0 +1,7 @@
+# Embedded attachment ownership
+
+The PDF lifter now inspects the original indirect stream by reference, materializes its paged bytes once and gives the editable PDF and semantic stream role one contiguous owner each. The graph moves the original semantic role into the last identity and clones only for preceding aliases. Stream metadata, identity dependencies and the controlled allocation quote remain as before.
+
+The exact old lifter failed a Rust negative control by materializing one blob twice (`20261228T055232700Z-87244-u7g2uz`). The replacement and the mounted method each passed five concrete checks, including indirect 32-byte, 786,469-byte and empty streams, a direct stream, missing reference, identical payload owners, metadata and listing the same ID twice (`20261228T055232705Z-87246-y9wos9`, `20261228T055306978Z-92421-ahy3km`). The role transfer's independently classified five owner/alias scenarios previously passed on the exact candidate method (`20261228T052444280Z-42048-4yinmb`).
+
+The actual typecheck and native/browser attachment routes are pending. The detached lifter uses a controlled source double. It establishes no full import latency, no physical grant bound, and no cancellation conclusion. Two final contiguous buffers are retained and the current large indivisible quote can still exceed an interactive turn's grant. The opt-in compressed browser journey has an independent two-reader oracle and serves as a diagnostic until integrated with sealed acceptance.

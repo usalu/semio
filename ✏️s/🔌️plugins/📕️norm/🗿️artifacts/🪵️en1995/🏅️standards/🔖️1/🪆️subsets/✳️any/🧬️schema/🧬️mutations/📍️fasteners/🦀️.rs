@@ -17,6 +17,10 @@ pub mod change_connection_edge_distance;
 pub mod change_connection_end_distance;
 #[path = "../🛡️change-connection-fuk/🦀️.rs"]
 pub mod change_connection_fuk;
+#[path = "../🧭️change-connection-load-direction/🦀️.rs"]
+pub mod change_connection_load_direction;
+#[path = "../📐️change-connection-load-angle/🦀️.rs"]
+pub mod change_connection_load_angle;
 #[path = "../🔢️change-connection-number/🦀️.rs"]
 pub mod change_connection_number;
 #[path = "../🔢️change-connection-rows/🦀️.rs"]

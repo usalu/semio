@@ -1,0 +1,4 @@
+[
+  { "encoding": "identity", "metrics": ["semio-receipt-read"] },
+  { "encoding": "gzip", "metrics": ["semio-receipt-read", "semio-gzip"] }
+]

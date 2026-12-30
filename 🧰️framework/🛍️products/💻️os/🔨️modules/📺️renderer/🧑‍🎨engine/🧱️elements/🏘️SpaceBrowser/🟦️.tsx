@@ -308,7 +308,7 @@ export function SpaceBrowser({
   return (
     <SharedBorderRow as="section" orientation="vertical" aria-labelledby={`${id}-title`} data-semio-hub-spaces-phase={phase} className="w-full">
       <SharedBorderRow as="header">
-        <SharedBorderRowCell className="flex-1 flex-wrap gap-x-4">
+        <SharedBorderRowCell className="min-w-0 flex-1 flex-col items-start [overflow-wrap:anywhere]">
           <h2 id={`${id}-title`} className="text-base font-medium">{title}</h2>
           <p role="status" aria-live="polite" data-semio-hub-spaces-status={phase} className="text-xs text-muted-foreground">{statusText}</p>
         </SharedBorderRowCell>

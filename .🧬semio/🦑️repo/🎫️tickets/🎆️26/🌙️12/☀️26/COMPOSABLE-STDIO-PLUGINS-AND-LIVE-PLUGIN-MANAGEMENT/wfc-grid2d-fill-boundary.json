@@ -1,0 +1,13 @@
+{
+  "directory": "",
+  "owners": [
+    {
+      "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🕳️mask-cell/🧪️tests/🕳️cuts",
+      "package": "semio-s-artifact-wfc-grid2d-tests-cuts-pinned-corner"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🔲️grid2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪣fill",
+      "package": "semio-s-artifact-wfc-grid2d-fill"
+    }
+  ]
+}

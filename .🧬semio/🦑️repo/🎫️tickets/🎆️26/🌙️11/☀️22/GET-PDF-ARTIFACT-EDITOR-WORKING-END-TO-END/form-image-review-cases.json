@@ -1,0 +1,66 @@
+[
+  {
+    "id": "visible form paint",
+    "forms": [
+      "X"
+    ],
+    "paints": [
+      [
+        "X",
+        false
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "id": "unknown name",
+    "forms": [
+      "X"
+    ],
+    "paints": [
+      [
+        "Y",
+        false
+      ]
+    ],
+    "expected": false
+  },
+  {
+    "id": "artifact only",
+    "forms": [
+      "X"
+    ],
+    "paints": [
+      [
+        "X",
+        true
+      ]
+    ],
+    "expected": false
+  },
+  {
+    "id": "prior artifact then visible form",
+    "forms": [
+      "X"
+    ],
+    "paints": [
+      [
+        "X",
+        true
+      ],
+      [
+        "X",
+        false
+      ]
+    ],
+    "expected": true
+  },
+  {
+    "id": "unused form in resources",
+    "forms": [
+      "X"
+    ],
+    "paints": [],
+    "expected": false
+  }
+]

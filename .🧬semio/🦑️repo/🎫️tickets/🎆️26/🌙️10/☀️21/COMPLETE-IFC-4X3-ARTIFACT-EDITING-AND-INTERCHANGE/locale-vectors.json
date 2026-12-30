@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "clean-en",
+      "language": "en",
+      "check": "Cargo manifests",
+      "count": 0,
+      "seconds": 1,
+      "expected": "Cargo manifests: no gap (1 s)"
+    },
+    {
+      "id": "clean-de",
+      "language": "de",
+      "check": "Cargo-Manifeste",
+      "count": 0,
+      "seconds": 1,
+      "expected": "Cargo-Manifeste: keine Lücke (1 s)"
+    },
+    {
+      "id": "gaps-en",
+      "language": "en",
+      "check": "Cargo manifests",
+      "count": 2,
+      "seconds": 1,
+      "expected": "Cargo manifests: 2 gap(s) (1 s)"
+    },
+    {
+      "id": "gaps-de",
+      "language": "de",
+      "check": "Cargo-Manifeste",
+      "count": 2,
+      "seconds": 1,
+      "expected": "Cargo-Manifeste: 2 Lücke(n) (1 s)"
+    }
+  ]
+}

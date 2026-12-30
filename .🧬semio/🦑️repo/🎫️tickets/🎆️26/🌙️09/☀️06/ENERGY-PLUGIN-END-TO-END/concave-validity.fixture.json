@@ -1,0 +1,5 @@
+{"cases":[
+  {"id":"simple-concave","vertices":[[0,0,0],[4,0,0],[4,4,0],[2,1,0],[0,4,0]],"policy":"accept","area":10},
+  {"id":"crossing-nonzero-algebraic-area","vertices":[[0,0,0],[4,4,0],[0,3,0],[3,0,0]],"policy":"reject-crossing","area":null},
+  {"id":"warped-quad","vertices":[[0,0,0],[1,0,0],[1,1,1],[0,1,0]],"policy":"reject-nonplanar","area":null}
+]}

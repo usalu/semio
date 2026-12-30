@@ -1,0 +1,330 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🦀️.rs
+@@ -2,14 +2,24 @@
+ 
+ use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
+ use crate::{diff::ReferenceEnergyModelDiff, snapshot::reference::EnergyModelSnapshot};
++
++/// 🚪️ The original family of one stable opening identity.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, ToValueDerive, FromValueDerive, semio_framework_dsl_record_derive::DslScalar, semio_framework_value::NativeReceive, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub enum CompoundOpeningKind { Window, Door }
+ 
+ /// 🪟️ The new authored ring of one aperture; an empty ring preserves derived geometry.
+ #[derive(Clone, Debug, PartialEq, ToValueDerive, FromValueDerive, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::NativeReceive, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase")]
+ pub struct CompoundApertureVertices {
++    pub kind: CompoundOpeningKind,
+     pub id: crate::model::EntityId,
+     pub new_vertices_m: Vec<[f64; 3]>,
++    pub new_area_m2: Option<f64>,
++    pub new_height_m: Option<f64>,
++    pub new_sill_height_m: Option<f64>,
+ }
+ 
+ /// 🧱️ Replaces a host polygon and its aperture rings as one geometry operation.
+@@ -30,6 +40,8 @@
+     fn aperture_count(&self) -> usize { self.apertures.len() }
+     fn aperture_work(&self, index: usize) -> Result<u64, semio_framework_value::ValueError> { self.apertures.get_source_work_demand(index).map_err(|_| semio_framework_value::ValueError::invariant("compound aperture rank is invalid")) }
+     fn aperture_id(&self, index: usize) -> u32 { self.apertures[index].id.0 }
++    fn aperture_is_door(&self, index: usize) -> bool { self.apertures[index].kind == CompoundOpeningKind::Door }
++    fn aperture_scalars(&self, index: usize) -> [Option<f64>; 3] { let row = &self.apertures[index]; [row.new_area_m2, row.new_height_m, row.new_sill_height_m] }
+     fn aperture_vertices(&self, index: usize) -> &Vec<[f64; 3]> { &self.apertures[index].new_vertices_m }
+ }
+ 
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🦀️.rs
+@@ -92,4 +92,4 @@
+     pub mod inverse;
+ }
+ 
+-pub use replace_surface_with_apertures::{CompoundApertureVertices, ReplaceSurfaceWithApertures};
++pub use replace_surface_with_apertures::{CompoundApertureVertices, CompoundOpeningKind, ReplaceSurfaceWithApertures};
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧊️reference/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧊️reference/🦀️.rs
+@@ -1,10 +1,31 @@
+-//! 🧊️ Reference semantics for the atomic host and aperture replacement.
+-
+-use super::ReplaceSurfaceWithApertures;
++//! 🧊️ Validates an entire candidate before admitting any host or opening changes.
++use super::{CompoundOpeningKind as Kind, ReplaceSurfaceWithApertures};
+ use crate::diff::ReferenceEnergyModelDiff as EnergyModelDiff;
+ use crate::snapshot::reference::EnergyModelSnapshot;
++#[path = "../../../../../📐️geometry/🦀️.rs"]
++pub(super) mod opening_geometry;
++use opening_geometry as geom;
++type Outcome = protocol::MutationOutcome<EnergyModelDiff>;
+ 
+-type Outcome = protocol::MutationOutcome<EnergyModelDiff>;
++#[derive(Clone)]
++struct Opening {
++    kind: Kind,
++    id: crate::model::EntityId,
++    ring: Vec<[f64; 3]>,
++    area: f64,
++    height: f64,
++    sill: f64,
++}
++
++fn reject(code: &'static str, text: &str, id: u32) -> Outcome {
++    Outcome::error(code, text.to_string(), [id.to_string()])
++}
++
++fn openings(base: &EnergyModelSnapshot, host: crate::model::EntityId) -> Vec<Opening> {
++    let windows = base.model.fenestrations.iter().filter(|row| row.surface_id == host).map(|row| Opening { kind: Kind::Window, id: row.id, ring: row.vertices_m.clone(), area: row.area_m2, height: row.height_m, sill: row.sill_height_m });
++    let doors = base.model.doors.iter().filter(|row| row.surface_id == host).map(|row| Opening { kind: Kind::Door, id: row.id, ring: row.vertices_m.clone(), area: row.area_m2, height: row.height_m, sill: row.sill_height_m });
++    windows.chain(doors).collect()
++}
+ 
+ fn valid_host(surface: &crate::model::Surface) -> bool {
+     let points = &surface.vertices_m;
+@@ -16,50 +37,80 @@
+         && surface.encloses_area()
+ }
+ 
++fn valid_group(host: &crate::model::Surface, rows: &[Opening]) -> bool {
++    let Some(frame) = geom::Frame::of(&host.vertices_m) else { return false };
++    let boundary = frame.flatten(&host.vertices_m);
++    if !geom::signed_area(&boundary).is_finite() || !geom::simple(&boundary) { return false; }
++    let mut polygons: Vec<Vec<geom::P2>> = Vec::new();
++    for (index, row) in rows.iter().enumerate() {
++        if ![row.area, row.height, row.sill].iter().all(|value| value.is_finite()) || row.area <= 0.0 || row.height <= 0.0 || row.sill < 0.0 { return false; }
++        let (bay, count) = (index, rows.len());
++        let ring = geom::place_aperture(&host.vertices_m, &row.ring, row.area, row.height, row.sill, bay, count);
++        if !geom::finite(&ring) || !crate::geometry::polygon_lies_on_plane(&ring, &host.vertices_m, crate::model::FENESTRATION_PLANE_TOLERANCE_M) { return false; }
++        let flat = frame.flatten(&ring);
++        if !geom::signed_area(&flat).is_finite() || !geom::simple(&flat) || !geom::contains(&boundary, &flat) || polygons.iter().any(|other| geom::overlaps(other, &flat)) { return false; }
++        polygons.push(flat);
++    }
++    let windows: f64 = rows.iter().filter(|row| row.kind == Kind::Window).map(|row| row.area).sum();
++    let doors: f64 = rows.iter().filter(|row| row.kind == Kind::Door).map(|row| row.area).sum();
++    doors + windows <= crate::geometry::surface_area_m2(&host.vertices_m) + crate::model::OPENING_AREA_TOLERANCE_M2
++}
++
+ pub(super) fn validate(payload: &ReplaceSurfaceWithApertures, base: &EnergyModelSnapshot) -> Result<bool, Outcome> {
+-    let Some(surface) = base.model.surfaces.iter().find(|row| row.id == payload.id) else {
+-        return Err(Outcome::error("mutation.target-missing", format!("Surface {} does not exist.", payload.id.0), [payload.id.0.to_string()]));
+-    };
+-    if base.model.surfaces.iter().filter(|row| row.id == payload.id).count() != 1 {
+-        return Err(Outcome::error("mutation.target-mismatch", format!("Surface {} does not have a unique identity.", payload.id.0), [payload.id.0.to_string()]));
+-    }
+-    let points = &payload.new_vertices_m;
+-    let host = crate::model::Surface { vertices_m: points.clone(), ..surface.clone() };
+-    if !valid_host(surface) {
+-        return Err(Outcome::fatal("mutation.invariant", "The original surface must be valid before replacing its geometry.", [payload.id.0.to_string()]));
+-    }
+-    if !valid_host(&host) {
+-        return Err(Outcome::fatal("mutation.invariant", "The surface polygon must be finite, planar and enclose an area.", [payload.id.0.to_string()]));
++    let mut hosts = base.model.surfaces.iter().filter(|row| row.id == payload.id);
++    let Some(surface) = hosts.next() else { return Err(reject("mutation.target-missing", "Surface does not exist.", payload.id.0)) };
++    if hosts.next().is_some() { return Err(reject("mutation.target-mismatch", "Surface identity is not unique.", payload.id.0)); }
++    let host = crate::model::Surface { vertices_m: payload.new_vertices_m.clone(), ..surface.clone() };
++    if !valid_host(surface) || !valid_host(&host) { return Err(reject("mutation.invariant", "Original and candidate host polygons must be valid.", payload.id.0)); }
++    let original = openings(base, payload.id);
++    let mixed = original.iter().any(|row| row.kind == Kind::Door);
++    if mixed {
++        for (index, door) in base.model.doors.iter().enumerate() {
++            if base.model.surfaces.iter().any(|row| row.id == door.id) || base.model.fenestrations.iter().any(|row| row.id == door.id) || base.model.doors.iter().take(index).any(|row| row.id == door.id) {
++                return Err(reject("mutation.target-mismatch", "Door identity must be unique among surfaces and openings.", door.id.0));
++            }
++        }
+     }
+     for (index, replacement) in payload.apertures.iter().enumerate() {
+-        if payload.apertures.iter().take(index).any(|previous| previous.id == replacement.id) {
+-            return Err(Outcome::error("mutation.target-mismatch", format!("Fenestration {} is listed more than once.", replacement.id.0), [replacement.id.0.to_string()]));
+-        }
+-        let Some(row) = base.model.fenestrations.iter().find(|row| row.id == replacement.id) else {
+-            return Err(Outcome::error("mutation.target-missing", format!("Fenestration {} does not exist.", replacement.id.0), [replacement.id.0.to_string()]));
+-        };
+-        if row.surface_id != payload.id {
+-            return Err(Outcome::error("mutation.target-mismatch", format!("Fenestration {} is hosted by another surface.", replacement.id.0), [replacement.id.0.to_string()]));
++        if payload.apertures.iter().take(index).any(|prior| prior.kind == replacement.kind && prior.id == replacement.id) { return Err(reject("mutation.target-mismatch", "Opening is listed more than once.", replacement.id.0)); }
++        let found = match replacement.kind { Kind::Window => base.model.fenestrations.iter().find(|row| row.id == replacement.id).map(|row| row.surface_id), Kind::Door => base.model.doors.iter().find(|row| row.id == replacement.id).map(|row| row.surface_id) };
++        match found { None => return Err(reject("mutation.target-missing", "Opening does not exist in the specified family.", replacement.id.0)), Some(host) if host != payload.id => return Err(reject("mutation.target-mismatch", "Opening belongs to another host.", replacement.id.0)), _ => {} }
++    }
++    for row in &original {
++        let count = match row.kind { Kind::Window => base.model.fenestrations.iter().filter(|other| other.id == row.id).count(), Kind::Door => base.model.doors.iter().filter(|other| other.id == row.id).count() };
++        if count != 1 { return Err(reject("mutation.target-mismatch", "Opening identity is not unique in its family.", row.id.0)); }
++    }
++    if mixed {
++        for face in &base.model.surfaces {
++            if let crate::model::OutsideBoundary::Interzone(partner) = face.outside_boundary_condition {
++                if face.id < partner {
++                    let other = if face.id == payload.id { Some(partner) } else if partner == payload.id { Some(face.id) } else { None };
++                    if other.is_some_and(|id| base.model.fenestrations.iter().any(|row| row.surface_id == id) || base.model.doors.iter().any(|row| row.surface_id == id)) {
++                        return Err(reject("mutation.invariant", "Interzone openings must occur on one side only.", payload.id.0));
++                    }
++                }
++            }
+         }
+     }
+-    let mut changed = surface.vertices_m != *points;
+-    for row in base.model.fenestrations.iter().filter(|row| row.surface_id == payload.id) {
+-        if base.model.fenestrations.iter().filter(|other| other.id == row.id).count() != 1 {
+-            return Err(Outcome::error("mutation.target-mismatch", format!("Fenestration {} does not have a unique identity.", row.id.0), [row.id.0.to_string()]));
++    if mixed && !valid_group(surface, &original) { return Err(reject("mutation.invariant", "Original openings are not valid on their host.", payload.id.0)); }
++    let mut candidate = original.clone();
++    let mut changed = surface.vertices_m != payload.new_vertices_m;
++    for replacement in &payload.apertures {
++        let row = candidate.iter_mut().find(|row| row.kind == replacement.kind && row.id == replacement.id).expect("validated hosted opening");
++        changed |= row.ring != replacement.new_vertices_m;
++        row.ring = replacement.new_vertices_m.clone();
++        if let Some(value) = replacement.new_area_m2 { if !value.is_finite() || value <= 0.0 { return Err(reject("mutation.invariant", "Opening area must be finite and positive.", row.id.0)); } changed |= row.area != value; row.area = value; }
++        if let Some(value) = replacement.new_height_m { if !value.is_finite() || value <= 0.0 { return Err(reject("mutation.invariant", "Opening height must be finite and positive.", row.id.0)); } changed |= row.height != value; row.height = value; }
++        if let Some(value) = replacement.new_sill_height_m { if !value.is_finite() || value < 0.0 { return Err(reject("mutation.invariant", "Opening sill must be finite and nonnegative.", row.id.0)); } changed |= row.sill != value; row.sill = value; }
++    }
++    if mixed {
++        if !valid_group(&host, &candidate) { return Err(reject("mutation.target-mismatch", "Candidate openings must be valid, contained and nonoverlapping.", payload.id.0)); }
++    } else {
++        for (prior, next) in original.iter().zip(&candidate) {
++            let valid = |ring: &[[f64; 3]], surface: &crate::model::Surface| (ring.is_empty() || ring.len() >= 3) && ring.iter().flatten().all(|coordinate| coordinate.is_finite()) && crate::geometry::polygon_lies_on_plane(ring, &surface.vertices_m, crate::model::FENESTRATION_PLANE_TOLERANCE_M);
++            if !valid(&prior.ring, surface) { return Err(reject("mutation.invariant", "Original fenestration must lie on its host.", prior.id.0)); }
++            if !valid(&next.ring, &host) { return Err(reject("mutation.target-mismatch", "Candidate fenestration must lie on its host.", next.id.0)); }
+         }
+-        let prior = &row.vertices_m;
+-        if (!prior.is_empty() && prior.len() < 3) || !prior.iter().flatten().all(|coordinate| coordinate.is_finite()) || !crate::geometry::polygon_lies_on_plane(prior, &surface.vertices_m, crate::model::FENESTRATION_PLANE_TOLERANCE_M) {
+-            return Err(Outcome::fatal("mutation.invariant", format!("Fenestration {} must be valid on its original host before replacement.", row.id.0), [row.id.0.to_string()]));
+-        }
+-        let replacement = payload.apertures.iter().find(|replacement| replacement.id == row.id);
+-        let ring = replacement.map_or(&row.vertices_m, |replacement| &replacement.new_vertices_m);
+-        if !ring.is_empty() && ring.len() < 3 {
+-            return Err(Outcome::fatal("mutation.invariant", format!("Fenestration {} needs an empty ring or at least three vertices.", row.id.0), [row.id.0.to_string()]));
+-        }
+-        if !ring.iter().flatten().all(|coordinate| coordinate.is_finite()) || !crate::geometry::polygon_lies_on_plane(ring, points, crate::model::FENESTRATION_PLANE_TOLERANCE_M) {
+-            return Err(Outcome::error("mutation.target-mismatch", format!("Fenestration {} must have an empty ring or a finite polygon in the candidate host plane.", row.id.0), [row.id.0.to_string()]));
+-        }
+-        changed |= replacement.is_some() && row.vertices_m != *ring;
+     }
+     Ok(changed)
+ }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🔺️diff/🦀️.rs
+@@ -1,22 +1,41 @@
+-//! 🔺️ Builds one reference diff only after the entire original and candidate group is valid.
+-use super::{reference::validate, ReplaceSurfaceWithApertures};
+-use crate::{diff::{FenestrationPatch, ModelPatch, ReferenceEnergyModelDiff, SurfacePatch}, diff_patch::{FieldPatch, Rows}, snapshot::reference::EnergyModelSnapshot};
++//! 🔺️ Publishes one private reference delta only after the complete candidate is valid.
++use super::{reference::validate, CompoundOpeningKind as Kind, ReplaceSurfaceWithApertures};
++use crate::{diff::{DoorPatch, FenestrationPatch, ModelPatch, ReferenceEnergyModelDiff, SurfacePatch}, diff_patch::Rows, snapshot::reference::EnergyModelSnapshot};
+ 
+-/// 🪟️ Replaces the host and all authored aperture rings in one private reference delta.
++/// 🧱️ Replaces the host and mixed opening fields in one reference delta.
+ pub fn diff(payload: &ReplaceSurfaceWithApertures, base: &EnergyModelSnapshot) -> protocol::MutationOutcome<ReferenceEnergyModelDiff> {
+     match validate(payload, base) {
+         Err(outcome) => return outcome,
+-        Ok(false) => return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Surface {} and its apertures already have these polygons.", payload.id.0)),
++        Ok(false) => return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Surface {} and its openings are unchanged.", payload.id.0)),
+         Ok(true) => {}
+     }
+     let mut fenestrations = Rows::default();
++    let mut doors = Rows::default();
+     for replacement in &payload.apertures {
+-        let row = base.model.fenestrations.iter().find(|row| row.id == replacement.id).expect("validated aperture");
+-        if row.vertices_m != replacement.new_vertices_m {
+-            fenestrations.absorb(Rows::modifying(FenestrationPatch { vertices_m: Some(replacement.new_vertices_m.clone()), ..FenestrationPatch::of(replacement.id) }));
++        match replacement.kind {
++            Kind::Window => {
++                let old = base.model.fenestrations.iter().find(|row| row.id == replacement.id).expect("validated window");
++                let vertices_m = (old.vertices_m != replacement.new_vertices_m).then(|| replacement.new_vertices_m.clone());
++                let area_m2 = replacement.new_area_m2.filter(|value| *value != old.area_m2);
++                let height_m = replacement.new_height_m.filter(|value| *value != old.height_m);
++                let sill_height_m = replacement.new_sill_height_m.filter(|value| *value != old.sill_height_m);
++                if vertices_m.is_some() || area_m2.is_some() || height_m.is_some() || sill_height_m.is_some() {
++                    fenestrations.absorb(Rows::modifying(FenestrationPatch { vertices_m, area_m2, height_m, sill_height_m, ..FenestrationPatch::of(replacement.id) }));
++                }
++            }
++            Kind::Door => {
++                let old = base.model.doors.iter().find(|row| row.id == replacement.id).expect("validated door");
++                let vertices_m = (old.vertices_m != replacement.new_vertices_m).then(|| replacement.new_vertices_m.clone());
++                let area_m2 = replacement.new_area_m2.filter(|value| *value != old.area_m2);
++                let height_m = replacement.new_height_m.filter(|value| *value != old.height_m);
++                let sill_height_m = replacement.new_sill_height_m.filter(|value| *value != old.sill_height_m);
++                if vertices_m.is_some() || area_m2.is_some() || height_m.is_some() || sill_height_m.is_some() {
++                    doors.absorb(Rows::modifying(DoorPatch { vertices_m, area_m2, height_m, sill_height_m, ..DoorPatch::of(replacement.id) }));
++                }
++            }
+         }
+     }
+     let surface = base.model.surfaces.iter().find(|row| row.id == payload.id).expect("validated surface");
+     let surfaces = if surface.vertices_m == payload.new_vertices_m { Rows::default() } else { Rows::modifying(SurfacePatch { vertices_m: Some(payload.new_vertices_m.clone()), ..SurfacePatch::of(payload.id) }) };
+-    protocol::MutationOutcome::new(ReferenceEnergyModelDiff::of(ModelPatch { surfaces, fenestrations, ..Default::default() }))
++    protocol::MutationOutcome::new(ReferenceEnergyModelDiff::of(ModelPatch { surfaces, fenestrations, doors, ..Default::default() }))
+ }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/↩️inverse/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/↩️inverse/🦀️.rs
+@@ -1,11 +1,21 @@
+-//! ↩️ Captures the exact original host and aperture rings in original row order.
+-use super::{reference::validate, CompoundApertureVertices, ReplaceSurfaceWithApertures};
++//! ↩️ Captures original authored geometry and only the scalar fields named by the operation.
++use super::{reference::validate, CompoundApertureVertices, CompoundOpeningKind as Kind, ReplaceSurfaceWithApertures};
+ use crate::snapshot::reference::EnergyModelSnapshot;
+ 
+-/// 🪟️ Produces one semantic inverse only for an admitted, changed compound replacement.
++/// 🚪️ Captures one inverse preserving original IDs, families, empty rings and scalar authority.
+ pub fn inverse<Op: From<ReplaceSurfaceWithApertures>>(payload: &ReplaceSurfaceWithApertures, base: &EnergyModelSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+     if !matches!(validate(payload, base), Ok(true)) { return Ok(Vec::new()); }
+     let surface = base.model.surfaces.iter().find(|row| row.id == payload.id).expect("validated surface");
+-    let apertures = base.model.fenestrations.iter().filter(|row| payload.apertures.iter().any(|replacement| replacement.id == row.id)).map(|row| CompoundApertureVertices { id: row.id, new_vertices_m: row.vertices_m.clone() }).collect();
+-    Ok(vec![Op::from(ReplaceSurfaceWithApertures { id: payload.id, new_vertices_m: surface.vertices_m.clone(), apertures })])
++    let mut apertures = Vec::new();
++    for row in &base.model.fenestrations {
++        if let Some(change) = payload.apertures.iter().find(|change| change.kind == Kind::Window && change.id == row.id) {
++            apertures.push(CompoundApertureVertices { kind: Kind::Window, id: row.id, new_vertices_m: row.vertices_m.clone(), new_area_m2: change.new_area_m2.map(|_| row.area_m2), new_height_m: change.new_height_m.map(|_| row.height_m), new_sill_height_m: change.new_sill_height_m.map(|_| row.sill_height_m) });
++        }
++    }
++    for row in &base.model.doors {
++        if let Some(change) = payload.apertures.iter().find(|change| change.kind == Kind::Door && change.id == row.id) {
++            apertures.push(CompoundApertureVertices { kind: Kind::Door, id: row.id, new_vertices_m: row.vertices_m.clone(), new_area_m2: change.new_area_m2.map(|_| row.area_m2), new_height_m: change.new_height_m.map(|_| row.height_m), new_sill_height_m: change.new_sill_height_m.map(|_| row.sill_height_m) });
++        }
++    }
++    Ok(vec![Op::from(ReplaceSurfaceWithApertures { id: payload.id, new_vertices_m: surface.vertices_m.clone(), apertures: apertures.into_iter().collect() })])
+ }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧊️reference/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧊️reference/🧪️tests/🦀️.rs
+@@ -8,7 +8,7 @@
+     let mut base = EnergyModelSnapshot::default();
+     base.model.surfaces.push(Surface { id: EntityId(1), name: "wall".into(), zone_id: EntityId(1), class: SurfaceClass::ExteriorWall, vertices_m: ring(0.0), construction_id: EntityId(1), outside_boundary_condition: OutsideBoundary::OutdoorAir, sun_exposed: true, wind_exposed: true, multiplier: 1 });
+     base.model.fenestrations.push(Fenestration { id: EntityId(2), name: "window".into(), surface_id: EntityId(1), u_value_w_m2k: 1.0, shgc: 0.5, vlt: 0.5, area_m2: 1.0, height_m: 1.0, sill_height_m: 0.0, frame_conductance_w_k: 0.0, divider_conductance_w_k: 0.0, overhang_depth_m: 0.0, overhang_offset_m: 0.0, fin_depth_m: 0.0, fin_offset_m: 0.0, glazing_construction_id: None, vertices_m: ring(0.0) });
+-    let payload = ReplaceSurfaceWithApertures { id: EntityId(1), new_vertices_m: ring(1.0), apertures: [CompoundApertureVertices { id: EntityId(2), new_vertices_m: ring(1.0) }].into_iter().collect() };
++    let payload = ReplaceSurfaceWithApertures { id: EntityId(1), new_vertices_m: ring(1.0), apertures: [CompoundApertureVertices { kind: super::super::CompoundOpeningKind::Window, id: EntityId(2), new_vertices_m: ring(1.0), new_area_m2: None, new_height_m: None, new_sill_height_m: None }].into_iter().collect() };
+     (base, payload)
+ }
+ 
+@@ -23,10 +23,34 @@
+     payload.apertures.get_mut(0).unwrap().new_vertices_m = ring(1.0);
+     payload.apertures.clear();
+     assert!(validate(&payload, &base).is_err());
+-    payload.apertures.push(CompoundApertureVertices { id: EntityId(2), new_vertices_m: ring(1.0) });
++    payload.apertures.push(CompoundApertureVertices { kind: super::super::CompoundOpeningKind::Window, id: EntityId(2), new_vertices_m: ring(1.0), new_area_m2: None, new_height_m: None, new_sill_height_m: None });
+     base.model.fenestrations[0].vertices_m = ring(3.0);
+     assert!(validate(&payload, &base).is_err());
+     base.model.fenestrations[0].vertices_m = ring(0.0);
+     base.model.fenestrations.push(base.model.fenestrations[0].clone());
+     assert!(validate(&payload, &base).is_err());
+ }
++
++#[test]
++fn mixed_openings_are_atomic_and_inverse_preserves_derived_authority() {
++    use super::super::{CompoundOpeningKind as Kind, inverse};
++    let (mut base, mut payload) = fixture();
++    let ring = |x: f64, a: f64, b: f64, lo: f64, hi: f64| vec![[x,a,lo],[x,b,lo],[x,b,hi],[x,a,hi]];
++    base.model.fenestrations[0].vertices_m = ring(0.0,0.2,0.9,0.5,1.5);
++    base.model.doors.push(crate::model::Door { id: EntityId(3), name: "door".into(), surface_id: EntityId(1), construction_id: EntityId(1), area_m2: 0.45, height_m: 1.5, sill_height_m: 0.0, vertices_m: ring(0.0,1.6,1.9,0.0,1.5) });
++    payload.apertures.clear();
++    payload.apertures.push(CompoundApertureVertices { kind: Kind::Window, id: EntityId(2), new_vertices_m: ring(1.0,0.2,0.9,0.5,1.5), new_area_m2: None, new_height_m: None, new_sill_height_m: None });
++    payload.apertures.push(CompoundApertureVertices { kind: Kind::Door, id: EntityId(3), new_vertices_m: ring(1.0,1.6,1.9,0.0,1.5), new_area_m2: Some(0.45), new_height_m: None, new_sill_height_m: None });
++    assert!(matches!(validate(&payload, &base), Ok(true)));
++    let undo = inverse::inverse::<ReplaceSurfaceWithApertures>(&payload, &base).unwrap();
++    assert_eq!(undo.len(), 1);
++    assert_eq!(undo[0].apertures[1].kind, Kind::Door);
++    assert_eq!(undo[0].apertures[1].id, EntityId(3));
++    assert_eq!(undo[0].apertures[1].new_area_m2, Some(0.45));
++    base.model.fenestrations[0].vertices_m.clear();
++    assert!(matches!(validate(&payload, &base), Ok(true)));
++    let undo = inverse::inverse::<ReplaceSurfaceWithApertures>(&payload, &base).unwrap();
++    assert!(undo[0].apertures[0].new_vertices_m.is_empty());
++    payload.apertures.get_mut(1).unwrap().new_vertices_m = ring(1.0,0.3,0.8,0.6,1.4);
++    assert!(validate(&payload, &base).is_err());
++}

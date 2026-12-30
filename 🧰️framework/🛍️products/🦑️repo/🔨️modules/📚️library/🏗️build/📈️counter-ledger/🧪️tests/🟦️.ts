@@ -2,15 +2,15 @@
  * @see ../🟦️.ts */
 import{afterAll,expect,test}from"bun:test";
 import Ajv from"ajv";
-import{existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync}from"node:fs";
+import{appendFileSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{testPythonV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
-import{COUNTER_LEDGER_POLICY_V1,countEventV1,openCounterLedgerV1,parseCounterLedgerV1,readEventCountsV1,retireCounterTemporariesV1,type CounterGroupsV1}from"../🟦️.ts";
+import{COUNTER_LEDGER_POLICY_V1,countEventV1,foldEventCountsV1,openCounterLedgerV1,parseCounterLedgerV1,readEventCountsV1,retireCounterTemporariesV1,type CounterGroupsV1}from"../🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 import fixture from"./🧫️fixtures/🔣️.json"with{type:"json"};
 
-const scratch:string[]=[],directory=():string=>{const path=mkdtempSync(join(tmpdir(),"ledger-"));scratch.push(path);return path;};
+const P=COUNTER_LEDGER_POLICY_V1,scratch:string[]=[],directory=():string=>{const path=mkdtempSync(join(tmpdir(),"ledger-"));scratch.push(path);return path;};
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 const ajv=new Ajv({strict:true,allErrors:true}),definition=(name:string)=>ajv.compile({definitions:schema.definitions,$ref:`#/definitions/${name}`});
 const oracle=()=>{
@@ -101,6 +101,48 @@ test("event counters append one byte per event, count across names and ignore a 
  expect(statSync(join(root,"localHit")).size).toBe(3);expect(existsSync(join(root,"..","escape"))).toBe(false);
  expect(readEventCountsV1(join(root,"none"),["localHit"])).toEqual({counts:{localHit:0}});
 });
+
+const model=`import json,os,re,sys
+d,e=sys.argv[1:];f=os.path.join(d,"folded",e);names=os.listdir(f) if os.path.isdir(f) else []
+g=max([int(m[1]) for m in (re.fullmatch(r"base-(\\d+)\\.json",n) for n in names) if m],default=0)
+b=json.load(open(os.path.join(f,"base-%d.json"%g))) if g else {"count":0,"merged":{}}
+p=os.path.join(d,e);print((os.path.getsize(p) if os.path.exists(p) else 0)+b["count"]+sum(os.path.getsize(os.path.join(f,n))-b["merged"].get(n,0) for n in names if n.startswith("part-")))`;
+const counted=(root:string,event:string):number=>{
+ const ours=readEventCountsV1(root,[event]).counts[event]!,run=Bun.spawnSync([testPythonV1()!,"-I","-c",model,root,event]);
+ expect(run.stderr.toString()).toBe("");expect(Number(run.stdout.toString()),"an independent count of the same files").toBe(ours);
+ return ours;
+};
+
+test("a grown event file becomes a number: the count is the same after every step, an append that still reaches the part is counted, small files stay, and what is left is one small file",()=>{
+ const root=join(directory(),"events"),folder=join(root,P.foldDirectory,"localHit"),step=P.foldSettledMilliseconds;let at=1_000_000;const fold=()=>foldEventCountsV1(root,["localHit","nxHit","../escape"],()=>at);
+ mkdirSync(root,{recursive:true});writeFileSync(join(root,"localHit"),"1".repeat(P.foldMinimumBytes+7));writeFileSync(join(root,"nxHit"),"1".repeat(P.foldMinimumBytes-1));
+ let want=P.foldMinimumBytes+7;expect(counted(root,"localHit")).toBe(want);
+ fold();expect(existsSync(join(root,"localHit")),"renamed").toBe(false);expect(counted(root,"localHit")).toBe(want);
+ countEventV1(root,"localHit");want++;const part=join(folder,readdirSync(folder)[0]!);appendFileSync(part,"1");want++;
+ at+=step-1;fold();expect(readdirSync(folder)).toHaveLength(1);expect(counted(root,"localHit")).toBe(want);
+ at++;fold();expect(readdirSync(folder).sort()[0]).toBe("base-1.json");expect(existsSync(part)).toBe(true);expect(counted(root,"localHit")).toBe(want);
+ expect(definition("Base")(JSON.parse(readFileSync(join(folder,"base-1.json"),"utf8")))).toBe(true);
+ appendFileSync(part,"11");want+=2;expect(counted(root,"localHit"),"a late append beside the base").toBe(want);
+ fold();expect(existsSync(part)).toBe(true);expect(counted(root,"localHit")).toBe(want);
+ fold();expect(readdirSync(folder)).toEqual(["base-2.json"]);expect(counted(root,"localHit")).toBe(want);
+ expect(statSync(join(root,"localHit")).size+statSync(join(folder,"base-2.json")).size,"what is left on the disk").toBeLessThan(200);
+ expect(statSync(join(root,"nxHit")).size,"a small file is not touched").toBe(P.foldMinimumBytes-1);expect(existsSync(join(root,P.foldDirectory,"nxHit"))).toBe(false);
+ writeFileSync(join(root,"localHit"),"1".repeat(P.foldMinimumBytes));want+=P.foldMinimumBytes-1;
+ for(const _ of [0,1,2]){fold();at+=step;expect(counted(root,"localHit")).toBe(want);}
+ expect(readdirSync(folder)).toEqual(["base-3.json"]);
+});
+
+test("four processes count while two others fold as fast as they can: no event is lost, none counts twice, and the count never falls",async()=>{
+ const root=join(directory(),"events"),module=JSON.stringify(join(import.meta.dir,"..","🟦️.ts")),each=4000;
+ const run=(code:string)=>Bun.spawn([process.execPath,"-e",`const {countEventV1,foldEventCountsV1}=await import(${module});${code}`],{stdout:"pipe",stderr:"pipe"});
+ const counters=Array.from({length:4},()=>run(`for(let index=0;index<${each};index++){countEventV1(${JSON.stringify(root)},"localHit");if(index%50===0)await Bun.sleep(1);}`));
+ const folders=Array.from({length:2},()=>run(`for(;;){foldEventCountsV1(${JSON.stringify(root)},["localHit"],Date.now,{foldMinimumBytes:200,foldSettledMilliseconds:250});await Bun.sleep(3);}`));
+ let last=0,falls=0,open=true;const all=Promise.all(counters.map(child=>child.exited)).then(codes=>{open=false;return codes;});
+ while(open){const now=readEventCountsV1(root,["localHit"]).counts.localHit!;if(now<last)falls++;last=now;await Bun.sleep(2);}
+ expect(await all).toEqual([0,0,0,0]);await Bun.sleep(600);for(const child of folders)child.kill();await Promise.all(folders.map(child=>child.exited));
+ expect(falls).toBe(0);expect(counted(root,"localHit")).toBe(4*each);
+ expect(Number(readdirSync(join(root,P.foldDirectory,"localHit")).filter(name=>name.startsWith("base-")).sort().at(-1)!.slice(5,-5)),"it was folded meanwhile").toBeGreaterThan(1);
+},60000);
 
 /** 🧾️ Contract: the periodic write of the ledger runs on the asynchronous file calls, so a serving process is never held by a contended volume (measured: 300 to 600 ms of `renameSync` every 5 s at load 60 on the coordinator), and the file still follows a changed count without anybody calling `flush`.
  * @see ../🟦️.ts */

@@ -145,21 +145,21 @@
             "en": "Span l",
             "de": "Spannweite l"
           },
-          "limit": 10.8349,
+          "limit": 13.2439,
           "unit": "m"
         },
         "check": "en1992.7.4.ld.beam-PS1",
         "states": {
           "before": {
             "value": 12,
-            "utilization": 1.1075
+            "utilization": 0.9061
           },
           "after": {
             "value": 9,
-            "utilization": 0.8307
+            "utilization": 0.6796
           }
         },
-        "basis": "Span-to-depth check (EN 1992-1-1 7.4.2, Eq. 7.16, DE cap K*35): util = (l/d)/lim with d = 0.62 m, rho = 8 phi20 / (0.35*0.62) = 1.158 %, rho' = 0, fck = 50 MPa, K = 1 gives lim = 11 + 1.5 sqrt(fck) rho0/rho = 17.48 (< 35); linear in span (limit field = d*lim = 10.84 m). Other checks also change with span (loads); the example sits above 100% at span 12 m (unverified-NDP basis). Re-derived in Python from Rust formula.",
+        "basis": "Span-to-depth check (EN 1992-1-1 7.4.2, Eq. 7.16): utilization = (l/d)/lim with d = 0.62 m, rho = 5 phi20 / (0.35*0.62) = 0.724 %, rho' = 0, fck = 50 MPa, K = 1 gives lim = 11 + 1.5 sqrt(fck) rho0/rho = 21.36 (below the DE cap K*35); linear in span (limit field = d*lim = 13.24 m). Judged by the EN 1992 check-outcome oracle.",
         "linear": true
       }
     },
@@ -469,21 +469,21 @@
             "en": "U-value",
             "de": "U-Wert"
           },
-          "limit": 0.4,
+          "limit": 0.342438,
           "unit": "W/(m²·K)"
         },
         "check": "din18599.geg.ht-prime",
         "states": {
           "before": {
             "value": 0.14,
-            "utilization": 0.5978
+            "utilization": 0.6983
           },
           "after": {
             "value": 0.4,
-            "utilization": 0.8043
+            "utilization": 0.9396
           }
         },
-        "basis": "Example compliant-two-zone (residential, detached, A_N=140 -> GEG limit 0.40). H'T = (sum Fx*U*A + dUwb*A_env)/A_env with A_env=472.1 m2, dUwb=0.03, sum Fx*U*A=98.73 W/K; utilization = H'T/0.40 is affine (not proportional) in roof U: +150/472.1/0.40 per unit U; limit field is the check limit 0.40 W/(m2K).",
+        "basis": "Example compliant-two-zone. H'T of the envelope against the reference value 0.342438 W/(m2K): 0.239129 before, 0.321739 after raising the roof U-value from 0.14 to 0.4; utilization is affine, not proportional, in the roof U-value. Judged by the DIN 18599 compliance oracle.",
         "linear": false
       }
     },
@@ -505,27 +505,27 @@
             "en": "Max recursion",
             "de": "Max. Rekursion"
           },
-          "limit": 1000,
+          "limit": 1,
           "unit": "1"
         },
-        "check": "iso16757.5.8.scriptLimits.capacity",
+        "check": "iso16757.5.8.scriptLimits.recursion",
         "states": {
           "before": {
             "value": 64,
-            "utilization": 0.064
+            "utilization": null
           },
           "after": {
-            "value": 32,
-            "utilization": 0.032
+            "value": 0,
+            "utilization": 0
           }
         },
-        "basis": "Part 5 section 8 script capacity (checks/part5 check_script_limits): utilization = max(maxSteps / 1e6, maxRecursion / 1000, timeoutMs / 10000) against the sandbox ceilings, so for the demo limits (10000 steps, 64 recursion, 50 ms) the recursion term 0.064 governs and is linear in maxRecursion (limit field 1000); halving it to 32 gives 0.032 because 0.01 (steps) and 0.005 (timeout) stay below. scriptLimits is a singleton facet with no outliner row, so owner is empty; change-script-limits carries all three limits and the part-number script dn*10+50 still runs. Utilization is derived by an independent Python evaluation of the Rust formula; no third-party oracle exists for the ceiling ratio.",
-        "linear": true
+        "basis": "A script cannot run without a level of recursion, so 0 is an input error whatever the standard allows. With 64 levels the row is information without a percentage; with 0 levels no script can run and the row fails with 0 of at least 1 level, so it shows 0 %. No other ISO 16757 row changes a percentage continuously with one field.",
+        "linear": false
       }
     },
     {
       "variant": "vdi3805",
-      "example": "blatt-3",
+      "example": "blatt-6",
       "ports": {
         "react": 6105,
         "wgpu": 6205
@@ -544,7 +544,7 @@
           "limit": 1.5,
           "unit": "1"
         },
-        "check": "vdi3805.3.n.RAD-600",
+        "check": "vdi3805.6.n.RAD-600",
         "states": {
           "before": {
             "value": 1.3,
@@ -555,7 +555,7 @@
             "utilization": 0.9333
           }
         },
-        "basis": "Blatt 3 radiator exponent check (checks/valve-radiator-and-pump-checks check_radiator): utilization = n / RADIATOR_N_MAX with the EN 442 band [1.1, 1.5]; blatt-3 RAD-600 starts at n = 1.3 (attributes and 210 record), 1.3/1.5 = 0.8667 to 1.4/1.5 = 0.9333. The edit is change-product-configuration, whose diff rewrites the mirrored 210 record n in the same patch, so the attribute/record sync check stays pass; only this check reads the exponent. Pass/fail of both states confirmed with the artifact Python oracle (n:RAD-600).",
+        "basis": "VDI 3805 Blatt 6 radiator exponent row: utilization = n / 1.5 (upper end of the admitted range), 1.3/1.5 = 0.8667 to 1.4/1.5 = 0.9333. Example blatt-6 carries RAD-600. The range has no confirmed source, so the row is open (unverifiedBasis) and keeps its percentage. Only this row reads the exponent.",
         "linear": true
       }
     }

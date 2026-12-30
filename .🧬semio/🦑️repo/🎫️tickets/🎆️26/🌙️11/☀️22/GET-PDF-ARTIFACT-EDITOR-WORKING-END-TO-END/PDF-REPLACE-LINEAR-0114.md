@@ -1,0 +1,9 @@
+# Replace plans each page once
+
+Find replacement compiles its query once, reuses it across text runs, and counts skipped matches on hidden layers without storing their offsets or allocating replacement text for them. The count preserves overlapping matches and original Unicode scalar boundaries.
+
+For each changed page, a reverse cursor reads the original operator stream to prepare geometry in descending order. Valid spans retain the order in which the old path selected fonts. The unchanged and replacement operators are assembled in one forward pass after a successful plan. Refused changes do not allocate a rewritten page or modify the staged font resources. The edit reuses the original snapshot's cached codecs and borrows existing font metadata until a resource update needs ownership.
+
+The Dec 28 01:14 focused run passed 461 checks. The neutral controls cover 13 cursor and spacing vectors plus 600 seeded programs with an independent SQLite oracle, seven overlap and Unicode count patterns, and six copy or refusal cases. The native tests include a quoted-line font change and rejected duplicate or out-of-order indices. Pinned Rust syntax and dynamically extracted type checks completed, including an exact planner differential against the individual-splice and detached implementations. Those Rust differential assertions were typechecked without code generation. [Planner and reference evidence](REPLACE-LINEAR-PREPARED-HARNESS.md) [Hidden-count oracle](FIND-HIDDEN-COUNT-ORACLE.md)
+
+One bulk command still runs synchronously. Work on extremely dense pages, final content diff, cancellation, progress and terminal publication need a retained producer with appropriate intra-page budgets. No current-product performance timing is claimed. [Pacing design and constraints](BULK-REPLACE-RETAINED-PACING.md)

@@ -1,0 +1,414 @@
+{
+ "why": "The Rust walk reads URL paths from the text, so a path written in a string or a comment counts; TypeScript reads the syntax tree. The closure is larger there, never smaller.",
+ "differencesExpected": 0,
+ "files": [
+  {
+   "file": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/funded-bundle.test.ts",
+   "paths": [
+    {
+     "path": "${path}",
+     "target": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/${path}",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🕸️wasm/📦️delivery/🧪️tests/🟦️.test.ts",
+   "paths": [
+    {
+     "path": "./engine_bg.wasm",
+     "target": "🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🕸️wasm/📦️delivery/🧪️tests/engine_bg.wasm",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🔨️modules/🗺️surface/🧪️tests/🧩️suite/🟦️.ts",
+   "paths": [
+    {
+     "path": "${fixture.wasm}",
+     "target": "🧰️framework/🔨️modules/🗺️surface/🧪️tests/🧩️suite/${fixture.wasm}",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🌐️browser-bundle/🧬️browser-codegen-tests/🟦️.ts",
+   "paths": [
+    {
+     "path": "./js-component-bindgen-component.core3.wasm",
+     "target": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🌐️browser-bundle/🧬️browser-codegen-tests/js-component-bindgen-component.core3.wasm",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🕸️lazy-engine/🧪️tests/🟦️.ts",
+   "paths": [
+    {
+     "path": "./semio_puzzle_bg.wasm",
+     "target": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🕸️lazy-engine/🧪️tests/semio_puzzle_bg.wasm",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/♨️hot-update/🟦️.ts",
+   "paths": [
+    {
+     "path": "./👷️worker.ts",
+     "target": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/♨️hot-update/👷️worker.ts",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🧬️jco-rewrites/🟦️.ts",
+   "paths": [
+    {
+     "path": "./plugin_component.core.wasm",
+     "target": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧪️ticket-owned-browser-host-staging/🧬️jco-rewrites/plugin_component.core.wasm",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/📥️refusal/🧪️tests/🟦️.ts",
+   "paths": [
+    {
+     "path": "./📜️script.ts",
+     "target": "🧰️framework/🛍️products/📓️print/🔨️modules/🖨️tectonic-template-compilation/📥️refusal/🧪️tests/📜️script.ts",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️authority/🟦️.ts",
+   "paths": [
+    {
+     "path": "./${vector.module}",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️authority/${vector.module}",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📥️inference/🟨️.mjs",
+   "paths": [
+    {
+     "path": "…",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📥️inference/…",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/zz-base03.ts",
+   "paths": [
+    {
+     "path": "./policy.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/policy.json",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/📦️bundle-load/🟦️.ts",
+   "paths": [
+    {
+     "path": "../x.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/x.json",
+     "kind": "absent"
+    },
+    {
+     "path": "./../x.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/x.json",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-closure/🟦️.ts",
+   "paths": [
+    {
+     "path": "./commented.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-closure/commented.mjs",
+     "kind": "absent"
+    },
+    {
+     "path": "./deep.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-closure/deep.mjs",
+     "kind": "absent"
+    },
+    {
+     "path": "./sibling.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-closure/sibling.mjs",
+     "kind": "absent"
+    },
+    {
+     "path": "./🏃️runner/🟦️.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-closure/🏃️runner/🟦️.ts",
+     "kind": "absent"
+    },
+    {
+     "path": "./👷️child/🟨️.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-closure/👷️child/🟨️.mjs",
+     "kind": "absent"
+    },
+    {
+     "path": "./🟦️.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-closure/🟦️.ts",
+     "kind": "file"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-sites/funded-retirement.test.ts",
+   "paths": [
+    {
+     "path": "./🪦️funded-retirement/🔣️schema.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🚪️entry-sites/🪦️funded-retirement/🔣️schema.json",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/🟦️.ts",
+   "paths": [
+    {
+     "path": "./policy.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧪️tests/policy.json",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts",
+   "paths": [
+    {
+     "path": "./x.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/x.mjs",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/🟦️.ts",
+   "paths": [
+    {
+     "path": "../x.wasm",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/x.wasm",
+     "kind": "absent"
+    },
+    {
+     "path": "../🧒️child/🟨️.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🧒️child/🟨️.mjs",
+     "kind": "absent"
+    },
+    {
+     "path": "./../🟦️.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🟦️.ts",
+     "kind": "file"
+    },
+    {
+     "path": "./also.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/also.ts",
+     "kind": "absent"
+    },
+    {
+     "path": "./commented.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/commented.mjs",
+     "kind": "absent"
+    },
+    {
+     "path": "./🏃️runner/🟦️.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/🏃️runner/🟦️.ts",
+     "kind": "absent"
+    },
+    {
+     "path": "./👷️after/🟨️.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/👷️after/🟨️.mjs",
+     "kind": "absent"
+    },
+    {
+     "path": "./👷️worker/🟦️.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/👷️worker/🟦️.ts",
+     "kind": "absent"
+    },
+    {
+     "path": "./🔣️.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/🔣️.json",
+     "kind": "absent"
+    },
+    {
+     "path": "./🧬️schema/🔣️.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/🧬️schema/🔣️.json",
+     "kind": "absent"
+    },
+    {
+     "path": "./🧵️thread/🟦️.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/🧵️thread/🟦️.ts",
+     "kind": "absent"
+    },
+    {
+     "path": "<relative module>",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🧪️tests/🚪️entry-sites/<relative module>",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": true
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🪂️sealed-fallback/🧪️tests/🟦️.ts",
+   "paths": [
+    {
+     "path": "../🧪️fixture/🧫️f.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🪂️sealed-fallback/🧪️fixture/🧫️f.json",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/🟦️.ts",
+   "paths": [
+    {
+     "path": "./data.txt",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/data.txt",
+     "kind": "absent"
+    },
+    {
+     "path": "./entry.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/entry.mjs",
+     "kind": "absent"
+    },
+    {
+     "path": "./schema.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/schema.json",
+     "kind": "absent"
+    },
+    {
+     "path": "./unknown.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/unknown.json",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🧪️tests/🧵️worker-threads/🟦️.ts",
+   "paths": [
+    {
+     "path": "./thread.mjs",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🧪️tests/🧵️worker-threads/thread.mjs",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs",
+   "paths": [
+    {
+     "path": "…",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/…",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧾️json-reach/🧪️tests/🟦️.test.ts",
+   "paths": [
+    {
+     "path": "./\\u0067one.json",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧾️json-reach/🧪️tests/\\u0067one.json",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/🔎️module-references/🟦️.ts",
+   "paths": [
+    {
+     "path": "./…",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/🔎️module-references/…",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🧪️tests/🎛️control/🟦️.ts",
+   "paths": [
+    {
+     "path": "../📜️script.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🧪️tests/📜️script.ts",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🧪️tests/🧬️encoding/⏱️budget.test.ts",
+   "paths": [
+    {
+     "path": "../📜️script.ts",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🧪️tests/📜️script.ts",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🧳️generated-outputs/🟦️.ts",
+   "paths": [
+    {
+     "path": "./jcoprobe.core.wasm",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🔬️workspace-contract/🧳️generated-outputs/jcoprobe.core.wasm",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧱️wasm-package-wrappers/🟦️.ts",
+   "paths": [
+    {
+     "path": "${row.wasm}",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️tests/🧱️wasm-package-wrappers/${row.wasm}",
+     "kind": "absent"
+    }
+   ],
+   "widensWalk": false
+  },
+  {
+   "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🕸️dependencies/🧪️tests/🦀️inputs/🟦️.ts",
+   "paths": [
+    {
+     "path": "./..",
+     "target": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🕸️dependencies/🧪️tests",
+     "kind": "directory"
+    }
+   ],
+   "widensWalk": false
+  }
+ ]
+}

@@ -5,7 +5,7 @@ test("operation tasks reveal only live owners and cancel once until terminal", a
   const vectors = (await import("./vectors.json", { with: { type: "json" } })).default;
   for (const vector of vectors) {
     let live = true, calls = 0;
-    const task = beginOperationTaskV1({ title: vector.name, owner: "plugin", current: () => live, cancel: async () => { calls++; return { kind: "applied" }; }, revealMs: 1 });
+    const task = beginOperationTaskV1({ scope: {}, title: vector.name, owner: "plugin", current: () => live, cancel: async () => { calls++; return { kind: "applied" }; }, revealMs: 1 });
     if (vector.name === "short") task.end();
     if (vector.name === "retired") live = false;
     await new Promise(resolve => setTimeout(resolve, 10));

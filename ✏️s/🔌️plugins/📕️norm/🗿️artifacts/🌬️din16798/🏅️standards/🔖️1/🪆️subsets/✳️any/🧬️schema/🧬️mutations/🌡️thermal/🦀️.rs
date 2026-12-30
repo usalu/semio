@@ -15,6 +15,8 @@ pub mod change_zone_air_speed;
 pub mod change_zone_clothing;
 #[path = "../🧭️change-zone-comfort-model/🦀️.rs"]
 pub mod change_zone_comfort_model;
+#[path = "../🆒️change-zone-mechanical-cooling/🦀️.rs"]
+pub mod change_zone_mechanical_cooling;
 #[path = "../🏃️change-zone-metabolic-rate/🦀️.rs"]
 pub mod change_zone_metabolic_rate;
 #[path = "../🗓️change-zone-hourly-comfort/🦀️.rs"]

@@ -1,0 +1,13 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 4909245..ce291eb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -5523,6 +5523,8 @@ fn a_missing_history_holds_past_the_limit_and_an_overdue_file_is_found_once() {
+         a.history = Default::default();
+         assert_eq!(a.publish_paths(&paths).unwrap().published, 0);
+         a.history = Default::default();
++        a.history_wait = Some(std::time::Duration::ZERO);
++        let _ = fs::remove_file(sa.worktree.join(".cache").join("f").join("history-paths.txt"));
+         assert_eq!(a.publish_paths(&paths[..1]).unwrap().published, 0, "a round without the new file waits as well");
+     }
+     assert!(fs::read_to_string(sa.worktree.join(".cache").join("f").join("publish-pending.json")).unwrap().contains("\"missing\":true"));

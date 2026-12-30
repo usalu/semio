@@ -251,6 +251,27 @@ pub fn workbook_structure_locked(root: &semio_s_artifact_stdio_xml::schema::snap
     Ok(locked.unwrap_or(false))
 }
 
+/// 🔒️ Reads the worksheet's cell-protection switch from its SpreadsheetML namespace.
+pub fn worksheet_cells_protected(root: &semio_s_artifact_stdio_xml::schema::snapshot::XmlNode) -> Result<bool, String> {
+    use semio_s_artifact_stdio_xml::schema::snapshot::XmlNode;
+    let XmlNode::Element { name, children, .. } = root else { return Err("worksheet root is not an element".into()) };
+    let scope = namespace_scope(&[], root);
+    let (namespace, local) = expanded_element_name(name, &scope)?;
+    if local != "worksheet" || ![SML_NS, SML_NS_STRICT].contains(&namespace.as_str()) { return Err("invalid worksheet root".into()); }
+    let mut protected = None;
+    for child in children {
+        let child_scope = namespace_scope_for(&scope, child);
+        if !element_matches(child, &child_scope, &[namespace.as_str()], "sheetProtection")? { continue; }
+        if protected.is_some() { return Err("duplicate worksheet protection".into()); }
+        protected = Some(match attribute_value(child, &child_scope, &[""], "sheet")?.map(|value| value.trim_matches([' ', '\t', '\r', '\n'])) {
+            None | Some("false" | "0") => false,
+            Some("true" | "1") => true,
+            Some(_) => return Err("invalid worksheet protection boolean".into()),
+        });
+    }
+    Ok(protected.unwrap_or(false))
+}
+
 /// 🔗️ The namespaces a workbook part binds where it uses them: the namespace of its root element, the distinct namespace URIs of every prefixed `id` attribute (the relationship ids such as `<sheet r:id>`), and its unprefixed `conformance` attribute.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WorkbookNamespaces {

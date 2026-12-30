@@ -21,6 +21,8 @@
       2.7
     ]
   ],
+  "planeToleranceMeters": 0.001,
+  "areaToleranceSquareMeters": 0.000001,
   "rules": [
     {
       "name": "opaque",
@@ -339,6 +341,19 @@
           3
         ]
       ]
+    },
+    {
+      "name": "mixed-openings-overrun-a-host",
+      "surfaces": [{"id": 3, "boundary": "OutdoorAir"}],
+      "fenestrations": [{"id": 8, "surface_id": 3, "area_m2": 20}],
+      "doors": [{"id": 9, "surface_id": 3, "construction_id": 2, "area_m2": 1.89, "height_m": 2.1, "sill_height_m": 0, "vertices_m": []}],
+      "refusals": [["openingArea", 3]]
+    },
+    {
+      "name": "marked-plane-tolerance",
+      "surfaces": [{"id": 3, "boundary": "OutdoorAir"}],
+      "doors": [{"id": 9, "surface_id": 3, "construction_id": 2, "area_m2": 1.89, "height_m": 2.1, "sill_height_m": 0, "vertices_m": [[1, 0.002, 0], [1.9, 0.002, 0], [1.9, 0.002, 2.1], [1, 0.002, 2.1]]}],
+      "refusals": [["doorPolygon", 9]]
     }
   ]
 }

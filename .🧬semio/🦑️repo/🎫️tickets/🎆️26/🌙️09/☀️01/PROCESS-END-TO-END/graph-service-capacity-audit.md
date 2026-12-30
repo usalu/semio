@@ -1,0 +1,35 @@
+# Graph service capacity audit
+
+At 02:09 UTC on 30 December, repo service host status --language en reported PID 7138 serving this checkout, started 01:48:42 UTC, with one running and zero waiting requests, one plan asked and zero computed. Its log is .cache/f/host-log/host-51e842bbe469.log. The active author run .cache/f/runs/20261230T014357927Z-90676-vvmes3/output.log remained in graph.host.plan and printed the service-held heartbeat through 1,280 seconds. This is a client heartbeat, not evidence that a plan was computed.
+
+The host log records source.served, repository:command native-journal:body, and sustained capacity waiting for interactive-service needing 1,536 MB. At the 1,276-second wait observation it reported 3,314 MB available, 215 MB compressed/swap charge, a 2,457 MB floor and 1,344 MB not-yet-resident reservations, leaving -702 MB spare; it estimated a 2,238 MB shortfall and 1,009 MB maximum even if its own runs ended. It also repeatedly reported swap pressure. These are point-in-time measurements, not fixed limits. The host status establishes PID 7138 as the graph service; one running request and the corresponding timing strongly correlate it with the author request, but the status output does not itself expose a request ID proving attribution.
+
+The public repo service host --help says run, run-many, exec, affected and watch start the service on demand, wait with progress and never load the fact index themselves. Public host actions are start, status, stop and run; stop drains running requests. No supported per-request switch to direct native planning or documented memory override for this request was found in that interface. The preceding run on the same graph identity eventually progressed; it does not establish a deadline for this request. A cancel and identical restart has no demonstrated way to avoid the graph service or its separate capacity admission. There is no evidence for claiming that a direct fallback would eliminate the 1,536 MB grant or have a smaller total footprint. No cancellation, restart, configuration change or build was performed in this audit.
+
+
+## Prior graph generation, 30 December 05:31 UTC
+
+Current repo service host status --json reported PID 65993, implementation 5ceb6f106aaf, one in-flight request, zero computed plans and no slice worker. The preceding host PID 72358 was recorded at launch with tag 338115eadf6a in .cache/f/host-log/exit.log; its .cache/f/host-log/host-338115eadf6a.log showed build:closure-graph followed by build:command-source-imports. Fleet status identified its interactive-service operation as progressing in native-journal:body with the graph-state scope held, 1,536 MB admitted and 1,850 MB observed. A fresh doctor dry-run showed parent 72358 at 0.5% CPU and child 73089 at 84.3% CPU and 1,210 MB RSS. This is active work, not evidence of abandonment. Fleet attributes the host to default service session; these reads do not identify the originating client of the slice.
+
+repo service host --help documents per-implementation services, automatic retirement of the old one after promotion and stop draining running requests. It does not expose a documented per-request abandoned-request takeover. Historical exit.log records show prior superseded services exiting after workers became idle, not proof of a deadline for this slice. No shutdown, cancellation or cache mutation was made.
+
+
+## Selected five-model route, 05:41 UTC
+
+The preceding host 72358 still held exclusive graph-state scope:760; fleet reported 1,536 MB admitted and 1,920 MB observed. Its log host-338115eadf6a.log recorded graph-sibling-seed with two memos and 2,081 owners, then owner-vouch open with 24 vouched of 24, zero changed. Doctor sampled the parent at 1.2% CPU and current child 5087 at 5.2%; an earlier watchdog sample recorded 58.21 CPU seconds and starved:false. These measurements do not show abandonment or predict completion time.
+
+No supported measured route was found to shorten this wait for the exact five models while preserving authority. The installed public repo components describe delegates to graph-managed workspace:components, as recorded by run 20261229T174721050Z-59427-lap42a in descriptor-regeneration-route.md. Its five IDs narrow the inner component Cargo plan, while the outer target retains its declared prerequisites. The public command accepts model facet and retained snapshot arguments, but offers no preparation-receipt import or graph-independent authority. The earlier --exclude-dependencies probe was cancelled before admission, so it proves neither current prerequisite custody nor a speedup. Existing selected-graph sibling seeding is observed, not a controllable shortcut established by this audit. No build or mutation was started.
+
+
+## Snapshot lane stale-owner observation
+
+The observed memo stale row names /Users/ueli/.l/3f08/s/repo-2, which a read-only lstat found ENOENT; repo-5 was a directory. The precise lstat verifier records and compares node type (build/👁️observation/🟨️.mjs:1219,1352–1359), so treating that literal missing path as fresh would be unsound. snapshot/🛤️lane-roots/🟦️.ts:7–20 discovers former roots from currently existing sibling directories and the live checkout; the missing lane is no longer enumerated. Existing lane-roots tests compare rebasing with an independent Python model for existing sibling folders, but do not cover a removed former lane.
+
+Scoped row rebasing already exists at graph/📥️load/🟦️.ts:120,385 and observation/🏚️relocation/🟨️.mjs; memo validation at graph load:383 checks its rows, and checkpoints are separately rebased and validated. The log shows checkpoints for other owners independently stale on global registry or closure observations after relocation. A safe performance change would require proving the memo’s recorded root belongs to the held snapshot lineage, remapping all affected rows to the actual held lane and still validating their contents and globals. This inspection did not establish such provenance for this memo or demonstrate that it avoids the independent global invalidation. Retain the current stale verdict; no source changes or build were made.
+
+
+## Descriptor emitter capacity, 09:23 UTC
+
+Run 20261230T052126508Z-76294-sakb2h remained in the native descriptor emitter. Its log reported host recovery and a 2,048 MB cargo-growth request. The contemporaneous capacity status showed -1,708 MB headroom, 21.5 MB/s swap-out, six listed waiters blocked on swap, and idleGrants empty. Seven MCP interactive-service grants were marked serving, each reserved 306 MB; their session state does not establish abandonment.
+
+Doctor leases/processes dry-run still identified Cargo 30562 as admitted and q380849 release custody and target-recipe leases as long held, with no automatic repairs. It classified worker-status serve PID 85154 as orphan/idle and advises confirming whether its result is needed before stopping it; its 1,024 MB lent reservation alone is not proof that interruption is safe. No supported owner-independent reversible capacity release was established. No process, collection, config, build or source was changed.

@@ -11,7 +11,7 @@ beforeAll(async()=>{
  if(!build.success)throw new Error(build.logs.join('\n'));
  const script=await build.outputs[0]!.text();
  server=Bun.serve({port:0,fetch(request){return new URL(request.url).pathname==='/draft-store.js'?new Response(script,{headers:{'content-type':'text/javascript'}}):new Response('<!doctype html><title>IFC draft test</title>',{headers:{'content-type':'text/html'}});}});
- origin=server.url.origin;browser=await chromium.launch({headless:true});
+ origin=server.url.origin;browser=await chromium.launch({channel:"chromium",headless:true});
 });
 afterAll(async()=>{await browser?.close();server?.stop(true);});
 

@@ -6,9 +6,11 @@ extern crate semio_s_artifact_norm_vdi3805_model as model;
 extern crate semio_s_plugin_norm_compliance as norm;
 extern crate semio_s_plugin_norm_structural_scene as scene;
 
+pub use checks::names;
+
 #[path = "🧰️kit/🦀️.rs"]
 mod kit;
-pub use kit::{CheckRoute, EntityKindSpec, CURVES, ENTITY_KINDS, GEOMETRY, PRODUCTS, binding, entities_of, entity_dependencies, entity_kind_of, focus_of_outcome, owner_entity, route_of};
+pub use kit::{CheckRoute, EntityKindSpec, CURVES, ENTITY_KINDS, GEOMETRY, PRODUCTS, binding, bindings, entities_of, entity_dependencies, entity_kind_of, focus_of_outcome, owner_entity, route_of};
 
 #[path = "📍️layout/🦀️.rs"]
 pub mod layout;
@@ -25,6 +27,9 @@ pub use diagrams::diagrams;
 #[path = "🕹️handles/🦀️.rs"]
 pub mod handles;
 pub use handles::handles;
+
+#[path = "🚨️refusal/🦀️.rs"]
+pub mod refusal;
 
 use kit::Out;
 use model::Vdi3805Snapshot;
@@ -83,7 +88,7 @@ impl SceneKit for Vdi3805Kit {
     }
 
     fn finish(doc: &KitDoc<'_, Vdi3805Snapshot>, summary_only: &CheckReport, scene: &mut StructuralScene) {
-        kit::finish(scene, summary(&input_of(doc, summary_only)));
+        kit::finish(scene, summary(&input_of(doc, summary_only)), &Layout::left_out(doc.snapshot));
     }
 
     fn layout_stamps(doc: &KitDoc<'_, Vdi3805Snapshot>) -> std::collections::BTreeMap<String, String> {
@@ -157,22 +162,26 @@ impl StructuralProjection for Vdi3805Projection {
 
 live_scene!(pub mod live = Vdi3805Projection);
 
-/// ⚡️ The scene editor and viewer paint: per-entity fragments from the retained live scene, so an edit re-projects only the entities it touches; a projection the validator refuses falls back to the plain pass.
+/// ⚡️ The scene editor and viewer paint: per-entity fragments from the retained live scene, so an edit re-projects only the entities it touches; a projection the validator refuses falls back to the plain pass with a note that names the faulty objects and the reason ([`refusal`]).
 pub fn live_scene_of(document: &Vdi3805Snapshot, report: &CheckReport) -> StructuralScene {
     let revision = projection_kit::revision_of(document, &[], report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &[], view: ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &[], view: ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| refusal::noted(project(&SceneInput { document, report, revision }), &refused))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
+    let left_out = Layout::left_out(d);
     LocalizedCopy::new(
-        format!("VDI 3805 manufacturer dataset with {} products, {} geometries and {} characteristic curves; worst utilisation {:.0} %.", d.catalog.products.len(), d.geometry.len(), d.curves.len(), worst * 100.0),
-        format!("VDI-3805-Herstellerdatensatz mit {} Produkten, {} Geometrien und {} Kennlinien; größte Ausnutzung {:.0} %.", d.catalog.products.len(), d.geometry.len(), d.curves.len(), worst * 100.0),
+        format!("VDI 3805 manufacturer dataset with {} products, {} geometries and {} characteristic curves; worst utilisation {worst}{}.", d.catalog.products.len(), d.geometry.len(), d.curves.len(), left_out.en),
+        format!("VDI-3805-Herstellerdatensatz mit {} Produkten, {} Geometrien und {} Kennlinien; größte Ausnutzung {worst}{}.", d.catalog.products.len(), d.geometry.len(), d.curves.len(), left_out.de),
     )
 }
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod unit;
+#[cfg(test)]
+#[path = "🧪️tests/🌍️web-page/🦀️.rs"]
+mod web_page;

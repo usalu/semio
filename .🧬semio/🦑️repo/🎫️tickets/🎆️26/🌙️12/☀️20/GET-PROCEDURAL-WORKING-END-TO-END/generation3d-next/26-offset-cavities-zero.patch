@@ -1,0 +1,424 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-22 23:58:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-22 23:58:13
+@@ -276,7 +276,6 @@
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+             BrepOperation::Shell { shape, thickness, open_faces } => {
+-                require_positive_size("shell thickness", *thickness)?;
+                 let solid = self.native.solid_id(shape)?;
+                 let scope: std::collections::BTreeSet<_> = self.native.body.solid_faces(solid).into_iter().collect();
+                 let mut open_ids = std::collections::BTreeSet::new();
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs	2026-12-22 23:58:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/⏱️operation-jobs/🦀️.rs	2026-12-22 23:58:13
+@@ -308,7 +308,6 @@
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+             BrepOperation::Shell { shape, thickness, open_faces } => {
+-                require_positive_size("shell thickness", *thickness)?;
+                 let solid = self.solid_id(shape)?;
+                 let scope: std::collections::BTreeSet<_> = self.body.solid_faces(solid).into_iter().collect();
+                 let mut open_ids = std::collections::BTreeSet::new();
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🔭️api/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🔭️api/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🔭️api/🦀️.rs	2026-12-22 23:58:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🔭️api/🦀️.rs	2026-12-22 23:58:13
+@@ -24,6 +24,7 @@
+         let expected = match row["operation"].as_str().unwrap() {
+             "filletEdges" => source_volume - cuboid_volume([size, size, edge_length]) + f64::from(parry3d::shape::Cylinder::new(edge_length as f32 / 2.0, size as f32).mass_properties(1.0).mass()) / 4.0,
+             "chamferEdges" => source_volume - cuboid_volume([size, size, edge_length]) / 2.0,
++            "shell" if size == 0.0 => source_volume,
+             "shell" => source_volume - cuboid_volume(std::array::from_fn(|axis| dimensions[axis] - if selection == "singleFace" && axis == 2 - index / 2 { size } else { 2.0 * size })),
+             _ => panic!("unknown operation"),
+         };
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/⏱️operation-jobs/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/⏱️operation-jobs/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/⏱️operation-jobs/🔣️.json	2026-12-22 23:58:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/⏱️operation-jobs/🔣️.json	2026-12-22 23:58:13
+@@ -42,10 +42,7 @@
+     {"id": "refuse-fillet-edges-empty-selection", "operation": {"kind": "filletEdges", "radius": 0.1, "edges": []}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "invalidInput"},
+     {"id": "refuse-chamfer-edges-negative", "operation": {"kind": "chamferEdges", "distance": -0.1, "edges": [0]}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "invalidInput"},
+     {"id": "refuse-chamfer-asymmetric-corner", "operation": {"kind": "chamferAsymmetric", "first": 0.2, "second": 0.3}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "operation"},
+-    {"id": "refuse-shell-zero-thickness", "operation": {"kind": "shell", "thickness": 0, "openFaces": []}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "invalidInput"},
+     {"id": "refuse-shell-every-face-open", "operation": {"kind": "shell", "thickness": 0.1, "openFaces": [0, 1, 2, 3, 4, 5]}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "invalidInput"},
+-    {"id": "refuse-draft-zero-angle", "operation": {"kind": "draft", "faces": [2], "pullDirection": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "operation"},
+-    {"id": "refuse-offset-solid-zero", "operation": {"kind": "offsetSolid", "distance": 0}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "operation"},
+     {"id": "refuse-offset-face-nonfinite", "operation": {"kind": "offsetFace", "face": 0, "distance": "infinity"}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "operation"},
+     {"id": "refuse-thicken-zero", "operation": {"kind": "thickenFace", "thickness": 0}, "inputs": {"profile": {"rectangleFace": [2, 1]}}, "error": "operation"},
+     {"id": "refuse-defeature-no-face", "operation": {"kind": "defeature", "faces": []}, "inputs": {"shape": {"box": [2, 2, 2]}}, "error": "invalidInput"},
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/✏️selected-solid-scope/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/✏️selected-solid-scope/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/✏️selected-solid-scope/🔣️.json	2026-12-22 23:58:10
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧫️fixtures/✏️selected-solid-scope/🔣️.json	2026-12-22 23:58:13
+@@ -11,7 +11,8 @@
+     {"operation": "shell", "selection": "singleFace", "index": 2, "size": 0.1, "volume": 0.984},
+     {"operation": "shell", "selection": "singleFace", "index": 3, "size": 0.1, "volume": 0.984},
+     {"operation": "shell", "selection": "singleFace", "index": 4, "size": 0.1, "volume": 1.024},
+-    {"operation": "shell", "selection": "singleFace", "index": 5, "size": 0.1, "volume": 1.024}
++    {"operation": "shell", "selection": "singleFace", "index": 5, "size": 0.1, "volume": 1.024},
++    {"operation": "shell", "selection": "closed", "index": 0, "size": 0, "volume": 3}
+   ],
+   "refusals": [
+     {"operation": "shell", "selection": ["allCurrent"], "parameter": "positive", "error": "invalidInput"},
+@@ -31,7 +32,6 @@
+     {"operation": "chamferEdges", "selection": [], "parameter": "positive", "error": "invalidInput"},
+     {"operation": "filletEdges", "selection": ["current"], "parameter": "zero", "error": "invalidInput"},
+     {"operation": "chamferEdges", "selection": ["current"], "parameter": "zero", "error": "invalidInput"},
+-    {"operation": "shell", "selection": ["current"], "parameter": "zero", "error": "invalidInput"},
+     {"operation": "filletEdges", "selection": ["current"], "parameter": "negative", "error": "invalidInput"},
+     {"operation": "chamferEdges", "selection": ["current"], "parameter": "negative", "error": "invalidInput"},
+     {"operation": "shell", "selection": ["current"], "parameter": "negative", "error": "invalidInput"},
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-22 23:56:24
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-22 23:58:13
+@@ -407,6 +407,26 @@
+ 
+ // #region 🔖️OffsetSolid
+ 
++/// 🐚️ The face count of every boundary shell of `solid`, the outer one first, in the order of its faces.
++fn shell_sizes(body: &Body, solid: SolidId) -> Vec<usize> {
++    body.solid_shells(solid).into_iter().map(|shell| body.shell_faces(shell).len()).collect()
++}
++
++/// 🫧️ The solid over `faces` with the shell structure `sizes`, so that cavities stay cavities.
++fn close_shells(body: &mut Body, faces: &[FaceId], sizes: &[usize], rec: &mut OpRecorder) -> SolidId {
++    let mut rest = faces;
++    let mut shells: Vec<_> = sizes
++        .iter()
++        .map(|&size| {
++            let (shell, later) = rest.split_at(size);
++            rest = later;
++            add_shell(body, shell.to_vec(), rec)
++        })
++        .collect();
++    let outer = shells.remove(0);
++    add_solid(body, outer, shells, rec)
++}
++
+ /// 🔮️ A closed analytic solid without any corner to blend (or, for the pointed cone, with sharp
+ /// corners only), whose exact offset is the same primitive with new sizes in the same placement.
+ #[derive(Clone, Copy)]
+@@ -550,6 +570,8 @@
+     smooth: Option<SmoothSolid>,
+     reshaped: Option<(ConvexPlanes, Vec<Vec<Pnt3>>)>,
+     adjustments: Vec<OffsetAdjustment>,
++    unchanged: Option<Box<ReshapedShellJob>>,
++    shells: Vec<usize>,
+     faces: Vec<FaceId>,
+     rebuild: Rebuild,
+     sharp: Option<SolidId>,
+@@ -567,9 +589,6 @@
+         if body.solids.get(solid).is_none() {
+             return Err(KernelError::MissingEntity(format!("solid {solid}")));
+         }
+-        if distance.abs() <= 1e-15 {
+-            return Err(KernelError::Operation("offset distance must be non-zero".into()));
+-        }
+         let faces = body.solid_faces(solid);
+         let smooth = SmoothSolid::recognize(body, &faces).map(|smooth| smooth.offset(distance, OFFSET_TOL)).transpose()?;
+         let rebuild = Rebuild::new(body, solid, Policy::Offset { distance }, faces.iter().copied().collect(), OFFSET_TOL);
+@@ -584,17 +603,18 @@
+         if matches!(smooth, Some(SmoothSolid::Torus { major, minor, .. }) if minor >= major - OFFSET_TOL) {
+             adjustments.push(OffsetAdjustment::SelfIntersectionTrimmed);
+         }
++        let unchanged = (distance.abs() <= 1e-15).then(|| Box::new(ReshapedShellJob::unchanged(body, solid, OffsetAdjustment::AmountZero)));
+         let plan = match (smooth, &reshaped) {
+             (Some(_), _) => Plan::new(&[("solid", 1)]),
+             (None, Some((convex, _))) => Plan::new(&[("surfaces", convex.face_count()), ("close", 1)]),
+             (None, None) => Plan::new(&[("surfaces", faces.len()), ("vertices", vertices), ("edges", edges), ("faces", rebuilt_faces), ("close", 1), ("blend", usize::from(round))]),
+         };
+-        Ok(Self { distance, round, smooth, reshaped, adjustments, faces, rebuild, sharp: None, blend: None, ledger: ChildLedger::default(), plan })
++        Ok(Self { distance, round, smooth, reshaped, adjustments, unchanged, shells: shell_sizes(body, solid), faces, rebuild, sharp: None, blend: None, ledger: ChildLedger::default(), plan })
+     }
+ 
+     /// 🔧️ What the offset changed beyond the request; complete once the job is done.
+     pub fn adjustments(&self) -> &[OffsetAdjustment] {
+-        &self.adjustments
++        self.unchanged.as_ref().map_or(&self.adjustments, |job| &job.adjustments)
+     }
+ 
+     /// ↔️ Plans an offset with the default corner policy of [`offset_solid`].
+@@ -606,10 +626,13 @@
+ 
+ impl StagedOperation for OffsetSolidJob {
+     fn progress(&self) -> StageProgress {
+-        self.plan.progress()
++        self.unchanged.as_ref().map_or_else(|| self.plan.progress(), |job| job.progress())
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
++        if let Some(job) = &mut self.unchanged {
++            return job.advance(body, rec);
++        }
+         let unit = self.plan.take().ok_or_else(|| KernelError::Operation("offset solid job already finished".into()))?;
+         if let Some(smooth) = self.smooth {
+             return Ok(StageStep::Done(StageOutput::Solid(smooth.build(body, rec)?)));
+@@ -636,7 +659,7 @@
+                 for f in &self.faces {
+                     faces.push(*self.rebuild.out.face_new.get(f).ok_or_else(|| KernelError::Operation("offset_solid: face was not rebuilt".into()))?);
+                 }
+-                let sharp = finish_solid(body, faces, rec);
++                let sharp = close_shells(body, &faces, &self.shells, rec);
+                 if !self.round {
+                     return Ok(StageStep::Done(StageOutput::Solid(sharp)));
+                 }
+@@ -940,6 +963,8 @@
+     polygons: Vec<Vec<Pnt3>>,
+     inner: Option<SolidId>,
+     copier: FaceCopier,
++    shells: Vec<usize>,
++    untouched: OffsetAdjustment,
+     adjustments: Vec<OffsetAdjustment>,
+     plan: Plan,
+ }
+@@ -948,8 +973,14 @@
+     fn new(cavity: Option<(ConvexPlanes, Vec<f64>)>, open: bool, faces: Vec<FaceId>) -> Self {
+         let clips = cavity.as_ref().map_or(0, |(convex, _)| convex.face_count());
+         let plan = Plan::new(&[("surfaces", clips), ("copy", faces.len()), ("close", 1)]);
+-        Self { cavity, open, faces, polygons: Vec::new(), inner: None, copier: FaceCopier::default(), adjustments: Vec::new(), plan }
++        let shells = vec![faces.len()];
++        Self { cavity, open, faces, polygons: Vec::new(), inner: None, copier: FaceCopier::default(), shells, untouched: OffsetAdjustment::NoCavityLeft, adjustments: Vec::new(), plan }
+     }
++
++    /// 🫙️ The job that returns `solid` as it is and says why.
++    fn unchanged(body: &Body, solid: SolidId, why: OffsetAdjustment) -> Self {
++        Self { shells: shell_sizes(body, solid), untouched: why, ..Self::new(None, false, body.solid_faces(solid)) }
++    }
+ }
+ 
+ impl StagedOperation for ReshapedShellJob {
+@@ -981,8 +1012,8 @@
+             }
+             _ => {
+                 let Some(inner) = self.inner else {
+-                    self.adjustments = vec![OffsetAdjustment::NoCavityLeft];
+-                    return Ok(StageStep::Done(StageOutput::Solid(finish_solid(body, self.copier.faces().to_vec(), rec))));
++                    self.adjustments = vec![self.untouched];
++                    return Ok(StageStep::Done(StageOutput::Solid(close_shells(body, self.copier.faces(), &self.shells, rec))));
+                 };
+                 return Ok(StageStep::Done(StageOutput::Solid(nest_cavity(body, std::mem::take(&mut self.faces), inner, rec))));
+             }
+@@ -1016,12 +1047,15 @@
+ impl ShellJob {
+     /// 🐚️ Plans a shell of `solid` with wall `thickness` leaving `open_faces` open.
+     pub fn new(body: &Body, solid: SolidId, thickness: f64, open_faces: &[FaceId]) -> Result<Self, KernelError> {
+-        if !thickness.is_finite() || thickness <= 1e-15 {
+-            return Err(KernelError::InvalidInput("shell thickness must be positive".into()));
++        if !thickness.is_finite() || thickness < 0.0 {
++            return Err(KernelError::InvalidInput("shell thickness must not be negative".into()));
+         }
+         if body.solids.get(solid).is_none() {
+             return Err(KernelError::MissingEntity(format!("solid {solid}")));
+         }
++        if thickness <= 1e-15 {
++            return Ok(Self::Reshaped(Box::new(ReshapedShellJob::unchanged(body, solid, OffsetAdjustment::AmountZero))));
++        }
+         let faces = body.solid_faces(solid);
+         let keeps_a_face = faces.iter().any(|face| !open_faces.contains(face)) && open_faces.iter().all(|face| faces.contains(face));
+         if keeps_a_face && walls_fill_round_solid(body, &faces, thickness) {
+@@ -1133,6 +1167,7 @@
+ pub struct DraftJob {
+     drafted: Vec<FaceId>,
+     solid_faces: Vec<FaceId>,
++    shells: Vec<usize>,
+     neutral: (Pnt3, Vec3),
+     pull: Vec3,
+     angle: f64,
+@@ -1147,7 +1182,7 @@
+         if body.solids.get(solid).is_none() {
+             return Err(KernelError::MissingEntity(format!("solid {solid}")));
+         }
+-        if !(angle_rad.abs() > 1e-15 && angle_rad.abs() < std::f64::consts::FRAC_PI_2) {
++        if !(angle_rad.abs() < std::f64::consts::FRAC_PI_2) {
+             return Err(OffsetRefusal::DraftAngleRange.into());
+         }
+         if faces.is_empty() {
+@@ -1161,11 +1196,11 @@
+                 return Err(KernelError::MissingEntity("draft face is not on the solid".into()));
+             }
+         }
+-        let (drafted, adjustments) = draft_groups(body, &solid_faces, faces, (neutral_origin, nn), pull, angle_rad);
++        let (drafted, adjustments) = if angle_rad.abs() > 1e-15 { draft_groups(body, &solid_faces, faces, (neutral_origin, nn), pull, angle_rad) } else { (Vec::new(), vec![OffsetAdjustment::AmountZero]) };
+         let rebuild = Rebuild::new(body, solid, Policy::Draft, solid_faces.iter().copied().collect(), OFFSET_TOL);
+         let [vertices, edges, rebuilt_faces] = rebuild.counts();
+         let plan = Plan::new(&[("surfaces", drafted.len()), ("vertices", vertices), ("edges", edges), ("faces", rebuilt_faces), ("close", 1)]);
+-        Ok(Self { drafted, solid_faces, neutral: (neutral_origin, nn), pull, angle: angle_rad, rebuild, adjustments, plan })
++        Ok(Self { drafted, solid_faces, shells: shell_sizes(body, solid), neutral: (neutral_origin, nn), pull, angle: angle_rad, rebuild, adjustments, plan })
+     }
+ 
+     /// 🔧️ What the draft changes beyond the request.
+@@ -1200,7 +1235,7 @@
+                 for f in &self.solid_faces {
+                     out_faces.push(*self.rebuild.out.face_new.get(f).ok_or_else(|| KernelError::Operation("draft: face was not rebuilt".into()))?);
+                 }
+-                return Ok(StageStep::Done(StageOutput::Solid(finish_solid(body, out_faces, rec))));
++                return Ok(StageStep::Done(StageOutput::Solid(close_shells(body, &out_faces, &self.shells, rec))));
+             }
+         }
+         Ok(StageStep::Working)
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:56:24
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:58:13
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-vector.workspace = true
+ semio-framework-3d-brep-tolerance.workspace = true
+ semio-framework-3d-brep-surface.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-22 23:56:24
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-22 23:58:13
+@@ -3,6 +3,7 @@
+ //! adjustment names what was changed to build one.
+ 
+ use semio_framework_3d_brep_representation::error::KernelError;
++use semio_framework_diagnostic::notice::Notice;
+ 
+ /// 🚫️ Why an offset, shell or draft was refused.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -66,7 +67,7 @@
+             Self::NoFaceKept => ("Shelling must keep at least one face", "Beim Aushöhlen muss mindestens eine Fläche erhalten bleiben"),
+             Self::DraftFaceParallelToNeutral => ("A face parallel to the neutral plane cannot be drafted", "Eine zur neutralen Ebene parallele Fläche kann nicht abgeschrägt werden"),
+             Self::DraftPullDoesNotTaper => ("The pull direction does not taper this face", "Die Entformungsrichtung ergibt für diese Fläche keine Schräge"),
+-            Self::DraftAngleRange => ("The draft angle must be non-zero and below 90 degrees", "Der Schrägungswinkel muss ungleich null und kleiner als 90 Grad sein"),
++            Self::DraftAngleRange => ("The draft angle must be below 90 degrees", "Der Schrägungswinkel muss kleiner als 90 Grad sein"),
+         }
+     }
+ }
+@@ -83,6 +84,7 @@
+     NoCavityLeft,
+     CornerKeptSharp,
+     SelfIntersectionTrimmed,
++    AmountZero,
+ }
+ 
+ impl OffsetAdjustment {
+@@ -98,6 +100,7 @@
+             Self::NoCavityLeft => "shell.no-cavity-left",
+             Self::CornerKeptSharp => "offset.corner-kept-sharp",
+             Self::SelfIntersectionTrimmed => "offset.self-intersection-trimmed",
++            Self::AmountZero => "offset.amount-zero",
+         }
+     }
+ 
+@@ -113,7 +116,21 @@
+             Self::NoCavityLeft => ("No cavity is left at this thickness: the solid stays full".into(), "Bei dieser Wandstärke bleibt kein Hohlraum: Der Körper bleibt voll".into()),
+             Self::CornerKeptSharp => ("These corners cannot be rounded: they were kept sharp".into(), "Diese Ecken lassen sich nicht runden: Sie bleiben scharf".into()),
+             Self::SelfIntersectionTrimmed => ("The offset surface crosses itself: the part inside the solid was trimmed away".into(), "Die versetzte Fläche durchdringt sich selbst: Der Teil im Körperinneren wurde abgeschnitten".into()),
++            Self::AmountZero => ("The amount is zero: nothing was changed".into(), "Der Betrag ist null: Nichts wurde geändert".into()),
+         }
++    }
++}
++
++impl OffsetAdjustment {
++    /// 📣️ This adjustment on the shared result-notice contract.
++    pub fn notice(self) -> Notice {
++        let count = match self {
++            Self::CylindersDraftedToCones { count } | Self::TangentFacesDrafted { count } | Self::FacesLeftUndrafted { count } | Self::EdgesAdded { count } | Self::EdgesRemoved { count } | Self::FacesRemoved { count } => Some(count),
++            Self::NoCavityLeft | Self::CornerKeptSharp | Self::SelfIntersectionTrimmed | Self::AmountZero => None,
++        };
++        let params: Vec<(&str, String)> = count.map(|count| ("count", count.to_string())).into_iter().collect();
++        let (english, german) = self.text();
++        Notice::new(self.code(), &params, english, german)
+     }
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts	2026-12-22 23:56:24
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts	2026-12-22 23:58:13
+@@ -241,6 +241,16 @@
+     const all = (distance: number) => halfSpaces(vertices, faces, faces.map(() => distance));
+     return row.operation === "offset" ? all(row.distance!) : all(0) - all(-row.thickness!);
+   }
++  if (row.solid.kind === "hollow-box") {
++    const { outer, void: hole } = row.solid as unknown as { outer: number; void: number };
++    const grow = row.distance!;
++    const big = Manifold.cube([outer + 2 * grow, outer + 2 * grow, outer + 2 * grow], true);
++    const small = Manifold.cube([hole - 2 * grow, hole - 2 * grow, hole - 2 * grow], true);
++    const wall = Manifold.difference(big, small);
++    const volume = wall.volume();
++    for (const item of [wall, small, big]) item.delete();
++    return volume;
++  }
+   if (row.solid.kind === "cone") {
+     const { radius, height } = row.solid;
+     const grown = height! + row.distance! / Math.sin(Math.atan(radius! / height!)) + row.distance!;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs	2026-12-22 23:56:24
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs	2026-12-22 23:58:13
+@@ -21,6 +21,22 @@
+     std::array::from_fn(|i| number(&value[i]))
+ }
+ 
++/// 🫧️ A cube of edge `outer` with a centred cubic cavity of edge `void`.
++fn hollow_box(body: &mut Body, outer: f64, void: f64, rec: &mut OpRecorder) -> SolidId {
++    let solid = make_box(body, outer, outer, outer, rec).unwrap();
++    let cavity = make_box(body, void, void, void, rec).unwrap();
++    let shift = 0.5 * (outer - void);
++    transform_solid_in_place(body, cavity, &Affine3 { linear: Mat3::IDENTITY, translation: Vec3::new(shift, shift, shift) }, rec).unwrap();
++    let faces = body.solid_faces(cavity);
++    for &face in &faces {
++        body.faces.get_mut(face).unwrap().flipped ^= true;
++    }
++    retire_solid_scaffold(body, cavity, rec);
++    let shell = add_shell(body, faces, rec);
++    body.solids.get_mut(solid).unwrap().inners.push(shell);
++    solid
++}
++
+ /// 🕳️ A box with a round hole through its middle along `z`: inner loops on the caps and one inward
+ /// cylinder face.
+ fn drilled_box(body: &mut Body, [a, b, c]: [f64; 3], radius: f64, rec: &mut OpRecorder) -> SolidId {
+@@ -57,6 +73,7 @@
+         "sphere" => make_sphere(body, number(&spec["radius"]), rec),
+         "torus" => make_torus(body, number(&spec["major"]), number(&spec["minor"]), rec),
+         "cone" => make_cone(body, number(&spec["radius"]), number(&spec["height"]), rec),
++        "hollow-box" => Ok(hollow_box(body, number(&spec["outer"]), number(&spec["void"]), rec)),
+         "drilled-box" => Ok(drilled_box(body, triple(&spec["size"]), number(&spec["radius"]), rec)),
+         "planar" => {
+             let polygons: Vec<Vec<Pnt3>> = spec["faces"]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:56:24
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:58:13
+@@ -142,13 +142,13 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+-async fn draft_zero_angle_errors() {
++async fn draft_zero_angle_returns_the_solid_unchanged() {
+     let mut body = Body::new();
+     let mut rec = OpRecorder::new();
+     let solid = make_box(&mut body, 1.0, 1.0, 1.0, &mut rec).unwrap();
+     let face = body.solid_faces(solid)[0];
+-    let err = draft_angle(&mut body, solid, &[face], Vec3::Z, (Pnt3::new(0.0, 0.0, 0.0), Vec3::Z), 0.0, &mut rec).unwrap_err();
+-    assert!(matches!(err, KernelError::Operation(_)));
++    let same = draft_angle(&mut body, solid, &[face], Vec3::Z, (Pnt3::new(0.0, 0.0, 0.0), Vec3::Z), 0.0, &mut rec).unwrap();
++    assert!((semio_framework_3d_brep_queries::mass_properties::solid_volume(&body, same, 1e-4).unwrap() - 1.0).abs() < 1e-9);
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json	2026-12-22 23:56:24
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json	2026-12-22 23:58:13
+@@ -43,6 +43,10 @@
+     {"id": "box-rounded-everywhere-stays", "solid": {"kind": "box", "size": [3, 2, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.faces-left-undrafted"], "volume": 11.124294766148417}
+   ],
+   "reshaped": [
++    {"id": "hollow-box-keeps-its-cavity", "operation": "offset", "solid": {"kind": "hollow-box", "outer": 4, "void": 2}, "distance": 0.2, "adjusted": [], "volume": 81.08800000000002},
++    {"id": "offset-zero", "operation": "offset", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "distance": 0, "adjusted": ["offset.amount-zero"], "volume": 3.0},
++    {"id": "hollow-offset-zero", "operation": "offset", "solid": {"kind": "hollow-box", "outer": 4, "void": 2}, "distance": 0, "adjusted": ["offset.amount-zero"], "volume": 56.0},
++    {"id": "shell-zero", "operation": "shell", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "thickness": 0, "open": [], "adjusted": ["offset.amount-zero"], "volume": 3.0},
+     {"id": "cone-grows-sharp", "operation": "offset", "solid": {"kind": "cone", "radius": 1, "height": 2}, "distance": 0.1, "corner": "round", "adjusted": ["offset.corner-kept-sharp"], "volume": 3.2844037677998292},
+     {"id": "torus-grows-past-its-ring", "operation": "offset", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "distance": 1.9, "adjusted": ["offset.self-intersection-trimmed"], "volume": 271.7787069},
+     {"id": "fillets-run-out", "operation": "offset", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "distance": -0.5, "adjusted": ["offset.faces-removed"], "volume": 3.0},
+@@ -109,8 +113,8 @@
+         "de": "Die Entformungsrichtung ergibt für diese Fläche keine Schräge"
+     },
+     "draft.angle-range": {
+-        "en": "The draft angle must be non-zero and below 90 degrees",
+-        "de": "Der Schrägungswinkel muss ungleich null und kleiner als 90 Grad sein"
++        "en": "The draft angle must be below 90 degrees",
++        "de": "Der Schrägungswinkel muss kleiner als 90 Grad sein"
+     }
+ }
+ }

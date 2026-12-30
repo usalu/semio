@@ -1,0 +1,5 @@
+# Current Library source verification
+
+The reported `🖋️drawing/🔭️view/🎞️fit/🟦️.ts` port had not appeared under framework modules at this check; no new mounted Vitest run was queued. Three existing focused source oracles pass against the current shared source: localized list retry (`20261230T051625341Z-87316-jjqcm2`), purge confirmation while busy (`20261230T051625341Z-87318-toeqxe`), and failed thumbnail refresh retaining and eventually revoking its prior image (`20261230T051625341Z-87317-hzokgs`). These execute extracted production callbacks, with JSDOM for the first two, and do not establish React mounted or browser behavior. Existing mounted handles remain queued.
+
+The preview-retention oracle subsequently changed: retain the old image only for same/unknown-head read failures. Known newer-head notifications revoke it immediately. The earlier oracle used an incorrect newer-head expectation and its reported pass is superseded by the mounted run `20261230T052107726Z-65622-wofj9o` (3/3).

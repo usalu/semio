@@ -1,0 +1,42 @@
+{
+  "fixture": "Infra-Road.ifc",
+  "sha256": "a3cb29433d7176bd31ff7535a596b5d7cd4eb7f2fb0eb6eee451612063c1f167",
+  "selectedProduct": 179,
+  "sourceModel": 188,
+  "shell": 189,
+  "face": 194,
+  "products": [
+    179,
+    203,
+    211,
+    219,
+    227,
+    342,
+    351,
+    359,
+    367,
+    375,
+    640,
+    659,
+    667,
+    675,
+    683,
+    800,
+    819,
+    827,
+    835,
+    843
+  ],
+  "models": [
+    188,
+    647,
+    807
+  ],
+  "trianglesPerProduct": 2,
+  "areaSquareMetres": 0.2,
+  "invalidCases": [
+    "non-shell",
+    "open-as-closed",
+    "multiple-shells"
+  ]
+}

@@ -1,0 +1,2494 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "snapshot",
+        "name": "Renamed",
+        "page": "Renamed · Note"
+      },
+      "id": "named"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": ""
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "snapshot",
+        "name": "",
+        "page": "Note"
+      },
+      "id": "blank"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": false,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "inactive-owner"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": false,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "retired-worker"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "old-client",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "foreign-client"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-B",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "foreign-document"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-old",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "old-attachment"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 6,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "reused-window-old-session"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 3,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "old-revision"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-old",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "reset-same-revision"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-old",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": false,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "stale-mount-generation"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "navigator",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "wrong-scene"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "no-designation"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document",
+            "navigator"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "ambiguous-designation"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        },
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "duplicate-current-publications"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 3,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Old"
+        },
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "snapshot",
+        "name": "Renamed",
+        "page": "Renamed · Note"
+      },
+      "id": "latest-with-delayed-old"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-B",
+            "client": "client-B",
+            "document": "doc-B",
+            "epoch": "attach-2"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-B",
+            "name": "other.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "other.note",
+        "page": "other.note · Note"
+      },
+      "id": "switch-to-unpublished"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          },
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-B",
+            "client": "client-B",
+            "document": "doc-B",
+            "epoch": "attach-2"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "page",
+        "name": "",
+        "page": "Note"
+      },
+      "id": "ambiguous-attachments"
+    },
+    {
+      "shown": {
+        "active": false,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "page",
+        "name": "",
+        "page": "Note"
+      },
+      "id": "inactive-shell"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": []
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "page",
+        "name": "",
+        "page": "Note"
+      },
+      "id": "missing-catalog"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-old",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": false,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "receipt-client"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-old",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": false,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "receipt-space"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "doc-old",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": false,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "receipt-document"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "surface-old",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": false,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "receipt-surface"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 1,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": false,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "receipt-revision"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 3
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": false,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "receipt-instance"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          },
+          {
+            "document": "doc-A",
+            "name": "other.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-A"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "page",
+        "name": "",
+        "page": "Note"
+      },
+      "id": "ambiguous-catalog"
+    },
+    {
+      "shown": {
+        "active": true,
+        "program": {
+          "plugin": "note",
+          "app": "editor",
+          "session": 7
+        },
+        "attachments": [
+          {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1"
+          }
+        ],
+        "catalog": [
+          {
+            "document": "doc-A",
+            "name": "file.note"
+          }
+        ]
+      },
+      "head": {
+        "plugin": "note",
+        "app": "editor",
+        "session": 7,
+        "runtime": "runtime-A",
+        "client": "client-A",
+        "document": "doc-A",
+        "epoch": "attach-1",
+        "space": "space-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "window": "main",
+        "storeEpoch": "store-1",
+        "revision": 4,
+        "active": true,
+        "workerCurrent": true,
+        "mountRevision": 2,
+        "scopeDocument": "scope-doc-A"
+      },
+      "receipt": {
+        "client": "client-A",
+        "space": "space-A",
+        "document": "scope-doc-A",
+        "activation": "activation-1",
+        "verifiedSurface": "actor-surface",
+        "revision": 2,
+        "instance": 0
+      },
+      "publications": [
+        {
+          "stamp": {
+            "plugin": "note",
+            "app": "editor",
+            "session": 7,
+            "runtime": "runtime-A",
+            "client": "client-A",
+            "document": "doc-A",
+            "epoch": "attach-1",
+            "space": "space-A",
+            "activation": "activation-1",
+            "verifiedSurface": "actor-surface",
+            "window": "main",
+            "storeEpoch": "store-1",
+            "revision": 4,
+            "scopeDocument": "scope-doc-B"
+          },
+          "authorities": [
+            "document"
+          ],
+          "surface": "document",
+          "title": "Renamed"
+        }
+      ],
+      "expected": {
+        "mount": true,
+        "source": "catalog",
+        "name": "file.note",
+        "page": "file.note · Note"
+      },
+      "id": "foreign-scope-document"
+    }
+  ]
+}

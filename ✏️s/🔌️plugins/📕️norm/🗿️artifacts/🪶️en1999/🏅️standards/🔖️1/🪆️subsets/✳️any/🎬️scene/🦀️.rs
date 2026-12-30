@@ -7,7 +7,8 @@ extern crate semio_s_plugin_norm_mechanics as mechanics;
 extern crate semio_s_plugin_norm_structural_scene as scene;
 
 pub use semio_s_artifact_norm_en1999_scene_core::*;
-use semio_s_artifact_norm_en1999_scene_core::{kit, layout, facts};
+use semio_s_artifact_norm_en1999_scene_core::{kit, layout};
+pub use semio_s_artifact_norm_en1999_scene_core::facts;
 pub use semio_s_artifact_norm_en1999_scene_core::handles::handles;
 
 #[path = "📈️diagrams/🦀️.rs"]
@@ -28,4 +29,12 @@ mod live_law;
 #[cfg(test)]
 #[path = "🧪️tests/🔭️wave3/🦀️.rs"]
 mod wave3;
+
+#[cfg(test)]
+#[path = "🧪️tests/📏️lengths/🦀️.rs"]
+mod lengths;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌍️web-edits/🦀️.rs"]
+mod web_edits;
 

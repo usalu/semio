@@ -81,7 +81,7 @@ const harness = () => {
 };
 
 /** 🎯️ Commands whose whole effect is one store write, so both reducers must land on the same state from the same start. */
-const AGREEING = ["setSearchOpen", "setFindOpen", "setPanelVisible", "setPanelSize", "setPanelPath", "setPanelPathMemory", "setTreeOpenState", "setMobilePanelPath", "setMobilePanelVisible", "setActiveExample", "setSyncBackboneUri", "setSyncCardKind", "setSyncDraftPath", "setMergePolicy", "setActionPaneFolded", "setActionPaneExpanded", "stageCommandArg", "resetCommandArgs", "setCommandExpanded", "setWindowTitle", "setUiLocale", "setUiThemeId", "setUiAppearance", "setSessionError", "focusWindow", "dismissTransientNotice", "autoStartIntroduction", "setUiLayout", "setUiTerminology", "setOperationRevealDelay", "setKeybinding", "resetKeybinding"];
+const AGREEING = ["stageActionArg", "resetActionArgs", "setActiveTool", "setActiveUtility", "setSearchOpen", "setFindOpen", "setPanelVisible", "setPanelSize", "setPanelPath", "setPanelPathMemory", "setTreeOpenState", "setMobilePanelPath", "setMobilePanelVisible", "setActiveExample", "setSyncBackboneUri", "setSyncCardKind", "setSyncDraftPath", "setMergePolicy", "setActionPaneFolded", "setActionPaneExpanded", "stageCommandArg", "resetCommandArgs", "setCommandExpanded", "setWindowTitle", "setUiLocale", "setUiThemeId", "setUiAppearance", "setSessionError", "focusWindow", "dismissTransientNotice", "autoStartIntroduction", "setUiLayout", "setUiTerminology", "setOperationRevealDelay", "setKeybinding", "resetKeybinding"];
 const HOST_OWNED = ["setDocumentSyncStatus", "setDocumentInferencePort", "setConflicts", "setStorageScope"];
 
 /** 🚦️ Host facts a person can change in the UI: the command reaches the owner of the fact. */
@@ -95,6 +95,34 @@ const ROUTED: readonly [ShellCommand, unknown[]][] = [
 ];
 
 describe("executeAgentShellCommandV1 against the schema reducer", () => {
+  const invalidOwners: ShellCommand[] = JSON.parse(readFileSync(join(fixtureDirectory, "../🧪️semio-tech-framework-os-shell-reduce/invalid-owners.json"), "utf8"));
+  test.each(invalidOwners)("rejects an empty owner for $type without writing a draft", command => {
+    const shell = harness();
+    const before = shell.host.view().store;
+    expect(reduce(shell.observe(), command, 0).ok).toBe(false);
+    expect(executeAgentShellCommandV1(command, shell.host)).not.toBeNull();
+    expect(shell.host.view().store).toBe(before);
+  });
+
+  for (const name of ["registers", "drafts", "expansion"]) {
+    test(`replays ${name} through the mounted shell and the wire reducer`, () => {
+      const steps: { command: ShellCommand }[] = JSON.parse(readFileSync(join(fixtureDirectory, "../🧪️semio-tech-framework-os-shell-reduce", `${name}.json`), "utf8"));
+      const shell = harness();
+      let expected = shell.observe();
+      for (const { command } of steps) {
+        const next = reduce(expected, command, 0);
+        if (!next.ok) throw new Error(JSON.stringify(next.error));
+        expected = next.state;
+        expect(executeAgentShellCommandV1(command, shell.host)).toBeNull();
+        const actual = shell.observe();
+        expect({ ...actual, revision: expected.revision }).toEqual(expected);
+        const before = shell.host.view().store;
+        expect(executeAgentShellCommandV1(command, shell.host)).toBeNull();
+        expect(shell.host.view().store).toBe(before);
+      }
+    });
+  }
+
   for (const fixture of fixtures) {
     const { type } = fixture.command;
     if (AGREEING.includes(type))

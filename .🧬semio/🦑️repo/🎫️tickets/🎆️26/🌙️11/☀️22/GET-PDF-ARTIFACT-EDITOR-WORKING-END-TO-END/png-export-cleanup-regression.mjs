@@ -1,0 +1,31 @@
+import fs from "node:fs";
+import path from "node:path";
+import cp from "node:child_process";
+import { fileURLToPath } from "node:url";
+const ticket = path.dirname(fileURLToPath(import.meta.url));
+const base = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor";
+const exportSource = fs.readFileSync(path.join(base, "🖼️page/📤️export/🦀️.rs"), "utf8");
+const pictureSource = fs.readFileSync(path.join(base, "🖼️page/🖼️page-picture/🦀️.rs"), "utf8");
+const sheetSource = fs.readFileSync(path.join(base, "🖼️page/🔭️view/📖️spread/🦀️.rs"), "utf8");
+const downloadsSource = fs.readFileSync(path.join(base, "📄️document/🚚️downloads/🦀️.rs"), "utf8");
+function structure(source, name, expected) {
+  const matches = [...source.matchAll(new RegExp(`(?:pub )?struct ${name} \\{([^}]+)\\}`, "g"))];
+  if (matches.length !== 1) throw Error(`expected one ${name}, found ${matches.length}`);
+  const fields = [...matches[0][1].matchAll(/^\s*(?:pub )?(\w+):/gm)].map(x => x[1]);
+  if (fields.join(",") !== expected.join(",")) throw Error(`${name} ownership topology changed: ${fields}`);
+}
+structure(exportSource, "PngExport", ["sheet", "pages", "resolution", "next", "names", "draft", "color", "effects", "bundle", "failure"]);
+structure(exportSource, "PageDraft", ["raster", "objects", "object", "layer", "image"]);
+structure(pictureSource, "PageRaster", ["picture", "left", "top", "scale", "scale_x", "scale_y", "border", "glyphs"]);
+structure(pictureSource, "PageImageGeometry", ["mask", "clips", "inverse", "origin", "scale", "size", "opacity", "multiply", "span"]);
+structure(pictureSource, "PageImagePaint", ["image", "geometry"]);
+structure(pictureSource, "PageRasterFinish", ["input", "pixels", "width", "height", "border", "step"]);
+structure(sheetSource, "PageSheet", ["layout", "viewports"]);
+structure(downloadsSource, "OutputBundle", ["state"]);
+if (!exportSource.includes("Arc<Vec<PaintedObject>>") || !downloadsSource.includes("Archive(ZipWriter)")) throw Error("shared or bundle ownership topology changed");
+console.log("live export field topology matches ticket model");
+const dir = path.join(ticket, "🗑️generated"); fs.mkdirSync(dir, {recursive:true});
+const bin = path.join(dir, "png-export-cleanup-regression");
+let result = cp.spawnSync("rustup", ["run", "nightly-2026-07-20", "rustc", "--edition", "2021", "--test", path.join(ticket, "png-export-cleanup-regression.rs"), "-o", bin], {encoding:"utf8"});
+process.stdout.write(result.stdout); process.stderr.write(result.stderr); if (result.status !== 0) process.exit(result.status ?? 1);
+result = cp.spawnSync(bin, [], {encoding:"utf8"}); process.stdout.write(result.stdout); process.stderr.write(result.stderr); process.exit(result.status ?? 1);

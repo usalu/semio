@@ -1,0 +1,5 @@
+# World3dHost surface owner recovery
+
+The missing `📐️working-plane/🧱️surface/🟦️.ts` had live imports from marquee selection and active engagement. The local live tree, both retained local snapshots and Git history did not contain that split owner. The prior committed marquee source retained the exact two-sided triangle test, transform order, section tolerance and fallback position; the existing BIM placement report specifies returning the nearest kept-side triangle point and using bounding boxes before triangles. The owner now supplies those operations, ignores disabled and provisional instances, and handles both plain ray facts and Three.js rays.
+
+A neutral fixture exercises nearest hit, cut, translation and nonuniform scale, rotation, disabled/provisional instances and miss against the independent Three.js raycaster. The new surface suite, existing working-plane suite and existing drawn-instance sweep passed together: 19 tests and 876 assertions. The TypeScript module resolver independently resolved both formerly missing imports. No managed build ran; full scoped graph and real browser placement remain to be verified by the owner of the release run.

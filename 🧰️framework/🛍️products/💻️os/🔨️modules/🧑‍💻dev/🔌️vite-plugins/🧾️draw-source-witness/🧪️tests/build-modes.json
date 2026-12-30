@@ -1,0 +1,45 @@
+[
+  {
+    "name": "Draw Pages release",
+    "command": "build",
+    "profile": "release",
+    "variant": "draw",
+    "renderer": "react",
+    "staticSite": "1",
+    "pages": true
+  },
+  {
+    "name": "Draw local release bundle",
+    "command": "build",
+    "profile": "release",
+    "variant": "draw",
+    "renderer": "react",
+    "pages": false
+  },
+  {
+    "name": "Draw development site",
+    "command": "build",
+    "profile": "dev",
+    "variant": "draw",
+    "renderer": "react",
+    "staticSite": "1",
+    "pages": false
+  },
+  {
+    "name": "other Pages variant",
+    "command": "build",
+    "profile": "release",
+    "variant": "raster",
+    "renderer": "react",
+    "staticSite": "1",
+    "pages": false
+  },
+  {
+    "name": "Draw local WebGPU",
+    "command": "build",
+    "profile": "release",
+    "variant": "draw",
+    "renderer": "wgpu",
+    "pages": false
+  }
+]

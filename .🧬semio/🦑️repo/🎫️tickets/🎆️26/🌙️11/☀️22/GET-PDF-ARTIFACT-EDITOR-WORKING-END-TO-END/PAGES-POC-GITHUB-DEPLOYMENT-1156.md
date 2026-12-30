@@ -1,0 +1,15 @@
+# Published proof-of-concept and custom domain routing
+
+The local Pages checkout at `/Users/ueli/Documents/pdf.semio-tech.com` is clean on `⛳wip`, tracking `origin/⛳wip`. Both local references resolve to `3ff6c4cb24ec77f3c2271ba22e6ea02c53a4f434`. GitHub shows that commit and reports a successful Pages build and deploy in 56 seconds. It labels the deployment URL `http://pdf.semio-tech.com/`. The GitHub workflow artifact is an independent packaging result with digest `e97a9d1ca995d4011bc872672568a6f3201456fa8a1e39897d61859414e2f369`. [GitHub commit](https://github.com/usalu/pdf.semio-tech.com/commit/3ff6c4cb24ec77f3c2271ba22e6ea02c53a4f434) · [Successful Pages deployment](https://github.com/usalu/pdf.semio-tech.com/actions/runs/52102751693)
+
+At 11:55 UTC both delegated authoritative servers, `shades15.rzone.de` and `docks18.rzone.de`, returned no CNAME, A or AAAA records for `pdf.semio-tech.com`. This machine's ordinary HTTP and HTTPS probes failed name resolution. The default Pages path redirects to the custom hostname. A direct diagnostic request to an address returned for `usalu.github.io`, with the configured HTTP Host header, returned the exact 5,119-byte sealed index. The subsequent [edge verifier](verify-deployed-pdf-edge.mjs) streamed all 242 routes, including 241 byte-exact assets totaling 120,546,938 bytes, and validated critical web MIME types. No edge errors were observed. The same edge rejected normal HTTPS hostname validation for this custom name. No certificate bypass, DNS change or remote repository change was performed.
+
+The configured subdomain's standard Pages DNS record is `pdf.semio-tech.com. CNAME usalu.github.io.`. The public browser still requires working DNS and a certificate that covers that name. GitHub's Pages settings are already configured for the custom domain. [GitHub custom subdomain documentation](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site#configuring-a-subdomain)
+
+The local preview remains at `http://127.0.0.1:52983/` and passed all 242 routes again at 11:50 UTC. The verified baseline remains the December 27 proof-of-concept, with the newer production changes still waiting for a fresh native build and exact browser acceptance.
+
+## Final pre-deadline check, 12:58 UTC
+
+The installed checkout was clean at commit `3ff6c4cb24ec77f3c2271ba22e6ea02c53a4f434`. The live local preview again passed every one of its 242 routes, including 120,546,938 artifact bytes across 241 assets. A directly addressed Pages HTTP edge returned the same 5,119-byte entry page. Normal TLS verification for the custom hostname returned `ERR_TLS_CERT_ALTNAME_INVALID`. Both delegated nameservers continued to return no CNAME, A or AAAA for the custom hostname.
+
+The original 2 p.m. proof-of-concept milestone is met by the sealed local build and successful GitHub Pages deployment. Current-source production acceptance remains a separate active gate. [Deadline record](POC-2026-12-27.md) · [Local preview](http://127.0.0.1:52983/) · [Pages run](https://github.com/usalu/pdf.semio-tech.com/actions/runs/52102751693)

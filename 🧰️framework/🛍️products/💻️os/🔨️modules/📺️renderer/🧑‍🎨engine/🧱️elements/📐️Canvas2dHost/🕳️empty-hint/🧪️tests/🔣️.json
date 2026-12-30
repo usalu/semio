@@ -1,14 +1,18 @@
 [
   {
     "layers": "[]",
-    "empty": true
-  },
-  {
-    "layers": "[{}]",
     "empty": false
   },
   {
-    "layers": "[{\"role\":\"meta\"}]",
+    "layers": "[{\"role\":\"meta\",\"outline\":{\"total\":0,\"rows\":[]}}]",
+    "empty": true
+  },
+  {
+    "layers": "[{\"role\":\"meta\",\"outline\":{\"total\":1,\"rows\":[]}}]",
+    "empty": false
+  },
+  {
+    "layers": "[{\"role\":\"meta\",\"outline\":{\"total\":0}}]",
     "empty": false
   },
   {

@@ -1,5 +1,6 @@
 """🪨 Independent EN 1998-5 geotechnical families of the fifth oracle wave, written from the textbook closed forms (never from the Rust): the liquefaction safety factor of a foundation layer and of every layer of a soil profile by Annex B (cyclic stress ratio 0.65 (a_g S/g) sigma_v/sigma'_v without depth reduction, CRR_7.5 of Youd et al. 2001 from (N1)60cs, the magnitude scaling factor 10^2.24/M^2.56), the Youd et al. (2001) comparison factor with the Liao-Whitman depth reduction r_d, the screening criteria of 4.1.4, and the pile moments of 5.4.2 (Hetenyi long pile on a Winkler foundation by `scipy.integrate.quad` of the bending moment course, Nikolaou et al. 2001 kinematic moment at a layer interface). Every row is `{id, utilization, status[, value]}`; a passing row that cites a registry row is `unverifiedBasis`, informative rows are `info`. SI throughout."""
 
+import functools
 import json
 import math
 import pathlib
@@ -8,6 +9,7 @@ G = 9.81
 WATER = 9810.0
 
 
+@functools.lru_cache(maxsize=None)
 def registry():
     root = next(q for q in pathlib.Path(__file__).resolve().parents if q.name == "📕️norm")
     entries = json.loads((root / "⚖️compliance" / "📜️annex-and-tables" / "🔖️ndp" / "🔣️.json").read_text(encoding="utf-8"))["entries"]
@@ -61,6 +63,12 @@ def smallest(points):
         if f < best[0]:
             best = (f, z)
     return best
+
+
+def unverified(ids, annex):
+    """🧾 Whether one of the cited registry rows is not verified for the annex (`annexStatus` before the entry status), the rule that turns a passing verdict into `unverifiedBasis`."""
+    entries, key = registry(), "naDe" if annex.lower() == "de" else "en"
+    return any((entries[i].get("annexStatus", {}).get(key) or entries[i])["status"] != "verified" for i in ids)
 
 
 def row(out, key, util, status, value=None):
@@ -145,14 +153,25 @@ def profile_rows(doc, f, a_gs, entries, annex, out):
         row(out, f"en1998.5.{f['id']}.profile.liquefaction", 0.0, "info", min(min(g[0] for g in finite), 1e9))
 
 
-def pile_rows(f, a_gs, entries, annex, out):
-    """🏗 EN 1998-5 5.4.2: Winkler characteristic number beta = (k_h D / (4 E I))^(1/4), long pile beta L >= pi (`pile.length`), inertial moment of the head shear (free head: the maximum of V/beta exp(-x) sin x by quadrature of the course, fixed head: V/(2 beta) at the head, `pile.inertial`), kinematic moment at the interface of two layers with G2/G1 >= 6 (Nikolaou et al. 2001, `pile.kinematic`) and the sum against M_Rd (`pile.moment`)."""
+def sharp_interface(doc, f, limit):
+    """🪨 Whether two neighbouring soil layers of the foundation within the pile length differ in shear modulus, (v_s,max / v_s,min)^2, by the limit or more."""
+    depth, layers = 0.0, [l for l in doc.get("soilLayers", []) if l["foundationId"] == f["id"]]
+    for upper, lower in zip(layers, layers[1:]):
+        depth += upper["thicknessM"]
+        speeds = sorted((upper["shearWaveVelocityMS"], lower["shearWaveVelocityMS"]))
+        if depth < f["pileLengthM"] and speeds[0] > 0 and (speeds[1] / speeds[0]) ** 2 >= limit:
+            return True
+    return False
+
+
+def pile_rows(doc, f, a_gs, entries, annex, action, out):
+    """🏗 EN 1998-5 5.4.2: Winkler characteristic number beta = (k_h D / (4 E I))^(1/4), long pile beta L >= pi (`pile.length`), outside of which neither the length nor a passing moment gets a verdict, inertial moment of the head shear (free head: the maximum of V/beta exp(-x) sin x by quadrature of the course, fixed head: V/(2 beta) at the head, `pile.inertial`), kinematic moment at the interface of two layers with G2/G1 >= 6 (Nikolaou et al. 2001, `pile.kinematic`) and the sum against M_Rd (`pile.moment`)."""
     if min(f["pileDiameterM"], f["pileLengthM"], f["pileModulusPa"], f["pileSubgradeModulusNM3"]) <= 0:
         return
-    d, length, e_p, k_h, shear = f["pileDiameterM"], f["pileLengthM"], f["pileModulusPa"], f["pileSubgradeModulusNM3"], f["pileHeadShearN"]
+    d, length, e_p, k_h, shear = f["pileDiameterM"], f["pileLengthM"], f["pileModulusPa"], f["pileSubgradeModulusNM3"], abs(f["pileHeadShearN"])
     beta = (k_h * d / (4.0 * e_p * math.pi * d**4 / 64.0)) ** 0.25
-    fixed = f["pileHeadFixed"] >= 0.5
-    row(out, f"en1998.5.{f['id']}.pile.length", math.pi / (beta * length), "pass" if beta * length >= math.pi else "fail")
+    fixed, long = f["pileHeadFixed"] >= 0.5, beta * length >= math.pi
+    row(out, f"en1998.5.{f['id']}.pile.length", math.pi / (beta * length) if long else 0.0, "pass" if long else "unverifiedBasis")
     xs = [i * math.pi / 2000.0 for i in range(2001)]
     if fixed:
         m_in = max(abs(shear / (2.0 * beta) * math.exp(-x) * (math.cos(x) - math.sin(x))) for x in xs)
@@ -171,19 +190,26 @@ def pile_rows(f, a_gs, entries, annex, out):
     util = (m_in + m_k) / f["pileMomentRdNm"] if f["pileMomentRdNm"] > 0 else (0.0 if m_in + m_k < 2.2e-16 else 1.0e6)
     if applies:
         row(out, f"en1998.5.{f['id']}.pile.kinematic", 0.0, "info", m_k)
-    row(out, f"en1998.5.{f['id']}.pile.moment", min(util, 1.0e6), "fail" if util > 1.0 + 1e-9 else "pass")
-    if f["pileInterfaceDepthM"] > 0 and not applies and f["pileUpperVsMS"] > 0 and f["pileLowerVsMS"] > 0:
+    layered = f["pileInterfaceDepthM"] > 0 and f["pileUpperVsMS"] > 0 and f["pileLowerVsMS"] > 0
+    contrast_ids = ["ndp.en1998.en5.pile.stiffness-contrast"] if layered else []
+    kinematic_ids = [f"ndp.en1998.ref.pile.nikolaou-2001.{k}" for k in ("coefficient", "length-exponent", "modulus-exponent", "velocity-exponent")] + action if applies else []
+    judged = verdict(util, unverified(contrast_ids + kinematic_ids, annex))
+    gap = 0 < contrast and 1.0 / contrast >= limit if layered else f["pileInterfaceDepthM"] <= 0 and sharp_interface(doc, f, limit)
+    row(out, f"en1998.5.{f['id']}.pile.moment", *((min(util, 1.0e6), judged) if (long and not gap) or judged == "fail" else (0.0, "unverifiedBasis")))
+    if gap:
+        row(out, f"en1998.5.{f['id']}.pile.kinematic", 0.0, "unverifiedBasis")
+    elif layered and not applies:
         row(out, f"en1998.5.{f['id']}.pile.kinematic", 0.0, "info")
 
 
-def rows(doc, a_gr, gamma_i, s):
+def rows(doc, a_gr, gamma_i, s, action):
     entries, annex = registry(), doc.get("annex", "de")
     a_gs = gamma_i * a_gr * s
     out = []
     for f in doc.get("foundations", []):
         foundation_rows(doc, f, a_gs, entries, annex, out)
         profile_rows(doc, f, a_gs, entries, annex, out)
-        pile_rows(f, a_gs, entries, annex, out)
+        pile_rows(doc, f, a_gs, entries, annex, action, out)
     return out
 
 

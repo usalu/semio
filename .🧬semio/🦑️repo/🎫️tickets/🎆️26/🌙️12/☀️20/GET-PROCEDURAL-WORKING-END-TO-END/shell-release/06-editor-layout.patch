@@ -1,0 +1,98 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
+@@ -347,7 +347,7 @@
+         {announcement}
+       </div>
+       {problems.length > 0 ? (
+-        <div data-graph-problems="" className="absolute bottom-2 left-2 z-45 max-h-32 max-w-[18rem] overflow-auto rounded bg-background text-xs text-foreground">
++        <div data-graph-problems="" style={{ bottom: "calc(var(--window-frame-bottom-clearance, 0px) + var(--chip-row-height) + 0.5rem)" }} className="absolute left-2 z-45 max-h-32 max-w-[18rem] overflow-auto rounded bg-background text-xs text-foreground">
+           <ul aria-label={labels.problems}>
+             {problems.slice(problemPage.first, problemPage.first + OUTLINE_PAGE).map((node, index) => (
+               <li key={node.id} aria-posinset={problemPage.first + index + 1} aria-setsize={problems.length}>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.tsx
+@@ -15,7 +15,7 @@
+   if (!failures.length) return null;
+   const reload = failures.some((failure) => failure.code === "extension.missing");
+   return (
+-    <div role="alert" data-graph-failure={failures[0]!.kind} className="flex flex-col items-center gap-2 rounded border border-border bg-background p-2 text-center text-xs text-foreground shadow" style={{ position: "absolute", bottom: "2.5rem", left: "50%", transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100% - 1rem)", zIndex: 45 }}>
++    <div role="alert" data-graph-failure={failures[0]!.kind} className="flex flex-col items-center gap-2 rounded border border-border bg-background p-2 text-center text-xs text-foreground shadow" style={{ position: "absolute", top: "7rem", left: "50%", transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100% - 1rem)", zIndex: 45 }}>
+       {failures.map((failure) => <span key={`${failure.kind}:${failure.id}`}>{graphFailureText(failure, labels)}</span>)}
+       <button type="button" className="rounded border border-border p-2 hover:bg-active-base" onClick={() => (reload ? window.location.reload() : onRetry())}>
+         {reload ? labels.reload : labels.retry}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -329,7 +329,7 @@
+               data-safe-area-block={overlayRailSafeArea.blockPx || undefined}
+               data-safe-area-inline={overlayRailSafeArea.inlinePx || undefined}
+               className="pointer-events-none absolute z-40 flex flex-col items-end gap-single"
+-              style={chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset })}
++              style={{ ...chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset }), paddingTop: overlayRailSafeArea.blockPx > 0 ? "var(--chip-row-height)" : undefined }}
+             >
+               <WorldSurfaceStatusPane visuals={meshVisuals} locale={shellScope?.i18n.language} glassClass={glassClass} />
+               <WorldComputeStatusPane status={computeStatus} glassClass={glassClass} locale={shellScope?.i18n.language} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️control-port/container.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎛️control-port/container.tsx
+@@ -5,6 +5,7 @@
+ import { accessibilityAriaProps, layoutSpecStyle, styleSpecDataAttributes } from "../📐️layout-accessibility/🟦️.tsx";
+ import { activityBorderClass } from "../🔤️display-views/🟦️.tsx";
+ import { wireLabel } from "../🌉️scene-host-contract/🟦️.ts";
++import { toolRunPanelGroupRun } from "@semio-tech/framework/tool-run";
+ 
+ export interface UiContainerFrameProps {
+   readonly record: UiNodeRecord;
+@@ -25,7 +26,7 @@
+   const { props: aria, describedBy } = accessibilityAriaProps(record.accessibility, id);
+   const style = layoutSpecStyle(record.layout);
+   const dataAttrs = styleSpecDataAttributes(record.style);
+-  const rowStyle = { ...style, gap: 0, padding: 0, flexWrap: "nowrap" as const, alignItems: "stretch" };
++  const rowStyle = { ...style, gap: 0, padding: 0, flexWrap: record.key.endsWith(".actions") && toolRunPanelGroupRun(record.key.slice(0, -".actions".length)) !== null ? ("wrap" as const) : ("nowrap" as const), alignItems: "stretch" };
+   const presenceState = hovered ? "hover" : selected ? "active" : undefined;
+   const orientation = record.layout.kind === "stack" && record.layout.axis === "horizontal" ? "horizontal" : "vertical";
+   if (component.role === "section" || component.role === "group") {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏗️dock-assembly/🪟️panel-reveal-and-tool-tabs/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏗️dock-assembly/🪟️panel-reveal-and-tool-tabs/🟦️.ts
+@@ -1,14 +1,13 @@
+ /** 🪟️ The panel active paths, the history tab and override tab reveals, the time travel reveal and the tool tab selection effects. */
+ import { useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
+ import { historyRefreshOwnerV1, type HistoryOwner } from "./🧾️history-owner.ts";
+-import { FRAMEWORK_PANEL_TAB_HISTORY_ID, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
++import { FRAMEWORK_PANEL_TAB_HISTORY_ID, FRAMEWORK_PANEL_TAB_INSPECTION_ID, SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
+ import { spawnedIdOfWindowInstanceV1, spawnedWindowKindOfInstanceV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { type Anchor, ANCHORS, findPanelTabInDock, findPanelTabPath, panelFitV1, panelTabChildren, reconcileActivePath } from "@semio-tech/ui-react";
+ import { leftoverWorldSelectionOverlayV1 } from "../../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
+ import { FRAMEWORK_CATEGORY_DISPLAY_ID, FRAMEWORK_CATEGORY_TOOL_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { flattenPanelTabLeaves } from "../../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+ import { programArmedToolRevealV1, reconcileToolTabSelection, toolIdFromPanelTabId, type ToolTabSelection } from "../../../🛠️ShellHelpers/🎛️command-registry/🟦️.tsx";
+-import { toolRunPanelReveal } from "../../../🛠️ShellHelpers/⏯️tool-run-panel/🟦️.ts";
+ import { useTimeTravelRevealV1 } from "../../../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
+ import { FRAMEWORK_SETTINGS_PANEL_ID } from "../../../📌️ChromePanels/🆔️panel-ids/🟦️.ts";
+ import { leftoverInspectionRefreshScope, leftoverInspectionPanelHash } from "../../../🔌️PluginRuntime/🟦️.tsx";
+@@ -22,7 +21,7 @@
+ /**
+  * 🗺 Derives the panel active paths and reveals the history tab, studio override and tool run panels.
+  */
+-export function usePanelPathsAndOverrideReveals({ dock, panels, session, refreshHistorySnapshot, focusedProgram, hostOverrideTabId, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, dispatch, toolRunPanelNode, focusedTimeTravel, scope }: Pick<ReturnType<typeof useDockModel>, "dock" | "panels" | "session" | "refreshHistorySnapshot" | "focusedProgram" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "dispatch" | "toolRunPanelNode" | "focusedTimeTravel" | "scope"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "hostOverrideTabId" | "studioOverrideAnchor">) {
++export function usePanelPathsAndOverrideReveals({ dock, panels, session, refreshHistorySnapshot, focusedProgram, hostOverrideTabId, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, dispatch, focusedTimeTravel, scope }: Pick<ReturnType<typeof useDockModel>, "dock" | "panels" | "session" | "refreshHistorySnapshot" | "focusedProgram" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "dispatch" | "focusedTimeTravel" | "scope"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "hostOverrideTabId" | "studioOverrideAnchor">) {
+   /** 🧭️ Progressive reveal means a stored path can legitimately end at a branch (or be empty) — this is now a plain per-anchor truncation-validate, no override reassertion (see the write-through effects below). */
+   const panelActivePaths = useMemo((): Record<Anchor, readonly string[]> => {
+     const result = {} as Record<Anchor, readonly string[]>;
+@@ -64,18 +63,6 @@
+     const resolved = findPanelTabPath(dock.anchors[studioOverrideAnchor], hostOverrideTabId);
+     if (resolved) dispatch({ type: "SET_PANEL_PATH", anchor: studioOverrideAnchor, value: resolved });
+   }, [hostOverrideTabId, studioOverrideAnchor, dock, panels, mobile, mobilePanelTabs, mobilePanelPath]);
+-
+-  const toolRunPanelRunsRef = useRef<ReadonlySet<bigint>>(new Set());
+-  useEffect(() => {
+-    const { runs, added } = toolRunPanelReveal(toolRunPanelRunsRef.current, toolRunPanelNode);
+-    toolRunPanelRunsRef.current = runs;
+-    if (added.length === 0) return;
+-    const located = findPanelTabInDock(dock, FRAMEWORK_PANEL_TAB_TOOL_RUN_ID);
+-    if (!located) return;
+-    const resolved = findPanelTabPath(dock.anchors[located.anchor], FRAMEWORK_PANEL_TAB_TOOL_RUN_ID);
+-    if (resolved) dispatch({ type: "SET_PANEL_PATH", anchor: located.anchor, value: resolved });
+-    dispatch({ type: "SET_PANEL_VISIBLE", anchor: located.anchor, value: true });
+-  }, [toolRunPanelNode, dock]);
+ 
+   useTimeTravelRevealV1(focusedTimeTravel, { mobile, dock, mobilePanelTabs, dispatch, root: scope.rootRef.current });
+ 

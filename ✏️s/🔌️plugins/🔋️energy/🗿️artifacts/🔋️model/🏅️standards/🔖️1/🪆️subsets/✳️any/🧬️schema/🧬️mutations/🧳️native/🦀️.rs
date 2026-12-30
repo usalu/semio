@@ -28,6 +28,5 @@ extern crate semio_s_plugin_energy_engine_calendar as calendar;
 
 #[path="📋️membership/🦀️.rs"]pub mod membership;
 
-#[path="🔲️adjacency/🦀️.rs"]pub mod adjacency;
 #[cfg(test)]#[path="🗓️schedule/🧪️tests/🦀️.rs"]mod schedule_tests;
 

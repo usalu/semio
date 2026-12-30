@@ -1,0 +1,1942 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 6a17fb2..558c4a6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -174,11 +174,11 @@ def lambda_rel_m(w, fm, mcrit):
+     return 0.0 if mcrit <= 0 or w <= 0 or fm <= 0 else math.sqrt(w * fm / mcrit)
+ 
+ 
+-def effective_m_crit_nm(member, p):
+-    """🪢 M_crit = π√(E0,05·Iz·G0,05·Itor)/(l_ef·Wy) with G0,05 = E0,05/16 and the Saint-Venant constant of a rectangle Itor = h·b³·(1/3 − 0.21·b/h·(1 − b⁴/(12·h⁴)))."""
++def effective_m_crit_nm(member, p, l_ef=None):
++    """🪢 M_crit = π√(E0,05·Iz·G0,05·Itor)/(l_ef·Wy) with G0,05 = E0,05/16 and the Saint-Venant constant of a rectangle Itor = h·b³·(1/3 − 0.21·b/h·(1 − b⁴/(12·h⁴))); l_ef the restraint spacing up to the span unless given."""
+     b, h, span = num(member, "bM"), num(member, "hM"), max(num(member, "spanM"), 1e-6)
+     spacing = num(member, "lateralRestraintSpacingM")
+-    l_ef = min(spacing, span) if spacing > 0 else span
++    l_ef = l_ef or (min(spacing, span) if spacing > 0 else span)
+     e = p["e05"]
+     sigma = math.pi * math.sqrt(e * (h * b ** 3 / 12) * (e / 16) * (h * b ** 3 * (1 / 3 - 0.21 * b / h * (1 - b ** 4 / (12 * h ** 4))))) / (l_ef * (b * h * h / 6))
+     return sigma * b * h * h / 6
+@@ -590,7 +590,7 @@ def bridge_checks(annex, member, p, combos):
+     if not crowded:
+         return out
+     if not lacking(member, ("bridgeNObs", "bridgeTLYears")):
+-        out.append({"id": f"en1995.2.a.fatigue.{mid}", "utilization": cycles / n_r, "reads": assumed})
++        out.append({"id": f"en1995.2.a.fatigue.{mid}", "utilization": (num(member, "bridgeBeta") or 1.0) * cycles / n_r, "reads": assumed})
+     return out + [
+         {"id": f"en1995.2.b.avert.{mid}", "utilization": util(a_vert, 0.7)},
+         {"id": f"en1995.2.b.ahor.{mid}", "utilization": util(a_hor, 0.2)},
+@@ -661,7 +661,8 @@ def member_checks(annex, reliability_class, member, ab=False):
+         l_mm = bearing * 1000.0
+         overhang = max(num(member, "supportLengthM") - bearing, 0.0) * 1000.0
+         lef = contact_length(l_mm, overhang)
+-        k90 = k_c90(p["product"], l_mm, h * 1000.0)
++        clear = num(member, "spanM") * 1000.0 - l_mm
++        k90 = k_c90(p["product"], l_mm, h * 1000.0) if clear >= 2.0 * h * 1000.0 else 1.0
+         out.append({"id": f"en1995.6.1.5.c90.{mid}", "utilization": worst([(c["fc90"] / (b * lef / 1000.0), k90 * km(c) * p["fc90"]) for c in ulses])})
+     if annex == "de" and notch > 0:
+         out.append({"id": f"en1995.6.5.2.notch-na.{mid}", "utilization": util(0.5, hef / h)})
+@@ -688,7 +689,7 @@ def member_checks(annex, reliability_class, member, ab=False):
+ 
+ 
+ def floor_checks(annex, member, p):
+-    """🏠️ EN 1995-1-1 §7.3: f1, w under 1 kN on a square strip-panel, and the unit-impulse velocity for f1 ≥ 8 Hz."""
++    """🏠️ EN 1995-1-1 §7.3: f1, w under 1 kN on a square strip-panel, and the unit-impulse velocity for f1 ≥ 8 Hz; the last two rest on an assumed deck of 22 mm and a square panel and give no verdict."""
+     b, h = num(member, "bM"), num(member, "hM")
+     l = max(num(member, "spanM"), 1e-6)
+     m1, m2 = num(member, "massKgPerM"), num(member, "massKgPerM2")
+@@ -703,12 +704,12 @@ def floor_checks(annex, member, p):
+     f1_lim, a_lim = (6.0, 0.5) if annex == "de" else (8.0, 1.5)
+     out = [
+         {"id": f"en1995.7.3.f1.{member['id']}", "utilization": util(f1_lim, max(f1, 1e-9))},
+-        {"id": f"en1995.7.3.stiffness.{member['id']}", "utilization": util(w_unit / 1000.0, a_lim / 1000.0)},
++        {"id": f"en1995.7.3.stiffness.{member['id']}", "utilization": util(w_unit / 1000.0, a_lim / 1000.0), "status": "unverifiedBasis"},
+     ]
+     if f1 >= 8.0:
+         n40 = (max((40.0 / f1) ** 2 - 1.0, 0.0) * 1.0 * ei_l / ei_b) ** 0.25
+         v = 4 * (0.4 + 0.6 * n40) / (mass * l * l + 200.0)
+-        out.append({"id": f"en1995.7.3.velocity.{member['id']}", "utilization": util(v, 100.0 ** (f1 * zeta - 1.0))})
++        out.append({"id": f"en1995.7.3.velocity.{member['id']}", "utilization": util(v, 100.0 ** (f1 * zeta - 1.0)), "status": "unverifiedBasis"})
+     return out
+ 
+ 
+@@ -857,6 +858,7 @@ def input_rows(annex, reliability_class, table, owner, ab=False):
+         if missing_self_weight(owner):
+             out.append(f"self-weight.{owner['id']}")
+     rows = [{"id": f"en1995.input.{name}", "utilization": 0.0} for name in out]
++    rows += [{"id": f"en1995.scope.altitude.{owner['id']}.{a['id']}", "utilization": 0.0, "status": "unverifiedBasis"} for a in actions if a.get("kind") == "snow" and a.get("category") != "snowHigh"]
+     if table == "connections":
+         forces = [num(a, "fKN") for a in owner.get("actions") or []]
+         idle = [{"id": f"en1995.scope.actions.{owner['id']}", "utilization": 0.0, "status": "unverifiedBasis"}] if any(forces) and not all(forces) else []
+@@ -867,21 +869,29 @@ def input_rows(annex, reliability_class, table, owner, ab=False):
+ 
+ 
+ def stabilised_compression(doc, bracing):
+-    """🗜️ The largest design compression force (N) the loads of the member of a bracing give: N_Ed + (1 − k_crit) M_Ed/h with k_crit of the unrestrained span (EN 1995-1-1 9.2.5.3(1), Expression 9.36); 0 for an unknown or unmeasured member."""
++    """🗜️ The largest design compression force (N) the loads of the member of a bracing give: N_Ed + (1 − k_crit) M_Ed/h with k_crit of the unrestrained length under a load on the top edge, the span or 0.9 l + 2 h (cantilever 0.8 l + 2 h) (EN 1995-1-1 9.2.5.3(1), Expression 9.36, Table 6.1); 0 for an unknown or unmeasured member."""
+     member = next((m for m in doc.get("members") or [] if m["id"] == bracing["memberId"]), None)
+     p = member and props(member.get("strengthClass", ""))
+     if not p or lacking(member, MEMBER_SIZES) or member.get("serviceClass") not in (1, 2, 3):
+         return 0.0
+     b, h = num(member, "bM"), num(member, "hM")
+-    kcrit = k_crit(lambda_rel_m(b * h * h / 6, p["fm"], effective_m_crit_nm(dict(member, lateralRestraintSpacingM=0.0), p)))
++    span = num(member, "spanM")
++    free = max(span, (0.8 if member.get("support") == "cantilever" else 0.9) * span + 2.0 * h)
++    kcrit = k_crit(lambda_rel_m(b * h * h / 6, p["fm"], effective_m_crit_nm(member, p, free)))
+     combos = ultimate(combinations(member, annex_of(doc), int(str(doc["reliabilityClass"])[-1]), doc.get("ulsEquation") == "eq610ab"))
+     return max((max(c["n"], 0.0) + max(-c["nt"], 0.0) + (1 - kcrit) * abs(c["m"]) / h for c in combos), default=0.0)
+ 
+ 
+-def entity_doubts(collection, row):
+-    """❔️ The topics of a typed entity on which an entry of zero may be forgotten: no creep share of an imposed load, a taper without an angle, a prestress without a loss and a deck without a wheel."""
++def entity_doubts(collection, row, loaded=False):
++    """❔️ The topics of a typed entity on which an entry of zero may be forgotten or which its fields do not cover: no creep share of an imposed load, no damping, a taper without an angle, a notch without a distance from the support, a hole in a member with bending or shear, a wall by method B without its factors, a truss that shares its bracing, a prestress without a loss and a deck without a wheel."""
+     if collection == "floors":
+-        return ["psi2"] if num(row, "imposedLoadPa") > 0 and lacking(row, ("psi2",)) else []
++        return ["psi2"] * (num(row, "imposedLoadPa") > 0 and bool(lacking(row, ("psi2",)))) + ["damping"] * bool(lacking(row, ("dampingRatio",)))
++    if collection == "cutouts":
++        return ["bending"] * loaded if row["kind"] == "hole" else ["distance"] * (row["face"] == "bottom" and bool(lacking(row, ("distanceM",))))
++    if collection == "diaphragms":
++        return ["method-b"] * (row["kind"] == "wall" and row["method"] == "method-b" and not lacking(row, ("panelWidthM", "wallHeightM", "fastenerSpacingM", "panels")))
++    if collection == "trusses":
++        return ["count"] * (num(row, "bays") >= 2 and not lacking(row, ("spanM", "heightM", "restraintLengthM")))
+     if collection == "tapers":
+         angle = {"single-tapered": ("taperAngleRad",), "curved": ()}.get(row["kind"], ("apexAngleRad",))
+         return ["angle"] if lacking(row, angle) else []
+@@ -890,6 +900,14 @@ def entity_doubts(collection, row):
+     return []
+ 
+ 
++def _bent(doc, member):
++    """🏋️ Whether an ultimate combination of the member has a moment or a shear force."""
++    if props(member.get("strengthClass", "")) is None:
++        return False
++    combos = ultimate(combinations(member, annex_of(doc), int(str(doc["reliabilityClass"])[-1]), doc.get("ulsEquation") == "eq610ab"))
++    return any(abs(c["m"]) > 0 or abs(c["v"]) > 0 for c in combos)
++
++
+ def entity_gap_rows(doc):
+     """🧱️ The missing sizes and design forces of the typed entities, and the zeros of a floor or panel that mean "none"."""
+     out = []
+@@ -901,8 +919,8 @@ def entity_gap_rows(doc):
+             if not lacks and silent and lacking(row, (silent[1],)):
+                 out.append({"id": f"en1995.scope.{silent[0]}.{collection}.{row['id']}", "utilization": 0.0, "status": "notApplicable"})
+             host = next((m for m in doc.get("members") or [] if m["id"] == row.get("memberId")), None)
+-            assessed = bool(deck_entity_checks(annex_of(doc), row)) if collection == "decks" else host is not None and not lacking(host, MEMBER_SIZES) and host.get("serviceClass") in (1, 2, 3)
+-            out += [{"id": f"en1995.scope.{topic}.{collection}.{row['id']}", "utilization": 0.0, "status": "unverifiedBasis"} for topic in entity_doubts(collection, row)] if assessed and not lacks else []
++            assessed = bool(deck_entity_checks(annex_of(doc), row)) if collection == "decks" else collection in ("trusses", "diaphragms") or host is not None and not lacking(host, MEMBER_SIZES) and host.get("serviceClass") in (1, 2, 3)
++            out += [{"id": f"en1995.scope.{topic}.{collection}.{row['id']}", "utilization": 0.0, "status": "unverifiedBasis"} for topic in entity_doubts(collection, row, collection == "cutouts" and assessed and _bent(doc, host))] if assessed and not lacks else []
+             if collection == "bracings" and not lacks and stabilised_compression(doc, row) > num(row, "compressionForceN"):
+                 out.append({"id": f"en1995.input.member-force.{row['id']}", "utilization": 0.0, "status": "info"})
+     return out
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index 297a711..544ee2b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -182,6 +182,7 @@ def pattern_rows(doc, o):
+             continue
+         gaps = lambda values: [b - a for a, b in zip(sorted(set(values)), sorted(set(values))[1:]) if b - a > 5e-4]
+         n = {"d": c["diameterM"] * 1e3, "alpha_deg": math.degrees(o.num(f, "loadAngleRad")), "a3t": min(x for x, _ in points) * 1e3, "a4c": min(y for _, y in points) * 1e3}
++        n.update({"a4t": n["a4c"]} if n["alpha_deg"] > 0 else {})
+         n.update({key: min(found) * 1e3 for key, found in (("a1", gaps([x for x, _ in points])), ("a2", gaps([y for _, y in points]))) if found})
+         rows += [{"id": f"en1995.t-74.{key}.fasteners:{f['id']}:T-74", "utilization": value, "reads": True} for key, value in o.cat_t74({"num": n}).items()]
+     return rows
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1995-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1995-1/🥒️.feature
+index 0e2a497..5fbbbe6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1995-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-en1995-1/🥒️.feature
+@@ -78,14 +78,14 @@ Feature: EN 1995 check outcome of committed documents
+       | fail-58 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.2.wfin.beam-B1 | fail | 97.8734758 | 1e-6 |
+       | info-59 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.2.wfreq.beam-B1 | info | 0 | 1e-6 |
+       | fail-60 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.3.f1.beam-B1 | fail | 8.5089617 | 1e-6 |
+-      | fail-61 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.3.stiffness.beam-B1 | fail | 1.13074991 | 1e-6 |
++      | open-61 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.3.stiffness.beam-B1 | unverifiedBasis | 1.13074991 | 1e-6 |
+       | fail-62 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.8.spacing.a1.conn-C1 | fail | 2 | 1e-6 |
+       | fail-63 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.8.spacing.a4t.conn-C1 | fail | 3 | 1e-6 |
+       | fail-64 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.t-18.hole_limit.net | fail | 1.5 | 1e-6 |
+       | fail-65 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.t-18.net_section.net | fail | 13.0290368 | 1e-6 |
+       | open-66 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.t-30.taper_angle.taper | unverifiedBasis | 1.5 | 1e-6 |
+       | fail-67 | shared://🚦️check-outcome/column-overload-fail/🔣️.json | en1995.6.3.2.compression.beam-B1 | fail | 5.47705798 | 1e-6 |
+-      | fail-68 | shared://🚦️check-outcome/vibration-fail/🔣️.json | en1995.7.3.velocity.beam-B1 | fail | 2.63756818 | 1e-6 |
++      | open-68 | shared://🚦️check-outcome/vibration-fail/🔣️.json | en1995.7.3.velocity.beam-B1 | unverifiedBasis | 2.63756818 | 1e-6 |
+       | open-69 | shared://🚦️check-outcome/deck-wheel-fail/🔣️.json | en1995.t-122.wheel_spread.decks:deck-1:T-122 | unverifiedBasis | 7.21500722 | 1e-6 |
+       | fail-167 | shared://🚦️check-outcome/deck-wheel-fail/🔣️.json | en1995.t-122.friction.decks:deck-1:T-122 | fail | 1.45243282 | 1e-6 |
+       | pass-70 | shared://🚦️check-outcome/deck-roomy-pass/🔣️.json | en1995.t-122.plate_bearing.decks:deck-1:T-122 | unverifiedBasis | 0.346320346 | 1e-6 |
+@@ -212,8 +212,8 @@ Feature: EN 1995 check outcome of committed documents
+       | fail-160 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-61.w_net_fin.kdef-entered | fail | 1.28579079 | 1e-6 |
+       | fail-161 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-14.bending_6_11.kmod-safer | fail | 1.07172377 | 1e-6 |
+       | fail-162 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.6.1.6.bending.beam-B2 | fail | 1.06077358 | 1e-6 |
+-      | fail-163 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-96.bracing_force.bracings:bracing-1:T-96 | fail | 1.37855072 | 1e-6 |
+-      | fail-164 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-96.bracing_deflection.bracings:bracing-1:T-96 | fail | 1.10284058 | 1e-6 |
++      | fail-163 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-96.bracing_force.bracings:bracing-1:T-96 | fail | 1.4134527321 | 1e-6 |
++      | fail-164 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-96.bracing_deflection.bracings:bracing-1:T-96 | fail | 1.13076218568 | 1e-6 |
+       | fail-165 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-122.plate_bearing.decks:deck-1:T-122 | fail | 5.92592593 | 1e-6 |
+       | fail-166 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-18.hole_limit.cutouts:cutout-2:T-18 | fail | 2.5 | 1e-6 |
+       | pass-146 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-122.plate_bearing.decks:deck-1:T-122 | unverifiedBasis | 0.706776217 | 1e-6 |
+@@ -232,3 +232,14 @@ Feature: EN 1995 check outcome of committed documents
+       | pass-159 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.losses.decks.deck-1 | unverifiedBasis | 0 | 1e-6 |
+       | pass-160 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.wheel.decks.deck-1 | unverifiedBasis | 0 | 1e-6 |
+       | fail-161 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.t-122.prestress_min.decks:deck-2:T-122 | fail | 2.28758170 | 1e-6 |
++      | open-176 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.6.1.6.bending.beam-free | unverifiedBasis | 0.349786323 | 1e-6 |
++      | open-177 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.6.1.7.shear.beam-notch | unverifiedBasis | 0.10720740605 | 1e-6 |
++      | open-178 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.7.3.velocity.floor-still | unverifiedBasis | 0.08826537306 | 1e-6 |
++      | open-179 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.2.uls.bending.girder | unverifiedBasis | 0.15396554129 | 1e-6 |
++      | open-180 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.8.2.3.johansen.conn-steel | unverifiedBasis | 0.28254796308 | 1e-6 |
++      | open-181 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.altitude.beam-free.q | unverifiedBasis | 0 | 1e-6 |
++      | open-182 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.damping.floors.floor-1 | unverifiedBasis | 0 | 1e-6 |
++      | open-183 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.distance.cutouts.cutout-1 | unverifiedBasis | 0 | 1e-6 |
++      | open-184 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.bending.cutouts.cutout-2 | unverifiedBasis | 0 | 1e-6 |
++      | open-185 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.method-b.diaphragms.diaphragm-1 | unverifiedBasis | 0 | 1e-6 |
++      | open-186 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.count.trusses.truss-1 | unverifiedBasis | 0 | 1e-6 |
+diff --git b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/document-stand-ins-pass/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/document-stand-ins-pass/🔣️.json
+new file mode 100644
+index 0000000..01dc9f7
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/document-stand-ins-pass/🔣️.json
+@@ -0,0 +1,1034 @@
++{
++  "annex": "En",
++  "reliabilityClass": "RC2",
++  "members": [
++    {
++      "id": "beam-B1",
++      "labelEn": "Main glulam floor beam B1",
++      "labelDe": "Hauptträger BSH Decke B1",
++      "role": "floor",
++      "strengthClass": "gl28h",
++      "serviceClass": 1,
++      "support": "simplySupported",
++      "bM": 0.2,
++      "hM": 0.4,
++      "spanM": 5.0,
++      "supportLengthM": 0.15,
++      "bearingLengthM": 0.15,
++      "bucklingLengthYM": 5.0,
++      "bucklingLengthZM": 1.5,
++      "lateralRestraintSpacingM": 1.5,
++      "notchDepthM": 0.0,
++      "notchDistanceM": 0.0,
++      "massKgPerM": 120.0,
++      "massKgPerM2": 450.0,
++      "dampingXi": 0.04,
++      "fireDurationS": 0.0,
++      "bridgeNObs": 0.0,
++      "bridgeTLYears": 0.0,
++      "bridgeBeta": 0.0,
++      "bridgeA": 0.0,
++      "bridgeB": 0.0,
++      "bridgeCrowdPerM2": 0.0,
++      "actions": [
++        {
++          "id": "g",
++          "kind": "permanent",
++          "category": "notImposed",
++          "loadDuration": "permanent",
++          "qLineNPerM": 2500.0,
++          "fPointN": 0.0,
++          "mKNm": 0.0,
++          "vKN": 0.0,
++          "nKN": 0.0,
++          "nTKN": 0.0,
++          "fC90KN": 0.0
++        },
++        {
++          "id": "q",
++          "kind": "imposed",
++          "category": "a",
++          "loadDuration": "medium",
++          "qLineNPerM": 3000.0,
++          "fPointN": 0.0,
++          "mKNm": 0.0,
++          "vKN": 0.0,
++          "nKN": 0.0,
++          "nTKN": 0.0,
++          "fC90KN": 0.0
++        }
++      ]
++    },
++    {
++      "id": "beam-free",
++      "labelEn": "Beam without lateral restraint",
++      "labelDe": "Balken ohne seitliche Halterung",
++      "role": "beam",
++      "strengthClass": "gl28h",
++      "serviceClass": 1,
++      "support": "simplySupported",
++      "bM": 0.08,
++      "hM": 0.4,
++      "spanM": 6.0,
++      "supportLengthM": 0.0,
++      "bearingLengthM": 0.15,
++      "bucklingLengthYM": 6.0,
++      "bucklingLengthZM": 6.0,
++      "lateralRestraintSpacingM": 0.0,
++      "notchDepthM": 0.0,
++      "notchDistanceM": 0.0,
++      "massKgPerM": 120.0,
++      "massKgPerM2": 450.0,
++      "dampingXi": 0.04,
++      "fireDurationS": 0.0,
++      "bridgeNObs": 0.0,
++      "bridgeTLYears": 0.0,
++      "bridgeBeta": 0.0,
++      "bridgeA": 0.0,
++      "bridgeB": 0.0,
++      "bridgeCrowdPerM2": 0.0,
++      "actions": [
++        {
++          "id": "q",
++          "kind": "snow",
++          "category": "notImposed",
++          "loadDuration": "short",
++          "qLineNPerM": 500.0,
++          "fPointN": 0.0,
++          "mKNm": 0.0,
++          "vKN": 0.0,
++          "nKN": 0.0,
++          "nTKN": 0.0,
++          "fC90KN": 0.0
++        }
++      ]
++    },
++    {
++      "id": "beam-notch",
++      "labelEn": "Notched beam",
++      "labelDe": "Ausgeklinkter Balken",
++      "role": "beam",
++      "strengthClass": "gl28h",
++      "serviceClass": 1,
++      "support": "simplySupported",
++      "bM": 0.2,
++      "hM": 0.4,
++      "spanM": 5.0,
++      "supportLengthM": 0.15,
++      "bearingLengthM": 0.15,
++      "bucklingLengthYM": 5.0,
++      "bucklingLengthZM": 1.5,
++      "lateralRestraintSpacingM": 1.5,
++      "notchDepthM": 0.04,
++      "notchDistanceM": 0.0,
++      "massKgPerM": 120.0,
++      "massKgPerM2": 450.0,
++      "dampingXi": 0.04,
++      "fireDurationS": 0.0,
++      "bridgeNObs": 0.0,
++      "bridgeTLYears": 0.0,
++      "bridgeBeta": 0.0,
++      "bridgeA": 0.0,
++      "bridgeB": 0.0,
++      "bridgeCrowdPerM2": 0.0,
++      "actions": [
++        {
++          "id": "q",
++          "kind": "imposed",
++          "category": "b",
++          "loadDuration": "medium",
++          "qLineNPerM": 1000.0,
++          "fPointN": 0.0,
++          "mKNm": 0.0,
++          "vKN": 0.0,
++          "nKN": 0.0,
++          "nTKN": 0.0,
++          "fC90KN": 0.0
++        }
++      ]
++    },
++    {
++      "id": "floor-still",
++      "labelEn": "Floor joist without damping",
++      "labelDe": "Deckenbalken ohne Dämpfung",
++      "role": "floor",
++      "strengthClass": "gl28h",
++      "serviceClass": 1,
++      "support": "simplySupported",
++      "bM": 0.2,
++      "hM": 0.4,
++      "spanM": 5.0,
++      "supportLengthM": 0.15,
++      "bearingLengthM": 0.15,
++      "bucklingLengthYM": 5.0,
++      "bucklingLengthZM": 1.5,
++      "lateralRestraintSpacingM": 1.5,
++      "notchDepthM": 0.0,
++      "notchDistanceM": 0.0,
++      "massKgPerM": 120.0,
++      "massKgPerM2": 450.0,
++      "dampingXi": 0.0,
++      "fireDurationS": 0.0,
++      "bridgeNObs": 0.0,
++      "bridgeTLYears": 0.0,
++      "bridgeBeta": 0.0,
++      "bridgeA": 0.0,
++      "bridgeB": 0.0,
++      "bridgeCrowdPerM2": 0.0,
++      "actions": [
++        {
++          "id": "q",
++          "kind": "imposed",
++          "category": "b",
++          "loadDuration": "medium",
++          "qLineNPerM": 1000.0,
++          "fPointN": 0.0,
++          "mKNm": 0.0,
++          "vKN": 0.0,
++          "nKN": 0.0,
++          "nTKN": 0.0,
++          "fC90KN": 0.0
++        }
++      ]
++    },
++    {
++      "id": "girder",
++      "labelEn": "Footbridge girder",
++      "labelDe": "Träger eines Fußgängerstegs",
++      "role": "bridge",
++      "strengthClass": "gl28h",
++      "serviceClass": 1,
++      "support": "simplySupported",
++      "bM": 0.24,
++      "hM": 0.72,
++      "spanM": 12.0,
++      "supportLengthM": 0.3,
++      "bearingLengthM": 0.3,
++      "bucklingLengthYM": 12.0,
++      "bucklingLengthZM": 3.0,
++      "lateralRestraintSpacingM": 3.0,
++      "notchDepthM": 0.0,
++      "notchDistanceM": 0.0,
++      "massKgPerM": 180.0,
++      "massKgPerM2": 450.0,
++      "dampingXi": 0.0,
++      "fireDurationS": 0.0,
++      "bridgeNObs": 100000.0,
++      "bridgeTLYears": 50.0,
++      "bridgeBeta": 0.0,
++      "bridgeA": 0.0,
++      "bridgeB": 0.0,
++      "bridgeCrowdPerM2": 2.0,
++      "actions": []
++    }
++  ],
++  "connections": [
++    {
++      "id": "conn-C1",
++      "labelEn": "Bolt group at support",
++      "labelDe": "Schraubverbund am Auflager",
++      "fastenerType": "bolt",
++      "strengthClass": "gl28h",
++      "serviceClass": 1,
++      "diameterM": 0.012,
++      "number": 8,
++      "rows": 2,
++      "spacingM": 0.09,
++      "edgeDistanceM": 0.048,
++      "endDistanceM": 0.096,
++      "t1M": 0.2,
++      "t2M": 0.2,
++      "steelPlate": false,
++      "steelPlateThicknessM": 0.0,
++      "shearPlanes": 1,
++      "fUK": 400000000.0,
++      "actions": [
++        {
++          "id": "g",
++          "kind": "permanent",
++          "category": "notImposed",
++          "loadDuration": "permanent",
++          "fKN": 8000.0
++        },
++        {
++          "id": "q",
++          "kind": "imposed",
++          "category": "a",
++          "loadDuration": "medium",
++          "fKN": 10000.0
++        }
++      ]
++    },
++    {
++      "id": "conn-steel",
++      "labelEn": "Steel plate connection",
++      "labelDe": "Stahlblechverbindung",
++      "fastenerType": "bolt",
++      "strengthClass": "gl28h",
++      "serviceClass": 1,
++      "diameterM": 0.012,
++      "number": 8,
++      "rows": 2,
++      "spacingM": 0.09,
++      "edgeDistanceM": 0.048,
++      "endDistanceM": 0.096,
++      "t1M": 0.2,
++      "t2M": 0.2,
++      "steelPlate": true,
++      "steelPlateThicknessM": 0.0,
++      "shearPlanes": 2,
++      "fUK": 400000000.0,
++      "actions": [
++        {
++          "id": "g",
++          "kind": "permanent",
++          "category": "notImposed",
++          "loadDuration": "permanent",
++          "fKN": 8000.0
++        },
++        {
++          "id": "q",
++          "kind": "imposed",
++          "category": "a",
++          "loadDuration": "medium",
++          "fKN": 10000.0
++        }
++      ]
++    }
++  ],
++  "placements": [
++    {
++      "id": "beam-B1",
++      "x": 0.0,
++      "y": 0.0,
++      "z": 0.0,
++      "yaw": 0.0
++    }
++  ],
++  "tapers": [
++    {
++      "id": "taper-1",
++      "memberId": "beam-B1",
++      "kind": "double-tapered",
++      "taperAngleRad": 0.1,
++      "apexDepthM": 0.8,
++      "innerRadiusM": 15.0,
++      "lamellaThicknessM": 0.033,
++      "apexAngleRad": 0.1,
++      "tensionSide": "tension",
++      "rods": 0,
++      "rodResistanceN": 0.0
++    },
++    {
++      "id": "taper-2",
++      "memberId": "beam-B1",
++      "kind": "single-tapered",
++      "taperAngleRad": 0.08,
++      "apexDepthM": 0.0,
++      "innerRadiusM": 15.0,
++      "lamellaThicknessM": 0.033,
++      "apexAngleRad": 0.1,
++      "tensionSide": "compression",
++      "rods": 0,
++      "rodResistanceN": 0.0
++    }
++  ],
++  "cutouts": [
++    {
++      "id": "cutout-1",
++      "memberId": "beam-B1",
++      "kind": "notch",
++      "face": "bottom",
++      "distanceM": 0.0,
++      "lengthM": 0.15,
++      "depthM": 0.06,
++      "centreHeightM": 0.0,
++      "slope": 0.0,
++      "rods": 0,
++      "rodResistanceN": 0.0
++    },
++    {
++      "id": "cutout-2",
++      "memberId": "beam-B1",
++      "kind": "hole",
++      "face": "bottom",
++      "distanceM": 1.0,
++      "lengthM": 0.05,
++      "depthM": 0.0,
++      "centreHeightM": 0.2,
++      "slope": 0.0,
++      "rods": 0,
++      "rodResistanceN": 0.0
++    }
++  ],
++  "fasteners": [
++    {
++      "id": "fastener-1",
++      "connectionId": "conn-C1",
++      "memberId": "beam-B1",
++      "columns": 4,
++      "lines": 2,
++      "spacingParallelM": 0.08,
++      "spacingPerpendicularM": 0.06,
++      "endDistanceM": 0.1,
++      "edgeDistanceM": 0.04,
++      "offsetXM": 0.1,
++      "offsetYM": 0.05,
++      "loadAngleRad": 0.0,
++      "positions": [
++        {
++          "id": "position-1",
++          "xM": 0.1,
++          "yM": 0.05
++        },
++        {
++          "id": "position-2",
++          "xM": 0.18,
++          "yM": 0.05
++        },
++        {
++          "id": "position-3",
++          "xM": 0.26,
++          "yM": 0.05
++        },
++        {
++          "id": "position-4",
++          "xM": 0.34,
++          "yM": 0.05
++        },
++        {
++          "id": "position-5",
++          "xM": 0.1,
++          "yM": 0.11
++        },
++        {
++          "id": "position-6",
++          "xM": 0.18,
++          "yM": 0.11
++        },
++        {
++          "id": "position-7",
++          "xM": 0.26,
++          "yM": 0.11
++        },
++        {
++          "id": "position-8",
++          "xM": 0.34,
++          "yM": 0.11
++        }
++      ]
++    }
++  ],
++  "panels": [
++    {
++      "id": "panel-1",
++      "strengthClass": "c24",
++      "serviceClass": 1,
++      "loadDuration": "medium",
++      "layers": [
++        {
++          "id": "layer-1",
++          "thicknessM": 0.04,
++          "orientation": "longitudinal",
++          "grade": "C24"
++        },
++        {
++          "id": "layer-2",
++          "thicknessM": 0.02,
++          "orientation": "transverse",
++          "grade": "C24"
++        },
++        {
++          "id": "layer-3",
++          "thicknessM": 0.04,
++          "orientation": "longitudinal",
++          "grade": "C24"
++        },
++        {
++          "id": "layer-4",
++          "thicknessM": 0.02,
++          "orientation": "transverse",
++          "grade": "C24"
++        },
++        {
++          "id": "layer-5",
++          "thicknessM": 0.04,
++          "orientation": "longitudinal",
++          "grade": "C24"
++        }
++      ],
++      "spanM": 5.0,
++      "widthM": 1.0,
++      "loadPa": 5000.0,
++      "fireDurationS": 3600.0
++    }
++  ],
++  "floors": [
++    {
++      "id": "floor-1",
++      "memberId": "beam-B1",
++      "spanM": 4.0,
++      "widthM": 5.0,
++      "joistSpacingM": 0.625,
++      "eiLNM2PerM": 1000000.0,
++      "eiBNM2PerM": 200000.0,
++      "massKgPerM2": 150.0,
++      "dampingRatio": 0.0,
++      "permanentLoadPa": 1000.0,
++      "imposedLoadPa": 2000.0,
++      "psi2": 0.3
++    }
++  ],
++  "diaphragms": [
++    {
++      "id": "diaphragm-1",
++      "kind": "wall",
++      "method": "method-b",
++      "panelWidthM": 1.2,
++      "wallHeightM": 2.4,
++      "fastenerSpacingM": 0.075,
++      "panels": 2,
++      "fastenerCapacityN": 3000.0,
++      "shearEdN": 3000.0,
++      "holdDownN": 20000.0,
++      "diaphragmForceN": 15000.0,
++      "diaphragmLengthM": 12.0,
++      "shearResistanceNPerM": 3000.0
++    },
++    {
++      "id": "diaphragm-2",
++      "kind": "roof",
++      "method": "method-a",
++      "panelWidthM": 1.2,
++      "wallHeightM": 2.4,
++      "fastenerSpacingM": 0.075,
++      "panels": 2,
++      "fastenerCapacityN": 3000.0,
++      "shearEdN": 3000.0,
++      "holdDownN": 20000.0,
++      "diaphragmForceN": 15000.0,
++      "diaphragmLengthM": 12.0,
++      "shearResistanceNPerM": 3000.0
++    }
++  ],
++  "trusses": [
++    {
++      "id": "truss-1",
++      "kind": "warren",
++      "product": "solid",
++      "spanM": 12.0,
++      "heightM": 1.5,
++      "bays": 6,
++      "chordWidthM": 0.1,
++      "chordDepthM": 0.2,
++      "webWidthM": 0.08,
++      "webDepthM": 0.12,
++      "chordForceN": 20000.0,
++      "restraintLengthM": 6.0,
++      "bracingCapacityNPerM": 1500.0
++    }
++  ],
++  "bracings": [
++    {
++      "id": "bracing-1",
++      "kind": "plan-bracing",
++      "memberId": "beam-B1",
++      "stabilisedCount": 4,
++      "spacingM": 0.8,
++      "lengthM": 6.0,
++      "braceWidthM": 0.06,
++      "braceDepthM": 0.12,
++      "compressionForceN": 20000.0,
++      "resistanceN": 8000.0,
++      "stiffnessNPerM": 500000.0
++    }
++  ],
++  "decks": [
++    {
++      "id": "deck-1",
++      "laminationProduct": "solid",
++      "barProduct": "threaded-bar",
++      "spanM": 8.0,
++      "deckWidthM": 4.0,
++      "deckDepthM": 0.25,
++      "laminationWidthM": 0.05,
++      "barSpacingM": 0.8,
++      "barDiameterM": 0.032,
++      "plateSideM": 0.35,
++      "initialPrestressPa": 1000000.0,
++      "lossRelaxation": 0.15,
++      "lossCreep": 0.25,
++      "lossMoisture": 0.1,
++      "barResistancePa": 700000000.0,
++      "shearStressPa": 100000.0,
++      "compressionPerpendicularPa": 1540000.0,
++      "wheelLoadN": 100000.0,
++      "wheelContactM": 0.4
++    }
++  ],
++  "ulsEquation": "eq610",
++  "cases": [
++    {
++      "id": "net",
++      "labelEn": "net",
++      "labelDe": "net",
++      "entryId": "T-18",
++      "numbers": [
++        {
++          "id": "b",
++          "value": 200.0
++        },
++        {
++          "id": "h",
++          "value": 400.0
++        },
++        {
++          "id": "n_t",
++          "value": 90000.0
++        },
++        {
++          "id": "hole_d",
++          "value": 18.0
++        },
++        {
++          "id": "hole_count",
++          "value": 2.0
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    },
++    {
++      "id": "taper",
++      "labelEn": "taper",
++      "labelDe": "taper",
++      "entryId": "T-30",
++      "numbers": [
++        {
++          "id": "b",
++          "value": 200.0
++        },
++        {
++          "id": "h",
++          "value": 500.0
++        },
++        {
++          "id": "m_d",
++          "value": 36000000.0
++        },
++        {
++          "id": "alpha_deg",
++          "value": 5.0
++        },
++        {
++          "id": "l",
++          "value": 6000
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        },
++        {
++          "id": "point_share",
++          "value": 0.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "side",
++          "value": "tension"
++        },
++        {
++          "id": "load_case",
++          "value": "udl_ss"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    },
++    {
++      "id": "taperc",
++      "labelEn": "taperc",
++      "labelDe": "taperc",
++      "entryId": "T-30",
++      "numbers": [
++        {
++          "id": "b",
++          "value": 200.0
++        },
++        {
++          "id": "h",
++          "value": 500.0
++        },
++        {
++          "id": "m_d",
++          "value": 36000000.0
++        },
++        {
++          "id": "alpha_deg",
++          "value": 5.0
++        },
++        {
++          "id": "l",
++          "value": 6000
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        },
++        {
++          "id": "point_share",
++          "value": 0.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "side",
++          "value": "compression"
++        },
++        {
++          "id": "load_case",
++          "value": "udl_ss"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    },
++    {
++      "id": "apexb",
++      "labelEn": "apexb",
++      "labelDe": "apexb",
++      "entryId": "T-31",
++      "numbers": [
++        {
++          "id": "b",
++          "value": 160.0
++        },
++        {
++          "id": "h_ap",
++          "value": 800.0
++        },
++        {
++          "id": "m_ap",
++          "value": 72000000.0
++        },
++        {
++          "id": "r_in",
++          "value": 12000.0
++        },
++        {
++          "id": "t_lam",
++          "value": 33.0
++        },
++        {
++          "id": "alpha_ap_deg",
++          "value": 10.0
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    },
++    {
++      "id": "apext",
++      "labelEn": "apext",
++      "labelDe": "apext",
++      "entryId": "T-32",
++      "numbers": [
++        {
++          "id": "b",
++          "value": 160.0
++        },
++        {
++          "id": "h_ap",
++          "value": 800.0
++        },
++        {
++          "id": "m_ap",
++          "value": 72000000.0
++        },
++        {
++          "id": "r_in",
++          "value": 12000.0
++        },
++        {
++          "id": "alpha_ap_deg",
++          "value": 10.0
++        },
++        {
++          "id": "v_beam",
++          "value": 4000000000.0
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "shape",
++          "value": "double_tapered"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    },
++    {
++      "id": "apexr",
++      "labelEn": "apexr",
++      "labelDe": "apexr",
++      "entryId": "T-33",
++      "numbers": [
++        {
++          "id": "b",
++          "value": 160.0
++        },
++        {
++          "id": "h_ap",
++          "value": 800.0
++        },
++        {
++          "id": "m_ap",
++          "value": 72000000.0
++        },
++        {
++          "id": "r_in",
++          "value": 12000.0
++        },
++        {
++          "id": "alpha_ap_deg",
++          "value": 10.0
++        },
++        {
++          "id": "n_rods",
++          "value": 4.0
++        },
++        {
++          "id": "r_ax_k",
++          "value": 40000.0
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    },
++    {
++      "id": "notch",
++      "labelEn": "notch",
++      "labelDe": "notch",
++      "entryId": "T-45",
++      "numbers": [
++        {
++          "id": "b",
++          "value": 160.0
++        },
++        {
++          "id": "h",
++          "value": 500.0
++        },
++        {
++          "id": "h_ef",
++          "value": 400.0
++        },
++        {
++          "id": "v_d",
++          "value": 36000.0
++        },
++        {
++          "id": "x",
++          "value": 40.0
++        },
++        {
++          "id": "incl",
++          "value": 0.0
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "side",
++          "value": "support"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    },
++    {
++      "id": "notchr",
++      "labelEn": "notchr",
++      "labelDe": "notchr",
++      "entryId": "T-46",
++      "numbers": [
++        {
++          "id": "h",
++          "value": 500.0
++        },
++        {
++          "id": "h_ef",
++          "value": 300.0
++        },
++        {
++          "id": "v_d",
++          "value": 36000.0
++        },
++        {
++          "id": "n_rods",
++          "value": 2.0
++        },
++        {
++          "id": "r_ax_k",
++          "value": 30000.0
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    },
++    {
++      "id": "bend",
++      "labelEn": "bend",
++      "labelDe": "bend",
++      "entryId": "T-14",
++      "numbers": [
++        {
++          "id": "b",
++          "value": 160.0
++        },
++        {
++          "id": "h",
++          "value": 360.0
++        },
++        {
++          "id": "m_y",
++          "value": 24000000.0
++        },
++        {
++          "id": "m_z",
++          "value": 1800000.0
++        },
++        {
++          "id": "sc",
++          "value": 1.0
++        }
++      ],
++      "texts": [
++        {
++          "id": "class",
++          "value": "GL28h"
++        },
++        {
++          "id": "duration",
++          "value": "medium"
++        },
++        {
++          "id": "situation",
++          "value": "persistent"
++        }
++      ]
++    }
++  ]
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📐️stability/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📐️stability/🦀️.rs
+index ef205df..8010075 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📐️stability/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/📐️stability/🦀️.rs
+@@ -175,6 +175,17 @@ pub fn ltb_probe(c: &Case) -> Result<LtbProbe, String> {
+     Ok(LtbProbe { lef, restrained: c.n("restrained")? > 0.5, b: s.b, h: s.h, e_0_05: row.e_0_05, f_m_k: row.f_m_k })
+ }
+ 
++/// 🧷️ An outcome that uses the effective length of Table 6.1: the table and its rule for the position of the load are read from two secondary sources, not from the printed standard, so it gives no pass; without an entered span the table is not used.
++fn on_table_6_1(c: &Case, outcome: Outcome) -> Outcome {
++    if c.opt("l").is_none() {
++        return outcome;
++    }
++    outcome.withheld(
++        "unverified: l_ef from EN 1995-1-1 Table 6.1 with the position of the load rests on two secondary sources, not on the printed standard",
++        "ungeprüft: l_ef nach EN 1995-1-1 Tabelle 6.1 mit dem Lastangriffspunkt stützt sich auf zwei Sekundärquellen, nicht auf die gedruckte Norm",
++    )
++}
++
+ fn t22(c: &Case) -> R {
+     let m = Mat::load(c)?;
+     let s = Sec::load(c)?;
+@@ -185,13 +196,13 @@ fn t22(c: &Case) -> R {
+     let sm = c.n("m_y")? / s.wy;
+     let fmd = m.kh_bending(c, c.most("kh_dim", s.h)) * m.fd(m.row.f_m_k);
+     let mut out = vec![
+-        Outcome::stress("ltb", "Lateral-torsional buckling (6.33)", "Kippen (6.33)", sm, kcrit * fmd, format!("l_ef={} σ_m,crit={} λ_rel,m={} k_crit={}", f(lef), f(sc), f(rel), f(kcrit))),
++        on_table_6_1(c, Outcome::stress("ltb", "Lateral-torsional buckling (6.33)", "Kippen (6.33)", sm, kcrit * fmd, format!("l_ef={} σ_m,crit={} λ_rel,m={} k_crit={}", f(lef), f(sc), f(rel), f(kcrit)))),
+         Outcome::info("sigma_m_crit_exact", "σ_m,crit from 6.31", "σ_m,crit aus 6.31", QuantityKind::Stress, sigma_m_crit_exact(s.b, s.h, lef, m.row.e_0_05) * 1e6, "π√(E I_z G I_tor)/(l_ef W_y)".into()),
+     ];
+     if let Some(nc) = c.opt("n_c") {
+         let col = column(c, &m.row, &s)?;
+         let u = (sm / (kcrit * fmd)).powi(2) + nc / s.a / (col.kcz * m.fd(m.row.f_c_0_k));
+-        out.push(Outcome::ratio("ltb_compression", "Bending and compression (6.35)", "Biegung und Druck (6.35)", u, 1.0, format!("(σ_m/(k_crit f_m))² + σ_c/(k_c,z f_c) = {}", f(u))));
++        out.push(on_table_6_1(c, Outcome::ratio("ltb_compression", "Bending and compression (6.35)", "Biegung und Druck (6.35)", u, 1.0, format!("(σ_m/(k_crit f_m))² + σ_c/(k_c,z f_c) = {}", f(u)))));
+     }
+     Ok(out)
+ }
+@@ -207,7 +218,7 @@ fn t23(c: &Case) -> R {
+     let fmd = m.kh_bending(c, c.most("kh_dim", s.h)) * m.fd(m.row.f_m_k);
+     let fmz = m.kh_bending(c, c.most("kh_dim_z", s.b)) * m.fd(m.row.f_m_k);
+     let u = (c.n("m_y")? / s.wy / (kcrit * fmd)).powi(2) + c.n("n_c")? / s.a / (col.kcz * m.fd(m.row.f_c_0_k)) + s.km(c) * c.n("m_z")? / s.wz / fmz;
+-    out.push(Outcome::ratio("biaxial_ltb", "Biaxial bending with lateral buckling and compression", "Zweiachsige Biegung mit Kippen und Druck", u, 1.0, format!("k_crit={} → {}", f(kcrit), f(u))));
++    out.push(on_table_6_1(c, Outcome::ratio("biaxial_ltb", "Biaxial bending with lateral buckling and compression", "Zweiachsige Biegung mit Kippen und Druck", u, 1.0, format!("k_crit={} → {}", f(kcrit), f(u)))));
+     Ok(out)
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs
+index 24822a9..c259a50 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️kernel/🔥️fire/🦀️.rs
+@@ -381,7 +381,7 @@ fn t107(c: &Case) -> R {
+         Some(clt_residual_stress(&clt_residual_parts(&layers, d_ef_mm(d, time)), m_fi).map_or(9.99, |s| s / (ndp_common("ndp.en1995.k-fi.clt") * row.f_m_k)))
+     };
+     let mut out = vec![
+-        Outcome::info("char_depth", "Char depth with fall-off", "Abbrandtiefe mit Abfallen", QuantityKind::Length, depth / 1e3, format!("d_char = {} mm after {} min, {} glue lines reached", f(depth), f(t), times.len())),
++        Outcome::info("char_depth", "Char depth with fall-off", "Abbrandtiefe mit Abfallen", QuantityKind::Length, depth / 1e3, format!("d_char = {} mm after {} min, {} glue lines reached, charred layers {}", f(depth), f(t), times.len(), if on { "fall off / fallen ab" } else { "stay / bleiben" })),
+         Outcome::info("char_depth_plain", "Char depth without fall-off", "Abbrandtiefe ohne Abfallen", QuantityKind::Length, plain / 1e3, format!("β₀ t = {} mm", f(plain))),
+         Outcome::info("d_ef", "Effective charring depth d_ef", "Wirksame Abbrandtiefe d_ef", QuantityKind::Length, d_ef / 1e3, format!("d_ef = d_char + k₀ d₀ = {} mm", f(d_ef))),
+     ];
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
+index 5592252..05fcb32 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌉️bridge-and-connections/🦀️.rs
+@@ -14,6 +14,11 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+     };
+     let m_crowd = q_crowd * m.span_m.powi(2) * moment_coefficient;
+     let kcrit = k_crit(lambda_rel_m(wsec, props.f_m_k, effective_m_crit_nm(m, props.e_0_05)));
++    let position_open = load_position_matters(m, props);
++    let (width_en, width_de) = (
++        format!("the crowd of 800 N per person acts on the width b = {:.2} m of the girder only; the document has no deck width, and a wider deck gives more load", m.b_m),
++        format!("die Personenlast von 800 N je Person wirkt nur auf die Breite b = {} m des Trägers; das Dokument kennt keine Belagbreite, und ein breiterer Belag gibt mehr Last", decimal_comma(m.b_m)),
++    );
+     let bending = |duration: LoadDuration, kind: ComboKind| k_mod(sc, duration) * kh * kcrit * props.f_m_k / params.gamma_m_in(props.product, kind);
+     let ultimate: Vec<&LoadCombo> = combos.iter().filter(|c| c.kind.ultimate()).collect();
+     let governing = worst(&ultimate, &|c| (if wsec > 0.0 { c.m_ed_nm.abs() / wsec } else { 0.0 }, bending(c.duration, c.kind), String::new()));
+@@ -26,18 +31,21 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+     let crowded = positive(m.bridge_crowd_per_m2);
+     let ((a_w, b_w), assumed) = semio_s_plugin_norm_compliance::record_ndp_reads(|| sn_curve(Some(m.bridge_a).filter(|a| positive(*a)), Some(m.bridge_b).filter(|b| positive(*b))));
+     let n_r = 10.0_f64.powf(a_w - b_w * delta_mpa.log10()).max(1.0);
++    let beta = if positive(m.bridge_beta) { m.bridge_beta } else { 1.0 };
+     let fatigue = |n: f64| {
+-        let damage = n / n_r;
++        let damage = beta * n / n_r;
+         assessed(
+             head(format!("en1995.2.a.fatigue.{}", m.id), ClauseId::new("EN 1995-2", "§6.2", "6.2"), "bridgeNObs", "Bridge fatigue (Miner sum)", "Brückenermüdung (Miner-Summe)"),
+             Quantity::new(QuantityKind::Dimensionless, damage),
+             Quantity::new(QuantityKind::Dimensionless, limit),
+             loc(
+-                &format!("D=n/N_R={damage:.3}: Δσ={delta_mpa:.3} MPa ({share}·crowd LM), n={n:.0}, N_R=10^({a_w:.1}−{b_w:.1}·log Δσ)={n_r:.0}."),
+-                &format!("D=n/N_R={damage:.3}: Δσ={delta_mpa:.3} MPa ({}·Personenlast), n={n:.0}, N_R=10^({a_w:.1}−{b_w:.1}·log Δσ)={n_r:.0}.", decimal_comma(share)),
++                &format!("D=β·n/N_R={damage:.3}: β={beta}, Δσ={delta_mpa:.3} MPa ({share}·crowd LM), n={n:.0}, N_R=10^({a_w:.1}−{b_w:.1}·log Δσ)={n_r:.0}."),
++                &format!("D=β·n/N_R={damage:.3}: β={}, Δσ={delta_mpa:.3} MPa ({}·Personenlast), n={n:.0}, N_R=10^({a_w:.1}−{b_w:.1}·log Δσ)={n_r:.0}.", decimal_comma(beta), decimal_comma(share)),
+             ),
+             DEPTH_LEVERS,
+         )
++        .withheld(!positive(m.bridge_beta), "the damage consequence factor β is not entered; β = 1 is the smallest one", "der Beiwert β für die Schadensfolgen ist nicht eingegeben; β = 1 ist der kleinste")
++        .withheld(true, &width_en, &width_de)
+         .citing(&fatigue_reads)
+         .citing(&assumed)
+     };
+@@ -47,6 +55,7 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+     let mu = if m.mass_kg_per_m > 0.0 { m.mass_kg_per_m } else { props.rho_k * area_m2(m) };
+     let f1 = bridge_f1(m.span_m, ei, mu);
+     let (zeta, zeta_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| if m.damping_xi > 0.0 { m.damping_xi } else { default_damping() });
++    let (zeta_en, zeta_de) = assumed_damping(zeta, "ndp.en1995.bridge.damping");
+     let n_peds = m.bridge_crowd_per_m2.max(0.0) * m.span_m * m.b_m.max(0.05);
+     let modal_mass = mu * m.span_m / 2.0;
+     let crowd = |a1: f64, factor: f64| if n_peds > 1.0 { factor * a1 * n_peds } else { a1 };
+@@ -67,6 +76,8 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+             loc(&format!("a_vert={a_vert:.3} m/s² vs ≤ {lim_v:.3} m/s² (f1={f1:.2} Hz).{}", free_v.en), &format!("a_vert={a_vert:.3} m/s² gegen ≤ {lim_v:.3} m/s² (f1={f1:.2} Hz).{}", free_v.de)),
+             DEPTH_LEVERS,
+         )
++        .assuming(m.damping_xi <= 0.0, &zeta_en, &zeta_de)
++        .withheld(true, &width_en, &width_de)
+         .citing(&zeta_reads)
+         .citing(&vertical_reads)
+         .citing(&comfort_reads));
+@@ -77,6 +88,8 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+             loc(&format!("a_hor={a_hor:.3} m/s² vs ≤ {lim_h:.3} m/s² (f_lat={f_lat:.2} Hz).{}", free_h.en), &format!("a_hor={a_hor:.3} m/s² gegen ≤ {lim_h:.3} m/s² (f_lat={f_lat:.2} Hz).{}", free_h.de)),
+             DEPTH_LEVERS,
+         )
++        .assuming(m.damping_xi <= 0.0, &zeta_en, &zeta_de)
++        .withheld(true, &width_en, &width_de)
+         .citing(&zeta_reads)
+         .citing(&horizontal_reads)
+         .citing(&comfort_reads));
+@@ -91,6 +104,8 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+         ),
+         DEPTH_LEVERS,
+     )
++    .withheld(position_open, LOAD_POSITION.0, LOAD_POSITION.1)
++    .withheld(crowded, &width_en, &width_de)
+     .citing(material)
+     .citing(&size_reads)
+     .citing(&bending_reads));
+@@ -106,6 +121,7 @@ pub(super) fn assess_bridge_member(annex: AnnexChoice, params: &AnnexParams, m:
+             loc(&format!("w={:.1} mm vs L/{divisor}={:.1} mm.", w * 1000.0, lim * 1000.0), &format!("w={:.1} mm gegen L/{divisor}={:.1} mm.", w * 1000.0, lim * 1000.0)),
+             DEPTH_LEVERS,
+         )
++        .withheld(true, &width_en, &width_de)
+         .citing(&divisor_reads)
+         .citing(material));
+     }
+@@ -142,6 +158,11 @@ pub(super) fn evaluate_connection(annex: AnnexChoice, params: &AnnexParams, c: &
+     out
+ }
+ 
++const ALONG_GRAIN: (&str, &str) = (
++    "the force is taken along the grain (α = 0), the most favourable angle; a connection has no field for the angle",
++    "die Kraft ist in Faserrichtung angesetzt (α = 0), dem günstigsten Winkel; eine Verbindung hat kein Feld für den Winkel",
++);
++
+ fn assess_connection(annex: AnnexChoice, params: &AnnexParams, c: &TimberConnection, props: &TimberProperties, material: &[&'static str]) -> Vec<Assessed<TimberConnection>> {
+     let combos = enumerate_connection_combos(c, params);
+     let ultimate: Vec<&LoadCombo> = combos.iter().filter(|c| c.kind.ultimate()).collect();
+@@ -201,6 +222,15 @@ fn assess_connection(annex: AnnexChoice, params: &AnnexParams, c: &TimberConnect
+             ),
+             JOHANSEN_LEVERS,
+         )
++        .assuming(c.steel_plate && ts <= 0.0, "a thin steel plate", "ein dünnes Stahlblech")
++        .withheld(embedment_fh(kind, "timber", rho, d, 90.0, "softwood", 0.0) < fh, ALONG_GRAIN.0, ALONG_GRAIN.1)
++        .withheld(c.steel_plate && c.shear_planes >= 2, "the steel plate is taken in the centre; two outer thin plates carry less, and the document has no field for the arrangement", "das Stahlblech ist innenliegend angesetzt; zwei außenliegende dünne Bleche tragen weniger, und das Dokument hat kein Feld für die Anordnung")
++        .withheld(c.shear_planes > 2, "more than two shear planes are calculated with the resistance of a double shear connection", "mehr als zwei Scherfugen sind mit der Tragfähigkeit einer zweischnittigen Verbindung gerechnet")
++        .withheld(
++            kind == "screw",
++            "the document has no root diameter, thread length or head pull-through of the screw; 0.7 d, the whole thickness t₂ and no pull-through are taken without a source",
++            "das Dokument nennt weder Kerndurchmesser noch Gewindelänge noch Kopfdurchziehen der Schraube; 0,7 d, die ganze Dicke t₂ und kein Durchziehen sind ohne Quelle angesetzt",
++        )
+         .citing(material)
+         .citing(&w.ndps)
+         .fielded("fastener-force", stations))
+@@ -227,6 +257,7 @@ fn assess_connection(annex: AnnexChoice, params: &AnnexParams, c: &TimberConnect
+             ),
+             levers,
+         )
++        .withheld(kind_id == "a4t", ALONG_GRAIN.0, ALONG_GRAIN.1)
+         .citing(&spacing_reads));
+     }
+     out
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌲️material-and-annex-factors/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌲️material-and-annex-factors/🦀️.rs
+index 4fd07a7..46ebe0f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌲️material-and-annex-factors/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🌲️material-and-annex-factors/🦀️.rs
+@@ -153,13 +153,39 @@ pub fn lambda_rel_m(w_m3: f64, f_m_k: f64, m_crit_nm: f64) -> f64 {
+     }
+ }
+ 
+-/// 🪢 Critical moment M_crit in N·m computed as σ_m,crit·W_y from the torsional-flexural eigenvalue of EN 1995-1-1 6.31 with l_ef = restraint spacing or the span.
+-pub fn effective_m_crit_nm(m: &TimberMember, e_0_05: f64) -> f64 {
++/// 📏️ The effective length in metres of a member against lateral buckling: the restraint spacing, without an entered one or beyond the span the span.
++pub(super) fn lateral_length_m(m: &TimberMember) -> f64 {
+     let span = m.span_m.max(1e-6);
+-    let lef = if m.lateral_restraint_spacing_m > 0.0 { m.lateral_restraint_spacing_m.min(span) } else { span };
+-    sigma_m_crit_exact(m.b_m * 1e3, m.h_m * 1e3, lef * 1e3, e_0_05 / 1e6) * 1e6 * w_m3(m)
++    if m.lateral_restraint_spacing_m > 0.0 { m.lateral_restraint_spacing_m.min(span) } else { span }
++}
++
++/// 🪢 Critical moment in N·m of a rectangle `b` × `h` over the effective length `lef` (metres): σ_m,crit·W_y from the torsional-flexural eigenvalue of EN 1995-1-1 6.31.
++pub(super) fn m_crit_nm(b: f64, h: f64, lef: f64, e_0_05: f64) -> f64 {
++    sigma_m_crit_exact(b * 1e3, h * 1e3, lef * 1e3, e_0_05 / 1e6) * 1e6 * b * h * h / 6.0
++}
++
++/// 🪢 Critical moment M_crit in N·m of a member with l_ef = restraint spacing or the span (see [`m_crit_nm`]).
++pub fn effective_m_crit_nm(m: &TimberMember, e_0_05: f64) -> f64 {
++    m_crit_nm(m.b_m, m.h_m, lateral_length_m(m), e_0_05)
+ }
+ 
++/// 📏️ The effective length in metres of a member without lateral restraints under a load on its top edge, by EN 1995-1-1 Table 6.1 ([`lef_ltb`]) and not less than the span.
++pub(super) fn unrestrained_length_m(m: &TimberMember) -> f64 {
++    let case = if m.support == SupportType::Cantilever { "cantilever_point" } else { "udl" };
++    (lef_ltb(m.span_m * 1e3, m.h_m * 1e3, case, "top") / 1e3).max(m.span_m)
++}
++
++/// 🧷️ Whether the document leaves open a load position that lowers k_crit: the member has no restraint within its span and a load on the top edge makes l_ef longer than the span.
++pub(super) fn load_position_matters(m: &TimberMember, props: &TimberProperties) -> bool {
++    let factor = |lef: f64| k_crit(lambda_rel_m(w_m3(m), props.f_m_k, m_crit_nm(m.b_m, m.h_m, lef, props.e_0_05)));
++    lateral_length_m(m) >= m.span_m && factor(unrestrained_length_m(m)) < factor(m.span_m) - 1e-12
++}
++
++pub(super) const LOAD_POSITION: (&str, &str) = (
++    "the document does not say where the load acts; on the top edge of this member without lateral restraint the effective length is up to 2h longer (Table 6.1, read from two secondary sources)",
++    "das Dokument nennt den Lastangriffspunkt nicht; am oberen Rand dieses seitlich nicht gehaltenen Bauteils ist die wirksame Länge bis zu 2h größer (Tabelle 6.1, aus zwei Sekundärquellen)",
++);
++
+ pub fn lambda_rel_compression(lambda: f64, f_c_0_k: f64, e_0_05: f64) -> f64 {
+     if e_0_05 <= 0.0 {
+         0.0
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs
+index 1b05461..8772fb4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🏗️structure-and-members/🦀️.rs
+@@ -176,9 +176,24 @@ pub(super) fn measure_case_row(annex: AnnexChoice, c: &CaseRow) -> Vec<CheckResu
+ pub(super) fn uncategorised_actions<'a>(annex: AnnexChoice, owner: &SubjectRef, actions: impl Iterator<Item = (&'a str, semio_s_artifact_norm_en1995_model::ActionKind, semio_s_artifact_norm_en1995_model::ImposedCategory)>) -> Vec<CheckResult> {
+     use semio_s_artifact_norm_en1995_model::{ActionKind, ImposedCategory};
+     actions
+-        .filter(|(_, kind, category)| *kind == ActionKind::Imposed && matches!(category, ImposedCategory::NotImposed | ImposedCategory::SnowHigh))
+-        .map(|(id, _, _)| {
++        .filter(|(_, kind, category)| match kind {
++            ActionKind::Imposed => matches!(category, ImposedCategory::NotImposed | ImposedCategory::SnowHigh),
++            ActionKind::Snow => *category != ImposedCategory::SnowHigh,
++            _ => false,
++        })
++        .map(|(id, kind, _)| {
+             let subject = SubjectRef::new(&owner.entity_id, format!("{}[id={id}].category", owner.path), owner.label.clone());
++            if kind == ActionKind::Snow {
++                return CheckResult::assess(format!("en1995.scope.altitude.{}.{id}", owner.entity_id), "EN 1990", ClauseId::new("EN 1990", "§A1.2.2", "A1.2.2"), subject.clone(), loc("Altitude of the site for a snow load", "Höhenlage des Standorts bei einer Schneelast"))
++                    .annex(annex)
++                    .explanation(loc(
++                        &format!("The snow action '{id}' does not say the altitude of the site; ψ₀, ψ₁ and ψ₂ are taken for a site up to 1000 m. Above it they are larger."),
++                        &format!("Die Schneelast '{id}' nennt die Höhenlage des Standorts nicht; ψ₀, ψ₁ und ψ₂ gelten für Orte bis 1000 m. Darüber sind sie größer."),
++                    ))
++                    .status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis)
++                    .remedy(Remedy::advisory(subject, loc("Select the snow category above 1000 m if the site lies higher.", "Bei einem höheren Standort die Schneekategorie über 1000 m wählen.")))
++                    .build();
++            }
+             CheckResult::assess(format!("en1995.input.category.{}.{id}", owner.entity_id), "EN 1990", ClauseId::new("EN 1990", "§A1.2.2", "A1.2.2"), subject.clone(), loc("Load category of an imposed action", "Nutzungskategorie einer Nutzlast"))
+                 .annex(annex)
+                 .explanation(loc(&format!("The imposed action '{id}' has no load category A to H, so ψ₀ = ψ₁ = ψ₂ = 1 is applied."), &format!("Die Nutzlast '{id}' hat keine Kategorie A bis H; daher gilt ψ₀ = ψ₁ = ψ₂ = 1.")))
+@@ -296,6 +311,16 @@ pub(super) fn worst(combos: &[&LoadCombo], f: &dyn Fn(&LoadCombo) -> (f64, f64,
+         .max_by(|a, b| (a.demand / a.capacity).total_cmp(&(b.demand / b.capacity)))
+ }
+ 
++pub(super) const NOTCH_DISTANCE: (&str, &str) = (
++    "the distance x of the notch from the support is zero, which gives the largest k_v; the zero may be forgotten",
++    "der Abstand x der Ausklinkung vom Auflager ist null, was den größten Beiwert k_v ergibt; die Null kann vergessen sein",
++);
++
++/// 💧️ The damping ratio that stands in for a missing one, with its registry row.
++pub(super) fn assumed_damping(zeta: f64, row: &str) -> (String, String) {
++    (format!("ζ = {zeta} (registry row {row}, unverified)"), format!("ζ = {} (Registerzeile {row}, ungeprüft)", decimal_comma(zeta)))
++}
++
+ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, props: &TimberProperties, material: &[&'static str]) -> Vec<Assessed<TimberMember>> {
+     let Some(sc) = parse_service_class(m.service_class).filter(|_| measurable(m)) else {
+         return Vec::new();
+@@ -324,6 +349,9 @@ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, pro
+     let ((kh_b, kh_t), size_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (size_factor_kh(props.product, props.rho_k, h_mm, default_size_exponent(props.product)), size_factor_kh(props.product, props.rho_k, if props.product == TimberProduct::Solid { h_mm.max(b_mm) } else { b_mm }, default_size_exponent(props.product))));
+     let m_crit = effective_m_crit_nm(m, props.e_0_05);
+     let kcrit = kcrit_factor(lambda_rel_m(wsec, props.f_m_k, m_crit));
++    let position_open = load_position_matters(m, props);
++    let unrestrained = m.lateral_restraint_spacing_m <= 0.0;
++    let (free_en, free_de) = (format!("no lateral restraint, l_ef = span = {:.2} m", m.span_m), format!("keine seitliche Halterung, l_ef = Stützweite = {} m", decimal_comma(m.span_m)));
+     let km = 0.7;
+     let (iy, iz) = ((i_m4(m) / a.max(1e-12)).sqrt(), (m.h_m * m.b_m.powi(3) / 12.0 / a.max(1e-12)).sqrt());
+     let beta_c = if props.product == TimberProduct::Solid { 0.2 } else { 0.1 };
+@@ -338,7 +366,7 @@ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, pro
+         (s, fm, format!("σ_m,d={:.3} MPa vs k_crit·f_m,d={:.3} MPa (k_h={kh_b:.3}, k_crit={kcrit:.3})", mpa(s), mpa(fm)))
+     };
+     if let Some(w) = worst(&uls, &bending).filter(|_| !bridge) {
+-        let check = assessed(head("bending", "6.1.6", "actions", "Bending stress", "Biegespannung"), Quantity::new(QuantityKind::Stress, w.demand), Quantity::new(QuantityKind::Stress, w.capacity), loc(&w.text, &w.text), BENDING_LEVERS);
++        let check = assessed(head("bending", "6.1.6", "actions", "Bending stress", "Biegespannung"), Quantity::new(QuantityKind::Stress, w.demand), Quantity::new(QuantityKind::Stress, w.capacity), loc(&w.text, &w.text), BENDING_LEVERS).assuming(unrestrained, &free_en, &free_de).withheld(position_open, LOAD_POSITION.0, LOAD_POSITION.1);
+         out.push(along_member(m, check.citing(material).citing(&size_reads).citing(&w.ndps), &w, QuantityKind::Stress, &bending));
+     }
+ 
+@@ -352,7 +380,7 @@ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, pro
+         (tau, fv, format!("τ_d={:.3} MPa vs k_v·f_v,d={:.3} MPa (k_cr={kcr:.3}, k_v={kv:.3}, h_ef={:.0} mm)", mpa(tau), mpa(fv), h_ef * 1000.0))
+     };
+     if let Some(w) = worst(&uls, &shear) {
+-        let check = assessed(head("shear", "6.1.7", "actions", "Shear stress", "Schubspannung"), Quantity::new(QuantityKind::Stress, w.demand), Quantity::new(QuantityKind::Stress, w.capacity), loc(&w.text, &w.text), SECTION_LEVERS);
++        let check = assessed(head("shear", "6.1.7", "actions", "Shear stress", "Schubspannung"), Quantity::new(QuantityKind::Stress, w.demand), Quantity::new(QuantityKind::Stress, w.capacity), loc(&w.text, &w.text), SECTION_LEVERS).withheld(m.notch_depth_m > 0.0 && !positive(m.notch_distance_m), NOTCH_DISTANCE.0, NOTCH_DISTANCE.1);
+         out.push(along_member(m, check.citing(material).citing(&crack_reads).citing(&w.ndps), &w, QuantityKind::Stress, &shear));
+     }
+ 
+@@ -388,7 +416,7 @@ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, pro
+             (u, 1.0, format!("combined compression and bending (6.23/6.24/6.35, k_c,y={kc_y:.3}, k_c,z={kc_z:.3}, k_crit={kcrit:.3}) = {u:.3}"))
+         };
+         if let Some(w) = worst(&uls, &combined) {
+-            let check = assessed(head("combined", "6.3.2.c", "actions", "Combined compression and bending", "Kombinierter Druck und Biegung"), Quantity::new(QuantityKind::Dimensionless, w.demand), Quantity::new(QuantityKind::Dimensionless, 1.0), loc(&w.text, &w.text), SECTION_LEVERS);
++            let check = assessed(head("combined", "6.3.2.c", "actions", "Combined compression and bending", "Kombinierter Druck und Biegung"), Quantity::new(QuantityKind::Dimensionless, w.demand), Quantity::new(QuantityKind::Dimensionless, 1.0), loc(&w.text, &w.text), SECTION_LEVERS).assuming(unrestrained, &free_en, &free_de).withheld(position_open, LOAD_POSITION.0, LOAD_POSITION.1);
+             out.push(along_member(m, check.citing(material).citing(&size_reads).citing(&w.ndps), &w, QuantityKind::Dimensionless, &combined));
+         }
+     }
+@@ -396,14 +424,15 @@ fn assess_member(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, pro
+     if uls.iter().any(|c| c.f_c90_ed_n > 0.0) && positive(m.bearing_length_m) {
+         let l = m.bearing_length_m * 1000.0;
+         let overhang = ((m.support_length_m - m.bearing_length_m).max(0.0)) * 1000.0;
+-        let lef = bearing_length_ef(l, overhang, 1e9, 1e9);
+-        let kc90 = k_c90_factor(props.product, hardwood, false, l, 1e9, h_mm);
++        let clear = (m.span_m * 1000.0 - l).max(0.0);
++        let lef = bearing_length_ef(l, overhang, clear, clear);
++        let kc90 = k_c90_factor(props.product, hardwood, false, l, clear, h_mm);
+         if let Some(w) = worst(&uls, &|c| {
+             let f90 = kc90 * k_mod(sc, c.duration) * props.f_c_90_k / gamma(c);
+             let s90 = c.f_c90_ed_n / (m.b_m * lef / 1000.0);
+             (s90, f90, format!("σ_c,90,d={:.3} MPa vs k_c,90·f_c,90,d={:.3} MPa (l_ef={lef:.0} mm, k_c,90={kc90:.2})", mpa(s90), mpa(f90)))
+         }) {
+-            out.push(assessed(head("c90", "6.1.5", "bearingLengthM", "Compression perpendicular", "Druck quer zur Faser"), Quantity::new(QuantityKind::Stress, w.demand), Quantity::new(QuantityKind::Stress, w.capacity), loc(&w.text, &w.text), BEARING_LEVERS).citing(material).citing(&w.ndps));
++            out.push(assessed(head("c90", "6.1.5", "bearingLengthM", "Compression perpendicular", "Druck quer zur Faser"), Quantity::new(QuantityKind::Stress, w.demand), Quantity::new(QuantityKind::Stress, w.capacity), loc(&w.text, &w.text), BEARING_LEVERS).assuming(!positive(m.support_length_m), "no part of the member beyond the support", "kein Überstand des Bauteils über das Auflager").citing(material).citing(&w.ndps));
+         }
+     }
+ 
+@@ -482,12 +511,16 @@ fn assess_floor(annex: AnnexChoice, m: &TimberMember, props: &TimberProperties,
+         annex,
+     };
+     let note = format!("(EI)_ℓ={ei_l:.0} N·m²/m from strip {strip:.2} m, (EI)_b={ei_b:.0} N·m²/m for an assumed 22 mm deck, m={mass:.0} kg/m², square panel.");
++    let note_de = format!("(EI)_ℓ={ei_l:.0} N·m²/m aus Streifen {strip:.2} m, (EI)_b={ei_b:.0} N·m²/m für eine angenommene Beplankung von 22 mm, m={mass:.0} kg/m², quadratisches Feld.");
++    let (deck_en, deck_de) = ("the deck of 22 mm and the floor width equal to the span are own assumptions without a source; a member has no field for them", "die Beplankung von 22 mm und die Deckenbreite gleich der Stützweite sind eigene Annahmen ohne Quelle; ein Bauteil hat dafür kein Feld");
++    let enter_floor = || loc("Enter the floor under \"Floors\" with its width and its stiffness across the span.", "Die Decke unter „Decken“ mit Breite und Biegesteifigkeit quer zur Spannrichtung eingeben.");
++    let (zeta_en, zeta_de) = assumed_damping(zeta, "ndp.en1995.floor.damping");
+     let mut out = vec![
+         assessed(
+             head("f1", "spanM", "Floor fundamental frequency", "Eigenfrequenz Decke"),
+             Quantity::new(QuantityKind::Dimensionless, f1_lim),
+             Quantity::new(QuantityKind::Dimensionless, f1.max(1e-9)),
+-            loc(&format!("f₁={f1:.2} Hz vs {f1_lim:.0} Hz; {note}"), &format!("f₁={f1:.2} Hz gegen {f1_lim:.0} Hz; {note}")),
++            loc(&format!("f₁={f1:.2} Hz vs {f1_lim:.0} Hz; {note}"), &format!("f₁={f1:.2} Hz gegen {f1_lim:.0} Hz; {note_de}")),
+             DEPTH_LEVERS,
+         )
+         .citing(material)
+@@ -496,9 +529,10 @@ fn assess_floor(annex: AnnexChoice, m: &TimberMember, props: &TimberProperties,
+             head("stiffness", "spanM", "Floor unit-load stiffness", "Deckensteifigkeit unter 1 kN"),
+             Quantity::length_m(w_unit / 1000.0),
+             Quantity::length_m(a_lim / 1000.0),
+-            loc(&format!("w(1 kN)={w_unit:.2} mm vs a={a_lim:.1} mm/kN (7.3.3); {note}"), &format!("w(1 kN)={w_unit:.2} mm gegen a={a_lim:.1} mm/kN (7.3.3); {note}")),
++            loc(&format!("w(1 kN)={w_unit:.2} mm vs a={a_lim:.1} mm/kN (7.3.3); {note}"), &format!("w(1 kN)={w_unit:.2} mm gegen a={a_lim:.1} mm/kN (7.3.3); {note_de}")),
+             DEPTH_LEVERS,
+         )
++        .open(deck_en, deck_de, "role", enter_floor())
+         .citing(material)
+         .citing(&a_reads),
+     ];
+@@ -510,9 +544,11 @@ fn assess_floor(annex: AnnexChoice, m: &TimberMember, props: &TimberProperties,
+             head("velocity", "massKgPerM2", "Floor unit-impulse velocity", "Einheitsimpuls-Geschwindigkeit Decke"),
+             Quantity::new(QuantityKind::Dimensionless, v * 1e3),
+             Quantity::new(QuantityKind::Dimensionless, lim * 1e3),
+-            loc(&format!("v={v:.5} m/(N·s²) (n₄₀={n40:.2}) vs b^(f₁ζ−1)={lim:.5} (b={base}, ζ={zeta:.3}); {note}"), &format!("v={v:.5} m/(N·s²) (n₄₀={n40:.2}) gegen b^(f₁ζ−1)={lim:.5} (b={base}, ζ={zeta:.3}); {note}")),
++            loc(&format!("v={v:.5} m/(N·s²) (n₄₀={n40:.2}) vs b^(f₁ζ−1)={lim:.5} (b={base}, ζ={zeta:.3}); {note}"), &format!("v={v:.5} m/(N·s²) (n₄₀={n40:.2}) gegen b^(f₁ζ−1)={lim:.5} (b={base}, ζ={zeta:.3}); {note_de}")),
+             MASS_LEVERS,
+         )
++        .assuming(m.damping_xi <= 0.0, &zeta_en, &zeta_de)
++        .open(deck_en, deck_de, "role", enter_floor())
+         .citing(&velocity_reads)
+         .citing(material)
+         .citing(&from_reads));
+@@ -530,6 +566,7 @@ fn assess_fire(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, props
+     let k_mod_fi = params.k_mod_fi();
+     let gamma_m_fi = params.gamma_m_fi();
+     let m_rd_fi = k_mod_fi * k_fi * props.f_m_k / gamma_m_fi * w_fi;
++    let kcrit_fi = if w_fi > 0.0 { k_crit(lambda_rel_m(w_fi, props.f_m_k, m_crit_nm(b_fi, h_fi, lateral_length_m(m), props.e_0_05))) } else { 1.0 };
+     assessed(
+         Head {
+             id: format!("en1995.1-2.4.fire.{}", m.id),
+@@ -547,6 +584,12 @@ fn assess_fire(annex: AnnexChoice, params: &AnnexParams, m: &TimberMember, props
+         ),
+         SECTION_LEVERS,
+     )
++    .assuming(true, "charring on all four sides and the full moment of the ultimate limit state", "Abbrand auf allen vier Seiten und das volle Moment des Grenzzustands der Tragfähigkeit")
++    .withheld(
++        kcrit_fi < 1.0,
++        &format!("lateral buckling of the residual section is not verified, k_crit = {kcrit_fi:.2} would apply"),
++        &format!("das Kippen des Restquerschnitts ist nicht nachgewiesen, es gälte k_crit = {}", decimal_comma((kcrit_fi * 100.0).round() / 100.0)),
++    )
+     .citing(material)
+     .citing(&fire_reads)
+     .citing(&uls.map(|u| u.ndps.clone()).unwrap_or_default())
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧰️assessment-vocabulary/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧰️assessment-vocabulary/🦀️.rs
+index 94b6af4..144547d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧰️assessment-vocabulary/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧰️assessment-vocabulary/🦀️.rs
+@@ -20,6 +20,9 @@ pub(super) struct Assessed<T: 'static> {
+     pub(super) id: String,
+     pub(super) utilization: f64,
+     builder: CheckBuilder,
++    text: LocalizedCopy,
++    basis: Vec<Basis>,
++    advice: Option<(&'static str, LocalizedCopy)>,
+     ndps: Vec<&'static str>,
+     pub(super) levers: &'static [Lever<T>],
+ }
+@@ -129,15 +132,14 @@ pub(super) fn assessed<T>(head: Head, computed: Quantity, limit: Quantity, expla
+     let builder = CheckResult::assess(head.id.clone(), head.part, head.clause, head.subject, head.title)
+         .remedies_attached_by("finish")
+         .utilization(computed, limit)
+-        .annex(head.annex)
+-        .explanation(explanation);
+-    Assessed { id: head.id, utilization, builder, ndps: Vec::new(), levers }
++        .annex(head.annex);
++    Assessed { id: head.id, utilization, builder, text: explanation, basis: Vec::new(), advice: None, ndps: Vec::new(), levers }
+ }
+ 
+ /// ℹ️ A value of the member that no clause limits: information without a utilisation and without a limit.
+ pub(super) fn stated<T>(head: Head, value: Quantity, explanation: LocalizedCopy) -> Assessed<T> {
+-    let builder = CheckResult::assess(head.id.clone(), head.part, head.clause, head.subject, head.title).informative(value).annex(head.annex).explanation(explanation);
+-    Assessed { id: head.id, utilization: 0.0, builder, ndps: Vec::new(), levers: &[] }
++    let builder = CheckResult::assess(head.id.clone(), head.part, head.clause, head.subject, head.title).informative(value).annex(head.annex);
++    Assessed { id: head.id, utilization: 0.0, builder, text: explanation, basis: Vec::new(), advice: None, ndps: Vec::new(), levers: &[] }
+ }
+ 
+ impl<T: 'static> Assessed<T> {
+@@ -146,6 +148,27 @@ impl<T: 'static> Assessed<T> {
+         self.ndps.extend(reads);
+         self
+     }
++
++    /// 🧾️ Says a value that stands in for an input nobody entered and that is cautious or given by the standard; it changes no verdict.
++    pub(super) fn assuming(mut self, holds: bool, en: &str, de: &str) -> Self {
++        if holds {
++            self.text = loc(&format!("{} Not entered, taken as: {en}.", self.text.en), &format!("{} Nicht eingegeben, angesetzt: {de}.", self.text.de));
++        }
++        self
++    }
++
++    /// ✋️ Says a favourable value that stands in for a missing input: the check gives no pass, a failure is proven all the more and stays.
++    pub(super) fn withheld(mut self, holds: bool, en: &str, de: &str) -> Self {
++        self.basis.extend(holds.then(|| Basis::withheld(en, de)));
++        self
++    }
++
++    /// 🚧️ Says a value without a source that may lie on either side: the check gives no verdict, `advice` at the field `leaf` names the way to one.
++    pub(super) fn open(mut self, en: &str, de: &str, leaf: &'static str, advice: LocalizedCopy) -> Self {
++        self.basis.push(Basis::open(en, de));
++        self.advice = Some((leaf, advice));
++        self
++    }
+ }
+ 
+ impl<T: 'static> Assessed<T> {
+@@ -230,8 +253,11 @@ pub(super) fn finish<T: Clone>(item: &T, checks: Vec<Assessed<T>>, subject: fn(&
+     checks
+         .into_iter()
+         .map(|check| {
+-            let mut builder = check.builder;
+-            if check.utilization > 1.0 {
++            let text = check.basis.iter().fold(check.text, |text, basis| basis.said(&text));
++            let mut builder = check.basis.iter().fold(check.builder.explanation(text), |builder, basis| basis.judged(builder, check.utilization));
++            if let Some((leaf, advice)) = check.advice {
++                builder = builder.remedy(Remedy::advisory(subject(item, leaf), advice));
++            } else if check.utilization > 1.0 {
+                 let mut solved = 0usize;
+                 for lever in check.levers {
+                     let current = (lever.get)(item);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧱️entities/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧱️entities/🦀️.rs
+index 588274b..4ac5d6a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧱️entities/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/⚖️timber/🧱️entities/🦀️.rs
+@@ -568,9 +568,31 @@ fn cutout_checks(document: &En1995Snapshot, params: &AnnexParams, c: &Cutout, on
+         }
+         rows
+     };
+-    run_worst(annex, &selected(demands(m, params), only), &rows, &home, resize)
++    let demands = demands(m, params);
++    let loaded = demands.iter().any(|g| g.m_nmm > 0.0 || g.v_n > 0.0);
++    let mut out = run_worst(annex, &selected(demands, only), &rows, &home, resize);
++    let cutout_owner = owner(annex, "cutouts", &c.id, &label);
++    if c.kind == CutoutKind::Notch && c.face == CutoutFace::Bottom && !positive(c.distance_m) {
++        out.push(cutout_owner.unverified("distance.cutouts", ("EN 1995-1-1", "6.5.2"), "distanceM", ("Distance of the notch from the support", "Abstand der Ausklinkung vom Auflager"), NOTCH_DISTANCE_ROW, ("Enter the distance from the support to the notch.", "Abstand vom Auflager zur Ausklinkung eingeben.")));
++    }
++    if c.kind == CutoutKind::Hole && loaded {
++        out.push(cutout_owner.unverified(
++            "bending.cutouts",
++            ("EN 1995-1-1", "6"),
++            "kind",
++            ("Hole in a member with bending or shear", "Loch in einem Bauteil mit Biegung oder Querkraft"),
++            ("Only the tension in the net section and the diameter are checked, each hole on its own; bending, shear and tension perpendicular to the grain at the hole are not verified.", "Nur der Zug im Nettoquerschnitt und der Durchmesser sind nachgewiesen, jedes Loch für sich; Biegung, Schub und Querzug am Loch sind nicht nachgewiesen."),
++            ("Verify the hole separately.", "Das Loch gesondert nachweisen."),
++        ));
++    }
++    out
+ }
+ 
++const NOTCH_DISTANCE_ROW: (&str, &str) = (
++    "The distance x is zero, which gives the largest k_v; a failure of the notch stays, a smaller utilisation proves nothing. The zero may be forgotten.",
++    "Der Abstand x ist null, was den größten Beiwert k_v ergibt; ein Versagen der Ausklinkung bleibt, eine kleinere Ausnutzung beweist nichts. Die Null kann vergessen sein.",
++);
++
+ fn fastener_results(document: &En1995Snapshot, f: &Fastener) -> Vec<CheckResult> {
+     let annex = document.annex;
+     let label = (format!("Fastener pattern {}", f.id), format!("Verbindungsmittelbild {}", f.id));
+@@ -583,8 +605,12 @@ fn fastener_results(document: &En1995Snapshot, f: &Fastener) -> Vec<CheckResult>
+     let kind = fastener_name(c.fastener_type);
+     let facts = pattern_facts(f, m.span_m * MM, m.h_m * MM);
+     let bindings = if f.positions.is_empty() { FASTENER } else { FASTENER_EXPLICIT };
++    let mut spacings = vec![("d", d), ("alpha_deg", alpha), ("rho_k", rho), ("a1", facts.a1), ("a2", facts.a2), ("a3t", facts.a3t), ("a4c", facts.a4c)];
++    if alpha > 0.0 {
++        spacings.push(("a4t", facts.a4c));
++    }
+     let rows = vec![
+-        (case_row(&id("T-74"), "T-74", &label, &[("d", d), ("alpha_deg", alpha), ("rho_k", rho), ("a1", facts.a1), ("a2", facts.a2), ("a3t", facts.a3t), ("a4c", facts.a4c)], &[("kind", kind)]), bindings),
++        (case_row(&id("T-74"), "T-74", &label, &spacings, &[("kind", kind)]), bindings),
+         (case_row(&id("T-75"), "T-75", &label, &[("n", f64::from(facts.per_row)), ("a1", facts.a1), ("d", d), ("alpha_deg", alpha), ("predrilled", 0.0)], &[("kind", kind)]), bindings),
+     ];
+     let mut out = run(annex, rows, &home);
+@@ -902,7 +928,18 @@ fn diaphragm_results(document: &En1995Snapshot, d: &Diaphragm) -> Vec<CheckResul
+     } else {
+         vec![("f_d", d.diaphragm_force_n), ("l_dia", d.diaphragm_length_m * MM), ("q_v_rd", d.shear_resistance_n_per_m / MM)]
+     };
+-    run(annex, vec![(case_row(&id("T-94"), "T-94", &label, &numbers, &texts), DIAPHRAGM)], &home).into_iter().map(|result| if wall { result.citing(&factor_reads) } else { result }).collect()
++    let mut out: Vec<CheckResult> = run(annex, vec![(case_row(&id("T-94"), "T-94", &label, &numbers, &texts), DIAPHRAGM)], &home).into_iter().map(|result| if wall { result.citing(&factor_reads) } else { result }).collect();
++    if wall && d.method == DiaphragmMethod::MethodB {
++        out.push(owner(annex, "diaphragms", &d.id, &label).unverified(
++            "method-b.diaphragms",
++            ("EN 1995-1-1", "9.2.4.3"),
++            "method",
++            ("Factors of racking method B", "Beiwerte des Verfahrens B"),
++            ("Method B needs k_d, k_q, k_n and k_op of the wall. The diaphragm has no fields for them; all four are taken as 1 without a source.", "Verfahren B braucht k_d, k_q, k_n und k_op der Wand. Die Scheibe hat dafür keine Felder; alle vier sind ohne Quelle mit 1 angesetzt."),
++            ("Verify the wall as design case T-94 with its four factors, or use method A.", "Die Wand als Einzelnachweis T-94 mit ihren vier Beiwerten führen oder Verfahren A wählen."),
++        ));
++    }
++    out
+ }
+ 
+ /// 🧮️ The factors of Method B from the registry (EN 1995-1-1 9.2.4.3), for which a diaphragm of the document has no field; none for Method A.
+@@ -926,17 +963,25 @@ fn truss_results(document: &En1995Snapshot, t: &Truss) -> Vec<CheckResult> {
+         return owner(annex, "trusses", &t.id, &label).gaps(&[chord]);
+     }
+     let numbers = [("n_braced", 1.0), ("n_d", t.chord_force_n), ("l_m", t.restraint_length_m), ("q_rd", t.bracing_capacity_n_per_m)];
+-    run(annex, vec![(case_row(&format!("trusses:{}:T-95", t.id), "T-95", &label, &numbers, &[("product", t.product.id())]), TRUSS)], &home)
++    let mut out = run(annex, vec![(case_row(&format!("trusses:{}:T-95", t.id), "T-95", &label, &numbers, &[("product", t.product.id())]), TRUSS)], &home);
++    out.push(owner(annex, "trusses", &t.id, &label).unverified(
++        "count.trusses",
++        ("EN 1995-1-1", "9.2.5"),
++        "bracingCapacityNPerM",
++        ("Number of trusses on the bracing", "Anzahl der Fachwerkträger an der Aussteifung"),
++        ("The bracing load q_d is the one of this truss alone; every further truss on the same bracing adds its share.", "Die Aussteifungslast q_d gilt für diesen Träger allein; jeder weitere Träger an derselben Aussteifung kommt mit seinem Anteil hinzu."),
++        ("Enter the bracing under \"Bracings\" with the number of stabilised members.", "Die Aussteifung unter „Aussteifungen“ mit der Anzahl der ausgesteiften Bauteile eingeben."),
++    ));
++    out
+ }
+ 
+-/// 🗜️ The largest design compression force (N) the loads of a stabilised member give, N_Ed + (1 − k_crit) M_Ed/h with k_crit of its unrestrained span (EN 1995-1-1 9.2.5.3(1), Expression 9.36), and the registry rows of its combination.
++/// 🗜️ The largest design compression force (N) the loads of a stabilised member give, N_Ed + (1 − k_crit) M_Ed/h with k_crit of its unrestrained length under a load on the top edge ([`unrestrained_length_m`], EN 1995-1-1 9.2.5.3(1), Expression 9.36), and the registry rows of its combination.
+ fn stabilised_compression(m: &TimberMember, params: &AnnexParams) -> (f64, Vec<&'static str>) {
+     if !measurable(m) {
+         return (0.0, Vec::new());
+     }
+     let Some(props) = semio_s_plugin_norm_compliance::record_ndp_reads(|| properties_for_class(m.strength_class.id())).0 else { return (0.0, Vec::new()) };
+-    let free = TimberMember { lateral_restraint_spacing_m: 0.0, ..m.clone() };
+-    let kcrit = k_crit(lambda_rel_m(w_m3(m), props.f_m_k, effective_m_crit_nm(&free, props.e_0_05)));
++    let kcrit = k_crit(lambda_rel_m(w_m3(m), props.f_m_k, m_crit_nm(m.b_m, m.h_m, unrestrained_length_m(m), props.e_0_05)));
+     let of = |c: &LoadCombo| (c.compression() + (1.0 - kcrit) * c.m_ed_nm.abs() / m.h_m, c.ndps.clone());
+     enumerate_combos(m, params).iter().filter(|c| c.kind.ultimate()).map(of).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap_or_default()
+ }
+@@ -963,8 +1008,8 @@ fn bracing_results(document: &En1995Snapshot, params: &AnnexParams, b: &Bracing)
+     let note = owner(annex, "bracings", &b.id, &label)
+         .check(format!("en1995.input.member-force.{}", b.id), ("EN 1995-1-1", "9.2.5"), "compressionForceN", loc("Compression force of the stabilised member", "Druckkraft des ausgesteiften Bauteils"))
+         .explanation(loc(
+-            &format!("The loads of member '{}' give {governing:.2} kN, more than the entered {entered:.2} kN; the larger force is used.", m.id),
+-            &format!("Die Lasten des Bauteils '{}' ergeben {governing:.2} kN, mehr als die eingegebenen {entered:.2} kN; die größere Kraft wird angesetzt.", m.id),
++            &format!("The loads of member '{}' give {governing:.2} kN, more than the entered {entered:.2} kN; the larger force is used. The load is taken on the top edge.", m.id),
++            &format!("Die Lasten des Bauteils '{}' ergeben {governing:.2} kN, mehr als die eingegebenen {entered:.2} kN; die größere Kraft wird angesetzt. Die Last ist am oberen Rand angesetzt.", m.id),
+         ))
+         .status(semio_s_plugin_norm_compliance::CheckStatus::Info)
+         .build();
+@@ -1078,7 +1123,7 @@ pub fn floor_creep_at(document: &En1995Snapshot, f: &Floor, years: f64) -> f64 {
+ /// 🧮️ k_def of the floor: from the joist member's product and service class, otherwise solid timber in service class 1.
+ pub fn floor_k_def(document: &En1995Snapshot, f: &Floor) -> f64 {
+     let (material, sc) = floor_member(document, f).and_then(|m| properties_for_class(m.strength_class.id()).map(|p| (product_key(p.product), m.service_class))).unwrap_or(("solid", 1));
+-    k_def_for(material, sc).unwrap_or(0.0)
++    k_def_for(material, sc).unwrap_or(2.0)
+ }
+ 
+ fn floor_creep_check(document: &En1995Snapshot, f: &Floor, label: &(String, String)) -> CheckResult {
+@@ -1135,16 +1180,28 @@ fn floor_results(document: &En1995Snapshot, f: &Floor) -> Vec<CheckResult> {
+     let home = Dest { collection: "floors", row: &f.id, member: &m.id, connection: "", layers: &[] };
+     let id = |entry: &str| format!("floors:{}:{entry}", f.id);
+     let (span, width, ei_l, ei_b, mass) = (f.span_m, f.width_m, f.ei_l_n_m2_per_m, f.ei_b_n_m2_per_m, f.mass_kg_per_m2);
++    let zeta = if positive(f.damping_ratio) { f.damping_ratio } else { velocity_base().1 };
+     let rows = vec![
+         (case_row(&id("T-63"), "T-63", &label, &[("span_m", span), ("ei_l", ei_l), ("mass_kg_m2", mass)], &[]), FLOOR),
+         (case_row(&id("T-64"), "T-64", &label, &[("span_m", span), ("width_m", width), ("ei_l", ei_l), ("ei_b", ei_b)], &[]), FLOOR),
+-        (case_row(&id("T-65"), "T-65", &label, &[("span_m", span), ("width_m", width), ("ei_l", ei_l), ("ei_b", ei_b), ("mass_kg_m2", mass), ("zeta", f.damping_ratio)], &[]), FLOOR),
++        (case_row(&id("T-65"), "T-65", &label, &[("span_m", span), ("width_m", width), ("ei_l", ei_l), ("ei_b", ei_b), ("mass_kg_m2", mass), ("zeta", zeta)], &[]), FLOOR),
+     ];
+     let mut out: Vec<CheckResult> = run(annex, rows, &home)
+         .into_iter()
+         .map(|result| result.citing(&["ndp.en1995.floor.f1-limit", "ndp.en1995.floor.unit-load-a"]))
+         .collect();
+     out.push(floor_creep_check(document, f, &label));
++    if !positive(f.damping_ratio) {
++        let (en, de) = assumed_damping(zeta, "ndp.en1995.floor.damping");
++        out.push(floor_owner.unverified(
++            "damping.floors",
++            ("EN 1995-1-1", "7.3.3"),
++            "dampingRatio",
++            ("Damping ratio of the floor", "Dämpfungsgrad der Decke"),
++            (&format!("Not entered, taken as: {en}."), &format!("Nicht eingegeben, angesetzt: {de}.")),
++            ("Enter the damping ratio of the floor.", "Dämpfungsgrad der Decke eingeben."),
++        ));
++    }
+     if !positive(f.imposed_load_pa) {
+         out.push(floor_owner.none(
+             "imposed.floors",
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index 0de8b48..017aab6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -3217,3 +3217,84 @@ fn an_axial_case_with_both_forces_checks_both() {
+     assert_eq!(keys(&case), ["tension_bending_6_17", "tension_bending_6_18", "compression_bending_6_19", "compression_bending_6_20"]);
+     assert_eq!(keys(&case.with_n("n_c", 0.0)).len(), 2);
+ }
++
++/// 🧾️ Every value the document checks take for an input nobody entered is said in the row in both languages: a favourable or unsourced one gives no pass, a cautious one names its value.
++#[test]
++fn every_stand_in_of_a_document_check_is_said_in_its_row() {
++    let report = report_of(&effect_document("document-stand-ins-pass"));
++    assert!(report.failing().next().is_none(), "{:?}", report.failing().map(|c| c.id.clone()).collect::<Vec<_>>());
++    for (id, en, de) in [
++        ("6.1.6.bending.beam-free", "Not entered, taken as: no lateral restraint", "Nicht eingegeben, angesetzt: keine seitliche Halterung"),
++        ("6.1.6.bending.beam-free", "No pass: the document does not say where the load acts", "Nicht erfüllt: das Dokument nennt den Lastangriffspunkt nicht"),
++        ("6.1.5.c90.beam-free", "no part of the member beyond the support", "kein Überstand"),
++        ("6.1.7.shear.beam-notch", "No pass: the distance x of the notch from the support is zero", "Nicht erfüllt: der Abstand x der Ausklinkung"),
++        ("7.3.stiffness.floor-still", "No verdict: the deck of 22 mm", "Kein Urteil: die Beplankung von 22 mm"),
++        ("7.3.velocity.floor-still", "ζ = 0.01 (registry row ndp.en1995.floor.damping, unverified)", "ζ = 0,01 (Registerzeile ndp.en1995.floor.damping, ungeprüft)"),
++        ("2.a.fatigue.girder", "No pass: the damage consequence factor β is not entered", "Nicht erfüllt: der Beiwert β für die Schadensfolgen ist nicht eingegeben"),
++        ("2.b.avert.girder", "registry row ndp.en1995.bridge.damping", "Registerzeile ndp.en1995.bridge.damping"),
++        ("2.uls.bending.girder", "acts on the width b = 0.24 m of the girder only", "wirkt nur auf die Breite b = 0,24 m des Trägers"),
++        ("8.2.3.johansen.conn-steel", "taken as: a thin steel plate", "angesetzt: ein dünnes Stahlblech"),
++        ("8.2.3.johansen.conn-steel", "No pass: the steel plate is taken in the centre", "Nicht erfüllt: das Stahlblech ist innenliegend angesetzt"),
++        ("8.2.3.johansen.conn-steel", "No pass: the force is taken along the grain", "Nicht erfüllt: die Kraft ist in Faserrichtung angesetzt"),
++        ("8.spacing.a4t.conn-steel", "No pass: the force is taken along the grain", "Nicht erfüllt: die Kraft ist in Faserrichtung angesetzt"),
++        ("scope.altitude.beam-free.q", "up to 1000 m", "bis 1000 m"),
++        ("scope.damping.floors.floor-1", "ζ = 0.01", "ζ = 0,01"),
++        ("scope.distance.cutouts.cutout-1", "The distance x is zero", "Der Abstand x ist null"),
++        ("scope.bending.cutouts.cutout-2", "at the hole are not verified", "am Loch sind nicht nachgewiesen"),
++        ("scope.method-b.diaphragms.diaphragm-1", "all four are taken as 1", "alle vier sind ohne Quelle mit 1 angesetzt"),
++        ("scope.count.trusses.truss-1", "this truss alone", "diesen Träger allein"),
++    ] {
++        let row = check(&report, &format!("en1995.{id}"));
++        assert_eq!(row.status, CheckStatus::UnverifiedBasis, "{id}");
++        assert!(row.explanation.en.contains(en) && row.explanation.de.contains(de), "{id}: {:?}", row.explanation);
++    }
++    let said = |id: &str| report.checks.iter().find(|c| c.id == format!("en1995.{id}")).map(|c| c.explanation.en.clone()).unwrap_or_default();
++    assert!(!said("6.1.6.bending.beam-B1").contains("Not entered") && !said("6.1.7.shear.beam-B1").contains("No pass"), "a restrained member without a notch says neither");
++}
++
++/// ⚖️ A favourable stand-in never softens a proven failure; one that rests on a value without a source is no proof of a failure either.
++#[test]
++fn a_stand_in_keeps_a_proven_failure_and_proves_none() {
++    let notched = beam_with(|m| (m.notch_depth_m, m.notch_distance_m, m.b_m) = (0.2, 0.0, 0.02));
++    assert_eq!(check(&report_of(&notched), "en1995.6.1.7.shear.beam-B1").status, CheckStatus::Fail);
++    let soft = check(&report_of(&effect_document("vibration-fail")), "en1995.7.3.velocity.beam-B1").clone();
++    assert!(soft.utilization > 1.0 && soft.status == CheckStatus::UnverifiedBasis && soft.remedies.iter().any(|r| !r.applicable && r.action.en.contains("Floors")), "{soft:?}");
++}
++
++/// 🌉️ The factor β multiplies the load cycles of the fatigue check; it used to be read by no check.
++#[test]
++fn the_damage_consequence_factor_multiplies_the_load_cycles() {
++    let fatigue = |beta: f64| {
++        let mut document = En1995Snapshot::compliant_bridge();
++        document.members[0].bridge_beta = beta;
++        check(&report_of(&document), "en1995.2.a.fatigue.bridge-G1").clone()
++    };
++    let (open, one, three) = (fatigue(0.0), fatigue(1.0), fatigue(3.0));
++    assert!((three.utilization - 3.0 * one.utilization).abs() <= 1e-12 * three.utilization && open.utilization == one.utilization);
++    assert!(open.explanation.en.contains("β is not entered") && !one.explanation.en.contains("β is not entered"));
++}
++
++/// 🔩️ A pattern loaded at an angle has a loaded edge: its distance is checked as a₄,t besides a₄,c.
++#[test]
++fn a_pattern_under_an_angle_checks_the_loaded_edge() {
++    let mut document = entity_demo_document();
++    let holds_edge = |d: &En1995Snapshot| report_of(d).checks.iter().any(|c| c.id.starts_with("en1995.t-74.a4t."));
++    document.fasteners[0].load_angle_rad = 0.0;
++    assert!(!holds_edge(&document));
++    document.fasteners[0].load_angle_rad = 0.5;
++    assert!(holds_edge(&document));
++}
++
++/// 🧷️ Table 6.1 is read from secondary sources only: a lateral buckling check that uses it says so and never passes, one with an entered effective length does not use it.
++#[test]
++fn a_lateral_buckling_case_on_table_6_1_is_marked_unverified_in_its_row() {
++    let beam = [("sc", 1.0), ("b", 120.0), ("h", 400.0), ("m_y", 1e6), ("m_z", 0.0), ("n_c", 0.0), ("lef_y", 3000.0), ("lef_z", 3000.0), ("restrained", 0.0)].iter().fold(Case::new("ltb", AnnexChoice::En).with_s("class", "GL24h").with_s("duration", "medium").with_s("situation", "persistent"), |case, (key, value)| case.with_n(key, *value));
++    let table = beam.clone().with_n("l", 5000.0).with_s("load_case", "udl").with_s("load_pos", "centroid");
++    for (entry, key) in [("T-22", "ltb"), ("T-22", "ltb_compression"), ("T-23", "biaxial_ltb")] {
++        let row = outcome_of(entry, &table, key);
++        assert_eq!(row.status, CheckStatus::UnverifiedBasis, "{entry}");
++        assert!(row.explanation.en.contains("two secondary sources") && row.explanation.de.contains("zwei Sekundärquellen"), "{entry}: {:?}", row.explanation);
++        assert!(!outcome_of(entry, &beam.clone().with_n("lef", 4500.0), key).explanation.en.contains("secondary sources"), "{entry}");
++    }
++    assert_eq!(outcome_of("T-22", &table.with_n("m_y", 1e9), "ltb").status, CheckStatus::Fail, "a failure stays");
++}

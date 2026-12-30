@@ -1,0 +1,71 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -290,6 +290,7 @@
+ /// 🗑️ Records that an inbound edit meets a local delete of the content it was based on: the edit is newer and wins, the deleted bytes are the loser and the deleted hash is the base; the deleted bytes come from the store blob and a blob that is gone leaves nothing to record.
+ /// @see ../📣️conflicts/🦀️.rs
+ fn delete_loss(replica: &impl Follower, path: &str, hlc: &str, sha256: &str, known_sha: &str, known_bytes: u64) -> Result<(), Error> {
++    if semio_framework_replica_engine_base::publication_held(&replica.settings().worktree) { return Err(Error::Io(io::Error::other("publication held: conflict recording deferred"))); }
+     let settings = replica.settings();
+     let Ok(blob) = blob_path(&settings.store, known_sha) else { return Ok(()) };
+     if !blob.is_file() { return Ok(()); }
+@@ -327,6 +328,7 @@
+ /// 📣️ Records the file this replica is about to replace by the inbound head (the old copy of the path or a file older than the head): the bytes are a verified blob in the store and the record is in the ledger before anything is replaced, a ledger that cannot take it stops the replacement and the path stays queued.
+ /// @see ../📣️conflicts/🦀️.rs
+ fn record_replaced(replica: &impl Follower, path: &str, target: &Path, hlc: &str, sha256: &str, applied: Option<&str>) -> Result<(), Error> {
++    if semio_framework_replica_engine_base::publication_held(&replica.settings().worktree) { return Err(Error::Io(io::Error::other("publication held: conflict recording deferred"))); }
+     let settings = replica.settings();
+     let Ok(local) = hash_file(target) else { return Ok(()) };
+     if local.sha256 == sha256 { return Ok(()); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -87,6 +87,12 @@
+ /// 📣️ The ledger home of this replica: the local state directory, the store, the origin and the clock.
+ fn ledger_home(replica: &Replica) -> conflicts::Home { conflicts::Home { directory: replica.settings.worktree.join(".cache").join("f"), store: replica.settings.store.clone(), origin: replica.settings.origin.clone(), now: replica.settings.now.clone() } }
+ 
++/// 🛑️ Defers store-backed conflict records until publication is permitted.
++fn record_unheld(replica: &Replica, input: &conflicts::Input<'_>) -> Result<conflicts::Recorded, conflicts::Error> {
++    if semio_framework_replica_engine_base::publication_held(&replica.settings.worktree) { return Err(conflicts::Error::Local("publication held: conflict recording deferred".to_owned())); }
++    conflicts::record_conflict(&ledger_home(replica), input)
++}
++
+ /// 📣️ Reports a refused ledger write visibly in English and German (nothing is replaced, the path is retried).
+ fn ledger_refused(replica: &mut Replica, path: &str, error: &conflicts::Error, wall_ms: u64) {
+     let reason = format!("{path}: {} / {path}: {}", error.message(semio_framework_replica_journal::Language::En), error.message(semio_framework_replica_journal::Language::De));
+@@ -102,14 +108,14 @@
+     let file = blob_path(&replica.settings.store, head_sha).map_err(|error| conflicts::Error::Store(error.to_string()))?;
+     if !file.is_file() { return Ok(()); }
+     let head_origin = hlc_origin(head_hlc);
+-    conflicts::record_conflict(&ledger_home(replica), &conflicts::Input { path, loser_origin: &head_origin, loser_sha256: head_sha, loser_bytes: head_bytes, winner_origin: &replica.settings.origin, winner_hlc: hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(sha256), base_sha256: base, reason: conflicts::Reason::Clash, losing: conflicts::Losing::File(&file) }).map(|_| ())
++    record_unheld(replica, &conflicts::Input { path, loser_origin: &head_origin, loser_sha256: head_sha, loser_bytes: head_bytes, winner_origin: &replica.settings.origin, winner_hlc: hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(sha256), base_sha256: base, reason: conflicts::Reason::Clash, losing: conflicts::Losing::File(&file) }).map(|_| ())
+ }
+ 
+ /// 📣️ Records the local file that the head of another origin is about to replace without a clash verdict (an earlier version of the head that no write after the last sync proves): the bytes are a verified blob in the store and the record is in the ledger before anything is replaced.
+ /// @see ../../📣️conflicts/🦀️.rs
+ fn record_replaced_local(replica: &Replica, path: &str, target: &Path, sha256: &str, bytes: u64, head_hlc: &str, head_sha: &str, base: Option<&str>) -> Result<(), conflicts::Error> {
+     let head_origin = hlc_origin(head_hlc);
+-    conflicts::record_conflict(&ledger_home(replica), &conflicts::Input { path, loser_origin: &replica.settings.origin, loser_sha256: sha256, loser_bytes: bytes, winner_origin: &head_origin, winner_hlc: head_hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(head_sha), base_sha256: base, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(target) }).map(|_| ())
++    record_unheld(replica, &conflicts::Input { path, loser_origin: &replica.settings.origin, loser_sha256: sha256, loser_bytes: bytes, winner_origin: &head_origin, winner_hlc: head_hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(head_sha), base_sha256: base, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(target) }).map(|_| ())
+ }
+ 
+ /// 🧱️ The outcome of `keep_then_replace`.
+@@ -126,10 +132,9 @@
+     if !kept { return Held::KeptFailed; }
+     if stat(&target) != Some(decided) { return Held::Changed; }
+     let reason_kind = match kind { "clash" => conflicts::Reason::Clash, "replay" | "burst" => conflicts::Reason::ReplayedHistory, _ => conflicts::Reason::StaleFile };
+-    let home = ledger_home(replica);
+     let head_origin = hlc_origin(head_hlc);
+     let input = conflicts::Input { path, loser_origin: &replica.settings.origin, loser_sha256: sha256, loser_bytes: decided.1, winner_origin: &head_origin, winner_hlc: head_hlc, winner_operation: conflicts::WinnerOperation::Put, winner_sha256: Some(head_sha), base_sha256: None, reason: reason_kind, losing: conflicts::Losing::File(&target) };
+-    if let Err(error) = conflicts::record_conflict(&home, &input) { ledger_refused(replica, path, &error, wall_ms); return Held::KeptFailed; }
++    if let Err(error) = record_unheld(replica, &input) { ledger_refused(replica, path, &error, wall_ms); return Held::KeptFailed; }
+     let (mine, theirs, where_) = (&sha256[..12.min(sha256.len())], &head_sha[..12.min(head_sha.len())], copy.display());
+     let reason = if kind == "clash" || kind == "burst" { String::new() } else if kind == "replay" { format!("{path}: {mine} replays a version of the committed history over the head {theirs} of another origin; it is not published, the bytes are kept under {where_} and the head replaces the file (conflict) / {path}: {mine} spielt einen Stand der festgeschriebenen Geschichte über den Stand {theirs} eines anderen Ursprungs ein; er wird nicht veröffentlicht, die Bytes liegen unter {where_} und der Stand ersetzt die Datei (Konflikt)") } else { format!("{path}: {mine} was saved before the head {theirs} of another origin began and is no edit on it; it is not published, the bytes are kept under {where_} and the head replaces the file (conflict) / {path}: {mine} wurde gespeichert, bevor der Stand {theirs} eines anderen Ursprungs begann, und ist keine Änderung darauf; sie wird nicht veröffentlicht, die Bytes liegen unter {where_} und der Stand ersetzt die Datei (Konflikt)") };
+     if !reason.is_empty() { replica.note_stale_write(path, sha256, head_sha, head_hlc, reason, wall_ms); }
+@@ -734,7 +739,7 @@
+                                 }
+                             } else {
+                                 let head_origin = hlc_origin(&head_hlc);
+-                                let recorded = conflicts::record_conflict(&ledger_home(self), &conflicts::Input { path, loser_origin: &self.settings.origin, loser_sha256: &sha256, loser_bytes: bytes, winner_origin: &head_origin, winner_hlc: &head_hlc, winner_operation: conflicts::WinnerOperation::Delete, winner_sha256: None, base_sha256: None, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(&target) });
++                                let recorded = record_unheld(self, &conflicts::Input { path, loser_origin: &self.settings.origin, loser_sha256: &sha256, loser_bytes: bytes, winner_origin: &head_origin, winner_hlc: &head_hlc, winner_operation: conflicts::WinnerOperation::Delete, winner_sha256: None, base_sha256: None, reason: conflicts::Reason::StaleFile, losing: conflicts::Losing::File(&target) });
+                                 if let Err(error) = recorded { ledger_refused(self, path, &error, wall_ms as u64); report.retry.push(path.clone()); continue; }
+                                 let copy = follow::lost_copy(&self.settings.worktree, &head_hlc, path);
+                                 let kept = follow::keep_lost(self, path, &target, &head_hlc).is_ok() && hash_file(&copy).is_ok_and(|hashed| hashed.sha256 == sha256);

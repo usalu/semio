@@ -1,0 +1,43 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🟦️.tsx
+@@ -88,18 +88,30 @@
+   return out;
+ }
+ 
++/** 🔡️ The spellings a text is searched in: without accents, and with German umlauts written out; `ß` is `ss` in both. */
++function searchForms(text: string): readonly [string, string] {
++  const plain = text.toLowerCase().replaceAll("ß", "ss");
++  const bare = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "");
++  return [bare(plain), bare(plain.replaceAll("ä", "ae").replaceAll("ö", "oe").replaceAll("ü", "ue"))];
++}
++
++/** 🎯️ How well an item answers a query, lower is better: exact, then a beginning, then anywhere; every word of a longer query must be found. */
+ function scoreFlowCatalogueItem(item: FlowCatalogueItem, query: string, sectionTitle?: string): number | null {
+   if (!query) return item.kind === "neuron" ? 1 : 2;
+-  const q = query.toLowerCase();
+-  const name = item.name.toLowerCase();
+-  const neuron = (item.neuronKind ?? "").toLowerCase();
+-  const abbr = item.abbreviation.toLowerCase();
+-  const summary = item.summary.toLowerCase();
+-  const section = (sectionTitle ?? "").toLowerCase();
+-  if (name === q || neuron === q || abbr === q) return 0;
+-  if (name.startsWith(q) || neuron.startsWith(q) || abbr.startsWith(q) || section.startsWith(q)) return 1;
+-  if (name.includes(q) || neuron.includes(q) || abbr.includes(q) || summary.includes(q) || section.includes(q)) return 2;
+-  return null;
++  const names = [item.name, item.neuronKind ?? "", item.abbreviation].map(searchForms);
++  const section = searchForms(sectionTitle ?? "");
++  const all = [...names, searchForms(item.summary), section];
++  const score = (word: string): number | null => {
++    const forms = searchForms(word);
++    const some = (fields: readonly (readonly [string, string])[], test: (field: string, needle: string) => boolean) => fields.some((field) => field.some((value, spelling) => test(value, forms[spelling]!)));
++    if (some(names, (field, needle) => field === needle)) return 0;
++    if (some([...names, section], (field, needle) => field.startsWith(needle))) return 1;
++    return some(all, (field, needle) => field.includes(needle)) ? 2 : null;
++  };
++  const whole = score(query);
++  if (whole !== null) return whole;
++  const words = query.split(/\s+/).map(score);
++  return words.length > 1 && words.every((value) => value !== null) ? 3 : null;
+ }
+ 
+ /** 🔎️ Ranks catalogue items for the double-click spotlight (exact/prefix/substring; neurons first). */

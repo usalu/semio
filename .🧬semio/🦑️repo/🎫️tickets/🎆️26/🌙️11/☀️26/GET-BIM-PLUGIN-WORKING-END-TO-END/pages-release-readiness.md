@@ -732,3 +732,55 @@ At 02:49 UTC the replacement release `20261228T022542257Z-38867-h9ekxk` was stil
 At 03:23 UTC the native and replacement release were still queued for local memory. Three long-waiting process trees recorded by the guarded collector had live owners, including the release itself. They were left running. The 3D gesture overlay now reuses the segment vertex buffer and lets React Three Fiber dispose per-preview box materials. The independent Three.js endpoint and adjacent renderer checks passed 23/23 (`20261228T032303605Z-1638-619r8w`). See `gesture-preview-buffer-0323.md`.
 
 The replacement release R47 was admitted, then failed at sealed host endpoint validation. The new managed release R48 passed that connection and is waiting for its graph slice grant. Its captured planning source includes the recovered Forms files and the current 3D gesture preview geometry. See `sealed-host-release-retry-0333.md` for the fault trace, capture and fleet dispatch. The live BIM React link check covered 2,412 modules with no problems (`20261228T032808362Z-14884-5xoo15`).
+
+R48 completed the owner graph but its supervisor refused the post-seal peak before publishing it. The selected graph and authority now use bounded staging writes. Focused publication, encoding, loader, and churn suites passed 65/65, and the canonical release was retried as R49. See `bounded-graph-release-0617.md`.
+
+A fresh live link audit restored the program-contribution and document access exports and repaired shared focus fixtures. Table rows now apply the same plain activation predicate as drawing surfaces. The focused keyboard and handoff suite passed 26/26 and the live BIM entry linked all 2,428 modules. See `live-renderer-closure-0808.md`.
+
+[Renderer follow-up, file notices, and the local-site route audit](renderer-and-local-site-followup-0814.md).
+
+[Canvas outline activation and mixed-kind BIM selection](canvas-outline-keyboard-0817.md).
+
+[Live WebGL availability and Chromium context recovery](world-webgl-chromium-0819.md).
+
+[Scene transfer and fleet test placement](scene-transfer-and-fleet-0824.md).
+
+[Static pack source recovery and captured-byte verification](static-pack-captured-bytes-0831.md).
+
+[Release source-closure recovery and R51 retry](r50-source-closure-recovery-0840.md).
+
+[Held controls, responsive browser checks, and R51 capture](held-control-identity-0843.md).
+
+[R51 capture, graph reuse, and final source checks](r51-graph-reuse-and-source-closure-0847.md).
+
+[R51 and R52 live import recovery](r52-live-import-recovery-0853.md).
+
+[R53 captured fixture recovery and R54 retry](r53-captured-fixture-recovery-0859.md).
+
+[R54 capture, build-route audit, and live source recovery](r54-capture-and-route-audit-0905.md).
+
+[R54 automatic refresh and native-site preflight](r54-refresh-and-native-site-preflight-0932.md).
+
+[R56 source capture and declaration preflight](r56-complete-capture-preflight-0939.md).
+
+[R56 graph publication and build execution admission](r56-graph-published-1138.md).
+
+[R56 live execution source recheck](r56-live-execution-closure-1201.md).
+
+At 12:53 UTC the scoped [archive closure and size admission probe](r56-live-archive-closure-1253.md) passed after the two shared archive owners appeared and after moving raw archive validation ahead of buffer copies. The [packed-site performance gate](bim-pages-speed-candidate.md) now returns failure on an unmet existing p95 action target, with all model outputs still collected. The [keyboard Plan gate](bim-plan-keyboard-gate.md) is in the release runner for English and German; its fake-driver assertions passed and the release browser execution remains pending. The guarded orphan scan `20261228T125038067Z-86230-5rrad4` found 18 tracked process trees and no eligible removals. [Fleet native readiness for g1-m22](m22-frozen-native-readiness.md) still showed a degraded native promotion. The canonical release and native tests remained active, waiting on their capacity requests.
+
+The [Section keyboard annotation gate](bim-section-keyboard-gate.md) passed its fake-driver checks alongside Plan (19 tests, 97 assertions). The broader [WASI source scout](bim-live-wasi-closure-scout.md) hit its read-side memory ceiling. A narrower read verified 1,349 explicit Rust module paths under the BIM composition and plugin. The release capacity request refreshed in place at its one-hour wait boundary and still has its verified plan. No fresh package exists for acceptance or installation.
+
+The authenticated [g1-m14 and g1-m16 promotion check](m14-m16-promotion-readiness.md) found the reported site-grant source and schema already byte-identical across both live peers and the local checkout. Their last failed profiles still prevented serving, and the automatic retry remained the owned route. The [local dependency readiness diagnostic](dependency-sync-repeat-1315.md) linked the repeated 3,580 MB sync reservation to the readiness controller. A preceding sync exited zero but was not established as accepted for the current readiness input proof; both active BIM requests remain owned and eligible once memory becomes available. The Pages checkout remained clean at the direct 12:54 Git status probe (`20261228T125457343Z-97236-dq3844`).
+
+The time-separated live link at 13:30 found two missing shared surface controls and one subsequently exposed tool-preview owner. [The 3D controls and trace recovery](r56-world3d-controls-trace-1333.md) records the exact peer hashes, the restored 2,440-module link, and the 24 passing focused cases across the rig, trace and render-quality suites.
+
+The combined acceptance-runner, interaction-case and packed-speed harness suites passed 50 tests and 120 assertions (`20261228T135758351Z-37701-8m5vj7`). These checks include exact source and Wasm receipt binding, publication-change rejection, the new keyboard cases and per-model performance report enforcement. The 13:57 output probe still found none of the expected fresh Vite, release component-model or BIM runtime receipt paths.
+
+The 13:59 live link uncovered a new Paint status owner gap. [The Paint render feedback recovery](r56-paint-feedback-1402.md) records the current source, exact recovered test and neutral fixture, regional locale fix, shared interaction marker and cancellation behavior. The [trace cursor reconciliation](trace-cursor-reconciliation.md) matched the live test and shell importer to the peer's shell-scoped implementation. The combined suite passed 21 cases, and the live renderer linked 2,441 modules.
+
+The 14:26 live link found a missing shared tool-preview palette export. [The trace reconciliation](trace-cursor-reconciliation.md) records the current Canvas and Three.js consumer contract, red regression, locally scoped palette resolution and passing checks. The rerun linked 2,445 modules (`20261228T142855895Z-9182-257tg7`), and the combined focused surface suite passed all 22 tests (`20261228T142855896Z-9183-7szy9y`). The managed release and native tests remained queued through this check.
+
+The 14:51 scoped literal source scan identified a missing static-site policy and 11 neutral fixtures across distribution and renderer tests. [The static-site policy and pack regression report](static-site-policy-recovery.md) records exact policy and local-site fixture recovery, plus the revised transient edit-and-revert fixture. Its combined pack, publication and local-site suites passed all 47 tests and 379 assertions (`20261228T145534922Z-69014-cpieej`). [The renderer fixture recovery](renderer-1451-recovery.md) recovered eight authored fixtures and verified the nested preview with 10 tests and 202 assertions. The remaining editor-feedback test uncovered a mismatch between immediate and late service refusal notices and is being reconciled with the current actionable bilingual contract.
+
+The editor-feedback reconciliation aligned the immediate refusal, running diagnostic and delayed notice around one bilingual shared-space message. Direct red and green evidence and all seven passing focused DOM tests are recorded in [the service notice report](editor-feedback-service-notices.md). This resolved the final missing renderer fixture path from the 14:51 scan.

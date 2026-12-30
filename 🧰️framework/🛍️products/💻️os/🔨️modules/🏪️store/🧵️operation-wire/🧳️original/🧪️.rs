@@ -73,11 +73,13 @@ fn original_operation_comparison_matches_real_codec_and_closes() {
         if mode == "byte" { *bytes.last_mut().unwrap() ^= 1; }
         if mode == "short" { bytes.pop(); }
         let expected = semio_os_spr::CausalPayload::try_from_slice(&bytes).unwrap();
+        let wrong = semio_os_spr::CausalPayload::try_from_slice(&bytes).unwrap();
         let (mut source, _, _) = semio_framework_value::testing::admit_owned_source(text, ());
         let mut original = Some(crate::effect_fixture::alias(&source).0);
         let d = ArtifactOriginalOperationComparison::<String>::birth_demands();
         let mut comparison = ArtifactOriginalOperationComparison::admit(&mut original, ArtifactOperationWire::canonical(), &expected, 1 << 20, 4 << 20, stock()).unwrap().unwrap().0;
         assert!(d.copy_bytes > 0);
+        assert!(crate::effect_fixture::fx(stock(), |effect| comparison.advance(&wrong, effect)).is_err());
         for turn in 0..100_000 {
             if comparison.result().is_some() || cut.is_some_and(|cut| turn >= cut) { break; }
             let d = comparison.demands(4096).unwrap();
@@ -86,10 +88,10 @@ fn original_operation_comparison_matches_real_codec_and_closes() {
                 let limit = match axis.as_str().unwrap() { "items" => &mut denied.maximum_items, "copy" => &mut denied.maximum_copy_bytes, "capacity" => &mut denied.maximum_capacity_bytes, "release" => &mut denied.maximum_release_bytes, _ => &mut denied.maximum_depth };
                 if *limit == 0 { continue; }
                 *limit -= 1;
-                let step = crate::effect_fixture::fx(denied, |effect| comparison.advance(effect)).unwrap();
+                let step = crate::effect_fixture::fx(denied, |effect| comparison.advance(&expected, effect)).unwrap();
                 assert_eq!(step.progress(), Default::default());
             }
-            let step = crate::effect_fixture::fx(fund(d), |effect| comparison.advance(effect)).unwrap();
+            let step = crate::effect_fixture::fx(fund(d), |effect| comparison.advance(&expected, effect)).unwrap();
             assert!(step.progress().fits(fund(d)));
             assert!(turn < 99_999);
         }
@@ -104,10 +106,12 @@ fn original_operation_comparison_matches_real_codec_and_closes() {
             let d = source.next_close_demand(4096).unwrap();
             crate::effect_fixture::settled(crate::effect_fixture::fx(fund(d), |effect| source.close_step(4096, effect))).result.unwrap();
         }
-        let mut close = semio_framework_value::retirement::controlled::ControlledRetirement::retain(expected);
-        while !close.terminal_is_empty() {
-            let d = close.next_demand(4096).unwrap();
-            crate::effect_fixture::settled(crate::effect_fixture::fx(fund(d), |effect| close.step(4096, effect))).result.unwrap();
+        for payload in [expected, wrong] {
+            let mut close = semio_framework_value::retirement::controlled::ControlledRetirement::retain(payload);
+            while !close.terminal_is_empty() {
+                let d = close.next_demand(4096).unwrap();
+                crate::effect_fixture::settled(crate::effect_fixture::fx(fund(d), |effect| close.step(4096, effect))).result.unwrap();
+            }
         }
     }}}
 }

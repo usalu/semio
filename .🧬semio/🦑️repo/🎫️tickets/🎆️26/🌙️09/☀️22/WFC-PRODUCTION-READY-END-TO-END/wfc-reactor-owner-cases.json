@@ -1,0 +1,219 @@
+[
+  {
+    "id": "task-full-run",
+    "ingress": "task",
+    "wireOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "4294967297",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "expectedOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "4294967297",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "payload": {
+      "run": "1"
+    },
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "reconcile-full-run",
+    "ingress": "reconcile",
+    "wireOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "4294967297",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "expectedOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "4294967297",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "payload": {
+      "run": "1"
+    },
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "same-low-bits-distinct",
+    "ingress": "reconcile",
+    "wireOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "1",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "expectedOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "1",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "payload": {
+      "run": "4294967297"
+    },
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "maximum-u64",
+    "ingress": "task",
+    "wireOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "18446744073709551615",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "expectedOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "18446744073709551615",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "payload": {},
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "independent-forged-run",
+    "ingress": "task",
+    "wireOwner": {
+      "kind": "independent"
+    },
+    "expectedOwner": {
+      "kind": "independent"
+    },
+    "payload": {
+      "run": "4294967297",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "mounted-is-not-run",
+    "ingress": "reconcile",
+    "wireOwner": {
+      "kind": "mounted",
+      "origin": {
+        "activationGeneration": "8",
+        "actionSequence": "9"
+      },
+      "operation": "23",
+      "generation": "4",
+      "instance": 7
+    },
+    "expectedOwner": {
+      "kind": "mounted",
+      "origin": {
+        "activationGeneration": "8",
+        "actionSequence": "9"
+      },
+      "operation": "23",
+      "generation": "4",
+      "instance": 7
+    },
+    "payload": {
+      "run": "4294967297"
+    },
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "mounted-without-origin",
+    "ingress": "task",
+    "wireOwner": {
+      "kind": "mounted",
+      "origin": null,
+      "operation": "23",
+      "generation": "4",
+      "instance": 7
+    },
+    "expectedOwner": {
+      "kind": "mounted",
+      "origin": null,
+      "operation": "23",
+      "generation": "4",
+      "instance": 7
+    },
+    "payload": {},
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "overflow",
+    "ingress": "task",
+    "wireOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "18446744073709551616",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "expectedOwner": null,
+    "payload": {},
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "leading-zero",
+    "ingress": "reconcile",
+    "wireOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "01",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707"
+    },
+    "expectedOwner": null,
+    "payload": {},
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "bad-revision",
+    "ingress": "task",
+    "wireOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "4294967297",
+      "generation": 3,
+      "baseRevision": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+    },
+    "expectedOwner": null,
+    "payload": {},
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "unknown-field",
+    "ingress": "reconcile",
+    "wireOwner": {
+      "kind": "toolRun",
+      "instance": 7,
+      "run": "4294967297",
+      "generation": 3,
+      "baseRevision": "0707070707070707070707070707070707070707070707070707070707070707",
+      "extra": 0
+    },
+    "expectedOwner": null,
+    "payload": {},
+    "provenanceAuthorizes": false
+  },
+  {
+    "id": "unknown-owner",
+    "ingress": "task",
+    "wireOwner": {
+      "kind": "fabricated"
+    },
+    "expectedOwner": null,
+    "payload": {},
+    "provenanceAuthorizes": false
+  }
+]

@@ -1,0 +1,29 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx
+@@ -371,10 +371,10 @@
+   const ownsScroll = record.layout.kind === "scroll";
+   const rowMenu = useTreeRowContextMenu(context, () => (keysByDomId ? treeRowRecords.get(keysByDomId) : undefined), pickDomain, domainIds ?? []);
+   return (
+-    <div onContextMenu={rowMenu.onContextMenu} onKeyDown={rowMenu.onKeyDown} ref={rootRef} data-ui-node-id={record.id} data-ui-node-key={record.key} className={ownsScroll ? "min-h-0 min-w-0 flex-1" : "contents"} style={ownsScroll ? layoutSpecStyle(record.layout) : undefined}>
++    <div onContextMenu={rowMenu.onContextMenu} onKeyDown={rowMenu.onKeyDown} ref={rootRef} data-ui-node-id={record.id} data-ui-node-key={record.key} className={ownsScroll ? "min-h-0 min-w-0 flex-1 semio-window-tree" : "contents"} style={ownsScroll ? layoutSpecStyle(record.layout) : undefined}>
+       {sections.length > 0 ? null : <TreeStatusAnnouncement text={treeStatusSection(store, record).label} busy={record.activity === "loading" || record.activity === "waiting"} />}
+       <StableTree
+-        className={ownsScroll ? "min-h-0 min-w-0" : "min-h-0 min-w-0 flex-1 overflow-auto"}
++        className={ownsScroll ? "min-h-0 min-w-0" : "min-h-0 min-w-0 flex-1 overflow-auto semio-window-tree"}
+         label={treeAccessibleName(sections)}
+         presentation={(record.component as Extract<Component, { type: "tree" }>).presentation}
+         sections={sections.length > 0 ? sections : [treeStatusSection(store, record)]}
+@@ -385,9 +385,13 @@
+         {...(windows ? { openStates: walked.walk.domOpenStates, onOpenStateChange: handleOpenStateChange } : {})}
+       />
+       {rowMenu.menu}
++      <style>{WINDOW_TREE_CLEARANCE_CSS}</style>
+     </div>
+   );
+ }
++
++/** 🪟️ The end room a tree that fills a window keeps, so its last rows scroll clear of the chips along the window's bottom edge. */
++const WINDOW_TREE_CLEARANCE_CSS = '[data-slot="window-body"] .semio-window-tree{padding-bottom:calc(var(--window-frame-bottom-clearance, 0px) + var(--chip-row-height) + 0.5rem)!important;scroll-padding-bottom:calc(var(--chip-row-height) + 0.5rem)}';
+ //#endregion Tree
+ //#endregion ComponentRenderers
+ 

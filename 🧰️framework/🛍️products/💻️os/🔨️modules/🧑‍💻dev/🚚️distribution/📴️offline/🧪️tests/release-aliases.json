@@ -1,0 +1,14 @@
+{
+  "body": "published Draw shell",
+  "paths": [
+    "index.html",
+    "404.html",
+    "copy.html"
+  ],
+  "status": 404,
+  "corrupt": "inaccurate payload!!",
+  "alternateBodies": [
+    "decoded shell one",
+    "decoded shell two"
+  ]
+}

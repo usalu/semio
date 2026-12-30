@@ -10,6 +10,7 @@ import {join, resolve} from "node:path";
 import {loadPlaywrightV1} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🟦️.ts";
 import {browserHome} from "./browser-home.ts";
 import {report, verdict, type Check, type Context, type Scenario} from "./lib.ts";
+import {newTimingMetadata} from "./timing-metadata.ts";
 
 const repo = resolve(import.meta.dirname, "../../../../../../../.."), url = process.env.ENERGY_URL ?? "http://127.0.0.1:6106/?plugin=energy";
 const scenarioFolder = join(import.meta.dirname, "scenarios");
@@ -19,6 +20,13 @@ const selectors = process.argv.slice(2);
 const unknown = selectors.filter(selector => !selector || !scenarioFiles.some(file => file.includes(selector)));
 if (unknown.length) throw Error(`Unknown acceptance scenario selection ${JSON.stringify(unknown)}`);
 const selected = scenarioFiles.filter(file => !selectors.length || /^(00|99)-/u.test(file) || selectors.some(selector => file.includes(selector)));
+const scenarios = new Map<string, Scenario>();
+for (const file of selected) {
+  const {scenario} = await import("./scenarios/" + file) as {scenario?: Scenario};
+  if (!scenario?.id || typeof scenario.run !== "function") throw Error(`Invalid acceptance scenario in ${file}`);
+  if (scenarios.has(scenario.id)) throw Error(`Repeated acceptance scenario ID ${scenario.id} in ${file}`);
+  scenarios.set(scenario.id, scenario);
+}
 const out = join(import.meta.dirname, "..", "🗑️generated", process.env.ENERGY_OUT ?? "acceptance");
 mkdirSync(out, {recursive: true});
 const browserName = process.env.ENERGY_BROWSER ?? "chromium";
@@ -34,16 +42,27 @@ let exitCode = 1;
 try {
   if (process.env.ENERGY_TRAPS) await (await import("./crash-stack.ts")).recordTraps(9338, process.env.ENERGY_TRAPS);
   const page = await (await browser.newContext({viewport: {width: 1600, height: 1000}, acceptDownloads: true})).newPage();
+  const hardware = await page.evaluate(() => ({
+    hardwareConcurrency: navigator.hardwareConcurrency ?? null,
+    deviceMemoryGiB: (navigator as Navigator & {deviceMemory?: number}).deviceMemory ?? null,
+  }));
+  const execution = newTimingMetadata({
+    ...hardware,
+    platform: process.platform,
+    architecture: process.arch,
+    engine: browserName,
+    browserVersion: browser.version(),
+    scope: selectors.length ? "focused" : "full",
+  });
   const checks: Check[] = [], measures: {name: string; value: number; unit: string}[] = [], errors: string[] = [], downloads: string[] = [];
   let crashed = false;
   page.on("console", (message: any) => {if (message.type() === "error") {errors.push(message.text()); console.log("[error]", message.text().slice(0, 4000));}});
   page.on("pageerror", (error: Error) => errors.push("pageerror " + String(error)));
   page.on("crash", () => {crashed = true; errors.push(`${browserName} page crashed`);});
   const record = (check: Check): boolean => {checks.push(check); console.log(`${verdict(check).toUpperCase()} ${check.scenario} ${check.id} ${check.detail}`.trim()); return check.ok;};
-  for (const file of selected) {
-    const {scenario} = await import("./scenarios/" + file) as {scenario: Scenario};
+  for (const scenario of scenarios.values()) {
     const context: Context = {
-      page, url, out, downloads, errors,
+      page, url, out, downloads, errors, candidate: process.env.ENERGY_EXPORTED_SITE_ROOT,
       check(id, ok, detail = "") {return record({scenario: scenario.id, id, ok: Boolean(ok), detail});},
       pending(id, ok, detail = "") {return record({scenario: scenario.id, id, ok: Boolean(ok), detail, missing: !ok});},
       measure(name, value, unit = "ms") {measures.push({name, value, unit}); console.log(`[measure] ${name} ${value.toFixed(0)} ${unit}`);},
@@ -55,7 +74,7 @@ try {
     if (crashed && !checks.some(check => check.scenario === scenario.id && !check.ok)) context.check("browser page stayed responsive", false);
     if (!crashed) await page.keyboard.press("Escape").catch(() => {});
     console.log(`[scenario] ${scenario.id} ${Math.round(performance.now() - started)} ms`);
-    report(out, url, checks, measures, errors);
+    report(out, url, checks, measures, errors, execution);
     if (crashed) break;
   }
   const count = (result: string) => checks.filter(check => verdict(check) === result).length;

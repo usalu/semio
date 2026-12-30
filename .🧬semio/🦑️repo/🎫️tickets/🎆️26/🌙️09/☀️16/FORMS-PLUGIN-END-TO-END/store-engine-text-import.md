@@ -1,0 +1,3 @@
+# Store engine text import
+
+The sealed 006dc4c14168 descriptor build failed because close-host-drop-and-pair-merge used parse_decoded_document_spr and ParsedDocumentText without bringing them into scope. The live owner matched the failing source. Its existing semio-os-store-text-io dependency exports both names, and the engine bundle sibling uses the same direct import. Added that import to the affected module only (20261227T124028642Z-88844-wvgz00). The scoped check failed before and passed after, including the sibling and declared dependency (20261227T124015111Z-88446-a5q9fi, 20261227T124035459Z-89164-githgv). No native build was run. The updated engine source budget should be checked for the exact release configuration.

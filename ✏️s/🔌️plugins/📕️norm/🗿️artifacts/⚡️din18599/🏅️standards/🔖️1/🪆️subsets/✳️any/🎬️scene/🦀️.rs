@@ -8,7 +8,7 @@ extern crate semio_s_plugin_norm_structural_scene as scene;
 pub use kit::{entities_of, entity_dependencies, entity_kind_of, EntityKindSpec, ENTITY_KINDS};
 pub use diagrams::{diagrams, flows};
 pub use handles::handles;
-pub use balance_table::{primary_factor, zone_balances, MonthlyDemand, ZoneBalance};
+pub use balance_table::{automation_share, primary_factor, zone_balances, MonthlyDemand, ZoneBalance};
 
 #[path = "🧰️kit/🦀️.rs"]
 pub mod kit;
@@ -131,15 +131,15 @@ live_scene!(pub mod live = Kit<Din18599Kit>);
 pub fn live_scene_of(document: &Din18599Snapshot, report: &CheckReport) -> StructuralScene {
     let revision = projection_kit::revision_of(document, &[], report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &[], view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &[], view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     LocalizedCopy::new(
-        format!("DIN V 18599 building model with {} thermal zones and {} envelope elements; worst utilisation {:.0} %.", d.zones.len(), d.elements.len(), worst * 100.0),
-        format!("DIN-V-18599-Gebäudemodell mit {} thermischen Zonen und {} Hüllbauteilen; größte Ausnutzung {:.0} %.", d.zones.len(), d.elements.len(), worst * 100.0),
+        format!("DIN V 18599 building model with {} thermal zones and {} envelope elements; worst utilisation {worst}.", d.zones.len(), d.elements.len()),
+        format!("DIN-V-18599-Gebäudemodell mit {} thermischen Zonen und {} Hüllbauteilen; größte Ausnutzung {worst}.", d.zones.len(), d.elements.len()),
     )
 }
 

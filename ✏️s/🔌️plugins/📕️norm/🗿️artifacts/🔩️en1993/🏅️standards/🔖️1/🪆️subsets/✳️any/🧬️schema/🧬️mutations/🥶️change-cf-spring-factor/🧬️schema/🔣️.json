@@ -31,6 +31,7 @@
     },
     "newSpringFactor": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Spring factor k_f (1 symmetric, 0 antisymmetric)",

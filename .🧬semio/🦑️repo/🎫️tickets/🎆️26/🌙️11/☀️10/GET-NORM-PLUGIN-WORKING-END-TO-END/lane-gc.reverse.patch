@@ -1,0 +1,278 @@
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+index 8e884a5..5be712d 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+@@ -89,9 +89,6 @@
+     "gc.more": { "en": "... and {count} more entries of {id} ({bytes}); --json lists them all", "de": "... und {count} weitere Einträge von {id} ({bytes}); --json listet sie alle auf" },
+     "gc.would": { "en": "Would remove {path} ({bytes}): {reason}", "de": "Würde entfernen {path} ({bytes}): {reason}" },
+     "gc.held": { "en": "Keeping {path}: in use ({holder})", "de": "Behalte {path}: in Benutzung ({holder})" },
+-    "gc.laneImagesNone": { "en": "Lane images: none retired (enough free space or no idle lane)", "de": "Spur-Abbilder: keines entfernt (genug freier Platz oder keine untätige Spur)" },
+-    "gc.laneImagesDue": { "en": "Lane images: idle lanes pressure may retire, in order: {ids}", "de": "Spur-Abbilder: untätige Spuren, die bei Platzmangel der Reihe nach weichen: {ids}" },
+-    "gc.laneImagesRetired": { "en": "Lane images: retired idle lanes {ids}", "de": "Spur-Abbilder: untätige Spuren entfernt: {ids}" },
+     "gc.imageAbsent": { "en": "Leaving {id}: its compiler image is not mounted", "de": "Überlasse {id}: das Compiler-Image ist nicht eingehängt" },
+     "gc.quiet": { "en": "Keeping {path}: touched within the last {minutes} minutes", "de": "Behalte {path}: in den letzten {minutes} Minuten benutzt" },
+     "gc.changed": { "en": "Keeping {path}: it changed while collecting", "de": "Behalte {path}: es hat sich während des Einsammelns geändert" },
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🔣️.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🔣️.json
+index 9eb8a05..a681658 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🔣️.json
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🔣️.json
+@@ -8,9 +8,6 @@
+     "hostMarginBasisPoints": 1500,
+     "maximumPerPass": 1
+   },
+-  "pressure": {
+-    "idleMilliseconds": 2700000
+-  },
+   "images": {
+     "home": "rust",
+     "host": "host",
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🟦️.ts
+index 5558515..a334ed8 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🟦️.ts
+@@ -3,7 +3,7 @@ import policyDocument from "./🔣️.json" with {type:"json"};
+ type TextV1=Readonly<{en:string;de:string}>;
+ /** 📍️ The placement policy of Cargo lanes: the smallest image a lane is born with, how long a birth waits for room, when an idle home lane is relocated, the ledger image names and the bilingual progress lines.
+  * @see ./🧬️schema/🔣️.json */
+-export type LanePlacementPolicyV1=Readonly<{pressure:Readonly<{idleMilliseconds:number}>;version:1;minimumBirthBytes:number;birthWaitMilliseconds:number;relocation:Readonly<{idleMilliseconds:number;minimumLaneBytes:number;hostMarginBasisPoints:number;maximumPerPass:number}>;projection:Readonly<{headroomBasisPoints:number}>;fit:Readonly<{containerOverheadBytes:number}>;images:Readonly<{home:string;host:string;separator:string}>;messages:Readonly<Record<"birthWaiting"|"relocated"|"completed"|"restored"|"oversize",TextV1>>}>;
++export type LanePlacementPolicyV1=Readonly<{version:1;minimumBirthBytes:number;birthWaitMilliseconds:number;relocation:Readonly<{idleMilliseconds:number;minimumLaneBytes:number;hostMarginBasisPoints:number;maximumPerPass:number}>;projection:Readonly<{headroomBasisPoints:number}>;fit:Readonly<{containerOverheadBytes:number}>;images:Readonly<{home:string;host:string;separator:string}>;messages:Readonly<Record<"birthWaiting"|"relocated"|"completed"|"restored"|"oversize",TextV1>>}>;
+ export const LANE_PLACEMENT_POLICY_V1:LanePlacementPolicyV1=policyDocument as LanePlacementPolicyV1;
+ 
+ /** 💬️ Renders one progress line of the placement in one language (`both`: English, then German, as the lane lines of the pool print them). */
+@@ -113,16 +113,3 @@ export function laneHostAheadV1(input:Readonly<{rows:readonly Readonly<{id:strin
+  for(const row of input.rows)if(row.id!==input.self.id&&row.image!==input.self.image&&(row.atMs<input.self.atMs||row.atMs===input.self.atMs&&row.id<input.self.id))sum+=Math.max(0,row.projectedBytes-(row.observedBytes??0));
+  return sum;
+ }
+-/** 🛌️ The lane images free-space pressure may retire, in the order it retires them: idle at least `pressure.idleMilliseconds` and under no restart hold, lanes without a retention claim first, then the least recently used; of every workspace a queued command waits for, its most recently used idle lane stays. */
+-export function laneImageIdlePickV1(input:Readonly<{lanes:readonly Readonly<{key:string;lastUsedMs:number;retained:boolean;holdUntilMs?:number;workspace?:string}>[];queued:ReadonlySet<string>;nowMs:number}>,policy:LanePlacementPolicyV1=LANE_PLACEMENT_POLICY_V1):readonly string[]{
+- const idle=input.lanes.filter(lane=>input.nowMs-lane.lastUsedMs>=policy.pressure.idleMilliseconds&&!(lane.holdUntilMs!==undefined&&input.nowMs<lane.holdUntilMs)).sort((a,b)=>Number(a.retained)-Number(b.retained)||a.lastUsedMs-b.lastUsedMs||(a.key<b.key?-1:1));
+- const kept=new Map<string,string>();
+- for(const lane of [...idle].sort((a,b)=>a.lastUsedMs-b.lastUsedMs))if(lane.workspace!==undefined&&input.queued.has(lane.workspace))kept.set(lane.workspace,lane.key);
+- const keep=new Set(kept.values());
+- return Object.freeze(idle.filter(lane=>!keep.has(lane.key)).map(lane=>lane.key));
+-}
+-
+-/** 🎯️ The free bytes an idle-lane reclaim aims at: what the caller asked to gain, else the soft free-space watermark while the volume is below it, else nothing (0). */
+-export function laneImageReclaimTargetV1(freeBytes:number,softBytes:number,gainBytes:number):number{
+- return gainBytes>0?freeBytes+gainBytes:freeBytes<softBytes?softBytes:0;
+-}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🧬️schema/🔣️.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🧬️schema/🔣️.json
+index fd4bff6..295b120 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🧬️schema/🔣️.json
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🧬️schema/🔣️.json
+@@ -30,7 +30,6 @@
+         "minimumBirthBytes",
+         "birthWaitMilliseconds",
+         "relocation",
+-        "pressure",
+         "projection",
+         "images",
+         "messages",
+@@ -76,19 +75,6 @@
+             }
+           }
+         },
+-        "pressure": {
+-          "type": "object",
+-          "additionalProperties": false,
+-          "required": [
+-            "idleMilliseconds"
+-          ],
+-          "properties": {
+-            "idleMilliseconds": {
+-              "type": "integer",
+-              "minimum": 0
+-            }
+-          }
+-        },
+         "projection": {
+           "type": "object",
+           "additionalProperties": false,
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
+index 94903e1..c597ee8 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
+@@ -10,7 +10,7 @@ import{NATIVE_IMAGE_RELIEF_V1,NativeImageWritesRefusedErrorV1,nativeImageClampV1
+ import{machineStateDirectoryV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import{moveRelayoutTreeV1,REPOSITORY_RELAYOUT_ASIDE_V1,RepositoryRelayoutSpaceErrorV1,relayoutTreeBytesV1}from"../../../../../💾️storage/🔒️enforcement/📦️budget/🧩️images/🚚️move/🟦️.ts";
+ import{claimHeldV1,sleepV1,tryClaimV1}from"../../../🔒️lock/🟦️.ts";
+-import{LANE_PLACEMENT_POLICY_V1,laneAsideActionV1,laneBirthCapacityV1,lanePlacementTextV1,laneRelocationPickV1,laneBirthRequirementV1,laneImageIdlePickV1,laneImageReclaimTargetV1}from"../📍️placement/🟦️.ts";
++import{LANE_PLACEMENT_POLICY_V1,laneAsideActionV1,laneBirthCapacityV1,lanePlacementTextV1,laneRelocationPickV1,laneBirthRequirementV1}from"../📍️placement/🟦️.ts";
+ import{UNIT_CACHE_POLICY_V1}from"../../../🔏️key/🟦️.ts";
+ import{laneAffinityV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRetainedV1,laneUsedMsV1,readLaneSizeV1,readLaneV1,readLanePeaksV1}from"../../🟦️.ts";
+ 
+@@ -215,12 +215,12 @@ export async function reclaimIdleLaneImageCommitmentV1(root:string,ports:LaneIma
+ 
+ /** 🧹️ Frees host bytes before a birth is refused because the host keeps less than its volume-scaled floor beside the image: the idle lane images that nothing holds are retired whole, the largest first (lanes without a retention claim before claimed ones; a live lane, a lane a process holds and a reserved lane are never touched), and the host free bytes are read again after each one, so only as many go as the birth needs (`wantBytes` above the floor). The birth is then tried again by the caller. Returns the ids retired.
+  * @see ../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts */
+-export async function reclaimIdleLaneImagesForHostFreeV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,wantBytes:number,picked?:readonly string[]):Promise<readonly string[]>{
++export async function reclaimIdleLaneImagesForHostFreeV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,wantBytes:number):Promise<readonly string[]>{
+  if(ports===undefined||!ports.rule.enabled)return[];
+  const retired:string[]=[],locks=join(root,layout.locks),floor=Math.max(ports.hostFreeFloorBytes?.()??0,nativeImageHostFloorBytesV1(ports.rule.volumeBytes));
+  const retained=(id:string)=>laneRetainedV1(id,laneUsedMsV1(root,id),nowMs,readLaneV1(root,id)?.holdUntilMs);
+  const records=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].filter(record=>record.root===0&&!UNIT_CACHE_POLICY_V1.pool.reserved.includes(record.key)).sort((a,b)=>Number(retained(a.key))-Number(retained(b.key))||b.capacityBytes-a.capacityBytes||(a.key<b.key?-1:1));
+- for(const record of picked===undefined?records:picked.flatMap(key=>records.filter(row=>row.key===key))){
++ for(const record of records){
+   if(ports.hostFreeBytes()-floor>=wantBytes)break;
+   const claim=tryClaimV1(locks,"lane-"+record.key);if(!claim)continue;
+   try{
+@@ -232,22 +232,6 @@ export async function reclaimIdleLaneImagesForHostFreeV1(root:string,ports:LaneI
+  return Object.freeze(retired);
+ }
+ 
+-/** 🛌️ The automatic reclaim of the collector below the soft free-space watermark (or for an explicit number of bytes): the idle lane images `laneImageIdlePickV1` picks are retired one by one through `reclaimIdleLaneImagesForHostFreeV1` (lane claim, live and holder checks) until the host has the bytes; without a holder census nothing is retired, a dry run only names the candidates.
+- * @see ../📍️placement/🔣️.json */
+-export async function reclaimIdleLaneImagesUnderPressureV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,given:Readonly<{softBytes:number;gainBytes:number;queued:ReadonlySet<string>;dryRun:boolean}>):Promise<readonly string[]>{
+- if(ports===undefined||!ports.rule.enabled||ports.holders===undefined)return[];
+- const free=ports.hostFreeBytes(),target=laneImageReclaimTargetV1(free,given.softBytes,given.gainBytes);
+- if(target===0)return[];
+- const lanes=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].filter(record=>record.root===0&&!UNIT_CACHE_POLICY_V1.pool.reserved.includes(record.key)).map(({key})=>{const lane=readLaneV1(root,key),lastUsedMs=laneUsedMsV1(root,key);return{key,lastUsedMs,retained:laneRetainedV1(key,lastUsedMs,nowMs,lane?.holdUntilMs),...lane?.holdUntilMs===undefined?{}:{holdUntilMs:lane.holdUntilMs},...lane?.workspace===undefined?{}:{workspace:lane.workspace}};});
+- const picked=laneImageIdlePickV1({lanes,queued:given.queued,nowMs});
+- if(given.dryRun){
+-  const free:string[]=[],locks=join(root,layout.locks);
+-  for(const key of picked){const record=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].find(row=>row.key===key&&row.root===0)!;if(!claimHeldV1(locks,"lane-"+key)&&!laneLiveV1(lanePathsV1(root,key),nowMs,undefined,false)&&await ports.holders(nativeImageShardLayoutV1(ports.directory,record))===0)free.push(key);}
+-  return Object.freeze(free);
+- }
+- return reclaimIdleLaneImagesForHostFreeV1(root,ports,nowMs,target-Math.max(ports.hostFreeFloorBytes?.()??0,nativeImageHostFloorBytesV1(ports.rule.volumeBytes)),picked);
+-}
+-
+ /** 🗑️ Retires the images of lanes that are gone: a live lane shard whose lane directory is no longer there, or is mounted with no lane record left, and whose lane is neither claimed nor in use, is detached and its files removed, so every block of the lane returns to the host at once (a mounted image of at most 2^35 bytes gives freed blocks back only by trim). A busy image stays; returns the ids retired. */
+ export async function retireIdleLaneImagesV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,world:LaneImageWorldV1=REAL_WORLD):Promise<readonly string[]>{
+  if(ports===undefined||!ports.rule.enabled)return[];
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🐍️.py a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🐍️.py
+deleted file mode 100644
+index 4754ef0..0000000
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🐍️.py
++++ /dev/null
+@@ -1,11 +0,0 @@
+-"""🐍️ Independent selection of the idle lane images pressure may retire; prints the picked keys per case and the target per target vector."""
+-import json, pathlib
+-
+-vectors = json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
+-result = []
+-for case in vectors["cases"]:
+-    idle = [lane for lane in case["lanes"] if vectors["nowMinutes"] - lane["usedMinutes"] >= vectors["idleMinutes"] and not lane.get("holdUntilMinutes", 0) > vectors["nowMinutes"]]
+-    keep = {max((lane for lane in idle if lane.get("workspace") == name), key=lambda lane: lane["usedMinutes"])["key"] for name in case["queued"] if any(lane.get("workspace") == name for lane in idle)}
+-    result.append([lane["key"] for lane in sorted(idle, key=lambda lane: (lane.get("retained", False), lane["usedMinutes"], lane["key"])) if lane["key"] not in keep])
+-targets = [row["freeGiB"] + row["gainGiB"] if row["gainGiB"] else (row["softGiB"] if row["freeGiB"] < row["softGiB"] else 0) for row in vectors["targets"]]
+-print(json.dumps({"picks": result, "targets": targets}))
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🔣️.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🔣️.json
+deleted file mode 100644
+index 348b500..0000000
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🔣️.json
++++ /dev/null
+@@ -1,18 +0,0 @@
+-{
+- "version": 1,
+- "nowMinutes": 1000,
+- "idleMinutes": 45,
+- "cases": [
+-  {"name": "oldest idle first, a recent lane stays", "queued": [], "lanes": [{"key": "pnew00001", "usedMinutes": 970}, {"key": "pold00001", "usedMinutes": 100}, {"key": "pmid00001", "usedMinutes": 500}], "picked": ["pold00001", "pmid00001"]},
+-  {"name": "exactly the idle time counts", "queued": [], "lanes": [{"key": "pedge0001", "usedMinutes": 955}, {"key": "pedge0002", "usedMinutes": 956}], "picked": ["pedge0001"]},
+-  {"name": "a restart hold keeps a lane, a retention claim goes last", "queued": [], "lanes": [{"key": "pheld0001", "usedMinutes": 100, "holdUntilMinutes": 1010}, {"key": "pkept0001", "usedMinutes": 200, "retained": true}, {"key": "pfree0001", "usedMinutes": 300}], "picked": ["pfree0001", "pkept0001"]},
+-  {"name": "the newest idle lane of a queued workspace stays", "queued": ["w1"], "lanes": [{"key": "pone00001", "usedMinutes": 100, "workspace": "w1"}, {"key": "ptwo00001", "usedMinutes": 200, "workspace": "w1"}, {"key": "poth00001", "usedMinutes": 300, "workspace": "w2"}], "picked": ["pone00001", "poth00001"]},
+-  {"name": "the only idle lane of a queued workspace stays", "queued": ["w1"], "lanes": [{"key": "pone00001", "usedMinutes": 100, "workspace": "w1"}], "picked": []}
+- ],
+- "targets": [
+-  {"name": "above the soft watermark nothing is aimed at", "freeGiB": 30, "softGiB": 25, "gainGiB": 0, "targetGiB": 0},
+-  {"name": "below it the automatic run aims at the soft watermark", "freeGiB": 12, "softGiB": 25, "gainGiB": 0, "targetGiB": 25},
+-  {"name": "an explicit gain counts even below the soft watermark", "freeGiB": 12, "softGiB": 25, "gainGiB": 2, "targetGiB": 14},
+-  {"name": "an explicit gain counts above the soft watermark", "freeGiB": 30, "softGiB": 25, "gainGiB": 10, "targetGiB": 40}
+- ]
+-}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🟦️.ts
+deleted file mode 100644
+index e4cf0db..0000000
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🛌️idle-pressure/🟦️.ts
++++ /dev/null
+@@ -1,51 +0,0 @@
+-import {describe,expect,test} from "bun:test";
+-import {execFileSync} from "node:child_process";
+-import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+-import {tmpdir} from "node:os";
+-import {join} from "node:path";
+-import Ajv from "ajv";
+-import vectors from "./🔣️.json" with {type:"json"};
+-import schema from "../../../📍️placement/🧬️schema/🔣️.json" with {type:"json"};
+-import {LANE_PLACEMENT_POLICY_V1,laneImageIdlePickV1,laneImageReclaimTargetV1} from "../../../📍️placement/🟦️.ts";
+-import {reclaimIdleLaneImagesUnderPressureV1,type LaneImagePortsV1} from "../../🟦️.ts";
+-import {appendNativeImageShardEventV1,nativeImageShardFoldV1,readNativeImageShardLedgerV1} from "../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+-import {UNIT_CACHE_POLICY_V1} from "../../../../../🔏️key/🟦️.ts";
+-import {enterLaneV1,lanePathsV1} from "../../../../🟦️.ts";
+-
+-const minute=60_000,GiB=2**30;
+-
+-describe("idle lane images under free-space pressure",()=>{
+- test("the picks match the vectors and the Python oracle",()=>{
+-  expect(LANE_PLACEMENT_POLICY_V1.pressure.idleMilliseconds).toBe(vectors.idleMinutes*minute);
+-  expect(new Ajv({strict:false}).compile(schema)(LANE_PLACEMENT_POLICY_V1)).toBe(true);
+-  const picks=vectors.cases.map(row=>laneImageIdlePickV1({nowMs:vectors.nowMinutes*minute,queued:new Set(row.queued),lanes:row.lanes.map((lane:{key:string;usedMinutes:number;retained?:boolean;holdUntilMinutes?:number;workspace?:string})=>({key:lane.key,lastUsedMs:lane.usedMinutes*minute,retained:lane.retained===true,...lane.holdUntilMinutes===undefined?{}:{holdUntilMs:lane.holdUntilMinutes*minute},...lane.workspace===undefined?{}:{workspace:lane.workspace}}))}));
+-  expect(picks).toEqual(vectors.cases.map(row=>row.picked));
+-  const targets=vectors.targets.map(row=>laneImageReclaimTargetV1(row.freeGiB*GiB,row.softGiB*GiB,row.gainGiB*GiB)/GiB);
+-  expect(targets).toEqual(vectors.targets.map(row=>row.targetGiB));
+-  expect(JSON.parse(execFileSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"}))).toEqual({picks,targets});
+- });
+- test("retires only until the soft watermark or the asked gain is free, never a held or claimed lane, and nothing without pressure or a holder census",async()=>{
+-  const base=mkdtempSync(join(tmpdir(),"lane-pressure-"));
+-  try{
+-   const directory=join(base,".cache","b","r"),root=join(directory,"m","u"),retired:string[]=[],ids=["pbusy0001","pclaim001","pidle0001","pidle0002"];
+-   mkdirSync(join(root,"l"),{recursive:true});mkdirSync(join(root,UNIT_CACHE_POLICY_V1.layout.locks),{recursive:true});writeFileSync(join(directory,"fixed.dmg"),"");
+-   for(const id of ids){appendNativeImageShardEventV1(directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:16*GiB,atMs:1});mkdirSync(lanePathsV1(root,id).base,{recursive:true});}
+-   let free=100*GiB;
+-   const lifecycle={async create(){},async attach(){},async detach(){},async retire(layout:{id:string}){retired.push(layout.id);free+=10*GiB;},async resize(){}};
+-   const ports={directory,rule:{enabled:true,volumeBytes:16*GiB,roots:[]},platform:"darwin",hostFreeBytes:()=>free,now:()=>Date.now(),lifecycle,lock:async<T>(body:()=>Promise<T>)=>body(),holders:async(layout:{key:string})=>layout.key==="pbusy0001"?1:0} as unknown as LaneImagePortsV1;
+-   const claimed=enterLaneV1(root,"pclaim001",{session:"s",agent:"a",workspace:"w"} as never,["c"]),later=Date.now()+3*3_600_000;
+-   try{
+-    const ask=(softBytes:number,gainBytes=0,dryRun=false,used=ports)=>reclaimIdleLaneImagesUnderPressureV1(root,used,later,{softBytes,gainBytes,queued:new Set(),dryRun});
+-    expect(await ask(50*GiB)).toEqual([]);
+-    expect(await ask(200*GiB,0,false,{...ports,holders:undefined})).toEqual([]);
+-    expect([...await ask(200*GiB,0,true)].sort()).toEqual(["pidle0001","pidle0002"]);
+-    expect(retired).toEqual([]);
+-    expect(await ask(200*GiB,5*GiB)).toHaveLength(1);
+-    expect(await ask(105*GiB)).toEqual([]);
+-    expect(await ask(200*GiB)).toHaveLength(1);
+-    expect(retired.sort()).toEqual(["pidle0001","pidle0002"]);
+-    expect([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory)).keys()].sort()).toEqual(["pbusy0001","pclaim001"]);
+-   }finally{claimed.release();}
+-  }finally{rmSync(base,{recursive:true,force:true});}
+- });
+-});
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+index faad965..eee158b 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -1,4 +1,4 @@
+-import {statfsSync,existsSync,lstatSync,realpathSync} from "node:fs";
++import {existsSync,lstatSync,realpathSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {isAbsolute,resolve} from "node:path";
+ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+@@ -279,19 +279,6 @@ export function cacheCargoImageV1(root:string,rustDirectory:string,ledger:CacheL
+  return Object.freeze({directory:funded?declared:rustDirectory,funded});
+ }
+ 
+-/** 🛌️ Retires the idle lane images of the builds (`<rust partition>/m/u/l`, which the funded compiler image does not hold) while the host is below the reserve the machine policy keeps for gc, or until the asked bytes are back; a dry run names the candidates. */
+-async function idleLaneImagesReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,reclaimBytes:number):Promise<string>{
+- const[{laneImagePortsV1,reclaimIdleLaneImagesUnderPressureV1},{queuedWorkspaceKeysV1},{hostCapacityDirectoryV1},{resolveDiskWatermarksV1}]=await Promise.all([
+-  import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts"),
+-  import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🧱️units/🟦️.ts"),
+-  import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts"),
+-  import("../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts"),
+- ]);
+- const volume=statfsSync(root),lanes=join(repositoryCacheBudgetV1(root).partitions.rust.directory,"m","u"),now=Date.now();
+- const retired=await reclaimIdleLaneImagesUnderPressureV1(lanes,await laneImagePortsV1(lanes,ports.signal),now,{softBytes:resolveDiskWatermarksV1({platform:process.platform,totalBytes:volume.blocks*volume.bsize}).softBytes,gainBytes:reclaimBytes,queued:queuedWorkspaceKeysV1(now,hostCapacityDirectoryV1()),dryRun});
+- return retired.length===0?cacheTextV1(language,"gc.laneImagesNone"):cacheTextV1(language,dryRun?"gc.laneImagesDue":"gc.laneImagesRetired",{ids:retired.join(", ")});
+-}
+-
+ /** 🌱️ Collects (or, in a dry run, only reports) what the compiler image can give back, least recently used first, with the same single-flight reclaim the automatic gate of the Cargo admission runs (`collectRustImageV1`, under the claim it shares); lock-aware (compiler locks, build leases, running builds). The image is the one the declared `unit-cache` area lives in on this platform (`cacheAreaImageDirectoryV1`): the funded compiler lane on macOS, the rust partition elsewhere, so idle lanes that hold receipt custody go through the pool's own removal (`removeIdleLaneV1`, see `collectIdleLanesV1`). It frees what the image needs to reach its free-space target and what its machine quota exceeds (`machine`), whichever is more, the pressure rule measured on the honest available space of the image. */
+ async function cargoIncrementalReclaim(root:string,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,phase:ResourceLeaseControl,machine:MachinePlanV1|null,reclaimBytes:number,exact?:ExactCargoLaneV1):Promise<string>{
+  const absent=cacheTextV1(language,"gc.imageAbsent",{id:"cargo-store"}),rust=repositoryCacheBudgetV1(root).partitions.rust,{directory,funded}=cacheCargoImageV1(root,rust.directory);
+@@ -395,7 +382,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
+   delegate:(owner,id,dryRun,language,context)=>{
+    if(owner==="nx-tooling"&&id==="nx-tooling")return nxToolingReclaim(root,dryRun,language,phaseControl,invocation,context?.machine??null,context?.selected??false).catch(error=>{if(invocation.control.signal.aborted)throw error;return "failed: "+String((error as Error).message);});
+    if(owner==="graph"&&id==="graph-inference")return routing.withRequestedIssuedResourceControlV1(phaseControl,CACHE_GC_LIMITS_V1.phaseBudgetMilliseconds,control=>graphReclaim(root,dryRun,language,control,leases,opening,partitions,headroom));
+-   if(owner==="cargo"&&cacheCargoRouteV1(id,claimed)==="reclaim"){const failed=(error:unknown):string=>{if(phaseControl.signal.aborted)throw error;return "failed: "+String((error as Error).message);},bytes=context?.reclaimBytes??0,scoped={...ports,signal:phaseControl.signal};return(async()=>[await idleLaneImagesReclaim(root,dryRun,language,scoped,bytes).catch(failed),await cargoIncrementalReclaim(root,dryRun,language,scoped,phaseControl,context?.machine??null,bytes).catch(failed)].join("\n"))();}
++   if(owner==="cargo"&&cacheCargoRouteV1(id,claimed)==="reclaim")return cargoIncrementalReclaim(root,dryRun,language,{...ports,signal:phaseControl.signal},phaseControl,context?.machine??null,context?.reclaimBytes??0).catch(error=>{if(phaseControl.signal.aborted)throw error;return "failed: "+String((error as Error).message);});
+    if(owner==="test-evidence"&&id==="test-runs")return testRunsReclaim(root,dryRun,language,phaseControl,invocation).catch(error=>"failed: "+String((error as Error).message));
+    if(owner==="remote-execution"){
+     const reclaim=id==="remote-execution-worker"&&context?.exactSelection?context.reclaimBytes:undefined;

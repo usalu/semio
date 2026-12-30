@@ -1,0 +1,11 @@
+import {readFile} from "node:fs/promises";
+import assert from "node:assert/strict";
+const f=JSON.parse(await readFile(new URL("./door-funded.fixture.json",import.meta.url),"utf8"));
+const opaque=[...f.walls,...f.doors].sort((a,b)=>a-b);
+const windows=[...f.windows].sort((a,b)=>a-b);
+assert.deepEqual(opaque,f.expected.opaque);
+assert.deepEqual([...opaque,...windows],f.expected.publication);
+assert.deepEqual([opaque.length,windows.length],f.expected.counts);
+assert.equal(opaque.length+windows.length,f.expected.face_count);
+assert.equal(f.material.conductivity_w_m_k/f.material.thickness_m,1/f.resistance_m2k_w);
+console.log("PASS: sorted opaque identity, publication rank, face census and resistance");

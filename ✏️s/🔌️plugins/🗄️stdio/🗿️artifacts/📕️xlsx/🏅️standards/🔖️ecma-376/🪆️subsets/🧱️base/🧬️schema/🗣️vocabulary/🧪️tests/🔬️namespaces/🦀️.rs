@@ -40,3 +40,15 @@ fn workbook_namespaces_resolve_as_the_fixture_declares() {
         }
     }
 }
+
+#[test]
+fn worksheet_protection_matches_fixture() {
+    use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
+    use semio_s_artifact_stdio_xlsx_base_vocabulary::worksheet_cells_protected;
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../worksheet-protection.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let document = xml_document_from_text(case["xml"].as_str().unwrap()).unwrap();
+        let result = worksheet_cells_protected(document.root.as_ref().unwrap());
+        match case["expected"].as_bool() { Some(expected) => assert_eq!(result, Ok(expected), "{}", case["id"]), None => assert!(result.is_err(), "{}", case["id"]) }
+    }
+}

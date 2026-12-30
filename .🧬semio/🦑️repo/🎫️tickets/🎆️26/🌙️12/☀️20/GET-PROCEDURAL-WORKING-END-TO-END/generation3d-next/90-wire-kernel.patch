@@ -1,0 +1,411 @@
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs	2026-12-22 23:59:31
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs	2026-12-22 23:59:40
+@@ -109,3 +109,16 @@
+     };
+     Some((format!("{}metre", prefix.trim_matches(['.', '$']).to_ascii_lowercase()), millimetres))
+ }
++
++impl StepAdjustment {
++    /// 📣️ This adjustment as a result notice.
++    pub fn notice(&self) -> semio_framework_diagnostic::notice::Notice {
++        let (english, german) = self.text();
++        let params: Vec<(&str, String)> = match self {
++            Self::LengthUnitConverted { unit, millimetres } => vec![("unit", unit.clone()), ("millimetres", millimetres.to_string())],
++            Self::SolidsCombined { count } | Self::PlacementsNotApplied { count } => vec![("count", count.to_string())],
++            Self::LengthUnitAssumed => Vec::new(),
++        };
++        semio_framework_diagnostic::notice::Notice::new(self.code(), &params, english, german)
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs	2026-12-22 23:59:31
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs	2026-12-22 23:59:40
+@@ -133,12 +133,13 @@
+     units: [u64; MAX_UNITS],
+     unit_count: usize,
+     result: Option<StepSolid>,
++    converted: Option<(String, f64)>,
+ }
+ 
+ impl StepSolidDecode {
+     /// 📎 Binds the decoder to the immutable original text.
+     pub fn new(source: &str) -> Self {
+-        Self { source: source_key(source), stage: Stage::Count, input: 0, statement: 0, quoted: false, comment: false, section: 0, count: 0, table: Vec::new(), solids: [0; MAX_SOLIDS], solid_count: 0, solid: 0, proofs: [None; MAX_SOLIDS], shell: [0; MAX_FACES], face_count: 0, faces: [Face::default(); MAX_FACES], orthogonal: OrthogonalProof::new(), rounded: None, cylinder: [CylinderFace::Empty; 3], spline: false, charts: [Chart::default(); 6], face: 0, units: [0; MAX_UNITS], unit_count: 0, result: None }
++        Self { source: source_key(source), stage: Stage::Count, input: 0, statement: 0, quoted: false, comment: false, section: 0, count: 0, table: Vec::new(), solids: [0; MAX_SOLIDS], solid_count: 0, solid: 0, proofs: [None; MAX_SOLIDS], shell: [0; MAX_FACES], face_count: 0, faces: [Face::default(); MAX_FACES], orthogonal: OrthogonalProof::new(), rounded: None, cylinder: [CylinderFace::Empty; 3], spline: false, charts: [Chart::default(); 6], face: 0, units: [0; MAX_UNITS], unit_count: 0, result: None, converted: None }
+     }
+ 
+     /// 🪙 Quotes the next bounded read, index transition, or release.
+@@ -182,6 +183,12 @@
+ 
+     /// 🔢 Counts the authored solids; final once the decoder is ready.
+     pub fn solid_count(&self) -> usize { self.solid_count }
++    /// 🧾️ What a ready decoder adjusted: converted lengths and several solids combined into one result.
++    pub fn adjustments(&self) -> Vec<super::StepAdjustment> {
++        let converted = self.converted.as_ref().map(|(unit, millimetres)| super::StepAdjustment::LengthUnitConverted { unit: unit.clone(), millimetres: *millimetres });
++        let combined = (self.solid_count > 1).then_some(super::StepAdjustment::SolidsCombined { count: self.solid_count });
++        converted.into_iter().chain(combined).collect()
++    }
+ 
+     /// 📤 Supplies the certificate of one solid, in ascending instance order, after decoder storage has been retired.
+     pub fn ready(&self, index: usize) -> Option<StepSolid> {
+@@ -314,7 +321,8 @@
+                     self.open_solid(source)?;
+                 } else {
+                     receipt.released_bytes = self.retained_bytes();
+-                    let millimetres = self.millimetres(source)?;
++                    let (millimetres, converted) = self.millimetres(source)?;
++                    self.converted = converted;
+                     self.table = Vec::new();
+                     for proof in &mut self.proofs[..=self.solid] { *proof = proof.map(|solid| solid.scaled(millimetres)); }
+                     self.stage = Stage::Ready;
+@@ -423,20 +431,23 @@
+         }
+     }
+ 
+-    fn millimetres(&self, source: &str) -> Result<f64, ValueError> {
++    fn millimetres(&self, source: &str) -> Result<(f64, Option<(String, f64)>), ValueError> {
+         let lookup = |id: u64| {
+             let span = self.table[self.slot(id).ok()?];
+             (span.id == id && id != 0).then(|| &source[span.start..span.end])
+         };
+         let units = &self.units[..self.unit_count];
+-        let mut known = None;
++        let (mut known, mut converted) = (None, None);
+         for &id in units {
+             if units.iter().any(|&other| lookup(other).and_then(|instance| super::import_contract::conversion_base(instance, &lookup)) == Some(id)) { continue; }
+-            let (_, millimetres) = lookup(id).and_then(|instance| super::import_contract::length_unit(instance, &lookup, 8)).ok_or_else(|| unsupported(super::UNSUPPORTED_LENGTH_UNIT))?;
++            let (name, millimetres) = lookup(id).and_then(|instance| super::import_contract::length_unit(instance, &lookup, 8)).ok_or_else(|| unsupported(super::UNSUPPORTED_LENGTH_UNIT))?;
+             if known.is_some_and(|previous| previous != millimetres) { return Err(unsupported(super::MIXED_LENGTH_UNITS)); }
+             known = Some(millimetres);
++            if millimetres != 1.0 {
++                converted = Some((name, millimetres));
++            }
+         }
+-        Ok(known.unwrap_or(1.0))
++        Ok((known.unwrap_or(1.0), converted))
+     }
+ 
+     fn table_len(&self) -> usize { (self.count * 2).next_power_of_two() }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:34
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:40
+@@ -16,6 +16,7 @@
+ path = "🦀️.rs"
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-construction.workspace = true
+ semio-framework-3d-brep-solid-boundaries.workspace = true
+ semio-framework-3d-brep-curve.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-22 23:59:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-22 23:59:40
+@@ -90,9 +90,15 @@
+     running: Option<Running>,
+     outcome: Outcome,
+     last: BrepOperationProgress,
++    notices: Vec<semio_framework_diagnostic::notice::Notice>,
+ }
+ 
+ impl BrepOperationJob {
++    /// 📣️ What the finished operation adjusted; empty until it is ready.
++    pub fn notices(&self) -> &[semio_framework_diagnostic::notice::Notice] {
++        &self.notices
++    }
++
+     /// 📈️ Progress right now — safe to read between steps and after termination.
+     pub fn progress(&self) -> BrepOperationProgress {
+         self.running.as_ref().map_or(self.last, |running| running.stage.progress().into())
+@@ -513,7 +519,7 @@
+     /// 🎫️ Retains a planned operation as a job.
+     fn admit(Planned { extraction, stage }: Planned, compound: bool) -> BrepOperationJob {
+         let last = stage.progress().into();
+-        BrepOperationJob { running: Some(Running { scratch: extraction.body, rec: OpRecorder::new(), stage, base: extraction.base, compound }), outcome: Outcome::Pending, last }
++        BrepOperationJob { running: Some(Running { scratch: extraction.body, rec: OpRecorder::new(), stage, base: extraction.base, compound }), outcome: Outcome::Pending, last, notices: Vec::new() }
+     }
+ }
+ 
+@@ -581,6 +587,7 @@
+             }
+             Some(Ok(output)) => {
+                 let running = job.running.take().expect("a pending job owns its working copy");
++                job.notices = running.stage.notices();
+                 let handles = self.commit_operation(running, output);
+                 job.outcome = Outcome::Ready(handles.clone());
+                 Ok(BrepOperationStep::Ready(handles))
+@@ -593,6 +600,21 @@
+         match self.operation_job_sync(operation)? {
+             BrepOperationAdmission::Answered(handles) => Ok(handles),
+             BrepOperationAdmission::Job(job) => self.finish_operation_job_sync(job),
++        }
++    }
++
++    /// ♾️ [`Brep::run_operation_sync`] together with what the operation adjusted.
++    pub fn run_operation_noticed_sync(&mut self, operation: BrepOperation) -> Result<semio_framework_diagnostic::notice::Noticed<Vec<GeometryHandle>>, BrepError> {
++        let mut job = match self.operation_job_sync(operation)? {
++            BrepOperationAdmission::Answered(handles) => return Ok(semio_framework_diagnostic::notice::Noticed::plain(handles)),
++            BrepOperationAdmission::Job(job) => job,
++        };
++        loop {
++            match self.step_operation_job_sync(&mut job, usize::MAX)? {
++                BrepOperationStep::Ready(handles) => return Ok(semio_framework_diagnostic::notice::Noticed { value: handles, notices: job.notices }),
++                BrepOperationStep::Cancelled(_) => return Err(BrepError::Operation("operation cancelled".to_string())),
++                BrepOperationStep::Working(_) => continue,
++            }
+         }
+     }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:40
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-native-registry.workspace = true
+ semio-framework-3d-brep-native-face-publication.workspace = true
+ semio-framework-3d-brep-kernel-contract.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs	2026-12-22 23:59:32
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔍️intersection-evaluation-and-measure/🦀️.rs	2026-12-22 23:59:40
+@@ -322,6 +322,16 @@
+             _ => Err(BrepError::InvalidInput("volume requires a solid or compound".into())),
+         }
+     }
++    /// 🙃️ The notice of a measured solid that is inside out; empty for every other shape.
++    pub fn measure_notices_sync(&self, shape: &GeometryHandle) -> Result<Vec<semio_framework_diagnostic::notice::Notice>, BrepError> {
++        for solid in self.measured_solids(shape)? {
++            let (_, inside_out) = semio_framework_3d_brep_queries::mass_properties::solid_volume_oriented(&self.native.body, solid, 1e-6).map_err(|error| map_err(&error))?;
++            if inside_out {
++                return Ok(vec![semio_framework_3d_brep_queries::mass_properties::INSIDE_OUT.notice()]);
++            }
++        }
++        Ok(Vec::new())
++    }
+     pub fn area_sync(&self, shape: &GeometryHandle) -> Result<f64, BrepError> {
+         match self.native.entity(shape)? {
+             Entity::Solid(id, _) => solid_surface_area(&self.native.body, *id, 1e-4).map_err(|error| map_err(&error)),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs	2026-12-22 23:59:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs	2026-12-22 23:59:40
+@@ -345,3 +345,10 @@
+     // #endregion 🔖️Tests
+ }
+ // #endregion 🔖️Oracle
++
++impl Adjustment {
++    /// 📣️ This adjustment as a result notice.
++    pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
++        semio_framework_diagnostic::notice::Notice::new(self.code, &[], self.en, self.de)
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:40
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-vector.workspace = true
+ semio-framework-3d-brep-tolerance.workspace = true
+ semio-framework-3d-brep-surface.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:40
+@@ -20,6 +20,7 @@
+ path = "../../🧪️tests/🔬️unit/🦀️.rs"
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-spline-trim.workspace = true
+ semio-framework-3d-brep-axial-face-preview.workspace = true
+ semio-framework-3d-brep-vector.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🚫️refusal/🦀️.rs	2026-12-22 23:59:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🚫️refusal/🦀️.rs	2026-12-22 23:59:40
+@@ -80,3 +80,16 @@
+         found
+     }
+ }
++
++impl TessellationAdjustment {
++    /// 📣️ This adjustment as a result notice.
++    pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
++        let (english, german) = self.text();
++        let params: Vec<(&str, String)> = match self {
++            Self::DefaultDeflection { used } => vec![("used", used.to_string())],
++            Self::DeflectionNotReached { requested, achieved, faces, edges } => vec![("requested", requested.to_string()), ("achieved", achieved.to_string()), ("faces", faces.to_string()), ("edges", edges.to_string())],
++            Self::HolesSkipped { count } => vec![("count", count.to_string())],
++        };
++        semio_framework_diagnostic::notice::Notice::new(self.code(), &params, english, german)
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:40
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-curve.workspace = true
+ semio-framework-3d-brep-tolerance.workspace = true
+ semio-framework-3d-brep-vector.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/🦀️.rs	2026-12-22 23:59:32
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/🦀️.rs	2026-12-22 23:59:40
+@@ -627,3 +627,11 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
++
++impl EvaluationAdjustment {
++    /// 📣️ This adjustment as a result notice.
++    pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
++        let params: Vec<(&str, String)> = self.parameters().into_iter().flatten().map(|(name, value)| (name, value.to_string())).collect();
++        semio_framework_diagnostic::notice::Notice::new(self.code(), &params, self.message(), self.message_de())
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-22 23:59:31
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-22 23:59:40
+@@ -44,6 +44,10 @@
+     fn progress(&self) -> StageProgress;
+     /// ⏱️ Runs the next unit against `body`.
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError>;
++    /// 📣️ What the finished operation adjusted; read once it is done.
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        Vec::new()
++    }
+ }
+ 
+ /// ♾️ Runs every remaining unit — the one-shot façade of any staged operation.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-22 23:59:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-22 23:59:40
+@@ -378,6 +378,10 @@
+     }
+ 
+ impl StagedOperation for BlendJob {
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        self.adjustments.iter().map(|adjustment| adjustment.notice()).collect()
++    }
++
+     fn progress(&self) -> StageProgress {
+         self.plan.progress()
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-22 23:59:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-22 23:59:40
+@@ -107,3 +107,18 @@
+         KernelError::Operation(format!("{}: {english} / {german}", refusal.code()))
+     }
+ }
++
++impl BlendAdjustment {
++    /// 📣️ This adjustment as a result notice.
++    pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
++        let (english, german) = self.text();
++        let params: Vec<(&str, String)> = match self {
++            Self::AmountClamped { used: [first, second], edges, .. } => vec![("first", first.to_string()), ("second", second.to_string()), ("edges", edges.to_string())],
++            Self::SharedCornerRadius { used, edges, corners, .. } => vec![("used", used.to_string()), ("edges", edges.to_string()), ("corners", corners.to_string())],
++            Self::CavitiesCarried { cavities } => vec![("cavities", cavities.to_string())],
++            Self::CavityEdgesSkipped { edges } => vec![("edges", edges.to_string())],
++            Self::ZeroAmount => Vec::new(),
++        };
++        semio_framework_diagnostic::notice::Notice::new(self.code(), &params, english, german)
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:40
+@@ -19,6 +19,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-vector.workspace = true
+ semio-framework-3d-brep-tolerance.workspace = true
+ semio-framework-3d-brep-surface.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:40
+@@ -19,6 +19,7 @@
+ testkit = []
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-3d-brep-vector.workspace = true
+ semio-framework-3d-brep-tolerance.workspace = true
+ semio-framework-3d-brep-surface.workspace = true
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs	2026-12-22 23:59:31
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs	2026-12-22 23:59:40
+@@ -73,3 +73,14 @@
+         write!(formatter, "{}: {english} / {german}", self.code())
+     }
+ }
++
++impl BooleanAdjustment {
++    /// 📣️ This adjustment as a result notice.
++    pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
++        let (english, german) = self.text();
++        let params: Vec<(&str, String)> = match self {
++            Self::PlaneBesideSolid => Vec::new(),
++        };
++        semio_framework_diagnostic::notice::Notice::new(self.code(), &params, english, german)
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-22 23:59:33
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-22 23:59:40
+@@ -126,3 +126,19 @@
+         KernelError::InvalidInput(refusal.to_string())
+     }
+ }
++
++impl PrimitiveAdjustment {
++    /// 📣️ This adjustment as a result notice.
++    pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
++        let (english, german) = self.text();
++        let params: Vec<(&str, String)> = match self {
++            Self::SplineDegreeReduced { degree } => vec![("degree", degree.to_string())],
++            Self::RepeatedPointsMerged { count } => vec![("count", count.to_string())],
++            Self::PointsFlattened { deviation } | Self::FaceBilinear { deviation } => vec![("deviation", deviation.to_string())],
++            Self::PolygonSidesCapped { sides } => vec![("sides", sides.to_string())],
++            Self::HelixCoarsened { tolerance } => vec![("tolerance", tolerance.to_string())],
++            Self::ProfileTurnedToPath | Self::FlatHelixSingleTurn => Vec::new(),
++        };
++        semio_framework_diagnostic::notice::Notice::new(self.code(), &params, english, german)
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:34
++++ b/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/📦️packages/🦀️rust/Cargo.toml	2026-12-22 23:59:40
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-diagnostic.workspace = true
+ semio-framework-value.workspace = true
+ semio-framework-value-derive.workspace = true
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/🦀️.rs	2026-12-22 23:59:31
++++ b/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🧬️contract/🦀️.rs	2026-12-22 23:59:40
+@@ -257,3 +257,12 @@
+     fn create(left:MeshPolygonSoup,right:MeshPolygonSoup)->MeshResult<Self> where Self: Sized;
+     fn advance(&mut self)->MeshResult<MeshConvexIntersectionStep>;
+ }
++
++impl MeshDecimation {
++    /// 📣️ The notice of a missed target, `None` when the target was reached.
++    pub fn notice(&self) -> Option<semio_framework_diagnostic::notice::Notice> {
++        let (english, german) = self.adjusted()?;
++        let params = [("requestedRatio", self.requested_ratio.to_string()), ("achievedRatio", self.achieved_ratio().to_string()), ("faces", self.faces.to_string())];
++        Some(semio_framework_diagnostic::notice::Notice::new("mesh.decimate.targetMissed", &params, english, german))
++    }
++}

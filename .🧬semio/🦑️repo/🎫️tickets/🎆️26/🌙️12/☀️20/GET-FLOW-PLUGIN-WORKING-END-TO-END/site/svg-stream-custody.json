@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "documents": [
+    "minimal svg",
+    "prefixed svg root",
+    "namespace scope shadow",
+    "unicode cdata entities and line endings",
+    "unbound root prefix",
+    "mismatched child",
+    "two roots",
+    "unterminated attribute",
+    "unclosed comment"
+  ],
+  "bindings": [
+    {
+      "name": "under observation",
+      "issued": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "current": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "sameSource": true,
+      "cancelled": false,
+      "complete": false,
+      "validSvg": true,
+      "mayContinue": true,
+      "mayPublish": false
+    },
+    {
+      "name": "stable complete valid",
+      "issued": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "current": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "sameSource": true,
+      "cancelled": false,
+      "complete": true,
+      "validSvg": true,
+      "mayContinue": true,
+      "mayPublish": true
+    },
+    {
+      "name": "stable complete malformed",
+      "issued": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "current": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "sameSource": true,
+      "cancelled": false,
+      "complete": true,
+      "validSvg": false,
+      "mayContinue": true,
+      "mayPublish": false
+    },
+    {
+      "name": "cancelled before completion",
+      "issued": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "current": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "sameSource": true,
+      "cancelled": true,
+      "complete": false,
+      "validSvg": true,
+      "mayContinue": false,
+      "mayPublish": false
+    },
+    {
+      "name": "cancelled after completion",
+      "issued": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "current": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "sameSource": true,
+      "cancelled": true,
+      "complete": true,
+      "validSvg": true,
+      "mayContinue": false,
+      "mayPublish": false
+    },
+    {
+      "name": "revision changed with same owner and generation",
+      "issued": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "current": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 9
+      },
+      "sameSource": false,
+      "cancelled": false,
+      "complete": true,
+      "validSvg": true,
+      "mayContinue": false,
+      "mayPublish": false
+    },
+    {
+      "name": "generation replaced with same revision",
+      "issued": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "current": {
+        "owner": "session-1",
+        "generation": 2,
+        "revision": 8
+      },
+      "sameSource": false,
+      "cancelled": false,
+      "complete": true,
+      "validSvg": true,
+      "mayContinue": false,
+      "mayPublish": false
+    },
+    {
+      "name": "different owner with same generation and revision",
+      "issued": {
+        "owner": "session-1",
+        "generation": 1,
+        "revision": 8
+      },
+      "current": {
+        "owner": "session-2",
+        "generation": 1,
+        "revision": 8
+      },
+      "sameSource": false,
+      "cancelled": false,
+      "complete": true,
+      "validSvg": true,
+      "mayContinue": false,
+      "mayPublish": false
+    }
+  ]
+}

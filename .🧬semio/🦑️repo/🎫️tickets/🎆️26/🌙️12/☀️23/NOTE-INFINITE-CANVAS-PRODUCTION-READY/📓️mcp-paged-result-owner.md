@@ -1,0 +1,17 @@
+# MCP paged-result module owner
+
+`repo limits` on `🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️wire/🦀️.rs` reports the missing `../🖥️ui/📄️paged-result/🦀️.rs`. The declaration is active production code in the `semio-os-mcp-wire` library, not a test module. The declared directory and source are absent. A framework-wide Rust scan found no definition of `paged_results`, `RESULT_RESOURCE_PREFIX` or a relocated `PagedResults` owner. The similarly named `🧭️protocol/📄️tool-paging/🦀️.rs` is a separate active protocol module; it is not the missing result-resource registry.
+
+Production consumers exist in `🌉️mcp/🖥️ui/🦀️.rs:196` and `:202–203` (page members and read the session-scoped result resource), `:624` (resource prefix), `🌉️mcp/💡️inference/🏃️run-handler/🦀️.rs:332` (page result members), and `🌉️mcp/💡️inference/🏃️run-handler/📥️result.rs:32–33` (inline byte ceiling). Removing the module declaration alone would leave these unresolved.
+
+Read-only HEAD inspection shows the `paged_result` declaration is a live change absent from HEAD and the declared missing directory is not tracked in HEAD. The available evidence does not establish an authoritative relocated source or whether another worker is still writing it. No path, protocol, source or manifest was changed; the incomplete owner must be resolved by its author before the limit can pass.
+
+The coordinator reports that the earlier Note release and descriptor capture graphs contain neither `semio-os-mcp-wire` nor `semio-os-mcp`; this missing module does not block the Pages artifact under those graphs. `repo claim list` returned no active claims, with 6,519 pending stale checks, so it did not identify a reliable owner.
+
+## Owner implementation
+
+The missing wire module now owns session-and-digest keyed JSON member pages. A successful descriptor names the SHA-256, byte count, number of UTF-8-safe 16 KiB pages and resource URI template; the descriptor schema and UTF-8 fixture live with the owner. It accepts at most 256 entries and 16 MiB of retained text, expires entries five minutes after publication, and bounds temporary JSON serialization. Publication is atomic: capacity refusal returns `BUDGET_EXCEEDED` and leaves the original answer unchanged. UI job and inference tool/resource callers propagate that refusal. Reads require the original exact session and canonical page index; unknown, expired and foreign pages all return `NOT_FOUND`.
+
+Expiry is process-local and lazy, and there is no explicit session-close retirement hook; an idle closed session may retain its bounded allocation until the next paging operation or process exit. The process restart loses all pages. The existing sessionless inference resource branch still returns its body directly and does not receive session-scoped page descriptors. These are limitations of the present route, not proof of durable or cross-process paging. This owner handles top-level answer members, rather than recursively paging arbitrary nested values.
+
+Rust tests cover UTF-8 page fixtures, exact digest reconstruction, foreign-session denial, malformed index, expiry and atomic capacity refusal. Python independently checked both UTF-8 fixture cases in `20261227T053930983Z-39463-ou56sg`; AJV and Node's SHA-256 implementation accepted a synthetic descriptor in `20261227T054053358Z-47609-rr6c29`. Tree-sitter accepted the four changed Rust sources in `20261227T054037968Z-45996-rgrahk`, and `repo limits` passed the wire, owner, UI and inference sources. These checks do not compile or execute Rust. No native build was started.

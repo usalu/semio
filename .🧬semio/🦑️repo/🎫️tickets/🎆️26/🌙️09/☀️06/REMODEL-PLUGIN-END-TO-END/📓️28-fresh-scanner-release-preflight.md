@@ -1,0 +1,7 @@
+# Fresh scanner release preflight
+
+At inspection the new canonical `native-retry-28175340-90994` had only reported a queued 768 MB command behind earlier reservations; its capture and Rust compiler result were not yet visible. The preceding d750 result cannot typecheck the later scanner.
+
+The new scanner paths were checked against their live definitions without compilation. `📡️spr/📜️history/🦀️.rs:9` publicly reexports `history_frame_at`, `RetainedHistorySourceFrame`, and `HISTORY_FRAME_METADATA_LIMIT` from the implementing frame module; the root SPR barrel reexports `REC_HEAD`. The staging reader's `&dyn protocol::RetainedWireByteSource` matches `paged-parent.rs:57`; its identity and `byte_at` implementation satisfy the actual two required methods of the trait (the contiguous methods have defaults), and the source trait has no `Send`/`Sync` supertrait precluding its `Cell` counter. The helper is generic over `?Sized`, and its result exposes `original_range` and `kind`. The fault wrapper returns a Fault with the called retained-progress method. No definite type or unresolved-export failure was identified in these checked seams.
+
+This is source inspection only: it is not proof the entire affected crate compiles, that this exact live state was captured, or that browser replay meets the deadline. The prior focused extracted geometry/owner test and AST results are in `📓️28-saved-head-fast-replay.md`; the actual governed compiler remains the authoritative type check. No build was launched and no runtime source was changed.

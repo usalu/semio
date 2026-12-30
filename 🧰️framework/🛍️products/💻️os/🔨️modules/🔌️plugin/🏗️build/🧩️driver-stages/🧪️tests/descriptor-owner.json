@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "enabled": true,
+      "duplicate": false,
+      "count": 1
+    },
+    {
+      "enabled": true,
+      "duplicate": true,
+      "count": 1
+    },
+    {
+      "enabled": false,
+      "duplicate": false,
+      "count": 0
+    },
+    {
+      "enabled": false,
+      "duplicate": true,
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "addresses": [
+    {
+      "window": null,
+      "expected": null
+    },
+    {
+      "window": "left",
+      "expected": "left"
+    },
+    {
+      "window": "right",
+      "expected": "right"
+    },
+    {
+      "window": "side",
+      "expected": null
+    },
+    {
+      "window": "missing",
+      "expected": null
+    }
+  ],
+  "windows": [
+    {
+      "id": "left",
+      "slot": 0,
+      "utility": "pen"
+    },
+    {
+      "id": "right",
+      "slot": 1,
+      "utility": "pen"
+    }
+  ],
+  "cancel": "left",
+  "survivor": "right",
+  "capacity": 64,
+  "saturation": "reject",
+  "reuse": "closing-only"
+}

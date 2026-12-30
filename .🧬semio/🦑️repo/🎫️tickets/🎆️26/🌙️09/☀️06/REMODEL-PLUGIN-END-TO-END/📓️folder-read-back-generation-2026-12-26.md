@@ -1,0 +1,5 @@
+# Folder read-back generation
+
+The existing corpus defines a load returning false as superseded; a thrown load or merge refusal on the current generation detaches the folder and leaves writes suspended. Before this change, the route ignored the queue's generation while driving, so an older asynchronous completion could resume persistence or detach after a newer archive arrived. A successful old load also needed to be remembered as taken: the waiting archive must merge into that document instead of loading over it.
+
+The route now combines the queue generation with the caller's current predicate, checks it after asynchronous operations, and resumes only for the current taken archive. A taken superseded load records adoption while persistence stays suspended; the newest archive merges. An already-applied superseded merge stays in the program, but does not resume writes. The existing corpus and concurrent load and merge cases pass: `repo test-file` reported 14 tests passed on 26 December. The browser path has not been rerun by this task.

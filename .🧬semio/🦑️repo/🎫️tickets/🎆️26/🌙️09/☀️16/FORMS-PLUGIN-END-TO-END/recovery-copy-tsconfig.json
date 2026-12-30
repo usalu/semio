@@ -1,0 +1,15 @@
+{
+  "extends": "../../../../../../../🧰️framework/🛍️products/💻️os/tsconfig.json",
+  "files": [
+    "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🟦️.tsx",
+    "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🛟️browser-recovery/🧪️tests/restore.test.tsx",
+    "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx",
+    "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx"
+  ],
+  "include": [
+    "../../../../../../../🧰️framework/📦️packages/🟦️typescript/🌿️ambient/**/*.d.ts"
+  ],
+  "compilerOptions": {
+    "incremental": false
+  }
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "header": null,
+    "blocked": false
+  },
+  {
+    "header": "no-store",
+    "blocked": true
+  },
+  {
+    "header": "max-age=0, NO-StOrE",
+    "blocked": true
+  },
+  {
+    "header": " no-store = \"x\" ",
+    "blocked": true
+  },
+  {
+    "header": "private, no-cache",
+    "blocked": false
+  },
+  {
+    "header": "x-no-store, max-age=0",
+    "blocked": false
+  },
+  {
+    "header": "ext=\"abc,no-store,def\", public",
+    "blocked": false
+  },
+  {
+    "header": "ext=\"abc,\\\"no-store\\\",def\", public",
+    "blocked": false
+  },
+  {
+    "header": "max-age=0,no-store, public",
+    "blocked": true
+  }
+]

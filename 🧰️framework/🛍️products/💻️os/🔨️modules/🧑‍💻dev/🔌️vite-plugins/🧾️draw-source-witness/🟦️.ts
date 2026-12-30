@@ -1,0 +1,160 @@
+/** 🧾️ Binds the Draw authored browser modules consumed by Vite to the assets from the same build. */
+import { createHash } from "node:crypto";
+import { lstat, readFile, readdir, writeFile } from "node:fs/promises";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import type { OwnedBuildPlugin } from "../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
+import { distributionFileWitness, distributionPathOrder } from "../../🚚️distribution/📥️source/🟦️.ts";
+import { deriveDrawStartupV1 } from "./🚀️startup/🟦️.ts";
+import { hasDrawStartupCssImport } from "./🚀️startup/🎨️css/🟦️.ts";
+
+export const DRAW_VITE_WITNESS = ".semio-vite-sources.json";
+export const DRAW_VITE_WITNESS_INPUTS = [
+  "🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/📚️library/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🤝️handover/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🪝️shell/🟦️.tsx",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🟦️.tsx",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎯️input-ledger/🟦️.ts",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/📷️camera-math/🟦️.ts",
+] as const;
+
+type Row = { readonly path: string; readonly bytes: number; readonly sha256: string };
+
+export const DRAW_VITE_WITNESS_INPUT_LIMIT = 4096;
+export const DRAW_VITE_WITNESS_BYTE_LIMIT = 4_194_304;
+
+/** 🧭️ Recognizes ordinary authored code and stylesheet coordinates in the workspace source graph. */
+export function isDrawViteSourcePath(path: string): boolean {
+  return !isAbsolute(path) && !/[\\:?\u0000#]/u.test(path) && /\.(?:[cm]?[jt]sx?|css)$/u.test(path)
+    && !path.split("/").some(part => !part || part.startsWith(".") || part === "node_modules");
+}
+
+/** 🪡️ Tracks the actual bytes Vite consumes from ordinary workspace code modules. */
+export function drawSourceWitnessV2(workspace: string, inputs: readonly string[] = DRAW_VITE_WITNESS_INPUTS) {
+  const root = resolve(workspace), required = new Map<string, Row>();
+  if (inputs.length !== DRAW_VITE_WITNESS_INPUTS.length || new Set(inputs).size !== inputs.length || inputs.some(path => !isDrawViteSourcePath(path))) throw Error("The complete set of repository-relative Draw inputs is required");
+  const consumed = new Map<string, Row>(), watched = new Set<string>();
+  let startedAt = 0;
+  const observe = (path: string) => distributionFileWitness(join(root, path), path);
+  const same = (left: Row, right: Row) => left.bytes === right.bytes && left.sha256 === right.sha256;
+  const localPath = (id: string) => isAbsolute(id) && !/[?#\u0000]/u.test(id) ? relative(root, id).split(sep).join("/") : "";
+  const record = (row: Row) => {
+    const expected = required.get(row.path) ?? consumed.get(row.path);
+    if (expected && !same(expected, row)) throw Error("Draw Vite input changed: " + row.path);
+    if (!consumed.has(row.path) && consumed.size >= DRAW_VITE_WITNESS_INPUT_LIMIT) throw Error("Draw Vite source limit exceeded");
+    consumed.set(row.path, row);
+  };
+  const observeStylesheet = async (path: string) => {
+    const absolute = join(root, path);
+    const before = await lstat(absolute);
+    if (!before.isFile() || Math.floor(before.ctimeMs) > startedAt) throw Error("Draw Vite stylesheet changed during compilation: " + path);
+    const row = await observe(path);
+    const after = await lstat(absolute);
+    if (!after.isFile() || before.ino !== after.ino || before.dev !== after.dev || before.ctimeMs !== after.ctimeMs || before.size !== row.bytes || after.size !== row.bytes) throw Error("Draw Vite stylesheet changed during compilation: " + path);
+    return row;
+  };
+  return {
+    async start() {
+      startedAt = Date.now();
+      watched.clear();
+      required.clear();
+      consumed.clear();
+      for (const row of await Promise.all(inputs.map(observe))) required.set(row.path, row);
+    },
+    async transform(code: string, id: string): Promise<null> {
+      const path = localPath(id);
+      if (!isDrawViteSourcePath(path)) return null;
+      const bytes = await readFile(id);
+      const row = { path, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+      if (bytes.toString("utf8").replace(/^\uFEFF/u, "") !== code.replace(/^\uFEFF/u, "")) throw Error("Draw Vite input changed or was replaced before transformation: " + path);
+      record(row);
+      return null;
+    },
+    async rememberWatchedStyles(ids: readonly string[]) {
+      for (const id of ids) {
+        const path = localPath(id);
+        if (!path.endsWith(".css") || !isDrawViteSourcePath(path) || /[*{}]/u.test(path) || watched.has(path)) continue;
+        record(await observeStylesheet(path));
+        watched.add(path);
+      }
+    },
+    async finish(outDir: string, evidence: Readonly<{ html: string; startup: readonly string[] }> | undefined) {
+      if (!evidence || !evidence.startup.length) throw Error("Draw Vite startup evidence missing");
+      if (required.size !== inputs.length || inputs.some(path => !consumed.has(path))) throw Error("Draw Vite did not consume every required input");
+      const output = resolve(outDir), rows: Row[] = [];
+      const visit = async (directory: string, depth: number): Promise<void> => {
+        if (depth > 16) throw Error("Draw Vite asset depth exceeded");
+        for (const entry of await readdir(directory, { withFileTypes: true })) {
+          const absolute = join(directory, entry.name), info = await lstat(absolute);
+          if (info.isSymbolicLink()) throw Error("Draw Vite asset is a symlink");
+          if (info.isDirectory()) await visit(absolute, depth + 1);
+          else if (info.isFile()) {
+            if (rows.length >= 2048) throw Error("Draw Vite asset limit exceeded");
+            const name = relative(output, absolute).split(sep).join("/");
+            rows.push(await distributionFileWitness(absolute, name));
+          } else throw Error("Draw Vite asset is not a regular file");
+        }
+      };
+      await visit(join(output, "assets"), 0);
+      if (rows.length === 0) throw Error("Draw Vite has no assets");
+      const captured = [...consumed.values()].sort((a, b) => distributionPathOrder(a.path, b.path));
+      for (const row of captured) if (!same(row, await (watched.has(row.path) ? observeStylesheet(row.path) : observe(row.path)))) throw Error("Draw Vite input changed: " + row.path);
+      rows.sort((a, b) => distributionPathOrder(a.path, b.path));
+      if (await readFile(join(output, "index.html"), "utf8") !== evidence.html) throw Error("Draw Vite HTML changed after startup observation");
+      const names = new Set(rows.map(row => row.path)), startup = [...evidence.startup];
+      if (startup.length > 2048 || new Set(startup).size !== startup.length || startup.some((path, index) => !names.has(path) || index > 0 && distributionPathOrder(startup[index - 1]!, path) >= 0)) throw Error("Draw Vite startup asset set invalid");
+      for (const path of startup.filter(path => path.endsWith(".css"))) if (hasDrawStartupCssImport(await readFile(join(output, path), "utf8"))) throw Error("Draw Vite startup stylesheet has unresolved imports: " + path);
+      const manifest = { version: 2 as const, owner: "os-dev:draw:react" as const, inputs: captured, outputs: rows, startup };
+      const json = JSON.stringify(manifest) + "\n";
+      if (Buffer.byteLength(json) > DRAW_VITE_WITNESS_BYTE_LIMIT) throw Error("Draw Vite witness size exceeded");
+      await writeFile(join(output, DRAW_VITE_WITNESS), json, { flag: "wx" });
+      return manifest;
+    },
+  };
+}
+
+/** 🏗️ Observes ordinary inputs in the main bundle and each separate Vite worker build. */
+export function drawSourceWitnessPluginsV2(workspace: string, inputs: readonly string[] = DRAW_VITE_WITNESS_INPUTS) {
+  const witness = drawSourceWitnessV2(workspace, inputs);
+  type WatchFiles = { getWatchFiles(): string[] };
+  type Observer = OwnedBuildPlugin & { transform(code: string, id: string): Promise<null>; buildEnd(this: WatchFiles, error?: Error): Promise<void> };
+  const observer = (name: string): Observer => ({
+    name, enforce: "pre", apply: "build", transform: witness.transform,
+    async buildEnd(this: WatchFiles, error?: Error) { if (!error) await witness.rememberWatchedStyles(this.getWatchFiles()); },
+  });
+  let output = "", failed = false, writes = true, evidence: Readonly<{ html: string; startup: readonly string[] }> | undefined, bundle: Parameters<typeof deriveDrawStartupV1>[1] | undefined;
+  const main: Observer & { buildStart(): Promise<void> } = {
+    ...observer("semio-draw-source-witness"),
+    configResolved(config) { output = resolve(config.root, config.build.outDir); writes = config.build.write !== false; },
+    async buildStart() { evidence = undefined; bundle = undefined; await witness.start(); },
+    transformIndexHtml: { order: "post", handler(html, context) {
+      if (context.path !== "/index.html" && context.path !== "index.html") return;
+      if (evidence || !context.bundle) throw Error("Draw Vite startup HTML evidence is ambiguous");
+      bundle = context.bundle;
+      evidence = { html, startup: deriveDrawStartupV1(html, bundle) };
+    } },
+    async buildEnd(this: WatchFiles, error?: Error) {
+      failed = true;
+      if (error) return;
+      await witness.rememberWatchedStyles(this.getWatchFiles());
+      failed = false;
+    },
+    async closeBundle() {
+      if (failed || !writes) return;
+      if (!evidence || !bundle || JSON.stringify(deriveDrawStartupV1(evidence.html, bundle)) !== JSON.stringify(evidence.startup)) throw Error("Draw Vite startup graph changed after HTML observation");
+      await witness.finish(output, evidence);
+    },
+  };
+  return { main, worker: () => observer("semio-draw-worker-source-witness") };
+}
+
+/** 🪪️ Selects the Draw Pages witness for the production browser build. */
+export function drawPagesSourceWitnessV2(workspace: string, selection: Readonly<{
+  command: string; profile: string; variant: string; renderer: string; staticSite?: string;
+}>, inputs?: readonly string[]) {
+  const { command, profile, variant, renderer, staticSite } = selection;
+  if (command === "build" && profile === "release" && variant === "draw" && renderer === "react" && staticSite === "1") return drawSourceWitnessPluginsV2(workspace, inputs);
+}

@@ -1,0 +1,10 @@
+{
+  "fixtureSha256": "4ae0a9b011cd7b56d811afb49ff6aa469466c577ddb52f7ca2693183fa1c645a",
+  "maxSelectedFaces": 60000,
+  "maxFillCalls": 120000,
+  "minVisiblePixels": 100,
+  "scenario": "camera-orbit",
+  "finalEqualsBaseline": true,
+  "provisionalDownloadAllowed": false,
+  "provisionalPickingAllowed": false
+}

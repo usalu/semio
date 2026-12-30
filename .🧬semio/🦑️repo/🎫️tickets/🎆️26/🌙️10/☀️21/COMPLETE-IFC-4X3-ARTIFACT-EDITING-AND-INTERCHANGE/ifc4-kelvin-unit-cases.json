@@ -1,0 +1,38 @@
+[
+  {
+    "id": "kelvin",
+    "expect": "accept"
+  },
+  {
+    "id": "missing",
+    "expect": "reject"
+  },
+  {
+    "id": "celsius",
+    "expect": "reject"
+  },
+  {
+    "id": "prefix",
+    "expect": "reject"
+  },
+  {
+    "id": "duplicate",
+    "expect": "reject"
+  },
+  {
+    "id": "duplicate-project",
+    "expect": "reject"
+  },
+  {
+    "id": "explicit-ref-repeat",
+    "expect": "reject"
+  },
+  {
+    "id": "stale",
+    "expect": "reject"
+  },
+  {
+    "id": "cancelled",
+    "expect": "reject"
+  }
+]

@@ -1,0 +1,5 @@
+# Narrow preview audit, December 29
+
+The AC1024 three-point circle preview draws the candidate circle after two points and a polyline for a collinear third point. After only one point, its nonempty-mode branch suppresses the generic centre-radius preview and draws no guide. The command needs three points; showing a centre-radius circle at that stage would be misleading. A first-to-cursor guide might improve feedback, but the inspected code does not establish that it is required or that it would match the intended interaction; no product defect is claimed on that basis.
+
+Default centre-radius and two-point circle previews use their corresponding center and radius formulas. Existing keyboard selection accessibility and localized array guidance have focused evidence in their ticket notes, although full native and packed-browser proof remains pending. No independently demonstrated isolated preview/accessibility bug was identified in this bounded pass. No runtime source was changed or build started.

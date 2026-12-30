@@ -46,7 +46,7 @@ tower-legs [id:TEXT member-id:TEXT force-coefficient:NUM dynamic-factor:NUM acti
   tw-1 member-b1 1 1 [ {id=tw-g load-case-id=g-permanent force=500000} {id=tw-w load-case-id=w-wind force=200000} ] unset 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
 }
 piles [id:TEXT section-id:TEXT material-id:TEXT driving-stress:NUM embedded-length:NUM shaft-perimeter:NUM actions:TABLE environment:ENUM design-life:NUM wall-thickness:NUM interlock-bending-factor:NUM interlock-stiffness-factor:NUM section-modulus:NUM shear-area:NUM design-moment:NUM design-shear:NUM interlock-shear:NUM] {
-  pile-1 sec-heb240 mat-s355 200000000 8 0.96 [ {id=pile-g load-case-id=g-permanent force=800000} ] unset 0 0 0 0 0 0 0 0 0
+  pile-1 sec-heb260 mat-s460 200000000 8 0.96 [ {id=pile-g load-case-id=g-permanent force=800000} ] unset 0 0 0 0 0 0 0 0 0
 }
 crane-runways [id:TEXT member-id:TEXT wheel-contact-length:NUM dispersion:NUM web-thickness:NUM fy:NUM phi:NUM actions:TABLE max-wheel-load:NUM load-factor:NUM rail-inertia:NUM rail-fixed:UINT flange-effective-width:NUM flange-thickness:NUM wheel-eccentricity:NUM torsion-constant:NUM longitudinal-stress:NUM rail-radius:NUM rail-contact-width:NUM crane-nu:NUM crane-kq:NUM damage-exponent:NUM stress-range:NUM detail-category-stress:NUM fatigue-phi:NUM] {
   crane-1 member-b1 0.1 0.05 0.01 355000000 1.25 [ {id=cr-q load-case-id=q-imposed force=50000} ] 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0

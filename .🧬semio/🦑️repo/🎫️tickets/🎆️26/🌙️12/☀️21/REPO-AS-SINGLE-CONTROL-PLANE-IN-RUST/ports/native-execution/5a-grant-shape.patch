@@ -1,0 +1,89 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_grant.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_grant.rs
+@@ -10,7 +10,7 @@
+ use std::{ffi::OsString, io, path::Path, process::Command, sync::atomic::{AtomicU64, Ordering}, time::{Duration, Instant}};
+ 
+ /// 🧺️ One run that asks for its machine grant.
+-pub(super) struct Ask<'a> {
++pub(in crate::repo_cli) struct Ask<'a> {
+     pub policy: Value,
+     pub directory: &'a Path,
+     pub session: &'a str,
+@@ -23,10 +23,14 @@
+     pub workers: &'a Value,
+     pub deadline: Option<Instant>,
+     pub learned: Option<String>,
+-}
++    pub shape: Option<&'a Shape<'a>>,
++}
++
++/// 📐️ Sizes the request of a run whose operation is not a directly started task: identifier, priority and learned peak in.
++pub(in crate::repo_cli) type Shape<'a> = dyn Fn(&GatePolicy, &str, Option<&std::ffi::OsStr>, Option<u64>) -> io::Result<Prepared> + 'a;
+ 
+ /// 🔌️ Gives one child the environment of the held grant, or the exit code that ends the run instead.
+-pub(super) type Prepare<'a> = dyn Fn(&mut Command) -> Result<(), i32> + Sync + 'a;
++pub(in crate::repo_cli) type Prepare<'a> = dyn Fn(&mut Command) -> Result<(), i32> + Sync + 'a;
+ 
+ /// 🪆️ Why this process takes no grant of its own, as the TypeScript door decides it.
+ pub(super) fn waived(env: &dyn Fn(&str) -> Option<String>, policy: &Value) -> Option<&'static str> {
+@@ -118,7 +122,7 @@
+ }
+ 
+ /// 🏛️ Waits for the grant of one run, keeps it while `body` runs and returns it afterwards; a waived run runs `body` with the inherited environment.
+-pub(super) fn held(ask: Ask<'_>, env: &dyn Fn(&str) -> Option<String>, stop: &(dyn Fn() -> bool + Sync), write: &(dyn Fn(&str) + Sync),
++pub(in crate::repo_cli) fn held(ask: Ask<'_>, env: &dyn Fn(&str) -> Option<String>, stop: &(dyn Fn() -> bool + Sync), write: &(dyn Fn(&str) + Sync),
+     body: impl FnOnce(&Prepare<'_>, &(dyn Fn() -> bool + Sync)) -> io::Result<i32>) -> io::Result<i32> {
+     if waived(env, &ask.policy).is_some() { return body(&|_| Ok(()), stop); }
+     let failed = |error: String| io::Error::other(error);
+@@ -128,7 +132,11 @@
+     LedgerTransaction::initialize(ask.directory)?;
+     let priority = env(Policy::priority_environment()).map(OsString::from);
+     let peak = ask.learned.as_deref().and_then(|class| gate.learned_peak(ask.directory, class));
+-    let mut prepared = prepared(&gate, ask.workers, &identifier(), ask.cwd, ask.words, ask.jobs, priority.as_deref(), peak)?;
++    let id = identifier();
++    let mut prepared = match ask.shape {
++        Some(shape) => shape(&gate, &id, priority.as_deref(), peak)?,
++        None => prepared(&gate, ask.workers, &id, ask.cwd, ask.words, ask.jobs, priority.as_deref(), peak)?,
++    };
+     let total = host_capacity::declared(&env, "totalEnvironment", 4);
+     let cores = host_capacity::declared(&env, "coresEnvironment", 1);
+     if let Some(total) = total.or_else(|| semio_framework_capacity_sampling::profile::memory().map(|memory| memory.0 >> 20)) { prepared.request = gate.request_policy().shaped(prepared.request, total); }
+@@ -169,6 +177,7 @@
+                 prepared.request = smaller;
+             }
+             Err(admission::Error::Refused(text)) => { write(&text); break Err(Ok(1)) }
++            Err(admission::Error::Deadline) => break Err(Err(io::ErrorKind::TimedOut.into())),
+             Err(error) => break Err(Err(failed(format!("{error:?}")))),
+         }
+     });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+@@ -20,7 +20,7 @@
+ mod direct_envelope;
+ 
+ #[path = "direct_grant.rs"]
+-mod direct_grant;
++pub(in crate::repo_cli) mod direct_grant;
+ 
+ #[path = "direct_lane.rs"]
+ mod direct_lane;
+@@ -431,7 +431,7 @@
+     let Some(directory) = crate::repo_cli::host_capacity::directory(env) else { declined("capacity-directory"); return None; };
+     let jobs = env("SEMIO_BUILD_PARALLEL").and_then(|value| value.parse().ok()).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64).min(WORKERS["localJobs"]["maximum"].as_u64().unwrap_or(1)));
+     let ask = direct_grant::Ask { policy: policy.as_ref().clone(), directory: &directory, session: &session.address, weight: session.weight, cwd: root, words, jobs, language,
+-        waiting: DIRECT["capacityWaiting"][language].as_str().unwrap_or_default(), workers: &WORKERS, deadline: None, learned: Some(learned_class(&steps, jobs)) };
++        waiting: DIRECT["capacityWaiting"][language].as_str().unwrap_or_default(), workers: &WORKERS, deadline: None, learned: Some(learned_class(&steps, jobs)), shape: None };
+     let mut pending = Some(steps);
+     let held = direct_grant::held(ask, env, stop, &write, |prepare, stopped| {
+         let launches: Vec<Value> = pending.iter().flatten().map(|step| json!([step.id, step.program, step.argv, step.cwd, step.env.iter().filter(|(name, _)| name != "SEMIO_LANGUAGE").collect::<Vec<_>>()])).collect();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-grant.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-grant.rs
+@@ -58,7 +58,7 @@
+     }
+     let directory = std::env::temp_dir().canonicalize().unwrap().join(format!("semio-direct-grant-{}", std::process::id()));
+     let workers = build_policy()["workers"].take();
+-    let ask = Ask { policy, directory: &directory, session: "0123456789ab.test", weight: 1, cwd: &directory, words: &["run", "a:build"], jobs: 1,
++    let ask = Ask { shape: None, policy, directory: &directory, session: "0123456789ab.test", weight: 1, cwd: &directory, words: &["run", "a:build"], jobs: 1,
+         language: "en", waiting: "waiting", workers: &workers, deadline: Some(Instant::now() + Duration::from_secs(60)), learned: Some("run-direct:test".into()) };
+     let written = Mutex::new(Vec::new());
+     let write = |text: &str| written.lock().unwrap().push(text.to_owned());

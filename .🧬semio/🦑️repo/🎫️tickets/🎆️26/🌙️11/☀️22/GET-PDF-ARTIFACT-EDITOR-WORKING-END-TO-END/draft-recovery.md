@@ -1,0 +1,11 @@
+# Browser text draft recovery
+
+A blur-committed title could be lost on immediate reload because committing and persisting the document are asynchronous. Text and long-text inputs in attached browser-backed documents now keep bounded same-tab checkpoints under the stable document identity and authored target. The checkpoint remains until a reopened publication matches it; recovery waits for the tracked reopen and attachment readiness, compares the original base to the mounted value, and sends only matching drafts through the existing commit lane. Divergent drafts remain visible with the existing discard control. Disabled controls, passwords, non-text controls and unattached documents do not use checkpoints. Storage is limited to 32 entries of at most 65,536 characters; unavailable storage cannot block editing.
+
+Schema-defined scenarios cover matching base, already-published draft and divergent publication, checked with Ajv. The retained UI test covers a fresh owner before and after the document is marked ready. The focused DOM suite passed 139 of 141 tests; the two remaining spreadsheet completion tests expect SUM but select SUBTOTAL. Repository test-file and typecheck attempts exited 75 before running due to sealed kernel promotion; a direct registered Vitest runner was used through repo tools.
+
+The production-shell browser candidate passed immediate reload and five-second persistence for title edits in English and German. Saved PDF metadata was independently verified with PyMuPDF and pypdf. The three targeted recovery tests passed, including explicit discard of a divergent checkpoint. Full-project TypeScript checking was terminated by the host memory warden; scoped repo typecheck was blocked before execution by sealed-kernel promotion.
+
+Touched files: `🗣️Interpreter/💾️draft-checkpoint/{schema.json,cases.json,🟦️.ts}`, `🗣️Interpreter/✍️input-views/🟦️.tsx`, `🗣️Interpreter/🧭️local-document-owner/🟦️.ts`, `🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx`, `🏛️ShellHost/💽️browser-documents/🟦️.tsx`, and `🧪️tests/♿️editable-controls/🟦️.tsx` under the renderer engine, plus this evidence.
+
+The checkpoint is also removed when the input protocol refuses a draft with an explicit discard disposition. The recovery and refusal selection passed all nine tests after this adjustment.

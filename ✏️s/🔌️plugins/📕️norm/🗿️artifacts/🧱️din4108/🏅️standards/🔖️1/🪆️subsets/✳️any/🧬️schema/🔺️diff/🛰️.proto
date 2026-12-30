@@ -1,6 +1,6 @@
 // 🧬️ Din4108 diff
 syntax = "proto3";
-package semio.s.norm.din4108.diff;
+package semio.s.norm_energy.din4108.diff;
 
 message Din4108WindowRemoval {
   string id = 1;
@@ -283,8 +283,8 @@ message CaseRowPatch {
   optional string label_en = 1;
   optional string label_de = 2;
   optional string entry_id = 3;
-  CaseNumberDelta numbers = 4;
-  CaseTextDelta texts = 5;
+  optional CaseNumberDelta numbers = 4;
+  optional CaseTextDelta texts = 5;
 }
 
 message CaseRowRemoval {

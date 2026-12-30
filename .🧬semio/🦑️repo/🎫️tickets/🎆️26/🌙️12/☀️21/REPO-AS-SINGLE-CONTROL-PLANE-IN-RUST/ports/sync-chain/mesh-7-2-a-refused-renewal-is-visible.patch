@@ -1,0 +1,442 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📖️rules/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/📖️rules/🔣️.json
+@@ -1734,6 +1734,34 @@
+       }
+     }
+   },
++  "replica.mesh-renewal-refused": {
++    "area": "replica",
++    "owner": "fleet-mesh",
++    "severities": [
++      "warn"
++    ],
++    "data": [
++      "reason",
++      "installedVersion",
++      "ownVersion",
++      "directory"
++    ],
++    "title": {
++      "en": "The fleet mesh gate is not renewed: version {installedVersion} is installed, version {ownVersion} tried",
++      "de": "Das Tor des Flottennetzes wird nicht erneuert: Version {installedVersion} ist installiert, Version {ownVersion} hat es versucht"
++    },
++    "detail": {
++      "en": "The provisioning program of {directory} has version {ownVersion} and leaves the installed version {installedVersion} in place ({reason}). newer-installed: the running program is older than the installed gate; source-mismatch: its source does not match its record.",
++      "de": "Das Einrichtungsprogramm von {directory} hat die Version {ownVersion} und lässt die installierte Version {installedVersion} stehen ({reason}). newer-installed: das laufende Programm ist älter als das installierte Tor; source-mismatch: seine Quelle passt nicht zu ihrem Eintrag."
++    },
++    "fix": {
++      "kind": "manual",
++      "note": {
++        "en": "For newer-installed restart the replica daemon, so that the mesh sidecar runs the current code. For source-mismatch wait until the files have arrived; after a change raise the gate version and write the new record.",
++        "de": "Bei newer-installed den Replikat-Daemon neu starten, damit der Netz-Sidecar den aktuellen Code ausführt. Bei source-mismatch warten, bis die Dateien angekommen sind; nach einer Änderung die Torversion erhöhen und den neuen Eintrag schreiben."
++      }
++    }
++  },
+   "replica.mesh-roster-stale": {
+     "area": "replica",
+     "owner": "fleet-mesh",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🌊️replica/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🔎️probes/🌊️replica/🦀️.rs
+@@ -53,9 +53,9 @@
+     Some(MESH_SCHEMA.g("definitions").g("Policy").g("const").g("directory").g(platform).s().split(['/', '\\']).fold(std::path::PathBuf::from(home), |path, part| path.join(part)))
+ }
+ 
+-/// 🕸️ The mesh facts of this machine: provisioned (its `origin.json`), the age of the service report (`serve.json`), of the own roster entry in the store, why the service manager could not be asked (`service-unknown.json`), the keys of `keys.json` past `rotateDays` and the peers its last fresh published state could not reach.
++/// 🕸️ The mesh facts of this machine: provisioned (its `origin.json`), the age of the service report (`serve.json`), of the own roster entry in the store, why the service manager could not be asked (`service-unknown.json`), why the gate was last not renewed (`renewal-refused.json`), the keys of `keys.json` past `rotateDays` and the peers its last fresh published state could not reach.
+ pub fn mesh_facts(store: &Path, now: u64, env: &dyn Fn(&str) -> Option<String>, os: &str) -> Json {
+-    let Some(directory) = mesh_directory(env, os) else { return Json::obj().with("provisioned", Json::Bool(false)).with("directory", Json::str("-")).with("serveAgeSeconds", Json::Null).with("rosterAgeSeconds", Json::Null).with("overdueKeys", Json::Int(0)).with("unreachable", Json::arr([])).with("serviceUnknown", Json::Null) };
++    let Some(directory) = mesh_directory(env, os) else { return Json::obj().with("provisioned", Json::Bool(false)).with("directory", Json::str("-")).with("serveAgeSeconds", Json::Null).with("rosterAgeSeconds", Json::Null).with("overdueKeys", Json::Int(0)).with("unreachable", Json::arr([])).with("serviceUnknown", Json::Null).with("renewalRefused", Json::Null) };
+     let read = |path: &Path| std::fs::read_to_string(path).ok().and_then(|text| Json::parse(&text));
+     let age = |row: Option<Json>, key: &str| row.and_then(|row| row.g(key).as_f64()).map_or(Json::Null, |at| Json::Int(((now as f64 - at) / 1000.0).floor().max(0.0) as i64));
+     let origin = read(&directory.join("origin.json")).and_then(|row| row.g("originId").as_str().map(str::to_owned));
+@@ -65,7 +65,7 @@
+     let overdue = ["user", "host"].iter().flat_map(|kind| keys.g(kind).as_array().iter()).filter(|key| key.g("retiresMs").is_null() && now as f64 - key.g("createdMs").n() >= rotate + 86_400_000.0).count();
+     let state = origin.as_ref().and_then(|origin| read(&store.join("v1").join("origins").join(origin).join("mesh.json"))).filter(|row| now as f64 - row.g("wallMs").n() <= POLICY.g("mesh").g("stateStaleSeconds").n() * 1000.0);
+     let unreachable = state.map(|row| row.g("peers").entries().iter().filter(|(_, peer)| peer.g("reachable").as_bool() == Some(false)).map(|(name, _)| Json::str(name.clone())).collect::<Vec<_>>()).unwrap_or_default();
+-    Json::obj().with("provisioned", Json::Bool(origin.is_some())).with("directory", Json::str(directory.to_string_lossy())).with("serveAgeSeconds", age(read(&directory.join("serve.json")), "atMs")).with("rosterAgeSeconds", age(origin.as_ref().and_then(|origin| read(&mesh.join("roster").join(format!("{origin}.json")))), "wallMs")).with("overdueKeys", Json::Int(overdue as i64)).with("unreachable", Json::Arr(unreachable)).with("serviceUnknown", read(&directory.join("service-unknown.json")).map_or(Json::Null, |row| row.g("reason").clone()))
++    Json::obj().with("provisioned", Json::Bool(origin.is_some())).with("directory", Json::str(directory.to_string_lossy())).with("serveAgeSeconds", age(read(&directory.join("serve.json")), "atMs")).with("rosterAgeSeconds", age(origin.as_ref().and_then(|origin| read(&mesh.join("roster").join(format!("{origin}.json")))), "wallMs")).with("overdueKeys", Json::Int(overdue as i64)).with("unreachable", Json::Arr(unreachable)).with("serviceUnknown", read(&directory.join("service-unknown.json")).map_or(Json::Null, |row| row.g("reason").clone())).with("renewalRefused", read(&directory.join("renewal-refused.json")).map_or(Json::Null, |row| Json::obj().with("reason", row.g("reason").clone()).with("installedVersion", row.g("installedVersion").clone()).with("ownVersion", row.g("ownVersion").clone())))
+ }
+ 
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🌊️replica/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🌊️replica/🦀️.rs
+@@ -46,7 +46,7 @@
+     let now = 1_796_900_000_000u64;
+     let empty = mesh_facts(&store, now, &env, "macos");
+     assert_eq!(empty.g("provisioned").as_bool(), Some(false));
+-    assert!(empty.g("serveAgeSeconds").is_null() && empty.g("rosterAgeSeconds").is_null() && empty.g("serviceUnknown").is_null());
++    assert!(empty.g("serveAgeSeconds").is_null() && empty.g("rosterAgeSeconds").is_null() && empty.g("serviceUnknown").is_null() && empty.g("renewalRefused").is_null());
+     let write = |path: std::path::PathBuf, text: String| { std::fs::create_dir_all(path.parent().unwrap()).unwrap(); std::fs::write(path, text).unwrap(); };
+     write(directory.join("origin.json"), r#"{"version":1,"originId":"g1-a"}"#.into());
+     write(directory.join("serve.json"), format!(r#"{{"atMs":{}}}"#, now - 5_000));
+@@ -55,9 +55,11 @@
+     write(store.join("v1/fleet/mesh/roster/g1-a.json"), format!(r#"{{"wallMs":{}}}"#, now - 7_200_000));
+     write(store.join("v1/origins/g1-a/mesh.json"), format!(r#"{{"wallMs":{},"peers":{{"g1-b":{{"reachable":false}},"g1-c":{{"reachable":true}}}}}}"#, now - 60_000));
+     let facts = mesh_facts(&store, now, &env, "macos");
+-    assert_eq!(facts.pretty(), Json::obj().with("provisioned", Json::Bool(true)).with("directory", Json::str(directory.to_string_lossy())).with("serveAgeSeconds", Json::Int(5)).with("rosterAgeSeconds", Json::Int(7200)).with("overdueKeys", Json::Int(1)).with("unreachable", Json::arr([Json::str("g1-b")])).with("serviceUnknown", Json::Null).pretty());
++    assert_eq!(facts.pretty(), Json::obj().with("provisioned", Json::Bool(true)).with("directory", Json::str(directory.to_string_lossy())).with("serveAgeSeconds", Json::Int(5)).with("rosterAgeSeconds", Json::Int(7200)).with("overdueKeys", Json::Int(1)).with("unreachable", Json::arr([Json::str("g1-b")])).with("serviceUnknown", Json::Null).with("renewalRefused", Json::Null).pretty());
+     write(directory.join("service-unknown.json"), r#"{"version":1,"atMs":1,"reason":"launchctl print failed"}"#.into());
+     assert_eq!(mesh_facts(&store, now, &env, "macos").g("serviceUnknown").as_str(), Some("launchctl print failed"));
++    write(directory.join("renewal-refused.json"), r#"{"version":1,"atMs":1,"reason":"newer-installed","installedVersion":41,"ownVersion":40,"files":[]}"#.into());
++    assert_eq!(mesh_facts(&store, now, &env, "macos").g("renewalRefused").pretty(), Json::obj().with("reason", Json::str("newer-installed")).with("installedVersion", Json::Int(41)).with("ownVersion", Json::Int(40)).pretty());
+     let stale = mesh_facts(&store, now + 3_600_000, &env, "macos");
+     assert_eq!(stale.g("unreachable").as_array().len(), 0);
+     let home = |name: &str| (name == "HOME").then(|| "/h".to_owned());
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧪️tests/🧫️fixtures/🔣️.json
+@@ -4526,6 +4526,50 @@
+       }
+     },
+     {
++      "name": "mesh: a gate that an older program may not renew warns with both versions",
++      "ordered": false,
++      "facts": {
++        "version": 1,
++        "atMs": 1792545600000,
++        "platform": "darwin",
++        "probes": [],
++        "replica": {
++          "over": [],
++          "toolOutput": [],
++          "mesh": {
++            "provisioned": true,
++            "directory": "/Users/u/Library/Application Support/semio/fleet/mesh",
++            "serveAgeSeconds": 5,
++            "rosterAgeSeconds": 60,
++            "overdueKeys": 0,
++            "unreachable": [],
++            "renewalRefused": {
++              "reason": "newer-installed",
++              "installedVersion": 41,
++              "ownVersion": 40
++            }
++          }
++        }
++      },
++      "expect": {
++        "findings": [
++          [
++            "replica.mesh-renewal-refused",
++            "warn",
++            "mesh"
++          ]
++        ],
++        "waits": [],
++        "processes": [],
++        "verdict": "degraded",
++        "counts": {
++          "error": 0,
++          "warn": 1,
++          "info": 0
++        }
++      }
++    },
++    {
+       "name": "mesh: a silent service, a stale roster entry, an overdue key and unreachable peers warn; fresh values at the bounds minus one do not",
+       "ordered": false,
+       "facts": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧬️schema/🔣️.json
+@@ -1614,7 +1614,7 @@
+           }
+         },
+         "mesh": {
+-          "description": "The fleet SSH mesh of this machine: whether its mesh directory is provisioned, the age of the report of the mesh service, of the own roster entry in the store, the number of keys past their rotation, why the service manager could not be asked about the mesh service and the peers the own healer could not reach in its last published state (empty when that state is stale).",
++          "description": "The fleet SSH mesh of this machine: whether its mesh directory is provisioned, the age of the report of the mesh service, of the own roster entry in the store, the number of keys past their rotation, why the service manager could not be asked about the mesh service, why the gate was last not renewed and the peers the own healer could not reach in its last published state (empty when that state is stale).",
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+@@ -1626,6 +1626,29 @@
+             "unreachable"
+           ],
+           "properties": {
++            "renewalRefused": {
++              "type": [
++                "object",
++                "null"
++              ],
++              "additionalProperties": false,
++              "required": [
++                "reason",
++                "installedVersion",
++                "ownVersion"
++              ],
++              "properties": {
++                "reason": {
++                  "type": "string"
++                },
++                "installedVersion": {
++                  "type": "integer"
++                },
++                "ownVersion": {
++                  "type": "integer"
++                }
++              }
++            },
+             "serviceUnknown": {
+               "type": [
+                 "string",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧮️analysis/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️doctor/🧮️analysis/🦀️.rs
+@@ -348,6 +348,8 @@
+         if !mesh.is_null() {
+             let directory = mesh.g("directory").clone();
+             if !mesh.g("serviceUnknown").is_null() { sink.add("replica.mesh-service-unknown", "warn", "mesh", d(&[("reason", mesh.g("serviceUnknown").clone()), ("directory", directory.clone())]), None); }
++            let renewal = mesh.g("renewalRefused");
++            if !renewal.is_null() { sink.add("replica.mesh-renewal-refused", "warn", "mesh", d(&[("reason", renewal.g("reason").clone()), ("installedVersion", renewal.g("installedVersion").clone()), ("ownVersion", renewal.g("ownVersion").clone()), ("directory", directory.clone())]), None); }
+             if !mesh.g("provisioned").as_bool().unwrap_or(false) { sink.add("replica.mesh-unprovisioned", "info", "mesh", d(&[("directory", directory)]), None); } else {
+                 let age = |value: &Json, bound: f64| (value.is_null() || value.n() >= bound).then(|| if value.is_null() { t("-") } else { value.clone() });
+                 if let Some(seconds) = age(mesh.g("serveAgeSeconds"), mp.g("serveStaleSeconds").n()) { sink.add("replica.mesh-service-down", "warn", "mesh", d(&[("seconds", seconds), ("directory", directory)]), None); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗂️gate-sets/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗂️gate-sets/🟨️.d.mts
+@@ -10,6 +10,9 @@
+ export const gateSetPortsV1:GateSetPortsV1;
+ export function gateSetVersionV1(text:unknown):number;
+ export function gateSetDigestV1(rows:ReadonlyArray<GateSetRowV1>):string;
++export function gateSetRecordV1(rows:ReadonlyArray<GateSetRowV1>):{version:number;files:Record<string,string>};
++export function gateSetDifferenceV1(record:{files:Record<string,string>},rows:ReadonlyArray<GateSetRowV1>):string[];
++export function gateSetDraftV1(source:string,reader:string):GateSetRowV1[];
+ export function gateSetSourceV1(source:string,reader:string):GateSetRowV1[];
+ export function installedGateV1(directory:string):Readonly<{digest:string;folder:string;program:string}>|undefined;
+ export function installedGateVersionV1(directory:string):number;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗂️gate-sets/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗂️gate-sets/🟨️.mjs
+@@ -24,8 +24,23 @@
+  return hash.digest("hex").slice(0,gateSetLayoutV1.digestCharacters);
+ };
+ 
+-/** 📖️ The files of the set a mesh source folder gives: the program with its schema import rewritten to the installed schema, the schema, the statfs reader of `reader` and the import closure. Throws while a file is missing. */
++/** 🧾️ The record of a set: its gate version and the sha256 of every installed file. A source folder keeps the record of its own set in `🧬️schema/🔢️gate-set.json`; the entry is covered by it, because the module that writes the entry is one of the files. */
++export const gateSetRecordV1=rows=>({version:gateSetVersionV1(rows.find(row=>row.path===gateSetLayoutV1.program)?.text),files:Object.fromEntries([...rows].sort((left,right)=>left.path<right.path?-1:1).map(row=>[row.path,createHash("sha256").update(row.text).digest("hex")]))});
++
++/** 🔍️ The installed files in which `rows` differ from `record`: changed, added or missing. */
++export const gateSetDifferenceV1=(record,rows)=>{const own=gateSetRecordV1(rows).files;return [...new Set([...Object.keys(record.files),...Object.keys(own)])].filter(path=>record.files[path]!==own[path]).sort();};
++
++/** 📖️ The files of the set a mesh source folder gives: the program with its schema import rewritten to the installed schema, the schema, the statfs reader of `reader` and the import closure. Throws while a file is missing, and while the files are not those the source records (it is still arriving, was changed without a higher version or has no record): the error then names them in `files`. */
+ export function gateSetSourceV1(source,reader){
++ const rows=gateSetDraftV1(source,reader),name="🧬️schema/🔢️gate-set.json";
++ let record;try{record=JSON.parse(readFileSync(join(source,...name.split("/")),"utf8"));}catch(error){if(error?.code!=="ENOENT"&&!(error instanceof SyntaxError))throw error;}
++ const files=record===undefined?[name]:gateSetDifferenceV1(record,rows);
++ if(files.length>0)throw Object.assign(Error(`the mesh source does not match its record: ${files.join(", ")}`),{code:"gate-set-mismatch",files,version:gateSetVersionV1(rows[0].text)});
++ return rows;
++}
++
++/** 📝️ The files of a mesh source as they are, before they are held against its record: what a new record is written from. */
++export function gateSetDraftV1(source,reader){
+  const program=readFileSync(join(source,"🟨️.mjs"),"utf8"),schema=JSON.parse(readFileSync(join(source,"🧬️schema","🔣️.json"),"utf8"));
+  return [{path:gateSetLayoutV1.program,text:program.replace('"./🧬️schema/🔣️.json"',`"./${gateSetLayoutV1.schema}"`)},{path:gateSetLayoutV1.schema,text:`${JSON.stringify(schema,null,1)}\n`},{path:"💽️statfs/🟨️.mjs",text:readFileSync(reader,"utf8")},...gateClosureRowsV1(source,program)];
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗂️gate-sets/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🗂️gate-sets/🧪️tests/🟦️.ts
+@@ -1,11 +1,12 @@
+ import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
+ import {spawn,spawnSync} from "node:child_process";
+-import {chmodSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {compileJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import {meshEnrolFactsV1,meshLaunchScriptsV1,meshPolicyV1,meshSchemaV1} from "../../🟨️.mjs";
+-import {gateSetDigestV1,gateSetEntryV1,gateSetHoldsV1,gateSetLayoutV1,gateSetPortsV1,gateSetRetryV1,gateSetRowsV1,gateSetVersionV1,installGateSetV1,installedGateV1,installedGateVersionV1,markGateUseV1,sweepGateSetsV1} from "../🟨️.mjs";
++import {meshEnrolFactsV1,meshGateVersionV1,meshInstallLocalGateV1,meshLaunchScriptsV1,meshPolicyV1,meshSchemaV1} from "../../🟨️.mjs";
++import {statfsReaderFileV1} from "../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/🟨️.mjs";
++import {gateSetDifferenceV1,gateSetDigestV1,gateSetDraftV1,gateSetEntryV1,gateSetHoldsV1,gateSetLayoutV1,gateSetPortsV1,gateSetRecordV1,gateSetRetryV1,gateSetRowsV1,gateSetVersionV1,installGateSetV1,installedGateV1,installedGateVersionV1,markGateUseV1,sweepGateSetsV1} from "../🟨️.mjs";
+ import {meshEnsureGateVersionV1} from "../../🛰️ensure/🟨️.mjs";
+ import {healGateClosureV1} from "../../🧩️gate-closure/🟨️.mjs";
+ import fixture from "./🧫️fixtures/🔣️.json";
+@@ -228,3 +229,47 @@
+  expect(installGateSetV1(directory,rows).action).toBe("current");
+  expect(installGateSetV1(directory,gate("older",0)).action).toBe("newer-kept");
+ });
++
++const mesh=join(import.meta.dir,"..",".."),recordFile=join(mesh,"🧬️schema","🔢️gate-set.json");
++
++/** 🔢️ A machine compares only versions, so a change of any installed file under the version it already has never arrives, or two machines run different gates under one number.
++ * @see ../../🧬️schema/🔢️gate-set.json */
++test("every installed file is the one recorded for the gate version",()=>{
++ const record=JSON.parse(readFileSync(recordFile,"utf8"));
++ expect(compileJsonSchemaSubset({$ref:"#/definitions/GateSetRecord"},meshSchemaV1).validate(record).length).toBe(0);
++ const rows=gateSetDraftV1(mesh,statfsReaderFileV1),current=gateSetRecordV1(rows),changed=gateSetDifferenceV1(record,rows);
++ const advice=`changed: ${changed.join(", ")}. EN: raise meshGateVersionV1 and Policy.gateVersion, then write the record below into 🧬️schema/🔢️gate-set.json. DE: meshGateVersionV1 und Policy.gateVersion erhöhen, dann den folgenden Eintrag in 🧬️schema/🔢️gate-set.json schreiben.\n${JSON.stringify(current,null,1)}`;
++ expect(changed,advice).toEqual([]);
++ expect([record.version,(meshPolicyV1 as unknown as {gateVersion:number}).gateVersion],advice).toEqual([meshGateVersionV1,meshGateVersionV1]);
++ const program='import sys,json,hashlib\nprint(json.dumps({r["path"]:hashlib.sha256(r["text"].encode("utf-8")).hexdigest() for r in json.load(sys.stdin)}))\n';
++ expect(JSON.parse(spawnSync(Bun.which("python3")??Bun.which("python")!,["-I","-c",program],{input:JSON.stringify(rows),encoding:"utf8"}).stdout)).toEqual(record.files);
++});
++
++test("a refused renewal is said once per change, recorded while it lasts and removed by the next renewal",()=>{
++ const directory=temporary(),source=temporary(),file=join(directory,"renewal-refused.json");cpSync(mesh,source,{recursive:true});
++ const renew=()=>meshInstallLocalGateV1(directory,source,7),record=()=>JSON.parse(readFileSync(file,"utf8")),valid=()=>compileJsonSchemaSubset({$ref:"#/definitions/RenewalRefused"},meshSchemaV1).validate(record()).length;
++ expect(renew()).toEqual({switched:true});expect(existsSync(file)).toBe(false);
++ const gate=installedGateV1(directory)!,program=readFileSync(gate.program,"utf8");
++ writeFileSync(gate.program,program.replace(/export const meshGateVersionV1=\d+;/u,`export const meshGateVersionV1=${meshGateVersionV1+1};`));
++ const first=renew();
++ expect([first.switched,first.notice?.key]).toEqual([false,"mesh.renewal-newer-installed"]);
++ for(const text of [first.notice!.en,first.notice!.de])expect(text).toContain(String(meshGateVersionV1+1));
++ expect(record()).toEqual({version:1,atMs:7,reason:"newer-installed",installedVersion:meshGateVersionV1+1,ownVersion:meshGateVersionV1,files:[]});expect(valid()).toBe(0);
++ expect(meshInstallLocalGateV1(directory,source,9)).toEqual({switched:false});expect(record().atMs).toBe(7);
++ expect(meshInstallLocalGateV1(directory,temporary())).toEqual({switched:false});expect(existsSync(file),"an installed copy says nothing about the refusal").toBe(true);
++ writeFileSync(gate.program,program);writeFileSync(join(source,"🧹️build-outputs","🟨️.mjs"),`${readFileSync(join(source,"🧹️build-outputs","🟨️.mjs"),"utf8")}\n`);
++ const second=renew();
++ expect(second.notice?.key).toBe("mesh.renewal-source-mismatch");expect(second.notice!.en).toContain("🧹️build-outputs/🟨️.mjs");expect(valid()).toBe(0);
++ expect(installedGateV1(directory)!.digest).toBe(gate.digest);expect(renew()).toEqual({switched:false});
++ cpSync(join(mesh,"🧹️build-outputs","🟨️.mjs"),join(source,"🧹️build-outputs","🟨️.mjs"));
++ expect(renew()).toEqual({switched:false});expect(existsSync(file)).toBe(false);
++});
++
++test("a mesh source without its record, or with one that does not parse, is not installed",()=>{
++ const source=temporary(),directory=temporary(),record=join(source,"🧬️schema","🔢️gate-set.json");cpSync(mesh,source,{recursive:true});
++ for(const damage of [()=>rmSync(record),()=>writeFileSync(record,"{")]){
++  damage();
++  const refused=meshInstallLocalGateV1(directory,source);
++  expect([refused.switched,refused.notice?.key]).toEqual([false,"mesh.renewal-source-mismatch"]);expect(refused.notice!.en).toContain("🔢️gate-set.json");expect(installedGateV1(directory)).toBeUndefined();
++ }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+@@ -76,7 +76,7 @@
+ /** 🛎️ Installs the service definition; answers the notice when it changed something. */
+ export function meshInstallServiceV1(directory: string, platform?: MeshPlatformV1): MeshRowV1 | undefined;
+ /** 📥️ Installs this gate locally with its import closure; false when a newer gate is installed. */
+-export function meshInstallLocalGateV1(directory: string): boolean;
++export function meshInstallLocalGateV1(directory: string, source?: string, nowMs?: number): Readonly<{ switched: boolean; notice?: Readonly<{ key: string; params: Readonly<Record<string, string>>; en: string; de: string }> }>;
+ /** 🧱️ Provisions the mesh of this machine. */
+ export function meshProvisionV1(input: MeshRowV1): MeshRowV1 & Readonly<{ roster: readonly MeshRowV1[] }>;
+ /** 📞️ Calls a peer over ssh. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -14,7 +14,7 @@
+ import {holderAliveV1,holderBornByV1,holderOfLockV1} from "./🫀️holder/🟨️.mjs";
+ import {lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1} from "./🧺️lost/🟨️.mjs";
+ import {gateClosureV1,healGateClosureV1} from "./🧩️gate-closure/🟨️.mjs";
+-import {gateSetEnteredV1,gateSetEntryV1,gateSetSourceV1,gateSetVersionV1,installGateSetV1,installedGateV1,markGateUseV1,sweepGateSetsV1} from "./🗂️gate-sets/🟨️.mjs";
++import {gateSetEnteredV1,gateSetEntryV1,gateSetSourceV1,gateSetVersionV1,installGateSetV1,installedGateV1,installedGateVersionV1,markGateUseV1,sweepGateSetsV1} from "./🗂️gate-sets/🟨️.mjs";
+ import {serviceReportV1} from "./🩺️service/🟨️.mjs";
+ import {mountsBelowV1,mountStateV1} from "./🗻️mount-table/🟨️.mjs";
+ import {meshAddressUnionV1,meshBannerOkV1,meshClosureMissingPathsV1,meshConnectTimeoutV1,meshEnrolPlanV1,meshEntryAdmittedV1,meshEntryBodyV1,meshEntrySignV1,meshEntryVerifyV1,meshProbeNextV1,meshReachCauseV1,meshReachMatrixV1,meshSelfCheckStepV1,meshServicePriorityV1} from "./🧭️reach/🟨️.mjs";
+@@ -212,7 +212,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=47;
++export const meshGateVersionV1=48;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=gateSetVersionV1;
+@@ -483,13 +483,27 @@
+  return notices;
+ }
+ 
+-/** 📥️ Installs this gate with its import closure as one set, switches to it (the entry `mesh.mjs` with it) and removes sets that are no longer kept; preserves any newer installed version. An installed copy has no source to install from. Answers whether anything was installed. */
+-export function meshInstallLocalGateV1(directory){
+- if(!existsSync(join(here,"🧬️schema","🔣️.json")))return false;
+- const outcome=installGateSetV1(directory,gateSetSourceV1(here,statfsReaderFileV1));
+- if(outcome.action==="newer-kept")return false;
++/** 📥️ Installs this gate with its import closure as one set, switches to it (the entry `mesh.mjs` with it) and removes sets that are no longer kept. A newer installed version is never replaced, and a source that does not match its record is not installed: both are refusals, kept in `<mesh>/renewal-refused.json` while they last. An installed copy has no source to install from. Answers whether anything was installed and, when a refusal is new or differs from the recorded one, its notice. */
++export function meshInstallLocalGateV1(directory,source=here,nowMs=Date.now()){
++ if(!existsSync(join(source,"🧬️schema","🔣️.json")))return {switched:false};
++ let outcome,refused;
++ try{
++  outcome=installGateSetV1(directory,gateSetSourceV1(source,statfsReaderFileV1));
++  if(outcome.action==="newer-kept")refused={reason:"newer-installed",installedVersion:outcome.installedVersion,ownVersion:outcome.version,files:[]};
++ }catch(error){
++  if(error?.code!=="gate-set-mismatch")throw error;
++  refused={reason:"source-mismatch",installedVersion:installedGateVersionV1(directory),ownVersion:error.version,files:error.files};
++ }
++ const file=join(directory,"renewal-refused.json");
++ if(refused!==undefined){
++  const {atMs,version,...held}=readJson(file)??{};
++  if(JSON.stringify(held)===JSON.stringify(refused))return {switched:false};
++  writeAtomic(file,`${JSON.stringify({version:1,atMs:nowMs,...refused})}\n`);
++  return {switched:false,notice:meshNoticeV1(`mesh.renewal-${refused.reason}`,{installed:String(refused.installedVersion),own:String(refused.ownVersion),files:refused.files.join(", ")})};
++ }
++ rmSync(file,{force:true});
+  sweepGateSetsV1(directory);
+- return outcome.action==="installed";
++ return {switched:outcome.action==="installed"};
+ }
+ 
+ /** 🧭️ One provisioning round of the mesh on this machine (the sidecar runs it every `provisionMilliseconds`): keys (made, rotated, revoked keys replaced), the own roster entry (sequence grows with every change, refreshed at least every ten rounds), `authorized_keys`, `known_hosts`, the sshd configuration, the copy of this runtime and the launch scripts in the mesh directory, and the OS service. Returns what it did. */
+@@ -511,7 +525,7 @@
+  writeIfChanged(join(directory,"authorized_keys"),authorized,0o600);writeIfChanged(join(directory,"known_hosts"),known,0o600);
+  for(const [name,text] of Object.entries(meshLaunchScriptsV1()))writeIfChanged(join(directory,name),text,0o755);
+  {const healed=meshClosureHealV1({directory,source:here});if(healed.action==="healed")notices.push(meshNoticeV1("mesh.closure-healed",{origin:input.originId,count:String(healed.installed.length),files:healed.installed.join(", ")}));else if(healed.action==="source-incomplete")notices.push(meshNoticeV1("mesh.closure-incomplete",{origin:input.originId}));}
+- meshInstallLocalGateV1(directory);
++ {const {notice}=meshInstallLocalGateV1(directory);if(notice!==undefined)notices.push(notice);}
+  writeIfChanged(join(directory,"runtime"),process.execPath);
+  writeIfChanged(join(directory,"origin.json"),`${JSON.stringify({version:1,originId:input.originId,storeRoot:input.storeRoot,worktree:input.worktree??null,source:existsSync(join(here,"🧬️schema","🔣️.json"))?here:readJson(join(directory,"origin.json"))?.source??null})}\n`);
+  for(const key of user.keys)try{chmodSync(join(directory,key.file),0o600);}catch{}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔢️gate-set.json
+@@ -0,0 +1,22 @@
++{
++ "version": 48,
++ "files": {
++  "mesh-schema.json": "f708ce5d6b034d07dab712f3f3a7e21c916c81522eb7f9259e7d97df7026ff04",
++  "mesh.mjs": "b4121c6b98ef09228c56b7dd977587a33a980c554ec7d8d4272d557c55f13064",
++  "💽️statfs/🟨️.mjs": "8ebad2183e6b0f8eb55f4aaf9e0db1e1ba4605b6bbe18954fede16f6a0e64e68",
++  "🔌️commands/🟨️.mjs": "ff236fa17ae575f796b6346e9a5f0fabbf16f74a157471c2a4d6eb0a30958a15",
++  "🔎️holder-census/🟨️.mjs": "17e158ec7714630a95d49aa5c0e9f36c54f48e5c40ee36ff59aeeed07336c164",
++  "🔭️census/🟨️.mjs": "ed1b6f5b628adad8b20cb4f118cb9658c92810ec953f96be47fe0759e1bc80af",
++  "🗂️gate-sets/🟨️.mjs": "bf956d7a06b62070e161bc3212ac9ae89a8276817e5b32d2d54ed40ac670cab9",
++  "🗻️mount-table/🟨️.mjs": "51db14fb9baadab6d7e96fd3d74d313fbed09c09358f376a46d6e70f51a4f140",
++  "🚨️emergency/🟨️.mjs": "048bf9a58c5bab1c23d925c7cd477ef7c22c9e8bcbf96131833c51585f053c4b",
++  "🚨️emergency/🧽️reclaim/🟨️.mjs": "282f9c219a9e35ab57004c75952cde513084b9c6bcbca3b69badf7fd6b29fd45",
++  "🛡️detach/🟨️.mjs": "699fe126132b7203a925ebd3af5966a2afe3be0c20a676b282a9fd6489c513f8",
++  "🧩️gate-closure/🟨️.mjs": "ebc92f3a6594da4546fd668dd5bae5dda371e980c4d8f2b2a87cb239457313eb",
++  "🧭️reach/🟨️.mjs": "f13569e28da91671701ec3e2b929fee5fc20a505544786a8a7a495ec0a75ecb9",
++  "🧹️build-outputs/🟨️.mjs": "07e5b85f9852a3e5057ac52faa4ea75312d26c4db2d97a112a101681e460053e",
++  "🧺️lost/🟨️.mjs": "2bcc2fdbf25aea4f0a677e208eb7245e376780d6825e63032e0a2194bb636098",
++  "🩺️service/🟨️.mjs": "efe39f20976dcaae9e7428f47f0df973bbb22b9cff25a0fd90c50a11453dffcd",
++  "🫀️holder/🟨️.mjs": "94a88da604d754b1001ec4e828641d1f406c1cd8fbdc03518bc2d6321204fc82"
++ }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -46,6 +46,20 @@
+     "service"
+    ]
+   },
++  "GateSetRecord": {
++   "description": "EN: The record of the installed gate set beside its version (`🔢️gate-set.json`): the gate version and the sha256 of every installed file. A source that differs from it, or has none, is not installed. DE: Der Eintrag zum installierten Tor-Satz neben seiner Version (`🔢️gate-set.json`): die Torversion und die sha256 jeder installierten Datei. Eine abweichende Quelle oder eine ohne Eintrag wird nicht installiert.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["version", "files"],
++   "properties": {"version": {"type": "integer", "minimum": 1}, "files": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}}
++  },
++  "RenewalRefused": {
++   "description": "EN: Why the gate of this machine was last not renewed (`<mesh>/renewal-refused.json`), kept while the refusal lasts; the doctor reports it. DE: Warum das Tor dieser Maschine zuletzt nicht erneuert wurde (`<mesh>/renewal-refused.json`), solange die Ablehnung besteht; der Doktor meldet sie.",
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["version", "atMs", "reason", "installedVersion", "ownVersion", "files"],
++   "properties": {"version": {"const": 1}, "atMs": {"type": "integer"}, "reason": {"enum": ["newer-installed", "source-mismatch"]}, "installedVersion": {"type": "integer"}, "ownVersion": {"type": "integer"}, "files": {"type": "array", "items": {"type": "string"}}}
++  },
+   "GateSetFixture": {
+    "description": "EN: The cases of the installed gate sets: the name of a set of files, and which superseded sets (numbered from the newest) a sweep removes; `age` is the time in milliseconds since the set was superseded, null when no sweep has seen it yet; a `set` of a mark is null when the record cannot be read. DE: Die Fälle der installierten Tor-Sätze: der Name eines Satzes von Dateien und welche abgelösten Sätze (vom neuesten an nummeriert) eine Aufräumrunde entfernt; `age` ist die Zeit in Millisekunden seit der Ablösung, null, wenn noch keine Runde ihn gesehen hat; `set` einer Marke ist null, wenn sich der Eintrag nicht lesen lässt.",
+    "type": "object",
+@@ -60,8 +74,9 @@
+   "Policy": {
+    "description": "EN: The mesh policy. `signals` the rule of every signal the gate sends: no pid below `minimumPid` (0, 1 and negative numbers: `kill(-1)` is every process of the user), never the gate itself or its parent except to continue them, a whole group only for a pid that leads it and never the gate's own group; `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+    "const": {
+-    "gateVersion": 47,
++    "gateVersion": 48,
+     "signals": {"minimumPid": 2},
++    "sets": {"program": "mesh.mjs", "schema": "mesh-schema.json", "directory": "sets", "pointer": "current", "users": "users", "digestCharacters": 16, "kept": 2, "keptMilliseconds": 86400000},
+     "sets": {"program": "mesh.mjs", "schema": "mesh-schema.json", "directory": "sets", "pointer": "current", "users": "users", "digestCharacters": 16, "kept": 2, "keptMilliseconds": 86400000},
+     "adoptLease": {
+      "prefix": ".lease-",
+@@ -2720,6 +2735,14 @@
+      "en": "The gate of {origin} lacks imported files and the synced tree cannot supply them yet.",
+      "de": "Dem Tor von {origin} fehlen importierte Dateien und der synchronisierte Baum kann sie noch nicht liefern."
+     },
++    "mesh.renewal-newer-installed": {
++     "en": "The gate of this machine was not renewed: version {installed} is installed and this program is the older version {own}. Restart the mesh sidecar (the replica daemon) so that it runs the current code.",
++     "de": "Das Tor dieser Maschine wurde nicht erneuert: Version {installed} ist installiert, dieses Programm ist die ältere Version {own}. Den Netz-Sidecar (den Replikat-Daemon) neu starten, damit er den aktuellen Code ausführt."
++    },
++    "mesh.renewal-source-mismatch": {
++     "en": "The gate of this machine was not renewed: the source of version {own} does not match its record ({files}), version {installed} stays. Wait until the files have arrived; a change needs a higher gate version and a new record.",
++     "de": "Das Tor dieser Maschine wurde nicht erneuert: die Quelle der Version {own} passt nicht zu ihrem Eintrag ({files}), Version {installed} bleibt. Warten, bis die Dateien angekommen sind; eine Änderung braucht eine höhere Torversion und einen neuen Eintrag."
++    },
+     "mesh.selfcheck-restart-sshd": {
+      "en": "The own listener of {origin} gave no ssh banner on loopback; its sshd is restarted.",
+      "de": "Der eigene Listener von {origin} lieferte auf Loopback kein SSH-Banner; sein sshd wird neu gestartet."

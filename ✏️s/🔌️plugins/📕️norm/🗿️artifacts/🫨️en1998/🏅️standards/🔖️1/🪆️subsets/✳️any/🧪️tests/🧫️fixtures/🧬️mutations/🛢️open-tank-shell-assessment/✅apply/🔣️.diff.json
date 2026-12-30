@@ -129,7 +129,19 @@
   },
   "tankShellAssessments": {
     "removed": [],
-    "inserted": [],
+    "inserted": [
+      {
+        "index": 0,
+        "row": {
+          "id": "assessment-1",
+          "tankId": "tk-1",
+          "scope": "cylindrical-steel",
+          "heightM": 8.0,
+          "rosterSource": "as-built drawing",
+          "sections": []
+        }
+      }
+    ],
     "moved": [],
     "modified": []
   }

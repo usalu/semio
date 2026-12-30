@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Localized BIM typed entry vectors",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "locale",
+      "text",
+      "canonical",
+      "entry",
+      "values"
+    ],
+    "properties": {
+      "locale": {
+        "enum": [
+          "de",
+          "en"
+        ]
+      },
+      "text": {
+        "type": "string"
+      },
+      "canonical": {
+        "type": "string"
+      },
+      "entry": {
+        "enum": [
+          "length",
+          "absolute",
+          "relative",
+          "polar",
+          "invalid"
+        ]
+      },
+      "values": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "maxItems": 2
+      }
+    }
+  }
+}

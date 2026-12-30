@@ -1,0 +1,5 @@
+# XLSX browser payload on the old Pages receipt
+
+The streamed accounting in `20261229T122423259Z-29680-ufy5xg` verified the packed contents and decoded digest against the receipt. The December 25 Pages XLSX prototype core is 182,883,497 decoded bytes in a 27,734,128-byte gzip split across four files. The code section is 170,441,407 bytes and its data section is 11,401,067 bytes. The two custom sections have 423 payload bytes together. Debug or name section stripping cannot materially reduce this measured core.
+
+The current release component driver already declares transpile, Binaryen optimization, probe and publication. Source inspection of the prepared site confirms the frozen Original and component Cargo selector both use the release profile. The release driver configuration uses `wasm-opt -Oz` and `--low-memory-unused`, with the optimization stage controlled by its declared policy. The current .gz.bin core loader uses streamed decompression and WebAssembly.compileStreaming. These are source attributes. Import and compilation performance and the actual new core size remain unverified until the managed candidate can be built.

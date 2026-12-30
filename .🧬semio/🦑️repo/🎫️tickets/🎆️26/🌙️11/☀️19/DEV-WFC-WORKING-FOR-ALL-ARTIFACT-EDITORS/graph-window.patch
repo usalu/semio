@@ -1,0 +1,569 @@
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs	2026-12-27 14:26:25
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs	2026-12-27 14:26:25
+@@ -45,6 +45,8 @@
+ /// 🔌️ The single in/out port pair every slot node carries.
+ pub const WFC_GRAPH_PORT_IN: &str = "adjacent-in";
+ pub const WFC_GRAPH_PORT_OUT: &str = "adjacent-out";
++/// 🔀️ Adjacency is no dataflow: the canvas draws every wire, rings and shared inputs included.
++pub const WFC_GRAPH_CAPABILITIES: &str = r#"{"wiring":"free"}"#;
+ //#endregion 🔖️Constants
+ 
+ //#region 🔖️View
+@@ -316,6 +318,7 @@
+     let (selection, granularity) = graph_selection(view, &overlay.selection);
+     NodeGraphScene {
+         editable: Some(true),
++        capabilities_json: Some(WFC_GRAPH_CAPABILITIES.into()),
+         interaction_domain: Some(NodeGraphInteractionDomain { id: domain.into(), node_target_prefix: "slot:".into(), edge_target_prefix: "edge:".into(), handle_target_prefix: "handle:".into() }),
+         selection,
+         selection_granularity: granularity.map(str::to_string),
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs	2026-12-27 14:26:25
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️graph/🦀️.rs	2026-12-27 14:26:25
+@@ -49,6 +49,8 @@
+ /// 🔌️ The single in/out port pair every slot node carries.
+ pub const WFC_GRAPH_PORT_IN: &str = "adjacent-in";
+ pub const WFC_GRAPH_PORT_OUT: &str = "adjacent-out";
++/// 🔀️ Adjacency is no dataflow: the canvas draws every wire, rings and shared inputs included.
++pub const WFC_GRAPH_CAPABILITIES: &str = r#"{"wiring":"free"}"#;
+ //#endregion 🔖️Constants
+ 
+ //#region 🔖️View
+@@ -344,7 +346,7 @@
+     let scene = scene_surface(
+         WFC_GRAPH_SURFACE,
+         semio_ui_contract::SurfaceKind::NodeGraph,
+-        &NodeGraphScene { editable: Some(true), selection: picked("slot:"), highlighted: picked("edge:"), interaction_domain: Some(domain), status_json: status_json(run, locale), ..NodeGraphScene::base(nodes, edges, viewport) },
++        &NodeGraphScene { editable: Some(true), capabilities_json: Some(WFC_GRAPH_CAPABILITIES.into()), selection: picked("slot:"), highlighted: picked("edge:"), interaction_domain: Some(domain), status_json: status_json(run, locale), ..NodeGraphScene::base(nodes, edges, viewport) },
+         semio_plugin::surface_name(locale, "Slot graph", "Slot-Graph"),
+         None,
+     )?;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🏗️engine-state-and-close/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🏗️engine-state-and-close/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🏗️engine-state-and-close/🦀️.rs	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🏗️engine-state-and-close/🦀️.rs	2026-12-27 14:26:25
+@@ -26,6 +26,8 @@
+     pub edges: HistoryFoldIndex<EdgeId, GraphEdge<P::Endpoint>>,
+     pub edge_semantics: HistoryFoldIndex<EdgeId, ElementSemantics>,
+     pub enforce_acyclic: bool,
++    /// 🔀️ Lets any number of wires enter one input port; otherwise a new wire takes the place of the old one.
++    pub shared_inputs: bool,
+     pub events: Vec<BoardEvent>,
+     pub handles: HistoryFoldIndex<HandleId, Handle>,
+     pub hover: Option<u64>,
+@@ -72,6 +74,7 @@
+             edges: HistoryFoldIndex::new(),
+             edge_semantics: HistoryFoldIndex::new(),
+             enforce_acyclic: false,
++            shared_inputs: false,
+             events: Vec::new(),
+             handles: HistoryFoldIndex::new(),
+             hover: None,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🔗️engine-connection-and-hit-test/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🔗️engine-connection-and-hit-test/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🔗️engine-connection-and-hit-test/🦀️.rs	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🔗️engine-connection-and-hit-test/🦀️.rs	2026-12-27 14:26:25
+@@ -56,13 +56,13 @@
+         if self.edges.values().any(|e| Some(e.id) != reconnecting && P::endpoint_as_u64(e.source) == source_hid && P::endpoint_as_u64(e.target) == target_hid) {
+             return false;
+         }
+-        if !allow_target_replace && self.edges.values().any(|e| Some(e.id) != reconnecting && P::endpoint_as_u64(e.target) == target_hid) {
++        if !allow_target_replace && !self.shared_inputs && self.edges.values().any(|e| Some(e.id) != reconnecting && P::endpoint_as_u64(e.target) == target_hid) {
+             return false;
+         }
+         if self.enforce_acyclic {
+             let src_node = source_handle.node_id;
+             let tgt_node = target_handle.node_id;
+-            let excluding = reconnecting.or_else(|| if allow_target_replace { self.displaced_incoming_edge(target_hid, reconnecting) } else { None });
++            let excluding = reconnecting.or_else(|| if allow_target_replace && !self.shared_inputs { self.displaced_incoming_edge(target_hid, reconnecting) } else { None });
+             if self.would_create_cycle_between_nodes(src_node, tgt_node, excluding) {
+                 return false;
+             }
+@@ -130,7 +130,7 @@
+             self.next_edge_id += 1;
+             id
+         });
+-        if let Some(old_id) = reconnecting.or_else(|| self.incoming_edge_for_handle(target_hid)) {
++        if let Some(old_id) = reconnecting.or_else(|| if self.shared_inputs { None } else { self.incoming_edge_for_handle(target_hid) }) {
+             self.remove_edge(old_id);
+         }
+         let (Some(src_ep), Some(tgt_ep)) = (P::try_handle_endpoint(source_hid), P::try_handle_endpoint(target_hid)) else {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🕸️graph/🔁️engine-sync/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🕸️graph/🔁️engine-sync/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🕸️graph/🔁️engine-sync/🦀️.rs	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🕸️graph/🔁️engine-sync/🦀️.rs	2026-12-27 14:26:25
+@@ -6,7 +6,9 @@
+ impl DagGraphState {
+     /// 🧽️ Drops everything the engine and the indices hold, so the next sync builds them anew.
+     pub(super) fn forget_engine(&mut self) {
++        let shared_inputs = self.engine.shared_inputs;
+         self.engine = DagBoardEngine::new();
++        self.engine.shared_inputs = shared_inputs;
+         self.node_id_map.clear();
+         self.handle_key_map.clear();
+         self.handle_port_shape.clear();
+@@ -19,11 +21,19 @@
+         self.scene.count(|held| *held = work);
+     }
+ 
++    /// 🔀️ Declares whether wires may close a loop and share an input port; a graph that is no dataflow draws every wire it has.
++    pub fn set_free_wiring(&mut self, free: bool) {
++        if self.engine.shared_inputs != free {
++            self.engine.shared_inputs = free;
++            self.sync_engine();
++        }
++    }
++
+     /// 🔁️ Writes the difference between the snapshot and what the engine holds; a node or wire that did not change is left alone.
+     pub fn sync_engine(&mut self) {
+         self.clear_hover_ports();
+         self.unscope_hits();
+-        self.engine.enforce_acyclic = true;
++        self.engine.enforce_acyclic = !self.engine.shared_inputs;
+         self.scene.epoch += 1;
+         let epoch = self.scene.epoch;
+         let mut next = self.scene.next_id.max(1);
+@@ -204,7 +214,7 @@
+ 
+     fn sync_wires(&mut self, epoch: u64, mut next: u64, mut unclaimed: HashMap<String, EdgeId>, touched: &HashSet<NodeId>) -> (Vec<EdgeId>, u64) {
+         let existing: Vec<(String, String)> = self.host_snapshot.edges.iter().map(|edge| (dag_port_endpoint_parts(&edge.source).0, dag_port_endpoint_parts(&edge.target).0)).collect();
+-        let acyclic = acyclic_endpoints(&existing);
++        let every_wire = self.engine.shared_inputs || acyclic_endpoints(&existing);
+         let mut refiled = Vec::new();
+         self.edge_engine_ids.clear();
+         self.edge_engine_ids.resize(self.host_snapshot.edges.len(), None);
+@@ -212,7 +222,7 @@
+             let edge = &self.host_snapshot.edges[index];
+             let (source_node, source_port) = dag_port_endpoint_parts(&edge.source);
+             let (target_node, target_port) = dag_port_endpoint_parts(&edge.target);
+-            if !acyclic && would_create_cycle(&existing, &source_node, &target_node) {
++            if !every_wire && would_create_cycle(&existing, &source_node, &target_node) {
+                 continue;
+             }
+             let (Some((from, source)), Some((to, target))) = (self.port_handle(&source_node, false, &source_port), self.port_handle(&target_node, true, &target_port)) else {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts	2026-12-27 14:26:25
+@@ -1,7 +1,7 @@
+ /** 🖍️ Canvas2dHost layer paint: the JSON layer record, the layer colours and bounds, the rounded and bounds layer drawing, the board colour reader and the infinite grid. */
+ import { type CanvasSceneNode } from "../🎨️paint/🟦️.ts";
+ import { STYLING_METRICS, STYLING_STROKES } from "@semio-tech/ui-styling";
+-import { activeCanvasPalettes } from "../🖋️ink/🟦️.ts";
++import { activeCanvasPalettes, type CanvasInkPalette, readCanvasInkPalette } from "../🖋️ink/🟦️.ts";
+ import type { CanvasCamera } from "../📷️camera-math/🟦️.ts";
+ 
+ //#region 🔖️Canvas2dHost
+@@ -94,7 +94,7 @@
+   ctx.closePath();
+ }
+ 
+-export function drawBoundsLayer(ctx: CanvasRenderingContext2D, layer: CanvasLayerRecord, bounds: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, label: string, hue: number, zoom: number): void {
++export function drawBoundsLayer(ctx: CanvasRenderingContext2D, layer: CanvasLayerRecord, bounds: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }, label: string, hue: number, zoom: number, inks: CanvasInkPalette = readCanvasInkPalette()): void {
+   const isHandle = layer.role === "handle";
+   const isSelected = layer.selected === true;
+   const fillOpacity = isHandle ? 0.35 : isSelected ? 0.42 : 0.22;
+@@ -134,10 +134,19 @@
+     ctx.stroke();
+   }
+   if (!isHandle && label) {
+-    ctx.fillStyle = "rgba(226, 232, 240, 0.92)";
+-    ctx.font = `${12 / zoom}px ui-monospace, monospace`;
+-    ctx.fillText(label, bounds.x + 4, bounds.y + 14 / zoom);
++    drawLayerNameV1(ctx, label, bounds.x + 4, bounds.y + 14 / zoom, zoom, inks);
+   }
++}
++
++/** 🏷️ A layer name in the theme foreground over a halo of the theme surface, so it reads on any fill in either appearance. */
++export function drawLayerNameV1(ctx: CanvasRenderingContext2D, label: string, x: number, y: number, zoom: number, inks: CanvasInkPalette = readCanvasInkPalette()): void {
++  ctx.font = `${12 / zoom}px ui-monospace, monospace`;
++  ctx.lineJoin = "round";
++  ctx.lineWidth = 3 / zoom;
++  ctx.strokeStyle = boardChannelsToCss(inks.surface);
++  ctx.strokeText(label, x, y);
++  ctx.fillStyle = boardChannelsToCss(inks.foreground);
++  ctx.fillText(label, x, y);
+ }
+ 
+ /** 🎨️ Board-palette rgba8888 → CSS, matching flow/infinite grid strokes. */
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🧪️tests/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🧪️tests/🟦️.test.ts	2026-12-27 14:26:25
+@@ -0,0 +1,34 @@
++/** 🏷️ A bounds layer's name reads in both appearances: theme foreground over a halo of the theme surface, whatever the layer is filled with.
++ * @see ../🟦️.ts */
++import { describe, expect, it } from "vitest";
++import { activeUiTheme } from "@semio-tech/ui-styling";
++import { readCanvasInkPalette } from "../../🖋️ink/🟦️.ts";
++import { drawBoundsLayer } from "../🟦️.ts";
++
++const luminance = (css: string): number => {
++  const [r, g, b] = css.match(/[\d.]+/g)!.slice(0, 3).map((part) => { const c = Number(part) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
++  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
++};
++const contrast = (left: string, right: string): number => (Math.max(luminance(left), luminance(right)) + 0.05) / (Math.min(luminance(left), luminance(right)) + 0.05);
++
++function paintedName(appearance: "light" | "dark"): { readonly halo: string; readonly ink: string; readonly text: string } {
++  const seen = { halo: "", ink: "", text: "" };
++  const context = {
++    fillStyle: "", strokeStyle: "", lineWidth: 0, lineJoin: "", font: "",
++    beginPath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, closePath() {}, arc() {}, fill() {}, stroke() {},
++    strokeText() { seen.halo = this.strokeStyle; },
++    fillText(text: string) { seen.ink = this.fillStyle; seen.text = text; },
++  };
++  drawBoundsLayer(context as unknown as CanvasRenderingContext2D, { id: "hex-0" }, { x: 0, y: 0, width: 80, height: 80 }, "hex-0", 47, 1, readCanvasInkPalette(activeUiTheme(), appearance));
++  return seen;
++}
++
++describe("🏷️ the name of a bounds layer", () => {
++  for (const appearance of ["light", "dark"] as const) {
++    it(`reads against its halo in the ${appearance} appearance`, () => {
++      const painted = paintedName(appearance);
++      expect(painted.text).toBe("hex-0");
++      expect(contrast(painted.ink, painted.halo)).toBeGreaterThanOrEqual(4.5);
++    });
++  }
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	2026-12-27 14:26:25
+@@ -7,7 +7,7 @@
+ import { type WasmCanvasSession, type CanvasInputModifiers } from "@semio-tech/framework/canvas/react-renderer";
+ import { canvas2dLayerRecords, fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
+ import { type CanvasCamera, canvasPinchCamera, sameCanvasCamera, screenToWorldLogical, wheelCameraAtScreen, zoomCameraAtScreen } from "../📷️camera-math/🟦️.ts";
+-import { canvasLayerDisplayLabel, type Canvas2dGumballGhostShape, type CanvasLayerRecord, drawBoundsLayer, drawGumballGhost, drawLocalDrag, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
++import { canvasLayerDisplayLabel, type Canvas2dGumballGhostShape, type CanvasLayerRecord, drawBoundsLayer, drawLayerNameV1, drawGumballGhost, drawLocalDrag, drawInfiniteCanvasGrid, layerBounds, layerColorCss, readCanvas2dSurfaceColors } from "../🖍️layer-paint/🟦️.ts";
+ import { type CanvasPointerDispatch, type CanvasPointerExtra, type CanvasPointerGestureLane, type CanvasPointerSample, createCanvasPointerGestureLane, createFrameCoalescer, localDragPath, modifiersForSelectionMode, pointerSample } from "../👆️pointer-lane/🟦️.ts";
+ import { canvasRulerAtV1, drawCanvasGridGuideV1, drawCanvasRulersV1 } from "../📏️guides/🟦️.ts";
+ import { hitLayersAt, drawPendingSelection, hitLayerAt, LOCAL_PICK_TOLERANCE_PX, layersInPolygon, pendingSelectionShapes, pickSelectArgs, picksOnClick, type LocalPoint, type PendingSelectionShape } from "../🎯️local-select/🟦️.ts";
+@@ -571,9 +571,7 @@
+       if (bounds) {
+         drawBoundsLayer(ctx, layer, bounds, label, hue, zoom);
+       } else {
+-        ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
+-        ctx.font = `${12 / zoom}px ui-monospace, monospace`;
+-        ctx.fillText(label, -logicalWidth / 2 + 16, -logicalHeight / 2 + 20 + index * 18);
++        drawLayerNameV1(ctx, label, -logicalWidth / 2 + 16, -logicalHeight / 2 + 20 + index * 18, zoom);
+       }
+     },(depth,width,height)=>{
+       let target:CanvasRenderingContext2D|undefined=this.compositeSurfaces[depth];
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️fit-graph/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️fit-graph/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️fit-graph/🟦️.ts	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️fit-graph/🟦️.ts	2026-12-27 14:26:25
+@@ -3,19 +3,52 @@
+  * 🧱️ The law is {@link dagFitCamera}, the twin of `canvas::camera::fit_camera`; its fixture is `🧰️framework/🔨️modules/🖼️canvas/🧪️tests/🧫️fixtures/🔲️node-graph-fit-action/🔣️.json`. */
+ import { dagContentBounds, dagFitCamera, type DagCameraState } from "../🖼️dag-overlays/🟦️.tsx";
+ import type { NodeGraphNodeRecord } from "@semio-tech/framework";
++import { STYLING_METRICS } from "@semio-tech/ui-styling";
+ 
++/** 📏️ Room a visible node keeps to the edge, for its frame and badge. */
++const VISIBLE_MARGIN_PX = 18;
++
++/** 🔤️ The smallest zoom that draws node titles: the floor of the `compact` level of detail. */
++export const NODE_TITLE_ZOOM_V1: number = STYLING_METRICS.dag.lodBandFloorZoom[2]!;
++
++/** 👁️ Whether `camera` shows all of `content` inside the margins of a `width` × `height` viewport. */
++function showsContentV1(camera: DagCameraState, content: NonNullable<ReturnType<typeof dagContentBounds>>, width: number, height: number): boolean {
++  const halfW = Math.max(width / 2 - VISIBLE_MARGIN_PX, 1) / camera.zoom, halfH = Math.max(height / 2 - VISIBLE_MARGIN_PX, 1) / camera.zoom;
++  return content.minX >= camera.x - halfW && content.maxX <= camera.x + halfW && content.minY >= camera.y - halfH && content.maxY <= camera.y + halfH;
++}
++
+ /** 🔲️ The camera that frames every node of a scene in a `width` × `height` viewport, or `null` for a graph with nothing to frame. */
+ export function fitGraphCameraV1(nodes: readonly NodeGraphNodeRecord[] | undefined, width: number, height: number): DagCameraState | null {
+   const content = dagContentBounds(nodes);
+   return content ? dagFitCamera(content, width, height) : null;
+ }
+ 
+-/** 🚪️ The camera a surface without a stored one opens on: the whole graph, never enlarged. `null` keeps the scene's camera: it is a stored one,
++/** 🚪️ The camera a surface without a stored one opens on: the whole graph, never enlarged, and at {@link NODE_TITLE_ZOOM_V1} instead of the padded fit
++ * when the graph is still all in sight there. `null` keeps the scene's camera: it is a stored one,
+  * there is nothing to frame, or the surface has no size yet. The engine takes it with the first graph it is shown and keeps its own afterwards. */
+ export function openingGraphCameraV1(stored: DagCameraState | null | undefined, nodes: readonly NodeGraphNodeRecord[] | undefined, width: number, height: number): DagCameraState | null {
+   if (stored && (stored.x !== 0 || stored.y !== 0 || stored.zoom !== 1) || width < 8 || height < 8) return null;
+-  const fitted = fitGraphCameraV1(nodes, width, height);
+-  return fitted && { ...fitted, zoom: Math.min(fitted.zoom, 1) };
++  const content = dagContentBounds(nodes);
++  if (!content) return null;
++  const fitted = dagFitCamera(content, width, height);
++  const titled = { ...fitted, zoom: NODE_TITLE_ZOOM_V1 };
++  return fitted.zoom < NODE_TITLE_ZOOM_V1 && showsContentV1(titled, content, width, height) ? titled : { ...fitted, zoom: Math.min(fitted.zoom, 1) };
++}
++
++/** 🎥️ The camera a surface moves on to when its graph or its size changed: while the view is still where the last framing `framed` left it and
++ * something slipped out of sight, the whole graph again. `null` once the user moved the view, and as long as everything is visible. */
++export function followingGraphCameraV1(framed: DagCameraState | null, shown: DagCameraState | null | undefined, nodes: readonly NodeGraphNodeRecord[] | undefined, width: number, height: number): DagCameraState | null {
++  if (!framed || !shown || !sameGraphCameraV1(framed, shown)) return null;
++  const content = dagContentBounds(nodes);
++  if (!content || width < 8 || height < 8) return null;
++  if (showsContentV1(shown, content, width, height)) return null;
++  const next = openingGraphCameraV1(null, nodes, width, height);
++  return next && !sameGraphCameraV1(next, shown) ? next : null;
++}
++
++/** 🟰️ Whether two cameras show the same view, rounding aside. */
++export function sameGraphCameraV1(left: DagCameraState, right: DagCameraState): boolean {
++  return Math.abs(left.x - right.x) < 1e-3 && Math.abs(left.y - right.y) < 1e-3 && Math.abs(left.zoom - right.zoom) < 1e-6;
+ }
+ 
+ /** 🔲️ Fits one mounted graph surface and persists the camera; answers whether it did. */
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️fit-graph/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️fit-graph/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️fit-graph/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️fit-graph/🧪️tests/🟦️.ts	2026-12-27 14:26:25
+@@ -0,0 +1,59 @@
++/** 🚪️ The camera a node graph without a stored one opens on frames every node; a stored camera is left alone.
++ * @see ../🟦️.ts */
++import { describe, expect, it } from "vitest";
++import type { NodeGraphNodeRecord } from "@semio-tech/framework";
++import { followingGraphCameraV1, NODE_TITLE_ZOOM_V1, openingGraphCameraV1 } from "../🟦️.ts";
++
++const node = (id: string, x: number, y: number) => ({ id, x, y, width: 160, height: 60, inputs: [], outputs: [] }) as unknown as NodeGraphNodeRecord;
++const unset = { x: 0, y: 0, zoom: 1 };
++const wide = [node("a", -600, 0), node("b", 600, 400)];
++
++describe("🚪️ the opening camera of a node graph", () => {
++  it("frames every node of a graph without a stored camera", () => {
++    const camera = openingGraphCameraV1(unset, wide, 600, 400)!;
++    for (const { x, y, width, height } of wide as unknown as { x: number; y: number; width: number; height: number }[]) {
++      expect(Math.abs(x - camera.x) + width / 2).toBeLessThanOrEqual(300 / camera.zoom);
++      expect(Math.abs(y - camera.y) + height / 2).toBeLessThanOrEqual(200 / camera.zoom);
++    }
++  });
++
++  it("centres a small graph without enlarging it", () => {
++    expect(openingGraphCameraV1(undefined, [node("a", 100, 50)], 600, 400)).toEqual({ x: 100, y: 50, zoom: 1 });
++  });
++
++  it("opens a small graph at a zoom that shows its titles when it then still fits", () => {
++    const column = [node("a", 0, 0), node("b", 0, 260), node("c", 0, 520), node("d", 0, 780), node("e", 0, 1040)];
++    const camera = openingGraphCameraV1(unset, column, 720, 700)!;
++    expect(camera.zoom).toBe(NODE_TITLE_ZOOM_V1);
++    expect(1100 * camera.zoom).toBeLessThanOrEqual(700 - 2 * 18);
++    expect(openingGraphCameraV1(unset, [...column, node("f", 0, 1300)], 720, 700)!.zoom).toBeLessThan(NODE_TITLE_ZOOM_V1);
++  });
++
++  it("keeps a stored camera, an empty graph and a surface without a size", () => {
++    expect(openingGraphCameraV1({ x: 5, y: 0, zoom: 1 }, wide, 600, 400)).toBeNull();
++    expect(openingGraphCameraV1(unset, [], 600, 400)).toBeNull();
++    expect(openingGraphCameraV1(unset, wide, 1, 1)).toBeNull();
++  });
++});
++
++describe("🎥️ the view of a graph nobody moved", () => {
++  const small = [node("a", 0, 0), node("b", 200, 100)];
++  const framed = openingGraphCameraV1(unset, small, 600, 400)!;
++
++  it("frames a graph again that grew out of sight", () => {
++    expect(followingGraphCameraV1(framed, framed, [...small, node("c", 200, -400)], 600, 400)).toEqual(openingGraphCameraV1(unset, [...small, node("c", 200, -400)], 600, 400));
++  });
++
++  it("frames a graph again whose window became too small", () => {
++    expect(followingGraphCameraV1(framed, framed, small, 600, 120)!.zoom).toBeLessThan(1);
++  });
++
++  it("rests while everything is visible", () => {
++    expect(followingGraphCameraV1(framed, framed, [...small, node("c", 100, 0)], 600, 400)).toBeNull();
++  });
++
++  it("leaves a view alone that the user moved or that was never framed", () => {
++    expect(followingGraphCameraV1(framed, { ...framed, x: framed.x + 40 }, [...small, node("c", 200, -400)], 600, 400)).toBeNull();
++    expect(followingGraphCameraV1(null, framed, [...small, node("c", 200, -400)], 600, 400)).toBeNull();
++  });
++});
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🦀️.rs	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🦀️.rs	2026-12-27 14:26:25
+@@ -84,13 +84,14 @@
+     })
+ }
+ 
+-fn port_handle_id(port: &GraphPortRecord) -> String {
+-    port.id.rsplit_once('@').map(|(_, id)| id.to_string()).unwrap_or_else(|| port.id.clone())
++/// 🔩️ The handle a port id names: ports and the wires that reference them may both be prefixed with their node.
++fn handle_id(port_id: &str) -> &str {
++    port_id.rsplit_once('@').map_or(port_id, |(_, id)| id)
+ }
+ 
+ fn port_to_io(port: &GraphPortRecord) -> IoPortSpec {
+     let label = port_label(port);
+-    let mut spec = IoPortSpec::simple(port_handle_id(port), label);
++    let mut spec = IoPortSpec::simple(handle_id(&port.id).to_string(), label);
+     if let Some(code) = &port.code {
+         spec.code = code.clone();
+     }
+@@ -109,6 +110,11 @@
+     spec
+ }
+ 
++/// 🔀️ Whether `capabilitiesJson.wiring` is `free`: the graph is no dataflow, so loops and shared inputs are drawn as authored.
++pub fn free_wiring(capabilities_json: Option<&str>) -> bool {
++    capabilities_json.and_then(|json| serde_json::from_str::<Value>(json).ok()).is_some_and(|value| value.get("wiring").and_then(Value::as_str) == Some("free"))
++}
++
+ fn node_record_to_spec(record: &GraphNodeRecord) -> DagNodeSpec {
+     let name = record.label.clone().unwrap_or_else(|| record.id.clone());
+     let abbreviation = name.chars().take(3).collect::<String>();
+@@ -147,7 +153,7 @@
+         schema: "dag.host_snapshot".into(),
+         camera: DagCamera { x: viewport.x, y: viewport.y, zoom: viewport.zoom },
+         nodes: nodes.iter().map(node_record_to_spec).collect(),
+-        edges: edges.iter().map(|edge| DagHostSnapshotEdge { id: edge.id.clone(), source: semio_os_infinite_directed_presentation::dag_endpoint(&edge.source_node_id, &edge.source_port_id), target: semio_os_infinite_directed_presentation::dag_endpoint(&edge.target_node_id, &edge.target_port_id), ..Default::default() }).collect(),
++        edges: edges.iter().map(|edge| DagHostSnapshotEdge { id: edge.id.clone(), source: semio_os_infinite_directed_presentation::dag_endpoint(&edge.source_node_id, handle_id(&edge.source_port_id)), target: semio_os_infinite_directed_presentation::dag_endpoint(&edge.target_node_id, handle_id(&edge.target_port_id)), ..Default::default() }).collect(),
+     }
+ }
+ 
+@@ -306,11 +312,14 @@
+         if self.last_payload_signature != Some(signature) {
+             let viewport = self.last_payload_signature.map(|_| self.viewport()).or(payload.viewport);
+             let fixture = fixture_from_node_graph_records(&payload.nodes, &payload.edges, viewport.as_ref());
++            let theme = self.dag.viewport.canvas_theme;
+             self.dag = DagHost::from_host_snapshot_without_layout(fixture);
++            self.dag.viewport.canvas_theme = theme;
+             let (width, height, dpr) = self.viewport_size;
+             self.dag.viewport.set_viewport(width, height, dpr);
+             self.last_payload_signature = Some(signature);
+         }
++        self.dag.graph.set_free_wiring(free_wiring(payload.capabilities_json.as_deref()));
+         if let Some(preview_off_json) = &payload.preview_off_json {
+             if let Ok(ids) = serde_json::from_str::<Vec<String>>(preview_off_json) {
+                 set_dimmed(&mut self.dag.graph, &mut self.dag.paint, &ids);
+@@ -373,7 +382,11 @@
+     fn sync_from_scene_value(&mut self, value: &Value) -> Result<(), NodeGraphError> {
+         let mut payload = payload_from_json(value)?;
+         expand_payload_pack_fields(&mut payload)?;
+-        self.sync_from_payload(&payload)
++        self.sync_from_payload(&payload)?;
++        if let Some(viewport) = payload.viewport.as_ref().filter(|_| value.get("viewportFollows").and_then(Value::as_bool) == Some(true)) {
++            self.dag.graph.set_camera(viewport.x, viewport.y, viewport.zoom);
++        }
++        Ok(())
+     }
+ 
+     pub fn paint_scene(&self, scene: &mut canvas::Scene, width: u32, height: u32, dpr: f64) {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 14:26:25
+@@ -636,3 +636,23 @@
+     let state: serde_json::Value = serde_json::from_str(&host.label_overlay_paint_state_json().expect("label state")).expect("independent JSON oracle");
+     assert_eq!((state["width"].as_u64(), state["height"].as_u64()), (Some(852), Some(807)));
+ }
++
++/// 🔀️ An adjacency graph is undirected: declared free, every wire is drawn, rings and shared inputs included.
++#[test]
++fn an_adjacency_graph_declared_free_draws_every_authored_wire() {
++    let law: Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️undirected-adjacency.json")).expect("adjacency law");
++    let (input, output) = (law["inputPort"].as_str().expect("input"), law["outputPort"].as_str().expect("output"));
++    for case in law["cases"].as_array().expect("cases") {
++        let nodes: Vec<GraphNodeRecord> = case["slots"].as_array().expect("slots").iter().map(|slot| {
++            let id = slot.as_str().expect("slot");
++            serde_json::from_value(serde_json::json!({ "id": id, "inputs": [{ "id": format!("{id}@{input}") }], "outputs": [{ "id": format!("{id}@{output}") }] })).expect("node record")
++        }).collect();
++        let edges: Vec<GraphEdgeRecord> = case["edges"].as_array().expect("edges").iter().enumerate().map(|(index, ends)| {
++            let (from, to) = (ends[0].as_str().expect("from"), ends[1].as_str().expect("to"));
++            serde_json::from_value(serde_json::json!({ "id": format!("edge-{index}"), "sourceNodeId": from, "sourcePortId": format!("{from}@{output}"), "targetNodeId": to, "targetPortId": format!("{to}@{input}") })).expect("edge record")
++        }).collect();
++        let mut host = GraphHost::default();
++        host.sync_from_payload(&NodeGraphScenePayload { nodes, edges, capabilities_json: Some(case["capabilities"].to_string()), viewport: Some(Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 }), ..Default::default() }).expect("sync");
++        assert_eq!(host.dag.graph.engine.edges.len() as u64, case["drawn"].as_u64().expect("drawn"), "{}", case["id"]);
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🧫️fixtures/🔣️undirected-adjacency.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🧫️fixtures/🔣️undirected-adjacency.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🧫️fixtures/🔣️undirected-adjacency.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧪️tests/🧫️fixtures/🔣️undirected-adjacency.json	2026-12-27 14:26:25
+@@ -0,0 +1,9 @@
++{
++  "inputPort": "adjacent-in",
++  "outputPort": "adjacent-out",
++  "cases": [
++    { "id": "ring-declared-free", "capabilities": { "wiring": "free" }, "slots": ["hex-0", "hex-1", "hex-2", "hex-3", "hex-4", "hex-5"], "edges": [["hex-0", "hex-1"], ["hex-1", "hex-2"], ["hex-2", "hex-3"], ["hex-3", "hex-4"], ["hex-4", "hex-5"], ["hex-5", "hex-0"]], "drawn": 6 },
++    { "id": "shared-input-declared-free", "capabilities": { "wiring": "free" }, "slots": ["storey-0", "storey-1", "storey-2", "storey-3", "cantilever"], "edges": [["storey-0", "storey-1"], ["storey-1", "storey-2"], ["storey-2", "storey-3"], ["storey-1", "cantilever"], ["storey-2", "cantilever"]], "drawn": 5 },
++    { "id": "ring-as-a-dataflow", "capabilities": {}, "slots": ["hex-0", "hex-1", "hex-2"], "edges": [["hex-0", "hex-1"], ["hex-1", "hex-2"], ["hex-2", "hex-0"]], "drawn": 0 }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🔶️window-instance-id/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🔶️window-instance-id/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🔶️window-instance-id/🟦️.tsx	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🔶️window-instance-id/🟦️.tsx	2026-12-27 14:26:25
+@@ -8,7 +8,7 @@
+ import { createGraphSession } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
+ import { DEFAULT_NODE_GRAPH_VIEWPORT, type FrameworkGraphSession, publishNodeGraphSelection, syncOptionalGraphCanvasTheme } from "../../🧰️graph-core/🟦️.ts";
+ import { computeDagMarqueeOverlay, dagIntroductionResolver, paintDagLabelOverlays, parseDagSelectionUnionBoundsScreen, sceneToSyncPack, useGraphSliderLanes } from "../../🖼️dag-overlays/🟦️.tsx";
+-import { openingGraphCameraV1 } from "../../🎯️fit-graph/🟦️.ts";
++import { followingGraphCameraV1, openingGraphCameraV1, sameGraphCameraV1 } from "../../🎯️fit-graph/🟦️.ts";
+ 
+ /** 🔷 Builds windowInstanceId, sessionRef, labelCanvasRef, containerRef of WasmGraphSurface. */
+ export function useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId }: { readonly scene: NodeGraphScene; readonly onAction: (action: ActionDescriptor) => void; readonly controllerId: string; readonly surfaceId: string }) {
+@@ -25,10 +25,15 @@
+   const scenePack = useMemo(() => sceneToSyncPack(scene), [scene]);
+   const sceneRef = useRef(scene);
+   sceneRef.current = scene;
++  const framedRef = useRef<typeof DEFAULT_NODE_GRAPH_VIEWPORT>(DEFAULT_NODE_GRAPH_VIEWPORT);
++  const shownCamera = () => sessionRef.current?.viewport?.() as typeof DEFAULT_NODE_GRAPH_VIEWPORT | undefined;
+   const syncScene = useCallback(() => {
+     const rect = containerRef.current?.getBoundingClientRect();
+     const opening = openingGraphCameraV1(sceneRef.current.viewport, sceneRef.current.nodes, rect?.width ?? 0, rect?.height ?? 0);
+-    sessionRef.current?.syncFromScenePack?.(opening ? sceneToSyncPack({ ...sceneRef.current, viewport: opening }) : scenePack);
++    const following = opening && followingGraphCameraV1(framedRef.current, shownCamera(), sceneRef.current.nodes, rect?.width ?? 0, rect?.height ?? 0);
++    sessionRef.current?.syncFromScenePack?.(opening ? sceneToSyncPack({ ...sceneRef.current, viewport: opening, ...(following ? { viewportFollows: true } : {}) }) : scenePack);
++    const shown = shownCamera();
++    if (opening && shown && sameGraphCameraV1(opening, shown)) framedRef.current = opening;
+   }, [scenePack]);
+ 
+   const dispatch = useCallback((action: string, args?: Record<string, unknown>) => onAction({ controllerId, action, args: { surfaceId, ...args } }), [controllerId, onAction, surfaceId]);
+@@ -75,9 +80,16 @@
+     }
+   }, [syncScene, paintOverlays]);
+ 
++  const onCanvasResize = useCallback(() => {
++    const rect = containerRef.current?.getBoundingClientRect();
++    if (rect && openingGraphCameraV1(sceneRef.current.viewport, sceneRef.current.nodes, rect.width, rect.height) && followingGraphCameraV1(framedRef.current, shownCamera(), sceneRef.current.nodes, rect.width, rect.height)) syncSceneRef.current();
++    paintOverlays();
++  }, [paintOverlays]);
++
+   const onSessionReady = useCallback(
+     (session: WasmCanvasSession) => {
+       sessionRef.current = session as FrameworkGraphSession;
++      framedRef.current = DEFAULT_NODE_GRAPH_VIEWPORT;
+       syncOptionalGraphCanvasTheme(sessionRef.current);
+       try {
+         syncSceneRef.current();
+@@ -164,5 +176,5 @@
+     } catch {}
+     paintOverlays();
+   }, [dispatch, paintOverlays]);
+-  return { sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu };
++  return { sessionRef, paintOverlays, onCanvasResize, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu };
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🟦️.tsx	2026-12-27 14:26:25
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧭️wasm-graph-surface/🟦️.tsx	2026-12-27 14:26:25
+@@ -34,7 +34,7 @@
+   readonly onAction: (action: ActionDescriptor) => void;
+   readonly keyboardPort: React.MutableRefObject<GraphKeyboardPort | null>;
+ }) {
+-  const { sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu } = useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId });
++  const { sessionRef, paintOverlays, onCanvasResize, emitInteractionState, dispatch, containerRef, sceneRef, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, sessionFactory, onSessionReady, labelCanvasRef, selectionBounds, marquee, gestureRecognizer, pinchLogScaleRef, sliderStateJson, overlaySize, sliderLane, contextMenuTitleLabel, contextMenu } = useWindowInstanceIdState({ scene, onAction, controllerId, surfaceId });
+   const { pickInteraction, dispatchGraphEdits } = useDispatchGraphEditsState({ keyboardPort, sessionRef, paintOverlays, emitInteractionState, dispatch, containerRef, sceneRef });
+   const [wheelClassifier] = React.useState(() => createGraphWheelClassifier());
+   const wheelLogScaleRef = React.useRef(0);
+@@ -95,7 +95,7 @@
+         dispatch(nodeGraphActions.edit, { operations: [row] });
+       }}
+     >
+-      <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onResize={paintOverlays} enablePointer={false} />
++      <WasmCanvas className="absolute inset-0" sessionFactory={sessionFactory} onSessionReady={onSessionReady} onResize={onCanvasResize} enablePointer={false} />
+       <canvas ref={labelCanvasRef} className="pointer-events-none absolute inset-0 z-40" />
+       {selectionBounds ? <div className="pointer-events-none absolute z-20 border-2 border-accent" style={{ left: selectionBounds.x, top: selectionBounds.y, width: selectionBounds.width, height: selectionBounds.height }} /> : null}
+       {marquee ? (
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🧷️point-retirement-and-engine-aliases/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🧷️point-retirement-and-engine-aliases/🦀️.rs
+@@ -49,12 +49,12 @@
+ 
+ impl Drop for PointRetirement{fn drop(&mut self){assert!(std::thread::panicking()||self.terminal_is_empty(),"original point backing abandoned");if self.terminal_is_empty(){unsafe{ManuallyDrop::drop(&mut self.source)}}}}
+ 
+-type EngineFields<E>=((Camera,HistoryFoldIndex<EdgeId,GraphEdge<E>>,HistoryFoldIndex<EdgeId,ElementSemantics>,bool,Vec<BoardEvent>,HistoryFoldIndex<HandleId,Handle>,Option<u64>,InteractionMode,HistoryFoldIndex<NodeId,Node>,Selection,Selection,Selection),(EngineSelectionOptions,bool,f64,Option<f64>,PointBuffer,bool,Selection,PointBuffer,PointBuffer,HistoryFoldIndex<NodeId,RetainedPoint>,Option<ProximityConnection>,u64),(usize,bool,Vec<u64>,Vec<u64>,Vec<u64>));
++type EngineFields<E>=((Camera,HistoryFoldIndex<EdgeId,GraphEdge<E>>,HistoryFoldIndex<EdgeId,ElementSemantics>,bool,Vec<BoardEvent>,HistoryFoldIndex<HandleId,Handle>,Option<u64>,InteractionMode,HistoryFoldIndex<NodeId,Node>,Selection,Selection,Selection),(EngineSelectionOptions,bool,f64,Option<f64>,PointBuffer,bool,Selection,PointBuffer,PointBuffer,HistoryFoldIndex<NodeId,RetainedPoint>,Option<ProximityConnection>,u64),(usize,bool,bool,Vec<u64>,Vec<u64>,Vec<u64>));
+ 
+ impl<P:GraphPortModel+Send+'static,D:Directedness+Send+'static> RetireOwned for GraphEngine<P,D> where P::Endpoint:RetireOwned {
+  type RetirementCursor=<EngineFields<P::Endpoint> as RetireOwned>::RetirementCursor;
+  fn retirement_ready(&self)->bool{self.camera.retirement_ready()&&self.edges.retirement_ready()&&self.edge_semantics.retirement_ready()&&self.events.retirement_ready()&&self.handles.retirement_ready()&&self.nodes.retirement_ready()&&self.selection.retirement_ready()&&self.preselect.retirement_ready()&&self.preselect_removed.retirement_ready()&&self.area_initial.retirement_ready()&&self.drag_start_positions.retirement_ready()}
+- fn retirement_seed(self)->Self::RetirementCursor{let Self{camera,edges,edge_semantics,enforce_acyclic,events,handles,hover,interaction,nodes,selection,preselect,preselect_removed,selection_options,handle_pointer_picking,proximity_distance_world,proximity_distance_override,selection_preview_points,selection_preview_crossing,area_initial,area_points,area_screen_points,drag_start_positions,proximity_connection,next_edge_id,retirement_backing_credited_bytes,hit_scoped,hit_nodes,hit_handles,hit_edges,_directedness:_,_port:_}=self;<EngineFields<P::Endpoint> as RetireOwned>::retirement_seed(((camera,edges,edge_semantics,enforce_acyclic,events,handles,hover,interaction,nodes,selection,preselect,preselect_removed),(selection_options,handle_pointer_picking,proximity_distance_world,proximity_distance_override,PointBuffer(selection_preview_points),selection_preview_crossing,area_initial,PointBuffer(area_points),PointBuffer(area_screen_points),drag_start_positions,proximity_connection,next_edge_id),(retirement_backing_credited_bytes,hit_scoped,hit_nodes,hit_handles,hit_edges)))}
++ fn retirement_seed(self)->Self::RetirementCursor{let Self{camera,edges,edge_semantics,enforce_acyclic,shared_inputs,events,handles,hover,interaction,nodes,selection,preselect,preselect_removed,selection_options,handle_pointer_picking,proximity_distance_world,proximity_distance_override,selection_preview_points,selection_preview_crossing,area_initial,area_points,area_screen_points,drag_start_positions,proximity_connection,next_edge_id,retirement_backing_credited_bytes,hit_scoped,hit_nodes,hit_handles,hit_edges,_directedness:_,_port:_}=self;<EngineFields<P::Endpoint> as RetireOwned>::retirement_seed(((camera,edges,edge_semantics,enforce_acyclic,events,handles,hover,interaction,nodes,selection,preselect,preselect_removed),(selection_options,handle_pointer_picking,proximity_distance_world,proximity_distance_override,PointBuffer(selection_preview_points),selection_preview_crossing,area_initial,PointBuffer(area_points),PointBuffer(area_screen_points),drag_start_positions,proximity_connection,next_edge_id),(retirement_backing_credited_bytes,shared_inputs,hit_scoped,hit_nodes,hit_handles,hit_edges)))}
+  fn controlled_retirement_supported()->bool{semio_framework_value::retirement::support::controlled_retirement_supported::<Self>()}
+  fn controlled_retirement_supported_in(path:&semio_framework_value::retirement::RetirementSupport<'_>)->bool{path.supports::<EngineFields<P::Endpoint>>()}
+ }

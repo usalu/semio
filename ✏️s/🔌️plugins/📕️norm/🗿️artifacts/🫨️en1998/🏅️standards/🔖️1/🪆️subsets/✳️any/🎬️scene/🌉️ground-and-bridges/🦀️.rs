@@ -135,7 +135,7 @@ fn pier(input: &SceneInput, layout: &Layout, handles: &Index, p: &super::model::
     let path = path_of("piers", &p.id);
     let mut spec = Spec::new(EntityKind::Member, p.id.clone(), path.clone(), Geometry::Member(MemberGeometry { axis: polyline(&[base.clone(), top.clone()]), frame: member_frame(&base, &Vec3::Z), section: SectionShape::parametric(ProfileKind::Rect, &[("h", depth), ("b", width)]), section_taper: None, start_offset: Vec2::ZERO, end_offset: Vec2::ZERO, start_release: EndRelease::Rigid, end_release: EndRelease::Pinned, stations: Vec::new() }), MaterialRole::Concrete, loc(&format!("Pier {} of {}", p.id, b.id), &format!("Pfeiler {} von {}", p.id, b.id)), LAYER_BRIDGES);
     let ratio = binding_exact(input.report, &format!("en1998.2.{}.pier.{}.shear", b.id, p.id));
-    spec.binding = ratio.clone().or_else(|| binding_prefix(input.report, &format!("en1998.2.{}.pier.{}.", b.id, p.id)));
+    spec.binding = ratio.clone().filter(|shear| shear.ratio.is_some()).or_else(|| binding_prefix(input.report, &format!("en1998.2.{}.pier.{}.", b.id, p.id)));
     spec.handles = handles.of(&p.id);
     let share = super::schema::bridge::pier_ei_ratio(p, super::schema::bridge::Direction::Longitudinal, b.pier_cracked_inertia_ratio, &super::response::site(input.document).section);
     let cracked = ScalarField { id: CRACKED_FIELD.into(), unit: QuantityKind::Dimensionless, samples: FieldSamples::Station { values: vec![StationValue { at: 0.0, value: share }, StationValue { at: 1.0, value: share }] } };
@@ -143,7 +143,7 @@ fn pier(input: &SceneInput, layout: &Layout, handles: &Index, p: &super::model::
     if !out.legends.iter().any(|l| l.id == CRACKED_FIELD) {
         out.legends.push(Legend { id: CRACKED_FIELD.into(), title: loc("Effective stiffness share EI_eff / EI_g of the piers (EN 1998-2 2.3.6.1)", "Wirksamer Steifigkeitsanteil EI_eff / EI_g der Pfeiler (EN 1998-2 2.3.6.1)"), scale: LegendScale::Scalar { field_id: CRACKED_FIELD.into(), map: ColourMapRef { id: "viridis".into(), min: 0.0, max: CRACKED_FIELD_MAX }, unit: QuantityKind::Dimensionless } });
     }
-    spec.detail = loc(&format!("Pier {}, height {:.2} m, section {:.2} by {:.2} m, E = {:.0} MPa, effective stiffness share EI_eff / EI_g = {:.2} ({})", p.id, height, width, depth, p.modulus_mpa, share, if p.stiffness_basis == super::model::PierStiffnessBasis::Computed { "computed M_y/phi_y" } else { "declared" }), &format!("Pfeiler {}, H\u{f6}he {:.2} m, Querschnitt {:.2} auf {:.2} m, E = {:.0} MPa, wirksamer Steifigkeitsanteil EI_eff / EI_g = {:.2} ({})", p.id, height, width, depth, p.modulus_mpa, share, if p.stiffness_basis == super::model::PierStiffnessBasis::Computed { "berechnet M_y/phi_y" } else { "angegeben" }));
+    spec.detail = loc(&format!("Pier {}, height {:.2} m, section {:.2} by {:.2} m, E = {:.0} MPa, effective stiffness share EI_eff / EI_g = {:.2} ({})", p.id, height, width, depth, p.modulus_mpa, share, if p.stiffness_basis == super::model::PierStiffnessBasis::Computed { "computed M_y/phi_y" } else { "declared" }), &format!("Pfeiler {}, H\u{f6}he {} m, Querschnitt {} auf {} m, E = {:.0} MPa, wirksamer Steifigkeitsanteil EI_eff / EI_g = {} ({})", p.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", height)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", width)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", depth)), p.modulus_mpa, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", share)), if p.stiffness_basis == super::model::PierStiffnessBasis::Computed { "berechnet M_y/phi_y" } else { "angegeben" }));
     out.push(spec, &[base.clone(), top.clone()]);
     let case = load_case(&format!("seismic-{}", p.id));
     if p.moment_rd_nm > 0.0 {
@@ -168,16 +168,16 @@ fn pier(input: &SceneInput, layout: &Layout, handles: &Index, p: &super::model::
     }
     let label = v3(top.x, top.y - depth, top.z + 0.5);
     out.annotate(Annotation::Label { id: format!("{}:label", p.id), anchor: label.clone(), text: loc(&format!("{}: M_Rd = {:.0} kN\u{b7}m, V_Rd = {:.0} kN", p.id, p.moment_rd_nm / 1000.0, p.shear_rd_n / 1000.0), &format!("{}: M_Rd = {:.0} kN\u{b7}m, V_Rd = {:.0} kN", p.id, p.moment_rd_nm / 1000.0, p.shear_rd_n / 1000.0)), tone: tone_of(&binding_prefix(input.report, &format!("en1998.2.{}.pier.{}.", b.id, p.id))) }, &label);
-    if let Some(ratio) = ratio.as_ref() {
+    if let Some((ratio, value)) = ratio.as_ref().and_then(|ratio| ratio.ratio.map(|value| (ratio, value))) {
         let at = v3(top.x, top.y + depth, top.z + 0.5);
-        out.annotate(Annotation::Label { id: format!("{}:capacity-ratio", p.id), anchor: at.clone(), text: loc(&format!("V_CD / V_Rd = {:.2}", ratio.ratio), &format!("V_CD / V_Rd = {:.2}", ratio.ratio)), tone: tone_of(&Some(ratio.clone())) }, &at);
+        out.annotate(Annotation::Label { id: format!("{}:capacity-ratio", p.id), anchor: at.clone(), text: loc(&format!("V_CD / V_Rd = {value:.2}"), &format!("V_CD / V_Rd = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{value:.2}")))), tone: tone_of(&Some(ratio.clone())) }, &at);
     }
     let alpha_s = part_2::shear_span_ratio(height, depth.max(width));
     let q_max = part_2::rc_pier_behaviour_factor(ndp_common("ndp.en1998.en2.q.rc-pier"), alpha_s, ndp_common("ndp.en1998.en2.q.shear-span-full"), ndp_common("ndp.en1998.en2.q.shear-span-min"));
     let q_at = v3(top.x, top.y - depth, base.z + 0.5 * height);
     let (q_en, q_de) = match q_max {
-        Some(q) => (format!("q \u{2264} {q:.2} (\u{3b1}_s = {alpha_s:.2})"), format!("q \u{2264} {q:.2} (\u{3b1}_s = {alpha_s:.2})")),
-        None => (format!("squat: \u{3b1}_s = {alpha_s:.2}"), format!("gedrungen: \u{3b1}_s = {alpha_s:.2}")),
+        Some(q) => (format!("q \u{2264} {q:.2} (\u{3b1}_s = {alpha_s:.2})"), format!("q \u{2264} {} (\u{3b1}_s = {})", semio_s_plugin_norm_compliance::german_number(format_args!("{q:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{alpha_s:.2}")))),
+        None => (format!("squat: \u{3b1}_s = {alpha_s:.2}"), format!("gedrungen: \u{3b1}_s = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{alpha_s:.2}")))),
     };
     out.annotate(Annotation::Label { id: format!("{}:q", p.id), anchor: q_at.clone(), text: loc(&q_en, &q_de), tone: tone_of(&binding_exact(input.report, &format!("en1998.2.{}.pier.{}.behaviour", b.id, p.id))) }, &q_at);
     let from = v3(base.x - width, base.y, base.z);
@@ -197,16 +197,17 @@ fn bearing(input: &SceneInput, layout: &Layout, handles: &Index, k: &super::mode
     let z = o.z + pier.map_or_else(|| deck_level(input, &b.id), |p| if p.height_m > 0.0 { p.height_m } else { PIER_HEIGHT });
     let at = v3(o.x + x, o.y + DECK_WIDTH / 2.0, z);
     let path = path_of("bearings", &k.id);
+    let (device_en, device_de) = structure_views::names::device(k.device);
     let kind = match k.device {
         semio_s_artifact_norm_en1998_model::BearingDevice::Fixed => SupportKind::Pinned,
         semio_s_artifact_norm_en1998_model::BearingDevice::Sliding => SupportKind::Roller { normal: Vec3::Z },
         _ if k.stiffness_n_per_m > 0.0 => SupportKind::Spring { stiffness: [k.stiffness_n_per_m, k.stiffness_n_per_m, 0.0, 0.0, 0.0, 0.0].iter().map(|v| Quantity::new(QuantityKind::Stiffness, *v)).collect() },
         _ => SupportKind::Pinned,
     };
-    let mut spec = Spec::new(EntityKind::Support, k.id.clone(), path.clone(), Geometry::Support(SupportGeometry { kind, at: at.clone(), frame: world_frame(at.clone()) }), MaterialRole::Support, loc(&format!("Bearing {} ({:?}) of {}", k.id, k.device, b.id), &format!("Lager {} ({:?}) von {}", k.id, k.device, b.id)), LAYER_BRIDGES);
+    let mut spec = Spec::new(EntityKind::Support, k.id.clone(), path.clone(), Geometry::Support(SupportGeometry { kind, at: at.clone(), frame: world_frame(at.clone()) }), MaterialRole::Support, loc(&format!("Bearing {} ({device_en}) of {}", k.id, b.id), &format!("Lager {} ({device_de}) von {}", k.id, b.id)), LAYER_BRIDGES);
     spec.binding = binding_prefix(input.report, &format!("en1998.2.{}.bearing.{}.", b.id, k.id));
     spec.handles = handles.of(&k.id);
-    spec.detail = loc(&format!("Bearing {}, {:?}, k = {:.3e} N/m, d_Rd = {:.3} m, seat {:.2} m", k.id, k.device, k.stiffness_n_per_m, k.d_rd_m, k.seat_length_m), &format!("Lager {}, {:?}, k = {:.3e} N/m, d_Rd = {:.3} m, Auflager {:.2} m", k.id, k.device, k.stiffness_n_per_m, k.d_rd_m, k.seat_length_m));
+    spec.detail = loc(&format!("Bearing {}, {device_en}, k = {:.3e} N/m, d_Rd = {:.3} m, seat {:.2} m", k.id, k.stiffness_n_per_m, k.d_rd_m, k.seat_length_m), &format!("Lager {}, {device_de}, k = {} N/m; d_Rd = {} m; Auflager {} m", k.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", k.stiffness_n_per_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", k.d_rd_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", k.seat_length_m))));
     out.push(spec, &[at.clone()]);
     let from = v3(at.x, at.y - DECK_WIDTH / 2.0 - 1.0, at.z);
     out.annotate(Annotation::Dimension { id: format!("{}:capacity", k.id), from: from.clone(), to: v3(from.x + k.d_rd_m, from.y, from.z), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, k.d_rd_m), binding: Some(FieldBinding::new(format!("{path}.dRdM"), Affine::IDENTITY, "m")) }, &from);
@@ -218,7 +219,7 @@ fn bearing(input: &SceneInput, layout: &Layout, handles: &Index, k: &super::mode
     }
     if let Some(demand) = computed_of(input.report, &format!("en1998.2.{}.bearing.{}.displacement", b.id, k.id)).map(f64::abs).filter(|v| *v > 0.0) {
         let origin = v3(at.x, at.y - 0.15, at.z + 0.3);
-        let mut arrow = Spec::new(EntityKind::Solid, format!("{}:demand", k.id), path.clone(), box_solid(origin.clone(), v3(demand.max(0.02), 0.3, 0.3)), MaterialRole::Neutral, loc(&format!("Bearing displacement demand d_Ed = {:.1} mm against d_Rd = {:.1} mm", demand * 1000.0, k.d_rd_m * 1000.0), &format!("Lagerverschiebung d_Ed = {:.1} mm gegen d_Rd = {:.1} mm", demand * 1000.0, k.d_rd_m * 1000.0)), LAYER_BRIDGES);
+        let mut arrow = Spec::new(EntityKind::Solid, format!("{}:demand", k.id), path.clone(), box_solid(origin.clone(), v3(demand.max(0.02), 0.3, 0.3)), MaterialRole::Neutral, loc(&format!("Bearing displacement demand d_Ed = {:.1} mm against d_Rd = {:.1} mm", demand * 1000.0, k.d_rd_m * 1000.0), &format!("Lagerverschiebung d_Ed = {} mm gegen d_Rd = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", demand * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", k.d_rd_m * 1000.0)))), LAYER_BRIDGES);
         arrow.binding = binding_exact(input.report, &format!("en1998.2.{}.bearing.{}.displacement", b.id, k.id));
         out.push(arrow, &[origin.clone(), v3(origin.x + demand, origin.y, origin.z)]);
         let to = v3(at.x + demand, at.y, at.z + 0.9);
@@ -240,7 +241,7 @@ fn deck_mode_ghosts(b: &super::model::En1998Bridge, view: &BridgeView, o: &Vec3,
         for (n, (shape, period)) in response.shapes.iter().zip(&response.periods_s).enumerate().take(3) {
             let samples = response.node_x_m.iter().zip(shape).map(|(x, v)| DisplacementSample { at: (x / length).clamp(0.0, 1.0), delta: if tag == "x" { v3(*v, 0.0, 0.0) } else { v3(0.0, *v, 0.0) } }).collect();
             let geometry = Geometry::Member(MemberGeometry { axis: polyline(&[start.clone(), end.clone()]), frame: member_frame(&start, &Vec3::X), section: SectionShape::parametric(ProfileKind::Rect, &[("h", DECK_THICKNESS), ("b", DECK_WIDTH / 5.0)]), section_taper: None, start_offset: Vec2::ZERO, end_offset: Vec2::ZERO, start_release: EndRelease::Free, end_release: EndRelease::Free, stations: Vec::new() });
-            let name = loc(&format!("{name_en} mode {} of {}: T = {period:.3} s, M_eff = {:.0} %", n + 1, b.id, response.effective_mass_ratio[n] * 100.0), &format!("{name_de} {} von {}: T = {period:.3} s, M_eff = {:.0} %", n + 1, b.id, response.effective_mass_ratio[n] * 100.0));
+            let name = loc(&format!("{name_en} mode {} of {}: T = {period:.3} s, M_eff = {:.0} %", n + 1, b.id, response.effective_mass_ratio[n] * 100.0), &format!("{name_de} {} von {}: T = {} s, M_eff = {:.0} %", n + 1, b.id, semio_s_plugin_norm_compliance::german_number(format_args!("{period:.3}")), response.effective_mass_ratio[n] * 100.0));
             let mut spec = Spec::new(EntityKind::Member, format!("{}:mode-{tag}{}", b.id, n + 1), path.clone(), geometry, MaterialRole::Neutral, name, layers[n]);
             spec.opacity = 0.35;
             spec.deformation = Some(DeformationOverlay { surface: Vec::new(), motion: Motion::Harmonic, load_factor: None, kind: DeformationKind::Mode, index: n as u32 + 1, frequency: Some(Quantity::new(QuantityKind::Frequency, 1.0 / period)), participation: response.effective_mass_ratio[n], scale: 0.06 * length, samples });
@@ -260,12 +261,12 @@ fn bridge_rows(input: &SceneInput, layout: &Layout, handles: &Index, b: &super::
     let mut spec = Spec::new(EntityKind::Plate, b.id.clone(), path.clone(), Geometry::Plate(PlateGeometry { frame: world_frame(deck.clone()), outline: rect_ring(length, DECK_WIDTH), thickness: DECK_THICKNESS, offset: 0.0, stiffeners: Vec::new() }), MaterialRole::Concrete, loc(&format!("Bridge deck {}", b.id), &format!("Br\u{fc}ckendeck {}", b.id)), LAYER_BRIDGES);
     spec.binding = binding.clone();
     spec.handles = handles.of(&b.id);
-    spec.detail = loc(&format!("Bridge {}, deck {:.1} m, {} support lines, longitudinal period {:.2} s", b.id, length, view.supports.len(), period), &format!("Br\u{fc}cke {}, \u{dc}berbau {:.1} m, {} Auflagerlinien, L\u{e4}ngsperiode {:.2} s", b.id, length, view.supports.len(), period));
+    spec.detail = loc(&format!("Bridge {}, deck {:.1} m, {} support lines, longitudinal period {:.2} s", b.id, length, view.supports.len(), period), &format!("Br\u{fc}cke {}, \u{dc}berbau {} m, {} Auflagerlinien, L\u{e4}ngsperiode {} s", b.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", length)), view.supports.len(), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", period))));
     out.push(spec, &[deck.clone(), v3(o.x + length, o.y + DECK_WIDTH, deck.z + DECK_THICKNESS)]);
     deck_mode_ghosts(b, view, &o, deck.z, out);
     bridge_indicators(input, b, &deck, out);
     variable_glyphs(input, handles, b, &o, &path, out);
-    if let Some(shear) = computed_of(input.report, &format!("en1998.2.{}.shear", b.id)).filter(|v| *v > 0.0) {
+    if let Some(shear) = computed_of(input.report, &format!("en1998.2.{}.totalShear", b.id)).filter(|v| *v > 0.0) {
         let at = v3(o.x, o.y + DECK_WIDTH / 2.0, deck.z + DECK_THICKNESS / 2.0);
         out.push(Spec::new(EntityKind::Load, format!("{}:force", b.id), path.clone(), Geometry::Load(LoadGlyph::Point { at: at.clone(), direction: Vec3::X, magnitude: Quantity::new(QuantityKind::Force, shear), case: load_case(&format!("seismic-{}", b.id)) }), MaterialRole::Load { kind: LoadKind::Seismic }, loc(&format!("Seismic base shear {:.0} kN of {}", shear / 1000.0, b.id), &format!("Erdbeben-Fu\u{df}querkraft {:.0} kN von {}", shear / 1000.0, b.id)), LAYER_FORCES), &[at]);
     }
@@ -276,16 +277,16 @@ fn bridge_rows(input: &SceneInput, layout: &Layout, handles: &Index, b: &super::
 
 /// 🏅️ The bridge-level indicators of the new action fields: the importance class badge with `\u{3b3}_I` above the deck start (check `action.importance`) and, when the deck has a vertical period, the vertical spectrum indication `T_v` with `S_ve(T_v)`; both are stacked above the deck and carry grips on `importanceClass` and `verticalPeriodS`.
 fn bridge_indicators(input: &SceneInput, b: &super::model::En1998Bridge, deck: &Vec3, out: &mut Out) {
-    let class = b.importance_class.round().clamp(1.0, 3.0);
+    let class = part_2::bridge_class(b.importance_class);
     let gamma_i = part_2::bridge_gamma_i(b.importance_class);
-    let at = v3(deck.x, deck.y + DECK_WIDTH / 2.0, deck.z + DECK_THICKNESS + BADGE_RISE + BADGE_PER_CLASS * class);
+    let at = v3(deck.x, deck.y + DECK_WIDTH / 2.0, deck.z + DECK_THICKNESS + BADGE_RISE + BADGE_PER_CLASS * class.unwrap_or(3) as f64);
     let tone = tone_of(&binding_exact(input.report, &format!("en1998.2.{}.action.importance", b.id)));
-    out.annotate(Annotation::Label { id: format!("{}:importance", b.id), anchor: at.clone(), text: loc(&format!("Importance class {class:.0}, \u{3b3}_I = {gamma_i}"), &format!("Bedeutungsklasse {class:.0}, \u{3b3}_I = {gamma_i}")), tone }, &at);
+    out.annotate(Annotation::Label { id: format!("{}:importance", b.id), anchor: at.clone(), text: loc(&format!("Importance class {}, \u{3b3}_I = {gamma_i}", class.map_or("missing".into(), |c| c.to_string())), &format!("Bedeutungsklasse {}, \u{3b3}_I = {gamma_i}", class.map_or("fehlt".into(), |c| c.to_string()), gamma_i = semio_s_plugin_norm_compliance::german_number(gamma_i))), tone }, &at);
     if b.vertical_period_s > 0.0 {
         let a_g = gamma_i * super::response::site(input.document).a_gr;
         let s_ve = part_2::bridge_vertical_spectrum(a_g, ndp_common("ndp.en1998.en2.spectrum.vertical-ratio"), b.vertical_period_s);
         let up = v3(deck.x, deck.y + DECK_WIDTH / 2.0, deck.z + DECK_THICKNESS + VERTICAL_RISE + VERTICAL_PER_SECOND * b.vertical_period_s);
-        out.annotate(Annotation::Label { id: format!("{}:vertical", b.id), anchor: up.clone(), text: loc(&format!("Vertical spectrum: T_v = {:.2} s, S_ve = {s_ve:.2} m/s\u{b2}", b.vertical_period_s), &format!("Vertikalspektrum: T_v = {:.2} s, S_ve = {s_ve:.2} m/s\u{b2}", b.vertical_period_s)), tone: Tone::Info }, &up);
+        out.annotate(Annotation::Label { id: format!("{}:vertical", b.id), anchor: up.clone(), text: loc(&format!("Vertical spectrum: T_v = {:.2} s, S_ve = {s_ve:.2} m/s\u{b2}", b.vertical_period_s), &format!("Vertikalspektrum: T_v = {} s, S_ve = {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.vertical_period_s)), semio_s_plugin_norm_compliance::german_number(format_args!("{s_ve:.2}")))), tone: Tone::Info }, &up);
     }
 }
 
@@ -298,14 +299,14 @@ fn foundation(input: &SceneInput, layout: &Layout, handles: &Index, f: &super::m
     let mut spec = Spec::new(EntityKind::Solid, f.id.clone(), path.clone(), Geometry::Solid(SolidGeometry { shape: SolidShape::FootingBody { frame: world_frame(origin.clone()), footprint: rect_ring(side, side), thickness: FOOTING_DEPTH, pedestal: None, pedestal_height: 0.0 } }), MaterialRole::Concrete, loc(&format!("Foundation {}", f.id), &format!("Gr\u{fc}ndung {}", f.id)), LAYER_GROUND);
     spec.binding = binding.clone();
     spec.handles = handles.of(&f.id);
-    spec.detail = loc(&format!("Foundation {} under {}, area {:.1} m\u{b2}", f.id, f.supported_building_id, f.area_m2), &format!("Gr\u{fc}ndung {} unter {}, Fl\u{e4}che {:.1} m\u{b2}", f.id, f.supported_building_id, f.area_m2));
+    spec.detail = loc(&format!("Foundation {} under {}, area {:.1} m\u{b2}", f.id, f.supported_building_id, f.area_m2), &format!("Gr\u{fc}ndung {} unter {}, Fl\u{e4}che {} m\u{b2}", f.id, f.supported_building_id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.area_m2))));
     out.push(spec, &[origin.clone(), v3(origin.x + side, origin.y + side, centre.z)]);
     let layered = input.document.soil_layers.iter().any(|l| l.foundation_id == f.id);
     if f.liq_depth_m > 0.0 && f.liq_n1_60 > 0.0 && !layered {
         let thickness = if f.liq_layer_thickness_m > 0.0 { f.liq_layer_thickness_m } else { LAYER_THICKNESS };
         let layer = v3(centre.x - 1.5 * side, centre.y - 1.5 * side, centre.z - f.liq_depth_m - thickness / 2.0);
         let liquefaction = binding_exact(input.report, &format!("en1998.5.{}.liquefaction", f.id));
-        let mut soil = Spec::new(EntityKind::Solid, format!("{}:liquefiable-layer", f.id), path.clone(), box_solid(layer.clone(), v3(3.0 * side, 3.0 * side, thickness)), MaterialRole::Soil { class: "liquefiable".into() }, loc(&format!("Layer at {:.1} m, (N1)60 = {:.1}", f.liq_depth_m, f.liq_n1_60), &format!("Schicht in {:.1} m, (N1)60 = {:.1}", f.liq_depth_m, f.liq_n1_60)), LAYER_GROUND);
+        let mut soil = Spec::new(EntityKind::Solid, format!("{}:liquefiable-layer", f.id), path.clone(), box_solid(layer.clone(), v3(3.0 * side, 3.0 * side, thickness)), MaterialRole::Soil { class: "liquefiable".into() }, loc(&format!("Layer at {:.1} m, (N1)60 = {:.1}", f.liq_depth_m, f.liq_n1_60), &format!("Schicht in {} m, (N1)60 = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.liq_depth_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.liq_n1_60)))), LAYER_GROUND);
         soil.binding = liquefaction;
         soil.opacity = 0.5;
         soil.handles = handles.of(&format!("{}:liquefiable-layer", f.id));
@@ -338,11 +339,11 @@ fn soil_column(input: &SceneInput, handles: &Index, f: &super::model::En1998Foun
         spec.handles = handles.of(&row.id);
         spec.detail = loc(
             &format!("{:.2} to {:.2} m, gamma {:.1} kN/m\u{b3}, v_s {:.0} m/s, (N1)60 {:.1}, FC {:.0} %", top, top + thickness, row.unit_weight_n_m3 / 1000.0, row.shear_wave_velocity_m_s, row.n1_60, row.fines_percent),
-            &format!("{:.2} bis {:.2} m, gamma {:.1} kN/m\u{b3}, v_s {:.0} m/s, (N1)60 {:.1}, FC {:.0} %", top, top + thickness, row.unit_weight_n_m3 / 1000.0, row.shear_wave_velocity_m_s, row.n1_60, row.fines_percent),
+            &format!("{} bis {} m, gamma {} kN/m\u{b3}, v_s {:.0} m/s, (N1)60 {}, FC {:.0} %", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", top)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", top + thickness)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.unit_weight_n_m3 / 1000.0)), row.shear_wave_velocity_m_s, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.n1_60)), row.fines_percent),
         );
         out.push(spec, &[origin.clone(), v3(origin.x + 3.0 * side, origin.y + 3.0 * side, origin.z - thickness)]);
         let anchor = v3(origin.x, origin.y, origin.z - thickness / 2.0);
-        out.annotate(Annotation::Label { id: format!("{}:label", row.id), anchor: anchor.clone(), text: loc(&format!("{}: v_s {:.0} m/s, (N1)60 {:.1}", row.id, row.shear_wave_velocity_m_s, row.n1_60), &format!("{}: v_s {:.0} m/s, (N1)60 {:.1}", row.id, row.shear_wave_velocity_m_s, row.n1_60)), tone: Tone::Info }, &anchor);
+        out.annotate(Annotation::Label { id: format!("{}:label", row.id), anchor: anchor.clone(), text: loc(&format!("{}: v_s {:.0} m/s, (N1)60 {:.1}", row.id, row.shear_wave_velocity_m_s, row.n1_60), &format!("{}: v_s {:.0} m/s, (N1)60 {}", row.id, row.shear_wave_velocity_m_s, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.n1_60)))), tone: Tone::Info }, &anchor);
         let from = v3(origin.x - 0.5, origin.y, origin.z);
         out.annotate(Annotation::Dimension { id: format!("{}:thickness", row.id), from: from.clone(), to: v3(from.x, from.y, from.z - thickness), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, thickness), binding: Some(FieldBinding::new(format!("{path}.thicknessM"), Affine::IDENTITY, "m")) }, &from);
         top += thickness;
@@ -362,7 +363,11 @@ fn ground_type_label(input: &SceneInput, f: &super::model::En1998Foundation, cen
     let s = super::response::site(input.document);
     let mismatch = input.document.annex == semio_s_plugin_norm_compliance::AnnexChoice::En && derived.spectrum_letter().is_some_and(|letter| letter != used);
     let special = derived.spectrum_letter().is_none();
-    let text = |de: bool| format!("v_s,30 = {v_s30:.0} m/s \u{2192} {} {} | {} | S = {:.2}, T_B = {:.2} s, T_C = {:.2} s, T_D = {:.2} s{}{}", if de { "Baugrundklasse" } else { "ground type" }, derived.name(), followed.1.describe(&f.id, de), s.s, s.tb, s.tc, s.td, if mismatch { if de { format!(" | Spektren nutzen: {used}") } else { format!(" | spectra use: {used}") } } else { String::new() }, if special { if de { " | Sonderuntersuchung" } else { " | special study" } } else { "" });
+    let text = |de: bool| {
+        let number = |text: String| if de { semio_s_plugin_norm_compliance::german_number(text) } else { text };
+        let spectrum = number(format!("S = {:.2}, T_B = {:.2} s, T_C = {:.2} s, T_D = {:.2} s", s.s, s.tb, s.tc, s.td));
+        format!("v_s,30 = {v_s30:.0} m/s \u{2192} {} {} | {} | {spectrum}{}{}", if de { "Baugrundklasse" } else { "ground type" }, derived.name(), followed.1.describe(&f.id, de), if mismatch { if de { format!(" | Spektren nutzen: {used}") } else { format!(" | spectra use: {used}") } } else { String::new() }, if special { if de { " | Sonderuntersuchung" } else { " | special study" } } else { "" })
+    };
     let anchor = v3(centre.x - 1.5 * side, centre.y - 1.5 * side, centre.z + 0.8);
     out.annotate(Annotation::Label { id: format!("{}:ground-type", f.id), anchor: anchor.clone(), text: loc(&text(false), &text(true)), tone: if mismatch || special { Tone::Warning } else { Tone::Info } }, &anchor);
 }
@@ -398,7 +403,7 @@ fn pile(input: &SceneInput, handles: &Index, f: &super::model::En1998Foundation,
     let mut spec = Spec::new(EntityKind::Solid, id.clone(), path, Geometry::Solid(SolidGeometry { shape: SolidShape::Cylinder { frame: world_frame(foot.clone()), radius: f.pile_diameter_m / 2.0, height: f.pile_length_m } }), MaterialRole::Concrete, loc(&format!("Pile of {}", f.id), &format!("Pfahl von {}", f.id)), LAYER_GROUND);
     spec.binding = binding;
     spec.handles = handles.of(&id);
-    spec.detail = loc(&format!("Pile diameter {:.2} m, length {:.1} m, head {}", f.pile_diameter_m, f.pile_length_m, if f.pile_head_fixed >= 0.5 { "fixed" } else { "free" }), &format!("Pfahldurchmesser {:.2} m, L\u{e4}nge {:.1} m, Kopf {}", f.pile_diameter_m, f.pile_length_m, if f.pile_head_fixed >= 0.5 { "eingespannt" } else { "frei" }));
+    spec.detail = loc(&format!("Pile diameter {:.2} m, length {:.1} m, head {}", f.pile_diameter_m, f.pile_length_m, if f.pile_head_fixed >= 0.5 { "fixed" } else { "free" }), &format!("Pfahldurchmesser {} m, L\u{e4}nge {} m, Kopf {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.pile_diameter_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.pile_length_m)), if f.pile_head_fixed >= 0.5 { "eingespannt" } else { "frei" }));
     out.push(spec, &[v3(foot.x - f.pile_diameter_m / 2.0, foot.y - f.pile_diameter_m / 2.0, foot.z), v3(foot.x + f.pile_diameter_m / 2.0, foot.y + f.pile_diameter_m / 2.0, top)]);
     if f.pile_head_shear_n > 0.0 {
         let at = v3(centre.x, centre.y, top);
@@ -408,7 +413,7 @@ fn pile(input: &SceneInput, handles: &Index, f: &super::model::En1998Foundation,
     out.annotate(Annotation::Dimension { id: format!("{}:pile-length", f.id), from: from.clone(), to: v3(from.x, from.y, foot.z), offset: v3(1.0, 0.0, 0.0), value: Quantity::new(QuantityKind::Length, f.pile_length_m), binding: Some(FieldBinding::new(format!("{path}.pileLengthM"), Affine::IDENTITY, "m")) }, &from);
     if f.pile_interface_depth_m > 0.0 {
         let plane = v3(centre.x - 3.0, centre.y - 3.0, top - f.pile_interface_depth_m);
-        let label = loc(&format!("Stiffness interface: v_s {:.0} to {:.0} m/s, G\u{2082}/G\u{2081} = {:.1}", f.pile_upper_vs_m_s, f.pile_lower_vs_m_s, part_5::stiffness_contrast(f.pile_upper_vs_m_s, f.pile_lower_vs_m_s)), &format!("Steifigkeitssprung: v_s {:.0} auf {:.0} m/s, G\u{2082}/G\u{2081} = {:.1}", f.pile_upper_vs_m_s, f.pile_lower_vs_m_s, part_5::stiffness_contrast(f.pile_upper_vs_m_s, f.pile_lower_vs_m_s)));
+        let label = loc(&format!("Stiffness interface: v_s {:.0} to {:.0} m/s, G\u{2082}/G\u{2081} = {:.1}", f.pile_upper_vs_m_s, f.pile_lower_vs_m_s, part_5::stiffness_contrast(f.pile_upper_vs_m_s, f.pile_lower_vs_m_s)), &format!("Steifigkeitssprung: v_s {:.0} auf {:.0} m/s, G\u{2082}/G\u{2081} = {}", f.pile_upper_vs_m_s, f.pile_lower_vs_m_s, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", part_5::stiffness_contrast(f.pile_upper_vs_m_s, f.pile_lower_vs_m_s)))));
         let mut interface = Spec::new(EntityKind::Solid, format!("{}:pile-interface", f.id), path, box_solid(plane.clone(), v3(6.0, 6.0, PILE_LAYER_THICKNESS)), MaterialRole::Soil { class: "interface".into() }, label.clone(), LAYER_GROUND);
         interface.opacity = 0.4;
         interface.handles = handles.of(&format!("{}:pile-interface", f.id));
@@ -427,13 +432,13 @@ fn wall(input: &SceneInput, layout: &Layout, handles: &Index, w: &super::model::
     let mut spec = Spec::new(EntityKind::Solid, w.id.clone(), path.clone(), Geometry::Solid(SolidGeometry { shape: SolidShape::Prism { frame: world_frame(o.clone()), base: rect_ring(WALL_LENGTH, WALL_THICKNESS), height: h } }), MaterialRole::Concrete, loc(&format!("Retaining wall {}", w.id), &format!("St\u{fc}tzwand {}", w.id)), LAYER_GROUND);
     spec.binding = binding.clone();
     spec.handles = handles.of(&w.id);
-    spec.detail = loc(&format!("Wall {}, height {:.1} m, backfill friction angle {:.0} degrees", w.id, h, w.phi_deg), &format!("Wand {}, H\u{f6}he {:.1} m, Reibungswinkel der Hinterf\u{fc}llung {:.0} Grad", w.id, h, w.phi_deg));
+    spec.detail = loc(&format!("Wall {}, height {:.1} m, backfill friction angle {:.0} degrees", w.id, h, w.phi_deg), &format!("Wand {}, H\u{f6}he {} m, Reibungswinkel der Hinterf\u{fc}llung {:.0} Grad", w.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", h)), w.phi_deg));
     out.push(spec, &[o.clone(), v3(o.x + WALL_LENGTH, o.y + WALL_THICKNESS, o.z + h)]);
     if w.water_height_m > 0.0 {
         let wet = w.water_height_m.min(h);
         let behind = v3(o.x, o.y + WALL_THICKNESS, o.z);
         let id = format!("{}:water", w.id);
-        let mut water = Spec::new(EntityKind::Solid, id.clone(), path.clone(), Geometry::Solid(SolidGeometry { shape: SolidShape::Prism { frame: world_frame(behind.clone()), base: rect_ring(WALL_LENGTH, WALL_BACKFILL_WIDTH), height: wet } }), MaterialRole::Neutral, loc(&format!("Retained water of {} up to {wet:.2} m", w.id), &format!("Angestautes Wasser von {} bis {wet:.2} m", w.id)), LAYER_GROUND);
+        let mut water = Spec::new(EntityKind::Solid, id.clone(), path.clone(), Geometry::Solid(SolidGeometry { shape: SolidShape::Prism { frame: world_frame(behind.clone()), base: rect_ring(WALL_LENGTH, WALL_BACKFILL_WIDTH), height: wet } }), MaterialRole::Neutral, loc(&format!("Retained water of {} up to {wet:.2} m", w.id), &format!("Angestautes Wasser von {} bis {} m", w.id, semio_s_plugin_norm_compliance::german_number(format_args!("{wet:.2}")))), LAYER_GROUND);
         water.opacity = 0.3;
         water.binding = binding_exact(input.report, &format!("en1998.5.{}.water", w.id));
         water.handles = handles.of(&id);
@@ -492,7 +497,7 @@ fn bridge(input: &SceneInput, layout: &Layout, handles: &Index, b: &super::model
     let mut spec = Spec::new(EntityKind::Plate, b.id.clone(), path.clone(), Geometry::Plate(PlateGeometry { frame: world_frame(deck.clone()), outline: rect_ring(DECK_LENGTH, DECK_WIDTH), thickness: DECK_THICKNESS, offset: 0.0, stiffeners: Vec::new() }), MaterialRole::Concrete, loc(&format!("Bridge deck {}", b.id), &format!("Br\u{fc}ckendeck {}", b.id)), LAYER_BRIDGES);
     spec.binding = binding.clone();
     spec.handles = handles.of(&b.id);
-    spec.detail = loc(&format!("Bridge {}, period {:.2} s", b.id, b.fundamental_period_s), &format!("Br\u{fc}cke {}, Eigenperiode {:.2} s", b.id, b.fundamental_period_s));
+    spec.detail = loc(&format!("Bridge {}, period {:.2} s", b.id, b.fundamental_period_s), &format!("Br\u{fc}cke {}, Eigenperiode {} s", b.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", b.fundamental_period_s))));
     out.push(spec, &[deck.clone(), v3(o.x + DECK_LENGTH, o.y + DECK_WIDTH, deck.z + DECK_THICKNESS)]);
     bridge_indicators(input, b, &deck, out);
     variable_glyphs(input, handles, b, &o, &path, out);
@@ -514,7 +519,7 @@ fn bridge(input: &SceneInput, layout: &Layout, handles: &Index, b: &super::model
         let from = v3(o.x + 8.0, o.y - 1.0, deck.z);
         out.annotate(Annotation::Dimension { id: format!("{}:bearing-capacity", b.id), from: from.clone(), to: v3(from.x + b.bearing_d_rd_m, from.y, from.z), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, b.bearing_d_rd_m), binding: Some(FieldBinding::new(format!("{path}.bearingDRdM"), Affine::IDENTITY, "m")) }, &from);
     }
-    if let Some(shear) = computed_of(input.report, &format!("en1998.2.{}.shear", b.id)).filter(|v| *v > 0.0) {
+    if let Some(shear) = computed_of(input.report, &format!("en1998.2.{}.totalShear", b.id)).filter(|v| *v > 0.0) {
         let at = v3(o.x, o.y + DECK_WIDTH / 2.0, deck.z + DECK_THICKNESS / 2.0);
         out.push(Spec::new(EntityKind::Load, format!("{}:force", b.id), path.clone(), Geometry::Load(LoadGlyph::Point { at: at.clone(), direction: Vec3::X, magnitude: Quantity::new(QuantityKind::Force, shear), case: load_case(&format!("seismic-{}", b.id)) }), MaterialRole::Load { kind: LoadKind::Seismic }, loc(&format!("Seismic base shear {:.0} kN of {}", shear / 1000.0, b.id), &format!("Erdbeben-Fu\u{df}querkraft {:.0} kN von {}", shear / 1000.0, b.id)), LAYER_FORCES), &[at]);
     }
@@ -541,7 +546,7 @@ fn tie_beam(input: &SceneInput, layout: &Layout, handles: &Index, t: &super::mod
     let mut spec = Spec::new(EntityKind::Member, t.id.clone(), path.clone(), Geometry::Member(MemberGeometry { axis: polyline(&[start.clone(), end.clone()]), frame: member_frame(&start, &v3(end.x - start.x, end.y - start.y, end.z - start.z)), section: SectionShape::parametric(ProfileKind::Rect, &[("h", depth), ("b", width)]), section_taper: None, start_offset: Vec2::ZERO, end_offset: Vec2::ZERO, start_release: EndRelease::Rigid, end_release: EndRelease::Rigid, stations: Vec::new() }), MaterialRole::Concrete, loc(&format!("Tie beam {} between {} and {}", t.id, t.foundation_a_id, t.foundation_b_id), &format!("Fundamentbalken {} zwischen {} und {}", t.id, t.foundation_a_id, t.foundation_b_id)), LAYER_GROUND);
     spec.binding = binding_prefix(input.report, &format!("en1998.5.{}.", t.id));
     spec.handles = handles.of(&t.id);
-    spec.detail = loc(&format!("Section {width:.2} by {depth:.2} m, clear span {:.2} m, steel {:.0} mm\u{b2}", t.span, t.steel_area * 1.0e6), &format!("Querschnitt {width:.2} auf {depth:.2} m, lichte Spannweite {:.2} m, Stahl {:.0} mm\u{b2}", t.span, t.steel_area * 1.0e6));
+    spec.detail = loc(&format!("Section {width:.2} by {depth:.2} m, clear span {:.2} m, steel {:.0} mm\u{b2}", t.span, t.steel_area * 1.0e6), &format!("Querschnitt {} auf {} m, lichte Spannweite {} m, Stahl {:.0} mm\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{width:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{depth:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", t.span)), t.steel_area * 1.0e6));
     out.push(spec, &[v3(start.x.min(end.x) - 0.5 * width, start.y.min(end.y) - 0.5 * width, start.z.min(end.z) - 0.5 * depth), v3(start.x.max(end.x) + 0.5 * width, start.y.max(end.y) + 0.5 * width, start.z.max(end.z) + 0.5 * depth)]);
     if let Some(n) = computed_of(input.report, &format!("en1998.5.{}.tie", t.id)).filter(|v| *v > 0.0) {
         let length = ((end.x - start.x).powi(2) + (end.y - start.y).powi(2) + (end.z - start.z).powi(2)).sqrt().max(1e-9);
@@ -572,7 +577,7 @@ fn slope(input: &SceneInput, layout: &Layout, handles: &Index, sl: &super::model
     body.binding = binding.clone();
     body.opacity = 0.9;
     body.handles = handles.of(&sl.id);
-    body.detail = loc(&format!("Height {:.2} m, angle {:.1} degrees, friction angle {:.1} degrees, cohesion {:.1} kPa, S_T {:.2}", sl.height, sl.angle, sl.friction_angle, sl.cohesion / 1000.0, sl.topographic_amplification), &format!("H\u{f6}he {:.2} m, Neigung {:.1} Grad, Reibungswinkel {:.1} Grad, Koh\u{e4}sion {:.1} kPa, S_T {:.2}", sl.height, sl.angle, sl.friction_angle, sl.cohesion / 1000.0, sl.topographic_amplification));
+    body.detail = loc(&format!("Height {:.2} m, angle {:.1} degrees, friction angle {:.1} degrees, cohesion {:.1} kPa, S_T {:.2}", sl.height, sl.angle, sl.friction_angle, sl.cohesion / 1000.0, sl.topographic_amplification), &format!("H\u{f6}he {} m, Neigung {} Grad, Reibungswinkel {} Grad, Koh\u{e4}sion {} kPa, S_T {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", sl.height)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", sl.angle)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", sl.friction_angle)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", sl.cohesion / 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", sl.topographic_amplification))));
     out.push(body, &[v3(o.x - SLOPE_CREST, o.y - 0.5 * SLOPE_WIDTH, o.z), v3(o.x + run, o.y + 0.5 * SLOPE_WIDTH, o.z + sl.height)]);
     let crest = at(0.0, sl.height);
     if let Some(clause) = binding.as_ref().and_then(|b| clause_of(input.report, &b.check_id)) {
@@ -598,11 +603,11 @@ fn slope(input: &SceneInput, layout: &Layout, handles: &Index, sl: &super::model
         surface.binding = binding.clone();
         surface.opacity = opacity;
         surface.handles = handles.of(&id);
-        surface.detail = loc(&format!("Bishop F_s = {factor:.2}, centre ({:.1}, {:.1}) m, radius {:.1} m", circle.xc, circle.yc, circle.r), &format!("Bishop F_s = {factor:.2}, Mittelpunkt ({:.1}, {:.1}) m, Radius {:.1} m", circle.xc, circle.yc, circle.r));
+        surface.detail = loc(&format!("Bishop F_s = {factor:.2}, centre ({:.1}, {:.1}) m, radius {:.1} m", circle.xc, circle.yc, circle.r), &format!("Bishop F_s = {}, Mittelpunkt ({}; {}) m, Radius {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{factor:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", circle.xc)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", circle.yc)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", circle.r))));
         out.push(surface, &[v3(o.x + mass.entry[0], o.y - 0.5 * SLOPE_WIDTH, o.z + mass.entry[1]), v3(o.x + mass.exit[0], o.y + 0.5 * SLOPE_WIDTH, o.z + mass.exit[1])]);
         if tag == "slip-circle" {
             let centre = at(circle.xc, circle.yc);
-            out.annotate(Annotation::Label { id: format!("{}:factor", sl.id), anchor: centre.clone(), text: loc(&format!("F_s (Bishop, M2) = {factor:.2}"), &format!("F_s (Bishop, M2) = {factor:.2}")), tone: tone_of(&binding) }, &centre);
+            out.annotate(Annotation::Label { id: format!("{}:factor", sl.id), anchor: centre.clone(), text: loc(&format!("F_s (Bishop, M2) = {factor:.2}"), &format!("F_s (Bishop, M2) = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{factor:.2}")))), tone: tone_of(&binding) }, &centre);
             let k = forces.pseudostatic.horizontal;
             let f_h = k * mass.weight_n_per_m * SLOPE_WIDTH;
             let seismic = at(mass.centroid[0], mass.centroid[1]);

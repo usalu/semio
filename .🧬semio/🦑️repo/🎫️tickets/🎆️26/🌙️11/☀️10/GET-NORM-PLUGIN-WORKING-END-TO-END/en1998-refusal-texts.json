@@ -1,0 +1,733 @@
+[
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 172,
+  "old": "Experimental damping must be between 0 and 100 percent",
+  "code": "en1998.tower.damping-range",
+  "keys": [
+   "xi_percent"
+  ],
+  "en": "Enter the measured damping between 0 and 100 percent",
+  "de": "Die gemessene Dämpfung zwischen 0 und 100 Prozent angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 178,
+  "old": "Select the damage limitation or design seismic action",
+  "code": "en1998.tower.action",
+  "keys": [
+   "tw_action"
+  ],
+  "en": "Select the seismic action: damage limitation or design",
+  "de": "Die Erdbebeneinwirkung wählen: Schadensbegrenzung oder Bemessung"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 191,
+  "old": "Foundation component damping lies outside its representative Annex B interval",
+  "code": "en1998.tower.foundation-damping",
+  "keys": [
+   "{key}"
+  ],
+  "en": "Enter a foundation damping within the range of EN 1998-6, Annex B",
+  "de": "Eine Gründungsdämpfung im Bereich von EN 1998-6, Anhang B, angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 195,
+  "old": "Supply positive total strain energy and finite nonnegative component energies for this mode",
+  "code": "en1998.tower.energies",
+  "keys": [
+   "tw_welded_energy",
+   "tw_bolted_energy",
+   "tw_reinforced_energy",
+   "tw_prestressed_energy",
+   "tw_ceramic_energy",
+   "tw_masonry_energy",
+   "tw_liner_steel_energy",
+   "tw_frp_energy",
+   "tw_sway_energy",
+   "tw_rocking_energy",
+   "tw_vertical_energy"
+  ],
+  "en": "Enter strain energies that are not negative; at least one must be above zero",
+  "de": "Formänderungsenergien angeben, die nicht negativ sind; mindestens eine muss über null liegen"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 197,
+  "old": "Select calculated or experimentally justified modal damping",
+  "code": "en1998.tower.damping-source",
+  "keys": [
+   "tw_damping_source"
+  ],
+  "en": "Select where the modal damping comes from: calculated or measured",
+  "de": "Die Herkunft der modalen Dämpfung wählen: berechnet oder gemessen"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 203,
+  "old": "Use positive spectrum and resistance parameters and ordered periods T_B ≤ T_C ≤ T_D",
+  "code": "en1998.tower.spectrum",
+  "keys": [
+   "a_g",
+   "s_soil",
+   "t_b",
+   "t_c",
+   "t_d",
+   "t_1",
+   "mass",
+   "v_rd"
+  ],
+  "en": "Enter positive values and corner periods in the order T_B ≤ T_C ≤ T_D",
+  "de": "Positive Werte und Eckperioden in der Reihenfolge T_B ≤ T_C ≤ T_D angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 225,
+  "old": "Include all cable and ice mass and address any significant impulsive cable response in the separate mast model",
+  "code": "en1998.guy.mass-model",
+  "keys": [
+   "guy_mass_model"
+  ],
+  "en": "Confirm that the mast model contains the full cable and ice mass and any impulsive cable response",
+  "de": "Bestätigen, dass das Mastmodell die gesamte Seil- und Eismasse und eine mögliche stoßartige Seilantwort enthält"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 228,
+  "old": "Enter the positive mast height",
+  "code": "en1998.guy.mast-height",
+  "keys": [
+   "guy_mast_height"
+  ],
+  "en": "Enter a mast height above zero",
+  "de": "Eine Masthöhe über null angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 234,
+  "old": "The sag model requires the combined positive cable and ice unit weight",
+  "code": "en1998.guy.unit-weight",
+  "keys": [
+   "guy_unit_weight"
+  ],
+  "en": "Enter the weight of cable and ice per volume, above zero",
+  "de": "Das Gewicht von Seil und Eis je Volumen angeben, größer als null"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 237,
+  "old": "Model the equilibrium-dependent sag of a tall mast cable unless negligible sag is substantiated",
+  "code": "en1998.guy.sag-model",
+  "keys": [
+   "guy_sag_model",
+   "guy_mast_height"
+  ],
+  "en": "Select the model with cable sag for a mast of this height, or justify that the sag is negligible",
+  "de": "Für einen Mast dieser Höhe das Modell mit Seildurchhang wählen oder begründen, dass der Durchhang vernachlässigbar ist"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 242,
+  "old": "Select the tested cable modulus or the modulus of the wrapped strand",
+  "code": "en1998.guy.modulus-basis",
+  "keys": [
+   "guy_modulus_basis"
+  ],
+  "en": "Select whether the modulus applies to the tested cable or to the strand",
+  "de": "Wählen, ob der Elastizitätsmodul für das geprüfte Seil oder für die Litze gilt"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 249,
+  "old": "The preload must be positive and the maximum seismic stress variation nonnegative",
+  "code": "en1998.guy.stresses",
+  "keys": [
+   "guy_preload_stress",
+   "guy_seismic_stress"
+  ],
+  "en": "Enter a cable preload above zero and a seismic stress variation that is not negative",
+  "de": "Eine Seilvorspannung über null und eine seismische Spannungsänderung angeben, die nicht negativ ist"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 253,
+  "old": "Use valid cable geometry and positive tensile stress for the equilibrium state",
+  "code": "en1998.guy.geometry",
+  "keys": [
+   "guy_length",
+   "guy_area",
+   "guy_inclination",
+   "guy_modulus",
+   "guy_wrap_angle",
+   "guy_unit_weight",
+   "guy_equilibrium_stress"
+  ],
+  "en": "Enter a valid cable geometry, a positive modulus and a tensile stress above zero",
+  "de": "Eine gültige Seilgeometrie, einen positiven Elastizitätsmodul und eine Zugspannung über null angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 256,
+  "old": "The behaviour factor must be at least one",
+  "code": "en1998.guy.behaviour-factor",
+  "keys": [
+   "q_factor"
+  ],
+  "en": "Enter a behaviour factor of at least 1",
+  "de": "Einen Verhaltensbeiwert von mindestens 1 angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 272,
+  "old": "Confirm stable homogeneous ground, a welded steel pipe and the Annex B wave model.",
+  "code": "en1998.pipe-wave.basis",
+  "keys": [
+   "pipe_wave_basis"
+  ],
+  "en": "Confirm stable, uniform ground, a welded steel pipe and the wave model of EN 1998-4, Annex B",
+  "de": "Stabilen, gleichmäßigen Baugrund, ein geschweißtes Stahlrohr und das Wellenmodell nach EN 1998-4, Anhang B, bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 285,
+  "old": "Enter finite wave amplitudes, positive wave speeds and valid pipe geometry and material properties.",
+  "code": "en1998.pipe-wave.values",
+  "keys": [
+   "pipe_peak_velocity",
+   "pipe_peak_a_long",
+   "pipe_speed_long",
+   "pipe_peak_a_trans",
+   "pipe_speed_trans",
+   "pipe_radius",
+   "pipe_thickness",
+   "pipe_modulus",
+   "pipe_available_shear"
+  ],
+  "en": "Enter wave speeds above zero and a valid pipe geometry and material",
+  "de": "Wellengeschwindigkeiten über null sowie gültige Rohrgeometrie und Werkstoffwerte angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 566,
+  "old": "Enter positive finite deck and limiting lengths.",
+  "code": "en1998.spatial.lengths",
+  "keys": [
+   "spatial_deck_length",
+   "spatial_length_limit"
+  ],
+  "en": "Enter a deck length and a limiting length above zero",
+  "de": "Eine Überbaulänge und eine Grenzlänge über null angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 568,
+  "old": "The ground type is uniform and the deck does not exceed the supplied length limit.",
+  "code": "en1998.spatial.not-needed",
+  "keys": [
+   "spatial_ground_types",
+   "spatial_deck_length",
+   "spatial_length_limit"
+  ],
+  "en": "The ground is uniform and the deck is not longer than the limiting length, so this check is not needed",
+  "de": "Der Baugrund ist einheitlich und der Überbau nicht länger als die Grenzlänge, deshalb ist dieser Nachweis nicht nötig",
+  "kind": "notApplicable"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 571,
+  "old": "Enter a nonnegative design displacement and reference distance and a positive decorrelation distance.",
+  "code": "en1998.spatial.set-a",
+  "keys": [
+   "spatial_ground_displacement",
+   "spatial_reference_distance",
+   "spatial_decorrelation"
+  ],
+  "en": "Enter a ground displacement and a reference distance that are not negative and a decorrelation distance above zero",
+  "de": "Eine Bodenverschiebung und einen Bezugsabstand, die nicht negativ sind, sowie einen Dekorrelationsabstand über null angeben"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 585,
+  "old": "Enter the actual adjacent support spacing and nonnegative values for the governing strain and βr.",
+  "code": "en1998.spatial.set-b",
+  "keys": [
+   "spatial_left_spacing",
+   "spatial_right_spacing",
+   "spatial_governing_strain",
+   "spatial_opposite_factor"
+  ],
+  "en": "Enter the distances to the adjacent supports, and a strain and a factor β_r that are not negative",
+  "de": "Die Abstände zu den Nachbarstützen sowie eine Dehnung und einen Faktor β_r angeben, die nicht negativ sind"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 597,
+  "old": "Select the effect quantity and use the same units for all three inputs.",
+  "code": "en1998.spatial.effect-kind",
+  "keys": [
+   "spatial_effect_kind",
+   "spatial_inertia",
+   "spatial_effect_a",
+   "spatial_effect_b"
+  ],
+  "en": "Select the kind of effect and use the same unit for all three values",
+  "de": "Die Art der Schnittgröße wählen und für alle drei Werte dieselbe Einheit verwenden"
+ },
+ {
+  "file": "🧮️evaluators/🦀️.rs",
+  "line": 600,
+  "old": "Enter finite structural effects in consistent units.",
+  "code": "en1998.spatial.effects",
+  "keys": [
+   "spatial_effect_kind",
+   "spatial_inertia",
+   "spatial_effect_a",
+   "spatial_effect_b"
+  ],
+  "en": "Enter the three effects as numbers in the same unit",
+  "de": "Die drei Schnittgrößen als Zahlen in derselben Einheit angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 12,
+  "old": "Zusammengesetzten Querschnitt und Materialbasis nach A.4.2.2 bestätigen. Confirm the composite section and material basis under A.4.2.2.",
+  "code": "en1998.concrete-jacket.basis",
+  "keys": [
+   "retrofit_basis"
+  ],
+  "en": "Confirm the composite section and the materials according to EN 1998-3, A.4.2.2",
+  "de": "Den zusammengesetzten Querschnitt und die Werkstoffe nach EN 1998-3, A.4.2.2, bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 15,
+  "old": "Enter positive monolithic capacities with the ultimate rotation at least the yield rotation.",
+  "code": "en1998.concrete-jacket.values",
+  "keys": [
+   "retrofit_shear",
+   "retrofit_moment",
+   "retrofit_yield_rotation",
+   "retrofit_ultimate_rotation"
+  ],
+  "en": "Enter resistances above zero and an ultimate rotation that is not smaller than the yield rotation",
+  "de": "Widerstände über null und eine Grenzrotation angeben, die nicht kleiner als die Fließrotation ist"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 27,
+  "old": "Elastisches Verhalten des Stahlmantels bestätigen. Confirm that the steel jacket meets the elastic basis of A.4.3.2.",
+  "code": "en1998.steel-jacket.basis",
+  "keys": [
+   "retrofit_basis"
+  ],
+  "en": "Confirm that the steel jacket stays elastic according to EN 1998-3, A.4.3.2",
+  "de": "Bestätigen, dass der Stahlmantel nach EN 1998-3, A.4.3.2, elastisch bleibt"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 36,
+  "old": "Enter valid dimensions, angles and design steel strength for the jacket.",
+  "code": "en1998.steel-jacket.values",
+  "keys": [
+   "jacket_depth",
+   "jacket_thickness",
+   "jacket_width_ratio",
+   "jacket_strut_angle",
+   "jacket_strap_angle",
+   "jacket_design_strength"
+  ],
+  "en": "Enter valid dimensions, angles and a design steel strength above zero for the jacket",
+  "de": "Gültige Abmessungen und Winkel sowie eine Bemessungsfestigkeit des Mantelstahls über null angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 44,
+  "old": "Stoßlage und Schraubenanordnung erfassen. Record the splice location and bolt layout.",
+  "code": "en1998.jacket-splice.location",
+  "keys": [
+   "jacket_splice_location"
+  ],
+  "en": "Select where the lap splice is and confirm the bolt layout",
+  "de": "Die Lage des Übergreifungsstoßes wählen und die Schraubenanordnung bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 55,
+  "old": "Enter positive lengths and nonnegative whole bolt row counts for each face.",
+  "code": "en1998.jacket-splice.values",
+  "keys": [
+   "jacket_splice_length",
+   "jacket_length",
+   "jacket_bolts_near",
+   "jacket_bolts_far"
+  ],
+  "en": "Enter lengths above zero and whole numbers of bolt rows for each face",
+  "de": "Längen über null und ganze Zahlen von Schraubenreihen je Seite angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 63,
+  "old": "FRP-Detail und anwendbare Betontragwiderstände bestätigen. Confirm the FRP detail and the applicable concrete shear resistances.",
+  "code": "en1998.frp-shear.basis",
+  "keys": [
+   "frp_basis"
+  ],
+  "en": "Confirm the detail of the fibre reinforcement and the shear resistances of the concrete",
+  "de": "Das Detail der Faserverbundverstärkung und die Schubwiderstände des Betons bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 70,
+  "old": "Enter positive circular diameter, thickness and modulus.",
+  "code": "en1998.frp-shear.circular",
+  "keys": [
+   "frp_diameter",
+   "frp_thickness",
+   "frp_modulus"
+  ],
+  "en": "Enter a diameter, a thickness and a modulus above zero",
+  "de": "Durchmesser, Dicke und Elastizitätsmodul über null angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 76,
+  "old": "Select the FRP configuration.",
+  "code": "en1998.frp-shear.configuration",
+  "keys": [
+   "frp_configuration"
+  ],
+  "en": "Select how the fibre reinforcement surrounds the member",
+  "de": "Wählen, wie die Faserverbundverstärkung das Bauteil umschließt"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 81,
+  "old": "Select strips or a continuous sheet.",
+  "code": "en1998.frp-shear.layout",
+  "keys": [
+   "frp_layout"
+  ],
+  "en": "Select strips or a continuous sheet",
+  "de": "Streifen oder durchgehendes Gelege wählen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 87,
+  "old": "Enter valid FRP dimensions, bond parameters and material data.",
+  "code": "en1998.frp-shear.values",
+  "keys": [
+   "frp_depth",
+   "frp_thickness",
+   "frp_strut_angle",
+   "frp_fibre_angle",
+   "frp_modulus",
+   "frp_concrete_tensile",
+   "frp_debonding_factor",
+   "frp_radius",
+   "frp_web_width",
+   "frp_ultimate",
+   "frp_strip_width",
+   "frp_strip_spacing",
+   "frp_web_height"
+  ],
+  "en": "Enter valid dimensions, angles, bond values and material values of the fibre reinforcement",
+  "de": "Gültige Abmessungen, Winkel, Verbundwerte und Werkstoffwerte der Faserverbundverstärkung angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 99,
+  "old": "The circular-section branch applies to columns.",
+  "code": "en1998.frp-shear.circular-member",
+  "keys": [
+   "frp_member",
+   "frp_configuration"
+  ],
+  "en": "Select a column as the member, or another configuration: the circular section applies to columns only",
+  "de": "Als Bauteil eine Stütze oder eine andere Anordnung wählen: der Kreisquerschnitt gilt nur für Stützen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 106,
+  "old": "Enter the positive shear span ratio of the column.",
+  "code": "en1998.frp-shear.span-ratio",
+  "keys": [
+   "frp_shear_span"
+  ],
+  "en": "Enter a shear span ratio of the column above zero",
+  "de": "Eine Schubschlankheit der Stütze über null angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 111,
+  "old": "Identify the concrete member type.",
+  "code": "en1998.frp-shear.member",
+  "keys": [
+   "frp_member"
+  ],
+  "en": "Select the member type: beam, column or wall",
+  "de": "Die Bauteilart wählen: Balken, Stütze oder Wand"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 115,
+  "old": "Enter finite shear demand and resistance values and positive web crushing limits.",
+  "code": "en1998.frp-shear.forces",
+  "keys": [
+   "frp_existing",
+   "frp_demand",
+   "frp_web_cap",
+   "frp_cyclic_cap"
+  ],
+  "en": "Enter a shear force and a resistance that are not negative and limits of web crushing above zero",
+  "de": "Eine Querkraft und einen Widerstand, die nicht negativ sind, sowie Grenzwerte des Stegdruckbruchs über null angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 129,
+  "old": "Umschnürung und Dehnungsansatz bestätigen. Confirm the full wrap and the adopted strain.",
+  "code": "en1998.confinement.basis",
+  "keys": [
+   "conf_basis"
+  ],
+  "en": "Confirm the full wrap and the strain used",
+  "de": "Die vollständige Umschnürung und die angesetzte Dehnung bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 134,
+  "old": "Select a circular or rounded rectangular section.",
+  "code": "en1998.confinement.section",
+  "keys": [
+   "conf_section"
+  ],
+  "en": "Select a circular or a rounded rectangular section",
+  "de": "Einen kreisförmigen oder einen rechteckigen Querschnitt mit gerundeten Ecken wählen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 137,
+  "old": "Enter valid section dimensions, FRP material, strain and clear strip gap.",
+  "code": "en1998.confinement.values",
+  "keys": [
+   "conf_diameter",
+   "conf_width",
+   "conf_height",
+   "conf_radius",
+   "conf_thickness",
+   "conf_modulus",
+   "conf_strain",
+   "conf_ultimate",
+   "conf_gap"
+  ],
+  "en": "Enter valid section dimensions, material values, a valid strain and a valid clear gap between the strips",
+  "de": "Gültige Querschnittsabmessungen, Werkstoffwerte, Dehnung und einen gültigen lichten Streifenabstand angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 146,
+  "old": "Plastisches Gelenk und vollständige Faserverbundumschnürung bestätigen. Confirm the plastic hinge and full FRP wrap.",
+  "code": "en1998.cyclic-frp.basis",
+  "keys": [
+   "cyclic_frp_basis"
+  ],
+  "en": "Confirm the plastic hinge and that it is fully wrapped",
+  "de": "Das plastische Gelenk und seine vollständige Umschnürung bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 153,
+  "old": "Enter positive geometry, FRP strength and factor; wrap length must reach at least the member depth.",
+  "code": "en1998.cyclic-frp.values",
+  "keys": [
+   "cyclic_frp_width",
+   "cyclic_frp_height",
+   "cyclic_frp_depth",
+   "cyclic_frp_length",
+   "cyclic_frp_thickness",
+   "cyclic_frp_ultimate",
+   "cyclic_frp_factor"
+  ],
+  "en": "Enter values above zero; the wrap must be at least as long as the member is deep",
+  "de": "Werte über null angeben; die Umschnürung muss mindestens so lang sein, wie das Bauteil hoch ist"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 161,
+  "old": "Document the assessment, member hinge and retrofit source. Bewertung, Bauteilgelenk und Ertüchtigungsquelle dokumentieren.",
+  "code": "en1998.assessment-frp.source",
+  "keys": [
+   "{key}"
+  ],
+  "en": "This entry of the retrofit is missing: {label}",
+  "de": "Diese Angabe zur Ertüchtigung fehlt: {label}"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 170,
+  "old": "Krümmungsduktilitäten und Werkstoffgrundlage bestätigen. Confirm the curvature ductilities and material basis.",
+  "code": "en1998.confinement-demand.basis",
+  "keys": [
+   "conf_demand_basis"
+  ],
+  "en": "Confirm the curvature ductilities and the material values",
+  "de": "Die Krümmungsduktilitäten und die Werkstoffwerte bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 177,
+  "old": "Enter positive ductilities, material data and concrete strain; adopted jacket strain must be below the FRP ultimate strain.",
+  "code": "en1998.confinement-demand.values",
+  "keys": [
+   "conf_target_ductility",
+   "conf_available_ductility",
+   "conf_concrete_mean",
+   "conf_confidence",
+   "conf_concrete_strain",
+   "conf_jacket_strain",
+   "conf_fibre_strain"
+  ],
+  "en": "Enter values above zero; the strain used for the jacket must be below the ultimate strain of the fibres",
+  "de": "Werte über null angeben; die angesetzte Dehnung der Umschnürung muss unter der Bruchdehnung der Fasern liegen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 185,
+  "old": "Kreisstütze und Bemessungsgrundlagen bestätigen. Confirm the circular column and design evidence.",
+  "code": "en1998.frp-splice.basis",
+  "keys": [
+   "frp_splice_basis"
+  ],
+  "en": "Confirm the circular column and the basis of the design values",
+  "de": "Die Kreisstütze und die Grundlage der Bemessungswerte bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 187,
+  "old": "Enter valid circular-column geometry and materials; this estimate requires the required clamping pressure to exceed the documented existing pressure.",
+  "code": "en1998.frp-splice.values",
+  "keys": [
+   "frp_splice_diameter",
+   "frp_splice_bar_area",
+   "frp_splice_strength",
+   "frp_splice_perimeter",
+   "frp_splice_count",
+   "frp_splice_bar_diameter",
+   "frp_splice_cover",
+   "frp_splice_length",
+   "frp_splice_existing",
+   "frp_splice_modulus"
+  ],
+  "en": "Enter valid values; the required clamping pressure must be above the existing one",
+  "de": "Gültige Werte angeben; der erforderliche Klemmdruck muss über dem vorhandenen liegen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 198,
+  "old": "Geometrie und Werkstoffe des gerundet rechteckigen Stoßes bestätigen. Confirm geometry and materials for the rounded rectangular splice.",
+  "code": "en1998.rectangular-splice.basis",
+  "keys": [
+   "rect_splice_basis"
+  ],
+  "en": "Confirm the geometry and the materials of the splice in the rounded rectangular section",
+  "de": "Die Geometrie und die Werkstoffe des Stoßes im gerundeten Rechteckquerschnitt bestätigen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 214,
+  "old": "Geometrie, Werkstoffe und vorhandenen Klemmdruck prüfen. Check geometry, materials and existing clamping pressure.",
+  "code": "en1998.rectangular-splice.values",
+  "keys": [
+   "rect_splice_width",
+   "rect_splice_height",
+   "rect_splice_radius",
+   "frp_splice_bar_area",
+   "frp_splice_strength",
+   "frp_splice_perimeter",
+   "frp_splice_count",
+   "frp_splice_bar_diameter",
+   "frp_splice_cover",
+   "frp_splice_length",
+   "frp_splice_existing",
+   "frp_splice_modulus"
+  ],
+  "en": "Enter valid values; the required clamping pressure must be above the existing one",
+  "de": "Gültige Werte angeben; der erforderliche Klemmdruck muss über dem vorhandenen liegen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 217,
+  "old": "Der Klemmdruck liegt außerhalb des Zahlenbereichs. Clamping pressure exceeds the numerical range.",
+  "code": "en1998.rectangular-splice.too-large",
+  "keys": [
+   "frp_splice_strength",
+   "frp_splice_bar_area",
+   "frp_splice_length"
+  ],
+  "en": "The clamping pressure is too large to be calculated; check these values",
+  "de": "Der Klemmdruck ist zu groß für die Berechnung; diese Werte prüfen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 243,
+  "old": "Umschnürung, Geometrie und Werkstoffnachweis prüfen. Check wrapping, geometry and material evidence.",
+  "code": "en1998.effective-frp.values",
+  "keys": [
+   "effective_frp_basis",
+   "effective_frp_source",
+   "effective_frp_material",
+   "effective_frp_width",
+   "effective_frp_height",
+   "effective_frp_radius",
+   "effective_frp_thickness",
+   "effective_frp_modulus",
+   "effective_frp_strength",
+   "effective_frp_concrete"
+  ],
+  "en": "Confirm the wrap, name its source and enter valid dimensions and material values",
+  "de": "Die Umschnürung bestätigen, ihre Quelle nennen und gültige Abmessungen und Werkstoffwerte angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 252,
+  "old": "Die wirksame Spannung liegt außerhalb des Zahlenbereichs. Effective stress exceeds the numerical range.",
+  "code": "en1998.effective-frp.too-large",
+  "keys": [
+   "effective_frp_modulus",
+   "effective_frp_strength",
+   "effective_frp_thickness"
+  ],
+  "en": "The effective stress is too large to be calculated; check these values",
+  "de": "Die wirksame Spannung ist zu groß für die Berechnung; diese Werte prüfen"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 324,
+  "old": "Confirm the end-lap basis and provide its source. Endstoßgrundlage bestätigen und Quelle angeben.",
+  "code": "en1998.end-lap.basis",
+  "keys": [
+   "lap_rotation_basis",
+   "lap_rotation_source"
+  ],
+  "en": "Confirm the basis of the end lap and enter its source",
+  "de": "Die Grundlage des Endstoßes bestätigen und ihre Quelle angeben"
+ },
+ {
+  "file": "🧮️evaluators/🧱️retrofit/🦀️.rs",
+  "line": 327,
+  "old": "Check positive inputs, whole bar count and wrap length. Positive Werte, ganzzahlige Stabzahl und Umschnürungslänge prüfen.",
+  "code": "en1998.end-lap.values",
+  "keys": [
+   "lap_rotation_length",
+   "lap_rotation_wrap",
+   "lap_rotation_bar",
+   "lap_rotation_yield",
+   "lap_rotation_concrete",
+   "lap_rotation_confinement",
+   "lap_rotation_bars"
+  ],
+  "en": "Enter values above zero, a whole number of bars and a sufficient wrap length",
+  "de": "Werte über null, eine ganze Stabzahl und eine ausreichende Umschnürungslänge angeben"
+ }
+]

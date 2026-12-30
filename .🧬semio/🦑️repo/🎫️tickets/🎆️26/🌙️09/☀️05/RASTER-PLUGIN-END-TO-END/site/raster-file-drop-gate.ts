@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Page } from "playwright";
+import type { CDPSession, JSHandle, Page } from "playwright";
 import sharp from "sharp";
 import fixture from "./raster-file-drop.json" with { type: "json" };
 import { offerPictureFixtureV1, patternImage, releasePictureFixturesV1 } from "./raster-pattern-fixture.ts";
@@ -26,7 +26,8 @@ async function expectPicture(page: Page, count: number) {
   await witness.dispose();
 }
 
-export async function verifyRasterFileDropPage(page: Page, gate: DropGate): Promise<void> {
+/** 🧲️ Verifies native drop or the explicit browser picture MIME alias. */
+export async function verifyRasterFileDropPage(page: Page, gate: DropGate, useMimeAlias = false): Promise<void> {
   await gate.emptyExample(page);
   const backdrop = await sharp({ create: { width: fixture.backdrop.width, height: fixture.backdrop.height, channels: 4, background: fixture.backdrop.color } }).png().toBuffer();
   assert.match(await offerPictureFixtureV1(page, "drop-backdrop.png", "image/png", backdrop), /^fed drop-backdrop[.]png /u);
@@ -46,18 +47,43 @@ export async function verifyRasterFileDropPage(page: Page, gate: DropGate): Prom
   const png = await patternImage(width, height, "png");
   const expected = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const generated = fileURLToPath(new URL("../🗑️generated/", import.meta.url));
-  await mkdir(generated, { recursive: true });
-  const scratch = await mkdtemp(join(generated, "drop-"));
-  const cdp = await page.context().newCDPSession(page);
-  const data = { items: [], files: [join(scratch, filename)], dragOperationsMask: 1 };
   const x = box.x + box.width * point.x;
   const y = box.y + box.height * point.y;
+  let scratch: string | undefined;
+  let cdp: CDPSession | undefined;
+  let transfer: JSHandle<DataTransfer> | undefined;
   try {
-    await writeFile(data.files[0]!, png);
-    await cdp.send("Input.dispatchDragEvent", { type: "dragEnter", x, y, data });
-    await cdp.send("Input.dispatchDragEvent", { type: "dragOver", x, y, data });
+    if (useMimeAlias) {
+      transfer = await page.evaluateHandle(({ base64, filename, type }) => {
+        const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+        const data = new DataTransfer();
+        data.items.add(new File([bytes], filename, { type }));
+        if (data.files[0]?.type !== type) throw Error("The browser discarded the fixture MIME alias");
+        return data;
+      }, { base64: png.toString("base64"), filename, type: fixture.alternateMime });
+    } else {
+      await mkdir(generated, { recursive: true });
+      scratch = await mkdtemp(join(generated, "drop-"));
+      await writeFile(join(scratch, filename), png);
+      cdp = await page.context().newCDPSession(page);
+    }
+    const dispatch = async (type: "dragEnter" | "dragOver" | "drop") => {
+      if (cdp && scratch) {
+        const data = { items: [], files: [join(scratch, filename)], dragOperationsMask: 1 };
+        await cdp.send("Input.dispatchDragEvent", { type, x, y, data });
+        return;
+      }
+      assert.ok(transfer);
+      await page.evaluate(({ x, y, type, transfer }) => {
+        const target = document.elementFromPoint(x, y);
+        if (!target || !(transfer instanceof DataTransfer)) throw Error("Missing browser file drop target");
+        target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: transfer }));
+      }, { x, y, type: type.toLowerCase(), transfer });
+    };
+    await dispatch("dragEnter");
+    await dispatch("dragOver");
     await editorWindow.and(page.locator("[data-file-drop-target]")).waitFor({ timeout: limit });
-    await cdp.send("Input.dispatchDragEvent", { type: "drop", x, y, data });
+    await dispatch("drop");
     await editorWindow.and(page.locator("[data-file-drop-target]")).waitFor({ state: "hidden", timeout: limit });
     await expectPicture(page, 2);
     assert.equal(await editorWindow.getAttribute("id"), owner, "A canvas drop must stay in the current drawing");
@@ -77,7 +103,7 @@ export async function verifyRasterFileDropPage(page: Page, gate: DropGate): Prom
     const visible = await sharp(placed.data, { raw: { width: placed.info.width, height: placed.info.height, channels: 4 } })
       .extract({ left, top, width, height }).raw().toBuffer({ resolveWithObject: true });
     assert.ok(visible.data.equals(expected.data), "The dropped picture must match every source pixel");
-    console.log("Passed native file drag feedback and pixel-exact drop");
+    console.log(useMimeAlias ? "Passed pixel-exact drop with the browser MIME alias" : "Passed native file drag feedback and pixel-exact drop");
 
     await gate.menu(page, "Edit", "Undo");
     await expectPicture(page, 1);
@@ -91,7 +117,8 @@ export async function verifyRasterFileDropPage(page: Page, gate: DropGate): Prom
     assert.ok(redone.data.equals(placed.data), "Redo must restore every dropped pixel");
     console.log("Passed Undo and exact Redo of the dropped picture");
   } finally {
-    await cdp.detach().catch(() => undefined);
-    await rm(scratch, { recursive: true, force: true });
+    await transfer?.dispose();
+    await cdp?.detach().catch(() => undefined);
+    if (scratch) await rm(scratch, { recursive: true, force: true });
   }
 }

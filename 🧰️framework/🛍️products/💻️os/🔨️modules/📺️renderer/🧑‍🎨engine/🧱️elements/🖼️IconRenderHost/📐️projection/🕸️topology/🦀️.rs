@@ -8,6 +8,7 @@
 //! Tolerances grow with the size of an edge and its distance from the lowest corner of the mesh, never with the absolute
 //! coordinates, so that a translated mesh gives the same lines.
 
+use std::borrow::Borrow;
 use std::collections::BTreeMap;
 
 use super::hash::Map;
@@ -129,6 +130,7 @@ struct Cover {
 struct FaceGrid {
     cells: Map<(i32, [i64; 3]), Vec<u32>>,
     levels: BTreeMap<i32, Vec<u32>>,
+    keys: Vec<(i32, [i64; 3])>,
 }
 
 /// 🧱️ Collects triangles; every call does a constant amount of work apart from table growth.
@@ -156,6 +158,8 @@ pub struct MeshTopologyBuilder {
     pending: Option<Pending>,
     order: Vec<i32>,
     pieces: Vec<Stretch>,
+    close_row: Vec<u32>,
+    closing: bool,
 }
 
 impl MeshTopologyBuilder {
@@ -174,6 +178,7 @@ impl MeshTopologyBuilder {
 
     /// 🔺️ Adds one triangle with optional vertex normals and returns its face index; a degenerate triangle keeps its index and joins no edge.
     pub fn add(&mut self, points: [Point; 3], normals: Option<[Point; 3]>) -> u32 {
+        assert!(!self.closing, "topology builder is closing");
         let face = self.faces.len() as u32;
         let corners = points.map(|point| {
             let point = point.map(|value| if value == 0.0 { 0.0 } else { value });
@@ -207,6 +212,7 @@ impl MeshTopologyBuilder {
 
     /// ⏳️ Builds the topology in at most `budget` units of well under a microsecond and hands it out once complete.
     pub fn step(&mut self, budget: usize) -> Option<MeshTopology> {
+        if self.closing { return None; }
         let mut budget = budget.max(1);
         if self.start.is_empty() {
             self.start = vec![0; self.edges.len() + 1];
@@ -250,6 +256,35 @@ impl MeshTopologyBuilder {
         let built = std::mem::take(self);
         let order = (!built.open.is_empty()).then_some(built.order);
         Some(MeshTopology { positions: built.positions, faces: built.faces, edges: built.edges, start: built.start, incident: built.incident, shapes: built.shapes, order, pieces: built.pieces })
+    }
+
+    /// 🧹️ Cancels construction and releases one bounded group of owned entries.
+    pub fn close_step(&mut self) -> bool {
+        self.closing = true;
+        if !self.close_row.is_empty() { self.close_row.truncate(self.close_row.len().saturating_sub(4096)); return false; }
+        if let Some(key) = self.grid.keys.pop() {
+            self.close_row = self.grid.cells.remove(&key).unwrap_or_default();
+            return false;
+        }
+        if let Some((_, row)) = self.grid.levels.pop_first() { self.close_row = row; return false; }
+        if let Some(pending) = self.pending.as_mut() {
+            if !pending.faces.is_empty() { pending.faces.truncate(pending.faces.len().saturating_sub(4096)); return false; }
+            if !pending.covers.is_empty() { pending.covers.truncate(pending.covers.len().saturating_sub(4096)); return false; }
+            self.pending = None;
+            return false;
+        }
+        if let Some(piece) = self.pieces.last_mut() {
+            if !piece.entries.is_empty() { piece.entries.truncate(piece.entries.len().saturating_sub(4096)); } else { self.pieces.pop(); }
+            return false;
+        }
+        if let Some(point) = self.positions.pop() { self.welded.remove(&point.map(f32::to_bits)); return false; }
+        if let Some(edge) = self.edges.pop() { self.lookup.remove(&edge); return false; }
+        macro_rules! trim {
+            ($field:ident) => { if !self.$field.is_empty() { self.$field.truncate(self.$field.len().saturating_sub(4096)); return false; } };
+        }
+        trim!(faces); trim!(incidences); trim!(start); trim!(cursor); trim!(incident); trim!(shapes); trim!(open); trim!(order);
+        if !self.reach.cells.is_empty() { self.reach.cells.truncate(self.reach.cells.len().saturating_sub(4096)); return false; }
+        true
     }
 
     /// ✂️ Cuts the edges whose own faces all lie in one half plane where other faces reach them.
@@ -361,7 +396,9 @@ impl MeshTopologyBuilder {
         }
         let level = ((0..3).map(|axis| high[axis] - low[axis]).fold(0.0, f64::max).log2().ceil() as i32).max(smallest);
         for cell in cells(low, high, level) {
-            self.grid.cells.entry((level, cell)).or_default().push(face as u32);
+            let key = (level, cell);
+            let (cells, keys) = (&mut self.grid.cells, &mut self.grid.keys);
+            cells.entry(key).or_insert_with(|| { keys.push(key); Vec::new() }).push(face as u32);
         }
         self.grid.levels.entry(level).or_default().push(face as u32);
         8
@@ -498,7 +535,129 @@ pub struct MeshTopology {
     pieces: Vec<Stretch>,
 }
 
+/// 🔺️ Indexed triangle rings and their original face indices, ready for polygon-source attributes.
+#[cfg_attr(feature = "solid-source", derive(semio_framework_value_derive::RetireOwned))]
+pub struct TrianglePolygonInput {
+    pub vertices: Vec<Point>,
+    pub faces: Vec<Vec<u32>>,
+    pub source_faces: Vec<u32>,
+}
+
+#[cfg(feature = "solid-source")]
+#[path = "🎟️funded.rs"]
+mod funded;
+#[cfg(feature = "solid-source")]
+pub use funded::{FundedSolidStep, FundedSolidTopology, FundedTriangleInput, FundedTriangleStep};
+
+/// 🪜️ Outcome of one triangle input preparation step.
+pub enum TriangleInputStep { Working, Done(TrianglePolygonInput), Invalid, Cancelled }
+
+/// 🧵️ Copies one closed, consistently oriented triangle topology without losing face provenance.
+/// This checks edge incidence and degeneracy; the Boolean kernel must still certify the solid geometry.
+pub struct TriangleInput<T: Borrow<MeshTopology>> {
+    topology: T,
+    output: TrianglePolygonInput,
+    cursor: usize,
+    phase: u8,
+    cancelled: bool,
+}
+
+impl<T: Borrow<MeshTopology>> TriangleInput<T> {
+    /// 🌱️ Starts preparation without traversing the mesh.
+    pub fn new(topology: T) -> Self {
+        Self { topology, output: TrianglePolygonInput { vertices: Vec::new(), faces: Vec::new(), source_faces: Vec::new() }, cursor: 0, phase: 0, cancelled: false }
+    }
+
+    /// 📈️ Reports checked and copied entries, including the three phase transitions.
+    pub fn progress(&self) -> (usize, usize) {
+        let mesh = self.topology.borrow();
+        let total = mesh.edges.len().saturating_add(mesh.faces.len()).saturating_add(mesh.positions.len()).saturating_add(3);
+        let done = match self.phase {
+            0 => self.cursor,
+            1 => mesh.edges.len().saturating_add(1).saturating_add(self.cursor),
+            2 => mesh.edges.len().saturating_add(mesh.faces.len()).saturating_add(2).saturating_add(self.cursor),
+            _ => total,
+        };
+        (done, total)
+    }
+
+    /// 🛑️ Prevents publication.
+    pub fn cancel(&mut self) { self.cancelled = true; }
+
+    /// 🪜️ Checks or copies one edge, face, or vertex.
+    pub fn step(&mut self) -> TriangleInputStep {
+        if self.cancelled { return TriangleInputStep::Cancelled; }
+        let mesh = self.topology.borrow();
+        match self.phase {
+            0 => {
+                if mesh.faces.is_empty() || mesh.faces.len() > u32::MAX as usize || mesh.positions.len() > u32::MAX as usize { return TriangleInputStep::Invalid; }
+                if self.cursor < mesh.edges.len() {
+                    let entries = &mesh.incident[mesh.start[self.cursor] as usize..mesh.start[self.cursor + 1] as usize];
+                    if entries.len() != 2 || entries[0] / 2 == entries[1] / 2 || entries[0] % 2 == entries[1] % 2 { return TriangleInputStep::Invalid; }
+                    self.cursor += 1;
+                } else { self.phase = 1; self.cursor = 0; }
+            }
+            1 => {
+                if let Some(face) = mesh.faces.get(self.cursor) {
+                    if face.normal == [0.0; 3] { return TriangleInputStep::Invalid; }
+                    self.output.faces.push(face.corners.to_vec());
+                    self.output.source_faces.push(self.cursor as u32);
+                    self.cursor += 1;
+                } else { self.phase = 2; self.cursor = 0; }
+            }
+            2 => {
+                if let Some(point) = mesh.positions.get(self.cursor) {
+                    if point.iter().any(|value| !value.is_finite()) { return TriangleInputStep::Invalid; }
+                    self.output.vertices.push(*point);
+                    self.cursor += 1;
+                } else {
+                    self.phase = 3;
+                    return TriangleInputStep::Done(std::mem::replace(&mut self.output, TrianglePolygonInput { vertices: Vec::new(), faces: Vec::new(), source_faces: Vec::new() }));
+                }
+            }
+            _ => return TriangleInputStep::Invalid,
+        }
+        TriangleInputStep::Working
+    }
+}
+
+impl TrianglePolygonInput {
+    /// 🧹️ Retires one bounded portion of an unpublished polygon input.
+    pub fn close_step(&mut self) -> bool {
+        if self.faces.pop().is_some() { return false; }
+        if !self.source_faces.is_empty() { self.source_faces.truncate(self.source_faces.len().saturating_sub(4096)); return false; }
+        if !self.vertices.is_empty() { self.vertices.truncate(self.vertices.len().saturating_sub(4096)); return false; }
+        true
+    }
+}
+
+impl TriangleInput<MeshTopology> {
+    /// 🧹️ Cancels and retires one bounded portion of owned input preparation.
+    pub fn close_step(&mut self) -> bool {
+        self.cancel();
+        if !self.output.close_step() { return false; }
+        self.topology.close_step()
+    }
+}
+
 impl MeshTopology {
+    /// 🧹️ Retires one bounded portion of a completed topology.
+    pub fn close_step(&mut self) -> bool {
+        if let Some(piece) = self.pieces.last_mut() {
+            if !piece.entries.is_empty() { piece.entries.truncate(piece.entries.len().saturating_sub(4096)); } else { self.pieces.pop(); }
+            return false;
+        }
+        macro_rules! trim {
+            ($field:ident) => { if !self.$field.is_empty() { self.$field.truncate(self.$field.len().saturating_sub(4096)); return false; } };
+        }
+        trim!(positions); trim!(faces); trim!(edges); trim!(start); trim!(incident); trim!(shapes);
+        if let Some(order) = self.order.as_mut() {
+            if !order.is_empty() { order.truncate(order.len().saturating_sub(4096)); return false; }
+            self.order = None;
+        }
+        true
+    }
+
     pub fn faces(&self) -> usize {
         self.faces.len()
     }

@@ -1,0 +1,5 @@
+{"cases":[
+  {"id":"unchanged","slotOperation":11,"authorityOperation":11,"contextOperation":11,"expectedSlotMatch":true,"expectedContextMatch":true},
+  {"id":"authority-swapped-same-context","slotOperation":11,"authorityOperation":22,"contextOperation":11,"expectedSlotMatch":false,"expectedContextMatch":false},
+  {"id":"authority-swapped-new-context","slotOperation":11,"authorityOperation":22,"contextOperation":22,"expectedSlotMatch":false,"expectedContextMatch":true}
+]}

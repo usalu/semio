@@ -1,0 +1,9 @@
+[
+  {"accept":"identity","encoding":null},
+  {"accept":"gzip","encoding":"gzip"},
+  {"accept":"gzip;q=0","encoding":null},
+  {"accept":"gzip;q=0, *;q=1","encoding":null},
+  {"accept":"br, *;q=0.5","encoding":"gzip"},
+  {"accept":"identity;q=1, gzip;q=0.5","encoding":null},
+  {"accept":"gzip;q=1, identity;q=0.5","encoding":"gzip"}
+]

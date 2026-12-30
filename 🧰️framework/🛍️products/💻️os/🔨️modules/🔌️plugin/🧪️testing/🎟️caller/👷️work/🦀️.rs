@@ -66,7 +66,7 @@ impl OriginalWorkFixture{
    if owner.terminal_is_empty(){break}
    self.turn(grant,|cx|{
     last_fuel=cx.fuel_remaining();last_grant=cx.retained_grant();let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(body)?;let birth=owner.requires_original_birth();let controlled=ErasedSnapshotRetirement::requires_original_control(&owner);
-    if !birth&&!controlled{semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(body,effect))?;return Ok(())}
+    if !birth&&!controlled{semio_framework_job::close_original_source_effect_step(cx,demand,|effect|owner.step(body,effect))?;return Ok(())}
     if cx.retirement_should_yield()||!cx.retained_work_can_enter(demand){return Ok(())}
     let loan=cx.retained_grant();let Some((polled,_))=cx.with_original_source_effect(loan,|cx,effect|cx.with_native_retirement(|native|native.with_original_close(|original|Ok::<_,ValueError>(if birth{owner.step_original_birth(original,loan)}else{ErasedSnapshotRetirement::close_original_step(&mut owner,original,body,effect)}))))? else{return Ok(())};
     let turn=match polled?{RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},RetainedWorkPoll::Complete(turn)=>turn};semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(())

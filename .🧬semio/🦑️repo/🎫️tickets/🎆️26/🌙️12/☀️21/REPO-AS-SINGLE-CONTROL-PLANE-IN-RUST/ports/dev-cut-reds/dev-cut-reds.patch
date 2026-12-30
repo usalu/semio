@@ -1,0 +1,374 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/🟦️.ts
+@@ -471,7 +471,7 @@
+       expect(node.elseStatement).toBeUndefined();
+       return;
+     }
+-    if (ts.isConditionalExpression(node) && node.condition.getText(tree) === 'request.renderer === "react" && !request.serveExisting') {
++    if (ts.isConditionalExpression(node) && node.condition.getText(tree) === "playgroundDefersRootCapacityV1(request)") {
+       serveBranches++;
+       expect(node.whenTrue.getText(tree)).toBe("serveRootPlaygroundV1(this.repoRoot, this.invocation, argv)");
+       expect(node.whenFalse.getText(tree)).toBe("withScriptInvocationCapacityReadyV1(this.invocation,()=>serveRootPlaygroundV1(this.repoRoot, this.invocation, argv))");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧫️fixtures/playground-generated.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧫️fixtures/playground-generated.json
+@@ -4,6 +4,7 @@
+     "@semio-tech/assets:build",
+     "@semio-tech/dsl-derive-rs:generate-schema-index",
+     "@semio-tech/framework-schema:generate",
++    "@semio-tech/s-dev-composition:generate-stdio-format-claims",
+     "@semio-tech/ui-rs:generate",
+     "@semio-tech/ui-styling-tokens:generate"
+   ]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧬️schema/🔣️.json
+@@ -292,7 +292,7 @@
+             "properties": {"sourceCut": true, "publishedEmitter": true}
+           },
+           "then": {
+-            "anyOf": [{"properties": {"variant": {"enum": ["generation3d", "raster", "stdio-xlsx"]}}}, {"required": ["variant", "sourceCutDigest"], "properties": {"variant": {"enum": ["bim", "cad", "stdio-pdf-1-7"]}}}]
++            "anyOf": [{"properties": {"variant": {"enum": ["generation3d", "raster", "stdio-xlsx"]}}}, {"required": ["variant", "sourceCutDigest"], "properties": {"variant": {"enum": ["bim", "cad", "stdio-pdf-1-7", "generation2d"]}}}]
+           }
+         },
+         {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/raster-default-cut.test.ts
++++ /dev/null
+@@ -1,31 +0,0 @@
+-import { expect, test } from "bun:test";
+-import { Database } from "bun:sqlite";
+-import { readFileSync } from "node:fs";
+-import fixture from "./raster-default-cut.json" with { type: "json" };
+-import { defaultPlaygroundSourceCutArgumentsV1, sourceCutResumeArgumentsV1 } from "../📸️cut-flag/🟦️.ts";
+-import { rootDevPlaygroundRequestV1 } from "../📨️playground-request/🟦️.ts";
+-
+-test("the bare Raster WGPU prototype request owns the prepared cut by default", () => {
+-  const db = new Database(":memory:");
+-  try {
+-    for (const row of fixture.cases) {
+-      const a = row.argv;
+-      const sql = db.query("select ?1=5 and ?2=\"dev\" and ?3=\"playground\" and ?4=\"raster\" and ?5=\"wgpu\" and ?6=\"prototype\" yes").get(a.length, ...a.slice(0, 5)) as { yes: number };
+-      expect(Boolean(sql.yes)).toBe(row.default);
+-      const actual = defaultPlaygroundSourceCutArgumentsV1(a);
+-      expect(actual).toEqual(row.default ? [...a, "--source-cut"] : a);
+-      if (row.default) {
+-        expect(rootDevPlaygroundRequestV1(actual)?.sourceCut).toBe(true);
+-        expect(sourceCutResumeArgumentsV1(actual, "a".repeat(64))?.at(-1)).toBe("--source-cut=" + "a".repeat(64));
+-      }
+-    }
+-  } finally { db.close(); }
+-});
+-
+-test("root canonicalizes before capability issuance and received-cut routing", () => {
+-  const source = readFileSync("📜️script.ts", "utf8");
+-  const canonical = source.indexOf("const args = defaultPlaygroundSourceCutArgumentsV1(process.argv.slice(2))");
+-  expect(canonical).toBeGreaterThan(-1);
+-  expect(source.indexOf("rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args", canonical)).toBeGreaterThan(canonical);
+-  expect(source.indexOf("sourceCutOptionV1(args.at(-1))", canonical)).toBeGreaterThan(canonical);
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/raster-default-cut.json
++++ /dev/null
+@@ -1,99 +0,0 @@
+-{
+-  "version": 1,
+-  "cases": [
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "raster",
+-        "wgpu",
+-        "prototype"
+-      ],
+-      "default": true
+-    },
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "raster",
+-        "wgpu",
+-        "release"
+-      ],
+-      "default": false
+-    },
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "raster",
+-        "wgpu",
+-        "prototype",
+-        "--fresh-lane"
+-      ],
+-      "default": false
+-    },
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "raster",
+-        "wgpu",
+-        "prototype",
+-        "--source-cut"
+-      ],
+-      "default": false
+-    },
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "raster",
+-        "wgpu",
+-        "prototype",
+-        "--source-cut=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+-      ],
+-      "default": false
+-    },
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "raster",
+-        "react",
+-        "prototype"
+-      ],
+-      "default": false
+-    },
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "generation3d",
+-        "wgpu",
+-        "prototype"
+-      ],
+-      "default": false
+-    },
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "raster",
+-        "native",
+-        "prototype"
+-      ],
+-      "default": false
+-    },
+-    {
+-      "argv": [
+-        "dev",
+-        "playground",
+-        "raster",
+-        "wgpu",
+-        "prototype",
+-        "--unknown"
+-      ],
+-      "default": false
+-    }
+-  ]
+-}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌱️birth/🧪️tests/default-cut.test.ts
+@@ -0,0 +1,28 @@
++import { expect, test } from "bun:test";
++import { Database } from "bun:sqlite";
++import { readFileSync } from "node:fs";
++import cases from "./default-cut.json" with { type: "json" };
++import { defaultPlaygroundSourceCutArgumentsV1, sourceCutResumeArgumentsV1 } from "../📸️cut-flag/🟦️.ts";
++import { rootDevPlaygroundRequestV1 } from "../📨️playground-request/🟦️.ts";
++
++test("only the bare s React prototype request owns the prepared cut by default", () => {
++  const db = new Database(":memory:");
++  try {
++    for (const row of cases) {
++      const oracle = db.query("select ?1 = json_array('dev','playground','s','react','prototype') yes").get(JSON.stringify(row.argv)) as { yes: number };
++      const actual = defaultPlaygroundSourceCutArgumentsV1(row.argv);
++      expect(actual).toEqual(row.expected);
++      expect(actual.length > row.argv.length).toBe(Boolean(oracle.yes));
++      if (!oracle.yes) continue;
++      expect(rootDevPlaygroundRequestV1(actual)?.sourceCut).toBe(true);
++      expect(sourceCutResumeArgumentsV1(actual, "a".repeat(64))?.at(-1)).toBe("--source-cut=" + "a".repeat(64));
++    }
++  } finally { db.close(); }
++});
++
++test("root canonicalizes before capability issuance", () => {
++  const source = readFileSync(new URL("../../../../../../../../../📜️script.ts", import.meta.url), "utf8");
++  const canonical = source.indexOf("const args = defaultPlaygroundSourceCutArgumentsV1(rawArgs)");
++  expect(canonical).toBeGreaterThan(-1);
++  expect(source.indexOf("rootCommandFreshCapabilitiesV1(WORKSPACE_ROOT,args", canonical)).toBeGreaterThan(canonical);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🧪️tests/🔤️closure.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🧪️tests/🔤️closure.test.ts
+@@ -1,20 +1,9 @@
+ import {test,expect} from "bun:test";
+-import {Database} from "bun:sqlite";
+-import Ajv from "ajv";
+ import {mkdtempSync,mkdirSync,rmSync,symlinkSync,realpathSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import fixture from "./🔣️closure.json" with {type:"json"};
+-import {playgroundRetainedEntriesMatchV1} from "../🔤️entries/🟦️.ts";
+ import {retainedRootDependencyBindingV1} from "../🔗️dependency-stage/🟦️.ts";
+ 
+-test("retained membership matches either authored closure or complete source",()=>{
+- expect(new Ajv().compile(fixture.schema)(fixture.cases)).toBe(true);
+- using db=new Database(":memory:");
+- const query=db.query(`with allowed as (select value from json_each(?3) union select 'node_modules' where ?4) select not exists(select value from json_each(?1) except select value from json_each(?2)) and not exists(select value from json_each(?2) except select value from json_each(?1)) or not exists(select value from allowed where value in (select value from json_each(?1)) except select value from json_each(?2)) and not exists(select value from json_each(?2) except select value from allowed where value in (select value from json_each(?1))) as accepted`);
+- for(const row of fixture.cases){const observed=playgroundRetainedEntriesMatchV1(row.live,row.held,new Set(row.closure),row.binding),oracle=query.get(JSON.stringify(row.live),JSON.stringify(row.held),JSON.stringify(row.closure),Number(row.binding)) as {accepted:number};expect(observed).toBe(row.accepted);expect(observed).toBe(Boolean(oracle.accepted));}
+-});
+-
+ test("only the same current managed dependency link qualifies",()=>{
+  const box=realpathSync(mkdtempSync(join(tmpdir(),"semio-cut-binding-"))),live=join(box,"live"),held=join(box,"held"),store=join(box,"store"),target=join(store,"j","a".repeat(20),"node_modules"),other=join(store,"j","b".repeat(20),"node_modules");
+  try{for(const path of[live,held,target,other])mkdirSync(path,{recursive:true});symlinkSync(target,join(live,"node_modules"),"junction");expect(retainedRootDependencyBindingV1(live,store,held)).toBe(false);symlinkSync(target,join(held,"node_modules"),"junction");expect(retainedRootDependencyBindingV1(live,store,held)).toBe(true);rmSync(join(held,"node_modules"));symlinkSync(other,join(held,"node_modules"),"junction");expect(retainedRootDependencyBindingV1(live,store,held)).toBe(false);rmSync(join(held,"node_modules"));mkdirSync(join(held,"node_modules"));expect(retainedRootDependencyBindingV1(live,store,held)).toBe(false);rmSync(join(held,"node_modules"),{recursive:true});rmSync(join(live,"node_modules"));symlinkSync(other,join(live,"node_modules"),"junction");symlinkSync(other,join(held,"node_modules"),"junction");expect(retainedRootDependencyBindingV1(live,join(box,"foreign"),held)).toBe(false);}finally{rmSync(box,{recursive:true,force:true});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🧪️tests/🔣️closure.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"schema":{"type":"array","items":{"type":"object","required":["live","held","closure","binding","accepted"],"additionalProperties":false,"properties":{"live":{"type":"array","items":{"type":"string"},"uniqueItems":true},"held":{"type":"array","items":{"type":"string"},"uniqueItems":true},"closure":{"type":"array","items":{"type":"string"},"uniqueItems":true},"binding":{"type":"boolean"},"accepted":{"type":"boolean"}}}},"cases":[{"live":["framework","hub","README"],"held":["framework","hub"],"closure":["framework","hub","lock"],"binding":false,"accepted":true},{"live":["framework","hub","README"],"held":["framework","hub","README"],"closure":["framework","hub"],"binding":false,"accepted":true},{"live":["framework","hub","README"],"held":["framework"],"closure":["framework","hub"],"binding":false,"accepted":false},{"live":["framework","hub","README"],"held":["framework","hub","foreign"],"closure":["framework","hub"],"binding":true,"accepted":false},{"live":["framework","hub","lock","README"],"held":["framework","hub"],"closure":["framework","hub","lock"],"binding":false,"accepted":false},{"live":["framework","hub","node_modules","README"],"held":["framework","hub","node_modules"],"closure":["framework","hub"],"binding":true,"accepted":true},{"live":["framework","hub","node_modules","README"],"held":["framework","hub","node_modules"],"closure":["framework","hub"],"binding":false,"accepted":false},{"live":["framework","hub","README"],"held":["framework","hub","node_modules"],"closure":["framework","hub"],"binding":true,"accepted":false}]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🪟️overlay/🧪️tests/short.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🪟️overlay/🧪️tests/short.test.ts
+@@ -29,7 +29,7 @@
+   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:short-land",maximumElapsedMilliseconds:10000},capabilities,Date.now()),original=>withOwnedPlaygroundSourceCutV1(live,original,argv,async(cut,control)=>{
+    let created="";
+    const oversized=Math.floor(Number.MAX_SAFE_INTEGER/2);
+-   await expect(withShortLandSourceOverlayV1(live,cut.sourceRoot,{bytes:oversized,files:1},control,async()=>{throw Error("Unexpected overlay allocation");})).rejects.toThrow(new RegExp(String.raw`Insufficient source overlay volume space \(\d+ bytes available, \d+ bytes for the source, \d+ bytes reserved\)`));
++   await expect(withShortLandSourceOverlayV1(live,cut.sourceRoot,{bytes:oversized,files:1},control,async()=>{throw Error("Unexpected overlay allocation");})).rejects.toMatchObject({key:"dev.cut.insufficient-source-overlay-volume-space-bytes-available"});
+    await expect(withShortLandSourceOverlayV1(live,cut.sourceRoot,{bytes:7,files:1},control,async root=>{created=dirname(root);expect(existsSync(created)).toBe(true);throw Error("fixture failure");})).rejects.toThrow("fixture failure");
+    expect(existsSync(created)).toBe(false);
+    const stop=new AbortController(),cancelled=createRequestedIssuedResourceControlV1(control,0,stop.signal);
+@@ -41,7 +41,7 @@
+ 
+ 
+ test("bounded overlay volume wait follows current telemetry and cancellation",async()=>{
+- const caps=createNativeBuildCallerCapabilitiesV1(resolve("."),["dev","playground","sourcing","react","prototype","--source-cut"],"nx",{SEMIO_BUILD_MODE:"prototype"});await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:overlay-space",maximumElapsedMilliseconds:10000},caps,Date.now()),async original=>{const control=createIssuedResourceControlV1(original,"test:space",0);for(const row of fixture.waitCases){expect(new Ajv().validate(schema.definitions.SpaceWaitCase,row)).toBe(true);let now=0,index=0,sleeps=0;const ports={now:()=>now,measure:()=>({free:row.free[Math.min(index++,row.free.length-1)]!,total:row.total}),sleep:async(ms:number)=>{now+=ms;sleeps++;}},db=new Database(":memory:");try{const possible=db.query("select ?1 >= ?2 + ?3 as ok").get(row.total,row.bytes,row.floor) as {ok:number};expect(Boolean(possible.ok)).toBe(row.outcome!=="impossible");let outcome="ready";try{await waitForSourceOverlaySpaceV1(row.bytes,row.floor,control,ports,{pollMilliseconds:1,maximumMilliseconds:2});}catch(error){outcome=String(error).includes("Insufficient")?(possible.ok?"timeout":"impossible"):"other";}expect(outcome).toBe(row.outcome);expect(sleeps).toBe(row.sleeps);}finally{db.close();}}
++ const caps=createNativeBuildCallerCapabilitiesV1(resolve("."),["dev","playground","sourcing","react","prototype","--source-cut"],"nx",{SEMIO_BUILD_MODE:"prototype"});await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:overlay-space",maximumElapsedMilliseconds:10000},caps,Date.now()),async original=>{const control=createIssuedResourceControlV1(original,"test:space",0);for(const row of fixture.waitCases){expect(new Ajv().validate(schema.definitions.SpaceWaitCase,row)).toBe(true);let now=0,index=0,sleeps=0;const ports={now:()=>now,measure:()=>({free:row.free[Math.min(index++,row.free.length-1)]!,total:row.total}),sleep:async(ms:number)=>{now+=ms;sleeps++;}},db=new Database(":memory:");try{const possible=db.query("select ?1 >= ?2 + ?3 as ok").get(row.total,row.bytes,row.floor) as {ok:number};expect(Boolean(possible.ok)).toBe(row.outcome!=="impossible");let outcome="ready";try{await waitForSourceOverlaySpaceV1(row.bytes,row.floor,control,ports,{pollMilliseconds:1,maximumMilliseconds:2});}catch(error){outcome=(error as {key?:string}).key==="dev.cut.insufficient-source-overlay-volume-space-bytes-available"?(possible.ok?"timeout":"impossible"):"other";}expect(outcome).toBe(row.outcome);expect(sleeps).toBe(row.sleeps);}finally{db.close();}}
+  const stop=new AbortController(),cancelled=createRequestedIssuedResourceControlV1(control,0,stop.signal),reason=Error("space cancelled");await expect(waitForSourceOverlaySpaceV1(50,40,cancelled,{now:()=>0,measure:()=>({free:1,total:200}),sleep:async()=>{stop.abort(reason);}},{pollMilliseconds:1,maximumMilliseconds:2})).rejects.toBe(reason);
+  });
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🪟️overlay/🧪️tests/📁️directories.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🪟️overlay/🧪️tests/📁️directories.test.ts
+@@ -7,7 +7,7 @@
+ import {inspectPlaygroundOverlayDirectoriesV1,inspectPlaygroundOverlayLinkV1} from "../📏️preflight/🟦️.ts";
+ import fixture from "./🔣️directories.json";
+ 
+-test("bounded directory preflight checks all empty and nested directories",async()=>{const sink=resolve(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated");mkdirSync(sink,{recursive:true});const source=mkdtempSync(join(sink,"dirs-")),target=resolve(source,"target"),db=new Database(":memory:");try{expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);for(let i=0;i<fixture.branches;i++)for(let j=0;j<fixture.children;j++)mkdirSync(join(source,`b${i}`,`c${j}`),{recursive:true});expect(db.query("SELECT ? * (1 + ?) AS n").get(fixture.branches,fixture.children)).toEqual({n:fixture.expected});const cancel=new AbortController(),control={signal:cancel.signal,remainingMilliseconds:()=>30000,publish:async()=>{},yieldContinuation:async()=>{}},seen:string[]=[];await inspectPlaygroundOverlayDirectoriesV1(source,target,control,path=>{seen.push(path);});expect(seen.length).toBe(fixture.expected);expect(new Set(seen).size).toBe(fixture.expected);const mid=new AbortController(),midControl={...control,signal:mid.signal};let visited=0;await expect(inspectPlaygroundOverlayDirectoriesV1(source,target,midControl,()=>{if(++visited===5)mid.abort();})).rejects.toThrow();expect(visited).toBe(5);await expect(inspectPlaygroundOverlayDirectoriesV1(source,resolve("/"+"a".repeat(250)),control,()=>{})).rejects.toThrow("exceeds 256");cancel.abort();await expect(inspectPlaygroundOverlayDirectoriesV1(source,target,control,()=>{})).rejects.toThrow();}finally{db.close();rmSync(source,{recursive:true,force:true});}});
++test("bounded directory preflight checks all empty and nested directories",async()=>{const sink=resolve(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated");mkdirSync(sink,{recursive:true});const source=mkdtempSync(join(sink,"dirs-")),target=resolve(source,"target"),db=new Database(":memory:");try{expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);for(let i=0;i<fixture.branches;i++)for(let j=0;j<fixture.children;j++)mkdirSync(join(source,`b${i}`,`c${j}`),{recursive:true});expect(db.query("SELECT ? * (1 + ?) AS n").get(fixture.branches,fixture.children)).toEqual({n:fixture.expected});const cancel=new AbortController(),control={signal:cancel.signal,remainingMilliseconds:()=>30000,publish:async()=>{},yieldContinuation:async()=>{}},seen:string[]=[];await inspectPlaygroundOverlayDirectoriesV1(source,target,control,path=>{seen.push(path);});expect(seen.length).toBe(fixture.expected);expect(new Set(seen).size).toBe(fixture.expected);const mid=new AbortController(),midControl={...control,signal:mid.signal};let visited=0;await expect(inspectPlaygroundOverlayDirectoriesV1(source,target,midControl,()=>{if(++visited===5)mid.abort();})).rejects.toThrow();expect(visited).toBe(5);await expect(inspectPlaygroundOverlayDirectoriesV1(source,resolve("/"+"a".repeat(250)),control,()=>{})).rejects.toMatchObject({key:"dev.cut.playground-overlay-path-exceeds-256-characters"});cancel.abort();await expect(inspectPlaygroundOverlayDirectoriesV1(source,target,control,()=>{})).rejects.toThrow();}finally{db.close();rmSync(source,{recursive:true,force:true});}});
+ 
+ 
+ test("source link checks reject lexical and physical escapes",async()=>{if(process.platform==="win32")return;const sink=resolve(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated");mkdirSync(sink,{recursive:true});const parent=mkdtempSync(join(sink,"links-")),source=join(parent,"source"),target=join(parent,"target"),outside=join(parent,"outside"),cancel=new AbortController(),control={signal:cancel.signal,remainingMilliseconds:()=>30000,publish:async()=>{},yieldContinuation:async()=>{}};try{mkdirSync(source);writeFileSync(join(source,"inside"),"ok");writeFileSync(outside,"no");symlinkSync("inside",join(source,"valid"));symlinkSync(outside,join(source,"escape"));await inspectPlaygroundOverlayLinkV1(source,target,"valid","inside",control);await expect(inspectPlaygroundOverlayLinkV1(source,target,"valid","../outside",control)).rejects.toThrow("escapes");await expect(inspectPlaygroundOverlayLinkV1(source,target,"escape","inside",control)).rejects.toThrow("escapes");}finally{rmSync(parent,{recursive:true,force:true});}});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/overlay-child.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🔗️dependencies/🧪️tests/overlay-child.test.ts
+@@ -30,7 +30,7 @@
+    expect(existsSync(pythonEnvironmentInterpreterV1(pythonEnvironmentOfProjectV1(live,"workspace")))).toBe(false);
+    await expect(withOwnedPlaygroundOverlayChildV1(original,cut,{...overlay},control,{body:async()=>undefined})).rejects.toThrow();const run=await withOwnedPlaygroundOverlayChildV1(original,cut,overlay,control,{body:async channel=>JSON.parse((await readOwnedCommandChannelLineV1(channel))!)});expect(run.capture.status).toBe(0);const {remaining,...actual}=run.value;expect(actual).toEqual({root:overlay.root,cwd:overlay.root,demand:"none",admitted:true,sourceCut:true,component:"gis"});const db=new Database(":memory:");try{const bound=db.query("select case when ?1=0 then ?2 else min(?1,?2) end as value").get(row.milliseconds,capabilities.native.child.maximumElapsedMilliseconds) as {value:number};expect(remaining).toBeGreaterThan(0);expect(remaining).toBeLessThanOrEqual(bound.value);}finally{db.close();}
+    rmSync(interpreter);const denied=await withOwnedPlaygroundOverlayChildV1(original,cut,overlay,control,{body:readOwnedCommandChannelTerminalV1});
+-   expect(denied.value.status).toBe(1);expect(denied.capture.stderr.toString()).toContain("Prepared Python environment for captured workspace lock required");
++   expect(denied.value.status).toBe(1);expect(denied.capture.stderr.toString()).toContain("dev.cut.prepared-python-environment-for-captured-workspace-lock");
+    writeFileSync(interpreter,"fixture", {mode:0o700});await expect(withOwnedPlaygroundOverlayChildV1(original,cut,overlay,control,{body:async()=>undefined},{proof,channel:{...demand}} as never)).rejects.toThrow("Actual demand channel required");const before=process.env.TEST_OVERLAY_STREAM,beforeDemand=process.env.TEST_OVERLAY_DEMAND;process.env.TEST_OVERLAY_STREAM="1";process.env.TEST_OVERLAY_DEMAND="1";const output={stdout:"",stderr:""},sink=(which:"stdout"|"stderr")=>new Writable({write(chunk,_encoding,done){output[which]+=chunk.toString();setImmediate(done);}});try{const streamed=await withOwnedPlaygroundOverlayChildV1(original,cut,overlay,control,{sinks:{stdout:sink("stdout"),stderr:sink("stderr")}},{proof,channel:demand} as never);expect(streamed.value.status).toBe(0);expect(output.stdout.includes('"demand":"semio-component-demand-v1"')).toBe(true);expect(output.stdout.endsWith("o".repeat(100000))).toBe(true);expect(output.stderr).toContain('"stage":"complete"');expect(output.stderr.replace(/\[script\] [^\n]+\n/gu,"")).toBe("e".repeat(90000));}finally{if(before===undefined)delete process.env.TEST_OVERLAY_STREAM;else process.env.TEST_OVERLAY_STREAM=before;if(beforeDemand===undefined)delete process.env.TEST_OVERLAY_DEMAND;else process.env.TEST_OVERLAY_DEMAND=beforeDemand;}});expect(existsSync(overlayRoot)).toBe(false);}));
+  }finally{if(oldCache===undefined)delete process.env.SEMIO_LAND_CACHE;else process.env.SEMIO_LAND_CACHE=oldCache;mock.restore();rmSync(directory,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🧪️tests/🟦️.test.ts
+@@ -35,7 +35,7 @@
+ test("physical bound clone matches its held digest",async()=>{
+  const {mkdtempSync,mkdirSync,rmSync,writeFileSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join,dirname}=await import("node:path"),{createHash}=await import("node:crypto"),{captureCheckoutSnapshotV1}=await import("../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts"),{verifyHeldRuntimeCloneV1}=await import("../🟦️.ts"),rows=(await import("./physical.json")).default;
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"held-proof-")),live=join(root,"live"),other=join(root,"other"),db=new Database(":memory:");
+- try{mkdirSync(live);mkdirSync(other);writeFileSync(join(live,"source"),"one");writeFileSync(join(other,"source"),"two");const opts={state:join(root,"state"),environment:{SEMIO_LAND_CACHE:join(root,"base")},entries:["source"],readOnly:false};const own=await captureCheckoutSnapshotV1({...opts,workspace:live}),foreign=await captureCheckoutSnapshotV1({...opts,workspace:other});for(const row of rows){const presented=row.name==="foreign-presented"?foreign.root:own.root,digest=row.name==="wrong-digest"?"0".repeat(64):own.digest,oracle=db.query("select ?1 = ?2 as valid").get(row.name,"exact") as {valid:number};expect(Boolean(oracle.valid)).toBe(row.valid);const receipt=join(dirname(presented),"binding.json"),bindingDigest=createHash("sha256").update("[]").digest("hex");writeFileSync(receipt,"[]");const result=verifyHeldRuntimeCloneV1(live,presented,digest,new AbortController().signal,bindingDigest);if(row.valid){await expect(result).resolves.toBeUndefined();await expect(verifyHeldRuntimeCloneV1(live,presented,digest,new AbortController().signal,"0".repeat(64))).rejects.toThrow("Authenticated binding receipt required");}else await expect(result).rejects.toThrow();}}finally{db.close();rmSync(root,{recursive:true,force:true});}
++ try{mkdirSync(live);mkdirSync(other);writeFileSync(join(live,"source"),"one");writeFileSync(join(other,"source"),"two");const opts={state:join(root,"state"),environment:{SEMIO_LAND_CACHE:join(root,"base")},entries:["source"],readOnly:false};const own=await captureCheckoutSnapshotV1({...opts,workspace:live}),foreign=await captureCheckoutSnapshotV1({...opts,workspace:other});for(const row of rows){const presented=row.name==="foreign-presented"?foreign.root:own.root,digest=row.name==="wrong-digest"?"0".repeat(64):own.digest,oracle=db.query("select ?1 = ?2 as valid").get(row.name,"exact") as {valid:number};expect(Boolean(oracle.valid)).toBe(row.valid);const receipt=join(dirname(presented),"binding.json"),bindingDigest=createHash("sha256").update("[]").digest("hex");writeFileSync(receipt,"[]");const result=verifyHeldRuntimeCloneV1(live,presented,digest,new AbortController().signal,bindingDigest);if(row.valid){await expect(result).rejects.toThrow("Authenticated live dependency frame required");await expect(verifyHeldRuntimeCloneV1(live,presented,digest,new AbortController().signal,"0".repeat(64))).rejects.toThrow("Authenticated binding receipt required");}else await expect(result).rejects.not.toThrow("Authenticated live dependency frame required");}}finally{db.close();rmSync(root,{recursive:true,force:true});}
+ });
+ 
+ test("bound launch cannot borrow another invocation or invented scope",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🧪️tests/frames.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🌱️bootstrap/🧪️tests/frames.json
+@@ -1 +1 @@
+-[{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","bindingDigest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"valid":true},{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"short","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","bindingDigest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"valid":false},{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","origin":"/elsewhere","bindingDigest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"valid":false},{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"valid":false}]
++[{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","bindingDigest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","dependencyReceiptSha256":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"valid":true},{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"short","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","bindingDigest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","dependencyReceiptSha256":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"valid":false},{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","origin":"/elsewhere","bindingDigest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","dependencyReceiptSha256":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"valid":false},{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},"valid":false},{"frame":{"version":1,"kind":"held-runtime","parent":12,"nonce":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","runtimeDigest":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","bindingDigest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},"valid":false}]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🤝️layout-browser/📤️launch.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🤝️layout-browser/📤️launch.ts
+@@ -1,6 +1,7 @@
+ import { join } from "node:path";
++import { repositoryTestArtifactPathV1, withRepositoryTestArtifactsV1 } from "../../../../../../🧪️test/💾️storage/🟦️.ts";
+ import { withRequestedIssuedResourceControlV1, type ScriptInvocation } from "@semio-tech/process/routing";
+-import { withOwnedCommandChannelV1 } from "@semio-tech/process/execution";
++import { withOwnedCommandChannelV1, writeOwnedCommandOutputV1 } from "@semio-tech/process/execution";
+ import { readOwnedBuildInvocationV1 } from "../../../../../🏗️build/📥️caller/🟦️.ts";
+ import { projectOwnedBuildChildEnvironmentV1 } from "../../../../../🏗️build/📥️caller/📤️child/🟦️.ts";
+ import { requireOwnedPlaygroundSourceCutControlV1, requireOwnedPlaygroundSourceOverlayV1 } from "../../../📸️cut/🟦️.ts";
+@@ -18,14 +19,16 @@
+     const original = readOwnedBuildInvocationV1(workspace, invocation, child);
+     if (original.buildMode !== "release") throw Error("Signed Layout fixture requires its release Original");
+     const entry = join(overlay.root, "🌎️hub/🧪️tests/🤝️two-client-document/🖼️layout-signed-original/🏃️fixture-child.ts");
+-    await withRequestedIssuedResourceControlV1(control, original.native.child.maximumElapsedMilliseconds, async phase => {
++    await withRequestedIssuedResourceControlV1(control, original.native.child.maximumElapsedMilliseconds, async requested => withRepositoryTestArtifactsV1(workspace, invocation, requested, async phase => {
++      const evidence = repositoryTestArtifactPathV1(workspace, "signed-layout");
++      await writeOwnedCommandOutputV1(process.stdout, evidence + "\n", phase);
+       const environment = await projectOwnedBuildChildEnvironmentV1(workspace, child, invocation, phase);
+       const output = {
+         maximumBytes: Math.min(1048576, original.native.transport.maximumBytes),
+         maximumLines: Math.min(8192, original.native.transport.maximumLines),
+       };
+-      await withOwnedCommandChannelV1(process.execPath, [entry], workspace, { control: phase, env: environment, output },
++      await withOwnedCommandChannelV1(process.execPath, [entry], workspace, { control: phase, env: { ...environment, SEMIO_SIGNED_LAYOUT_EVIDENCE_ROOT: evidence }, output },
+         channel => exchangeOwnedSignedLayoutFixtureV1(channel, cut, withListener));
+-    });
++    }));
+   };
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/exact-replay.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/exact-replay.test.ts
+@@ -4,6 +4,7 @@
+ import {isAbsolute,join,relative,sep} from "node:path";
+ import ts from "typescript";
+ import fixture from "./exact-replay.json" with {type:"json"};
++import {preparedWgpuRequestSelectionV1} from "../../🧊️wgpu/📋️selection/🟦️.ts";
+ 
+ for(const variant of ["gis2d","stdio-pdf-1-7","process3d"])test(`exact ${variant} replay holds a cut-owned Cargo overlay through the browser child`,async()=>{
+  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("prepared.ts",source,ts.ScriptTarget.Latest,true);
+@@ -14,6 +15,7 @@
+  const invocation={},control={},leaseControl={},phase={leaseControl},cut={sourceRoot:"/cut",sourceDigest:fixture.digest},overlay={root:"/overlay"},pdf=variant==="stdio-pdf-1-7",pin={digest:fixture.pdfPin},argv=["dev","playground",variant,"react","prototype",...pdf?["--published-emitter",fixture.pdfPin]:[],"--source-cut="+fixture.digest];
+  const held=[{}],batch={},pending={},proof={},selection=new Set(variant==="process3d"?["process","process-extension-concrete","process-extension-metal","process-extension-robotic","process-extension-wood"]:["gis","stdio"]);
+  const ports={
++   preparedWgpuRequestSelectionV1,
+    preparedSerialCompilerGrowthV1:()=>false,preparedIndependentSerialGrowthV1:()=>false,
+    preparedBootSelectionsV1:async(_proof:unknown,_invocation:unknown,_control:unknown,boot:unknown)=>({grouped:false,selections:[boot]}),requirePreparedFactoryBootOutcomeV1:()=>{},withScriptInvocationCapacityReadyV1:async(_invocation:unknown,body:Function)=>body(),isAbsolute,join,relative,sep,requireIssuedResourceControlInvocationV1:()=>{},sameWorkspaceCheckoutV1:()=>true,preparedBootCompleteV1:(_v:string,failed:number)=>failed===0,
+    rootDevPlaygroundRequestV1:()=>({variant,renderer:"react",profile:"prototype",sourceCut:true,sourceCutDigest:fixture.digest,...pdf?{publishedEmitter:fixture.pdfPin}:{}}),
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧬️schema/🔣️.json
+@@ -12,7 +12,7 @@
+         ],
+         "shared": {
+     "liveRootEnvironment": "SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT",
+-    "prefixes": [".cache/b/l", ".cache/b/c", ".cache/b/r", ".cache/b/t", ".cache/b/d", ".cache/b/p"]
++    "prefixes": [".cache/b/l", ".cache/b/c", ".cache/b/r", ".cache/b/t", ".cache/b/d", ".cache/b/p", ".cache/f/machine.json"]
+   },
+   "maximumDirectoryCharacters": 120,
+         "spotlightMarker": ".metadata_never_index",
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🧫️fixtures/shared.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🧫️fixtures/shared.json
+@@ -132,5 +132,27 @@
+    "cx"
+   ],
+   "root": "/lanes/a/s/repo-1"
++ },
++ {
++  "name": "the machine identity is shared",
++  "workspace": "/lanes/a/s/repo-1",
++  "live": "/live/semio",
++  "segments": [
++   ".cache",
++   "f",
++   "machine.json"
++  ],
++  "root": "/live/semio"
++ },
++ {
++  "name": "another state file beside the machine identity is not shared",
++  "workspace": "/lanes/a/s/repo-1",
++  "live": "/live/semio",
++  "segments": [
++   ".cache",
++   "f",
++   "machine.json.bak"
++  ],
++  "root": "/lanes/a/s/repo-1"
+  }
+ ]

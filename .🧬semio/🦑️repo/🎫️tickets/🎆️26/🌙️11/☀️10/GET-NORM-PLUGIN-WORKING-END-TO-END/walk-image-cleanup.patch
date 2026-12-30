@@ -1,0 +1,142 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs
+index 890dc77..0ca1f31 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🟨️.mjs
+@@ -101,7 +101,7 @@ export function createWalkFarmV1({root,size,module,moduleName,launch,spawn=nodeS
+    queue.push(job);pump();
+   }),
+   stats:()=>({started:stats.started,answered:stats.answered,failed:stats.failed,recycled:stats.recycled,bytes:stats.bytes,children:children.size,byPid:Object.fromEntries(stats.byPid)}),
+-  close(){closed=true;lease?.release();if(snapshotProcesses.size===0)captured?.cleanup();for(const child of[...children]){clearTimeout(child.startTimer);try{child.process.stdin.end();}catch{}child.process.kill("SIGTERM");}pump();},
++  close(){closed=true;lease?.release();for(const child of[...children]){clearTimeout(child.startTimer);try{child.process.stdin.end();}catch{}child.process.kill("SIGTERM");}captured?.cleanup();pump();},
+  });
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧪️tests/🪆️captured/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧪️tests/🪆️captured/🔣️.json
+new file mode 100644
+index 0000000..2113ca3
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧪️tests/🪆️captured/🔣️.json
+@@ -0,0 +1,9 @@
++{
++ "sweep": [
++  {"name": "semio-walk-image-{dead}-a1b2c3", "kept": false},
++  {"name": "semio-walk-image-{live}-a1b2c3", "kept": true},
++  {"name": "semio-walk-image-unowned", "kept": true},
++  {"name": "semio-other-{dead}-a1b2c3", "kept": true}
++ ],
++ "exits": ["return", "process.exit", "throw", "close"]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧪️tests/🪆️captured/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧪️tests/🪆️captured/🟦️.ts
+index 65da1a2..080257a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧪️tests/🪆️captured/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🧪️tests/🪆️captured/🟦️.ts
+@@ -1,8 +1,11 @@
+ import{expect,test}from"bun:test";
+ import{EventEmitter}from"node:events";
+-import{readFileSync}from"node:fs";
++import{existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{dirname,join}from"node:path";
+ import{PassThrough}from"node:stream";
+-import{WALK_FARM_CHILD_MODULES_V1,WALK_FARM_CHILD_ROLE_V1,WALK_FARM_CHILD_VARIABLE_V1,capturedWalkFarmLaunchV1}from"../../🪆️captured/🟨️.mjs";
++import{WALK_FARM_CHILD_MODULES_V1,WALK_FARM_CHILD_ROLE_V1,WALK_FARM_CHILD_VARIABLE_V1,capturedWalkFarmLaunchV1,sweepWalkImagesV1}from"../../🪆️captured/🟨️.mjs";
++import vector from"./🔣️.json";
+ import{createWalkFarmV1}from"../../🟨️.mjs";
+ 
+ const launch=Object.freeze({command:"/bin/bun",arguments:Object.freeze(["/loaders/abc.loader.js","d1g3st"]),environment:Object.freeze({BUN_RUNTIME_TRANSPILER_CACHE_PATH:"0"}),implementation:"d1g3st",text:()=>'{"snapshot":"bytes"}'});
+@@ -21,14 +24,46 @@ test("a captured walk child starts from the parent snapshot and its role",()=>{
+  expect(Object.keys(WALK_FARM_CHILD_MODULES_V1)).toEqual(["owner-deriver"]);
+ });
+ 
+-/** 🧪️ The farm hands the captured launch to its spawn: every child it starts is the loader with the role, whatever the live tree holds; without a launch, a captured farm with a file module and no registered name refuses, a farm without a launch starts the files exactly as before. */
++/** 🧪️ The farm hands the captured launch to its spawn: every child it starts is the loader with the role, whatever the live tree holds; without a launch, a captured farm with a file module and no registered name starts the files, a farm without a launch starts the files exactly as before. */
+ test("the farm starts captured children from the launch and file children without one",()=>{
+  const captured=recorder(),farm=createWalkFarmV1({root:"/work",size:2,launch,moduleName:"owner-deriver",module:"/live/deriver.mjs",spawn:captured.spawn});farm.warm();farm.close();
+  expect(captured.calls).toHaveLength(2);
+  for(const call of captured.calls){expect([call.command,...call.args]).toEqual(["/bin/bun","/loaders/abc.loader.js","d1g3st",WALK_FARM_CHILD_ROLE_V1]);expect(JSON.parse(call.env[WALK_FARM_CHILD_VARIABLE_V1]!)).toEqual({root:"/work",module:"owner-deriver"});expect(call.env.SEMIO_GRAPH_WORKER_SNAPSHOT).toBeString();}
+  const files=recorder(),plain=createWalkFarmV1({root:"/work",size:1,spawn:files.spawn});plain.warm();plain.close();
+  expect(files.calls[0]!.args[0]).toMatch(/👷️child\/🟨️\.mjs$/u);expect(files.calls[0]!.args.slice(1)).toEqual(["/work"]);expect(files.calls[0]!.env[WALK_FARM_CHILD_VARIABLE_V1]).toBeUndefined();
+- expect(()=>createWalkFarmV1({root:"/work",size:1,launch,module:"/live/deriver.mjs",spawn:recorder().spawn})).toThrow("registered deriver name");
++ const unnamed=recorder(),fallback=createWalkFarmV1({root:"/work",size:1,launch,module:"/live/deriver.mjs",spawn:unnamed.spawn});fallback.warm();fallback.close();
++ expect(unnamed.calls[0]!.args.slice(1)).toEqual(["/work","/live/deriver.mjs"]);expect(unnamed.calls[0]!.env.SEMIO_GRAPH_WORKER_SNAPSHOT).toBeUndefined();
+  const none=recorder(),nulled=createWalkFarmV1({root:"/work",size:1,launch:null,spawn:none.spawn});nulled.warm();nulled.close();
+  expect(none.calls[0]!.args[0]).toMatch(/👷️child\/🟨️\.mjs$/u);
+ });
++
++const images=(root:string)=>[...new Bun.Glob("semio-walk-image-*").scanSync({cwd:root,onlyFiles:false})];
++const scratch=()=>mkdtempSync(join(tmpdir(),"walk-image-test-"));
++
++test("a closed farm leaves no snapshot although its children have not closed yet",()=>{
++ const captured=recorder(),farm=createWalkFarmV1({root:"/work",size:2,launch,spawn:captured.spawn});farm.warm();
++ const file=captured.calls[0]!.env.SEMIO_GRAPH_WORKER_SNAPSHOT!;expect(existsSync(file)).toBe(true);
++ farm.close();
++ expect(existsSync(dirname(file))).toBe(false);
++});
++
++test.each(vector.exits)("a parent that ends by %s leaves no snapshot",async how=>{
++ const root=scratch();
++ try{
++  const source=`import{capturedWalkFarmLaunchV1}from${JSON.stringify(join(import.meta.dir,"../../🪆️captured/🟨️.mjs"))};const started=capturedWalkFarmLaunchV1({command:"bun",arguments:[],environment:{},text:()=>"{}"},{root:"/work"});console.log(started.environment.SEMIO_GRAPH_WORKER_SNAPSHOT);${{return:"",close:"started.cleanup();","process.exit":"process.exit(3);",throw:"throw new Error('boom');"}[how]}`;
++  const child=Bun.spawn([process.execPath,"-e",source],{env:{...process.env,TMPDIR:root,TMP:root,TEMP:root},stdout:"pipe",stderr:"ignore"});
++  const written=(await new Response(child.stdout).text()).trim();await child.exited;
++  expect(written.endsWith("snapshot.json")).toBe(true);
++  expect(images(root)).toEqual([]);
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("the sweep removes exactly the snapshots of processes that are gone",async()=>{
++ const root=scratch(),dead=Bun.spawn([process.execPath,"-e",""]);await dead.exited;
++ try{
++  const rows=vector.sweep.map(row=>({kept:row.kept,name:row.name.replace("{dead}",String(dead.pid)).replace("{live}",String(process.pid))}));
++  for(const row of rows)mkdirSync(join(root,row.name));
++  sweepWalkImagesV1(root);
++  expect(readdirSync(root).sort()).toEqual(rows.filter(row=>row.kept).map(row=>row.name).sort());
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🪆️captured/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🪆️captured/🟨️.mjs
+index eb9b8b4..eb24eb9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🪆️captured/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧮️derived-nodes/🧩️closure-kinds/🏭️walk-farm/🪆️captured/🟨️.mjs
+@@ -1,4 +1,4 @@
+-import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ 
+@@ -10,18 +10,31 @@ export const WALK_FARM_CHILD_VARIABLE_V1="SEMIO_WALK_FARM_CHILD";
+ /** 📚️ The derivers a captured walk child may serve, by registered name: a child started from a snapshot imports only these, never a path a peer edits meanwhile. */
+ export const WALK_FARM_CHILD_MODULES_V1=Object.freeze({"owner-deriver":()=>import("../../../../📥️inference/🔎️owner-discovery/🏭️farm/👷️deriver/🟨️.mjs")});
+ 
+-/** 🪆️ How walk children start from the snapshot their parent runs from: the captured loader with the snapshot digest and the walk child role, a private snapshot file the loader reads, the root and the deriver name as variables; `cleanup` removes the snapshot file once the farm and its children are gone.
++const IMAGE_PREFIX="semio-walk-image-",IMAGE_OWNER=new RegExp(`^${IMAGE_PREFIX}(\\d+)-`,"u"),images=new Set();
++const discard=directory=>{try{rmSync(directory,{recursive:true,force:true});images.delete(directory);}catch{}};
++const gone=pid=>{try{process.kill(pid,0);return false;}catch(error){return error.code==="ESRCH";}};
++process.on("exit",()=>{for(const directory of images)discard(directory);});
++
++/** 🧹️ Removes the snapshot directories whose owning process no longer exists: a parent that is killed runs no exit handler, so the next launch removes what it left.
++ * @see ../🧪️tests/🪆️captured/🔣️.json */
++export function sweepWalkImagesV1(root=tmpdir()){
++ let names=[];try{names=readdirSync(root);}catch{}
++ for(const name of names){const owner=IMAGE_OWNER.exec(name);if(owner!==null&&gone(Number(owner[1])))discard(join(root,name));}
++}
++
++/** 🪆️ How walk children start from the snapshot their parent runs from: the captured loader with the snapshot digest and the walk child role, a private snapshot file the loader reads, the root and the deriver name as variables; `cleanup` removes the snapshot file when the farm closes, and the exit of this process or the next launch removes what no close reached.
+  * @see ../../../../../🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs `capturedSliceLaunchV1`, the same rule for slice workers */
+ export function capturedWalkFarmLaunchV1(launch,{root,moduleName}){
+  if(moduleName!==undefined&&!Object.hasOwn(WALK_FARM_CHILD_MODULES_V1,moduleName))throw new Error("Registered walk farm child module required");
+- const directory=mkdtempSync(join(tmpdir(),"semio-walk-image-")),file=join(directory,"snapshot.json");
+- try{writeFileSync(file,launch.text(),{flag:"wx",mode:0o600});}catch(error){rmSync(directory,{recursive:true,force:true});throw error;}
+- let removed=false;
++ sweepWalkImagesV1();
++ const directory=mkdtempSync(join(tmpdir(),`${IMAGE_PREFIX}${process.pid}-`)),file=join(directory,"snapshot.json");
++ images.add(directory);
++ try{writeFileSync(file,launch.text(),{flag:"wx",mode:0o600});}catch(error){discard(directory);throw error;}
+  return Object.freeze({
+   command:launch.command,
+   arguments:Object.freeze([...launch.arguments,WALK_FARM_CHILD_ROLE_V1]),
+   environment:Object.freeze({...launch.environment,SEMIO_GRAPH_WORKER_SNAPSHOT:file,[WALK_FARM_CHILD_VARIABLE_V1]:JSON.stringify({root,module:moduleName??null})}),
+-  cleanup(){if(removed)return;removed=true;try{rmSync(directory,{recursive:true,force:true});}catch{}}
++  cleanup(){discard(directory);}
+  });
+ }
+ 

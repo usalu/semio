@@ -43,11 +43,12 @@ export const Imperative: Story = { args: { plugin: "imperative" } satisfies OsBo
 export const Layout: Story = { args: { plugin: "layout" } satisfies OsBootHostProps };
 export const Lowpoly: Story = { args: { plugin: "lowpoly" } satisfies OsBootHostProps };
 export const Mathematical: Story = { args: { plugin: "mathematical" } satisfies OsBootHostProps };
-export const Norm: Story = { args: { plugin: "norm" } satisfies OsBootHostProps };
 export const NormEnergy: Story = { args: { plugin: "norm-energy" } satisfies OsBootHostProps };
 export const NormEurocode: Story = { args: { plugin: "norm-eurocode" } satisfies OsBootHostProps };
+export const NormEurocodeGround: Story = { args: { plugin: "norm-eurocode-ground" } satisfies OsBootHostProps };
 export const NormEurocodeMaterials: Story = { args: { plugin: "norm-eurocode-materials" } satisfies OsBootHostProps };
 export const NormEurocodeStructural: Story = { args: { plugin: "norm-eurocode-structural" } satisfies OsBootHostProps };
+export const NormProductData: Story = { args: { plugin: "norm-product-data" } satisfies OsBootHostProps };
 export const Note: Story = { args: { plugin: "note" } satisfies OsBootHostProps };
 export const Playbook: Story = { args: { plugin: "playbook" } satisfies OsBootHostProps };
 export const Procedural: Story = { args: { plugin: "procedural" } satisfies OsBootHostProps };
@@ -106,7 +107,12 @@ const EXPORTED_STORIES: Record<string, Story> = {
   Layout,
   Lowpoly,
   Mathematical,
-  Norm,
+  NormEnergy,
+  NormEurocode,
+  NormEurocodeGround,
+  NormEurocodeMaterials,
+  NormEurocodeStructural,
+  NormProductData,
   Note,
   Playbook,
   Procedural,

@@ -1,11 +1,12 @@
 import {casPackedPathV1} from "../🗜️packed/🟦️.ts";
 import {lstat,unlink} from "node:fs/promises";
+import {casSpaceTakenV1} from "../📏️space/🟦️.ts";
 import {openCasShardViewV1,type CasShardViewV1} from "../📒️ledger/🟦️.ts";
 import {readCasPinsV1,readCasTransientsV1,stampCasPinsV1,stampCasTransientsV1} from "../📌️pins/🟦️.ts";
 import {casKeeperCountSyncV1,casLinksBeyondKeepersV1,dropCasKeepersSyncV1,readCasHeldCachedV1} from "../🫂️holders/🟦️.ts";
 import type {CasStoreV1} from "../🗃️store/🟦️.ts";
 
-/** 🪦️ What a reclaim did: objects removed with their bytes, and why the others stayed (pinned by a live holder, kept by a live entry of a registered reference holder, accessed within the minimum age, hard-linked into a workspace, leased as the input of a live action, already gone). */
+/** 🪦️ What a reclaim did: objects removed with the bytes they took, and why the others stayed (pinned by a live holder, kept by a live entry of a registered reference holder, accessed within the minimum age, hard-linked into a workspace, leased as the input of a live action, already gone). */
 export type CasReclaimV1=Readonly<{entries:number;bytes:number;pinned:number;held:number;recent:number;shared:number;leased:number;missing:number}>;
 
 /** 🪦️ Removes the named objects from the host store when nobody needs them any more: an owner that knows its entries no longer reference a blob offers the digest here, and the store applies its own protections (a live pin, an access within the minimum age, a hard link into a workspace) just before every removal, so the shared store stays correct for its other users; a reader that loses the race sees a miss, never a partial object. `dryRun` only counts. */
@@ -18,7 +19,7 @@ export async function reclaimCasObjectsV1(store:Pick<CasStoreV1,"root"|"policy"|
  const held=options.held??(await readCasHeldCachedV1(store.root,store.policy,now())).digests;
  for(const hash of hashes){
   if(seen.has(hash)||!/^[0-9a-f]{64}$/u.test(hash))continue;seen.add(hash);options.signal?.throwIfAborted();
-  const raw=store.objectPath(hash),forms=(await Promise.all([raw,casPackedPathV1(raw)].map(async path=>{try{const info=await lstat(path);return info.isFile()?{path,size:info.size,mtimeMs:info.mtimeMs,nlink:info.nlink}:undefined;}catch{return undefined;}}))).filter(form=>form!==undefined);
+  const raw=store.objectPath(hash),forms=(await Promise.all([raw,casPackedPathV1(raw)].map(async path=>{try{const info=await lstat(path);return info.isFile()?{path,size:casSpaceTakenV1(info),mtimeMs:info.mtimeMs,nlink:info.nlink}:undefined;}catch{return undefined;}}))).filter(form=>form!==undefined);
   if(forms.length===0){missing++;continue;}
   const info={size:forms.reduce((sum,form)=>sum+form.size,0),mtimeMs:Math.max(...forms.map(form=>form.mtimeMs)),nlink:Math.max(...forms.map(form=>form.nlink))};
   if(!held.has(hash)&&casLinksBeyondKeepersV1(info.nlink,()=>casKeeperCountSyncV1(store.root,store.policy,hash))>1){shared++;continue;}

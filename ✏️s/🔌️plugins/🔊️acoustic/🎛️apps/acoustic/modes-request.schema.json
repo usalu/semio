@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "modes-request.schema.json",
+  "title": "Rigid rectangular room mode request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "width",
+    "depth",
+    "height",
+    "temperature",
+    "ceilingHz"
+  ],
+  "properties": {
+    "width": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 100
+    },
+    "depth": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 100
+    },
+    "height": {
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 100
+    },
+    "temperature": {
+      "type": "number",
+      "minimum": -20,
+      "maximum": 50
+    },
+    "ceilingHz": {
+      "type": "number",
+      "minimum": 50,
+      "maximum": 500
+    }
+  }
+}

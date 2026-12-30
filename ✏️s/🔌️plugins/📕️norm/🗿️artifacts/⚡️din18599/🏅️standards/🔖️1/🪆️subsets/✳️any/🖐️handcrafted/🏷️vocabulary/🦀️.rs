@@ -2,6 +2,7 @@
 //!
 //! 🔗️ DIN V 18599-1 (Begriffe), -2 (Nutz- und Endenergiebedarf), -5 (Heizsysteme), -10 (Nutzungsrandbedingungen).
 
+pub use semio_s_artifact_norm_din18599_inferences::{CARRIER_CHOICES, USAGE_PROFILE_CHOICES};
 use semio_s_plugin_norm_app_surface::chrome;
 use semio_ui_locale::Locale;
 
@@ -22,6 +23,10 @@ pub fn num(value: f64, decimals: usize, locale: Locale) -> String {
 pub const BUILDING: Term = ("Building", "Gebäude");
 pub const ZONE: Term = ("Zone", "Zone");
 pub const ZONES: Term = ("Zones", "Zonen");
+/// 🔢️ The noun after a number of zones.
+pub fn zones_counted(count: usize) -> Term {
+    if count == 1 { ("Zone", "Zone") } else { ZONES }
+}
 pub const USAGE_PROFILE: Term = ("Usage profile", "Nutzungsprofil");
 pub const USAGE_PROFILES: Term = ("Usage profiles", "Nutzungsprofile");
 pub const NET_FLOOR_AREA: Term = ("Net floor area [m²]", "Nettogrundfläche [m²]");
@@ -56,6 +61,7 @@ pub const LOSS: Term = ("Loss", "Verlust");
 pub const HEATING_CHAIN: Term = ("Heating system chain", "Heizungs-Anlagenkette");
 pub const CHAIN_ORDER: Term = ("generation → storage → distribution → transfer", "Erzeugung → Speicherung → Verteilung → Übergabe");
 pub const SYSTEM_EFFICIENCY: Term = ("System efficiency η_sys", "Anlagennutzungsgrad η_sys");
+pub const AUTOMATION: Term = ("Building automation class", "Gebäudeautomation, Klasse");
 pub const CARRIER: Term = ("Energy carrier", "Energieträger");
 pub const PRIMARY_FACTOR: Term = ("Primary energy factor f_P", "Primärenergiefaktor f_P");
 pub const DHW: Term = ("Domestic hot water", "Trinkwarmwasser");
@@ -74,25 +80,8 @@ pub const NO_CHECK: Term = ("No verification computed", "Kein Nachweis berechnet
 /// 📅️ The twelve months, January first.
 pub const MONTHS: [Term; 12] = [("Jan", "Jan"), ("Feb", "Feb"), ("Mar", "Mär"), ("Apr", "Apr"), ("May", "Mai"), ("Jun", "Jun"), ("Jul", "Jul"), ("Aug", "Aug"), ("Sep", "Sep"), ("Oct", "Okt"), ("Nov", "Nov"), ("Dec", "Dez")];
 
-/// 🏷️ The Nutzungsprofile of DIN V 18599-10 by wire code.
-pub const USAGE_PROFILE_CHOICES: [(&str, Term); 3] = [("WFH", ("Residential", "Wohnen")), ("Office", ("Office", "Büro")), ("School", ("School", "Schule"))];
-
 /// 🧱️ The Wärmespeicherklassen of DIN V 18599-2 by wire code.
 pub const MASS_CLASS_CHOICES: [(&str, Term); 4] = [("Light", ("Light (50 Wh/(m²·K))", "Leicht (50 Wh/(m²·K))")), ("Medium", ("Medium (90 Wh/(m²·K))", "Mittel (90 Wh/(m²·K))")), ("Heavy", ("Heavy (130 Wh/(m²·K))", "Schwer (130 Wh/(m²·K))")), ("Custom", ("Custom value", "Benutzerdefinierter Wert"))];
-
-/// ⛽️ The energy carriers of GEG Annex 4 by wire code.
-pub const CARRIER_CHOICES: [(&str, Term); 10] = [
-    ("natural_gas", ("Natural gas", "Erdgas")),
-    ("heating_oil", ("Heating oil", "Heizöl")),
-    ("electricity", ("Electricity (grid mix)", "Strom (Netzmix)")),
-    ("district_heating", ("District heating", "Fernwärme")),
-    ("biomass", ("Wood", "Holz")),
-    ("lpg", ("Liquid petroleum gas", "Flüssiggas")),
-    ("hard_coal", ("Hard coal", "Steinkohle")),
-    ("lignite", ("Lignite", "Braunkohle")),
-    ("biogas", ("Biogas", "Biogas")),
-    ("bio_oil", ("Bio-oil", "Bioöl")),
-];
 
 /// 🔎️ The term of a wire code, the code itself when it is not listed.
 pub fn choice_name(choices: &[(&str, Term)], code: &str, locale: Locale) -> String {

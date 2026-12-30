@@ -1,0 +1,7 @@
+# Authored gate preflight
+
+A search of the ticket generated tree found historical native component receipts but no authored `.semio-site.json` or `browser-journeys-passed.json` evidence. This inventory does not rule out an artifact outside that tree and is not a release receipt.
+
+Focused authored verifier and selector checks passed: Node 7 tests covering required flow groups, evidence pinning, German reopen, OBJ geometry/texture oracle, point histogram sums and GLB export selector; Bun 25 tests covering journey verdict pinning and large-copy native-root/CRC cases. Managed Chromium fixture tests passed 3/3 for English and German document-library download/reopen selectors and localized point-quality controls. These run controlled HTML, not the authored product site. The initial Node attempt on Bun-specific tests failed to load `bun:`; the first Bun run lacked the managed browser path; rerunning with the repository Playwright cache passed those browser fixtures.
+
+The large-archive fixture test exposed a stale call to a removed raw-output flag: the producer now always wraps the pinned document in AP1. The test now independently reads the captured document and compares it to the full AP1 payload in addition to its length and third-party SHA-256 checks; it passed. No release verifier or runtime producer was changed. No new authored build, product browser journey, diagnostic installation or release pass is claimed.

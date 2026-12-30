@@ -1,0 +1,7 @@
+# Camera control declaration and ordinary-action boundary — 29 December
+
+The active editor uses viewer Details plus the manual camera-controls renderer; the older `from_view_button` is not mounted. The generic action bridge previously constructed a `changeImageCamera` command for `part=view` with `capture=None`, only to refuse it later in reduction. It now rejects that reserved action/part before constructing an ordinary command. Manual add, remove and numeric camera parts still follow their existing bridge, and supplied generic capture fields are discarded.
+
+A closed neutral capture-control declaration records the action, part, control, activation and selection domain identities. The manifest action, generic bridge and dormant control bind the same Rust declaration; the declaration is classification data and cannot grant renderer authority. Ajv validated the declaration, altered-field refusals, eleven manual/capture cases and four exact identity bindings. Rust bridge tests were authored but not compiled or run.
+
+This closes only ordinary action invocation. Other generic typed-command decoding and signed actor source custody require their own checks. No capture control or camera handoff was mounted, and no camera value or renderer authority is produced here. A real route must admit a host-issued, selected, exact presented-view source, revalidate it across awaits and at mutation publication, and separately implement WGPU presentation provenance.

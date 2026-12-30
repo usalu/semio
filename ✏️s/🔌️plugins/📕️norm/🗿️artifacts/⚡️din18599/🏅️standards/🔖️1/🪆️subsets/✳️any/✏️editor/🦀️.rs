@@ -201,7 +201,7 @@ impl ArtifactEditor for Din18599PlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Din18599Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default())
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default()), view_state.locale)
     }
 
     fn render_with_request_context(
@@ -214,7 +214,7 @@ impl ArtifactEditor for Din18599PlayApp {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))).map(Some).map_err(Into::into)
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))), view_state.locale).map(Some).map_err(Into::into)
     }
 
     /// 🎞️ `"report:out"`/`"artifact:out"` — see `crate::app_surface::export_media`, which all fifteen apps
@@ -251,31 +251,43 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Din18599Snapshot>, cfg: &C
                 Ok(revision) => properties.and_then(|tree| {
                     let correction = bridge_draft::render(host.document().thermal_bridge_correction.as_ref(), view_state.locale, revision)?;
                     let air = air_treatment_draft::render(host.document().air_treatment_evidence.as_ref(), view_state.locale, revision)?;
-                    let properties = semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, correction, air])?;
+                    let properties = semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, keyed("thermal-bridge-evidence", correction)?, keyed("air-treatment-evidence", air)?])?;
                     let properties = with_pv_evidence_draft(properties, &host.document().renewables.pv_monthly, view_state.locale, revision)?;
                     let wind = wind_production_draft::render(host.document().renewables.wind_production.as_ref(), view_state.locale, revision)?;
                     let cogeneration = cogeneration_draft::render(host.document().renewables.heat_led_cogeneration.as_ref(), view_state.locale, revision)?;
-                    let mut panels = vec![properties, wind, cogeneration];
+                    let mut panels = vec![keyed("building", properties)?, keyed("wind-production", wind)?, keyed("cogeneration", cogeneration)?];
                     let selected = semio_s_plugin_norm_app_surface::handcrafted_panels::picked_ids(picked);
                     for zone in host.document().zones.iter().filter(|zone| selected.contains(&zone.id)) {
-                        panels.push(facade_daylight_draft::render(zone, view_state.locale, revision)?);
-                        panels.push(room_index_draft::render(zone, view_state.locale, revision)?);
+                        panels.push(keyed(&format!("facade-daylight.{}", zone.id), facade_daylight_draft::render(zone, view_state.locale, revision)?)?);
+                        panels.push(keyed(&format!("lighting-room-index.{}", zone.id), room_index_draft::render(zone, view_state.locale, revision)?)?);
                     }
-                    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(panels)
+                    semio_s_plugin_norm_app_surface::handcrafted_panels::stack(panels).and_then(semio_s_plugin_norm_app_surface::fit_surface)
                 }),
                 Err(_) => properties,
             }
         },
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::din18599_field_meta),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Din18599PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
-        inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
+        inspection_panel::BODY_INSPECTION => {
+            let panel = inspection_panel::render(host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID));
+            match semio_plugin::app::artifact_render_publication_revision(doc) {
+                Ok(revision) => panel.and_then(|panel| inspection_panel::with_stated_zeros(panel, host, selected.as_deref(), view_state.locale, revision)),
+                Err(_) => panel,
+            }
+        }
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }
     .map(semio_plugin::built_to_component_tree)
 }
+/// 🔑️ A finished node under a key of its own: notes and drafts stacked in one column would otherwise share the positional fallback key.
+pub(crate) fn keyed(key: &str, mut node: semio_plugin::BuiltNode) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+    node.key = semio_s_plugin_norm_app_surface::ui_text(key)?;
+    Ok(node)
+}
+
 /// ☀️ Adds an editable monthly PV evidence record to the building properties.
 fn with_pv_evidence_draft(properties: semio_plugin::BuiltNode, evidence: &Option<semio_s_artifact_norm_din18599_model::PvMonthlyEvidence>, locale: semio_ui_locale::Locale, revision: semio_plugin::UiPublicationRevision) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     use semio_plugin::app::{TextDraftView, TextWindowKit};
@@ -304,9 +316,9 @@ fn with_pv_evidence_draft(properties: semio_plugin::BuiltNode, evidence: &Option
         ],
     };
     let mut children = Vec::with_capacity(instructions.len() + 2);
-    children.push(properties);
-    for line in instructions {
-        children.push(semio_s_plugin_norm_app_surface::render_text(line)?);
+    children.push(keyed("records", properties)?);
+    for (index, line) in instructions.into_iter().enumerate() {
+        children.push(keyed(&format!("pv-evidence.note-{index}"), semio_s_plugin_norm_app_surface::render_text(line)?)?);
     }
     children.push(editor);
     semio_s_plugin_norm_app_surface::handcrafted_panels::stack(children)
@@ -327,9 +339,13 @@ fn live_handles(document: &Din18599Snapshot, selection: &[semio_s_plugin_norm_st
 semio_s_plugin_norm_app_surface::norm_exchange_acceptance!(Din18599PlayApp, decode = semio_s_artifact_norm_din18599_io::text::snapshot::decode_din18599_dsl);
 semio_s_plugin_norm_app_surface::norm_live_editor!(Din18599PlayApp, Din18599Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_din18599_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din18599PlayApp, entities = live_entities, layout = derived);
+semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din18599PlayApp, entities = live_entities, layout = derived, picker_documents = [semio_s_artifact_norm_din18599_model::subjects::cooled_office_building()]);
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_latency_bench!(Din18599PlayApp, variant = "din18599", seed = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of);
+semio_s_plugin_norm_app_surface::norm_field_reach_law!(Din18599PlayApp, meta = field_meta::din18599_field_meta);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Din18599PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_latency_bench!(Din18599PlayApp, variant = "din18599", seed = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
 //#endregion 🫧️LiveEditor
 
 //#region 🧵️RetainedCommands
@@ -339,6 +355,8 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Din18599PlayApp {
     const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
 
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_din18599_mutations::EDIT_RULES }
+
+    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::din18599_field_meta }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
         semio_s_artifact_norm_din18599_mutations::resolve_edit(document, edit)
@@ -387,10 +405,6 @@ impl semio_s_plugin_norm_compliance::NormFamily for DinV18599Family {
 
     fn family_id() -> semio_s_plugin_norm_compliance::NormFamilyId {
         semio_s_plugin_norm_compliance::NormFamilyId::DinV18599
-    }
-
-    fn remedy_snapshot_value(path: &str, value: f64) -> f64 {
-        commands::apply_remedy::snapshot_remedy_value(path, value).unwrap_or(value)
     }
 
     fn evaluate(document: &Din18599Snapshot) -> semio_s_plugin_norm_compliance::CheckReport {

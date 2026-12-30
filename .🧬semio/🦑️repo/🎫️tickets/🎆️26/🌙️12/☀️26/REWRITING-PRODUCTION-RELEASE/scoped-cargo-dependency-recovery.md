@@ -1,0 +1,11 @@
+# Scoped Cargo dependency recovery
+
+The native dependency entry supports one authored workspace and its existing lock through `repo --language=en run workspace:deps-cargo --exclude-dependencies --cargo-manifest '✏️s/Cargo.toml'`. The first execution `20261230T082122186Z-7407-mow0d4` failed before registry access with `Schema object or boolean required` (reference `e8f503f9`).
+
+The bootstrap selector was missing the closed `NativeScopedCargoRecovery` definition. The separate invocation schema definition arrived through replication and matched authenticated peers. The bootstrap repair adds a required bounded manifest string, with the existing canonical declared-manifest and physical lock checks retained. Its neutral fixture passed the repository validator, Ajv and the actual scoped route in 5 tests with 87 assertions. An independent direct command parser check selected the correct workspace and manifest in `20261230T082657647Z-34329-0bm6te`. The graph-routed test was cancelled before it received memory.
+
+A sealed retry `20261230T082702409Z-34721-qh8oun` reproduced the same error. Its planning cut `sha256:f444ead6873f8169582c0b189724dd9a0a395154213d9f8dfd5637b27b9bb0f8` contains both corrected definitions, byte-for-byte identical to live. The run used task implementation `b901d20cf1d1…`, whose published manifest still specifies `3c8ca840e4ae…` and `de3d7706a646…` for the old bootstrap and invocation schemas. Evidence `20261230T082734441Z-37164-o291g8` and `20261230T082829513Z-41134-rn5u7o` distinguishes the source cut and executable implementation. The exact throwing site is unconfirmed without a stack trace.
+
+Fresh implementation promotion and the same scoped fetch are running under `20261230T082834514Z-41491-t6dege`. The first capacity sample reported a 2,048 MB reservation request. The active descriptor compiler retains its issued source and cache custody.
+
+Promotion could not obtain the reduced 800 MB tool-publication reservation within 1,800 seconds. `20261230T082834514Z-41491-t6dege` fell back to the prior sealed implementation and exited 1. The pending warmup did not establish registry access. A new warmup should use explicit promotion after the active compiler releases enough memory.

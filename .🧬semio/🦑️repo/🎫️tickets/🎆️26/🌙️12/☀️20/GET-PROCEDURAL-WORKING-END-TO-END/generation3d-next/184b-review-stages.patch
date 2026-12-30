@@ -1,0 +1,12 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🎯️point-probe/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🎯️point-probe/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🎯️point-probe/🦀️.rs	2026-12-23 04:45:43
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🎯️point-probe/🦀️.rs	2026-12-23 04:45:43
+@@ -73,7 +73,7 @@
+     fn ray(&mut self, body: &Body, ray: usize, index: usize) -> Option<PointClassification> {
+         let raw = *RAY_DIRECTIONS.get(ray)?;
+         let direction = Vec3::new(raw[0], raw[1], raw[2]);
+-        let grazing = self.faces.get(index).is_some_and(|&face| self.cross(body, face, direction));
++        let grazing = self.faces.get(index).copied().is_some_and(|face| self.cross(body, face, direction));
+         if !grazing && index + 1 < self.faces.len() {
+             self.stage = Stage::Ray(ray, index + 1);
+             return None;

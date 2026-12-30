@@ -60,7 +60,7 @@ fn drive_pixel_region(command: &PngEditCommand, snapshot: &PngSnapshot) -> Vec<P
         match work.step(&ArtifactCommandInputs { snapshot_owner: None, command, snapshot, config: &config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation }, &mut cx).unwrap() {
             ArtifactCommandWorkStep::Progress { preview, .. } => assert!(std::str::from_utf8(preview).unwrap().contains("de")),
             ArtifactCommandWorkStep::Complete(emit) => return emit.artifact_mutations,
-            ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("unexpected pixel region work step"),
+            ArtifactCommandWorkStep::Pending { .. } | ArtifactCommandWorkStep::CompleteGenesis | ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("unexpected pixel region work step"),
         }
     }
     panic!("pixel region work did not complete")
@@ -160,7 +160,7 @@ fn retained_native_profile_work_publishes_one_revision_guarded_mutation() {
         match work.step(&input, &mut cx).unwrap() {
             ArtifactCommandWorkStep::Progress { preview, .. } => assert!(std::str::from_utf8(preview).unwrap().contains("de")),
             ArtifactCommandWorkStep::Complete(emit) => { mutations = Some(emit.artifact_mutations); break; }
-            ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("unexpected native PNG work step"),
+            ArtifactCommandWorkStep::Pending { .. } | ArtifactCommandWorkStep::CompleteGenesis | ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("unexpected native PNG work step"),
         }
     }
     let mutations = mutations.expect("native PNG work completes");

@@ -1,0 +1,5 @@
+# Forms provenance progress, 08:55 UTC
+
+The active owner log advanced from repeated cargo-provenance reading build records to another components:describe cargo planning capture (20261227T085445831Z-33349-hv3lfb). A subsequent sample showed source admission complete for 548/548 units, cargo:artifact-plan reporting 636 units, exclusive artifact-capture, and another provenance reading phase (20261227T085506516Z-34937-vxqm0l). These demonstrate phase progress, not final publication.
+
+The provenance owner native-build/🟦️.ts:1017–1103 iterates the finite Cargo invocation units, their candidate dep-info and source witnesses, with checkpoints; writeCompletedCargoInvocationProvenanceV1 at lines 1352–1363 stages, closes and discards its session with concurrent-edit retry. The diagnostic line reports individual physical file operations and bytes for each operation, not a completed-unit count or overall denominator. The 172 lines observed at one sample therefore do not give a percent complete. Receipt validation, sealed artifact custody and later component handoff remain required. No genuine stall or specific defect was established and no process was changed.

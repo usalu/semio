@@ -1,0 +1,325 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts
+@@ -1,9 +1,11 @@
+ #!/usr/bin/env bun
+ /** 🔤️ Finds undefined and prematurely used names in TypeScript without resolving imports, in worker processes of bounded memory. A run that is killed, fails or does not finish was not checked and never passes.
+  * @see ./🧬️schema/🔣️.json */
+-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
++import { createHash } from "node:crypto";
++import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
+ import { dirname, join, relative, resolve, sep } from "node:path";
+ import { fileURLToPath } from "node:url";
++import compiler from "typescript/package.json" with { type: "json" };
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ import texts from "./📖️texts/🔣️.json" with { type: "json" };
+ 
+@@ -12,8 +14,49 @@
+ export type NameFindingV1 = Readonly<{ file: string; line: number; code: number; message: string }>;
+ export type NamePartFactsV1 = Readonly<{ sent: number; exitCode: number | null; done: Readonly<{ checked: number; peakBytes: number }> | null; findings: number }>;
+ export type NameLanguageV1 = "en" | "de" | undefined;
+-export type NameRunOptionsV1 = Readonly<{ say: (line: string) => void; language?: NameLanguageV1; signal?: AbortSignal; worker?: string }>;
++export type NameRunOptionsV1 = Readonly<{ say: (line: string) => void; language?: NameLanguageV1; signal?: AbortSignal; worker?: string; store?: string; collectors?: readonly string[] }>;
++export type NameFactsV1 = Readonly<Record<string, unknown>>;
++type Survey = Readonly<{ bytes: number; digest: string; imports: readonly string[]; global: boolean }>;
+ 
++const scanners = { ts: new Bun.Transpiler({ loader: "ts" }), tsx: new Bun.Transpiler({ loader: "tsx" }) };
++const sha = (text: string) => createHash("sha256").update(text).digest("hex");
++
++/** 🔎️ Reads one source once: its digest, the files it imports by relative path and whether it declares globals. */
++function survey(path: string, known: Map<string, Survey | null>): Survey | null {
++  let found = known.get(path);
++  if (found !== undefined) return found;
++  try {
++    const text = readFileSync(path, "utf8"), code = text.replace(/^#!.*/, "");
++    let scanned: readonly { path: string }[] = [];
++    try { scanned = scanners[path.endsWith(".tsx") ? "tsx" : "ts"].scanImports(code); } catch {}
++    const near = (specifier: string) => {
++      const next = resolve(dirname(path), specifier);
++      return specifier.startsWith(".") && existsSync(next) && statSync(next).isFile() ? next : undefined;
++    };
++    found = {
++      bytes: Buffer.byteLength(text), digest: sha(text),
++      imports: scanned.map((row) => near(row.path)).filter((next) => next !== undefined),
++      global: path.endsWith(".d.ts") || /^\s*declare\s+global\b/m.test(code),
++    };
++  } catch { found = null; }
++  known.set(path, found);
++  return found;
++}
++
++/** 📍️ Where a workspace keeps which sources passed. */
++export function definedNamesStoreV1(workspace: string): string { return join(workspace, policy.store); }
++
++function readStore(path: string | undefined): Map<string, NameFactsV1> {
++  try { return new Map(Object.entries((JSON.parse(readFileSync(path!, "utf8")) as { passed: Record<string, NameFactsV1> }).passed)); } catch { return new Map(); }
++}
++
++function writeStore(path: string, passed: Map<string, NameFactsV1>): void {
++  mkdirSync(dirname(path), { recursive: true });
++  const next = `${path}.${process.pid}`;
++  writeFileSync(next, JSON.stringify({ version: 1, passed: Object.fromEntries([...passed].slice(-policy.storeEntries)) }));
++  renameSync(next, path);
++}
++
+ /** 📦️ Splits files in their order into groups of at most `limit` bytes; a larger file is a group of its own. */
+ export function partitionNameFilesV1(rows: readonly Readonly<{ path: string; bytes: number }>[], limit: number): string[][] {
+   const parts: string[][] = [];
+@@ -48,7 +91,7 @@
+ }
+ 
+ /** 🕸️ The TypeScript sources a release runs: every command script of the release roots and the release entry, with everything they import by relative path. */
+-export function releaseNameFilesV1(root: string): string[] {
++export function releaseNameFilesV1(root: string, known = new Map<string, Survey | null>()): string[] {
+   const todo = policy.releaseEntries.map((path) => resolve(root, path)).filter((path) => existsSync(path));
+   const folders = policy.releaseRoots.map((path) => resolve(root, path));
+   while (folders.length) {
+@@ -59,31 +102,41 @@
+       else if (entry.isFile() && entry.name === policy.releaseEntry) todo.push(join(folder, entry.name));
+     }
+   }
+-  const seen = new Set<string>(), scanners = { ts: new Bun.Transpiler({ loader: "ts" }), tsx: new Bun.Transpiler({ loader: "tsx" }) };
++  const seen = new Set<string>();
+   while (todo.length) {
+     const file = todo.pop()!;
+     if (seen.has(file) || !policy.extensions.some((end) => file.endsWith(end))) continue;
+     seen.add(file);
+-    let imports: readonly { path: string }[] = [];
+-    try { imports = scanners[file.endsWith(".tsx") ? "tsx" : "ts"].scanImports(readFileSync(file, "utf8").replace(/^#!.*/, "")); } catch { continue; }
+-    for (const { path } of imports) {
+-      const next = resolve(dirname(file), path);
+-      if (path.startsWith(".") && existsSync(next) && statSync(next).isFile()) todo.push(next);
+-    }
++    todo.push(...(survey(file, known)?.imports ?? []));
+   }
+   return [...seen].map((path) => relative(root, path).split(sep).join("/")).filter(checkedNameFileV1).sort();
+ }
+ 
+-/** 🏃️ Checks the files part by part, one worker at a time, and reports progress and findings as they arrive. */
+-export async function checkDefinedNamesV1(root: string, files: readonly string[], options: NameRunOptionsV1): Promise<Readonly<{ verdict: NameVerdictV1; findings: readonly NameFindingV1[] }>> {
++/** 🏃️ Checks the files that have not passed under the same key, part by part, one worker at a time, and reports progress and findings as they arrive. The key of a file is the rule version and its content; the rule reads no other file but the global declarations. */
++export async function checkDefinedNamesV1(root: string, files: readonly string[], options: NameRunOptionsV1, known = new Map<string, Survey | null>()): Promise<Readonly<{ verdict: NameVerdictV1; findings: readonly NameFindingV1[]; error: string; reused: number; facts: ReadonlyMap<string, NameFactsV1> }>> {
+   const { say, language, signal } = options;
+-  const rows = files.flatMap((path) => { try { return [{ path, bytes: statSync(join(root, path)).size }]; } catch { return []; } });
++  const worker = options.worker ?? fileURLToPath(new URL("./👷️worker/🟦️.ts", import.meta.url)), collectors = (options.collectors ?? []).map((path) => resolve(path));
++  const present = files.flatMap((path) => { const found = survey(resolve(root, path), known); return found ? [{ path, ...found }] : []; });
++  const globals = present.filter((row) => row.global).map((row) => row.path);
++  const rules = sha(JSON.stringify([policy, compiler.version, [worker, ...collectors].map((path) => { try { return sha(readFileSync(path, "utf8")); } catch { return path; } }), present.filter((row) => row.global).map((row) => row.digest)]));
++  const keys = new Map(present.map((row) => [row.path, sha(JSON.stringify([rules, row.digest]))]));
++  const passed = readStore(options.store), facts = new Map<string, Record<string, unknown>>();
++  const rows = present.filter((row) => {
++    const key = keys.get(row.path)!, held = passed.get(key);
++    if (!held) return true;
++    passed.delete(key);
++    passed.set(key, held);
++    facts.set(row.path, { ...held });
++    return false;
++  });
++  const reused = present.length - rows.length;
++  say(words(language, "checking", { total: present.length, reused }));
+   const findings: NameFindingV1[] = [];
+   let verdict: NameVerdictV1 = "passed", before = 0, failure = "";
+   for (const part of partitionNameFilesV1(rows, policy.partBytes)) {
+     signal?.throwIfAborted();
+-    const child = Bun.spawn([process.execPath, options.worker ?? fileURLToPath(new URL("./👷️worker/🟦️.ts", import.meta.url))], {
+-      stdin: new Blob([JSON.stringify({ version: 1, root, files: part })]), stdout: "pipe", stderr: "pipe", signal, timeout: policy.partTimeoutSeconds * 1000,
++    const child = Bun.spawn([process.execPath, worker], {
++      stdin: new Blob([JSON.stringify({ version: 1, root, files: part, globals, collectors })]), stdout: "pipe", stderr: "pipe", signal, timeout: policy.partTimeoutSeconds * 1000,
+     });
+     const errors = new Response(child.stderr).text(), decoder = new TextDecoder();
+     let pending = "", done: NamePartFactsV1["done"] = null;
+@@ -92,9 +145,10 @@
+       const lines = (pending + decoder.decode(chunk, { stream: true })).split("\n");
+       pending = lines.pop()!;
+       for (const line of lines) {
+-        const row = JSON.parse(line) as { finding?: NameFindingV1; progress?: number; done?: NamePartFactsV1["done"] };
++        const row = JSON.parse(line) as { finding?: NameFindingV1; progress?: number; done?: NamePartFactsV1["done"]; fact?: { file: string; id: string; value: unknown } };
+         if (row.finding) { findings.push(row.finding); say(words(language, "finding", row.finding)); }
+         else if (row.done) done = row.done;
++        else if (row.fact) facts.set(row.fact.file, { ...facts.get(row.fact.file), [row.fact.id]: row.fact.value });
+         else say(words(language, "progress", { done: before + row.progress!, total: rows.length }));
+       }
+     }
+@@ -104,15 +158,22 @@
+     if (found === "failed") failure = (await errors).trim().split("\n").slice(-3).join(" ");
+     if (found !== "passed" && verdict !== "findings") verdict = found;
+     before += part.length;
++    if (found === "passed" && options.store) {
++      for (const path of part) passed.set(keys.get(path)!, facts.get(path) ?? {});
++      writeStore(options.store, passed);
++    }
+   }
+-  say(words(language, verdict, { total: rows.length, count: findings.length, error: failure }));
+-  return { verdict, findings };
++  say(words(language, verdict, { total: present.length, reused, count: findings.length, error: failure }));
++  return { verdict, findings, reused, facts, error: failure };
+ }
+ 
+ /** 🚧️ Stops a release before it compiles unless every TypeScript source it runs was checked and is clean. */
+ export async function requireDefinedNamesV1(root: string, options: NameRunOptionsV1): Promise<void> {
+-  const { verdict, findings } = await checkDefinedNamesV1(root, releaseNameFilesV1(root), options);
+-  if (verdict !== "passed") throw new Error([words(options.language, verdict, { count: findings.length, error: "" }), ...findings.slice(0, 20).map((row) => words(options.language, "finding", row))].join("\n"));
++  const known = new Map<string, Survey | null>();
++  const files = releaseNameFilesV1(root, known);
++  if (!files.length) throw new Error(words(options.language, "empty", { root }));
++  const { verdict, findings, error } = await checkDefinedNamesV1(root, files, options, known);
++  if (verdict !== "passed") throw new Error([words(options.language, verdict, { count: findings.length, error }), ...findings.slice(0, 20).map((row) => words(options.language, "finding", row))].join("\n"));
+ }
+ 
+ if (import.meta.main) {
+@@ -120,6 +181,10 @@
+   const language = args.find((word) => word.startsWith("--language="))?.slice(11);
+   const named = args.filter((word) => !word.startsWith("--"));
+   const files = args.includes("--release") ? releaseNameFilesV1(root) : named.filter(checkedNameFileV1);
+-  const { verdict } = await checkDefinedNamesV1(root, files, { say: (line) => console.log(line), language: language === "en" || language === "de" ? language : undefined });
++  if (args.includes("--release") && !files.length) {
++    console.log(words(language === "en" || language === "de" ? language : undefined, "empty", { root }));
++    process.exit(1);
++  }
++  const { verdict } = await checkDefinedNamesV1(root, files, { say: (line) => console.log(line), language: language === "en" || language === "de" ? language : undefined, store: definedNamesStoreV1(root) });
+   process.exit(verdict === "passed" ? 0 : 1);
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/👷️worker/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/👷️worker/🟦️.ts
+@@ -7,7 +7,9 @@
+ import { partitionNameFilesV1 } from "../🟦️.ts";
+ 
+ const policy = schema.definitions.Policy.const;
+-const request = JSON.parse(await Bun.stdin.text()) as { version: 1; root: string; files: string[] };
++const request = JSON.parse(await Bun.stdin.text()) as { version: 1; root: string; files: string[]; globals?: string[]; collectors?: string[] };
++const globals = request.globals ?? [];
++const collectors = await Promise.all((request.collectors ?? []).map((path) => import(path) as Promise<{ id: string; collect: (source: ts.SourceFile, file: string) => unknown }>));
+ const say = (line: unknown) => process.stdout.write(JSON.stringify(line) + "\n");
+ const options: ts.CompilerOptions = {
+   target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, moduleDetection: ts.ModuleDetectionKind.Force,
+@@ -15,7 +17,7 @@
+   skipLibCheck: true, allowImportingTsExtensions: true, jsx: ts.JsxEmit.Preserve, strict: false,
+ };
+ const host = ts.createCompilerHost(options), read = host.getSourceFile.bind(host), libraries = new Map<string, ts.SourceFile | undefined>();
+-const sources = new Set(request.files.map((file) => ts.sys.resolvePath(join(request.root, file))));
++const sources = new Set([...request.files, ...globals].map((file) => ts.sys.resolvePath(join(request.root, file))));
+ host.getSourceFile = (name, version, ...rest) => {
+   if (sources.has(ts.sys.resolvePath(name))) return read(name, version, ...rest);
+   if (!libraries.has(name)) libraries.set(name, read(name, version, ...rest));
+@@ -27,7 +29,7 @@
+ });
+ let checked = 0;
+ for (const batch of partitionNameFilesV1(rows, policy.batchBytes)) {
+-  const program = ts.createProgram(batch.map((file) => join(request.root, file)), options, host);
++  const program = ts.createProgram([...new Set([...batch, ...globals])].map((file) => join(request.root, file)), options, host);
+   for (const file of batch) {
+     const source = program.getSourceFile(join(request.root, file));
+     if (!source) continue;
+@@ -36,6 +38,7 @@
+       if (policy.ambient.includes(/'([^']+)'/.exec(message)?.[1] ?? "")) continue;
+       say({ finding: { file: relative(request.root, source.fileName).split(sep).join("/"), line: source.getLineAndCharacterOfPosition(diagnostic.start ?? 0).line + 1, code: diagnostic.code, message } });
+     }
++    for (const { id, collect } of collectors) say({ fact: { file, id, value: collect(source, file) } });
+     checked++;
+   }
+   say({ progress: checked });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🧬️schema/🔣️.json
+@@ -5,7 +5,9 @@
+     "Policy": {
+       "description": "Names only: imports are not resolved. A part is one worker process, a batch is one program inside it.",
+       "const": {
+-        "version": 1,
++        "version": 2,
++        "store": ".cache/names/verdicts.json",
++        "storeEntries": 20000,
+         "codes": [2304, 2448, 2449, 2450, 2503, 2552, 2580, 2582, 2583, 2584, 2591, 2662, 2663, 18004],
+         "ambient": ["Bun", "process", "Buffer", "BufferEncoding", "NodeJS", "require", "module", "global", "__dirname", "__filename", "setImmediate", "clearImmediate", "HTMLRewriter"],
+         "extensions": [".ts", ".tsx"],
+@@ -26,13 +28,16 @@
+       "properties": {
+         "version": {"const": 1},
+         "root": {"type": "string", "minLength": 1},
+-        "files": {"type": "array", "items": {"type": "string", "minLength": 1}}
++        "files": {"type": "array", "items": {"type": "string", "minLength": 1}},
++        "globals": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Files with global declarations; part of every program, not judged."},
++        "collectors": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Modules exporting `id` and `collect(source, file)`, a pure syntax reader whose JSON value is a fact of the file."}
+       }
+     },
+     "Line": {
+       "description": "One line of the worker's answer. A part without a done line was not checked.",
+       "oneOf": [
+         {"type": "object", "additionalProperties": false, "required": ["finding"], "properties": {"finding": {"$ref": "#/definitions/Finding"}}},
++        {"type": "object", "additionalProperties": false, "required": ["fact"], "properties": {"fact": {"type": "object", "required": ["file", "id", "value"]}}},
+         {"type": "object", "additionalProperties": false, "required": ["progress"], "properties": {"progress": {"type": "integer", "minimum": 0}}},
+         {"type": "object", "additionalProperties": false, "required": ["done"], "properties": {"done": {"$ref": "#/definitions/Done"}}}
+       ]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/📖️texts/🔣️.json
+@@ -1,7 +1,9 @@
+ {
+   "progress": {"en": "checking names {done}/{total} files", "de": "Namen prüfen: {done}/{total} Dateien"},
++  "checking": {"en": "names: checking {total} files, {reused} unchanged since they passed", "de": "Namen: {total} Dateien werden geprüft, {reused} seit dem letzten Bestehen unverändert"},
++  "empty": {"en": "names not checked: no TypeScript source of a release was found under {root}", "de": "Namen nicht geprüft: Unter {root} wurde keine TypeScript-Quelle eines Releases gefunden"},
+   "finding": {"en": "{file}:{line}: {message} (TS{code})", "de": "{file}:{line}: {message} (TS{code})"},
+-  "passed": {"en": "names: {total} files checked", "de": "Namen: {total} Dateien geprüft"},
++  "passed": {"en": "names: {total} files clean, {reused} unchanged since they passed", "de": "Namen: {total} Dateien sauber, {reused} seit dem letzten Bestehen unverändert"},
+   "findings": {"en": "names: {count} undefined or prematurely used names", "de": "Namen: {count} unbekannte oder zu früh benutzte Namen"},
+   "killed": {"en": "names not checked: the checker was stopped", "de": "Namen nicht geprüft: Die Prüfung wurde abgebrochen"},
+   "failed": {"en": "names not checked: the checker failed ({error})", "de": "Namen nicht geprüft: Die Prüfung ist fehlgeschlagen ({error})"},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🧫️fixtures/🔣️.json
+@@ -9,6 +9,12 @@
+     {"id": "a-file-does-not-parse", "files": {"a.ts": "export const one = ;\n"}, "expected": [["a.ts", 1]], "values": false},
+     {"id": "what-an-import-exports-is-not-asked", "files": {"a.ts": "import { nothing } from \"./absent.ts\";\nexport const use = nothing;\n"}, "expected": [], "values": true}
+   ],
++  "reuse": [
++    {"id": "nothing-changed", "files": {"a.ts": "export const one = 1;\n", "b.ts": "import { one } from \"./a.ts\";\nexport const two = one + 1;\n"}, "change": {}, "reused": 2},
++    {"id": "one-content-changed", "files": {"a.ts": "export const one = 1;\n", "b.ts": "import { one } from \"./a.ts\";\nexport const two = one + 1;\n"}, "change": {"a.ts": "export const one = 2;\n"}, "reused": 1},
++    {"id": "an-export-added-to-an-imported-file", "files": {"a.ts": "export const one = 1;\n", "b.ts": "import { one } from \"./a.ts\";\nexport const two = one + 1;\n"}, "change": {"a.ts": "export const one = 1;\nexport const three = 3;\n"}, "reused": 1},
++    {"id": "what-failed-is-asked-again", "files": {"a.ts": "export const one = missing;\n"}, "change": {}, "reused": 0}
++  ],
+   "select": [
+     {"path": "a/b.ts", "checked": true},
+     {"path": "a/b.tsx", "checked": true},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🧪️tests/🟦️.test.ts
+@@ -1,13 +1,13 @@
+ /** 🧪️ Runs the shared defined-names cases; ESLint's `no-undef` and `no-use-before-define` are the second opinion on value names. */
+ import { expect, test } from "bun:test";
+-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
+ import parser from "@typescript-eslint/parser";
+ import { Linter } from "eslint";
+ import cases from "../🧫️fixtures/🔣️.json" with { type: "json" };
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+-import { checkDefinedNamesV1, checkedNameFileV1, judgeNamePartV1, partitionNameFilesV1 } from "../🟦️.ts";
++import { checkDefinedNamesV1, checkedNameFileV1, judgeNamePartV1, partitionNameFilesV1, requireDefinedNamesV1 } from "../🟦️.ts";
+ 
+ const policy = schema.definitions.Policy.const;
+ const inFolder = async (files: Record<string, string>, body: (root: string) => Promise<void>) => {
+@@ -33,6 +33,14 @@
+     expect(found).toEqual(row.expected);
+   });
+ }
++for (const row of cases.reuse) {
++  test(`reuse: ${row.id}`, () => inFolder(row.files as unknown as Record<string, string>, async (root) => {
++    const files = Object.keys(row.files), options = { say: () => {}, language: "en" as const, store: join(root, "store.json") };
++    await checkDefinedNamesV1(root, files, options);
++    for (const [name, source] of Object.entries(row.change as unknown as Record<string, string>)) writeFileSync(join(root, name), source);
++    expect((await checkDefinedNamesV1(root, files, options)).reused).toBe(row.reused);
++  }), 60_000);
++}
+ test("selected files", () => { for (const row of cases.select) expect([row.path, checkedNameFileV1(row.path)]).toEqual([row.path, row.checked]); });
+ test("partition", () => {
+   for (const row of cases.partition) expect(partitionNameFilesV1((row.files as [string, number][]).map(([path, bytes]) => ({ path, bytes })), row.limit)).toEqual(row.expected);
+@@ -51,3 +59,12 @@
+     expect(said.at(-1)).toContain("nicht geprüft");
+   }
+ }), 60_000);
++test("a release check says what it starts and never passes without having checked", () => inFolder({ "a.ts": "export const one = 1;\n", "fail.ts": "console.error('compiler missing'); process.exit(3);\n" }, async (root) => {
++  const said: string[] = [], say = (line: string) => said.push(line);
++  await expect(requireDefinedNamesV1(root, { say })).rejects.toThrow(/no TypeScript source .*keine TypeScript-Quelle/su);
++  const entry = join(root, policy.releaseEntries[0]!);
++  mkdirSync(dirname(entry), { recursive: true });
++  writeFileSync(entry, "export const one = 1;\n");
++  await expect(requireDefinedNamesV1(root, { say, language: "en", worker: join(root, "fail.ts") })).rejects.toThrow("compiler missing");
++  expect(said[0]).toBe("names: checking 1 files, 0 unchanged since they passed");
++}), 60_000);

@@ -10,9 +10,6 @@
 
 #[path = "🎯️evaluation-work/🦀️.rs"]
 mod evaluation_work;
-#[cfg(test)]
-#[path = "🎯️evaluation-work/🧪️tests/🦀️.rs"]
-mod evaluation_work_tests;
 
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
@@ -54,7 +51,7 @@ pub const LABEL: &str = "DIN 4108";
 /// 🆔️ The playground/registry variant key â every body key, window id and schema is derived from it.
 pub const VARIANT: &str = "din4108";
 /// 🆔️ Retained-command / UI action controller id.
-pub const CONTROLLER_ID: &str = "s.norm.din4108@1/*#editor";
+pub const CONTROLLER_ID: &str = "s.norm-energy.din4108@1/*#editor";
 pub const DOCUMENT_SCHEMA: &str = "semio.norm.din4108/v1";
 
 /// 🏷️ The scene entity kinds DIN 4108 projects: one interaction granularity each.
@@ -146,11 +143,11 @@ impl ArtifactEditor for Din4108PlayApp {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::EditorApp<Din4108PlayApp>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.norm.din4108@1/*#editor",
+        controller: "s.norm-energy.din4108@1/*#editor",
         artifact_schema: "semio.norm.din4108/v1",
         factory: "Din4108BoundedCommandJobFactory",
         factory_type: Din4108BoundedCommandJobFactory,
-        contract: semio_s_plugin_norm_app_surface::norm_bounded_contract(),
+        contract: <Self as semio_s_plugin_norm_app_surface::NormRetainedEditor>::retained_command_contract(),
         tools: ["setSelectedCheckId", "setField", "insertItem", "removeItem", "applyRemedy", "setFields", "previewRemedy", "clearPreview", "cancelEvaluation", "evaluateUnits", "viewportAct", "copyEntities", "duplicateEntities", "pasteEntities", "moveEntity", "deleteEntities", "exportInputs", "exportReport", "requestImport", "importFile"]
     }
 
@@ -201,7 +198,7 @@ impl ArtifactEditor for Din4108PlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Din4108Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default())
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default()), view_state.locale)
     }
 
     fn render_with_request_context(
@@ -214,7 +211,7 @@ impl ArtifactEditor for Din4108PlayApp {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))).map(Some).map_err(Into::into)
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))), view_state.locale).map(Some).map_err(Into::into)
     }
 
     /// 🎞️ `"report:out"`/`"artifact:out"` â see `crate::app_surface::export_media`, which all fifteen apps
@@ -248,7 +245,7 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Din4108Snapshot>, cfg: &Co
         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<Din4108Family, semio_s_artifact_norm_din4108_checks::design_cases::Din4108Cases>(host, selection, Some(field_meta::din4108_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::din4108_field_meta),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render_with_cases(Din4108PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), &host.document().cases, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
         inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
@@ -273,16 +270,35 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(Din4108PlayApp, Din4108Comman
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din4108PlayApp, entities = live_entities, layout = derived);
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_latency_bench!(Din4108PlayApp, variant = "din4108", seed = semio_s_artifact_norm_din4108_model::Din4108Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of);
+semio_s_plugin_norm_app_surface::norm_field_reach_law!(Din4108PlayApp, meta = field_meta::din4108_field_meta);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Din4108PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_latency_bench!(Din4108PlayApp, variant = "din4108", seed = semio_s_artifact_norm_din4108_model::Din4108Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
 //#endregion 🫧️LiveEditor
 
 //#region 🧵️RetainedCommands
 semio_s_plugin_norm_app_surface::norm_owned_tool_job_factory!(Din4108BoundedCommandJobFactory, Din4108PlayApp);
 
 impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Din4108PlayApp {
+    fn retained_command_contract() -> semio_framework::ToolExecutionContract {
+        use semio_framework_job::{OriginalNativeDecodeSource, OriginalNativeFrameSource, OriginalNativeReceivingOutcome, OriginalObservedReceivingPoll};
+        let mut contract = semio_s_plugin_norm_app_surface::norm_bounded_contract();
+        let placement_work = [
+            OriginalNativeDecodeSource::typed_placement_work(),
+            OriginalNativeFrameSource::typed_placement_work(),
+            OriginalNativeReceivingOutcome::<OriginalObservedReceivingPoll>::typed_placement_work(),
+        ].into_iter().map(|quote| quote.expect("DIN native receiving output layout fits Work")).max().unwrap();
+        let scope_work = semio_framework_job::original_receiving_scope_headroom().2 + 2 * placement_work;
+        contract.max_work_units_per_step = (2 * scope_work + contract.max_work_units_per_step).next_power_of_two();
+        contract
+    }
+
     const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
 
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_din4108_mutations::EDIT_RULES }
+
+    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::din4108_field_meta }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
         semio_s_artifact_norm_din4108_mutations::resolve(document, edit)
@@ -537,6 +553,9 @@ mod example;
 //#region 🪢️Mounts
 #[path = "🏷️field-meta/🦀️.rs"]
 pub mod field_meta;
+#[cfg(test)]
+#[path = "🏷️field-meta/🧪️tests/🔬️unit/🦀️.rs"]
+mod field_meta_tests;
 #[path = "🧮️incremental/🦀️.rs"]
 pub mod incremental;
 #[path = "."]

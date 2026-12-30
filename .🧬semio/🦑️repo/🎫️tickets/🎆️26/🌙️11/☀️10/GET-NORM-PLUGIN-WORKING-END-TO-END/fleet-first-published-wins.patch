@@ -1,0 +1,251 @@
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🟦️.ts
+new file mode 100644
+index 0000000..5fecb92
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🟦️.ts
+@@ -0,0 +1,20 @@
++import {decodeActionResultV1} from "../📦️wire/🟦️.ts";
++import type {FleetClientV1} from "../📡️client/🟦️.ts";
++
++/** 🆚️ One compiled output that the shared cache holds with other bytes than a local rebuild made under the same key. */
++export type DivergedOutputV1=Readonly<{name:string;held:string;ours:string}>;
++
++/** 🆚️ The outputs two action results of one key both name with different bytes; dependency files are text that names directories and are not compared. */
++export function divergedOutputsV1(held:Uint8Array,ours:Uint8Array):DivergedOutputV1[]{
++ const outputs=(bytes:Uint8Array)=>new Map(decodeActionResultV1(bytes).files.filter(file=>file.path.startsWith("out/")&&!file.path.endsWith(".d")).map(file=>[file.path.slice(4),file.digest.hash]));
++ const mine=outputs(ours);
++ return[...outputs(held)].flatMap(([name,hash])=>{const own=mine.get(name);return own===undefined||own===hash?[]:[{name,held:hash,ours:own}];}).sort((left,right)=>left.name<right.name?-1:1);
++}
++
++/** 🥇️ First published wins: `"upload"` when the cache holds nothing or the same compiled bytes under `key`, the differing outputs when it holds others, `"unknown"` when it cannot say (nothing is uploaded then). An unreadable held result is replaced. */
++export async function firstPublishedV1(client:Pick<FleetClientV1,"getResult">,key:string,ours:Uint8Array,signal?:AbortSignal):Promise<"upload"|"unknown"|DivergedOutputV1[]>{
++ const held=await client.getResult(key,signal);
++ if(held==="miss")return "upload";
++ if(typeof held==="string")return "unknown";
++ try{const differing=divergedOutputsV1(held,ours);return differing.length===0?"upload":differing;}catch{return "upload";}
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🐍️.py
+new file mode 100644
+index 0000000..eb74443
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🐍️.py
+@@ -0,0 +1,10 @@
++import json,sys
++
++def outputs(files):
++    return {f["name"][4:]:f["hash"] for f in files if f["name"].startswith("out/") and not f["name"].endswith(".d")}
++
++rows=[]
++for case in json.load(sys.stdin):
++    held,ours=outputs(case["held"]),outputs(case["ours"])
++    rows.append([name for name in sorted(held) if name in ours and held[name]!=ours[name]])
++print(json.dumps(rows))
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🔣️.json
+new file mode 100644
+index 0000000..a3a0772
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🔣️.json
+@@ -0,0 +1,95 @@
++[
++ {
++  "name": "same bytes",
++  "held": [
++   {
++    "name": "out/libx.rlib",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   }
++  ],
++  "ours": [
++   {
++    "name": "out/libx.rlib",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   }
++  ],
++  "expected": []
++ },
++ {
++  "name": "other library bytes",
++  "held": [
++   {
++    "name": "out/libm.dylib",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   }
++  ],
++  "ours": [
++   {
++    "name": "out/libm.dylib",
++    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
++   }
++  ],
++  "expected": [
++   "libm.dylib"
++  ]
++ },
++ {
++  "name": "dependency file and manifest ignored",
++  "held": [
++   {
++    "name": "out/x.d",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   },
++   {
++    "name": "unit.json",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   }
++  ],
++  "ours": [
++   {
++    "name": "out/x.d",
++    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
++   },
++   {
++    "name": "unit.json",
++    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
++   }
++  ],
++  "expected": []
++ },
++ {
++  "name": "two differ in name order",
++  "held": [
++   {
++    "name": "out/z.rmeta",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   },
++   {
++    "name": "out/a.rlib",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   },
++   {
++    "name": "out/only-held",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   }
++  ],
++  "ours": [
++   {
++    "name": "out/a.rlib",
++    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
++   },
++   {
++    "name": "out/z.rmeta",
++    "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
++   },
++   {
++    "name": "out/only-ours",
++    "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
++   }
++  ],
++  "expected": [
++   "a.rlib",
++   "z.rmeta"
++  ]
++ }
++]
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🟦️.ts
+new file mode 100644
+index 0000000..692e2fe
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🆚️divergence/🧪️tests/🟦️.ts
+@@ -0,0 +1,27 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {readFileSync} from "node:fs";
++import {fileURLToPath} from "node:url";
++import {testPythonV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {encodeActionResultV1} from "../../📦️wire/🟦️.ts";
++import {divergedOutputsV1,firstPublishedV1} from "../🟦️.ts";
++
++type File={name:string;hash:string};
++const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url)),cases=JSON.parse(readFileSync(here("./🔣️.json"),"utf8")) as {name:string;held:File[];ours:File[];expected:string[]}[];
++const result=(files:File[])=>encodeActionResultV1({slot:"s",files:files.map(file=>({path:file.name,digest:{hash:file.hash,size:1},executable:false}))});
++
++test("the compiled outputs that differ are those of the shared vectors and of the Python model",()=>{
++ const run=spawnSync(testPythonV1()??"python3",["-I",here("./🐍️.py")],{input:JSON.stringify(cases),encoding:"utf8"});
++ expect(run.status).toBe(0);
++ expect(cases.map(each=>divergedOutputsV1(result(each.held),result(each.ours)).map(row=>row.name))).toEqual(cases.map(each=>each.expected));
++ expect(JSON.parse(run.stdout)).toEqual(cases.map(each=>each.expected));
++});
++
++test("first published wins: other bytes are reported with both hashes, an unanswered question uploads nothing",async()=>{
++ const other=cases[1]!,ours=result(other.ours),ask=(answer:Uint8Array|"miss"|"down")=>firstPublishedV1({getResult:async()=>answer},"k".repeat(64),ours);
++ expect(await ask("miss")).toBe("upload");
++ expect(await ask(ours)).toBe("upload");
++ expect(await ask("down")).toBe("unknown");
++ expect(await ask(result(other.held))).toEqual([{name:"libm.dylib",held:"a".repeat(64),ours:"b".repeat(64)}]);
++ expect(await ask(new Uint8Array([18,5,1]))).toBe("upload");
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts
+index 5705777..4ba1653 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📤️uploader/🟦️.ts
+@@ -14,6 +14,7 @@ import {readCasObjectSyncV1} from "../../../../../🏗️build/🗄️cas/🗃
+ import {pinCasV1,releaseCasPinsV1} from "../../../../../🏗️build/🗄️cas/📌️pins/🟦️.ts";
+ import {CAS_POLICY_V1} from "../../../../../🏗️build/🗄️cas/🧬️schema/🟦️.ts";
+ import {createFleetClientV1,readFleetSettingsV1,type FleetClientV1,type FleetVerdictV1} from "../📡️client/🟦️.ts";
++import {firstPublishedV1} from "../🆚️divergence/🟦️.ts";
+ import {remoteCacheFetchV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🟦️.ts";
+ import {FLEET_POLICY_V1,portableRootsV1,portableTextV1,type PlatformV1,type ToolRootsV1} from "../🪪️identity/🟦️.ts";
+ import {adoptFleetUnitV1} from "../📥️adopt/🟦️.ts";
+@@ -100,7 +101,12 @@ async function withUploadBytesV1<T>(bytes:number,work:()=>Promise<T>):Promise<T>
+ const RANK:Readonly<Record<FleetVerdictV1,number>>={stored:0,diverged:0,stale:0,down:1,busy:1,capacity:2,refused:3};
+ 
+ /** 📨️ Sends the blobs the server lacks and then the action result (which makes the server wake every waiter), keeping the claim alive meanwhile; the worst verdict of the blobs decides how the job ends. */
+-async function sendV1(client:FleetClientV1,job:SpoolJobV1,upload:UnitUploadV1<UploadBlobV1>,signal?:AbortSignal):Promise<UploadOutcomeV1>{
++async function sendV1(client:FleetClientV1,job:SpoolJobV1,upload:UnitUploadV1<UploadBlobV1>,signal?:AbortSignal,differs?:(detail:string)=>void):Promise<UploadOutcomeV1>{
++ if(job.run!==true){
++  const first=await firstPublishedV1(client,job.key,upload.result,signal);
++  if(first==="unknown")return "retry";
++  if(first!=="upload"){differs?.(job.crate+" "+first.map(row=>row.name+" held "+row.held+" rebuilt "+row.ours).join(", "));return "diverged";}
++ }
+  const renewalController=new AbortController(),renewalSignal=renewalController.signal,stop=()=>renewalController.abort(signal?.reason);
+  if(signal?.aborted)stop();else signal?.addEventListener("abort",stop,{once:true});
+  let renewal:Promise<void>|undefined;
+@@ -126,7 +132,7 @@ async function sendV1(client:FleetClientV1,job:SpoolJobV1,upload:UnitUploadV1<Up
+ }
+ 
+ /** 📤️ Builds and uploads one spooled unit: streams its binary objects from disk (never into memory), reads its text objects (the only bytes held, within the in-flight byte budget, {@link withUploadBytesV1}) and turns every path in them into its token, uploads the blobs the server lacks and then the action result. See {@link UploadOutcomeV1} for the ends; `"retry"`, `"capacity"` queue the job again (see {@link retryJobV1}). */
+-export async function uploadUnitV1(client:FleetClientV1,root:string,job:SpoolJobV1,environment:Environment=process.env,signal?:AbortSignal):Promise<UploadOutcomeV1>{
++export async function uploadUnitV1(client:FleetClientV1,root:string,job:SpoolJobV1,environment:Environment=process.env,signal?:AbortSignal,differs?:(detail:string)=>void):Promise<UploadOutcomeV1>{
+  if(signal?.aborted)return "retry";
+  const roots=portableRootsV1({cwd:job.cwd,workspace:job.workspace??undefined,...job.tools}),cas=casRootV1(environment);
+  if(job.run===true)return uploadRunV1(client,root,job,roots,cas,signal);
+@@ -134,10 +140,10 @@ export async function uploadUnitV1(client:FleetClientV1,root:string,job:SpoolJob
+  if(entry.session===true)return false;
+  const declared=entry.outputs.reduce((sum,output)=>sum+(Number(output.bytes)||0),0),resident=entry.outputs.reduce((sum,output)=>sum+(output.template===true?Number(output.bytes)||0:0),0);
+  if(declared>limits.maximumEntryBytes||entry.outputs.some(output=>output.bytes>limits.maximumBlobBytes))return "oversize";
+- return withUploadBytesV1<UploadOutcomeV1>(resident,async()=>signal?.aborted?"retry":sendEntryV1(client,root,job,entry,roots,cas,signal));
++ return withUploadBytesV1<UploadOutcomeV1>(resident,async()=>signal?.aborted?"retry":sendEntryV1(client,root,job,entry,roots,cas,signal,differs));
+ }
+ 
+-async function sendEntryV1(client:FleetClientV1,root:string,job:SpoolJobV1,entry:NonNullable<ReturnType<typeof newestEntryV1>>,roots:ReturnType<typeof portableRootsV1>,cas:string,signal?:AbortSignal):Promise<UploadOutcomeV1>{
++async function sendEntryV1(client:FleetClientV1,root:string,job:SpoolJobV1,entry:NonNullable<ReturnType<typeof newestEntryV1>>,roots:ReturnType<typeof portableRootsV1>,cas:string,signal?:AbortSignal,differs?:(detail:string)=>void):Promise<UploadOutcomeV1>{
+  const contents=new Map<string,UploadBlobV1>();
+  let total=0,missing=false;
+  const admit=(hash:string,blob:UploadBlobV1):string|undefined=>{const size=uploadBlobSizeV1(blob);total+=size;if(size>limits.maximumBlobBytes||total>limits.maximumEntryBytes)return undefined;contents.set(hash,blob);return hash;};
+@@ -157,7 +163,7 @@ async function sendEntryV1(client:FleetClientV1,root:string,job:SpoolJobV1,entry
+   const text=(value:string|null|undefined):string|null|undefined=>value==null?null:convert(value,STREAM_NAME_V1);
+   const stdout=text(entry.stdout),stderr=text(entry.stderr);if(stdout===undefined||stderr===undefined)return failed();
+   const unit:RemoteUnitV1={version:1,key:job.key,localKey:job.localKey,slot:job.slot,crate:job.crate,platform:job.platform,createdMs:entry.createdMs,costMs:job.costMs,dependencies:entry.dependencies.map(row=>({path:portableTextV1(row.path,roots),sha256:row.sha256})),environment:entry.environment.map(row=>({name:row.name,value:row.value===null?null:portableTextV1(row.value,roots)})),outputs,stdout,stderr,...(job.keyComponents===undefined?{}:{keyComponents:job.keyComponents}),...(entry.retention===undefined?{}:{retention:entry.retention})};
+-  return await sendV1(client,job,packUnitV1(unit,contents),signal);
++  return await sendV1(client,job,packUnitV1(unit,contents),signal,differs);
+  }catch{return "retry";}
+ }
+ 
+@@ -265,7 +271,7 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
+     if(!job.hint.kinds.every(kind=>(named as readonly string[]).includes(kind))||named.length!==job.hint.kinds.length){finish();result.dropped++;markOfferedV1(root,job.key);countSkipV1(workspace,"root-key-conflict");event("remote-skip","root-key-conflict: the fleet names other directories for this unit");return false;}
+    }
+    if(job.offer===true){const present=await client.hasResult(job.key,options.signal);if(options.signal?.aborted)return false;if(present===true){markOfferedV1(root,job.key);finish();result.dropped++;event("remote-skip","already-stored");return true;}}
+-   const outcome=await withDeadline(policy.jobMilliseconds,options.signal,signal=>uploadUnitV1(client,root,job,environment,signal));
++   let detail="";const outcome=await withDeadline(policy.jobMilliseconds,options.signal,signal=>uploadUnitV1(client,root,job,environment,signal,found=>{detail=": "+found;}));
+    if(options.signal?.aborted)return false;
+    if(outcome===true){markOfferedV1(root,job.key);finish();result.uploaded++;countUnitV1(workspace,"stored");event("remote-publish","uploaded");return true;}
+    if(outcome==="retry"||outcome==="capacity"){
+@@ -275,7 +281,7 @@ async function drainPassV1(root:string,environment:Environment,options:Readonly<
+    }
+    finish();result.failed++;markOfferedV1(root,job.key);await release();
+    if(outcome==="stale"){countSkipV1(workspace,"stale-on-arrival");event("remote-skip","stale-on-arrival: the fleet cache refused the unit, its sources differ from the synchronized tree");}
+-   else if(outcome==="diverged"){const adopted=await adoptFleetUnitV1(client,root,job,options.signal);countSkipV1(workspace,"diverged");event("remote-skip",adopted?"diverged: the fleet holds other bytes for this key, its copy replaces the local entry":"diverged: the fleet holds other bytes for this key and its copy could not be fetched");}
++   else if(outcome==="diverged"){const adopted=await adoptFleetUnitV1(client,root,job,options.signal);countSkipV1(workspace,"diverged");event("remote-skip",(adopted?"diverged: the fleet holds other bytes for this key, its copy replaces the local entry":"diverged: the fleet holds other bytes for this key and its copy could not be fetched")+detail);}
+    else if(outcome==="refused"){countSkipV1(workspace,"upload-refused");event("remote-skip","upload-refused: the fleet cache will never take these bytes");}
+    else if(outcome==="oversize"){countSkipV1(workspace,"upload-oversize");event("remote-skip","upload-oversize: the unit is larger than the largest entry the fleet cache admits");}
+    else if(outcome==="gone"){countSkipV1(workspace,"upload-entry-gone");event("remote-skip","upload-entry-gone: the local entry or one of its objects was removed before the upload");}

@@ -445,12 +445,6 @@ pub fn test_window_config_context_identity(snapshot: Option<&WindowConfigSnapsho
     artifact_owned_tool_job_context_identity_digest(7, None, [17; 32], 0, 0, 0, (snapshot, None))
 }
 
-/// 🪙️ Admits one child frame under fixed host limits independent of a producer demand.
-#[doc(hidden)]
-pub fn artifact_owned_tool_birth_grant() -> RetainedCloneGrant {
-    RetainedCloneGrant { maximum_items: 1, maximum_capacity_bytes: store::os_store::owned_schema_decode::ARTIFACT_ENVELOPE_DECODE_MAXIMUM_BYTES, maximum_depth: 1, ..Default::default() }
-}
-
 /// 📨️ Funds one zero-heap terminal ownership transfer independently of frame birth: one item, one level and the copy of one sealed shared alias handle.
 #[doc(hidden)]
 pub fn artifact_owned_tool_handoff_grant() -> RetainedCloneGrant {
@@ -630,6 +624,7 @@ pub fn agent_lane_uncarried_lanes(publication: &AgentLanePublication<'_>) -> Vec
         | Effect::DocumentRead { .. }
         | Effect::DocumentWrite { .. }
         | Effect::LinkResolve { .. }
+        | Effect::CurrentByteRange { .. }
         | Effect::HostRequestCompletionAck { .. }
         | Effect::DocumentOriginalOpen { .. }
         | Effect::DocumentOriginalPoll { .. }

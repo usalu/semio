@@ -1,0 +1,50 @@
+import {createServer} from "node:http";
+import {readFile} from "node:fs/promises";
+import {basename,join} from "node:path";
+import {spawn} from "node:child_process";
+const {T,ROOT}=process.env;
+const png="";
+async function proof(bytes){
+ const pick=s=>document.querySelector(s);
+ const wait=async s=>{for(let i=0;i<100;i++){if(pick(s))return pick(s);await new Promise(r=>setTimeout(r,40))}throw Error(s)};
+ const select=(s,value)=>{const el=pick(s);el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}))};
+ const results=[];
+ try{
+ const upload=(selector,file)=>{const files=new DataTransfer();files.items.add(file);const el=pick(selector);el.files=files.files;el.dispatchEvent(new Event('change',{bubbles:true}))};
+ await wait('[data-action=export]');
+ upload('#file',new File([JSON.stringify({"title": "Haus & Hof", "number": "001", "client": "M\u00fcller, AG", "currency": "CHF", "date": "2026-04-04", "tax": 8.1, "items": [{"kind": "section", "id": "a", "code": "01", "title": "Bau", "unit": "", "quantity": 0, "price": 0, "description": ""}, {"kind": "item", "id": "b", "code": "01.01", "title": "Stein", "unit": "m\u00b2", "quantity": 1.5, "price": 2.67, "description": "A \"line\"\nB"}, {"kind": "item", "id": "c", "code": "01.02", "title": "Holz", "unit": "m", "quantity": 2, "price": 10, "description": ""}]})],'request.tendering'));
+ const original=await wait('#retain');if(!original.checked)original.click();
+ (await wait('[data-action=separate]')).click();
+ await wait('dialog:not([open])');
+ pick('[data-action=export]').click();
+ select('#target','sia');
+ let download;
+ const urls=new Map(), make=URL.createObjectURL.bind(URL);
+ URL.createObjectURL=blob=>{const url=make(blob);urls.set(url,blob);return url};
+ HTMLAnchorElement.prototype.click=function(){download=new File([urls.get(this.href)],this.download)};
+ (await wait('[data-action=bid]:enabled')).click();
+ if((await wait('[name=bidFormat]')).value!=='crbx')throw Error('format');
+ pick('form button[type=submit]').click();
+ for(let i=0;i<100&&!download;i++)await new Promise(r=>setTimeout(r,50));
+ if(!download?.name.endsWith('.crbx')||download.size<100)throw Error('offer');
+ await wait('dialog:not([open])');
+ pick('[data-action=tab-bids]').click();
+ await wait('#offers');
+ upload('#offers',download);
+ (await wait('[data-action=choose-0]')).click();
+ await wait('#bidchanges');
+ if(!pick('#heading').innerText.includes('451'))throw Error('review');
+ results.push("swiss passed",download.size,download.name);
+  }catch(e){results.push([String(e),pick('dialog[open]')?.innerText.slice(-250) || 'Closed'])}
+ webkit.messageHandlers.result.postMessage(results)
+}
+const server=createServer(async(req,res)=>{
+ console.log(req.url);const file=basename(req.url.split('?')[0])||'index.html';
+ res.setHeader("Content-Type",file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"text/html");
+ if(file==="proof.js")return res.end('('+proof.toString()+')("'+png+'")');
+ try{let data=await readFile(join(process.env.SITE||join(ROOT,"../tender.semio-tech.com"),file));if(file==="index.html")data=data.toString()+'<script src="./proof.js"></script>';res.end(data)}catch{res.writeHead(404).end()}
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const proc=spawn("swift",[join(T,"verify-export-package.swift"),"http://127.0.0.1:"+server.address().port+"/"],{stdio:['ignore','pipe','inherit']});
+let output='';for await(const chunk of proc.stdout)output+=chunk;
+server.close();console.log(output);if(!output.includes('swiss passed'))process.exitCode=1;

@@ -181,6 +181,9 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-materials/en1999/mutation/change-conn-welds-beta-w/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-materials/en1999/mutation/change-conn-welds-direction/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-materials/en1999/mutation/change-conn-welds-haz-extent/schema.json"
     },
     {

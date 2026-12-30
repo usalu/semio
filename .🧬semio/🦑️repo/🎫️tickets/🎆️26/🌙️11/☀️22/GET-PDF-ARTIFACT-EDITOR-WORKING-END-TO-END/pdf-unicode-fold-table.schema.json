@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Unicode default full case-fold source receipt",
+  "$comment": "The binary starts with ASCII SCF1, version bytes 16,0,0,0 and a big-endian u32 row count. Sorted rows have four big-endian u32 values: the original scalar and up to three mapped scalars, with zero padding at the end. Unlisted scalars map to themselves.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "sourceSha256", "sourceBytes", "rows", "rowBytes", "tableSha256", "tableBytes"],
+  "properties": {
+    "version": { "const": "16.0.0" },
+    "sourceSha256": { "const": "6f1f9c588eb4a5c718d9e8f93b782685e5c7fec872cf05e8e6878053599e09bb" },
+    "sourceBytes": { "const": 86092 },
+    "rows": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "rowBytes": { "const": 16 },
+    "tableSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "tableBytes": { "type": "integer", "minimum": 28, "maximum": 1048572 }
+  }
+}

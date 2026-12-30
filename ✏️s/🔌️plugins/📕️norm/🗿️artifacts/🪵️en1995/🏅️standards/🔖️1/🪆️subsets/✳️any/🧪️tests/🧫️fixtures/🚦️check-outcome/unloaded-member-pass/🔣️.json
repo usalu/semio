@@ -1,0 +1,166 @@
+{
+  "annex": "De",
+  "reliabilityClass": "RC2",
+  "members": [
+    {
+      "id": "beam-empty",
+      "labelEn": "Beam without actions",
+      "labelDe": "Träger ohne Einwirkungen",
+      "role": "beam",
+      "strengthClass": "gl28h",
+      "serviceClass": 1,
+      "support": "simplySupported",
+      "bM": 0.2,
+      "hM": 0.4,
+      "spanM": 5.0,
+      "supportLengthM": 0.15,
+      "bearingLengthM": 0.15,
+      "bucklingLengthYM": 5.0,
+      "bucklingLengthZM": 1.5,
+      "lateralRestraintSpacingM": 1.5,
+      "notchDepthM": 0.04,
+      "notchDistanceM": 0.1,
+      "massKgPerM": 120.0,
+      "massKgPerM2": 450.0,
+      "dampingXi": 0.04,
+      "fireDurationS": 1800.0,
+      "bridgeNObs": 0.0,
+      "bridgeTLYears": 0.0,
+      "bridgeBeta": 0.0,
+      "bridgeA": 0.0,
+      "bridgeB": 0.0,
+      "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
+      "actions": []
+    },
+    {
+      "id": "floor-zero",
+      "labelEn": "Floor beam with an action of zero",
+      "labelDe": "Deckenträger mit einer Einwirkung von null",
+      "role": "floor",
+      "strengthClass": "gl28h",
+      "serviceClass": 1,
+      "support": "simplySupported",
+      "bM": 0.2,
+      "hM": 0.4,
+      "spanM": 5.0,
+      "supportLengthM": 0.15,
+      "bearingLengthM": 0.15,
+      "bucklingLengthYM": 5.0,
+      "bucklingLengthZM": 1.5,
+      "lateralRestraintSpacingM": 1.5,
+      "notchDepthM": 0.0,
+      "notchDistanceM": 0.0,
+      "massKgPerM": 120.0,
+      "massKgPerM2": 450.0,
+      "dampingXi": 0.04,
+      "fireDurationS": 0.0,
+      "bridgeNObs": 0.0,
+      "bridgeTLYears": 0.0,
+      "bridgeBeta": 0.0,
+      "bridgeA": 0.0,
+      "bridgeB": 0.0,
+      "bridgeCrowdPerM2": 0.0,
+      "bridgeDeckWidthM": 0.0,
+      "actions": [
+        {
+          "id": "g",
+          "kind": "permanent",
+          "category": "notImposed",
+          "loadDuration": "permanent",
+          "qLineNPerM": 0.0,
+          "fPointN": 0.0,
+          "mKNm": 0.0,
+          "vKN": 0.0,
+          "nKN": 0.0,
+          "nTKN": 0.0,
+          "fC90KN": 0.0
+        }
+      ]
+    }
+  ],
+  "connections": [],
+  "placements": [],
+  "tapers": [
+    {
+      "id": "taper-2",
+      "memberId": "beam-empty",
+      "kind": "single-tapered",
+      "taperAngleRad": 0.08,
+      "apexDepthM": 0.0,
+      "innerRadiusM": 15.0,
+      "lamellaThicknessM": 0.033,
+      "apexAngleRad": 0.1,
+      "tensionSide": "compression",
+      "rods": 0,
+      "rodResistanceN": 0.0
+    }
+  ],
+  "cutouts": [
+    {
+      "id": "cutout-1",
+      "memberId": "beam-empty",
+      "kind": "notch",
+      "face": "bottom",
+      "distanceM": 0.1,
+      "lengthM": 0.15,
+      "depthM": 0.04,
+      "centreHeightM": 0.0,
+      "slope": 0.0,
+      "rods": 0,
+      "rodResistanceN": 0.0
+    }
+  ],
+  "fasteners": [],
+  "panels": [],
+  "floors": [],
+  "diaphragms": [],
+  "trusses": [],
+  "bracings": [],
+  "decks": [],
+  "ulsEquation": "eq610",
+  "cases": [
+    {
+      "id": "class-whole",
+      "labelEn": "Service class 3",
+      "labelDe": "Nutzungsklasse 3",
+      "entryId": "T-14",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 160
+        },
+        {
+          "id": "h",
+          "value": 360
+        },
+        {
+          "id": "m_y",
+          "value": 24000000.0
+        },
+        {
+          "id": "m_z",
+          "value": 1800000.0
+        },
+        {
+          "id": "sc",
+          "value": 3.0
+        }
+      ],
+      "texts": [
+        {
+          "id": "class",
+          "value": "GL28h"
+        },
+        {
+          "id": "duration",
+          "value": "medium"
+        },
+        {
+          "id": "situation",
+          "value": "persistent"
+        }
+      ]
+    }
+  ]
+}

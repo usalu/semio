@@ -1,0 +1,6 @@
+[
+  {"case":"focus moves","initial":"main","mounted":["main","preview"],"after":["main","preview"],"current":"preview","valid":true},
+  {"case":"window closes","initial":"main","mounted":["main"],"after":[],"current":"preview","valid":false},
+  {"case":"window remounts","initial":"main","mounted":["main"],"after":["main"],"replace":true,"current":"main","valid":false},
+  {"case":"windowless","initial":null,"mounted":[],"after":["preview"],"current":"preview","valid":true}
+]

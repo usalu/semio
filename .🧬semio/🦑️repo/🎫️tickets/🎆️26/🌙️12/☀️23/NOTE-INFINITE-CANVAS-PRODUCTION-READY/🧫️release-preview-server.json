@@ -1,0 +1,5 @@
+[
+  { "file": "index.html", "url": "/", "hex": "3c68746d6c3e3c2f68746d6c3e", "mime": "text/html" },
+  { "file": "guest.wasm", "url": "/guest.wasm", "hex": "0061736d01000000", "mime": "application/wasm" },
+  { "file": "core.gz.bin", "url": "/core.gz.bin", "hex": "1f8b080000000000000303000000000000000000", "mime": "application/octet-stream" }
+]

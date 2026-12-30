@@ -1,0 +1,420 @@
+[
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn10",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 10",
+  "recommended": 0.16,
+  "naDe": 0.16,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn15",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 15",
+  "recommended": 0.25,
+  "naDe": 0.25,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn20",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 20",
+  "recommended": 0.4,
+  "naDe": 0.4,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn25",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 25",
+  "recommended": 0.63,
+  "naDe": 0.63,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn32",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 32",
+  "recommended": 1.0,
+  "naDe": 1.0,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn40",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 40",
+  "recommended": 1.6,
+  "naDe": 1.6,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn50",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 50",
+  "recommended": 2.5,
+  "naDe": 2.5,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn65",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 65",
+  "recommended": 4.0,
+  "naDe": 4.0,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn80",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 80",
+  "recommended": 6.3,
+  "naDe": 6.3,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn100",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 100",
+  "recommended": 10.0,
+  "naDe": 10.0,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn125",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 125",
+  "recommended": 16.0,
+  "naDe": 16.0,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn150",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 150",
+  "recommended": 25.0,
+  "naDe": 25.0,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn200",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 200",
+  "recommended": 40.0,
+  "naDe": 40.0,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn250",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 250",
+  "recommended": 63.0,
+  "naDe": 63.0,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-min.dn300",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "kvs_min, DN 300",
+  "recommended": 100.0,
+  "naDe": 100.0,
+  "unit": "m3/h",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-2.kvs-curve-tolerance",
+  "code": "VDI 3805 Blatt 2",
+  "part": "",
+  "clause": "not known",
+  "symbol": "tolerance between curve end and kvs",
+  "recommended": 0.05,
+  "naDe": 0.05,
+  "unit": "1",
+  "source": {
+   "document": "VDI 3805 Blatt 2",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 2",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-3.flow-temperature-min",
+  "code": "VDI 3805 Blatt 3",
+  "part": "",
+  "clause": "not known",
+  "symbol": "theta_flow,min",
+  "recommended": 30.0,
+  "naDe": 30.0,
+  "unit": "degC",
+  "source": {
+   "document": "VDI 3805 Blatt 3",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 3",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-3.flow-temperature-max",
+  "code": "VDI 3805 Blatt 3",
+  "part": "",
+  "clause": "not known",
+  "symbol": "theta_flow,max",
+  "recommended": 110.0,
+  "naDe": 110.0,
+  "unit": "degC",
+  "source": {
+   "document": "VDI 3805 Blatt 3",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 3",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-3.return-temperature-min",
+  "code": "VDI 3805 Blatt 3",
+  "part": "",
+  "clause": "not known",
+  "symbol": "theta_return,min",
+  "recommended": 5.0,
+  "naDe": 5.0,
+  "unit": "degC",
+  "source": {
+   "document": "VDI 3805 Blatt 3",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 3",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-6.heat-exponent-min",
+  "code": "VDI 3805 Blatt 6",
+  "part": "",
+  "clause": "not known",
+  "symbol": "n_min",
+  "recommended": 1.1,
+  "naDe": 1.1,
+  "unit": "1",
+  "source": {
+   "document": "VDI 3805 Blatt 6",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 6",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-6.heat-exponent-max",
+  "code": "VDI 3805 Blatt 6",
+  "part": "",
+  "clause": "not known",
+  "symbol": "n_max",
+  "recommended": 1.5,
+  "naDe": 1.5,
+  "unit": "1",
+  "source": {
+   "document": "VDI 3805 Blatt 6",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 6",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ },
+ {
+  "id": "ndp.vdi3805-1.connection-direction-tolerance",
+  "code": "VDI 3805 Blatt 1",
+  "part": "",
+  "clause": "not known",
+  "symbol": "tolerance of the length of a connection direction",
+  "recommended": 0.05,
+  "naDe": 0.05,
+  "unit": "1",
+  "source": {
+   "document": "VDI 3805 Blatt 1",
+   "edition": "to be recorded at verification",
+   "locator": "not known"
+  },
+  "status": "unverified",
+  "specRef": "VDI 3805 Blatt 1",
+  "asWritten": "",
+  "evidence": "source not yet found; it is not known whether the sheet gives this value at all. UNVERIFIED: number taken from the program."
+ }
+]

@@ -89,9 +89,12 @@ impl ShellState {
             },
             settle: SettleState {
                 deferred_actions: Default::default(),
+                deferred_window_closes: Default::default(),
                 deferred_document_load: None,
                 held_host_continuation: None,
                 held_host_effects: std::collections::VecDeque::new(),
+                #[cfg(not(target_arch = "wasm32"))]
+                background_checkouts: Vec::new(),
                 document_load_operations: Default::default(),
                 touch_gestures: Vec::new(),
                 suggestion_holds: Vec::new(),
@@ -279,6 +282,8 @@ impl ShellState {
             docs: DocumentState {
                 draw_roster_documents: std::array::from_fn(|_| None),
                 session: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                native_window_registry: Default::default(),
                 workspace_clipboard: None,
                 #[cfg(not(target_arch = "wasm32"))]
                 native_clipboard: Default::default(),
@@ -369,7 +374,9 @@ impl ShellState {
                 window_icon_overrides: HashMap::new(),
                 window_title_overrides: HashMap::new(),
                 action_panel_expanded: HashMap::new(),
+                window_control_mounts: Default::default(),
                 tool_measures_owner: None,
+                tool_measures_window_id: None,
                 tool_measures: HashMap::new(),
                 window_engagements: HashMap::new(),
                 utility_request_revisions: HashMap::new(),
@@ -475,6 +482,7 @@ impl ShellState {
                 staged_action_args: HashMap::new(),
                 expanded_command_id: None,
                 staged_command_args: HashMap::new(),
+                parked_command_drafts: Default::default(),
                 search_possibles_open: HashMap::new(),
                 search_highlight: HashMap::new(),
             },

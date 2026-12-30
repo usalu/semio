@@ -20,6 +20,7 @@ use semio_s_artifact_norm_din16798_mut_zones::change_zone_occupants::ChangeZoneO
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_comfort_category::ChangeZoneComfortCategory;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_pollution_class::ChangeZonePollutionClass;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_comfort_model::ChangeZoneComfortModel;
+use semio_s_artifact_norm_din16798_mut_thermal::change_zone_mechanical_cooling::ChangeZoneMechanicalCooling;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_t_op_winter::ChangeZoneTOpWinter;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_t_op_summer::ChangeZoneTOpSummer;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_air_speed::ChangeZoneAirSpeed;
@@ -59,6 +60,12 @@ use semio_s_artifact_norm_din16798_mut_zones::change_zone_hourly_comfort::Change
 use semio_s_artifact_norm_din16798_mut_zones::{change_vent_monthly_fan_evidence::ChangeVentMonthlyFanEvidence, clear_vent_monthly_fan_evidence::ClearVentMonthlyFanEvidence};
 use semio_s_artifact_norm_din16798_mut_zones::{change_vent_inspection_evidence::ChangeVentInspectionEvidence, clear_vent_inspection_evidence::ClearVentInspectionEvidence};
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_unoccupied_ventilation::ChangeZoneUnoccupiedVentilation;
+use semio_s_artifact_norm_din16798_mut_zones::change_zone_ventilation_effectiveness::ChangeZoneVentilationEffectiveness;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_ventilation_effectiveness::ClearZoneVentilationEffectiveness;
+use semio_s_artifact_norm_din16798_mut_zones::change_zone_ventilation_effectiveness_reference::ChangeZoneVentilationEffectivenessReference;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_ventilation_effectiveness_reference::ClearZoneVentilationEffectivenessReference;
+use semio_s_artifact_norm_din16798_mut_zones::change_zone_local_air_temperature_c::ChangeZoneLocalAirTemperatureC;
+use semio_s_artifact_norm_din16798_mut_zones::clear_zone_local_air_temperature_c::ClearZoneLocalAirTemperatureC;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_local_thermal_comfort::ClearZoneLocalThermalComfort;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_hourly_comfort::ClearZoneHourlyComfort;
 use semio_s_artifact_norm_din16798_mut_zones::clear_zone_unoccupied_ventilation::ClearZoneUnoccupiedVentilation;
@@ -160,6 +167,7 @@ fn print_din16798_mutation(mutation: &Din16798Mutation) -> String {
         Din16798Mutation::ChangeZoneComfortCategory(p) => format!("change-zone-comfort-category {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-comfort-category={}", enc_json(&p.new_comfort_category))].join(" ")),
         Din16798Mutation::ChangeZonePollutionClass(p) => format!("change-zone-pollution-class {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-pollution-class={}", enc_json(&p.new_pollution_class))].join(" ")),
         Din16798Mutation::ChangeZoneComfortModel(p) => format!("change-zone-comfort-model {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-comfort-model={}", enc_json(&p.new_comfort_model))].join(" ")),
+        Din16798Mutation::ChangeZoneMechanicalCooling(p) => format!("change-zone-mechanical-cooling {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-mechanical-cooling={}", enc_json(&p.new_mechanical_cooling))].join(" ")),
         Din16798Mutation::ChangeZoneTOpWinter(p) => format!("change-zone-t-op-winter {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-t-op-winter-c={}", enc_json(&p.new_t_op_winter_c))].join(" ")),
         Din16798Mutation::ChangeZoneTOpSummer(p) => format!("change-zone-t-op-summer {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-t-op-summer-c={}", enc_json(&p.new_t_op_summer_c))].join(" ")),
         Din16798Mutation::ChangeZoneAirSpeed(p) => format!("change-zone-air-speed {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-air-speed-m-s={}", enc_json(&p.new_air_speed_m_s))].join(" ")),
@@ -189,6 +197,12 @@ fn print_din16798_mutation(mutation: &Din16798Mutation) -> String {
         Din16798Mutation::ClearVentInspectionEvidence(p) => format!("clear-vent-inspection-evidence {}", [format!("vent-id={}", enc_json(&p.vent_id))].join(" ")),
         Din16798Mutation::ChangeZoneHourlyComfort(p) => format!("change-zone-hourly-comfort {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-hourly-comfort={}", enc_json(&p.new_hourly_comfort))].join(" ")),
         Din16798Mutation::ChangeZoneUnoccupiedVentilation(p) => format!("change-zone-unoccupied-ventilation {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-unoccupied-ventilation={}", enc_json(&p.new_unoccupied_ventilation))].join(" ")),
+        Din16798Mutation::ChangeZoneVentilationEffectiveness(p) => format!("change-zone-ventilation-effectiveness {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-ventilation-effectiveness={}", enc_json(&p.new_ventilation_effectiveness))].join(" ")),
+        Din16798Mutation::ClearZoneVentilationEffectiveness(p) => format!("clear-zone-ventilation-effectiveness {}", [format!("zone-id={}", enc_json(&p.zone_id))].join(" ")),
+        Din16798Mutation::ChangeZoneVentilationEffectivenessReference(p) => format!("change-zone-ventilation-effectiveness-reference {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-ventilation-effectiveness-reference={}", enc_json(&p.new_ventilation_effectiveness_reference))].join(" ")),
+        Din16798Mutation::ClearZoneVentilationEffectivenessReference(p) => format!("clear-zone-ventilation-effectiveness-reference {}", [format!("zone-id={}", enc_json(&p.zone_id))].join(" ")),
+        Din16798Mutation::ChangeZoneLocalAirTemperatureC(p) => format!("change-zone-local-air-temperature-c {}", [format!("zone-id={}", enc_json(&p.zone_id)), format!("new-local-air-temperature-c={}", enc_json(&p.new_local_air_temperature_c))].join(" ")),
+        Din16798Mutation::ClearZoneLocalAirTemperatureC(p) => format!("clear-zone-local-air-temperature-c {}", [format!("zone-id={}", enc_json(&p.zone_id))].join(" ")),
         Din16798Mutation::ChangeEnvelopePressureTest(p) => format!("change-envelope-pressure-test value={}", enc_json(&p.value)),
         Din16798Mutation::ChangeSiteWind(p) => format!("change-site-wind value={}", enc_json(&p.value)),
         Din16798Mutation::ChangeSteadyPressure(p) => format!("change-steady-pressure value={}", enc_json(&p.value)),
@@ -231,6 +245,7 @@ fn parse_din16798_mutation(line: &str) -> Result<Din16798Mutation, String> {
         "change-zone-comfort-category" => Ok(Din16798Mutation::ChangeZoneComfortCategory(ChangeZoneComfortCategory { zone_id: dec_json(&arg("zone-id")?)?, new_comfort_category: dec_json(&arg("new-comfort-category")?)? })),
         "change-zone-pollution-class" => Ok(Din16798Mutation::ChangeZonePollutionClass(ChangeZonePollutionClass { zone_id: dec_json(&arg("zone-id")?)?, new_pollution_class: dec_json(&arg("new-pollution-class")?)? })),
         "change-zone-comfort-model" => Ok(Din16798Mutation::ChangeZoneComfortModel(ChangeZoneComfortModel { zone_id: dec_json(&arg("zone-id")?)?, new_comfort_model: dec_json(&arg("new-comfort-model")?)? })),
+        "change-zone-mechanical-cooling" => Ok(Din16798Mutation::ChangeZoneMechanicalCooling(ChangeZoneMechanicalCooling { zone_id: dec_json(&arg("zone-id")?)?, new_mechanical_cooling: dec_json(&arg("new-mechanical-cooling")?)? })),
         "change-zone-t-op-winter" => Ok(Din16798Mutation::ChangeZoneTOpWinter(ChangeZoneTOpWinter { zone_id: dec_json(&arg("zone-id")?)?, new_t_op_winter_c: dec_json(&arg("new-t-op-winter-c")?)? })),
         "change-zone-t-op-summer" => Ok(Din16798Mutation::ChangeZoneTOpSummer(ChangeZoneTOpSummer { zone_id: dec_json(&arg("zone-id")?)?, new_t_op_summer_c: dec_json(&arg("new-t-op-summer-c")?)? })),
         "change-zone-air-speed" => Ok(Din16798Mutation::ChangeZoneAirSpeed(ChangeZoneAirSpeed { zone_id: dec_json(&arg("zone-id")?)?, new_air_speed_m_s: dec_json(&arg("new-air-speed-m-s")?)? })),
@@ -270,6 +285,12 @@ fn parse_din16798_mutation(line: &str) -> Result<Din16798Mutation, String> {
         "clear-vent-inspection-evidence" => Ok(Din16798Mutation::ClearVentInspectionEvidence(ClearVentInspectionEvidence { vent_id: dec_json(&arg("vent-id")?)? })),
         "change-zone-hourly-comfort" => Ok(Din16798Mutation::ChangeZoneHourlyComfort(ChangeZoneHourlyComfort { zone_id: dec_json(&arg("zone-id")?)?, new_hourly_comfort: dec_json(&arg("new-hourly-comfort")?)? })),
         "change-zone-unoccupied-ventilation" => Ok(Din16798Mutation::ChangeZoneUnoccupiedVentilation(ChangeZoneUnoccupiedVentilation { zone_id: dec_json(&arg("zone-id")?)?, new_unoccupied_ventilation: dec_json(&arg("new-unoccupied-ventilation")?)? })),
+        "change-zone-ventilation-effectiveness" => Ok(Din16798Mutation::ChangeZoneVentilationEffectiveness(ChangeZoneVentilationEffectiveness { zone_id: dec_json(&arg("zone-id")?)?, new_ventilation_effectiveness: dec_json(&arg("new-ventilation-effectiveness")?)? })),
+        "clear-zone-ventilation-effectiveness" => Ok(Din16798Mutation::ClearZoneVentilationEffectiveness(ClearZoneVentilationEffectiveness { zone_id: dec_json(&arg("zone-id")?)? })),
+        "change-zone-ventilation-effectiveness-reference" => Ok(Din16798Mutation::ChangeZoneVentilationEffectivenessReference(ChangeZoneVentilationEffectivenessReference { zone_id: dec_json(&arg("zone-id")?)?, new_ventilation_effectiveness_reference: dec_json(&arg("new-ventilation-effectiveness-reference")?)? })),
+        "clear-zone-ventilation-effectiveness-reference" => Ok(Din16798Mutation::ClearZoneVentilationEffectivenessReference(ClearZoneVentilationEffectivenessReference { zone_id: dec_json(&arg("zone-id")?)? })),
+        "change-zone-local-air-temperature-c" => Ok(Din16798Mutation::ChangeZoneLocalAirTemperatureC(ChangeZoneLocalAirTemperatureC { zone_id: dec_json(&arg("zone-id")?)?, new_local_air_temperature_c: dec_json(&arg("new-local-air-temperature-c")?)? })),
+        "clear-zone-local-air-temperature-c" => Ok(Din16798Mutation::ClearZoneLocalAirTemperatureC(ClearZoneLocalAirTemperatureC { zone_id: dec_json(&arg("zone-id")?)? })),
         "change-envelope-pressure-test" => Ok(Din16798Mutation::ChangeEnvelopePressureTest(ChangeEnvelopePressureTest { value: dec_json(&arg("value")?)? })),
         "change-site-wind" => Ok(Din16798Mutation::ChangeSiteWind(ChangeSiteWind { value: dec_json(&arg("value")?)? })),
         "change-steady-pressure" => Ok(Din16798Mutation::ChangeSteadyPressure(ChangeSteadyPressure { value: dec_json(&arg("value")?)? })),
@@ -293,14 +314,18 @@ impl protocol::OpText for Din16798Mutation {
 //#endregion 🔖️OpText
 
 //#region 🔖️DemoCases
-/// 🎲️ The one document every demo case applies to: the compliant office with a reduced unoccupied ventilation on its zone and a second, local ventilation system as the target of the system reference case.
+/// 🎲️ The one document every demo case applies to: the compliant office with every optional record of its zone and system filled in, so that clearing one changes it, and a second, local ventilation system as the target of the system reference case.
 #[cfg(any(test, feature = "testkit"))]
 pub fn demo_mutation_base() -> semio_s_artifact_norm_din16798_model::Din16798Snapshot {
     let mut snapshot = semio_s_artifact_norm_din16798_model::Din16798Snapshot::compliant_office();
     snapshot.zones[0].unoccupied_ventilation = Some(semio_s_artifact_norm_din16798_model::UnoccupiedVentilation { operation: semio_s_artifact_norm_din16798_model::UnoccupiedVentilationOperation::ResidentialReduced, assessed_area_m2: 200.0, zone_volume_m3: 0.0, minutes_before_occupancy: 0.0, residential_design_rate_l_per_s_m2: 0.12, outdoor_air_m3_h: 40.0 });
     snapshot.zones[0].local_thermal_comfort = Some(semio_s_artifact_norm_din16798_model::LocalThermalComfortEvidence { occupied_zone_basis: "previous".into(), ..demo_local_thermal_comfort() });
     snapshot.zones[0].hourly_comfort = Some(semio_s_artifact_norm_din16798_model::HourlyComfortEvidence { reference_point: "previous".into(), ..demo_hourly_comfort() });
+    snapshot.zones[0].ventilation_effectiveness = Some(0.7);
+    snapshot.zones[0].ventilation_effectiveness_reference = Some("previous".into());
+    snapshot.zones[0].local_air_temperature_c = Some(22.5);
     snapshot.vent_systems[0].inspection_evidence = Some(demo_inspection_evidence());
+    snapshot.vent_systems[0].monthly_fan_evidence = Some(semio_s_artifact_norm_din16798_model::MonthlyFanEvidence { reference: "previous".into(), ..Default::default() });
     snapshot.vent_systems.push(semio_s_artifact_norm_din16798_model::VentSystemDocument { id: "vent-local".into(), name: "Local unit".into(), system_type: "decentral_mech".into(), ..Default::default() });
     snapshot
 }
@@ -325,6 +350,7 @@ pub fn demo_mutation_cases() -> Vec<Din16798Mutation> {
         Din16798Mutation::ChangeZoneComfortCategory(ChangeZoneComfortCategory { zone_id: "zone-office".into(), new_comfort_category: "III".into() }),
         Din16798Mutation::ChangeZonePollutionClass(ChangeZonePollutionClass { zone_id: "zone-office".into(), new_pollution_class: "very_low".into() }),
         Din16798Mutation::ChangeZoneComfortModel(ChangeZoneComfortModel { zone_id: "zone-office".into(), new_comfort_model: "adaptive".into() }),
+        Din16798Mutation::ChangeZoneMechanicalCooling(ChangeZoneMechanicalCooling { zone_id: "zone-office".into(), new_mechanical_cooling: semio_s_artifact_norm_din16798_model::MechanicalCooling::Present }),
         Din16798Mutation::ChangeZoneTOpWinter(ChangeZoneTOpWinter { zone_id: "zone-office".into(), new_t_op_winter_c: 1.0 }),
         Din16798Mutation::ChangeZoneTOpSummer(ChangeZoneTOpSummer { zone_id: "zone-office".into(), new_t_op_summer_c: 1.0 }),
         Din16798Mutation::ChangeZoneAirSpeed(ChangeZoneAirSpeed { zone_id: "zone-office".into(), new_air_speed_m_s: 1.0 }),
@@ -361,7 +387,7 @@ pub fn demo_mutation_cases() -> Vec<Din16798Mutation> {
         Din16798Mutation::ChangeVentHumidificationProvided(ChangeVentHumidificationProvided { vent_id: "vent-central".into(), new_humidification_provided_kg_h: 1.0 }),
         Din16798Mutation::ChangeZoneLocalThermalComfort(ChangeZoneLocalThermalComfort { zone_id: "zone-office".into(), new_local_thermal_comfort: demo_local_thermal_comfort() }),
         Din16798Mutation::ClearZoneLocalThermalComfort(ClearZoneLocalThermalComfort { zone_id: "zone-office".into() }),
-        dec_json(include_str!("../../../🧪️tests/🧫️fixtures/🧬️mutations/📅️change-vent-monthly-fan-evidence/✅apply/🔣️.mutation.json")).expect("monthly fan evidence fixture"),
+        semio_framework_pack_json::from_json_str(include_str!("../../../🧪️tests/🧫️fixtures/🧬️mutations/📅️change-vent-monthly-fan-evidence/✅apply/🔣️.mutation.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string()).expect("monthly fan evidence fixture"),
         Din16798Mutation::ClearVentMonthlyFanEvidence(ClearVentMonthlyFanEvidence { vent_id: "vent-central".into() }),
         Din16798Mutation::ChangeVentInspectionEvidence(ChangeVentInspectionEvidence { vent_id: "vent-central".into(), new_inspection_evidence: semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence { visual_survey: "changed survey".into(), ..demo_inspection_evidence() } }),
         Din16798Mutation::ClearVentInspectionEvidence(ClearVentInspectionEvidence { vent_id: "vent-central".into() }),
@@ -369,6 +395,12 @@ pub fn demo_mutation_cases() -> Vec<Din16798Mutation> {
         Din16798Mutation::ClearZoneHourlyComfort(ClearZoneHourlyComfort { zone_id: "zone-office".into() }),
         Din16798Mutation::ChangeZoneUnoccupiedVentilation(ChangeZoneUnoccupiedVentilation { zone_id: "zone-office".into(), new_unoccupied_ventilation: semio_s_artifact_norm_din16798_model::UnoccupiedVentilation { operation: semio_s_artifact_norm_din16798_model::UnoccupiedVentilationOperation::NonResidentialPurge, assessed_area_m2: 1.0, zone_volume_m3: 1.0, minutes_before_occupancy: 1.0, residential_design_rate_l_per_s_m2: 0.0, outdoor_air_m3_h: 1.0 } }),
         Din16798Mutation::ClearZoneUnoccupiedVentilation(ClearZoneUnoccupiedVentilation { zone_id: "zone-office".into() }),
+        Din16798Mutation::ChangeZoneVentilationEffectiveness(ChangeZoneVentilationEffectiveness { zone_id: "zone-office".into(), new_ventilation_effectiveness: 0.8 }),
+        Din16798Mutation::ClearZoneVentilationEffectiveness(ClearZoneVentilationEffectiveness { zone_id: "zone-office".into() }),
+        Din16798Mutation::ChangeZoneVentilationEffectivenessReference(ChangeZoneVentilationEffectivenessReference { zone_id: "zone-office".into(), new_ventilation_effectiveness_reference: "Project design report".into() }),
+        Din16798Mutation::ClearZoneVentilationEffectivenessReference(ClearZoneVentilationEffectivenessReference { zone_id: "zone-office".into() }),
+        Din16798Mutation::ChangeZoneLocalAirTemperatureC(ChangeZoneLocalAirTemperatureC { zone_id: "zone-office".into(), new_local_air_temperature_c: 23.5 }),
+        Din16798Mutation::ClearZoneLocalAirTemperatureC(ClearZoneLocalAirTemperatureC { zone_id: "zone-office".into() }),
     ]
 }
 //#endregion 🔖️DemoCases
@@ -399,6 +431,7 @@ use semio_s_artifact_norm_din16798_mut_zones::change_zone_occupants;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_comfort_category;
 use semio_s_artifact_norm_din16798_mut_zones::change_zone_pollution_class;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_comfort_model;
+use semio_s_artifact_norm_din16798_mut_thermal::change_zone_mechanical_cooling;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_t_op_winter;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_t_op_summer;
 use semio_s_artifact_norm_din16798_mut_thermal::change_zone_air_speed;
@@ -464,5 +497,5 @@ fn demo_local_thermal_comfort() -> semio_s_artifact_norm_din16798_model::LocalTh
 
 #[cfg(any(test, feature = "testkit"))]
 fn demo_inspection_evidence() -> semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence {
-    semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence { original_documents: "reviewed".into(), subsequent_alterations: "noneAvailable".into(), original_documents_basis: "drawings".into(), subsequent_alterations_basis: "archive search".into(), design_documentation: "design".into(), system_characteristics: "system".into(), operations_and_maintenance: "log".into(), visual_survey: "survey".into(), inspection_report: "report".into(), recommendations: "recommendations".into(), ..Default::default() }
+    semio_s_artifact_norm_din16798_model::VentilationInspectionEvidence { original_documents: semio_s_artifact_norm_din16798_model::OriginalDocumentsState::Reviewed, subsequent_alterations: semio_s_artifact_norm_din16798_model::SubsequentAlterationsState::NoneAvailable, original_documents_basis: "drawings".into(), subsequent_alterations_basis: "archive search".into(), design_documentation: "design".into(), system_characteristics: "system".into(), operations_and_maintenance: "log".into(), visual_survey: "survey".into(), inspection_report: "report".into(), recommendations: "recommendations".into(), ..Default::default() }
 }

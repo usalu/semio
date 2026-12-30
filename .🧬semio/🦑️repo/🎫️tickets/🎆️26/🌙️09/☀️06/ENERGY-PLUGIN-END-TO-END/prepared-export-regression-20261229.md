@@ -1,0 +1,9 @@
+# Prepared export regression, 2026-12-29
+
+The fresh run `20261229T112125131Z-62613-740vvu` reported 36 passes and three failures. Two package-owner tests failed because the root registry no longer declared the Play owner for `dev energy-site-export`; the prepared bundle test could not import `preparedLocalBundleProofV1`. The dispatcher still had the prepared route and exact Original checks, but the distribution implementation had also lost `runWithCatalogV1`, catalog selection, and its browser artifact-group hold.
+
+The Play owner declaration and the missing distribution custody path were restored from the previously validated managed cut `34be39d32027`. The current native generation collectors, pinned source control, shell environment, and other routes were retained. Prepared bundle proof is selected only for the matching release Original and component snapshot; the selected session and browser group remain held and rechecked during Vite packaging. The Play owner still verifies request identity before borrowing the physical owned bundle.
+
+The six baseline source and package test files passed 39 tests and 301 assertions in `20261229T112610455Z-78379-ls99tr`. This includes the Ajv selection oracle, SQLite proof oracle, real package-owner loading, descriptor-drift refusal, browser pack, native selection and Play export fixture checks. An initial `repo test-file` request was cancelled while awaiting admission; the repo light-tool test route completed. An initial light invocation was rejected before testing because Bun paths lacked `./`; the successful run uses explicit paths.
+
+No actual Vite build, compiled component build, prepared export, candidate acceptance, physical release receipt verification or Pages mutation was performed. These fixture tests do not establish the final release receipt or exact source closure.

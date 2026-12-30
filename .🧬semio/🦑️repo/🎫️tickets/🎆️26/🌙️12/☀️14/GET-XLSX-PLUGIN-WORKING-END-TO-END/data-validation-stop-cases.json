@@ -1,0 +1,94 @@
+{
+  "rule": {
+    "type": "whole",
+    "operator": "between",
+    "formula1": "1",
+    "formula2": "10",
+    "allowBlank": false,
+    "showErrorMessage": true,
+    "errorStyle": "stop",
+    "ranges": [
+      "A1:A3",
+      "C2:C4"
+    ]
+  },
+  "cases": [
+    {
+      "id": "inside",
+      "target": "A1",
+      "draft": 5,
+      "expected": "accept"
+    },
+    {
+      "id": "lower-inclusive",
+      "target": "A2",
+      "draft": 1,
+      "expected": "accept"
+    },
+    {
+      "id": "upper-inclusive",
+      "target": "C4",
+      "draft": 10,
+      "expected": "accept"
+    },
+    {
+      "id": "too-large",
+      "target": "A3",
+      "draft": 11,
+      "expected": "reject"
+    },
+    {
+      "id": "fractional",
+      "target": "A2",
+      "draft": 4.5,
+      "expected": "reject"
+    },
+    {
+      "id": "second-range",
+      "target": "C3",
+      "draft": 0,
+      "expected": "reject"
+    },
+    {
+      "id": "outside-ranges",
+      "target": "B2",
+      "draft": 11,
+      "expected": "not-applicable"
+    },
+    {
+      "id": "omitted-alert",
+      "target": "A1",
+      "draft": 11,
+      "showErrorMessage": null,
+      "expected": "no-alert"
+    },
+    {
+      "id": "false-alert",
+      "target": "A1",
+      "draft": 11,
+      "showErrorMessage": false,
+      "expected": "no-alert"
+    },
+    {
+      "id": "warning",
+      "target": "A1",
+      "draft": 11,
+      "errorStyle": "warning",
+      "expected": "warning"
+    },
+    {
+      "id": "allow-blank",
+      "target": "C2",
+      "draft": null,
+      "allowBlank": true,
+      "expected": "accept"
+    },
+    {
+      "id": "default-stop",
+      "target": "A1",
+      "draft": 11,
+      "errorStyle": null,
+      "expected": "reject"
+    }
+  ]
+}

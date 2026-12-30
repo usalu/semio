@@ -1,0 +1,133 @@
+//! 🔐️ Ticket-only candidate for signed native policy expectations.
+
+use semio_framework_repo_fleet_identity::{primitives::{base64url, ed25519, unbase64url}, registration::public_of};
+use serde::{Deserialize, Serialize};
+use std::cell::Cell;
+
+const LABEL: &str = "native-policy-expected-v1";
+const SAFE: u64 = 9_007_199_254_740_991;
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Policies { roster: String, worker_observation: String, worker_fleet: String, worker_summary: String }
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Expected { version: u8, binary_sha256: String, source_cut_sha256: String, native_source_digest: String, policies: Policies }
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Document { version: u8, group: String, issuer: String, issued_at_ms: u64, expires_at_ms: u64, expected: Expected }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct AnchorSnapshot { group: String, issuer: String, authority_key: String, source_cut_sha256: String, maximum_age_ms: u64, active: bool }
+
+trait CurrentAuthority {
+    fn snapshot(&self) -> Option<AnchorSnapshot>;
+    fn now_ms(&self) -> Option<u64>;
+}
+
+struct VerifiedExpected<'a> {
+    expected: Expected,
+    anchor: &'a dyn CurrentAuthority,
+    accepted: AnchorSnapshot,
+    issued_at_ms: u64,
+    expires_at_ms: u64,
+    invalid: Cell<bool>,
+}
+
+fn digest(text: &str) -> bool { text.len() == 64 && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) }
+fn group(text: &str) -> bool {
+    let mut bytes = text.bytes();
+    text.len() <= 40 && bytes.next().is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) && bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+fn current(anchor: &dyn CurrentAuthority, accepted: &AnchorSnapshot, issued: u64, expires: u64) -> bool {
+    let Some(now) = anchor.now_ms() else { return false };
+    now <= SAFE && accepted.maximum_age_ms > 0 && accepted.maximum_age_ms <= SAFE && issued > 0 && issued <= now && now < expires && expires <= SAFE && expires.checked_sub(issued).is_some_and(|age| age <= accepted.maximum_age_ms) && accepted.active && anchor.snapshot().as_ref() == Some(accepted)
+}
+fn valid_document(row: &Document, anchor: &AnchorSnapshot) -> bool {
+    let e = &row.expected; let p = &e.policies;
+    row.version == 1 && e.version == 1 && group(&row.group) && row.issuer == format!("{}-server", row.group) && row.group == anchor.group && row.issuer == anchor.issuer && e.source_cut_sha256 == anchor.source_cut_sha256 &&
+        [&e.binary_sha256, &e.source_cut_sha256, &e.native_source_digest, &p.roster, &p.worker_observation, &p.worker_fleet, &p.worker_summary].into_iter().all(|s| digest(s))
+}
+fn verify<'a>(document: &str, signature: &str, anchor: &'a dyn CurrentAuthority) -> Option<VerifiedExpected<'a>> {
+    if document.len() > 8192 || signature.len() != 86 { return None; }
+    let row: Document = serde_json::from_str(document).ok()?;
+    if serde_json::to_string(&row).ok()? != document { return None; }
+    let accepted = anchor.snapshot()?;
+    if !valid_document(&row, &accepted) || !current(anchor, &accepted, row.issued_at_ms, row.expires_at_ms) { return None; }
+    if accepted.authority_key.len() != 59 { return None; }
+    let key_bytes = unbase64url(&accepted.authority_key)?;
+    if base64url(&key_bytes) != accepted.authority_key { return None; }
+    let public = public_of(&accepted.authority_key)?;
+    let signature_bytes = unbase64url(signature)?;
+    if base64url(&signature_bytes) != signature { return None; }
+    let signed: [u8; 64] = signature_bytes.try_into().ok()?;
+    let message = format!("semio-fleet-v1-document\n{LABEL}\n{document}");
+    if !ed25519::verify(&public, message.as_bytes(), &signed) || !current(anchor, &accepted, row.issued_at_ms, row.expires_at_ms) { return None; }
+    Some(VerifiedExpected { expected: row.expected, anchor, accepted, issued_at_ms: row.issued_at_ms, expires_at_ms: row.expires_at_ms, invalid: Cell::new(false) })
+}
+impl VerifiedExpected<'_> {
+    fn read(&self) -> Option<&Expected> {
+        if self.invalid.get() { return None; }
+        if !current(self.anchor, &self.accepted, self.issued_at_ms, self.expires_at_ms) { self.invalid.set(true); return None; }
+        Some(&self.expected)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde::Deserialize;
+    use std::{cell::{Cell, RefCell}, fs};
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Fixture { cases: Vec<Case> }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Case { name: String, document: String, signature: String, anchor: FixtureAnchor, accepts: bool }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct FixtureAnchor { group: String, issuer: String, authority_key: String, source_cut_sha256: String, maximum_age_ms: u64, active: bool, now_ms: u64 }
+    struct FakeAnchor { state: RefCell<AnchorSnapshot>, now: Cell<u64> }
+    impl CurrentAuthority for FakeAnchor {
+        fn snapshot(&self) -> Option<AnchorSnapshot> { Some(self.state.borrow().clone()) }
+        fn now_ms(&self) -> Option<u64> { Some(self.now.get()) }
+    }
+    #[test]
+    fn signed_cases_and_irreversible_invalidation() {
+        let file = std::env::var("SEMIO_POLICY_AUTHORITY_FIXTURE").expect("scratch fixture path");
+        let fixture: Fixture = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
+        for case in fixture.cases {
+            let a = case.anchor;
+            let anchor = FakeAnchor { state: RefCell::new(AnchorSnapshot { group:a.group, issuer:a.issuer, authority_key:a.authority_key, source_cut_sha256:a.source_cut_sha256, maximum_age_ms:a.maximum_age_ms, active:a.active }), now:Cell::new(a.now_ms) };
+            let proof = verify(&case.document, &case.signature, &anchor);
+            assert_eq!(proof.is_some(), case.accepts, "{}", case.name);
+            if let Some(proof) = proof {
+                assert!(proof.read().is_some());
+                anchor.state.borrow_mut().active = false;
+                assert!(proof.read().is_none());
+                anchor.state.borrow_mut().active = true;
+                assert!(proof.read().is_none());
+                let again = verify(&case.document, &case.signature, &anchor).unwrap();
+                anchor.now.set(again.expires_at_ms);
+                assert!(again.read().is_none());
+                anchor.now.set(a.now_ms);
+                assert!(again.read().is_none());
+                let cut_proof = verify(&case.document, &case.signature, &anchor).unwrap();
+                let original_cut = anchor.state.borrow().source_cut_sha256.clone();
+                anchor.state.borrow_mut().source_cut_sha256 = "f".repeat(64);
+                assert!(cut_proof.read().is_none());
+                anchor.state.borrow_mut().source_cut_sha256 = original_cut;
+                assert!(cut_proof.read().is_none());
+                let key_proof = verify(&case.document, &case.signature, &anchor).unwrap();
+                let original_key = anchor.state.borrow().authority_key.clone();
+                anchor.state.borrow_mut().authority_key = "A".repeat(original_key.len());
+                assert!(key_proof.read().is_none());
+                anchor.state.borrow_mut().authority_key = original_key;
+                assert!(key_proof.read().is_none());
+            }
+        }
+    }
+}

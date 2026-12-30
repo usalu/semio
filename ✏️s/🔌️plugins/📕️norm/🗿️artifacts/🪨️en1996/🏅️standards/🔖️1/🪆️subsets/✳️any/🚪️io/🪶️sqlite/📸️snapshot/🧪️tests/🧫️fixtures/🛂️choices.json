@@ -69,6 +69,19 @@
     254,
     255
   ],
+  "invalidSupportSides": [
+    -1,
+    5,
+    255,
+    1.25
+  ],
+  "validSupportSides": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
   "invalidUnsigned32": [
     -1,
     4294967296,
@@ -94,5 +107,25 @@
     "Exempt",
     "Moderate",
     "Severe"
+  ],
+  "choiceColumns": [
+    ["En1996Snapshot", "annex", "en1996_document", "annex"],
+    ["En1996Snapshot", "masonryClass", "en1996_document", "masonry_class"],
+    ["En1996Snapshot", "designSituation", "en1996_document", "design_situation"],
+    ["En1996Snapshot", "reliabilityClass", "en1996_document", "reliability_class"],
+    ["ConcentratedLoad", "action", "en1996_concentrated_load", "action"],
+    ["WallLoadCase", "designSituation", "en1996_load_case", "design_situation"],
+    ["WallLoadCase", "imposedCategory", "en1996_load_case", "imposed_category"],
+    ["MasonryWall", "wallType", "en1996_wall", "wall_type"],
+    ["MasonryWall", "unitGroup", "en1996_wall", "unit_group"],
+    ["MasonryWall", "unitMaterial", "en1996_wall", "unit_material"],
+    ["MasonryWall", "mortarType", "en1996_wall", "mortar_type"],
+    ["MasonryWall", "mortarClass", "en1996_wall", "mortar_class"],
+    ["MasonryWall", "exposure", "en1996_wall", "exposure"],
+    ["MasonryWall", "frostClass", "en1996_wall", "frost_class"],
+    ["MasonryWall", "bracingSystem", "en1996_wall", "bracing_system"],
+    ["WallTie", "kind", "en1996_tie", "kind"],
+    ["WallBar", "kind", "en1996_bar", "kind"],
+    ["WallChase", "kind", "en1996_chase", "kind"]
   ]
 }

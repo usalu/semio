@@ -1,0 +1,56 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs
+@@ -437,6 +437,7 @@
+             terminology: self.prefs.active_terminology(),
+             window_id: None,
+             focused_window_id: Some(app.window_kinds.first().id.clone()),
++            recent_window_ids: Vec::new(),
+             window_instances: Vec::new(),
+             active_tool_id: None,
+             active_utility_by_window_id: Default::default(),
+@@ -489,6 +490,7 @@
+             terminology: self.prefs.active_terminology(),
+             window_id: None,
+             focused_window_id: Some(landing_window_id.clone()),
++            recent_window_ids: Vec::new(),
+             window_instances: Vec::new(),
+             active_tool_id: None,
+             active_utility_by_window_id: Default::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/📨️command-dispatch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/📨️command-dispatch/🦀️.rs
+@@ -28,6 +28,7 @@
+             terminology: prefs.active_terminology(),
+             window_id: None,
+             focused_window_id: Some(app.window_kinds.first().id.clone()),
++            recent_window_ids: Vec::new(),
+             window_instances: Vec::new(),
+             active_tool_id: None,
+             active_utility_by_window_id: Default::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🥾️boot/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚰️frame-pumps/🥾️boot/🦀️.rs
+@@ -61,6 +61,7 @@
+                 terminology: self.prefs.active_terminology(),
+                 window_id: None,
+                 focused_window_id: Some(s_app.window_kinds.first().id.clone()),
++                recent_window_ids: Vec::new(),
+                 window_instances: Vec::new(),
+                 active_tool_id: None,
+                 active_utility_by_window_id: Default::default(),
+@@ -107,6 +108,7 @@
+                     terminology: self.prefs.active_terminology(),
+                     window_id: None,
+                     focused_window_id: self.windows.active_window_id.clone(),
++                    recent_window_ids: Vec::new(),
+                     window_instances: Vec::new(),
+                     active_tool_id: None,
+                     active_utility_by_window_id: Default::default(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧩️session-and-topology/🦀️.rs
+@@ -238,6 +238,7 @@
+                                 terminology: self.prefs.active_terminology(),
+                                 window_id: Some(spawned.id.clone()),
+                                 focused_window_id: Some(spawned.id.clone()),
++                                recent_window_ids: Vec::new(),
+                                 window_instances: vec![semio_framework::ViewWindowInstance { id: spawned.id.clone(), window_kind_id: app.window_kinds.first().id.clone() }],
+                                 active_tool_id: None,
+                                 active_utility_by_window_id: Default::default(),

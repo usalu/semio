@@ -1,0 +1,11 @@
+# Layout amended-retry cache reuse audit — 2026-12-27 06:29 UTC
+
+The two runs do not share the same managed checkout snapshot. Original `20261227T024930785Z-93449-ixj27x` compiled snapshot `/Users/ueli/.l/3f08/c/c44e416b9086` (digest `c44e416b9086…`) with a preliminary source-admission batch of `548` units and lane `qb7836a`; its unit-cache attempt was `83326430e6e6…`. The amended retry `20261227T062230158Z-53829-17gzhs` compiled `/Users/ueli/.l/3f08/c/fdfe09c3d889` (digest `fdfe09c3d889…`) with a main source-admission batch of `1163` units and attempt `487c20d4e01a…`. Both scheduler receipts report the same source token `b3ff83056e…`, but that token is not the checkout snapshot digest; the checkout roots differ.
+
+The retry’s log reports only 19 reused at 68 processed units. This is expected: portable unit records are keyed by toolchain/profile/source/dependency extern identities, not merely package name. The original log explicitly shows nearest-key misses differing in externs (for example `semio_ui_contract_identity`, `semio_os_store_link_schema`, `semio_framework_kernel_identity`, and `semio_framework_kernel`). The managed unit cache does contain portable records under `m/u/r`, `m/u/a`, and `m/u/e`, but old records whose extern/source identities differ are correctly rejected; lane-local `qb7836a` output is no longer present.
+
+The original late failure was a real DWG unresolved-import error, so its partial artifacts cannot be promoted as a receipt or reused as the amended guest. The only safe recovery is to let the current `fdfe09c3d889` managed retry continue and reuse matching content-addressed units where their full identity matches. Do not copy lane files, alter unit metadata, transplant old receipts, or mutate the retained C44 checkout; those would violate provenance and exact-source admission.
+
+### Source-admission counter clarification
+
+Both runs reached the same native source-admission total of 1,163 through the same declared closed workspace of 1,272 crates and two members. The original additionally ran 1-unit and 548-unit source-admission calls before the native pass. These counts describe admission work, and do not establish that the main native graphs differ. Both the exact source-root identities and the per-unit cache keys still govern reuse. Verified in `20261227T063003127Z-76252-xpr51c`.

@@ -1,0 +1,633 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..fa84f951c1bccde242f2c61815e086e51a1d9977
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🔣️.json
+@@ -0,0 +1,58 @@
++{
++ "version": 1,
++ "policy": {
++  "roots": [
++   "🧰️framework/🛍️products/🦑️repo/🔨️modules",
++   "🧰️framework/🔨️modules/🏃️process",
++   "🧰️framework/🔨️modules/📁️filesystem"
++  ],
++  "skipDirectories": [
++   "node_modules",
++   "🧪️tests",
++   "🧫️fixtures",
++   ".git",
++   "target",
++   "dist",
++   ".cache",
++   ".r",
++   "🗑️generated"
++  ],
++  "names": [
++   "command",
++   "allow"
++  ]
++ },
++ "ceiling": 51,
++ "files": {
++  "🧰️framework/🔨️modules/🏃️process/⏱️budget/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🎛️runtime/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🟦️.ts": 1,
++  "🧰️framework/🔨️modules/🏃️process/🧪️testing/👷️workers/🟦️.ts": 2,
++  "🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📜️changes/🧭️client/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/📤️arguments/🧯️surface/🟨️.mjs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/✅️verify/🚦️gates/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/✅️verify/🧾️taxonomy-lanes/🟦️.ts": 4,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️authoring/🎮️command/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🗄️cache/🧷️products-image/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧱️actions/🟦️.ts": 5,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts": 4,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🧱️hermetic/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/💥️broken/🏃️sweep/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📏️incremental/🏎️bench/🕸️fanout/🏃️runner/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🛰️service/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️typecheck/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🏃️runner/🟨️.mjs": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧭️flow/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🟦️.ts": 2,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/⌨️command/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧾️ci-report/🗂️suites/📜️script.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/🙋️wanted/🛠️server/🟦️.ts": 1,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🟨️status.mjs": 3,
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs": 5
++ }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..790e76dcd19c3060418076203c3b3297a0605e68
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🟦️.ts
+@@ -0,0 +1,139 @@
++import { existsSync, readdirSync, readFileSync } from "node:fs";
++import { join, relative } from "node:path";
++import { maskSourceV1, type MaskedSourceV1 } from "../../../../../../../🔨️modules/⚙️runtime/🪶️portable/🔬️source/🟦️.ts";
++import ledger from "./🔣️.json" with { type: "json" };
++
++/** 📒️ The policy of the law and the phrases that are still in the sources, by file; the shape is `🧬️schema/🔣️.json`. */
++export type TextArgumentLedgerV1 = Readonly<{ version: 1; policy: Readonly<{ roots: readonly string[]; skipDirectories: readonly string[]; names: readonly string[] }>; ceiling: number; files: Readonly<Record<string, number>> }>;
++
++/** 🚩️ One file whose count of phrases differs from the ledger: more is a new phrase, less is a ledger that has to shrink with it. */
++export type TextArgumentFindingV1 = Readonly<{ rule: "phrase-argument" | "allowance-stale" | "ceiling-grown"; path: string; detail: string }>;
++
++/** 📒️ The ledger of this repository. */
++export const TEXT_ARGUMENT_LEDGER_V1: TextArgumentLedgerV1 = ledger as TextArgumentLedgerV1;
++
++const CALL = /^(?:(?:refuse|say|render)\w*V1|\w+(?:TextV1|TextsV1|NoticeV1|ErrorV1)|refuse|say|text)$/u;
++const PHRASE = /[a-zäöüß]{3,}[ ]|[ ][A-Za-zÄÖÜäöüß]*[a-zäöüß]{3,}/u;
++const KEYWORDS: ReadonlySet<string> = new Set(["return", "typeof", "case", "do", "else", "in", "of", "void", "delete", "throw", "new", "yield", "await"]);
++const compare = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
++
++type Literal = Readonly<{ end: number; pieces: readonly string[]; holes: readonly Readonly<{ start: number; end: number }>[] }>;
++
++/** 🪆️ The bracket partners of masked code, by the position of the opening one. */
++function pairsV1(code: string): ReadonlyMap<number, number> {
++  const pairs = new Map<number, number>(), open: number[] = [];
++  for (let at = 0; at < code.length; at++) {
++    if ("([{".includes(code[at]!)) open.push(at);
++    else if (")]}".includes(code[at]!) && open.length > 0) pairs.set(open.pop()!, at);
++  }
++  return pairs;
++}
++
++function literalsV1(source: string, masked: MaskedSourceV1, pairs: ReadonlyMap<number, number>): ReadonlyMap<number, Literal> {
++  const literals = new Map<number, Literal>(masked.strings.map((row) => [row.start, { end: row.end, pieces: [row.value], holes: [] }]));
++  for (const row of masked.templates) {
++    const pieces: string[] = [], holes: { start: number; end: number }[] = [];
++    let from = row.start + 1;
++    for (let at = from; at < row.end - 1; at++) {
++      if (source[at] === "\\") { at++; continue; }
++      if (source[at] !== "$" || source[at + 1] !== "{") continue;
++      const end = pairs.get(at + 1) ?? row.end - 1;
++      pieces.push(source.slice(from, at));
++      holes.push({ start: at + 2, end });
++      from = end + 1;
++      at = end;
++    }
++    pieces.push(source.slice(from, row.end - 1));
++    literals.set(row.start, { end: row.end, pieces, holes });
++  }
++  return literals;
++}
++
++/**
++ * 🔎️ The lines on which a fixed phrase fills a placeholder of a message, one entry for each literal, in ascending order.
++ *
++ * A message is a call that renders, says or refuses by a key (`refuse…V1`, `say…V1`, `render…V1`, `…TextV1`, `…NoticeV1`, `…ErrorV1`); its values are the object it is given. A value may be a name, a number, another message or a text with its words in every language (`{en,de}`). A literal that holds a word next to a space is a phrase of one language, which would stand unchanged in the sentences of the other. Arguments of other calls, compared literals and the values `policy.names` lists (command lines, method lists) are not judged; a phrase that reaches the value through a variable is not seen.
++ * @see ../🧪️tests/🧩️text-arguments/🐍️.py the independent checker
++ */
++export function textArgumentLinesV1(source: string, names: readonly string[] = TEXT_ARGUMENT_LEDGER_V1.policy.names): readonly number[] {
++  const masked = maskSourceV1(source), { code } = masked, pairs = pairsV1(code), literals = literalsV1(source, masked, pairs), hits = new Set<number>();
++  const previous = (at: number): number => { let index = at - 1; while (index >= 0 && /\s/u.test(code[index]!)) index--; return index; };
++  const next = (at: number): number => { let index = at; while (index < code.length && /\s/u.test(code[index]!)) index++; return index; };
++  const wordBefore = (at: number): string => /[\w$]*$/u.exec(code.slice(Math.max(0, at - 80), at).trimEnd())![0];
++  const step = (at: number): number => literals.get(at)?.end ?? (pairs.has(at) ? pairs.get(at)! + 1 : at + 1);
++  const parts = (first: number, last: number): readonly Readonly<{ start: number; end: number }>[] => {
++    const out: { start: number; end: number }[] = [];
++    let start = first;
++    for (let at = first; at < last; at = step(at)) if (code[at] === ",") { out.push({ start: next(start), end: at }); start = at + 1; }
++    if (next(start) < last) out.push({ start: next(start), end: last });
++    return out;
++  };
++  const property = (start: number, end: number): Readonly<{ name: string; value: number }> | undefined => {
++    const literal = literals.get(start), stop = literal?.end ?? start + /^[\w$]*/u.exec(code.slice(start, end))![0].length, colon = next(stop);
++    return stop === start || colon >= end || code[colon] !== ":" ? undefined : { name: literal === undefined ? code.slice(start, stop) : literal.pieces.join(""), value: colon + 1 };
++  };
++  const compared = (at: number, end: number): boolean => { const before = previous(at), after = next(end); return code.slice(before - 1, before + 1) === "==" || ["==", "!="].includes(code.slice(after, after + 2)); };
++  const expression = (first: number, last: number): void => {
++    for (let at = first; at < last; at = step(at)) {
++      const literal = literals.get(at);
++      if (literal !== undefined) {
++        if (literal.pieces.some((piece) => PHRASE.test(piece)) && !compared(at, literal.end)) hits.add(at);
++        for (const hole of literal.holes) expression(hole.start, hole.end);
++      } else if (code[at] === "(" && pairs.has(at)) {
++        const word = wordBefore(at), sign = code[previous(at)] ?? "";
++        if (word === "" ? !")]\"'`".includes(sign) || sign === "" : KEYWORDS.has(word) || word === "String") expression(at + 1, pairs.get(at)!);
++      }
++    }
++  };
++  const nested = (first: number, last: number): void => {
++    for (let at = first; at < last; at = step(at)) {
++      if (literals.has(at) || !pairs.has(at)) continue;
++      const end = pairs.get(at)!, before = code[previous(at)] ?? "";
++      if (code[at] === "(" && !/[\w$)]/u.test(before)) nested(at + 1, end);
++      if (code[at] !== "{" || before === ">") continue;
++      const rows = parts(at + 1, end), named = rows.map((row) => property(row.start, row.end)), inside = named.map((row) => row?.name);
++      if (inside.includes("en") && inside.includes("de")) continue;
++      rows.forEach((row, index) => {
++        const entry = named[index];
++        if (code[row.start] === ".") nested(row.start, row.end);
++        else if (entry !== undefined && !names.includes(entry.name)) expression(entry.value, row.end);
++      });
++    }
++  };
++  for (const match of code.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/gu)) {
++    const open = match.index + match[0].length - 1;
++    if (CALL.test(match[1]!) && pairs.has(open) && wordBefore(match.index) !== "function") nested(open + 1, pairs.get(open)!);
++  }
++  return [...hits].sort((a, b) => a - b).map((at) => source.slice(0, at).split("\n").length);
++}
++
++/** 📚️ The sources the law judges, as `path` relative to the workspace and `text`: the TypeScript and JavaScript modules below the roots of the policy, without tests, fixtures and type declarations. */
++export function* readTextArgumentSourcesV1(workspace: string, policy: TextArgumentLedgerV1["policy"] = TEXT_ARGUMENT_LEDGER_V1.policy): Generator<Readonly<{ path: string; text: string }>> {
++  const folders = policy.roots.map((root) => join(workspace, root)).filter((root) => existsSync(root));
++  for (let folder = folders.pop(); folder !== undefined; folder = folders.pop()) {
++    for (const entry of readdirSync(folder, { withFileTypes: true })) {
++      const path = join(folder, entry.name);
++      if (entry.isDirectory()) { if (!policy.skipDirectories.includes(entry.name)) folders.push(path); }
++      else if (entry.isFile() && /\.(?:ts|mjs)$/u.test(entry.name) && !/\.(?:test|d)\.ts$/u.test(entry.name)) yield { path: relative(workspace, path).split("\\").join("/"), text: readFileSync(path, "utf8") };
++    }
++  }
++}
++
++/** 🧮️ The count of phrases in every source that holds one, sorted by path: what the ledger lists. */
++export function textArgumentCountsV1(sources: Iterable<Readonly<{ path: string; text: string }>>, names?: readonly string[]): Readonly<Record<string, number>> {
++  const rows: [string, number][] = [];
++  for (const source of sources) { const count = textArgumentLinesV1(source.text, names).length; if (count > 0) rows.push([source.path, count]); }
++  return Object.freeze(Object.fromEntries(rows.sort((left, right) => compare(left[0], right[0]))));
++}
++
++/** 🚦️ Judges the counted phrases by the ledger: a file may only lose phrases, the ledger is exact, and its total stays within the ceiling, which may only be lowered. */
++export function textArgumentFindingsV1(counts: Readonly<Record<string, number>>, given: Pick<TextArgumentLedgerV1, "ceiling" | "files"> = TEXT_ARGUMENT_LEDGER_V1): readonly TextArgumentFindingV1[] {
++  const out: TextArgumentFindingV1[] = [];
++  for (const path of [...new Set([...Object.keys(counts), ...Object.keys(given.files)])].sort(compare)) {
++    const actual = counts[path] ?? 0, allowed = given.files[path] ?? 0;
++    if (actual !== allowed) out.push({ rule: actual > allowed ? "phrase-argument" : "allowance-stale", path, detail: `allowed=${allowed} actual=${actual}` });
++  }
++  const total = Object.values(given.files).reduce((sum, count) => sum + count, 0);
++  if (total > given.ceiling) out.push({ rule: "ceiling-grown", path: "ledger", detail: `ceiling=${given.ceiling} total=${total}` });
++  return out;
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🧬️schema/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..ad751d30699287fd7b95d58da707478f65e24921
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🧬️schema/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Text Argument Ledger",
++  "description": "The ledger of the text argument law: which folders it judges, which value names never hold a text a person reads (`names`: command lines, method lists), and how many fixed phrases each file still fills into the placeholder of a message. A file may only lose them, a file that is not listed holds none, and the ceiling is the total when the ledger was last cut.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["version", "policy", "ceiling", "files"],
++  "properties": {
++    "version": { "const": 1 },
++    "policy": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["roots", "skipDirectories", "names"],
++      "properties": {
++        "roots": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
++        "skipDirectories": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
++        "names": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" } }
++      }
++    },
++    "ceiling": { "type": "integer", "minimum": 0 },
++    "files": {
++      "type": "object",
++      "propertyNames": { "pattern": "^[^/].*\\.(?:ts|mjs)$" },
++      "additionalProperties": { "type": "integer", "minimum": 1 }
++    }
++  }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🐍️.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..0cffa7618f15ac4a8d6b99af0aa3ab943b7b4195
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🐍️.py
+@@ -0,0 +1,199 @@
++#!/usr/bin/env python3
++"""Independent checker of the text argument law: a fixed phrase never fills a placeholder of a message.
++
++usage: 🐍️.py cases < corpus.json    the findings of every corpus case
++       🐍️.py cut <workspace>        the ledger as the sources stand
++It shares no code with the TypeScript implementation: it walks the source once with its own scanner.
++"""
++import json
++import os
++import re
++import sys
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++with open(os.path.join(HERE, "..", "..", "🧩️text-arguments", "🔣️.json"), encoding="utf-8") as handle:
++    LEDGER = json.load(handle)
++POLICY = LEDGER["policy"]
++CALL = re.compile(r"(?:(?:refuse|say|render)[A-Za-z0-9_]*V1|[A-Za-z0-9_]+(?:TextV1|TextsV1|NoticeV1|ErrorV1)|refuse|say|text)\Z")
++WORD = re.compile(r"[a-zäöüß]{3,}[ ]|[ ][A-Za-zÄÖÜäöüß]*[a-zäöüß]{3,}")
++KEYWORDS = {"return", "typeof", "case", "do", "else", "in", "of", "void", "delete", "throw", "new", "yield", "await"}
++
++
++def tokens(source):
++    """(kind, text, start): word, text (a literal without its interpolations), open `${`, close `}` of an interpolation, or one sign."""
++    out, stack, at, end = [], [], 0, len(source)
++
++    def template(index):
++        body = []
++        while index < end:
++            sign = source[index]
++            if sign == "\\":
++                body.append(source[index:index + 2]); index += 2
++            elif sign == "`":
++                return index + 1, "".join(body), False
++            elif sign == "$" and source[index + 1:index + 2] == "{":
++                return index + 2, "".join(body), True
++            else:
++                body.append(sign); index += 1
++        return index, "".join(body), False
++
++    def previous():
++        return out[-1] if out else None
++
++    depth = 0
++    while at < end:
++        sign = source[at]
++        if sign.isspace():
++            at += 1
++        elif source.startswith("//", at):
++            stop = source.find("\n", at); at = end if stop < 0 else stop
++        elif source.startswith("/*", at):
++            stop = source.find("*/", at + 2); at = end if stop < 0 else stop + 2
++        elif sign in "\"'":
++            stop = at + 1
++            while stop < end and source[stop] != sign and source[stop] != "\n":
++                stop += 2 if source[stop] == "\\" else 1
++            out.append(("text", source[at + 1:stop], at)); at = stop + 1
++        elif sign == "`":
++            begin = at; at, body, more = template(at + 1)
++            out.append(("text", body, begin))
++            if more:
++                stack.append((depth, begin)); depth = 0; out.append(("open", "${", at))
++        elif sign == "}" and stack and depth == 0:
++            out.append(("close", "}", at)); depth, begin = stack.pop(); at, body, more = template(at + 1)
++            out.append(("text", body, begin))
++            if more:
++                stack.append((depth, begin)); depth = 0; out.append(("open", "${", at))
++        elif sign == "/" and (previous() is None or (previous()[0] == "sign" and previous()[1] in "(,=:[!&|?{};+-*%<>~^}") or previous()[0] == "open" or (previous()[0] == "word" and previous()[1] in KEYWORDS)):
++            stop, inside = at + 1, False
++            while stop < end and source[stop] != "\n" and (inside or source[stop] != "/"):
++                if source[stop] == "\\":
++                    stop += 1
++                elif source[stop] == "[":
++                    inside = True
++                elif source[stop] == "]":
++                    inside = False
++                stop += 1
++            out.append(("regex", "", at)); at = stop + 1
++        elif sign.isalnum() or sign in "_$":
++            stop = at
++            while stop < end and (source[stop].isalnum() or source[stop] in "_$"):
++                stop += 1
++            out.append(("word", source[at:stop], at)); at = stop
++        else:
++            if sign == "{":
++                depth += 1
++            elif sign == "}":
++                depth -= 1
++            out.append(("sign", sign, at)); at += 1
++    return out
++
++
++def partners(row):
++    match, stack = {}, []
++    for index, (kind, text, _start) in enumerate(row):
++        if kind == "open" or kind == "sign" and text in "([{":
++            stack.append(index)
++        elif (kind == "close" or kind == "sign" and text in ")]}") and stack:
++            first = stack.pop(); match[first] = index
++    return match
++
++
++def findings(source):
++    row = tokens(source); match = partners(row); hits = set()
++
++    def is_sign(index, text):
++        return 0 <= index < len(row) and row[index][0] == "sign" and row[index][1] == text
++
++    def parts(first, last):
++        begin = at = first
++        while at < last:
++            if at in match:
++                at = match[at] + 1; continue
++            if is_sign(at, ","):
++                yield begin, at; begin = at + 1
++            at += 1
++        if begin < last:
++            yield begin, last
++
++    def names(first, last):
++        return [row[begin][1] for begin, stop in parts(first, last) if stop - begin > 1 and row[begin][0] in ("word", "text") and is_sign(begin + 1, ":")]
++
++    def compared(index):
++        return is_sign(index - 1, "=") and is_sign(index - 2, "=") or is_sign(index + 1, "=") and is_sign(index + 2, "=") or is_sign(index + 1, "!") and is_sign(index + 2, "=")
++
++    def expression(first, last):
++        at = first
++        while at < last:
++            kind, text, start = row[at]
++            if kind == "text" and WORD.search(text) and not compared(at):
++                hits.add(start)
++            if at in match:
++                if kind == "open":
++                    expression(at + 1, match[at])
++                elif text == "(":
++                    before = row[at - 1]
++                    if before[0] == "word" and before[1] not in KEYWORDS and before[1] != "String" or before[0] == "sign" and before[1] in ")]" or before[0] == "text":
++                        pass
++                    else:
++                        expression(at + 1, match[at])
++                at = match[at] + 1; continue
++            at += 1
++
++    def values(first, last):
++        for begin, stop in parts(first, last):
++            if is_sign(begin, "."):
++                nested(begin, stop)
++            elif stop - begin > 1 and row[begin][0] in ("word", "text") and is_sign(begin + 1, ":") and row[begin][1] not in POLICY["names"]:
++                expression(begin + 2, stop)
++
++    def nested(first, last):
++        at = first
++        while at < last:
++            if at in match:
++                if row[at][1] == "{" and row[at][0] == "sign" and not is_sign(at - 1, ">"):
++                    inside = names(at + 1, match[at])
++                    if not ("en" in inside and "de" in inside):
++                        values(at + 1, match[at])
++                elif row[at][1] == "(" and not (row[at - 1][0] == "word" or is_sign(at - 1, ")")):
++                    nested(at + 1, match[at])
++                at = match[at] + 1; continue
++            at += 1
++
++    for index, (kind, text, _start) in enumerate(row):
++        if kind == "word" and CALL.match(text) and is_sign(index + 1, "(") and index + 1 in match and not is_sign(index - 1, ".") and not (index > 0 and row[index - 1][1] == "function"):
++            nested(index + 2, match[index + 1])
++    return sorted(source.count("\n", 0, start) + 1 for start in hits)
++
++
++def files(workspace):
++    for root in POLICY["roots"]:
++        for directory, folders, entries in os.walk(os.path.join(workspace, root)):
++            folders[:] = [name for name in folders if name not in POLICY["skipDirectories"] and not os.path.islink(os.path.join(directory, name))]
++            for name in entries:
++                path = os.path.join(directory, name)
++                if re.search(r"\.(?:ts|mjs)\Z", name) and not re.search(r"\.(?:test|d)\.ts\Z", name) and not os.path.islink(path):
++                    yield os.path.relpath(path, workspace).replace(os.sep, "/"), path
++
++
++def cut(workspace):
++    out = {}
++    for name, path in files(workspace):
++        with open(path, encoding="utf-8", errors="replace") as handle:
++            found = findings(handle.read())
++        if found:
++            out[name] = len(found)
++    return dict(sorted(out.items(), key=lambda pair: pair[0].encode("utf-16-be")))
++
++
++if __name__ == "__main__":
++    if sys.argv[1] == "cases":
++        print(json.dumps([findings(case["source"]) for case in json.load(sys.stdin)["cases"]]))
++    elif sys.argv[1] == "lines":
++        for name, path in files(sys.argv[2]):
++            with open(path, encoding="utf-8", errors="replace") as handle:
++                text = handle.read()
++            for line in findings(text):
++                print(name, line)
++    else:
++        print(json.dumps(cut(sys.argv[2]), ensure_ascii=False))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..39e7e83462a1ca77b33904f3aed0b5165f2565ca
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🔣️.json
+@@ -0,0 +1,129 @@
++{
++ "version": 1,
++ "cases": [
++  {
++   "name": "a phrase as a value",
++   "source": "refuseBuildV1(\"failed\",\"a.b\",{reason:\"the disk is full\"});",
++   "lines": [
++    1
++   ]
++  },
++  {
++   "name": "a name and a number",
++   "source": "refuseBuildV1(\"failed\",\"a.b\",{path:\"a/b.ts\",count:3});",
++   "lines": []
++  },
++  {
++   "name": "a text with both languages",
++   "source": "sayBuildV1(\"a.b\",{reason:{en:\"the disk is full\",de:\"die Platte ist voll\"}});",
++   "lines": []
++  },
++  {
++   "name": "another message",
++   "source": "sayBuildV1(\"a.b\",{reason:renderBothV1(\"c.d\",{count:3})});",
++   "lines": []
++  },
++  {
++   "name": "a phrase inside another message is found once",
++   "source": "sayBuildV1(\"a.b\",{reason:renderBothV1(\"c.d\",{why:\"not here\"})});",
++   "lines": [
++    1
++   ]
++  },
++  {
++   "name": "the halves of a joined sentence",
++   "source": "text(connection,\"key\",{reason:\"admitted \"+count+\" times\"});",
++   "lines": [
++    1,
++    1
++   ]
++  },
++  {
++   "name": "a unit after a number",
++   "source": "text(connection,\"key\",{size:count+\" MB\"});",
++   "lines": []
++  },
++  {
++   "name": "both branches of a choice",
++   "source": "say(\n \"key\",{reason:late\n  ?\"it came late\"\n  :`only ${count} came`});",
++   "lines": [
++    3,
++    4
++   ]
++  },
++  {
++   "name": "a choice inside a template",
++   "source": "say(\"key\",{reason:`${late?\"far too late\":code}`});",
++   "lines": [
++    1
++   ]
++  },
++  {
++   "name": "a compared literal",
++   "source": "say(\"key\",{reason:kind===\"no child\"?code:name});",
++   "lines": []
++  },
++  {
++   "name": "an argument of an unrelated call",
++   "source": "say(\"key\",{paths:rows.join(\" and more \")});",
++   "lines": []
++  },
++  {
++   "name": "a converted phrase",
++   "source": "say(\"key\",{reason:String((gone?\"it is gone\":code))});",
++   "lines": [
++    1
++   ]
++  },
++  {
++   "name": "a value that is spread in",
++   "source": "say(\"key\",{path,...late?{reason:\"far too late\"}:{}});",
++   "lines": [
++    1
++   ]
++  },
++  {
++   "name": "a command line",
++   "source": "say(\"key\",{command:\"repo run build\"});",
++   "lines": []
++  },
++  {
++   "name": "a quoted name",
++   "source": "say(\"key\",{\"reason\":\"far too late\"});",
++   "lines": [
++    1
++   ]
++  },
++  {
++   "name": "a function that only declares its values",
++   "source": "function wantedTextV1(values={reason:\"far too late\"}){}",
++   "lines": []
++  },
++  {
++   "name": "a method of the same name",
++   "source": "port.say(\"key\",{reason:\"far too late\"});",
++   "lines": []
++  },
++  {
++   "name": "a comment and a pattern with quotes",
++   "source": "/* say(\"key\",{reason:\"far too late\"}) */ const quote=/[\"'`]/u; say(\"key\",{reason:\"far too late\"});",
++   "lines": [
++    1
++   ]
++  },
++  {
++   "name": "german words",
++   "source": "say(\"key\",{reason:\"viel zu spät\"});",
++   "lines": [
++    1
++   ]
++  },
++  {
++   "name": "both languages in one literal",
++   "source": "say(\"key\",{reason:\"it is gone / es ist weg\"});",
++   "lines": [
++    1
++   ]
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a0f6c22bc332baabf1ca555d405f8f5e806331e9
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧪️tests/🧩️text-arguments/🟦️.ts
+@@ -0,0 +1,45 @@
++import { expect, test } from "bun:test";
++import { spawnSync } from "node:child_process";
++import { existsSync } from "node:fs";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
++import Ajv from "ajv";
++import { testPythonV1 } from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
++import { TEXT_ARGUMENT_LEDGER_V1, readTextArgumentSourcesV1, textArgumentCountsV1, textArgumentFindingsV1, textArgumentLinesV1 } from "../../🧩️text-arguments/🟦️.ts";
++import schema from "../../🧩️text-arguments/🧬️schema/🔣️.json" with { type: "json" };
++import corpus from "./🔣️.json" with { type: "json" };
++
++/** 🧩️ Contract: what fills a placeholder of a message is a name, a number or a text in every language, never a fixed phrase, which would stand in English inside a German sentence.
++ * @see ../../🧩️text-arguments/🟦️.ts */
++const workspace = (() => { for (let at = import.meta.dir; ; at = dirname(at)) { if (existsSync(join(at, "bunfig.toml")) && existsSync(join(at, "nx.json"))) return at; if (dirname(at) === at) throw Error("workspace root not found"); } })();
++const python = (args: readonly string[], input?: string): unknown => {
++  const run = spawnSync(testPythonV1() ?? "python3", ["-I", fileURLToPath(new URL("./🐍️.py", import.meta.url)), ...args], { encoding: "utf8", input, maxBuffer: 1 << 28 });
++  if (run.status !== 0) throw new Error(`checker failed: ${run.stderr}`);
++  return JSON.parse(run.stdout);
++};
++
++test("the ledger satisfies the strict independent validator and its ceiling is its total", () => {
++  const ajv = new Ajv({ strict: true, allErrors: true });
++  expect(ajv.validate(schema, TEXT_ARGUMENT_LEDGER_V1), JSON.stringify(ajv.errors)).toBe(true);
++  expect(Object.values(TEXT_ARGUMENT_LEDGER_V1.files).reduce((sum, count) => sum + count, 0)).toBe(TEXT_ARGUMENT_LEDGER_V1.ceiling);
++});
++
++test("the implementation and the independent checker find in every corpus case exactly the lines it names", () => {
++  const other = python(["cases"], JSON.stringify(corpus)) as number[][];
++  corpus.cases.forEach((row, index) => {
++    expect([...textArgumentLinesV1(row.source)], row.name).toEqual(row.lines);
++    expect(other[index], `${row.name}, checker`).toEqual(row.lines);
++  });
++});
++
++test("a new phrase, a ledger that did not shrink and a grown ceiling are findings", () => {
++  expect(textArgumentFindingsV1({ "a.ts": 2 }, { ceiling: 1, files: { "a.ts": 1 } })).toEqual([{ rule: "phrase-argument", path: "a.ts", detail: "allowed=1 actual=2" }]);
++  expect(textArgumentFindingsV1({}, { ceiling: 1, files: { "a.ts": 1 } })).toEqual([{ rule: "allowance-stale", path: "a.ts", detail: "allowed=1 actual=0" }]);
++  expect(textArgumentFindingsV1({ "a.ts": 2 }, { ceiling: 1, files: { "a.ts": 2 } })).toEqual([{ rule: "ceiling-grown", path: "ledger", detail: "ceiling=1 total=2" }]);
++});
++
++test("the repository fills no fixed phrase into a message beyond the ledger, and the independent checker counts the same", () => {
++  const counts = textArgumentCountsV1(readTextArgumentSourcesV1(workspace));
++  expect(textArgumentFindingsV1(counts)).toEqual([]);
++  expect(python(["cut", workspace])).toEqual(counts);
++}, 120000);

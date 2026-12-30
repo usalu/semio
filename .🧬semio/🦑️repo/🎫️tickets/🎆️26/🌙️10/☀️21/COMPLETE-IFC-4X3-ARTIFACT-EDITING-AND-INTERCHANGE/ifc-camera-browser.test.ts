@@ -25,6 +25,7 @@ test("the IFC camera pans, fits, and accepts viewport keyboard commands", async 
     await page.locator("#sample").click();
     await page.locator("#entity").selectOption("16");
     const view = page.locator("#view"), pan = page.locator("#pan"), fit = page.locator("#fit");
+    await fit.click();
     const original = await frame(view);
     const drag = async () => {
       await view.scrollIntoViewIfNeeded();
@@ -49,6 +50,14 @@ test("the IFC camera pans, fits, and accepts viewport keyboard commands", async 
     expect(await frame(view)).toEqual(original);
     await page.keyboard.press("+");
     expect(await frame(view)).not.toEqual(original);
+    await pan.click();
+    await drag();
+    await fit.click();
+    const rotatedFit = await frame(view);
+    expect(rotatedFit).not.toEqual(original);
+    await view.focus();
+    await page.keyboard.press("Home");
+    expect(await frame(view)).toEqual(rotatedFit);
   } finally {
     await browser.close();
     await closeStaticSite(server);
@@ -65,6 +74,7 @@ test("the mobile IFC camera pinches and pans without changing product selection"
     await page.locator("#sample").click();
     const entity = page.locator("#entity"), view = page.locator("#view");
     await entity.selectOption("16");
+    await page.locator("#fit").click();
     await view.scrollIntoViewIfNeeded();
     const original = await frame(view);
     const box = (await view.boundingBox())!;

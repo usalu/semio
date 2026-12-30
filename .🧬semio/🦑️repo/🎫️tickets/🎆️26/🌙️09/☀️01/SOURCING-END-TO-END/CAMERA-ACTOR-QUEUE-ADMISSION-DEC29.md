@@ -1,0 +1,7 @@
+# Camera actor queue admission prerequisite
+
+The active actor mailbox is the mounted path from the React Shell to the Backbone worker. It queues actions before posting them, while the local capture owner currently exists only in tests. The active Details tree still lacks a capture-specific selected-photo control declaration; neither the mailbox nor worker exposes a dedicated host-origin camera input. The generic action path remains unsuitable as a capture authority.
+
+The mounted mailbox now checks the exact current worker, document entry and retained mailbox, then compares the request against the live mounted client, actor instance, document/space, verified surface and activation generation. It performs this at dequeue and again after synchronous witness subscribers, immediately before worker posting. A stale or failing check rejects with the existing definitely-unadmitted classification; no action or witness-cancel message is sent. This strengthens the actual production queue for a future capture lane but does not bind or transport a camera lease or revalidate its surface revision after queueing.
+
+The focused real-mailbox neutral fixture exercises retirement and client, actor, scope, surface and activation changes, plus retirement by a synchronous witness observer. It passed 2 tests and 25 assertions with an independent Ajv fixture check. Existing operation completion and source custody suites also passed (7 tests). No native build, browser or GPU run was performed.

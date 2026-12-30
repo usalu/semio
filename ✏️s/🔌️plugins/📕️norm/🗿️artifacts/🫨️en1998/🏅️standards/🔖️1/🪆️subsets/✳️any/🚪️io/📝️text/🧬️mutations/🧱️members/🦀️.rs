@@ -18,6 +18,7 @@ use semio_s_artifact_norm_en1998_mut_members::change_member_steel_section_class:
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_knowledge_level::ChangeAssessmentKnowledgeLevel;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_limit_state::ChangeAssessmentLimitState;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_supported_building_id::ChangeAssessmentSupportedBuildingId;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_source::ChangeAssessmentRetrofitSource;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_gamma_el::ChangeAssessmentGammaEl;
 use semio_s_artifact_norm_en1998_mut_members::change_member_fastener_diameter_mm::ChangeMemberFastenerDiameterMm;
 use semio_s_artifact_norm_en1998_mut_members::change_member_timber_thickness_mm::ChangeMemberTimberThicknessMm;
@@ -33,7 +34,9 @@ use semio_s_artifact_norm_en1998_mut_members::change_member_wall_storey_id::Chan
 use semio_s_artifact_norm_en1998_mut_members::change_member_wall_eff_height_m::ChangeMemberWallEffHeightM;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_demand_rad::ChangeAssessmentChordDemandRad;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_yield_rad::ChangeAssessmentChordYieldRad;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_yield_rad::ChangeAssessmentRetrofitYieldRad;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_chord_ult_rad::ChangeAssessmentChordUltRad;
+use semio_s_artifact_norm_en1998_mut_members::change_assessment_retrofit_ult_rad::ChangeAssessmentRetrofitUltRad;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_section_depth_m::ChangeAssessmentSectionDepthM;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_section_width_m::ChangeAssessmentSectionWidthM;
 use semio_s_artifact_norm_en1998_mut_members::change_assessment_eff_depth_m::ChangeAssessmentEffDepthM;
@@ -237,6 +240,17 @@ pub fn parse_change_assessment_supported_building_id(args: &Args) -> Result<Chan
     Ok(ChangeAssessmentSupportedBuildingId { id: dec_json(&arg("id")?)?, new_supported_building_id: dec_json(&arg("new-supported-building-id")?)? })
 }
 
+/// ✍️ Prints `change-assessment-retrofit-source` as an op-text line.
+pub fn print_change_assessment_retrofit_source(p: &ChangeAssessmentRetrofitSource) -> String {
+    format!("change-assessment-retrofit-source id={} new-retrofit-capacity-source={}", enc_json(&p.id), enc_json(&p.new_retrofit_capacity_source))
+}
+
+/// 📖 Parses the arguments of `change-assessment-retrofit-source`.
+pub fn parse_change_assessment_retrofit_source(args: &Args) -> Result<ChangeAssessmentRetrofitSource, String> {
+    let arg = |k: &str| required(args, "change-assessment-retrofit-source", k);
+    Ok(ChangeAssessmentRetrofitSource { id: dec_json(&arg("id")?)?, new_retrofit_capacity_source: dec_json(&arg("new-retrofit-capacity-source")?)? })
+}
+
 /// ✍️ Prints `change-assessment-gamma-el` as an op-text line.
 pub fn print_change_assessment_gamma_el(p: &ChangeAssessmentGammaEl) -> String {
     format!("change-assessment-gamma-el id={} new-gamma-el={}", enc_json(&p.id), enc_json(&p.new_gamma_el))
@@ -402,6 +416,17 @@ pub fn parse_change_assessment_chord_yield_rad(args: &Args) -> Result<ChangeAsse
     Ok(ChangeAssessmentChordYieldRad { id: dec_json(&arg("id")?)?, new_chord_rotation_yield_rad: dec_json(&arg("new-chord-rotation-yield-rad")?)? })
 }
 
+/// ✍️ Prints `change-assessment-retrofit-yield-rad` as an op-text line.
+pub fn print_change_assessment_retrofit_yield_rad(p: &ChangeAssessmentRetrofitYieldRad) -> String {
+    format!("change-assessment-retrofit-yield-rad id={} new-retrofit-chord-rotation-yield-rad={}", enc_json(&p.id), enc_json(&p.new_retrofit_chord_rotation_yield_rad))
+}
+
+/// 📖 Parses the arguments of `change-assessment-retrofit-yield-rad`.
+pub fn parse_change_assessment_retrofit_yield_rad(args: &Args) -> Result<ChangeAssessmentRetrofitYieldRad, String> {
+    let arg = |k: &str| required(args, "change-assessment-retrofit-yield-rad", k);
+    Ok(ChangeAssessmentRetrofitYieldRad { id: dec_json(&arg("id")?)?, new_retrofit_chord_rotation_yield_rad: dec_json(&arg("new-retrofit-chord-rotation-yield-rad")?)? })
+}
+
 /// ✍️ Prints `change-assessment-chord-ult-rad` as an op-text line.
 pub fn print_change_assessment_chord_ult_rad(p: &ChangeAssessmentChordUltRad) -> String {
     format!("change-assessment-chord-ult-rad id={} new-chord-rotation-ultimate-rad={}", enc_json(&p.id), enc_json(&p.new_chord_rotation_ultimate_rad))
@@ -411,6 +436,17 @@ pub fn print_change_assessment_chord_ult_rad(p: &ChangeAssessmentChordUltRad) ->
 pub fn parse_change_assessment_chord_ult_rad(args: &Args) -> Result<ChangeAssessmentChordUltRad, String> {
     let arg = |k: &str| required(args, "change-assessment-chord-ult-rad", k);
     Ok(ChangeAssessmentChordUltRad { id: dec_json(&arg("id")?)?, new_chord_rotation_ultimate_rad: dec_json(&arg("new-chord-rotation-ultimate-rad")?)? })
+}
+
+/// ✍️ Prints `change-assessment-retrofit-ult-rad` as an op-text line.
+pub fn print_change_assessment_retrofit_ult_rad(p: &ChangeAssessmentRetrofitUltRad) -> String {
+    format!("change-assessment-retrofit-ult-rad id={} new-retrofit-chord-rotation-ultimate-rad={}", enc_json(&p.id), enc_json(&p.new_retrofit_chord_rotation_ultimate_rad))
+}
+
+/// 📖 Parses the arguments of `change-assessment-retrofit-ult-rad`.
+pub fn parse_change_assessment_retrofit_ult_rad(args: &Args) -> Result<ChangeAssessmentRetrofitUltRad, String> {
+    let arg = |k: &str| required(args, "change-assessment-retrofit-ult-rad", k);
+    Ok(ChangeAssessmentRetrofitUltRad { id: dec_json(&arg("id")?)?, new_retrofit_chord_rotation_ultimate_rad: dec_json(&arg("new-retrofit-chord-rotation-ultimate-rad")?)? })
 }
 
 /// ✍️ Prints `change-assessment-section-depth-m` as an op-text line.

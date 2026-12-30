@@ -1,0 +1,17 @@
+{
+  "original": "tetra",
+  "copy": "tetra-copy",
+  "title": "Tetra",
+  "schema": "s.block.5d",
+  "checkpoint": [
+    83,
+    69,
+    77,
+    73,
+    79
+  ],
+  "byteSize": 150013,
+  "modulo": 251,
+  "weight": 37,
+  "references": 4
+}

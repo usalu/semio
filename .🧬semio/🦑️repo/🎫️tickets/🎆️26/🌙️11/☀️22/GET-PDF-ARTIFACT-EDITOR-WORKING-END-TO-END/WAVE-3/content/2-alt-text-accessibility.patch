@@ -1,0 +1,760 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+index 91f6255..38bdeda 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+@@ -12,6 +12,7 @@ pub fn edit_from_action(action: &str, args: Option<&semio_framework_value::DslVa
+     let object_id = || req_text(args, "object");
+     let text_value = || req_text(args, "text");
+     let (page, object, text, extra, x, y, width, height, red, green, blue) = match action {
++        "set-alt-text" => (None, object_id()?, text_arg(args, "text"), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         SHOW_PAGE_RANGE => {
+             let mut fields = serde_json::Map::new();
+             for key in ["y", "height", "revision"] { fields.insert(key.into(), json!(req_num(args, key)?)); }
+@@ -225,6 +226,9 @@ pub fn apply_payload(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Res
+         "set-page-rotation" => set_page_rotation(snapshot, page, x),
+         "set-page-box" => set_page_box(snapshot, page, &object, x, y, width, height),
+         "set-page-user-unit" => set_page_user_unit(snapshot, page, x),
++        "set-alt-text" => ElementKey::decode(&object).and_then(|key| with_alternative(snapshot, &key, text.trim()))
++            .map(|(id, value)| vec![PdfMutation::SetObjectValue(SetObjectValue { id, value, index: None, admitted_stream_roles: None })])
++            .ok_or_else(|| fault("the figure is no longer in the structure tree")),
+         "set-language" => Ok(vec![PdfMutation::SetLanguage(SetLanguage { language: none_if_empty(&text) })]),
+         "set-page-layout" => Ok(vec![PdfMutation::SetPageLayout(SetPageLayout { layout: page_layout(&text)? })]),
+         "set-page-mode" => Ok(vec![PdfMutation::SetPageMode(SetPageMode { mode: page_mode(&text)? })]),
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/♿️accessibility/🏷️structure/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/♿️accessibility/🏷️structure/🦀️.rs
+new file mode 100644
+index 0000000..e3a493a
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/♿️accessibility/🏷️structure/🦀️.rs
+@@ -0,0 +1,254 @@
++//! 🏷️ Reading and editing the structure tree of a tagged PDF: figures with their alternative text, and a change that touches the `Alt` entry only, so the tree stays valid.
++//! [Tagged PDF](https://pdfa.org/resource/iso-32000-2/)
++
++use super::*;
++use std::collections::{HashMap, HashSet};
++
++/// 🛑️ The most structure nodes one reading visits.
++const MAXIMUM_NODES: usize = 20_000;
++/// 🖼️ The standard structure types that need alternative text.
++const FIGURES: [&str; 2] = ["Figure", "Formula"];
++
++/// 🔑️ Where a structure element is stored: an indirect object, then the `K` positions down to an inline element.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ElementKey {
++    pub object: ObjRef,
++    pub path: Vec<usize>,
++}
++
++impl ElementKey {
++    pub fn encode(&self) -> String {
++        std::iter::once(format!("{}-{}", self.object.num, self.object.gen)).chain(self.path.iter().map(usize::to_string)).collect::<Vec<_>>().join(".")
++    }
++
++    pub fn decode(text: &str) -> Option<Self> {
++        let mut parts = text.split('.');
++        let (num, generation) = parts.next()?.split_once('-')?;
++        Some(Self { object: ObjRef { num: num.parse().ok()?, gen: generation.parse().ok()? }, path: parts.map(|part| part.parse().ok()).collect::<Option<_>>()? })
++    }
++}
++
++/// 🖼️ One figure element: its role, its alternative text, the page it is on and the marked content it covers there.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Figure {
++    pub key: ElementKey,
++    pub role: String,
++    pub alternative: Option<String>,
++    pub page: Option<usize>,
++    pub marked: Vec<i64>,
++}
++
++fn entry<'a>(entries: &'a [PdfDictEntry], key: &str) -> Option<&'a PdfObject> {
++    entries.iter().find(|entry| entry.key == key).map(|entry| &entry.value)
++}
++
++fn dictionary(value: &PdfObject) -> Option<&[PdfDictEntry]> {
++    match value {
++        PdfObject::Dict(entries) | PdfObject::Stream { dict: entries, .. } => Some(entries),
++        _ => None,
++    }
++}
++
++fn name(value: Option<&PdfObject>) -> Option<&str> {
++    match value {
++        Some(PdfObject::Name(name)) => Some(name),
++        _ => None,
++    }
++}
++
++/// 🔤️ A PDF text string: UTF-16BE or UTF-8 after their byte order marks, else one character per byte.
++fn text(value: Option<&PdfObject>) -> Option<String> {
++    match value? {
++        PdfObject::Text(text) => Some(text.clone()),
++        PdfObject::Str(bytes) => Some(match bytes.as_slice() {
++            [0xFE, 0xFF, rest @ ..] => String::from_utf16_lossy(&rest.chunks_exact(2).map(|pair| u16::from_be_bytes([pair[0], pair[1]])).collect::<Vec<_>>()),
++            [0xEF, 0xBB, 0xBF, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
++            bytes => bytes.iter().map(|byte| char::from(*byte)).collect(),
++        }),
++        _ => None,
++    }
++}
++
++struct Graph<'a> {
++    objects: HashMap<(u64, u64), &'a PdfObject>,
++}
++
++impl<'a> Graph<'a> {
++    fn new(snapshot: &'a PdfSnapshot) -> Self {
++        Self { objects: snapshot.objects.iter().map(|object| ((u64::from(object.id.num), u64::from(object.id.gen)), &object.value)).collect() }
++    }
++
++    fn get(&self, reference: ObjRef) -> Option<&'a PdfObject> {
++        self.objects.get(&(u64::from(reference.num), u64::from(reference.gen))).copied()
++    }
++
++    fn resolve(&self, value: &'a PdfObject) -> Option<&'a PdfObject> {
++        match value {
++            PdfObject::Ref(reference) => self.get(*reference),
++            value => Some(value),
++        }
++    }
++}
++
++/// 🌳️ The structure tree root dictionary of the catalog, with the object holding it when it is indirect.
++fn root<'a>(snapshot: &'a PdfSnapshot, graph: &Graph<'a>) -> Option<(Option<ObjRef>, &'a [PdfDictEntry])> {
++    match entry(&snapshot.catalog_extra, "StructTreeRoot")? {
++        PdfObject::Ref(reference) => Some((Some(*reference), dictionary(graph.get(*reference)?)?)),
++        value => Some((None, dictionary(value)?)),
++    }
++}
++
++/// 🌲️ Whether the document has a structure tree with at least one element.
++pub fn is_tagged(snapshot: &PdfSnapshot) -> bool {
++    let graph = Graph::new(snapshot);
++    root(snapshot, &graph).and_then(|(_, root)| entry(root, "K")).and_then(|kids| graph.resolve(kids)).is_some_and(|kids| !matches!(kids, PdfObject::Array(items) if items.is_empty()))
++}
++
++/// 📄️ The page index of every page object: by its `StructParents` key where the page still carries it, else by its place in the page tree.
++fn page_indices(snapshot: &PdfSnapshot, graph: &Graph<'_>) -> HashMap<(u64, u64), usize> {
++    let top = snapshot.objects.iter().find(|object| dictionary(&object.value).is_some_and(|entries| name(entry(entries, "Type")) == Some("Pages") && entry(entries, "Parent").is_none()));
++    let mut pages = HashMap::new();
++    let mut open: Vec<ObjRef> = top.map(|object| object.id).into_iter().collect();
++    let (mut seen, mut position) = (HashSet::new(), 0);
++    while let Some(reference) = open.pop() {
++        if !seen.insert((u64::from(reference.num), u64::from(reference.gen))) { continue; }
++        let Some(entries) = graph.get(reference).and_then(dictionary) else { continue };
++        if let Some(PdfObject::Array(kids)) = entry(entries, "Kids").and_then(|kids| graph.resolve(kids)) {
++            open.extend(kids.iter().rev().filter_map(|kid| match kid { PdfObject::Ref(reference) => Some(*reference), _ => None }));
++            continue;
++        }
++        let kept = match entry(entries, "StructParents") {
++            Some(PdfObject::Int(key)) => snapshot.pages.iter().position(|page| page.struct_parents.is_some_and(|own| i64::from(own) == *key)),
++            _ => None,
++        };
++        pages.insert((u64::from(reference.num), u64::from(reference.gen)), kept.unwrap_or(position));
++        position += 1;
++    }
++    pages
++}
++
++struct Walk<'a> {
++    graph: Graph<'a>,
++    roles: HashMap<&'a str, &'a str>,
++    pages: HashMap<(u64, u64), usize>,
++    seen: HashSet<(u64, u64)>,
++    visited: usize,
++    figures: Vec<Figure>,
++}
++
++impl<'a> Walk<'a> {
++    fn page_of(&self, entries: &[PdfDictEntry], inherited: Option<usize>) -> Option<usize> {
++        match entry(entries, "Pg") {
++            Some(PdfObject::Ref(reference)) => self.pages.get(&(u64::from(reference.num), u64::from(reference.gen))).copied(),
++            _ => inherited,
++        }
++    }
++
++    /// 🚶️ Visits the value of one `K`; `owner` addresses the element holding it when that element is stored in an object.
++    fn kids(&mut self, value: &'a PdfObject, owner: Option<&ElementKey>, page: Option<usize>, figure: Option<usize>) {
++        let resolved = self.graph.resolve(value);
++        let items: Vec<&'a PdfObject> = match resolved {
++            Some(PdfObject::Array(items)) => items.iter().collect(),
++            _ => vec![value],
++        };
++        for (position, item) in items.into_iter().enumerate() {
++            self.visited += 1;
++            if self.visited > MAXIMUM_NODES { return; }
++            let key = match item {
++                PdfObject::Ref(reference) => {
++                    if !self.seen.insert((u64::from(reference.num), u64::from(reference.gen))) { continue; }
++                    Some(ElementKey { object: *reference, path: Vec::new() })
++                }
++                _ => owner.map(|owner| {
++                    let mut path = owner.path.clone();
++                    path.push(position);
++                    ElementKey { object: owner.object, path }
++                }),
++            };
++            let Some(resolved) = self.graph.resolve(item) else { continue };
++            match resolved {
++                PdfObject::Int(marked) => {
++                    if let Some(figure) = figure {
++                        self.figures[figure].page = self.figures[figure].page.or(page);
++                        self.figures[figure].marked.push(*marked);
++                    }
++                }
++                value => {
++                    let Some(entries) = dictionary(value) else { continue };
++                    let own_page = self.page_of(entries, page);
++                    match (name(entry(entries, "Type")), name(entry(entries, "S"))) {
++                        (Some("MCR"), _) => {
++                            if let (Some(figure), Some(PdfObject::Int(marked))) = (figure, entry(entries, "MCID")) {
++                                self.figures[figure].page = self.figures[figure].page.or(own_page);
++                                self.figures[figure].marked.push(*marked);
++                            }
++                        }
++                        (Some("OBJR"), _) | (_, None) => {}
++                        (_, Some(raw)) => {
++                            let role = self.roles.get(raw).copied().unwrap_or(raw);
++                            let mut inside = figure;
++                            if FIGURES.contains(&role) {
++                                if let Some(key) = key.clone() {
++                                    self.figures.push(Figure { key, role: role.to_string(), alternative: text(entry(entries, "Alt")), page: own_page, marked: Vec::new() });
++                                    inside = Some(self.figures.len() - 1);
++                                }
++                            }
++                            if let Some(kids) = entry(entries, "K") {
++                                self.kids(kids, key.as_ref(), own_page, inside);
++                            }
++                        }
++                    }
++                }
++            }
++        }
++    }
++}
++
++/// 🖼️ Every figure of the structure tree in reading order.
++pub fn figures(snapshot: &PdfSnapshot) -> Vec<Figure> {
++    let graph = Graph::new(snapshot);
++    let Some((holder, top)) = root(snapshot, &graph) else { return Vec::new() };
++    let pages = page_indices(snapshot, &graph);
++    let mut roles = HashMap::new();
++    if let Some(entries) = entry(top, "RoleMap").and_then(|map| graph.resolve(map)).and_then(dictionary) {
++        roles.extend(entries.iter().filter_map(|entry| name(Some(&entry.value)).map(|role| (entry.key.as_str(), role))));
++    }
++    let mut walk = Walk { graph, roles, pages, seen: HashSet::new(), visited: 0, figures: Vec::new() };
++    if let Some(kids) = entry(top, "K") {
++        let owner = holder.map(|object| ElementKey { object, path: Vec::new() });
++        walk.kids(kids, owner.as_ref(), None, None);
++    }
++    walk.figures
++}
++
++fn replaced(value: &PdfObject, path: &[usize], alternative: &str) -> Option<PdfObject> {
++    let PdfObject::Dict(entries) = value else { return None };
++    let mut entries = entries.clone();
++    match path.split_first() {
++        None => {
++            name(entry(&entries, "S"))?;
++            entries.retain(|entry| entry.key != "Alt");
++            if !alternative.is_empty() {
++                entries.push(PdfDictEntry::new("Alt", PdfObject::Text(alternative.to_string())));
++            }
++        }
++        Some((position, rest)) => {
++            let kids = entries.iter_mut().find(|entry| entry.key == "K")?;
++            match &mut kids.value {
++                PdfObject::Array(items) => {
++                    let item = items.get_mut(*position)?;
++                    *item = replaced(item, rest, alternative)?;
++                }
++                single if *position == 0 => *single = replaced(single, rest, alternative)?,
++                _ => return None,
++            }
++        }
++    }
++    Some(PdfObject::Dict(entries))
++}
++
++/// ✏️ The object to store so that the element at `key` reads `alternative` (none when empty); `None` when no element is there.
++pub fn with_alternative(snapshot: &PdfSnapshot, key: &ElementKey, alternative: &str) -> Option<(ObjRef, PdfObject)> {
++    let graph = Graph::new(snapshot);
++    Some((key.object, replaced(graph.get(key.object)?, &key.path, alternative)?))
++}
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/♿️accessibility/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/♿️accessibility/🦀️.rs
+new file mode 100644
+index 0000000..ebec0fb
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/♿️accessibility/🦀️.rs
+@@ -0,0 +1,59 @@
++//! ♿️ What an accessibility check reads from a document: title, language, tagging, figures and the marked content an operator stands in.
++//! [PDF/UA](https://pdfa.org/resource/pdfua-in-a-nutshell/)
++
++use super::*;
++use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfDictEntry, PdfObject, PdfOp, PdfPage, PdfProgram, PdfPropertyList};
++
++#[path = "🏷️structure/🦀️.rs"]
++mod structure;
++pub use self::structure::*;
++
++//#region ♿️Accessibility
++/// 🩺️ The findings of one document.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct AccessibilityReview {
++    pub untitled: bool,
++    pub without_language: bool,
++    pub untagged: bool,
++    pub figures: Vec<Figure>,
++}
++
++pub fn accessibility_review(snapshot: &PdfSnapshot) -> AccessibilityReview {
++    let blank = |value: &Option<String>| value.as_deref().is_none_or(|value| value.trim().is_empty());
++    AccessibilityReview {
++        untitled: blank(&snapshot.info.title),
++        without_language: blank(&snapshot.language),
++        untagged: !is_tagged(snapshot) || !snapshot.mark_info.as_ref().is_some_and(|mark| mark.marked),
++        figures: figures(snapshot),
++    }
++}
++
++/// 🔖️ The marked content an operator stands in.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum MarkedContent {
++    Identified(i64),
++    Artifact,
++    Unmarked,
++}
++
++/// 🔎️ The innermost identified or artifact sequence around the operator at `operator` of `page`.
++pub fn marked_content_at(page: &PdfPage, operator: usize) -> MarkedContent {
++    let mut open: Vec<MarkedContent> = Vec::new();
++    for op in page.content.iter().take(operator) {
++        match op {
++            PdfOp::BeginMarkedContent { tag } => open.push(if tag == "Artifact" { MarkedContent::Artifact } else { MarkedContent::Unmarked }),
++            PdfOp::BeginMarkedContentWithProperties { tag, properties } => open.push(match properties {
++                _ if tag == "Artifact" => MarkedContent::Artifact,
++                PdfPropertyList::Inline { entries } => entries.iter().find_map(|entry| match (entry.key.as_str(), &entry.value) {
++                    ("MCID", PdfObject::Int(identifier)) => Some(MarkedContent::Identified(*identifier)),
++                    _ => None,
++                }).unwrap_or(MarkedContent::Unmarked),
++                PdfPropertyList::Named { .. } => MarkedContent::Unmarked,
++            }),
++            PdfOp::EndMarkedContent => { open.pop(); }
++            _ => {}
++        }
++    }
++    open.into_iter().rev().find(|content| *content != MarkedContent::Unmarked).unwrap_or(MarkedContent::Unmarked)
++}
++//#endregion ♿️Accessibility
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
+index 39187a5..26165bb 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
+@@ -34,6 +34,10 @@ pub use self::tools::*;
+ mod compare;
+ pub use self::compare::*;
+ 
++#[path = "♿️accessibility/🦀️.rs"]
++mod accessibility;
++pub use self::accessibility::*;
++
+ #[path = "📖️spread/🦀️.rs"]
+ mod spread;
+ pub use self::spread::*;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
+index 659a419..f3d886b 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
+@@ -14,6 +14,8 @@ pub const ATTACHMENTS_BODY_KEY: &str = "pdf.attachments";
+ const OUTLINE_MAXIMUM_ENTRIES: usize = 4096;
+ pub const COMPARE_WINDOW_KIND_ID: &str = "pdf.compare";
+ pub const COMPARE_BODY_KEY: &str = "pdf.compare";
++pub const ACCESSIBILITY_WINDOW_KIND_ID: &str = "pdf.accessibility";
++pub const ACCESSIBILITY_BODY_KEY: &str = "pdf.accessibility";
+ 
+ #[path = "../🔏️signatures/🦀️.rs"]
+ mod signatures;
+@@ -57,6 +59,11 @@ pub fn compare_window_definition() -> WindowKindDefinition {
+     WindowKindDefinition { actions: view_action_definitions_of(&["show-comparison", "go-to-change"]), ..panel_definition(COMPARE_WINDOW_KIND_ID, LocalizedLabel::native("Compare", "Vergleich"), "file-text") }
+ }
+ 
++/// ♿️ The accessibility check window.
++pub fn accessibility_window_definition() -> WindowKindDefinition {
++    WindowKindDefinition { actions: view_action_definitions_of(&["go-to-page"]), ..panel_definition(ACCESSIBILITY_WINDOW_KIND_ID, LocalizedLabel::native("Accessibility", "Barrierefreiheit"), "file-text") }
++}
++
+ fn error(code: &'static str) -> PluginAssemblyError {
+     PluginAssemblyError::new(code, "pdf panel admission failed")
+ }
+@@ -264,3 +271,71 @@ pub fn render_compare(comparison: &str, windows: &TreeWindows<'_>, controller_id
+     }
+     tree("pdf-compare", sections)
+ }
++
++/// 🔢️ The pages with images that no figure covers and that are not marked as decoration, each with their count.
++pub fn uncovered_images(snapshot: &PdfSnapshot, figures: &[Figure]) -> Vec<(usize, usize)> {
++    let mut metrics = FontMeasurements::new(snapshot);
++    snapshot.pages.iter().enumerate().filter_map(|(index, page)| {
++        let uncovered = page_objects(snapshot, index, page, &mut metrics).into_iter().filter(|object| object.kind == ObjectKind::Image).filter(|object| match marked_content_at(page, object.end) {
++            MarkedContent::Identified(identifier) => !figures.iter().any(|figure| figure.page == Some(index) && figure.marked.contains(&identifier)),
++            MarkedContent::Artifact => false,
++            MarkedContent::Unmarked => true,
++        }).count();
++        (uncovered > 0).then_some((index, uncovered))
++    }).collect()
++}
++
++/// ♿️ The accessibility window: the title and language, what is missing, and the alternative text of every figure.
++pub fn render_accessibility(snapshot: &PdfSnapshot, windows: &TreeWindows<'_>, controller_id: &str, editable: bool, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    let label = |en: &'static str, de: &'static str| pick_label(locale, en, de);
++    let review = accessibility_review(snapshot);
++    let title = snapshot.info.title.as_deref().unwrap_or("");
++    let language = snapshot.language.as_deref().unwrap_or("");
++    let mut document = Vec::new();
++    if editable {
++        document.push(input_row("pdf-accessibility-title", label("Title", "Titel"), title, controller_id, "set-info-field", arguments(&[("object", "title")], &[])?)?);
++        document.push(input_row("pdf-accessibility-language", label("Language (e.g. en-GB)", "Sprache (z. B. de-DE)"), language, controller_id, "set-language", arguments(&[], &[])?)?);
++    } else {
++        document.push(plain("pdf-accessibility-title", &format!("{}: {title}", label("Title", "Titel")))?);
++        document.push(plain("pdf-accessibility-language", &format!("{}: {language}", label("Language", "Sprache")))?);
++    }
++    let mut findings = Vec::new();
++    if review.untitled { findings.push(plain("pdf-accessibility-untitled", label("The document has no title.", "Das Dokument hat keinen Titel."))?); }
++    if review.without_language { findings.push(plain("pdf-accessibility-unspoken", label("The document names no language.", "Das Dokument nennt keine Sprache."))?); }
++    if review.untagged { findings.push(plain("pdf-accessibility-untagged", label("The document is not tagged: screen readers cannot tell its structure.", "Das Dokument ist nicht getaggt: Vorleseprogramme erkennen seinen Aufbau nicht."))?); }
++    let silent = review.figures.iter().filter(|figure| figure.alternative.as_deref().is_none_or(str::is_empty)).count();
++    if silent > 0 { findings.push(plain("pdf-accessibility-silent", &format!("{}: {silent}", label("Figures without alternative text", "Abbildungen ohne Alternativtext")))?); }
++    for (page, count) in uncovered_images(snapshot, &review.figures).into_iter().take(64) {
++        findings.push(item(&format!("pdf-accessibility-images-{page}"), &format!("{} {}: {count}", label("Images without a figure tag on page", "Bilder ohne Abbildungs-Tag auf Seite"), page + 1), controller_id, "go-to-page", arguments(&[], &[("page", (page + 1) as f64)])?)?);
++    }
++    if findings.is_empty() {
++        findings.push(plain("pdf-accessibility-fine", label("No problems found by these checks.", "Diese Prüfungen haben keine Probleme gefunden."))?);
++    }
++    let mut sections = vec![
++        section("pdf-accessibility-document", label("Document", "Dokument"), document)?,
++        section("pdf-accessibility-findings", label("Findings", "Befunde"), findings)?,
++    ];
++    if !review.figures.is_empty() {
++        sections.push(tree_window_indexed_section(windows, "pdf-accessibility-figures", ui::Label(UiText::clipped(label("Figures", "Abbildungen"))), true, review.figures.len(), |index| {
++            let figure = &review.figures[index];
++            let id = format!("pdf-accessibility-figure-{index}");
++            let name = match figure.page {
++                Some(page) => format!("{} {}, {} {}", label("Figure", "Abbildung"), index + 1, label("page", "Seite"), page + 1),
++                None => format!("{} {}", label("Figure", "Abbildung"), index + 1),
++            };
++            let alternative = figure.alternative.as_deref().unwrap_or("");
++            let mut row = semio_ui_contract::tree_item(ui::Label(UiText::clipped(&name))).try_id(&id).map_err(|_| error("pdf.panel.item-id"))?.default_open(true);
++            let field = if editable {
++                input_row(&format!("{id}-alternative"), label("Alternative text", "Alternativtext"), alternative, controller_id, "set-alt-text", arguments(&[("object", &figure.key.encode())], &[])?)?
++            } else {
++                plain(&format!("{id}-alternative"), &format!("{}: {alternative}", label("Alternative text", "Alternativtext")))?
++            };
++            row = row.try_child(field).map_err(|_| error("pdf.panel.child"))?;
++            if let Some(page) = figure.page {
++                row = row.try_child(item(&format!("{id}-show"), label("Show page", "Seite anzeigen"), controller_id, "go-to-page", arguments(&[], &[("page", (page + 1) as f64)])?)?).map_err(|_| error("pdf.panel.child"))?;
++            }
++            row.try_build().map_err(|_| error("pdf.panel.item"))
++        })?);
++    }
++    tree("pdf-accessibility", sections)
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs
+index 6261c49..a43cb15 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs
+@@ -5,7 +5,7 @@
+ //! shows that selection's own fields and commits them through the same page actions. Raw fields that
+ //! have no page geometry stay on the snapshot details window.
+ 
+-use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{insert_page::InsertPage, move_page::MovePage, remove_catalog_entry::RemoveCatalogEntry, remove_embedded_file::RemoveEmbeddedFile, remove_named_destination::RemoveNamedDestination, remove_page::RemovePage, remove_trailer_entry::RemoveTrailerEntry, set_catalog_entry::SetCatalogEntry, set_trailer_entry::SetTrailerEntry, set_info::SetInfo, set_language::SetLanguage, set_page_layout::SetPageLayout, set_page_media_box::SetPageMediaBox, set_page_mode::SetPageMode, PdfMutation};
++use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{insert_page::InsertPage, move_page::MovePage, remove_catalog_entry::RemoveCatalogEntry, set_object_value::SetObjectValue, remove_embedded_file::RemoveEmbeddedFile, remove_named_destination::RemoveNamedDestination, remove_page::RemovePage, remove_trailer_entry::RemoveTrailerEntry, set_catalog_entry::SetCatalogEntry, set_trailer_entry::SetTrailerEntry, set_info::SetInfo, set_language::SetLanguage, set_page_layout::SetPageLayout, set_page_media_box::SetPageMediaBox, set_page_mode::SetPageMode, PdfMutation};
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfPage;
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
+ use semio_plugin::Fault;
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/♿️accessibility.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/♿️accessibility.rs
+new file mode 100644
+index 0000000..1baebfc
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/♿️accessibility.rs
+@@ -0,0 +1,31 @@
++//! ♿️ The structure tree reading and editing against the language-agnostic fixture, which `📜️oracle.mjs` validates with pdf.js.
++
++use crate::editor::page::*;
++use crate::standards::v1_7::subsets::base::io::export::encode_pdf;
++use crate::standards::v1_7::subsets::base::io::import::decode_pdf;
++use crate::standards::v1_7::subsets::base::io::mutation_bridge::apply_pdf_mutation;
++use serde_json::{json, Value};
++
++const FIXTURE: &str = include_str!("../../../../🧪️tests/🧫️fixtures/♿️accessibility/🔣️.json");
++const PDF: &[u8] = include_bytes!("../../../../🧪️tests/🧫️fixtures/♿️accessibility/📄️tagged.pdf");
++
++fn listed(snapshot: &crate::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot) -> Value {
++    json!(accessibility_review(snapshot).figures.iter().map(|figure| json!({ "key": figure.key.encode(), "role": figure.role, "alternative": figure.alternative, "page": figure.page, "marked": figure.marked })).collect::<Vec<_>>())
++}
++
++#[test]
++fn figures_are_read_and_an_edited_alternative_text_survives_a_save() {
++    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
++    let mut snapshot = decode_pdf(PDF).unwrap();
++    let review = accessibility_review(&snapshot);
++    assert_eq!((review.untitled, review.without_language, review.untagged), (true, false, false));
++    assert_eq!(listed(&snapshot), fixture["figures"]);
++    let edit = &fixture["edit"];
++    let payload = json!({ "object": edit["key"], "text": edit["alternative"] }).to_string();
++    for mutation in apply_payload(&snapshot, "set-alt-text", &payload).unwrap() { apply_pdf_mutation(&mut snapshot, &mutation); }
++    let reopened = decode_pdf(&encode_pdf(&snapshot).unwrap()).unwrap();
++    let figures = accessibility_review(&reopened).figures;
++    assert_eq!(figures.len(), 3);
++    assert_eq!(figures[1].alternative.as_deref(), edit["alternative"].as_str());
++    assert_eq!(figures[0].alternative.as_deref(), Some("A red square"));
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+index b7b547f..63d5cff 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+@@ -2685,3 +2685,6 @@ mod font_file;
+ 
+ #[path = "🆚️compare.rs"]
+ mod compare;
++
++#[path = "♿️accessibility.rs"]
++mod accessibility;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
+index 4aeb8ae..f932026 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
+@@ -63,6 +63,7 @@ const PAGE_ACTIONS: &[&str] = &[
+     "go-to-change",
+     "compare-pick",
+     "compare-document",
++    "set-alt-text",
+     "font-pick",
+     "embed-font",
+     "extract-pages",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+index 11eddb7..379ec5b 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -200,6 +200,7 @@ fn edit_command_declarations() -> Vec<CommandDefinition> {
+         action("set-page-rotation", "Set Page Rotation", "Seitendrehung setzen", vec![page(), x()]),
+         action("set-page-box", "Set Page Box", "Seitenbox setzen", vec![page(), text(), x(), y(), width(), height()]),
+         action("set-page-user-unit", "Set Page User Unit", "Seiteneinheit setzen", vec![page(), x()]),
++        action("set-alt-text", "Set Alternative Text", "Alternativtext setzen", vec![object(), ActionArgDef::text("text", LocalizedLabel::native("Alternative Text", "Alternativtext")).min_length(0).required()]),
+         action("set-language", "Set Language", "Sprache setzen", vec![ActionArgDef::text("text", LocalizedLabel::native("Language", "Sprache")).min_length(0).required()]),
+         action("set-page-layout", "Set Page Layout", "Seitenlayout setzen", vec![ActionArgDef::text("text", LocalizedLabel::native("Layout", "Layout")).min_length(0).required()]),
+         action("set-page-mode", "Set Page Mode", "Seitenmodus setzen", vec![ActionArgDef::text("text", LocalizedLabel::native("Mode", "Modus")).min_length(0).required()]),
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+index 29e3230..140f203 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+@@ -101,7 +101,7 @@ impl protocol::OpBinary for Pdf17EditorCommand {
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ //#endregion 🔖️OpCodec
+ //#endregion 🔖️Command
+ 
+@@ -404,7 +404,7 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for Pdf17Ed
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: Pdf17Editor,
+-    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+@@ -439,6 +439,7 @@ pub fn create_pdf17_editor() -> semio_plugin::AppDefinition {
+     let builder = builder.window_kind_def(crate::editor::page::thumbnails_window_definition());
+     let builder = builder.window_kind_def(crate::editor::page::comments_window_definition());
+     let builder = builder.window_kind_def(crate::editor::page::compare_window_definition());
++    let builder = builder.window_kind_def(crate::editor::page::accessibility_window_definition());
+     let builder = builder.window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition()).window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_source_window_definition());
+     let builder = crate::editor::page::navigation_windows_with(builder);
+     let builder = builder.default_layout(crate::editor::page::document_layout(main::WINDOW_KIND_ID)).named_layout(crate::editor::page::tablet_layout(main::WINDOW_KIND_ID));
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+index 4597f0d..0d5bc2b 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+@@ -81,7 +81,7 @@ impl protocol::OpBinary for $command {
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ 
+ semio_s_artifact_stdio_pdf_view_lane::view_native!($command);
+ 
+@@ -298,7 +298,7 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for $editor
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: $editor,
+-    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+index d7fe9ab..bd093d2 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+@@ -590,6 +590,7 @@ pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision:
+         page::LAYERS_BODY_KEY => page::render_layers(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, &transient.map(view_state).unwrap_or_default().layers, true, locale),
+         page::SIGNATURES_BODY_KEY => page::render_signatures(snapshot, locale),
+         page::COMPARE_BODY_KEY => page::render_compare(&transient.map(view_state).unwrap_or_default().comparison, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, locale),
++        page::ACCESSIBILITY_BODY_KEY => page::render_accessibility(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, true, locale),
+         page::ATTACHMENTS_BODY_KEY => page::render_attachments(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, true, locale),
+         page::INSPECTOR_BODY_KEY => revision().and_then(|revision| page::render_inspector(snapshot, (!selected.is_empty()).then(|| selected.join(",")).as_deref(), &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, revision, locale)),
+         _ => return None,
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/🐍️.py b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/🐍️.py
+new file mode 100644
+index 0000000..933d362
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/🐍️.py
+@@ -0,0 +1,36 @@
++"""📄️ Writes the tagged fixture PDF: two pages, a mapped figure, a figure without alternative text and an inline formula."""
++import pathlib
++
++def stream(data):
++    return b"<< /Length %d >>\nstream\n%s\nendstream" % (len(data), data)
++
++def figure(mcid, colour, x):
++    return b"/Figure <</MCID %d>> BDC %s rg %d 100 50 50 re f EMC" % (mcid, colour, x)
++
++def alt(text):
++    return b"<" + b"\xfe\xff".hex().encode() + text.encode("utf-16-be").hex().encode() + b">"
++
++objects = [
++    b"<< /Type /Catalog /Pages 2 0 R /Lang (en-GB) /MarkInfo << /Marked true >> /StructTreeRoot 6 0 R >>",
++    b"<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
++    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /StructParents 0 /Contents 5 0 R >>",
++    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /StructParents 1 /Contents 10 0 R >>",
++    stream(figure(0, b"1 0 0", 20)),
++    b"<< /Type /StructTreeRoot /RoleMap << /Picture /Figure >> /K [7 0 R 8 0 R 9 0 R] /ParentTree 11 0 R >>",
++    b"<< /Type /StructElem /S /Picture /P 6 0 R /Pg 3 0 R /K 0 /Alt (A red square) >>",
++    b"<< /Type /StructElem /S /Figure /P 6 0 R /Pg 4 0 R /K << /Type /MCR /MCID 0 >> >>",
++    b"<< /Type /StructElem /S /Sect /P 6 0 R /Pg 4 0 R /K [12 0 R] >>",
++    stream(figure(0, b"0 0 1", 20) + b" " + figure(1, b"0 1 0", 120)),
++    b"<< /Nums [0 [7 0 R] 1 [8 0 R 12 0 R]] >>",
++    b"<< /Type /StructElem /S /Formula /P 9 0 R /Pg 4 0 R /K 1 /Alt %s >>" % alt("a² + b²"),
++]
++body = b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n"
++offsets = []
++for number, value in enumerate(objects, 1):
++    offsets.append(len(body))
++    body += b"%d 0 obj\n%s\nendobj\n" % (number, value)
++start = len(body)
++body += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
++body += b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
++body += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, start)
++pathlib.Path(__file__).with_name("📄️tagged.pdf").write_bytes(body)
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/📄️tagged.pdf b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/📄️tagged.pdf
+new file mode 100644
+index 0000000..62017ef
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/📄️tagged.pdf
+@@ -0,0 +1,64 @@
++%PDF-1.7
++%����
++1 0 obj
++<< /Type /Catalog /Pages 2 0 R /Lang (en-GB) /MarkInfo << /Marked true >> /StructTreeRoot 6 0 R >>
++endobj
++2 0 obj
++<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
++endobj
++3 0 obj
++<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /StructParents 0 /Contents 5 0 R >>
++endobj
++4 0 obj
++<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /StructParents 1 /Contents 10 0 R >>
++endobj
++5 0 obj
++<< /Length 54 >>
++stream
++/Figure <</MCID 0>> BDC 1 0 0 rg 20 100 50 50 re f EMC
++endstream
++endobj
++6 0 obj
++<< /Type /StructTreeRoot /RoleMap << /Picture /Figure >> /K [7 0 R 8 0 R 9 0 R] /ParentTree 11 0 R >>
++endobj
++7 0 obj
++<< /Type /StructElem /S /Picture /P 6 0 R /Pg 3 0 R /K 0 /Alt (A red square) >>
++endobj
++8 0 obj
++<< /Type /StructElem /S /Figure /P 6 0 R /Pg 4 0 R /K << /Type /MCR /MCID 0 >> >>
++endobj
++9 0 obj
++<< /Type /StructElem /S /Sect /P 6 0 R /Pg 4 0 R /K [12 0 R] >>
++endobj
++10 0 obj
++<< /Length 110 >>
++stream
++/Figure <</MCID 0>> BDC 0 0 1 rg 20 100 50 50 re f EMC /Figure <</MCID 1>> BDC 0 1 0 rg 120 100 50 50 re f EMC
++endstream
++endobj
++11 0 obj
++<< /Nums [0 [7 0 R] 1 [8 0 R 12 0 R]] >>
++endobj
++12 0 obj
++<< /Type /StructElem /S /Formula /P 9 0 R /Pg 4 0 R /K 1 /Alt <feff006100b20020002b0020006200b2> >>
++endobj
++xref
++0 13
++0000000000 65535 f 
++0000000015 00000 n 
++0000000129 00000 n 
++0000000192 00000 n 
++0000000296 00000 n 
++0000000401 00000 n 
++0000000505 00000 n 
++0000000622 00000 n 
++0000000717 00000 n 
++0000000814 00000 n 
++0000000893 00000 n 
++0000001055 00000 n 
++0000001112 00000 n 
++trailer
++<< /Size 13 /Root 1 0 R >>
++startxref
++1228
++%%EOF
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/📜️oracle.mjs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/📜️oracle.mjs
+new file mode 100644
+index 0000000..0218e13
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/📜️oracle.mjs
+@@ -0,0 +1,17 @@
++import { readFileSync } from "node:fs";
++import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
++const here = (name) => new URL(name, import.meta.url);
++const expected = JSON.parse(readFileSync(here("🔣️.json")));
++const document = await getDocument({ data: new Uint8Array(readFileSync(here(expected.pdf))), verbosity: 0 }).promise;
++const found = [];
++const walk = (node, page) => {
++  if (node.role === "Figure" || node.role === "Formula") found.push({ role: node.role, alternative: node.alt ?? null, page });
++  for (const child of node.children ?? []) walk(child, page);
++};
++for (let page = 0; page < document.numPages; page += 1) walk(await (await document.getPage(page + 1)).getStructTree(), page);
++const { info } = await document.getMetadata();
++const want = expected.figures.map(({ role, alternative, page }) => ({ role, alternative, page }));
++const got = JSON.stringify({ figures: found, language: info.Language, title: info.Title ?? null });
++const ok = got === JSON.stringify({ figures: want, language: expected.language, title: expected.title });
++console.log(ok ? "ok" : "FAIL", got);
++process.exit(ok ? 0 : 1);
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/🔣️.json
+new file mode 100644
+index 0000000..efc61e2
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/♿️accessibility/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "pdf": "📄️tagged.pdf",
++  "title": null,
++  "language": "en-GB",
++  "figures": [
++    { "key": "7-0", "role": "Figure", "alternative": "A red square", "page": 0, "marked": [0] },
++    { "key": "8-0", "role": "Figure", "alternative": null, "page": 1, "marked": [0] },
++    { "key": "12-0", "role": "Formula", "alternative": "a² + b²", "page": 1, "marked": [1] }
++  ],
++  "edit": { "key": "8-0", "alternative": "Ein blaues Quadrat – Skizze" }
++}

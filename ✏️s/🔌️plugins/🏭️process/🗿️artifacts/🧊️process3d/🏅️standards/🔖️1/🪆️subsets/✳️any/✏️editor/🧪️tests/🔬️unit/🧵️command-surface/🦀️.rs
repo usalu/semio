@@ -57,6 +57,7 @@ fn drive_resumable_work(
             ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::Progress { .. } | ArtifactCommandWorkStep::Pending { .. } => progress += 1,
             ArtifactCommandWorkStep::Complete(emit) => return (progress, emit),
             ArtifactCommandWorkStep::CompleteWithEphemeral { emit, .. } => return (progress, emit),
+            ArtifactCommandWorkStep::CompleteGenesis => panic!("edit unexpectedly replaced the document genesis"),
             ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("a process3d document command never completes as a download"),
         }
     }

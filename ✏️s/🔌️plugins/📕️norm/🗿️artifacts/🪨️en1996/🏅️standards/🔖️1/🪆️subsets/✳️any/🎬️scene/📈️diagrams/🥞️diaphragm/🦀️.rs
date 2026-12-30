@@ -3,7 +3,7 @@
 use kit::{diaphragm_walls, wall_ref};
 use layout::EPS;
 use model::{En1996Snapshot, MasonryWall};
-use norm::CheckReport;
+use norm::{CheckReport, CheckResult};
 use scene::diagram_kit::curves;
 use scene::projection_kit::diagram_parts::{axis, column, stroke};
 use scene::projection_kit::{base_id, loc};
@@ -40,13 +40,13 @@ fn distribution(d: &m::Diaphragm, wall: &MasonryWall, check: Option<String>) -> 
         series.push(bar(format!("rigid-{}", w.wall_id), loc(&format!("Rigid assumption, {}", w.wall_id), &format!("Starre Annahme, {}", w.wall_id)), (w.s_m - 1.1 * half, w.s_m), kn(w.rigid_n), d.class == m::DiaphragmClass::Rigid, tone_of(m::DiaphragmClass::Rigid)));
         series.push(bar(format!("flexible-{}", w.wall_id), loc(&format!("Flexible assumption, {}", w.wall_id), &format!("Verformbare Annahme, {}", w.wall_id)), (w.s_m, w.s_m + 1.1 * half), kn(w.tributary_n), d.class == m::DiaphragmClass::Flexible, tone_of(m::DiaphragmClass::Flexible)));
         let share = kn(w.share_n(d.class));
-        markers.push(Marker { id: format!("share-{}", w.wall_id), at: Vec2::new(w.s_m, share), shape: MarkerShape::Diamond, tone: tone_of(d.class), label: loc(&format!("{}: {share:.1} kN governing share, rigid {:.1} kN, flexible {:.1} kN", w.wall_id, kn(w.rigid_n), kn(w.tributary_n)), &format!("{}: {share:.1} kN maßgebender Anteil, starr {:.1} kN, verformbar {:.1} kN", w.wall_id, kn(w.rigid_n), kn(w.tributary_n))), utilisation: None, bound_check: check.clone(), binding: None });
+        markers.push(Marker { id: format!("share-{}", w.wall_id), at: Vec2::new(w.s_m, share), shape: MarkerShape::Diamond, tone: tone_of(d.class), label: loc(&format!("{}: {share:.1} kN governing share, rigid {:.1} kN, flexible {:.1} kN", w.wall_id, kn(w.rigid_n), kn(w.tributary_n)), &format!("{}: {} kN maßgebender Anteil, starr {} kN, verformbar {} kN", w.wall_id, semio_s_plugin_norm_compliance::german_number(format_args!("{share:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", kn(w.rigid_n))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", kn(w.tributary_n))))), utilisation: None, bound_check: check.clone(), binding: None });
     }
     let (class_en, class_de) = match d.class {
         m::DiaphragmClass::Rigid => ("rigid", "starr"),
         m::DiaphragmClass::Flexible => ("flexible", "verformbar"),
     };
-    let note = DiagramNote { id: "ratio".into(), at: Vec2::new(d.span_m.0 + 0.5 * span, 1.05 * top.max(1e-9)), text: loc(&format!("Classification ratio {:.2} against {:.2}: {class_en}", d.ratio, m::RIGID_RATIO), &format!("Einstufungsverhältnis {:.2} gegenüber {:.2}: {class_de}", d.ratio, m::RIGID_RATIO)), tone: if d.ratio > m::RIGID_RATIO { Tone::Warning } else { Tone::Info } };
+    let note = DiagramNote { id: "ratio".into(), at: Vec2::new(d.span_m.0 + 0.5 * span, 1.05 * top.max(1e-9)), text: loc(&format!("Classification ratio {:.2} against {:.2}: {class_en}", d.ratio, m::RIGID_RATIO), &format!("Einstufungsverhältnis {} gegenüber {}: {class_de}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", d.ratio)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m::RIGID_RATIO)))), tone: if d.ratio > m::RIGID_RATIO { Tone::Warning } else { Tone::Info } };
     let table = vec![
         column("Wall position", "Wandlage", "m", table_s),
         column("Stiffness k", "Steifigkeit k", "N/m", d.walls.iter().map(|w| w.stiffness_n_per_m).collect()),
@@ -59,7 +59,7 @@ fn distribution(d: &m::Diaphragm, wall: &MasonryWall, check: Option<String>) -> 
         title: loc(&format!("Wall forces, direction {axis_key}: rigid against flexible diaphragm"), &format!("Wandkräfte, Richtung {axis_key}: starre gegenüber verformbarer Scheibe")),
         description: loc(
             &format!("Share of the storey shear {:.1} kN of every bracing wall at its position across the diaphragm: solid bar = rigid assumption (by stiffness), second bar = flexible assumption (tributary width); the classified rule is drawn solid and its shares are marked (EN 1998-1 4.3.1(4)).", kn(d.force_n)),
-            &format!("Anteil der Geschossquerkraft {:.1} kN jeder aussteifenden Wand an ihrer Lage über die Scheibe: erster Balken = starre Annahme (nach Steifigkeit), zweiter Balken = verformbare Annahme (Einflussbreite); die eingestufte Regel ist voll gezeichnet und ihre Anteile sind markiert (EN 1998-1 4.3.1(4)).", kn(d.force_n)),
+            &format!("Anteil der Geschossquerkraft {} kN jeder aussteifenden Wand an ihrer Lage über die Scheibe: erster Balken = starre Annahme (nach Steifigkeit), zweiter Balken = verformbare Annahme (Einflussbreite); die eingestufte Regel ist voll gezeichnet und ihre Anteile sind markiert (EN 1998-1 4.3.1(4)).", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", kn(d.force_n)))),
         ),
         axes: vec![axis("Position across the diaphragm", "Lage quer zur Scheibe", QuantityKind::Length, "m", AxisScale::Linear, Some((d.span_m.0 - 2.0 * half - 0.05 * span, d.span_m.1 + 2.0 * half + 0.05 * span))), axis("Share of storey shear", "Anteil der Geschossquerkraft", QuantityKind::Force, "kN", AxisScale::Linear, Some((0.0, 1.2 * top.max(1e-9))))],
         series,
@@ -71,7 +71,7 @@ fn distribution(d: &m::Diaphragm, wall: &MasonryWall, check: Option<String>) -> 
     }
 }
 
-fn classification(document: &En1996Snapshot, d: &m::Diaphragm, wall: &MasonryWall, check: Option<String>) -> Option<Diagram2d> {
+fn classification(document: &En1996Snapshot, d: &m::Diaphragm, wall: &MasonryWall, check: Option<&CheckResult>) -> Option<Diagram2d> {
     let weakest = diaphragm_walls(document).into_iter().min_by(|a, b| a.diaphragm_stiffness_n_per_m.total_cmp(&b.diaphragm_stiffness_n_per_m))?;
     let g_t = d.g_t_n_per_m;
     let (lo, hi) = (g_t / 100.0, g_t * 100.0);
@@ -81,17 +81,17 @@ fn classification(document: &En1996Snapshot, d: &m::Diaphragm, wall: &MasonryWal
     let points: Vec<Vec2> = samples.iter().map(|s| Vec2::new(s.0, s.1)).collect();
     let series = vec![
         Series::Polyline { id: "ratio".into(), label: loc("Largest displacement over the rigid displacement", "Größte Verschiebung über der starren Verschiebung"), points, style: stroke(Tone::Info, 2.0, Dash::Solid) },
-        Series::Limit { id: "limit".into(), label: loc(&format!("Rigid up to {:.2} (EN 1998-1 4.3.1(4))", m::RIGID_RATIO), &format!("Starr bis {:.2} (EN 1998-1 4.3.1(4))", m::RIGID_RATIO)), axis: AxisRef::Y, value: m::RIGID_RATIO, style: stroke(Tone::Warning, 1.5, Dash::Dashed) },
+        Series::Limit { id: "limit".into(), label: loc(&format!("Rigid up to {:.2} (EN 1998-1 4.3.1(4))", m::RIGID_RATIO), &format!("Starr bis {} (EN 1998-1 4.3.1(4))", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m::RIGID_RATIO)))), axis: AxisRef::Y, value: m::RIGID_RATIO, style: stroke(Tone::Warning, 1.5, Dash::Dashed) },
         Series::Limit { id: "declared".into(), label: loc("Declared stiffness G·t", "Angesetzte Steifigkeit G·t"), axis: AxisRef::X, value: g_t, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) },
     ];
     let marker = Marker {
         id: "stiffness".into(),
         at: Vec2::new(g_t, d.ratio),
         shape: MarkerShape::Circle,
-        tone: if d.ratio > m::RIGID_RATIO { Tone::Warning } else { Tone::Info },
-        label: loc(&format!("G·t = {g_t:.3e} N/m: ratio {:.2} against {:.2}", d.ratio, m::RIGID_RATIO), &format!("G·t = {g_t:.3e} N/m: Verhältnis {:.2} gegenüber {:.2}", d.ratio, m::RIGID_RATIO)),
+        tone: super::part_ratio_tone(check, (d.ratio / m::RIGID_RATIO).min(1.0)),
+        label: loc(&format!("G·t = {g_t:.3e} N/m: ratio {:.2} against {:.2}", d.ratio, m::RIGID_RATIO), &format!("G·t = {} N/m: Verhältnis {} gegenüber {}", semio_s_plugin_norm_compliance::german_number(format_args!("{g_t:.3e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", d.ratio)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m::RIGID_RATIO)))),
         utilisation: Some(d.ratio / m::RIGID_RATIO),
-        bound_check: check,
+        bound_check: check.map(|c| c.id.clone()),
         binding: Some(FieldBinding { path: format!("walls[id={}].diaphragmStiffnessNPerM", weakest.id), map: Affine::IDENTITY, unit: "N/m".into(), quantise: Some(Quantise::Choice { values: STIFFNESS_LADDER.to_vec() }) }),
     };
     let table = vec![column("Stiffness G·t", "Steifigkeit G·t", "N/m", samples.iter().map(|s| s.0).collect()), column("Displacement ratio", "Verschiebungsverhältnis", "1", samples.iter().map(|s| s.1).collect())];
@@ -100,7 +100,7 @@ fn classification(document: &En1996Snapshot, d: &m::Diaphragm, wall: &MasonryWal
         title: loc(&format!("Diaphragm classification, direction {axis_key}"), &format!("Einstufung der Scheibe, Richtung {axis_key}")),
         description: loc(
             &format!("Largest displacement of the diaphragm over the rigid-diaphragm displacement F/Σk against its stiffness G·t; the diaphragm is rigid below the limit {:.2}; the marker drags the declared stiffness of the weakest wall.", m::RIGID_RATIO),
-            &format!("Größte Verschiebung der Scheibe über der Verschiebung F/Σk der starren Scheibe über ihrer Steifigkeit G·t; die Scheibe ist unterhalb der Grenze {:.2} starr; die Markierung verschiebt die angesetzte Steifigkeit der schwächsten Wand.", m::RIGID_RATIO),
+            &format!("Größte Verschiebung der Scheibe über der Verschiebung F/Σk der starren Scheibe über ihrer Steifigkeit G·t; die Scheibe ist unterhalb der Grenze {} starr; die Markierung verschiebt die angesetzte Steifigkeit der schwächsten Wand.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m::RIGID_RATIO))),
         ),
         axes: vec![axis("Diaphragm stiffness G·t", "Scheibensteifigkeit G·t", QuantityKind::ForcePerLength, "N/m", AxisScale::Log10, Some((lo, hi))), axis("Displacement ratio", "Verschiebungsverhältnis", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.9, top * 1.05)))],
         series,
@@ -120,8 +120,8 @@ pub fn diagrams(document: &En1996Snapshot, report: &CheckReport, focus: Option<&
             continue;
         }
         let Some(wall) = d.walls.first().and_then(|w| document.walls.iter().find(|x| x.id == w.wall_id)) else { continue };
-        let check = report.checks.iter().any(|c| c.id == format!("en1996.9.3.diaphragm.{}", d.axis.key())).then(|| format!("en1996.9.3.diaphragm.{}", d.axis.key()));
-        out.push(distribution(&d, wall, check.clone()));
+        let check = super::find(report, &format!("en1996.9.3.diaphragm.{}", d.axis.key()));
+        out.push(distribution(&d, wall, check.map(|c| c.id.clone())));
         out.extend(classification(document, &d, wall, check));
     }
     out

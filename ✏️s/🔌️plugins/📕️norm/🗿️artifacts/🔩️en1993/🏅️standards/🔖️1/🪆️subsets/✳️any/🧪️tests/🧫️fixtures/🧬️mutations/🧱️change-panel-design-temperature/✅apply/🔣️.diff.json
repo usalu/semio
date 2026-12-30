@@ -73,6 +73,7 @@
           "thickness": null,
           "fy": null,
           "kSigma": null,
+          "actions": null,
           "stiffenerInertia": null,
           "stiffenerArea": null,
           "stiffenerEccentricity": null,
@@ -116,7 +117,8 @@
           "lateralPressure": null,
           "lateralPressureCoefficient": null,
           "steelGrade": null,
-          "steelSubgrade": null
+          "steelSubgrade": null,
+          "designTemperature": 1.5
         }
       }
     ]
@@ -266,7 +268,7 @@
     "moved": [],
     "modified": []
   },
-"fastenedJoints": {
+  "fastenedJoints": {
     "removed": [],
     "inserted": [],
     "moved": [],

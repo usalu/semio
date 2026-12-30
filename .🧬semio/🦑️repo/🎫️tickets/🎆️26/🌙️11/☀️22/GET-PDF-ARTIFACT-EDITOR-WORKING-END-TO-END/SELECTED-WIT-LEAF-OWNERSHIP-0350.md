@@ -1,0 +1,7 @@
+# Selected attachment WIT ownership
+
+The staged attachment effect now prevalidates the port, parent document ID, and attachment ID while the kernel retains its original turn. After publication admission, the infallible move puts those same three owned strings into their prepared WIT slot. The canonical revision uses four big-endian scalar lanes. Existing effect order and admission refusal remain covered. This change is staged in the ticket and has not been applied to production files.
+
+The composed preflight layered 21 stages over 166 virtual files. All 75 Rust sources passed nightly parse-only, 51 TypeScript files passed syntax transformation, and 37 structured files parsed. An isolated Rust witness compiled the exact staged preparation helpers and publication function with shim bindings. It checked five neutral cases for unchanged order, rejection of empty and oversized metadata, original string pointer identity and vector identity, and zero allocations in successful publication. Node's independent Buffer reads supplied the expected big-endian lanes. The allocator measurement covers the publication move alone.
+
+The effect list and other WIT conversion fields are still prepared after the existing kernel work receipt is sealed. A work receipt for that preparation, mixed-effect failure ownership and registered generated-WIT component checks remain required before this work can mount. The selected attachment has not been exercised in a packaged browser.

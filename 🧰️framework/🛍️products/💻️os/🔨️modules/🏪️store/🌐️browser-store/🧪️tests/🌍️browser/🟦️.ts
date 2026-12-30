@@ -1,18 +1,19 @@
 import {afterAll,beforeAll,expect,test} from "bun:test";
-import {chromium,type Browser,type BrowserContext,type Page} from "playwright";
+import {chromium,webkit,type Browser,type BrowserContext,type Page} from "playwright";
 import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {expectedBrowserStoreScenarioV1} from "../🎬️scenario/🟦️.ts";
 import corpus from "../🧫️fixtures/🔣️.json" with {type:"json"};
+import retained from "../retained-browser-attachment.json" with {type:"json"};
 
-const origin="https://browser-store.test/",channel=process.env.SEMIO_TEST_BROWSER_CHANNEL?{channel:process.env.SEMIO_TEST_BROWSER_CHANNEL}:{};
+const origin="https://browser-store.test/",channel=process.env.SEMIO_TEST_BROWSER_CHANNEL;
 let browser:Browser,context:BrowserContext,script="";
 beforeAll(async()=>{
  const built=await Bun.build({entrypoints:[join(import.meta.dir,"🚪️page.ts")],target:"browser"});
  if(!built.success)throw new AggregateError(built.logs,"harness does not bundle");
  script=await built.outputs[0]!.text();
- browser=await chromium.launch({headless:true,...channel});
+ browser=channel==="webkit"?await webkit.launch():await chromium.launch({channel});
 },60_000);
 afterAll(async()=>{await browser?.close();});
 
@@ -29,6 +30,21 @@ const fresh=async():Promise<void>=>{await context?.close();context=await browser
 test("the scenario holds on real IndexedDB",async()=>{
  await fresh();
  expect(await call(await tab(),"scenario","scenario",corpus.steps)).toEqual(expectedBrowserStoreScenarioV1(corpus.steps) as never);
+},60_000);
+
+test("a retained Block attachment reopens, survives a duplicated document, and releases only after the last purge",async()=>{
+ await fresh();
+ const page=await tab();
+ const result=await call<{reopened:string;referenceCount:number;file:{root:string,byteSize:number}}>(page,"retainedAttachmentOpen","retained",retained);
+ expect(result.reopened).toBe(retained.original);
+ expect(result.file.byteSize).toBe(retained.byteSize);
+ expect(result.referenceCount).toBe(retained.references);
+ await page.reload();
+ await page.waitForFunction(()=>"harness" in window);
+ expect(await call(page,"retainedAttachmentCopy","retained",retained,result.file)).toEqual({
+  afterReload:true,checkpoint:retained.checkpoint,exactAfterPurge:true,copy:retained.copy,holderCount:1,
+  remaining:[retained.copy],retainedRoot:true,finalHolders:0,
+ });
 },60_000);
 
 test("a confirmed write survives a reload, and a tab closed during a write keeps a whole revision",async()=>{
@@ -67,6 +83,7 @@ test("a newer database closes the open store and is refused afterwards",async()=
  await call(first,"write","versions","one",null);
  await call(second,"newer","versions");
  expect(await call(first,"outdated","versions")).toBe(true);
+ expect(await call(first,"retired")).toBe(1);
  expect(await call(first,"write","versions","two",1)).toEqual({ok:false,reason:"outdated"});
  expect(await call(second,"refusal","versions")).toBe("newer");
 },60_000);
@@ -74,13 +91,19 @@ test("a newer database closes the open store and is refused afterwards",async()=
 test("a full browser storage is said as such and the confirmed revision stays",async()=>{
  await context?.close();
  const profile=mkdtempSync(join(tmpdir(),"semio-quota-"));
- context=await chromium.launchPersistentContext(profile,{headless:true,...channel});
- const page=await tab(),session=await context.newCDPSession(page);
- await session.send("Storage.overrideQuotaForOrigin",{origin:origin.slice(0,-1),quotaSize:200_000});
- expect(await call(page,"write","quota","confirmed",null)).toEqual({ok:true,revision:1});
- expect(await call(page,"writeRandom","quota",8_000_000,1)).toEqual({ok:false,reason:"quota"});
- expect(await call(page,"read","quota")).toEqual({text:"confirmed",revision:1});
- await context.close();rmSync(profile,{recursive:true,force:true});
+ let quotaContext:BrowserContext|undefined;
+ try {
+  quotaContext=await chromium.launchPersistentContext(profile,{headless:true,channel:channel==="webkit"?undefined:channel});
+  context=quotaContext;
+  const page=await tab(),session=await context.newCDPSession(page);
+  await session.send("Storage.overrideQuotaForOrigin",{origin:origin.slice(0,-1),quotaSize:200_000});
+  expect(await call(page,"write","quota","confirmed",null)).toEqual({ok:true,revision:1});
+  expect(await call(page,"writeRandom","quota",8_000_000,1)).toEqual({ok:false,reason:"quota"});
+  expect(await call(page,"read","quota")).toEqual({text:"confirmed",revision:1});
+ } finally {
+  try { await quotaContext?.close(); }
+  finally { rmSync(profile,{recursive:true,force:true}); }
+ }
 },60_000);
 
 test("an image kept for a document is there after a reload",async()=>{

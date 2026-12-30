@@ -1,0 +1,274 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native/🧱️row/🌐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native/🧱️row/🌐️geometry/🦀️.rs
+@@ -1,32 +1,55 @@
+ //! 🌐️ Builds one unpublished geometry branch from prepared surface and aperture rows.
+ use super::*;
+-use crate::snapshot::state::{ModelGeometryState, StateFenestration, StateSurface, fields::RetainedSealedField};
++use crate::snapshot::state::{ModelGeometryState, StateDoor, StateFenestration, StateSurface, fields::RetainedSealedField};
+ 
+ type SurfaceRow<'a> = RetainedCloneRef<'a, SealedShared<StateSurface>>;
+ type ApertureRow<'a> = RetainedCloneRef<'a, SealedShared<StateFenestration>>;
+ type Aperture<'a> = Option<(ApertureRow<'a>, usize)>;
++type DoorRow<'a> = RetainedCloneRef<'a, SealedShared<StateDoor>>;
++type Door<'a> = Option<(DoorRow<'a>, usize)>;
+ type RowIdentity = (u64, usize, usize, usize);
+ 
+-/// 🧱️ A geometry row exposes the one immutable vertex owner replaced by a compound edit.
++/// 🧱️ The staged vertex authority and optional aperture scalar replacements.
++pub type GeometryVertexUpdate = (SealedShared<Vec<[f64; 3]>>, Option<f64>, Option<f64>, Option<f64>);
++
++/// 🧱️ A geometry row exchanges its staged geometry in one paid action.
+ pub trait GeometryVertexRow: SnapshotProjection<Output=Box<Self>> + RetireOwned + Send + Sync + Sized + 'static {
+-    fn vertices(row: &mut Self) -> &mut SealedShared<Vec<[f64; 3]>>;
+-}
+-impl GeometryVertexRow for StateSurface { fn vertices(row: &mut Self) -> &mut SealedShared<Vec<[f64; 3]>> { &mut row.vertices_m } }
+-impl GeometryVertexRow for StateFenestration { fn vertices(row: &mut Self) -> &mut SealedShared<Vec<[f64; 3]>> { &mut row.vertices_m } }
++    fn replace(row: &mut Self, update: GeometryVertexUpdate) -> GeometryVertexUpdate;
++}
++/// 🚪️ Only aperture rows accept area, height and sill replacements.
++pub trait GeometryApertureRow: GeometryVertexRow {}
++impl GeometryVertexRow for StateSurface {
++    fn replace(row: &mut Self, (vertices, _, _, _): GeometryVertexUpdate) -> GeometryVertexUpdate {
++        (std::mem::replace(&mut row.vertices_m, vertices), None, None, None)
++    }
++}
++macro_rules! aperture_row {
++    ($row:ty) => {
++        impl GeometryVertexRow for $row {
++            fn replace(row: &mut Self, (vertices, area, height, sill): GeometryVertexUpdate) -> GeometryVertexUpdate {
++                (std::mem::replace(&mut row.vertices_m, vertices), area.map(|v| std::mem::replace(&mut row.area_m2, v)), height.map(|v| std::mem::replace(&mut row.height_m, v)), sill.map(|v| std::mem::replace(&mut row.sill_height_m, v)))
++            }
++        }
++        impl GeometryApertureRow for $row {}
++    };
++}
++aperture_row!(StateFenestration);
++aperture_row!(StateDoor);
+ 
+ /// 🧳️ Prepares one same-id row and lends its sealed result as a retained source.
+ pub struct GeometryVertexRowPreparation<R: GeometryVertexRow> {
+     vertices: RetainedSealedField<Vec<[f64; 3]>>,
+     row: RowSourcePreparation<R>,
+-    value: Held<SealedShared<Vec<[f64; 3]>>>,
+-    displaced: Held<SealedShared<Vec<[f64; 3]>>>,
++    value: Held<GeometryVertexUpdate>,
++    displaced: Held<GeometryVertexUpdate>,
++    scalars: (Option<f64>, Option<f64>, Option<f64>),
+     phase: u8,
+     closing: bool,
+     flight: Flight,
+ }
+ impl<R: GeometryVertexRow> GeometryVertexRowPreparation<R> {
+     /// 🌱️ Starts an empty row preparation.
+-    pub fn new() -> Self { Self { vertices: Default::default(), row: Default::default(), value: Default::default(), displaced: Default::default(), phase: 0, closing: false, flight: Default::default() } }
++    pub fn new() -> Self { Self { vertices: Default::default(), row: Default::default(), value: Default::default(), displaced: Default::default(), scalars: (None, None, None), phase: 0, closing: false, flight: Default::default() } }
+     /// ✅️ The replacement is ready for its caller's retained row source.
+     pub fn ready(&self) -> bool { !self.closing && self.phase == 3 && self.row.ready() }
+     /// 📏️ Quotes the next bounded vertex clone or row exchange.
+@@ -35,8 +58,8 @@
+         let nb = body.saturating_sub(1);
+         match self.phase {
+             0 => Ok((nested(self.vertices.demand(vertices, nb, max)?, 1)?, self.vertices.advance_work_demand(vertices, nb, max)?)),
+-            1 => Ok((nested(self.vertices.take_demand()?, 2 * size_of::<Option<SealedShared<Vec<[f64; 3]>>>>() + 1)?, 1)),
+-            2 => self.row.quote::<SealedShared<Vec<[f64; 3]>>>(row, body, max),
++            1 => Ok((nested(self.vertices.take_demand()?, 2 * size_of::<Option<GeometryVertexUpdate>>() + 1)?, 1)),
++            2 => self.row.quote::<GeometryVertexUpdate>(row, body, max),
+             _ => Err(invalid()),
+         }
+     }
+@@ -55,15 +78,15 @@
+                     progress
+                 }
+                 1 => {
+-                    let extra = 2 * size_of::<Option<SealedShared<Vec<[f64; 3]>>>>() + 1;
++                    let extra = 2 * size_of::<Option<GeometryVertexUpdate>>() + 1;
+                     let (value, progress) = self.vertices.take(&mut effect.nested(child(grant, extra)))?.ok_or_else(invalid)?;
+-                    self.value.set(value); self.phase = 2; add(progress, extra)?
++                    self.value.set((value, self.scalars.0, self.scalars.1, self.scalars.2)); self.phase = 2; add(progress, extra)?
+                 }
+                 2 => {
+                     let Self { row: preparation, value, displaced, .. } = self;
+-                    let mut exchange = |stage: &mut RetainedBranchProjection<R>, effect: &mut RetainedAllocationEffect<'_>| stage.exchange(R::vertices, value.slot(), displaced.slot(), effect);
++                    let mut exchange = |stage: &mut RetainedBranchProjection<R>, effect: &mut RetainedAllocationEffect<'_>| stage.exchange_with(R::replace, value.slot(), displaced.slot(), effect);
+                     let mut units = 0;
+-                    let step = preparation.advance::<SealedShared<Vec<[f64; 3]>>>(row, body, max, effect, work, recover, &mut exchange, &mut units)?;
++                    let step = preparation.advance::<GeometryVertexUpdate>(row, body, max, effect, work, recover, &mut exchange, &mut units)?;
+                     if preparation.ready() { self.phase = 3; }
+                     step.progress()
+                 }
+@@ -81,6 +104,12 @@
+     /// 🧹️ Retires partial vertex and row owners under the original source.
+     pub fn begin_close(&mut self) { self.closing = true; self.mark_close(); }
+     custody_impl!(vertices, row, value, displaced);
++}
++impl<R: GeometryApertureRow> GeometryVertexRowPreparation<R> {
++    /// 🌱️ Binds optional aperture scalar replacements at paid preparation birth.
++    pub fn new_with_scalars(area: Option<f64>, height: Option<f64>, sill: Option<f64>) -> Self {
++        let mut value = Self::new(); value.scalars = (area, height, sill); value
++    }
+ }
+ crate::custody::std_cursor!([R: GeometryVertexRow] GeometryVertexRowPreparation<R>, [], |owner| owner.begin_close());
+ 
+@@ -93,13 +122,18 @@
+     surface_started: bool,
+     surface_finishing: bool,
+     aperture: Option<Option<(RowIdentity, usize)>>,
++    door: Option<Option<(RowIdentity, usize)>>,
++    door_started: bool,
+     surfaces: Option<Box<RowCarry<StateSurface>>>,
+     apertures: Option<Box<RowCarry<StateFenestration>>>,
++    doors: Option<Box<RowCarry<StateDoor>>>,
+     branch: Option<Box<RetainedBranchProjection<ModelGeometryState>>>,
+     next_surfaces: Held<PersistentList<StateSurface>>,
+     next_apertures: Held<PersistentList<StateFenestration>>,
++    next_doors: Held<PersistentList<StateDoor>>,
+     old_surfaces: Held<PersistentList<StateSurface>>,
+     old_apertures: Held<PersistentList<StateFenestration>>,
++    old_doors: Held<PersistentList<StateDoor>>,
+     decision: Held<EnergyModelDiff>,
+     phase: u8,
+     closing: bool,
+@@ -109,18 +143,19 @@
+ impl GeometryRootPreparation {
+     /// 🌱️ Starts an empty, unpublished branch preparation.
+     pub fn new() -> Self {
+-        Self { original: Default::default(), surface: Default::default(), body: None, surface_rank: None, surface_started: false, surface_finishing: false, aperture: None, surfaces: None, apertures: None, branch: None, next_surfaces: Default::default(), next_apertures: Default::default(), old_surfaces: Default::default(), old_apertures: Default::default(), decision: Default::default(), phase: 0, closing: false, flight: Default::default() }
++        Self { original: Default::default(), surface: Default::default(), body: None, surface_rank: None, surface_started: false, surface_finishing: false, aperture: None, door: None, door_started: false, surfaces: None, apertures: None, doors: None, branch: None, next_surfaces: Default::default(), next_apertures: Default::default(), next_doors: Default::default(), old_surfaces: Default::default(), old_apertures: Default::default(), old_doors: Default::default(), decision: Default::default(), phase: 0, closing: false, flight: Default::default() }
+     }
+ 
+     fn geometry(original: RetainedCloneRef<'_, EnergyModelSnapshot>) -> RetainedCloneRef<'_, ModelGeometryState> {
+         original.project(2, |value| value.model.geometry.get())
+     }
+ 
+-    fn check(&self, original: RetainedCloneRef<'_, EnergyModelSnapshot>, surface: SurfaceRow<'_>, rank: usize, aperture: Aperture<'_>, body: usize) -> Result<(), ValueError> {
++    fn check(&self, original: RetainedCloneRef<'_, EnergyModelSnapshot>, surface: SurfaceRow<'_>, rank: usize, aperture: Aperture<'_>, door: Door<'_>, body: usize) -> Result<(), ValueError> {
+         if self.closing || self.phase >= 99 || !self.flight.idle() || self.body.is_some_and(|value| value != body) || self.surface_rank.is_some_and(|value| value != rank) { return Err(invalid()); }
+         original.check_binding(&self.original.0)?;
+         surface.check_binding(&self.surface.0)?;
+         if self.phase == 7 && !self.apertures.as_ref().ok_or_else(invalid)?.accepts_row() { self.check_aperture(aperture)?; }
++        if self.phase == 19 && !self.doors.as_ref().ok_or_else(invalid)?.accepts_row() { self.check_door(door)?; }
+         Ok(())
+     }
+ 
+@@ -136,6 +171,23 @@
+         Ok(())
+     }
+ 
++    fn check_door(&self, door: Door<'_>) -> Result<(), ValueError> {
++        match self.door {
++            Some(Some((identity, expected_rank))) => {
++                let (row, rank) = door.ok_or_else(invalid)?;
++                if row.reference_identity() != identity || rank != expected_rank { return Err(invalid()); }
++            }
++            Some(None) if door.is_some() => return Err(invalid()),
++            _ => {}
++        }
++        Ok(())
++    }
++
++    /// 🚦️ At this boundary a caller may supply the next door or finish with no row.
++    pub fn accepts_door(&self) -> bool {
++        !self.closing && self.phase == 19 && self.doors.as_ref().is_some_and(|value| value.accepts_row()) && self.flight.idle()
++    }
++
+     /// 🚦️ At this boundary a caller may supply the next aperture or finish with no row.
+     pub fn accepts_aperture(&self) -> bool {
+         !self.closing && self.phase == 7 && self.apertures.as_ref().is_some_and(|value| value.accepts_row()) && self.flight.idle()
+@@ -146,7 +198,12 @@
+ 
+     /// 📏️ Quotes the next row carry, paired exchange or branch sealing action.
+     pub fn quote(&self, original: RetainedCloneRef<'_, EnergyModelSnapshot>, surface: SurfaceRow<'_>, rank: usize, aperture: Aperture<'_>, body: usize, max: u64) -> Result<Quote, ValueError> {
+-        self.check(original, surface, rank, aperture, body)?;
++        self.quote_with_door(original, surface, rank, aperture, None, body, max)
++    }
++
++    /// 📏️ Quotes the same root preparation with a separately owned door row.
++    pub fn quote_with_door(&self, original: RetainedCloneRef<'_, EnergyModelSnapshot>, surface: SurfaceRow<'_>, rank: usize, aperture: Aperture<'_>, door: Door<'_>, body: usize, max: u64) -> Result<Quote, ValueError> {
++        self.check(original, surface, rank, aperture, door, body)?;
+         let geometry = Self::geometry(original);
+         let nested_body = body.saturating_sub(1);
+         match self.phase {
+@@ -172,6 +229,17 @@
+             }
+             8 => { let (demand, work) = self.apertures.as_ref().ok_or_else(invalid)?.take_quote(nested_body)?; Ok((nested(demand, 2 * size_of::<Option<PersistentList<StateFenestration>>>() + 1)?, work)) }
+             9 => Ok((Cursor::demand(&self.apertures, body)?, Cursor::work(&self.apertures, body)?)),
++            18 => Ok((birth::<RowCarry<StateDoor>>(), 1)),
++            19 if !self.door_started && door.is_none() && self.doors.as_ref().is_some_and(|carry| carry.accepts_row()) => Ok((scalar(1 + size_of::<bool>()), 1)),
++            19 => {
++                let carry = self.doors.as_ref().ok_or_else(invalid)?;
++                let (row, position) = door.map_or((None, None), |(row, rank)| (Some(row), Some(rank)));
++                let (demand, work) = carry.quote(geometry.project(2, |value| &value.doors), row, position, nested_body, max)?;
++                Ok((nested(demand, 2 * size_of::<Option<Option<(RowIdentity, usize)>>>() + size_of::<bool>() + 1)?, work))
++            }
++            20 => { let (demand, work) = self.doors.as_ref().ok_or_else(invalid)?.take_quote(nested_body)?; Ok((nested(demand, 2 * size_of::<Option<PersistentList<StateDoor>>>() + 1)?, work)) }
++            21 => Ok((Cursor::demand(&self.doors, body)?, Cursor::work(&self.doors, body)?)),
++            22 => Ok((nested(RetainedBranchProjection::<ModelGeometryState>::exchange_demand::<PersistentList<StateDoor>>(), 1)?, 1)),
+             10 => Ok((birth::<RetainedBranchProjection<ModelGeometryState>>(), 1)),
+             11 | 15 => { let stage = self.branch.as_ref().ok_or_else(invalid)?; Ok((nested(stage.demand(geometry, nested_body, max)?, 1)?, stage.advance_work_demand(geometry, nested_body, max)?)) }
+             12 => Ok((nested(RetainedBranchProjection::<ModelGeometryState>::exchange_demand::<PersistentList<StateSurface>>(), 1)?, 1)),
+@@ -185,13 +253,19 @@
+ 
+     /// 🪡️ Advances one paid preparation action while preserving every unpublished root.
+     pub fn advance_reply<'r>(&mut self, original: RetainedCloneRef<'_, EnergyModelSnapshot>, surface: SurfaceRow<'_>, rank: usize, aperture: Aperture<'_>, body: usize, max: u64, effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
++        self.advance_reply_with_door(original, surface, rank, aperture, None, body, max, effect, reply, recover)
++    }
++
++    /// 🪡️ Advances the staged surface, windows and doors without publishing intermediate roots.
++    pub fn advance_reply_with_door<'r>(&mut self, original: RetainedCloneRef<'_, EnergyModelSnapshot>, surface: SurfaceRow<'_>, rank: usize, aperture: Aperture<'_>, door: Door<'_>, body: usize, max: u64, effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
+         if recover {
+             if self.body != Some(body) || self.surface_rank != Some(rank) { return Err(invalid()); }
+             original.check_binding(&self.original.0)?;
+             surface.check_binding(&self.surface.0)?;
+             if self.phase == 7 { self.check_aperture(aperture)?; }
+-        }
+-        let quote = if recover { None } else { Some(self.quote(original, surface, rank, aperture, body, max)) };
++            if self.phase == 19 { self.check_door(door)?; }
++        }
++        let quote = if recover { None } else { Some(self.quote_with_door(original, surface, rank, aperture, door, body, max)) };
+         let grant = effect.grant();
+         let nested_body = body.saturating_sub(1);
+         custody::gated(effect, reply, quote, max, |effect, work| {
+@@ -235,7 +309,24 @@
+                     if carry.ready() { self.aperture = None; self.phase = 8; }
+                 }
+                 8 => { let extra = 2 * size_of::<Option<PersistentList<StateFenestration>>>() + 1; let carry = self.apertures.as_mut().ok_or_else(invalid)?; let (value, paid) = carry.take(nested_body, &mut effect.nested(child(grant, extra)), work)?; progress = add(paid, extra)?; if let Some(value) = value { self.next_apertures.set(value); carry.begin_close(); self.phase = 9; } }
+-                9 => { progress = custody::finish(&mut self.flight, &mut self.apertures, body, effect, work, recover)?.progress(); if self.apertures.is_none() { self.phase = 10; } }
++                9 => { progress = custody::finish(&mut self.flight, &mut self.apertures, body, effect, work, recover)?.progress(); if self.apertures.is_none() { self.phase = 18; } }
++                18 => { self.doors = Some(Box::default()); self.phase = 19; progress = receipt(birth::<RowCarry<StateDoor>>()); }
++                19 if !self.door_started && door.is_none() && self.doors.as_ref().is_some_and(|carry| carry.accepts_row()) => { self.door_started = true; self.doors.as_mut().ok_or_else(invalid)?.begin_close(); self.phase = 21; progress = receipt(scalar(1 + size_of::<bool>())); }
++                19 => {
++                    let carry = self.doors.as_mut().ok_or_else(invalid)?;
++                    if carry.accepts_row() && !recover { self.door = Some(door.map(|(row, rank)| (row.reference_identity(), rank))); self.door_started = true; }
++                    let (row, position) = door.map_or((None, None), |(row, rank)| (Some(row), Some(rank)));
++                    let rows = geometry.project(2, |value| &value.doors);
++                    let extra = 2 * size_of::<Option<Option<(RowIdentity, usize)>>>() + size_of::<bool>() + 1;
++                    let step = protocol::retained_routed!(self.flight, effect, recover, 1, body, max, None, *work,
++                        |reply| carry.advance_reply(rows, row, position, nested_body, max, &mut effect.nested(child(grant, extra)), reply, false),
++                        carry.advance_reply(rows, row, position, nested_body, max, &mut effect.nested(child(grant, extra)), reply, true));
++                    progress = add(step?.progress(), extra)?;
++                    if carry.ready() { self.door = None; self.phase = 20; }
++                }
++                20 => { let extra = 2 * size_of::<Option<PersistentList<StateDoor>>>() + 1; let carry = self.doors.as_mut().ok_or_else(invalid)?; let (value, paid) = carry.take(nested_body, &mut effect.nested(child(grant, extra)), work)?; progress = add(paid, extra)?; if let Some(value) = value { self.next_doors.set(value); carry.begin_close(); self.phase = 21; } }
++                21 => { progress = custody::finish(&mut self.flight, &mut self.doors, body, effect, work, recover)?.progress(); if self.doors.is_none() { self.phase = 10; } }
++                22 => { let Self { branch, next_doors, old_doors, .. } = self; progress = add(branch.as_mut().ok_or_else(invalid)?.exchange(|value| &mut value.doors, next_doors.slot(), old_doors.slot(), &mut effect.nested(child(grant, 1)))?.1, 1)?; self.phase = 14; }
+                 10 => { self.branch = Some(Box::new(RetainedBranchProjection::new())); self.phase = 11; progress = receipt(birth::<RetainedBranchProjection<ModelGeometryState>>()); }
+                 11 | 15 => {
+                     let stage = self.branch.as_mut().ok_or_else(invalid)?;
+@@ -246,7 +337,7 @@
+                     if self.phase == 11 && stage.raw_ready() { self.phase = 12; } else if self.phase == 15 && stage.ready() { self.phase = 16; }
+                 }
+                 12 => { let Self { branch, next_surfaces, old_surfaces, .. } = self; progress = add(branch.as_mut().ok_or_else(invalid)?.exchange(|value| &mut value.surfaces, next_surfaces.slot(), old_surfaces.slot(), &mut effect.nested(child(grant, 1)))?.1, 1)?; self.phase = 13; }
+-                13 => { let Self { branch, next_apertures, old_apertures, .. } = self; progress = add(branch.as_mut().ok_or_else(invalid)?.exchange(|value| &mut value.fenestrations, next_apertures.slot(), old_apertures.slot(), &mut effect.nested(child(grant, 1)))?.1, 1)?; self.phase = 14; }
++                13 => { let Self { branch, next_apertures, old_apertures, .. } = self; progress = add(branch.as_mut().ok_or_else(invalid)?.exchange(|value| &mut value.fenestrations, next_apertures.slot(), old_apertures.slot(), &mut effect.nested(child(grant, 1)))?.1, 1)?; self.phase = if self.next_doors.is_none() { 14 } else { 22 }; }
+                 14 => { self.branch.as_mut().ok_or_else(invalid)?.begin_seal()?; self.phase = 15; }
+                 16 => { let extra = 2 * size_of::<EnergyModelDiff>() + 2 * size_of::<Option<EnergyModelDiff>>() + 1; let stage = self.branch.as_mut().ok_or_else(invalid)?; let (value, paid) = stage.take(&mut effect.nested(child(grant, extra)))?.ok_or_else(invalid)?; let mut diff = EnergyModelDiff::default(); diff.model.geometry = Some(value); self.decision.set(diff); stage.begin_close(); self.phase = 17; progress = add(paid, extra)?; }
+                 17 => { progress = custody::finish(&mut self.flight, &mut self.branch, body, effect, work, recover)?.progress(); if self.branch.is_none() { self.phase = 99; } }
+@@ -273,7 +364,7 @@
+ 
+     /// 🧹️ Retires every staged, displaced and bound owner on cancellation.
+     pub fn begin_close(&mut self) { self.closing = true; self.mark_close(); }
+-    custody_impl!(branch, surfaces, apertures, next_surfaces, next_apertures, old_surfaces, old_apertures, decision, surface, original);
++    custody_impl!(branch, surfaces, apertures, doors, next_surfaces, next_apertures, next_doors, old_surfaces, old_apertures, old_doors, decision, surface, original);
+ }
+ 
+ impl Cursor for GeometryRootPreparation {

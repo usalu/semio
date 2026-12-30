@@ -1,3 +1,6 @@
+import { deepStrictEqual } from "node:assert/strict";
+import drafts from "./drafts.json" with { type: "json" };
+import sequence from "./registers.json" with { type: "json" };
 import * as ModuleUnderTest from "@semio-tech/framework/shell";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -10,6 +13,32 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
   const { describe, expect, it } = vitest;
 
   describe("@semio-tech/framework-os-shell reduce", () => {
+    it("retains independent app and window choices through changes, repeats and clears", () => {
+      let state = defaultShellState();
+      state.activeWindowId = "left";
+      for (const step of sequence) {
+        const result = reduce(state, step.command as ModuleUnderTest.ShellCommand, 1000);
+        if (!result.ok) throw new Error(JSON.stringify(result.error));
+        state = result.state;
+        expect(state.activeToolId).toBe(step.tool);
+        expect(state.activeUtilityByWindow).toEqual(step.windows);
+        expect(result.events.map(event => event.type)).toEqual(step.event ? [step.event, "applied"] : ["applied"]);
+      }
+    });
+
+    it("keeps app command drafts independent of window action drafts", () => {
+      let state = defaultShellState();
+      for (const step of drafts) {
+        const previous = structuredClone(state);
+        const result = reduce(state, step.command as ModuleUnderTest.ShellCommand, 1000);
+        if (!result.ok) throw new Error(JSON.stringify(result.error));
+        deepStrictEqual(state, previous);
+        state = result.state;
+        expect(state.stagedActionArgs).toEqual(step.windows);
+        expect(state.stagedCommandArgs).toEqual(step.commands);
+      }
+    });
+
     it("is pure and increments revision", () => {
       const state = defaultShellState();
       const result = reduce(state, { type: "setSearchOpen", open: true }, 1000);

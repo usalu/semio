@@ -2,6 +2,7 @@ import { reactHostPort } from "@semio-tech/ui/elements/Ports/react";
 import { resolveElementsSurfaceChromeRoot } from "@semio-tech/ui/appearance";
 import { shellNavbarTrailingEndWidthByRoot, shellNavbarTrailingEndWidthListenersByRoot } from "@semio-tech/ui/modules/chrome-safe-area";
 import { useShellScopeOptional } from "@semio-tech/ui/elements/ShellScope";
+import { SharedBorderRow } from "@semio-tech/ui/elements/SharedBorderRow";
 import { useLabel } from "@semio-tech/ui/elements/Label";
 import { Toggle } from "@semio-tech/ui/elements/Toggle";
 import { Minimize2Icon, Maximize2Icon, Icon } from "@semio-tech/ui/elements/Icons";
@@ -162,21 +163,21 @@ export function DesktopTitlebar({ title, controls, children }: DesktopTitlebarPr
   const maximizeLabel = useLabel("ui.common.maximize");
   const closeLabel = useLabel("ui.common.close");
   return (
-    <div data-slot="desktop-titlebar" className={cn(borderNormalBottomClass, "flex h-large shrink-0 items-center gap-single px-single")} style={{ WebkitAppRegion: "drag" } as React.CSSProperties}>
+    <div data-slot="desktop-titlebar" className={cn(borderNormalBottomClass, "flex h-large shrink-0 items-center ps-single")} style={{ WebkitAppRegion: "drag" } as React.CSSProperties}>
       <span className="truncate text-sm font-semibold">{title}</span>
       {children}
       {controls ? (
-        <div className="ms-auto flex items-center gap-tiny" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
-          <button type="button" onClick={controls.minimize} aria-label={minimizeLabel} className="cursor-pointer p-single text-muted-foreground transition-colors hover:bg-hover-window hover:text-foreground">
+        <SharedBorderRow data-slot="desktop-window-controls" edges={["left"]} className="ms-auto h-full shrink-0" style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}>
+          <button data-shared-border-cell="" type="button" onClick={controls.minimize} aria-label={minimizeLabel} className="min-w-6 cursor-pointer px-single pointer-coarse:min-w-11 text-muted-foreground transition-colors hover:bg-hover-window hover:text-foreground">
             <Icon icon="minus" size="tiny" />
           </button>
-          <button type="button" onClick={controls.maximize} aria-label={maximizeLabel} className="cursor-pointer p-single text-muted-foreground transition-colors hover:bg-hover-window hover:text-foreground">
+          <button data-shared-border-cell="" type="button" onClick={controls.maximize} aria-label={maximizeLabel} className="min-w-6 cursor-pointer px-single pointer-coarse:min-w-11 text-muted-foreground transition-colors hover:bg-hover-window hover:text-foreground">
             <Icon icon="square" size="tiny" />
           </button>
-          <button type="button" onClick={controls.close} aria-label={closeLabel} className="cursor-pointer p-single text-muted-foreground transition-colors hover:bg-destructive-bg hover:text-destructive-foreground">
+          <button data-shared-border-cell="" type="button" onClick={controls.close} aria-label={closeLabel} className="min-w-6 cursor-pointer px-single pointer-coarse:min-w-11 text-muted-foreground transition-colors hover:bg-destructive-bg hover:text-destructive-foreground">
             <Icon icon="x" size="tiny" />
           </button>
-        </div>
+        </SharedBorderRow>
       ) : null}
     </div>
   );

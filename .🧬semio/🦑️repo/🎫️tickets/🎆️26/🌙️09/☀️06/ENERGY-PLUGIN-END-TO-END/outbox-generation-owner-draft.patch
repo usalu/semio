@@ -1,0 +1,174 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
+index 9f8d44ebd85..ef5f7e58803 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
+@@ -8,7 +8,11 @@ import type { BlobInputV1, BrowserBlobStore } from "../../🧱️blob-cache/🗄
+ 
+ export const OUTBOX_DATABASE_NAME = "semio-outbox";
+ export const OUTBOX_STORE = "entries";
+-const DATABASE_VERSION = 1;
++const DATABASE_VERSION = 2;
++const EPOCH_STORE = "scope-epochs";
++const scopeKey = (scope: DurableScope): string => JSON.stringify([scope.user, scope.document]);
++const superseded = () => new DOMException("outbox writer generation was superseded", "OutboxSupersededError");
++const pinnedUnsupported = () => new DOMException("pinned records require separate custody", "OutboxPinnedUnsupportedError");
+ const LOCK_PREFIX = "semio-outbox-writer:";
+ const RETRY_BASE_MS = 500;
+ const RETRY_MAXIMUM_MS = 30_000;
+@@ -55,11 +59,14 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+   const open = (): Promise<IDBDatabase> =>
+     (database ??= new Promise<IDBDatabase>((resolve, reject) => {
+       const opening = factory.open(OUTBOX_DATABASE_NAME, DATABASE_VERSION);
+-      opening.onupgradeneeded = () => {
+-        const store = opening.result.createObjectStore(OUTBOX_STORE, { keyPath: "sequence", autoIncrement: true });
+-        store.createIndex("entry", ["user", "document", "id"]);
+-        store.createIndex("scope", ["user", "document"]);
+-        store.createIndex("user", "user");
++      opening.onupgradeneeded = event => {
++        if ((event?.oldVersion ?? 0) < 1) {
++          const store = opening.result.createObjectStore(OUTBOX_STORE, { keyPath: "sequence", autoIncrement: true });
++          store.createIndex("entry", ["user", "document", "id"]);
++          store.createIndex("scope", ["user", "document"]);
++          store.createIndex("user", "user");
++        }
++        if ((event?.oldVersion ?? 0) < 2) opening.result.createObjectStore(EPOCH_STORE, { keyPath: "scope" });
+       };
+       opening.onsuccess = () => {
+         opening.result.onversionchange = () => {
+@@ -74,15 +81,15 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+       throw error;
+     }));
+ 
+-  async function transact<T>(mode: IDBTransactionMode, body: (store: IDBObjectStore) => Promise<T>): Promise<T> {
+-    const transaction = (await open()).transaction([OUTBOX_STORE], mode, { durability: mode === "readwrite" ? "strict" : "default" });
++  async function transact<T>(mode: IDBTransactionMode, body: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T>): Promise<T> {
++    const transaction = (await open()).transaction([OUTBOX_STORE, EPOCH_STORE], mode, { durability: mode === "readwrite" ? "strict" : "default" });
+     const done = new Promise<void>((resolve, reject) => {
+       transaction.oncomplete = () => resolve();
+       transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
+     });
+     done.catch(() => undefined);
+     try {
+-      const value = await body(transaction.objectStore(OUTBOX_STORE));
++      const value = await body(transaction.objectStore(OUTBOX_STORE), transaction);
+       await done;
+       return value;
+     } catch (error) {
+@@ -94,7 +101,7 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+     }
+   }
+ 
+-  function writer(scope: DurableScope, onState: (state: DurableState) => void = () => {}): DurableWriter {
++  async function writer(scope: DurableScope, onState: (state: DurableState) => void = () => {}): Promise<DurableWriter> {
+     const id = crypto.randomUUID(), additions = new Map<string, DurableEdit>(), removals = new Set<string>();
+     const holder = (edit: string) => `${scope.user}/${scope.document}/${edit}`;
+     const key = (edit: string) => [scope.user, scope.document, edit];
+@@ -106,18 +113,34 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+         granted();
+       }));
+     });
+-    let running: Promise<void> | undefined, retry: ReturnType<typeof setTimeout> | undefined, failures = 0, failed = false;
++    await locked;
++    let generation: number;
++    try {
++      generation = await transact("readwrite", async (_store, tx) => {
++        const epochs = tx.objectStore(EPOCH_STORE), key = scopeKey(scope);
++        const current = await request<{ scope: string; generation: number } | undefined>(epochs.get(key));
++        if (current) return current.generation;
++        await request(epochs.add({ scope: key, generation: 0 }));
++        return 0;
++      });
++    } catch (error) { release(); throw error; }
++    const check = async (tx: IDBTransaction): Promise<void> => {
++      const current = await request<{ generation: number } | undefined>(tx.objectStore(EPOCH_STORE).get(scopeKey(scope)));
++      if (!current || current.generation !== generation) throw superseded();
++    };
++    let running: Promise<void> | undefined, retry: ReturnType<typeof setTimeout> | undefined, failures = 0, failed = false, retired = false;
+ 
+     async function write(): Promise<void> {
+       await locked;
+       const gone = [...removals];
+       if (gone.length) {
+-        const released = await transact("readwrite", async store => {
++        const released = await transact("readwrite", async (store, tx) => {
++          await check(tx);
+           const pinned: string[] = [];
+           for (const edit of gone) {
+             const found = await request<DurableRecord | undefined>(store.index("entry").get(key(edit)));
+             if (!found) continue;
+-            if (found.pinned) pinned.push(edit);
++            if (found.pinned) throw pinnedUnsupported();
+             await request(store.delete(found.sequence!));
+           }
+           return pinned;
+@@ -127,8 +150,9 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+       }
+       const added = [...additions.values()];
+       if (!added.length) return;
+-      for (const edit of added) if (edit.blobs?.length) await blobs!.pin(holder(edit.id), edit.blobs);
+-      await transact("readwrite", async store => {
++      if (added.some(edit => edit.blobs?.length)) throw pinnedUnsupported();
++      await transact("readwrite", async (store, tx) => {
++        await check(tx);
+         for (const edit of added) {
+           if (await request(store.index("entry").getKey(key(edit.id)))) continue;
+           await request(store.add({ ...scope, writer: id, id: edit.id, dependencies: [...edit.dependencies], payload: edit.payload, pinned: (edit.blobs?.length ?? 0) > 0 } satisfies DurableRecord));
+@@ -149,7 +173,8 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+           failed = true;
+           const full = (error as { name?: string; code?: unknown }).name === "QuotaExceededError" || (error as { code?: unknown }).code === "storage.full";
+           onState({ unstored: additions.size, fault: full ? "storage.full" : "storage.failed" });
+-          retry = setTimeout(() => void drain(), Math.min(RETRY_BASE_MS * 2 ** failures++, RETRY_MAXIMUM_MS));
++          if (["OutboxSupersededError", "OutboxPinnedUnsupportedError"].includes((error as { name?: string }).name ?? "")) retired = true;
++          else retry = setTimeout(() => void drain(), Math.min(RETRY_BASE_MS * 2 ** failures++, RETRY_MAXIMUM_MS));
+         }
+       })().finally(() => {
+         running = undefined;
+@@ -157,6 +182,7 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+     }
+ 
+     const schedule = () => {
++      if (retired) { onState({ unstored: additions.size, fault: "storage.failed" }); return; }
+       clearTimeout(retry);
+       void drain();
+     };
+@@ -184,7 +210,8 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+         const alive = new Set(((await locks?.query())?.held ?? []).map(lock => lock.name));
+         const dead = new Set(found.map(record => record.writer).filter(other => other !== id && !alive.has(LOCK_PREFIX + other)));
+         if (!dead.size) return [];
+-        const claimed = await transact("readwrite", async store => {
++        const claimed = await transact("readwrite", async (store, tx) => {
++          await check(tx);
+           const claimed: DurableRecord[] = [];
+           for (const record of await request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document]))) {
+             if (!dead.has(record.writer)) continue;
+@@ -220,19 +247,21 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+     return transact("readonly", async store => (await request<IDBValidKey[]>(store.index("user").getAllKeys(user))).length);
+   }
+ 
+-  /** 🧹️ Drops the specified scope, optionally restricted to the writer that claimed an unreplayable edit. */
++  /** 🧹️ Drops the specified scope under its original generation cut. */
+   async function discard(scope: DurableScope | UnreplayedScope): Promise<void> {
+-    const released = await transact("readwrite", async store => {
+-      const pinned: string[] = [];
++    await transact("readwrite", async (store, tx) => {
+       const rows = await request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document]));
+-      for (const row of rows) {
+-        if ("writer" in scope && (scope.writer !== row.writer || row.sequence === undefined || row.sequence > scope.through)) continue;
+-        await request(store.delete(row.sequence!));
+-        if (row.pinned) pinned.push(row.id);
++      const selected = rows.filter(row => !("writer" in scope) || (scope.writer === row.writer && row.sequence !== undefined && row.sequence <= scope.through));
++      if (selected.some(row => row.pinned || row.sequence === undefined)) throw pinnedUnsupported();
++      if (!("writer" in scope)) {
++        const epochs = tx.objectStore(EPOCH_STORE), key = scopeKey(scope);
++        const current = await request<{ generation: number } | undefined>(epochs.get(key));
++        const generation = current?.generation ?? 0;
++        if (!Number.isSafeInteger(generation) || generation >= Number.MAX_SAFE_INTEGER) throw new Error("outbox generation overflow");
++        await request(epochs.put({ scope: key, generation: generation + 1 }));
+       }
+-      return pinned;
++      for (const row of selected) await request(store.delete(row.sequence!));
+     });
+-    for (const id of released) await blobs?.acknowledge(`${scope.user}/${scope.document}/${id}`);
+   }
+ 
+   return { writer, clear, count, discard };

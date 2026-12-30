@@ -5,9 +5,11 @@
 use semio_framework_value::{DslValue, ToValue};
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, ViewModel};
 use semio_s_artifact_norm_din4108_model::{Din4108Snapshot, EnvelopeElement, ThermalZone};
+use semio_s_artifact_norm_din4108_scene::choices;
 use semio_s_plugin_norm_app_surface::handcrafted_panels::status_word;
 use semio_s_plugin_norm_app_surface::{blocks, NormFieldMetaFn, SignatureContext, Workspace};
-use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, UnitSystem};
+use semio_s_plugin_norm_compliance::design_case::InputChoice;
+use semio_s_plugin_norm_compliance::{just_over_percent, CheckReport, CheckResult, UnitSystem};
 use semio_ui_locale::Locale;
 
 //#region 🔖️Ids
@@ -77,9 +79,9 @@ impl<'a> Cx<'a> {
         semio_s_plugin_norm_app_surface::format_number(value, precision, self.locale)
     }
 
-    /// 🧭️ The signature context over the document tree.
-    pub fn signature<'t>(&self, tree: &'t DslValue) -> SignatureContext<'t> {
-        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering }
+    /// 🧭️ The signature context over the document tree and the tree windows of the body.
+    pub fn signature<'t>(&self, tree: &'t DslValue, windows: &'t TreeWindows<'t>) -> SignatureContext<'t> {
+        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering, windows }
     }
 
     /// 🎯️ The envelope element the windows follow: the focused one, else the first element with layers, else the first element.
@@ -99,42 +101,34 @@ impl<'a> Cx<'a> {
         self.report.checks.iter().find(|check| check.id == id)
     }
 
+    /// 📶️ A utilisation in whole percent, `> 9999` from the hundredfold of the limit on (a limit of 0 has no ratio), with one decimal rounded up when it lies just above the limit, so that a failed row never reads 100 %.
+    pub fn percent(&self, ratio: f64) -> String {
+        if ratio >= 100.0 {
+            return format!("> {}", self.num(9999.0, 0));
+        }
+        just_over_percent(ratio).and_then(|text| text.parse().ok()).map_or_else(|| self.num(ratio * 100.0, 0), |percent| self.num(percent, 1))
+    }
+
     /// ✅️ One verification line: status as glyph and word, the title and the utilisation in percent.
     pub fn check_line(&self, check: &CheckResult) -> String {
-        let utilisation = if check.utilization.is_finite() && check.utilization > 0.0 { format!(" · {} %", self.num(check.utilization * 100.0, 0)) } else { String::new() };
+        let utilisation = check.rated_utilisation().map_or_else(String::new, |ratio| format!(" · {} %", self.percent(ratio)));
         format!("{} · {}{utilisation}", status_word(check.status, self.locale), check.title.resolve(&self.locale))
+    }
+
+    /// 🏷️ The label of a stored choice in the language of the window.
+    pub fn label(&self, choices: &[InputChoice], value: &str) -> String {
+        let name = choices::label(choices, value);
+        self.say(&name.en, &name.de)
     }
 
     /// 🏷️ The English or German name of a catalogue material, its id when the catalogue does not know it.
     pub fn material(&self, id: &str) -> String {
-        let (en, de) = match id {
-            "gypsum_plaster" => ("Gypsum plaster", "Gipsputz"),
-            "mineral_wool" => ("Mineral wool", "Mineralwolle"),
-            "softwood" => ("Softwood", "Nadelholz"),
-            "osb" => ("OSB board", "OSB-Platte"),
-            "mineral_render" => ("Mineral render", "Mineralputz"),
-            "concrete" => ("Concrete", "Beton"),
-            "brick" => ("Brick", "Mauerziegel"),
-            "eps" => ("EPS insulation", "EPS-Dämmstoff"),
-            "xps" => ("XPS insulation", "XPS-Dämmstoff"),
-            "screed" => ("Screed", "Estrich"),
-            "pe_foil" => ("PE vapour barrier", "PE-Dampfbremse"),
-            _ => return id.to_owned(),
-        };
-        self.say(en, de)
+        self.label(choices::MATERIAL, id)
     }
 
     /// 🏷️ The English or German name of an element kind.
     pub fn kind(&self, kind: &str) -> String {
-        let (en, de) = match kind {
-            "wall" => ("Wall", "Wand"),
-            "roof" => ("Roof", "Dach"),
-            "floor" => ("Floor", "Fußboden"),
-            "window" => ("Window", "Fenster"),
-            "door" => ("Door", "Tür"),
-            _ => return kind.to_owned(),
-        };
-        self.say(en, de)
+        self.label(choices::KIND, kind)
     }
 }
 
@@ -170,3 +164,9 @@ pub mod windows {
     pub mod thermal_bridges;
 }
 //#endregion 🪢️Mounts
+
+//#region 🧪️SelectionCases
+#[cfg(test)]
+#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
+pub mod selection_cases;
+//#endregion 🧪️SelectionCases

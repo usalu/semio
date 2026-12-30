@@ -1,0 +1,120 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📋️clipboard/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📋️clipboard/🦀️.rs
+@@ -96,6 +96,44 @@
+ }
+ 
+ const MAX_LINE_BREAKS: u32 = 4096;
++/// 🕳️ The thresholds MuPDF extracts text with, in units of the font size: a wider gap is a word gap, a wider one still a
++/// line break, and a baseline that moved further is another line.
++const WORD_GAP: f64 = 0.15;
++const COLUMN_GAP: f64 = 0.7;
++const BASELINE_SHIFT: f64 = 0.5;
++
++/// 🔤️ One show as plain text, with a space wherever a `TJ` adjustment opens a visible gap; letter spacing alone opens none.
++fn readable(text: &str, parts: &Option<Vec<TextPart>>, char_spacing: f64, size: f64, scale: f64) -> String {
++    let spaced = if size > 0.0 { char_spacing / size } else { 0.0 };
++    let gap = |part: &TextPart| matches!(part, TextPart::Adjust(amount) if *amount < 0.0 && spaced <= WORD_GAP && (spaced - amount / 1000.0) * scale / 100.0 > WORD_GAP);
++    let Some(parts) = parts.as_ref().filter(|parts| parts.iter().any(gap)) else { return text.to_string() };
++    let (mut read, mut open) = (String::new(), false);
++    for part in parts {
++        match part {
++            TextPart::Text(piece) => {
++                if open && !read.is_empty() && !read.ends_with(' ') && !piece.starts_with(' ') { read.push(' '); }
++                read.push_str(piece);
++                open = false;
++            }
++            TextPart::Adjust(_) => open |= gap(part),
++        }
++    }
++    read
++}
++
++/// ↔️ What separates the text of `next` from the text of `previous`, from where the two sit on the page.
++fn separator(previous: &PageObject, next: &PageObject) -> &'static str {
++    let [a, b, c, d, x, y] = previous.text_transform;
++    let (along, up) = (a.hypot(b), c.hypot(d));
++    let size = previous.font_size * up;
++    if previous.page != next.page || along == 0.0 || size <= 0.0 { return "\n"; }
++    let [ux, uy] = [a / along, b / along];
++    let [dx, dy] = [next.text_transform[4] - x, next.text_transform[5] - y];
++    let advance = previous.width * ux.abs() + previous.height * uy.abs();
++    let gap = (dx * ux + dy * uy - advance) / size;
++    if ((dy * ux - dx * uy) / size).abs() > BASELINE_SHIFT || gap > COLUMN_GAP || gap < -BASELINE_SHIFT { return "\n"; }
++    if gap > WORD_GAP { " " } else { "" }
++}
+ 
+ pub fn media_type() -> MediaType {
+     MediaType { class: MediaClass::Text, form: MediaForm::Document }
+@@ -300,6 +338,8 @@
+     let selected = selection(snapshot, ids)?;
+     let mut copied = Vec::new();
+     let mut taken: Vec<String> = Vec::new();
++    let mut text = String::new();
++    let mut last: Option<PageObject> = None;
+     for object in &selected {
+         if taken.contains(&object.id) { continue; }
+         let block = selected_block(snapshot, object, &selected, &mut metrics);
+@@ -310,18 +350,21 @@
+         } else {
+             ClipboardPaint::Object(copy_object(snapshot, object)?)
+         };
++        if let ClipboardPaint::Text(run) = &paint {
++            let scale = object.text_placement.as_ref().map_or(100.0, |state| state.horizontal_scale);
++            if let Some(previous) = &last { text.push_str(separator(previous, object)); }
++            text.push_str(&readable(&run.text, &run.parts, run.char_spacing, run.size, scale));
++            for show in &run.following {
++                text.extend(std::iter::repeat_n('\n', show.breaks as usize));
++                text.push_str(&readable(&show.text, &show.parts, run.char_spacing, run.size, scale));
++            }
++            last = Some(block.as_ref().and_then(|block| block.runs.last()).unwrap_or(object).clone());
++        }
+         taken.extend(block.iter().flat_map(|block| block.runs.iter().map(|run| run.id.clone())));
+         copied.push(ClipboardObject { page, bounds, paint });
+     }
+     let bytes = serde_json::to_vec(&copied).map_err(invalid)?;
+     if bytes.len() > semio_plugin::kernel::CLIPBOARD_TEXT_MAX_BYTES { return Err(invalid("PDF selection exceeds clipboard capacity")); }
+-    let text = copied.iter().filter_map(|object| match &object.paint {
+-        ClipboardPaint::Text(run) => Some(run.following.iter().fold(run.text.clone(), |mut text, show| {
+-            text.extend(std::iter::repeat_n('\n', show.breaks as usize));
+-            text + &show.text
+-        })),
+-        ClipboardPaint::Object(_) => None,
+-    }).collect::<Vec<_>>().join("\n");
+     Ok(ClipboardFragment { schema: SCHEMA.into(), media_type: media_type(), dsl_text: text, pack_bytes: Some(bytes), source_app: source.into(), label: "PDF".into() })
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🔣️.json
+@@ -537,7 +537,8 @@
+    }
+   ]
+  },
+- "block": {
++ "wordGaps": [{"name": "tj-150", "content": "BT /F1 12 Tf 20 100 Td [(second) -150 (more)] TJ ET", "copied": "secondmore", "mupdf": "secondmore"}, {"name": "tj-160", "content": "BT /F1 12 Tf 20 100 Td [(second) -160 (more)] TJ ET", "copied": "second more", "mupdf": "second more"}, {"name": "tj-500", "content": "BT /F1 12 Tf 20 100 Td [(second) -500 (more)] TJ ET", "copied": "second more", "mupdf": "second more"}, {"name": "tj-kern", "content": "BT /F1 12 Tf 20 100 Td [(second) 120 (more)] TJ ET", "copied": "secondmore", "mupdf": "secondmore"}, {"name": "tj-24pt", "content": "BT /F1 24 Tf 20 100 Td [(second) -160 (more)] TJ ET", "copied": "second more", "mupdf": "second more"}, {"name": "tj-half-scale", "content": "BT /F1 12 Tf 50 Tz 20 100 Td [(second) -160 (more)] TJ ET", "copied": "secondmore", "mupdf": "secondmore"}, {"name": "tj-double-matrix", "content": "BT /F1 12 Tf 2 0 0 2 20 100 Tm [(second) -160 (more)] TJ ET", "copied": "second more", "mupdf": "second more"}, {"name": "td-touching", "content": "BT /F1 12 Tf 20 260 Td (second) Tj 39.360 0 Td (more) Tj ET", "copied": "secondmore", "mupdf": "secondmore"}, {"name": "td-1pt", "content": "BT /F1 12 Tf 20 260 Td (second) Tj 40.360 0 Td (more) Tj ET", "copied": "secondmore", "mupdf": "secondmore"}, {"name": "td-2pt", "content": "BT /F1 12 Tf 20 260 Td (second) Tj 41.360 0 Td (more) Tj ET", "copied": "second more", "mupdf": "second more"}, {"name": "td-8pt", "content": "BT /F1 12 Tf 20 260 Td (second) Tj 47.360 0 Td (more) Tj ET", "copied": "second more", "mupdf": "second more"}, {"name": "td-9pt", "content": "BT /F1 12 Tf 20 260 Td (second) Tj 48.360 0 Td (more) Tj ET", "copied": "second\nmore", "mupdf": "second\nmore"}, {"name": "td-raised", "content": "BT /F1 12 Tf 20 260 Td (second) Tj 42.360 4 Td (more) Tj ET", "copied": "second more", "mupdf": "second more"}, {"name": "td-next-line", "content": "BT /F1 12 Tf 20 260 Td (second) Tj 0 -14 Td (more) Tj ET", "copied": "second\nmore", "mupdf": "second\nmore"}, {"name": "tm-2pt", "content": "BT /F1 12 Tf 1 0 0 1 20 260 Tm (second) Tj 1 0 0 1 61.360 260 Tm (more) Tj ET", "copied": "second more", "mupdf": "second more"}, {"name": "tw-inside-strings", "content": "BT /F1 12 Tf 6 Tw 20 260 Td (two words) Tj (joined) Tj ET", "copied": "two wordsjoined", "mupdf": "two wordsjoined"}, {"name": "tc-heading", "content": "BT /F1 12 Tf 1.5 Tc 20 260 Td (Heading) Tj ET", "copied": "Heading", "mupdf": "Heading"}, {"name": "tc-heading-kerned", "content": "BT /F1 12 Tf 1 Tc 20 260 Td [(Head) -100 (ing)] TJ ET", "copied": "Head ing", "mupdf": "Head ing"}, {"name": "tc-wide-heading", "content": "BT /F1 12 Tf 3 Tc 20 260 Td (Heading) Tj ET", "copied": "Heading", "mupdf": "H e a d i n g", "why": "Deliberate deviation from MuPDF: wide letter spacing keeps a word joined."}, {"name": "tc-wide-kerned", "content": "BT /F1 12 Tf 3 Tc 20 260 Td [(Head) -20 (ing)] TJ ET", "copied": "Heading", "mupdf": "H e a d i n g", "why": "Deliberate deviation from MuPDF: wide letter spacing keeps a word joined."}],
++  "block": {
+   "objects": [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -387,6 +387,20 @@
+     }
+ }
+ 
++/// 🕳️ LAW: copied text separates shows as MuPDF extracts them (each case records its output), except that letter spacing
++/// never splits a word.
++#[test]
++fn copied_text_keeps_the_visible_gaps() {
++    let fixture = fixture();
++    for case in fixture["wordGaps"].as_array().unwrap() {
++        let mut page = fixture["block"].clone();
++        page["objects"][4] = json!({ "content": case["content"] });
++        let snapshot = source(&page);
++        let ids: Vec<String> = of_kind(&snapshot, ObjectKind::Text).iter().map(|run| run.id.clone()).collect();
++        assert_eq!(clipboard::copy(&snapshot, &ids, "pdf").unwrap().dsl_text, case["copied"].as_str().unwrap(), "{}", case["name"]);
++    }
++}
++
+ #[test]
+ fn a_text_block_moves_restyles_duplicates_and_deletes_as_one() {
+     let fixture = fixture();

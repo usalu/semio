@@ -1,0 +1,7 @@
+# Scheduler receipt-reference preflight gap
+
+The new type-only import in 🏗️build/📥️caller/📋️contract/🟦️.ts names TaskGenerationReceiptReferenceV1 from 🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🎫️generation/📬️receipts/🟦️.ts. The target directory does not exist in the current tree. A bounded search of the build library found that symbol only in this caller contract, where flowTask now requires publication of that type. No moved definition was found there.
+
+The existing generation/🟦️.ts and its schema define TaskGenerationReceiptDataV1 and TaskGenerationDeclarationV1; its documented validator explicitly authenticates neither and retains no custody. They do not define a publication reference. The existing Flow task producer in 📥️caller/🎯️flow-task/🟦️.ts constructs flowTask with version, producer, path, owner and receipt, without publication, and the receiving path checks the original receipt custody. Therefore the caller contract is ahead of the producer and its authority-bearing receipt-reference owner, not simply pointing to the existing data validator. Replacing the import with the data type or inventing a reference would conceal the unfinished producer/consumer handoff.
+
+The scheduler custody owner should land the schema and source-owned reference/issuance and validation lifecycle together with Flow task construction and receiving validation, or restore a consistent previously authorized contract if that change is withdrawn. No source was edited and no build was started in this audit.

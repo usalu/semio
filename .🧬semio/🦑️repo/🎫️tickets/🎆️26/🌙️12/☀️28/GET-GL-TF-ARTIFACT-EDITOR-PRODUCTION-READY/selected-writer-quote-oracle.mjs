@@ -1,0 +1,5 @@
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+import {parseTree,getNodeValue} from "jsonc-parser";
+const file="✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/💾️binary/📸️snapshot/📦️pack/selected-writer-quote.json";const raw=readFileSync(file,"utf8"),law=JSON.parse(raw);const schema={type:"object",required:["cases","deniedWork","initialCursor"],properties:{cases:{type:"array",minItems:2,items:{type:"object",required:["writerDepth","sourceDepth","expectedDepth"],properties:{writerDepth:{type:"integer",minimum:0},sourceDepth:{type:"integer",minimum:0},expectedDepth:{type:"integer",minimum:1}}}},deniedWork:{const:0},initialCursor:{const:"unadvanced"}}};assert(new Ajv().validate(schema,law));assert.deepEqual(JSON.parse(JSON.stringify(getNodeValue(parseTree(raw)))),law);for(const row of law.cases){assert.equal(Math.max(row.writerDepth,row.sourceDepth+1),row.expectedDepth);const short=row.expectedDepth-1;assert(short<row.writerDepth||short<row.sourceDepth+1)}console.log("selected writer readiness depth is the maximum of writer and nested source demands");

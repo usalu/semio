@@ -1,0 +1,353 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json	2026-12-23 21:33:34
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json	2026-12-23 21:33:34
+@@ -7,6 +7,8 @@
+     { "name": "flat helix of three turns", "operator": "brep.curve.helix", "output": "curve", "kind": "curve", "inputs": { "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1, "pitch": 0, "turns": 3 }, "length": 6.283185307179586, "notices": { "curve.helix-single-turn": {} } },
+     { "name": "oversized fillet", "operator": "brep.solid.fillet", "output": "solid", "box": [2, 3, 4], "inputs": { "radius": 5 } },
+     { "name": "shell thicker than the box", "operator": "brep.solid.shell", "output": "solid", "box": [2, 3, 4], "inputs": { "thickness": 3 } },
++    { "name": "thin plate with every edge filleted past half its thickness", "operator": "brep.solid.fillet", "output": "solid", "box": [2, 2, 0.5], "inputs": { "radius": 0.4 }, "codes": ["blend.amount-clamped"] },
++    { "name": "fillet past the radius of a cylinder", "operator": "brep.solid.fillet", "output": "solid", "cylinder": [1, 3], "inputs": { "radius": 1.5 }, "codes": ["blend.amount-below-circle-radius"] },
+     { "name": "oversized chamfer", "operator": "brep.solid.chamfer", "output": "solid", "box": [2, 3, 4], "inputs": { "distance": 5 }, "codes": ["blend.amount-clamped"] },
+     { "name": "oversized edge fillet", "operator": "brep.solid.filletEdges", "output": "solid", "box": [2, 3, 4], "select": { "port": "edges", "indices": [8] }, "inputs": { "radius": 5 }, "codes": ["blend.amount-clamped"] },
+     { "name": "oversized edge chamfer", "operator": "brep.solid.chamferEdges", "output": "solid", "box": [2, 3, 4], "select": { "port": "edges", "indices": [8] }, "inputs": { "distance": 5 }, "codes": ["blend.amount-clamped"] },
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 21:33:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 21:33:34
+@@ -921,6 +921,9 @@
+ #[path = "🧪️tests/⚖️blend-law/🦀️.rs"]
+ mod blend_law_tests;
+ #[cfg(test)]
++#[path = "🧪️tests/⚖️blend-limits/🦀️.rs"]
++mod blend_limits_tests;
++#[cfg(test)]
+ #[path = "🧪️tests/🕳️hole-contacts/🦀️.rs"]
+ mod hole_contacts_tests;
+ #[cfg(test)]
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-limits/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-limits/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-limits/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-limits/🟦️.test.ts	2026-12-23 21:33:34
+@@ -0,0 +1,65 @@
++/** ⚖️ Manifold oracle for the blend limits: https://github.com/elalish/manifold */
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import law from "../🧫️fixtures/🎨️blend-limits/🔣️.json";
++
++const wasm = await loadManifold();
++wasm.setup();
++const { Manifold, CrossSection } = wasm;
++type Point = [number, number];
++type Operation = { kind: string; radius?: number; distance?: number };
++type Row = { id: string; box?: number[]; cylinder?: number[]; rims: number[] | string; operation: Operation; volume: number; adjustment: { code: string; en: string; de: string } };
++const SEGMENTS = 512;
++const MARGIN = 1e-3;
++
++/** 📏️ The amount a row ends up with: below a circular edge's radius, then within the height its rims share. */
++function used(row: Row): number {
++  const requested = row.operation.radius ?? row.operation.distance!;
++  if (row.box) return Math.min(requested, Math.min(...row.box) / 2);
++  const [radius, height] = row.cylinder as Point;
++  const belowCap = requested >= radius ? radius * (1 - MARGIN) : requested;
++  return Math.min(belowCap, height / (row.rims as number[]).length);
++}
++
++/** 🛢️ The half section of a cylinder with its blended rims, revolved about its axis. */
++function cylinder(row: Row, amount: number) {
++  const [radius, height] = row.cylinder as Point;
++  const rims = row.rims as number[];
++  const corner = (top: boolean): Point[] => {
++    if (!rims.includes(top ? height : 0)) return [[radius, top ? height : 0]];
++    const steps = row.operation.kind === "fillet" ? SEGMENTS : 1;
++    const lower = Array.from({ length: steps + 1 }, (_, i): Point => {
++      const angle = (Math.PI / 2) * (i / steps);
++      const [x, y] = row.operation.kind === "fillet" ? [Math.sin(angle), 1 - Math.cos(angle)] : [i, i];
++      return [radius - amount + amount * x, amount * y];
++    });
++    return top ? lower.map(([x, y]): Point => [x, height - y]).reverse() : lower;
++  };
++  const section = new CrossSection([[[0, 0], ...corner(false), ...corner(true), [0, height]]]);
++  const solid = Manifold.revolve(section, SEGMENTS);
++  section.delete();
++  return solid;
++}
++
++/** 📦️ A box with every edge chamfered: the hull of the three points each corner is cut back to. */
++function chamferedBox(size: number[], distance: number) {
++  const points = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((corner) =>
++    [0, 1, 2].map((kept) => size.map((length, axis) => {
++      const inset = axis === kept ? 0 : distance;
++      return corner & (1 << axis) ? length - inset : inset;
++    }) as [number, number, number]),
++  );
++  return Manifold.hull(points);
++}
++
++test("Manifold verifies every reduced amount and its volume", () => {
++  for (const row of law.rows as Row[]) {
++    const amount = used(row);
++    const solid = row.box ? chamferedBox(row.box, amount) : cylinder(row, amount);
++    expect(Math.abs(solid.volume() - row.volume) / row.volume, `${row.id}: ${solid.volume()} vs ${row.volume}`).toBeLessThan(1e-4);
++    solid.delete();
++    const printed = String(Math.round(amount * 1e9) / 1e9);
++    expect(row.adjustment.en, row.id).toContain(printed);
++    expect(row.adjustment.de, row.id).toContain(printed);
++  }
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-limits/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-limits/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-limits/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/⚖️blend-limits/🦀️.rs	2026-12-23 21:33:34
+@@ -0,0 +1,56 @@
++//! ⚖️ Amounts no blend can reach, from `🧫️fixtures/🎨️blend-limits`: each is reduced to one that fits and said.
++//! The volumes are shared with the Manifold oracle in `🟦️.test.ts`.
++
++use super::super::*;
++use super::*;
++use serde_json::Value;
++
++const LAW: &str = include_str!("../🧫️fixtures/🎨️blend-limits/🔣️.json");
++
++/// 🧭️ The closed edges of `shape` at the heights of `rims`, or every edge.
++fn edges(kernel: &mut Brep, shape: &GeometryHandle, rims: &Value) -> Vec<GeometryHandle> {
++    let mut all = kernel.deconstruct_sync(shape).unwrap().edges;
++    if let Some(heights) = rims.as_array() {
++        all.retain(|handle| {
++            let body = &kernel.native.body;
++            let edge = body.edges.get(kernel.native.edge_id(handle).unwrap()).unwrap();
++            let height = body.vertices.get(edge.v0).unwrap().position.z;
++            edge.v0 == edge.v1 && heights.iter().any(|wanted| (height - wanted.as_f64().unwrap()).abs() < 1e-9)
++        });
++        assert_eq!(all.len(), heights.len());
++    }
++    all
++}
++
++#[test]
++fn an_amount_that_cannot_be_reached_is_reduced_and_said() {
++    let law: Value = serde_json::from_str(LAW).unwrap();
++    for row in law["rows"].as_array().unwrap() {
++        let id = &row["id"];
++        let mut kernel = Brep::new();
++        let size = |key: &str, axis: usize| row[key][axis].as_f64().unwrap();
++        let shape = if row.get("cylinder").is_some() {
++            kernel.cylinder_prim_sync(size("cylinder", 0), size("cylinder", 1)).unwrap()
++        } else {
++            kernel.box_prim_sync(size("box", 0), size("box", 1), size("box", 2)).unwrap()
++        };
++        let edges = edges(&mut kernel, &shape, &row["rims"]);
++        let operation = &row["operation"];
++        let operation = match operation["kind"].as_str().unwrap() {
++            "fillet" => BrepOperation::FilletEdges { shape, edges, radius: operation["radius"].as_f64().unwrap(), tangent_chain: false, radii: Vec::new() },
++            _ => BrepOperation::ChamferEdges { shape, edges, distance: operation["distance"].as_f64().unwrap(), tangent_chain: false },
++        };
++        let blended = kernel.run_operation_noticed_sync(operation).unwrap_or_else(|error| panic!("{id}: {error}"));
++        let [notice] = blended.notices.as_slice() else { panic!("{id}: {} notices", blended.notices.len()) };
++        let expected = &row["adjustment"];
++        assert_eq!(notice.code.as_str(), expected["code"].as_str().unwrap(), "{id}");
++        assert_eq!(notice.text.en, expected["en"].as_str().unwrap(), "{id}");
++        assert_eq!(notice.text.de, expected["de"].as_str().unwrap(), "{id}");
++        let out = &blended.value[0];
++        let expected = row["volume"].as_f64().unwrap();
++        let volume = kernel.volume_sync(out).unwrap();
++        assert!((volume - expected).abs() < 1e-3 * expected, "{id}: {volume} vs {expected}");
++        let report: Value = serde_json::from_str(&kernel.validate_sync(out).unwrap()).unwrap();
++        assert_eq!(report["ok"].as_bool(), Some(true), "{id}: {report}");
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-limits/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-limits/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-limits/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🎨️blend-limits/🔣️.json	2026-12-23 21:33:34
+@@ -0,0 +1,10 @@
++{
++  "schema": "brep.blend-limits.v1",
++  "rows": [
++    {"id": "fillet-cylinder-rim-past-its-radius", "cylinder": [1, 3], "rims": [3], "operation": {"kind": "fillet", "radius": 1.5}, "volume": 8.37937317399211, "adjustment": {"code": "blend.amount-below-circle-radius", "en": "The radius or distance 1.5 reaches the radius 1 of a circular edge: 0.999, just below it, was used because a cap shrunk to a point is not built (edges: 1)", "de": "Der Radius oder Abstand 1.5 erreicht den Radius 1 einer Kreiskante: 0.999, knapp darunter, wurde verwendet, weil keine auf einen Punkt geschrumpfte Deckfläche gebaut wird (Kanten: 1)"}},
++    {"id": "fillet-cylinder-rim-at-its-radius", "cylinder": [1, 3], "rims": [3], "operation": {"kind": "fillet", "radius": 1}, "volume": 8.37937317399211, "adjustment": {"code": "blend.amount-below-circle-radius", "en": "The radius or distance 1 reaches the radius 1 of a circular edge: 0.999, just below it, was used because a cap shrunk to a point is not built (edges: 1)", "de": "Der Radius oder Abstand 1 erreicht den Radius 1 einer Kreiskante: 0.999, knapp darunter, wurde verwendet, weil keine auf einen Punkt geschrumpfte Deckfläche gebaut wird (Kanten: 1)"}},
++    {"id": "chamfer-cylinder-rim-past-its-radius", "cylinder": [1, 3], "rims": [3], "operation": {"kind": "chamfer", "distance": 5}, "volume": 7.333524449982576, "adjustment": {"code": "blend.amount-below-circle-radius", "en": "The radius or distance 5 reaches the radius 1 of a circular edge: 0.999, just below it, was used because a cap shrunk to a point is not built (edges: 1)", "de": "Der Radius oder Abstand 5 erreicht den Radius 1 einer Kreiskante: 0.999, knapp darunter, wurde verwendet, weil keine auf einen Punkt geschrumpfte Deckfläche gebaut wird (Kanten: 1)"}},
++    {"id": "fillet-both-rims-the-height-binds", "cylinder": [1, 1.5], "rims": [0, 1.5], "operation": {"kind": "fillet", "radius": 2}, "volume": 3.4495832978214924, "adjustment": {"code": "blend.amount-clamped", "en": "The radius or distance 2 does not fit: 0.75, the largest that fits, was used (edges: 2)", "de": "Der Radius oder Abstand 2 passt nicht: 0.75, der größtmögliche Wert, wurde verwendet (Kanten: 2)"}},
++    {"id": "chamfer-all-thin-plate", "box": [2, 2, 0.5], "rims": "all", "operation": {"kind": "chamfer", "distance": 0.4}, "volume": 1.5208333333333333, "adjustment": {"code": "blend.amount-clamped", "en": "The radius or distance 0.4 does not fit: 0.25, the largest that fits, was used (edges: 12)", "de": "Der Radius oder Abstand 0.4 passt nicht: 0.25, der größtmögliche Wert, wurde verwendet (Kanten: 12)"}}
++  ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 21:33:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/⏱️blend-job/🦀️.rs	2026-12-23 21:33:34
+@@ -162,6 +162,9 @@
+ /// 📏️ The most times the amounts are rescaled while looking for the largest that fits.
+ const FIT_ROUNDS: usize = 4;
+ 
++/// 📏️ The distance an amount reduced at a circular cap edge keeps below that radius, relative to it.
++const CAP_MARGIN: f64 = 1e-3;
++
+ /// ⏱️ The blend engine as a resumable job: one unit builds one patch (per selected edge), classifies
+ /// one corner (per reached vertex), rebuilds one patch or corner while looking for the largest amount
+ /// that fits, trims one patch, mints one corner's vertices, carries one
+@@ -173,6 +176,8 @@
+     pub(super) spec: BlendSpec,
+     requested: [f64; 2],
+     rounds: usize,
++    /// 🧢️ The radius of the circular cap edge the amounts were reduced below.
++    cap: Option<f64>,
+     pub(super) solid_faces: BTreeSet<FaceId>,
+     selected: Vec<EdgeId>,
+     pub(super) incident: Vec<(VertexId, Vec<EdgeId>)>,
+@@ -204,7 +209,9 @@
+         if radius == 0.0 {
+             return Ok(Self::keep(solid, BlendSpec::Fillet(radius), BlendAdjustment::ZeroAmount));
+         }
+-        Self::plan(body, solid, edges, BlendSpec::Fillet(radius))
++        let mut job = Self::plan(body, solid, edges, BlendSpec::Fillet(radius))?;
++        job.below_caps(body);
++        Ok(job)
+     }
+ 
+     /// 🎨️ Plans a linearly varying fillet of every one of `edges` after validating the request. Edges
+@@ -257,9 +264,36 @@
+         if d1 == 0.0 || d2 == 0.0 {
+             return Ok(Self::keep(solid, BlendSpec::Chamfer(d1, d2), BlendAdjustment::ZeroAmount));
+         }
+-        Self::plan(body, solid, edges, BlendSpec::Chamfer(d1, d2))
++        let mut job = Self::plan(body, solid, edges, BlendSpec::Chamfer(d1, d2))?;
++        job.below_caps(body);
++        Ok(job)
+     }
+ 
++    /// 🧢️ Scales amounts that reach the radius of a circular cap edge to just below the tightest such radius. A chamfer
++    /// reaches it with the distance along the planar face.
++    fn below_caps(&mut self, body: &Body) {
++        let mut tightest = (1.0_f64, None);
++        for &edge in &self.selected {
++            let Some((radius, cylinder_first)) = cap_edge(body, edge, &self.solid_faces) else { continue };
++            let reach = match self.spec {
++                BlendSpec::Fillet(amount) => amount,
++                BlendSpec::Chamfer(first, second) => if cylinder_first { second } else { first },
++                BlendSpec::VariableFillet(..) | BlendSpec::Ramp(..) => continue,
++            };
++            if reach < radius - 16.0 * WELD {
++                continue;
++            }
++            let factor = (radius - (radius * CAP_MARGIN).max(16.0 * WELD).min(0.5 * radius)) / reach;
++            if factor < tightest.0 {
++                tightest = (factor, Some(radius));
++            }
++        }
++        if let (factor, Some(radius)) = tightest {
++            self.spec = self.spec.scaled(factor);
++            self.cap = Some(radius);
++        }
++    }
++
+     /// 🔗️ The job `plan` makes of `edges`, or, when `chain` is set, of their tangent chain
+     /// ([`tangent_chain`]), saying how many edges that added.
+     pub fn chained(body: &Body, solid: SolidId, edges: &[EdgeId], chain: bool, plan: impl FnOnce(&[EdgeId]) -> Result<Self, KernelError>) -> Result<Self, KernelError> {
+@@ -327,7 +361,7 @@
+             ("assemble", 1),
+         ]);
+         let minted = Minted::default();
+-        Ok(Self { spec, requested: spec.amounts(), rounds: 0, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments, constant: BTreeSet::new(), balls: BTreeSet::new(), shared_corners: 0, unchanged: None, radii: BTreeMap::new(), staged: None, prior: 0, cavity_of, cavities })
++        Ok(Self { spec, requested: spec.amounts(), rounds: 0, cap: None, solid_faces, selected, incident: incident.into_iter().collect(), carried, face_order, hole_edges, patches: BTreeMap::new(), corners: BTreeMap::new(), minted, faces: Vec::new(), plan, adjustments, constant: BTreeSet::new(), balls: BTreeSet::new(), shared_corners: 0, unchanged: None, radii: BTreeMap::new(), staged: None, prior: 0, cavity_of, cavities })
+     }
+ 
+     /// 🎨️ A job whose one unit hands `solid` back as it is, saying why.
+@@ -336,6 +370,7 @@
+             spec,
+             requested: spec.amounts(),
+             rounds: 0,
++            cap: None,
+             solid_faces: BTreeSet::new(),
+             selected: Vec::new(),
+             incident: Vec::new(),
+@@ -440,7 +475,12 @@
+         }
+         let (requested, used) = (self.requested, self.spec.amounts());
+         if (0..2).any(|i| requested[i] - used[i] > 1e-6 * requested[i]) {
+-            self.adjustments.push(BlendAdjustment::AmountClamped { requested, used, edges: self.selected.len() });
++            let edges = self.selected.len();
++            let adjustment = match self.cap.filter(|_| self.rounds == 0) {
++                Some(radius) => BlendAdjustment::BelowCircleRadius { requested, used, radius, edges },
++                None => BlendAdjustment::AmountClamped { requested, used, edges },
++            };
++            self.adjustments.push(adjustment);
+         }
+         Ok(())
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-23 21:33:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🚫️refusal/🦀️.rs	2026-12-23 21:33:34
+@@ -6,6 +6,7 @@
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub enum BlendAdjustment {
+     AmountClamped { requested: [f64; 2], used: [f64; 2], edges: usize },
++    BelowCircleRadius { requested: [f64; 2], used: [f64; 2], radius: f64, edges: usize },
+     TangentChain { selected: usize, added: usize },
+     CornerRadiusUnified { used: f64, edges: usize },
+     RadiusRamp { tolerance: f64, edges: usize },
+@@ -20,6 +21,7 @@
+     pub const fn code(self) -> &'static str {
+         match self {
+             Self::AmountClamped { .. } => "blend.amount-clamped",
++            Self::BelowCircleRadius { .. } => "blend.amount-below-circle-radius",
+             Self::TangentChain { .. } => "blend.tangent-chain",
+             Self::CornerRadiusUnified { .. } => "blend.corner-radius-unified",
+             Self::RadiusRamp { .. } => "blend.corner-radius-ramp",
+@@ -40,6 +42,10 @@
+                 format!("The radius or distance {} does not fit: {}, the largest that fits, was used (edges: {edges})", amounts(requested, "and"), amounts(used, "and")),
+                 format!("Der Radius oder Abstand {} passt nicht: {}, der größtmögliche Wert, wurde verwendet (Kanten: {edges})", amounts(requested, "und"), amounts(used, "und")),
+             ),
++            Self::BelowCircleRadius { requested, used, radius, edges } => (
++                format!("The radius or distance {} reaches the radius {} of a circular edge: {}, just below it, was used because a cap shrunk to a point is not built (edges: {edges})", amounts(requested, "and"), amount(radius), amounts(used, "and")),
++                format!("Der Radius oder Abstand {} erreicht den Radius {} einer Kreiskante: {}, knapp darunter, wurde verwendet, weil keine auf einen Punkt geschrumpfte Deckfläche gebaut wird (Kanten: {edges})", amounts(requested, "und"), amount(radius), amounts(used, "und")),
++            ),
+             Self::TangentChain { selected, added } => (
+                 format!("The selection was extended along tangent edges (added: {added}, edges: {selected})"),
+                 format!("Die Auswahl wurde entlang tangentialer Kanten erweitert (hinzugefügt: {added}, Kanten: {selected})"),
+@@ -135,6 +141,7 @@
+         let (english, german) = self.text();
+         let params: Vec<(&str, String)> = match self {
+             Self::AmountClamped { used: [first, second], edges, .. } => vec![("first", first.to_string()), ("second", second.to_string()), ("edges", edges.to_string())],
++            Self::BelowCircleRadius { used: [first, second], radius, edges, .. } => vec![("first", first.to_string()), ("second", second.to_string()), ("radius", radius.to_string()), ("edges", edges.to_string())],
+             Self::CornerRadiusUnified { used, edges } => vec![("used", used.to_string()), ("edges", edges.to_string())],
+             Self::RadiusRamp { tolerance, edges } => vec![("tolerance", format!("{tolerance:.1e}")), ("edges", edges.to_string())],
+             Self::TangentChain { selected, added } => vec![("added", added.to_string()), ("edges", selected.to_string())],
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-23 21:33:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🦀️.rs	2026-12-23 21:33:34
+@@ -21,7 +21,8 @@
+ //!
+ //! A radius or distance that reaches past a face consumes it (a full round): vanished edges and faces
+ //! are left out and coinciding edges become one. A larger amount is reduced to the largest that fits
+-//! and reported as a [`BlendAdjustment`].
++//! and reported as a [`BlendAdjustment`]. An amount that reaches the radius of a circular cap edge is reduced to just below it:
++//! there the cap would shrink to a point, which the surgery does not build.
+ //!
+ //! On request the selection grows to its tangent-continuous chain ([`tangent_chain`]). Straight edges and
+ //! arcs of a plane/cylinder pair that run tangentially into each other share their cross-section.
+@@ -100,7 +101,7 @@
+ 
+ #[path = "🩹️blend-patches/🦀️.rs"]
+ mod blend_patches;
+-use blend_patches::{BlendSpec, EndTrim, Patch, build_patch, edge_faces};
++use blend_patches::{BlendSpec, EndTrim, Patch, build_patch, cap_edge, edge_faces};
+ #[cfg(test)]
+ use blend_patches::edge_two_faces;
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-23 21:33:34
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🎨️blend/🩹️blend-patches/🦀️.rs	2026-12-23 21:33:34
+@@ -137,6 +137,19 @@
+     Ok((faces[0], faces[1]))
+ }
+ 
++/// 🧢️ The radius of `edge` and whether its first face is the cylinder, when it is a circular cap edge between a plane and a cylinder.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub(super) fn cap_edge(body: &Body, edge: EdgeId, solid_faces: &BTreeSet<FaceId>) -> Option<(f64, bool)> {
++    let &[first, second] = edge_faces(body, solid_faces, edge).as_slice() else { return None };
++    let Curve3::Circle { radius, .. } = body.curves3.get(body.edges.get(edge)?.curve)? else { return None };
++    let support = |face: FaceId| body.faces.get(face).and_then(|face| body.surfaces.get(face.surface));
++    match (support(first)?, support(second)?) {
++        (Surface::Plane { .. }, Surface::Cylinder { .. }) => Some((*radius, false)),
++        (Surface::Cylinder { .. }, Surface::Plane { .. }) => Some((*radius, true)),
++        _ => None,
++    }
++}
++
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn coedge_on_face(body: &Body, edge: EdgeId, face: FaceId) -> Option<CoedgeId> {
+     body.edge_coedges(edge).into_iter().find(|&cid| body.coedges.get(cid).and_then(|c| body.loops.get(c.loop_id)).map(|lp| lp.face) == Some(face))

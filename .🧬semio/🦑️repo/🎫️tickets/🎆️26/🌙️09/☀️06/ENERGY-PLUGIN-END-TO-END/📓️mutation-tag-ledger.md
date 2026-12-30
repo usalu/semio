@@ -109,6 +109,9 @@ who both re-run it after adding only their own entries produce the same file, no
 | 13 | `select-imported-weather` | ⛈️ | RESERVED (energy-weather, unmounted; `binaryTag` 313) |
 | 14 | `set-weather-column` | 🌨️ | RESERVED (energy-weather, unmounted; `binaryTag` 314) |
 | 15 | `clear-imported-weather` | 🌩️ | RESERVED (energy-weather, unmounted; `binaryTag` 315) |
+| 16–20 | Site latitude, longitude, elevation, time zone and north axis | | Protobuf fields in this order |
+| 21–23 | Ground building, shallow and deep temperatures | | Protobuf fields in this order |
+| 24–28 | Run start month and day, end month and day, and year | | Protobuf fields in this order |
 
 ### Zones & spaces — `100`–`199` (§4.2)
 
@@ -357,6 +360,7 @@ who both re-run it after adding only their own entries produce the same file, no
 | 624 | `change-outdoor-air-system-air-loop` | ⛓️ | LANDED (G3) |
 | 625 | `change-outdoor-air-system-min-oa-flow` | 🦋️ | LANDED (G3) |
 | 626 | `change-outdoor-air-system-economizer-enabled` | 💰️ | LANDED (G3) |
+| 627 | `configure-air-system` | 🌬️ | Protobuf field for the mounted central-air configuration |
 
 ### Electrical, renewables & other systems — `700`–`799` (§4.8)
 

@@ -1,0 +1,144 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "candidateSha256",
+    "releaseSha256",
+    "baselineSha256",
+    "cohorts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "bim-pages-upgrade-proof/v1"
+    },
+    "candidateSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "releaseSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "baselineSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "cohorts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cohort",
+          "oldReleaseSha256",
+          "results"
+        ],
+        "properties": {
+          "cohort": {
+            "enum": [
+              "committed",
+              "current"
+            ]
+          },
+          "oldReleaseSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "results": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "language",
+                "asset",
+                "checks"
+              ],
+              "properties": {
+                "language": {
+                  "enum": [
+                    "en",
+                    "de"
+                  ]
+                },
+                "asset": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "sha256",
+                    "bytes",
+                    "rangeSha256"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "pattern": "^/"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 16
+                    },
+                    "rangeSha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    }
+                  }
+                },
+                "checks": {
+                  "type": "array",
+                  "minItems": 15,
+                  "maxItems": 16,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "name",
+                      "pass"
+                    ],
+                    "properties": {
+                      "name": {
+                        "enum": [
+                          "previous release asset cached",
+                          "the drawing changes a stored document",
+                          "wall on the first deployment",
+                          "the page is the second deployment",
+                          "previous asset range is available from the union host",
+                          "candidate worker retains both release cohorts",
+                          "previous asset remains in the release cache",
+                          "cached range did not reach the host",
+                          "cached previous asset range survives the update",
+                          "the drawing survives the update",
+                          "drawing goes on",
+                          "and is kept over a reload",
+                          "no notice after the reload",
+                          "no refused request",
+                          "no error",
+                          "the stored file is kept and work goes on",
+                          "the edited file downloads unchanged"
+                        ]
+                      },
+                      "pass": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$schema": "http://json-schema.org/draft-07/schema#"
+}

@@ -1,0 +1,1249 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
+@@ -157,6 +157,8 @@
+             Ok(emit)
+         })?;
+         let Some(emit) = result else { return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" }) };
++        let mut emit = emit;
++        generation2d_declare_ui_touch(&mut emit, "setContributions", true)?;
+         self.consumed = true;
+         Ok(ArtifactCommandWorkStep::Complete(emit))
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+@@ -19,7 +19,6 @@
+ use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ use semio_os_flow::{FlowEvalSession, FlowHost};
+ use semio_os_flow::FlowHostGumball as _;
+-use semio_framework::kernel::UiDirtyScope;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
+@@ -217,10 +216,8 @@
+         NodeGraphEditRow::Move(record) => Some(record.clone()),
+         _ => None,
+     }).collect();
+-    let sliders_only = !rows.is_empty() && rows.iter().all(|row| matches!(row, NodeGraphEditRow::SetSlider { .. }));
+-    let ui_scope = if sliders_only { slider_gesture_ui_scope() } else { UiDirtyScope::default() };
+     if records.is_empty() {
+-        return Ok(Emit { artifact_mutations: leaves, ui_scope, ..Default::default() });
++        return Ok(Emit { artifact_mutations: leaves, ..Default::default() });
+     }
+     leaves.extend(generation2d_node_drag_leaves(host_snapshot, &records));
+     let gesture = records.first().map_or(NODE_GRAPH_EDIT_VERB, |record| record.gesture_id.as_str());
+@@ -260,26 +257,6 @@
+         .collect()
+ }
+ 
+-/// 🐢️ What ONE slider tick invalidates: the graph that draws the knob, the preview that re-evaluates,
+-/// and the two panels that read the moved value back.
+-pub fn slider_gesture_ui_scope() -> UiDirtyScope {
+-    UiDirtyScope::Partial {
+-        window_bodies: vec![
+-            semio_s_artifact_procedural_2d_mode_edit::windows::flow::GENERATION2D_PLAY_BODY_MAIN.to_string(),
+-            semio_s_artifact_procedural_2d_mode_edit::windows::preview::GENERATION2D_PLAY_BODY_PREVIEW.to_string(),
+-        ],
+-        panel_bodies: vec![
+-            semio_s_artifact_procedural_2d_editor_panels::inspection::GENERATION2D_PLAY_BODY_INSPECTION.to_string(),
+-            semio_s_artifact_procedural_2d_editor_panels::document::GENERATION2D_PLAY_BODY_ARTIFACT.to_string(),
+-        ],
+-        utilities: false,
+-        tools: false,
+-        engagements: false,
+-        measures: false,
+-        labels: false,
+-    }
+-}
+-
+ /// 🕹️ The one entry every route takes — `app_commands!`'s generated dispatch and the retained reducer alike: the decoded
+ /// rows name every entity they edit, so no route reads an ambient selection.
+ pub fn handle(payload: &NodeGraphEdit, doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+@@ -8,7 +8,7 @@
+ use semio_s_procedural_core_graph_authoring::open_path;
+ use crate::app_fixture::{app, close, dispatch, snapshot_read, Generation2dApp};
+ use semio_s_artifact_procedural_2d_editor::Generation2dCommand;
+-use semio_framework::kernel::{HistoryEntry, UiDirtyScope};
++use semio_framework::kernel::HistoryEntry;
+ use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ use semio_plugin::artifact_app_laws::{meta, settle_registered_typed_operation};
+ use semio_plugin::PluginApp;
+@@ -173,17 +173,6 @@
+     assert_eq!(german(&rows[0]), "Schieberegler \"slider\" auf 7,5 setzen");
+     close(app);
+ }
+-
+-/// ⚖️ LAW: a live slider tick declares the narrow refresh scope.
+-#[test]
+-fn a_slider_tick_declares_the_narrow_scope() {
+-    match slider_gesture_ui_scope() {
+-        UiDirtyScope::Partial { utilities, tools, engagements, measures, labels, .. } => {
+-            assert_eq!((utilities, tools, engagements, measures, labels), (false, false, false, false, false));
+-        }
+-        other => panic!("a slider tick must declare a partial scope, got {other:?}"),
+-    }
+-}
+ //#endregion 🎚️SliderPress
+ 
+ //#region 🔗️EditRows
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+@@ -50,6 +50,7 @@
+ use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalRunLink;
+ use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalRunOwner;
+ use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalSessions;
++use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalTarget;
+ use semio_s_artifact_procedural_2d_preview_eval::PreviewEvalWindow;
+ use semio_s_artifact_procedural_retained_source::retained_catalogue_lifecycle;
+ 
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+@@ -0,0 +1,68 @@
++//! 🎯️ What every generation2d command touches and which bodies show it — the app half of the refresh mechanism
++//! (`semio_plugin::UiTouch`). A command without a row is refused, never refreshed in full. See [`super`].
++
++use super::*;
++use semio_framework::kernel::UiDirtyScope;
++use semio_plugin::{InteractionVerb, UiSurfaces, UiTouch, UiTouchRow, FLOW_EDITING_UI_TOUCHES};
++
++/// 🧾️ The statements of the commands generation2d owns beside the shared flow editing ones.
++pub const GENERATION2D_UI_TOUCHES: &[UiTouchRow] = &[
++    UiTouchRow::new("addGeneration", UiTouch::PARAMETERS.and(UiTouch::PREVIEW)),
++    UiTouchRow::new("removeGeneration", UiTouch::PARAMETERS.and(UiTouch::PREVIEW)),
++    UiTouchRow::new("renameGeneration", UiTouch::PARAMETERS),
++    UiTouchRow::new("updateGenerationValues", UiTouch::PARAMETERS.and(UiTouch::PREVIEW)),
++    UiTouchRow::new("selectGeneration", UiTouch::PARAMETERS.and(UiTouch::PREVIEW)),
++    UiTouchRow::new("setShowMode", UiTouch::VIEW),
++    UiTouchRow::new("generate", UiTouch::VIEW),
++    UiTouchRow::new("setEvalOutputs", UiTouch::PREVIEW),
++    UiTouchRow::new("setActiveExample", UiTouch::APP),
++    UiTouchRow::new("importDrawing", UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW)),
++    UiTouchRow::new("canvasPointerDown", UiTouch::NOTHING),
++    UiTouchRow::new("canvasPointerMove", UiTouch::NOTHING),
++    UiTouchRow::new("canvasPointerUp", UiTouch::NOTHING),
++    UiTouchRow::new("canvasWheel", UiTouch::NOTHING),
++    UiTouchRow::new("exportDocument", UiTouch::NOTHING),
++    UiTouchRow::new("importDrawingRequest", UiTouch::NOTHING),
++];
++
++const DOCUMENT_PANEL: UiTouch = UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::SELECTION).and(UiTouch::VIEW);
++
++/// 🗺️ Which parts each generation2d body shows.
++pub const GENERATION2D_UI_SURFACES: UiSurfaces = UiSurfaces {
++    window_bodies: &[
++        (flow_window::GENERATION2D_PLAY_BODY_MAIN, UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW).and(UiTouch::SELECTION).and(UiTouch::VIEW).and(UiTouch::CAMERA)),
++        (edit_preview::GENERATION2D_PLAY_BODY_PREVIEW, UiTouch::GRAPH.and(UiTouch::PREVIEW).and(UiTouch::VIEW)),
++        (generations::GENERATION2D_PLAY_BODY_GENERATIONS, UiTouch::PARAMETERS),
++        (form::GENERATION2D_PLAY_BODY_GENERATE_FORM, UiTouch::GRAPH.and(UiTouch::PARAMETERS)),
++        (generate_preview::GENERATION2D_PLAY_BODY_GENERATE_PREVIEW, UiTouch::PARAMETERS.and(UiTouch::PREVIEW).and(UiTouch::VIEW)),
++    ],
++    panel_bodies: &[
++        (document_panel::GENERATION2D_PLAY_BODY_ARTIFACT, DOCUMENT_PANEL),
++        (inspection_panel::GENERATION2D_PLAY_BODY_INSPECTION, DOCUMENT_PANEL),
++        (catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE, UiTouch::VIEW),
++    ],
++    utilities: UiTouch::VIEW,
++    tools: UiTouch::VIEW,
++    engagements: UiTouch::NOTHING,
++    measures: UiTouch::NOTHING,
++    labels: UiTouch::NOTHING,
++};
++
++/// 🚪️ The one exit of every generation2d command route: its scope is its statement, refused when it has none.
++pub(crate) fn generation2d_declare_ui_touch<Mutation, ConfigMutation, DraftMutation>(emit: &mut Emit<Mutation, ConfigMutation, DraftMutation>, command: &str, changed_outside: bool) -> Result<(), Fault> {
++    let touches = semio_plugin::ui_touch_of(&[FLOW_EDITING_UI_TOUCHES, GENERATION2D_UI_TOUCHES], command).ok_or_else(|| Fault::from(format!("generation2d command `{command}` declares no refresh touch")))?;
++    emit.declare_ui_touch(&GENERATION2D_UI_SURFACES, touches, changed_outside);
++    Ok(())
++}
++
++/// 🕹️ The interaction verbs: hover is painted by the host and no body renders it, a selection change rebuilds what shows it.
++pub fn generation2d_interaction_scope(verb: InteractionVerb) -> UiDirtyScope {
++    GENERATION2D_UI_SURFACES.scope(match verb {
++        InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll => UiTouch::SELECTION,
++        InteractionVerb::Hover | InteractionVerb::SetSelectionMode | InteractionVerb::SetGranularity => UiTouch::NOTHING,
++    })
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️laws/🦀️.rs"]
++mod laws;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
+@@ -0,0 +1,77 @@
++//! ⚖️ Refresh laws of the generation2d command catalogue (fixture `🧫️fixtures`).
++
++use super::*;
++use semio_plugin::{ui_touch_of, UiRefreshCount};
++use std::collections::BTreeSet;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("refresh scope fixture")
++}
++
++fn strings(value: &serde_json::Value) -> BTreeSet<String> {
++    value.as_array().map(|items| items.iter().map(|item| item.as_str().expect("a string").to_string()).collect()).unwrap_or_default()
++}
++
++fn declared(command: &str, writes: bool, changed_outside: bool) -> UiDirtyScope {
++    let mut emit: Emit<Generation2dMutation, Generation2dConfigMutation> = Emit::default();
++    if writes {
++        emit.config_mutations.push(Generation2dConfigMutation::SetShowMode(SetShowModeSetting { value: "wire".into() }));
++    }
++    generation2d_declare_ui_touch(&mut emit, command, changed_outside).expect("a declared command");
++    emit.ui_scope.clone()
++}
++
++/// ⚖️ LAW: every catalogue command states its touch exactly once; nothing else does, and an unknown command is refused.
++#[test]
++fn every_command_states_what_it_touches() {
++    let rows: Vec<&str> = FLOW_EDITING_UI_TOUCHES.iter().chain(GENERATION2D_UI_TOUCHES).map(|row| row.command).collect();
++    assert_eq!(rows.len(), rows.iter().collect::<BTreeSet<_>>().len(), "one row per command");
++    assert_eq!(rows.iter().copied().collect::<BTreeSet<_>>(), Generation2dCommand::TOOL_JOB_IDS.iter().copied().collect::<BTreeSet<_>>());
++    let fixture = fixture();
++    for command in Generation2dCommand::TOOL_JOB_IDS {
++        let touches = ui_touch_of(&[FLOW_EDITING_UI_TOUCHES, GENERATION2D_UI_TOUCHES], command).expect("a row");
++        assert_eq!(touches.names().into_iter().map(str::to_string).collect::<BTreeSet<_>>(), strings(&fixture["commands"][*command]), "{command}");
++    }
++    let mut emit: Emit<Generation2dMutation, Generation2dConfigMutation> = Emit::default();
++    assert!(generation2d_declare_ui_touch(&mut emit, "undeclared", true).is_err());
++}
++
++/// ⚖️ LAW: the declared scopes are the fixture's.
++#[test]
++fn scopes_follow_the_fixture() {
++    for case in fixture()["cases"].as_array().expect("cases") {
++        let command = case["command"].as_str().expect("command");
++        let scope = declared(command, case["writes"].as_bool().expect("writes"), case["changedOutside"].as_bool().expect("changedOutside"));
++        let expected = &case["scope"];
++        match scope {
++            UiDirtyScope::None => assert_eq!(expected["kind"], "none", "{command}"),
++            UiDirtyScope::Full => assert_eq!(expected["kind"], "full", "{command}"),
++            UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } => {
++                assert_eq!(expected["kind"], "partial", "{command}");
++                assert_eq!(window_bodies.into_iter().collect::<BTreeSet<_>>(), strings(&expected["windows"]), "{command}");
++                assert_eq!(panel_bodies.into_iter().collect::<BTreeSet<_>>(), strings(&expected["panels"]), "{command}");
++                let sections: BTreeSet<String> = [("utilities", utilities), ("tools", tools), ("engagements", engagements), ("measures", measures), ("labels", labels)].into_iter().filter(|(_, dirty)| *dirty).map(|(name, _)| name.to_string()).collect();
++                assert_eq!(sections, strings(&expected["sections"]), "{command}");
++            }
++        }
++    }
++}
++
++/// ⚖️ LAW: hover — the pointer commands and the hover verb — asks for 0 refreshes.
++#[test]
++fn hover_costs_no_refresh() {
++    let mut count = UiRefreshCount::default();
++    for command in strings(&fixture()["hover"]) {
++        count.record(&declared(&command, false, false));
++    }
++    count.record(&generation2d_interaction_scope(InteractionVerb::Hover));
++    assert_eq!(count, UiRefreshCount::default());
++}
++
++/// ⚖️ LAW: swapping the document writes no store and still refreshes everything.
++#[test]
++fn a_document_swap_refreshes_everything() {
++    let mut emit: Emit<Generation2dMutation, Generation2dConfigMutation> = Emit { effects: vec![semio_plugin::Effect::LoadDocument { pack: Vec::new(), spr: Vec::new() }], ..Default::default() };
++    generation2d_declare_ui_touch(&mut emit, "setActiveExample", false).expect("a declared command");
++    assert_eq!(emit.ui_scope, UiDirtyScope::Full);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔮️oracle/🟦️.test.ts
+@@ -0,0 +1,40 @@
++/** 🔮️ `ajv` holds the refresh-scope fixture to its schema; its cases are re-derived here and its commands are the editor's rows. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import Ajv2020 from "ajv/dist/2020.js";
++import fixture from "../🧫️fixtures/🔣️.json";
++import schema from "../🧫️fixtures/🔣️.schema.json";
++
++const source = readFileSync(new URL("../../../🎮️dispatch/🦀️.rs", import.meta.url), "utf8");
++const rows = [...source.matchAll(/^\s+"(\w+)" as "[\w-]+" => /gm)].map((match) => match[1]!);
++const commands = fixture.commands as Record<string, string[]>;
++
++const scopeOf = (touched: string[]) => {
++  if (touched.includes("app")) return { kind: "full" };
++  const hit = (shows: Record<string, string[]>) => Object.keys(shows).filter((body) => shows[body]!.some((part) => touched.includes(part)));
++  const windows = hit(fixture.surfaces.windows);
++  const panels = hit(fixture.surfaces.panels);
++  const sections = hit(fixture.surfaces.sections);
++  return windows.length + panels.length + sections.length === 0 ? { kind: "none" } : { kind: "partial", windows, panels, sections };
++};
++
++describe("generation2d refresh scope", () => {
++  test("the fixture matches its schema", () => {
++    const validate = new Ajv2020().compile(schema);
++    expect(validate(fixture)).toBe(true);
++  });
++
++  test("every command row of the editor states a touch", () => {
++    expect([...rows].sort()).toEqual(Object.keys(commands).sort());
++  });
++
++  test("the cases follow from the statements and surfaces", () => {
++    for (const { command, writes, changedOutside, scope } of fixture.cases) {
++      expect(scope).toEqual(scopeOf(writes || changedOutside ? commands[command]! : []));
++    }
++  });
++
++  test("hover asks for 0 refreshes", () => {
++    expect(fixture.hover.filter((command) => scopeOf(commands[command]!).kind !== "none")).toEqual([]);
++  });
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,346 @@
++{
++  "commands": {
++    "nodeGraphEdit": [
++      "graph",
++      "parameters",
++      "preview"
++    ],
++    "moveMediaNode": [
++      "graph"
++    ],
++    "addWidget": [
++      "graph",
++      "parameters",
++      "preview"
++    ],
++    "removeWidget": [
++      "graph",
++      "parameters",
++      "preview"
++    ],
++    "connectMediaPorts": [
++      "graph",
++      "parameters",
++      "preview"
++    ],
++    "reorganize": [
++      "graph"
++    ],
++    "nodeGraphViewport": [
++      "camera"
++    ],
++    "setClusterView": [
++      "camera"
++    ],
++    "flowEvalTick": [
++      "preview"
++    ],
++    "flowEvalResolve": [
++      "preview"
++    ],
++    "setContributions": [
++      "app"
++    ],
++    "addGeneration": [
++      "parameters",
++      "preview"
++    ],
++    "removeGeneration": [
++      "parameters",
++      "preview"
++    ],
++    "renameGeneration": [
++      "parameters"
++    ],
++    "updateGenerationValues": [
++      "parameters",
++      "preview"
++    ],
++    "selectGeneration": [
++      "parameters",
++      "preview"
++    ],
++    "setShowMode": [
++      "view"
++    ],
++    "generate": [
++      "view"
++    ],
++    "setEvalOutputs": [
++      "preview"
++    ],
++    "setActiveExample": [
++      "app"
++    ],
++    "importDrawing": [
++      "graph",
++      "parameters",
++      "preview"
++    ],
++    "canvasPointerDown": [],
++    "canvasPointerMove": [],
++    "canvasPointerUp": [],
++    "canvasWheel": [],
++    "exportDocument": [],
++    "importDrawingRequest": []
++  },
++  "surfaces": {
++    "windows": {
++      "generation2d.play.main": [
++        "selection",
++        "view",
++        "camera",
++        "graph",
++        "parameters",
++        "preview"
++      ],
++      "generation2d.play.preview": [
++        "view",
++        "graph",
++        "preview"
++      ],
++      "generation2d.play.generations": [
++        "parameters"
++      ],
++      "generation2d.play.generate-form": [
++        "graph",
++        "parameters"
++      ],
++      "generation2d.play.generate-preview": [
++        "view",
++        "parameters",
++        "preview"
++      ]
++    },
++    "panels": {
++      "generation2d.play.artifact": [
++        "selection",
++        "view",
++        "graph",
++        "parameters"
++      ],
++      "generation2d.play.inspection": [
++        "selection",
++        "view",
++        "graph",
++        "parameters"
++      ],
++      "generation2d.play.catalogue": [
++        "view"
++      ]
++    },
++    "sections": {
++      "utilities": [
++        "view"
++      ],
++      "tools": [
++        "view"
++      ],
++      "engagements": [],
++      "measures": [],
++      "labels": []
++    }
++  },
++  "hover": [
++    "canvasPointerMove",
++    "canvasPointerDown",
++    "canvasPointerUp",
++    "canvasWheel"
++  ],
++  "cases": [
++    {
++      "command": "canvasPointerDown",
++      "writes": false,
++      "changedOutside": false,
++      "scope": {
++        "kind": "none"
++      }
++    },
++    {
++      "command": "canvasPointerMove",
++      "writes": false,
++      "changedOutside": false,
++      "scope": {
++        "kind": "none"
++      }
++    },
++    {
++      "command": "canvasPointerUp",
++      "writes": false,
++      "changedOutside": false,
++      "scope": {
++        "kind": "none"
++      }
++    },
++    {
++      "command": "canvasWheel",
++      "writes": false,
++      "changedOutside": false,
++      "scope": {
++        "kind": "none"
++      }
++    },
++    {
++      "command": "removeWidget",
++      "writes": false,
++      "changedOutside": false,
++      "scope": {
++        "kind": "none"
++      }
++    },
++    {
++      "command": "moveMediaNode",
++      "writes": true,
++      "changedOutside": false,
++      "scope": {
++        "kind": "partial",
++        "windows": [
++          "generation2d.play.main",
++          "generation2d.play.preview",
++          "generation2d.play.generate-form"
++        ],
++        "panels": [
++          "generation2d.play.artifact",
++          "generation2d.play.inspection"
++        ],
++        "sections": []
++      }
++    },
++    {
++      "command": "nodeGraphViewport",
++      "writes": true,
++      "changedOutside": false,
++      "scope": {
++        "kind": "partial",
++        "windows": [
++          "generation2d.play.main"
++        ],
++        "panels": [],
++        "sections": []
++      }
++    },
++    {
++      "command": "addWidget",
++      "writes": true,
++      "changedOutside": false,
++      "scope": {
++        "kind": "partial",
++        "windows": [
++          "generation2d.play.main",
++          "generation2d.play.preview",
++          "generation2d.play.generations",
++          "generation2d.play.generate-form",
++          "generation2d.play.generate-preview"
++        ],
++        "panels": [
++          "generation2d.play.artifact",
++          "generation2d.play.inspection"
++        ],
++        "sections": []
++      }
++    },
++    {
++      "command": "renameGeneration",
++      "writes": true,
++      "changedOutside": false,
++      "scope": {
++        "kind": "partial",
++        "windows": [
++          "generation2d.play.main",
++          "generation2d.play.generations",
++          "generation2d.play.generate-form",
++          "generation2d.play.generate-preview"
++        ],
++        "panels": [
++          "generation2d.play.artifact",
++          "generation2d.play.inspection"
++        ],
++        "sections": []
++      }
++    },
++    {
++      "command": "setShowMode",
++      "writes": true,
++      "changedOutside": false,
++      "scope": {
++        "kind": "partial",
++        "windows": [
++          "generation2d.play.main",
++          "generation2d.play.preview",
++          "generation2d.play.generate-preview"
++        ],
++        "panels": [
++          "generation2d.play.artifact",
++          "generation2d.play.inspection",
++          "generation2d.play.catalogue"
++        ],
++        "sections": [
++          "utilities",
++          "tools"
++        ]
++      }
++    },
++    {
++      "command": "flowEvalTick",
++      "writes": false,
++      "changedOutside": false,
++      "scope": {
++        "kind": "none"
++      }
++    },
++    {
++      "command": "flowEvalTick",
++      "writes": false,
++      "changedOutside": true,
++      "scope": {
++        "kind": "partial",
++        "windows": [
++          "generation2d.play.main",
++          "generation2d.play.preview",
++          "generation2d.play.generate-preview"
++        ],
++        "panels": [],
++        "sections": []
++      }
++    },
++    {
++      "command": "flowEvalResolve",
++      "writes": false,
++      "changedOutside": true,
++      "scope": {
++        "kind": "partial",
++        "windows": [
++          "generation2d.play.main",
++          "generation2d.play.preview",
++          "generation2d.play.generate-preview"
++        ],
++        "panels": [],
++        "sections": []
++      }
++    },
++    {
++      "command": "setActiveExample",
++      "writes": true,
++      "changedOutside": false,
++      "scope": {
++        "kind": "full"
++      }
++    },
++    {
++      "command": "setContributions",
++      "writes": false,
++      "changedOutside": true,
++      "scope": {
++        "kind": "full"
++      }
++    },
++    {
++      "command": "exportDocument",
++      "writes": false,
++      "changedOutside": false,
++      "scope": {
++        "kind": "none"
++      }
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.schema.json
+@@ -0,0 +1,230 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "commands",
++    "surfaces",
++    "hover",
++    "cases"
++  ],
++  "properties": {
++    "commands": {
++      "type": "object",
++      "additionalProperties": {
++        "type": "array",
++        "uniqueItems": true,
++        "items": {
++          "enum": [
++            "selection",
++            "view",
++            "camera",
++            "graph",
++            "parameters",
++            "preview",
++            "app"
++          ]
++        }
++      }
++    },
++    "surfaces": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "windows",
++        "panels",
++        "sections"
++      ],
++      "properties": {
++        "windows": {
++          "type": "object",
++          "additionalProperties": {
++            "type": "array",
++            "uniqueItems": true,
++            "items": {
++              "enum": [
++                "selection",
++                "view",
++                "camera",
++                "graph",
++                "parameters",
++                "preview",
++                "app"
++              ]
++            }
++          }
++        },
++        "panels": {
++          "type": "object",
++          "additionalProperties": {
++            "type": "array",
++            "uniqueItems": true,
++            "items": {
++              "enum": [
++                "selection",
++                "view",
++                "camera",
++                "graph",
++                "parameters",
++                "preview",
++                "app"
++              ]
++            }
++          }
++        },
++        "sections": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "utilities",
++            "tools",
++            "engagements",
++            "measures",
++            "labels"
++          ],
++          "properties": {
++            "utilities": {
++              "type": "array",
++              "uniqueItems": true,
++              "items": {
++                "enum": [
++                  "selection",
++                  "view",
++                  "camera",
++                  "graph",
++                  "parameters",
++                  "preview",
++                  "app"
++                ]
++              }
++            },
++            "tools": {
++              "type": "array",
++              "uniqueItems": true,
++              "items": {
++                "enum": [
++                  "selection",
++                  "view",
++                  "camera",
++                  "graph",
++                  "parameters",
++                  "preview",
++                  "app"
++                ]
++              }
++            },
++            "engagements": {
++              "type": "array",
++              "uniqueItems": true,
++              "items": {
++                "enum": [
++                  "selection",
++                  "view",
++                  "camera",
++                  "graph",
++                  "parameters",
++                  "preview",
++                  "app"
++                ]
++              }
++            },
++            "measures": {
++              "type": "array",
++              "uniqueItems": true,
++              "items": {
++                "enum": [
++                  "selection",
++                  "view",
++                  "camera",
++                  "graph",
++                  "parameters",
++                  "preview",
++                  "app"
++                ]
++              }
++            },
++            "labels": {
++              "type": "array",
++              "uniqueItems": true,
++              "items": {
++                "enum": [
++                  "selection",
++                  "view",
++                  "camera",
++                  "graph",
++                  "parameters",
++                  "preview",
++                  "app"
++                ]
++              }
++            }
++          }
++        }
++      }
++    },
++    "hover": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      }
++    },
++    "cases": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "command",
++          "writes",
++          "changedOutside",
++          "scope"
++        ],
++        "properties": {
++          "command": {
++            "type": "string"
++          },
++          "writes": {
++            "type": "boolean"
++          },
++          "changedOutside": {
++            "type": "boolean"
++          },
++          "scope": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "kind"
++            ],
++            "properties": {
++              "kind": {
++                "enum": [
++                  "none",
++                  "full",
++                  "partial"
++                ]
++              },
++              "windows": {
++                "type": "array",
++                "items": {
++                  "type": "string"
++                }
++              },
++              "panels": {
++                "type": "array",
++                "items": {
++                  "type": "string"
++                }
++              },
++              "sections": {
++                "type": "array",
++                "items": {
++                  "type": "string"
++                }
++              }
++            }
++          }
++        }
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
+@@ -77,13 +77,16 @@
+                 semio_os_flow::await_drawing_export(&handle, format.file.id);
+                 emit.extension_invocations.push(scene_read_invocation(window_id, window_kind_id, &handle, from));
+                 emit.effects.extend(scene_read_deadlines(&emit.extension_invocations));
++                super::generation2d_declare_ui_touch(&mut emit, "exportDocument", false)?;
+                 Ok(ArtifactCommandWorkStep::Complete(emit))
+             }
+             ExportTurn::Output(mut file) => {
+                 self.consumed = true;
+                 let omitted = self.export.omitted();
+                 file.notices.extend((omitted > 0).then(|| Notice::new("export.shapesOmitted", &[("count", omitted.to_string())], format!("{omitted} shapes are missing: the drawing is too large"), format!("{omitted} Formen fehlen: die Zeichnung ist zu groß"))));
+-                Ok(ArtifactCommandWorkStep::Complete(Emit { effects: download(&format.file, file.value, &file.notices), ..Default::default() }))
++                let mut emit = Emit::<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation> { effects: download(&format.file, file.value, &file.notices), ..Default::default() };
++                super::generation2d_declare_ui_touch(&mut emit, "exportDocument", false)?;
++                Ok(ArtifactCommandWorkStep::Complete(emit))
+             }
+         }
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
+@@ -45,6 +45,7 @@
+         let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
+         let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
+         self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained))?;
++        super::generation2d_declare_ui_touch(&mut emit, "importDrawing", false)?;
+         Ok(ImportStep::Landed(Noticed { value: emit, notices: scene.notices }))
+     }
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -328,9 +328,15 @@
+         let mut session = FlowEvalSession::new();
+         let result = command.dispatch(doc, cfg, &mut session);
+         close_flow_session(&mut session);
+-        result
++        let mut emit = result?;
++        generation2d_declare_ui_touch(&mut emit, command.command_id(), matches!(command, Generation2dCommand::SetContributions(_)))?;
++        Ok(emit)
+     }
+ 
++    fn interaction_scope(verb: semio_plugin::InteractionVerb, _domains: &[&str]) -> Option<semio_framework::kernel::UiDirtyScope> {
++        Some(generation2d_interaction_scope(verb))
++    }
++
+     fn clipboard_media_type() -> Option<MediaType> {
+         Some(MediaType { class: MediaClass::TwoD, form: MediaForm::Flow })
+     }
+@@ -366,6 +372,7 @@
+             Pasted::Now(authored) => {
+                 let mut emit: Emit<Generation2dMutation, Generation2dConfigMutation, Self::DraftMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
+                 emit.effects.extend(semio_s_procedural_core_graph_authoring::notice_message(&authored.notices).map(|message| Effect::Notify { message }));
++                generation2d_declare_ui_touch(&mut emit, "nodeGraphEdit", false).map_err(semio_plugin::kernel::ClipboardError::Refused)?;
+                 Ok(emit)
+             }
+             Pasted::Stepped { pages, path, at } => Ok(Emit { effects: vec![Effect::DispatchAction { req: semio_plugin::RequestId(PASTE_DISPATCH_REQUEST), action: "nodeGraphEdit".into(), args: Some(stepped_arguments(pages, &path, at)), delay_ms: 0 }], ..Default::default() }),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛰️owner-and-io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛰️owner-and-io/🦀️.rs
+@@ -41,12 +41,13 @@
+     pub run_link: PreviewEvalRunLink,
+     pub export_proof: export_input::ExportEvaluationProof,
+     pub closing: bool,
++    pub rendered_evaluations: [Option<u64>; 2],
+ }
+ 
+ impl Generation2dInstanceOperationOwner {
+     pub fn new() -> Self {
+         let(registry,generation)=semio_os_flow::registry::bootstrap_flow_operator_registry_source();
+-        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(Box::new(FlowEvalSession::new())), generation_session: Some(Box::new(FlowEvalSession::new())), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), closing: false }
++        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(Box::new(FlowEvalSession::new())), generation_session: Some(Box::new(FlowEvalSession::new())), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), closing: false, rendered_evaluations: [None; 2] }
+     }
+ 
+     pub fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
+@@ -56,6 +57,12 @@
+         self.eval_session.as_deref_mut().map(body).ok_or_else(|| Fault::from("generation2d-eval-session-owner-missing"))
+     }
+ 
++    /// 🖼️ Records what `target`'s bodies were last asked to render; `true` when the evaluation moved since.
++    pub fn note_rendered_evaluation(&mut self, target: PreviewEvalTarget, digest: u64) -> bool {
++        let slot = &mut self.rendered_evaluations[match target { PreviewEvalTarget::Document => 0, PreviewEvalTarget::Generation => 1 }];
++        slot.replace(digest) != Some(digest)
++    }
++
+     /// 🧳️ Both sessions and the run link, while the instance is live.
+     pub fn parts(&mut self) -> Result<(PreviewEvalSessions<'_>, &mut PreviewEvalRunLink), Fault> {
+         let Self { eval_session, generation_session, run_link, closing, .. } = self;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -140,6 +140,10 @@
+ #[path = "🎞️reserved-import/🦀️.rs"]
+ mod reserved_import;
+ use reserved_import::*;
++
++#[path = "🎯️refresh-scope/🦀️.rs"]
++mod refresh_scope;
++pub use refresh_scope::*;
+ 
+ #[path = "🕹️play-app-editor/🦀️.rs"]
+ mod play_app_editor;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -159,6 +159,7 @@
+         let emit = self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+             let mut emit = owner.with_session(|session| generation2d_retained_reduce(input.command, input.snapshot, input.config, input.history, input.interaction, input.hover, input.context, input.operation, session))??;
+             owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)?;
++            generation2d_declare_ui_touch(&mut emit, input.command.command_id(), false)?;
+             Ok(emit)
+         })?;
+         Ok(ArtifactCommandWorkStep::Complete(emit))
+@@ -219,6 +220,7 @@
+                 owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)?;
+                 Ok(())
+             })?;
++            generation2d_declare_ui_touch(&mut emit, "nodeGraphEdit", false)?;
+             Ok(ArtifactCommandWorkStep::Complete(emit))
+         })();
+         self.paste = None;
+@@ -281,6 +283,7 @@
+     }
+ 
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
++        let mut step = (|| -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+         if let Generation2dCommand::FlowEvalResolve(payload)=input.command{
+             if self.consumed||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation command work is terminal").into())}let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
+             if semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload){
+@@ -370,6 +373,11 @@
+     
+         })();
+         original.map_err(semio_framework_job::OriginalTurnFailure::from)
++        })()?;
++        if let (Generation2dCommand::FlowEvalResolve(payload), ArtifactCommandWorkStep::Complete(emit)) = (input.command, &mut step) {
++            generation2d_declare_ui_touch(emit, "flowEvalResolve", semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload)).map_err(semio_framework_job::OriginalTurnFailure::from)?;
++        }
++        Ok(step)
+     }
+     fn needs_after_publish(&self) -> bool { self.proof_token.is_some() }
+ 
+@@ -465,6 +473,7 @@
+     provisional_generation: u64,
+     cx: &mut StepContext<'_>,
+ ) -> Result<Option<(Emit<Generation2dMutation, Generation2dConfigMutation, NoDraftMutation>, Vec<Generation2dTransientMutation>)>, Fault> {
++    let mut evaluated_now = None;
+     let (mut sessions, link) = owner.parts()?;
+     let result = match command {
+         Generation2dCommand::FlowEvalTick(payload) => {
+@@ -480,6 +489,7 @@
+                 return Ok(None);
+             };
+             link.note_evaluated(target, generation2d_preview_digest(target, committed.snapshot, cfg, provisional_generation));
++            evaluated_now = Some((target, generation2d_evaluation_digest(session)));
+             let transient = match (target, publication) {
+                 (PreviewEvalTarget::Generation, semio_os_flow::FlowEvalPublication::Changed(preview_text)) => vec![SetGenerationPreview { preview_text }.into()],
+                 _ => Vec::new(),
+@@ -490,9 +500,21 @@
+         _ => Err(Fault::from("generation2d-flow-eval-route-rejected")),
+     };
+     link.wake();
+-    result
++    let Some((mut emit, transient)) = result? else { return Ok(None) };
++    let changed = !transient.is_empty() || evaluated_now.is_some_and(|(target, digest)| owner.note_rendered_evaluation(target, digest));
++    generation2d_declare_ui_touch(&mut emit, "flowEvalTick", changed)?;
++    Ok(Some((emit, transient)))
+ }
+ 
++/// 🔢️ What the preview bodies and the graph's evaluation lanes render of one session.
++fn generation2d_evaluation_digest(session: &FlowEvalSession) -> u64 {
++    use std::hash::{Hash, Hasher};
++    let mut hasher = std::collections::hash_map::DefaultHasher::new();
++    session.eval_json().hash(&mut hasher);
++    session.status_json().hash(&mut hasher);
++    hasher.finish()
++}
++
+ /// 🧬️ The generation commands against the instance's retained owner: the one-shot reduce, and every
+ /// attached preview owed a fresh evaluation carried on the gesture's own emit — the generate preview
+ /// is evaluated by the `previewEval` run, never by a tick loop inside this command.
+@@ -548,6 +570,7 @@
+             let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
+             self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained))?;
+         }
++        generation2d_declare_ui_touch(&mut emit, input.command.command_id(), false)?;
+         Ok(ArtifactCommandWorkStep::Complete(emit))
+     
+         })();
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🎯️ui-touch/🦀️.rs
+@@ -0,0 +1,159 @@
++//! 🎯️ Refresh scope by declaration: a command states what it touched, the app states which rendered bodies show which
++//! part, and [`Emit::declare_ui_touch`] is the one place the two become the emission's [`UiDirtyScope`].
++
++use crate::Emit;
++use semio_framework::kernel::{Effect, UiDirtyScope};
++
++/// 🧩️ A set of rendered parts.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct UiTouch(u8);
++
++impl UiTouch {
++    /// 🫥️ Nothing a body renders.
++    pub const NOTHING: Self = Self(0);
++    /// ☑️ The selection.
++    pub const SELECTION: Self = Self(1);
++    /// 👁️ How the document is looked at: show mode and alike.
++    pub const VIEW: Self = Self(2);
++    /// 🎥️ One graph window's own view state: camera, open cluster.
++    pub const CAMERA: Self = Self(4);
++    /// 🕸️ Nodes, wires and their places.
++    pub const GRAPH: Self = Self(8);
++    /// 🎚️ Input values and the sets of them.
++    pub const PARAMETERS: Self = Self(16);
++    /// 🖼️ What the evaluation shows: outputs, status, previews.
++    pub const PREVIEW: Self = Self(32);
++    /// 🛍️ The app's own session, its contributed catalogue or the whole document: a full refresh.
++    pub const APP: Self = Self(64);
++    /// 🏷️ Every part under its schema name.
++    pub const PARTS: [(&'static str, Self); 7] = [("selection", Self::SELECTION), ("view", Self::VIEW), ("camera", Self::CAMERA), ("graph", Self::GRAPH), ("parameters", Self::PARAMETERS), ("preview", Self::PREVIEW), ("app", Self::APP)];
++
++    /// ➕️ The union.
++    pub const fn and(self, other: Self) -> Self {
++        Self(self.0 | other.0)
++    }
++
++    /// 🔀️ Whether the two sets share a part.
++    pub const fn intersects(self, other: Self) -> bool {
++        self.0 & other.0 != 0
++    }
++
++    /// 📜️ The schema names of the parts in this set.
++    pub fn names(self) -> Vec<&'static str> {
++        Self::PARTS.iter().filter(|(_, part)| self.intersects(*part)).map(|(name, _)| *name).collect()
++    }
++}
++
++/// 🧾️ One command's statement: what it touches when it changed something.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct UiTouchRow {
++    pub command: &'static str,
++    pub touches: UiTouch,
++}
++
++impl UiTouchRow {
++    /// 🌱️ One row.
++    pub const fn new(command: &'static str, touches: UiTouch) -> Self {
++        Self { command, touches }
++    }
++}
++
++/// 🌊️ The statements of the flow editing commands every graph editor shares.
++pub const FLOW_EDITING_UI_TOUCHES: &[UiTouchRow] = &[
++    UiTouchRow::new("nodeGraphEdit", UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW)),
++    UiTouchRow::new("moveMediaNode", UiTouch::GRAPH),
++    UiTouchRow::new("addWidget", UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW)),
++    UiTouchRow::new("removeWidget", UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW)),
++    UiTouchRow::new("connectMediaPorts", UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW)),
++    UiTouchRow::new("reorganize", UiTouch::GRAPH),
++    UiTouchRow::new("nodeGraphViewport", UiTouch::CAMERA),
++    UiTouchRow::new("setClusterView", UiTouch::CAMERA),
++    UiTouchRow::new("flowEvalTick", UiTouch::PREVIEW),
++    UiTouchRow::new("flowEvalResolve", UiTouch::PREVIEW),
++    UiTouchRow::new("setContributions", UiTouch::APP),
++];
++
++/// 🔎️ The statement of `command` in `tables`; `None` is an undeclared command, which the caller refuses.
++pub fn ui_touch_of(tables: &[&[UiTouchRow]], command: &str) -> Option<UiTouch> {
++    tables.iter().flat_map(|table| table.iter()).find(|row| row.command == command).map(|row| row.touches)
++}
++
++/// 🗺️ Which parts each rendered body and shell section of one app shows.
++#[derive(Clone, Copy, Debug)]
++pub struct UiSurfaces {
++    pub window_bodies: &'static [(&'static str, UiTouch)],
++    pub panel_bodies: &'static [(&'static str, UiTouch)],
++    pub utilities: UiTouch,
++    pub tools: UiTouch,
++    pub engagements: UiTouch,
++    pub measures: UiTouch,
++    pub labels: UiTouch,
++}
++
++impl UiSurfaces {
++    /// ⚖️ The narrowest scope that rebuilds every body showing a touched part.
++    pub fn scope(&self, touched: UiTouch) -> UiDirtyScope {
++        if touched.intersects(UiTouch::APP) {
++            return UiDirtyScope::Full;
++        }
++        let showing = |bodies: &[(&str, UiTouch)]| bodies.iter().filter(|(_, shows)| shows.intersects(touched)).map(|(body, _)| (*body).to_string()).collect::<Vec<_>>();
++        let (window_bodies, panel_bodies) = (showing(self.window_bodies), showing(self.panel_bodies));
++        let (utilities, tools, engagements, measures, labels) = (self.utilities.intersects(touched), self.tools.intersects(touched), self.engagements.intersects(touched), self.measures.intersects(touched), self.labels.intersects(touched));
++        if window_bodies.is_empty() && panel_bodies.is_empty() && !(utilities || tools || engagements || measures || labels) {
++            return UiDirtyScope::None;
++        }
++        UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels }
++    }
++}
++
++impl<Mutation, ConfigMutation, DraftMutation> Emit<Mutation, ConfigMutation, DraftMutation> {
++    /// ✍️ Whether this emission changes anything a store holds, or asks the host to swap the document.
++    pub fn writes_state(&self) -> bool {
++        !(self.artifact_mutations.is_empty()
++            && self.artifact_mutation_pages.is_none()
++            && self.config_mutations.is_empty()
++            && self.window_config_mutations.is_empty()
++            && self.draft_mutations.is_empty()
++            && self.transaction.is_none()
++            && self.child_emits.is_empty()
++            && self.owned_child_emits.is_empty()
++            && self.child_preparations.is_empty()
++            && self.interaction_writes.is_empty()
++            && self.ephemeral_writes.is_empty())
++            || self.effects.iter().any(|effect| matches!(effect, Effect::LoadDocument { .. } | Effect::LoadOperationDocument { .. }))
++    }
++
++    /// 🎯️ Sets the refresh scope from a command's statement. An emission that writes nothing touched nothing, unless
++    /// the route saw a change outside the stores (`changed_outside`: an evaluation, a drawing page, a transient).
++    pub fn declare_ui_touch(&mut self, surfaces: &UiSurfaces, touches: UiTouch, changed_outside: bool) {
++        let touched = if changed_outside || self.writes_state() { touches } else { UiTouch::NOTHING };
++        self.ui_scope = surfaces.scope(touched);
++    }
++}
++
++/// 🔢️ What a run of emissions asked the shell to rebuild.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct UiRefreshCount {
++    pub refreshes: usize,
++    pub full: usize,
++    pub window_bodies: usize,
++    pub panel_bodies: usize,
++}
++
++impl UiRefreshCount {
++    /// ➕️ Counts one emission's scope.
++    pub fn record(&mut self, scope: &UiDirtyScope) {
++        if scope.asks_for_nothing() {
++            return;
++        }
++        self.refreshes += 1;
++        match scope {
++            UiDirtyScope::Full => self.full += 1,
++            UiDirtyScope::Partial { window_bodies, panel_bodies, .. } => {
++                self.window_bodies += window_bodies.len();
++                self.panel_bodies += panel_bodies.len();
++            }
++            UiDirtyScope::None => {}
++        }
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🦀️.rs
+@@ -15,6 +15,9 @@
+ #[doc(hidden)]
+ #[path = "🛬️lifted/🪟️surface/🦀️.rs"]
+ pub mod surface_contract;
++#[path = "🎯️ui-touch/🦀️.rs"]
++pub mod ui_touch;
++pub use ui_touch::*;
+ use crate::child_emit_preparation::ChildEmitPreparation;
+ use crate::child_emit_preparation::ChildEmitPreparationStep;
+ use crate::child_emit_preparation::OwnedChildEmit;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -538,6 +538,12 @@
+     Editor,
+     EditorApp,
+     Emit,
++    ui_touch_of,
++    UiRefreshCount,
++    UiSurfaces,
++    UiTouch,
++    UiTouchRow,
++    FLOW_EDITING_UI_TOUCHES,
+     EphemeralEmit,
+     ExampleSource,
+     ExampleSourceBody,

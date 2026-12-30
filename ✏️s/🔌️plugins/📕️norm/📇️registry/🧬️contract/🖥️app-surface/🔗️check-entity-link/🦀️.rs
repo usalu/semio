@@ -104,7 +104,7 @@ pub fn checks_of_owner(report: &CheckReport, owner: &CheckOwner, state: &ChecksV
         }
     };
     let rows: Vec<usize> = plan_checks(report, state, locale).into_iter().flat_map(|group| group.rows).filter(|index| owns(*index)).collect();
-    let scroll_to = rows.iter().copied().filter(|index| !matches!(report.checks[*index].status, CheckStatus::NotApplicable | CheckStatus::Info)).max_by(|a, b| report.checks[*a].utilization.total_cmp(&report.checks[*b].utilization)).or(rows.first().copied());
+    let scroll_to = rows.iter().copied().filter(|index| !matches!(report.checks[*index].status, CheckStatus::NotApplicable | CheckStatus::Info)).reduce(|best, index| if report.checks[index].verdict_cmp(&report.checks[best]).is_gt() { index } else { best }).or(rows.first().copied());
     EntityChecks { scroll_to, rows }
 }
 

@@ -4,10 +4,10 @@
 
 use semio_framework_value::ToValue;
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult};
-use semio_s_artifact_norm_en1995_model::{En1995Snapshot, TimberConnection, TimberMember};
+use semio_s_artifact_norm_en1995_model::{Cutout, CutoutKind, En1995Snapshot, TimberConnection, TimberMember};
 use semio_s_artifact_norm_en1995_scene::{diagrams, handcrafted};
 use semio_s_plugin_norm_app_surface::diagrams2d::format_number;
-use semio_s_plugin_norm_app_surface::{chrome, norm_ui_label, pane_column, pane_row, pane_tabs, pane_tabs_active, pane_window, pick_diagrams, render_signature_window, render_text, signature_choice_rows, signature_entity_of, signature_field_rows, signature_insert_row, signature_remove_row, signature_status_row, signature_table_row, blocks, ChoiceOption, ChoiceValue, NormFieldMetaFn, SignatureContext, SignatureGroup, UnitSystem, Workspace, WorkspaceMode};
+use semio_s_plugin_norm_app_surface::{chrome, norm_ui_label, pane_column, pane_row, pane_tabs, pane_tabs_active, pane_window, pick_diagrams, render_signature_window, render_text, signature_choice_rows, signature_entity_of, signature_field_rows, signature_insert_row, signature_status_row, signature_table_row, blocks, ChoiceOption, ChoiceValue, NormFieldMetaFn, SignatureContext, SignatureEntry, SignatureSection, SignatureGroup, UnitSystem, Workspace, WorkspaceMode};
 use semio_s_plugin_norm_compliance::CheckReport;
 use semio_ui_locale::Locale;
 
@@ -116,7 +116,7 @@ pub fn pick_connection<'a>(document: &'a En1995Snapshot, selected: &[String]) ->
 }
 
 fn signature_context<'a>(ctx: &Ctx<'a>, tree: &'a semio_framework_value::DslValue) -> SignatureContext<'a> {
-    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering }
+    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering, windows: ctx.windows }
 }
 
 fn empty(ctx: &Ctx<'_>, en: &str, de: &str) -> UiAssemblyResult<BuiltNode> {
@@ -131,6 +131,16 @@ fn status_group(ctx: &Ctx<'_>, base: &str, entity: &str) -> UiAssemblyResult<Sig
     Ok(SignatureGroup { key: format!("{base}.status-group"), title: chrome("Governing check", "Maßgebender Nachweis", ctx.locale), rows })
 }
 
+/// 🆔️ The first id `<prefix>-<n>` or `<prefix><n>` (as `prefix` is given) from `count + 1` on that none of `taken` uses, so a new row is never refused as a duplicate.
+fn free_id<'i>(prefix: &str, count: usize, taken: impl Iterator<Item = &'i str>) -> String {
+    let taken: std::collections::BTreeSet<&str> = taken.collect();
+    (count + 1..).map(|n| format!("{prefix}{n}")).find(|id| !taken.contains(id.as_str())).unwrap_or_default()
+}
+
+/// ➕️ The last row of a list, which inserts a new entry; asked for only while the window edits.
+fn insert_row(row: UiAssemblyResult<Option<BuiltNode>>) -> UiAssemblyResult<BuiltNode> {
+    row?.ok_or_else(|| semio_s_plugin_norm_app_surface::ui_error("ui.node.child"))
+}
 //#endregion 🔖️Context
 
 //#region 🔖️Kmod
@@ -170,18 +180,29 @@ pub fn render_kmod(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
         .map(|index| ChoiceOption { value: ChoiceValue::Text((index + 1).to_string()), en: format!("Service class {}", index + 1), de: format!("Nutzungsklasse {}", index + 1), detail: governing.and_then(|row| matrix.get(row - 1)).map(|values| format!("k_mod = {}", cell(values[index]))) })
         .collect();
     let class_rows = signature_choice_rows(body, &signature, &format!("members[id={}].serviceClass", member.id), &options, &ChoiceValue::Text(member.service_class.to_string()))?;
-    let action_paths: Vec<String> = member.actions.iter().map(|action| format!("members[id={}].actions[id={}].loadDuration", member.id, action.id)).collect();
-    let groups = vec![
-        SignatureGroup { key: format!("{body}.matrix"), title: chrome("k_mod, EN 1995-1-1 Table 3.1 (service class in brackets)", "k_mod, EN 1995-1-1 Tabelle 3.1 (Nutzungsklasse in Klammern)", ctx.locale), rows },
-        SignatureGroup { key: format!("{body}.class"), title: chrome("Service class of the member (3.1.3)", "Nutzungsklasse des Bauteils (3.1.3)", ctx.locale), rows: class_rows },
-        SignatureGroup { key: format!("{body}.actions"), title: chrome("Load-duration class of the actions (2.3.1.2)", "Klasse der Lasteinwirkungsdauer der Einwirkungen (2.3.1.2)", ctx.locale), rows: signature_field_rows(body, &signature, &action_paths)? },
-        status_group(ctx, body, &member.id)?,
+    let durations = SignatureSection::listed(format!("{body}.actions"), chrome("Load-duration class of the actions (2.3.1.2)", "Klasse der Lasteinwirkungsdauer der Einwirkungen (2.3.1.2)", ctx.locale), member.actions.len(), |at| {
+        let action = &member.actions[at];
+        SignatureEntry {
+            id: format!("{body}.action.{}", action.id),
+            title: chrome(&format!("Action {}", action.id), &format!("Einwirkung {}", action.id), ctx.locale),
+            open: true,
+            values: None,
+            paths: vec![format!("members[id={}].actions[id={}].loadDuration", member.id, action.id)],
+            remove: None,
+        }
+        .build(body, &signature)
+    });
+    let sections = vec![
+        SignatureGroup { key: format!("{body}.matrix"), title: chrome("k_mod, EN 1995-1-1 Table 3.1 (service class in brackets)", "k_mod, EN 1995-1-1 Tabelle 3.1 (Nutzungsklasse in Klammern)", ctx.locale), rows }.into(),
+        SignatureGroup { key: format!("{body}.class"), title: chrome("Service class of the member (3.1.3)", "Nutzungsklasse des Bauteils (3.1.3)", ctx.locale), rows: class_rows }.into(),
+        durations,
+        status_group(ctx, body, &member.id)?.into(),
     ];
     let alternative = match (governing.and_then(|row| matrix.get(row - 1)).and_then(|values| values[class]), governing) {
-        (Some(value), Some(row)) => format!("{} {}: {} {}, {} {} → k_mod = {}.", chrome("Member", "Bauteil", ctx.locale), member.id, chrome("service class", "Nutzungsklasse", ctx.locale), member.service_class, chrome("shortest action", "kürzeste Einwirkung", ctx.locale), chrome(DURATIONS[row - 1].0, DURATIONS[row - 1].1, ctx.locale), format_number(value, ctx.locale)),
+        (Some(value), Some(row)) => format!("{} {}: {} {}, {} {} → k_mod = {}.", chrome("Member", "Bauteil", ctx.locale), member.id, chrome("service class", "Nutzungsklasse", ctx.locale), member.service_class, chrome("governing load duration", "maßgebende Lasteinwirkungsdauer", ctx.locale), chrome(DURATIONS[row - 1].0, DURATIONS[row - 1].1, ctx.locale), format_number(value, ctx.locale)),
         _ => chrome("The matrix lists k_mod of five load-duration classes in rows and three service classes in columns.", "Die Matrix führt k_mod von fünf Klassen der Lasteinwirkungsdauer in Zeilen und drei Nutzungsklassen in Spalten.", ctx.locale),
     };
-    render_signature_window(body, &chrome("k_mod matrix — service class × load duration", "k_mod-Matrix — Nutzungsklasse × Lasteinwirkungsdauer", ctx.locale), &alternative, groups, &drawn, ctx.controller, ctx.windows, ctx.locale)
+    render_signature_window(body, &chrome("k_mod matrix — service class × load duration", "k_mod-Matrix — Nutzungsklasse × Lasteinwirkungsdauer", ctx.locale), &alternative, sections, &drawn, ctx.controller, ctx.windows, ctx.locale)
 }
 //#endregion 🔖️Kmod
 
@@ -190,27 +211,36 @@ fn new_notch_json(member: &TimberMember, id: &str) -> String {
     format!("{{\"id\":\"{id}\",\"memberId\":\"{}\",\"kind\":\"notch\",\"face\":\"bottom\",\"distanceM\":0.0,\"lengthM\":0.1,\"depthM\":0.05,\"centreHeightM\":0.0,\"slope\":0.0,\"rods\":0,\"rodResistanceN\":0.0}}", member.id)
 }
 
-/// 🪟️ The notched-member window: the elevation with the end notch and the typed notches, the geometry rows of EN 1995-1-1 6.5.2 (depth, span, bearing, notch depth and distance) and one row group per typed notch with insert and remove.
+/// 🪟️ The notched-member window: the elevation with the end notch and the typed notches, the geometry rows of EN 1995-1-1 6.5.2 (depth, span, bearing, notch depth and distance) and a scrolling list of the typed notches and holes with insert and remove.
 pub fn render_notch(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
     let Some(member) = pick_member(ctx.document, ctx.selected) else { return empty(ctx, "No member in the document.", "Kein Bauteil im Dokument.") };
     let tree = ctx.document.to_value();
     let signature = signature_context(ctx, &tree);
     let drawing = handcrafted::notch_elevation(ctx.document, member);
-    let notches: Vec<(usize, &semio_s_artifact_norm_en1995_model::Cutout)> = ctx.document.cutouts.iter().enumerate().filter(|(_, cutout)| cutout.member_id == member.id).collect();
-    let mut notch_rows = Vec::new();
-    for (index, cutout) in &notches {
-        notch_rows.extend(signature_field_rows(body, &signature, &blocks::paths(&cutout.id, "cutouts", &["kind", "face", "distanceM", "lengthM", "depthM"]))?);
-        notch_rows.extend(signature_remove_row(body, &signature, "cutouts", *index, &format!("Remove notch {}", cutout.id), &format!("Ausklinkung {} entfernen", cutout.id))?);
-    }
-    let next = format!("notch-{}", notches.len() + 1);
-    notch_rows.extend(signature_insert_row(body, &signature, "cutouts", ctx.document.cutouts.len(), &new_notch_json(member, &next), "Add a notch", "Ausklinkung hinzufügen")?);
-    let groups = vec![
-        SignatureGroup { key: format!("{body}.geometry"), title: chrome("Member and end notch (6.5.2)", "Bauteil und Endausklinkung (6.5.2)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&member.id, "members", &["hM", "spanM", "bearingLengthM", "notchDepthM", "notchDistanceM"]))? },
-        SignatureGroup { key: format!("{body}.notches"), title: chrome("Notches and holes (5.2, 6.5)", "Ausklinkungen und Löcher (5.2, 6.5)", ctx.locale), rows: notch_rows },
-        status_group(ctx, body, &member.id)?,
+    let notches: Vec<(usize, &Cutout)> = ctx.document.cutouts.iter().enumerate().filter(|(_, cutout)| cutout.member_id == member.id).collect();
+    let next = free_id("notch-", notches.len(), ctx.document.cutouts.iter().map(|cutout| cutout.id.as_str()));
+    let listed = SignatureSection::listed(format!("{body}.notches"), chrome("Notches and holes (5.2, 6.5)", "Ausklinkungen und Löcher (5.2, 6.5)", ctx.locale), notches.len() + usize::from(ctx.controller.is_some()), |at| {
+        let Some((index, cutout)) = notches.get(at) else {
+            return insert_row(signature_insert_row(body, &signature, "cutouts", ctx.document.cutouts.len(), &new_notch_json(member, &next), "Add a notch", "Ausklinkung hinzufügen"));
+        };
+        let ((en, de), remove) = if cutout.kind == CutoutKind::Hole { (("Hole", "Loch"), ("Remove the hole", "Loch entfernen")) } else { (("Notch", "Ausklinkung"), ("Remove the notch", "Ausklinkung entfernen")) };
+        SignatureEntry {
+            id: format!("{body}.notch.{}", cutout.id),
+            title: chrome(&format!("{en} {}", cutout.id), &format!("{de} {}", cutout.id), ctx.locale),
+            open: at == 0,
+            values: None,
+            paths: blocks::paths(&cutout.id, "cutouts", &["kind", "face", "distanceM", "lengthM", "depthM"]),
+            remove: Some(("cutouts", *index, remove)),
+        }
+        .build(body, &signature)
+    });
+    let sections = vec![
+        SignatureGroup { key: format!("{body}.geometry"), title: chrome("Member and end notch (6.5.2)", "Bauteil und Endausklinkung (6.5.2)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&member.id, "members", &["hM", "spanM", "bearingLengthM", "notchDepthM", "notchDistanceM"]))? }.into(),
+        listed,
+        status_group(ctx, body, &member.id)?.into(),
     ];
     let alternative = format!("{} {}: h = {:.0} mm, {} {:.0} mm, h_ef = {:.0} mm.", chrome("Member", "Bauteil", ctx.locale), member.id, member.h_m * 1000.0, chrome("notch depth", "Ausklinkungstiefe", ctx.locale), member.notch_depth_m * 1000.0, (member.h_m - member.notch_depth_m) * 1000.0);
-    render_signature_window(body, &chrome("Member with end notch — EN 1995-1-1, 6.5.2", "Bauteil mit Endausklinkung — EN 1995-1-1, 6.5.2", ctx.locale), &alternative, groups, &[drawing], ctx.controller, ctx.windows, ctx.locale)
+    render_signature_window(body, &chrome("Member with end notch — EN 1995-1-1, 6.5.2", "Bauteil mit Endausklinkung — EN 1995-1-1, 6.5.2", ctx.locale), &alternative, sections, &[drawing], ctx.controller, ctx.windows, ctx.locale)
 }
 //#endregion 🔖️Notch
 
@@ -223,24 +253,33 @@ pub fn render_fasteners(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode
     let plan = handcrafted::fastener_plan(ctx.document, connection);
     let spacing = pick_diagrams(&diagrams(ctx.document, ctx.report, Some(&connection.id)), &["spacing:"]);
     let pattern = ctx.document.fasteners.iter().find(|pattern| pattern.connection_id == connection.id);
-    let mut position_rows = Vec::new();
-    if let Some(pattern) = pattern {
-        for (index, position) in pattern.positions.iter().enumerate() {
-            position_rows.extend(signature_field_rows(body, &signature, &[format!("fasteners[id={}].positions[id={}].xM", pattern.id, position.id), format!("fasteners[id={}].positions[id={}].yM", pattern.id, position.id)])?);
-            position_rows.extend(signature_remove_row(body, &signature, &format!("fasteners[id={}].positions", pattern.id), index, &format!("Remove position {}", position.id), &format!("Lage {} entfernen", position.id))?);
+    let positions = pattern.map(|pattern| pattern.positions.as_slice()).unwrap_or_default();
+    let list = pattern.map(|pattern| format!("fasteners[id={}].positions", pattern.id)).unwrap_or_default();
+    let next = free_id("p", positions.len(), positions.iter().map(|position| position.id.as_str()));
+    let listed = SignatureSection::listed(format!("{body}.positions"), chrome("Explicit fastener positions (8.3)", "Explizite Verbindungsmittellagen (8.3)", ctx.locale), positions.len() + usize::from(ctx.controller.is_some() && pattern.is_some()), |at| {
+        let Some(position) = positions.get(at) else {
+            return insert_row(signature_insert_row(body, &signature, &list, positions.len(), &format!("{{\"id\":\"{next}\",\"xM\":0.1,\"yM\":0.05}}"), "Add a fastener position", "Verbindungsmittellage hinzufügen"));
+        };
+        SignatureEntry {
+            id: format!("{body}.position.{}", position.id),
+            title: chrome(&format!("Position {}", position.id), &format!("Lage {}", position.id), ctx.locale),
+            open: at == 0,
+            values: None,
+            paths: ["xM", "yM"].map(|field| format!("{list}[id={}].{field}", position.id)).to_vec(),
+            remove: Some((list.as_str(), at, ("Remove the position", "Lage entfernen"))),
         }
-        let next = format!("p{}", pattern.positions.len() + 1);
-        position_rows.extend(signature_insert_row(body, &signature, &format!("fasteners[id={}].positions", pattern.id), pattern.positions.len(), &format!("{{\"id\":\"{next}\",\"xM\":0.1,\"yM\":0.05}}"), "Add a fastener position", "Verbindungsmittellage hinzufügen")?);
-    }
-    let groups = vec![
-        SignatureGroup { key: format!("{body}.connection"), title: chrome("Fasteners and distances (8.1, 8.3)", "Verbindungsmittel und Abstände (8.1, 8.3)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&connection.id, "connections", &["fastenerType", "diameterM", "number", "rows", "shearPlanes", "spacingM", "endDistanceM", "edgeDistanceM", "t1M", "t2M"]))? },
-        SignatureGroup { key: format!("{body}.positions"), title: chrome("Explicit fastener positions (8.3)", "Explizite Verbindungsmittellagen (8.3)", ctx.locale), rows: position_rows },
-        status_group(ctx, body, &connection.id)?,
+        .build(body, &signature)
+    });
+    let sections = vec![
+        SignatureGroup { key: format!("{body}.connection"), title: chrome("Fasteners and distances (8.1, 8.3)", "Verbindungsmittel und Abstände (8.1, 8.3)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&connection.id, "connections", &["fastenerType", "diameterM", "number", "rows", "shearPlanes", "spacingM", "endDistanceM", "edgeDistanceM", "t1M", "t2M"]))? }.into(),
+        listed,
+        status_group(ctx, body, &connection.id)?.into(),
     ];
+    let partial = handcrafted::partial_plan(ctx.document, connection);
     let (points, a1, _, a3, a4) = handcrafted::fastener_points(ctx.document, connection);
-    let alternative = format!("{} {}: {} {} Ø {:.1} mm, a₁ = {a1:.0} mm, a₃,t = {a3:.0} mm, a₄,t = {a4:.0} mm.", chrome("Connection", "Verbindung", ctx.locale), connection.id, points.len(), chrome("fasteners", "Verbindungsmittel", ctx.locale), connection.diameter_m * 1000.0);
+    let alternative = format!("{} {}: {} {} Ø {} mm, a₁ = {a1:.0} mm, a₃,t = {a3:.0} mm, a₄,t = {a4:.0} mm.{}", chrome("Connection", "Verbindung", ctx.locale), connection.id, points.len(), chrome("fasteners", "Verbindungsmittel", ctx.locale), chrome(&format!("{:.1}", connection.diameter_m * 1000.0), &semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", connection.diameter_m * 1000.0)), ctx.locale), chrome(&partial.0, &partial.1, ctx.locale));
     let drawings: Vec<_> = std::iter::once(plan).chain(spacing).collect();
-    render_signature_window(body, &chrome("Dowel and nail connection layout — EN 1995-1-1, Section 8", "Anordnung der Stabdübel und Nägel — EN 1995-1-1, Abschnitt 8", ctx.locale), &alternative, groups, &drawings, ctx.controller, ctx.windows, ctx.locale)
+    render_signature_window(body, &chrome("Fastener layout — EN 1995-1-1, Section 8", "Anordnung der Verbindungsmittel — EN 1995-1-1, Abschnitt 8", ctx.locale), &alternative, sections, &drawings, ctx.controller, ctx.windows, ctx.locale)
 }
 //#endregion 🔖️Fasteners
 
@@ -257,7 +296,8 @@ pub fn render_charring(body: &str, ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode>
         SignatureGroup { key: format!("{body}.design"), title: chrome("Fire design (EN 1995-1-2, 4.2)", "Brandbemessung (EN 1995-1-2, 4.2)", ctx.locale), rows: signature_field_rows(body, &signature, &blocks::paths(&member.id, "members", &["fireDurationS", "bM", "hM", "strengthClass"]))? },
         status_group(ctx, body, &member.id)?,
     ];
-    let alternative = format!("{} {}: {} {:.0} min.", chrome("Member", "Bauteil", ctx.locale), member.id, chrome("fire duration", "Branddauer", ctx.locale), member.fire_duration_s / 60.0);
+    let duration = if member.fire_duration_s > 0.0 { format!("{} {:.0} min.", chrome("fire duration", "Branddauer", ctx.locale), member.fire_duration_s / 60.0) } else { chrome("no fire duration is entered, so nothing chars and no fire check runs.", "keine Branddauer eingegeben, daher kein Abbrand und kein Brandnachweis.", ctx.locale) };
+    let alternative = format!("{} {}: {duration}", chrome("Member", "Bauteil", ctx.locale), member.id);
     render_signature_window(body, &chrome("Charring depth — EN 1995-1-2", "Abbrandtiefe — EN 1995-1-2", ctx.locale), &alternative, groups, &drawings, ctx.controller, ctx.windows, ctx.locale)
 }
 //#endregion 🔖️Charring
@@ -277,3 +317,9 @@ pub fn render(role: &str, body: &str, ctx: &Ctx<'_>) -> Option<UiAssemblyResult<
 pub fn role_of_body(viewer: bool, body: &str) -> Option<&'static str> {
     [ROLE_KMOD, ROLE_NOTCH, ROLE_FASTENERS, ROLE_CHARRING].into_iter().find(|role| blocks::body_key(VARIANT, viewer, role) == body)
 }
+
+//#region 🧪️SelectionCases
+#[cfg(test)]
+#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
+pub mod selection_cases;
+//#endregion 🧪️SelectionCases

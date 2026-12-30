@@ -1,0 +1,186 @@
+{
+  "cases": [
+    {
+      "name": "normal",
+      "views": [
+        {
+          "buffer": 0,
+          "byteOffset": 1,
+          "byteLength": 2
+        }
+      ],
+      "rows": [
+        [
+          8,
+          9,
+          10,
+          11
+        ]
+      ],
+      "index": 0,
+      "maximum": 10,
+      "result": "stored",
+      "slice": [
+        9,
+        10
+      ]
+    },
+    {
+      "name": "zero-nonempty",
+      "views": [
+        {
+          "buffer": 0,
+          "byteOffset": 2,
+          "byteLength": 0
+        }
+      ],
+      "rows": [
+        [
+          1,
+          2
+        ]
+      ],
+      "index": 0,
+      "maximum": 10,
+      "result": "stored",
+      "slice": []
+    },
+    {
+      "name": "zero-empty",
+      "views": [
+        {
+          "buffer": 0,
+          "byteLength": 0
+        }
+      ],
+      "rows": [
+        []
+      ],
+      "index": 0,
+      "maximum": 10,
+      "result": "empty"
+    },
+    {
+      "name": "missing",
+      "views": [
+        {
+          "buffer": 1,
+          "byteLength": 1
+        }
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ],
+      "index": 0,
+      "maximum": 10,
+      "result": "missing"
+    },
+    {
+      "name": "bounds",
+      "views": [
+        {
+          "buffer": 0,
+          "byteOffset": 2,
+          "byteLength": 2
+        }
+      ],
+      "rows": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "index": 0,
+      "maximum": 10,
+      "result": "bounds"
+    },
+    {
+      "name": "over-limit",
+      "views": [
+        {
+          "buffer": 0,
+          "byteLength": 2
+        }
+      ],
+      "rows": [
+        [
+          1,
+          2
+        ]
+      ],
+      "index": 0,
+      "maximum": 1,
+      "result": "over-limit"
+    },
+    {
+      "name": "view-missing",
+      "views": [],
+      "rows": [],
+      "index": 0,
+      "maximum": 10,
+      "result": "invalid-view"
+    },
+    {
+      "name": "meshopt-null-first",
+      "views": [
+        {
+          "buffer": 0,
+          "byteLength": 1
+        }
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ],
+      "pairs": [
+        [
+          "other",
+          null
+        ],
+        [
+          "EXT_meshopt_compression",
+          null
+        ],
+        [
+          "EXT_meshopt_compression",
+          {}
+        ]
+      ],
+      "index": 0,
+      "maximum": 10,
+      "result": "meshopt"
+    },
+    {
+      "name": "unknown-extension",
+      "views": [
+        {
+          "buffer": 0,
+          "byteLength": 2
+        }
+      ],
+      "rows": [
+        [
+          5,
+          6
+        ]
+      ],
+      "pairs": [
+        [
+          "EXT_other",
+          {}
+        ]
+      ],
+      "index": 0,
+      "maximum": 10,
+      "result": "stored",
+      "slice": [
+        5,
+        6
+      ]
+    }
+  ]
+}

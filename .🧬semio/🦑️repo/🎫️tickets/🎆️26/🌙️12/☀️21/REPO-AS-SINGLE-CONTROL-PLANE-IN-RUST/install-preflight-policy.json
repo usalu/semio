@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "nearRatio": 0.95,
+  "lockTimeoutMilliseconds": 45000,
+  "maximumRows": 64,
+  "roots": [
+    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust"
+  ],
+  "texts": {
+    "en": {
+      "import": "{path}:{line} imports {detail}, which does not exist with exactly this name",
+      "boundary": "crate {path} is over its source boundary: {detail}",
+      "near": "crate {path} is above {percent} % of its source boundary: {detail}",
+      "crate": "crate {path}: {detail} cannot be read",
+      "member": "workspace member {path} has no manifest",
+      "lock": "Cargo.lock does not fit the manifests: {detail}",
+      "catalogue": "the compiled operation catalogue differs from its authored catalogue {path}",
+      "entry": "sealed entry {path} is absent in the live tree and was skipped",
+      "summary": "install preflight: {entries} sealed entries, {files} files, {crates} crates, {breaches} refusals, {seconds} s",
+      "closure": "the installer cannot seal entry {path}: {detail}",
+      "refused": "The install would be refused:",
+      "offline": "a package is missing on this machine and the install may not download it: {detail}",
+      "cargo": "Cargo could not check the lock: {detail}"
+    },
+    "de": {
+      "import": "{path}:{line} importiert {detail}, das unter genau diesem Namen nicht existiert",
+      "boundary": "Crate {path} überschreitet ihre Quellgrenze: {detail}",
+      "near": "Crate {path} liegt über {percent} % ihrer Quellgrenze: {detail}",
+      "crate": "Crate {path}: {detail} ist nicht lesbar",
+      "member": "Workspace-Mitglied {path} hat kein Manifest",
+      "lock": "Cargo.lock passt nicht zu den Manifesten: {detail}",
+      "catalogue": "Der kompilierte Operationskatalog weicht vom verfassten Katalog {path} ab",
+      "entry": "Der versiegelte Einstieg {path} fehlt im Arbeitsbaum und wurde übersprungen",
+      "summary": "Installations-Vorprüfung: {entries} versiegelte Einstiege, {files} Dateien, {crates} Crates, {breaches} Ablehnungen, {seconds} s",
+      "closure": "Der Installer kann den Einstieg {path} nicht versiegeln: {detail}",
+      "refused": "Die Installation würde abgelehnt:",
+      "offline": "Ein Paket fehlt auf diesem Rechner und die Installation darf es nicht herunterladen: {detail}",
+      "cargo": "Cargo konnte die Sperrdatei nicht prüfen: {detail}"
+    }
+  },
+  "cargoRefusals": {
+    "lock": "because --locked was passed|needs to be updated",
+    "offline": "offline mode|--offline was specified|failed to (?:download|load source|get|fetch)"
+  }
+}

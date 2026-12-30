@@ -43,6 +43,23 @@ export class DevScript extends Script {
   }
 
   async run(segments: string[]): Promise<void> {
+    if (segments[0] === "energy-site-export") {
+      const argv=["dev",...segments];
+      const {preparedEnergySiteSelectionV1}=await import("./🌱️birth/🌐️browser/🟦️.ts");
+      if(!preparedEnergySiteSelectionV1(argv))throw Error("usage: dev energy-site-export <folder> --descriptor <component folder> [--descriptor <folder> …] [--previous <folder>]");
+      const {readOwnedBuildInvocationV1}=await import("../../🏗️build/📥️caller/🟦️.ts");
+      const original=readOwnedBuildInvocationV1(this.repoRoot,this.invocation,argv);
+      if(original.buildMode!=="release")throw Error("Prepared Energy export requires its release Original");
+      const {issueRepositoryScriptProvidersV1}=await import("../../🏃️process/🔌️providers/🟦️.ts");
+      issueRepositoryScriptProvidersV1(process.env);
+      const {withRepositoryCompilerRuntimeEntriesV1}=await import("../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts");
+      const control=createIssuedResourceControlV1(this.invocation,"dev:energy-site-export",0);
+      return withRepositoryCompilerRuntimeEntriesV1(original.codeRoot,this.invocation,control,async()=>{
+        const {loadRootCommandOwnerV1}=await import("../🗂️registry/🟦️.ts");
+        const {Owner,packageRoot}=await loadRootCommandOwnerV1(this.repoRoot,"dev",["energy-site-export"]);
+        return new Owner(packageRoot,this.repoRoot,this.invocation).run(segments.slice(1));
+      });
+    }
     if (segments[0] === "browser-pack") {
       const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
       issueRepositoryScriptProvidersV1(process.env);
@@ -76,6 +93,25 @@ export class DevScript extends Script {
       return describeBrowserComponentsV1(this.implementationRoot, this.repoRoot, this.invocation, segments.slice(1));
     }
     if (segments[0] === "browser-build") {
+      const {localBrowserBundleSelectionV1}=await import("./🌱️birth/🌐️browser/🟦️.ts");
+      const local=localBrowserBundleSelectionV1(["dev",...segments]);
+      if(local){
+        const {readOwnedBuildInvocationV1}=await import("../../🏗️build/📥️caller/🟦️.ts");
+        const original=readOwnedBuildInvocationV1(this.repoRoot,this.invocation,["dev",...segments]);
+        if(original.buildMode!=="release")throw Error("Local bundle requires its exact release Original");
+        const {issueRepositoryScriptProvidersV1}=await import("../../🏃️process/🔌️providers/🟦️.ts");
+        issueRepositoryScriptProvidersV1(process.env);
+        const [{LocalSiteSessionScript},{LocalBundleBuildScript},{repositoryCachePartitionRootV1}]=await Promise.all([
+          import("../../../../../💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🌐️static-site/🏗️producer/🟦️.ts"),
+          import("../../../../../💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts"),
+          import("../../📦️packages/🟦️typescript/💾️storage/🟦️.ts"),
+        ]);
+        const sessionOwner=join(this.repoRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/🌐️static-site/🏗️producer");
+        const bundleOwner=join(this.repoRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution");
+        const catalog=join(repositoryCachePartitionRootV1(this.repoRoot,"products"),"browser","release","static-sites",local.variant,"session");
+        await new LocalSiteSessionScript(sessionOwner,this.repoRoot,this.invocation).run([local.variant]);
+        return new LocalBundleBuildScript(bundleOwner,this.repoRoot,this.invocation).runWithCatalogV1([local.variant,"react","release"],catalog);
+      }
       if (segments.length !== 3) throw Error("usage: dev browser-build <variant> <prototype|release>");
       const { issueRepositoryScriptProvidersV1 } = await import("../../🏃️process/🔌️providers/🟦️.ts");
       issueRepositoryScriptProvidersV1(process.env);

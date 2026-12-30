@@ -124,15 +124,15 @@ pub fn live_scene_of(document: &En1995Snapshot, report: &CheckReport) -> Structu
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision }), &refused, &[]))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     LocalizedCopy::new(
-        format!("EN 1995 timber model with {} members, {} connections and {} catalogue cases; worst utilisation {:.0} %.", d.members.len(), d.connections.len(), d.cases.len(), worst * 100.0),
-        format!("EN-1995-Holzmodell mit {} Bauteilen, {} Verbindungen und {} Katalogfällen; größte Ausnutzung {:.0} %.", d.members.len(), d.connections.len(), d.cases.len(), worst * 100.0),
+        format!("EN 1995 timber model with {} members, {} connections and {} catalogue cases; worst utilisation {worst}.", d.members.len(), d.connections.len(), d.cases.len()),
+        format!("EN-1995-Holzmodell mit {} Bauteilen, {} Verbindungen und {} Katalogfällen; größte Ausnutzung {worst}.", d.members.len(), d.connections.len(), d.cases.len()),
     )
 }
 
@@ -151,3 +151,7 @@ mod case_law;
 #[cfg(test)]
 #[path = "🧪️tests/🧩️curves/🦀️.rs"]
 mod curve_law;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌍️web-page/🦀️.rs"]
+mod web_page;

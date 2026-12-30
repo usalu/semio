@@ -80,6 +80,7 @@
         "childLifetimeMilliseconds": 1800000,
         "childOverdueMilliseconds": 900000,
         "remoteUnitMegabytes": 1536,
+        "namedOperationMegabytes": 3600,
         "maximumChildren": 32,
         "floorShareBasisPoints": 1250,
         "floorMinimumMegabytes": 1536,
@@ -382,7 +383,7 @@
       }
     },
     "Price": {
-      "description": "The last measured price of one child on this machine, `<checkout>/.cache/f/owner-pool-child-price.json` (machine state, never shared): read once when a pool starts, ignored when unreadable, outside `childMegabytesDefault` to the hard limit of a child or older than `priceMaximumAgeMilliseconds`.",
+      "description": "The last measured price of one child on this machine, `<checkout>/.cache/f/owner-pool-child-price.json` (machine state, never shared): read once when a pool starts, ignored when unreadable, above the hard limit of a child or older than `priceMaximumAgeMilliseconds`. Below `childMegabytesDefault` it counts for the first child of an idle machine only, and that child leaves projects of a larger known size to other machines.",
       "type": "object",
       "additionalProperties": false,
       "required": [

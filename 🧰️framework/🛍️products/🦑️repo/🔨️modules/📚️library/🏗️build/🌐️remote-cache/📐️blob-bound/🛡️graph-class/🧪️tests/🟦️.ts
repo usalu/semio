@@ -19,6 +19,7 @@ const directory=(label:string)=>{const path=mkdtempSync(join(tmpdir(),`rcache-gr
 const sha=(value:Uint8Array|string)=>createHash("sha256").update(value).digest("hex");
 const sleep=(milliseconds:number)=>new Promise<void>(done=>setTimeout(done,milliseconds));
 const body=(bytes:Uint8Array)=>(async function*(){yield bytes;})();
+const SCALE=4096/100;
 const bytesOf=(name:string,size:number)=>new TextEncoder().encode(name.repeat(Math.ceil(size/name.length)).slice(0,size));
 afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
 function seeded(seed:number):()=>number{return ()=>{seed=(seed+0x6d2b79f5)|0;let value=Math.imul(seed^(seed>>>15),1|seed);value^=value+Math.imul(value^(value>>>7),61|value);return ((value^(value>>>14))>>>0)/4294967296;};}
@@ -120,7 +121,7 @@ async function fixture(bound:{value:number|undefined},graph:{sharePercent:number
  const tree=directory("tree"),folder=directory("store"),cas=directory("cas"),host=createCasStoreV1({root:cas,policy:{...CAS_POLICY_V1,minAgeMs:0,partition:{lowUsedFraction:0.98,highUsedFraction:0.99,criticalUsedFraction:0.999}}});
  writeFileSync(join(tree,"a.rs"),"a v1");
  const store=await RemoteCacheStoreV1.open({directory:folder,host,maximumBytes:2**30,maximumEntryBytes:2**22,maximumAgeMilliseconds:0,graceMilliseconds:60,blobBoundBytes:()=>bound.value,graph,staleness:{mode,tree:await openTreeDigestsV1(tree),examples:5,recheckMilliseconds:0,manifestNames:["unit.json"]}});
- const put=async(key:string,size:number,slot:ReturnType<typeof graphDeclaration>|ReturnType<typeof unitDeclaration>,content=key)=>{const bytes=bytesOf(content,size);await store.put("main","nx",key,body(bytes),{mode:"replace",declaredLength:bytes.length,slot});await sleep(3);return sha(bytes);};
+ const put=async(key:string,size:number,slot:ReturnType<typeof graphDeclaration>|ReturnType<typeof unitDeclaration>,content=key)=>{const bytes=bytesOf(content,size*SCALE);await store.put("main","nx",key,body(bytes),{mode:"replace",declaredLength:bytes.length,slot});await sleep(3);return sha(bytes);};
  return{store,host,cas,folder,put,live:async(key:string)=>(await store.read("main","nx",key))!==undefined,peek:async(key:string)=>existsSync(join(folder,"main","nx",key.slice(0,2),key))};
 }
 const keyOf=(name:string)=>sha(name);
@@ -130,10 +131,10 @@ test("the server keeps the head while unit outputs press, and says what it kept"
  const head=keyOf("head"),hashes:Record<string,string>={};
  hashes.head=await put(head,300,graphDeclaration("selection"));
  for(const unit of ["u1","u2","u3","u4","u5"])hashes[unit]=await put(keyOf(unit),1000,unitDeclaration(unit));
- await sleep(120);bound.value=4000;await store.collect();
+ await sleep(120);bound.value=4000*SCALE;await store.collect();
  expect(await live(head),"the oldest entry of the store is the head and it stays").toBe(true);
  expect(await live(keyOf("u1")),"the oldest unit output went").toBe(false);
- const usage=store.usage().blobs;expect(usage.graph).toMatchObject({protectedEntries:1,protectedBytes:300,reservedBytes:800,evictedEntries:0});
+ const usage=store.usage().blobs;expect(usage.graph).toMatchObject({protectedEntries:1,protectedBytes:300*SCALE,reservedBytes:800*SCALE,evictedEntries:0});
  expect(existsSync(host.objectPath(hashes.head!))).toBe(true);
  for(let round=0;round<6;round++){await put(keyOf("churn"+round),1000,unitDeclaration("churn"+round));await sleep(3);await store.collect();}
  expect(await live(head),"six more rounds of unit output pressure").toBe(true);
@@ -146,7 +147,7 @@ test("a lookup refreshes a head: with room for one head the most recently used o
  await put(first,400,graphDeclaration("selection-a"));await put(second,400,graphDeclaration("selection-b"));
  for(const unit of ["u1","u2","u3"])await put(keyOf(unit),1000,unitDeclaration(unit));
  await sleep(120);expect(await live(first),"the lookup of the older head touches it").toBe(true);await sleep(5);
- bound.value=3200;await store.collect();
+ bound.value=3200*SCALE;await store.collect();
  expect(store.usage().blobs.graph.protectedEntries,"the reserve of 320 bytes holds the crossing head whole, once").toBe(1);
  expect(await live(first),"the head that was looked up").toBe(true);
  expect(await live(second),"the head nobody looked up competes as a declared entry and is the least recently used one").toBe(false);
@@ -171,7 +172,7 @@ test("an evicted graph entry is journalled with its reason, class and clocks, so
  const bound={value:undefined as number|undefined},{store,folder,put,live}=await fixture(bound,{sharePercent:0,supersedeGraceMilliseconds:60_000});
  const head=keyOf("head");await put(head,300,graphDeclaration("selection"));
  for(const unit of ["u1","u2","u3"])await put(keyOf(unit),1000,unitDeclaration(unit));
- await sleep(120);bound.value=2500;await store.collect();
+ await sleep(120);bound.value=2500*SCALE;await store.collect();
  expect(await live(head),"without a reserve the head competes as a declared entry and, the oldest, goes").toBe(false);
  const rows=readFileSync(join(folder,"v1",".retention","evictions.jsonl"),"utf8").trim().split("\n").map(line=>JSON.parse(line));
  expect(rows.find(row=>row.kind==="collection")).toMatchObject({version:1,graphEntries:1});
@@ -186,7 +187,7 @@ test("the input manifests of unit slots share the protected class: unit output p
  const manifest=keyOf("manifest"),other=keyOf("manifest-of-another-slot");
  await put(manifest,200,manifestDeclaration("slot-a"),"manifest-one");await put(other,200,manifestDeclaration("slot-b"),"manifest-two");
  for(const unit of ["u1","u2","u3","u4","u5"])await put(keyOf(unit),1000,unitDeclaration(unit));
- await sleep(120);bound.value=4000;await store.collect();
+ await sleep(120);bound.value=4000*SCALE;await store.collect();
  expect(await live(manifest),"the oldest entries of the store are the manifests and they stay").toBe(true);expect(await live(other)).toBe(true);
  expect(await live(keyOf("u1")),"the oldest unit output went").toBe(false);
  expect(store.usage().blobs.graph).toMatchObject({protectedEntries:2});

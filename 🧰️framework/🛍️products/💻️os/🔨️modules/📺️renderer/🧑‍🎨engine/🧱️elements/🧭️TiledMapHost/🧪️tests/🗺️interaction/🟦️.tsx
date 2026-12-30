@@ -121,7 +121,10 @@ describe("tile attribution", () => {
     expect(anchors.map((anchor) => [anchor.textContent, anchor.getAttribute("href")])).toEqual(links);
     for (const anchor of anchors) {
       expect(anchor.hasAttribute(overlay.cell)).toBe(true);
-      expect(anchor.closest("[data-map-credits]")?.hasAttribute(overlay.frame)).toBe(true);
+      const frame = anchor.closest("[data-map-credits]");
+      expect(frame?.hasAttribute(overlay.frame)).toBe(true);
+      expect(frame?.classList.contains(`max-h-[${overlay.map.creditsHeight}]`)).toBe(true);
+      expect(anchor.parentElement?.getAttribute("data-shared-border-scroll")).toBe(overlay.map.scrollAxis);
       expect(anchor.tabIndex).toBe(0);
       expect(anchor.rel).toContain("noopener");
     }
@@ -193,7 +196,9 @@ describe("tile progress and failures", () => {
     const fetchMock = vi.fn(async (): Promise<Response> => { throw new TypeError("offline"); });
     vi.stubGlobal("fetch", fetchMock);
     const { view, settle } = await mount(sceneNode(), "en", Object.assign(session, { hasVectorTile: () => false, uploadVectorTile: vi.fn() }));
-    expect(view.getByRole("progressbar").closest("[data-map-tile-notice]")?.hasAttribute(overlay.frame)).toBe(true);
+    const frame = view.getByRole("progressbar").closest("[data-map-tile-notice]");
+    expect(frame?.hasAttribute(overlay.frame)).toBe(true);
+    expect(frame?.firstElementChild?.getAttribute("data-shared-border-scroll")).toBe(overlay.map.scrollAxis);
     expect(view.getByRole("progressbar").getAttribute("aria-valuemax")).toBe(String(tiles.rows.length));
     await settle(tiles.settleMs);
     expect(view.container.querySelector('[role="progressbar"]')).toBeNull();

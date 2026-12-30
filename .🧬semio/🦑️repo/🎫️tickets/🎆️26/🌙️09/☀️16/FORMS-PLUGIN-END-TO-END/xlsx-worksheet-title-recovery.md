@@ -1,0 +1,5 @@
+# XLSX worksheet title recovery
+
+The guest E0432 arose because the workbook child imported WorksheetTitleCursor and WorksheetTitleStep through its vocabulary wildcard, but the live vocabulary barrel had lost the title module. Signed m11 and m02 agree on worksheet-title.rs SHA 8ae66b36eb2df3c28f28f16e01dbada2867b0fa6ac6acbeadec4e56a9da94059 and vocabulary barrel declaration (20261227T140036403Z-77826-thwd21). The child was restored create-only and the exact three mount/reexport lines added without replacing other live barrel changes (20261227T140139502Z-79850-q1vrax). The snapshot-model manifest already declares the vocabulary dependency (20261227T140227191Z-82298-l51hwz).
+
+The missing-export static check failed before and mount, public types and advance signature passed after (20261227T140125055Z-79292-jhd4od; 20261227T140148435Z-80656-zmny7v). No native build was run. The signed implementation does not explicitly reject the reserved History name; assess that separate behavior against the Excel contract with a neutral fixture and independent oracle.

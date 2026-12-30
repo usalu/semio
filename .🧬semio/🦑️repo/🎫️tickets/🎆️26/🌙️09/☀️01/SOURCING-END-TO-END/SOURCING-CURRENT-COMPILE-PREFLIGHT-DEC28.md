@@ -1,0 +1,3 @@
+# Current curation compile preflight — 28 December
+
+The previously identified missing direct catalog dependency is now declared by the operations crate. The production curation root depends on the inference-tests mirror, which currently mounts the newly added caption, attachment, representation, availability, value and section command modules. This targeted source read found no further concrete missing direct dependency; it is not a compiler result or an exhaustive release-input verification. The live shared worktree was changing during inspection, so the managed native build remains the authoritative next check. No build was submitted.

@@ -33,6 +33,7 @@
           "bridgeA": 0.0,
           "bridgeB": 0.0,
           "bridgeCrowdPerM2": 0.0,
+          "bridgeDeckWidthM": 0.0,
           "actions": [
             {
               "id": "g",

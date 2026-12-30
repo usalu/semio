@@ -30,17 +30,8 @@ compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦�
 app = "s.norm-eurocode.en1991@1/*#editor"
 ports = { react = 6095, wgpu = 6195 }
 
-[[package.metadata.semio.playground]]
-variant = "en1997"
-compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
-app = "s.norm-eurocode.en1997@1/*#editor"
-ports = { react = 6101, wgpu = 6201 }
-
-[[package.metadata.semio.playground]]
-variant = "en1998"
-compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
-app = "s.norm-eurocode.en1998@1/*#editor"
-ports = { react = 6102, wgpu = 6202 }
+[package.metadata.semio.sources]
+artifacts = ["../../../../../../../../✏️s/🔌️plugins/📕️norm/🗿️artifacts"]
 
 [[package.metadata.semio.build-script.files]]
 path = "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component/📦️packages/🦀️rust/build.rs"

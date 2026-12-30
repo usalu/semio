@@ -1,0 +1,11 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -1785,7 +1785,7 @@
+     "Grant": {
+       "type": "object",
+       "additionalProperties": false,
+-      "if": {"required": ["footprintUnknown"]},
++      "if": {"required": ["footprintUnknown"], "properties": {"footprintUnknown": {"const": true}}},
+       "then": {"properties": {"observedMegabytes": {"type": "null"}}},
+       "required": [
+         "id",

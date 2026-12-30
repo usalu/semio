@@ -1,0 +1,3 @@
+# Compiler lane observation at 13:44
+
+The active Forms owner initially waited at 3.66–3.68 GiB against 4 GiB; its own relief pruned 954 old lane stat memos, 113039 bytes (20261227T134302708Z-34585-j0okpb). Read-only metadata inspection found the current Forms lane pa9a4c2 with a live marker; the two larger remaining lanes belonged to another Flow session, one explicitly restart-held (20261227T134401309Z-37258-i9as1a). Their recorded logical sizes are not proof of eligible or physically reclaimable bytes. The coordinator subsequently reported that the same run passed the initial image gate at 4.19 GiB and resumed source admission. No recovery was needed or collector lease acquired in this audit.

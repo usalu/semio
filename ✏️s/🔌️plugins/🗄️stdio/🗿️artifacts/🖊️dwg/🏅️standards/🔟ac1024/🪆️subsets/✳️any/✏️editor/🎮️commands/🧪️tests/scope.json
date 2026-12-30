@@ -1,0 +1,104 @@
+[
+  {
+    "window": "left",
+    "focused": "right",
+    "selection": {
+      "left": "pan",
+      "right": "measure-area"
+    },
+    "projected": "measure-area",
+    "tool": "line",
+    "canvas": "left",
+    "utility": "pan"
+  },
+  {
+    "window": "side",
+    "focused": "right",
+    "selection": {
+      "left": "pan",
+      "right": "measure-area"
+    },
+    "projected": "pan",
+    "tool": "line",
+    "canvas": "right",
+    "utility": "measure-area"
+  },
+  {
+    "window": "side",
+    "focused": "right",
+    "selection": {
+      "left": "pan",
+      "right": null
+    },
+    "projected": "pan",
+    "tool": "line",
+    "canvas": "right",
+    "utility": "line"
+  },
+  {
+    "window": "side",
+    "focused": "right",
+    "selection": {
+      "left": "pan"
+    },
+    "projected": "pan",
+    "tool": "line",
+    "canvas": "right",
+    "utility": "line"
+  },
+  {
+    "window": "right",
+    "focused": "left",
+    "selection": {},
+    "projected": "measure-area",
+    "tool": "line",
+    "canvas": "right",
+    "utility": "measure-area"
+  },
+  {
+    "window": "right",
+    "focused": "left",
+    "selection": {
+      "right": null
+    },
+    "projected": "pan",
+    "tool": null,
+    "canvas": "right",
+    "utility": null
+  },
+  {
+    "window": "left",
+    "focused": "right",
+    "selection": {
+      "left": "line",
+      "right": "pan"
+    },
+    "projected": "line",
+    "tool": "circle",
+    "canvas": "left",
+    "utility": "circle"
+  },
+  {
+    "window": "foreign-app-canvas",
+    "focused": "right",
+    "selection": {
+      "right": "pan"
+    },
+    "projected": "pan",
+    "tool": "line",
+    "canvas": null,
+    "utility": null
+  },
+  {
+    "window": null,
+    "focused": "right",
+    "selection": {
+      "right": null,
+      "left": "pan"
+    },
+    "projected": "measure-area",
+    "tool": "line",
+    "canvas": "right",
+    "utility": "line"
+  }
+]

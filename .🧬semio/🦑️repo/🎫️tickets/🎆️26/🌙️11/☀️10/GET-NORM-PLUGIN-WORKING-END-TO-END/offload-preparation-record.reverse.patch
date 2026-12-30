@@ -1,0 +1,156 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+@@ -1010,11 +1010,6 @@
+             "download": {"type": "integer", "minimum": 0}
+           }
+         },
+-        "preparationMilliseconds": {
+-          "type": "integer",
+-          "minimum": 0,
+-          "description": "The time the scheduler prepared the action before it queued it or gave it to a machine."
+-        },
+         "bytesShipped": {
+           "type": "integer",
+           "minimum": 0,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
+@@ -179,17 +179,6 @@
+  return input.memoryWait?OFFLOAD_POLICY_V1.resubmit.memoryMilliseconds:input.slotWait?OFFLOAD_POLICY_V1.resubmit.slotMilliseconds:undefined;
+ }
+ 
+-/** 🩺️ Measures how long the scheduler prepared an action: from its `CACHE_CHECK` row to the first `QUEUED` or `EXECUTING` row. An operation that ends without either was never prepared for a machine.
+- * @see ../🧪️tests/🩺️preparation/🔣️.json */
+-export function offloadPreparationClockV1():(stage:string,atMilliseconds:number)=>number|undefined{
+- let since:number|undefined,prepared:number|undefined;
+- return(stage,atMilliseconds)=>{
+-  if(stage==="CACHE_CHECK")since??=atMilliseconds;
+-  else if((stage==="QUEUED"||stage==="EXECUTING")&&since!==undefined)prepared??=atMilliseconds-since;
+-  return prepared;
+- };
+-}
+-
+ /** 🧭️ Why a unit stays here or its offload failed. */
+ export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"unmeasured"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled"|"deadline"|"silent"|"requeue"|"operation-lost"|"breaker-open"|"unreadable-result";
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
+@@ -13,7 +13,7 @@
+ import {explainRemoteExecutionEndpointAbsenceV1,resolveRemoteExecutionEndpointV1} from "../🧭️endpoint/🟦️.ts";
+ import {offloadRealTextV1} from "./🗺️paths/🟦️.ts";
+ import {availableParallelism,loadavg} from "node:os";
+-import {OFFLOAD_POLICY_V1,offloadProbeMillisecondsV1,offloadOfferBudgetV1,offloadActionSecondsV1,offloadDeadlineMillisecondsV1,offloadEmitKindsV1,offloadUnitLongDeadlineV1,offloadQueueWaitMillisecondsV1,offloadCrateTypesOfV1,offloadLinksNativelyV1,offloadKilledPeakMegabytesV1,offloadPeakMegabytesV1,offloadPinV1,offloadPreparationClockV1,offloadTextV1,offloadTextsV1,type OffloadReasonV1} from "./📐️policy/🟦️.ts";
++import {OFFLOAD_POLICY_V1,offloadProbeMillisecondsV1,offloadOfferBudgetV1,offloadActionSecondsV1,offloadDeadlineMillisecondsV1,offloadEmitKindsV1,offloadUnitLongDeadlineV1,offloadQueueWaitMillisecondsV1,offloadCrateTypesOfV1,offloadLinksNativelyV1,offloadKilledPeakMegabytesV1,offloadPeakMegabytesV1,offloadPinV1,offloadTextV1,offloadTextsV1,type OffloadReasonV1} from "./📐️policy/🟦️.ts";
+ import {remoteExecutionOriginV1} from "../🌡️load/🟦️.ts";
+ import {bumpOffloadCountersV1,offloadCountersDirectoryV1} from "./📊️counters/🟦️.ts";
+ import {countOffloadMemoisedV1,planOffloadMemoisedV1,recallOffloadVerdictV1} from "./🧠️verdicts/🟦️.ts";
+@@ -42,7 +42,7 @@
+ export type OffloadPortsV1=Readonly<{content?:RemoteExecutionContentV1;endpoint?:string;token?:string;instance?:string;cacheEndpoint?:string;uploadMilliseconds?:number;probeMilliseconds?:number;workers?:Readonly<{own:string;workers:readonly FleetWorkerV1[];queueWait?:FleetQueueWaitV1}>}>;
+ 
+ /** 📒️ Appends one decision to the machine's offload log (`x/offload.jsonl` of the unit cache) and its human progress lines (`x/offload.progress`, English and German). */
+-export function emitOffloadEventV1(root:string,event:Readonly<{lane?:string;kind:"offload-run"|"offload-declined"|"offload-failed"|"offload-local-fallback"|"offload-reuploaded"|"offload-retried";crate:string;key:string|null;origin?:string;reason?:OffloadReasonV1;detail?:string;milliseconds:number;phaseMilliseconds?:Readonly<{plan:number;upload?:number;execute?:number;download?:number}>;waitedMs?:number;preparationMilliseconds?:number;bytesShipped?:number;bytesUploaded?:number;bytesReturned?:number;progress?:string}>):void{
++export function emitOffloadEventV1(root:string,event:Readonly<{lane?:string;kind:"offload-run"|"offload-declined"|"offload-failed"|"offload-local-fallback"|"offload-reuploaded"|"offload-retried";crate:string;key:string|null;origin?:string;reason?:OffloadReasonV1;detail?:string;milliseconds:number;phaseMilliseconds?:Readonly<{plan:number;upload?:number;execute?:number;download?:number}>;waitedMs?:number;bytesShipped?:number;bytesUploaded?:number;bytesReturned?:number;progress?:string}>):void{
+  try{
+   const directory=join(root,"x"),{progress,...recorded}=event;mkdirSync(directory,{recursive:true});
+   appendFileSync(join(directory,"offload.jsonl"),JSON.stringify({version:1,atMs:Date.now(),pid:process.pid,waitedMs:0,...recorded})+"\n");
+@@ -70,7 +70,7 @@
+ 
+ /** 🧾️ The bookkeeping of one offload attempt, the same for a rustc unit and a command: the clock, the time marks and byte counts of its phases, the local answer with its reason and the settling of an outcome (event line, progress line, machine counters). `describe` renders the progress line of a kind in both languages; without it the line is the rustc unit's. */
+ export function offloadRecorderV1(input:Readonly<{root:string;lane?:string;crate:string;key:string|null;environment:Environment;describe?:(kind:"offloaded"|"declined"|"fallback",variables:Readonly<Record<string,string|number>>)=>string;defer?:(given:OffloadOutcomeV1)=>boolean}>){
+- const marks:number[]=[],bytes:{shipped?:number;uploaded?:number;returned?:number;worker?:string;prepared?:number}={},started=Date.now(),{environment}=input,pin=offloadPinV1(environment),local=(reason:OffloadReasonV1,detail=""):OffloadOutcomeV1=>({kind:"local",reason,detail});
++ const marks:number[]=[],bytes:{shipped?:number;uploaded?:number;returned?:number;worker?:string}={},started=Date.now(),{environment}=input,pin=offloadPinV1(environment),local=(reason:OffloadReasonV1,detail=""):OffloadOutcomeV1=>({kind:"local",reason,detail});
+  const pinned=new Set<OffloadReasonV1>(["no-idle-machine","no-compatible-worker","queue-timeout","infrastructure","incomplete-inputs","remote-failed-local-redo","worker-policy","path-dependent-output","unreadable-input","inputs-too-large","no-endpoint","no-credential","toolchain-missing"]);
+  const line=(kind:"offloaded"|"declined"|"fallback",variables:Readonly<Record<string,string|number>>):string|undefined=>input.describe?.(kind,variables);
+  const settle=(given:OffloadOutcomeV1,origin?:string):OffloadOutcomeV1=>{
+@@ -87,14 +87,14 @@
+     ...marks[1]===undefined?{}:{execute:elapsed(marks[1],marks[2]??now)},
+     ...marks[2]===undefined?{}:{download:elapsed(marks[2])}
+    };
+-   emitOffloadEventV1(input.root,{...input.lane?{lane:input.lane}:{},kind:declined?"offload-declined":"offload-local-fallback",crate:input.crate,key:input.key,reason:outcome.reason,detail:outcome.detail.slice(0,200),milliseconds:elapsed(started),phaseMilliseconds,...bytes.shipped===undefined?{}:{bytesShipped:bytes.shipped,bytesUploaded:bytes.uploaded??0},...bytes.prepared===undefined?{}:{preparationMilliseconds:bytes.prepared},...progress===undefined?{}:{progress}});
++   emitOffloadEventV1(input.root,{...input.lane?{lane:input.lane}:{},kind:declined?"offload-declined":"offload-local-fallback",crate:input.crate,key:input.key,reason:outcome.reason,detail:outcome.detail.slice(0,200),milliseconds:elapsed(started),phaseMilliseconds,...progress===undefined?{}:{progress}});
+   }
+   const workspace_=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||fleetCacheRootV1(environment);
+   if(workspace_!==undefined)bumpOffloadCountersV1(workspace_,outcome.kind==="done"?{out:1}:outcome.reason==="no-idle-machine"||outcome.reason==="no-compatible-worker"||outcome.reason==="queue-timeout"?{refused:1}:outcome.reason==="infrastructure"||outcome.reason==="incomplete-inputs"||outcome.reason==="path-dependent-output"||outcome.reason==="worker-policy"||outcome.reason==="pin-failed"?{fellBack:1}:{},outcome.kind==="local"&&outcome.reason!=="cancelled"?cause??outcome.reason:undefined);
+   if(workspace_!==undefined&&outcome.kind==="local"&&((cause??outcome.reason)==="infrastructure"||(cause??outcome.reason)==="queue-timeout")){const innerDetail=given.kind==="local"?given.detail:"",found=/^deadline\b/u.test(innerDetail)?"deadline":innerDetail==="operation lost"?"operation-lost":/^silent\b/u.test(innerDetail)?"silent":innerDetail==="requeue"?"requeue":undefined;if(found!==undefined)bumpOffloadCountersV1(workspace_,{},found);}
+   if(outcome.kind==="done"){
+    const shown=origin??outcome.origin,progress=line("offloaded",{crate:input.crate,origin:shown,milliseconds:Math.round(outcome.milliseconds)});
+-   emitOffloadEventV1(input.root,{...input.lane?{lane:input.lane}:{},kind:"offload-run",crate:input.crate,key:input.key,origin:shown,milliseconds:outcome.milliseconds,...bytes.prepared===undefined?{}:{preparationMilliseconds:bytes.prepared},...bytes.shipped!==undefined?{bytesShipped:bytes.shipped,bytesUploaded:bytes.uploaded??0,bytesReturned:bytes.returned??0}:{},...marks.length>=3?{detail:`plan ${marks[0]!-started} ms, upload ${marks[1]!-marks[0]!} ms, queue and execute ${marks[2]!-marks[1]!} ms, download and write ${Date.now()-marks[2]!} ms${bytes.worker===undefined?"":", "+bytes.worker}`}:{},...progress===undefined?{}:{progress}});
++   emitOffloadEventV1(input.root,{...input.lane?{lane:input.lane}:{},kind:"offload-run",crate:input.crate,key:input.key,origin:shown,milliseconds:outcome.milliseconds,...bytes.shipped!==undefined?{bytesShipped:bytes.shipped,bytesUploaded:bytes.uploaded??0,bytesReturned:bytes.returned??0}:{},...marks.length>=3?{detail:`plan ${marks[0]!-started} ms, upload ${marks[1]!-marks[0]!} ms, queue and execute ${marks[2]!-marks[1]!} ms, download and write ${Date.now()-marks[2]!} ms${bytes.worker===undefined?"":", "+bytes.worker}`}:{},...progress===undefined?{}:{progress}});
+   }
+   return outcome;
+  };
+@@ -319,8 +319,7 @@
+   marks.push(Date.now());bytes.shipped=built.bytes;bytes.uploaded=built.uploaded;
+   let execution,seen:OffloadStageV1|undefined;
+   let queuedAt:number|undefined,queuedMilliseconds=0;
+-  const preparation=offloadPreparationClockV1();
+-  const staged=(stage:OffloadStageV1):void=>{if(stage===seen)return;bytes.prepared=preparation(stage,Date.now());if(stage==="QUEUED")queuedAt=Date.now();else if(queuedAt!==undefined){queuedMilliseconds+=Date.now()-queuedAt;queuedAt=undefined;}seen=stage;emitOffloadStageV1(input.root,input.crate,stage);try{input.onStage?.(stage);}catch{}};
++  const staged=(stage:OffloadStageV1):void=>{if(stage===seen)return;if(stage==="QUEUED")queuedAt=Date.now();else if(queuedAt!==undefined){queuedMilliseconds+=Date.now()-queuedAt;queuedAt=undefined;}seen=stage;emitOffloadStageV1(input.root,input.crate,stage);try{input.onStage?.(stage);}catch{}};
+   const outage=readRemoteExecutionPolicyV1().worker.outage,patience=linked?outage.seconds*1000:0;
+   const emit=offloadEmitKindsV1(input.args);
+   const longDeadline=offloadUnitLongDeadlineV1(types,plan.target,environment.CARGO_PRIMARY_PACKAGE!==undefined,emit);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🔣️.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🔣️.json
++++ /dev/null
+@@ -1,9 +0,0 @@
+-{
+- "cases": [
+-  {"name": "queued after preparation", "stages": [["CACHE_CHECK", 10], ["QUEUED", 710], ["EXECUTING", 900]], "expected": 700},
+-  {"name": "given to a machine at once", "stages": [["CACHE_CHECK", 0], ["EXECUTING", 400]], "expected": 400},
+-  {"name": "a repeated first row keeps the start", "stages": [["CACHE_CHECK", 0], ["CACHE_CHECK", 300], ["QUEUED", 500]], "expected": 500},
+-  {"name": "declined without preparation", "stages": [["CACHE_CHECK", 0], ["COMPLETED", 50]], "expected": null},
+-  {"name": "given up while preparing", "stages": [["CACHE_CHECK", 0]], "expected": null}
+- ]
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🟦️.ts
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🟦️.ts
++++ /dev/null
+@@ -1,27 +0,0 @@
+-import {expect,test} from "bun:test";
+-import {spawnSync} from "node:child_process";
+-import {mkdtempSync,readFileSync,rmSync} from "node:fs";
+-import {tmpdir} from "node:os";
+-import {join} from "node:path";
+-import Ajv from "ajv";
+-import fixture from "./🔣️.json" with {type:"json"};
+-import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+-import {offloadPreparationClockV1} from "../../📐️policy/🟦️.ts";
+-import {emitOffloadEventV1} from "../../🟦️.ts";
+-
+-/** 🩺️ Contract: the recorded preparation time equals the vectors and an independent Python model, and a record that carries it with the input size is valid.
+- * @see ./🐍️.py */
+-test("the preparation time and its record equal the vectors, the independent model and the authored schema",()=>{
+- const expected=fixture.cases.map(row=>row.expected);
+- expect(fixture.cases.map(row=>{const clock=offloadPreparationClockV1();return row.stages.reduce<number|undefined>((_,[stage,at])=>clock(stage as string,at as number),undefined)??null;})).toEqual(expected);
+- const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"});
+- expect(run.status,run.stderr).toBe(0);expect(JSON.parse(run.stdout)).toEqual(expected);
+- const root=mkdtempSync(join(tmpdir(),"offload-preparation-"));
+- try{
+-  emitOffloadEventV1(root,{kind:"offload-declined",crate:"a",key:null,reason:"queue-timeout",milliseconds:3,preparationMilliseconds:700,bytesShipped:4096,bytesUploaded:0});
+-  const record=JSON.parse(readFileSync(join(root,"x","offload.jsonl"),"utf8"));
+-  const ajv=new Ajv({strict:false});ajv.addSchema(schema);
+-  expect(record).toMatchObject({preparationMilliseconds:700,bytesShipped:4096});
+-  expect(ajv.validate({$ref:`${schema.$id}#/definitions/Event`},record),JSON.stringify(ajv.errors)).toBe(true);
+- }finally{rmSync(root,{recursive:true,force:true});}
+-});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🐍️.py
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🩺️preparation/🐍️.py
++++ /dev/null
+@@ -1,12 +0,0 @@
+-"""🩺️ Independent model of the preparation clock: reads {"cases": [...]} on stdin and answers each case's preparation time or null."""
+-import json
+-import sys
+-
+-
+-def prepared(stages):
+-    starts = [at for stage, at in stages if stage == "CACHE_CHECK"]
+-    ends = [at for stage, at in stages if stage in ("QUEUED", "EXECUTING")]
+-    return ends[0] - starts[0] if starts and ends else None
+-
+-
+-json.dump([prepared(case["stages"]) for case in json.load(sys.stdin)["cases"]], sys.stdout)

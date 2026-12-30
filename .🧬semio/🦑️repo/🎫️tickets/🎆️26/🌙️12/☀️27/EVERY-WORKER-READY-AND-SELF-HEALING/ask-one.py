@@ -5,7 +5,7 @@ N,M,P=sys.argv[1],sys.argv[2].split(","),sys.argv[3:];os.chdir("/Users/ueli/Docu
 for m in M:
     for k in(1,2):
         try:
-            t=subprocess.run(["lockf","-k","/private/tmp/claude-501/s/520699792670/scratchpad/mesh.lock","repo","fleet","mesh","call",m,"read","--json","--language=en","--input=-"],input=json.dumps({"paths":P},ensure_ascii=False).encode(),capture_output=True,timeout=300).stdout.decode(errors="replace");R=json.JSONDecoder().raw_decode(t[t.index('{"ok"'):])[0]["result"]["rows"];break
+            t=subprocess.run(["lockf","-k","/private/tmp/claude-501/s/520699792670/scratchpad/mesh.lock","repo","fleet","mesh","call",m,"read","--json","--language=en","--input=-"],input=json.dumps({"paths":P},ensure_ascii=False).encode(),capture_output=True,timeout=300).stdout.decode(errors="replace");R=json.JSONDecoder().raw_decode(t[t.index('{"ok"'):])[0]["result"]["rows"];assert len(R)==len(P),"the machine left files out, ask for fewer";break
         except Exception as e: R=type(e).__name__
     if isinstance(R,str): print(time.strftime("%T"),m,"no answer",R,flush=True);continue
     for p,x in zip(P,R):

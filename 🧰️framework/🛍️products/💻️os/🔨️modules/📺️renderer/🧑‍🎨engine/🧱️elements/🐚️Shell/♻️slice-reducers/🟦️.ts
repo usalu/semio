@@ -3,8 +3,9 @@ import { ANCHORS, uiDataLabel, type Anchor } from "@semio-tech/ui-react";
 import { type WindowLayoutNode, windowIdOf } from "@semio-tech/ui-layout";
 import { DEFAULT_PANEL_WIDTH_PX } from "../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
 import type { LoadedProgramState } from "../📦️program-sessions/🟦️.ts";
-import { type ActionPaneState, actionStageAddress, actionStageKey, type CommandPanelState, type InferenceState, type MergeState, type OverlayState, type PanelState, type PluginRuntimeState, resolveUpdatable, type ShellLayoutState, type SpawnedWindowState, type SyncState, type TutorialState, type UiPrefsState, type WindowUiState, ownedByReplacedInstanceV1, stageKeyRetiredV1, staleAfterReplacementV1, windowKeyRetiredV1, withField, withFieldsV1, withoutRetiredKeysV1 } from "../🗃️state-shapes/🟦️.ts";
+import { type ActionPaneState, type ArgumentDrafts, actionStageAddress, actionStageKey, type CommandPanelState, type InferenceState, type MergeState, type OverlayState, type PanelState, type PluginRuntimeState, resolveUpdatable, type ShellLayoutState, type SpawnedWindowState, type SyncState, type TutorialState, type UiPrefsState, type WindowUiState, ownedByReplacedInstanceV1, stageKeyRetiredV1, staleAfterReplacementV1, windowKeyRetiredV1, withField, withFieldsV1, withoutRetiredKeysV1 } from "../🗃️state-shapes/🟦️.ts";
 import type { ShellAction } from "../🎛️shell-actions/🟦️.ts";
+import { pruneWindowFocusV1, recordWindowFocusV1 } from "../🕹️shell-store/🎯️window-focus/🟦️.ts";
 
 //#region 🧮️ShellStore
 //#region slice reducers
@@ -103,34 +104,34 @@ export function spawnedWindowReducer(state: SpawnedWindowState, action: ShellAct
   }
 }
 
-/** 🧰️ Reducer for the per-window Action rail slice (P1–P5). Every case preserves referential identity when nothing actually changes so downstream memos can bail. */
+function withEntry<T>(entries: Readonly<Record<string, T>>, key: string, value: T): Readonly<Record<string, T>> {
+  return Object.hasOwn(entries, key) && Object.is(entries[key], value) ? entries : { ...entries, [key]: value };
+}
+
+function stageArgument(drafts: ArgumentDrafts, owner: string, argId: string, value: unknown): ArgumentDrafts {
+  const args = Object.hasOwn(drafts, owner) ? drafts[owner]! : {};
+  return withEntry(drafts, owner, withEntry(args, argId, value));
+}
+
+function resetArguments(drafts: ArgumentDrafts, owner: string): ArgumentDrafts {
+  if (!Object.hasOwn(drafts, owner)) return drafts;
+  const { [owner]: _, ...remaining } = drafts;
+  return remaining;
+}
+
+/** 🧰️ Each pane owns its rail, action drafts and utility. The tool belongs to the app. */
 export function actionPaneReducer(state: ActionPaneState, action: ShellAction): ActionPaneState {
   switch (action.type) {
-    case "SET_ACTION_PANE_FOLDED": {
-      if (state.foldedByWindowId[action.windowId] === action.value) return state;
-      return { ...state, foldedByWindowId: { ...state.foldedByWindowId, [action.windowId]: action.value } };
-    }
-    case "SET_ACTION_PANE_EXPANDED": {
-      if ((state.expandedByWindowId[action.windowId] ?? null) === action.value) return state;
-      return { ...state, expandedByWindowId: { ...state.expandedByWindowId, [action.windowId]: action.value } };
-    }
-    case "STAGE_ACTION_ARG": {
-      const key = actionStageKey(action.windowId, action.actionId);
-      const current = state.stagedArgsByKey[key] ?? {};
-      if (Object.prototype.hasOwnProperty.call(current, action.argId) && current[action.argId] === action.value) return state;
-      return { ...state, stagedArgsByKey: { ...state.stagedArgsByKey, [key]: { ...current, [action.argId]: action.value } } };
-    }
-    case "RESET_ACTION_ARGS": {
-      const key = actionStageKey(action.windowId, action.actionId);
-      if (!Object.prototype.hasOwnProperty.call(state.stagedArgsByKey, key)) return state;
-      const next = { ...state.stagedArgsByKey };
-      delete next[key];
-      return { ...state, stagedArgsByKey: next };
-    }
-    case "SET_ACTIVE_UTILITY": {
-      if (Object.hasOwn(state.activeUtilityByWindowId, action.windowId) && state.activeUtilityByWindowId[action.windowId] === action.utilityId) return state;
-      return { ...state, activeUtilityByWindowId: { ...state.activeUtilityByWindowId, [action.windowId]: action.utilityId } };
-    }
+    case "SET_ACTION_PANE_FOLDED":
+      return withField(state, "foldedByWindowId", withEntry(state.foldedByWindowId, action.windowId, action.value));
+    case "SET_ACTION_PANE_EXPANDED":
+      return withField(state, "expandedByWindowId", withEntry(state.expandedByWindowId, action.windowId, action.value));
+    case "STAGE_ACTION_ARG":
+      return withField(state, "stagedArgsByKey", stageArgument(state.stagedArgsByKey, actionStageKey(action.windowId, action.actionId), action.argId, action.value));
+    case "RESET_ACTION_ARGS":
+      return withField(state, "stagedArgsByKey", resetArguments(state.stagedArgsByKey, actionStageKey(action.windowId, action.actionId)));
+    case "SET_ACTIVE_UTILITY":
+      return withField(state, "activeUtilityByWindowId", withEntry(state.activeUtilityByWindowId, action.windowId, action.utilityId));
     case "WINDOWS_RETIRED": {
       const doomed = (key: string): boolean => windowKeyRetiredV1(key, action);
       return withFieldsV1(state, {
@@ -166,17 +167,10 @@ export function commandPanelReducer(state: CommandPanelState, action: ShellActio
       if (state.expandedCommandId === action.value) return state;
       return withField(state, "expandedCommandId", action.value);
     }
-    case "STAGE_COMMAND_ARG": {
-      const current = state.stagedArgsByCommandId[action.commandId] ?? {};
-      if (Object.prototype.hasOwnProperty.call(current, action.argId) && current[action.argId] === action.value) return state;
-      return { ...state, stagedArgsByCommandId: { ...state.stagedArgsByCommandId, [action.commandId]: { ...current, [action.argId]: action.value } } };
-    }
-    case "RESET_COMMAND_ARGS": {
-      if (!Object.prototype.hasOwnProperty.call(state.stagedArgsByCommandId, action.commandId)) return state;
-      const next = { ...state.stagedArgsByCommandId };
-      delete next[action.commandId];
-      return { ...state, stagedArgsByCommandId: next };
-    }
+    case "STAGE_COMMAND_ARG":
+      return withField(state, "stagedArgsByCommandId", stageArgument(state.stagedArgsByCommandId, action.commandId, action.argId, action.value));
+    case "RESET_COMMAND_ARGS":
+      return withField(state, "stagedArgsByCommandId", resetArguments(state.stagedArgsByCommandId, action.commandId));
     default:
       return state;
   }
@@ -222,8 +216,10 @@ export function shellLayoutReducer(state: ShellLayoutState, action: ShellAction)
       for (const anchor of ANCHORS) panels[anchor] = { visible: false, size: DEFAULT_PANEL_WIDTH_PX, path: [] };
       return { ...state, dockOverride: null, shellLayout: null, panels, panelPathMemory: {}, treeOpenStates: {} };
     }
-    case "SET_ACTIVE_WINDOW_ID":
-      return withField(state, "activeWindowId", resolveUpdatable(action.value, state.activeWindowId));
+    case "SET_ACTIVE_WINDOW_ID": {
+      const activeWindowId = resolveUpdatable(action.value, state.activeWindowId);
+      return withFieldsV1(state, { activeWindowId, recentWindowIds: recordWindowFocusV1(state.recentWindowIds, activeWindowId) });
+    }
     case "SET_SHELL_LAYOUT":
       return withField(state, "shellLayout", resolveUpdatable(action.value, state.shellLayout));
     case "SET_ACTIVE_EXAMPLE_ID":
@@ -244,6 +240,7 @@ export function shellLayoutReducer(state: ShellLayoutState, action: ShellAction)
       const doomed = (key: string): boolean => windowKeyRetiredV1(key, action);
       const extraWindowInstances = state.extraWindowInstances.filter((entry) => !doomed(entry.id));
       return withFieldsV1(state, {
+        recentWindowIds: pruneWindowFocusV1(state.recentWindowIds, doomed),
         windowTitlesById: withoutRetiredKeysV1(state.windowTitlesById, doomed),
         windowIconsById: withoutRetiredKeysV1(state.windowIconsById, doomed),
         extraWindowInstances: extraWindowInstances.length === state.extraWindowInstances.length ? state.extraWindowInstances : extraWindowInstances,
@@ -252,6 +249,7 @@ export function shellLayoutReducer(state: ShellLayoutState, action: ShellAction)
     case "PROGRAM_INSTANCE_REPLACED": {
       const stale = (key: string): boolean => staleAfterReplacementV1(key, action);
       return withFieldsV1(state, {
+        recentWindowIds: pruneWindowFocusV1(state.recentWindowIds, key => ownedByReplacedInstanceV1(key, action)),
         windowTitlesById: withoutRetiredKeysV1(state.windowTitlesById, stale),
         windowIconsById: withoutRetiredKeysV1(state.windowIconsById, stale),
       });
@@ -268,7 +266,7 @@ export function shellLayoutReducer(state: ShellLayoutState, action: ShellAction)
         if (!patch) continue;
         panels[anchor] = { ...panels[anchor], visible: patch.visible, path: patch.path };
       }
-      return { ...state, activeWindowId: snapshot.activeWindowId, shellLayout: snapshot.shellLayout, extraWindowInstances: snapshot.extraWindowInstances, treeOpenStates: snapshot.treeOpenStates, panels };
+      return { ...state, activeWindowId: snapshot.activeWindowId, recentWindowIds: recordWindowFocusV1(state.recentWindowIds, snapshot.activeWindowId), shellLayout: snapshot.shellLayout, extraWindowInstances: snapshot.extraWindowInstances, treeOpenStates: snapshot.treeOpenStates, panels };
     }
     default:
       return state;

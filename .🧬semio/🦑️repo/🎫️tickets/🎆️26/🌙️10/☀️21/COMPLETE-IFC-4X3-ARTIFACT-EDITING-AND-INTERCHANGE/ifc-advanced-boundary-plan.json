@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "scope": "ifc4x3-advanced-boundary-observation",
+  "root": "IFC4x3/any",
+  "files": [
+    {
+      "path": "🚪️io/geometry.ts",
+      "before": "82983eff4b846f3426f95b00ec1fa66dd0123486a94034dad366f77bf1617340",
+      "after": "e48b611caac16c7d75939b35837afcefbb228dbf10836943b81fe5236e10a622"
+    },
+    {
+      "path": "🚪️io/geometry/advanced-boundary.ts",
+      "before": null,
+      "after": "3f43e0ea084530167d3ce5867f17c751d96a8ac068d16a95c6ca7a6547ef2712"
+    },
+    {
+      "path": "🧪️prototype/app.ts",
+      "before": "6a74869abddfb8fa0a7058eb90403a88fc77788d9b57161a3a0c6d1d1eb9d8b6",
+      "after": "67ecb327a33e4b3eea31f9cc83e0e5ac3447a17c12ec074659b9f5cf3093e6b7"
+    }
+  ]
+}

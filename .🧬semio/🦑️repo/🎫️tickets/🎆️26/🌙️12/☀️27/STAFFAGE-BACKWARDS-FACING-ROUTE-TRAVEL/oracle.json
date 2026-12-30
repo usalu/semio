@@ -1,0 +1,12 @@
+{
+  "description": "Independent signed reverse wheel and root fixture; 0.3 metre wheel radius.",
+  "facing": "backward",
+  "startRootM": 12,
+  "wheelRadiusM": 0.3,
+  "samples": [
+    { "clipS": 0, "rootM": 12, "distanceM": 0, "wheelDeltaRad": 0 },
+    { "clipS": 0.8, "rootM": 12, "distanceM": 0, "wheelDeltaRad": 0 },
+    { "clipS": 2.8, "rootM": 4, "distanceM": 8, "wheelDeltaRad": 26.666666666666668 },
+    { "clipS": 4.8, "rootM": -12, "distanceM": 24, "wheelDeltaRad": 80 }
+  ]
+}

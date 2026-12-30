@@ -20,6 +20,7 @@ type Delivery = Readonly<{
   active: () => boolean;
   beginRead: (revision: string) => Promise<BoundRead>;
   sinkFactory: SegmentedDownloadSinkFactory;
+  progress?: (completed: number, total: number) => void;
 }>;
 
 function inlineBytes(value: string) {
@@ -81,6 +82,7 @@ export async function deliverRetainedZipPlan(filename: string, mimeType: string,
     throw new Error("retained-zip.invalid-download");
   }
   const { revision, entries } = decodeRetainedZipPlan(data);
+  const total = 22 + entries.reduce((sum, entry) => sum + 76 + 2 * entry.path.length + entry.size, 0);
   const read = await beginRead(revision);
   assertActive();
   const sink = await sinkFactory(filename, mimeType);
@@ -90,8 +92,10 @@ export async function deliverRetainedZipPlan(filename: string, mimeType: string,
     assertActive();
     await sink.write(part);
     written += part.length;
+    delivery.progress?.(Math.min(written, total - 1), total);
   };
   try {
+    delivery.progress?.(0, total);
     for (const entry of entries) {
       const bytes = "bytes" in entry ? entry.bytes : await read.read(entry.reference, entry.size);
       assertActive();
@@ -108,6 +112,7 @@ export async function deliverRetainedZipPlan(filename: string, mimeType: string,
     await read.assertCurrent();
     assertActive();
     await sink.close();
+    delivery.progress?.(written, total);
     return written;
   } catch (error) {
     await sink.abort(error).catch(() => undefined);

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "key",
+      "replace",
+      "admit",
+      "expectedOld"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "replace": {
+        "type": "string"
+      },
+      "admit": {
+        "type": "boolean"
+      },
+      "expectedOld": {
+        "type": "boolean"
+      }
+    }
+  }
+}

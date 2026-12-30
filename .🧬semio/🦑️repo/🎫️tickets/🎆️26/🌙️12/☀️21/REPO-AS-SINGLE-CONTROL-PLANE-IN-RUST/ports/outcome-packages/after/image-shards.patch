@@ -1,0 +1,446 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
+index 21bc85bcec68d2ffff27e688fe621ebfb3324fec..78000c5dd3b50dda675d88768dac8c1ba15572e7 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
+@@ -50,11 +50,6 @@ export function nativeImageHostFloorBytesV1(volumeBytes?:number):number{return v
+ export function nativeImageSwapReserveBytesV1(ramBytes?:number):number{return ramBytes===undefined||!(ramBytes>0)?0:Math.min(protocol.volume.swapReserve.maximumBytes,Math.floor(ramBytes*protocol.volume.swapReserve.ramMultipleBasisPoints/10000));}
+ /** 🧮️ The bytes all images of a volume may allocate together: the declared share of the volume within its limits, less the swap reserve of the host's memory, never below the declared minimum (the images that still work). The volume that is not known leaves the maximum. */
+ export function nativeImageBudgetBytesV1(volumeBytes?:number,ramBytes?:number):number{const share=nativeImageVolumeScaledBytesV1(protocol.volume.imageBudget,volumeBytes);return volumeBytes===undefined||!(volumeBytes>0)?share:Math.max(protocol.volume.imageBudget.minimumBytes,share-nativeImageSwapReserveBytesV1(ramBytes));}
+-/** 🪫️ The bytes all images may allocate together right now: the budget of the volume, lowered to what the volume still holds beside the images already allocated (their bytes plus the free bytes, less the host floor and the swap reserve), never below the declared minimum. A volume below its soft watermark thereby shrinks the budget and the images over it are retired whole, largest first, without waiting for the volume to fill. Pure and language-agnostic. */
+-export function nativeImageBudgetNowBytesV1(volumeBytes:number|undefined,facts:Readonly<{ramBytes?:number;allocatedBytes:number;hostFreeBytes:number}>):number{
+- const budget=nativeImageBudgetBytesV1(volumeBytes,facts.ramBytes);
+- return volumeBytes===undefined||!(volumeBytes>0)?budget:Math.max(protocol.volume.imageBudget.minimumBytes,Math.min(budget,facts.allocatedBytes+facts.hostFreeBytes-nativeImageHostFloorBytesV1(volumeBytes)-nativeImageSwapReserveBytesV1(facts.ramBytes)));
+-}
+ /** 🧭️ The most bytes one image of a partition may have on a platform: the platform maximum, lowered by the partition's own `maximumImageBytes` and by the share of the volume the rule carries (`volumeBytes`); 0 for a platform without images. */
+ export function nativeImageShardCapBytesV1(platform:string,rule?:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes">):number{const key=platformKey(platform);return key===undefined?0:Math.min(protocol.maximumImageBytes[key],rule?.maximumImageBytes??Infinity,rule?.volumeBytes===undefined?Infinity:nativeImageVolumeScaledBytesV1(protocol.volume.imageMaximum,rule.volumeBytes));}
+ /** 💽️ The total bytes of the volume that holds a path (undefined when it cannot be read). */
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/budget-now.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/budget-now.json
+deleted file mode 100644
+index c2b85bdfcffa85f7a20ebc6e10bf19cfaa296b4c..0000000000000000000000000000000000000000
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/budget-now.json
++++ /dev/null
+@@ -1,53 +0,0 @@
+-{
+-  "cases": [
+-    {
+-      "name": "unknown volume no ram",
+-      "volume": null,
+-      "ram": null,
+-      "allocated": 21474836480,
+-      "free": 64424509440
+-    },
+-    {
+-      "name": "large host reserve capped",
+-      "volume": 1073741824000,
+-      "ram": 137438953472,
+-      "allocated": 171798691840,
+-      "free": 107374182400
+-    },
+-    {
+-      "name": "small host reserve",
+-      "volume": 536870912000,
+-      "ram": 8589934592,
+-      "allocated": 107374182400,
+-      "free": 193273528320
+-    },
+-    {
+-      "name": "below floor forces retirement",
+-      "volume": 536870912000,
+-      "ram": 17179869184,
+-      "allocated": 107374182400,
+-      "free": 10737418240
+-    },
+-    {
+-      "name": "fully exhausted",
+-      "volume": 536870912000,
+-      "ram": 17179869184,
+-      "allocated": 2147483648,
+-      "free": 0
+-    },
+-    {
+-      "name": "tiny volume with large ram",
+-      "volume": 68719476736,
+-      "ram": 137438953472,
+-      "allocated": 10737418240,
+-      "free": 42949672960
+-    },
+-    {
+-      "name": "unknown volume bounded current",
+-      "volume": null,
+-      "ram": 17179869184,
+-      "allocated": 53687091200,
+-      "free": 12884901888
+-    }
+-  ]
+-}
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/budget-now.test.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/budget-now.test.ts
+deleted file mode 100644
+index 9104a65122434637c17a055c7cd51fadae2972ee..0000000000000000000000000000000000000000
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/budget-now.test.ts
++++ /dev/null
+@@ -1,7 +0,0 @@
+-import {test,expect} from "bun:test";
+-import {Database} from "bun:sqlite";
+-import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+-import fixture from "./budget-now.json" with {type:"json"};
+-import {nativeImageBudgetBytesV1,nativeImageBudgetNowBytesV1,nativeImageHostFloorBytesV1} from "../../🟦️.ts";
+-
+-test("image budget reserves swap and host free space",()=>{const db=new Database(":memory:"),p=schema.definitions.Protocol.const.volume;try{for(const row of fixture.cases){const floor=nativeImageHostFloorBytesV1(row.volume??undefined),oracle=db.query(`select max(${row.volume==null?0:p.imageBudget.minimumBytes},max(0,min(max(0,?1-${row.volume==null?"0":"min(coalesce(?2,0)*?3/10000,?4)"}),max(0,?5+?6-?7-min(coalesce(?2,0)*?3/10000,?4))))) as budget`).get(nativeImageBudgetBytesV1(row.volume??undefined),row.ram,p.swapReserve.ramMultipleBasisPoints,p.swapReserve.maximumBytes,row.allocated,row.free,floor) as {budget:number};const current=nativeImageBudgetNowBytesV1(row.volume??undefined,{ramBytes:row.ram??undefined,allocatedBytes:row.allocated,hostFreeBytes:row.free});expect(current,row.name).toBe(row.volume==null?p.imageBudget.maximumBytes:oracle.budget);expect(nativeImageBudgetBytesV1(row.volume??undefined,row.ram??undefined)).toBe(Math.max(row.volume==null?0:p.imageBudget.minimumBytes,nativeImageBudgetBytesV1(row.volume??undefined)-(row.volume==null?0:Math.min((row.ram??0)*p.swapReserve.ramMultipleBasisPoints/10000,p.swapReserve.maximumBytes))));}}finally{db.close();}});
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.json
+index c2de64c33c09e0b8d2494743a4835dceef3b7fa2..46127b4f14163138696047439099006afb6311d8 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.json
+@@ -1,24 +1,5 @@
+ {
+   "cases": [
+-    {
+-      "name": "fits down to the host room when the room is below the working set plus headroom (repro: 8 GiB need, 10 GiB room)",
+-      "platform": "darwin",
+-      "rule": {
+-        "volumeBytes": 214748364800,
+-        "headroomPercent": 100
+-      },
+-      "facts": {
+-        "needBytes": 8589934592,
+-        "hostFreeBytes": 48318382080
+-      },
+-      "derived": {
+-        "capBytes": 25769803776,
+-        "floorBytes": 37580963840
+-      },
+-      "expected": {
+-        "capacityBytes": 10737418240
+-      }
+-    },
+     {
+       "name": "takes the cap when the host has more room than the cap",
+       "platform": "darwin",
+@@ -27,7 +8,7 @@
+         "headroomPercent": 100
+       },
+       "facts": {
+-        "needBytes": 8589934592,
++        "needBytes": 4294967296,
+         "hostFreeBytes": 80530636800
+       },
+       "derived": {
+@@ -46,7 +27,7 @@
+         "headroomPercent": 100
+       },
+       "facts": {
+-        "needBytes": 8589934592,
++        "needBytes": 4294967296,
+         "hostFreeBytes": 46170898432
+       },
+       "derived": {
+@@ -65,7 +46,7 @@
+         "headroomPercent": 100
+       },
+       "facts": {
+-        "needBytes": 8589934592,
++        "needBytes": 4294967296,
+         "hostFreeBytes": 45097156608
+       },
+       "derived": {
+@@ -104,7 +85,7 @@
+         "headroomPercent": 100
+       },
+       "facts": {
+-        "needBytes": 8589934592,
++        "needBytes": 4294967296,
+         "hostFreeBytes": 123480309760
+       },
+       "derived": {
+@@ -123,7 +104,7 @@
+         "headroomPercent": 100
+       },
+       "facts": {
+-        "needBytes": 8589934592,
++        "needBytes": 4294967296,
+         "hostFreeBytes": 123480309760,
+         "budgetRoomBytes": 10737418240
+       },
+@@ -143,7 +124,7 @@
+         "headroomPercent": 100
+       },
+       "facts": {
+-        "needBytes": 8589934592,
++        "needBytes": 4294967296,
+         "hostFreeBytes": 123480309760,
+         "budgetRoomBytes": 7516192768
+       },
+@@ -163,7 +144,7 @@
+         "headroomPercent": 100
+       },
+       "facts": {
+-        "needBytes": 8589934592,
++        "needBytes": 4294967296,
+         "hostFreeBytes": 123480309760,
+         "hostRoomBytes": 10200547328
+       },
+@@ -183,7 +164,7 @@
+         "headroomPercent": 100
+       },
+       "facts": {
+-        "needBytes": 8589934592,
++        "needBytes": 4294967296,
+         "hostFreeBytes": 123480309760,
+         "hostRoomBytes": 8482560409
+       },
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.test.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.test.ts
+index 4b1bbfcb39a0a37e8b1ca904c87c046d6a6f2749..912fcc45867b80dcbc3ae74895489c86a571be5a 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/capacity.test.ts
+@@ -1,4 +1,4 @@
+-/** 🧪️ Contract: a shard fits down to the room, the cap, the budget and the commitment and refuses only below its working set; the vectors equal an independent SQL computation.
++/** 🧪️ Contract: a shard is born as large as the room, the cap, the budget and the commitment allow and is refused below its working set plus headroom; the vectors equal an independent SQL computation.
+  * @see ./capacity.json */
+ import {test,expect} from "bun:test";
+ import {Database} from "bun:sqlite";
+@@ -8,17 +8,17 @@ import {nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardC
+ 
+ type Row={name:string;platform:string;rule:{volumeBytes:number;maximumImageBytes?:number;headroomPercent:number};facts:{needBytes:number;hostFreeBytes:number;budgetRoomBytes?:number;hostRoomBytes?:number};derived:{capBytes:number;floorBytes:number};expected:{capacityBytes:number}|{refused:string}};
+ 
+-test("shard capacity fits down and refuses only below the working set, equal to the vectors and an independent SQL computation",()=>{
++test("shard capacity takes the smallest limit and refuses below the working set plus headroom, equal to the vectors and an independent SQL computation",()=>{
+  const db=new Database(":memory:"),p=schema.definitions.Protocol.const,none=Number.MAX_SAFE_INTEGER;
+  try{
+-  const query=db.query(`with f as (select ?1 as need, ?2 as cap, ?3 as free, ?4 as floor, ?5 as budget, ?6 as host, ?7 as unit, ?8 as minimum),
+-   a as (select max(minimum,((need+unit-1)/unit)*unit) as n, (cap/unit)*unit as c, (max(0,free-floor)/unit)*unit as r, (budget/unit)*unit as b, (host/unit)*unit as h from f)
++  const query=db.query(`with f as (select ?1 as need, ?2 as cap, ?3 as free, ?4 as floor, ?5 as budget, ?6 as host, ?7 as unit, ?8 as minimum, ?9 as headroom),
++   a as (select max(minimum,((need*(100+headroom)/100+unit-1)/unit)*unit) as n, (cap/unit)*unit as c, (max(0,free-floor)/unit)*unit as r, (budget/unit)*unit as b, (host/unit)*unit as h from f)
+    select case when n>c then 'cap' when r<n then 'host-free' when b<n then 'budget' when h<n then 'commitment' end as refused, min(c,r,b,h) as capacity from a`);
+   for(const row of fixture.cases as Row[]){
+    const cap=nativeImageShardCapBytesV1(row.platform,row.rule),floor=nativeImageHostFloorBytesV1(row.rule.volumeBytes);
+    expect(row.derived,row.name).toEqual({capBytes:cap,floorBytes:floor});
+    expect(nativeImageShardCapacityV1(row.platform,row.rule,row.facts),row.name).toEqual(row.expected);
+-   const oracle=query.get(row.facts.needBytes,row.derived.capBytes,row.facts.hostFreeBytes,row.derived.floorBytes,row.facts.budgetRoomBytes??none,row.facts.hostRoomBytes??none,p.alignBytes,p.minimumImageBytes) as {refused:string|null;capacity:number};
++   const oracle=query.get(row.facts.needBytes,row.derived.capBytes,row.facts.hostFreeBytes,row.derived.floorBytes,row.facts.budgetRoomBytes??none,row.facts.hostRoomBytes??none,p.alignBytes,p.minimumImageBytes,row.rule.headroomPercent) as {refused:string|null;capacity:number};
+    expect(oracle.refused===null?{capacityBytes:oracle.capacity}:{refused:oracle.refused},row.name).toEqual(row.expected);
+   }
+   expect(new Set((fixture.cases as Row[]).map(row=>"refused"in row.expected?row.expected.refused:"capacity"))).toEqual(new Set(["capacity","cap","host-free","budget","commitment"]));
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🔣️.json
+index 3c93482787b0b21c2ef83f51eaefc357d6c17709..559cb990970192551c4624792069cce92a393668 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🔣️.json
+@@ -50,62 +50,38 @@
+  ],
+  "swap": [
+   {
+-   "name": "g1-m16 16 GB RAM, 245 GiB volume, images 100 GiB, disk full",
++   "name": "g1-m16 16 GB RAM, 245 GiB volume, images 100 GiB",
+    "volumeBytes": 245107195904,
+    "ramBytes": 17179869184,
+-   "allocatedBytes": 107374182400,
+-   "hostFreeBytes": 536870912,
+    "expected": {
+     "swapBytes": 34359738368,
+-    "budgetBytes": 51427780198,
+-    "nowBytes": 30657555661
+-   }
+-  },
+-  {
+-   "name": "g1-m16 with room",
+-   "volumeBytes": 245107195904,
+-   "ramBytes": 17179869184,
+-   "allocatedBytes": 42949672960,
+-   "hostFreeBytes": 161061273600,
+-   "expected": {
+-    "swapBytes": 34359738368,
+-    "budgetBytes": 51427780198,
+-    "nowBytes": 51427780198
++    "budgetBytes": 51427780198
+    }
+   },
+   {
+    "name": "512 GB 32 GB RAM",
+    "volumeBytes": 494384795648,
+    "ramBytes": 34359738368,
+-   "allocatedBytes": 64424509440,
+-   "hostFreeBytes": 200000000000,
+    "expected": {
+     "swapBytes": 68719476736,
+-    "budgetBytes": 104315201740,
+-    "nowBytes": 104315201740
++    "budgetBytes": 104315201740
+    }
+   },
+   {
+    "name": "memory not known",
+    "volumeBytes": 245107195904,
+-   "allocatedBytes": 107374182400,
+-   "hostFreeBytes": 536870912,
+    "expected": {
+     "swapBytes": 0,
+-    "budgetBytes": 85787518566,
+-    "nowBytes": 65017294029
++    "budgetBytes": 85787518566
+    }
+   },
+   {
+    "name": "huge memory is bounded by the maximum",
+    "volumeBytes": 999653638144,
+    "ramBytes": 549755813888,
+-   "allocatedBytes": 0,
+-   "hostFreeBytes": 966367641600,
+    "expected": {
+     "swapBytes": 68719476736,
+-    "budgetBytes": 137438953472,
+-    "nowBytes": 137438953472
++    "budgetBytes": 137438953472
+    }
+   }
+  ]
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🟦️.ts
+index eb858d53fb69f6876269fda50e4a22b17bdc2b23..63d80c4224020337b1a8724ff15fb42f5308c3b7 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/🟦️.ts
+@@ -1,6 +1,6 @@
+ import{expect,test}from"bun:test";
+ import{readFileSync}from"node:fs";
+-import{nativeImageBudgetBytesV1,nativeImageBudgetNowBytesV1,nativeImageSwapReserveBytesV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageVolumeScaledBytesV1,NATIVE_IMAGE_SHARD_V1}from"../../🟦️.ts";
++import{nativeImageBudgetBytesV1,nativeImageSwapReserveBytesV1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageShardCapacityV1,nativeImageVolumeScaledBytesV1,NATIVE_IMAGE_SHARD_V1}from"../../🟦️.ts";
+ import{DISK_WATERMARK_POLICY_V1}from"../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
+ const vectors=JSON.parse(readFileSync(new URL("🔣️.json",import.meta.url),"utf8")) as{rule:{enabled:boolean;headroomPercent:number;roots:{prefix:string;pattern:string;needBytes:number}[]};cases:{name:string;volumeBytes:number;hostFreeBytes:number}[];swap:{name:string;volumeBytes:number;ramBytes?:number;allocatedBytes:number;hostFreeBytes:number;expected:{swapBytes:number;budgetBytes:number;nowBytes:number}}[]};
+ const oracle=`import json,sys
+@@ -48,17 +48,12 @@ out=[]
+ for c in json.loads(sys.argv[1])["swap"]:
+     v=c["volumeBytes"];r=c.get("ramBytes")
+     budget=max(24*GIB,scaled(3500,24*GIB,192*GIB,v)-swap(r))
+-    floor=scaled(1750,16*GIB,64*GIB,v)
+-    out.append({"swapBytes":swap(r),"budgetBytes":budget,"nowBytes":max(24*GIB,min(budget,c["allocatedBytes"]+c["hostFreeBytes"]-floor-swap(r)))})
++    out.append({"swapBytes":swap(r),"budgetBytes":budget})
+ print(json.dumps(out))`;
+-test("the swap reserve, the image budget and the budget right now follow the independent oracle, the fixture the Rust twin reads, and a worker with a full volume retires images it still fits before it fills",()=>{
++test("the swap reserve and the image budget follow the independent oracle and the fixture the Rust twin reads",()=>{
+  const run=Bun.spawnSync(["python3","-I","-c",swapOracle,JSON.stringify(vectors)]);expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);
+  const expected=JSON.parse(new TextDecoder().decode(run.stdout));
+- const got=vectors.swap.map(row=>({swapBytes:nativeImageSwapReserveBytesV1(row.ramBytes),budgetBytes:nativeImageBudgetBytesV1(row.volumeBytes,row.ramBytes),nowBytes:nativeImageBudgetNowBytesV1(row.volumeBytes,{...row.ramBytes===undefined?{}:{ramBytes:row.ramBytes},allocatedBytes:row.allocatedBytes,hostFreeBytes:row.hostFreeBytes})}));
++ const got=vectors.swap.map(row=>({swapBytes:nativeImageSwapReserveBytesV1(row.ramBytes),budgetBytes:nativeImageBudgetBytesV1(row.volumeBytes,row.ramBytes)}));
+  expect(got).toEqual(expected);expect(vectors.swap.map(row=>row.expected)).toEqual(expected);
+- const full=vectors.swap[0]!;
+- expect(got[0]!.nowBytes).toBeLessThan(full.allocatedBytes);
+- expect(got[0]!.nowBytes).toBeLessThan(got[0]!.budgetBytes);
+  expect(nativeImageBudgetBytesV1(undefined,2**34)).toBe(NATIVE_IMAGE_SHARD_V1.volume.imageBudget.maximumBytes);
+- expect(nativeImageBudgetNowBytesV1(undefined,{allocatedBytes:0,hostFreeBytes:0})).toBe(NATIVE_IMAGE_SHARD_V1.volume.imageBudget.maximumBytes);
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
+index 4a8812fe01353791bae2d7489b6c28f283ae692b..7491a2ac706eb1c98154d82dfe02323c1ead2e3a 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
+@@ -1,3 +1,3 @@
+ /** 🧩️ Public `@semio-tech/process/artifacts/native-build/storage/image/shard` entry: explicit re-exports of the source module that owns each member. */
+-export { NATIVE_IMAGE_SHARD_V1, appendNativeImageShardEventV1, createNativeImageShardDarwinLifecycleV1, dismantleNativeImageShardsV1, ensureNativeImageShardV1, growNativeImageShardV1, nativeImageShardSizedBytesV1, nativeImageShardGrowTargetV1, nativeImageVolumeScaledBytesV1, nativeImageHostFloorBytesV1, nativeImageBudgetBytesV1, nativeImageBudgetNowBytesV1, nativeImageSwapReserveBytesV1, nativeImageVolumeBytesV1, type NativeImageVolumeScaledV1, measureNativeImageShardFreeV1, measureNativeImageShardRootV1, measureNativeImageShardV1, nativeImageShardPartitionOfV1, nativeImageShardPathV1, nativeImageShardVolumeFactsV1, nativeImageShardAdmissionV1, nativeImageShardAggregateV1, nativeImageShardBirthEventV1, nativeImageShardCapBytesV1, nativeImageShardCapacityV1, nativeImageShardCommittedBytesV1, nativeImageShardFoldV1, nativeImageShardHomeLayoutV1, nativeImageShardIdV1, nativeImageShardKeyV1, nativeImageShardLayoutV1, nativeImageShardLayoutsV1, nativeImageShardMountedV1, nativeImageShardImagePresentV1, reclaimLeakedNativeImageShardsV1, nativeImageShardOvercommittedTextV1, nativeImageShardPartialTextV1, nativeImageShardPathBudgetV1, nativeImageShardReclaimDueV1, nativeImageShardRefusedTextV1, nativeImageShardSelectV1, nativeImageShardSupportedV1, nativeImageShardWantBytesV1, readNativeImageShardLedgerV1, reclaimNativeImageShardsV1, repairNativeImageShardsV1, requireNativeImageShardRuleV1, retireNativeImageShardV1 } from "../../../../../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
++export { NATIVE_IMAGE_SHARD_V1, appendNativeImageShardEventV1, createNativeImageShardDarwinLifecycleV1, dismantleNativeImageShardsV1, ensureNativeImageShardV1, growNativeImageShardV1, nativeImageShardSizedBytesV1, nativeImageShardGrowTargetV1, nativeImageVolumeScaledBytesV1, nativeImageHostFloorBytesV1, nativeImageBudgetBytesV1, nativeImageSwapReserveBytesV1, nativeImageVolumeBytesV1, type NativeImageVolumeScaledV1, measureNativeImageShardFreeV1, measureNativeImageShardRootV1, measureNativeImageShardV1, nativeImageShardPartitionOfV1, nativeImageShardPathV1, nativeImageShardVolumeFactsV1, nativeImageShardAdmissionV1, nativeImageShardAggregateV1, nativeImageShardBirthEventV1, nativeImageShardCapBytesV1, nativeImageShardCapacityV1, nativeImageShardCommittedBytesV1, nativeImageShardFoldV1, nativeImageShardHomeLayoutV1, nativeImageShardIdV1, nativeImageShardKeyV1, nativeImageShardLayoutV1, nativeImageShardLayoutsV1, nativeImageShardMountedV1, nativeImageShardImagePresentV1, reclaimLeakedNativeImageShardsV1, nativeImageShardOvercommittedTextV1, nativeImageShardPartialTextV1, nativeImageShardPathBudgetV1, nativeImageShardReclaimDueV1, nativeImageShardRefusedTextV1, nativeImageShardSelectV1, nativeImageShardSupportedV1, nativeImageShardWantBytesV1, readNativeImageShardLedgerV1, reclaimNativeImageShardsV1, repairNativeImageShardsV1, requireNativeImageShardRuleV1, retireNativeImageShardV1 } from "../../../../../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+ export type { NativeImageShardAggregateV1, NativeImageShardBornEventV1, NativeImageShardDecisionV1, NativeImageShardEventV1, NativeImageShardGrownEventV1, NativeImageShardShrunkEventV1, NativeImageShardLayoutV1, NativeImageShardLifecycleV1, NativeImageShardMeasureV1, NativeImageShardNeedV1, NativeImageShardReclaimPortsV1, NativeImageShardReclaimRowV1, NativeImageShardRecordV1, NativeImageShardRootV1, NativeImageShardRuleV1, NativeImageShardStateV1 } from "../../../../../../../📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
+index c6d61ef32f2866e68b68dc3971b3f8967327c38e..b23b157eca497a4edb321f5eed7e76c46eb8a5e9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
+@@ -304,15 +304,17 @@ fn create_image(layout: &Layout, capacity_bytes: i64, platform: &str, world: &mu
+     if world.mounted(&layout.mount_path()) { Ok(()) } else { Err(FAULTS.fault("cargo.shards.not-mounted").with("path", &layout.mount_point)) }
+ }
+ 
+-/// 🔐️ Attempts the lane image ledger claim shared by Cargo preparation and collection.
+-pub fn try_claim_ledger(root: &Path) -> Option<lanes::Claim> {
+-    lanes::try_claim(&lanes::pool_claim_directory(root), "native-image-shards", None)
++/// 🔐️ Attempts the lane image ledger claim shared by Cargo preparation and collection; a cache root that does not exist is told apart from a claim another process holds.
++pub fn try_claim_ledger(root: &Path) -> Result<lanes::Claim, Fault> {
++    let directory = lanes::pool_claim_directory(root);
++    lanes::create_below_existing(&directory).map_err(|error| Fault::carried(&error).cloned().unwrap_or_else(|| FAULTS.fault("cargo.shards.ledger-unreadable").with("detail", error)))?;
++    lanes::try_claim(&directory, "native-image-shards", None).ok_or_else(|| FAULTS.fault("cargo.shards.ledger-busy"))
+ }
+ 
+ /// 🌱️ Makes the image of the lane `id` ready before a build enters it: the image of a lane that has one is mounted again and grown ([`ensure_lane_image`]), a lane without files and without an image is born one ([`birth_lane_image`]), a lane whose files live in the home image stays there.
+ pub fn prepare_lane_image(root: &Path, id: &str, platform: &str, wait_milliseconds: u64, world: &mut dyn World) -> Outcome {
+     if !supported(platform) || root.parent().and_then(Path::file_name).and_then(|name| name.to_str()) != protocol()["mountDirectory"].as_str() { return Outcome::Home; }
+-    let Some(_ledger) = try_claim_ledger(root) else { return Outcome::Waiting { reason: FAULTS.fault("cargo.shards.ledger-busy") }; };
++    let _ledger = match try_claim_ledger(root) { Ok(claim) => claim, Err(reason) => return Outcome::Waiting { reason } };
+     match ensure_lane_image(root, id, platform, wait_milliseconds, world) {
+         Outcome::Home => birth_lane_image(root, id, platform, world),
+         other => other,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+index e2482792fc4541c83d65b9ba4de687bb55422a6d..ed8b14f57a1515e9850bae8332ba0b6dbd4bae84 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+@@ -70,14 +70,6 @@ pub fn image_budget_bytes(volume_bytes: Option<i64>, ram_bytes: Option<i64>) ->
+     if volume_bytes.filter(|total| *total > 0).is_none() { share } else { number(node, "minimumBytes").max(share - swap_reserve_bytes(ram_bytes)) }
+ }
+ 
+-/// 🪫️ The bytes all images may allocate right now: the budget lowered to what the volume still holds beside the allocated images, less the host floor and the swap reserve, never below the declared minimum.
+-pub fn image_budget_now_bytes(volume_bytes: Option<i64>, ram_bytes: Option<i64>, allocated_bytes: i64, host_free_bytes: i64) -> i64 {
+-    let budget = image_budget_bytes(volume_bytes, ram_bytes);
+-    let Some(total) = volume_bytes.filter(|total| *total > 0) else { return budget };
+-    let floor = volume_scaled_bytes(&protocol()["volume"]["hostFloor"], Some(total));
+-    number(&protocol()["volume"]["imageBudget"], "minimumBytes").max(budget.min(allocated_bytes + host_free_bytes - floor - swap_reserve_bytes(ram_bytes)))
+-}
+-
+ /// 🧭️ The most bytes one image of a rule may have: the platform maximum, the rule's own maximum and the share of its volume.
+ pub fn rule_cap_bytes(platform: &str, rule: &Rule) -> i64 {
+     let scaled = rule.volume_bytes.map_or(UNBOUNDED, |total| volume_scaled_bytes(&protocol()["volume"]["imageMaximum"], Some(total)));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
+index ec8e8380d79c1b2e25c21241649977b7ac23d941..a9b1195bddd928470d061b591b123e0969b4efba 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
+@@ -461,7 +461,6 @@ fn swap_reserve_and_image_budget_equal_the_fixture_of_the_independent_oracle() {
+         let want = &row["expected"];
+         assert_eq!(swap_reserve_bytes(ram), want["swapBytes"].as_i64().unwrap(), "{}", row["name"]);
+         assert_eq!(image_budget_bytes(volume, ram), want["budgetBytes"].as_i64().unwrap(), "{}", row["name"]);
+-        assert_eq!(image_budget_now_bytes(volume, ram, row["allocatedBytes"].as_i64().unwrap(), row["hostFreeBytes"].as_i64().unwrap()), want["nowBytes"].as_i64().unwrap(), "{}", row["name"]);
+     }
+ }
+ 
+@@ -847,6 +846,19 @@ fn shard_preparation_refuses_work_while_the_collector_has_the_ledger_claim() {
+     let _ = std::fs::remove_dir_all(&directory);
+ }
+ 
++#[test]
++fn a_missing_cache_root_is_named_and_never_called_busy() {
++    let directory = scratch("missing-root");
++    let partition = directory.join("r");
++    let root = partition.join("m").join("u");
++    let mut world = BirthWorld::new(&directory, &partition, 926 << 30, 98 << 30);
++    let lane_growth::Outcome::Waiting { reason } = lane_growth::prepare_lane_image(&root, "p000001", "darwin", 0, &mut world) else { panic!("the lane waits") };
++    assert_eq!((reason.code, reason.outcome().key()), ("cargo.lanes.cache-root-absent", "unavailable"));
++    for language in ["en", "de"] { assert!(reason.text(language).contains(&*root.to_string_lossy()), "{}", reason.text(language)); }
++    assert!(world.commands.is_empty() && !root.exists());
++    let _ = std::fs::remove_dir_all(&directory);
++}
++
+ fn fault_of(input: &Value) -> Fault {
+     match input["call"].as_str().expect("call") {
+         "pattern" => Pattern::new(input["pattern"].as_str().expect("pattern")).map(|_| ()).unwrap_err(),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🖼️images/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🖼️images/🦀️.rs
+index de5e27e5c3b6a6287c6d2a00c7547221d1a67f3a..879a97577812fc4d74405a6f51a85508bb77ea43 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🖼️images/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🚰️gc-once/🖼️images/🦀️.rs
+@@ -34,9 +34,13 @@ pub fn retire_idle(u_root: &Path, now_ms: u64, cancelled: &dyn Fn() -> bool) ->
+     if !cfg!(target_os = "macos") { return Vec::new() }
+     let Some(directory) = directory_of(u_root) else { return Vec::new() };
+     let locks = lanes::pool_claim_directory(u_root);
+-    let mut ledger = None;
+-    for _ in 0..40 { ledger = shards::lane_growth::try_claim_ledger(u_root); if ledger.is_some() || cancelled() { break } std::thread::sleep(std::time::Duration::from_millis(250)); }
+-    let Some(ledger) = ledger else { return Vec::new() };
++    let mut ledger = shards::lane_growth::try_claim_ledger(u_root);
++    for _ in 0..39 {
++        if cancelled() || !matches!(&ledger, Err(fault) if fault.code == "cargo.shards.ledger-busy") { break }
++        std::thread::sleep(std::time::Duration::from_millis(250));
++        ledger = shards::lane_growth::try_claim_ledger(u_root);
++    }
++    let Ok(ledger) = ledger else { return Vec::new() };
+     let Ok((live, mut update)) = shards::ShardLedgerUpdate::read(&directory) else { return Vec::new() };
+     let mut retired = Vec::new();
+     for record in live.values().filter(|record| record.root == 0 && !lanes::reserved(&record.key)) {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts
+index 8f90d09b9c34f8d140f6723dda662c55221f2080..c884c20ab52d1ef7a6befa8a5d0bdf3caa4ff0d0 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts
+@@ -94,7 +94,7 @@ export function createSourceTraceV1(relative:(name:string)=>string,limit:number,
+  });
+ }
+ 
+-export /** 🏃️ Runs only checksum-bound captured modules at their original Source URLs. Every module of one kind goes through one shared transpiler: a transpiler of its own per module kept about 0.09 MB resident for each of the ~1100 modules a command loads (the cargo kernel measured 340 MB footprint against 208 MB), so the per-module members of `import.meta` (`url`, `path`, `filename`, `dir`, `dirname`) are read from a frozen record that a prefix of the module's first line declares. */
++export /** 🏃️ Runs only checksum-bound captured modules at their original Source URLs. Every module of one kind goes through one shared transpiler: a transpiler of its own per module kept about 0.09 MB resident for each of the ~1100 modules a command loads (the cargo kernel measured 340 MB footprint against 208 MB), so the per-module members of `import.meta` (`url`, `path`, `filename`, `dir`, `dirname`) are read from a frozen record that a prefix of the module's first line declares. Bun can resolve one static import of an installed package a second time while it links the graph, after the admission of its rewrite is used up, so an owner that declared the package stays admitted until its module body starts to run. */
+ function sourceClosureLoaderV1(auxiliary:boolean,overlay?:{readonly prefixes:readonly string[];readonly suffix:string},inputDescriptor:0|3|4=3,warm?:Readonly<{manifest:string;retention:string;maximumModules:number}>):string{
+  if(warm&&(!auxiliary||inputDescriptor!==4||!Number.isSafeInteger(warm.maximumModules)||warm.maximumModules<1||warm.maximumModules>64||[warm.manifest,warm.retention].some(value=>!value||value.startsWith("/")||value.includes("\\")||value.includes(":")||value.split("/").some(part=>!part||part==="."||part===".."))))throw Error("Closed-bounded-warm-loader-declaration-required");
+  const acquisition=auxiliary?String.raw`const loaderFile=process.argv[1],loaderName=typeof loaderFile==='string'?loaderFile.split(/[\\/]/).pop():'';if(!/^(?:[\\/]|[A-Za-z]:[\\/])/.test(loaderFile??'')||!/^[a-f0-9]{64}[.]loader[.]js$/.test(loaderName)||process.execArgv.some(arg=>/^(?:--eval|--print|-e|-p)(?:=|$)/.test(arg)))throw Error('Actual immutable loader file required');

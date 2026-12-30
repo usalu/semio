@@ -4,7 +4,7 @@
   "verticalPermanentN": 400000,
   "horizontalVariableN": 200000,
   "frictionDeg": 30,
-  "expectedBaseResistanceN": 230940.10767585033,
+  "expectedBaseResistanceN": 184752.08614068028,
   "cases": [
     {
       "embedmentM": 0,

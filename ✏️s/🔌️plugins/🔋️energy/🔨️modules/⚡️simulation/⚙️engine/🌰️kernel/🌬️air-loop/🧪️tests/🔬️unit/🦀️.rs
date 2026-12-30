@@ -170,9 +170,9 @@ fn bounded_step_rejects_mismatched_terminal() {
 fn balanced_recovery_preserves_passthrough_and_effectiveness_cap() {
     let input = fixture().steps.remove(0).input;
     assert_eq!(recovered_temperature_c(0.7, &input, 24.0, 0.008, 1.0e-10), input.outdoor_temperature_c);
-    let capacity = 0.1 * RHO_AIR_REF * CP_DRY_AIR;
+    let capacity = 0.1 * input.standard_air_density_kg_m3 * CP_DRY_AIR;
     let expected = input.outdoor_temperature_c + 0.95 * capacity * (24.0 - input.outdoor_temperature_c) / capacity;
-    assert_eq!(recovered_temperature_c(1.0, &input, 24.0, 0.008, 0.1 * RHO_AIR_REF), expected);
+    assert_eq!(recovered_temperature_c(1.0, &input, 24.0, 0.008, 0.1 * input.standard_air_density_kg_m3), expected);
 }
 
 #[test]
@@ -263,4 +263,47 @@ fn terminal_validation_is_funded_and_resumable() {
     let mut turns = 0;
     while !work.step(design, &model, air_loop, grant).expect("valid").0 { turns += 1; assert!(turns < 100); }
     assert!((work.total_m3_s() - air_loop.design_supply_air_flow_m3_s).abs() < 1e-12);
+}
+
+#[test]
+fn site_standard_density_drives_terminal_and_zone_reset_independent_of_weather_pressure() {
+    let data: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/standard-density.json")).expect("standard density cases");
+    let original = fixture().steps.remove(0);
+    for row in data["cases"].as_array().unwrap() {
+        let number = |name| row[name].as_f64().unwrap();
+        let density = crate::props::standard_air_density_at_elevation(number("elevation_m")).expect("valid elevation");
+        assert!((density - number("density_kg_m3")).abs() < 1e-12);
+        let mut design = original.design.clone();
+        design.terminals.truncate(1);
+        design.terminals[0].supply_flow_m3_s = number("flow_m3_s");
+        let mut input = original.input.clone();
+        input.zones.truncate(1);
+        input.zones[0].multiplier = 1;
+        input.zones[0].delivered_w = -1000.0;
+        input.zones[0].conductance_w_k = 0.0;
+        input.standard_air_density_kg_m3 = density;
+        for pressure in row["weather_pressures_pa"].as_array().unwrap() {
+            input.pressure_pa = pressure.as_f64().unwrap();
+            for humidity in [0.001, 0.015] {
+            input.outdoor_humidity_ratio = humidity;
+            let output = central_air_step(&design, SetpointManagerKind::WarmestZone, &input).expect("valid central air step");
+            assert!((output.zones[0].mass_flow_kg_s - number("mass_kg_s")).abs() < 1e-12);
+            let expected = 26.0 - 1000.0 / (number("mass_kg_s") * CP_DRY_AIR);
+            assert!((output.setpoint_c - expected).abs() < 1e-10);
+            assert!((output.zones[0].conductance_w_k - number("mass_kg_s") * CP_DRY_AIR).abs() < 1e-10);
+            let expected_heating = number("mass_kg_s") * CP_DRY_AIR * (expected - output.mixed_air_temperature_c) - output.purchases.fan_w;
+            assert!(expected_heating > 0.0 && expected_heating < design.heating.unwrap().capacity_w);
+            assert!((output.heating_coil_w - expected_heating).abs() < 1e-8);
+            assert!((output.supply_temperature_c - expected).abs() < 1e-10);
+            }
+        }
+    }
+    for recorded in data["energyplus_25_2"].as_array().unwrap() {
+        let density = crate::props::standard_air_density_at_elevation(recorded["elevation_m"].as_f64().unwrap()).unwrap();
+        assert!((density - recorded["density_kg_m3"].as_f64().unwrap()).abs() < data["energyplus_density_tolerance_kg_m3"].as_f64().unwrap());
+    }
+    for invalid in [f64::NAN, f64::INFINITY, 1.0 / 2.25577e-5] { assert!(crate::props::standard_air_density_at_elevation(invalid).is_none()); }
+    let mut invalid = original.input;
+    invalid.standard_air_density_kg_m3 = 0.0;
+    assert!(AirStepWork::new(&original.design, original.manager, &invalid).is_none());
 }

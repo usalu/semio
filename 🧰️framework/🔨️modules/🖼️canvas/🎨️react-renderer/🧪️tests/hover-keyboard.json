@@ -1,0 +1,12 @@
+{
+  "mouseId": 37,
+  "start": [
+    20,
+    30
+  ],
+  "end": [
+    40,
+    30
+  ],
+  "expectedUps": 1
+}

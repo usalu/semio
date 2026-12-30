@@ -27,3 +27,7 @@ pub mod union;
 #[cfg(test)]
 #[path = "🧪️tests/🦀️.rs"]
 mod tests;
+
+#[cfg(feature = "triangle-cut")]
+#[path = "🔪️triangle-cut/🦀️.rs"]
+pub mod triangle_cut;

@@ -11,7 +11,7 @@ import { executionTargetHex, ownedArrayBuffer } from "../📥️execution-target
 import { folderCanonicalBootstrapMirrorHeaders, folderCanonicalBootstrapMirrorUrl } from "../🌉️wire-bridge/🟦️.ts";
 import { seedConfigFacet } from "../🗂️config-lane/🟦️.ts";
 import { equalByteArrays } from "../../🧮️bytes/🟦️.ts";
-import { archiveFailure, archiveRequest, folderWorkUnacknowledged, resumeBlockedFolderArchive, resumeFollowedArchive } from "./✍️write/🟦️.ts";
+import { archiveFailure, archiveRequest, folderWorkUnacknowledged, resumeBlockedFolderArchive, resumeFollowedArchive, setHeldFolderArchiveV1 } from "./✍️write/🟦️.ts";
 import { browserArchiveLaneV1 } from "../../🌐️browser-store/🛤️archive-lane/🟦️.ts";
 import { setStatus, type ArchiveBinding } from "../🚦️document-status/🟦️.ts";
 import { browserDocumentKeyV1, isBrowserFolderPathV1 } from "./🌐️browser/🟦️.ts";
@@ -77,12 +77,12 @@ export async function publishFolderCanonicalBootstrapMirror(state: ArtifactState
 export async function pollFolderOnce(state: ArtifactState, binding: ArchiveBinding): Promise<boolean> {
   try {
     const held = state.folderArchive;
-    const response = await archiveRequest(state, binding, undefined, [], !state.folderBootstrapped);
+    const response = await archiveRequest(state, binding, !state.folderBootstrapped);
     if (response.status === 204 || response.status === 404) {
       if (state.folderArchive !== held) return true;
       if (!state.folderBootstrapped) emitEvent(state, { kind: "documentArchiveAbsent" });
       state.folderBootstrapped = true;
-      if (held !== null) state.folderArchive = null;
+      if (held !== null) setHeldFolderArchiveV1(state, null);
       if (state.status.writeFailure?.code === "folder-unreadable") {
         resumeBlockedFolderArchive(state, binding);
         setStatus(state, { writeFailure: undefined });
@@ -100,7 +100,7 @@ export async function pollFolderOnce(state: ArtifactState, binding: ArchiveBindi
       setStatus(state, { writeFailure: { code: "external-divergence" } });
       return false;
     }
-    state.folderArchive = archive;
+    if (!echo) setHeldFolderArchiveV1(state, archive);
     state.folderBootstrapped = true;
     if (!echo) publishTrackedArchiveV1(state, archive);
     resumeBlockedFolderArchive(state, binding);

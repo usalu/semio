@@ -44,7 +44,7 @@ test("The load report of a machine under warn pressure with a running stage stil
  const warn={...view(16384,6000,"warn",0),host:{...view(16384,6000,"warn",0).host,atMs:now}} as RemoteExecutionHostViewV1,staged=withReadyStageV1(warn,stage,now);
  const row=report(staged);
  expect(row.headroom).toBe(true);
- expect(row.freeMegabytes,"6000 less the 650 the stage may still grow to, less the floor of 3276 and nothing for the idle light lane").toBe(6000-650-FLOOR);
+ expect(row.freeMegabytes,"6000 less the 650 the stage may still grow to, less the floor and nothing for the idle light lane").toBe(6000-650-FLOOR);
  expect(report(withReadyStageV1(warn,{...stage,waiting:true},now)).freeMegabytes,"a waiting stage holds nothing back").toBe(6000-FLOOR);
  expect(report({...staged,host:{...staged.host,pressure:"critical"}} as RemoteExecutionHostViewV1).headroom).toBe(false);
  expect(report({...staged,host:{...staged.host,swapOutMegabytesPerSecond:52}} as RemoteExecutionHostViewV1).headroom,"growing swap").toBe(false);
@@ -141,15 +141,16 @@ test("While the readiness stage runs a machine lends by measured memory: every s
  for(let running=0;running<4;running++)expect(ask(staged,running),"a running stage lends every slot that fits").toEqual({admit:true});
  expect(ask(staged,4)).toEqual({admit:false,reason:"slots"});
  const tight={...view(16384,8000),host:{...view(16384,8000).host,atMs:now}} as RemoteExecutionHostViewV1,tightStaged=withReadyStageV1(tight,stage,now);
- expect(ask(tightStaged,1,4000),"8000 - 650 stage reserve - 3276 floor = 4074 fits a 4000 MB final beside a unit at its peak").toEqual({admit:true});
- expect(ask(tightStaged,1,4400),"4400 does not fit beside the stage's reserve").toEqual({admit:false,reason:"memory"});
+ const room=8000-650-FLOOR;
+ expect(ask(tightStaged,1,room-100),"what the stage reserve and the floor leave takes a final beside a unit at its peak").toEqual({admit:true});
+ expect(ask(tightStaged,1,room+100),"a little more does not fit beside the stage's reserve").toEqual({admit:false,reason:"memory"});
 });
 
 test("A running unit is charged once by the worker: the part of its peak it has not grown into yet stays free, what it holds is already in the sample",()=>{
  const one=(held:readonly RemoteExecutionHeldUnitV1[],megabytes:number)=>evaluateRemoteExecutionAdmissionV1({view:view(16384,10000),running:held.length,concurrency:8,nowMs:NOW,megabytes,held});
- expect(one([],6500).admission,"10000 - 3276 floor leaves 6724").toEqual({admit:true});
+ expect(one([],6500).admission,"10000 less the floor leaves room for it").toEqual({admit:true});
  expect(one([{megabytes:5000,usedMegabytes:1000}],7000).admission,"a final that will still grow by 4000 MB keeps them free").toEqual({admit:false,reason:"memory"});
- expect(one([{megabytes:5000,usedMegabytes:1000}],2700).admission,"6724 - 4000 = 2724 fits 2700").toEqual({admit:true});
+ expect(one([{megabytes:5000,usedMegabytes:1000}],10000-FLOOR-4000-24).admission,"what the floor and the growth leave fits").toEqual({admit:true});
  expect(one([{megabytes:5000,usedMegabytes:5000}],4000).admission,"a unit at its peak holds what the sample shows, nothing more (the interactive reserve of the policy leaves 9012 of the budget, 5000 of it committed)").toEqual({admit:true});
  expect(one([{megabytes:5000,usedMegabytes:1000}],256).spareMegabytes).toBe(10000-FLOOR-4000);
 });

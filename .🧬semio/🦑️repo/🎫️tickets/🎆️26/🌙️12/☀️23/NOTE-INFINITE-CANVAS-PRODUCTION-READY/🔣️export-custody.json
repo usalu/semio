@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "cancel-funded",
+      "events": [
+        "admit",
+        "sink-open",
+        "read",
+        "cancel",
+        "sink-abort",
+        "source-close-pending",
+        "source-close-paid",
+        "task-retired"
+      ],
+      "notice": false,
+      "download": false
+    },
+    {
+      "name": "cancel-unfunded-retry",
+      "events": [
+        "admit",
+        "sink-open",
+        "cancel",
+        "sink-abort",
+        "source-close-refused",
+        "source-close-pending",
+        "source-close-paid",
+        "task-retired"
+      ],
+      "notice": false,
+      "download": false
+    },
+    {
+      "name": "success",
+      "events": [
+        "admit",
+        "sink-open",
+        "read",
+        "source-eof",
+        "source-close-paid",
+        "sink-close",
+        "notice",
+        "task-retired"
+      ],
+      "notice": true,
+      "download": true
+    },
+    {
+      "name": "teardown",
+      "events": [
+        "admit",
+        "sink-open",
+        "teardown",
+        "sink-abort",
+        "instance-close-pending",
+        "instance-close-paid",
+        "task-retired"
+      ],
+      "notice": false,
+      "download": false
+    },
+    {
+      "name": "wrong-identity",
+      "events": [
+        "admit",
+        "foreign-cancel-refused",
+        "read",
+        "source-eof",
+        "source-close-paid",
+        "sink-close",
+        "task-retired"
+      ],
+      "notice": false,
+      "download": true
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 9,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "phase",
+          "operation",
+          "format",
+          "locale",
+          "outcome",
+          "code",
+          "message"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "phase": {
+            "enum": [
+              "current",
+              "draft"
+            ]
+          },
+          "operation": {
+            "enum": [
+              "import",
+              "export"
+            ]
+          },
+          "format": {
+            "enum": [
+              "idf",
+              "epjson"
+            ]
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "de"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "refuse-before-download",
+              "open-with-warning",
+              "download-and-roundtrip"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

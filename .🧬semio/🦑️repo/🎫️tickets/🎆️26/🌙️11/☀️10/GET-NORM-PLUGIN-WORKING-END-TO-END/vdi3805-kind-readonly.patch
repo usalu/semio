@@ -1,0 +1,175 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index ff5270f..29821d7 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -68,6 +68,11 @@ const fn m(label_en: &'static str, label_de: &'static str, unit: Option<UnitId>)
+     }
+ }
+ 
++/// 🔒️ `spec` shown with its label and without a picker, for a value that follows from other entries.
++const fn derived(spec: FieldSpec) -> FieldSpec {
++    FieldSpec { read_only: true, ..spec }
++}
++
+ /// 🔬️ `spec` shown with `precision` decimals, for values far below one.
+ const fn fine(spec: FieldSpec, precision: u8) -> FieldSpec {
+     FieldSpec { precision, ..spec }
+@@ -111,8 +116,8 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("catalog.products[].configuration.id", m("Configuration id", "Konfigurations-ID", None)),
+     ("catalog.products[].configuration.geometryRef", m("Geometry reference", "Geometriereferenz", None)),
+     ("catalog.products[].configuration.functionRefs[]", m("Curve reference", "Kennlinienreferenz", None)),
+-    ("catalog.products[].configuration.attributes", FieldSpec::choice("Sheet attributes", "Blattattribute", ATTR_KIND)),
+-    ("catalog.products[].configuration.attributes.kind", FieldSpec::choice("Attribute kind", "Attributart", ATTR_KIND)),
++    ("catalog.products[].configuration.attributes", m("Sheet attributes", "Blattattribute", None)),
++    ("catalog.products[].configuration.attributes.kind", derived(FieldSpec::choice("Attribute kind", "Attributart", ATTR_KIND))),
+     ("catalog.products[].configuration.attributes.dn", m("Nominal diameter DN", "Nennweite DN", None)),
+     ("catalog.products[].configuration.attributes.kvsM3S", fine(m("Flow coefficient kvs", "Durchflusskoeffizient kvs", Some(UnitId::CubicMetrePerSecond)), 7)),
+     ("catalog.products[].configuration.attributes.pressureClass", FieldSpec::choice("Pressure class", "Druckstufe", PN)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+index 6c34b68..212be10 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -287,6 +287,42 @@ async fn the_attribute_rows_set_a_number_and_a_text_through_set_field() {
+     context::close(&mut app);
+ }
+ 
++/// 🔀️ The attribute kind follows from the sheet: no picker offers another one, and after a change of the sheet one action reads the attributes again.
++#[semio_framework_async_macros::async_test]
++async fn the_attributes_of_another_sheet_are_read_again_by_one_action() {
++    let mut app = context::app_with_registry().await;
++    let kind = format!("catalog.products[id={PRODUCT}].configuration.attributes.kind");
++    let labels = [(Locale::En, "Read attributes from the native records"), (Locale::De, "Attribute aus den nativen Datensätzen lesen")];
++    for (locale, label) in labels {
++        assert!(!render_in(&mut app, handcrafted::ATTRIBUTES, locale).await.contains(label), "a fitting kind needs no action");
++    }
++    set(&mut app, &format!("catalog.products[id={PRODUCT}].sheet"), "6").await;
++    for (locale, label) in labels {
++        let shown = render_in(&mut app, handcrafted::ATTRIBUTES, locale).await;
++        assert!(shown.contains(label) && shown.contains(&kind) && shown.contains("radiator"), "{shown}");
++    }
++    set(&mut app, &kind, "\"radiator\"").await;
++    assert_eq!(product_of(&app.snapshot().expect("projection"), PRODUCT).configuration.attributes.kind(), "radiator");
++    for (locale, label) in labels {
++        assert!(!render_in(&mut app, handcrafted::ATTRIBUTES, locale).await.contains(label), "the action goes once the kind fits");
++    }
++    context::close(&mut app);
++}
++
++#[test]
++fn the_attribute_kind_is_shown_with_its_label_and_offers_no_choice() {
++    use crate::field_meta::vdi3805_field_meta;
++    let attributes = format!("catalog.products[id={PRODUCT}].configuration.attributes");
++    let kind = vdi3805_field_meta(&format!("{attributes}.kind")).expect("kind");
++    assert!(kind.read_only);
++    assert_eq!((kind.label(Locale::En), kind.label(Locale::De)), ("Attribute kind", "Attributart"));
++    let choices = kind.choices().expect("labels of the kinds");
++    for attributes in std::iter::once(semio_s_artifact_norm_vdi3805_model::conforming_valve_dataset()).chain([3, 4, 6, 7].map(semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset)).flat_map(|document| document.catalog.products).map(|product| product.configuration.attributes) {
++        assert!(choices.iter().any(|choice| choice.value == attributes.kind() && !choice.label_en.is_empty() && !choice.label_de.is_empty()), "{}", attributes.kind());
++    }
++    assert!(vdi3805_field_meta(&format!("{attributes}.unlisted")).and_then(|field| field.choices()).is_none(), "a field without its own entry inherits no picker");
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn the_sheet_selector_sets_and_clears_the_edition_of_the_selected_sheet() {
+     use semio_s_artifact_norm_vdi3805_model::EditionProfileChoice;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧾️attributes/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧾️attributes/🦀️.rs
+index ef8816b..0ad612f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧾️attributes/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧾️attributes/🦀️.rs
+@@ -3,7 +3,7 @@
+ use super::super::projection::{self, Cell, Raw};
+ use super::super::{Context, ATTRIBUTES, DOMAIN};
+ use semio_plugin::{BuiltNode, UiAssemblyResult, UiValue};
+-use semio_s_artifact_norm_vdi3805_model::{text_in, CatalogueProduct, ExtensionBag};
++use semio_s_artifact_norm_vdi3805_model::{attributes_from_records, text_in, CatalogueProduct, ExtensionBag};
+ use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, number_input_row, picked_ids, text_input_row, Panel};
+ use semio_s_plugin_norm_app_surface::{chrome, ui_value_text};
+ use semio_ui_locale::Locale;
+@@ -121,6 +121,19 @@ fn edit_row(context: &Context<'_, '_>, row: &str, cell: &Cell, ns: &str) -> UiAs
+     }
+ }
+ 
++/// 🔀️ While the attributes are of another kind than the sheet describes: the action that reads them again from the native records.
++fn kind_panel<'a, 'w>(context: &Context<'a, 'w>, panel: Panel<'a, 'w>, ns: &str, row: &str, product: &CatalogueProduct) -> UiAssemblyResult<Panel<'a, 'w>> {
++    let described = attributes_from_records(product.sheet, &product.records).kind();
++    if !context.surface.editable() || described == product.configuration.attributes.kind() {
++        return Ok(panel);
++    }
++    let locale = context.locale;
++    let label = chrome("Read attributes from the native records", "Attribute aus den nativen Datensätzen lesen", locale);
++    let note = chrome("The attributes belong to another sheet. This replaces them; undo brings them back.", "Die Attribute gehören zu einem anderen Blatt. Sie werden ersetzt; Rückgängig holt sie zurück.", locale);
++    let read = action_row(context.surface.controller(), &format!("{ns}.kind.read"), &label, Some(note), "setField", vec![("path", ui_value_text(projection::attribute_path(row, "kind"))?), ("value", ui_value_text(described)?)])?;
++    panel.fixed(&format!("{ns}.kind"), &chrome("Attribute kind", "Attributart", locale), true, vec![read])
++}
++
+ /// 🧩️ Every owner of extension fields in reading order: the catalogue, its file header, then the selected product and its native records, each with its label and its value path.
+ fn extension_owners<'a>(context: &'a Context<'_, '_>, product: Option<&'a CatalogueProduct>) -> Vec<(String, String, &'a ExtensionBag)> {
+     let catalog = &context.document.catalog;
+@@ -173,6 +186,7 @@ pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
+     let cells = projection::product_cells(product);
+     let row = context.document.catalog.product_path(product);
+     let mut panel = Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?.fixed(&format!("{ns}.identity"), &chrome("Identity", "Kennung", locale), true, identity_rows(context, product, &format!("{ns}.identity"))?)?;
++    panel = kind_panel(context, panel, &ns, &row, product)?;
+     panel = panel.windowed(&format!("{ns}.list"), &chrome("Attributes of the sheet", "Merkmale des Blattes", locale), true, &cells, &chrome("This sheet lists no attributes.", "Dieses Blatt nennt keine Merkmale.", locale), |cell| info_row(&format!("{ns}.attribute.{}", cell.key.replace(['[', ']', '.'], "-")), &cell.shown_label(locale), Some(cell.shown(locale))))?;
+     if context.surface.editable() {
+         panel = panel.windowed(&format!("{ns}.edit"), &chrome("Edit attributes", "Merkmale bearbeiten", locale), true, &cells, &chrome("This sheet lists no attributes.", "Dieses Blatt nennt keine Merkmale.", locale), |cell| edit_row(context, &row, cell, &format!("{ns}.edit")))?;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/🦀️.rs
+index ee10829..1392d36 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/🦀️.rs
+@@ -514,16 +514,6 @@ pub fn attribute_differences(configured: &SheetAttributes, derived: &SheetAttrib
+     Some(found.into_iter().flatten().collect())
+ }
+ 
+-fn attribute_kind(attributes: &SheetAttributes) -> &'static str {
+-    match attributes {
+-        SheetAttributes::ValveHeating(_) => "valveHeating",
+-        SheetAttributes::Radiator(_) => "radiator",
+-        SheetAttributes::PumpHeating(_) => "pumpHeating",
+-        SheetAttributes::HeatGenerator(_) => "heatGenerator",
+-        SheetAttributes::Generic(_) => "generic",
+-    }
+-}
+-
+ /// 🔀️ Moves the product to the sheet of its attributes, or reads the attributes again from the native records.
+ pub fn attribute_kind_remedies(product: &CatalogueProduct) -> Vec<Remedy> {
+     let sheet = match product.configuration.attributes {
+@@ -534,14 +524,13 @@ pub fn attribute_kind_remedies(product: &CatalogueProduct) -> Vec<Remedy> {
+         SheetAttributes::Generic(_) => None,
+     };
+     let moved = sheet.map(|sheet: u16| Remedy::one_of(SubjectRef::new(&product.id, product_path(&product.id, "sheet"), copy("Product sheet", "Produktblatt")), vec![sheet.to_string()], copy(format!("Assign the product to sheet {sheet}, which its attributes describe."), format!("Produkt Blatt {sheet} zuordnen, das seine Attribute beschreiben."))));
+-    let kind = attribute_kind(&attributes_from_records(product.sheet, &product.records));
+-    let read = Remedy::advisory(SubjectRef::new(&product.id, attr_leaf_path(&product.id, "kind"), copy("Attribute kind", "Attributart")), copy(format!("Choose the attribute kind `{kind}`; the attributes are then read from the native records."), format!("Attributart `{kind}` wählen; die Attribute werden dann aus den nativen Datensätzen gelesen.")));
++    let read = Remedy::advisory(SubjectRef::new(&product.id, attr_leaf_path(&product.id, "kind"), copy("Attribute kind", "Attributart")), copy("Press `Read attributes from the native records` in the window `Sheet attributes`.", "Im Fenster `Blattmerkmale` die Schaltfläche `Attribute aus den nativen Datensätzen lesen` betätigen."));
+     moved.into_iter().chain([read]).collect()
+ }
+ 
+ /// 🔀️ Whether the attributes are of the kind the sheet describes.
+ pub fn attribute_kind_fits(product: &CatalogueProduct) -> bool {
+-    attribute_kind(&product.configuration.attributes) == attribute_kind(&attributes_from_records(product.sheet, &product.records))
++    product.configuration.attributes.kind() == attributes_from_records(product.sheet, &product.records).kind()
+ }
+ 
+ /// 🪞️ Takes the value of the native record over into every attribute that departs from it.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧮️sheet-attributes/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧮️sheet-attributes/🦀️.rs
+index 1c84e86..789ba48 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧮️sheet-attributes/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🧮️sheet-attributes/🦀️.rs
+@@ -234,6 +234,17 @@ pub enum SheetAttributes {
+ }
+ 
+ impl SheetAttributes {
++    /// 🏷️ The word the document stores for the kind.
++    pub fn kind(&self) -> &'static str {
++        match self {
++            Self::ValveHeating(_) => "valveHeating",
++            Self::Radiator(_) => "radiator",
++            Self::PumpHeating(_) => "pumpHeating",
++            Self::HeatGenerator(_) => "heatGenerator",
++            Self::Generic(_) => "generic",
++        }
++    }
++
+     pub fn dn(&self) -> Option<u16> {
+         match self {
+             Self::ValveHeating(a) => Some(a.dn),

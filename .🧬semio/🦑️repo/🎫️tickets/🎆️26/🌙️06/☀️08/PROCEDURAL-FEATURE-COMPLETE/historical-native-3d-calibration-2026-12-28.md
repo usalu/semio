@@ -1,0 +1,9 @@
+# Historical native 3D calibration, 20:24 UTC
+
+The managed 3D browser route opened the exact historical site `26ba33b3e6430aac` in Chromium after the repository granted 2,048 MiB at 20:21:37. The app opened and exposed Mesh Workbench. The test switched to that document at 5.668 s after the probe trace began and confirmed the expected graph identity.
+
+The three initial nodes evaluated. `inset`, `extrude`, `analysis` and `toBrep` all reported that `flow-extension-brep` failed to load or run. The viewport remained in its computing state at 3 of 7 with 3 invocations in flight. The run failed the authored evaluation assertion after 120 seconds of polling and exited 1. No browser exception, console error, failed request or HTTP error was recorded. That evidence does not distinguish an extension activation refusal from an execution failure. The run did not reach orbit, fillet edit, reload or viewport selection.
+
+The loopback server completed 208,569,572 response bytes over 166 files before the error. This measures server-reported bytes and does not establish wire transfer on Pages. [Failure screenshot](🗑️generated/proof-26ba33b3e6430aac/3d-failure.png) [Failure record](🗑️generated/proof-26ba33b3e6430aac/3d-failure.json) [Managed run log](🗑️generated/historical-final7-native-3d-managed-1954.log). Session 3504 terminal exit 1 was collected at `20261228T202417753Z-38303-1o9ein`; exact UI status `20261228T202426774Z-38661-2po0r7`.
+
+This was calibration of the real browser route against an older published trial. The freshly sealed `86ea9d99a4673505ec35d3ab0fb290c941cfd0b4931f320454b1bea7162b3f4e` release is still compiling. Its evidence must include its own matched BRep module, real Mesh Workbench and initial default model evaluation, and then the gated viewport and durability actions. Neither a test change nor an older screenshot is acceptance for that package.

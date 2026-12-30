@@ -116,6 +116,15 @@ fn effect_capacity(effect: &Effect) -> Result<(usize, usize), OriginalTurnFailur
 mod mounted_picker_tests{
  use super::*;
  #[test]
+ fn native_picker_owned_effect_contract_is_strict(){
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("picker-native-owned.json")).unwrap();
+  for row in fixture["cases"].as_array().unwrap(){
+   let issued=&row["issued"];let effect=&row["effect"];
+   let accepted=issued.as_array().is_some_and(|owner| owner.len()==5 && effect.as_array().is_some_and(|candidate|candidate.len()==5 && owner==candidate));
+   assert_eq!(accepted,row["admit"].as_bool().unwrap(),"{}",row["name"]);
+  }
+ }
+ #[test]
  fn mounted_picker_refuses_foreign_operation_generation_instance_or_activation(){
   let fixture:serde_json::Value=serde_json::from_str(include_str!("picker-custody.json")).unwrap();let n=|key:&str|fixture[key].as_u64().unwrap();
   let origin=semio_framework::kernel::MountedUiActionOrigin{activation_generation:n("activation"),action_sequence:n("sequence")};let owner=Some((origin,n("operation"),n("generation"),n("instance") as u32));

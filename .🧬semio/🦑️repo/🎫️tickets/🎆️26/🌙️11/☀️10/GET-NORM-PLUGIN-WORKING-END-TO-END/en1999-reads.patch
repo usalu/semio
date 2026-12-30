@@ -1,0 +1,1751 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+index 3291038..5fcae5f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+@@ -137,8 +137,9 @@ fn buckling(c: &Ctx) -> Option<Diagram2d> {
+             binding: (per_metre > 1e-12).then_some(binding),
+         });
+     }
+-    let (series_a, values_a) = chi_series("chi", "A", 0.20, 0.10, if c.alloy.buckling_class_a { Tone::Info } else { Tone::Neutral }, if c.alloy.buckling_class_a { 2.5 } else { 1.0 });
+-    let (series_b, values_b) = chi_series("chi", "B", 0.32, 0.0, if c.alloy.buckling_class_a { Tone::Neutral } else { Tone::Info }, if c.alloy.buckling_class_a { 1.0 } else { 2.5 });
++    let [(alpha_a, lambda_a), (alpha_b, lambda_b)] = [true, false].map(part_1_1::buckling_curve);
++    let (series_a, values_a) = chi_series("chi", "A", alpha_a, lambda_a, if c.alloy.buckling_class_a { Tone::Info } else { Tone::Neutral }, if c.alloy.buckling_class_a { 2.5 } else { 1.0 });
++    let (series_b, values_b) = chi_series("chi", "B", alpha_b, lambda_b, if c.alloy.buckling_class_a { Tone::Neutral } else { Tone::Info }, if c.alloy.buckling_class_a { 1.0 } else { 2.5 });
+     let mut series = vec![series_a, series_b];
+     series.push(Series::Polyline { id: "euler".into(), label: loc("Euler hyperbola 1/λ̄²", "Euler-Hyperbel 1/λ̄²"), points: curves::sample(|l| 1.0 / (l * l), 1.0, LAMBDA_MAX, SAMPLES).into_iter().map(p).collect(), style: stroke(Tone::Neutral, 1.0, Dash::Dashed) });
+     Some(Diagram2d {
+@@ -222,7 +223,7 @@ fn interaction(c: &Ctx) -> Option<Diagram2d> {
+     let haz_o = part_1_1::props(c.section, &EffCtx { local: false, haz_rho: Some(c.alloy.rho_o_haz), ..c.base() });
+     let haz_u = part_1_1::props(c.section, &EffCtx { local: false, haz_rho: Some(c.alloy.rho_u_haz), ..c.base() });
+     let (g1, g2) = (c.params.gamma_m1, c.params.gamma_m2);
+-    let n_t = (haz_o.a * fo / g1).min((if has_haz { haz_u.a } else { 0.9 * gross.a }) * c.alloy.f_u_pa / g2) / 1.0e3;
++    let n_t = (haz_o.a * fo / g1).min((if has_haz { haz_u.a } else { part_1_1::net_section_factor() * gross.a }) * c.alloy.f_u_pa / g2) / 1.0e3;
+     let n_c = eff_o.a * fo / g1 / 1.0e3;
+     if n_t <= 0.0 || n_c <= 0.0 || m_rd <= 0.0 {
+         return None;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
+index c358cf8..be908e3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔮️oracles/🐍️.py
+@@ -6,6 +6,7 @@ Reads {"scene", "diagrams", "sections", "fatigue", "fires", "shells", "connectio
+ 
+ import json
+ import math
++import pathlib
+ import sys
+ 
+ try:
+@@ -13,12 +14,19 @@ try:
+ except ImportError:
+     Polygon = None
+ 
+-BUCKLING = {"chi-A": (0.20, 0.10), "chi-B": (0.32, 0.0), "chi-lt-12": (0.10, 0.6), "chi-lt-34": (0.20, 0.4)}
+-RHO = {
+-    "A": {(False, False): (32.0, 220.0, 22.0), (False, True): (29.0, 198.0, 18.0), (True, False): (10.0, 24.0, 6.0), (True, True): (9.0, 20.0, 5.0)},
+-    "B": {(False, False): (29.0, 198.0, 18.0), (False, True): (25.0, 150.0, 15.0), (True, False): (9.0, 20.0, 5.0), (True, True): (8.0, 16.0, 4.0)},
+-}
+-CLASS_LIMITS = {"A": {(False, False): (11, 16, 22), (False, True): (9, 13, 18), (True, False): (3, 4.5, 6), (True, True): (2.5, 4, 5)}, "B": {(False, False): (13, 16.5, 18), (False, True): (10, 13.5, 15), (True, False): (3.5, 4.5, 5), (True, True): (3, 3.5, 4)}}
++
++def registry():
++    """🔖️ Recommended value of every `ndp.en1999.*` row by its key."""
++    root = next(p for p in pathlib.Path(__file__).resolve().parents if (p / "⚖️compliance" / "📜️annex-and-tables").is_dir())
++    entries = json.loads((root / "⚖️compliance" / "📜️annex-and-tables" / "🔖️ndp" / "🔣️.json").read_text(encoding="utf-8"))["entries"]
++    return {e["id"].removeprefix("ndp.en1999."): e["recommended"] for e in entries if e["id"].startswith("ndp.en1999.")}
++
++
++ROW = registry()
++BUCKLING = {name: (ROW[f"{key}.alpha"], ROW[f"{key}.lambda-0"]) for name, key in (("chi-A", "buckling-curve.a"), ("chi-B", "buckling-curve.b"), ("chi-lt-12", "ltb-curve.class-1-2"), ("chi-lt-34", "ltb-curve.class-3-4"))}
++PLATES = [(cls, outstand, welded, f"{cls.lower()}.{'outstand' if outstand else 'internal'}.{'welded' if welded else 'unwelded'}") for cls in "AB" for outstand in (False, True) for welded in (False, True)]
++CLASS_LIMITS = {cls: {(o, w): tuple(ROW[f"class-limit.{key}.beta-{i}"] for i in (1, 2, 3)) for c, o, w, key in PLATES if c == cls} for cls in "AB"}
++RHO = {cls: {(o, w): (ROW[f"local-buckling.{key}.c1"], ROW[f"local-buckling.{key}.c2"], ROW[f"class-limit.{key}.beta-3"]) for c, o, w, key in PLATES if c == cls} for cls in "AB"}
+ N_C, N_D, N_L = 2.0e6, 5.0e6, 1.0e8
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 7c283f7..708b1d7 100755
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -209,18 +209,17 @@ def behaves_outstand(el):
+     return el["outstand"] and not (ts > 0 and ts >= el["thickness"] and d >= 5 * ts)
+ 
+ 
++def plate_rows(table, a, outstand, welded, columns):
++    """🔖️ Registry numbers of the buckling class, support and weld state of a plate in `class-limit` (Table 6.2) or `local-buckling` (Table 6.3)."""
++    return tuple(ndp(f"{table}.{'a' if a else 'b'}.{'outstand' if outstand else 'internal'}.{'welded' if welded else 'unwelded'}.{column}") for column in columns)
++
++
+ def limits(a, outstand, welded):
+-    if a:
+-        return {(False, False): (11, 16, 22), (False, True): (9, 13, 18), (True, False): (3, 4.5, 6), (True, True): (2.5, 4, 5)}[(outstand, welded)]
+-    return {(False, False): (13, 16.5, 18), (False, True): (10, 13.5, 15), (True, False): (3.5, 4.5, 5), (True, True): (3, 3.5, 4)}[(outstand, welded)]
++    return plate_rows("class-limit", a, outstand, welded, ("beta-1", "beta-2", "beta-3"))
+ 
+ 
+ def consts(a, outstand, welded):
+-    if a and not welded:
+-        return (10, 24) if outstand else (32, 220)
+-    if (a and welded) or ((not a) and not welded):
+-        return (9, 20) if outstand else (29, 198)
+-    return (8, 16) if outstand else (25, 150)
++    return plate_rows("local-buckling", a, outstand, welded, ("c1", "c2"))
+ 
+ 
+ def rho_c(b_eps, a, outstand, welded):
+@@ -507,8 +506,17 @@ def ratio(x, r):
+     return min(abs(x) / r, 1e6)
+ 
+ 
++def curve(name):
++    """📉️ (alpha, lambda_0) of a buckling curve of the registry."""
++    return ndp(f"{name}.alpha"), ndp(f"{name}.lambda-0")
++
++
++def buckling_curve(a):
++    return curve("buckling-curve.a" if a else "buckling-curve.b")
++
++
+ def ltb_curve(c):
+-    return (0.10, 0.6) if c <= 2 else (0.20, 0.4)
++    return curve("ltb-curve.class-1-2" if c <= 2 else "ltb-curve.class-3-4")
+ 
+ 
+ def shape_factor(c, wpl, wel, b_eps, lim):
+@@ -563,7 +571,7 @@ def member_checks(member, s, mat, annex, out, positions=()):
+             lim = limits(a, behaves_outstand(el), el["welded"])
+             lib[f"en1999.6.1.4.class.{member['id']}.{el['id']}"] = max(lib.get(f"en1999.6.1.4.class.{member['id']}.{el['id']}", -1e18), b_eps / lim[2])
+         nt_yield = haz_o["a"] * fo / GM1
+-        nt_ult = (haz_u["a"] if has_haz else 0.9 * gross["a"]) * fu / GM2
++        nt_ult = (haz_u["a"] if has_haz else ndp("net-section.factor") * gross["a"]) * fu / GM2
+         nt_rd = min(nt_yield, nt_ult)
+         nc_rd = eff_o["a"] * fo / GM1
+         nabs, nrd = (n, nt_rd) if n >= 0 else (-n, nc_rd)
+@@ -574,7 +582,7 @@ def member_checks(member, s, mat, annex, out, positions=()):
+             gb, glim = 3 * math.sqrt(d / t) / math.sqrt(250e6 / fo), limits(a, False, False)
+         else:
+             cand = [(elem_beta_eps(e, fo, eta), limits(a, behaves_outstand(e), e["welded"])) for e in s.get("elements", [])]
+-            gb, glim = max(cand, key=lambda x: x[0] / x[1][2]) if cand else (0.0, (11, 16, 22))
++            gb, glim = max(cand, key=lambda x: x[0] / x[1][2]) if cand else (0.0, (math.inf,) * 3)
+         al_y = 1.0 if has_haz else shape_factor(klass, wpl_y, gross["wy"], gb, glim)
+         al_z = 1.0 if has_haz else shape_factor(klass, wpl_z, gross["wz"], gb, glim)
+         wy = eff_o["wy"] if has_haz else (loc_p["wy"] if klass == 4 else gross["wy"])
+@@ -628,7 +636,7 @@ def member_checks(member, s, mat, annex, out, positions=()):
+         llt = member["ltbLength"] if member["ltbLength"] > 0 else member["length"]
+         aloc = loc_p["a"]
+         k0 = eff_o["a"] / aloc if has_haz and aloc > 0 else 1.0
+-        alpha, l0 = (0.20, 0.10) if a else (0.32, 0.0)
++        alpha, l0 = buckling_curve(a)
+         nc = max(-n, 0.0)
+ 
+         def omega(kc, L):
+@@ -655,7 +663,7 @@ def member_checks(member, s, mat, annex, out, positions=()):
+         else:
+             ncrt = math.inf
+         lam_t = math.sqrt(aloc * fo / ncrt) if math.isfinite(ncrt) and ncrt > 0 else 0.0
+-        nbt = kappa(k0, lam_t) * chi_ap(lam_t, 0.20 if a else 0.32, 0.20) * aloc * fo / GM1
++        nbt = kappa(k0, lam_t) * chi_ap(lam_t, buckling_curve(a)[0], ndp("torsional-curve.lambda-0")) * aloc * fo / GM1
+         put("en1999.6.3.1.tb", ratio(nc, nbt))
+         if member["restrainedLtb"] or llt <= 0 or geo["iz"] <= 0:
+             mcr = math.inf
+@@ -745,7 +753,7 @@ def slice_props(rings, n=4000):
+ 
+ def free_effective(s, rings, p, fo, a, eta):
+     """🔷️ Strip model: every edge naming a plate element is classified with its length as b; a class-4 edge loses (1-rho)*b*t at its midpoint."""
+-    klass, gov, lim_gov = 1, 0.0, 22.0
++    klass, gov, lim_gov = 1, 0.0, math.inf
+     lost = sy = sz = iy_l = iz_l = 0.0
+     els = {e["id"]: e for e in s.get("elements", [])}
+     for r in rings.values():
+@@ -804,7 +812,7 @@ def free_member_checks(member, s, mat, annex, vertices, out):
+         smax, smin = max(s1, s2), min(s1, s2)
+         eta = eta_of(smin / smax) if smax > 0 else 1.0
+         fe = free_effective(s, rings, p, fo, a, eta)
+-        nt_rd = min(p["a"] * fo / GM1, 0.9 * p["a"] * fu / GM2)
++        nt_rd = min(p["a"] * fo / GM1, ndp("net-section.factor") * p["a"] * fu / GM2)
+         nc_rd = fe["a"] * fo / GM1
+         nabs, nrd = (n, nt_rd) if n >= 0 else (-n, nc_rd)
+         put("en1999.6.2.3.n", nabs / nrd if nrd else 0.0)
+@@ -813,7 +821,7 @@ def free_member_checks(member, s, mat, annex, vertices, out):
+         put("en1999.6.2.5.mz", abs(mz) / (w_z * fo / GM1) if w_z else 0.0)
+         k = {"continuous": 0.7, "cantilever": 2.0}.get(member.get("support", "simplySupported"), 1.0)
+         pick = lambda l: l if l > 0 else k * member["length"]
+-        alpha, l0 = (0.20, 0.10) if a else (0.32, 0.0)
++        alpha, l0 = buckling_curve(a)
+         nc = max(-n, 0.0)
+ 
+         def omega(kc, L):
+@@ -902,7 +910,8 @@ def ic_group(rows, per_row, p1, p2, V, e, mu, exponent):
+ 
+ 
+ def filler_fw(f, parent_fu):
+-    return {"4043": 190e6, "alsi5": 190e6, "5356": 240e6, "almg5": 240e6, "5183": 270e6}.get(f.lower(), min(parent_fu, 190e6))
++    grade = {"4043": "4043", "alsi5": "4043", "5356": "5356", "almg5": "5356", "5183": "5183"}.get(f.lower())
++    return ndp(f"filler.{grade}.f-w") if grade else min(parent_fu, ndp("filler.4043.f-w"))
+ 
+ 
+ def net_width_paths(width, d0, lines, gauge, stagger):
+@@ -946,10 +955,10 @@ def connection_checks(c, mat, member, annex, out):
+             d = b["diameter"]
+             npin = max(b["rows"] * b["boltsPerRow"], 1)
+             fed = math.hypot(V, abs(n)) / npin
+-            fvrd = 0.6 * fup * math.pi / 4 * d * d / GM2
+-            fbrd = 1.5 * b["plateThickness"] * d * al["fo"] / GM1
++            fvrd = ndp("pin.shear-factor") * fup * math.pi / 4 * d * d / GM2
++            fbrd = ndp("pin.bearing-factor") * b["plateThickness"] * d * al["fo"] / GM1
+             med = fed * b["plateThickness"] / 8
+-            mrd = 1.5 * math.pi * d ** 3 / 32 * 0.8 * fup / GM2
++            mrd = ndp("pin.bending-factor") * math.pi * d ** 3 / 32 * 0.8 * fup / GM2
+             uv, um = 0.5 * fed / max(fvrd, 1e-9), med / max(mrd, 1e-9)
+             put("en1999.8.5.pin.shear", uv)
+             put("en1999.8.5.pin.bearing", fed / max(fbrd, 1e-9))
+@@ -959,18 +968,14 @@ def connection_checks(c, mat, member, annex, out):
+             grade = b["material"].lower()
+             nb = max(b["rows"] * b["boltsPerRow"], 1)
+             lj = max(b["rows"] - 1, 0) * b["pitch"]
+-            blf = 1.0 if lj <= 15 * b["diameter"] else min(1.0, max(0.75, 1 - (lj - 15 * b["diameter"]) / (200 * b["diameter"])))
++            start = ndp("long-joint.start") * b["diameter"]
++            blf = 1.0 if lj <= start else min(1.0, max(ndp("long-joint.minimum"), 1 - (lj - start) / (ndp("long-joint.divisor") * b["diameter"])))
+             d = b["diameter"]
+             d0 = d0_of(d)
+             fub = FU[grade]
+-            if grade.startswith("rivet-"):
+-                fv = 0.6 * fub * math.pi / 4 * d0 ** 2 / GM2 * blf
+-            else:
+-                fv = (0.5 if grade == "10.9" else 0.6) * fub * stress_area(d) / GM2 * blf
+-            ab = max(0.0, min(b["edgeDistance"] / (3 * d0), b["pitch"] / (3 * d0) - 0.25, fub / al["fu"], 1.0))
+-            k1 = max(0.0, min(2.8 * b["edgeDistance"] / d0 - 1.7, 2.5))
+-            fb = k1 * ab * al["fu"] * d * b["plateThickness"] / GM2
+-            ft = 0.9 * fub * stress_area(d) / GM2
++            fv = bolt_shear(grade, d, GM2) * blf
++            fb = bolt_bearing(b["edgeDistance"], b["pitch"], b["edgeDistance"], d, b["plateThickness"], al["fu"], fub, GM2)
++            ft = bolt_tension(grade, d, GM2)
+             cnt, arm = (b["rows"], b["pitch"]) if b["rows"] > 1 else (b["boltsPerRow"], b["gauge"])
+             per = nb / max(cnt, 1)
+             z2 = sum((i - (cnt - 1) / 2) ** 2 * arm * arm for i in range(cnt)) * per
+@@ -982,8 +987,8 @@ def connection_checks(c, mat, member, annex, out):
+             put("en1999.8.5.bolt", fved / max(frd, 1e-9))
+             if not grade.startswith("rivet-"):
+                 put("en1999.8.5.tension", fted / max(ft, 1e-9))
+-                put("en1999.8.5.vt", fved / max(frd, 1e-9) + fted / (1.4 * max(ft, 1e-9)))
+-                bp = 0.6 * math.pi * 1.5 * d * b["plateThickness"] * al["fu"] / GM2
++                put("en1999.8.5.vt", fved / max(frd, 1e-9) + fted / (ndp("bolt.shear-tension-factor") * max(ft, 1e-9)))
++                bp = ndp("bolt.punching-factor") * math.pi * ndp("bolt.mean-diameter-ratio") * d * b["plateThickness"] * al["fu"] / GM2
+                 put("en1999.8.5.punch", fted / max(bp, 1e-9))
+             put("en1999.8.5.pitch", ndp("table-8-2.p1-over-d0") * d0 / max(b["pitch"], 1e-9))
+             put("en1999.8.5.edge", ndp("table-8-2.e-min-over-d0") * d0 / max(b["edgeDistance"], 1e-9))
+@@ -999,7 +1004,7 @@ def connection_checks(c, mat, member, annex, out):
+             lines = b["boltsPerRow"]
+             plate_w = max(lines - 1, 0) * b["gauge"] + 2 * b["edgeDistance"]
+             net_w = net_width_paths(plate_w, d0, lines, b["gauge"], c.get("holeStagger", 0.0))
+-            n_rd = min(plate_w * b["plateThickness"] * al["fo"] / GM1, 0.9 * net_w * b["plateThickness"] * al["fu"] / GM2)
++            n_rd = min(plate_w * b["plateThickness"] * al["fo"] / GM1, ndp("net-section.factor") * net_w * b["plateThickness"] * al["fu"] / GM2)
+             put("en1999.8.5.net", V / max(n_rd, 1e-9))
+         if kind in ("welded", "combined"):
+             pt = max(b["plateThickness"], w["throat"] / 0.7)
+@@ -1010,7 +1015,7 @@ def connection_checks(c, mat, member, annex, out):
+             L = max(w["length"], 1e-9)
+             fed = math.hypot(abs(n) / L + 6 * M / (L * L), V / L)
+             put("en1999.8.6.weld", fed / max(min(metal, haz), 1e-9))
+-            put("en1999.8.6.length", max(8 * w["throat"], 0.04) / L)
++            put("en1999.8.6.length", max(ndp("weld.min-length-per-throat") * w["throat"], ndp("weld.min-length")) / L)
+             ag = b["plateThickness"] * L
+             strips = 2 * max(haz_width(pt), w["hazExtent"]) * b["plateThickness"]
+             ahaz = {"longitudinal": min(strips, ag), "transverse": ag}[w["direction"]]
+@@ -1133,7 +1138,7 @@ def fire_combo_checks(f, member, s, mat, out, ins, e):
+         sc = math.sqrt(k / ke)
+         kk = {"continuous": 0.7, "cantilever": 2.0}.get(member.get("support", "simplySupported"), 1.0)
+         pick = lambda l: l if l > 0 else kk * member["length"]
+-        alpha, l0 = (0.20, 0.10) if a else (0.32, 0.0)
++        alpha, l0 = buckling_curve(a)
+         chi = min(chi_ap(lam_bar(pick(member["bucklingLengthY"]), geo["iy"], loc_p["a"], fo) * sc, alpha, l0),
+                   chi_ap(lam_bar(pick(member["bucklingLengthZ"]), geo["iz"], loc_p["a"], fo) * sc, alpha, l0))
+         my_r = eff["wy"] * k * fo / GMFI * rmy
+@@ -1355,7 +1360,7 @@ def stiffener_checks(stiffeners, members, sections, materials, out):
+         lw = 0.35 * (hw / tw) * math.sqrt(fo / E) * math.sqrt(5.34 / kt)
+         rho_v = 1.0 if lw <= 0.83 else 0.83 / lw
+         n_ed = max(max(0.0, abs(e[2]) - rho_v * hw * tw * fo / (math.sqrt(3.0) * GM1)) + abs(e[6]) for _, e in combos)
+-        alpha, lam0 = (0.20, 0.10) if al["a"] else (0.32, 0.0)
++        alpha, lam0 = buckling_curve(al["a"])
+         chi = chi_ap(lam_bar(k["length"] * hw, inertia, area, fo), alpha, lam0)
+         out.append({"id": f"en1999.6.7.6.web-strength.{st['id']}", "utilization": n_ed / (chi * area * fo / GM1)})
+ 
+@@ -1480,13 +1485,7 @@ def shell_checks(sl, mat, out):
+         lib[key] = max(lib.get(key, -1e18), u)
+ 
+     w = L / math.sqrt(r * t)
+-    if w < 1.7:
+-        cx = max(1.36 - 1.83 / w + 2.07 / w ** 2, 0.1)
+-    elif w <= 0.5 * r / t:
+-        cx = 1.0
+-    else:
+-        cx = max(1 + 0.2 * (1 - 2 * w / (r / t)), 0.6)
+-    sx_cr = 0.605 * E * cx * t / r
++    sx_cr = sigma_x_cr(r, t, L)
+     st_cr = 0.92 * E * (t / r) / w
+     tau_cr = 0.75 * E * (t / r) / math.sqrt(w)
+     dw = math.sqrt(r / t) * t / {"A": 40.0, "C": 16.0}.get(sl["fabricationClass"], 25.0)
+@@ -1582,18 +1581,19 @@ def patch_rd(hw, tw, bf, tf, ss, a_sp, fo):
+ def bolt_shear(grade, d, gm2):
+     f = FU[grade.lower()]
+     if grade.lower().startswith("rivet-"):
+-        return 0.6 * f * math.pi / 4 * d0_of(d) ** 2 / gm2
+-    return (0.5 if grade == "10.9" else 0.6) * f * stress_area(d) / gm2
++        return ndp("bolt.alpha-v") * f * math.pi / 4 * d0_of(d) ** 2 / gm2
++    return ndp("bolt.alpha-v-10-9" if grade == "10.9" else "bolt.alpha-v") * f * stress_area(d) / gm2
+ 
+ 
+ def bolt_bearing(e1, p1, e2, d, t, fu, fub, gm2):
+     d0 = d0_of(d)
+-    ab = max(0.0, min(e1 / (3 * d0), p1 / (3 * d0) - 0.25, fub / fu, 1.0))
+-    return max(0.0, min(2.8 * e2 / d0 - 1.7, 2.5)) * ab * fu * d * t / gm2
++    divisor = ndp("bolt.alpha-b-divisor")
++    ab = max(0.0, min(e1 / (divisor * d0), p1 / (divisor * d0) - ndp("bolt.alpha-b-offset"), fub / fu, 1.0))
++    return max(0.0, min(ndp("bolt.k1-slope") * e2 / d0 - ndp("bolt.k1-offset"), ndp("bolt.k1-max"))) * ab * fu * d * t / gm2
+ 
+ 
+ def bolt_tension(grade, d, gm2):
+-    return 0.9 * FU[grade.lower()] * stress_area(d) / gm2
++    return ndp("bolt.k2") * FU[grade.lower()] * stress_area(d) / gm2
+ 
+ 
+ def sn_corner_d(dc, m1):
+@@ -1611,7 +1611,7 @@ def damage_block(ds, n, dc, m1, m2, gff, gmf):
+ 
+ def sigma_x_cr(r, t, L):
+     w = L / math.sqrt(r * t)
+-    cx = max(1.36 - 1.83 / w + 2.07 / w ** 2, 0.1) if w < 1.7 else 1.0 if w <= 0.5 * r / t else max(1 + 0.2 * (1 - 2 * w / (r / t)), 0.6)
++    cx = max(1.36 - 1.83 / w + 2.07 / w ** 2, 0.1) if w < ndp("shell-regime.short") else 1.0 if w <= ndp("shell-regime.long-per-r-over-t") * r / t else max(1 + 0.2 * (1 - 2 * w / (r / t)), 0.6)
+     return 0.605 * E * cx * t / r
+ 
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🎯️third-party-crosscheck/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🎯️third-party-crosscheck/🐍️.py
+index a8acada..a208fae 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🎯️third-party-crosscheck/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🎯️third-party-crosscheck/🐍️.py
+@@ -102,7 +102,7 @@ def axial_shell_constant(nu: float = 0.3) -> list[dict]:
+     symbolic = sympy.simplify(sympy.minimum(dd * k ** 2 + ee * tt / (rr ** 2 * k ** 2), k, sympy.Interval.open(0, sympy.oo)))
+     exact = float(symbolic.subs({dd: d, ee: E, tt: t, rr: r}))
+     rows.append(close("A-70 closed minimum 2 sqrt(D E t)/r (sympy)", found.fun, exact, 1e-9))
+-    length = 0.6 * math.sqrt(r * t) * 1.7 * 5
++    length = 0.6 * math.sqrt(r * t) * ORACLE.ndp("shell-regime.short") * 5
+     rows.append(close("A-70 sigma_x,cr of the oracle in the plateau range", ORACLE.sigma_x_cr(r, t, length), found.fun / t, 1e-3))
+     return rows
+ 
+@@ -128,15 +128,16 @@ def haz_shell_buckling() -> list[dict]:
+ def shell_regimes() -> list[dict]:
+     rows = []
+     short_limit = optimize.brentq(lambda w: 1.36 - 1.83 / w + 2.07 / w ** 2 - 1.0, 1.0, 3.0)
+-    rows.append(close("A-71 short-medium boundary w = 1.7 as the root of C_x = 1", 1.7, short_limit, 1e-3))
++    short, long = ORACLE.ndp("shell-regime.short"), ORACLE.ndp("shell-regime.long-per-r-over-t")
++    rows.append(close(f"A-71 short-medium boundary w = {short} as the root of C_x = 1", short, short_limit, 1e-3))
+     for ratio in (50.0, 200.0, 800.0):
+         long_limit = optimize.brentq(lambda w: 1 + 0.2 * (1 - 2 * w / ratio) - 1.0, 1.0, ratio)
+-        rows.append(close(f"A-71 medium-long boundary w = 0.5 r/t at r/t = {ratio:.0f}", 0.5 * ratio, long_limit, 1e-9))
++        rows.append(close(f"A-71 medium-long boundary w = {long} r/t at r/t = {ratio:.0f}", long * ratio, long_limit, 1e-9))
+     radius, thickness = 1.0, 0.004
+     for factor, label in ((0.5, "short"), (10.0, "medium"), (0.75 * radius / thickness, "long")):
+         length = factor * math.sqrt(radius * thickness)
+         w = length / math.sqrt(radius * thickness)
+-        cx = 1.36 - 1.83 / w + 2.07 / w ** 2 if w < 1.7 else 1.0 if w <= 0.5 * radius / thickness else max(1 + 0.2 * (1 - 2 * w / (radius / thickness)), 0.6)
++        cx = 1.36 - 1.83 / w + 2.07 / w ** 2 if w < short else 1.0 if w <= long * radius / thickness else max(1 + 0.2 * (1 - 2 * w / (radius / thickness)), 0.6)
+         rows.append(close(f"A-71 sigma_x,cr regime {label}", ORACLE.sigma_x_cr(radius, thickness, length), 0.605 * E * max(cx, 0.1) * thickness / radius, 1e-12))
+     return rows
+ 
+@@ -214,7 +215,7 @@ def member_haz() -> list[dict]:
+     for buckling in (0.5, 1.0):
+         for label, inertia, key in (("y", iy, "en1999.6.3.1.fb"), ("z", iz, "en1999.6.3.1.fb.z")):
+             lam = math.sqrt(area * FO / (math.pi ** 2 * E * inertia / buckling ** 2))
+-            chi = chi_ayrton_perry(lam, 0.20, 0.10)
++            chi = chi_ayrton_perry(lam, *ORACLE.buckling_curve(True))
+             kappa = k0 + (1 - k0) * float(numpy.interp(lam, [0.2, 1.2], [0.0, 1.0]))
+             lengths = {"bucklingLengthY": buckling, "bucklingLengthZ": buckling, "bucklingLengthT": buckling}
+             nb = kappa * chi * area * FO / ORACLE.GM1
+@@ -242,7 +243,7 @@ def lateral_torsional() -> list[dict]:
+         closed = c1 * math.pi ** 2 * E * iz / length ** 2 * math.sqrt(warping / iz + length ** 2 * G * torsion / (math.pi ** 2 * E * iz))
+         rows.append(close(f"A-22 en1999.6.3.2.ltb M_cr L={length} brentq of the Vlasov determinant vs closed form", mcr_unit, closed, 1e-9))
+         lam = math.sqrt(shape * modulus_el * FO / mcr_unit)
+-        chi = chi_ayrton_perry(lam, 0.10, 0.6)
++        chi = chi_ayrton_perry(lam, *ORACLE.ltb_curve(1))
+         mb = chi * shape * modulus_el * FO / ORACLE.GM1
+         moment = 4.0e3
+         document = i_member_document(False, {"ltbLength": length, "c1": c1}, {"mYK": moment})
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index 73a3a3b..eca701d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -1,5 +1,6 @@
+ """🚦️ Independent EN 1999 document oracle for the check-outcome case: a committed snapshot (JSON on stdin or a path) to the utilisation of every check family of the spec-trace rows A-02 to A-80 (`--json`, default: `{"checks":[{"id","utilization"[,"status"]}]}`; `--self-check`: section constants against `sectionproperties`, the Ayrton-Perry root against `scipy.optimize.brentq`, the simple-beam deflection against PyNite). It wraps the second implementation `../⚖️compliance/🐍️.py` (class, resistances 6.2, buckling 6.3, patch loading, bolts, welds, fatigue, fire, sheeting, shells, deflection) and adds what that one does not report: the HAZ extent of each weld run (A-02, `en1999.6.1.6.haz.<run>`, reach over element width, status `warning` instead of `fail` above 1) and the welded-member buckling row (A-21, `en1999.6.3.1.haz.<member>`, the worst axis of the buckling rows with the HAZ factors kappa and omega_x). A run's `hazExtent` overrides the table of 6.1.6.3 in the strips as well. Written from EN 1999-1-1, not from the Rust."""
+ 
++import fnmatch
+ import importlib.util
+ import json
+ import math
+@@ -24,46 +25,82 @@ def _limit_rule():
+ LIMIT = _limit_rule()
+ 
+ WEB_STIFFENER = tuple("web-stiffener." + key for key in ("strip-factor", "inertia-factor-short", "inertia-factor-long", "aspect-limit", "buckling-length-factor"))
++CLASS = ("class-limit.*", "local-buckling.*")
++CURVE = ("buckling-curve.*",)
++REGIME = ("shell-regime.*",)
++BOLT_SHEAR = ("bolt.alpha-*", "bolt.k1-*", "long-joint.*")
+ CITES = {
+-    "1-2.fire": ("gamma-m-fi",),
++    "1-2.fire": ("gamma-m-fi", *CLASS),
++    "1-2.fire.buckling": ("gamma-m-fi", *CLASS, *CURVE),
++    "1-2.fire.ltb": ("gamma-m-fi", *CLASS, "ltb-curve.*"),
+     "1-3.fat": ("gamma-mf", "gamma-ff"),
+-    "1-4": ("gamma-m1",),
+-    "1-4.defl": ("deflection-ratio",),
+-    "1-4.local": ("gamma-m1",),
+-    "1-5.buckle": ("gamma-m1",),
+-    "1-5.int": ("gamma-m1",),
+-    "1-5.ring": ("gamma-m1",),
+-    "1-5.shear": ("gamma-m1",),
++    "1-4": ("gamma-m1", *CLASS),
++    "1-4.defl": ("deflection-ratio", *CLASS),
++    "1-4.local": ("gamma-m1", *CLASS),
++    "1-4.web-crippling": ("gamma-m1",),
++    "1-5.buckle": ("gamma-m1", *REGIME),
++    "1-5.int": ("gamma-m1", *REGIME),
++    "1-5.ring": ("gamma-m1", *REGIME),
++    "1-5.shear": ("gamma-m1", *REGIME),
+     "6": ("gamma-m1", "gamma-m2"),
++    "6.2.3.n": ("gamma-m1", "gamma-m2", *CLASS, "net-section.*"),
++    "6.2.5.m": ("gamma-m1", "gamma-m2", *CLASS),
++    "6.2.5.mz": ("gamma-m1", "gamma-m2", *CLASS),
++    "6.2.8.mv": ("gamma-m1", "gamma-m2", *CLASS),
++    "6.2.9.nm": ("gamma-m1", "gamma-m2", *CLASS, "net-section.*"),
++    "6.3.1": ("gamma-m1", "gamma-m2", *CLASS, *CURVE),
++    "6.3.1.tb": ("gamma-m1", "gamma-m2", *CLASS, *CURVE, "torsional-curve.*"),
++    "6.3.2.ltb": ("gamma-m1", "gamma-m2", *CLASS, "ltb-curve.*"),
++    "6.3.3.int": ("gamma-m1", "gamma-m2", *CLASS, *CURVE, "torsional-curve.*", "ltb-curve.*"),
+     "6.7.5.web": ("gamma-m1", "transverse-load.kf-base", "transverse-load.kf-slope", "transverse-load.fcr-factor", "transverse-load.chi-const", "transverse-load.m2-factor"),
+     "6.7.6.web-stiffness": ("gamma-m1", *WEB_STIFFENER),
+-    "6.7.6.web-strength": ("gamma-m1", *WEB_STIFFENER),
+-    "7.2.defl": ("deflection-ratio",),
+-    "7.2.defl-qp": ("deflection-ratio",),
+-    "7.2.sls-freq": ("stress-ratio",),
+-    "7.2.stress": ("stress-ratio",),
++    "6.7.6.web-strength": ("gamma-m1", *WEB_STIFFENER, *CURVE),
++    "7.2.defl": ("deflection-ratio", *CLASS),
++    "7.2.defl-qp": ("deflection-ratio", *CLASS),
++    "7.2.sls-freq": ("stress-ratio", *CLASS),
++    "7.2.stress": ("stress-ratio", *CLASS),
+     "8": ("gamma-m2",),
++    "8.5.bolt": ("gamma-m2", *BOLT_SHEAR),
+     "8.5.edge": ("table-8-2.e-min-over-d0",),
+     "8.5.emax": ("table-8-2.e-max-offset", "table-8-2.e-max-per-t"),
+     "8.5.gauge": ("table-8-2.p2-over-d0",),
+-    "8.5.net": ("gamma-m1", "gamma-m2"),
++    "8.5.net": ("gamma-m1", "gamma-m2", "net-section.*"),
++    "8.5.pin.bearing": ("gamma-m1", "pin.bearing-factor"),
++    "8.5.pin.bend": ("gamma-m2", "pin.bending-factor"),
++    "8.5.pin.int": ("gamma-m2", "pin.bending-factor", "pin.shear-factor"),
++    "8.5.pin.shear": ("gamma-m2", "pin.shear-factor"),
+     "8.5.pitch": ("table-8-2.p1-over-d0",),
+     "8.5.pmax": ("table-8-2.p1-max", "table-8-2.p1-max-per-t"),
+-    "8.6.length": ("gamma-m1", "gamma-m2", "gamma-mw"),
+-    "8.6.weld": ("gamma-m1", "gamma-m2", "gamma-mw"),
++    "8.5.punch": ("gamma-m2", "bolt.punching-factor", "bolt.mean-diameter-ratio"),
++    "8.5.tension": ("gamma-m2", "bolt.k2"),
++    "8.5.vt": ("gamma-m2", *BOLT_SHEAR, "bolt.k2", "bolt.shear-tension-factor"),
++    "8.6.length": ("weld.*",),
++    "8.6.weld": ("gamma-m1", "gamma-m2", "gamma-mw", "filler.*"),
+ }
+ UNKNOWN_ALLOY = "en1999.3.2.alloy."
+-COMBINED = {"1-4", "1-5.buckle", "1-5.int", "1-5.ring", "1-5.shear", "6", "6.7.6.web-strength", "8", "8.5.net", "8.6.weld"}
++UNCOMBINED = {"1-2.fire", "1-2.fire.buckling", "1-2.fire.ltb", "1-3.fat", "1-4.defl", "1-4.local", "1-4.web-crippling", "6.7.5.web", "6.7.6.web-stiffness", "7.2.defl", "7.2.defl-qp", "7.2.sls-freq", "7.2.stress", "8.5.edge", "8.5.emax", "8.5.gauge", "8.5.pitch", "8.5.pmax", "8.6.length"}
+ 
+ 
+-def cites(check_id):
+-    """🔖️ Registry ids the family of `check_id` rests on, by the longest matching key of `CITES`; the factors, ratios and constants a check always uses, not the tables it reads for one document only. The families in `COMBINED` use the effects of an ultimate limit state combination and also rest on gamma_G."""
++def family_rows(name, registry):
++    """🔖️ Registry ids of one entry of `CITES`; a pattern stands for every row of a table."""
++    return sorted(fnmatch.filter(registry, "ndp.en1999." + name)) if "*" in name else ["ndp.en1999." + name]
++
++
++def cites(check_id, registry):
++    """🔖️ Registry ids the family of `check_id` rests on, by the longest matching key of `CITES`: the factors, ratios and constants a check always uses. Of a table it reads for one document only (class limits, curves, fillers) every row counts, which is on the safe side and exact while the rows of a table share one status (`mixed_tables`). Every family outside `UNCOMBINED` uses the effects of an ultimate limit state combination and also rests on gamma_G."""
+     tail = check_id.removeprefix("en1999.")
+     keys = [key for key in CITES if tail == key or tail.startswith(key + ".")]
+     if not keys:
+         return []
+     key = max(keys, key=len)
+-    return ["ndp.en1999." + name for name in (*CITES[key], *(("gamma-g",) if key in COMBINED else ()))]
++    return [row for name in (*CITES[key], *(() if key in UNCOMBINED else ("gamma-g",))) for row in family_rows(name, registry)]
++
++
++def mixed_tables(registry):
++    """🔖️ The patterns of `CITES` without a row or with rows of different status, for which `cites` would no longer be exact."""
++    patterns = {name for names in CITES.values() for name in names if "*" in name}
++    states = {name: {json.dumps([registry[row]["status"], registry[row].get("annexStatus")]) for row in family_rows(name, registry)} for name in patterns}
++    return sorted(name for name, found in states.items() if len(found) != 1)
+ 
+ 
+ DESCRIPTIVE = ("en1999.1-5.regime.", "en1999.6.1.4.class.", "en1999.1-4.local.", "en1999.1-2.fire.theta-cr.")
+@@ -78,7 +115,7 @@ def verdict(check_id, utilisation, registry, annex):
+         return "unverifiedBasis"
+     if check_id.startswith(UNKNOWN_ALLOY) or not LIMIT.within_limit(utilisation):
+         return "fail"
+-    return rested(utilisation, cites(check_id), registry, annex)
++    return rested(utilisation, cites(check_id, registry), registry, annex)
+ 
+ 
+ def rested(utilisation, names, registry, annex):
+@@ -301,6 +338,7 @@ def self_check():
+     broken = broken_promises()
+     assert not broken, broken
+     module = base()
++    assert not mixed_tables(module.NDP), mixed_tables(module.NDP)
+     s = dict(kind="extrudedI", height=0.14, width=0.07, flangeThickness=0.01, webThickness=0.008, outerDiameter=0.0, elements=[])
+     geo = module.geometry(s)
+     section = Section(i_section(d=0.14, b=0.07, t_f=0.01, t_w=0.008, r=0.0, n_r=1).create_mesh(mesh_sizes=[1e-5]))
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️free-outline-stability/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️free-outline-stability/🦀️.rs
+index 998c723..ad916a3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️free-outline-stability/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️free-outline-stability/🦀️.rs
+@@ -13,7 +13,7 @@ fn ratio(x: f64, r: f64) -> f64 {
+ pub struct FreeResistances { pub class: part_1_1::SectionClass, pub a_eff: f64, pub n_b_y: f64, pub n_b_z: f64, pub chi_z: f64, pub m_rd_y: f64, pub m_rd_z: f64, pub m_b_rd: f64, pub omega_lt: f64 }
+ 
+ /// 🌀️ Torsional and torsional-flexural buckling (§6.3.1.4: χ_T for λ̄_T = √(A_eff·f_o/N_cr), N_cr the smaller of N_cr,T and N_cr,TF; unverified curve of `torsional_curve`) and the member interaction (§6.3.3, Eq. 6.59 and 6.60 with the smaller of the flexural and torsional resistances) of one member on a free outline.
+-pub fn free_stability(member: &AluminiumMember, k: &FreeConstants, r: &FreeResistances, alloy: &part_1_1::AlloyProps, annex: AnnexChoice, params: &na_de::AnnexParams, gov: &GoverningEffects, gaps: &(String, String)) -> Vec<CheckResult> {
++pub fn free_stability(member: &AluminiumMember, k: &FreeConstants, r: &FreeResistances, alloy: &part_1_1::AlloyProps, annex: AnnexChoice, params: &na_de::AnnexParams, gov: &GoverningEffects, gaps: &(String, String), rows: &SharedRows) -> Vec<CheckResult> {
+     let gaps = k.gaps(gaps);
+     let complete = gaps.0.is_empty();
+     let (fo, g1) = (alloy.f_o_pa, params.gamma_m1);
+@@ -25,16 +25,20 @@ pub fn free_stability(member: &AluminiumMember, k: &FreeConstants, r: &FreeResis
+     let (l_y, l_z, l_t) = (pick(member.buckling_length_y), pick(member.buckling_length_z), pick(member.buckling_length_t));
+     let (n_cr_t, n_cr_tf) = stability::n_cr_tf(na_de::E_PA, na_de::G_PA, r.a_eff, &k.frames.near, k.it, k.iw, l_z, l_y, l_t);
+     let lam_t = (r.a_eff * fo / n_cr_tf.max(1e-18)).sqrt();
+-    let (alpha_t, lambda_0_t) = part_1_1::torsional_curve(alloy.buckling_class_a);
+-    let chi_t = part_1_1::chi_from_lambda(lam_t, alpha_t, lambda_0_t);
+-    let omega = if member.transverse_weld { part_1_1::omega_x(chi_t, alloy.rho_o_haz, member.transverse_weld_offset, l_t) } else { 1.0 };
++    let ((chi_t, omega), torsional) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        let (alpha_t, lambda_0_t) = part_1_1::torsional_curve(alloy.buckling_class_a);
++        let chi_t = part_1_1::chi_from_lambda(lam_t, alpha_t, lambda_0_t);
++        (chi_t, if member.transverse_weld { part_1_1::omega_x(chi_t, alloy.rho_o_haz, member.transverse_weld_offset, l_t) } else { 1.0 })
++    });
++    let rows = SharedRows { torsional, ..rows.clone() };
++    let factors = |id: &str| [gov.ndps.as_slice(), &rows.of(id, gov.n_ed >= 0.0)].concat();
+     let n_b_t = omega * chi_t * r.a_eff * fo / g1;
+     let nc = (-gov.n_ed).max(0.0);
+     let n_path = format!("members[id={}].actions[id={}].nK", member.id, gov.action_id);
+     let mut out = Vec::new();
+     let rem = leaf_remedies("members", &member.id, &member.actions, nc / n_b_t.max(1e-18), &label, "Reduce the compression force (torsional-flexural buckling)", "Druckkraft senken (Biegedrillknicken, Drillknicken)", &[("nK", gov.n_ed.min(0.0))]);
+     let text = format!("N_cr,T = {:.1} kN, N_cr,TF = {:.1} kN (shear centre offset y0 = {:.2} mm, z0 = {:.2} mm), λ̄_T = {lam_t:.4}, χ_T = {chi_t:.4}, N_b,T,Rd = {:.1} kN", n_cr_t.min(1.0e12) / 1e3, n_cr_tf.min(1.0e12) / 1e3, k.frames.near.y0 * 1e3, k.frames.near.z0 * 1e3, n_b_t / 1e3);
+-    out.push(partly_covered(utilization_builder(format!("en1999.6.3.1.tb.{}", member.id), "DIN EN 1999-1-1", clause("6.3.1.4"), SubjectRef::new(&member.id, format!("members[id={}].bucklingLengthT", member.id), label.clone()), loc("Torsional and torsional-flexural buckling N_b,T,Rd", "Drill- und Biegedrillknicken N_b,T,Rd"), q_force(nc), q_force(n_b_t), annex, &gov.ndps, loc(&format!("{text}{tag}{}", gaps.0), &format!("{text}{tag_de}{}", gaps.1)), rem), ratio(nc, n_b_t), complete).build());
++    out.push(partly_covered(utilization_builder(format!("en1999.6.3.1.tb.{}", member.id), "DIN EN 1999-1-1", clause("6.3.1.4"), SubjectRef::new(&member.id, format!("members[id={}].bucklingLengthT", member.id), label.clone()), loc("Torsional and torsional-flexural buckling N_b,T,Rd", "Drill- und Biegedrillknicken N_b,T,Rd"), q_force(nc), q_force(n_b_t), annex, &factors("en1999.6.3.1.tb"), loc(&format!("{text}{tag}{}", gaps.0), &format!("{text}{tag_de}{}", gaps.1)), rem), ratio(nc, n_b_t), complete).build());
+     let (n_y, n_z) = (r.n_b_y.min(n_b_t), r.n_b_z.min(n_b_t));
+     let (eta_c, gamma_c, xi_c) = part_1_1::member_interaction_exponents(r.class, r.chi_z);
+     let eq59 = ratio(nc, n_y).powf(eta_c) + ratio(gov.m_y_ed, r.omega_lt * r.m_rd_y).powf(gamma_c) + ratio(gov.m_z_ed, r.m_rd_z).powf(xi_c);
+@@ -43,7 +47,7 @@ pub fn free_stability(member: &AluminiumMember, k: &FreeConstants, r: &FreeResis
+     let rem = leaf_remedies("members", &member.id, &member.actions, u, &label, "Reduce the combined compression and bending demand", "Druck und Biegung gemeinsam senken", &[("nK", gov.n_ed.min(0.0)), ("mYK", gov.m_y_ed), ("mZK", gov.m_z_ed)]);
+     let text_en = format!("Eq. 6.59 = {eq59:.3}, Eq. 6.60 = {eq60:.3} with η_c = {eta_c:.2}, γ_c = {gamma_c:.2}, ξ_c = {xi_c:.2} (η_0, γ_0, ξ_0 unverified), N_b,Rd = min(flexural, N_b,T,Rd = {:.1} kN)", n_b_t / 1e3);
+     let text_de = format!("Gl. 6.59 = {eq59:.3}, Gl. 6.60 = {eq60:.3} mit η_c = {eta_c:.2}, γ_c = {gamma_c:.2}, ξ_c = {xi_c:.2} (η_0, γ_0, ξ_0 ungeprüft), N_b,Rd = min(Biegeknicken, N_b,T,Rd = {:.1} kN)", n_b_t / 1e3);
+-    out.push(partly_covered(utilization_builder(format!("en1999.6.3.3.int.{}", member.id), "DIN EN 1999-1-1", clause("6.3.3"), SubjectRef::new(&member.id, n_path, label), loc("Member interaction (6.59/6.60)", "Bauteilinteraktion (6.59/6.60)"), q_dim(u), q_dim(1.0), annex, &gov.ndps, loc(&format!("{text_en}{tag}{}", gaps.0), &format!("{text_de}{tag_de}{}", gaps.1)), rem), u, complete).build());
++    out.push(partly_covered(utilization_builder(format!("en1999.6.3.3.int.{}", member.id), "DIN EN 1999-1-1", clause("6.3.3"), SubjectRef::new(&member.id, n_path, label), loc("Member interaction (6.59/6.60)", "Bauteilinteraktion (6.59/6.60)"), q_dim(u), q_dim(1.0), annex, &factors("en1999.6.3.3.int"), loc(&format!("{text_en}{tag}{}", gaps.0), &format!("{text_de}{tag_de}{}", gaps.1)), rem), u, complete).build());
+     out
+ }
+ //#endregion 🔖️ComplianceHelpers
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs
+index 32936b5..d0db23e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs
+@@ -3,6 +3,7 @@
+ use crate::*;
+ use semio_s_artifact_norm_en1999_model::{AluminiumSection, PlateElement};
+ use semio_s_plugin_norm_mechanics as mechanics;
++use semio_s_plugin_norm_compliance::ndp_common;
+ use std::f64::consts::PI;
+ 
+ //#region 🔖️Alloys
+@@ -115,17 +116,37 @@ pub fn behaves_outstand(el: &PlateElement) -> bool { el.outstand && !stiffened_o
+ 
+ /// 🧭 β1, β2, β3 of Table 6.2 by buckling class, element support and weld state.
+ pub fn class_limits(class_a: bool, outstand: bool, welded: bool) -> [f64; 3] {
+-    match (class_a, outstand, welded) {
+-        (true, false, false) => [11.0, 16.0, 22.0],
+-        (true, false, true) => [9.0, 13.0, 18.0],
+-        (true, true, false) => [3.0, 4.5, 6.0],
+-        (true, true, true) => [2.5, 4.0, 5.0],
+-        (false, false, false) => [13.0, 16.5, 18.0],
+-        (false, false, true) => [10.0, 13.5, 15.0],
+-        (false, true, false) => [3.5, 4.5, 5.0],
+-        (false, true, true) => [3.0, 3.5, 4.0],
+-    }
+-}
++    CLASS_LIMIT_ROWS[plate_case(class_a, outstand, welded)].map(ndp_common)
++}
++
++/// 🔖 Registry rows of β1/ε, β2/ε and β3/ε of Table 6.2, indexed by [`plate_case`].
++const CLASS_LIMIT_ROWS: [[&str; 3]; 8] = [
++    ["ndp.en1999.class-limit.a.internal.unwelded.beta-1", "ndp.en1999.class-limit.a.internal.unwelded.beta-2", "ndp.en1999.class-limit.a.internal.unwelded.beta-3"],
++    ["ndp.en1999.class-limit.a.internal.welded.beta-1", "ndp.en1999.class-limit.a.internal.welded.beta-2", "ndp.en1999.class-limit.a.internal.welded.beta-3"],
++    ["ndp.en1999.class-limit.a.outstand.unwelded.beta-1", "ndp.en1999.class-limit.a.outstand.unwelded.beta-2", "ndp.en1999.class-limit.a.outstand.unwelded.beta-3"],
++    ["ndp.en1999.class-limit.a.outstand.welded.beta-1", "ndp.en1999.class-limit.a.outstand.welded.beta-2", "ndp.en1999.class-limit.a.outstand.welded.beta-3"],
++    ["ndp.en1999.class-limit.b.internal.unwelded.beta-1", "ndp.en1999.class-limit.b.internal.unwelded.beta-2", "ndp.en1999.class-limit.b.internal.unwelded.beta-3"],
++    ["ndp.en1999.class-limit.b.internal.welded.beta-1", "ndp.en1999.class-limit.b.internal.welded.beta-2", "ndp.en1999.class-limit.b.internal.welded.beta-3"],
++    ["ndp.en1999.class-limit.b.outstand.unwelded.beta-1", "ndp.en1999.class-limit.b.outstand.unwelded.beta-2", "ndp.en1999.class-limit.b.outstand.unwelded.beta-3"],
++    ["ndp.en1999.class-limit.b.outstand.welded.beta-1", "ndp.en1999.class-limit.b.outstand.welded.beta-2", "ndp.en1999.class-limit.b.outstand.welded.beta-3"],
++];
++
++/// 🔖 Registry rows of C1 and C2 of Table 6.3, indexed by [`plate_case`].
++const LOCAL_BUCKLING_ROWS: [[&str; 2]; 8] = [
++    ["ndp.en1999.local-buckling.a.internal.unwelded.c1", "ndp.en1999.local-buckling.a.internal.unwelded.c2"],
++    ["ndp.en1999.local-buckling.a.internal.welded.c1", "ndp.en1999.local-buckling.a.internal.welded.c2"],
++    ["ndp.en1999.local-buckling.a.outstand.unwelded.c1", "ndp.en1999.local-buckling.a.outstand.unwelded.c2"],
++    ["ndp.en1999.local-buckling.a.outstand.welded.c1", "ndp.en1999.local-buckling.a.outstand.welded.c2"],
++    ["ndp.en1999.local-buckling.b.internal.unwelded.c1", "ndp.en1999.local-buckling.b.internal.unwelded.c2"],
++    ["ndp.en1999.local-buckling.b.internal.welded.c1", "ndp.en1999.local-buckling.b.internal.welded.c2"],
++    ["ndp.en1999.local-buckling.b.outstand.unwelded.c1", "ndp.en1999.local-buckling.b.outstand.unwelded.c2"],
++    ["ndp.en1999.local-buckling.b.outstand.welded.c1", "ndp.en1999.local-buckling.b.outstand.welded.c2"],
++];
++
++fn plate_case(class_a: bool, outstand: bool, welded: bool) -> usize { 4 * usize::from(!class_a) + 2 * usize::from(outstand) + usize::from(welded) }
++
++/// 🕳️ Factor of the net-section fracture N_u,Rd = k·A_net·f_u/γ_M2 (EN 1999-1-1 6.2.3).
++pub fn net_section_factor() -> f64 { ndp_common("ndp.en1999.net-section.factor") }
+ 
+ /// 📈 η of an internal element under a stress gradient ψ (EN 1999-1-1 Table 6.2 note).
+ pub fn stress_gradient_eta(psi: f64) -> f64 {
+@@ -157,20 +178,13 @@ pub fn classify_element(element: &PlateElement, f_o_pa: f64, class_a: bool, eta:
+ 
+ /// 📉 C1, C2 of Table 6.3 for the local buckling reduction.
+ pub fn rho_constants(class_a: bool, outstand: bool, welded: bool) -> (f64, f64) {
+-    match (class_a, welded, outstand) {
+-        (true, false, false) => (32.0, 220.0),
+-        (true, false, true) => (10.0, 24.0),
+-        (true, true, false) | (false, false, false) => (29.0, 198.0),
+-        (true, true, true) | (false, false, true) => (9.0, 20.0),
+-        (false, true, false) => (25.0, 150.0),
+-        (false, true, true) => (8.0, 16.0),
+-    }
++    let [c1, c2] = LOCAL_BUCKLING_ROWS[plate_case(class_a, outstand, welded)].map(ndp_common);
++    (c1, c2)
+ }
+ 
+ /// 📉 ρ_c = C1/(β/ε) − C2/(β/ε)² for class 4 elements, else 1 (EN 1999-1-1 §6.1.5).
+ pub fn rho_c(beta_over_eps: f64, class_a: bool, outstand: bool, welded: bool) -> f64 {
+-    let limits = class_limits(class_a, outstand, welded);
+-    if beta_over_eps <= limits[2] { return 1.0; }
++    if beta_over_eps <= ndp_common(CLASS_LIMIT_ROWS[plate_case(class_a, outstand, welded)][2]) { return 1.0; }
+     let (c1, c2) = rho_constants(class_a, outstand, welded);
+     (c1 / beta_over_eps - c2 / (beta_over_eps * beta_over_eps)).clamp(0.0, 1.0)
+ }
+@@ -591,15 +605,19 @@ pub fn shape_factor(class: SectionClass, w_pl: f64, w_el: f64, beta_over_eps: f6
+ //#region 🔖️Stability
+ /// 📈 Buckling curve of Table 6.6: (α, λ̄0) for flexural buckling.
+ pub fn buckling_curve(class_a: bool) -> (f64, f64) {
+-    if class_a { (0.20, 0.10) } else { (0.32, 0.00) }
++    let (alpha, lambda_0) = if class_a { ("ndp.en1999.buckling-curve.a.alpha", "ndp.en1999.buckling-curve.a.lambda-0") } else { ("ndp.en1999.buckling-curve.b.alpha", "ndp.en1999.buckling-curve.b.lambda-0") };
++    (ndp_common(alpha), ndp_common(lambda_0))
+ }
+ 
+-/// 🌀 Torsional buckling curve: α of the buckling class and λ̄0 = 0.2.
+-pub fn torsional_curve(class_a: bool) -> (f64, f64) { (buckling_curve(class_a).0, 0.20) }
++/// 🌀 Torsional buckling curve: α of the buckling class and a λ̄0 of its own.
++pub fn torsional_curve(class_a: bool) -> (f64, f64) {
++    (ndp_common(if class_a { "ndp.en1999.buckling-curve.a.alpha" } else { "ndp.en1999.buckling-curve.b.alpha" }), ndp_common("ndp.en1999.torsional-curve.lambda-0"))
++}
+ 
+-/// 🌀 Lateral-torsional buckling curve of §6.3.2: class 1/2 (0.10, 0.6), class 3/4 (0.20, 0.4).
++/// 🌀 Lateral-torsional buckling curve of §6.3.2: (α, λ̄0) of the classes 1 and 2 or of the classes 3 and 4.
+ pub fn ltb_curve(class: SectionClass) -> (f64, f64) {
+-    if class <= SectionClass::Class2 { (0.10, 0.6) } else { (0.20, 0.4) }
++    let (alpha, lambda_0) = if class <= SectionClass::Class2 { ("ndp.en1999.ltb-curve.class-1-2.alpha", "ndp.en1999.ltb-curve.class-1-2.lambda-0") } else { ("ndp.en1999.ltb-curve.class-3-4.alpha", "ndp.en1999.ltb-curve.class-3-4.lambda-0") };
++    (ndp_common(alpha), ndp_common(lambda_0))
+ }
+ 
+ /// 📉 Reduction χ from λ̄ (EN 1999-1-1 §6.3.1) — never an input.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs
+index 6255e63..4b12fc5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! 🧩️ EN 1999-1-1 §8 joints: bolts, rivets, welds and their spacing rules as pure clause functions. See [`super`].
+ 
++use crate::part_1_1;
+ use std::f64::consts::PI;
+ 
+ /// 🔩 Fastener material strength f_ub / f_ur [Pa]; bolts by property class and stainless grade, rivets by `rivet-<alloy>` (unverified table).
+@@ -33,7 +34,10 @@ pub fn hole_diameter(d: f64) -> f64 { d + if d <= 0.024 { 0.002 } else { 0.003 }
+ /// 🔖 Registry row of the minimum spacing p2 of Table 8.2 as a multiple of d0 (unverified, see the row evidence).
+ pub const MIN_SPACING_ROW: &str = "ndp.en1999.table-8-2.p2-over-d0";
+ 
+-fn table_8_2(key: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.table-8-2.{key}")) }
++fn table_8_2(key: &str) -> f64 { row(&format!("table-8-2.{key}")) }
++
++/// 🔖 Number of the registry row `ndp.en1999.<key>`; the read is logged for the check that rests on it.
++fn row(key: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.{key}")) }
+ 
+ /// 📏 Minimum spacing p2 across the load as a multiple of the hole diameter d0, read from [`MIN_SPACING_ROW`].
+ pub fn min_spacing_d0() -> f64 { semio_s_plugin_norm_compliance::ndp_common(MIN_SPACING_ROW) }
+@@ -50,31 +54,38 @@ pub fn max_edge(t: f64) -> f64 { table_8_2("e-max-per-t") * t + table_8_2("e-max
+ /// 📏 Maximum pitch p1 min(14·t, 200 mm) of Table 8.2 for compression members and the outer lines of exposed tension members [m].
+ pub fn max_pitch(t: f64) -> f64 { (table_8_2("p1-max-per-t") * t).min(table_8_2("p1-max")) }
+ 
+-/// 🔪 α_v of the shear resistance: 0.6, but 0.5 for class 10.9 (unverified).
+-pub fn alpha_v(grade: &str) -> f64 { if grade == "10.9" { 0.5 } else { 0.6 } }
++/// 🔪 α_v of the shear resistance; class 10.9 has its own registry row.
++pub fn alpha_v(grade: &str) -> f64 { row(if grade == "10.9" { "bolt.alpha-v-10-9" } else { "bolt.alpha-v" }) }
+ 
+ /// ✂️ Shear resistance F_v,Rd of one fastener in one shear plane: α_v·f_ub·A/γ_M2, with A_s for bolts and A_0 for rivets.
+ pub fn shear_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 {
+     let f = fastener_fu_pa(grade);
+     if is_rivet(grade) {
+         let a0 = PI / 4.0 * hole_diameter(d).powi(2);
+-        0.6 * f * a0 / gamma_m2
++        alpha_v(grade) * f * a0 / gamma_m2
+     } else {
+         alpha_v(grade) * f * stress_area(d) / gamma_m2
+     }
+ }
+ 
+-/// 🧲 Tension resistance F_t,Rd = 0.9·f_ub·A_s/γ_M2.
+-pub fn tension_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { 0.9 * fastener_fu_pa(grade) * stress_area(d) / gamma_m2 }
++/// 🧲 Tension resistance F_t,Rd = k_2·f_ub·A_s/γ_M2.
++pub fn tension_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { row("bolt.k2") * fastener_fu_pa(grade) * stress_area(d) / gamma_m2 }
++
++/// 🧲 Factor on F_t,Rd in the interaction of shear and tension.
++pub fn shear_tension_factor() -> f64 { row("bolt.shear-tension-factor") }
++
++/// 🔨 Mean diameter of the bolt head as a multiple of d.
++pub fn mean_diameter_ratio() -> f64 { row("bolt.mean-diameter-ratio") }
+ 
+-/// 🔨 Punching resistance B_p,Rd = 0.6·π·d_m·t_p·f_u/γ_M2 with d_m = 1.5·d.
+-pub fn punching_resistance(d: f64, t_p: f64, f_u: f64, gamma_m2: f64) -> f64 { 0.6 * PI * 1.5 * d * t_p * f_u / gamma_m2 }
++/// 🔨 Punching resistance B_p,Rd = k·π·d_m·t_p·f_u/γ_M2 with d_m from [`mean_diameter_ratio`].
++pub fn punching_resistance(d: f64, t_p: f64, f_u: f64, gamma_m2: f64) -> f64 { row("bolt.punching-factor") * PI * mean_diameter_ratio() * d * t_p * f_u / gamma_m2 }
+ 
+ /// 🧲 Bearing resistance F_b,Rd = k1·α_b·f_u·d·t/γ_M2 of an edge bolt; `e1` is the end distance along the load, `e2` the edge distance across it and `p1` the pitch along it (EN 1999-1-1 Table 8.2; the gauge p2 is a spacing, never an edge distance).
+ pub fn bearing_resistance(e1: f64, p1: f64, e2: f64, d: f64, t: f64, f_u: f64, f_ub: f64, gamma_m2: f64) -> f64 {
+     let d0 = hole_diameter(d);
+-    let alpha_b = (e1 / (3.0 * d0)).min(p1 / (3.0 * d0) - 0.25).min(f_ub / f_u).min(1.0).max(0.0);
+-    let k1 = (2.8 * e2 / d0 - 1.7).min(2.5).max(0.0);
++    let divisor = row("bolt.alpha-b-divisor");
++    let alpha_b = (e1 / (divisor * d0)).min(p1 / (divisor * d0) - row("bolt.alpha-b-offset")).min(f_ub / f_u).min(1.0).max(0.0);
++    let k1 = (row("bolt.k1-slope") * e2 / d0 - row("bolt.k1-offset")).min(row("bolt.k1-max")).max(0.0);
+     k1 * alpha_b * f_u * d * t / gamma_m2
+ }
+ 
+@@ -178,9 +189,10 @@ pub fn governing_fastener(forces: &[FastenerForce]) -> usize {
+     forces.iter().position(|f| f.resultant() >= top * (1.0 - 1e-12)).unwrap_or(0)
+ }
+ 
+-/// 📏 Long-joint reduction β_Lf = 1 − (L_j − 15·d)/(200·d), limited to [0.75, 1].
++/// 📏 Long-joint reduction β_Lf = 1 − (L_j − a·d)/(b·d) of joints longer than a·d, limited to [β_min, 1].
+ pub fn long_joint_factor(l_j: f64, d: f64) -> f64 {
+-    if l_j <= 15.0 * d { 1.0 } else { (1.0 - (l_j - 15.0 * d) / (200.0 * d)).clamp(0.75, 1.0) }
++    let start = row("long-joint.start") * d;
++    if l_j <= start { 1.0 } else { (1.0 - (l_j - start) / (row("long-joint.divisor") * d)).max(row("long-joint.minimum")).min(1.0) }
+ }
+ 
+ /// 🧱 Block tearing resistance of a single-line group in concentric loading (`e1` end distance along the load, `e2` edge distance across it): f_u·A_nt/γ_M2 + f_o·A_nv/(√3·γ_M1).
+@@ -226,18 +238,18 @@ pub fn net_path(width: f64, d0: f64, lines: u32, gauge: f64, stagger: f64) -> Ve
+ /// 🕳️ Plate width [m] across the load of a bolt group: the bolt lines at `gauge` and the edge distance `edge` on both sides.
+ pub fn plate_width(lines: u32, gauge: f64, edge: f64) -> f64 { f64::from(lines.saturating_sub(1)) * gauge + 2.0 * edge }
+ 
+-/// 🕳️ Tension resistance of the plate at the bolt lines: the smaller of the general yielding N_o,Rd = b·t·f_o/γ_M1 and the net-section fracture N_u,Rd = 0.9·A_net·f_u/γ_M2 (EN 1999-1-1 6.2.3); returns `(N_o,Rd, N_u,Rd)`.
++/// 🕳️ Tension resistance of the plate at the bolt lines: the smaller of the general yielding N_o,Rd = b·t·f_o/γ_M1 and the net-section fracture N_u,Rd = k·A_net·f_u/γ_M2 with k from [`part_1_1::net_section_factor`] (EN 1999-1-1 6.2.3); returns `(N_o,Rd, N_u,Rd)`.
+ pub fn plate_tension_resistances(width: f64, net: f64, t: f64, f_o: f64, f_u: f64, gamma_m1: f64, gamma_m2: f64) -> (f64, f64) {
+-    (width * t * f_o / gamma_m1, 0.9 * net * t * f_u / gamma_m2)
++    (width * t * f_o / gamma_m1, part_1_1::net_section_factor() * net * t * f_u / gamma_m2)
+ }
+ 
+-/// 🔥 Weld filler strength f_w [Pa] by alloy (unverified Table 8.8 values carried over from the repo).
++/// 🔥 Weld filler strength f_w [Pa] by alloy from the registry rows of Table 8.8; another filler takes the lowest of them, at most f_u of the parent metal.
+ pub fn filler_fw_pa(filler: &str, parent_fu: f64) -> f64 {
+     match filler.to_ascii_lowercase().as_str() {
+-        "4043" | "alsi5" => 190.0e6,
+-        "5356" | "almg5" => 240.0e6,
+-        "5183" => 270.0e6,
+-        _ => parent_fu.min(190.0e6),
++        "4043" | "alsi5" => row("filler.4043.f-w"),
++        "5356" | "almg5" => row("filler.5356.f-w"),
++        "5183" => row("filler.5183.f-w"),
++        _ => parent_fu.min(row("filler.4043.f-w")),
+     }
+ }
+ 
+@@ -248,17 +260,23 @@ pub fn weld_resistance_per_length(throat: f64, beta_w: f64, f_w: f64, parent_fu:
+     (metal, haz)
+ }
+ 
+-/// 📏 Minimum effective weld length max(8·a, 40 mm).
+-pub fn min_weld_length(throat: f64) -> f64 { (8.0 * throat).max(0.040) }
++/// 📏 `(n, L)` of the minimum effective weld length max(n·a, L), L in [m].
++pub fn min_weld_length_limits() -> (f64, f64) { (row("weld.min-length-per-throat"), row("weld.min-length")) }
++
++/// 📏 Minimum effective weld length max(n·a, L) with [`min_weld_length_limits`].
++pub fn min_weld_length(throat: f64) -> f64 { let (per_throat, least) = min_weld_length_limits(); (per_throat * throat).max(least) }
++
++/// 📌 Pin shear resistance of one shear plane F_v,Rd = k·f_up·A/γ_M2 (EN 1993-1-8 Table 3.10 transferred, unverified for EN 1999-1-1 §8.5.10).
++pub fn pin_shear_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { row("pin.shear-factor") * fastener_fu_pa(grade) * PI / 4.0 * d * d / gamma_m2 }
+ 
+-/// 📌 Pin shear resistance of one shear plane F_v,Rd = 0.6·f_up·A/γ_M2 (EN 1993-1-8 Table 3.10 transferred, unverified for EN 1999-1-1 §8.5.10).
+-pub fn pin_shear_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { 0.6 * fastener_fu_pa(grade) * PI / 4.0 * d * d / gamma_m2 }
++/// 📌 Pin bending resistance M_Rd = k·W_el·f_yp/γ_M2 with f_yp = 0.8·f_up (unverified).
++pub fn pin_bending_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { row("pin.bending-factor") * PI * d.powi(3) / 32.0 * 0.8 * fastener_fu_pa(grade) / gamma_m2 }
+ 
+-/// 📌 Pin bending resistance M_Rd = 1.5·W_el·f_yp/γ_M2 with f_yp = 0.8·f_up (unverified).
+-pub fn pin_bending_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { 1.5 * PI * d.powi(3) / 32.0 * 0.8 * fastener_fu_pa(grade) / gamma_m2 }
++/// 📌 Factor k of the plate bearing resistance at a pin.
++pub fn pin_bearing_factor() -> f64 { row("pin.bearing-factor") }
+ 
+-/// 📌 Plate bearing resistance at a pin F_b,Rd = 1.5·t·d·f_o/γ_M1 (unverified).
+-pub fn pin_bearing_resistance(t: f64, d: f64, f_o: f64, gamma_m1: f64) -> f64 { 1.5 * t * d * f_o / gamma_m1 }
++/// 📌 Plate bearing resistance at a pin F_b,Rd = k·t·d·f_o/γ_M1 with [`pin_bearing_factor`].
++pub fn pin_bearing_resistance(t: f64, d: f64, f_o: f64, gamma_m1: f64) -> f64 { pin_bearing_factor() * t * d * f_o / gamma_m1 }
+ 
+ /// 📌 Pin bending moment M_Ed = F_Ed·b/8 of a double-shear pin without gaps (a = c = 0, b = plate thickness).
+ pub fn pin_bending_moment(f_ed: f64, t_p: f64) -> f64 { pin_bending_moment_with_gaps(f_ed, 0.0, t_p, 0.0) }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs
+index ff67d6d..3af0bec 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs
+@@ -8,11 +8,15 @@ pub fn omega(length: f64, radius: f64, thickness: f64) -> f64 { length / (radius
+ /// 🫙 Value of the registry row `ndp.en1999.shell-<key>` (EN and DE agree; unverified rows, see the row evidence).
+ pub fn shell_constant(key: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.shell-{key}")) }
+ 
++/// 🫙 `(short, long)` limits of the length regime: a cylinder is short for ω < short and long for ω > long·r/t.
++pub fn regime_limits() -> (f64, f64) { (shell_constant("regime.short"), shell_constant("regime.long-per-r-over-t")) }
++
+ /// 🫙 Axial elastic critical stress σ_x,Rcr = 0.605·E·C_x·t/r (C_x: short, medium, long cylinders; clamped-edge assumption C_x,b = 1).
+ pub fn sigma_x_rcr(radius: f64, thickness: f64, length: f64) -> f64 {
+     let w = omega(length, radius, thickness);
+     let r_t = radius / thickness;
+-    let c_x = if w < 1.7 { (1.36 - 1.83 / w + 2.07 / (w * w)).max(0.1) } else if w <= 0.5 * r_t { 1.0 } else { (1.0 + 0.2 * (1.0 - 2.0 * w / r_t)).max(0.6) };
++    let (short, long) = regime_limits();
++    let c_x = if w < short { (1.36 - 1.83 / w + 2.07 / (w * w)).max(0.1) } else if w <= long * r_t { 1.0 } else { (1.0 + 0.2 * (1.0 - 2.0 * w / r_t)).max(0.6) };
+     shell_constant("sigma-x-factor") * na_de::E_PA * c_x * thickness / radius
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️connection-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️connection-checks/🦀️.rs
+index 335649a..2be2035 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️connection-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️connection-checks/🦀️.rs
+@@ -26,21 +26,33 @@ struct Bolting {
+     governing: usize,
+     beta_lf: f64,
+     rivet: bool,
++    shear_rows: Vec<&'static str>,
++    tension_rows: Vec<&'static str>,
++}
++
++/// 🔖️ The effects `g` with the registry `rows` of the resistances a check compares them with.
++fn resting(g: &GoverningEffects, rows: &[&'static str]) -> GoverningEffects {
++    GoverningEffects { ndps: [g.ndps.as_slice(), rows].concat(), ..g.clone() }
+ }
+ 
+ fn bolting(conn: &AluminiumConnection, alloy: &part_1_1::AlloyProps, params: &na_de::AnnexParams, d: &Demand) -> Bolting {
+     let b = &conn.bolts;
+     let n_bolts = (f64::from(b.rows) * f64::from(b.bolts_per_row)).max(1.0);
+     let l_j = (f64::from(b.rows) - 1.0).max(0.0) * b.pitch;
+-    let beta_lf = joints::long_joint_factor(l_j, b.diameter);
+     let f_ub = joints::fastener_fu_pa(&b.material);
+-    let f_v_rd = joints::shear_resistance(&b.material, b.diameter, params.gamma_m2) * beta_lf;
+-    let f_b_rd = joints::bearing_resistance(b.edge_distance, b.pitch, b.edge_distance, b.diameter, b.plate_thickness, alloy.f_u_pa, f_ub, params.gamma_m2);
+-    let f_t_rd = joints::tension_resistance(&b.material, b.diameter, params.gamma_m2);
++    let ((beta_lf, f_v_rd, f_b_rd, forces), shear_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        let beta_lf = joints::long_joint_factor(l_j, b.diameter);
++        (
++            beta_lf,
++            joints::shear_resistance(&b.material, b.diameter, params.gamma_m2) * beta_lf,
++            joints::bearing_resistance(b.edge_distance, b.pitch, b.edge_distance, b.diameter, b.plate_thickness, alloy.f_u_pa, f_ub, params.gamma_m2),
++            joints::fastener_forces(conn.force_method, b.rows, b.bolts_per_row, b.pitch, b.gauge, d.v, conn.load_eccentricity),
++        )
++    });
++    let (f_t_rd, tension_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| joints::tension_resistance(&b.material, b.diameter, params.gamma_m2));
+     let (count, arm) = if b.rows > 1 { (f64::from(b.rows), b.pitch) } else { (f64::from(b.bolts_per_row), b.gauge) };
+     let per_line = n_bolts / count.max(1.0);
+     let z2 = count * (count * count - 1.0) / 12.0 * arm * arm * per_line;
+-    let forces = joints::fastener_forces(conn.force_method, b.rows, b.bolts_per_row, b.pitch, b.gauge, d.v, conn.load_eccentricity);
+     let governing = joints::governing_fastener(&forces);
+     let z_max = (count - 1.0) * 0.5 * arm;
+     let f_m = if z2 > 0.0 { d.m * z_max / z2 } else { d.m / arm.max(1e-6) };
+@@ -55,6 +67,8 @@ fn bolting(conn: &AluminiumConnection, alloy: &part_1_1::AlloyProps, params: &na
+         governing,
+         beta_lf,
+         rivet: joints::is_rivet(&b.material),
++        shear_rows,
++        tension_rows,
+     }
+ }
+ 
+@@ -140,20 +154,21 @@ fn bolted_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+     let f_rd = bt.f_v_rd.min(bt.f_b_rd);
+     let u = bt.f_v_ed / f_rd.max(1e-9);
+     let rem = count_remedies(conn, u);
+-    emit(out, conn, gaps, annex, g, "en1999.8.5.bolt", "8.5", ("Bolt shear and bearing", "Schrauben Abscheren und Lochleibung"), "bolts.rows",
++    emit(out, conn, gaps, annex, &resting(g, &bt.shear_rows), "en1999.8.5.bolt", "8.5", ("Bolt shear and bearing", "Schrauben Abscheren und Lochleibung"), "bolts.rows",
+         q_force(bt.f_v_ed), q_force(f_rd.max(1e-9)),
+         format!("F_v,Ed,max = {:.2} kN (i = {}), V/n = {:.2} kN, e = {:.0} mm ({}), F_v,Rd = {:.2} kN (β_Lf = {:.3}), F_b,Rd = {:.2} kN, n = {}", bt.f_v_ed / 1e3, bt.governing + 1, d.v / bt.n_bolts / 1e3, conn.load_eccentricity * 1e3, conn.force_method.code(), bt.f_v_rd / 1e3, bt.beta_lf, bt.f_b_rd / 1e3, bt.n_bolts), rem);
+     if !bt.rivet {
+         let u_t = bt.f_t_ed / bt.f_t_rd.max(1e-9);
+-        emit(out, conn, gaps, annex, g, "en1999.8.5.tension", "8.5", ("Bolt tension", "Schrauben Zug"), "bolts.rows", q_force(bt.f_t_ed), q_force(bt.f_t_rd.max(1e-9)),
++        emit(out, conn, gaps, annex, &resting(g, &bt.tension_rows), "en1999.8.5.tension", "8.5", ("Bolt tension", "Schrauben Zug"), "bolts.rows", q_force(bt.f_t_ed), q_force(bt.f_t_rd.max(1e-9)),
+             format!("F_t,Ed = {:.2} kN per bolt, F_t,Rd = {:.2} kN", bt.f_t_ed / 1e3, bt.f_t_rd / 1e3), count_remedies(conn, u_t));
+-        let u_vt = bt.f_v_ed / f_rd.max(1e-9) + bt.f_t_ed / (1.4 * bt.f_t_rd.max(1e-9));
+-        emit(out, conn, gaps, annex, g, "en1999.8.5.vt", "8.5", ("Bolt shear and tension interaction", "Schrauben Interaktion Abscheren und Zug"), "bolts.rows", q_dim(u_vt), q_dim(1.0),
+-            format!("F_v,Ed/F_Rd + F_t,Ed/(1.4·F_t,Rd) = {u_vt:.3}"), count_remedies(conn, u_vt));
++        let factor = joints::shear_tension_factor();
++        let u_vt = bt.f_v_ed / f_rd.max(1e-9) + bt.f_t_ed / (factor * bt.f_t_rd.max(1e-9));
++        emit(out, conn, gaps, annex, &resting(g, &[bt.shear_rows.as_slice(), bt.tension_rows.as_slice()].concat()), "en1999.8.5.vt", "8.5", ("Bolt shear and tension interaction", "Schrauben Interaktion Abscheren und Zug"), "bolts.rows", q_dim(u_vt), q_dim(1.0),
++            format!("F_v,Ed/F_Rd + F_t,Ed/({factor}·F_t,Rd) = {u_vt:.3}"), count_remedies(conn, u_vt));
+         let b_p = joints::punching_resistance(b.diameter, b.plate_thickness, alloy.f_u_pa, params.gamma_m2);
+         let u_p = bt.f_t_ed / b_p.max(1e-9);
+         emit(out, conn, gaps, annex, g, "en1999.8.5.punch", "8.5", ("Punching shear B_p,Rd", "Durchstanzen B_p,Rd"), "bolts.plateThickness", q_force(bt.f_t_ed), q_force(b_p.max(1e-9)),
+-            format!("B_p,Rd = {:.2} kN (d_m = 1.5·d)", b_p / 1e3),
++            format!("B_p,Rd = {:.2} kN (d_m = {}·d)", b_p / 1e3, joints::mean_diameter_ratio()),
+             if u_p > 1.0 { vec![Remedy::at_least(conn_subject(conn, "bolts.plateThickness"), q_length(b.plate_thickness), q_length(b.plate_thickness * u_p * 1.01), loc("Increase the plate thickness.", "Blechdicke erhöhen."))] } else { Vec::new() });
+     }
+     for suffix in ["pitch", "edge", "gauge", "emax"] {
+@@ -202,6 +217,7 @@ fn bolted_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+     let width = joints::plate_width(b.bolts_per_row, b.gauge, b.edge_distance);
+     let net = joints::net_width(width, bt.d0, b.bolts_per_row, b.gauge, conn.hole_stagger);
+     let (n_o_rd, n_u_rd) = joints::plate_tension_resistances(width, net, b.plate_thickness, alloy.f_o_pa, alloy.f_u_pa, params.gamma_m1, params.gamma_m2);
++    let net_factor = part_1_1::net_section_factor();
+     let n_rd = n_o_rd.min(n_u_rd).max(1e-9);
+     let u_net = d.v / n_rd;
+     let mut net_remedies = Vec::new();
+@@ -211,7 +227,7 @@ fn bolted_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+         net_remedies.push(Remedy::at_least(conn_subject(conn, "bolts.edgeDistance"), q_length(b.edge_distance), q_length(b.edge_distance + wider.max(1e-3)), loc("Increase the edge distance (wider plate).", "Randabstand vergrößern (breiteres Blech).")));
+     }
+     emit(out, conn, gaps, annex, g, "en1999.8.5.net", "6.2.3", ("Plate tension at the bolt lines (gross yield, net section)", "Blechzug an den Schraubenlinien (Brutto-Fließen, Nettoquerschnitt)"), "bolts.plateThickness", q_force(d.v), q_force(n_rd),
+-        format!("b = {:.1} mm, b_net = {:.2} mm (n = {} lines, d0 = {:.1} mm, s = {:.1} mm), N_o,Rd = {:.2} kN, N_u,Rd = 0.9·A_net·f_u/γ_M2 = {:.2} kN (A_net = {:.1} mm²)", width * 1e3, net * 1e3, b.bolts_per_row, bt.d0 * 1e3, conn.hole_stagger * 1e3, n_o_rd / 1e3, n_u_rd / 1e3, net * b.plate_thickness * 1e6), net_remedies);
++        format!("b = {:.1} mm, b_net = {:.2} mm (n = {} lines, d0 = {:.1} mm, s = {:.1} mm), N_o,Rd = {:.2} kN, N_u,Rd = {net_factor}·A_net·f_u/γ_M2 = {:.2} kN (A_net = {:.1} mm²)", width * 1e3, net * 1e3, b.bolts_per_row, bt.d0 * 1e3, conn.hole_stagger * 1e3, n_o_rd / 1e3, n_u_rd / 1e3, net * b.plate_thickness * 1e6), net_remedies);
+ }
+ 
+ fn pinned_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: AnnexChoice, params: &na_de::AnnexParams, alloy: &part_1_1::AlloyProps, g: &GoverningEffects, out: &mut Vec<CheckResult>) {
+@@ -232,24 +248,24 @@ fn pinned_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+     let n_pins = (f64::from(b.rows) * f64::from(b.bolts_per_row)).max(1.0);
+     let f_ed = d.v.hypot(d.n.abs()) / n_pins;
+     let f_v_ed = f_ed * 0.5;
+-    let f_v_rd = joints::pin_shear_resistance(&b.material, b.diameter, params.gamma_m2);
+-    let f_b_rd = joints::pin_bearing_resistance(b.plate_thickness, b.diameter, alloy.f_o_pa, params.gamma_m1);
++    let (f_v_rd, shear_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| joints::pin_shear_resistance(&b.material, b.diameter, params.gamma_m2));
++    let (f_b_rd, bearing_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| joints::pin_bearing_resistance(b.plate_thickness, b.diameter, alloy.f_o_pa, params.gamma_m1));
+     let m_ed = joints::pin_bending_moment(f_ed, b.plate_thickness);
+-    let m_rd = joints::pin_bending_resistance(&b.material, b.diameter, params.gamma_m2);
++    let (m_rd, bending_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| joints::pin_bending_resistance(&b.material, b.diameter, params.gamma_m2));
+     let diameter_remedy = |u: f64| if u > 1.0 { vec![Remedy::at_least(conn_subject(conn, "bolts.diameter"), q_length(b.diameter), q_length(b.diameter * u.sqrt() * 1.01), loc("Increase the pin diameter.", "Bolzendurchmesser erhöhen."))] } else { Vec::new() };
+     let u_v = f_v_ed / f_v_rd.max(1e-9);
+-    emit(out, conn, gaps, annex, g, "en1999.8.5.pin.shear", "8.5", ("Pin shear (double shear)", "Bolzen Abscheren (zweischnittig)"), "bolts.diameter", q_force(f_v_ed), q_force(f_v_rd.max(1e-9)),
++    emit(out, conn, gaps, annex, &resting(g, &shear_rows), "en1999.8.5.pin.shear", "8.5", ("Pin shear (double shear)", "Bolzen Abscheren (zweischnittig)"), "bolts.diameter", q_force(f_v_ed), q_force(f_v_rd.max(1e-9)),
+         format!("F_v,Ed = {:.2} kN per plane, F_v,Rd = {:.2} kN, {} pin(s)", f_v_ed / 1e3, f_v_rd / 1e3, n_pins), diameter_remedy(u_v));
+     let u_b = f_ed / f_b_rd.max(1e-9);
+     let mut rem_b = diameter_remedy(u_b);
+     if u_b > 1.0 { rem_b.push(Remedy::at_least(conn_subject(conn, "bolts.plateThickness"), q_length(b.plate_thickness), q_length(b.plate_thickness * u_b * 1.01), loc("Increase the plate thickness.", "Blechdicke erhöhen."))); }
+-    emit(out, conn, gaps, annex, g, "en1999.8.5.pin.bearing", "8.5", ("Plate bearing at the pin", "Lochleibung am Bolzen"), "bolts.plateThickness", q_force(f_ed), q_force(f_b_rd.max(1e-9)),
+-        format!("F_Ed = {:.2} kN per pin, F_b,Rd = 1.5·t·d·f_o/γ_M1 = {:.2} kN", f_ed / 1e3, f_b_rd / 1e3), rem_b);
++    emit(out, conn, gaps, annex, &resting(g, &bearing_rows), "en1999.8.5.pin.bearing", "8.5", ("Plate bearing at the pin", "Lochleibung am Bolzen"), "bolts.plateThickness", q_force(f_ed), q_force(f_b_rd.max(1e-9)),
++        format!("F_Ed = {:.2} kN per pin, F_b,Rd = {}·t·d·f_o/γ_M1 = {:.2} kN", f_ed / 1e3, joints::pin_bearing_factor(), f_b_rd / 1e3), rem_b);
+     let u_m = m_ed / m_rd.max(1e-9);
+-    emit(out, conn, gaps, annex, g, "en1999.8.5.pin.bend", "8.5", ("Pin bending", "Bolzen Biegung"), "bolts.diameter", q_moment(m_ed), q_moment(m_rd.max(1e-9)),
++    emit(out, conn, gaps, annex, &resting(g, &bending_rows), "en1999.8.5.pin.bend", "8.5", ("Pin bending", "Bolzen Biegung"), "bolts.diameter", q_moment(m_ed), q_moment(m_rd.max(1e-9)),
+         format!("M_Ed = F_Ed·b/8 = {:.1} N·m, M_Rd = {:.1} N·m", m_ed, m_rd), diameter_remedy(u_m));
+     let u_i = u_m * u_m + u_v * u_v;
+-    emit(out, conn, gaps, annex, g, "en1999.8.5.pin.int", "8.5", ("Pin shear and bending interaction", "Bolzen Interaktion Abscheren und Biegung"), "bolts.diameter", q_dim(u_i), q_dim(1.0),
++    emit(out, conn, gaps, annex, &resting(g, &[shear_rows.as_slice(), bending_rows.as_slice()].concat()), "en1999.8.5.pin.int", "8.5", ("Pin shear and bending interaction", "Bolzen Interaktion Abscheren und Biegung"), "bolts.diameter", q_dim(u_i), q_dim(1.0),
+         format!("(M_Ed/M_Rd)² + (F_v,Ed/F_v,Rd)² = {u_i:.3}"), diameter_remedy(u_i.sqrt()));
+ }
+ 
+@@ -295,12 +311,14 @@ fn welded_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+             format!("N_haz,Rd = min(A_o·f_o/γ_M1, A_u·f_u/γ_M2) = {:.2} kN: {haz_de}, {factors}", n_haz / 1e3)), rem_haz);
+     let l_min = joints::min_weld_length(w.throat);
+     let u_l = l_min / len;
+-    let mut c = CheckResult::assess(format!("en1999.8.6.length.{}", conn.id), "DIN EN 1999-1-1", clause("8.6"), conn_subject(conn, "welds.length"), loc("Minimum weld length max(8·a, 40 mm)", "Mindestnahtlänge max(8·a, 40 mm)"))
++    let (per_throat, least) = joints::min_weld_length_limits();
++    let limits = format!("max({per_throat}·a, {} mm)", least * 1e3);
++    let mut c = CheckResult::assess(format!("en1999.8.6.length.{}", conn.id), "DIN EN 1999-1-1", clause("8.6"), conn_subject(conn, "welds.length"), loc(&format!("Minimum weld length {limits}"), &format!("Mindestnahtlänge {limits}")))
+         .utilization(q_dim(u_l), q_dim(1.0))
+         .annex(annex)
+         .explanation(loc(&format!("Weld length L = {:.0} mm, minimum L,min = {:.0} mm", len * 1e3, l_min * 1e3), &format!("Nahtlänge L = {:.0} mm, Mindestwert L,min = {:.0} mm", len * 1e3, l_min * 1e3)));
+     if u_l > 1.0 { c = c.remedy(Remedy::at_least(conn_subject(conn, "welds.length"), q_length(w.length), q_length(l_min), loc("Lengthen the weld.", "Naht verlängern."))); }
+-    out.push(c.ndps(&[na_de::AnnexParams::GAMMA_M1, na_de::AnnexParams::GAMMA_M2, na_de::AnnexParams::GAMMA_MW]).ndp_reads().build());
++    out.push(c.ndp_reads().build());
+ }
+ 
+ pub fn check_connection(conn: &AluminiumConnection, material: &AluminiumMaterial, member: Option<&AluminiumMember>, member_ids: &[String], annex: AnnexChoice, reliability_class: semio_s_plugin_norm_compliance::ReliabilityClass) -> Vec<CheckResult> {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
+index 22a7d6d..7a546f3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
+@@ -6,7 +6,15 @@ use semio_s_artifact_norm_en1999_model::ActionKind;
+ 
+ //#region 🔖️ComplianceHelpers
+ fn fire_label(id: &str) -> LocalizedCopy { loc(&format!("Fire {id}"), &format!("Brand {id}")) }
++/// 🔖️ Registry rows of the class, effective section and buckling curves behind the fire resistances: `section` for the cross-section, `buckling` and `lateral` for the two stability checks.
++struct FireRows {
++    section: Vec<&'static str>,
++    buckling: Vec<&'static str>,
++    lateral: Vec<&'static str>,
++}
++
+ struct FireResistance {
++    rows: FireRows,
+     n_t: f64,
+     n_c: f64,
+     m_y: f64,
+@@ -21,13 +29,12 @@ fn fire_resistance(section: &AluminiumSection, member: &AluminiumMember, alloy:
+     let k_e = part_1_2::k_e_theta(theta).max(1e-6);
+     let g = params.gamma_m_fi;
+     let base = EffCtx { f_o_pa: fo, class_a: alloy.buckling_class_a, eta_web: 1.0, local: true, haz_rho: None, haz_extents: &[] };
+-    let loc_p = part_1_1::props(section, &base);
+-    let eff = part_1_1::props(section, &EffCtx { haz_rho: Some(alloy.rho_o_haz), ..base });
+-    let class = part_1_1::section_class(section, fo, alloy.buckling_class_a, 1.0);
++    let (loc_p, local_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::props(section, &base));
++    let ((eff, class), section_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (part_1_1::props(section, &EffCtx { haz_rho: Some(alloy.rho_o_haz), ..base }), part_1_1::section_class(section, fo, alloy.buckling_class_a, 1.0)));
+     let (_, i_y, i_z, _, _, _, _) = part_1_1::section_geometry(section);
+     let k_sup = match member.support { SupportCondition::Continuous => 0.7, SupportCondition::Cantilever => 2.0, SupportCondition::SimplySupported => 1.0 };
+     let pick = |l: f64| if l > 0.0 { l } else { k_sup * member.length };
+-    let (alpha, l0) = part_1_1::buckling_curve(alloy.buckling_class_a);
++    let ((alpha, l0), curve_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::buckling_curve(alloy.buckling_class_a));
+     let scale = (k / k_e).sqrt();
+     let (r_n, r_my, r_mz) = field.map_or((1.0, 1.0, 1.0), |f| (f.n_ratio, f.m_y_ratio, f.m_z_ratio));
+     let chi_axis = |i: f64, l: f64| part_1_1::chi_from_lambda(part_1_1::lambda_bar(l, i, loc_p.a, fo) * scale, alpha, l0);
+@@ -35,10 +42,11 @@ fn fire_resistance(section: &AluminiumSection, member: &AluminiumMember, alloy:
+     let m_y = eff.wy * k * fo / g * r_my;
+     let l_lt = if member.ltb_length > 0.0 { member.ltb_length } else { member.length };
+     let m_cr = if member.restrained_ltb { f64::INFINITY } else { part_1_1::m_cr_of(section, member.c1, l_lt) };
+-    let (alpha_lt, l0_lt) = part_1_1::ltb_curve(class);
++    let ((alpha_lt, l0_lt), lateral_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::ltb_curve(class));
+     let lam_lt = if m_cr.is_finite() && m_cr > 0.0 { (eff.wy * fo / m_cr).sqrt() * scale } else { 0.0 };
+     let chi_lt = part_1_1::chi_from_lambda(lam_lt, alpha_lt, l0_lt);
+     FireResistance {
++        rows: FireRows { buckling: [local_rows, curve_rows].concat(), lateral: [section_rows.as_slice(), lateral_rows.as_slice()].concat(), section: section_rows },
+         n_t: k * eff.a * fo / g * r_n,
+         n_c: k * eff.a * fo / g * r_n,
+         m_y,
+@@ -95,8 +103,8 @@ fn fire_checks(
+     let theta = theta_calc;
+     let k = part_1_2::k_theta(theta);
+     let field = cover.is_none().then(|| part_1_2::temperature_field(section, alloy.f_o_pa, alloy.buckling_class_a, fire.theta_a, fire.duration_s.max(0.0), theta_calc)).flatten();
+-    let (r, haz_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| fire_resistance(section, member, &alloy, &params, theta, field.as_ref()));
+-    let r20 = fire_resistance(section, member, &alloy, &params, 20.0, None);
++    let (r, _) = semio_s_plugin_norm_compliance::record_ndp_reads(|| fire_resistance(section, member, &alloy, &params, theta, field.as_ref()));
++    let (r20, _) = semio_s_plugin_norm_compliance::record_ndp_reads(|| fire_resistance(section, member, &alloy, &params, 20.0, None));
+     let (n, my, mz) = (gov.n_ed, gov.m_y_ed, gov.m_z_ed);
+     let nc = (-n).max(0.0);
+     let sum = |rs: &FireResistance| (fire_ratio(n.max(0.0), rs.n_t) + fire_ratio(nc, rs.n_c) + fire_ratio(my, rs.m_y) + fire_ratio(mz, rs.m_z)).min(FIRE_UTILISATION_CEILING);
+@@ -153,7 +161,8 @@ fn fire_checks(
+     let cl = |s: &str| ClauseId::new("EN 1999-1-2", format!("§{s}"), s);
+     let factors = [gov.ndps.clone(), semio_s_plugin_norm_compliance::record_ndp_reads(part_1_2::log_table_reads).1].concat();
+     let mk = |id: String, sec: &str, title: (&str, &str), computed: Quantity, limit: Quantity, expl_en: String, expl_de: String, u: f64, reads: &[(&str, f64)]| {
+-        let rests_on = if id.contains(".fire.buckling.") { factors.clone() } else { [factors.as_slice(), haz_ndps.as_slice()].concat() };
++        let rows = if id.contains(".fire.buckling.") { &r.rows.buckling } else if id.contains(".fire.ltb.") { &r.rows.lateral } else { &r.rows.section };
++        let rests_on = [factors.as_slice(), rows.as_slice()].concat();
+         partly_covered(utilization_builder(id, "DIN EN 1999-1-2", cl(sec), subject.clone(), loc(title.0, title.1), computed, limit, annex, &rests_on, loc(&expl_en, &expl_de), temperature_remedies(u, reads)), u, effects_complete(member)).build()
+     };
+     let theta_reads = [("nK", n), ("mYK", my), ("mZK", mz)];
+@@ -167,7 +176,7 @@ fn fire_checks(
+         mk(format!("en1999.1-2.fire.ltb.{}", fire.id), "4.2.3", ("Lateral-torsional buckling in fire", "Biegedrillknicken im Brandfall"), q_moment(my.abs()), q_moment(floor_limit(my, r.m_b)),
+             format!("M_b,fi,Rd = {:.2} kNm; {tag_en}", r.m_b / 1e3),
+             format!("M_b,fi,Rd = {:.2} kNm; {tag_de}", r.m_b / 1e3), u_ltb, &[("mYK", my)]),
+-        descriptive(utilization_builder(format!("en1999.1-2.fire.theta-cr.{}", fire.id), "DIN EN 1999-1-2", cl("4.2.5"), subject.clone(), loc("Member temperature beside the critical temperature of this calculation", "Bauteiltemperatur neben der kritischen Temperatur dieser Berechnung"), q_temp(theta), q_temp(theta_cr.max(1.0)), annex, &factors,
++        descriptive(utilization_builder(format!("en1999.1-2.fire.theta-cr.{}", fire.id), "DIN EN 1999-1-2", cl("4.2.5"), subject.clone(), loc("Member temperature beside the critical temperature of this calculation", "Bauteiltemperatur neben der kritischen Temperatur dieser Berechnung"), q_temp(theta), q_temp(theta_cr.max(1.0)), annex, &[factors.as_slice(), r20.rows.section.as_slice()].concat(),
+             loc(&format!("μ_0 = {mu0:.3} gives θ_cr = {theta_cr:.0} °C, derived from k_0.2(θ) and no limit of the standard; {tag_en}"),
+                 &format!("μ_0 = {mu0:.3} ergibt θ_cr = {theta_cr:.0} °C, aus k_0,2(θ) abgeleitet und kein Grenzwert der Norm; {tag_de}")), Vec::new())).build(),
+     ];
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs
+index 0bdec63..0218535 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs
+@@ -127,7 +127,7 @@ pub fn outline_props(rings: &[Ring]) -> Option<PolyProps> {
+ 
+ /// 🔷️ Class and effective section: every edge that names a plate element is classified with its edge length as b and the element thickness as t; a class-4 edge loses (1 − ρ_c)·b·t at its midpoint (own inertia of the lost strip included).
+ pub fn effective(section: &AluminiumSection, props: &PolyProps, rings: &[Ring], f_o_pa: f64, class_a: bool, eta: f64) -> Effective {
+-    let (mut class, mut governing, mut limit) = (part_1_1::SectionClass::Class1, 0.0, 22.0);
++    let (mut class, mut governing, mut limit) = (part_1_1::SectionClass::Class1, 0.0, f64::INFINITY);
+     let (mut lost, mut sy, mut sz, mut izz, mut iyy) = (0.0, 0.0, 0.0, 0.0, 0.0);
+     for ring in rings {
+         let n = ring.points.len();
+@@ -292,17 +292,19 @@ fn free_uls(member: &AluminiumMember, section: &AluminiumSection, rs: &[Ring], p
+     let (s1, s2) = (compression + my.abs() / props.wy.max(1e-18), compression - my.abs() / props.wy.max(1e-18));
+     let (s_max, s_min) = (s1.max(s2), s1.min(s2));
+     let eta = if s_max > 0.0 { part_1_1::stress_gradient_eta(s_min / s_max) } else { 1.0 };
+-    let eff = effective(section, props, rs, fo, class_a, eta);
++    let (eff, section_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| effective(section, props, rs, fo, class_a, eta));
++    let (n_t_rd, net_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (props.a * fo / g1).min(part_1_1::net_section_factor() * props.a * fu / g2));
++    let ((alpha, lambda_0), curve_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::buckling_curve(class_a));
++    let rows = SharedRows { section: section_rows, net: net_rows, flexural: curve_rows, ..SharedRows::default() };
+     let tag = |lead: &str| format!(" (ULS {}, lead {}, {lead})", gov.label(), gov.action_id);
+     let label = member_label(&member.id);
+     let nc = (-n).max(0.0);
+     let path = |leaf: &str| format!("members[id={}].actions[id={}].{leaf}", member.id, gov.action_id);
+     let mut out = Vec::new();
+     let mut push = |id: &str, sec: &str, title: (&str, &str), computed: Quantity, limit: Quantity, expl: String, p: String, rem: Vec<Remedy>| {
+-        out.push(partly_covered(utilization_builder(format!("{id}.{}", member.id), "DIN EN 1999-1-1", clause(sec), SubjectRef::new(&member.id, p, label.clone()), loc(title.0, title.1), computed, limit, annex, &gov.ndps, loc(&format!("{expl}{}", gaps.0), &format!("{}{}", german(&expl), gaps.1)), rem), computed.value / limit.value.max(1e-18), gaps.0.is_empty()).build());
++        out.push(partly_covered(utilization_builder(format!("{id}.{}", member.id), "DIN EN 1999-1-1", clause(sec), SubjectRef::new(&member.id, p, label.clone()), loc(title.0, title.1), computed, limit, annex, &[gov.ndps.as_slice(), &rows.of(id, n >= 0.0)].concat(), loc(&format!("{expl}{}", gaps.0), &format!("{}{}", german(&expl), gaps.1)), rem), computed.value / limit.value.max(1e-18), gaps.0.is_empty()).build());
+     };
+-    let el_class = format!("class {:?}, β/ε = {:.2} against {:.1}", eff.class, eff.governing, eff.limit);
+-    let n_t_rd = (props.a * fo / g1).min(0.9 * props.a * fu / g2);
++    let el_class = if eff.limit.is_finite() { format!("class {:?}, β/ε = {:.2} against {:.1}", eff.class, eff.governing, eff.limit) } else { format!("class {:?}", eff.class) };
+     let n_c_rd = eff.a * fo / g1;
+     let (n_abs, n_rd, title) = if n >= 0.0 { (n, n_t_rd, ("Tension resistance N_t,Rd (yield, net/HAZ ultimate)", "Zugwiderstand N_t,Rd (Fließen, Netto/WEZ-Bruch)")) } else { (-n, n_c_rd, ("Compression resistance N_c,Rd (A_eff, HAZ)", "Druckwiderstand N_c,Rd (A_eff, WEZ)")) };
+     let rem = leaf_remedies("members", &member.id, &member.actions, n_abs / n_rd.max(1e-18), &label, "Reduce the axial force", "Normalkraft senken", &[("nK", n)]);
+@@ -316,7 +318,6 @@ fn free_uls(member: &AluminiumMember, section: &AluminiumSection, rs: &[Ring], p
+     push("en1999.6.2.5.mz", "6.2.5", ("Bending resistance M_z,Rd", "Biegewiderstand M_z,Rd"), q_moment(mz.abs()), q_moment(m_rd_z), format!("M_z,Ed = {:.2} kNm, elastic W = {:.0} mm³, M_z,Rd = {:.2} kNm{}", mz / 1e3, w_z * 1e9, m_rd_z / 1e3, tag("free outline")), path("mZK"), Vec::new());
+     let k_sup = match member.support { SupportCondition::Continuous => 0.7, SupportCondition::Cantilever => 2.0, SupportCondition::SimplySupported => 1.0 };
+     let pick = |l: f64| if l > 0.0 { l } else { k_sup * member.length };
+-    let (alpha, lambda_0) = part_1_1::buckling_curve(class_a);
+     let omega = |kc: f64, l: f64| if member.transverse_weld { part_1_1::omega_x(kc, alloy.rho_o_haz, member.transverse_weld_offset, l) } else { 1.0 };
+     for (id, axis, i, len_field, l) in [("en1999.6.3.1.fb", "y", eff.iy, "bucklingLengthY", pick(member.buckling_length_y)), ("en1999.6.3.1.fb.z", "z", eff.iz, "bucklingLengthZ", pick(member.buckling_length_z))] {
+         let lam = part_1_1::lambda_bar(l, i, eff.a, fo);
+@@ -326,12 +327,14 @@ fn free_uls(member: &AluminiumMember, section: &AluminiumSection, rs: &[Ring], p
+         push(id, "6.3.1.1", if axis == "y" { ("Flexural buckling N_b,Rd,y", "Biegeknicken N_b,Rd,y") } else { ("Flexural buckling N_b,Rd,z", "Biegeknicken N_b,Rd,z") }, q_force(nc), q_force(n_b), format!("λ̄_{axis} = {lam:.4}, N_b,Rd,{axis} = {:.1} kN (A_eff = {:.1} mm², L_cr = {l:.2} m){}", n_b / 1e3, eff.a * 1e6, tag("free outline")), format!("members[id={}].{len_field}", member.id), rem);
+     }
+     if let Some(k) = constants {
+-        let (checks, ltb) = free_shear_torsion_ltb(member, props, k, eff.class, m_rd_y, alloy, annex, params, gov, gaps);
++        let (checks, ltb) = free_shear_torsion_ltb(member, props, k, eff.class, m_rd_y, alloy, annex, params, gov, gaps, &rows);
+         out.extend(checks);
+         let chi_z = part_1_1::chi_from_lambda(part_1_1::lambda_bar(pick(member.buckling_length_z), eff.iz, eff.a, fo), alpha, lambda_0);
+         let n_b = |i: f64, l: f64| { let kc = part_1_1::chi_from_lambda(part_1_1::lambda_bar(l, i, eff.a, fo), alpha, lambda_0); omega(kc, l) * kc * eff.a * fo / g1 };
+-        let r = FreeResistances { class: eff.class, a_eff: eff.a, n_b_y: n_b(eff.iy, pick(member.buckling_length_y)), n_b_z: n_b(eff.iz, pick(member.buckling_length_z)), chi_z, m_rd_y, m_rd_z, m_b_rd: ltb.m_b_rd, omega_lt: ltb.omega_lt };
+-        out.extend(free_stability(member, k, &r, alloy, annex, params, gov, gaps));
++        let ((n_b_y, n_b_z), axis_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (n_b(eff.iy, pick(member.buckling_length_y)), n_b(eff.iz, pick(member.buckling_length_z))));
++        let shared = SharedRows { flexural: [rows.flexural.as_slice(), axis_rows.as_slice()].concat(), lateral: ltb.rows, ..rows.clone() };
++        let r = FreeResistances { class: eff.class, a_eff: eff.a, n_b_y, n_b_z, chi_z, m_rd_y, m_rd_z, m_b_rd: ltb.m_b_rd, omega_lt: ltb.omega_lt };
++        out.extend(free_stability(member, k, &r, alloy, annex, params, gov, gaps, &shared));
+     }
+     out
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🥫️thin-wall-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🥫️thin-wall-checks/🦀️.rs
+index dcbe60e..26b0e6c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🥫️thin-wall-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🥫️thin-wall-checks/🦀️.rs
+@@ -12,11 +12,11 @@ fn sheet_checks(sheet: &ColdFormedSheet, rib: Option<thin::Rib>, annex: AnnexCho
+     let class_a = alloy.buckling_class_a;
+     let widest = rib.map_or(b, |r| r.top.max(r.bottom).max(r.web_length()));
+     let beta_eps = widest / t.max(1e-12) / eps;
+-    let limits = part_1_1::class_limits(class_a, false, sheet.welded);
+-    let rho = part_1_1::rho_c(beta_eps, class_a, false, sheet.welded);
++    let ((limits, rho), plate_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (part_1_1::class_limits(class_a, false, sheet.welded), part_1_1::rho_c(beta_eps, class_a, false, sheet.welded)));
+     let rho_haz = if sheet.welded { alloy.rho_o_haz } else { 1.0 };
+     let w_el = b * t * t / 6.0;
+-    let flex = rib.map(|r| thin::rib_sheet_flexure(&r, b, t, fo, class_a, sheet.welded, rho_haz, g1));
++    let (flex, rib_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| rib.map(|r| thin::rib_sheet_flexure(&r, b, t, fo, class_a, sheet.welded, rho_haz, g1)));
++    let section_rows = [plate_rows.as_slice(), rib_rows.as_slice()].concat();
+     let (a_eff, n_rd) = flex.map_or_else(|| { let a = rho * b * t * rho_haz; (a, a * fo / g1) }, |f| (f.a_eff, f.n_rd));
+     let m_rd = flex.map_or(rho_haz * w_el * fo / g1, |f| f.m_sag.min(f.m_hog));
+     let inertia = flex.map_or(b * t.powi(3) / 12.0, |f| f.inertia);
+@@ -32,14 +32,20 @@ fn sheet_checks(sheet: &ColdFormedSheet, rib: Option<thin::Rib>, annex: AnnexCho
+     let mut out = Vec::new();
+     let uncovered: Vec<&str> = sheet.actions.iter().filter(|a| a.kind != semio_s_artifact_norm_en1999_model::ActionKind::Fire && (a.m_y_k != 0.0 || a.m_z_k != 0.0)).map(|a| a.id.as_str()).collect();
+     let mut mk = |suffix: &str, sec: &str, title: (&str, &str), computed: Quantity, limit: Quantity, expl: String, u: f64, extra: Vec<Remedy>, reads: &[(&str, f64)]| {
+-        let (factors, note): (&[&str], (&str, &str)) = if sec == "7.2" { (line_ndps.as_slice(), ASSUMED_LIMIT) } else { (g.ndps.as_slice(), ("", "")) };
++        let (loads, note): (&[&'static str], (&str, &str)) = if sec == "7.2" { (line_ndps.as_slice(), ASSUMED_LIMIT) } else { (g.ndps.as_slice(), ("", "")) };
++        let rows: &[&'static str] = match suffix {
++            "en1999.1-4.axial" | "en1999.1-4.nm" => &section_rows,
++            "en1999.1-4.bend" | "en1999.1-4.defl" => &rib_rows,
++            _ => &[],
++        };
++        let factors = [loads, rows].concat();
+         let mut rem = extra;
+         rem.extend(leaf_remedies("coldFormed", &sheet.id, &sheet.actions, u, &label, "Reduce the sheet load", "Blechlast senken", reads));
+         let missing = if sec == "7.2" { uncovered.join(", ") } else { String::new() };
+         let (gap_en, gap_de) = if missing.is_empty() { (String::new(), String::new()) } else {
+             (format!(". Only the line loads are covered: the deflection from the entered moments of {missing} is not calculated."), format!(". Nur die Streckenlasten sind erfasst: die Durchbiegung aus den eingegebenen Momenten von {missing} wird nicht berechnet."))
+         };
+-        let check = utilization_builder(format!("{suffix}.{}", sheet.id), part, cl(sec), subject("thickness"), loc(title.0, title.1), computed, limit, annex, factors,
++        let check = utilization_builder(format!("{suffix}.{}", sheet.id), part, cl(sec), subject("thickness"), loc(title.0, title.1), computed, limit, annex, &factors,
+             loc(&format!("{expl}{} {tag_en}{gap_en}", note.0), &format!("{expl}{} {tag_de}{gap_de}", note.1)), rem);
+         out.push(if sec == "7.2" { assumed_limit(check) } else { check }.build());
+     };
+@@ -71,7 +77,7 @@ fn sheet_checks(sheet: &ColdFormedSheet, rib: Option<thin::Rib>, annex: AnnexCho
+         .utilization(q_dim(beta_eps), q_dim(limits[2]))
+         .annex(annex)
+         .explanation(loc(&format!("β/ε = {beta_eps:.2} against the class 3 limit {:.1}; ρ_c = {rho:.4} {tag_en}", limits[2]), &format!("β/ε = {beta_eps:.2} gegenüber der Klasse-3-Grenze {:.1}; ρ_c = {rho:.4} {tag_de}", limits[2])));
+-    out.push(descriptive(local).ndps(&[na_de::AnnexParams::GAMMA_M1]).ndp_reads().build());
++    out.push(descriptive(local).ndps(&[na_de::AnnexParams::GAMMA_M1]).ndps(&plate_rows).ndp_reads().build());
+     out
+ }
+ 
+@@ -89,24 +95,30 @@ pub fn check_cold_formed(sheet: &ColdFormedSheet, material: &AluminiumMaterial,
+ fn shell_checks(shell: &AluminiumShell, rings: &[f64], annex: AnnexChoice, params: &na_de::AnnexParams, alloy: &part_1_1::AlloyProps, g: &GoverningEffects) -> Vec<CheckResult> {
+     let g1 = params.gamma_m1;
+     let fo = if shell.welded { alloy.f_o_pa * alloy.rho_o_haz } else { alloy.f_o_pa };
+-    let q = thin::shell_quality_q(shell.fabrication_class);
+     let bays = thin::ring_bays(shell.length, rings);
+     let (r, t, l) = (shell.radius, shell.thickness, bays.iter().copied().fold(0.0, f64::max));
+     let (sx, st, tau) = (g.n_ed.abs(), g.m_y_ed.hypot(g.m_z_ed), g.v_y_ed.hypot(g.v_z_ed));
+-    let alpha_x = thin::alpha_x(r, t, q);
+-    let s_x_cr = thin::sigma_x_rcr(r, t, l);
+-    let s_t_cr = thin::sigma_theta_rcr(r, t, l);
+-    let tau_cr = thin::tau_rcr(r, t, l);
+-    let lam_x = (fo / s_x_cr).sqrt();
+-    let lam_t = (fo / s_t_cr).sqrt();
+-    let lam_tau = (fo / (3.0f64.sqrt() * tau_cr)).sqrt();
+-    let chi_x = thin::shell_chi_axial(lam_x, alpha_x);
+-    let chi_t = thin::shell_chi_hoop_shear(lam_t);
+-    let chi_tau = thin::shell_chi_hoop_shear(lam_tau);
++    let ((short, long), regime_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(thin::regime_limits);
++    let ((q, alpha_x, s_x_cr, lam_x, chi_x), axial_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        let q = thin::shell_quality_q(shell.fabrication_class);
++        let (alpha_x, s_x_cr) = (thin::alpha_x(r, t, q), thin::sigma_x_rcr(r, t, l));
++        let lam_x = (fo / s_x_cr).sqrt();
++        (q, alpha_x, s_x_cr, lam_x, thin::shell_chi_axial(lam_x, alpha_x))
++    });
++    let ((s_t_cr, lam_t, chi_t), hoop_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        let s_t_cr = thin::sigma_theta_rcr(r, t, l);
++        let lam_t = (fo / s_t_cr).sqrt();
++        (s_t_cr, lam_t, thin::shell_chi_hoop_shear(lam_t))
++    });
++    let ((tau_cr, lam_tau, chi_tau), shear_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        let tau_cr = thin::tau_rcr(r, t, l);
++        let lam_tau = (fo / (3.0f64.sqrt() * tau_cr)).sqrt();
++        (tau_cr, lam_tau, thin::shell_chi_hoop_shear(lam_tau))
++    });
+     let r_x = chi_x * fo / g1;
+     let r_t = chi_t * fo / g1;
+     let r_tau = chi_tau * fo / (3.0f64.sqrt() * g1);
+-    let u_int = thin::shell_interaction(sx, st, tau, r_x, r_t, r_tau, chi_x, chi_t, chi_tau);
++    let (u_int, interaction_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| thin::shell_interaction(sx, st, tau, r_x, r_t, r_tau, chi_x, chi_t, chi_tau));
+     let label = loc(&format!("Shell {}", shell.id), &format!("Schale {}", shell.id));
+     let uncovered: Vec<&str> = shell.actions.iter().filter(|a| a.g_k_line != 0.0 || a.q_k_line != 0.0).map(|a| a.id.as_str()).collect();
+     let (note_en, note_de) = if uncovered.is_empty() { (String::new(), String::new()) } else {
+@@ -117,17 +129,30 @@ fn shell_checks(shell: &AluminiumShell, rings: &[f64], annex: AnnexChoice, param
+     let tag_de = format!("(GZT {}, führend {}); {}{note_de}", g.label(), g.action_id, actions_digest(&shell.actions));
+     let cl = ClauseId::new("EN 1999-1-5", "§5.3", "5.3");
+     let omega = thin::omega(l, r, t);
+-    let (regime_en, regime_de, medium) = if omega < 1.7 { ("short cylinder (ω < 1.7: the end-restraint branch of C_x applies)", "kurzer Zylinder (ω < 1,7: Zweig der Endeinspannung von C_x)", false) } else if omega > 0.5 * r / t { ("long cylinder (ω > 0.5·r/t: C_x is reduced towards 0.6)", "langer Zylinder (ω > 0,5·r/t: C_x sinkt auf 0,6)", false) } else { ("medium-length cylinder (C_x = 1)", "Zylinder mittlerer Länge (C_x = 1)", true) };
++    let (regime_en, regime_de, medium) = if omega < short {
++        (format!("short cylinder (ω < {short}: the end-restraint branch of C_x applies)"), format!("kurzer Zylinder (ω < {}: Zweig der Endeinspannung von C_x)", short.to_string().replace('.', ",")), false)
++    } else if omega > long * r / t {
++        (format!("long cylinder (ω > {long}·r/t: C_x is reduced towards 0.6)"), format!("langer Zylinder (ω > {}·r/t: C_x sinkt auf 0,6)", long.to_string().replace('.', ",")), false)
++    } else {
++        ("medium-length cylinder (C_x = 1)".to_owned(), "Zylinder mittlerer Länge (C_x = 1)".to_owned(), true)
++    };
+     let mut out = Vec::new();
+     let mut mk = |suffix: &str, title: (&str, &str), computed: Quantity, limit: Quantity, expl: String, u: f64, reads: &[(&str, f64)]| {
+         let modelled = medium || suffix == "en1999.1-5.buckle";
+         let (model_en, model_de) = if modelled { ("", "") } else { ("; σ_θ,Rcr and τ_Rcr are those of a medium-length cylinder, which this one is not", "; σ_θ,Rcr und τ_Rcr gelten für einen Zylinder mittlerer Länge, was dieser nicht ist") };
++        let own = match suffix {
++            "en1999.1-5.buckle" => axial_rows.clone(),
++            "en1999.1-5.ring" => hoop_rows.clone(),
++            "en1999.1-5.shear" => shear_rows.clone(),
++            _ => [axial_rows.as_slice(), hoop_rows.as_slice(), shear_rows.as_slice(), interaction_rows.as_slice()].concat(),
++        };
++        let factors = [g.ndps.as_slice(), regime_rows.as_slice(), own.as_slice()].concat();
+         let mut rem = Vec::new();
+         if u > 1.0 {
+             rem.push(Remedy::at_least(SubjectRef::new(&shell.id, format!("shells[id={}].thickness", shell.id), label.clone()), q_length(t), q_length(t * (u * 1.05).powf(0.8).max(1.01 * 1.0)), loc("Increase the shell thickness.", "Schalendicke erhöhen.")));
+         }
+         rem.extend(leaf_remedies("shells", &shell.id, &super::part_en1990::shell_proxy(shell).actions, u, &label, "Reduce the shell stress", "Schalenspannung senken", reads));
+-        let check = utilization_builder(format!("{suffix}.{}", shell.id), "DIN EN 1999-1-5", cl.clone(), SubjectRef::new(&shell.id, format!("shells[id={}].thickness", shell.id), label.clone()), loc(title.0, title.1), computed, limit, annex, &g.ndps,
++        let check = utilization_builder(format!("{suffix}.{}", shell.id), "DIN EN 1999-1-5", cl.clone(), SubjectRef::new(&shell.id, format!("shells[id={}].thickness", shell.id), label.clone()), loc(title.0, title.1), computed, limit, annex, &factors,
+             loc(&format!("{expl}{model_en} {tag_en}"), &format!("{expl}{model_de} {tag_de}")), rem);
+         out.push(partly_covered(check, u, uncovered.is_empty() && modelled).build());
+     };
+@@ -142,7 +167,7 @@ fn shell_checks(shell: &AluminiumShell, rings: &[f64], annex: AnnexChoice, param
+         .informative(q_dim(omega))
+         .annex(annex)
+         .explanation(loc(&format!("ω = L/√(r·t) = {omega:.2}, r/t = {:.0}: {regime_en}; the HAZ factor ρ_o,haz = {:.2} {} the axial and circumferential resistances ({}). {rings_en} {tag_en}", r / t, alloy.rho_o_haz, if shell.welded { "reduces" } else { "does not apply to" }, if shell.welded { "welded shell" } else { "unwelded shell" }), &format!("ω = L/√(r·t) = {omega:.2}, r/t = {:.0}: {regime_de}; der WEZ-Faktor ρ_o,haz = {:.2} {} die axialen und Umfangswiderstände ({}). {rings_de} {tag_de}", r / t, alloy.rho_o_haz, if shell.welded { "mindert" } else { "gilt nicht für" }, if shell.welded { "geschweißte Schale" } else { "ungeschweißte Schale" })));
+-    let regime_check = regime.build();
++    let regime_check = regime.ndps(&regime_rows).build();
+     mk("en1999.1-5.int", ("Interaction of the membrane stresses", "Interaktion der Membranspannungen"), q_dim(u_int), q_dim(1.0),
+         format!("(σ_x/σ_x,Rd)^k_x − k_i·… + (σ_θ/σ_θ,Rd)^k_θ + (τ/τ_Rd)^k_τ = {u_int:.3}"), u_int, &[("nK", g.n_ed), ("mYK", g.m_y_ed), ("mZK", g.m_z_ed), ("vYK", g.v_y_ed), ("vZK", g.v_z_ed)]);
+     out.push(regime_check);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
+index 79de561..f89812c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
+@@ -262,11 +262,42 @@ pub fn alloy_unknown(id: String, ctx_label: &str, material: &semio_s_artifact_no
+     alloy_fail(id, "DIN EN 1999-1-1", ctx_label, material, annex)
+ }
+ 
++/// 🔖️ Registry rows behind the intermediate results that several checks of a member share: the class and effective section, the net section, the shape factors and the buckling curves.
++#[derive(Clone, Debug, Default)]
++pub struct SharedRows {
++    pub section: Vec<&'static str>,
++    pub net: Vec<&'static str>,
++    pub bending: Vec<&'static str>,
++    pub flexural: Vec<&'static str>,
++    pub torsional: Vec<&'static str>,
++    pub lateral: Vec<&'static str>,
++}
++
++impl SharedRows {
++    /// 🔖️ The shared rows the check family `id` rests on; `tension` tells whether the member is in tension.
++    pub fn of(&self, id: &str, tension: bool) -> Vec<&'static str> {
++        let groups = match id {
++            "en1999.6.2.3.n" if tension => vec![&self.net],
++            "en1999.6.2.3.n" => vec![&self.section],
++            "en1999.6.2.5.m" | "en1999.6.2.5.mz" | "en1999.6.2.8.mv" => vec![&self.section, &self.bending],
++            "en1999.6.2.9.nm" if tension => vec![&self.section, &self.bending, &self.net],
++            "en1999.6.2.9.nm" => vec![&self.section, &self.bending],
++            "en1999.6.3.1.fb" | "en1999.6.3.1.fb.z" | "en1999.6.3.1.haz" => vec![&self.section, &self.flexural],
++            "en1999.6.3.1.tb" => vec![&self.section, &self.torsional],
++            "en1999.6.3.2.ltb" => vec![&self.section, &self.bending, &self.lateral],
++            "en1999.6.3.3.int" => vec![&self.section, &self.bending, &self.flexural, &self.torsional, &self.lateral],
++            _ => Vec::new(),
++        };
++        groups.into_iter().flatten().copied().collect()
++    }
++}
++
+ struct Run<'a> {
+     member: &'a AluminiumMember,
+     annex: AnnexChoice,
+     gov: &'a GoverningEffects,
+     haz_ndps: Vec<&'static str>,
++    rows: SharedRows,
+     act_dig: String,
+     sup_dig: String,
+ }
+@@ -295,7 +326,7 @@ impl Run<'_> {
+         let tag_en = format!(" (ULS {}, lead {}); {}; {}{note_en}", self.gov.label(), self.gov.action_id, self.act_dig, self.sup_dig);
+         let tag_de = format!(" (GZT {}, führend {}); {}; {}{note_de}", self.gov.label(), self.gov.action_id, self.act_dig, self.sup_dig);
+         let softened: &[&str] = if matches!(id, "en1999.6.2.7.t" | "en1999.6.7.5.patch") { &[] } else { &self.haz_ndps };
+-        let factors = [self.gov.ndps.as_slice(), softened].concat();
++        let factors = [self.gov.ndps.as_slice(), softened, &self.rows.of(id, self.gov.n_ed >= 0.0)].concat();
+         let check = utilization_builder(
+             format!("{id}.{}", self.member.id),
+             "DIN EN 1999-1-1",
+@@ -326,6 +357,15 @@ fn solve_length(l_start: f64, need: f64, resistance: impl Fn(f64) -> f64) -> f64
+     lo
+ }
+ 
++/// 🧭️ β/ε and the class limits of the plate that governs the class; a section without plate elements is class 1 and has no limit.
++fn governing_plate(section: &AluminiumSection, f_o_pa: f64, class_a: bool, eta: f64) -> (f64, [f64; 3]) {
++    if part_1_1::is_tube(section) {
++        (part_1_1::tube_beta(section) / part_1_1::epsilon(f_o_pa), part_1_1::class_limits(class_a, false, false))
++    } else {
++        part_1_1::governing_element(section, f_o_pa, class_a, eta).map_or((0.0, [f64::INFINITY; 3]), |(_, beta, limits)| (beta, limits))
++    }
++}
++
+ fn member_uls(
+     member: &AluminiumMember,
+     section: &AluminiumSection,
+@@ -348,17 +388,22 @@ fn member_uls(
+     let (s1, s2) = (compression + my.abs() / gross.wy.max(1e-18), compression - my.abs() / gross.wy.max(1e-18));
+     let (s_max, s_min) = (s1.max(s2), s1.min(s2));
+     let eta = if s_max > 0.0 { part_1_1::stress_gradient_eta(s_min / s_max) } else { 1.0 };
+-    let class = part_1_1::section_class(section, fo, class_a, eta);
+     let base = EffCtx { f_o_pa: fo, class_a, eta_web: eta, local: true, haz_rho: None, haz_extents };
+-    let loc_p = part_1_1::props(section, &base);
+-    let ((eff_o, haz_o, haz_u), haz_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++    let ((class, loc_p, eff_o, (gov_beta, gov_limits)), section_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
+         (
++            part_1_1::section_class(section, fo, class_a, eta),
++            part_1_1::props(section, &base),
+             part_1_1::props(section, &EffCtx { haz_rho: Some(alloy.rho_o_haz), ..base }),
++            governing_plate(section, fo, class_a, eta),
++        )
++    });
++    let ((haz_o, haz_u), haz_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        (
+             part_1_1::props(section, &EffCtx { local: false, haz_rho: Some(alloy.rho_o_haz), ..base }),
+             part_1_1::props(section, &EffCtx { local: false, haz_rho: Some(alloy.rho_u_haz), ..base }),
+         )
+     });
+-    let run = Run { member, annex, gov, haz_ndps, act_dig: actions_digest(&member.actions), sup_dig: member_support_digest(member) };
++    let mut run = Run { member, annex, gov, haz_ndps, rows: SharedRows { section: section_rows, ..SharedRows::default() }, act_dig: actions_digest(&member.actions), sup_dig: member_support_digest(member) };
+     let has_haz = section.elements.iter().any(|e| e.welded);
+     let path_n = format!("members[id={}].actions[id={}].nK", member.id, gov.action_id);
+     let path_m = format!("members[id={}].actions[id={}].mYK", member.id, gov.action_id);
+@@ -366,12 +411,6 @@ fn member_uls(
+     let path_vy = format!("members[id={}].actions[id={}].vYK", member.id, gov.action_id);
+     let path_vz = format!("members[id={}].actions[id={}].vZK", member.id, gov.action_id);
+ 
+-    let (gov_beta, gov_limits) = if part_1_1::is_tube(section) {
+-        (part_1_1::tube_beta(section) / part_1_1::epsilon(fo), part_1_1::class_limits(class_a, false, false))
+-    } else {
+-        part_1_1::governing_element(section, fo, class_a, eta).map(|(_, b, l)| (b, l)).unwrap_or((0.0, [11.0, 16.0, 22.0]))
+-    };
+-
+     for el in &section.elements {
+         let b_eps = part_1_1::element_beta_over_eps(el, fo, eta);
+         let outstand = part_1_1::behaves_outstand(el);
+@@ -396,7 +435,8 @@ fn member_uls(
+     }
+ 
+     let n_t_yield = haz_o.a * fo / g1;
+-    let n_t_ult = (if has_haz { haz_u.a } else { 0.9 * gross.a }) * fu / g2;
++    let (n_t_ult, net_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (if has_haz { haz_u.a } else { part_1_1::net_section_factor() * gross.a }) * fu / g2);
++    run.rows.net = net_rows;
+     let n_t_rd = n_t_yield.min(n_t_ult);
+     let n_c_rd = eff_o.a * fo / g1;
+     let (n_abs, n_rd, n_title) = if n >= 0.0 {
+@@ -418,8 +458,9 @@ fn member_uls(
+         path_n.clone(), rem);
+ 
+     let (wpl_y, wpl_z) = part_1_1::plastic_moduli(section);
+-    let alpha_y = if has_haz { 1.0 } else { part_1_1::shape_factor(class, wpl_y, gross.wy, gov_beta, gov_limits) };
+-    let alpha_z = if has_haz { 1.0 } else { part_1_1::shape_factor(class, wpl_z, gross.wz, gov_beta, gov_limits) };
++    let alpha = |w_pl: f64, w_el: f64| if has_haz { 1.0 } else { part_1_1::shape_factor(class, w_pl, w_el, gov_beta, gov_limits) };
++    let ((alpha_y, alpha_z), bending_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (alpha(wpl_y, gross.wy), alpha(wpl_z, gross.wz)));
++    run.rows.bending = bending_rows;
+     let w_y = if has_haz { eff_o.wy } else if class == SectionClass::Class4 { loc_p.wy } else { gross.wy };
+     let w_z = if has_haz { eff_o.wz } else if class == SectionClass::Class4 { loc_p.wz } else { gross.wz };
+     let m_rd_y = alpha_y * w_y * fo / g1;
+@@ -551,15 +592,15 @@ fn member_uls(
+     let l_lt = if member.ltb_length > 0.0 { member.ltb_length } else { member.length };
+     let a_loc = loc_p.a;
+     let kappa_0 = if has_haz && a_loc > 0.0 { eff_o.a / a_loc } else { 1.0 };
+-    let (alpha, lambda_0) = part_1_1::buckling_curve(class_a);
++    let ((alpha, lambda_0), curve_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::buckling_curve(class_a));
+     let omega = |kappa_chi: f64, l: f64| if member.transverse_weld { part_1_1::omega_x(kappa_chi, alloy.rho_o_haz, member.transverse_weld_offset, l) } else { 1.0 };
+     let n_b = |i: f64, l: f64| {
+         let lam = part_1_1::lambda_bar(l, i, a_loc, fo);
+         let kc = part_1_1::kappa(kappa_0, lam) * part_1_1::chi_from_lambda(lam, alpha, lambda_0);
+         (lam, omega(kc, l) * kc * a_loc * fo / g1)
+     };
+-    let (_, n_b_y) = n_b(i_y, l_cr_y);
+-    let (lam_z, n_b_z) = n_b(i_z, l_cr_z);
++    let (((_, n_b_y), (lam_z, n_b_z)), axis_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (n_b(i_y, l_cr_y), n_b(i_z, l_cr_z)));
++    run.rows.flexural = [curve_rows, axis_rows].concat();
+     let chi_z = part_1_1::chi_from_lambda(lam_z, alpha, lambda_0);
+     for (id, axis, i, l_cr, len_field) in [
+         ("en1999.6.3.1.fb", "y", i_y, l_cr_y, "bucklingLengthY"),
+@@ -608,9 +649,12 @@ fn member_uls(
+ 
+     let m_cr = if member.restrained_ltb { f64::INFINITY } else { part_1_1::m_cr_of(section, member.c1, l_lt) };
+     let lam_lt = if m_cr.is_finite() && m_cr > 0.0 { (m_rd_y * g1 / m_cr).sqrt() } else { 0.0 };
+-    let (alpha_lt, lambda_0_lt) = part_1_1::ltb_curve(class);
+-    let chi_lt = part_1_1::chi_from_lambda(lam_lt, alpha_lt, lambda_0_lt);
+-    let omega_lt = omega(chi_lt, l_lt);
++    let ((alpha_lt, lambda_0_lt, chi_lt, omega_lt), lateral_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        let (alpha_lt, lambda_0_lt) = part_1_1::ltb_curve(class);
++        let chi_lt = part_1_1::chi_from_lambda(lam_lt, alpha_lt, lambda_0_lt);
++        (alpha_lt, lambda_0_lt, chi_lt, omega(chi_lt, l_lt))
++    });
++    run.rows.lateral = lateral_rows;
+     let m_b_rd = omega_lt * chi_lt * m_rd_y;
+     let mut rem = run.loads(my.abs() / m_b_rd.max(1e-18), "Reduce the strong-axis moment (lateral-torsional buckling)", "Moment um die starke Achse senken (Biegedrillknicken)", &[("mYK", my)]);
+     if my.abs() > m_b_rd && !member.restrained_ltb {
+@@ -661,7 +705,8 @@ fn member_sls(
+ ) -> Vec<CheckResult> {
+     let fo = alloy.f_o_pa;
+     let base = EffCtx { f_o_pa: fo, class_a: alloy.buckling_class_a, eta_web: 1.0, local: true, haz_rho: None, haz_extents: &[] };
+-    let p = part_1_1::props(section, &base);
++    let (p, section_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::props(section, &base));
++    let factors = [gov.ndps.as_slice(), section_rows.as_slice()].concat();
+     let act_dig = actions_digest(&member.actions);
+     let sup_dig = member_support_digest(member);
+     let (note_en, note_de) = effect_notes(member);
+@@ -682,7 +727,7 @@ fn member_sls(
+             format!("{}.{}", if kind == "quasiPermanent" { "en1999.7.2.defl-qp" } else { "en1999.7.2.defl" }, member.id), "DIN EN 1999-1-1", clause("7.2"),
+             SubjectRef::new(&member.id, format!("members[id={}].actions[id={}].mYK", member.id, gov.action_id), label.clone()),
+             if kind == "quasiPermanent" { loc("SLS deflection (quasi-permanent)", "GZG Durchbiegung (quasi-ständig)") } else { loc("SLS deflection (characteristic)", "GZG Durchbiegung (charakteristisch)") },
+-            q_length(w), q_length(w_lim.max(1e-9)), annex, &gov.ndps,
++            q_length(w), q_length(w_lim.max(1e-9)), annex, &factors,
+             loc(&format!("w = {:.1} mm ≤ L/{ratio_lim:.0} = {:.1} mm, I_eff = {:.3e} m⁴{}{tag_en}", w * 1e3, w_lim * 1e3, p.iy, ASSUMED_LIMIT.0),
+                 &format!("w = {:.1} mm ≤ L/{ratio_lim:.0} = {:.1} mm, I_eff = {:.3e} m⁴{}{tag_de}", w * 1e3, w_lim * 1e3, p.iy, ASSUMED_LIMIT.1)),
+             rem,
+@@ -695,7 +740,7 @@ fn member_sls(
+         format!("{id}.{}", member.id), "DIN EN 1999-1-1", clause("7.2"),
+         SubjectRef::new(&member.id, format!("members[id={}].actions[id={}].mYK", member.id, gov.action_id), label),
+         loc(title.0, title.1),
+-        q_stress(sigma), q_stress(sigma_lim), annex, &gov.ndps,
++        q_stress(sigma), q_stress(sigma_lim), annex, &factors,
+         loc(&format!("σ = {:.1} MPa ≤ {:.2}·f_o = {:.1} MPa{}{tag_en}", sigma / 1e6, params.stress_ratio, sigma_lim / 1e6, ASSUMED_LIMIT.0),
+             &format!("σ = {:.1} MPa ≤ {:.2}·f_o = {:.1} MPa{}{tag_de}", sigma / 1e6, params.stress_ratio, sigma_lim / 1e6, ASSUMED_LIMIT.1)),
+         rem,
+@@ -741,13 +786,9 @@ pub fn member_resistances(member: &AluminiumMember, section: &AluminiumSection,
+         )
+     });
+     let has_haz = section.elements.iter().any(|e| e.welded);
+-    let n_t_rd = (haz_o.a * fo / g1).min((if has_haz { haz_u.a } else { 0.9 * gross.a }) * fu / g2);
++    let n_t_rd = (haz_o.a * fo / g1).min((if has_haz { haz_u.a } else { part_1_1::net_section_factor() * gross.a }) * fu / g2);
+     let (wpl_y, wpl_z) = part_1_1::plastic_moduli(section);
+-    let (gb, gl) = if part_1_1::is_tube(section) {
+-        (part_1_1::tube_beta(section) / part_1_1::epsilon(fo), part_1_1::class_limits(class_a, false, false))
+-    } else {
+-        part_1_1::governing_element(section, fo, class_a, eta).map(|(_, b, l)| (b, l)).unwrap_or((0.0, [11.0, 16.0, 22.0]))
+-    };
++    let (gb, gl) = governing_plate(section, fo, class_a, eta);
+     let al_y = if has_haz { 1.0 } else { part_1_1::shape_factor(class, wpl_y, gross.wy, gb, gl) };
+     let al_z = if has_haz { 1.0 } else { part_1_1::shape_factor(class, wpl_z, gross.wz, gb, gl) };
+     let w_y = if has_haz { eff_o.wy } else if class == SectionClass::Class4 { loc_p.wy } else { gross.wy };
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs
+index 71cb7c3..567c45f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs
+@@ -65,20 +65,32 @@ pub fn torsion_info(section: &AluminiumSection, props: &PolyProps, k: &FreeConst
+     c.build()
+ }
+ 
+-/// 🪢️ The lateral-torsional buckling resistance M_b,Rd and its localized-weld factor ω_x, handed to the member interaction.
+-#[derive(Clone, Copy, Debug, PartialEq)]
+-pub struct LtbOut { pub m_b_rd: f64, pub omega_lt: f64 }
++/// 🪢️ The lateral-torsional buckling resistance M_b,Rd, its localized-weld factor ω_x and the registry rows of its curve, handed to the member interaction.
++#[derive(Clone, Debug, PartialEq)]
++pub struct LtbOut { pub m_b_rd: f64, pub omega_lt: f64, pub rows: Vec<&'static str> }
+ 
+ /// 🪢️ Shear V_z/V_y (§6.2.6), torsion T and shear with torsion (§6.2.7) and lateral-torsional buckling (§6.3.2) of one member on a free outline under the governing effects `gov`; `m_rd_y` is the bending resistance of the cross-section and `class` its class.
+-pub fn free_shear_torsion_ltb(member: &AluminiumMember, _props: &PolyProps, k: &FreeConstants, class: part_1_1::SectionClass, m_rd_y: f64, alloy: &part_1_1::AlloyProps, annex: AnnexChoice, params: &na_de::AnnexParams, gov: &GoverningEffects, gaps: &(String, String)) -> (Vec<CheckResult>, LtbOut) {
++pub fn free_shear_torsion_ltb(member: &AluminiumMember, _props: &PolyProps, k: &FreeConstants, class: part_1_1::SectionClass, m_rd_y: f64, alloy: &part_1_1::AlloyProps, annex: AnnexChoice, params: &na_de::AnnexParams, gov: &GoverningEffects, gaps: &(String, String), rows: &SharedRows) -> (Vec<CheckResult>, LtbOut) {
+     let gaps = k.gaps(gaps);
+     let (fo, g1) = (alloy.f_o_pa, params.gamma_m1);
+     let label = member_label(&member.id);
+     let tag = format!(" (ULS {}, lead {}, free outline)", gov.label(), gov.action_id);
+     let path = |leaf: &str| format!("members[id={}].actions[id={}].{leaf}", member.id, gov.action_id);
++    let l_lt = if member.ltb_length > 0.0 { member.ltb_length } else { member.length };
++    let up = gov.m_y_ed >= 0.0;
++    let m_cr_at = |sense_up: bool| if member.restrained_ltb { f64::INFINITY } else { m_cr_general(member.c1, na_de::E_PA, na_de::G_PA, &k.frames.strong, k.it, k.iw, l_lt, sense_up) };
++    let m_cr = m_cr_at(up);
++    let lam_lt = if m_cr.is_finite() && m_cr > 0.0 { (m_rd_y * g1 / m_cr).sqrt() } else { 0.0 };
++    let ((chi_lt, omega), lateral_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        let (alpha_lt, lambda_0_lt) = part_1_1::ltb_curve(class);
++        let chi_lt = part_1_1::chi_from_lambda(lam_lt, alpha_lt, lambda_0_lt);
++        (chi_lt, if member.transverse_weld { part_1_1::omega_x(chi_lt, alloy.rho_o_haz, member.transverse_weld_offset, l_lt) } else { 1.0 })
++    });
++    let rows = SharedRows { lateral: lateral_rows, ..rows.clone() };
++    let m_b_rd = omega * chi_lt * m_rd_y;
+     let mut out = Vec::new();
+     let mut push = |id: &str, sec: &str, title: (&str, &str), computed: Quantity, limit: Quantity, expl: (String, String), p: String, rem: Vec<Remedy>| {
+-        out.push(partly_covered(utilization_builder(format!("{id}.{}", member.id), "DIN EN 1999-1-1", clause(sec), SubjectRef::new(&member.id, p, label.clone()), loc(title.0, title.1), computed, limit, annex, &gov.ndps, loc(&format!("{}{tag}{}", expl.0, gaps.0), &format!("{}{}{}", expl.1, tag.replace("ULS", "GZT").replace("lead", "führend").replace("free outline", "freier Umriss"), gaps.1)), rem), computed.value / limit.value.max(1e-18), gaps.0.is_empty()).build());
++        out.push(partly_covered(utilization_builder(format!("{id}.{}", member.id), "DIN EN 1999-1-1", clause(sec), SubjectRef::new(&member.id, p, label.clone()), loc(title.0, title.1), computed, limit, annex, &[gov.ndps.as_slice(), &rows.of(id, gov.n_ed >= 0.0)].concat(), loc(&format!("{}{tag}{}", expl.0, gaps.0), &format!("{}{}{}", expl.1, tag.replace("ULS", "GZT").replace("lead", "führend").replace("free outline", "freier Umriss"), gaps.1)), rem), computed.value / limit.value.max(1e-18), gaps.0.is_empty()).build());
+     };
+     let root3 = 3.0f64.sqrt();
+     let (v_z_rd, v_y_rd) = (k.a_vz * fo / (root3 * g1), k.a_vy * fo / (root3 * g1));
+@@ -99,18 +111,9 @@ pub fn free_shear_torsion_ltb(member: &AluminiumMember, _props: &PolyProps, k: &
+     let rem = leaf_remedies("members", &member.id, &member.actions, gov.v_z_ed.abs() / v_rd_t.max(1e-18), &label, "Reduce the shear force or the torque", "Querkraft oder Torsionsmoment senken", &if v_rd_t > 0.0 { vec![("vZK", gov.v_z_ed), ("torsionK", gov.t_ed)] } else { vec![("torsionK", gov.t_ed)] });
+     let text = format!("V_Rd,T = V_Rd·(1 − τ_t,Ed·√3·γ_M1/f_o) = {:.1} kN", v_rd_t / 1e3);
+     push("en1999.6.2.7.vt", "6.2.7", ("Shear with torsion V_Rd,T", "Querkraft mit Torsion V_Rd,T"), q_force(gov.v_z_ed.abs()), q_force(floor_limit(gov.v_z_ed, v_rd_t)), (text.clone(), text), path("vZK"), rem);
+-    let l_lt = if member.ltb_length > 0.0 { member.ltb_length } else { member.length };
+-    let up = gov.m_y_ed >= 0.0;
+-    let m_cr_at = |sense_up: bool| if member.restrained_ltb { f64::INFINITY } else { m_cr_general(member.c1, na_de::E_PA, na_de::G_PA, &k.frames.strong, k.it, k.iw, l_lt, sense_up) };
+-    let m_cr = m_cr_at(up);
+-    let lam_lt = if m_cr.is_finite() && m_cr > 0.0 { (m_rd_y * g1 / m_cr).sqrt() } else { 0.0 };
+-    let (alpha_lt, lambda_0_lt) = part_1_1::ltb_curve(class);
+-    let chi_lt = part_1_1::chi_from_lambda(lam_lt, alpha_lt, lambda_0_lt);
+-    let omega = if member.transverse_weld { part_1_1::omega_x(chi_lt, alloy.rho_o_haz, member.transverse_weld_offset, l_lt) } else { 1.0 };
+-    let m_b_rd = omega * chi_lt * m_rd_y;
+     let rem = leaf_remedies("members", &member.id, &member.actions, gov.m_y_ed.abs() / m_b_rd.max(1e-18), &label, "Reduce the strong-axis moment (lateral-torsional buckling)", "Moment um die starke Achse senken (Biegedrillknicken)", &[("mYK", gov.m_y_ed)]);
+     let text = format!("M_cr = {:.2} kNm for compression on the {} side (other side {:.2} kNm; I_z = {:.4e} mm⁴, I_t = {:.4e} mm⁴, I_w = {:.4e} mm⁶, z_j = {:.2} mm, C2 = C3 = load at the shear centre), λ̄_LT = {lam_lt:.4}, χ_LT = {chi_lt:.4}, M_b,Rd = {:.2} kNm", m_cr.min(1.0e12) / 1e3, if up { "+z" } else { "−z" }, m_cr_at(!up).min(1.0e12) / 1e3, k.frames.strong.i_z * 1e12, k.it * 1e12, k.iw * 1e18, z_j(&k.frames.strong, up) * 1e3, m_b_rd / 1e3);
+     push("en1999.6.3.2.ltb", "6.3.2", ("Lateral-torsional buckling M_b,Rd", "Biegedrillknicken M_b,Rd"), q_moment(gov.m_y_ed.abs()), q_moment(m_b_rd), (text.clone(), text), format!("members[id={}].ltbLength", member.id), rem);
+-    (out, LtbOut { m_b_rd, omega_lt: omega })
++    (out, LtbOut { m_b_rd, omega_lt: omega, rows: rows.lateral })
+ }
+ //#endregion 🔖️ComplianceHelpers
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔖️table-rows/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔖️table-rows/🦀️.rs
+new file mode 100644
+index 0000000..19e9b80
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔖️table-rows/🦀️.rs
+@@ -0,0 +1,178 @@
++//! 🔖️ The numbers of the clause tables and formulas (class limits, buckling curves, bolts, pins, welds, shell regimes) live in the registry alone: no function keeps one as a literal, and each check cites the rows it rests on. See [`super`].
++
++use super::weld_runs_and_outlines::documents_of_every_family;
++use super::*;
++use semio_s_artifact_norm_en1999_checks::{joints, part_1_4_1_5};
++use semio_s_plugin_norm_compliance::{annex_parameter_rows, record_ndp_reads};
++use std::collections::BTreeSet;
++
++const JOINTS: &str = include_str!("../../../💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs");
++const SECTIONS: &str = include_str!("../../../💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs");
++const THIN_WALL: &str = include_str!("../../../💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs");
++const TABLES: [&str; 12] = ["bolt", "buckling-curve", "class-limit", "filler", "local-buckling", "long-joint", "ltb-curve", "net-section", "pin", "shell-regime", "torsional-curve", "weld"];
++
++fn table(id: &str) -> Option<&str> {
++    id.strip_prefix("ndp.en1999.").and_then(|key| key.split('.').next()).filter(|name| TABLES.contains(name))
++}
++
++/// 🔢 The numbers in the body of `function`, without those in its string literals.
++fn numbers_in<'a>(source: &'a str, function: &str) -> BTreeSet<&'a str> {
++    let start = source.find(&format!("pub fn {function}(")).unwrap_or_else(|| panic!("no function {function}"));
++    let body = &source[start + source[start..].find('{').expect("a body")..];
++    let mut depth = 0usize;
++    let end = body
++        .char_indices()
++        .find_map(|(at, c)| {
++            match c {
++                '{' => depth += 1,
++                '}' => depth -= 1,
++                _ => {}
++            }
++            (depth == 0).then_some(at)
++        })
++        .expect("a closed body");
++    body[..end].split('"').step_by(2).flat_map(|code| code.split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))).filter(|token| token.starts_with(|c: char| c.is_ascii_digit())).collect()
++}
++
++#[test]
++fn no_table_number_is_left_as_a_literal() {
++    for (source, function, geometry) in [
++        (JOINTS, "alpha_v", vec![]),
++        (JOINTS, "shear_resistance", vec!["2", "4.0"]),
++        (JOINTS, "tension_resistance", vec![]),
++        (JOINTS, "shear_tension_factor", vec![]),
++        (JOINTS, "mean_diameter_ratio", vec![]),
++        (JOINTS, "punching_resistance", vec![]),
++        (JOINTS, "bearing_resistance", vec!["0.0", "1.0"]),
++        (JOINTS, "long_joint_factor", vec!["1.0"]),
++        (JOINTS, "plate_tension_resistances", vec![]),
++        (JOINTS, "filler_fw_pa", vec![]),
++        (JOINTS, "min_weld_length", vec![]),
++        (JOINTS, "min_weld_length_limits", vec![]),
++        (JOINTS, "pin_shear_resistance", vec!["4.0"]),
++        (JOINTS, "pin_bending_resistance", vec!["0.8", "3", "32.0"]),
++        (JOINTS, "pin_bearing_factor", vec![]),
++        (JOINTS, "pin_bearing_resistance", vec![]),
++        (SECTIONS, "class_limits", vec![]),
++        (SECTIONS, "rho_constants", vec![]),
++        (SECTIONS, "rho_c", vec!["0.0", "1.0", "2"]),
++        (SECTIONS, "net_section_factor", vec![]),
++        (SECTIONS, "buckling_curve", vec![]),
++        (SECTIONS, "torsional_curve", vec![]),
++        (SECTIONS, "ltb_curve", vec![]),
++        (THIN_WALL, "regime_limits", vec![]),
++        (THIN_WALL, "sigma_x_rcr", vec!["0.1", "0.2", "0.6", "1.0", "1.36", "1.83", "2.0", "2.07"]),
++    ] {
++        assert_eq!(numbers_in(source, function), geometry.into_iter().collect::<BTreeSet<&str>>(), "{function}");
++    }
++}
++
++#[test]
++fn the_functions_read_every_table_row_of_the_registry() {
++    let mut read = BTreeSet::new();
++    let mut note = |run: &dyn Fn()| read.extend(record_ndp_reads(run).1.into_iter().filter(|id| table(id).is_some()));
++    for class_a in [true, false] {
++        for (outstand, welded) in [(false, false), (false, true), (true, false), (true, true)] {
++            note(&|| { part_1_1::class_limits(class_a, outstand, welded); });
++            note(&|| { part_1_1::rho_constants(class_a, outstand, welded); });
++        }
++        note(&|| { part_1_1::buckling_curve(class_a); });
++        note(&|| { part_1_1::torsional_curve(class_a); });
++    }
++    for class in [part_1_1::SectionClass::Class2, part_1_1::SectionClass::Class3] { note(&|| { part_1_1::ltb_curve(class); }); }
++    for grade in ["8.8", "10.9"] { note(&|| { joints::shear_resistance(grade, 0.016, 1.25); }); }
++    for filler in ["4043", "5183", "5356"] { note(&|| { joints::filler_fw_pa(filler, 310.0e6); }); }
++    note(&|| { part_1_1::net_section_factor(); });
++    note(&|| { joints::tension_resistance("8.8", 0.016, 1.25); });
++    note(&|| { joints::shear_tension_factor(); });
++    note(&|| { joints::punching_resistance(0.016, 0.008, 310.0e6, 1.25); });
++    note(&|| { joints::bearing_resistance(0.040, 0.060, 0.030, 0.016, 0.008, 310.0e6, 800.0e6, 1.25); });
++    note(&|| { joints::long_joint_factor(0.5, 0.016); });
++    note(&|| { joints::min_weld_length(0.004); });
++    note(&|| { joints::pin_shear_resistance("8.8", 0.020, 1.25); });
++    note(&|| { joints::pin_bending_resistance("8.8", 0.020, 1.25); });
++    note(&|| { joints::pin_bearing_resistance(0.010, 0.020, 260.0e6, 1.1); });
++    note(&|| { part_1_4_1_5::regime_limits(); });
++    let registered: BTreeSet<&str> = annex_parameter_rows("ndp.en1999.", AnnexChoice::En).iter().map(|row| row.entry.id).filter(|id| table(id).is_some()).collect();
++    assert_eq!(read, registered);
++    assert_eq!(registered.len(), 74);
++}
++
++/// 🗂️ The tables a check family must cite and the ones it may cite besides, by the longest matching key; every other family cites none of them.
++const FAMILIES: [(&str, &[&str], &[&str]); 36] = [
++    ("1-2.fire", &["class-limit"], &["local-buckling"]),
++    ("1-2.fire.buckling", &["buckling-curve", "class-limit"], &["local-buckling"]),
++    ("1-2.fire.ltb", &["class-limit", "ltb-curve"], &["local-buckling"]),
++    ("1-2.fire.theta-cr", &["class-limit"], &["local-buckling"]),
++    ("1-4.axial", &["class-limit"], &["local-buckling"]),
++    ("1-4.bend", &[], &["class-limit", "local-buckling"]),
++    ("1-4.defl", &[], &["class-limit", "local-buckling"]),
++    ("1-4.local", &["class-limit"], &["local-buckling"]),
++    ("1-4.nm", &["class-limit"], &["local-buckling"]),
++    ("1-5.buckle", &["shell-regime"], &[]),
++    ("1-5.int", &["shell-regime"], &[]),
++    ("1-5.regime", &["shell-regime"], &[]),
++    ("1-5.ring", &["shell-regime"], &[]),
++    ("1-5.shear", &["shell-regime"], &[]),
++    ("6.1.4.class", &["class-limit"], &["local-buckling"]),
++    ("6.2.3.n", &[], &["class-limit", "local-buckling", "net-section"]),
++    ("6.2.5.m", &["class-limit"], &["local-buckling"]),
++    ("6.2.5.mz", &["class-limit"], &["local-buckling"]),
++    ("6.2.8.mv", &["class-limit"], &["local-buckling"]),
++    ("6.2.9.nm", &["class-limit"], &["local-buckling", "net-section"]),
++    ("6.3.1.fb", &["buckling-curve", "class-limit"], &["local-buckling"]),
++    ("6.3.1.haz", &["buckling-curve", "class-limit"], &["local-buckling"]),
++    ("6.3.1.tb", &["buckling-curve", "class-limit", "torsional-curve"], &["local-buckling"]),
++    ("6.3.2.ltb", &["class-limit", "ltb-curve"], &["local-buckling"]),
++    ("6.3.3.int", &["buckling-curve", "class-limit", "ltb-curve"], &["local-buckling", "torsional-curve"]),
++    ("6.7.6.web-strength", &["buckling-curve"], &[]),
++    ("7.2", &["class-limit"], &["local-buckling"]),
++    ("8.5.bolt", &["bolt", "long-joint"], &[]),
++    ("8.5.net", &["net-section"], &[]),
++    ("8.5.pin", &["pin"], &[]),
++    ("8.5.punch", &["bolt"], &[]),
++    ("8.5.tension", &["bolt"], &[]),
++    ("8.5.vt", &["bolt", "long-joint"], &[]),
++    ("8.6.length", &["weld"], &[]),
++    ("8.6.weld", &["filler"], &[]),
++    ("6.2.6", &[], &[]),
++];
++
++#[test]
++fn each_check_cites_the_table_rows_it_rests_on() {
++    const NONE: &[&str] = &[];
++    let mut seen: BTreeSet<&str> = BTreeSet::new();
++    for check in documents_of_every_family().iter().flat_map(|document| evaluate_structure(document).checks) {
++        let cited: BTreeSet<&str> = check.ndps().iter().filter_map(|id| table(id)).collect();
++        let tail = check.id.strip_prefix("en1999.").unwrap_or(&check.id);
++        let family = FAMILIES.iter().filter(|(key, ..)| tail.strip_prefix(*key).is_some_and(|rest| rest.starts_with('.'))).max_by_key(|(key, ..)| key.len());
++        let (required, besides) = family.map_or((NONE, NONE), |(_, required, besides)| (*required, *besides));
++        seen.extend(family.map(|(key, ..)| *key));
++        assert!(required.iter().all(|name| cited.contains(name)), "{} cites {cited:?}, not all of {required:?}", check.id);
++        assert!(cited.iter().all(|name| required.contains(name) || besides.contains(name)), "{} cites {cited:?}", check.id);
++        if !cited.is_empty() { assert_ne!(check.status, CheckStatus::Pass, "{} rests on unverified rows", check.id); }
++    }
++    assert_eq!(seen, FAMILIES.iter().map(|(key, ..)| *key).collect::<BTreeSet<&str>>());
++}
++
++#[test]
++fn a_joint_check_cites_exactly_its_own_rows() {
++    let checks: Vec<_> = documents_of_every_family().iter().flat_map(|document| evaluate_structure(document).checks).collect();
++    for (family, rows) in [
++        ("8.5.tension", vec!["bolt.k2"]),
++        ("8.5.punch", vec!["bolt.mean-diameter-ratio", "bolt.punching-factor"]),
++        ("8.5.net", vec!["net-section.factor"]),
++        ("8.5.pin.shear", vec!["pin.shear-factor"]),
++        ("8.5.pin.bearing", vec!["pin.bearing-factor"]),
++        ("8.5.pin.bend", vec!["pin.bending-factor"]),
++        ("8.5.pin.int", vec!["pin.bending-factor", "pin.shear-factor"]),
++        ("8.6.length", vec!["weld.min-length", "weld.min-length-per-throat"]),
++    ] {
++        let expected: BTreeSet<String> = rows.iter().map(|row| format!("ndp.en1999.{row}")).collect();
++        let of_family: Vec<_> = checks.iter().filter(|c| c.id.starts_with(&format!("en1999.{family}."))).collect();
++        assert!(!of_family.is_empty(), "no {family} check");
++        for check in of_family {
++            assert_eq!(check.ndps().iter().filter(|id| table(id).is_some()).map(ToString::to_string).collect::<BTreeSet<_>>(), expected, "{}", check.id);
++        }
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+index 59ef736..c694248 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -34,6 +34,9 @@ mod weld_runs_and_outlines;
+ #[path = "🚦️gate-parity/🦀️.rs"]
+ mod gate_parity;
+ 
++#[path = "🔖️table-rows/🦀️.rs"]
++mod table_rows;
++
+ #[test]
+ fn reliability_class_rc3_raises_the_governing_design_effect_by_k_fi() {
+     for annex in [AnnexChoice::De, AnnexChoice::En] {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧵️weld-runs-and-outlines/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧵️weld-runs-and-outlines/🦀️.rs
+index 4ec1a9c..ee85eef 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧵️weld-runs-and-outlines/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧵️weld-runs-and-outlines/🦀️.rs
+@@ -304,9 +304,8 @@ fn wave5_document() -> En1999Snapshot {
+     doc
+ }
+ 
+-#[test]
+-fn every_spec_id_is_traced_to_a_check_family_an_example_emits() {
+-    use semio_s_plugin_norm_compliance::spec_trace::{assert_traced, Emitted};
++/// 🗂️ Documents that together emit every check family: the committed examples and their pinned, free-outline, welded and stiffened variants.
++pub(super) fn documents_of_every_family() -> Vec<En1999Snapshot> {
+     let mut pinned = En1999Snapshot::compliant_roof_purlin();
+     pinned.connections[0].kind = semio_s_artifact_norm_en1999_model::ConnectionKind::Pinned;
+     let mut free = En1999Snapshot::compliant_roof_purlin();
+@@ -316,7 +315,13 @@ fn every_spec_id_is_traced_to_a_check_family_an_example_emits() {
+     let mut welded = En1999Snapshot::compliant_roof_purlin();
+     welded.members[0].transverse_weld = true;
+     welded.members[0].transverse_weld_offset = 0.75;
+-    let emitted = [En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::noncompliant_multi_fail(), pinned, free, welded, wave5_document(), En1999Snapshot::full_showcase()]
++    vec![En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::noncompliant_multi_fail(), pinned, free, welded, wave5_document(), En1999Snapshot::full_showcase()]
++}
++
++#[test]
++fn every_spec_id_is_traced_to_a_check_family_an_example_emits() {
++    use semio_s_plugin_norm_compliance::spec_trace::{assert_traced, Emitted};
++    let emitted = documents_of_every_family()
+         .iter()
+         .fold(Emitted::default(), |emitted, doc| emitted.with_checks(evaluate_structure(doc).checks.into_iter().map(|c| c.id)));
+     assert_traced(&semio_s_artifact_norm_en1999_checks::spec_trace::TABLE, &emitted);

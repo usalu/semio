@@ -1,0 +1,70 @@
+[
+  {
+    "name": "exact complete qualification",
+    "accepted": true
+  },
+  {
+    "name": "missing gate",
+    "dropLast": true,
+    "accepted": false
+  },
+  {
+    "name": "duplicate gate",
+    "duplicateLast": true,
+    "accepted": false
+  },
+  {
+    "name": "unknown gate",
+    "replaceLast": "foreign",
+    "accepted": false
+  },
+  {
+    "name": "nonzero exit",
+    "failedGate": 2,
+    "accepted": false
+  },
+  {
+    "name": "file verification incomplete",
+    "postVerified": false,
+    "accepted": false
+  },
+  {
+    "name": "named diagnostic run",
+    "production": false,
+    "accepted": false
+  },
+  {
+    "name": "changed packed receipt",
+    "mutatePacked": true,
+    "accepted": false
+  },
+  {
+    "name": "stale policy",
+    "version": 1,
+    "accepted": false
+  },
+  {
+    "name": "duplicate JSON field",
+    "promotionOnly": true,
+    "duplicateField": true,
+    "accepted": false
+  },
+  {
+    "name": "forged success version type",
+    "promotionOnly": true,
+    "version": true,
+    "accepted": false
+  },
+  {
+    "name": "post-verifier selects another core",
+    "promotionOnly": true,
+    "mutateCore": true,
+    "accepted": false
+  },
+  {
+    "name": "packed receipt changes during verification",
+    "promotionOnly": true,
+    "changeDuringVerify": true,
+    "accepted": false
+  }
+]

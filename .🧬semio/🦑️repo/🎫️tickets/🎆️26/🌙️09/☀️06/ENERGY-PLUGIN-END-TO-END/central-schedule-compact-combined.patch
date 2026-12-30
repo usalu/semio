@@ -1,0 +1,260 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🗓️schedules/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🗓️schedules/🦀️.rs
+@@ -16,13 +16,14 @@
+         self.0.get(&name.to_lowercase()).copied()
+     }
+ 
+-    /// 🔗️ The schedule named by `fields[key]`, noticed and replaced by schedule 0 when the document defines none.
+-    pub(super) fn reference(&self, fields: &Object, key: &str, kind: &str, subject: &str, notices: &mut Vec<Notice>) -> ScheduleId {
++    /// 🔗️ Resolves only an unambiguous imported schedule; an authored zero remains a valid ID.
++    pub(super) fn reference(&self, fields: &Object, key: &str, kind: &str, subject: &str, notices: &mut Vec<Notice>) -> Option<ScheduleId> {
+         let named = text(fields, key).unwrap_or_default();
+-        self.find(named).unwrap_or_else(|| {
+-            notices.push(notice("epjson.schedule.reference-missing", kind, subject, format!("{key} names the schedule \"{named}\", which was not imported; the value stays without a schedule"), format!("{key} nennt den Zeitplan \"{named}\", der nicht übernommen wurde; der Wert bleibt ohne Zeitplan")));
+-            ScheduleId(0)
+-        })
++        let result = self.find(named);
++        if result.is_none() {
++            notices.push(notice("epjson.schedule.reference-missing", kind, subject, format!("{key} names the schedule \"{named}\", which was not imported. The dependent object is skipped."), format!("{key} nennt den Zeitplan \"{named}\", der nicht übernommen wurde. Das abhängige Objekt wird übersprungen.")));
++        }
++        result
+     }
+ }
+ 
+@@ -55,9 +56,10 @@
+     let mut filled = 0usize;
+     let mut until: Option<usize> = None;
+     let mut approximated: Vec<String> = Vec::new();
++    let mut malformed = items.iter().any(|item| row_text(item).is_none());
+     let close = |periods: &mut Vec<Period>, selectors: &[String], profile: &mut [f64; 24], filled: &mut usize, approximated: &mut Vec<String>| {
+         let Some(period) = periods.last_mut() else { return };
+-        if selectors.is_empty() {
++        if selectors.is_empty() || *filled == 0 {
+             return;
+         }
+         if *filled < 24 {
+@@ -91,6 +93,7 @@
+         (*profile, *filled) = ([0.0; 24], 0);
+     };
+     for entry in items.iter().filter_map(row_text) {
++        if until.is_some() && ["Through", "For", "Until", "Interpolate"].iter().any(|key| after(&entry, key).is_some()) { malformed = true; until = None; }
+         if let Some(rest) = after(&entry, "Through") {
+             close(&mut periods, &selectors, &mut profile, &mut filled, &mut approximated);
+             selectors.clear();
+@@ -104,23 +107,26 @@
+                 approximated.push("interpolation is not kept".to_string());
+             }
+         } else if let Some(rest) = after(&entry, "Until") {
+-            let mut parts = rest.split(':').map(|part| part.trim().parse::<usize>().unwrap_or(0));
++            let mut parts = rest.split(':').map(|part| part.trim().parse::<usize>().unwrap_or(usize::MAX));
+             let (hour, minute) = (parts.next().unwrap_or(24), parts.next().unwrap_or(0));
++            if hour > 24 || minute > 59 || (hour == 24 && minute != 0) { malformed = true; until = None; continue; }
+             if minute != 0 {
+                 approximated.push(format!("Until: {rest} is rounded to a full hour"));
+             }
+             until = Some((hour + usize::from(minute >= 30)).min(24));
+         } else if let Some(end) = until.take() {
+-            let value = entry.parse::<f64>().unwrap_or_else(|_| {
+-                approximated.push(format!("\"{entry}\" is not a number and reads as 0"));
+-                0.0
+-            });
++            if end <= filled { malformed = true; continue; }
++            let Ok(value) = entry.parse::<f64>() else {
++                approximated.push(format!("\"{entry}\" is not a number"));
++                malformed = true; continue;
++            };
++            if !value.is_finite() { approximated.push(format!("\"{entry}\" is not finite")); malformed = true; continue; }
+             for slot in profile.iter_mut().take(end).skip(filled) {
+                 *slot = value;
+             }
+             filled = filled.max(end);
+         } else {
+-            approximated.push(format!("\"{entry}\" is skipped"));
++            approximated.push(format!("\"{entry}\" is skipped")); malformed = true;
+         }
+     }
+     close(&mut periods, &selectors, &mut profile, &mut filled, &mut approximated);
+@@ -128,7 +134,20 @@
+         let listed = approximated.join(", ");
+         notices.push(notice("epjson.schedule.approximated", "Schedule:Compact", name, format!("approximated: {listed}"), format!("angenähert: {listed}")));
+     }
++    if malformed || until.is_some() || approximated.iter().any(|entry| entry.ends_with("profile is not kept")) { periods.clear(); }
+     periods
++}
++
++fn usable_periods(periods: &[Period]) -> bool {
++    let mut previous = (0, 0);
++    for period in periods {
++        let (month, day) = period.end;
++        let days = [31u8, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
++        if month == 0 || month > 12 || day == 0 || day > days[usize::from(month - 1)] || period.end <= previous { return false; }
++        if period.week.iter().any(|entry| entry.as_ref().or(period.other.as_ref()).is_none_or(|profile| profile.iter().any(|value| !value.is_finite()))) { return false; }
++        previous = period.end;
++    }
++    previous == (12, 31)
+ }
+ 
+ /// 📅️ Decodes every schedule of the document into the model and returns their names.
+@@ -136,7 +155,27 @@
+     let constants: Vec<(&str, &Object)> = objects(root, "Schedule:Constant").into_iter().filter(|(name, _)| !name.eq_ignore_ascii_case(DUAL_SETPOINT_CONTROL_SCHEDULE)).collect();
+     let compacts = objects(root, "Schedule:Compact");
+     let mut names = ScheduleNames::default();
+-    let explicit: std::collections::BTreeSet<u32> = constants.iter().chain(&compacts).filter_map(|(name, _)| schedule_id_from_name(name)).map(|id| id.0).collect();
++    let rows: Vec<(&str, &str)> = constants.iter().map(|(name, _)| ("Schedule:Constant", *name)).chain(compacts.iter().map(|(name, _)| ("Schedule:Compact", *name))).collect();
++    let mut name_counts = std::collections::HashMap::<String, usize>::new();
++    let mut id_counts = std::collections::HashMap::<u32, usize>::new();
++    for (_, name) in &rows {
++        *name_counts.entry(name.to_lowercase()).or_default() += 1;
++        if let Some(id) = schedule_id_from_name(name) { *id_counts.entry(id.0).or_default() += 1; }
++    }
++    let ambiguous = |name: &str| name_counts.get(&name.to_lowercase()).copied().unwrap_or(0) != 1 || schedule_id_from_name(name).is_some_and(|id| id_counts.get(&id.0).copied().unwrap_or(0) != 1);
++    for (kind, name) in &rows { if ambiguous(name) { notices.push(notice("epjson.schedule.ambiguous", kind, name, "The schedule is skipped because its name or numeric identity is ambiguous.", "Der Zeitplan wird übersprungen, weil sein Name oder seine numerische Identität mehrdeutig ist.")); } }
++    let constants: Vec<_> = constants.iter().copied().filter(|(name, _)| !ambiguous(name)).collect();
++    let compacts: Vec<_> = compacts.iter().copied().filter(|(name, _)| !ambiguous(name)).collect();
++    let mut parsed_compacts = Vec::new();
++    for (name, fields) in compacts {
++        let periods = parse_compact(name, fields.get("data").and_then(Value::as_array).map_or::<&[Value], _>(&[], Vec::as_slice), notices);
++        if !usable_periods(&periods) {
++            notices.push(notice("epjson.schedule.invalid-compact", "Schedule:Compact", name, "The schedule has no usable complete yearly profile. The schedule is skipped.", "Der Zeitplan hat kein verwendbares vollständiges Jahresprofil. Der Zeitplan wird übersprungen."));
++            continue;
++        }
++        parsed_compacts.push((name, periods));
++    }
++    let explicit: std::collections::BTreeSet<u32> = constants.iter().map(|(name, _)| *name).chain(parsed_compacts.iter().map(|(name, _)| *name)).filter_map(|name| schedule_id_from_name(name)).map(|id| id.0).collect();
+     let mut minted = 100_000u32;
+     let mut mint = move || {
+         minted += 1;
+@@ -145,7 +184,7 @@
+         }
+         ScheduleId(minted)
+     };
+-    for (kind, name) in constants.iter().map(|(name, _)| ("Schedule:Constant", *name)).chain(compacts.iter().map(|(name, _)| ("Schedule:Compact", *name))) {
++    for (kind, name) in constants.iter().map(|(name, _)| ("Schedule:Constant", *name)).chain(parsed_compacts.iter().map(|(name, _)| ("Schedule:Compact", *name))) {
+         let id = schedule_id_from_name(name).unwrap_or_else(|| {
+             let id = mint();
+             notices.push(notice("epjson.schedule.name-not-kept", kind, name, format!("the model names schedules by number; it becomes schedule {}", id.0), format!("das Modell benennt Zeitpläne mit Nummern; er wird Zeitplan {}", id.0)));
+@@ -154,12 +193,11 @@
+         names.0.insert(name.to_lowercase(), id);
+     }
+     for (name, fields) in &constants {
+-        model.schedules.constants.push(ConstantSchedule { id: names.find(name).unwrap_or(ScheduleId(0)), value: number_or(fields, "hourly_value", 0.0) });
++        model.schedules.constants.push(ConstantSchedule { id: names.find(name).expect("accepted schedule was indexed"), value: number_or(fields, "hourly_value", 0.0) });
+     }
+     let mut composed = Vec::new();
+-    for (name, fields) in &compacts {
+-        let id = names.find(name).unwrap_or(ScheduleId(0));
+-        let periods = parse_compact(name, fields.get("data").and_then(Value::as_array).map_or::<&[Value], _>(&[], Vec::as_slice), notices);
++    for (name, periods) in &parsed_compacts {
++        let id = names.find(name).expect("accepted schedule was indexed");
+         let weeks: Vec<((u8, u8), [[f64; 24]; 7])> = periods.iter().map(|period| (period.end, std::array::from_fn(|slot| period.week[slot].or(period.other).unwrap_or([0.0; 24])))).collect();
+         match weeks.as_slice() {
+             [] => model.schedules.daily.push(day_schedule(id, [0.0; 24])),
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
+@@ -487,7 +487,10 @@
+ fn decode_shading(root: &Object, model: &mut Model, schedules: &ScheduleNames, geometry: &Geometry, diagnostics: &mut Vec<Notice>) {
+     const KIND: &str = "Shading:Building:Detailed";
+     for (index, (name, fields)) in objects(root, KIND).into_iter().enumerate() {
+-        let transmittance_schedule_id = text(fields, "transmittance_schedule_name").filter(|value| !value.is_empty()).map(|_| schedules.reference(fields, "transmittance_schedule_name", KIND, name, diagnostics));
++        let transmittance_schedule_id = if text(fields, "transmittance_schedule_name").is_some_and(|value| !value.is_empty()) {
++            let Some(id) = schedules.reference(fields, "transmittance_schedule_name", KIND, name, diagnostics) else { continue };
++            Some(id)
++        } else { None };
+         model.shading_surfaces.push(ShadingSurface { id: EntityId(SHADING_BASE + index as u32), name: name.to_string(), vertices_m: geometry.world("", vertices_of(fields)), transmittance_schedule_id });
+     }
+ }
+@@ -666,6 +669,8 @@
+     let infiltration = "ZoneInfiltration:DesignFlowRate";
+     for (name, fields) in objects(root, infiltration) {
+         let zones = targets.resolve(fields, TARGET, infiltration, name, diagnostics);
++        let schedule_id = schedules.reference(fields, "schedule_name", infiltration, name, diagnostics);
++        let Some(schedule_id) = schedule_id else { continue };
+         let method_text = text(fields, "design_flow_rate_calculation_method").unwrap_or("Flow/Zone");
+         let method = match method_text {
+             "AirChanges/Hour" => InfiltrationMethod::ScheduledAch,
+@@ -688,7 +693,7 @@
+             model.infiltrations.push(Infiltration {
+                 id: codec_gain_id(name, "Infiltration", zones.len(), &mut next),
+                 zone_id: *zone_id,
+-                schedule_id: schedules.reference(fields, "schedule_name", infiltration, name, diagnostics),
++                schedule_id,
+                 method,
+                 design_flow_ach: number_or(fields, "air_changes_per_hour", 0.0),
+                 flow_per_exterior_area_m3_s_m2: number_or(fields, "flow_rate_per_exterior_surface_area", 0.0),
+@@ -704,6 +709,9 @@
+     }
+     for (name, fields) in objects(root, "People") {
+         let zones = targets.resolve(fields, TARGET, "People", name, diagnostics);
++        let schedule_id = schedules.reference(fields, "number_of_people_schedule_name", "People", name, diagnostics);
++        let activity_schedule_id = schedules.reference(fields, "activity_level_schedule_name", "People", name, diagnostics);
++        let (Some(schedule_id), Some(activity_schedule_id)) = (schedule_id, activity_schedule_id) else { continue };
+         for zone_id in &zones {
+             let Some(people_per_area) = per_area(model, *zone_id, fields, "People", name, "number_of_people_calculation_method", "People", "people_per_floor_area", ("People", "number_of_people"), ("Area/Person", "floor_area_per_person"), diagnostics) else { continue };
+             let sensible_fraction = number(fields, "sensible_heat_fraction").unwrap_or_else(|| {
+@@ -713,8 +721,8 @@
+             model.people.push(PeopleGain {
+                 id: codec_gain_id(name, "People", zones.len(), &mut next),
+                 zone_id: *zone_id,
+-                schedule_id: schedules.reference(fields, "number_of_people_schedule_name", "People", name, diagnostics),
+-                activity_schedule_id: schedules.reference(fields, "activity_level_schedule_name", "People", name, diagnostics),
++                schedule_id,
++                activity_schedule_id,
+                 people_per_area,
+                 sensible_fraction,
+                 latent_fraction: 1.0 - sensible_fraction,
+@@ -724,12 +732,14 @@
+     }
+     for (name, fields) in objects(root, "Lights") {
+         let zones = targets.resolve(fields, TARGET, "Lights", name, diagnostics);
++        let schedule_id = schedules.reference(fields, "schedule_name", "Lights", name, diagnostics);
++        let Some(schedule_id) = schedule_id else { continue };
+         for zone_id in &zones {
+             let Some(watts_per_area) = per_area(model, *zone_id, fields, "Lights", name, "design_level_calculation_method", "LightingLevel", "watts_per_floor_area", ("LightingLevel", "lighting_level"), ("Watts/Person", "watts_per_person"), diagnostics) else { continue };
+             model.lighting.push(LightingGain {
+                 id: codec_gain_id(name, "Lights", zones.len(), &mut next),
+                 zone_id: *zone_id,
+-                schedule_id: schedules.reference(fields, "schedule_name", "Lights", name, diagnostics),
++                schedule_id,
+                 watts_per_area,
+                 radiant_fraction: number_or(fields, "fraction_radiant", 0.0),
+                 visible_fraction: number_or(fields, "fraction_visible", 0.0),
+@@ -739,12 +749,14 @@
+     }
+     for (name, fields) in objects(root, "ElectricEquipment") {
+         let zones = targets.resolve(fields, TARGET, "ElectricEquipment", name, diagnostics);
++        let schedule_id = schedules.reference(fields, "schedule_name", "ElectricEquipment", name, diagnostics);
++        let Some(schedule_id) = schedule_id else { continue };
+         for zone_id in &zones {
+             let Some(watts_per_area) = per_area(model, *zone_id, fields, "ElectricEquipment", name, "design_level_calculation_method", "EquipmentLevel", "watts_per_floor_area", ("EquipmentLevel", "design_level"), ("Watts/Person", "watts_per_person"), diagnostics) else { continue };
+             model.equipment.push(EquipmentGain {
+                 id: codec_gain_id(name, "Equipment", zones.len(), &mut next),
+                 zone_id: *zone_id,
+-                schedule_id: schedules.reference(fields, "schedule_name", "ElectricEquipment", name, diagnostics),
++                schedule_id,
+                 watts_per_area,
+                 radiant_fraction: number_or(fields, "fraction_radiant", 0.0),
+                 latent_fraction: number_or(fields, "fraction_latent", 0.0),
+@@ -757,18 +769,21 @@
+     let dual = objects(root, "ThermostatSetpoint:DualSetpoint");
+     let mut next = HVAC_BASE;
+     let control = "ZoneControl:Thermostat";
++    let mut resolved_setpoints = std::collections::BTreeMap::new();
+     for (name, fields) in objects(root, control) {
+         let zones = targets.resolve(fields, "zone_or_zonelist_name", control, name, diagnostics);
+         let Some((setpoint_name, setpoint)) = dual.iter().find(|(candidate, _)| name_matches(candidate, text(fields, "control_1_name"))) else {
+             diagnostics.push(notice("epjson.thermostat.unsupported-control", control, name, "skipped, only a dual setpoint control is supported", "übersprungen, nur eine Regelung mit zwei Sollwerten wird unterstützt"));
+             continue;
+         };
++        let (heating_setpoint_schedule_id, cooling_setpoint_schedule_id) = *resolved_setpoints.entry(setpoint_name.to_lowercase()).or_insert_with(|| (schedules.reference(setpoint, "heating_setpoint_temperature_schedule_name", "ThermostatSetpoint:DualSetpoint", setpoint_name, diagnostics), schedules.reference(setpoint, "cooling_setpoint_temperature_schedule_name", "ThermostatSetpoint:DualSetpoint", setpoint_name, diagnostics)));
++        let (Some(heating_setpoint_schedule_id), Some(cooling_setpoint_schedule_id)) = (heating_setpoint_schedule_id, cooling_setpoint_schedule_id) else { continue };
+         for zone_id in zones {
+             model.thermostats.push(Thermostat {
+                 id: EntityId(next),
+                 zone_id,
+-                heating_setpoint_schedule_id: schedules.reference(setpoint, "heating_setpoint_temperature_schedule_name", "ThermostatSetpoint:DualSetpoint", setpoint_name, diagnostics),
+-                cooling_setpoint_schedule_id: schedules.reference(setpoint, "cooling_setpoint_temperature_schedule_name", "ThermostatSetpoint:DualSetpoint", setpoint_name, diagnostics),
++                heating_setpoint_schedule_id,
++                cooling_setpoint_schedule_id,
+                 heating_throttle_range_k: 0.0,
+                 cooling_throttle_range_k: 0.0,
+             });

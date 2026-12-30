@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+
+export async function inspectResidentEdits(page, { startNest } = {}) {
+  assert.equal(typeof startNest, "function");
+  const prefix = await startNest(page, /^Running\b/);
+  assert.match(prefix, /^framework\.toolRun\.\d+$/);
+  const status = page.locator(`[data-ui-node-key="${prefix}.status"]`);
+  const samples = [];
+  const active = async (label) => {
+    if (!await status.isVisible()) await page.getByRole("button", { name: "Tool runs", exact: true }).click();
+    await status.waitFor({ state: "visible" });
+    const text = (await status.innerText()).trim();
+    assert.match(text, /^Running\b/, `${label}: the same resident run must still report Running`);
+    samples.push({ label, status: text, at: new Date().toISOString() });
+  };
+  const tab = (name) => page.locator(`[data-slot="mode-dock-tab"][data-window-id="nest3d-${name}"]`).first();
+  const openRow = async (window, label, key) => {
+    await tab(window).getByRole("tab").click();
+    const row = page.getByRole("row").filter({ has: page.getByText(label, { exact: true }) });
+    await row.getByText(label, { exact: true }).click();
+    const input = page.locator(`[data-ui-node-key="nest-nest3d-inspector.${key}.control"]`);
+    if (!await input.isVisible()) await page.getByRole("button", { name: "Inspection", exact: true }).click();
+    await input.waitFor({ state: "visible" });
+    return { row, input };
+  };
+  const stockLabel = "Euro pallet 1200 x 800";
+  const partLabel = "Glassware carton";
+  await active("before target edit");
+  let { row: stockRow, input: width } = await openRow("containers", stockLabel, "width");
+  const originalWidth = Number(await width.inputValue());
+  assert.ok(Number.isSafeInteger(originalWidth) && originalWidth > 0);
+  const widthShown = (value) => stockRow.getByRole("cell", { name: new RegExp(`^${value}[ ]*×`) });
+  await widthShown(originalWidth).waitFor({ state: "visible" });
+  await width.fill(String(originalWidth + 10));
+  await width.press("Enter");
+  await widthShown(originalWidth + 10).waitFor({ state: "visible" });
+  await active("after target edit");
+  ({ row: stockRow, input: width } = await openRow("containers", stockLabel, "width"));
+  assert.equal(Number(await width.inputValue()), originalWidth + 10);
+  await width.fill(String(originalWidth));
+  await width.press("Enter");
+  await widthShown(originalWidth).waitFor({ state: "visible" });
+  await active("after target restore");
+  let { row: partRow, input: quantity } = await openRow("parts", partLabel, "quantity");
+  const originalQuantity = Number(await quantity.inputValue());
+  assert.ok(Number.isSafeInteger(originalQuantity) && originalQuantity > 0);
+  const quantityShown = (value) => partRow.getByRole("cell", { name: String(value), exact: true });
+  await quantityShown(originalQuantity).waitFor({ state: "visible" });
+  await quantity.fill(String(originalQuantity + 1));
+  await quantity.press("Enter");
+  await quantityShown(originalQuantity + 1).waitFor({ state: "visible" });
+  await active("after quantity edit");
+  ({ row: partRow, input: quantity } = await openRow("parts", partLabel, "quantity"));
+  assert.equal(Number(await quantity.inputValue()), originalQuantity + 1);
+  await quantity.fill(String(originalQuantity));
+  await quantity.press("Enter");
+  await quantityShown(originalQuantity).waitFor({ state: "visible" });
+  await active("after quantity restore");
+  return { runStatusKey: `${prefix}.status`, originalWidth, originalQuantity, samples };
+}

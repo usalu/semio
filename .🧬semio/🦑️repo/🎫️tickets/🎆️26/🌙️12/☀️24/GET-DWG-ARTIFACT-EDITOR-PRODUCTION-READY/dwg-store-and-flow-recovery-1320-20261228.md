@@ -1,0 +1,11 @@
+# Store replication crate and Flow cut replay recovery
+
+The 13:15 retry failed with E0433 in `semio-os-store-text-io`. The held manifest and lock already declared the replication package, and the physical manifest SHA-256 matched the snapshot inventory. The dependency package specifies `[lib] name = "protocol"`. The new Store signatures used its package-derived name instead of the Rust crate name. The text I/O trait, SpaceMember trait and its ArtifactStore implementation now use `protocol::ByteReference`. The graph manifest's superficially similar path has an explicit local dependency alias and remains valid. The case is now covered by the launcher startup suite. [Store repair and 17-assertion check](store-byte-reference-crate-repair-20261228.md), [graph alias audit](dwg-graph-replication-alias-audit.md)
+
+A live replay also removed the prepared Flow output witness check. Restored that exact check from `adb9ebdd0bbc` and preserved the newer `recordFlowTaskGenerationV1` publication callback. The reverse patch is in `🗑️generated/dwg-flow-paid-source-replay-1320.patch`. All 71 live continuity checks passed in `20261228T132048906Z-47967-nx6rly`.
+
+The failed run exited with one compiler error. Sole replacement `20261228T132049030Z-47973-a0y6g9`, session `82927`, starts with the corrected sources and the expanded preflight. No full native DWG browser proof or Pages installation exists yet.
+
+## Launch-time Flow receipt recovery
+
+Run `20261228T132049030Z-47973-a0y6g9` stopped in its startup suite before managed capacity. Six tests shared an unresolved scheduler receipt import introduced into the snapshot Flow grant. Restored the proved grant interface and retained the incomplete receipt extension as a reverse patch. The Flow publisher preserves ordinary publication and the DWG prepared-cut witness. It explicitly refuses the unfinished graph-only receipt path before opening the paid package. The exact launcher suite passed 114 tests and 1,486 assertions in `20261228T132325388Z-53085-00gx8x`; the selected publisher linked with zero findings. The sole replacement is session `52448`, run `20261228T132341836Z-53714-z15k2a`. Its 2,048 MB preflight request `pKQ5jKT0GYVNa6iyq6HyOw` was verified against its process ancestry and set to top priority. Browser output and Pages installation are still pending.

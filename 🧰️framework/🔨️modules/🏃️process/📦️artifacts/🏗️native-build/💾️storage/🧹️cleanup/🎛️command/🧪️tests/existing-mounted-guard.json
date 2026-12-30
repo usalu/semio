@@ -1,0 +1,10 @@
+[
+  {"name":"mounted reader waits under existing custody","strict":true,"mode":"shared","wait":false,"fault":null,"route":"existing"},
+  {"name":"post-remount reader reacquires existing custody","transition":true,"strict":true,"mode":"shared","wait":false,"fault":null,"route":"existing"},
+  {"name":"missing published row does not fall back","strict":true,"mode":"shared","wait":false,"fault":"absent","route":"existing"},
+  {"name":"cancelled reader does not fall back","strict":true,"mode":"shared","wait":false,"fault":"cancelled","route":"existing"},
+  {"name":"invalid existing row does not fall back","strict":true,"mode":"shared","wait":false,"fault":"identity","route":"existing"},
+  {"name":"remount retains exclusive guard","strict":true,"mode":"exclusive","wait":false,"fault":null,"route":"immediate"},
+  {"name":"ordinary reader retains its queue","strict":false,"mode":"shared","wait":true,"fault":null,"route":"queued"},
+  {"name":"ordinary immediate reader retains its one try","strict":false,"mode":"shared","wait":false,"fault":null,"route":"immediate"}
+]

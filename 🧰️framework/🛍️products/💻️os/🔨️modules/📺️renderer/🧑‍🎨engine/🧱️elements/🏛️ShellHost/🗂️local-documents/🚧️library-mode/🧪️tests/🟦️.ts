@@ -48,7 +48,15 @@ describe("documents of a page with the browser library", () => {
     const shell = source("🟦️.tsx");
     for (const call of ["oldDocumentBarShownV1(", "lastPictureShownHereV1(", "libraryRecoveryV1("]) expect(shell).toContain(call);
     const scope = source("📤️document-transfer-tabs", "🔶️scope", "🟦️.tsx");
-    expect(scope).toContain("folderListedDocumentV1(documentLibraryModeV1(core.localDataDir), core.localCatalogRef.current.documents, documentId)");
+    expect(scope).toMatch(/const (\w+) = documentLibraryModeV1\(core\.localDataDir\);\s*const kept = folderListedDocumentV1\(\1, core\.localCatalogRef\.current\.documents, documentId\);/u);
+  });
+
+  it("ignores an older folder record for the same document when taking over a browser writer", () => {
+    const scope = source("📤️document-transfer-tabs", "🔶️scope", "🟦️.tsx");
+    const start = scope.indexOf("const keepOrReattachProgramDocument");
+    const end = scope.indexOf("const stillKept", start);
+    expect(start >= 0 && end > start).toBe(true);
+    expect(scope.slice(start, end)).toContain("folderListedDocumentV1(documentLibraryModeV1(core.localDataDir), core.localCatalogRef.current.documents, identity.parent_document_id)");
   });
 
   it("refuses opening a file into a link with a sentence in both languages instead of failing after the pick", () => {

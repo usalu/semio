@@ -1,0 +1,7 @@
+# Flow prepared-header source admission
+
+Run `20261229T125750581Z-15749-xdns4g` ended exit 1. Its source admission reached `231/701 semio-framework-replication-causal` and refused `process.source.unresolved-module` for `prepared_header` in `🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧩️atomic-group.rs`. No Flow publication success follows from this run.
+
+At two read-only observations, live `🧩️atomic-group.rs:390–391` contained `#[path = "prepared-header.rs"] pub mod prepared_header;`, while the explicitly named sibling `🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/prepared-header.rs` was absent. The candidate `prepared_header.rs` and both names under a hypothetical `🧩️atomic-group/` child were also absent. A bounded filename and text scan of the replication and store trees found only that declaration; no authored complete source was found there. The current failure is explained by a genuinely missing explicitly named file, not evidence of a scanner resolving an existing file incorrectly. This does not rule out a separate scanner defect after the file exists or an in-progress owner elsewhere.
+
+Repo claim list reported no claims but 5,275 pending events, so it is not reliable proof of no concurrent author. Wait for the declared owner source and its tests to settle, then independently verify the exact source cut and rerun the normal source admission and producer; do not remove the declaration or substitute a placeholder. No build or source change was made.

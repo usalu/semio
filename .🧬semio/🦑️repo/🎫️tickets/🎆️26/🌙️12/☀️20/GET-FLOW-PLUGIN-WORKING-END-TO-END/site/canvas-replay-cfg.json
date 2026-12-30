@@ -1,0 +1,17 @@
+[
+  {
+    "arch": "wasm32",
+    "env": "p2",
+    "replay": false
+  },
+  {
+    "arch": "wasm32",
+    "env": "unknown",
+    "replay": true
+  },
+  {
+    "arch": "aarch64",
+    "env": "",
+    "replay": true
+  }
+]

@@ -1,5 +1,6 @@
 import { createContext } from "../../⚛️react-port/🟦️.ts";
 import { resolveWindowActions } from "@semio-tech/framework";
+import { CANVAS_VIEWPORT_ACTION } from "../📏️viewport-publication/🟦️.ts";
 
 /** 📷️ Whether the mounted window declares a view action for camera publication. */
 export const Canvas2dCameraSyncContext = createContext(true);
@@ -36,19 +37,21 @@ export function allowsCanvas2dCameraSync(app: Parameters<typeof resolveWindowAct
 
 const POINTER_ACTION_IDS: ReadonlySet<string> = new Set(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick"]);
 
-type Canvas2dWindowInput = { readonly pointerActions: ReadonlySet<string>; readonly catalogueDrag: boolean; readonly escape: boolean; readonly textHover: boolean; readonly camera: boolean };
+type Canvas2dWindowInput = { readonly pointerActions: ReadonlySet<string>; readonly catalogueDrag: boolean; readonly escape: boolean; readonly textHover: boolean; readonly camera: boolean; readonly viewport: boolean };
 
 /** 🖱️ Published input ownership for the mounted canvas. Standalone hosts supply their own callbacks. */
 export const Canvas2dWindowInputContext = createContext<Canvas2dWindowInput | null>(null);
 
 /** 📜 Reads the same resolved action roster the addressed renderer window uses. */
 export function resolveCanvas2dWindowInput(app: Parameters<typeof resolveWindowActions>[0], kind: Parameters<typeof resolveWindowActions>[1]): Canvas2dWindowInput {
-  const actions = new Set(resolveWindowActions(app, kind).map(action => action.id));
+  const resolved = resolveWindowActions(app, kind);
+  const actions = new Set(resolved.map(action => action.id));
   return {
     pointerActions: new Set([...actions].filter(id => POINTER_ACTION_IDS.has(id))),
     catalogueDrag: actions.has("canvasDragOver") && actions.has("canvasDragLeave"),
     escape: actions.has("canvasEscape"),
     textHover: actions.has("textHover"),
     camera: actions.has("setCamera"),
+    viewport: resolved.some(action => action.id === CANVAS_VIEWPORT_ACTION && action.kind === "view"),
   };
 }

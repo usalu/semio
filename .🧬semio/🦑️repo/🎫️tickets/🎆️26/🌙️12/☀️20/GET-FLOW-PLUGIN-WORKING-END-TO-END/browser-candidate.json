@@ -1,0 +1,37 @@
+{
+  "rejections": [
+    {
+      "arguments": [
+        "--browser-engine=firefox"
+      ],
+      "error": "--browser-engine requires --smoke-candidate"
+    },
+    {
+      "arguments": [
+        "--smoke-candidate=absent",
+        "--browser-engine=chromium"
+      ],
+      "error": "--smoke-candidate requires --browser-engine=firefox or webkit"
+    },
+    {
+      "arguments": [
+        "--smoke-candidate=absent",
+        "--browser-engine=webkit",
+        "--browser-channel=chrome"
+      ],
+      "error": "Give --smoke-candidate=<folder> for the separate browser diagnostic"
+    },
+    {
+      "arguments": [
+        "--smoke-candidate=absent",
+        "--browser-engine=firefox",
+        "--candidate=absent"
+      ],
+      "error": "Give --smoke-candidate=<folder> for the separate browser diagnostic"
+    }
+  ],
+  "engines": [
+    "firefox",
+    "webkit"
+  ]
+}

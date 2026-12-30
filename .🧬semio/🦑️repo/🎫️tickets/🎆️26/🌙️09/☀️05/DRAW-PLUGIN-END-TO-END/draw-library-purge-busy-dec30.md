@@ -1,0 +1,3 @@
+# Library purge confirmation while busy
+
+While a permanent deletion was underway, Keep, Escape, and collapsing Trash dismissed its confirmation even though the irreversible operation continued. Keep and Trash are now disabled while busy, and Escape is consumed without dismissing a pending confirmation; Escape remains effective after completion or refusal. The actual extracted Escape handler and button disabled bindings are checked with a language-neutral fixture and JSDOM: pre-fix run `20261230T045602487Z-84327-okp0o2` failed because Escape cleared the confirmation; post-fix run `20261230T045630990Z-99473-0aq4vb` passed. This is a source/JSDOM oracle, not a mounted React test. Existing mounted runs 8441, 84657 and 98940 remain waiting for host recovery.

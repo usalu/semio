@@ -1,0 +1,12 @@
+{
+  "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official-cert/Infra-Landscaping.ifc",
+  "sha256": "378f25564c4fc969225370e322e8ec0d16ce52239e68dd5572e4681879e33fca",
+  "cancelled": "Cancelled",
+  "previous": {
+    "product": "16"
+  },
+  "next": {
+    "product": "752"
+  },
+  "phase": "Building IFC geometry"
+}

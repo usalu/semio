@@ -1,0 +1,26 @@
+[
+  {
+    "pane": true,
+    "shell": false,
+    "active": false,
+    "child": false
+  },
+  {
+    "pane": false,
+    "shell": true,
+    "active": false,
+    "child": false
+  },
+  {
+    "pane": true,
+    "shell": true,
+    "active": true,
+    "child": true
+  },
+  {
+    "pane": true,
+    "shell": false,
+    "active": true,
+    "child": true
+  }
+]

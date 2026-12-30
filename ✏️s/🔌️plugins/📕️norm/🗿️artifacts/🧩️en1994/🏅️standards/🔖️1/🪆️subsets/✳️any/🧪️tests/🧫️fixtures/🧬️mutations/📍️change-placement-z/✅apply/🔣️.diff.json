@@ -2,12 +2,7 @@
   "annex": null,
   "structureKind": null,
   "steelFYPa": null,
-  "beams": {
-    "removed": [],
-    "inserted": [],
-    "moved": [],
-    "modified": []
-  },
+  "beams": null,
   "columns": null,
   "slabs": null,
   "placements": {
@@ -30,7 +25,7 @@
   "fireRating": null,
   "insulationThicknessM": null,
   "fatigueDetail": null,
-  "reliabilityClass": "RC2",
+  "reliabilityClass": null,
   "cases": {
     "removed": [],
     "inserted": [],

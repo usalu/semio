@@ -1,0 +1,5 @@
+# Committed link pointer browser probe
+
+Source-backed Chromium run `20261228T080729787Z-24886-d8tmcf`: author plain click selected the block and did not open a popup; subsequent Meta-click timed out awaiting a new page. `20261228T080834131Z-31382-wslcqz` confirmed reader plain trusted click opened the exact locally intercepted destination; author Meta again timed out.
+
+Control run `20261228T080900413Z-34181-bubkzq` compared a raw `target=_blank` anchor with the authored link. Trusted Meta-click on each delivered uncancelled pointerdown and click to the anchor but neither yielded a Playwright page event. Trusted Control-click on each delivered uncancelled pointerdown but no click/page. Thus the modifier popup timeout also occurs on the raw browser control and does not establish a Note-specific bug; exact modified navigation remains unproved in this fixture. Reader plain and author selection are source-host observations, not the current release guest. No product edits or release build were made.

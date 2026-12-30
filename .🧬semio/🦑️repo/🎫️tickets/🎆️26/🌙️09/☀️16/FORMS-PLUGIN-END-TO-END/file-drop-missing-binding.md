@@ -1,0 +1,5 @@
+# File-drop binding in the Forms shell graph
+
+The shared ShellHost host-effects module imports document-load-effects, whose original-media selection calls `takeDroppedPickV1`. The function was exported by the canonical ShellHelpers file-drop port but absent from the caller's imports. The focused no-resolve TypeScript diagnostic reported TS2304 (run 20261226T205848584Z-87209-tr16l7); this source is in the Forms entry graph and blocks a typechecked build. Runtime failure occurs if original-media selection reaches the call; this does not establish that ordinary Forms boot reaches it.
+
+The caller now imports the canonical port. The syntax binding regression failed first (20261226T205951576Z-94905-ld0wwr), then passed alongside seven existing port fixture cases (20261226T210005933Z-96533-yc468a). The focused TypeScript diagnostic returned no matching error (20261226T210005933Z-96534-7kpimm). A first attempt to embed a full compiler program in Bun test was stopped by the memory warden (20261226T205916691Z-90585-mfscwy), so the retained regression uses the lightweight TypeScript syntax parser instead. No full build or served browser test was run for this change.

@@ -1,0 +1,7 @@
+# Flow release linkage preflight
+
+The repository distribution linker's actual Flow browser-entry check found four unresolved inputs in 2,426 modules in run `20261228T104408156Z-31303-s3nkel`. The repaired run `20261228T104641626Z-36296-2holza` traversed 2,427 modules with no unresolved files or missing exports. This is the same check the managed Vite distribution runs before bundling.
+
+The four fixes restored pointer capture, scoped window surface menus, contribution-event exports, and the windowed table's authored activation fixture. That fixture was read through the enrolled fleet from g1-m21 and both local importer SHA-256 values matched its peer consumers exactly (`20261228T104618228Z-35561-k6mp3w`). The exclusive local restoration verified the exact fixture digest `c2baadc111ed916cf08084f2b71425203b8a794c760669c53ae7e099968efffd` (`20261228T104631219Z-35987-7ykw8p`). No synthesized test values were used. The repaired distribution owner also imported successfully after its eight missing native-site source and schema inputs were restored from a matching enrolled peer. That import check is `20261228T104624605Z-35771-qy8j8r`.
+
+The local full TypeScript command was cancelled while waiting on its 8,448 MiB compiler admission. It did not produce a typecheck verdict. The actual Rust browser module batch, the Vite artifact, full English and German runtime acceptance, and Pages promotion remain outstanding at this point.

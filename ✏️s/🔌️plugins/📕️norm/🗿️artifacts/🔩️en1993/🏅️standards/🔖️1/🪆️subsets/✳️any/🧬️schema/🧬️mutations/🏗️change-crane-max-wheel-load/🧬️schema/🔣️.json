@@ -31,6 +31,7 @@
     },
     "newMaxWheelLoad": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Maximum wheel load Q_r,max",

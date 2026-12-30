@@ -1,0 +1,238 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
+@@ -71,7 +71,7 @@
+ import{spawn}from"node:child_process";
+ import{open as openDescriptor}from"node:fs/promises";
+ import{assertNativeSelectedDescriptorCustodyV1,nativeSelectedDescriptorProtocolV1,type NativeSelectedDescriptorGuardV1}from"../../../../💾️cache/📂️descriptors/🟦️.ts";
+-import{readdirSync,readFileSync,mkdirSync,lstatSync,statSync,opendirSync,rmdirSync,unlinkSync,existsSync,statfsSync,writeFileSync,openSync,fstatSync,fsyncSync,closeSync,renameSync,constants}from"node:fs";
++import{readFileSync,mkdirSync,lstatSync,statSync,opendirSync,rmdirSync,unlinkSync,existsSync,statfsSync,writeFileSync,openSync,fstatSync,fsyncSync,closeSync,renameSync,constants}from"node:fs";
+ import{randomBytes}from"node:crypto";
+ import{dirname,join,resolve,sep}from"node:path";
+ import{detachDiskImageAsyncV1,detachDiskImageV1,detachUnmountedDiskImageAsyncV1,listDiskImagesV1,imageRunOfThrowingV1,requireImageDetachedV1}from"../../../../../💿️image-detach/🟦️.ts";
+@@ -362,7 +362,7 @@
+     exact(directory,folder,true);
+     exact(image,backing,false);
+     exact(root,mount,true);
+-    if(mount.dev!==folder.dev||readdirSync(root).length!==0||nativePathPresentV1(join(directory,"image.json")))throw Error("Exact unpublished Native image state changed");
++    if(mount.dev!==folder.dev||firstEntry(root)!==undefined||nativePathPresentV1(join(directory,"image.json")))throw Error("Exact unpublished Native image state changed");
+   };
+   const output={maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines};
+   const run=(program:string,args:readonly string[])=>captureOwnedCommandV1(program,args,directory,{control,output});
+@@ -468,19 +468,25 @@
+  rmSync(child,{recursive:true,force:true});
+  return child;
+ }
+-/** 🧹️ Removes the sibling directories of the parent whose name is a child hash while the journal funds none of them: old, unmounted and unleased ones only. Returns the removed directories. */
+-export function sweepOrphanSiblingDirectoriesV1(input:Readonly<{parentRoot:string;funded:ReadonlySet<string>;mounts:readonly string[];now:number;minimumAgeMilliseconds:number;live:(directory:string)=>boolean}>):readonly string[]{
++/** 🧹️ Removes the sibling directories of the parent whose name is a child hash while the journal funds none of them: old, unmounted and unleased ones only. Each directory is reported as soon as it is removed, so a listing that fails midway hides none. Returns the removed directories. */
++export function sweepOrphanSiblingDirectoriesV1(input:Readonly<{parentRoot:string;funded:ReadonlySet<string>;mounts:readonly string[];now:number;minimumAgeMilliseconds:number;live:(directory:string)=>boolean;report?:(directory:string)=>void}>):readonly string[]{
+  const parent=nativeStorageSiblingParentDirectoryV1(input.parentRoot),fence=dirname(parent),removed:string[]=[];
+- let names:string[];try{names=readdirSync(fence).sort();}catch{return removed;}
+- for(const name of names){
+-  const directory=join(fence,name);
++ let entries:ReturnType<typeof opendirSync>;
++ try{entries=opendirSync(fence);
++}catch{return removed;
++}
++ try{for(let entry=entries.readSync();entry;entry=entries.readSync()){
++  const directory=join(fence,entry.name);
+   if(nativeStorageSiblingHashV1(parent,directory)===undefined||input.funded.has(directory)||input.mounts.some(point=>point===directory||point.startsWith(directory+sep))||input.live(directory))continue;
+   const row=lstatSync(directory,{throwIfNoEntry:false});
+   if(!row?.isDirectory()||row.isSymbolicLink()||input.now-row.mtimeMs<input.minimumAgeMilliseconds)continue;
+-  try{rmSync(directory,{recursive:true,force:true});removed.push(directory);}catch{}
++  try{rmSync(directory,{recursive:true,force:true});}catch{continue;}
++  removed.push(directory);input.report?.(directory);
+  }
+- return removed;
++ }finally{entries.closeSync();
+ }
++ return removed.sort();
++}
+ type ChildRowV1=Readonly<{root:string;image:string;device:string}>;
+ /** 🔁️ One verification pass over the funded children of the kernel roster: a funded child is bound, a shard, a persistent state child, an unrelated image and a live child are tolerated, an orphan (no allocation, nothing holds it) is detached and removed, a stable foreign mount is refused in both languages, and a concurrent change is recorded for the retry. The second pass re-reads every bound child and the roster.
+  * @see ./🧪️tests/🟦️.ts */
+@@ -539,7 +545,7 @@
+  const attempts=inventoryPolicy(control),observe=(after?:number)=>observeNativeStorageVerificationAwaitV1("imageInventory",()=>nativeImageRosterV1.observe({capture:()=>{verifyPersistentFacts(receiver);return captureOwnedCommandV1(nativeImageHdiutilProgramV1,["info","-plist"],receiver.options.directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}});},policy:attempts,maximumAgeMilliseconds:nativeRecheckWindowV1(),...(after===undefined?{}:{after}),accept:information=>{const images=information.images;if(!Array.isArray(images)||images.length>limits.maximumObservedImages)throw Error("Complete bounded persistent parent kernel inventory required");const rows:Readonly<{root:string;image:string;device:string}>[]=[];let matched=0;for(const image of images){if(!image||typeof image!=="object"||Array.isArray(image))throw Error("Complete parent kernel image required");const entry=image as Record<string,unknown>,entities=entry["system-entities"];if(!Array.isArray(entities)||entities.length>limits.maximumObservedEntities)throw Error("Complete parent kernel entities required");for(const entity of entities){if(!entity||typeof entity!=="object"||Array.isArray(entity))throw Error("Complete parent kernel entity required");const row=entity as Record<string,unknown>,path=row["mount-point"];if(typeof path!=="string"||path!==root&&!nativeStorageSiblingMountOfV1(root,path))continue;const file=entry["image-path"],device=row["dev-entry"];if(typeof file!=="string"||typeof device!=="string"||!/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(device)||resolve(path)!==path||resolve(file)!==file||path.length>256||file.length>256)throw Error("Exact finite parent kernel association required");if(path===root){if(file!==join(receiver.options.directory,"fixed.dmg")||device!==facts.device)throw Error("Original parent kernel association changed");matched++;}else rows.push(Object.freeze({root:path,image:file,device}));}}if(matched!==1||rows.length>imageSchema.definitions.MappingProtocol.const.maximumDescendants||new Set(rows.map(row=>row.root)).size!==rows.length)throw Error("Bounded unique parent kernel roster required");return rows.sort((a,b)=>a.root.length-b.root.length||a.root.localeCompare(b.root));}})).then(row=>{verifyPersistentFacts(receiver);return row;}),settled=async()=>{const prior=fresh?undefined:settledNativeRosterV1(receiver);let previous=await observe();if(prior!==undefined&&JSON.stringify(previous.value)===prior)return previous.value;for(let attempt=1;attempt<attempts.attempts;attempt++){const next=await observe(previous.serial);if(JSON.stringify(next.value)===JSON.stringify(previous.value)){rememberSettledNativeRosterV1(receiver,JSON.stringify(next.value));return next.value;}previous=next;}throw Error("Original persistent descendant kernel roster changed");};
+  const before=await settled(),lease=receiver.options.leaseDirectory;
+  await observeNativeStorageVerificationAwaitV1("descendantChecks",()=>verifyChildRowsV1({before,final,changes,tolerated,observations,texts:receiverSchema.definitions.Protocol.const,isShard:row=>nativeImageShardRowV1(receiver.options.directory,row),reap:reapDeadSandboxImagesV1,write:line=>{process.stderr.write(line);},isDescendant:row=>isNativeStoragePersistentDescendantV1(parent(row.root),dirname(row.root),lease,control),read:row=>readNativeStorageMountedChildV1(parent(row.root),dirname(row.root),lease,control),attached:row=>nativeImageAttachedV1(row.image,row.root),live:row=>nativeLiveChildV1(dirname(row.root),lease),retire:row=>retireOrphanChildOfRosterV1(root,row),bind:(row,observed,next)=>{const bound={...observed,identity:JSON.stringify([observed.dev,observed.ino,observed.size,observed.device])};bindings.set(row.root,bound);return withNativeStorageMappingReadV1({...bound,leaseDirectory:lease,control},next);},settled}));
+- if(!changes.length&&!sweptParentRootsV1.has(root)){sweptParentRootsV1.add(root);try{const funded=await readNativeStorageFundedChildDirectoriesV1(initial as never,lease,control);for(const path of sweepOrphanSiblingDirectoriesV1({parentRoot:root,funded,mounts:before.map(row=>row.root),now:Date.now(),minimumAgeMilliseconds:receiverSchema.definitions.Protocol.const.orphanSweepAgeMilliseconds,live:directory=>nativeLiveChildV1(directory,lease)}))for(const language of["en","de"] as const)process.stderr.write(receiverSchema.definitions.Protocol.const.orphanRetiredNotice[language].replace("{path}",path)+"\n");}catch(error){checkResourceLeaseControl(control);process.stderr.write("[native] orphan-sibling-sweep-failed: "+String((error as Error).message)+"\n");}}if(changes.length)throw changes[0];
++ if(!changes.length&&!sweptParentRootsV1.has(root)){sweptParentRootsV1.add(root);try{const funded=await readNativeStorageFundedChildDirectoriesV1(initial as never,lease,control);sweepOrphanSiblingDirectoriesV1({parentRoot:root,funded,mounts:before.map(row=>row.root),now:Date.now(),minimumAgeMilliseconds:receiverSchema.definitions.Protocol.const.orphanSweepAgeMilliseconds,live:directory=>nativeLiveChildV1(directory,lease),report:path=>{for(const language of["en","de"] as const)process.stderr.write(receiverSchema.definitions.Protocol.const.orphanRetiredNotice[language].replace("{path}",path)+"\n");}});}catch(error){checkResourceLeaseControl(control);process.stderr.write("[native] orphan-sibling-sweep-failed: "+String((error as Error).message)+"\n");}}if(changes.length)throw changes[0];
+ }
+ function createPersistentImage(receiver:PersistentReceiver):NativeImageStorageV1{const x=receiver.options,root=nativeImageRootV1(x.directory),image=join(x.directory,"fixed.dmg"),facts=receiver.facts;if(!facts)throw Error("Actual verified receiver facts required before concrete image construction");const identity=JSON.stringify([facts.backing.dev,facts.backing.ino,facts.backing.size,facts.root.dev]),operation=<T>(control:ResourceLeaseControl,run:(actualControl:ResourceLeaseControl)=>Promise<T>):Promise<T>=>{if(!receiver.guardOwner||!["ready","maintenance"].includes(receiver.stage))throw Error("Native persistent receiver operation is not ready");return runPersistentParent(receiver,()=>withNativeImageBorrowerOperationV1(receiver.guardOwner!,control,run));},mappingRead=<T>(control:ResourceLeaseControl,run:(actual:ResourceLeaseControl)=>Promise<T>)=>{let frame=persistentChildContext.getStore();while(frame&&frame.receiver!==receiver)frame=frame.parent;return withNativeStorageMappingReadV1({root,identity,leaseDirectory:x.leaseDirectory,control},run,frame?.mapping??frame?.disposable?.mapping);},strict=(control:ResourceLeaseControl)=>mappingRead(control,async control=>{checkResourceLeaseControl(control);verifyPersistentFacts(receiver);await verifyPersistentManagedChildrenV1(receiver,control);verifyPersistentFacts(receiver);}),gate=createNativePhysicalGateV1(),physical=(control:ResourceLeaseControl)=>gate.run(nativeRecheckWindowV1(),()=>{checkResourceLeaseControl(control);verifyPersistentFacts(receiver);},()=>strict(control)),recheck=(control:ResourceLeaseControl=x.control)=>operation(control,physical),port:NativeStoragePortV1={...persistentObservationPortV1(root,identity,facts.maximumPhysicalBytes,operation,physical,actual=>{checkResourceLeaseControl(actual);verifyPersistentFacts(receiver);},(control,run)=>operation(control,actual=>mappingRead(actual,run))),captureCleanup:(enrollment,body)=>{const image=receiver.image;if(!image)throw Error("Actual handed-off Native image required");const token=capturePersistentNativeImageCleanupV1(image,body,enrollment);return Object.freeze({close:()=>closePersistentNativeImageCleanupV1(token),withOperation:<T>(run:(access:import("../../🟦️.ts").NativeStorageCleanupAccessV1)=>Promise<T>)=>withPersistentNativeImageCleanupReadV1(token,read=>run(Object.freeze({backing:read.facts.backing,recheck:read.recheck,syncMetadata:(directory:string)=>withAcceptedPhysicalCleanupOperationV1(enrollment,()=>syncNativeCleanupDirectoryV1(read.facts.root,directory,read.recheck))})))});},syncMetadata:(backing,path,control)=>operation(control,async actual=>{if(backing.identity!==identity||backing.root!==root||backing.maximumPhysicalBytes!==facts.maximumPhysicalBytes)throw Error("Exact persistent metadata backing required");await strict(actual);await syncNativeDirectoryMetadataV1(root,path,actual);await strict(actual);}),retire:(_allocation,_backing,control)=>operation(control,async()=>{throw Error("Actual allocation writer/reader retirement custody required");})};const close=():Promise<void>=>{requireOutsidePersistentChild(receiver);if(receiver.closing)return receiver.closing;if(!receiver.guardOwner)throw Error("Actual ready receiver guard required for close");const first=closePersistentCleanupReaders(receiver);stopNativeImageBorrowerAdmissionV1(receiver.guardOwner);receiver.closing=(async()=>{const failures:unknown[]=[];for(const work of[first,...(receiver.maintenance?[receiver.maintenance]:[])]){const result=(await Promise.allSettled([work]))[0];if(result?.status==="rejected"&&!failures.some(error=>Object.is(error,result.reason)))failures.push(result.reason);}if(receiver.guardOwner)try{await closeNativeImageBorrowerV1(receiver.guardOwner);}catch(error){if(!nativeImageBorrowerReleasedV1(receiver.guardOwner)){receiver.stage="unresolved";throw error;}if(!failures.some(value=>Object.is(value,error)))failures.push(error);}receiver.guard=undefined;receiver.stage="closed";persistentReceivers.delete(receiver);if(failures.length>1)throw new AggregateError(failures,"Persistent Native accepted work and close failed");if(failures.length)throw failures[0];})();receiver.closing.catch(()=>{});return receiver.closing;};return{root,image,filesystemBytes:facts.filesystemBytes,maximumPhysicalBytes:facts.maximumPhysicalBytes,port,recheck,close:(()=>{const terminal=receiver.openLifetime(close);return async()=>{await terminal();if(receiver.retirement)receiver.retirement.readerClosed=true;};})(),withExclusiveMaintenance:(request,run,withdrawWhen)=>runPersistentParent(receiver,()=>{if(receiver.closing||receiver.maintenance||receiver.stage!=="ready"||!receiver.guardOwner)throw Error("Persistent Native maintenance admission closed");const admitted=readNativeImageMaintenanceRequestV1(request);if(withdrawWhen!==undefined&&(!admitted.wait||typeof withdrawWhen!=="function"))throw Error("Queued Native maintenance observer required");const reader=receiver.guardOwner,work=withRequestedIssuedResourceControlV1(x.control,0,async actual=>{await closePersistentMaintenanceReaders(receiver,reader);receiver.guard=undefined;receiver.stage="gap";let lease:ResourceLease;try{const attempt=await acquireNativeImageMaintenanceWaitV1(actual,"native-fixed-image:"+x.directory,(control,onWait)=>persistentGuard(receiver,"exclusive",control,admitted.wait,onWait,admitted.yielding===true),async()=>{if(receiver.stage!=="gap")throw Error("Exact persistent maintenance gap required");checkResourceLeaseControl(actual);verifyPersistentFacts(receiver);const space=nativeImageSpaceV1(root,facts.filesystemBytes);verifyPersistentFacts(receiver);checkResourceLeaseControl(actual);return{version:1,availableBytes:space.bavail*space.bsize};},withdrawWhen);if(!attempt.acquired){receiver.stage="closed";persistentReceivers.delete(receiver);return attempt;}lease=attempt.lease;actual=attempt.control;}catch(error){receiver.stage="closed";persistentReceivers.delete(receiver);if(!admitted.wait&&error instanceof Error&&error.message==="Resource lease timed out: native-fixed-image:"+x.directory){try{checkResourceLeaseControl(actual);}catch{throw error;}return{acquired:false as const};}throw error;}receiver.guard=lease;receiver.guardControl=actual;const owner=acceptNativeImageMaintenanceV1({lease,leaseDirectory:x.leaseDirectory,resource:"native-fixed-image:"+x.directory,control:x.control,leaseControl:actual});receiver.guardOwner=owner;receiver.stage="maintenance";receiver.observations=0;return withNativeImageTerminalCloseV1(async()=>{const accepted=withNativeImageBorrowerOperationV1(owner,actual,async selected=>{await strict(selected);const custody=Object.freeze({kind:"kernel-ex"as const,control:actual,proof:captureResourceLeaseWriterProofV1(lease,x.leaseDirectory,"native-fixed-image:"+x.directory,actual)}),held:PersistentMaintenanceParent={receiver,port,live:true};persistentMaintenanceParents.set(custody,held);try{const value=await run(port,custody);if(!receiver.retirement?.durable)await strict(selected);return{acquired:true as const,value};}finally{held.live=false;}});if(receiver.closing)void closeNativeImageBorrowerV1(owner);const result=await accepted;if(!receiver.retirement?.durable)await strict(actual);return result;},async()=>{try{await closeNativeImageBorrowerV1(owner);if(receiver.retirement?.durable)receiver.retirement.kernelClosed=true;}finally{if(nativeImageBorrowerReleasedV1(owner)){receiver.guard=undefined;receiver.stage="closed";persistentReceivers.delete(receiver);}else receiver.stage="unresolved";}});});receiver.maintenance=work;work.catch(()=>{});return work;})};}
+ function acknowledgePersistentReceiver(receiver:PersistentReceiver,scope:Scope):void{const x=receiver.options,guard=receiver.guard,control=receiver.guardControl;if(!guard||control!==scope.options.creatorControl||!receiver.image||!receiver.facts||receiver.creator!==scope||scope.pending.size||scope.operations.size)throw Error("Concrete drained Native receiver must retain the actual preparation writer");requireResourceLeaseWriterProofV1(scope.options.proof,{directory:x.leaseDirectory,resource:scope.resource,path:resourceLeasePathV1(x.leaseDirectory,scope.resource)},control);verifyPersistentFacts(receiver);checkResourceLeaseControl(x.control);if(nativeImageReceiverDecisionV1({version:1,role:receiver.role,guard:"exclusive",mapping:"active",receipt:scope.persistent?.existing?"existing":"created",creator:"exact",pending:0,bodyLive:true,openingLive:true,receiverOwnsGuard:true,acknowledged:false,activationAccepted:scope.activationAttempt,verified:false})!=="acknowledge")throw Error("Closed actual Native receiver acknowledgment required");receiver.stage="acknowledged";scope.receiver=receiver;}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/🟦️.ts
+@@ -0,0 +1,173 @@
++import{nativeOperationModelV1}from"../../🧪️tests/🧩️model/fixture.ts";
++import {testScratchRootV1} from "../../../../../../🧪️testing/🏖️sandbox/🟦️.ts";
++import{test,expect}from"bun:test";
++import{Database}from"bun:sqlite";
++import Ajv from"ajv";
++import{mkdir,mkdtemp,rm}from"node:fs/promises";
++import{join,resolve}from"node:path";
++import{existsSync}from"node:fs";
++import schema from"../🧬️schema/🔣️.json";
++import corpus from"./🔣️.json";
++import{validateJsonSchemaSubset}from"@semio-tech/schema-validator-ts";
++const root=testScratchRootV1("cleanup-command");
++test.skipIf(process.platform!=="darwin")("existing native image admission waits for the SQLite directory gate",async()=>{
++ const leases=await import("../../../../../../🔒️leases/🟦️.ts"),issuer=await import("../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts"),native=await import("../🟦️.ts");
++ await mkdir(root,{recursive:true});const directory=await mkdtemp(join(root,"admission-")),image=join(directory,"image"),resource="native-fixed-image:"+image;
++ try{await expect(issuer.withScriptProcessEnvelope(issuer.createScriptProcessEnvelope({version:1,owner:"test:native-gate",maximumElapsedMilliseconds:10000},{},Date.now()),async original=>{
++  const control=issuer.createIssuedResourceControlV1(original,"native:gate",5000),options={directory,resource,mode:"shared" as const,signal:control.signal,control};
++  (await leases.acquireResourceLease(options)).release();
++  const gate=new Database(leases.resourceLeasePathV1(directory,"resource-directory-admission:v1"));
++  gate.exec("PRAGMA busy_timeout=0;BEGIN EXCLUSIVE");const release=setTimeout(()=>gate.exec("ROLLBACK"),150);
++  try{
++   await native.openPersistentNativeExistingImageV1({directory:image,leaseDirectory:directory,filesystemBytes:33554432,maximumPhysicalBytes:34603008,control},"mounted");
++  }finally{clearTimeout(release);gate.close(true);}
++ })).rejects.toMatchObject({key:"native-build.storage.existing-native-image-absent"});}finally{await rm(directory,{recursive:true,force:true});}
++});
++test.skipIf(process.platform!=="darwin")("existing native image admission does not wait for an image holder",async()=>{
++ const leases=await import("../../../../../../🔒️leases/🟦️.ts"),issuer=await import("../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts"),native=await import("../🟦️.ts");
++ await mkdir(root,{recursive:true});const directory=await mkdtemp(join(root,"holder-")),image=join(directory,"image"),resource="native-fixed-image:"+image;
++ try{const failure=await issuer.withScriptProcessEnvelope(issuer.createScriptProcessEnvelope({version:1,owner:"test:native-holder",maximumElapsedMilliseconds:10000},{},Date.now()),async original=>{
++  const control=issuer.createIssuedResourceControlV1(original,"native:holder",5000);
++  (await leases.acquireResourceLease({directory,resource,mode:"shared",signal:control.signal,control})).release();
++  const holder=new Database(leases.resourceLeasePathV1(directory,resource));holder.exec("PRAGMA busy_timeout=0;BEGIN EXCLUSIVE");
++  try{await native.openPersistentNativeExistingImageV1({directory:image,leaseDirectory:directory,filesystemBytes:33554432,maximumPhysicalBytes:34603008,control},"mounted");}
++  finally{holder.exec("ROLLBACK");holder.close(true);}
++ }).catch(error=>error);expect(failure).toMatchObject({code:"SEMIO_LEASE_TIMEOUT",resource});expect(failure.waitedMilliseconds).toBeLessThan(1000);}finally{await rm(directory,{recursive:true,force:true});}
++});
++test("neutral native cleanup command policy agrees with independent SQLite and Ajv",async()=>{const api=await import("../../📋️state/🟦️.ts")as Record<string,unknown>,fn=api.nativeImageCleanupActionV1;expect(typeof fn).toBe("function");const db=new Database(":memory:"),validate=new Ajv({strict:true}).compile(schema.definitions.Evidence);try{for(const row of corpus.cases){expect(Boolean(validate(row.input))).toBe(true);expect(validateJsonSchemaSubset(schema.definitions.Evidence,row.input).length).toBe(0);const x=row.input,oracle=db.query("select case when ?1<>'darwin' then 'refuse-platform' when ?2>0 then 'join-accepted' when ?3='body' then 'stop-body' when ?4='none' then 'settled-no-effects' when ?4<>'exact' then 'retain-unresolved' when ?5=1 then case when ?6='exact-active' and ?7>0 and ?8=0 then 'persistent-transfer' else 'retain-unresolved' end when ?7=0 then 'observe' when ?8=1 and ?7=1 then 'verify-inactive' when ?6='inactive' then 'remove-created' when ?6='exact-active' and ?8=0 and ?7=1 then 'deactivate' else 'retain-unresolved' end action").get(x.platform,x.pending,x.phase,x.creator,Number(x.persistent),x.mapping,x.observations,x.deactivations)as{action:string};expect(oracle.action).toBe(row.expected);expect((fn as (x:unknown)=>string)(row.input)).toBe(oracle.action);}}finally{db.close();}});
++test("neutral native cleanup retained EX requires exact accepted token and preserves real SQLite exclusion",async()=>{const leases=await import("../../../../../../🔒️leases/🟦️.ts"),api=leases as unknown as Record<string,unknown>,check=api.requireAcceptedPhysicalCleanupWriterProofV1;expect(typeof check).toBe("function");const issuer=await import("../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts");await mkdir(root,{recursive:true});const directory=await mkdtemp(join(root,"cleanup-proof-"));let late:(()=>void)|undefined;try{await issuer.withScriptProcessEnvelope(issuer.createScriptProcessEnvelope({version:1,owner:"cleanup:command-law",maximumElapsedMilliseconds:0},{},Date.now()),async original=>{const control=issuer.createIssuedResourceControlV1(original,"native:cleanup-proof",20000),resource="native-fixed-image:"+join(directory,"image");await issuer.withAcceptedPhysicalCleanupV1(control,{version:1,kind:"native-image",resource,reserveMilliseconds:5000},async(token,body)=>{const lease=await leases.acquireResourceLease({directory,resource,mode:"exclusive",control:body,signal:body.signal}),proof=leases.captureResourceLeaseWriterProofV1(lease,directory,resource,body),binding={directory,resource,path:leases.resourceLeasePathV1(directory,resource)},verify=()=> (check as Function)(proof,binding,body,token),database=new Database(binding.path);try{late=verify;database.exec("pragma busy_timeout=0");expect(()=>database.exec("begin exclusive")).toThrow();expect(verify).toThrow();const native=await import("../🟦️.ts"),model=await nativeOperationModelV1(),owner=model.createModelOwnerV1({directory:join(directory,"image"),leaseDirectory:directory,filesystemBytes:33554432,maximumPhysicalBytes:34603008,control,bodyControl:body,creatorControl:body,cleanup:token,proof});expect(existsSync(join(directory,"image"))).toBe(false);expect(()=>native.captureAcceptedNativeImageCleanupCommandV1({}as never)).toThrow();await issuer.beginAcceptedPhysicalCleanupV1(token);await model.stopNativeImageBodyV1(owner);expect(()=>native.nextNativeImageCleanupCommandV1({...owner}as never)).toThrow();const settlement=model.settleModelV1(owner);expect(model.settleModelV1(owner)).toBe(settlement);await settlement;expect(existsSync(join(directory,"image"))).toBe(false);expect(verify).not.toThrow();expect(()=>leases.requireResourceLeaseWriterProofV1(proof,binding,body)).toThrow();expect(()=> (check as Function)({...proof},binding,body,token)).toThrow();expect(()=> (check as Function)(proof,{...binding,resource:resource+"x"},body,token)).toThrow();expect(()=> (check as Function)(proof,binding,control,token)).toThrow();expect(()=> (check as Function)(proof,binding,body,{...token})).toThrow();lease.release();expect(verify).toThrow();database.exec("begin exclusive");database.exec("rollback");}finally{database.close();lease.release();}});});expect(late).toBeDefined();expect(late!).toThrow();}finally{await rm(directory,{recursive:true,force:true});}});
++
++test("neutral native cleanup copied evidence and impossible command budgets refuse without effects",async()=>{const api=await import("../../📋️state/🟦️.ts"),base=corpus.cases[0]!.input;for(const value of[{...base,program:"hdiutil"},{...base,pending:33},{...base,observations:3},{...base,deactivations:2},{...base,platform:"android"},{...base,creator:"path-only"}])expect(()=>api.nativeImageCleanupActionV1(value)).toThrow();});
++
++test("canceled native cleanup retains actual EX and token without reviving its Original",async()=>{const leases=await import("../../../../../../🔒️leases/🟦️.ts"),issuer=await import("../../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts"),controller=new AbortController(),reason=Error("genuine Native body canceled");await mkdir(root,{recursive:true});const directory=await mkdtemp(join(root,"cleanup-cancel-"));let failed=false,failure:unknown,held=false,checked=false,free=false;try{try{await issuer.withScriptProcessEnvelope(issuer.createScriptProcessEnvelope({version:1,owner:"cleanup:command-law",maximumElapsedMilliseconds:0},{},Date.now()),async original=>issuer.withScriptInvocationSignalV1(original,controller.signal,async alias=>{const control=issuer.createIssuedResourceControlV1(alias,"native:cleanup-cancel",20000),resource="native-fixed-image:"+join(directory,"image");await issuer.withAcceptedPhysicalCleanupV1(control,{version:1,kind:"native-image",resource,reserveMilliseconds:5000},async(token,body)=>{const lease=await leases.acquireResourceLease({directory,resource,mode:"exclusive",control:body,signal:body.signal}),proof=leases.captureResourceLeaseWriterProofV1(lease,directory,resource,body),binding={directory,resource,path:leases.resourceLeasePathV1(directory,resource)},database=new Database(binding.path);try{database.exec("pragma busy_timeout=0");controller.abort(reason);await issuer.beginAcceptedPhysicalCleanupV1(token);expect(()=>leases.requireResourceLeaseWriterProofV1(proof,binding,body)).toThrow();expect(()=>leases.requireAcceptedPhysicalCleanupWriterProofV1(proof,binding,body,token)).not.toThrow();checked=true;try{database.exec("begin exclusive");}catch{held=true;}lease.release();database.exec("begin exclusive");database.exec("rollback");free=true;}finally{database.close();lease.release();}});}));}catch(error){failed=true;failure=error;}const contains=(value:unknown,depth=0):boolean=>Object.is(value,reason)||depth<8&&value instanceof AggregateError&&value.errors.some(error=>contains(error,depth+1));expect(failed).toBe(true);expect(contains(failure)).toBe(true);expect(checked).toBe(true);expect(held).toBe(true);expect(free).toBe(true);}finally{await rm(directory,{recursive:true,force:true});}});
++
++test("a verification fails over a sibling's retirement only: the retry law agrees with an independent Python classification and bounds the attempts",async()=>{
++ const api=await import("../🟦️.ts"),protocol=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const,rows=corpus.concurrentChange;
++ const model=`import json,re,sys
++patterns,rows=json.loads(sys.argv[1]),json.loads(sys.argv[2])
++print(json.dumps({r["id"]:(r["code"]=="ENOENT" or any(re.search(p,r["message"]) for p in patterns)) for r in rows}))`,run=Bun.spawnSync(["python3","-I","-c",model,JSON.stringify(protocol.concurrentChangePatterns),JSON.stringify(rows)]);
++ expect(run.exitCode,run.stderr.toString()).toBe(0);const independent=JSON.parse(run.stdout.toString());
++ for(const row of rows){const error=Object.assign(Error(row.message),row.code===null?{}:{code:row.code});expect(api.concurrentChildChangeV1(error),row.id).toBe(row.transient);expect(independent[row.id],row.id).toBe(row.transient);}
++ const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined} as never,pauses:number[]=[],calls:Array<[boolean,boolean]>=[];
++ await api.retryConcurrentChildChangeV1(async(fresh,final)=>{calls.push([fresh,final]);if(calls.length<3)throw Object.assign(Error("gone"),{code:"ENOENT"});},control,async ms=>{pauses.push(ms);});
++ expect(calls).toEqual([[false,false],[true,false],[true,false]]);expect(pauses).toEqual([250,500]);
++ const last:Array<[boolean,boolean]>=[];let thrown:unknown;try{await api.retryConcurrentChildChangeV1(async(fresh,final)=>{last.push([fresh,final]);throw Object.assign(Error("gone"),{code:"ENOENT"});},control,async()=>undefined);}catch(error){thrown=error;}
++ expect(last.length).toBe(protocol.concurrentChangeAttempts);expect(last.at(-1)).toEqual([true,true]);expect(last.slice(0,-1).every(row=>row[1]===false)).toBe(true);expect((thrown as {code:string}).code).toBe("ENOENT");
++ const once:number[]=[];try{await api.retryConcurrentChildChangeV1(async()=>{once.push(1);throw Error("Actual parent-funded persistent child required");},control,async()=>undefined);}catch{}
++ expect(once.length).toBe(1);
++});
++
++
++test("an attached image that is no funded child (a test sandbox, another ticket's sparse image) is never a roster failure, a funded child keeps its shape; the classification agrees with an independent Python replay",async()=>{
++ const api=await import("../🟦️.ts"),notice=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const.unfundedNotice;
++ const rows=[
++  {id:"funded",root:"/c/b/n/m/ab/native/m",image:"/c/b/n/m/ab/native/fixed.dmg",unfunded:false},
++  {id:"sandbox-image",root:"/c/b/n/m/ab/native/m",image:"/c/test-sandbox/r1/.cache/b/n/m/fixed.dmg",unfunded:true},
++  {id:"sandbox-mount",root:"/c/b/n/m/test-sandbox/r1/.cache/b/l/x",image:"/c/test-sandbox/r1/.cache/b/l/fixed.dmg",unfunded:true},
++  {id:"sparse",root:"/c/b/n/m/ab/native/m",image:"/t/raster-cache.sparseimage",unfunded:true}
++ ];
++ const model=`import json,os,sys
++rows=json.loads(sys.argv[1])
++print(json.dumps({r["id"]:not(os.path.basename(r["root"])=="m" and r["image"]==os.path.join(os.path.dirname(r["root"]),"fixed.dmg")) for r in rows}))`,run=Bun.spawnSync(["python3","-I","-c",model,JSON.stringify(rows)]);
++ expect(run.exitCode,run.stderr.toString()).toBe(0);const independent=JSON.parse(run.stdout.toString());
++ for(const row of rows){expect(api.unfundedMountV1(row),row.id).toBe(row.unfunded);expect(independent[row.id],row.id).toBe(row.unfunded);}
++ for(const language of["en","de"] as const){const text=notice[language].replace("{mount}","/m").replace("{image}","/i");expect(text).toContain("/m");expect(text).toContain("/i");expect(text).not.toContain("{");}
++});
++
++test("the first unrelated attached image reaps the images of dead test sandboxes once per process, and a failing sweep never fails the build",async()=>{
++ const api=await import("../🟦️.ts");let calls=0;
++ expect(await api.reapDeadSandboxImagesV1(()=>{calls++;throw Error("hdiutil refused");})).toBe(true);
++ expect(await api.reapDeadSandboxImagesV1(()=>{calls++;})).toBe(false);expect(calls).toBe(1);
++});
++
++test("an unfunded child is classified live, orphan, foreign or other; a stable foreign mount is refused at once in both languages, naming mount, image, device and owner; the classification agrees with an independent Python replay",async()=>{
++ const api=await import("../🟦️.ts"),rows=corpus.foreignMount,pattern=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const.concurrentChangePatterns.at(-1)!;
++ const model=`import json,re,sys
++pattern,rows=sys.argv[1],json.loads(sys.argv[2])
++def decide(r):
++    if not re.search(pattern,r["message"]): return "other"
++    if r["live"]: return "live" if r["attached"] else "other"
++    if "no funded child" in r["message"]: return "orphan" if (r["attached"] or r["final"]) else "other"
++    return "foreign" if r["attached"] else "other"
++print(json.dumps({r["id"]:decide(r) for r in rows}))`,run=Bun.spawnSync(["python3","-I","-c",model,pattern,JSON.stringify(rows)]);
++ expect(run.exitCode,run.stderr.toString()).toBe(0);const independent=JSON.parse(run.stdout.toString());
++ const {refuseNativeBuildV1}=await import("../../../../📖️texts/🟦️.ts"),build=(row:{message:string;repoError?:boolean}):Error=>row.repoError?refuseNativeBuildV1("invalid","storage.exact-original-parent-child-allocation-required-at",{value:row.message.includes("no funded child")?"no funded child":"duplicate",directory:"/x",root:"/y"}):Error(row.message);
++ for(const row of rows){expect(api.foreignChildMountV1(build(row),row.attached),row.id).toBe(row.foreign);if(row.repoError)expect(api.concurrentChildChangeV1(build(row)),row.id).toBe(true);expect(String(api.unfundedChildDecisionV1(build(row),row.attached,()=>row.live,row.final)),row.id).toBe(row.decision);expect(independent[row.id],row.id).toBe(row.decision);}
++ const refusal=api.foreignChildMountRefusalV1({root:"/c/p/m/tmp/st/d/1/a/i/m",image:"/c/p/m/tmp/st/d/1/a/i/fixed.dmg",device:"/dev/disk23s1"});
++ const [en,de]=refusal.message.split("\n");
++ for(const text of[en,de]){expect(text).toContain("/c/p/m/tmp/st/d/1/a/i/m");expect(text).toContain("/c/p/m/tmp/st/d/1/a/i/fixed.dmg");expect(text).toContain("/dev/disk23s1");expect(text).not.toContain("{");}
++ expect(en).toContain("Foreign native image");expect(de).toContain("Fremdes natives Image");
++ expect(api.concurrentChildChangeV1(refusal)).toBe(false);
++});
++
++test("an orphaned funded child is detached and removed, never wedging planning; anything still attached or outside the parent is refused",async()=>{
++ const api=await import("../🟦️.ts"),{mkdtempSync,mkdirSync,writeFileSync,existsSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
++ const base=mkdtempSync(join(tmpdir(),"orphan-child-")),parent=join(base,"n","m"),child=join(base,"n-"+"a".repeat(40));
++ try{
++  mkdirSync(join(child,"m"),{recursive:true});writeFileSync(join(child,"fixed.dmg"),"x");writeFileSync(join(child,"image.json"),"{}");mkdirSync(parent,{recursive:true});
++  const mounted=new Set([join(child,"m")]),detached:string[]=[],port={mountPoints:()=>[...mounted],detach:(point:string)=>{detached.push(point);mounted.delete(point);}};
++  const row={root:join(child,"m"),image:join(child,"fixed.dmg"),device:"/dev/disk99s1"};
++  expect(api.retireOrphanChildV1(parent,row,port)).toBe(child);
++  expect(detached).toEqual([join(child,"m")]);expect(existsSync(child)).toBe(false);
++  mkdirSync(join(child,"m"),{recursive:true});mounted.add(join(child,"m"));
++  expect(()=>api.retireOrphanChildV1(parent,row,{mountPoints:()=>[...mounted],detach:()=>{}})).toThrow();expect(existsSync(child)).toBe(true);
++  const outside={root:join(tmpdir(),"elsewhere","m"),image:join(tmpdir(),"elsewhere","fixed.dmg"),device:"/dev/disk98s1"};
++  expect(()=>api.retireOrphanChildV1(parent,outside,port)).toThrow();
++ }finally{rmSync(base,{recursive:true,force:true});}
++});
++
++test("a leftover sibling directory the journal no longer funds is swept once it is old, unmounted and unleased; funded, mounted, young, leased and foreign directories stay",async()=>{
++ const api=await import("../🟦️.ts"),{mkdtempSync,mkdirSync,existsSync,rmSync,utimesSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
++ const base=mkdtempSync(join(tmpdir(),"sweep-sibling-")),root=join(base,"n","m"),name=(digit:string)=>join(base,"n-"+digit.repeat(40)),now=Date.now(),hour=3600000;
++ try{
++  mkdirSync(root,{recursive:true});
++  const rows={old:name("a"),funded:name("b"),mounted:name("c"),young:name("d"),leased:name("e")};
++  for(const directory of Object.values(rows))mkdirSync(join(directory,"m"),{recursive:true});
++  mkdirSync(join(base,"other-"+"f".repeat(40)),{recursive:true});mkdirSync(join(base,"n-notahash"),{recursive:true});
++  for(const key of["old","funded","mounted","leased"] as const)utimesSync(rows[key],new Date(now-3*hour),new Date(now-3*hour));
++  const removed=api.sweepOrphanSiblingDirectoriesV1({parentRoot:root,funded:new Set([rows.funded]),mounts:[join(rows.mounted,"m")],now,minimumAgeMilliseconds:hour,live:directory=>directory===rows.leased});
++  expect(removed).toEqual([rows.old]);
++  expect([rows.old,rows.funded,rows.mounted,rows.young,rows.leased,join(base,"other-"+"f".repeat(40)),join(base,"n-notahash")].map(path=>existsSync(path))).toEqual([false,true,true,true,true,true,true]);
++ }finally{rmSync(base,{recursive:true,force:true});}
++});
++
++test("a folder is reported the moment it is removed, so a sweep that fails midway has hidden none",async()=>{
++ const api=await import("../🟦️.ts"),{mkdtempSync,mkdirSync,existsSync,rmSync,utimesSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path");
++ const base=mkdtempSync(join(tmpdir(),"sweep-midway-")),root=join(base,"n","m"),now=Date.now(),hour=3600000,directories=["a","b"].map(digit=>join(base,"n-"+digit.repeat(40))),reported:string[]=[];
++ try{
++  mkdirSync(root,{recursive:true});
++  for(const directory of directories){mkdirSync(directory);utimesSync(directory,new Date(now-3*hour),new Date(now-3*hour));}
++  let asked=0;
++  expect(()=>api.sweepOrphanSiblingDirectoriesV1({parentRoot:root,funded:new Set(),mounts:[],now,minimumAgeMilliseconds:hour,live:()=>{if(++asked>1)throw Error("listing failed midway");return false;},report:directory=>{reported.push(directory);}})).toThrow("midway");
++  expect(reported).toEqual(directories.filter(directory=>!existsSync(directory)));
++  expect(reported).toHaveLength(1);
++ }finally{rmSync(base,{recursive:true,force:true});}
++});
++
++test("the verify loop itself: a funded child is bound, a live child is tolerated, an attached orphan is retired, an unattached orphan waits and is retired on the last attempt, and a second pass finds nothing changed",async()=>{
++ const api=await import("../🟦️.ts"),texts=(await import("../../📥️receiver/🧬️schema/🔣️.json")).default.definitions.Protocol.const;
++ const base="/c/b",directory=(name:string)=>join(base,"n-"+name.repeat(40)),row=(name:string)=>({root:join(directory(name),"m"),image:join(directory(name),"fixed.dmg"),device:"/dev/disk"+name.charCodeAt(0)});
++ const rows={funded:row("a"),live:row("b"),attached:row("c"),detached:row("d")};
++ const {refuseNativeBuildV1}=await import("../../../../📖️texts/🟦️.ts"),refusal=(name:string)=>refuseNativeBuildV1("invalid","storage.exact-original-parent-child-allocation-required-at",{value:"no funded child",directory:directory(name),root:join(base,"n","m")});
++ const run=async(final:boolean,live:string[]=[rows.live.root],attachedRoots:string[]=[rows.funded.root,rows.live.root,rows.attached.root],only:(keyof typeof rows)[]=["funded","live","attached","detached"])=>{
++  const events:string[]=[],changes:unknown[]=[],tolerated=new Set<string>(),observations=new Map<string,unknown>(),selected=only.map(key=>rows[key]);
++  let reads=0;
++  await api.verifyChildRowsV1({before:selected,final,changes,tolerated,observations,texts:texts as never,isShard:()=>false,reap:async()=>undefined,write:line=>{events.push("write:"+line.split("\n")[0]!.slice(0,30));},isDescendant:async()=>false,
++   read:async target=>{reads++;if(target.root===rows.funded.root)return {root:rows.funded.root,image:rows.funded.image};throw refusal(target.root.includes("n-"+"b".repeat(40))?"b":target.root.includes("n-"+"c".repeat(40))?"c":"d");},
++   attached:target=>attachedRoots.includes(target.root),live:target=>live.includes(target.root),retire:target=>{events.push("retire:"+target.root);return dirname(target.root);},bind:async(target,_observed,next)=>{events.push("bind:"+target.root);await next();},settled:async()=>selected});
++  return {events:events.filter(event=>!event.startsWith("write:")),changes:changes.map(error=>(error as Error).message),tolerated:[...tolerated].sort(),reads};
++ };
++ const {dirname}=await import("node:path");
++ const first=await run(false);
++ expect(first.events).toEqual(["bind:"+rows.funded.root,"retire:"+rows.attached.root]);
++ expect(first.changes.length).toBe(1);expect(first.changes[0]).toContain("no funded child");
++ expect(first.tolerated).toEqual([rows.attached.root,rows.live.root].sort());
++ const last=await run(true);
++ expect(last.events).toEqual(["bind:"+rows.funded.root,"retire:"+rows.attached.root,"retire:"+rows.detached.root]);
++ expect(last.changes).toEqual([]);
++ expect(last.tolerated).toEqual([rows.attached.root,rows.detached.root,rows.live.root].sort());
++ const unattachedLive=await run(true,[rows.detached.root],[],["detached"]);
++ expect(unattachedLive.events).toEqual([]);expect(unattachedLive.changes.length).toBe(1);
++ const foreign=await run(true,[],[rows.attached.root],["attached"]);
++ expect(foreign.events).toEqual(["retire:"+rows.attached.root]);
++});

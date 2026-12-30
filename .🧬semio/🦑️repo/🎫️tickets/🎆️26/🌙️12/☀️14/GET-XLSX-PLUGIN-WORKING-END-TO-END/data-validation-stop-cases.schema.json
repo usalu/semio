@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Direct-entry whole-between validation cases",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rule",
+    "cases"
+  ],
+  "properties": {
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "operator",
+        "formula1",
+        "formula2",
+        "allowBlank",
+        "showErrorMessage",
+        "errorStyle",
+        "ranges"
+      ],
+      "properties": {
+        "type": {
+          "const": "whole"
+        },
+        "operator": {
+          "const": "between"
+        },
+        "formula1": {
+          "type": "string"
+        },
+        "formula2": {
+          "type": "string"
+        },
+        "allowBlank": {
+          "type": "boolean"
+        },
+        "showErrorMessage": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "errorStyle": {
+          "enum": [
+            "stop",
+            "warning",
+            null
+          ]
+        },
+        "ranges": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "target",
+          "draft",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "draft": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "allowBlank": {
+            "type": "boolean"
+          },
+          "showErrorMessage": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "errorStyle": {
+            "enum": [
+              "stop",
+              "warning",
+              null
+            ]
+          },
+          "expected": {
+            "enum": [
+              "accept",
+              "reject",
+              "not-applicable",
+              "no-alert",
+              "warning"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

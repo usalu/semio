@@ -1,0 +1,7 @@
+# Fleet frozen run-record module preflight
+
+Read-only inspection at 2026-12-26 18:25 UTC found the live run-record parent `🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs` is a regular 57,007-byte file (SHA-256 `8dcf7d6364015c2c75b58ca813223508ace6b53a161c8010fc35754822a1f4de`). It contains no `mod active;` declaration and no `active::` references. The sibling `active.rs` exists as a regular 3,679-byte authored file (SHA-256 `3d6e4de6d758fb91e450295772d7e01632ff009e5e73dcc720ebe0a360243768`). Its presence and the live parent's current contents were checked together in run 20261226T182505515Z-30499-zgrqsm.
+
+The fleet's frozen Cargo preflight diagnostic names that parent and unresolved module `active` (reference 8869dcce). Those facts do not match the live parent's declaration state, and the requested child is not missing from live WIP. The actual frozen cut contents were not exposed by the read-only status query, so whether its parent is older/newer or the scanner incorrectly inferred the module remains unproven. No peer source, frozen cut, fleet configuration or remote machine was changed.
+
+At inspection, repo MCP why-not-ready returned `stage-held` for both g1-m02 and g1-m22, citing an unsettled macOS grant. The g1-m02 worker detail still carried the frozen preflight fault; the g1-m22 detail query timed out, so its current detailed fault was not independently confirmed. No Cargo or build was started.

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "one named guest lifecycle pass verifies the retained release",
+    "lines": [
+      "test component_group_lifecycle_tests::a_component_group_loads_reloads_and_unloads_while_a_document_stays_open ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 3.21s"
+    ],
+    "valid": true
+  },
+  {
+    "name": "zero tests is not guest lifecycle evidence",
+    "lines": ["test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s"],
+    "valid": false
+  },
+  {
+    "name": "descriptor-only routing is not guest lifecycle evidence",
+    "lines": [
+      "test component_group_lifecycle_tests::a_component_group_routes_load_reload_and_unload_from_its_committed_descriptors ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.10s"
+    ],
+    "valid": false
+  },
+  {
+    "name": "conflicting summaries invalidate guest lifecycle evidence",
+    "lines": [
+      "test component_group_lifecycle_tests::a_component_group_loads_reloads_and_unloads_while_a_document_stays_open ... ok",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 3.21s",
+      "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 3.21s"
+    ],
+    "valid": false
+  }
+]

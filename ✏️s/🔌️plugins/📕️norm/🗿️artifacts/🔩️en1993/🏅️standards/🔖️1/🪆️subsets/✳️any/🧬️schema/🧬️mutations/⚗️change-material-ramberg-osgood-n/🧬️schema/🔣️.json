@@ -31,6 +31,7 @@
     },
     "newRambergOsgoodN": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Ramberg-Osgood exponent n of the stainless grade (EN 1993-1-4 Annex C; 0 = built-in grade table, unverified)",

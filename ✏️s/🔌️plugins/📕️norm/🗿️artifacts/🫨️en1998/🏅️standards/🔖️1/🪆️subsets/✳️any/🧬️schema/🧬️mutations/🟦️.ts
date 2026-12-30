@@ -2,6 +2,7 @@
  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
 import { normWireTagged, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+import { type ChangeStatedZero, parseChangeStatedZero } from "./0️⃣️change-stated-zero/🧬️schema/🟦️.ts";
 import { type ChangeTowerMRdNm, parseChangeTowerMRdNm } from "./↪️change-tower-m-rd-nm/🧬️schema/🟦️.ts";
 import { type ChangeStoreyPermanentGkN, parseChangeStoreyPermanentGkN } from "./⚖️change-storey-permanent-gk-n/🧬️schema/🟦️.ts";
 import { type ChangeMemberDetailing, parseChangeMemberDetailing } from "./✅️change-member-detailing/🧬️schema/🟦️.ts";
@@ -29,6 +30,9 @@ import { type ChangeAssessmentLimitState, parseChangeAssessmentLimitState } from
 import { type ChangeAssessmentMidSteelAreaM2, parseChangeAssessmentMidSteelAreaM2 } from "./✏️change-assessment-mid-steel-area-m2/🧬️schema/🟦️.ts";
 import { type ChangeAssessmentRbarCount, parseChangeAssessmentRbarCount } from "./✏️change-assessment-rbar-count/🧬️schema/🟦️.ts";
 import { type ChangeAssessmentRbarSpacingM, parseChangeAssessmentRbarSpacingM } from "./✏️change-assessment-rbar-spacing-m/🧬️schema/🟦️.ts";
+import { type ChangeAssessmentRetrofitSource, parseChangeAssessmentRetrofitSource } from "./✏️change-assessment-retrofit-source/🧬️schema/🟦️.ts";
+import { type ChangeAssessmentRetrofitUltRad, parseChangeAssessmentRetrofitUltRad } from "./✏️change-assessment-retrofit-ult-rad/🧬️schema/🟦️.ts";
+import { type ChangeAssessmentRetrofitYieldRad, parseChangeAssessmentRetrofitYieldRad } from "./✏️change-assessment-retrofit-yield-rad/🧬️schema/🟦️.ts";
 import { type ChangeAssessmentSectionDepthM, parseChangeAssessmentSectionDepthM } from "./✏️change-assessment-section-depth-m/🧬️schema/🟦️.ts";
 import { type ChangeAssessmentSectionWidthM, parseChangeAssessmentSectionWidthM } from "./✏️change-assessment-section-width-m/🧬️schema/🟦️.ts";
 import { type ChangeAssessmentShearCrack, parseChangeAssessmentShearCrack } from "./✏️change-assessment-shear-crack/🧬️schema/🟦️.ts";
@@ -43,12 +47,13 @@ import { type ChangeBearingBridgeId, parseChangeBearingBridgeId } from "./✏️
 import { type ChangeBearingDRdM, parseChangeBearingDRdM } from "./✏️change-bearing-d-rd-m/🧬️schema/🟦️.ts";
 import { type ChangeBearingDevice, parseChangeBearingDevice } from "./✏️change-bearing-device/🧬️schema/🟦️.ts";
 import { type ChangeBearingMinSupportM, parseChangeBearingMinSupportM } from "./✏️change-bearing-min-support-m/🧬️schema/🟦️.ts";
+import { type ChangeBearingOffsetM, parseChangeBearingOffsetM } from "./✏️change-bearing-offset-m/🧬️schema/🟦️.ts";
 import { type ChangeBearingPierId, parseChangeBearingPierId } from "./✏️change-bearing-pier-id/🧬️schema/🟦️.ts";
 import { type ChangeBearingSeatLengthM, parseChangeBearingSeatLengthM } from "./✏️change-bearing-seat-length-m/🧬️schema/🟦️.ts";
 import { type ChangeBearingStiffnessNPerM, parseChangeBearingStiffnessNPerM } from "./✏️change-bearing-stiffness-n-per-m/🧬️schema/🟦️.ts";
 import { type ChangeBearingXM, parseChangeBearingXM } from "./✏️change-bearing-xm/🧬️schema/🟦️.ts";
 import { type ChangeBridgeBearingDRdM, parseChangeBridgeBearingDRdM } from "./✏️change-bridge-bearing-d-rd-m/🧬️schema/🟦️.ts";
-import { type ChangeBridgeCorrelatedOccupancy, parseChangeBridgeCorrelatedOccupancy } from "./✏️change-bridge-correlated-occupancy/🧬️schema/🟦️.ts";
+import { type ChangeBridgeBearingOffsetM, parseChangeBridgeBearingOffsetM } from "./✏️change-bridge-bearing-offset-m/🧬️schema/🟦️.ts";
 import { type ChangeBridgeDeckEiNm2, parseChangeBridgeDeckEiNm2 } from "./✏️change-bridge-deck-ei-nm2/🧬️schema/🟦️.ts";
 import { type ChangeBridgeDeckLengthM, parseChangeBridgeDeckLengthM } from "./✏️change-bridge-deck-length-m/🧬️schema/🟦️.ts";
 import { type ChangeBridgeFundamentalPeriodS, parseChangeBridgeFundamentalPeriodS } from "./✏️change-bridge-fundamental-period-s/🧬️schema/🟦️.ts";
@@ -63,6 +68,7 @@ import { type ChangeBridgeVariableCategory, parseChangeBridgeVariableCategory } 
 import { type ChangeBridgeVariableQkN, parseChangeBridgeVariableQkN } from "./✏️change-bridge-variable-qk-n/🧬️schema/🟦️.ts";
 import { type ChangeBridgeVerticalPeriodS, parseChangeBridgeVerticalPeriodS } from "./✏️change-bridge-vertical-period-s/🧬️schema/🟦️.ts";
 import { type ChangeBuildingAccidentalEccRatio, parseChangeBuildingAccidentalEccRatio } from "./✏️change-building-accidental-ecc-ratio/🧬️schema/🟦️.ts";
+import { type ChangeBuildingAnalysisMethod, parseChangeBuildingAnalysisMethod } from "./✏️change-building-analysis-method/🧬️schema/🟦️.ts";
 import { type ChangeBuildingBeamMomentSumNm, parseChangeBuildingBeamMomentSumNm } from "./✏️change-building-beam-moment-sum-nm/🧬️schema/🟦️.ts";
 import { type ChangeBuildingClaimsSimpleMasonry, parseChangeBuildingClaimsSimpleMasonry } from "./✏️change-building-claims-simple-masonry/🧬️schema/🟦️.ts";
 import { type ChangeBuildingColMomentSumNm, parseChangeBuildingColMomentSumNm } from "./✏️change-building-col-moment-sum-nm/🧬️schema/🟦️.ts";
@@ -71,6 +77,7 @@ import { type ChangeBuildingDriftLimitClass, parseChangeBuildingDriftLimitClass 
 import { type ChangeBuildingJointGapM, parseChangeBuildingJointGapM } from "./✏️change-building-joint-gap-m/🧬️schema/🟦️.ts";
 import { type ChangeBuildingMultiResistingSystems, parseChangeBuildingMultiResistingSystems } from "./✏️change-building-multi-resisting-systems/🧬️schema/🟦️.ts";
 import { type ChangeBuildingName, parseChangeBuildingName } from "./✏️change-building-name/🧬️schema/🟦️.ts";
+import { type ChangeBuildingNsGammaA, parseChangeBuildingNsGammaA } from "./✏️change-building-ns-gamma-a/🧬️schema/🟦️.ts";
 import { type ChangeBuildingNsHeightM, parseChangeBuildingNsHeightM } from "./✏️change-building-ns-height-m/🧬️schema/🟦️.ts";
 import { type ChangeBuildingNsPeriodS, parseChangeBuildingNsPeriodS } from "./✏️change-building-ns-period-s/🧬️schema/🟦️.ts";
 import { type ChangeBuildingNsQ, parseChangeBuildingNsQ } from "./✏️change-building-ns-q/🧬️schema/🟦️.ts";
@@ -85,6 +92,7 @@ import { type ChangeBuildingPlanWidthM, parseChangeBuildingPlanWidthM } from "./
 import { type ChangeBuildingSetbackRatio, parseChangeBuildingSetbackRatio } from "./✏️change-building-setback-ratio/🧬️schema/🟦️.ts";
 import { type ChangeBuildingStoreyStiffnessBasis, parseChangeBuildingStoreyStiffnessBasis } from "./✏️change-building-storey-stiffness-basis/🧬️schema/🟦️.ts";
 import { type ChangeBuildingStoreyStiffnessRatio, parseChangeBuildingStoreyStiffnessRatio } from "./✏️change-building-storey-stiffness-ratio/🧬️schema/🟦️.ts";
+import { type ChangeBuildingStructuralModel, parseChangeBuildingStructuralModel } from "./✏️change-building-structural-model/🧬️schema/🟦️.ts";
 import { type ChangeBuildingT1GivenS, parseChangeBuildingT1GivenS } from "./✏️change-building-t1-given-s/🧬️schema/🟦️.ts";
 import { type ChangeBuildingT1Method, parseChangeBuildingT1Method } from "./✏️change-building-t1-method/🧬️schema/🟦️.ts";
 import { type ChangeBuildingTiedownNm, parseChangeBuildingTiedownNm } from "./✏️change-building-tiedown-nm/🧬️schema/🟦️.ts";
@@ -245,6 +253,7 @@ import { type ChangeTankRadiusM, parseChangeTankRadiusM } from "./✏️change-t
 import { type ChangeTankShellStrMpa, parseChangeTankShellStrMpa } from "./✏️change-tank-shell-str-mpa/🧬️schema/🟦️.ts";
 import { type ChangeTankShellTM, parseChangeTankShellTM } from "./✏️change-tank-shell-tm/🧬️schema/🟦️.ts";
 import { type ChangeTankVRdN, parseChangeTankVRdN } from "./✏️change-tank-v-rd-n/🧬️schema/🟦️.ts";
+import { type ChangeTieBeamDisplacementLimitSource, parseChangeTieBeamDisplacementLimitSource } from "./✏️change-tie-beam-displacement-limit-source/🧬️schema/🟦️.ts";
 import { type ChangeTieBeamFoundationAId, parseChangeTieBeamFoundationAId } from "./✏️change-tie-beam-foundation-a-id/🧬️schema/🟦️.ts";
 import { type ChangeTieBeamFoundationBId, parseChangeTieBeamFoundationBId } from "./✏️change-tie-beam-foundation-b-id/🧬️schema/🟦️.ts";
 import { type ChangeTowerBaseRotStiffNm, parseChangeTowerBaseRotStiffNm } from "./✏️change-tower-base-rot-stiff-nm/🧬️schema/🟦️.ts";
@@ -327,6 +336,7 @@ import { type ChangeCriticalRegionSectionDepthM, parseChangeCriticalRegionSectio
 import { type ChangeCriticalRegionSectionWidthM, parseChangeCriticalRegionSectionWidthM } from "./📍️change-critical-region-section-width-m/🧬️schema/🟦️.ts";
 import { type ChangeCriticalRegionSteelDesignYieldMpa, parseChangeCriticalRegionSteelDesignYieldMpa } from "./📍️change-critical-region-steel-fyd/🧬️schema/🟦️.ts";
 import { type ChangeIsolationSystemCapacityM, parseChangeIsolationSystemCapacityM } from "./📍️change-isolation-system-capacity-m/🧬️schema/🟦️.ts";
+import { type ChangeIsolationSystemOffsetM, parseChangeIsolationSystemOffsetM } from "./📍️change-isolation-system-offset-m/🧬️schema/🟦️.ts";
 import { type ChangeIsolationSystemStiffnessNPerM, parseChangeIsolationSystemStiffnessNPerM } from "./📍️change-isolation-system-stiffness/🧬️schema/🟦️.ts";
 import { type ChangeIsolationSystemStrengthN, parseChangeIsolationSystemStrengthN } from "./📍️change-isolation-system-strength-n/🧬️schema/🟦️.ts";
 import { type ChangeIsolationSystemYieldDisplacementM, parseChangeIsolationSystemYieldDisplacementM } from "./📍️change-isolation-system-yield-disp-m/🧬️schema/🟦️.ts";
@@ -362,6 +372,7 @@ import { type ChangeStoreyStiffnessX, parseChangeStoreyStiffnessX } from "./📐
 import { type ChangeCaseNumber, parseChangeCaseNumber } from "./🔢️change-case-number/🧬️schema/🟦️.ts";
 import { type ChangeCaseText, parseChangeCaseText } from "./🔤️change-case-text/🧬️schema/🟦️.ts";
 import { type InsertAssessment, parseInsertAssessment } from "./🔧insert-assessment/🧬️schema/🟦️.ts";
+import { type RemoveStatedZero, parseRemoveStatedZero } from "./🕳️remove-stated-zero/🧬️schema/🟦️.ts";
 import { type InsertTower, parseInsertTower } from "./🗼insert-tower/🧬️schema/🟦️.ts";
 import { type ChangeBridgeVRdN, parseChangeBridgeVRdN } from "./🛑️change-bridge-v-rd-n/🧬️schema/🟦️.ts";
 import { type DocumentTankShellSection, parseDocumentTankShellSection } from "./🛢️document-tank-shell-section/🧬️schema/🟦️.ts";
@@ -378,12 +389,6 @@ import { type InsertFoundation, parseInsertFoundation } from "./🪨insert-found
 import { type InsertSilo, parseInsertSilo } from "./🫙insert-silo/🧬️schema/🟦️.ts";
 
 export type En1998Mutation =
-  | OpenTankShellAssessment
-  | WithdrawTankShellAssessment
-  | DocumentTankShellSection
-  | WithdrawTankShellSection
-  | RecordTankShellBasis
-  | RecordTankShellRosterEvidence
   | ChangeAnnex
   | InsertBuilding
   | RemoveBuilding
@@ -455,12 +460,13 @@ export type En1998Mutation =
   | ChangeBridgePeriodRatio
   | ChangeBridgeFundamentalPeriodS
   | ChangeBridgeBearingDRdM
+  | ChangeBridgeBearingOffsetM
   | ChangeBridgePermanentGkN
-  | ChangeBridgeCorrelatedOccupancy
   | ChangeAssessmentKnowledgeLevel
   | ChangeAssessmentLimitState
   | ChangeAssessmentAnalysisMethod
   | ChangeAssessmentSupportedBuildingId
+  | ChangeAssessmentRetrofitSource
   | ChangeAssessmentGammaEl
   | ChangeTowerHeightM
   | ChangeTowerIsChimney
@@ -486,6 +492,7 @@ export type En1998Mutation =
   | ChangeFoundationSupportedBuildingId
   | ChangeTieBeamFoundationBId
   | ChangeTieBeamFoundationAId
+  | ChangeTieBeamDisplacementLimitSource
   | ChangeSeismicSlopeGoverningLayerId
   | ChangeFoundationAreaM2
   | ChangeFoundationPRdPa
@@ -509,12 +516,15 @@ export type En1998Mutation =
   | ChangeBuildingSetbackRatio
   | ChangeBuildingStoreyStiffnessRatio
   | ChangeBuildingStoreyStiffnessBasis
+  | ChangeBuildingAnalysisMethod
+  | ChangeBuildingStructuralModel
   | ChangeBuildingPlanEnvGapRatio
   | ChangeBuildingJointGapM
   | ChangeBuildingNsWeightN
   | ChangeBuildingNsHeightM
   | ChangeBuildingNsPeriodS
   | ChangeBuildingNsQ
+  | ChangeBuildingNsGammaA
   | ChangeBuildingNsResistanceN
   | ChangeBuildingColMomentSumNm
   | ChangeBuildingBeamMomentSumNm
@@ -540,7 +550,9 @@ export type En1998Mutation =
   | ChangeBridgeDeckEiNm2
   | ChangeAssessmentChordDemandRad
   | ChangeAssessmentChordYieldRad
+  | ChangeAssessmentRetrofitYieldRad
   | ChangeAssessmentChordUltRad
+  | ChangeAssessmentRetrofitUltRad
   | ChangeTowerEiNm2
   | ChangeFoundationLiqN160
   | ChangeFoundationLiqFinesPercent
@@ -665,6 +677,7 @@ export type En1998Mutation =
   | ChangeJointYM
   | ChangeBearingStiffnessNPerM
   | ChangeBearingDRdM
+  | ChangeBearingOffsetM
   | ChangeBearingSeatLengthM
   | ChangeJointColumnMomentRdNm
   | ChangeJointBeamMomentRdNm
@@ -711,6 +724,7 @@ export type En1998Mutation =
   | ChangeIsolationSystemStiffnessNPerM
   | ChangeIsolationSystemYieldDisplacementM
   | ChangeIsolationSystemCapacityM
+  | ChangeIsolationSystemOffsetM
   | InsertPierBase
   | RemovePierBase
   | ChangePierBaseBridgeId
@@ -751,15 +765,17 @@ export type En1998Mutation =
   | ChangeCaseText
   | ChangeCaseLabelEn
   | ChangeCaseLabelDe
-  | ChangeCaseEntryId;
+  | ChangeCaseEntryId
+  | DocumentTankShellSection
+  | OpenTankShellAssessment
+  | RecordTankShellBasis
+  | RecordTankShellRosterEvidence
+  | WithdrawTankShellAssessment
+  | WithdrawTankShellSection
+  | ChangeStatedZero
+  | RemoveStatedZero;
 
 export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagged<En1998Mutation, "mutation">("mutation", {
-  openTankShellAssessment: parseOpenTankShellAssessment,
-  withdrawTankShellAssessment: parseWithdrawTankShellAssessment,
-  documentTankShellSection: parseDocumentTankShellSection,
-  withdrawTankShellSection: parseWithdrawTankShellSection,
-  recordTankShellBasis: parseRecordTankShellBasis,
-  recordTankShellRosterEvidence: parseRecordTankShellRosterEvidence,
   changeAnnex: parseChangeAnnex,
   insertBuilding: parseInsertBuilding,
   removeBuilding: parseRemoveBuilding,
@@ -831,12 +847,13 @@ export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagge
   changeBridgePeriodRatio: parseChangeBridgePeriodRatio,
   changeBridgeFundamentalPeriodS: parseChangeBridgeFundamentalPeriodS,
   changeBridgeBearingDRdM: parseChangeBridgeBearingDRdM,
+  changeBridgeBearingOffsetM: parseChangeBridgeBearingOffsetM,
   changeBridgePermanentGkN: parseChangeBridgePermanentGkN,
-  changeBridgeCorrelatedOccupancy: parseChangeBridgeCorrelatedOccupancy,
   changeAssessmentKnowledgeLevel: parseChangeAssessmentKnowledgeLevel,
   changeAssessmentLimitState: parseChangeAssessmentLimitState,
   changeAssessmentAnalysisMethod: parseChangeAssessmentAnalysisMethod,
   changeAssessmentSupportedBuildingId: parseChangeAssessmentSupportedBuildingId,
+  changeAssessmentRetrofitSource: parseChangeAssessmentRetrofitSource,
   changeAssessmentGammaEl: parseChangeAssessmentGammaEl,
   changeTowerHeightM: parseChangeTowerHeightM,
   changeTowerIsChimney: parseChangeTowerIsChimney,
@@ -862,6 +879,7 @@ export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagge
   changeFoundationSupportedBuildingId: parseChangeFoundationSupportedBuildingId,
   changeTieBeamFoundationBId: parseChangeTieBeamFoundationBId,
   changeTieBeamFoundationAId: parseChangeTieBeamFoundationAId,
+  changeTieBeamDisplacementLimitSource: parseChangeTieBeamDisplacementLimitSource,
   changeSeismicSlopeGoverningLayerId: parseChangeSeismicSlopeGoverningLayerId,
   changeFoundationAreaM2: parseChangeFoundationAreaM2,
   changeFoundationPRdPa: parseChangeFoundationPRdPa,
@@ -885,12 +903,15 @@ export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagge
   changeBuildingSetbackRatio: parseChangeBuildingSetbackRatio,
   changeBuildingStoreyStiffnessRatio: parseChangeBuildingStoreyStiffnessRatio,
   changeBuildingStoreyStiffnessBasis: parseChangeBuildingStoreyStiffnessBasis,
+  changeBuildingAnalysisMethod: parseChangeBuildingAnalysisMethod,
+  changeBuildingStructuralModel: parseChangeBuildingStructuralModel,
   changeBuildingPlanEnvGapRatio: parseChangeBuildingPlanEnvGapRatio,
   changeBuildingJointGapM: parseChangeBuildingJointGapM,
   changeBuildingNsWeightN: parseChangeBuildingNsWeightN,
   changeBuildingNsHeightM: parseChangeBuildingNsHeightM,
   changeBuildingNsPeriodS: parseChangeBuildingNsPeriodS,
   changeBuildingNsQ: parseChangeBuildingNsQ,
+  changeBuildingNsGammaA: parseChangeBuildingNsGammaA,
   changeBuildingNsResistanceN: parseChangeBuildingNsResistanceN,
   changeBuildingColMomentSumNm: parseChangeBuildingColMomentSumNm,
   changeBuildingBeamMomentSumNm: parseChangeBuildingBeamMomentSumNm,
@@ -916,7 +937,9 @@ export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagge
   changeBridgeDeckEiNm2: parseChangeBridgeDeckEiNm2,
   changeAssessmentChordDemandRad: parseChangeAssessmentChordDemandRad,
   changeAssessmentChordYieldRad: parseChangeAssessmentChordYieldRad,
+  changeAssessmentRetrofitYieldRad: parseChangeAssessmentRetrofitYieldRad,
   changeAssessmentChordUltRad: parseChangeAssessmentChordUltRad,
+  changeAssessmentRetrofitUltRad: parseChangeAssessmentRetrofitUltRad,
   changeTowerEiNm2: parseChangeTowerEiNm2,
   changeFoundationLiqN160: parseChangeFoundationLiqN160,
   changeFoundationLiqFinesPercent: parseChangeFoundationLiqFinesPercent,
@@ -1041,6 +1064,7 @@ export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagge
   changeJointYM: parseChangeJointYM,
   changeBearingStiffnessNPerM: parseChangeBearingStiffnessNPerM,
   changeBearingDRdM: parseChangeBearingDRdM,
+  changeBearingOffsetM: parseChangeBearingOffsetM,
   changeBearingSeatLengthM: parseChangeBearingSeatLengthM,
   changeJointColumnMomentRdNm: parseChangeJointColumnMomentRdNm,
   changeJointBeamMomentRdNm: parseChangeJointBeamMomentRdNm,
@@ -1087,6 +1111,7 @@ export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagge
   changeIsolationSystemStiffnessNPerM: parseChangeIsolationSystemStiffnessNPerM,
   changeIsolationSystemYieldDisplacementM: parseChangeIsolationSystemYieldDisplacementM,
   changeIsolationSystemCapacityM: parseChangeIsolationSystemCapacityM,
+  changeIsolationSystemOffsetM: parseChangeIsolationSystemOffsetM,
   insertPierBase: parseInsertPierBase,
   removePierBase: parseRemovePierBase,
   changePierBaseBridgeId: parseChangePierBaseBridgeId,
@@ -1128,4 +1153,12 @@ export const parseEn1998Mutation: NormWireReader<En1998Mutation> = normWireTagge
   changeCaseLabelEn: parseChangeCaseLabelEn,
   changeCaseLabelDe: parseChangeCaseLabelDe,
   changeCaseEntryId: parseChangeCaseEntryId,
+  documentTankShellSection: parseDocumentTankShellSection,
+  openTankShellAssessment: parseOpenTankShellAssessment,
+  recordTankShellBasis: parseRecordTankShellBasis,
+  recordTankShellRosterEvidence: parseRecordTankShellRosterEvidence,
+  withdrawTankShellAssessment: parseWithdrawTankShellAssessment,
+  withdrawTankShellSection: parseWithdrawTankShellSection,
+  changeStatedZero: parseChangeStatedZero,
+  removeStatedZero: parseRemoveStatedZero,
 });

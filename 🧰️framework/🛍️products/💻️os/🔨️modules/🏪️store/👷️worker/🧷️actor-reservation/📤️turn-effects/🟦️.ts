@@ -1,3 +1,4 @@
+import { retainedDownloadMetadata, type DownloadDescriptor } from "./download-claims.ts";
 import { parseDocumentBackboneTransportMessage } from "../../../../../../../🔨️modules/🛰️backbone/🔀️message/🟦️.ts";
 import type { ReservationSession } from "../🗃️state/🟦️.ts";
 import type { ReservationHub } from "../🧩️hub/🟦️.ts";
@@ -9,6 +10,7 @@ import { TYPED_OPERATION_LANE_WINDOW_SELECTION, TYPED_OPERATION_LANE_TERMINAL, T
 import { faultDisplayMessage, decodePackValue } from "../../../../../🟦️";
 import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, parseBrowserActorHostEffectBytesV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { HISTORY_TRANSITION_DIFF_SCHEMA } from "@semio-tech/framework-replication";
+import { decodeCurrentByteRange, type CurrentByteRange } from "@semio-tech/framework/browser-bundle/document-query";
 import { type BrowserActorActionPublication, type BrowserActorSpawnedJob, browserActorBytes, browserActorRecord, browserActorTurnResult } from "../../🧩️actor-wire-helpers/🟦️.ts";
 
 declare module "../🧩️hub/🟦️.ts" {
@@ -43,7 +45,8 @@ export class ReservationTurnEffects {
       controlOutbound: Uint8Array[] = [],
       commandEnvelopes: BrowserActorCommandBackboneEnvelopeV1[] = [];
     const refusals: string[] = [];
-    const downloads: { token: NonNullable<ReturnType<typeof typedOperationResult>>["token"]; descriptor: NonNullable<ReturnType<typeof claimedDownloadMetadata>> }[] = [];
+    const currentByteRanges: CurrentByteRange[] = [];
+    const downloads: { token: NonNullable<ReturnType<typeof typedOperationResult>>["token"]; descriptor: DownloadDescriptor }[] = [];
     const terminalPages: { page: NonNullable<ReturnType<typeof typedOperationResult>>; acknowledgement: object; fault?: string }[] = [];
     let mutations = 0,
       publications = 0,
@@ -55,6 +58,12 @@ export class ReservationTurnEffects {
       if (effect.tag === "respond" && receiveRespond?.(raw)) continue;
       if (effect.tag === "publish-event") continue;
       if (effect.tag === "link-resolve") { this.hub.links.schedule(effect.val); continue; }
+      if (effect.tag === "current-byte-range") {
+        const request = decodeCurrentByteRange(effect.val);
+        if (!request || currentByteRanges.length >= 4) throw Error("current-byte-range.invalid-request");
+        currentByteRanges.push(request);
+        continue;
+      }
       if (typeof effect.tag === "string" && effect.tag.startsWith("document-original-")) {
         const receipt = effect.tag.startsWith("document-original-upload-") ? await this.hub.uploads.handle(raw, retiring) : await this.hub.originals.handle(raw, retiring);
         if (receipt === null) throw new Error("document browser actor: unknown original effect");
@@ -92,8 +101,9 @@ export class ReservationTurnEffects {
         }
         if (receiveReply?.(payload)) continue;
         if (page !== null) {
+          const retained = page.lane === 9 ? retainedDownloadMetadata(page.payload) : undefined;
           if (page.lane === 9) {
-            const descriptor = claimedDownloadMetadata(page.payload, page.token);
+            const descriptor = retained ?? claimedDownloadMetadata(page.payload, page.token);
             if (descriptor !== null) downloads.push({ token: page.token, descriptor });
           }
           const answer = typedOperationPageAnswerV1(page);
@@ -101,7 +111,7 @@ export class ReservationTurnEffects {
           if (answer.artifact) artifactPages += 1;
           const acknowledgement = { tag: "message", val: { source: { tag: "shell", val: page.token.receiver }, payload: Uint8Array.from(answer.acknowledgement.payload.payload) } };
           acknowledgements.push(acknowledgement);
-          if (page.lane === TYPED_OPERATION_LANE_TERMINAL || page.lane === TYPED_OPERATION_LANE_FAULT) terminalPages.push({ page, acknowledgement, fault });
+          if (retained !== undefined || page.lane === TYPED_OPERATION_LANE_TERMINAL || page.lane === TYPED_OPERATION_LANE_FAULT) terminalPages.push({ page, acknowledgement, fault });
           else if (fault !== undefined) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
           continue;
         }
@@ -191,6 +201,11 @@ export class ReservationTurnEffects {
     for (const { page, acknowledgement, fault } of terminalPages) {
       const admitted = typeof source === "object" && source.child === this.session.child && (source.assertCurrent(), this.session.operationCompletions.observe(source.child, page.token, acknowledgement, fault));
       if (!admitted && fault !== undefined) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
+    }
+    if (currentByteRanges.length !== 0) {
+      if (mode === "control" || typeof source !== "object" || source.child !== this.session.child) throw Error("current-byte-range.foreign-source");
+      source.assertCurrent();
+      for (const request of currentByteRanges) this.hub.currentByteRanges.schedule(source.child, request);
     }
     if (downloads.length !== 0) {
       if (typeof source !== "object" || source.child !== this.session.child) throw new Error("claimed-download-foreign-source");

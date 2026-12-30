@@ -1,0 +1,7 @@
+# Archive reservation custody
+
+The active archive owner is `📡️spr/🧵️channel/📦️archive/🧬️schema/🦀️.rs`: one thread-local Cell holds saved and pending bytes, another the last counted operation ID. Admission eagerly adds growth before Store admission, so later cancellation or refusal leaks the charge; interleaved operations invalidate the single-ID retry shortcut. A new archive load/save resets pending without an epoch.
+
+The exact release seam is the mounted typed-operation owner: it retains the original operation source binding, pending Emit and Store publication. Its accepted artifact receipt is processed in typed-operation-unit before result publication; the cancellation and closing branches run before another admission attempt. A correct receipt must be born under the current original turn, bind operation and archive epoch, reserve against all outstanding holds, commit once only after the actual Store commit receipt, and release on refusal, cancellation or close. A reset must invalidate old epoch receipts without subtracting from the replacement archive. All cancellation, stale rebase, fault and retirement paths must drain the receipt before the original Emit is dropped.
+
+No receipt has been introduced: a stack-local receipt committed at admission, or a new ID map without funded lifetime and stale-generation handling, would preserve the leak or introduce a false authority. The current single-pass inline path is unchanged by this audit. No native compiler was run.

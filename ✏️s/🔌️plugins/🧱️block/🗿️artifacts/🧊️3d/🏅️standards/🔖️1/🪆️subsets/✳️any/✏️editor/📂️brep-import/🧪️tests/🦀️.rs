@@ -1,17 +1,17 @@
 //! 🧪️ Drives real original-media pages into the Block3D source owner.
 
-use super::*;
+use semio_plugin::original_media::OriginalMediaLoan;
 use pack::snapshot::ArtifactPack;
 use semio_framework::kernel::{CommandPageCursor, FixedCommandPage, COMMAND_PAGE_MAXIMUM_BYTES};
 use semio_framework_job::{Generation, OperationId, OriginalJobDecodeOwner, OriginalJobFixtureCaller};
 use semio_framework_value::RetainedCloneGrant;
 use semio_plugin::original_media::{Control, Phase, RawPicker, ResultCode, Transport, ORIGINAL_MEDIA_COMMAND_KIND};
-use semio_s_plugin_block_hubs::brep::{encode_source_carrier, Frame, Unit};
+use semio_s_plugin_block_hubs::brep::{BrepPickerPreview, SemioBrepSnapshot, encode_source_carrier, Frame, Unit};
 
 #[test]
 fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() {
     let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
-    let pack = include_bytes!("../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🧊️brep/🖼️assets/🧊️solid/🎒️.pack.semio");
+    let pack = include_bytes!("../../../../../../../../../🧪️tests/🧫️fixtures/🧊️brep-solid/🎒️.pack.semio");
     let expected = SemioBrepSnapshot::decode_pack(pack).unwrap();
     let id = law["sourceId"].as_str().unwrap();
     let carrier = encode_source_carrier(id, Unit::Millimetre, Frame::ZUp, pack).unwrap();
@@ -22,9 +22,16 @@ fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() 
         maximum_release_bytes: 1 << 20, maximum_depth: 128,
     };
 
+    let budget = &law["totalBudget"];
+    let bytes = budget["bytesPerAxis"].as_u64().unwrap() as usize;
+    let total = RetainedCloneGrant {
+        maximum_items: budget["items"].as_u64().unwrap() as usize,
+        maximum_copy_bytes: bytes, maximum_capacity_bytes: bytes, maximum_release_bytes: bytes,
+        ..grant
+    };
     for case in law["cases"].as_array().unwrap() {
         let mut caller = OriginalJobFixtureCaller::admit(
-            OperationId(operation), Generation(1), grant, semio_framework_job::default_now_us, u64::MAX, 1 << 24,
+            OperationId(operation), Generation(1), total, semio_framework_job::default_now_us, u64::MAX, 1 << 24,
         );
         caller.retain_dispatch().unwrap();
         let mut decoder = OriginalJobDecodeOwner::empty();
@@ -65,10 +72,10 @@ fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() 
         }
         assert_eq!(caller.turn(grant, |cx| Ok(picker.control(loan, loan, transport, Control::Complete, cx)?.result)).unwrap(), ResultCode::Pending);
 
-        let mut receiver = Block3dBrepImportSource::default();
+        let mut receiver = BrepPickerPreview::default();
         for _ in 0..case["turn"].as_u64().unwrap_or(maximum_turns) {
             if caller.turn_with_decoder(grant, &mut decoder, |cx|
-                receiver.step(picker.format_input().unwrap(), loan, cx)
+                receiver.step_source(picker.format_input().unwrap(), loan, cx)
             ).unwrap() { break; }
         }
 
@@ -78,26 +85,43 @@ fn picked_brep_preserves_exact_source_and_rejects_stale_or_cancelled_delivery() 
                 if receiver.source().is_none() {
                     let mut turns = maximum_turns;
                     while receiver.source().is_none() && turns < maximum_turns * 256 {
-                        caller.turn_with_decoder(grant, &mut decoder, |cx| receiver.step(picker.format_input().unwrap(), loan, cx)).unwrap();
+                        caller.turn_with_decoder(grant, &mut decoder, |cx| receiver.step_source(picker.format_input().unwrap(), loan, cx)).unwrap();
                         turns += 1;
                     }
-                    panic!("no BRep source within {maximum_turns} turns; after {turns} turns a source is present: {}; bytes {}, preparation {}, prepared {}, decoded {}", receiver.source().is_some(), receiver.bytes.is_some(), receiver.preparation.is_some(), receiver.prepared.is_some(), receiver.decoded.is_some());
+                    panic!("no BRep source within {maximum_turns} turns; after {turns} turns a source is present: {}", receiver.source().is_some());
                 }
                 let (prepared, decoded) = receiver.source().unwrap();
                 assert_eq!(prepared.claim().source_id(), id);
                 assert_eq!(prepared.pack(), pack);
                 assert_eq!(decoded, &expected);
+                for _ in 0..maximum_turns {
+                    if caller.turn_with_decoder(grant, &mut decoder, |cx|
+                        receiver.step(picker.format_input().unwrap(), loan, cx)
+                    ).unwrap() { break; }
+                }
+                let glb = receiver.glb_mut().as_ref().expect("drawable BRep preview");
+                assert_eq!(&glb[..4], b"glTF");
+                let json_size = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+                let manifest: serde_json::Value = serde_json::from_slice(&glb[20..20 + json_size]).unwrap();
+                let primitive = &manifest["meshes"][0]["primitives"][0];
+                let index_accessor = primitive["indices"].as_u64().unwrap() as usize;
+                assert_eq!(manifest["accessors"][index_accessor]["count"].as_u64().unwrap(), case["previewTriangles"].as_u64().unwrap() * 3);
+                let attachment = manifest["extensions"]["SEMIO_brep"]["bufferView"].as_u64().unwrap() as usize;
+                let view = &manifest["bufferViews"][attachment];
+                let start = 28 + json_size + view["byteOffset"].as_u64().unwrap_or_default() as usize;
+                let length = view["byteLength"].as_u64().unwrap() as usize;
+                assert_eq!(&glb[start..start + length], carrier);
             }
             "cancel" => {
                 caller.cancel().cancel_now();
                 assert!(!caller.turn_with_decoder(grant, &mut decoder, |cx|
-                    receiver.step(picker.format_input().unwrap(), loan, cx)
+                    receiver.step_source(picker.format_input().unwrap(), loan, cx)
                 ).unwrap());
                 assert!(receiver.source().is_none());
             }
             "foreignRevision" => {
                 assert!(caller.turn_with_decoder(grant, &mut decoder, |cx|
-                    receiver.step(picker.format_input().unwrap(), stale, cx)
+                    receiver.step_source(picker.format_input().unwrap(), stale, cx)
                 ).is_err());
                 assert!(receiver.source().is_none());
             }

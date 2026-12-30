@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "document",
+    "window",
+    "node",
+    "oldDraft",
+    "emptyValue",
+    "expectedAfterAcceptedRestart"
+  ],
+  "properties": {
+    "document": {
+      "type": "string",
+      "minLength": 1
+    },
+    "window": {
+      "type": "string",
+      "minLength": 1
+    },
+    "node": {
+      "type": "string",
+      "minLength": 1
+    },
+    "oldDraft": {
+      "type": "string",
+      "minLength": 1
+    },
+    "emptyValue": {
+      "const": ""
+    },
+    "expectedAfterAcceptedRestart": {
+      "type": "null"
+    }
+  }
+}

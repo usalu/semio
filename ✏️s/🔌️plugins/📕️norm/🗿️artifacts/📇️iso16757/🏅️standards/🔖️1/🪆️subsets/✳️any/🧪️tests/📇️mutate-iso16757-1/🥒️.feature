@@ -3,7 +3,7 @@
 @comparison-ordered-json-v1
 @mutations-iso16757-1-any
 Feature: Apply every typed ISO 16757 mutation against an independent Python implementation
-  `s.norm.iso16757` is a semio-NATIVE artifact and no third party reads or writes it, so the second producer a
+  `s.norm-product-data.iso16757` is a semio-NATIVE artifact and no third party reads or writes it, so the second producer a
   differential comparison needs is a second IMPLEMENTATION: the shared norm reference engine
   (`✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py`), which `🐍️.py` beside this file feeds with this subset's
   kind list, vectors and carrier. It is written from the repository's own specification of what a semantic
@@ -11,8 +11,8 @@ Feature: Apply every typed ISO 16757 mutation against an independent Python impl
   rules) and imports nothing from the Rust it judges.
 
   Both implementations read the SAME committed bytes: every `(before, mutation, after, outcome)` path below is a
-  declared `shared://` fixture, so neither side holds a transcription that could drift. The 29 `✅apply` vectors
-  cover every kind of the current vocabulary (8 `introduce`, 8 `retire`, 5 `change`, 4 `rename`, 2 `remove`, 1 `replace`, 1 `add`) on a building-services product catalogue; each vector's after-snapshot and
+  declared `shared://` fixture, so neither side holds a transcription that could drift. The 31 `✅apply` vectors
+  cover every kind of the current vocabulary (8 `introduce`, 8 `retire`, 6 `change`, 4 `rename`, 2 `remove`, 1 `replace`, 1 `add`, 1 `set`) on a building-services product catalogue; each vector's after-snapshot and
   diff were written by production dispatch and its mutation is the canonical Rust wire. Each side asserts the same
   laws in role — the applied document must BE the committed after-snapshot, an `applied` vector must move the
   document, and the mutation followed by its OWN computed inverse must restore the before-snapshot exactly, list
@@ -49,12 +49,14 @@ Feature: Apply every typed ISO 16757 mutation against an independent Python impl
       | remove-selection-constraint   | 🔓️remove-selection-constraint   | ✅apply  |
       | rename-catalogue              | 📇️rename-catalogue              | ✅apply  |
       | rename-manufacturer           | 🏭️rename-manufacturer           | ✅apply  |
+      | change-manufacturer-id        | 🏭️change-manufacturer-id        | ✅apply  |
       | introduce-product-group       | 🧺️introduce-product-group       | ✅apply  |
       | retire-product-group          | 🧹️retire-product-group          | ✅apply  |
       | rename-product-group          | 🗂️rename-product-group          | ✅apply  |
       | introduce-product             | 📦️introduce-product             | ✅apply  |
       | retire-product                | 🚫️retire-product                | ✅apply  |
       | rename-product                | 🏷️rename-product                | ✅apply  |
+      | set-product-type5-evidence    | 🖼️set-product-type5-evidence    | ✅apply  |
       | introduce-property-definition | 📐️introduce-property-definition | ✅apply  |
       | retire-property-definition    | 🧽️retire-property-definition    | ✅apply  |
       | introduce-subject             | 🌳️introduce-subject             | ✅apply  |
@@ -75,6 +77,7 @@ Feature: Apply every typed ISO 16757 mutation against an independent Python impl
       | retire-product-middle         | 🚫️retire-product                | 🧭️middle |
       | retire-product-group-middle   | 🧹️retire-product-group          | 🧭️middle |
       | retire-property-definition-middle | 🧽️retire-property-definition    | 🧭️middle |
+      | change-script-limits-every    | 🚦️change-script-limits          | 🎚️every |
 
   @id-inverse
   @level-exhaustive
@@ -99,12 +102,14 @@ Feature: Apply every typed ISO 16757 mutation against an independent Python impl
       | remove-selection-constraint   | 🔓️remove-selection-constraint   | ✅apply  |
       | rename-catalogue              | 📇️rename-catalogue              | ✅apply  |
       | rename-manufacturer           | 🏭️rename-manufacturer           | ✅apply  |
+      | change-manufacturer-id        | 🏭️change-manufacturer-id        | ✅apply  |
       | introduce-product-group       | 🧺️introduce-product-group       | ✅apply  |
       | retire-product-group          | 🧹️retire-product-group          | ✅apply  |
       | rename-product-group          | 🗂️rename-product-group          | ✅apply  |
       | introduce-product             | 📦️introduce-product             | ✅apply  |
       | retire-product                | 🚫️retire-product                | ✅apply  |
       | rename-product                | 🏷️rename-product                | ✅apply  |
+      | set-product-type5-evidence    | 🖼️set-product-type5-evidence    | ✅apply  |
       | introduce-property-definition | 📐️introduce-property-definition | ✅apply  |
       | retire-property-definition    | 🧽️retire-property-definition    | ✅apply  |
       | introduce-subject             | 🌳️introduce-subject             | ✅apply  |

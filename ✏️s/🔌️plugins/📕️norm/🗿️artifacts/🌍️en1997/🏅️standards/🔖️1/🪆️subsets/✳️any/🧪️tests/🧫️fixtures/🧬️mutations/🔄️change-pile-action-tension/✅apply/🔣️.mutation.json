@@ -1,0 +1,6 @@
+{
+  "mutation": "changePileActionTension",
+  "pileId": "pile-P1",
+  "id": "live-load",
+  "newTension": 1.5
+}

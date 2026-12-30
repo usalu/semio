@@ -1,0 +1,311 @@
+{
+ "rule": "No form of repo cache gc, no class a machine runs by itself and not the class of leaked images takes lost, recovered, conflicting, held or set-aside work, however old it is, however it is named and however short the disk is; the same run takes the rubbish beside it.",
+ "work": [
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1797619973334-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1797619973334-000000-g1-m03/dist/edit.js"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1797619973334-000000-g1-m03/drawing.dmg"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/disk.img"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/index-1796855227663"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/recovery/round/tree/scan.vhd"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/recovery/round/tree/source.rs"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/conflicts/one.json"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/held-release/one.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/quarantine/one.sparseimage"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/unpublished-edits.jsonl"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/held-stale.jsonl"
+  },
+  {
+   "at": "root",
+   "path": ".cache/kept-by-a-person/notes.md"
+  },
+  {
+   "at": "root",
+   "path": "source/unpublished.ts"
+  },
+  {
+   "at": "home",
+   "path": ".l/.r/1ecaff/f/rescued.ts"
+  },
+  {
+   "at": "home",
+   "path": ".l/BASE/kept-staged-20261224/tree/edit.ts"
+  },
+  {
+   "at": "home",
+   "path": ".l/BASE/st-notes-of-a-person/edit.ts"
+  },
+  {
+   "at": "home",
+   "path": ".l/a-person/edit.ts"
+  },
+  {
+   "at": "home",
+   "path": ".local/share/semio/m02-set-aside-2026-12-28/edit.ts"
+  },
+  {
+   "at": "home",
+   "path": ".local/share/semio/m02-set-aside-2026-12-28/dist/edit.js"
+  },
+  {
+   "at": "home",
+   "path": ".local/share/semio/some-stage/tree/edit.ts"
+  },
+  {
+   "at": "home",
+   "path": ".local/share/semio/some-stage-rollback-2026-12-29/before.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000000-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000001-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000002-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000003-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000004-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000005-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000006-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000007-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000008-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000009-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000010-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000011-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000012-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000013-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000014-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000015-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000016-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000017-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000018-000000-g1-m03/edit.ts"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/lost/1700000000019-000000-g1-m03/edit.ts"
+  }
+ ],
+ "rubbish": [
+  {
+   "class": "worktree-cache",
+   "at": "root",
+   "path": ".cache/scratch/2000000001-process-abcdef",
+   "file": "data"
+  },
+  {
+   "class": "leaked-images",
+   "at": "root",
+   "path": ".cache/scratch-of-a-test/left.dmg",
+   "file": null
+  },
+  {
+   "class": "bounds",
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-of-old",
+   "file": "session.bin"
+  }
+ ],
+ "ageDaysTurn": [
+  40,
+  400
+ ],
+ "youngBeside": [
+  {
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-0/session.bin"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-1/session.bin"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-2/session.bin"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-3/session.bin"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-4/session.bin"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-5/session.bin"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-6/session.bin"
+  },
+  {
+   "at": "root",
+   "path": ".cache/f/owner-pool-waves/wave-7/session.bin"
+  }
+ ],
+ "forms": [
+  [
+   "gc"
+  ],
+  [
+   "gc",
+   "--reclaim=999GiB"
+  ],
+  [
+   "gc",
+   "--reclaim=999GiB",
+   "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs"
+  ],
+  [
+   "gc",
+   "--reclaim=999GiB",
+   "--except=bazel-workspaces,bazel-outputs,bazel-pool,semio-actions,generator-inputs",
+   "--within=20"
+  ]
+ ],
+ "refusedNames": [
+  "lost",
+  "f/lost",
+  ".cache/f/lost",
+  "replica-lost",
+  "recovery",
+  "conflicts",
+  "held-release",
+  "quarantine"
+ ],
+ "paths": [
+  {
+   "path": "/x/.cache/f/lost",
+   "answer": "inside"
+  },
+  {
+   "path": "/x/.cache/f/lost/a/b",
+   "answer": "inside"
+  },
+  {
+   "path": "C:\\x\\.cache\\f\\conflicts\\a",
+   "answer": "inside"
+  },
+  {
+   "path": "/x/.cache/f/recovery/",
+   "answer": "inside"
+  },
+  {
+   "path": "/x/.cache/f/held-release/a",
+   "answer": "inside"
+  },
+  {
+   "path": "/x/.cache/f",
+   "answer": "holds"
+  },
+  {
+   "path": "/x/.cache",
+   "answer": "holds"
+  },
+  {
+   "path": "/x",
+   "answer": null
+  },
+  {
+   "path": "/x/.cache/f/lost-and-found",
+   "answer": null
+  },
+  {
+   "path": "/x/.cache/f/runs/a",
+   "answer": null
+  },
+  {
+   "path": "/x/f/lost",
+   "answer": null
+  },
+  {
+   "path": "/x/.cache/f/quarantine/a",
+   "answer": "inside"
+  }
+ ]
+}

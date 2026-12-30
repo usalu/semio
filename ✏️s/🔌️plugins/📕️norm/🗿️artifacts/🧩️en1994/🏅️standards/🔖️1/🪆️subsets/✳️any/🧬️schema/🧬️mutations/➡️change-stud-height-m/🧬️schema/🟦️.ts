@@ -8,4 +8,4 @@ export interface ChangeStudHeightM {
   newHeightM: number;
 }
 
-export const parseChangeStudHeightM: NormWireReader<ChangeStudHeightM> = normWireObject<ChangeStudHeightM>({ id: normWireRequired(normWireString), newHeightM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeStudHeightM: NormWireReader<ChangeStudHeightM> = normWireObject<ChangeStudHeightM>({ id: normWireRequired(normWireString), newHeightM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

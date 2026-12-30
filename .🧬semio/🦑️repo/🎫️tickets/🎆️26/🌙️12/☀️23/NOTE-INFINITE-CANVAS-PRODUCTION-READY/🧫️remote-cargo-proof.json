@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "matching-complete-bundle",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "accept"
+    },
+    {
+      "name": "missing-verifiedSignature",
+      "checks": {
+        "verifiedSignature": false,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "missing-nonceMatches",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": false,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "missing-workerMatches",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": false,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "missing-requestMatches",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": false,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "missing-closureComplete",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": false,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "missing-sourceCurrent",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": false,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "missing-receiptBound",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": false,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "missing-artifactBound",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": false,
+        "locallyStaged": true,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "missing-locallyStaged",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": false,
+        "cancelled": false
+      },
+      "expected": "refuse"
+    },
+    {
+      "name": "cancel-before-publication",
+      "checks": {
+        "verifiedSignature": true,
+        "nonceMatches": true,
+        "workerMatches": true,
+        "requestMatches": true,
+        "closureComplete": true,
+        "sourceCurrent": true,
+        "receiptBound": true,
+        "artifactBound": true,
+        "locallyStaged": true,
+        "cancelled": true
+      },
+      "expected": "refuse"
+    }
+  ]
+}

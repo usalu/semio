@@ -6,6 +6,7 @@ use semio_s_plugin_norm_app_surface_foundation::*;
 use semio_s_plugin_norm_app_surface_live_core::*;
 pub use semio_s_plugin_norm_app_surface_interaction_topology::*;
 use semio_framework_value::DslValue;
+use semio_plugin::tree_window_item;
 
 //#region 🌲️State
 /// 🌲️ What the host feeds the outliner: selected entity ids or paths, the filter text, when the owning window can persist it the action the filter input commits to, the interaction domain whose selection a row activation writes (the viewport highlights the same entity) and the collections whose rows can be reordered (the family declares a `MoveItemRule` for them).
@@ -49,7 +50,7 @@ fn is_selected(state: &OutlinerState, row: &EntityRow<'_>) -> bool {
 //#region 🌲️Render
 fn row_label(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>) -> String {
     match entity_feedback(context.report, &row.id, &row.path) {
-        Some(feedback) => format!("{} · {}", row.title, utilization_text(feedback.status, feedback.utilization)),
+        Some(feedback) => format!("{} · {}", row.title, utilization_text(feedback.status, feedback.utilization, context.locale)),
         None => row.title.clone(),
     }
 }
@@ -75,23 +76,43 @@ fn reorder_items(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>, collect
     Ok(items)
 }
 
-fn entity_row(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>, count: usize, meta_fn: Option<NormFieldMetaFn>, body: Option<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
+/// 🧩️ One child of a nested row's window.
+enum RowPart {
+    Body,
+    Remove,
+}
+
+/// 🌿️ A row nested in another row is a window of its own, so that a closed one is its head line alone and its body is built only while it is open.
+fn entity_row(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>, count: usize, meta_fn: Option<NormFieldMetaFn>, body: &mut dyn FnMut(&EntityRow<'_>) -> UiAssemblyResult<Option<BuiltNode>>) -> UiAssemblyResult<BuiltNode> {
     let selected = is_selected(context.state, row);
+    let open = selected || row.id.is_empty();
     let collection = row.path.split('[').next().unwrap_or_default();
-    let reorder = !row.id.is_empty() && context.state.reorderable.contains(&collection);
+    let nested = is_nested(row);
+    let reorder = !nested && !row.id.is_empty() && context.state.reorderable.contains(&collection);
     let locale = context.locale;
     let address = context.state.interaction_domain.and_then(|_| row_address(row));
-    let item = ui::tree_item(norm_ui_label(row_label(context, row))?).try_id(address.clone().unwrap_or_else(|| format!("norm-outliner.{}", row.path))).map_err(|_| ui_error("ui.node.id"))?.default_open(selected).selected(selected);
+    let id = address.clone().unwrap_or_else(|| format!("norm-outliner.{}", row.path));
+    let item = ui::tree_item(norm_ui_label(row_label(context, row))?).try_id(id.as_str()).map_err(|_| ui_error("ui.node.id"))?.default_open(open).selected(selected);
     let item = if address.is_some() { item.granularity(ui_text("entity")?) } else { item };
     let item = if reorder { bind_on(item.draggable(true).drag_data(drag_payload(&row.id)?), Trigger::Drop, context.controller_id, "moveEntity", action_args_map(vec![("path", ui_value_text(collection)?), ("over", ui_value_text(&row.id)?)])?)? } else { item };
-    let mut item = match body {
+    let remove = || -> UiAssemblyResult<BuiltNode> {
+        let remove_args = action_args_map(vec![("path", ui_value_text(&row.path)?), ("index", UiValue::Number(0.0))])?;
+        tree_item_with_action(format!("norm-outliner.{}.remove", row.path), norm_ui_label(format!("{} — {}", chrome("Remove", "Entfernen", locale), row.title))?, None, norm_action(context.controller_id, "removeItem", Some(remove_args))?)
+    };
+    let removable = meta_fn.and_then(|lookup| lookup(&row.path)).is_some_and(|meta| meta.can_remove);
+    if nested {
+        let parts: &[RowPart] = if removable { &[RowPart::Body, RowPart::Remove] } else { &[RowPart::Body] };
+        return tree_window_item(context.windows, item, &id, open, parts, |part| match part {
+            RowPart::Body => body(row)?.ok_or_else(|| ui_error("ui.node.child")),
+            RowPart::Remove => remove(),
+        });
+    }
+    let mut item = match body(row)? {
         Some(body) => item.try_child(body).map_err(|_| ui_error("ui.node.child"))?,
         None => item,
     };
-    if meta_fn.and_then(|lookup| lookup(&row.path)).is_some_and(|meta| meta.can_remove) {
-    let remove_args = action_args_map(vec![("path", ui_value_text(&row.path)?), ("index", UiValue::Number(0.0))])?;
-    let remove = tree_item_with_action(format!("norm-outliner.{}.remove", row.path), norm_ui_label(format!("{} — {}", chrome("Remove", "Entfernen", locale), row.title))?, None, norm_action(context.controller_id, "removeItem", Some(remove_args))?)?;
-        item = item.try_child(remove).map_err(|_| ui_error("ui.node.child"))?;
+    if removable {
+        item = item.try_child(remove()?).map_err(|_| ui_error("ui.node.child"))?;
     }
     if reorder {
         for moved in reorder_items(context, row, collection, count)? {
@@ -109,44 +130,45 @@ fn filter_input(context: &OutlinerContext<'_, '_>, path: &str) -> UiAssemblyResu
     Ok(Some(input.try_build().map_err(|_| ui_error("ui.node.build"))?))
 }
 
-/// 🌲️ A collection as a windowed group of entity rows plus an add action; `body` draws one entity's contents (its inspector).
+/// 🌲️ A collection as one windowed group of entity rows plus an add action; `body` draws one entity's contents (its inspector).
 pub fn render_collection(context: &OutlinerContext<'_, '_>, path: &str, label: &str, items: &[DslValue], default_open: bool, meta_fn: Option<NormFieldMetaFn>, mut body: impl FnMut(&EntityRow<'_>) -> UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
     render_collection_group(context, path, label, items, default_open, meta_fn, |row| body(row).map(Some))
 }
 
-/// 🗿️ [`render_collection`] whose rows may carry no body: the shared core of the outliner window (rows with an inspector body) and the artifact panel (bare entity rows).
+/// 🧾️ One row of a collection's window: an entity, the hint that none is listed, or the add action.
+enum CollectionEntry<'r, 'a> {
+    Entity(&'r EntityRow<'a>),
+    Empty,
+    Add,
+}
+
+/// 🗿️ [`render_collection`] whose rows may carry no body: the shared core of the outliner window (rows with an inspector body) and the artifact panel (bare entity rows). The one heading carries the count and, while open, the filter input.
 pub fn render_collection_group(context: &OutlinerContext<'_, '_>, path: &str, label: &str, items: &[DslValue], default_open: bool, meta_fn: Option<NormFieldMetaFn>, mut body: impl FnMut(&EntityRow<'_>) -> UiAssemblyResult<Option<BuiltNode>>) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
     let rows = collection_rows(path, items, &context.state.filter);
     let section_id = inputs_section_id(path);
     let count = if rows.len() == items.len() { format!("{}", items.len()) } else { format!("{}/{}", rows.len(), items.len()) };
-    let list = tree_window_section_or_placeholder(
-        context.windows,
-        &section_id,
-        norm_ui_label(format!("{label} ({count})"))?,
-        default_open,
-        &rows,
-        |row| {
-            let inner = body(row)?;
-            entity_row(context, row, items.len(), meta_fn, inner)
-        },
-        norm_ui_label(chrome("Empty list", "Leere Liste", locale))?,
-    )?;
-    if !context.windows.is_open(&section_id, default_open) {
-        return Ok(list);
+    let mut entries: Vec<CollectionEntry<'_, '_>> = rows.iter().map(CollectionEntry::Entity).collect();
+    if entries.is_empty() {
+        entries.push(CollectionEntry::Empty);
     }
-    let can_insert = meta_fn.and_then(|lookup| lookup(path)).is_some_and(|meta| meta.can_insert);
-    let mut children = UiFixedList::default();
-    if let Some(filter) = filter_input(context, path)? {
-        children.try_push(filter).map_err(|_| ui_error("ui.fixed-capacity"))?;
+    if meta_fn.and_then(|lookup| lookup(path)).is_some_and(|meta| meta.can_insert) {
+        entries.push(CollectionEntry::Add);
     }
-    children.try_push(list).map_err(|_| ui_error("ui.fixed-capacity"))?;
-    if can_insert {
-    let insert_args = action_args_map(vec![("path", ui_value_text(path)?), ("index", UiValue::Number(items.len() as f64))])?;
-    let add = tree_item_with_action(format!("norm-outliner.{path}.add"), norm_ui_label(chrome("Add item", "Eintrag hinzufügen", locale))?, None, norm_action(context.controller_id, "insertItem", Some(insert_args))?)?;
-        children.try_push(add).map_err(|_| ui_error("ui.fixed-capacity"))?;
+    let mut heading = ui::tree_item(norm_ui_label(format!("{label} ({count})"))?).try_id(section_id.as_str()).map_err(|_| ui_error("ui.node.id"))?;
+    if context.windows.is_open(&section_id, default_open) {
+        if let Some(filter) = filter_input(context, path)? {
+            heading = heading.try_child(filter).map_err(|_| ui_error("ui.node.child"))?;
+        }
     }
-    tree_group(format!("norm-outliner.{path}.group"), norm_ui_label(label)?, true, children)
+    tree_window_item(context.windows, heading, &section_id, default_open, &entries, |entry| match entry {
+        CollectionEntry::Entity(row) => entity_row(context, row, items.len(), meta_fn, &mut body),
+        CollectionEntry::Empty => tree_item_desc(format!("{section_id}.empty"), norm_ui_label(chrome("Empty list", "Leere Liste", locale))?, None),
+        CollectionEntry::Add => {
+            let insert_args = action_args_map(vec![("path", ui_value_text(path)?), ("index", UiValue::Number(items.len() as f64))])?;
+            tree_item_with_action(format!("norm-outliner.{path}.add"), norm_ui_label(chrome("Add item", "Eintrag hinzufügen", locale))?, None, norm_action(context.controller_id, "insertItem", Some(insert_args))?)
+        }
+    })
 }
 //#endregion 🌲️Render
 

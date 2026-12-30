@@ -969,6 +969,34 @@ async fn store_close_releases_a_returned_read_before_its_displaced_root() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn member_archive_references_require_the_exact_current_store_read() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️archive-read-cases.json")).unwrap();
+    let expected = |name: &str| fixture["cases"][name].as_bool().unwrap().then_some(1);
+    let completed = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let genesis = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let mut store = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "archive-owner", DemoSnapshot { n: Some(fixture["before"]["value"].as_i64().unwrap() as i32) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
+    store.install_document_store_owners_exact(fixture_authoring_catalog(physical_test_close_grant(), ExactDemoSnapshotRetirementFactory(Arc::clone(&completed)), ExactDemoInitialSnapshotRetirementFactory(Arc::clone(&genesis)), DemoMutationRetirementFactory)).unwrap_or_else(|(error,_)|panic!("test catalog refused: {error}"));
+    let mut sibling = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", "archive-sibling", DemoSnapshot { n: Some(fixture["before"]["value"].as_i64().unwrap() as i32) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
+    sibling.install_document_store_owners_exact(fixture_authoring_catalog(physical_test_close_grant(), ExactDemoSnapshotRetirementFactory(Arc::clone(&completed)), ExactDemoInitialSnapshotRetirementFactory(Arc::clone(&genesis)), DemoMutationRetirementFactory)).unwrap_or_else(|(error,_)|panic!("sibling catalog refused: {error}"));
+    let old = SpaceMember::snapshot_read_erased_now(&store).expect("current read");
+    let mut output = [semio_os_spr::ByteReference { root: [0; 32], byte_size: 0 }];
+    assert_eq!(SpaceMember::archive_byte_references_for_read(&store, &old, &mut output, &mut |_| true), expected("current"));
+    assert_eq!(output[0], semio_os_spr::ByteReference { root: [fixture["before"]["rootByte"].as_u64().unwrap() as u8; 32], byte_size: fixture["before"]["extent"].as_u64().unwrap() });
+    let attempts = std::cell::Cell::new(0);
+    assert_eq!(SpaceMember::archive_byte_references_for_read(&sibling, &old, &mut output, &mut |_| { attempts.set(attempts.get()+1); true }), expected("foreign"));
+    assert_eq!(attempts.get(), 0);
+    test_support::dispatch_test_command(&mut store, ArtifactCommand::Apply { mutations: vec![DemoMutation::SetN(SetN { n: fixture["after"]["value"].as_i64().unwrap() as i32 })], transaction: None }).await.expect("replace snapshot");
+    assert_eq!(SpaceMember::archive_byte_references_for_read(&store, &old, &mut output, &mut |_| { attempts.set(attempts.get()+1); true }), expected("stale"));
+    assert_eq!(attempts.get(), 0);
+    let fresh = SpaceMember::snapshot_read_erased_now(&store).expect("replacement read");
+    assert_eq!(SpaceMember::archive_byte_references_for_read(&store, &fresh, &mut output, &mut |_| true), expected("fresh"));
+    assert_eq!(output[0], semio_os_spr::ByteReference { root: [fixture["after"]["rootByte"].as_u64().unwrap() as u8; 32], byte_size: fixture["after"]["extent"].as_u64().unwrap() });
+    assert_eq!(SpaceMember::archive_byte_references_for_read(&store, &fresh, &mut output, &mut |_| { store.revoke_snapshot_read_authority(); true }), expected("revokedDuringRead"));
+    drop(old); drop(fresh);
+    close_demo_artifact_store(&mut store); close_demo_artifact_store(&mut sibling);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn erased_member_snapshot_read_releases_its_alias_before_the_live_current_root() {
     let completed = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let genesis = Arc::new(std::sync::atomic::AtomicUsize::new(0));

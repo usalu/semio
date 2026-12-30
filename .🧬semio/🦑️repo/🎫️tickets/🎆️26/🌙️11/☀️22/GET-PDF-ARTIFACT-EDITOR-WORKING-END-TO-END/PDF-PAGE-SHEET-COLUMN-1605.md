@@ -1,0 +1,5 @@
+# One-pass PDF column arrangement
+
+The mounted `PageSheet::arranged` builds standard single-column viewports directly with the existing page gaps, crop intersection, rotation and user-space units. The same constructor serves PDF previews, picture export, SVG and print. Spreads still use the existing placement path.
+
+The exact old constructor performed 11 allocations or reallocations of at least 4 KiB in the 32,768-page fixture (red run `20261228T160415854Z-6543-1tsh09`). The updated constructor performed one in the same fixture. The test extracts the actual viewport primitives, verifies its column geometry against independent SQLite and compares spreads and all large fixture viewport positions against the prior computation. A local native layout-only median was 0.219 ms before and 0.064 ms after. Pinned native and WASI metadata passed in `20261228T160517402Z-13006-yo5fyo`. This measures arranging pre-existing pages, with PDF parsing, rendering, browser painting and downloads outside the timed interval.

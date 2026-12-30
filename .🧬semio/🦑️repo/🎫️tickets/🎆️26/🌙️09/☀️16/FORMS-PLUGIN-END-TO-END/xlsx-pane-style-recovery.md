@@ -1,0 +1,11 @@
+# XLSX pane and inherited style recovery
+
+Restored two previously missing source files create-only under the existing Forms ticket. The pane file SHA-256 0cf3c075a4b7f124c6c9bb281459bab8712f355f3ad419a74ca2f219a58c217b agrees between signed m11 and m20, whose importer hash 16c3df0b934fbd69593e2cadfbb3988d29b378b4b9b562016836e85b9d6f75b9 matches local (20261227T091040131Z-20556-zohj9e, creation 20261227T091111709Z-21836-b4yy77). The inherited-style file SHA-256 06ac382ceb090902724546f3339a32e413bc85d24ffe914a62bc25685fb5277f was supplied by signed m02; its importer SHA-256 982e8ee528c1c80752fee18ee7f9d0f07dd1d6772b44d54068666007cd45384a matches local and multiple peers (20261227T090833566Z-15675-l6wmbp, creation 20261227T090932726Z-18053-9leo85). Both importers were rechecked at create time.
+
+Static receipt 20261227T091126777Z-22375-2nh1e6 confirms the expected public declarations and no nested relative module declarations. This is not a Rust compile. Signed m02 also supplied the separate fill and subtotal files to their owners in 20261227T091003751Z-19361-h7id96; multiple peers corroborated their hashes in 20261227T091040131Z-20556-zohj9e. No Cargo build was started.
+
+## Inference child recovery
+
+The active cell-address importer SHA ce68ae96fb719af120053684afa6fbbd75aadfce5108415db55cd80bb353768f declared three missing unconditional modules. Signed m11 and m20 agreed on cell-style 3f7b8996770cf319f610c9f7b5a17287fe51ddafd4a68c7f99b681cc8f812545 and cell-text 30ac5890c1fce8222e8a9ad1cd854093ef7e379410fc1192d4046a081102cd1f, with matching importer; create-only receipt 20261227T091531331Z-31340-z1eqwp.
+
+Sheet-pane peers differed. The m11 source 179e311b3ef39aca7457c250ba19e757d27f74eddb0086ad8b3d0491da164aad provides WorksheetPaneCursor::paths required by the already restored worksheet-cells pane diff; the m20 variant does not. Its exact authored frozen-grid child and test were recovered first from the same signed subtree, then the owner created last (20261227T091719597Z-35390-pj6ysu, 20261227T091757277Z-36718-8dsuob). This is an API compatibility choice backed by current callers, not a claim that the peer generations are identical. Inference explicit-path scan checked 43 targets with none missing (20261227T091813059Z-37323-391s25); no Rust build was started.

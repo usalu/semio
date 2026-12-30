@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+import { spawnSync } from "node:child_process";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+
+const result = spawnSync(process.env.PROBE_REAL_CARGO, process.argv.slice(2), { env: process.env, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
+const folder = resolve(import.meta.dirname, "../🗑️generated");
+mkdirSync(folder, { recursive: true });
+const manifestAt = process.argv.indexOf("--manifest-path");
+if (manifestAt >= 0) {
+  const lock = resolve(dirname(process.argv[manifestAt + 1]), "Cargo.lock");
+  if (existsSync(lock)) copyFileSync(lock, resolve(folder, "closure-observed.lock"));
+}
+appendFileSync(resolve(folder, "closure-cargo.log"), JSON.stringify({ args: process.argv.slice(2), status: result.status, stderr: result.stderr, error: result.error?.message }) + "\n");
+process.stdout.write(result.stdout ?? "");
+process.stderr.write(result.stderr ?? "");
+process.exit(result.status ?? 1);

@@ -1,0 +1,596 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔄️transforms/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔄️transforms/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🔄️ Stepped plans behind the transform and pattern operators. Keys: Translate, Rotate, RotateAbout, Scale, Mirror, Copy, LinearPattern, CircularPattern, GridPattern.
+ 
+ use neural_engine::{Dictionary, EvalError};
+-use semio_framework_3d_brep_engine::{Brep, BrepOperation, BrepOperationAdmission, BrepOperationJob, BrepOperationStep, GeometryHandle};
++use semio_framework_3d_brep_engine::{Brep, BrepError, BrepOperation, BrepOperationAdmission, BrepOperationJob, BrepOperationStep, BrepPlacement, BrepStagedOperation, BrepStagedStep, GeometryHandle};
+ use semio_framework_value::DslValue;
+ use semio_s_spatial_kernel_semio_session::{map_kernel_error, read_channel_number, read_geometry, read_xyz};
+ 
+@@ -11,6 +11,12 @@
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+ pub(super) fn plan(operation: &str) -> Option<Plan> {
+     match operation {
++        "Translate" => Some(translate as Plan),
++        "Rotate" => Some(rotate as Plan),
++        "RotateAbout" => Some(rotate_about as Plan),
++        "Scale" => Some(scale as Plan),
++        "Mirror" => Some(mirror as Plan),
++        "Copy" => Some(copy as Plan),
+         "LinearPattern" => Some(linear as Plan),
+         "CircularPattern" => Some(circular as Plan),
+         "GridPattern" => Some(grid as Plan),
+@@ -91,3 +97,77 @@
+     let count_y = read_pattern_count(input, "countY")?;
+     Ok(Pattern::staged(count_x.saturating_mul(count_y), BrepOperation::GridPattern { shape, dir_x, dir_y, spacing_x, spacing_y, count_x, count_y }))
+ }
++
++/// 🚚️ Entity slots the operand copy and the publication of one placement handle per turn.
++const PLACEMENT_SLOTS_PER_TURN: usize = 64;
++
++/// 🧭️ The engine's staged placement, advanced by one slice of the operand copy or one face or edge per turn.
++struct Placed {
++    shape: GeometryHandle,
++    placement: BrepPlacement,
++    job: Option<BrepStagedOperation>,
++}
++
++impl Placed {
++    fn answer(kernel: &Brep, ledger: &mut Ledger, handle: GeometryHandle) -> Result<Option<DslValue>, EvalError> {
++        Ok(Some(object([("geometryOut", ledger.publish(kernel, handle)?)])))
++    }
++}
++
++impl Stages for Placed {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        let refused = |error: BrepError| map_kernel_error(&error);
++        let Some(job) = self.job.as_mut() else {
++            return match kernel.staged_placement_sync(&self.shape, self.placement).map_err(refused)? {
++                Some(job) => {
++                    self.job = Some(job);
++                    Ok(None)
++                }
++                None => {
++                    let handle = kernel.place_sync(&self.shape, self.placement).map_err(refused)?;
++                    Self::answer(kernel, ledger, handle)
++                }
++            };
++        };
++        match kernel.step_staged_operation_sync(job, PLACEMENT_SLOTS_PER_TURN).map_err(refused)? {
++            BrepStagedStep::Working(_) => Ok(None),
++            BrepStagedStep::Ready(handles) => {
++                let handle = handles.into_iter().next().ok_or_else(|| EvalError::InvalidInput("operation produced no result".into()))?;
++                Self::answer(kernel, ledger, handle)
++            }
++        }
++    }
++
++    fn remaining(&self) -> usize {
++        self.job.as_ref().map_or(1, BrepStagedOperation::units_ahead)
++    }
++}
++
++fn placed(input: &Dictionary, placement: impl FnOnce() -> Result<BrepPlacement, EvalError>) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    Ok(Box::new(Placed { shape, placement: placement()?, job: None }))
++}
++
++fn translate(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    placed(input, || Ok(BrepPlacement::Translate { offset: read_xyz(input, "offset")? }))
++}
++
++fn rotate(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    placed(input, || Ok(BrepPlacement::Rotate { axis: read_xyz(input, "axis")?, angle: read_channel_number(input, "angle")? }))
++}
++
++fn rotate_about(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    placed(input, || Ok(BrepPlacement::RotateAbout { origin: read_xyz(input, "origin")?, axis: read_xyz(input, "axis")?, angle: read_channel_number(input, "angle")? }))
++}
++
++fn scale(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    placed(input, || Ok(BrepPlacement::ScaleAxes { factors: read_xyz(input, "factor")?, center: read_xyz(input, "center")? }))
++}
++
++fn mirror(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    placed(input, || Ok(BrepPlacement::Mirror { origin: read_xyz(input, "origin")?, normal: read_xyz(input, "normal")? }))
++}
++
++fn copy(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    placed(input, || Ok(BrepPlacement::Copy))
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-placements.test.ts
+@@ -0,0 +1,20 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-placements.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++test("manifold reproduces the volume of every placement", () => {
++  const side = fixture.side;
++  for (const row of fixture.cases) {
++    const transform = row.transform as { translate?: number[]; rotateZDegrees?: number; scale?: number[]; mirror?: number[] };
++    let solid = Manifold.cube([side, side, side]);
++    if (transform.translate) solid = solid.translate(transform.translate as [number, number, number]);
++    if (transform.rotateZDegrees !== undefined) solid = solid.rotate([0, 0, transform.rotateZDegrees]);
++    if (transform.scale) solid = solid.scale(transform.scale as [number, number, number]);
++    if (transform.mirror) solid = solid.mirror(transform.mirror as [number, number, number]);
++    expect(solid.volume()).toBeCloseTo(row.expected, 6);
++  }
++});
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json
+@@ -1,10 +1,10 @@
+ {"cases":[
+- {"operator":"brep.xform.translate","key":"Translate","stepped":false,"inputs":{"geometry":{"shape":"turned"},"offset":[1,0,0]}},
+- {"operator":"brep.xform.rotate","key":"Rotate","stepped":false,"inputs":{"geometry":{"shape":"turned"},"angle":0.7,"axis":[1,0,0]}},
+- {"operator":"brep.xform.rotateAbout","key":"RotateAbout","stepped":false,"inputs":{"geometry":{"shape":"turned"},"origin":[1,1,0],"axis":[0,0,1],"angle":0.3}},
+- {"operator":"brep.xform.scale","key":"Scale","stepped":false,"inputs":{"geometry":{"shape":"turned"},"factor":[2,1,1],"center":[0,0,0]}},
+- {"operator":"brep.xform.mirror","key":"Mirror","stepped":false,"inputs":{"geometry":{"shape":"turned"},"origin":[0,0,0],"normal":[1,0,0]}},
+- {"operator":"brep.xform.copy","key":"Copy","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.xform.translate","key":"Translate","stepped":true,"inputs":{"geometry":{"shape":"turned"},"offset":[1,0,0]}},
++ {"operator":"brep.xform.rotate","key":"Rotate","stepped":true,"inputs":{"geometry":{"shape":"turned"},"angle":0.7,"axis":[1,0,0]}},
++ {"operator":"brep.xform.rotateAbout","key":"RotateAbout","stepped":true,"inputs":{"geometry":{"shape":"turned"},"origin":[1,1,0],"axis":[0,0,1],"angle":0.3}},
++ {"operator":"brep.xform.scale","key":"Scale","stepped":true,"inputs":{"geometry":{"shape":"turned"},"factor":[2,1,1],"center":[0,0,0]}},
++ {"operator":"brep.xform.mirror","key":"Mirror","stepped":true,"inputs":{"geometry":{"shape":"turned"},"origin":[0,0,0],"normal":[1,0,0]}},
++ {"operator":"brep.xform.copy","key":"Copy","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
+  {"operator":"brep.xform.linearPattern","key":"LinearPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"direction":[1,0,0],"spacing":8,"count":3}},
+  {"operator":"brep.xform.circularPattern","key":"CircularPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"axis":[0,0,1],"count":3}},
+  {"operator":"brep.xform.gridPattern","key":"GridPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"dirX":[1,0,0],"dirY":[0,1,0],"spacingX":8,"spacingY":8,"countX":2,"countY":2}}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-placements.json
+@@ -0,0 +1,10 @@
++{"side":2,"cancelAfter":3,"stock":[
++ {"name":"box","operator":"brep.prim3d.box","inputs":{"width":2,"depth":2,"height":2}}
++],"cases":[
++ {"name":"translated cube","operator":"brep.xform.translate","inputs":{"geometry":{"shape":"box"},"offset":[3,0,0]},"measure":"volume","expected":8,"minimumTurns":12,"transform":{"translate":[3,0,0]}},
++ {"name":"rotated cube","operator":"brep.xform.rotate","inputs":{"geometry":{"shape":"box"},"axis":[0,0,1],"angle":0.5},"measure":"volume","expected":8,"minimumTurns":12,"transform":{"rotateZDegrees":28.64788975654116}},
++ {"name":"cube rotated about a point","operator":"brep.xform.rotateAbout","inputs":{"geometry":{"shape":"box"},"origin":[1,1,0],"axis":[0,0,1],"angle":0.5},"measure":"volume","expected":8,"minimumTurns":12,"transform":{"rotateZDegrees":28.64788975654116}},
++ {"name":"scaled cube","operator":"brep.xform.scale","inputs":{"geometry":{"shape":"box"},"factor":[2,1,1],"center":[0,0,0]},"measure":"volume","expected":16,"minimumTurns":12,"transform":{"scale":[2,1,1]}},
++ {"name":"mirrored cube","operator":"brep.xform.mirror","inputs":{"geometry":{"shape":"box"},"origin":[0,0,0],"normal":[1,0,0]},"measure":"volume","expected":8,"minimumTurns":12,"transform":{"mirror":[1,0,0]}},
++ {"name":"copied cube","operator":"brep.xform.copy","inputs":{"geometry":{"shape":"box"}},"measure":"volume","expected":8,"minimumTurns":12,"transform":{}}
++]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -756,4 +756,10 @@
+         }
+     }
+     caller.retire(stock());
++}
++
++#[test]
++fn placements_copy_and_map_one_slice_per_turn() {
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    staged(include_str!("🔣️stepped-placements.json"), 97224);
+ }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+@@ -663,6 +663,7 @@
+     match output {
+         StageOutput::Solid(solid) => vec![EntityRef::Solid(*solid)],
+         StageOutput::Face(face) => vec![EntityRef::Face(*face)],
++        StageOutput::Wire(wire) => wire.members.iter().map(|&(edge, _)| EntityRef::Edge(edge)).chain(wire.vertices.iter().map(|&vertex| EntityRef::Vertex(vertex))).collect(),
+         StageOutput::Faces(faces) => faces.iter().map(|face| EntityRef::Face(*face)).collect(),
+         StageOutput::Sides(sides) => sides.iter().flatten().map(|solid| EntityRef::Solid(*solid)).collect(),
+         StageOutput::Pieces(pieces) => pieces
+@@ -689,6 +690,11 @@
+             StageOutput::Solid(solid) if compound => vec![self.native.register_compound(vec![map.solids[&solid]])],
+             StageOutput::Solid(solid) => vec![self.native.register_solid(map.solids[&solid])],
+             StageOutput::Face(face) => vec![self.native.register_face(map.faces[&face])],
++            StageOutput::Wire(wire) => {
++                let members = wire.members.iter().map(|&(edge, forward)| (map.edges[&edge], forward)).collect();
++                let vertices = wire.vertices.iter().map(|vertex| map.vertices[vertex]).collect();
++                vec![self.native.register_wire(Wire { members, vertices, closed: wire.closed })]
++            }
+             StageOutput::Faces(faces) => faces.into_iter().map(|face| self.native.register_face(map.faces[&face])).collect(),
+             StageOutput::Pieces(pieces) => pieces
+                 .into_iter()
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs
+@@ -3,12 +3,14 @@
+ 
+ use super::*;
+ use semio_framework_3d_brep_construction::primitives::PlanarFaceFitJob;
++use semio_framework_3d_brep_construction::transform::{TransformJob, TransformTarget};
+ use semio_framework_3d_brep_representation::topology::BodyTransfer;
+ 
+ /// 🔂️ Where a staged operation stands.
+ enum Phase {
+     Copying { operation: Box<BrepOperation>, transfer: Box<BodyTransfer>, body: Box<Body> },
+     Planning { operation: Box<BrepOperation>, extraction: Box<Extraction> },
++    Placing { target: Box<TransformTarget>, map: Affine3, transfer: Box<BodyTransfer>, body: Box<Body> },
+     Running(Box<Running>),
+     Publishing { running: Box<Running>, output: StageOutput, transfer: Box<BodyTransfer> },
+ }
+@@ -24,6 +26,17 @@
+     pub fn notices(&self) -> &[semio_framework_diagnostic::notice::Notice] {
+         &self.notices
+     }
++
++    /// 📈️ Units of the algorithm known to be ahead, at least the one that answers.
++    pub fn units_ahead(&self) -> usize {
++        match &self.phase {
++            Some(Phase::Running(running)) => {
++                let progress = running.stage.progress();
++                progress.total.saturating_sub(progress.done).max(1)
++            }
++            _ => 1,
++        }
++    }
+ }
+ 
+ /// ⏱️ Outcome of one [`Brep::step_staged_operation_sync`].
+@@ -66,6 +79,23 @@
+         Ok(BrepStagedOperation { phase: Some(phase), notices: Vec::new() })
+     }
+ 
++    /// ⏱️ [`Brep::place_sync`] as a staged operation: the operand is copied in steps, mapped one face or edge per unit and
++    /// published like any staged result. `None` for geometry without topology of its own, which `place_sync` answers at once.
++    pub fn staged_placement_sync(&self, shape: &GeometryHandle, placement: BrepPlacement) -> Result<Option<BrepStagedOperation>, BrepError> {
++        let map = placement.map()?;
++        let Ok(entity) = self.native.entity(shape) else { return Ok(None) };
++        let target = match entity {
++            Entity::Solid(id, _) => TransformTarget::Solid(*id),
++            Entity::Compound(solids, _) => TransformTarget::Compound(solids.clone()),
++            Entity::Shell(id) => TransformTarget::Shell(*id),
++            Entity::Face(id) => TransformTarget::Face(*id),
++            Entity::Wire(wire, _) => TransformTarget::Wire(wire.clone()),
++            _ => return Ok(None),
++        };
++        let transfer = Box::new(BodyTransfer::extract(entity_roots(entity)));
++        Ok(Some(BrepStagedOperation { phase: Some(Phase::Placing { target: Box::new(target), map, transfer, body: Box::new(Body::new()) }), notices: Vec::new() }))
++    }
++
+     /// ⏱️ [`Brep::planar_face_from_points_fit_sync`] as a staged operation: the face is built aside and published in steps.
+     pub fn staged_planar_face_sync(&self, points: &[EVec3]) -> BrepStagedOperation {
+         let Extraction { body, base, .. } = self.empty_extraction();
+@@ -98,6 +128,31 @@
+                 let label = stage.progress().phase;
+                 (Phase::Running(Box::new(Running { scratch: extraction.body, rec: OpRecorder::new(), stage, base: extraction.base, compound: false })), label)
+             }
++            Phase::Placing { target, map, mut transfer, mut body } => {
++                let mut complete = false;
++                for _ in 0..budget {
++                    complete = transfer.step(&self.native.body, &mut body).map_err(|error| BrepError::Operation(error.to_string()))?;
++                    if complete {
++                        break;
++                    }
++                }
++                let next = if complete {
++                    let base = body.labels.next();
++                    let x = Extraction { body: *body, map: transfer.finish(), base };
++                    let target = match *target {
++                        TransformTarget::Solid(id) => TransformTarget::Solid(x.solid(id)?),
++                        TransformTarget::Compound(ids) => TransformTarget::Compound(ids.into_iter().map(|id| x.solid(id)).collect::<Result<_, _>>()?),
++                        TransformTarget::Shell(id) => TransformTarget::Shell(Extraction::translate(&x.map.shells, id)?),
++                        TransformTarget::Face(id) => TransformTarget::Face(x.face(id)?),
++                        TransformTarget::Wire(wire) => TransformTarget::Wire(x.wire(&wire)?),
++                    };
++                    let stage = Box::new(kernel(TransformJob::new(&x.body, target, map))?);
++                    Phase::Running(Box::new(Running { scratch: x.body, rec: OpRecorder::new(), stage, base: x.base, compound: false }))
++                } else {
++                    Phase::Placing { target, map, transfer, body }
++                };
++                (next, "operand-copy")
++            }
+             Phase::Running(mut running) => {
+                 let step = running.stage.advance(&mut running.scratch, &mut running.rec).map_err(|error| map_err(&error))?;
+                 let label = running.stage.progress().phase;
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
+@@ -4,6 +4,54 @@
+ use semio_framework_3d_brep_boolean::model_tolerance;
+ use semio_framework_3d_brep_construction::transform::require_representable_curve;
+ 
++// #region 🔖️Placement
++/// 🧭️ A rigid motion, scaling, reflection or copy by its parameters.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum BrepPlacement {
++    Translate { offset: EVec3 },
++    Rotate { axis: EVec3, angle: f64 },
++    RotateAbout { origin: EVec3, axis: EVec3, angle: f64 },
++    ScaleAxes { factors: EVec3, center: EVec3 },
++    Mirror { origin: EVec3, normal: EVec3 },
++    Copy,
++}
++
++impl BrepPlacement {
++    /// 🗺️ The affine map of the parameters, refusing what the placement refuses.
++    pub(super) fn map(&self) -> Result<Affine3, BrepError> {
++        Ok(match *self {
++            Self::Translate { offset } => {
++                require_finite_vector("translate offset", offset)?;
++                Affine3::translation(vec3(offset))
++            }
++            Self::Rotate { axis, angle } => {
++                require_direction("rotate axis", axis)?;
++                require_finite_scalar("rotate angle", angle)?;
++                Affine3::rotation_axis_angle(vec3(axis), angle)
++            }
++            Self::RotateAbout { origin, axis, angle } => {
++                require_finite_vector("rotate origin", origin)?;
++                require_direction("rotate axis", axis)?;
++                require_finite_scalar("rotate angle", angle)?;
++                Affine3::rotation_about(pnt(origin), vec3(axis), angle)
++            }
++            Self::ScaleAxes { factors, center } => {
++                if factors.iter().any(|value| !value.is_finite() || *value == 0.0) || center.iter().any(|value| !value.is_finite()) {
++                    return Err(BrepError::InvalidInput("Scale factors must be finite and nonzero; the center must be finite".into()));
++                }
++                Affine3::scaling(pnt(center), vec3(factors))
++            }
++            Self::Mirror { origin, normal } => {
++                require_finite_vector("mirror origin", origin)?;
++                require_direction("mirror normal", normal)?;
++                Affine3::mirror(pnt(origin), vec3(normal))
++            }
++            Self::Copy => Affine3::IDENTITY,
++        })
++    }
++}
++// #endregion 🔖️Placement
++
+ // #region 🔖️SyncApi
+ impl BrepBooleanJob {
+     /// 📈️ Units known to be ahead of this job.
+@@ -144,23 +192,25 @@
+         }
+         Err(BrepError::InvalidInput(format!("{} is not a solid/compound/shell/face/wire/curve/surface", shape.as_str())))
+     }
++    /// 🧭️ [`Brep::staged_placement_sync`] in one call, for every kind of geometry.
++    pub fn place_sync(&mut self, shape: &GeometryHandle, placement: BrepPlacement) -> Result<GeometryHandle, BrepError> {
++        if placement == BrepPlacement::Copy {
++            return self.copy_shape_sync(shape);
++        }
++        let map = placement.map()?;
++        self.transform_shape_sync(shape, &map)
++    }
+     pub fn translate_sync(&mut self, shape: &GeometryHandle, offset: EVec3) -> Result<GeometryHandle, BrepError> {
+-        require_finite_vector("translate offset", offset)?;
+-        self.transform_shape_sync(shape, &Affine3::translation(vec3(offset)))
++        self.place_sync(shape, BrepPlacement::Translate { offset })
+     }
+     /// 🔁 Rotates about the WORLD origin, not `shape`'s bounding-box center — the trait's `rotate`
+     /// carries no explicit origin. Use [`Self::rotate_about_sync`] for rotation about an arbitrary
+     /// point.
+     pub fn rotate_sync(&mut self, shape: &GeometryHandle, axis: EVec3, angle: f64) -> Result<GeometryHandle, BrepError> {
+-        require_direction("rotate axis", axis)?;
+-        require_finite_scalar("rotate angle", angle)?;
+-        self.transform_shape_sync(shape, &Affine3::rotation_axis_angle(vec3(axis), angle))
++        self.place_sync(shape, BrepPlacement::Rotate { axis, angle })
+     }
+     pub fn rotate_about_sync(&mut self, shape: &GeometryHandle, origin: EVec3, axis: EVec3, angle: f64) -> Result<GeometryHandle, BrepError> {
+-        require_finite_vector("rotate origin", origin)?;
+-        require_direction("rotate axis", axis)?;
+-        require_finite_scalar("rotate angle", angle)?;
+-        self.transform_shape_sync(shape, &Affine3::rotation_about(pnt(origin), vec3(axis), angle))
++        self.place_sync(shape, BrepPlacement::RotateAbout { origin, axis, angle })
+     }
+     pub fn scale_sync(&mut self, shape: &GeometryHandle, factor: f64, center: EVec3) -> Result<GeometryHandle, BrepError> {
+         require_scale_factor("scale factor", factor)?;
+@@ -169,13 +219,10 @@
+     }
+     /// 📐️ Applies a finite, invertible axis scale through the kernel affine dispatcher.
+     pub fn scale_axes_sync(&mut self, shape: &GeometryHandle, factors: EVec3, center: EVec3) -> Result<GeometryHandle, BrepError> {
+-        if factors.iter().any(|value| !value.is_finite() || *value == 0.0) || center.iter().any(|value| !value.is_finite()) { return Err(BrepError::InvalidInput("Scale factors must be finite and nonzero; the center must be finite".into())); }
+-        self.transform_shape_sync(shape, &Affine3::scaling(pnt(center), vec3(factors)))
++        self.place_sync(shape, BrepPlacement::ScaleAxes { factors, center })
+     }
+     pub fn mirror_sync(&mut self, shape: &GeometryHandle, origin: EVec3, normal: EVec3) -> Result<GeometryHandle, BrepError> {
+-        require_finite_vector("mirror origin", origin)?;
+-        require_direction("mirror normal", normal)?;
+-        self.transform_shape_sync(shape, &Affine3::mirror(pnt(origin), vec3(normal)))
++        self.place_sync(shape, BrepPlacement::Mirror { origin, normal })
+     }
+ 
+     /// 🔁 A solid copies via [`copy_solid`] (its dedicated identity-transform entry point); every
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+@@ -79,6 +79,7 @@
+ 
+ #[path = "🔀️boolean-transform-and-copy/🦀️.rs"]
+ mod boolean_transform_and_copy;
++pub use boolean_transform_and_copy::BrepPlacement;
+ 
+ #[path = "🎯️one-shot-solving/🦀️.rs"]
+ mod one_shot_solving;
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🗄️wire-and-body-arenas/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/🕸️topology/🗄️wire-and-body-arenas/🦀️.rs
+@@ -4,7 +4,7 @@
+ 
+ // #region 🔖️Wire
+ /// 🧱 An ordered chain of oriented edges produced by a wire constructor (not yet bound to a face).
+-#[derive(Clone, Debug, PartialEq)]
++#[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Wire {
+     pub members: Vec<(EdgeId, bool)>,
+     pub vertices: Vec<VertexId>,
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/⏱️staged/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/⏱️staged/🦀️.rs
+@@ -42,6 +42,7 @@
+     Faces(Vec<FaceId>),
+     Sides([Option<SolidId>; 2]),
+     Pieces(Vec<Piece>),
++    Wire(Wire),
+ }
+ 
+ /// 🧩️ One result of an operation on sheets or compound members; no solids stands for nothing.
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/🔁️transform/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/✏️editors/🔁️transform/🦀️.rs
+@@ -15,7 +15,7 @@
+ //! walk).
+ 
+ use std::collections::HashMap;
+-use crate::staged::Rung;
++use crate::staged::{Piece, Rung, StageOutput, StageProgress, StageStep, StagedOperation};
+ 
+ use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+ use semio_framework_3d_brep_representation::topology::Wire;
+@@ -481,3 +481,162 @@
+ }
+ 
+ // #endregion 🔖️Api
++
++// #region 🔖️Job
++
++/// 🎯️ What one [`TransformJob`] maps.
++#[derive(Clone, Debug)]
++pub enum TransformTarget {
++    Solid(SolidId),
++    Compound(Vec<SolidId>),
++    Shell(ShellId),
++    Face(FaceId),
++    Wire(Wire),
++}
++
++/// 👣️ One unit of a [`TransformJob`].
++#[derive(Clone, Copy, Debug)]
++enum TransformUnit {
++    Survey(FaceId),
++    SurveyEdge(EdgeId),
++    Begin,
++    Face(FaceId),
++    Shell,
++    Solid,
++    Edge(EdgeId, bool),
++    Vertices,
++}
++
++/// 🪜️ [`transform_solid`] over one or several solids, [`transform_shell`], [`transform_face`] or [`transform_wire`] with one
++/// face or edge per unit: the survey of an operand's faces or edges, then its copy in the order of the one-shot call, so the
++/// same entities get the same labels.
++pub struct TransformJob {
++    target: TransformTarget,
++    map: Affine3,
++    units: Vec<TransformUnit>,
++    next: usize,
++    extent: f64,
++    ctx: CopyCtx,
++    faces: Vec<FaceId>,
++    shells: Vec<ShellId>,
++    solids: Vec<SolidId>,
++    members: Vec<(EdgeId, bool)>,
++    vertices: Vec<VertexId>,
++}
++
++impl TransformJob {
++    /// 🌱️ Lists the units of `target`; nothing is built yet.
++    pub fn new(body: &Body, target: TransformTarget, map: Affine3) -> Result<Self, KernelError> {
++        let mut units = Vec::new();
++        let shell = |units: &mut Vec<TransformUnit>, id: ShellId| -> Result<(), KernelError> {
++            let shell = body.shells.get(id).ok_or_else(|| KernelError::MissingEntity(format!("shell {id}")))?;
++            units.extend(shell.faces.iter().map(|&face| TransformUnit::Face(face)));
++            units.push(TransformUnit::Shell);
++            Ok(())
++        };
++        match &target {
++            TransformTarget::Solid(_) | TransformTarget::Compound(_) => {
++                let members = match &target {
++                    TransformTarget::Solid(solid) => std::slice::from_ref(solid),
++                    TransformTarget::Compound(solids) => solids.as_slice(),
++                    _ => &[],
++                };
++                for &id in members {
++                    require_solid(body, id)?;
++                    let solid = body.solids.get(id).ok_or_else(|| KernelError::MissingEntity(format!("solid {id}")))?;
++                    units.extend(body.solid_faces(id).into_iter().map(TransformUnit::Survey));
++                    units.push(TransformUnit::Begin);
++                    shell(&mut units, solid.outer)?;
++                    for &inner in &solid.inners {
++                        shell(&mut units, inner)?;
++                    }
++                    units.push(TransformUnit::Solid);
++                }
++            }
++            TransformTarget::Shell(id) => {
++                if body.shells.get(*id).is_none() {
++                    return Err(KernelError::MissingEntity(format!("shell {id}")));
++                }
++                units.extend(body.shell_faces(*id).into_iter().map(TransformUnit::Survey));
++                units.push(TransformUnit::Begin);
++                shell(&mut units, *id)?;
++            }
++            TransformTarget::Face(face) => {
++                require_face(body, *face)?;
++                units.extend([TransformUnit::Survey(*face), TransformUnit::Begin, TransformUnit::Face(*face)]);
++            }
++            TransformTarget::Wire(wire) => {
++                units.extend(wire.members.iter().map(|&(edge, _)| TransformUnit::SurveyEdge(edge)));
++                units.push(TransformUnit::Begin);
++                units.extend(wire.members.iter().map(|&(edge, forward)| TransformUnit::Edge(edge, forward)));
++                units.push(TransformUnit::Vertices);
++            }
++        }
++        Ok(Self { target, map, units, next: 0, extent: 0.0, ctx: CopyCtx::default(), faces: Vec::new(), shells: Vec::new(), solids: Vec::new(), members: Vec::new(), vertices: Vec::new() })
++    }
++
++    fn unit(&mut self, unit: TransformUnit, body: &mut Body, rec: &mut OpRecorder) -> Result<(), KernelError> {
++        let (map, scale) = (self.map, self.map.max_singular_value());
++        match unit {
++            TransformUnit::Survey(face) => {
++                require_representable(body, &[face], &[], &map)?;
++                self.extent = self.extent.max(axial_extent(body, &[face]));
++            }
++            TransformUnit::SurveyEdge(edge) => require_representable(body, &[], &[edge], &map)?,
++            TransformUnit::Begin => self.ctx = CopyCtx { axial_extent: std::mem::take(&mut self.extent), ..CopyCtx::default() },
++            TransformUnit::Face(face) => self.faces.push(copy_face(body, &mut self.ctx, face, &map, scale, rec)),
++            TransformUnit::Shell => {
++                let faces = std::mem::take(&mut self.faces);
++                self.shells.push(add_shell(body, faces, rec));
++            }
++            TransformUnit::Solid => {
++                let mut shells = std::mem::take(&mut self.shells).into_iter();
++                let outer = shells.next().ok_or_else(|| KernelError::Operation("a solid without a shell".into()))?;
++                self.solids.push(add_solid(body, outer, shells.collect(), rec));
++            }
++            TransformUnit::Edge(edge, forward) => self.members.push((copy_wire_edge(body, &mut self.ctx, edge, &map, scale, rec), forward)),
++            TransformUnit::Vertices => {
++                if let TransformTarget::Wire(wire) = &self.target {
++                    self.vertices = wire.vertices.iter().map(|&vertex| copy_vertex(body, &mut self.ctx, vertex, &map, scale, rec)).collect();
++                }
++            }
++        }
++        Ok(())
++    }
++
++    fn output(&mut self) -> Result<StageOutput, KernelError> {
++        let missing = || KernelError::Operation("transform job already finished".into());
++        Ok(match &self.target {
++            TransformTarget::Solid(_) => StageOutput::Solid(self.solids.pop().ok_or_else(missing)?),
++            TransformTarget::Compound(_) => StageOutput::Pieces(vec![Piece::Solids(std::mem::take(&mut self.solids))]),
++            TransformTarget::Shell(_) => StageOutput::Pieces(vec![Piece::Shell(self.shells.pop().ok_or_else(missing)?)]),
++            TransformTarget::Face(_) => StageOutput::Face(self.faces.pop().ok_or_else(missing)?),
++            TransformTarget::Wire(wire) => StageOutput::Wire(Wire { members: std::mem::take(&mut self.members), vertices: std::mem::take(&mut self.vertices), closed: wire.closed }),
++        })
++    }
++}
++
++impl StagedOperation for TransformJob {
++    fn progress(&self) -> StageProgress {
++        let total = self.units.len().max(1);
++        StageProgress { done: self.next.min(total), total, phase: "transform", detail: None }
++    }
++
++    fn close(&mut self) -> bool {
++        let ctx = &mut self.ctx;
++        !(self.units.release() || ctx.vertices.release() || ctx.curves3.release() || ctx.curves2.release() || ctx.surfaces.release() || ctx.edges.release() || self.faces.release() || self.shells.release() || self.solids.release() || self.members.release() || self.vertices.release())
++    }
++
++    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
++        if let Some(&unit) = self.units.get(self.next) {
++            self.unit(unit, body, rec)?;
++            self.next += 1;
++        }
++        if self.next < self.units.len() {
++            return Ok(StageStep::Working);
++        }
++        self.output().map(StageStep::Done)
++    }
++}
++
++// #endregion 🔖️Job

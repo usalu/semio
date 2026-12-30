@@ -18,7 +18,11 @@ impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeAnnex where Op: pr
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "annex", kind: "change-annex", record: "ChangedAnnex" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change national annex to {:?}", self.new_annex), &format!("Nationalen Anhang auf {:?} ändern", self.new_annex))
+        let (en, de) = match self.new_annex {
+            AnnexChoice::En => ("EN (CEN)", "EN (CEN)"),
+            AnnexChoice::De => ("Germany (DIN)", "Deutschland (DIN)"),
+        };
+        semio_ui_locale::LocalizedLabel::native(&format!("Change national annex to {en}"), &format!("Nationalen Anhang auf {de} ändern"))
     }
 }
 

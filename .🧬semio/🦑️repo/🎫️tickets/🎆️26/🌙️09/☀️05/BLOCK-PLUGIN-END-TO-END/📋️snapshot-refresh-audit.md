@@ -1,0 +1,5 @@
+# Snapshot lock refresh audit
+
+At 18:39 UTC Block descriptor `20261229T182619632Z-26199-otuarj` and Puzzle descriptor `20261229T182455098Z-21125-xxiz36` each continued refreshing different unrelated workspace locks within their separate captured temporary source copies. Both logs record completed refreshes and explicitly say the live lockfile remains untouched. This shows progress, not a proven deadlock; it also means a new capture can repeat the work.
+
+This brief inspection did not establish a documented supported shared-snapshot retry, exact dependency-scoped lock refresh, or the behavior of version probes when both offload and remote units are disabled. Do not treat any bypass as safe based on this audit. A future owned infrastructure improvement could compute the selected target transitive Cargo workspace closure before lock refresh and share a completed immutable source capture keyed by the exact source and toolchain inputs, retaining declarations and receipt provenance; both require repository-owner tests for missing dependencies and source changes. No builds or mutable operations were run.

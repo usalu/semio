@@ -547,6 +547,8 @@ pub(crate) use semio_os_store_space::lifted_store::{validate_member_history_iden
 pub use semio_os_store_engine_core::lifted_store::{ArtifactEnvelopeView, CommandReceipt, HistoryColumn, StoreCursor, StoreLog, StoreMintToken, StoreOwners, StoreWire, build_history_columns};
 pub use semio_os_store_engine::AtomicStoreReceive;
 pub use semio_os_store_engine::lifted_store::{ArtifactDerivedOperationBirth, ArtifactStore, ConfigStore, DraftStore, HistoryFinalization, config_store_from_initialized_runtime_with_owners};
+pub use semio_os_store_engine::lifted_store::{OwnedParentReplayProbe, ParentReplayBirth, ParentReplayProbeFactory, ParentReplayProbeOwner, ParentReplayProbeRefusal, RetainedCommittedEditSearch};
+pub use semio_os_store_engine::lifted_store::{TransitionCandidateResult, TransitionReplayCandidate};
 pub use semio_os_store_engine::lifted_store::{ProjectionPackWitness, ProjectionReceiptAuthority, PreparedProjectionReceipt, ProjectionReceiptRegistry, ProjectionPackCapture, ProjectionPackJob};
 pub use semio_os_store_engine_checkpoint_graph::{merge_base, reconcile_alternative, withdraw_history_from_spr};
 pub use semio_os_store_text_io::text_format::{PairProgress, PairStage};

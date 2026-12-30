@@ -1,0 +1,92 @@
+[
+  {
+    "id": "empty-delete",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": true
+  },
+  {
+    "id": "case-one",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":1,\"y\":0}",
+    "accept": true
+  },
+  {
+    "id": "absent",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "null",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":null,\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "number",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":3,\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "boolean",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":false,\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "case-bool",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":true,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "case-two",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":2,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "case-string",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":\"1\",\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "page-negative",
+    "raw": "{\"page\":-1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "page-fraction",
+    "raw": "{\"page\":1.5,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "page-overflow",
+    "raw": "{\"page\":4294967296,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "object-numeric",
+    "raw": "{\"page\":1,\"object\":2,\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  },
+  {
+    "id": "offset-negative",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":-1}",
+    "accept": false
+  },
+  {
+    "id": "offset-fraction",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0.5}",
+    "accept": false
+  },
+  {
+    "id": "offset-overflow",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":4294967296}",
+    "accept": false
+  },
+  {
+    "id": "extra-field",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0,\"other\":1}",
+    "accept": false
+  },
+  {
+    "id": "duplicate-text",
+    "raw": "{\"page\":1,\"object\":\"page-object\",\"text\":\"\",\"text\":\"unsafe\",\"extra\":\"SAME MARKER\",\"x\":0,\"y\":0}",
+    "accept": false
+  }
+]

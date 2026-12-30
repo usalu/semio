@@ -173,8 +173,8 @@ pub enum ActionSource {
 
 /// 🏋️ Characteristic action / load case on a member (EN 1990; SI).
 ///
-/// Either `source = "udl"` (line loads converted via span/support) or `source = "external"`
-/// (characteristic internal forces from structural analysis).
+/// The line loads act over the whole span whatever the source; the internal forces are added to them.
+/// `source` names where the forces come from: `udl` (the line loads) or `external` (a structural analysis).
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -188,7 +188,7 @@ pub struct MemberAction {
     pub category: ActionCategory,
     /// 🪢️ udl | external
     pub source: ActionSource,
-    /// 🔤️ Characteristic permanent line load g_k [N/m] (udl).
+    /// 🔤️ Characteristic permanent line load g_k [N/m].
     pub g_k_line: f64,
     /// 🔡️ Characteristic variable line load q_k [N/m] (udl).
     pub q_k_line: f64,
@@ -309,6 +309,8 @@ pub struct WeldGroup {
     pub throat: f64,
     pub length: f64,
     pub beta_w: f64,
+    /// 🧭️ `longitudinal` (HAZ strips beside the weld) | `transverse` (HAZ across the whole connected plate width).
+    pub direction: WeldDirection,
     pub haz_extent: f64,
 }
 
@@ -325,7 +327,7 @@ pub enum ConnectionKind {
     Pinned,
 }
 
-/// 🔗 Connection (bolted and/or welded) with design forces.
+/// 🔗 Connection (bolted and/or welded) with its characteristic load cases.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -557,7 +559,7 @@ pub struct FatigueCategory {
     pub location_x: f64,
     /// 🌳️ First S-N slope m1; 0 = slope of the first stress block.
     pub m1: f64,
-    /// 📜️ Second S-N slope m2; 0 = m1 + 2.
+    /// 📜️ Second S-N slope m2; 0 = not entered, then a row that needs it stays open.
     pub m2: f64,
 }
 
@@ -782,7 +784,7 @@ fn default_bolts() -> BoltGroup {
 }
 
 fn default_welds() -> WeldGroup {
-    WeldGroup { filler_alloy: "4043".into(), throat: 0.004, length: 0.120, beta_w: 0.63, haz_extent: 0.025 }
+    WeldGroup { filler_alloy: "4043".into(), throat: 0.004, length: 0.120, beta_w: 0.63, direction: WeldDirection::Transverse, haz_extent: 0.025 }
 }
 
 /// 🌱 Initial subject of a live evaluation session: the worked example plus the first showcase row of every entity kind it lacks, so that every kind has a row to select, edit and delete.
@@ -950,7 +952,7 @@ impl En1999Snapshot {
                     gauge: 0.040,
                     plate_thickness: 0.008,
                 },
-                welds: WeldGroup { filler_alloy: "4043".into(), throat: 0.006, length: 0.200, beta_w: 0.63, haz_extent: 0.025 },
+                welds: WeldGroup { filler_alloy: "4043".into(), throat: 0.006, length: 0.200, beta_w: 0.63, direction: WeldDirection::Transverse, haz_extent: 0.025 },
                 load_eccentricity: 0.0,
                 hole_stagger: 0.0,
                 force_method: FastenerForceMethod::Elastic,
@@ -1091,7 +1093,7 @@ impl En1999Snapshot {
                         g_k_line: 0.0, q_k_line: 800.0, n_k: 0.0, v_y_k: 0.0, v_z_k: 40_000.0, m_y_k: 0.0, m_z_k: 0.0, torsion_k: 0.0, local_load_k: 0.0,
                     }],
                     bolts: default_bolts(),
-                    welds: WeldGroup { filler_alloy: "4043".into(), throat: 0.002, length: 0.060, beta_w: 0.63, haz_extent: 0.025 },
+                    welds: WeldGroup { filler_alloy: "4043".into(), throat: 0.002, length: 0.060, beta_w: 0.63, direction: WeldDirection::Transverse, haz_extent: 0.025 },
                     load_eccentricity: 0.0,
                     hole_stagger: 0.0,
                     force_method: FastenerForceMethod::Elastic,
@@ -1229,7 +1231,7 @@ impl En1999Snapshot {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1999_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1999_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1999_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1999_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 📥️ The file formats the en1999 inputs are imported from, each through a leaf of the norm exchange contract.
 pub const EN1999_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx"];

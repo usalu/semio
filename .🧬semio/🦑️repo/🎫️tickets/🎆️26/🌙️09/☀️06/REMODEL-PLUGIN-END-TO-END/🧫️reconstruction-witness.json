@@ -1,0 +1,61 @@
+{
+  "positions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "indices": [
+    0,
+    1,
+    2
+  ],
+  "vertices": 3,
+  "triangles": 1,
+  "thumbnail": {
+    "width": 256,
+    "height": 256,
+    "bytes": 1024,
+    "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "thumbnails": [
+    {
+      "kind": "same",
+      "after": {},
+      "accepted": true
+    },
+    {
+      "kind": "different pixels",
+      "after": {
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      },
+      "accepted": false
+    },
+    {
+      "kind": "different dimensions",
+      "after": {
+        "height": 128
+      },
+      "accepted": false
+    },
+    {
+      "kind": "oversized",
+      "after": {
+        "width": 257
+      },
+      "accepted": false
+    },
+    {
+      "kind": "different bytes",
+      "after": {
+        "bytes": 1025
+      },
+      "accepted": false
+    }
+  ]
+}

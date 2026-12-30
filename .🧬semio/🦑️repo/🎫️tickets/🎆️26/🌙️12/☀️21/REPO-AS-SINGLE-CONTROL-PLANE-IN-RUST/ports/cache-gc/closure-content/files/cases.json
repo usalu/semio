@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "area": "closure-content",
+  "rule": {"budgetBytes": 1073741824, "unusedAgeMs": 604800000, "quietMs": 3600000},
+  "cases": [
+    {"name": "a record unused for the age goes, a younger one stays", "units": [{"name": "old.json", "bytes": 10, "ageMs": 691200000}, {"name": "young.json", "bytes": 10, "ageMs": 86400000}], "removed": ["old.json"]},
+    {"name": "a running reader touched its record, which stays even over the budget", "units": [{"name": "read.json", "bytes": 1073741824, "ageMs": 60000}, {"name": "idle.json", "bytes": 1048576, "ageMs": 7200000}], "removed": ["idle.json"]},
+    {"name": "over the budget the least recently used go first", "units": [{"name": "a.json", "bytes": 536870912, "ageMs": 10800000}, {"name": "b.json", "bytes": 536870912, "ageMs": 14400000}, {"name": "c.json", "bytes": 536870912, "ageMs": 7200000}], "removed": ["b.json"]},
+    {"name": "the temporary file of an interrupted writer goes once unused for the age", "units": [{"name": "x.json.41.tmp", "bytes": 10, "ageMs": 691200000}, {"name": "y.json.42.tmp", "bytes": 10, "ageMs": 1000}], "removed": ["x.json.41.tmp"]},
+    {"name": "after an interrupted collection the survivors give the rest of the same plan", "units": [{"name": "b.json", "bytes": 10, "ageMs": 691200000}], "removed": ["b.json"]}
+  ]
+}

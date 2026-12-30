@@ -2,7 +2,8 @@
  * the first step beyond that bound on, nothing of the program is written, so the stored copy stays at its last version
  * that opens, and the person is told. */
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
-import { OUTBOX_DATABASE_NAME, OUTBOX_STORE } from "../../../../../🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts";
+import { browserBlobStore } from "../../../../../🏪️store/👷️worker/🧱️blob-cache/🗄️store/🟦️.ts";
+import { durableOutbox, type DurableScope, type UnreplayedScope } from "../../../../../🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts";
 import { UNREPLAYED_CHANNEL_V1, beyondStorageV1 } from "../../../../../🏪️store/🌐️browser-store/🧱️readable/🟦️.ts";
 import contract from "./🔣️.json" with { type: "json" };
 
@@ -17,26 +18,10 @@ export { beyondStorageV1 };
 
 export type StorageLimitStateV1 = Readonly<{ reached: boolean; explained: boolean; lost: boolean }>;
 
-/** 🧹️ Drops what the outbox still holds of documents that are not stored, so that loading them anew shows the stored
- * version and not the step that could not be written. */
-async function forgetUnstoredV1(documents: ReadonlySet<string>): Promise<void> {
-  const database = await new Promise<IDBDatabase>((resolve, reject) => {
-    const opening = indexedDB.open(OUTBOX_DATABASE_NAME);
-    opening.onsuccess = () => resolve(opening.result);
-    opening.onerror = () => reject(opening.error);
-  });
-  await new Promise<void>((resolve, reject) => {
-    const transaction = database.transaction(OUTBOX_STORE, "readwrite"), walk = transaction.objectStore(OUTBOX_STORE).openCursor();
-    walk.onsuccess = () => {
-      const at = walk.result;
-      if (at === null) return;
-      if ([...documents].some((document) => String((at.value as { document?: unknown }).document).endsWith(document))) at.delete();
-      at.continue();
-    };
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-  });
-  database.close();
+let outbox: ReturnType<typeof durableOutbox> | undefined;
+function discard(scope: DurableScope | UnreplayedScope): Promise<void> {
+  outbox ??= durableOutbox({ factory: indexedDB, blobs: browserBlobStore({ factory: indexedDB }) });
+  return outbox.discard(scope);
 }
 
 /** 🚧️ The limit of this page: once a program is beyond it, it stays there until the page is loaded anew. */
@@ -50,9 +35,10 @@ export function createStorageLimitV1() {
   if (typeof BroadcastChannel !== "undefined") {
     const unreplayed = new BroadcastChannel(UNREPLAYED_CHANNEL_V1);
     (unreplayed as { unref?: () => void }).unref?.();
-    unreplayed.onmessage = (event: MessageEvent<{ document: string }>) => {
-      unstored.add(event.data.document);
-      publish({ ...state, lost: true });
+    unreplayed.onmessage = (event: MessageEvent<UnreplayedScope>) => {
+      const scope = event.data;
+      if (!scope || typeof scope.document !== "string" || typeof scope.user !== "string" || typeof scope.writer !== "string" || !Number.isSafeInteger(scope.through) || scope.through < 1) return;
+      if (!state.lost) publish({ ...state, lost: true });
     };
   }
   return Object.freeze({
@@ -70,11 +56,12 @@ export function createStorageLimitV1() {
       if (beyond.has(key) && document !== undefined) unstored.add(document);
       return !beyond.has(key);
     },
-    forgetUnstored: (): Promise<void> => forgetUnstoredV1(unstored),
+    async forgetUnstored(): Promise<void> {
+      for (const document of [...unstored]) await discard({ user: "local", document });
+    },
     explained: (): void => publish({ ...state, explained: true }),
     async seen(): Promise<void> {
-      publish({ ...state, lost: false });
-      await forgetUnstoredV1(unstored);
+      if (state.lost) publish({ ...state, lost: false });
     },
     bindExport(next: (format: string) => void): void { exporter = next; },
     export: (format: string): void => exporter(format),

@@ -40,7 +40,7 @@ pub use producer::custody::ArtifactRetainedCommandCustody;
 #[path="📸️checkpoint/👣️cursor/🦀️.rs"]
 pub mod checkpoint_cursor;
 pub use crate::checkpoint_cursor::ArtifactCommandCheckpointCursor;
-pub use semio_plugin_retained_work::{ArtifactCommandSnapshotRead,ARTIFACT_COMMAND_CHECKPOINT_MAXIMUM_BYTES,ArtifactCommandExtent,ArtifactCommandInputs,ArtifactCommandReducer,ArtifactCommandWork,ArtifactCommandWorkStep,ArtifactGenesisPublication,ArtifactRetainedWorkCapacity,BoundedArtifactCommandWork};
+pub use semio_plugin_retained_work::{ArtifactCommandSnapshotRead,ARTIFACT_COMMAND_CHECKPOINT_MAXIMUM_BYTES,ArtifactCommandExtent,ArtifactCommandInputs,ArtifactCommandReducer,ControlledArtifactCommandReducer,ArtifactCommandWork,ArtifactCommandWorkStep,ArtifactGenesisPublication,ArtifactRetainedWorkCapacity,BoundedArtifactCommandWork};
 use semio_plugin_retained_work::{ARTIFACT_COMMAND_FAULT_DETAIL_MAXIMUM_BYTES,decode_artifact_command_checkpoint};
 
 #[path = "🧵️retained-command-job/🦀️.rs"]

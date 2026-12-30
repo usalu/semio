@@ -1,0 +1,91 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🔒️spelling/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🔒️spelling/🟦️.ts
+@@ -6,7 +6,7 @@
+ const here=import.meta.dir,resolvers=["🟦️.ts","🟨️.mjs"].map(name=>resolve(here,"..","..",name)),framework=resolve(here,"..","..","..","..","..","..");
+ const scopes=[join(framework,"🛍️products","🦑️repo","🔨️modules","📚️library"),join(framework,"🔨️modules","🏃️process")];
+ const skip=new Set(["node_modules","target",".cache","🧪️tests","🧫️fixtures","🗑️generated"]);
+-const FIRST_ARGUMENTS_OF_OTHER_ROOTS=new Set(["home","homedir()","fixture","match[1]!","at","config.root","registryIndex","resolve(source)"]);
++const FIRST_ARGUMENTS_OF_OTHER_ROOTS=new Set(["home","homedir()","fixture","match[1]!","at","config.root","registryIndex","person","resolve(source)"]);
+ const SPELLING=/(?<![\w$.])(?:\w+\.)?(?:join|resolve)\(\s*([^,()]*(?:\([^()]*\))?[^,()]*),\s*["']\.(?:cache|nx)(?:["'/])/gu;
+ function* sources(directory:string):Generator<string>{
+  for(const name of readdirSync(directory)){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔗️activation/📍️resolve/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔗️activation/📍️resolve/🟨️.mjs
+@@ -1,10 +1,11 @@
+ import {existsSync} from "node:fs";
+ import {createRequire} from "node:module";
+ import {join} from "node:path";
++import {machinePathV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟨️.mjs";
+ import consent from "../../🔐️consent/🔣️.json" with {type:"json"};
+ 
+ /** 📍️ The directory Nx is resolved from: the generation a running Nx was launched from, else the installation link of the checkout. */
+-export function nxInstalledDirectoryV1(root,environment=process.env){return environment.SEMIO_NX_TOOLING_ROOT||join(root,".nx","installation");}
++export function nxInstalledDirectoryV1(root,environment=process.env){return environment.SEMIO_NX_TOOLING_ROOT||machinePathV1(root,".nx","installation");}
+ 
+ /** 🚪️ A `require` for Nx modules that answers only from the managed installation and never climbs to the workspace root.
+  * @see ./🧪️tests/🔣️.json */
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️ci-definitions/🧪️tests/🟦️.ts
+@@ -0,0 +1,19 @@
++import {expect,test} from "bun:test";
++import {existsSync,readdirSync,readFileSync} from "node:fs";
++import {dirname,join,relative} from "node:path";
++import {parseAllDocuments} from "yaml";
++import fixture from "./🔣️.json" with {type:"json"};
++
++/** 📤️ The definitions a hosted runner and a development container read before any code of the repository runs, so a broken one is found by no other test. */
++const root=(()=>{let directory=import.meta.dir;while(!existsSync(join(directory,"MODULE.bazel"))&&dirname(directory)!==directory)directory=dirname(directory);return directory;})();
++const errors=(text:string):string[]=>parseAllDocuments(text,{uniqueKeys:true}).flatMap(document=>document.errors.map(error=>error.message.split("\n")[0]!));
++
++test("the parser refuses a repeated key and a broken document",()=>{
++ for(const row of fixture.documents)expect(errors(row.text).length===0,row.id).toBe(row.accepted);
++});
++
++test("every workflow, action and container definition parses and declares no key twice",()=>{
++ const files=fixture.directories.flatMap(name=>readdirSync(join(root,name),{recursive:true,encoding:"utf8"}).filter(path=>/\.ya?ml$/u.test(path)).map(path=>join(root,name,path)));
++ expect(files.length).toBeGreaterThan(0);
++ expect(files.flatMap(path=>errors(readFileSync(path,"utf8")).map(error=>`${relative(root,path)}: ${error}`))).toEqual([]);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📤️ci-definitions/🧪️tests/🔣️.json
+@@ -0,0 +1,30 @@
++{
++  "version": 1,
++  "description": "Every .yml and .yaml file below the listed directories parses and declares no key twice in one mapping.",
++  "directories": [
++    ".github",
++    ".devcontainer"
++  ],
++  "documents": [
++    {
++      "id": "plain",
++      "text": "a: 1\nb:\n  a: 2\n",
++      "accepted": true
++    },
++    {
++      "id": "two-env-blocks",
++      "text": "steps:\n  - env: |\n      A=1\n    env: |\n      B=2\n",
++      "accepted": false
++    },
++    {
++      "id": "repeated-top-key",
++      "text": "a: 1\na: 2\n",
++      "accepted": false
++    },
++    {
++      "id": "unclosed-flow",
++      "text": "a: [1, 2\n",
++      "accepted": false
++    }
++  ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️suites/🔣️.json
+@@ -1,6 +1,7 @@
+ {
+   "version": 1,
+   "suites": [
++    { "id": "build-ci-definitions", "budgetMs": 30000, "typecheck": "none", "files": ["../📤️ci-definitions/🧪️tests/🟦️.ts"], "platforms": ["darwin", "linux", "win32"] },
+     {
+       "id": "build-browser-preparation",
+       "budgetMs": 300000,

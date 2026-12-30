@@ -24,18 +24,29 @@ impl IdOrder {
 
     /// 🏗️ Orders the nodes `0..count`, at most the capacity, in one call.
     pub fn fill<'a>(&mut self, count: usize, id: impl Fn(usize) -> &'a str) {
-        self.len = count.min(ID_ORDER_CAPACITY);
-        for (at, slot) in self.ids[..self.len].iter_mut().enumerate() {
-            *slot = at as u16;
+        self.fill_indices((0..count.min(ID_ORDER_CAPACITY)).map(|index| index as u16), id);
+    }
+
+    /// 📚️ Orders a filtered subset while keeping its original indices.
+    pub fn fill_indices<'a>(&mut self, indices: impl Iterator<Item = u16>, id: impl Fn(usize) -> &'a str) {
+        self.len = 0;
+        for (index, slot) in indices.zip(&mut self.ids) {
+            *slot = index;
+            self.len += 1;
         }
         self.ids[..self.len].sort_unstable_by(|&a, &b| id(usize::from(a)).cmp(id(usize::from(b))).then(a.cmp(&b)));
     }
 
     /// 🔎️ The lowest node index with `key`, else the position at which a node with `key` belongs.
     pub fn search<'a>(&self, key: &str, id: impl Fn(usize) -> &'a str) -> Result<usize, usize> {
-        let at = self.ids[..self.len].partition_point(|&index| id(usize::from(index)) < key);
+        self.search_by(|index| id(index).cmp(key))
+    }
+
+    /// 📖️ Looks up a key whose comparison can read borrowed text pieces.
+    pub fn search_by(&self, mut compare: impl FnMut(usize) -> std::cmp::Ordering) -> Result<usize, usize> {
+        let at = self.ids[..self.len].partition_point(|&index| compare(usize::from(index)).is_lt());
         match self.ids[..self.len].get(at).map(|&index| usize::from(index)) {
-            Some(index) if id(index) == key => Ok(index),
+            Some(index) if compare(index).is_eq() => Ok(index),
             _ => Err(at),
         }
     }

@@ -1,0 +1,11 @@
+# Gallery refresh and cold Viewer recovery
+
+Rendering a Frames gallery page used the whole-document guidance projection. When reconstruction quality was available, the projection also read and sorted sparse cloud coordinates to estimate orbit coverage. Thumbnail readiness updates and navigation could trigger that work each time they refreshed the gallery.
+
+Frames now projects quality flags only for the visible stream and frame indices. It preserves recorded blur, unreadable and placement decisions, including the recovered-camera fallback. The full guidance projection still serves the guidance UI. A render reuses the visible page for card publication, preview attachment and framing. Opening the gallery from a selected picture skips preceding streams by their recorded frame counts. The page no longer builds a name map for every prior.
+
+The neutral fixture covers three report states and five visible shots, with another shot outside the page. Lodash independently computed the full capture projection and reproduced the expected visible flags. The Rust law checks the bounded projection and the whole guidance projection against the same fixture. The existing pagination law now also asserts that the reverse locator maps each visible picture to its gallery page. All three changed Rust files passed syntax parsing. The scoped limits check found no overages. The new Rust laws and browser timing still need execution.
+
+The Viewer previously accepted saved thumbnail metadata as enough to suppress original preparation. Rendering independently verifies the encoded image, so valid-looking dimensions and leaf counts could hide a corrupt PNG from the recovery scheduler. The Viewer now lets the funded, cancellable worker prepare supported originals when saved bytes lack validation evidence. pngjs rejected the corrupt fixture. The renderer already accepts a prepared PNG after refusing a saved thumbnail. See [the Viewer regression report](📓️viewer-thumbnail-recovery.md).
+
+The offline native run failed at registry resolution for `serde_json` before compilation. A locked online retry was admitted. It is compiling the dependency chain under tool session 42568. This does not yet verify the newer browser release. The Pages directory still holds the previous verified candidate.

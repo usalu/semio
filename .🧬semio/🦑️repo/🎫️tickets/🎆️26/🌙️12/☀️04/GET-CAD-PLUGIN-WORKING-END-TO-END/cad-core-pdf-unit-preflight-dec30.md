@@ -1,0 +1,5 @@
+# PDF snapshot memory risk in the current CAD Core pass
+
+The running CAD Core build does not depend on the PDF snapshot unit that reached about 9.1 GB in the separate fleet compile. Its saved Cargo graph `/Users/ueli/.l/3f08/x/p-16c1dec9/m/components/runs/wfMXWE7/l/unit-graph-release-00-lean.json` identifies immutable cut `2c8b3eb6bde3`, one root `semio_hub_cad_component` as a `wasm32-wasip2` release cdylib, and exactly 1,200 units reachable by following the root's dependency indexes. No reachable package identifier or compiler target contains PDF. The actual pass log also has no `semio_s_artifact_stdio_pdf_snapshot_2` entry. The PDF 1.7 snapshot manifest exists in the same cut, but plays no role in this selected graph.
+
+The fleet PDF peak therefore gives no reason to switch the current CAD lane, wait for a PDF cache entry, or incorporate PDF source carving into this release. Receipts `20261230T062338408Z-47222-z7qsv9`, `20261230T062347585Z-49430-e3hqhs`, and `20261230T062355904Z-51833-rnshe1`. No build, source edit, or data-document access was made.

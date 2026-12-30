@@ -1,0 +1,554 @@
+--- a/🌎️hub/🏗️bootstrap/🧾️provenance/🗃️bootstrap-bundle/🧩️grouped-module/🧪️tests/🟦️.test.ts
++++ b/🌎️hub/🏗️bootstrap/🧾️provenance/🗃️bootstrap-bundle/🧩️grouped-module/🧪️tests/🟦️.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {test,expect} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import Ajv from "ajv";
+@@ -33,7 +34,7 @@
+ import {blake3Hex} from "@semio-tech/framework-hash";
+ import {stageGroupedModuleBlobsV1,verifyGroupedModuleBlobsV1} from "../📦️physical/🟦️.ts";
+ test("physical content addresses reject missing and altered bytes",()=>{
+- const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"gm-"));
++ const base=testScratchRootV1();mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"gm-"));
+  try{const bytes=Buffer.from(JSON.stringify(fixture.data));const row={path:"pdf/a.js",byteLength:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex"),blake3:blake3Hex(bytes)};expect(()=>verifyGroupedModuleBlobsV1([row],root,()=>{})).toThrow();expect(()=>stageGroupedModuleBlobsV1([row],new Map([[row.path,Buffer.from("wrong")]]),root,()=>{})).toThrow();stageGroupedModuleBlobsV1([row],new Map([[row.path,bytes]]),root,()=>{});expect(()=>verifyGroupedModuleBlobsV1([row],root,()=>{})).not.toThrow();writeFileSync(join(root,row.sha256),Buffer.alloc(bytes.length));expect(()=>verifyGroupedModuleBlobsV1([row],root,()=>{})).toThrow();}finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
+--- a/🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🧾️descriptor/💾️retained-assets/🧩️grouped-module/🧪️tests/neutral.test.mjs
++++ b/🌎️hub/🗿️artifact-authority/🔏️trusted-catalog/🧾️descriptor/💾️retained-assets/🧩️grouped-module/🧪️tests/neutral.test.mjs
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {test,expect} from "bun:test";
+ import {createHash} from "node:crypto";
+ import {mkdtemp,mkdir,rm,writeFile} from "node:fs/promises";
+@@ -11,6 +12,6 @@
+  const {manifest,record,contents,expected,transport}=fixture,bytes=Buffer.from(`${JSON.stringify(manifest)}\n`),sha=b=>createHash("sha256").update(b).digest("hex"),b3=b=>Buffer.from(blake3(b)).toString("hex");
+  expect(bytes.length).toBe(record.byteLength);expect(sha(bytes)).toBe(record.sha256);expect(b3(bytes)).toBe(record.blake3);
+  const wanted={pluginId:transport.pluginId,packageId:transport.packageId,version:expected.version,sourceCutDigest:transport.sourceCutDigest,descriptorSha256:transport.descriptor.sha256,defaultComponent:expected.defaultComponent,factories:expected.factories};expect(readGroupedPluginModuleV1(manifest,wanted).files).toEqual(expected.files);
+- const parent=`${process.cwd()}/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/🗑️generated`;await mkdir(parent,{recursive:true});const dir=await mkdtemp(`${parent}/grouped-module-`);
++ const parent=testScratchRootV1();await mkdir(parent,{recursive:true});const dir=await mkdtemp(`${parent}/grouped-module-`);
+  try{for(const [hash,base64] of Object.entries(contents))await writeFile(`${dir}/${hash}`,Buffer.from(base64,"base64"));verifyGroupedModuleBlobsV1(manifest.files,dir,()=>{});expect(manifest.files.length).toBeGreaterThan(10);for(const row of manifest.files){const blob=Buffer.from(contents[row.sha256],"base64");expect(sha(blob)).toBe(row.sha256);expect(b3(blob)).toBe(row.blake3);}await writeFile(`${dir}/${manifest.files[0].sha256}`,"tampered");expect(()=>verifyGroupedModuleBlobsV1(manifest.files,dir,()=>{})).toThrow();}finally{await rm(dir,{recursive:true,force:true});}
+ });
+--- a/🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🧪️tests/retained-entry.test.ts
++++ b/🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🧪️tests/retained-entry.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {readFileSync} from "node:fs";
+ import {Database} from "bun:sqlite";
+@@ -13,6 +14,6 @@
+ test("entry images match the held ledger before selecting the overlay argv",async()=>{
+  const {mkdtemp,mkdir,writeFile,rm}=await import("node:fs/promises"),{join,dirname,relative}=await import("node:path"),{realpath}=await import("node:fs/promises"),{createHash}=await import("node:crypto"),{observePhysicalFileV1}=await import("@semio-tech/framework-filesystem/observation"),{checkoutRowsTextV1,checkoutRowsDigestV1,visitCheckoutSnapshotRowLinesV1}=await import("../../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts");
+  const text=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("child.ts",text,ts.ScriptTarget.Latest,true),fn=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="verifyRetainedHubEntryImagesV1");if(!fn)throw Error("Entry image verifier required");const js=ts.transpileModule(fn.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,run=new Function("schema","snapshotSchema","visitCheckoutSnapshotRowLinesV1","join","relative","realpath","observePhysicalFileV1",js+";return verifyRetainedHubEntryImagesV1;")(schema,snapshotSchema,visitCheckoutSnapshotRowLinesV1,join,relative,realpath,observePhysicalFileV1);
+- const dir=await mkdtemp(join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated/entry-")),sourceRoot=join(dir,"source"),overlayRoot=join(dir,"overlay"),path=schema.$defs.EntryPolicy.const.path,bytes="retained entry\n",sha256=createHash("sha256").update(bytes).digest("hex"),rows=[{kind:"file" as const,path,sha256,bytes:Buffer.byteLength(bytes),executable:false}],sourceDigest=checkoutRowsDigestV1(rows),controller=new AbortController(),control={signal:controller.signal,remainingMilliseconds:()=>30000};
++ const dir=await mkdtemp(join(testScratchRootV1(),"entry-")),sourceRoot=join(dir,"source"),overlayRoot=join(dir,"overlay"),path=schema.$defs.EntryPolicy.const.path,bytes="retained entry\n",sha256=createHash("sha256").update(bytes).digest("hex"),rows=[{kind:"file" as const,path,sha256,bytes:Buffer.byteLength(bytes),executable:false}],sourceDigest=checkoutRowsDigestV1(rows),controller=new AbortController(),control={signal:controller.signal,remainingMilliseconds:()=>30000};
+  try{for(const root of [sourceRoot,overlayRoot]){await mkdir(dirname(join(root,path)),{recursive:true});await writeFile(join(root,path),bytes);}await writeFile(join(sourceRoot,".snapshot.rows"),checkoutRowsTextV1(rows));const facts={sourceRoot,sourceDigest,overlayRoot};expect(await run(facts,control)).toBe(join(overlayRoot,path));await writeFile(join(overlayRoot,path),"changed");await expect(run(facts,control)).rejects.toThrow("entry changed");await writeFile(join(overlayRoot,path),bytes);await writeFile(join(sourceRoot,path),"changed");await expect(run(facts,control)).rejects.toThrow("entry changed");}finally{await rm(dir,{recursive:true,force:true});}
+ });
+--- a/🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🪪️custody/🔍️runtime/🧪️tests/🟦️.test.ts
++++ b/🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🪪️custody/🔍️runtime/🧪️tests/🟦️.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import Ajv from "ajv";
+ import {Database} from "bun:sqlite";
+@@ -24,7 +25,7 @@
+ test("runtime overlay retains source bytes and links with local workspace bindings",async()=>{
+  if(process.platform==="win32")return;
+  const text=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("runtime.ts",text,ts.ScriptTarget.Latest,true),names=["requireLocalExternalBindingsV1","verifyRetainedProcessRuntimeOverlayV1"],nodes=names.map(name=>tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name));if(nodes.some(row=>!row))throw Error("Runtime verifier missing");const code=ts.transpileModule(nodes.map(row=>row!.getText(tree).replace(/^export /u,"")).join("\n")+";return verifyRetainedProcessRuntimeOverlayV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");expect(new Ajv().validate(schema,fixture)).toBe(true);
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");mkdirSync(generated,{recursive:true});
++ const generated=testScratchRootV1();mkdirSync(generated,{recursive:true});
+  try{for(const row of fixture){const root=mkdtempSync(join(generated,"o"));try{
+   const workspace=join(root,"w"),overlay=join(root,"o"),bytes="import value from '@fixture/p'; export default value;\n",digest=createHash("sha256").update(bytes).digest("hex"),rows:CheckoutRowV1[]=[{kind:"file",path:"a.ts",sha256:digest,bytes:bytes.length,executable:false},{kind:"link",path:"alias",target:"a.ts"}],cut=checkoutRowsDigestV1(rows),source=join(root,checkoutSnapshotIdV1(cut));
+   for(const path of [workspace,overlay,source])mkdirSync(path);for(const path of [overlay,source]){writeFileSync(join(path,"a.ts"),bytes);symlinkSync("a.ts",join(path,"alias"));writeFileSync(join(path,".snapshot.rows"),checkoutRowsTextV1(rows));writeFileSync(join(path,".snapshot.json"),JSON.stringify({origin:workspace,digest:cut,files:1,bytes:bytes.length}));}
+@@ -39,7 +40,7 @@
+ 
+ test("runtime entry reads sealed source bytes from the bound overlay",async()=>{
+  const text=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("runtime.ts",text,ts.ScriptTarget.Latest,true),fn=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="requireRetainedProcessRuntimeEntryV1");if(!fn)throw Error("Runtime entry owner missing");const code=ts.transpileModule(fn.getText(tree).replace(/^export /u,"")+";return requireRetainedProcessRuntimeEntryV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");mkdirSync(generated,{recursive:true});const root=mkdtempSync(join(generated,"e"));
++ const generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const root=mkdtempSync(join(generated,"e"));
+  try{const workspace=join(root,"w"),overlay=join(root,"o"),bytes="source\n",sha256=createHash("sha256").update(bytes).digest("hex"),rows:CheckoutRowV1[]=[{kind:"file",path:"a.ts",sha256,bytes:bytes.length,executable:false}],digest=checkoutRowsDigestV1(rows),sourceRoot=join(root,checkoutSnapshotIdV1(digest));for(const path of [workspace,overlay,sourceRoot])mkdirSync(path);for(const path of [sourceRoot,overlay])writeFileSync(join(path,"a.ts"),bytes);writeFileSync(join(sourceRoot,".snapshot.rows"),checkoutRowsTextV1(rows));writeFileSync(join(sourceRoot,".snapshot.json"),JSON.stringify({origin:workspace,digest,files:1,bytes:bytes.length}));
+   const held={workspace,overlay,sourceRoot,digest},signal=new AbortController().signal,invocation={control:{signal,remainingMilliseconds:()=>30000}},run=new Function("requireRetainedHubChildCustodyV1","entries","requireCheckoutSnapshotRootV1","readCheckoutSnapshotRowsV1","join","observePhysicalFileV1","lstat",code)(()=>held,{browser:"a.ts"},requireCheckoutSnapshotRootV1,readCheckoutSnapshotRowsV1,join,observePhysicalFileV1,lstat);
+   expect(await run(invocation,{},"browser")).toBe(join(overlay,"a.ts"));await expect(run(invocation,{},"foreign")).rejects.toThrow("Declared retained runtime entry required");writeFileSync(join(overlay,"a.ts"),"other\n");await expect(run(invocation,{},"browser")).rejects.toThrow("Retained runtime entry bytes changed");writeFileSync(join(overlay,"a.ts"),bytes);writeFileSync(join(sourceRoot,"a.ts"),"other\n");await expect(run(invocation,{},"browser")).rejects.toThrow("Retained runtime entry bytes changed");
+--- a/🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🪪️custody/🧪️.test.ts
++++ b/🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🪪️custody/🧪️.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import Ajv from "ajv";
+ import ts from "typescript";
+@@ -47,7 +48,7 @@
+ });
+ 
+ test("the issued custody refuses replacement of its overlay directory",async()=>{
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");mkdirSync(generated,{recursive:true});const root=mkdtempSync(join(generated,"i")),overlay=join(root,"o");mkdirSync(overlay);
++ const generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const root=mkdtempSync(join(generated,"i")),overlay=join(root,"o");mkdirSync(overlay);
+  try{const source=readFileSync(new URL("./🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("custody.ts",source,ts.ScriptTarget.Latest,true),fn=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text==="createRetainedHubChildCustodyRegistryV1");if(!fn)throw Error("Custody registry missing");const code=ts.transpileModule(fn.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,{requireIssuedScriptInvocationDescendantV1}=await import("@semio-tech/process/routing"),secret={},registry=new Function("requireIssuedScriptInvocationDescendantV1","lstatSync",code+";return createRetainedHubChildCustodyRegistryV1")(requireIssuedScriptInvocationDescendantV1,lstatSync)(secret);
+   await withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"overlay-replacement-test",maximumElapsedMilliseconds:30000},{},Date.now()),async invocation=>registry.lend(secret,invocation,{...facts,overlay},async(custody:unknown)=>{expect(registry.require(custody,invocation).overlay).toBe(overlay);renameSync(overlay,join(root,"old"));mkdirSync(overlay);expect(()=>registry.require(custody,invocation)).toThrow("Original retained Hub overlay changed");}));
+  }finally{rmSync(root,{recursive:true,force:true});}
+--- a/🎓️teaching/🏐️volleyball/🌐️site/🧪️tests/📦️release/🟦️.ts
++++ b/🎓️teaching/🏐️volleyball/🌐️site/🧪️tests/📦️release/🟦️.ts
+@@ -1,10 +1,11 @@
++import {testScratchRootV1} from "../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+ import { join, resolve } from "node:path";
+ import { JSDOM } from "jsdom";
+ import { afterEach, expect, it } from "vitest";
+ import { stageVolleyballRelease } from "../../🚀️deploy/🟦️.ts";
+ 
+-const generated = resolve(import.meta.dirname, "../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️30/VOLLEYBALL-TEACHING-WEBSITE-WITH-5-1-ROTATION-SIMULATION/🗑️generated");
++const generated = testScratchRootV1();
+ let root = "";
+ function fixture(): { source: string; output: string } {
+   mkdirSync(generated, { recursive: true });
+--- a/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/📤️export/🧪️tests/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🔨️modules/📦️site/📄pages/📦️publication/📤️export/🧪️tests/🟦️.ts
+@@ -1,4 +1,5 @@
+ /** 📤️ CDN export laws: exact bytes, manifest beside the families, closed descriptor, and refusal on any tampered digest, missing cohort, non-empty target or cancellation. */
++import {testScratchRootV1} from "../../../../../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import{test,expect}from"bun:test";
+ import Ajv from"ajv";
+ import{mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync,existsSync}from"node:fs";
+@@ -6,7 +7,7 @@
+ import{exportPlayPagesV1}from"../🟦️.ts";
+ import publication from"../../🧬️schema/🔣️.json"with{type:"json"};
+ import schema from"../🧬️schema/🔣️.json"with{type:"json"};
+-const ticket=resolve(import.meta.dir,"../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT/🗑️generated/cdn-export"),manifest=publication.definitions.Protocol.const.manifest,cohortName=publication.definitions.Protocol.const.cohort;
++const ticket=join(testScratchRootV1(),"cdn-export"),manifest=publication.definitions.Protocol.const.manifest,cohortName=publication.definitions.Protocol.const.cohort;
+ const sha=(bytes:Uint8Array):string=>new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
+ const content:Readonly<Record<string,Readonly<Record<string,Uint8Array|string>>>>={play:{"index.html":"<html></html>","assets/app.js":"export{}","CNAME":"play.example.test\n",".nojekyll":"","_headers":"/*\n  Cache-Control: no-cache\n"},map:{"vt/0/0/0.pbf":new Uint8Array([0,255,1,2]),"CNAME":"map.example.test\n","_headers":"/*\n  Cache-Control: no-cache\n  Access-Control-Allow-Origin: *\n"},modules:{"🔌️plugin-modules/a.wasm":new Uint8Array([0,97,115,109]),"CNAME":"modules.example.test\n","_headers":"/*\n  Cache-Control: no-cache\n  Access-Control-Allow-Origin: *\n"}};
+ const bytesOf=(value:Uint8Array|string):Uint8Array=>typeof value==="string"?new TextEncoder().encode(value):value;
+--- a/🏢️semio-tech/🎡️play/🧪️tests/🧪️playpages/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🧪️playpages/🟦️.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import corpus from "./🧫️fixtures/🔣️.json";
+ import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+ import { dirname, join, resolve } from "node:path";
+@@ -36,7 +37,7 @@
+     });
+ 
+     it("publishes a worker that relocates native requests and imports diagnostics from the module satellite", async () => {
+-      const root = resolve(import.meta.dirname, "../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT/🗑️generated/publication-worker-test");
++      const root = join(testScratchRootV1(),"publication-worker-test");
+       const workerPath = corpus.worker.path;
+       const shimPath = corpus.worker.shimPath;
+       const site = join(root, "site"), pages = join(root, "pages");
+@@ -83,7 +84,7 @@
+       } finally { rmSync(root, { recursive: true, force: true }); }
+     });
+     for (const row of corpus.publication.cases) it(`counts final publication bytes for ${row.id}`, () => {
+-      const root = resolve(import.meta.dirname, `../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT/🗑️generated/publication-budget-${row.id}`);
++      const root = join(testScratchRootV1(),`publication-budget-${row.id}`);
+       const site = join(root, "site"), pages = join(root, "pages");
+       mkdirSync(site, { recursive: true });
+       for (const file of corpus.publication.files) writeFileSync(join(site, file.path), file.content);
+@@ -102,7 +103,7 @@
+       const source = shardWorkerSource();
+       const importsOf = (text: string) => parse(text)[0].map(row => ({ kind: row.d === -1 ? "static" : row.d === -2 ? "import.meta" : "dynamic", specifier: row.n ?? null, expression: text.slice(row.s, row.e) }));
+       expect(importsOf(source)).toEqual(corpus.worker.generatedImports.map(({ publishedUrl: _, ...row }) => row));
+-      const root = resolve(import.meta.dirname, "../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT/🗑️generated/publication-actual-worker-test");
++      const root = join(testScratchRootV1(),"publication-actual-worker-test");
+       const site = join(root, "site"), pages = join(root, "pages");
+       mkdirSync(dirname(join(site, corpus.worker.path)), { recursive: true });
+       writeFileSync(join(site, "index.html"), "x");
+@@ -116,7 +117,7 @@
+       } finally { rmSync(root, { recursive: true, force: true }); }
+     });
+     it("requires revalidation of stable assets on every published host", () => {
+-      const root = resolve(import.meta.dirname, "../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/BUILD-SEMIO-TECH-PLAY-FOR-CDN-DEPLOYMENT/🗑️generated/publication-cache-test");
++      const root = join(testScratchRootV1(),"publication-cache-test");
+       const site = join(root, "site"), pages = join(root, "pages");
+       for (const file of corpus.cache.files) { mkdirSync(dirname(join(site, file.path)), { recursive: true }); writeFileSync(join(site, file.path), file.content); }
+       for (const file of corpus.cache.obsoleteFiles) { mkdirSync(dirname(join(pages, file)), { recursive: true }); writeFileSync(join(pages, file), "obsolete"); }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/collector-memory.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/collector-memory.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import Ajv from "ajv";
+@@ -17,7 +18,7 @@
+  try{for(const row of rows){const oracle=query.get(+row.known,row.age,policy.wait.sampleMaximumAgeMilliseconds,row.pressure,row.available,16384,policy.memory.floorMinimumMegabytes,policy.memory.floorMaximumMegabytes,policy.memory.floorBasisPoints,need) as {danger:number};expect(Boolean(oracle.danger)).toBe(row.danger);expect(wardenCollectorMemoryDangerV1(host(row.available,row.pressure as "normal"|"warn"|"critical"),{atMs:10000-row.age,availableObserved:row.known},10000,policy)).toBe(row.danger);}}finally{db.close();}
+ });
+ test("loop passes unknown, unsafe and recovered samples to the disk controller",async()=>{
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES/🗑️generated");mkdirSync(generated,{recursive:true});const directory=mkdtempSync(join(generated,"wm-"));let index=0;const dangers:boolean[]=[];
++ const generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const directory=mkdtempSync(join(generated,"wm-"));let index=0;const dangers:boolean[]=[];
+  try{await runHostWardenLoopV1({...TEST_WARDEN_INPUT_V1,hostPolicy:policy,maxTicks:3,code:"collector-memory",workspaces:[],grants:()=>[],waiters:()=>[],ports:{directory,now:()=>10000,mode:()=>"enforce",write:()=>{},signal:()=>{throw Error("unexpected signal")},table:async()=>[],sample:async()=>host([16000,5000,6000][index++]!),sampleEvidence:()=>({atMs:10000,availableObserved:index!==1}),sleep:async()=>{}},watermark:{tick:(_mode,options)=>{dangers.push(options?.memoryDanger===true)},busy:()=>false,stop:async()=>{}}});expect(dangers).toEqual([true,true,false]);}finally{rmSync(directory,{recursive:true,force:true});}
+ });
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/📦️component-models/🛡️publisher/🧪️tests/physical-read.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/📦️component-models/🛡️publisher/🧪️tests/physical-read.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {mkdirSync,mkdtempSync,readFileSync,renameSync,rmSync,writeFileSync} from "node:fs";
+@@ -11,7 +12,7 @@
+  const source=readFileSync(join(import.meta.dir,"../🟦️.ts"),"utf8"),tree=ts.createSourceFile("publisher.ts",source,ts.ScriptTarget.Latest,true),owner=tree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="read");
+  if(!owner)throw Error("Actual publisher read owner required");
+  const compiled=ts.transpileModule(owner.getText(tree),{compilerOptions:{target:ts.ScriptTarget.ESNext,module:ts.ModuleKind.ESNext}}).outputText;
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🗑️generated");mkdirSync(generated,{recursive:true});const directory=mkdtempSync(join(generated,"publisher-read-")),path=join(directory,"catalog.json");writeFileSync(path,"initial content");
++ const generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const directory=mkdtempSync(join(generated,"publisher-read-")),path=join(directory,"catalog.json");writeFileSync(path,"initial content");
+  const observing=(file:string,control:FileObservationControlV1)=>readPhysicalFileV1(file,{...control,onProgress:step=>{control.onProgress(step);if(step.phase==="opened"){if(row.mutation==="replace"){renameSync(path,path+".old");writeFileSync(path,"initial content");}else writeFileSync(path,"changed content");}}});
+  const read=new Function("lstat","readPhysicalFileV1",compiled+";return read;")(lstat,observing) as (path:string,signal:AbortSignal)=>Promise<string>;
+  const db=new Database(":memory:");try{let refusal="";try{await read(path,new AbortController().signal);}catch(error){refusal=(error as {code?:string}).code??"";}expect(refusal).toBe(row.refusal);expect(db.query("select 'changed' as refusal").get()).toEqual({refusal});}finally{db.close();rmSync(directory,{recursive:true,force:true});}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/📦️component-models/🛡️publisher/🧪️tests/receipt-observation.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/📦️component-models/🛡️publisher/🧪️tests/receipt-observation.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+@@ -6,7 +7,7 @@
+ import fixture from "./receipt-observation.json" with {type:"json"};
+ 
+ test("the original receipt validates observed roster bytes rather than a later disk state",()=>{
+- const root=process.cwd(),generated=join(root,".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🗑️generated");mkdirSync(generated,{recursive:true});const out=mkdtempSync(join(generated,"receipt-roster-")),db=new Database(":memory:");
++ const root=process.cwd(),generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const out=mkdtempSync(join(generated,"receipt-roster-")),db=new Database(":memory:");
+  const view={kind:()=>null,entries:()=>[],readText:()=>"",readBytes:()=>new Uint8Array()};
+  try{
+   for(const row of fixture){const file=join(out,row.path);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,row.text);}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/📦️component-models/🛡️publisher/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/📦️component-models/🛡️publisher/🧪️tests/🟦️.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {test,expect} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+@@ -8,7 +9,7 @@
+ import fixture from "./🔣️.json" with {type:"json"};
+ 
+ test("the selected real publisher receipt binds the missing component and generation",async()=>{
+- const root=process.cwd(),ticket=join(root,".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END"),generated=join(ticket,"🗑️generated");mkdirSync(generated,{recursive:true});const out=mkdtempSync(join(generated,"publisher-")),outputRoot=relative(root,out).split("\\").join("/"),ownerRoot=relative(root,generated).split("\\").join("/");
++ const root=process.cwd(),generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const out=mkdtempSync(join(generated,"publisher-")),outputRoot=relative(root,out).split("\\").join("/"),ownerRoot=relative(root,generated).split("\\").join("/");
+  const corpus=JSON.parse(readFileSync(join(root,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🧪️tests/🧫️fixtures/📖️generated-projection.json"),"utf8")),row=corpus.entries.find((r:{pluginId:string})=>r.pluginId==="stdio");expect(row).toBeDefined();
+  const publication={version:1,ownerRoot,outputRoot,contributions:[{ownerRoot:"✏️s/🔌️plugins/🗄️stdio",packageRoots:["✏️s/🔌️plugins/🗄️stdio"]}]},native={version:1,plugins:[{pluginId:row.pluginId,cratePath:row.cratePath,wasmOut:row.wasmOut,role:row.role,extends:null,capabilities:row.capabilities,activationEvents:row.activationEvents,host:null}],playgrounds:[]};
+  const put=(name:string,value:unknown)=>writeFileSync(join(out,name),JSON.stringify(value)+"\n");
+@@ -18,7 +19,7 @@
+ },30000);
+ 
+ test("the configured catalog receipt must match the held checkout generation",async()=>{
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🗑️generated");
++ const generated=testScratchRootV1();
+  mkdirSync(generated,{recursive:true});
+  const workspace=mkdtempSync(join(generated,"catalog-cut-")),outputRoot="composer/catalog",catalog=join(workspace,outputRoot),base=checkoutSnapshotBaseV1(workspace);
+  async function check(expected:boolean){
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/retained-roots.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/retained-roots.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import Ajv from "ajv";
+ import ts from "typescript";
+@@ -9,7 +10,7 @@
+ 
+ test("retained browser roots separate the original, overlay, held witnesses and artifacts",()=>{
+  expect(new Ajv().validate(schema,cases)).toBe(true);
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");mkdirSync(generated,{recursive:true});const root=mkdtempSync(join(generated,"browser-roots-"));
++ const generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const root=mkdtempSync(join(generated,"browser-roots-"));
+  try{
+   for(const name of ["workspace","source/nested","overlay","artifacts"])mkdirSync(join(root,name),{recursive:true});
+   writeFileSync(join(root,"source","witness.ts"),"export {};");writeFileSync(join(root,"workspace","live.ts"),"export {};");
+@@ -36,7 +37,7 @@
+ });
+ 
+ test("the retained helper binds the original workspace and exact joined listener",async()=>{
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-PROCESS-WORKING-END-TO-END/🗑️generated");mkdirSync(generated,{recursive:true});const root=realpathSync(mkdtempSync(join(generated,"browser-entry-")));
++ const generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const root=realpathSync(mkdtempSync(join(generated,"browser-entry-")));
+  try{
+   for(const name of ["workspace","source","overlay","artifacts"])mkdirSync(join(root,name));
+   const held={workspace:join(root,"workspace"),sourceRoot:join(root,"source"),overlay:join(root,"overlay"),digest:"a".repeat(64)},custody={},invocation={capabilities:{}},output=join(root,"artifacts");let active=true,original=true,called=false;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧪️tests/existing-selection.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧪️tests/existing-selection.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {linkSync,mkdtempSync,mkdirSync,readFileSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+@@ -6,7 +7,7 @@
+ import rows from "./existing-selection.json" with {type:"json"};
+ 
+ test("physical partition anchors select their current declared owner",()=>{
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🗑️generated");mkdirSync(generated,{recursive:true});const area=mkdtempSync(join(generated,"partition-selection-")),db=new Database(":memory:");
++ const generated=testScratchRootV1();mkdirSync(generated,{recursive:true});const area=mkdtempSync(join(generated,"partition-selection-")),db=new Database(":memory:");
+  try{for(const row of rows){const directory=join(area,row.id);mkdirSync(directory);let unsupported=false;for(const file of row.files)if(file.startsWith("link:")){try{symlinkSync("missing",join(directory,file.slice(5)));}catch(error){if(process.platform!=="win32"||!["EPERM","EACCES"].includes((error as NodeJS.ErrnoException).code??""))throw error;unsupported=true;}}else if(file.startsWith("hard:")){const source=join(directory,"other");writeFileSync(source,"owned");linkSync(source,join(directory,file.slice(5)));}else writeFileSync(join(directory,file),"owned");if(unsupported)continue;
+   const invalid=Number(row.files.some(file=>file.startsWith("link:")||file.startsWith("hard:"))),mounted=Number(row.files.includes("fixed.dmg")),dir=Number(row.files.includes("fixed.dir")),oracle=db.query<{result:string},[number,number,number,string,number]>("select case when ?1 then 'refused' when ?2 and ?3 then ?4 when ?2 and ?4='directory-partition' and not ?5 then 'refused' when ?2 then 'mounted-image' else ?4 end result").get(invalid,mounted,dir,row.backend,Number(row.reuse))!;
+   let actual:string;try{actual=nativeStorageBackendOfDirectoryV1(directory,{platform:"darwin",backend:row.backend,require:[]},row.reuse).id;}catch{actual="refused";}expect(actual,row.id).toBe(row.result);expect(oracle.result,row.id).toBe(row.result);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📥️published/🔗️attestation/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📥️published/🔗️attestation/🟦️.test.ts
+@@ -1,7 +1,8 @@
++import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import{test,expect}from"bun:test";
+ import{mkdtempSync,mkdirSync,writeFileSync,rmSync}from"node:fs";
+ import{join}from"node:path";
+ import{readOptionalNativePublicationAttestationV1}from"./🟦️.ts";
+ import{encodeNativePublicationAttestationV1}from"../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧾️receipt/🔗️publication/🟦️.ts";
+ 
+-test("held executable attestation is optional, exact and rechecked",async()=>{const parent=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/🗑️generated");mkdirSync(parent,{recursive:true});const dir=mkdtempSync(join(parent,"attestation-fixture-")),path=join(dir,"record.json"),name="native",sha="c".repeat(64),value={schema:"semio.cargo.native-publication-attestation/v1" as const,sourceCutSha256:"a".repeat(64),provenanceSha256:"b".repeat(64),executableName:name,executableSha256:sha};try{expect(await readOptionalNativePublicationAttestationV1(path,name,sha)).toBeUndefined();writeFileSync(path,"foreign");expect(await readOptionalNativePublicationAttestationV1(path,name,sha)).toBeUndefined();writeFileSync(path,encodeNativePublicationAttestationV1(value));expect(await readOptionalNativePublicationAttestationV1(path,name,"d".repeat(64))).toBeUndefined();const held=await readOptionalNativePublicationAttestationV1(path,name,sha);expect(held?.claim).toEqual(value);await held!.recheck();writeFileSync(path,encodeNativePublicationAttestationV1({...value,sourceCutSha256:"e".repeat(64)}));await expect(held!.recheck()).rejects.toThrow();}finally{rmSync(dir,{recursive:true,force:true});}});
++test("held executable attestation is optional, exact and rechecked",async()=>{const parent=testScratchRootV1();mkdirSync(parent,{recursive:true});const dir=mkdtempSync(join(parent,"attestation-fixture-")),path=join(dir,"record.json"),name="native",sha="c".repeat(64),value={schema:"semio.cargo.native-publication-attestation/v1" as const,sourceCutSha256:"a".repeat(64),provenanceSha256:"b".repeat(64),executableName:name,executableSha256:sha};try{expect(await readOptionalNativePublicationAttestationV1(path,name,sha)).toBeUndefined();writeFileSync(path,"foreign");expect(await readOptionalNativePublicationAttestationV1(path,name,sha)).toBeUndefined();writeFileSync(path,encodeNativePublicationAttestationV1(value));expect(await readOptionalNativePublicationAttestationV1(path,name,"d".repeat(64))).toBeUndefined();const held=await readOptionalNativePublicationAttestationV1(path,name,sha);expect(held?.claim).toEqual(value);await held!.recheck();writeFileSync(path,encodeNativePublicationAttestationV1({...value,sourceCutSha256:"e".repeat(64)}));await expect(held!.recheck()).rejects.toThrow();}finally{rmSync(dir,{recursive:true,force:true});}});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/🔖️generators.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🧪️tests/🔖️generators.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+@@ -6,7 +7,7 @@
+ import {generatedPrerequisiteArgumentsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts";
+ 
+ test("scoped generator scan includes missing selected mounts only",async()=>{
+- const scratch=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️16/LAYOUT-PLUGIN-END-TO-END/🗑️generated");mkdirSync(scratch,{recursive:true});const root=mkdtempSync(join(scratch,"scope-")),db=new Database(":memory:");
++ const scratch=testScratchRootV1();mkdirSync(scratch,{recursive:true});const root=mkdtempSync(join(scratch,"scope-")),db=new Database(":memory:");
+  try{db.run("create table owners(target text, selected integer, missing integer)");for(const row of fixture.rows){const dir=join(root,row.directory);mkdirSync(join(dir,"src"),{recursive:true});writeFileSync(join(dir,"📋️project.json"),JSON.stringify({name:row.target.split(":")[0],targets:{generate:{outputs:["{projectRoot}/🤖️generated"]}}}));writeFileSync(join(dir,"src","🦀️.rs"),'#[path = "../🤖️generated/value.rs"] mod generated;');if(!row.missing){mkdirSync(join(dir,"🤖️generated"));writeFileSync(join(dir,"🤖️generated","value.rs"),"");}db.run("insert into owners values(?,?,?)",[row.target,Number(row.selected),Number(row.missing)]);}
+  const allowed=new Set(fixture.rows.filter(row=>row.selected).map(row=>row.target));const actual=await generatedPrerequisiteArgumentsV1(root,{},allowed);const expected=db.query<{target:string},[]>("select target from owners where selected=1 and missing=1 order by target").all().map(row=>["run",row.target]);expect(actual).toEqual(expected);expect(actual).toEqual([["run","@fixture/layout:generate"]]);
+  }finally{db.close();rmSync(root,{recursive:true,force:true});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🪟️overlay/🧪️tests/📁️directories.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🪟️overlay/🧪️tests/📁️directories.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {test,expect} from "bun:test";
+ import Ajv from "ajv";
+ import schema from "./🔣️directories.schema.json";
+@@ -7,7 +8,7 @@
+ import {inspectPlaygroundOverlayDirectoriesV1,inspectPlaygroundOverlayLinkV1} from "../📏️preflight/🟦️.ts";
+ import fixture from "./🔣️directories.json";
+ 
+-test("bounded directory preflight checks all empty and nested directories",async()=>{const sink=resolve(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated");mkdirSync(sink,{recursive:true});const source=mkdtempSync(join(sink,"dirs-")),target=resolve(source,"target"),db=new Database(":memory:");try{expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);for(let i=0;i<fixture.branches;i++)for(let j=0;j<fixture.children;j++)mkdirSync(join(source,`b${i}`,`c${j}`),{recursive:true});expect(db.query("SELECT ? * (1 + ?) AS n").get(fixture.branches,fixture.children)).toEqual({n:fixture.expected});const cancel=new AbortController(),control={signal:cancel.signal,remainingMilliseconds:()=>30000,publish:async()=>{},yieldContinuation:async()=>{}},seen:string[]=[];await inspectPlaygroundOverlayDirectoriesV1(source,target,control,path=>{seen.push(path);});expect(seen.length).toBe(fixture.expected);expect(new Set(seen).size).toBe(fixture.expected);const mid=new AbortController(),midControl={...control,signal:mid.signal};let visited=0;await expect(inspectPlaygroundOverlayDirectoriesV1(source,target,midControl,()=>{if(++visited===5)mid.abort();})).rejects.toThrow();expect(visited).toBe(5);await expect(inspectPlaygroundOverlayDirectoriesV1(source,resolve("/"+"a".repeat(250)),control,()=>{})).rejects.toMatchObject({key:"dev.cut.playground-overlay-path-exceeds-256-characters"});cancel.abort();await expect(inspectPlaygroundOverlayDirectoriesV1(source,target,control,()=>{})).rejects.toThrow();}finally{db.close();rmSync(source,{recursive:true,force:true});}});
++test("bounded directory preflight checks all empty and nested directories",async()=>{const sink=testScratchRootV1();mkdirSync(sink,{recursive:true});const source=mkdtempSync(join(sink,"dirs-")),target=resolve(source,"target"),db=new Database(":memory:");try{expect(new Ajv({strict:true}).validate(schema,fixture)).toBe(true);for(let i=0;i<fixture.branches;i++)for(let j=0;j<fixture.children;j++)mkdirSync(join(source,`b${i}`,`c${j}`),{recursive:true});expect(db.query("SELECT ? * (1 + ?) AS n").get(fixture.branches,fixture.children)).toEqual({n:fixture.expected});const cancel=new AbortController(),control={signal:cancel.signal,remainingMilliseconds:()=>30000,publish:async()=>{},yieldContinuation:async()=>{}},seen:string[]=[];await inspectPlaygroundOverlayDirectoriesV1(source,target,control,path=>{seen.push(path);});expect(seen.length).toBe(fixture.expected);expect(new Set(seen).size).toBe(fixture.expected);const mid=new AbortController(),midControl={...control,signal:mid.signal};let visited=0;await expect(inspectPlaygroundOverlayDirectoriesV1(source,target,midControl,()=>{if(++visited===5)mid.abort();})).rejects.toThrow();expect(visited).toBe(5);await expect(inspectPlaygroundOverlayDirectoriesV1(source,resolve("/"+"a".repeat(250)),control,()=>{})).rejects.toMatchObject({key:"dev.cut.playground-overlay-path-exceeds-256-characters"});cancel.abort();await expect(inspectPlaygroundOverlayDirectoriesV1(source,target,control,()=>{})).rejects.toThrow();}finally{db.close();rmSync(source,{recursive:true,force:true});}});
+ 
+ 
+-test("source link checks reject lexical and physical escapes",async()=>{if(process.platform==="win32")return;const sink=resolve(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated");mkdirSync(sink,{recursive:true});const parent=mkdtempSync(join(sink,"links-")),source=join(parent,"source"),target=join(parent,"target"),outside=join(parent,"outside"),cancel=new AbortController(),control={signal:cancel.signal,remainingMilliseconds:()=>30000,publish:async()=>{},yieldContinuation:async()=>{}};try{mkdirSync(source);writeFileSync(join(source,"inside"),"ok");writeFileSync(outside,"no");symlinkSync("inside",join(source,"valid"));symlinkSync(outside,join(source,"escape"));await inspectPlaygroundOverlayLinkV1(source,target,"valid","inside",control);await expect(inspectPlaygroundOverlayLinkV1(source,target,"valid","../outside",control)).rejects.toThrow("escapes");await expect(inspectPlaygroundOverlayLinkV1(source,target,"escape","inside",control)).rejects.toThrow("escapes");}finally{rmSync(parent,{recursive:true,force:true});}});
++test("source link checks reject lexical and physical escapes",async()=>{if(process.platform==="win32")return;const sink=testScratchRootV1();mkdirSync(sink,{recursive:true});const parent=mkdtempSync(join(sink,"links-")),source=join(parent,"source"),target=join(parent,"target"),outside=join(parent,"outside"),cancel=new AbortController(),control={signal:cancel.signal,remainingMilliseconds:()=>30000,publish:async()=>{},yieldContinuation:async()=>{}};try{mkdirSync(source);writeFileSync(join(source,"inside"),"ok");writeFileSync(outside,"no");symlinkSync("inside",join(source,"valid"));symlinkSync(outside,join(source,"escape"));await inspectPlaygroundOverlayLinkV1(source,target,"valid","inside",control);await expect(inspectPlaygroundOverlayLinkV1(source,target,"valid","../outside",control)).rejects.toThrow("escapes");await expect(inspectPlaygroundOverlayLinkV1(source,target,"escape","inside",control)).rejects.toThrow("escapes");}finally{rmSync(parent,{recursive:true,force:true});}});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/wrapper-disk.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/wrapper-disk.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {spawn} from "node:child_process";
+ import {mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync} from "node:fs";
+@@ -7,7 +8,7 @@
+ import {readyWrapperDiskDeferredV1} from "../disk-warden.ts";
+ import {hostWardenDirectoryV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+ 
+-const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️27/PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES/🗑️generated");
++const generated=testScratchRootV1();
+ const installed=(()=>{try{const layout=nativeRepoLayoutV1(process.platform,process.env.HOME??"",process.env.LOCALAPPDATA??"");return existsSync(layout.executable)&&existsSync(join(layout.root,"current.json"));}catch{return false;}})();
+ test.skipIf(!installed)("authenticated background launch waits without a child and records its deadline",async()=>{
+  mkdirSync(generated,{recursive:true});const root=mkdtempSync(join(generated,"wd-"));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/📸️capture/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/💽️disk/📸️capture/🧪️tests/🟦️.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {mkdir,mkdtemp,readdir,rm,writeFile} from "node:fs/promises";
+@@ -20,6 +21,6 @@
+ });
+ 
+ test("actual snapshot consults the guard before publishing a refused copy",async()=>{
+- const generated=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️26/SEMIO-MCP-WORKING-END-TO-END/🗑️generated");await mkdir(generated,{recursive:true});const scratch=await mkdtemp(join(generated,"capture-disk-")),live=join(scratch,"w"),environment={SEMIO_LAND_CACHE:scratch,SEMIO_LANGUAGE:"en"};
++ const generated=testScratchRootV1();await mkdir(generated,{recursive:true});const scratch=await mkdtemp(join(generated,"capture-disk-")),live=join(scratch,"w"),environment={SEMIO_LAND_CACHE:scratch,SEMIO_LANGUAGE:"en"};
+  try{await mkdir(live);await writeFile(join(live,"source"),"source bytes");const snapshotBase=checkoutSnapshotBaseV1(live,environment),guard=createSnapshotDiskGuardV1(live,snapshotBase,refuse,{measure:path=>facts(path,0)});await expect(captureCheckoutSnapshotV1({workspace:live,state:join(scratch,"m"),environment,entries:["source"],settle:false,observation:{settleMilliseconds:0},retention:{minimumFreeBytes:0},guardWrite:guard})).rejects.toThrow("hard-watermark");const entries=await readdir(snapshotBase).catch(()=>[]);expect(entries.filter(name=>name.startsWith(".t")||/^[a-f0-9]{12}$/u.test(name))).toEqual([]);}finally{await rm(scratch,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛡️recovery-class/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🛡️recovery-class/🧪️tests/🟦️.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test,spyOn} from "bun:test";
+ import {mkdtempSync,rmSync} from "node:fs";
+ import {join} from "node:path";
+@@ -24,7 +25,7 @@
+ });
+ 
+ test("the actual reset gate admits the maintenance reservation",async()=>{
+- const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GIS-PLUGIN-END-TO-END/🗑️generated"),"reset-gate-"));
++ const directory=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??testScratchRootV1(),"reset-gate-"));
+  const relief=spyOn(disk,"admitBuildDiskV1").mockResolvedValue(async()=>undefined);
+  try{
+   const args=["run","repo-cache-reset:cache-reset-graph"];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📥️execution/🔐️graph/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📥️execution/🔐️graph/🧪️tests/🟦️.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import{describe,test,expect}from"bun:test";
+ import{createHash}from"node:crypto";
+ import{mkdtempSync,rmSync,writeFileSync,mkdirSync,readFileSync}from"node:fs";
+@@ -25,7 +26,7 @@
+ });
+ 
+ test("held physical workspace refuses stale kernel before launch",async()=>{
+- const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"graph-proof-"));
++ const base=testScratchRootV1();mkdirSync(base,{recursive:true});const root=mkdtempSync(join(base,"graph-proof-"));
+  try{writeFileSync(join(root,"graph.mjs"),"fixed");const files=[{path:"graph.mjs",sha256:hash("stale"),imports:{}}];let launched=false;
+   await expect((async()=>{await verifyGraphClosureV1(files,["graph.mjs"],path=>physicalGraphDigestV1(root,path,1024),()=>{});launched=true;})()).rejects.toThrow("differs");expect(launched).toBe(false);
+   files[0]!.sha256=hash("fixed");await verifyGraphClosureV1(files,["graph.mjs"],path=>physicalGraphDigestV1(root,path,1024),()=>{});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧪️tests/roots.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🧪️tests/roots.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import{test,expect}from"bun:test";
+ import{join}from"node:path";
+ import{mkdtempSync,mkdirSync,rmSync,existsSync,copyFileSync}from"node:fs";
+@@ -14,4 +15,4 @@
+ import{ownedPinEnvironmentV1}from"../../🪪️pin-scope/🟦️.ts";
+ test("isolated capture roots",()=>{expect(new Ajv().validate(schema,cases)).toBe(true);const db=new Database(":memory:");for(const row of cases){const source=join(process.cwd(),row.source),store=join(process.cwd(),row.store),oracle=db.query<{accepted:number},[string,string,number]>("SELECT (? <> ? AND ? = 1) AS accepted").get(source,store,Number(row.stage))!.accepted===1;let accepted=true;try{const result=isolatedSealedRootsV1(source,store,row.stage);expect(result.source).toBe(source);expect(result.store).toBe(store);}catch{accepted=false;}expect(accepted).toBe(row.accepted);expect(accepted).toBe(oracle);}db.close();});
+ 
+-test("real capture writes staged images only into the isolated store",async()=>{const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️01/SOURCING-END-TO-END/🗑️generated");mkdirSync(base,{recursive:true});const parent=mkdtempSync(join(base,"is-")),source=makeFixtureWorkspaceV1("A",parent),store=mkdtempSync(join(parent,"store-"));try{const generation=createNxAuthorizerReadSessionV1();copyFileSync(join(source,fixtureEntryV1),join(source,"tool/kernel.ts"));const result=await promoteLiveTreeV1(source,fixtureEntryV1,{...process.env,SEMIO_LANGUAGE:"en"},()=>{},undefined,{stage:true,generation,isolatedStore:store});expect(result.status).toBe("staged");expect(JSON.parse(result.text).root).toBe(source);expect(existsSync(sealedEntryOfV1(store,fixtureEntryV1).snapshot(result.pointer.digest))).toBe(true);expect(readSealedPointerV1(sealedEntryOfV1(store,fixtureEntryV1))).toBeUndefined();expect(existsSync(sealedEntryOfV1(source,fixtureEntryV1).directory)).toBe(false);const kernel=await promoteLiveTreeV1(source,"tool/kernel.ts",{...process.env,SEMIO_LANGUAGE:"en"},()=>{},undefined,{stage:true,generation,isolatedStore:store});expect(kernel.status).toBe("staged");const group=partitionGroupV1(result.pointer,[kernel.pointer]),pin=pinPartitionCandidateV1(store,group);expect(pin).toBeDefined();expect(readPartitionPinV1(store,pin!)).toEqual(group);const environment=ownedPinEnvironmentV1({...process.env,SEMIO_LANGUAGE:"en",SEMIO_SEALED_PARTITION_PIN:pin!,SEMIO_SEALED_PARTITION_ROOT:store,SEMIO_SEALED_PARTITION_DIGEST:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:group.door.digest}),exit=process.exitCode??0;try{await startImplementationV1(source,["exit","0"],environment,{entry:fixtureEntryV1});expect(process.exitCode).toBe(0);await startImplementationV1(source,["exit","0"],{...environment,SEMIO_SEALED_PARTITION_DIGEST:"0".repeat(64)},{entry:fixtureEntryV1});expect(process.exitCode).toBe(1);}finally{process.exitCode=exit;}releasePartitionPinV1(store,pin!);expect(readPartitionPinV1(store,pin!)).toBeUndefined();}finally{rmSync(parent,{recursive:true,force:true});}},30000);
++test("real capture writes staged images only into the isolated store",async()=>{const base=testScratchRootV1();mkdirSync(base,{recursive:true});const parent=mkdtempSync(join(base,"is-")),source=makeFixtureWorkspaceV1("A",parent),store=mkdtempSync(join(parent,"store-"));try{const generation=createNxAuthorizerReadSessionV1();copyFileSync(join(source,fixtureEntryV1),join(source,"tool/kernel.ts"));const result=await promoteLiveTreeV1(source,fixtureEntryV1,{...process.env,SEMIO_LANGUAGE:"en"},()=>{},undefined,{stage:true,generation,isolatedStore:store});expect(result.status).toBe("staged");expect(JSON.parse(result.text).root).toBe(source);expect(existsSync(sealedEntryOfV1(store,fixtureEntryV1).snapshot(result.pointer.digest))).toBe(true);expect(readSealedPointerV1(sealedEntryOfV1(store,fixtureEntryV1))).toBeUndefined();expect(existsSync(sealedEntryOfV1(source,fixtureEntryV1).directory)).toBe(false);const kernel=await promoteLiveTreeV1(source,"tool/kernel.ts",{...process.env,SEMIO_LANGUAGE:"en"},()=>{},undefined,{stage:true,generation,isolatedStore:store});expect(kernel.status).toBe("staged");const group=partitionGroupV1(result.pointer,[kernel.pointer]),pin=pinPartitionCandidateV1(store,group);expect(pin).toBeDefined();expect(readPartitionPinV1(store,pin!)).toEqual(group);const environment=ownedPinEnvironmentV1({...process.env,SEMIO_LANGUAGE:"en",SEMIO_SEALED_PARTITION_PIN:pin!,SEMIO_SEALED_PARTITION_ROOT:store,SEMIO_SEALED_PARTITION_DIGEST:partitionGroupDigestV1(group),SEMIO_SEALED_DOOR_DIGEST:group.door.digest}),exit=process.exitCode??0;try{await startImplementationV1(source,["exit","0"],environment,{entry:fixtureEntryV1});expect(process.exitCode).toBe(0);await startImplementationV1(source,["exit","0"],{...environment,SEMIO_SEALED_PARTITION_DIGEST:"0".repeat(64)},{entry:fixtureEntryV1});expect(process.exitCode).toBe(1);}finally{process.exitCode=exit;}releasePartitionPinV1(store,pin!);expect(readPartitionPinV1(store,pin!)).toBeUndefined();}finally{rmSync(parent,{recursive:true,force:true});}},30000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🛫️single-flight/task-log-bounded.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/🧪️tests/🛫️single-flight/task-log-bounded.test.ts
+@@ -1,3 +1,4 @@
++import {testScratchRootV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🟦️.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import {mkdirSync,mkdtempSync,readFileSync,readSync,rmSync,writeFileSync,appendFileSync} from "node:fs";
+@@ -5,7 +6,7 @@
+ import fixture from "./task-log-bounded.json" with {type:"json"};
+ import policy from "../../../🧭️invocation/🗓️schedule/📜️task-log/🧬️schema/🔣️.json" with {type:"json"};
+ import {followTaskLogV1} from "../../../🧭️invocation/🗓️schedule/📜️task-log/🟦️.ts";
+-const base=join(process.cwd(),".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️04/GET-CAD-PLUGIN-WORKING-END-TO-END/🗑️generated");
++const base=testScratchRootV1();
+ test("follower display bounds long lines and preserves UTF-8 and the authored log",()=>{
+  mkdirSync(base,{recursive:true});const area=mkdtempSync(join(base,"task-log-")),db=new Database(":memory:");
+  try{for(const row of fixture.cases){const file=join(area,row.id),text=row.unit.repeat(row.count)+row.extra+"\nnext\n";writeFileSync(file,text);const lines:string[]=[],follow=followTaskLogV1(file,4,undefined,(fd,buf,length,at)=>readSync(fd,buf,0,Math.min(length,7),at));follow.read(line=>lines.push(line));follow.flush(line=>lines.push(line));const expected=row.unit.repeat(row.count)+(row.truncated?policy.const.truncationMarker:"");expect(lines,[row.id]).toEqual([expected,"next"]);expect(follow.tail()).toBe(expected+"\nnext");expect(readFileSync(file,"utf8")).toBe(text);const oracle=db.query("select case when length(cast(rtrim(?1,char(13)) as blob))>?2 then substr(?1,1,?3)||?4 else rtrim(?1,char(13)) end value").get(row.unit.repeat(row.count)+row.extra,policy.const.maximumLineBytes,row.count,policy.const.truncationMarker) as {value:string};expect(lines[0]).toBe(oracle.value);const actual=(db.query("select length(cast(? as blob)) n").get(lines[0]) as {n:number}).n;expect(actual).toBeLessThanOrEqual(policy.const.maximumLineBytes+Buffer.byteLength(policy.const.truncationMarker));}}
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🔣️.json
+@@ -324,6 +324,9 @@
+    ],
+    "scope": "line",
+    "pattern": "native-fixed-image:[^\\n]{0,80}(process\\.cwd\\(\\)|\\.cache/b/[a-z]\\b)",
++   "exempt": [
++    "native-fixed-image:/(w|checkout)/"
++   ],
+    "message": {
+     "en": "Leases a native image of the real checkout.",
+     "de": "Sperrt ein natives Image des echten Checkouts."
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🧫️fixtures/📒️ledger.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧪️tests/🧫️fixtures/📒️ledger.json
+@@ -44,36 +44,18 @@
+       "reason": "probes a path that must stay absent; nothing is written"
+     },
+     {
+-      "file": "🏢️semio-tech/🎡️play/🧪️tests/🧪️playpages/🟦️.ts",
+-      "rule": "ticket-scratch-root",
+-      "count": 4,
+-      "reason": "vitest lane: scratch lives in the generated folder of a foreign ticket; vite cannot load the sandbox module (JSON import attributes) until vitest gets its own scratch helper"
+-    },
+-    {
+       "file": "🧰️framework/🔨️modules/🏃️process/🔌️providers/🧪️tests/🟦️.ts",
+       "rule": "fixed-tmp-dir",
+       "count": 1,
+       "reason": "builds provider-map strings only; nothing is written"
+     },
+     {
+-      "file": "🧰️framework/🔨️modules/🏃️process/🔒️leases/🧭️order/🧪️tests/🟦️.ts",
+-      "rule": "real-image-lease",
+-      "count": 4,
+-      "reason": "names the real image lease resource or path of the checkout (data for an assertion or a stub); convert together with its graph store call"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚀️local-hub/🎫️session/🧪️tests/🟦️.ts",
+       "rule": "persistent-native-state",
+       "count": 1,
+       "reason": "dev local-hub session callback proof under S_LOCAL_ONLY; no partition birth is requested by the test"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/🧩️contribution/🟦️.ts",
+-      "rule": "ticket-scratch-root",
+-      "count": 1,
+-      "reason": "symlink-boundary proof must run below the workspace root; needs a sandbox workspace root"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⚙️preferences/🧪️tests/🔬️unit/🦀️.rs",
+       "rule": "fixed-tmp-dir",
+       "count": 1,
+@@ -92,12 +74,6 @@
+       "reason": "Rust test names a constant directory below temp_dir(): collision-free across agents only while the runner points TMPDIR at the per-run sandbox; two tests of one binary may still share the name (make it unique per test, then drop this row)"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧪️tests/🧭️root-selection/🐹️.go",
+-      "rule": "go-unsandboxed-writer",
+-      "count": 1,
+-      "reason": "allocates fixture directories inside the caller's SEMIO_TEST_ARTIFACT_DIR with bounded owned names; not yet on the shared Go sandbox helper"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏠️workspace/🧪️tests/🏖️sandbox/🐹️.go",
+       "rule": "fixed-tmp-dir",
+       "count": 2,
+@@ -116,12 +92,6 @@
+       "reason": "names the real image lease resource or path of the checkout (data for an assertion or a stub); convert together with its graph store call"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧪️tests/🟦️.ts",
+-      "rule": "real-image-lease",
+-      "count": 1,
+-      "reason": "names the real image lease resource or path of the checkout (data for an assertion or a stub); convert together with its graph store call"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/🧪️tests/🟦️.ts",
+       "rule": "real-graph-image",
+       "count": 1,
+@@ -134,12 +104,6 @@
+       "reason": "opens the graph (or another persistent) partition of the real checkout through its workspace argument, so the call leases the real `.cache/b/g` image (shared for readers, exclusive for writers); needs a sandbox workspace named sandboxWorkspace. A probe of a sandbox graph workspace runs its body in 15 s but the build-test invocation teardown then spins, so the conversion waits for that owner"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📦️units/🏗️compiler/💾️state/🧪️tests/🟦️.ts",
+-      "rule": "ticket-scratch-root",
+-      "count": 1,
+-      "reason": "scratch must lie below the workspace (inputs are workspace-relative); needs a sandbox workspace root, then testScratchRootV1"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧪️tests/🏗️web-build/🟦️.ts",
+       "rule": "real-graph-image",
+       "count": 2,
+@@ -152,12 +116,6 @@
+       "reason": "asserts the declared `--port` argument of a target command; nothing binds"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧪️tests/⚙️arguments/📐️context/🧪️tests/🟦️.ts",
+-      "rule": "ticket-scratch-root",
+-      "count": 2,
+-      "reason": "scratch must lie below the workspace (inputs are workspace-relative); needs a sandbox workspace root, then testScratchRootV1"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/👁️observation/🧪️tests/📦️projects/🟦️.ts",
+       "rule": "checkout-write",
+       "count": 2,
+@@ -194,12 +152,6 @@
+       "reason": "opens the graph (or another persistent) partition of the real checkout through its workspace argument, so the call leases the real `.cache/b/g` image (shared for readers, exclusive for writers); needs a sandbox workspace named sandboxWorkspace. A probe of a sandbox graph workspace runs its body in 15 s but the build-test invocation teardown then spins, so the conversion waits for that owner"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🧪️tests/📥️stream/🟦️.ts",
+-      "rule": "checkout-write",
+-      "count": 1,
+-      "reason": "writes only below a fresh mkdtemp directory of SEMIO_TEST_ARTIFACT_DIR; the scanner cannot see that the base is the owned artifact root"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🧪️tests/📥️workspace/🟦️.ts",
+       "rule": "fixed-tmp-dir",
+       "count": 1,
+@@ -230,24 +182,6 @@
+       "reason": "string/path construction under the shared temp name; the SUT reads it (use testScratchRootV1)"
+     },
+     {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/📋️capability-listing/🐹️.go",
+-      "rule": "go-unsandboxed-writer",
+-      "count": 1,
+-      "reason": "adapter builds the repo binary into the shared cache `🗃️bin` of the real checkout (concurrent builds race); needs a per-run output directory in the build script"
+-    },
+-    {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🤝️jsonrpc-handshake/🐹️.go",
+-      "rule": "go-unsandboxed-writer",
+-      "count": 1,
+-      "reason": "adapter builds the repo binary into the shared cache `🗃️bin` of the real checkout (concurrent builds race); needs a per-run output directory in the build script"
+-    },
+-    {
+-      "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧯️g3-hostile-source/🐹️.go",
+-      "rule": "go-unsandboxed-writer",
+-      "count": 1,
+-      "reason": "lists forbidden call names as strings; nothing is written"
+-    },
+-    {
+       "file": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/🧪️tests",
+       "rule": "go-owner-unsandboxed",
+       "count": 1,

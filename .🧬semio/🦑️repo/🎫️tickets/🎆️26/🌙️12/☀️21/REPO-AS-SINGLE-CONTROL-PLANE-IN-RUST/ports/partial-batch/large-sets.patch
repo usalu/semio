@@ -1,0 +1,871 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
+index 6bb86d6..d40001c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
+@@ -605,20 +605,19 @@ export function lineageRelationV1(chain:readonly string[],applied:string|null,ba
+  return two>=0&&one>two?"ahead":"behind";
+ }
+ 
+-export type SetVerdictV1="release"|"conflict"|"wait"|"escalate"|"abandon"|"veto"|"apply";
++export type SetVerdictV1="release"|"conflict"|"wait"|"escalate"|"stalled"|"veto"|"apply";
+ 
+ /** 🧳️ What a receiver does with the members of one change set (`missing + ready + conflicts + superseded + foreign = size`). */
+-export function setVerdictV1(row:Readonly<{size:number;missing:number;conflicts:number;superseded:number;foreign:number;ageSeconds:number;hlcAgeSeconds:number;vetoed:boolean}>,policy=SET_POLICY_V1):SetVerdictV1{
+- if(row.size-row.superseded-row.foreign<=0||row.hlcAgeSeconds>policy.horizonSeconds)return "release";
++export function setVerdictV1(row:Readonly<{size:number;missing:number;conflicts:number;superseded:number;foreign:number;ageSeconds:number;vetoed:boolean}>,policy=SET_POLICY_V1):SetVerdictV1{
++ if(row.size-row.superseded-row.foreign<=0)return "release";
+  if(row.conflicts>0)return "conflict";
+- if(row.missing>0)return row.ageSeconds>=policy.abandonSeconds?"abandon":row.ageSeconds>=policy.waitSeconds?"escalate":"wait";
++ if(row.missing>0)return row.ageSeconds>=policy.stalledSeconds?"stalled":row.ageSeconds>=policy.waitSeconds?"escalate":"wait";
+  return row.vetoed?"veto":"apply";
+ }
+ 
+-/** 📦️ The publisher's grouping of one quiet window into change sets: members in path order, split at `maxBytes`, a window above `maxMembers` members (a bulk import) unmarked as a whole; `.git/` and `.cache/` paths, files above `maxBytes` and chunks below `minMembers` stay unmarked. */
++/** 📦️ The publisher's grouping of one quiet window into change sets: members in the order of publication, split at `maxMembers` and `maxBytes` into consecutive sets that a receiver applies in that order; `.git/` and `.cache/` paths, files above `maxBytes` and chunks below `minMembers` stay unmarked. */
+ export function setPlanV1(files:readonly Readonly<{path:string;bytes:number}>[],policy=SET_POLICY_V1):Readonly<{sets:string[][];unmarked:string[]}>{
+- const odd:string[]=[],members=files.filter(file=>file.path.startsWith(".git/")||file.path.startsWith(".cache/")||file.bytes>policy.maxBytes?(odd.push(file.path),false):true).sort((left,right)=>left.path<right.path?-1:1);
+- if(members.length>policy.maxMembers)return {sets:[],unmarked:files.map(file=>file.path).sort()};
++ const odd:string[]=[],members=files.filter(file=>file.path.startsWith(".git/")||file.path.startsWith(".cache/")||file.bytes>policy.maxBytes?(odd.push(file.path),false):true);
+  const chunks:Array<Array<{path:string;bytes:number}>>=[[]];let used=0;
+  for(const file of members){
+   const last=chunks[chunks.length-1]!;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+index adfdfde..b70fa15 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+@@ -418,8 +418,7 @@ pub fn content_first_seen(journal: &[(String, Option<String>)], sha256: &str) ->
+ 
+ /// 🧳️ The change set policy (schema `SetPolicy`, twin of `SET_POLICY_V1`).
+ pub const SET_WAIT_SECONDS: u64 = 60;
+-pub const SET_ABANDON_SECONDS: u64 = 300;
+-pub const SET_HORIZON_SECONDS: u64 = 900;
++pub const SET_STALLED_SECONDS: u64 = 300;
+ pub const SET_MIN_MEMBERS: usize = 2;
+ pub const SET_MAX_MEMBERS: usize = 256;
+ pub const SET_MAX_BYTES: u64 = 64 * 1024 * 1024;
+@@ -497,12 +496,12 @@ pub fn base_guard_verdict(local: Option<&str>, applied: Option<&str>, base: Opti
+ 
+ /// 🧳️ What a receiver does with one change set (schema `SetVerdictCase`, twin of `setVerdictV1`).
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum SetVerdict { Release, Conflict, Wait, Escalate, Abandon, Veto, Apply }
++pub enum SetVerdict { Release, Conflict, Wait, Escalate, Stalled, Veto, Apply }
+ 
+-pub fn set_verdict(size: u64, missing: u64, conflicts: u64, superseded: u64, foreign: u64, age_seconds: u64, hlc_age_seconds: u64, vetoed: bool, wait: u64, abandon: u64, horizon: u64) -> SetVerdict {
+-    if size <= superseded + foreign || hlc_age_seconds > horizon { return SetVerdict::Release; }
++pub fn set_verdict(size: u64, missing: u64, conflicts: u64, superseded: u64, foreign: u64, age_seconds: u64, vetoed: bool, wait: u64, stalled: u64) -> SetVerdict {
++    if size <= superseded + foreign { return SetVerdict::Release; }
+     if conflicts > 0 { return SetVerdict::Conflict; }
+-    if missing > 0 { return if age_seconds >= abandon { SetVerdict::Abandon } else if age_seconds >= wait { SetVerdict::Escalate } else { SetVerdict::Wait }; }
++    if missing > 0 { return if age_seconds >= stalled { SetVerdict::Stalled } else if age_seconds >= wait { SetVerdict::Escalate } else { SetVerdict::Wait }; }
+     if vetoed { SetVerdict::Veto } else { SetVerdict::Apply }
+ }
+ 
+@@ -510,8 +509,6 @@ pub fn set_verdict(size: u64, missing: u64, conflicts: u64, superseded: u64, for
+ pub fn set_plan(files: &[(String, u64)], min_members: usize, max_members: usize, max_bytes: u64) -> (Vec<Vec<String>>, Vec<String>) {
+     let (mut odd, mut members): (Vec<String>, Vec<(String, u64)>) = (Vec::new(), Vec::new());
+     for (path, bytes) in files { if path.starts_with(".git/") || path.starts_with(".cache/") || *bytes > max_bytes { odd.push(path.clone()); } else { members.push((path.clone(), *bytes)); } }
+-    if members.len() > max_members { let mut all: Vec<String> = files.iter().map(|(path, _)| path.clone()).collect(); all.sort(); return (Vec::new(), all); }
+-    members.sort();
+     let mut chunks: Vec<Vec<String>> = vec![Vec::new()];
+     let mut used = 0u64;
+     for (path, bytes) in members {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
+index 5ba064f..14ba61d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
+@@ -369,15 +369,14 @@ def guard(c):
+     return "set-back" if c["staleTree"] else "diverged"
+ def gate(c):
+     check(c["missing"]+c["ready"]+c["conflicts"]+c["superseded"]+c["foreign"]==c["size"],"set sum: "+c["name"])
+-    if c["size"]-c["superseded"]-c["foreign"]<=0 or c["hlcAgeSeconds"]>POLICY["horizonSeconds"]: return "release"
++    if c["size"]-c["superseded"]-c["foreign"]<=0: return "release"
+     if c["conflicts"]: return "conflict"
+-    if c["missing"]: return "abandon" if c["ageSeconds"]>=POLICY["abandonSeconds"] else "escalate" if c["ageSeconds"]>=POLICY["waitSeconds"] else "wait"
++    if c["missing"]: return "stalled" if c["ageSeconds"]>=POLICY["stalledSeconds"] else "escalate" if c["ageSeconds"]>=POLICY["waitSeconds"] else "wait"
+     return "veto" if c["vetoed"] else "apply"
+ def plan(c):
+     members,odd=[],[]
+     for f in c["files"]: (odd if f["path"].startswith((".git/",".cache/")) or f["bytes"]>POLICY["maxBytes"] else members).append(f)
+-    if len(members)>POLICY["maxMembers"]: return [],sorted(f["path"] for f in c["files"])
+-    members.sort(key=lambda f:f["path"]);chunks=[[]];used=0
++    chunks=[[]];used=0
+     for f in members:
+         if chunks[-1] and (len(chunks[-1])==POLICY["maxMembers"] or used+f["bytes"]>POLICY["maxBytes"]): chunks.append([]);used=0
+         chunks[-1].append(f);used+=f["bytes"]
+@@ -397,6 +396,11 @@ for case in FIXTURE["unpublishedEdits"]: check(unpublished_edit_verdict(case["lo
+ for case in FIXTURE["lineageRelations"]: check(relation(case)==case["relation"],"lineage relation: "+case["name"])
+ for case in FIXTURE["baseGuards"]: check(guard(case)==case["verdict"],"base guard: "+case["name"])
+ for case in FIXTURE["setVerdicts"]: check(gate(case)==case["verdict"],"set verdict: "+case["name"])
++POLICY,limits=SCHEMA["definitions"]["SetPolicy"]["const"],POLICY
++for case in FIXTURE["setWindows"]:
++    got=plan({"files":[{"path":"f%05d"%i,"bytes":1} for i in range(case["files"])]})
++    check([len(k) for k in got[0]]==case["sets"] and len(got[1])==case["unmarked"],"set window: %d"%case["files"])
++POLICY=limits
+ for case in FIXTURE["setPlans"]: check(list(plan(case))==[case["sets"],case["unmarked"]],"set plan: "+case["name"])
+ for case in FIXTURE["rebaselineEdits"]:
+     marker,mtime,row,head=case["markerAtMs"],case["mtimeMs"],case["applied"],case["headHlc"]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
+index 4a79543..cdec609 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
+@@ -500,14 +500,17 @@ for(const row of fixture.setVerdicts)test(`set verdict vector: ${row.name}`,()=>
+  expect(setVerdictV1(row,fixture.setLimits)).toBe(row.verdict as never);
+ });
+ 
++for(const row of fixture.setWindows)test(`set window of ${row.files} files`,()=>{
++ const plan=setPlanV1(Array.from({length:row.files},(_,index)=>({path:`f${String(index).padStart(5,"0")}`,bytes:1})));
++ expect(plan.sets.map(set=>set.length)).toEqual(row.sets);expect(plan.unmarked.length).toBe(row.unmarked);
++});
+ for(const row of fixture.setPlans)test(`set plan vector: ${row.name}`,()=>{
+  expect(setPlanV1(row.files,fixture.setLimits)).toEqual({sets:row.sets,unmarked:row.unmarked});
+ });
+ 
+ test("the change set policy of the schema is the one the vectors are written for, but for the plan limits",()=>{
+  expect(SET_POLICY_V1.waitSeconds).toBe(fixture.setLimits.waitSeconds);
+- expect(SET_POLICY_V1.abandonSeconds).toBe(fixture.setLimits.abandonSeconds);
+- expect(SET_POLICY_V1.horizonSeconds).toBe(fixture.setLimits.horizonSeconds);
++ expect(SET_POLICY_V1.stalledSeconds).toBe(fixture.setLimits.stalledSeconds);
+  expect(SET_POLICY_V1.minMembers).toBe(fixture.setLimits.minMembers);
+ });
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+index 0a4445a..4462370 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+@@ -338,10 +338,17 @@ fn rings_and_jumps_follow_the_shared_vectors() {
+     let number = |key: &str| limits[key].as_u64().unwrap();
+     for row in fixture()["setVerdicts"].as_array().unwrap() {
+         let count = |key: &str| row[key].as_u64().unwrap();
+-        let got = set_verdict(count("size"), count("missing"), count("conflicts"), count("superseded"), count("foreign"), count("ageSeconds"), count("hlcAgeSeconds"), row["vetoed"].as_bool().unwrap(), number("waitSeconds"), number("abandonSeconds"), number("horizonSeconds"));
+-        let word = match got { SetVerdict::Release => "release", SetVerdict::Conflict => "conflict", SetVerdict::Wait => "wait", SetVerdict::Escalate => "escalate", SetVerdict::Abandon => "abandon", SetVerdict::Veto => "veto", SetVerdict::Apply => "apply" };
++        let got = set_verdict(count("size"), count("missing"), count("conflicts"), count("superseded"), count("foreign"), count("ageSeconds"), row["vetoed"].as_bool().unwrap(), number("waitSeconds"), number("stalledSeconds"));
++        let word = match got { SetVerdict::Release => "release", SetVerdict::Conflict => "conflict", SetVerdict::Wait => "wait", SetVerdict::Escalate => "escalate", SetVerdict::Stalled => "stalled", SetVerdict::Veto => "veto", SetVerdict::Apply => "apply" };
+         assert_eq!(word, row["verdict"].as_str().unwrap(), "{}", row["name"]);
+     }
++    for row in fixture()["setWindows"].as_array().unwrap() {
++        use semio_framework_replica_tiers::{SET_MAX_BYTES, SET_MAX_MEMBERS, SET_MIN_MEMBERS};
++        let files: Vec<(String, u64)> = (0..row["files"].as_u64().unwrap()).map(|index| (format!("f{index:05}"), 1)).collect();
++        let (sets, unmarked) = set_plan(&files, SET_MIN_MEMBERS, SET_MAX_MEMBERS, SET_MAX_BYTES);
++        assert_eq!(sets.iter().map(|set| set.len() as u64).collect::<Vec<_>>(), row["sets"].as_array().unwrap().iter().map(|size| size.as_u64().unwrap()).collect::<Vec<_>>());
++        assert_eq!(unmarked.len() as u64, row["unmarked"].as_u64().unwrap());
++    }
+     for row in fixture()["setPlans"].as_array().unwrap() {
+         let files: Vec<(String, u64)> = row["files"].as_array().unwrap().iter().map(|file| (file["path"].as_str().unwrap().to_owned(), file["bytes"].as_u64().unwrap())).collect();
+         let (sets, unmarked) = set_plan(&files, number("minMembers") as usize, number("maxMembers") as usize, number("maxBytes"));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
+index 3959eda..dc0fa61 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
+@@ -5266,7 +5266,6 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "apply"
+   },
+@@ -5279,7 +5278,6 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "wait"
+   },
+@@ -5292,12 +5290,11 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 60,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "escalate"
+   },
+   {
+-   "name": "a member is missing below the abandon bound",
++   "name": "a member is missing below the stalled bound",
+    "size": 3,
+    "missing": 1,
+    "ready": 2,
+@@ -5305,12 +5302,11 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 299,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "escalate"
+   },
+   {
+-   "name": "a member is missing at the abandon bound",
++   "name": "a member is missing at the stalled bound",
+    "size": 3,
+    "missing": 1,
+    "ready": 2,
+@@ -5318,9 +5314,8 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 300,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+-   "verdict": "abandon"
++   "verdict": "stalled"
+   },
+   {
+    "name": "a conflict holds the whole set",
+@@ -5331,7 +5326,6 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "conflict"
+   },
+@@ -5344,7 +5338,6 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 3600,
+-   "hlcAgeSeconds": 100,
+    "vetoed": false,
+    "verdict": "conflict"
+   },
+@@ -5357,7 +5350,6 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "conflict"
+   },
+@@ -5370,7 +5362,6 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": true,
+    "verdict": "veto"
+   },
+@@ -5383,7 +5374,6 @@
+    "superseded": 0,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": true,
+    "verdict": "wait"
+   },
+@@ -5396,7 +5386,6 @@
+    "superseded": 1,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "apply"
+   },
+@@ -5409,7 +5398,6 @@
+    "superseded": 0,
+    "foreign": 1,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "apply"
+   },
+@@ -5422,35 +5410,20 @@
+    "superseded": 2,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "release"
+   },
+   {
+-   "name": "a set older than the horizon is not gated",
++   "name": "an hour of missing members never releases a set",
+    "size": 3,
+    "missing": 2,
+    "ready": 1,
+    "conflicts": 0,
+    "superseded": 0,
+    "foreign": 0,
+-   "ageSeconds": 0,
+-   "hlcAgeSeconds": 901,
++   "ageSeconds": 3600,
+    "vetoed": false,
+-   "verdict": "release"
+-  },
+-  {
+-   "name": "a set at the horizon is still gated",
+-   "size": 3,
+-   "missing": 1,
+-   "ready": 2,
+-   "conflicts": 0,
+-   "superseded": 0,
+-   "foreign": 0,
+-   "ageSeconds": 0,
+-   "hlcAgeSeconds": 900,
+-   "vetoed": false,
+-   "verdict": "wait"
++   "verdict": "stalled"
+   },
+   {
+    "name": "a superseded member is not missing",
+@@ -5461,11 +5434,14 @@
+    "superseded": 1,
+    "foreign": 0,
+    "ageSeconds": 0,
+-   "hlcAgeSeconds": 0,
+    "vetoed": false,
+    "verdict": "apply"
+   }
+  ],
++ "setWindows": [
++  { "files": 257, "sets": [256], "unmarked": 1 },
++  { "files": 5000, "sets": [256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 136], "unmarked": 0 }
++ ],
+  "setPlans": [
+   {
+    "name": "one file is never a set",
+@@ -5492,12 +5468,7 @@
+      "bytes": 10
+     }
+    ],
+-   "sets": [
+-    [
+-     "a.ts",
+-     "b.ts"
+-    ]
+-   ],
++   "sets": [["b.ts", "a.ts"]],
+    "unmarked": []
+   },
+   {
+@@ -5532,7 +5503,7 @@
+    ]
+   },
+   {
+-   "name": "a window over maxMembers members is a bulk import and stays unmarked",
++   "name": "a window over maxMembers members becomes consecutive sets",
+    "files": [
+     {
+      "path": "f5",
+@@ -5559,15 +5530,8 @@
+      "bytes": 1
+     }
+    ],
+-   "sets": [],
+-   "unmarked": [
+-    "f1",
+-    "f2",
+-    "f3",
+-    "f4",
+-    "f5",
+-    "f6"
+-   ]
++   "sets": [["f5", "f3", "f1", "f2"], ["f4", "f6"]],
++   "unmarked": []
+   },
+   {
+    "name": "a window of exactly maxMembers members is one set",
+@@ -5660,8 +5624,7 @@
+  ],
+  "setLimits": {
+   "waitSeconds": 60,
+-  "abandonSeconds": 300,
+-  "horizonSeconds": 900,
++  "stalledSeconds": 300,
+   "minMembers": 2,
+   "maxMembers": 4,
+   "maxBytes": 100
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
+index b264d03..18d417a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
+@@ -171,6 +171,7 @@
+         "recentDirectories",
+         "baseGuards",
+         "setPlans",
++        "setWindows",
+         "lineageRelations",
+         "setLimits",
+         "setVerdicts",
+@@ -388,6 +389,19 @@
+             "$ref": "#/definitions/SetVerdictCase"
+           }
+         },
++        "setWindows": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": ["files", "sets", "unmarked"],
++            "properties": {
++              "files": { "type": "integer", "minimum": 1 },
++              "sets": { "type": "array", "items": { "type": "integer" } },
++              "unmarked": { "type": "integer", "minimum": 0 }
++            }
++          }
++        },
+         "setPlans": {
+           "type": "array",
+           "items": {
+@@ -1038,14 +1052,13 @@
+       }
+     },
+     "SetVerdictCase": {
+-      "description": "EN: what a receiver does with one change set: `size` = `missing` + `ready` + `conflicts` + `superseded` + `foreign`; `ageSeconds` since first sight, `hlcAgeSeconds` since the set was published. `release` (nothing live left or older than the horizon: not gated), `conflict` (any member conflicts: the whole set is held), `wait`, `escalate`, `abandon` (a member is missing, by age), `veto` (the gate refuses), `apply`. DE: was ein Empfänger mit einem Änderungspaket tut; `release` (nichts Lebendiges übrig oder älter als der Horizont: nicht geschleust), `conflict` (ein Mitglied im Konflikt: das ganze Paket wird gehalten), `wait`, `escalate`, `abandon` (ein Mitglied fehlt, nach Alter), `veto` (das Gate lehnt ab), `apply`.",
++      "description": "EN: what a receiver does with one change set: `size` = `missing` + `ready` + `conflicts` + `superseded` + `foreign`; `ageSeconds` since first sight. `release` (nothing live left), `conflict` (any member conflicts: the whole set is held), `wait`, `escalate`, `stalled` (a member is overdue: held and shown in status until it arrives or the gate record says pass), `veto`, `apply`. No age releases a set. DE: was ein Empfänger mit einem Änderungspaket tut; `release` (nichts Lebendiges übrig), `conflict` (ein Mitglied im Konflikt: das ganze Paket wird gehalten), `wait`, `escalate`, `stalled` (ein Mitglied ist überfällig: gehalten und im Status angezeigt, bis es ankommt oder der Gate-Eintrag pass sagt), `veto`, `apply`. Kein Alter gibt ein Paket frei.",
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+         "ageSeconds",
+         "conflicts",
+         "foreign",
+-        "hlcAgeSeconds",
+         "missing",
+         "name",
+         "ready",
+@@ -1086,10 +1099,6 @@
+           "type": "integer",
+           "minimum": 0
+         },
+-        "hlcAgeSeconds": {
+-          "type": "integer",
+-          "minimum": 0
+-        },
+         "vetoed": {
+           "type": "boolean"
+         },
+@@ -1099,7 +1108,7 @@
+             "conflict",
+             "wait",
+             "escalate",
+-            "abandon",
++            "stalled",
+             "veto",
+             "apply"
+           ]
+@@ -1107,7 +1116,7 @@
+       }
+     },
+     "SetPlanCase": {
+-      "description": "EN: the grouping of the files saved in one quiet window into change sets: members in path order, split at `maxBytes`; a window of more than `maxMembers` members is a bulk import and stays unmarked as a whole; `.git/` and `.cache/` paths, files above `maxBytes` and chunks below `minMembers` stay unmarked. DE: die Gruppierung der in einem ruhigen Fenster gespeicherten Dateien in Änderungspakete: Mitglieder in Pfadreihenfolge, geteilt bei `maxBytes`; ein Fenster mit mehr als `maxMembers` Mitgliedern ist ein Massenimport und bleibt als Ganzes unmarkiert; `.git/`- und `.cache/`-Pfade, Dateien über `maxBytes` und Gruppen unter `minMembers` bleiben unmarkiert.",
++      "description": "EN: the grouping of one publication into change sets: members in the order given, split at `maxMembers` and `maxBytes` into consecutive sets; `.git/` and `.cache/` paths, files above `maxBytes` and chunks below `minMembers` stay unmarked. DE: die Gruppierung einer Veröffentlichung in Änderungspakete: Mitglieder in der gegebenen Reihenfolge, bei `maxMembers` und `maxBytes` in aufeinanderfolgende Pakete geteilt; `.git/`- und `.cache/`-Pfade, Dateien über `maxBytes` und Teile unter `minMembers` bleiben unmarkiert.",
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+@@ -1215,8 +1224,7 @@
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+-        "abandonSeconds",
+-        "horizonSeconds",
++        "stalledSeconds",
+         "maxBytes",
+         "maxMembers",
+         "minMembers",
+@@ -1227,11 +1235,7 @@
+           "type": "integer",
+           "minimum": 0
+         },
+-        "abandonSeconds": {
+-          "type": "integer",
+-          "minimum": 0
+-        },
+-        "horizonSeconds": {
++        "stalledSeconds": {
+           "type": "integer",
+           "minimum": 0
+         },
+@@ -1250,11 +1254,10 @@
+       }
+     },
+     "SetPolicy": {
+-      "description": "EN: the change set policy: seconds to wait for missing members before escalating, seconds after which an incomplete set is abandoned, the age (by the hlc of the set) beyond which a set is not gated, the least and most members of a set and the most bytes. DE: die Regeln der Änderungspakete: Wartesekunden vor der Eskalation, Sekunden bis zum Aufgeben, Alter (nach dem hlc), ab dem nicht geschleust wird, kleinste und größte Mitgliederzahl, größte Bytezahl.",
++      "description": "EN: the change set policy: seconds to wait for missing members before escalating, seconds after which an incomplete set counts as stalled, the least and most members of a set and the most bytes; a larger publication is several consecutive sets, and a receiver applies nothing of an origin that is newer than its oldest incomplete set. DE: die Regeln der Änderungspakete: Wartesekunden vor der Eskalation, Sekunden, ab denen ein unvollständiges Paket als festgefahren gilt, kleinste und größte Mitgliederzahl, größte Bytezahl; eine größere Veröffentlichung sind mehrere aufeinanderfolgende Pakete, und ein Empfänger wendet von einem Ursprung nichts an, das neuer als dessen ältestes unvollständiges Paket ist.",
+       "const": {
+         "waitSeconds": 60,
+-        "abandonSeconds": 300,
+-        "horizonSeconds": 900,
++        "stalledSeconds": 300,
+         "minMembers": 2,
+         "maxMembers": 256,
+         "maxBytes": 67108864
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+index 56ae48c..bf4f5f5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -198,6 +198,7 @@ function showStatus(report:StatusReportV1,say:(key:string,variables?:Variables)=
+  }
+  say("status.queue",{files:report.files,incoming:report.queue.incoming,outgoing:report.queue.outgoing??"?",lost:report.lost});
+  if(report.refused!==null&&report.refused>0)say("status.refused",{refused:report.refused});
++ if(report.stalled!==undefined)say("status.sets.stalled",{count:report.stalled.length,sets:report.stalled.slice(0,3).map(set=>`${set.id} ${set.seen}/${set.size}`).join(", ")});
+  if(report.pending!==undefined){
+   const {count,sinceMs,history,paths}=report.pending;
+   say(pendingTextV1(report.pending,Date.now()),{count,seconds:Math.max(0,Math.floor((Date.now()-sinceMs)/1000)),done:history.done,total:history.total,paths:paths.slice(0,3).join(", ")});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 6e053d5..76a60bc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -4705,7 +4705,7 @@ fn mark_set(store: &Path, origin: &str, size: u64) -> String {
+ }
+ 
+ #[test]
+-fn the_members_of_a_change_set_land_together_and_a_set_with_a_missing_member_waits_then_is_abandoned() {
++fn the_members_of_a_change_set_land_together_and_a_set_with_a_missing_member_is_held_with_everything_newer_until_released() {
+     let (store, time) = faulty_world();
+     let mut a = Replica::open(timed("a", &store, &time)).unwrap();
+     put(&a.settings.worktree, "s/one.txt", "one", 1_700_000_000);
+@@ -4715,9 +4715,18 @@ fn the_members_of_a_change_set_land_together_and_a_set_with_a_missing_member_wai
+     let mut b = Replica::open(timed("b", &store, &time)).unwrap();
+     for _ in 0..3 { b.follow_once().unwrap(); }
+     assert!(!b.settings.worktree.join("s").join("one.txt").exists() && !b.settings.worktree.join("s").join("two.txt").exists(), "a set with a missing member applies none of its files");
+-    time.set(time.get() + 301_000);
++    put(&a.settings.worktree, "s/later.txt", "later", 1_700_000_000);
++    a.publish_all().unwrap();
++    time.set(time.get() + 3_600_000);
+     for _ in 0..3 { b.follow_once().unwrap(); }
+-    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("one.txt")).unwrap(), "one", "an abandoned set {id} applies file by file");
++    assert!(["one", "two", "later"].iter().all(|name| !b.settings.worktree.join("s").join(format!("{name}.txt")).exists()), "no age releases the set {id}, and nothing newer of its origin passes it");
++    let record = b.settings.worktree.join(".cache").join("f").join("gates").join("sets");
++    assert!(fs::read_to_string(b.settings.worktree.join(".cache").join("f").join("sets-stalled.json")).unwrap().contains(&id), "status names the stalled set");
++    fs::create_dir_all(&record).unwrap();
++    fs::write(record.join(format!("{id}.json")), serde_json::json!({"version": 1, "id": id, "verdict": "pass", "reason": "test", "atMs": 1}).to_string()).unwrap();
++    for _ in 0..3 { b.follow_once().unwrap(); }
++    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("one.txt")).unwrap(), "one", "a released set applies file by file");
++    assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("later.txt")).unwrap(), "later");
+     assert_eq!(fs::read_to_string(b.settings.worktree.join("s").join("two.txt")).unwrap(), "two");
+ }
+ 
+@@ -6873,3 +6882,22 @@ fn no_prefix_of_the_journal_holds_an_importer_without_its_module() {
+         assert!(module < importer && importer < old, "{index}: {module} {importer} {old}");
+     }
+ }
++
++/// 🧱️ A publication larger than one set: while a blob of its first part is missing no later file lands, and then all of them do.
++#[test]
++fn a_publication_of_257_files_keeps_its_order_across_sets() {
++    let (store, time) = faulty_world();
++    let sa = timed("a", &store, &time);
++    for index in 0..257 { put(&sa.worktree, &format!("bulk/{index:03}.txt"), &format!("content {index}"), 1_700_000_000); }
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    let blob = semio_framework_replica_journal::blob::blob_path(&store, &semio_framework_hash::sha256_hex(b"content 0")).unwrap();
++    let kept = fs::read(&blob).unwrap();
++    fs::remove_file(&blob).unwrap();
++    let mut b = Replica::open(timed("b", &store, &time)).unwrap();
++    for _ in 0..3 { b.follow_once().unwrap(); }
++    assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("bulk/")).count(), 0);
++    fs::write(&blob, kept).unwrap();
++    for _ in 0..6 { time.set(time.get() + 1_000); b.follow_once().unwrap(); }
++    assert_eq!(b.shared_tree().keys().filter(|path| path.starts_with("bulk/")).count(), 257);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+index 505d997..794f578 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -681,6 +681,10 @@
+       "en": "Not shared: {path} begins like a private key and stays on this machine. Move it out of the checkout or delete it.",
+       "de": "Nicht geteilt: {path} beginnt wie ein privater Schlüssel und bleibt auf dieser Maschine. Aus dem Checkout verschieben oder löschen."
+     },
++    "status.sets.stalled": {
++      "en": "{count} change sets of other machines are incomplete and held ({sets}); nothing newer from those machines is applied. A file .cache/f/gates/sets/<id>.json with the verdict pass releases one.",
++      "de": "{count} Änderungspakete anderer Rechner sind unvollständig und werden gehalten ({sets}); nichts Neueres von diesen Rechnern wird angewendet. Eine Datei .cache/f/gates/sets/<id>.json mit dem Urteil pass gibt eines frei."
++    },
+     "status.pending": {
+       "en": "Not sent yet: {count} files, the oldest for {seconds} s ({paths}); history read {done}/{total}. Changed files wait with them.",
+       "de": "Noch nicht gesendet: {count} Dateien, die älteste seit {seconds} s ({paths}); Geschichte gelesen {done}/{total}. Geänderte Dateien warten mit."
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
+index f72089f..c708083 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
+@@ -5,7 +5,7 @@ use super::{Known, absolute, holds, learn, note_echo, wall, fault, holds_publish
+ use semio_framework_replica_boundary::hash::hash_file;
+ use semio_framework_replica_engine_sets::{commit_set, gate_record, Condition, File, Member, State};
+ use semio_framework_replica_journal::blob::blob_path;
+-use semio_framework_replica_tiers::{base_guard_verdict, BaseGuard, Relation, SetVerdict, SET_HORIZON_SECONDS};
++use semio_framework_replica_tiers::{base_guard_verdict, BaseGuard, Relation, SetVerdict};
+ use std::{collections::{BTreeSet, HashSet}, fs};
+ 
+ /// 🧳️ What the gate decided for one turn: the members it committed (path, hlc, sha256) and the paths that must wait out of the ordinary apply.
+@@ -40,6 +40,12 @@ fn state_of(replica: &mut impl Follower, member: &Member, left: &HashSet<String>
+     }
+ }
+ 
++/// 🧭️ Whether an incomplete set of the origin of `hlc` is older than it: nothing of that origin newer than that set is applied.
++fn behind_open(open: &BTreeSet<String>, hlc: &str) -> bool {
++    let origin = |at: &str| at.splitn(3, '-').nth(2).map(str::to_owned);
++    open.iter().any(|id| id.as_str() < hlc && origin(id) == origin(hlc))
++}
++
+ /// 🚦️ Gates the queued paths of one follow turn: a set whose members are all ready is committed with one atomic swap, a set that waits, is vetoed or fails to commit keeps its members out of the ordinary apply, a conflicting member leaves the set (a `conflict-detected` event of reason `set`) and is applied like any other path. A set whose first event is older than the horizon is released without a look at the disk (its verdict never depends on the members). A bounded turn spends at most half of its slice on the gate and commits as many sets as fit into it (a set is judged with a disk hash per member, so judging them all each turn and committing one made the cost of a backlog of sets quadratic: 430 open sets kept the workers 100 to 450 seconds in one turn); the sets not reached keep their members out of the ordinary apply for this turn without touching the disk, and the next turn continues behind the last judged set (`Sets::cursor`), so no set starves behind a waiting one.
+ /// 🛟️ The first ready set of a turn always lands, whatever the slice and the latency of the store are (the half slice only limits how many further sets are judged): a judgement that is thrown away because the slice ran out would repeat every turn until the horizon released the set (g1-server set 1797784891757, 38 members, 2026-12-20: m11, m12 and m16 applied nothing for 15 minutes); a stop request still ends the judgement between two members, and blobs are read once and verified in memory.
+ /// @see ../../⚙️engine/🧪️tests/🧫️fixtures/⏱️set-stall.json
+@@ -57,15 +63,15 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
+         if let Some(id) = replica.sets().set_of(&entry.hlc) { ids.insert(id.to_owned()); }
+     }
+     let after = replica.sets().cursor().map(str::to_owned);
++    let mut open = ids.clone();
+     let (behind, rest): (Vec<String>, Vec<String>) = ids.into_iter().partition(|id| after.as_deref().is_some_and(|cursor| id.as_str() > cursor));
+     let order: Vec<String> = behind.into_iter().chain(rest).collect();
+     let mut reached = order.len();
+     for (index, id) in order.iter().enumerate() {
+         if index > 0 && spent() { reached = index; break; }
+         let id = id.clone();
+-        let hlc_ms = semio_framework_replica_journal::hlc::parse_hlc(&id).map_or(0, |at| at.ms);
+-        if now.saturating_sub(hlc_ms) / 1000 > SET_HORIZON_SECONDS { replica.sets_mut().drop_set(&id); continue; }
+-        let Some((_, members)) = replica.sets().find(&id) else { continue };
++        let Some((_, members)) = replica.sets().find(&id) else { open.remove(&id); continue };
++        if behind_open(&open, &id) { replica.sets_mut().mark(&id, Some(Condition::Waiting)); turn.held.extend(members.into_iter().map(|member| member.path)); continue; }
+         let mut left: HashSet<String> = HashSet::new();
+         let mut states: Vec<(Member, State)> = Vec::new();
+         let mut aborted = false;
+@@ -84,10 +90,12 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
+         if aborted { replica.sets_mut().mark(&id, Some(Condition::Held)); for member in &members { turn.held.insert(member.path.clone()); } continue; }
+         let record = gate_record(&replica.settings().worktree, &id, false);
+         let lookup = |wanted: &Member| states.iter().find(|(member, _)| member.hlc == wanted.hlc).map_or(State::Missing, |(_, state)| *state);
+-        let verdict = replica.sets().verdict(&id, lookup, record == "veto", now, hlc_ms);
++        let verdict = replica.sets().verdict(&id, lookup, record == "veto", now);
+         let Some(verdict) = verdict else { continue };
+         match verdict {
+-            SetVerdict::Release | SetVerdict::Abandon => { replica.sets_mut().drop_set(&id); continue; }
++            SetVerdict::Release => { replica.sets_mut().drop_set(&id); open.remove(&id); continue; }
++            SetVerdict::Stalled if record == "pass" => { replica.sets_mut().drop_set(&id); open.remove(&id); continue; }
++            SetVerdict::Stalled => { replica.sets_mut().mark(&id, Some(Condition::Stalled)); turn.held.extend(states.iter().filter(|(_, state)| *state != State::Foreign).map(|(member, _)| member.path.clone())); continue; }
+             SetVerdict::Wait | SetVerdict::Escalate => { replica.sets_mut().mark(&id, Some(Condition::Waiting)); for (member, state) in &states { if *state != State::Foreign { turn.held.insert(member.path.clone()); } } continue; }
+             SetVerdict::Apply if !(budget.stop)() && spare && (turn.committed.is_empty() || !spent()) => {}
+             _ => { replica.sets_mut().mark(&id, Some(Condition::Held)); for (member, state) in &states { if *state != State::Foreign { turn.held.insert(member.path.clone()); } } continue; }
+@@ -126,6 +134,7 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
+             turn.committed.push((member.path.clone(), member.hlc.clone(), sha));
+         }
+         replica.sets_mut().drop_set(&id);
++        open.remove(&id);
+     }
+     for id in &order[reached..] {
+         let Some((_, members)) = replica.sets().find(id) else { continue };
+@@ -133,5 +142,10 @@ pub fn gate_sets(replica: &mut impl Follower, queue: &std::collections::VecDeque
+     }
+     let judged = if reached < order.len() { Some(order[reached - 1].clone()) } else { None };
+     replica.sets_mut().set_cursor(judged);
++    for path in queue {
++        if replica.manifest().get(path).is_some_and(|entry| replica.sets().set_of(&entry.hlc).is_none() && behind_open(&open, &entry.hlc)) { turn.held.insert(path.clone()); }
++    }
++    let (stalled, file) = (replica.sets().stalled(), replica.settings().worktree.join(".cache").join("f").join("sets-stalled.json"));
++    if stalled.is_empty() { let _ = fs::remove_file(file); } else { let _ = fs::create_dir_all(replica.settings().worktree.join(".cache").join("f")).and_then(|()| fs::write(file, serde_json::json!({"version": 1, "sets": stalled}).to_string())); }
+     turn
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
+index d6549c6..0a33e35 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets.ts
+@@ -50,13 +50,12 @@ test("the table judges a set by its members, its age and its conflicts",()=>{
+  const sets=new ChangeSetsV1(),at=(seconds:number)=>1_000_000+seconds*1000;
+  for(const [index,path] of ["a","b"].entries())sets.note("h1",3,{path,hlc:`h${index}`,sha256:"x"},at(0));
+  const all=(state:"ready"|"conflict"|"missing")=>()=>state;
+- expect(sets.verdict("h1",all("ready"),false,at(10),at(0))).toBe("wait");
+- expect(sets.verdict("h1",all("ready"),false,at(70),at(0))).toBe("escalate");
+- expect(sets.verdict("h1",all("ready"),false,at(300),at(0))).toBe("abandon");
++ expect(sets.verdict("h1",all("ready"),false,at(10))).toBe("wait");
++ expect(sets.verdict("h1",all("ready"),false,at(70))).toBe("escalate");
++ expect(sets.verdict("h1",all("ready"),false,at(300))).toBe("stalled");
+  sets.note("h1",3,{path:"c",hlc:"h2",sha256:"x"},at(1));
+- expect(sets.verdict("h1",all("ready"),false,at(2),at(0))).toBe("apply");
+- expect(sets.verdict("h1",all("ready"),true,at(2),at(0))).toBe("veto");
+- expect(sets.verdict("h1",member=>member.path==="b"?"conflict":"ready",false,at(900),at(0))).toBe("conflict");
+- expect(sets.verdict("h1",all("ready"),false,at(2000),at(0))).toBe("release");
+- expect(sets.verdict("unknown",all("ready"),false,at(0),at(0))).toBeUndefined();
++ expect(sets.verdict("h1",all("ready"),false,at(2))).toBe("apply");
++ expect(sets.verdict("h1",all("ready"),true,at(2))).toBe("veto");
++ expect(sets.verdict("h1",member=>member.path==="b"?"conflict":"ready",false,at(900))).toBe("conflict");
++ expect(sets.verdict("unknown",all("ready"),false,at(0))).toBeUndefined();
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+index b428bcf..8eabbca 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧮️operations/🟦️.ts
+@@ -495,6 +495,12 @@ export function pendingTextV1(pending:NonNullable<StatusReportV1["pending"]>,now
+  return pending.history.failed||pending.history.missing&&now-pending.sinceMs>=BLIND_PUT_POLICY_V1.heldSetMilliseconds?"status.pending.failed":"status.pending";
+ }
+ 
++/** 🚧️ The incomplete change sets of other machines that hold their newer changes back (`.cache/f/sets-stalled.json`); absent when there are none. */
++async function readStalledSets(worktree:string):Promise<Readonly<{stalled?:readonly Readonly<{id:string;size:number;seen:number}>[]}>>{
++ try{return {stalled:JSON.parse(await readFile(join(worktree,".cache","f","sets-stalled.json"),"utf8")).sets};}
++ catch{return {};}
++}
++
+ /** 📮️ The paths the publisher is still deciding on (`.cache/f/publish-pending.json`); absent when there are none. */
+ async function readPendingRecord(worktree:string):Promise<Readonly<{pending?:NonNullable<StatusReportV1["pending"]>}>>{
+  try{const {version:_,...pending}=JSON.parse(await readFile(join(worktree,".cache","f","publish-pending.json"),"utf8"));return {pending};}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
+index 2a1bea7..11665b5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
+@@ -1,6 +1,6 @@
+-import {existsSync,readFileSync} from "node:fs";
++import {existsSync,mkdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+ import {join} from "node:path";
+-import {blobPathV1,parseHlcV1} from "../../../📒️journal/🟦️.ts";
++import {blobPathV1} from "../../../📒️journal/🟦️.ts";
+ import {hashFileV1} from "../../../🚧️boundary/🟦️.ts";
+ import {baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,type EchoRecordV1} from "../../../🎣️tiers/🟦️.ts";
+ import {ChangeSetsV1,commitSetV1,type SetFileV1,type SetMemberStateV1,type SetMemberV1} from "../🟦️.ts";
+@@ -77,11 +77,11 @@ export function gateRecordV1(replica:ReplicaV1,id:string,required=false):"pass"|
+ const landed=new WeakMap<ReplicaV1,number>(),conditions=new WeakMap<ReplicaV1,Map<string,SetConditionV1>>();
+ 
+ /** 📊️ Where an open change set stands (schema `SetCounts`): `waiting` for a missing member, `staging` while its blobs are verified and committed, `held` by a veto, a deferral, a short volume or a failed commit. */
+-export type SetConditionV1="waiting"|"staging"|"held";
++export type SetConditionV1="waiting"|"staging"|"held"|"stalled";
+ 
+ /** 📊️ The change sets of a replica by condition (daemon progress): `open` counts every set not yet applied or released, each of `waiting`, `staging` and `held` counts the open sets in that condition; an open set the gate has not judged yet is in none of them. */
+-export function setCountsV1(replica:ReplicaV1):Readonly<{open:number;waiting:number;staging:number;held:number}>{
+- const ids=setsOf(replica).ids(),held=conditions.get(replica),count={open:ids.length,waiting:0,staging:0,held:0};
++export function setCountsV1(replica:ReplicaV1):Readonly<{open:number;waiting:number;staging:number;held:number;stalled:number}>{
++ const ids=setsOf(replica).ids(),held=conditions.get(replica),count={open:ids.length,waiting:0,staging:0,held:0,stalled:0};
+  for(const id of ids){const each=held?.get(id);if(each!==undefined)count[each]++;}
+  return count;
+ }
+@@ -98,19 +98,23 @@ export function takeSetsAppliedV1(replica:ReplicaV1):number{const count=landed.g
+ export async function gateSetsV1(replica:ReplicaV1,items:number[],signal?:AbortSignal,deferred:"none"|"one"|"all"="none"):Promise<number[]>{
+  const table=setsOf(replica),now=replica.settings.now(),turn=new Set<string>(),pass:number[]=[];
+  for(const id of items){const set=table.setOf(replica.manifest.hlcAt(id));if(set===undefined)pass.push(id);else turn.add(set);}
+- const held=new Set<number>();
++ const held=new Set<number>(),open=new Set(turn);
++ const behindOpen=(hlc:string):boolean=>[...open].some(id=>id<hlc&&originOf(id)===originOf(hlc));
++ const hold=(members:readonly SetMemberV1[]):void=>{for(const member of members){const id=replica.book.find(member.path);if(id!==undefined)held.add(id);}};
+  let landedOne=false;
+- for(const set of turn){
+-  const info=table.find(set);if(info===undefined)continue;
++ for(const set of [...turn].sort()){
++  const info=table.find(set);if(info===undefined){open.delete(set);continue;}
++  if(behindOpen(set)){condition(replica,set,"waiting");hold(info.members);continue;}
+   const states=new Map<string,SetMemberStateV1>();
+   for(const member of info.members){
+    const each=await stateOf(replica,member);
+    if(each==="conflict"){const id=replica.book.find(member.path);if(id!==undefined)pass.push(id);states.set(member.hlc,"foreign");appendConflictEventV1(replica.settings.worktree,{event:"conflict-detected",path:member.path,hlc:member.hlc,sha256:member.sha256??"",base:member.base??null,local:null,reason:"set",held:false,lost:`lost/${member.hlc}/${member.path}`,atMs:now});noteOnce(replica,`set-conflict:${set}:${member.path}`,{event:"set-conflict",id:set,path:member.path,reason:"left-the-set"} as never);}
+    else states.set(member.hlc,each);
+   }
+-  const record=gateRecordV1(replica,set),verdict=table.verdict(set,member=>states.get(member.hlc)??"missing",record==="veto",now,parseHlcV1(set).ms);
++  const record=gateRecordV1(replica,set),verdict=table.verdict(set,member=>states.get(member.hlc)??"missing",record==="veto",now);
+   const members=info.members.filter(member=>states.get(member.hlc)==="ready");
+-  if(verdict==="release"||verdict==="abandon"){condition(replica,set,null);if(verdict==="abandon")noteOnce(replica,`set-abandoned:${set}`,{event:"set-abandoned",origin:set,reason:"missing members"});table.drop(set);continue;}
++  if(verdict==="release"||verdict==="stalled"&&record==="pass"){condition(replica,set,null);table.drop(set);open.delete(set);continue;}
++  if(verdict==="stalled"){condition(replica,set,"stalled");hold(info.members.filter(member=>states.get(member.hlc)!=="foreign"));noteOnce(replica,`set-stalled:${set}`,{event:"set-stalled",origin:set,reason:"missing members"});continue;}
+   if(verdict!=="apply"||deferred==="all"||deferred==="one"&&landedOne){
+    condition(replica,set,verdict==="wait"||verdict==="escalate"?"waiting":"held");
+    for(const member of info.members){const id=replica.book.find(member.path);if(id!==undefined)held.add(id);}
+@@ -135,7 +139,10 @@ export async function gateSetsV1(replica:ReplicaV1,items:number[],signal?:AbortS
+   landedOne=true;landed.set(replica,(landed.get(replica)??0)+members.length);
+   condition(replica,set,null);
+   replica.say({event:"set-applied",origin:set,count:members.length});
+-  table.drop(set);
++  table.drop(set);open.delete(set);
+  }
+- return [...pass,...items.filter(id=>!pass.includes(id)&&!held.has(id))];
++ for(const id of pass){const hlc=replica.manifest.hlcAt(id);if(table.setOf(hlc)===undefined&&behindOpen(hlc))held.add(id);}
++ const stalled=[...open].sort().filter(id=>conditions.get(replica)?.get(id)==="stalled").map(id=>({id,size:table.find(id)!.size,seen:table.find(id)!.members.length})),file=join(replica.settings.worktree,".cache","f","sets-stalled.json");
++ if(stalled.length===0)rmSync(file,{force:true});else{mkdirSync(join(replica.settings.worktree,".cache","f"),{recursive:true});writeFileSync(file,JSON.stringify({version:1,sets:stalled}));}
++ return [...pass.filter(id=>!held.has(id)),...items.filter(id=>!pass.includes(id)&&!held.has(id))];
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
+index ecbfb87..26be82c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🟦️.ts
+@@ -31,13 +31,13 @@ export class ChangeSetsV1{
+  setOf(hlc:string):string|undefined{return this.owners.get(hlc);}
+  /** 🔎️ The set an event belongs to, if it carries a mark. */
+  find(id:string):Readonly<{size:number;members:readonly SetMemberV1[]}>|undefined{const row=this.rows.get(id);return row&&{size:row.size,members:[...row.members.values()]};}
+- /** ⚖️ The verdict on one set: members never seen count as missing. `hlcMs` is the publish time of the set (the hlc of its first member). */
+- verdict(id:string,state:(member:SetMemberV1)=>SetMemberStateV1,vetoed:boolean,nowMs:number,hlcMs:number,policy=SET_POLICY_V1):SetVerdictV1|undefined{
++ /** ⚖️ The verdict on one set: members never seen count as missing. */
++ verdict(id:string,state:(member:SetMemberV1)=>SetMemberStateV1,vetoed:boolean,nowMs:number,policy=SET_POLICY_V1):SetVerdictV1|undefined{
+   const row=this.rows.get(id);
+   if(row===undefined)return undefined;
+   const count={missing:row.size-row.members.size-row.refused.size,conflicts:0,superseded:0,foreign:row.refused.size};
+   for(const member of row.members.values()){const each=state(member);if(each==="missing")count.missing++;else if(each==="conflict")count.conflicts++;else if(each==="superseded")count.superseded++;else if(each==="foreign")count.foreign++;}
+-  return setVerdictV1({size:row.size,...count,ageSeconds:Math.max(0,(nowMs-row.firstMs)/1000),hlcAgeSeconds:Math.max(0,(nowMs-hlcMs)/1000),vetoed},policy);
++  return setVerdictV1({size:row.size,...count,ageSeconds:Math.max(0,(nowMs-row.firstMs)/1000),vetoed},policy);
+  }
+  /** 🧹️ Forgets a set that was applied or released. */
+  ids():string[]{return [...this.rows.keys()];}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+index 23534ca..2f89dd4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧳️ Atomic change sets of a replica: a publisher groups the files of one quiet window under one set mark, a receiver applies all members or none. Twin of `🧳️change-sets/🟦️.ts`.
+ //! @see ../🧳️change-sets/🟦️.ts
+ 
+-use semio_framework_replica_tiers::{set_gate_verdict, set_verdict, SetVerdict, SET_ABANDON_SECONDS, SET_HORIZON_SECONDS, SET_WAIT_SECONDS};
++use semio_framework_replica_tiers::{set_gate_verdict, set_verdict, SetVerdict, SET_STALLED_SECONDS, SET_WAIT_SECONDS};
+ use serde_json::{json, Value};
+ use std::{collections::{BTreeMap, BTreeSet, HashMap}, fs, io::{self, Write}, path::{Path, PathBuf}};
+ 
+@@ -13,13 +13,13 @@ pub struct Member { pub path: String, pub hlc: String, pub sha256: Option<String
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum State { Ready, Missing, Conflict, Superseded, Foreign }
+ 
+-/// 📊️ Where an open change set stands (schema `SetCounts`): waiting for a missing member, staging its blobs for the commit, or held by a veto, a deferral, a short volume or a failed commit.
++/// 📊️ Where an open change set stands (schema `SetCounts`): stalled on an overdue member, waiting for a missing one, staging its blobs for the commit, or held by a veto, a deferral, a short volume or a failed commit.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum Condition { Waiting, Staging, Held }
++pub enum Condition { Waiting, Staging, Held, Stalled }
+ 
+ /// 📊️ The open change sets by condition (daemon progress): an open set the gate has not judged yet is counted in `open` only.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+-pub struct SetCounts { pub open: usize, pub waiting: usize, pub staging: usize, pub held: usize }
++pub struct SetCounts { pub open: usize, pub waiting: usize, pub staging: usize, pub held: usize, pub stalled: usize }
+ 
+ struct Row { size: u64, first_ms: u64, members: BTreeMap<String, Member>, refused: BTreeSet<String> }
+ 
+@@ -49,13 +49,13 @@ impl Sets {
+     pub fn find(&self, id: &str) -> Option<(u64, Vec<Member>)> { self.rows.get(id).map(|row| (row.size, row.members.values().cloned().collect())) }
+ 
+     /// ⚖️ The verdict on one set: members never seen count as missing.
+-    pub fn verdict(&self, id: &str, state: impl Fn(&Member) -> State, vetoed: bool, now_ms: u64, hlc_ms: u64) -> Option<SetVerdict> {
++    pub fn verdict(&self, id: &str, state: impl Fn(&Member) -> State, vetoed: bool, now_ms: u64) -> Option<SetVerdict> {
+         let row = self.rows.get(id)?;
+         let (mut missing, mut conflicts, mut superseded, mut foreign) = (row.size.saturating_sub(row.members.len() as u64 + row.refused.len() as u64), 0, 0, row.refused.len() as u64);
+         for member in row.members.values() {
+             match state(member) { State::Ready => {} State::Missing => missing += 1, State::Conflict => conflicts += 1, State::Superseded => superseded += 1, State::Foreign => foreign += 1 }
+         }
+-        Some(set_verdict(row.size, missing, conflicts, superseded, foreign, now_ms.saturating_sub(row.first_ms) / 1000, now_ms.saturating_sub(hlc_ms) / 1000, vetoed, SET_WAIT_SECONDS, SET_ABANDON_SECONDS, SET_HORIZON_SECONDS))
++        Some(set_verdict(row.size, missing, conflicts, superseded, foreign, now_ms.saturating_sub(row.first_ms) / 1000, vetoed, SET_WAIT_SECONDS, SET_STALLED_SECONDS))
+     }
+ 
+     /// 📊️ Records where an open set stands, or clears it with `None`.
+@@ -66,10 +66,17 @@ impl Sets {
+     /// 📊️ The open sets by condition (twin of `setCountsV1`).
+     pub fn counts(&self) -> SetCounts {
+         let mut counts = SetCounts { open: self.rows.len(), ..SetCounts::default() };
+-        for id in self.rows.keys() { match self.conditions.get(id) { Some(Condition::Waiting) => counts.waiting += 1, Some(Condition::Staging) => counts.staging += 1, Some(Condition::Held) => counts.held += 1, None => {} } }
++        for id in self.rows.keys() { match self.conditions.get(id) { Some(Condition::Waiting) => counts.waiting += 1, Some(Condition::Staging) => counts.staging += 1, Some(Condition::Stalled) => counts.stalled += 1, Some(Condition::Held) => counts.held += 1, None => {} } }
+         counts
+     }
+ 
++    /// 🚧️ The stalled sets with their sizes and the members seen, for `status`.
++    pub fn stalled(&self) -> Vec<Value> {
++        let mut ids: Vec<&String> = self.conditions.iter().filter(|(_, condition)| **condition == Condition::Stalled).map(|(id, _)| id).collect();
++        ids.sort();
++        ids.into_iter().filter_map(|id| self.rows.get(id).map(|row| json!({"id": id, "size": row.size, "seen": row.members.len() + row.refused.len()}))).collect()
++    }
++
+     /// 🔖️ The id of the set the gate judged last when its time share ended a turn: the next turn continues behind it, so every open set is judged in turn and a set that waits cannot starve the ones behind it (`None` when the pass ended).
+     pub fn cursor(&self) -> Option<&str> { self.cursor.as_deref() }
+ 
+@@ -224,16 +231,16 @@ mod tests {
+     fn the_counts_name_each_open_set_once_by_its_condition_and_a_dropped_set_leaves_them() {
+         let mut sets = Sets::default();
+         for (id, size) in [("1-0-a", 2), ("2-0-a", 2), ("3-0-a", 2), ("4-0-a", 2)] { sets.note(id, size, member(&format!("{id}.txt"), id), 0); }
+-        assert_eq!(sets.counts(), SetCounts { open: 4, waiting: 0, staging: 0, held: 0 });
++        assert_eq!(sets.counts(), SetCounts { open: 4, waiting: 0, staging: 0, held: 0, stalled: 0 });
+         sets.mark("1-0-a", Some(Condition::Waiting));
+         sets.mark("2-0-a", Some(Condition::Staging));
+         sets.mark("3-0-a", Some(Condition::Held));
+-        assert_eq!(sets.counts(), SetCounts { open: 4, waiting: 1, staging: 1, held: 1 });
++        assert_eq!(sets.counts(), SetCounts { open: 4, waiting: 1, staging: 1, held: 1, stalled: 0 });
+         sets.mark("2-0-a", Some(Condition::Held));
+-        assert_eq!(sets.counts(), SetCounts { open: 4, waiting: 1, staging: 0, held: 2 });
++        assert_eq!(sets.counts(), SetCounts { open: 4, waiting: 1, staging: 0, held: 2, stalled: 0 });
+         sets.drop_set("3-0-a");
+         sets.mark("1-0-a", None);
+-        assert_eq!(sets.counts(), SetCounts { open: 3, waiting: 0, staging: 0, held: 1 });
++        assert_eq!(sets.counts(), SetCounts { open: 3, waiting: 0, staging: 0, held: 1, stalled: 0 });
+     }
+ 
+     fn file(path: &str, text: &str) -> File { File { path: path.to_owned(), bytes: Some(text.as_bytes().to_vec()), executable: false } }

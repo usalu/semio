@@ -1,0 +1,7 @@
+# Bounded PSD Raw merged-image emission
+
+A completed Raw `PsdCompositeExtentPlan` can transfer into `PsdRawCompositeEmitCursor`, retaining a borrow of the exact document and its validated plane lengths. It emits the Raw compression code and original planes in their existing order, without allocating output. Each turn is bounded by the supplied output slice and byte budget, reports emitted/work/total bytes and stops at the next complete row. Zero budget is inert, cancellation is terminal, and incomplete or non-Raw plans cannot produce the cursor.
+
+The ordinary encoder now consumes this cursor with a reusable 4 KiB stack buffer, calls its existing progress callback once per completed row, and writes the same merged-image layout. RLE and ZIP paths are unchanged. This provides a real bounded producer slice but does not supply a funded owner, output publication, whole-document streaming or paid retirement; the ordinary path still grows its full output vector.
+
+The Rust law reuses the neutral 8/16-bit `composite-encode-planes.txt` fixture with PSD/PSB, 1/3/7-byte budgets, zero budget, output canaries, incomplete and non-Raw refusal, cancellation and actual encoder callback sequences. The independent Python `struct`/`BytesIO` row oracle passed again (`20261230T010957433Z-48145-mzjmp3`). The real first-party codec harness passed all 38 focused laws, including the bounded merged and legacy Raw row tests (receipt `20261230T011026012Z-49644-aa5u8w`).

@@ -1,0 +1,207 @@
+{
+  "cases": [
+    {
+      "name": "horizontal-axial",
+      "dimensions": [
+        10,
+        8,
+        3
+      ],
+      "indices": [
+        1,
+        0,
+        0
+      ],
+      "height": 1.55,
+      "columns": 5,
+      "rows": 3,
+      "samples": [
+        {
+          "x": 0,
+          "y": 0,
+          "value": 1
+        },
+        {
+          "x": 1,
+          "y": 1,
+          "value": 0.7071067811865476
+        },
+        {
+          "x": 2,
+          "y": 1,
+          "value": 0
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "value": -1
+        }
+      ]
+    },
+    {
+      "name": "upper-boundary",
+      "dimensions": [
+        10,
+        8,
+        3
+      ],
+      "indices": [
+        0,
+        0,
+        1
+      ],
+      "height": 3,
+      "columns": 4,
+      "rows": 4,
+      "samples": [
+        {
+          "x": 1,
+          "y": 1,
+          "value": -1
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "value": -1
+        }
+      ]
+    },
+    {
+      "name": "horizontal-node",
+      "dimensions": [
+        10,
+        8,
+        3
+      ],
+      "indices": [
+        0,
+        0,
+        1
+      ],
+      "height": 1.5,
+      "columns": 4,
+      "rows": 4,
+      "samples": [
+        {
+          "x": 0,
+          "y": 0,
+          "value": 0
+        },
+        {
+          "x": 3,
+          "y": 3,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "tangential",
+      "dimensions": [
+        7,
+        5,
+        3
+      ],
+      "indices": [
+        1,
+        1,
+        0
+      ],
+      "height": 2,
+      "columns": 3,
+      "rows": 3,
+      "samples": [
+        {
+          "x": 0,
+          "y": 0,
+          "value": 1
+        },
+        {
+          "x": 0,
+          "y": 2,
+          "value": -1
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "value": -1
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "oblique",
+      "dimensions": [
+        10,
+        8,
+        3
+      ],
+      "indices": [
+        2,
+        1,
+        3
+      ],
+      "height": 2.25,
+      "columns": 5,
+      "rows": 3,
+      "samples": [
+        {
+          "x": 0,
+          "y": 0,
+          "value": 0.7071067811865476
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "value": 0.7071067811865476
+        },
+        {
+          "x": 4,
+          "y": 2,
+          "value": -0.7071067811865476
+        }
+      ]
+    },
+    {
+      "name": "long-room",
+      "dimensions": [
+        100,
+        0.5,
+        0.5
+      ],
+      "indices": [
+        64,
+        0,
+        0
+      ],
+      "height": 0.25,
+      "columns": 129,
+      "rows": 2,
+      "samples": [
+        {
+          "x": 0,
+          "y": 0,
+          "value": 1
+        },
+        {
+          "x": 1,
+          "y": 0,
+          "value": 0
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "value": -1
+        },
+        {
+          "x": 128,
+          "y": 1,
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

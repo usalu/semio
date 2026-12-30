@@ -1,0 +1,20 @@
+{
+  "title": "Plant Staffage Through the Seasons With Habitat and Weather Controls",
+  "emoji": "🌸",
+  "status": "open",
+  "description": "Model every plant staffage accurately for the different stages of the year; give every plant growing conditions and the areas of the world where it can be planted; add controls for location, day of the year and weather. Handcraft everything, treat it end to end.",
+  "goal": "runningproducts",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-30 00:08:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Model every plant staffage accurately for the different stages of the year; give every plant growing conditions and the areas of the world where it can be planted; add controls for location, day of the year and weather. Handcraft everything, treat it end to end.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

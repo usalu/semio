@@ -25,4 +25,8 @@ pub mod clear_zone_ventilation_effectiveness;
 pub mod change_zone_ventilation_effectiveness_reference;
 #[path = "../📎️clear-zone-ventilation-effectiveness-reference/🦀️.rs"]
 pub mod clear_zone_ventilation_effectiveness_reference;
+#[path = "../🌡️change-zone-local-air-temperature-c/🦀️.rs"]
+pub mod change_zone_local_air_temperature_c;
+#[path = "../🌡️clear-zone-local-air-temperature-c/🦀️.rs"]
+pub mod clear_zone_local_air_temperature_c;
 //#endregion 🪢️Mounts

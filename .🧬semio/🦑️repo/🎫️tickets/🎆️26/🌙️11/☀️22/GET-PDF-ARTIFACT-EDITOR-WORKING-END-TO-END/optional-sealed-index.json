@@ -1,0 +1,222 @@
+{
+  "version": 1,
+  "purpose": "Independent optional exact-seal PDF browser cases",
+  "common": {
+    "arguments": [
+      "<site>",
+      "<seal>",
+      "<fresh-run>"
+    ],
+    "locale": [
+      "en",
+      "de"
+    ],
+    "capacityMiB": 1400,
+    "receipt": "🗑️generated/<fresh-run>/terminal.json",
+    "evidence": "🗑️generated/<fresh-run>/browser/journey.json",
+    "sealReceipts": [
+      "🗑️generated/<fresh-run>/seal-before.json",
+      "🗑️generated/<fresh-run>/seal-after.json"
+    ],
+    "execution": "sequential after fresh candidate seal; no browser prelaunch; never invoke blocked case"
+  },
+  "cases": [
+    {
+      "id": "empty-export",
+      "script": "empty-export-sealed.ts",
+      "journey": "empty-export-journey.ts",
+      "evidence": "empty-export-evidence.mjs",
+      "oracles": [
+        "empty-export-oracle.py"
+      ],
+      "run": "empty-export",
+      "artifacts": [
+        "{en,de}-empty-first-page.pdf"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "New confirmation, empty Security and first-page transition; absence scope limited to rendered inspector."
+    },
+    {
+      "id": "svg-layers",
+      "script": "svg-layers-sealed.ts",
+      "journey": "svg-layers-journey.ts",
+      "evidence": "svg-layers-evidence.mjs",
+      "oracles": [
+        "svg-optional-content-oracle.py",
+        "svg-layers-output.py"
+      ],
+      "run": "svg-layers",
+      "artifacts": [
+        "{en,de}-svg-layers.pdf",
+        "{en,de}-svg-layers.svg",
+        "{en,de}-svg-layers.txt"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "Visible-only SVG text and all-text Text export; actual UI and traversal not yet exercised."
+    },
+    {
+      "id": "text-order",
+      "script": "text-order-sealed.ts",
+      "journey": "text-order-journey.ts",
+      "evidence": "text-order-evidence.mjs",
+      "oracles": [
+        "text-order-oracle.py"
+      ],
+      "run": "text-order",
+      "artifacts": [
+        "{en,de}-text-order-source.pdf",
+        "{en,de}-text-order-saved.pdf",
+        "{en,de}-text-order-all.txt",
+        "{en,de}-text-order-selected.txt"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "Inspector whole-document Text; visible command form selects 3,2,1,3 with blank page and exact UTF-8 bytes; ASCII fixture only."
+    },
+    {
+      "id": "svg-keyboard",
+      "script": "svg-whole-keyboard-sealed.ts",
+      "journey": "svg-whole-keyboard-journey.ts",
+      "evidence": "svg-whole-keyboard-evidence.mjs",
+      "oracles": [
+        "svg-whole-oracle.py"
+      ],
+      "run": "svg-keyboard",
+      "artifacts": [
+        "{en,de}-svg-whole.pdf",
+        "{en,de}-svg-whole.svg"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "Real Tab/arrow/Enter activation and two-page visual SVG oracle."
+    },
+    {
+      "id": "page-pick",
+      "script": "page-pick-sealed.ts",
+      "journey": "page-pick-journey.ts",
+      "evidence": "page-pick-evidence.mjs",
+      "oracles": [
+        "page-pick-oracle.py"
+      ],
+      "run": "page-pick",
+      "artifacts": [
+        "{en,de}-page-pick.pdf",
+        "{en,de}-page-pick-{column,spread,cover}.png"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "Actual paper/gutter pointer and localized page-label witness in mixed-size column, spread and cover; requires all four color markers visible."
+    },
+    {
+      "id": "png-transform",
+      "script": "png-transform-sealed.ts",
+      "journey": "png-transform-journey.ts",
+      "evidence": "png-transform-evidence.mjs",
+      "oracles": [
+        "png-transform-oracle.py"
+      ],
+      "run": "png-transform",
+      "artifacts": [
+        "{en,de}-png-transform.pdf",
+        "{en,de}-png-transform-before.pdf",
+        "{en,de}-png-transform-after.pdf",
+        "{en,de}-png-transform.png"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "Fractional, reversed, transformed and clipped rectangles; before/after PDF checks."
+    },
+    {
+      "id": "form-parent",
+      "script": "form-parent-save-sealed.ts",
+      "journey": "form-parent-save-journey.ts",
+      "evidence": "form-parent-save-evidence.mjs",
+      "oracles": [
+        "form-mcr-scope-fixture.py",
+        "form-parent-tree-oracle.py"
+      ],
+      "run": "form-parent",
+      "artifacts": [
+        "{en,de}-form-parent-source.pdf",
+        "{en,de}-form-parent-1.pdf",
+        "{en,de}-form-parent-2.pdf"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "Two metadata Save/Reopen cycles; route must remain unclassified unless supported by evidence."
+    },
+    {
+      "id": "print-frame",
+      "script": "print-frame-sealed.ts",
+      "journey": "print-frame-journey.ts",
+      "evidence": "print-frame-evidence.mjs",
+      "oracles": [
+        "svg-paced-oracle.py",
+        "svg-paced-vectors.json",
+        "print-frame-input-check.py"
+      ],
+      "run": "print-frame",
+      "artifacts": [
+        "{en,de}-print-input.pdf",
+        "{en,de}-print-{0,1,2}.svg"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "Stubbed print boundary; checks created/revoked Blob URLs and repeated 2,1,2 per-sheet bytes and geometry. No native dialog."
+    },
+    {
+      "id": "svg-task",
+      "script": "svg-task-sealed.ts",
+      "journey": "svg-task-journey.ts",
+      "evidence": "svg-task-evidence.mjs",
+      "oracles": [
+        "svg-task-oracle.py"
+      ],
+      "run": "svg-task",
+      "artifacts": [
+        "{en,de}-svg-task.pdf",
+        "{en,de}-svg-task.svg",
+        "{en,de}-svg-task.png (only when cancellation observed)"
+      ],
+      "timing": "inconclusive-accepted",
+      "status": "staged",
+      "note": "Actual localized page count and percentage when observed; a valid completed export can pass while cancellation/progress timing is inconclusive."
+    },
+    {
+      "id": "touch-hit",
+      "script": "touch-hit-sealed.ts",
+      "journey": "touch-hit-journey.ts",
+      "evidence": "touch-hit-evidence.mjs",
+      "oracles": [
+        "touch-hit-oracle.py"
+      ],
+      "run": "touch-hit",
+      "artifacts": [
+        "{en,de}-{desktop,touch-native,touch-diagnostic}-touch-hit.pdf",
+        "{en,de}-{desktop,touch-native,touch-diagnostic}-touch-hit.png"
+      ],
+      "timing": "inconclusive-refused",
+      "status": "staged",
+      "note": "Six language/mode arguments verified. Native touch without trusted dblclick is inconclusive and cannot pass this sealer; synthetic diagnostic is separate."
+    },
+    {
+      "id": "crop-escape",
+      "script": "crop-escape-sealed.ts",
+      "journey": "crop-escape-journey.ts",
+      "evidence": "crop-escape-evidence.mjs",
+      "oracles": [
+        "crop-escape-oracle.py"
+      ],
+      "run": "crop-escape",
+      "artifacts": [
+        "crop-escape-{en,de}/initial.pdf",
+        "{en,de}-crop-escape-saved.pdf"
+      ],
+      "timing": "required",
+      "status": "staged",
+      "note": "Real released crop draft, named surface Tab focus and Escape; two-reader saved page box and pixel preview witness. No browser execution yet."
+    }
+  ]
+}

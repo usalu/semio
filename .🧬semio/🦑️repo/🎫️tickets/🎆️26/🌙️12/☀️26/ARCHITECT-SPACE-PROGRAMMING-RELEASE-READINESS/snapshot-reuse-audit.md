@@ -1,0 +1,5 @@
+# Snapshot and component reuse
+
+`components describe architect --profile release --facet browser --snapshot-sources` selects Architect and requests a managed source capture. `componentSnapshotLockScopeV1` restricts snapshot lock reconciliation only if both live and captured plans exist, both have passes, and neither has jobs nor stage-after dependencies; otherwise it deliberately falls back to unscoped reconciliation. This explains why a selected build can still inspect many unrelated locks.
+
+`--snapshot-root <absolute managed snapshot>` holds a retained managed checkout; source authority and retained-claim checks reject mismatches. Reusing the earlier `1d8bcf8e133b` snapshot would reuse the stale Architect source noted in `current-release-retry.md`, so it is not suitable for current publication. The standalone release target selects the site component closure rather than the full-grid component passes. Warm units may be reused when the build owner and unit fingerprints match, but the inspected receipts do not prove reuse across distinct snapshot bases. No command guaranteeing maximal reuse while also proving the current source basis was established.

@@ -1,0 +1,211 @@
+--- a/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/build-pdf-site.ts
++++ b/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️11/☀️22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END/build-pdf-site.ts
+@@ -1,4 +1,4 @@
+-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
++import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+ import { createRequire } from "node:module";
+ import { homedir } from "node:os";
+ import { dirname, join, relative, resolve } from "node:path";
+@@ -11,7 +11,7 @@
+  * @see ./STATIC-SITE-2026-12-24.md */
+ 
+ const root = process.cwd(), site = join(import.meta.dir, "🗑️generated", "site");
+-const domain = "pdf.semio-tech.com", variant = "stdio-pdf-1-7", pluginId = "stdio-pdf";
++const domain = "pdf.semio-tech.com", variant = "stdio-pdf-1-7", pluginId = "stdio-pdf", dormant = ["stdio"];
+ const flags = process.argv.slice(2), command = flags.includes("audit") ? "audit" : "build", profile = flags.includes("release") ? "release" : "prototype";
+ const files = (directory: string): string[] => readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(join(directory, entry.name)) : [join(directory, entry.name)]);
+ const megabytes = (bytes: number) => Math.round(bytes / 2 ** 20 * 100) / 100;
+@@ -32,8 +32,11 @@
+     if (!existsSync(join(directory, MODULE_BRIDGE_FILE))) throw new Error(`no staged ${profile} module at ${directory}`);
+     const verdict = preparedComponentVerdict(stagedComponentFacts(modules, id, root), {});
+     console.log(`module ${id}: ${verdict.kind} (${directory}, built ${statSync(join(directory, MODULE_BRIDGE_FILE)).mtime.toISOString()})`);
+-    if (verdict.kind !== "prepared" && !flags.includes("--stale")) throw new Error(`staged module ${id} is ${verdict.kind}; describe it again or pass --stale: ${JSON.stringify(verdict).slice(0, 600)}`);
++    if (verdict.kind !== "prepared" && !dormant.includes(id) && !flags.includes("--stale")) throw new Error(`staged module ${id} is ${verdict.kind}; describe it again or pass --stale: ${JSON.stringify(verdict).slice(0, 600)}`);
+   }
++  const { prototypeComponent } = JSON.parse(readFileSync(join(root, "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧬️schema/🔣️.json"), "utf8"));
++  const staged = JSON.parse(readFileSync(join(modules, moduleDirectoryName(pluginId, directories), "🔣️.json"), "utf8")).manifest.apps.map((app: { id: string }) => app.id);
++  if (profile === "prototype" && JSON.stringify(staged) !== JSON.stringify(prototypeComponent.apps)) throw new Error(`the staged ${pluginId} module serves ${staged.join(", ")}; stage ${prototypeComponent.alternatePackage} first`);
+   const session = join(playgroundSessionsRootV1(root, profile), variant);
+   const contents: Record<string, string> = { "🔌️plugins.json": `${JSON.stringify(entries, null, 2)}\n`, "🎠️playgrounds.json": `${JSON.stringify(catalog.playgrounds.filter((row: { variant: string }) => row.variant === variant), null, 2)}\n`, "🎮️playground-session/🟦️.ts": renderPlaygroundSessionTypeScript(variant, { ...catalog, entries }) };
+   for (const [name, text] of Object.entries(contents)) {
+@@ -64,8 +67,18 @@
+   process.env.SEMIO_VITE_CACHE_DIRECTORY = join(products, "vite", "pdf-site");
+   const { build } = createRequire(join(root, "package.json"))("vite") as typeof import("vite");
+   await build({ mode: profile, configFile: join(root, "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🏗️builder/🌐️vite/🟦️.ts"), configLoader: "native", base: "/", build: { outDir: site, emptyOutDir: true, sourcemap: false, reportCompressedSize: false, rollupOptions: { maxParallelFileOps: 4 } }, plugins: [memoryPlugin()] });
++  dropDormantCode(join(site, "🔌️plugin-modules"));
+   writeFileSync(join(site, "CNAME"), `${domain}\n`);
+   writeFileSync(join(site, ".nojekyll"), "");
++}
++
++/** 🧊️ Removes the bridge and component code of dependencies the pinned app never activates: it opens PDF files only, so the host reads their descriptor and nothing else. */
++function dropDormantCode(modules: string): void {
++  for (const id of dormant) {
++    const directory = readdirSync(modules).find(name => name.replace(/^[^a-z0-9]+/u, "") === id);
++    if (!directory) throw new Error(`no published module directory for ${id}`);
++    for (const path of files(join(modules, directory))) if (/(?:_component(?:\.core\d*\.wasm(?:\.gz\.bin)?|\.js|\.d\.ts)|🌉️bridge\.js)$/u.test(path)) rmSync(path);
++  }
+ }
+ 
+ function audit(): string[] {
+--- a/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🚀️entry/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🚀️entry/🟦️.ts
+@@ -15,12 +15,14 @@
+   progress: (event: {readonly completed: number; readonly total: number; readonly work: number}) =>
+     window.dispatchEvent(new CustomEvent("semio:catalog-progress", {detail: event})),
+ };
++const pdfFormats = S_FORMAT_CATALOG_V1.descriptors().filter(format => S_FORMAT_CATALOG_V1.artifactRefOf(format.kindId)?.startsWith("s.stdio.pdf@"));
++const formatCatalog = Object.freeze({...S_FORMAT_CATALOG_V1, descriptors: () => pdfFormats});
+ const variant = import.meta.env.VITE_SEMIO_PLUGIN;
+ if (variant !== "stdio-pdf-1-7") throw new Error("Stdio PDF development requires its selected PDF 1.7 variant");
+ const mounted = await bootFrameworkOsDev({
+   variant,
+   admission,
+-  formatCatalog: S_FORMAT_CATALOG_V1,
++  formatCatalog,
+   catalogRows: composeSpecificOsCatalogV1(window.location.href, admission).rows,
+   brands: [],
+ });
+--- a/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧪️tests/🚪️route/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧪️tests/🚪️route/🟦️.ts
+@@ -75,8 +75,10 @@
+ assert.ok(ports && ts.isObjectLiteralExpression(ports));
+ const field = (name: string) => ports.properties.find(property => property.name?.getText(entry) === name);
+ const formatCatalog = field("formatCatalog");
+-assert.ok(formatCatalog && ts.isPropertyAssignment(formatCatalog));
+-assert.equal(formatCatalog.initializer.getText(entry), "S_FORMAT_CATALOG_V1");
++assert.ok(formatCatalog && ts.isShorthandPropertyAssignment(formatCatalog));
++const pdfFormats = S_FORMAT_CATALOG_V1.descriptors().filter(format => S_FORMAT_CATALOG_V1.artifactRefOf(format.kindId)?.startsWith("s.stdio.pdf@"));
++assert.deepEqual(pdfFormats.flatMap(format => format.extensions), [".pdf"]);
++assert.match(entrySource, /const formatCatalog = Object\.freeze\(\{\.\.\.S_FORMAT_CATALOG_V1, descriptors: \(\) => pdfFormats\}\);/u);
+ const catalogRows = field("catalogRows");
+ assert.ok(catalogRows && ts.isPropertyAssignment(catalogRows) && ts.isPropertyAccessExpression(catalogRows.initializer));
+ assert.equal(catalogRows.initializer.name.text, "rows");
+--- a/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧬️schema/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🧬️schema/🔣️.json
+@@ -1,5 +1,16 @@
+ {
+   "ownerRoot": "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf",
+   "viteConfig": "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🏗️builder/🌐️vite/🟦️.ts",
+-  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🚀️entry/🟦️.ts"
++  "browserEntry": "✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🚀️entry/🟦️.ts",
++  "prototypeComponent": {
++    "version": 1,
++    "pluginId": "stdio-pdf",
++    "componentPackageId": "semio:stdio-pdf",
++    "productionPackage": "semio-hub-stdio-pdf-component",
++    "alternatePackage": "semio-hub-stdio-pdf-1-7-editor-prototype-component",
++    "manifest": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️pdf17-editor-prototype/📦️packages/🦀️rust/Cargo.toml",
++    "outputName": "semio_hub_stdio_pdf_1_7_editor_prototype_component.wasm",
++    "variants": ["stdio-pdf-1-7"],
++    "apps": ["s.stdio.pdf@1.7/*#editor"]
++  }
+ }
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -13919,6 +13919,23 @@
+  "semio-framework-pack",
+  "semio-hub-stdio-pdf-1-4",
+  "semio-plugin",
++]
++
++[[package]]
++name = "semio-hub-stdio-pdf-1-7-editor-prototype-component"
++version = "0.1.0"
++dependencies = [
++ "semio-framework",
++ "semio-framework-dispatch-macros",
++ "semio-framework-hash",
++ "semio-framework-job",
++ "semio-framework-pack",
++ "semio-framework-tool-run",
++ "semio-framework-value-derive-root",
++ "semio-os-kernel",
++ "semio-plugin",
++ "semio-s-artifact-stdio-contract",
++ "semio-s-artifact-stdio-pdf",
+ ]
+ 
+ [[package]]
+--- a/🌎️hub/Cargo.toml
++++ b/🌎️hub/Cargo.toml
+@@ -318,6 +318,7 @@
+     "🧩️compositions/🗄️stdio/🧩️extensions/💼️office/🧩️xlsx-prototype/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️component/📦️packages/🦀️rust",
++    "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️pdf17-editor-prototype/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/✏️editors/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/👁️viewers/📦️packages/🦀️rust",
+     "🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️shards/4️⃣1.4/📦️packages/🦀️rust",
+--- /dev/null
++++ b/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️pdf17-editor-prototype/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,40 @@
++[package]
++workspace = "../../../../../../.."
++name = "semio-hub-stdio-pdf-1-7-editor-prototype-component"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "Prototype composition for Stdio PDF: the PDF 1.7 base editor alone"
++
++[lints]
++workspace = true
++
++[package.metadata.component]
++package = "semio:stdio-pdf"
++
++[package.metadata.semio]
++role = "hub"
++deployment-directory = "📘️stdio-pdf"
++depends-on = ["stdio"]
++
++[lib]
++crate-type = ["cdylib"]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework = { workspace = true }
++semio-framework-dispatch-macros = { workspace = true }
++semio-framework-hash = { workspace = true }
++semio-framework-job = { workspace = true }
++semio-framework-pack = { path = "../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
++semio-framework-tool-run = { workspace = true }
++semio-framework-value-derive-root = { path = "../../../../../../../../🧰️framework/🔨️modules/🌱️value/🧭️derive-root/📦️packages/🦀️rust" }
++semio-os-kernel = { workspace = true }
++semio-plugin = { workspace = true }
++# 🧩️ Composition Dependencies
++semio-s-artifact-stdio-pdf = { workspace = true }
++# /🧩️ Composition Dependencies
++semio-s-artifact-stdio-contract = { workspace = true }
++
++[dev-dependencies]
++semio-framework-async = { workspace = true }
+--- /dev/null
++++ b/🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/📘️pdf/🧩️pdf17-editor-prototype/🦀️.rs
+@@ -0,0 +1,27 @@
++//! 📘️ Prototype composition of the `stdio-pdf` runtime identity that carries the PDF 1.7 base editor and no other app.
++
++#![recursion_limit = "256"]
++
++use semio_plugin::__semio_dispatch_PluginApp;
++use semio_plugin::kernel::{ActivationEvent, CapabilityId, CapabilityRequest};
++use semio_plugin::plugin_app_close_prelude::*;
++use semio_plugin::{ExecutionMode, Plugin, PluginApp, PluginAssemblyError};
++
++semio_framework_dispatch_macros::dyn_enum_close! {
++    /// 🎛️ The one mounted app of this component.
++    pub enum StdioPdf17EditorPrototypeApps: PluginApp {
++        Pdf17Editor(VcsArtifactApp<EditorApp<semio_s_artifact_stdio_pdf::editor::pdf17::Pdf17Editor>>),
++    }
++}
++
++/// 🔌️ Builds the plugin identity of `stdio-pdf` with the PDF 1.7 base editor only.
++pub fn plugin() -> Result<Plugin<StdioPdf17EditorPrototypeApps>, PluginAssemblyError> {
++    let mut builder = semio_plugin::PluginBuilder::<semio_plugin::NeedsLabel, StdioPdf17EditorPrototypeApps>::new("stdio-pdf").label(semio_plugin::LocalizedLabel::native("Stdio PDF", "Stdio PDF")).version(env!("CARGO_PKG_VERSION")).package_id("semio:stdio-pdf").schema_documents("stdio", semio_s_artifact_stdio_contract::STDIO_REGISTRY_SCHEMA_DOCUMENTS).depends_on("stdio", semio_framework::tree_pin!());
++    builder = builder.host_artifact(semio_s_artifact_stdio_pdf::declaration(semio_s_artifact_stdio_pdf::definition()?).map_err(PluginAssemblyError::definition)?);
++    builder = builder.editor::<semio_s_artifact_stdio_pdf::editor::pdf17::Pdf17Editor>(semio_s_artifact_stdio_pdf::editor::pdf17::create_pdf17_editor());
++    builder = builder.activation(ActivationEvent::OnArtifactKind { kind: semio_s_artifact_stdio_pdf::artifact_kind().id });
++    builder = builder.execution(ExecutionMode::Isolated).requests(CapabilityRequest { id: CapabilityId("artifacts.write".into()), scope: "plugin".into(), reason: "persist contributed editor operations to the open document".into(), optional: false });
++    builder.try_build()
++}
++
++semio_plugin::plugin_exports!(semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, plugin, StdioPdf17EditorPrototypeApps);

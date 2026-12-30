@@ -1,0 +1,497 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+index a89ddfcf192e327c892eefa3a84f67dec92d2e61..f4dec4834fcfdcab99006a3626743e07e10f53a4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+@@ -21,7 +21,7 @@ import{appendFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,rm
+ import{join,resolve}from"node:path";
+ import{availableParallelism,loadavg}from"node:os";
+ import{sealedCommandBudgetMillisecondsV1,sealedLoadBudgetMillisecondsV1,sealedMovedActionV1,sealedMovedRefusalV1,sealedPeerChangesV1,sealedTreesEqualV1,type SealedMovedRefusalV1}from"../✅️verification/🟦️.ts";
+-import{readLiveFileV1,sealedFileIdentityV1,sealedSnapshotTrustedV1,trustSealedSnapshotV1,trustWrittenSealedSnapshotV1,sealedRestampV1,readSealedLoaderV1,sealedBlockedOfV1,sealedPointerOfV1,sealedChangesV1,sealedHashV1,sealedLanguagesV1,sealedPolicyV1,sealedRelativeV1,sealedTextV1,sealedTreeDriftV1,sealedExactSourceV1,sealedTreeOfCaptureV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,writeSealedFileV1,type SealedBlockedV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1,type SealedReceiptV1,type SealedRowV1,type SealedStructureV1,type SealedTreeV1,sealedUnresolvedPackagePathsV1}from"../🟦️.ts";
++import{readLiveFileV1,sealedFileIdentityV1,sealedSnapshotTrustedV1,trustSealedSnapshotV1,trustWrittenSealedSnapshotV1,sealedRestampV1,readSealedLoaderV1,sealedBlockedOfV1,sealedPointerOfV1,sealedChangesV1,sealedHashV1,sealedLanguagesV1,sealedPolicyV1,sealedRelativeV1,sealedTextV1,sealedTreeDriftV1,sealedExactSourceV1,sealedJudgedTreeV1,sealedVerdictStandsV1,sealedTreeOfCaptureV1,readSealedBlockedV1,readSealedPointerV1,readSealedReceiptV1,readSealedSnapshotV1,writeSealedFileV1,type SealedBlockedV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1,type SealedReceiptV1,type SealedRowV1,type SealedStructureV1,type SealedTreeV1,sealedUnresolvedPackagePathsV1}from"../🟦️.ts";
+ 
+ /** 📸️ The snapshot a capture produced: the closed record the loader runs (`version`, `root`, `entry`, `files`) and what the capture remembered about the tree it read. */
+ /** 🧷️ The row a failed capture is blocked with: the file that required the missing source (the importer the capture recorded on the error) names the finding, the request and the code lead the message, so a missing path is never an anonymous `(capture)` row; without a recorded origin the row is `(capture)` as before. */
+@@ -548,7 +548,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
+  const exact=dependencies.current===true;
+  const exactSince=(value:{receipt:SealedReceiptV1|undefined}|undefined)=>!exact||sealedExactSourceV1(workspace,value?.receipt,policy,environment);
+  if(current&&drift?.fresh&&exactSince(current)&&!dependencies.stage)return result("fresh",current);
+- const holds=(record:SealedBlockedV1)=>record.transient||record.rows.some(row=>(row.path==="(load)"||row.path==="(self-check)")&&missingLockedBootstrapV1(workspace,row.message))?false:record.tree?sealedTreeDriftV1(workspace,record.tree).fresh:now()-record.atMs<policy.blockedRetryMilliseconds,known=readSealedBlockedV1(entry);
++ const holds=(record:SealedBlockedV1)=>record.transient||record.rows.some(row=>(row.path==="(load)"||row.path==="(self-check)")&&missingLockedBootstrapV1(workspace,row.message))?false:record.tree?sealedVerdictStandsV1(workspace,record.tree,policy,environment):now()-record.atMs<policy.blockedRetryMilliseconds,known=readSealedBlockedV1(entry);
+  if(known&&holds(known))return refusedOrBehind(known.rows,0,"blocked",current);
+  let captures=0;
+  const commandStartedMs=dependencies.commandStartedMs??now(),demanding=dependencies.current===true||dependencies.stage===true||dependencies.waitForLeader===true,bound=demanding?policy.lock.currentMaximumMilliseconds:policy.lock.followerMaximumMilliseconds;
+@@ -564,7 +564,7 @@ export async function resolveSealedImplementationV1(workspace:string,entry:Seale
+   if(blockedNow&&holds(blockedNow))return refusedOrBehind(blockedNow.rows,captures,"blocked",current);
+   if(!capacityGranted)return promotionCapacityV1;
+   const started=now();say("promoting",{entry:sealedRelativeV1(workspace,entry.entry).split("/").slice(-2).join("/")});
+-  const block=async(rows:readonly SealedRowV1[],tree:SealedTreeV1|null,transient=false)=>{const record:SealedBlockedV1={version:1,entry:entry.entry,atMs:now(),rows:rows.slice(0,policy.maximumBlockedRows).map(row=>compactBlockedRowV1(row,policy)),tree,transient};if(!sealedBlockedOfV1(record))throw Error(sealedTextV1(sealedLanguagesV1(environment,policy),"blockedRecordInvalid",{},policy));writeSealedFileV1(entry.blocked,JSON.stringify(record));return refusedOrBehind(rows,captures,"blocked",current);};
++  const block=async(rows:readonly SealedRowV1[],tree:SealedTreeV1|null,transient=false)=>{const record:SealedBlockedV1={version:1,entry:entry.entry,atMs:now(),rows:rows.slice(0,policy.maximumBlockedRows).map(row=>compactBlockedRowV1(row,policy)),tree:tree&&sealedJudgedTreeV1(workspace,tree,policy),transient};if(!sealedBlockedOfV1(record))throw Error(sealedTextV1(sealedLanguagesV1(environment,policy),"blockedRecordInvalid",{},policy));writeSealedFileV1(entry.blocked,JSON.stringify(record));return refusedOrBehind(rows,captures,"blocked",current);};
+   signal.throwIfAborted();
+   await step("capture");
+   let candidate:SealedCandidateV1|undefined,capturedAtMs=0,tree:SealedTreeV1|null=null,text="",digest="",stable=false,moving:readonly string[]=[];
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json
+index 2281d270b4c4b7109cec79d0e0a86e98dce054ff..bdc5d528c86b55828b8a2c8c1519034e742079da 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json
+@@ -18,6 +18,16 @@
+     },
+     "package.json"
+   ],
++  "verdictJudges": [
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🍞️bun/🚰️stream/🟦️.ts",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts"
++  ],
+   "keepPrevious": 2,
+   "quietMilliseconds": 600000,
+   "stageLeaseMilliseconds": 7200000,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+index eef30ff6194ba913e29363333d8d31dc46c25006..224fc428fdd7d8b975b587d6c9c175e7ebaeb651 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -16,7 +16,7 @@ import{ownedPinEnvironmentV1,scopedPinEnvironmentV1}from"../🪪️pin-scope/
+ import{acquirePartitionGroupV1,adoptPartitionPinV1,partitionGroupDigestV1,partitionGroupV1,partitionServesV1,partitionUsableV1,readPartitionPinV1,releasePartitionPinV1}from"../🔀️partition/📌️retention/🟦️.ts";
+ import door from"../../🚪️door/🔣️.json"with{type:"json"};
+ import stamps from"../../🧷️format-stamps/🧬️schema/🔣️.json"with{type:"json"};
+-import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedAdoptionEnvironmentV1,sealedCurrentCommandV1,sealedDriftSessionV1,sealedExactSourceV1,sealedStageCommandV1,sealedEntryOfV1,sealedExplicitActionV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
++import{implementationModeV1,retireOrphanedSealedEntriesV1,readSealedBlockedV1,readSealedCheckedV1,readSealedLoaderV1,readSealedPointerV1,readSealedReceiptV1,sealedChangedAtV1,sealedAdoptionEnvironmentV1,sealedCurrentCommandV1,sealedDriftSessionV1,sealedExactSourceV1,sealedVerdictStandsV1,sealedStageCommandV1,sealedEntryOfV1,sealedExplicitActionV1,sealedErrorTextV1,sealedLanguagesV1,sealedLightActionV1,sealedLightCommandV1,sealedPolicyV1,sealedTextV1,sealedTreeDriftV1,writeSealedCheckedV1,type ImplementationModeV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../🟦️.ts";
+ 
+ /** 🛂️ Whether an inherited candidate partition may stand in for the live promotion: the pin token named a readable group whose door is this entry and its digest, and the group covers every kernel the command needs; any missing proof refuses.
+  * @see ./🧪️tests/custody.json */
+@@ -101,13 +101,13 @@ export function startVerdictV1(root:string,store:SealedEntryV1,mode:Implementati
+  if(current)return{action:sealedExactSourceV1(root,readSealedReceiptV1(store,pointer.digest),policy,environment)?"run":"promote",start:false,changed:[]};
+  if(policy.promotion.rule==="explicit"){
+   let changed:readonly string[]=[];
+-  const checked=readSealedCheckedV1(store,pointer.digest),plan=sealedExplicitActionV1({now,promotedAtMs:pointer.promotedAtMs,checked,restarted,drifted:()=>{const receipt=readSealedReceiptV1(store,pointer.digest);changed=receipt?.tree?sealedTreeDriftV1(root,receipt.tree).changed:["."];return changed.length>0;},changedAtMs:()=>sealedChangedAtV1(root,changed),blocked:()=>{const known=readSealedBlockedV1(store);return known!==undefined&&!known.transient&&known.tree!=null&&sealedTreeDriftV1(root,known.tree).fresh;},current,stage},policy);
++  const checked=readSealedCheckedV1(store,pointer.digest),plan=sealedExplicitActionV1({now,promotedAtMs:pointer.promotedAtMs,checked,restarted,drifted:()=>{const receipt=readSealedReceiptV1(store,pointer.digest);changed=receipt?.tree?sealedTreeDriftV1(root,receipt.tree).changed:["."];return changed.length>0;},changedAtMs:()=>sealedChangedAtV1(root,changed),blocked:()=>{const known=readSealedBlockedV1(store);return known!==undefined&&!known.transient&&known.tree!=null&&sealedVerdictStandsV1(root,known.tree,policy);},current,stage},policy);
+   if(plan.probed)writeSealedCheckedV1(store,{version:1,entry:store.entry,digest:pointer.digest,atMs:now,drifted:plan.drifted,refreshedAtMs:checked?.refreshedAtMs??null,...plan.drifted?{driftedSinceMs:checked?.drifted===true?checked.driftedSinceMs??checked.atMs:now}:{}});
+   const background=plan.action==="promote"&&!restarted&&!current&&!stage&&now-pointer.promotedAtMs<policy.promotion.agedMilliseconds;
+   return{action:background?"refresh":plan.action,start:background,changed:plan.notice?changed:[]};
+  }
+  if(!light){const receipt=readSealedReceiptV1(store,pointer.digest);return{action:!receipt?.tree||now-pointer.promotedAtMs>=policy.coalesceMilliseconds&&!sealedTreeDriftV1(root,receipt.tree).fresh?"promote":"run",start:false,changed:[]};}
+- const checked=readSealedCheckedV1(store,pointer.digest),plan=sealedLightActionV1({now,promotedAtMs:pointer.promotedAtMs,checked,drifted:()=>{const receipt=readSealedReceiptV1(store,pointer.digest);return!receipt?.tree||!sealedTreeDriftV1(root,receipt.tree).fresh;},blocked:()=>{const known=readSealedBlockedV1(store);return known!==undefined&&!known.transient&&known.tree!=null&&sealedTreeDriftV1(root,known.tree).fresh;}},policy);
++ const checked=readSealedCheckedV1(store,pointer.digest),plan=sealedLightActionV1({now,promotedAtMs:pointer.promotedAtMs,checked,drifted:()=>{const receipt=readSealedReceiptV1(store,pointer.digest);return!receipt?.tree||!sealedTreeDriftV1(root,receipt.tree).fresh;},blocked:()=>{const known=readSealedBlockedV1(store);return known!==undefined&&!known.transient&&known.tree!=null&&sealedVerdictStandsV1(root,known.tree,policy);}},policy);
+  if(plan.probed)writeSealedCheckedV1(store,{version:1,entry:store.entry,digest:pointer.digest,atMs:now,drifted:plan.drifted,refreshedAtMs:plan.start?now:checked?.refreshedAtMs??null});
+  return{action:plan.action,start:plan.start,changed:[]};
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
+index 0ba4996a0d44c2eb974ca1c6f1d8f20e3598077c..d3d4f0dcb04b71105799f8f9aa0db8363f24e148 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🟦️.ts
+@@ -322,6 +322,22 @@ export function sealedTreeDriftV1(workspace:string,tree:SealedTreeV1,policy:Seal
+  for(const path of tree.absent)if(look(absolute(root,path)))changed.push(path);
+  return Object.freeze({fresh:changed.length===0,changed:Object.freeze(changed)});
+ }
++/** ⚖️ Ties the tree of a blocked verdict to the code that judged it: every declared judge the tree does not already hold is stamped, or recorded as absent.
++ * @see ./🧪️tests/⚖️judged-verdict/🟦️.ts */
++export function sealedJudgedTreeV1(workspace:string,tree:SealedTreeV1,policy:SealedPolicyV1=sealedPolicyV1):SealedTreeV1{
++ const root=resolve(workspace),files=[...tree.files],absent=[...tree.absent];
++ for(const path of policy.verdictJudges){
++  if(files.some(row=>row[0]===path)||absent.includes(path))continue;
++  const row=facts(absolute(root,path));
++  if(row?.isFile())files.push([path,sealedHashV1(readLiveFileV1(absolute(root,path))),stampOf(row)]);else absent.push(path);
++ }
++ return Object.freeze({...tree,files,absent});
++}
++/** ⚖️ Whether a blocked verdict still stands against the live tree: it names every judge of its time and neither what it judged nor who judged it has changed.
++ * @see {@link sealedJudgedTreeV1} */
++export function sealedVerdictStandsV1(workspace:string,tree:SealedTreeV1,policy:SealedPolicyV1=sealedPolicyV1,environment:Readonly<Record<string,string|undefined>>=process.env):boolean{
++ return policy.verdictJudges.every(path=>tree.files.some(row=>row[0]===path)||tree.absent.includes(path))&&sealedTreeDriftV1(workspace,tree,policy,environment).fresh;
++}
+ /** 🧠️ What the comparisons of one moment share: the stat of every path, the digest of every file whose stamp was settled by hashing, the digest of every listing. A session must not outlive the moment it describes (one command, one status).
+  * @see {@link sealedTreeDriftV1} */
+ export interface SealedDriftSessionV1{readonly stats:Map<string,ReturnType<typeof facts>>;readonly hashes:Map<string,readonly[string,string]>;readonly listings:Map<string,string|undefined>}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/⚖️judged-verdict/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/⚖️judged-verdict/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..54dab8c7fe283b0dd8ac3121705a1b3ffd71567a
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/⚖️judged-verdict/🟦️.ts
+@@ -0,0 +1,22 @@
++import{afterAll,expect,test}from"bun:test";
++import{mkdirSync,rmSync,writeFileSync}from"node:fs";
++import{dirname,join}from"node:path";
++import{resolveSealedImplementationV1}from"../../📤️promotion/🟦️.ts";
++import{sealedEntryOfV1,sealedPolicyV1}from"../../🟦️.ts";
++import{fixtureCaptureV1,fixtureEntryV1,fixtureLoaderV1,makeFixtureWorkspaceV1,setFixtureTreeV1,testPolicyV1}from"../🧫️fixtures/🟦️.ts";
++
++const roots:string[]=[];
++afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
++
++for(const judge of sealedPolicyV1.verdictJudges)test(`a blocked verdict falls when its judge ${judge.split("📚️library/")[1]} changes, and stands while nothing changed`,async()=>{
++ const root=makeFixtureWorkspaceV1("A");roots.push(root);
++ const entry=sealedEntryOfV1(root,fixtureEntryV1),file=join(root,...judge.split("/"));let captures=0,broken=false;
++ const run=()=>resolveSealedImplementationV1(root,entry,{capture:(signal,proven)=>{captures++;return fixtureCaptureV1(root)(signal,proven);},loader:fixtureLoaderV1,policy:testPolicyV1,load:async()=>broken?{ok:false as const,rows:[{path:"tool/helper.ts",line:1,column:1,message:"implementation-image-required: {}"}]}:{ok:true as const,milliseconds:1}});
++ const judged=(text:string)=>{mkdirSync(dirname(file),{recursive:true});writeFileSync(file,text);};
++ judged("old judge");await run();
++ setFixtureTreeV1(root,"B");broken=true;expect((await run()).status).toBe("blocked");
++ const after=captures;broken=false;
++ expect((await run()).status,"nothing changed: the verdict stands").toBe("blocked");expect(captures).toBe(after);
++ judged("new judge");
++ expect((await run()).status,"the judge changed: judged again").toBe("promoted");expect(captures).toBeGreaterThan(after);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json
+index 3430e67dc1845a52b2eb1aa02a64742f17d54dc8..9020992fd60bba274d59e9555b1ad4b62f33efd4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json
+@@ -13,6 +13,7 @@
+     "languages",
+     "cacheDirectory",
+     "stampedFiles",
++    "verdictJudges",
+     "keepPrevious",
+     "quietMilliseconds",
+     "stageLeaseMilliseconds",
+@@ -74,6 +75,15 @@
+       "minLength": 1,
+       "pattern": "^[^/\\\\:][^\\\\:]*$"
+     },
++    "verdictJudges": {
++      "description": "⚖️ The live files whose code writes a blocked verdict: the verdict stands only while each of them, present or absent, is as it was judged.",
++      "type": "array",
++      "uniqueItems": true,
++      "items": {
++        "type": "string",
++        "minLength": 1
++      }
++    },
+     "stampedFiles": {
+       "type": "array",
+       "uniqueItems": true,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts
+index 72ee39072d785687b198a09e96cfcac7db14f51a..9fdde5fad15a1b51683b56fa7645f33142d0ae98 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts
+@@ -266,7 +266,7 @@ export async function runTestFileRoutesV1(root:string,routes:readonly TestFileRo
+    }
+    const need=testFileNeedV1(route.file,rules,testFileSourceV1(root,route.file));
+    if(need!==undefined){
+-    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env,ports.toolRoot)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.state==="unusable"?"run.needs-unusable":event.phase==="verify"?(event.state==="started"?"run.needs-verify":"run.needs-verify-waiting"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", "),...event.state==="unusable"?{detail:event.detail??""}:{}}));}}))());
++    if(!needed.has(route.file))needed.set(route.file,(async()=>ensureTestFileNeedsV1(need,ports.needs??(await(await import("../🧰️needs/🟦️.ts")).localTestFileNeedsPortsV1(root,process.env,ports.toolRoot)),ports.capacitySignal??new AbortController().signal,rules,{report:event=>{const key=event.state==="unusable"?"run.needs-unusable":event.state==="expired"?"run.needs-expired":event.phase==="verify"?(event.state==="started"?"run.needs-verify":event.detail===undefined?"run.needs-verify-waiting":"run.needs-verify-holder"):(event.state==="started"?"run.needs-provision":"run.needs-provision-waiting");laneNotice(testFileTextV1(options.language,key,{file:route.file,tools:event.tools.join(", "),...event.detail===undefined?{}:{detail:event.detail},...event.seconds===undefined?{}:{seconds:event.seconds}}));}}))());
+     const checked=await needed.get(route.file)!;
+     if(checked.provisioned.length>0&&!announced.has(route.file)){announced.add(route.file);notice(testFileTextV1(options.language,"run.provisioned",{file:route.file,tools:checked.provisioned.join(", ")}));}
+     if(!checked.met){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📖️texts/🔣️.json
+index 536b037659c6c16f553baeb53f09d81a4b696611..6cdb58587aad022e2ea98bd3356346c43f6e6025 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/📖️texts/🔣️.json
+@@ -114,6 +114,14 @@
+       "en": "[test-file] {file}: still checking managed tools {tools}",
+       "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden weiterhin geprüft"
+     },
++    "run.needs-verify-holder": {
++      "en": "[test-file] {file}: still checking managed tools {tools}: {detail}",
++      "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden weiterhin geprüft: {detail}"
++    },
++    "run.needs-expired": {
++      "en": "[test-file] {file}: checking managed tools {tools} got no answer within {seconds} s, not verified; last report: {detail}",
++      "de": "[test-file] {file}: die Prüfung der verwalteten Werkzeuge {tools} hat in {seconds} s nicht geantwortet, nicht verifiziert; letzte Meldung: {detail}"
++    },
+     "run.needs-provision": {
+       "en": "[test-file] {file}: preparing managed tools {tools}",
+       "de": "[test-file] {file}: verwaltete Werkzeuge {tools} werden bereitgestellt"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json
+index c6364fc17c4b397a734a6917f23e3d69b5b3d17e..8d6c8038a9fe361612804afb5a2602b056c0704c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🔣️.json
+@@ -136,6 +136,7 @@
+   "result": {"variable": "SEMIO_TEST_FILE_RESULT"},
+   "prerequisites": {"testTargetPattern": "^test(-|$)"},
+   "needs": {
++    "verifyWaitMilliseconds": 1800000,
+     "system": {
+       "sw_vers": {"arguments": ["-productVersion"], "platforms": ["darwin"]}
+     },
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/🔣️.json
+index 65355f64103980134fac6f50b8bb742909fd7555..500a55a745db81c88a7235d3c3999fa8738295d2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧬️schema/🔣️.json
+@@ -689,12 +689,17 @@
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
++            "verifyWaitMilliseconds",
+             "system",
+             "conditions",
+             "sources",
+             "files"
+           ],
+           "properties": {
++            "verifyWaitMilliseconds": {
++              "type": "integer",
++              "minimum": 1
++            },
+             "system": {
+               "type": "object",
+               "additionalProperties": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🟦️.ts
+index bbd69f102d161ee98fcb15cd614e104b9b54a471..ae3a8df62de59c3d66c2516dfd8ffa8504f03e65 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🟦️.ts
+@@ -15,15 +15,15 @@ type Condition=Conditions[keyof Conditions];
+ type Platform="darwin"|"linux"|"win32";
+ 
+ /** 🔌️ The seams of a machine's answer to the needs of a test file: which managed tools match their pin (`present`), the repository tool setup that provisions missing ones (`provision`), a system tool (`system`) and a condition of the machine (`condition`). Tests replace them with a fake fleet; production asks the machine itself. `unusable` names why the machine cannot answer at all (its `repo` tool could not run, which is not the same as a tool that is missing): then nothing is provisioned and every managed need is unmet at once. */
+-export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>;unusable?:()=>string|undefined}>;
++export type TestFileNeedsPortsV1=Readonly<{platform:NodeJS.Platform;present:(ids:readonly string[],signal:AbortSignal)=>Promise<readonly string[]>;provision:(ids:readonly string[],signal:AbortSignal)=>Promise<void>;system:(name:string,args:readonly string[],signal?:AbortSignal)=>Promise<boolean>;condition:(name:string,rule:Condition,signal?:AbortSignal)=>Promise<boolean>;unusable?:()=>string|undefined;waiting?:()=>string|undefined;expired?:()=>number|undefined}>;
+ 
+-export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting"|"unusable";tools:readonly string[];detail?:string}>;
++export type ManagedToolProgressV1=Readonly<{phase:"verify"|"provision";state:"started"|"waiting"|"unusable"|"expired";tools:readonly string[];detail?:string;seconds?:number}>;
+ export type ManagedToolProgressPortV1=Readonly<{report:(event:ManagedToolProgressV1)=>void;intervalMilliseconds?:number}>;
+ 
+-async function managedToolPhaseV1<T>(phase:ManagedToolProgressV1["phase"],tools:readonly string[],port:ManagedToolProgressPortV1|undefined,work:()=>Promise<T>):Promise<T>{
++async function managedToolPhaseV1<T>(phase:ManagedToolProgressV1["phase"],tools:readonly string[],port:ManagedToolProgressPortV1|undefined,waiting:TestFileNeedsPortsV1["waiting"],work:()=>Promise<T>):Promise<T>{
+  if(!port)return work();
+  port.report({phase,state:"started",tools});let count=0;
+- const timer=setInterval(()=>{if(++count<=8)port.report({phase,state:"waiting",tools});if(count>=8)clearInterval(timer);},port.intervalMilliseconds??15000);
++ const timer=setInterval(()=>{const detail=waiting?.();if(++count<=8||detail!==undefined&&count%4===0)port.report({phase,state:"waiting",tools,...detail===undefined?{}:{detail}});},port.intervalMilliseconds??15000);
+  try{return await work();}finally{clearInterval(timer);}
+ }
+ 
+@@ -47,16 +47,17 @@ export async function ensureTestFileNeedsV1(need:TestFileNeedV1,ports:TestFileNe
+  }
+  const wanted=need.managed??[];
+  if(wanted.length>0){
+-  const have=new Set(await managedToolPhaseV1("verify",wanted,progress,()=>ports.present(wanted,signal))),missing=wanted.filter(id=>!have.has(id));
++  const have=new Set(await managedToolPhaseV1("verify",wanted,progress,ports.waiting,()=>ports.present(wanted,signal))),missing=wanted.filter(id=>!have.has(id));
+   signal.throwIfAborted();
+   const broken=missing.length>0?ports.unusable?.():undefined;
+   if(broken!==undefined){
+-   progress?.report({phase:"verify",state:"unusable",tools:missing,detail:broken});
++   const seconds=ports.expired?.();
++   progress?.report({phase:"verify",state:seconds===undefined?"unusable":"expired",tools:missing,detail:broken,...seconds===undefined?{}:{seconds}});
+    for(const id of missing)unmet.push({kind:"managed",id});
+   }else if(missing.length>0){
+-   await managedToolPhaseV1("provision",missing,progress,()=>ports.provision(missing,signal)).catch(()=>undefined);
++   await managedToolPhaseV1("provision",missing,progress,ports.waiting,()=>ports.provision(missing,signal)).catch(()=>undefined);
+    signal.throwIfAborted();
+-   const after=new Set(await managedToolPhaseV1("verify",missing,progress,()=>ports.present(missing,signal)));
++   const after=new Set(await managedToolPhaseV1("verify",missing,progress,ports.waiting,()=>ports.present(missing,signal)));
+    signal.throwIfAborted();
+    for(const id of missing){if(after.has(id))provisioned.push(id);else unmet.push({kind:"managed",id});}
+   }
+@@ -126,16 +127,24 @@ export async function holdsTypeScriptV1(directory:string,signal?:AbortSignal):Pr
+ }
+ 
+ /** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
+-export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot?:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
++export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot?:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform;verifyWaitMilliseconds?:number}>):TestFileNeedsPortsV1{
+  const environment=Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined));
+- async function status(program:string|undefined,args:readonly string[],folder:string,signal?:AbortSignal,timeout?:number):Promise<number|null>{
++ let line:string|undefined,named:string|undefined,expired:number|undefined;
++ const heard=(chunk:unknown):void=>{for(const text of String(chunk).split("\n").map(row=>row.trim()).filter(row=>row!=="")){line=text;if(text.startsWith("[capacity]"))named=text;}};
++ async function status(program:string|undefined,args:readonly string[],folder:string,signal?:AbortSignal,timeout?:number,watch=false):Promise<number|null>{
+   signal?.throwIfAborted();
+   if(program===undefined)return null;
++  line=named=undefined;
++  let bound:ReturnType<typeof setTimeout>|undefined;
+   const code=await new Promise<number|null>(done=>{
+-   const child=spawn(program,[...args],{cwd:folder,env:environment,stdio:"ignore",signal,timeout});
++   const child=spawn(program,[...args],{cwd:folder,env:environment,stdio:watch?["ignore","pipe","pipe"]:"ignore",signal,...watch?{}:{timeout}});
++   child.stdout?.on("data",heard);child.stderr?.on("data",heard);
++   if(watch&&timeout!==undefined)bound=setTimeout(()=>{expired=Math.ceil(timeout/1000);child.kill();},timeout);
+    child.on("error",()=>undefined);
++   child.once("exit",code=>{child.stdout?.destroy();child.stderr?.destroy();done(code);});
+    child.once("close",done);
+   });
++  clearTimeout(bound);
+   signal?.throwIfAborted();
+   return code;
+  }
+@@ -146,14 +155,17 @@ export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot
+   async present(ids,signal){
+    const present:string[]=[];
+    for(const id of ids){
+-    const code=await status(input.repo,["tools","verify",id],toolFolder,signal);
++    const code=await status(input.repo,["tools","verify",id],toolFolder,signal,input.verifyWaitMilliseconds??toolPolicy.needs.verifyWaitMilliseconds,true);
++    if(expired!==undefined){broken=named??line??"";break;}
+     if(code===0)present.push(id);
+     else if(code!==1){broken=input.repo===undefined?"no repo binary":"exit "+String(code);break;}
+    }
+    return present;
+   },
+-  async provision(ids,signal){signal?.throwIfAborted();if(broken===undefined)await status(input.repo,["tools","setup","toolchains",...ids],toolFolder,signal);},
++  async provision(ids,signal){signal?.throwIfAborted();if(broken===undefined)await status(input.repo,["tools","setup","toolchains",...ids],toolFolder,signal,undefined,true);},
+   unusable(){return broken;},
++  waiting(){return named??line;},
++  expired(){return expired;},
+   async system(name,args,signal){return command(name,args,signal,10000);},
+   async condition(_name,rule,signal){
+    signal?.throwIfAborted();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🧪️tests/🟦️.ts
+index 696c3d667a6091c9d594233d3e10952653e7852e..64f5f74e6f835ae395ead4f2af1c7cf2d01065b3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧰️needs/🧪️tests/🟦️.ts
+@@ -250,3 +250,20 @@ test("managed prerequisite wait notices are bounded",async()=>{
+  const run=ensureTestFileNeedsV1({file:managedProgress.file,managed:managedProgress.tools},ports,signal,rules,{intervalMilliseconds:5,report:event=>{events.push(event.state);if(events.length===9)wake.done?.();}});
+  try{await Promise.race([ready,Bun.sleep(1000).then(()=>{throw Error("bounded notices did not arrive");})]);await Bun.sleep(20);expect(events).toEqual(["started",...Array(8).fill("waiting")]);}finally{release.done?.();await run;}
+ });
++
++test("a managed tool check that waits shows who it waits for and ends at its bound, in both languages",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"semio-verify-wait-")),line="[capacity] waiting 5s for command: not enough free memory; behind cargo 54d335 (running, 1 job(s), 2178 MB)";
++ writeFileSync(join(directory,"tools"),`process.stderr.write(${JSON.stringify(line+"\nWaiting for capacity ledger.\n")});setTimeout(()=>{},20000);`);
++ const ports=machineTestFileNeedsPortsV1({root:directory,repo:process.execPath,environment:process.env,verifyWaitMilliseconds:1500}),events:{state:string;detail?:string;seconds?:number}[]=[];
++ try{
++  const outcome=await ensureTestFileNeedsV1({file:managedProgress.file,managed:managedProgress.tools},ports,signal,rules,{intervalMilliseconds:100,report:event=>{events.push(event);}});
++  expect(outcome).toEqual({met:false,unmet:[{kind:"managed",id:"go"}],provisioned:[]});
++  expect(events.filter(event=>event.state==="waiting").at(-1)?.detail).toBe(line);
++  expect(events.at(-1)).toMatchObject({state:"expired",seconds:2,detail:line});
++  for(const[language,word]of[["en","no answer"],["de","nicht geantwortet"]]as const){
++   const text=testFileTextV1(language,"run.needs-expired",{file:managedProgress.file,tools:"go",seconds:2,detail:line});
++   expect(text).toContain(word);expect(text).toContain("behind cargo 54d335");
++   expect(testFileTextV1(language,"run.needs-verify-holder",{file:managedProgress.file,tools:"go",detail:line})).toContain("behind cargo 54d335");
++  }
++ }finally{rmSync(directory,{recursive:true,force:true});}
++},8000);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index 71d0083ed85eb3648928a9c6fb584545752f6d8d..79a9e072372cb4fd5f2f9c4df68dc97e967596de 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -40,7 +40,7 @@ import {createChurnGateV1,type ChurnGateV1} from "../../../../../🔨️modules/
+ import {awaitWorktreeAccessV1,type AccessRecordV1} from "../🔐️access/🟦️.ts";
+ import {openWatchSetV1,watchLayoutV1,type WatchSetV1} from "../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🌳️roots/🟦️.ts";
+ import {codeDigestV1,codeRootV1,readPublishObservationV1,type RestartCheckV1} from "../🩺️attest/🟦️.ts";
+-import {entryDirectoryV1,maintainEntryV1,migrateAgentV1} from "./🥾️entry/🟦️.ts";
++import {entryClaimV1,entryDirectoryV1,maintainEntryV1,migrateAgentV1} from "./🥾️entry/🟦️.ts";
+ import {ensureLauncherConsentV1} from "../../📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
+ import {packLocalV1,packPartsV1,prepareStagePackedObjectsV1,readPackAuthorisationV1,rescueLocalPacksV1} from "./🧷️packgate/🟦️.ts";
+ import {looseObjectIdV1} from "./🧷️packgate/🪨️loose/🟦️.ts";
+@@ -4576,11 +4576,14 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
+  };
+  const keepEntry=async():Promise<void>=>{
+   if(attester.running()===""||relative(settings.worktree,running).startsWith("..")||relative(settings.worktree,running).startsWith(".cache"))return;
+-  const entryDirectory=options.entryDirectory??entryDirectoryV1(),result=await maintainEntryV1({worktree:settings.worktree,moduleRoot:running,storeRoot:settings.storeRoot,entryDirectory,signal});
++  const entryDirectory=options.entryDirectory??entryDirectoryV1(),claim=options.entryDirectory===undefined?entryClaimV1(entryDirectory,settings.worktree):"own";
++  if(claim==="foreign")return;
++  const result=await maintainEntryV1({worktree:settings.worktree,moduleRoot:running,storeRoot:settings.storeRoot,entryDirectory,signal});
+   if(result.action.startsWith("refused"))noteOnce(replica,"entry-boot:update",{event:"error",stage:"entry",message:`${result.action}: ${result.reason??result.installed??""}`});
+-  else{resolved(replica,"entry-boot:update");if(result.action==="installed")replica.say({event:"sync",stage:"entry",result:`boot program ${result.version} installed`});if(options.entryDirectory===undefined)migrateAgentV1({home:homedir(),entryDirectory});}
+-  if(options.entryDirectory===undefined)keepService(entryDirectory);
+-  if(options.entryDirectory===undefined&&process.platform==="darwin")try{ensureLauncherConsentV1({root:settings.worktree,probeScript:fileURLToPath(new URL("../../📚️library/🏗️build/🏡️resident/🔐️consent/🔎️probe/🟨️.mjs",import.meta.url)),run:(program,args)=>{const outcome=spawnSync(program,[...args],{windowsHide:true,encoding:"utf8",timeout:10_000});return{status:outcome.status??1,stdout:outcome.stdout??""};},waitMilliseconds:0});}catch{}
++  else{resolved(replica,"entry-boot:update");if(result.action==="installed")replica.say({event:"sync",stage:"entry",result:`boot program ${result.version} installed`});if(options.entryDirectory===undefined&&entryClaimV1(entryDirectory,settings.worktree)==="own")migrateAgentV1({home:homedir(),entryDirectory});}
++  if(options.entryDirectory!==undefined||entryClaimV1(entryDirectory,settings.worktree)!=="own")return;
++  keepService(entryDirectory);
++  if(process.platform==="darwin")try{ensureLauncherConsentV1({root:settings.worktree,probeScript:fileURLToPath(new URL("../../📚️library/🏗️build/🏡️resident/🔐️consent/🔎️probe/🟨️.mjs",import.meta.url)),run:(program,args)=>{const outcome=spawnSync(program,[...args],{windowsHide:true,encoding:"utf8",timeout:10_000});return{status:outcome.status??1,stdout:outcome.stdout??""};},waitMilliseconds:0});}catch{}
+  };
+  void booted.then(()=>keepEntry()).catch(()=>{});
+  const entryTimer=setInterval(()=>{void keepEntry().catch(()=>{});},options.entryMilliseconds??3_600_000);entryTimer.unref?.();
+@@ -4692,7 +4695,7 @@ export async function runV1(options:ReplicaOptionsV1,outer:AbortSignal,sink:Repl
+   const open=applyPhaseOf(replica).open();
+   void replaceOriginFileV1(settings.storeRoot,settings.originId,"phase.json",JSON.stringify({version:1,originId:settings.originId,pid:process.pid,atMs:now,turns:rounds,queued:replica.queue.size,sets:setCountsV1(replica),phase:open[open.length-1]?.label??null,open})).catch(()=>{});
+  };
+- const upgradeTimer=():void=>{const running=attester.running();if(running!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,running);upgradeNative(replica,options.entryDirectory??entryDirectoryV1());escalateExhausted(replica,options.entryDirectory??entryDirectoryV1());};
++ const upgradeTimer=():void=>{const running=attester.running();if(running!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,running);const entry=options.entryDirectory??entryDirectoryV1();if(options.entryDirectory!==undefined||entryClaimV1(entry,settings.worktree)==="own"){upgradeNative(replica,entry);escalateExhausted(replica,entry);}};
+  const heartbeat=setInterval(()=>{eventProbe();daemonProbe();writePhase();attest();upgradeTimer();},options.attestMilliseconds??healthMilliseconds);
+  let lastHealth:HealthV1|undefined;
+  const pulseMilliseconds=Math.max(1000,Math.floor((options.attestMilliseconds??healthMilliseconds)/3));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts
+index 16f376e23b6fcf73babd91e09765d9a58a2d0df1..a3043a75855a69f338111a14e8c4a089311c2f97 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts
+@@ -2,7 +2,7 @@ import {spawn,spawnSync} from "node:child_process";
+ import {randomBytes} from "node:crypto";
+ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
+ import {homedir,tmpdir} from "node:os";
+-import {extname,join,posix,relative,win32} from "node:path";
++import {resolve,extname,join,posix,relative,win32} from "node:path";
+ import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {bootModuleRelativeV1} from "../🧭️boot-path/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+@@ -29,6 +29,13 @@ export function entryDirectoryV1(env:Readonly<Record<string,string|undefined>>=p
+  return env.SEMIO_FLEET_ENTRY_DIR??(platform==="win32"?combine(env.LOCALAPPDATA??combine(home,"AppData","Local"),"semio","fleet","entry"):platform==="darwin"?combine(home,"Library","Application Support","semio","fleet","entry"):combine(env.XDG_DATA_HOME??combine(home,".local","share"),"semio","fleet","entry"));
+ }
+ 
++/** 🏠️ Whose account-wide boot program and service this is for `worktree`: `own` when `entry/worktree` names it, `unclaimed` when nothing is installed, else `foreign`. A daemon of a `foreign` worktree never touches the entry directory or the service of the account. */
++export function entryClaimV1(entry:string,worktree:string):"own"|"unclaimed"|"foreign"{
++ let named:string;
++ try{named=readFileSync(join(entry,"worktree"),"utf8").trim();}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?"unclaimed":"foreign";}
++ return resolve(named)===resolve(worktree)?"own":"foreign";
++}
++
+ /** 🩺️ Reads the state file of the boot program; `undefined` when there is none or it is unreadable. */
+ export function readEntryStateV1(entry:string):EntryStateV1|undefined{
+  try{const value=JSON.parse(readFileSync(join(entry,"state.json"),"utf8")) as EntryStateV1;requireEntryShapeV1("EntryState",value,"state.json");return value;}catch{return undefined;}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏠️entry-claim.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏠️entry-claim.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..897ee5dd55f343bd180b373c72620a2c96d16384
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏠️entry-claim.ts
+@@ -0,0 +1,17 @@
++/** 🏠️ A test worktree never reaches the service of the account. */
++import {expect,test} from "bun:test";
++import {mkdtemp,rm,writeFile} from "node:fs/promises";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {entryClaimV1} from "../🥾️entry/🟦️.ts";
++
++test("only the worktree named in entry/worktree owns the account's boot program and service",async()=>{
++ const root=await mkdtemp(join(tmpdir(),"entry-claim-")),entry=join(root,"entry"),installed=join(root,"installed"),temporary=join(root,"temporary");
++ try{
++  expect(entryClaimV1(root,temporary)).toBe("unclaimed");
++  await writeFile(join(root,"worktree"),`${installed}\n`);
++  expect(entryClaimV1(root,installed)).toBe("own");
++  expect(entryClaimV1(root,temporary)).toBe("foreign");
++  expect(entryClaimV1(entry,temporary)).toBe("unclaimed");
++ }finally{await rm(root,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚦️canary.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚦️canary.ts
+index 264801f0107497ab1a89f54eeedb2506e6ab8a1f..90c6a9bc7acb3ac98c7f1b38b3d09cfaf62fb6ea 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚦️canary.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚦️canary.ts
+@@ -148,7 +148,7 @@ test("a self-check that fails is refused for the whole fleet, one that only time
+  const root=temp("code");put(root,"x/🟦️.ts","export const a=1;\n");
+  const events:ReplicaEventV1[]=[],controller=new AbortController(),worktree=temp("a1");
+  put(worktree,"a.txt","alpha\n");
+- const options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,codeRoot:root,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>check};
++ const options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,entryDirectory:join(worktree,".cache","entry"),codeRoot:root,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>check};
+  await seedV1(options);
+  const done=runV1(options,controller.signal,event=>events.push(event));
+  await until(async()=>(await readAttestationV1(store,"a1"))!==undefined);
+@@ -176,7 +176,7 @@ test("a daemon on the fallback code because the worktree code did not start refu
+  for(const [reason,refused] of [["the worktree code does not start: exit 1",true],["the code on disk ran before and was superseded",false]] as const){
+   const store=temp("store"),running=temp("run"),watch=temp("watch"),worktree=temp("w");
+   put(running,"x/🟦️.ts","export const a=1;\n");put(watch,"x/🟦️.ts","export const a=2;\n");put(worktree,"a.txt","alpha\n");
+-  const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,codeRoot:running,watchRoot:watch,fallback:{guard:"code-fallback",source:"snapshot",reason},gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),admit:async()=>({ok:false,reason:"waiting"})};
++  const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,entryDirectory:join(worktree,".cache","entry"),codeRoot:running,watchRoot:watch,fallback:{guard:"code-fallback",source:"snapshot",reason},gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),admit:async()=>({ok:false,reason:"waiting"})};
+   await seedV1(options);
+   const done=runV1(options,controller.signal,event=>events.push(event)),failed=await codeDigestV1(watch);
+   await until(async()=>(await readAttestationV1(store,"a1"))!==undefined);
+@@ -194,7 +194,7 @@ test("a code that the watchdog ended while it was new is refused and the daemon
+   const digest=await codeDigestV1(running);
+   await recordRunV1(worktree,digest,now+first);
+   put(worktree,".cache/f/boot/loop-blocked-restart.json",JSON.stringify({version:1,count:1,pid:1,wallMs:now+ended,lagMs:130_000,phase:"run",reason:"blocked",judge:createHash("sha256").update(judged==="own"?readFileSync(join(running,"🔁️replica","🛟️supervisor","🟦️.ts")):"older supervisor").digest("hex"),activity:"sweep",sample:null}));
+-  const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,codeRoot:running,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true})};
++  const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,entryDirectory:join(worktree,".cache","entry"),codeRoot:running,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true})};
+   await seedV1(options);
+   const done=runV1(options,controller.signal,event=>events.push(event));
+   if(blamed){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts
+index b530b3d8cf1a0f0299d9a1ec1f87b56c1d4a4296..6cc32fe0827298321ef6d3f1c1dbec7e27b6eb8d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts
+@@ -307,7 +307,7 @@ const git={present:true,head:"refs/heads/main",commit:"a".repeat(40),indexTree:"
+ test("a healthy daemon seals its code, refreshes the boot stage copy and publishes its sealed snapshot to the store, and prunes the old ones",async()=>{
+  const where=tree("healthy",command("worktree","ok")),store=temp("store");
+  put(where.module,"x/🟦️.ts","export const a=1;\n");
+- const options:ReplicaOptionsV1={worktree:where.repo,storeRoot:store,originId:"h1",groupId:"g1",...fast,codeRoot:where.module,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),publishCodeMilliseconds:300,codeKeep:1};
++ const options:ReplicaOptionsV1={worktree:where.repo,storeRoot:store,originId:"h1",groupId:"g1",...fast,codeRoot:where.module,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),publishCodeMilliseconds:300,codeKeep:1,entryDirectory:join(where.repo,".cache","entry")};
+  put(where.repo,"a.txt","alpha\n");
+  await seedV1(options);
+  const controller=new AbortController(),events:ReplicaEventV1[]=[],done=runV1(options,controller.signal,event=>events.push(event));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️resilience.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️resilience.ts
+index ec703fbf4752df0f5beb3546fbaeb3c31f68751e..68282504bd28e4a00a8ef62d80614ef55898bd8a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️resilience.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️resilience.ts
+@@ -116,7 +116,7 @@ test("the daemon check runs the real self-check in a fresh process, refuses code
+  const script=(ok:boolean):string=>`import {codeDigestV1} from ${JSON.stringify(attest)};\nconst digest=await codeDigestV1(${JSON.stringify(module)});\nconsole.log(JSON.stringify({version:1,ok:${ok},digest,modules:1,schemas:0,texts:0,error:${ok?"null":JSON.stringify("module boom does not load")}}));\nprocess.exit(${ok?0:1});\n`;
+  put(module,"a/🟦️.ts","export const a=1;\n");
+  put(module,"🔁️replica/📜️script.ts",script(false));
+- const store=temp("store"),who=runner("a1",store,{codeRoot:module,selfCheck:undefined,worktree:repo,storeRoot:store});
++ const store=temp("store"),who=runner("a1",store,{codeRoot:module,selfCheck:undefined,worktree:repo,storeRoot:store,entryDirectory:join(repo,".cache","entry")});
+  put(repo,"a.txt","alpha\n");
+  await seedV1(who.options);
+  start(who);

@@ -1,0 +1,1399 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8435,7 +8435,6 @@
+  "semio-framework-repo-cli-launcher-context",
+  "semio-framework-repo-disk-admission",
+  "semio-framework-repo-fleet-status-readers",
+- "semio-framework-repo-outcome",
+  "semio-framework-repo-preflight",
+  "semio-framework-repo-profile",
+  "semio-framework-repo-run-record",
+@@ -8974,7 +8973,6 @@
+  "semio-framework-repo-cli-launcher-context",
+  "semio-framework-repo-graph-producer",
+  "semio-framework-repo-library-build-graph",
+- "semio-framework-repo-outcome",
+  "serde_json",
+ ]
+ 
+@@ -9051,6 +9049,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "libc",
++ "semio-framework-hash",
+  "semio-framework-process-identity",
+  "semio-framework-replica-apply",
+  "semio-framework-replica-boundary",
+@@ -9059,6 +9058,7 @@
+  "semio-framework-replica-engine",
+  "semio-framework-replica-engine-base",
+  "semio-framework-replica-engine-drift",
++ "semio-framework-replica-engine-follow",
+  "semio-framework-replica-engine-persist",
+  "semio-framework-replica-entry",
+  "semio-framework-replica-git",
+@@ -9572,11 +9572,9 @@
+ version = "0.1.0"
+ dependencies = [
+  "axum",
+- "flate2",
+  "futures-core",
+  "rustls-pemfile",
+  "semio-framework-agent-sessions",
+- "semio-framework-deflate",
+  "semio-framework-filesystem-file-claims",
+  "semio-framework-repo-dashboard-console-gateway",
+  "semio-framework-repo-dashboard-console-kernel",
+@@ -9969,7 +9967,6 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-hash",
+- "semio-framework-replica-boundary",
+  "semio-framework-repo-ecma-command-routes",
+  "semio-framework-repo-js-regex",
+  "serde_json",
+@@ -10176,7 +10173,6 @@
+  "semio-framework-io-ordered-json",
+  "semio-framework-process-identity",
+  "semio-framework-process-machine-state",
+- "semio-framework-replica-boundary",
+  "semio-framework-repo-dashboard-fleet",
+  "semio-framework-repo-fleet-status",
+  "semio-framework-repo-fleet-status-reader-context",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🦀️.rs
+@@ -6,15 +6,59 @@
+ 
+ static MESSAGES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("📖️texts/🔣️.json")).expect("fault texts")["messages"].clone());
+ 
++macro_rules! fault_kinds {
++    ($($variant:ident $name:literal,)*) => {
++        /// 🏷️ Every kind of fault Rust notes; each one has its sentence in both languages.
++        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
++        pub enum FaultKind { $($variant,)* }
++
++        impl FaultKind {
++            /// 📇️ All kinds.
++            pub const ALL: &'static [FaultKind] = &[$(Self::$variant,)*];
++
++            /// 🪪️ The kind as findings, texts and journals of the daemon name it.
++            pub fn name(self) -> &'static str { match self { $(Self::$variant => $name,)* } }
++        }
++    };
++}
++
++fault_kinds! {
++    ApplyFailed "apply-failed",
++    BlobCorrupt "blob-corrupt",
++    BlobMissing "blob-missing",
++    DriftDeleted "drift-deleted",
++    DriftUnexplained "drift-unexplained",
++    DriftUnrepaired "drift-unrepaired",
++    EventQuarantined "event-quarantined",
++    JournalGap "journal-gap",
++    ManifestGap "manifest-gap",
++    ManifestRefold "manifest-refold",
++    ManifestUnprovable "manifest-unprovable",
++    ManifestUnproven "manifest-unproven",
++    NewerCode "newer-code",
++    PartialChangeSet "partial-change-set",
++    ProbationPutRefused "probation-put-refused",
++    PublishHeld "publish-held",
++    ReadFailed "read-failed",
++    RetiredPutRefused "retired-put-refused",
++    StaleBaseWrite "stale-base-write",
++    StalePutHeld "stale-put-held",
++    StepFailed "step-failed",
++}
++
++impl PartialEq<&str> for FaultKind {
++    fn eq(&self, name: &&str) -> bool { self.name() == *name }
++}
++
+ /// 🚧️ One open fault.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct Fault { pub kind: &'static str, pub origin: String, pub path: Option<String>, pub segment: Option<String>, pub byte: Option<u64>, pub event: Option<String>, pub reason: String, pub since_ms: u64, pub last_ms: u64, pub count: u64 }
++pub struct Fault { pub kind: FaultKind, pub origin: String, pub path: Option<String>, pub segment: Option<String>, pub byte: Option<u64>, pub event: Option<String>, pub reason: String, pub since_ms: u64, pub last_ms: u64, pub count: u64 }
+ 
+ /// 📒️ The open faults of a replica by key.
+ #[derive(Default)]
+ pub struct Faults { rows: BTreeMap<String, Fault> }
+ 
+-fn key(kind: &str, origin: &str, path: Option<&str>, byte: Option<u64>) -> String { format!("{kind}\u{1}{origin}\u{1}{}\u{1}{}", path.unwrap_or(""), byte.map_or_else(String::new, |byte| byte.to_string())) }
++fn key(kind: FaultKind, origin: &str, path: Option<&str>, byte: Option<u64>) -> String { format!("{}\u{1}{origin}\u{1}{}\u{1}{}", kind.name(), path.unwrap_or(""), byte.map_or_else(String::new, |byte| byte.to_string())) }
+ 
+ impl Faults {
+     /// 🚧️ Notes a fault again or for the first time; the reason of the latest note stays.
+@@ -35,17 +79,17 @@
+     /// ✅️ An origin was read again: its read faults end.
+     /// 🚪️ The origin attests the floor again (or none is known): its `publish-held` finding is resolved.
+     /// 🚷️ The origin is no longer retired: its `retired-put-refused` finding is resolved.
+-    pub fn resolve_retired_puts(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && (fault.kind == "retired-put-refused" || fault.kind == "probation-put-refused"))); } }
++    pub fn resolve_retired_puts(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && matches!(fault.kind, FaultKind::RetiredPutRefused | FaultKind::ProbationPutRefused))); } }
+ 
+     /// 🔎️ Whether a finding of this kind is open.
+-    pub fn has_kind(&self, kind: &str) -> bool { self.rows.values().any(|fault| fault.kind == kind) }
++    pub fn has_kind(&self, kind: FaultKind) -> bool { self.rows.values().any(|fault| fault.kind == kind) }
+ 
+     /// ✅️ A finding of one kind ends for every origin and path (the refold that raised it is done).
+-    pub fn resolve_kind(&mut self, kind: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| fault.kind != kind); } }
++    pub fn resolve_kind(&mut self, kind: FaultKind) { if !self.rows.is_empty() { self.rows.retain(|_, fault| fault.kind != kind); } }
+ 
+-    pub fn resolve_publish_held(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && fault.kind == "publish-held")); } }
++    pub fn resolve_publish_held(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && fault.kind == FaultKind::PublishHeld)); } }
+ 
+-    pub fn resolve_reads(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && matches!(fault.kind, "read-failed" | "newer-code"))); } }
++    pub fn resolve_reads(&mut self, origin: &str) { if !self.rows.is_empty() { self.rows.retain(|_, fault| !(fault.origin == origin && matches!(fault.kind, FaultKind::ReadFailed | FaultKind::NewerCode))); } }
+ 
+     /// 🔎️ The open faults.
+     pub fn open(&self) -> impl Iterator<Item = &Fault> { self.rows.values() }
+@@ -60,10 +104,10 @@
+         let after = (fault.last_ms.saturating_sub(fault.since_ms) / 1000).to_string();
+         let byte = fault.byte.map_or_else(|| "?".into(), |byte| byte.to_string());
+         let values = [("origin", fault.origin.as_str()), ("segment", fault.segment.as_deref().unwrap_or("?")), ("byte", byte.as_str()), ("reason", fault.reason.as_str()), ("event", fault.event.as_deref().unwrap_or("?")), ("path", fault.path.as_deref().unwrap_or("?")), ("after", after.as_str())];
+-        let key = format!("fault.{}", fault.kind);
++        let key = format!("fault.{}", fault.kind.name());
+         semio_framework_runtime_language::render(MESSAGES[key.as_str()][language].as_str(), &key, &values)
+     };
+-    let mut value = json!({"version": 1, "kind": fault.kind, "origin": fault.origin, "reason": fault.reason, "count": fault.count, "sinceMs": fault.since_ms, "lastMs": fault.last_ms, "sample": [], "en": say("en"), "de": say("de")});
++    let mut value = json!({"version": 1, "kind": fault.kind.name(), "origin": fault.origin, "reason": fault.reason, "count": fault.count, "sinceMs": fault.since_ms, "lastMs": fault.last_ms, "sample": [], "en": say("en"), "de": say("de")});
+     for (key, found) in [("path", fault.path.clone().map(Value::from)), ("segment", fault.segment.clone().map(Value::from)), ("byte", fault.byte.map(Value::from)), ("event", fault.event.clone().map(Value::from))] { if let Some(found) = found { value[key] = found; } }
+     value
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/📖️texts/🔣️.json
+@@ -24,6 +24,10 @@
+   "fault.blob-corrupt": {
+    "en": "The content {reason} of event {event} for {path} does not hash to its name; the path stays queued while all other paths apply.",
+    "de": "Der Inhalt {reason} des Ereignisses {event} für {path} passt nicht zu seinem Namen; der Pfad bleibt in der Warteschlange, alle anderen Pfade werden angewendet."
++  },
++  "fault.step-failed": {
++   "en": "A step of the daemon failed ({path}: {reason}); all other steps go on and it is tried again.",
++   "de": "Ein Schritt des Daemons ist fehlgeschlagen ({path}: {reason}); alle anderen Schritte laufen weiter, er wird erneut versucht."
+   },
+   "fault.apply-failed": {
+    "en": "Event {event} for {path} could not be applied ({reason}); the path stays queued while all other paths apply.",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/📒️journal/🚧️faults/🧪️tests/🦀️.rs
+@@ -1,10 +1,10 @@
+-use super::{Fault, Faults};
++use super::{Fault, FaultKind, Faults, MESSAGES};
+ use serde_json::Value;
+ 
+ #[test]
+ fn findings_are_limited_and_the_oldest_cause_comes_first() {
+     let mut faults = Faults::default();
+-    for (at, origin) in [(30, "c"), (10, "a"), (20, "b")] { faults.note(Fault { kind: "read-failed", origin: origin.into(), path: None, segment: None, byte: None, event: None, reason: "r".into(), since_ms: at, last_ms: at, count: 0 }, at); }
++    for (at, origin) in [(30, "c"), (10, "a"), (20, "b")] { faults.note(Fault { kind: FaultKind::ReadFailed, origin: origin.into(), path: None, segment: None, byte: None, event: None, reason: "r".into(), since_ms: at, last_ms: at, count: 0 }, at); }
+     let found = faults.findings(2);
+     assert_eq!(found.iter().map(|each| each["origin"].as_str().unwrap()).collect::<Vec<_>>(), ["a", "b"]);
+     assert!(found[0].get("byte").is_none() && found[0]["sample"].as_array().unwrap().is_empty());
+@@ -17,7 +17,7 @@
+     let validator = semio_framework_schema_validator::OwnedJsonSchemaValidator::compile(&root.to_string()).unwrap();
+     let text = |value: &str| Some(value.to_owned());
+     let mut faults = Faults::default();
+-    for (at, kind, path, segment, byte, event) in [(10, "read-failed", None, text("000000000312.jsonl"), Some(248117), text("1796807499126-000000-g1-server")), (20, "newer-code", None, None, None, None), (30, "apply-failed", text("src/a.ts"), None, None, text("1796807499126-000000-g1-server"))] {
++    for (at, kind, path, segment, byte, event) in [(10, FaultKind::ReadFailed, None, text("000000000312.jsonl"), Some(248117), text("1796807499126-000000-g1-server")), (20, FaultKind::NewerCode, None, None, None, None), (30, FaultKind::ApplyFailed, text("src/a.ts"), None, None, text("1796807499126-000000-g1-server"))] {
+         faults.note(Fault { kind, origin: "g1-server".into(), path, segment, byte, event, reason: "scratch".into(), since_ms: at, last_ms: at, count: 0 }, at);
+     }
+     let found = faults.findings(8);
+@@ -28,3 +28,13 @@
+         assert!(finding.as_object().unwrap().values().all(|value| !value.is_null()), "no null member: {finding}");
+     }
+ }
++
++#[test]
++fn every_fault_kind_has_a_text_in_both_languages() {
++    for kind in FaultKind::ALL {
++        for language in ["en", "de"] {
++            let key = format!("fault.{}", kind.name());
++            assert!(MESSAGES[key.as_str()][language].as_str().is_some_and(|text| !text.is_empty()), "{key} {language}");
++        }
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🏃️ The loop of the Rust replica daemon: takes the single-daemon lock (or hands it over from the daemon that holds it), loads `state.ckp`, then per turn consumes the hints, publishes the hot set and, at its pace, the whole tree, follows the other origins, persists the state and writes the health record, the status record and the attestation. Every expensive step reports progress and honours the cancellation.
+ //! @see ./🧬️schema/🔣️.json
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_apply::guard::Guard as DiskGuard;
+ use semio_framework_replica_boundary::scan::Walker;
+ use semio_framework_replica_engine::{faults, rules::walk_yield, DriftStart, Replica};
+@@ -317,10 +318,10 @@
+     match repair.open {
+         Some(true) => {
+             let now = wall_ms();
+-            replica.faults.note(faults::Fault { kind: "drift-unrepaired", origin: replica.settings.origin.clone(), path: Some(".".to_owned()), segment: None, byte: None, event: None, reason: "manifest".to_owned(), since_ms: now, last_ms: now, count: 0 }, now);
++            replica.faults.note(faults::Fault { kind: FaultKind::DriftUnrepaired, origin: replica.settings.origin.clone(), path: Some(".".to_owned()), segment: None, byte: None, event: None, reason: "manifest".to_owned(), since_ms: now, last_ms: now, count: 0 }, now);
+             emit(notice("blocked", "daemon.drift.unrepaired", &[]));
+         }
+-        Some(false) => replica.faults.resolve_kind("drift-unrepaired"),
++        Some(false) => replica.faults.resolve_kind(FaultKind::DriftUnrepaired),
+         None => {}
+     }
+     if repair.fields.is_empty() { return false; }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -839,3 +839,39 @@
+     assert_eq!(super::fleet::due_repair(&worktree, &report, "a", true, saved().at).unwrap().attempt, 3);
+ }
+ 
++
++/// 🔌️ Counts the reads of a repair and switches sync off during the read number `off_after`.
++struct SwitchingReads { reads: std::sync::atomic::AtomicU64, off_after: u64, switch: PathBuf }
++
++impl semio_framework_replica_engine_drift::ReadPort for SwitchingReads {
++    fn read(&self, file: &Path, from: u64, length: u64) -> std::io::Result<Vec<u8>> {
++        if self.reads.fetch_add(1, Ordering::SeqCst) + 1 == self.off_after { fs::write(&self.switch, r#"{"version":1,"enabled":false}"#)?; }
++        semio_framework_replica_engine_drift::ReadPort::read(&semio_framework_replica_engine_drift::DiskReads, file, from, length)
++    }
++}
++
++#[test]
++fn sync_switched_off_stops_the_repair_in_the_daemon_loop_after_a_counted_step() {
++    use semio_framework_replica_engine_follow::Budget;
++    let (store, a, b) = world();
++    let settings = |worktree: &Path, origin: &str| semio_framework_replica_engine_base::Settings { worktree: worktree.to_owned(), store: store.clone(), origin: origin.into(), group: "g1".into(), key: None, modeless: false, now: std::rc::Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
++    for index in 0..40 { let file = a.join(format!("rows/f{index}.txt")); fs::create_dir_all(file.parent().unwrap()).unwrap(); fs::write(file, format!("row {index}")).unwrap(); }
++    let mut writer = semio_framework_replica_engine::Replica::open(settings(&a, "off-a")).unwrap();
++    assert_eq!(writer.publish_all().unwrap().published, 40);
++    let mut replica = semio_framework_replica_engine::Replica::open(settings(&b, "off-b")).unwrap();
++    assert_eq!(replica.follow_within(&Budget { paths: usize::MAX, slice: None, stop: &|| false, room: &|_| true }).unwrap().applied, 40);
++    let switch = b.join(".cache").join("f").join("sync.json");
++    let port = Arc::new(SwitchingReads { reads: Default::default(), off_after: 1, switch: switch.clone() });
++    replica.repair_reads = port.clone();
++    replica.repair_drift(true).unwrap();
++    let disk = std::cell::RefCell::new(super::DiskGuard::new(&b, || semio_framework_replica_lock::wall_ms() as f64));
++    let (mut failures, mut tree) = (super::Failures { rows: Default::default(), streak: 0 }, super::epoch::Epoch::open(&b, "off-b"));
++    let mut turn = |replica: &mut semio_framework_replica_engine::Replica| { super::follow_slice(replica, &disk, &mut failures, &mut tree, &mut 0, semio_framework_replica_lock::wall_ms(), false, false, &|| false, &mut |_| {}).unwrap(); };
++    for _ in 0..5 { turn(&mut replica); }
++    let stopped = port.reads.load(Ordering::SeqCst);
++    assert!(stopped >= 1 && stopped <= 1 + semio_framework_replica_engine_base::policy("driftOffSteps"), "{stopped}");
++    assert!(replica.repairing(), "the repair waits, it is not given up");
++    fs::remove_file(&switch).unwrap();
++    for _ in 0..2_000 { turn(&mut replica); if !replica.repairing() { break; } std::thread::sleep(Duration::from_millis(1)); }
++    assert!(!replica.repairing() && port.reads.load(Ordering::SeqCst) > stopped, "the repair goes on once sync is on");
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs
+@@ -26,9 +26,13 @@
+ static LEASE: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| compile("Lease"));
+ static HEALTH: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| compile("Health"));
+ 
++/// 🗂️ The definitions of the sidecar files that are validated.
++#[derive(Clone, Copy, Debug)]
++enum Definition { Record, Lease, Health }
++
+ /// 📐️ The validator of a definition of the sidecar files, compiled once for the life of the process.
+-fn validator(definition: &str) -> &'static OwnedJsonSchemaValidator {
+-    match definition { "Record" => &RECORD, "Lease" => &LEASE, "Health" => &HEALTH, other => panic!("sidecars definition {other}") }
++fn validator(definition: Definition) -> &'static OwnedJsonSchemaValidator {
++    match definition { Definition::Record => &RECORD, Definition::Lease => &LEASE, Definition::Health => &HEALTH }
+ }
+ 
+ fn compile(definition: &str) -> OwnedJsonSchemaValidator {
+@@ -114,14 +118,14 @@
+ /// ✍️ Replaces the record of a sidecar (tmp + rename), validated against the schema.
+ pub fn write_record(file: &Path, record: &Record) -> Result<(), String> {
+     let value = json!({"version": 1, "name": record.name, "pid": record.pid, "startMs": record.start_ms, "startedMs": record.started_ms, "wallMs": record.wall_ms, "entrySha256": record.entry_sha256});
+-    validator("Record").validate_json(&value.to_string()).map_err(|error| format!("Closed sidecar record required: {error:?}"))?;
++    validator(Definition::Record).validate_json(&value.to_string()).map_err(|error| format!("Closed sidecar record required: {error:?}"))?;
+     atomic(file, &value.to_string()).map_err(|error| error.to_string())
+ }
+ 
+ /// 📖️ Reads a record; `None` when there is none or it is not closed.
+ pub fn read_record(file: &Path) -> Option<Record> {
+     let text = fs::read_to_string(file).ok()?;
+-    validator("Record").validate_json(&text).ok()?;
++    validator(Definition::Record).validate_json(&text).ok()?;
+     let value: Value = serde_json::from_str(&text).ok()?;
+     Some(Record { name: value["name"].as_str()?.to_owned(), pid: value["pid"].as_u64()?, start_ms: value["startMs"].as_u64()?, started_ms: value["startedMs"].as_u64()?, wall_ms: value["wallMs"].as_u64()?, entry_sha256: value["entrySha256"].as_str()?.to_owned() })
+ }
+@@ -135,13 +139,13 @@
+ /// ✍️ Renews the lease of a sidecar for the process `pid`.
+ pub fn write_lease(file: &Path, pid: u64, now: u64) -> Result<(), String> {
+     let value = json!({"version": 1, "pid": pid, "wallMs": now});
+-    validator("Lease").validate_json(&value.to_string()).map_err(|error| format!("Closed sidecar lease required: {error:?}"))?;
++    validator(Definition::Lease).validate_json(&value.to_string()).map_err(|error| format!("Closed sidecar lease required: {error:?}"))?;
+     atomic(file, &value.to_string()).map_err(|error| error.to_string())
+ }
+ 
+ /// ⌛️ Whether the lease ran out: the file is missing or unreadable and `since_ms` is more than `expire` ago, or its last renewal is; a clock that moved back expires nothing.
+ pub fn lease_expired(file: &Path, now: u64, expire: u64, since_ms: u64) -> bool {
+-    let wall = fs::read_to_string(file).ok().filter(|text| validator("Lease").validate_json(text).is_ok()).and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["wallMs"].as_u64());
++    let wall = fs::read_to_string(file).ok().filter(|text| validator(Definition::Lease).validate_json(text).is_ok()).and_then(|text| serde_json::from_str::<Value>(&text).ok()).and_then(|value| value["wallMs"].as_u64());
+     now.saturating_sub(wall.unwrap_or(since_ms)) > expire
+ }
+ 
+@@ -232,7 +236,7 @@
+ }
+ 
+ /// 🩺️ Checks a health record (`origins/<origin>/sidecars.json`) against the closed `Health` schema.
+-pub fn check_health(value: &Value) -> Result<(), String> { validator("Health").validate_json(&value.to_string()).map(|_| ()).map_err(|error| format!("Closed sidecar health required: {error:?}")) }
++pub fn check_health(value: &Value) -> Result<(), String> { validator(Definition::Health).validate_json(&value.to_string()).map(|_| ()).map_err(|error| format!("Closed sidecar health required: {error:?}")) }
+ 
+ /// 👥️ The number of other machines of the same platform that attested within ten minutes (`origins/*/attest.json` of the store).
+ pub fn count_peers(store: &Path, origin: &str, platform: &str, now: u64) -> usize {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs
+@@ -282,5 +282,5 @@
+ 
+ #[test]
+ fn every_definition_is_compiled_once() {
+-    for definition in ["Record", "Lease"] { assert!(std::ptr::eq(super::validator(definition), super::validator(definition)), "{definition}"); }
+-}
++    for definition in [super::Definition::Record, super::Definition::Lease, super::Definition::Health] { assert!(std::ptr::eq(super::validator(definition), super::validator(definition)), "{definition:?}"); }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🛬️ Applies the manifest to the worktree: a put is copied from its blob through a staged file and renamed over the target, a delete removes the file and the directories it empties, a link is recreated; a local file that differs from what the replica last wrote is kept under `lost/<hlc>/<path>` first.
+ //! @see ../⚙️engine/🧬️schema/🔣️.json
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_conflicts as conflicts;
+ use semio_framework_replica_engine_base::{absolute, executable_of, mtime_of, policy, wall, Error, Known, Settings};
+ use semio_framework_replica_journal::{faults::{Fault, Faults}, lineage::Lineage};
+@@ -130,11 +131,26 @@
+     worktree.join(".cache").join("f").join("lost").join(folder).join(name)
+ }
+ 
++/// 🔎️ The paths of which a copy was kept under `lost/` since `since`.
++pub fn kept_since(worktree: &Path, since: std::time::SystemTime) -> std::collections::BTreeSet<String> {
++    let name = LOST_POLICY["manifestName"].as_str().unwrap_or(".lost.json");
++    fs::read_dir(worktree.join(".cache").join("f").join("lost")).into_iter().flatten().flatten().map(|folder| folder.path().join(name))
++        .filter(|manifest| fs::metadata(manifest).and_then(|meta| meta.modified()).is_ok_and(|modified| modified >= since))
++        .filter_map(|manifest| serde_json::from_str::<serde_json::Value>(&fs::read_to_string(manifest).ok()?).ok()?["path"].as_str().map(str::to_owned))
++        .collect()
++}
++
+ /// 🧾️ Writes the manifest of the folder of a kept file: the original path, the hlc, its origin, the name and the size and digest of the kept bytes; a failing write never fails the keep.
+ pub fn write_lost_manifest(copy: &Path, hlc: &str, path: &str) {
++    let kept = hash_file(copy).ok();
++    write_lost_manifest_of(copy, hlc, path, kept.map(|hashed| (hashed.bytes, hashed.sha256)));
++}
++
++/// 🧾️ `write_lost_manifest` for a copy whose size and digest are already known.
++pub fn write_lost_manifest_of(copy: &Path, hlc: &str, path: &str, kept: Option<(u64, String)>) {
+     let Some(folder) = copy.parent() else { return };
+-    let kept = hash_file(copy).ok();
+-    let manifest = json!({"version": 1, "path": path, "hlc": hlc, "origin": hlc.splitn(3, '-').nth(2).unwrap_or_default(), "name": copy.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(), "bytes": kept.as_ref().map_or(0, |hashed| hashed.bytes), "sha256": kept.map(|hashed| hashed.sha256).unwrap_or_default()});
++    let (bytes, sha256) = kept.unwrap_or_default();
++    let manifest = json!({"version": 1, "path": path, "hlc": hlc, "origin": hlc.splitn(3, '-').nth(2).unwrap_or_default(), "name": copy.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(), "bytes": bytes, "sha256": sha256});
+     let _ = fs::write(folder.join(LOST_POLICY["manifestName"].as_str().unwrap_or(".lost.json")), format!("{manifest}\n"));
+ }
+ 
+@@ -312,7 +328,7 @@
+ }
+ 
+ /// 🚧️ Notes that the entry of `path` cannot be applied now: the path stays queued, every other path goes on.
+-pub fn fault(replica: &mut impl Follower, kind: &'static str, path: &str, hlc: &str, reason: &str) {
++pub fn fault(replica: &mut impl Follower, kind: FaultKind, path: &str, hlc: &str, reason: &str) {
+     let now = wall(replica.settings());
+     let origin = hlc.rsplit('-').next().unwrap_or_default().to_owned();
+     replica.faults_mut().note(Fault { kind, origin, path: Some(path.to_owned()), segment: None, byte: None, event: Some(hlc.to_owned()), reason: reason.to_owned(), since_ms: now, last_ms: now, count: 0 }, now);
+@@ -487,14 +503,14 @@
+     let staged = replica.settings().worktree.join(".cache").join("f").join("tmp").join(token(replica, path));
+     let blob = blob_path(&replica.settings().store, sha256)?;
+     let prestaged = replica.prestaged().get(path).is_some_and(|(sha, file, length)| sha == sha256 && *length == bytes && fs::metadata(file).is_ok_and(|meta| meta.len() == bytes));
+-    if !prestaged && fs::metadata(&blob).is_err_and(|error| error.kind() == io::ErrorKind::NotFound) { fault(replica, "blob-missing", path, hlc, sha256); let now = wall(replica.settings()); replica.miss(path, hlc, sha256, now); return Ok(Step::Skipped); }
++    if !prestaged && fs::metadata(&blob).is_err_and(|error| error.kind() == io::ErrorKind::NotFound) { fault(replica, FaultKind::BlobMissing, path, hlc, sha256); let now = wall(replica.settings()); replica.miss(path, hlc, sha256, now); return Ok(Step::Skipped); }
+     let staged = if bytes > replica.apply_state().limits.chunk_bytes {
+         let worktree = replica.settings().worktree.clone();
+         match partial::advance(replica.apply_state_mut(), &worktree, &blob, sha256, bytes, budget.stop, budget.room)? {
+             Staged::Ready(file) => file,
+             Staged::More => { replica.stuck_mut().insert(path.to_owned(), (hlc.to_owned(), "copying")); return Ok(Step::Skipped); }
+             Staged::NoRoom => { replica.stuck_mut().insert(path.to_owned(), (hlc.to_owned(), "no-room")); return Ok(Step::Skipped); }
+-            Staged::Corrupt => { fault(replica, "blob-corrupt", path, hlc, sha256); replica.want_blob(path, sha256); return Ok(Step::Skipped); }
++            Staged::Corrupt => { fault(replica, FaultKind::BlobCorrupt, path, hlc, sha256); replica.want_blob(path, sha256); return Ok(Step::Skipped); }
+         }
+     } else {
+         match replica.prestaged_mut().remove(path) {
+@@ -502,7 +518,7 @@
+             other => {
+                 if let Some((_, file, _)) = other { let _ = fs::remove_file(file); }
+                 let modelled = replica.apply_state().flush_model() > 0;
+-                if !replica.settings().mutate("stage", || Ok(copy_verified(&blob, &staged, sha256, &mut CopyOptions { sync: if modelled { Sync::No } else { Sync::Yes }, ..CopyOptions::plain(&|| false) })?))? { let _ = fs::remove_file(&staged); fault(replica, "blob-corrupt", path, hlc, sha256); replica.want_blob(path, sha256); return Ok(Step::Skipped); }
++                if !replica.settings().mutate("stage", || Ok(copy_verified(&blob, &staged, sha256, &mut CopyOptions { sync: if modelled { Sync::No } else { Sync::Yes }, ..CopyOptions::plain(&|| false) })?))? { let _ = fs::remove_file(&staged); fault(replica, FaultKind::BlobCorrupt, path, hlc, sha256); replica.want_blob(path, sha256); return Ok(Step::Skipped); }
+                 if modelled { replica.apply_state_mut().charge_flush(1); }
+                 staged
+             }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🧳️ The set gate of the follower: the members of a marked change set are applied together or not at all. Twin of `🧳️change-sets/🚦️gate/🟦️.ts`.
+ //! @see ../../🧳️change-sets/🚦️gate/🟦️.ts
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use super::{Known, absolute, holds, learn, note_echo, wall, fault, holds_published_bytes, Budget, Entry, Follower, Operation};
+ use semio_framework_replica_boundary::hash::hash_file;
+ use semio_framework_replica_engine_sets::{commit_set, gate_record, Condition, File, Member, State};
+@@ -117,7 +118,7 @@
+             let Some(sha) = member.sha256.as_deref() else { files.push(File { path: member.path.clone(), bytes: None, executable: false }); continue };
+             let Ok(blob) = blob_path(&replica.settings().store, sha) else { broken = true; break };
+             let bytes = fs::read(&blob).ok().filter(|bytes| semio_framework_hash::sha256_hex(bytes) == sha);
+-            let Some(bytes) = bytes else { fault(replica, "blob-corrupt", &member.path, &member.hlc, sha); replica.want_blob(&member.path, sha); broken = true; break };
++            let Some(bytes) = bytes else { fault(replica, FaultKind::BlobCorrupt, &member.path, &member.hlc, sha); replica.want_blob(&member.path, sha); broken = true; break };
+             let executable = matches!(replica.manifest().get(&member.path), Some(Entry { operation: Operation::Put { executable: true, .. }, .. }));
+             files.push(File { path: member.path.clone(), bytes: Some(bytes), executable: executable && !replica.settings().modeless });
+         }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔭️engine-drift/🩹️repair/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔭️engine-drift/🩹️repair/🦀️.rs
+@@ -12,6 +12,8 @@
+ pub const REPAIR_REQUEST: &str = ".cache/f/repair";
+ /// 🗺️ The plan the daemon writes for a person.
+ pub const PLAN_FILE: &str = ".cache/f/boot/drift-repair.plan.json";
++/// 🧾️ What the daemon did with an approved plan, for the command to compare with what it showed.
++pub const REPORT_FILE: &str = ".cache/f/boot/drift-repair.done.json";
+ 
+ /// ⛔️ Why the journals cannot prove a manifest: `gone` a segment is missing, `cut` a segment ends early, `unreadable` a line or a folder cannot be read, `missing-origin` an origin this machine has read is not in the store, `snapshot` a needed snapshot cannot be read, `damaged-line` a kept damaged line may have held events, `record` the saved record of the repair cannot be read. `detail` is the hlc of the snapshot or the sha256 of the line.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+@@ -80,7 +82,7 @@
+ 
+ /// 🗺️ What a repair would change, shown before anything changes.
+ #[derive(Clone, Debug, Default, PartialEq, Eq)]
+-pub struct Plan { pub stopped: Option<Incomplete>, pub restored: BTreeSet<String>, pub lost: BTreeSet<String>, pub deleted: BTreeSet<String>, pub unexplained: BTreeSet<String> }
++pub struct Plan { pub stopped: Option<Incomplete>, pub restored: BTreeSet<String>, pub lost: BTreeSet<String>, pub deleted: BTreeSet<String>, pub unexplained: BTreeSet<String>, pub contents: BTreeMap<String, String> }
+ 
+ impl Plan {
+     /// 🔑️ The first 16 hex digits of the sha256 of the JSON `[stopped,restored,lost,deleted,unexplained]`.
+@@ -91,18 +93,21 @@
+         sha256_hex(format!("[{stopped},{},{},{},{}]", list(&self.restored), list(&self.lost), list(&self.deleted), list(&self.unexplained)).as_bytes())[..16].to_owned()
+     }
+ 
+-    /// 🗺️ Writes the plan for the command; `state` is `preview`, `changed` (the approved plan no longer holds) or `applying`.
+-    pub fn write(&self, worktree: &Path, state: &str) {
+-        write_whole(&worktree.join(PLAN_FILE), &json!({"version": 1, "state": state, "id": self.id(), "stopped": self.stopped.as_ref().map(Incomplete::value), "restored": self.restored, "lost": self.lost, "deleted": self.deleted, "unexplained": self.unexplained}).to_string());
+-    }
++    fn value(&self, state: &str) -> Value { json!({"version": 1, "state": state, "id": self.id(), "stopped": self.stopped.as_ref().map(Incomplete::value), "restored": self.restored, "lost": self.lost, "deleted": self.deleted, "unexplained": self.unexplained, "contents": self.contents}) }
++
++    /// 🗺️ Writes the plan for the command; `state` is `preview`, `changed` (the approved plan no longer holds) or `applying`. `contents` names the sha256 each restored path shall have; it is not part of the id.
++    pub fn write(&self, worktree: &Path, state: &str) { write_whole(&worktree.join(PLAN_FILE), &self.value(state).to_string()); }
++
++    /// 🧾️ Writes `REPORT_FILE`: what the applying walk itself decided.
++    pub fn report(&self, worktree: &Path) { write_whole(&worktree.join(REPORT_FILE), &self.value("done").to_string()); }
+ }
+ 
+ /// 🎛️ What a running piece of work may do: rebuild and settle, only show the plan, or apply the plan with this id if it still holds.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum Mode { Automatic { requested: bool }, Preview, Approved(String) }
+ 
+-/// 👣️ Where the walk over the paths stands: it settles them (`applying`) or only plans.
+-pub struct Walk { pub paths: Vec<String>, pub at: usize, pub hash: FileHash, pub plan: Plan, pub applying: bool, pub requested: bool, pub horizon: Option<String> }
++/// 👣️ Where the walk over the paths stands: it settles them (`applying`) or only plans. No list of the paths is collected: each step takes the next one `after` the last, `at` of `total`; `found` is the hash of the current path once known.
++pub struct Walk { pub after: Option<String>, pub at: usize, pub total: usize, pub hash: FileHash, pub found: Option<String>, pub plan: Plan, pub applying: bool, pub requested: bool }
+ 
+ /// 🔁️ One piece of repair work, done in steps.
+ pub struct Work { pub mode: Mode, pub scan: Scan, pub walk: Option<Walk> }
+@@ -141,6 +146,60 @@
+     }
+ }
+ 
++/// 🧩️ A copy of one regular file made part by part: each step reads at most one part, of the file while copying and of the copy while proving it.
++pub struct SlicedCopy { source: PathBuf, copy: PathBuf, bytes: u64, modified: std::time::SystemTime, copied: u64, checked: u64, wanted: Sha256, held: Sha256 }
++
++impl SlicedCopy {
++    fn part(&self) -> PathBuf { self.copy.with_file_name(format!(".{}.part", std::process::id())) }
++
++    /// 🧩️ Starts the copy of `source` to `copy`.
++    pub fn begin(source: &Path, copy: &Path) -> io::Result<Self> {
++        let meta = fs::symlink_metadata(source)?;
++        let started = Self { source: source.to_owned(), copy: copy.to_owned(), bytes: meta.len(), modified: meta.modified()?, copied: 0, checked: 0, wanted: Sha256::new(), held: Sha256::new() };
++        if let Some(parent) = copy.parent() { fs::create_dir_all(parent)?; }
++        fs::File::create(started.part())?;
++        Ok(started)
++    }
++
++    /// 🎯️ Whether this is the copy of `source`.
++    pub fn is_of(&self, source: &Path) -> bool { self.source == source }
++
++    /// 👣️ At most one read; the size and sha256 once the copy stands under its name. A source that changed meanwhile is an error, and another copy under the name moves aside.
++    pub fn step(&mut self, port: &dyn ReadPort, chunk: u64) -> io::Result<Option<(u64, String)>> {
++        let part = self.part();
++        let next = |file: &Path, from: u64, bytes: u64| -> io::Result<Vec<u8>> {
++            let data = port.read(file, from, chunk.min(bytes - from))?;
++            if data.is_empty() { Err(io::ErrorKind::UnexpectedEof.into()) } else { Ok(data) }
++        };
++        if self.copied < self.bytes {
++            let data = next(&self.source, self.copied, self.bytes)?;
++            io::Write::write_all(&mut fs::OpenOptions::new().append(true).open(&part)?, &data)?;
++            self.wanted.update(&data);
++            self.copied += data.len() as u64;
++            return Ok(None);
++        }
++        if self.checked < self.bytes {
++            let data = next(&part, self.checked, self.bytes)?;
++            self.held.update(&data);
++            self.checked += data.len() as u64;
++            return Ok(None);
++        }
++        fs::OpenOptions::new().write(true).open(&part)?.sync_all()?;
++        let meta = fs::symlink_metadata(&self.source)?;
++        let held = hex_lower(&std::mem::replace(&mut self.held, Sha256::new()).finalize());
++        if meta.len() != self.bytes || meta.modified()? != self.modified || held != hex_lower(&std::mem::replace(&mut self.wanted, Sha256::new()).finalize()) { return Err(io::Error::other("the file changed while it was copied")); }
++        if let Ok(earlier) = fs::symlink_metadata(&self.copy) {
++            let stamp = earlier.modified()?.duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_nanos());
++            let name = self.copy.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
++            fs::rename(&self.copy, self.copy.with_file_name(format!("{stamp}-{name}")))?;
++        }
++        fs::rename(&part, &self.copy)?;
++        #[cfg(unix)]
++        if let Some(parent) = self.copy.parent() { fs::File::open(parent)?.sync_all()?; }
++        Ok(Some((self.bytes, held)))
++    }
++}
++
+ /// 🧠️ What the journals know of a path: its newest event and every content it ever had.
+ #[derive(Clone, Debug)]
+ pub struct Fact { pub entry: Entry, pub contents: HashSet<String> }
+@@ -182,11 +241,11 @@
+ pub enum Scanned { More, Waiting, Complete }
+ 
+ /// 🔎️ One sliced, resumable reading of the journals of a store: every `step` makes at most one read of at most `chunk` bytes. It proves that every segment from the newest snapshot (or segment 0) to each head is there and every line of it is readable, and keeps what the journals know of every path.
+-pub struct Scan { store: PathBuf, lanes: Option<Vec<Lane>>, basis: Basis, cursors: BTreeMap<String, Cursor>, unreadable: Option<(String, String)>, known: BTreeSet<String>, pub facts: HashMap<String, Fact>, pub done: u64, pub total: u64 }
++pub struct Scan { store: PathBuf, lanes: Option<Vec<Lane>>, basis: Basis, cursors: BTreeMap<String, Cursor>, unreadable: Option<(String, String)>, known: BTreeSet<String>, pub facts: BTreeMap<String, Fact>, pub done: u64, pub total: u64 }
+ 
+ impl Scan {
+     /// 🔎️ A scan of `store`; `known` are the origins this machine has read.
+-    pub fn new(store: &Path, known: BTreeSet<String>) -> Self { Self { store: store.to_owned(), lanes: None, basis: Basis::Held, cursors: BTreeMap::new(), unreadable: None, known, facts: HashMap::new(), done: 0, total: 0 } }
++    pub fn new(store: &Path, known: BTreeSet<String>) -> Self { Self { store: store.to_owned(), lanes: None, basis: Basis::Held, cursors: BTreeMap::new(), unreadable: None, known, facts: BTreeMap::new(), done: 0, total: 0 } }
+ 
+     fn note(&mut self, path: String, entry: Entry) {
+         let content = match &entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🛬️follow/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🛬️ The follow turn of a replica: the journal is read, the queue ranked and the first paths applied through `semio_framework_replica_engine_follow`, the sub-steps (compare, proof, drift, re-judge, blobs) running inside the budget of the turn.
+ //! @see ../../🛬️engine-follow/🦀️.rs
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_boundary::{hash::hash_file, policy::{link_refusal, shared}};
+ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_engine_base::{Error, Known, absolute, mtime_of, wall};
+@@ -25,7 +26,7 @@
+         Err(error) => {
+             let now = wall(&replica.settings);
+             let reason = match &error { Error::Journal(inner) => inner.message(semio_framework_replica_journal::Language::En), Error::Io(inner) => inner.to_string(), other => format!("{other:?}") };
+-            replica.faults.note(semio_framework_replica_journal::faults::Fault { kind: "step-failed", origin: replica.settings.origin.clone(), path: Some(format!("turn:{step}")), segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
++            replica.faults.note(semio_framework_replica_journal::faults::Fault { kind: FaultKind::StepFailed, origin: replica.settings.origin.clone(), path: Some(format!("turn:{step}")), segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+             Ok(None)
+         }
+     }
+@@ -120,7 +121,7 @@
+                 Ok(done) => done,
+                 Err(Error::Killed) => return Err(Error::Killed),
+                 Err(Error::Journal(semio_framework_replica_journal::Error::Cancelled)) => return Err(Error::Journal(semio_framework_replica_journal::Error::Cancelled)),
+-                Err(error) => { let reason = match &error { Error::Journal(inner) => inner.message(semio_framework_replica_journal::Language::En), Error::Io(inner) => inner.to_string(), other => format!("{other:?}") }; fault(self, "apply-failed", &path, &entry.hlc, &reason); self.stuck.insert(path, (entry.hlc.clone(), "apply-failed")); continue; }
++                Err(error) => { let reason = match &error { Error::Journal(inner) => inner.message(semio_framework_replica_journal::Language::En), Error::Io(inner) => inner.to_string(), other => format!("{other:?}") }; fault(self, FaultKind::ApplyFailed, &path, &entry.hlc, &reason); self.stuck.insert(path, (entry.hlc.clone(), "apply-failed")); continue; }
+             };
+             if done != Step::Skipped || !matches!(entry.operation, Operation::Put { .. }) { self.faults.resolve_path(&path); }
+             if done == Step::Skipped {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 📮️ The publish turn of a replica: the local files of the given paths become put, link and delete events of the own journal, held back by the gates of the tiers (echo revert, stale base, probation, rebaseline marker) and the churn gate.
+ //! @see ../⚙️engine/🧬️schema/🔣️.json
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_apply::{durable, merge::{merge_file, Outcome as Merged, Reason}};
+ use semio_framework_replica_boundary::{case::fold_path, hash::hash_file, policy::{link_refusal, machine_local, shared}};
+ use semio_framework_replica_engine::{hlc_age_seconds, hlc_origin, never, Replica, Report};
+@@ -98,7 +99,7 @@
+ fn ledger_refused(replica: &mut Replica, path: &str, error: &conflicts::Error, wall_ms: u64) {
+     let reason = format!("{path}: {} / {path}: {}", error.message(semio_framework_replica_journal::Language::En), error.message(semio_framework_replica_journal::Language::De));
+     if !replica.faults.open().any(|fault| fault.kind == "stale-base-write" && fault.path.as_deref() == Some(path) && fault.reason == reason) {
+-        replica.faults.note(faults::Fault { kind: "stale-base-write", origin: replica.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
++        replica.faults.note(faults::Fault { kind: FaultKind::StaleBaseWrite, origin: replica.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
+     }
+ }
+ 
+@@ -109,7 +110,7 @@
+         Err(error) => {
+             let reason = match &error { Error::Io(inner) => inner.to_string(), other => format!("{other:?}") };
+             if !replica.faults.open().any(|fault| fault.kind == "stale-base-write" && fault.path.as_deref() == Some(path) && fault.reason == reason) {
+-                replica.faults.note(faults::Fault { kind: "stale-base-write", origin: replica.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
++                replica.faults.note(faults::Fault { kind: FaultKind::StaleBaseWrite, origin: replica.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
+             }
+             None
+         }
+@@ -208,7 +209,7 @@
+             let (count, names) = (overdue.len(), overdue.iter().take(3).map(String::as_str).collect::<Vec<_>>().join(", "));
+             let reason = format!("the change set left without {count} undecided files ({names}) / der Änderungssatz ging ohne {count} unentschiedene Dateien hinaus ({names})");
+             if !self.faults.open().any(|fault| fault.reason == reason) {
+-                self.faults.note(faults::Fault { kind: "partial-change-set", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
++                self.faults.note(faults::Fault { kind: FaultKind::PartialChangeSet, origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+             }
+         }
+         let blocked = self.waiting.blocked.as_ref();
+@@ -524,7 +525,7 @@
+                         "retry" => {
+                             let reason = format!("{path}: the committed history or the journal could not be read in time, nothing is published and the check is repeated / {path}: die festgeschriebene Geschichte oder das Journal war nicht rechtzeitig lesbar, nichts wird veröffentlicht und die Prüfung wiederholt");
+                             if !self.faults.open().any(|fault| fault.kind == "stale-base-write" && fault.path.as_deref() == Some(path.as_str()) && fault.reason == reason) {
+-                                self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: Some(path.clone()), segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
++                                self.faults.note(faults::Fault { kind: FaultKind::StaleBaseWrite, origin: self.settings.origin.clone(), path: Some(path.clone()), segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+                             }
+                             report.retry.push(path.clone());
+                             self.waiting.note(path, wall_ms as u64, held_set_limit);
+@@ -771,7 +772,7 @@
+         }
+         if replay_held > 0 {
+             let reason = format!("{replay_held} puts without a base wait for a later round: a round checks at most {} against the committed history within {} ms, nothing is published unchecked / {replay_held} Puts ohne Basis warten auf eine spätere Runde: eine Runde prüft höchstens {} gegen die festgeschriebene Geschichte innerhalb von {} ms, nichts wird ungeprüft veröffentlicht", blind_put_policy("replayMaximumPaths"), replay_budget.as_millis(), blind_put_policy("replayMaximumPaths"), replay_budget.as_millis());
+-            self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
++            self.faults.note(faults::Fault { kind: FaultKind::StaleBaseWrite, origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: wall_ms as u64, last_ms: wall_ms as u64, count: 0 }, wall_ms as u64);
+         }
+         let mut blind = false;
+         if (!events.is_empty() || !unjudged.is_empty() || self.waiting.blocked.is_some()) && fs::symlink_metadata(self.settings.worktree.join(".git")).is_ok() {
+@@ -906,7 +907,7 @@
+         Ok(hlc::format_hlc(self.clock, &self.settings.origin)?)
+     }
+     fn note_stale_write(&mut self, path: &str, loser: &str, head_sha: &str, head_hlc: &str, reason: String, wall_ms: u64) {
+-        self.faults.note(faults::Fault { kind: "stale-base-write", origin: self.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
++        self.faults.note(faults::Fault { kind: FaultKind::StaleBaseWrite, origin: self.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason, since_ms: wall_ms, last_ms: wall_ms, count: 0 }, wall_ms);
+         let log = absolute(&self.settings.worktree, STALE_WRITES_FILE);
+         let line = serde_json::json!({"version": 1, "path": path, "loser": {"sha256": loser, "origin": self.settings.origin}, "head": {"sha256": head_sha, "origin": hlc_origin(head_hlc)}, "atMs": wall_ms});
+         use std::io::Write;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🧾️proof/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🧾️proof/🦀️.rs
+@@ -1,16 +1,17 @@
+ //! 🧾️ The proof step of a replica: the rolling check of the manifest against the journal, its explanation of a difference and the refold that follows.
+ //! @see ../../🧾️manifest-proof/🦀️.rs
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_boundary::policy::{link_refusal, machine_local, shared};
+ use semio_framework_replica_engine::{never, Replica};
+ use semio_framework_replica_engine_base::{Error, Known, absolute, mtime_of, policy, wall};
+ use semio_framework_replica_engine_follow as follow;
+-use semio_framework_replica_engine_drift::{change_repair, Mode, Plan, RepairState, Request, Scan, Scanned, Walk, Work, DRIFT_REFOLD, REQUEST_REFOLD};
+-use semio_framework_replica_journal::{faults, hlc, event::{Entry, Event, Operation}, read::read_event_spans, snapshot::expired_horizon, store::{list_origins, store_paths}};
++use semio_framework_replica_engine_drift::{change_repair, Fact, Mode, Plan, RepairState, Request, Scan, Scanned, SlicedCopy, Walk, Work, DRIFT_REFOLD, REQUEST_REFOLD};
++use semio_framework_replica_journal::{faults, hlc, event::{Entry, Event, Operation}, read::read_event_spans, store::list_origins};
+ use semio_framework_replica_manifest_proof::{digest, digest::{EXAMPLES, Ledger, NAMED_LIMIT, Naming, REFOLD_ATTEMPTS, STAGGER_MILLISECONDS, TABLE_SAVE_MILLISECONDS, after, mix}};
+ use serde_json::json;
+ use crate::publish::{Publish, PublishSteps};
+-use std::{fs, collections::{BTreeMap, BTreeSet, HashMap, HashSet}, time::{Duration, Instant}};
++use std::{fs, collections::{BTreeMap, HashMap, HashSet}, ops::Bound, time::{Duration, Instant}};
+ use semio_framework_replica_manifest_proof::digest::{Pass, proof_row, rows_proof, REFOLD_FILE, TABLE_FILE};
+ 
+ pub trait Proof {
+@@ -35,11 +36,20 @@
+                 }
+             }
+             Request::Drop(path) => {
++                if self.repair_work.is_some() { return; }
+                 if self.unexplained.contains(&path) {
+                     let target = absolute(&worktree, &path);
+-                    if fs::symlink_metadata(&target).is_ok_and(|meta| !meta.is_dir()) {
++                    if let Some(meta) = fs::symlink_metadata(&target).ok().filter(|meta| !meta.is_dir()) {
+                         let Some(hlc) = self.files.get(&path).map(|known| known.entry.hlc.clone()).or_else(|| self.mint().ok()) else { return };
+-                        if follow::keep_lost(self, &path, &target, &hlc).is_err() || fs::remove_file(&target).is_err() { return; }
++                        let started = wall(&self.settings);
++                        loop {
++                            match keep_part(self, &path, &target, &hlc, &meta) {
++                                Some(true) => break,
++                                Some(false) if wall(&self.settings).saturating_sub(started) < policy("driftStepMilliseconds") => {}
++                                _ => return,
++                            }
++                        }
++                        if fs::remove_file(&target).is_err() { return; }
+                     }
+                     self.files.remove(&path);
+                     decided(self, &path);
+@@ -94,7 +104,7 @@
+         }
+         if let Some(origin) = gone {
+             let now = wall(&self.settings);
+-            self.faults.note(faults::Fault { kind: "manifest-unprovable", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason: format!("the journal of {origin} does not start where the proof reads and no snapshot supplies the older events"), since_ms: now, last_ms: now, count: 0 }, now);
++            self.faults.note(faults::Fault { kind: FaultKind::ManifestUnprovable, origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason: format!("the journal of {origin} does not start where the proof reads and no snapshot supplies the older events"), since_ms: now, last_ms: now, count: 0 }, now);
+             self.trusted_only = true;
+             self.proof_withhold = self.own_retired() || self.rebaseline_active() || self.register_lag();
+             return;
+@@ -126,8 +136,8 @@
+     fn fold_complete(&self) -> bool;
+     fn finish_refold(&mut self) -> bool;
+     fn walk_of(&self, mode: &Mode, scan: &Scan) -> Walk;
+-    /// 🪢️ Settles one path, or plans it: neither the disk nor the applied rows are by themselves the truth. A path the journals deleted, or whose row is older than the tombstone horizon of the newest snapshot, is deleted with its bytes under `lost/`; a path the journals cannot explain keeps its file, its bytes are copied under `lost/`, it is reported and not published; a file whose bytes are an older content of its path is restored; a file missing on disk comes back when the repair was requested. `false` while the file is still being hashed.
+-    fn judge(&mut self, scan: &Scan, walk: &mut Walk) -> bool;
++    /// 🪢️ Settles one path, or plans it: neither the disk nor the applied rows are by themselves the truth. A path the journals deleted is deleted with its bytes under `lost/`; a path the journals cannot explain keeps its file, its bytes are copied under `lost/`, it is reported and not published; a file whose bytes are an older content of its path is restored; a file missing on disk comes back when the repair was requested. `false` while the file is still being hashed.
++    fn judge(&mut self, scan: &Scan, walk: &mut Walk, path: &str) -> bool;
+     fn save_table(&self, pass: &Pass);
+ }
+ 
+@@ -161,7 +171,7 @@
+         if digest::needs_refold(gap, cannot_name, naming.manifest_rows, naming.journal_rows) && spent && cannot_name {
+             let reason = format!("the journals hold {} live rows, the manifest {}; {} lost, {} not named after {} refolds", naming.journal_rows, naming.manifest_rows, lost.len(), unnamed, ledger.attempts);
+             let now = wall(&self.settings);
+-            self.faults.note(faults::Fault { kind: "manifest-unproven", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason: reason.clone(), since_ms: now, last_ms: now, count: 0 }, now);
++            self.faults.note(faults::Fault { kind: FaultKind::ManifestUnproven, origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason: reason.clone(), since_ms: now, last_ms: now, count: 0 }, now);
+             self.manifest_finding = Some(reason);
+             self.manifest_explained = explained;
+             return;
+@@ -178,7 +188,7 @@
+         for (path, entry) in lost { if hlc::wins(&entry.hlc, self.manifest.get(&path).map(|held| held.hlc.as_str())) { self.manifest.insert(path.clone(), entry); } self.queue.insert(path); }
+         if count > 0 {
+             let now = wall(&self.settings);
+-            self.faults.note(faults::Fault { kind: "manifest-gap", origin: self.settings.origin.clone(), path: first, segment: None, byte: None, event: None, reason: format!("{count} live rows of the journals were missing from the manifest and are queued again individually"), since_ms: now, last_ms: now, count: 0 }, now);
++            self.faults.note(faults::Fault { kind: FaultKind::ManifestGap, origin: self.settings.origin.clone(), path: first, segment: None, byte: None, event: None, reason: format!("{count} live rows of the journals were missing from the manifest and are queued again individually"), since_ms: now, last_ms: now, count: 0 }, now);
+         }
+         self.manifest_explained = explained;
+         self.journaled = true;
+@@ -268,8 +278,11 @@
+     fn repair_unit(&mut self) -> bool {
+         let Some(mut work) = self.repair_work.take() else { return false };
+         if let Some(walk) = work.walk.as_mut() {
+-            if walk.at < walk.paths.len() {
+-                if self.judge(&work.scan, walk) { walk.at += 1; }
++            if let Some((path, held)) = next_path(&self.files, (!walk.applying).then_some(&work.scan.facts), walk.after.as_deref()) {
++                if machine_local(&path) || !shared(&path, false, &self.ignore) || self.judge(&work.scan, walk, &path) {
++                    walk.at += held;
++                    (walk.after, walk.found) = (Some(path), None);
++                }
+                 self.repair_work = Some(work);
+                 return true;
+             }
+@@ -300,7 +313,8 @@
+         let Some(plan) = work.walk.as_ref().map(|walk| walk.plan.clone()) else { return false };
+         let cleared = |replica: &Replica| change_repair(&replica.settings.worktree, RepairState::default(), |state| { state.running = None; state.progress = None; });
+         match work.mode.clone() {
+-            Mode::Automatic { .. } => {
++            Mode::Automatic { requested } => {
++                if requested { plan.report(&self.settings.worktree); }
+                 for path in &plan.restored { self.echo_restores.insert(path.clone()); }
+                 let restored: Vec<String> = plan.restored.iter().filter(|path| self.files.contains_key(*path)).cloned().collect();
+                 self.requeue();
+@@ -342,18 +356,16 @@
+         self.journaled = true;
+         self.trusted_only = false;
+         *self.proof.borrow_mut() = None;
+-        self.faults.resolve_kind("manifest-refold");
++        self.faults.resolve_kind(FaultKind::ManifestRefold);
+         true
+     }
+     fn walk_of(&self, mode: &Mode, scan: &Scan) -> Walk {
+         let (applying, requested) = match mode { Mode::Automatic { requested } => (true, *requested), _ => (false, true) };
+-        let mut paths: BTreeSet<&String> = self.files.keys().collect();
+-        if !applying { paths.extend(scan.facts.keys()); }
+-        let paths = paths.into_iter().filter(|path| !machine_local(path) && shared(path, false, &self.ignore)).cloned().collect();
+-        Walk { paths, at: 0, hash: Default::default(), plan: Plan::default(), applying, requested, horizon: newest_snapshot(&self.settings.store) }
+-    }
+-    fn judge(&mut self, scan: &Scan, walk: &mut Walk) -> bool {
+-        let path = walk.paths[walk.at].clone();
++        let total = self.files.len() + if applying { 0 } else { scan.facts.len() };
++        Walk { after: None, at: 0, total, hash: Default::default(), found: None, plan: Plan::default(), applying, requested }
++    }
++    fn judge(&mut self, scan: &Scan, walk: &mut Walk, path: &str) -> bool {
++        let path = path.to_owned();
+         let register = self.files.get(&path).cloned();
+         let put = register.as_ref().filter(|known| matches!(known.entry.operation, Operation::Put { .. }));
+         let fact = scan.facts.get(&path);
+@@ -367,8 +379,8 @@
+             Some(Entry { hlc, operation: Operation::Put { sha256, bytes, .. } }) => {
+                 let current = put.is_some_and(|known| known.entry.hlc == hlc);
+                 if meta.is_none() {
+-                    if current && walk.requested { walk.plan.restored.insert(path.clone()); if walk.applying { self.files.remove(&path); } }
+-                    else if !walk.applying && register.as_ref().is_none_or(|known| known.entry.hlc != hlc) { walk.plan.restored.insert(path); }
++                    if current && walk.requested { walk.plan.restored.insert(path.clone()); walk.plan.contents.insert(path.clone(), sha256); if walk.applying { self.files.remove(&path); } }
++                    else if !walk.applying && register.as_ref().is_none_or(|known| known.entry.hlc != hlc) { walk.plan.restored.insert(path.clone()); walk.plan.contents.insert(path, sha256); }
+                     return true;
+                 }
+                 let Some(meta) = file else { return true };
+@@ -378,7 +390,8 @@
+                 if found == sha256 { return true; }
+                 if current && !fact.is_some_and(|fact| fact.contents.contains(&found)) { return true; }
+                 if !put.is_some_and(|known| matches!(&known.entry.operation, Operation::Put { sha256, .. } if *sha256 == found)) && !walk.applying { walk.plan.lost.insert(path.clone()); }
+-                walk.plan.restored.insert(path);
++                walk.plan.restored.insert(path.clone());
++                walk.plan.contents.insert(path, sha256);
+                 true
+             }
+             Some(Entry { operation: Operation::Delete, .. }) => {
+@@ -389,14 +402,18 @@
+             None => {
+                 let Some(known) = put.cloned() else { return true };
+                 if fact.is_some_and(|fact| !matches!(fact.entry.operation, Operation::Delete)) { return true; }
+-                let deleted_at = match fact { Some(fact) => Some(fact.entry.hlc.clone()), None => walk.horizon.as_deref().is_some_and(|snapshot| expired_horizon(&known.entry.hlc, snapshot).unwrap_or(false)).then(|| known.entry.hlc.clone()) };
++                let deleted_at = fact.map(|fact| fact.entry.hlc.clone());
+                 let Some(meta) = meta.as_ref().filter(|meta| !meta.is_dir()) else { if walk.applying { self.files.remove(&path); } return true };
+-                let found = if walk.applying && deleted_at.is_none() && meta.is_file() {
+-                    match hashed(walk, meta.len()) { Ok(Some(found)) => Some(found), Ok(None) => return false, Err(_) => { walk.hash = Default::default(); return true; } }
+-                } else { None };
++                if walk.applying && deleted_at.is_none() && meta.is_file() && walk.found.is_none() {
++                    match hashed(walk, meta.len()) { Ok(Some(found)) => { walk.found = Some(found); return false; } Ok(None) => return false, Err(_) => { walk.hash = Default::default(); return true; } }
++                }
+                 if deleted_at.is_some() { walk.plan.deleted.insert(path.clone()); } else { walk.plan.unexplained.insert(path.clone()); }
+                 if meta.is_file() { walk.plan.lost.insert(path.clone()); }
+-                if walk.applying { unlisted(self, &path, &known, deleted_at, found, meta); }
++                if !walk.applying { return true; }
++                if meta.is_file() {
++                    match keep_part(self, &path, &target, deleted_at.as_deref().unwrap_or(&known.entry.hlc), meta) { Some(true) => {} Some(false) => return false, None => return true }
++                }
++                settle_unlisted(self, &path, &known, deleted_at, walk.found.clone(), meta);
+                 true
+             }
+         }
+@@ -415,8 +432,35 @@
+ pub(crate) fn unlisted(replica: &mut Replica, path: &str, known: &Known, deleted_at: Option<String>, found: Option<String>, meta: &fs::Metadata) {
+     let target = absolute(&replica.settings.worktree, path);
+     if meta.is_file() && follow::keep_lost(replica, path, &target, deleted_at.as_deref().unwrap_or(&known.entry.hlc)).is_err() { return; }
++    settle_unlisted(replica, path, known, deleted_at, found, meta);
++}
++
++/// 🧩️ One part of the copy of `target` under `lost/`: `Some(true)` once it stands, `Some(false)` while parts are left, `None` when it cannot be made (the file then stays as it is). A link is copied at once.
++fn keep_part(replica: &mut Replica, path: &str, target: &std::path::Path, hlc: &str, meta: &fs::Metadata) -> Option<bool> {
++    if !meta.is_file() { return follow::keep_lost(replica, path, target, hlc).ok().map(|_| true); }
++    let copy = follow::lost_copy(&replica.settings.worktree, hlc, path);
++    let mut running = match replica.repair_copy.take().filter(|running| running.is_of(target)) { Some(running) => running, None => SlicedCopy::begin(target, &copy).ok()? };
++    let reads = replica.repair_reads.clone();
++    match replica.settings.mutate("lost", || Ok(running.step(reads.as_ref(), policy("driftStepReadBytes"))?)).ok()? {
++        None => { replica.repair_copy = Some(running); Some(false) }
++        Some(kept) => { follow::write_lost_manifest_of(&copy, hlc, path, Some(kept)); Some(true) }
++    }
++}
++
++/// 🧭️ The smallest path after `after` of the applied rows and, when planning, of the journals, with the number of the two that hold it.
++fn next_path(files: &BTreeMap<String, Known>, facts: Option<&BTreeMap<String, Fact>>, after: Option<&str>) -> Option<(String, usize)> {
++    let range = (after.map_or(Bound::Unbounded, Bound::Excluded), Bound::Unbounded);
++    let file = files.range::<str, _>(range).next().map(|(path, _)| path);
++    let fact = facts.and_then(|facts| facts.range::<str, _>(range).next().map(|(path, _)| path));
++    let path = file.into_iter().chain(fact).min()?;
++    Some((path.clone(), usize::from(file == Some(path)) + usize::from(fact == Some(path))))
++}
++
++/// 🪢️ The rest of `unlisted` once the copy stands.
++fn settle_unlisted(replica: &mut Replica, path: &str, known: &Known, deleted_at: Option<String>, found: Option<String>, meta: &fs::Metadata) {
++    let target = absolute(&replica.settings.worktree, path);
+     let now = wall(&replica.settings);
+-    let kind = if deleted_at.is_some() { "drift-deleted" } else { "drift-unexplained" };
++    let kind = if deleted_at.is_some() { FaultKind::DriftDeleted } else { FaultKind::DriftUnexplained };
+     replica.faults.note(faults::Fault { kind, origin: replica.settings.origin.clone(), path: Some(path.to_owned()), segment: None, byte: None, event: None, reason: known.entry.hlc.clone(), since_ms: now, last_ms: now, count: 0 }, now);
+     if deleted_at.is_some() {
+         if fs::remove_file(&target).is_ok() { replica.files.remove(path); }
+@@ -437,7 +481,3 @@
+ #[cfg(not(unix))]
+ fn executable_of(_meta: &fs::Metadata) -> bool { false }
+ 
+-/// 📸️ The hlc of the newest snapshot of the store: a delete tombstone can only have expired before it.
+-pub(crate) fn newest_snapshot(store: &std::path::Path) -> Option<String> {
+-    fs::read_dir(store_paths(store).snapshots).ok()?.flatten().flat_map(|origin| fs::read_dir(origin.path()).into_iter().flatten().flatten()).filter_map(|file| file.file_name().to_string_lossy().strip_suffix(".json").map(str::to_owned)).max()
+-}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🔬️compare/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🔬️compare/🦀️.rs
+@@ -7,7 +7,7 @@
+ use semio_framework_replica_engine_compare as compare;
+ use semio_framework_replica_engine_follow as follow;
+ use semio_framework_replica_engine_drift::Scanned;
+-use semio_framework_replica_journal::{event::Operation, snapshot::expired_horizon};
++use semio_framework_replica_journal::event::Operation;
+ use std::fs;
+ use crate::drift::DriftSteps;
+ use crate::proof::Proof;
+@@ -111,11 +111,9 @@
+             let fact = scan.facts.get(path.as_str());
+             if fact.is_some_and(|fact| !matches!(fact.entry.operation, Operation::Delete)) { continue; }
+             if let Some(known) = self.files.get(path.as_str()).filter(|known| fact.is_none() && matches!(known.entry.operation, Operation::Put { .. })).cloned() {
+-                if !crate::proof::newest_snapshot(&self.settings.store).is_some_and(|snapshot| expired_horizon(&known.entry.hlc, &snapshot).unwrap_or(false)) {
+-                    let found = if meta.is_file() { hash_file(&target).ok().map(|hashed| hashed.sha256) } else { None };
+-                    crate::proof::unlisted(self, path, &known, None, found, &meta);
+-                    continue;
+-                }
++                let found = if meta.is_file() { hash_file(&target).ok().map(|hashed| hashed.sha256) } else { None };
++                crate::proof::unlisted(self, path, &known, None, found, &meta);
++                continue;
+             }
+             if sweep.lost.is_none() { sweep.lost = self.mint().ok(); }
+             let Some(hlc) = sweep.lost.clone() else { sweep.cursor -= 1; break };
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! ⚙️ The publish and follow core of a replica in Rust: local changes of explicit paths become journal events, journal events of other origins become files of the worktree; the same scenarios as the TypeScript daemon (`🧬️schema/🔣️.json`) play against both.
+ //! @see ./🧪️tests/🧫️fixtures/🌐️scenarios.json
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_engine_drift::{change_repair, read_repair, DiskReads, Incomplete, Mode, ReadPort, RepairState, Scan, Work};
+ use semio_framework_replica_boundary::{hash::hash_file, ignore::Ignore, policy::{machine_local, refuse_path}};
+ use semio_framework_replica_journal::{event::{Entry, Event, Kind, Operation}, hlc::{self, Clock}, store::{list_origins, store_paths}, Error as JournalError};
+@@ -147,6 +148,8 @@
+     pub stop_news: Option<Incomplete>,
+     #[doc(hidden)]
+     pub repair_work: Option<Work>,
++    /// 🧩️ The copy to `lost/` a repair is making, part by part.
++    pub repair_copy: Option<semio_framework_replica_engine_drift::SlicedCopy>,
+     #[doc(hidden)]
+     pub repair_reads: std::sync::Arc<dyn ReadPort>,
+     #[doc(hidden)]
+@@ -218,7 +221,7 @@
+         let text = fs::read_to_string(settings.worktree.join(".gitignore")).unwrap_or_default();
+         let (now, started_ms) = (settings.now.clone(), (settings.now)());
+         let saved = read_repair(&settings.worktree, &settings.origin).unwrap_or_default();
+-        let mut replica = Self { drift_stop: saved.stopped, stop_news: None, repair_work: None, repair_reads: std::sync::Arc::new(DiskReads), sweep_scan: None, unexplained: saved.unexplained, accepted_lines: saved.accepted, before: None, drift_refold: false, content_hash: None, files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, local_skipped: 0, replay_budget: None, history_wait: None, history: Default::default(), history_blobs: HashMap::new(), waiting: Default::default(), undiscovered: false, pending_shown: String::new(), probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), prestaged: HashMap::new(), compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
++        let mut replica = Self { drift_stop: saved.stopped, stop_news: None, repair_work: None, repair_copy: None, repair_reads: std::sync::Arc::new(DiskReads), sweep_scan: None, unexplained: saved.unexplained, accepted_lines: saved.accepted, before: None, drift_refold: false, content_hash: None, files: BTreeMap::new(), manifest: HashMap::new(), cursors: BTreeMap::new(), clock: Clock { ms: 0, counter: 0 }, memos: BTreeMap::new(), lineage: lineage::Lineage::default(), shas_cache: Default::default(), stale_refused: 0, local_skipped: 0, replay_budget: None, history_wait: None, history: Default::default(), history_blobs: HashMap::new(), waiting: Default::default(), undiscovered: false, pending_shown: String::new(), probation_breaches: Vec::new(), breach_events: HashMap::new(), follow_cursor: None, follow_plan: std::collections::VecDeque::new(), marker: None, ignore: Ignore::compile(&text, false), churn: ChurnGate::new(move || now()), home: false, dropped: HashMap::new(), queue: BTreeSet::new(), bases: HashMap::new(), gate: gate::Gate::default(), generation: 0, paused: false, unpublished: Default::default(), capped: Vec::new(), latency: semio_framework_replica_tiers::Latency::new(), sampling: true, started_ms, durability: durable::Durability::new(settings.worktree.join(".cache").join("f")), torn: durable::TornLedger::default(), faults: faults::Faults::default(), reader: None, echoes: HashMap::new(), echo_held: HashMap::new(), sets: Default::default(), group_sets: false, sets_read: std::cell::Cell::new(None), echo_restores: HashSet::new(), kept_edits: HashMap::new(), kept_marks: HashMap::new(), held_edits: HashSet::new(), publish_gates: HashMap::new(), held_lines: HashMap::new(), retirements: HashMap::new(), lag_checked: (0, false), ground: (0, 0, 0, 0), unsealed: false, lag_marked: false, head_compared: false, module_hold: module_hold::Hold::default(), module_cursor: None, module_stamps: HashMap::new(), rings: ring::Rings::default(), jump_ms: None, jump_tried_ms: None, staged_here: HashSet::new(), checkpoint_good: Default::default(), refresh_previous: false, stats: RefreshStats::default(), pending: Vec::new(), stuck: HashMap::new(), apply_state: Default::default(), prestaged: HashMap::new(), compare: None, receive_only: false, draining: false, refolding: false, refold_delay_ms: 0, refold_due: None, proving: None, proof_withhold: false, manifest_finding: None, trusted_only: false, journaled: false, seed: None, seeded: false, watching_ms: started_ms, jump_wanted: false, twin_index: None, seed_retry_ms: None, seed_next_ms: 0, manifest_explained: BTreeMap::new(), judged: Default::default(), stale_held: None, strand: Default::default(), held: Default::default(), proof: Default::default(), verdicts: Default::default(), settings };
+         let restored = semio_framework_replica_engine_persist::load_state(&replica.settings.worktree).map_err(|text| Error::Io(io::Error::other(text)))?;
+         let loaded = restored.is_some();
+         let recovered = restored.as_ref().is_some_and(|state| state.recovered.is_some());
+@@ -336,7 +339,7 @@
+     pub fn work_done(&self) -> u64 { self.stats.folded_events + self.stats.applied + self.apply_state.chunks }
+ 
+     /// 🩺️ Whether no read of the journals failed (no `read-failed` finding is open).
+-    pub fn read_faults_empty(&self) -> bool { !self.faults.has_kind("read-failed") }
++    pub fn read_faults_empty(&self) -> bool { !self.faults.has_kind(FaultKind::ReadFailed) }
+ 
+     /// 🧮️ Whether no read of a round waits for the next slice.
+     pub fn pending_is_empty(&self) -> bool { self.pending.is_empty() }
+@@ -357,7 +360,7 @@
+         let total = events.len();
+         let (released, held) = self.partition_held(origin, events);
+         let reason = format!("level {} below the floor {} ({} of {} events held, {} genuine puts released)", level.unwrap_or(0), minimum_publish_code(), held, total, released.len());
+-        self.faults.note(faults::Fault { kind: "publish-held", origin: origin.to_owned(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
++        self.faults.note(faults::Fault { kind: FaultKind::PublishHeld, origin: origin.to_owned(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+         released
+     }
+ 
+@@ -509,13 +512,13 @@
+     pub fn compare_rows_done(&mut self) -> bool { self.compare_load(); self.compare.as_ref().is_some_and(|state| state.rows) }
+ 
+     /// 🧱️ Whether the manifest holds the fleet head of every path it can know: no refold, seed, journal-gap jump or journal-gap finding is running. The content compare looks at a row only then, because a row whose manifest entry is missing or older than its head is skipped as one the queue still has to apply, and such a row that becomes the head by the end of the refold would never be looked at again (the compare ended, the marker lifted and the stale bytes stayed: g1-m18 2026-12-16).
+-    pub fn manifest_settled(&self) -> bool { !self.refolding && self.seed.is_none() && !self.jump_wanted && !self.faults.has_kind("journal-gap") }
++    pub fn manifest_settled(&self) -> bool { !self.refolding && self.seed.is_none() && !self.jump_wanted && !self.faults.has_kind(FaultKind::JournalGap) }
+ 
+ 
+ 
+ 
+     /// 🧮️ Whether the register is complete against the fleet head folded: no marker of a receive-only restart and no lag. The condition a lift of the retirement waits for and the `sync` of the attestation.
+-    pub fn sync_complete(&mut self) -> bool { !self.repairing() && !self.refolding && self.seed.is_none() && !self.jump_wanted && !self.faults.has_kind("journal-gap") && self.proving.is_none() && self.manifest_finding.is_none() && !self.rebaseline_active() && !self.register_lag() && self.unappliable_report().0 == 0 && !(self.receive_only && self.kept_rows() > 0) }
++    pub fn sync_complete(&mut self) -> bool { !self.repairing() && !self.refolding && self.seed.is_none() && !self.jump_wanted && !self.faults.has_kind(FaultKind::JournalGap) && self.proving.is_none() && self.manifest_finding.is_none() && !self.rebaseline_active() && !self.register_lag() && self.unappliable_report().0 == 0 && !(self.receive_only && self.kept_rows() > 0) }
+ 
+     fn kept_rows(&self) -> usize { self.files.iter().filter(|(path, known)| known.mtime_ms == 0.0 && known.seen_ms.is_none() && matches!(known.entry.operation, Operation::Put { .. })).count() }
+ 
+@@ -581,7 +584,7 @@
+                 self.retirements.remove(origin);
+             }
+             let reason = format!("{dropped} puts since {since}");
+-            self.faults.note(faults::Fault { kind: if probation { "probation-put-refused" } else { "retired-put-refused" }, origin: origin.to_owned(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
++            self.faults.note(faults::Fault { kind: if probation { FaultKind::ProbationPutRefused } else { FaultKind::RetiredPutRefused }, origin: origin.to_owned(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+         }
+         kept
+     }
+@@ -629,18 +632,18 @@
+         let now = wall(&self.settings);
+         let cursor = self.cursors.get(origin).copied().unwrap_or_default();
+         let reason = format!("cursor {}:{} lies below the first segment of {origin}", cursor.segment, cursor.bytes);
+-        self.faults.note(faults::Fault { kind: "journal-gap", origin: origin.to_owned(), path: None, segment: Some(format!("{:012}", cursor.segment)), byte: Some(cursor.bytes), event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
++        self.faults.note(faults::Fault { kind: FaultKind::JournalGap, origin: origin.to_owned(), path: None, segment: Some(format!("{:012}", cursor.segment)), byte: Some(cursor.bytes), event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+     }
+ 
+     fn read_failed(&mut self, origin: &str, error: &JournalError) {
+         let now = wall(&self.settings);
+-        let (kind, segment, byte, newer) = match error { JournalError::Corrupt { segment, byte, newer, .. } => (if *newer { "newer-code" } else { "read-failed" }, Some(segment.clone()), Some(*byte), *newer), _ => ("read-failed", None, None, false) };
++        let (kind, segment, byte, newer) = match error { JournalError::Corrupt { segment, byte, newer, .. } => (if *newer { FaultKind::NewerCode } else { FaultKind::ReadFailed }, Some(segment.clone()), Some(*byte), *newer), _ => (FaultKind::ReadFailed, None, None, false) };
+         let fault = faults::Fault { kind, origin: origin.to_owned(), path: None, segment: segment.clone(), byte, event: None, reason: error.message(semio_framework_replica_journal::Language::En), since_ms: now, last_ms: now, count: 0 };
+         let (since, count) = { let noted = self.faults.note(fault, now); (noted.since_ms, noted.count) };
+         let (Some(segment), Some(byte), false) = (segment, byte, newer) else { return };
+         if now.saturating_sub(since) < policy("quarantineCorruptAfterMilliseconds") || count < policy("quarantineCorruptAfterTurns") { return; }
+         if let Err(reason) = self.quarantine_line(origin, &segment, byte) {
+-            let fault = faults::Fault { kind: "read-failed", origin: origin.to_owned(), path: None, segment: Some(segment), byte: Some(byte), event: None, reason: format!("quarantine failed: {reason}"), since_ms: now, last_ms: now, count: 0 };
++            let fault = faults::Fault { kind: FaultKind::ReadFailed, origin: origin.to_owned(), path: None, segment: Some(segment), byte: Some(byte), event: None, reason: format!("quarantine failed: {reason}"), since_ms: now, last_ms: now, count: 0 };
+             self.faults.note(fault, now);
+         }
+     }
+@@ -666,7 +669,7 @@
+         { use std::io::Write; let mut handle = fs::OpenOptions::new().append(true).create(true).open(directory.join(format!("{origin}.corrupt.jsonl"))).map_err(|error| error.to_string())?; writeln!(handle, "{record}").map_err(|error| error.to_string())?; handle.sync_all().map_err(|error| error.to_string())?; }
+         self.cursors.insert(origin.to_owned(), semio_framework_replica_journal::event::Cursor { segment, bytes: end as u64 + 1 });
+         let now = wall(&self.settings);
+-        self.faults.note(faults::Fault { kind: "event-quarantined", origin: origin.to_owned(), path: None, segment: Some(segment_name.to_owned()), byte: Some(byte), event: None, reason: "unreadable line".into(), since_ms: now, last_ms: now, count: 0 }, now);
++        self.faults.note(faults::Fault { kind: FaultKind::EventQuarantined, origin: origin.to_owned(), path: None, segment: Some(segment_name.to_owned()), byte: Some(byte), event: None, reason: "unreadable line".into(), since_ms: now, last_ms: now, count: 0 }, now);
+         Ok(())
+     }
+ 
+@@ -731,7 +734,7 @@
+         let directory = self.settings.worktree.join(".cache").join("f");
+         if fs::create_dir_all(&directory).is_ok() { if let Ok(mut handle) = fs::OpenOptions::new().append(true).create(true).open(directory.join("held-stale.jsonl")) { use std::io::Write; let _ = writeln!(handle, "{row}"); } }
+         let reason = format!("content {} on base {} while the head is {}", &sha256[..12.min(sha256.len())], event.base.as_deref().map_or("-", |base| &base[..12.min(base.len())]), &head[..12.min(head.len())]);
+-        self.faults.note(faults::Fault { kind: "stale-put-held", origin: origin.to_owned(), path: Some(event.path.clone()), segment: None, byte: None, event: Some(event.hlc.clone()), reason, since_ms: now, last_ms: now, count: 0 }, now);
++        self.faults.note(faults::Fault { kind: FaultKind::StalePutHeld, origin: origin.to_owned(), path: Some(event.path.clone()), segment: None, byte: None, event: Some(event.hlc.clone()), reason, since_ms: now, last_ms: now, count: 0 }, now);
+     }
+ 
+     /// 🗃️ Teaches the ring every content a head is about to replace, own publishes and every put of a batch included (twin of the history evidence of `replacedContents`): a head that moves several times between two looks of `hold_stale_puts` still leaves each of its contents behind.
+@@ -826,7 +829,7 @@
+     pub fn cancel_repair(&mut self) -> bool {
+         if self.repair_work.as_ref().is_some_and(|work| work.walk.as_ref().is_some_and(|walk| walk.applying)) { return false; }
+         if self.refolding && self.drift_refold && !self.restore_before() { return false; }
+-        self.repair_work = None;
++        (self.repair_work, self.repair_copy) = (None, None);
+         change_repair(&self.settings.worktree, RepairState::default(), |state| { state.running = None; state.progress = None; });
+         true
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🧾️ The proof of the manifest of a replica: a save carries what it claims (rows and digest of the live shared paths it covers), a load compares them with the manifest it rebuilt, and a disagreement is proven against the journals (a sliced, read-only fold into a compact table at the cursors of the load) before anything is dropped; only a proven loss refolds the manifest, once, with the register and the files kept.
+ //! @see ../../💽️engine-persist/🦀️.rs
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_replica_engine_drift::{DRIFT_REFOLD, REQUEST_REFOLD};
+ use super::{absolute, faults, list_origins, wall, Error, Read, Replica};
+ use semio_framework_replica_manifest_proof::digest::{self, after, mix, Ledger};
+@@ -37,7 +38,7 @@
+         let (count, first) = (healed.len(), healed[0].clone());
+         self.queue.extend(healed);
+         let now = wall(&self.settings);
+-        self.faults.note(faults::Fault { kind: "manifest-gap", origin: self.settings.origin.clone(), path: Some(first), segment: None, byte: None, event: None, reason: format!("{count} heads were in neither the register nor the queue"), since_ms: now, last_ms: now, count: 0 }, now);
++        self.faults.note(faults::Fault { kind: FaultKind::ManifestGap, origin: self.settings.origin.clone(), path: Some(first), segment: None, byte: None, event: None, reason: format!("{count} heads were in neither the register nor the queue"), since_ms: now, last_ms: now, count: 0 }, now);
+         count
+     }
+ 
+@@ -113,7 +114,7 @@
+         if !done { self.seed = Some(seed); return; }
+         let now = wall(&self.settings);
+         if let Some(text) = seed.failure.clone() {
+-            self.faults.note(faults::Fault { kind: "manifest-unprovable", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason: format!("the newest snapshot could not be read: {text}"), since_ms: now, last_ms: now, count: 0 }, now);
++            self.faults.note(faults::Fault { kind: FaultKind::ManifestUnprovable, origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason: format!("the newest snapshot could not be read: {text}"), since_ms: now, last_ms: now, count: 0 }, now);
+             if proof { self.proving = None; self.trusted_only = true; self.proof_withhold = self.own_retired() || self.rebaseline_active() || self.register_lag(); }
+             if self.refolding { self.seed_retry_ms = Some(now.saturating_add(60_000)); }
+             return;
+@@ -130,7 +131,7 @@
+         for (origin, cursor) in &seed.cursors { if !self.cursors.get(origin).is_some_and(|held| after(*held, *cursor)) { self.cursors.insert(origin.clone(), *cursor); } }
+         if !seed.hlc.is_empty() { if let Ok(clock) = hlc::merge(self.clock, &seed.hlc, now.saturating_add(super::policy("futureMilliseconds"))) { self.clock = clock; } }
+         *self.proof.borrow_mut() = None;
+-        self.faults.resolve_kind("journal-gap");
++        self.faults.resolve_kind(FaultKind::JournalGap);
+         self.seeded = true;
+         self.requeue();
+         self.stats.unsaved_events += 1;
+@@ -155,7 +156,7 @@
+     /// 🔁️ How far the proof or the refold is: the segments read of all origins against the segments they hold (a coarse, steadily growing figure for the progress of the beat), and `(0, 0)` while none runs.
+     pub fn refold_progress(&self) -> (u64, u64) {
+         if let Some(work) = &self.repair_work {
+-            if let Some(walk) = &work.walk { return (walk.at as u64, walk.paths.len().max(1) as u64); }
++            if let Some(walk) = &work.walk { return (walk.at as u64, walk.total.max(1) as u64); }
+             if !self.refolding { return (work.scan.done, work.scan.total.max(1)); }
+         }
+         if let Some(seed) = &self.seed { let read = seed.progress(); return (read, read.max(1_100_000)); }
+@@ -252,7 +253,7 @@
+         self.save_state(&|| false)?;
+         write("fold", &reason)?;
+         self.start_seed("refold");
+-        self.faults.note(faults::Fault { kind: "manifest-refold", origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
++        self.faults.note(faults::Fault { kind: FaultKind::ManifestRefold, origin: self.settings.origin.clone(), path: None, segment: None, byte: None, event: None, reason, since_ms: now, last_ms: now, count: 0 }, now);
+         Ok(())
+     }
+ 
+@@ -263,7 +264,7 @@
+         let _ = fs::remove_file(absolute(&self.settings.worktree, REFOLD_FILE));
+         (self.refolding, self.drift_refold, self.seeded, self.seed, self.seed_retry_ms) = (false, false, true, None, None);
+         *self.proof.borrow_mut() = None;
+-        self.faults.resolve_kind("manifest-refold");
++        self.faults.resolve_kind(FaultKind::ManifestRefold);
+         let _ = self.save_state(&|| false);
+         true
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🧪️ Plays the language-agnostic scenarios of the engine against the Rust replica; the TypeScript daemon plays the same file (`🟦️.ts` beside it).
+ //! @see ./🧫️fixtures/🌐️scenarios.json
+ 
++use semio_framework_replica_journal::faults::FaultKind;
+ use crate::{follow::Budget, Compare, Drift, Follow, Proof, Publish, Reassert, Replica, Settings};
+ use serde_json::Value;
+ use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, rc::Rc, time::{SystemTime, UNIX_EPOCH}};
+@@ -18,7 +19,7 @@
+ 
+ fn temp(label: &str) -> PathBuf {
+     static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+-    let path = std::env::temp_dir().join(format!("engine-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
++    let path = option_env!("CARGO_TARGET_TMPDIR").map_or_else(std::env::temp_dir, PathBuf::from).join(format!("engine-{label}-{}-{}-{}", std::process::id(), SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos(), COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+     fs::create_dir_all(&path).unwrap();
+     MADE_HERE.with(|made| made.0.borrow_mut().push(path.clone()));
+     path
+@@ -530,7 +531,7 @@
+ 
+ fn timed(who: &str, store: &Path, time: &Rc<std::cell::Cell<u64>>) -> Settings { Settings { now: { let time = time.clone(); Rc::new(move || time.get()) }, ..settings_of(who, store) } }
+ 
+-fn kinds(replica: &Replica) -> Vec<&'static str> { replica.faults.open().map(|fault| fault.kind).collect() }
++fn kinds(replica: &Replica) -> Vec<&'static str> { replica.faults.open().map(|fault| fault.kind.name()).collect() }
+ 
+ #[test]
+ fn the_event_where_a_replica_stalled_is_a_closed_event_and_a_truncated_line_is_not() {
+@@ -3809,10 +3810,10 @@
+     put(&sa.worktree, "tail.txt", "tail", seconds);
+     a.publish_all().unwrap();
+     b.refresh().unwrap();
+-    assert!(b.faults.has_kind("journal-gap") && b.jump_wanted, "the gap is named while the jump is not done");
++    assert!(b.faults.has_kind(FaultKind::JournalGap) && b.jump_wanted, "the gap is named while the jump is not done");
+     assert!(!b.sync_complete(), "a replica that cannot read its cursor never attests sync");
+     for _ in 0..10 { b.follow_once().unwrap(); }
+-    assert!(b.manifest.contains_key("tail.txt") && !b.faults.has_kind("journal-gap") && b.sync_complete(), "after the jump the gap is gone and the tail followed");
++    assert!(b.manifest.contains_key("tail.txt") && !b.faults.has_kind(FaultKind::JournalGap) && b.sync_complete(), "after the jump the gap is gone and the tail followed");
+ }
+ 
+ /// ⚖️ The verdict ledger `Judged` states the standing of a manifest against the plain fold of the journals exactly as the independent oracle of the fixture does, and the manifest corrected by it equals the plain fold whatever the verdicts kept out.
+@@ -6869,3 +6870,20 @@
+     }
+ }
+ 
++
++#[test]
++fn a_file_is_copied_under_lost_one_read_a_step_and_a_change_meanwhile_is_refused() {
++    use semio_framework_replica_engine_drift::{DiskReads, SlicedCopy};
++    let (store, _time) = faulty_world();
++    let (source, copy) = (store.join("source.bin"), store.join("kept").join("source.bin"));
++    fs::write(&source, "0123456789").unwrap();
++    let mut running = SlicedCopy::begin(&source, &copy).unwrap();
++    for step in 0..6 { assert_eq!(running.step(&DiskReads, 4).unwrap(), None, "step {step}"); assert!(!copy.exists()); }
++    assert_eq!(running.step(&DiskReads, 4).unwrap(), Some((10, "84d89877f0d4041efb6bf91a16f0248f2fd573e6af05c19f96bedb9f882f7882".to_owned())));
++    assert_eq!(fs::read_to_string(&copy).unwrap(), "0123456789");
++    let mut running = SlicedCopy::begin(&source, &copy).unwrap();
++    running.step(&DiskReads, 4).unwrap();
++    fs::write(&source, "01234567890").unwrap();
++    assert!((0..7).any(|_| running.step(&DiskReads, 4).is_err()));
++    assert_eq!(fs::read_to_string(&copy).unwrap(), "0123456789", "the earlier copy stays");
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️unchanged-backlog.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/⏱️unchanged-backlog.rs
+@@ -1,6 +1,7 @@
+ //! ⏱️ Plays the unchanged-backlog fixture against the Rust replica: a joiner that holds a tree follows a backlog in which every path was republished many times with the content it already holds; the unchanged content has no blob in the store, so a settle that reads the store never ends, and the files written must be the paths that changed only.
+ //! @see ./🧫️fixtures/⏱️unchanged-backlog.json
+ //! @see ./⏱️unchanged-backlog.py
++use semio_framework_replica_journal::faults::FaultKind;
+ use semio_framework_hash::sha256_hex;
+ use semio_framework_replica_engine::Replica;
+ use semio_framework_replica_engine_base::{Kill, Settings};
+@@ -97,7 +98,7 @@
+     let expected = &fixture["expected"];
+     assert_eq!(queued as u64, expected["queuedPaths"].as_u64().unwrap(), "one queue row per path however many events came");
+     assert!(joiner.queue.is_empty(), "{} paths still queued", joiner.queue.len());
+-    assert!(!joiner.faults.has_kind("blob-missing"), "an unchanged put read the store");
++    assert!(!joiner.faults.has_kind(FaultKind::BlobMissing), "an unchanged put read the store");
+     assert_eq!(kill.named().iter().filter(|name| *name == "install").count() as u64, expected["changedPaths"].as_u64().unwrap(), "files written");
+     assert_eq!(digest(&joiner, &fixture), expected["treeDigest"].as_str().unwrap());
+     for (file, at) in before { assert_eq!(fs::metadata(&file).unwrap().modified().unwrap(), at, "{} was rewritten", file.display()); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🦀️.rs
+@@ -30,6 +30,7 @@
+ 
+ pub const SCHEMA: &str = include_str!("🧬️schema/🔣️.json");
+ pub const REPLICA_SCHEMA: &str = include_str!("../../../../🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json");
++const ATTEST_SCHEMA: &str = include_str!("../../../../🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json");
+ const CATALOGUES: [&str; 6] = [
+     include_str!("../../../../🤝️shared-worktree/🔁️replica/📣️conflicts/📖️texts/🔣️.json"),
+     include_str!("../../../../🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json"),
+@@ -43,6 +44,7 @@
+ static MESSAGES: LazyLock<BTreeMap<String, Value>> = LazyLock::new(|| {
+     let mut merged = BTreeMap::new();
+     for text in CATALOGUES { for (key, value) in serde_json::from_str::<Value>(text).expect("replica catalogue")["messages"].as_object().expect("messages") { merged.insert(key.clone(), value.clone()); } }
++    merged.insert("status.repair.record".to_owned(), serde_json::from_str::<Value>(ATTEST_SCHEMA).expect("attest schema")["definitions"]["DriftRepairPolicy"]["const"]["damagedRecord"].clone());
+     merged
+ });
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json
+@@ -19,6 +19,11 @@
+     "repair.plan.lost": {"en": "Copied to lost/ ({count}): {paths}", "de": "Nach lost/ kopiert ({count}): {paths}"},
+     "repair.plan.deleted": {"en": "Deleted ({count}): {paths}", "de": "Gelöscht ({count}): {paths}"},
+     "repair.plan.unexplained": {"en": "Unknown to the journals, kept and not published ({count}): {paths}", "de": "Den Journalen unbekannt, bleiben und werden nicht veröffentlicht ({count}): {paths}"},
++    "repair.admission": {"en": "When it runs, the admission rules still apply: a file can be held, refused or kept back. The report after your yes says what really happened.", "de": "Bei der Ausführung gelten die Zulassungsregeln weiter: eine Datei kann angehalten, abgelehnt oder zurückbehalten werden. Der Bericht nach deiner Zustimmung sagt, was wirklich geschehen ist."},
++    "repair.report.done": {"en": "Done as shown ({count} entries).", "de": "Wie gezeigt ausgeführt ({count} Einträge)."},
++    "repair.report.missing": {"en": "Shown but not done ({count}): {paths}", "de": "Gezeigt, aber nicht ausgeführt ({count}): {paths}"},
++    "repair.report.extra": {"en": "Done although not shown ({count}): {paths}", "de": "Ausgeführt, obwohl nicht gezeigt ({count}): {paths}"},
++    "repair.report.unknown": {"en": "The daemon did not report the result: `repo replica status` shows the state.", "de": "Der Daemon hat das Ergebnis nicht gemeldet: `repo replica status` zeigt den Stand."},
+     "repair.nothing": {"en": "Nothing would change.", "de": "Es würde sich nichts ändern."},
+     "repair.confirm": {"en": "Nothing was changed. To apply exactly this: `repo replica repair --yes {id}`", "de": "Nichts wurde geändert. Um genau das anzuwenden: `repo replica repair --yes {id}`"},
+     "repair.no-answer": {"en": "The daemon does not answer: it is not running or sync is off. Nothing was changed.", "de": "Der Daemon antwortet nicht: er läuft nicht oder der Abgleich ist aus. Nichts wurde geändert."},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🩹️repair/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🩹️repair/🦀️.rs
+@@ -1,22 +1,27 @@
+ //! 🩹️ `repo replica repair`: shows what a repair would change and changes nothing; with `--yes <id>` the daemon applies exactly that plan. `--abort` cancels a running repair, `--publish <path>` and `--drop <path>` decide about a file the journals never knew.
+ 
+ use super::{locate, notice_languages, parse, Context, Voice};
++use semio_framework_hash::{hex_lower, Sha256};
+ use semio_framework_repo_outcome::Outcome;
+ use semio_framework_replica_engine_base::policy;
+-use semio_framework_replica_engine_drift::{read_repair, Request, PLAN_FILE};
++use semio_framework_replica_engine_drift::{read_repair, Request, PLAN_FILE, REPORT_FILE};
++use semio_framework_replica_engine_follow::kept_since;
+ use serde_json::Value;
+-use std::{fs, path::Path, time::{Duration, Instant}};
++use std::{collections::BTreeSet, fs, io::Read, path::Path, time::{Duration, Instant, SystemTime}};
+ 
+ type Line = (&'static str, Vec<(&'static str, String)>);
++
++fn text(value: &Value) -> String { value.as_str().map_or_else(|| value.as_u64().map_or_else(|| "-".to_owned(), |number| number.to_string()), str::to_owned) }
++
++fn stopped_of(gap: &Value) -> Vec<(&'static str, String)> { vec![("reason", text(&gap["reason"])), ("origin", text(&gap["origin"])), ("segment", text(&gap["segment"]))] }
+ 
+ /// 🗺️ The lines that show a plan of the daemon and how the command ends.
+ fn plan_lines(plan: &Value) -> (Vec<Line>, Outcome) {
+     if plan["state"] == "applying" { return (vec![("repair.applying", Vec::new())], Outcome::Done); }
+     let mut lines: Vec<Line> = Vec::new();
+     if plan["state"] == "changed" { lines.push(("repair.changed", Vec::new())); }
+-    let text = |value: &Value| value.as_str().map_or_else(|| value.as_u64().map_or_else(|| "-".to_owned(), |number| number.to_string()), str::to_owned);
+     let stopped = &plan["stopped"];
+-    if stopped.is_object() { lines.push(("repair.stopped", vec![("reason", text(&stopped["reason"])), ("origin", text(&stopped["origin"])), ("segment", text(&stopped["segment"]))])); }
++    if stopped.is_object() { lines.push(("repair.stopped", stopped_of(stopped))); }
+     let mut changes = 0;
+     for (list, key) in [("restored", "repair.plan.restored"), ("lost", "repair.plan.lost"), ("deleted", "repair.plan.deleted"), ("unexplained", "repair.plan.unexplained")] {
+         let paths: Vec<&str> = plan[list].as_array().map(|list| list.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+@@ -26,8 +31,70 @@
+     }
+     if stopped.is_object() && stopped["reason"] != "damaged-line" { return (lines, Outcome::Unproven); }
+     if changes == 0 && !stopped.is_object() { lines.push(("repair.nothing", Vec::new())); }
++    if changes > 0 { lines.push(("repair.admission", Vec::new())); }
+     lines.push(("repair.confirm", vec![("id", text(&plan["id"]))]));
+     (lines, if changes == 0 && !stopped.is_object() { Outcome::Done } else { Outcome::NeedsConsent })
++}
++
++const LISTS: [&str; 4] = ["restored", "lost", "deleted", "unexplained"];
++
++fn paths_of<'a>(plan: &'a Value, list: &str) -> BTreeSet<&'a str> { plan[list].as_array().into_iter().flatten().filter_map(Value::as_str).collect() }
++
++/// 🧾️ The lines that compare what really happened with what was `shown`: `done` answers whether a shown path of a list now is as shown; what the daemon `acted` on beyond that is named too.
++fn report_lines(shown: &Value, acted: &Value, done: &dyn Fn(&str, &str) -> bool) -> (Vec<Line>, Outcome) {
++    let (mut count, mut missing, mut extra) = (0usize, BTreeSet::new(), BTreeSet::new());
++    for list in LISTS {
++        let expected = paths_of(shown, list);
++        count += expected.len();
++        missing.extend(expected.iter().copied().filter(|path| !done(list, path)));
++        extra.extend(paths_of(acted, list).into_iter().filter(|path| !expected.contains(path)));
++    }
++    let outcome = if missing.is_empty() && extra.is_empty() { Outcome::Done } else { Outcome::Unproven };
++    let mut lines: Vec<Line> = Vec::new();
++    if outcome == Outcome::Done { lines.push(("repair.report.done", vec![("count", count.to_string())])); }
++    for (paths, key) in [(missing, "repair.report.missing"), (extra, "repair.report.extra")] {
++        if !paths.is_empty() { lines.push((key, vec![("count", paths.len().to_string()), ("paths", paths.into_iter().collect::<Vec<_>>().join(", "))])); }
++    }
++    (lines, outcome)
++}
++
++fn sha256_of(file: &Path) -> Option<String> {
++    let mut reader = fs::File::open(file).ok().filter(|_| fs::symlink_metadata(file).is_ok_and(|meta| meta.is_file()))?;
++    let (mut hasher, mut part) = (Sha256::new(), vec![0; 65_536]);
++    loop {
++        match reader.read(&mut part).ok()? { 0 => return Some(hex_lower(&hasher.finalize())), read => hasher.update(&part[..read]) }
++    }
++}
++
++/// 🔎️ Waits for the daemon to say what it did, then for the shown paths to arrive, as long as something still moves.
++fn report(context: &mut Context<'_>, worktree: &Path, shown: &Value, since: SystemTime) -> (Vec<Line>, Outcome) {
++    let unknown = || (vec![("repair.report.unknown", Vec::new())], Outcome::Unproven);
++    let (mut heard, mut known) = (Instant::now(), None);
++    let mut left = usize::MAX;
++    loop {
++        if (context.cancelled)() { return (Vec::new(), Outcome::Cancelled); }
++        let state = read_repair(worktree, "");
++        if let Some(gap) = state.as_ref().and_then(|state| state.stopped.as_ref()).map(|gap| gap.value()) { return (vec![("repair.stopped", stopped_of(&gap))], Outcome::Unproven); }
++        let silent = heard.elapsed() >= Duration::from_millis(policy("driftPlanSilenceMilliseconds"));
++        let Some(acted) = fs::read_to_string(worktree.join(REPORT_FILE)).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok()) else {
++            let progress = state.and_then(|state| state.progress);
++            if progress != known { (heard, known) = (Instant::now(), progress); } else if silent { return unknown(); }
++            std::thread::sleep(Duration::from_millis(100));
++            continue;
++        };
++        let kept = kept_since(worktree, since);
++        let open = state.map(|state| state.unexplained).unwrap_or_default();
++        let done = |list: &str, path: &str| match list {
++            "restored" => shown["contents"][path].as_str().is_some_and(|sha256| sha256_of(&worktree.join(path)).as_deref() == Some(sha256)),
++            "lost" => kept.contains(path),
++            "deleted" => fs::symlink_metadata(worktree.join(path)).is_err(),
++            _ => open.contains(path),
++        };
++        let now_left: usize = LISTS.iter().map(|list| paths_of(shown, list).into_iter().filter(|path| !done(list, path)).count()).sum();
++        if now_left != left { (heard, left) = (Instant::now(), now_left); }
++        if now_left == 0 || silent { return report_lines(shown, &acted, &done); }
++        std::thread::sleep(Duration::from_millis(500));
++    }
+ }
+ 
+ fn answer(context: &mut Context<'_>, worktree: &Path) -> Result<Option<Value>, Outcome> {
+@@ -54,7 +121,8 @@
+         voice.say(context, "repair.requested", &[])?;
+         return Ok(Outcome::Done.exit());
+     }
+-    let _ = fs::remove_file(worktree.join(PLAN_FILE));
++    for file in [PLAN_FILE, REPORT_FILE] { let _ = fs::remove_file(worktree.join(file)); }
++    let since = SystemTime::now() - Duration::from_secs(1);
+     value("--yes").map_or(Request::Preview, Request::Apply).write(&worktree);
+     let plan = match answer(context, &worktree) {
+         Ok(Some(plan)) => plan,
+@@ -63,6 +131,9 @@
+     };
+     let (lines, outcome) = plan_lines(&plan);
+     for (key, variables) in lines { voice.say(context, key, &variables)?; }
++    if plan["state"] != "applying" { return Ok(outcome.exit()); }
++    let (lines, outcome) = report(context, &worktree, &plan, since);
++    for (key, variables) in lines { voice.say(context, key, &variables)?; }
+     Ok(outcome.exit())
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🩹️repair/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🩹️repair/🧪️tests/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧪️ What `repo replica repair` shows.
+ 
+-use super::plan_lines;
++use super::{plan_lines, report_lines};
+ use semio_framework_repo_outcome::Outcome;
+ use serde_json::{json, Value};
+ 
+@@ -13,8 +13,22 @@
+     };
+     let plan = |state: &str, stopped: Value, lost: Value| json!({"state": state, "id": "0123456789abcdef", "stopped": stopped, "restored": [], "lost": lost, "deleted": [], "unexplained": []});
+     assert_eq!(keys(plan("preview", Value::Null, json!([]))), (vec!["repair.nothing", "repair.confirm"], Outcome::Done));
+-    assert_eq!(keys(plan("preview", Value::Null, json!(["a.txt"]))), (vec!["repair.plan.lost", "repair.confirm"], Outcome::NeedsConsent));
+-    assert_eq!(keys(plan("changed", Value::Null, json!(["a.txt"]))), (vec!["repair.changed", "repair.plan.lost", "repair.confirm"], Outcome::NeedsConsent));
++    assert_eq!(keys(plan("preview", Value::Null, json!(["a.txt"]))), (vec!["repair.plan.lost", "repair.admission", "repair.confirm"], Outcome::NeedsConsent));
++    assert_eq!(keys(plan("changed", Value::Null, json!(["a.txt"]))), (vec!["repair.changed", "repair.plan.lost", "repair.admission", "repair.confirm"], Outcome::NeedsConsent));
+     assert_eq!(keys(plan("preview", json!({"reason": "cut", "origin": "server", "segment": 0}), json!([]))), (vec!["repair.stopped"], Outcome::Unproven));
+     assert_eq!(keys(plan("applying", Value::Null, json!(["a.txt"]))), (vec!["repair.applying"], Outcome::Done));
+ }
++
++#[test]
++fn the_report_names_what_was_shown_and_not_done_and_what_was_done_beyond_it() {
++    let catalog: Value = serde_json::from_str(include_str!("../../📖️texts/🔣️.json")).unwrap();
++    let plan = |restored: Value, lost: Value| json!({"restored": restored, "lost": lost, "deleted": [], "unexplained": []});
++    let keys = |shown: &Value, acted: &Value, held: &str| {
++        let (lines, outcome) = report_lines(shown, acted, &|_, path| path != held);
++        (lines.into_iter().map(|(key, _)| { assert!(catalog["messages"][key]["en"].is_string() && catalog["messages"][key]["de"].is_string(), "{key}"); key }).collect::<Vec<_>>(), outcome)
++    };
++    let shown = plan(json!(["a.txt", "b.txt"]), json!(["a.txt"]));
++    assert_eq!(keys(&shown, &plan(json!(["a.txt"]), json!([])), ""), (vec!["repair.report.done"], Outcome::Done));
++    assert_eq!(keys(&shown, &plan(json!([]), json!([])), "b.txt"), (vec!["repair.report.missing"], Outcome::Unproven));
++    assert_eq!(keys(&shown, &plan(json!(["c.txt"]), json!([])), "b.txt"), (vec!["repair.report.missing", "repair.report.extra"], Outcome::Unproven));
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+@@ -77,7 +77,9 @@
+ fn repair_lines(check: &Value) -> Vec<(String, Vec<(&'static str, String)>)> {
+     let mut lines = Vec::new();
+     let stopped = &check["stopped"];
+-    if stopped.is_object() {
++    if stopped["reason"] == "record" {
++        lines.push(("status.repair.record".to_owned(), vec![("origin", stopped["origin"].as_str().unwrap_or("-").to_owned())]));
++    } else if stopped.is_object() {
+         let text = |value: &Value| value.as_str().map_or_else(|| value.as_u64().map_or_else(|| "-".to_owned(), |number| number.to_string()), str::to_owned);
+         lines.push(("status.repair.stopped".to_owned(), vec![("reason", text(&stopped["reason"])), ("origin", text(&stopped["origin"])), ("segment", text(&stopped["segment"]))]));
+     } else if check["rebuilding"] == true { lines.push(("status.repair.rebuilding".to_owned(), Vec::new())); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🧪️tests/🦀️.rs
+@@ -31,6 +31,10 @@
+     assert_eq!(keys(None, true), ["status.repair.rebuilding"]);
+     assert_eq!(keys(Some(RepairState { stopped, ..RepairState::default() }), true), ["status.repair.stopped"]);
+     assert_eq!(keys(Some(RepairState { open: true, ..RepairState::default() }), false), ["status.repair.open"]);
++    let damaged = Some(RepairState { stopped: Some(Incomplete::new("record", "server", None)), ..RepairState::default() });
++    let (key, variables) = repair_lines(&repair_check(damaged, false).unwrap()).remove(0);
++    assert_eq!(key, "status.repair.record");
++    for language in ["en", "de"] { assert!(crate::render(language, &key, &variables).unwrap().contains("server"), "{language}"); }
+     assert_eq!(keys(Some(RepairState { progress: Some(("settle".to_owned(), 64, 1000)), unexplained: ["c.txt".to_owned()].into(), ..RepairState::default() }), false), ["status.repair.progress", "status.repair.unexplained"]);
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,8 @@
+ 
+ [dependencies]
+ semio-framework-repo-cli-command-framework = { path = "../../../../🎮️command-framework/📦️packages/🦀️rust" }
++semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
++semio-framework-replica-engine-follow = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🛬️engine-follow/📦️packages/🦀️rust" }
+ semio-framework-repo-outcome = { path = "../../../../../🚥️outcome/📦️packages/🦀️rust" }
+ semio-framework-replica-lock = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🔒️lock/📦️packages/🦀️rust" }
+ semio-framework-replica-daemon = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust" }

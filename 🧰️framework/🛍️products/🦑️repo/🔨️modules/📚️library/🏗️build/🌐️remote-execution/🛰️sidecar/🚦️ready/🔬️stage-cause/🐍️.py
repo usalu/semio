@@ -9,6 +9,7 @@ POLICY=json.load(open(sys.argv[1],encoding="utf-8"))["definitions"]["CausePolicy
 REPORT=json.load(open(sys.argv[2],encoding="utf-8"))["definitions"]["ReportPolicy"]["const"]
 VECTORS=json.load(open(sys.argv[3],encoding="utf-8"))
 TEXTS=POLICY["texts"]
+FLUX=json.load(open(__file__.rsplit("/",2)[0]+"/🌬️source-in-flux/🧬️schema/🔣️.json",encoding="utf-8"))["definitions"]["Policy"]["const"]
 STOP={"and","are","but","can","cannot","did","does","for","from","got","has","have","its","not","that","the","then","there","they","this","was","were","when","which","while","will","with","after","before","into","than"}
 
 def fill(text,values):
@@ -26,7 +27,21 @@ def rows_of(lines):
 def wrapper(row):
     return any(re.search(pattern,row) for pattern in POLICY["wrapperPatterns"])
 
-def first_error(lines):
+def relative(path,root):
+    path=path.replace("\\","/")
+    base=root.replace("\\","/").rstrip("/")
+    cut=re.match(FLUX["snapshotRoot"],path)
+    if cut:
+        found=path[cut.end():]
+    elif base and path.startswith(base+"/"):
+        found=path[len(base)+1:]
+    elif path.startswith("/") or re.match(r"^[A-Za-z]:/",path):
+        return None
+    else:
+        found=re.sub(r"^(?:\./)+","",path)
+    return None if found=="" or set(found.split("/"))&set(FLUX["ignoredSegments"]) else found
+
+def first_error(lines,root):
     rows=rows_of(lines)
     rank,found=None,None
     for index,row in enumerate(rows):
@@ -34,10 +49,14 @@ def first_error(lines):
             continue
         for rule in POLICY["errorPatterns"]:
             match=re.search(rule["pattern"],row)
-            if not match:
+            following=rows[index+1:index+1+len(rule.get("then",[]))]
+            if not match or len(following)<len(rule.get("then",[])) or not all(re.search(pattern,line) for pattern,line in zip(rule.get("then",[]),following)):
                 continue
             if rank is None or rule["rank"]<rank:
-                text=fill(rule.get("render","{1}"),groups(match))
+                values=groups(match)
+                if rule.get("path"):
+                    values["1"]=relative(values["1"],root) or values["1"]
+                text=fill(rule.get("render","{1}"),values)
                 if rule.get("next") and index+1<len(rows):
                     text+=": "+rows[index+1].strip()
                 text=english(text)
@@ -67,7 +86,7 @@ def stopper(run):
 
 def cause(run):
     stopped=stopper(run)
-    error=first_error(run["lines"])
+    error=first_error(run["lines"],run.get("root",""))
     last=last_line(run["lines"])
     if stopped is not None:
         kind=POLICY["kinds"][stopped]

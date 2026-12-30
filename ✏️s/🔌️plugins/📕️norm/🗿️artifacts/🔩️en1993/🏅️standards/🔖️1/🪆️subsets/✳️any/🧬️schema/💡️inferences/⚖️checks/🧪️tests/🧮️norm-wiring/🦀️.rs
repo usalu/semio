@@ -1,11 +1,12 @@
 //! 🧮️ Wiring tests of the wave 3 norm checks: each family evaluates the rows of a document against the numbers of the python oracles (`🔮️oracles/🔩️bolt-group-ic`, `🪜️effective-length`, `⏳️stress-range`, `🪛️fasteners`, `🥫️forming-gain`, `🧪️ductility`), the remedies solve their check and the unit fold equals the full evaluation.
 
+use crate::undeclared_reads_tests::undeclared_reads;
 use crate::{check_full_steel_structure, En1993Units};
 use semio_s_artifact_norm_en1993_model::{
     AnalysisKind, BoltGroupMethod, BucklingLength, BucklingPlane, En1993Snapshot, FastenedJoint, FastenerKind, FatigueStress, FormingGain, FormingProcess, FrameSway, MaterialDuctility, NodeARestraint, NodeBRestraint, StressRelief,
 };
-use semio_s_plugin_norm_compliance::incremental_evaluation::{audit_reads, evaluate_units, UnitSource};
-use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, RemedyBound};
+use semio_s_plugin_norm_compliance::incremental_evaluation::{evaluate_units, ReadSet, UnitSource};
+use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, RemedyBound};
 
 fn find<'a>(report: &'a CheckReport, id: &str) -> &'a CheckResult {
     report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing check {id}"))
@@ -91,7 +92,9 @@ fn a_sway_column_pinned_at_both_ends_is_a_mechanism_with_an_advisory() {
     row.restraint_b = NodeBRestraint::Pinned;
     doc.buckling_lengths.push(row);
     let check = find(&check_full_steel_structure(&doc), "en1993.1-1.6.3.1.3.lcr.bl").clone();
-    assert!(check.utilization > 1.0 && check.remedies.iter().all(|m| !m.applicable));
+    assert_eq!(check.status, CheckStatus::Fail);
+    assert!(check.rated_utilisation().is_none(), "no buckling length exists, so nothing is compared");
+    assert!(!check.remedies.is_empty() && check.remedies.iter().all(|m| !m.applicable));
 }
 
 #[test]
@@ -99,9 +102,9 @@ fn the_fastened_joint_matches_the_oracle_for_shear_tension_interaction_net_and_s
     let mut doc = base();
     doc.fastened_joints.push(screws("fj"));
     let r = check_full_steel_structure(&doc);
-    close(find(&r, "en1993.1-3.8.3.shear.fj").utilization, 0.3330730243182193, 1e-9, "bearing");
+    close(find(&r, "en1993.1-3.8.3.shear.fj").utilization, 0.7123350172415088, 1e-9, "bearing");
     close(find(&r, "en1993.1-3.8.3.tension.fj").utilization, 0.2805836139169473, 1e-9, "pull-out");
-    close(find(&r, "en1993.1-3.8.3.interaction.fj").utilization, 0.6136566382351666, 1e-9, "interaction");
+    close(find(&r, "en1993.1-3.8.3.interaction.fj").utilization, 0.9929186311584561, 1e-9, "interaction");
     close(find(&r, "en1993.1-3.8.3.net.fj").utilization, 0.20807324178110692, 1e-9, "net section");
     assert!(find(&r, "en1993.1-3.8.3.spacing.fj").utilization < 1.0);
 }
@@ -130,7 +133,7 @@ fn a_blind_rivet_in_tension_is_not_assessed_without_a_manufacturer_value() {
     row.kind = FastenerKind::BlindRivet;
     doc.fastened_joints.push(row);
     let r = check_full_steel_structure(&doc);
-    assert_eq!(find(&r, "en1993.1-3.8.3.tension.fj").status, semio_s_plugin_norm_compliance::CheckStatus::NotApplicable);
+    assert_eq!(find(&r, "en1993.1-3.8.3.tension.fj").status, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis);
     assert!(r.checks.iter().all(|c| c.id != "en1993.1-3.8.3.interaction.fj"));
 }
 
@@ -167,7 +170,7 @@ fn the_ductility_row_checks_the_elongation_and_the_strain_and_gates_plastic_anal
     let r = check_full_steel_structure(&doc);
     close(find(&r, "en1993.3.2.2.elongation.md").utilization, 0.75, 1e-9, "15 % over 20 %");
     close(find(&r, "en1993.3.2.2.strain.md").utilization, 0.2113095238095238, 1e-9, "15 eps_y over eps_u");
-    close(find(&r, "en1993.5.6.ductility.member-b1").utilization, 0.7656862745098041, 1e-9, "f_u/f_y governs");
+    close(find(&r, "en1993.5.6.ductility.member-b1").utilization, 0.7969387755102042, 1e-9, "f_u/f_y governs");
     doc.material_ductility[0].ultimate_strain = 0.02;
     let low = check_full_steel_structure(&doc);
     let gate = find(&low, "en1993.5.6.ductility.member-b1");
@@ -186,7 +189,7 @@ fn the_instantaneous_centre_check_replaces_the_elastic_check_of_its_plate() {
     plate.group_method = BoltGroupMethod::InstantaneousCentre;
     doc.joint_plates.push(plate);
     let r = check_full_steel_structure(&doc);
-    close(find(&r, "en1993.1-8.3.12.ic.plate-ic").utilization, 1.0 / 7.591173736544717, 1e-6, "1 / load factor of the oracle");
+    close(find(&r, "en1993.1-8.3.12.ic.plate-ic").utilization, (1.35 * 30.0 + 1.5 * 23.333) / 30.0 / 7.291715007154051, 1e-6, "V_Ed = 75.5 kN over the load factor of the oracle at 30 kN");
     assert!(r.checks.iter().all(|c| c.id != "en1993.1-8.3.6.plate.plate-ic"), "the elastic check of this plate is replaced");
     assert!(r.checks.iter().any(|c| c.id == "en1993.1-8.3.6.plate.plate-fin"), "the elastic plates keep their check");
 }
@@ -218,7 +221,15 @@ fn the_unit_fold_equals_the_full_evaluation_and_the_new_units_declare_their_read
     doc.forming_gains.push(FormingGain { id: "fg".into(), member_id: "cf-1".into(), forming: FormingProcess::RollForming, ultimate_strength: 420.0e6, gross_area: 0.0006, bends: 4, used_yield: 0.0 });
     doc.material_ductility.push(MaterialDuctility { id: "md".into(), material_id: "mat-s355".into(), elongation: 0.20, ultimate_strain: 0.12 });
     assert_eq!(evaluate_units::<En1993Units>(&doc), check_full_steel_structure(&doc));
-    for unit in <En1993Units as UnitSource>::units(&doc).iter() {
-        assert_eq!(audit_reads(unit, &doc), Vec::<String>::new(), "undeclared reads of {:?}", unit.id);
-    }
+    assert_eq!(undeclared_reads(&<En1993Units as UnitSource>::units(&doc), &doc), Vec::<String>::new());
+}
+
+/// 🎯️ The audit itself finds a missing declaration and names its leaf.
+#[test]
+fn the_read_audit_names_the_leaf_a_unit_does_not_declare() {
+    let doc = base();
+    let mut unit = <En1993Units as UnitSource>::units(&doc).into_iter().find(|u| format!("{:?}", u.id).contains("restraints")).expect("restraint unit");
+    unit.reads = ReadSet::new(["annex", "materials", "members", "restraints"]);
+    let found = undeclared_reads(&[unit], &doc);
+    assert!(!found.is_empty() && found.iter().all(|leaf| leaf.contains(": sections.")), "{found:?}");
 }

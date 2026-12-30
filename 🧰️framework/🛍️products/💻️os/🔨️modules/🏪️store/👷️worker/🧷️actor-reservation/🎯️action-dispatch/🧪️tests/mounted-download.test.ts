@@ -1,7 +1,10 @@
+import retainedFixture from "../../../../../🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧪️retained-byte-range.json";
+import { ReservationTurnEffects } from "../../📤️turn-effects/🟦️.ts";
+import { OperationCompletionRegistry } from "../../📤️turn-effects/operation-completions.ts";
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { encodeBackboneWorkerResponse, decodeBackboneWorkerResponse } from "@semio-tech/framework/backbone";
-import type { BrowserActorClaimedDownloadOfferV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+import { BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, type BrowserActorClaimedDownloadOfferV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { BrowserActorActionMailboxV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
 import type { BrowserActorActionRequestV1, BrowserActorMountedDownloadActionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 import { ReservationActionDispatch } from "../🟦️.ts";
@@ -10,11 +13,13 @@ import { ReservationSession } from "../../🗃️state/🟦️.ts";
 import fixture from "./🔣️.json" with { type: "json" };
 import schema from "../../../../../🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧬️schema/🔣️.json" with { type: "json" };
 
+const fixtureOwner = { ...fixture.owner, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION } as const;
+
 test("the mailbox only accepts the current actor's exact mounted download receipt", async () => {
   let request!: BrowserActorActionRequestV1;
   const mailbox = new BrowserActorActionMailboxV1(value => { request = value; });
   const control = { action: "read", operationId: "91", generation: "0", offset: "0", length: 0 } as const;
-  const result = mailbox.mountedDownloadStep(fixture.owner, control);
+  const result = mailbox.mountedDownloadStep(fixtureOwner, control);
   const { payload, ...owner } = request;
   expect(payload).toEqual({ kind: "mounted-download", ...control });
   const receipt = { ...control, chunk: { offset: "0", bytes: [65, 66], outputClosed: false }, acknowledged: false, sourceClosed: false };
@@ -31,7 +36,7 @@ test("the mailbox only accepts the current actor's exact mounted download receip
   expect(mailbox.settle(response)).toBe(true);
   expect(await result).toEqual(receipt);
   expect(mailbox.settle(response)).toBe(false);
-  mailbox.close();
+  mailbox.close("test finished");
 });
 
 test("the Store drives retained native read, paid acknowledge and close for the exact published handle", async () => {
@@ -76,7 +81,7 @@ test("the Store drives retained native read, paid acknowledge and close for the 
   const mailbox: BrowserActorActionMailboxV1 = new BrowserActorActionMailboxV1(request => {
     void dispatcher.dispatchAction(request).then(result => { expect(mailbox.settle(result)).toBe(true); }).catch(error => mailbox.close(String(error)));
   });
-  const step = (action: BrowserActorMountedDownloadActionV1, offset: string, length: number, operationId = "91") => mailbox.mountedDownloadStep(owner, {action,offset,length,operationId,generation:"0"});
+  const step = (action: BrowserActorMountedDownloadActionV1, offset: string, length: number, operationId = "91") => mailbox.mountedDownloadStep({ ...owner, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION }, {action,offset,length,operationId,generation:"0"});
   await expect(step("read","0",0,"92")).rejects.toThrow("claimed-download-foreign-source");
   expect(events).toHaveLength(0);
   expect((await step("read","0",0)).chunk).toEqual({offset:"0",bytes:[65,66],outputClosed:true});
@@ -88,11 +93,12 @@ test("the Store drives retained native read, paid acknowledge and close for the 
   session.claimedDownloads.publish(child, 92n, 0n, { filename:"geometry.ifc", mimeType:"application/ifc", data:"92", encoding:"semio-claimed-handle-v1:0:2", maximumBytes:2 });
   session.abort.abort();
   expect(() => session.claimedDownloads.require(child, { operationId: "92", generation: "0", action: "read", offset: "0", length: 0 })).toThrow("claimed-download-foreign-source");
-  mailbox.close();
+  mailbox.close("test finished");
 });
 
 test("a late offer crosses worker wire once after the exact original action reply", async () => {
-  const { owner, clientInstanceId, claimedDownload } = fixture;
+  const { clientInstanceId, claimedDownload } = fixture;
+  const owner = fixtureOwner;
   const { operationId, generation, filename, mimeType, maximumBytes } = claimedDownload;
   const started = { operationId, generation };
   const descriptor = { filename, mimeType, maximumBytes, data: operationId, encoding: "semio-claimed-handle-v1:0:2" };
@@ -101,7 +107,7 @@ test("a late offer crosses worker wire once after the exact original action repl
   const mailbox = new BrowserActorActionMailboxV1(value => { request = value; });
   try {
     const waiting = mailbox.dispatchIntent(owner, "terrain", { surface: "terrain", revision: owner.surfaceRevision, node: 1, action: { version: 1 }, seq: 1n } as Parameters<BrowserActorActionMailboxV1["dispatchIntent"]>[2]);
-    const { payload: _, ...action } = request;
+    const action = { ...owner, actionSequence: request.actionSequence };
     const reply = { ...action, kind: "browser-actor-action-result", outcome: "guest-applied", mutationCount: 0, commit: null, hostEffects: [], historyPatches: [], started } as const;
     registry.started(child, action, started);
     expect(() => registry.late({}, 91n, 0n, descriptor)).toThrow("foreign-operation");
@@ -132,7 +138,66 @@ test("a late offer crosses worker wire once after the exact original action repl
     expect(registry.markPosted(child, reply)).toBeUndefined();
     expect(registry.late(child, 91n, 0n, descriptor)).toBeUndefined();
     expect(() => registry.require(child, { ...started, offset: "0", action: "read", length: 0 })).not.toThrow();
-    mailbox.close();
+    mailbox.close("test finished");
     expect(mailbox.acceptClaimedDownload(received)).toBe(false);
-  } finally { mailbox.close(); }
+  } finally { mailbox.close("test finished"); }
+});
+
+test("a typed retained terminal crosses the signed wire once without issuing a guest byte claim", async () => {
+  const { clientInstanceId } = fixture;
+  const owner = fixtureOwner;
+  const child = {}, operationCompletions = new OperationCompletionRegistry(), claimedDownloads = new ClaimedDownloadRegistry();
+  const offers: BrowserActorClaimedDownloadOfferV1[] = [];
+  const session = {
+    child, operationCompletions, claimedDownloads, localEffectTail: Promise.resolve(), localEffectFailure: null,
+    postClaimedDownloadOffer(_child: object, offer?: BrowserActorClaimedDownloadOfferV1) {
+      expect(_child).toBe(child);
+      if (offer !== undefined) offers.push(offer);
+    },
+  };
+  const effects = new ReservationTurnEffects({ session } as never);
+  let request!: BrowserActorActionRequestV1;
+  const mailbox = new BrowserActorActionMailboxV1(value => { request = value; });
+  try {
+    const waiting = mailbox.dispatchIntent(owner, "terrain", { surface: "terrain", revision: owner.surfaceRevision, node: 1, action: { version: 1 }, seq: 1n } as Parameters<BrowserActorActionMailboxV1["dispatchIntent"]>[2]);
+    const action = { ...owner, actionSequence: request.actionSequence };
+    const started = { operationId: "91", generation: "0" };
+    operationCompletions.started(child, action, started);
+    claimedDownloads.started(child, action, started);
+    const held = operationCompletions.captureDocumentRead(child, 91n, 0n)!;
+    const data = JSON.stringify(retainedFixture.plan);
+    const body = Buffer.from(JSON.stringify(["block.sbrep", "application/octet-stream", retainedFixture.encoding, data]));
+    const header = Buffer.alloc(30);
+    header.writeBigUInt64LE(91n, 4);
+    header.writeUInt32LE(5, 20);
+    header[24] = 1;
+    header[25] = 9;
+    header.writeUInt32LE(body.length, 26);
+    const payload = Buffer.concat([Buffer.from("semio.typed-operation-page.v1\0"), header, body]);
+    const turn = { status: { tag: "idle" }, effects: [{ tag: "send-message", val: { target: { tag: "shell", val: 0 }, payload } }] };
+    await expect(effects.routeTurnEffects(turn, "ordinary", undefined, { child: {} as never, assertCurrent() {} })).rejects.toThrow("foreign-source");
+    expect(held.active()).toBe(true);
+    const routed = await effects.routeTurnEffects(turn, "ordinary", undefined, { child: child as never, assertCurrent() {} });
+    expect(routed.acknowledgements).toHaveLength(1);
+    expect(routed.hostEffects).toEqual([]);
+    expect(held.active()).toBe(false);
+    expect(offers).toEqual([]);
+    const done = { ...action, kind: "browser-actor-action-result", outcome: "guest-applied", mutationCount: 0, commit: null, hostEffects: [], historyPatches: [], started } as const;
+    expect(mailbox.settle(done)).toBe(true);
+    const offer = claimedDownloads.markPosted(child, done)!;
+    const ajv = new Ajv({ strict: true });
+    ajv.addSchema(schema);
+    const validate = ajv.getSchema(schema.$id + "#/definitions/claimedDownloadOffer")!;
+    expect(validate(offer)).toBe(true);
+    expect(validate({ ...offer, maximumBytes: 1 })).toBe(false);
+    const reply = decodeBackboneWorkerResponse(encodeBackboneWorkerResponse({ ...offer, clientInstanceId }));
+    if (reply.kind !== "browser-actor-claimed-download-offer") throw Error("wrong worker response");
+    const { clientInstanceId: _client, ...received } = reply;
+    expect(mailbox.acceptClaimedDownload(received)).toBe(true);
+    mailbox.watchClaimedDownload(await waiting, offer => offers.push(offer));
+    expect(offer.retainedByteRangePlan).toBe(data);
+    expect(offers).toEqual([offer]);
+    expect(mailbox.acceptClaimedDownload(received)).toBe(false);
+    expect(() => claimedDownloads.require(child, { ...started, offset: "0", action: "read", length: 0 })).toThrow("foreign-source");
+  } finally { mailbox.close("test finished"); }
 });

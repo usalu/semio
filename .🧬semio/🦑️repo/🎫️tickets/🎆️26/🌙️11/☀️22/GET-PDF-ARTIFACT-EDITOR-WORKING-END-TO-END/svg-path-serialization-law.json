@@ -1,0 +1,60 @@
+{
+  "segments": [
+    {
+      "kind": "move",
+      "to": [
+        5,
+        5
+      ]
+    },
+    {
+      "kind": "line",
+      "to": [
+        35,
+        5
+      ]
+    },
+    {
+      "kind": "quadratic",
+      "ctrl1": [
+        45,
+        5
+      ],
+      "to": [
+        45,
+        15
+      ]
+    },
+    {
+      "kind": "cubic",
+      "ctrl1": [
+        45,
+        25
+      ],
+      "ctrl2": [
+        35,
+        35
+      ],
+      "to": [
+        25,
+        35
+      ]
+    },
+    {
+      "kind": "close"
+    }
+  ],
+  "expected": "M5 5L35 5Q45 5 45 15C45 25 35 35 25 35Z",
+  "viewport": [
+    64,
+    64
+  ],
+  "interior": [
+    20,
+    15
+  ],
+  "exterior": [
+    60,
+    60
+  ]
+}

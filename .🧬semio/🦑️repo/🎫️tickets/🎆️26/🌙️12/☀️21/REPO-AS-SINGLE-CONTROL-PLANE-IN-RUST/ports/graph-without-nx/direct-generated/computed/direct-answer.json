@@ -1,0 +1,84 @@
+{
+ "description": "One script, the answer the sealer gives for it and what the direct route says after each change. Ein Skript, die Antwort des Versieglers dazu und das Urteil der direkten Route nach jeder Änderung.",
+ "files": {
+  "app/📜️script.ts": "import './part';\n",
+  "app/part.ts": "export const part = 1;\n"
+ },
+ "script": {
+  "task": "app:build",
+  "argv": [
+   "./📜️script.ts",
+   "build"
+  ],
+  "cwd": "app"
+ },
+ "answer": {
+  "free": true,
+  "files": [
+   "app/part.ts",
+   "app/📜️script.ts"
+  ],
+  "absent": [
+   "app/part"
+  ]
+ },
+ "cases": [
+  {
+   "name": "current",
+   "verdict": "free"
+  },
+  {
+   "name": "same bytes written again",
+   "write": {
+    "app/part.ts": "export const part = 1;\n"
+   },
+   "verdict": "free"
+  },
+  {
+   "name": "unrelated file",
+   "write": {
+    "app/other.ts": "export {};\n"
+   },
+   "verdict": "free"
+  },
+  {
+   "name": "loaded file changed",
+   "write": {
+    "app/part.ts": "export const part = 2;\n"
+   },
+   "verdict": "stale"
+  },
+  {
+   "name": "loaded file removed",
+   "remove": [
+    "app/part.ts"
+   ],
+   "verdict": "stale"
+  },
+  {
+   "name": "a file now shadows",
+   "write": {
+    "app/part": "export {};\n"
+   },
+   "verdict": "stale"
+  },
+  {
+   "name": "other words",
+   "argv": [
+    "./📜️script.ts",
+    "test"
+   ],
+   "verdict": "stale"
+  },
+  {
+   "name": "reaches generated files",
+   "free": false,
+   "verdict": "generated"
+  },
+  {
+   "name": "never sealed",
+   "answered": false,
+   "verdict": "unanswered"
+  }
+ ]
+}

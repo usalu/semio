@@ -1,0 +1,8 @@
+extern crate self as semio_framework;
+extern crate self as semio_ui_locale;
+#[derive(Clone, Debug)] pub enum DslValue { String(String), Number(u64), Array(Vec<DslValue>), Object(Vec<(String, DslValue)>) }
+impl DslValue { pub fn as_str(&self)->Option<&str>{if let Self::String(x)=self{Some(x)}else{None}} pub fn as_f64(&self)->Option<f64>{if let Self::Number(x)=self{Some(*x as f64)}else{None}} pub fn as_u64(&self)->Option<u64>{if let Self::Number(x)=self{Some(*x)}else{None}} pub fn as_object(&self)->Option<&[(String,DslValue)]>{if let Self::Object(x)=self{Some(x)}else{None}} pub fn as_array(&self)->Option<&[DslValue]>{if let Self::Array(x)=self{Some(x)}else{None}} pub fn get(&self,key:&str)->Option<&Self>{self.as_object()?.iter().find(|(k,_)|k==key).map(|(_,v)|v)} pub fn uint(x:u64)->Self{Self::Number(x)} pub fn object(x:impl IntoIterator<Item=(String,Self)>)->Self{Self::Object(x.into_iter().collect())} }
+pub struct LocalizedLabel; impl LocalizedLabel { pub fn data(_: &str)->Self{Self} }
+pub struct ActionArgDef { pub id:String,pub default:Option<DslValue> } impl ActionArgDef { pub fn text(id:&str,_:LocalizedLabel)->Self { Self{id:id.into(),default:None} } }
+pub struct Verb { pub id:String,pub args:Vec<ActionArgDef> } pub struct Mode { pub commands:Vec<Verb> } pub struct WindowKind { pub actions:Vec<Verb> } pub struct AppDefinition { pub actions:Vec<Verb>,pub window_kinds:Vec<WindowKind>,pub commands:Vec<Verb>,pub modes:Vec<Mode> }
+#[path = "/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/📚️natural-file-action/🦀️.rs"] mod natural;

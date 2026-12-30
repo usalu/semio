@@ -1,0 +1,563 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📖️texts/🔣️.json	2026-12-22 14:41:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📖️texts/🔣️.json	2026-12-22 14:41:49
+@@ -2802,6 +2802,10 @@
+       "en": "Actual Cargo product namespace directory required",
+       "de": "Tatsächliches Verzeichnis des Cargo-Produkt-Namensraums erforderlich"
+     },
++    "cargo.lane-image-of-lane": {
++      "en": "[lane] image of lane {id}: {kind}{value}",
++      "de": "Image der Spur {id}: {kind}{value}"
++    },
+     "cargo.full-cargo-product-namespace-identity-required": {
+       "en": "Full Cargo product namespace identity required",
+       "de": "Vollständige Identität des Cargo-Produkt-Namensraums erforderlich"
+@@ -2817,6 +2821,10 @@
+     "cargo.compiler-lane-has-mib-free-and-requires": {
+       "en": "Compiler lane {id} has {floor} MiB free and requires {ceil} MiB",
+       "de": "Compiler-Lane {id} hat {floor} MiB frei und benötigt {ceil} MiB"
++    },
++    "cargo.the-original-compiler-lane-was-not-remounted": {
++      "en": "The original compiler lane was not remounted after recovery",
++      "de": "Die originale Compiler-Lane wurde nach der Wiederherstellung nicht erneut eingehängt"
+     },
+     "cargo.a-bounded-compiler-lane-free-space-minimum": {
+       "en": "A bounded compiler lane free-space minimum is required",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts	2026-12-22 14:41:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts	2026-12-22 14:41:49
+@@ -47,6 +47,8 @@
+ import {countFallbackV1,countSkipV1,countUnitV1,readFallbacksV1,skipNameV1} from "./🛰️fleet/📊️counters/🟦️.ts";
+ import {offloadCrateTypeRefusalV1,offloadGateModeV1,offloadModeV1,offloadUnitModeAllowsV1} from "../../../🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts";
+ import type {OffloadAdmissionPortsV1} from "../../../🏗️build/🌐️remote-execution/🚀️offload/🚦️admission/🟦️.ts";
++import {laneImagePortsV1,planLaneRelocationV1,relocateIdleHomeLanesV1,retireIdleLaneImagesV1} from "./🧵️lane/🏊️pool/🧩️image/🟦️.ts";
++import {removeIdleLaneV1} from "./🧵️lane/🏊️pool/🟦️.ts";
+ import { isMainModuleV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
+ import {exitWithStatusOfV1,UNFINISHED_EXIT_STATUS_V1} from "./🏁️exit/🟦️.ts";
+ import { refuseCachingV1 } from "../../📖️texts/🟦️.ts";
+@@ -518,6 +520,13 @@
+   const attempts=[...selected].map(attempt=>({attempt,outcomes:Object.create(null) as Record<string,number>,eventOutcomes:Object.create(null) as Record<string,number>,bypassReasons:Object.create(null) as Record<string,number>,unsharedReasons:Object.create(null) as Record<string,number>,entryMissReasons:Object.create(null) as Record<string,number>})),byAttempt=new Map(attempts.map(row=>[row.attempt,row]));for(const row of rows){const tally=byAttempt.get(row.attempt!)!;tally.outcomes[row.outcome]=(tally.outcomes[row.outcome]??0)+1;for(const reason of row.entryMissReasons??[])if(["absent","unreadable","invalid-entry","missing-output","changed-dependency","changed-environment","missing-object","restore-failed"].includes(reason))tally.entryMissReasons[reason]=(tally.entryMissReasons[reason]??0)+1;}
+   try{const file=join(root,policy.layout.events,lane+".jsonl"),size=statSync(file).size,start=Math.max(0,size-policy.lookups.maximumFileBytes),fd=openSync(file,"r");let text:string;try{const bytes=Buffer.alloc(size-start),used=readSync(fd,bytes,0,bytes.length,start);text=bytes.subarray(0,used).toString("utf8");}finally{closeSync(fd);}const lines=text.split("\n");if(start)lines.shift();lines.pop();for(const line of lines)try{const event=JSON.parse(line),tally=byAttempt.get(event.attempt);if(tally&&event.lane===lane&&(wanted===undefined||event.crate===wanted)&&["hit","miss","bypass","failed","remote-hit","remote-miss"].includes(event.kind))tally.eventOutcomes[event.kind]=(tally.eventOutcomes[event.kind]??0)+1;if(tally&&event.lane===lane&&(event.kind==="bypass"||["remote-skip","publish-skip","incomplete"].includes(event.kind))&&(wanted===undefined||event.crate===wanted)){const counts=event.kind==="bypass"?tally.bypassReasons:tally.unsharedReasons;let reason=(event.kind==="bypass"?"":event.kind+": ")+(typeof event.reason==="string"?event.reason.split(/[:,]/u)[0]!.trim().slice(0,140):"unknown");if(!Object.hasOwn(counts,reason)&&Object.keys(counts).length>=32)reason="other";counts[reason]=(counts[reason]??0)+1;}}catch{}}catch{}
+   return{...report,divergence,coverage:"incomplete",coverageNote:"Best-effort retained lookup and event logs may be rotated, truncated, or missing; counts are lower bounds. Churn groups by crate name, which may represent multiple packages.",attempts,...language==="en"||language==="de"?{lines:describeDivergenceV1(divergence,language)}:{}};
++ }
++ if(command==="relocate"){
++  const ports=await laneImagePortsV1(root),back=value("--back"),say=(kind:"relocationPlan"|"relocationDone"|"relocationBack",parameters:Readonly<Record<string,string|number>>)=>(["en","de"] as const).map(language=>laneMessageV1(kind,parameters,language)),gib=(bytes:number)=>(bytes/1073741824).toFixed(1),names=(ids:readonly string[])=>ids.join(", ")||"-";
++  if(back!==undefined){if(!removeIdleLaneV1(root,back,Date.now()))throw Error("--back <lane> must name an idle lane");if(ports!==undefined)await retireIdleLaneImagesV1(root,ports,Date.now());return say("relocationBack",{lane:back});}
++  if(rest.includes("--apply")){const moved=await relocateIdleHomeLanesV1(root,ports,Date.now());return say("relocationDone",{count:moved.length,lanes:names(moved)});}
++  const plan=planLaneRelocationV1(root,ports,Date.now());
++  return say("relocationPlan",{count:plan.lanes.length,lanes:names(plan.lanes.map(lane=>lane.id+" "+gib(lane.bytes)+" GiB")),needGib:gib(plan.needBytes),freeGib:gib(plan.hostFreeBytes),keepGib:gib(plan.hostKeepBytes)});
+  }
+  if(command==="forget"){const crate=value("--crate");if(!crate)throw Error("--crate <name> required");return forgetCrateEntriesV1(root,crate);}
+  if(command==="fleet-upload"){const idle=rest.includes("--once")?0:undefined;return await drainUploadsV1(root,process.env,{...idle===undefined?{}:{idleMilliseconds:idle},...rest.includes("--takeover")?{takeover:true}:{}});}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json	2026-12-22 14:41:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json	2026-12-22 14:41:49
+@@ -517,13 +517,21 @@
+           "en": "[repo cargo] still waiting {seconds} s for the running build on lane {lane} (held by {holders}); this process holds its leases and capacity grant meanwhile and continues from the outputs of that build once it ends",
+           "de": "[repo cargo] warte seit {seconds} s auf den laufenden Build der Lane {lane} (gehalten von {holders}); dieser Prozess hält währenddessen seine Leases und Kapazitätszusage und macht mit den Ergebnissen dieses Builds weiter, sobald er endet"
+         },
+-        "poolBirthWaiting": {
+-          "en": "[repo cargo] no room for the image of the new lane {lane} yet ({reason}); waiting {seconds} s, cancel to stop waiting",
+-          "de": "[repo cargo] noch kein Platz für das Image der neuen Lane {lane} ({reason}); warte seit {seconds} s, abbrechen beendet das Warten"
++        "poolImageRefused": {
++          "en": "[repo cargo] no image for the lane {lane} ({reason}); building in the shared home volume",
++          "de": "[repo cargo] kein Image für die Lane {lane} ({reason}); baue im gemeinsamen Home-Volume"
+         },
+-        "poolBirthFailed": {
+-          "en": "[repo cargo] the image of the new lane {lane} could not be created for {seconds} s ({reason}); giving up",
+-          "de": "[repo cargo] das Image der neuen Lane {lane} ließ sich {seconds} s lang nicht anlegen ({reason}); gebe auf"
++        "relocationPlan": {
++          "en": "[repo cargo] would move {count} idle lane(s) ({lanes}) into images of their own; one move needs up to {needGib} GiB, the host has {freeGib} GiB free and keeps {keepGib} GiB; nothing moved, repeat with --apply; undo one lane with --back <lane>",
++          "de": "[repo cargo] {count} ruhende Lane(s) ({lanes}) würden in eigene Images verschoben; ein Umzug braucht bis zu {needGib} GiB, der Host hat {freeGib} GiB frei und behält {keepGib} GiB; nichts verschoben, mit --apply wiederholen; eine Lane mit --back <lane> zurücknehmen"
++        },
++        "relocationDone": {
++          "en": "[repo cargo] moved {count} lane(s) into images ({lanes}); undo one with --back <lane>",
++          "de": "[repo cargo] {count} Lane(s) in Images verschoben ({lanes}); eine mit --back <lane> zurücknehmen"
++        },
++        "relocationBack": {
++          "en": "[repo cargo] removed the lane {lane} and retired its image; the next build creates it again in the home volume",
++          "de": "[repo cargo] Lane {lane} entfernt und ihr Image stillgelegt; der nächste Build legt sie im Home-Volume neu an"
+         },
+         "poolAdmitted": {
+           "en": "[repo cargo] retired {count} idle lane(s) ({lanes}) to admit a new lane: the host volume or the lane image budget had no room (host free now {freeGib} GiB)",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts	2026-12-22 14:41:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts	2026-12-22 14:41:49
+@@ -8,9 +8,19 @@
+ import swapSchema from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json" with {type:"json"};
+ import {freeSpaceSyncV1} from "../../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
+ import {repositoryHostFloorBytesV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
++import {nativeImageShardCommittedBytesV1,nativeImageHostFloorBytesV1,nativeImageShardFoldV1,nativeImageShardHomeLayoutV1,nativeImageShardKeyV1,nativeImageShardLayoutV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
++import {nativeImageCommitmentRequestCostBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
++import {ensureLaneImageV1,laneImagePathV1,laneImagePortsV1,reclaimLeakedLaneImagesV1,repairLaneImagesV1,retireClampedLaneImagesV1,retireIdleLaneImagesV1,type LaneImagePortsV1,type LaneImageWorldV1} from "./🧩️image/🟦️.ts";
++import {NATIVE_IMAGE_RELIEF_V1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪫️relief/🟦️.ts";
+ import {pruneLaneUnitsV1} from "../../🧹️gc/🪦️lane-units/🟦️.ts";
+-import {crateKeyV1,enterLaneV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,removeLaneV1,renewLaneHoldV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
+-import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
++import { refuseCachingV1, sayCachingV1 } from "../../../../📖️texts/🟦️.ts";
++import {nativeImageDrainSpillsV1,readNativeImageDrainV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚰️drain/🟦️.ts";
++import {planHomeLanesV1} from "./🏠️home-lanes/🟦️.ts";
++import {machineStateDirectoryV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
++import {projectedDiskBytesV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/💽️disk-reservations/🟦️.ts";
++import {LANE_PLACEMENT_POLICY_V1,laneFitVerdictV1,lanePlacementTextV1} from "./📍️placement/🟦️.ts";
++import {laneMessageV1} from "../../🚪️launch/🟦️.ts";
++import {crateKeyV1,enterLaneV1,laneRecoveryClaimNameV1,laneAffinityV1,laneIdsV1,laneLiveV1,lanePathsV1,laneRecentV1,laneRetainedV1,laneUsedMsV1,measureLaneBytesV1,readLaneSizeV1,readLaneV1,removeLaneV1,renewLaneHoldV1,workspaceKeyV1,type LaneOwnerV1} from "../🟦️.ts";
+ 
+ const rules=UNIT_CACHE_POLICY_V1.pool,layout=UNIT_CACHE_POLICY_V1.layout;
+ /** 🏊️ One lane as the pool sees it: whether a live process holds it, when it was last used, the crate set it was last built for (`""` when unknown), who it belongs to (`owner`, session and agent, absent when unattributed) and its recorded size without its Cargo incremental sessions (`null` until the collector measured it): the sessions are bounded by the collector's own incremental share, so a lane that keeps a crate's incremental state warm is not evicted for holding it. */
+@@ -218,21 +228,79 @@
+  return removeLaneV1(root,id,"lane",nowMs,retain,undefined,verify);
+ }
+ 
++/** 🚦️ One idle lane as the admission of a new lane sees it: when it was last used, the bytes of its files on the host (`null` until the collector measured them) and the capacity its image declares (`0` for a lane that lives in the home image). */
++export type PoolAdmissionLaneV1=Readonly<{id:string;lastUsedMs:number;bytes:number|null;capacityBytes:number}>;
++/** 🚦️ What a new lane is short of: free host bytes below the floor plus the lane's working set, and room in the commitment budget of the lane images below the capacity its image is born with. */
++export type PoolShortageV1=Readonly<{hostBytes:number;commitmentBytes:number}>;
++/** 🚦️ Chooses the idle lanes to retire before a new lane is born, least recently used first, until their measured bytes cover the host shortage and their image capacities cover the commitment shortage. A shortage that all candidates together cannot cover is not worked on: retiring everything would destroy warm state without admitting the lane (the birth is then refused and the lane stays in the home image). Pure; the result is a prefix of the least-recently-used order. */
++export function planLaneAdmissionV1(candidates:readonly PoolAdmissionLaneV1[],shortage:PoolShortageV1):string[]{
++ const order=[...candidates].sort((left,right)=>left.lastUsedMs-right.lastUsedMs||(left.id<right.id?-1:left.id>right.id?1:0));
++ let host=shortage.hostBytes>order.reduce((sum,lane)=>sum+(lane.bytes??0),0)?0:shortage.hostBytes,commitment=shortage.commitmentBytes>order.reduce((sum,lane)=>sum+lane.capacityBytes,0)?0:shortage.commitmentBytes;
++ const victims:string[]=[];
++ for(const lane of order){if(host<=0&&commitment<=0)break;victims.push(lane.id);host-=lane.bytes??0;commitment-=lane.capacityBytes;}
++ return victims;
++}
++
++/** 🚪️ Admits a new lane before its image is born: while the host has less free space than its floor plus the working set of one lane, or the declared capacities of the lane images (or what all images of the host promise, the host-wide commitment ceiling, counting a new image by its growth reserve like every standing one) leave less commitment budget than a new image needs, the least recently used idle lane (never a claimed, live, held or product lane, never the new one) is removed and its image retired whole, so its blocks and its declared capacity return at once; every step measures again. Never the lane of the requester (`requester`: the same owner and crate set), the lane its own next build reuses; returns the lanes it retired; a lane that cannot be admitted stays admitted to the home image by the birth's own refusal. */
++export async function admitNewLaneV1(root:string,id:string,ports:LaneImagePortsV1|undefined,nowMs:()=>number,options:Readonly<{report?:PoolReportV1;world?:LaneImageWorldV1;requester?:Readonly<{owner:string;workspace?:string;crateKey:string;origin?:string}>}>={}):Promise<readonly string[]>{
++ if(ports===undefined||!ports.rule.enabled)return[];
++ const found=nativeImageShardKeyV1(ports.rule,laneImagePathV1(id));if(found===null)return[];
++ const need=Math.min(ports.rule.roots[found.root]!.needBytes,ports.measuredNeedBytes?.()||Infinity),want=nativeImageShardWantBytesV1(ports.rule,need),retired:string[]=[],tried=new Set<string>([id]);
++ for(;;){
++  const live=nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory));if(live.has(id))return Object.freeze(retired);
++  const budget=ports.budgetBytes?.(),host=ports.hostCommitment?.(),hostFree=ports.hostFreeBytes(),shortage:PoolShortageV1={hostBytes:Math.max(0,Math.max(ports.hostFreeFloorBytes?.()??0,nativeImageHostFloorBytesV1(ports.rule.volumeBytes))+need-hostFree),commitmentBytes:Math.max(budget===undefined?0:Math.max(0,nativeImageShardCommittedBytesV1(live,found.root)+want-budget),host===undefined?0:Math.max(0,host.committedBytes+nativeImageCommitmentRequestCostBytesV1(want)-host.ceilingBytes))};
++  if(shortage.hostBytes<=0&&shortage.commitmentBytes<=0)break;
++  const candidates=boundedPoolV1(readPoolV1(root,nowMs())).filter(lane=>!lane.claimed&&lane.product!==true&&lane.held!==true&&!tried.has(lane.id)&&!(options.requester!==undefined&&lane.owner===options.requester.owner&&sameFocus(lane,options.requester))).map(lane=>({id:lane.id,lastUsedMs:lane.lastUsedMs,bytes:readLaneSizeV1(root,lane.id)?.bytes??null,capacityBytes:live.get(lane.id)?.capacityBytes??0}));
++  const victim=planLaneAdmissionV1(candidates,shortage)[0];if(victim===undefined)break;
++  tried.add(victim);
++  if(!removeIdleLaneV1(root,victim,nowMs(),options.report))continue;
++  retired.push(victim);
++  try{await retireIdleLaneImagesV1(root,ports,nowMs(),options.world);}catch{}
++ }
++ if(retired.length>0)options.report?.("poolAdmitted",{count:retired.length,lanes:retired.join(", "),freeGib:Math.round(ports.hostFreeBytes()/1073741824)});
++ return Object.freeze(retired);
++}
++
+ /** 📣️ What the pool tells its caller, to be rendered in the caller's language. */
+-export type PoolReportV1=(kind:"laneUnitsPruned"|"laneUnitsReclaimed"|"overflow"|"trimmed"|"poolBusy"|"poolSameCrates"|"poolSameCratesWaiting"|"poolAdmitted"|"poolCannotHold"|"orphanLanesReaped"|"laneWorkspaceCapped"|"lanesEvictedForSpace"|"productLaneHeld"|"productLaneQueued"|"productLaneWaiting"|"retentionConflict",parameters:Readonly<Record<string,string|number>>)=>void;
++export type PoolReportV1=(kind:"laneUnitsPruned"|"laneUnitsReclaimed"|"overflow"|"trimmed"|"poolBusy"|"poolSameCrates"|"poolSameCratesWaiting"|"poolAdmitted"|"poolImageRefused"|"poolCannotHold"|"orphanLanesReaped"|"laneWorkspaceCapped"|"lanesEvictedForSpace"|"productLaneHeld"|"productLaneQueued"|"productLaneWaiting"|"retentionConflict",parameters:Readonly<Record<string,string|number>>)=>void;
+ /** 🪓️ Prunes the superseded build units of a lane that is about to be entered (see `pruneLaneUnitsV1`); a failure of the pruning never fails the acquisition, a cancellation does.
+  * @see ../../🧹️gc/🪦️lane-units/🟦️.ts */
+ export async function pruneLaneUnitsBeforeBuildV1(root:string,id:string,signal?:AbortSignal,report?:PoolReportV1):Promise<void>{
+  try{await pruneLaneUnitsV1(root,id,{...signal===undefined?{}:{signal},...report===undefined?{}:{report}});}catch(error){signal?.throwIfAborted();}
+ }
+ 
+-/** 🎒️ A lane taken from the pool: its directories, how it was chosen, the recovery of host space by evicting idle lanes (the held lane is never a victim) and the release that frees it. */
++/** 🎒️ A lane taken from the pool: its directories, how it was chosen and the release that frees it. */
++type RecoveryObservationV1=Readonly<{identity:string;capacity:number;free:number}>;
++type RecoveryPortV1=Readonly<{observe():RecoveryObservationV1|undefined;grow(minimumFreeBytes:number):Promise<boolean>}>;
++/** 📈️ Accepts only a measured larger copy of the exact same lane image with the requested free space. */
++export function laneRecoveryGrowthV1(before:RecoveryObservationV1,after:RecoveryObservationV1|undefined,minimumFreeBytes:number,grown:boolean):boolean{
++ return grown&&after!==undefined&&after.identity===before.identity&&after.capacity>before.capacity&&after.free>=minimumFreeBytes;
++}
++/** 🔄️ Runs one quiescent transition while its caller retains the original lane and external recovery claims. */
++export async function runLaneRecoveryTransitionV1(ports:Readonly<{before:RecoveryObservationV1;minimumFreeBytes:number;leave():void;grow():Promise<boolean>;observe():RecoveryObservationV1|undefined;restore():void;close():void;check():void;releaseRequested():boolean}>):Promise<boolean>{
++ let left=false;
++ try{
++  left=true;ports.leave();
++  const grown=await ports.grow();
++  ports.check();
++  return laneRecoveryGrowthV1(ports.before,ports.observe(),ports.minimumFreeBytes,grown)&&!ports.releaseRequested();
++ }finally{
++  if(left){
++   try{
++    const mounted=ports.observe();
++    if(mounted===undefined||mounted.identity!==ports.before.identity)throw refuseCachingV1("invalid","cargo.the-original-compiler-lane-was-not-remounted");
++    ports.restore();
++   }catch(error){ports.close();throw error;}
++  }
++ }
++}
++/** 🛠️ Recovers only after the caller has settled every child and writer of this acquired lane. */
+ export type PooledLaneV1=Readonly<{paths:ReturnType<typeof lanePathsV1>;choice:"warm"|"kin"|"lru"|"new";recoverStorage(minimumFreeBytes:number):Promise<boolean>;release():void}>;
+ 
+ /** 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes ever share a build directory and Cargo's own unit locks can never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; afterwards the idle lanes are trimmed to the pool bounds. Without a free lane and below the live maximum the pool grows, at the live maximum it waits by polling, holding nothing.
+- * A reused lane with insufficient writable space is excluded for this acquisition.
++ * A reused lane with insufficient writable space is excluded for this acquisition. Its image still counts against the pool bounds.
+  * @see ../../🧹️gc/🟦️.ts */
+-export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;origin?:string;fresh?:boolean;share?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
++export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;commitmentBytes?:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;origin?:string;fresh?:boolean;share?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;ports?:LaneImagePortsV1;world?:LaneImageWorldV1;relocationReport?:(line:string)=>void;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
+  const locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),key=crateKeyV1(request.crates),place=request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),now=options.now??Date.now;
+  const unavailable=new Set<string>(),enter=options.enter??enterLaneV1;
+  const availableBytes=options.availableBytes??((id:string)=>{
+@@ -242,16 +310,27 @@
+  });
+  let firstFull:Error|undefined;
+  mkdirSync(join(root,layout.lanes),{recursive:true});
+- let poll=rules.pollMilliseconds,reported=false,twinSince:number|undefined,noticed=0;
++ const lanePorts=options.ports??await laneImagePortsV1(root,options.signal,request.commitmentBytes,laneAffinityV1(place,key));
++ if(lanePorts!==undefined)try{await repairLaneImagesV1(lanePorts);}catch{}
++ if(lanePorts!==undefined)try{await reclaimLeakedLaneImagesV1(root,lanePorts,now());}catch{}
++ if(lanePorts!==undefined)try{await retireIdleLaneImagesV1(root,lanePorts,now());await retireClampedLaneImagesV1(root,lanePorts,now());}catch{}
++ let poll=rules.pollMilliseconds,reported=false,twinSince:number|undefined,noticed=0,noImage=false;
++ const spilled=new Set<string>();
+  for(;;){
+   options.signal?.throwIfAborted();
+   const catalog=tryClaimV1(locks,rules.catalogClaim);
+   if(!catalog){await sleepV1(poll,options.signal);continue;}
+   let acquired:PooledLaneV1|undefined;
+   try{acquired=await(async()=>{
+-  try{reapOrphanLanesV1(root,now(),options.report);}catch{}
++  try{if(reapOrphanLanesV1(root,now(),options.report).removed.length>0&&lanePorts!==undefined)await retireIdleLaneImagesV1(root,lanePorts,now());}catch{}
++  if(lanePorts!==undefined)try{await evictIdleLanesForSpaceV1(root,{gateBytes:NATIVE_IMAGE_RELIEF_V1.criticalHostFreeBytes,hostFreeBytes:lanePorts.hostFreeBytes,eligible:()=>true,retire:()=>retireIdleLaneImagesV1(root,lanePorts,now()),...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);}catch(error){options.signal?.throwIfAborted();}
+   try{if(process.platform==="darwin")for(const path of swapSchema.definitions.Swap.const.darwin.volumes){const host=freeSpaceSyncV1(path),device=poolDeviceV1(path);if(host?.totalBytes===undefined||device===null)continue;await evictIdleLanesForSpaceV1(root,{gateBytes:repositoryHostFloorBytesV1(host.totalBytes),hostFreeBytes:()=>freeSpaceSyncV1(path)?.availableBytes??Infinity,eligible:id=>samePoolFilesystemV1(device,poolDeviceV1(lanePathsV1(root,id).base)),...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);break;}}catch(error){options.signal?.throwIfAborted();}
+   const pool=readPoolV1(root,now());
++  if(lanePorts!==undefined)try{
++   const shards=new Set([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(lanePorts.directory)).values()].map(record=>record.path)),homeRows=pool.filter(lane=>!shards.has(laneImagePathV1(lane.id))).map(lane=>({id:lane.id,bytes:lane.bytes??0,peakBytes:Math.max(lane.bytes??0,lanePorts.rule.roots[0]?.needBytes??0),idle:!lane.claimed&&lane.held!==true&&lane.product!==true,lastUsedMs:lane.lastUsedMs})),home=nativeStatfsSyncV1(nativeImageShardHomeLayoutV1(lanePorts.directory).mountPoint),plan=planHomeLanesV1({homeFreeBytes:Number(home.bavail)*home.bsize,needBytes:lanePorts.rule.roots[0]?.needBytes??1,lanes:homeRows});
++   for(const victim of plan.evict)removeIdleLaneV1(root,victim,now(),options.report);
++   if(!noImage&&(plan.kind==="shard"||nativeImageDrainSpillsV1(readNativeImageDrainV1(lanePorts.directory))))for(const lane of homeRows)if(lane.idle&&!plan.evict.includes(lane.id)){unavailable.add(lane.id);spilled.add(lane.id);}
++  }catch{}
+   const lanes=[...boundedPoolV1(readPoolV1(root,now())),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...request.origin===undefined?{}:{origin:request.origin},...request.share===true?{share:true}:{}},bounds,unavailable);
+   if(choice.kind==="busy"){
+    if(firstFull!==undefined&&!lanes.some(lane=>lane.claimed&&!lane.product&&!unavailable.has(lane.id)))throw firstFull;
+@@ -267,6 +346,15 @@
+   let entered:ReturnType<typeof enterLaneV1>;
+   try{
+    if(choice.kind==="new"&&lstatSync(lanePathsV1(root,id).base,{throwIfNoEntry:false})!==undefined){claim.release();return undefined;}
++   if(choice.kind==="new")await admitNewLaneV1(root,id,lanePorts,now,{...options.report===undefined?{}:{report:options.report},...request.owner===undefined?{}:{requester:{owner:poolOwnerKeyV1(request.owner),...place===undefined?{}:{workspace:place},crateKey:key,...request.origin===undefined?{}:{origin:request.origin}}}});
++   const image=await ensureLaneImageV1(root,id,lanePorts,options.world,request.minimumFreeBytes);
++   if(image.kind==="refused"||image.kind==="failed"){
++    if(!noImage)options.report?.("poolImageRefused",{lane:id,reason:image.detail??image.kind});
++    noImage=true;
++    if(choice.kind==="new"&&spilled.size>0){claim.release();for(const lane of spilled)unavailable.delete(lane);spilled.clear();return undefined;}
++   }
++   if(image.kind==="home"&&!noImage&&lanePorts!==undefined&&nativeImageDrainSpillsV1(readNativeImageDrainV1(lanePorts.directory))){claim.release();unavailable.add(id);spilled.add(id);return undefined;}
++   if(image.kind==="birth"||image.kind==="grown"||image.kind==="failed"||image.kind==="refused"||image.kind==="existing"&&image.detail!==undefined)sayCachingV1("cargo.lane-image-of-lane",{id:String(id),kind:String(image.kind),value:String(image.detail===undefined?"":" ("+image.detail+")")});
+    await pruneLaneUnitsBeforeBuildV1(root,id,options.signal,options.report);
+    if(request.minimumFreeBytes!==undefined){
+     let freeBytes=availableBytes(id);
+@@ -277,6 +365,8 @@
+     }
+     if(freeBytes<request.minimumFreeBytes)throw Object.assign(refuseCachingV1("failed","cargo.compiler-lane-has-mib-free-and-requires",{id:String(id),floor:String(Math.floor(freeBytes/1048576)),ceil:String(Math.ceil(request.minimumFreeBytes/1048576))}),{code:"ENOSPC"});
+    }
++   const imageRecord=lanePorts===undefined||request.workspace===undefined?undefined:[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(lanePorts.directory)).values()].find(row=>row.key===id&&row.path===laneImagePathV1(id)),learned=imageRecord===undefined?0:laneLearnedBytesV1(request.workspace!,key);
++   if(imageRecord!==undefined&&learned>0)requireLaneFitV1({id,crates:request.crates,capacityBytes:imageRecord.capacityBytes,learnedBytes:learned,freeBytes:availableBytes(id),fresh:choice.kind==="new"});
+    entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace,request.origin);
+   }catch(error){
+    claim.release();
+@@ -287,21 +377,57 @@
+   }
+   if(choice.kind==="new"&&lanes.filter(lane=>lane.held!==true).length>=bounds.maximumLanes)options.report?.("overflow",{busy:lanes.filter(lane=>lane.claimed).length,total:lanes.filter(lane=>lane.held!==true).length,lane:id});
+   try{const trimmed=trimPoolV1(root,bounds,now(),options.report,{requested:[id],...request.flavour===undefined?{}:{flavour:request.flavour},...options.volume===undefined?{}:{volume:options.volume}});if(trimmed.removed>0)options.report?.("trimmed",{count:readPoolV1(root,now()).length,quotaMib:Math.round(bounds.quotaBytes/1048576),removed:trimmed.removed});}catch{}
+-  let closed=false;
++  let closed=false,recovering=false,releaseRequested=false;
+   const close=()=>{if(closed)return;closed=true;try{entered.release();}finally{claim.release();}};
++  const recovery:RecoveryPortV1={
++   observe(){
++    if(lanePorts===undefined)return undefined;
++    const record=[...nativeImageShardFoldV1(readNativeImageShardLedgerV1(lanePorts.directory)).values()].find(row=>row.key===id&&row.path===laneImagePathV1(id));
++    if(record===undefined)return undefined;
++    try{
++     const image=nativeImageShardLayoutV1(lanePorts.directory,record),backing=statSync(image.image),mount=nativeStatfsSyncV1(entered.paths.base);
++     if(image.mountPoint!==entered.paths.base||statSync(image.mountPoint).dev===statSync(join(image.mountPoint,"..")).dev)return undefined;
++     return {identity:JSON.stringify([record.id,record.key,record.root,record.path,backing.dev,backing.ino]),capacity:Number(mount.blocks)*mount.bsize,free:Number(mount.bavail)*mount.bsize};
++    }catch{return undefined;}
++   },
++   async grow(minimumFreeBytes){const image=await ensureLaneImageV1(root,id,lanePorts,undefined,minimumFreeBytes);return image.kind==="grown"&&image.id===id;},
++  };
+   return Object.freeze({paths:entered.paths,choice:choice.kind,
+    async recoverStorage(minimumFreeBytes:number):Promise<boolean>{
+-    if(closed)throw refuseCachingV1("invalid","cargo.an-open-idle-lane-is-required-for");
++    if(closed||recovering)throw refuseCachingV1("invalid","cargo.an-open-idle-lane-is-required-for");
+     if(!Number.isSafeInteger(minimumFreeBytes)||minimumFreeBytes<=0)throw refuseCachingV1("invalid","cargo.positive-bounded-recovery-headroom-required");
+     options.signal?.throwIfAborted();
+     if(availableBytes(id)>=minimumFreeBytes)return true;
+     await evictIdleLanesForSpaceV1(root,{gateBytes:minimumFreeBytes,hostFreeBytes:()=>availableBytes(id),eligible:candidate=>samePoolFilesystemV1(poolDeviceV1(lanePathsV1(root,id).base),poolDeviceV1(lanePathsV1(root,candidate).base)),requested:[id],...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);
+-    return availableBytes(id)>=minimumFreeBytes;
++    if(availableBytes(id)>=minimumFreeBytes)return true;
++    const before=recovery.observe();if(before===undefined)return false;
++    const hold=tryClaimV1(locks,laneRecoveryClaimNameV1(id));if(!hold)return false;
++    recovering=true;
++    try{
++     return await runLaneRecoveryTransitionV1({before,minimumFreeBytes,leave:()=>entered.release(),grow:()=>recovery.grow(minimumFreeBytes),observe:()=>recovery.observe(),restore:()=>{entered=enter(root,id,request.owner,request.crates,request.flavour,request.workspace,request.origin);},close,check:()=>options.signal?.throwIfAborted(),releaseRequested:()=>releaseRequested});
++    }finally{hold.release();recovering=false;if(releaseRequested)close();}
+    },
+-   release(){close();}
++   release(){if(recovering){releaseRequested=true;return;}close();}
+   });
+   })();}finally{catalog.release();}
+   if(acquired)return acquired;
+   await sleepV1(poll,options.signal);poll=Math.min(rules.pollMaximumMilliseconds,Math.ceil(poll*rules.pollBackoffBasisPoints/10000));
+  }
++}
++
++/** 🎓️ The bytes the builds of a crate set in a workspace grew a lane by, learned from the disk ledger of the machine (`<state>/b/c`, the declared machine state or the checkout's `.cache`): the projection of the ledger key `lane|<workspace>|<crateKey>`, 0 without history. Never raises.
++ * @see ../📍️placement/🔣️.json */
++export function laneLearnedBytesV1(workspace:string,crateKey:string,environment:Readonly<Record<string,string|undefined>>=process.env):number{
++ try{
++  const state=machineStateDirectoryV1(environment),directory=state===undefined?join(workspace,".cache","b","c"):join(state,"b","c");
++  return projectedDiskBytesV1(directory,{key:["lane",workspace,crateKey].join("|"),expectedBytes:0});
++ }catch{return 0;}
++}
++
++/** 🧮️ Refuses a build before it starts when its learned need cannot be held by any lane image (`EFBIG`, told in both languages with the way out) and, unless the lane is fresh and cannot be exchanged, when the lane lacks the room but another lane may hold it (`ENOSPC`, the pool then takes an emptier lane). No history never refuses.
++ * @see ../📍️placement/🧪️tests/🐍️oracle/🐍️.py */
++export function requireLaneFitV1(input:Readonly<{id:string;crates:readonly string[];capacityBytes:number;learnedBytes:number;freeBytes:number;fresh:boolean}>):void{
++ const verdict=laneFitVerdictV1({needBytes:input.learnedBytes,freeBytes:input.freeBytes,maximumBytes:input.capacityBytes}),gib=(bytes:number)=>(bytes/1073741824).toFixed(1);
++ if(verdict==="oversize")throw Object.assign(Error(lanePlacementTextV1("oversize","both",{need:gib(input.learnedBytes),crates:input.crates.join(", "),usable:gib(Math.max(0,input.capacityBytes-LANE_PLACEMENT_POLICY_V1.fit.containerOverheadBytes)),cap:gib(input.capacityBytes)})),{code:"EFBIG"});
++ if(verdict==="move"&&!input.fresh)throw Object.assign(refuseCachingV1("failed","cargo.compiler-lane-has-mib-free-and-requires",{id:input.id,floor:String(Math.floor(input.freeBytes/1048576)),ceil:String(Math.ceil(input.learnedBytes/1048576))}),{code:"ENOSPC"});
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts	2026-12-22 14:41:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts	2026-12-22 14:41:49
+@@ -151,15 +151,26 @@
+ 
+ /** 🚚️ What one pass of relocation may use: the lane `own` of the command about to take it, the `pressure` of a short home image (queued lanes then move too), the workspace keys queued in the disk ledger and the world. */
+ export type LaneRelocationOptionsV1=LaneRelayoutOptionsV1&Readonly<{own?:string;pressure?:boolean;queuedWorkspaces?:()=>ReadonlySet<string>;world?:LaneImageWorldV1}>;
++/** 📋️ What an explicit relocation would do now: the idle home lanes it moves with their recorded bytes, the largest room one move needs, and the free and kept bytes of the host. Reads only. */
++export type LaneRelocationPlanV1=Readonly<{lanes:readonly Readonly<{id:string;bytes:number}>[];needBytes:number;hostFreeBytes:number;hostKeepBytes:number}>;
++/** 📋️ Plans the relocation of the idle home lanes without moving anything. */
++export function planLaneRelocationV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,options:LaneRelocationOptionsV1={}):LaneRelocationPlanV1{
++ if(ports===undefined||!ports.rule.enabled)return Object.freeze({lanes:[],needBytes:0,hostFreeBytes:0,hostKeepBytes:0});
++ const world=options.world??REAL_WORLD;
++ if(!world.mounted(nativeImageShardHomeLayoutV1(ports.directory).mountPoint))return Object.freeze({lanes:[],needBytes:0,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes:ports.hostFreeFloorBytes?.()??0});
++ const locks=join(root,layout.locks),shards=new Set([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].map(record=>record.path)),queued=options.queuedWorkspaces?.()??new Set<string>();
++ const lanes=laneIdsV1(root).map(id=>({id,bytes:readLaneSizeV1(root,id)?.bytes??0,lastUsedMs:laneUsedMsV1(root,id),live:laneLiveV1(lanePathsV1(root,id),nowMs),claimed:claimHeldV1(locks,"lane-"+id),queued:queued.has(readLaneV1(root,id)?.workspace??""),inShard:shards.has(laneImagePathV1(id)),aside:world.exists(laneAsidePathV1(root,id))}));
++ const picks=laneRelocationPickV1({lanes,nowMs,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes:ports.hostFreeFloorBytes?.()??0,...options.own===undefined?{}:{own:options.own},...options.pressure===undefined?{}:{pressure:options.pressure}});
++ return Object.freeze({lanes:picks.map(id=>({id,bytes:readLaneSizeV1(root,id)?.bytes??0})),needBytes:ports.rule.roots[0]?.needBytes??0,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes:ports.hostFreeFloorBytes?.()??0});
++}
++
+ /** 🚚️ Moves the idle lanes of the home image into images of their own (see `laneRelocationPickV1` for which and how many): each lane is claimed, renamed in one step to its aside and then moved in by `resumeLaneRelayoutV1`, so a stop at any point is an interrupted move that the next acquisition finishes. Cancellable through `check`. Returns the ids moved.
+  * @see ../📍️placement/🔣️.json */
+ export async function relocateIdleHomeLanesV1(root:string,ports:LaneImagePortsV1|undefined,nowMs:number,options:LaneRelocationOptionsV1={}):Promise<readonly string[]>{
+  if(ports===undefined||!ports.rule.enabled)return[];
+  const world=options.world??REAL_WORLD;
+  if(!world.mounted(nativeImageShardHomeLayoutV1(ports.directory).mountPoint))return[];
+- const locks=join(root,layout.locks),shards=new Set([...nativeImageShardFoldV1(readNativeImageShardLedgerV1(ports.directory)).values()].map(record=>record.path)),queued=options.queuedWorkspaces?.()??new Set<string>();
+- const lanes=laneIdsV1(root).map(id=>({id,bytes:readLaneSizeV1(root,id)?.bytes??0,lastUsedMs:laneUsedMsV1(root,id),live:laneLiveV1(lanePathsV1(root,id),nowMs),claimed:claimHeldV1(locks,"lane-"+id),queued:queued.has(readLaneV1(root,id)?.workspace??""),inShard:shards.has(laneImagePathV1(id)),aside:world.exists(laneAsidePathV1(root,id))}));
+- const picks=laneRelocationPickV1({lanes,nowMs,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes:ports.hostFreeFloorBytes?.()??0,...options.own===undefined?{}:{own:options.own},...options.pressure===undefined?{}:{pressure:options.pressure}}),moved:string[]=[];
++ const locks=join(root,layout.locks),picks=planLaneRelocationV1(root,ports,nowMs,options).lanes.map(lane=>lane.id),moved:string[]=[];
+  for(const id of picks){
+   options.check?.();
+   const claim=tryClaimV1(locks,"lane-"+id);if(!claim)continue;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/⏳️birth-wait/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/⏳️birth-wait/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/⏳️birth-wait/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/⏳️birth-wait/🔣️.json	2026-12-22 14:41:49
+@@ -0,0 +1,9 @@
++{
++  "volumeGb": 228,
++  "cases": [
++    {"name": "19 GB free: below the volume floor, the run builds in the home volume at once", "hostFreeGb": 19, "create": "works", "image": false, "reason": "host-free"},
++    {"name": "14 GB free: the same", "hostFreeGb": 14, "create": "works", "image": false, "reason": "host-free"},
++    {"name": "200 GB free: the lane is born with its image", "hostFreeGb": 200, "create": "works", "image": true},
++    {"name": "the disk fills while the image is created: the run goes on in the home volume", "hostFreeGb": 200, "create": "enospc", "image": false, "reason": "ENOSPC"}
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/⏳️birth-wait/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/⏳️birth-wait/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/⏳️birth-wait/🟦️.ts	2026-12-22 14:41:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/⏳️birth-wait/🟦️.ts	2026-12-22 14:41:49
+@@ -1,8 +1,7 @@
+-/** ⏳️ Contract: a fresh lane whose image was refused waits for room (bounded polls, progress in both languages, cancellable) and is born as soon as the room returns, never entering the home image; a lane whose image creation fails is given up after the birth wait; every acquisition starts one background relocation of the idle home lanes per process.
+- * @see ../../📍️placement/🔣️.json
+- * @see ../../📍️placement/🧪️tests/🟦️.ts */
++/** ⏳️ Contract: a run never waits for disk space: where no image can be born it builds in the home volume at once and says so once in one line; idle home lanes move into images only on request.
++ * @see ./🔣️.json */
+ import{afterAll,expect,test}from"bun:test";
+-import{existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,utimesSync,writeFileSync}from"node:fs";
++import{existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,utimesSync,writeFileSync}from"node:fs";
+ import{tmpdir}from"node:os";
+ import{join}from"node:path";
+ import{nativeImageShardFoldV1,readNativeImageShardLedgerV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+@@ -10,66 +9,52 @@
+ import{laneMessageV1}from"../../../../🚪️launch/🟦️.ts";
+ import{enterLaneV1,lanePathsV1,readLaneV1,recordLaneSizeV1}from"../../../🟦️.ts";
+ import type{LaneImagePortsV1,LaneImageWorldV1}from"../../🧩️image/🟦️.ts";
+-import{relocateIdleHomeLanesInBackgroundV1}from"../../🧩️image/🟦️.ts";
++import{planLaneRelocationV1,relocateIdleHomeLanesV1}from"../../🧩️image/🟦️.ts";
+ import{acquirePooledLaneV1}from"../../🟦️.ts";
+ 
+ const GiB=1073741824,owner={session:"s",agent:"a"},scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+ const rule:NativeImageShardRuleV1={enabled:true,headroomPercent:100,hostFreeReservePercent:66,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes:8*GiB}]};
+-function world(hostFreeGiB:number,failing=false){
++function world(hostFreeGiB:number,failing=false,volumeBytes?:number){
+  const base=mkdtempSync(join(tmpdir(),"birth-wait-"));scratch.push(base);
+  const directory=join(base,".cache","b","r"),root=join(directory,"m","u"),free={gib:hostFreeGiB},mounted=new Set<string>([join(directory,"m")]);
+  mkdirSync(join(root,"l"),{recursive:true});mkdirSync(join(root,UNIT_CACHE_POLICY_V1.layout.locks),{recursive:true});writeFileSync(join(directory,"fixed.dmg"),"");
+- const lifecycle:NativeImageShardLifecycleV1={async create(){if(failing)throw Error("hdiutil failed");},async attach(layout){mounted.add(layout.mountPoint);},async detach(layout){mounted.delete(layout.mountPoint);},async retire(layout){mounted.delete(layout.mountPoint);},async resize(){}};
++ const lifecycle:NativeImageShardLifecycleV1={async create(){if(failing)throw Object.assign(Error("ENOSPC: no space left on device"),{code:"ENOSPC"});},async attach(layout){mounted.add(layout.mountPoint);},async detach(layout){mounted.delete(layout.mountPoint);},async retire(layout){mounted.delete(layout.mountPoint);},async resize(){}};
+  let now=1_000;
+- const ports:LaneImagePortsV1={directory,rule,platform:"darwin",hostFreeBytes:()=>free.gib*GiB,now:()=>++now,lifecycle,lock:async body=>body()};
++ const ports:LaneImagePortsV1={directory,rule:volumeBytes===undefined?rule:{...rule,volumeBytes},platform:"darwin",hostFreeBytes:()=>free.gib*GiB,now:()=>++now,lifecycle,lock:async body=>body()};
+  const fake:LaneImageWorldV1={exists:existsSync,entries:path=>{try{return readdirSync(path);}catch{return[];}},mounted:path=>mounted.has(path)};
+  return{directory,root,ports,fake,free,ledger:()=>nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory))};
+ }
+-const request={crates:["fresh"],quotaBytes:Number.MAX_SAFE_INTEGER,owner};
+-const settle=(promise:Promise<unknown>)=>{const state={value:"waiting"};void promise.then(()=>{state.value="acquired";},()=>{state.value="failed";});return state;};
++const request={crates:["fresh"],quotaBytes:Number.MAX_SAFE_INTEGER,owner},corpus=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"utf8"));
+ 
+-test("a refused birth waits with progress and is born when the room returns, never in the home image",async()=>{
+- const w=world(3),said:[string,Record<string,string|number>][]=[];
+- const pending=acquirePooledLaneV1(w.root,request,{ports:w.ports,world:w.fake,report:(kind,parameters)=>{said.push([kind,{...parameters}]);}}),state=settle(pending);
+- await new Promise(done=>setTimeout(done,700));
+- expect(state.value).toBe("waiting");
+- expect(said.length).toBeGreaterThan(0);expect(said.every(row=>row[0]==="poolBirthWaiting")).toBe(true);expect(said[0]![1]).toMatchObject({reason:"host-free"});
+- expect(w.ledger().size).toBe(0);expect(readdirSync(join(w.root,"l")).filter(name=>!name.startsWith("."))).toEqual([]);
+- for(const language of["en","de"]as const){const text=laneMessageV1("poolBirthWaiting",{lane:"p1",reason:"host-free",seconds:7},language);expect(text).toContain("p1");expect(text).toContain("host-free");expect(text).not.toContain("{");}
+- w.free.gib=40;
+- const lane=await pending;
+- try{expect(lane.choice).toBe("new");expect(w.ledger().has(lane.paths.id)).toBe(true);}finally{lane.release();}
++for(const row of corpus.cases)test(row.name,async()=>{
++ const w=world(row.hostFreeGb*1e9/GiB,row.create==="enospc",corpus.volumeGb*1e9),said:[string,Record<string,string|number>][]=[];
++ const lane=await acquirePooledLaneV1(w.root,request,{ports:w.ports,world:w.fake,signal:AbortSignal.timeout(5000),report:(kind,parameters)=>{said.push([kind,{...parameters}]);}});
++ try{
++  expect(existsSync(lane.paths.base)).toBe(true);expect(w.ledger().has(lane.paths.id)).toBe(row.image);
++  const refused=said.filter(item=>item[0]==="poolImageRefused");expect(refused.length).toBe(row.image?0:1);
++  if(!row.image){expect(String(refused[0]![1].reason)).toContain(row.reason);for(const language of["en","de"]as const){const text=laneMessageV1("poolImageRefused",refused[0]![1],language);expect(text).toContain(lane.paths.id);expect(text).not.toContain("{");expect(text).not.toContain("\n");}}
++ }finally{lane.release();}
+ });
+ 
+-test("waiting for room is cancelled by the signal of the command and leaves nothing behind",async()=>{
+- const w=world(3),controller=new AbortController(),pending=acquirePooledLaneV1(w.root,request,{ports:w.ports,world:w.fake,signal:controller.signal}),state=settle(pending);
+- await new Promise(done=>setTimeout(done,300));expect(state.value).toBe("waiting");
+- controller.abort();
+- await expect(pending).rejects.toBeDefined();
+- expect(w.ledger().size).toBe(0);
+-});
++function idleHomeLane(root:string){
++ enterLaneV1(root,"pa0000a",owner,["other"],undefined,"/w/a").release();
++ writeFileSync(join(lanePathsV1(root,"pa0000a").base,"unit.bin"),"unit");recordLaneSizeV1(root,"pa0000a",2*GiB,0,0);
++ const record=readLaneV1(root,"pa0000a")!;writeFileSync(lanePathsV1(root,"pa0000a").metadata,JSON.stringify({...record,usedMs:1}));utimesSync(lanePathsV1(root,"pa0000a").metadata,new Date(0),new Date(0));
++}
+ 
+-test("an image that cannot be created is retried until the birth wait is over and then ends with the typed ENOSPC refusal in both languages",async()=>{
+- const w=world(100,true);let offset=0;
+- const pending=acquirePooledLaneV1(w.root,request,{ports:w.ports,world:w.fake,now:()=>Date.now()+offset}),state=settle(pending);
+- await new Promise(done=>setTimeout(done,300));expect(state.value).toBe("waiting");
+- offset=2*3_600_000;
+- const error=await pending.then(()=>undefined,error=>error as Error&{code?:string});
+- expect(error?.code).toBe("ENOSPC");expect(error?.message).toContain(" / ");
+-});
+-
+-test("every acquisition starts one background relocation of the idle home lanes per process, cancelled by the signal of the command",async()=>{
+- const w=world(100),lines:string[]=[];
+- enterLaneV1(w.root,"pa0000a",owner,["other"],undefined,"/w/a").release();
+- writeFileSync(join(lanePathsV1(w.root,"pa0000a").base,"unit.bin"),"unit");recordLaneSizeV1(w.root,"pa0000a",2*GiB,0,0);
+- const record=readLaneV1(w.root,"pa0000a")!;writeFileSync(lanePathsV1(w.root,"pa0000a").metadata,JSON.stringify({...record,usedMs:1}));utimesSync(lanePathsV1(w.root,"pa0000a").metadata,new Date(0),new Date(0));
+- const lane=await acquirePooledLaneV1(w.root,request,{ports:w.ports,world:w.fake,relocationReport:line=>lines.push(line)});
++test("an acquisition moves no lane; the move is planned without effect and happens only on request",async()=>{
++ const w=world(100);idleHomeLane(w.root);
++ const lane=await acquirePooledLaneV1(w.root,request,{ports:w.ports,world:w.fake});
+  try{
+-  const first=relocateIdleHomeLanesInBackgroundV1(w.root,w.ports,{world:w.fake}),second=relocateIdleHomeLanesInBackgroundV1(w.root,w.ports,{world:w.fake});
+-  expect(second,"one run per root at a time").toBe(first);
+-  await first;
+-  for(let waited=0;!w.ledger().has("pa0000a")&&waited<3000;waited+=50)await new Promise(done=>setTimeout(done,50));
+-  expect(w.ledger().has("pa0000a")).toBe(true);expect(w.ledger().has(lane.paths.id)).toBe(true);
+-  expect(lines.some(line=>line.includes("pa0000a")&&line.includes(" / "))).toBe(true);
++  await new Promise(done=>setTimeout(done,300));
++  expect(w.ledger().has("pa0000a")).toBe(false);
++  const plan=planLaneRelocationV1(w.root,w.ports,Date.now(),{world:w.fake});
++  expect(plan.lanes).toEqual([{id:"pa0000a",bytes:2*GiB}]);expect(plan.needBytes).toBe(8*GiB);expect(plan.hostFreeBytes).toBe(100*GiB);expect(w.ledger().has("pa0000a")).toBe(false);
++  expect(await relocateIdleHomeLanesV1(w.root,w.ports,Date.now(),{world:w.fake})).toEqual(["pa0000a"]);
++  expect(w.ledger().has("pa0000a")).toBe(true);
+  }finally{lane.release();}
++});
++
++test("the operator text of a relocation names what moves, the room and the way back in both languages",()=>{
++ for(const language of["en","de"]as const){const text=laneMessageV1("relocationPlan",{count:1,lanes:"pa0000a 2.0 GiB",needGib:"8.0",freeGib:"19.0",keepGib:"37.0"},language);for(const part of["pa0000a","8.0","19.0","37.0","--apply","--back"])expect(text).toContain(part);expect(text).not.toContain("{");}
+ });
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚪️new-lane-admission/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚪️new-lane-admission/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚪️new-lane-admission/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚪️new-lane-admission/🔣️.json	2026-12-22 14:41:49
+@@ -0,0 +1,16 @@
++{
++  "admission": [
++    {"name": "the least recently used lane covers the host shortage alone", "lanes": [{"id": "b", "lastUsedMs": 2, "bytes": 3, "capacityBytes": 0}, {"id": "a", "lastUsedMs": 1, "bytes": 3, "capacityBytes": 0}], "shortage": {"hostBytes": 2, "commitmentBytes": 0}, "victims": ["a"]},
++    {"name": "lanes are retired until both shortages are covered", "lanes": [{"id": "a", "lastUsedMs": 1, "bytes": 3, "capacityBytes": 0}, {"id": "b", "lastUsedMs": 2, "bytes": 3, "capacityBytes": 8}, {"id": "c", "lastUsedMs": 3, "bytes": 3, "capacityBytes": 8}], "shortage": {"hostBytes": 2, "commitmentBytes": 4}, "victims": ["a", "b"]},
++    {"name": "a shortage no set of lanes can cover retires nothing for it", "lanes": [{"id": "a", "lastUsedMs": 1, "bytes": 3, "capacityBytes": 0}], "shortage": {"hostBytes": 9, "commitmentBytes": 0}, "victims": []},
++    {"name": "an unmeasured lane frees nothing", "lanes": [{"id": "a", "lastUsedMs": 1, "bytes": null, "capacityBytes": 0}, {"id": "b", "lastUsedMs": 2, "bytes": 5, "capacityBytes": 0}], "shortage": {"hostBytes": 4, "commitmentBytes": 0}, "victims": ["a", "b"]}
++  ],
++  "growth": [
++    {"name": "the same image, larger, with the room asked for", "after": {"identity": "i", "capacity": 20, "free": 8}, "minimumFreeBytes": 8, "grown": true, "accepted": true},
++    {"name": "another image", "after": {"identity": "j", "capacity": 20, "free": 8}, "minimumFreeBytes": 8, "grown": true, "accepted": false},
++    {"name": "not larger", "after": {"identity": "i", "capacity": 10, "free": 8}, "minimumFreeBytes": 8, "grown": true, "accepted": false},
++    {"name": "too little room", "after": {"identity": "i", "capacity": 20, "free": 7}, "minimumFreeBytes": 8, "grown": true, "accepted": false},
++    {"name": "no growth happened", "after": {"identity": "i", "capacity": 20, "free": 8}, "minimumFreeBytes": 8, "grown": false, "accepted": false},
++    {"name": "the image is gone", "after": null, "minimumFreeBytes": 8, "grown": true, "accepted": false}
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚪️new-lane-admission/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚪️new-lane-admission/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚪️new-lane-admission/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚪️new-lane-admission/🟦️.ts	2026-12-22 14:41:49
+@@ -0,0 +1,72 @@
++/** 🚪️ Contract: a new lane is admitted against host space by retiring idle lanes, a drain sends new work to an image of its own, and a held lane grows only into a larger copy of the same image.
++ * @see ./🔣️.json */
++import{afterAll,expect,test}from"bun:test";
++import{Database}from"bun:sqlite";
++import{existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{nativeImageShardFoldV1,readNativeImageShardLedgerV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
++import{writeNativeImageDrainV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚰️drain/🟦️.ts";
++import{UNIT_CACHE_POLICY_V1}from"../../../../🔏️key/🟦️.ts";
++import{enterLaneV1,lanePathsV1,recordLaneSizeV1}from"../../../🟦️.ts";
++import type{LaneImagePortsV1,LaneImageWorldV1}from"../../🧩️image/🟦️.ts";
++import{acquirePooledLaneV1,admitNewLaneV1,laneRecoveryGrowthV1,planLaneAdmissionV1,runLaneRecoveryTransitionV1}from"../../🟦️.ts";
++
++const GiB=1073741824,owner={session:"s",agent:"a"},scratch:string[]=[];afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
++const corpus=JSON.parse(readFileSync(new URL("./🔣️.json",import.meta.url),"utf8"));
++function world(needBytes:number,hostFree:(root:string)=>number,floor=0){
++ const base=mkdtempSync(join(tmpdir(),"admission-"));scratch.push(base);
++ const directory=join(base,".cache","b","r"),root=join(directory,"m","u"),mounted=new Set<string>([join(directory,"m")]);
++ mkdirSync(join(root,"l"),{recursive:true});mkdirSync(join(root,UNIT_CACHE_POLICY_V1.layout.locks),{recursive:true});writeFileSync(join(directory,"fixed.dmg"),"");
++ const rule:NativeImageShardRuleV1={enabled:true,headroomPercent:100,hostFreeReservePercent:66,roots:[{prefix:"u/l",pattern:"^[a-z0-9]{1,12}$",needBytes}]};
++ const lifecycle:NativeImageShardLifecycleV1={async create(){},async attach(layout){mounted.add(layout.mountPoint);},async detach(layout){mounted.delete(layout.mountPoint);},async retire(layout){mounted.delete(layout.mountPoint);},async resize(){}};
++ let now=1_000;
++ const ports:LaneImagePortsV1={directory,rule,platform:"darwin",hostFreeBytes:()=>hostFree(root),hostFreeFloorBytes:()=>floor,now:()=>++now,lifecycle,lock:async body=>body()};
++ const fake:LaneImageWorldV1={exists:existsSync,entries:path=>{try{return readdirSync(path);}catch{return[];}},mounted:path=>mounted.has(path)};
++ return{directory,root,ports,fake,ledger:()=>nativeImageShardFoldV1(readNativeImageShardLedgerV1(directory))};
++}
++function lane(root:string,id:string,bytes:number){
++ enterLaneV1(root,id,owner,["warm"],undefined,"/w/a").release();
++ writeFileSync(join(lanePathsV1(root,id).base,"unit.bin"),"unit");recordLaneSizeV1(root,id,bytes,0,0);
++}
++
++test("the victims of an admission equal the shared cases and a SQL oracle",()=>{
++ const db=new Database(":memory:");db.run("CREATE TABLE lane(id TEXT,used INTEGER,bytes INTEGER,capacity INTEGER)");
++ for(const row of corpus.admission){
++  db.run("DELETE FROM lane");for(const item of row.lanes)db.run("INSERT INTO lane VALUES(?,?,?,?)",[item.id,item.lastUsedMs,item.bytes??0,item.capacityBytes]);
++  const oracle=db.query("WITH t AS(SELECT SUM(bytes) b,SUM(capacity) c FROM lane),o AS(SELECT id,used,COALESCE(SUM(bytes) OVER w,0) b,COALESCE(SUM(capacity) OVER w,0) c FROM lane WINDOW w AS(ORDER BY used,id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)) SELECT id FROM o,t WHERE o.b<CASE WHEN ?1>t.b THEN 0 ELSE ?1 END OR o.c<CASE WHEN ?2>t.c THEN 0 ELSE ?2 END ORDER BY used,id").all(row.shortage.hostBytes,row.shortage.commitmentBytes)as{id:string}[];
++  expect(planLaneAdmissionV1(row.lanes,row.shortage),row.name).toEqual(row.victims);
++  expect(oracle.map(item=>item.id),row.name).toEqual(row.victims);
++ }
++ db.close();
++});
++
++test("a new lane retires the least recently used idle lane until the host holds its working set above the floor",async()=>{
++ const w=world(8*GiB,root=>(16+3*["old","new"].filter(id=>!existsSync(lanePathsV1(root,id).base)).length)*GiB,10*GiB),said:string[]=[];
++ lane(w.root,"old",3*GiB);await new Promise(done=>setTimeout(done,20));lane(w.root,"new",3*GiB);
++ const retired=await admitNewLaneV1(w.root,"fresh",w.ports,()=>Date.now()+3_600_000,{world:w.fake,report:kind=>{said.push(kind);}});
++ expect(retired).toEqual(["old"]);expect(existsSync(lanePathsV1(w.root,"old").base)).toBe(false);expect(existsSync(lanePathsV1(w.root,"new").base)).toBe(true);expect(said).toContain("poolAdmitted");
++});
++
++test("while a drain stands an idle warm lane of the home image is left alone and the work gets an image of its own",async()=>{
++ const w=world(GiB,()=>2**45),request={crates:["warm"],workspace:"/w/a",quotaBytes:Number.MAX_SAFE_INTEGER,owner};
++ lane(w.root,"pwarm00",1024);
++ writeNativeImageDrainV1(w.directory,{phase:"draining",sinceMs:Date.now()});
++ const taken=await acquirePooledLaneV1(w.root,request,{ports:w.ports,world:w.fake,signal:AbortSignal.timeout(20000)});
++ try{expect(taken.paths.id).not.toBe("pwarm00");expect(w.ledger().has(taken.paths.id)).toBe(true);expect(w.ledger().has("pwarm00")).toBe(false);}finally{taken.release();}
++});
++
++test("a held lane grows only into a larger copy of the same image with the room asked for",()=>{
++ const before={identity:"i",capacity:10,free:1};
++ for(const row of corpus.growth)expect(laneRecoveryGrowthV1(before,row.after??undefined,row.minimumFreeBytes,row.grown),row.name).toBe(row.accepted);
++});
++
++test("a recovery leaves the lane, grows the image, enters it again, and closes the lane when the image did not come back",async()=>{
++ const before={identity:"i",capacity:10,free:1},run=async(mounted:boolean)=>{
++  const said:string[]=[];let grown=false;
++  const done=runLaneRecoveryTransitionV1({before,minimumFreeBytes:8,leave:()=>said.push("leave"),grow:async()=>{said.push("grow");return grown=true;},observe:()=>grown&&mounted?{identity:"i",capacity:20,free:9}:undefined,restore:()=>said.push("restore"),close:()=>said.push("close"),check:()=>{},releaseRequested:()=>false});
++  return{said,result:await done.then(value=>value,()=>"refused")};
++ };
++ expect(await run(true)).toEqual({said:["leave","grow","restore"],result:true});
++ expect(await run(false)).toEqual({said:["leave","grow","close"],result:"refused"});
++});

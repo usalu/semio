@@ -29,6 +29,9 @@ pub use entity_records::{Coedge, Edge, Face, Loop, Shell, Solid, Vertex, coedge_
 mod wire_and_body_arenas;
 pub use wire_and_body_arenas::{Body, Wire};
 
+#[path = "📦️solid-exchange/🦀️.rs"]
+pub mod solid_exchange;
+
 #[path = "🌱️arena-seed/🦀️.rs"]
 mod arena_seed;
 pub use arena_seed::{BrepArenaSeed, SeedEdge, SeedFace, SeedShell, SeedSolid, SeedVertex};

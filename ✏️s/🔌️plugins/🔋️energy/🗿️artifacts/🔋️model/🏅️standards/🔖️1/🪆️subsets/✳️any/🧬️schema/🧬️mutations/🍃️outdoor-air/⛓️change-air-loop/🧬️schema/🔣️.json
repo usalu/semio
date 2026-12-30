@@ -24,8 +24,8 @@
           "de": "Außenluftsystem"
         },
         "description": {
-          "en": "The outdoor air system this mutation changes, by id.",
-          "de": "Außenluftsystem, das diese Mutation ändert, per ID."
+          "en": "The outdoor air system this mutation changes, by id. Remove central-air designs from both loops first.",
+          "de": "Außenluftsystem, das diese Mutation ändert, per ID. Entfernen Sie zuerst die zentralen Lüftungsauslegungen beider Luftkreisläufe."
         },
         "ref": {
           "kind": "outdoorAirSystem"
@@ -98,8 +98,19 @@
         "level": "warning",
         "code": "mutation.no-op",
         "message": "The outdoor air system already carries this air loop reference."
+      },
+      "referenced": {
+        "level": "error",
+        "code": "mutation.target-referenced",
+        "message": "Remove the central-air designs from both loops before moving this outdoor-air system."
+      },
+      "duplicate": {
+        "level": "fatal",
+        "code": "mutation.duplicate-id",
+        "message": "The destination loop already has an outdoor-air system."
       }
     },
-    "referenceTarget": "input"
+    "referenceTarget": "input",
+    "guardAirDesign": "outdoor-old-and-new-loop"
   }
 }

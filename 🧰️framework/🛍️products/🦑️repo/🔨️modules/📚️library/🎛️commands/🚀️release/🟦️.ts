@@ -29,8 +29,8 @@ export class ComponentsScript extends Script {
     const [subcommand, ...rest] = segments;
     if(onPublished&&subcommand!=="describe")throw Error("Browser support callback requires describe");
     const iteration = subcommand === "iterate" ? parseComponentIterationV1(rest) : undefined;
-    if (subcommand !== "describe" && subcommand !== "profile-independence" && !iteration) {
-      throw new Error("usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]");
+    if (subcommand !== "describe" && subcommand !== "profile-independence" && subcommand !== "export-model" && !iteration) {
+      throw new Error("usage: components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>] | components export-model <plugin-id> <crate-path> <existing-output-parent>");
     }
     const [{ withRepositoryCompilerRuntimeEntriesV1 }, { readNativeCallerAuthorityV1 }] = await Promise.all([
       import("../../🏗️build/📥️source/🔏️closure/🚪️command/🔌️runtime/🟦️.ts"),
@@ -40,6 +40,18 @@ export class ComponentsScript extends Script {
     const control = scriptCompilerAdmissionControlV1(invocation, `components:${subcommand === "profile-independence" ? "profile" : subcommand}`, 0);
     const { codeRoot } = readNativeCallerAuthorityV1(invocation.capabilities);
     return withRepositoryCompilerRuntimeEntriesV1(codeRoot, invocation, control, async () => {
+      if (subcommand === "export-model") {
+        const [pluginId, cratePath, parent] = rest;
+        if (rest.length !== 3 || !pluginId || !cratePath || !parent) throw Error("Usage: components export-model <plugin-id> <crate-path> <existing-output-parent>");
+        const [{ withComponentModelV1 }, { exportHeldModelV1 }] = await Promise.all([
+          import("../../../../../💻️os/🔨️modules/🔌️plugin/📦️model/👓️reading/🟦️.ts"),
+          import("../../../../../💻️os/🔨️modules/🔌️plugin/📦️model/📤️export/🟦️.ts"),
+        ]);
+        const intent = {version:1, mode:"release", pluginId, cratePath};
+        console.log(JSON.stringify(await exportHeldModelV1(parent, body =>
+          withComponentModelV1(this.repoRoot, invocation, intent, control, body))));
+        return;
+      }
       if (subcommand === "profile-independence") {
         const { profileIndependenceV1 } = await import("../../../../../💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust/📦️model/⚖️comparison/🟦️.ts");
         return profileIndependenceV1(this.repoRoot, invocation, rest, control);

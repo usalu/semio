@@ -24,6 +24,11 @@ import { useArchive, useLocal, useRows } from "../🧭️context/🟦️.tsx";
 import { Bar, Button, ButtonLink, CheckField, Cell, Column, Note, Notice, NumberField, PageFrame, ProgressNotice, ScrollPane, Segmented, SelectField, TextField, cn } from "../🪟️chrome/🟦️.tsx";
 import { useSize, type PaneView } from "../🥞️levels/🟦️.tsx";
 import { RowPreview } from "../🖼️previews/🟦️.tsx";
+import { seasonedStylings, useSeasonedAssets } from "../🌍️conditions/🪝️season/🟦️.ts";
+import { seasonLabel, seasonedName } from "../🌍️conditions/🟦️.ts";
+import { useConditions } from "../🌍️conditions/📡️live/🟦️.ts";
+import { originOf } from "../🌍️conditions/🧬️origin/🟦️.ts";
+import { SeasonPanel } from "../🌍️conditions/🎛️panel/🟦️.tsx";
 import { DEFAULT_AIR, type AirView } from "../🌊️flow/🌬️air/🟦️.ts";
 import { flowsIn } from "../🌊️flow/🟦️.ts";
 import { FlowControls } from "../🎛️viewer/🌬️air/🟦️.tsx";
@@ -196,8 +201,11 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
   const [outcome, setOutcome] = useState<{ readonly kind: "done" | "cancelled" | "error"; readonly text: string } | null>(null);
   const playful = preferences.playful && !reducedMotion;
   const byId = useMemo(() => new Map(rows.map((row) => [row.entry.id, row])), [rows]);
-  const assets = useMemo(() => new Map<string, Asset | undefined>(pg.placements.map((placement) => [placement.asset, byId.get(placement.asset)?.asset])), [pg.placements, byId]);
+  const authoredAssets = useMemo(() => new Map<string, Asset | undefined>(pg.placements.map((placement) => [placement.asset, byId.get(placement.asset)?.asset])), [pg.placements, byId]);
+  const { assets, pending: seasoning } = useSeasonedAssets(authoredAssets);
   const readyAssets = useMemo(() => new Map(pg.placements.flatMap((placement) => (assets.get(placement.asset) === undefined ? [] : [[placement.asset, assets.get(placement.asset)!] as const]))), [pg.placements, assets]);
+  const [conditions] = useConditions();
+  const season = conditions !== null && [...readyAssets.values()].some((asset) => originOf(asset) !== undefined) ? seasonLabel(conditions) : undefined;
   const palette = useMemo(() => rows.filter((row) => matches(row, { ...NO_FILTERS, q: search, categories: category === "" ? [] : [category] })), [rows, search, category]);
   const page = Math.min(palettePage, Math.max(0, Math.ceil(palette.length / ASSETS_PER_PAGE) - 1));
   const start = page * ASSETS_PER_PAGE;
@@ -218,11 +226,12 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
   const placedEntries = useMemo(() => [...new Set(pg.placements.map((placement) => placement.asset))].flatMap((id) => (byId.get(id) === undefined ? [] : [byId.get(id)!.entry])), [pg.placements, byId]);
   const styleViewpoint = tab === "model" ? "model" : viewpoint;
   const styleLoading = usePlacedStyleLoading(catalog, placedEntries, view.opened && isStyled(pg.view) ? pg.style : undefined);
-  const stylings = useMemo(() => new Map<string, Styling>(placedEntries.flatMap((entry) => {
+  const authoredStylings = useMemo(() => new Map<string, Styling>(placedEntries.flatMap((entry) => {
     const rendition = renditions[renditionKey(entry.id, pg.style)];
     const styling = stylingOf(registry, pg.style, rendition);
     return styling && styleUnavailable({ style: pg.style, view: pg.view, viewpoint: styleViewpoint, scale: pg.scale, listed: entry.styles, ...(rendition && { rendition }) }) === null ? [[entry.id, styling] as const] : [];
   })), [placedEntries, renditions, registry, pg.style, pg.scale, pg.view, styleViewpoint]);
+  const stylings = useMemo(() => seasonedStylings(assets, authoredStylings), [assets, authoredStylings]);
   const unstyled = pg.style === "realistic" || !isStyled(pg.view) ? 0 : pg.placements.filter((placement) => assets.get(placement.asset) !== undefined && !stylings.has(placement.asset)).length;
   const styleOffered = (style: (typeof STYLES)[number]) => {
     const request = { style, view: pg.view, viewpoint: styleViewpoint, scale: pg.scale };
@@ -453,7 +462,7 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
     if (format === "dwg" && dwg && !dwg.available) return dwg.reason[language];
   };
   const unplaceable = pg.placements.filter((placement) => assets.get(placement.asset) === undefined);
-  const canExport = tab !== "model" && pg.placements.length > 0 && unplaceable.length === 0 && job === null;
+  const canExport = tab !== "model" && pg.placements.length > 0 && unplaceable.length === 0 && job === null && !seasoning;
   const formatOptions = PLANAR_FORMATS.map((value) => ({ value, label: value === "png-sequence" ? t("detail.format.png-sequence") : value === "webm" ? "WebM" : value.toUpperCase() }));
   const quickFormats = () => {
     const rasterising = canRasterise();
@@ -466,9 +475,9 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
     setOutcome(null);
     setJob({ done: 0, total: pg.placements.length, controller });
     try {
-      const composition = { placements: pg.placements, assets: readyAssets, scale: pg.scale, view: pg.view, style: pg.style, stylings, viewpoint, background: surface, lengthM: ground.lengthM, depthM: ground.depthM, language, timeS: clock.state.frame / clock.state.fps, timelineS, title: t("playground.title") };
+      const composition = { placements: pg.placements, assets: readyAssets, scale: pg.scale, view: pg.view, style: pg.style, stylings, viewpoint, background: surface, lengthM: ground.lengthM, depthM: ground.depthM, language, timeS: clock.state.frame / clock.state.fps, timelineS, title: season === undefined ? t("playground.title") : `${t("playground.title")} · ${season.text[language]}` };
       const control = { signal: controller.signal, progress: (done: number, total: number) => { if (exportJob.current === controller) setJob({ done, total, controller }); } };
-      const filename = `staffage-playground_${viewpoint}_${pg.view}_1-${pg.scale}.${format === "png-sequence" ? "zip" : format}`;
+      const filename = seasonedName(`staffage-playground_${viewpoint}_${pg.view}_1-${pg.scale}.${format === "png-sequence" ? "zip" : format}`, season);
       let size: number;
       const pixelsPerMm = Math.min(1200, Math.max(36, quick ? DEFAULT_DPI : exportDpi)) / 25.4;
       if (isFrameExport(format)) {
@@ -526,6 +535,7 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
       ) : undefined}
       tools={interactive ? (
         <Column>
+          <SeasonPanel wide />
           {link === null ? null : link.copied ? <Cell role="status"><span className="text-xs">{t("playground.copied")}</span></Cell> : (
             <>
               <Notice kind="unsupported" compact title={t("playground.copyFailed.title")} />
@@ -617,7 +627,7 @@ function PlaygroundContent(props: { readonly view: PaneView }): ReactElement {
         <Column className="min-w-0 flex-1">
           {tab === "model" && interactive ? (
             <div className="relative" data-surface={surface} data-stage="model">
-              <SpatialPlayground placements={pg.placements} assets={readyAssets} scale={pg.scale} view={pg.view} style={pg.style} stylings={stylings} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} selected={selected} onSelect={setSelected} onDuplicate={duplicate} onRemove={remove} ground={{ lengthM: pg.lengthM, depthM: pg.depthM }} onPath={(placement, path) => change(placement.id, { path }, language === "de" ? "Wegpunkt geändert" : "Waypoint changed")} onAddWaypoint={(placement, point) => { const current = store.getSnapshot().playground.placements.find((item) => item.id === placement.id); if (current !== undefined) change(current.id, appendWaypoint(current, readyAssets.get(current.asset), point), t("playground.path.added")); }} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
+              <SpatialPlayground placements={pg.placements} assets={readyAssets} {...(season && { season })} pending={seasoning} scale={pg.scale} view={pg.view} style={pg.style} stylings={stylings} camera={pg.camera} surface={SURFACE_COLOUR[surface]} language={language} clock={clock} timelineS={timelineS} air={thermal ? air : null} flowTheme={flowTheme} reducedMotion={reducedMotion} selected={selected} onSelect={setSelected} onDuplicate={duplicate} onRemove={remove} ground={{ lengthM: pg.lengthM, depthM: pg.depthM }} onPath={(placement, path) => change(placement.id, { path }, language === "de" ? "Wegpunkt geändert" : "Waypoint changed")} onAddWaypoint={(placement, point) => { const current = store.getSnapshot().playground.placements.find((item) => item.id === placement.id); if (current !== undefined) change(current.id, appendWaypoint(current, readyAssets.get(current.asset), point), t("playground.path.added")); }} onCamera={(camera) => camera !== pg.camera && config({ camera })} />
             </div>
           ) : (
             <div ref={attachStage} data-shared-border-cell="" data-border-probe-art="" data-staffage-scroll-parent="" className={cn("relative min-h-40", SURFACE[surface])} data-surface={surface} data-stage={tab}>

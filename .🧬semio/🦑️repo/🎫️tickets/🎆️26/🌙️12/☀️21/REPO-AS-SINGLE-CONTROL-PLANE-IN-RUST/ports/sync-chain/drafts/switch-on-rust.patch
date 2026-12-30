@@ -1,0 +1,292 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs	2026-12-23 00:08:03
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🌱️replica-join-verbs/🌱️seed-join/🦀️.rs	2026-12-23 00:08:03
+@@ -50,7 +50,7 @@
+         let (files, adopted) = (replica.files.len() + replica.queue.len(), replica.files.len());
+         let mut idle = 0;
+         loop {
+-            if cancelled() { break; }
++            if cancelled() || replica.halted() { break; }
+             let followed = replica.follow_once().map_err(engine)?;
+             if replica.queue.is_empty() { break; }
+             if followed.applied + followed.dropped > 0 { idle = 0; continue; }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs	2026-12-23 00:08:03
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs	2026-12-23 00:08:03
+@@ -57,7 +57,7 @@
+         Err(Refusal::Cancelled) => return Ok(Err(130)),
+         Err(Refusal::Io(error)) => return Err(error.to_string()),
+     };
+-    let outcome = Replica::open(settings(identity)).map_err(engine).and_then(|mut replica| { let done = work(&mut replica); let saved = replica.save_state(&|| false).map_err(engine); done.and_then(|value| saved.map(|_| value)) });
++    let outcome = Replica::open(settings(identity)).map_err(engine).and_then(|mut replica| { let worktree = identity.worktree.clone(); replica.halted = Some(Rc::new(move || !semio_framework_replica_lock::sync_enabled(&worktree))); let done = work(&mut replica); let saved = replica.save_state(&|| false).map_err(engine); done.and_then(|value| saved.map(|_| value)) });
+     guard.release();
+     outcome.map(Ok)
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 00:20:08
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs	2026-12-23 00:20:08
+@@ -185,6 +185,27 @@
+ /// 🔓️ The bounds of `Replica::held_lines`: contents kept per (origin, path) and paths kept before the memory of the own lines of held origins is cleared.
+ const HELD_LINE_DEPTH: usize = 16;
+ const HELD_LINES: usize = 100_000;
++/// 📶️ The replica protocol this engine reads (twin of `REPLICA_PROTOCOL_V1`).
++pub const PROTOCOL: u64 = 4;
++
++/// 🚪️ The refusal of a build below the floor of its store, in both languages (twin of `protocolRefusalV1`).
++pub fn protocol_refusal(build: u64) -> String { format!("this build reads replica protocol {build}, below the lowest protocol the store admits: it takes part in nothing; update this checkout / dieser Stand liest das Replikat-Protokoll {build} und liegt unter dem kleinsten Protokoll, das der Store zulässt: er nimmt an nichts teil; diesen Checkout aktualisieren") }
++
++/// 🚪️ Whether a build may take part in a store whose `v1/floor.json` reads `text` (schema `ProtocolFloor`, twin of `protocolAdmitsV1`).
++pub fn protocol_admits(build: u64, text: Option<&str>) -> bool {
++    let Some(text) = text else { return true };
++    let Ok(value) = serde_json::from_str::<serde_json::Value>(text) else { return false };
++    value.as_object().is_some_and(|fields| fields.len() == 2) && value["version"] == 1 && value["protocol"].as_u64().is_some_and(|lowest| lowest >= 1 && build >= lowest)
++}
++
++/// 🚪️ `protocol_admits` of the floor of a store; a floor that cannot be read admits nobody.
++pub fn store_admits(store: &std::path::Path, build: u64) -> bool {
++    match fs::read_to_string(store.join("v1").join("floor.json")) {
++        Ok(text) => protocol_admits(build, Some(&text)),
++        Err(error) => error.kind() == io::ErrorKind::NotFound,
++    }
++}
++
+ /// 🔑️ Whether a path is content-addressed store of the tool (`.git/`, `.cache/f/`): the same path holds the same object whatever bytes it is compressed to, so a differing put there is no stale base and the probation never judges it.
+ fn content_addressed(path: &str) -> bool { path.starts_with(".git/") || path.starts_with(".cache/f/") }
+ 
+@@ -204,6 +225,7 @@
+ impl Replica {
+     /// 🚪️ Opens a replica: clears the staging directory, folds the journal of every origin into the manifest (the cursors end behind the folded events), takes the clock from the own head and adopts every path whose file already equals its manifest entry.
+     pub fn open(settings: Settings) -> Result<Self, Error> {
++        if !store_admits(&settings.store, PROTOCOL) { return Err(Error::Io(io::Error::other(protocol_refusal(PROTOCOL)))); }
+         let tmp = settings.worktree.join(".cache").join("f").join("tmp");
+         let _ = fs::remove_dir_all(&tmp);
+         fs::create_dir_all(&tmp)?;
+@@ -404,7 +426,7 @@
+     }
+ 
+     /// 🚨️ Whether the host says that nothing may be published or applied now (the sync switch of a running daemon); a replica without a host answer is never halted.
+-    pub fn halted(&self) -> bool { self.halted.as_ref().is_some_and(|halted| halted()) }
++    pub fn halted(&self) -> bool { !store_admits(&self.settings.store, PROTOCOL) || self.halted.as_ref().is_some_and(|halted| halted()) }
+ 
+     /// 🚪️ Why this replica publishes nothing, `"ok"` when it may (`publish_ground_verdict`): the binary is sealed, the manifest basis is `journal` and the register agrees with the manifest corrected by `manifestJudged`; the figures are those of `register_lag`.
+     pub fn publish_ground(&self) -> &'static str { publish_ground_verdict(!self.unsealed, self.manifest_basis(), self.ground.0, self.ground.2, self.ground.3, self.ground.1) }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs	2026-12-23 00:08:03
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs	2026-12-23 00:08:03
+@@ -134,6 +134,7 @@
+     code::seal(root, MODULE, &digest, &files, now).map_err(|error| error.to_string())?;
+     let copy = module_directory(&code_snapshot_directory(root, &digest).join("files"));
+     if source::code_digest(&copy).map_err(|error| error.to_string())? != digest { let _ = fs::remove_dir_all(code_snapshot_directory(root, &digest)); return Err("the code changed while it was copied".to_owned()); }
++    if !semio_framework_replica_lock::sync_enabled(root) { return Ok(None); }
+     code::publish(root, store, &digest, origin)?;
+     let mut protect = attested(store);
+     protect.extend(pinned(store));
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-22 23:49:51
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs	2026-12-23 00:08:03
+@@ -81,6 +81,12 @@
+ 
+ fn sync_on(worktree: &Path) -> bool { semio_framework_replica_lock::sync_enabled(worktree) }
+ 
++/// 📐️ One number of the emergency brake (`SyncSwitchPolicy` of the replica schema).
++pub(crate) fn switch_policy(key: &str) -> u64 {
++    let schema: serde_json::Value = serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("replica schema");
++    schema["definitions"]["SyncSwitchPolicy"]["const"][key].as_u64().unwrap_or_else(|| panic!("sync switch policy {key}"))
++}
++
+ /// 🚨️ The sync switch as the work inside a turn asks it: the file is read at most once every `every` milliseconds, so a long publish, walk or follow ends soon after a person turns sync off.
+ pub(crate) struct Brake { worktree: PathBuf, every: u64, read: std::cell::Cell<(u64, bool)> }
+ 
+@@ -421,7 +427,7 @@
+     let (mut watched, opened) = tiers::Tiers::open(replica);
+     let mut seal = SealRecheck::new(wall_ms(), pace("sealRecheckMilliseconds"), { let (store, code) = (replica.settings.store.clone(), code.to_owned()); Arc::new(move || semio_framework_replica_native::sealed(&store, &code, &report::code_digest())) });
+     for line in opened { emit(line); }
+-    let brake = std::rc::Rc::new(Brake::new(worktree.clone(), pace("pollMilliseconds")));
++    let brake = std::rc::Rc::new(Brake::new(worktree.clone(), switch_policy("readMilliseconds")));
+     replica.halted = Some({ let brake = brake.clone(); std::rc::Rc::new(move || brake.off(wall_ms())) });
+     let stopped = || cancelled() || brake.off(wall_ms());
+     while !cancelled() && !supervision.restarting() {
+@@ -674,4 +680,7 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🚨️brake.rs"]
+ mod brake_tests;
++#[cfg(test)]
++#[path = "🧪️tests/🚦️switch-on.rs"]
++mod switch_on_tests;
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🚦️switch-on.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🚦️switch-on.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🚦️switch-on.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🚦️switch-on.rs	2026-12-23 00:20:08
+@@ -0,0 +1,116 @@
++//! 🚦️ Contract: the switch-on conditions of the replica that hold between machines.
++//! @see ../../🧪️tests/🧫️fixtures/🕳️unknown-base.json
++
++use semio_framework_replica_engine::Replica;
++use semio_framework_replica_engine_refresh::publish::Publish;
++use serde_json::Value;
++use std::{fs, path::{Path, PathBuf}, rc::Rc};
++
++fn temp(label: &str) -> PathBuf {
++    static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++    let path = std::env::temp_dir().join(format!("switch-on-{label}-{}-{}", std::process::id(), COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
++    let _ = fs::remove_dir_all(&path);
++    fs::create_dir_all(&path).unwrap();
++    path
++}
++
++fn open(worktree: &Path, store: &Path, origin: &str) -> Replica {
++    let settings = semio_framework_replica_engine_base::Settings { worktree: worktree.to_owned(), store: store.to_owned(), origin: origin.into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
++    Replica::open(settings).unwrap()
++}
++
++fn kept(root: &Path, text: &str) -> bool {
++    let Ok(entries) = fs::read_dir(root) else { return false };
++    entries.flatten().any(|entry| { let path = entry.path(); if path.is_dir() { kept(&path, text) } else { fs::read_to_string(path).is_ok_and(|held| held == text) } })
++}
++
++#[test]
++fn a_put_without_a_base_never_publishes_over_the_live_head_of_another_machine() {
++    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🕳️unknown-base.json")).unwrap();
++    let (name, theirs, mine) = (fixture["path"].as_str().unwrap(), fixture["theirs"].as_str().unwrap(), fixture["mine"].as_str().unwrap());
++    for row in fixture["rows"].as_array().unwrap().iter().filter(|row| row["manifest"] == false && row["register"] == "none") {
++        for road in 0..3 {
++            let link = row["local"] == "link";
++            if link && !cfg!(unix) { continue; }
++            let (store, a, b) = (temp("store"), temp("a"), temp("b"));
++            let mut replica = open(&b, &store, "c");
++            let mut writer = open(&a, &store, row["headBy"].as_str().unwrap());
++            fs::create_dir_all(a.join(name).parent().unwrap()).unwrap();
++            fs::write(a.join(name), theirs).unwrap();
++            writer.publish_all().unwrap();
++            fs::create_dir_all(b.join(name).parent().unwrap()).unwrap();
++            #[cfg(unix)]
++            if link { std::os::unix::fs::symlink("elsewhere.txt", b.join(name)).unwrap(); }
++            if !link { fs::write(b.join(name), mine).unwrap(); }
++            let paths = [name.to_owned()];
++            let report = match road { 0 => replica.publish_paths(&paths), 1 => replica.publish_all(), _ => replica.publish_new_paths(&paths) }.unwrap();
++            assert_eq!(report.published, 0, "{} {road}", row["name"]);
++            assert!(if link { fs::symlink_metadata(b.join(name)).is_ok() } else { kept(&b, mine) }, "{} {road}", row["name"]);
++        }
++    }
++}
++
++#[test]
++fn a_publish_round_publishes_nothing_later_than_the_bound() {
++    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🚨️sync-brake.json")).unwrap();
++    let bound = fixture["bound"]["seconds"].as_u64().unwrap();
++    assert_eq!(super::switch_policy("boundSeconds"), bound);
++    let (store, tree) = (temp("store"), temp("tree"));
++    let files = fixture["bound"]["publishFiles"].as_u64().unwrap();
++    for index in 0..files { fs::write(tree.join(format!("{index}.txt")), index.to_string()).unwrap(); }
++    let mut replica = open(&tree, &store, "c");
++    let brake = Rc::new(super::Brake::new(tree.clone(), super::switch_policy("readMilliseconds")));
++    replica.halted = Some({ let brake = brake.clone(); Rc::new(move || brake.off(semio_framework_replica_lock::wall_ms())) });
++    let switch = tree.join(".cache").join("f").join("sync.json");
++    fs::create_dir_all(switch.parent().unwrap()).unwrap();
++    let thrower = std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_millis(20)); fs::write(switch, "{\"version\":1,\"enabled\":false}").unwrap(); std::time::Instant::now() });
++    replica.publish_all().unwrap();
++    let ended = std::time::Instant::now();
++    assert!(ended.saturating_duration_since(thrower.join().unwrap()).as_secs() < bound);
++}
++
++#[test]
++fn the_bytes_of_a_local_file_prove_nothing_for_the_puts_and_deletes_of_a_change_set() {
++    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🧳️bytes-prove-nothing.json")).unwrap();
++    let follow = |replica: &mut Replica| { let (stop, room) = (|| false, |_: u64| true); replica.follow_within(&semio_framework_replica_engine_follow::Budget { paths: usize::MAX - 1, slice: None, stop: &stop, room: &room }).unwrap(); };
++    let (member, partner, mine) = ("notes/member.txt", "notes/partner.txt", "work nobody may lose\n");
++    for row in fixture["rows"].as_array().unwrap() {
++        let (local, delete) = (row["local"].as_str().unwrap(), row["member"] == "delete");
++        let (store, a, b) = (temp("store"), temp("a"), temp("b"));
++        let mut writer = open(&a, &store, "good");
++        fs::create_dir_all(a.join("notes")).unwrap();
++        fs::create_dir_all(b.join("notes")).unwrap();
++        fs::write(a.join(member), if local == "earlier" || local == "applied" { mine } else { "first version\n" }).unwrap();
++        writer.publish_all().unwrap();
++        if local == "elsewhere" { fs::write(a.join("notes/elsewhere.txt"), mine).unwrap(); writer.publish_all().unwrap(); }
++        let mut replica = open(&b, &store, "c");
++        if local == "applied" { follow(&mut replica); }
++        writer.group_sets = true;
++        if delete { fs::remove_file(a.join(member)).unwrap(); } else { fs::write(a.join(member), "second version\n").unwrap(); }
++        fs::write(a.join(partner), "partner of the set\n").unwrap();
++        writer.publish_paths(&[member.to_owned(), partner.to_owned()]).unwrap();
++        if local != "applied" { fs::write(b.join(member), mine).unwrap(); }
++        if local == "stored-only" { semio_framework_replica_journal::blob::store_blob(&store, "good", &b.join(member), semio_framework_replica_journal::blob::StoreOptions::plain(&semio_framework_replica_engine::never)).unwrap(); }
++        follow(&mut replica);
++        follow(&mut replica);
++        let stayed = fs::read_to_string(b.join(member)).is_ok_and(|held| held == mine);
++        if row["gone"] == true { assert!(!stayed && b.join(member).exists() != delete, "{}", row["name"]); } else { assert!(stayed || kept(&b.join(".cache"), mine), "{}", row["name"]); }
++        assert!(b.join(partner).exists(), "{}", row["name"]);
++    }
++}
++
++#[test]
++fn a_build_below_the_floor_of_the_store_takes_part_in_nothing() {
++    let fixture: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/📶️floor.json")).unwrap();
++    for row in fixture["rows"].as_array().unwrap() {
++        assert_eq!(semio_framework_replica_engine::protocol_admits(row["protocol"].as_u64().unwrap(), row["text"].as_str()), row["admitted"].as_bool().unwrap(), "{}", row["name"]);
++    }
++    let (store, tree) = (temp("store"), temp("tree"));
++    let mut replica = open(&tree, &store, "c");
++    fs::create_dir_all(store.join("v1")).unwrap();
++    fs::write(store.join("v1").join("floor.json"), format!("{{\"version\":1,\"protocol\":{}}}", semio_framework_replica_engine::PROTOCOL + 1)).unwrap();
++    fs::write(tree.join("mine.txt"), "mine\n").unwrap();
++    assert_eq!(replica.publish_all().unwrap().published, 0);
++    let settings = semio_framework_replica_engine_base::Settings { worktree: tree.clone(), store: store.clone(), origin: "c".into(), group: "g1".into(), key: None, modeless: false, now: Rc::new(semio_framework_replica_lock::wall_ms), kill: None };
++    assert!(Replica::open(settings).is_err());
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs	2026-12-23 00:08:03
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/🏛️reassert/🦀️.rs	2026-12-23 00:08:03
+@@ -44,6 +44,7 @@
+             updates.push((request.path.clone(), Known { entry: Entry { hlc: at, operation: Operation::Put { sha256: request.sha256.clone(), bytes, executable } }, mtime_ms: known.mtime_ms, seen_ms: known.seen_ms, unverified: false }));
+         }
+         if events.is_empty() { return Ok(outcome); }
++        if self.halted() { outcome = Outcome::default(); outcome.retry = requests.to_vec(); return Ok(outcome); }
+         self.ensure_home()?;
+         let marks = if self.group_sets && self.fleet_reads_sets() { mark_sets(&events) } else { Vec::new() };
+         self.settings.mutate("append", || Ok(append_events_marked(&self.settings.store, &self.settings.origin, &events, &marks, &mut |_| {}, &never).map(|_| ())?))?;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs	2026-12-22 23:49:37
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs	2026-12-23 00:08:03
+@@ -143,6 +143,7 @@
+ /// 🧱️ Holds a local file that was saved before the head of another origin began and that this replica never applied (`kept_edit_verdict`): its bytes are copied to `lost/` and the copy is verified against the hash of the decision, only then the head replaces the file (the path is queued like a stale write). A file that changed again after the decision (stamp or size) is not replaced (`Changed`), a copy that cannot be kept replaces nothing (`KeptFailed`). The conflict is reported in English and German with the path, both versions and where the bytes are.
+ /// @see ../../🎣️tiers/🧬️schema/🔣️.json `KeptEditCase`
+ pub fn keep_then_replace(replica: &mut Replica, path: &str, sha256: &str, head_hlc: &str, head_sha: &str, decided: (u64, u64), wall_ms: u64, kind: &str) -> Held {
++    if replica.halted() { return Held::Changed; }
+     let target = absolute(&replica.settings.worktree, path);
+     let stat = |file: &Path| fs::symlink_metadata(file).ok().filter(|meta| meta.is_file()).map(|meta| (mtime_of(&meta) as u64, meta.len()));
+     if stat(&target) != Some(decided) { return Held::Changed; }
+@@ -317,6 +318,13 @@
+                 let text = read.to_string_lossy().into_owned();
+                 if link_refusal(path, &text).is_some() { continue; }
+                 if matches!(&current, Some(known) if matches!(&known.entry.operation, Operation::Link { target } if *target == text)) { continue; }
++                if current.as_ref().is_none_or(|known| known.unverified) {
++                    let head = match self.manifest.get(path) {
++                        Some(entry) => (!matches!(&entry.operation, Operation::Delete) && !matches!(&entry.operation, Operation::Link { target } if *target == text)).then(|| entry.hlc.clone()),
++                        None => history::path_journal(&self.settings.store, &mut path_history, path).0.into_iter().max_by(|one, two| one.0.cmp(&two.0)).and_then(|row| row.1.is_some().then_some(row.0)),
++                    };
++                    if head.is_some_and(|hlc| hlc_origin(&hlc) != self.settings.origin) { report.retry.push(path.clone()); continue; }
++                }
+                 let hlc = self.mint()?;
+                 let base = current.as_ref().and_then(|known| match &known.entry.operation { Operation::Put { sha256, .. } => Some(sha256.clone()), _ => None });
+                 events.push(Event { hlc: hlc.clone(), path: path.clone(), operation: Operation::Link { target: text.clone() }, base, kind: None });
+@@ -810,6 +818,7 @@
+                                 let kept = follow::keep_lost(self, path, &target, &head_hlc).is_ok() && hash_file(&copy).is_ok_and(|hashed| hashed.sha256 == sha256);
+                                 if !kept { report.retry.push(path.clone()); continue; }
+                                 if fs::symlink_metadata(&target).ok().filter(|meta| meta.is_file()).map(|meta| (mtime_of(&meta) as u64, meta.len())) != Some((mtime_ms as u64, bytes)) { report.retry.push(path.clone()); continue; }
++                                if self.halted() { report.retry.push(path.clone()); continue; }
+                                 let _ = fs::remove_file(&target);
+                                 updates.push((path.clone(), Known { entry: entry.clone(), mtime_ms: 0.0, seen_ms: Some(wall_ms), unverified: false }));
+                                 report.stale.push((path.clone(), sha256.clone()));
+@@ -872,6 +881,11 @@
+                 Operation::Delete => (None, None),
+             };
+             removed.push(Event { hlc, path, operation: Operation::Delete, base, kind });
++        }
++        if self.halted() {
++            report.retry.extend(events.drain(..).chain(removed.drain(..)).map(|event| event.path));
++            updates.retain(|(path, _)| !report.retry.contains(path));
++            report.bytes = 0;
+         }
+         let all: Vec<Event> = events.iter().chain(removed.iter()).cloned().collect();
+         if !all.is_empty() {

@@ -10,7 +10,7 @@ use super::model_window::gestures::plan::arrange::{arrange, ArrangeRefusal, Arra
 use super::model_window::gestures::plan::Targets;
 use semio_framework_value::{DslValue, ToValue};
 use semio_ui_locale::Locale;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 type Output = Emit<EnergyModelMutation, EnergyModelConfigMutation, NoDraftMutation>;
 
@@ -99,9 +99,11 @@ fn spell(view: &EnergyModelView<'_>, before: &Building, arranged: &Arranged) -> 
     let after = &arranged.building;
     let mut draft = Draft::new(view);
     let mut ids: HashMap<u32, u32> = HashMap::new();
+    let mut compound_windows = HashSet::new();
+    let mut early_removed = HashSet::new();
     let known = |id: u32, ids: &HashMap<u32, u32>| EntityId(ids.get(&id).copied().unwrap_or(id));
     let origin = |pairs: &[(u32, u32)], id: u32| pairs.iter().find(|(new, _)| *new == id).map_or(id, |(_, source)| *source);
-    for edit in after.edits(before) {
+    for edit in super::gesture_reduce::ordered_edits(before, after) {
         match edit {
             Edit::CreateZone(zone) => {
                 let source = stored_by_id(view, "zones", origin(&arranged.zones, zone.id))?;
@@ -126,9 +128,16 @@ fn spell(view: &EnergyModelView<'_>, before: &Building, arranged: &Arranged) -> 
                 let id = draft.add("fenestrations", &source.name, "", &source.values).map_err(invalid)?;
                 if window.authored { draft.steps.push(crate::fenestration_geometry_mutations::replace_fenestration_vertices(EntityId(id), window.ring)); }
             }
-            Edit::Vertices { face, ring } => draft.steps.push(crate::surface_properties_mutations::replace_surface_vertices(known(face, &ids), ring)),
-            Edit::Window { id, ring, .. } => draft.steps.push(crate::fenestration_geometry_mutations::replace_fenestration_vertices(EntityId(id), ring)),
-            Edit::RemoveWindow(window) => draft.steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window))),
+            Edit::Vertices { face, ring } => {
+                for window in before.apertures.iter().filter(|window| window.surface == face && after.aperture(window.id).is_none()) {
+                    if early_removed.insert(window.id) { draft.steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window.id))); }
+                }
+                let apertures = super::gesture_reduce::compound_apertures(before, after, face);
+                compound_windows.extend(apertures.iter().map(|window| window.id.0));
+                draft.steps.push(crate::surface_mutations::ReplaceSurfaceWithApertures { id: known(face, &ids), new_vertices_m: ring, apertures: apertures.into_iter().collect() }.into());
+            },
+            Edit::Window { id, ring, .. } => { if !compound_windows.contains(&id) { draft.steps.push(crate::fenestration_geometry_mutations::replace_fenestration_vertices(EntityId(id), ring)); } },
+            Edit::RemoveWindow(window) => { if !early_removed.contains(&window) { draft.steps.push(crate::fenestration_mutations::delete_fenestration(EntityId(window))); } },
             Edit::Rehost { window, surface } => draft.steps.push(crate::fenestration_mutations::change_fenestration_surface(EntityId(window), known(surface, &ids))),
             Edit::Disconnect(a, b) => draft.steps.push(crate::boundary_mutations::disconnect_surfaces(known(a, &ids), known(b, &ids))),
             Edit::Connect(a, b) => draft.steps.push(crate::boundary_mutations::connect_surfaces(known(a, &ids), known(b, &ids), None)),

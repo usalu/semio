@@ -13,7 +13,7 @@ pub struct ChangeWindBridgeParapetKind {
     pub new_parapet_kind: u8,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindBridgeParapetKind where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_wind_bridge_parapet_kind::ChangeWindBridgeParapetKind> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindBridgeParapetKind where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeWindBridgeParapetKind> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "wind-bridge-parapet-kind",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindBridgeParapetK
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeWindBridgeParapetKind where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_wind_bridge_parapet_kind::ChangeWindBridgeParapetKind> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeWindBridgeParapetKind where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeWindBridgeParapetKind> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_wind_bridge_parapet_kind::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_wind_bridge_parapet_kind::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

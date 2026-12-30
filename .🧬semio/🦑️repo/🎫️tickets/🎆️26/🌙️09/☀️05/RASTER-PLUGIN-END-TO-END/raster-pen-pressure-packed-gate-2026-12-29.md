@@ -1,0 +1,15 @@
+# Packed React pen-pressure witness
+
+The current packed release roster has keyboard drawing, touch surface delivery and one trusted tablet touch clone. None varies or verifies pen pressure. `notes-pen-2026-12-24.md` primarily concerns the separate path-pen tool and its old uncompiled draft; it is not evidence that pressure-sensitive brush painting ran in a packed browser. The prior tablet proof uses touch, whose samples have no pen pressure.
+
+The current React `Paint2dHost/✍️editing/🟦️.tsx` stores `PointerEvent.pressure` only for `pointerType === "pen"` and positive pressure, sends per-point `ps` in stroke payloads, and falls back to full pressure for absent samples. The Raster stroke work quantizes those samples and passes the `pressure_size`/`pressure_opacity` config to the brush. Brush settings expose `Pressure sets size` and `Pressure sets opacity`. Installed Playwright Chromium protocol types expose `Input.dispatchMouseEvent` with `pointerType: "pen"` and normalized `force`; that is an emulated pen input route, not a physical device.
+
+`site/raster-pen-pressure-runner.ts` is an explicitly invoked, ticket-only packed browser runner and changes no mandatory schedule. The gate imports a transparent 32 × 18 image, selects the real layer and brush, sets size 12, hardness and opacity 1, enables pressure size and disables pressure opacity. Chromium CDP sends half-pressure and full-pressure pen strokes in separate undo cycles. A capture listener requires trusted pen pointer events, pressure and image-space positions via the actual brush-guide SVG transform. The independently Sharp-rendered oracle reuses the established language-neutral `🔲️pixels/🖊️pressure/🧪️tests/🧫️fixtures/🔣️.json` fixture. It checks interior alpha at (14,8) and (14,12), where a half-size hard stroke is respectively opaque and clear while full size is opaque at both; Undo must restore all original bytes. Distinct exported results are required.
+
+The last pointer-up has zero force and current React code may represent that final point as full pressure; the two probes are deliberately far enough from the endpoint to avoid counting its cap. Thus this gate tests pen pressure on the interior segment, not a complete pressure trajectory, stylus lift shape, hardware calibration, tilt or native Wgpu. It does not claim pressure-opacity behavior. A missing/incorrect trusted pen event, transform, pressure setting or independent pixel result fails instead of silently substituting mouse behavior.
+
+Test-first missing-oracle failure: 20261229T161424067Z-66458-jrrqpn. Offline fixture/oracle and explicit runner import passed 2 tests / 6 assertions, 20261229T161618846Z-75429-xexle9. No browser, build, download, production edit or schedule registration ran. CDP pen dispatch, exact controls, guide transform, wait-for-publication and packed pixels are still unverified until the real candidate runs.
+
+When headroom and the matching packed candidate are available:
+
+    repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/site/raster-pen-pressure-runner.ts /absolute/path/to/packed/site

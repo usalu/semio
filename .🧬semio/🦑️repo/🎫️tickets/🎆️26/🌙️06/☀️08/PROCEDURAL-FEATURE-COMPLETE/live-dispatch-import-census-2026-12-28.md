@@ -1,0 +1,7 @@
+# Live shell dispatch import census
+
+After the history shortcut module was added, dispatch-suite run `20261228T181018840Z-95939-of06zs` first stopped at `World3dHost/🔗️instance-selection/🟦️.ts:1048` importing `../../⌨️editor-input/menu.ts`. On recheck the file had arrived in the live shared tree and exports `editorMenuKey` and `editorMenuAnchor`; World3d re-exports the former, and Canvas2d, NodeGraph, BlockList and interpreter share it. Its neutral fixture runs both plain inputs and third-party JSDOM KeyboardEvents. Rust wgpu shell tests separately cover ContextMenu, Shift+F10 and modifier exclusions. The World3d source was MM, menu source untracked, and no active claims were listed; author identity could not be established from these facts.
+
+The rerun `20261228T181138276Z-1227-zl6u6q` advanced to missing export `markRetirementV1`: `PluginRuntime/🧺️handle-ui-intake/🟦️.ts:1,447` imports and calls it, while the current untracked `🔍️retirement-trace/🟦️.ts` exports only `markInstanceLifecycleTurnV1`. No active claim was listed and no matching definition appeared under renderer elements. Neither unrelated source was edited.
+
+The local two-file typecheck captured snapshot `sha256:70d99ddefb5d` but its compiler never acquired the 7035 MB reservation. After 125 seconds it was cancelled and a normal fleet-routed typecheck was requested. All three workers refused because the replica had no published cut; local fallback also waited for 7035 MB and was cancelled after 60 seconds (run 20261228T181318462Z-6530-floj1r). No native build or browser was started.

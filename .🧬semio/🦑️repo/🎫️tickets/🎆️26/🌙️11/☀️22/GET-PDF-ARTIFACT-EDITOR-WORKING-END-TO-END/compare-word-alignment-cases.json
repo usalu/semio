@@ -1,0 +1,107 @@
+[
+  {
+    "name": "identical",
+    "earlier": [
+      "a",
+      "b",
+      "c"
+    ],
+    "current": [
+      "a",
+      "b",
+      "c"
+    ],
+    "trace": "PPP"
+  },
+  {
+    "name": "remove before add on equal score",
+    "earlier": [
+      "a",
+      "b"
+    ],
+    "current": [
+      "b",
+      "a"
+    ],
+    "trace": "RPA"
+  },
+  {
+    "name": "transpose tie keeps logical removal",
+    "earlier": [
+      "a",
+      "b"
+    ],
+    "current": [
+      "b",
+      "a",
+      "c"
+    ],
+    "trace": "RPAA"
+  },
+  {
+    "name": "earlier is longer",
+    "earlier": [
+      "a",
+      "b",
+      "c"
+    ],
+    "current": [
+      "b",
+      "a"
+    ],
+    "trace": "RPRA"
+  },
+  {
+    "name": "insertion",
+    "earlier": [
+      "same",
+      "last"
+    ],
+    "current": [
+      "new",
+      "same",
+      "last"
+    ],
+    "trace": "APP"
+  },
+  {
+    "name": "deletion",
+    "earlier": [
+      "new",
+      "same",
+      "last"
+    ],
+    "current": [
+      "same",
+      "last"
+    ],
+    "trace": "RPP"
+  },
+  {
+    "name": "no matches",
+    "earlier": [
+      "A",
+      "B"
+    ],
+    "current": [
+      "c",
+      "d",
+      "e"
+    ],
+    "trace": "RRAAA"
+  },
+  {
+    "name": "duplicates",
+    "earlier": [
+      "a",
+      "a",
+      "b"
+    ],
+    "current": [
+      "a",
+      "b",
+      "b"
+    ],
+    "trace": "PRPA"
+  }
+]

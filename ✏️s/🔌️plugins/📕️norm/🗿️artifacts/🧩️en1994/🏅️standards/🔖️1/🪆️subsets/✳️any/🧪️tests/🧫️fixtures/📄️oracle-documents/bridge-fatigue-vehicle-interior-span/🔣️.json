@@ -1,0 +1,1439 @@
+{
+  "annex": "De",
+  "reliabilityClass": "RC2",
+  "cases": [],
+  "structureKind": "bridge",
+  "steelFYPa": 355000000.0,
+  "beams": [
+    {
+      "id": "beam-B1",
+      "spanM": 30.0,
+      "spacingM": 3.0,
+      "support": "interiorSpan",
+      "construction": "propped",
+      "steel": {
+        "designation": "WELDED-1200",
+        "heightM": 1.2,
+        "widthM": 0.5,
+        "twM": 0.016,
+        "tfM": 0.03,
+        "aM2": 0.04824,
+        "wPlYM3": 0.0227484,
+        "iYM4": 0.012244392000000012,
+        "aVM2": 0.01824,
+        "rM": 0.0
+      },
+      "slabThicknessM": 0.14,
+      "concreteFCkPa": 30000000.0,
+      "concreteECmPa": 33000000000.0,
+      "sheeting": {
+        "profile": "trapezoidal",
+        "heightM": 0.055,
+        "ribWidthM": 0.1,
+        "thicknessM": 0.001,
+        "ribsParallelToBeam": false
+      },
+      "transverseAsM2PerM": 0.00025,
+      "ltbLengthM": 4.0,
+      "asHoggingM2PerM": 0.002,
+      "barSpacingM": 0.15,
+      "wkLimitM": 0.0003,
+      "nCycles": 2000000.0,
+      "adjacentSpanM": 24.0,
+      "patchBearingLengthM": 0.1,
+      "bridgeLanes": 0,
+      "crackedLengthFraction": 0.15,
+      "studTransverseSpacingM": 0.0,
+      "studEdgeDistanceM": 0.0,
+      "transverseAsTopM2PerM": 0.0,
+      "endPlateWidthM": 0.0,
+      "endPlateHeightM": 0.0,
+      "endZoneLengthM": 0.0,
+      "reinforcementProduct": "hotRolled",
+      "actions": [
+        {
+          "id": "G-steel",
+          "kind": "permanent",
+          "category": "self_steel",
+          "stage": "construction",
+          "qAreaPa": 1300.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "G-wet",
+          "kind": "permanent",
+          "category": "wet_concrete",
+          "stage": "construction",
+          "qAreaPa": 2125.0000000000005,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "Q-constr",
+          "kind": "construction",
+          "category": "construction",
+          "stage": "construction",
+          "qAreaPa": 1000.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "G-steel-comp",
+          "kind": "permanent",
+          "category": "self_steel",
+          "stage": "composite",
+          "qAreaPa": 1300.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "G-slab",
+          "kind": "permanent",
+          "category": "slab",
+          "stage": "composite",
+          "qAreaPa": 1912.5000000000005,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "G-finishes",
+          "kind": "permanent",
+          "category": "finishes",
+          "stage": "composite",
+          "qAreaPa": 1000.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "Q-office",
+          "kind": "imposed",
+          "category": "B",
+          "stage": "composite",
+          "qAreaPa": 12000.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        }
+      ]
+    }
+  ],
+  "columns": [
+    {
+      "id": "col-C1",
+      "kind": "concreteFilled",
+      "lengthM": 3.5,
+      "outerSizeM": 0.3,
+      "wallThicknessM": 0.01,
+      "steelAM2": 0.0084,
+      "steelFYPa": 355000000.0,
+      "concreteAM2": 0.072,
+      "concreteFCkPa": 30000000.0,
+      "reinforcementAsM2": 0.0012,
+      "reinforcementFYkPa": 500000000.0,
+      "iM4": 0.000162,
+      "bucklingCurve": "a",
+      "introducedForceN": 0.0,
+      "sectionHeightM": 0.0,
+      "sectionWidthM": 0.0,
+      "sectionTwM": 0.0,
+      "sectionTfM": 0.0,
+      "rebarCoverM": 0.05,
+      "reinforcementProduct": "hotRolled",
+      "actions": [
+        {
+          "id": "G-col",
+          "kind": "permanent",
+          "category": "self",
+          "stage": "composite",
+          "nKN": 1200000.0,
+          "mKNm": 20000.0
+        },
+        {
+          "id": "Q-col",
+          "kind": "imposed",
+          "category": "B",
+          "stage": "composite",
+          "nKN": 400000.0,
+          "mKNm": 15000.0
+        }
+      ]
+    }
+  ],
+  "slabs": [
+    {
+      "id": "slab-S1",
+      "spanM": 3.0,
+      "support": "simplySupported",
+      "sheeting": {
+        "profile": "trapezoidal",
+        "heightM": 0.055,
+        "ribWidthM": 0.1,
+        "thicknessM": 0.001,
+        "ribsParallelToBeam": false
+      },
+      "concreteThicknessM": 0.14,
+      "fCkPa": 30000000.0,
+      "mFactor": 180.0,
+      "kFactor": 0.05,
+      "asM2PerM": 0.00025,
+      "actions": [
+        {
+          "id": "G-slab",
+          "kind": "permanent",
+          "category": "self",
+          "stage": "composite",
+          "qAreaPa": 3500.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0,
+          "yM": 0.0
+        },
+        {
+          "id": "Q-slab",
+          "kind": "imposed",
+          "category": "B",
+          "stage": "composite",
+          "qAreaPa": 2000.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0,
+          "yM": 0.0
+        },
+        {
+          "id": "Q-constr",
+          "kind": "construction",
+          "category": "construction_load",
+          "stage": "construction",
+          "qAreaPa": 1000.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0,
+          "yM": 0.0
+        }
+      ]
+    }
+  ],
+  "placements": [],
+  "fireRating": "r60",
+  "insulationThicknessM": 0.025,
+  "fatigueDetail": "studWelded",
+  "studs": [
+    {
+      "id": "beam-B1-stud-0",
+      "beamId": "beam-B1",
+      "xM": 24.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-1",
+      "beamId": "beam-B1",
+      "xM": 24.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-2",
+      "beamId": "beam-B1",
+      "xM": 24.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-3",
+      "beamId": "beam-B1",
+      "xM": 24.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-4",
+      "beamId": "beam-B1",
+      "xM": 24.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-5",
+      "beamId": "beam-B1",
+      "xM": 25.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-6",
+      "beamId": "beam-B1",
+      "xM": 25.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-7",
+      "beamId": "beam-B1",
+      "xM": 25.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-8",
+      "beamId": "beam-B1",
+      "xM": 25.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-9",
+      "beamId": "beam-B1",
+      "xM": 25.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-10",
+      "beamId": "beam-B1",
+      "xM": 26.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-11",
+      "beamId": "beam-B1",
+      "xM": 26.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-12",
+      "beamId": "beam-B1",
+      "xM": 26.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-13",
+      "beamId": "beam-B1",
+      "xM": 26.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-14",
+      "beamId": "beam-B1",
+      "xM": 26.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-15",
+      "beamId": "beam-B1",
+      "xM": 27.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-16",
+      "beamId": "beam-B1",
+      "xM": 27.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-17",
+      "beamId": "beam-B1",
+      "xM": 27.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-18",
+      "beamId": "beam-B1",
+      "xM": 27.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-19",
+      "beamId": "beam-B1",
+      "xM": 27.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-20",
+      "beamId": "beam-B1",
+      "xM": 28.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-21",
+      "beamId": "beam-B1",
+      "xM": 28.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-22",
+      "beamId": "beam-B1",
+      "xM": 28.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-23",
+      "beamId": "beam-B1",
+      "xM": 28.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-24",
+      "beamId": "beam-B1",
+      "xM": 28.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-25",
+      "beamId": "beam-B1",
+      "xM": 29.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-26",
+      "beamId": "beam-B1",
+      "xM": 29.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-27",
+      "beamId": "beam-B1",
+      "xM": 29.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-28",
+      "beamId": "beam-B1",
+      "xM": 29.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-29",
+      "beamId": "beam-B1",
+      "xM": 29.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-30",
+      "beamId": "beam-B1",
+      "xM": 30.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-31",
+      "beamId": "beam-B1",
+      "xM": 30.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-32",
+      "beamId": "beam-B1",
+      "xM": 30.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-33",
+      "beamId": "beam-B1",
+      "xM": 30.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-34",
+      "beamId": "beam-B1",
+      "xM": 30.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-35",
+      "beamId": "beam-B1",
+      "xM": 31.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-36",
+      "beamId": "beam-B1",
+      "xM": 31.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-37",
+      "beamId": "beam-B1",
+      "xM": 31.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-38",
+      "beamId": "beam-B1",
+      "xM": 31.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-39",
+      "beamId": "beam-B1",
+      "xM": 31.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-40",
+      "beamId": "beam-B1",
+      "xM": 32.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-41",
+      "beamId": "beam-B1",
+      "xM": 32.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-42",
+      "beamId": "beam-B1",
+      "xM": 32.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-43",
+      "beamId": "beam-B1",
+      "xM": 32.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-44",
+      "beamId": "beam-B1",
+      "xM": 32.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-45",
+      "beamId": "beam-B1",
+      "xM": 33.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-46",
+      "beamId": "beam-B1",
+      "xM": 33.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-47",
+      "beamId": "beam-B1",
+      "xM": 33.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-48",
+      "beamId": "beam-B1",
+      "xM": 33.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-49",
+      "beamId": "beam-B1",
+      "xM": 33.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-50",
+      "beamId": "beam-B1",
+      "xM": 34.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-51",
+      "beamId": "beam-B1",
+      "xM": 34.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-52",
+      "beamId": "beam-B1",
+      "xM": 34.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-53",
+      "beamId": "beam-B1",
+      "xM": 34.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-54",
+      "beamId": "beam-B1",
+      "xM": 34.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-55",
+      "beamId": "beam-B1",
+      "xM": 35.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-56",
+      "beamId": "beam-B1",
+      "xM": 35.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-57",
+      "beamId": "beam-B1",
+      "xM": 35.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-58",
+      "beamId": "beam-B1",
+      "xM": 35.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-59",
+      "beamId": "beam-B1",
+      "xM": 35.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-60",
+      "beamId": "beam-B1",
+      "xM": 36.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-61",
+      "beamId": "beam-B1",
+      "xM": 36.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-62",
+      "beamId": "beam-B1",
+      "xM": 36.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-63",
+      "beamId": "beam-B1",
+      "xM": 36.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-64",
+      "beamId": "beam-B1",
+      "xM": 36.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-65",
+      "beamId": "beam-B1",
+      "xM": 37.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-66",
+      "beamId": "beam-B1",
+      "xM": 37.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-67",
+      "beamId": "beam-B1",
+      "xM": 37.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-68",
+      "beamId": "beam-B1",
+      "xM": 37.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-69",
+      "beamId": "beam-B1",
+      "xM": 37.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-70",
+      "beamId": "beam-B1",
+      "xM": 38.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-71",
+      "beamId": "beam-B1",
+      "xM": 38.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-72",
+      "beamId": "beam-B1",
+      "xM": 38.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-73",
+      "beamId": "beam-B1",
+      "xM": 38.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-74",
+      "beamId": "beam-B1",
+      "xM": 38.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-75",
+      "beamId": "beam-B1",
+      "xM": 39.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-76",
+      "beamId": "beam-B1",
+      "xM": 39.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-77",
+      "beamId": "beam-B1",
+      "xM": 39.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-78",
+      "beamId": "beam-B1",
+      "xM": 39.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-79",
+      "beamId": "beam-B1",
+      "xM": 39.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-80",
+      "beamId": "beam-B1",
+      "xM": 40.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-81",
+      "beamId": "beam-B1",
+      "xM": 40.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-82",
+      "beamId": "beam-B1",
+      "xM": 40.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-83",
+      "beamId": "beam-B1",
+      "xM": 40.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-84",
+      "beamId": "beam-B1",
+      "xM": 40.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-85",
+      "beamId": "beam-B1",
+      "xM": 41.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-86",
+      "beamId": "beam-B1",
+      "xM": 41.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-87",
+      "beamId": "beam-B1",
+      "xM": 41.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-88",
+      "beamId": "beam-B1",
+      "xM": 41.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-89",
+      "beamId": "beam-B1",
+      "xM": 41.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-90",
+      "beamId": "beam-B1",
+      "xM": 42.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-91",
+      "beamId": "beam-B1",
+      "xM": 42.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-92",
+      "beamId": "beam-B1",
+      "xM": 42.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-93",
+      "beamId": "beam-B1",
+      "xM": 42.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-94",
+      "beamId": "beam-B1",
+      "xM": 42.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-95",
+      "beamId": "beam-B1",
+      "xM": 43.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-96",
+      "beamId": "beam-B1",
+      "xM": 43.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-97",
+      "beamId": "beam-B1",
+      "xM": 43.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-98",
+      "beamId": "beam-B1",
+      "xM": 43.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-99",
+      "beamId": "beam-B1",
+      "xM": 43.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-100",
+      "beamId": "beam-B1",
+      "xM": 44.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-101",
+      "beamId": "beam-B1",
+      "xM": 44.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-102",
+      "beamId": "beam-B1",
+      "xM": 44.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-103",
+      "beamId": "beam-B1",
+      "xM": 44.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-104",
+      "beamId": "beam-B1",
+      "xM": 44.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-105",
+      "beamId": "beam-B1",
+      "xM": 45.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-106",
+      "beamId": "beam-B1",
+      "xM": 45.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-107",
+      "beamId": "beam-B1",
+      "xM": 45.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-108",
+      "beamId": "beam-B1",
+      "xM": 45.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-109",
+      "beamId": "beam-B1",
+      "xM": 45.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-110",
+      "beamId": "beam-B1",
+      "xM": 46.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-111",
+      "beamId": "beam-B1",
+      "xM": 46.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-112",
+      "beamId": "beam-B1",
+      "xM": 46.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-113",
+      "beamId": "beam-B1",
+      "xM": 46.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-114",
+      "beamId": "beam-B1",
+      "xM": 46.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-115",
+      "beamId": "beam-B1",
+      "xM": 47.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-116",
+      "beamId": "beam-B1",
+      "xM": 47.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-117",
+      "beamId": "beam-B1",
+      "xM": 47.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-118",
+      "beamId": "beam-B1",
+      "xM": 47.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-119",
+      "beamId": "beam-B1",
+      "xM": 47.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-120",
+      "beamId": "beam-B1",
+      "xM": 48.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-121",
+      "beamId": "beam-B1",
+      "xM": 48.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-122",
+      "beamId": "beam-B1",
+      "xM": 48.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-123",
+      "beamId": "beam-B1",
+      "xM": 48.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-124",
+      "beamId": "beam-B1",
+      "xM": 48.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-125",
+      "beamId": "beam-B1",
+      "xM": 49.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-126",
+      "beamId": "beam-B1",
+      "xM": 49.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-127",
+      "beamId": "beam-B1",
+      "xM": 49.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-128",
+      "beamId": "beam-B1",
+      "xM": 49.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-129",
+      "beamId": "beam-B1",
+      "xM": 49.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-130",
+      "beamId": "beam-B1",
+      "xM": 50.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-131",
+      "beamId": "beam-B1",
+      "xM": 50.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-132",
+      "beamId": "beam-B1",
+      "xM": 50.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-133",
+      "beamId": "beam-B1",
+      "xM": 50.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-134",
+      "beamId": "beam-B1",
+      "xM": 50.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-135",
+      "beamId": "beam-B1",
+      "xM": 51.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-136",
+      "beamId": "beam-B1",
+      "xM": 51.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-137",
+      "beamId": "beam-B1",
+      "xM": 51.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-138",
+      "beamId": "beam-B1",
+      "xM": 51.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-139",
+      "beamId": "beam-B1",
+      "xM": 51.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-140",
+      "beamId": "beam-B1",
+      "xM": 52.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-141",
+      "beamId": "beam-B1",
+      "xM": 52.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-142",
+      "beamId": "beam-B1",
+      "xM": 52.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-143",
+      "beamId": "beam-B1",
+      "xM": 52.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-144",
+      "beamId": "beam-B1",
+      "xM": 52.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-145",
+      "beamId": "beam-B1",
+      "xM": 53.1,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-146",
+      "beamId": "beam-B1",
+      "xM": 53.3,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-147",
+      "beamId": "beam-B1",
+      "xM": 53.5,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-148",
+      "beamId": "beam-B1",
+      "xM": 53.7,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "beam-B1-stud-149",
+      "beamId": "beam-B1",
+      "xM": 53.9,
+      "diameterM": 0.022,
+      "heightM": 0.11,
+      "fUPa": 450000000.0
+    }
+  ]
+}

@@ -5,5 +5,6 @@
  {"id":"mixed","subjects":[["a","ProductClass"],["b","PropertyBlock"]],"source":"a","target":"b","expected":"Invalid"},
  {"id":"missing","subjects":[["a","ProductClass"]],"source":"a","target":"b","expected":"Unknown"},
  {"id":"duplicate","subjects":[["a","ProductClass"],["b","PropertyBlock"],["b","ProductClass"]],"source":"a","target":"b","expected":"Unknown"},
- {"id":"unmapped","subjects":[["a","ProductGroup"],["b","ProductClass"]],"source":"a","target":"b","expected":"Unknown"}
+ {"id":"unmapped","subjects":[["a","ProductGroup"],["b","ProductClass"]],"source":"a","target":"b","expected":"Unknown"},
+ {"id":"blank-ids","subjects":[["","ProductClass"]],"source":"","target":"","expected":"Unknown"}
 ]

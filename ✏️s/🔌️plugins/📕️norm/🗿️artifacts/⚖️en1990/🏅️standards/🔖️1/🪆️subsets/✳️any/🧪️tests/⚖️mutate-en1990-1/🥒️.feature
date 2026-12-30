@@ -120,6 +120,10 @@ Feature: Apply every typed EN 1990 mutation against an independent Python implem
       | change-member-label-de | 🏗️change-member-label-de | ✅apply  |
       | change-member-rd-str | 🏗️change-member-rd-str | ✅apply  |
       | change-member-rd-geo | 🏗️change-member-rd-geo | ✅apply  |
+      | change-member-rd-str-accidental | 🏗️change-member-rd-str-accidental | ✅apply  |
+      | change-member-rd-geo-accidental | 🏗️change-member-rd-geo-accidental | ✅apply  |
+      | change-member-rd-str-seismic | 🏗️change-member-rd-str-seismic | ✅apply  |
+      | change-member-rd-geo-seismic | 🏗️change-member-rd-geo-seismic | ✅apply  |
       | change-member-rd-equ-stab | 🏗️change-member-rd-equ-stab | ✅apply  |
       | change-member-rd-equ-destab | 🏗️change-member-rd-equ-destab | ✅apply  |
       | change-member-rd-fat | 🏗️change-member-rd-fat | ✅apply  |
@@ -284,6 +288,10 @@ Feature: Apply every typed EN 1990 mutation against an independent Python implem
       | change-member-label-de | 🏗️change-member-label-de | ✅apply  |
       | change-member-rd-str | 🏗️change-member-rd-str | ✅apply  |
       | change-member-rd-geo | 🏗️change-member-rd-geo | ✅apply  |
+      | change-member-rd-str-accidental | 🏗️change-member-rd-str-accidental | ✅apply  |
+      | change-member-rd-geo-accidental | 🏗️change-member-rd-geo-accidental | ✅apply  |
+      | change-member-rd-str-seismic | 🏗️change-member-rd-str-seismic | ✅apply  |
+      | change-member-rd-geo-seismic | 🏗️change-member-rd-geo-seismic | ✅apply  |
       | change-member-rd-equ-stab | 🏗️change-member-rd-equ-stab | ✅apply  |
       | change-member-rd-equ-destab | 🏗️change-member-rd-equ-destab | ✅apply  |
       | change-member-rd-fat | 🏗️change-member-rd-fat | ✅apply  |

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "current",
+    "generation": "current",
+    "revision": "new-current",
+    "loans": "empty",
+    "verdict": "advanced",
+    "retire": true
+  },
+  {
+    "id": "obsolete",
+    "generation": "older-nonzero",
+    "revision": "any",
+    "loans": "any",
+    "verdict": "obsolete",
+    "retire": true
+  },
+  {
+    "id": "future",
+    "generation": "future",
+    "revision": "any",
+    "loans": "any",
+    "verdict": "pending",
+    "retire": false
+  },
+  {
+    "id": "zero",
+    "generation": "zero",
+    "revision": "any",
+    "loans": "any",
+    "verdict": "pending",
+    "retire": false
+  },
+  {
+    "id": "duplicate",
+    "generation": "current",
+    "revision": "acknowledged",
+    "loans": "empty",
+    "verdict": "pending",
+    "retire": false
+  },
+  {
+    "id": "revision-mismatch",
+    "generation": "current",
+    "revision": "other",
+    "loans": "empty",
+    "verdict": "pending",
+    "retire": false
+  },
+  {
+    "id": "loans",
+    "generation": "current",
+    "revision": "new-current",
+    "loans": "open",
+    "verdict": "pending",
+    "retire": false
+  }
+]

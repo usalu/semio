@@ -1,0 +1,9 @@
+# Compiler rebirth safety
+
+Rebirth obtains an exclusive child gate, confirms no observed holders and no unknown top-level content, and checks host room before retirement. The room check samples free host bytes, adds allocated blocks of the existing fixed.dmg as expected reclaimed bytes, and requires the new commitment above the floor and enough for sparse creation. This is a sample, not a reservation. The code releases the child gate before calling retire and birth; the retirement obtains the parent exclusive lease and requires no lane restart holds. It then discharges/removes the old child and only afterwards funds the new child. The owner states that a failure after retirement leaves no child. A successful precheck does not guarantee funding or prevent changes in host capacity; this is not a failure-atomic replacement.
+
+At 04:53, repo leases status showed architect PID 33243 and Math PID 64078 holding shared leases on /Users/ueli/.l/3f08/x/p-16c1dec9. Waiting rebirth would queue exclusivity ahead of later arrivals; opportunistic rebirth returns busy without waiting. Do not start it during either holder.
+
+The held fcd capture is on device 16777229; the compiler mount is device 16777251. Published prototype Procedural and Draw core wasm, descriptors, browser receipts and source receipts are on the product mount device 16777243, physically outside the compiler child. This is location evidence, not independent backup or protection from product collectors. The old child can contain other output and cached units whose custody must be assessed separately. At inspection its fixed.dmg allocated 9980772352 bytes.
+
+After all holders release, recheck leases, product admission/custody and current host capacity; only then can the owner’s opportunistic mode be considered, with explicit recognition that funding can fail after retirement. No rebirth, collection or build was run.

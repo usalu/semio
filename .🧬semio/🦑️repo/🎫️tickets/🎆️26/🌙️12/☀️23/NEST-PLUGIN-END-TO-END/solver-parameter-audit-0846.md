@@ -1,0 +1,5 @@
+# Active solver parameter audit
+
+In both 2D and 3D the inspector dispatches rule changes into the document, job rebind queues the new snapshot, and session step applies it. Both `same_problem` predicates compare the complete rules; a changed rule triggers replacement. Seed changes rebuild the engine; other changes replace the engine problem. 2D conversion maps search lanes into PlanarRules; planar replacement constructs a new engine model. 3D spatial replacement reconstructs lanes using the new search_lanes and prunes against the new volume limit. The 3D UI exposes workLimit, searchLanes, stallRounds and targetVolume; 2D exposes workLimit and searchLanes.
+
+This bounded source trace did not establish a reproducible ineffective UI change. It did not execute a browser or native test, and it does not prove all stopping conditions are correct. Relevant files: `✏️s/🔌️plugins/🪺️nest/🗿️artifacts/{◻️2d,🧊️3d}/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🛠️tools/🪺️nest/{🏃️job,🧠️session}/🦀️.rs`, `⚙️engine/◻️planar/🪺️nester/🦀️.rs`, and `⚙️engine/🧊️spatial/🎛️nester/🦀️.rs`.

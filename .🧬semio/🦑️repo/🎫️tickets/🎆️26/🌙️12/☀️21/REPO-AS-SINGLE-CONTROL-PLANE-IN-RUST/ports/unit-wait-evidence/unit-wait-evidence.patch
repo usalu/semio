@@ -1,0 +1,787 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🟦️.ts
+@@ -1,9 +1,6 @@
+ import {OFFLOAD_POLICY_V1,offloadTextsV1,type OffloadReasonV1} from "../📐️policy/🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ 
+-/** 🚛️ How the scheduler's queue stands for a waiting unit: the actions waiting, the origins that run actions now and the typical wait in seconds (the median of the last placements), each `undefined` when the scheduler does not say. */
+-export type BeyondHostQueueV1=Readonly<{queued?:number;holders?:readonly string[];typicalSeconds?:number}>;
+-
+ /** 🚛️ The answer of one offload attempt as the wait reads it: the compiler's result (`done`) or a reason the unit did not run elsewhere. */
+ export type BeyondHostAttemptV1=Readonly<{kind:"done"}>|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string}>;
+ 
+@@ -12,8 +9,36 @@
+ 
+ const waitMessages:Readonly<Record<BeyondHostWaitCauseV1,string>>={"host-limit":"","unit-budget":"Budget","parent-admission":"Admission"};
+ 
++/** ❔️ Why no other machine is worth waiting for: no scheduler answers, no reachable machine takes and fits the unit, the fitting machines are busy and no wait time is measured, or none is expected to be sooner than this one. */
++export type UnitWaitDoubtV1="no-fleet"|"no-machine"|"wait-unknown"|"not-sooner";
++
++/** 🧾️ What a wait for another machine rests on: the named machine, the time until it starts the unit (measured queue wait plus round trip) and the time until this machine could start it (absent when this machine cannot hold the unit), or the doubt that forbids the wait. */
++export type UnitWaitEvidenceV1=Readonly<{machine:string;expectedMilliseconds:number;hereMilliseconds?:number}>|Readonly<{none:UnitWaitDoubtV1}>;
++
++/** 🖥️ A registered worker as far as the evidence reads it. */
++export type UnitWaitWorkerV1=Readonly<{origin:string;concurrency:number;running:number;draining:boolean;headroom?:boolean}>;
++
++/** 🔎️ Judges one fresh roster: a wait needs a reachable machine other than this one that is not draining, has headroom and fits the unit, and an expected start there that is sooner than here. A free slot costs the round trip; a busy fleet costs its measured queue wait as well; an unmeasured wait is no evidence. Pure.
++ * @see ./🧪️tests/🧾️evidence.json */
++export function unitWaitEvidenceV1<W extends UnitWaitWorkerV1>(input:Readonly<{fleet?:Readonly<{own:string;workers:readonly W[];queueWait?:Readonly<{p90Milliseconds:number;samples:number}>}>;fits:(worker:W)=>boolean;queueMinimumSamples:number;overheadMilliseconds:number;localWaitMilliseconds:number|undefined;holdable:boolean}>):UnitWaitEvidenceV1{
++ const {fleet}=input;
++ if(fleet===undefined)return{none:"no-fleet"};
++ const free=(worker:W):number=>Math.max(0,worker.concurrency-worker.running);
++ const best=fleet.workers.filter(worker=>worker.origin!==fleet.own&&!worker.draining&&worker.headroom!==false&&input.fits(worker)).sort((left,right)=>free(right)-free(left)||(left.origin<right.origin?-1:left.origin>right.origin?1:0))[0];
++ if(best===undefined)return{none:"no-machine"};
++ const measured=fleet.queueWait!==undefined&&fleet.queueWait.samples>=input.queueMinimumSamples?fleet.queueWait.p90Milliseconds:undefined,wait=free(best)>0?0:measured;
++ if(wait===undefined||!Number.isFinite(wait)||wait<0)return{none:"wait-unknown"};
++ const expectedMilliseconds=wait+input.overheadMilliseconds;
++ if(!input.holdable)return{machine:best.origin,expectedMilliseconds};
++ const here=input.localWaitMilliseconds;
++ return here===undefined||expectedMilliseconds>=here?{none:"not-sooner"}:{machine:best.origin,expectedMilliseconds,hereMilliseconds:here};
++}
++
++/** 👀️ What one attempt is told while it waits: `lost` aborts when the evidence disappears, `claimed` says a machine has started the unit, after which no evidence is asked any more. */
++export type BeyondHostWatchV1=Readonly<{lost:AbortSignal;claimed:()=>void}>;
++
+ /** 🔌️ Everything the wait touches, so a test drives it with a fake clock and a fake scheduler. */
+-export type BeyondHostPortsV1<T extends BeyondHostAttemptV1>=Readonly<{crate:string;attempt:(remainingMilliseconds:number)=>Promise<T>;queue:(signal:AbortSignal)=>Promise<BeyondHostQueueV1|undefined>;report:(text:string)=>void;signal?:AbortSignal;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;claimMilliseconds?:number;claimMaximumMilliseconds?:number;localWaitMilliseconds?:()=>number|undefined|Promise<number|undefined>;cause:BeyondHostWaitCauseV1;progressMilliseconds?:number;retryMilliseconds?:number}>;
++export type BeyondHostPortsV1<T extends BeyondHostAttemptV1>=Readonly<{crate:string;attempt:(remainingMilliseconds:number,watch:BeyondHostWatchV1)=>Promise<T>;evidence:(localWaitMilliseconds:number|undefined)=>UnitWaitEvidenceV1|Promise<UnitWaitEvidenceV1>;report:(text:string)=>void;signal?:AbortSignal;now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>;claimMilliseconds?:number;claimMaximumMilliseconds?:number;localWaitMilliseconds?:()=>number|undefined|Promise<number|undefined>;cause:BeyondHostWaitCauseV1;progressMilliseconds?:number;retryMilliseconds?:number}>;
+ 
+ /** ⏳️ How long a unit would wait on this machine for the memory it needs, as the claim window reads it: `drainMilliseconds` when the broker says admission would wait, or physical free memory less the margin falls short; otherwise nothing (the time the running work needs to give its memory back). The claim window follows it, so a worker that may take the unit is not abandoned for a local wait that is longer than the fleet's.
+  * @see ../🧬️schema/🔣️.json (`Policy.beyondHost.localDrainMilliseconds`) */
+@@ -25,47 +50,65 @@
+ 
+ const RETRYABLE:ReadonlySet<OffloadReasonV1>=new Set(["infrastructure","no-idle-machine"]);
+ 
+-/** 🚛️ Waits for Fleet placement within the claim window and reports the observed admission cause. Known busy workers can extend the window to the expected local wait, bounded by the policy maximum. Cancellation exits the wait. An unclaimed offer returns control for the caller to consider local admission.
++/** 🚛️ Waits for another machine only on evidence: without it the unit is answered for local compilation at once, and the wait ends as soon as the evidence is gone while no machine has started the unit. With it the wait lasts the expected start plus `claimMilliseconds`, never longer than the wait this machine itself would need nor the policy maximum. Cancellation ends it at once.
+  * @see ../🧬️schema/🔣️.json (`Policy.beyondHost`)
+  * @see ./🧪️tests/🟦️.ts */
+ export async function awaitBeyondHostV1<T extends BeyondHostAttemptV1>(ports:BeyondHostPortsV1<T>):Promise<T|Readonly<{kind:"local";reason:OffloadReasonV1;detail:string}>>{
+  const rules=OFFLOAD_POLICY_V1.beyondHost,now=ports.now??Date.now,claim=ports.claimMilliseconds??rules.claimMilliseconds,maximum=Math.max(claim,ports.claimMaximumMilliseconds??rules.claimMaximumMilliseconds),suffix=waitMessages[ports.cause],progress=ports.progressMilliseconds??rules.progressMilliseconds,retry=ports.retryMilliseconds??rules.retryMilliseconds,sleep=ports.sleep??sleepUnlessAborted;
+- const started=now(),queueStop=new AbortController();
+- const queueSignal=ports.signal?AbortSignal.any([ports.signal,queueStop.signal]):queueStop.signal;
+- let known=false,observing=false,localWait=0;
+- const window=():number=>known?Math.min(maximum,Math.max(claim,localWait)):claim,extended=():boolean=>window()>claim,remaining=():number=>Math.max(0,started+window()-now());
+- const refresh=async():Promise<void>=>{
+-  if(!ports.localWaitMilliseconds||ports.signal?.aborted)return;
++ const started=now(),stop=new AbortController();
++ let evidence:Exclude<UnitWaitEvidenceV1,{none:UnitWaitDoubtV1}>|undefined,doubted:UnitWaitDoubtV1|undefined,judging=false,claimed=false;
++ const aborted=():boolean=>ports.signal?.aborted===true;
++ const unlessAborted=async<V>(work:()=>V|Promise<V>):Promise<V|undefined>=>{
++  if(aborted())return undefined;
+   let abort:(()=>void)|undefined;
+-  try{const value=await Promise.race([Promise.resolve().then(()=>ports.localWaitMilliseconds!()),new Promise<undefined>(resolve=>{abort=()=>resolve(undefined);ports.signal?.addEventListener("abort",abort,{once:true});})]);localWait=typeof value==="number"&&Number.isFinite(value)&&value>0?value:0;}catch{localWait=0;}finally{if(abort)ports.signal?.removeEventListener("abort",abort);}
++  try{return await Promise.race([Promise.resolve().then(work),new Promise<undefined>(resolve=>{abort=()=>resolve(undefined);ports.signal?.addEventListener("abort",abort,{once:true});})]);}finally{if(abort)ports.signal?.removeEventListener("abort",abort);}
+  };
+- const aborted=():boolean=>ports.signal?.aborted===true;
++ const localWait=async():Promise<number|undefined>=>{
++  if(!ports.localWaitMilliseconds)return 0;
++  try{const value=await unlessAborted(ports.localWaitMilliseconds);return typeof value==="number"&&Number.isFinite(value)&&value>=0?value:undefined;}catch{return undefined;}
++ };
++ const judge=async():Promise<UnitWaitEvidenceV1>=>{const here=await localWait();try{return await unlessAborted(()=>ports.evidence(here))??{none:"no-fleet"};}catch{return{none:"no-fleet"};}};
++ const window=():number=>Math.min(maximum,claim+evidence!.expectedMilliseconds,evidence!.hereMilliseconds??maximum),remaining=():number=>Math.max(0,started+window()-now());
++ const seconds=(milliseconds:number|undefined):number|string=>milliseconds===undefined?"-":Math.ceil(milliseconds/1000);
++ const cancelled={kind:"local" as const,reason:"cancelled" as const,detail:""};
+  const fallBack=(reason:string)=>{ports.report(offloadTextsV1(`beyondHost.fallback${suffix}`,{crate:ports.crate,reason,seconds:Math.ceil((now()-started)/1000)}));return{kind:"local" as const,reason:"beyond-host-local" as const,detail:reason};};
+- const say=async():Promise<void>=>{
+-  if(observing||queueSignal.aborted||remaining()<=0)return;
+-  observing=true;
++ const doubt=(none:UnitWaitDoubtV1)=>{ports.report(offloadTextsV1(`beyondHost.noEvidence.${none}`,{crate:ports.crate}));return{kind:"local" as const,reason:"beyond-host-local" as const,detail:none};};
++ const say=():void=>{if(!claimed&&remaining()>0)ports.report(offloadTextsV1(`beyondHost.waiting${suffix}`,{crate:ports.crate,machine:evidence!.machine,expected:seconds(evidence!.expectedMilliseconds),here:seconds(evidence!.hereMilliseconds),remaining:seconds(remaining())}));};
++ const watch=async(lost:AbortController):Promise<void>=>{
++  if(judging||claimed||stop.signal.aborted||remaining()<=0)return;
++  judging=true;
+   try{
+-   const queue=await ports.queue(queueSignal);
+-   if(queueSignal.aborted||remaining()<=0)return;
+-   ports.report(offloadTextsV1(`beyondHost.waiting${suffix}`,{crate:ports.crate,queued:queue?.queued??"?",holders:queue?.holders===undefined||queue.holders.length===0?"?":queue.holders.join(", "),typical:queue?.typicalSeconds??"?",remaining:Math.ceil(remaining()/1000)}));
+-  }catch{}finally{observing=false;}
++   const next=await judge();
++   if(claimed||stop.signal.aborted||lost.signal.aborted||aborted())return;
++   if("none" in next){doubted=next.none;lost.abort();return;}
++   evidence=next;say();
++  }catch{}finally{judging=false;}
+  };
+  try{
++  if(aborted())return cancelled;
++  const first=await judge();
++  if(aborted())return cancelled;
++  if("none" in first)return doubt(first.none);
++  evidence=first;
+   for(;;){
+-   if(aborted())return{kind:"local",reason:"cancelled",detail:""};
++   if(aborted())return cancelled;
+    if(remaining()<=0)return fallBack("queue-timeout");
+-   const timer=setInterval(()=>{void say();},progress);
++   const lost=new AbortController();claimed=false;
++   const timer=setInterval(()=>{void watch(lost);},progress);
+    let outcome:T;
+-   try{outcome=await ports.attempt(remaining());}finally{clearInterval(timer);}
++   try{outcome=await ports.attempt(remaining(),{lost:lost.signal,claimed:()=>{claimed=true;}});}finally{clearInterval(timer);}
+    if(outcome.kind==="done")return outcome;
+-   if(outcome.reason==="cancelled"||aborted())return{kind:"local",reason:"cancelled",detail:""};
+-   if(outcome.reason==="no-idle-machine"||outcome.reason==="queue-timeout")known=true;
+-   if(known)await refresh();
+-   if(aborted())return{kind:"local",reason:"cancelled",detail:""};
+-   if(!RETRYABLE.has(outcome.reason)&&!(outcome.reason==="queue-timeout"&&extended()))return fallBack(`${outcome.reason}${outcome.detail===""?"":` ${outcome.detail}`}`);
+-   if(remaining()<=retry)return fallBack(`${outcome.reason}${outcome.detail===""?"":` ${outcome.detail}`}`);
+-   void say();
++   if(aborted()||outcome.reason==="cancelled"&&!lost.signal.aborted)return cancelled;
++   if(doubted!==undefined)return doubt(doubted);
++   const why=`${outcome.reason}${outcome.detail===""?"":` ${outcome.detail}`}`;
++   if(!RETRYABLE.has(outcome.reason)&&!(outcome.reason==="queue-timeout"&&window()>claim)||remaining()<=retry)return fallBack(why);
++   const next=await judge();
++   if(aborted())return cancelled;
++   if("none" in next)return doubt(next.none);
++   evidence=next;claimed=false;
++   if(remaining()<=retry)return fallBack(why);
++   say();
+    await sleep(retry,ports.signal);
+   }
+- }finally{queueStop.abort();}
++ }finally{stop.abort();}
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
+@@ -17,11 +17,11 @@
+ import {remoteExecutionOriginV1} from "../🌡️load/🟦️.ts";
+ import {bumpOffloadCountersV1,offloadCountersDirectoryV1} from "./📊️counters/🟦️.ts";
+ import {countOffloadMemoisedV1,planOffloadMemoisedV1,recallOffloadVerdictV1} from "./🧠️verdicts/🟦️.ts";
+-import {awaitBeyondHostV1,type BeyondHostWaitCauseV1} from "./🚛️beyond-host/🟦️.ts";
+-export {expectedLocalWaitMillisecondsV1} from "./🚛️beyond-host/🟦️.ts";
++import {awaitBeyondHostV1,unitWaitEvidenceV1,type BeyondHostWaitCauseV1} from "./🚛️beyond-host/🟦️.ts";
++export {expectedLocalWaitMillisecondsV1,unitWaitEvidenceV1,type UnitWaitDoubtV1,type UnitWaitEvidenceV1} from "./🚛️beyond-host/🟦️.ts";
+ import {unitNativeFinalCostKeyV1,unitNativeRemoteCostKeyV1,unitPeakKeyV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
+ import {readRemoteFinalCostV1,recordRemoteFinalCostV1} from "./⏱️remote-cost/🟦️.ts";
+-import {eligibleFleetWorkersV1,workspaceRootFromV1,fleetQueueV1,fleetWorkersV1,offloadDeclaredThreadsV1,offloadOverheadSampleV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitCostV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
++import {eligibleFleetWorkersV1,workspaceRootFromV1,fleetWorkersV1,offloadDeclaredThreadsV1,offloadOverheadSampleV1,readOffloadMemoV1,readUnitCostV1,readUnitExpenseV1,readUnitPeakV1,readOffloadOverheadV1,writeOffloadMemoV1,writeOffloadOverheadV1,writeUnitCostV1,writeUnitPeakV1} from "./🚦️admission/🟦️.ts";
+ import type {FleetQueueWaitV1,FleetWorkerV1} from "./🚦️admission/🟦️.ts";
+ import {offloadLinkerIdentityV1,offloadSdkIdentityV1,offloadSysrootV1,rustcVersionTextV1} from "./🧰️toolchain/🟦️.ts";
+ import {COMMAND_POLICY_V1,commandProgramV1,commandTextsV1,commandToolPeakMegabytesV1,commandToolPropertyV1,commandToolSourceV1} from "./🧰️command/📐️policy/🟦️.ts";
+@@ -221,15 +221,20 @@
+ export async function offloadRustcUnitV1(input:Readonly<{args:readonly string[];environment:Environment;cwd:string;recorded?:readonly string[];root:string;lane?:string;crate:string;key:string;compiler:readonly string[];digest?:(path:string)=>string|null;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;acceptOutputs?:(names:readonly string[],stdout:string,stderr:string)=>boolean;ports?:OffloadPortsV1;peakMegabytes?:number;queue?:boolean;beyondHost?:Readonly<{report:(text:string)=>void;cause:BeyondHostWaitCauseV1;localWaitMilliseconds?:()=>number|undefined|Promise<number|undefined>}>}>):Promise<OffloadOutcomeV1>{
+  const beyond=input.beyondHost;
+  if(beyond===undefined)return offloadRustcAttemptV1(input);
+- return awaitBeyondHostV1<OffloadOutcomeV1>({crate:input.crate,...input.signal?{signal:input.signal}:{},report:beyond.report,cause:beyond.cause,...beyond.localWaitMilliseconds===undefined?{}:{localWaitMilliseconds:beyond.localWaitMilliseconds},attempt:async remaining=>{
++ let required:readonly Readonly<{name:string;value:string}>[]=[];
++ return awaitBeyondHostV1<OffloadOutcomeV1>({crate:input.crate,...input.signal?{signal:input.signal}:{},report:beyond.report,cause:beyond.cause,...beyond.localWaitMilliseconds===undefined?{}:{localWaitMilliseconds:beyond.localWaitMilliseconds},evidence:async here=>{
++  const fleet=input.ports?.workers??(input.ports?.endpoint!==undefined?undefined:await fleetWorkersV1(input.environment,input.root));
++  return unitWaitEvidenceV1({...fleet===undefined?{}:{fleet},fits:worker=>eligibleFleetWorkersV1({own:fleet!.own,workers:[worker]},required).eligible>0,queueMinimumSamples:OFFLOAD_POLICY_V1.timeouts.queueSaturatedMinimumSamples,overheadMilliseconds:readOffloadOverheadV1(input.root),localWaitMilliseconds:here,holdable:beyond.cause!=="host-limit"});
++ },attempt:async(remaining,watch)=>{
+   const own=new AbortController(),forward=()=>own.abort();let unclaimed=false;
+-  const timer=setTimeout(()=>{unclaimed=true;own.abort();},remaining);
++  const giveUp=()=>{unclaimed=true;own.abort();},timer=setTimeout(giveUp,remaining);
++  watch.lost.addEventListener("abort",giveUp,{once:true});
+   if(input.signal?.aborted===true)own.abort();else input.signal?.addEventListener("abort",forward,{once:true});
+   try{
+-   const outcome=await offloadRustcAttemptV1({...input,signal:own.signal,queue:true,queueMilliseconds:remaining,onStage:stage=>{if(stage==="EXECUTING")clearTimeout(timer);input.onStage?.(stage);}});
++   const outcome=await offloadRustcAttemptV1({...input,signal:own.signal,queue:true,queueMilliseconds:remaining,onPlatform:properties=>{required=properties;},onStage:stage=>{if(stage==="EXECUTING"){clearTimeout(timer);watch.lost.removeEventListener("abort",giveUp);watch.claimed();}input.onStage?.(stage);}});
+    return unclaimed&&outcome.kind==="local"&&outcome.reason==="cancelled"?{kind:"local" as const,reason:"queue-timeout" as const,detail:"unclaimed"}:outcome;
+-  }finally{clearTimeout(timer);input.signal?.removeEventListener("abort",forward);}
+- },queue:signal=>fleetQueueV1(input.environment,{signal})});
++  }finally{clearTimeout(timer);watch.lost.removeEventListener("abort",giveUp);input.signal?.removeEventListener("abort",forward);}
++ }});
+ }
+ 
+ /** 🩹️ The workers this machine found unhealthy lately (their compiler could not be run: exit 126 or 127), remembered for `unhealthyMilliseconds` so that no unit of this machine is offered to them meanwhile. */
+@@ -247,7 +252,7 @@
+ }
+ 
+ /** 🔁️ One offload of a rustc unit with its second chances: an infrastructure failure that is no verdict about the unit (the worker was restarted or lost the operation, the compiler was killed from outside, the shell could not run it) and a failed pin are offered to another worker (the failed one is named in `semio-avoid`, a worker whose shell could not run the compiler is remembered as unhealthy) for at most `maximumRounds` rounds in all, and only then does the unit compile here with the reason of its last round. */
+-async function offloadRustcAttemptV1(input:Parameters<typeof offloadRustcUnitV1>[0]&Readonly<{queueMilliseconds?:number}>):Promise<OffloadOutcomeV1>{
++async function offloadRustcAttemptV1(input:Parameters<typeof offloadRustcUnitV1>[0]&Readonly<{queueMilliseconds?:number;onPlatform?:(required:readonly Readonly<{name:string;value:string}>[])=>void}>):Promise<OffloadOutcomeV1>{
+  const avoid=new Set<string>(unhealthyWorkersV1(input.root));let environment=input.environment;
+  for(let round=1;;round++){
+   const last=round>=OFFLOAD_RETRY_V1.maximumRounds,state:{next?:Readonly<{worker?:string;cause:string;unhealthy:boolean;unpin:boolean}>}={};
+@@ -271,7 +276,7 @@
+ }
+ 
+ /** 🚀️ One attempt of {@link offloadRustcUnitV1} (`queueMilliseconds` overrides how long the unit may queue, `avoid` names the workers it is not offered to, `defer` may take an outcome back before it is counted so that the next round can try again). */
+-async function offloadRustcAttemptOnceV1(input:Parameters<typeof offloadRustcUnitV1>[0]&Readonly<{queueMilliseconds?:number;avoid?:readonly string[];defer?:(given:OffloadOutcomeV1)=>boolean}>):Promise<OffloadOutcomeV1>{
++async function offloadRustcAttemptOnceV1(input:Parameters<typeof offloadRustcUnitV1>[0]&Readonly<{queueMilliseconds?:number;onPlatform?:(required:readonly Readonly<{name:string;value:string}>[])=>void;avoid?:readonly string[];defer?:(given:OffloadOutcomeV1)=>boolean}>):Promise<OffloadOutcomeV1>{
+  const {environment,cwd,ports}=input,pin=offloadPinV1(environment),queue=input.queue===true||pin!==undefined,{marks,bytes,started,local,settle}=offloadRecorderV1({root:input.root,...input.lane?{lane:input.lane}:{},crate:input.crate,key:input.key,environment,...input.defer===undefined?{}:{defer:input.defer}});
+  let installed=false;
+  try{
+@@ -299,6 +304,7 @@
+    if(linked&&linker===undefined)return {outcome:local("not-portable","the linkers of this compiler are unknown")};
+    const profile=unitProfileKeyV1(input.args),evidence=unitPeakKeyV1(input.crate,profile),learned=readUnitPeakV1(input.root,evidence,offloadDeclaredThreadsV1(linked)),peak=input.peakMegabytes??readUnitExpenseV1(input.root,input.crate,types,plan.target,profile).peak,platform=offloadPlatformV1(remoteExecutionHostPropertiesV1(),toolchain,plan.target,(workspace===undefined?undefined:remoteExecutionOriginV1(workspace,environment)),peak,{queue,...pin===undefined?{}:{pin},...input.avoid===undefined||input.avoid.length===0?{}:{avoid:input.avoid},...sdk===undefined?{}:{sdk},...linker===undefined?{}:{linker}});
+    const fleet=ports?.workers??(ports?.endpoint!==undefined?undefined:await fleetWorkersV1(environment,input.root));
++   input.onPlatform?.(remoteExecutionMatchPropertiesV1(platform));
+    if(fleet!==undefined){const fit=eligibleFleetWorkersV1(fleet,remoteExecutionMatchPropertiesV1(platform));if(fit.eligible===0)return {outcome:local("no-compatible-worker",`none of ${fit.total} workers advertises ${fit.unmet.length>0?fit.unmet.join(", "):"all of it together"}`)};}
+    const waitMs=input.queueMilliseconds??(pin!==undefined?policy.timeouts.pinQueueMilliseconds:queue?offloadQueueWaitMillisecondsV1(fleet?.queueWait):0);
+    marks.push(Date.now());
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+@@ -762,7 +762,7 @@
+         "beyondHost": {
+           "type": "object",
+           "additionalProperties": false,
+-          "description": "A unit beyond the host of its requester (known to need more memory than a machine of the requester's class carries, see `unitBeyondHostV1`) is offered to the fleet first, but never waits passively for it: if no worker claims the action (its execution has not started) within the claim window, or no worker can take it at all, it falls back to a local attempt under the memory warden that runs alone on the host (`beyond-host-local`). The claim window is `claimMilliseconds` while the local machine can run the unit at once, and, once a fleet worker is known to exist but is busy, as long as the expected local wait (`localDrainMilliseconds` while the free memory of this machine is short of the unit, else none) up to `claimMaximumMilliseconds`: a worker that may take the unit is not abandoned for a local wait that is longer than the fleet's. It reports its wait every `progressMilliseconds`, in English and German, retries a busy or unreachable fleet after `retryMilliseconds` within the claim deadline and honours cancellation. A requester that is itself a large host compiles it locally.",
++          "description": "A unit beyond the host of its requester (known to need more memory than a machine of the requester's class carries, see `unitBeyondHostV1`, or above the budget of one compile unit) waits for another machine only on evidence (`unitWaitEvidenceV1`): a fresh roster names a reachable worker that takes and fits it, and its expected start (measured queue wait plus round trip) is sooner than this machine could start it. Unknown is no reason to wait: without evidence, or as soon as it disappears while no worker has started the unit, it compiles here alone under the memory warden (`beyond-host-local`). With evidence the wait lasts the expected start plus `claimMilliseconds`, never longer than the local wait (`localDrainMilliseconds` while the free memory is short of the unit) nor `claimMaximumMilliseconds`. The evidence is judged again every `progressMilliseconds` and before every new offer (`retryMilliseconds`).",
+           "required": ["claimMilliseconds", "claimMaximumMilliseconds", "localDrainMilliseconds", "progressMilliseconds", "retryMilliseconds"],
+           "properties": {
+             "claimMilliseconds": {"type": "integer", "minimum": 1, "maximum": 60000},
+@@ -1517,12 +1517,16 @@
+       "reason.fleet-idle": "a free compile slot here does not keep a unit that is worth a round trip from an idle machine of the fleet: it goes there",
+       "reason.unmeasured": "its local cost is not measured yet, so it compiles here first",
+       "reason.final-wait": "it is expensive but no other machine had the memory for it in time",
+-      "reason.beyond-host-local": "it is beyond the memory a compile unit may use on this machine and no larger machine claimed it in time, so it compiles here alone",
+-      "beyondHost.waiting": "Unit {crate} needs more memory than this machine carries and waits for a larger one: {queued} waiting in the queue, running on {holders}, typically {typical} s, {remaining} s left until it compiles here instead.",
+-      "beyondHost.fallback": "Unit {crate} needs more memory than this machine carries and no larger machine claimed it within {seconds} s ({reason}): it compiles here alone under the memory warden.",
+-      "beyondHost.waitingBudget": "Unit {crate} is above the memory budget of one compile unit on this machine, which does carry it, and waits for a larger machine first: {queued} waiting in the queue, running on {holders}, typically {typical} s, {remaining} s left until it compiles here instead (alone, as soon as the memory is free).",
++      "reason.beyond-host-local": "it is beyond the memory a compile unit may use on this machine and no other machine is expected to start it sooner, so it compiles here alone",
++      "beyondHost.noEvidence.no-fleet": "Unit {crate}: no scheduler answers, so there is nothing to wait for; it compiles here alone, as soon as the memory is free.",
++      "beyondHost.noEvidence.no-machine": "Unit {crate}: no reachable machine takes this unit and fits it, so there is nothing to wait for; it compiles here alone, as soon as the memory is free.",
++      "beyondHost.noEvidence.wait-unknown": "Unit {crate}: the machines that fit it are busy and no wait time is measured, so it does not wait for them; it compiles here alone, as soon as the memory is free.",
++      "beyondHost.noEvidence.not-sooner": "Unit {crate}: no machine that fits it is expected to start it sooner than this one, so it compiles here alone, as soon as the memory is free.",
++      "beyondHost.waiting": "Unit {crate} needs more memory than this machine carries and waits for a larger one: {machine} takes it and is expected to start it within {expected} s; {remaining} s left until it compiles here instead.",
++      "beyondHost.fallback": "Unit {crate} needs more memory than this machine carries and no larger machine claimed it within {seconds} s ({reason}): it compiles here alone under the memory warden.",
++      "beyondHost.waitingBudget": "Unit {crate} is above the memory budget of one compile unit on this machine, which does carry it, and waits for a larger machine: {machine} takes it and is expected to start it within {expected} s, sooner than the {here} s until this machine could; {remaining} s left until it compiles here instead (alone, as soon as the memory is free).",
+       "beyondHost.fallbackBudget": "Unit {crate} is above the memory budget of one compile unit on this machine, which does carry it, and no larger machine claimed it within {seconds} s ({reason}): it compiles here alone under the memory warden as soon as the running work has drained and the memory is free, never refused for memory that is only not free now.",
+-      "beyondHost.waitingAdmission": "Unit {crate} is waiting for local compiler admission. Fleet queue has {queued} waiting, active workers {holders}, and a typical wait of {typical} s. The offer has {remaining} s left.",
++      "beyondHost.waitingAdmission": "Unit {crate} is waiting for local compiler admission. {machine} takes it and is expected to start it within {expected} s, sooner than the {here} s here. The offer has {remaining} s left.",
+       "beyondHost.fallbackAdmission": "Unit {crate} is waiting for local compiler admission. Fleet assigned no worker in {seconds} s ({reason}). A local retry still requires capacity.",
+       "beyondHost.alone": "Unit {crate} compiles here alone: every compile slot of this machine is held for it until it is done, under the memory warden.",
+       "reason.pin-failed": "the pinned machine could not take or finish it"
+@@ -1584,12 +1588,16 @@
+       "reason.fleet-idle": "ein freier Compile-Slot hier haelt eine Einheit, die einen Hin und Zurueck wert ist, nicht von einer freien Maschine der Flotte ab: sie geht dorthin",
+       "reason.unmeasured": "ihre lokalen Kosten sind noch nicht gemessen, daher wird sie zuerst hier kompiliert",
+       "reason.final-wait": "sie ist teuer, aber keine andere Maschine hatte rechtzeitig den Speicher dafür",
+-      "reason.beyond-host-local": "sie liegt über dem Speicher, den eine Kompiliereinheit auf dieser Maschine nutzen darf, und keine größere Maschine hat sie rechtzeitig übernommen, daher wird sie hier allein gebaut",
+-      "beyondHost.waiting": "Einheit {crate} braucht mehr Speicher als diese Maschine hat und wartet auf eine größere: {queued} in der Warteschlange, es laufen {holders}, üblich {typical} s, noch {remaining} s, dann wird sie hier gebaut.",
++      "reason.beyond-host-local": "sie liegt über dem Speicher, den eine Kompiliereinheit auf dieser Maschine nutzen darf, und keine andere Maschine beginnt sie voraussichtlich früher, daher wird sie hier allein gebaut",
++      "beyondHost.noEvidence.no-fleet": "Einheit {crate}: kein Scheduler antwortet, es gibt nichts zu warten; sie wird hier allein gebaut, sobald der Speicher frei ist.",
++      "beyondHost.noEvidence.no-machine": "Einheit {crate}: keine erreichbare Maschine nimmt diese Einheit und kann sie tragen, es gibt nichts zu warten; sie wird hier allein gebaut, sobald der Speicher frei ist.",
++      "beyondHost.noEvidence.wait-unknown": "Einheit {crate}: die passenden Maschinen sind belegt und keine Wartezeit ist gemessen, sie wartet nicht auf sie; sie wird hier allein gebaut, sobald der Speicher frei ist.",
++      "beyondHost.noEvidence.not-sooner": "Einheit {crate}: keine passende Maschine beginnt voraussichtlich früher als diese; sie wird hier allein gebaut, sobald der Speicher frei ist.",
++      "beyondHost.waiting": "Einheit {crate} braucht mehr Speicher als diese Maschine hat und wartet auf eine größere: {machine} nimmt sie und beginnt voraussichtlich innerhalb von {expected} s; noch {remaining} s, dann wird sie hier gebaut.",
+       "beyondHost.fallback": "Einheit {crate} braucht mehr Speicher als diese Maschine hat und keine größere Maschine hat sie innerhalb von {seconds} s übernommen ({reason}): sie wird hier allein unter dem Speicherwächter gebaut.",
+-      "beyondHost.waitingBudget": "Einheit {crate} liegt über dem Speicherbudget einer Kompiliereinheit dieser Maschine, die sie aber trägt, und wartet zuerst auf eine größere: {queued} in der Warteschlange, es laufen {holders}, üblich {typical} s, noch {remaining} s, dann wird sie hier gebaut (allein, sobald der Speicher frei ist).",
++      "beyondHost.waitingBudget": "Einheit {crate} liegt über dem Speicherbudget einer Kompiliereinheit dieser Maschine, die sie aber trägt, und wartet auf eine größere: {machine} nimmt sie und beginnt voraussichtlich innerhalb von {expected} s, früher als diese Maschine in {here} s; noch {remaining} s, dann wird sie hier gebaut (allein, sobald der Speicher frei ist).",
+       "beyondHost.fallbackBudget": "Einheit {crate} liegt über dem Speicherbudget einer Kompiliereinheit dieser Maschine, die sie aber trägt, und keine größere Maschine hat sie innerhalb von {seconds} s übernommen ({reason}): sie wird hier allein unter dem Speicherwächter gebaut, sobald die laufende Arbeit abgeflossen und der Speicher frei ist, nie abgelehnt wegen Speicher, der nur jetzt nicht frei ist.",
+-      "beyondHost.waitingAdmission": "Einheit {crate} wartet auf die lokale Compiler-Zulassung. In der Flottenwarteschlange warten {queued}, aktive Worker sind {holders}, typische Wartezeit {typical} s. Das Angebot läuft noch {remaining} s.",
++      "beyondHost.waitingAdmission": "Einheit {crate} wartet auf die lokale Compiler-Zulassung. {machine} nimmt sie und beginnt voraussichtlich innerhalb von {expected} s, früher als hier in {here} s. Das Angebot läuft noch {remaining} s.",
+       "beyondHost.fallbackAdmission": "Einheit {crate} wartet auf die lokale Compiler-Zulassung. Die Flotte hat innerhalb von {seconds} s keinen Worker zugeteilt ({reason}). Ein lokaler Wiederholungsversuch benötigt weiterhin Kapazität.",
+       "beyondHost.alone": "Einheit {crate} wird hier allein gebaut: jeder Kompilierplatz dieser Maschine ist für sie belegt, bis sie fertig ist, unter dem Speicherwächter.",
+       "reason.pin-failed": "die festgelegte Maschine konnte sie nicht annehmen oder nicht beenden"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🟦️.ts
+@@ -1,4 +1,4 @@
+-/** 🚛️ Contract: a unit beyond the host of its requester waits at most the schema's claim deadline (seconds) for a larger machine to claim it, reports its wait in English and German, honours cancellation and then answers `beyond-host-local` so the caller compiles it alone under the memory warden; it never waits passively for a machine that does not take it.
++/** 🚛️ Contract: a unit beyond the host of its requester waits at most the schema's claim deadline (seconds) for a larger machine to claim it, reports its wait in English and German, honours cancellation and then answers `beyond-host-local` so the caller compiles it alone under the memory warden; it never waits passively for a machine that does not take it, and it waits only on evidence that a named machine starts it sooner.
+  * @see ../🟦️.ts */
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+@@ -6,12 +6,14 @@
+ import headroomSchema from "./headroom.schema.json";
+ import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {OFFLOAD_POLICY_V1,offloadTextV1} from "../../📐️policy/🟦️.ts";
+-import {awaitBeyondHostV1,expectedLocalWaitMillisecondsV1,type BeyondHostAttemptV1,type BeyondHostWaitCauseV1} from "../🟦️.ts";
++import {awaitBeyondHostV1,expectedLocalWaitMillisecondsV1,unitWaitEvidenceV1,type BeyondHostAttemptV1,type BeyondHostWaitCauseV1,type UnitWaitEvidenceV1} from "../🟦️.ts";
++import table from "./🧾️evidence.json";
+ import cases from "./🔣️.json";
+ 
+ type Row=Readonly<{kind:"done"}>|Readonly<{kind:"local";reason:never;detail:string}>;
+ const clock=()=>{let at=0;return{now:()=>at,sleep:async(milliseconds:number)=>{at+=milliseconds;},advance:(milliseconds:number)=>{at+=milliseconds;}};};
+ const local=(reason:string,detail=""):Row=>({kind:"local",reason:reason as never,detail});
++const known=():UnitWaitEvidenceV1=>({machine:"g1-server",expectedMilliseconds:0});
+ 
+ test("the declared claim deadline is seconds, never an hour, with a progress line well inside it",()=>{
+  expect(OFFLOAD_POLICY_V1.beyondHost).toEqual({claimMilliseconds:20000,claimMaximumMilliseconds:1800000,localDrainMilliseconds:600000,progressMilliseconds:5000,retryMilliseconds:2000});
+@@ -20,29 +22,29 @@
+ 
+ test("a busy fleet is waited for and the unit runs there when a machine takes it: no refusal, no local answer",async()=>{
+  const time=clock();let tries=0;const lines:string[]=[];
+- const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"semio_hub_cad_component",now:time.now,sleep:time.sleep,attempt:async()=>++tries<3?local("no-idle-machine"):{kind:"done"},queue:async()=>({queued:2,holders:["g1-server"],typicalSeconds:90}),report:text=>lines.push(text)});
++ const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"semio_hub_cad_component",now:time.now,sleep:time.sleep,attempt:async()=>++tries<3?local("no-idle-machine"):{kind:"done"},evidence:()=>({machine:"g1-server",expectedMilliseconds:90000}),report:text=>lines.push(text)});
+  expect(answer).toEqual({kind:"done"});
+  expect(tries).toBe(3);
+  expect(lines.length).toBeGreaterThan(0);
+- for(const line of lines){const [en,de]=line.split("\n");expect(en).toContain("larger one");expect(de).toContain("größere");expect(en).toContain("2 waiting");expect(en).toContain("g1-server");expect(en).toContain("90 s");}
++ for(const line of lines){const [en,de]=line.split("\n");expect(en).toContain("larger one");expect(de).toContain("größere");expect(en).toContain("g1-server");expect(en).toContain("90 s");expect(de).toContain("g1-server");expect(de).toContain("90 s");expect(line).not.toContain("?");}
+ });
+ 
+ test("the wait ends at the claim deadline with the local fallback, announced in English and German",async()=>{
+  const time=clock();const lines:string[]=[];let tries=0;
+- const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:time.now,sleep:time.sleep,claimMilliseconds:6000,retryMilliseconds:2000,attempt:async()=>{tries++;return local("infrastructure","scheduler away");},queue:async()=>undefined,report:text=>lines.push(text)});
++ const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:time.now,sleep:time.sleep,claimMilliseconds:6000,retryMilliseconds:2000,attempt:async()=>{tries++;return local("infrastructure","scheduler away");},evidence:known,report:text=>lines.push(text)});
+  expect(answer).toMatchObject({kind:"local",reason:"beyond-host-local"});
+  expect(tries).toBeGreaterThanOrEqual(2);
+  expect(time.now()).toBeLessThanOrEqual(6000);
+  const last=lines.at(-1)!.split("\n");
+  expect(last[0]).toContain("compiles here alone");expect(last[1]).toContain("allein");
+- const unclaimed=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:time.now,sleep:time.sleep,claimMilliseconds:6000,attempt:async()=>local("queue-timeout"),queue:async()=>undefined,report:()=>undefined});
++ const unclaimed=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:time.now,sleep:time.sleep,claimMilliseconds:6000,attempt:async()=>local("queue-timeout"),evidence:known,report:()=>undefined});
+  expect(unclaimed).toMatchObject({reason:"beyond-host-local"});
+ });
+ 
+ test("a reason no larger machine can fix falls back at once instead of waiting",async()=>{
+  for(const reason of ["no-compatible-worker","remote-failed-local-redo","incomplete-inputs","not-portable","pin-failed","no-credential"]){
+   let tries=0;
+-  const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",attempt:async()=>{tries++;return local(reason,"x");},queue:async()=>undefined,report:()=>undefined});
++  const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",attempt:async()=>{tries++;return local(reason,"x");},evidence:known,report:()=>undefined});
+   expect(answer,reason).toMatchObject({kind:"local",reason:"beyond-host-local"});
+   expect(tries,reason).toBe(1);
+  }
+@@ -50,7 +52,7 @@
+ 
+ test("a machine that accepts the connection but never takes the action costs the claim deadline, not an hour",async()=>{
+  const started=Date.now();let tries=0;
+- const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",claimMilliseconds:300,retryMilliseconds:20,progressMilliseconds:50,attempt:async(remaining)=>{tries++;await new Promise(done=>setTimeout(done,remaining));return local("queue-timeout","unclaimed");},queue:async()=>undefined,report:()=>undefined});
++ const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",claimMilliseconds:300,retryMilliseconds:20,progressMilliseconds:50,attempt:async(remaining)=>{tries++;await new Promise(done=>setTimeout(done,remaining));return local("queue-timeout","unclaimed");},evidence:known,report:()=>undefined});
+  expect(answer).toMatchObject({kind:"local",reason:"beyond-host-local"});
+  expect(tries).toBe(1);
+  expect(Date.now()-started).toBeLessThan(3000);
+@@ -58,38 +60,37 @@
+ 
+ test("cancellation ends the wait at once as cancelled, before and during an attempt",async()=>{
+  const before=new AbortController();before.abort();let tries=0;
+- expect(await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",signal:before.signal,attempt:async()=>{tries++;return{kind:"done"};},queue:async()=>undefined,report:()=>undefined})).toEqual({kind:"local",reason:"cancelled",detail:""});
++ expect(await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",signal:before.signal,attempt:async()=>{tries++;return{kind:"done"};},evidence:known,report:()=>undefined})).toEqual({kind:"local",reason:"cancelled",detail:""});
+  expect(tries).toBe(0);
+  const during=new AbortController();
+- const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",signal:during.signal,attempt:async()=>{during.abort();return local("cancelled");},queue:async()=>undefined,report:()=>undefined});
++ const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",signal:during.signal,attempt:async()=>{during.abort();return local("cancelled");},evidence:known,report:()=>undefined});
+  expect(answer).toEqual({kind:"local",reason:"cancelled",detail:""});
+ });
+ 
+-test("progress is reported while an attempt waits in the queue, every progress interval",async()=>{
++test("progress is reported while an attempt waits for the named machine, every progress interval",async()=>{
+  const lines:string[]=[];
+- const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",progressMilliseconds:10,attempt:async()=>{await new Promise(done=>setTimeout(done,75));return{kind:"done"};},queue:async()=>({queued:1,holders:[],typicalSeconds:5}),report:text=>lines.push(text)});
++ const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",progressMilliseconds:10,attempt:async()=>{await new Promise(done=>setTimeout(done,75));return{kind:"done"};},evidence:known,report:text=>lines.push(text)});
+  expect(answer).toEqual({kind:"done"});
+  expect(lines.length).toBeGreaterThanOrEqual(3);
+  expect(lines[0]!.split("\n").length).toBe(2);
+  expect(offloadTextV1("en","beyondHost.fallback",{crate:"c",reason:"r",seconds:20})).toContain("compiles here alone");
+ });
+ 
+-test("a worker that is known to exist but busy is waited for as long as the unit would wait here for its memory, never longer than the maximum, and a unit that can run here at once falls back after the plain claim",async()=>{
++test("a busy machine is waited for no longer than this machine would wait for its own memory, and a unit that can run here at once does not wait at all",async()=>{
+  const time=clock();let tries=0;const lines:string[]=[];
+- const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"semio_hub_note_component",now:time.now,sleep:time.sleep,localWaitMilliseconds:()=>600000,attempt:async remaining=>{tries++;time.advance(remaining);return local("queue-timeout","unclaimed");},queue:async()=>({queued:1,holders:["g1-m15","g1-m10"]}),report:text=>lines.push(text)});
++ const evidence=(here:number|undefined):UnitWaitEvidenceV1=>here?{machine:"g1-m15",expectedMilliseconds:590000,hereMilliseconds:here}:{none:"not-sooner"};
++ const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"semio_hub_note_component",now:time.now,sleep:time.sleep,localWaitMilliseconds:()=>600000,evidence,attempt:async remaining=>{tries++;time.advance(remaining);return local("queue-timeout","unclaimed");},report:text=>lines.push(text)});
+  expect(answer).toMatchObject({kind:"local",reason:"beyond-host-local"});
+- expect(time.now()).toBeGreaterThan(OFFLOAD_POLICY_V1.beyondHost.claimMilliseconds);
+- expect(time.now()).toBeLessThanOrEqual(600000+OFFLOAD_POLICY_V1.beyondHost.retryMilliseconds);
+- expect(tries).toBeGreaterThanOrEqual(2);
++ expect(time.now()).toBe(600000);expect(tries).toBe(1);
+  const quick=clock();let first=0;
+- const plain=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:quick.now,sleep:quick.sleep,localWaitMilliseconds:()=>0,attempt:async remaining=>{first++;quick.advance(remaining);return local("queue-timeout","unclaimed");},queue:async()=>undefined,report:()=>undefined});
+- expect(plain).toMatchObject({reason:"beyond-host-local"});expect(first).toBe(1);expect(quick.now()).toBe(OFFLOAD_POLICY_V1.beyondHost.claimMilliseconds);
++ const plain=await awaitBeyondHostV1<Row>({cause:"unit-budget",crate:"c",now:quick.now,sleep:quick.sleep,localWaitMilliseconds:()=>0,evidence,attempt:async()=>{first++;return{kind:"done"};},report:text=>lines.push(text)});
++ expect(plain).toMatchObject({reason:"beyond-host-local",detail:"not-sooner"});expect(first).toBe(0);expect(quick.now()).toBe(0);
+ });
+ 
+ test("the wait and fallback name the recorded admission condition in both languages",async()=>{
+  for(const row of cases.claimMessages){
+   const time=clock(),lines:string[]=[];
+-  const answer=await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,cause:row.cause as BeyondHostWaitCauseV1,claimMilliseconds:4000,retryMilliseconds:2000,attempt:async()=>local("infrastructure"),queue:async()=>undefined,report:text=>lines.push(text)});
++  const answer=await awaitBeyondHostV1<Row>({crate:"c",now:time.now,sleep:time.sleep,cause:row.cause as BeyondHostWaitCauseV1,claimMilliseconds:4000,retryMilliseconds:2000,attempt:async()=>local("infrastructure"),evidence:known,report:text=>lines.push(text)});
+   expect(answer).toMatchObject({kind:"local",reason:"beyond-host-local"});
+   expect(lines).toHaveLength(2);
+   for(const [index,line] of lines.entries()){
+@@ -97,26 +98,21 @@
+    expect(en,row.cause).toContain(row.english);
+    expect(de,row.cause).toContain(row.german);
+    const key="beyondHost."+(index===0?"waiting":"fallback")+row.suffix;
+-   expect(en,row.cause).toBe(offloadTextV1("en",key,index===0?{crate:"c",queued:"?",holders:"?",typical:"?",remaining:2}:{crate:"c",seconds:2,reason:"infrastructure"}));
++   expect(en,row.cause).toBe(offloadTextV1("en",key,index===0?{crate:"c",machine:"g1-server",expected:0,here:"-",remaining:4}:{crate:"c",seconds:2,reason:"infrastructure"}));
+   }
+  }
+ });
+ 
+-test("slow Fleet status stays single-flight and cannot delay or outlive placement",async()=>{
+- const time=clock(),lines:string[]=[];
+- const observation=Promise.withResolvers<{queued:number}>();
+- let attempts=0,reads=0,signal:AbortSignal|undefined;
++test("a slow judgement stays single-flight and cannot delay or outlive placement",async()=>{
++ const lines:string[]=[],pending=Promise.withResolvers<UnitWaitEvidenceV1>();let judgements=0,attempts=0;
+  const answer=await awaitBeyondHostV1<Row>({
+-  cause:"parent-admission",crate:"c",now:time.now,sleep:time.sleep,
+-  attempt:async()=>++attempts<cases.slowStatus.attempts?local("no-idle-machine"):{kind:"done"},
+-  queue:poll=>{reads++;signal=poll;return observation.promise;},report:text=>lines.push(text),
++  cause:"parent-admission",crate:"c",progressMilliseconds:5,
++  evidence:()=>++judgements===1?known():pending.promise,
++  attempt:async()=>{attempts++;await new Promise(done=>setTimeout(done,40));return{kind:"done"};},report:text=>lines.push(text),
+  });
+- expect(answer).toEqual({kind:"done"});
+- expect(attempts).toBe(cases.slowStatus.attempts);
+- expect(reads).toBe(cases.slowStatus.statusReads);
+- expect(signal?.aborted).toBe(cases.slowStatus.cancelledAtSettlement);
+- observation.resolve({queued:4});
+- await Promise.resolve();
++ expect(answer).toEqual({kind:"done"});expect(attempts).toBe(1);expect(judgements).toBe(2);
++ pending.resolve({none:"no-fleet"});
++ await Promise.resolve();await Promise.resolve();
+  expect(lines).toHaveLength(cases.slowStatus.lateReports);
+ });
+ 
+@@ -129,7 +125,7 @@
+  expect(cases.retryMilliseconds).toBe(OFFLOAD_POLICY_V1.beyondHost.retryMilliseconds);
+  for(const row of cases.cases){
+   const time=clock();let tries=0;const controller=new AbortController(),extra=row as {localWaitMilliseconds?:number};
+-  const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:time.now,sleep:time.sleep,signal:controller.signal,...extra.localWaitMilliseconds===undefined?{}:{localWaitMilliseconds:()=>extra.localWaitMilliseconds},attempt:async()=>{const step=row.repeat===true?row.attempts[0]!:row.attempts[Math.min(tries,row.attempts.length-1)]!;tries++;if(step==="cancelled")controller.abort();return step==="done"?{kind:"done"}:local(step);},queue:async()=>undefined,report:()=>undefined});
++  const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:time.now,sleep:time.sleep,signal:controller.signal,...extra.localWaitMilliseconds===undefined?{}:{localWaitMilliseconds:()=>extra.localWaitMilliseconds},attempt:async()=>{const step=row.repeat===true?row.attempts[0]!:row.attempts[Math.min(tries,row.attempts.length-1)]!;tries++;if(step==="cancelled")controller.abort();return step==="done"?{kind:"done"}:local(step);},evidence:(here:number|undefined):UnitWaitEvidenceV1=>extra.localWaitMilliseconds===undefined?known():{machine:"m",expectedMilliseconds:extra.localWaitMilliseconds,hereMilliseconds:here!},report:()=>undefined});
+   expect(answer.kind==="done"?"done":answer.reason,row.name).toBe(row.result);
+   if("tries" in row)expect(tries,row.name).toBe((row.tries) as never);
+   if("minimumTries" in row)expect(tries,row.name).toBeGreaterThanOrEqual(row.minimumTries as number);
+@@ -143,22 +139,63 @@
+  try{for(const row of headroom){const oracle=db.query("SELECT CASE WHEN ?1=1 OR ?2=0 THEN 600000 ELSE 0 END AS result").get(row.brokerWait===null?null:Number(row.brokerWait),Number(row.physicalEnough)) as {result:number};expect(oracle.result).toBe(row.expected);expect(expectedLocalWaitMillisecondsV1({peakMegabytes:6144,availableBytes:row.physicalEnough?9663676416:5976850432,totalBytes:17179869184,marginBasisPoints:1500,drainMilliseconds:600000,brokerWait:row.brokerWait??undefined})).toBe(row.expected);}}finally{db.close();}
+ });
+ 
+-test("asynchronous broker wait is refreshed after a claim timeout and ends when headroom returns",async()=>{
++test("asynchronous broker wait is refreshed after a claim timeout and ends the wait when headroom returns",async()=>{
+  const time=clock();let tries=0,probes=0;
+- const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:time.now,sleep:time.sleep,localWaitMilliseconds:async()=>++probes===1?600000:0,attempt:async remaining=>{tries++;time.advance(remaining);return local("queue-timeout");},queue:async()=>undefined,report:()=>undefined});
+- expect(answer).toMatchObject({reason:"beyond-host-local"});expect(tries).toBe(2);expect(probes).toBeGreaterThanOrEqual(2);expect(time.now()).toBeLessThanOrEqual(600000);
++ const answer=await awaitBeyondHostV1<Row>({cause:"unit-budget",crate:"c",now:time.now,sleep:time.sleep,localWaitMilliseconds:async()=>++probes===1?600000:0,evidence:here=>here?{machine:"m",expectedMilliseconds:1000,hereMilliseconds:here}:{none:"not-sooner"},attempt:async()=>{tries++;time.advance(1000);return local("queue-timeout");},report:()=>undefined});
++ expect(answer).toMatchObject({reason:"beyond-host-local",detail:"not-sooner"});expect(tries).toBe(1);expect(probes).toBe(2);expect(time.now()).toBe(1000);
+ });
+ 
+ 
+ test("cancellation interrupts a pending headroom observation",async()=>{
+  const controller=new AbortController();let begin!:()=>void;const started=new Promise<void>(resolve=>{begin=resolve;});
+- const result=awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",signal:controller.signal,localWaitMilliseconds:()=>{begin();return new Promise<number>(()=>{});},attempt:async()=>local("queue-timeout"),queue:async()=>undefined,report:()=>undefined});
++ const result=awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",signal:controller.signal,localWaitMilliseconds:()=>{begin();return new Promise<number>(()=>{});},attempt:async()=>local("queue-timeout"),evidence:known,report:()=>undefined});
+  await started;controller.abort();expect(await result).toEqual({kind:"local",reason:"cancelled",detail:""});
+ });
+ 
+ 
+-test("a broker-blocked unit retries remote despite physically free memory",async()=>{
++test("a broker-blocked unit is offered again despite physically free memory",async()=>{
+  const time=clock();let tries=0;
+- const answer=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",now:time.now,sleep:time.sleep,localWaitMilliseconds:async()=>expectedLocalWaitMillisecondsV1({peakMegabytes:6144,availableBytes:9663676416,totalBytes:17179869184,marginBasisPoints:1500,drainMilliseconds:600000,brokerWait:true}),attempt:async remaining=>{tries++;if(tries===1){time.advance(remaining);return local("queue-timeout");}return {kind:"done"};},queue:async()=>undefined,report:()=>undefined});
+- expect(answer).toEqual({kind:"done"});expect(tries).toBe(2);expect(time.now()).toBeGreaterThan(20000);expect(time.now()).toBeLessThan(600000);
++ const answer=await awaitBeyondHostV1<Row>({cause:"unit-budget",crate:"c",now:time.now,sleep:time.sleep,localWaitMilliseconds:async()=>expectedLocalWaitMillisecondsV1({peakMegabytes:6144,availableBytes:9663676416,totalBytes:17179869184,marginBasisPoints:1500,drainMilliseconds:600000,brokerWait:true}),evidence:here=>({machine:"m",expectedMilliseconds:30000,hereMilliseconds:here!}),attempt:async()=>{tries++;time.advance(1000);return tries===1?local("queue-timeout"):{kind:"done"};},report:()=>undefined});
++ expect(answer).toEqual({kind:"done"});expect(tries).toBe(2);
+ });
++
++test("every row of the evidence table answers as written and as SQLite answers it",()=>{
++ const db=new Database(":memory:");
++ const query=db.query(`WITH pick AS (SELECT value->>'origin' AS origin, max((value->>'concurrency')-(value->>'running'),0) AS free FROM json_each(?1,'$.workers') WHERE value->>'origin'<>?1->>'own' AND value->>'draining'=0 AND coalesce(value->>'headroom',1)=1 AND value->>'fits'=1 ORDER BY free DESC, origin LIMIT 1),
++ timed AS (SELECT origin, CASE WHEN free>0 THEN 0 WHEN ?1->>'$.queueWait.samples'>=?2 THEN ?1->>'$.queueWait.p90Milliseconds' END + ?3 AS expected FROM pick)
++ SELECT CASE WHEN json_type(?1,'$.workers') IS NULL THEN json_object('none','no-fleet') WHEN NOT EXISTS(SELECT 1 FROM pick) THEN json_object('none','no-machine')
++  WHEN (SELECT expected FROM timed) IS NULL THEN json_object('none','wait-unknown')
++  WHEN ?1->>'holdable'=0 THEN (SELECT json_object('machine',origin,'expectedMilliseconds',expected) FROM timed)
++  WHEN ?1->>'localWaitMilliseconds' IS NULL OR (SELECT expected FROM timed)>=?1->>'localWaitMilliseconds' THEN json_object('none','not-sooner')
++  ELSE (SELECT json_object('machine',origin,'expectedMilliseconds',expected,'hereMilliseconds',?1->>'localWaitMilliseconds') FROM timed) END AS answer`);
++ try{
++  for(const row of table.cases){
++   const given=row as {workers?:{origin:string;concurrency:number;running:number;draining:boolean;headroom?:boolean;fits:boolean}[];queueWait?:{p90Milliseconds:number;samples:number};localWaitMilliseconds?:number};
++   const answer=unitWaitEvidenceV1({...given.workers===undefined?{}:{fleet:{own:row.own,workers:given.workers,...given.queueWait===undefined?{}:{queueWait:given.queueWait}}},fits:worker=>worker.fits,queueMinimumSamples:table.queueMinimumSamples,overheadMilliseconds:table.overheadMilliseconds,localWaitMilliseconds:given.localWaitMilliseconds,holdable:row.holdable});
++   expect(answer as unknown,row.name).toEqual(row.expected);
++   expect(JSON.parse((query.get(JSON.stringify(row),table.queueMinimumSamples,table.overheadMilliseconds) as {answer:string}).answer),row.name).toEqual(row.expected);
++  }
++ }finally{db.close();}
++});
++
++test("evidence that disappears ends the wait at once, and none is asked once a machine has started the unit",async()=>{
++ let judgements=0;const lines:string[]=[],started=Date.now();
++ const gone=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",progressMilliseconds:10,evidence:()=>++judgements<3?known():{none:"no-machine"},
++  attempt:(remaining,watch)=>new Promise<Row>(done=>{const timer=setTimeout(()=>done(local("queue-timeout","unclaimed")),remaining);watch.lost.addEventListener("abort",()=>{clearTimeout(timer);done(local("queue-timeout","unclaimed"));},{once:true});}),report:text=>lines.push(text)});
++ expect(gone).toMatchObject({kind:"local",reason:"beyond-host-local",detail:"no-machine"});
++ expect(Date.now()-started).toBeLessThan(3000);
++ expect(lines.at(-1)!.split("\n")[0]).toContain("no reachable machine");expect(lines.at(-1)!.split("\n")[1]).toContain("keine erreichbare Maschine");
++ let asked=0;
++ const running=await awaitBeyondHostV1<Row>({cause:"host-limit",crate:"c",progressMilliseconds:5,evidence:()=>{asked++;return known();},attempt:async(_remaining,watch)=>{watch.claimed();await new Promise(done=>setTimeout(done,40));return{kind:"done"};},report:()=>undefined});
++ expect(running).toEqual({kind:"done"});expect(asked).toBe(1);
++});
++
++test("without evidence nothing is offered and nothing is waited for",async()=>{
++ for(const none of ["no-fleet","no-machine","wait-unknown","not-sooner"] as const){
++  const time=clock(),lines:string[]=[];let tries=0;
++  const answer=await awaitBeyondHostV1<Row>({cause:"unit-budget",crate:"c",now:time.now,sleep:time.sleep,evidence:()=>({none}),attempt:async()=>{tries++;return{kind:"done"};},report:text=>lines.push(text)});
++  expect(answer).toEqual({kind:"local",reason:"beyond-host-local",detail:none});
++  expect(tries).toBe(0);expect(time.now()).toBe(0);expect(lines).toHaveLength(1);
++  const [en,de]=lines[0]!.split("\n");expect(en).toContain("compiles here alone");expect(de).toContain("allein");
++ }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🔣️.json
+@@ -140,5 +140,5 @@
+       "german": "wartet auf die lokale Compiler-Zulassung"
+     }
+   ],
+-  "slowStatus": {"attempts": 4, "statusReads": 1, "lateReports": 0, "cancelledAtSettlement": true}
++  "slowStatus": {"attempts": 4, "judgements": 4, "lateReports": 0}
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🚛️beyond-host/🧪️tests/🧾️evidence.json
+@@ -0,0 +1,275 @@
++{
++ "queueMinimumSamples": 5,
++ "overheadMilliseconds": 8000,
++ "cases": [
++  {
++   "name": "no scheduler answers",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "none": "no-fleet"
++   },
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "only this machine is registered",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "none": "no-machine"
++   },
++   "workers": [
++    {
++     "origin": "me",
++     "concurrency": 4,
++     "running": 0,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "a draining, a full-memory and an unfit machine are no evidence",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "none": "no-machine"
++   },
++   "workers": [
++    {
++     "origin": "a",
++     "concurrency": 4,
++     "running": 0,
++     "draining": true,
++     "fits": true
++    },
++    {
++     "origin": "b",
++     "concurrency": 4,
++     "running": 0,
++     "draining": false,
++     "fits": true,
++     "headroom": false
++    },
++    {
++     "origin": "c",
++     "concurrency": 4,
++     "running": 0,
++     "draining": false,
++     "fits": false
++    }
++   ],
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "a free slot costs the round trip",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "machine": "big",
++    "expectedMilliseconds": 8000,
++    "hereMilliseconds": 600000
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 0,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "the machine with the most free slots is named",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "machine": "b",
++    "expectedMilliseconds": 8000,
++    "hereMilliseconds": 600000
++   },
++   "workers": [
++    {
++     "origin": "a",
++     "concurrency": 4,
++     "running": 3,
++     "draining": false,
++     "fits": true
++    },
++    {
++     "origin": "b",
++     "concurrency": 4,
++     "running": 1,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "a free slot here and now is not beaten by any trip",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "none": "not-sooner"
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 0,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "localWaitMilliseconds": 0
++  },
++  {
++   "name": "an unknown local wait allows no wait",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "none": "not-sooner"
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 0,
++     "draining": false,
++     "fits": true
++    }
++   ]
++  },
++  {
++   "name": "a busy machine without measured waits is unknown",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "none": "wait-unknown"
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 4,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "too few samples are unknown",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "none": "wait-unknown"
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 4,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "queueWait": {
++    "p90Milliseconds": 1000,
++    "samples": 4
++   },
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "a busy machine with a short measured wait",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "machine": "big",
++    "expectedMilliseconds": 68000,
++    "hereMilliseconds": 600000
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 4,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "queueWait": {
++    "p90Milliseconds": 60000,
++    "samples": 5
++   },
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "a busy machine whose wait exceeds the local one",
++   "own": "me",
++   "holdable": true,
++   "expected": {
++    "none": "not-sooner"
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 4,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "queueWait": {
++    "p90Milliseconds": 900000,
++    "samples": 50
++   },
++   "localWaitMilliseconds": 600000
++  },
++  {
++   "name": "a unit this machine cannot hold waits for any measured start",
++   "own": "me",
++   "holdable": false,
++   "expected": {
++    "machine": "big",
++    "expectedMilliseconds": 908000
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 4,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "queueWait": {
++    "p90Milliseconds": 900000,
++    "samples": 50
++   },
++   "localWaitMilliseconds": 0
++  },
++  {
++   "name": "a unit this machine cannot hold does not wait on an unknown",
++   "own": "me",
++   "holdable": false,
++   "expected": {
++    "none": "wait-unknown"
++   },
++   "workers": [
++    {
++     "origin": "big",
++     "concurrency": 4,
++     "running": 4,
++     "draining": false,
++     "fits": true
++    }
++   ],
++   "localWaitMilliseconds": 600000
++  }
++ ]
++}

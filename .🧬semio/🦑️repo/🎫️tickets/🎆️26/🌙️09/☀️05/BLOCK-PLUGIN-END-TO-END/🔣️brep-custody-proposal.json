@@ -1,0 +1,54 @@
+[
+  {
+    "name": "inline-or-mesh-only",
+    "value": {
+      "meshUrl": "data:model/gltf-binary;base64,AA==",
+      "brepSource": null
+    },
+    "valid": true
+  },
+  {
+    "name": "separate-source",
+    "value": {
+      "meshUrl": "semio-blob:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:819200b",
+      "brepSource": {
+        "format": "sbrep-v1",
+        "reference": "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:19169b"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "missing-preview",
+    "value": {
+      "meshUrl": null,
+      "brepSource": {
+        "format": "sbrep-v1",
+        "reference": "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:19169b"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "remote-source",
+    "value": {
+      "meshUrl": "mesh",
+      "brepSource": {
+        "format": "sbrep-v1",
+        "reference": "https://example.test/a.sbrep"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "zero-source",
+    "value": {
+      "meshUrl": "mesh",
+      "brepSource": {
+        "format": "sbrep-v1",
+        "reference": "semio-blob:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:0b"
+      }
+    },
+    "valid": false
+  }
+]

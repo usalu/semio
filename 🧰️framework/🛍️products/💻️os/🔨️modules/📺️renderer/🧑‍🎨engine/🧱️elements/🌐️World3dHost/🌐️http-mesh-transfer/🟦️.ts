@@ -1,6 +1,11 @@
 import { worldMeshProgressEvents, type WorldMeshDownload } from "../⏳️mesh-loading/📏️progress/🟦️.ts";
 
 export type MeshTransfer = { readonly body: ArrayBuffer; readonly baseUrl: string; readonly mediaType: string };
+/** 🚫️ A completed HTTP response that cannot supply a mesh. */
+export class WorldMeshHttpStatusError extends Error {
+  readonly status: number;
+  constructor(status: number) { super(`Mesh request failed (${status})`); this.status = status; }
+}
 type Pending<T> = { readonly controller: AbortController; readonly result: Promise<T> };
 
 /** 🔗️ Resolves the HTTP cache key independently of the relative or absolute spelling in the scene. */
@@ -136,7 +141,7 @@ export function worldHttpMeshTransfers(abandon?: (url: string) => void, request:
     signal.throwIfAborted();
     if (!response.ok) {
       void response.body?.cancel().catch(() => undefined);
-      throw new Error(`Mesh request failed (${response.status})`);
+      throw new WorldMeshHttpStatusError(response.status);
     }
     const total = knownMeshLength(response);
     let body: ArrayBuffer;

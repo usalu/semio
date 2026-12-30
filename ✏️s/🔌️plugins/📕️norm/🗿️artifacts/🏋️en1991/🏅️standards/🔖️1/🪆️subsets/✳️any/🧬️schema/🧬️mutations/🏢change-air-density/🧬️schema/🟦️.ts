@@ -7,4 +7,4 @@ export interface ChangeAirDensity {
   newAirDensity: number;
 }
 
-export const parseChangeAirDensity: NormWireReader<ChangeAirDensity> = normWireObject<ChangeAirDensity>({ newAirDensity: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeAirDensity: NormWireReader<ChangeAirDensity> = normWireObject<ChangeAirDensity>({ newAirDensity: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

@@ -1,0 +1,354 @@
+# Refusal texts without German or without a named input (2026-12-23)
+
+Paths are relative to each norm's `🧬️schema` folder. `-` = no rule in the shared table (German UI shows English, no input named). `1` = both languages in one string (both UIs show both). `F` = has German but the rule captures no input key.
+
+## EN 1993: 103 without rule, 0 without field
+
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:124` "heating rate outside 2 to 50 K/min"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:128` "invalid restrained bar input"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:147` "invalid transient restrained bar input"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:190` "unknown model {detail}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:193` "Table B.1 applies to cracks starting at the weld toe"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:196` "Confirm the Table B.1 fabrication conditions and include misalignment in the structural stress"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:199` "Table B.1 requires a weld toe angle of at most 60 degrees for this detail"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:210` "Enter finite stresses and positive partial factors and yield strength"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:239` "Confirm the Table 8.10 geometry and wheel-load stress basis, including EN 1993-1-8 conformity where effective full penetration is used"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:273` "Confirm the open stringer geometry and the direct stress basis for Table 8.9 detail 1"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:277` "Enter a positive plate thickness for Table 8.9 detail 1"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:285` "Confirm the continuous open stringer and the cross-girder web stress basis for Table 8.9 detail 2"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:291` "Enter a positive damage equivalence and impact factor"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:323` "Enter a positive cross-girder web thickness"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:339` "unknown model {method}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:348` "unknown model {group}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:352` "Enter a positive rib splice thickness"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:360` "Confirm all applicable geometry, fabrication and stress requirements, including backing tack-weld placement for detail 4"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:367` "Confirm the rib and weld geometry and the bending stress basis"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:374` "Enter positive rib wall and weld throat thicknesses"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:380` "The weld fit-up dimensions exceed the limits in Table 8.8"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:381` "unknown model {kind}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:393` "unknown model {section}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:399` "unknown model {joint}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:402` "unknown model {member}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:405` "The selected table has no factor for a K-joint vertical"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:408` "The joint geometry exceeds the bounds of Table {table}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:415` "Confirm the in-plane pinned model, external member loads and Table 8.7 detail"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:425` "Enter a finite nonnegative stress range and positive category and partial factors"
+- 1 `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:512` "Document the single-angle geometry, applicable equivalent net area, material strength, partial factor and source. Einzelwinkelgeometrie, anwendbare gleichwertige Nettofläche, Materialfestigkeit, Teilsicherheitsbeiwert und Quelle dokumentieren."
+- 1 `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🦀️.rs:513` "Provide a finite nonnegative design tension. Endliche nichtnegative Bemessungszugkraft angeben."
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:10` "Enter a finite positive value for {key}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:19` "Enter a finite nonnegative value for {key}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:28` "The selected hole detail needs both edge and end distances of at least 1.5 times the bolt diameter"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:34` "Where adjacent holes are present, pitching in both directions must be at least 2.5 times the bolt diameter"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:42` "The nominal shear stress ranges must be finite and nonnegative"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:69` "For Table 8.1 detail 15 the threads must be outside the shear plane"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:74` "Detail 15 uses fitted bolts or normal class 5.6, 8.8 or 10.9 bolts without load reversal"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:81` "Confirm the detail's material, execution and applicable gross, net, tensile or shank stress section"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:92` "Declare whether weathering steel is used for the unfastened detail"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:120` "Detail 13 requires no load reversal for non-preloaded bolts in clearance holes"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🔩️plain-fastened/🦀️.rs:132` "Select a detail listed in Table 8.1"
+- 1 `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🕵️fatigue-method/🦀️.rs:37` "Provide the method and applicable evidence for the crack consequence, maintenance programme and damage-tolerance basis. Nachweiskonzept und zutreffende Nachweise zu Rissfolgen, Instandhaltung und Schadenstoleranz erfassen."
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:7` "Confirm the selected detail geometry, fabrication, inspection and stress locations"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:11` "Table 8.6 is limited to positive wall thicknesses up to 12.5 mm"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:19` "Detail 1 requires a circular tube diameter below 200 mm"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:26` "Enter a valid slot detail angle"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:34` "The weld reinforcement is limited to 10% of the weld dimension for details 3 and 4"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:46` "Detail 5 has an attachment width limit of 100 mm along the stress. Other details require Table 8.4"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:55` "Load-carrying fillet-welded endplates in details 8 and 9 require wall thickness at most 8 mm"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:59` "Select a construction detail listed in Table 8.6"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:69` "Enter finite nonnegative stress ranges and positive material and partial-factor values"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛞️hollow-section/🦀️.rs:76` "Enter finite nonnegative weld throat shear stress ranges"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:28` "Declare whether the weld has start or stop positions"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:36` "Exactly 60 mm requires an approved category basis. The English Table 8.2 includes this boundary"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:43` "For a cope hole over 60 mm, Table 8.4(1) requires the attachment thickness to be less than its height"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:54` "Select the repaired weld category or document specialist grinding, satisfactory verification and the original category"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:60` "Confirm the specified weld process, preparation, inspection and stress location"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:69` "Details 1 and 2 exclude ordinary start or stop positions. Check detail 3 when applicable"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:75` "Detail 3 represents a mechanized weld containing start or stop positions"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:87` "Detail 8 requires the weld gap to web height ratio g/h to be at most 2.5"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:96` "Declare the longitudinal butt weld finishing and inspection conditions"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:105` "Select a longitudinal weld detail listed in Table 8.2"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🛠️built-up-weld/🦀️.rs:118` "Assess the cover-plate ends under Table 8.5(6) or (7) and enter their governing utilization"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️attachment-fatigue/🦀️.rs:35` "Confirm the selected detail, required weld finishing and applicable stress definition"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️attachment-fatigue/🦀️.rs:41` "Detail 1 requires an attachment thinner than its height. Use Table 8.5 detail 5 or 6 where applicable"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️attachment-fatigue/🦀️.rs:49` "Detail 2 requires attachment length over 100 mm and angle below 45°"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️attachment-fatigue/🦀️.rs:57` "Detail 3 requires a radius over 150 mm and a full-penetration reinforced weld extending beyond that radius"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️attachment-fatigue/🦀️.rs:70` "The selected transverse attachment has tabulated categories only up to ℓ = 80 mm"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️attachment-fatigue/🦀️.rs:81` "Select an attachment or stiffener listed in Table 8.4"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️attachment-fatigue/🦀️.rs:86` "Enter finite nonnegative stress ranges at the specified section"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️lattice-node/🦀️.rs:7` "Confirm the Table 8.7 detail shape and weld construction"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️lattice-node/🦀️.rs:12` "Select a member present in the chosen joint"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️lattice-node/🦀️.rs:21` "Select a circular or rectangular hollow-section K or N joint"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️lattice-node/🦀️.rs:42` "The wall thicknesses, section dimensions, diagonal angle or eccentricities exceed the limits in Table 8.7"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️lattice-node/🦀️.rs:48` "Enter a positive gap within the limits of the joint detail in Table 8.7"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️lattice-node/🦀️.rs:51` "Enter an overlap q/p between 30% and 100%"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🧱️lattice-node/🦀️.rs:62` "Confirm the nominal stress basis and any pinned-model assumptions"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:26` "The selected detail requires a taper slope no more than {maximum}"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:33` "Weld convexity exceeds the {}% limit for the selected detail"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:41` "Detail 17 requires t₂ ≥ t₁"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:53` "Confirm the approved classification reference for detail 19. The English and German tables cite different detail 4 references"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:61` "Select the weld transition detail for the continuous flange"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:77` "Confirm the selected geometry, preparation, welding and inspection conditions for the tabulated detail"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:122` "Declare whether the backing strip has a confirmed good fit"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:129` "Detail 16 requires uncertain fit or backing welds ending within 10 mm of the plate edge"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:134` "With uncertain fit or a backing weld within 10 mm of the plate edge use detail 16"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪡️transverse-butt-weld/🦀️.rs:148` "Select a transverse butt weld listed in Table 8.3"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:15` "Enter positive dimensions ℓ and t for the assessed plate"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:19` "The published Table 8.5 detail 1 covers ℓ < 50 mm and 50 mm < ℓ ≤ 80 mm. Obtain a documented category for ℓ = 50 mm"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:34` "Enter positive cover-plate length and plate thicknesses"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:52` "Weld ends must be at least 10 mm from the plate end"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:61` "Load-carrying plate misalignment must be at most 15% of the intermediate plate thickness"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:70` "Enter finite nonnegative ranges for longitudinal weld throat shear"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:88` "Enter finite nonnegative ranges for the transverse weld throat stress"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:110` "Table 8.5(10) uses the EN 1994-2 headed-stud fatigue procedure, with category 90 MPa and m = 8 at the nominal stud section"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:113` "Confirm the selected geometry, fabrication and inspection requirements, and the specified stress locations for the detail"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:116` "Enter finite positive yield strength and fatigue partial factors"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:142` "The reinforcing end weld must be at least five times the cover-plate thickness"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:145` "A cover plate thicker than 20 mm requires an end slope below 1:4"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:156` "Detail 11 requires a butt weld with at least 80% penetration and a ground weld toe"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:161` "Select a construction detail listed in Table 8.5"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧮️evaluators/🪢️load-carrying-weld/🦀️.rs:166` "Enter finite nonnegative direct stress ranges for the checked section"
+
+## EN 1996: 6 without rule, 3 without field
+
+- - `📇️masonry-catalogue/🦀️.rs:160` "unknown group {other}" => DE: Unbekannte Gruppe {other}
+- - `📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs:65` "unknown support {other}" => DE: Unbekannte Lagerung {other}
+- - `📇️masonry-catalogue/🌦️serviceability-simplified-and-fire/🦀️.rs:108` "unknown chase orientation {other}" => DE: Unbekannte Schlitzrichtung {other}
+- - `📇️masonry-catalogue/🧪️materials/🦀️.rs:59` "unknown head_joint {other}" => DE: Unbekannte Stoßfugenausbildung {other}
+- - `📇️masonry-catalogue/🧪️materials/🦀️.rs:139` "unknown class {other}" => DE: Unbekannte Klasse {other}
+- F `📇️masonry-catalogue/🪢️reinforced-special-and-ties/🦀️.rs:96` "bar_y_m and bar_a_m2 must have equal non-zero length"
+- F `📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs:70` "vectors l_m, t_m, x_m, vrd_n must have equal non-zero length"
+- - `📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs:79` "unknown diaphragm {other}" => DE: Unbekannte Scheibe {other}
+- F `📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs:164` "edges must be four letters of F, S, X (top, bottom, left, right)"
+
+## EN 1998: 54 without rule, 0 without field
+
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:160` "Experimental damping must be between 0 and 100 percent"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:166` "Select the damage limitation or design seismic action"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:179` "Foundation component damping lies outside its representative Annex B interval"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:183` "Supply positive total strain energy and finite nonnegative component energies for this mode"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:185` "Select calculated or experimentally justified modal damping"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:191` "Use positive spectrum and resistance parameters and ordered periods T_B ≤ T_C ≤ T_D"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:212` "Include all cable and ice mass and address any significant impulsive cable response in the separate mast model"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:215` "Enter the positive mast height"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:221` "The sag model requires the combined positive cable and ice unit weight"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:224` "Model the equilibrium-dependent sag of a tall mast cable unless negligible sag is substantiated"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:229` "Select the tested cable modulus or the modulus of the wrapped strand"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:236` "The preload must be positive and the maximum seismic stress variation nonnegative"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:240` "Use valid cable geometry and positive tensile stress for the equilibrium state"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:243` "The behaviour factor must be at least one"
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:258` "Confirm stable homogeneous ground, a welded steel pipe and the Annex B wave model."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:271` "Enter finite wave amplitudes, positive wave speeds and valid pipe geometry and material properties."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:543` "Enter positive finite deck and limiting lengths."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:545` "The ground type is uniform and the deck does not exceed the supplied length limit."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:548` "Enter a nonnegative design displacement and reference distance and a positive decorrelation distance."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:561` "Enter the actual adjacent support spacing and nonnegative values for the governing strain and βr."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:572` "Select the effect quantity and use the same units for all three inputs."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🦀️.rs:575` "Enter finite structural effects in consistent units."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:12` "Zusammengesetzten Querschnitt und Materialbasis nach A.4.2.2 bestätigen. Confirm the composite section and material basis under A.4.2.2."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:15` "Enter positive monolithic capacities with the ultimate rotation at least the yield rotation."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:27` "Elastisches Verhalten des Stahlmantels bestätigen. Confirm that the steel jacket meets the elastic basis of A.4.3.2."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:36` "Enter valid dimensions, angles and design steel strength for the jacket."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:44` "Stoßlage und Schraubenanordnung erfassen. Record the splice location and bolt layout."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:55` "Enter positive lengths and nonnegative whole bolt row counts for each face."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:63` "FRP-Detail und anwendbare Betontragwiderstände bestätigen. Confirm the FRP detail and the applicable concrete shear resistances."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:70` "Enter positive circular diameter, thickness and modulus."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:76` "Select the FRP configuration."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:81` "Select strips or a continuous sheet."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:87` "Enter valid FRP dimensions, bond parameters and material data."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:99` "The circular-section branch applies to columns."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:106` "Enter the positive shear span ratio of the column."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:111` "Identify the concrete member type."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:115` "Enter finite shear demand and resistance values and positive web crushing limits."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:128` "Umschnürung und Dehnungsansatz bestätigen. Confirm the full wrap and the adopted strain."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:133` "Select a circular or rounded rectangular section."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:136` "Enter valid section dimensions, FRP material, strain and clear strip gap."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:144` "Plastisches Gelenk und vollständige Faserverbundumschnürung bestätigen. Confirm the plastic hinge and full FRP wrap."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:151` "Enter positive geometry, FRP strength and factor; wrap length must reach at least the member depth."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:158` "Document the assessment, member hinge and retrofit source. Bewertung, Bauteilgelenk und Ertüchtigungsquelle dokumentieren."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:166` "Krümmungsduktilitäten und Werkstoffgrundlage bestätigen. Confirm the curvature ductilities and material basis."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:173` "Enter positive ductilities, material data and concrete strain; adopted jacket strain must be below the FRP ultimate strain."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:180` "Kreisstütze und Bemessungsgrundlagen bestätigen. Confirm the circular column and design evidence."
+- - `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:182` "Enter valid circular-column geometry and materials; this estimate requires the required clamping pressure to exceed the documented existing pressure."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:192` "Geometrie und Werkstoffe des gerundet rechteckigen Stoßes bestätigen. Confirm geometry and materials for the rounded rectangular splice."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:208` "Geometrie, Werkstoffe und vorhandenen Klemmdruck prüfen. Check geometry, materials and existing clamping pressure."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:211` "Der Klemmdruck liegt außerhalb des Zahlenbereichs. Clamping pressure exceeds the numerical range."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:237` "Umschnürung, Geometrie und Werkstoffnachweis prüfen. Check wrapping, geometry and material evidence."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:245` "Die wirksame Spannung liegt außerhalb des Zahlenbereichs. Effective stress exceeds the numerical range."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:315` "Confirm the end-lap basis and provide its source. Endstoßgrundlage bestätigen und Quelle angeben."
+- 1 `📐️formulas/📇️catalogue/🧮️evaluators/🧱️retrofit/🦀️.rs:318` "Check positive inputs, whole bar count and wrap length. Positive Werte, ganzzahlige Stabzahl und Umschnürungslänge prüfen."
+
+## EN 1990: 12 without rule, 14 without field
+
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:81` "rc must be 1..3"
+- - `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:362` "cc must be 1..3" => DE: cc muss 1, 2 oder 3 sein
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:395` "category must be 1..5"
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:441` "situations is empty"
+- - `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:462` "Enter a finite value for {key}" => DE: Für {key} einen endlichen Wert eingeben
+- - `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:473` "Enter a nonnegative coefficient of variation with a defined mean" => DE: Einen nicht negativen Variationskoeffizienten mit definiertem Mittelwert eingeben
+- - `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:481` "Enter finite characteristic bounds in ascending order" => DE: Endliche charakteristische Grenzwerte in aufsteigender Reihenfolge eingeben
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:486` "Select the documented characteristic-value basis for the permanent action"
+- - `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:497` "Enter a positive annual-maximum mean, a nonnegative variation and a fractile probability between zero and one" => DE: Einen positiven Mittelwert der Jahresmaxima, eine nicht negative Streuung und eine Fraktilwahrscheinlichkeit zwischen null und eins eingeben
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:506` "Select the documented characteristic-value basis for the variable action"
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:509` "Choose a characteristic-value basis for a permanent or variable action"
+- - `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:622` "row {row:?} needs first:second" => DE: Zeile {row} braucht die Form erster:zweiter
+- - `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:627` "no rows" => DE: Keine Zeilen eingegeben
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:678` "no actions"
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:736` "no accidental action (class A)"
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:747` "no seismic action (class E)"
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:913` "give at least one of acc_v, acc_h, deck_acc, twist with v_kmh, deflection with span"
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:930` "rc must be 1..3 and t_years positive"
+- F `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:1049` "n must be at least 1 (V known) or 3 (V unknown)"
+- - `💡️inferences/⚖️checks/📇️catalogue/🦀️.rs:1064` "n must be at least 1 for Table D2" => DE: n muss für Tabelle D2 mindestens 1 sein
+- - `💡️inferences/⚖️checks/📈️reliability-math/🦀️.rs:316` "the standard evaluation needs at least 3 positive (r_e, r_t) pairs, V_rt ≥ 0 and a positive g_rt(X_m)" => DE: Die Standardauswertung braucht mindestens 3 positive Paare (r_e, r_t), V_rt ≥ 0 und ein positives g_rt(X_m)
+- - `💡️inferences/⚖️checks/📈️reliability-math/🦀️.rs:324` "Table D1 has no k_n for this n" => DE: Tabelle D1 enthält kein k_n für dieses n
+- - `💡️inferences/⚖️checks/📈️reliability-math/🦀️.rs:325` "Table D1 has no k_infinity" => DE: Tabelle D1 enthält kein k_∞
+- F `💡️inferences/⚖️checks/📈️reliability-math/🦀️.rs:381` "FORM did not converge in 100 iterations"
+- F `💡️inferences/⚖️checks/📈️reliability-math/🦀️.rs:431` "test statistics need a positive mean, a non-negative standard deviation and V_X and a positive η_d"
+- - `💡️inferences/📊️annex-analyses/🦀️.rs:329` "pair {row} needs r_e:r_t" => DE: Paar {row} braucht die Form r_e:r_t
+
+## EN 1991: 23 without rule, 27 without field
+
+- F `💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs:17` "mu must not be negative and C_e, C_t must be positive"
+- F `💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs:119` "exceptional snow load applies to the North German lowland only"
+- - `💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs:128` "Annex D requires a snow return period of at least five years and a nonnegative coefficient of variation" => DE: Anhang D verlangt eine Wiederkehrperiode des Schnees von mindestens fünf Jahren und einen nicht negativen Variationskoeffizienten
+- - `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs:27` "unknown model {source}" => DE: Unbekanntes Modell {source}
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs:30` "E_sU must be a positive finite number"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🌡️.rs:36` "p_hT must be finite"
+- - `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs:22` "unknown model {train}" => DE: Unbekanntes Modell {train}
+- - `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs:30` "unknown model {panel}" => DE: Unbekanntes Modell {panel}
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs:79` "rail_aero_clearance_min must not exceed rail_aero_clearance_max"
+- - `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs:95` "unknown model {count}" => DE: Unbekanntes Modell {count}
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/💨️.rs:101` "q_2k must be finite"
+- - `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs:52` "unknown model {id}" => DE: Unbekanntes Modell {id}
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚄️.rs:97` "inputs rail_hslm_b_count and rail_hslm_b_spacing must match Figure 6.14"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs:39` "Δσ_C / γ_Mf must be a positive finite number"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🚆️.rs:42` "γ_Ff·λ·Φ₂·Δσ_71 / (Δσ_C/γ_Mf) must be finite"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs:23` "w_net must be finite"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs:45` "p_max − p_min must be finite"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🛢️.rs:48` "tank_pressure_min must not exceed tank_pressure_max"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs:139` "classification factor alpha must be one of 0.75, 0.83, 0.91, 1.00, 1.10, 1.21, 1.33, 1.46"
+- - `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs:173` "loaded_length must be positive" => DE: loaded_length muss positiv sein
+- - `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs:197` "Crane loads must be nonnegative and the number of wheels must be a whole number" => DE: Kranlasten dürfen nicht negativ sein und die Radanzahl muss eine ganze Zahl sein
+- F `💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs:215` "missing inputs: give sum_q_r and runway_beams, or xi, m_drive and a, or skew_rad, or phi_7, v_1, m_c and s_b"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs:11` "unknown deck type"
+- - `💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs:25` "unknown deck {other}; admissible: steel, composite, slab, box, beam" => DE: Unbekannter Überbau {other}; zulässig: steel, composite, slab, box, beam
+- - `💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs:28` "unknown surfacing {other}; admissible: unsurfaced, waterproofed, 50mm, 100mm, 150mm, ballast" => DE: Unbekannter Belag {other}; zulässig: unsurfaced, waterproofed, 50mm, 100mm, 150mm, ballast
+- - `💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs:138` "unknown road {other}; admissible: motorway, urban, courtyard_cars, courtyard_lorries" => DE: Unbekannte Straße {other}; zulässig: motorway, urban, courtyard_cars, courtyard_lorries
+- F `💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs:174` "p_h, p_d_h and consequence must be non-empty series of equal length"
+- F `💡️inferences/⚖️checks/📇️catalogue/🌬️wind/🦀️.rs:68` "annual exceedance probability must lie within (0, 1)"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:12` "curve needs compartment data"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:20` "The German National Annex uses Annex AA for a fully developed compartment fire"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:62` "unknown occupancy"
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:79` "No typical-use row in Table BB.1 for {occupancy}" => DE: Tabelle BB.1 enthält keine Nutzungszeile für {occupancy}
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:83` "BB.3.2 requires combustion efficiency at most 1 and nonnegative construction fire load" => DE: BB.3.2 verlangt einen Abbrandfaktor von höchstens 1 und eine nicht negative bauliche Brandlast
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:91` "BB.2 requires a nonnegative effective surveyed fire load" => DE: BB.2 verlangt eine nicht negative wirksame erhobene Brandlast
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:96` "unknown fire load basis {source}" => DE: Unbekannte Grundlage der Brandlast {source}
+- F `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:105` "Use the German annex for the Annex BB.5 reliability method"
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:108` "Select an occupancy covered by Table BB.3" => DE: Eine in Tabelle BB.3 erfasste Nutzung wählen
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:114` "Select a supported Table BB.3 probability method" => DE: Ein unterstütztes Wahrscheinlichkeitsverfahren der Tabelle BB.3 wählen
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:118` "The occupant response failure probability must lie within (0, 1]" => DE: Die Versagenswahrscheinlichkeit der Nutzerreaktion muss im Bereich (0, 1] liegen
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:120` "Supply an applicable brigade response time or a substantiated project failure probability" => DE: Eine anwendbare Eingreifzeit der Feuerwehr oder eine begründete Versagenswahrscheinlichkeit des Projekts angeben
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:121` "Select a supported suppression system" => DE: Eine unterstützte Löschanlage wählen
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:123` "Select the applicable Table BB.5 class or a substantiated project target probability" => DE: Die zutreffende Klasse der Tabelle BB.5 oder eine begründete Zielwahrscheinlichkeit des Projekts wählen
+- - `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:126` "The ratio of target to fire probability must permit a finite positive fire design factor" => DE: Das Verhältnis von Ziel- zu Brandwahrscheinlichkeit muss einen endlichen positiven Beiwert der Brandbemessung ergeben
+- F `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:147` "The German National Annex excludes Annex F for equivalent fire duration"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:162` "height z must lie above the virtual origin"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs:206` "times_min and temps_c must be strictly increasing series of equal length ≥ 2"
+- F `💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs:9` "input gamma{suffix} must be positive"
+- - `💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs:69` "input storeys must be a whole number from 1 to 255" => DE: Die Eingabe storeys muss eine ganze Zahl von 1 bis 255 sein
+- F `💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs:99` "category H missing"
+- F `💡️inferences/⚖️checks/📇️catalogue/🧱️gravity/🦀️.rs:108` "forklift class must be 1 to 6"
+
+## EN 1992: 8 without rule, 20 without field
+
+- F `💡️inferences/⚖️checks/✂️shear-torsion/🦀️.rs:353` "stiffness sum must be positive"
+- - `💡️inferences/⚖️checks/🌉️bridges-and-liquid/🦀️.rs:41` "unknown tendon kind" => DE: Unbekannte Spanngliedart
+- - `💡️inferences/⚖️checks/🌉️bridges-and-liquid/🦀️.rs:119` "no tightness limit" => DE: Keine Dichtheitsgrenze vorhanden
+- F `💡️inferences/⚖️checks/🏛️analysis-models/🦀️.rs:142` "N_Ed outside the section resistance"
+- F `💡️inferences/⚖️checks/🏛️analysis-models/🦀️.rs:216` "section cannot carry any load"
+- F `💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs:409` "polygon needs three points"
+- F `💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs:487` "μ_Eds above its maximum: section cannot carry the moment"
+- F `💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs:504` "compression steel d2 lies below the neutral axis at the strain limit"
+- F `💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs:564` "N_Ed outside the biaxial resistance range"
+- F `💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs:590` "N_Ed outside range"
+- F `💡️inferences/⚖️checks/📐️section-resistance/🦀️.rs:619` "tendon lists t_y, t_z, t_a are required"
+- - `💡️inferences/⚖️checks/📐️section-resistance/📐️section-geometry/🦀️.rs:314` "the loads cannot be balanced by the section" => DE: Der Querschnitt kann die Einwirkungen nicht ins Gleichgewicht setzen
+- F `💡️inferences/⚖️checks/🔥️fire-design/🦀️.rs:54` "unknown member kind"
+- F `💡️inferences/⚖️checks/🔥️fire-design/🦀️.rs:191` "N_Ed,fi outside the fire resistance"
+- F `💡️inferences/⚖️checks/🕳️punching-and-struts/🦀️.rs:529` "truss is not statically determinate or unstable"
+- - `💡️inferences/⚖️checks/🧩️annex-parts/🦀️.rs:101` "flange section cannot carry the lateral moment" => DE: Der Gurtquerschnitt kann das Quermoment nicht aufnehmen
+- - `💡️inferences/⚖️checks/🧩️annex-parts/🦀️.rs:131` "lever arm h − 2a must be positive" => DE: Der Hebelarm h − 2a muss positiv sein
+- F `💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs:152` "f_ck above 90 MPa is outside the scope of EN 1992-1-1"
+- F `💡️inferences/⚖️checks/🧱️materials-and-time/🦀️.rs:377` "unknown exposure class"
+- 1 `💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs:93` "No r_sup/r_inf of 5.10.9(1) is registered for this annex; the check is not decided. / Für diesen Anhang ist kein r_sup/r_inf nach 5.10.9(1) hinterlegt; der Nachweis ist nicht entschieden."
+- F `💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs:140` "section uncracked at M_max"
+- - `💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs:156` "unknown S-N curve kind" => DE: Unbekannte Art der Wöhlerlinie
+- - `💡️inferences/⚖️checks/🧵️prestress-and-fatigue/🦀️.rs:176` "missing delta_sigma_equ or ranges with cycles" => DE: Es fehlt delta_sigma_equ oder ranges mit cycles
+- F `💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs:14` "ax and ay differ in length"
+- F `💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs:186` "missing resistances"
+- F `💡️inferences/⚖️checks/🪝️fastenings/🦀️.rs:194` "no tension anchor"
+- F `💡️inferences/⚖️checks/🪟️serviceability/🦀️.rs:127` "σ_s outside Tables 7.2N and 7.3N"
+- F `💡️inferences/⚖️checks/🪟️serviceability/🦀️.rs:236` "section is uncracked: w_k = 0"
+
+## EN 1995: 4 without rule, 6 without field
+
+- F `⚖️kernel/📇️catalogue/🦀️.rs:391` "k_mod not allowed for service class"
+- F `⚖️kernel/📇️catalogue/🦀️.rs:419` "unknown γM material"
+- F `⚖️kernel/🔥️fire/🦀️.rs:47` "unknown charring material"
+- F `⚖️kernel/🔥️fire/🦀️.rs:358` "unknown lamella class"
+- F `⚖️kernel/🛋️serviceability/🦀️.rs:103` "k_def not allowed"
+- - `⚖️kernel/🧱️cross-sections/🦀️.rs:38` "k_mod not allowed for this service class" => DE: k_mod ist für diese Nutzungsklasse nicht zulässig
+- - `⚖️kernel/🧱️cross-sections/🦀️.rs:58` "k_def not allowed for this service class" => DE: k_def ist für diese Nutzungsklasse nicht zulässig
+- - `⚖️kernel/🧱️cross-sections/🦀️.rs:214` "support shear force v_point must not exceed the shear force v" => DE: Die Auflagerquerkraft v_point darf die Querkraft v nicht überschreiten
+- - `⚖️kernel/🧱️cross-sections/🦀️.rs:220` "shear force v must not be negative" => DE: Die Querkraft v darf nicht negativ sein
+- F `⚖️kernel/🪚️varying-sections/🦀️.rs:312` "notch geometry requires 0 < h_ef/h ≤ 1 and x ≥ 0"
+
+## EN 1997: 3 without rule, 44 without field
+
+- F `💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs:51` "no equilibrium embedment found"
+- F `💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs:77` "prop depth must lie above the dredge level"
+- F `💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs:129` "series ra1…ran of suitability test pull-out resistances required"
+- F `💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs:166` "degenerate Kranz geometry"
+- F `💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs:186` "tendon modulus and area must be positive"
+- F `💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs:202` "water level in the well must be below the undisturbed head"
+- F `💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs:219` "water level in the pit must be below the undisturbed head"
+- F `💡️inferences/⚖️checks/📇️catalogue/⛰️slopes/🦀️.rs:138` "slip circle does not cut the slope"
+- - `💡️inferences/⚖️checks/📇️catalogue/⛰️slopes/🦀️.rs:343` "no interslice inclination closes moment and force equilibrium for this circle" => DE: Für diesen Gleitkreis erfüllt keine Lamellenkraftneigung das Momenten- und Kräftegleichgewicht
+- F `💡️inferences/⚖️checks/📇️catalogue/🌊️seepage/🦀️.rs:26` "flow net needs ΔH > 0 and a layer thicker than the embedment"
+- F `💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs:65` "drained bearing needs φ′ > 0.5° (use the undrained entry)"
+- F `💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs:85` "horizontal action exceeds V + A′c′cot φ′"
+- F `💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs:103` "horizontal action exceeds A′·c_u"
+- F `💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs:112` "DIN 4017 entry needs φ′ > 0.5°"
+- F `💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs:125` "H/V must stay below 1 for DIN 4017"
+- F `💡️inferences/⚖️checks/📇️catalogue/💧hydraulics/🦀️.rs:21` "creep segments lv1…, lh1… or i_exit or d_embed required"
+- F `💡️inferences/⚖️checks/📇️catalogue/💧hydraulics/🦀️.rs:25` "the exit gradient must be positive"
+- F `💡️inferences/⚖️checks/📇️catalogue/📉️settlement/🦀️.rs:78` "layer series h1…hn and e1…en required"
+- F `💡️inferences/⚖️checks/📇️catalogue/📉️settlement/🦀️.rs:145` "t2 must exceed t1"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:40` "series h1…hn and gamma1…gamma_n required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:64` "evaluation depth exceeds the layer series"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:75` "series x1…xn of samples required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:148` "net cone resistance must be positive"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:204` "series e1…en and sigma1…sigman (n ≥ 3) required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:245` "series p1…pn and q1…qn (n ≥ 2) required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:254` "series sigma1…sigman and tau1…taun (n ≥ 3) required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:277` "series p1…pn and q1…qn (triaxial) or sigma1…sigman and tau1…taun (shear), n ≥ 3, required"
+- - `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:278` "regression needs three points" => DE: Die Regression braucht drei Punkte
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:279` "the lower confidence slope must stay positive (and below 1 for sin φ′)"
+- F `💡️inferences/⚖️checks/📇️catalogue/🔬️investigation/🦀️.rs:313` "observation wells must satisfy r2 > r1 and h2 > h1"
+- F `💡️inferences/⚖️checks/📇️catalogue/🧗️wall-sections/🦀️.rs:22` "base width must exceed toe length plus stem thickness"
+- F `💡️inferences/⚖️checks/📇️catalogue/🧗️wall-sections/🦀️.rs:134` "no depth of zero net pressure found below the dredge level"
+- F `💡️inferences/⚖️checks/📇️catalogue/🧗️wall-sections/🦀️.rs:219` "γ_sat must exceed γ_w"
+- F `💡️inferences/⚖️checks/📇️catalogue/🧱️earth-pressure/🦀️.rs:267` "no limit equilibrium: φ − θ − β < 0"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:49` "series rm1…rmn of measured resistances required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:71` "series rb1…rbn and rs1…rsn of equal length required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:97` "rt_k or series rt1…rtn required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:177` "k_s with ei, or gamma with l and phi_deg required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:189` "series h1…hn and sv1…svn required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:243` "series rm1…rmn of dynamic test resistances required"
+- - `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:277` "pile concrete class without a registry modulus" => DE: Für diese Pfahlbetonklasse ist kein E-Modul hinterlegt
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:282` "load exceeds the sum of shaft and base capacity"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:299` "series ts1…tsn (strictly increasing settlement) and tq1…tqn of equal length (n ≥ 2) required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:337` "each profile needs equally long series pJ_h1…, pJ_qs1…"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:345` "at least one profile pointer p1_h1, p1_qs1, p1_qb required"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:354` "raft_depth_factor must be below 1"
+- F `💡️inferences/⚖️checks/📇️catalogue/🪵️piles/🦀️.rs:356` "layer series h1…hn and e1…en below the equivalent raft required"

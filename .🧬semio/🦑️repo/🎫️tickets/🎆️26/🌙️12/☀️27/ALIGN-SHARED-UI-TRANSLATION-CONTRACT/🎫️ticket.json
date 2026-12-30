@@ -1,0 +1,36 @@
+{
+  "title": "Align shared UI translation contract",
+  "emoji": "🔤",
+  "status": "closed",
+  "description": "Add existing bilingual recovery, content host and tab labels to typed translation contract and verify Staffage React typecheck",
+  "summary": "Aligned translation schema and configuration Pick types with existing bilingual labels; full Staffage React native TypeScript check passed. Repo runner blocked by ledger mismatch.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:01:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Add existing bilingual recovery, content host and tab labels to typed translation contract and verify Staffage React typecheck"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:05:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Aligned translation schema and configuration Pick types with existing bilingual labels; full Staffage React native TypeScript check passed. Repo runner blocked by ledger mismatch.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts"
+        }
+      ]
+    }
+  ]
+}

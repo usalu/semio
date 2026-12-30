@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "calendar-forward",
+      "kind": "date",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": 45292.5,
+      "target": 43830.5,
+      "expected": "2024-01-01T12:00:00"
+    },
+    {
+      "id": "calendar-reverse",
+      "kind": "date",
+      "sourceEpoch": 1904,
+      "targetEpoch": 1900,
+      "source": 43830.5,
+      "target": 45292.5,
+      "expected": "2024-01-01T12:00:00"
+    },
+    {
+      "id": "time-only",
+      "kind": "time",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": 0.75,
+      "target": 0.75,
+      "expected": "18:00:00"
+    },
+    {
+      "id": "elapsed",
+      "kind": "duration",
+      "sourceEpoch": 1904,
+      "targetEpoch": 1900,
+      "source": 2.5,
+      "target": 2.5,
+      "expected": "2 days, 12:00:00"
+    },
+    {
+      "id": "numeric-general",
+      "kind": "number",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": 45292.5,
+      "target": 45292.5
+    },
+    {
+      "id": "pre-epoch",
+      "kind": "refuse",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": 61,
+      "reason": "negative destination calendar serial"
+    },
+    {
+      "id": "phantom",
+      "kind": "refuse",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": 60,
+      "reason": "1900-02-29 has no real Gregorian date"
+    },
+    {
+      "id": "phantom-duplicate",
+      "kind": "refuse",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": 59,
+      "reason": "1900 compatibility dates require explicit policy"
+    },
+    {
+      "id": "conditional-mask",
+      "kind": "refuse",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": 45292,
+      "format": "[>=1]yyyy-mm-dd;0",
+      "reason": "conditional format semantics not classified"
+    },
+    {
+      "id": "formula",
+      "kind": "refuse",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "formula": "DATE(2024,1,1)",
+      "reason": "formula result is recomputed in destination epoch"
+    },
+    {
+      "id": "iso-date",
+      "kind": "iso",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": "2024-01-01T12:00:00",
+      "target": "2024-01-01T12:00:00"
+    },
+    {
+      "id": "text-literal",
+      "kind": "text",
+      "sourceEpoch": 1900,
+      "targetEpoch": 1904,
+      "source": "Name",
+      "target": "Name"
+    },
+    {
+      "id": "boolean-literal",
+      "kind": "boolean",
+      "sourceEpoch": 1904,
+      "targetEpoch": 1900,
+      "source": true,
+      "target": true
+    }
+  ]
+}

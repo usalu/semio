@@ -13,11 +13,11 @@ use crate::terminology::RasterPlayLabels;
 use semio_s_artifact_raster_raster_editor_session::empty_group_row_id;
 use crate::{layer_row_id, raster_action, ui_label, ui_value_map, ui_value_text, RASTER_INTERACTION_DOMAIN, RASTER_INTERACTION_GRANULARITY, RASTER_PLAY_CONTROLLER_ID, RASTER_TREE_PREFIX};
 use semio_s_artifact_raster_raster_model::layer_name;
-use semio_s_artifact_raster_raster_model::{layer_visible, layer_protection, layer_node_id};
+use semio_s_artifact_raster_raster_model::{layer_visible, layer_protection_at, layer_node_id};
 use semio_s_artifact_raster_raster_model::RasterLayerNode;
 use semio_s_artifact_raster_raster_model::snapshot::RasterSnapshot as RasterDocument;
 use semio_plugin::{Buildable, HasBase};
-use semio_plugin::tree_window_item;
+use semio_plugin::tree_window_indexed_item;
 use semio_plugin::BuiltNode;
 use semio_ui_locale::LocalizedLabel;
 use semio_plugin::PanelGroup;
@@ -63,19 +63,6 @@ fn row_text(value: &str, stage: &'static str) -> UiAssemblyResult<UiText> {
     UiText::try_from_str(value).ok_or_else(|| PluginAssemblyError::new("ui.fixed-capacity", stage))
 }
 
-/// 🌳️ One row of the layer tree's single logical roster: the document's top-level layers, nothing
-/// else. ONE windowed section over the whole roster. Creation, import, export and flattening are
-/// whole-artifact commands (`addLayer`, `importPng`, `exportPng`, `flattenLayers`) declared in the
-/// manifest and reached from the palette and menus, never tree rows.
-enum LayersRow<'a> {
-    Layer(&'a RasterLayerNode),
-    EmptyGroup(&'a str),
-}
-
-fn layers_rows(document: &RasterDocument) -> Vec<LayersRow<'_>> {
-    document.layers.iter().rev().map(LayersRow::Layer).collect()
-}
-
 /// 🧲️ The reorder payload a dragged row hands to `moveLayer`, and the mark that makes a row a drop target; a `group` row also takes rows inside.
 fn reorder_data(layer_id: &str, group: bool) -> UiAssemblyResult<UiFixedMap<UiText>> {
     let json = semio_framework_pack_json::to_string(&semio_framework_pack_json::object([("layerId".into(), semio_framework_pack_json::Value::String(layer_id.into()))]));
@@ -101,7 +88,7 @@ fn empty_group_item(group_id: &str, labels: &RasterPlayLabels) -> UiAssemblyResu
 fn layer_thumbnail(layer: &RasterLayerNode, document: &RasterDocument, budget: &std::cell::Cell<usize>) -> Option<String> {
     let RasterLayerNode::Pixel { image_key: Some(key), .. } = layer else { return None };
     let asset = document.assets.get(key)?;
-    let image = asset.local_owner::<SemioImageSnapshot>()?;
+    let image = asset.local_owner_ref::<SemioImageSnapshot>()?;
     let frame = image.frames.first()?;
     let mut left = budget.get();
     let url = THUMBNAILS.with_borrow_mut(|cache| cache.resolve(&asset.child_id, &mut left, || thumbnail::render(&frame.rgba8, image.width as usize, image.height as usize)));
@@ -115,13 +102,13 @@ fn layer_thumbnail(layer: &RasterLayerNode, document: &RasterDocument, budget: &
 ///
 /// 🪟️ Recursive: a `Group` is a windowed container of its own at every depth, so an expanded group
 /// costs the first paint one slice instead of its whole subtree.
-fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &RasterPlayLabels, document: &RasterDocument, budget: &std::cell::Cell<usize>) -> UiAssemblyResult<BuiltNode> {
+fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &RasterPlayLabels, document: &RasterDocument, budget: &std::cell::Cell<usize>, inherited_lock: bool) -> UiAssemblyResult<BuiltNode> {
     let (description, icon_id) = match layer {
         RasterLayerNode::Pixel { .. } => (labels.pixel_layer.as_str(), "image"),
         RasterLayerNode::Group { .. } => (labels.group_layer.as_str(), "folder"),
         RasterLayerNode::Adjustment { .. } => (labels.adjustment_layer.as_str(), "sliders-horizontal"),
     };
-    let protection=layer_protection(&document.layers,layer_node_id(layer)).expect("rendered layer belongs to the document");
+    let protection = layer_protection_at(layer, inherited_lock);
     let (RasterLayerNode::Pixel { clipping, .. } | RasterLayerNode::Group { clipping, .. } | RasterLayerNode::Adjustment { clipping, .. }) = layer;
     let (description, icon_id) = if *clipping { (format!("{} · {description}", labels.clipping_mask.as_str()), "corner-down-right") } else { (description.to_owned(), icon_id) };
     let description=if protection.editable {description} else {format!("{description} · {}",labels.locked.as_str())};
@@ -139,8 +126,13 @@ fn layer_tree_item(windows: &TreeWindows<'_>, layer: &RasterLayerNode, labels: &
     let item = if protection.editable { renamable(item, layer_node_id(layer), layer_name(layer))? } else { item };
     match layer {
         RasterLayerNode::Group { children, .. } => {
-            let rows: Vec<LayersRow<'_>> = if children.is_empty() { vec![LayersRow::EmptyGroup(layer_node_id(layer))] } else { children.iter().rev().map(LayersRow::Layer).collect() };
-            tree_window_item(windows, item, &row_id, true, &rows, |row| layers_row(windows, row, labels, document, budget))
+            tree_window_indexed_item(windows, item, &row_id, true, children.len().max(1), |index| {
+                if children.is_empty() {
+                    return empty_group_item(layer_node_id(layer), labels);
+                }
+                let child = &children[children.len() - 1 - index];
+                layer_tree_item(windows, child, labels, document, budget, protection.inherited || protection.locked)
+            })
         }
         _ => item.default_open(false).try_build().map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "raster layer row admission failed")),
     }
@@ -153,13 +145,6 @@ fn renamable(item: ui::TreeItemBuilder, layer_id: &str, name: &str) -> UiAssembl
     item.try_on_with(ui::Trigger::Commit, action, args.ok_or_else(failed)?).map_err(|_| failed())
 }
 
-fn layers_row(windows: &TreeWindows<'_>, row: &LayersRow<'_>, labels: &RasterPlayLabels, document: &RasterDocument, budget: &std::cell::Cell<usize>) -> UiAssemblyResult<BuiltNode> {
-    match row {
-        LayersRow::Layer(layer) => layer_tree_item(windows, layer, labels, document, budget),
-        LayersRow::EmptyGroup(group_id) => empty_group_item(group_id, labels),
-    }
-}
-
 /// 🕹️ `runtime` is unused now — layer selection/hover moved into the framework-owned `"layers"`
 /// interaction domain (granularity `"layer"`, ticket 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-
 /// MECHANISM); `.interaction_domain(...)?` below stamps the one tree-level `interactionSelect` every
@@ -167,10 +152,13 @@ fn layers_row(windows: &TreeWindows<'_>, row: &LayersRow<'_>, labels: &RasterPla
 /// the deleted `.selected()?`/`.highlighted()?`/`.selection_change()` calls (row ids ARE the domain's
 /// ids — this tree is the sole consumer of the `"layers"` domain today).
 pub fn render(document: &RasterDocument, _runtime: &RasterConfig, labels: &RasterPlayLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let rows = layers_rows(document);
+    let layers = &document.layers;
     let budget = std::cell::Cell::new(THUMBNAILS_PER_RENDER);
     PanelTreeBuilder::new(RASTER_TREE_PREFIX)?
-        .window_section(windows, RASTER_TREE_PREFIX, Some(ui_label(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)?), true, &rows, |row| layers_row(windows, row, labels, document, &budget))?
+        .window_indexed_section(windows, RASTER_TREE_PREFIX, Some(ui_label(FRAMEWORK_PANEL_TAB_ARTIFACT_LABEL)?), true, layers.len(), |index| {
+            let layer = &layers[layers.len() - 1 - index];
+            layer_tree_item(windows, layer, labels, document, &budget, false)
+        })?
         .interaction_domain(RASTER_PLAY_CONTROLLER_ID, RASTER_INTERACTION_DOMAIN)?
         .drop_action(raster_action("moveLayer", None)?.0)
         .build()

@@ -1,6 +1,7 @@
 //! 🧮️ Mechanics: the pure geotechnical arithmetic the scene draws (SI, degrees at the boundary): actions, wedges, pressures, stresses, slip circles. See [`checks::catalogue`].
 
 use super::checks::catalogue::{earth_pressure, foundations, settlement, slopes};
+use semio_s_plugin_norm_compliance::AnnexChoice;
 use super::model::{FoundationLoadCase, Pile, PileGroup, RetainingWall, SoilLayer, SpreadFoundation};
 
 pub const GAMMA_W: f64 = 9_810.0;
@@ -10,14 +11,16 @@ pub fn slope_span(s: &super::model::Slope) -> f64 {
     if s.width > 1e-6 { s.width } else { s.length }
 }
 pub const SLICES: usize = 12;
+/// 🍰️ Slices of the calculated factor, as many as the overall stability check takes; the scene draws [`SLICES`] of them.
+pub const CHECKED_SLICES: usize = 60;
 
 pub fn rad(deg: f64) -> f64 {
     deg.to_radians()
 }
 
-/// 🪨️ The layer containing `depth`, the last one below the model and the first above it.
+/// 🪨️ The layer containing `depth`, the upper one at a boundary as in the checks, the last one below the model and the first above it.
 pub fn layer_at(layers: &[SoilLayer], depth: f64) -> Option<&SoilLayer> {
-    layers.iter().find(|l| depth >= l.depth_top && depth < l.depth_bottom).or_else(|| if depth < layers.first().map_or(0.0, |l| l.depth_top) { layers.first() } else { layers.last() })
+    layers.iter().find(|l| depth >= l.depth_top && depth <= l.depth_bottom).or_else(|| if depth < layers.first().map_or(0.0, |l| l.depth_top) { layers.first() } else { layers.last() })
 }
 
 /// 🏋️ Characteristic resultant of one load case: vertical, horizontal, moment (N, N, N·m).
@@ -28,13 +31,15 @@ pub struct Actions {
     pub m: f64,
 }
 
-pub fn actions(case: &FoundationLoadCase) -> Actions {
-    Actions { v: case.vertical_permanent + case.vertical_variable, h: case.horizontal_permanent + case.horizontal_variable, m: case.moment_permanent + case.moment_variable }
+/// 🏋️ The characteristic combination of a load case with the largest eccentricity, the one the checks combine ([`super::checks::governing_resultant`]).
+pub fn actions(case: &FoundationLoadCase, annex: AnnexChoice) -> Actions {
+    let resultant = super::checks::governing_resultant(case, annex);
+    Actions { v: resultant.v, h: resultant.h, m: resultant.m }
 }
 
 /// 🎯️ The load case with the largest eccentricity, the one the base picture shows.
-pub fn governing_case(footing: &SpreadFoundation) -> Option<&FoundationLoadCase> {
-    footing.load_cases.iter().max_by(|a, b| ecc(&actions(a)).abs().total_cmp(&ecc(&actions(b)).abs()))
+pub fn governing_case(footing: &SpreadFoundation, annex: AnnexChoice) -> Option<&FoundationLoadCase> {
+    footing.load_cases.iter().max_by(|a, b| ecc(&actions(a, annex)).abs().total_cmp(&ecc(&actions(b, annex)).abs()))
 }
 
 pub fn ecc(a: &Actions) -> f64 {
@@ -100,25 +105,26 @@ pub fn mechanism(b: f64, phi_deg: f64) -> Mechanism {
 }
 
 pub fn k_active(wall: &RetainingWall) -> f64 {
-    earth_pressure::ka_coulomb(wall.backfill_phi_deg, wall.wall_friction_deg, 0.0, 0.0)
+    earth_pressure::ka_coulomb(wall.backfill_phi_deg, wall.wall_friction_deg, wall.back_batter_deg.unwrap_or(0.0), wall.backfill_slope_deg.unwrap_or(0.0))
 }
 
 pub fn k_passive(wall: &RetainingWall) -> f64 {
     earth_pressure::kp_coulomb(wall.backfill_phi_deg, (wall.wall_friction_deg).min(wall.backfill_phi_deg / 3.0), 0.0, 0.0)
 }
 
-/// 🧱️ The coefficient behind the drawn pressure for the wall's regime: active, at rest, or increased active as the mean of both (DIN 4085 visual rule).
+/// 🧱️ The coefficient behind the drawn pressure for the wall's regime: active, at rest, or increased active between both with the registered share.
 pub fn k_driving(wall: &RetainingWall) -> f64 {
-    let (ka, k0) = (k_active(wall), earth_pressure::k0(wall.backfill_phi_deg, wall.ocr, 0.0));
+    let (ka, k0) = (k_active(wall), earth_pressure::k0(wall.backfill_phi_deg, wall.ocr, wall.backfill_slope_deg.unwrap_or(0.0)));
     match wall.earth_pressure_mode {
         semio_s_artifact_norm_en1997_model::EarthPressureMode::AtRest => k0,
-        semio_s_artifact_norm_en1997_model::EarthPressureMode::IncreasedActive => 0.5 * (ka + k0),
+        semio_s_artifact_norm_en1997_model::EarthPressureMode::IncreasedActive => super::checks::part_1::increased_active(ka, k0),
         _ => ka,
     }
 }
 
-pub fn total_height(wall: &RetainingWall) -> f64 {
-    wall.height + wall.embedment
+/// 🧱️ Elevation of the wall top above the ground in front: the wall height counts from the base, which lies the embedment below that ground, as the checks take weight, thrust and lever arms.
+pub fn crest(wall: &RetainingWall) -> f64 {
+    wall.height - wall.embedment
 }
 
 /// 📊️ Driving pressure `e(z)` in Pa at depth `z` below the retained top.
@@ -133,7 +139,7 @@ pub fn passive_pressure(wall: &RetainingWall, z: f64) -> f64 {
 
 /// ➡️ Resultant driving force per metre (N/m) and its lever arm above the base.
 pub fn driving_resultant(wall: &RetainingWall) -> (f64, f64) {
-    let (h, k) = (total_height(wall), k_driving(wall));
+    let (h, k) = (wall.height, k_driving(wall));
     let triangle = 0.5 * k * wall.backfill_gamma * h * h;
     let block = k * wall.surcharge * h;
     let force = triangle + block;
@@ -189,9 +195,9 @@ pub fn slip_slices(s: &slopes::Circle, n: usize) -> Vec<Slice> {
         .collect()
 }
 
-/// 🔎️ Coarse deterministic search of the circle with the smallest Bishop factor of safety, the shared catalogue search with the scene's slice count.
+/// 🔎️ Coarse deterministic search of the circle with the smallest Bishop factor of safety, the shared catalogue search with the slices of the check.
 pub fn critical_circle(proto: &slopes::Circle, tan_phi: f64, c: f64) -> Option<(slopes::Circle, f64)> {
-    slopes::critical_circle(proto, tan_phi, c, SLICES)
+    slopes::critical_circle(proto, tan_phi, c, CHECKED_SLICES)
 }
 
 /// 📉️ Vertical stress of a uniform `b × l` rectangle at offset `(px, py)` from its centre and depth `z`, the shared catalogue corner solution.
@@ -204,30 +210,49 @@ pub fn settlement_at(footing: &SpreadFoundation, layers: &[SoilLayer], q_net: f6
     settlement::stress_strain_settlement_at(layers, footing.width, footing.length, footing.embedment, q_net, px, py)
 }
 
-/// 📐️ Characteristic serviceability pressure of a footing: the largest `(G + Q)/A` of its load cases, the pressure of the SLS pair checks.
-pub fn service_pressure(footing: &SpreadFoundation) -> f64 {
-    let area = (footing.width * footing.length).max(1e-9);
-    footing.load_cases.iter().map(|lc| (lc.vertical_permanent + lc.vertical_variable) / area).fold(0.0, f64::max)
-}
+pub use super::checks::service_pressure;
 
 /// 📉️ Elastic settlement of the half-space at offset `(px, py)` from the centre of a footing: Love's flexible rectangle ([`settlement::displacement_rect_at`]) on the equivalent half-space of the ground below the base, zero without ground.
-pub fn elastic_settlement_at(footing: &SpreadFoundation, layers: &[SoilLayer], px: f64, py: f64) -> f64 {
-    super::checks::part_1::elastic_equivalent(layers, footing.width, footing.embedment).map_or(0.0, |(nu, e, _)| settlement::displacement_rect_at(service_pressure(footing), footing.width, footing.length, px, py, nu, e))
+pub fn elastic_settlement_at(footing: &SpreadFoundation, annex: AnnexChoice, layers: &[SoilLayer], px: f64, py: f64) -> f64 {
+    super::checks::part_1::elastic_equivalent(layers, footing.width, footing.embedment).map_or(0.0, |(nu, e, _)| settlement::displacement_rect_at(service_pressure(footing, annex), footing.width, footing.length, px, py, nu, e))
 }
 
-pub fn net_pressure(footing: &SpreadFoundation, layers: &[SoilLayer]) -> f64 {
-    let a = governing_case(footing).map(actions).unwrap_or(Actions { v: 0.0, h: 0.0, m: 0.0 });
-    let gamma = layer_at(layers, footing.embedment).map_or(0.0, |l| l.gamma);
-    (base_pressure(footing, &a) - gamma * footing.embedment).max(0.0)
+/// 🏗️ Largest number of piles of one group drawn one by one; a larger group shows its corner piles, which carry the extreme reactions of a rigid cap, and says so ([`drawn_note`]).
+pub const MAX_DRAWN_PILES: u32 = 400;
+
+/// 🏗️ Row and column indices of the drawn piles of a `rows` × `columns` grid: all of them, or the first and the last ones beyond [`MAX_DRAWN_PILES`].
+pub fn drawn_grid(rows: u32, columns: u32) -> (Vec<u32>, Vec<u32>) {
+    let whole = u64::from(rows) * u64::from(columns) <= u64::from(MAX_DRAWN_PILES);
+    let pick = |n: u32| -> Vec<u32> {
+        if whole {
+            return (0..n).collect();
+        }
+        let mut ends = vec![0, n.saturating_sub(1)];
+        ends.dedup();
+        ends
+    };
+    (pick(rows), pick(columns))
 }
 
-/// 🏗️ Pile group layout: `count` piles on a near-square grid of spacing `3 D`, centred on the origin.
+/// 🏷️ What a text adds when fewer piles are drawn than the group has, English and German; empty when all are drawn.
+pub fn drawn_note(drawn: usize, count: u64) -> (String, String) {
+    if drawn as u64 >= count {
+        return (String::new(), String::new());
+    }
+    (format!(", {drawn} of {count} piles drawn"), format!(", {drawn} von {count} Pfählen gezeichnet"))
+}
+
+/// 🏗️ Pile group layout: `count` piles on a near-square grid of spacing `3 D`, centred on the origin; only the corner piles beyond [`MAX_DRAWN_PILES`].
 pub fn pile_grid(pile: &Pile) -> Vec<[f64; 2]> {
-    let n = pile.count.max(1) as usize;
-    let columns = (n as f64).sqrt().ceil() as usize;
+    let n = pile.count.max(1);
+    let columns = f64::from(n).sqrt().ceil() as u32;
     let rows = n.div_ceil(columns);
     let s = 3.0 * pile.diameter;
-    (0..n).map(|i| [((i % columns) as f64 - (columns as f64 - 1.0) / 2.0) * s, ((i / columns) as f64 - (rows as f64 - 1.0) / 2.0) * s]).collect()
+    let at = |i: u32| [(f64::from(i % columns) - (f64::from(columns) - 1.0) / 2.0) * s, (f64::from(i / columns) - (f64::from(rows) - 1.0) / 2.0) * s];
+    if n > MAX_DRAWN_PILES {
+        return [0, columns - 1, (rows - 1) * columns, n - 1].map(at).to_vec();
+    }
+    (0..n).map(at).collect()
 }
 
 pub fn pile_shaft_resistance(pile: &Pile) -> f64 {

@@ -1,0 +1,121 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -421,6 +421,8 @@
+       readonly interactiveCeiling: UiLabelValue;
+       readonly clock: UiLabelValue;
+       readonly pluginInternal: UiLabelValue;
++      readonly instanceLost: UiLabelValue;
++      readonly reload: UiLabelValue;
+       readonly installFailed: UiLabelValue;
+       readonly unknown: UiLabelValue;
+     };
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/⚙️configuration/🟦️.ts
+@@ -226,6 +226,8 @@
+     interactiveCeiling: { label: { normal: "Plugin-Schritt hat die interaktive Zeitgrenze überschritten", beginner: "Das Plugin hat für einen Schritt zu lange gebraucht" } },
+     clock: { label: { normal: "Keine monotone Uhr verfügbar", beginner: "Die Zeitmessung des Systems steht nicht zur Verfügung" } },
+     pluginInternal: { label: { normal: "Interner Plugin-Laufzeitfehler", beginner: "Im Plugin ist ein interner Fehler aufgetreten" } },
++    instanceLost: { label: { normal: "Diese Ansicht wird nicht mehr aktualisiert. Die Werte können veraltet sein und lassen sich nicht bearbeiten. Neu laden startet die Norm erneut; ungespeicherte Änderungen gehen verloren.", beginner: "Diese Ansicht wird nicht mehr aktualisiert. Die Werte können veraltet sein und lassen sich nicht bearbeiten. Neu laden startet die Norm erneut; ungespeicherte Änderungen gehen verloren." } },
++    reload: { label: { normal: "Neu laden", beginner: "Neu laden" } },
+     installFailed: { label: { normal: "Plugin konnte nicht installiert werden", beginner: "Das Plugin liess sich nicht laden" } },
+     unknown: { label: { normal: "Unbekannte Fehlerursache", beginner: "Die Ursache ist unbekannt" } },
+   },
+@@ -492,6 +494,8 @@
+     interactiveCeiling: { label: { normal: "Plugin step overran the interactive time ceiling", beginner: "The plugin took too long for one step" } },
+     clock: { label: { normal: "No monotonic clock available", beginner: "The system clock reading is unavailable" } },
+     pluginInternal: { label: { normal: "Internal plugin runtime fault", beginner: "Something went wrong inside the plugin" } },
++    instanceLost: { label: { normal: "This view is no longer updating. The values shown may be old and cannot be edited. Reload starts it again; unsaved changes are lost.", beginner: "This view is no longer updating. The values shown may be old and cannot be edited. Reload starts it again; unsaved changes are lost." } },
++    reload: { label: { normal: "Reload", beginner: "Reload" } },
+     installFailed: { label: { normal: "Plugin failed to install", beginner: "The plugin could not be loaded" } },
+     unknown: { label: { normal: "Unknown fault cause", beginner: "The cause is unknown" } },
+   },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🩺️fault/🟦️.ts
+@@ -3,7 +3,7 @@
+  * (`🔌️plugin/🩺️runtime-fault-vectors.json`); this is the client half that stops throwing that code
+  * away and turns it into a small typed set a smoke harness can read straight off the DOM. */
+ 
+-export type WindowFaultClass = "abi-mismatch" | "interactive-ceiling" | "clock" | "plugin-internal" | "install-failed" | "unknown";
++export type WindowFaultClass = "abi-mismatch" | "interactive-ceiling" | "clock" | "plugin-internal" | "install-failed" | "instance-lost" | "unknown";
+ 
+ /** 🩺 `data-semio-window-fault` — the DOM attribute a catalog smoke reads to name the cause. */
+ export const WINDOW_FAULT_ATTRIBUTE = "data-semio-window-fault";
+@@ -48,6 +48,13 @@
+   return WINDOW_FAULT_CODE_CLASSES.find(([prefix]) => code === prefix || code.startsWith(prefix))?.[1] ?? "unknown";
+ }
+ 
++/** 🪦️ A guest that refused a turn, or whose actor is terminal, answers no later refresh: what its windows still show is stale
++ * for good. Any other failure answers `null`. */
++export function lostInstanceWindowFaultV1(error: unknown): WindowFault | null {
++  const message = error instanceof Error ? error.message : String(error);
++  return /actor-poll\.terminal|native-return-refused: semantic|original-turn\.semantic/u.test(message) ? { class: "instance-lost", code: undefined, origin: undefined, message } : null;
++}
++
+ /** 🩺 Reads `code`/`origin`/`message` off whatever the plugin bridge rejected with — a decoded
+  * `Fault`, a `SemioFaultError` carrying one, or a bare `Error` — without ever losing the code. */
+ export function windowFaultFromError(error: unknown, supervisor?: string): WindowFault {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🎚️shell-model/🟦️.tsx
+@@ -126,6 +126,7 @@
+   clock: "ui.windowFault.clock",
+   "plugin-internal": "ui.windowFault.pluginInternal",
+   "install-failed": "ui.windowFault.installFailed",
++  "instance-lost": "ui.windowFault.instanceLost",
+   unknown: "ui.windowFault.unknown",
+ };
+ 
+@@ -139,6 +140,7 @@
+       <p className="font-semibold text-destructive">{shellLabel("ui.windowFault.title")}</p>
+       <p className="text-muted-foreground">{shellLabel(WINDOW_FAULT_LABEL_KEYS[fault.class])}</p>
+       <p className="font-mono text-xs text-muted-foreground">{uiDataLabel(fault.code ? `${fault.code}: ${fault.message}` : fault.message)}</p>
++      {fault.class === "instance-lost" ? <button type="button" className="self-start underline" onClick={() => window.location.reload()}>{shellLabel("ui.windowFault.reload")}</button> : null}
+     </div>
+   );
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
+@@ -59,6 +59,7 @@
+ import { appCommandTakesPageRun, appOwnsCommand, encodeAppCommandInvocation } from "../📨️window-invocation/🟦️.ts";
+ import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
+ import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, windowUiBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
++import { lostInstanceWindowFaultV1 } from "../🩺️fault/🟦️.ts";
+ import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
+ import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
+ import type { WindowEngagement } from "@semio-tech/framework";
+@@ -469,7 +470,11 @@
+   }
+   const refreshUi = useCallback(
+     async (nextSession: ActiveSession, scopeArg: UiDirtyScope = { kind: "full" }, extraInstancesOverride?: readonly ExtraWindowInstance[], replaceBodies = false, hostInputs = true) =>
+-      uiRefreshLaneRef.current!.request({ session: nextSession, scope: scopeArg, extraInstances: extraInstancesOverride, replaceBodies, hostInputs }),
++      uiRefreshLaneRef.current!.request({ session: nextSession, scope: scopeArg, extraInstances: extraInstancesOverride, replaceBodies, hostInputs }).catch((error: unknown) => {
++        const fault = lostInstanceWindowFaultV1(error);
++        if (fault !== null && !isPluginInstanceRetiredV1(error)) dispatch({ type: "SET_INSTANCE_FAULT", value: fault });
++        throw error;
++      }),
+     [],
+   );
+   refreshUiRef.current = refreshUi;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🟦️.tsx
+@@ -152,7 +152,9 @@
+                 <ShellFaultBoundary boundaryId={`window-${kind.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+                   {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
+                   <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+-                  <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
++                  <div className="contents" inert={instanceFault?.class === "instance-lost"}>
++                    <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(kind.id) : null}><InterpretedUiNode windowId={kind.id} windowUtilityId={activeUtilityByWindowId[kind.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(kind.id)} /></MediaTransportOwnerScope>
++                  </div>
+                   </TreeWindowContext.Provider>
+                 </ShellFaultBoundary>
+               </WindowInstanceIdContext.Provider>
+@@ -210,7 +212,9 @@
+                   <ShellFaultBoundary boundaryId={`window-${instance.id}`} fallbackLabel={shellLabel("ui.common.renderError")}>
+                     {instanceFault ? <WindowFaultStatus fault={instanceFault} /> : null}
+                     <TreeWindowContext.Provider value={windowTreeContext(kind.bodyKey)}>
+-                      <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
++                      <div className="contents" inert={instanceFault?.class === "instance-lost"}>
++                        <MediaTransportOwnerScope owner={browserActorStore === undefined ? primaryMediaOwner(instance.id) : null}><InterpretedUiNode windowId={instance.id} windowUtilityId={activeUtilityByWindowId[instance.id]} localDocumentOwner={currentLocalDocumentOwner} store={bodyStore} queryDraft={queryDraft} onAction={onActionStable} onIntent={primaryWindowIntent(instance.id)} /></MediaTransportOwnerScope>
++                      </div>
+                     </TreeWindowContext.Provider>
+                   </ShellFaultBoundary>
+                 </WindowInstanceIdContext.Provider>

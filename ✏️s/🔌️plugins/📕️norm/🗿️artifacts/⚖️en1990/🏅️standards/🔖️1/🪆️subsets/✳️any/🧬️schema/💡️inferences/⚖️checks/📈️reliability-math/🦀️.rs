@@ -1,6 +1,7 @@
 //! 📈️ Reliability mathematics of EN 1990 Annexes B, C and D: the normal distribution, the Gumbel fractile, FORM with Rackwitz-Fiessler transformation, Palmgren-Miner damage and the k_n table. See [`super`].
 
 use super::*;
+use semio_s_plugin_norm_compliance::Refusal;
 
 pub use semio_s_plugin_norm_compliance::normal_distribution::{erfc, phi_cdf, phi_inv, phi_pdf};
 
@@ -29,16 +30,17 @@ pub enum Dist {
 }
 
 impl Dist {
-    pub fn parse(kind: &str, mean: f64, sd: f64) -> Result<Self, String> {
+    pub fn parse(kind: &str, mean: f64, sd: f64) -> Result<Self, Refusal> {
         if !(mean.is_finite() && sd.is_finite() && sd > 0.0) {
-            return Err(format!("{kind}: mean and a positive standard deviation are required"));
+            return Err(Refusal::new("value.distribution-moments", &[], "A distribution needs a finite mean value and a standard deviation greater than 0", "Eine Verteilung braucht einen endlichen Mittelwert und eine Standardabweichung größer als 0"));
         }
         match kind {
             "normal" => Ok(Self::Normal { mean, sd }),
             "lognormal" if mean > 0.0 => Ok(Self::LogNormal { mean, sd }),
             "gumbel" => Ok(Self::Gumbel { mean, sd }),
             "weibull" if mean > 0.0 => Ok(Self::Weibull { mean, sd }),
-            other => Err(format!("unknown distribution {other}")),
+            "lognormal" | "weibull" => Err(Refusal::new("value.distribution-moments", &[], "This distribution needs a mean value greater than 0", "Diese Verteilung braucht einen Mittelwert größer als 0")),
+            other => Err(Refusal::new("value.distribution", &[], format!("The distribution “{other}” does not exist; choose normal, lognormal, Gumbel or Weibull"), format!("Die Verteilung „{other}“ gibt es nicht; Normal-, Lognormal-, Gumbel- oder Weibull-Verteilung wählen"))),
         }
     }
 
@@ -239,16 +241,15 @@ pub fn form_multi(resistance: &Dist, actions: &[Dist]) -> MultiFormResult {
     result
 }
 
-/// 📈️ Annex C.7 design values with the fixed sensitivity factors α_R = 0.8 and α_E = −0.7, valid for 0.16 < σ_E/σ_R < 7.6; outside, ±1.0 for the dominant and ±0.4 for the other variable.
+/// 📈️ Annex C.7 design values with the fixed sensitivity factors α_R = 0.8 and α_E = −0.7, valid for 0.16 < σ_E/σ_R < 7.6; outside, the registry rows `ndp.en1990.form.alpha_dominant` and `ndp.en1990.form.alpha_other` for the dominant and the other variable.
 pub fn annex_c_alphas(annex: AnnexChoice, sd_e: f64, sd_r: f64) -> (f64, f64) {
     let ratio = sd_e / sd_r;
     let (lo, hi) = (ndp(annex, "ndp.en1990.form.ratio_lo"), ndp(annex, "ndp.en1990.form.ratio_hi"));
     if ratio > lo && ratio < hi {
         (ndp(annex, "ndp.en1990.form.alpha_r"), ndp(annex, "ndp.en1990.form.alpha_e"))
-    } else if ratio >= hi {
-        (0.4, -1.0)
     } else {
-        (1.0, -0.4)
+        let (dominant, other) = (ndp(annex, "ndp.en1990.form.alpha_dominant"), ndp(annex, "ndp.en1990.form.alpha_other"));
+        if ratio >= hi { (other, -dominant) } else { (dominant, -other) }
     }
 }
 /// 📈️ Annex C.7 sensitivity factor of the accompanying (secondary) action: the leading action keeps α_E, the others use 0.4 α_E (registry `ndp.en1990.form.alpha_e_secondary_factor`, recalled and unverified).
@@ -263,6 +264,9 @@ pub fn en1993_cut_off_ranges(delta_sigma_c: f64) -> (f64, f64) {
     let delta_d = (2.0_f64 / 5.0).powf(1.0 / 3.0) * delta_sigma_c;
     (delta_d, (5.0_f64 / 100.0).powf(1.0 / 5.0) * delta_d)
 }
+
+/// 📜️ The registry entries of the S-N curve: slopes m, N_C, N_D and N_L.
+pub const SN_CURVE_NDPS: [&str; 5] = ["ndp.en1993.1-9.sn.m-1", "ndp.en1993.1-9.sn.m-2", "ndp.en1993.1-9.sn.n-c", "ndp.en1993.1-9.sn.n-d", "ndp.en1993.1-9.sn.n-l"];
 
 /// 🔩️ Endurance N of a stress range Δσ on an EN 1993-1-9 style S-N curve with slopes m=3 above Δσ_D (N_D = 5·10⁶), m=5 between Δσ_D and the cut-off Δσ_L (N_L = 10⁸); `None` below the cut-off.
 pub fn en1993_endurance_cycles(delta_sigma: f64, delta_sigma_c: f64) -> Option<f64> {
@@ -283,46 +287,41 @@ pub fn miner_damage(spectrum: &[(f64, f64)], delta_sigma_c: f64) -> f64 {
 //#endregion 🔖️PalmgrenMiner
 
 //#region 🔖️TestBasedDesign
-const KN_NODES: [f64; 11] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 20.0, 30.0, f64::INFINITY];
-const KN_V_KNOWN: [f64; 11] = [2.31, 2.01, 1.89, 1.83, 1.80, 1.77, 1.74, 1.72, 1.68, 1.67, 1.64];
-const KN_V_UNKNOWN: [f64; 11] = [f64::NAN, f64::NAN, 3.37, 2.63, 2.33, 2.18, 2.00, 1.92, 1.76, 1.73, 1.64];
+/// 🏷️ The columns of Tables D1 and D2: the last part of the registry id and the number of tests n.
+const FRACTILE_NODES: [(&str, f64); 11] = [("n-1", 1.0), ("n-2", 2.0), ("n-3", 3.0), ("n-4", 4.0), ("n-5", 5.0), ("n-6", 6.0), ("n-8", 8.0), ("n-10", 10.0), ("n-20", 20.0), ("n-30", 30.0), ("n-inf", f64::INFINITY)];
 
-/// 📈️ k_n of Table D1 for n test results; values between table nodes are interpolated linearly in 1/n, `None` for V unknown with n < 3.
-pub fn k_n(n: f64, v_known: bool) -> Option<f64> {
-    let table = if v_known { &KN_V_KNOWN } else { &KN_V_UNKNOWN };
-    if n < 1.0 || (!v_known && n < 3.0) {
-        return None;
+/// 📈️ The factor of the registry rows `ndp.en1990.annex-d.<table>.<column>` for n test results, interpolated linearly in 1/n between two columns; it reads only the columns it uses.
+fn fractile_factor(annex: AnnexChoice, table: &str, n: f64) -> Option<f64> {
+    let at = |node: usize| ndp(annex, &format!("ndp.en1990.annex-d.{table}.{}", FRACTILE_NODES[node].0));
+    if let Some(node) = FRACTILE_NODES.iter().position(|(_, count)| *count == n) {
+        return Some(at(node));
     }
-    if let Some(node) = KN_NODES.iter().position(|candidate| *candidate == n) {
-        return Some(table[node]);
-    }
-    let inv = if n.is_finite() { 1.0 / n } else { 0.0 };
-    for window in 0..KN_NODES.len() - 1 {
-        let (n0, n1) = (KN_NODES[window], KN_NODES[window + 1]);
-        if n >= n0 && n <= n1 {
-            let (i0, i1) = (1.0 / n0, if n1.is_finite() { 1.0 / n1 } else { 0.0 });
-            let t = if (i0 - i1).abs() < 1e-15 { 0.0 } else { (inv - i0) / (i1 - i0) };
-            return Some(table[window] + t * (table[window + 1] - table[window]));
-        }
-    }
-    Some(table[KN_NODES.len() - 1])
+    let window = (0..FRACTILE_NODES.len() - 1).find(|low| n >= FRACTILE_NODES[*low].1 && n <= FRACTILE_NODES[low + 1].1)?;
+    let inverse = |count: f64| if count.is_finite() { 1.0 / count } else { 0.0 };
+    let (first, last) = (inverse(FRACTILE_NODES[window].1), inverse(FRACTILE_NODES[window + 1].1));
+    let (low, high) = (at(window), at(window + 1));
+    Some(low + (inverse(n) - first) / (last - first) * (high - low))
 }
 
-const KD_V_KNOWN: [f64; 11] = [4.36, 3.77, 3.56, 3.44, 3.37, 3.33, 3.27, 3.23, 3.16, 3.13, 3.04];
+/// 🔢️ The fewest test results with a known coefficient of variation V_X (first column of Table D1).
+pub const TESTS_WITH_KNOWN_SCATTER: f64 = 1.0;
+/// 🔢️ The fewest test results from which Table D1 lets V_X be estimated.
+pub const TESTS_WITH_UNKNOWN_SCATTER: f64 = 3.0;
 
-/// 🧪️ k_d,n of Table D2 (fractile factor of the design value, V_X known) for n test results, interpolated linearly in 1/n between the table nodes of Table D1; `None` for V unknown (that row is not transcribed) and for n < 1. Row recalled from the standard, unverified against the printed table; the closed form u_(α_R β) √(1 + 1/n) with α_R β = 0.8 · 3.8 bounds it from below within 0.07.
-pub fn k_d_n(n: f64, v_known: bool) -> Option<f64> {
-    if !v_known || n < 1.0 {
+/// 📈️ k_n of Table D1 for n test results; values between table nodes are interpolated linearly in 1/n, `None` for V unknown with n < 3.
+pub fn k_n(annex: AnnexChoice, n: f64, v_known: bool) -> Option<f64> {
+    if n < TESTS_WITH_KNOWN_SCATTER || (!v_known && n < TESTS_WITH_UNKNOWN_SCATTER) {
         return None;
     }
-    let inv = if n.is_finite() { 1.0 / n } else { 0.0 };
-    let node = KN_NODES.iter().position(|candidate| *candidate == n);
-    if let Some(node) = node {
-        return Some(KD_V_KNOWN[node]);
+    fractile_factor(annex, if v_known { "k-n.v-known" } else { "k-n.v-unknown" }, n)
+}
+
+/// 🧪️ k_d,n of Table D2 (fractile factor of the design value, V_X known) for n test results, interpolated linearly in 1/n between the table nodes of Table D1; `None` for V unknown (that row is not transcribed) and for n < 1. Row recalled from the standard, unverified against the printed table; the closed form u_(α_R β) √(1 + 1/n) with α_R β = 0.8 · 3.8 bounds it from below within 0.07.
+pub fn k_d_n(annex: AnnexChoice, n: f64, v_known: bool) -> Option<f64> {
+    if !v_known || n < TESTS_WITH_KNOWN_SCATTER {
+        return None;
     }
-    let window = KN_NODES.windows(2).position(|pair| n >= pair[0] && n <= pair[1])?;
-    let (i0, i1) = (1.0 / KN_NODES[window], if KN_NODES[window + 1].is_finite() { 1.0 / KN_NODES[window + 1] } else { 0.0 });
-    Some(KD_V_KNOWN[window] + (inv - i0) / (i1 - i0) * (KD_V_KNOWN[window + 1] - KD_V_KNOWN[window]))
+    fractile_factor(annex, "k-d-n.v-known", n)
 }
 
 /// 🧪️ The result of the Annex D.7.2 standard evaluation (method a) of a resistance function against test results.
@@ -337,10 +336,16 @@ pub struct StandardEvaluation {
 }
 
 /// 🧪️ Annex D.7.2 standard evaluation: with the test results `(r_e, r_t)` (experimental and theoretical resistance of the same specimen), b = Σ r_e r_t / Σ r_t², δ_i = r_e,i / (b r_t,i), the log-error spread Q_δ = s(ln δ_i) (V_δ² = exp(s²) − 1), the model scatter V_rt of the basic variables, Q² = Q_δ² + ln(V_rt² + 1) and the characteristic resistance r_k = b g_rt(X_m) exp(−k_∞ α_rt Q_rt − k_n α_δ Q_δ − Q²/2) with k_n of Table D1 (V unknown) and k_∞ its last node; `Err` for fewer than 3 results, non-positive values or a degenerate fit. Formula transcribed from memory of D.7.2, unverified against the printed standard.
-pub fn standard_evaluation(results: &[(f64, f64)], v_rt: f64, g_rt_mean: f64) -> Result<StandardEvaluation, String> {
+pub fn standard_evaluation(annex: AnnexChoice, results: &[(f64, f64)], v_rt: f64, g_rt_mean: f64) -> Result<StandardEvaluation, Refusal> {
     let n = results.len();
-    if n < 3 || results.iter().any(|(e, t)| !(e.is_finite() && t.is_finite() && *e > 0.0 && *t > 0.0)) || !(v_rt.is_finite() && v_rt >= 0.0 && g_rt_mean.is_finite() && g_rt_mean > 0.0) {
-        return Err("the standard evaluation needs at least 3 positive (r_e, r_t) pairs, V_rt ≥ 0 and a positive g_rt(X_m)".into());
+    if (n as f64) < TESTS_WITH_UNKNOWN_SCATTER || results.iter().any(|(e, t)| !(e.is_finite() && t.is_finite() && *e > 0.0 && *t > 0.0)) {
+        return Err(Refusal::new("series.test-pairs", &["pairs"], format!("The standard evaluation needs at least {TESTS_WITH_UNKNOWN_SCATTER} pairs r_e:r_t with values greater than 0"), format!("Die Standardauswertung braucht mindestens {TESTS_WITH_UNKNOWN_SCATTER} Paare r_e:r_t mit Werten größer als 0")));
+    }
+    if !(v_rt.is_finite() && v_rt >= 0.0) {
+        return Err(Refusal::new("value.model-scatter", &["v_rt"], "The coefficient of variation V_rt of the resistance model must be at least 0", "Der Variationskoeffizient V_rt des Widerstandsmodells muss mindestens 0 sein"));
+    }
+    if !(g_rt_mean.is_finite() && g_rt_mean > 0.0) {
+        return Err(Refusal::new("value.model-mean", &["g_rt_mean"], "The resistance g_rt(X_m) of the model must be greater than 0", "Der Widerstand g_rt(X_m) des Modells muss größer als 0 sein"));
     }
     let b = results.iter().map(|(e, t)| e * t).sum::<f64>() / results.iter().map(|(_, t)| t * t).sum::<f64>();
     let deltas: Vec<f64> = results.iter().map(|(e, t)| (e / (b * t)).ln()).collect();
@@ -348,8 +353,8 @@ pub fn standard_evaluation(results: &[(f64, f64)], v_rt: f64, g_rt_mean: f64) ->
     let q_delta = (deltas.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / (n as f64 - 1.0)).sqrt();
     let q_rt = (v_rt * v_rt).ln_1p().sqrt();
     let q = (q_delta * q_delta + q_rt * q_rt).sqrt();
-    let k_n_value = k_n(n as f64, false).ok_or("Table D1 has no k_n for this n")?;
-    let k_infinity = k_n(f64::INFINITY, false).ok_or("Table D1 has no k_infinity")?;
+    let k_n_value = k_n(annex, n as f64, false).ok_or_else(|| Refusal::new("value.test-count", &["pairs"], format!("Table D1 has no factor k_n for {n} tests with an unknown coefficient of variation"), format!("Tabelle D1 enthält keinen Beiwert k_n für {n} Versuche bei unbekanntem Variationskoeffizienten")))?;
+    let k_infinity = k_n(annex, f64::INFINITY, false).ok_or_else(|| Refusal::new("value.test-count", &["pairs"], "Table D1 has no limit value of the factor k_n", "Tabelle D1 enthält keinen Grenzwert des Beiwerts k_n"))?;
     let exponent = if q > 0.0 { -k_infinity * q_rt * q_rt / q - k_n_value * q_delta * q_delta / q - 0.5 * q * q } else { 0.0 };
     Ok(StandardEvaluation { b, v_delta: (q_delta * q_delta).exp_m1().sqrt(), v_r: (q * q).exp_m1().sqrt(), k_n: k_n_value, k_infinity, r_k: b * g_rt_mean * exponent.exp() })
 }
@@ -357,9 +362,9 @@ pub fn standard_evaluation(results: &[(f64, f64)], v_rt: f64, g_rt_mean: f64) ->
 
 //#region 🔖️DocumentAnalyses
 /// 🔩️ Palmgren-Miner damage of spectrum bins `(Δσ, n, Δσ_C)`, each bin on the S-N curve of its own detail category; `Err` for a bin that is not a finite non-negative range and count at a positive category.
-pub fn spectrum_damage(bins: &[(f64, f64, f64)]) -> Result<f64, String> {
-    if let Some((range, cycles, category)) = bins.iter().find(|(range, cycles, category)| !(range.is_finite() && cycles.is_finite() && category.is_finite() && *range >= 0.0 && *cycles >= 0.0 && *category > 0.0)) {
-        return Err(format!("spectrum bin (Δσ = {range}, n = {cycles}, Δσ_C = {category}) needs finite non-negative Δσ and n and a positive Δσ_C"));
+pub fn spectrum_damage(bins: &[(f64, f64, f64)]) -> Result<f64, Refusal> {
+    if bins.iter().any(|(range, cycles, category)| !(range.is_finite() && cycles.is_finite() && category.is_finite() && *range >= 0.0 && *cycles >= 0.0 && *category > 0.0)) {
+        return Err(Refusal::new("series.spectrum-bin", &[], "Every spectrum bin needs a stress range and a number of cycles of at least 0 and a detail category greater than 0", "Jede Kollektivklasse braucht eine Spannungsschwingbreite und eine Lastspielzahl von mindestens 0 und einen Kerbfall größer als 0"));
     }
     Ok(bins.iter().filter_map(|(range, cycles, category)| en1993_endurance_cycles(*range, *category).map(|endurance| cycles / endurance)).sum())
 }
@@ -407,19 +412,24 @@ pub fn exact_failure_probability(resistance: &Dist, action: &Dist) -> f64 {
     (integrand(low) + inner + integrand(high)) * step / 3.0
 }
 
+/// 🙅️ The refusal of a FORM run without a design point; no single input is to blame, so it names none.
+pub fn no_design_point(iterations: u32) -> Refusal {
+    Refusal::new("form.not-converged", &[], format!("The reliability analysis finds no design point within {iterations} iterations; check the mean values and standard deviations"), format!("Die Zuverlässigkeitsanalyse findet in {iterations} Iterationen keinen Bemessungspunkt; Mittelwerte und Standardabweichungen prüfen"))
+}
+
 /// 📈️ The FORM result of g = R − E for two named distributions; `Err` for an unknown distribution, non-positive scatter or a run that does not converge.
-pub fn analysis_form(resistance: (&str, f64, f64), action: (&str, f64, f64)) -> Result<FormResult, String> {
+pub fn analysis_form(resistance: (&str, f64, f64), action: (&str, f64, f64)) -> Result<FormResult, Refusal> {
     let (r, e) = (Dist::parse(resistance.0, resistance.1, resistance.2)?, Dist::parse(action.0, action.1, action.2)?);
     let form = form_r_minus_e(&r, &e);
-    if form.converged && form.beta.is_finite() { Ok(form) } else { Err("FORM did not converge in 100 iterations".into()) }
+    if form.converged && form.beta.is_finite() { Ok(form) } else { Err(no_design_point(form.iterations)) }
 }
 
 /// 📈️ The FORM result of g = R − ΣE_i for named distributions (Annex C.7 with several actions); `Err` for an unknown distribution, non-positive scatter or a run that does not converge.
-pub fn analysis_form_multi(resistance: (&str, f64, f64), actions: &[(&str, f64, f64)]) -> Result<MultiFormResult, String> {
+pub fn analysis_form_multi(resistance: (&str, f64, f64), actions: &[(&str, f64, f64)]) -> Result<MultiFormResult, Refusal> {
     let r = Dist::parse(resistance.0, resistance.1, resistance.2)?;
     let e: Vec<Dist> = actions.iter().map(|a| Dist::parse(a.0, a.1, a.2)).collect::<Result<_, _>>()?;
     let form = form_multi(&r, &e);
-    if form.converged && form.beta.is_finite() { Ok(form) } else { Err(format!("FORM did not converge in {} iterations", form.iterations)) }
+    if form.converged && form.beta.is_finite() { Ok(form) } else { Err(no_design_point(form.iterations)) }
 }
 
 /// 📈️ The smallest resistance mean (standard deviation and distribution kept) with β ≥ `target`, by doubling and bisection; `None` when no mean up to 2⁴⁰ times the current one reaches it.
@@ -463,12 +473,12 @@ pub fn required_resistance_mean_multi(resistance: (&str, f64, f64), actions: &[(
 }
 
 /// 🧪️ Annex D.7.2 design value X_d = η_d·(m − k_n·s) of a normal quantity, or η_d·exp(m_y − k_n·s_y) of a lognormal one (m_y, s_y from the sample mean and standard deviation); V_X known (> 0) uses the first row of Table D1 with that coefficient of variation; `Err` for invalid statistics or n outside Table D1.
-pub fn test_design_value(distribution: &str, sample_size: u32, mean: f64, std_dev: f64, variation_known: f64, conversion_factor: f64) -> Result<f64, String> {
+pub fn test_design_value(annex: AnnexChoice, distribution: &str, sample_size: u32, mean: f64, std_dev: f64, variation_known: f64, conversion_factor: f64) -> Result<f64, Refusal> {
     if !(mean.is_finite() && mean > 0.0 && std_dev.is_finite() && std_dev >= 0.0 && variation_known.is_finite() && variation_known >= 0.0 && conversion_factor.is_finite() && conversion_factor > 0.0) {
-        return Err("test statistics need a positive mean, a non-negative standard deviation and V_X and a positive η_d".into());
+        return Err(Refusal::new("value.test-statistics", &[], "The test evaluation needs a mean value and a conversion factor η_d greater than 0, and a standard deviation and a coefficient of variation of at least 0", "Die Versuchsauswertung braucht einen Mittelwert und einen Umrechnungsfaktor η_d größer als 0 sowie eine Standardabweichung und einen Variationskoeffizienten von mindestens 0"));
     }
     let known = variation_known > 0.0;
-    let kn = k_n(f64::from(sample_size), known).ok_or_else(|| format!("Table D1 has no k_n for n = {sample_size} with V_X {}", if known { "known" } else { "unknown" }))?;
+    let kn = k_n(annex, f64::from(sample_size), known).ok_or_else(|| Refusal::new("value.test-count", &[], format!("Table D1 has no factor k_n for {sample_size} tests; without a known coefficient of variation at least {TESTS_WITH_UNKNOWN_SCATTER} are needed"), format!("Tabelle D1 enthält keinen Beiwert k_n für {sample_size} Versuche; ohne bekannten Variationskoeffizienten sind mindestens {TESTS_WITH_UNKNOWN_SCATTER} nötig")))?;
     let variation = if known { variation_known } else { std_dev / mean };
     match distribution {
         "normal" => Ok(conversion_factor * mean * (1.0 - kn * variation)),
@@ -476,7 +486,7 @@ pub fn test_design_value(distribution: &str, sample_size: u32, mean: f64, std_de
             let s_y = (variation * variation).ln_1p().sqrt();
             Ok(conversion_factor * (mean.ln() - 0.5 * s_y * s_y - kn * s_y).exp())
         }
-        other => Err(format!("unknown test distribution {other}")),
+        other => Err(Refusal::new("value.distribution", &[], format!("The distribution “{other}” does not exist; choose normal or lognormal"), format!("Die Verteilung „{other}“ gibt es nicht; Normal- oder Lognormalverteilung wählen"))),
     }
 }
 //#endregion 🔖️DocumentAnalyses

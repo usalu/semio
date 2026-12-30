@@ -15547,6 +15547,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "semio-s-artifact-puzzle-5d-geometry-import"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-io-base64",
+ "semio-framework-job",
+ "semio-framework-pack",
+ "semio-framework-pack-json",
+ "semio-framework-value",
+ "semio-os-kernel",
+ "semio-plugin",
+ "semio-s-artifact-puzzle-5d-document-records",
+ "semio-s-artifact-puzzle-5d-kind-catalogs",
+ "semio-s-artifact-puzzle-5d-mut-any-5",
+ "semio-s-artifact-puzzle-5d-mut-any-8",
+ "semio-s-artifact-puzzle-5d-snapshot",
+]
+
+[[package]]
 name = "semio-s-artifact-puzzle-5d-kind-catalogs"
 version = "0.1.0"
 dependencies = [
@@ -16252,6 +16270,7 @@ dependencies = [
  "semio-s-artifact-puzzle-5d-dispatch-panels",
  "semio-s-artifact-puzzle-5d-document-records",
  "semio-s-artifact-puzzle-5d-interaction",
+ "semio-s-artifact-puzzle-5d-geometry-import",
  "semio-s-artifact-puzzle-5d-kind-catalogs",
  "semio-s-artifact-puzzle-5d-mut-any-2",
  "semio-s-artifact-puzzle-5d-mut-any-3",

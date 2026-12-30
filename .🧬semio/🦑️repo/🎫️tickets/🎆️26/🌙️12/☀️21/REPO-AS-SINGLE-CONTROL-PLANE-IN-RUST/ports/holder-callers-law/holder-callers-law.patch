@@ -1,0 +1,248 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🛡️law/🐍️.py
+@@ -0,0 +1,38 @@
++"""🔮️ Independent oracle of the holder-census law: the same walk and the same expression with Python's `re`."""
++import json
++import os
++import re
++import sys
++
++law = json.load(open(sys.argv[1], encoding="utf-8"))
++root = sys.argv[2]
++call, comment, skipped = re.compile(law["pattern"]), re.compile(law["comment"]), re.compile(law["skippedNames"])
++tables = re.compile(law["tables"])
++
++
++def calls(line):
++    return not comment.match(line) and bool(call.search(line))
++
++
++def lists(line):
++    return not comment.match(line) and bool(tables.search(line))
++
++
++found, listed = [], []
++for top in law["roots"]:
++    for folder, folders, files in os.walk(os.path.join(root, top)):
++        folders[:] = [name for name in folders if name not in law["skippedFolders"]]
++        for name in files:
++            path = os.path.join(folder, name)
++            relative = os.path.relpath(path, root).replace(os.sep, "/")
++            if not name.endswith(tuple(law["extensions"])) or skipped.search(name) or any(relative.startswith(row["path"]) for row in law["allowed"]):
++                continue
++            with open(path, encoding="utf-8", errors="replace") as handle:
++                text = handle.read()
++            if "lsof" in text or "fuser" in text:
++                found.extend(f"{relative}:{number}" for number, line in enumerate(text.split("\n"), 1) if calls(line))
++            if "/proc" in text and not any(relative.startswith(row["path"]) for row in law["ownDescriptors"]):
++                listed.extend(f"{relative}:{number}" for number, line in enumerate(text.split("\n"), 1) if lists(line))
++
++sys.stdout.reconfigure(encoding="utf-8")
++print(json.dumps({"lines": [calls(row["line"]) for row in law["lines"]], "found": sorted(found), "tableLines": [lists(row["line"]) for row in law["tableLines"]], "listed": sorted(listed)}, ensure_ascii=False))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🛡️law/🔣️.json
+@@ -0,0 +1,163 @@
++{
++ "pattern": "([\"'])(?:[^\"'`\\s]*/)?(?:lsof|fuser)(?:\\1| -)",
++ "comment": "\\s*(?://|\\*|/\\*|#)",
++ "roots": [
++  "🧰️framework",
++  "✏️s",
++  "🌎️hub",
++  "🏢️semio-tech",
++  "♻️mit-bestand",
++  "👴️leutwiler",
++  "🎓️teaching"
++ ],
++ "extensions": [
++  ".ts",
++  ".tsx",
++  ".mjs",
++  ".js",
++  ".rs",
++  ".json",
++  ".py",
++  ".sh",
++  ".ps1"
++ ],
++ "skippedFolders": [
++  "node_modules",
++  "target",
++  "dist",
++  "🗑️generated",
++  ".git",
++  ".cache",
++  ".venv",
++  "__pycache__",
++  ".🧬semio",
++  "🧪️tests",
++  "🧫️fixtures"
++ ],
++ "skippedNames": "\\.(?:test|spec)\\.",
++ "allowed": [
++  {
++   "path": "🧰️framework/🔨️modules/🏃️process/🔎️holder-census/",
++   "why": {
++    "en": "the census itself",
++    "de": "der Census selbst"
++   }
++  },
++  {
++   "path": "🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs",
++   "why": {
++    "en": "built from the census",
++    "de": "aus dem Census gebaut"
++   }
++  },
++  {
++   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs",
++   "why": {
++    "en": "built from the census",
++    "de": "aus dem Census gebaut"
++   }
++  },
++  {
++   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🔎️holder-census/",
++   "why": {
++    "en": "built from the census",
++    "de": "aus dem Census gebaut"
++   }
++  },
++  {
++   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/",
++   "why": {
++    "en": "built from the census",
++    "de": "aus dem Census gebaut"
++   }
++  },
++  {
++   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🪝️hooks/🛡️tool-policy/",
++   "why": {
++    "en": "names commands it judges and runs none of them",
++    "de": "nennt Befehle, die es beurteilt, und führt keinen aus"
++   }
++  },
++  {
++   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🏃️test-runner/🔎️resolution/",
++   "why": {
++    "en": "names commands it judges and runs none of them",
++    "de": "nennt Befehle, die es beurteilt, und führt keinen aus"
++   }
++  }
++ ],
++ "lines": [
++  {
++   "line": "  spawnSync(\"lsof\",[\"-nP\"]);",
++   "calls": true
++  },
++  {
++   "line": "let out = Command::new(\"/usr/sbin/lsof\");",
++   "calls": true
++  },
++  {
++   "line": "  execFile('fuser',['-m',mount]);",
++   "calls": true
++  },
++  {
++   "line": "  \"program\": \"lsof\",",
++   "calls": true
++  },
++  {
++   "line": "  exec(\"lsof -t -i:80\")",
++   "calls": true
++  },
++  {
++   "line": "/** reads `lsof -F pc` output */",
++   "calls": false
++  },
++  {
++   "line": "// spawnSync(\"lsof\")",
++   "calls": false
++  },
++  {
++   "line": "  const note=\"the census runs lsof here\";",
++   "calls": false
++  },
++  {
++   "line": "  holderListingCommandV1(\"open\")",
++   "calls": false
++  }
++ ],
++ "tables": "/proc(?:/(?!self\\b)|[\"'`]\\s*,(?!\\s*[\"'`]self\\b)).{0,80}?\\b(?:fd|maps)\\b",
++ "ownDescriptors": [
++  {
++   "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🪦️orphans/🟦️.ts",
++   "why": {
++    "en": "counts the descriptors of one orphan the test runner started, asks no holder",
++    "de": "zählt die Deskriptoren eines vom Testläufer gestarteten Waisenprozesses, fragt nach keinem Halter"
++   }
++  }
++ ],
++ "tableLines": [
++  {
++   "line": "  readdirSync(`/proc/${pid}/fd`);",
++   "lists": true
++  },
++  {
++   "line": "  readdirSync(join(\"/proc\",pid,\"fd\"));",
++   "lists": true
++  },
++  {
++   "line": "let maps = fs::read_to_string(format!(\"/proc/{pid}/maps\"));",
++   "lists": true
++  },
++  {
++   "line": "fs::read_dir(format!(\"/proc/self/fd/{}\",raw))",
++   "lists": false
++  },
++  {
++   "line": "  readlinkSync(`/proc/${pid}/cwd`);",
++   "lists": false
++  },
++  {
++   "line": "// /proc/<pid>/fd",
++   "lists": false
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🛡️law/🟦️.ts
+@@ -0,0 +1,38 @@
++/** 🛡️ No product file outside the holder census calls `lsof` or `fuser`, or lists the descriptors or maps of another process below `/proc`.
++ * @see ./🔣️.json
++ * @see ./🐍️.py */
++import { expect, test } from "bun:test";
++import { existsSync, readdirSync, readFileSync } from "node:fs";
++import { join } from "node:path";
++import law from "./🔣️.json" with { type: "json" };
++
++const root = join(import.meta.dir, "../../../../../.."), call = new RegExp(law.pattern, "u"), comment = new RegExp(`^${law.comment}`, "u"), skipped = new RegExp(law.skippedNames, "u");
++const tables = new RegExp(law.tables, "u");
++const calls = (line: string): boolean => !comment.test(line) && call.test(line), lists = (line: string): boolean => !comment.test(line) && tables.test(line);
++
++function found(folder: string, words: readonly string[], allowed: readonly { path: string }[], hit: (line: string) => boolean): string[] {
++  if (!existsSync(join(root, folder))) return [];
++  return readdirSync(join(root, folder), { withFileTypes: true }).flatMap(entry => {
++    const path = `${folder}/${entry.name}`;
++    if (entry.isDirectory()) return law.skippedFolders.includes(entry.name) ? [] : found(path, words, allowed, hit);
++    if (!entry.isFile() || !law.extensions.some(extension => entry.name.endsWith(extension)) || skipped.test(entry.name) || allowed.some(row => path.startsWith(row.path))) return [];
++    const text = readFileSync(join(root, path), "utf8");
++    return words.some(word => text.includes(word)) ? text.split("\n").flatMap((line, index) => hit(line) ? [`${path}:${index + 1}`] : []) : [];
++  });
++}
++
++test("no product file outside the holder census asks who holds a file", () => {
++  const lines = law.lines.map(row => calls(row.line)), hits = law.roots.flatMap(folder => found(folder, ["lsof", "fuser"], law.allowed, calls)).sort();
++  const tableLines = law.tableLines.map(row => lists(row.line)), listed = law.roots.flatMap(folder => found(folder, ["/proc"], [...law.allowed, ...law.ownDescriptors], lists)).sort();
++  expect(lines).toEqual(law.lines.map(row => row.calls));
++  expect(tableLines).toEqual(law.tableLines.map(row => row.lists));
++  expect([...law.allowed, ...law.ownDescriptors].filter(row => !existsSync(join(root, row.path)))).toEqual([]);
++  const oracle = Bun.spawnSync([process.env.SEMIO_TEST_PYTHON_BINARY ?? "python3", join(import.meta.dir, "🐍️.py"), join(import.meta.dir, "🔣️.json"), root], { env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1" } });
++  expect(oracle.exitCode).toBe(0);
++  const answer = JSON.parse(oracle.stdout.toString()) as { lines: boolean[]; found: string[]; tableLines: boolean[]; listed: string[] };
++  expect(answer.lines).toEqual(lines);
++  expect([...answer.found].sort()).toEqual(hits);
++  expect(answer.tableLines).toEqual(tableLines);
++  expect([...answer.listed].sort()).toEqual(listed);
++  expect({ calls: hits, lists: listed }).toEqual({ calls: [], lists: [] });
++}, 300_000);

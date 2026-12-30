@@ -1,0 +1,5 @@
+# Borrow-free requirement validation position
+
+RequirementValidationCursor now stores locale and positions only. Each step receives the index, and reads the snapshot from that index, so the two cannot be mismatched within a step. The production synchronous validation harness uses this cursor directly. The caller must keep supplying the same logical snapshot/index across steps; the cursor does not enforce revision identity, cancellation, bounded index construction, or final publication.
+
+The existing neutral fixture now states the 10 inspected steps. Its Rust test requires Send + static and reconstructs an index for each step, checking bilingual output and differential order against the synchronous validator. The independent SQLite oracle passed 1 test / 3 assertions. An isolated rustc metadata compile was requested, but the managed tool required 3,584 MB and waited for capacity; it was cancelled before running. Native compilation and the mounted asynchronous workflow remain unverified.

@@ -1,0 +1,5 @@
+# Graph release artifact status, 08:29 UTC
+
+The expected release Wasm package manifest at .cache/b/p/m/browser/release/wasm-packages/0eac234ec2c308c96333b196/.semio-artifact.json was absent at the read (20261227T082918004Z-58206-3kn4jh). Capacity status 20261227T082952581Z-59730-s97k6h showed an existing root:dev browser-tools graph request, PID 57950, waiting for its 768 MB command grant with queue-order and a reported 1922 MB shortfall; no Graph grant was listed in that sample. This is a live owner request, not a completed artifact or a guarantee of success.
+
+The NodeGraph Wasm owner script calls buildAdmittedWasmWebV1 with verifyProducedWasmPackageV1 and publishes the declared framework_os_node_graph package files (NodeGraph/📦️packages/🦀️rust/📜️script.ts:18–21). Once that owner completes, the normal consumer must verify the published manifest, source freshness and receipt against its release invocation. No currently green artifact or exact current cut was demonstrated. No compilation, artifact, process or product source was changed.

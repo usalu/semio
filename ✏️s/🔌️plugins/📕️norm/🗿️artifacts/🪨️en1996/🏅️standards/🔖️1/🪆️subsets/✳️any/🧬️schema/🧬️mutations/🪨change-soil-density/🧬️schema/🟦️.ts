@@ -8,4 +8,4 @@ export interface ChangeSoilDensity {
   newSoilDensityKgM3: number;
 }
 
-export const parseChangeSoilDensity: NormWireReader<ChangeSoilDensity> = normWireObject<ChangeSoilDensity>({ id: normWireRequired(normWireString), newSoilDensityKgM3: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":23000})) });
+export const parseChangeSoilDensity: NormWireReader<ChangeSoilDensity> = normWireObject<ChangeSoilDensity>({ id: normWireRequired(normWireString), newSoilDensityKgM3: normWireRequired(normWireRange(normWireNumber, {"maximum":23000,"exclusiveMinimum":0})) });

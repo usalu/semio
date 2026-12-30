@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases",
+    "syntheticRouteBudgetMs",
+    "observeMs"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "verification",
+          "expected",
+          "provision"
+        ],
+        "properties": {
+          "verification": {
+            "enum": [
+              "present",
+              "missing",
+              "unusable",
+              "deadline",
+              "cancelled"
+            ]
+          },
+          "expected": {
+            "enum": [
+              "verified",
+              "provision",
+              "unverified",
+              "cancelled"
+            ]
+          },
+          "provision": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "syntheticRouteBudgetMs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "observeMs": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Native BIM raw Vite export
+
+The explicit command is `repo dev browser-pack bim <source> <output> --raw`. It uses the normal issued release-mode Vite artifact reader for owner `os-dev:bim:react`; only its declared regular files are copied while held and checked, with a final reader recheck required before the sibling `<output>.json` is published. Source and output are exact absolute lexical workspace paths. The output parent must exist and have physical directory components; output and receipt must be fresh. Copy checks cancellation, file identity, size and digest, and cleans created output on ordinary failures. Existing ordinary pack behavior remains selected by its three arguments.
+
+The receipt schema is `🎛️commands/🛠️dev/🌐️browser-pack/🧬️raw/🔣️.json`. Its fields are schema, product, source, output, owner and files. Rows have path, size and sha256; paths are relative slash-separated UTF-8 byte order, hashes full lowercase SHA-256. Receipt is outside the raw file tree.
+
+The regression began with a missing implementation; focused tests then passed 8 tests / 124 assertions including admission, existing output, occupied receipt, failed reader final recheck, cancellation, unsafe paths and symlinks. The final bounded-read revision passed the affected tests (7 tests / 121 assertions) and isolated TypeScript check. Ajv validated the receipt schema; Python hashlib independently verified the language-neutral digest vectors. Exact held-to-live pins are in `browser-raw-export-followup.json`.
+
+Tests use a stub reader, not an actual issued Vite artifact, so genuine native custody and end-to-end packaging remain to be verified against a real governed build. Filesystem identity checks detect ordinary replacement, but do not claim atomic resistance to a hostile concurrent process replacing path components between operations. No actual Pages write or heavy build was performed.

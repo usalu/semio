@@ -1,0 +1,120 @@
+{
+  "contract": "native-selected-gltf-paths-v1",
+  "maximumFiles": 64,
+  "maximumBytes": 8388608,
+  "cases": [
+    {
+      "name": "bin-png",
+      "files": [
+        {
+          "path": "model.gltf",
+          "bytes": 100
+        },
+        {
+          "path": "mesh.bin",
+          "bytes": 36
+        },
+        {
+          "path": "albedo.png",
+          "bytes": 68
+        }
+      ],
+      "expected": [
+        "model.gltf",
+        "mesh.bin",
+        "albedo.png"
+      ]
+    },
+    {
+      "name": "nested-companion",
+      "files": [
+        {
+          "path": "model.gltf",
+          "bytes": 100
+        },
+        {
+          "path": "textures/albedo.png",
+          "bytes": 68
+        }
+      ],
+      "expected": [
+        "model.gltf",
+        "textures/albedo.png"
+      ]
+    },
+    {
+      "name": "duplicate",
+      "files": [
+        {
+          "path": "model.gltf",
+          "bytes": 1
+        },
+        {
+          "path": "mesh.bin",
+          "bytes": 1
+        },
+        {
+          "path": "mesh.bin",
+          "bytes": 1
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "other-folder",
+      "files": [
+        {
+          "path": "model.gltf",
+          "bytes": 1
+        },
+        {
+          "path": "../mesh.bin",
+          "bytes": 1
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "two-documents",
+      "files": [
+        {
+          "path": "model.gltf",
+          "bytes": 1
+        },
+        {
+          "path": "second.gltf",
+          "bytes": 1
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "invalid-uri-name",
+      "files": [
+        {
+          "path": "model.gltf",
+          "bytes": 1
+        },
+        {
+          "path": "bad%2f.bin",
+          "bytes": 1
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "over-budget",
+      "files": [
+        {
+          "path": "model.gltf",
+          "bytes": 8388608
+        },
+        {
+          "path": "mesh.bin",
+          "bytes": 1
+        }
+      ],
+      "expected": null
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Fleet fallback stalled before upload
+
+The signed fleet observation admitted g1-m16 to consideration when it was idle with 1,831 MiB visible and no cooldown. The owned fallback monitor submitted one managed 1,281 MiB scoped Cargo check through repo fleet run (20261228T092248000Z-89913-ppj97j). The local client received a 256 MiB reservation, then requested 2,048 MiB to promote the live TypeScript checkout before upload. Its exact log had no upload, remote claim or remote execution evidence after 285 seconds of growth waiting. The native and release queues both listed that tooling freshness request ahead of them.
+
+The fallback monitor and its command were canceled through the managed session, exit 130. The release builder, native check and browser watcher were left running. No remote artifact or completion is implied. FLEET-CLIENT-PROMOTION-0929.md records the supported dispatch distinction and why the native self-reinstall toggle does not bypass this separate sealed runtime promotion.

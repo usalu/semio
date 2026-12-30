@@ -125,3 +125,11 @@ fn the_shared_body_corpus_grabs_and_moves_exactly_as_react_does() {
     let committed = release(&gesture, &view, number(release_at, "x"), number(release_at, "y")).expect("a commit");
     assert_close(&json!({ "action": committed.verb, "args": committed.args() }), &drag_case["commit"], 1e-9, "commit");
 }
+
+#[test]
+fn first_drag_ghost_projects_only_matching_circle_bodies() {
+    let drag = semio_renderer_wgpu_scene_state::CanvasPickDrag { action: "translateSelection".into(), ids: vec!["handle:a".into()], from_x: 20.0, from_y: 10.0, pointer_x: 260.0, pointer_y: 200.0 };
+    let layers = vec![json!({"id":"shape","pickId":"handle:a","kind":"circle","x":10.0,"y":0.0,"width":20.0,"height":20.0}), json!({"id":"other","kind":"circle","x":0.0,"y":0.0,"width":2.0,"height":2.0})];
+    let ghosts = super::pick_drag_ghosts(&layers, &drag, semio_ui_theme::geometry::Rect::new(10.0, 20.0, 400.0, 300.0), (5.0, -3.0, 2.0));
+    assert_eq!(ghosts, vec![super::CanvasPickGhost { from: [240.0, 196.0], to: [260.0, 200.0], radius: 20.0 }]);
+}

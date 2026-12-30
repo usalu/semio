@@ -29,7 +29,7 @@ pub(super) fn raster_plan(request_json: &str) -> Result<IconRasterPlan, String> 
     let request_is_whole = object.get("section").is_none_or(Value::is_null);
     let fill = drawing["fill"].as_bool().unwrap_or(true);
     let opacity = drawing["fillOpacity"].as_f64().unwrap_or(1.0) as f32;
-    let restyled = drawing["layerMappings"].as_array().is_some_and(|mappings| mappings.iter().any(|mapping| !mapping["fillColor"].is_null() || mapping["visible"] == Value::Bool(false)));
+    let restyled = drawing["layerMappings"].as_array().is_some_and(|mappings| mappings.iter().any(|mapping| !mapping["fillColor"].is_null() || !mapping["opacity"].is_null() || mapping["visible"] == Value::Bool(false)));
     let surfaces = fill && opacity > 0.0 && request_is_whole && drawing["fillStyle"].as_str().unwrap_or("shaded") == "shaded" && drawing["fillColor"].is_null() && !restyled;
     let background = object.get("background").and_then(Value::as_str).map(str::trim).filter(|color| drawing["background"].as_bool().unwrap_or(true) && !color.is_empty() && !color.eq_ignore_ascii_case("transparent")).map(hex_color);
     let ellipse = object.get("shape").and_then(Value::as_str) == Some("ellipse");

@@ -39,3 +39,62 @@ test("an app that leaves hover to the host gets the highlight without a call", (
   expect(session.localHoverId()).toBeNull();
   expect(sent).toEqual([]);
 });
+
+test("a held move clears hover without reading a replaced picture", async () => {
+  const held = rows.find(row => "held" in row)!.held!;
+  const callbacks: FrameRequestCallback[] = [];
+  const previous = globalThis.requestAnimationFrame;
+  const previousCancel = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = callback => { callbacks.push(callback); return callbacks.length; };
+  globalThis.cancelAnimationFrame = () => {};
+  try {
+    let picture = JSON.stringify([{ role: "meta", utility: "select", hover: false }, held.initial]);
+    let reads = 0;
+    const sent: string[] = [];
+    const session = new JsonLayersCanvasSession(() => { reads++; return picture; }, { x: 0, y: 0, zoom: 1 }, () => {}, action => { sent.push(action); return Promise.resolve(); });
+    session.setSize(640, 480, 1);
+    session.pointerMove(320, 240, none);
+    expect(session.localHoverId()).toBe(held.initial.id);
+    callbacks.shift()!(0);
+    session.pointerDown(320, 240, 0, false, none);
+    picture = JSON.stringify([{ role: "meta", utility: "select", hover: false }, held.replacement, ...Array.from({ length: held.fillerCount }, (_, id) => ({ id: "filler-" + id, kind: "line", x0: 10000, y0: id, x1: 10001, y1: id }))]);
+    reads = 0;
+    session.pointerMove(321, 240, none);
+    expect(reads).toBe(0);
+    expect(session.localHoverId()).toBeNull();
+    expect(callbacks).toHaveLength(1);
+    session.pointerMove(322, 240, none);
+    expect(reads).toBe(0);
+    expect(callbacks).toHaveLength(1);
+    session.pointerUp(322, 240, none);
+    for (let turn = 0; turn < 8; turn++) await Promise.resolve();
+    expect(sent).toEqual(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp"]);
+    session.pointerMove(320, 240, none);
+    expect(session.localHoverId()).toBe(held.replacement.id);
+  } finally {
+    globalThis.requestAnimationFrame = previous;
+    globalThis.cancelAnimationFrame = previousCancel;
+  }
+});
+
+test("a coalesced path counts travel even if its last position returns to the press", () => {
+  const events: { action: string; args: Record<string, unknown> | undefined }[] = [];
+  const session = new JsonLayersCanvasSession(
+    () => JSON.stringify([{ role: "meta", utility: "eraser", releaseAfterMove: true }]),
+    { x: 0, y: 0, zoom: 1 }, () => {}, (action, args) => { events.push({ action, args }); },
+  );
+  session.setSize(100, 100, 1);
+  const samples = [
+    { x: 42, y: 45, modifiers: { ...none, pressure: 0.3 } },
+    { x: 55, y: 63, modifiers: { ...none, pressure: 0.8 } },
+    { x: 42, y: 45, modifiers: { ...none, pressure: 0.5 } },
+  ];
+  expect(session.pointerMoveBatch(samples)).toBe(false);
+  session.pointerDown(42, 45, 0, false, none);
+  expect(session.pointerMoveBatch(samples)).toBe(true);
+  session.pointerUp(42, 45, none);
+  expect(events.map(event => event.action)).toEqual(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp"]);
+  expect(events[1]!.args).toMatchObject({
+    samples: [[42, 45], [55, 63], [42, 45]], worldSamples: [[-8, -5], [5, 13], [-8, -5]], pressures: [0.3, 0.8, 0.5],
+  });
+});

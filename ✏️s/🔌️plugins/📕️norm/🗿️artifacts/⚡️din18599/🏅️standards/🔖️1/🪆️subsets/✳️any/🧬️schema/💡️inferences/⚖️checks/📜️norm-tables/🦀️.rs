@@ -59,6 +59,9 @@ pub const GEG_ANLAGE1_REFERENCE_OUTDOOR_AIR_CHANGE_1_H: f64 = 0.50;
 /// 🌡️ GEG Anlage 1 / Anlage 2 — Wärmebrückenzuschlag der Referenzausführung ΔU_WB [W/(m²·K)].
 pub const GEG_ANLAGE1_DELTA_U_WB_REF: f64 = 0.05;
 
+/// ❔️ Flat thermal-bridge surcharge for details without proof of equivalence [W/(m²·K)], DIN V 18599-2:2018-09 §6.2.5. UNVERIFIED: written from memory, never compared with the print; it may withhold a pass but never cause a failure.
+pub const UNVERIFIED_DELTA_U_WB_WITHOUT_PROOF: f64 = 0.10;
+
 /// 🔥 GEG Anlage 1 Tabelle 1 — Teillastwirkungsgrade der Referenz-Wärmeerzeugung/-verteilung/-speicherung/-übergabe [-].
 pub mod geg_anlage1_tabelle1_heating_eta {
     pub const GENERATION: f64 = 0.95;
@@ -78,8 +81,8 @@ pub mod din_v_18599_10_fan_hours {
     pub const SCHOOL: f64 = 2000.0;
 }
 
-/// 💡 DIN V 18599-4 — spezifische elektrische Bewertungsleistung p_LX [W/m²] (Grenzwerte je Nutzungsprofil).
-pub mod din_v_18599_4_lighting_power_density {
+/// 💡 Eigene Vergleichswerte der flächenbezogenen Beleuchtungsleistung [W/m²] je Nutzungsprofil; DIN V 18599-4 nennt keinen Grenzwert.
+pub mod own_lighting_power_density {
     pub const RESIDENTIAL: f64 = 10.0;
     pub const OFFICE: f64 = 12.0;
     pub const SCHOOL: f64 = 15.0;
@@ -92,8 +95,8 @@ pub mod din_v_18599_10_dhw_specific {
     pub const SCHOOL: f64 = 150.0;
 }
 
-/// 🚿 DIN V 18599-8 — relative Verlustzuschläge auf die Nutzenergie (Speicher / Verteilung).
-pub mod din_v_18599_8_dhw_loss_fractions {
+/// 🚿 Eigene Zuschläge auf die Nutzenergie (Speicher / Verteilung) für den Vergleichswert; DIN V 18599-8 nennt keinen Grenzwert.
+pub mod own_dhw_loss_allowances {
     pub const STORAGE_OF_USEFUL: f64 = 0.25;
     pub const DISTRIBUTION_OF_USEFUL: f64 = 0.20;
     pub const STORAGE_FLOOR_KWH_A: f64 = 50.0;
@@ -101,17 +104,11 @@ pub mod din_v_18599_8_dhw_loss_fractions {
 }
 
 
-/// ⚙️ DIN V 18599-5 — Mindest-Gesamtaufwandzahl / Erzeugernutzungsgrad-Produkt η_sys,min [-].
-pub const DIN_V_18599_5_ETA_SYS_MIN: f64 = 0.85;
+/// ⚙️ Eigener Vergleichswert des Gesamtwirkungsgrads der Heizung η_sys [-]; DIN V 18599-5 nennt keinen Mindestwert.
+pub const OWN_HEATING_SYSTEM_EFFICIENCY: f64 = 0.85;
 
-/// 🧊 DIN V 18599-7 — Kühlbedarf-Grenze als Anteil am Heizwärmebedarf [-].
-pub const DIN_V_18599_7_COOLING_TO_HEATING_RATIO: f64 = 0.5;
-
-/// 🪟 DIN V 18599-7 — Abminderung g-Wert bei Kühlüberschreitung (Multiplikator / Untergrenze).
-pub mod din_v_18599_7_g_remedy {
-    pub const REDUCE_FACTOR: f64 = 0.7;
-    pub const FLOOR: f64 = 0.3;
-}
+/// 🧊 Eigener Vergleichswert des Kühlbedarfs als Anteil am Heizwärmebedarf [-]; DIN V 18599-7 nennt keine solche Grenze.
+pub const OWN_COOLING_TO_HEATING_RATIO: f64 = 0.5;
 
 /// 📐 GEG § 16, maximum ratio of the actual specific transmission loss to the same-geometry reference.
 pub const GEG_SECTION_16_HT_PRIME_RATIO: f64 = 1.0;
@@ -132,21 +129,12 @@ pub mod din_v_18599_2_adjacency_fx {
     pub const HEATED: f64 = 0.0;
 }
 
-/// 🌡️ DIN V 18599-10 — Standard-Raumtemperaturen / innere Gewinne wenn keine Zone vorliegt.
+/// 🌡️ DIN V 18599-10:2018-09 — Raumsolltemperaturen der Nutzungsrandbedingungen (Wohnen: Tabelle 4, Nichtwohnen: Raumklima je Nutzung) und Ansatz der inneren Gewinne.
 pub mod din_v_18599_10_zone_defaults {
     pub const THETA_I_HEAT_C: f64 = 20.0;
-    pub const THETA_I_COOL_C: f64 = 26.0;
+    pub const THETA_I_COOL_RESIDENTIAL_C: f64 = 25.0;
+    pub const THETA_I_COOL_NON_RESIDENTIAL_C: f64 = 24.0;
     pub const INTERNAL_GAINS_W_M2: f64 = 3.5;
-}
-
-/// ☀️ DIN V 18599-2 — Orientierung-/Neigungsfaktoren für solare Einstrahlung (Monatsbilanz).
-pub mod din_v_18599_2_solar_geometry_factors {
-    pub const SOUTH_HORIZ: f64 = 1.0;
-    pub const EAST_WEST_HORIZ: f64 = 0.7;
-    pub const NORTH_HORIZ: f64 = 0.4;
-    pub const LOW_TILT: f64 = 0.9;
-    pub const STEEP_TILT: f64 = 1.0;
-    pub const MID_TILT: f64 = 0.95;
 }
 
 /// 📊 DIN V 18599-2 (EN ISO 13790 12.2.1.1) — Ausnutzungsgrad, Zahlenparameter a = a0 + τ/τ0 mit a0 = 1.
@@ -171,7 +159,10 @@ pub const DIN_V_18599_1_DAYS_PER_MONTH: [f64; 12] = [31.0, 28.0, 31.0, 30.0, 31.
 /// 🔥 Numerische Untergrenze für η_sys (Schutz vor Division durch 0) [-].
 pub const DIN_V_18599_5_ETA_SYS_FLOOR: f64 = 0.05;
 
-/// ⚖️ GEG §10 — Primärenergie-Grenzwertfaktor auf Q_P,Ref (typisch 0,55 für Wohngebäude-Neubau).
+/// 🧊 Eigene Untergrenze der Kälte-Leistungszahl gegen eine Division durch null; die Bilanz weist ihre Verwendung aus.
+pub const COOLING_EER_FLOOR: f64 = 0.5;
+
+/// ⚖️ GModG §§15, 18 — Höchstwert des Primärenergiebedarfs als Anteil von Q_P,Ref; ein erfasster Faktor darf ihn nur verschärfen.
 pub const GEG_SECTION10_QP_FACTOR_DEFAULT: f64 = 0.55;
 
 /// 💡 DIN V 18599-10 — jährliche Beleuchtungsvollbenutzungsstunden t_L [h/a] je Nutzungsprofil.

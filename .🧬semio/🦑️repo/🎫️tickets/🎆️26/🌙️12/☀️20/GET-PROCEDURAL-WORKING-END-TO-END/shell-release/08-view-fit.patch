@@ -1,0 +1,81 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔘️view-fit-control/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔘️view-fit-control/🟦️.tsx
+@@ -1,10 +1,12 @@
+ /** 🔘️ The visible fit buttons of a preview: everything or the selection, the same framing Shift+1 and Shift+2 ask for. */
++import type { CSSProperties } from "../../⚛️react-port/🟦️.ts";
++
+ const VIEW_FIT_TEXT = {
+   en: { group: "View", all: "Zoom to fit", selection: "Zoom to selection" },
+   de: { group: "Ansicht", all: "Auf Inhalt zoomen", selection: "Auf Auswahl zoomen" },
+ } as const;
+ 
+-export function ViewFitControlV1({ locale, hasSelection, onFit, className = "" }: { readonly locale: string; readonly hasSelection: boolean; readonly onFit: (scope: "all" | "selection") => void; readonly className?: string }) {
++export function ViewFitControlV1({ locale, hasSelection, onFit, className = "", style }: { readonly locale: string; readonly hasSelection: boolean; readonly onFit: (scope: "all" | "selection") => void; readonly className?: string; readonly style?: CSSProperties }) {
+   const text = locale.startsWith("de") ? VIEW_FIT_TEXT.de : VIEW_FIT_TEXT.en;
+   const button = (scope: "all" | "selection", shortcut: string, disabled: boolean) => (
+     <button type="button" className="border border-border bg-background/90 px-2 py-1 text-xs text-foreground hover:bg-muted focus-visible:outline focus-visible:outline-2 disabled:opacity-50" aria-keyshortcuts={shortcut} title={`${text[scope]} (${shortcut})`} disabled={disabled} onClick={() => onFit(scope)}>
+@@ -12,7 +14,7 @@
+     </button>
+   );
+   return (
+-    <div role="group" aria-label={text.group} data-view-fit="" className={`pointer-events-auto z-40 flex gap-1 ${className}`} onPointerDown={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>
++    <div role="group" aria-label={text.group} data-view-fit="" style={style} className={`pointer-events-auto z-40 flex gap-1 ${className}`} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }} onPointerDown={(event) => event.stopPropagation()} onContextMenu={(event) => event.stopPropagation()}>
+       {button("all", "Shift+1", false)}
+       {button("selection", "Shift+2", !hasSelection)}
+     </div>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+@@ -2,7 +2,7 @@
+ import { registerSurfacePointV1 } from "../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
+ import { screenToWorldLogical } from "./📷️camera-math/🟦️.ts";
+ import { focusDrawingSurfaceV1 } from "../🏛️ShellHost/⌨️gesture-keys/🟦️.ts";
+-import { Surface, useLabel } from "@semio-tech/ui-react";
++import { Surface, useLabel, useUiTranslation } from "@semio-tech/ui-react";
+ import { WasmCanvas } from "@semio-tech/framework/canvas/react-renderer";
+ import { ContextMenuController } from "@semio-tech/ui-react";
+ import { type ComponentSceneHostProps } from "@semio-tech/framework";
+@@ -28,6 +28,7 @@
+   const { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
+   const { handleDragOver, handleDragLeave, handleDrop } = usePublishCatalogueDragState({ windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch });
+   const { onContextMenu, onContextMenuKey } = useContextMenu({ sessionRef, requestContextMenu, node, windowInstanceId, mapContextMenu, shellContextMenuFallback, setContextMenu, containerRef, setViewportSize, dispatch });
++  const language = useUiTranslation().i18n.language;
+   const surfaceLabel = useSurfaceNameV1(useLabel("ui.host.canvas2d"));
+   const gestureFlags = useMemo(() => canvasGestureFlagsV1(scene?.layersJson, activeUtility), [scene?.layersJson, activeUtility]);
+   const emptyState = useMemo(() => canvasEmptyStateV1(scene?.layersJson), [scene?.layersJson]);
+@@ -79,7 +80,7 @@
+       onPointerLeave={onPresencePointerLeave}
+     >
+       <WasmCanvas className="h-full w-full touch-none" sessionFactory={sessionFactory} onSessionReady={onSessionReady} />
+-      {scene.framing ? <ViewFitControlV1 locale={typeof document !== "undefined" ? document.documentElement.lang : ""} hasSelection={canvasSelectedIdsV1(readLayers()).size > 0} onFit={(scope) => void sessionRef.current?.fit(scope)} className="absolute bottom-2 left-2" /> : null}
++      {scene.framing ? <ViewFitControlV1 locale={language} hasSelection={canvasSelectedIdsV1(readLayers()).size > 0} onFit={(scope) => void sessionRef.current?.fit(scope)} className="absolute" style={{ left: "0.5rem", bottom: "calc(var(--window-frame-bottom-clearance, 0px) + var(--chip-row-height) + 0.5rem)" }} /> : null}
+       <CanvasOutlineV1 layersJson={scene.layersJson} onSelect={(args) => dispatch("interactionSelect", args)} onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)} />
+       {keyboardCursor.crosshair}
+       <GraphWorkBadge />
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts
+@@ -49,6 +49,7 @@
+   }
+   if (press.key === "ContextMenu" || (press.key === "F10" && press.shiftKey)) return { kind: "menu" };
+   if (press.shiftKey && (press.code === "Digit0" || press.key === ")")) return { kind: "fit", scope: "selection" };
++  if (press.shiftKey && (press.code === "Digit1" || press.code === "Digit2")) return { kind: "fit", scope: press.code === "Digit1" ? "all" : "selection" };
+   if (press.key === "+" || press.key === "=") return { kind: "zoom", direction: 1 };
+   if (press.key === "-" || press.key === "_") return { kind: "zoom", direction: -1 };
+   if (press.key === "0") return { kind: "fit", scope: "all" };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -50,6 +50,7 @@
+   nodeGraphInputDecodeControl,
+   publishNodeGraphSelection
+ } from "./🧰️graph-core/🟦️.ts";
++import { ViewFitControlV1 } from "../📐️Canvas2dHost/🔘️view-fit-control/🟦️.tsx";
+ import { FlowKeyboardConnection } from "./🔌️keyboard-connection/🟦️.tsx";
+ import { FlowSpotlight } from "./🪄️catalogue-spotlight/🟦️.tsx";
+ import { parseWireDrop, wireDropSections } from "./🪢️wire-drop/🟦️.ts";
+@@ -385,6 +386,7 @@
+       )}
+       {evaluation && <GraphEvaluationBar evaluation={evaluation} labels={evaluationLabels} onAction={dispatch} />}
+       <GraphFailureNotice failures={shownFailures} labels={failureLabels} onRetry={() => { retryGraphFailures(); if (running) dispatch(running.run); }} />
++      {useFlowEngine && parsedNodes.length > 0 ? <ViewFitControlV1 locale={language} hasSelection={(scene.selection?.length ?? 0) > 0 || liveKeyboardFocusedNodeId !== null} onFit={(scope) => void keyboardPortRef.current?.intent?.({ kind: "fit", scope }, liveKeyboardFocusedNodeId)} className="absolute" style={{ top: "calc(var(--window-chrome-scroll-clearance, calc(var(--size-medium) + var(--spacing-single))) + var(--chip-row-height) + var(--spacing-single) * 2 + clamp(0px, (768px - 100vw) * 1000, 4.5rem))", right: "0.5rem", flexWrap: "wrap", justifyContent: "flex-end", maxWidth: "calc(100% - 13rem)" }} /> : null}
+       <ClusterPathBar levels={levels} editable={editable} labels={clusterPathLabels} />
+       <PresencePeersOverlay peers={presencePeers} />
+     </div>

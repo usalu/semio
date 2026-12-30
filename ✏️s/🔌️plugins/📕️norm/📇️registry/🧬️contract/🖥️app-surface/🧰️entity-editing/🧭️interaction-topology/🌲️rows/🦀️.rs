@@ -58,9 +58,35 @@ pub fn is_entity_collection(items: &[DslValue]) -> bool {
 }
 
 
-/// 🎯️ The interaction address of an entity row (`collection/id`, unique per collection); the selection mirror resolves it to the entity id, the viewport highlights the same entity.
+/// 🌿️ Whether the row stands inside another row (`members[id=b1].actions[id=g]`).
+pub fn is_nested(row: &EntityRow<'_>) -> bool {
+    row.path.split_once('[').is_some_and(|(_, rest)| rest.contains('['))
+}
+
+/// 🎯️ The interaction address of an entity row: `collection/id`, which the selection mirror resolves to the entity id the viewport highlights; a nested row is named by its whole path instead, since the same id may stand in several parents.
 pub fn row_address(row: &EntityRow<'_>) -> Option<String> {
     let collection = row.path.split('[').next().unwrap_or_default();
-    (!row.id.is_empty() && !collection.is_empty()).then(|| crate::protocol::wire::encode_scoped_identity(&[collection, row.id.as_str()]).ok()).flatten()
+    let name = if is_nested(row) { row.path.as_str() } else { row.id.as_str() };
+    (!row.id.is_empty() && !collection.is_empty()).then(|| crate::protocol::wire::encode_scoped_identity(&[collection, name]).ok()).flatten()
+}
+
+/// 🌿️ The rows inside `row` at any depth, each with the dotted path of its collection without selectors (`members.actions`).
+pub fn nested_rows<'a>(row: &EntityRow<'a>) -> Vec<(String, EntityRow<'a>)> {
+    fn walk<'a>(path: &str, collection: &str, value: &'a DslValue, found: &mut Vec<(String, EntityRow<'a>)>) {
+        match value {
+            DslValue::Object(fields) => fields.iter().for_each(|(name, field)| walk(&format!("{path}.{name}"), &format!("{collection}.{name}"), field, found)),
+            DslValue::Array(items) if is_entity_collection(items) => {
+                for row in collection_rows(path, items, "") {
+                    let (path, value) = (row.path.clone(), row.value);
+                    found.push((collection.to_owned(), row));
+                    walk(&path, collection, value, found);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    walk(&row.path, row.path.split('[').next().unwrap_or_default(), row.value, &mut found);
+    found
 }
 

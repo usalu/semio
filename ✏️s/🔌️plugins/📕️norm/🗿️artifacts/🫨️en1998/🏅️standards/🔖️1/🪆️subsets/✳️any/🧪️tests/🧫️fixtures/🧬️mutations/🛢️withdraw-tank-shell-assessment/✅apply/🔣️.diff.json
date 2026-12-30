@@ -128,7 +128,12 @@
     "modified": []
   },
   "tankShellAssessments": {
-    "removed": [],
+    "removed": [
+      {
+        "id": "assessment-1",
+        "index": 0
+      }
+    ],
     "inserted": [],
     "moved": [],
     "modified": []

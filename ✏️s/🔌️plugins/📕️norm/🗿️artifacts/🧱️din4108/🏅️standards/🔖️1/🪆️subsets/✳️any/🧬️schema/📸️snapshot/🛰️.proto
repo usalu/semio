@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm.din4108.snapshot;
+package semio.s.norm_energy.din4108.snapshot;
 
 message Din4108LayerSegment {
   string id = 1;
@@ -7,12 +7,6 @@ message Din4108LayerSegment {
   double fraction = 3;
   double lambda = 4;
   double mu = 5;
-  string application_type = 7;
-  string compressive_class = 8;
-  string water_class = 9;
-  string tensile_class = 10;
-  string acoustic_class = 11;
-  // density moved
   double density = 6;
 }
 

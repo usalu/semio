@@ -1,0 +1,20 @@
+{
+  "valid": [
+    "/assets/worker-1.js",
+    "https://pdf.example.test/assets/worker-1.js"
+  ],
+  "invalid": [
+    "//evil.example/worker.js",
+    "https://evil.example/worker.js",
+    "https://pdf.example.test@evil.example/a.js",
+    "/assets/../worker.js",
+    "/assets/%2e%2e/worker.js",
+    "/assets/%2fworker.js",
+    "/assets/worker.js?x=1",
+    "/assets/worker.js#x",
+    "/assets\\worker.js",
+    "/semio-origin-worker.js",
+    "/assets/unknown.js",
+    "javascript:alert(1)"
+  ]
+}

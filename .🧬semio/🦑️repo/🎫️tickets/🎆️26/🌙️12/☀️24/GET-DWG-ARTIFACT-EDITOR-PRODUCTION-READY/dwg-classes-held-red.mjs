@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+const r = "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/🚪️io/📥️import/";
+const snapshot = await Bun.file(r + "🦀️.rs").text();
+const container = await Bun.file(r + "🧱️records/🗜️container/🦀️.rs").text();
+const document = await Bun.file(r + "🧱️records/📄️document/🦀️.rs").text();
+assert.ok(container.includes("pub struct DwgClassesSectionRead"), "missing resumable physical Classes reader");
+assert.ok(document.includes("pub struct DwgR2010ClassesRead"), "missing retained R2010 class parser");
+assert.ok(snapshot.includes("SnapshotReadPhase::ClassesSection"), "snapshot does not drive Classes section steps");
+assert.ok(snapshot.includes("SnapshotReadPhase::ClassesRecords"), "snapshot does not drive Classes record steps");
+console.log("held wiring anchors present");

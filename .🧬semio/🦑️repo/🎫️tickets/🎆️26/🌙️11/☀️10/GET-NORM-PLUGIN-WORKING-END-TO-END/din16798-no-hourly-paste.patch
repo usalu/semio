@@ -1,0 +1,74 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -252,10 +252,8 @@
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => {
+             let properties = StandardWindows::render_properties::<DinEn16798Family>(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key));
+-            let zone = host.document().zones.iter().find(|zone| selection.entities.iter().any(|id| id == &zone.id || id == &format!("zones[id={}]", zone.id)));
+-            match (zone, semio_plugin::app::artifact_render_publication_revision(doc)) {
+-                (Some(zone), Ok(revision)) => properties.and_then(|tree| semio_s_plugin_norm_app_surface::with_hourly_comfort_draft(tree, &format!("zones[id={}].hourlyComfort", zone.id), view_state.locale, revision)),
+-                (None, Ok(revision)) if selection.entities.is_empty() => properties.and_then(|tree| {
++            match semio_plugin::app::artifact_render_publication_revision(doc) {
++                Ok(revision) if selection.entities.is_empty() => properties.and_then(|tree| {
+                     let evidence = airflow_evidence_draft::render(host.document(), view_state.locale, revision)?;
+                     let pressure = steady_pressure_draft::render(host.document(), view_state.locale, revision)?;
+                     semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, airflow_evidence_draft::keyed("din16798-airflow-evidence.drafts", evidence)?, airflow_evidence_draft::keyed("din16798-steady-pressure.draft", pressure)?])
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+@@ -258,31 +258,14 @@
+     tree_group(format!("norm-inputs.{path}.editor"), norm_ui_label(label)?, true, children)
+ }
+ 
+-/// 📥️ Adds a local, explicitly applied JSON draft for one zone's hourly evidence.
+-pub fn with_hourly_comfort_draft(properties: BuiltNode, path: &str, locale: Locale, revision: semio_plugin::UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
+-    use semio_plugin::app::{TextDraftView, TextWindowKit};
+-    let (apply, discard, conflict, applying, cancel, failed, syntax, validation, path_label, line, column) = match locale {
+-        Locale::En => ("Import hourly evidence", "Discard", "The document changed. Copy or discard the draft before importing.", "Importing…", "Cancel", "Import failed. The draft is retained.", "The JSON is invalid.", "The hourly record is invalid or does not contain 8,760 samples.", "Path", "Line", "Column"),
+-        Locale::De => ("Stundennachweis importieren", "Verwerfen", "Das Dokument wurde geändert. Kopieren oder verwerfen Sie den Entwurf vor dem Import.", "Import läuft …", "Abbrechen", "Import fehlgeschlagen. Der Entwurf bleibt erhalten.", "Das JSON ist ungültig.", "Der Stundennachweis ist ungültig oder enthält nicht 8.760 Stundenwerte.", "Pfad", "Zeile", "Spalte"),
+-    };
+-    let args = action_args_map(vec![("path", ui_value_text(path)?)])?;
+-    let editor = TextWindowKit::render_draft_named(&TextDraftView {
+-        surface_id: format!("norm-hourly-evidence.{path}"), text: String::new(), language: Some("json".into()), action_id: "setField".into(),
+-        argument: "valueJson".into(), arguments: Some(args), publication_revision: revision,
+-        apply_label: apply.into(), discard_label: discard.into(), conflict_label: conflict.into(), applying_label: applying.into(), cancel_label: cancel.into(),
+-        failed_label: failed.into(), syntax_error_label: syntax.into(), validation_error_label: validation.into(), path_label: path_label.into(), line_label: line.into(), column_label: column.into(),
+-    }, locale, "Hourly comfort evidence JSON", "JSON für den Stundennachweis zum Raumklima")?;
+-    ui::column().try_id("norm-hourly-evidence.layout").map_err(|_| ui_error("ui.node.id"))?.try_child(properties).map_err(|_| ui_error("ui.node.child"))?.try_child(editor).map_err(|_| ui_error("ui.node.child"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+-}
+-
+ fn hourly_comfort_summary(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue) -> UiAssemblyResult<BuiltNode> {
+     let locale = context.outliner.locale;
+     let count = value.get("samples").and_then(DslValue::as_array).map_or(0, |samples| samples.len());
+     let present = matches!(value, DslValue::Object(_));
+     let description = if present {
+-        format!("{}: {count}. {}", chrome("Hourly samples", "Stundenwerte", locale), chrome("Paste a complete JSON record below to replace it.", "Zum Ersetzen unten einen vollständigen JSON-Datensatz einfügen.", locale))
++        format!("{}: {count}", chrome("Hourly samples", "Stundenwerte", locale))
+     } else {
+-        chrome("No hourly evidence. Paste a JSON record containing 8,760 samples below.", "Kein Stundennachweis. Unten einen JSON-Datensatz mit 8.760 Stundenwerten einfügen.", locale)
++        chrome("No hourly evidence recorded. A year of hourly values cannot be entered here yet.", "Kein Stundennachweis erfasst. Ein Jahr mit Stundenwerten lässt sich hier noch nicht eingeben.", locale)
+     };
+     let mut rows = UiFixedList::default();
+     rows.try_push(tree_item_desc(format!("norm-inputs.{path}.summary"), norm_ui_label(chrome("Hourly comfort evidence", "Stundennachweis zum Raumklima", locale))?, Some(description))?).map_err(|_| ui_error("ui.fixed-capacity"))?;
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+@@ -506,20 +506,6 @@
+ }
+ 
+ #[test]
+-fn hourly_comfort_draft_uses_raw_json_and_localized_explicit_apply() {
+-    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+-    for (locale, apply, name) in [(Locale::En, "Import hourly evidence", "Hourly comfort evidence JSON"), (Locale::De, "Stundennachweis importieren", "JSON für den Stundennachweis zum Raumklima")] {
+-        let properties = tree_item_desc("hourly-fixture", norm_ui_label("Properties").unwrap(), None).unwrap();
+-        let node = with_hourly_comfort_draft(properties, "zones[id=zone-office].hourlyComfort", locale, semio_plugin::UiPublicationRevision(7)).unwrap();
+-        let rendered = project(node);
+-        let tree: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+-        let document: Vec<u8> = serde_json::from_value(tree["children"][1]["component"]["doc"]["bytes"].clone()).unwrap();
+-        let editor = String::from_utf8_lossy(&document);
+-        assert!(rendered.contains(name) && editor.contains(apply) && editor.contains("valueJson") && editor.contains("setField"), "{rendered}\n{editor}");
+-    }
+-}
+-
+-#[test]
+ fn local_comfort_record_offers_add_edit_clear_and_remove_in_both_languages() {
+     fn local_meta(path: &str) -> Option<FieldSpec> {
+         if path.ends_with("occupiedZoneBasis") { Some(FieldSpec::new("Occupied zone basis", "Grundlage der Aufenthaltszone")) }

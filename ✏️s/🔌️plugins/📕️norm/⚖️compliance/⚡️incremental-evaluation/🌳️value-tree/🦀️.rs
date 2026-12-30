@@ -17,10 +17,19 @@ static REVISIONS: Mutex<Vec<Slot>> = Mutex::new(Vec::new());
 
 /// 🌳️ The value tree of exactly `document`: served from the most recent revisions of its type by equality (a compare is far cheaper than a conversion), converted once otherwise. The conversion runs outside the lock and the least recent revision of the type is dropped, so memory stays bounded.
 pub fn shared_value_tree<D: Clone + PartialEq + ToValue + Send + 'static>(document: &D) -> Arc<DslValue> {
+    revision_tree(document, || Box::new(document.clone()))
+}
+
+/// 🤝️ [`shared_value_tree`] for a reader that already owns the revision: the cache retains that owner, so the document is never cloned.
+pub fn owned_value_tree<D: PartialEq + ToValue + Send + Sync + 'static>(document: &Arc<D>) -> Arc<DslValue> {
+    revision_tree(&**document, || Box::new(document.clone()))
+}
+
+fn revision_tree<D: PartialEq + ToValue + 'static>(document: &D, retain: impl FnOnce() -> Box<dyn Any + Send>) -> Arc<DslValue> {
     let kind = TypeId::of::<D>();
     {
         let mut slots = REVISIONS.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(at) = slots.iter().position(|slot| slot.kind == kind && slot.document.downcast_ref::<D>() == Some(document)) {
+        if let Some(at) = slots.iter().position(|slot| slot.kind == kind && slot.document.downcast_ref::<D>().or_else(|| slot.document.downcast_ref::<Arc<D>>().map(|owner| &**owner)) == Some(document)) {
             let slot = slots.remove(at);
             let tree = slot.tree.clone();
             slots.insert(0, slot);
@@ -29,7 +38,7 @@ pub fn shared_value_tree<D: Clone + PartialEq + ToValue + Send + 'static>(docume
     }
     let tree = Arc::new(document.to_value());
     let mut slots = REVISIONS.lock().unwrap_or_else(PoisonError::into_inner);
-    slots.insert(0, Slot { kind, document: Box::new(document.clone()), tree: tree.clone() });
+    slots.insert(0, Slot { kind, document: retain(), tree: tree.clone() });
     let mut kept = 0;
     slots.retain(|slot| {
         kept += usize::from(slot.kind == kind);

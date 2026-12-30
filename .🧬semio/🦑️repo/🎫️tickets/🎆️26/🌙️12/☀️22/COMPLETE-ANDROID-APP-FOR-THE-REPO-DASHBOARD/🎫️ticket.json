@@ -1,0 +1,105 @@
+{
+  "title": "Complete Android App for the Repo Dashboard",
+  "emoji": "📱",
+  "status": "open",
+  "description": "Build a complete Android app for the repo dashboard: everything the dashboard shows is visible and everything it controls is controllable from the app (tasks, launcher, output, fleet, codebase, files, history, preferences). Extend the console web gateway where the wire contract lacks a surface.",
+  "summary": "Complete Android app for the repo dashboard (Kotlin, Jetpack Compose, English and German): fleet, tasks, commands, output, terminal, tickets, code, files, history and settings, with the console gateway extended for everything the app shows and controls. Verified: 152 unit tests (0 failed, 6 skipped), 32 device tests, the certificate test, the real-gateway run on the emulator, 20 gateway cargo tests, 57 of 57 end-to-end checks and the screenshot tour in 10 variants. The mobile builds now use their own declared cache area .cache/mobile instead of the mount point of the products image. OPEN: the official target build-android has not run successfully; the app was built with android-build.sh from the ticket. The target needs the installed fix for blocker g1-m03-379 and the Nx tool packages, whose download the user has to approve. Not run: Android lint. Complete file list in changed-files.md, results in android-device-report.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2857"
+  },
+  "goal": "AI-OPTIMIZED-REPO/REPO-CLIENT/REPO-BINARY",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 01:51:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "d9a463a0f42c75ed72c6c2bee94fc3a38980c230",
+      "prompt": "Build a complete Android app for the repo dashboard: everything the dashboard shows is visible and everything it controls is controllable from the app (tasks, launcher, output, fleet, codebase, files, history, preferences). Extend the console web gateway where the wire contract lacks a surface.",
+      "effort": "medium"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-22 09:08:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "summary": "Complete Android app for the repo dashboard (Kotlin, Jetpack Compose, English and German): fleet, tasks, commands, output, terminal, tickets, code, files, history and settings, with the console gateway extended for everything the app shows and controls. Verified: 152 unit tests (0 failed, 6 skipped), 32 device tests, the certificate test, the real-gateway run on the emulator, 20 gateway cargo tests, 57 of 57 end-to-end checks and the screenshot tour in 10 variants. The mobile builds now use their own declared cache area .cache/mobile instead of the mount point of the products image. OPEN: the official target build-android has not run successfully; the app was built with android-build.sh from the ticket. The target needs the installed fix for blocker g1-m03-379 and the Nx tool packages, whose download the user has to approve. Not run: Android lint. Complete file list in changed-files.md, results in android-device-report.md.",
+      "files": [
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/📱️mobile"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🛂️gateway"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🗂️plane/📥️read"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/⚙️preferences/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/✉️ipc/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/📡️status/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/📁️filesystem/📝️workspace/🦀️.rs"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🧪️tests/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🧰️native/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/README.md"
+        },
+        {
+          "path": "🧰️framework/🛍️products/🦑️repo/📓️build-guide.md"
+        },
+        {
+          "path": "📋️build-owners.json"
+        },
+        {
+          "path": "Cargo.toml"
+        },
+        {
+          "path": "Cargo.lock"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMPLETE-ANDROID-APP-FOR-THE-REPO-DASHBOARD/changed-files.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-22 13:14:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "prompt": "Make the Android app fully productive: system notifications for finished tasks, confirmation before prompting an agent, lint run and findings fixed, release build readiness, fresh parity audit, device verification, official build once the Nx packages exist.",
+      "llm": "opus-5-6",
+      "effort": "medium"
+    }
+  ]
+}

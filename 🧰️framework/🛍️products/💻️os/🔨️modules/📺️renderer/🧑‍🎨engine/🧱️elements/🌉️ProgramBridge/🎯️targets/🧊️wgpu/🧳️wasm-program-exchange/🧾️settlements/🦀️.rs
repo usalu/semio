@@ -7,6 +7,7 @@ use semio_renderer_wgpu_kernel_protocol::{TypedOperationResultPage, TypedOperati
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+
 /// 🔢️ The renderer wire tags of the two settling lanes (`TypedOperationResultLane::renderer_tag`).
 const TERMINAL_LANE: u8 = 10;
 const FAULT_LANE: u8 = 11;
@@ -71,9 +72,15 @@ pub fn accepts(instance: u32, pages: &[TypedOperationResultPage]) -> bool {
     pages.iter().all(|page| page.token.receiver == instance && matches!(page.lane, TERMINAL_LANE | FAULT_LANE))
 }
 
-pub fn observe(instance: u32, pages: &[TypedOperationResultPage]) {
+pub fn observe(instance: u32, pages: &[TypedOperationResultPage]) { observe_inner(instance, pages, false); }
+
+/// 🛰️ Observes pool publications whose terminal custody has already been settled.
+pub fn observe_background(instance: u32, pages: &[TypedOperationResultPage]) { observe_inner(instance, pages, true); }
+
+fn observe_inner(instance: u32, pages: &[TypedOperationResultPage], settled: bool) {
     let mut all = settlements().lock().unwrap_or_else(PoisonError::into_inner);
     for page in pages.iter().filter(|page| page.token.receiver == instance) {
+        if !settled && matches!(page.lane, 9 | TERMINAL_LANE | FAULT_LANE) { semio_renderer_wgpu_kernel_pool::observe_operation_terminal(instance, page.token.operation, page.token.generation); }
         let fault = match page.lane {
             TERMINAL_LANE => terminal_fault(page),
             FAULT_LANE => Some(read_json(page.bytes()).and_then(|value| Fault::from_value(value).ok()).unwrap_or_else(unconfirmed)),
@@ -90,6 +97,7 @@ pub fn observe(instance: u32, pages: &[TypedOperationResultPage]) {
 
 /// 🧹️ Records lost pages from an owner-scoped background resync.
 pub fn resync(instance: u32) {
+    semio_renderer_wgpu_kernel_pool::refuse_operation_custody(instance);
     settlements().lock().unwrap_or_else(PoisonError::into_inner).entry(instance).or_default().overflow = true;
 }
 

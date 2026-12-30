@@ -39,7 +39,9 @@ pub async fn render_refresh_detached(program: ProgramBridgeEntry, instance_id: u
         rendered.measures = Some(program.window_measures_section(instance_id, &view_state).await);
     }
     if sections.tools {
-        rendered.tools = Some(program.tool_measures_section(instance_id, &view_state).await);
+        let tool_view = view_state.for_focused_window();
+        let section = program.tool_measures_section(instance_id, &tool_view).await;
+        rendered.tools = Some((tool_view.focused_window_id, section));
     }
     rendered
 }

@@ -1,30 +1,8 @@
-import { admitPluginCatalogV1 } from "@semio-tech/plugin-registry/catalog";
-import { MODULE_BRIDGE_FILE, MODULE_EXTENSION_ROUTE, MODULE_PLUGIN_ROUTE, moduleDirectoryName, parseModuleDirectories } from "@semio-tech/plugin-registry/deployment";
+import { preparedLocalSiteCatalogV1 } from "../../../🧩️catalog/🧭️session/🟦️.ts";
 import type { PluginCatalogAdmissionV1 } from "@semio-tech/framework/plugin-catalog";
 
-type Entry = Readonly<{ pluginId: string; directoryName: string; tags?: readonly string[]; wasmOut: string; role: "plugin" | "extension"; capabilities: readonly string[]; extends?: string; dependsOn: readonly string[]; contributes: readonly string[]; consumes: readonly string[]; activationEvents: readonly string[] }>;
-type SessionEntry = Readonly<{ pluginId: string; moduleUrl: string; dependencies: readonly Readonly<{ pluginId: string }>[]; contributes: readonly string[]; consumes: readonly string[]; activationEvents: readonly string[] }>;
-type Playground = Readonly<{ variant: string; pluginId: string; aliases: readonly string[]; app?: string }>;
-type Session = Readonly<{ variant: string; registryPluginId: string; defaultAppId?: string; hostMode: boolean; host?: unknown; plugins: readonly SessionEntry[] }>;
-const same = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
-
-/** 🎥️ Admits the exact published local Shooting session and projects its selected catalog rows. */
-export function preparedShootingCatalogV1(entriesInput: unknown, playgroundsInput: unknown, sessionInput: unknown, variant: string, baseUrl: string, control: PluginCatalogAdmissionV1) {
-  if (!Array.isArray(entriesInput) || !Array.isArray(playgroundsInput) || !sessionInput || typeof sessionInput !== "object") throw Error("Prepared Shooting catalog required");
-  const entries = entriesInput as Entry[], playgrounds = playgroundsInput as Playground[], session = sessionInput as Session;
-  const rows = playgrounds.filter(row => row?.variant === "shooting");
-  if (variant !== "shooting" || rows.length !== 1 || rows[0]!.pluginId !== "shooting" || rows[0]!.app !== "s.shooting.shooting@1/*#editor" || session.variant !== variant || session.registryPluginId !== "shooting" || session.defaultAppId !== rows[0]!.app || session.hostMode !== false || session.host !== undefined || !Array.isArray(session.plugins)) throw Error("Exact Shooting app session required");
-  const byId = new Map(entries.map(row => [row?.pluginId, row]));
-  const held = new Set(session.plugins.map(row => row?.pluginId));
-  if (byId.size !== entries.length || held.size !== session.plugins.length || held.size !== entries.length || !held.has("shooting")) throw Error("Exact Shooting session owners required");
-  const directories = parseModuleDirectories({ version: 1, modules: entries.map(row => ({ pluginId: row.pluginId, directoryName: row.directoryName })) });
-  const targets = session.plugins.map(item => {
-    const row = byId.get(item.pluginId);
-    if (!row || !Array.isArray(item.dependencies) || !Array.isArray(row.dependsOn) || !row.dependsOn.every(id => held.has(id)) || !same(item.dependencies, row.dependsOn.map(pluginId => ({ pluginId }))) || !same(item.contributes, row.contributes) || !same(item.consumes, row.consumes) || !same(item.activationEvents, row.activationEvents)) throw Error("Shooting session differs from its catalog");
-    const route = row.role === "extension" ? MODULE_EXTENSION_ROUTE : MODULE_PLUGIN_ROUTE;
-    const expected = `${route}/${moduleDirectoryName(row.pluginId, directories)}/${MODULE_BRIDGE_FILE}`;
-    if (item.moduleUrl !== expected) throw Error("Shooting session module route mismatch");
-    return { pluginId: row.pluginId, wasmOut: row.wasmOut, role: row.role, capabilities: row.capabilities, ...(row.tags === undefined ? {} : { tags: row.tags }), ...(row.extends === undefined ? {} : { extends: row.extends }), contributes: row.contributes, consumes: row.consumes, dependsOn: row.dependsOn, activationEvents: row.activationEvents, moduleUrl: new URL(expected, baseUrl).href };
-  });
-  return admitPluginCatalogV1({ version: 1, targets, hosts: [], playgrounds: [{ variant, pluginId: "shooting", aliases: rows[0]!.aliases, app: rows[0]!.app }] }, control);
+/** 🎥️ Admits the prepared Shooting session. */
+export function preparedShootingCatalogV1(entries: unknown, playgrounds: unknown, session: unknown, variant: string, baseUrl: string, control: PluginCatalogAdmissionV1) {
+  if (variant !== "shooting") throw Error("Exact Shooting variant required");
+  return preparedLocalSiteCatalogV1(entries, playgrounds, session, { variant: "shooting", pluginId: "shooting", app: "s.shooting.shooting@1/*#editor" }, baseUrl, control);
 }

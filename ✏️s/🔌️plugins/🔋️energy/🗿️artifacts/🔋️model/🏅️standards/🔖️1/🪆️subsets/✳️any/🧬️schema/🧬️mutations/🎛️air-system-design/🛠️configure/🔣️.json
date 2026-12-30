@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "owner": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎛️air-system-design/🛠️configure",
+  "semanticKind": "configure-air-system",
+  "displayName": "Configure Central Air System",
+  "emoji": "🌬️",
+  "aggregateVariant": "ConfigureAirSystem",
+  "payloadSchema": "🧬️schema/🔣️.json",
+  "textOpcode": "configure-air-system",
+  "binaryTag": 405,
+  "invertibility": "explicit-mutation",
+  "diffParticipation": "detect",
+  "outcomeClasses": ["applied", "no-op", "rejected"],
+  "composition": "atomic",
+  "requiredLanguageSurfaces": ["rust", "json-schema", "text", "binary"]
+}

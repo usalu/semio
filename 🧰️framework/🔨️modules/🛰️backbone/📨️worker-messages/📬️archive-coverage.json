@@ -1,0 +1,42 @@
+[
+  {
+    "name": "absent",
+    "ids": null,
+    "valid": true
+  },
+  {
+    "name": "one",
+    "ids": [
+      "edit-a"
+    ],
+    "valid": true
+  },
+  {
+    "name": "multiple",
+    "ids": [
+      "edit-a",
+      "edit-b"
+    ],
+    "valid": true
+  },
+  {
+    "name": "empty",
+    "ids": [],
+    "valid": false
+  },
+  {
+    "name": "duplicate",
+    "ids": [
+      "edit-a",
+      "edit-a"
+    ],
+    "valid": false
+  },
+  {
+    "name": "blank",
+    "ids": [
+      ""
+    ],
+    "valid": false
+  }
+]

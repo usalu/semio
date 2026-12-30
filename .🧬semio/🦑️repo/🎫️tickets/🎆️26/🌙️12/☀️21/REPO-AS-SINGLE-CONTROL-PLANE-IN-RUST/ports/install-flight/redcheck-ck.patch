@@ -1,0 +1,37 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+@@ -22,6 +22,7 @@
+ import {generatedOutputDirectoryV1} from "./🚫️generated-output/🟦️.ts";
+ import {requireCapturableFileV1} from "./🔑️private-key/🟦️.ts";
+ import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
++import {checkoutBuildRootNameV1} from "./🪞️build-root/🏷️name/🟦️.ts";
+ export type {CheckoutSettlerV1} from "./🔒️lock-settle/🟦️.ts";
+ 
+ const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;stateDirectory:string;directory:string;retiredDirectories:readonly string[];idCharacters:number;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;scopedHolderTokenBytes:number;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];generatedOutputDirectories:readonly(readonly string[])[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot",string>>>>}>);
+@@ -199,7 +200,7 @@
+   if(!member)return;
+   const row=JSON.parse(member.bytes.toString("utf8")) as ReceiptV1;
+   if(row.version===1&&row.origin===origin&&typeof row.digest==="string"&&row.digest.length===64&&sha256Pattern.test(row.digest)
+-   &&checkoutSnapshotIdV1(row.digest)===id&&[row.files,row.links,row.bytes].every(value=>Number.isSafeInteger(value)&&value>=0)
++   &&(checkoutSnapshotIdV1(row.digest)===id||checkoutBuildRootNameV1(id))&&[row.files,row.links,row.bytes].every(value=>Number.isSafeInteger(value)&&value>=0)
+    &&row.files+row.links<=protocol.maximumFiles&&Object.keys(row).every(key=>["version","origin","digest","files","links","bytes","selection"].includes(key)))return row;
+  }catch{signal.throwIfAborted();}
+ }
+@@ -1324,7 +1325,7 @@
+    await removeAbandonedCheckoutStageV1(base,entry.name);
+    continue;
+   }
+-  if(!snapshotIdPattern.test(entry.name))continue;
++  if(!snapshotIdPattern.test(entry.name)||checkoutBuildRootNameV1(entry.name))continue;
+   const receiptPath=join(base,entry.name,protocol.receiptName),info=await lstat(receiptPath).catch(()=>undefined),receipt=JSON.parse(await readFile(receiptPath,"utf8").catch(()=>"{}")) as {bytes?:number};
+   rows.push({id:entry.name,used:info===undefined?0:info.mtimeMs,bytes:receipt.bytes??0,held:kept.has(entry.name)||(info!==undefined&&Date.now()-info.mtimeMs<(request.quietMs??0))||await liveHoldersV1(base,entry.name)>0});
+  }
+@@ -1348,7 +1349,7 @@
+ export async function requireCheckoutSnapshotRootV1(root:string,origin:string,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<Readonly<{digest:string;files:number;bytes:number}>>{
+  try{
+   const receipt=JSON.parse(await readFile(join(root,protocol.receiptName),"utf8")) as {origin?:string;digest?:string;files:number;bytes:number},digest=await hashFileV1(join(root,protocol.rowsName));
+-  if(receipt.origin===resolve(origin)&&receipt.digest===digest&&basename(root)===checkoutSnapshotIdV1(digest))return Object.freeze({digest,files:receipt.files,bytes:receipt.bytes});
++  if(receipt.origin===resolve(origin)&&receipt.digest===digest&&(basename(root)===checkoutSnapshotIdV1(digest)||checkoutBuildRootNameV1(basename(root))))return Object.freeze({digest,files:receipt.files,bytes:receipt.bytes});
+  }catch{}
+  throw Error(say("notSnapshot",{root,origin},environment));
+ }

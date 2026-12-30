@@ -47,7 +47,7 @@ pub fn workspace(editor: bool) -> Workspace {
 //#endregion 🔖️Workspace
 
 //#region 🔖️Render
-/// 🎛️ What every signature window reads: the document, its settled report, the controller of the editor (`None` in the viewer), the field meta of the editor, the locale and the entity the windows follow.
+/// 🎛️ What every signature window reads: the document, its settled report, the controller of the editor (`None` in the viewer), the field labels both apps share, the locale and the entity the windows follow.
 #[derive(Clone, Copy)]
 pub struct Cx<'a> {
     pub document: &'a Din16798Snapshot,
@@ -73,9 +73,9 @@ impl<'a> Cx<'a> {
         semio_s_plugin_norm_app_surface::format_number(value, precision, self.locale)
     }
 
-    /// 🧭️ The signature context over the document tree.
-    pub fn signature<'t>(&self, tree: &'t DslValue) -> SignatureContext<'t> {
-        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering }
+    /// 🧭️ The signature context over the document tree and the tree windows of the body.
+    pub fn signature<'t>(&self, tree: &'t DslValue, windows: &'t TreeWindows<'t>) -> SignatureContext<'t> {
+        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering, windows }
     }
 
     /// 🎯️ The room the windows follow: the focused one, else the first.
@@ -89,17 +89,16 @@ impl<'a> Cx<'a> {
         self.report.checks.iter().find(|check| check.id == id)
     }
 
-    /// 🔎️ The checks of a room, the most utilised first, at most `limit`.
-    pub fn checks_of(&self, zone: &ZoneDocument, limit: usize) -> Vec<&'a CheckResult> {
+    /// 🔎️ The checks of a room, the governing one first (see `verdict_cmp`).
+    pub fn checks_of(&self, zone: &ZoneDocument) -> Vec<&'a CheckResult> {
         let mut found: Vec<&CheckResult> = self.report.checks.iter().filter(|check| check.subject.entity_id == zone.id).collect();
-        found.sort_by(|a, b| b.utilization.total_cmp(&a.utilization));
-        found.truncate(limit);
+        found.sort_by(|a, b| b.verdict_cmp(a));
         found
     }
 
     /// ✅️ One verification line: status as glyph and word, the title and the utilisation in percent.
     pub fn check_line(&self, check: &CheckResult) -> String {
-        let utilisation = if check.utilization.is_finite() && check.utilization > 0.0 { format!(" · {} %", self.num(check.utilization * 100.0, 0)) } else { String::new() };
+        let utilisation = check.rated_utilisation().map_or_else(String::new, |ratio| format!(" · {}", semio_s_plugin_norm_app_surface::utilisation_percent_text(ratio, self.locale)));
         format!("{} · {}{utilisation}", status_word(check.status, self.locale), check.title.resolve(&self.locale))
     }
 
@@ -123,7 +122,7 @@ pub fn zone_path(zone: &str, field: &str) -> String {
 pub fn verdict_rows(cx: &Cx<'_>, base: &str, check: &CheckResult) -> UiAssemblyResult<Vec<BuiltNode>> {
     let id = format!("{base}.verdict.{}", check.id);
     let mut rows = vec![semio_s_plugin_norm_app_surface::signature_table_row(id.clone(), &check.title.resolve(&cx.locale), &[cx.check_line(check)])?];
-    rows.extend(semio_s_plugin_norm_app_surface::remedy_chip_rows(&id, check, cx.locale, cx.controller)?);
+    rows.extend(semio_s_plugin_norm_app_surface::remedy_chip_rows(&id, check, cx.locale, cx.controller, cx.meta_fn)?);
     Ok(rows)
 }
 
@@ -151,11 +150,8 @@ pub mod windows {
     use super::{Cx, ZoneDocument};
 
     fn room_name(cx: &Cx<'_>, zone: &ZoneDocument) -> String {
-        if zone.id == "zone-office" && zone.name == "Open office" {
-            cx.say("Open office", "Großraumbüro")
-        } else {
-            zone.name.clone()
-        }
+        let name = semio_s_artifact_norm_din16798_scene::room_name(zone);
+        cx.say(&name.en, &name.de)
     }
 
     #[path = "🪟️windows/🌡️comfort-chart/🦀️.rs"]
@@ -166,3 +162,9 @@ pub mod windows {
     pub mod ventilation;
 }
 //#endregion 🪢️Mounts
+
+//#region 🧪️SelectionCases
+#[cfg(test)]
+#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
+pub mod selection_cases;
+//#endregion 🧪️SelectionCases

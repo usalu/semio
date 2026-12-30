@@ -64,10 +64,20 @@ pub fn stiffener_outline(p: &PlatedPanel) -> Option<Vec<[f64; 2]>> {
     }
 }
 
-/// 🧱️ I_T, I_w and the polar moment of inertia I_p about the attachment point of the stiffener outline (EN 1993-1-5 9.2.1(8)): the finite-element section solver `analyse_section` on the solid outline (converged against sectionproperties to 0.5 %), I_p = I_y + I_z + A (y_c² + z_c²). The thick bar (h/t = 10) is why the centreline model of `analyse_thin_walled` is not used here: it is 7 % above in I_t and double counts the web/flange overlap in I_p. `None` without a valid outline.
+/// 📏️ The largest ratio of two stiffener dimensions the section mesh is made for; a limit of this program, not of EN 1993.
+pub const STIFFENER_PROPORTION: f64 = 500.0;
+
+/// 📏️ Whether the dimensions of the stiffener outline are close enough to each other to be meshed.
+pub fn stiffener_meshable(p: &PlatedPanel) -> bool {
+    let plate = [p.stiffener_depth, p.stiffener_thickness];
+    let flange = [p.stiffener_flange_width, p.stiffener_flange_thickness];
+    let used = if p.stiffener_shape == StiffenerShape::Flat { &plate[..] } else { &[plate, flange].concat()[..] };
+    used.iter().copied().fold(0.0, f64::max) <= STIFFENER_PROPORTION * used.iter().copied().fold(f64::INFINITY, f64::min)
+}
+
+/// 🧱️ I_T, I_w and the polar moment of inertia I_p about the attachment point of the stiffener outline (EN 1993-1-5 9.2.1(8)): the finite-element section solver `analyse_section` on the solid outline (converged against sectionproperties to 0.5 %), I_p = I_y + I_z + A (y_c² + z_c²). The thick bar (h/t = 10) is why the centreline model of `analyse_thin_walled` is not used here: it is 7 % above in I_t and double counts the web/flange overlap in I_p. `None` without a valid outline or beyond [`STIFFENER_PROPORTION`].
 pub fn stiffener_constants(p: &PlatedPanel) -> Option<(ThinConstants, f64)> {
-    let steel = mechanics::Material { id: "steel".into(), e: 210.0e9, g: 81.0e9, rho: 7850.0 };
-    let c = mechanics::analyse_section(&stiffener_outline(p)?, &[], &steel).ok()?;
+    let c = section_analysis::steel_outline(&stiffener_outline(p).filter(|_| stiffener_meshable(p))?, &[])?;
     let k = ThinConstants { area: c.area, iy: c.iy, iz: c.iz, it: c.j, iw: c.iw, y_sc: c.shear_centre_y - c.centroid_y, z_sc: c.shear_centre_z - c.centroid_z, centroid_y: c.centroid_y, centroid_z: c.centroid_z };
     Some((k, k.iy + k.iz + k.area * (k.centroid_y.powi(2) + k.centroid_z.powi(2))))
 }
@@ -77,8 +87,8 @@ pub fn check_cold_formed_section(c: &ColdFormedMember, annex: AnnexChoice, repor
     let Some(k) = cold_formed_walls(c).and_then(|w| thin_constants(&w)) else { return };
     let subject = SubjectRef::new(&c.id, format!("coldFormedMembers[id={}].webHeight", c.id), loc("Section dimensions", "Querschnittsabmessungen"));
     let explanation = loc(
-        &format!("Open thin-walled centreline section of web {:.1} mm, flanges {:.1}/{:.1} mm, edge folds {:.1} mm, t={:.2} mm (kernel analyse_thin_walled, web inclination {:.0}°): A={:.1} mm², I_y={:.3e} mm⁴, I_z={:.3e} mm⁴, I_t={:.3e} mm⁴, I_w={:.3e} mm⁶, shear centre y_sc={:.1} mm, z_sc={:.1} mm from the centroid.", c.web_height * 1e3, c.flange_width * 1e3, if c.opposite_flange_width > 0.0 { c.opposite_flange_width } else { c.flange_width } * 1e3, c.lip_length * 1e3, c.thickness * 1e3, if c.web_slope > 0.0 { c.web_slope } else { 90.0 }, k.area * 1e6, k.iy * 1e12, k.iz * 1e12, k.it * 1e12, k.iw * 1e18, k.y_sc * 1e3, k.z_sc * 1e3),
-        &format!("Offener dünnwandiger Mittellinienquerschnitt mit Steg {:.1} mm, Flanschen {:.1}/{:.1} mm, Randlippen {:.1} mm, t={:.2} mm (Kern analyse_thin_walled, Stegneigung {:.0}°): A={:.1} mm², I_y={:.3e} mm⁴, I_z={:.3e} mm⁴, I_t={:.3e} mm⁴, I_w={:.3e} mm⁶, Schubmittelpunkt y_sc={:.1} mm, z_sc={:.1} mm vom Schwerpunkt.", c.web_height * 1e3, c.flange_width * 1e3, if c.opposite_flange_width > 0.0 { c.opposite_flange_width } else { c.flange_width } * 1e3, c.lip_length * 1e3, c.thickness * 1e3, if c.web_slope > 0.0 { c.web_slope } else { 90.0 }, k.area * 1e6, k.iy * 1e12, k.iz * 1e12, k.it * 1e12, k.iw * 1e18, k.y_sc * 1e3, k.z_sc * 1e3),
+        &format!("Open thin-walled centreline section of web {:.1} mm, flanges {:.1}/{:.1} mm, edge folds {:.1} mm, t={:.2} mm (web inclination {:.0}°): A={:.1} mm², I_y={:.3e} mm⁴, I_z={:.3e} mm⁴, I_t={:.3e} mm⁴, I_w={:.3e} mm⁶, shear centre y_sc={:.1} mm, z_sc={:.1} mm from the centroid.", c.web_height * 1e3, c.flange_width * 1e3, if c.opposite_flange_width > 0.0 { c.opposite_flange_width } else { c.flange_width } * 1e3, c.lip_length * 1e3, c.thickness * 1e3, if c.web_slope > 0.0 { c.web_slope } else { 90.0 }, k.area * 1e6, k.iy * 1e12, k.iz * 1e12, k.it * 1e12, k.iw * 1e18, k.y_sc * 1e3, k.z_sc * 1e3),
+        &format!("Offener dünnwandiger Mittellinienquerschnitt mit Steg {} mm, Flanschen {}/{} mm, Randlippen {} mm, t={} mm (Stegneigung {:.0}°): A={} mm², I_y={} mm⁴, I_z={} mm⁴, I_t={} mm⁴, I_w={} mm⁶, Schubmittelpunkt y_sc={} mm, z_sc={} mm vom Schwerpunkt.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", c.web_height * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", c.flange_width * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", if c.opposite_flange_width > 0.0 { c.opposite_flange_width } else { c.flange_width } * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", c.lip_length * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", c.thickness * 1e3)), if c.web_slope > 0.0 { c.web_slope } else { 90.0 }, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", k.area * 1e6)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", k.iy * 1e12)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", k.iz * 1e12)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", k.it * 1e12)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", k.iw * 1e18)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", k.y_sc * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", k.z_sc * 1e3))),
     );
     report.push(
         CheckResult::assess(format!("en1993.1-3.section.fe.{}", c.id), "DIN EN 1993-1-3", ClauseId::new("EN 1993-1-3", "5", "5.1"), subject, loc("Torsion constants of the cold-formed section", "Torsionskennwerte des Kaltprofils"))
@@ -115,7 +125,7 @@ mod tests {
         let mut report = CheckReport::default();
         check_cold_formed_section(doc.cold_formed_members.iter().find(|c| c.id == "cf-1").unwrap(), AnnexChoice::En, &mut report);
         let check = report.checks.iter().find(|c| c.id == "en1993.1-3.section.fe.cf-1").expect("row");
-        assert!(check.explanation.en.contains("analyse_thin_walled") && check.explanation.de.contains("Kern analyse_thin_walled"));
+        assert!(check.explanation.en.contains("thin-walled centreline section") && check.explanation.de.contains("dünnwandiger Mittellinienquerschnitt"));
         let k = thin_constants(&cold_formed_walls(doc.cold_formed_members.iter().find(|c| c.id == "cf-1").unwrap()).unwrap()).unwrap();
         assert!(k.it > 0.0 && k.iw > 0.0);
     }
@@ -126,8 +136,8 @@ mod tests {
         let close = |got: f64, want: f64, tolerance: f64, what: &str| assert!((got - want).abs() / want.abs() < tolerance, "{what} {got} vs {want}");
         let cases = [
             (StiffenerShape::Flat, 0.0, 0.0, 3.123_252e-8, 3.341_667e-6, 6.642_911e-12),
-            (StiffenerShape::Tee, 0.08, 0.012, 7.604_844e-8, 1.289_997e-5, 3.231_973e-11),
-            (StiffenerShape::Angle, 0.06, 0.012, 6.559_759e-8, 1.145_031e-5, 3.674_157e-11),
+            (StiffenerShape::Tee, 0.08, 0.012, 7.604_844e-8, 1.289_997e-5, 3.111_339e-11),
+            (StiffenerShape::Angle, 0.06, 0.012, 6.559_711e-8, 1.145_031e-5, 3.581_778e-11),
         ];
         for (shape, bf, tf, it, polar, iw) in cases {
             (p.stiffener_shape, p.stiffener_depth, p.stiffener_thickness) = (shape, 0.1, 0.01);
@@ -136,6 +146,10 @@ mod tests {
             close(k.it, it, 0.005, &format!("{shape:?} I_t"));
             close(ip, polar, 0.005, &format!("{shape:?} I_p"));
             close(k.iw, iw, 0.01, &format!("{shape:?} I_w"));
+        }
+        for (depth, thickness, solved) in [(0.1, 0.01, true), (5.0, 0.01, true), (5.1, 0.01, false), (0.1, 1.0e6, false), (1.0e6, 0.01, false), (0.1, 1.0e-5, false)] {
+            (p.stiffener_shape, p.stiffener_depth, p.stiffener_thickness) = (StiffenerShape::Flat, depth, thickness);
+            assert_eq!(stiffener_constants(&p).is_some(), solved, "{depth} m by {thickness} m");
         }
         p.stiffener_shape = StiffenerShape::None;
         assert!(stiffener_constants(&p).is_none());

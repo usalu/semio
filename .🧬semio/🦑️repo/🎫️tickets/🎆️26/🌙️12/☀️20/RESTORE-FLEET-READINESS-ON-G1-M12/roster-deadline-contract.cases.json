@@ -1,0 +1,43 @@
+{
+  "schema": {
+    "type": "integer",
+    "minimum": 1
+  },
+  "cases": [
+    {
+      "name": "authored",
+      "input": 15000,
+      "expected": "ok"
+    },
+    {
+      "name": "missing",
+      "missing": true,
+      "expected": "missing"
+    },
+    {
+      "name": "null",
+      "input": null,
+      "expected": "invalid"
+    },
+    {
+      "name": "zero",
+      "input": 0,
+      "expected": "invalid"
+    },
+    {
+      "name": "negative",
+      "input": -1,
+      "expected": "invalid"
+    },
+    {
+      "name": "fraction",
+      "input": 1.5,
+      "expected": "invalid"
+    },
+    {
+      "name": "string",
+      "input": "15000",
+      "expected": "invalid"
+    }
+  ]
+}

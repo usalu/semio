@@ -331,7 +331,7 @@ async fn registry_is_sorted_unique_and_looked_up_statically() {
     assert!(std::ptr::eq(ndp(first.id).expect("first"), first));
     assert!(ndp("ndp.does.not.exist").is_none());
     assert!(!ndp_is_verified("ndp.does.not.exist"));
-    assert!(NDP_TABLE.iter().all(|entry| entry.status == NdpStatus::Unverified || (!entry.source.edition.is_empty() && !entry.source.document.is_empty())));
+    assert!(NDP_TABLE.iter().all(|entry| entry.status == NdpStatus::Unverified || matches!(entry.source, NdpSource::Norm { document, edition, .. } if !edition.is_empty() && !document.is_empty())));
     assert_eq!(unverified_ndp_entries().count(), NDP_TABLE.iter().filter(|entry| entry.status == NdpStatus::Unverified).count());
     assert!(NDP_TABLE.iter().any(|entry| entry.status == NdpStatus::Verified) && unverified_ndp_entries().next().is_some());
     assert!(NDP_TABLE.iter().all(|entry| ndp_is_verified(entry.id) == (entry.status == NdpStatus::Verified)));
@@ -351,8 +351,10 @@ async fn registry_matches_the_language_agnostic_json() {
         assert_eq!(json["code"], entry.code);
         assert_eq!(json["clause"], entry.clause);
         assert_eq!(json["symbol"], entry.symbol);
-        assert_eq!(json["source"]["edition"], entry.source.edition);
-        assert_eq!(json["source"]["document"], entry.source.document);
+        match entry.source {
+            NdpSource::Norm { document, edition, .. } => assert_eq!((json["source"]["document"].as_str(), json["source"]["edition"].as_str()), (Some(document), Some(edition)), "{}", entry.id),
+            NdpSource::OwnAssumption { reason } => assert_eq!((json["source"]["basis"].as_str(), json["source"]["reason"]["en"].as_str(), json["source"]["reason"]["de"].as_str()), (Some("ownAssumption"), Some(reason.en), Some(reason.de)), "{}", entry.id),
+        }
         assert_eq!(json["status"] == "verified", entry.status == NdpStatus::Verified);
         let annex_side = |key: &str| json.get("annexStatus").map_or(json["status"] == "verified", |per| per[key]["status"] == "verified");
         assert_eq!(annex_side("en"), entry.status_en == NdpStatus::Verified, "{} EN", entry.id);
@@ -386,15 +388,64 @@ fn pass_with(ids: &[&str]) -> CheckResult {
     builder.build()
 }
 
+#[test]
+fn a_late_citation_follows_the_vectors() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../📎️late-citation/🧫️fixtures/📎️cited/🔣️.json")).expect("vectors");
+    let own = |entry: &NdpEntry| matches!(entry.source, NdpSource::OwnAssumption { .. });
+    let row = |wanted: fn(&NdpEntry) -> bool, skip: usize| NDP_TABLE.iter().filter(|entry| wanted(entry)).nth(skip).expect("registry row").id;
+    let open: fn(&NdpEntry) -> bool = |entry| !matches!(entry.source, NdpSource::OwnAssumption { .. }) && !ndp_is_verified_for(entry.id, AnnexChoice::En);
+    let id = |name: &serde_json::Value| match name.as_str().expect("row") {
+        "verified" => row(|entry| ndp_is_verified_for(entry.id, AnnexChoice::En), 0),
+        "open" => row(open, 0),
+        "open2" => row(open, 1),
+        "own" => NDP_TABLE.iter().find(|entry| own(entry)).expect("own assumption").id,
+        other => panic!("unknown row {other}"),
+    };
+    let ids = |rows: &serde_json::Value| rows.as_array().expect("rows").iter().map(id).collect::<Vec<_>>();
+    for case in vectors["cases"].as_array().expect("cases") {
+        let computed = match case["built"].as_str().expect("built") {
+            "pass" => 0.5,
+            "warning" => 0.95,
+            "fail" => 1.5,
+            other => panic!("unknown verdict {other}"),
+        };
+        let mut built = CheckResult::assess("late", "Part", ClauseId::new("Z", "1", "1"), subject(), title())
+            .utilization(dimensionless(computed), dimensionless(1.0))
+            .warn_above(0.9)
+            .remedy(remedy_for(subject()))
+            .ndps(&ids(&case["builtOn"]))
+            .build();
+        for rows in case["citing"].as_array().expect("citing") {
+            built = built.citing(&ids(rows));
+        }
+        let status = match case["status"].as_str().expect("status") {
+            "pass" => CheckStatus::Pass,
+            "warning" => CheckStatus::Warning,
+            "unverifiedBasis" => CheckStatus::UnverifiedBasis,
+            "fail" => CheckStatus::Fail,
+            other => panic!("unknown status {other}"),
+        };
+        assert_eq!(built.status, status, "{}", case["id"]);
+        let (listed, named) = (ids(&case["listed"]), ids(&case["named"]));
+        for (text, lead) in [(&built.explanation.en, "Unverified basis, not a compliant verdict"), (&built.explanation.de, "Ungeprüfte Grundlage, kein Konformitätsnachweis")] {
+            assert_eq!(text.matches(lead).count(), usize::from(!listed.is_empty()), "{}: {text}", case["id"]);
+            assert!(listed.is_empty() || text.contains(&format!("{lead}: {}.", listed.join(", "))), "{}: {text}", case["id"]);
+            let assumed = NDP_TABLE.iter().filter(|entry| own(entry)).map(|entry| text.matches(&format!("({})", entry.id)).count()).sum::<usize>();
+            assert_eq!(assumed, named.len(), "{}: {text}", case["id"]);
+        }
+        assert_eq!(built.clone().citing(&[]), built, "{}", case["id"]);
+    }
+}
+
 #[semio_framework_async_macros::async_test]
 async fn unverified_ndp_blocks_a_compliant_verdict() {
     let id = NDP_TABLE[0].id;
     let clean = pass_with(&[]);
     assert_eq!(clean.status, CheckStatus::Pass);
-    assert!(clean.ndps.is_empty() && !clean.unverified_basis());
+    assert!(clean.ndps().is_empty() && !clean.unverified_basis());
     let blocked = pass_with(&[id, id]);
     assert_eq!(blocked.status, CheckStatus::UnverifiedBasis);
-    assert_eq!(blocked.ndps, vec![id.to_owned()]);
+    assert_eq!(blocked.ndps(), &vec![id.to_owned()]);
     assert!(blocked.unverified_basis());
     assert!(blocked.explanation.en.contains(id) && blocked.explanation.de.contains(id));
     assert!((blocked.utilization - 0.5).abs() < 1e-12);
@@ -434,7 +485,7 @@ async fn annex_numbers_come_from_the_registry_are_logged_and_switch_with_the_ann
     assert_eq!(inner, vec!["ndp.en1993.gamma-m0"]);
     let _ = ndp_number("ndp.en1993.gamma-m3", AnnexChoice::En);
     let read = CheckResult::assess("r", "Part", ClauseId::new("Z", "1", "1"), subject(), title()).utilization(dimensionless(0.5), dimensionless(1.0)).ndps(&["ndp.en1993.gamma-m1"]).ndp_reads().build();
-    assert_eq!(read.ndps, vec!["ndp.en1993.gamma-m1".to_owned(), "ndp.en1993.gamma-m3".to_owned()]);
+    assert_eq!(read.ndps(), &vec!["ndp.en1993.gamma-m1".to_owned(), "ndp.en1993.gamma-m3".to_owned()]);
     assert_eq!(read.status, CheckStatus::UnverifiedBasis);
 }
 
@@ -466,7 +517,7 @@ async fn a_read_without_a_value_for_the_annex_is_refused_with_a_localized_notice
     assert_eq!(refused.status, CheckStatus::UnverifiedBasis);
     assert!(refused.explanation.en.contains(&format!("NDP {} has no value for annex EN", entry.id)));
     assert!(refused.explanation.de.contains(&format!("NDP {} hat keinen Wert für den Anhang EN", entry.id)));
-    assert_eq!(refused.ndps, vec![entry.id.to_owned()]);
+    assert_eq!(refused.ndps(), &vec![entry.id.to_owned()]);
     let _ = ndp_number(entry.id, AnnexChoice::En);
     let failing = CheckResult::assess("h", "Part", ClauseId::new("Z", "1", "1"), subject(), title()).utilization(dimensionless(2.0), dimensionless(1.0)).remedy(remedy_for(subject())).build();
     assert_eq!(failing.status, CheckStatus::UnverifiedBasis, "a failure computed from a missing value is refused too");
@@ -504,7 +555,8 @@ async fn stations_make_the_maximum_the_governing_utilisation() {
         .build();
     assert_eq!((plate.status, plate.station_field.as_str()), (CheckStatus::Pass, "soil-pressure"));
     assert!((plate.utilization - 0.8).abs() < 1e-12 && plate.stations_consistent());
-    let bad = CheckResult { stations: vec![Station::along(1.5, 0.1)], ..plate.clone() };
+    let mut bad = plate.clone();
+    bad.stations = vec![Station::along(1.5, 0.1)];
     assert!(!bad.stations_consistent());
     let none = CheckResult::assess("na", "Part", ClauseId::new("Z", "1", "1"), subject(), title()).stations(vec![Station::along(0.5, 0.9)]).not_applicable(LocalizedCopy::new("n/a", "n. a.")).build();
     assert!(none.stations.is_empty() && none.utilization == 0.0);
@@ -543,6 +595,45 @@ async fn informative_rows_are_info_not_failures() {
     assert_eq!(report.summary.info, 1);
     assert_eq!(report.summary.parts[0].info, 1);
     assert!((report.worst_utilization() - 0.5).abs() < 1e-12);
+}
+
+/// 🫥️ Twin of `../🫥️open-rows/🐍️.py`: an open row never reads 0.00 without a computed value, and a utilisation above 0 is always shown.
+#[semio_framework_async_macros::async_test]
+async fn open_rows_never_read_zero_without_a_computed_value() {
+    #[derive(serde::Deserialize)]
+    struct Case {
+        id: String,
+        operation: String,
+        computed: f64,
+        limit: f64,
+        status: String,
+        rated: Option<f64>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Cases {
+        cases: Vec<Case>,
+    }
+    let fixture: Cases = serde_json::from_str(include_str!("../🫥️open-rows/🔣️.json")).unwrap();
+    for case in fixture.cases {
+        let (row, computed, limit) = (CheckResult::assess("row", "Part", ClauseId::new("Z", "1", "1"), subject(), title()), dimensionless(case.computed), dimensionless(case.limit));
+        let row = match case.operation.as_str() {
+            "utilization" => row.utilization(computed, limit),
+            "minimum" => row.minimum(computed, limit),
+            "utilizationThenInformative" => row.utilization(computed, limit).informative(computed),
+            "beside" => row.beside(computed, limit),
+            other => panic!("{}: unknown operation {other}", case.id),
+        };
+        let status = match case.status.as_str() {
+            "pass" => CheckStatus::Pass,
+            "info" => CheckStatus::Info,
+            "unverifiedBasis" => CheckStatus::UnverifiedBasis,
+            other => panic!("{}: unknown status {other}", case.id),
+        };
+        let row = row.status(status).build();
+        assert_eq!(row.rated_utilisation(), case.rated, "{}", case.id);
+        let shown = if case.operation == "beside" && status == CheckStatus::Info { case.limit } else if case.operation.starts_with("utilizationThen") || case.operation == "beside" { 0.0 } else { case.limit };
+        assert_eq!(row.limit.value, shown, "{}", case.id);
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -742,4 +833,76 @@ mod check_ownership {
         assert_eq!(Owners::new(&["members"], &[]).owner_ids(&document()).into_iter().collect::<Vec<_>>(), vec!["m1", "m2"]);
         assert_eq!(Owners::ROWS.owner_ids(&document()).len(), 4);
     }
+}
+
+#[test]
+fn the_governing_check_follows_the_verdict_vectors() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../🚦️verdict-order/🧫️fixtures/⚖️governing/🔣️.json")).expect("vectors");
+    let status = |name: &str| match name {
+        "fail" => CheckStatus::Fail,
+        "warning" => CheckStatus::Warning,
+        "unverifiedBasis" => CheckStatus::UnverifiedBasis,
+        "pass" => CheckStatus::Pass,
+        "info" => CheckStatus::Info,
+        "notApplicable" => CheckStatus::NotApplicable,
+        other => panic!("unknown status {other}"),
+    };
+    for case in vectors["cases"].as_array().expect("cases") {
+        let checks: Vec<CheckResult> = case["checks"].as_array().expect("checks").iter().map(|row| {
+            let mut check = CheckResult::assess(row["id"].as_str().expect("id"), "p", ClauseId::new("EN", "1", "1"), subject(), title()).build();
+            check.status = status(row["status"].as_str().expect("status"));
+            check.utilization = row["utilisation"].as_f64().expect("utilisation");
+            check
+        }).collect();
+        assert_eq!(governing_check(&checks).map(|check| check.id.as_str()), case["governing"].as_str(), "{}", case["id"]);
+    }
+}
+
+#[test]
+fn a_check_on_an_own_assumption_is_unverified_and_names_it() {
+    let check = pass_with(&["ndp.en1999.deflection-ratio"]);
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+    assert!(check.explanation.en.contains("Own assumption, no norm value: EN 1999-1-1 7.2.1(1)"), "{}", check.explanation.en);
+    assert!(check.explanation.de.contains("Eigene Annahme, kein Normwert: EN 1999-1-1 7.2.1(1)"), "{}", check.explanation.de);
+}
+
+#[test]
+fn the_reported_utilisation_follows_the_vectors() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../🚦️verdict-order/🧫️fixtures/📶️reported-utilisation/🔣️.json")).expect("vectors");
+    for case in vectors["cases"].as_array().expect("cases") {
+        let checks: Vec<CheckResult> = case["checks"].as_array().expect("checks").iter().map(|row| {
+            let status: CheckStatus = serde_json::from_value(serde_json::Value::String(format!("{}{}", row["status"].as_str().expect("status")[..1].to_uppercase(), &row["status"].as_str().expect("status")[1..]))).expect("known status");
+            let builder = CheckResult::assess(row["id"].as_str().expect("id"), "Part", ClauseId::new("Z", "1", "1"), subject(), title());
+            let mut check = match row["utilisation"].as_f64() {
+                Some(value) => builder.utilization(dimensionless(value), dimensionless(1.0)).build(),
+                None => builder.evidence_only(CheckStatus::Pass).build(),
+            };
+            check.status = status;
+            check
+        }).collect();
+        assert_eq!(governing_check(&checks).map(|check| check.id.as_str()), case["governing"].as_str(), "{}", case["id"]);
+        assert_eq!(reported_utilisation(&checks), case["reported"].as_f64(), "{}", case["id"]);
+    }
+}
+
+#[test]
+fn every_status_has_the_words_of_the_shared_fixture() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../🚦️verdict-order/🧫️fixtures/🗣️words/🔣️.json")).expect("fixture");
+    let rows = rows.as_array().expect("rows");
+    assert_eq!(rows.len(), 6);
+    for row in rows {
+        let status: CheckStatus = serde_json::from_value(row["status"].clone()).expect("status");
+        assert_eq!(status.words(), (row["en"].as_str().unwrap(), row["de"].as_str().unwrap()), "{status:?}");
+    }
+}
+
+#[test]
+fn a_utilisation_without_a_bound_is_never_read_as_a_number() {
+    assert_eq!(percent_text(0.84), "84 %");
+    assert_eq!(percent_text(1.0004), "100.1 %");
+    assert_eq!(percent_text(12.4), "1240 %");
+    assert_eq!(percent_text(1.0e6), "> 9999 %");
+    assert_eq!(percent_text(f64::INFINITY), "> 9999 %");
+    assert_eq!(ratio_text(0.837), "0.84");
+    assert_eq!(ratio_text(1.0e6), "> 99.99");
 }

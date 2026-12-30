@@ -1,9 +1,9 @@
 //! 🏛️ Spread foundations, equilibrium and water: catalogue entries GEO-F01 … GEO-F04, EQU-01, UPL-01, HYD-01 (EN 1997-1 §6.5, §10, Annex D, DIN 4017, DIN 1054).
 
+use super::*;
+
 #[path = "eccentricity.rs"]
 pub mod eccentricity;
-
-use super::*;
 
 /// 📥️ Geometry, actions and design soil parameters of one Annex D bearing verification (SI units, degrees).
 #[derive(Clone, Copy, Debug)]
@@ -67,9 +67,12 @@ pub fn effective_dimensions(b: f64, l: f64, e_b: f64, e_l: f64) -> (f64, f64) {
     if bb <= ll { (bb, ll) } else { (ll, bb) }
 }
 
+/// 📐️ Friction angle in degrees from which our drained bearing factors are evaluated; below it they lose their precision. It is no value of a standard.
+const LEAST_DRAINED_PHI_DEG: f64 = 0.5;
+
 /// 📐️ Drained bearing resistance of Annex D.4; the optional depth factors d_q, d_c (`include_depth`) are a Hansen/DIN 4017 convention, not part of EN 1997-1 Annex D (EX97-01 … EX97-04).
-pub fn bearing_drained(i: &BearingIn) -> Result<BearingOut, String> {
-    gate(i.phi_deg > 0.5, "drained bearing needs φ′ > 0.5° (use the undrained entry)")?;
+pub fn bearing_drained(i: &BearingIn) -> Result<BearingOut, Refusal> {
+    gate(i.phi_deg > LEAST_DRAINED_PHI_DEG, || Refusal::new("input.out-of-range", &["phi_k_deg"], format!("The design value of “{{label}}” must be greater than {LEAST_DRAINED_PHI_DEG}°; use the undrained check GEO-F02 instead"), format!("Der Bemessungswert von „{{label}}“ muss größer als {}° sein; stattdessen den undränierten Nachweis GEO-F02 verwenden", semio_s_plugin_norm_compliance::refusal::german_number(LEAST_DRAINED_PHI_DEG))))?;
     let (b_eff, l_eff) = effective_dimensions(i.b, i.l, i.e_b, i.e_l);
     let swapped = i.b - 2.0 * i.e_b.abs() > i.l - 2.0 * i.e_l.abs();
     let (hb, hl) = if swapped { (i.hl, i.hb) } else { (i.hb, i.hl) };
@@ -89,7 +92,7 @@ pub fn bearing_drained(i: &BearingIn) -> Result<BearingOut, String> {
     let cos2 = if h > 0.0 { (hl / h).powi(2) } else { 1.0 };
     let m = m_l * cos2 + m_b * (1.0 - cos2);
     let t = 1.0 - h / (i.v + a_eff * i.c / phi.tan());
-    gate(t >= 0.0, "horizontal action exceeds V + A′c′cot φ′")?;
+    gate(t >= 0.0, || Refusal::new("resistance.horizontal-exceeds", &["hb_d", "hl_d", "v_d"], "The horizontal load is larger than the base can take together with the vertical load; check {label}", "Die Horizontallast ist größer, als die Sohle zusammen mit der Vertikallast aufnehmen kann; zu prüfen: {label}"))?;
     let iq = t.powf(m);
     let ig = t.powf(m + 1.0);
     let ic = iq - (1.0 - iq) / (nc * phi.tan());
@@ -104,11 +107,11 @@ pub fn bearing_drained(i: &BearingIn) -> Result<BearingOut, String> {
 }
 
 /// 📐️ Undrained bearing resistance of Annex D.3 per effective area in Pa.
-pub fn bearing_undrained(i: &BearingIn, cu: f64) -> Result<BearingOut, String> {
+pub fn bearing_undrained(i: &BearingIn, cu: f64) -> Result<BearingOut, Refusal> {
     let (b_eff, l_eff) = effective_dimensions(i.b, i.l, i.e_b, i.e_l);
     let a_eff = b_eff * l_eff;
     let h = i.hb.hypot(i.hl);
-    gate(h <= a_eff * cu, "horizontal action exceeds A′·c_u")?;
+    gate(h <= a_eff * cu, || Refusal::new("resistance.horizontal-exceeds", &["hb_d", "hl_d", "cu_k"], "The horizontal load is larger than the undrained strength of the ground allows; check {label}", "Die Horizontallast ist größer, als die undränierte Scherfestigkeit zulässt; zu prüfen: {label}"))?;
     let bc = 1.0 - 2.0 * rad(i.alpha_deg) / (std::f64::consts::PI + 2.0);
     let sc = 1.0 + 0.2 * b_eff / l_eff;
     let ic = 0.5 * (1.0 + (1.0 - h / (a_eff * cu)).sqrt());
@@ -117,8 +120,8 @@ pub fn bearing_undrained(i: &BearingIn, cu: f64) -> Result<BearingOut, String> {
 }
 
 /// 📐️ Bearing resistance of DIN 4017 (GEO-F03); returns the resistance per effective area in Pa.
-pub fn bearing_din4017(i: &BearingIn) -> Result<BearingOut, String> {
-    gate(i.phi_deg > 0.5, "DIN 4017 entry needs φ′ > 0.5°")?;
+pub fn bearing_din4017(i: &BearingIn) -> Result<BearingOut, Refusal> {
+    gate(i.phi_deg > LEAST_DRAINED_PHI_DEG, || Refusal::new("input.out-of-range", &["phi_k_deg"], format!("The design value of “{{label}}” must be greater than {LEAST_DRAINED_PHI_DEG}° for the method of DIN 4017"), format!("Der Bemessungswert von „{{label}}“ muss für das Verfahren nach DIN 4017 größer als {}° sein", semio_s_plugin_norm_compliance::refusal::german_number(LEAST_DRAINED_PHI_DEG))))?;
     let (b_eff, l_eff) = effective_dimensions(i.b, i.l, i.e_b, i.e_l);
     let a_eff = b_eff * l_eff;
     let phi = rad(i.phi_deg);
@@ -131,7 +134,7 @@ pub fn bearing_din4017(i: &BearingIn) -> Result<BearingOut, String> {
     let sc = (sd * nd - 1.0) / (nd - 1.0);
     let h = i.hb.hypot(i.hl);
     let tan_delta = h / i.v;
-    gate(tan_delta < 1.0, "H/V must stay below 1 for DIN 4017")?;
+    gate(tan_delta < 1.0, || Refusal::new("input.inconsistent", &["hb_d", "hl_d", "v_d"], "In DIN 4017 the horizontal load must stay smaller than the vertical load; check {label}", "Nach DIN 4017 muss die Horizontallast kleiner als die Vertikallast bleiben; zu prüfen: {label}"))?;
     let m = (2.0 + ratio) / (1.0 + ratio);
     let id = (1.0 - 0.7 * tan_delta).powf(m + 1.0);
     let ib = (1.0 - tan_delta).powf(m + 1.0);
@@ -140,33 +143,43 @@ pub fn bearing_din4017(i: &BearingIn) -> Result<BearingOut, String> {
     Ok(BearingOut { nq: nd, nc, ng: 2.0 * nb, sq: sd, sc, sg: sb, bq: 1.0, bc: 1.0, iq: id, ic, ig: ib, b_eff, l_eff, a_eff, r_over_a, r: r_over_a * a_eff })
 }
 
-fn bearing_input(c: &Case, p: &AnnexParams, drained: bool) -> Result<BearingIn, String> {
-    let (b, l, d) = (c.positive("b")?, c.positive("l")?, c.o("d", 0.0));
+/// 🧮️ The bearing resistance formula that reads the inputs: each asks only for what it uses.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum BearingMethod {
+    Drained,
+    Undrained,
+    Din4017,
+}
+
+fn bearing_input(c: &Case, p: &AnnexParams, method: BearingMethod) -> Result<BearingIn, Refusal> {
+    let (b, l, d) = (c.positive("b")?, c.positive("l")?, c.n("d")?);
     let v = c.positive("v_d")?;
-    let phi_k = c.o("phi_k_deg", 0.0);
-    let phi_deg = if drained { (rad(phi_k).tan() / p.gamma_phi).atan().to_degrees() } else { 0.0 };
-    let gamma2 = c.o("gamma2", c.o("gamma1", 0.0));
+    let undrained = method == BearingMethod::Undrained;
+    let (phi_deg, cohesion, gamma1) = if undrained { (0.0, 0.0, 0.0) } else { ((rad(c.n("phi_k_deg")?).tan() / p.gamma_phi).atan().to_degrees(), c.n("c_k")? / p.gamma_c, c.n("gamma1")?) };
+    let gamma2 = c.n("gamma2")?;
     Ok(BearingIn {
         b,
         l,
         d,
-        alpha_deg: c.o("alpha_deg", 0.0),
+        alpha_deg: if method == BearingMethod::Din4017 { 0.0 } else { c.n("alpha_deg")? },
         v,
-        hb: c.o("hb_d", 0.0),
-        hl: c.o("hl_d", 0.0),
-        e_b: c.o("mb_d", 0.0) / v,
-        e_l: c.o("ml_d", 0.0) / v,
+        hb: c.n("hb_d")?,
+        hl: c.n("hl_d")?,
+        e_b: c.n("mb_d")? / v,
+        e_l: c.n("ml_d")? / v,
         phi_deg,
-        c: c.o("c_k", 0.0) / p.gamma_c,
-        gamma_below: c.o("gamma1", gamma2),
+        c: cohesion,
+        gamma_below: gamma1,
         q_over: gamma2 * d,
-        include_depth: c.o("include_depth", 0.0) > 0.5,
+        include_depth: method == BearingMethod::Drained && c.n("include_depth")? > 0.5,
     })
 }
 
-fn bearing_outcomes(i: &BearingIn, o: &BearingOut, v_d: f64, g_rv: f64) -> Vec<Outcome> {
+/// 🧱️ The outcomes of a bearing check; the core ellipse over both axes is a rule of DIN 1054 A 6.6.5, EN 1997-1 6.5.4 looks at each axis alone.
+fn bearing_outcomes(c: &Case, i: &BearingIn, o: &BearingOut, v_d: f64, g_rv: f64) -> Vec<Outcome> {
     let r_d = o.r / g_rv;
-    vec![
+    let (share, rows) = eccentricity::share_without_precautions();
+    let mut out = vec![
         Outcome::force("bearing", "Bearing V_d vs R_d", "Grundbruch V_d gegen R_d", v_d, r_d),
         Outcome::number("nq", "N_q", "N_q", o.nq),
         Outcome::number("nc", "N_c", "N_c", o.nc),
@@ -183,42 +196,50 @@ fn bearing_outcomes(i: &BearingIn, o: &BearingOut, v_d: f64, g_rv: f64) -> Vec<O
         Outcome::metre("l_eff", "Effective length L′", "Wirksame Länge L′", o.l_eff),
         Outcome::pascal("r_over_a", "Resistance per effective area R/A′", "Widerstand je wirksamer Fläche R/A′", o.r_over_a),
         Outcome::newton("r_k", "Characteristic resistance R_k", "Charakteristischer Widerstand R_k", o.r),
-        Outcome::length("eccentricity_b", "Eccentricity e_B vs B/3", "Ausmitte e_B gegen B/3", i.e_b.abs(), i.b / 3.0),
-        Outcome::length("eccentricity_l", "Eccentricity e_L vs L/3", "Ausmitte e_L gegen L/3", i.e_l.abs(), i.l / 3.0),
-        Outcome::ratio("eccentricity_ellipse", "Core ellipse (e_B/B)² + (e_L/L)² vs 1/9", "Kernellipse (e_B/B)² + (e_L/L)² gegen 1/9", (i.e_b / i.b).powi(2) + (i.e_l / i.l).powi(2), 1.0 / 9.0),
-    ]
+        Outcome::length("eccentricity_b", "Eccentricity e_B vs B/3", "Ausmitte e_B gegen B/3", i.e_b.abs(), i.b * share).resting_on(&rows),
+        Outcome::length("eccentricity_l", "Eccentricity e_L vs L/3", "Ausmitte e_L gegen L/3", i.e_l.abs(), i.l * share).resting_on(&rows),
+    ];
+    if c.de() {
+        out.push(Outcome::ratio("eccentricity_ellipse", "Core ellipse (e_B/B)² + (e_L/L)² vs 1/9", "Kernellipse (e_B/B)² + (e_L/L)² gegen 1/9", (i.e_b / i.b).powi(2) + (i.e_l / i.l).powi(2), share.powi(2)).resting_on(&rows));
+    }
+    out
 }
 
 fn geo_f01(c: &Case) -> R {
-    let p = c.factors();
-    let i = bearing_input(c, &p, true)?;
+    let p = c.factors()?;
+    let i = bearing_input(c, &p, BearingMethod::Drained)?;
     let o = bearing_drained(&i)?;
-    Ok(bearing_outcomes(&i, &o, i.v, p.gamma_r_v))
+    Ok(bearing_outcomes(c, &i, &o, i.v, p.gamma_r_v))
 }
 
 fn geo_f02(c: &Case) -> R {
-    let p = c.factors();
-    let i = bearing_input(c, &p, false)?;
+    let p = c.factors()?;
+    let i = bearing_input(c, &p, BearingMethod::Undrained)?;
     let cu = c.positive("cu_k")? / p.gamma_cu;
     let o = bearing_undrained(&i, cu)?;
-    Ok(bearing_outcomes(&i, &o, i.v, p.gamma_r_v))
+    Ok(bearing_outcomes(c, &i, &o, i.v, p.gamma_r_v))
 }
 
 fn geo_f03(c: &Case) -> R {
-    let p = c.factors();
-    let i = bearing_input(c, &p, true)?;
+    let p = c.factors()?;
+    let i = bearing_input(c, &p, BearingMethod::Din4017)?;
     let o = bearing_din4017(&i)?;
-    Ok(bearing_outcomes(&i, &o, i.v, p.gamma_r_v))
+    Ok(bearing_outcomes(c, &i, &o, i.v, p.gamma_r_v))
 }
 
 fn geo_f04(c: &Case) -> R {
-    let p = c.factors();
-    let h_d = p.gamma_g * c.n("h_g")? + p.gamma_q * c.o("h_q", 0.0);
-    let r_t_k = match c.opt("cu_k") {
-        Some(cu) => c.positive("a_eff")? * cu / p.gamma_cu,
-        None => c.positive("v_k")? * (rad(c.positive("delta_deg")?).tan() / p.gamma_phi),
+    let p = c.factors()?;
+    let h_d = p.gamma_g * c.n("h_g")? + p.gamma_q * c.n("h_q")?;
+    let r_t_k = match c.group(["cu_k", "a_eff"])? {
+        Some([cu, _]) => c.positive("a_eff")? * cu / p.gamma_cu,
+        None => {
+            let delta = c.n("delta_deg")?;
+            gate((0.0..90.0).contains(&delta), || Refusal::out_of_range("delta_deg", 0.0..90.0))?;
+            c.positive("v_k")? * (rad(delta).tan() / p.gamma_phi)
+        }
     };
-    let passive = c.o("e_p_k", 0.0) * c.o("passive_share", 0.5) / p.gamma_r_e;
+    let e_p_k = c.n("e_p_k")?;
+    let passive = e_p_k * c.beside(e_p_k, "passive_share")? / p.gamma_r_e;
     let r_d = r_t_k / p.gamma_r_h + passive;
     Ok(vec![
         Outcome::force("sliding", "Sliding H_d vs R_d", "Gleiten H_d gegen R_d", h_d, r_d),
@@ -228,19 +249,20 @@ fn geo_f04(c: &Case) -> R {
 }
 
 fn equ_01(c: &Case) -> R {
-    let u = c.upl();
-    let m_dst = u.gamma_equ_dst * c.n("m_dst_g")? + u.gamma_equ_q * c.o("m_dst_q", 0.0);
-    let m_stb = u.gamma_equ_stb * c.positive("m_stb_g")? + c.o("m_tension", 0.0);
+    let u = c.upl()?;
+    let m_dst = u.gamma_equ_dst * c.n("m_dst_g")? + u.gamma_equ_q * c.n("m_dst_q")?;
+    let m_stb = u.gamma_equ_stb * c.positive("m_stb_g")? + c.n("m_tension")?;
     Ok(vec![Outcome::moment("equ", "Overturning E_dst,d vs E_stb,d", "Kippen E_dst,d gegen E_stb,d", m_dst, m_stb)])
 }
 
 fn upl_01(c: &Case) -> R {
-    let u = c.upl();
-    let water = c.opt("head").map(|h| h * c.gamma_w() * c.o("area", 1.0)).unwrap_or(0.0);
-    let g_dst = u.gamma_g_dst * (c.o("g_dst", 0.0) + water);
-    let q_dst = u.gamma_q_dst * c.o("q_dst", 0.0);
+    let u = c.upl()?;
+    let head = c.n("head")?;
+    let water = if head == 0.0 { 0.0 } else { head * c.gamma_w()? * c.n("area")? };
+    let g_dst = u.gamma_g_dst * (c.n("g_dst")? + water);
+    let q_dst = u.gamma_q_dst * c.n("q_dst")?;
     let g_stb = u.gamma_g_stb * c.positive("g_stb")?;
-    let r_d = c.o("r_d", 0.0);
+    let r_d = c.n("r_d")?;
     let v_dst = g_dst + q_dst;
     let ballast = ((v_dst - r_d) / u.gamma_g_stb - c.n("g_stb")?).max(0.0);
     Ok(vec![
@@ -250,8 +272,8 @@ fn upl_01(c: &Case) -> R {
 }
 
 fn hyd_01(c: &Case) -> R {
-    let u = c.upl();
-    let (dh, l, gamma_p, gw) = (c.positive("delta_h")?, c.positive("l_flow")?, c.positive("gamma_prime")?, c.gamma_w());
+    let u = c.upl()?;
+    let (dh, l, gamma_p, gw) = (c.positive("delta_h")?, c.positive("l_flow")?, c.positive("gamma_prime")?, c.gamma_w()?);
     let i = dh / l;
     let s_d = u.gamma_hyd * i * gw;
     let g_d = u.gamma_hyd_stb * gamma_p;
@@ -261,7 +283,7 @@ fn hyd_01(c: &Case) -> R {
         Outcome::number("i_crit", "Critical gradient γ′/γw", "Kritisches Gefälle γ′/γw", gamma_p / gw),
         Outcome::number("safety", "Safety i_crit/i", "Sicherheit i_crit/i", gamma_p / gw / i),
     ];
-    if let (Some(d15_f), Some(d85_b), Some(d15_b)) = (c.opt("d15_f"), c.opt("d85_b"), c.opt("d15_b")) {
+    if let Some([d15_f, d85_b, d15_b]) = c.group(["d15_f", "d85_b", "d15_b"])? {
         out.push(Outcome::ratio("filter_stability", "Filter stability d15,f vs 4·d85,b", "Filterstabilität d15,f gegen 4·d85,b", d15_f, 4.0 * d85_b));
         out.push(Outcome::ratio("filter_permeability", "Filter permeability 4·d15,b vs d15,f", "Filterdurchlässigkeit 4·d15,b gegen d15,f", 4.0 * d15_b, d15_f));
     }
@@ -269,9 +291,9 @@ fn hyd_01(c: &Case) -> R {
 }
 
 pub const ENTRIES: &[Entry] = &[
-    Entry { id: "GEO-F01", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, drained (Annex D.4)", de: "Grundbruch, dräniert (Anhang D.4)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "include_depth", "approach", "situation"], eval: geo_f01 },
-    Entry { id: "GEO-F02", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, undrained (Annex D.3)", de: "Grundbruch, undräniert (Anhang D.3)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "cu_k", "gamma2", "approach", "situation"], eval: geo_f02 },
-    Entry { id: "GEO-F03", part: "DIN 4017", clause: "6.5.2", en: "Bearing resistance, DIN 4017", de: "Grundbruch nach DIN 4017", inputs: &["b", "l", "d", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "approach", "situation"], eval: geo_f03 },
+    Entry { id: "GEO-F01", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, drained (Annex D.4)", de: "Grundbruch, dräniert (Anhang D.4)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "include_depth", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f01 },
+    Entry { id: "GEO-F02", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, undrained (Annex D.3)", de: "Grundbruch, undräniert (Anhang D.3)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "cu_k", "gamma2", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f02 },
+    Entry { id: "GEO-F03", part: "DIN 4017", clause: "6.5.2", en: "Bearing resistance, DIN 4017", de: "Grundbruch nach DIN 4017", inputs: &["b", "l", "d", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f03 },
     Entry { id: "GEO-F04", part: "EN 1997-1", clause: "6.5.3", en: "Sliding resistance", de: "Gleitwiderstand", inputs: &["h_g", "h_q", "v_k", "delta_deg", "cu_k", "a_eff", "e_p_k", "passive_share", "approach", "situation"], eval: geo_f04 },
     Entry { id: "EQU-01", part: "EN 1997-1", clause: "2.4.7.2", en: "Overturning, loss of static equilibrium (EQU)", de: "Kippen, Lagesicherheit (EQU)", inputs: &["m_dst_g", "m_dst_q", "m_stb_g", "m_tension", "situation"], eval: equ_01 },
     Entry { id: "UPL-01", part: "EN 1997-1", clause: "10.2", en: "Uplift by water pressure (UPL)", de: "Auftrieb (UPL)", inputs: &["g_dst", "q_dst", "g_stb", "r_d", "head", "area", "gamma_w", "situation"], eval: upl_01 },

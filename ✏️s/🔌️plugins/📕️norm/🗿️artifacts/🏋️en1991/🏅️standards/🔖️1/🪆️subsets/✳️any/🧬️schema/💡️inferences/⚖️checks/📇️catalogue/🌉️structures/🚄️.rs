@@ -1,6 +1,7 @@
 //! 🚄️ First-generation EN 1991-2 HSLM rail loads and model selection under §6.4.6.1.1.
 
 use super::*;
+use std::ops::Bound;
 
 struct Train {
     coaches: u32,
@@ -49,7 +50,7 @@ impl Train {
 pub(super) fn universal_train(c: &Case) -> R {
     let id = c.s("rail_hslm_a_train")?;
     let (_, train) = UNIVERSAL_TRAINS.iter().find(|(name, _)| *name == id)
-        .ok_or_else(|| format!("unknown model {id}"))?;
+        .ok_or_else(|| Refusal::not_offered("rail_hslm_a_train", id))?;
     let force = f64::from(train.force_kn) * 1000.0;
     let distance = |mm: u32| f64::from(mm) / 1000.0;
     let mut results = vec![
@@ -71,34 +72,24 @@ const HSLM_B_POINTS: &[(f64, u32, f64)] = &[
 ];
 
 pub(super) fn uniform_train(c: &Case) -> R {
-    let span = c.pos("rail_hslm_b_span")?;
-    if span > 7.0 {
-        return Err("input rail_hslm_b_span must lie within 0 to 7".into());
-    }
+    let span = c.within("rail_hslm_b_span", (Bound::Excluded(0.0), Bound::Included(7.0)))?;
     let published = HSLM_B_POINTS.iter().find(|(point, _, _)| (span - point).abs() < 1e-9);
     let manual = if c.opt("rail_hslm_b_count").is_some() || c.opt("rail_hslm_b_spacing").is_some() {
-        let count = c.n("rail_hslm_b_count")?;
-        let spacing = c.n("rail_hslm_b_spacing")?;
-        if !(10.0..=20.0).contains(&count) {
-            return Err("input rail_hslm_b_count must lie within 10 to 20".into());
-        }
-        if count.fract() != 0.0 {
-            return Err("input rail_hslm_b_count must be a whole number".into());
-        }
-        if !(2.5..=3.5).contains(&spacing) {
-            return Err("input rail_hslm_b_spacing must lie within 2.5 to 3.5".into());
-        }
+        let count = c.within("rail_hslm_b_count", 10.0..=20.0)?;
+        if count.fract() != 0.0 { return Err(Refusal::whole_number("rail_hslm_b_count")); }
+        let spacing = c.within("rail_hslm_b_spacing", 2.5..=3.5)?;
         Some((count as u32, spacing))
     } else {
         None
     };
     let (count, spacing, en, de) = match (published, manual) {
         (Some(&(_, n, d)), Some(inputs)) if inputs != (n, d) => {
-            return Err("inputs rail_hslm_b_count and rail_hslm_b_spacing must match Figure 6.14".into());
+            let differing: Vec<&str> = [("rail_hslm_b_count", inputs.0 != n), ("rail_hslm_b_spacing", inputs.1 != d)].into_iter().filter(|(_, differs)| *differs).map(|(key, _)| key).collect();
+            return Err(Refusal::new("en1991.rail.figure-6-14", &differing, format!("For this span, Figure 6.14 gives {n} axles at a spacing of {d} m; enter these values or leave both inputs empty"), format!("Für diese Stützweite gibt Bild 6.14 {n} Achsen im Abstand von {} m an; diese Werte eingeben oder beide Eingaben leer lassen", german_number(d))));
         }
         (Some(&(_, n, d)), _) => (n, d, "Read from the labelled span in Figure 6.14.", "Aus der beschrifteten Stützweite in Bild 6.14 abgelesen."),
         (None, Some((n, d))) => (n, d, "Uses the supplied Figure 6.14 inputs for this span.", "Verwendet die eingegebenen Werte aus Bild 6.14 für diese Stützweite."),
-        (None, None) => return Err("missing inputs: rail_hslm_b_count, rail_hslm_b_spacing (Figure 6.14)".into()),
+        (None, None) => return Err(Refusal::new("input.missing", &["rail_hslm_b_count", "rail_hslm_b_spacing"], "Read the number of axles and their spacing for this span from Figure 6.14 and enter both", "Anzahl und Abstand der Achsen für diese Stützweite aus Bild 6.14 ablesen und beide eingeben")),
     };
     let mut results = vec![
         Outcome::info("axle_count", "Number of axle loads N", "Anzahl der Achslasten N", QuantityKind::Dimensionless, f64::from(count)).steps(en).steps_de(de),
@@ -126,7 +117,7 @@ pub(super) fn load_model_selection(c: &Case) -> R {
         "simple" => (1.0, 1.0, 0.0),
         "continuous" | "complex" => (1.0, 0.0, 0.0),
         "complex_floor" => (1.0, 0.0, 1.0),
-        shape => return Err(format!("unknown structure {shape}")),
+        shape => return Err(Refusal::not_offered("rail_hslm_structure", shape)),
     };
     Ok(vec![
         Outcome::info("a_all", "HSLM-A applies", "HSLM-A ist anzuwenden", QuantityKind::Dimensionless, a_all)

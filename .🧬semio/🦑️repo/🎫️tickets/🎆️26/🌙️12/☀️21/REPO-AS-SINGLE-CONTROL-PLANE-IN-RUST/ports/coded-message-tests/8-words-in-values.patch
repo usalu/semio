@@ -1,0 +1,832 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts
+index 90e2a668ee47629b3fb66df00ad865ad56d7dfa7..b129544fd68abc1ad115e1b3e23a1676d7a96e80 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts
+@@ -6,12 +6,16 @@ export const CATALOG_LANGUAGES_V1: readonly ["en", "de"] = Object.freeze(schema.
+ /** 🏷️ One language a catalog offers. */
+ export type CatalogLanguageV1 = (typeof CATALOG_LANGUAGES_V1)[number];
+ 
+-/** 🧩️ A value that fills one named placeholder. */
+-export type TextValuesV1 = Readonly<Record<string, string | number>>;
+-
+ /** 🍃️ One message in every offered language. */
+ export type CatalogLeafV1 = Readonly<Record<CatalogLanguageV1, string>>;
+ 
++/** 🧩️ A value that fills one named placeholder: a name or a number, which read the same in every language, or a text in every offered language, of which the rendered language takes its own.
++ * @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🗣️language-catalogs/🧩️text-arguments/🟦️.ts the law that a fixed phrase is never a name */
++export type TextValueV1 = string | number | CatalogLeafV1;
++
++/** 🧩️ The values of the placeholders of one message, by name. */
++export type TextValuesV1 = Readonly<Record<string, TextValueV1>>;
++
+ /**
+  * 📖️ The texts of one namespace.
+  * @see ./🧬️schema/🔣️.json the schema this shape is written first in
+@@ -81,7 +85,7 @@ export function textV1(catalog: LanguageCatalogV1, key: string, language: string
+     if (typeof part === "string") return part;
+     const value = Object.hasOwn(values, part.name) ? values[part.name] : undefined;
+     if (value === undefined) throw new LanguageTextErrorV1("missing-placeholder", `${key}:${part.name}`);
+-    return String(value);
++    return typeof value === "object" ? value[language as CatalogLanguageV1] : String(value);
+   }).join("");
+ }
+ 
+@@ -159,10 +163,15 @@ export function reportLanguageTextFindingV1(finding: LanguageTextFindingV1): voi
+   for (const listener of listeners) try { listener(finding); } catch { /* a faulty listener must not break rendering */ }
+ }
+ 
++/** 🏷️ One value for a line without a language, cut at 120 characters: a text in every language is written in each of them, joined by ` / `. */
++export function neutralValueV1(value: TextValueV1 | undefined): string {
++  return (typeof value === "object" ? CATALOG_LANGUAGES_V1.map((language) => value[language]).join(" / ") : String(value)).slice(0, 120);
++}
++
+ /** 🏳️ The neutral line of a text that cannot be rendered: its key and its sorted values, in no language, so nothing authored is guessed. */
+ export function fallbackTextV1(key: string, values: TextValuesV1 = {}): string {
+   const names = Object.keys(values).sort();
+-  return names.length === 0 ? key : `${key} {${names.map((name) => `${name}=${String(values[name]).slice(0, 120)}`).join(", ")}}`;
++  return names.length === 0 ? key : `${key} {${names.map((name) => `${name}=${neutralValueV1(values[name])}`).join(", ")}}`;
+ }
+ 
+ const RENDER_REASONS: ReadonlySet<LanguageTextReasonV1> = new Set(["unknown-key", "unknown-catalog", "missing-placeholder", "unknown-placeholder"]);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🐍️.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🐍️.py
+index 0298b1ce7601e062ea55ea95b9765d7241fd3838..06d2ba652e1dcdc1e636dbc3b9d626f2a2a7d831 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🐍️.py
+@@ -50,7 +50,7 @@ def render(catalog, case):
+         return {"refusal": "unknown-placeholder"}
+     if any(name not in values for name in names):
+         return {"refusal": "missing-placeholder"}
+-    return {"text": leaf[language].format(**values)}
++    return {"text": leaf[language].format(**{name: value[language] if isinstance(value, dict) else value for name, value in values.items()})}
+ 
+ 
+ def valid(document):
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🔣️.json
+index c814dc49d5573d575ad550f991815ed0aa8d72e3..1a881fd25abf9b8bc82b58052dcc7337150e2a5e 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🔣️.json
+@@ -18,6 +18,8 @@
+     { "name": "english", "key": "greet", "language": "en", "values": { "name": "Ada" }, "expected": "Hello Ada" },
+     { "name": "german", "key": "greet", "language": "de", "values": { "name": "Ada" }, "expected": "Hallo Ada" },
+     { "name": "integers and halves", "key": "count", "language": "de", "values": { "count": 3, "seconds": 0.5 }, "expected": "3 Datei(en) in 0.5 s geprüft" },
++    { "name": "a value that is a text takes the english words", "key": "greet", "language": "en", "values": { "name": { "en": "the reader", "de": "die lesende Person" } }, "expected": "Hello the reader" },
++    { "name": "a value that is a text takes the german words", "key": "greet", "language": "de", "values": { "name": { "en": "the reader", "de": "die lesende Person" } }, "expected": "Hallo die lesende Person" },
+     { "name": "no placeholder", "key": "plain", "language": "en", "values": {}, "expected": "Done." },
+     { "name": "escaped braces stay literal", "key": "braces", "language": "en", "values": { "name": "Ada" }, "expected": "Write {emoji} first, then Ada" },
+     { "name": "escaped braces in german", "key": "braces", "language": "de", "values": { "name": "Ada" }, "expected": "Schreibe zuerst {emoji}, dann Ada" },
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🟦️.ts
+index b00adf8d136d31e0288734d58115dc00d766357c..fda5ba05adf2a52354ba6a389a700b4099b432cc 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🟦️.ts
+@@ -3,12 +3,12 @@ import { spawnSync } from "node:child_process";
+ import { fileURLToPath } from "node:url";
+ import Ajv from "ajv";
+ import { testPythonV1 } from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
+-import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, bindCatalogV1, catalogHandleV1, defineCatalogV1, fallbackTextV1, handleTextV1, languageTextFindingsV1, onLanguageTextFindingV1, renderMessageV1, parseTemplateV1, placeholdersV1, qualifiedKeyV1, textV1, type LanguageCatalogV1 } from "../🟦️.ts";
++import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, bindCatalogV1, catalogHandleV1, defineCatalogV1, fallbackTextV1, handleTextV1, languageTextFindingsV1, onLanguageTextFindingV1, renderMessageV1, parseTemplateV1, placeholdersV1, qualifiedKeyV1, textV1, type LanguageCatalogV1, type TextValuesV1 } from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+ import corpus from "./🔣️.json" with { type: "json" };
+ import corpusSchema from "./🧬️schema/🔣️.json" with { type: "json" };
+ 
+-type Case = Readonly<{ name: string; key: string; language: string; values: Record<string, string | number>; expected?: string; refusal?: string }>;
++type Case = Readonly<{ name: string; key: string; language: string; values: TextValuesV1; expected?: string; refusal?: string }>;
+ type Oracle = Readonly<{ render: readonly Readonly<{ name: string; text?: string; refusal?: string }>[]; templates: readonly Readonly<{ template: string; placeholders?: string[]; refusal?: string }>[]; documents: readonly Readonly<{ name: string; valid: boolean }>[] }>;
+ 
+ const catalog = defineCatalogV1(corpus.catalog);
+@@ -116,4 +116,5 @@ test("a bespoke message table renders the neutral line for an unknown key and ke
+   expect(renderMessageV1(table, "fleet.warning.new", "en", { origin: "m1" })).toBe("fleet.warning.new {origin=m1}");
+   expect(renderMessageV1(table, "constructor", "en")).toBe("constructor");
+   expect(fallbackTextV1("a.b")).toBe("a.b");
++  expect(fallbackTextV1("a.b", { why: { en: "gone", de: "weg" } })).toBe("a.b {why=gone / weg}");
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🧬️schema/🔣️.json
+index 22be436e7c825511cfa8514710547a1429dccc67..87d59ff1c0f4b968a5f8057783466f75e4f59470 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🧬️schema/🔣️.json
+@@ -19,7 +19,7 @@
+           "name": { "type": "string", "minLength": 1 },
+           "key": { "type": "string" },
+           "language": { "type": "string" },
+-          "values": { "type": "object", "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }] } },
++          "values": { "type": "object", "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string" }, "de": { "type": "string" } } }] } },
+           "expected": { "type": "string" },
+           "refusal": { "enum": ["language-required", "language-unavailable", "unknown-key", "missing-placeholder", "unknown-placeholder"] }
+         },
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🧬️schema/🔣️.json
+index 3c31deebcf1e987582bef072cbeefb0ae7f4abfa..32b970ef93028fca364e5e3494b41f47ce9da3eb 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🧬️schema/🔣️.json
+@@ -10,7 +10,7 @@
+     "key": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[A-Za-z][A-Za-z0-9]*(?:[.-][A-Za-z0-9]+)*$" },
+     "values": {
+       "type": "object",
+-      "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }] }
++      "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string" }, "de": { "type": "string" } } }] }
+     },
+     "level": { "enum": ["info", "warn", "error"] }
+   },
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts
+index eddc4f4ece6fa821165df51621e03e1f5d122a67..f002d3d414c3e89dc4b71cc4634b3d5f9129ff28 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts
+@@ -1,4 +1,4 @@
+-import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, qualifiedKeyV1, textV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
++import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, neutralValueV1, qualifiedKeyV1, textV1, type CatalogHandleV1, type TextValuesV1 } from "../📖️catalog/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ import outcomes from "../../../../../🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🔣️.json" with { type: "json" };
+ 
+@@ -45,6 +45,8 @@ export function isRepoErrorOfV1(value: unknown, handle: CatalogHandleV1, ...keys
+   return isRepoErrorV1(value) && keys.some((key) => value.key === `${handle.id}.${key}`);
+ }
+ 
++const wireValueV1 = (value: unknown): boolean => typeof value === "string" || typeof value === "number" || typeof value === "object" && value !== null && Object.keys(value).sort().join() === "de,en" && Object.values(value).every((text) => typeof text === "string");
++
+ /** 📥️ Reads the wire form of a refusal and admits only a schema-valid one. */
+ export function readRepoErrorDataV1(value: unknown): RepoErrorDataV1 {
+   const row = value as Record<string, unknown> | null;
+@@ -53,7 +55,7 @@ export function readRepoErrorDataV1(value: unknown): RepoErrorDataV1 {
+   const unknownName = Object.keys(row).find((name) => !["version", "code", "key", "values"].includes(name));
+   if (unknownName !== undefined || row.version !== 1 || !REPO_ERROR_CODES_V1.includes(row.code as string) || typeof row.key !== "string" || !pattern.test(row.key)) throw new TypeError("repo-error:shape");
+   const values = row.values as Record<string, unknown> | null;
+-  if (typeof values !== "object" || values === null || Array.isArray(values) || Object.values(values).some((entry) => typeof entry !== "string" && typeof entry !== "number")) throw new TypeError("repo-error:values");
++  if (typeof values !== "object" || values === null || Array.isArray(values) || Object.values(values).some((entry) => !wireValueV1(entry))) throw new TypeError("repo-error:values");
+   return Object.freeze({ version: 1, code: row.code as RepoErrorCodeV1, key: row.key, values: Object.freeze({ ...(values as TextValuesV1) }) });
+ }
+ 
+@@ -66,7 +68,7 @@ export function repoErrorDataV1(error: RepoErrorV1): RepoErrorDataV1 {
+  * @see ./🧬️schema/🔣️.json the schema that defines this format */
+ export function foreignRepoErrorTextV1(error: Pick<RepoErrorV1, "key" | "values">): string {
+   const names = Object.keys(error.values).sort();
+-  return names.length === 0 ? error.key : `${error.key} {${names.map((name) => `${name}=${String(error.values[name]).slice(0, 120)}`).join(", ")}}`;
++  return names.length === 0 ? error.key : `${error.key} {${names.map((name) => `${name}=${neutralValueV1(error.values[name])}`).join(", ")}}`;
+ }
+ 
+ /** 🖨️ Renders a refusal in one language from the catalog its key names; this is the CLI boundary's job and nobody else's. A key, a namespace or a placeholder set this process does not know renders as `foreignRepoErrorTextV1` instead of throwing; an absent language still throws, because that is the caller's mistake. */
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧬️schema/🔣️.json
+index bde2c60ccccc751ce133755133fe7dc8d40c0163..a65cd57b68f1b0a9796c9e4faeb33c63c6bd88ff 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🧬️schema/🔣️.json
+@@ -11,7 +11,7 @@
+     "key": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.[A-Za-z][A-Za-z0-9]*(?:[.-][A-Za-z0-9]+)*$" },
+     "values": {
+       "type": "object",
+-      "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }] }
++      "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string" }, "de": { "type": "string" } } }] }
+     }
+   }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.d.mts
+index 83d9491f4ae040d90d2cf6c1e5d4766655f41495..18c75542e313d159855e59d4601b10fdd7585614 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.d.mts
+@@ -9,8 +9,8 @@ export function launchAgentPlistV1(spec:{label:string;program:string;arguments:r
+ export function launchdRouteV1(options:{command:readonly string[];environment?:Record<string,string|undefined>;cwd?:string;runtimeDirectory:string;tag?:string;platform?:string;home?:string;exists?:(path:string)=>boolean;executable?:string;uid?:number}):LaunchdRouteV1|undefined;
+ export function listServiceJobsV1(run:LaunchdRunV1):{label:string;pid:number|undefined}[];
+ export function cleanServiceJobsV1(route:LaunchdRouteV1,options:{run:LaunchdRunV1;files?:(directory:string)=>string[];remove?:(path:string)=>void}):string[];
+-export function startViaLaunchdV1(route:LaunchdRouteV1,options:{environment:Record<string,string|undefined>;log:string;run:LaunchdRunV1;write?:(path:string,text:string)=>void;remove?:(path:string)=>void;files?:(directory:string)=>string[];wait?:(milliseconds:number)=>void;verifyMilliseconds?:number;pollMilliseconds?:number}):{started:boolean;reason:string};
++export function startViaLaunchdV1(route:LaunchdRouteV1,options:{environment:Record<string,string|undefined>;log:string;run:LaunchdRunV1;write?:(path:string,text:string)=>void;remove?:(path:string)=>void;files?:(directory:string)=>string[];wait?:(milliseconds:number)=>void;verifyMilliseconds?:number;pollMilliseconds?:number}):{started:boolean;reason:import("../../../📨️protocol/🎚️policy/🟨️.mjs").MessageFieldV1};
+ export function stopServiceJobsV1(options:{platform?:string;uid?:number;home?:string;run:LaunchdRunV1;files?:(directory:string)=>string[];remove?:(path:string)=>void}):number;
+ export const PROBE_LABEL_PREFIX_V1:string;
+-export function ensureLauncherConsentV1(options:{root:string;probeScript:string;platform?:string;home?:string;environment?:Record<string,string|undefined>;uid?:number;run:LaunchdRunV1;write?:(path:string,text:string)=>void;remove?:(path:string)=>void;wait?:(milliseconds:number)=>void;waitMilliseconds?:number;pollMilliseconds?:number;consented?:(root:string,options?:any)=>boolean;stateOf?:(root:string,options?:any)=>string;exists?:(path:string)=>boolean;now?:()=>number}):{state:"ready"|"waiting"|"failed"|"unneeded";reason?:string;changed?:boolean};
++export function ensureLauncherConsentV1(options:{root:string;probeScript:string;platform?:string;home?:string;environment?:Record<string,string|undefined>;uid?:number;run:LaunchdRunV1;write?:(path:string,text:string)=>void;remove?:(path:string)=>void;wait?:(milliseconds:number)=>void;waitMilliseconds?:number;pollMilliseconds?:number;consented?:(root:string,options?:any)=>boolean;stateOf?:(root:string,options?:any)=>string;exists?:(path:string)=>boolean;now?:()=>number}):{state:"ready"|"waiting"|"failed"|"unneeded";reason?:import("../../../📨️protocol/🎚️policy/🟨️.mjs").MessageFieldV1;changed?:boolean};
+ export function launchdBootGuardV1(route:LaunchdRouteV1,options:{run:(program:string,args:readonly string[])=>unknown;runtime:{log:string;descriptor:string};fallback:()=>{alive?:()=>boolean}|undefined;boundMilliseconds:number;nowMs?:()=>number;sizeOf?:(path:string)=>number;exists?:(path:string)=>boolean;say?:(text:string)=>void}):{alive:()=>boolean};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
+index 10c9eab9f75da9d1912ae1873fa0543a54a69535..73d8589bd18e5eea66098fe84fd4cc84b0e3ce6e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
+@@ -3,6 +3,7 @@ import {createHash} from "node:crypto";
+ import {chmodSync,closeSync,fstatSync,lstatSync,mkdirSync,openSync,readdirSync,rmSync,statSync,writeSync} from "node:fs";
+ import {homedir} from "node:os";
+ import {basename,dirname,isAbsolute,join} from "node:path";
++import {renderBothV1} from "../../../📨️protocol/🎚️policy/🟨️.mjs";
+ import {recordStopRequestV1} from "../../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🪦️death-note/🟦️.ts";
+ import {accessDirectoryV1,consentIdentityV1,launcherConsentedV1,launcherDigestV1,launcherStateV1,protectedFolderOfV1,writeAccessReceiptV1} from "../../../🔐️consent/🟨️.mjs";
+ 
+@@ -93,18 +94,18 @@ export function startViaLaunchdV1(route,{environment,log,run,write=writePrivate,
+   if(!loaded()){
+    write(route.plistPath,launchAgentPlistV1({label:route.label,program:route.program,arguments:route.arguments,workingDirectory:route.workingDirectory,environment,log}));
+    const boot=answer(run("launchctl",["bootstrap",route.domain,route.plistPath]));
+-   if(boot.status!==0&&!loaded()){try{remove(route.plistPath);}catch{}return{started:false,reason:"bootstrap refused"+said(boot)};}
++   if(boot.status!==0&&!loaded()){try{remove(route.plistPath);}catch{}return{started:false,reason:renderBothV1("words-launchd-load",{said:said(boot)})};}
+    created=boot.status===0;
+   }
+   const runsOf=text=>Number(/\bruns = (\d+)/u.exec(text)?.[1]??0),before=runsOf(answer(run("launchctl",["print",route.target])).stdout);
+   const kick=answer(run("launchctl",["kickstart",route.target]));
+-  if(kick.status!==0){undo();return{started:false,reason:"kickstart refused"+said(kick)};}
++  if(kick.status!==0){undo();return{started:false,reason:renderBothV1("words-launchd-start",{said:said(kick)})};}
+   for(let waited=0;waited<=verifyMilliseconds;waited+=pollMilliseconds){
+    const{status,stdout}=answer(run("launchctl",["print",route.target]));
+    if(status===0&&(/\bpid = \d+/u.test(stdout)||runsOf(stdout)>before))return{started:true,reason:"running"};
+    wait(pollMilliseconds);
+   }
+-  undo();return{started:false,reason:"not started within "+verifyMilliseconds+" ms"};
++  undo();return{started:false,reason:renderBothV1("words-launchd-late",{milliseconds:verifyMilliseconds})};
+  }catch(error){undo();return{started:false,reason:String(error?.message??error)};}
+ }
+ 
+@@ -135,8 +136,8 @@ export function ensureLauncherConsentV1({root,probeScript,platform=process.platf
+   if(!(running.status===0&&/\bpid = \d+/u.test(running.stdout))){
+    run("launchctl",["bootout",target]);
+    write(plistPath,launchAgentPlistV1({label,program:identity.path,arguments:[probeScript,root],environment:{...allowedEnvironmentV1(environment),SEMIO_WORKSPACE_ROOT:root,HOME:home},log:"/dev/null"}));
+-   if(answer(run("launchctl",["bootstrap","gui/"+uid,plistPath])).status!==0){remove(plistPath);return{state:"failed",reason:"bootstrap refused"};}
+-   if(answer(run("launchctl",["kickstart",target])).status!==0){run("launchctl",["bootout",target]);remove(plistPath);return{state:"failed",reason:"kickstart refused"};}
++   if(answer(run("launchctl",["bootstrap","gui/"+uid,plistPath])).status!==0){remove(plistPath);return{state:"failed",reason:renderBothV1("words-launchd-load",{said:""})};}
++   if(answer(run("launchctl",["kickstart",target])).status!==0){run("launchctl",["bootout",target]);remove(plistPath);return{state:"failed",reason:renderBothV1("words-launchd-start",{said:""})};}
+   }
+   for(let waited=0;waited<=waitMilliseconds;waited+=pollMilliseconds){
+    if(consented(root,{platform,home,environment})){run("launchctl",["bootout",target]);remove(plistPath);receipt("ok");return{state:"ready"};}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
+index a5ec6a3ffd15fad60d4bff3a906fb3610f679a36..b330477d9d86c3b4e7826ff9aa8c518255c88332 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🟨️.mjs
+@@ -15,6 +15,7 @@ import {HostCapacityRefusedV1} from "../../../../../../../../../🔨️modules/
+ const HOST_FIT_REFUSALS_V1=new Set(["memoryNeverFits","memoryUnreachable","growthExceedsHost"]);
+ const offeredOfRefusalV1=failure=>{if(!(failure instanceof HostCapacityRefusedV1)||!HOST_FIT_REFUSALS_V1.has(failure.refusal))return 0;const offered=Number(failure.refusal==="growthExceedsHost"?failure.values.reach:failure.values.capacity);return Number.isFinite(offered)&&offered>0?offered:0;};
+ import {HOST_POLICY_V1,renderBothV1} from "../../../📨️protocol/🎚️policy/🟨️.mjs";
++import {failureWordsV1} from "../../../🏛️service/🧯️failure/🟨️.mjs";
+ import formatStampSchema from "../../../../🧷️format-stamps/🧬️schema/🔣️.json" with {type:"json"};
+ 
+ /** ⏳ What a slice worker says first when it ends because a source a peer just edited imports a module that is not there yet: the replica has not settled, so the restart is waited for (bounded by the settle budget) and never counted as the same deterministic failure. */
+@@ -170,7 +171,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+    relieve(megabytes);
+    if(unfunded&&!growing&&megabytes>granted()&&aloneRun===undefined){counters.overGrant++;finish(reject,lacksFunding(megabytes,"the host cannot fund the growth this load needs",{neededMegabytes:Math.round(megabytes)}));return;}
+    {const verdict=sliceShrinkVerdictV1({needMegabytes:megabytes,reachableMegabytes:hostMegabytes>0?Math.min(sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:Infinity}),hostMegabytes-planGuard.reserveMegabytes):Infinity,headroomBasisPoints:10000,level:cut.level,levels:cutPolicy.levels});
+-    if(verdict.shrink&&megabytes>granted()&&megabytes<=planLimitMegabytes){counters.overGrant++;finish(reject,Object.assign(new Error(Object.values(renderBothV1("host-slice-grant-unfundable",{peak:Math.round(megabytes),cap:Math.round(granted()),reason:"measured need above what the host can give tracked work"})).join("\n")),{code:"plan-grant-unfundable",currentMegabytes:Math.round(megabytes),limitMegabytes:Math.round(granted()),shrinkLevel:verdict.level}));return;}}
++    if(verdict.shrink&&megabytes>granted()&&megabytes<=planLimitMegabytes){counters.overGrant++;finish(reject,Object.assign(new Error(Object.values(renderBothV1("host-slice-grant-unfundable",{peak:Math.round(megabytes),cap:Math.round(granted()),reason:renderBothV1("words-above-tracked")})).join("\n")),{code:"plan-grant-unfundable",currentMegabytes:Math.round(megabytes),limitMegabytes:Math.round(granted()),shrinkLevel:verdict.level}));return;}}
+    if(parked&&(deniedAt===undefined||now()-deniedAt>=(growth.cooldownMilliseconds??0)||!(megabytes>granted()*(growth.overGrantBasisPoints??11500)/10000)))unpark();
+    if(holding!==undefined){
+     const free=headroom().availableBytes,roomy=free!==undefined&&free/1048576>=planGuard.reserveMegabytes&&hostPressure()!=="critical";
+@@ -201,10 +202,10 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+   };
+   let deadSince;
+   /** 🪦 The worker process is gone and no exit event came: its slot is reclaimed and the load is requeued as after a kill from outside (the memo of the load stays in its turn). */
+-  const lost=()=>{counters.failed++;vanished=true;const ran=Math.round(now()-started);say("host-slice-worker-lost",{pid:worker.pid,seconds:Math.round(ran/1000)});finish(reject,Object.assign(refuseBuildV1("failed","resident.slice-worker-vanished-without-an-exit-event",{pid:String(worker.pid)}),{exit:null,code:"slice-killed",signal:"vanished",currentMegabytes:entry.treePeakMegabytes,limitMegabytes:granted(),restart:true,ranMilliseconds:ran,workerCause:"killed by vanished from outside (resource-transient)",drift:[]}));};
++  const lost=()=>{counters.failed++;vanished=true;const ran=Math.round(now()-started);say("host-slice-worker-lost",{pid:worker.pid,seconds:Math.round(ran/1000)});finish(reject,Object.assign(refuseBuildV1("failed","resident.slice-worker-vanished-without-an-exit-event",{pid:String(worker.pid)}),{exit:null,code:"slice-killed",signal:"vanished",currentMegabytes:entry.treePeakMegabytes,limitMegabytes:granted(),restart:true,ranMilliseconds:ran,workerCause:"",drift:[]}));};
+   let heardAt=now();
+   /** 🤐️ The worker is alive but has reported nothing for the silence bound: it is ended and its load queued once more, as after a lost worker, with one fixed cause so a worker that is silent every time ends the load as `slice-worker-failing`. */
+-  const silent=()=>{counters.failed++;const ran=Math.round(now()-started);say("host-slice-worker-silent",{pid:worker.pid,seconds:Math.round((now()-heardAt)/1000),limit:Math.round(silence.milliseconds/1000)});finish(reject,Object.assign(refuseBuildV1("failed","resident.slice-worker-silent",{pid:String(worker.pid)}),{exit:null,code:"slice-silent",signal:"silent",restart:true,ranMilliseconds:ran,workerCause:"silent: no report within the silence bound",drift:[]}));};
++  const silent=()=>{counters.failed++;const ran=Math.round(now()-started);say("host-slice-worker-silent",{pid:worker.pid,seconds:Math.round((now()-heardAt)/1000),limit:Math.round(silence.milliseconds/1000)});finish(reject,Object.assign(refuseBuildV1("failed","resident.slice-worker-silent",{pid:String(worker.pid)}),{exit:null,code:"slice-silent",signal:"silent",restart:true,ranMilliseconds:ran,workerCause:"silent",workerWords:renderBothV1("words-worker-silent"),drift:[]}));};
+   const watchSilence=()=>{if(settled||silence===null||silence===undefined)return;if(parked||growing||holding!==undefined)heardAt=now();else if(sliceSilentV1({observedMs:heardAt,nowMs:now(),limitMilliseconds:silence.milliseconds}))silent();};
+   const watchLife=()=>{if(settled||worker.pid===undefined)return;let living=true;try{living=alive(worker);}catch{}if(living){deadSince=undefined;return;}deadSince??=now();if(now()-deadSince>=watchdog.deadMilliseconds)lost();};
+   let detail,inference,workerObserved=false,lastReportAt=-Infinity;const startedAt=wallNow();entry.status=()=>({pid:worker.pid,startedAt,...inference===undefined?{}:{inference},phase:typeof detail?.phase==="string"?detail.phase.slice(0,128):"worker",...Number.isSafeInteger(detail?.done)&&detail.done>=0?{done:detail.done}:{},...Number.isSafeInteger(detail?.total)&&detail.total>=0?{total:detail.total}:{}});const watch=pressure(),base=headroom().currentBytes,beat=setInterval(()=>{
+@@ -238,10 +239,10 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+     const killed=code===null&&typeof signal==="string"&&signal!=="",missingReply=code===0;
+     const tail=typeof worker.stderrTail==="function"?worker.stderrTail():"",ranMilliseconds=Math.round(now()-started);
+     report("[slice-exit] "+JSON.stringify({pid:worker.pid,code,signal:signal??null,ranMilliseconds,treePeakMegabytes:Math.round(entry.treePeakMegabytes??0),grantedMegabytes:Math.round(granted()),tail:String(tail).slice(-600)}));
+-    const workerCause=killed?"killed by "+signal+" from outside (resource-transient)":missingReply?"exited without a terminal reply":tail===""?"":workerCauseV1(tail);
++    const workerCause=killed?"":missingReply?"no-terminal-reply":tail===""?"":workerCauseV1(tail);
+     finish(reject,Object.assign(killed?refuseBuildV1("failed","resident.slice-worker-killed",{signal}):refuseBuildV1("failed","resident.slice-worker-exited-with-code",{code:String(code)}),{
+      exit:code,...killed?{code:"slice-killed",signal,currentMegabytes:entry.treePeakMegabytes,limitMegabytes:granted()}:{},
+-     restart:killed||missingReply||code===HOST_POLICY_V1.sliceRestartExitCode,ranMilliseconds,workerCause,drift:missingReply?[]:implementationDriftPathsV1(tail),
++     restart:killed||missingReply||code===HOST_POLICY_V1.sliceRestartExitCode,ranMilliseconds,workerCause,...missingReply?{workerWords:renderBothV1("words-no-reply")}:{},drift:missingReply?[]:implementationDriftPathsV1(tail),
+     }));
+    });
+  });
+@@ -284,7 +285,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+    if(handing!==undefined)throw handing;
+    if(!fits()||aloneBy!==undefined&&aloneBy!==me){restarts--;continue;}
+    let reservation,limit;
+-   const needed=peak=>Math.ceil(peak*10000/(growth.overGrantBasisPoints??11500)),unfundable=(reason,fit={})=>Object.assign(new Error(Object.values(peakSeen>0?renderBothV1("host-slice-grant-unfundable",{peak:peakSeen,cap:capSeen,reason}):renderBothV1("host-slice-grant-unmeasured",{reason})).join("\n")),{code:"plan-grant-unfundable",currentMegabytes:peakSeen,limitMegabytes:capSeen,...fit}),refused=failure=>{const ceiling=runAlone===undefined?0:sliceRunAloneV1({peakMegabytes:peakSeen,hostMegabytes,runningLoads:0,...runAlone}).ceilingMegabytes;if(!(peakSeen>ceiling))return failure;capSeen=ceiling;return unfundable("measured need above the "+ceiling+" MB the host can give even alone");};
++   const needed=peak=>Math.ceil(peak*10000/(growth.overGrantBasisPoints??11500)),unfundable=(reason,fit={})=>Object.assign(new Error(Object.values(peakSeen>0?renderBothV1("host-slice-grant-unfundable",{peak:peakSeen,cap:capSeen,reason}):renderBothV1("host-slice-grant-unmeasured",{reason})).join("\n")),{code:"plan-grant-unfundable",currentMegabytes:peakSeen,limitMegabytes:capSeen,...fit}),refused=failure=>{const ceiling=runAlone===undefined?0:sliceRunAloneV1({peakMegabytes:peakSeen,hostMegabytes,runningLoads:0,...runAlone}).ceilingMegabytes;if(!(peakSeen>ceiling))return failure;capSeen=ceiling;return unfundable(renderBothV1("words-above-alone",{megabytes:ceiling}));};
+    const grant=request.grant,own=grant===undefined?{}:{parentGrant:grant},scope=memoryScopeOf(request),booking=sliceRecycleReplacementV1({carried:carried===undefined?undefined:{...carried,heapMegabytes:sliceCutBookingV1({megabytes:carried.heapMegabytes,level:fitCut?level:carriedLevel,from:carriedLevel})},booking:sliceWarmBookingV1({coldMegabytes:sliceCutBookingV1({megabytes:learnedPeak(scope,memoryKindOf(request)),level:fitCut?level:startLevel,from:startLevel}),warmMegabytes:carried===undefined?learnedPeak(scope+SLICE_WARM_SCOPE_SUFFIX_V1,memoryKindOf(request)):0})},recycle??SLICE_RECYCLE_POLICY_V1),measuredPeak=booking.measuredMegabytes;
+    queuedSince??=wallNow();
+    try{
+@@ -298,7 +299,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+     const reserveBooking=async(initialLean=false)=>{
+      signal?.throwIfAborted();
+      const wanted=initialLean?admission.megabytes:askedMegabytes,minimum=initialLean?lean:Math.max(minimumMegabytes,retryFloor),booking=JSON.stringify([scope,grant,wanted,minimum,retryFloor,admission.reduced]);
+-     if(alone===undefined&&expiredBookings.has(booking))throw unfundable("capacity wait expired");
++     if(alone===undefined&&expiredBookings.has(booking))throw unfundable(renderBothV1("words-wait-expired"));
+      const window=growth.admissionWaitMilliseconds??growth.waitMilliseconds??Infinity,waiting=new AbortController(),expired=Symbol("expired"),follow=()=>waiting.abort(signal.reason);
+      let reports=0;
+      const announce=()=>{
+@@ -317,12 +318,12 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+       const timedOut=waiting.signal.reason===expired,coldCut=timedOut&&peakSeen===0&&carried===undefined;
+       if(initialLean&&!timedOut){counters.bookedSmaller++;return reserveBooking();}
+       if(timedOut&&!coldCut)expiredBookings.add(booking);
+-      throw peakSeen>0||carried!==undefined||alone===undefined&&(timedOut||offeredOfRefusalV1(failure)>0)?unfundable(timedOut?"capacity wait expired":String(failure?.message??failure),{offeredMegabytes:offeredOfRefusalV1(failure),neededMegabytes:minimum,...coldCut?{coldCut:true}:{}}):failure;
++      throw peakSeen>0||carried!==undefined||alone===undefined&&(timedOut||offeredOfRefusalV1(failure)>0)?unfundable(timedOut?renderBothV1("words-wait-expired"):failureWordsV1(failure),{offeredMegabytes:offeredOfRefusalV1(failure),neededMegabytes:minimum,...coldCut?{coldCut:true}:{}}):failure;
+      }
+      finally{clearInterval(progress);clearTimeout(expiry);signal?.removeEventListener("abort",follow);}
+     };
+     reservation=reserve===undefined||!(booked>0)?undefined:await reserveBooking(alone===undefined&&retryFloor===0&&measuredPeak>0&&!fitCut);
+-    if(retryFloor>0&&reservation!==undefined&&!(Number(reservation.megabytes)>=retryFloor))throw unfundable("granted "+Math.round(Number(reservation.megabytes))+" MB");
++    if(retryFloor>0&&reservation!==undefined&&!(Number(reservation.megabytes)>=retryFloor))throw unfundable(renderBothV1("words-granted",{megabytes:Math.round(Number(reservation.megabytes))}));
+     if(reservation!==undefined)reservation=Object.freeze({...reservation,queuedSinceMs:queuedSince});
+     signal?.throwIfAborted();
+     if(handing!==undefined)throw handing;
+@@ -366,7 +367,7 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+     if(error?.code==="plan-grant-unfundable"&&!signal?.aborted&&level<cutPolicy.levels){cutDeeper(error);restarts--;continue;}
+     if(error?.code==="plan-grant-unfundable"&&goAlone()){restarts--;continue;}
+     if(error?.code==="plan-grant-unfundable"&&!signal?.aborted&&alone===undefined&&runAlone!==undefined)throw refused(error);
+-    if(error?.code==="plan-grant"&&!signal?.aborted){regrants++;peakSeen=Math.max(peakSeen,Math.ceil(Number(error.currentMegabytes)||0));capSeen=Math.round(Number(error.limitMegabytes)||0);if(regrants>maximumReadmissions||needed(peakSeen)>sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes})){const failure=unfundable(regrants>maximumReadmissions?"admitted "+regrants+" times":"above the host cap");if(level<cutPolicy.levels&&Number(failure.currentMegabytes)>0){cutDeeper(failure);restarts--;continue;}if(goAlone()){restarts--;continue;}throw refused(failure);}readmitMegabytes=Math.max(readmitMegabytes,Math.ceil(Number(error.currentMegabytes||0)*growth.headroomBasisPoints/10000));restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"readmitted",used:regrants,budget:maximumReadmissions,kind:String(error.currentMegabytes),limit:error.limitMegabytes}});continue;}
++    if(error?.code==="plan-grant"&&!signal?.aborted){regrants++;peakSeen=Math.max(peakSeen,Math.ceil(Number(error.currentMegabytes)||0));capSeen=Math.round(Number(error.limitMegabytes)||0);if(regrants>maximumReadmissions||needed(peakSeen)>sliceCeilingMegabytesV1({hostMegabytes,hostCapBasisPoints:elasticity.hostCapBasisPoints,maximumMegabytes:elasticity.maximumMegabytes})){const failure=unfundable(regrants>maximumReadmissions?renderBothV1("words-admitted",{count:regrants}):renderBothV1("words-above-cap"));if(level<cutPolicy.levels&&Number(failure.currentMegabytes)>0){cutDeeper(failure);restarts--;continue;}if(goAlone()){restarts--;continue;}throw refused(failure);}readmitMegabytes=Math.max(readmitMegabytes,Math.ceil(Number(error.currentMegabytes||0)*growth.headroomBasisPoints/10000));restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"readmitted",used:regrants,budget:maximumReadmissions,kind:String(error.currentMegabytes),limit:error.limitMegabytes}});continue;}
+     if(error?.code==="plan-cut"&&!signal?.aborted){cuts++;if(cuts>=growth.cutsBeforeReadmit)readmitMegabytes=Math.max(readmitMegabytes,Math.ceil(Number(error.currentMegabytes||0)*growth.headroomBasisPoints/10000));level=error.cutTo;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"cut",used:level,budget:cutPolicy.levels,kind:String(error.currentMegabytes),limit:error.limitMegabytes}});continue;}
+     if(error?.code==="slice-recycle"&&recycle!==null&&!signal?.aborted&&recycles<recycle.maximumRecycles){recycles++;carried=error.recycle;carriedLevel=level;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"recycled",used:recycles,budget:recycle.maximumRecycles,kind:String(carried?.heapMegabytes??""),limit:carried?.limitMegabytes||sliceRecycleHeapMegabytesV1(hostMegabytes,recycle)}});continue;}
+     if(error?.key==="build.graph.owner-too-heavy"&&!signal?.aborted&&Number(error.values?.producers)!==0&&heavyHandoffs<cutPolicy.heavyHandoffs){heavyHandoffs++;restarts--;note();onProgress?.(0,{phase:"reservation",done:0,total:0,running:[],decision:{key:"handoff",used:heavyHandoffs,budget:cutPolicy.heavyHandoffs,kind:String(error.values?.named??"")}});continue;}
+@@ -386,17 +387,17 @@ export function createSlicePoolV1({workerUrl,watchdog=HOST_POLICY_V1.sliceWatchd
+     if(error?.restart!==true||signal?.aborted)throw error;
+     totalRestarts++;
+     const lasted=error.ranMilliseconds>=restartPolicy.progressMilliseconds;
+-    const cause=String(error.workerCause??""),found=missingImportOfV1(cause)??missingModuleOfV1(cause),frozenRoot=request.snapshot?.root;
++    const cause=String(error.workerCause??""),shown=error.workerWords??cause,found=missingImportOfV1(cause)??missingModuleOfV1(cause),frozenRoot=request.snapshot?.root;
+      const imported=found===undefined||frozenRoot===undefined?found:missingUnderV1(found,frozenRoot,request.root)??found,behind=imported!==found;
+      const missing=imported??liveMissingModuleOfV1(cause,request.root,frozenRoot),unsettled=cause.includes(UNSETTLED_PREFIX_V1)||imported!==undefined;
+      sameCause=unsettled||error.code==="slice-killed"?0:cause!==""&&cause===lastCause?sameCause+1:cause!==""?1:0;lastCause=cause;
+     if(sameCause>=(restartPolicy.sameCauseMaximum??Infinity)&&cause.includes(STALE_FACTS_PREFIX_V1)&&!refreshed.has(cause)){refreshed.add(cause);sameCause=0;}
+-    if(cause!==""&&sameCause>=(restartPolicy.sameCauseMaximum??Infinity))throw Object.assign(new Error(Object.values(renderBothV1("host-slice-worker-failing",{count:sameCause,exit:error.exit,cause})).join("\n")),{code:"slice-worker-failing",cause,count:sameCause,exit:error.exit});
++    if(cause!==""&&sameCause>=(restartPolicy.sameCauseMaximum??Infinity))throw Object.assign(new Error(Object.values(renderBothV1("host-slice-worker-failing",{count:sameCause,exit:error.exit,cause:shown})).join("\n")),{code:"slice-worker-failing",cause:shown,count:sameCause,exit:error.exit});
+     if(lasted){churnSince=now();streak=0;}
+     churnSince??=now()-(error.ranMilliseconds??0);
+     const settleWaited=now()-churnSince;
+     if(!lasted&&settleWaited>=restartPolicy.settleMilliseconds||totalRestarts>restartPolicy.totalMaximum)throw Object.assign(new Error(Object.values(renderBothV1("host-slice-restarts",{restarts:totalRestarts,exit:error.exit})).join("\n")),{code:"slice-restarts",restarts:totalRestarts,exit:error.exit});
+-    const pause=restartPolicy.backoffMilliseconds[Math.min(streak++,restartPolicy.backoffMilliseconds.length-1)],decision={key:error.code==="slice-killed"?"restarted-resource":cause===""?"restarted":"restarted-cause",used:Math.round(settleWaited/1000),budget:Math.round(restartPolicy.settleMilliseconds/1000),kind:String(error.signal??error.exit),limit:Math.round(pause/1000),...cause===""?{}:{cause}};
++    const pause=restartPolicy.backoffMilliseconds[Math.min(streak++,restartPolicy.backoffMilliseconds.length-1)],decision={key:error.code==="slice-killed"?"restarted-resource":cause===""?"restarted":"restarted-cause",used:Math.round(settleWaited/1000),budget:Math.round(restartPolicy.settleMilliseconds/1000),kind:String(error.signal??error.exit),limit:Math.round(pause/1000),...cause===""?{}:{cause:shown}};
+     await awaitCalm(signal,report);
+     signal?.throwIfAborted();
+     if(missing!==undefined){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+index b0144178094ea3908004475326eb0c792679b8d0..f3662ba153c68f7af232a1ed833d7097ea7fe264 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+@@ -10,7 +10,7 @@ import {createHostServiceV1,standingServiceClaimV1} from "../../🏛️service/
+ import {serviceRouteV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
+ import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
+ import {createPlanSealStoreV1} from "../../🔏️plan-seal/🟨️.mjs";
+-import {HOST_POLICY_V1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
++import {HOST_POLICY_V1,renderBothV1} from "../../📨️protocol/🎚️policy/🟨️.mjs";
+ import {hostEndpointsV1,writableHostLogV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
+ import {fleetHostReadingV1,graphServiceHeapBytesV1,graphServiceLimitMegabytesV1} from "../../../🧠️memory/🟨️.mjs";
+ import {settleGraphMemoryV1} from "../../../🧠️memory/🧽️settle/🟨️.mjs";
+@@ -176,10 +176,10 @@ export function spawnHostServiceV1({command,environment=process.env,cwd=process.
+      return;
+     }
+    }
+-   const outcome=consent.state==="waiting"?{started:false,reason:"the launcher has no consent yet"}:consent.state==="failed"?{started:false,reason:"the consent probe failed: "+consent.reason}:startViaLaunchdV1(route,{environment:{...env,SEMIO_SERVICE_ROUTE:"launchd",SEMIO_SERVICE_LOG_PATH:runtime.log},log:runtime.log,run,...launchd.options});
++   const outcome=consent.state==="waiting"?{started:false,reason:"waiting"}:consent.state==="failed"?{started:false,reason:renderBothV1("words-probe-failed",{reason:consent.reason})}:startViaLaunchdV1(route,{environment:{...env,SEMIO_SERVICE_ROUTE:"launchd",SEMIO_SERVICE_LOG_PATH:runtime.log},log:runtime.log,run,...launchd.options});
+    if(outcome.started){appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),via:"launchd",label:route.label,placed:false});return launchdBootGuardV1(route,{run,runtime,boundMilliseconds:HOST_POLICY_V1.launchdBootMilliseconds,fallback:()=>{if(required)return undefined;const pid=spawnDetachedV1({argv,cwd,env:direct,log:runtime.log});if(pid===undefined)return undefined;appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),pid,tag:runtime.tag,placed:false});return{pid,alive:()=>processLivesV1(pid),abandon:()=>abandonServiceV1(pid)};},...launchd.guard});}
+    if(required)refuseDirect();
+-   if(consent.state!=="waiting")sayBuildV1("resident.launchd-did-not-run-the-graph-service",{reason:String(outcome.reason)});
++   if(consent.state!=="waiting")sayBuildV1("resident.launchd-did-not-run-the-graph-service",{reason:outcome.reason});
+   }
+   const pid=spawnDetachedV1({argv,cwd,env:direct,log:runtime.log});
+   if(pid===undefined)return;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
+index ba329c6d8deac658436ce5d8170e7e954094259f..1759905eb6982793f974940e18cab8016102ef41 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
+@@ -533,18 +533,18 @@ export function createHostServiceV1(options){
+     const errors=validateClient(frame);
+     if(errors.length){void refuse(connection,typeof frame?.id==="number"?frame.id:undefined,"invalid","invalid",{reason:errors[0]},"never").then(()=>hangUp(socket));return;}
+     if(frame.t==="hello"){
+-     if(connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:"hello twice"},"never");return;}
++     if(connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:renderBothV1("words-hello-twice")},"never");return;}
+      if(frame.implementation!==undefined&&frame.implementation!==implementation){void refuse(connection,undefined,"stale","host-stale",{},"fallback").then(()=>hangUp(socket));return;}
+      connection.helloDone=true;connection.label=frame.client?(frame.client.lane??frame.client.name)+"@"+frame.client.pid:"unknown@0";connection.languages=frame.languages;connection.cap=frame.cap;connection.implementation=frame.implementation;
+      void send(connection,{t:"welcome",v:1,features:["plan","host-status"],service:{pid:process.pid,instance,startedAt,implementation,generation:null,watcher:{backend:"none",trust:"none",cursor:"0"}},limits:{maximumFrameBytes:policy.maximumFrameBytes,maximumInFlight:policy.maximumInFlight}});
+      return;
+     }
+-    if(!connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:"hello first"},"never").then(()=>hangUp(socket));return;}
++    if(!connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:renderBothV1("words-hello-first")},"never").then(()=>hangUp(socket));return;}
+     if(frame.t==="ping"){void send(connection,{t:"pong",n:frame.n});return;}
+     if(frame.t==="cancel"){connection.requests.get(frame.id)?.abort(Object.assign(new Error("cancelled"),{code:"cancelled"}));return;}
+     if(frame.t==="host-status"){touch();void send(connection,status(frame.id));return;}
+     if(frame.t==="plan"){
+-     if(connection.requests.has(frame.id)){void refuse(connection,frame.id,"invalid","invalid",{reason:"request id in use"},"never");return;}
++     if(connection.requests.has(frame.id)){void refuse(connection,frame.id,"invalid","invalid",{reason:renderBothV1("words-request-in-use")},"never");return;}
+      void runPlan(connection,frame);return;
+     }
+     void refuse(connection,frame.id,"unknown-command","unknown-command",{command:frame.t==="request"?frame.command:frame.t},"never");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🟨️.mjs
+index 751556d504ffd85b607969b44bd6900dcaa8a8ff..7358f9d4694c8bd0b4f3e0efc2da8832c4709200 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🟨️.mjs
+@@ -154,7 +154,7 @@ export function createResidentServiceV1(options){
+   if(command.class==="run"||command.class==="watch"){
+    for(const key of policy.bindEnvironment){
+     const requested=frame.env?.[key]??undefined,actual=environment[key]??undefined;
+-    if(requested!==actual&&(requested!==undefined||actual!==undefined))return refuse(connection,frame.id,"environment","environment",{key,value:requested??"(unset)",actual:actual??"(unset)"},"fallback");
++    if(requested!==actual&&(requested!==undefined||actual!==undefined))return refuse(connection,frame.id,"environment","environment",{key,value:requested??renderBothV1("words-unset"),actual:actual??renderBothV1("words-unset")},"fallback");
+    }
+   }
+   if(stale&&command.tier==="service")return refuse(connection,frame.id,"stale","stale-implementation",{},"fallback").then(()=>{counters.staleRefusals++;});
+@@ -408,17 +408,17 @@ export function createResidentServiceV1(options){
+     const errors=validateClient(frame);
+     if(errors.length){void refuse(connection,typeof frame?.id==="number"?frame.id:undefined,"invalid","invalid",{reason:errors[0]},"never").then(()=>hangUp(socket));return;}
+     if(frame.t==="hello"){
+-     if(connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:"hello twice"},"never");return;}
++     if(connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:renderBothV1("words-hello-twice")},"never");return;}
+      const rendered=renderTextV1("queued",{position:0},frame.languages);
+      if(!rendered){void refuse(connection,undefined,"language","language",{},"never").then(()=>hangUp(socket));return;}
+      connection.helloDone=true;connection.languages=frame.languages;connection.lane=frame.client.lane;connection.cap=frame.cap;connection.client=frame.client;
+      void send(connection,{t:"welcome",v:1,service:{pid:process.pid,instance,startedAt,implementation,generation:state.generation,watcher:{backend:watcher.state().backend,trust:watcher.state().trust,cursor:watcher.state().cursor}},limits:{maximumFrameBytes:policy.maximumFrameBytes,maximumInFlight:policy.maximumInFlight}});
+      return;
+     }
+-    if(!connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:"hello first"},"never").then(()=>hangUp(socket));return;}
++    if(!connection.helloDone){void refuse(connection,undefined,"invalid","invalid",{reason:renderBothV1("words-hello-first")},"never").then(()=>hangUp(socket));return;}
+     if(frame.t==="ping"){void send(connection,{t:"pong",n:frame.n});return;}
+     if(frame.t==="cancel"){connection.requests.get(frame.id)?.abort(Object.assign(new Error("cancelled"),{code:"cancelled"}));return;}
+-    if(connection.requests.has(frame.id)){void refuse(connection,frame.id,"invalid","invalid",{reason:"request id in use"},"never");return;}
++    if(connection.requests.has(frame.id)){void refuse(connection,frame.id,"invalid","invalid",{reason:renderBothV1("words-request-in-use")},"never");return;}
+     void runRequest(connection,frame);
+    },
+    onError:error=>{void refuse(connection,undefined,"invalid","invalid",{reason:error.message},"never").then(()=>hangUp(socket));},
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts
+index 8ee77eef78164f8a839acaa200ac19bc7c3cad18..e74cd85774f01d9c4a02799623672484965a347e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts
+@@ -33,7 +33,9 @@ export function planRefusalOfV1(error: unknown, depth?: number): Readonly<Record
+ /** 🔬️ Whether a relative filesystem call that the helper reports as refused (`EPERM`, `reads` agreeing readings of its failure number) is really a refusal of the access of this process: the same place is read once more by path, with the node file system, which does not share the native call. A refusal by path as well (`EPERM`) is the macOS privacy refusal and gives `undefined`; any other answer (the place exists, is absent, or is an ordinary permission) is returned with the place, the reads and the answer, because then the consent of the user is not what is missing. @see https://developer.apple.com/documentation/bundleresources/protecting-the-user-s-files */
+ export function relativeCallDivergenceV1(error: unknown, options?: Readonly<{inspect?:(path:string)=>unknown}>): Readonly<{place:string;reads:number;found:string}>|undefined;
+ /** 🪓️ The words of a request that ended because its process was ended from outside, `undefined` for every other failure. */
+-export function externalTerminationOfV1(error: unknown, depth?: number): string|undefined;
++export function externalTerminationOfV1(error: unknown, depth?: number): Readonly<Record<"en"|"de",string>>|undefined;
++/** 🗣️ What a failure says to a person: its words in every language when it carries or names them, else its one text. */
++export function failureWordsV1(error: unknown, shape?: (words: string, language?: string) => string): MessageFieldV1;
+ 
+ /** 💰️ The words of a closure the admission refused over its declared budget (`scope-budget-exceeded`): the verdict of the refusal, or, when it crossed a process boundary as text, the first line of its English message; `undefined` for every other failure. @see ../../../🕸️graph/🚪️admission/💰️budget/🟦️.ts */
+ export function budgetRefusalOfV1(error: unknown, depth?: number): Readonly<{target:string;owners:string;limit:string;over:string;kinds:string;heavy:string}>|undefined;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
+index f55daed7be4cfc26f06188c1fdfda8d126c1ca5a..4fee49875a1862354f5dc92bc39e05f4145ac969 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
+@@ -30,16 +30,17 @@ export function failureFramesV1(error){
+ 
+ const workerFailureCauseV1=error=>typeof error?.workerCause==="string"?error.workerCause.replace(/[\u0000-\u001f\u007f]/gu," ").trim().slice(0,FAILURE_MESSAGE_CHARACTERS_V1):"";
+ 
+-/** 🗣️ What a failure says to a person, shaped by `shape`: the sentences of a refusal of a catalog in every language (`{en,de}`, those of the process that threw it when they came along, else those of the catalogs of this process), the one text of any other failure; never the machine line `code key {values}`.
++/** 🗣️ What a failure says to a person, shaped by `shape`: the sentences it carries in every language (`{en,de}` in `texts`: a refusal of the capacity gate, or one the throwing process rendered), else those of its catalog, the one text of any other failure; never the machine line `code key {values}`.
+  * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts */
+-const failureWordsV1=(error,shape)=>isRepoErrorV1(error)?Object.fromEntries(SUPPORTED_LANGUAGES_V1.map(language=>[language,shape(String(error.texts?.[language]??renderRepoErrorV1(error,language)))])):shape(String(error?.message??error));
++export const failureWordsV1=(error,shape=words=>words)=>isRepoErrorV1(error)||SUPPORTED_LANGUAGES_V1.every(language=>typeof error?.texts?.[language]==="string")?Object.fromEntries(SUPPORTED_LANGUAGES_V1.map(language=>[language,shape(String(error.texts?.[language]??renderRepoErrorV1(error,language)),language)])):shape(String(error?.message??error));
+ 
+ const firstLineV1=text=>text.split("\n")[0].replace(/\s+/gu," ").slice(0,FAILURE_MESSAGE_CHARACTERS_V1);
+ 
+ /** 💬️ The one-line message of a failure for the refusal text, at most 300 characters, so that a remote machine can read what failed without the service log: name, code and message of an ordinary failure, and for a refusal of a catalog its sentence in every language (`{en,de}`). */
+ export function failureMessageV1(error){
+- const refusal=isRepoErrorV1(error),cause=workerFailureCauseV1(error);
+- return failureWordsV1(error,words=>{
++ const refusal=isRepoErrorV1(error);
++ return failureWordsV1(error,(words,language)=>{
++  const cause=error?.workerWords?.[language]??workerFailureCauseV1(error);
+   const text=words.replace(/\s+/gu," ").trim(),code=!refusal&&typeof error?.code==="string"&&!text.includes(error.code)?" ["+error.code+"]":"",owner=typeof error?.semioProject==="string"&&!text.includes(error.semioProject)?" (project "+error.semioProject+")":"",lead=(refusal?"":String(error?.name??"Error")+code)+owner;
+   return((lead===""?"":lead.trim()+": ")+text+(cause?": "+cause:"")).slice(0,FAILURE_MESSAGE_CHARACTERS_V1);
+  });
+@@ -201,7 +202,7 @@ function handoverOfV1(error,depth=0){
+ export function externalTerminationOfV1(error,depth=4){
+  if(typeof error!=="object"||error===null||depth<0)return undefined;
+  const signal=["SIGTERM","SIGINT","SIGKILL","SIGHUP"].find(name=>error.signal===name||error.code===name);
+- if(error.message==="Original Script process terminated"||signal!==undefined)return"the process was ended from outside"+(signal===undefined?" (SIGTERM)":" ("+signal+")");
++ if(error.message==="Original Script process terminated"||signal!==undefined)return renderBothV1("words-ended-outside",{signal:signal??"SIGTERM"});
+  return externalTerminationOfV1(error.cause,depth-1);
+ }
+ /** 👻️ The words of a capacity request refused because the process it was made for has exited (in the error or its causes): an event of the machine, so it is not counted as a repeated cause; `undefined` for every other failure.
+@@ -218,7 +219,7 @@ function failureRefusalCoreV1(error,{log,logPath,retry="later",root,platform,hom
+   const gone=requesterGoneOfV1(error);
+  if(gone!==undefined){log("graph-requester-gone",gone);return{code:"handover",key:"host-graph-handover",fields:{message:gone},retry:"later"};}
+  const ended=externalTerminationOfV1(error);
+- if(ended!==undefined){log("graph-terminated",ended);return{code:"handover",key:"host-graph-handover",fields:{message:ended},retry:"later"};}
++ if(ended!==undefined){log("graph-terminated",ended.en);return{code:"handover",key:"host-graph-handover",fields:{message:ended},retry:"later"};}
+   const owned=ownerSourceOfV1(error);
+  if(owned!==undefined){log(owned.unsettled?"graph-replica-unsettled":"graph-owner-source",JSON.stringify(owned.fields));return{code:owned.unsettled?"stale":"unserved",key:owned.unsettled?"host-graph-replica-unsettled":owned.fields.dependency!==undefined?"host-graph-dependency-missing":"host-graph-owner-source",fields:owned.fields,retry:"later"};}
+   const changed=registryChangedOfV1(error);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.d.mts
+index 49d39db27578713091114120e7f10459fe0e512f..917df73a03768d91b777422c0e7c87452e76b21e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.d.mts
+@@ -4,7 +4,7 @@ import type {PlanTaskV1} from "../../🏛️service/🌐️host/🟨️.mjs";
+ type Environment=Readonly<Record<string,string|undefined>>;
+ export interface HostProgressV1{phase:string;done:number;total:number;message:Record<string,string>}
+ export type HostStartupTimeoutV1=Readonly<{mode:"live-ceiling"|"log-silence"|"phase-stall";elapsedMilliseconds:number;limitMilliseconds:number;phase:string|null;pid:number|null;seen:number;candidates:readonly Readonly<{tag:string;log:string}>[]}>;
+-export class HostUnavailableErrorV1 extends Error{constructor(reason:string,message?:string,startup?:HostStartupTimeoutV1);readonly reason:string;readonly missing?:boolean;readonly startup?:HostStartupTimeoutV1;notice(language:string):string;}
++export class HostUnavailableErrorV1 extends Error{constructor(reason:string,message?:string,startup?:HostStartupTimeoutV1);readonly reason:string;readonly missing?:boolean;readonly startup?:HostStartupTimeoutV1;readonly loss?:Readonly<Record<"en"|"de",string>>;readonly log?:string;notice(language:string):string;}
+ export const PLAN_KEY_WAIT_V1:Readonly<{maximum:number;milliseconds:number}>;
+ export const HOST_LOST_START_RESTARTS_V1:Readonly<{maximum:number;milliseconds:number}>;
+ export const HOST_STALL_START_RESTARTS_V1:Readonly<{maximum:number;milliseconds:number}>;
+@@ -42,7 +42,7 @@ export function planKeyActionV1(error: unknown, waited: number, restarted: boole
+ export function probeServiceV1(options:{runtime:HostEndpointsV1;implementation:string;agent:string;workspace:string;servicePid?:number;milliseconds?:number}):Promise<"answered"|"starved"|"dead">;
+ 
+ /** 🧯 The explanation and log pointer of a lost-service message, the explanation cut to the startup diagnostic limit. */
+-export function lostCauseV1(message: string): string;
++export function lostCauseV1(lost: Readonly<{loss:Readonly<Record<"en"|"de",string>>;log?:string}>, language: "en"|"de"): string;
+ export function createStartProgressV1(path: string, from: number): () => boolean;
+ 
+ /** 🛂️ Whether a host plan may fall back to an older implementation: not for a fresh graph policy and not when the command inherited a candidate door digest. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
+index 7500fc666b379dfbc026bc3bcf697f4d0374c80f..97b0f23dbe2356d1fa95dda8d29940dc8193dce4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
+@@ -27,10 +27,17 @@ export class HostUnavailableErrorV1 extends Error{
+  notice(language){
+   if(this.startup)return this.reason+": "+startupNoticeV1(this.startup,language);
+   if(this.planSilence)return this.reason+": "+planSilenceNoticeV1(this.planSilence,language);
+-  return this.reason+(this.reason==="lost"?this.message.replace(/^[^:]*\):/u,""):"");
++  if(this.loss)return this.reason+": "+this.loss[language]+logTailV1(this.log)+(this.afterSilence===undefined?"":"\n"+planSilenceNoticeV1(this.afterSilence,language));
++  return this.reason;
+  }
+ }
+ 
++const logTailV1=log=>log?" [log: "+log+"]":"";
++
++/** 🪦️ The failure of a service that is gone: `loss` says why in every language, `log` is what its log ended with; the message holds both languages, `notice` the one that is asked for.
++ * @see ../../🧾️exit-log/🟨️.mjs `explainServiceLossV1` */
++const lostErrorV1=(loss,log="")=>Object.assign(new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+loss.en+" / "+loss.de+logTailV1(log)),{loss,log});
++
+ /** 🚨 The service refused the request for a reason that retrying cannot fix. */
+ export class PlanRefusedErrorV1 extends Error{constructor(frame){super(frame.message.en);this.name="PlanRefusedErrorV1";this.code=frame.code;this.fields=frame.fields;this.message_={...frame.message};this.retry=frame.retry;}}
+ 
+@@ -109,12 +116,9 @@ function startOutputV1(path,from,since,lost=false){
+  }catch{return "";}finally{if(file!==undefined)try{closeSync(file);}catch{}}
+ }
+ 
+-/** 🧭️ The cause of a lost start for its notice: the explanation of the loss and the tail of the service log, each within its own budget, so a long explanation never cuts the error the log ends with.
++/** 🧭️ The cause of a lost start for its notice in one language: the explanation of the loss and the tail of the service log, the explanation within its own budget, so a long one never cuts the error the log ends with.
+  * @see ./🧬️schema/🔣️.json `Diagnostic` */
+-export function lostCauseV1(message){
+- const [explanation,...rest]=message.replace(/^Host graph service unavailable \(lost\): /u,"").split("\n")[0].split(" [log: "),log=rest.join(" [log: ").replace(/\]$/u,"");
+- return explanation.slice(0,startupDiagnosticV1.lostExplanationCharacters)+(log===""?"":" [log: "+log+"]");
+-}
++export function lostCauseV1({loss,log},language){return loss[language].split("\n")[0].slice(0,startupDiagnosticV1.lostExplanationCharacters)+logTailV1(log);}
+ 
+ function startupNoticeV1(startup,language){
+  const fields={seconds:startup.limitMilliseconds/1000,seen:startup.seen,pid:startup.pid??"?",phase:startup.phase??"?",candidates:startup.candidates.map(row=>row.tag).join(", ")},render=key=>waitMessagesV1(key,fields,[language])[language];
+@@ -267,7 +271,7 @@ export async function connectHostV1({implementation,identify,environment=process
+    const elapsed=Math.round(performance.now()-began);
+    const alive=lives();
+    if(alive===false&&adoptedExitV1(runtime.exits,startedAt)){handle={alive:()=>true};living=true;movedAt=performance.now();progressAt=movedAt;}
+-   else if(alive===false){const log=startOutputV1(runtime.log,initialLogOffset,logSince,true);throw new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+explainServiceLossV1(runtime.exits)+(log?" [log: "+log+"]":""));}
++   else if(alive===false){const log=startOutputV1(runtime.log,initialLogOffset,logSince,true);throw lostErrorV1(explainServiceLossV1(runtime.exits),log);}
+    if(alive===true&&cpuMoved())progressAt=performance.now();
+    const stallLimit=stallLimitMillisecondsV1(policy.startStallMilliseconds,loadPerCore(),stallLoad),stalled=alive===true&&performance.now()-Math.max(movedAt,progressAt)>stallLimit;
+    if(stalled||(alive===true?performance.now()-movedAt>policy.startCeilingMilliseconds:performance.now()-lastProgress>policy.startTimeoutMilliseconds)){
+@@ -376,7 +380,7 @@ function exchange({socket,runtime,implementation,frame,agent,workspace,languages
+    onError:()=>end(reject,new HostUnavailableErrorV1("protocol")),
+   });
+   socket.on("data",chunk=>decoder.push(chunk));
+-  const lost=()=>Object.assign(new HostUnavailableErrorV1("lost","Host graph service unavailable (lost): "+explainServiceLossV1(runtime.exits)),{progressed:lastProgress!==undefined,servicePid:welcome?.service?.pid});
++  const lost=()=>Object.assign(lostErrorV1(explainServiceLossV1(runtime.exits)),{progressed:lastProgress!==undefined,servicePid:welcome?.service?.pid});
+   const began=Date.now()-2000,lostOrDenied=async()=>{for(let waited=0;waited<=denialWaitMilliseconds;waited+=50){const refused=consentRefusalOfExitV1(runtime,began,ignorePids);if(refused)return refused;if(waited<denialWaitMilliseconds)await sleep(50);}return lost();};
+   const disconnected=()=>{if(!finished)void lostOrDenied().then(error=>end(reject,error));};
+   socket.on("error",disconnected);
+@@ -461,8 +465,8 @@ export async function requestPlanV1(options){
+     }
+     if(!(error instanceof HostUnavailableErrorV1&&error.reason==="lost"&&spawnService!==undefined&&lostRestarts<lostStarts.maximum)){if(last?.planSilence!==undefined&&error instanceof HostUnavailableErrorV1&&error.afterSilence===undefined){error.message+="\nBefore that / Davor: "+last.message;error.afterSilence=last.planSilence;}throw error;}
+     last=error;lostRestarts++;attempt--;
+-    const cause=lostCauseV1(error.message);
+-    onProgress({phase:"start",done:0,total:0,message:{en:"The graph service ended while it started ("+cause+"); starting it again, "+lostRestarts+" of "+lostStarts.maximum,de:"Der Graphdienst endete beim Start ("+cause+"); er wird erneut gestartet, "+lostRestarts+" von "+lostStarts.maximum}});
++    const cause=language=>lostCauseV1(error,language);
++    onProgress({phase:"start",done:0,total:0,message:{en:"The graph service ended while it started ("+cause("en")+"); starting it again, "+lostRestarts+" of "+lostStarts.maximum,de:"Der Graphdienst endete beim Start ("+cause("de")+"); er wird erneut gestartet, "+lostRestarts+" von "+lostStarts.maximum}});
+     await sleep(lostStarts.milliseconds*lostRestarts,signal);
+     continue;
+    }
+@@ -496,7 +500,7 @@ export async function requestPlanV1(options){
+      continue;
+     }
+     if(["lost","silent","handover"].includes(error.reason)&&error.progressed===true){
+-     const current=await(async()=>{try{return await(settled??identify)?.();}catch{return undefined;}})(),cause=serviceEndCauseV1({reason:error.reason,connected:connected??implementation,settled:current,warden:error.reason==="handover"?undefined:await wardenCause(error.servicePid).catch(()=>undefined),exit:error.message.replace(/^Host graph service unavailable \(\w+\): /u,"").split("\n")[0].slice(0,300)}),moved=cause.kind==="replaced";
++     const current=await(async()=>{try{return await(settled??identify)?.();}catch{return undefined;}})(),cause=serviceEndCauseV1({reason:error.reason,connected:connected??implementation,settled:current,warden:error.reason==="handover"?undefined:await wardenCause(error.servicePid).catch(()=>undefined),exit:Object.fromEntries(["en","de"].map(language=>[language,(error.loss?.[language]??error.notice(language)).split("\n")[0].slice(0,300)]))}),moved=cause.kind==="replaced";
+      if(moved&&followed<HOST_POLICY_V1.generationFollowMaximum){
+       if(error.reason==="handover"&&hostPlanAllowsFallbackV1(undefined,environment)&&typeof current==="string"&&/^[0-9a-f]{64}$/u.test(current))implementation=current;
+       followed++;attempt--;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪦️service-end/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪦️service-end/🟨️.d.mts
+index 2970a3111760c3346fd4555e7fdd02a9043c7653..f1f618d721b6e9a3c313adc4374987e029ea660d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪦️service-end/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪦️service-end/🟨️.d.mts
+@@ -1,6 +1,6 @@
+ type Words=Readonly<{en:string;de:string}>;
+ /** 🪦️ Why the service a plan request was connected to ended. */
+ export type ServiceEndCauseV1=Readonly<{kind:"replaced";next?:string}|{kind:"warden"|"lost";detail:Words}>;
+-export function serviceEndCauseV1(facts:Readonly<{reason?:string;connected?:string;settled?:string;warden?:Words;exit?:string}>):ServiceEndCauseV1;
++export function serviceEndCauseV1(facts:Readonly<{reason?:string;connected?:string;settled?:string;warden?:Words;exit?:Words}>):ServiceEndCauseV1;
+ export function serviceEndMessageV1(cause:ServiceEndCauseV1,limits:Readonly<{count:number;limit:number}>):Readonly<Record<string,string>>;
+ export function wardenCauseOfServiceV1(pid:number):Promise<Words|undefined>;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪦️service-end/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪦️service-end/🟨️.mjs
+index 38966abfde3e43474c739f32393a6a4828af913c..2830693734e48174cb06cf2d60fa07b76997d4a3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪦️service-end/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🪦️service-end/🟨️.mjs
+@@ -6,7 +6,7 @@ export function serviceEndCauseV1({reason,connected,settled,warden,exit}){
+  if(reason==="handover")return Object.freeze({kind:"replaced"});
+  if(warden!==undefined)return Object.freeze({kind:"warden",detail:warden});
+  if(typeof settled==="string"&&settled!==connected)return Object.freeze({kind:"replaced",next:settled});
+- return Object.freeze({kind:"lost",detail:{en:String(exit??"no exit record"),de:String(exit??"no exit record")}});
++ return Object.freeze({kind:"lost",detail:exit??renderBothV1("words-loss-none")});
+ }
+ 
+ /** 🪦️ The bilingual line of an ended service for the progress of the request. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🟦️.ts
+index 47178b40fa52753a059d89d3293ba68c9132b8b6..a29ae90415d14cbc8c97b611a8711f9942b3dabd 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🟦️.ts
+@@ -78,7 +78,7 @@ test("the job is loaded and started by demand, in order: stale out, old out, fil
+ test("a job that launchd does not run within the bound (runs stays 0, as with pended nondemand spawn) is removed with its file and answers not started, so the caller spawns the service directly",()=>{
+   const route=launchdRouteV1(base)!,fake=launchd({runsOnKick:false}),files=new Map<string,string>();
+   const outcome=startViaLaunchdV1(route,{environment:{},log:"/l",run:fake.run,write:(path,text)=>{files.set(path,text);},remove:path=>{files.delete(path);},files:()=>[],...quick});
+-  expect(outcome.started).toBe(false);expect(outcome.reason).toContain("not started within");
++  expect(outcome.started).toBe(false);expect((outcome.reason as {en:string}).en).toContain("did not start within");expect((outcome.reason as {de:string}).de).toContain("startete nicht innerhalb");
+   expect(fake.jobs.size).toBe(0);expect(files.size).toBe(0);
+   for(const [name,options] of Object.entries({"bootstrap refused":{bootstrap:5},"kickstart refused":{kickstart:5}})){
+    const again=launchd(options),kept=new Map<string,string>(),result=startViaLaunchdV1(route,{environment:{},log:"/l",run:again.run,write:(path,text)=>{kept.set(path,text);},remove:path=>{kept.delete(path);},files:()=>[],...quick});
+@@ -157,7 +157,7 @@ test("a refusal names what launchctl said, and a job this call did not create is
+   const route=launchdRouteV1(base)!,fake=launchd({jobs:[{label:route.label,runs:0}],kickstart:5}),result=startViaLaunchdV1(route,{environment:{},log:"/l",run:fake.run,write:()=>undefined,remove:()=>undefined,files:()=>[],...quick});
+   expect(result.started).toBe(false);expect(fake.jobs.has(route.label)).toBe(true);
+   const refused=startViaLaunchdV1(route,{environment:{},log:"/l",run:(program,args)=>args[0]==="bootstrap"?{status:5,stdout:"",stderr:"Bootstrap failed: 5: Input/output error\nTry re-running"}:args[0]==="list"?{status:0,stdout:""}:{status:113,stdout:""},write:()=>undefined,remove:()=>undefined,files:()=>[],...quick});
+-  expect(refused).toEqual({started:false,reason:"bootstrap refused: Bootstrap failed: 5: Input/output error"});
++  expect(refused).toEqual({started:false,reason:{en:"launchd refused to load the job: Bootstrap failed: 5: Input/output error",de:"launchd hat das Laden des Auftrags abgelehnt: Bootstrap failed: 5: Input/output error"}});
+ });
+ 
+ test("a loaded job that ran before and that launchd does not run again on the kickstart is not reported as started: only a new run or a pid counts, so the caller starts the service directly instead of waiting for the start ceiling",()=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔁️lost-start/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔁️lost-start/🟦️.ts
+index d72c371026ff1b6db2ce43ef3dc049093600cfd6..049ed49c0a4c9b633de2f8dc75d9bb3d40bcd8ac 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔁️lost-start/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔁️lost-start/🟦️.ts
+@@ -64,7 +64,8 @@ test("the notice of a lost start keeps the error the service log ends with, howe
+   const restart=notices.find(notice=>notice.en.includes("starting it again"))!;
+   expect(restart.en).toContain("Internal error: schema.definitions.ReusePolicy is missing");expect(restart.de).toContain("Internal error: schema.definitions.ReusePolicy is missing");
+   const long="x".repeat(2000);
+-  expect(lostCauseV1("Host graph service unavailable (lost): "+long+" [log: Internal error: boom]")).toEndWith("[log: Internal error: boom]");
++  for(const language of["en","de"] as const)expect(lostCauseV1({loss:{en:long,de:long},log:"Internal error: boom"},language)).toEndWith("[log: Internal error: boom]");
++  expect(restart.en).toContain("exit record");expect(restart.de).toContain("Beendigungseintrag");expect(restart.de).not.toContain("exit record");expect(error.notice("de")).toContain("Beendigungseintrag");expect(error.notice("de")).not.toContain("exit record");
+ });
+ 
+ const adoptedRow=()=>({event:"exit",at:Date.now(),pid:process.pid,reason:"adopted",code:0});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧾️exit-log/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧾️exit-log/🟦️.ts
+index 8c5c420982439a8f6273ffc1e0285c8d1bff2eb3..1b0fa1801c84c0d97c21e3d8d1a1f294440a7515 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧾️exit-log/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧾️exit-log/🟦️.ts
+@@ -3,7 +3,9 @@ import {expect,test} from "bun:test";
+ import {mkdtempSync,readFileSync,rmSync,statSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {appendServiceExitRowV1,completeServiceStartRowV1,explainServiceLossV1,readServiceExitRowsV1,startingServiceV1} from "../../🧾️exit-log/🟨️.mjs";
++import {appendServiceExitRowV1,completeServiceStartRowV1,explainServiceLossV1 as explainLossV1,readServiceExitRowsV1,startingServiceV1} from "../../🧾️exit-log/🟨️.mjs";
++
++const explainServiceLossV1=(...input:Parameters<typeof explainLossV1>)=>explainLossV1(...input).en;
+ 
+ test("a launchd start is one row that is completed with the pid of its service, and a starting launchd job is not yet lost",()=>{
+  const root=directory(),dead=()=>false;
+@@ -65,6 +67,7 @@ test("a loss is explained by the last exit row, by a kill without a record and i
+   expect(explainServiceLossV1(root,{alive:()=>true})).toBe("the service is still recorded as running");
+   appendServiceExitRowV1(root,{event:"exit",at:2,reason:"memory",code:75,rssMegabytes:3300});
+   expect(explainServiceLossV1(root)).toBe("the service exited: memory (code 75), 3300 MB resident");
++  expect(explainLossV1(root).de).toBe("der Dienst wurde beendet: memory (Code 75), 3300 MB im Arbeitsspeicher");
+   appendServiceExitRowV1(root,{event:"exit",at:4,reason:"stop:SIGTERM",rssMegabytes:2980,workers:[{index:1,heapMb:900.4,extraMb:300.2,objectCount:1,objectTypes:[],ageMilliseconds:50}]});
+   expect(explainServiceLossV1(root)).toContain("2980 MB resident, slice workers held 1201 MB");
+   appendServiceExitRowV1(root,{event:"exit",at:3,reason:"crash",error:"Error: boom\n    at x"});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️service-end/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️service-end/🟦️.ts
+index ca62f5ea891625dffb25acd0806fdb0696f46202..b46bc5dbf9a98e883a25ed20559784c533eaaa1a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️service-end/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪦️service-end/🟦️.ts
+@@ -10,7 +10,7 @@ test("the cause is a replacement only for a hand-over or a changed settled imple
+  expect(serviceEndCauseV1({reason:"lost",connected:"a",settled:"b"})).toEqual({kind:"replaced",next:"b"});
+  expect(serviceEndCauseV1({reason:"lost",connected:"a",settled:"a",warden}).kind,"edited tree, same settled implementation: not a replacement").toBe("warden");
+  expect(serviceEndCauseV1({reason:"lost",connected:"a",settled:"b",warden}).kind,"a warden cancel wins over a moved settled implementation").toBe("warden");
+- expect(serviceEndCauseV1({reason:"lost",connected:"a",settled:"a",exit:"the service exited: stop:cancelled"})).toMatchObject({kind:"lost",detail:{en:"the service exited: stop:cancelled"}});
++ expect(serviceEndCauseV1({reason:"lost",connected:"a",settled:"a",exit:{en:"the service exited: stop:cancelled",de:"der Dienst wurde beendet: stop:cancelled"}})).toMatchObject({kind:"lost",detail:{en:"the service exited: stop:cancelled"}});
+  expect(serviceEndCauseV1({reason:"silent",connected:"a"}).kind).toBe("lost");
+ });
+ 
+@@ -20,6 +20,6 @@ test("the progress text of each cause is bilingual and names the real cause, nev
+  expect(killed.de).toContain("Der Host-Wächter hat den Graphdienst abgebrochen: "+warden.de);
+  const replaced=serviceEndMessageV1(serviceEndCauseV1({reason:"lost",connected:"a",settled:"b".repeat(64)}),{count:1,limit:64});
+  expect(replaced.en).toContain("settled implementation bbbbbbbbbbbb");expect(replaced.en).toContain("follow 1 of 64");expect(replaced.de).toContain("Folge 1 von 64");
+- const lost=serviceEndMessageV1(serviceEndCauseV1({reason:"lost",connected:"a",settled:"a",exit:"process died from SIGTERM"}),{count:1,limit:5});
+- expect(lost.en).toContain("without a replacement and without a warden cancel (process died from SIGTERM)");expect(lost.de).toContain("ohne Ersatz");
++ const lost=serviceEndMessageV1(serviceEndCauseV1({reason:"lost",connected:"a",settled:"a",exit:{en:"process died from SIGTERM",de:"Prozess endete durch SIGTERM"}}),{count:1,limit:5});
++ expect(lost.en).toContain("without a replacement and without a warden cancel (process died from SIGTERM)");expect(lost.de).toContain("ohne Ersatz");expect(lost.de).toContain("(Prozess endete durch SIGTERM)");
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json
+index 8151f8f38e77718528a11797c22d0eb8b142ad07..2d689839de2373e5631e342c5329c3744cd64ffe 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧬️schema/🔣️.json
+@@ -2228,6 +2228,37 @@
+       "host-unknown-target": "Unknown target {target}.",
+       "host-stale": "The repo graph service runs other code than this client and retires; a fresh one is started.",
+       "host-unavailable": "The repo graph service did not become ready: {reason}.",
++      "words-ended-outside": "the process was ended from outside ({signal})",
++      "words-growth-bound": "the host could not fund the growth within its wait bound",
++      "words-growth-refused": "the host cannot give the growth this load asks for",
++      "words-above-tracked": "the measured need is above what the host can give tracked work",
++      "words-above-alone": "the measured need is above the {megabytes} MB the host can give even to a load that runs alone",
++      "words-above-cap": "above the host cap",
++      "words-wait-expired": "the wait for capacity expired",
++      "words-granted": "granted {megabytes} MB",
++      "words-admitted": "admitted {count} times",
++      "words-no-reply": "it ended without its final reply",
++      "words-worker-silent": "it reported nothing within the silence bound",
++      "words-hello-twice": "the greeting was sent twice",
++      "words-hello-first": "the greeting has to come first",
++      "words-request-in-use": "the request number is already in use",
++      "words-unset": "(not set)",
++      "words-launchd-load": "launchd refused to load the job{said}",
++      "words-launchd-start": "launchd refused to start the job{said}",
++      "words-launchd-late": "the job did not start within {milliseconds} ms",
++      "words-probe-failed": "the access check of the launcher failed: {reason}",
++      "words-loss-none": "the service left no exit record",
++      "words-loss-exited": "the service exited: {reason}{code}{signal}{memory}{workers}{error}",
++      "words-loss-code": " (code {code})",
++      "words-loss-signal": " (signal {signal})",
++      "words-loss-memory": ", {megabytes} MB resident",
++      "words-loss-workers": ", slice workers held {megabytes} MB",
++      "words-loss-starting": "the service is still starting under launchd",
++      "words-loss-unplaced": "the service ended without an exit record (it was not placed in a cgroup: it failed before it could write one, e.g. while admitting its sources, or it was ended from outside; its log says which)",
++      "words-loss-oom": "the service was killed without an exit record: its cgroup recorded {count} oom kills (memory limit {megabytes} MB)",
++      "words-loss-gone": "the service was killed without an exit record (its cgroup is gone)",
++      "words-loss-killed": "the service was killed without an exit record (no oom kill in its cgroup: an external kill or a crash)",
++      "words-loss-running": "the service is still recorded as running",
+       "host-started": "The repo graph service is running (pid {pid}, {workspaces} {workspaces|workspace|workspaces}, {megabytes} MB).",
+       "host-down": "No repo graph service is running on this host.",
+       "host-other": "Another repo graph service of this workspace runs: pid {pid}, implementation {code}, {state}.",
+@@ -2434,6 +2465,37 @@
+       "host-unknown-target": "Unbekanntes Ziel {target}.",
+       "host-stale": "Der Repo-Graphdienst führt anderen Code als dieser Client aus und tritt ab; ein frischer wird gestartet.",
+       "host-unavailable": "Der Repo-Graphdienst ist nicht bereit geworden: {reason}.",
++      "words-ended-outside": "der Prozess wurde von außen beendet ({signal})",
++      "words-growth-bound": "der Rechner konnte das Wachstum nicht innerhalb der Wartegrenze finanzieren",
++      "words-growth-refused": "der Rechner kann das Wachstum, das diese Last anfordert, nicht geben",
++      "words-above-tracked": "der gemessene Bedarf liegt über dem, was der Rechner erfasster Arbeit geben kann",
++      "words-above-alone": "der gemessene Bedarf liegt über den {megabytes} MB, die der Rechner selbst einer allein laufenden Last geben kann",
++      "words-above-cap": "über der Obergrenze des Rechners",
++      "words-wait-expired": "die Wartezeit auf Kapazität ist abgelaufen",
++      "words-granted": "{megabytes} MB zugesagt",
++      "words-admitted": "{count}-mal zugelassen",
++      "words-no-reply": "er endete ohne seine abschließende Antwort",
++      "words-worker-silent": "er meldete innerhalb der Stillegrenze nichts",
++      "words-hello-twice": "die Begrüßung wurde zweimal gesendet",
++      "words-hello-first": "die Begrüßung muss zuerst kommen",
++      "words-request-in-use": "die Anfragenummer ist bereits vergeben",
++      "words-unset": "(nicht gesetzt)",
++      "words-launchd-load": "launchd hat das Laden des Auftrags abgelehnt{said}",
++      "words-launchd-start": "launchd hat das Starten des Auftrags abgelehnt{said}",
++      "words-launchd-late": "der Auftrag startete nicht innerhalb von {milliseconds} ms",
++      "words-probe-failed": "die Zugriffsprüfung des Starters schlug fehl: {reason}",
++      "words-loss-none": "der Dienst hat keinen Beendigungseintrag hinterlassen",
++      "words-loss-exited": "der Dienst wurde beendet: {reason}{code}{signal}{memory}{workers}{error}",
++      "words-loss-code": " (Code {code})",
++      "words-loss-signal": " (Signal {signal})",
++      "words-loss-memory": ", {megabytes} MB im Arbeitsspeicher",
++      "words-loss-workers": ", Slice-Worker hielten {megabytes} MB",
++      "words-loss-starting": "der Dienst startet noch unter launchd",
++      "words-loss-unplaced": "der Dienst endete ohne Beendigungseintrag (er lag in keiner cgroup: er scheiterte, bevor er einen schreiben konnte, etwa beim Zulassen seiner Quellen, oder er wurde von außen beendet; sein Protokoll sagt, was zutrifft)",
++      "words-loss-oom": "der Dienst wurde ohne Beendigungseintrag abgebrochen: seine cgroup verzeichnet {count} Abbrüche wegen Speichermangel (Speichergrenze {megabytes} MB)",
++      "words-loss-gone": "der Dienst wurde ohne Beendigungseintrag abgebrochen (seine cgroup besteht nicht mehr)",
++      "words-loss-killed": "der Dienst wurde ohne Beendigungseintrag abgebrochen (kein Abbruch wegen Speichermangel in seiner cgroup: ein Abbruch von außen oder ein Absturz)",
++      "words-loss-running": "der Dienst ist noch als laufend verzeichnet",
+       "host-started": "Der Repo-Graphdienst läuft (pid {pid}, {workspaces} {workspaces|Arbeitsbereich|Arbeitsbereiche}, {megabytes} MB).",
+       "host-down": "Auf diesem Rechner läuft kein Repo-Graphdienst.",
+       "host-other": "Ein weiterer Repo-Graphdienst dieses Arbeitsbereichs läuft: pid {pid}, Implementierung {code}, {state}.",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧾️exit-log/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧾️exit-log/🟨️.d.mts
+index b6ddc8279cb5e723099eab676e4ca13bb5e9680a..cbbe0f4a51a8eecd874e87dee75aed2f55ce64d3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧾️exit-log/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧾️exit-log/🟨️.d.mts
+@@ -32,7 +32,7 @@ export function explainServiceLossV1(directory: any, { alive, events, now, start
+     events?: typeof readCgroupEventsV1;
+     now?: number;
+     starting?: number;
+-}): string;
++}): Readonly<Record<"en" | "de", string>>;
+ /** 🤝️ The service of `tag` that an earlier client started and that is still starting: the last start row of this tag whose process lives, is younger than `maximumAge` and has no exit row after it. A client that gave up waiting (its ceiling) leaves that service running, so the next client waits for it instead of starting a second service that competes for the same locks and restarts the cold start.
+  * @see ../🚪️client/🛰️plan/🟨️.mjs `connectHostV1`, ../🧪️tests/🧾️exit-log/🟦️.ts */
+ export function startingServiceV1(directory: any, tag: any, { alive, now, maximumAge }: {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧾️exit-log/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧾️exit-log/🟨️.mjs
+index eed3ca532755114ac2833b1a7d9147fc136953ad..216d27d30d3059bc90228c10e3598416a2caa62c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧾️exit-log/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧾️exit-log/🟨️.mjs
+@@ -1,6 +1,7 @@
+ import {processPidExistsV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs";
+ import{appendFileSync,mkdirSync,readFileSync,renameSync,statSync,writeFileSync}from"node:fs";
+ import{join}from"node:path";
++import{renderBothV1}from"../📨️protocol/🎚️policy/🟨️.mjs";
+ 
+ const FILE="exit.log",MAXIMUM_BYTES=16384,MAXIMUM_ROWS=32,MEMORY_EVENTS="memory.events",STARTING_MILLISECONDS=120000;
+ 
+@@ -50,22 +51,22 @@ export function readCgroupEventsV1(path,read=file=>readFileSync(file,"utf8")){
+  try{return Object.fromEntries(read(join(path,MEMORY_EVENTS)).split("\n").filter(Boolean).map(line=>{const[name,value]=line.split(" ");return[name,Number(value)];}));}catch{return undefined;}
+ }
+ 
+-/** 🔎️ Names why the service behind `directory` is gone: the reason its last exit row gives; a launchd start that names no process yet is still starting within `starting` milliseconds, else (its last row is a start whose process is gone) a kill without a trace with the cgroup's `oom_kill` count; otherwise nothing is known. */
++/** 🔎️ Names in every language (`{en,de}`) why the service behind `directory` is gone: the reason its last exit row gives; a launchd start that names no process yet is still starting within `starting` milliseconds, else (its last row is a start whose process is gone) a kill without a trace with the cgroup's `oom_kill` count; otherwise nothing is known. */
+ export function explainServiceLossV1(directory,{alive=pid=>processPidExistsV1(pid),events=readCgroupEventsV1,now=Date.now(),starting=STARTING_MILLISECONDS}={}){
+  const rows=readServiceExitRowsV1(directory),last=rows.at(-1);
+- if(!last)return"the service left no exit record";
++ if(!last)return renderBothV1("words-loss-none");
+  if(last.event==="exit"){
+-  const held=Array.isArray(last.workers)&&last.workers.length?last.workers.reduce((sum,row)=>sum+row.heapMb+row.extraMb,0):undefined,memory=(last.rssMegabytes===undefined?"":", "+last.rssMegabytes+" MB resident")+(held===undefined?"":", slice workers held "+Math.round(held)+" MB");
+-  return"the service exited: "+last.reason+(last.code===undefined?"":" (code "+last.code+")")+(last.signal?" (signal "+last.signal+")":"")+memory+(last.error?": "+String(last.error).split("\n")[0]:"");
++  const held=Array.isArray(last.workers)&&last.workers.length?last.workers.reduce((sum,row)=>sum+row.heapMb+row.extraMb,0):undefined,part=(given,key,fields)=>given?renderBothV1(key,fields):"";
++  return renderBothV1("words-loss-exited",{reason:last.reason,code:part(last.code!==undefined,"words-loss-code",{code:last.code}),signal:part(last.signal,"words-loss-signal",{signal:last.signal}),memory:part(last.rssMegabytes!==undefined,"words-loss-memory",{megabytes:last.rssMegabytes}),workers:part(held!==undefined,"words-loss-workers",{megabytes:Math.round(held)}),error:last.error?": "+String(last.error).split("\n")[0]:""});
+  }
+- if(last.event==="start"&&typeof last.pid!=="number"&&last.via==="launchd"&&now-last.at<starting)return"the service is still starting under launchd";
++ if(last.event==="start"&&typeof last.pid!=="number"&&last.via==="launchd"&&now-last.at<starting)return renderBothV1("words-loss-starting");
+  if(last.event==="start"&&(typeof last.pid!=="number"||!alive(last.pid))){
+   const cgroup=last.cgroup??rows.findLast(row=>row.event==="start"&&row.cgroup!==undefined)?.cgroup;
+-  if(cgroup===undefined)return"the service ended without an exit record (it was not placed in a cgroup: it failed before it could write one, e.g. while admitting its sources, or it was ended from outside; its log says which)";
++  if(cgroup===undefined)return renderBothV1("words-loss-unplaced");
+   const counters=events(cgroup),oom=counters?.oom_kill;
+-  return"the service was killed without an exit record"+(oom>0?": its cgroup recorded "+oom+" oom kills (memory limit "+(rows.findLast(row=>row.limitMegabytes!==undefined)?.limitMegabytes??"?")+" MB)":counters===undefined?" (its cgroup is gone)":" (no oom kill in its cgroup: an external kill or a crash)");
++  return oom>0?renderBothV1("words-loss-oom",{count:oom,megabytes:rows.findLast(row=>row.limitMegabytes!==undefined)?.limitMegabytes??"?"}):counters===undefined?renderBothV1("words-loss-gone"):renderBothV1("words-loss-killed");
+  }
+- return"the service is still recorded as running";
++ return renderBothV1("words-loss-running");
+ }
+ 
+ /** 🤝️ The service of `tag` that an earlier client started and that is still starting: the last start row of this tag whose process lives, is younger than `maximumAge` and has no exit row after it. A client that gave up waiting (its ceiling) leaves that service running, so the next client waits for it instead of starting a second service that competes for the same locks and restarts the cold start.

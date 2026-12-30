@@ -1,0 +1,17 @@
+[
+  {
+    "exit": "cache",
+    "first": "same",
+    "saveBeforeReload": 1
+  },
+  {
+    "exit": "download",
+    "first": "different",
+    "saveBeforeReload": 1
+  },
+  {
+    "exit": "registration",
+    "first": "same",
+    "saveBeforeReload": 1
+  }
+]

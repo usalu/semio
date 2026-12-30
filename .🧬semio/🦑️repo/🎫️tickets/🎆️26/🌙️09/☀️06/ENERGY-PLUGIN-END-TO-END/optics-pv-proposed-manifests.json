@@ -1,0 +1,88 @@
+{
+  "mutations": [
+    {
+      "id": "change-pv-system-temperature-coefficient",
+      "capability": "energy-model-1-mutate",
+      "payloadSchema": "🧬️.schema.json",
+      "outcomes": [
+        "applied",
+        "no-op",
+        "rejected"
+      ],
+      "productionDispatch": {
+        "operation": "change-pv-system-temperature-coefficient",
+        "bridgeVersion": 1,
+        "variant": "ChangePvSystemTemperatureCoefficient"
+      },
+      "oracleRequirements": [
+        {
+          "capability": "energy-model-1-mutate",
+          "qualifyingKind": "verified-native-second-implementation"
+        }
+      ]
+    },
+    {
+      "id": "change-pv-system-faiman-heat-loss-constant",
+      "capability": "energy-model-1-mutate",
+      "payloadSchema": "🧬️.schema.json",
+      "outcomes": [
+        "applied",
+        "no-op",
+        "rejected"
+      ],
+      "productionDispatch": {
+        "operation": "change-pv-system-faiman-heat-loss-constant",
+        "bridgeVersion": 1,
+        "variant": "ChangePvSystemFaimanHeatLossConstant"
+      },
+      "oracleRequirements": [
+        {
+          "capability": "energy-model-1-mutate",
+          "qualifyingKind": "verified-native-second-implementation"
+        }
+      ]
+    },
+    {
+      "id": "change-pv-system-faiman-heat-loss-wind",
+      "capability": "energy-model-1-mutate",
+      "payloadSchema": "🧬️.schema.json",
+      "outcomes": [
+        "applied",
+        "no-op",
+        "rejected"
+      ],
+      "productionDispatch": {
+        "operation": "change-pv-system-faiman-heat-loss-wind",
+        "bridgeVersion": 1,
+        "variant": "ChangePvSystemFaimanHeatLossWind"
+      },
+      "oracleRequirements": [
+        {
+          "capability": "energy-model-1-mutate",
+          "qualifyingKind": "verified-native-second-implementation"
+        }
+      ]
+    },
+    {
+      "id": "change-pv-system-mounting",
+      "capability": "energy-model-1-mutate",
+      "payloadSchema": "🧬️.schema.json",
+      "outcomes": [
+        "applied",
+        "no-op",
+        "rejected"
+      ],
+      "productionDispatch": {
+        "operation": "change-pv-system-mounting",
+        "bridgeVersion": 1,
+        "variant": "ChangePvSystemMounting"
+      },
+      "oracleRequirements": [
+        {
+          "capability": "energy-model-1-mutate",
+          "qualifyingKind": "verified-native-second-implementation"
+        }
+      ]
+    }
+  ]
+}

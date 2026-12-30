@@ -1,0 +1,5 @@
+# Rebirth empty-directory port
+
+Managed attempt 20261228T171850731Z-74213-eflnej failed because the real `createDarwinCompilerChildRebirthPortsV1` lacks `cleanupEmpty`, while the sequence invokes it for unknown child contents. Existing `♻️retire/🔄️rebirth/🧹️empty.ts` owns `removeUnknownEmptyDirectoriesV1(root, known, guard)`: it traverses unknown top-level ordinary directories, ignores symlinks/nonempty entries, and calls the supplied guard before each empty rmdir. The sequence calls the port while holding its exclusive child gate, after room check, then recensuses before retirement. The caller must pass actual guard/lease custody and ensure traversal cannot cross another mounted device; the helper itself checks no device boundary.
+
+Read-only top-level census 20261228T172109526Z-79626-vccl5j found one unknown entry, `unit-entries-aside`, an ordinary directory with two immediate children. This does not establish those children are empty, owned or reclaimable. No image, content or holder was changed.

@@ -1,0 +1,33 @@
+/** 🌐️ Bundles the sourcing site from the private build tree S26 with plain Vite and publishes it into a folder, without disk images. usage (cwd S26): bun s26-site.ts <output folder> */
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+
+const tree = "/Users/ueli/t/s26", out = process.argv[2]!;
+const os = join(tree, "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev"), site = join(tree, "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🌐️site");
+const catalog = join(tree, ".cache/b/p/m/browser/release/sessions/sourcing");
+const { publishStaticSiteV1, staticSiteMetadataV1, STATIC_SITE_IMAGE } = await import(join(site, "📦️publication/🟦️.ts"));
+const { staticSiteBrowserEnvironmentV1 } = await import(join(site, "🌐️browser-environment/🟦️.ts"));
+const bundle = join(tree, "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization"), modules = join(tree, ".cache/b/p/m/browser/release/modules");
+const { shardWorkerSource } = await import(join(bundle, "🧵️shard-worker-source/🟦️.ts"));
+const { ensurePreview2ShimVendorAt } = await import(join(bundle, "🩹️preview2-shim-patches/🟦️.ts"));
+writeFileSync(join(modules, "🧵️shard/🟨️shard-worker.js"), shardWorkerSource());
+const vendor = join(modules, "🪞️vendor/🤝️bytecode-alliance/🪟️preview2-shim");
+rmSync(vendor, { recursive: true, force: true });
+ensurePreview2ShimVendorAt(vendor, tree);
+writeFileSync(join(vendor, ".semio-artifact.json"), JSON.stringify({ version: 1, owner: "browser-support:preview2", files: readdirSync(vendor).filter(name => name.endsWith(".js")).sort() }));
+const metadata = staticSiteMetadataV1(JSON.parse(readFileSync(join(tree, "✏️s/🧑‍💻dev/🌐️sites/🔣️.json"), "utf8")), "sourcing");
+const playground = JSON.parse(readFileSync(join(catalog, "🎠️playgrounds.json"), "utf8")).find((row: { variant: string }) => row.variant === "sourcing");
+const flow = playground.engines.some((engine: string) => engine.includes("🌊️flow"));
+const cli = join(dirname(createRequire(join(tree, "package.json")).resolve("vite/package.json")), "bin/vite.js");
+const dist = await mkdtemp(join(process.env.SITE_WORK ?? tmpdir(), "sourcing-dist-"));
+const environment = { ...process.env, SEMIO_BUILD_MODE: "release", SEMIO_PLUGIN: "sourcing", SEMIO_RENDERER: "react", SEMIO_PLUGIN_CATALOG: catalog, SEMIO_LANGUAGE: "en", SEMIO_NATIVE_STORAGE_BACKEND: "directory-partition", SEMIO_VITE_CACHE_DIRECTORY: join(tree, ".cache/b/p/m/vite/release/s26/cache"), ...staticSiteBrowserEnvironmentV1(metadata, flow, playground.examples?.[0]) };
+const config = join(tree, "✏️s/🧑‍💻dev/🎭️variants/🪵️sourcing/🏗️builder/🌐️vite/🟦️.ts");
+const child = Bun.spawn([process.execPath, cli, "build", "--mode", "release", "--minify", "esbuild", "--config", config, "--configLoader", "native", "--outDir", dist, "--emptyOutDir"], { cwd: os, env: environment, stdout: "inherit", stderr: "inherit" });
+if (await child.exited) process.exit(child.exitCode ?? 1);
+const supplements = new Map<string, Uint8Array>();
+if (metadata.image && existsSync(join(tree, metadata.image.source))) supplements.set(STATIC_SITE_IMAGE, await readFile(join(tree, metadata.image.source)));
+const manifest = await publishStaticSiteV1(dist, out, { metadata, bootPlugin: playground.pluginId, supplements });
+console.log(`site ${manifest.site}: ${manifest.files.length} files, ${manifest.bytes} bytes in ${out}; bundle ${dist}`);

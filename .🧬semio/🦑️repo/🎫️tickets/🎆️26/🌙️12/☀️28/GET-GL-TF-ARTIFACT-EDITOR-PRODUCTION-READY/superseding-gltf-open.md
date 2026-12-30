@@ -1,0 +1,11 @@
+# Superseding a glTF Open
+
+A normal glTF Open and a dropped set use the editor's `gltfImportFiles` command with `fileDropSet` and `fileDropSetDocuments`. These go through the bounded file request handler. The separate `fileAccept` natural-source sender requires a different manifest declaration.
+
+An Open reserves the loaded plug-in instance before showing the chooser. A later Open or document drop for that instance retires the previous chooser or read and clears its transient progress. Add and image requests remain independent. A local file-set lane keeps each dispatch stream together, and typed cancellation uses the still-mounted owner when a retired Open receives its operation identity after dispatch. The browser actor already serializes file streams and now receives the same retirement signal and targets the admitted operation ID and generation for cancellation. Local settlement retains the operation wait until completion or the existing cancellation grace expires.
+
+Vitest reproduced the stalled older read and the missed cancellation of a locally dispatched operation that was admitted after retirement. The completed tests cover chooser to drop, an intervening Add, cancellation at late local admission, and exact cancellation and terminal ordering through the browser actor. All 52 import, 22 folder listener and 16 mounted intake tests passed. The [Chromium reader and picker check](pages-cancel-reader-check.ts) opened real browser file inputs, verified that the retired chooser returned an empty selection and removed handlers, and picked the next GLB. The same check verified cancellation during a held 256 KiB browser read and exact recovery of the next GLB.
+
+The mounted fixtures exercise host dispatch with modeled operation receipts. The canonical native run and source-matched packed Pages smoke are still required to exercise the shipped guest's behavior when an import is already inside its native codec. The Pages checkout has no staged build.
+
+A follow-up matches the chooser to the same manifest-declared total size used on drop. The browser refuses an oversized set before reading any document or sidecar. The boundary fixture covers equality and one byte over. The 54 import, 22 folder listener, 16 mounted intake and 25 direct drop-port tests passed.

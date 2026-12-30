@@ -1,0 +1,100 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🟦️.ts
+@@ -38,6 +38,11 @@
+ /** 🩹️ The `components describe` selection of a readmission inside a running command: the named components, built from a captured snapshot so that neither the descriptor emitter nor a component reads the live tree while it compiles.
+  * @see ./🧪️tests/🪢️run-step/🟦️.ts */
+ export function readmissionDescribeSegmentsV1(pluginIds:readonly string[]):readonly string[]{return Object.freeze([...pluginIds,"--snapshot-sources"]);}
++/** 🪞️ Whether `components describe` prepares the live Cargo owners before it builds. A build from a given snapshot root, or from the snapshot the run owns, does not: the capture settled its locks, preparation would read a tree that other machines write meanwhile, and its lock refresh may not write into the sealed copy.
++ * @see ./🧪️tests/🪞️describe-preparation/🟦️.ts */
++export function describePreparesLiveV1(snapshotSources:true|string|undefined,ownedSnapshot:string|undefined):boolean{
++ return typeof snapshotSources!=="string"&&!(snapshotSources===true&&ownedSnapshot!==undefined&&ownedSnapshot!=="");
++}
+ /** 🧾️ The one line a finished `components describe` prints. */
+ export function componentsDescribeSummaryV1(described:number,profile:string,report:string):string{return `components describe: ${described} component(s) described from ${profile} bytes; report ${report}`;}
+ /** 🧾️ The one line a finished `components iterate` prints. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts
+@@ -9,7 +9,7 @@
+ import {requireOwnedPlaygroundSourceCutRequestV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+ import {requirePreparedComponentFactoryRostersV1,requirePreparedPrototypeComponentV1,type PreparedComponentCutV1} from "./📸️plan/✅️held/🟦️.ts";
+ import {componentSnapshotPlanV1} from "./📸️plan/🟦️.ts";
+-import {componentClosurePlanSourceV1,componentClosureRunV1,componentClosureStartV1,componentSnapshotLockScopeV1,componentsDescribePlanV1,componentsDescribeSummaryV1} from "./📸️plan/🧭️closure/🟦️.ts";
++import {describePreparesLiveV1,componentClosurePlanSourceV1,componentClosureRunV1,componentClosureStartV1,componentSnapshotLockScopeV1,componentsDescribePlanV1,componentsDescribeSummaryV1} from "./📸️plan/🧭️closure/🟦️.ts";
+ import {runSourceComponentPlanV1} from "./📸️plan/🎯️run-source.ts";
+ import {requireComponentSourceV1,requireComponentSourcePlanV1} from "./📸️plan/🧭️authority/🟦️.ts";
+ import {requireRetainedComponentFactoryClaimV1,requireRetainedComponentFactoryClaimRostersV1,requireMatchingRetainedFactoryDescriptorV1,type RetainedComponentClaimV1,type RetainedComponentFactoryClaimV1} from "./📸️plan/🔏️retained/🟦️.ts";
+@@ -496,7 +496,7 @@
+   const environment=buildModeEnvironment(mode);
+   const outcome=await runComponentDescribeV1({version:1,facet},{
+     support:async()=>{const {SupportScript}=await import("../../🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts");await new SupportScript(join(repoRoot,"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🟦️typescript"),repoRoot,invocation).run([]);},
+-    prepare:()=>prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control),
++    prepare:async()=>{if(describePreparesLiveV1(snapshotSources,process.env.SEMIO_OWNED_SOURCE_SNAPSHOT))await prepareComponentOwnersV1(repoRoot,plan,invocation,environment,control);},
+     build:()=>runRepositoryComponentDriverV1(repoRoot,mode,plan,{invocation,facet,describeMode:"write",network,control,environment,generation:"warm",...(snapshotLockScoped&&selected?{snapshotSettle:componentSnapshotLockSettlementV1(repoRoot,selected,mode,plan)}:{}),...(emitterPin===undefined?{}:{emitterPin}),...(minimumLaneFreeBytes===undefined?{}:{minimumLaneFreeBytes}),...(snapshotSources===undefined?{}:{snapshotSources})}),
+   });
+   console.log(componentsDescribeSummaryV1(outcome.staged.length,profile,outcome.report));
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🧪️tests/🪞️describe-preparation/🔣️.json
+@@ -0,0 +1,35 @@
++{
++ "version": 1,
++ "cases": [
++  {
++   "id": "no-snapshot",
++   "snapshotSources": null,
++   "owned": null,
++   "prepares": true
++  },
++  {
++   "id": "capture-requested",
++   "snapshotSources": true,
++   "owned": null,
++   "prepares": true
++  },
++  {
++   "id": "given-root",
++   "snapshotSources": "/h/.l/3f08/c/0123456789ab",
++   "owned": null,
++   "prepares": false
++  },
++  {
++   "id": "capture-requested-while-owning",
++   "snapshotSources": true,
++   "owned": "/h/.l/3f08/c/0123456789ab",
++   "prepares": false
++  },
++  {
++   "id": "owning-without-request",
++   "snapshotSources": null,
++   "owned": "/h/.l/3f08/c/0123456789ab",
++   "prepares": true
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🧪️tests/🪞️describe-preparation/🐍️.py
+@@ -0,0 +1,7 @@
++# 🔮️ Independent reading of the rule: a build prepares the live owners exactly when it may still compile the live tree or capture it.
++import json, pathlib, sys
++
++for case in json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))["cases"]:
++    source, owned = case["snapshotSources"], case["owned"]
++    frozen = isinstance(source, str) or (source is True and bool(owned))
++    assert (not frozen) == case["prepares"], case["id"]
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🧭️closure/🧪️tests/🪞️describe-preparation/🟦️.ts
+@@ -0,0 +1,15 @@
++/** 🪞️ `components describe` prepares no live owner when it builds from a snapshot.
++ * @see ./🔣️.json
++ * @see ./🐍️.py */
++import { spawnSync } from "node:child_process";
++import { join } from "node:path";
++import { expect, test } from "bun:test";
++import { describePreparesLiveV1 } from "../../🟦️.ts";
++import fixture from "./🔣️.json" with { type: "json" };
++
++test("describe prepares live owners only while it can still read the live tree", () => {
++  for (const row of fixture.cases) expect(describePreparesLiveV1((row.snapshotSources ?? undefined) as true | string | undefined, row.owned ?? undefined), row.id).toBe(row.prepares);
++  const oracle = spawnSync(Bun.which("python3") ?? "python", ["-I", join(import.meta.dir, "🐍️.py"), join(import.meta.dir, "🔣️.json")], { encoding: "utf8" });
++  expect(oracle.stderr).toBe("");
++  expect(oracle.status).toBe(0);
++});

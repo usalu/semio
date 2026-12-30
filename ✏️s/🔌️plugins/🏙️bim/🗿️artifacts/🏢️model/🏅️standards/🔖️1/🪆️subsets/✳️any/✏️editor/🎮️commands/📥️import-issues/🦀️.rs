@@ -99,14 +99,14 @@ impl IssueStream {
         let imported = issues_of(document, &*self.resolve);
         let mut mutations = Vec::new();
         for (id, issue) in imported.issues.iter() {
-            if !self.known.contains_key(id.as_str()) {
+            if !self.known.contains_key(&guid_of(id)) {
                 mutations.push(ModelMutation::CreateIssue(semio_s_artifact_bim_model_mut_any_152::standards::v1::subsets::any::schema::mutations::create_issue::CreateIssue { id: id.clone(), issue: issue.clone() }));
             }
         }
         for (id, comment) in imported.comments.iter() {
-            if !self.said.contains(id.as_str()) {
+            if !self.said.contains(&guid_of(id)) {
                 let mut taken = comment.clone();
-                if let Some(issue) = self.known.get(&taken.issue) {
+                if let Some(issue) = self.known.get(&guid_of(&taken.issue)) {
                     taken.issue.clone_from(issue);
                 }
                 mutations.push(ModelMutation::CreateIssueComment(CreateIssueComment { id: id.clone(), issue_comment: taken }));
@@ -124,7 +124,7 @@ impl IssueStream {
         let missing: BTreeSet<&str> = document
             .topics
             .iter()
-            .filter(|topic| !self.known.contains_key(topic.guid.as_str()))
+            .filter(|topic| !self.known.contains_key(&guid_of(&topic.guid)))
             .flat_map(|topic| &topic.viewpoints)
             .flat_map(|viewpoint| viewpoint.selection.iter().chain(viewpoint.exceptions.iter().filter(move |_| !viewpoint.default_visibility)))
             .filter(|guid| (self.resolve)(guid.as_str()).is_none())

@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "state",
+    "group",
+    "authority",
+    "role",
+    "authorityKey",
+    "checkpointSha256"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "state": {
+      "const": "accepted"
+    },
+    "group": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authority": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "const": "admin"
+    },
+    "authorityKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$"
+    },
+    "checkpointSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

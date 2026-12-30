@@ -1,0 +1,11 @@
+[
+  {"name":"after custody","faults":["backup"],"foreign":"none","expected":"restored"},
+  {"name":"after digest","faults":["after-digest"],"foreign":"none","expected":"restored"},
+  {"name":"after gate","faults":["after-gate"],"foreign":"none","expected":"restored"},
+  {"name":"after executable","faults":["after-target"],"foreign":"none","expected":"restored"},
+  {"name":"before commit","faults":["before-commit"],"foreign":"none","expected":"restored"},
+  {"name":"failed rollback","faults":["after-gate","rollback"],"foreign":"none","expected":"held"},
+  {"name":"simulated crash","faults":["crash:after-target"],"foreign":"none","expected":"held"},
+  {"name":"foreign executable","faults":["after-target"],"foreign":"target","expected":"held"},
+  {"name":"foreign gate","faults":["after-gate"],"foreign":"gate","expected":"held"}
+]

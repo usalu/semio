@@ -1,0 +1,50 @@
+{
+  "paths": [
+    { "template": "products[].authorityMin", "member": null, "hintEn": "the data sheet", "hintDe": "das Datenblatt" },
+    { "template": "curves[].points", "member": "y", "hintEn": "the test report", "hintDe": "der Prüfbericht" }
+  ],
+  "statements": [
+    { "path": "curves[id=kvs].points", "reason": "Report 12" },
+    { "path": "products[id=b].authorityMin", "reason": "Data sheet 3" }
+  ],
+  "cases": [
+    { "id": "no-check", "check": null, "concerns": "", "expected": [] },
+    {
+      "id": "an-open-entry-is-offered",
+      "check": { "open": true, "subject": "products[id=a]", "remedies": [["products[id=a].authorityMin", "Minimum authority", "Kleinste Ventilautorität"]] },
+      "concerns": "",
+      "expected": [{ "entry": "products[id=a].authorityMin", "reason": "", "en": "Minimum authority is 0. If that is meant, enter the reason: the data sheet.", "de": "Kleinste Ventilautorität ist 0. Ist das gemeint, die Begründung eintragen: das Datenblatt." }]
+    },
+    {
+      "id": "a-failed-check-offers-no-statement",
+      "check": { "open": false, "subject": "products[id=a]", "remedies": [["products[id=a].authorityMin", "Minimum authority", "Kleinste Ventilautorität"]] },
+      "concerns": "",
+      "expected": []
+    },
+    {
+      "id": "two-points-of-one-curve-are-one-statement",
+      "check": { "open": true, "subject": "products[id=a]", "remedies": [["curves[id=head].points[1].y", "Point 2 y", "Punkt 2 y"], ["curves[id=head].points[2].y", "Point 3 y", "Punkt 3 y"], ["curves[id=head].points[2].x", "Point 3 x", "Punkt 3 x"]] },
+      "concerns": "",
+      "expected": [{ "entry": "curves[id=head].points", "reason": "", "en": "Point 2 y is 0. If that is meant, enter the reason: the test report.", "de": "Punkt 2 y ist 0. Ist das gemeint, die Begründung eintragen: der Prüfbericht." }]
+    },
+    {
+      "id": "a-statement-of-the-same-product-can-be-changed",
+      "check": { "open": false, "subject": "products[id=b]", "remedies": [] },
+      "concerns": "products[id=b]",
+      "expected": [{ "entry": "products[id=b].authorityMin", "reason": "Data sheet 3", "en": "Stated as meant to be 0: products[id=b].authorityMin.", "de": "Als gemeinte 0 bestätigt: products[id=b].authorityMin." }]
+    },
+    {
+      "id": "a-contradicted-statement-is-offered-by-its-own-row",
+      "check": { "open": false, "subject": "curves[id=kvs].points", "remedies": [["curves[id=kvs].points", "Stated 0", "Bestätigte 0"]] },
+      "concerns": "",
+      "expected": [{ "entry": "curves[id=kvs].points", "reason": "Report 12", "en": "Stated as meant to be 0: curves[id=kvs].points.", "de": "Als gemeinte 0 bestätigt: curves[id=kvs].points." }]
+    }
+  ],
+  "written": [
+    { "path": "products[id=a].authorityMin.statedZero", "text": "Data sheet, page 3", "value": "Data sheet, page 3" },
+    { "path": "products[id=a].authorityMin.statedZero", "text": "\"Data sheet, page 3\"", "value": "Data sheet, page 3" },
+    { "path": "products[id=a].authorityMin.statedZero", "text": "2026", "value": "2026" },
+    { "path": "products[id=a].authorityMin.statedZero", "text": "", "value": "" },
+    { "path": "products[id=a].authorityMin.statedZero", "text": "null", "value": null }
+  ]
+}

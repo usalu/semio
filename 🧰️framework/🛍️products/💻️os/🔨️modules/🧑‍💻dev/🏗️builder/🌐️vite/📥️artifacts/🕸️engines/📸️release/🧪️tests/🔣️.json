@@ -1,0 +1,1 @@
+{"ids":["surface","editor","graph"],"cases":[{"order":[0,1,2],"accept":true},{"order":[2,0,1],"accept":true},{"order":[0,1],"accept":false},{"order":[0,1,1],"accept":false},{"order":[0,1,2,2],"accept":false}]}

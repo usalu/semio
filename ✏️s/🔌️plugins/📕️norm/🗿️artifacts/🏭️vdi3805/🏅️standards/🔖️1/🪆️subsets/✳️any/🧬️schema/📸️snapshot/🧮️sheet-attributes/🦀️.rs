@@ -234,6 +234,17 @@ pub enum SheetAttributes {
 }
 
 impl SheetAttributes {
+    /// 🏷️ The word the document stores for the kind.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::ValveHeating(_) => "valveHeating",
+            Self::Radiator(_) => "radiator",
+            Self::PumpHeating(_) => "pumpHeating",
+            Self::HeatGenerator(_) => "heatGenerator",
+            Self::Generic(_) => "generic",
+        }
+    }
+
     pub fn dn(&self) -> Option<u16> {
         match self {
             Self::ValveHeating(a) => Some(a.dn),

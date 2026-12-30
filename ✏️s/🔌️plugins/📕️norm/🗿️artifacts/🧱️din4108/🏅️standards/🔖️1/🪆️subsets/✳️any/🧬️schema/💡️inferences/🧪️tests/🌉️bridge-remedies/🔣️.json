@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "id": "one-bridge-carries-the-loss", "bridges": [["eaves", 4, 250], ["reveal", 0.05, 24]], "reduce": { "din4108-6.u-prime.wall-north": "eaves", "din4108-bb2.delta-u": "eaves" } },
+    { "id": "a-long-bridge-loses-more-than-one-with-a-greater-psi", "bridges": [["corner", 2, 1], ["eaves", 1, 1000]], "reduce": { "din4108-6.u-prime.wall-north": "eaves", "din4108-bb2.delta-u": "eaves" } },
+    { "id": "two-bridges-are-each-too-much", "bridges": [["eaves", 4, 250], ["plinth", 4, 250]], "reduce": { "din4108-6.u-prime.wall-north": null, "din4108-bb2.delta-u": null } },
+    { "id": "the-element-exceeds-without-any-bridge", "insulationM": 0.001, "bridges": [["eaves", 4, 250]], "reduce": { "din4108-6.u-prime.wall-north": null, "din4108-bb2.delta-u": "eaves" } }
+  ]
+}

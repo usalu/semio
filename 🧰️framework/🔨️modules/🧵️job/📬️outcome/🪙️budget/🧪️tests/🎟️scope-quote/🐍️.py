@@ -14,3 +14,10 @@ assert physical==(law["expectedCapacity"],law["expectedRelease"])
 
 fundable=sqlite3.connect(":memory:").execute("select ? - ? + ? - ?",(law["wholeFreshItems"],law["wholeSetupItems"],law["wholeHeldItems"],law["wholeControlItems"])).fetchone()[0]
 assert fundable==law["wholeFundableItems"]<law["wholeFreshItems"]
+
+resident = law["residentStock"]
+body = sqlite3.connect(":memory:").execute(
+    "select ? - (2 + 2), ? - (? + ?), ?, ?",
+    (resident["items"], resident["work"], resident["placementWork"], law["controlWork"], resident["capacity"], resident["release"]),
+).fetchone()
+assert body == (resident["bodyItems"], resident["bodyWork"], resident["capacity"], resident["release"])

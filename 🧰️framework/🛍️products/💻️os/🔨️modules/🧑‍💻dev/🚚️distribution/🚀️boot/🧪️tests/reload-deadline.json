@@ -1,0 +1,21 @@
+{
+  "deadline": 30000,
+  "requests": 3,
+  "busy": "savingBeforeReload",
+  "timedOut": "saveCheckTimedOut",
+  "retry": "reload",
+  "languages": [
+    {
+      "locale": "en",
+      "reload": "Reload to update",
+      "saving": "Saving before reloading",
+      "timedOut": "Saving could not be confirmed. Try reloading again when your drawing is saved."
+    },
+    {
+      "locale": "de",
+      "reload": "Zum Aktualisieren neu laden",
+      "saving": "Wird vor dem Neuladen gespeichert",
+      "timedOut": "Das Speichern konnte nicht bestätigt werden. Versuche es erneut, sobald deine Zeichnung gespeichert ist."
+    }
+  ]
+}

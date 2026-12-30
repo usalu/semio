@@ -250,7 +250,7 @@ impl Puzzle3dMutationPreparation{
         let kind=self.plan.current().ok_or_else(invalid)?;
         self.lscan=0;
         if kind==messages::ROW{self.dk=self.row_msg(sp)?.srcs.len() as u8;self.decision_phase=10}
-        else{self.dk=match kind{messages::DUPLICATE|messages::UNKNOWN=>1,messages::CASCADE=>2,_=>0};self.list=Some(RetainedDiagnosticList::new(self.list_len(sp,kind,m)?));self.decision_phase=14}
+        else{self.dk=match kind{messages::DUPLICATE|messages::UNKNOWN=>1,messages::CASCADE=>2,_=>0};let list=RetainedDiagnosticList::new(self.list_len(sp,kind,m)?);self.decision_phase=if list.is_done(){15}else{14};self.list=Some(list)}
         Ok(())
     }
     fn end_message(&mut self,sp:&Spec,m:&Puzzle3dMutation)->Result<bool,ValueError>{
@@ -273,9 +273,10 @@ impl Puzzle3dMutationPreparation{
     }
     fn list_spec(&self,sp:&Spec,kind:u8,m:&Puzzle3dMutation)->Result<(RetainedDiagnosticSpec,usize),ValueError>{
         let nt=(Self::leaf(sp)?.targets)(m).len();
+        let total=nt.max(self.list_len(sp,kind,m)?);
         Ok(match kind{
-            messages::NOT_FINITE=>(Self::leaf(sp)?.bad,0),messages::EMPTY=>(messages::EMPTY_SPEC,0),messages::DUPLICATE=>(messages::DUPLICATE_SPEC,0),messages::UNKNOWN=>(texts::UNKNOWN_SPEC,0),
-            messages::PARTIAL_MISSING=>(messages::PARTIAL_MISSING_SPEC,nt),messages::PARTIAL_LOCKED=>(messages::PARTIAL_LOCKED_SPEC,nt),messages::CASCADE=>(texts::CASCADE_SPEC,0),messages::NO_CHANGE=>(messages::NO_CHANGE_SPEC,0),
+            messages::NOT_FINITE=>(Self::leaf(sp)?.bad,total),messages::EMPTY=>(messages::EMPTY_SPEC,total),messages::DUPLICATE=>(messages::DUPLICATE_SPEC,total),messages::UNKNOWN=>(texts::UNKNOWN_SPEC,total),
+            messages::PARTIAL_MISSING=>(messages::PARTIAL_MISSING_SPEC,total),messages::PARTIAL_LOCKED=>(messages::PARTIAL_LOCKED_SPEC,total),messages::CASCADE=>(texts::CASCADE_SPEC,total),messages::NO_CHANGE=>(messages::NO_CHANGE_SPEC,total),
             _=>return Err(invalid()),
         })
     }

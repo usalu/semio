@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/change-bearing-offset-m/schema.json",
+  "title": "ChangeBearingOffsetM",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newOffsetDisplacementM"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeBearingOffsetM"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Bearing",
+          "de": "Lager"
+        },
+        "description": {
+          "en": "The bearing this mutation addresses, by id.",
+          "de": "Das adressierte Element (Lager), per Kennung."
+        },
+        "ref": {
+          "kind": "bearing"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newOffsetDisplacementM": {
+      "type": "number",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Offset displacement of the bearing (permanent and half the thermal share) (0 = none)",
+          "de": "Vorverschiebung des Lagers (ständiger und halber thermischer Anteil) (0 = keine)"
+        },
+        "group": "value",
+        "order": 20,
+        "widget": "stepper",
+        "step": 0.001,
+        "precision": 3
+      }
+    }
+  }
+}

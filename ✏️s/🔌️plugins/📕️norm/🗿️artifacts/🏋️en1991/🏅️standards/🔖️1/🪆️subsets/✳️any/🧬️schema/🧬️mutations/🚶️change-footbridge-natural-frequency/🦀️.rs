@@ -13,7 +13,7 @@ pub struct ChangeFootbridgeNaturalFrequency {
     pub new_natural_frequency: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFootbridgeNaturalFrequency where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_footbridge_natural_frequency::ChangeFootbridgeNaturalFrequency> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFootbridgeNaturalFrequency where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFootbridgeNaturalFrequency> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "footbridge-natural-frequency",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeFootbridgeNaturalF
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFootbridgeNaturalFrequency where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_footbridge_natural_frequency::ChangeFootbridgeNaturalFrequency> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeFootbridgeNaturalFrequency where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeFootbridgeNaturalFrequency> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_footbridge_natural_frequency::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_footbridge_natural_frequency::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

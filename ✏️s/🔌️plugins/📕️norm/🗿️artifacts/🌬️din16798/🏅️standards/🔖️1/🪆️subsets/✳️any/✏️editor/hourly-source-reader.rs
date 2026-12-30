@@ -6,6 +6,7 @@ use semio_framework_pack_json::{JsonGrammarCursor, JsonMemberPolicy, native_deco
 use semio_framework_value::{DslValue, RetainedCloneProgress, ValueError, ValueRefusalKind};
 use semio_plugin::original_media::{OriginalMediaLoan, RawMediaInput, RawMediaTarget, ORIGINAL_TEXT_DRAFT_ACTION, text_draft_target, text_source_valid};
 use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
+use super::hourly_source_materializer::ParsedHourlySource;
 
 const PREFIX: &str = "zones[id=";
 const SUFFIX: &str = "].hourlyComfort";
@@ -73,13 +74,6 @@ impl ZoneTargetWalk {
         self.next += 1;
         Ok(())
     }
-}
-
-/// 🎯️ The exact signed zone coordinate and the original decoded value for typed receiving.
-#[derive(semio_framework_value::RetireOwned)]
-pub struct ParsedHourlySource {
-    pub zone_index: usize,
-    pub value: DslValue,
 }
 
 /// 📖️ Retains the exact target and its parser across original source turns.
@@ -157,37 +151,6 @@ impl HourlySourceReader {
             }
             Ok(None) => Ok(None),
             Err(error) => Err(ValueError::literal(error.kind(), "DIN hourly source JSON is invalid").into()),
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn original_hourly_target_resolves_only_one_exact_zone() {
-        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/hourly-source-reader.json")).unwrap();
-        let publication = fixture["publicationRevision"].as_u64().unwrap();
-        for row in fixture["cases"].as_array().unwrap() {
-            let hex = row["sha256"].as_str().unwrap();
-            let mut digest = [0; 32];
-            for (index, byte) in digest.iter_mut().enumerate() {
-                *byte = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16).unwrap();
-            }
-            let target = text_draft_target(publication, &digest);
-            let mut walk = ZoneTargetWalk::default();
-            let walked = row["ids"].as_array().unwrap().iter().try_for_each(|id| {
-                let zone = id.as_str().unwrap();
-                let index = walk.next;
-                while walk.next == index {
-                    assert!(walk.cost(zone) <= 4096, "{}", row["name"]);
-                    walk.visit(zone, &target)?;
-                }
-                Ok::<(), ValueError>(())
-            });
-            let actual = walked.ok().and(walk.matched);
-            assert_eq!(actual, row["expected"].as_u64().map(|value| value as usize), "{}", row["name"]);
         }
     }
 }

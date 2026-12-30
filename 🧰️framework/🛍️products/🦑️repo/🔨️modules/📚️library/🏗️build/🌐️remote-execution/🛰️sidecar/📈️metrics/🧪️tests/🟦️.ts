@@ -1,5 +1,5 @@
 import{afterAll,beforeAll,expect,test}from"bun:test";
-import{mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
+import{mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,statSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{join}from"node:path";
 import{readSeriesV1}from"../../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🟦️.ts";
@@ -45,7 +45,7 @@ function fixture(origin:string,publisher:string=origin){
 
 test("the product sources read every counter file and every origin file of the store",async()=>{
  const f=fixture("g1-t");await settled(f.store);const sources=fleetMetricsSourcesV1({root:f.root,environment:f.environment,origin:"g1-t",now:()=>NOW,directory:f.host});
- expect(sources.unitCounters!()).toEqual({localHit:2,remoteHit:1,miss:3,stored:1,skipped:9});
+ expect(sources.unitCounters!()).toEqual({localHit:2,remoteHit:1,miss:3,stored:1,skipped:9,silent:0,unanswered:0});
 
  expect(sources.cacheCounters!()).toEqual({localHit:4,localMiss:1,bytes:12345});
  countEventV1(machinePathV1(f.root,".cache",...NX_CACHE_POLICY_V1.directory),"nxLocalHit");countEventV1(machinePathV1(f.root,".cache",...NX_CACHE_POLICY_V1.directory),"nxExecuted");countEventV1(machinePathV1(f.root,".cache",...NX_CACHE_POLICY_V1.directory),"nxExecuted");
@@ -59,6 +59,18 @@ test("the product sources read every counter file and every origin file of the s
  expect(sources.phase!()).toEqual({done:300,total:600});
  expect(sources.ready!()).toEqual({stageIndex:3,state:"running",attempts:2});
  expect(sources.journal!()).toEqual({events:99,bytes:4096});
+});
+
+test("the grown count files of the content store and of Nx shrink while the source is read, and no count is lost or counted twice",()=>{
+ process.env.SEMIO_MACHINE_STATE_DIRECTORY=scratch("grownstate");
+ const root=scratch("grown"),cas=scratch("growncas"),store=casCounterDirectoryV1(cas),nx=machinePathV1(root,".cache",...NX_CACHE_POLICY_V1.directory),grown=2**20+7;let at=NOW;
+ const files=[[store,"localHit"],[store,"localMiss"],[nx,"nxLocalHit"],[nx,"nxExecuted"],[nx,"nxRemoteHit"]] as const;
+ for(const [directory,event] of files){mkdirSync(directory,{recursive:true});writeFileSync(join(directory,event),"1".repeat(grown));}
+ const bytes=(path:string):number=>statSync(path).isDirectory()?readdirSync(path).reduce((sum,name)=>sum+bytes(join(path,name)),0):statSync(path).size,held=()=>bytes(store)+bytes(nx);
+ const sources=fleetMetricsSourcesV1({root,environment:{SEMIO_CAS_ROOT:cas},origin:"g1-t",now:()=>at,directory:scratch("grownhost")});
+ expect(held()).toBe(5*grown);
+ for(let minute=0;minute<15;minute++){expect(sources.cacheCounters!()).toEqual({localHit:2*grown+minute,localMiss:2*grown});countEventV1(store,"localHit");at+=60_000;}
+ expect(sources.cacheCounters!()).toEqual({localHit:2*grown+15,localMiss:2*grown});expect(held()).toBeLessThan(2000);
 });
 
 test("a remote cache of another machine, stale pool and slice files and a missing store are gaps, never zeros; a store that has counted nothing yet has zero local hits and misses",async()=>{

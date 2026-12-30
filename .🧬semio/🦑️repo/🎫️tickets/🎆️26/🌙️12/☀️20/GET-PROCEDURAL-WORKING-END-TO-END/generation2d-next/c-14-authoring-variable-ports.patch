@@ -1,0 +1,184 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
+@@ -4,7 +4,7 @@
+ //! their inverses. What has a sensible answer is adjusted and reported; the rest is refused.
+ 
+ use semio_framework::kernel::{PastePlacement, CLIPBOARD_TEXT_MAX_BYTES};
+-use semio_framework_artifact_flow_flow::{set_widget_slider_value, widget_id_for, FlowGui, FlowHostSnapshot, FlowNodeGui, NodeChrome, SynapseSpec, Widget, WidgetLayout};
++use semio_framework_artifact_flow_flow::{set_widget_slider_value, variable_io_ports, widget_id_for, FlowGui, FlowHostSnapshot, FlowNodeGui, NodeChrome, SynapseSpec, Widget, WidgetLayout};
+ use semio_framework_diagnostic::notice::{notice_line, ItemNotice, Notice};
+ use semio_framework_tool_machine::{NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
+ use semio_framework_value::{DslValue, ValueError};
+@@ -637,6 +637,7 @@
+             return Ok(());
+         }
+         let mut operator = false;
++        let mut moved_port = None;
+         let set = self.graph.widgets.iter_mut().find(|widget| widget_id_for(widget) == id).is_some_and(|widget| match widget {
+             Widget::InputSlider { .. } if key == "value" => number.is_some_and(|next| matches!(widget, Widget::InputSlider { value, .. } if *value == next) || set_widget_slider_value(widget, next)),
+             Widget::InputSlider { label, min, max, step, .. } => match (key, number, text.as_ref()) {
+@@ -648,11 +649,16 @@
+             },
+             Widget::InputNote { text: held, .. } => text.as_ref().filter(|_| matches!(key, "value" | "text")).map(|next| held.clone_from(next)).is_some(),
+             Widget::InputImage { src, .. } => text.as_ref().filter(|_| matches!(key, "dataUrl" | "src")).map(|next| src.clone_from(next)).is_some(),
+-            Widget::Variable { name, schema, .. } => match (key, text.as_ref()) {
+-                ("name", Some(next)) => { name.clone_from(next); true }
+-                ("schema", Some(next)) => { schema.clone_from(next); true }
+-                _ => false,
+-            },
++            Widget::Variable { name, schema, .. } => {
++                let held = variable_io_ports(name, schema).0[0].id.clone();
++                let set = match (key, text.as_ref()) {
++                    ("name", Some(next)) => { name.clone_from(next); true }
++                    ("schema", Some(next)) => { schema.clone_from(next); true }
++                    _ => false,
++                };
++                moved_port = Some((held, variable_io_ports(name, schema).0[0].id.clone()));
++                set
++            }
+             Widget::Cluster { name, .. } => text.as_ref().filter(|_| key == "name").map(|next| name.clone_from(next)).is_some(),
+             Widget::Neuron { .. } => {
+                 operator = true;
+@@ -660,6 +666,16 @@
+             }
+             _ => false,
+         });
++        if let Some((held, next)) = moved_port {
++            for wire in &mut self.graph.synapses {
++                if wire.from == id && wire.from_port == held {
++                    wire.from_port.clone_from(&next);
++                }
++                if wire.to == id && wire.to_port == held {
++                    wire.to_port.clone_from(&next);
++                }
++            }
++        }
+         let set = match (set && operator, param_patch(key, value)) {
+             (false, _) => set,
+             (true, Err(_)) => false,
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🔬️oracle/🟦️.test.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🔬️oracle/🟦️.test.ts
+@@ -4,7 +4,7 @@
+ import fixture from "../🧫️graph-authoring/🔣️.json";
+ 
+ type Wire = { from: string; to: string; fromPort: string; toPort: string; id?: string };
+-type Level = { nodes: string[]; wires: Wire[] };
++type Level = { nodes: string[]; wires: Wire[]; names?: Record<string, string> };
+ 
+ const line = (wire: Wire) => `${wire.from}:${wire.fromPort}>${wire.to}:${wire.toPort}`;
+ 
+@@ -55,6 +55,11 @@
+     const wire = { id: row.synapseId, from: row.sourceNodeId, to: row.targetNodeId, fromPort: end(row.sourceNodeId, row.sourcePortId), toPort: end(row.targetNodeId, row.targetPortId) };
+     if (!connect(level, wire) && old) level.wires.push(old);
+   }
++  if (row.operation === "setNodeParam" && row.key === "name" && level.names?.[row.nodeId] !== undefined) {
++    const code = (name: string) => name.slice(0, 1).toUpperCase() || "V";
++    const [held, next] = [code(level.names[row.nodeId]), code(row.value)];
++    level.wires = level.wires.map((wire) => ({ ...wire, fromPort: wire.from === row.nodeId && wire.fromPort === held ? next : wire.fromPort, toPort: wire.to === row.nodeId && wire.toPort === held ? next : wire.toPort }));
++  }
+   if (row.operation === "delete") {
+     level.nodes = level.nodes.filter((node) => !row.nodeIds.includes(node));
+     level.wires = level.wires.filter((wire) => !row.nodeIds.includes(wire.from) && !row.nodeIds.includes(wire.to) && !row.synapseIds.includes(wire.id));
+@@ -74,7 +79,7 @@
+       let inner: Level | undefined;
+       if (scenario.path) {
+         const tree = scenario.before.widgets.find((widget: any) => widget.id === scenario.path[0]).tree;
+-        inner = { nodes: tree.neurons.map((neuron: any) => neuron.id), wires: tree.synapses.map((wire: any) => ({ ...wire })) };
++        inner = { nodes: tree.neurons.map((neuron: any) => neuron.id), wires: tree.synapses.map((wire: any) => ({ ...wire })), names: Object.fromEntries(tree.neurons.filter((neuron: any) => neuron.kind === "primitive.variable").map((neuron: any) => [neuron.id, neuron.params.name])) };
+       }
+       scenario.operations.forEach((row: any) => apply(inner ?? document, row, inner !== undefined));
+       expect([...document.nodes].sort()).toEqual(scenario.expect.nodes);
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️graph-authoring/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️graph-authoring/🔣️.json
+@@ -1673,7 +1673,91 @@
+     ],
+     "held": {
+      "/widgets/0/params/b": 2
++    }
++   }
++  },
++  {
++   "id": "rename-a-variable-inside-a-cluster",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "cluster",
++      "id": "c",
++      "name": "Cluster",
++      "tree": {
++       "neurons": [
++        {
++         "id": "v",
++         "kind": "primitive.variable",
++         "params": {
++          "name": "width",
++          "schema": "number"
++         }
++        },
++        {
++         "id": "n1",
++         "kind": "math.add",
++         "params": {}
++        }
++       ],
++       "synapses": [
++        {
++         "id": "w1",
++         "from": "v",
++         "to": "n1",
++         "fromPort": "W",
++         "toPort": "a"
++        }
++       ]
++      },
++      "flow": {
++       "camera": {
++        "x": 0,
++        "y": 0,
++        "zoom": 1
++       },
++       "nodes": {},
++       "previews": []
++      },
++      "params": {}
++     }
++    ],
++    "synapses": [],
++    "layout": {}
++   },
++   "path": [
++    "c"
++   ],
++   "operations": [
++    {
++     "operation": "setNodeParam",
++     "nodeId": "v",
++     "key": "name",
++     "value": "height"
+     }
++   ],
++   "expect": {
++    "nodes": [
++     "c"
++    ],
++    "wires": [],
++    "notices": [],
++    "inner": {
++     "cluster": "c",
++     "nodes": [
++      "n1",
++      "v"
++     ],
++     "wires": [
++      "v:H>n1:a"
++     ]
++    }
+    }
+   }
+  ]

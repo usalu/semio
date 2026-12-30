@@ -204,3 +204,10 @@ The [portable catalog picker custody checkpoint](📓️portable-catalog-picker-
 The [native catalog custody checkpoint](📓️native-catalog-custody.md) records the picker and secured folder proofs, still-held shared relay, and current build admission state.
 
 The [portable Puzzle and native archive checkpoint](📓️portable-archive-puzzle-and-native.md) records the browser catalog mesh regression, Rust and TypeScript AP1 interop, native transfer wiring, and the mounted checks that remain open.
+
+
+## December 30 local preview
+
+The managed loopback preview 20261230T051221305Z-86491-6okui8 serves the installed Pages proof from /Users/ueli/Documents/blocks.semio-tech.com at http://127.0.0.1:58647/. It uses the same loopback HTTP handler as the mounted acceptance runner and admits only paths listed in the installed receipt. Each variant route returned the exact HTML. All 305 inventoried files and 109,994,046 bytes were fetched over HTTP and matched the receipt's SHA-256 values (20261230T052206993Z-31761-t6p7td). An unlisted path returned 404 (20261230T051247448Z-92872-bg4uuc).
+
+The preview is pinned to installed receipt 44f51827c0fa402ede5baa99e4e4b5fbbfe20c8a4ff7be0e6afd4b970f2e3b1d. Chrome interaction evidence for that build is recorded above. The corrected fresh producer runs and mounted Puzzle handoffs remain separate in the current release checkpoint.

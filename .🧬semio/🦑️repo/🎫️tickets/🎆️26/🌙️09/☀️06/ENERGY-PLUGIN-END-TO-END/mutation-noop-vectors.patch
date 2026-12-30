@@ -1,0 +1,325 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+@@ -2889,8 +2889,12 @@
+             },
+             {
+               "id": "configure-air-system-refuses-absent-loop",
+               "directoryName": "⛔️refuses"
++            },
++            {
++              "id": "configure-air-system-keeps-design",
++              "directoryName": "🟰️same"
+             }
+           ]
+         },
+         {
+@@ -4584,8 +4588,12 @@
+             },
+             {
+               "id": "set-portable-weather-refuses",
+               "directoryName": "⛔️refuses"
++            },
++            {
++              "id": "set-portable-weather-keeps-capture",
++              "directoryName": "🟰️same"
+             }
+           ]
+         },
+         {
+@@ -4599,8 +4607,12 @@
+             },
+             {
+               "id": "replace-surface-with-apertures-refuses-missing-host",
+               "directoryName": "⛔️missing"
++            },
++            {
++              "id": "replace-surface-with-apertures-keeps-rings",
++              "directoryName": "🟰️same"
+             }
+           ]
+         },
+         {
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏛️mutate-energy-model-1/🥒️.feature
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🏛️mutate-energy-model-1/🥒️.feature
+@@ -422,8 +422,9 @@
+       | remove-air-loop-terminal-zone-stops-serving-one | 🌬️air-loop/🪹️remove-terminal-zone | ✅️stops |
+       | remove-air-loop-terminal-zone-refuses-an-unserved | 🌬️air-loop/🪹️remove-terminal-zone | ⛔️refuses |
+       | configure-air-system-installs-design | 🎛️air-system-design/🛠️configure | ✅️installs |
+       | configure-air-system-refuses-absent-loop | 🎛️air-system-design/🛠️configure | ⛔️refuses |
++      | configure-air-system-keeps-design | 🎛️air-system-design/🛠️configure | 🟰️same |
+       | create-plant-loop-adds-a-hot-loop | 🏭️plant-loop/⚗️create | ✅️adds-a-hot-loop |
+       | create-plant-loop-refuses-a-jumbled-list | 🏭️plant-loop/⚗️create | ⛔️refuses |
+       | delete-plant-loop-drops-the-loop | 🏭️plant-loop/💣️delete | ✅️drops-the-loop |
+       | delete-plant-loop-refuses-an-absent-one | 🏭️plant-loop/💣️delete | ⛔️refuses |
+@@ -666,10 +667,12 @@
+       | delete-gas-material-applies | 🥂️window-layer/💨️delete-gas | ✅️applies |
+       | delete-gas-material-refuses | 🥂️window-layer/💨️delete-gas | ⛔️refuses |
+       | set-portable-weather-captures | 🔋️model/🌧️set-portable-weather | ✅️captures |
+       | set-portable-weather-refuses | 🔋️model/🌧️set-portable-weather | ⛔️refuses |
++      | set-portable-weather-keeps-capture | 🔋️model/🌧️set-portable-weather | 🟰️same |
+       | replace-surface-with-apertures-moves-host-and-windows | 🧱️surface/🪟️compound-vertices | ✅️moves |
+       | replace-surface-with-apertures-refuses-missing-host | 🧱️surface/🪟️compound-vertices | ⛔️missing |
++      | replace-surface-with-apertures-keeps-rings | 🧱️surface/🪟️compound-vertices | 🟰️same |
+       | change-material-roughness-applies | 🎨️finish/🗻️change-roughness | ✅️applies |
+       | change-material-roughness-refuses | 🎨️finish/🗻️change-roughness | ⛔️refuses |
+ 
+   @id-inverse
+@@ -1061,8 +1064,9 @@
+       | remove-air-loop-terminal-zone-stops-serving-one | 🌬️air-loop/🪹️remove-terminal-zone | ✅️stops |
+       | remove-air-loop-terminal-zone-refuses-an-unserved | 🌬️air-loop/🪹️remove-terminal-zone | ⛔️refuses |
+       | configure-air-system-installs-design | 🎛️air-system-design/🛠️configure | ✅️installs |
+       | configure-air-system-refuses-absent-loop | 🎛️air-system-design/🛠️configure | ⛔️refuses |
++      | configure-air-system-keeps-design | 🎛️air-system-design/🛠️configure | 🟰️same |
+       | create-plant-loop-adds-a-hot-loop | 🏭️plant-loop/⚗️create | ✅️adds-a-hot-loop |
+       | create-plant-loop-refuses-a-jumbled-list | 🏭️plant-loop/⚗️create | ⛔️refuses |
+       | delete-plant-loop-drops-the-loop | 🏭️plant-loop/💣️delete | ✅️drops-the-loop |
+       | delete-plant-loop-refuses-an-absent-one | 🏭️plant-loop/💣️delete | ⛔️refuses |
+@@ -1305,10 +1309,12 @@
+       | delete-gas-material-applies | 🥂️window-layer/💨️delete-gas | ✅️applies |
+       | delete-gas-material-refuses | 🥂️window-layer/💨️delete-gas | ⛔️refuses |
+       | set-portable-weather-captures | 🔋️model/🌧️set-portable-weather | ✅️captures |
+       | set-portable-weather-refuses | 🔋️model/🌧️set-portable-weather | ⛔️refuses |
++      | set-portable-weather-keeps-capture | 🔋️model/🌧️set-portable-weather | 🟰️same |
+       | replace-surface-with-apertures-moves-host-and-windows | 🧱️surface/🪟️compound-vertices | ✅️moves |
+       | replace-surface-with-apertures-refuses-missing-host | 🧱️surface/🪟️compound-vertices | ⛔️missing |
++      | replace-surface-with-apertures-keeps-rings | 🧱️surface/🪟️compound-vertices | 🟰️same |
+       | change-material-roughness-applies | 🎨️finish/🗻️change-roughness | ✅️applies |
+       | change-material-roughness-refuses | 🎨️finish/🗻️change-roughness | ⛔️refuses |
+ 
+   @id-identity-round-trip
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/✅️installs/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/🟰️same/📸️snapshot/⬅️before/🔣️.json
+similarity index 100%
+copy from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/✅️installs/📸️snapshot/➡️after/🔣️.json
+copy to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/🟰️same/📸️snapshot/⬅️before/🔣️.json
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/✅️installs/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/🟰️same/📸️snapshot/➡️after/🔣️.json
+similarity index 100%
+copy from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/✅️installs/📸️snapshot/➡️after/🔣️.json
+copy to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/🟰️same/📸️snapshot/➡️after/🔣️.json
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/🟰️same/🦠️mutation/🔣️.json
+@@ -0,0 +1,30 @@
++{
++  "mutation": "configureAirSystem",
++  "airLoopId": 17,
++  "design": {
++    "id": 19,
++    "air_loop_id": 17,
++    "availability_schedule_id": 1,
++    "setpoint_manager_id": 18,
++    "minimum_supply_temperature_c": 13,
++    "maximum_supply_temperature_c": 35,
++    "fan_pressure_pa": 600,
++    "fan_efficiency": 0.6,
++    "heating": {
++      "source": "NaturalGas",
++      "efficiency": 0.9,
++      "capacity_w": 5000
++    },
++    "cooling": null,
++    "economizer": null,
++    "heat_recovery_effectiveness": null,
++    "terminals": [
++      {
++        "zone_id": 1,
++        "supply_flow_m3_s": 0.5,
++        "reheat": null
++      }
++    ]
++  },
++  "index": null
++}
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/🟰️same/🔺️diff/🔣️.json
+@@ -0,0 +1,1 @@
++{}
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🎛️air-system-design/🛠️configure/🟰️same/🎯️outcome/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "status": "no-op",
++  "messages": [
++    {
++      "level": "warning",
++      "code": "mutation.no-op"
++    }
++  ]
++}
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/✅️captures/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/🟰️same/📸️snapshot/⬅️before/🔣️.json
+similarity index 100%
+copy from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/✅️captures/📸️snapshot/➡️after/🔣️.json
+copy to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/🟰️same/📸️snapshot/⬅️before/🔣️.json
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/✅️captures/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/🟰️same/📸️snapshot/➡️after/🔣️.json
+similarity index 100%
+copy from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/✅️captures/📸️snapshot/➡️after/🔣️.json
+copy to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/🟰️same/📸️snapshot/➡️after/🔣️.json
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/🟰️same/🦠️mutation/🔣️.json
+@@ -0,0 +1,36 @@
++{
++  "mutation": "setPortableWeather",
++  "weatherLink": {
++    "target": {
++      "artifactId": "station-zurich",
++      "dialect": {
++        "artifactKind": "s.stdio.epw",
++        "standard": "energyplus",
++        "subset": "*"
++      }
++    },
++    "pin": {
++      "kind": "checkpoint",
++      "id": "checkpoint-42"
++    },
++    "role": "weather"
++  },
++  "portableWeather": {
++    "link": {
++      "target": {
++        "artifactId": "station-zurich",
++        "dialect": {
++          "artifactKind": "s.stdio.epw",
++          "standard": "energyplus",
++          "subset": "*"
++        }
++      },
++      "pin": {
++        "kind": "checkpoint",
++        "id": "checkpoint-42"
++      },
++      "role": "weather"
++    },
++    "source": "LOCATION,Zürich,ZH,CHE,source,066700,47.38,8.56,1,426\n"
++  }
++}
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/🟰️same/🔺️diff/🔣️.json
+@@ -0,0 +1,1 @@
++{}
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🔋️model/🌧️set-portable-weather/🟰️same/🎯️outcome/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "status": "no-op",
++  "messages": [
++    {
++      "level": "warning",
++      "code": "mutation.no-op"
++    }
++  ]
++}
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/✅️moves/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/🟰️same/📸️snapshot/⬅️before/🔣️.json
+similarity index 100%
+copy from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/✅️moves/📸️snapshot/➡️after/🔣️.json
+copy to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/🟰️same/📸️snapshot/⬅️before/🔣️.json
+diff --git a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/✅️moves/📸️snapshot/➡️after/🔣️.json b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/🟰️same/📸️snapshot/➡️after/🔣️.json
+similarity index 100%
+copy from ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/✅️moves/📸️snapshot/➡️after/🔣️.json
+copy to ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/🟰️same/📸️snapshot/➡️after/🔣️.json
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/🟰️same/🦠️mutation/🔣️.json
+@@ -0,0 +1,78 @@
++{
++  "mutation": "replaceSurfaceWithApertures",
++  "id": 3,
++  "newVerticesM": [
++    [
++      0,
++      1,
++      0
++    ],
++    [
++      8,
++      1,
++      0
++    ],
++    [
++      8,
++      1,
++      2.7
++    ],
++    [
++      0,
++      1,
++      2.7
++    ]
++  ],
++  "apertures": [
++    {
++      "id": 5,
++      "newVerticesM": [
++        [
++          1,
++          1,
++          0.5
++        ],
++        [
++          3,
++          1,
++          0.5
++        ],
++        [
++          3,
++          1,
++          2
++        ],
++        [
++          1,
++          1,
++          2
++        ]
++      ]
++    },
++    {
++      "id": 4,
++      "newVerticesM": [
++        [
++          1,
++          1,
++          0.5
++        ],
++        [
++          3,
++          1,
++          0.5
++        ],
++        [
++          3,
++          1,
++          2
++        ],
++        [
++          1,
++          1,
++          2
++        ]
++      ]
++    }
++  ]
++}
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/🟰️same/🔺️diff/🔣️.json
+@@ -0,0 +1,1 @@
++{}
+===================================================================
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations/🧱️surface/🪟️compound-vertices/🟰️same/🎯️outcome/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "status": "no-op",
++  "messages": [
++    {
++      "level": "warning",
++      "code": "mutation.no-op"
++    }
++  ]
++}

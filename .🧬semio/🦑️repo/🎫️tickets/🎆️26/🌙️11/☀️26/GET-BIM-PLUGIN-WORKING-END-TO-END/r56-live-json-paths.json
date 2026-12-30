@@ -1,0 +1,52 @@
+[
+  {
+    "importer": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎛️ToggleGroup/🧪️tests/🧩️component/🟦️.tsx",
+    "line": 8,
+    "missing": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🎛️ToggleGroup/🧪️tests/wrapped.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖱️ContextMenu/🧪️tests/🧩️component/refresh.test.tsx",
+    "line": 4,
+    "missing": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖱️ContextMenu/🧪️tests/🧩️component/surfaces.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/👻️PanelGhost/ghost-render-scope.test.tsx",
+    "line": 4,
+    "missing": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/👻️PanelGhost/pointer-sessions.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🧪️tests/🧩️component/🟦️.tsx",
+    "line": 6,
+    "missing": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/🖼️Panel/🧪️tests/🧩️component/open.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost/🧪️tests/🖊️editing/🟦️.tsx",
+    "line": 4,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️TiledMapHost/🧪️tests/🧫️fixtures/window-menu.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx",
+    "line": 16,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/late-poll.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/⌨️gesture-keys/🟦️.test.ts",
+    "line": 8,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️gesture-keys/owners.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/🪟️window-pane-exclusivity/🧪️tests/🧩️component/🟦️.ts",
+    "line": 8,
+    "missing": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/🪟️window-pane-exclusivity/escape-owners.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/🪟️window-pane-exclusivity/🧪️tests/🧩️component/🟦️.ts",
+    "line": 9,
+    "missing": "🧰️framework/🔨️modules/🖱️ui/🔨️modules/🪟️window-pane-exclusivity/escape-owners.schema.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎛️gesture-bar/🧪️tests/🎛️bar/🟦️.tsx",
+    "line": 7,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧪️tests/🧫️fixtures/⌨️gesture-keys/owners.json"
+  }
+]

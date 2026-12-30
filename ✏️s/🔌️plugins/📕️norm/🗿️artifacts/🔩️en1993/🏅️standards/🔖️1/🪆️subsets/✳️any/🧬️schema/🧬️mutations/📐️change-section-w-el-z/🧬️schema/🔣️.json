@@ -31,6 +31,7 @@
     },
     "newWElZ": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Elastic section modulus W_el,z",

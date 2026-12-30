@@ -1,0 +1,12 @@
+import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+import assert from "node:assert/strict";
+const fixture=JSON.parse(await readFile(new URL("./outbox-pin-identity.fixture.json",import.meta.url),"utf8"));
+const db=new DatabaseSync(":memory:");
+db.exec("CREATE TABLE pins(hash TEXT,holder TEXT,PRIMARY KEY(hash,holder)); CREATE TABLE rows(id TEXT,holder TEXT); INSERT INTO rows VALUES('edit-1','generation-1'); INSERT INTO pins VALUES('blob-1','generation-1')");
+db.exec("BEGIN; DELETE FROM rows WHERE holder='generation-1'; COMMIT;");
+db.exec("INSERT INTO rows VALUES('edit-1','generation-2'); INSERT INTO pins VALUES('blob-1','generation-2'); DELETE FROM pins WHERE holder='generation-1'");
+assert.equal(Boolean(db.prepare("SELECT count(*) n FROM pins WHERE hash=? AND holder='generation-2'").get(fixture.hashes.original).n),fixture.expected.replacementPinned);
+db.exec("INSERT INTO pins VALUES('blob-2','rejected-generation'); DELETE FROM pins WHERE holder='rejected-generation'");
+assert.equal(Boolean(db.prepare("SELECT count(*) n FROM pins WHERE hash=?").get(fixture.hashes.duplicate).n),fixture.expected.duplicateRetainsExtraBlob);
+db.close();console.log("SQLite verified isolated generation release and rejected-admission cleanup in a symbolic model.");

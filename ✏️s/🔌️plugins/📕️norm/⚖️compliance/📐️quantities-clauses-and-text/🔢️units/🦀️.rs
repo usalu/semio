@@ -302,7 +302,6 @@ impl UnitId {
         match (system, self.family()) {
             (UnitSystem::Si, _) => self,
             (_, UnitFamily::Length) => U::Millimetre,
-            (_, UnitFamily::Area) => U::SquareMillimetre,
             (_, UnitFamily::Force) => U::Kilonewton,
             (_, UnitFamily::Pressure) => U::Megapascal,
             (_, UnitFamily::Moment) => U::KilonewtonMetre,

@@ -1,0 +1,119 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+@@ -10,7 +10,7 @@
+ import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
+ import policy from "../🔣️.json" with {type:"json"};
+ import {journalReadV1,type JournalCursorV1,type JournalReadV1} from "../../📜️change-journal/🟦️.ts";
+-import {snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotRosterV1,snapshotEffectiveLimitsV1,snapshotLimitsWithRootsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotObservedFilesV1,snapshotExcludedV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotRewrittenV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
++import {snapshotSourceStatV1,snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotRosterV1,snapshotEffectiveLimitsV1,snapshotLimitsWithRootsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotObservedFilesV1,snapshotExcludedV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotRewrittenV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
+ import {snapshotLaneNameV1,type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
+ import {snapshotLeaseGuardV1,snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
+ import {snapshotEntryMaterializedV1,snapshotUnmaterializedEntriesV1} from "../📋️inventory/🟦️.ts";
+@@ -42,7 +42,7 @@
+  let entries:ManifestV1["entries"];
+  try{entries=snapshotRequireManifestV1(manifest).entries;}catch{return false;}
+  return wanted.every(path=>{
+-  const live=snapshotStatV1(join(root,path)),known=entries[path];
++  const live=snapshotSourceStatV1(root,path),known=entries[path];
+   return live===undefined?known===undefined:known!==undefined&&known[0]===snapshotFingerprintV1(live)&&!snapshotRewrittenV1(root,path,known[1],0);
+  });
+ }
+@@ -331,7 +331,7 @@
+    const candidates=profilePhaseV1("snapshot.feed.expand",()=>snapshotFeedExpandV1({events:heard!.paths!,belongs:path=>belongs(path)||cargoRoster(path),known:path=>Object.hasOwn(known,path),keys:()=>Object.keys(known),disk}));
+    for(const path of candidates){
+     if(batch.has(path))continue;
+-    const seen=snapshotStatV1(join(root,path)),row=known[path];
++    const seen=snapshotSourceStatV1(root,path),row=known[path];
+     if(seen===undefined?row!==undefined:row===undefined||row[0]!==snapshotFingerprintV1(seen)||snapshotRewrittenV1(root,path,row[1],since)){batch.add(path);missed++;}
+    }
+   }else if(round===1){
+@@ -362,7 +362,7 @@
+    if(materialized)pending.delete(path);
+    if(materialized&&cargoRoster(path))relist=true;
+    if(!snapshotInClosureV1(path,heavy,limits))continue;
+-   const live=snapshotStatV1(join(root,path));
++   const live=snapshotSourceStatV1(root,path);
+    if(live&&known===undefined&&physicalDirectoryV1(join(paths.directory,path)))return snapshotAdvanceV1(request,{...ports,fresh:true},declared);
+    const roster=rosterOf(path);
+    const folder=live===undefined&&known===undefined&&physicalDirectoryV1(join(paths.directory,path));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🦀️.rs
+@@ -20,7 +20,7 @@
+             !belongs(&format!("{path}/Cargo.toml")) && root.join(&path).is_dir()
+         },
+         |path, kind, stamp| {
+-            if !matches!(kind, Kind::File | Kind::Link) || !belongs(path) || kind == Kind::Link && !path.contains('/') && !entries.contains_key(path) {
++            if !matches!(kind, Kind::File | Kind::Link) || !belongs(path) || kind == Kind::Link && !path.contains('/') {
+                 return;
+             }
+             let link = (kind == Kind::Link).then(|| std::fs::read_link(root.join(path)).ok()).flatten();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts
+@@ -116,6 +116,13 @@
+  try{const stat=lstatSync(path,{bigint:true}) as BigIntStats;return {size:stat.size,mtimeNs:stat.mtimeNs,ino:stat.ino,executable:stat.isFile()&&snapshotExecutableV1(stat.mode),...stat.isSymbolicLink()?{link:readlinkSync(path)}:{}};}catch{return undefined;}
+ };
+ 
++/** 🔗️ Reads the identity of one source of the checkout: `snapshotStatV1`, but nothing for a link at the checkout root, because a listing takes only files there and every other route has to hold the same set.
++ * @see ./🩹️apply/🧪️tests/🔣️.json */
++export const snapshotSourceStatV1=(root:string,path:string):StatV1|undefined=>{
++ const stat=snapshotStatV1(join(root,path));
++ return stat?.link!==undefined&&!path.includes("/")?undefined:stat;
++};
++
+ /** 🕰️ Whether the bytes of a file differ from the saved hash although its identity is the saved one. A program can set the modification time back but never the change time, so only a file whose change time is not older than `sinceMs` is read; the change time itself is no part of the identity. Never true for a link or without a saved hash. */
+ export function snapshotRewrittenV1(root:string,path:string,hash:string|null,sinceMs:number):boolean{
+  try{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🦀️.rs
+@@ -213,6 +213,7 @@
+ 
+ /// 🩹️ Applies `paths` (files, links or directories, relative to the checkout) to the base and `entries`.
+ /// `Reshaped` means a file and a directory traded places, which only a full capture repairs.
++/// A link at the checkout root counts as gone: a listing takes only files there.
+ pub fn apply(request: &Request<'_>, paths: &[String], entries: &mut Entries, progress: &mut dyn FnMut(usize, usize)) -> Result<Applied, Refusal> {
+     let Request { root, base, belongs, touch, copied, attempts, cancelled, since_ns } = *request;
+     let mut applied = Applied::default();
+@@ -233,7 +234,7 @@
+         }
+         let failed = path.clone();
+         let fail = move |error| Refusal::Io(failed.clone(), error);
+-        let live = found(&root.join(&path)).map_err(&fail)?;
++        let live = found(&root.join(&path)).map_err(&fail)?.filter(|live| !(live.is_symlink() && !path.contains('/')));
+         if live.as_ref().is_some_and(Metadata::is_dir) {
+             if entries.contains_key(&path) {
+                 return Err(Refusal::Reshaped(path));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🔣️.json
+@@ -5,6 +5,9 @@
+   {"name": "change", "do": [["write", "a.txt", "one more"]], "paths": ["a.txt"], "tree": {"a.txt": "file:one more", "d/e/b.txt": "file:two"}},
+   {"name": "permissions", "unix": true, "do": [["executable", "a.txt"]], "paths": ["a.txt"], "tree": {"a.txt": "exec:one more", "d/e/b.txt": "file:two"}},
+   {"name": "link", "unix": true, "do": [["link", "d/l", "../a.txt"]], "paths": ["d/l"], "tree": {"a.txt": "exec:one more", "d/e/b.txt": "file:two", "d/l": "link:../a.txt"}},
++  {"name": "a link at the checkout root is no source", "unix": true, "do": [["link", "m", "a.txt"]], "paths": ["m"], "tree": {"a.txt": "exec:one more", "d/e/b.txt": "file:two", "d/l": "link:../a.txt"}},
++  {"name": "a file of the checkout root appears", "unix": true, "do": [["write", "n", "x"]], "paths": ["n"], "tree": {"a.txt": "exec:one more", "d/e/b.txt": "file:two", "d/l": "link:../a.txt", "n": "file:x"}},
++  {"name": "a root file that turns into a link leaves", "unix": true, "do": [["remove", "n"], ["link", "n", "a.txt"]], "paths": ["n"], "tree": {"a.txt": "exec:one more", "d/e/b.txt": "file:two", "d/l": "link:../a.txt"}},
+   {"name": "rename", "unix": true, "do": [["rename", "d/e/b.txt", "f/c.txt"]], "paths": ["d/e/b.txt", "f/c.txt"], "tree": {"a.txt": "exec:one more", "f/c.txt": "file:two", "d/l": "link:../a.txt"}},
+   {"name": "delete a folder", "unix": true, "do": [["remove", "f"]], "paths": ["f"], "tree": {"a.txt": "exec:one more", "d/l": "link:../a.txt"}},
+   {"name": "delete", "do": [["remove", "a.txt"], ["remove", "d"], ["remove", "f"]], "paths": ["a.txt", "d", "f", "never"], "tree": {}}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🟦️.test.ts
+@@ -2,7 +2,7 @@
+ import {chmodSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,readlinkSync,renameSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname,join} from "node:path";
+-import {snapshotCopyConvergedV1,snapshotRemoveFileV1} from "../../🟦️.ts";
++import {snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotSourceStatV1} from "../../🟦️.ts";
+ import cases from "./🔣️.json" with {type:"json"};
+ 
+ const tree=(base:string,folder:string=""):Record<string,string>=>Object.fromEntries(readdirSync(join(base,folder),{withFileTypes:true}).flatMap(entry=>{
+@@ -31,9 +31,8 @@
+    const held=Object.keys(tree(base)),live=Object.keys(tree(root));
+    for(const path of new Set(step.paths.flatMap(named=>[named,...[...held,...live].filter(found=>found.startsWith(named+"/"))]))){
+     if(path.split("/").includes(cases.ignored))continue;
+-    const seen=lstatSync(join(root,path),{throwIfNoEntry:false});
+-    if(seen?.isDirectory())continue;
+-    if(seen)snapshotCopyConvergedV1(root,base,path,3);else if(held.includes(path))snapshotRemoveFileV1(base,path);
++    if(lstatSync(join(root,path),{throwIfNoEntry:false})?.isDirectory())continue;
++    if(snapshotSourceStatV1(root,path))snapshotCopyConvergedV1(root,base,path,3);else if(held.includes(path))snapshotRemoveFileV1(base,path);
+    }
+    expect([step.name,tree(base)]).toEqual([step.name,step.tree]);
+   }

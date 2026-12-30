@@ -1,0 +1,13 @@
+# SIA 451 package attachments
+
+When importing a CRBX archive, check the attachment count and open **CRBX attachments** before deciding whether to keep the original. Select **Keep the original in History** for later access to the files on this device. A normal project export carries the supported bill fields. The original, its ZIP metadata and any attached documents stay in the original CRBX. To carry these between machines with a revised project, use the portable ZIP in History.
+
+**Export → SIA → CRBX attachments** starts with the new bill from the export check, including the selected adjustments and standard-only choice. Add files and download the resulting archive. Additional documents have no position link. A receiver must understand independent ZIP members to use them. Check the recipient's software before relying on them.
+
+**History → CRBX attachments** starts with the retained original. Find files by name, preview or download them, add new files or remove unlinked ones. Removing an attached file and adding a new one with the same name replaces it in this copy. Referenced files are protected as described in the [archive report](sia-attachments.md). Reset returns to the original. Select **Apply current bill edits to this download** to run the existing bill preservation checks on the modified copy. This can fail for changes that would discard unsupported source information. Closing discards the temporary copy. Import the downloaded archive and retain it to keep a new local revision.
+
+The preview supports [bounded static images and text](attachment-preview.md). PDFs also support [local page previews](pdf-preview.md). Other files remain available as downloads. The browser caps a CRBX import at 65 MiB, expanded contents at 64 MiB total, and each extracted file at 32 MiB. A worker handles decompression, validation and repacking. Closing the dialog cancels work.
+
+The language-neutral attachment fixture exercises a German note with markup, a second file and an independently decoded image in the browser suite. The test extracts the edited package with fflate, checks the primary E1S and other file byte for byte, applies an updated quantity of 3.125, reopens the result, resets and compares the original to the saved bytes. The local layout test exercises 15 files across two pages, removes a file and resets. Chrome reported equal client and scroll widths at 320, 390 and 1440 CSS pixels. These are emulated viewport sizes on macOS.
+
+See [native retention checks](native-attachments.md) for standalone Rust and Hub coverage. Native and browser limits differ. This work does not establish CRB acceptance of independent attachments or certification.

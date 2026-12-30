@@ -20,12 +20,22 @@ pub use semio_s_artifact_norm_en1993_checks_special::*;
 mod member_checks;
 pub use member_checks::*;
 
+#[path = "⚖️governing-dimensions/🦀️.rs"]
+pub mod governing_dimensions;
+
+#[path = "🌀️ltb-modes/🦀️.rs"]
+pub mod ltb_modes;
+
 #[path = "🧮️units/🦀️.rs"]
 pub mod units;
 pub use units::En1993Units;
 
 pub use semio_s_artifact_norm_en1993_spec_trace as spec_trace;
 
+
+#[cfg(test)]
+#[path = "🧪️tests/🕵️undeclared-reads/🦀️.rs"]
+mod undeclared_reads_tests;
 
 #[cfg(test)]
 #[path = "🧪️tests/🧩️plate-wiring/🦀️.rs"]
@@ -38,10 +48,6 @@ mod norm_wiring_tests;
 #[cfg(test)]
 #[path = "🧪️tests/🏛️annex-blocks/🦀️.rs"]
 mod annex_block_tests;
-
-#[cfg(test)]
-#[path = "🧪️tests/🌡️critical-temperature/🦀️.rs"]
-mod critical_temperature_tests;
 
 #[cfg(test)]
 #[path = "🧮️clauses/🧪️tests/🔭️special-parts/🦀️.rs"]

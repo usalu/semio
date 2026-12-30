@@ -43,6 +43,7 @@ pub use semio_s_artifact_norm_en1995_mut_footbridges::change_member_bridge_beta;
 pub use semio_s_artifact_norm_en1995_mut_footbridges::change_member_bridge_a;
 pub use semio_s_artifact_norm_en1995_mut_footbridges::change_member_bridge_b;
 pub use semio_s_artifact_norm_en1995_mut_footbridges::change_member_bridge_crowd;
+pub use semio_s_artifact_norm_en1995_mut_footbridges::change_member_bridge_deck_width;
 pub use semio_s_artifact_norm_en1995_mut_actions::insert_member_action;
 pub use semio_s_artifact_norm_en1995_mut_actions::remove_member_action;
 pub use semio_s_artifact_norm_en1995_mut_actions::change_member_action_kind;
@@ -74,9 +75,12 @@ pub use semio_s_artifact_norm_en1995_mut_plates::change_connection_steel_plate;
 pub use semio_s_artifact_norm_en1995_mut_plates::change_connection_plate_thickness;
 pub use semio_s_artifact_norm_en1995_mut_plates::change_connection_shear_planes;
 pub use semio_s_artifact_norm_en1995_mut_fasteners::change_connection_fuk;
+pub use semio_s_artifact_norm_en1995_mut_fasteners::change_connection_load_direction;
+pub use semio_s_artifact_norm_en1995_mut_fasteners::change_connection_load_angle;
 pub use semio_s_artifact_norm_en1995_mut_joint_actions::insert_connection_action;
 pub use semio_s_artifact_norm_en1995_mut_joint_actions::remove_connection_action;
 pub use semio_s_artifact_norm_en1995_mut_joint_actions::change_connection_action_kind;
+pub use semio_s_artifact_norm_en1995_mut_joint_actions::change_connection_action_category;
 pub use semio_s_artifact_norm_en1995_mut_joint_actions::change_connection_load_duration;
 pub use semio_s_artifact_norm_en1995_mut_joint_actions::change_connection_action_fk;
 pub use semio_s_artifact_norm_en1995_mut_design_cases::change_uls_equation;
@@ -202,6 +206,8 @@ pub use semio_s_artifact_norm_en1995_mut_fastener_distances::change_fastener_loa
 pub use semio_s_artifact_norm_en1995_mut_entity_rows::insert_panel;
 pub use semio_s_artifact_norm_en1995_mut_entity_rows::remove_panel;
 pub use semio_s_artifact_norm_en1995_mut_panels::change_panel_strength_class;
+pub use semio_s_artifact_norm_en1995_mut_panels::change_panel_service_class;
+pub use semio_s_artifact_norm_en1995_mut_panels::change_panel_load_duration;
 pub use semio_s_artifact_norm_en1995_mut_panels::change_panel_span;
 pub use semio_s_artifact_norm_en1995_mut_panels::change_panel_width;
 pub use semio_s_artifact_norm_en1995_mut_panels::change_panel_load;
@@ -255,6 +261,7 @@ pub enum En1995Mutation {
     ChangeMemberBridgeA(change_member_bridge_a::ChangeMemberBridgeA),
     ChangeMemberBridgeB(change_member_bridge_b::ChangeMemberBridgeB),
     ChangeMemberBridgeCrowd(change_member_bridge_crowd::ChangeMemberBridgeCrowd),
+    ChangeMemberBridgeDeckWidth(change_member_bridge_deck_width::ChangeMemberBridgeDeckWidth),
     InsertMemberAction(insert_member_action::InsertMemberAction),
     RemoveMemberAction(remove_member_action::RemoveMemberAction),
     ChangeMemberActionKind(change_member_action_kind::ChangeMemberActionKind),
@@ -286,9 +293,12 @@ pub enum En1995Mutation {
     ChangeConnectionPlateThickness(change_connection_plate_thickness::ChangeConnectionPlateThickness),
     ChangeConnectionShearPlanes(change_connection_shear_planes::ChangeConnectionShearPlanes),
     ChangeConnectionFUK(change_connection_fuk::ChangeConnectionFUK),
+    ChangeConnectionLoadDirection(change_connection_load_direction::ChangeConnectionLoadDirection),
+    ChangeConnectionLoadAngle(change_connection_load_angle::ChangeConnectionLoadAngle),
     InsertConnectionAction(insert_connection_action::InsertConnectionAction),
     RemoveConnectionAction(remove_connection_action::RemoveConnectionAction),
     ChangeConnectionActionKind(change_connection_action_kind::ChangeConnectionActionKind),
+    ChangeConnectionActionCategory(change_connection_action_category::ChangeConnectionActionCategory),
     ChangeConnectionLoadDuration(change_connection_load_duration::ChangeConnectionLoadDuration),
     ChangeConnectionActionFK(change_connection_action_fk::ChangeConnectionActionFK),
     ChangeUlsEquation(change_uls_equation::ChangeUlsEquation),
@@ -414,6 +424,8 @@ pub enum En1995Mutation {
     InsertPanel(insert_panel::InsertPanel),
     RemovePanel(remove_panel::RemovePanel),
     ChangePanelStrengthClass(change_panel_strength_class::ChangePanelStrengthClass),
+    ChangePanelServiceClass(change_panel_service_class::ChangePanelServiceClass),
+    ChangePanelLoadDuration(change_panel_load_duration::ChangePanelLoadDuration),
     ChangePanelSpan(change_panel_span::ChangePanelSpan),
     ChangePanelWidth(change_panel_width::ChangePanelWidth),
     ChangePanelLoad(change_panel_load::ChangePanelLoad),
@@ -465,6 +477,7 @@ pub const KINDS: &[&str] = &[
     "change-member-bridge-a",
     "change-member-bridge-b",
     "change-member-bridge-crowd",
+    "change-member-bridge-deck-width",
     "insert-member-action",
     "remove-member-action",
     "change-member-action-kind",
@@ -496,9 +509,12 @@ pub const KINDS: &[&str] = &[
     "change-connection-plate-thickness",
     "change-connection-shear-planes",
     "change-connection-fuk",
+    "change-connection-load-direction",
+    "change-connection-load-angle",
     "insert-connection-action",
     "remove-connection-action",
     "change-connection-action-kind",
+    "change-connection-action-category",
     "change-connection-load-duration",
     "change-connection-action-fk",
     "change-uls-equation",
@@ -624,6 +640,8 @@ pub const KINDS: &[&str] = &[
     "insert-panel",
     "remove-panel",
     "change-panel-strength-class",
+    "change-panel-service-class",
+    "change-panel-load-duration",
     "change-panel-span",
     "change-panel-width",
     "change-panel-load",

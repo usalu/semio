@@ -1,6 +1,6 @@
 /** 🔸️ The apply named layout phase of useDirectoryLaneAndLayout. */
 import { activeToolForModeV1 } from "./mode-tools.ts";
-import { useCallback, useEffect } from "../../../⚛️react-port/🟦️.ts";
+import { useCallback, useEffect, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { declaredAppFindV1, shellOverridesForAppV1 } from "../../../../../../../../../🔨️modules/🛂️manifest/⌨️shortcuts/🟦️.ts";
 import { installAppFindEscapeV1 } from "../../🔎️app-find/🟦️.ts";
 import { type AppRole, resolveLayoutForMode, type WindowLayout } from "@semio-tech/framework";
@@ -59,9 +59,11 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
     return installAppFindEscapeV1(document, appFind);
   }, [appFind && "panelTabId" in appFind ? appFind.panelTabId : null, appFind && "fieldKey" in appFind ? appFind.fieldKey : null]);
 
+  const modeRefreshSequence = useRef(0);
   const applyNamedLayout = useCallback(
     (layout: WindowLayout) => {
       if (!session) return;
+      modeRefreshSequence.current += 1;
       const seeded = applyFrameworkLayoutSeed(layout, withLocalizedWindowKindLabels(session.app.windowKinds), appLabelsOverlay, uiTerminology, uiLocale);
       extraWindowInstancesRef.current = seeded.extraInstances;
       extraWindowCounterRef.current = seeded.extraInstances.length;
@@ -130,7 +132,13 @@ export function useApplyNamedLayoutState({ canGoForward, goForward, uiKeybinding
             } else {
               core.sessionLayoutBeforeSpawnRef.current = { layout: seeded.modeLayout, activeWindowId: seededActiveWindowId(seeded.modeLayout) };
             }
-            void refreshUi(nextSession, { kind: "full" }, seeded.extraInstances).catch((error: unknown) => reportRefreshFault(nextSession.pluginId, error));
+            const sequence = ++modeRefreshSequence.current;
+            queueMicrotask(() => {
+              if (sequence !== modeRefreshSequence.current) return;
+              const { pluginRuntime: { session: live }, layout: { extraWindowInstances } } = core.shellStateRef.current;
+              if (!live || live.pluginId !== owner.pluginId || live.app.id !== owner.app.id || live.instanceId !== owner.instanceId || live.viewState.activeModeId !== modeId) return;
+              void refreshUi(live, { kind: "full" }, extraWindowInstances).catch((error: unknown) => reportRefreshFault(live.pluginId, error));
+            });
           }
           return nextSession;
         },

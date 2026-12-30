@@ -1,0 +1,11 @@
+--- a/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🧩️plugins/🟦️.ts	2026-12-28 11:36:31
++++ b/✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🧩️plugins/🟦️.ts	2026-12-28 11:36:31
+@@ -45,7 +45,7 @@
+ ];
+ 
+ export const PLUGIN_BUILD_TARGETS: readonly PluginBuildTarget[] = [
+-	{ pluginId: "lowpoly", directoryName: parseInstallationDirectoryV1("💠️lowpoly"), packageId: "semio:lowpoly", packageName: "semio-hub-lowpoly-component", cratePath: "🌎️hub/🧩️compositions/💠️lowpoly/🧩️component/📦️packages/🦀️rust", wasmOut: "semio_hub_lowpoly_component.wasm", role: "plugin", capabilities: ["artifacts.write"], contributes: [], consumes: [], dependsOn: [], activationEvents: ["on-artifact-kind:s.lowpoly.lowpoly","on-artifact-create:s.lowpoly.lowpoly"], extensionPoints: [], executionMode: "isolated" },
++	{ pluginId: "bim", directoryName: parseInstallationDirectoryV1("🏬️bim"), packageId: "semio:bim", packageName: "semio-hub-bim-component", cratePath: "🌎️hub/🧩️compositions/🏙️bim/🧩️component/📦️packages/🦀️rust", wasmOut: "semio_hub_bim_component.wasm", role: "plugin", capabilities: ["artifacts.write"], contributes: [], consumes: [], dependsOn: [], activationEvents: ["on-artifact-kind:3d.bim-model","on-artifact-kind:s.bim.model","on-artifact-create:s.bim.model"], extensionPoints: [], executionMode: "isolated" },
+ 	{ pluginId: "note", directoryName: parseInstallationDirectoryV1("🗒️note"), packageId: "semio:note", packageName: "semio-hub-note-component", cratePath: "🌎️hub/🧩️compositions/🗒️note/🧩️component/📦️packages/🦀️rust", wasmOut: "semio_hub_note_component.wasm", role: "plugin", capabilities: ["artifacts.write"], contributes: [], consumes: [], dependsOn: [], activationEvents: ["on-artifact-kind:s.note.note","on-artifact-create:s.note.note"], extensionPoints: [], executionMode: "isolated" },
+ ];
+ 

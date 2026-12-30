@@ -3,6 +3,7 @@ import { shellDialogSessionIsCurrentV1 } from "../../🗨️dialog-origin/🟦�
 import { type Effect } from "@semio-tech/framework";
 import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+import { appToolAnswerIsOvertakenV1 } from "../../🧰️tool-choice/🟦️.ts";
 import { utilityAnswerIsOvertakenV1 } from "../../🎯️requested-utility/🙋️author-choice/🟦️.ts";
 
 import { mountedProgramV1 } from "../../🖱️shell-actions/🧭️input-funnel/🎯️program-of-window/🟦️.ts";
@@ -60,11 +61,13 @@ export function applySetActiveUtilityEffect({ program, writeUtilityRegister, act
 }
 
 /** 🛠️ Publish a declared tool and report whether the emitting app's register changed. */
-export function applySetActiveToolEffect({ program, writeToolRegister, effect, nextViewState }: Pick<ShellCoreAfterSpawnedSession, "writeToolRegister"> & {
+export function applySetActiveToolEffect({ program, writeToolRegister, effect, nextViewState, answeredSeq }: Pick<ShellCoreAfterSpawnedSession, "writeToolRegister"> & {
   readonly program: EffectProgram;
   readonly effect: Extract<Effect, Readonly<Record<"setActiveTool", unknown>>>;
+  readonly answeredSeq: number | null;
   readonly nextViewState: ActiveSession["viewState"];
 }) {
+  if (appToolAnswerIsOvertakenV1(program.toolCell, answeredSeq)) return { viewState: nextViewState, changed: false };
   const { toolId } = effect.setActiveTool;
   if (toolId && !program.session.app.tools?.some(tool => tool.id === toolId)) return { viewState: nextViewState, changed: false };
   const previous = program.toolCell.read().value;

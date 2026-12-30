@@ -1,0 +1,22 @@
+{
+ "nativeIdentities":{"loop":400,"design":401,"manager":402,"zone":1,"availabilitySchedule":11,"temperatureSchedule":12},
+ "records":[
+  {"kind":"AirLoopHVAC","name":"Central Loop","checks":{"design_supply_air_flow_rate":0.5,"branch_list_name":"Central Branches","availability_manager_list_name":"Central Availability List","supply_side_inlet_node_name":"Central Supply Inlet","supply_side_outlet_node_names":"Central Fan Outlet","demand_side_inlet_node_names":"Central Demand Inlet","demand_side_outlet_node_name":"Central Demand Outlet"}},
+  {"kind":"BranchList","name":"Central Branches","checks":{"branches":[{"branch_name":"Central Main Branch"}]}},
+  {"kind":"Branch","name":"Central Main Branch","checks":{"components":[{"component_object_type":"Coil:Heating:Electric","component_name":"Central Heater","component_inlet_node_name":"Central Supply Inlet","component_outlet_node_name":"Central Coil Outlet"},{"component_object_type":"Fan:ConstantVolume","component_name":"Central Fan","component_inlet_node_name":"Central Coil Outlet","component_outlet_node_name":"Central Fan Outlet"}]}},
+  {"kind":"Fan:ConstantVolume","name":"Central Fan","checks":{"availability_schedule_name":"Central Run Switch","fan_total_efficiency":0.6,"pressure_rise":300,"maximum_flow_rate":0.5,"motor_efficiency":0.9,"motor_in_airstream_fraction":1,"air_inlet_node_name":"Central Coil Outlet","air_outlet_node_name":"Central Fan Outlet"}},
+  {"kind":"Coil:Heating:Electric","name":"Central Heater","checks":{"availability_schedule_name":"Central Always On","efficiency":1,"nominal_capacity":100000,"air_inlet_node_name":"Central Supply Inlet","air_outlet_node_name":"Central Coil Outlet","temperature_setpoint_node_name":"Central Coil Outlet"}},
+  {"kind":"AirTerminal:SingleDuct:ConstantVolume:NoReheat","name":"Central Terminal","checks":{"availability_schedule_name":"Central Always On","maximum_air_flow_rate":0.5,"air_inlet_node_name":"Central Terminal Inlet","air_outlet_node_name":"Central Zone Inlet"}},
+  {"kind":"AirLoopHVAC:ZoneSplitter","name":"Central Splitter","checks":{"inlet_node_name":"Central Demand Inlet","nodes":[{"outlet_node_name":"Central Terminal Inlet"}]}},
+  {"kind":"AirLoopHVAC:ZoneMixer","name":"Central Mixer","checks":{"outlet_node_name":"Central Demand Outlet","nodes":[{"inlet_node_name":"Central Zone Return"}]}},
+  {"kind":"ZoneHVAC:AirDistributionUnit","name":"Central ADU","checks":{"air_distribution_unit_outlet_node_name":"Central Zone Inlet","air_terminal_name":"Central Terminal","air_terminal_object_type":"AirTerminal:SingleDuct:ConstantVolume:NoReheat"}},
+  {"kind":"AvailabilityManager:Scheduled","name":"Central Availability","checks":{"schedule_name":"Central Run Switch"}},
+  {"kind":"SetpointManager:Scheduled","name":"Central Supply Setpoint","checks":{"control_variable":"Temperature","schedule_name":"Central Supply Temperature","setpoint_node_or_nodelist_name":"Central Fan Outlet"}},
+  {"kind":"SetpointManager:MixedAir","name":"Central Fan Heat Adjustment","checks":{"control_variable":"Temperature","reference_setpoint_node_name":"Central Fan Outlet","fan_inlet_node_name":"Central Coil Outlet","fan_outlet_node_name":"Central Fan Outlet","setpoint_node_or_nodelist_name":"Central Coil Outlet"}},
+  {"kind":"Schedule:Constant","name":"Central Run Switch","checks":{"hourly_value":1,"schedule_type_limits_name":"Central Any Number"}},
+  {"kind":"Schedule:Constant","name":"Central Always On","checks":{"hourly_value":1,"schedule_type_limits_name":"Central Any Number"}},
+  {"kind":"Schedule:Constant","name":"Central Supply Temperature","checks":{"hourly_value":32,"schedule_type_limits_name":"Central Supply Temperature Limits"}},
+  {"kind":"ScheduleTypeLimits","name":"Central Supply Temperature Limits","checks":{"lower_limit_value":12,"upper_limit_value":36,"numeric_type":"Continuous","unit_type":"Temperature"}}
+ ],
+ "absentKinds":["Coil:Cooling:DX:SingleSpeed","Coil:Cooling:DX","Coil:Cooling:Water","Coil:Heating:Fuel","AirTerminal:SingleDuct:ConstantVolume:Reheat","AirLoopHVAC:OutdoorAirSystem"]
+}

@@ -25,6 +25,11 @@ type En1998Artifact {
   criticalRegions: [En1998CriticalRegion!]!
   cases: [CaseRow!]!
   tankShellAssessments: [En1998TankShellAssessment!]!
+  statedZeros: [StatedZero!]
+}
+type StatedZero {
+  path: String!
+  reason: String!
 }
 enum EnGroundType {
   a
@@ -176,6 +181,9 @@ type En1998Building {
   tieDownMomentNm: Float!
   storeyStiffnessBasis: StiffnessBasis!
   storeyStiffnessRatio: Float!
+  nonstructuralGammaA: Float!
+  analysisMethod: AnalysisMethodChoice!
+  structuralModel: StructuralModel!
 }
 type En1998Bridge {
   id: String!
@@ -184,7 +192,6 @@ type En1998Bridge {
   vRdN: Float!
   bearingDRdM: Float!
   permanentGkN: Float!
-  correlatedOccupancy: Boolean!
   variables: [En1998VariableAction!]!
   pierHeightM: Float!
   pierMomentRdNm: Float!
@@ -194,6 +201,7 @@ type En1998Bridge {
   importanceClass: Float!
   verticalPeriodS: Float!
   pierCrackedInertiaRatio: Float!
+  bearingOffsetDisplacementM: Float!
 }
 enum LimitState {
   nc
@@ -237,6 +245,9 @@ type En1998Assessment {
   shearForceDemandN: Float!
   intermediateSteelAreaM2: Float!
   analysisMethod: AnalysisMethodChoice!
+  retrofitChordRotationYieldRad: Float!
+  retrofitChordRotationUltimateRad: Float!
+  retrofitCapacitySource: String!
 }
 type En1998Silo {
   id: String!
@@ -381,6 +392,7 @@ type En1998Bearing {
   dRdM: Float!
   seatLengthM: Float!
   minSupportLengthM: Float!
+  offsetDisplacementM: Float!
 }
 type En1998Joint {
   id: String!
@@ -423,6 +435,9 @@ enum ImposedCategory {
   h
   snow
   wind
+  trafficNormal
+  trafficRoadSevere
+  trafficRail
 }
 type En1998VariableAction {
   id: String!
@@ -432,6 +447,11 @@ type En1998VariableAction {
 enum StiffnessBasis {
   simplified
   declared
+}
+enum StructuralModel {
+  planar
+  spatial
+  unstated
 }
 enum MemberKind {
   beam
@@ -452,6 +472,7 @@ type En1998TieBeam {
   steelDesignStrength: Float!
   relativeDisplacement: Float!
   displacementLimit: Float!
+  displacementLimitSource: String!
 }
 type En1998Slope {
   id: String!
@@ -480,6 +501,7 @@ type En1998IsolationSystem {
   stiffnessNPerM: Float!
   yieldDisplacementM: Float!
   capacityM: Float!
+  offsetDisplacementM: Float!
 }
 type En1998PierBase {
   id: String!

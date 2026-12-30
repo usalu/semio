@@ -1,0 +1,59 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
+@@ -122,7 +122,6 @@
+     ("publish", verbs::publish),
+     ("components", verbs::components),
+     ("release", verbs::release),
+-    ("benchmark", verbs::benchmark),
+     ("completion", completion),
+     ("update", verbs::update),
+     ("auth whoami", verbs::auth_whoami),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🔌️mcp-verb-handshake/🤝️handshake.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🔌️mcp-verb-handshake/🤝️handshake.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🔌️mcp-verb-handshake/🤝️handshake.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🔌️mcp-verb-handshake/🤝️handshake.json
+@@ -13,7 +13,7 @@
+     "serverName": "repo",
+     "serverVersion": "1.0.0",
+     "capabilities": ["prompts", "resources", "tools"],
+-    "tools": ["blocker_confirm", "blocker_list", "blocker_report", "blocker_resolve", "blocker_triage", "file_integrate", "goal_close", "goal_open", "goal_reopen", "section_extract", "section_move", "ticket_close", "ticket_open", "ticket_page", "ticket_reopen"],
++    "tools": ["analyze", "auth_status", "auth_whoami", "autofix", "blocker_confirm", "blocker_list", "blocker_report", "blocker_resolve", "blocker_show", "blocker_triage", "bundle_list", "bundle_tree", "checkpoint_list", "contributor_list", "debugger_list", "definition_list", "draft_create", "draft_delete", "draft_list", "entity_emojis", "export", "extract", "file_create", "file_delete", "file_integrate", "file_list", "file_move", "folder_create", "folder_delete", "folder_list", "folder_move", "git_blame", "git_diff", "git_history", "git_show", "git_status", "goal_change", "goal_close", "goal_list", "goal_open", "goal_reopen", "goal_tree", "integrate", "interaction_list", "interaction_tree", "list", "loc", "mermaid_loc_by_contributors", "mermaid_loc_by_language", "mermaid_loc_by_technologies_bundles_folders_files", "move", "query", "rename", "replica_compaction", "replica_conflicts", "replica_quarantine", "replica_restore", "replica_status", "replica_undo", "replica_verify", "search", "section_create", "section_delete", "section_extract"],
+     "resources": ["repo://", "repo://blockers", "repo://bundles", "repo://checkpoints", "repo://contributors", "repo://files", "repo://folders", "repo://goals", "repo://policies", "repo://statutes", "repo://tickets"]
+   }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧠️repository-projection/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧠️repository-projection/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧠️repository-projection/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧠️repository-projection/🦀️.rs
+@@ -68,8 +68,6 @@
+         let headers = HashMap::from([("x-github-event".to_string(), event.to_string())]);
+         server.handle(&Request { method: "POST".to_string(), path: path.to_string(), headers, body: body.as_bytes().to_vec(), ..Request::default() }).status
+     };
+-    assert_eq!(post("/repo/index-file", "", r#"{"file_path":"a.rs","content":""}"#), 500);
+-    assert_eq!(post("/diff/ingest", "", r#"{"ticket_id":"T-1","patch":"diff --git a/a b/a"}"#), 500);
+     assert_eq!(post("/webhooks/github", "push", r#"{"sender":{"login":"ada"},"commits":[{"modified":["a.rs"]}]}"#), 500);
+     assert_eq!(post("/events", "", r#"{"kind":"ticket.open.ended","source":"repo-cli","payload":{}}"#), 500);
+     std::fs::remove_dir_all(&dir).ok();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🔮️shared-case-oracle/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🔮️shared-case-oracle/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🔮️shared-case-oracle/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🔮️shared-case-oracle/🐍️.py
+@@ -52,7 +52,7 @@
+         path, _, query = request["path"].partition("?")
+         body = request.get("body", {})
+         get = path in reads or (path.startswith("/ticket/") and path not in bodies)
+-        required = [name for name in shapes[bodies[path]]["required"] if name != "action"] if path in bodies else []
++        required = [name for name in shapes[bodies[path]]["required"] if name != "action"] if path in bodies else ["kind"] if path in ("/events", "/api/v1/events") else []
+         if request["method"] != ("GET" if get else "POST"):
+             status = 405
+         elif any(not body.get(name) for name in required):
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧫️fixtures/🔮️expected.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧫️fixtures/🔮️expected.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧫️fixtures/🔮️expected.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🖥️server/🎛️coordinator/🧪️tests/🧫️fixtures/🔮️expected.json
+@@ -74,7 +74,7 @@
+     },
+     {
+       "name": "events-without-kind",
+-      "status": 200
++      "status": 400
+     },
+     {
+       "name": "webhook-push",

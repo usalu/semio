@@ -1,0 +1,13 @@
+{
+  "operation": "editTableCellIfCurrent",
+  "table": {
+    "blockId": "table-a",
+    "incarnation": "table-1"
+  },
+  "cell": {
+    "rowId": "r1",
+    "columnId": "c1"
+  },
+  "expectedVersion": "v1",
+  "content": "X"
+}

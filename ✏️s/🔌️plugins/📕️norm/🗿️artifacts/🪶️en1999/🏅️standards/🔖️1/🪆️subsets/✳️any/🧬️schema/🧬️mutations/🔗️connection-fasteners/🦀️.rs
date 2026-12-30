@@ -19,6 +19,8 @@ pub mod change_conn_welds_filler_alloy;
 pub mod change_conn_welds_length;
 #[path = "../🔗️change-conn-welds-beta-w/🦀️.rs"]
 pub mod change_conn_welds_beta_w;
+#[path = "../🔗️change-conn-welds-direction/🦀️.rs"]
+pub mod change_conn_welds_direction;
 #[path = "../🔗️change-conn-welds-haz-extent/🦀️.rs"]
 pub mod change_conn_welds_haz_extent;
 //#endregion 🪢️Mounts
@@ -40,5 +42,6 @@ pub enum ConnectionFastenersMutation {
     ChangeConnWeldsFillerAlloy(change_conn_welds_filler_alloy::ChangeConnWeldsFillerAlloy),
     ChangeConnWeldsLength(change_conn_welds_length::ChangeConnWeldsLength),
     ChangeConnWeldsBetaW(change_conn_welds_beta_w::ChangeConnWeldsBetaW),
+    ChangeConnWeldsDirection(change_conn_welds_direction::ChangeConnWeldsDirection),
     ChangeConnWeldsHazExtent(change_conn_welds_haz_extent::ChangeConnWeldsHazExtent),
 }

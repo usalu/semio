@@ -1,0 +1,673 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-22 23:45:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-22 23:47:34
+@@ -29,27 +29,6 @@
+         matches!(self, Policy::Shell { .. })
+     }
+ 
+-    /// 🎯️ Where `vertex` lands given every touched face's outward normal there; `None` when those
+-    /// faces no longer meet in one point.
+-    fn vertex_target(&self, body: &Body, vertex: VertexId, touched: &[(FaceId, Vec3)], surfaces: &HashMap<FaceId, Surface>) -> Option<Pnt3> {
+-        let base = body.vertices.get(vertex).unwrap().position;
+-        let constraints: Vec<(Vec3, f64)> = match self {
+-            Policy::Offset { distance } => touched.iter().map(|&(_, n)| (n, *distance)).collect(),
+-            Policy::Shell { distance, open } => touched.iter().map(|&(f, n)| (n, if open.contains(&f) { 0.0 } else { *distance })).collect(),
+-            Policy::Draft => touched
+-                .iter()
+-                .filter_map(|&(f, _)| {
+-                    let fd = body.faces.get(f).unwrap();
+-                    match surfaces.get(&f).unwrap_or_else(|| body.surfaces.get(fd.surface).unwrap()) {
+-                        Surface::Plane { frame } => Some((frame.z, frame.z.dot(frame.origin - base))),
+-                        _ => None,
+-                    }
+-                })
+-                .collect(),
+-        };
+-        solve_displacement(&constraints).map(|delta| base + delta)
+-    }
+-
+     /// 🎯️ The anchor an edge's intersection branch is chosen nearest to.
+     fn edge_target(&self, body: &Body, edge: EdgeId, normal: Vec3) -> Pnt3 {
+         let ent = body.edges.get(edge).unwrap();
+@@ -98,32 +77,40 @@
+         [self.vertex_list.len(), self.edge_list.len(), self.face_list.len()]
+     }
+ 
++    /// 🧱️ The surfaces a boundary shared by `faces` has to lie on. An open shell face that continues
++    /// a kept face without a crease does not bound the cavity: the kept face moves along its normal.
++    fn supports(&self, body: &Body, faces: &[FaceId], at: Pnt3) -> Result<Vec<Surface>, KernelError> {
++        let continues = |face: FaceId| match &self.policy {
++            Policy::Shell { open, .. } => open.contains(&face) && faces.iter().any(|&other| !open.contains(&other) && tangent_at(body, face, other, at)),
++            Policy::Offset { .. } | Policy::Draft => false,
++        };
++        faces.iter().filter(|&&face| !continues(face)).map(|&face| face_surface(body, face, &self.surfaces)).collect()
++    }
++
+     /// 📍️ Pass 1: the new position of one vertex touching a changed face.
+     fn vertex(&mut self, body: &mut Body, rec: &mut OpRecorder, index: usize) -> Result<(), KernelError> {
+         let v = self.vertex_list[index];
+         let mut touched = false;
+-        let mut touched_faces: Vec<(FaceId, Vec3)> = Vec::new();
++        let mut touched_faces: Vec<FaceId> = Vec::new();
+         for e in body.vertex_edges(v) {
+             if !self.edge_set.contains(&e) {
+                 continue;
+             }
+             for f in edge_unique_faces(body, &self.solid_faces, e) {
+-                if let Some(cid) = coedge_on_face(body, e, f) {
+-                    if self.surfaces.contains_key(&f) {
+-                        touched = true;
+-                    }
+-                    if !touched_faces.iter().any(|&(ef, _)| ef == f) {
+-                        touched_faces.push((f, face_normal_at(body, f, cid, Some(v))?));
+-                    }
++                if self.surfaces.contains_key(&f) {
++                    touched = true;
+                 }
++                if !touched_faces.contains(&f) {
++                    touched_faces.push(f);
++                }
+             }
+         }
+         if !touched {
+             return Ok(());
+         }
+-        let position = self.policy.vertex_target(body, v, &touched_faces, &self.surfaces).ok_or_else(|| KernelError::from(OffsetRefusal::CornerSplits))?;
++        let (base, tol_v) = body.vertices.get(v).map(|vertex| (vertex.position, vertex.tol)).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?;
++        let position = meet(base, &self.supports(body, &touched_faces, base)?, None).ok_or_else(|| KernelError::from(OffsetRefusal::CornerSplits))?;
+         self.vertex_pos.insert(v, position);
+-        let tol_v = body.vertices.get(v).ok_or_else(|| KernelError::MissingEntity("vertex".into()))?.tol;
+         self.out.vertex_new.insert(v, make_vertex(body, position, tol_v, rec));
+         Ok(())
+     }
+@@ -160,6 +147,16 @@
+             return Ok(());
+         }
+ 
++        let position = |vertex: VertexId| self.vertex_pos.get(&vertex).copied().or_else(|| body.vertices.get(vertex).map(|entity| entity.position)).ok_or_else(|| KernelError::MissingEntity("vertex".into()));
++        let ends = [position(edge_ent.v0)?, position(edge_ent.v1)?];
++        let supports = self.supports(body, &faces_here, orig_curve.eval(0.5 * (edge_ent.range.0 + edge_ent.range.1)))?;
++        if let Some((new_curve, range)) = line_or_circle(&orig_curve, edge_ent.range, ends, edge_ent.v0 == edge_ent.v1, &supports)? {
++            let cid = body.curves3.insert(new_curve.clone());
++            let ne = make_edge_entry(body, cid, range, nv0, nv1, edge_ent.tol, rec);
++            self.out.edge_new.insert(e, (ne, new_curve, range));
++            return Ok(());
++        }
++
+         if faces_here.len() == 1 {
+             let f = faces_here[0];
+             let ns = face_surface(body, f, &self.surfaces)?;
+@@ -241,6 +238,7 @@
+         if loops.is_empty() {
+             return Err(KernelError::Operation("face has no loops".into()));
+         }
++        let sources: Vec<Vec<CoedgeId>> = loops.iter().map(|lp| body.loop_coedges(*lp)).collect();
+         let mut member_lists: Vec<Vec<(EdgeId, bool)>> = Vec::new();
+         for lp in &loops {
+             let mut members = Vec::new();
+@@ -270,7 +268,20 @@
+                 }
+             }
+         }
+-        set_face_pcurves(body, new_face, &ns, &edge_geom, self.tol);
++        let attached = body.faces.get(new_face).ok_or_else(|| KernelError::MissingEntity("face".into()))?;
++        let targets: Vec<LoopId> = attached.outer.into_iter().chain(attached.inners.iter().copied()).collect();
++        for (target, source) in targets.into_iter().zip(&sources) {
++            for (cid, &old) in body.loop_coedges(target).into_iter().zip(source) {
++                let edge = body.coedges.get(cid).ok_or_else(|| KernelError::MissingEntity("coedge".into()))?.edge;
++                let Some((curve, range)) = edge_geom.get(&edge) else { continue };
++                let carried = body.coedges.get(old).and_then(|old| carried_pcurve(&ns, body.curves2.get(old.pcurve?)?, old.prange, curve, *range));
++                let pcurve = carried.or_else(|| exact_pcurve(&ns, curve, *range)).unwrap_or_else(|| ns.project_curve(curve, *range, self.tol));
++                let pcurve_id = body.curves2.insert(pcurve);
++                let coedge = body.coedges.get_mut(cid).ok_or_else(|| KernelError::MissingEntity("coedge".into()))?;
++                coedge.pcurve = Some(pcurve_id);
++                coedge.prange = *range;
++            }
++        }
+         self.out.face_new.insert(f, new_face);
+         Ok(())
+     }
+@@ -478,16 +489,6 @@
+     }
+ }
+ 
+-/// 🚫️ Refuses a solid with seamed sphere, torus or cone faces, which the face-by-face rebuild cannot
+-/// reproduce correctly.
+-fn require_rebuildable(body: &Body, faces: &[FaceId]) -> Result<(), KernelError> {
+-    let seamed = faces.iter().any(|&f| body.faces.get(f).and_then(|fd| body.surfaces.get(fd.surface)).is_some_and(|s| matches!(s, Surface::Sphere { .. } | Surface::Torus { .. } | Surface::Cone { .. })));
+-    if seamed {
+-        return Err(OffsetRefusal::SeamedSurfaceUnsupported.into());
+-    }
+-    Ok(())
+-}
+-
+ /// ↔️ Resumable [`offset_solid_with_corner`]: one unit offsets one face's surface, the shared
+ /// [`Rebuild`] passes run one vertex, edge and face per unit, one unit closes the sharp solid, and a
+ /// `Round` corner then hands over to a nested [`BlendJob`] whose units are its own.
+@@ -516,12 +517,11 @@
+             return Err(KernelError::Operation("offset distance must be non-zero".into()));
+         }
+         let faces = body.solid_faces(solid);
+-        let round = corner == OffsetCorner::Round && distance > 0.0;
++        let round = corner == OffsetCorner::Round && distance > 0.0 && has_sharp_edge(body, &faces);
+         let smooth = match SmoothSolid::recognize(body, &faces) {
+             Some(SmoothSolid::Cone { .. }) if round => return Err(OffsetRefusal::ConeRoundCorner.into()),
+             Some(smooth) => Some(smooth.offset(distance, OFFSET_TOL)?),
+             None => {
+-                require_rebuildable(body, &faces)?;
+                 if round && faces.iter().any(|&f| body.faces.get(f).and_then(|fd| body.surfaces.get(fd.surface)).is_some_and(|s| !matches!(s, Surface::Plane { .. } | Surface::Cylinder { .. }))) {
+                     return Err(OffsetRefusal::RoundCornerSurface.into());
+                 }
+@@ -768,7 +768,6 @@
+         if kept.is_empty() {
+             return Err(OffsetRefusal::NoFaceKept.into());
+         }
+-        require_rebuildable(body, &faces)?;
+         let materialize: HashSet<FaceId> = solid_faces.difference(&open_set).copied().collect();
+         let rebuild = Rebuild::new(body, solid, Policy::Shell { distance, open: open_set }, materialize, OFFSET_TOL);
+         let [vertices, edges, rebuilt_faces] = rebuild.counts();
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-22 23:45:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-22 23:47:34
+@@ -9,7 +9,6 @@
+     RadiusCollapses,
+     TorusSelfIntersects,
+     NurbsNormalUndefined,
+-    SeamedSurfaceUnsupported,
+     ConeRoundCorner,
+     RoundCornerSurface,
+     EdgeCollapses,
+@@ -24,11 +23,10 @@
+ 
+ impl OffsetRefusal {
+     /// 📋️ Every refusal, in declaration order.
+-    pub const ALL: [Self; 14] = [
++    pub const ALL: [Self; 13] = [
+         Self::RadiusCollapses,
+         Self::TorusSelfIntersects,
+         Self::NurbsNormalUndefined,
+-        Self::SeamedSurfaceUnsupported,
+         Self::ConeRoundCorner,
+         Self::RoundCornerSurface,
+         Self::EdgeCollapses,
+@@ -47,7 +45,6 @@
+             Self::RadiusCollapses => "offset.radius-collapses",
+             Self::TorusSelfIntersects => "offset.torus-self-intersects",
+             Self::NurbsNormalUndefined => "offset.nurbs-normal-undefined",
+-            Self::SeamedSurfaceUnsupported => "offset.seamed-surface-unsupported",
+             Self::ConeRoundCorner => "offset.cone-round-corner",
+             Self::RoundCornerSurface => "offset.round-corner-surface",
+             Self::EdgeCollapses => "offset.edge-collapses",
+@@ -67,7 +64,6 @@
+             Self::RadiusCollapses => ("The distance reduces a radius or height to zero", "Der Abstand reduziert einen Radius oder eine Höhe auf null"),
+             Self::TorusSelfIntersects => ("The offset torus would intersect itself", "Der versetzte Torus würde sich selbst durchdringen"),
+             Self::NurbsNormalUndefined => ("The freeform surface has a point without a normal", "Die Freiformfläche hat einen Punkt ohne Normale"),
+-            Self::SeamedSurfaceUnsupported => ("Sphere, torus and cone faces are supported only as a complete sphere, torus or pointed cone", "Kugel-, Torus- und Kegelflächen werden nur als vollständige Kugel, vollständiger Torus oder spitzer Kegel unterstützt"),
+             Self::ConeRoundCorner => ("A rounded outward offset of a cone needs a rounded apex and rim, which is not supported", "Ein gerundeter Versatz eines Kegels nach außen braucht eine gerundete Spitze und Kante, was nicht unterstützt wird"),
+             Self::RoundCornerSurface => ("Rounded corners are supported only between planar and cylindrical faces", "Gerundete Ecken werden nur zwischen ebenen und zylindrischen Flächen unterstützt"),
+             Self::EdgeCollapses => ("The distance or angle removes or reverses an edge", "Der Abstand oder Winkel entfernt eine Kante oder kehrt sie um"),
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🦀️.rs	2026-12-22 23:45:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🦀️.rs	2026-12-22 23:47:34
+@@ -584,6 +584,13 @@
+ /// constraint, by successive orthogonalization; `None` when the constraints contradict each other,
+ /// i.e. the faces at a corner no longer meet in one point.
+ fn solve_displacement(constraints: &[(Vec3, f64)]) -> Option<Vec3> {
++    let delta = independent_displacement(constraints);
++    let scale = constraints.iter().fold(1.0_f64, |max, &(_, distance)| max.max(distance.abs()));
++    constraints.iter().all(|&(normal, distance)| (normal.dot(delta) - distance).abs() <= 1e-6 * scale).then_some(delta)
++}
++
++/// ↔️ The smallest displacement meeting every constraint that is independent of the earlier ones.
++fn independent_displacement(constraints: &[(Vec3, f64)]) -> Vec3 {
+     let mut basis: Vec<Vec3> = Vec::with_capacity(3);
+     let mut delta = Vec3::ZERO;
+     for &(normal, distance) in constraints {
+@@ -594,8 +601,7 @@
+             basis.push(axis);
+         }
+     }
+-    let scale = constraints.iter().fold(1.0_f64, |max, &(_, distance)| max.max(distance.abs()));
+-    constraints.iter().all(|&(normal, distance)| (normal.dot(delta) - distance).abs() <= 1e-6 * scale).then_some(delta)
++    delta
+ }
+ 
+ /// ↔️ Reparametrizes an isocurve `curve3(s) = surface.eval(const, s)` (or `eval(s, const)`) so it
+@@ -773,6 +779,10 @@
+ #[path = "🚫️refusal/🦀️.rs"]
+ mod refusal;
+ pub use refusal::OffsetRefusal;
++
++#[path = "🧭️supports/🦀️.rs"]
++mod supports;
++use supports::{carried_pcurve, has_sharp_edge, line_or_circle, meet, tangent_at};
+ 
+ #[path = "⏱️jobs/🦀️.rs"]
+ mod jobs;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts	2026-12-22 23:45:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts	2026-12-22 23:48:24
+@@ -87,6 +87,92 @@
+   }
+ });
+ 
++type Blended = { id: string; operation: string; solid: Solid; blend: { kind: string; edges: string; amount: number }; distance?: number; corner?: string; thickness?: number; open?: number[][]; volume: number };
++
++function roundedBox(size: number[], radius: number, origin: number): InstanceType<typeof Manifold> {
++  const balls = Array.from({ length: 8 }, (_, corner) => {
++    const at = size.map((value, axis) => (corner & (1 << axis) ? value - origin - radius : origin + radius)) as Vec3;
++    const ball = Manifold.sphere(radius, SEGMENTS / 4);
++    const moved = ball.translate(at);
++    ball.delete();
++    return moved;
++  });
++  const hull = Manifold.hull(balls);
++  for (const ball of balls) ball.delete();
++  return hull;
++}
++
++function revolved(points: [number, number][]): number {
++  const profile = new CrossSection([points]);
++  const body = Manifold.revolve(profile, SEGMENTS);
++  const volume = body.volume();
++  for (const item of [body, profile]) item.delete();
++  return volume;
++}
++
++function filletedMeridian(radius: number, low: number, high: number, bottom: number, top: number): [number, number][] {
++  const arc = (size: number, z: number, from: number): [number, number][] =>
++    Array.from({ length: 129 }, (_, i) => {
++      const angle = from + (Math.PI / 2) * (i / 128);
++      return [radius - size + size * Math.cos(angle), z + size * Math.sin(angle)];
++    });
++  const lower: [number, number][] = bottom > 0 ? arc(bottom, low + bottom, -Math.PI / 2) : [[radius, low]];
++  const upper: [number, number][] = top > 0 ? arc(top, high - top, 0) : [[radius, high]];
++  return [[0, low], ...lower, ...upper, [0, high]];
++}
++
++function blendedVolume(row: Blended): number {
++  const { amount } = row.blend;
++  if (row.solid.kind === "box") {
++    const size = row.solid.size!;
++    if (row.operation === "offset") {
++      const body = roundedBox(size, amount + row.distance!, -row.distance!);
++      const volume = body.volume();
++      body.delete();
++      return volume;
++    }
++    const thickness = row.thickness!;
++    const outer = roundedBox(size, amount, 0);
++    let cavity = roundedBox(size, amount - thickness, thickness);
++    if (row.open!.length > 0) {
++      const slab = Manifold.cube([size[0]! - 2 * amount, size[1]! - 2 * amount, thickness + 0.01]);
++      const lid = slab.translate([amount, amount, size[2]! - thickness - 0.01]);
++      const joined = Manifold.union(cavity, lid);
++      for (const item of [slab, lid, cavity]) item.delete();
++      cavity = joined;
++    }
++    const wall = Manifold.difference(outer, cavity);
++    const volume = wall.volume();
++    for (const item of [wall, cavity, outer]) item.delete();
++    return volume;
++  }
++  const radius = row.solid.radius!;
++  const height = row.solid.height!;
++  if (row.blend.kind === "chamfer") {
++    const inset = -row.distance!;
++    const slant = radius + height - amount - inset * Math.SQRT2;
++    const side = radius - inset;
++    return revolved([[0, inset], [side, inset], [side, slant - side], [slant - (height - inset), height - inset], [0, height - inset]]);
++  }
++  if (row.operation === "shell") {
++    const t = row.thickness!;
++    return revolved(filletedMeridian(radius, 0, height, amount, 0)) - revolved(filletedMeridian(radius - t, t, height, amount - t, 0));
++  }
++  const d = row.distance!;
++  return revolved(filletedMeridian(radius + d, -d, height + d, 0, amount + d));
++}
++
++test("Manifold verifies the offsets and shells of blended solids", () => {
++  for (const row of law.blended as Blended[]) close(blendedVolume(row), row.volume, 2e-3, row.id);
++});
++
++test("Manifold verifies the open cone shell", () => {
++  const { solid, thickness, volume } = law.coneOpenBase;
++  const height = solid.height - thickness / Math.sin(Math.atan(solid.radius / solid.height));
++  const radius = (height * solid.radius) / solid.height;
++  close(revolved([[0, 0], [solid.radius, 0], [0, solid.height]]) - revolved([[0, 0], [radius, 0], [0, height]]), volume, 1e-3, "cone-open-base");
++});
++
+ test("Every refusal carries English and German text", () => {
+   const texts: Record<string, { en: string; de: string }> = law.texts;
+   for (const row of law.refusals) {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs	2026-12-22 23:45:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs	2026-12-22 23:48:24
+@@ -94,6 +94,64 @@
+     }
+ }
+ 
++/// 🎨️ The fixture solid after the fillet or chamfer a row asks for, on every edge or on one rim.
++fn blended(body: &mut Body, row: &Value, rec: &mut OpRecorder) -> SolidId {
++    let solid = build(body, row, rec);
++    let blend = &row["blend"];
++    let which = blend["edges"].as_str().unwrap();
++    let height = if which == "top" { number(&row["solid"]["height"]) } else { 0.0 };
++    let mut edges: Vec<_> = body
++        .solid_faces(solid)
++        .into_iter()
++        .flat_map(|face| body.face_coedges(face))
++        .map(|coedge| body.coedges.get(coedge).unwrap().edge)
++        .filter(|&edge| {
++            which == "all" || matches!(body.curves3.get(body.edges.get(edge).unwrap().curve), Some(Curve3::Circle { frame, .. }) if (frame.origin.z - height).abs() < 1e-9)
++        })
++        .collect();
++    edges.sort_unstable();
++    edges.dedup();
++    let amount = number(&blend["amount"]);
++    match blend["kind"].as_str().unwrap() {
++        "fillet" => blend::fillet_edges(body, solid, &edges, amount, rec),
++        "chamfer" => blend::chamfer_edges(body, solid, &edges, amount, amount, rec),
++        other => panic!("unknown blend {other}"),
++    }
++    .unwrap()
++}
++
++/// 🐚️ Shells `solid` with the open faces the row names by their outward normals.
++fn shell_row(body: &mut Body, solid: SolidId, row: &Value, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
++    let open: Vec<FaceId> = row["open"].as_array().unwrap().iter().map(|normal| face(body, solid, normal)).collect();
++    shell_solid_with_open_faces(body, solid, number(&row["thickness"]), &open, rec)
++}
++
++#[semio_framework_async_macros::async_test]
++async fn offsets_and_shells_of_seamed_solids_are_exact() {
++    let law = law();
++    for row in law["blended"].as_array().unwrap() {
++        let mut body = Body::new();
++        let mut rec = OpRecorder::new();
++        let solid = blended(&mut body, row, &mut rec);
++        let result = match row["operation"].as_str().unwrap() {
++            "offset" if row["corner"].as_str() == Some("sharp") => offset_solid_with_corner(&mut body, solid, number(&row["distance"]), OffsetCorner::Sharp, &mut rec),
++            "offset" => offset_solid(&mut body, solid, number(&row["distance"]), &mut rec),
++            _ => shell_row(&mut body, solid, row, &mut rec),
++        }
++        .unwrap_or_else(|error| panic!("{}: {error}", row["id"]));
++        let volume = solid_volume(&body, result, 1e-4).unwrap();
++        let expected = number(&row["volume"]);
++        assert!((volume - expected).abs() < 1e-2 * expected, "{}: {volume} expected {expected}", row["id"]);
++    }
++    let row = &law["coneOpenBase"];
++    let mut body = Body::new();
++    let mut rec = OpRecorder::new();
++    let solid = build(&mut body, row, &mut rec);
++    let result = shell_row(&mut body, solid, row, &mut rec).unwrap();
++    let volume = solid_volume(&body, result, 1e-4).unwrap();
++    assert!((volume - number(&row["volume"])).abs() < 1e-2 * number(&row["volume"]), "{volume}");
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn impossible_requests_return_the_typed_refusal() {
+     for row in law()["refusals"].as_array().unwrap() {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json	2026-12-22 23:45:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json	2026-12-22 23:48:24
+@@ -16,6 +16,16 @@
+     {"id": "torus-closed", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "thickness": 0.25, "open": [], "volume": 10.313736599138377},
+     {"id": "cone-closed", "solid": {"kind": "cone", "radius": 1, "height": 2}, "thickness": 0.1, "open": [], "volume": 0.8610168115704313}
+   ],
++  "blended": [
++    {"id": "filleted-box-grow", "operation": "offset", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "distance": 0.2, "volume": 21.264742796224716},
++    {"id": "filleted-box-shrink", "operation": "offset", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "distance": -0.2, "volume": 8.53039522297061},
++    {"id": "filleted-box-closed-shell", "operation": "shell", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "thickness": 0.2, "open": [], "volume": 5.525226955464991},
++    {"id": "filleted-box-open-top", "operation": "shell", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "thickness": 0.2, "open": [[0, 0, 1]], "volume": 4.77722695546499},
++    {"id": "filleted-rim-grow-sharp", "operation": "offset", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "blend": {"kind": "fillet", "edges": "top", "amount": 0.4}, "distance": 0.1, "corner": "sharp", "volume": 8.029762483961221},
++    {"id": "filleted-rim-shrink", "operation": "offset", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "blend": {"kind": "fillet", "edges": "top", "amount": 0.4}, "distance": -0.1, "volume": 4.4793550672933256},
++    {"id": "filleted-cup", "operation": "shell", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "blend": {"kind": "fillet", "edges": "bottom", "amount": 0.4}, "thickness": 0.1, "open": [[0, 0, 1]], "volume": 1.3528958134319549},
++    {"id": "chamfered-rim-shrink", "operation": "offset", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "blend": {"kind": "chamfer", "edges": "top", "amount": 0.3}, "distance": -0.1, "volume": 4.43038238215545}
++  ],
+   "draft": [
+     {"id": "right-along-z", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "volume": 7.598661311658198},
+     {"id": "right-against-z", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [1, 0, 0], "pull": [0, 0, -1], "neutralPoint": [0, 0, 0], "angle": 0.1, "volume": 8.401338688341802},
+@@ -24,6 +34,7 @@
+     {"id": "front-neutral-mid-height", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [0, -1, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 1], "angle": 0.2, "volume": 8.0},
+     {"id": "right-neutral-top", "solid": {"kind": "box", "size": [2, 2, 2]}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 2], "angle": 0.1, "volume": 8.401338688341802}
+   ],
++  "coneOpenBase": {"id": "cone-open-base", "solid": {"kind": "cone", "radius": 1, "height": 2}, "thickness": 0.1, "open": [[0, 0, -1]], "volume": 0.6268686629022613},
+   "refusals": [
+     {"id": "sphere-collapse", "operation": "offset", "solid": {"kind": "sphere", "radius": 1.6}, "refusal": "offset.radius-collapses", "distance": -1.6},
+     {"id": "torus-collapse", "operation": "offset", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "refusal": "offset.radius-collapses", "distance": -0.6},
+@@ -32,7 +43,6 @@
+     {"id": "box-too-thick", "operation": "shell", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "refusal": "offset.edge-collapses", "thickness": 0.6, "open": []},
+     {"id": "cylinder-too-thick", "operation": "shell", "solid": {"kind": "cylinder", "radius": 1, "height": 2}, "refusal": "offset.radius-collapses", "thickness": 1.2, "open": []},
+     {"id": "sphere-opened", "operation": "shell", "solid": {"kind": "sphere", "radius": 1.6}, "refusal": "shell.no-face-kept", "thickness": 0.1, "open": "all"},
+-    {"id": "cone-open-base", "operation": "shell", "solid": {"kind": "cone", "radius": 1, "height": 2}, "refusal": "offset.seamed-surface-unsupported", "thickness": 0.1, "open": [[0, 0, -1]]},
+     {"id": "draft-parallel-face", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "draft.face-parallel-to-neutral", "face": [0, 0, 1], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1},
+     {"id": "draft-pull-in-face", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "draft.pull-does-not-taper", "face": [1, 0, 0], "pull": [0, 1, 0], "neutralPoint": [0, 0, 0], "angle": 0.1},
+     {"id": "draft-collapse", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "offset.edge-collapses", "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 1.0},
+@@ -50,10 +60,6 @@
+     "offset.nurbs-normal-undefined": {
+         "en": "The freeform surface has a point without a normal",
+         "de": "Die Freiformfläche hat einen Punkt ohne Normale"
+-    },
+-    "offset.seamed-surface-unsupported": {
+-        "en": "Sphere, torus and cone faces are supported only as a complete sphere, torus or pointed cone",
+-        "de": "Kugel-, Torus- und Kegelflächen werden nur als vollständige Kugel, vollständiger Torus oder spitzer Kegel unterstützt"
+     },
+     "offset.cone-round-corner": {
+         "en": "A rounded outward offset of a cone needs a rounded apex and rim, which is not supported",
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧭️supports/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧭️supports/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧭️supports/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧭️supports/🦀️.rs	2026-12-22 23:47:34
+@@ -0,0 +1,212 @@
++//! 🧭️ Exact rebuild of a boundary on new supports: the nearest point shared by the adjacent surfaces,
++//! lines and circles that keep their parameterization, and p-curves that keep their seam side.
++
++use super::*;
++use semio_framework_3d_brep_surface::surface_ops::closest_uv;
++
++const MEET_ITERATIONS: usize = 40;
++
++/// 📏️ How far a rebuilt boundary may be from its supports.
++const EXACT: f64 = 1e-7;
++
++/// 🦶️ The nearest point of a support with its unit normal, or the apex of a cone for a point on its axis.
++enum Foot {
++    On(Pnt3, Vec3),
++    Apex(Pnt3),
++}
++
++/// 🧭️ The unit vector along `vector`, `None` when it is too short to name a direction.
++fn direction(vector: Vec3) -> Option<Vec3> {
++    let length = vector.norm();
++    (length > 1e-9).then(|| vector * (1.0 / length))
++}
++
++/// 🦶️ The nearest point of `surface` to `point`.
++fn foot(surface: &Surface, point: Pnt3) -> Option<Foot> {
++    match surface {
++        Surface::Plane { frame } => Some(Foot::On(point - frame.z * (point - frame.origin).dot(frame.z), frame.z)),
++        Surface::Cylinder { frame, radius } => {
++            let delta = point - frame.origin;
++            let axial = frame.z * delta.dot(frame.z);
++            let normal = direction(delta - axial)?;
++            Some(Foot::On(frame.origin + axial + normal * *radius, normal))
++        }
++        Surface::Sphere { frame, radius } => {
++            let normal = direction(point - frame.origin)?;
++            Some(Foot::On(frame.origin + normal * *radius, normal))
++        }
++        Surface::Torus { frame, major_radius, minor_radius } => {
++            let delta = point - frame.origin;
++            let ring = frame.origin + direction(delta - frame.z * delta.dot(frame.z))? * *major_radius;
++            let normal = direction(point - ring)?;
++            Some(Foot::On(ring + normal * *minor_radius, normal))
++        }
++        Surface::Cone { frame, half_angle } => {
++            let delta = point - frame.origin;
++            let height = delta.dot(frame.z);
++            let across = delta - frame.z * height;
++            let Some(radial) = direction(across) else { return Some(Foot::Apex(frame.origin)) };
++            let (sin, cos) = half_angle.sin_cos();
++            let along = (across.norm() * sin + height * cos).max(0.0);
++            Some(Foot::On(frame.origin + radial * (along * sin) + frame.z * (along * cos), radial * cos - frame.z * sin))
++        }
++        Surface::Nurbs { .. } => {
++            let nearest = closest_uv(surface, surface.domain(), point, OFFSET_TOL);
++            Some(Foot::On(surface.eval(nearest.u, nearest.v), surface.normal(nearest.u, nearest.v)?))
++        }
++    }
++}
++
++/// 🎯️ The point reached from `start` that lies on every support, moving as little as possible and,
++/// with `across`, staying in the plane through `start` normal to it; `None` when the supports share
++/// no such point.
++pub(super) fn meet(start: Pnt3, supports: &[Surface], across: Option<Vec3>) -> Option<Pnt3> {
++    let tolerance = 1e-9 * start.to_vec().norm().max(1.0);
++    let mut point = start;
++    for _ in 0..MEET_ITERATIONS {
++        let mut constraints: Vec<(Vec3, f64)> = Vec::with_capacity(supports.len() + 3);
++        let mut worst = 0.0_f64;
++        for support in supports {
++            match foot(support, point)? {
++                Foot::On(on, normal) => {
++                    worst = worst.max(on.distance(point));
++                    constraints.push((normal, normal.dot(on - point)));
++                }
++                Foot::Apex(apex) => {
++                    worst = worst.max(apex.distance(point));
++                    constraints.extend([Vec3::X, Vec3::Y, Vec3::Z].map(|axis| (axis, axis.dot(apex - point))));
++                }
++            }
++        }
++        if worst <= tolerance {
++            return Some(point);
++        }
++        if let Some(normal) = across {
++            constraints.push((normal, normal.dot(start - point)));
++        }
++        point = point + independent_displacement(&constraints);
++    }
++    None
++}
++
++/// 🤝️ Whether two faces touch without a crease at `point`.
++pub(super) fn tangent_at(body: &Body, first: FaceId, second: FaceId, point: Pnt3) -> bool {
++    let normal = |face: FaceId| {
++        let surface = body.surfaces.get(body.faces.get(face)?.surface)?;
++        match foot(surface, point)? {
++            Foot::On(_, normal) => Some(normal),
++            Foot::Apex(_) => None,
++        }
++    };
++    matches!((normal(first), normal(second)), (Some(a), Some(b)) if a.dot(b).abs() > 1.0 - 1e-9)
++}
++
++/// 📐️ Whether any edge of the faces is a crease, i.e. has a corner a rounded offset could round.
++pub(super) fn has_sharp_edge(body: &Body, faces: &[FaceId]) -> bool {
++    let scope: HashSet<FaceId> = faces.iter().copied().collect();
++    solid_edges(body, &scope).into_iter().any(|edge| {
++        let adjacent = edge_unique_faces(body, &scope, edge);
++        let Some((entity, curve)) = body.edges.get(edge).and_then(|entity| Some((entity, body.curves3.get(entity.curve)?))) else { return false };
++        adjacent.len() == 2 && !tangent_at(body, adjacent[0], adjacent[1], curve.eval(0.5 * (entity.range.0 + entity.range.1)))
++    })
++}
++
++/// 〰️ The line or circle that replaces `curve` on `supports` between the vertex positions `ends`,
++/// with the trim on it. `Ok(None)` when the intersection is neither, so it has to be computed
++/// surface against surface.
++pub(super) fn line_or_circle(curve: &Curve3, range: (f64, f64), ends: [Pnt3; 2], closed: bool, supports: &[Surface]) -> Result<Option<(Curve3, (f64, f64))>, OffsetRefusal> {
++    let span = range.1 - range.0;
++    let parameters = [0.25, 0.5, 0.75].map(|fraction| range.0 + span * fraction);
++    let mut samples = [Pnt3::new(0.0, 0.0, 0.0); 3];
++    for (sample, t) in samples.iter_mut().zip(parameters) {
++        let tangent = match curve {
++            Curve3::Line { dir, .. } => direction(*dir),
++            Curve3::Circle { frame, .. } => Some(frame.to_world_vector(Vec3::new(-t.sin(), t.cos(), 0.0))),
++            _ => None,
++        };
++        let Some(point) = tangent.and_then(|tangent| meet(curve.eval(t), supports, Some(tangent))) else { return Ok(None) };
++        *sample = point;
++    }
++    match curve {
++        Curve3::Line { .. } => {
++            let Some(along) = direction(samples[2] - samples[0]) else { return Ok(None) };
++            let off = |point: Pnt3| (point - samples[0]).cross(along).norm();
++            if closed || off(samples[1]) > EXACT || ends.iter().any(|&end| off(end) > EXACT) {
++                return Ok(None);
++            }
++            let length = (ends[1] - ends[0]).dot(along);
++            if length <= OFFSET_TOL {
++                return Err(OffsetRefusal::EdgeCollapses);
++            }
++            Ok(Some((Curve3::Line { origin: ends[0], dir: along }, (0.0, length))))
++        }
++        Curve3::Circle { frame, .. } => {
++            let center = frame.origin + frame.z * (samples[1] - frame.origin).dot(frame.z);
++            let radius = (samples[1] - center).dot(frame.to_world_vector(Vec3::new(parameters[1].cos(), parameters[1].sin(), 0.0)));
++            if radius <= OFFSET_TOL {
++                return Err(OffsetRefusal::RadiusCollapses);
++            }
++            let moved = Curve3::Circle { frame: Frame3 { origin: center, ..*frame }, radius };
++            if samples.iter().zip(parameters).any(|(&sample, t)| moved.eval(t).distance(sample) > EXACT) {
++                return Ok(None);
++            }
++            let angle = |point: Pnt3, near: f64| {
++                let local = point - center;
++                nearest_turn(local.dot(frame.y).atan2(local.dot(frame.x)), near)
++            };
++            let first = angle(ends[0], range.0);
++            let last = if closed { first + span } else { angle(ends[1], range.1) };
++            if (last - first) * span <= 1e-12 {
++                return Err(OffsetRefusal::EdgeCollapses);
++            }
++            if moved.eval(first).distance(ends[0]) > EXACT || moved.eval(last).distance(ends[1]) > EXACT {
++                return Ok(None);
++            }
++            Ok(Some((moved, (first, last))))
++        }
++        _ => Ok(None),
++    }
++}
++
++/// 🔁️ The representative of `angle` closest to `near`.
++fn nearest_turn(angle: f64, near: f64) -> f64 {
++    angle + std::f64::consts::TAU * ((near - angle) / std::f64::consts::TAU).round()
++}
++
++/// 📍️ The `(u, v)` of a point of a surface of revolution, on the branch closest to `near`.
++fn revolution_parameters(surface: &Surface, point: Pnt3, near: Pnt2) -> Option<Pnt2> {
++    let frame = match surface {
++        Surface::Cylinder { frame, .. } | Surface::Cone { frame, .. } | Surface::Sphere { frame, .. } | Surface::Torus { frame, .. } => frame,
++        Surface::Plane { .. } | Surface::Nurbs { .. } => return None,
++    };
++    let local = frame.to_local(point);
++    let rho = local.x.hypot(local.y);
++    let u = if rho <= 1e-9 { near.x } else { nearest_turn(local.y.atan2(local.x), near.x) };
++    let v = match surface {
++        Surface::Sphere { .. } => local.z.atan2(rho),
++        Surface::Torus { major_radius, .. } => nearest_turn(local.z.atan2(rho - major_radius), near.y),
++        _ => local.z,
++    };
++    Some(Pnt2::new(u, v))
++}
++
++/// 📎️ The straight p-curve of a rebuilt boundary that keeps the side of the seam `hint` was on;
++/// `None` when the boundary is not straight in `(u, v)`.
++pub(super) fn carried_pcurve(surface: &Surface, hint: &Curve2, hint_range: (f64, f64), curve: &Curve3, range: (f64, f64)) -> Option<Curve2> {
++    let span = range.1 - range.0;
++    if span.abs() <= 1e-15 {
++        return None;
++    }
++    let at = |fraction: f64| revolution_parameters(surface, curve.eval(range.0 + span * fraction), hint.eval(hint_range.0 + (hint_range.1 - hint_range.0) * fraction));
++    let (first, last) = (at(0.0)?, at(1.0)?);
++    let dir = Vec2::new((last.x - first.x) / span, (last.y - first.y) / span);
++    let line = Curve2::Line { origin: Pnt2::new(first.x - dir.x * range.0, first.y - dir.y * range.0), dir };
++    [0.25, 0.5, 0.75]
++        .into_iter()
++        .all(|fraction| {
++            let t = range.0 + span * fraction;
++            let uv = line.eval(t);
++            surface.eval(uv.x, uv.y).distance(curve.eval(t)) <= EXACT
++        })
++        .then_some(line)
++}

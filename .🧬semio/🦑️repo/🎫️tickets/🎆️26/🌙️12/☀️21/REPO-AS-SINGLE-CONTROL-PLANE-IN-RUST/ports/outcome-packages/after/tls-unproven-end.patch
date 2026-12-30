@@ -1,0 +1,134 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
+@@ -1,9 +1,9 @@
+-//! 🍎️ TLS on macOS through `Network.framework`: TLS 1.2 at least, 1.3 when the server offers it. The framework resolves, connects and encrypts on a dispatch queue and reports through blocks; a condition variable turns that into the blocking `Channel` with its timeouts. The certificate chain is evaluated by the system (`SecTrust`) for the host, with the anchors `Trust` gives for that host besides the system roots. Resumption is off and a connection counts only after that evaluation, so no connection inherits the trust of an earlier one.
++//! 🍎️ TLS on macOS through `Network.framework`: TLS 1.2 at least, 1.3 when the server offers it. The framework resolves, connects and encrypts on a dispatch queue and reports through blocks; a condition variable turns that into the blocking `Channel` with its timeouts. The certificate chain is evaluated by the system (`SecTrust`) for the host, with the anchors `Trust` gives for that host besides the system roots. Resumption is off and a connection counts only after that evaluation, so no connection inherits the trust of an earlier one. The framework reports a connection that was cut off exactly like one the server ended with `close_notify` (measured on macOS 27.3 with TLS 1.2 and 1.3), so every end is reported as unproven: an answer that carries its length or chunks is complete before that, any other is not trusted.
+ //!
+ //! @see https://developer.apple.com/documentation/network
+ //! @see https://clang.llvm.org/docs/Block-ABI-Apple.html
+ 
+-use super::{Channel, Connector, Error, Trust, Wait, FAULTS};
++use super::{unproven, Channel, Connector, Error, Trust, Wait, FAULTS};
+ use semio_framework_repo_outcome::Fault;
+ use std::collections::VecDeque;
+ use std::ffi::{c_char, c_void, CString};
+@@ -352,7 +352,7 @@
+         loop {
+             if !events.inbound.is_empty() { return events.inbound.read(buffer); }
+             if let Some(failure) = events.failure { return Err(refused(failure).into()); }
+-            if events.ended { return Ok(0); }
++            if events.ended { return Err(unproven().into()); }
+             if !events.receiving {
+                 events.receiving = true;
+                 let done = block(Arc::as_ptr(&shared), received as *const c_void);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📖️texts/🔣️.json
+@@ -5,6 +5,11 @@
+       "outcome": "unavailable",
+       "en": "The connection was closed before all data was sent.",
+       "de": "Die Verbindung wurde geschlossen, bevor alle Daten gesendet waren."
++    },
++    "repo.fleet-tls.end-unproven": {
++      "outcome": "unavailable",
++      "en": "The connection ended, and this system cannot tell whether the server had finished or was cut off. The answer may be incomplete. Try again.",
++      "de": "Die Verbindung endete, und dieses System kann nicht erkennen, ob der Server fertig war oder unterbrochen wurde. Die Antwort ist möglicherweise unvollständig. Versuche es noch einmal."
+     },
+     "repo.fleet-tls.network-failed": {
+       "outcome": "unavailable",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs
+@@ -26,7 +26,7 @@
+ const SLICE: Duration = Duration::from_millis(50);
+ static FAULTS: Phrases = Phrases::new(include_str!("📖️texts/🔣️.json"));
+ 
+-/// 🔗️ A bidirectional byte stream whose reads end after a timeout with `WouldBlock` or `TimedOut`, so the caller can look at its deadline and at cancellation between the waits.
++/// 🔗️ A bidirectional byte stream whose reads end after a timeout with `WouldBlock` or `TimedOut`, so the caller can look at its deadline and at cancellation between the waits. A read answers `0` only when the peer said that it had finished; an end that is not proven is an error.
+ pub trait Channel: Read + Send {
+     /// ⏱️ Bounds one wait of a read; `None` waits without a bound.
+     fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()>;
+@@ -35,6 +35,9 @@
+ }
+ 
+ fn lost(error: &io::Error) -> Fault { Fault::carried(error).cloned().unwrap_or_else(|| FAULTS.fault("repo.fleet-tls.network-failed").with("detail", error)) }
++
++#[cfg(any(test, target_os = "macos"))]
++fn unproven() -> Fault { FAULTS.fault("repo.fleet-tls.end-unproven") }
+ 
+ fn broken(error: io::Error) -> Error { Error::Unreachable(lost(&error)) }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🩹️faults.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🩹️faults.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🩹️faults.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🩹️faults.json
+@@ -27,6 +27,15 @@
+       "de": "Die Netzwerkverbindung ist gescheitert. Detail: the name is unknown"
+     },
+     {
++      "name": "an end the system cannot prove",
++      "call": "end",
++      "code": "repo.fleet-tls.end-unproven",
++      "outcome": "unavailable",
++      "values": {},
++      "en": "The connection ended, and this system cannot tell whether the server had finished or was cut off. The answer may be incomplete. Try again.",
++      "de": "Die Verbindung endete, und dieses System kann nicht erkennen, ob der Server fertig war oder unterbrochen wurde. Die Antwort ist möglicherweise unvollständig. Versuche es noch einmal."
++    },
++    {
+       "name": "a machine without OpenSSL",
+       "call": "load",
+       "names": [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🩹️faults/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🩹️faults/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🩹️faults/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🩹️faults/🦀️.rs
+@@ -22,6 +22,7 @@
+                 other => panic!("{other:?}"),
+             }
+         }
++        "end" => Some(unproven()),
+         #[cfg(unix)]
+         "load" => {
+             let names: Vec<&str> = case["names"].as_array().expect("names").iter().map(|name| name.as_str().expect("name")).collect();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
+@@ -223,6 +223,8 @@
+     let length = header("content-length").and_then(|value| value.parse::<usize>().ok());
+     let framing = if header("transfer-encoding").is_some_and(|value| value.eq_ignore_ascii_case("chunked")) {
+         Framing::Chunked { left: 0, open: false }
++    } else if matches!(status, 204 | 304) {
++        Framing::Ended
+     } else {
+         match length {
+             Some(length) if length > request.maximum_bytes => return Err(Failure::TooLarge),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
+@@ -32,6 +32,27 @@
+     let url = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nX-Semio-Time: 42\r\n\r\nhello", Duration::ZERO);
+     let response = ask(&url, 100, Duration::from_secs(2), &|| false).expect("answer");
+     assert_eq!((response.status, response.body.as_slice(), response.header("x-semio-time")), (200, b"hello".as_slice(), Some("42")));
++}
++
++#[cfg(unix)]
++#[test]
++fn an_answer_without_a_length_is_not_trusted_after_a_cut_and_one_without_a_body_needs_no_end() {
++    for (reply, whole) in [(b"HTTP/1.1 200 OK\r\n\r\nhello".as_slice(), false), (b"HTTP/1.1 204 No Content\r\n\r\n".as_slice(), true)] {
++        let mut server = server::start(reply.to_vec()).expect("the openssl tool is needed for this test");
++        let (url, trust) = (format!("https://localhost:{}/", server.port), Trust::Peer { names: vec!["localhost".to_owned()], roots_pem: vec![server.root_pem.clone()] });
++        let streaming = Streaming { connect: Duration::from_secs(5), silence: Duration::from_secs(5), cancelled: Box::new(|| false) };
++        let request = Request { url: &url, headers: &[], deadline: Instant::now() + Duration::from_secs(10), cancelled: &|| false, maximum_bytes: 100 };
++        let mut opened = open_via(&request, None, tls::system(), &trust, streaming).expect("the head arrives");
++        let mut chunk = [0u8; 16];
++        if whole {
++            assert_eq!((opened.status, opened.body.pull(&mut chunk)), (204, Ok(0)));
++            continue;
++        }
++        let mut body = Vec::new();
++        while body.len() < 5 { let count = opened.body.pull(&mut chunk).expect("body"); body.extend_from_slice(&chunk[..count]); }
++        server.cut();
++        assert!(matches!(opened.body.pull(&mut chunk), Err(Failure::Unavailable(_))));
++    }
+ }
+ 
+ #[test]

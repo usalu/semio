@@ -29,7 +29,7 @@ def sizing(case, p):
         if claimed + waiter["megabytes"] <= room_drained:
             claimed += waiter["megabytes"]
     asked = ask["megabytes"] if ask is not None else 0
-    held = hold + claimed + (asked if asked <= room_drained else 0)
+    held = hold + claimed + (asked if asked <= room_drained else max(0, room_drained) if ask is not None and ask.get("named") else 0)
     spare = h["availableMegabytes"] - floor - held
     swap = h["swapOutMegabytesPerSecond"] if h["swapOutMegabytesPerSecond"] is not None else 0
     def limit(kind, children):
@@ -47,9 +47,13 @@ def sizing(case, p):
         waiter["waitedMilliseconds"] >= p["yieldAfterMilliseconds"] and room_now < least <= room_drained
         for waiter, least in reachable)
     cores_held = cores_short and max((w["waitedMilliseconds"] for w in waiting), default=0) >= p["yieldAfterMilliseconds"] and sum(w["megabytes"] for w in waiting) <= room_now
-    feeds = fg.get("retainedUnrealizedMegabytes", 0) > 0
+    feeds = fg.get("feedsRead", False)
     if (children_block or cores_held) and not feeds:
         return {"children": 0, "reason": "waiting", "limit": limit("waiting", 0)}
+    own_waits = [least for waiter, least in reachable if waiter["waitedMilliseconds"] > 0 and room_now < least <= total - floor]
+    if own_waits and not feeds:
+        fitting = [n for n in range(min([case["children"], p["maximumChildren"]] + ([cap] if share < 1 else [])) + 1) if (case["children"] - n) * cm + spare >= 0]
+        return {"children": max(fitting, default=0), "reason": "nothing-fits", "starts": False, "limit": {**limit("memory", 0), "freeMegabytes": 0, "heldMegabytes": max(held, h["availableMegabytes"] - floor)}}
     reserved = math.ceil(h["cores"] * p["foregroundCoreShareBasisPoints"] / 10000) if waiting else 0
     minimum = max(1, math.ceil(h["cores"] * p["minimumShareBasisPoints"] / 10000))
     booked = max(0, h["cores"] - fg["cpu"] - reserved)
@@ -98,14 +102,17 @@ def price(case, p):
         return {"megabytes": measured, "measured": True}
     room = case["total"] - floor_of(case["total"], p)
     assumed = min(max(p["childMegabytesDefault"], case.get("remembered", 0)), room * p["priceRoomShareBasisPoints"] // 10000)
-    return {"megabytes": max(assumed, measured if any(s > 0 for s in [*samples, *live]) else 0), "measured": False}
+    seen = measured if any(s > 0 for s in [*samples, *live]) else 0
+    if case.get("children") == 0 and "remembered" in case and max(case["remembered"], seen) < assumed:
+        return {"megabytes": max(case["remembered"], seen), "measured": False, "own": True}
+    return {"megabytes": max(assumed, seen), "measured": False}
 
 def remembered(record, now, hard, p):
     if not isinstance(record, dict) or record.get("version") != 1:
         return None
     value, samples, age = record["childMegabytes"], record["samples"], now - record["measuredMs"]
     fresh = 0 <= age <= p["priceMaximumAgeMilliseconds"]
-    return value if fresh and samples >= p["priceSamplesMinimum"] and p["childMegabytesDefault"] <= value <= hard else None
+    return value if fresh and samples >= p["priceSamplesMinimum"] and 0 < value <= hard else None
 
 def keep(case, now, hard, p):
     count = len([s for s in case["samples"] if s > 0])
@@ -138,6 +145,7 @@ doc = json.load(open(sys.argv[1], encoding="utf8"))
 p = doc["policy"]
 print(json.dumps({
     "target": [target(c, p) for c in doc["target"]],
+    "starts": [sizing(c, p).get("starts", True) for c in doc["target"]],
     "limit": [sizing(c, p)["limit"] for c in doc["target"]],
     "limits": [limits(c["total"], p) for c in doc["limits"]],
     "price": [price(c, p) for c in doc["price"]],

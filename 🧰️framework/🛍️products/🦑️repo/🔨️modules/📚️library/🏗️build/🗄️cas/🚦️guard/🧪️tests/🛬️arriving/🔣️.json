@@ -13,24 +13,24 @@
   {"name": "what cannot go stays the aim, and what arrives comes on top of it", "heldBytes": 49000000000, "arrivingBytes": 500000000, "capBytes": 54492397568, "floorBytes": 45000000000, "collectBytes": 4000000000}
  ],
  "store": {
-  "capBytes": 54400,
-  "objectBytes": 512,
+  "capBytes": 435200,
+  "objectBytes": 4096,
   "cases": [
-   {"name": "what arrives puts the store over its mark", "objects": 95, "arrivingBytes": 512, "evicted": 17},
-   {"name": "what arrives fits below the mark", "objects": 95, "arrivingBytes": 200, "evicted": 0},
+   {"name": "what arrives puts the store over its mark", "objects": 95, "arrivingBytes": 4096, "evicted": 17},
+   {"name": "what arrives fits below the mark", "objects": 95, "arrivingBytes": 1600, "evicted": 0},
    {"name": "nothing arrives below the mark", "objects": 95, "arrivingBytes": 0, "evicted": 0},
    {"name": "nothing arrives above the mark", "objects": 96, "arrivingBytes": 0, "evicted": 17}
   ]
  },
  "partition": {
-  "totalBytes": 100000,
-  "usedBytes": 89600,
+  "totalBytes": 800000,
+  "usedBytes": 716800,
   "highUsedFraction": 0.9,
   "lowUsedFraction": 0.8,
   "objects": 95,
-  "objectBytes": 512,
+  "objectBytes": 4096,
   "cases": [
-   {"name": "what arrives puts the partition over its mark", "arrivingBytes": 1000, "evicted": 21},
+   {"name": "what arrives puts the partition over its mark", "arrivingBytes": 8000, "evicted": 21},
    {"name": "nothing arrives below the partition mark", "arrivingBytes": 0, "evicted": 0}
   ]
  }

@@ -1,0 +1,24 @@
+{
+  "png": "iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEklEQVR4nGMQSTnxHxkzoAsAACUVEfmMb7H7AAAAAElFTkSuQmCC",
+  "webp": "UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoEAAIAAUAmJaACdLoB+AADsAD+8JtD/2Dv5wH5wH9MH/5+ZfLfvjMAAAA=",
+  "corruptWebp": "UklGRjwAAABXRUJQVlA4IDAAAAA=",
+  "cases": [
+    {
+      "name": "optional corrupt WebP",
+      "primary": "corruptWebp",
+      "fallback": "png",
+      "expected": "png"
+    },
+    {
+      "name": "valid WebP",
+      "primary": "webp",
+      "fallback": "png",
+      "expected": "webp"
+    },
+    {
+      "name": "required corrupt WebP",
+      "primary": "corruptWebp",
+      "expected": null
+    }
+  ]
+}

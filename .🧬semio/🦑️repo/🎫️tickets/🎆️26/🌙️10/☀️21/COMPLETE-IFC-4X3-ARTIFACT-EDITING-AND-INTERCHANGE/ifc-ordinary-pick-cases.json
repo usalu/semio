@@ -1,0 +1,1 @@
+[{"name":"same","target":"70","x":1,"y":1,"selected":"70","draft":"pending","reads":0,"draws":0},{"name":"different","target":"71","x":1,"y":1,"selected":"71","draft":"reset","reads":1,"draws":1},{"name":"miss","target":"71","x":20,"y":20,"selected":"70","draft":"pending","reads":0,"draws":0}]

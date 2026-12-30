@@ -1,0 +1,65 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -14,7 +14,7 @@
+ import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
+ import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
+ import {retirePublishedOutputsV1} from "../📤️published-outputs/🟦️.ts";
+-import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheHostKeptAreaIdsV1,cacheLedgerV1,cacheNetworkAreaIdsV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaHomeV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheHostKeptAreaIdsV1,cacheLedgerV1,cacheNetworkAreaIdsV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
+ import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
+ import {dedupeTreeV1} from "../👯️dedupe/🟦️.ts";
+@@ -366,6 +366,11 @@
+  const refused=refuseScratchCollectionV1(args,{workspace:root,environment:door.environment??process.env},id=>{const area=cacheLedgerV1().areas.find(row=>row.id===id);return area?.directory===undefined?undefined:join(cacheRootDirectoryV1(root,cacheLedgerV1(),area.root),area.directory);},door.write??(line=>{process.stderr.write(line+"\n");}));
+  if(refused!==undefined){process.exitCode=refused;return;}
+  if(door.collect!==undefined){await door.collect(root,args);return;}
++ if(args[0]!=="status"&&!args.includes("--help"))try{cacheAreaHomeV1(root,"leases");}catch(error){
++  if((error as Error).name!=="CacheAreaDetachedError")throw error;
++  for(const language of["en","de"] as const)(door.write??(line=>{process.stderr.write(line+"\n");}))(cacheTextV1(language,"gc.leasesDetached",{command:"cache "+args[0]}));
++  process.exitCode=1;return;
++ }
+  const routing=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),leases=await import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts"),opening=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),partitions=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts"),headroom=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🧹️headroom/🟦️.ts"),directory=opening.repositoryLeaseDirectoryV1(root);
+  const claimed=new Set<string>(),images=createCacheImagesV1({workspace:root,partitions:budgetPolicy.partitions,funded:cacheFundedImageDirectoriesV1(root,cacheLedgerV1()),leaseDirectory:directory,signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
+  const{repositoryCacheChargeDriftsV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+@@ -90,6 +90,7 @@
+     "gc.would": { "en": "Would remove {path} ({bytes}): {reason}", "de": "Würde entfernen {path} ({bytes}): {reason}" },
+     "gc.network": {"en": "Restorable only with network: {ids}", "de": "Nur mit Netzwerk wiederherstellbar: {ids}"},
+     "gc.held": { "en": "Keeping {path}: in use ({holder})", "de": "Behalte {path}: in Benutzung ({holder})" },
++    "gc.leasesDetached": { "en": "repo {command} stopped, nothing was read or changed: the lease partition .cache/b/l is not attached, and a lease taken now would be written below its mount point. Every cache command opens this partition before it starts, so that open did not leave it attached: run `repo doctor` to see why.", "de": "repo {command} angehalten, nichts wurde gelesen oder geändert: die Lease-Partition .cache/b/l ist nicht angehängt, und eine jetzt genommene Sperre würde unter ihren Einhängepunkt geschrieben. Jeder Cache-Befehl öffnet diese Partition vor dem Start, also hat dieses Öffnen sie nicht angehängt: `repo doctor` nennt den Grund." },
+     "gc.imageAbsent": { "en": "Leaving {id}: its compiler image is not mounted", "de": "Überlasse {id}: das Compiler-Image ist nicht eingehängt" },
+     "gc.newest": { "en": "Keeping {path}: the newest successful build of its set", "de": "Behalte {path}: neuester erfolgreicher Build seines Satzes" },
+     "gc.quiet": { "en": "Keeping {path}: touched within the last {minutes} minutes", "de": "Behalte {path}: in den letzten {minutes} Minuten benutzt" },
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🔌️detached-leases/🔣️.json
+@@ -0,0 +1,6 @@
++{
++ "cases": [
++  { "name": "a lease partition the opener left detached stops a preview", "command": ["gc", "--dry-run"], "files": ["image.json", "m/"], "stops": true },
++  { "name": "the door creates nothing when the lease partition is missing", "command": ["dedupe", "--dry-run"], "files": [], "stops": true }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🔌️detached-leases/🟦️.ts
+@@ -0,0 +1,20 @@
++import {expect,test} from "bun:test";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {runCacheLedgerV1} from "../../⌨️command/🟦️.ts";
++import fixture from "./🔣️.json" with {type:"json"};
++
++const unused=null as never;
++for(const row of fixture.cases)test.skipIf(process.platform!=="darwin")(row.name+" with a message in both languages and writes nothing",async()=>{
++ const workspace=realpathSync(mkdtempSync(join(tmpdir(),"leases-"))),partition=join(workspace,".cache","b","l"),said:string[]=[],before=process.exitCode;
++ try{
++  for(const file of row.files){const path=join(partition,file);mkdirSync(file.endsWith("/")?path:dirname(path),{recursive:true});if(!file.endsWith("/"))writeFileSync(path,"{}");}
++  process.exitCode=0;
++  await runCacheLedgerV1(workspace,row.command,unused,unused,{environment:{},write:line=>said.push(line)});
++  expect([process.exitCode,said.length]).toEqual([row.stops?1:0,2]);
++  expect(said.every(line=>line.includes(".cache/b/l")&&line.includes("cache "+row.command[0]))).toBe(true);
++  expect(existsSync(join(partition,"m"))?readdirSync(join(partition,"m")):[]).toEqual([]);
++  expect(existsSync(partition)).toBe(row.files.length>0);
++ }finally{process.exitCode=before??0;rmSync(workspace,{recursive:true,force:true});}
++});

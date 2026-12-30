@@ -45,6 +45,12 @@ type ShootingSection {
   fill: String
 }
 
+type ShootingShotSource {
+  assetId: String!
+  opacity: Float
+  role: String
+}
+
 type ShootingShot {
   id: String!
   label: String!
@@ -58,6 +64,7 @@ type ShootingShot {
   autoFit: Boolean
   resolution: Float
   scale: Float
+  sources: [ShootingShotSource!]
   section: ShootingSection
 }
 
@@ -136,5 +143,6 @@ type ShootingLayerMapping {
   color: String
   width: Float
   fillColor: String
+  opacity: Float
   visible: Boolean!
 }

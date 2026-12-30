@@ -1,0 +1,5 @@
+# Same-owner form submission source-seam regression
+
+Ticket-only ifc-form-submit.test.ts extracts the actual R176 property-create and wall-opening submit handlers and runs each with a nonempty mocked history event and mocked same-owner staging. Its neutral form list is validated by Ajv. Baseline 20261229T130034150Z-42274-y4592l fails both: the submitted form remains in dirtySelectionForms after the successful handler, while an unrelated form remains tracked. It proves a missing handler-level consume step under the stated staging assumptions; it does not execute actual stageEdit/updateControls or demonstrate a browser prompt. The source audit ifc-form-submit-dirty-audit.md explains why those same-owner paths are expected to preserve form membership in normal use.
+
+A candidate must clear only the submitted, unchanged form after a real accepted event for the same owner, preserving failed, cancelled, no-op, later-edited and other-form drafts, and reconcile navigation/unload state. Full browser regression with real history and staging remains needed after coordination with the active suite. No ordinary source was changed.

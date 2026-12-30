@@ -25,5 +25,20 @@
     "allocations": "receipt.retainedCapacityBytes",
     "releases": "receipt.releasedBytes",
     "terminalBackingBytes": 0
+  },
+  "originalIndexedPng": {
+    "width": 2,
+    "height": 1,
+    "rgba": [
+      217,
+      51,
+      22,
+      255,
+      38,
+      89,
+      175,
+      255
+    ],
+    "originalHex": "89504e470d0a1a0a0000000d4948445200000002000000010803000000c3fc8fb800000006504c5445d933162659af12755c0b0000000b49444154789c636060040000040002bf7a3f4a0000000049454e44ae426082"
   }
 }

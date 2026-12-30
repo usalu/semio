@@ -1,4 +1,5 @@
 import {casPackedPathV1,casStoredV1} from "../🗜️packed/🟦️.ts";
+import {casSpaceTakenV1} from "../📏️space/🟦️.ts";
 import {appendUnitHistoryV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/history.ts";
 import {createHash} from "node:crypto";
 import {existsSync,linkSync,lstatSync,readdirSync,mkdirSync,renameSync,rmdirSync,unlinkSync,writeFileSync} from "node:fs";
@@ -161,11 +162,11 @@ export async function recordCasHolderEvictionV1(holder:CasHolderV1,counts:Readon
 
 /** 🫂️ What one holder of the host store keeps: a pin holder (the cache server's live set, derived nodes), a registered unit-cache root with its entries, or the leased transient inputs. */
 export type CasHolderUsageV1=Readonly<{kind:"pin"|"unit-cache"|"inputs";holder:string;label:string;entries:number;digests:number;bytes:number;expiresAtMs?:number}>;
-/** 🫂️ The holders of the store with the bytes each one keeps (an object two holders keep counts for both rows and once in `referencedBytes`); Sequential and bounded: one object is statted at a time. */
+/** 🫂️ The holders of the store with the bytes taken each one keeps (an object two holders keep counts for both rows and once in `referencedBytes`); Sequential and bounded: one object is statted at a time. */
 export async function casHoldersUsageV1(root:string,policy:Pick<CasPolicyV1,"fanOutHexLength">,nowMs:number,signal?:AbortSignal):Promise<{rows:CasHolderUsageV1[];referencedBytes:number}>{
  const sizes=new Map<string,number>(),size=async(digest:string):Promise<number>=>{
   const known=sizes.get(digest);if(known!==undefined)return known;
-  signal?.throwIfAborted();let bytes=0;try{bytes=(await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))))?.size??0;}catch{}
+  signal?.throwIfAborted();let bytes=0;try{const found=await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)));if(found!==undefined)bytes=casSpaceTakenV1(found);}catch{}
   sizes.set(digest,bytes);return bytes;
  };
  const rows:CasHolderUsageV1[]=[],union=new Set<string>(),total=async(digests:Iterable<string>):Promise<{digests:number;bytes:number}>=>{let count=0,bytes=0;for(const digest of digests){const one=await size(digest);if(one>0){count++;bytes+=one;union.add(digest);}}return{digests:count,bytes};};

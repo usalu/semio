@@ -1,0 +1,5 @@
+quoted truth	'edge .T., #999999'		accepted
+quoted false	'edge .F.'		accepted
+escaped apostrophe	'owner''s edge .T.'		accepted
+unknown logical	'edge .T.'	.U.	refused
+missing logical	'edge .T.'	$	refused

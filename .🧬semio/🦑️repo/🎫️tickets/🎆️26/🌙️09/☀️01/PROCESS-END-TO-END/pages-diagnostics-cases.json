@@ -1,0 +1,65 @@
+[
+  {
+    "kind": "response",
+    "url": "http://localhost:123/a",
+    "status": 503,
+    "injected": true,
+    "expected": true
+  },
+  {
+    "kind": "response",
+    "url": "http://localhost:123/a",
+    "status": 503,
+    "injected": false,
+    "expected": false
+  },
+  {
+    "kind": "response",
+    "url": "http://localhost:123/b",
+    "status": 503,
+    "injected": true,
+    "expected": false
+  },
+  {
+    "kind": "response",
+    "url": "http://localhost:123/a",
+    "status": 500,
+    "injected": true,
+    "expected": false
+  },
+  {
+    "kind": "response",
+    "url": "http://other/a",
+    "status": 500,
+    "injected": false,
+    "expected": true
+  },
+  {
+    "kind": "failure",
+    "url": "http://localhost:123/a",
+    "reason": "net::ERR_ABORTED",
+    "expectedCancellation": true,
+    "expected": true
+  },
+  {
+    "kind": "failure",
+    "url": "http://localhost:123/a",
+    "reason": "net::ERR_ABORTED",
+    "expectedCancellation": false,
+    "expected": false
+  },
+  {
+    "kind": "failure",
+    "url": "http://localhost:123/a",
+    "reason": "net::ERR_FAILED",
+    "expectedCancellation": true,
+    "expected": false
+  },
+  {
+    "kind": "failure",
+    "url": "http://other/a",
+    "reason": "net::ERR_FAILED",
+    "expectedCancellation": false,
+    "expected": true
+  }
+]

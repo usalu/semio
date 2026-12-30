@@ -8,7 +8,7 @@ import type {TestFileRunPortsV1} from "../🏃️run/🟦️.ts";
 import type {TestFilePooledPortsV1} from "../🧵️pool/🏃️run/🟦️.ts";
 import {readTestFileVitestOwnersV1,type TestFileVitestOwnerV1,type TestFileVitestLoadV1} from "../🧪️vitest/🟦️.ts";
 import {writeTextAtomicV1} from "../../../🎛️commands/🧬️schema/🔏️atomic-write/🟦️.ts";
-import {mkdirSync,realpathSync,statSync} from "node:fs";
+import {existsSync,mkdirSync,realpathSync,statSync} from "node:fs";
 import {dirname,relative,resolve,sep} from "node:path";
 import policy from "../🔣️.json" with {type:"json"};
 import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json"};
@@ -36,7 +36,10 @@ export type TestFileCommandPortsV1=Readonly<{directory?:string;notice?:(line:str
 /** 🏭️ The ports of the front door: only a call that names its ports (a test) runs files without the pool unless it names `pool` too. */
 const PRODUCTION_PORTS_V1:TestFileCommandPortsV1=Object.freeze({pool:Object.freeze({})});
 
-/** ▶️ Runs `repo test-file [--json] [--bail] [--dry-run] [--affected] [--] <path>...` (also `repo test --affected <changed file>...`): with `--affected` the paths are changed files and the tests they affect are selected from the import graph and the suite tables, each selection printed as one line; routes every file to the suite that owns it, prints the plan for a dry run, else runs the files one by one as their suite runner would (the heavy runner is loaded only now) and prints one structured result (JSON) or one line per file. Exit code: 0 all passed, 1 a file failed, 2 a file was refused (every other file is still routed and run, each refusal printed, and the verdict is 2 when nothing else failed), 3 no file failed but capacity or unmet requirements prevented verification. No project graph is read and nothing outside the checkout and the test sandbox is written. */
+/** 🕳️ The exit code of a call that named files and ran no test: nothing failed and nothing is proven. */
+export const TEST_FILE_NOTHING_EXIT_V1=4;
+
+/** ▶️ Runs `repo test-file [--json] [--bail] [--dry-run] [--affected] [--] <path>...` (also `repo test --affected <changed file>...`): with `--affected` the paths are changed files and the tests they affect are selected from the import graph and the suite tables, each selection printed as one line; routes every file to the suite that owns it, prints the plan for a dry run, else runs the files one by one as their suite runner would (the heavy runner is loaded only now) and prints one structured result (JSON) or one line per file. Exit code: 0 all passed, 1 a file failed, 2 a file was refused (every other file is still routed and run, each refusal printed, and the verdict is 2 when nothing else failed), 3 no file failed but capacity or unmet requirements prevented verification, 4 no test ran for the named files. No project graph is read and nothing outside the checkout and the test sandbox is written. */
 export async function runTestFileCliV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv,write:(line:string)=>void=writeResultLineV1,ports:TestFileCommandPortsV1=PRODUCTION_PORTS_V1):Promise<number>{
  const language=resolveLanguageV1(["en","de"] as const,args,environment).language as TestFileLanguageV1,notice=ports.notice??writeDiagnosticLineV1;
  try{
@@ -121,7 +124,9 @@ export async function runTestFileCliV1(root:string,args:readonly string[],enviro
    const answer=options.json?JSON.stringify(result,null,2):renderTestFileResultV1(result,shown),channel=options.json?environment[(policy as TestFilePolicyV1).result.variable]:undefined;
    if(terminal)await writeSnapshotChildV1(terminal,artifactDirectory!,snapshotReceipt!.digest,answer);
    if(channel!==undefined&&channel!=="")writeTestFileVerdictV1(channel,answer);else write(answer);
-   committed=true;return result.status==="passed"?refused?2:0:result.status==="incomplete"?result.files.some(row=>row.notRun==="banned")?TEST_FILE_BANNED_EXIT_V1:3:1;
+   committed=true;
+   if(result.files.length===0&&!refused){const absent=options.files.filter(file=>!existsSync(resolve(directory,file))&&!existsSync(resolve(root,file)));notice(testFileTextV1(shown,"nothing.ran",{count:options.files.length,exit:TEST_FILE_NOTHING_EXIT_V1,absent:absent.join(", ")||"-"}));return TEST_FILE_NOTHING_EXIT_V1;}
+   return result.status==="passed"?refused?2:0:result.status==="incomplete"?result.files.some(row=>row.notRun==="banned")?TEST_FILE_BANNED_EXIT_V1:3:1;
   }finally{if(!committed&&published.length){const {rm}=await import("node:fs/promises"),{join}=await import("node:path");await Promise.all(published.map(name=>rm(join(artifactDirectory!,name),{force:true})));}}
  }catch(error){
   if(!isRepoErrorV1(error))throw error;

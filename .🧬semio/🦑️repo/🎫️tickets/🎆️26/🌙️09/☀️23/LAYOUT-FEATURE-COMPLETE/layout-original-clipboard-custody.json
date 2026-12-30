@@ -1,0 +1,90 @@
+{
+  "schema": "layout.clipboard.v1",
+  "source": "doc-a",
+  "destination": "doc-b",
+  "link": "source-link",
+  "imageFixture": "layout-card-proxy-source-alias.json",
+  "imageCase": 0,
+  "clipboardSelection": [
+    {
+      "name": "explicit fragment leaves trusted record out of the action",
+      "explicit": true,
+      "systemText": "matching",
+      "expected": "explicit"
+    },
+    {
+      "name": "matching text returns the retained fragment only",
+      "explicit": false,
+      "systemText": "matching",
+      "expected": "retained"
+    },
+    {
+      "name": "foreign system text becomes plain text",
+      "explicit": false,
+      "systemText": "different",
+      "expected": "external"
+    }
+  ],
+  "storeLifecycle": [
+    {
+      "name": "shared store after destination view names original",
+      "sharedProfile": true,
+      "readBeforeDonorGone": true,
+      "expectedAfterGrace": "exact-original"
+    },
+    {
+      "name": "shared store paste has link metadata before initial view",
+      "sharedProfile": true,
+      "readBeforeDonorGone": false,
+      "expectedAfterGrace": "missing"
+    },
+    {
+      "name": "separate profile cannot resolve source digest",
+      "sharedProfile": false,
+      "readBeforeDonorGone": false,
+      "expectedAfterGrace": "missing"
+    }
+  ],
+  "futureCustody": [
+    {
+      "case": "trusted same profile and exact source revision",
+      "expected": "apply-with-destination-hold"
+    },
+    {
+      "case": "explicit fragment reuses trusted text and digest",
+      "expected": "refuse-before-mutation"
+    },
+    {
+      "case": "lease package digest or source link is substituted",
+      "expected": "refuse-before-mutation"
+    },
+    {
+      "case": "destination instance, revision or operation generation goes stale",
+      "expected": "refuse-before-mutation"
+    },
+    {
+      "case": "one of multiple Original custody reservations fails",
+      "expected": "refuse-before-mutation"
+    },
+    {
+      "case": "cancelled before publication",
+      "expected": "release-staged-holds"
+    },
+    {
+      "case": "native commit result is ambiguous",
+      "expected": "reconcile-before-releasing-hold"
+    },
+    {
+      "case": "Undo then Redo while the edit is reachable and donor collected",
+      "expected": "exact-original"
+    },
+    {
+      "case": "different profile without portable bytes",
+      "expected": "refuse-before-mutation"
+    },
+    {
+      "case": "different profile with independently verified Original bytes",
+      "expected": "apply-with-destination-hold"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 //! 🧱️ Prepares one reversible Block representation from an attached BRep data URL.
 
-use super::{BrepDataUrl, original_effect};
+use semio_s_plugin_block_exchange::BrepDataUrl;
+use semio_plugin::original_media::with_picker_original_effect;
 use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepContext, close_original_effect_step};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, ValueRefusalKind};
 use semio_framework_value::retained_clone::RetainedCloneClose;
@@ -31,7 +32,7 @@ impl BrepRepresentation {
         }
         if cx.should_yield() || cx.is_cancelled() || data.url().is_none() { return Ok(false); }
         cx.set_stage("brep-representation");
-        original_effect(cx, |effect| {
+        with_picker_original_effect(cx, |effect| {
             if let Some(row) = snapshot.representations.get(self.row) {
                 let copy_bytes = size_of::<usize>() + size_of::<u64>();
                 let demand = RetirementDemand { copy_bytes, depth: 1, ..Default::default() };

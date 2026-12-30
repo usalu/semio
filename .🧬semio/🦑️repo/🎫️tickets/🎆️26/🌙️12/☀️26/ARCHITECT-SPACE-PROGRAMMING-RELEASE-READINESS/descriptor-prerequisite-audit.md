@@ -1,0 +1,3 @@
+# Descriptor prerequisite
+
+The managed standalone site calls the native release driver for the selected site component closure. Release driver uses `describeMode: verify`; `component-stage/🟦️.ts` refuses if emitted shipped descriptor differs from the committed pair. `components describe` uses `describeMode: write` and publishes that pair. Therefore a descriptor write is required while Architect’s committed descriptor is stale, even though standalone subsequently compiles/describes the component again. Warm units may reduce duplication when source and fingerprints match; this was not proven across snapshots. Standalone accepts no source-root argument and uses the invocation-bound source. Do not skip the write or assume a successful old receipt proves current source.

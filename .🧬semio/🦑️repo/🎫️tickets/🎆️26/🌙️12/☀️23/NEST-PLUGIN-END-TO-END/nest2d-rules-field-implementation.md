@@ -1,0 +1,9 @@
+# Concurrent 2D rule fields
+
+The ChangeRules payload now contains one typed guarded edit, including an optional linear plan for enable and disable. It compares only the observed field; validation still applies to the resulting snapshot. Inverses swap the observed and replacement values. The editor uses the requested field when constructing the event. Existing ChangeLinear continues to guard the complete observed linear plan and emits a sparse linear rules patch, so ordinary rule edits do not replace the target or pins.
+
+The cold rules diff is now a per-field patch with explicit nullable wrappers. Its between, apply, inverse and absorb preserve independent fields and distinguish clearing optional fields. Aggregate and leaf JSON schemas, TypeScript, Protobuf, GraphQL, the two rules goldens, the linear diff golden, and the independent mutation replay were updated.
+
+Verification: the independent Python oracle replayed all 26 mutation vectors. The lightweight isolated native driver extracted the production rule successor, inverse and rules patch implementation, checking all 12 field guards, stale conflict, inverse, seed/objective/linear concurrency in both orders, nullable clearing, invalid input and sparse patch composition. SQLite independently checked concurrent updates and undo using the language-neutral fixture. A native workspace unit test was added for real ChangeLinear with seed, both cold diff orders, disabling conflict, optional clearing, and binary/text round trips, but was not run during the active native/release work. The Nest limits command reported zero over-budget units; the 2D main crate was 260538/262144 physical bytes.
+
+The active solver rebind and held-target interaction were not exercised in a live run in this pass. Full managed build and native tests remain necessary. Full snapshots and the existing rules editor still clone and compare the linear plan, so this change does not claim bounded work for rule edits.

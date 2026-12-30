@@ -322,3 +322,30 @@ fn causal_original_backing_birth_and_every_cancelled_prefix_match_physical_recei
  for cutoff in [0,1,2,65,130,260,usize::MAX]{let mut dag=MutationDag::empty();let mut born=0;let mut turns=0;while dag.backing_admission_demands().capacity_bytes!=0&&turns<cutoff{let d=dag.backing_admission_demands();assert!(d.capacity_bytes<=law["admissionBytes"].as_u64().unwrap()as usize);let grant=semio_framework_value::RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:d.copy_bytes,maximum_capacity_bytes:d.capacity_bytes,maximum_release_bytes:d.release_bytes,maximum_depth:d.depth};for axis in 0..3{let mut denied=grant;match axis{0=>denied.maximum_items=0,1=>denied.maximum_capacity_bytes-=1,_=>denied.maximum_depth=0};let(progress,requested,released)=semio_framework_trace_memory_testing::observe_backing(||dag.admit_backing_step(denied));assert_eq!(progress,Default::default());assert_eq!((requested,released),(0,0));assert_eq!(dag.backing_admission_demands(),d);}let(progress,requested,released)=semio_framework_trace_memory_testing::observe_backing(||dag.admit_backing_step(grant));assert_eq!(requested,d.capacity_bytes);assert_eq!(requested,progress.retained_capacity_bytes);assert_eq!(released,0);born+=requested;turns+=1;}
  if cutoff==usize::MAX{assert_eq!(born,reference_bytes);}let mut freed=0;while !dag.backing_is_empty(){let d=dag.next_backing_release_byte_demand();let(step,requested,released)=semio_framework_trace_memory_testing::observe_backing(||dag.close_backing_step(1,d));assert_eq!(requested,0);assert_eq!(released,d);assert_eq!(step.1,d);freed+=released;}assert_eq!(born,freed);}
 }
+
+#[test]
+fn settled_duplicate_readiness_obeys_fixture_and_fuel() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../duplicate-readiness.json")).unwrap();
+    let mut dag = MutationDag::new();
+    dag.seed_applied(semio_framework_replication_ids::MutationId("accepted".into())).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let quote = MutationDag::duplicate_readiness_work();
+        assert_eq!(dag.duplicate_readiness(id, quote - 1).result.unwrap(), None);
+        assert_eq!(dag.duplicate_readiness(id, quote).result.unwrap(), Some(case["ready"].as_bool().unwrap()));
+    }
+    dag.insert(sample_envelope("pending", vec!["missing"])).unwrap();
+    assert!(dag.duplicate_readiness("accepted", MutationDag::duplicate_readiness_work()).result.is_err());
+    retire_dag_shell(&mut dag);
+}
+
+#[test]
+fn duplicate_readiness_refuses_a_live_original_seed() {
+    let mut dag = MutationDag::new();
+    let grant = semio_framework_value::RetainedCloneGrant { maximum_items: 1 << 20, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 26, maximum_release_bytes: 1 << 26, maximum_depth: 128 };
+    let mut seed = Some(dag.admit_original_seeds(grant).unwrap().unwrap().0);
+    assert!(dag.duplicate_readiness("accepted", MutationDag::duplicate_readiness_work()).result.is_err());
+    assert!(dag.abort_original_seed_step(&mut seed, grant).unwrap().unwrap().0.is_none());
+    assert_eq!(dag.duplicate_readiness("accepted", MutationDag::duplicate_readiness_work()).result.unwrap(), Some(false));
+    retire_dag_shell(&mut dag);
+}

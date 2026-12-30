@@ -1,0 +1,418 @@
+--- a/🌎️hub/💡️inference/🧬️schema/🟦️.ts
++++ b/🌎️hub/💡️inference/🧬️schema/🟦️.ts
+@@ -1,4 +1,4 @@
+-import { parseJobReconcileResultV1, type JobReconcileResultV1 } from "@semio-tech/framework/job/reconcile/schema";
++import { parseJobReconcileResultV1, type JobReconcileResultV1 } from "../../../🧰️framework/📦️packages/🟦️typescript/🧵️job/🔎️reconcile/🧬️schema/🟦️.ts";
+ 
+ /** 💡️ Scope `hub.inference` — the closed GIS inference wire contracts hub decodes and enforces.
+  *
+--- a/🌎️hub/🚀️local-bootstrap/🎛️host/🟦️.ts
++++ b/🌎️hub/🚀️local-bootstrap/🎛️host/🟦️.ts
+@@ -2,8 +2,8 @@
+ import {mkdir,stat} from "node:fs/promises";
+ import {join} from "node:path";
+ import schema from "./🧬️schema/🔣️.json";
+-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
+-import {readScriptProcessJsonV1} from "@semio-tech/process/routing/invocation/process/json";
++import {validateJsonSchemaSubset} from "../../../🧰️framework/🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++import {readScriptProcessJsonV1} from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/📥️json/🟦️.ts";
+ import type {LocalProfile} from "../🛂authentication/🟦️.ts";
+ const policy=Object.freeze({...schema.definitions.Policy.const});
+ const adminAssets=schema.definitions.AdminAssets.const;
+--- a/🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts
++++ b/🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts
+@@ -1,20 +1,20 @@
+ import {withOrdinaryDescriptorLaneV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts";
+ import {prepareOwnedNodeNativeV1} from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧲️native/🟦️.ts";
+-import {decodeCargoProvenanceV1} from "@semio-tech/process/native-receipt";
++import {decodeCargoProvenanceV1} from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
+ import {processWriterAliveV1,recordWrittenMsV1} from "../../../🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+-import { repositoryLeaseDirectoryV1, withRepositoryDevelopmentStateV1, withRepositoryDevelopmentStateTaskV1, type RepositoryDevelopmentStateV1, withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
++import { repositoryLeaseDirectoryV1, withRepositoryDevelopmentStateV1, withRepositoryDevelopmentStateTaskV1, type RepositoryDevelopmentStateV1, withRepositoryCacheStoreV1 } from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+ import {AsyncLocalStorage} from "node:async_hooks";
+ import {lstat,mkdir,rm} from "node:fs/promises";
+-import {acquireQueuedResourceLease,withResourceLeases,checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
+-import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,withContainedIssuedResourceControlV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,scriptInvocationEnvironment,type ScriptInvocation} from "@semio-tech/process/routing";
+-import {recheckCargoLiveOriginV1,withCapturedCargoArtifactsTaskV1,type CapturedCargoArtifactsV1,type CargoLiveOriginProofV1} from "@semio-tech/process/native-build";
++import {acquireQueuedResourceLease,withResourceLeases,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,withContainedIssuedResourceControlV1,withIssuedResourceOperationV1,withRequestedIssuedResourceControlV1,scriptResourceProcessEnvironmentV1,scriptInvocationEnvironment,type ScriptInvocation} from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {recheckCargoLiveOriginV1,withCapturedCargoArtifactsTaskV1,type CapturedCargoArtifactsV1,type CargoLiveOriginProofV1} from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
+ import {withCheckoutSnapshotV1,withExistingCheckoutSnapshotV1,checkoutSnapshotPathV1,holdCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import {concurrentEditErrorOfV1,concurrentEditV1,retryOnConcurrentEditV1} from "../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+-import { withRepositoryPublishedCargoExecutableV1 } from "@semio-tech/repo-lib/cargo";
+-import { buildAdmittedCargoArtifactsV1 } from "@semio-tech/process/cargo-test";
+-import { readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1 } from "@semio-tech/repo-lib/artifacts";
++import { withRepositoryPublishedCargoExecutableV1 } from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
++import { buildAdmittedCargoArtifactsV1 } from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️cargo/🟦️.ts";
++import { readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1 } from "../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+ import {advanceLocalHubReadinessProgressV1,type LocalHubReadinessProgressV1,captureLocalHubStartV1,captureLocalHubRetainedSourceV1,isolatedLocalHubEnvironmentV1,type LocalHubRetainedSourceV1,localHubHostPolicyV1,advanceLocalHubHostStateV1,LocalHubHostLedgerV1,type LocalHubHostStateV1,type LocalHubStartDataV1} from "../🎛️host/🟦️.ts";
+-import { terminateOwnedChildTree } from "@semio-tech/process/execution";
++import { terminateOwnedChildTree } from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+ import { randomBytes } from "node:crypto";
+ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+@@ -22,9 +22,9 @@
+ import { tmpdir } from "node:os";
+ import { basename, dirname, join, relative, resolve } from "node:path";
+ import type { Duplex } from "node:stream";
+-import { cargoTargetDirectory } from "@semio-tech/process/execution";
++import { cargoTargetDirectory } from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+ 
+-import { findWorkspaceRoot } from "@semio-tech/process/routing";
++import { findWorkspaceRoot } from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import { GIS_INFERENCE_CHECKPOINT_CONTROL_FRAME_MAX_BYTES } from "../../💡️inference/🧬️schema/🟦️.ts";
+ import { authenticatedFrame, LOCAL_BOOTSTRAP_SCHEMA, type LocalProfile, verifyAuthenticatedFrame } from "../🛂authentication/🟦️.ts";
+ import { LOCAL_BOOTSTRAP_DEADLINE_MS, LocalFrameReader, writeLocalFrame } from "../📡️framing/🟦️.ts";
+--- a/🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🟦️.ts
++++ b/🌎️hub/🚀️local-bootstrap/👷️dev-owner/📸️child/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {isAbsolute,join,relative,resolve} from "node:path";
+ import {realpath} from "node:fs/promises";
+-import {readIssuedScriptProcessEnvelopeV1,type ScriptInvocation} from "@semio-tech/process/routing";
+-import {observePhysicalFileV1} from "@semio-tech/framework-filesystem/observation";
++import {readIssuedScriptProcessEnvelopeV1,type ScriptInvocation} from "../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {observePhysicalFileV1} from "../../../../🧰️framework/🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
+ import {visitCheckoutSnapshotRowLinesV1} from "../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import snapshotSchema from "../../../../🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json" with {type:"json"};
+ import {recheckRetainedPlaygroundPreparationOverlayV1,type PlaygroundSourceCutV1,type PlaygroundSourceOverlayV1} from "../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+@@ -70,8 +70,8 @@
+ 
+ async function runRetainedHubChildV1(workspace:string,invocation:ScriptInvocation,args:string[],digest:string,matrix?:HubChildFrameV1["matrix"]):Promise<void>{
+  const {withRetainedSourceCutPreparationOverlayV1,recheckRetainedPlaygroundPreparationOverlayV1,readPlaygroundChildHelloV1,playgroundChildEnvironmentV1}=await import("../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts");
+- const {scriptInvocationEnvironment}=await import("@semio-tech/process/routing");
+- const {withOwnedResidentCommandChannelV1,streamOwnedCommandChannelV1,writeOwnedCommandChannelV1}=await import("@semio-tech/process/execution");
++ const {scriptInvocationEnvironment}=await import("../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
++ const {withOwnedResidentCommandChannelV1,streamOwnedCommandChannelV1,writeOwnedCommandChannelV1}=await import("../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts");
+  await withRetainedSourceCutPreparationOverlayV1(workspace,invocation,["dev","hub",...args],digest,async(cut,overlay,control)=>{
+   const entry=await requireRetainedHubChildEntryV1(invocation,cut,overlay,control);
+   const sinks={stdout:process.stdout,stderr:process.stderr},env={...playgroundChildEnvironmentV1(scriptInvocationEnvironment(invocation,process.env),overlay.root,workspace),SEMIO_RETAINED_HUB_CHILD:"1"};
+--- a/🧰️framework/📦️packages/🟦️typescript/🎭️actor/📃️page/🟦️.ts
++++ b/🧰️framework/📦️packages/🟦️typescript/🎭️actor/📃️page/🟦️.ts
+@@ -1,3 +1,3 @@
+ /** 🧩️ Public `@semio-tech/framework/actor/page` entry: explicit re-exports of the source module that owns each member. */
+-export { ACTOR_BYTE_PAGE_BYTES, actorBytePageSchema, createActorBytePage, readActorBytePage } from "@semio-tech/framework-actor/page";
+-export type { ActorBytePage, ActorBytePageBlock } from "@semio-tech/framework-actor/page";
++export { ACTOR_BYTE_PAGE_BYTES, actorBytePageSchema, createActorBytePage, readActorBytePage } from "../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📃️page/🟦️.ts";
++export type { ActorBytePage, ActorBytePageBlock } from "../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📃️page/🟦️.ts";
+--- a/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts
++++ b/🧰️framework/🔨️modules/🌐️browser-bundle/🎯️action-handoff/original-media.ts
+@@ -1,5 +1,5 @@
+ /** 📥️ The signed actor admits one bounded page or one control per mailbox request. */
+-import { ACTOR_BYTE_PAGE_BYTES } from "@semio-tech/framework/actor/page";
++import { ACTOR_BYTE_PAGE_BYTES } from "../../../📦️packages/🟦️typescript/🎭️actor/📃️page/🟦️.ts";
+ 
+ export type SignedOriginalTextDraft = Readonly<{ kind: "text-draft"; publicationRevision: string; destinationDigest: string }>;
+ export type SignedOriginalMediaLoan = Readonly<{ kind: number; maximumFileBytes: number; loan: Readonly<{ operationId: string; generation: string; instanceId: 0; documentId: string; baseRevision: string }>; source?: SignedOriginalTextDraft }>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🔏️retained.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🔏️retained.ts
+@@ -1,9 +1,9 @@
+ import {createHash} from "node:crypto";
+ import {readFileSync,realpathSync} from "node:fs";
+ import {basename,isAbsolute,join,relative,resolve,sep} from "node:path";
+-import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "@semio-tech/process/routing";
+-import {checkResourceLeaseControl,type ResourceLeaseControl} from "@semio-tech/process/leases";
+-import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
++import {requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+ import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,requireCheckoutSnapshotRootV1,withExistingCheckoutSnapshotV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import {requireHeldCargoPreparationV1,requirePendingCargoPreparationBatchV1,requireCompletedCargoPreparationBatchV1,type HeldCargoPreparationV1,type CargoPreparationBatchV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🟦️.ts";
+ import {cargoPreparationInputV1} from "../../../../../🦑️repo/🔨️modules/📚️library/🗂️workspaces/🦀️cargo/🛠️preparation/🧾️custody/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/📸️prepared/🟦️.ts
+@@ -1,9 +1,9 @@
+ import {join,resolve} from "node:path";
+ import {lstat,readFile} from "node:fs/promises";
+-import {scriptInvocationEnvironment,type ScriptInvocation} from "@semio-tech/process/routing";
++import {scriptInvocationEnvironment,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import type {ResourceLeaseControl} from "@semio-tech/process/leases";
+-import {readNativeCallerAuthorityV1,withArtifactScratchV1,withArtifactDestinationTaskV1,withRepositoryArtifactDestinationV1,stageRepositoryArtifacts,withRepositoryExecutablePinV1,withRepositoryArtifactV1,withRepositoryArtifactTaskV1,type RepositoryArtifactV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
+-import {buildRepositoryCargoArtifacts,repositoryCargoNetworkV1} from "@semio-tech/repo-lib/cargo";
++import {readNativeCallerAuthorityV1,withArtifactScratchV1,withArtifactDestinationTaskV1,withRepositoryArtifactDestinationV1,stageRepositoryArtifacts,withRepositoryExecutablePinV1,withRepositoryArtifactV1,withRepositoryArtifactTaskV1,type RepositoryArtifactV1,sameCallerCheckoutV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
++import {buildRepositoryCargoArtifacts,repositoryCargoNetworkV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🦀️cargo/🟦️.ts";
+ import {withRepositoryCacheStoreV1,repositoryCachePartitionRootDataV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+ import {withCapturedCargoArtifactsTaskV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🟦️.ts";
+ import {captureOwnedCommandResultV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/🛠️preparation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🔤️fonts/🛠️preparation/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {lstatSync} from "node:fs";
+ import {join} from "node:path";
+-import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
++import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+ import type {ScriptInvocation} from "@semio-tech/process/routing";
+ import {FONT_ASSET} from "../../../../../../🔨️modules/🖼️canvas/🔤️fonts/🟦️.ts";
+ import {fontAssetPublicationRootV1} from "../../../../../../🔨️modules/🖼️canvas/🔤️fonts/📦️publication/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/📡️stdio/🏗️staging/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {withOrdinaryDescriptorLaneV1} from "../../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🏗️native-build/📸️ordinary-lane/🟦️.ts";
+ import {existsSync} from "node:fs";
+ import {resolve} from "node:path";
+-import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
++import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+ import {captureCheckoutSnapshotV1,checkoutSnapshotPathV1,withExistingCheckoutSnapshotV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+ import {concurrentEditErrorOfV1,concurrentEditV1,retryOnConcurrentEditV1} from "../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+ import {checkResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/🔒️leases/🎛️control/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🟦️.ts
+@@ -11,7 +11,7 @@
+ import {MCP_MANIFEST_REL} from "./📡️stdio/🏗️staging/🟦️.ts";
+ import {readNativeCatalogV1} from "../🔌️plugin/📇️registry/📥️runtime/🟦️.ts";
+ import {validateJsonSchemaSubset} from "../../../../📦️packages/🟦️typescript/🧬️schema/🟦️.ts";
+-import {decodeDocumentArchiveBytes} from "@semio-tech/framework/wire-contracts";
++import {decodeDocumentArchiveBytes} from "../../../../📦️packages/🟦️typescript/🪢️wire-contracts/🟦️.ts";
+ import {parseActionPrepareInput,parseInferenceRunInput,parseInferenceSubmitInput} from "./🧬️schema/🟦️.ts";
+ export {buildMcpArtifactV1,prepareMcpGeneratedSourcesV1,withPreparedMcpArtifactSourcesV1,MCP_MANIFEST_REL} from "./📡️stdio/🏗️staging/🟦️.ts";
+ import {requireHeldMcpCheckoutV1,type HeldMcpCheckoutV1} from "./📡️stdio/🏗️staging/mcp-checkout.ts";
+@@ -184,7 +184,7 @@
+  if(env.SEMIO_BUILD_MODE!==undefined&&readBuildMode(env.SEMIO_BUILD_MODE)!==mode)throw Error("MCP launch mode differs from the issued invocation");
+  let sourceRoot:string|undefined,checkout:HeldMcpCheckoutV1|undefined,servingCatalog:ServingCatalogV1|undefined;
+  if((invocation.capabilities as Readonly<{sourceRoot?:unknown}>|undefined)?.sourceRoot!==undefined){
+-  const {readNativeCallerAuthorityV1,sameCallerCheckoutV1}=await import("@semio-tech/repo-lib/artifacts");
++  const {readNativeCallerAuthorityV1,sameCallerCheckoutV1}=await import("../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts");
+   const authority=readNativeCallerAuthorityV1(invocation.capabilities);
+   if(!sameCallerCheckoutV1(authority.original,repoRoot)||authority.original.buildMode!==mode)throw Error("Original MCP source authority required");
+   if(resolve(authority.sourceRoot)!==resolve(repoRoot))sourceRoot=authority.sourceRoot;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🌐️browser/📦️publication/🟦️.ts
+@@ -1,8 +1,8 @@
+ import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import {withProducedWasmPackageTaskV1,readWasmPackageOwnerV1,type ProducedWasmPackageV1} from "@semio-tech/process/wasm-build";
+-import { withRepositoryArtifactDestinationV1, stageRepositoryArtifacts, withRepositoryArtifactV1, withRepositoryArtifactTaskV1, withArtifactScratchV1, withArtifactDestinationTaskV1, readNativeCallerAuthorityV1, bundleVirtualJavaScript } from "@semio-tech/repo-lib/artifacts";
+-import { withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
+-import {readArtifactBytesV1} from "@semio-tech/framework-plugin/browser-bundle/distribution/inventory";
++import {withProducedWasmPackageTaskV1,readWasmPackageOwnerV1,type ProducedWasmPackageV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🕸️wasm-build/🟦️.ts";
++import { withRepositoryArtifactDestinationV1, stageRepositoryArtifacts, withRepositoryArtifactV1, withRepositoryArtifactTaskV1, withArtifactScratchV1, withArtifactDestinationTaskV1, readNativeCallerAuthorityV1, bundleVirtualJavaScript } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
++import { withRepositoryCacheStoreV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
++import {readArtifactBytesV1} from "../../../../🔌️plugin/📦️packages/🦀️rust/🌐️browser-bundle/📦️distribution/📋️inventory/🟦️.ts";
+ import {type CompilerAdmissionControl} from "@semio-tech/process/compiler-capacity";
+ import {flowBrowserDeclaration} from "../📝️declaration/📤️projection/🟦️.ts";
+ import {flowBrowserPackageManifestV1} from "./🌱️bootstrap/🟦️.ts";
+@@ -10,7 +10,7 @@
+ import {sourceCutProductsRootV1} from "../../../../🧑‍💻dev/♻️activation/📂️paths/📸️source-cut/🟦️.ts";
+ import {requireOwnedPlaygroundSourceCutControlV1,requireOwnedPlaygroundSourceCutRequestV1,type PlaygroundSourceCutV1} from "../../../../../../🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+-import { artifactsStorageSchema as policy } from "@semio-tech/repo-lib/artifacts";
++import { artifactsStorageSchema as policy } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+ import {join} from "node:path";
+ import {writeFile,readFile} from "node:fs/promises";
+ const protocol=schema.definitions.Protocol.const,browserSource=join(import.meta.dirname,"../🏃️runtime/🟨️.js"),hostSource=join(import.meta.dirname,"../../🖥️host/🏃️runtime/🟨️.js");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/📜️script.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/📜️script.ts
+@@ -12,7 +12,7 @@
+ import { readNativeCallerAuthorityV1, stageRepositoryArtifacts, withArtifactDestinationTaskV1, withArtifactScratchV1, withRepositoryArtifactDestinationV1,requireNativeCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+ import { nativeTranspileBinaryNameV1, nativeTranspileBinaryV1, nativeTranspilePublicationPathV1, nativeTranspileRequiresBuildV1 } from "./🟦️.ts";
+ import {withExistingCheckoutSnapshotV1,requireCheckoutSnapshotRootV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
+-import compilerInventory from "@semio-tech/process/artifacts/publication/sources/schema.json";
++import compilerInventory from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🧬️schema/🔣️json/🟦️.ts";
+ import {fileDigest} from "../../📦️distribution/📋️inventory/🟦️.ts";
+ 
+ const retainedNativeTranspileOwnerV1="🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🦀️native-transpile/Cargo.toml";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🛂️descriptor/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🛂️descriptor/🟦️.ts
+@@ -1,7 +1,7 @@
+ import { readdirSync, readFileSync } from "node:fs";
+ import { dirname, join } from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { decodePackValue, encodePackValue, packValueToExactJson, type PackValue } from "@semio-tech/framework/packs";
++import { decodePackValue, encodePackValue, packValueToExactJson, type PackValue } from "../../../../../../📦️packages/🟦️typescript/🎁️packs/🟦️.ts";
+ import { CATALOG_DESCRIPTOR_MAX_BYTES } from "../../📇️registry/✅️catalog-verification/🟦️.ts";
+ import { PLUGIN_HOST_IMPORT } from "../🏗️materialization/🧾️contract/🟦️.ts";
+ import type { LocalizedLabel } from "@semio-tech/framework-manifest/generated/ui-axes";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/👓️reading/🟦️.ts
+@@ -2,8 +2,8 @@
+ import {lstat} from "node:fs/promises";
+ import {join,resolve} from "node:path";
+ import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import {artifactsStorageSchema,withRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1} from "@semio-tech/repo-lib/artifacts";
+-import {withRepositoryCacheStoreV1} from "@semio-tech/repo-lib/storage";
++import {artifactsStorageSchema,withRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
++import {withRepositoryCacheStoreV1} from "../../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+ import type {ScriptInvocation} from "@semio-tech/process/routing";
+ import type {ResourceLeaseControl} from "@semio-tech/process/leases";
+ import {requirePreparedComponentCutV1,requirePreparedComponentCutPlanV1,requirePreparedComponentFactoryRostersV1,requirePreparedPrototypeComponentV1,type PreparedComponentCutV1} from "../../✅️held/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧩️members/📤️publication/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/📸️plan/🏁️completion/🧩️members/📤️publication/🟦️.ts
+@@ -1,8 +1,8 @@
+ import { createHash } from "node:crypto";
+ import { writeFileSync } from "node:fs";
+ import { join, posix, resolve } from "node:path";
+-import { artifactsStorageSchema, stageRepositoryArtifacts, withArtifactDestinationTaskV1, withArtifactScratchV1, withRepositoryArtifactDestinationV1, withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1 } from "@semio-tech/repo-lib/artifacts";
+-import { withRepositoryCacheStoreV1 } from "@semio-tech/repo-lib/storage";
++import { artifactsStorageSchema, stageRepositoryArtifacts, withArtifactDestinationTaskV1, withArtifactScratchV1, withRepositoryArtifactDestinationV1, withRepositoryArtifactGroupTaskV1, withRepositoryArtifactGroupV1 } from "../../../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
++import { withRepositoryCacheStoreV1 } from "../../../../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+ import type { ScriptInvocation } from "@semio-tech/process/routing";
+ import type { ResourceLeaseControl } from "@semio-tech/process/leases";
+ import { requirePreparedComponentCutDeclarationV1, requirePreparedComponentCutPlanV1, requirePreparedComponentCutV1, requirePreparedComponentFactoryRostersV1, type PreparedComponentCutV1 } from "../../../✅️held/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📥️installation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📥️installation/🟦️.ts
+@@ -10,7 +10,7 @@
+ import { decodeOwnedZip, encodeOwnedZip } from "../🟦️.ts";
+ import { parseInstallationDirectoryV1, installationDirectoryCollision, installationDirectoryEmoji } from "../../../../../../📦️packages/🟦️typescript/🪪️identity/📁️installation/🟦️.ts";
+ import type { LocalizedLabel } from "@semio-tech/framework-manifest/generated/ui-axes";
+-import { parseLocalizedLabelV1 } from "@semio-tech/framework-manifest/localized-labels";
++import { parseLocalizedLabelV1 } from "../../../../../../🔨️modules/🛂️manifest/🏷️localized-labels/🟦️.ts";
+ import { MODULE_BRIDGE_FILE, MODULE_EXTENSION_ROUTE, moduleRoutePath } from "../../📇️registry/📦️deployment/🟦️.ts";
+ import {
+   PLUGIN_HOST_SHIM_FILE,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/📸️prepared/🟦️.ts
+@@ -1,4 +1,4 @@
+-import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "@semio-tech/repo-lib/artifacts";
++import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+ import {existsSync} from "node:fs";
+ import {join} from "node:path";
+ import type {ScriptInvocation} from "@semio-tech/process/routing";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🔖️identity/🟦️.ts
+@@ -1,7 +1,7 @@
+ import { createReadStream, statSync } from "node:fs";
+ import { createHash } from "node:crypto";
+ import { join } from "node:path";
+-import { MODULE_BRIDGE_FILE } from "@semio-tech/plugin-registry/deployment";
++import { MODULE_BRIDGE_FILE } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+ import { MODULE_SHARD_DIRECTORY } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+ import { PREVIEW2_VENDOR_RELATIVE } from "../../../🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
+ import { FONT_ASSET } from "../../../../../../🔨️modules/🖼️canvas/🔤️fonts/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🩺️readiness/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🩺️readiness/🟦️.ts
+@@ -1,4 +1,4 @@
+-import {withPlaygroundSessionV1} from "@semio-tech/plugin-registry/playground/session/reading";
++import {withPlaygroundSessionV1} from "../../../🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts";
+ import { resolveTestLevel, atTestLevel } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🎚️budget/🟦️.ts";
+ import { buildBudgetMs } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/⏱️budget/🟦️.ts";
+ /** 🧩️ Semantic activation readiness owner. */
+@@ -13,10 +13,10 @@
+ 
+ import { stagedComponentFacts } from "../🔍️freshness/🟦️.ts";
+ 
+-import { playgroundCatalog } from "@semio-tech/framework-plugin/build/plan";
++import { playgroundCatalog } from "../../../🔌️plugin/📦️packages/🦀️rust/🏗️build/📋️plan/🟦️.ts";
+ 
+-import { isDevPortInUse } from "@semio-tech/repo-lib/dev";
+-import { findWorkspaceRoot } from "@semio-tech/process/routing";
++import { isDevPortInUse } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/🎮️playground/🟦️.ts";
++import { findWorkspaceRoot } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import { type SpawnDaemonHandle } from "@semio-tech/repo-lib/process";
+ import { BundleScript, ScriptRouter } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import { runScriptMain } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/♻️activation/🪪️instance/🟦️.ts
+@@ -9,7 +9,7 @@
+ import { createServer } from "node:net";
+ import { dirname, isAbsolute, join, relative, resolve, sep, type PlatformPath } from "node:path";
+ import * as hostPath from "node:path";
+-import { MODULE_BRIDGE_FILE } from "@semio-tech/plugin-registry/deployment";
++import { MODULE_BRIDGE_FILE } from "../../../🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
+ import { validateJsonSchemaSubset } from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import { ACTIVATION_RECEIPT_FILE, nextActivationReceipt, publishActivationReceipt, readActivationReceipt, type ActivationReceipt } from "../🟦️.ts";
+ import { browserProductRootsV1, type BrowserProductModeV1 } from "../📂️paths/🟦️.ts";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🕸️lazy-engine/🌐️service/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🕸️lazy-engine/🌐️service/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {createServer,type IncomingMessage,type ServerResponse} from "node:http";
+ import {randomBytes,timingSafeEqual} from "node:crypto";
+ import {once} from "node:events";
+-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
++import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import wire from "../🧬️schema/🔣️.json" with {type:"json"};
+ import policy from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🧾️serve-receipt/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {createHmac,randomBytes,timingSafeEqual} from "node:crypto";
+ import schema from "./🔣️.json" with {type:"json"};
+ import joinedSchema from "./🔣️joined.json" with {type:"json"};
+-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
++import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ 
+ export const OWNED_CAD_SERVE_NONCE_ENV_V1="SEMIO_OWNED_CAD_SERVE_NONCE_V1";
+ const path="/__semio_owned_cad_serve_v1";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/👓️reading/📦️chunks/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/👓️reading/📦️chunks/🟦️.ts
+@@ -1,8 +1,8 @@
+ import {createHash,timingSafeEqual} from "node:crypto";
+-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
++import {validateJsonSchemaSubset} from "../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+-import {withArtifactDescriptorSlotV1} from "@semio-tech/process/artifacts/publication/sources";
+-import {withArtifactDescriptorV1,artifactReadFlagsV1} from "@semio-tech/framework-filesystem/observation/descriptor";
++import {withArtifactDescriptorSlotV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🟦️.ts";
++import {withArtifactDescriptorV1,artifactReadFlagsV1} from "../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
+ import {open,lstat} from "node:fs/promises";
+ import { refuseCachingV1 } from "../../../../📖️texts/🟦️.ts";
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/👓️reading/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🕸️wasm/👓️reading/🟦️.ts
+@@ -1,13 +1,13 @@
+-import {withArtifactDescriptorSlotV1} from "@semio-tech/process/artifacts/publication/sources";
+-import {withArtifactDescriptorV1,artifactReadFlagsV1} from "@semio-tech/framework-filesystem/observation/descriptor";
++import {withArtifactDescriptorSlotV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🟦️.ts";
++import {withArtifactDescriptorV1,artifactReadFlagsV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
+ import {requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {type CompilerAdmissionControl} from "@semio-tech/process/compiler-capacity";
+-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
++import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {withRepositoryCacheStoreV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+ import {readNativeCallerAuthorityV1} from "../../📋️native-orchestration/📥️invocation/🟦️.ts";
+ import {withRepositoryArtifactGroupV1,withOptionalRepositoryArtifactGroupV1,withRepositoryArtifactGroupTaskV1,type RepositoryArtifactGroupReaderV1} from "../../👓️reading/📚️group/🟦️.ts";
+ import {withCheckedFileV1} from "./📦️chunks/🟦️.ts";
+-import {checkResourceLeaseControl} from "@semio-tech/process/leases";
++import {checkResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {repositoryWasmPackageRequestV1} from "../📋️contract/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import publication from "../../💾️storage/🧬️schema/🔣️.json" with {type:"json"};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/📸️prepared/🟦️.ts
+@@ -2,7 +2,7 @@
+ import {prepareBinaryen} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
+ import {withRepositoryToolingStoreV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/🛠️tools/🟦️.ts";
+ import {isAbsolute,join,relative,sep} from "node:path";
+-import {advanceScriptInvocation,requireIssuedResourceControlInvocationV1,scriptInvocationEnvironment,withScriptInvocationCapacityReadyV1,type ScriptInvocation} from "@semio-tech/process/routing";
++import {advanceScriptInvocation,requireIssuedResourceControlInvocationV1,scriptInvocationEnvironment,withScriptInvocationCapacityReadyV1,type ScriptInvocation} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {type OwnedCommandChannelSinksV1} from "@semio-tech/process/execution";
+ import type {ResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {generatedPrerequisiteArgumentsV1,type GeneratedScanControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️source/🏭️generated-owner/🟦️.ts";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🕸️lazy/🏭️puzzle/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🕸️lazy/🏭️puzzle/🟦️.ts
+@@ -1,8 +1,8 @@
+ import {lstatSync} from "node:fs";
+ import {join} from "node:path";
+ import {pathToFileURL} from "node:url";
+-import {BundleScript,requireIssuedScriptInvocationV1,withContainedScriptInvocationV1,withHandledScriptInvocationSignalV1,type ScriptInvocation} from "@semio-tech/process/routing";
+-import {scriptCompilerAdmissionControlV1} from "@semio-tech/process/compiler-capacity";
++import {BundleScript,requireIssuedScriptInvocationV1,withContainedScriptInvocationV1,withHandledScriptInvocationSignalV1,type ScriptInvocation} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {scriptCompilerAdmissionControlV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
+ import {frameworkOsEngineDeliveriesV1} from "../../../../../../../../💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📥️artifacts/🕸️engines/🟦️.ts";
+ import {repositoryCachePartitionRootDataV1} from "../../../../../📦️packages/🟦️typescript/💾️storage/🟦️.ts";
+ import {readNativeCallerAuthorityV1,sameCallerCheckoutV1} from "../../../../../⚡️caching/📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🏭️producer/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🏭️producer/🟦️.ts
+@@ -1,4 +1,4 @@
+-import {withRequestedIssuedResourceControlV1,type ScriptInvocation} from "@semio-tech/process/routing";
++import {withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import type {ResourceLeaseControl} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {readNativeCallerAuthorityV1} from "../../../../../📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+ import {requireOwnedPlaygroundSourceCutV1,type PlaygroundSourceCutV1} from "../../../📸️cut/🟦️.ts";
+@@ -32,7 +32,7 @@
+ export function withPreparedComponentDemandV1<T>(invocation:ScriptInvocation,cut:PlaygroundSourceCutV1,control:ResourceLeaseControl,proof:PreparedComponentCutV1,ids:readonly string[],body:(channel:ComponentDemandChannelV1)=>Promise<T>,emitterPin?:DescriptorEmitterPinV1):Promise<T>{
+  const workspace=readNativeCallerAuthorityV1(invocation.capabilities).repositoryRoot;
+  return withPreparedComponentDemandServiceV1(invocation,cut,control,proof,ids,async(id,original,phase,preparedCut)=>{
+-  const [{buildComponentClosureV1},{repositoryCargoNetworkV1}]=await Promise.all([import(new URL("../../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",import.meta.url).href),import("@semio-tech/repo-lib/cargo")]);
++  const [{buildComponentClosureV1},{repositoryCargoNetworkV1}]=await Promise.all([import(new URL("../../../../../../../../💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🟦️.ts",import.meta.url).href),import("../../../../../📦️packages/🟦️typescript/🦀️cargo/🟦️.ts")]);
+   await buildComponentClosureV1(workspace,new Set([id]),{facet:"browser",invocation:original,control:phase,network:repositoryCargoNetworkV1(original,workspace),preparedCut,...emitterPin===undefined?{}:{emitterPin}});
+  },body);
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/🎮️playground/🧩️demand/🟦️.ts
+@@ -1,6 +1,6 @@
+ import {createServer,type IncomingMessage,type ServerResponse} from "node:http";
+ import {randomBytes,timingSafeEqual} from "node:crypto";
+-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
++import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import { refuseDevV1 } from "../../📖️texts/🟦️.ts";
+ 

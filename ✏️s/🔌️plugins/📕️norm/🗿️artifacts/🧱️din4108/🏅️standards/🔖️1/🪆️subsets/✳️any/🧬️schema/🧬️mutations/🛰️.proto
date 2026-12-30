@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm.din4108.mutations;
+package semio.s.norm_energy.din4108.mutations;
 
 message Din4108Mutation {
   string kind = 1;

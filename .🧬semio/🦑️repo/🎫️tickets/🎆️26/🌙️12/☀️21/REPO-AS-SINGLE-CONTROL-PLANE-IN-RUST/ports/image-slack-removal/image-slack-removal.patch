@@ -1,0 +1,1950 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🟦️.ts
+@@ -8,13 +8,3 @@
+ test("reset partitions equal the authored cache budget partitions and the obsolete-publication notice exists in every declared language",()=>{
+  const db=new Database(":memory:");try{const authored=Object.entries(budgetPolicy.partitions as Record<string,{placement?:string}>).filter(([,row])=>row.placement!=="short-root").map(([id])=>id).sort(),declared=[...schema.$defs.Partition.enum].sort();expect(declared).toEqual(authored);const oracle=db.query("select group_concat(key) names from (select key from json_each(?1) order by key)").get(JSON.stringify(Object.fromEntries(authored.map(id=>[id,true]))))as{names:string};expect(oracle.names.split(",")).toEqual(declared);const texts=schema.$defs.InactivePublicationProtocol.const.texts as Record<string,{obsolete:string;attached:string}>;expect(Object.keys(texts).sort()).toEqual(["de","en"]);for(const language of Object.keys(texts)){expect(texts[language]!.obsolete).toContain("{partition}");expect(texts[language]!.obsolete).toContain("{directory}");expect(texts[language]!.attached).toContain("hdiutil detach");expect(texts[language]!.attached).toContain("{partition}");}}finally{db.close();}
+ });
+-
+-test("image recovery requires current pressure and sufficient mounted slack",async()=>{
+- const {imageRecoverySkipReasonV1,isImageRecoveryStillDueV1}=await import("../🧭️volume/🟦️.ts");
+- const gib=1024**3,request={version:1 as const,device:4,requiredFreeBytes:24*gib},row={device:4,mountDevice:9,availableBytes:14*gib,totalBytes:100*gib,allocatedBytes:66*gib,usedBytes:50*gib};
+- expect(imageRecoverySkipReasonV1(row,request)).toBeUndefined();expect(isImageRecoveryStillDueV1(row,request)).toBe(true);
+- expect(imageRecoverySkipReasonV1({...row,device:5},request)).toBe("recovery-device-mismatch");
+- expect(imageRecoverySkipReasonV1({...row,availableBytes:24*gib},request)).toBe("recovery-pressure-unconfirmed");
+- expect(imageRecoverySkipReasonV1({...row,usedBytes:60*gib},request)).toBe("recovery-slack-insufficient");
+- expect(isImageRecoveryStillDueV1({...row,mountDevice:4},request)).toBe(false);
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🎬️scopes/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🏗️bazel/🎬️scopes/🔣️.json
+@@ -390,7 +390,6 @@
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",
+-              "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+@@ -819,7 +818,6 @@
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",
+-              "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+@@ -1248,7 +1246,6 @@
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",
+-              "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+@@ -1677,7 +1674,6 @@
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",
+-              "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+@@ -2106,7 +2102,6 @@
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",
+-              "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+@@ -2535,7 +2530,6 @@
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",
+-              "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+@@ -2964,7 +2958,6 @@
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📐️elastic/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",
+-              "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🎟️reservation/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🟦️.ts",
+               "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/📇️format/🧬️schema/🔣️.json",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🔌️real/🟦️.ts
+@@ -10,8 +10,6 @@
+ import {join} from "node:path";
+ import {readRunRecordV1,RUN_RECORD_POLICY_V1,selectRunRecordsV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts";
+ import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+-import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import resetSchema from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json" with {type:"json"};
+ import {planNativeShardReliefV1,readNativeShardsV1,relieveNativeShardsV1} from "../🧱️native-shards/🟦️.ts";
+ import {nativeShardHoldV1} from "../🧱️native-shards/🔒️hold/🟦️.ts";
+ import {freeSpaceSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
+@@ -21,7 +19,6 @@
+ import {sweepWorkspaceSandboxImagesV1} from "../../../../../../../../🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🧹️image-sweep/🟦️.ts";
+ import {ownerPoolStagingIoV1,ownerPoolStagingSweepV1} from "../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧹️staging-sweep/🟦️.ts";
+ import {casHostAreasV1} from "../../../🗄️cas/📂️areas/🟦️.ts";
+-import type {ImageReclaimOutcomeV1} from "../🖼️image-slack/🟦️.ts";
+ import {collectReplicaStoreV1,readReplicaStoreRoleV1,type ReplicaCompactionV1} from "../🗃️replica-store/🟦️.ts";
+ import {collectCasV1} from "../../../🗄️cas/🧹️collector/🟦️.ts";
+ import {casPartitionPolicyForV1,measureCasPartitionV1} from "../../../🗄️cas/🌡️partition/🟦️.ts";
+@@ -78,18 +75,6 @@
+  });
+ }
+ 
+-/** 🔎️ Interprets a terminal receipt for the requested image; only a settled, measured cycle can establish that it returned no backing blocks. */
+-export function readImageReclaimReceiptV1(value:unknown,partition:string):ImageReclaimOutcomeV1{
+- if(validateJsonSchemaSubset({$defs:resetSchema.$defs,$ref:"#/$defs/ImageReclaimReceipt"},value).length)return{kind:"unconfirmed"};
+- type SkipReason=(typeof resetSchema.$defs.ImageReclaimSkipReason.enum)[number];
+- const receipt=value as Readonly<{partition:string;outcome:"skipped"|"reclaimed";reason?:SkipReason;settled:boolean;beforeBytes:number;afterBytes:number}>,{beforeBytes,afterBytes,reason}=receipt;
+- if(receipt.partition!==partition)return{kind:"unconfirmed"};
+- if(receipt.outcome==="skipped")return reason!==undefined&&(resetSchema.$defs.ImageReclaimSkipReason.enum as readonly string[]).includes(reason)&&!receipt.settled&&beforeBytes===0&&afterBytes===0?{kind:"skipped",reason}:{kind:"unconfirmed"};
+- if(reason!==undefined)return{kind:"unconfirmed"};
+- if(!receipt.settled||beforeBytes===0||afterBytes>beforeBytes)return{kind:"unconfirmed"};
+- return{kind:afterBytes<beforeBytes?"reclaimed":"unchanged"};
+-}
+-
+ /** 🗃️ Compacts the replica store through the native `repo replica compaction --apply --json` (the binary of `SEMIO_REPO_BINARY`, else `repo` of the path), which reads the compaction settings of the topology itself; the child is killed with the signal, which leaves the store whole (a blob it had set aside is put back by the next run), and exit 0 and 1 both carry the JSON answer (1 is `locked`, `refused` or `aborted`). */
+ export function compactReplicaStoreV1(storeRoot:string,originId:string,signal?:AbortSignal,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<ReplicaCompactionV1>{
+  return new Promise((accept,fail)=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json
+@@ -37,9 +37,6 @@
+         "compiledCache": {"maximumBytes": 8589934592, "maximumAgeMilliseconds": 1209600000, "minimumIdleMilliseconds": 3600000, "scratchGraceMilliseconds": 21600000}
+       }
+     },
+-    "ImageSlack": {
+-      "const": {"version": 1, "minimumSlackBytes": 1073741824, "minimumSlackPercent": 10, "filesystemOverheadBytes": 67108864}
+-    },
+     "ReplicaStore": {
+       "const": {"version": 1, "serverSuffix": "-server", "machineFile": ".cache/f/machine.json", "topology": "replica.compaction"}
+     },
+@@ -184,86 +181,6 @@
+             "en": "Partition {partition} has {free} free, below the {target} the waiting stage needs: freeing derivable caches first, then the least recently used cache objects, then the files the replica overwrote and the replica store, the image slack last.",
+             "de": "Partition {partition} hat {free} frei, weniger als die {target}, die die wartende Stufe braucht: zuerst ableitbare Caches, dann die am längsten ungenutzten Cache-Objekte, dann die vom Replikat überschriebenen Dateien und der Replikat-Speicher, zuletzt der Image-Überhang."
+           },
+-          "image.reclaimed": {
+-            "en": "Image {id}: {slack} estimated slack before in-place reclaim; {freed} more volume space measured.",
+-            "de": "Image {id}: {slack} geschätzter Überhang vor der Freigabe; {freed} mehr freier Platz auf dem Volume gemessen."
+-          },
+-          "image.reclaim-unchanged": {
+-            "en": "Image {id}: the in-place reclaim cycle finished without reducing the backing file allocation.",
+-            "de": "Image {id}: Die Freigabe wurde abgeschlossen, ohne die Belegung der Image-Datei zu verringern."
+-          },
+-          "image.reclaim-unconfirmed": {
+-            "en": "Image {id}: the in-place reclaim cycle supplied no settled allocation result.",
+-            "de": "Image {id}: Die Freigabe lieferte kein stabiles Ergebnis zur Belegung."
+-          },
+-          "image.reclaim-skipped": {
+-            "en": "Image {id} could not be reclaimed in place ({slack} of slack): {reason}.",
+-            "de": "Image {id} konnte nicht an Ort und Stelle zurückgegeben werden ({slack} Überhang): {reason}."
+-          },
+-          "image.reclaim-reason-platform": {
+-            "en": "there is no reclaim mechanism for this platform",
+-            "de": "für diese Plattform gibt es kein Verfahren zur Freigabe"
+-          },
+-          "image.reclaim-reason-retirement-pending": {
+-            "en": "image retirement is pending",
+-            "de": "das Abräumen des Images steht aus"
+-          },
+-          "image.reclaim-reason-not-due": {
+-            "en": "the routine reclaim criterion was not met",
+-            "de": "das Kriterium für die reguläre Freigabe wurde nicht erfüllt"
+-          },
+-          "image.reclaim-reason-recovery-profile": {
+-            "en": "this partition is not eligible for automatic reclaim",
+-            "de": "diese Partition ist nicht für die automatische Freigabe zugelassen"
+-          },
+-          "image.reclaim-reason-backing-unavailable": {
+-            "en": "the required image backing or mount could not be confirmed",
+-            "de": "die erforderliche Image-Datei oder Einhängung konnte nicht bestätigt werden"
+-          },
+-          "image.reclaim-reason-measurement-unavailable": {
+-            "en": "filesystem occupancy could not be measured",
+-            "de": "die Dateisystembelegung konnte nicht gemessen werden"
+-          },
+-          "image.reclaim-reason-recovery-device-mismatch": {
+-            "en": "the backing volume did not match the requested device",
+-            "de": "das Volume der Image-Datei entspricht nicht dem angeforderten Gerät"
+-          },
+-          "image.reclaim-reason-recovery-pressure-unconfirmed": {
+-            "en": "the current volume did not meet the requested disk pressure",
+-            "de": "das aktuelle Volume erfüllt die angeforderten Bedingungen zum Platzmangel nicht"
+-          },
+-          "image.reclaim-reason-recovery-slack-insufficient": {
+-            "en": "the measured slack no longer met the reclaim floor",
+-            "de": "der gemessene Überhang erreicht die Mindestgröße für die Freigabe nicht"
+-          },
+-          "image.reclaim-reason-inspection-failed": {
+-            "en": "the image inspection failed",
+-            "de": "die Prüfung des Images ist fehlgeschlagen"
+-          },
+-          "image.reclaim-reason-lease-timeout": {
+-            "en": "the exclusive image lease could not be acquired in the nonwaiting attempt",
+-            "de": "die exklusive Image-Lease konnte beim Versuch ohne Wartezeit nicht erworben werden"
+-          },
+-          "image.reclaim-reason-lease-failed": {
+-            "en": "the exclusive image lease request failed",
+-            "de": "die Anforderung der exklusiven Image-Lease ist fehlgeschlagen"
+-          },
+-          "image.reclaim-reason-lease-release-failed": {
+-            "en": "release of the exclusive image lease failed",
+-            "de": "die exklusive Image-Lease konnte nicht freigegeben werden"
+-          },
+-          "image.reclaim-reason-reclaim-failed": {
+-            "en": "the native reclaim cycle failed",
+-            "de": "die native Freigabe ist fehlgeschlagen"
+-          },
+-          "image.reclaim-reason-serving-store": {
+-            "en": "it holds the sealed graph generation that readers serve from, which must stay mounted",
+-            "de": "es enthält die versiegelte Graph-Generation, aus der Leser bedient werden, und muss eingehängt bleiben"
+-          },
+-          "image.reclaim-failed": {
+-            "en": "Image {id} reclaim failed: {message}",
+-            "de": "Rückgabe des Images {id} fehlgeschlagen: {message}"
+-          },
+           "birth.removed": {
+             "en": "Leaked image directory {name} removed ({bytes}): {reason}.",
+             "de": "Verwaistes Image-Verzeichnis {name} entfernt ({bytes}): {reason}."
+@@ -388,26 +305,6 @@
+             "en": "the compaction failed",
+             "de": "die Verdichtung schlug fehl"
+           },
+-          "image.retired": {
+-            "en": "Image {id}: retired while idle, {slack} of slack; {freed} returned to the volume.",
+-            "de": "Image {id}: im Leerlauf abgeräumt, {slack} Überhang; {freed} an das Volume zurückgegeben."
+-          },
+-          "image.held": {
+-            "en": "Image {id} skipped ({slack} of slack): a command holds it mapped.",
+-            "de": "Image {id} übersprungen ({slack} Überhang): ein Befehl hält es eingehängt."
+-          },
+-          "image.not-eligible": {
+-            "en": "Image {id}: current volume pressure and mounted slack do not admit retirement.",
+-            "de": "Image {id}: Der aktuelle Platzmangel und Überhang erlauben kein Abräumen."
+-          },
+-          "image.journal": {
+-            "en": "Image {id} skipped ({slack} of slack): its journal does not admit whole retirement.",
+-            "de": "Image {id} übersprungen ({slack} Überhang): sein Journal erlaubt kein vollständiges Abräumen."
+-          },
+-          "image.failed": {
+-            "en": "Image {id} could not be retired: {message}",
+-            "de": "Image {id} konnte nicht abgeräumt werden: {message}"
+-          },
+           "store.compacted": {
+             "en": "Replica store compacted: {freed} returned by blobs, segments and snapshots.",
+             "de": "Replikat-Speicher verdichtet: {freed} durch Blobs, Segmente und Schnappschüsse zurückgegeben."
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts
+@@ -1,29 +1,26 @@
+ import{requireNativeStorageRootCapabilityV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🛂️root-capability/🟦️.ts";
+-import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
+-import {type ImageRecoveryVolumeV1} from "../🧭️volume/🟦️.ts";
+ import{nativeRecomputableRetirementPendingV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧹️whole/🟦️.ts";
+ import{nativeImageRootV1,openExistingNativePlatformImageV1}from"../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🟦️.ts";
+ import nativeStorageSchema from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️json/🟦️.ts";
+ import nativeMountSchema from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️json/🟦️.ts";
+-import {randomBytes} from "node:crypto";
++import {createHash,randomBytes} from "node:crypto";
+ import {holderCensusCommandV1,judgeHolderCensusV1,type HolderQuestionV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {requireIssuedResourceControlInvocationV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import {acquireResourceLease,acquireQueuedResourceLease,checkResourceLeaseControl,ResourceLeaseTimeoutErrorV1,type ResourceLeaseControl} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++import {acquireResourceLease,acquireQueuedResourceLease,checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {captureOwnedCommandV1,captureOwnedCommandResultV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
+ import {callerOriginalRootV1} from "../../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
+ import {repositoryLeaseDirectoryV1} from "../../🟦️.ts";
+ import {repositoryCacheBudgetV1,type RepositoryCachePartitionIdV1} from "../../../🟦️.ts";
+-import {RUST_RECLAIM_PRESSURE_FREE_BYTES_V1,repositoryPartitionReclaimRuleV1,repositoryPartitionReclaimDueV1} from "../../../♻️reclaim/🟦️.ts";
+-import {createNativeImageReclaimPortV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1,type NativeImageReclaimOutcomeV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
++import {RUST_RECLAIM_PRESSURE_FREE_BYTES_V1} from "../../../♻️reclaim/🟦️.ts";
++import {type NativeImageReclaimOutcomeV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
+ import {formatDiskBytesV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/💽️disk/🟦️.ts";
+ import {NATIVE_IMAGE_KICK_V1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickDueV1,nativeImageKickBackoffUntilV1,nativeImageKickIneffectiveTextV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
+ import {NATIVE_IMAGE_SHARD_V1,createNativeImageShardDarwinLifecycleV1,dismantleNativeImageShardsV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardLayoutsV1,nativeImageShardSupportedV1,readNativeImageShardLedgerV1,reclaimNativeImageShardsV1,type NativeImageShardLayoutV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+-import {existsSync,lstatSync,statSync} from "node:fs";
++import {existsSync,lstatSync,mkdirSync,readFileSync,renameSync,statSync,writeFileSync} from "node:fs";
+ import {nativeStatfsSyncV1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {join} from "node:path";
+ import {carryBeforeRetirementV1} from "../🟦️.ts";
+-import {imageSlack,imageRecoverySkipReasonV1,type ImageReclaimSkipReasonV1} from "../🧭️volume/🟦️.ts";
+ const protocol=schema.$defs.InactivePublicationProtocol.const;
+ 
+ /** 🔭️ The holder question a command puts, `undefined` when it is not a command of the holder census. */
+@@ -46,48 +43,80 @@
+   },signal);
+ }
+ 
+-/** 🧾️ The measured reason this nonwaiting reclaim could not complete. */
+-
+-type ImageReclaimReceiptV1=Readonly<{version:1;kind:"repository-cache-reclaim";partition:RepositoryCachePartitionIdV1}&(
+- {outcome:"skipped";reason:ImageReclaimSkipReasonV1;detail?:string;beforeBytes:0;afterBytes:0;settled:false}|
+- {outcome:"reclaimed"}&NativeImageReclaimOutcomeV1)>;
+-
+ /** 🧾️ Why an online return of freed blocks did not run, named by its cause and never by a guess about compilers. */
+-export type ImageKickRefusalV1="kick-oversize"|"kick-backoff"|"kick-ineffective"|"kick-unavailable";
++export type ImageKickRefusalV1="kick-oversize"|"kick-backoff"|"kick-recent"|"kick-ineffective"|"kick-unavailable";
+ 
+-/** 🔎️ The cause of an online return that gave nothing back, in the order of what can be done about it: an image above the size macOS unmaps (`maximumEffectiveContainerBytes` of the kick protocol: 32 GiB) can never return blocks in place, however often it is tried; then a kick that is still in its back-off after an ineffective one; then a kick that just ran and returned nothing; otherwise the platform, the mount or the lease did not allow it. Pure and language-agnostic. */
+-export function imageKickRefusalV1(input:Readonly<{imageBytes:number|undefined;backoffUntilMs:number|undefined;nowMs:number;effective:boolean|undefined;unmapLimitBytes:number}>):ImageKickRefusalV1{
++/** 🔎️ The cause of an online return that gave nothing back, in the order of what can be done about it: an image above the size macOS unmaps (`maximumEffectiveContainerBytes` of the kick protocol: 32 GiB) can never return blocks in place, however often it is tried; then a kick that is still in its back-off after an ineffective one; then a kick that ran less than the minimum interval ago; then a kick that just ran and returned nothing; otherwise the platform, the mount or the lease did not allow it. Pure and language-agnostic. */
++export function imageKickRefusalV1(input:Readonly<{imageBytes:number|undefined;backoffUntilMs:number|undefined;nowMs:number;effective:boolean|undefined;unmapLimitBytes:number;kickedAtMs?:number;intervalMilliseconds?:number}>):ImageKickRefusalV1{
+  if(input.imageBytes!==undefined&&input.imageBytes>input.unmapLimitBytes)return "kick-oversize";
+  if(input.backoffUntilMs!==undefined&&input.backoffUntilMs>input.nowMs)return "kick-backoff";
++ if(input.kickedAtMs!==undefined&&input.intervalMilliseconds!==undefined&&input.nowMs-input.kickedAtMs<input.intervalMilliseconds)return "kick-recent";
+  return input.effective===false?"kick-ineffective":"kick-unavailable";
+ }
+ 
++/** 🧠️ What is remembered of the kicks of one image across processes. */
++export type ImageKickMemoryRowV1=Readonly<{kickedAtMs?:number;backoffUntilMs?:number}>;
++
++/** 🧠️ The kicks of each image, one file per image beside the compaction stamps, replaced atomically. A missing file is an image never kicked; a file that cannot be read means wait: it is rewritten as a kick of now with a full back-off. `write` answers whether the kick may go ahead: only when the row is on the disk, or the disk is full (then no canary is written either).
++ * @see ./🧪️tests/🔁️kick-repeat.test.ts */
++export function imageKickMemoryV1(folder:string,now:()=>number=Date.now):Readonly<{read(image:string):ImageKickMemoryRowV1;write(image:string,row:ImageKickMemoryRowV1):boolean}>{
++ const file=(image:string)=>join(folder,"image-kick-"+createHash("sha256").update(image).digest("hex").slice(0,16)+".json");
++ const write=(image:string,row:ImageKickMemoryRowV1):boolean=>{
++  try{mkdirSync(folder,{recursive:true});const next=file(image)+"."+randomBytes(6).toString("hex");writeFileSync(next,JSON.stringify(row));renameSync(next,file(image));return true;}
++  catch(error){return(error as NodeJS.ErrnoException).code==="ENOSPC";}
++ };
++ return Object.freeze({write,read:(image:string):ImageKickMemoryRowV1=>{
++  try{
++   const row=JSON.parse(readFileSync(file(image),"utf8")) as ImageKickMemoryRowV1|null;
++   if(row===null||typeof row!=="object"||Array.isArray(row)||[row.kickedAtMs,row.backoffUntilMs].some(value=>value!==undefined&&!Number.isFinite(value)))throw Error("unreadable");
++   return row;
++  }catch(error){
++   if((error as NodeJS.ErrnoException).code==="ENOENT")return{};
++   const wait={kickedAtMs:now(),backoffUntilMs:nativeImageKickBackoffUntilV1(now())};write(image,wait);return wait;
++  }
++ }});
++}
++
++/** 🚦️ Claims one kick of one image without waiting: the shared image lease (so no exclusive cycle overlaps), the exclusive `-kick` lease (so no two kicks share a sibling volume), then, under both, the memory of the last kick; the claim is recorded before the kick runs. Answers the release, or why the image is left alone.
++ * @see ./🧪️tests/🔁️kick-repeat.test.ts */
++export async function claimImageKickV1(given:Readonly<{leaseDirectory:string;resource:string;image:string;control:ResourceLeaseControl;memory:ReturnType<typeof imageKickMemoryV1>;now?:()=>number}>):Promise<Readonly<{release():void}>|Readonly<{refusal:ImageKickRefusalV1}>>{
++ const held:{release():void}[]=[],release=()=>{for(const lease of held.splice(0).reverse())lease.release();};
++ try{
++  for(const[resource,mode]of[[given.resource,"shared"],[given.resource+"-kick","exclusive"]]as const)held.push(await acquireResourceLease({directory:given.leaseDirectory,resource,mode,signal:given.control.signal,control:given.control,timeoutMs:0}));
++ }catch{release();checkResourceLeaseControl(given.control);return{refusal:"kick-unavailable"};}
++ const nowMs=(given.now??Date.now)(),row=given.memory.read(given.image);
++ const reason=imageKickRefusalV1({imageBytes:undefined,backoffUntilMs:row.backoffUntilMs,nowMs,effective:undefined,unmapLimitBytes:0,kickedAtMs:row.kickedAtMs,intervalMilliseconds:NATIVE_IMAGE_KICK_V1.minimumIntervalMilliseconds});
++ if(reason!=="kick-unavailable"||!given.memory.write(given.image,{...row,kickedAtMs:nowMs})){release();return{refusal:reason};}
++ return Object.freeze({release});
++}
++
+ /** 💬️ The bilingual detail of a refused online return. */
+ export function imageKickRefusalTextV1(reason:ImageKickRefusalV1):string{
+  return {
+   "kick-oversize":"the image is larger than 32 GiB, the size up to which macOS returns freed blocks of a mounted image; only a whole retirement or a smaller image gives its host space back / das Image ist größer als 32 GiB, der Größe, bis zu der macOS freie Blöcke eines eingehängten Images zurückgibt; nur eine vollständige Entfernung oder ein kleineres Image gibt den Host-Platz zurück",
+   "kick-backoff":"the last in-place return gave nothing back and is not repeated for an hour / die letzte direkte Rückgabe brachte nichts und wird eine Stunde lang nicht wiederholt",
++  "kick-recent":"the in-place return of this image ran a moment ago and is not repeated yet / die direkte Rückgabe dieses Images lief eben erst und wird noch nicht wiederholt",
+   "kick-ineffective":"the in-place return ran and gave nothing back / die direkte Rückgabe lief und brachte nichts zurück",
+   "kick-unavailable":"the in-place return is not possible now (platform, mount or a lease held by another cycle) / die direkte Rückgabe ist jetzt nicht möglich (Plattform, Einhängung oder eine Lease eines anderen Zyklus)"
+  }[reason];
+ }
+ 
+ /** 👟️ Returns the freed blocks of a mounted image to the host while builds still hold it: where the platform can (macOS sibling volume, Linux `fstrim`) the kick runs under a nonwaiting shared lease, so it never overlaps an exclusive detach cycle and never waits for a build. A Windows image, an image that is not mounted, a held lease, a failure or a kick that reduced nothing answer `undefined` and the caller falls back to the exclusive cycle. @see ../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts */
+-async function kickRepositoryImageOnlineV1(given:Readonly<{directory:string;image:string;leaseDirectory:string;resource:string;control:ResourceLeaseControl;progress?:(done:number,total:number)=>void}>):Promise<NativeImageReclaimOutcomeV1|Readonly<{refusal:ImageKickRefusalV1}>>{
+- const unavailable={refusal:"kick-unavailable"} as const,sizeOf=():number|undefined=>{try{return statSync(given.image).size;}catch{return undefined;}},refused=(effective:boolean|undefined)=>({refusal:imageKickRefusalV1({imageBytes:sizeOf(),backoffUntilMs:ineffectiveKickUntilV1.get(given.image),nowMs:Date.now(),effective,unmapLimitBytes:NATIVE_IMAGE_KICK_V1.maximumEffectiveContainerBytes})} as const);
++async function kickRepositoryImageOnlineV1(given:Readonly<{directory:string;image:string;leaseDirectory:string;resource:string;control:ResourceLeaseControl;memory:ReturnType<typeof imageKickMemoryV1>;progress?:(done:number,total:number)=>void}>):Promise<NativeImageReclaimOutcomeV1|Readonly<{refusal:ImageKickRefusalV1}>>{
++ const unavailable={refusal:"kick-unavailable"} as const,sizeOf=():number|undefined=>{try{return statSync(given.image).size;}catch{return undefined;}},refused=(effective:boolean|undefined)=>({refusal:imageKickRefusalV1({imageBytes:sizeOf(),backoffUntilMs:given.memory.read(given.image).backoffUntilMs,nowMs:Date.now(),effective,unmapLimitBytes:NATIVE_IMAGE_KICK_V1.maximumEffectiveContainerBytes})} as const);
+  const mount=nativeImageRootV1(given.directory);
+  try{const root=lstatSync(mount),parent=lstatSync(given.directory);if(!root.isDirectory()||root.isSymbolicLink()||root.dev===parent.dev)return unavailable;}catch{return unavailable;}
+  const output={maximumBytes:1048576,maximumLines:32768},port=existsSync(given.image)?createNativeImageKickPortV1(process.platform,{image:given.image,mountPoint:mount,run:repositoryImageCommandRunnerV1(given.control,given.directory,output),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,given.directory,{...signal===undefined?{}:{signal},output})}):null;
+  if(port===null)return unavailable;
+- if(imageKickRefusalV1({imageBytes:sizeOf(),backoffUntilMs:ineffectiveKickUntilV1.get(given.image),nowMs:Date.now(),effective:undefined,unmapLimitBytes:NATIVE_IMAGE_KICK_V1.maximumEffectiveContainerBytes})!=="kick-unavailable")return refused(undefined);
+- let lease:Awaited<ReturnType<typeof acquireResourceLease>>;
+- try{lease=await acquireResourceLease({directory:given.leaseDirectory,resource:given.resource,mode:"shared",signal:given.control.signal,control:given.control,timeoutMs:0});}catch{checkResourceLeaseControl(given.control);return unavailable;}
++ if(imageKickRefusalV1({imageBytes:sizeOf(),backoffUntilMs:undefined,nowMs:Date.now(),effective:undefined,unmapLimitBytes:NATIVE_IMAGE_KICK_V1.maximumEffectiveContainerBytes})!=="kick-unavailable")return refused(undefined);
++ const claim=await claimImageKickV1({leaseDirectory:given.leaseDirectory,resource:given.resource,image:given.image,control:given.control,memory:given.memory});
++ if("refusal" in claim)return claim;
+  try{const result=await kickNativeImageV1(port,{check:()=>checkResourceLeaseControl(given.control),...given.progress===undefined?{}:{progress:given.progress}});
+-  if(result.effective)ineffectiveKickUntilV1.delete(given.image);else ineffectiveKickUntilV1.set(given.image,nativeImageKickBackoffUntilV1(Date.now()));
++  given.memory.write(given.image,{kickedAtMs:Date.now(),...result.effective?{}:{backoffUntilMs:nativeImageKickBackoffUntilV1(Date.now())}});
+   if(!result.effective){const values={image:given.image,returned:formatDiskBytesV1(result.canaryReturnedBytes??0),written:formatDiskBytesV1(result.canaryBytes??0)};process.stderr.write(nativeImageKickIneffectiveTextV1("en",values)+"\n"+nativeImageKickIneffectiveTextV1("de",values)+"\n");}
+   return result.effective?{beforeBytes:result.beforeBytes,afterBytes:result.afterBytes,settled:result.settled}:refused(false);}
+  catch{checkResourceLeaseControl(given.control);return unavailable;}
+- finally{lease.release();}
++ finally{claim.release();}
+ }
+ 
+ /** 🧹️ Retires every shard of a sharded partition whole (after a queued exclusive turn of at most `waitMilliseconds` when asked, else one nonwaiting try) so its home image can be retired in its turn (a capsule with live shards or shard entries is no disposable image): the exclusive whole-partition lease is taken without waiting, so a running build (it holds the partition shared) is never touched and the call answers `busy`; each shard is retired under its own exclusive lease taken without waiting and a busy mount is never forced, so a shard in use stays and ends the pass as `partial`. A partition that is not split answers `disabled`. @see ../../🧩️images/🟦️.ts */
+@@ -107,70 +136,27 @@
+   return{status:done.clean?"done":"partial",retired:done.retired};
+  }finally{lease.release();}
+ }
+-const shardKickedAtV1=new Map<string,number>(),ineffectiveKickUntilV1=new Map<string,number>();
+ /** 🧩️ Returns the freed blocks of every image of a sharded partition (the home image and one image per key) while builds still hold them: each due image is kicked under its own nonwaiting shared lease, so an exclusive cycle of one image never blocks the others, an image that fails or whose lease is held is skipped, and the answer adds up over the kicked images. `undefined` when no image gave blocks back and the caller falls back to the exclusive cycle. @see ../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts */
+-async function kickRepositoryShardsOnlineV1(given:Readonly<{directory:string;rule:NonNullable<ReturnType<typeof repositoryCacheBudgetV1>["partitions"][RepositoryCachePartitionIdV1]["imageShards"]>;reclaimRule:Parameters<typeof nativeImageKickDueV1>[0];leaseDirectory:string;control:ResourceLeaseControl;progress?:(done:number,total:number)=>void}>):Promise<NativeImageReclaimOutcomeV1|undefined>{
++async function kickRepositoryShardsOnlineV1(given:Readonly<{directory:string;rule:NonNullable<ReturnType<typeof repositoryCacheBudgetV1>["partitions"][RepositoryCachePartitionIdV1]["imageShards"]>;reclaimRule:Parameters<typeof nativeImageKickDueV1>[0];leaseDirectory:string;control:ResourceLeaseControl;memory:ReturnType<typeof imageKickMemoryV1>;progress?:(done:number,total:number)=>void}>):Promise<NativeImageReclaimOutcomeV1|undefined>{
+  const output={maximumBytes:1048576,maximumLines:32768},layouts=nativeImageShardLayoutsV1(given.directory,nativeImageShardFoldV1(readNativeImageShardLedgerV1(given.directory))).filter(layout=>existsSync(layout.image));
+  const outcome=await reclaimNativeImageShardsV1({layouts,rule:given.reclaimRule,hooks:{check:()=>checkResourceLeaseControl(given.control),...given.progress===undefined?{}:{progress:given.progress}},ports:{
+-  measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{allocatedBytes:row.allocatedBytes,usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes,sinceLastKickMilliseconds:Date.now()-(shardKickedAtV1.get(layout.image)??0)};},
+-  lease:async layout=>{try{const lease=await acquireResourceLease({directory:given.leaseDirectory,resource:layout.leaseResource,mode:"shared",signal:given.control.signal,control:given.control,timeoutMs:0});return()=>lease.release();}catch{checkResourceLeaseControl(given.control);return undefined;}},
++  measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{allocatedBytes:row.allocatedBytes,usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes,sinceLastKickMilliseconds:Date.now()-(given.memory.read(layout.image).kickedAtMs??0)};},
++  lease:async layout=>{const claim=await claimImageKickV1({leaseDirectory:given.leaseDirectory,resource:layout.leaseResource,image:layout.image,control:given.control,memory:given.memory});return"refusal" in claim?undefined:claim.release;},
+   port:layout=>createNativeImageKickPortV1(process.platform,{image:layout.image,mountPoint:layout.mountPoint,run:repositoryImageCommandRunnerV1(given.control,layout.directory,output),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,layout.directory,{...signal===undefined?{}:{signal},output})}),
+-  backedOff:layout=>(ineffectiveKickUntilV1.get(layout.image)??0)>Date.now(),
+-  kicked:(layout,outcome)=>{shardKickedAtV1.set(layout.image,Date.now());if(outcome.effective)ineffectiveKickUntilV1.delete(layout.image);else ineffectiveKickUntilV1.set(layout.image,nativeImageKickBackoffUntilV1(Date.now()));}
++  backedOff:layout=>(given.memory.read(layout.image).backoffUntilMs??0)>Date.now(),
++  kicked:(layout,outcome)=>{given.memory.write(layout.image,{kickedAtMs:Date.now(),...outcome.effective?{}:{backoffUntilMs:nativeImageKickBackoffUntilV1(Date.now())}});}
+  }});
+  for(const row of outcome.rows)if(row.status==="kicked"&&row.outcome&&!row.outcome.effective){const values={image:layouts.find(layout=>layout.id===row.id)!.image,returned:formatDiskBytesV1(row.outcome.canaryReturnedBytes??0),written:formatDiskBytesV1(row.outcome.canaryBytes??0)};process.stderr.write(nativeImageKickIneffectiveTextV1("en",values)+"\n"+nativeImageKickIneffectiveTextV1("de",values)+"\n");}
+  return outcome.effective?{beforeBytes:outcome.beforeBytes,afterBytes:outcome.afterBytes,settled:outcome.settled}:undefined;
+ }
+ 
+-/** ♻️ Returns the host blocks an idle, bloated image holds without recreating it. With `onlineOnly` (a compiler runs below the image) only the online return of freed blocks runs, under the shared lease and without moving, detaching or recreating anything; whatever it cannot return stays for the next quiet moment (`compiler-active`). One exclusive nonwaiting lease guards the cycle. Routine reclaim uses the partition bloat rule, and automatic reclaim rechecks pressure and slack under that lease. */
+-export async function reclaimImageIfQuiescentV1(invocation:ScriptInvocation,control:ResourceLeaseControl,partition:RepositoryCachePartitionIdV1,progress?:(done:number,total:number)=>void,recovery?:ImageRecoveryVolumeV1,options?:Readonly<{onlineOnly?:boolean}>):Promise<ImageReclaimReceiptV1>{
+- const receipt={version:1,kind:"repository-cache-reclaim",partition} as const;
+- const skip=(reason:ImageReclaimSkipReasonV1,detail?:string)=>({...receipt,outcome:"skipped",reason,...detail===undefined?{}:{detail},beforeBytes:0,afterBytes:0,settled:false} as const);
+- const mechanism=nativeImageReclaimMechanismV1(process.platform);if(mechanism===null)return skip("platform");
+- let failure:ImageReclaimSkipReasonV1="inspection-failed";
+- try{
+-  requireIssuedResourceControlInvocationV1(control,invocation);const workspace=requireNativeStorageRootCapabilityV1(callerOriginalRootV1(invocation.capabilities),"reset-partition").root,directory=repositoryCacheBudgetV1(workspace).partitions[partition].directory;
+-  checkResourceLeaseControl(control);
+-  if(nativeRecomputableRetirementPendingV1(directory))return skip("retirement-pending");
+-  if(recovery?!imageSlack.reclaimProfiles.includes(partition):!repositoryPartitionReclaimDueV1(workspace,partition))return skip(recovery?"recovery-profile":"not-due");
+-  const leaseDirectory=repositoryLeaseDirectoryV1(workspace),resource="native-fixed-image:"+directory;
+-  const shards=repositoryCacheBudgetV1(workspace).partitions[partition].imageShards;
+-  const online=shards?.enabled?await kickRepositoryShardsOnlineV1({directory,rule:shards,reclaimRule:repositoryPartitionReclaimRuleV1(partition),leaseDirectory,control,progress}):await kickRepositoryImageOnlineV1({directory,image:join(directory,mechanism.imageName),leaseDirectory,resource,control,progress});
+-  checkResourceLeaseControl(control);
+-  if(online!==undefined&&!("refusal" in online))return {...receipt,outcome:"reclaimed",...online};
+-  if(options?.onlineOnly===true)return online===undefined?skip("compiler-active"):skip(online.refusal,imageKickRefusalTextV1(online.refusal));
+-  if(imageSlack.servingProfiles.includes(partition))return skip("serving-store");
+-  failure="lease-failed";
+-  const lease=await acquireResourceLease({directory:leaseDirectory,resource,mode:"exclusive",signal:control.signal,control,timeoutMs:0});
+-  try{
+-   failure="inspection-failed";
+-   checkResourceLeaseControl(control);
+-   if(nativeRecomputableRetirementPendingV1(directory))return skip("retirement-pending");
+-   const image=join(directory,mechanism.imageName);
+-   if(recovery){
+-    const root=nativeImageRootV1(directory),backing=lstatSync(image,{throwIfNoEntry:false}),parent=lstatSync(directory),mount=lstatSync(root);
+-    if(!backing?.isFile()||backing.isSymbolicLink()||backing.nlink!==1||backing.dev!==parent.dev||!parent.isDirectory()||parent.isSymbolicLink()||!mount.isDirectory()||mount.isSymbolicLink()||mount.dev===parent.dev)return skip("backing-unavailable");
+-    const host=nativeStatfsSyncV1(directory),usedBytes=nativeImageVolumeUsedBytesSyncV1(root,nativeStatfsSyncV1(root));
+-    if(usedBytes===undefined)return skip("measurement-unavailable");
+-    const reason=imageRecoverySkipReasonV1({
+-     device:backing.dev,mountDevice:mount.dev,availableBytes:host.bavail*host.bsize,totalBytes:host.blocks*host.bsize,
+-     allocatedBytes:backing.blocks*512,usedBytes,
+-    },recovery);
+-    if(reason!==undefined)return skip(reason);
+-   }
+-   const port=existsSync(image)?createNativeImageReclaimPortV1(process.platform,{image,cwd:directory,mountPoint:nativeImageRootV1(directory),quiescent:true,run:repositoryImageCommandRunnerV1(control,directory,{maximumBytes:1048576,maximumLines:32768}),cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,directory,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})}):null;
+-   if(port===null)return skip("backing-unavailable");
+-   failure="reclaim-failed";
+-   const result=await reclaimNativeImageV1(port,{check:()=>checkResourceLeaseControl(control),progress});
+-   checkResourceLeaseControl(control);
+-   return {...receipt,outcome:"reclaimed",...result};
+-  }finally{
+-   try{lease.release();}catch(error){failure="lease-release-failed";throw error;}
+-  }
+- }catch(error){
+-  checkResourceLeaseControl(control);
+-  return skip(failure==="lease-failed"&&error instanceof ResourceLeaseTimeoutErrorV1?"lease-timeout":failure,error instanceof Error?error.message.slice(0,400):String(error).slice(0,400));
+- }
++/** 👟️ Returns the freed blocks of the mounted images of a partition while builds still hold them: every due image of a split partition, else its one image. Nothing is detached, moved or recreated; `undefined` or a named refusal when nothing came back.
++ * @see ../../../../🏗️build/🧹️cache-gc/🛌️idle/🟦️.ts */
++export async function returnRepositoryImageBlocksOnlineV1(given:Readonly<{directory:string;image:string;leaseDirectory:string;kicks:string;control:ResourceLeaseControl;shards?:NonNullable<ReturnType<typeof repositoryCacheBudgetV1>["partitions"][RepositoryCachePartitionIdV1]>["imageShards"];reclaimRule?:Parameters<typeof nativeImageKickDueV1>[0];progress?:(done:number,total:number)=>void}>):Promise<NativeImageReclaimOutcomeV1|Readonly<{refusal:ImageKickRefusalV1}>|undefined>{
++ checkResourceLeaseControl(given.control);
++ const memory=imageKickMemoryV1(given.kicks);
++ if(given.shards?.enabled&&given.reclaimRule!==undefined)return kickRepositoryShardsOnlineV1({directory:given.directory,rule:given.shards,reclaimRule:given.reclaimRule,leaseDirectory:given.leaseDirectory,control:given.control,memory,progress:given.progress});
++ return kickRepositoryImageOnlineV1({directory:given.directory,image:given.image,leaseDirectory:given.leaseDirectory,resource:"native-fixed-image:"+given.directory,control:given.control,memory,progress:given.progress});
+ }
+ 
+ /** ⏳️ Whether the automatic Rust retirement is deferred: only while no recomputable retirement is pending, the image is mounted and the host still has at least the floor of free bytes (an unknown free amount never defers).
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json
+@@ -16,38 +16,6 @@
+         ],
+         "maximumMilliseconds": 600000
+       }
+-    },
+-    "ImageRecoveryEnvironment": {"const": "SEMIO_DISK_RECOVERY_IMAGE_VOLUME"},
+-    "ImageRecoveryVolume": {
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["version", "device", "requiredFreeBytes"],
+-      "properties": {
+-        "version": {"const": 1},
+-        "device": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+-        "requiredFreeBytes": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}
+-      }
+-    },
+-    "ImageReclaimSkipReason": {
+-      "enum": ["platform", "retirement-pending", "not-due", "recovery-profile", "backing-unavailable", "measurement-unavailable", "recovery-device-mismatch", "recovery-pressure-unconfirmed", "recovery-slack-insufficient", "inspection-failed", "lease-timeout", "lease-failed", "lease-release-failed", "reclaim-failed", "compiler-active", "kick-oversize", "kick-backoff", "kick-ineffective", "kick-unavailable", "serving-store"]
+-    },
+-    "ImageReclaimReceipt": {
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": ["version", "kind", "partition", "outcome", "beforeBytes", "afterBytes", "settled"],
+-      "properties": {
+-        "version": {"const": 1},
+-        "kind": {"const": "repository-cache-reclaim"},
+-        "partition": {"$ref": "#/$defs/Partition"},
+-        "outcome": {"enum": ["skipped", "reclaimed"]},
+-        "reason": {"$ref": "#/$defs/ImageReclaimSkipReason"},
+-        "beforeBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+-        "afterBytes": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+-        "settled": {"type": "boolean"}
+-      },
+-      "if": {"properties": {"outcome": {"const": "skipped"}}},
+-      "then": {"required": ["reason"], "properties": {"beforeBytes": {"const": 0}, "afterBytes": {"const": 0}, "settled": {"const": false}}},
+-      "else": {"not": {"required": ["reason"]}}
+     },
+     "Partition": {
+       "enum": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🧾️kick-refusal.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🧾️kick-refusal.test.ts
+@@ -1,8 +1,11 @@
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+ import cases from "./🧾️kick-refusal.json";
+-import schema from "../🧬️schema/🔣️.json";
+-import {imageKickRefusalTextV1,imageKickRefusalV1} from "../🧰️maintenance/🟦️.ts";
++import {imageKickRefusalTextV1,imageKickRefusalV1,returnRepositoryImageBlocksOnlineV1} from "../🧰️maintenance/🟦️.ts";
++import {existsSync,mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import type {ResourceLeaseControl} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ 
+ const LIMIT=34359738368;
+ 
+@@ -13,10 +16,18 @@
+  expect(cases.map(row=>imageKickRefusalV1({imageBytes:row.imageBytes??undefined,backoffUntilMs:row.backoffUntilMs??undefined,nowMs:row.nowMs,effective:row.effective??undefined,unmapLimitBytes:LIMIT}))).toEqual((cases.map(row=>row.reason)) as never);
+ });
+ 
+-test("every cause is a reason of the reclaim receipt schema and has a text in both languages",()=>{
+- for(const reason of ["kick-oversize","kick-backoff","kick-ineffective","kick-unavailable"] as const){
+-  expect(schema.$defs.ImageReclaimSkipReason.enum).toContain(reason);
++test("every cause has a text in both languages",()=>{
++ for(const reason of ["kick-oversize","kick-backoff","kick-recent","kick-ineffective","kick-unavailable"] as const){
+   const [english,german]=imageKickRefusalTextV1(reason).split(" / ");
+   expect(english!.length).toBeGreaterThan(20);expect(german!.length).toBeGreaterThan(20);expect(english).not.toBe(german);
+  }
+ });
++
++test("an image that is not mounted returns nothing online and says why, without a command or a lease",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"kick-"));
++ try{
++  const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>{},yieldContinuation:async()=>{}} as unknown as ResourceLeaseControl;
++  expect(await returnRepositoryImageBlocksOnlineV1({directory,image:join(directory,"fixed.dmg"),leaseDirectory:join(directory,"leases"),kicks:join(directory,"kicks"),control})).toEqual({refusal:"kick-unavailable"});
++  expect(existsSync(join(directory,"leases"))).toBe(false);
++ }finally{rmSync(directory,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🟦️.ts
+@@ -24,9 +24,10 @@
+  lastAt(partition:string):number|undefined;
+  stamp(partition:string,at:number):void;
+  reclaim(partition:string,signal:AbortSignal):Promise<Readonly<{outcome:"reclaimed";beforeBytes:number;afterBytes:number}|{outcome:"skipped";reason:string}>>;
++ returnOnline(partition:string,signal:AbortSignal):Promise<Readonly<{outcome:"returned";beforeBytes:number;afterBytes:number}|{outcome:"refused";reason:string}>>;
+ }>;
+-/** 🛌️ What happened to one image: `compacted` (blocks returned), `not-due`, `too-soon` (the minimum interval since its last compaction has not passed), `busy` (another holder keeps the image, nothing was touched and nobody waited) or `failed`. */
+-export type IdleCompactionOutcomeV1=Readonly<{partition:string;result:"compacted"|"not-due"|"too-soon"|"busy"|"failed";beforeBytes?:number;afterBytes?:number;message?:string}>;
++/** 🛌️ What happened to one image: `compacted` (blocks returned), `not-due`, `too-soon` (the minimum interval since its last compaction has not passed), `returned` (another holder keeps the image, so its freed blocks were returned while it stays mounted), `busy` (another holder keeps the image and nothing came back; nobody waited) or `failed`. */
++export type IdleCompactionOutcomeV1=Readonly<{partition:string;result:"compacted"|"returned"|"not-due"|"too-soon"|"busy"|"failed";beforeBytes?:number;afterBytes?:number;message?:string}>;
+ 
+ /** 🧭️ The images worth a try now, in the given order: due by the bloat rule and last compacted at least `minimumIntervalMilliseconds` ago. Pure; the Python oracle of the tests agrees. */
+ export function planIdleCompactionV1(rows:readonly Readonly<{partition:string;due:boolean;lastAt:number|undefined}>[],now:number,minimumIntervalMilliseconds:number):readonly Readonly<{partition:string;verdict:"try"|"not-due"|"too-soon"}>[]{
+@@ -43,7 +44,11 @@
+   try{
+    const receipt=await ports.reclaim(row.partition,signal);
+    if(receipt.outcome==="reclaimed"){ports.stamp(row.partition,ports.now());out.push({partition:row.partition,result:"compacted",beforeBytes:receipt.beforeBytes,afterBytes:receipt.afterBytes});}
+-   else out.push({partition:row.partition,result:receipt.reason==="lease-timeout"||receipt.reason==="not-due"||receipt.reason==="retirement-pending"||receipt.reason==="compiler-active"?"busy":"failed",message:receipt.reason});
++   else if(receipt.reason==="lease-timeout"||receipt.reason==="compiler-active"){
++    const back=await ports.returnOnline(row.partition,signal);
++    out.push(back.outcome==="returned"?{partition:row.partition,result:"returned",beforeBytes:back.beforeBytes,afterBytes:back.afterBytes}:{partition:row.partition,result:"busy",message:receipt.reason+": "+back.reason});
++   }
++   else out.push({partition:row.partition,result:receipt.reason==="not-due"||receipt.reason==="retirement-pending"?"busy":"failed",message:receipt.reason});
+   }catch(error){out.push({partition:row.partition,result:"failed",message:String((error as Error)?.message??error).slice(0,200)});}
+  }
+  return Object.freeze(out);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🔌️real/🟦️.ts
+@@ -16,7 +16,7 @@
+  return [...new Set([...declared,...beside])].filter(directory=>{const image=lstatSync(join(directory,imageName),{throwIfNoEntry:false});return image!==undefined&&image.isFile()&&image.nlink===1;}).sort();
+ }
+ 
+-export type ImageCompactionMachineV1=Readonly<{imageName:string;leaseDirectory:string;stamps:string;control:ResourceLeaseControl;port(directory:string,image:string):NativeImageReclaimPortV1;hostFreeBytes(directory:string):number;usedBytes(directory:string):number|undefined}>;
++export type ImageCompactionMachineV1=Readonly<{imageName:string;leaseDirectory:string;stamps:string;control:ResourceLeaseControl;port(directory:string,image:string):NativeImageReclaimPortV1;returnOnline:IdleCompactionPortsV1["returnOnline"];hostFreeBytes(directory:string):number;usedBytes(directory:string):number|undefined}>;
+ 
+ /** 🛌️ The ports of compaction over image directories: an image is due when its mounted volume uses far less than the file holds, a detached one when it was written since its last compaction; the reclaim takes the exclusive lease of the image without waiting and detaches without force, so an image that anybody holds or keeps a file open on stays attached and is tried again the next time. */
+ export function imageCompactionPortsV1(machine:ImageCompactionMachineV1):IdleCompactionPortsV1{
+@@ -31,6 +31,7 @@
+    const last=stamps()[directory];
+    return allocated>=IMAGE_COMPACTION_RULE_V1.reclaimFloorBytes&&(last===undefined||image.mtimeMs>last);
+   },
++  returnOnline:machine.returnOnline,
+   reclaim:async(directory:string,signal:AbortSignal)=>{
+    let lease;
+    try{lease=await acquireResourceLease({directory:machine.leaseDirectory,resource:"native-fixed-image:"+directory,mode:"exclusive",signal:machine.control.signal,control:machine.control,timeoutMs:0});}
+@@ -45,7 +46,7 @@
+ /** 🗜️ Returns the free blocks of the fixed images of this workspace, attached or not, one line per image; a dry run only names what is due. A platform without fixed images has nothing to do. */
+ export async function compactRepositoryImagesV1(request:Readonly<{workspace:string;control:ResourceLeaseControl;dryRun:boolean;write(line:string):void}>):Promise<void>{
+  const mechanism=nativeImageReclaimMechanismV1(process.platform);if(mechanism===null||process.platform!=="darwin")return;
+- const{repositoryCacheBudgetV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{repositoryLeaseDirectoryV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),{repositoryImageCommandRunnerV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts");
++ const{repositoryCacheBudgetV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{repositoryLeaseDirectoryV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts"),{repositoryImageCommandRunnerV1,returnRepositoryImageBlocksOnlineV1,imageKickRefusalTextV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts"),{repositoryPartitionReclaimRuleV1}=await import("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/♻️reclaim/🟦️.ts");
+  const budget=repositoryCacheBudgetV1(request.workspace),output={maximumBytes:1048576,maximumLines:32768},declared=Object.values(budget.partitions).map(partition=>partition.directory);
+  const directories=compactableImageDirectoriesV1(declared,budget.partitions.darwinCompilerParent?.directory,mechanism.imageName);
+  if(directories.length===0)return;
+@@ -53,11 +54,16 @@
+  const ports=imageCompactionPortsV1({
+   imageName:mechanism.imageName,leaseDirectory:repositoryLeaseDirectoryV1(request.workspace),stamps:join(budget.controlDirectory,"image-compaction.json"),control:request.control,
+   port,
++  returnOnline:async directory=>{
++   const id=(Object.keys(budget.partitions) as (keyof typeof budget.partitions)[]).find(key=>budget.partitions[key]?.directory===directory);
++   const back=await returnRepositoryImageBlocksOnlineV1({directory,image:join(directory,mechanism.imageName),leaseDirectory:repositoryLeaseDirectoryV1(request.workspace),kicks:budget.controlDirectory,control:request.control,...id===undefined?{}:{shards:budget.partitions[id]!.imageShards,reclaimRule:repositoryPartitionReclaimRuleV1(id)}});
++   return back===undefined||"refusal" in back?{outcome:"refused" as const,reason:imageKickRefusalTextV1(back?.refusal??"kick-unavailable")}:{outcome:"returned" as const,beforeBytes:back.beforeBytes,afterBytes:back.afterBytes};
++  },
+   hostFreeBytes:directory=>{const row=nativeStatfsSyncV1(directory);return Number(row.bavail)*Number(row.bsize);},
+   usedBytes:directory=>{const mount=nativeImageRootV1(directory);return existsSync(mount)&&statSync(mount).dev!==statSync(directory).dev?nativeImageVolumeUsedBytesSyncV1(mount,nativeStatfsSyncV1(mount)):undefined;},
+  });
+  const report=(row:Readonly<{partition:string;result:IdleCompactionOutcomeV1["result"]|"due";beforeBytes?:number;afterBytes?:number;message?:string}>):void=>{
+-  const german={compacted:"verdichtet",due:"fällig","not-due":"nicht fällig","too-soon":"zu früh",busy:"belegt",failed:"fehlgeschlagen"} as const,sizes=row.beforeBytes===undefined?"":` ${formatDiskBytesV1(row.beforeBytes)} -> ${formatDiskBytesV1(row.afterBytes!)}`,detail=row.message===undefined?"":` (${row.message})`;
++  const german={compacted:"verdichtet",returned:"zurückgegeben",due:"fällig","not-due":"nicht fällig","too-soon":"zu früh",busy:"belegt",failed:"fehlgeschlagen"} as const,sizes=row.beforeBytes===undefined?"":` ${formatDiskBytesV1(row.beforeBytes)} -> ${formatDiskBytesV1(row.afterBytes!)}`,detail=row.message===undefined?"":` (${row.message})`;
+   request.write(`Image ${row.partition}: ${row.result}${sizes}${detail} / Abbild ${row.partition}: ${german[row.result]}${sizes}${detail}`);
+  };
+  if(request.dryRun){for(const row of planIdleCompactionV1(directories.map(partition=>({partition,due:ports.due(partition),lastAt:ports.lastAt(partition)})),ports.now(),CACHE_GC_LIMITS_V1.idleCompactionIntervalMilliseconds))report({partition:row.partition,result:row.verdict==="try"?"due":row.verdict});return;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🟦️.ts
+@@ -1,7 +1,8 @@
+ /** 🧪️ Idle directory collection plans dependencies without retiring in a dry run. */
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+-import {gcCompactsImagesV1,runIdleCacheCollectionV1} from "../🟦️.ts";
++import {compactOnIdleV1,gcCompactsImagesV1,runIdleCacheCollectionV1} from "../🟦️.ts";
++import returns from "./🔣️return-online.json" with {type:"json"};
+ import {diskWatermarkReclaimV1} from "../../../🌡️host-capacity/🧹️disk-watermark/🟦️.ts";
+ import cases from "./🔣️idle-run.json" with {type:"json"};
+ 
+@@ -21,3 +22,19 @@
+   expect(actions).toEqual(expected);
+  }
+ });
++
++test("a held image returns its freed blocks while it stays mounted, and only a held one is asked",async()=>{
++ using oracle=new Database(":memory:");
++ const expected=oracle.query("select case when ?1 is null then 'compacted' when ?1 not in ('lease-timeout','compiler-active') then case when ?1 in ('not-due','retirement-pending') then 'busy' else 'failed' end when ?2=1 then 'returned' else 'busy' end as result, coalesce(?1 in ('lease-timeout','compiler-active'),0) as asked");
++ for(const row of returns){
++  const asked:string[]=[],stamped:string[]=[];
++  const [outcome]=await compactOnIdleV1({partitions:["image"],minimumIntervalMilliseconds:1,maximumMilliseconds:60000,ports:{
++   now:()=>10,due:()=>true,lastAt:()=>undefined,stamp:partition=>{stamped.push(partition);},
++   reclaim:async()=>row.skipped===null?{outcome:"reclaimed",beforeBytes:4,afterBytes:2}:{outcome:"skipped",reason:row.skipped},
++   returnOnline:async partition=>{asked.push(partition);return row.returned?{outcome:"returned",beforeBytes:4,afterBytes:3}:{outcome:"refused",reason:"kick-backoff"};},
++  }});
++  const answer=expected.get(row.skipped,Number(row.returned)) as {result:string;asked:number};
++  expect({result:outcome!.result,asked:asked.length},JSON.stringify(row)).toEqual(answer as never);
++  expect(stamped.length,JSON.stringify(row)).toBe(outcome!.result==="compacted"?1:0);
++ }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🗜️images.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🗜️images.test.ts
+@@ -34,7 +34,7 @@
+ 
+ test("a due image is reclaimed once, a leased one and one with open files stay, a full one is not due",async()=>{
+  const leaseDirectory=join(sandbox,"leases"),directories=["free","leased","open","full"].map(name=>image("run/"+name)),[free,leased,open,full]=directories as [string,string,string,string];
+- const control:ResourceLeaseControl={signal:new AbortController().signal,remainingMilliseconds:()=>60_000,publish:()=>{},yieldContinuation:async()=>{}} as unknown as ResourceLeaseControl,touched:string[]=[];
++ const control:ResourceLeaseControl={signal:new AbortController().signal,remainingMilliseconds:()=>60_000,publish:()=>{},yieldContinuation:async()=>{}} as unknown as ResourceLeaseControl,touched:string[]=[],asked:string[]=[];
+  const port=(directory:string,path:string):NativeImageReclaimPortV1=>({
+   attachedDevice:async()=>null,
+   detach:async()=>{},
+@@ -43,13 +43,15 @@
+   dispose:()=>{},
+   trim:async()=>{truncateSync(path,0);},
+  });
+- const gigabyte=1024**3,machine:ImageCompactionMachineV1={imageName:"fixed.dmg",leaseDirectory,stamps:join(sandbox,"stamps.json"),control,port,hostFreeBytes:()=>100*gigabyte,usedBytes:directory=>directory===full?0:undefined};
++ const gigabyte=1024**3,machine:ImageCompactionMachineV1={imageName:"fixed.dmg",leaseDirectory,stamps:join(sandbox,"stamps.json"),control,port,hostFreeBytes:()=>100*gigabyte,usedBytes:directory=>directory===full?0:undefined,returnOnline:async directory=>{asked.push(directory);return directory===leased?{outcome:"returned",beforeBytes:2,afterBytes:1}:{outcome:"refused",reason:"kick-backoff"};}};
+  const ports=imageCompactionPortsV1({...machine,usedBytes:directory=>directory===full?100*gigabyte:undefined});
+  const sized=Object.freeze({...ports,due:(directory:string)=>directory===full?ports.due(directory):true});
+  const held=await acquireResourceLease({directory:leaseDirectory,resource:"native-fixed-image:"+leased,mode:"shared",signal:control.signal,control,timeoutMs:0});
+  const pass=()=>compactOnIdleV1({partitions:directories,ports:sized,minimumIntervalMilliseconds:3600000,maximumMilliseconds:60000});
+- try{expect((await pass()).map(row=>row.result)).toEqual(["compacted","busy","busy","not-due"]);}finally{held.release();}
++ try{expect((await pass()).map(row=>row.result)).toEqual(["compacted","returned","busy","not-due"]);}finally{held.release();}
+  expect(touched).not.toContain(leased);
++ expect(asked).toEqual([leased,open]);
++ expect(ports.lastAt(leased)).toBeUndefined();
+  expect((await pass()).map(row=>row.result)).toEqual(["too-soon","compacted","busy","not-due"]);
+ },60_000);
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛌️idle/🧪️tests/🔣️return-online.json
+@@ -0,0 +1,10 @@
++[
++ {"skipped":null,"returned":false},
++ {"skipped":"lease-timeout","returned":true},
++ {"skipped":"lease-timeout","returned":false},
++ {"skipped":"compiler-active","returned":true},
++ {"skipped":"compiler-active","returned":false},
++ {"skipped":"not-due","returned":true},
++ {"skipped":"retirement-pending","returned":true},
++ {"skipped":"reclaim-failed","returned":true}
++]
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json
+@@ -627,8 +627,6 @@
+   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🧮️arguments/🟦️.ts": 1,
+   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🧮️graph-plan/🟦️.ts": 11,
+   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🪜️phases/🟦️.ts": 1,
+-  "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/♻️reclaim/🟦️.ts": 1,
+-  "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/🟦️.ts": 3,
+   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🗃️replica-store/🧪️tests/🟦️.ts": 1,
+   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧪️tests/🟦️.ts": 1,
+   "🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/👥️processes/🟦️.ts": 3,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/👓️image-lease-readers/📒️allowlist/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/👓️image-lease-readers/📒️allowlist/🔣️.json
+@@ -137,15 +137,6 @@
+     "en": "The nx graph cache store is the store custody of the nx partition itself: it opens, funds and retires the child images of its namespaces inside the consumer frame of the partition owner, so these checks run inside the custody the shared readers wait for.",
+     "de": "Der Nx-Graph-Cache-Store ist selbst die Store-Obhut der Nx-Partition: er öffnet, finanziert und entfernt die Kind-Images seiner Namensräume im Verbraucher-Rahmen des Partitionseigners, diese Prüfungen laufen also innerhalb der Obhut, auf die die geteilten Leser warten."
+    }
+-  },
+-  {
+-   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🟦️.ts",
+-   "site": "lstatSync(",
+-   "class": "metadata-probe",
+-   "reason": {
+-    "en": "Reads only the type and device of the image directory, its backing file and its mount to measure the slack of attached images; it reads no content and the answer is the same while a writer holds the image.",
+-    "de": "Liest nur Typ und Gerät des Image-Verzeichnisses, seiner Backing-Datei und seines Mounts, um den Leerraum angehängter Images zu messen; es liest keinen Inhalt, und die Antwort ist dieselbe, während ein Schreiber das Image hält."
+-   }
+   }
+  ]
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📐️statfs/🧪️tests/🆓️unknown/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📐️statfs/🧪️tests/🆓️unknown/🧫️fixtures/🔣️.json
+@@ -156,10 +156,6 @@
+       {
+         "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🖼️full/🟦️.ts",
+         "reason": "mounted-image"
+-      },
+-      {
+-        "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🟦️.ts",
+-        "reason": "mounted-image"
+       }
+     ]
+   }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts
+@@ -1,6 +1,6 @@
+ import { refuseNativeBuildV1 } from "../../../📖️texts/🟦️.ts";
+ import{closeSync,fsyncSync,lstatSync,mkdtempSync,openSync,rmSync,rmdirSync,writeSync}from"node:fs";
+-import {nativeStatfsSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
++import {nativeFreeSpaceSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
+ import{tmpdir}from"node:os";
+ import{dirname,join}from"node:path";
+ import schema from"./🧬️schema/🔣️.json" with { type: "json" };
+@@ -40,6 +40,8 @@
+ export function nativeImageGiveBackPlanV1(rule:NativeImageReclaimRuleV1,rows:readonly NativeImageGiveBackFactsV1[],minimumIntervalMilliseconds:number=protocol.minimumIntervalMilliseconds):readonly NativeImageGiveBackVerdictV1[]{
+  return rows.map(row=>!row.measured?"unmeasured":!nativeImageReclaimDueV1(rule,row.allocatedBytes,row.usedBytes,row.hostFreeBytes)?"not-due":row.held?"held":!row.unmapCapable?"reattach":row.sinceLastKickMilliseconds<minimumIntervalMilliseconds?"not-due":row.backedOff?"backed-off":"kick");
+ }
++/** 🧱️ Whether the canary may be written: the host volume of the backing and the mounted volume inside the image each have `canaryHostFreeMultiplier` times the canary free; an amount that cannot be read refuses, so a nearly full image never fills up under a build that is writing. Pure and language-agnostic. */
++export function nativeImageKickCanaryFitsV1(hostAvailableBytes:number|undefined,volumeAvailableBytes:number|undefined):boolean{const needed=protocol.canaryBytes*protocol.canaryHostFreeMultiplier;return hostAvailableBytes!==undefined&&volumeAvailableBytes!==undefined&&hostAvailableBytes>=needed&&volumeAvailableBytes>=needed;}
+ /** 🔌️ Supplies the effects of one kick; `ensure` prepares what the platform needs (macOS: the sibling volume of the container, created online once), `kick` makes the filesystem flush its trim, `allocatedBytes` reads the host blocks of the backing and `dispose` undoes every effect of the cycle, also after a failure. */
+ export type NativeImageKickPortV1=Readonly<{ensure():Promise<void>;kick():Promise<void>;allocatedBytes():number;dispose():Promise<void>;canary?():Readonly<{bytes:number;allocatedAfterWrite:number}>|undefined}>;
+ /** 🚦️ Supplies cancellation, progress and the settle sleep to the kick. */
+@@ -84,15 +86,15 @@
+  return Object.freeze({beforeBytes,afterBytes,settled,effective:canary===undefined?afterBytes<beforeBytes:nativeImageKickCanaryReturnedV1(canary,returned),...canary===undefined?{}:{canaryBytes:canary.bytes,canaryReturnedBytes:returned}});
+ }
+ /** 🍎️ Builds the macOS port: `diskutil info` names the APFS container of the mount point, `diskutil apfs list` finds the sibling volume `semio-trim` and `diskutil apfs addVolume -nomount` creates it online when absent (a container below the minimum size refuses). The kick mounts that sibling at a private scratch mount point and unmounts it: the unmount makes the container flush its trim to the UNMAP-capable image stack while the main volume stays mounted and in use. Disposal unmounts the sibling again (forced: only this cycle ever uses it), deletes it (an image with a second volume cannot be attached at a mount point again: `diskutil image attach --mountPoint` works only for an image with a single mountable entity) and removes the scratch directory. See https://ss64.com/mac/diskutil.html */
+-export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;mountPoint:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;allocated?:(image:string)=>number;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageKickPortV1{
++export function createNativeImageDarwinKickPortV1(given:Readonly<{image:string;mountPoint:string;run:CommandRunnerV1;cleanupRun?:CommandRunnerV1;allocated?:(image:string)=>number;free?:(path:string)=>number|undefined;mountedAt?:(directory:string)=>boolean;signal?:AbortSignal;commandMilliseconds?:number}>):NativeImageKickPortV1{
+  const mechanism=protocol.mechanisms.darwin,bound=(run:CommandRunnerV1,signal?:AbortSignal)=>nativeImageBoundedRunnerV1(run,{milliseconds:given.commandMilliseconds??protocol.commandMilliseconds,...signal===undefined?{}:{signal}}),run=bound(given.run,given.signal),cleanup=bound(given.cleanupRun??given.run);
+  let device:string|undefined,scratch:string|undefined,mounted=false,measured:Readonly<{bytes:number;allocatedAfterWrite:number}>|undefined;
+ const unmount=async(runner:CommandRunnerV1,force:boolean)=>{const request={mount:scratch!,device:"/dev/"+device!,force,byDevice:true} as const;requireImageDetachedV1(await unmountVolumeAsyncV1(request,{run:imageRunOfThrowingV1((program,args)=>runner(program,args))}),{image:given.image,mount:scratch});};
+  const allocated=()=>(given.allocated??(image=>lstatSync(image).blocks*512))(given.image);
+  const probe=(directory:string)=>{
+-  if(lstatSync(directory).dev===lstatSync(dirname(directory)).dev)return;
+-  const room=nativeStatfsSyncV1(dirname(given.image));
+-  if(Number(room.bavail)*room.bsize<protocol.canaryBytes*protocol.canaryHostFreeMultiplier)return;
++  if(!(given.mountedAt??(path=>lstatSync(path).dev!==lstatSync(dirname(path)).dev))(directory))return;
++  const free=given.free??(path=>nativeFreeSpaceSyncV1(path)?.availableBytes);
++  if(!nativeImageKickCanaryFitsV1(free(dirname(given.image)),free(directory)))return;
+   const file=join(directory,protocol.canaryFile),handle=openSync(file,"w");
+   try{const chunk=Buffer.alloc(1048576,7);for(let done=0;done<protocol.canaryBytes;done+=chunk.length)writeSync(handle,chunk);fsyncSync(handle);}finally{closeSync(handle);}
+   measured=Object.freeze({bytes:protocol.canaryBytes,allocatedAfterWrite:allocated()});
+@@ -100,7 +102,8 @@
+  };
+  const find=async(container:string):Promise<string|undefined>=>{
+   const containers=nativeImageInformationV1(await run(mechanism.program,fill(mechanism.listArguments,{container})))[mechanism.containersKey];
+-  for(const row of Array.isArray(containers)?containers as Record<string,unknown>[]:[])for(const volume of Array.isArray(row[mechanism.volumesKey])?row[mechanism.volumesKey] as Record<string,unknown>[]:[])if(volume[mechanism.nameKey]===mechanism.volumeName&&typeof volume[mechanism.deviceKey]==="string")return volume[mechanism.deviceKey] as string;
++  if(!Array.isArray(containers)||containers.length===0||!(containers as Record<string,unknown>[]).every(row=>Array.isArray(row[mechanism.volumesKey])))throw refuseNativeBuildV1("invalid","storage.apfs-volume-list-unreadable",{container});
++  for(const row of containers as Record<string,unknown>[])for(const volume of row[mechanism.volumesKey] as Record<string,unknown>[])if(volume[mechanism.nameKey]===mechanism.volumeName&&typeof volume[mechanism.deviceKey]==="string")return volume[mechanism.deviceKey] as string;
+   return undefined;
+  };
+  return Object.freeze({
+@@ -111,7 +114,10 @@
+    const rows=nativeImageInformationV1(await run(nativeImageProgramV1(mechanism.ownerProgram),[...mechanism.ownerArguments]))[mechanism.imagesKey],image=(Array.isArray(rows)?rows as Record<string,unknown>[]:[]).find(row=>row[mechanism.imagePathKey]===given.image),entities=image?.[mechanism.entitiesKey];
+    if(!Array.isArray(entities)||!(entities as Record<string,unknown>[]).some(entity=>entity[mechanism.entryKey]==="/dev/"+container))throw refuseNativeBuildV1("invalid","storage.apfs-container-does-not-belong-to-the",{container:String(container),image:String(given.image)});
+    device=await find(container);
+-   if(device===undefined){await run(mechanism.program,fill(mechanism.addArguments,{container,filesystem:mechanism.filesystem,name:mechanism.volumeName}));device=await find(container);}
++   if(device===undefined){
++    await run(mechanism.program,fill(mechanism.addArguments,{container,filesystem:mechanism.filesystem,name:mechanism.volumeName}));
++    try{device=await find(container);}catch(error){throw new AggregateError([error],refuseNativeBuildV1("invalid","storage.sibling-volume-left",{volumeName:String(mechanism.volumeName),container}).message,{cause:error});}
++   }
+    if(device===undefined)throw refuseNativeBuildV1("invalid","storage.sibling-volume-required-in",{volumeName:String(mechanism.volumeName),container:String(container)});
+   },
+   async kick(){
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🟦️.ts
+@@ -9,7 +9,7 @@
+ import{validateJsonSchemaSubset}from"../../../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from"../🧬️schema/🔣️.json"with{type:"json"};
+ import fixture from"./🔣️.json"with{type:"json"};
+-import{createNativeImageDarwinKickPortV1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickCanaryReturnedV1,nativeImageKickReturnedBytesV1,nativeImageKickDueV1,nativeImageKickIneffectiveTextV1,nativeImageKickMechanismV1,type NativeImageKickPortV1}from"../🟦️.ts";
++import{createNativeImageDarwinKickPortV1,createNativeImageKickPortV1,kickNativeImageV1,nativeImageKickCanaryReturnedV1,nativeImageKickReturnedBytesV1,nativeImageKickDueV1,nativeImageUnmapCapableV1,nativeImageGiveBackPlanV1,nativeImageKickIneffectiveTextV1,nativeImageKickMechanismV1,type NativeImageKickPortV1}from"../🟦️.ts";
+ const MiB=1048576,env={PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"};
+ const own=(container:number)=>"<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk"+container+"</string></dict></array></dict></array></dict></plist>";
+ const run=(program:string,args:readonly string[])=>{const row=spawnSync(program,[...args],{encoding:"utf8",env});if(row.status!==0)throw Error(program+" "+args.join(" ")+": "+row.stderr);return row.stdout;};
+@@ -39,6 +39,12 @@
+  const expected=fixture.cases.map(row=>row.due),ours=fixture.cases.map(row=>nativeImageKickDueV1(fixture.rule,row,fixture.minimumIntervalMilliseconds));
+  expect(ours).toEqual(expected);expect(JSON.parse(oracle("due",join(import.meta.dir,"🔣️.json")))).toEqual(expected);
+ });
++test("the unmap answer and the give-back plan equal the independent oracle on every row",()=>{
++ const unmap=fixture.unmap.map(row=>row.capable),plan=fixture.plan.map(row=>row.verdict);
++ expect(fixture.unmap.map(row=>nativeImageUnmapCapableV1(row.solidState))).toEqual(unmap);
++ expect([...nativeImageGiveBackPlanV1(fixture.rule,fixture.plan,fixture.minimumIntervalMilliseconds)]).toEqual(plan as never);
++ expect(JSON.parse(oracle("plan",join(import.meta.dir,"🔣️.json")))).toEqual({unmap,plan});
++});
+ for(const script of fixture.scripts)test("script corpus: "+script.name,async()=>{
+  const log:string[]=[],runner=scripted(script,log),steps:number[]=[];
+  const mountPoint="/cache/r/m",options={image:script.image,mountPoint,run:runner};
+@@ -80,7 +86,7 @@
+  expect(error).toBeInstanceOf(AggregateError);expect((error as AggregateError).errors.map(row=>row.message)).toEqual(["kick failed","dispose failed"]);
+ });
+ test("a sibling volume that cannot be created is a failure and a mounted sibling is unmounted again by the disposal, forced when the plain unmount refuses",async()=>{
+- const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk7</string></dict></plist>",empty="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array/></dict></array></dict></plist>";
++ const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk7</string><key>SolidState</key><true/></dict></plist>",empty="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array/></dict></array></dict></plist>";
+  const refuse=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:async(program,args)=>{log.push(args.join(" "));return program.endsWith("hdiutil")?own(7):args[0]==="info"?info:args[0]==="apfs"&&args[1]==="list"?empty:"";}});
+  await expect(refuse.ensure()).rejects.toThrow("sibling-volume-required-in");
+  const list="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk7s2</string><key>Name</key><string>semio-trim</string></dict></array></dict></array></dict></plist>";
+@@ -109,7 +115,7 @@
+  expect(nativeImageKickIneffectiveTextV1("de",values)).toContain("Das Image /i gab nach dem direkten Anstoß eine 256-MiB-Testdatei nicht zurück (0 B von 256 MiB zurückgegeben)");
+ });
+ test("a container that does not belong to the image is refused before anything is created",async()=>{
+- const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk3</string></dict></plist>",owner="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk15</string></dict></array></dict></array></dict></plist>";
++ const log:string[]=[],info="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk3</string><key>SolidState</key><true/></dict></plist>",owner="<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk15</string></dict></array></dict></array></dict></plist>";
+  const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/host",run:async(program,args)=>{log.push(basename(program)+" "+args.join(" "));return args[0]==="info"&&program.endsWith("hdiutil")?owner:args[0]==="info"?info:"";}});
+  await expect(port.ensure()).rejects.toThrow("apfs-container-does-not-belong-to-the");
+  expect(log.some(line=>line.includes("addVolume")||line.includes("mount"))).toBe(false);
+@@ -119,7 +125,7 @@
+  let device="";
+  try{
+   mkdirSync(root);
+-  run("/usr/sbin/diskutil",["image","create","blank","--format","RAW","--size",String(1536*MiB),"--fs","APFS","--volumeName","t",image]);
++  run("/usr/sbin/diskutil",["image","create","blank","--format","RAW","--size",String(4096*MiB),"--fs","APFS","--volumeName","t",image]);
+   run("/usr/sbin/diskutil",["image","attach","--nobrowse","--mountPoint",root,image]);
+   device=run("/usr/sbin/diskutil",["info","-plist",root]).match(/<key>DeviceIdentifier<\/key>\s*<string>([^<]+)<\/string>/u)?.[1]??"";
+   writeFileSync(join(root,"keep"),Buffer.alloc(4*MiB,3));const open=openSync(join(root,"open"),"w");
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🐍️.py
+@@ -8,5 +8,16 @@
+     corpus=json.load(open(sys.argv[2]))
+     interval=corpus["minimumIntervalMilliseconds"]
+     print(json.dumps([c["sinceLastKickMilliseconds"]>=interval and reclaim_due(corpus["rule"],c["allocatedBytes"],c["usedBytes"],c["hostFreeBytes"]) for c in corpus["cases"]]))
++elif sys.argv[1]=="plan":
++    corpus=json.load(open(sys.argv[2]))
++    interval=corpus["minimumIntervalMilliseconds"]
++    def verdict(r):
++        if not r["measured"]: return "unmeasured"
++        if not reclaim_due(corpus["rule"],r["allocatedBytes"],r["usedBytes"],r["hostFreeBytes"]): return "not-due"
++        if r["held"]: return "held"
++        if not r["unmapCapable"]: return "reattach"
++        if r["sinceLastKickMilliseconds"]<interval: return "not-due"
++        return "backed-off" if r["backedOff"] else "kick"
++    print(json.dumps({"unmap":[r["solidState"] is True for r in corpus["unmap"]],"plan":[verdict(r) for r in corpus["plan"]]}))
+ elif sys.argv[1]=="allocated":
+     print(os.stat(sys.argv[2]).st_blocks*512)
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🔣️.json
+@@ -18,7 +18,7 @@
+       "image": "/cache/r/fixed.dmg",
+       "outputs": {
+         "hdiutil info": ["<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/cache/r/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk14</string></dict><dict><key>dev-entry</key><string>/dev/disk15</string></dict><dict><key>dev-entry</key><string>/dev/disk15s1</string></dict></array></dict></array></dict></plist>"],
+-        "diskutil info": ["<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk15</string></dict></plist>"],
++        "diskutil info": ["<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\"><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk15</string><key>SolidState</key><true/></dict></plist>"],
+         "diskutil apfs": ["<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk15s1</string><key>Name</key><string>t</string></dict><dict><key>DeviceIdentifier</key><string>disk15s2</string><key>Name</key><string>semio-trim</string></dict></array></dict></array></dict></plist>"]
+       },
+       "expected": [
+@@ -36,7 +36,7 @@
+       "image": "/cache/r/fixed.dmg",
+       "outputs": {
+         "hdiutil info": ["<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>images</key><array><dict><key>image-path</key><string>/cache/r/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk14</string></dict><dict><key>dev-entry</key><string>/dev/disk15</string></dict><dict><key>dev-entry</key><string>/dev/disk15s1</string></dict></array></dict></array></dict></plist>"],
+-        "diskutil info": ["<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk15</string></dict></plist>"],
++        "diskutil info": ["<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>APFSContainerReference</key><string>disk15</string><key>SolidState</key><true/></dict></plist>"],
+         "diskutil apfs": [
+           "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk15s1</string><key>Name</key><string>t</string></dict></array></dict></array></dict></plist>",
+           "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk15s1</string><key>Name</key><string>t</string></dict><dict><key>DeviceIdentifier</key><string>disk15s2</string><key>Name</key><string>semio-trim</string></dict></array></dict></array></dict></plist>"
+@@ -53,5 +53,20 @@
+    "diskutil apfs deleteVolume disk15s2"
+       ]
+     }
++  ],
++  "unmap": [
++    {"name": "attached through diskutil", "solidState": true, "capable": true},
++    {"name": "a solid state of false", "solidState": false, "capable": false},
++    {"name": "the legacy attach stack reports no key", "solidState": null, "capable": false},
++    {"name": "a word is not true", "solidState": "true", "capable": false}
++  ],
++  "plan": [
++    {"name": "bloated and idle", "allocatedBytes": 42949672960, "usedBytes": 4294967296, "hostFreeBytes": 107374182400, "sinceLastKickMilliseconds": 3600000, "unmapCapable": true, "backedOff": false, "held": false, "measured": true, "verdict": "kick"},
++    {"name": "unreadable facts", "allocatedBytes": 42949672960, "usedBytes": 4294967296, "hostFreeBytes": 107374182400, "sinceLastKickMilliseconds": 3600000, "unmapCapable": true, "backedOff": false, "held": false, "measured": false, "verdict": "unmeasured"},
++    {"name": "no material slack", "allocatedBytes": 42949672960, "usedBytes": 41875931136, "hostFreeBytes": 107374182400, "sinceLastKickMilliseconds": 3600000, "unmapCapable": true, "backedOff": false, "held": false, "measured": true, "verdict": "not-due"},
++    {"name": "an exclusive cycle holds it", "allocatedBytes": 42949672960, "usedBytes": 4294967296, "hostFreeBytes": 107374182400, "sinceLastKickMilliseconds": 3600000, "unmapCapable": true, "backedOff": false, "held": true, "measured": true, "verdict": "held"},
++    {"name": "a device that cannot unmap", "allocatedBytes": 42949672960, "usedBytes": 4294967296, "hostFreeBytes": 107374182400, "sinceLastKickMilliseconds": 3600000, "unmapCapable": false, "backedOff": false, "held": false, "measured": true, "verdict": "reattach"},
++    {"name": "kicked a moment ago", "allocatedBytes": 42949672960, "usedBytes": 4294967296, "hostFreeBytes": 107374182400, "sinceLastKickMilliseconds": 1000, "unmapCapable": true, "backedOff": false, "held": false, "measured": true, "verdict": "not-due"},
++    {"name": "its last kick returned nothing", "allocatedBytes": 42949672960, "usedBytes": 4294967296, "hostFreeBytes": 107374182400, "sinceLastKickMilliseconds": 3600000, "unmapCapable": true, "backedOff": true, "held": false, "measured": true, "verdict": "backed-off"}
+   ]
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🔣️.json
+@@ -217,6 +217,14 @@
+     "storage.sibling-volume-required-in": {
+       "en": "Sibling volume {volumeName} required in {container}",
+       "de": "Geschwister-Volume {volumeName} in {container} erforderlich"
++    },
++    "storage.apfs-volume-list-unreadable": {
++      "en": "The volume list of container {container} cannot be read; nothing is written to it",
++      "de": "Die Volume-Liste des Containers {container} ist nicht lesbar; es wird nichts darin geschrieben"
++    },
++    "storage.sibling-volume-left": {
++      "en": "Sibling volume {volumeName} was added to {container} and could not be read back; it stays and the next attach deletes it",
++      "de": "Das Geschwister-Volume {volumeName} wurde in {container} angelegt und konnte nicht gelesen werden; es bleibt und das nächste Einhängen löscht es"
+     },
+     "storage.apfs-container-does-not-belong-to-the": {
+       "en": "APFS container {container} does not belong to the image {image}",
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🧱️room.test.ts
+@@ -0,0 +1,44 @@
++/** 🧱️ Contract: the canary needs room on the host and inside the image, and a volume list that cannot be read is refused before anything is written. An independent Python computation decides the same room cases.
++ * @see ../🟦️.ts */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {existsSync} from "node:fs";
++import {basename,join} from "node:path";
++import rows from "./🧱️room.json";
++import schema from "../🧬️schema/🔣️.json";
++import {createNativeImageDarwinKickPortV1,nativeImageKickCanaryFitsV1} from "../🟦️.ts";
++
++const {canaryBytes,canaryHostFreeMultiplier,canaryFile}=schema.definitions.Protocol.const;
++const plist=(body:string)=>`<?xml version="1.0"?><plist version="1.0">${body}</plist>`;
++const info=plist("<dict><key>APFSContainerReference</key><string>disk7</string><key>SolidState</key><true/></dict>");
++const owner=plist("<dict><key>images</key><array><dict><key>image-path</key><string>/i</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk7</string></dict></array></dict></array></dict>");
++
++test("the canary fits only with room on both sides, as an independent computation says",()=>{
++ const oracle=spawnSync("python3",["-I","-c",`import json,sys
++need=${canaryBytes}*${canaryHostFreeMultiplier}
++print(json.dumps([all(v is not None and v>=need for v in (r["host"],r["volume"])) for r in json.load(sys.stdin)]))`],{input:JSON.stringify(rows.room),encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(rows.room.map(row=>row.fits));
++ expect(rows.room.map(row=>nativeImageKickCanaryFitsV1(row.host??undefined,row.volume??undefined))).toEqual(rows.room.map(row=>row.fits));
++});
++
++test("a nearly full image gets no canary",async()=>{
++ const list=plist("<dict><key>Containers</key><array><dict><key>Volumes</key><array><dict><key>DeviceIdentifier</key><string>disk7s2</string><key>Name</key><string>semio-trim</string></dict></array></dict></array></dict>");
++ let scratch="",mounted=false;const asked:string[]=[];
++ const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",allocated:()=>5,mountedAt:()=>true,free:path=>{asked.push(path);return path===scratch?1048576:canaryBytes*canaryHostFreeMultiplier;},run:async(program,args)=>{
++  if(args[0]==="mount"){scratch=args[args.indexOf("-mountPoint")+1]!;mounted=true;}
++  if(args[0]==="unmount"){expect(existsSync(join(scratch,canaryFile))).toBe(false);mounted=false;}
++  if(basename(program)==="mount")return mounted?`/dev/disk7s2 on ${scratch} (apfs, local)\n`:"";
++  return basename(program)==="hdiutil"?owner:args[0]==="info"?info:args[1]==="list"?list:"";
++ }});
++ await port.ensure();await port.kick();
++ expect(asked).toEqual(["/",scratch]);expect(port.canary?.()).toBeUndefined();
++ await port.dispose();
++});
++
++for(const row of rows.lists)test(row.name,async()=>{
++ const log:string[]=[];let reads=0;
++ const port=createNativeImageDarwinKickPortV1({image:"/i",mountPoint:"/m",run:async(program,args)=>{log.push(args.join(" "));return basename(program)==="hdiutil"?owner:args[0]==="info"?info:args[1]==="list"?plist(row.lists[Math.min(reads++,row.lists.length-1)]!):"";}});
++ await expect(port.ensure()).rejects.toThrow(row.error);
++ expect(log.some(line=>line.includes("addVolume"))).toBe(row.added);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🧪️tests/🧱️room.json
+@@ -0,0 +1,75 @@
++{
++ "room": [
++  {
++   "name": "ample",
++   "host": 4294967296,
++   "volume": 4294967296,
++   "fits": true
++  },
++  {
++   "name": "exactly eight canaries",
++   "host": 2147483648,
++   "volume": 2147483648,
++   "fits": true
++  },
++  {
++   "name": "nearly full image",
++   "host": 4294967296,
++   "volume": 104857600,
++   "fits": false
++  },
++  {
++   "name": "nearly full host",
++   "host": 104857600,
++   "volume": 4294967296,
++   "fits": false
++  },
++  {
++   "name": "unknown volume",
++   "host": 4294967296,
++   "volume": null,
++   "fits": false
++  },
++  {
++   "name": "unknown host",
++   "host": null,
++   "volume": 4294967296,
++   "fits": false
++  }
++ ],
++ "lists": [
++  {
++   "name": "a list without containers is refused before any write",
++   "lists": [
++    "<dict/>"
++   ],
++   "error": "apfs-volume-list-unreadable",
++   "added": false
++  },
++  {
++   "name": "an empty container list is refused before any write",
++   "lists": [
++    "<dict><key>Containers</key><array/></dict>"
++   ],
++   "error": "apfs-volume-list-unreadable",
++   "added": false
++  },
++  {
++   "name": "a container without volumes is refused before any write",
++   "lists": [
++    "<dict><key>Containers</key><array><dict/></array></dict>"
++   ],
++   "error": "apfs-volume-list-unreadable",
++   "added": false
++  },
++  {
++   "name": "added and then unreadable names the volume that is left",
++   "lists": [
++    "<dict><key>Containers</key><array><dict><key>Volumes</key><array/></dict></array></dict>",
++    "<dict/>"
++   ],
++   "error": "semio-trim",
++   "added": true
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🔁️kick-repeat.test.ts
+@@ -0,0 +1,63 @@
++/** 🔁️ Contract: one image is kicked by one process at a time and not again inside its interval or back-off, whichever process asks; an unreadable memory waits. An independent Python model gives the same verdicts.
++ * @see ../🧰️maintenance/🟦️.ts */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import cases from "./🔁️kick-repeat.json";
++import {claimImageKickV1,imageKickMemoryV1} from "../🧰️maintenance/🟦️.ts";
++import {NATIVE_IMAGE_KICK_V1} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👟️kick/🟦️.ts";
++import type {ResourceLeaseControl} from "../../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
++
++const control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:()=>{},yieldContinuation:async()=>{}} as unknown as ResourceLeaseControl;
++const rebased=(state:Readonly<{kickedAtMs:number;backoffUntilMs?:number}>,now:number)=>({kickedAtMs:now+state.kickedAtMs,...state.backoffUntilMs===undefined?{}:{backoffUntilMs:now+state.backoffUntilMs}});
++
++test("every case is claimed or left alone as an independent model says",async()=>{
++ const verdicts:string[]=[];
++ for(const row of cases){
++  const directory=mkdtempSync(join(tmpdir(),"kick-repeat-"));
++  try{
++   const now=Date.now(),memory=imageKickMemoryV1(directory),given={leaseDirectory:join(directory,"leases"),resource:"native-fixed-image:"+directory,image:join(directory,"fixed.dmg"),control,memory,now:()=>now};
++   if(row.state!==null){memory.write(given.image,typeof row.state==="string"?{}:rebased(row.state,now));if(typeof row.state==="string")writeFileSync(join(directory,readdirSync(directory).find(name=>name.startsWith("image-kick-"))!),row.state);}
++   const first=row.held?await claimImageKickV1({...given,memory:imageKickMemoryV1(join(directory,"other"))}):undefined;
++   const claim=await claimImageKickV1(given);
++   verdicts.push("refusal" in claim?claim.refusal:"claimed");
++   if("release" in claim)claim.release();
++   if(first!==undefined&&"release" in first)first.release();
++  }finally{rmSync(directory,{recursive:true,force:true});}
++ }
++ const oracle=spawnSync("python3",["-I","-c",`import json,sys
++interval=${NATIVE_IMAGE_KICK_V1.minimumIntervalMilliseconds}
++def verdict(row):
++  state=row["state"]
++  if row["held"]: return "kick-unavailable"
++  if isinstance(state,str): return "kick-backoff"
++  if state is None: return "claimed"
++  if state.get("backoffUntilMs",0)>0: return "kick-backoff"
++  return "kick-recent" if -state["kickedAtMs"]<interval else "claimed"
++print(json.dumps([verdict(row) for row in json.load(sys.stdin)]))`],{input:JSON.stringify(cases),encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(cases.map(row=>row.verdict));
++ expect(verdicts).toEqual(cases.map(row=>row.verdict));
++});
++
++test("a second process inside the back-off leaves the image alone",()=>{
++ const directory=mkdtempSync(join(tmpdir(),"kick-repeat-"));
++ try{
++  imageKickMemoryV1(directory).write("/i",{kickedAtMs:1,backoffUntilMs:9e15});
++  const module=join(import.meta.dir,"../🧰️maintenance/🟦️.ts");
++  const other=spawnSync(process.execPath,["--no-install","-e",`const{imageKickMemoryV1}=await import(${JSON.stringify(module)});console.log(JSON.stringify(imageKickMemoryV1(${JSON.stringify(directory)}).read("/i")))`],{encoding:"utf8"});
++  expect(other.status,other.stderr).toBe(0);expect(JSON.parse(other.stdout)).toEqual({kickedAtMs:1,backoffUntilMs:9e15});
++ }finally{rmSync(directory,{recursive:true,force:true});}
++});
++
++test("two claims at once give one kick",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"kick-repeat-"));
++ try{
++  const given={leaseDirectory:join(directory,"leases"),resource:"native-fixed-image:"+directory,image:"/i",control,memory:imageKickMemoryV1(directory)};
++  const both=await Promise.all([claimImageKickV1(given),claimImageKickV1(given)]);
++  expect(both.filter(claim=>"release" in claim)).toHaveLength(1);
++  for(const claim of both)if("release" in claim)claim.release();
++ }finally{rmSync(directory,{recursive:true,force:true});}
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧪️tests/🔁️kick-repeat.json
+@@ -0,0 +1,52 @@
++[
++ {
++  "name": "never kicked",
++  "state": null,
++  "held": false,
++  "verdict": "claimed"
++ },
++ {
++  "name": "another process gave nothing back a minute ago",
++  "state": {
++   "kickedAtMs": -60000,
++   "backoffUntilMs": 3540000
++  },
++  "held": false,
++  "verdict": "kick-backoff"
++ },
++ {
++  "name": "a kick that worked half a minute ago",
++  "state": {
++   "kickedAtMs": -30000
++  },
++  "held": false,
++  "verdict": "kick-recent"
++ },
++ {
++  "name": "long ago",
++  "state": {
++   "kickedAtMs": -86400000,
++   "backoffUntilMs": -82800000
++  },
++  "held": false,
++  "verdict": "claimed"
++ },
++ {
++  "name": "an unreadable memory waits",
++  "state": "{",
++  "held": false,
++  "verdict": "kick-backoff"
++ },
++ {
++  "name": "a memory of the wrong shape waits",
++  "state": "[1]",
++  "held": false,
++  "verdict": "kick-backoff"
++ },
++ {
++  "name": "another kick of the same image runs",
++  "state": null,
++  "held": true,
++  "verdict": "kick-unavailable"
++ }
++]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🟦️.ts
++++ /dev/null
+@@ -1,100 +0,0 @@
+-import type {ImageReclaimSkipReasonV1} from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts";
+-import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/📏️usage/🟦️.ts";
+-import {lstatSync,statfsSync} from "node:fs";
+-import {join} from "node:path";
+-import {machinePathV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+-import {formatDiskBytesV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+-import budgetPolicy from "../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
+-import {diskTextV1,type DiskLanguageV1} from "../🟦️.ts";
+-import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+-
+-/** 🖼️ What the gate may return from the fixed cache images: the floors of a candidate, the filesystem overhead that is not slack, the elastic partitions that the product's regrow may retire and the command that does it. */
+-export type ImageSlackPolicyV1=Readonly<{version:1;minimumSlackBytes:number;minimumSlackPercent:number;filesystemOverheadBytes:number;regrowProfiles:readonly string[];servingProfiles:readonly string[];command:string;reclaimCommand:string;reclaimProfiles:readonly string[]}>;
+-export const IMAGE_SLACK_V1:ImageSlackPolicyV1=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.ImageSlack.const)));
+-
+-/** 📏️ One fixed image of the machine: the bytes it holds on the host volume, the bytes its filesystem uses inside, their difference less the filesystem overhead (the slack no collector inside the image can return) and whether it is attached. */
+-export type ImageRowV1=Readonly<{id:string;directory:string;device?:number;mounted:boolean;allocatedBytes:number;usedBytes?:number;slackBytes:number}>;
+-/** 🏁️ What the in-place reclaim of one image answered: `reclaimed` (the cycle reduced backing allocation), `skipped` (the terminal receipt names why the cycle could not complete), `unchanged` (settled without reducing backing allocation), `unconfirmed` (no settled allocation evidence) or `failed`. */
+-export type ImageReclaimOutcomeV1=Readonly<{kind:"reclaimed"|"unchanged"|"unconfirmed"|"failed";message?:string}|{kind:"skipped";reason:ImageReclaimSkipReasonV1}>;
+-/** 📏️ The slack below which an image is not worth a cycle: the larger of the bytes floor and the percentage of its allocation. */
+-export function slackFloorV1(row:ImageRowV1,policy:ImageSlackPolicyV1=IMAGE_SLACK_V1):number{return Math.max(policy.minimumSlackBytes,Math.ceil(row.allocatedBytes*policy.minimumSlackPercent/100));}
+-/** 🧭️ What the gate does with one image and why: `retire` it, or skip it because it is not an elastic recomputable partition (`not-elastic`), it holds the sealed store that readers serve from (`serving`), its slack is below the floor (`below-floor`), the volume is already served by larger ones (`not-needed`) or it is not attached so its inside is unknown (`unmounted`). */
+-export type ImageVerdictV1=Readonly<{id:string;slackBytes:number;action:"retire"|"skip";reason:"slack"|"not-elastic"|"serving"|"below-floor"|"not-needed"|"unmounted"}>;
+-/** 🏁️ What the product's regrow answered for one image: `retired` (a fresh image is born by the next opener), `held` (a command holds the image mapped, the exclusive non-waiting try ended silently), `journal` (the journal does not admit whole retirement) or `failed`. */
+-export type ImageOutcomeV1=Readonly<{kind:"retired"|"held"|"journal"|"skipped"|"failed";message?:string}>;
+-
+-/** 📐️ Measures every fixed image below the cache root of a workspace by the product's own partition table, pairing native occupied volume bytes with allocated blocks of `fixed.dmg`. A detached image or an unknown occupancy has no measurable slack. */
+-export function measureImagesV1(workspace:string,policy:ImageSlackPolicyV1=IMAGE_SLACK_V1,partitions:Readonly<Record<string,Readonly<{directory:string}>>>=budgetPolicy.partitions):readonly ImageRowV1[]{
+- const rows:ImageRowV1[]=[];
+- for(const [id,declared] of Object.entries(partitions)){
+-  const directory=machinePathV1(workspace,declared.directory);let allocatedBytes:number,device:number,logicalBytes:number;
+-  try{
+-   const root=lstatSync(directory),backing=lstatSync(join(directory,"fixed.dmg"));
+-   if(!root.isDirectory()||root.isSymbolicLink()||!backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1||backing.dev!==root.dev)continue;
+-   allocatedBytes=backing.blocks*512;device=backing.dev;logicalBytes=backing.size;
+-  }catch{continue;}
+-  try{
+-   const mount=join(directory,"m");
+-   const root=lstatSync(mount);if(!root.isDirectory()||root.isSymbolicLink()||root.dev===device){rows.push({id,directory,device,mounted:false,allocatedBytes,usedBytes:0,slackBytes:0});continue;}
+-   const usedBytes=(volume=>nativeImageVolumeUsedBytesSyncV1(mount,{blocks:Math.min(volume.blocks,Math.floor(logicalBytes/volume.bsize)),bfree:volume.bfree,bsize:volume.bsize}))(statfsSync(mount));
+-   rows.push({id,directory,device,mounted:true,allocatedBytes,...(usedBytes===undefined?{}:{usedBytes}),slackBytes:usedBytes===undefined?0:Math.max(0,allocatedBytes-usedBytes-policy.filesystemOverheadBytes)});
+-  }catch{rows.push({id,directory,device,mounted:false,allocatedBytes,usedBytes:0,slackBytes:0});}
+- }
+- return Object.freeze(rows);
+-}
+-
+-/** ⚖️ Decides which images to retire so that `needBytes` come back: the elastic partitions with at least the floor of slack (the bytes and the percentage of their allocation, whichever is larger), the largest slack first, until the sum of their slack covers the need. Pure; the Python oracle of the tests agrees. */
+-export function decideImageSlackV1(rows:readonly ImageRowV1[],needBytes:number,policy:ImageSlackPolicyV1=IMAGE_SLACK_V1):readonly ImageVerdictV1[]{
+- let remaining=needBytes;const verdicts:ImageVerdictV1[]=[];
+- for(const row of [...rows].sort((first,second)=>second.slackBytes-first.slackBytes||(first.id<second.id?-1:1))){
+-  const base={id:row.id,slackBytes:row.slackBytes},floor=Math.max(policy.minimumSlackBytes,Math.ceil(row.allocatedBytes*policy.minimumSlackPercent/100));
+-  if(policy.servingProfiles.includes(row.id))verdicts.push({...base,action:"skip",reason:"serving"});
+-  else if(!policy.regrowProfiles.includes(row.id))verdicts.push({...base,action:"skip",reason:"not-elastic"});
+-  else if(!row.mounted)verdicts.push({...base,action:"skip",reason:"unmounted"});
+-  else if(row.slackBytes<floor)verdicts.push({...base,action:"skip",reason:"below-floor"});
+-  else if(remaining<=0)verdicts.push({...base,action:"skip",reason:"not-needed"});
+-  else{verdicts.push({...base,action:"retire",reason:"slack"});remaining-=row.slackBytes;}
+- }
+- return Object.freeze(verdicts);
+-}
+-
+-/** 🧹️ Retires the chosen images one at a time through the port (the product's exclusive non-waiting regrow), reads the volume again after each one because the claim of a collector is not trusted, stops as soon as the volume has the free bytes it was asked for, names every skip with its reason in the language asked for, and stops between images when cancelled. A killed or failing retirement leaves the image it did not finish as it was: the port retires whole images or none. */
+-export async function collectImageSlackV1(input:Readonly<{rows:readonly ImageRowV1[];targetFreeBytes:number;pressureDevice?:number;inspectDetached?:boolean;freeBytes():number|undefined;retire(id:string,signal?:AbortSignal):Promise<ImageOutcomeV1>;reclaim?(id:string,signal?:AbortSignal):Promise<ImageReclaimOutcomeV1>;language:DiskLanguageV1;report?(line:string):void;signal?:AbortSignal;policy?:ImageSlackPolicyV1}>):Promise<Readonly<{reclaimed:readonly string[];retired:readonly string[];held:readonly string[];freedBytes:number}>>{
+- const write=input.report??(()=>undefined),text=(key:string,values:Record<string,string|number>)=>diskTextV1(key,input.language,values),retired:string[]=[],held:string[]=[],reclaimed:string[]=[];
+- const start=input.freeBytes();let free=start;
+- const policy=input.policy??IMAGE_SLACK_V1;
+- const rows=input.pressureDevice===undefined?input.rows:input.rows.filter(row=>row.device===input.pressureDevice);
+- for(const row of [...rows].sort((first,second)=>second.slackBytes-first.slackBytes||(!first.mounted&&!second.mounted?second.allocatedBytes-first.allocatedBytes:0)||(first.id<second.id?-1:1))){
+-  input.signal?.throwIfAborted();
+-  if(input.reclaim!==undefined&&row.mounted&&policy.reclaimProfiles.includes(row.id)&&row.slackBytes>=slackFloorV1(row,policy)&&(free===undefined||free<input.targetFreeBytes)){
+-   const earlier=free??0,answer=await input.reclaim(row.id,input.signal).catch(error=>{if(input.signal?.aborted)throw error;return{kind:"failed",message:String((error as Error)?.message??error).slice(0,200)} as ImageReclaimOutcomeV1;});
+-   free=input.freeBytes()??free;input.signal?.throwIfAborted();
+-   if(answer.kind==="reclaimed"){reclaimed.push(row.id);write(text("image.reclaimed",{id:row.id,slack:formatDiskBytesV1(row.slackBytes),freed:formatDiskBytesV1(Math.max(0,(free??0)-earlier))}));if(free!==undefined&&free>=input.targetFreeBytes)break;continue;}
+-   if(answer.kind==="skipped"){
+-    const render=(language:"en"|"de")=>diskTextV1("image.reclaim-skipped",language,{id:row.id,slack:formatDiskBytesV1(row.slackBytes),reason:diskTextV1("image.reclaim-reason-"+answer.reason,language,{})});
+-    write(input.language==="both"?render("en")+" / "+render("de"):render(input.language));
+-   }else write(text("image.reclaim-"+answer.kind,{id:row.id,...answer.kind==="failed"?{message:answer.message??""}:{}}));
+-   if(answer.kind==="unconfirmed"){if(free!==undefined&&free>=input.targetFreeBytes)break;continue;}
+-  }
+-  const need=Math.max(0,input.targetFreeBytes-(free??0)),verdict=decideImageSlackV1([row],need,input.policy)[0];
+-  const inspectDetached=input.inspectDetached!==false&&input.pressureDevice!==undefined&&free!==undefined&&need>0&&!row.mounted&&policy.regrowProfiles.includes(row.id)&&!policy.servingProfiles.includes(row.id)&&row.allocatedBytes>=policy.filesystemOverheadBytes+slackFloorV1(row,policy);
+-  if(verdict===undefined||verdict.action!=="retire"&&!inspectDetached)continue;
+-  const before=free??0,outcome=await input.retire(row.id,input.signal).catch(error=>{if(input.signal?.aborted)throw error;return{kind:"failed",message:String((error as Error)?.message??error).slice(0,200)} as ImageOutcomeV1;});
+-  free=input.freeBytes()??free;
+-  const slack=formatDiskBytesV1(row.slackBytes);
+-  if(outcome.kind==="retired"){retired.push(row.id);write(text("image.retired",{id:row.id,slack,freed:formatDiskBytesV1(Math.max(0,(free??0)-before))}));}
+-  else if(outcome.kind==="held"){held.push(row.id);write(text("image.held",{id:row.id,slack}));}
+-  else if(outcome.kind==="journal")write(text("image.journal",{id:row.id,slack}));
+-  else if(outcome.kind==="skipped")write(text("image.not-eligible",{id:row.id}));
+-  else write(text("image.failed",{id:row.id,message:outcome.message??""}));
+-  if(free!==undefined&&free>=input.targetFreeBytes)break;
+- }
+- return Object.freeze({reclaimed:Object.freeze(reclaimed),retired:Object.freeze(retired),held:Object.freeze(held),freedBytes:start===undefined||free===undefined?0:Math.max(0,free-start)});
+-}
+-
+-/** 🔎️ What the refusal names of the images: the slack that a retirement can return (the elastic images above their floor), the root with every image's slack for context, and the exact command for the largest retirable one (`repo cache gc` when none is retirable). */
+-export function describeImageSlackV1(rows:readonly ImageRowV1[],policy:ImageSlackPolicyV1=IMAGE_SLACK_V1):Readonly<{bytes:number;root:string;command:string}>{
+- const chosen=decideImageSlackV1(rows,Number.MAX_SAFE_INTEGER,policy).filter(item=>item.action==="retire"),inPlace=rows.filter(item=>item.mounted&&policy.reclaimProfiles.includes(item.id)&&item.slackBytes>=slackFloorV1(item,policy)&&!chosen.some(other=>other.id===item.id)),bytes=chosen.reduce((sum,item)=>sum+item.slackBytes,0)+inPlace.reduce((sum,item)=>sum+item.slackBytes,0),first=rows.find(item=>item.id===chosen[0]?.id),second=[...inPlace].sort((left,right)=>right.slackBytes-left.slackBytes)[0];
+- const detail=rows.filter(item=>item.slackBytes>0).sort((left,right)=>right.slackBytes-left.slackBytes).map(item=>`${item.id} ${formatDiskBytesV1(item.slackBytes)} of ${formatDiskBytesV1(item.allocatedBytes)}`).join(", ");
+- return Object.freeze({bytes,root:((first??second)?.directory??"")+" ("+detail+")",command:first?policy.reclaimCommand.replace("{partition}",first.id)+" or/oder "+policy.command.replace("{partition}",first.id):second?policy.reclaimCommand.replace("{partition}",second.id):"repo cache gc"});
+-}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/oracle.py
++++ /dev/null
+@@ -1,15 +0,0 @@
+-import json,sys
+-def decide(p,rows,need):
+-    out=[]
+-    for r in sorted(rows,key=lambda r:(-r["slackBytes"],r["id"])):
+-        floor=max(p["minimumSlackBytes"],-(-r["allocatedBytes"]*p["minimumSlackPercent"]//100))
+-        if r["id"] in p["servingProfiles"]:v="serving"
+-        elif r["id"] not in p["regrowProfiles"]:v="not-elastic"
+-        elif not r["mounted"]:v="unmounted"
+-        elif r["slackBytes"]<floor:v="below-floor"
+-        elif need<=0:v="not-needed"
+-        else:v="slack";need-=r["slackBytes"]
+-        out.append({"id":r["id"],"action":"retire" if v=="slack" else "skip","reason":v})
+-    return out
+-doc=json.load(sys.stdin)
+-json.dump([decide(doc["policy"],case["rows"],case["need"]) for case in doc["cases"]],sys.stdout)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/♻️reclaim/🔣️diagnostic.json
++++ /dev/null
+@@ -1,9 +0,0 @@
+-[
+-  {"method":"attachedDevice","phase":"inventory","cleanup":false},
+-  {"method":"detach","phase":"detach","cleanup":false},
+-  {"method":"attach","phase":"attach","cleanup":false},
+-  {"method":"trim","phase":"trim","cleanup":false},
+-  {"method":"attachedDevice","phase":"inventory","cleanup":true},
+-  {"method":"detach","phase":"detach","cleanup":true},
+-  {"method":"attach","phase":"attach","cleanup":true}
+-]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/♻️reclaim/🔣️online-rust.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"cases":[{"partition":"rust","onlineOnly":true,"accepted":true},{"partition":"rust","onlineOnly":false,"accepted":false},{"partition":"products","onlineOnly":true,"accepted":false},{"partition":"rust","accepted":false},{"partition":"rust","onlineOnly":true,"extra":1,"accepted":false}]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/♻️reclaim/🔣️receipts.json
++++ /dev/null
+@@ -1,41 +0,0 @@
+-{
+-  "version": 1,
+-  "apfsOccupancy": {
+-    "volumeGiB": 96,
+-    "hostFreeGiB": 19,
+-    "allocatedGiB": 51,
+-    "pressureTargetGiB": 24,
+-    "cases": [
+-      {
+-        "reportedMount": "/cache/r/m",
+-        "filesystem": "apfs",
+-        "usedGiB": 17,
+-        "expected": true
+-      },
+-      {
+-        "reportedMount": "/cache/other/m",
+-        "filesystem": "apfs",
+-        "usedGiB": 17,
+-        "expected": false
+-      },
+-      {
+-        "reportedMount": "/cache/r/m",
+-        "filesystem": "hfs",
+-        "usedGiB": 17,
+-        "expected": false
+-      },
+-      {
+-        "reportedMount": "/cache/r/m",
+-        "filesystem": "apfs",
+-        "usedGiB": 105,
+-        "expected": false
+-      },
+-      {
+-        "reportedMount": null,
+-        "filesystem": "apfs",
+-        "usedGiB": 17,
+-        "expected": false
+-      }
+-    ]
+-  }
+-}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/♻️reclaim/🟦️.ts
++++ /dev/null
+@@ -1,122 +0,0 @@
+-/** ♻️ Contract: the image-slack collector returns blocks in place first (UNMAP reclaim, nothing recreated), retires an elastic image only when the reclaim could not, never retires an image it just reclaimed, reclaims inelastic images too, names every outcome in both languages and stops at the target; on a real synthetic image the blocks come back and the unit cache content is intact. */
+-import{afterAll,expect,test}from"bun:test";
+-import{spawnSync}from"node:child_process";
+-import{createHash}from"node:crypto";
+-import{existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,truncateSync,writeFileSync}from"node:fs";
+-import{tmpdir}from"node:os";
+-import{basename,join,parse}from"node:path";
+-import fixture from "./🔣️receipts.json" with{type:"json"};
+-import diskRecoverySchema from "../../../🧬️schema/🔣️.json" with{type:"json"};
+-import{readImageReclaimReceiptV1}from"../../../🔌️real/🟦️.ts";
+-import{IMAGE_SLACK_V1,type ImageRowV1}from"../../🟦️.ts";
+-import{createNativeImageDarwinReclaimPortV1,nativeImageReclaimMechanismV1,reclaimNativeImageV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts";
+-
+-import {Database} from "bun:sqlite";
+-import {nativeImageVolumeUsedBytesSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/⚖️availability/🟦️.ts";
+-import {ResourceLeaseTimeoutErrorV1} from "../../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
+-import {imageRecoverySkipReasonV1} from "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts";
+-import {repositoryPartitionReclaimRuleV1} from "../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/♻️reclaim/🟦️.ts";
+-import { loadProductFunctionsSyncV1 } from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
+-
+-const GIB=1024**3,MIB=1024**2,roots:string[]=[];
+-afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
+-
+-test("mounted APFS occupancy is independent of host-limited statfs availability",async()=>{
+- const measure=(machinePathV1:unknown,lstatSync:unknown,statfsSync:unknown,nativeImageVolumeUsedBytesSyncV1:unknown,join:unknown)=>loadProductFunctionsSyncV1(new URL("../../🟦️.ts",import.meta.url),["measureImagesV1"],{machinePathV1,lstatSync,statfsSync,nativeImageVolumeUsedBytesSyncV1,join}).measureImagesV1 as (...args:any[])=>any;
+- const data=fixture.apfsOccupancy,root="/cache/r/m",directory="/cache/r";
+- const statfs={bsize:GIB,blocks:data.volumeGiB,bfree:data.hostFreeGiB,bavail:data.hostFreeGiB};
+- expect(nativeImageVolumeUsedBytesSyncV1(root,statfs,"linux",()=>{throw Error("non-Darwin must use native statfs");})).toBe((data.volumeGiB-data.hostFreeGiB)*GIB);
+- using oracle=new Database(":memory:");
+- const expected=oracle.query("select coalesce(?1=?2 and ?3='apfs' and ?4 between 1 and ?5 and ?6-?4-0.0625>=max(1,?6/10.0),0) accepted");
+- for(const sample of data.cases){
+-  const plist=sample.reportedMount===null?undefined:'<?xml version="1.0"?><plist version="1.0"><dict>'
+-   +'<key>MountPoint</key><string>'+sample.reportedMount+'</string><key>FilesystemType</key><string>'+sample.filesystem+'</string>'
+-   +'<key>CapacityInUse</key><integer>'+String(sample.usedGiB*GIB)+'</integer></dict></plist>';
+-  const occupied=(path:string,volume:typeof statfs)=>nativeImageVolumeUsedBytesSyncV1(path,volume,"darwin",(program,args)=>{
+-   expect(program).toBe("/usr/sbin/diskutil");expect(args).toEqual(["info","-plist",root]);return plist;
+-  });
+-  const observations=measure((_workspace:string,path:string)=>path,(path:string)=>({
+-   dev:path===root?9:4,nlink:1,size:data.volumeGiB*GIB,blocks:data.allocatedGiB*GIB/512,isDirectory:()=>!path.endsWith("fixed.dmg"),isFile:()=>path.endsWith("fixed.dmg"),isSymbolicLink:()=>false,
+-  }),()=>statfs,occupied,join)("/repo",IMAGE_SLACK_V1,{rust:{directory}}) as ImageRowV1[];
+-  const sql=expected.get(sample.reportedMount,root,sample.filesystem,sample.usedGiB,data.volumeGiB,data.allocatedGiB) as {accepted:number};
+-  expect(Boolean(sql.accepted)).toBe(sample.expected);
+-  expect(observations[0]?.mounted).toBe(true);
+-  const observed=observations[0];
+-  expect(Boolean(observed?.usedBytes!==undefined&&observed.slackBytes>=Math.max(IMAGE_SLACK_V1.minimumSlackBytes,Math.ceil(observed.allocatedBytes*IMAGE_SLACK_V1.minimumSlackPercent/100)))).toBe(Boolean(sql.accepted));
+- }
+-});
+-
+-test("a mounted image that can return its blocks in place is reclaimed by the kick without any exclusive lease or detach",async()=>{
+- const directory="/cache/r",stop=new AbortController();
+- let exclusive=0,detached=0,kicks=0;
+- const ports={
+-  process:{platform:"darwin"},join,nativeImageReclaimMechanismV1,imageRecoverySkipReasonV1,ResourceLeaseTimeoutErrorV1,imageSlack:IMAGE_SLACK_V1,
+-  requireIssuedResourceControlInvocationV1:()=>undefined,checkResourceLeaseControl:()=>stop.signal.throwIfAborted(),callerOriginalRootV1:()=>"/repo",requireNativeStorageRootCapabilityV1:(root:string)=>({root}),
+-  repositoryCacheBudgetV1:()=>({partitions:{rust:{directory}}}),repositoryLeaseDirectoryV1:()=>"/leases",nativeRecomputableRetirementPendingV1:()=>false,
+-  repositoryPartitionReclaimDueV1:()=>true,acquireResourceLease:async()=>{exclusive++;return{release(){}};},nativeImageRootV1:()=>directory+"/m",
+-  existsSync:()=>true,createNativeImageReclaimPortV1:()=>{detached++;return{};},reclaimNativeImageV1:async()=>{detached++;return{beforeBytes:0,afterBytes:0,settled:false};},
+-  kickRepositoryImageOnlineV1:async(given:{image:string;resource:string})=>{kicks++;expect(given).toMatchObject({image:directory+"/fixed.dmg",resource:"native-fixed-image:"+directory});return{beforeBytes:50*GIB,afterBytes:27*GIB,settled:true};},
+- };
+- const run=loadProductFunctionsSyncV1(new URL("../../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧰️maintenance/🟦️.ts",import.meta.url),["reclaimImageIfQuiescentV1"],ports).reclaimImageIfQuiescentV1;
+- expect(readImageReclaimReceiptV1(await run({},{signal:stop.signal},"rust"),"rust")).toEqual({kind:"reclaimed"});
+- expect([kicks,exclusive,detached]).toEqual([1,0,0]);
+-});
+-test("the warden declares graph serving copies as bounded manual storage",()=>{
+- const writer=diskRecoverySchema.definitions.Writers.const.find(row=>row.id==="graph-serving-copy");
+- expect(writer).toMatchObject({class:"derivable",relief:"none",collector:"manual",root:"{workspace}/.cache/b/g/serving"});
+- expect(writer!.bound.en).toContain("512 MiB");
+- expect(writer!.bound.de).toContain("512 MiB");
+-});
+-
+-test("the image measurement and collector child agree on the machine state directory",()=>{
+- const base=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"rm-"));roots.push(base);
+- const workspace=join(base,"w"),state=join(parse(base).root,"semio-state-"+basename(base)),relative=".cache/b/r",directory=join(workspace,relative),backing=join(directory,"fixed.dmg");
+- expect(existsSync(state)).toBe(false);
+- mkdirSync(directory,{recursive:true});
+- writeFileSync(backing,Buffer.alloc(4096,5));truncateSync(backing,16*MIB);
+- const result=spawnSync(process.execPath,["--eval",`
+- import {measureImagesV1} from ${JSON.stringify(new URL("../../🟦️.ts",import.meta.url).href)};
+- import {graphCollectorEnvironmentV1} from ${JSON.stringify(new URL("../../../../../🧹️cache-gc/🚀️launch/🟦️.ts",import.meta.url).href)};
+- const env=graphCollectorEnvironmentV1(process.env);
+- const rows=measureImagesV1(${JSON.stringify(workspace)},undefined,{rust:{directory:${JSON.stringify(relative)}}});
+- delete process.env.SEMIO_MACHINE_STATE_DIRECTORY;
+- const local=measureImagesV1(${JSON.stringify(workspace)},undefined,{rust:{directory:${JSON.stringify(relative)}}});
+- console.log(JSON.stringify({state:env.SEMIO_MACHINE_STATE_DIRECTORY,rows,local}));
+- `],{env:{...process.env,SEMIO_MACHINE_STATE_DIRECTORY:state},encoding:"utf8"});
+- expect(result.stderr).toBe("");expect(result.status).toBe(0);
+- const output=JSON.parse(result.stdout);expect(output.state).toBe(state);
+- expect(output.rows).toEqual([]);
+- const oracle=spawnSync("repo",["tools","exec","--light","python","--","-c","import json, os, sys; s=os.stat(sys.argv[1]); print(json.dumps([getattr(s,'st_blocks',0)*512,s.st_size]))",backing],{encoding:"utf8"});
+- expect(oracle.status).toBe(0);
+- const [allocated,size]=JSON.parse(oracle.stdout);
+- expect(output.local).toEqual([{id:"rust",directory,device:lstatSync(backing).dev,mounted:false,allocatedBytes:allocated,usedBytes:0,slackBytes:0}]);
+- expect(size).toBe(16*MIB);
+- if(process.platform!=="win32")expect(allocated).toBeLessThan(size);
+-});
+-
+-const hdiutil=(...args:string[])=>spawnSync("/usr/bin/hdiutil",args,{encoding:"utf8"});
+-const sha=(path:string)=>createHash("sha256").update(readFileSync(path)).digest("hex");
+-test.skipIf(process.platform!=="darwin")("a real synthetic image returns blocks through native reclaim while preserving identity and unit content",async()=>{
+- const base=realpathSync(mkdtempSync(join(tmpdir(),"reclaim-law-")));roots.push(base);
+- const directory=join(base,".cache","b","r"),mount=join(directory,"m"),image=join(directory,"fixed.dmg");mkdirSync(mount,{recursive:true});
+- expect(hdiutil("create","-size","64m","-type","UDIF","-fs","Case-sensitive APFS","-volname","t","-quiet",image).status).toBe(0);
+- expect(hdiutil("resize","-size","384m",image).status).toBe(0);
+- const attach=()=>expect(hdiutil("attach",image,"-nobrowse","-noautoopen","-owners","on","-mountpoint",mount,"-quiet").status).toBe(0);
+- attach();
+- mkdirSync(join(mount,"u"));const keep:Record<string,string>={};
+- for(let index=0;index<6;index++){const file=join(mount,"u","unit"+index+".rlib");writeFileSync(file,Buffer.from(("unit "+index+" ").repeat(150_000)));keep[file]=sha(file);}
+- for(let index=0;index<4;index++)expect(spawnSync("/bin/dd",["if=/dev/urandom","of="+join(mount,"f"+index),"bs=1m","count=40"],{stdio:"ignore"}).status).toBe(0);
+- spawnSync("/bin/sync");for(let index=0;index<4;index++)rmSync(join(mount,"f"+index));spawnSync("/bin/sync");await new Promise(done=>setTimeout(done,2500));
+- const before=lstatSync(image);const stale=before.blocks*512;expect(stale).toBeGreaterThan(140*MIB);
+- expect(hdiutil("detach",mount,"-quiet").status).toBe(0);
+- const run=async(program:string,args:readonly string[])=>{const result=spawnSync(program,[...args],{encoding:"utf8"});if(result.status!==0)throw Error(program+": "+result.stderr);return result.stdout;};
+- let reclaimedBytes=0;
+- const outcome=await reclaimNativeImageV1(createNativeImageDarwinReclaimPortV1({image,cwd:directory,run}),{check:()=>{}});
+- reclaimedBytes=outcome.beforeBytes-outcome.afterBytes;
+- expect(outcome.settled).toBe(true);
+- const after=lstatSync(image);expect(after.blocks*512).toBeLessThan(stale-100*MIB);expect(reclaimedBytes).toBeGreaterThan(100*MIB);
+- expect(after.size).toBe(before.size);expect(after.ino).toBe(before.ino);
+- expect(hdiutil("info").stdout).not.toContain(image);
+- attach();
+- try{for(const [file,digest] of Object.entries(keep))expect(sha(file)).toBe(digest);}finally{hdiutil("detach",mount,"-quiet");}
+-},240_000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/🟦️.ts
++++ /dev/null
+@@ -1,210 +0,0 @@
+-import{detachTestMountV1}from"../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";
+-/** 🧪️ Contract: the slack of the fixed cache images (host blocks that an image no longer uses and never returns) is measured from the host allocation and the filesystem inside, the gate retires only idle recomputable elastic images above the floor (largest first, only as many as the volume needs, never one that a command holds mapped), the volume is read again after each one, every skip names its reason in both languages, the refusal always names the image slack and the replica store with sizes and the exact command, and on a real synthetic image the retirement returns the host blocks while a held or skipped image keeps its bytes. */
+-import {afterAll,describe,expect,test} from "bun:test";
+-import {spawnSync} from "node:child_process";
+-import {createHash} from "node:crypto";
+-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+-import {tmpdir} from "node:os";
+-import {join} from "node:path";
+-import budgetPolicy from "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json" with {type:"json"};
+-import resetSchema from "../../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json" with {type:"json"};
+-import {DISK_WRITERS_V1,consumersOfV1,refuseDiskRecoveryV1,requireDiskWritersV1,type DiskRecoveryV1,type DiskWriterRowV1,type DiskWriterV1} from "../../🟦️.ts";
+-import {renderRepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
+-import {requireTestToolV1} from "../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
+-import {IMAGE_SLACK_V1,collectImageSlackV1,decideImageSlackV1,describeImageSlackV1,measureImagesV1,type ImageOutcomeV1,type ImageRowV1} from "../🟦️.ts";
+-
+-const GIB=1024**3,MIB=1024**2,roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"image-slack-"));roots.push(root);return root;};
+-const staged=(relative:string):string=>{const mirror=process.env.R172_MIRROR;const live=join("/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library",relative);return mirror&&existsSync(join(mirror,relative))?join(mirror,relative):live;};
+-const detachUnder=(root:string)=>{if(process.platform!=="darwin")return;for(const block of String(spawnSync("/usr/bin/hdiutil",["info"],{encoding:"utf8"}).stdout).split("================================================"))if(block.includes("image-path      : "+root)){const disk=/^\/dev\/disk\d+/mu.exec(block.slice(block.indexOf("/dev/disk")));if(disk)detachTestMountV1(disk[0]);}};
+-afterAll(()=>{for(const root of roots){detachUnder(root);rmSync(root,{recursive:true,force:true});}});
+-
+-const row=(id:string,allocatedGiB:number,usedGiB:number,mounted:boolean=true):ImageRowV1=>({id,directory:"/ws/.cache/b/"+id,mounted,allocatedBytes:allocatedGiB*GIB,usedBytes:usedGiB*GIB,slackBytes:mounted?Math.max(0,(allocatedGiB-usedGiB)*GIB-IMAGE_SLACK_V1.filesystemOverheadBytes):0});
+-const thisMac=[row("rust",22.6,10.4),row("dependencies",13.75,13.2),row("tools",3.38,3.14),row("graph",2.67,1.91),row("nx",0.52,0.5),row("diagnostics",0.06,0.0),row("products",0.06,0.0)];
+-
+-describe("the policy is the product's own partition table",()=>{
+- test("regrow profiles are exactly the elastic partitions of the budget, each a declared reset profile with a declared regrow target",()=>{
+-  expect([...IMAGE_SLACK_V1.regrowProfiles].sort()).toEqual(Object.keys(budgetPolicy.elastic).sort());
+-  for(const profile of IMAGE_SLACK_V1.regrowProfiles){expect(resetSchema.$defs.Profile.enum).toContain(profile);expect(Object.keys(budgetPolicy.partitions)).toContain(profile==="rust"?"rust":profile);}
+-  const project=JSON.parse(readFileSync(staged("⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📋️project.json"),"utf8")) as {targets:Record<string,{options:{command:string}}>};
+-  for(const profile of IMAGE_SLACK_V1.regrowProfiles){expect(IMAGE_SLACK_V1.command.replace("{partition}",profile)).toBe("repo run repo-cache-reset:cache-regrow-"+profile);expect(project.targets["cache-regrow-"+profile].options.command).toBe("repo ./📜️script.ts regrow "+profile+" --pressed");}
+- });
+- test("the registry names the image slack as an automatic image-reset writer after every derivable cache and the replica store before it",()=>{
+-  requireDiskWritersV1(DISK_WRITERS_V1);
+-  const slack=DISK_WRITERS_V1.find(item=>item.id==="image-slack")!,store=DISK_WRITERS_V1.find(item=>item.id==="replica-store")!;
+-  expect(slack.collector).toBe("image-reset");expect(store.collector).toBe("store-compaction");
+-  expect(slack.priority).toBeGreaterThan(store.priority);
+-  for(const item of DISK_WRITERS_V1.filter(entry=>entry.class==="derivable"&&entry.collector!=="manual"))expect(item.priority).toBeLessThan(store.priority);
+-  const bun=DISK_WRITERS_V1.find(item=>item.id==="bun-cache")!;expect(bun.class).toBe("derivable");expect(bun.collector).toBe("manual");expect(bun.priority).toBeGreaterThan(slack.priority);
+-  expect(DISK_WRITERS_V1.find(item=>item.id==="cas-lru")!.priority).toBeLessThan(store.priority);
+- });
+-});
+-
+-describe("the decision",()=>{
+- test("on the measured Mac only the rust image is a candidate, the others say why not",()=>{
+-  const verdicts=decideImageSlackV1(thisMac,10*GIB);
+-  expect(verdicts.filter(item=>item.action==="retire").map(item=>item.id)).toEqual(["rust"]);
+-  const by=Object.fromEntries(verdicts.map(item=>[item.id,item.reason]));
+-  expect(by).toMatchObject({rust:"slack",dependencies:"not-elastic",tools:"not-elastic",graph:"serving",nx:"not-elastic",diagnostics:"not-elastic",products:"below-floor"});
+- });
+- test("only as many images as the volume needs are retired, the largest slack first; a detached image is never judged by a guess",()=>{
+-  const rows=[row("rust",30,10),row("graph",12,2),row("products",8,1),row("nx",9,1,false)];
+-  const verdicts=decideImageSlackV1(rows,15*GIB);
+-  expect(verdicts.map(item=>[item.id,item.action,item.reason])).toEqual([["rust","retire","slack"],["graph","skip","serving"],["products","skip","not-needed"],["nx","skip","not-elastic"]]);
+-  expect(decideImageSlackV1(rows,25*GIB).filter(item=>item.action==="retire").map(item=>item.id)).toEqual(["rust","products"]);
+-  expect(decideImageSlackV1([row("rust",30,10,false)],GIB)[0]).toMatchObject({action:"skip",reason:"unmounted"});
+-  expect(decideImageSlackV1(rows,0).every(item=>item.action==="skip")).toBe(true);
+- });
+- test("an independent Python implementation decides the same for random machines",()=>{
+-  let seed=7;const next=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+-  const ids=["rust","graph","products","nx","dependencies","tools"];
+-  const cases:{rows:ImageRowV1[];need:number}[]=[];
+-  for(let round=0;round<40;round++){
+-   const rows=ids.filter(()=>next()>0.2).map(id=>{const allocated=Math.round(next()*40*GIB),used=Math.round(next()*allocated),mounted=next()>0.1;return{id,directory:"/d/"+id,mounted,allocatedBytes:allocated,usedBytes:used,slackBytes:mounted?Math.max(0,allocated-used-IMAGE_SLACK_V1.filesystemOverheadBytes):0};});
+-   cases.push({rows,need:Math.round((next()-0.1)*30*GIB)});
+-  }
+-  const answers=JSON.parse(spawnSync(requireTestToolV1("python"),["-I",join(import.meta.dirname,"oracle.py")],{input:JSON.stringify({policy:IMAGE_SLACK_V1,cases}),encoding:"utf8"}).stdout);
+-  for(const [index,row] of cases.entries())expect(decideImageSlackV1(row.rows,row.need).map(item=>({id:item.id,action:item.action,reason:item.reason}))).toEqual(answers[index]);
+- });
+-});
+-
+-describe("the collection with a fake product",()=>{
+- const volume_={free:0};
+- const run=async(rows:readonly ImageRowV1[],freeStart:number,target:number,answers:Record<string,ImageOutcomeV1|Error>,gain:Record<string,number>,language:"en"|"de"="en",signal?:AbortSignal)=>{
+-  volume_.free=freeStart;const lines:string[]=[],calls:string[]=[];
+-  const result=await collectImageSlackV1({rows,targetFreeBytes:target,freeBytes:()=>volume_.free,language,report:line=>lines.push(line),signal,retire:async id=>{calls.push(id);const answer=answers[id]??{kind:"retired"};if(answer instanceof Error)throw answer;if(answer.kind==="retired")volume_.free+=gain[id]??0;return answer;}});
+-  return{result,lines,calls};
+- };
+- test("retires the largest first, reads the volume after each and stops when the target is free",async()=>{
+-  const rows=[row("graph",12,2),row("rust",30,10),row("products",8,1)];
+-  const {result,calls,lines}=await run(rows,5*GIB,20*GIB,{},{rust:19*GIB,graph:9*GIB});
+-  expect(calls).toEqual(["rust"]);expect(result.retired).toEqual(["rust"]);expect(result.freedBytes).toBe(19*GIB);
+-  expect(lines).toHaveLength(1);expect(lines[0]).toContain("rust");
+- });
+- test("trusts the volume and not the claim: an image that returned nothing does not satisfy the target",async()=>{
+-  const rows=[row("rust",30,10),row("products",12,2)];
+-  const {result,calls}=await run(rows,5*GIB,20*GIB,{},{rust:0,products:9*GIB});
+-  expect(calls).toEqual(["rust","products"]);expect(result.freedBytes).toBe(9*GIB);
+- });
+- test("an image a command holds mapped is skipped with its named reason in both languages and the next one is tried",async()=>{
+-  const rows=[row("rust",30,10),row("products",12,2)];
+-  const english=await run(rows,5*GIB,30*GIB,{rust:{kind:"held"}},{products:9*GIB});
+-  expect(english.result.held).toEqual(["rust"]);expect(english.result.retired).toEqual(["products"]);expect(english.lines[0]).toContain("holds it mapped");
+-  const german=await run(rows,5*GIB,30*GIB,{rust:{kind:"held"}},{products:9*GIB},"de");
+-  expect(german.lines[0]).toContain("eingehängt");
+-  const journal=await run(rows,5*GIB,30*GIB,{rust:{kind:"journal"}},{products:9*GIB});
+-  expect(journal.lines[0]).toContain("journal");
+- });
+- test("a failing retirement never stops the next and cancellation stops between images",async()=>{
+-  const rows=[row("rust",30,10),row("products",12,2)];
+-  const failed=await run(rows,5*GIB,30*GIB,{rust:new Error("boom")},{products:9*GIB});
+-  expect(failed.calls).toEqual(["rust","products"]);expect(failed.lines[0]).toContain("boom");expect(failed.result.retired).toEqual(["products"]);
+-  const controller=new AbortController();volume_.free=0;const calls:string[]=[];
+-  await expect(collectImageSlackV1({rows,targetFreeBytes:99*GIB,freeBytes:()=>volume_.free,language:"en",signal:controller.signal,retire:async id=>{calls.push(id);controller.abort();return{kind:"retired"};}})).rejects.toBeDefined();
+-  expect(calls).toEqual(["rust"]);
+- });
+- test("a volume that needs nothing retires nothing",async()=>{
+-  const {calls}=await run([row("rust",30,10)],50*GIB,20*GIB,{},{});
+-  expect(calls).toEqual([]);
+- });
+-});
+-
+-describe("the refusal always names the image slack and the replica store",()=>{
+- const writer=(id:string,bytes:number,extra:Partial<DiskWriterV1>={}):DiskWriterV1=>{const base=DISK_WRITERS_V1.find(item=>item.id===id)??({id,priority:1,class:"derivable",relief:"host",root:"/"+id,collector:"age-prune",command:"repo cache gc",bound:{en:"b",de:"b"}} as DiskWriterRowV1);return{row:base,root:"/"+id,measure:()=>bytes,...extra};};
+- test("with seven larger consumers the two named ones are listed besides the five largest, with sizes and the exact commands, in English and German",async()=>{
+-  const writers=[...["cas-lru","compile-caches","dependency-generations","tool-generations","closure-layers","cargo-incremental","leaked-staging"].map((id,index)=>writer(id,(60-index)*GIB)),writer("image-slack",12*GIB,{describe:async()=>({root:"/ws/.cache/b/r (rust 12.0 GiB of 22.6 GiB)",command:"repo run repo-cache-reset:cache-regrow-rust"})}),writer("replica-store",44*GIB,{describe:async()=>({root:"/Users/Shared/semio-store",command:"cd 🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica && repo ./📜️script.ts compaction --apply"})})];
+-  const consumers=await consumersOfV1(writers);
+-  expect(consumers.slice(0,5).map(item=>item.id)).toEqual(["cas-lru","compile-caches","dependency-generations","tool-generations","closure-layers"]);
+-  expect(consumers.map(item=>item.id)).toContain("image-slack");expect(consumers.map(item=>item.id)).toContain("replica-store");expect(consumers).toHaveLength(7);
+-  const outcome:DiskRecoveryV1={verdict:"refuse",facts:{partition:"/",totalBytes:238*GIB,freeBytes:5*GIB},needBytes:6*GIB,mustFreeBytes:7.5*GIB,targetFreeBytes:18*GIB,steps:[],consumers};
+-  const facts={partition:"/",totalBytes:238*GIB,freeBytes:5*GIB};
+-  for(const language of ["en","de"] as const){
+-   const text=renderRepoErrorV1(refuseDiskRecoveryV1(outcome,facts),language);
+-   expect(text).toContain("12 GiB");expect(text).toContain("44 GiB");expect(text).toContain("repo run repo-cache-reset:cache-regrow-rust");expect(text).toContain("compaction --apply");expect(text).toContain("/Users/Shared/semio-store");
+-  }
+- });
+- test("a named consumer without bytes is not invented",async()=>{
+-  const consumers=await consumersOfV1([writer("cas-lru",GIB),writer("image-slack",0),writer("replica-store",0)]);
+-  expect(consumers.map(item=>item.id)).toEqual(["cas-lru"]);
+- });
+-});
+-
+-const darwin=process.platform==="darwin";
+-const hdiutil=(...args:string[])=>spawnSync("/usr/bin/hdiutil",args,{encoding:"utf8"});
+-const makeImage=(directory:string,logicalMiB:number)=>{
+- mkdirSync(join(directory,"m"),{recursive:true});const image=join(directory,"fixed.dmg");
+- expect(hdiutil("create","-size","64m","-type","UDIF","-fs","Case-sensitive APFS","-volname","t","-quiet",image).status).toBe(0);
+- const grown=hdiutil("resize","-size",logicalMiB+"m",image);expect(grown.status).toBe(0);
+- expect(hdiutil("attach",image,"-nobrowse","-noautoopen","-owners","on","-mountpoint",join(directory,"m"),"-quiet").status).toBe(0);
+- return image;
+-};
+-const fill=(directory:string,files:number,mib:number)=>{for(let index=0;index<files;index++)expect(spawnSync("/bin/dd",["if=/dev/urandom","of="+join(directory,"m","f"+index),"bs=1m","count="+mib],{stdio:"ignore"}).status).toBe(0);spawnSync("/bin/sync");};
+-const sha=(path:string)=>createHash("sha256").update(readFileSync(path)).digest("hex");
+-const partitions={rust:{directory:".cache/b/r"}};
+-const small:typeof IMAGE_SLACK_V1={...IMAGE_SLACK_V1,minimumSlackBytes:32*MIB,minimumSlackPercent:10};
+-
+-describe.skipIf(!darwin)("a real synthetic fixed image (hdiutil, the product's own creation recipe)",()=>{
+- test("freed blocks inside never return to the host; the retirement does, a held image keeps its bytes (digest law), a killed retirement leaves a usable image or none (kill law)",async()=>{
+-  const workspace=fresh(),directory=join(workspace,".cache/b/r");mkdirSync(directory,{recursive:true});
+-  makeImage(directory,256);
+-  writeFileSync(join(directory,"m","keep"),"keep ".repeat(2_000_000));const digest=sha(join(directory,"m","keep"));
+-  fill(directory,4,40);
+-  const full=measureImagesV1(workspace,small,partitions)[0];
+-  expect(full.mounted).toBe(true);expect(full.usedBytes).toBeGreaterThan(160*MIB);
+-  for(let index=0;index<4;index++)rmSync(join(directory,"m","f"+index));
+-  spawnSync("/bin/sync");
+-  let after=measureImagesV1(workspace,small,partitions)[0];
+-  for(let attempt=0;attempt<40&&!(after.usedBytes!==undefined&&after.usedBytes<40*MIB);attempt++){await new Promise(done=>setTimeout(done,500));after=measureImagesV1(workspace,small,partitions)[0];}
+-  expect(after.usedBytes).toBeLessThan(40*MIB);
+-  expect(after.allocatedBytes).toBeGreaterThan(full.allocatedBytes-20*MIB);
+-  expect(after.slackBytes).toBeGreaterThan(80*MIB);
+-  const verdict=decideImageSlackV1(measureImagesV1(workspace,small,partitions),50*MIB,small)[0];
+-  expect(verdict).toMatchObject({id:"rust",action:"retire"});
+-  const heldRun=await collectImageSlackV1({rows:measureImagesV1(workspace,small,partitions),targetFreeBytes:Number.MAX_SAFE_INTEGER,freeBytes:()=>1,language:"en",policy:small,retire:async()=>({kind:"held"})});
+-  expect(heldRun.held).toEqual(["rust"]);expect(sha(join(directory,"m","keep"))).toBe(digest);expect(statSync(join(directory,"fixed.dmg")).blocks*512).toBe(after.allocatedBytes);
+-  const blocks=()=>statSync(join(directory,"fixed.dmg")).blocks*512;
+-  const retire=async():Promise<ImageOutcomeV1>=>{expect(hdiutil("detach",join(directory,"m"),"-quiet").status).toBe(0);rmSync(join(directory,"fixed.dmg"));return{kind:"retired"};};
+-  const hostBefore=after.allocatedBytes;let hostFree=0;
+-  const done=await collectImageSlackV1({rows:measureImagesV1(workspace,small,partitions),targetFreeBytes:Number.MAX_SAFE_INTEGER,freeBytes:()=>hostFree,language:"en",policy:small,retire:async id=>{const outcome=await retire();hostFree+=hostBefore;return outcome;}});
+-  expect(done.retired).toEqual(["rust"]);expect(existsSync(join(directory,"fixed.dmg"))).toBe(false);
+-  makeImage(directory,256);expect(blocks()).toBeLessThan(hostBefore-100*MIB);
+-  const reborn=measureImagesV1(workspace,small,partitions)[0];expect(reborn.slackBytes).toBeLessThan(small.minimumSlackBytes);
+-  expect(hdiutil("detach",join(directory,"m"),"-quiet").status).toBe(0);
+- },240_000);
+- test("a retirement killed after the detach leaves an image that attaches with its content intact, killed after the removal leaves none and a new image is born",async()=>{
+-  for(const killAt of ["after-detach","after-remove"]){
+-   const workspace=fresh(),directory=join(workspace,".cache/b/r");mkdirSync(directory,{recursive:true});
+-   makeImage(directory,128);writeFileSync(join(directory,"m","keep"),"keep ".repeat(500_000));const digest=sha(join(directory,"m","keep"));
+-   const script=join(workspace,"kill.mjs");
+-   writeFileSync(script,`import {rmSync} from "node:fs";import {detachTestMountV1} from "${import.meta.dir}/../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧪️tests/🧰️helper/🟦️.ts";const [d,at]=process.argv.slice(2);detachTestMountV1(d+"/m",false);if(at==="after-detach")process.kill(process.pid,"SIGKILL");rmSync(d+"/fixed.dmg");process.kill(process.pid,"SIGKILL");`);
+-   const child=spawnSync(process.execPath,[script,directory,killAt]);expect(child.signal).toBe("SIGKILL");
+-   if(killAt==="after-detach"){
+-    expect(hdiutil("attach",join(directory,"fixed.dmg"),"-nobrowse","-noautoopen","-owners","on","-mountpoint",join(directory,"m"),"-quiet").status).toBe(0);
+-    expect(sha(join(directory,"m","keep"))).toBe(digest);expect(hdiutil("detach",join(directory,"m"),"-quiet").status).toBe(0);
+-   }else{
+-    expect(existsSync(join(directory,"fixed.dmg"))).toBe(false);makeImage(directory,128);expect(readdirOf(join(directory,"m"))).not.toContain("keep");expect(hdiutil("detach",join(directory,"m"),"-quiet").status).toBe(0);
+-   }
+-  }
+- },240_000);
+- test("why the images stay fixed raw images: compaction returns blocks only for sparse formats and only detached, a raw image answers that it is not implemented",async()=>{
+-  const workspace=fresh(),results:Record<string,{attached:number;detached:number;compacted:number;digest:boolean}>={};
+-  for(const [kind,file] of [["UDIF","i.dmg"],["SPARSE","i.sparseimage"]] as const){
+-   const directory=join(workspace,kind);mkdirSync(join(directory,"m"),{recursive:true});const image=join(directory,file);
+-   expect(hdiutil("create","-size","192m","-type",kind,"-fs","Case-sensitive APFS","-volname","t","-quiet",image).status).toBe(0);
+-   expect(hdiutil("attach",image,"-nobrowse","-noautoopen","-owners","on","-mountpoint",join(directory,"m"),"-quiet").status).toBe(0);
+-   writeFileSync(join(directory,"m","keep"),"keep ".repeat(500_000));const digest=sha(join(directory,"m","keep"));
+-   fill(directory,3,40);for(let index=0;index<3;index++)rmSync(join(directory,"m","f"+index));spawnSync("/bin/sync");await new Promise(done=>setTimeout(done,2000));
+-   const attached=statSync(image).blocks*512;
+-   const live=hdiutil("compact",image);expect(live.status).not.toBe(0);
+-   expect(hdiutil("detach",join(directory,"m"),"-quiet").status).toBe(0);
+-   const detached=statSync(image).blocks*512,compact=hdiutil("compact",image),compacted=statSync(image).blocks*512;
+-   expect(hdiutil("attach",image,"-nobrowse","-noautoopen","-owners","on","-mountpoint",join(directory,"m"),"-quiet").status).toBe(0);
+-   results[kind]={attached,detached,compacted,digest:sha(join(directory,"m","keep"))===digest};
+-   expect(hdiutil("detach",join(directory,"m"),"-quiet").status).toBe(0);
+-   if(kind==="UDIF")expect(compact.status).not.toBe(0);else expect(compact.status).toBe(0);
+-  }
+-  expect(results.UDIF.compacted).toBeGreaterThanOrEqual(results.UDIF.detached-MIB);
+-  expect(results.SPARSE.compacted).toBeLessThan(results.SPARSE.detached-80*MIB);
+-  expect(results.UDIF.digest&&results.SPARSE.digest).toBe(true);
+- },240_000);
+-});
+-function readdirOf(path:string):string[]{return require("node:fs").readdirSync(path);}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🖼️image-slack/🧪️tests/🧽️slack-due/🟦️.ts
++++ /dev/null
+@@ -1,15 +0,0 @@
+-/** 📏️ Contract of the remaining image slack threshold.
+- * @see ../../🟦️.ts */
+-import {expect,test} from "bun:test";
+-import {Database} from "bun:sqlite";
+-import {IMAGE_SLACK_V1,slackFloorV1,type ImageRowV1} from "../../🟦️.ts";
+-
+-test("the floor is the greater of the schema minimum and allocation percentage",()=>{
+- using db=new Database(":memory:");
+- const oracle=db.query("SELECT max(?1, ceil(?2 * ?3 / 100.0)) AS floor");
+- for(const allocatedBytes of [0,1024**3,61*1024**3]){
+-  const row:ImageRowV1={id:"rust",directory:"/c/b/r",mounted:true,allocatedBytes,usedBytes:0,slackBytes:allocatedBytes};
+-  const expected=oracle.get(IMAGE_SLACK_V1.minimumSlackBytes,allocatedBytes,IMAGE_SLACK_V1.minimumSlackPercent) as {floor:number};
+-  expect(slackFloorV1(row),String(allocatedBytes)).toBe(expected.floor);
+- }
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🟦️.ts
++++ /dev/null
+@@ -1,39 +0,0 @@
+-import diskRecoverySchema from "../../../../../../../🏗️build/🌡️host-capacity/🧹️disk-recovery/🧬️schema/🔣️.json" with {type:"json"};
+-import {validateJsonSchemaSubset} from "../../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+-import { refuseCachingV1 } from "../../../../../../📖️texts/🟦️.ts";
+-
+-/** 📏️ Names the measured device and requested free bytes for one automatic pressure recovery. */
+-export type ImageRecoveryVolumeV1=Readonly<{version:1;device:number;requiredFreeBytes:number}>;
+-export const IMAGE_RECOVERY_VOLUME_ENV_V1=schema.$defs.ImageRecoveryEnvironment.const;
+-/** 🧾️ Reads an automatic image request without carrying a path or capability from its launcher. */
+-export function readImageRecoveryVolumeV1(text:string|undefined):ImageRecoveryVolumeV1|undefined{
+- if(text===undefined)return undefined;
+- if(text.length>160)throw refuseCachingV1("invalid","storage.bounded-image-recovery-volume-required");
+- const value:unknown=JSON.parse(text);
+- if(validateJsonSchemaSubset({$defs:schema.$defs,$ref:"#/$defs/ImageRecoveryVolume"},value).length)throw refuseCachingV1("invalid","storage.closed-image-recovery-volume-required");
+- return Object.freeze(value as ImageRecoveryVolumeV1);
+-}
+-/** 💽️ Reads only the exact pressured device and bytes; a marker or claimed pressure grants no authority. */
+-export function meetsImageRecoveryPressureV1(observed:Readonly<{device:number;availableBytes:number;totalBytes:number}>,request:ImageRecoveryVolumeV1):boolean{
+- return observed.device===request.device&&observed.availableBytes<request.requiredFreeBytes&&request.requiredFreeBytes<=observed.totalBytes;
+-}
+-
+-export type ImageReclaimSkipReasonV1=(typeof schema.$defs.ImageReclaimSkipReason.enum)[number];
+-export const imageSlack=diskRecoverySchema.definitions.ImageSlack.const;
+-export type ImageRecoveryMeasurementV1=Readonly<{device:number;mountDevice:number;availableBytes:number;totalBytes:number;allocatedBytes:number;usedBytes:number}>;
+-/** 🔎️ Requires current host pressure and mounted slack on the originally pressured device before automatic recovery. */
+-export function isImageRecoveryStillDueV1(measured:ImageRecoveryMeasurementV1,request:ImageRecoveryVolumeV1):boolean{
+- return imageRecoverySkipReasonV1(measured,request)===undefined;
+-}
+-
+-/** 🧭️ Qualifies the measured backing against the requested device, pressure and slack. */
+-export function imageRecoverySkipReasonV1(value:ImageRecoveryMeasurementV1,request:ImageRecoveryVolumeV1):ImageReclaimSkipReasonV1|undefined{
+- if(!value||![value.device,value.mountDevice,value.availableBytes,value.totalBytes,value.allocatedBytes,value.usedBytes].every(number=>Number.isSafeInteger(number)&&number>=0))return "measurement-unavailable";
+- if(!request||request.version!==1||!Number.isSafeInteger(request.device)||request.device<0||!Number.isSafeInteger(request.requiredFreeBytes)||request.requiredFreeBytes<=0)return "recovery-pressure-unconfirmed";
+- if(value.device!==request.device)return "recovery-device-mismatch";
+- if(value.mountDevice===value.device)return "backing-unavailable";
+- if(value.availableBytes>value.totalBytes||!meetsImageRecoveryPressureV1(value,request))return "recovery-pressure-unconfirmed";
+- const slack=Math.max(0,value.allocatedBytes-value.usedBytes-imageSlack.filesystemOverheadBytes),percent=Math.floor(value.allocatedBytes/100)*imageSlack.minimumSlackPercent+Math.ceil(value.allocatedBytes%100*imageSlack.minimumSlackPercent/100);
+- if(slack<Math.max(imageSlack.minimumSlackBytes,percent))return "recovery-slack-insufficient";
+-}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🧪️tests/🔣️.json
++++ /dev/null
+@@ -1 +0,0 @@
+-{"request":{"version":1,"device":4,"requiredFreeBytes":2147483648},"base":{"device":4,"mountDevice":5,"availableBytes":1073741824,"totalBytes":10737418240,"allocatedBytes":10737418240,"usedBytes":9663676416},"cases":[{"id":"exact-floor","patch":{"usedBytes":9596567552},"reason":null},{"id":"under-floor","patch":{},"reason":"recovery-slack-insufficient"},{"id":"wrong-device","patch":{"device":8},"reason":"recovery-device-mismatch"},{"id":"same-mount","patch":{"mountDevice":4},"reason":"backing-unavailable"},{"id":"recovered","patch":{"availableBytes":2147483648},"reason":"recovery-pressure-unconfirmed"},{"id":"over-total","patch":{"totalBytes":1073741824},"reason":"recovery-pressure-unconfirmed"},{"id":"invalid-allocated","patch":{"allocatedBytes":-1},"reason":"measurement-unavailable"},{"id":"invalid-used","patch":{"usedBytes":null},"reason":"measurement-unavailable"},{"id":"invalid-mount","patch":{"mountDevice":-1},"reason":"measurement-unavailable"},{"id":"large-exact-floor","patch":{"allocatedBytes":9007199254740991,"usedBytes":8106479262158027},"reason":null},{"id":"large-under-floor","patch":{"allocatedBytes":9007199254740991,"usedBytes":8106479262158028},"reason":"recovery-slack-insufficient"}]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧭️volume/🧪️tests/🟦️.ts
++++ /dev/null
+@@ -1,9 +0,0 @@
+-import {expect,test} from "bun:test";
+-import {Database} from "bun:sqlite";
+-import fixture from "./🔣️.json";
+-import {imageRecoverySkipReasonV1,isImageRecoveryStillDueV1,imageSlack} from "../🟦️.ts";
+-test("measured image recovery eligibility is fail-closed",()=>{
+- const db=new Database(":memory:");try{const oracle=db.query(`SELECT CASE WHEN ?1<0 OR ?2<0 OR ?3 IS NULL OR ?3<0 OR ?4<0 OR ?5<0 OR ?6<0 THEN 'measurement-unavailable' WHEN ?1<>?7 THEN 'recovery-device-mismatch' WHEN ?2=?1 THEN 'backing-unavailable' WHEN ?4>=?8 OR ?8>?5 OR ?4>?5 THEN 'recovery-pressure-unconfirmed' WHEN max(0,?6-?3-?9)<max(?10,((CAST(?6 AS INTEGER)/100)*CAST(?11 AS INTEGER)+((CAST(?6 AS INTEGER)%100)*CAST(?11 AS INTEGER)+99)/100)) THEN 'recovery-slack-insufficient' ELSE NULL END AS reason`);
+- for(const row of fixture.cases){const value={...fixture.base,...row.patch},expected=(oracle.get(value.device,value.mountDevice,value.usedBytes,value.availableBytes,value.totalBytes,value.allocatedBytes,fixture.request.device,fixture.request.requiredFreeBytes,imageSlack.filesystemOverheadBytes,imageSlack.minimumSlackBytes,imageSlack.minimumSlackPercent) as {reason:string|null}).reason;expect(expected,row.id).toBe(row.reason);expect(imageRecoverySkipReasonV1(value as any,fixture.request as never),row.id).toBe(expected??undefined);expect(isImageRecoveryStillDueV1(value as any,fixture.request as never),row.id).toBe(expected===null);}
+- }finally{db.close();}
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/🔄️stale-daemon.test.ts
++++ /dev/null
+@@ -1,27 +0,0 @@
+-import {expect,test} from "bun:test";
+-import {spawnSync} from "node:child_process";
+-import {join} from "node:path";
+-import {collectStaleDaemonV1,staleDaemonDecisionV1} from "../🔄️stale-daemon/🟦️.ts";
+-import fixture from "./stale-daemon.json";
+-
+-test("the stale-daemon decision and exact recheck agree with the independent oracle",async()=>{
+- const result=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"../🧬️schema/🔣️.json")],{input:JSON.stringify({daemons:fixture}),encoding:"utf8"});
+- expect(result.status,result.stderr).toBe(0);
+- const rows=JSON.parse(result.stdout).daemons;
+- const facts=fixture.map(f=>({...f,beat:f.beat??undefined,startOf:f.startOf??undefined,attest:{...f.attest,pending:f.attest.pending??undefined}}));
+- expect(facts.map(staleDaemonDecisionV1)).toEqual(rows);
+- const ready=facts[0]!,beat=ready.beat!;
+- let terminations=0,reads=0,changed=false;
+- const ports={now:()=>ready.nowMs,beat:()=>{reads++;return changed&&reads>1?{...beat,startMs:beat.startMs+1}:beat;},alive:()=>true,startOf:()=>ready.startOf,self:()=>false,attest:()=>ready.attest,terminate:async (owner:typeof beat)=>{expect(owner).toEqual(beat);terminations++;return true;}};
+- const dry=await collectStaleDaemonV1(ports,{dryRun:true,report:()=>{}});
+- expect(dry.items?.[0]?.reason).toBe("daemon-candidate-ready");
+- expect(terminations).toBe(0);
+- changed=true;reads=0;
+- const refused=await collectStaleDaemonV1(ports,{dryRun:false,report:()=>{}});
+- expect(refused.kept?.[0]?.reason).toBe("daemon-observation-changed");
+- expect(terminations).toBe(0);
+- changed=false;reads=0;
+- const retired=await collectStaleDaemonV1(ports,{dryRun:false,report:()=>{}});
+- expect(retired.items).toEqual(dry.items);
+- expect(terminations).toBe(1);
+-});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/stale-daemon.json
++++ /dev/null
+@@ -1,163 +0,0 @@
+-[
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": false,
+-    "startOf": 3000,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": true,
+-      "pending": {
+-        "ok": true,
+-        "reason": "ready"
+-      }
+-    }
+-  },
+-  {
+-    "beat": null,
+-    "alive": true,
+-    "self": false,
+-    "startOf": 3000,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": true,
+-      "pending": {
+-        "ok": true,
+-        "reason": "ready"
+-      }
+-    }
+-  },
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": true,
+-    "startOf": 3000,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": true,
+-      "pending": {
+-        "ok": true,
+-        "reason": "ready"
+-      }
+-    }
+-  },
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": false,
+-    "startOf": null,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": true,
+-      "pending": {
+-        "ok": true,
+-        "reason": "ready"
+-      }
+-    }
+-  },
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": false,
+-    "startOf": 5001,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": true,
+-      "pending": {
+-        "ok": true,
+-        "reason": "ready"
+-      }
+-    }
+-  },
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": false,
+-    "startOf": 3000,
+-    "nowMs": 302999,
+-    "attest": {
+-      "known": true,
+-      "pending": {
+-        "ok": true,
+-        "reason": "ready"
+-      }
+-    }
+-  },
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": false,
+-    "startOf": 3000,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": false,
+-      "pending": null
+-    }
+-  },
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": false,
+-    "startOf": 3000,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": true,
+-      "pending": null
+-    }
+-  },
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": false,
+-    "startOf": 3000,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": true,
+-      "pending": {
+-        "ok": false,
+-        "reason": "test failed"
+-      }
+-    }
+-  },
+-  {
+-    "beat": {
+-      "pid": 15,
+-      "startMs": 3000
+-    },
+-    "alive": true,
+-    "self": false,
+-    "startOf": 3000,
+-    "nowMs": 303000,
+-    "attest": {
+-      "known": true,
+-      "pending": {
+-        "ok": false,
+-        "reason": "waiting for current source"
+-      }
+-    }
+-  }
+-]

@@ -1,0 +1,224 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+index ec27373..0a07c78 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -10,6 +10,7 @@ import {join} from "node:path";
+ import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
+ import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
+ import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
++import {retirePublishedOutputsV1} from "../📤️published-outputs/🟦️.ts";
+ import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
+ import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
+@@ -22,8 +23,7 @@ import type {MachinePlanV1} from "../../../⚡️caching/💾️storage/🧾️l
+ import {resolveLanguageV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ import {CATALOG_LANGUAGES_V1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+ import {writeResultLineV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+-import {withNativeDirectorySharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
+-import {createNativeImageSharedReaderV1,withNativeImageSharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🤲️shared-read/🟦️.ts";
++import {createNativeDirectorySharedReaderV1,withNativeDirectorySharedReadV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🤲️shared-read/🟦️.ts";
+ import {nativeFreeSpaceSyncV1,nativeImageRootV1,nativeStorageBackendOfDirectoryV1,requireNativeImagePublicationSettledV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+@@ -94,10 +94,10 @@ async function runDedupeV1(context:CacheCommandContextV1,parsed:CacheArgumentsV1
+  const free=context.freeBytes??((path:string):number|undefined=>nativeFreeSpaceSyncV1(path)?.availableBytes);
+  for(const target of declared.dedupe){
+   if(parsed.only&&!parsed.only.has(target.id))continue;
+-  const partition=budgets[target.partition],base=partition?join(context.workspace,partition.directory,"m",...(target.directory?.split("/")??[])):undefined;
+-  if(partition===undefined||base===undefined){if(!parsed.json)context.write(cacheTextV1(language,"dedupe.absent",{id:target.id,directory:target.directory??target.partition}));continue;}
++  const partition=budgets[target.partition],directory=partition?machinePathV1(context.workspace,partition.directory):undefined,base=directory?join(directory,"m",...(target.directory?.split("/")??[])):undefined;
++  if(partition===undefined||directory===undefined||base===undefined){if(!parsed.json)context.write(cacheTextV1(language,"dedupe.absent",{id:target.id,directory:target.directory??target.partition}));continue;}
+   if(context.leaseDirectory===undefined)throw Error(cacheTextV1(language,"dedupe.leaseRequired"));
+-  const reader=createNativeImageSharedReaderV1({leaseDirectory:context.leaseDirectory,imageDirectory:join(context.workspace,partition.directory),signal:ports.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
++  const reader=createNativeDirectorySharedReaderV1({leaseDirectory:context.leaseDirectory,imageDirectory:directory,signal:ports.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds});
+   try{
+    await ports.progress("dedupe:lease "+target.id);
+    const present=await reader.run(()=>stat(base).then(row=>row.isDirectory(),()=>false));
+@@ -295,11 +295,11 @@ async function cargoIncrementalReclaim(root:string,dryRun:boolean,language:Cache
+   requireNativeImagePublicationSettledV1(directory);
+   const witness=await captureMountedNativeImagePublicationV1({directory,maximumPhysicalBytes:capacityBytes},()=>checkResourceLeaseControl(phase),phase);
+   if(witness.initialState!=="mounted")return absent;
+-  return collectMountedCargoImageV1(nativeImageRootV1(directory),capacityBytes,dryRun,language,ports,machine,reclaimBytes,exact?.lane);
++  return collectMountedCargoImageV1(nativeImageRootV1(directory),leaseDirectory,capacityBytes,dryRun,language,ports,machine,reclaimBytes,exact?.lane);
+  }))??absent;
+ }
+ 
+-async function collectMountedCargoImageV1(store:string,capacityBytes:number,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,machine:MachinePlanV1|null,reclaimBytes:number,selectedLane?:string):Promise<string>{
++async function collectMountedCargoImageV1(store:string,leaseDirectory:string,capacityBytes:number,dryRun:boolean,language:CacheLanguageV1,ports:CacheRunnerPortsV1,machine:MachinePlanV1|null,reclaimBytes:number,selectedLane?:string):Promise<string>{
+  const{collectRustImageV1,autoReclaimTextV1,RUST_IMAGE_RECLAIM_POLICY_V1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/♻️auto-reclaim/🟦️.ts"),{measureVolumeV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts"),{tryClaimV1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts"),{UNIT_CACHE_POLICY_V1}=await import("../../../⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🟦️.ts");
+  const measure=()=>measureVolumeV1(store,1),quotaBytes=machine?.stores.find(row=>row.id==="rust")?.evictBytes??0,lines:string[]=[];
+  const control=(collector:string):CargoGcControlV1=>{
+@@ -326,10 +326,12 @@ async function collectMountedCargoImageV1(store:string,capacityBytes:number,dryR
+   ]);
+   await collectIdleLanesV1(join(store,"u"),{...control("lanes"),dryRun,selectedLane,needBytes:()=>Infinity,compilerActive:lane=>compilerActiveInLaneV1(store,lane),report:{language,write}});
+  };
+- if(dryRun){await run();return lines.join("\n");}
++ const retirePublished=async():Promise<void>=>{if(selectedLane===undefined)lines.push(await retirePublishedOutputsV1(store,leaseDirectory,dryRun,language,ports.signal));};
++ if(dryRun){await run();await retirePublished();return lines.join("\n");}
+  const claim=tryClaimV1(join(store,"u",UNIT_CACHE_POLICY_V1.layout.locks),RUST_IMAGE_RECLAIM_POLICY_V1.claim);
+- if(!claim)return autoReclaimTextV1("joined",{free:(measure().freeBytes/1024**3).toFixed(1)},language);
++ if(!claim){await retirePublished();return [autoReclaimTextV1("joined",{free:(measure().freeBytes/1024**3).toFixed(1)},language),...lines].join("\n");}
+  try{await run();}finally{claim.release();}
++ await retirePublished();
+  return lines.join("\n");
+ }
+ 
+@@ -356,7 +358,7 @@ async function nxToolingReclaim(root:string,dryRun:boolean,language:CacheLanguag
+   try{const result=await withRepositoryCacheStoreMaintenanceV1(root,"tools",invocation,phaseControl,scope);return{retired:result.retired,held:result.held,kept:result.kept};}
+   catch(error){if(String((error as Error).message).includes("quiescent-pre-pin-cache-storage-admission-required"))return "busy" as const;throw error;}
+  };
+- const ports={signal,now:()=>Date.now(),progress,census:()=>withNativeImageSharedReadV1({leaseDirectory,imageDirectory:join(root,budgetPolicy.partitions.tools.directory),signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>censusNxToolingStoreV1(root,mount,{signal,progress})),held:(identity:string)=>probeNxToolingHeldV1(leaseDirectory,identity,signal),pressure:pressed,freeBytes:free,idle:()=>probeNxToolingImageIdleV1(leaseDirectory,join(root,budgetPolicy.partitions.tools.directory),signal),sleep:async(milliseconds:number)=>{await sleepUnlessAborted(milliseconds,signal);signal.throwIfAborted();},...dryRun?{}:{retire}};
++ const ports={signal,now:()=>Date.now(),progress,census:()=>withNativeDirectorySharedReadV1({leaseDirectory,imageDirectory:join(root,budgetPolicy.partitions.tools.directory),signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>censusNxToolingStoreV1(root,mount,{signal,progress})),held:(identity:string)=>probeNxToolingHeldV1(leaseDirectory,identity,signal),pressure:pressed,freeBytes:free,idle:()=>probeNxToolingImageIdleV1(leaseDirectory,join(root,budgetPolicy.partitions.tools.directory),signal),sleep:async(milliseconds:number)=>{await sleepUnlessAborted(milliseconds,signal);signal.throwIfAborted();},...dryRun?{}:{retire}};
+  try{return formatNxToolingStoreBoundV1(language,await runNxToolingStoreBoundV1(dryRun,ports,policy)).join("\n");}finally{single.release();}
+ }
+ 
+@@ -410,7 +412,7 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
+   const{collectUnpinnedDependencyGenerationsV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts"),{concurrentPinResourceV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts"),{concurrentStoreIdentityV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts"),store=join(root,...budgetPolicy.partitions.dependencies.directory.split("/"),"m");
+   if(!existsSync(store))return;
+   try{
+-   const result=await withNativeImageSharedReadV1({leaseDirectory:directory,imageDirectory:join(root,...budgetPolicy.partitions.dependencies.directory.split("/")),signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>collectUnpinnedDependencyGenerationsV1(store,{dryRun,signal:invocation.control.signal,...bounded?{maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds}:{},progress:row=>routing.advanceScriptInvocation(invocation,"cache:dependencies-"+row.phase+"-"+row.done+"-"+row.total+"-"+row.entries,"running"),acquire:async key=>{try{return await leases.acquireResourceLease({directory,resource:concurrentPinResourceV1(concurrentStoreIdentityV1(store),key),mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs:0});}catch(error){if(/timed out/iu.test(String((error as Error).message)))return null;throw error;}}}));
++   const result=await withNativeDirectorySharedReadV1({leaseDirectory:directory,imageDirectory:join(root,...budgetPolicy.partitions.dependencies.directory.split("/")),signal:invocation.control.signal,timeoutMs:CACHE_GC_LIMITS_V1.imageReadLeaseWaitMilliseconds},()=>collectUnpinnedDependencyGenerationsV1(store,{dryRun,signal:invocation.control.signal,...bounded?{maximumMilliseconds:CACHE_GC_LIMITS_V1.idleCompactionMaximumMilliseconds}:{},progress:row=>routing.advanceScriptInvocation(invocation,"cache:dependencies-"+row.phase+"-"+row.done+"-"+row.total+"-"+row.entries,"running"),acquire:async key=>{try{return await leases.acquireResourceLease({directory,resource:concurrentPinResourceV1(concurrentStoreIdentityV1(store),key),mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs:0});}catch(error){if(/timed out/iu.test(String((error as Error).message)))return null;throw error;}}}));
+    if(result.refused!==undefined)writeResultLineV1("Dependency generations kept: "+result.refused+" / Abhängigkeits-Generationen behalten: "+result.refused);
+    else if(result.retired.length>0||result.finished.length>0){const finished=result.finished.length>0?" and "+(dryRun?"would finish ":"finished ")+result.finished.length+" interrupted removal(s)":"",fertig=result.finished.length>0?" und "+result.finished.length+" unterbrochene Entfernung(en) "+(dryRun?"würden beendet":"beendet"):"";writeResultLineV1((dryRun?"Would retire ":"Retired ")+result.retired.length+" dependency generation(s)"+finished+(result.pressure?" (image under pressure)":"")+" / "+result.retired.length+" Abhängigkeits-Generation(en) "+(dryRun?"würden entfernt":"entfernt")+fertig+(result.pressure?" (Image unter Druck)":""));}
+    if(result.more)writeResultLineV1("More dependency generations follow in the next pass / Weitere Abhängigkeits-Generationen folgen im nächsten Durchgang");
+@@ -420,15 +422,14 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
+   const{CACHE_GC_TOOL_PINS_V1}=await import("../🛡️tool-pins/🟦️.ts");
+   return{CACHE_GC_TOOL_PINS_V1,imageRoot:nativeImageRootV1(repositoryCacheBudgetV1(root).partitions[CACHE_GC_TOOL_PINS_V1.partition as "rust"].directory)};
+  };
+- const verifyToolsAfterCollection=async():Promise<void>=>{
+-  const{cacheGcPinsMissingV1,verifySelectedToolsV1,verifyToolsAfterGcV1}=await import("../🛡️tool-pins/🟦️.ts"),{runToolsVerifyV1,runToolchainsSetupV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),{existsSync:present}=await import("node:fs"),pins=await rustPinsV1();
+-  const ready=await verifyToolsAfterGcV1({
++ const toolReadinessPorts=async()=>{
++  const{cacheGcPinsMissingV1,verifySelectedToolsV1}=await import("../🛡️tool-pins/🟦️.ts"),{runToolsVerifyV1,runToolchainsSetupV1}=await import("../../🧰️tool-setup/⌨️command/🟦️.ts"),{existsSync:present}=await import("node:fs"),pins=await rustPinsV1();
++  return{
+    missing:()=>present(pins.imageRoot)?cacheGcPinsMissingV1(pins.imageRoot):[],
+-   verifyRegistry:(names,excluded)=>verifySelectedToolsV1(write=>runToolsVerifyV1(root,phaseControl,names,write,excluded),writeResultLineV1),
+-   repair:async(names,excluded)=>{await runToolchainsSetupV1(root,invocation,phaseControl,names,excluded,false);},
++   verifyRegistry:(names:readonly string[],excluded:readonly string[])=>verifySelectedToolsV1(write=>runToolsVerifyV1(root,phaseControl,names,write,excluded),writeResultLineV1),
++   repair:async(names:readonly string[],excluded:readonly string[])=>{await runToolchainsSetupV1(root,invocation,phaseControl,names,excluded,false);},
+    write:writeResultLineV1
+-  });
+-  if(!ready)process.exitCode=1;
++  };
+  };
+  const sweepOrphans=async(dryRun:boolean)=>{
+    await runGlobalOrphanSweepsV1({only:cacheArgumentsV1(args).only,dryRun},async()=>{
+@@ -440,11 +441,9 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
+     else writeResultLineV1("Orphan image "+row.image+" ("+devices+") kept ("+row.reason+"): its file is gone but it stays attached / Verwaistes Image "+row.image+" ("+devices+") behalten ("+row.reason+"): seine Datei fehlt, es bleibt angehängt");
+    }
+    },async()=>{
+-   const{sweepOrphanStateRootsV1,realOrphanStateRootPortsV1}=await import("../🧟️orphan-state-roots/🟦️.ts");
++   const{sweepOrphanStateRootsV1,realOrphanStateRootPortsV1,orphanStateRootLineV1}=await import("../🧟️orphan-state-roots/🟦️.ts");
+    for(const row of await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal:invocation.control.signal,...process.env.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:process.env.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun,signal:invocation.control.signal})){
+-    if(row.result==="removed")writeResultLineV1("Removed the orphan state root "+row.root+" ("+row.images+" images detached, no write for more than a day) / Verwaistes Zustandsverzeichnis "+row.root+" entfernt ("+row.images+" Images abgehängt, seit über einem Tag nicht beschrieben)");
+-    else if(row.result==="would-remove")writeResultLineV1("Would remove the orphan state root "+row.root+" ("+row.images+" images attached) / Verwaistes Zustandsverzeichnis "+row.root+" würde entfernt ("+row.images+" Images angehängt)");
+-    else if(row.result==="failed"||row.reason==="referenced"||row.reason==="held"||row.reason==="holders-unknown"||row.reason==="table-unknown")writeResultLineV1("Orphan state root "+row.root+" kept ("+row.reason+") / Verwaistes Zustandsverzeichnis "+row.root+" behalten ("+row.reason+")");
++    const line=orphanStateRootLineV1(row,"both");if(line!==undefined)writeResultLineV1(line);
+    }
+    });
+  };
+@@ -468,11 +467,15 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
+  const collecting=args[0]==="gc"&&!args.includes("--dry-run");
+  const single=collecting?await import("../🛡️tool-pins/🟦️.ts"):undefined;
+  const guarded=<T>(run:()=>Promise<T>):Promise<T>=>single===undefined?run():single.withSingleCacheGcV1(root,{write:writeResultLineV1,acquire:(resource,timeoutMs)=>leases.acquireResourceLease({directory,resource,mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs})},run);
+- await guarded(async()=>{
++ const collect=async():Promise<boolean>=>{
+  const code=await runCacheLedgerCommandV1(args,{workspace:root,environment:process.env,write:writeResultLineV1,verify,cargoExact:(request,dryRun,language)=>cargoIncrementalReclaim(root,dryRun,language,{...ports,signal:phaseControl.signal},phaseControl,null,0,request),verifyRemote:async control=>{const command=await import("../../🌐️remote-cache/⌨️command/🟦️.ts"),report=await command.verifyRemoteCacheV1({root,environment:process.env,signal:control.signal,progress:async stage=>{await control.progress(stage);}},{repair:control.repair});return {report,text:language=>command.remoteCacheVerifyTextV1(language,report)};},leaseDirectory:directory},ports).finally(()=>images.settle());
+  if(code!==0)process.exitCode=code;
+- if(invocation.control.signal.aborted||code===130)return;
++ if(invocation.control.signal.aborted||code===130)return false;
+  if(wholeGc||dependencyArea){const dryRun=args.includes("--dry-run");await collectDependencies(dryRun,false);if(wholeGc)await sweepOrphans(dryRun);}
+-  if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection();
++  return collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only);
++ };
++ await guarded(async()=>{
++  if(single===undefined){await collect();return;}
++  if(!await single.verifyToolsAroundGcV1(await toolReadinessPorts(),collect))process.exitCode=1;
+  });
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛡️tool-pins/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛡️tool-pins/🟦️.ts
+index 102ac4b..ca5e2b5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛡️tool-pins/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🛡️tool-pins/🟦️.ts
+@@ -60,6 +60,13 @@ export async function verifyToolsAfterGcV1(ports:ToolReadinessPortsV1):Promise<b
+  return false;
+ }
+ 
++/** 🧭️ Runs a collection between the two looks at the tools: what is missing is read before `collect` starts, so no caller can forget that baseline; `collect` answers whether the tools are to be verified afterwards.
++ * @see ../🧪️tests/🛡️tool-pins/🔣️baseline.json */
++export async function verifyToolsAroundGcV1(ports:Omit<ToolReadinessPortsV1,"missingBefore">,collect:()=>Promise<boolean>):Promise<boolean>{
++ const missingBefore=[...ports.missing()];
++ return await collect()?verifyToolsAfterGcV1({...ports,missingBefore}):true;
++}
++
+ export type SingleCacheGcPortsV1=Readonly<{
+   acquire(resource:string,timeoutMs:number):Promise<Readonly<{release():void|Promise<void>}>>;
+   write(line:string):void;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️tool-pins/🔣️baseline.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️tool-pins/🔣️baseline.json
+new file mode 100644
+index 0000000..5fe4ed8
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️tool-pins/🔣️baseline.json
+@@ -0,0 +1,6 @@
++[
++ {"name": "nothing was provisioned", "before": ["cargo/home/bin", "cargo/home/.global-cache"], "removed": [], "repairs": 0},
++ {"name": "the collection removed one more", "before": ["cargo/home/.global-cache"], "removed": ["cargo/home/bin"], "repairs": 1},
++ {"name": "the collection removed the first pin", "before": [], "removed": ["cargo/home/bin"], "repairs": 1},
++ {"name": "intact before and after", "before": [], "removed": [], "repairs": 0}
++]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️tool-pins/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️tool-pins/🟦️.ts
+index 0ae38f2..3f152c4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️tool-pins/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🛡️tool-pins/🟦️.ts
+@@ -1,14 +1,14 @@
+ /** 🛡️ Contract of the pinned tool paths and the single-instance lock of `repo cache gc`: the collection verifies and repairs the tools after it runs, and a second collection waits for or is refused by the running one.
+  * @see ../../🛡️tool-pins/🟦️.ts */
+ import {afterAll,beforeAll,expect,test} from "bun:test";
+-import {mkdirSync,mkdtempSync,rmSync} from "node:fs";
++import {mkdirSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {Database} from "bun:sqlite";
+ import {selectToolRowsV1} from "../../../🧰️tool-setup/⌨️command/🟦️.ts";
+ import {cacheArgumentsV1} from "../../⌨️command/🟦️.ts";
+ import {cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+-import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,cacheGcToolSelectionV1,cacheGcVerifiesToolsV1,verifySelectedToolsV1,verifyToolsAfterGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
++import {CACHE_GC_TOOL_PINS_V1,cacheGcPinsMissingV1,cacheGcToolSelectionV1,cacheGcVerifiesToolsV1,verifySelectedToolsV1,verifyToolsAfterGcV1,verifyToolsAroundGcV1,withSingleCacheGcV1} from "../../🛡️tool-pins/🟦️.ts";
+ 
+ let base="";
+ beforeAll(()=>{base=mkdtempSync(join(tmpdir(),"cgc-pins-"));});
+@@ -99,7 +99,7 @@ test("an error that is not a lease timeout is never mistaken for a busy machine"
+ test("verification and repair receive the identical authored tool selection",async()=>{
+  const calls:{kind:string;names:readonly string[];excluded:readonly string[]}[]=[];
+  let ready=false;
+- expect(await verifyToolsAfterGcV1({missing:()=>[],verifyRegistry:async(names,excluded)=>{calls.push({kind:"verify",names,excluded});return ready;},repair:async(names,excluded)=>{calls.push({kind:"repair",names,excluded});ready=true;},write:()=>{}})).toBe(true);
++ expect(await verifyToolsAfterGcV1({missingBefore:[],missing:()=>[],verifyRegistry:async(names,excluded)=>{calls.push({kind:"verify",names,excluded});return ready;},repair:async(names,excluded)=>{calls.push({kind:"repair",names,excluded});ready=true;},write:()=>{}})).toBe(true);
+  expect(calls.map(call=>call.kind)).toEqual(["verify","repair","verify"]);
+  for(const call of calls){expect(call.names).toEqual(CACHE_GC_TOOL_PINS_V1.setupSelection);expect(call.excluded).toEqual(CACHE_GC_TOOL_PINS_V1.setupExcluded);}
+  const ids=selectToolRowsV1(calls[0]!.names,calls[0]!.excluded).map(row=>row.id);
+@@ -168,3 +168,25 @@ test("a bounded maintenance collection of areas without pins never owes the tool
+  expect(cacheGcVerifiesToolsV1(only("--area=scratch,rust"))).toBe(true);
+  for(const id of CACHE_GC_TOOL_PINS_V1.verifiedAreas)expect(()=>cacheArgumentsV1(["gc","--area="+id])).not.toThrow();
+ });
++
++test.each(JSON.parse(readFileSync(join(import.meta.dir,"🔣️baseline.json"),"utf8")) as {name:string;before:string[];removed:string[];repairs:number}[])("the baseline is read before the collection: $name",async row=>{
++ const state={missing:[...row.before],registry:row.before.length===0,repairs:0,repairFixes:true},lines:string[]=[],{missingBefore:_unused,...ports}=readiness(state,lines);
++ expect(await verifyToolsAroundGcV1(ports,async()=>{state.missing=[...row.before,...row.removed];return true;})).toBe(true);
++ const database=new Database(":memory:");database.run("create table before(pin);create table after(pin)");
++ for(const pin of row.before)database.run("insert into before values(?)",[pin]);
++ for(const pin of [...row.before,...row.removed])database.run("insert into after values(?)",[pin]);
++ expect(state.repairs).toBe(database.query("select pin from after except select pin from before").all().length>0?1:0);
++ expect(state.repairs).toBe(row.repairs);database.close();
++});
++
++test("a run that asks for no verification repairs nothing",async()=>{
++ const state={missing:["cargo/home/bin"],registry:false,repairs:0,repairFixes:true},lines:string[]=[],{missingBefore:_unused,...ports}=readiness(state,lines);
++ expect(await verifyToolsAroundGcV1(ports,async()=>false)).toBe(true);
++ expect(state.repairs).toBe(0);expect(lines).toEqual([]);
++});
++
++test("the command collects only through the baseline",()=>{
++ const command=readFileSync(join(import.meta.dir,"../../⌨️command/🟦️.ts"),"utf8");
++ expect(command).toContain(".verifyToolsAroundGcV1(");
++ expect(command).not.toContain("verifyToolsAfterGcV1");
++});
